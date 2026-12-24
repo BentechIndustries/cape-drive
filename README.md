@@ -33,6 +33,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied streets and their names, paths, 961 building footprints with their tags, coastal outlines, pools and gym pads under the ODbL. Some building footprints were trimmed to keep paths clear.
 * 79 of those 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
+* The play areas at Milton Road, Rocklands and the Pavilion's Rotary park, the Perceiving Freedom glasses and the Mouille Point adventure playground stand where Google's 2026 satellite pictures show them. Their equipment follows Street View from March 2026 (Milton Road, Rocklands and the glasses) and September 2026 (part of Mouille Point). The Rotary park and the Mouille Point fort only had older ground pictures, from 2009 and 2015, checked against the satellite pictures. No photos are copied into the game.
 * The sun stands where it does over Sea Point at about 17:15 on a December afternoon.
 
 **Worked out or guessed**
@@ -41,6 +42,8 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
+* The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
+* Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import current footprints and heights from Overture Maps or Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
