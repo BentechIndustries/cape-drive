@@ -74,7 +74,8 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 
 Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made by `tools/green_point.py`. The game cuts the Sea Point tables along a seam and fills the other side from `GP`.
 
-* Streets, paths, building outlines, parks, courts, trees and shore: [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. There are 1,880 mapped buildings in it, including ones with courtyards, and no invented ones.
+* Streets, paths, building outlines, parks, courts, trees and shore: [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. There are 1,868 mapped buildings in it, including ones with courtyards, and no invented ones.
+* Sports courts and the athletics track were checked against [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). Where the photos are newer than the map, the courts are placed by hand from them (`PHOTO` in `tools/green_point.py`), and ten outlines the photos show to be paving or running track are left out.
 * Storeys: 88 buildings have a recorded count. For 1,572 more, the count is worked out from the 2023 height in [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (CC BY 4.0). Against buildings with a recorded count, that is within one storey about 60% of the time, so treat single buildings as approximate. The other 220 are estimated by rule, as in Sea Point.
 * Façades, colours, roofs, shop names, parked cars and lamps are placed by rule, as in Sea Point.
 * Cape Town Stadium and Green Point Lighthouse stand on their mapped outlines. Their shapes are modelled by hand from general knowledge, not from plans.
