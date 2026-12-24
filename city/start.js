@@ -4,7 +4,7 @@
 const CITY={areas:[],land:null,
  area(a){this.areas.push(a);a.firstStreet=this.streetCount;this.streetCount+=a.R.length},streetCount:0,
  // every street with a number of its own, clear of the numbers of the older street table
- streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p],i)=>fn(n,w,p,1e5+a.firstStreet+i))},
+ streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
  allStreets(){return this.areas.flatMap(a=>a.R)},
  greens(){return this.areas.flatMap(a=>a.G)},
  in(x,z,list){let c=false;for(let p of list)for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c},

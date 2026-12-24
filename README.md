@@ -2,7 +2,7 @@
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. The game includes the map, Three.js, textures and audio effects in one file. No build or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds the City Bowl. No build, server or API keys are required. The main game code is in the second script block.
 
 ## Controls
 
@@ -81,6 +81,18 @@ Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made
 * The ground on the common, between the shore and Main Road, is a smooth surface like the lower part of Sea Point. Exact heights are estimates.
 
 To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `python tools/green_point.py`. It also needs Node.
+
+## City Bowl
+
+Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city centre, Gardens, Tamboerskloof, Oranjezicht and Vredehoek, up to Kloof Nek. It lives in the `city` folder, in pieces 500 m across, so the page now needs that folder next to `index.html`. The game loads only the pieces near you: plain blocks in the distance, then façades, then shopfronts, lamps, parked cars and people close by.
+
+* Streets, paths, building outlines, parks and trees: Overture Maps, as for Green Point. There are 8,041 buildings and 195 km of streets, and no invented buildings. A plot without a mapped building stays empty.
+* Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
+* Ground heights are the [City of Cape Town's 5 m contours for 2024-25](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_2/MapServer/0), copyright City of Cape Town, Geomatics Branch.
+* Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
+* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed. Hills are drawn at their real height, but the car does not yet feel the slope.
+
+`tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
 ## People
 

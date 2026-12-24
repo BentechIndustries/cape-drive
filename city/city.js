@@ -3,7 +3,12 @@
 // trees and garden walls close by. Everything is built a few milliseconds per frame and dropped once well behind.
 {
 const SIZE=500,HALF=250
-const DATA=[2700,3300],near_=()=>({low:[600,850],standard:[850,1150],high:[1200,1550]})[quality],CLOSE=()=>({low:[170,260],standard:[270,390],high:[380,520]})[quality]
+const DATA=[2700,3300],near_=()=>({low:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
+// The older districts keep the number lists their meshes were made from. Nothing reads them again.
+cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
+// Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
+for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&(o===hills||o.material.userData?.kind!==undefined)){
+ o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
 batches.clear();lines.v.length=lines.c.length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
 
 // ---------------------------------------------------------------- geometry helpers
@@ -20,10 +25,10 @@ function* partMesh(s){
  yield
  for(let k=0;k<4;k++)for(let i=0;i<n;i++){B[4*i+k]=toHalf(s.b[4*i+k]);H[4*i+k]=toHalf(s.t[4*i+k])}
  yield
- let P=new Float32Array(s.p);attribute(g,'position',P,3);g.computeBoundingSphere()
+ let P=new Float32Array(s.p);g.setAttribute('position',new T.BufferAttribute(P,3));g.computeBoundingSphere() // kept: on foot these are solid
  attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true);attribute(g,'fa',new Float32Array(s.a),4);attribute(g,'fb',B,4,false,true);attribute(g,'fc',H,4,false,true)
- let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);index.onUpload(free);g.setIndex(index)
- let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';o.userData.still=true
+ let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);g.setIndex(index)
+ let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';o.userData.still=true;o.userData.pieces=s.pieces||[]
  return o}
 const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds have to know
  let lo=1e9,hi=0;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25){let h=gnd(x+i*r,z+j*r);lo=Math.min(lo,h);hi=Math.max(hi,h)}
@@ -64,7 +69,8 @@ function unsolid(list){for(let o of list)
   let k=keyFor(i,j),l=grid.get(k);if(!l)continue;let at=l.indexOf(o);if(at>=0)l.splice(at,1);if(!l.length)grid.delete(k)}
  list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){dropMesh(q.close);q.close=null;unsolid(q.closeSolids)}
+function dropClose(q){dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[]){let i=people.indexOf(h);if(i>=0)people.splice(i,1)}q.people=null
+ for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
@@ -104,19 +110,24 @@ function* realGround(sq){
  let [town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
  for(let k=0;k<13;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
   for(let i=0;i<layer[1].length;i+=900){for(let q of drape(unpack(layer,i,Math.min(i+900,layer[1].length)),15,true))flat.push(q);yield}
-  let m=onLand(groundMaterial(GROUND[k],city)),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
+  let m=onLand(groundMaterial(GROUND[k],'top',city)),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
  sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
 // run something that writes into the shared lists of index.html, and hand back only what it added
 function capture(parts,fn){
- let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,plates=new T.Group(),old=plaques
+ let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,plates=new T.Group(),old=plaques
  bins=parts;plaques=plates
- try{fn()}finally{bins=was;plaques=old}
- return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y)}}
+ try{fn()}finally{bins=was;plaques=old;shopfronts.length=0}
+ return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l)}}
+// which triangles belong to one building or stretch of wall, and how far round it they reach
+function piece(parts,kinds,x,z,r,fn){
+ let from=kinds.map(k=>parts.made[k]?.i.length||0);fn()
+ kinds.forEach((k,i)=>{let s=parts.made[k];if(s&&s.i.length>from[i])(s.pieces??=[]).push([x,z,r,from[i],s.i.length])})}
+const extent=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs);return [(a+b)/2,(c+d)/2,hypot(b-a,d-c)/2+3]}
 const clearSigns=()=>{for(let k in signQuads)signQuads[k].length=0}
 function* shellOf(q){
  let parts=collector('shell'),got=[]
  for(let b of q.B){
-  let keep=b[6];b[6]=1;let made=capture(parts,()=>raise(b));if(keep===undefined)b.length=6;else b[6]=keep
+  let keep=b[6],made;b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>made=capture(parts,()=>raise(b)));if(keep===undefined)b.length=6;else b[6]=keep
   clearSigns();batches.clear();got.push(...made.blocks);made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
@@ -149,16 +160,16 @@ function namePlates(list){
 function* closeOf(q){
  let parts=collector('trim','rail'),group=new T.Group(),solids=[],pile=new Map(),plants=[],t=q.things,mid=lifted(null,q.x,q.z,HALF/2+30)
  clearSigns();lines.v.length=lines.c.length=0
- let signs={p:[],n:[],u:[]},paint={v:[],c:[]}
+ let signs={p:[],n:[],u:[]},paint={v:[],c:[]},glow=[]
  // each step borrows the shared lists and empties them again before giving the frame back
  let work=fn=>{
-  let got=capture(parts,fn);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
+  let got=capture(parts,fn);for(let e of got.lights)glow.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
- for(let b of q.B)if(!b[6]){work(()=>raise(b));yield}
+ for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...steps(t.walls,25,gardenWall),...steps(t.cars,20,parked),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
+ for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,parked),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...steps(t.trees,12,(x,z,palm)=>palm?tree(x,z,true):broadleaf(x,z,hash(z,x))),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
@@ -178,6 +189,16 @@ function* closeOf(q){
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
   group.add(o);yield}
  for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solid(...e)) // never on top of the Golf
+ yield
+ // people on the pavements, more of them where there are shops
+ q.people=[]
+ for(let [x,z,r] of t.lamps||[]){
+  let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x-.8*sin(r)+i*dx,z-.8*cos(r)+i*dz,r+PI/2])
+  for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
+   let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
+   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0});q.people.push(h)}}
+  yield}
+ q.lights=glow;lights9.push(...glow)
  q.close=group;S.add(group)}
 
 // ---------------------------------------------------------------- raised roads, as scenery
@@ -238,6 +259,21 @@ CITY.wideShadow=(x,z)=>{
  if(far)shadowAt=[Math.round(x/200)*200,Math.round(z/200)*200]
  shadowTime=0;shadowsStale=false
  wideSun.target.position.set(shadowAt[0],gnd(...shadowAt),shadowAt[1]);wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true;return true}
+
+// What can be stood on or climbed near a point: a list of [mesh or part of one, x, z, reach], the same parts every time.
+const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:o.isInstancedMesh,getMatrixAt:(k,m)=>o.getMatrixAt(k,m),count:o.count,part:[from,to]},x,z,r]
+CITY.solidSources=(x,z)=>{
+ let out=[]
+ for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70)continue
+  for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70)continue
+   for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade&&o.geometry!==branch){
+    let u=o.userData;if(!o.isInstancedMesh&&!u.pieces)continue
+    if(!u.solids){
+     if(o.isInstancedMesh){ // cars, poles and kerbs, a few at a time
+      let m=new T.Matrix4(),n=o.count;u.solids=[];for(let i=0;i<n;i+=8){let P=[];for(let k=i;k<Math.min(n,i+8);k++){o.getMatrixAt(k,m);P.push([m.elements[12],m.elements[14]])}u.solids.push(partOf(o,...extent(P),i,Math.min(n,i+8)))}}
+     else u.solids=u.pieces.map(p=>partOf(o,...p))}
+    for(let s of u.solids)if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)}}}
+ return out}
 
 // ---------------------------------------------------------------- maps and names
 const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850]]
