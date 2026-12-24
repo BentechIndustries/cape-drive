@@ -1995,18 +1995,20 @@ golf.build(hull,{...carMats,lens2:new T.MeshStandardMaterial({vertexColors:true,
   let pivot=new T.Group(),roll=new T.Group(),body=new T.Group();if(!set.first){set.build(body,mats);set.first=body}else for(let o of set.first.children)body.add(o.clone())
   body.rotation.y=s<0?PI:0;pivot.position.set(.7*s,WHEEL,z);roll.add(body);pivot.add(roll);car.add(pivot);wheels.push({pivot,roll,front:z<0})}}
 // --- driver on the right, as in Cape Town
-const head=new T.Group(),arms=[],COLUMN=[.34,.875,-.075],TILT=-.42,RIM=.178,UPPER=.262,FORE=.232
+const head=new T.Group(),trunk=new T.Group(),HIPS=[.34,.54,.34],arms=[],COLUMN=[.34,.875,-.075],TILT=-.42,RIM=.178,UPPER=.262,FORE=.232
 {let SKIN=HERO.skin,SHIRT=HERO.top
  let ball_=(k,c,x,y,z,a,b,d,rx=0)=>{let g=new T.SphereGeometry(1,22,16);g.scale(a,b,d);g.computeVertexNormals();k.solid('cloth',c,g,x,y,z,rx)}
  let limb=(k,c,a,b,r)=>{let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CapsuleGeometry(r,d.length(),6,14),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),'YXZ'),m=A.add(B).multiplyScalar(.5);k.solid('cloth',c,g,m.x,m.y,m.z,e.x,e.y,e.z)}
- let body=kit();ball_(body,SHIRT,.34,.74,.33,.175,.27,.12,.16);ball_(body,SHIRT,.34,.93,.36,.2,.085,.1);limb(body,SKIN,[.34,.98,.355],[.34,1.05,.34],.047)
- for(let s of [-1,1])limb(body,0x27303e,[.34+s*.09,.56,.25],[.34+s*.1,.62,-.12],.07)
- body.build(driver,carMats);hull.add(driver)
+ // the upper body turns and leans from the hips and takes the head and shoulders along
+ let body=kit(),legs=kit(),upright=new T.Group();trunk.position.set(...HIPS);upright.position.set(...HIPS.map(q=>-q));trunk.add(upright);driver.add(trunk)
+ ball_(body,SHIRT,.34,.74,.33,.175,.27,.12,.16);ball_(body,SHIRT,.34,.93,.36,.2,.085,.1);limb(body,SKIN,[.34,.98,.355],[.34,1.05,.34],.047)
+ for(let s of [-1,1])limb(legs,0x27303e,[.34+s*.09,.56,.25],[.34+s*.1,.62,-.12],.07)
+ body.build(upright,carMats);legs.build(driver,carMats);hull.add(driver)
  // the head turns about the neck, so its parts are placed from there
  let face=kit();ball_(face,SKIN,0,.095,-.02,.073,.1,.088);ball_(face,SKIN,0,.05,-.05,.052,.052,.056);ball_(face,SKIN,0,.085,-.109,.011,.02,.014);for(let s of [-1,1])ball_(face,SKIN,s*.073,.09,-.01,.012,.026,.018)
  ball_(face,HERO.hair,0,.123,-.003,.081,.085,.092);ball_(face,HERO.hair,0,.085,.03,.074,.075,.062)
  for(let s of [-1,1])limb(face,0x111111,[s*.055,.107,-.102],[s*.015,.107,-.107],.013)
- face.build(head,carMats);head.position.set(.34,1.04,.345);driver.add(head)
+ face.build(head,carMats);head.position.set(.34,1.04,.345);upright.add(head)
  // Arms point along +y from their joint. A hand's x runs out from the hub, y along the rim, z to the driver.
  let grip=new T.Group();grip.position.set(...COLUMN);grip.rotation.x=TILT;driver.add(grip)
  for(let s of [-1,1]){
@@ -2035,8 +2037,8 @@ function steerArms(dt,moved){
   m.hand.position.set(R*cos(t),R*sin(t),.05*lift);m.hand.rotation.z=t
   // the wrist sits behind the palm, a little outside the rim; then solve shoulder, elbow, wrist
   wrist.set((R+.03)*cos(t),(R+.03)*sin(t)-.012,.066+.05*lift).applyAxisAngle(aimed.set(1,0,0),TILT);wrist.x+=COLUMN[0];wrist.y+=COLUMN[1];wrist.z+=COLUMN[2]
-  shoulder.set(.34+m.s*.185,.935,.35);aimed.subVectors(wrist,shoulder)
-  let d=Math.min(aimed.length(),(UPPER+FORE)*.998);aimed.normalize()
+  shoulder.set(m.s*.185,.935-HIPS[1],.35-HIPS[2]).applyEuler(trunk.rotation).add(trunk.position);aimed.subVectors(wrist,shoulder)
+  let far=aimed.length(),d=Math.min(far,(UPPER+FORE)*.998);aimed.normalize();shoulder.addScaledVector(aimed,far-d) // the shoulder gives for the last few centimetres
   let along=(UPPER**2-FORE**2+d*d)/(2*d),out=Math.sqrt(Math.max(0,UPPER**2-along**2))
   bendOut.set(m.s*.55,-1,.1);bendOut.addScaledVector(aimed,-bendOut.dot(aimed)).normalize()
   elbow.copy(shoulder).addScaledVector(aimed,along).addScaledVector(bendOut,out)
@@ -2057,7 +2059,10 @@ function poseCar(dt){
  standCar()
  driver.visible=!walk
  let moved=(steer*3.4-helm.rotation.z)*(1-Math.exp(-dt*9));helm.rotation.z+=moved
- if(!walk){head.rotation.y+=(clamp(steer*.9,-.45,.45)-head.rotation.y)*(1-Math.exp(-dt*6));steerArms(dt,moved)}
+ if(!walk){
+  let follow=(o,k,to,rate)=>{o.rotation[k]+=(to-o.rotation[k])*(1-Math.exp(-dt*rate))}
+  follow(head,'y',clamp(steer*1.8,-.65,.65),8);follow(trunk,'y',clamp(steer*.9,-.26,.26),7);follow(trunk,'z',clamp(steer*.55,-.17,.17),5);follow(head,'z',-trunk.rotation.z*.5,5)
+  steerArms(dt,moved)}
  for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk?0:v)*dt/WHEEL)%(PI*2)}}
 
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
