@@ -20,6 +20,17 @@ Open `index.html` in a modern browser with WebGL enabled. The game includes the 
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too.
 
+## On foot
+
+Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
+
+* **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
+* **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
+* **Run along a wall:** sprint beside it, then jump. Space leaps off.
+* **Punch:** F, or click once the mouse is captured.
+
+Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+
 ## Living city
 
 Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
@@ -48,7 +59,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 
 **Worked out or guessed**
 
-* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Collisions and driving physics still work on a flat plane.
+* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Driving and the car's collisions still work on a flat plane.
 * The 30 m model blurs the top of Lion's Head by about 60 m. The summit block starts from the game's older elevation table. The height of its crest and the line of its western cliff were then worked out from the shadows they throw in dated Sentinel-2 pictures. Rock beds, cracks and shrubs are drawn by rule.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.

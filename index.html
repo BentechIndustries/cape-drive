@@ -100,7 +100,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -2221,10 +2221,11 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'&&!walk)view=(view+1)%3
-if(k=='e')enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='e')enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
+renderer.domElement.onmousedown=e=>{if(e.button===0&&document.pointerLockElement)onfoot.punch()}
 renderer.domElement.onclick=()=>{audioStart();if(!paused)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
 if(walk){yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch-dy*.003,-1.35,1.35)}
@@ -2376,6 +2377,459 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  atlasSheet.addEventListener('wheel',e=>{e.preventDefault();zoomAtlas(Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0022),e.clientX,e.clientY)},{passive:false})
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
+const onfoot=(()=>{
+// ---------------------------------------------------------------- on foot: solid shapes
+// Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
+// is added to the building cells or the instanced batches can be stood on and climbed without more work.
+const SOLID=2,solids={n:0,p:new Float32Array(9<<16),up:new Float32Array(1<<16),seen:new Uint32Array(1<<16),tick:0,cells:new Map(),done:new Set(),waiting:null}
+const solidKey=(i,j)=>(i+4096)*8192+j+4096
+function addSolid(ax,ay,az,bx,by,bz,cx,cy,cz,at=-1){
+ let nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay),ny=(bz-az)*(cx-ax)-(bx-ax)*(cz-az),nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax),l=Math.sqrt(nx*nx+ny*ny+nz*nz)
+ if(l<1e-6)return
+ let q=solids,k=q.n++
+ if(k>=q.up.length){for(let [f,m] of [['p',9],['up',1],['seen',1]]){let old=q[f];q[f]=new old.constructor(q.up.length*2*(f==='up'?1:m)/(f==='seen'?2:1));q[f].set(old)}}
+ let v=q.p,o=k*9;v[o]=ax;v[o+1]=ay;v[o+2]=az;v[o+3]=bx;v[o+4]=by;v[o+5]=bz;v[o+6]=cx;v[o+7]=cy;v[o+8]=cz;q.up[k]=Math.abs(ny/l)
+ // long walls run diagonally, so only cells the triangle really passes over keep it
+ let x0=Math.floor(Math.min(ax,bx,cx)/SOLID),x1=Math.floor(Math.max(ax,bx,cx)/SOLID),z0=Math.floor(Math.min(az,bz,cz)/SOLID),z1=Math.floor(Math.max(az,bz,cz)/SOLID)
+ let slim=Math.abs(ny/l)<.02&&x1>x0&&z1>z0,flat=hypot(nx,nz)
+ for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
+  if(slim&&Math.abs(((i+.5)*SOLID-ax)*nx+((j+.5)*SOLID-az)*nz)/flat>SOLID*.75)continue
+  let key=solidKey(i,j),c=q.cells.get(key);c?c.push(k):q.cells.set(key,[k])}}
+function solidSources(){
+ let list=[]
+ for(let [o] of cells.meshes){let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let [o] of sectors){let g=o.geometry;if(g===branch||g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let o of S.children)if(o.isMesh&&o.material===rust){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ return list}
+function hardenSource(o){
+ let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3
+ if(o.userData.still){for(let i=0;i<n;i+=3){let [u,v,w]=[at(i),at(i+1),at(i+2)];addSolid(a[u],a[u+1],a[u+2],a[v],a[v+1],a[v+2],a[w],a[w+1],a[w+2])}return}
+ // everything else is lifted by the land, vertex by vertex, just as the shader does it
+ let e=new T.Matrix4().elements,m=new T.Matrix4(),t=new Float32Array(a.length)
+ for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
+  if(o.isInstancedMesh){o.getMatrixAt(k,m);e=m.elements}
+  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+gnd(X,Z);t[i+2]=Z}
+  for(let i=0;i<n;i+=3){let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}}}
+// all: everything within reach now. Otherwise one source per frame, further ahead.
+function harden(x,z,all){
+ solids.waiting??=solidSources()
+ let next=null,best=all?14:60
+ for(let s of solids.waiting){if(solids.done.has(s[0]))continue
+  let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
+  if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
+ if(next){solids.done.add(next);hardenSource(next)}}
+// The Golf moves, so its shape is sampled from above once and set down wherever it is parked.
+const golfShape={top:null,tris:[],x:0,z:0}
+const G_X=15,G_Z=33,G_W=.92,G_L=1.98
+function sampleGolf(){
+ let top=golfShape.top=new Array(G_X*G_Z).fill(0),inv=new T.Matrix4(),m=new T.Matrix4(),v=new T.Vector3()
+ car.updateMatrixWorld(true);inv.copy(car.matrixWorld).invert()
+ let look=o=>{
+  if(!o.visible||o===shadow||o===driver)return
+  o.children.forEach(look);if(!o.isMesh)return
+  let a=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:a.count,t=new Float32Array(a.count*3);m.multiplyMatrices(inv,o.matrixWorld)
+  // corners in steps of the sampling grid, then the highest point over each grid node
+  for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m);t[i*3]=(v.x/G_W+1)/2*(G_X-1);t[i*3+1]=v.y;t[i*3+2]=(v.z/G_L+1)/2*(G_Z-1)}
+  for(let i=0;i<n;i+=3){let [A,E,F]=[0,1,2].map(k=>(ix?ix.getX(i+k):i+k)*3),ax=t[A],az=t[A+2],e=t[E]-ax,f=t[E+2]-az,g=t[F]-ax,h=t[F+2]-az,d=e*h-f*g;if(Math.abs(d)<1e-9)continue
+   for(let x=Math.max(0,Math.ceil(Math.min(ax,t[E],t[F])));x<=Math.min(G_X-1,Math.max(ax,t[E],t[F]));x++)for(let z=Math.max(0,Math.ceil(Math.min(az,t[E+2],t[F+2])));z<=Math.min(G_Z-1,Math.max(az,t[E+2],t[F+2]));z++){
+    let p=((x-ax)*h-(z-az)*g)/d,q=((z-az)*e-(x-ax)*f)/d;if(p<0||q<0||p+q>1)continue
+    top[z*G_X+x]=Math.max(top[z*G_X+x],t[A+1]+p*(t[E+1]-t[A+1])+q*(t[F+1]-t[A+1]))}}}
+ look(car)}
+function parkSolid(){
+ if(!golfShape.top)sampleGolf()
+ let c=cos(a),s=sin(a),top=golfShape.top,out=golfShape.tris=[]
+ golfShape.x=pos.x;golfShape.z=pos.z
+ let P=(i,j,y)=>{let x=(i/(G_X-1)*2-1)*G_W,z=(j/(G_Z-1)*2-1)*G_L,X=pos.x+x*c+z*s,Z=pos.z-x*s+z*c;return [X,y+gnd(X,Z),Z]}
+ let tri=(...v)=>{let q=v.flat(),n=new T.Vector3(q[3]-q[0],q[4]-q[1],q[5]-q[2]).cross(new T.Vector3(q[6]-q[0],q[7]-q[1],q[8]-q[2]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])}
+ let full=(i,j)=>i>=0&&j>=0&&i<G_X-1&&j<G_Z-1&&[0,1,G_X,G_X+1].every(k=>top[j*G_X+i+k]>.3)
+ for(let j=0;j<G_Z-1;j++)for(let i=0;i<G_X-1;i++){if(!full(i,j))continue
+  let h=(u,v)=>P(u,v,top[v*G_X+u]),A=h(i,j),E=h(i+1,j),F=h(i+1,j+1),G=h(i,j+1);tri(A,E,F);tri(A,F,G)
+  for(let [di,dj,p,q] of [[-1,0,[i,j],[i,j+1]],[1,0,[i+1,j],[i+1,j+1]],[0,-1,[i,j],[i+1,j]],[0,1,[i,j+1],[i+1,j+1]]])if(!full(i+di,j+dj)){let a=h(...p),b=h(...q);tri(a,b,P(...q,.1));tri(a,P(...q,.1),P(...p,.1))}}}
+// visits each triangle near a box on the ground once: f(vertices, offset, steepness)
+function nearSolids(x0,z0,x1,z1,f){
+ let q=solids,tick=++q.tick
+ for(let i=Math.floor(x0/SOLID);i<=Math.floor(x1/SOLID);i++)for(let j=Math.floor(z0/SOLID);j<=Math.floor(z1/SOLID);j++){
+  let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
+ if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
+ if(traffic9.checked)for(let o of vehicles)if(x1>o.x-2.3&&x0<o.x+2.3&&z1>o.z-2.3&&z0<o.z+2.3)for(let [v,u] of trafficSolid(o))f(v,0,u)}
+// Moving traffic is solid on foot as well: a lower body and a cabin, set down where the car is now.
+const boxFaces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
+function trafficSolid(o){
+ if(o.solidAt===o.s)return o.solid
+ let c=cos(o.r),s=sin(o.r),y=gnd(o.x,o.z),out=[]
+ for(let [w,l,m,lo,hi] of [[.865,1.99,0,.3,.945],[.78,1.2,-.13,.9,1.45]]){
+  let P=[0,1,2,3,4,5,6,7].map(i=>{let a=i&1?w:-w,b=m+(i&4?l:-l);return [o.x+c*a+s*b,y+(i&2?hi:lo),o.z-s*a+c*b]})
+  boxFaces.forEach((q,i)=>{for(let t of [[0,1,2],[0,2,3]])out.push([t.flatMap(k=>P[q[k]]),i===2||i===3?1:0])})}
+ o.solidAt=o.s;return o.solid=out}
+// highest standing surface at a point, no higher than top
+function floorAt(x,z,top){
+ let best=gnd(x,z)
+ nearSolids(x,z,x,z,(p,k,up)=>{
+  if(up<.55)return
+  let ax=p[k],az=p[k+2],e=p[k+3]-ax,f=p[k+5]-az,g=p[k+6]-ax,h=p[k+8]-az,d=e*h-f*g;if(Math.abs(d)<1e-9)return
+  let u=((x-ax)*h-(z-az)*g)/d,v=((z-az)*e-(x-ax)*f)/d;if(u<-.001||v<-.001||u+v>1.001)return
+  let y=p[k+1]+u*(p[k+4]-p[k+1])+v*(p[k+7]-p[k+1]);if(y<=top&&y>best)best=y})
+ return best}
+// The body is an upright cylinder between two heights. Each triangle is cut to those heights and the body
+// is moved out of what is left. Returns how deep the worst overlap was.
+const cutX=new Float64Array(12),cutZ=new Float64Array(12),spot={x:0,z:0}
+function pushOut(x,z,y0,y1,r,test=false){
+ let worst=0;spot.x=x;spot.z=z
+ for(let pass=0;pass<(test?1:4);pass++){let moved=false
+  nearSolids(spot.x-r,spot.z-r,spot.x+r,spot.z+r,(p,k)=>{
+   if(test&&worst)return
+   let lo=Math.min(p[k+1],p[k+4],p[k+7]),hi=Math.max(p[k+1],p[k+4],p[k+7]);if(lo>=y1||hi<=y0)return
+   let n=0
+   for(let i=0;i<3;i++){let a=k+i*3,b=k+(i+1)%3*3,ay=p[a+1],by=p[b+1],t0=0,t1=1
+    if(ay!==by){let u=(y0-ay)/(by-ay),v=(y1-ay)/(by-ay);if(u>v)[u,v]=[v,u];t0=Math.max(0,u);t1=Math.min(1,v);if(t0>t1)continue}else if(ay<y0||ay>y1)continue
+    for(let t of t0===t1?[t0]:[t0,t1]){cutX[n]=p[a]+t*(p[b]-p[a]);cutZ[n++]=p[a+2]+t*(p[b+2]-p[a+2])}}
+   if(!n)return
+   let best=1e9,qx=0,qz=0,pos_=false,neg=false
+   for(let i=0;i<n;i++){let j=(i+1)%n,dx=cutX[j]-cutX[i],dz=cutZ[j]-cutZ[i],l=dx*dx+dz*dz,ex=spot.x-cutX[i],ez=spot.z-cutZ[i],t=l?clamp((ex*dx+ez*dz)/l,0,1):0,X=cutX[i]+t*dx,Z=cutZ[i]+t*dz,d=(spot.x-X)**2+(spot.z-Z)**2
+    if(l>1e-10){let c=dx*ez-dz*ex;if(c>1e-9)pos_=true;else if(c<-1e-9)neg=true}
+    if(d<best){best=d;qx=X;qz=Z}}
+   best=Math.sqrt(best);let within=n>2&&pos_!==neg&&best>1e-6,depth=within?best+r:r-best
+   if(depth<=.0005)return
+   worst=Math.max(worst,depth);if(test)return
+   let s=(within?-1:1)*(depth+.0005)/(best||1);if(best<1e-6)return
+   spot.x+=(spot.x-qx)*s;spot.z+=(spot.z-qz)*s;moved=true})
+  if(!moved)break}
+ return worst}
+const roomFor=(x,z,y0,y1,r=.24)=>pushOut(x,z,y0,y1,r,true)===0
+// Upright cut through the world from a point along a direction: line pieces [s,y,s,y,nx,nz]
+function slice(x,z,dx,dz,far){
+ let out=[],X=x+dx*far,Z=z+dz*far
+ nearSolids(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),(p,k)=>{
+  let side=i=>(p[k+i*3]-x)*dz-(p[k+i*3+2]-z)*dx,d=[side(0),side(1),side(2)],h=[]
+  for(let i=0;i<3;i++){let j=(i+1)%3;if((d[i]>0)===(d[j]>0))continue
+   let t=d[i]/(d[i]-d[j]),a=k+i*3,b=k+j*3;h.push(((p[a]+t*(p[b]-p[a]))-x)*dx+((p[a+2]+t*(p[b+2]-p[a+2]))-z)*dz,p[a+1]+t*(p[b+1]-p[a+1]))}
+  if(h.length!==4||Math.max(h[0],h[2])<0||Math.min(h[0],h[2])>far)return
+  let nx=(p[k+4]-p[k+1])*(p[k+8]-p[k+2])-(p[k+5]-p[k+2])*(p[k+7]-p[k+1]),nz=(p[k+3]-p[k])*(p[k+7]-p[k+1])-(p[k+4]-p[k+1])*(p[k+6]-p[k]),l=hypot(nx,nz)||1
+  if(nx*dx+nz*dz>0)l=-l
+  out.push([...h,nx/l,nz/l])})
+ return out}
+// first thing met at a height: [distance, nx, nz]
+function firstAt(cut,y){
+ let best=null
+ for(let c of cut){let [s,h,u,v]=c;if((h<y)===(v<y))continue
+  let d=s+(y-h)/(v-h)*(u-s);if(d>=0&&(!best||d<best[0]))best=[d,c[4],c[5]]}
+ return best}
+const edgeOfMap=[]
+{let i=0;each(bounds,(x,z,l,r,X,Z,u,v)=>edgeOfMap.push([X,Z,u,v,borderFlags[i++]?.23:.13]))
+ for(let p of pools)each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>edgeOfMap.push([X,Z,u,v,.21]))}
+function offMap(x,z,r=.3){
+ for(let [X,Z,u,v,w] of edgeOfMap){let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);if((x-X-t*dx)**2+(z-Z-t*dz)**2<(r+w)**2)return true}
+ return false}
+
+// ---------------------------------------------------------------- on foot: moving
+const BODY=.33,STEP=.45,TALL=1.72,EYE=1.68
+const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0}
+function arrive(){ // the player was put somewhere by the menu or by leaving the car
+ harden(person.x,person.z,true);parkSolid()
+ Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true})
+ pushOut(person.x,person.z,gnd(person.x,person.z)+STEP,gnd(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z,.05)){person.x=spot.x;person.z=spot.z}
+ hero.y=hero.top=person.y>.05?gnd(person.x,person.z)+person.y:floorAt(person.x,person.z,gnd(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
+function settle(){person.y=hero.y-gnd(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
+// An edge to pull up on, ahead and between two heights above the feet
+function findLedge(dx,dz,far,lo,hi){
+ let {x,z}=person,y=hero.y,cut=slice(x,z,dx,dz,far+.5),last=null
+ for(let h=lo-.06;h<=hi;h+=.06){
+  let now=firstAt(cut,y+h),s=last&&last[0]<=far?last[0]:null
+  if(s!==null&&(!now||now[0]>s+.33)){
+   let top=y+h-.06;for(let c of cut)for(let i of [0,2])if(Math.abs(c[i]-s)<.08&&c[i+1]>top&&c[i+1]<=y+h+.02)top=c[i+1]
+   let X=x+dx*(s+.36),Z=z+dz*(s+.36),floor=floorAt(X,Z,top+.42),feet=Math.max(top,floor)
+   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.max(y+1.3,y+h),feet+1.45,.16))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
+  last=now}
+ return null}
+function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
+function pullUp(l,dx,dz){
+ let rise=l.feet-hero.y,speed=Math.max(hypot(vx,vz),hero.pace),fast=speed>3.4&&rise<1.35,T_=fast?.34+rise*.1:.46+Math.max(0,rise)*.24
+ let ex=person.x+dx*l.s,ez=person.z+dz*l.s,wide=.19
+ hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0
+ hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
+ // both hands go to the edge itself. The edge may be slanted, so each hand finds its own piece of it.
+ for(let i of [0,1]){let side=(i?1:-1)*wide,px=person.x-dz*side,pz=person.z+dx*side,cut=slice(px,pz,dx,dz,l.s+.7),best=null
+  for(let c of cut)for(let k of [0,2])if(Math.abs(c[k]-l.s)<.3&&Math.abs(c[k+1]-l.top)<.16&&(!best||c[k+1]>best[1]+.01||Math.abs(c[k+1]-best[1])<=.01&&c[k]<best[0]))best=[c[k],c[k+1]]
+  let s=best?best[0]:l.s,y=best?best[1]:l.top
+  // passing over at speed: plant the hand on top, ahead of the edge, where there is a top to plant it on
+  if(fast&&!l.over){let on=s+.34,g=floorAt(px+dx*on,pz+dz*on,y+.45);if(g>y-.12){s=on;y=g}}
+  pinHand(i,px+dx*s,y,pz+dz*s,dx,dz,'ledge')}}
+// Climbing meets something overhead: lean out past its lip and carry on up the outside of it.
+function swingOut(){
+ let w=hero.wall,{x,z}=person,y=hero.y,lip=y+TALL
+ for(let h=1.2;h<2.6;h+=.06)if(!roomFor(x,z,y+h,y+h+.07,.16)){lip=y+h;break}
+ for(let b=.2;b<3.5;b+=.1){
+  let X=x+w.nx*b,Z=z+w.nz*b;if(offMap(X,Z))return false
+  if(!roomFor(X,Z,y+.3,lip+1,.26))continue
+  let cut=slice(X,Z,-w.nx,-w.nz,.9),hit=null;for(let h=lip-.2;h<lip+1.2&&!hit;h+=.05)hit=firstAt(cut,h)
+  if(!hit)return false
+  let k=hit[0]-.42,to=[X-w.nx*k,Math.max(y,lip-1.35),Z-w.nz*k];if(!roomFor(to[0],to[2],to[1]+.3,lip+.8,.26))to=[X,to[1],Z]
+  hero.mode='move';hero.move={kind:'swing',t:0,T:.34+b*.2,from:[x,y,z],to,dx:-w.nx,dz:-w.nz,rise:to[1]-y}
+  let e=[X-w.nx*hit[0],Z-w.nz*hit[0]];for(let i of [0,1]){let s=i?.2:-.2;pinHand(i,e[0]+w.nz*s,lip+.1,e[1]-w.nx*s,-w.nx,-w.nz,'wall')}
+  return true}
+ return false}
+function startClimb(hit,dx,dz){
+ hero.mode='climb';hero.grounded=false;hero.run=0;hero.wall={nx:hit[1],nz:hit[2],d:hit[0]};hero.burst=clamp(1+hypot(vx,vz)*.12,1,1.7);hero.reach=0;hero.gone=0;vx=vz=0;vy=Math.max(vy,0)}
+function wallAhead(dx,dz,far){
+ let cut=slice(person.x,person.z,dx,dz,far),best=null
+ for(let h=.35;h<1.75;h+=.2){let q=firstAt(cut,hero.y+h);if(q&&q[0]<=far&&(!best||q[0]<best[0]))best=q}
+ return best}
+function shift(x,z){ // move and slide along whatever is there
+ let ox=person.x,oz=person.z
+ for(let [X,Z] of [[x,z],[x,oz],[ox,z]]){
+  if(offMap(X,Z)&&!(offMap(ox,oz)))continue
+  pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+TALL,BODY)
+  if(hypot(spot.x-ox,spot.z-oz)>.35||offMap(spot.x,spot.z)&&!offMap(ox,oz))continue
+  person.x=spot.x;person.z=spot.z;return}
+ // wedged between shapes: take the way out even if it is a long one
+ if(!roomFor(ox,oz,hero.y+STEP,hero.y+TALL,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
+function touchDown(floor){
+ let hard=-vy,fell=hero.top-floor;hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
+ hero.dip=Math.min(.62,Math.max(hero.dip,(hard-2.5)*.055));hero.hold=0
+ if(hard>7||floor>hero.took+.35||fell>2)landHands(clamp(hard/14,.35,1));hero.top=floor}
+function onFoot(dt,up,down,jump){
+ if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
+ let h=hero,press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
+ yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
+ let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
+ let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
+ h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
+ if(h.mode==='move'){
+  let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
+  person.x=m.from[0]+(m.to[0]-m.from[0])*over;person.z=m.from[2]+(m.to[2]-m.from[2])*over;h.y=m.from[1]+(m.to[1]-m.from[1])*rise
+  if(t>=1){
+   if(m.kind==='swing'){h.mode='climb';h.wall={nx:-m.dx,nz:-m.dz,d:.42};h.burst=.6;h.gone=0}
+   else{h.mode='foot';let go=f>0?m.out:.8;vx=m.dx*go;vz=m.dz*go;vy=0;h.top=h.took=h.y;h.cool=.12;let floor=floorAt(person.x,person.z,h.y+.1);h.grounded=h.y-floor<.12;if(h.grounded)h.y=floor
+    freeHands()}}
+ }else if(h.mode==='climb'){
+  let w=h.wall,ix=-w.nx,iz=-w.nz,hit=wallAhead(ix,iz,1.1),edge=f>=0&&findLedge(ix,iz,.75,.55,1.95)
+  if(press){ // leap off, the way you are looking if that is away from the wall
+   let away=lx*w.nx+lz*w.nz,ax=away>.1?lx:w.nx,az=away>.1?lz:w.nz;h.mode='foot';vx=ax*4.4+w.nx*.8;vz=az*4.4+w.nz*.8;vy=4.5;h.cool=.35;h.took=h.y;freeHands()
+  }else if(edge&&f>0)pullUp(edge,ix,iz)
+  else if(!hit){h.gone+=dt;if(h.gone>.08){h.mode='foot';h.cool=.25;vy=0;freeHands()}}
+  else{
+   h.gone=0;w.nx+=(hit[1]-w.nx)*Math.min(1,dt*14);w.nz+=(hit[2]-w.nz)*Math.min(1,dt*14);let l=hypot(w.nx,w.nz)||1;w.nx/=l;w.nz/=l;w.d=hit[0]
+   h.burst=Math.max(0,h.burst-dt*1.5)
+   let rate=f>0?1.75+h.burst*2.6:f<0?-2.4:0,k=1-Math.exp(-dt*12);vy+=(rate-vy)*k
+   let gap=(hit[0]-.42)*Math.min(1,dt*10),side=s*1.5*dt*Math.sign(-lx*w.nx-lz*w.nz||1),x=X-w.nx*gap+w.nz*-side*-1,z=Z-w.nz*gap-w.nx*side
+   if(side&&roomFor(x,z,h.y+.2,h.y+TALL,.26)&&!offMap(x,z)){person.x=x;person.z=z;if(!wallAhead(ix,iz,.8)){person.x=X;person.z=Z}}
+   else if(!side){pushOut(x,z,h.y+.3,h.y+TALL,.26);if(hypot(spot.x-X,spot.z-Z)<.2){person.x=spot.x;person.z=spot.z}}
+   let y=h.y+vy*dt
+   if(vy>0&&!roomFor(person.x,person.z,y+1.3,y+TALL+.06,.2)){vy=0;if(f>0&&!swingOut())h.burst=0}
+   else h.y=y
+   let floor=floorAt(person.x,person.z,h.y+.1);if(f<=0&&h.y<=floor+.02){h.y=floor;h.mode='foot';h.grounded=true;vy=0;h.cool=.2;freeHands()}
+   h.top=h.y}
+ }else{
+  h.rush=clamp(h.rush+(keys.shift&&f>0&&hypot(vx,vz)>3?dt*.7:-dt*2.5),0,1)
+  let d=keys.shift?5.3+1.9*h.rush:1.85,k=1-Math.exp(-dt*(h.grounded?13:n&&(f||s)?2.6:.25))
+  if(!h.run){vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
+  let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
+  let busy=false
+  if(f>0&&!h.cool&&(h.grounded?press:vy<3.2||jump)){
+   let ledge=h.grounded?findLedge(dx,dz,.62+go*.09,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)
+   if(ledge&&(h.grounded||h.air>.08)){pullUp(ledge,dx,dz);busy=true}
+   else if((jump||h.leap)&&(h.grounded||h.air>.06)){let hit=wallAhead(dx,dz,h.grounded?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72){startClimb(hit,dx,dz);busy=true}}}
+  if(!busy){
+   if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;h.run=0;h.cool=.3;h.wall=null;freeHands()}
+   else if(press&&h.grounded){vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;jumpHands()}
+   // running along a wall
+   if(!h.grounded&&!h.run&&!h.cool&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
+    let ux=vx/go,uz=vz/go
+    for(let i of [-1,1]){let hit=wallAhead(-uz*i,ux*i,1);if(!hit)continue
+     let along=Math.abs(ux*hit[1]+uz*hit[2]);if(along>.6)continue
+     h.run=1.25;h.side=i;h.wall={nx:hit[1],nz:hit[2]};vy=Math.max(vy,1.5);break}}
+   if(h.run){
+    let i=h.side,w=h.wall,go=clamp(Math.abs(vx*w.nz-vz*w.nx),6.2,7.4),tx=-w.nz*-i,tz=w.nx*-i,hit=null;if(tx*vx+tz*vz<0){tx=-tx;tz=-tz}
+    hit=wallAhead(-w.nx,-w.nz,1.1);h.run-=dt
+    if(!hit||h.run<=0||!keys.shift||f<=0){h.run=0;h.wall=null;h.cool=.3;freeHands()}
+    else{w.nx=hit[1];w.nz=hit[2];let pull=(hit[0]-.42)*6;vx=tx*go-w.nx*pull;vz=tz*go-w.nz*pull;runHand(i,hit[0])}}
+   shift(X+vx*dt,Z+vz*dt)
+   if(hypot(person.x-X,person.z-Z)<go*dt*.3&&!h.run){vx*=.9;vz*=.9}
+   if(h.grounded){
+    let floor=floorAt(person.x,person.z,h.y+STEP)
+    if(floor<h.y-.06)for(let i=0;i<6;i++)floor=Math.max(floor,floorAt(person.x+.2*cos(i*PI/3),person.z+.2*sin(i*PI/3),h.y+.12))
+    if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vy=0}
+    else{h.eye+=h.y-floor;h.y=floor;h.top=floor;vy=0}
+   }else{
+    h.air+=dt;vy-=(h.run?3.1:11.2)*dt;let y=h.y+vy*dt
+    if(vy>0&&!roomFor(person.x,person.z,y+1.4,y+TALL+.05,.18)){vy=0;y=h.y}
+    let floor=floorAt(person.x,person.z,Math.max(h.y,y)+.12)
+    if(vy<=0&&y>floor+.02&&y<floor+.3||y>floor+.02&&vy<=0)for(let i=0;i<6;i++){let g=floorAt(person.x+.17*cos(i*PI/3),person.z+.17*sin(i*PI/3),h.y+.02);if(g>floor&&y<=g)floor=g}
+    h.top=Math.max(h.top,y)
+    if(vy<=0&&y<=floor)touchDown(floor);else h.y=y}}
+ }
+ h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
+ let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
+ h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):0)-h.duck)*(1-Math.exp(-dt*16))
+ h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
+ h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:0)-h.roll)*(1-Math.exp(-dt*9))
+ let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
+ running=pace>2.65
+ if(h.grounded)gait=(gait+(pace>.15?metres/(running?.95:.71):0))%2
+ stride+=((h.grounded?clamp(pace/1.35,0,1):0)-stride)*(1-Math.exp(-dt*14))
+ settle()}
+
+// ---------------------------------------------------------------- hands
+const tone=c=>new T.Color(c).toArray()
+// One hand is modelled as a smooth solid (palm, four fingers, thumb) and skinned to its joints. The other
+// is its mirror image. Pinned hands stay on the edge they hold while the body moves past them.
+function handShape(mirror){
+ let V3=(x,y,z)=>new T.Vector3(x,y,z)
+ // right hand, palm down, fingers along +z, thumb towards -x: joints of each finger with their thickness
+ let F=[[[-.0315,.001,.090],[-.0365,.003,.134],[-.0385,.001,.160],[-.0392,-.002,.181],.0092,.0076],
+  [[-.0105,.003,.094],[-.0118,.005,.143],[-.0122,.003,.172],[-.0123,0,.195],.0095,.0077],
+  [[.0105,.002,.091],[.0132,.004,.136],[.0146,.002,.163],[.0152,-.001,.185],.0090,.0073],
+  [[.0300,-.002,.083],[.0366,0,.117],[.0396,-.002,.138],[.0412,-.004,.156],.0080,.0064],
+  [[-.0230,-.009,.022],[-.0480,-.013,.056],[-.0640,-.014,.086],[-.0715,-.015,.111],.0118,.0084]].map(f=>({j:f.slice(0,4).map(p=>V3(...p)),a:f[4],b:f[5]}))
+ let seg=(x,y,z,A,E)=>{let dx=E.x-A.x,dy=E.y-A.y,dz=E.z-A.z,t=clamp(((x-A.x)*dx+(y-A.y)*dy+(z-A.z)*dz)/(dx*dx+dy*dy+dz*dz),0,1);return [hypot(x-A.x-t*dx,y-A.y-t*dy,z-A.z-t*dz),t]}
+ let blend=(a,b,k)=>{let h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k/4}
+ let boxy=(x,y,z,X,Y,Z,w,h,d,r)=>{let a=Math.abs(x-X)-w+r,b=Math.abs(y-Y)-h+r,c=Math.abs(z-Z)-d+r;return hypot(Math.max(a,0),Math.max(b,0),Math.max(c,0))+Math.min(Math.max(a,b,c),0)-r}
+ let palm=(x,y,z)=>{let w=clamp((z-.01)/.075,0,1),d=boxy(x,y+.001-.006*(x/.04)**2*-1*.3,z,0,0,.048,.0285+.0125*w,.0135-.001*w,.046,.0115)
+  d=blend(d,hypot((x+.022)/1,(y+.010)/.8,(z-.032)/1.7)-.0155,.014) // ball of the thumb
+  d=blend(d,hypot((x-.024)/1,(y+.008)/.8,(z-.034)/2)-.0125,.014) // heel
+  let q=hypot(x/1.2,(y-.0005)/.86,(z+.002)/1.15)-.0225;return blend(d,q,.016)}
+ let finger=(f,x,y,z)=>{let d=1e9;for(let i=0;i<3;i++){let [q,t]=seg(x,y,z,f.j[i],f.j[i+1]),r=f.a+(f.b-f.a)*(i+t)/3;d=blend(d,q-r,.003)}
+  for(let i=1;i<3;i++){let p=f.j[i];d=blend(d,hypot(x-p.x,y-p.y-.0015,z-p.z)-(f.a+(f.b-f.a)*i/3)*.98,.004)}return d}
+ let field=(x,y,z)=>{let p=palm(x,y,z),d=p;for(let i=0;i<5;i++)d=Math.min(d,blend(p,finger(F[i],x,y,z),i===4?.018:.011));return d}
+ // surface nets
+ let h=.0026,lo=[-.092,-.036,-.05],N=[58,24,102],G=new Float32Array(N[0]*N[1]*N[2]),at=(i,j,k)=>(k*N[1]+j)*N[0]+i
+ for(let k=0;k<N[2];k++)for(let j=0;j<N[1];j++)for(let i=0;i<N[0];i++)G[at(i,j,k)]=field(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h)
+ let id=new Int32Array(G.length).fill(-1),pts=[],quads=[]
+ for(let k=0;k<N[2]-1;k++)for(let j=0;j<N[1]-1;j++)for(let i=0;i<N[0]-1;i++){
+  let s=[0,0,0],n=0
+  for(let c=0;c<8;c++)for(let b=0;b<3;b++){if(c>>b&1)continue
+   let u=[i+(c&1),j+(c>>1&1),k+(c>>2&1)],w=u.slice();w[b]++;let A=G[at(...u)],E=G[at(...w)];if((A<0)===(E<0))continue
+   let t=A/(A-E);for(let q=0;q<3;q++)s[q]+=u[q]+(q===b?t:0);n++}
+  if(n){id[at(i,j,k)]=pts.length/3;pts.push(...s.map((v,q)=>lo[q]+v/n*h))}}
+ for(let k=1;k<N[2]-1;k++)for(let j=1;j<N[1]-1;j++)for(let i=1;i<N[0]-1;i++){let A=G[at(i,j,k)]<0
+  for(let [dx,dy,dz,q] of [[1,0,0,[[0,0,0],[0,-1,0],[0,-1,-1],[0,0,-1]]],[0,1,0,[[0,0,0],[0,0,-1],[-1,0,-1],[-1,0,0]]],[0,0,1,[[0,0,0],[-1,0,0],[-1,-1,0],[0,-1,0]]]]){
+   let E=G[at(i+dx,j+dy,k+dz)]<0;if(A===E)continue
+   let v=q.map(([a,b,c])=>id[at(i+a,j+b,k+c)]);if(v.some(o=>o<0))continue;if(A!==mirror)v.reverse();quads.push(v[0],v[2],v[1],v[0],v[3],v[2])}}
+ let count=pts.length/3,nor=[],col=[],si=[],sw=[],skin=tone(HERO.skin),nail=tone(HERO.nail)
+ for(let q=0;q<count;q++){let [x,y,z]=pts.slice(q*3,q*3+3),e=.0012
+  let g=V3(field(x+e,y,z)-field(x-e,y,z),field(x,y+e,z)-field(x,y-e,z),field(x,y,z+e)-field(x,y,z-e)).normalize()
+  nor.push(mirror?-g.x:g.x,g.y,g.z)
+  // nearest finger, then a soft change from bone to bone along it
+  let best=0,bd=1e9;for(let i=0;i<5;i++){let d=finger(F[i],x,y,z);if(d<bd){bd=d;best=i}}
+  let f=F[best],w=[[0,0]],body=clamp((.003-(bd-Math.max(palm(x,y,z),-.02)))/.012,0,1),run=0
+  {let ax=f.j[1].clone().sub(f.j[0]).normalize(),t=V3(x,y,z).sub(f.j[0]).dot(ax);run=ease((t+.011)/.02);if(best<4)run*=1;else run*=body}
+  let cuts=[run];for(let i=1;i<3;i++){let ax=f.j[i+1].clone().sub(f.j[i-1]).normalize(),t=V3(x,y,z).sub(f.j[i]).dot(ax);cuts.push(Math.min(cuts[i-1],ease((t+.0075)/.015)))}
+  si.push(0,1+best*3,2+best*3,3+best*3);sw.push(1-cuts[0],cuts[0]-cuts[1],cuts[1]-cuts[2],cuts[2])
+  // knuckles, palm and nails differ a little in tone
+  let c=skin.slice(),under=clamp(-g.y*.9,0,1);c=c.map((v,i)=>v*(1+under*[.16,.26,.32][i]))
+  for(let i=0;i<5;i++)for(let m=0;m<3;m++){let p=F[i].j[m],k=Math.exp(-((x-p.x)**2+(z-p.z)**2)/.00004)*clamp(g.y,0,1)*.2;c=c.map((v,i)=>v*(1-k*[.6,1,1][i]))}
+  {let tip=f.j[3],ax=tip.clone().sub(f.j[2]).normalize(),o=V3(x-tip.x,y-tip.y,z-tip.z),t=o.dot(ax),sideways=Math.abs(o.x*ax.z-o.z*ax.x),r=f.b;if(t>-r*1.05&&t<r*.8&&sideways<r*.68&&g.y>.45)c=nail}
+  col.push(...c)}
+ let g=new T.BufferGeometry();if(mirror)for(let q=0;q<pts.length;q+=3)pts[q]*=-1
+ for(let [k,v,s] of [['position',pts,3],['normal',nor,3],['color',col,3],['skinWeight',sw,4]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
+ g.setAttribute('skinIndex',new T.Uint16BufferAttribute(si,4));g.setIndex(quads)
+ let root=new T.Bone(),bones=[root];for(let f of F){let up=root,prev=V3(0,0,0);for(let i=0;i<3;i++){let b=new T.Bone(),p=f.j[i].clone();if(mirror)p.x*=-1;b.position.copy(p).sub(prev);prev=p;up.add(b);bones.push(b);up=b}}
+ return{g,bones}}
+const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.62,envMap:env,envMapIntensity:.35})
+{
+ let tubeOf=(rows)=>{ // rings along +z: [z, half width, half height, r, g, b]
+  let p=[],c=[],ix=[],m=22;rows.forEach(([z,w,h,...k],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI;p.push(w*cos(t),h*sin(t),z);c.push(...k);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
+ let skin=tone(HERO.skin),tape=tone(HERO.wrap),dim=tape.map(v=>v*.62),cloth_=tone(HERO.top)
+ // forearm from elbow (z=0) to wrist (z=.255) with a wrap over the seam; upper arm in a dark sleeve
+ let fore=tubeOf([[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin]])
+ let upper=tubeOf([[0,.062,.062,...cloth_],[.12,.06,.058,...cloth_],[.25,.053,.052,...cloth_],[.3,.046,.046,...cloth_],[.32,.012,.012,...cloth_]])
+ for(let i of [0,1]){
+  let {g,bones}=handShape(i===0),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
+  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),upper:new T.Mesh(upper,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
+  for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.visible=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
+  hands.push(o)}}
+// Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
+const PUNCH=.36,REACH=1.45
+let punchHand=1
+function punch(){
+ if(!walk||paused||hero.mode!=='foot'||hero.run||hands.some(o=>o.blow<PUNCH*.62))return
+ punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
+function blowLands(o){
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=REACH
+ for(let h of people){if(h.rag)continue
+  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:.76)||Math.abs(hero.y-gnd(h.x,h.z))>1.1)continue
+  if(slice(x,z,dx/(d||1),dz/(d||1),d).some(c=>c[1]<hero.y+1.3!==c[3]<hero.y+1.3))continue
+  near=d;best=h}
+ let wall=wallAhead(lx,lz,.78)
+ if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;fling(best,(lx*.6+dx/d*.4)*k,(lz*.6+dz/d*.4)*k);hero.jolt=1}
+ else if(wall){o.stop=.45;hero.jolt=.7}}
+let gesture={kind:'',t:0,T:1,power:0}
+const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
+function freeHands(){for(let o of hands)o.pin=null}
+// kind ledge: palm over the edge. kind wall: palm flat, fingers up. (dx,dz) points into the wall
+function pinHand(i,x,y,z,dx,dz,kind,skip=false,fx=0,fz=0){hands[i].pin=skip?null:{x,y,z,dx,dz,kind,fx,fz,age:0}}
+function runHand(i,d){
+ let k=i>0?1:0,o=hands[k],w=hero.wall,go=hypot(vx,vz)||1,ahead=.42+.12*sin(hero.run*13),x=person.x-w.nx*d+vx/go*ahead,z=person.z-w.nz*d+vz/go*ahead
+ o.pin={x,y:hero.y+1.5+.05*sin(hero.run*13),z,dx:-w.nx,dz:-w.nz,kind:'wall',fx:vx/go,fz:vz/go,age:1};hands[1-k].pin=null}
+function climbHands(){ // hand over hand: the lower hand lets go and reaches past the other
+ let w=hero.wall,h=hero,ix=-w.nx,iz=-w.nz,rx=-iz,rz=ix
+ for(let o of hands){let side=o.i?1:-1,p=o.pin,want=p&&p.kind==='wall'?null:h.y+1.62+(o.i?.2:-.06)
+  if(p&&p.kind==='wall'){let rel=p.y-h.y,off=(p.x-person.x)*rx+(p.z-person.z)*rz
+   if(rel<1.42&&hands[1-o.i].pin?.age>.12)want=h.y+2.06;else if(rel>2.25)want=h.y+1.55;else if(Math.abs(off-side*.2)>.24)want=p.y}
+  if(want===null)continue
+  let px=person.x+rx*side*.2,pz=person.z+rz*side*.2,hit=firstAt(slice(px,pz,ix,iz,1),want)||[w.d]
+  o.pin={x:px+ix*hit[0],y:want,z:pz+iz*hit[0],dx:ix,dz:iz,kind:'wall',fx:0,fz:0,age:0}}}
+const hv=()=>new T.Vector3(),hA=hv(),hB=hv(),hC=hv(),hD=hv(),hM=new T.Matrix4(),hQ=new T.Quaternion(),hE=new T.Euler()
+function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector(y,-z.dot(y)).normalize();let x=hC.crossVectors(y,z);hM.makeBasis(x,y,z);return q.setFromRotationMatrix(hM)}
+function drawHands(dt){
+ let show=walk&&!intro,h=hero
+ for(let o of hands)for(let m of [o.hand,o.fore,o.upper])m.visible=show
+ if(!show){for(let o of hands)o.fresh=true;return}
+ if(h.mode==='climb')climbHands()
+ gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
+ let falling=airy*clamp(-vy/9,0,1)
+ for(let o of hands){
+  let side=o.i?1:-1,swing=Math.sin(gait*PI+(o.i?0:PI)),mark=o.pin
+  // loose pose, seen from the eye: x right, y up, z back
+  let run=running?1:0,x=side*(.25-.05*run*Math.max(0,swing)),y=-.56+.23*run*pace+run*pace*.11*swing,z=-.30-.13*run*pace*swing-.08*run
+  let F=hD.set(-side*.25,-.35+.75*run,-1),N=new T.Vector3(-side*1,-.25,0),curl=run?[1.05,1.25,.75]:[.35,.4,.25]
+  let lift=Math.max(airy,gesture.kind==='jump'?g:0)
+  if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
+  if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
+  // a guard for the other fist, then out and back for this one
+  let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
+  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
+  if(o.blow<PUNCH+.25){
+   o.blow+=dt;let t=o.blow/PUNCH,out=t<.32?ease(t/.32):1-ease((t-.42)/.75),grip=t<1?ease(t*9):1-ease((t-1)*3)
+   if(!o.struck&&t>=.28){o.struck=true;blowLands(o)}
+   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4))
+   x+=(side*(.20-.13*far)-x)*raise;y+=(-.25+.12*far-y)*raise;z+=(-.30-.31*far-z)*raise
+   F.lerp(new T.Vector3(-side*.10,.10,-1),raise);N.lerp(new T.Vector3(-side*(1-.75*far),-.25-.75*far,0),raise);curl=curl.map((c,k)=>c+([1.42,1.6,.95][k]-c)*grip)}
+  o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
+  o.free.applyQuaternion(cam.quaternion).add(cam.position);o.freeTurn.premultiply(cam.quaternion)
+  let k=1-Math.exp(-dt*(mark?.age===0?30:22))
+  if(mark){
+   let bend=0,{dx,dz}=mark,ledge=mark.kind==='ledge',at=hv(),turn=new T.Quaternion()
+   if(ledge){at.set(mark.x-dx*.052,mark.y+.026,mark.z-dz*.052);let steep=clamp((mark.y-cam.position.y+.75)*1.1,0,.62);aimHand(turn,new T.Vector3(dx+side*dz*.12,-.10+steep,dz-side*dx*.12).normalize(),new T.Vector3(dx*(steep-.1),-1,dz*(steep-.1)).normalize());bend=steep}
+   else{at.set(mark.x-dx*.030,mark.y-.09,mark.z-dz*.030);let F_=new T.Vector3(mark.fx*1.1+side*dz*.12,1,mark.fz*1.1-side*dx*.12);aimHand(turn,F_.normalize(),new T.Vector3(dx,0,dz))}
+   if(o.w<.02){o.pinAt.copy(o.fresh?at:o.at);o.pinTurn.copy(o.fresh?turn:o.turn)}
+   let q=1-Math.exp(-dt*17);if(h.run)o.pinAt.x+=vx*dt,o.pinAt.z+=vz*dt
+   let far=o.pinAt.distanceTo(at);o.pinAt.lerp(at,q);if(!ledge)o.pinAt.addScaledVector(new T.Vector3(-dx,0,-dz),Math.min(.05,far*.12))
+   o.pinTurn.slerp(turn,q);o.w+=(1-o.w)*k;mark.age+=dt;curl=ledge?[.10+bend*.9,.42+bend*.7,.45+bend*.3]:[.16,.24,.2]
+  }else o.w*=Math.exp(-dt*9)
+  o.at.copy(o.free).lerp(o.pinAt,o.w);o.turn.copy(o.freeTurn).slerp(o.pinTurn,o.w);o.fresh=false
+  // shoulder, elbow, wrist. The shoulder comes along when the reach is long.
+  hE.set(clamp(cam.rotation.x,-1.1,.7)*.75,yaw,0,'YXZ');hQ.setFromEuler(hE)
+  let sh=hv().set(side*.185,-.235,.07).applyQuaternion(hQ).add(cam.position),to=hv().copy(o.at).sub(sh),d=to.length(),A=.29,E=.262
+  if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
+  to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
+  let out=hv().set(side*.75,-1,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
+  let elbow=hv().copy(sh).addScaledVector(to,along).addScaledVector(out,off)
+  let put=(m,from,till,back)=>{let z=hB.copy(till).sub(from).normalize(),x=hC.crossVectors(back,z).normalize(),y=hA.crossVectors(z,x);hM.makeBasis(x,y,z);m.quaternion.setFromRotationMatrix(hM);m.position.copy(from)}
+  let back=hv().set(0,1,0).applyQuaternion(o.turn)
+  put(o.fore,elbow,o.at,back);put(o.upper,sh,elbow,back)
+  o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
+  for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
+  for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
+  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,side*c*.35,0);o.bones[14].rotation.set(c*.1,side*c*.5,0);o.bones[15].rotation.set(0,side*c*.6,0)}}
+function footCamera(x,z){
+ let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
+ let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
+ // keep the view a little off a wall that is being climbed, and under anything low
+ cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
+ cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5),yaw,roll-h.roll*-1,'YXZ')}
+return{hero,step:onFoot,camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  let C=cos(a),S=sin(a)
@@ -2398,24 +2852,7 @@ function pedestrianContact(omega){
  }}
 function physics(dt){
 let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,brake=keys[' '],left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright
-if(walk){
- yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
- let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),d=(keys.shift?5.3:1.85)/Math.max(1,hypot(f,s))
- let k=1-Math.exp(-dt*13)
- vx+=((s*cos(yaw)-f*sin(yaw))*d-vx)*k;vz+=(-(s*sin(yaw)+f*cos(yaw))*d-vz)*k
- let X=person.x,Z=person.z,x=X+vx*dt,z=Z+vz*dt
- if(freeWalk(x,z)){person.x=x;person.z=z}
- else if(freeWalk(x,Z))person.x=x
- else if(freeWalk(X,z))person.z=z
- if(brake&&!jumpLatch&&!person.y){vy=3.65;jumpLatch=true}
- if(!brake)jumpLatch=false
- vy-=9.81*dt;person.y=Math.max(0,person.y+vy*dt)
- if(!person.y)vy=0
- let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
- running=pace>2.65
- gait=(gait+(pace>.15?metres/(running?.82:.71):0))%2
- stride+=((person.y?0:clamp(pace/1.35,0,1))-stride)*(1-Math.exp(-dt*14))
- return}
+if(walk){onfoot.step(dt,up,down,brake);return}
 let speedIn=Math.abs(v),f=Number(!!up)-Number(!!down),stopping=f*v<0
 // Adapted to Cape Drive's coordinate convention from vltansky/zp handling.ts.
 // Golf Mk1 front drive, 2.40 m wheelbase, all longitudinal speeds in metres/second.
@@ -2471,9 +2908,7 @@ function cameraFrame(dt,x,z){
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
- if(walk){
-  let roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
-  cam.position.set(x+roll*3*cos(yaw),gnd(x,z)+1.68+person.y+bob,z-roll*3*sin(yaw));cam.rotation.set(pitch,yaw,roll,'YXZ');return}
+ if(walk){onfoot.camera(x,z);return}
  lookHold-=dt
  if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
@@ -2495,7 +2930,8 @@ function draw(){
   crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
   let {x,z}=walk?person:pos
-  intro=Math.max(0,intro-dt);cameraFrame(dt,x,z);daylight(dt,x,z);if(!launching)monitor9(elapsed)
+  intro=Math.max(0,intro-dt);let near=walk?.13:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  cameraFrame(dt,x,z);if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(dt,x,z);if(!launching)monitor9(elapsed)
   shadow.position.set(pos.x,.041,pos.z);shadow.rotation.set(-PI/2,a,0,"YXZ")
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -2516,7 +2952,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 exitCar.disabled=walk&&!canEnter()
-hint.innerHTML=walk?(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map　 ·　P　Places'
+hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map　 ·　P　Places'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 path(L[0]);m.fillStyle='#2b3b37';m.fill();m.fillStyle='#48544e'
@@ -2784,5 +3220,6 @@ hour=+time9.value
 
 
 setQuality(quality,false)
+onfoot.sampleGolf()
 draw()
 </script>
