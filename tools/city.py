@@ -144,8 +144,9 @@ def streets(rows, zone, walls):
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
         for l in lines(m):
-            for q in lines(l.intersection(zone)):
-                if q.length > 2.5: R.append([n, w, pts(q.simplify(.12).coords), way, c])
+            for u in lines(l.intersection(zone)):
+                for q in unfolded(u.simplify(.12)):
+                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(250).contains(q.centroid)), c])
     P = []
     for (n, w), g in sorted(walks.items()):
         for l in lines(linemerge(g) if len(g) > 1 else g[0]):
@@ -153,6 +154,20 @@ def streets(rows, zone, walls):
                 if q.length > 2.5: P.append([n, w, pts(q.simplify(.12).coords)])
     D = [[7.5 if d['link'] else 10.5, pts(q.simplify(.3).coords)] for d in decks for q in lines(d['g'].intersection(zone)) if q.length > 4]
     return R, P, D
+
+
+def unfolded(l):
+    """Cut a line where it doubles back, as the two halves of a dual carriageway do once merged at their shared end."""
+    c, out, now = list(l.coords), [], []
+    for i, q in enumerate(c):
+        now.append(q)
+        if 0 < i < len(c) - 1:
+            a, b = np.subtract(q, c[i - 1]), np.subtract(c[i + 1], q)
+            if a @ b < .2 * np.hypot(*a) * np.hypot(*b): out.append(now); now = [q]
+    return [LineString(p) for p in [*out, now] if len(p) > 1]
+
+
+SHOPS = re.compile(r'(Long|Loop|Bree|Kloof|Adderley|Burg|St Georges|Wale|Strand|Plein|Corporation|Buitenkant|Darling|Riebeek|Waterkant|Hans Strijdom|Prestwich|Somerset|Orange|Roeland|Longmarket|Shortmarket|Hout|Castle|Church|Greenmarket|Queen Victoria|Buitengracht|Harrington|Barrack|Commercial|Spin|Parliament|Mill|Hatfield|Regent|Main|Victoria|Sir Lowry|Albert|Napier|Jarvis|Hudson|Dixon|Rose|Chiappini|Heerengracht)\b (?!Nek)')
 
 
 def limits(R, ring, touching):
@@ -278,7 +293,8 @@ def build(name):
     rnd = lambda x, z, k=0: (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
     stops = [x['w'] for x in rows['infrastructure'] if x['class'] in ('bus_stop', 'crossing', 'traffic_signals') and x['w'].geom_type == 'Point']
     stops_t = STRtree(stops); signs = []
-    for i, (n, w, p, way, c) in enumerate(R):
+    lights = STRtree([x['w'] for x in rows['infrastructure'] if x['class'] == 'traffic_signals' and x['w'].geom_type == 'Point'])
+    for i, (n, w, p, way, shop, c) in enumerate(R):
         l = LineString(p); L = l.length
         S = [(l.interpolate(t), l.interpolate(min(L, t + .5)), l.interpolate(max(0, t - .5))) for t in np.arange(0, L, 1)]
         S = [(q.x, q.y, math.atan2(a.x - b.x, a.y - b.y)) for q, a, b in S]
@@ -298,6 +314,9 @@ def build(name):
                 away = -1 if J[k] >= 0 else 1; o = R[J[k] if J[k] >= 0 else J[k - 1]]
                 q = min(max(k + away * 4, 0), len(S) - 1); X, Z, Q = S[q]
                 enters = away < 0  # travelling along the line, this is the end that meets the junction
+                if w >= 7 and L > 14 and (enters or not way) and len(lights.query(Point(X, Z).buffer(16), predicate='intersects')):
+                    h = Q if enters else Q + math.pi; a, b = X + (w / 2 + .55) * math.cos(h), Z - (w / 2 + .55) * math.sin(h)
+                    if road_gap(a, b) > .3 and clear(a, b, .3): add('signals', a, b, round(h, 3))
                 if L > 14 and w >= 7 and o[1] >= w and (not way or enters):
                     if way: add('marks', X, Z, round(Q + math.pi / 2, 3), w - 1, .32, 0)
                     else:  # keep left: the stop line covers the half that arrives
@@ -321,7 +340,7 @@ def build(name):
                 for e in (side, -side):
                     a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
                     if road_gap(a, b) > .4 and clear(a, b, .5): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
-            if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 5 < k < len(S) - 5:
+            if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10:
                 cars = 0
                 for e in ((-1, 1) if w >= 10 else (side,)):
                     a, b = x + e * (w / 2 - 1.02) * co, z - e * (w / 2 - 1.02) * s
@@ -345,13 +364,11 @@ def build(name):
     for x in rows['infrastructure']:
         if x['w'].geom_type != 'Point' or not scene.contains(x['w']): continue
         p = x['w']
-        if x['class'] in ('traffic_signals', 'crossing'):
+        if x['class'] == 'crossing':
             q = st.nearest(p)
             if segs[q].distance(p) > 3: continue
             (a, b), (u, v) = segs[q].coords; r = math.atan2(u - a, v - b); w, way = R[own[q]][1], R[own[q]][3]; s, co = math.sin(r), math.cos(r)
-            if x['class'] == 'traffic_signals':
-                for h in ((r,) if way else (r, r + math.pi)): add('signals', p.x + (w / 2 + .6) * math.cos(h), p.y - (w / 2 + .6) * math.sin(h), round(h, 3))
-            elif w >= 5 and x['tags'].get('crossing') != 'unmarked':
+            if w >= 5 and x['tags'].get('crossing') != 'unmarked':
                 if x['tags'].get('crossing:markings') == 'zebra' or x['tags'].get('crossing') in ('zebra', 'uncontrolled', 'marked') and x['tags'].get('crossing:markings') in (None, 'yes', 'zebra'):
                     for e in np.arange(-w / 2 + .5, w / 2 - .2, 1.1): add('marks', p.x + e * co, p.y - e * s, round(r, 3), 2.6, .55, 0)
                 else:
@@ -386,7 +403,7 @@ def build(name):
         t.update(B=where.get((i, j), []), **{k: v for k, v in put[i, j].items()})
         body = f'CITY.tile({dump(name)},{i},{j},{dump(t)})\n'; size += len(body)
         open(os.path.join(folder, f'{i}_{j}.js'), 'w', encoding='utf8').write(body)
-    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:4] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(limit.exterior.coords), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
+    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:5] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(limit.exterior.coords), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
     open(os.path.join(OUT, name + '.js'), 'w', encoding='utf8').write(f'CITY.area({dump(index)})\n')
     say('written', round(size / 1e6, 2), 'MB in', len(tiles), 'squares; streets file', round(os.path.getsize(os.path.join(OUT, name + '.js')) / 1e6, 2), 'MB')
 

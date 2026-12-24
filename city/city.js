@@ -3,7 +3,12 @@
 // trees and garden walls close by. Everything is built a few milliseconds per frame and dropped once well behind.
 {
 const SIZE=500,HALF=250
-const DATA=[2700,3300],near_=()=>({low:[600,850],standard:[850,1150],high:[1200,1550]})[quality],CLOSE=()=>({low:[170,260],standard:[270,390],high:[380,520]})[quality]
+const DATA=[2700,3300],near_=()=>({low:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
+// The older districts keep the number lists their meshes were made from. Nothing reads them again.
+cells.clear();terrain.length=tint.length=segments.length=0
+// Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
+for(let o of S.children)if(o.isMesh&&!o.isInstancedMesh&&!o.frustumCulled&&o!==water&&o.geometry.attributes.position.count>3000&&o.geometry.attributes.position.usage===T.StaticDrawUsage){
+ o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
 batches.clear();lines.v.length=lines.c.length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
 
 // ---------------------------------------------------------------- geometry helpers
@@ -64,7 +69,7 @@ function unsolid(list){for(let o of list)
   let k=keyFor(i,j),l=grid.get(k);if(!l)continue;let at=l.indexOf(o);if(at>=0)l.splice(at,1);if(!l.length)grid.delete(k)}
  list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){dropMesh(q.close);q.close=null;unsolid(q.closeSolids)}
+function dropClose(q){dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[]){let i=people.indexOf(h);if(i>=0)people.splice(i,1)}q.people=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
@@ -178,6 +183,11 @@ function* closeOf(q){
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
   group.add(o);yield}
  for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solid(...e)) // never on top of the Golf
+ yield
+ // people on the pavements, more of them where there are shops
+ let first=people.length
+ for(let [x,z,r] of t.lamps||[]){let r_=r+PI/2,busy=roadAt(x,z)[1]?.shop?3:1;for(let i=0;i<busy;i++)if(hash(x+i*7,z)<(busy>1?.55:.3)){let d=(hash(z,x+i)-.5)*24;spawnWalker(x-.75*sin(r)+d*sin(r_),z-.75*cos(r)+d*cos(r_),r_,4+hash(i,x)*9)}}
+ q.people=people.slice(first)
  q.close=group;S.add(group)}
 
 // ---------------------------------------------------------------- raised roads, as scenery
