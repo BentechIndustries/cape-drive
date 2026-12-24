@@ -3402,7 +3402,7 @@ function aimCam(x,y,z){let p=cam.position,h=footing(p.x,p.z),f=footing(x,z);p.y+
 function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(!paused){
-  driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   crowdStep(dt)
@@ -3644,6 +3644,60 @@ function trafficHit(x,z,a){
  let X=dx+t*sin(a),Z=dz+t*cos(a)
  if(Math.abs(X*cos(o.r)-Z*sin(o.r))<1.73&&Math.abs(X*sin(o.r)+Z*cos(o.r))<2.84)return true}
  return false})}
+// ---------------------------------------------------------------- how busy the hour is
+// [hour, share of the daytime number], joined by straight lines round the clock. Shopping streets are also
+// the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
+// These are estimates, not counts.
+const busyHours={
+ shops:[[0,.3],[2,.1],[4,.04],[6,.12],[8,.6],[10.5,1],[18.5,1],[20,.8],[22,.55],[23,.4]],
+ sea:[[0,.06],[3,.02],[5,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.65],[22,.22],[23,.12]],
+ homes:[[0,.05],[4,.02],[6,.22],[8,.85],[15,1],[18.5,1],[20,.55],[22,.22],[23,.12]],
+ resting:[[0,0],[8,0],[11,.8],[13,1],[18.3,1],[20,.2],[20.7,0]],
+ traffic:[[0,.18],[2,.08],[4,.08],[5.5,.3],[7,1],[18.5,1],[20,.7],[22,.4],[23,.28]]}
+function busyAt(kind,h){
+ let k=busyHours[kind],i=k.length-1;while(i>0&&k[i][0]>h)i--
+ let [a,p]=k[i],[b,q]=k[i+1]||[k[0][0]+24,k[0][1]];return p+(q-p)*clamp((h-a)/(b-a),0,1)}
+// People and cars that are off the street wait here, out of `people`, `vehicles` and their route, so nothing
+// draws them, steers round them or bumps into them.
+const indoors=[],garage=[]
+let sinceHours=0,hoursSeen=null
+const outNow=h=>{
+ if(!h.habits){
+  // each person keeps a fixed rank, and is out while the share of people out is above it
+  let {shops,homes,sea,leisure}=around(h.x,h.z),coast=sea+leisure
+  h.habits=h.rest?{resting:1}:h.run?{sea:1}:{shops:3*shops,sea:coast,homes:.3+homes};h.rank=hash(h.homeX+3.7,h.homeZ-1.3)}
+ let sum=0,all=0;for(let k in h.habits){all+=h.habits[k];sum+=h.habits[k]*busyAt(k,hour)}
+ return h.rank<sum/all}
+function keepHours(dt,x,z){
+ sinceHours+=dt;if(hoursSeen!==null&&sinceHours<.4&&Math.abs(hour-hoursSeen)<.2)return
+ // a new time picked in the menu, or the start of the game, takes effect at once; otherwise nobody
+ // comes or goes where the player could see it
+ let past=hoursSeen===null?24:Math.abs(hour-hoursSeen),jump=Math.min(past,24-past)>.2||past===24
+ sinceHours=0;hoursSeen=hour
+ cam.getWorldDirection(lookingAt)
+ let hidden=(X,Z,far)=>{let u=X-x,w=Z-z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d}
+ if(!people.length)indoors.length=0 // the figures could not be loaded
+ for(let [from,to,out] of [[people,indoors,true],[indoors,people,false]])for(let i=from.length-1;i>=0;i--){
+  let h=from[i];if(h.rag||h.hit||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
+  if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue
+  from.splice(i,1);to.push(h);if(!out)pose(h)}
+ for(let route of roads9){
+  route.full??=route.cars.length
+  let want=Math.max(1,Math.round(route.full*busyAt('traffic',hour))),cars=route.cars
+  for(let i=cars.length-1;i>=0&&cars.length>want;i--){
+   // thin out evenly along the road when many leave together
+   let k=jump?Math.floor(hash(i,cars.length)*cars.length):i,o=cars[k]
+   if(!jump&&!hidden(o.x,o.z,240))continue
+   cars.splice(k,1);vehicles.splice(vehicles.indexOf(o),1);garage.push([route,o])}
+  while(cars.length<want){
+   let g=garage.findIndex(q=>q[0]===route);if(g<0)break
+   // the widest gap that is out of sight, or clear of the player after a jump in time
+   cars.sort((a,b)=>a.s-b.s);let best=null
+   cars.forEach((o,i)=>{let gap=i+1<cars.length?cars[i+1].s-o.s:cars[0].s+route.total-o.s,s=(o.s+gap/2)%route.total,p=locate9(route,s)
+    if(gap>26&&(!best||gap>best.gap)&&(jump?hypot(p.x-pos.x,p.z-pos.z)>120&&hypot(p.x-x,p.z-z)>120:hidden(p.x,p.z,240)))best={gap,s,p}})
+   if(!best)break
+   let o=garage.splice(g,1)[0][1];Object.assign(o,best.p,{s:best.s,speed:7});cars.push(o);vehicles.push(o)}}}
+const lookingAt=new T.Vector3()
 
 const skyTex=env.clone();skyTex.mapping=T.UVMapping
 const sky9=new T.Mesh(new T.SphereGeometry(4500,40,20),new T.ShaderMaterial({
