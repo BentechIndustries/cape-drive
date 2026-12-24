@@ -141,7 +141,9 @@ def build(html):
             row = g.geom_type != 'Point' and seafront.contains(p)  # the palm row down the middle of Beach Road
             if not len(checks.query(p, 'dwithin', 2 if g.geom_type == 'Point' else 5 if row else 7)): mapped.append((p.x, p.y, 'w' if row else kind))
     for x, z, kind in mapped:
-        if kind == '-' or not land.contains(Point(x, z)) or blocked(x, z, .6): continue
+        if kind == '-' or not land.contains(Point(x, z)): continue
+        # palms checked on the narrow middle of Beach Road stand closer to the lanes than the rule allows
+        if len(walls.query(Point(x, z).buffer(.6), 'intersects')) if kind == 'w' and len(checks.query(Point(x, z), 'dwithin', .1)) else blocked(x, z, .6): continue
         if not (len(lines.query(Point(x, z), 'dwithin', NEAR * 5))): continue
         m = measured(x, z)
         kind = kind or zone(x, z, m[2] if m else 5)

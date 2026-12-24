@@ -64,7 +64,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
-* Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
+* Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
@@ -87,6 +87,17 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground.
 
 `tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it.
+
+## Trees
+
+The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It covers Sea Point, Green Point and the bluegum belt above Merriman Road. For a new area, widen `BBOX` and add outlines to `ZONES` for the groves you can name.
+
+* **Where they stand:** about 2,100 are mapped in OpenStreetMap. The rest are crowns found in [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor), which also gives height and crown width. Trunks that would land on a road, wide path or building are moved up to 3 m or left out.
+* **Beach Road and the promenade lawns:** palm or leafy was checked tree by tree against satellite pictures, with street pictures at a few points, and is kept in `tools/beach_trees.json`. Most are palms, with low dark evergreens between them. Fourteen mapped trees that the pictures no longer show are left out.
+* **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Every other tree is drawn as a general broad street tree, because no record gives its kind.
+* **Estimates:** the species of the dark evergreens and street trees, the height of palms, and single trees inside a dense grove.
+
+To rebuild the table, run `python tools/trees.py` with the same packages as Green Point.
 
 ## Credits
 
