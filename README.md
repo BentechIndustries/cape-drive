@@ -31,7 +31,9 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 **From records**
 
 * [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied streets and their names, paths, 961 building footprints with their tags, coastal outlines, pools and gym pads under the ODbL. Some building footprints were trimmed to keep paths clear.
-* 79 of those 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
+* [Overture Maps](https://overturemaps.org/) release 2026-12-16 (OpenStreetMap, Google Open Buildings and Microsoft footprints) supplied another 888 outlines the first import missed, plus six parks and the grounds of schools and building sites. They are in the `SEA_POINT` table. 33 of the 888 have a recorded storey count. Blocks with a courtyard are cut into pieces, because the game draws outlines without holes.
+* Sports courts use recorded positions and sizes. Their colours and markings follow aerial photos.
+* 79 of the first 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
 * Lion's Head stands at its [published position and height](https://en.wikipedia.org/wiki/Lion%27s_Head_(Cape_Town)), 669 m. Its flanks follow the [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/) and its slopes take their colour from [Sentinel-2 satellite pictures](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 * The sun stands where it does over Sea Point at about 17:15 on a December afternoon.
@@ -41,12 +43,12 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Collisions and driving physics still work on a flat plane.
 * The 30 m model blurs the top of Lion's Head by about 60 m. The summit block starts from the game's older elevation table. The height of its crest and the line of its western cliff were then worked out from the shadows they throw in dated Sentinel-2 pictures. Rock beds, cracks and shrubs are drawn by rule.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
-* 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
+* 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
-**Next accuracy pass:** import current footprints and heights from Overture Maps or Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
+**Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
 
 ## Green Point
 
