@@ -2785,8 +2785,10 @@ function solidSources(){
  let list=[]
  for(let [o] of cells.meshes){let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  for(let [o] of sectors){let g=o.geometry;if(g===branch||g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- for(let o of S.children)if(o.isMesh&&o.material===rust){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  return list}
+// how far the drawing lowers things that stand on the sea side of the wall
+const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
  let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3
  if(o.userData.still){for(let i=0;i<n;i+=3){let [u,v,w]=[at(i),at(i+1),at(i+2)];addSolid(a[u],a[u+1],a[u+2],a[v],a[v+1],a[v+2],a[w],a[w+1],a[w+2])}return}
@@ -2794,7 +2796,9 @@ function hardenSource(o){
  let e=new T.Matrix4().elements,m=new T.Matrix4(),t=new Float32Array(a.length)
  for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
   if(o.isInstancedMesh){o.getMatrixAt(k,m);e=m.elements}
-  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+gnd(X,Z);t[i+2]=Z}
+  // an instance is lowered as one piece by the spot it stands on, the reef has its depth built in
+  let low=o.material.userData?.shore==='baked'?0:o.isInstancedMesh?sunkAt(e[12],e[14]):null
+  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+gnd(X,Z)-(low??sunkAt(X,Z));t[i+2]=Z}
   for(let i=0;i<n;i+=3){let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}}}
 // all: everything within reach now. Otherwise one source per frame, further ahead.
 function harden(x,z,all){
@@ -2825,7 +2829,7 @@ function parkSolid(){
  if(!golfShape.top)sampleGolf()
  let c=cos(a),s=sin(a),top=golfShape.top,out=golfShape.tris=[]
  golfShape.x=pos.x;golfShape.z=pos.z
- let P=(i,j,y)=>{let x=(i/(G_X-1)*2-1)*G_W,z=(j/(G_Z-1)*2-1)*G_L,X=pos.x+x*c+z*s,Z=pos.z-x*s+z*c;return [X,y+gnd(X,Z),Z]}
+ let P=(i,j,y)=>{let x=(i/(G_X-1)*2-1)*G_W,z=(j/(G_Z-1)*2-1)*G_L,X=pos.x+x*c+z*s,Z=pos.z-x*s+z*c;return [X,y+footing(X,Z),Z]}
  let tri=(...v)=>{let q=v.flat(),n=new T.Vector3(q[3]-q[0],q[4]-q[1],q[5]-q[2]).cross(new T.Vector3(q[6]-q[0],q[7]-q[1],q[8]-q[2]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])}
  let full=(i,j)=>i>=0&&j>=0&&i<G_X-1&&j<G_Z-1&&[0,1,G_X,G_X+1].every(k=>top[j*G_X+i+k]>.3)
  for(let j=0;j<G_Z-1;j++)for(let i=0;i<G_X-1;i++){if(!full(i,j))continue
@@ -2842,14 +2846,14 @@ function nearSolids(x0,z0,x1,z1,f){
 const boxFaces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
 function trafficSolid(o){
  if(o.solidAt===o.s)return o.solid
- let c=cos(o.r),s=sin(o.r),y=gnd(o.x,o.z),out=[]
+ let c=cos(o.r),s=sin(o.r),y=footing(o.x,o.z),out=[]
  for(let [w,l,m,lo,hi] of [[.865,1.99,0,.3,.945],[.78,1.2,-.13,.9,1.45]]){
   let P=[0,1,2,3,4,5,6,7].map(i=>{let a=i&1?w:-w,b=m+(i&4?l:-l);return [o.x+c*a+s*b,y+(i&2?hi:lo),o.z-s*a+c*b]})
   boxFaces.forEach((q,i)=>{for(let t of [[0,1,2],[0,2,3]])out.push([t.flatMap(k=>P[q[k]]),i===2||i===3?1:0])})}
  o.solidAt=o.s;return o.solid=out}
 // highest standing surface at a point, no higher than top
 function floorAt(x,z,top){
- let best=gnd(x,z)
+ let best=footing(x,z)
  nearSolids(x,z,x,z,(p,k,up)=>{
   if(up<.55)return
   let ax=p[k],az=p[k+2],e=p[k+3]-ax,f=p[k+5]-az,g=p[k+6]-ax,h=p[k+8]-az,d=e*h-f*g;if(Math.abs(d)<1e-9)return
@@ -2913,9 +2917,9 @@ const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,
 function arrive(){ // the player was put somewhere by the menu or by leaving the car
  harden(person.x,person.z,true);parkSolid()
  Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true})
- pushOut(person.x,person.z,gnd(person.x,person.z)+STEP,gnd(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z,.05)){person.x=spot.x;person.z=spot.z}
- hero.y=hero.top=person.y>.05?gnd(person.x,person.z)+person.y:floorAt(person.x,person.z,gnd(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
-function settle(){person.y=hero.y-gnd(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
+ pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z,.05)){person.x=spot.x;person.z=spot.z}
+ hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
+function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
 // An edge to pull up on, ahead and between two heights above the feet
 function findLedge(dx,dz,far,lo,hi){
  let {x,z}=person,y=hero.y,cut=slice(x,z,dx,dz,far+.5),last=null
@@ -3134,7 +3138,7 @@ function punch(){
 function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=REACH
  for(let h of people){if(h.rag)continue
-  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:.76)||Math.abs(hero.y-gnd(h.x,h.z))>1.1)continue
+  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:.76)||Math.abs(hero.y-footing(h.x,h.z))>1.1)continue
   if(slice(x,z,dx/(d||1),dz/(d||1),d).some(c=>c[1]<hero.y+1.3!==c[3]<hero.y+1.3))continue
   near=d;best=h}
  let wall=wallAhead(lx,lz,.78)
