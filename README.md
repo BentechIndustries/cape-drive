@@ -33,11 +33,13 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied streets and their names, paths, 961 building footprints with their tags, coastal outlines, pools and gym pads under the ODbL. Some building footprints were trimmed to keep paths clear.
 * 79 of those 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
+* Lion's Head stands at its [published position and height](https://en.wikipedia.org/wiki/Lion%27s_Head_(Cape_Town)), 669 m. Its flanks follow the [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/) and its slopes take their colour from [Sentinel-2 satellite pictures](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 * The sun stands where it does over Sea Point at about 17:15 on a December afternoon.
 
 **Worked out or guessed**
 
 * Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Collisions and driving physics still work on a flat plane.
+* The 30 m model blurs the top of Lion's Head by about 60 m. The summit block starts from the game's older elevation table. The height of its crest and the line of its western cliff were then worked out from the shadows they throw in dated Sentinel-2 pictures. Rock beds, cracks and shrubs are drawn by rule.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
@@ -50,3 +52,5 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response.
 
 One-way street directions, used to face parked cars with the traffic, come from OpenStreetMap through `tools/one_way.py`.
+
+Lion's Head uses the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Its colours contain modified Copernicus Sentinel data 2022-2024.
