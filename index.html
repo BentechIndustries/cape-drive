@@ -2601,7 +2601,7 @@ shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=view=lookHold=0;zoom=g
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
-pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+2,3.1,pos.z-8);document.exitPointerLock?.()}
+pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+2,3.1,pos.z-8);document.exitPointerLock?.();if(cityReady)clearStart()}
 restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else audioStart()}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
@@ -3511,6 +3511,17 @@ for(let [,w,p] of R.filter(([n,w,p])=>n==='Beach Road'&&p.length===69)){
  let o={s,speed:7,top:9+2*sin(s)**2,color:[0xc6d1ce,0x435263,0xab4b32,0xf0e5cd,0x637b89,0x304550][vehicles.length%6]}
  route.cars.push(o);vehicles.push(o)}
 }
+// Nobody starts nose to tail: cars close behind or up to 120 m ahead of the Golf move to the widest gaps elsewhere.
+function clearStart(){
+ for(let route of roads9){
+  let p=route.lane.reduce((a,b)=>hypot(a.x-pos.x,a.z-pos.z)<hypot(b.x-pos.x,b.z-pos.z)?a:b);if(hypot(p.x-pos.x,p.z-pos.z)>4)continue
+  let after=o=>((o.s-p.s+25)%route.total+route.total)%route.total,free=route.cars.filter(o=>after(o)>=145).sort((a,b)=>after(a)-after(b))
+  for(let o of route.cars.filter(o=>after(o)<145)){
+   let k=1;for(let i=2;i<free.length;i++)if(after(free[i])-after(free[i-1])>after(free[k])-after(free[k-1]))k=i
+   o.s=(free[k-1].s+(after(free[k])-after(free[k-1]))/2)%route.total;o.speed=7;free.splice(k,0,o)}
+  route.cars.sort((a,b)=>a.s-b.s);for(let o of route.cars)Object.assign(o,locate9(route,o.s))}}
+var cityReady=true // var, because the first restart runs before the traffic exists
+clearStart()
 function locate9(route,s){
  let p=route.lane,i=0,j=p.length-1
  while(j-i>1){let k=(i+j)>>1;if(p[k].s<s)i=k;else j=k}
