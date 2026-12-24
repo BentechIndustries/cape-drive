@@ -1359,7 +1359,13 @@ pillar(0xbcbdb8,s*.016,.85,1.897,s*.038,.889,1.897,.008,.009)}
 let shade=document.createElement('canvas');shade.width=shade.height=128
 let brush=shade.getContext('2d'),fall=brush.createRadialGradient(64,64,10,64,64,64)
 fall.addColorStop(0,'#100e0ddd');fall.addColorStop(.63,'#110e0bdc');fall.addColorStop(1,'#110e0b00');brush.fillStyle=fall;brush.fillRect(0,0,128,128)
-let shadow=new T.Mesh(new T.PlaneGeometry(3.53,7.65),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.036;S.add(shadow)
+// Contact shade under the body. Pure black, so it can only darken the road and never lifts it into a haze.
+let under=document.createElement('canvas');under.width=64;under.height=128
+{let g=under.getContext('2d'),px=g.createImageData(64,128),smooth=t=>t*t*(3-2*t)
+for(let y=0;y<128;y++)for(let x=0;x<64;x++){let u=Math.abs(x-31.5)/32*1.2,w=Math.abs(y-63.5)/64*2.3
+px.data[(y*64+x)*4+3]=205*smooth(clamp((1.12-u)/.42,0,1))*smooth(clamp((2.2-w)/.42,0,1))}
+g.putImageData(px,0,0)}
+let shadow=new T.Mesh(new T.PlaneGeometry(2.4,4.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(under),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.036;S.add(shadow)
 let boost=0
 const jet=new T.Group()
 car.add(jet);jet.position.set(-.6,.25,2.035);jet.visible=false
