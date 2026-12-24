@@ -88,10 +88,6 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 
 `tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it.
 
-## Credits
-
-[Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response.
-
 ## Car parks
 
 98 car parks in Sea Point, Mouille Point and Green Point come from the `PARKING` table in `index.html`, made by `tools/parking.py`.
@@ -101,6 +97,8 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 * **Worked out:** all other bays are laid out by rule inside the outline. Where a capacity is recorded, most come close to it, but some do not.
 * **Left out:** multi-storey and underground parking, car parks the game has buildings on, and the wooded end of the Green Point common.
 * Parked cars are placed by rule. The big car parks near the stadium are mostly empty.
+
+## Credits
 
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
 
