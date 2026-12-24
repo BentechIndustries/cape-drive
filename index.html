@@ -3147,7 +3147,7 @@ const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:t
  for(let i of [0,1]){
   let {g,bones}=handShape(i===0),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
   let o={i,hand,bones,fore:new T.Mesh(fore,armLook),upper:new T.Mesh(upper,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
-  for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.visible=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
+  for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
   hands.push(o)}}
 // Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
 const PUNCH=.36,REACH=1.45
@@ -3184,8 +3184,10 @@ const hv=()=>new T.Vector3(),hA=hv(),hB=hv(),hC=hv(),hD=hv(),hM=new T.Matrix4(),
 function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector(y,-z.dot(y)).normalize();let x=hC.crossVectors(y,z);hM.makeBasis(x,y,z);return q.setFromRotationMatrix(hM)}
 function drawHands(dt){
  let show=walk&&!intro,h=hero
- for(let o of hands)for(let m of [o.hand,o.fore,o.upper])m.visible=show
- if(!show){for(let o of hands)o.fresh=true;return}
+ for(let o of hands)for(let m of [o.hand,o.fore,o.upper])m.scale.setScalar(show?1:1e-3)
+ // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
+ // by the graphics card at the moment of getting out
+ if(!show){for(let o of hands){o.fresh=true;for(let m of [o.hand,o.fore,o.upper])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position)}return}
  if(h.mode==='climb')climbHands()
  gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
  let falling=airy*clamp(-vy/9,0,1)
@@ -3438,6 +3440,7 @@ void main(){
   U.step_.value.set(1/w,1/h);run(bright,glowA,gw,gh)
   U.step_.value.set(1/gw,0);run(blur,glowB,gw,gh,glowA.texture);U.step_.value.set(0,1/gh);run(blur,glowA,gw,gh,glowB.texture)
   run(final,null,w,h);renderer.setRenderTarget(null)}}}
+let finish=null
 function setQuality(q,save=true){
  quality=q;if(save)try{localStorage.setItem('cape-drive-graphics',q)}catch{}
  document.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quality===q))
@@ -3445,7 +3448,8 @@ function setQuality(q,save=true){
  let l=LEVELS[q];renderer.setPixelRatio(Math.min(devicePixelRatio,l.ratio));renderer.setSize(innerWidth,innerHeight)
  renderer.toneMapping=l.post?T.NoToneMapping:T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25
  if(sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null}
- S.fog=l.post?null:haze;S.traverse(o=>{for(let m of [o.material].flat())if(m)m.needsUpdate=true})
+ S.fog=l.post?null:haze
+ if(finish!==l.post){finish=l.post;S.traverse(o=>{for(let m of [o.material].flat())if(m)m.needsUpdate=true})}
  if(l.post)film??=makeFilm()}
 const haze=new T.FogExp2(0xa9bccb,.00026)
 // Settle every material once all things are placed
@@ -3473,14 +3477,19 @@ function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
  LEVELS[quality].post&&film?film.render():renderer.render(S,cam)}
 // If a machine cannot keep up, step down once by itself. A choice made in the menu is left alone.
+// This happens in the middle of the game, so it only draws fewer pixels and less far. Going to 'low' would
+// need other shaders for every material, and building those stops the game for seconds.
+const LIGHTER={ratio:.75,shadow:1024,view:300},FULL={...LEVELS.standard}
 let slow=0,watched=0,stepped=false
 function watchSpeed(dt){
  if(dt>.5||stepped||document.hidden||!isGL||quality==='low')return
  watched+=dt;if(watched<4)return
  slow=dt>.045?slow+dt:Math.max(0,slow-dt*2)
  if(slow>3){stepped=true;let own=null;try{own=localStorage.getItem('cape-drive-graphics')}catch{}
-  if(!own)setQuality(quality==='high'?'standard':'low',false)}}
-document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{stepped=true;setQuality(b.dataset.quality)})
+  if(own)return
+  if(quality==='standard')Object.assign(LEVELS.standard,LIGHTER)
+  setQuality('standard',false)}}
+document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{stepped=true;Object.assign(LEVELS.standard,FULL);setQuality(b.dataset.quality)})
 let hour=15,night=0,launching=true
 const ambientLight=S.children.find(o=>o.isHemisphereLight)
 const roads9=[],vehicles=[],signals=[],parts9=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.43,metalness:.24}),1800)
