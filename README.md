@@ -60,3 +60,13 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 ## Credits
 
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response.
+
+## Car parks
+
+98 car parks in Sea Point, Mouille Point and Green Point come from the `PARKING` table in `index.html`, made by `tools/parking.py`.
+
+* **From records:** 78 outlines are from Overture Maps release 2026-12-16.0 (OpenStreetMap, ODbL), and 13 more are single bays recorded there without a car park around them. Where the map records single bays, those are used.
+* **Read off aerial photos:** seven car parks the map does not have, including the one on Beach Road in Mouille Point, and the rows at the athletics stadium and the Mouille Point hotel. These were traced by eye from Esri World Imagery and are listed under `TRACED` in the tool.
+* **Worked out:** all other bays are laid out by rule inside the outline. Where a capacity is recorded, most come close to it, but some do not.
+* **Left out:** multi-storey and underground parking, car parks the game has buildings on, and the wooded end of the Green Point common.
+* Parked cars are placed by rule. The big car parks near the stadium are mostly empty.
