@@ -48,3 +48,5 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 ## Credits
 
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response.
+
+One-way street directions, used to face parked cars with the traffic, come from OpenStreetMap through `tools/one_way.py`.
