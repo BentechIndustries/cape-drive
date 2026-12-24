@@ -2319,7 +2319,7 @@ function restContact(h,omega){
  if(!best)return
  let vx=carVX+omega*(best.z-pos.z),vz=carVZ-omega*(best.x-pos.x)
  if(hypot(vx,vz)>.5)fling(h,vx,vz,best)}
-function carAgainstRag(h,dt){
+function carAgainstRag(h,dt,prev){
  let far=h.q[0];if((far.x-pos.x)**2+(far.z-pos.z)**2>12)return
  let speed=hypot(carVX,carVZ),struck=0
  h.q.forEach((p,i)=>{
@@ -2332,11 +2332,12 @@ function carAgainstRag(h,dt){
    if(tyre&&speed>.5){p.x+=carVX*dt*.35;p.z+=carVZ*dt*.35;p.y+=Math.min(.012,speed*dt*.25);struck=Math.max(struck,.4)}
    return}
   // out through the nearest face, no faster than the metal is moving
-  let up=top+.08-p.y,most=speed*dt*1.15+.012
-  if(up<r.ex&&up<r.ez)p.y+=Math.min(up,most)
-  else if(r.ex<r.ez){let d=Math.min(r.ex,most)*Math.sign(r.side);p.x+=r.C*d;p.z-=r.S*d}
-  else{let d=Math.min(r.ez,most)*Math.sign(r.long);p.x+=r.S*d;p.z+=r.C*d}
+  let up=top+.08-p.y,most=speed*dt*1.05+.004,was=prev[i],left=(x,y,z)=>Math.max(0,most-(p.x-was.x)*x-(p.y-was.y)*y-(p.z-was.z)*z) // travel still allowed this step
+  if(up<r.ex&&up<r.ez)p.y+=Math.min(up,left(0,1,0))
+  else if(r.ex<r.ez){let g=Math.sign(r.side),d=Math.min(r.ex,left(r.C*g,0,-r.S*g))*g;p.x+=r.C*d;p.z-=r.S*d}
+  else{let g=Math.sign(r.long),d=Math.min(r.ez,left(r.S*g,0,r.C*g))*g;p.x+=r.S*d;p.z+=r.C*d}
   struck=1})
+ if(struck)h.rag.pushed=true
  if(struck&&speed>2.4){
   if(h.rag.age>(h.rag.quiet||0)){impactSound(nextHit++%2,speed*struck,h);h.rag.quiet=h.rag.age+.6}
   if(h.rag.age>1)h.rag.age=1,h.rag.quiet=1.6}}
@@ -2477,7 +2478,8 @@ function fling(h,dx,dz,at){
  impactSound(nextHit++%2,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
 function integrateRag(h,dt){
  let {q,rag}=h
- let prev=q.map(p=>p.clone()),temp=new V()
+ let prev=q.map(p=>p.clone()),temp=new V(),fast=rag.vel.map(v=>v.length()+9.81*dt)
+ rag.pushed=false
  for(let j=0;j<q.length;j++){
  let v=rag.vel[j];v.y-=9.81*dt;v.multiplyScalar(Math.exp(-dt*.18))
  q[j].addScaledVector(v,dt)}
@@ -2487,11 +2489,12 @@ function integrateRag(h,dt){
  temp.subVectors(q[a],q[b]);let l=temp.length()
  if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
  for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
- carAgainstRag(h,dt)
+ carAgainstRag(h,dt,prev)
  for(let j=0;j<q.length;j++){
  let p=q[j],v=rag.vel[j],fall=v.y
  if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
  v.subVectors(p,prev[j]).multiplyScalar(1/dt)
+ if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
  if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}}
  if(!rag.landed&&rag.age>.1&&q[0].y<.166){
  rag.landed=true;impactSound(2,rag.impact*.74,h)}
