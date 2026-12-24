@@ -107,7 +107,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <label>Day length<select id="cycle9"><option value="24">24 minutes (1 min/sec)</option><option value="0">Freeze time</option></select></label>
 <label>Engine<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label>
-<label>Beach Road traffic<input id="traffic9" type="checkbox" checked></label>
+<label>City traffic<input id="traffic9" type="checkbox" checked></label>
 <label>Touch controls<input id="showTouch" type="checkbox"></label><label>Frame monitor<input id="meter9" type="checkbox"></label>
 </div>
 <small>GRAPHICS</small>
@@ -951,6 +951,33 @@ function roofSlope(s,q,col,type,seed){ // q: eave start, eave end, ridge end, ri
  let up=new T.Vector3().crossVectors(n,along);if(up.y<0)up.negate()
  let o=new T.Vector3()
  quad(s,q,n.toArray(),col,q.map(v=>{o.set(...v).sub(a);return[o.dot(along)+20,o.dot(up)+20]}),NOWIN,[type,seed,0,0])}
+// Adjacent faces share a mitred inset, including the re-entrant corners of L-shaped roofs.
+function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
+ let corners=p.map(([x,z],i)=>{
+  let [a,b]=p[(i+p.length-1)%p.length],[c,d]=p[(i+1)%p.length]
+  let u=hypot(x-a,z-b)||1,v=hypot(c-x,d-z)||1
+  let dx=sign*((b-z)/u+(z-d)/v),dz=sign*((x-a)/u+(c-x)/v)
+  let scale=Math.min(1/Math.max(.2,1+((x-a)*(c-x)+(z-b)*(d-z))/(u*v)),Math.min(u,v)*1.6/(hypot(dx,dz)||1))
+  return (inset,h)=>[x+dx*scale*inset,top+h,z+dz*scale*inset]})
+ for(let i=0;i<p.length;i++){
+  let a=corners[i],b=corners[(i+1)%p.length]
+  function strip(s,d,y,D,Y,col,type){
+   let A=a(d,y),B=b(d,y),C=b(D,Y),F=a(D,Y)
+   let u=B[0]-A[0],v=B[2]-A[2],l=hypot(u,v)
+   if(l<.001)return
+   let n=y===Y?[0,Math.sign(D-d),0]:[sign*v/l*Math.sign(Y-y),0,-sign*u/l*Math.sign(Y-y)]
+   let q=[A,B,C,F],h=hypot(D-d,Y-y),uv=[[0,3],[l,3],[l,3+h],[0,3+h]]
+   if(sign>0){q.reverse();uv.reverse()}
+   quad(s,q,n,col,uv,NOWIN,[type,seed,0,0])}
+  strip(shell,0,0,0,height,paint,8)
+  strip(shell,.22,height,.22,0,paint,8)
+  strip(shell,0,height,.22,height,accent,13)
+  strip(trim,-.09,height,-.09,height+.07,accent,13)
+  strip(trim,-.09,height+.07,.27,height+.07,accent,13)
+  strip(trim,.27,height+.07,.27,height,accent,13)
+  strip(trim,0,height,-.09,height,accent,13)
+  strip(trim,.27,height,.22,height,accent,13)
+ }}
 for(let item of B){
  // the last field is either 1, a building too far away to need balconies, or the first corner of the courtyard block this piece was cut from
  let [levels,area,p,name,dist,type,extra]=item,far=extra===1,twin=Array.isArray(extra)&&extra
@@ -1006,6 +1033,7 @@ for(let item of B){
  let fronts=edges.filter(e=>!e.joined&&e.l>3.4&&(e.front||(seaside&&-e.nx-.55*e.nz>.55)))
  if(!fronts.length&&edges.some(e=>!e.joined&&e.l>4))fronts=[edges.filter(e=>!e.joined).sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]]
  let door=fronts.slice().sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]
+ if(parapet)parapetRing(shell,trim,p,sign,top,parapet,paint,accent,seed)
  for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,W=[bay,frac,look==='church'?1:mode===3?.85:mode===4?.85:.95,look==='church'?3.4:mode===4?2.6:2.42],isFront=fronts.includes(e),bal=balconied&&isFront&&l>5.5
   if(bal){for(let a of [-.4,0,.4])if(houseAt(x+nx*(reach+.6)+tx*a*l,z+nz*(reach+.6)+tz*a*l,item))bal=false}
@@ -1031,11 +1059,6 @@ for(let item of B){
   if(floors>1){
    let w=bal?[Math.max(3.1,bay),.8,.06,2.36]:W
    panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground)}
-  // parapet
-  if(parapet){
-   panel(shell,x,z,top,top+parapet,l,nx,nz,paint,NOWIN,[8,seed,0,brk],3,0,l,top-3)
-   panel(shell,x-nx*.22,z-nz*.22,top,top+parapet,l,-nx,-nz,paint,NOWIN,[8,seed,0,brk],3,0,l,top-3)
-   if(l>.4)block(trim,x-nx*.09,z-nz*.09,top+parapet-.02,.09,l+.1,.36,nx,nz,accent,13,seed,false)}
   if(e.joined||shed)continue
   if(look==='main'&&isFront&&l>4){ // cornice and a raised name panel
    block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.06,z+nz*.06,ground-.1,.16,l,.2,nx,nz,pale,13)
@@ -1635,7 +1658,7 @@ R.forEach(([n,w,p],id)=>{
   for(let s of w===10?[-1,1]:[side]){
    let px=X+t*sin(r)+s*(w/2-1.02)*cos(r),pz=Z+t*cos(r)-s*(w/2-1.02)*sin(r)
    if((px<-180||px>1240||pz<-1190||pz>600)&&!gpStreets(px,pz)||gnd(px,pz)>95)continue
-   if(roadAt(px,pz,id)[0]<7.5||hash(px,pz)<(w===10?.42:.5)){continue}
+   if(roadAt(px,pz,id)[0]<7.5||hash(px,pz)<(w===10?.42:.80)){continue}
    if(furniture.length&&locations.some(([k,a,b])=>k==='bus_stop'&&hypot(px-a,pz-b)<9))continue
    parked(px,pz,parkedHeading(X+t*sin(r),Z+t*cos(r),r,s,w)+(hash(px,3)-.5)*.05)}
   since=0}})})
@@ -1715,7 +1738,8 @@ return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
 return (x-o.x-t*dx)**2+(z-o.z-t*dz)**2<(r+o.r)**2})}
-function carHit(x,z,angle){if(trafficHit(x,z,angle))return true
+function carHit(x,z,angle){return trafficHit(x,z,angle)||fixedCarHit(x,z,angle)}
+function fixedCarHit(x,z,angle){
 let c=Math.cos(angle),s=Math.sin(angle)
 return local(x,z,2.5,o=>{
 let dx=(o.u-o.x)/2,dz=(o.v-o.z)/2,X=o.x+dx-x,Z=o.z+dz-z
@@ -2914,7 +2938,7 @@ function nearSolids(x0,z0,x1,z1,f){
  for(let i=Math.floor(x0/SOLID);i<=Math.floor(x1/SOLID);i++)for(let j=Math.floor(z0/SOLID);j<=Math.floor(z1/SOLID);j++){
   let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
- if(traffic9.checked)for(let o of vehicles)if(x1>o.x-2.3&&x0<o.x+2.3&&z1>o.z-2.3&&z0<o.z+2.3)for(let [v,u] of trafficSolid(o))f(v,0,u)}
+ if(traffic9.checked)for(let o of nearbyCars)if(x1>o.x-2.3&&x0<o.x+2.3&&z1>o.z-2.3&&z0<o.z+2.3)for(let [v,u] of trafficSolid(o))f(v,0,u)}
 // Moving traffic is solid on foot as well: a lower body and a cabin, set down where the car is now.
 const boxFaces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
 function trafficSolid(o){
@@ -3570,24 +3594,47 @@ function watchSpeed(dt){
 document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{stepped=true;setQuality(b.dataset.quality)})
 let hour=15,night=0,launching=true
 const ambientLight=S.children.find(o=>o.isHemisphereLight)
-const roads9=[],vehicles=[],signals=[],parts9=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.43,metalness:.24}),1800)
+const roads9=[],vehicles=[],signals=[],parts9=new T.InstancedMesh(cube,new T.MeshStandardMaterial({roughness:.43,metalness:.24}),4800)
 parts9.frustumCulled=false;parts9.castShadow=true;parts9.receiveShadow=true;S.add(parts9)
 const robots=[[158.2,20.2],[128.5,144.4],[243.1,-206.3]]
 function bulb(x,y,z,c,r){
  let o=new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshBasicMaterial({color:c}))
  o.position.set(x,y,z);S.add(o);return o}
 const signalColors=[0x38ff84,0xffae14,0xff3620]
-for(let [,w,p] of R.filter(([n,w,p])=>n==='Beach Road'&&p.length===69)){
- let lane=[],total=0
- each(p,(x,z,l,r,X,Z,u,v)=>{
- let steps=Math.ceil(l/1.5)
- for(let j=0;j<steps;j++){
- let a=X+j*(u-X)/steps+1.65*cos(r),b=Z+j*(v-Z)/steps-1.65*sin(r)
- if(a<0||a>923||!inside(a,b,perimeter))continue
- let last=lane.at(-1)
- if(last)total+=hypot(a-last.x,b-last.z)
- lane.push({x:a,z:b,s:total,r})}})
- let stops=robots.map(([x,z],i)=>{
+// Estimated peak spacing in metres and free-flow speed in m/s. Keep the two
+// original Beach Road carriageways and their existing signal positions.
+const trafficProfiles=new Map([
+ ['Main Road',[41,11]],['Regent Road',[49,10]],['Helen Suzman Boulevard',[46,16]],
+ ['Beach Road',[60,11]],['High Level Road',[85,12]],['Granger Bay Boulevard',[72,11]],
+ ['Fritz Sonnenberg Road',[98,10]],['Bay Road',[117,9]],['Vlei Road',[135,9]],
+ ['Bill Peters Drive',[140,8]],['Portswood Road',[90,9]],['Ocean View Drive',[158,8]]])
+for(let [id,[name,w,path]] of R.entries()){
+ if(!name||w<6)continue
+ let coastal=name==='Beach Road'&&path.length===69
+ let length=0,direction=0
+ each(path,(x,z,l,r)=>{length+=l;direction+=oneWayAt(x,z,r)*l})
+ let profile=trafficProfiles.get(name),single=Math.abs(direction)>.85*length
+ if(length<(profile?195:single?215:355)||(!single&&Math.abs(direction)>.15*length))continue
+ let [spacing,speed]=profile||[240,7]
+ for(let dir of single?[Math.sign(direction)]:[1,-1]){
+  let p=dir===1?path:path.slice().reverse(),lane=[],total=0,runs=[]
+  // Seven-metre streets have a parking strip on only one side.
+  let parkingSide=(hash(id,5)<.5?-1:1)*dir
+  let offset=w===7?(single?0:1.23-.92*parkingSide):w===10?(single?0:1.48):w===6?1.36:1.65
+  function finish(){
+   if(total>155)runs.push({lane,total})
+   lane=[];total=0}
+  each(p,(x,z,l,r,X,Z,u,v)=>{
+   let steps=Math.ceil(l/1.5)
+   for(let j=0;j<steps;j++){
+    let a=X+j*(u-X)/steps+offset*cos(r),b=Z+j*(v-Z)/steps-offset*sin(r)
+    if((coastal&&(a<0||a>923))||!inside(a,b,perimeter)||fixedCarHit(a,b,r)){finish();continue}
+    let last=lane.at(-1)
+    if(last)total+=hypot(a-last.x,b-last.z)
+    lane.push({x:a,z:b,s:total,r})}})
+  finish()
+  for(let {lane,total} of runs){
+ let stops=!coastal?[]:robots.map(([x,z],i)=>{
  let q=lane.reduce((a,b)=>hypot(a.x-x,a.z-z)<hypot(b.x-x,b.z-z)?a:b)
  let px=q.x+2.95*cos(q.r),pz=q.z-2.95*sin(q.r),y=gnd(px,pz)
  let post=new T.Mesh(cyl,new T.MeshLambertMaterial({color:0xe3a827}))
@@ -3596,11 +3643,21 @@ for(let [,w,p] of R.filter(([n,w,p])=>n==='Beach Road'&&p.length===69)){
  head.scale.set(.49,1.28,.31);head.position.set(px,y+3.24,pz);head.rotation.y=q.r;S.add(head)
  let lamps=signalColors.map((c,j)=>bulb(px-.18*sin(q.r),y+2.86+j*.38,pz-.18*cos(q.r),c,.151))
  let light={s:q.s-3.5,i,lamps,phase:0};signals.push(light);return light})
- let route={lane,total,stops,cars:[]};roads9.push(route)
- for(let s=22;s<total;s+=57){
- let o={s,speed:7,top:9+2*sin(s)**2,color:[0xc6d1ce,0x435263,0xab4b32,0xf0e5cd,0x637b89,0x304550][vehicles.length%6]}
- route.cars.push(o);vehicles.push(o)}
-}
+ let route={name,lane,total,stops,cars:[],spacing,speed,limit:Math.max(1,Math.round(total/spacing))}
+ roads9.push(route)
+ for(let j=0;j<route.limit;j++){
+  let key=hash(id+dir*.2,j),s=(j+.25+key*.5)*total/route.limit
+  let o={s,speed:speed*.7,top:speed*(.9+.2*key),rank:(j*.618033989+hash(id,dir))%1,
+   color:[0xc6d1ce,0x435263,0xab4b32,0xf0e5cd,0x637b89,0x304550][vehicles.length%6]}
+  Object.assign(o,locate9(route,s))
+  route.cars.push(o);vehicles.push(o)}
+ }}}
+// Two commuter peaks, a steadier daytime flow on the coast and sparse overnight traffic.
+function demand(route){
+ let peak=Math.max(Math.exp(-(((hour-8)/1.5)**2)),Math.exp(-(((hour-17)/1.7)**2)))
+ let day=clamp(Math.min(hour-5,22-hour)/2,0,1)
+ return .18+day*(route.name==='Beach Road'?.62:.43)+peak*(route.name==='Beach Road'?.2:.39)}
+const nearbyCars=[]
 // Nobody starts nose to tail: cars close behind or up to 120 m ahead of the Golf move to the widest gaps elsewhere.
 function clearStart(){
  for(let route of roads9){
@@ -3625,9 +3682,23 @@ function driveCity(dt,x,z){
  let t=(robotTime+9*l.i)%32;l.phase=t<17?0:t<20?1:2
  l.lamps.forEach((o,j)=>o.material.color.setHex(j===l.phase?signalColors[j]:0x272929).multiplyScalar(j===l.phase?3:1))}
  let count=0;parts9.visible=traffic9.checked
+ nearbyCars.length=0
  if(!traffic9.checked)return
+ let grid=bucket(36)
  for(let route of roads9){
- let cars=route.cars;cars.sort((a,b)=>a.s-b.s)
+  let flow=demand(route)
+  for(let o of route.cars){
+   // Only add or remove cars out of sight or at the end of a route.
+   if(o.active===undefined||o.wrapped||hypot(o.x-x,o.z-z)>265)o.active=o.rank<flow
+   o.wrapped=false
+   if(o.active)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
+   else{
+    let next=o.s+dt*o.top
+    o.wrapped=next>=route.total;o.s=next%route.total
+    Object.assign(o,locate9(route,o.s))}
+  }}
+ for(let route of roads9){
+ let cars=route.cars.filter(o=>o.active).sort((a,b)=>a.s-b.s)
  for(let [i,o] of cars.entries()){
  let ahead=cars[(i+1)%cars.length],gap=ahead.s-o.s+(i===cars.length-1?route.total:0)-6.6
  for(let l of route.stops)if(l.phase&&l.s>=o.s)gap=Math.min(gap,l.s-o.s)
@@ -3636,13 +3707,27 @@ function driveCity(dt,x,z){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-(limit>1.6?5.4:3.6))}
  avoid(pos.x,pos.z,2.05);if(walk)avoid(person.x,person.z,1.26)
+ // Yield to cross traffic predicted to reach the same junction first.
+ for(let other of grid.at(q.x,q.z)){
+  if(other===o)continue
+  let dx=other.x-q.x,dz=other.z-q.z,ax=sin(other.r),az=cos(other.r),cross=u*az-b*ax
+  if(Math.abs(cross)<.35){
+   if(u*ax+b*az>0&&Math.abs(dx*b-dz*u)<1.8&&dx*u+dz*b>0)gap=Math.min(gap,dx*u+dz*b-6)
+   continue}
+  let d=(dx*az-dz*ax)/cross,e=(dx*b-dz*u)/cross
+  if(d<=0||d>23||e< -3||e>23)continue
+  let eta=d/Math.max(o.speed,3),theirs=e/Math.max(other.speed,3)
+  if(e<3||other.speed>1&&theirs<=eta&&eta-theirs<1.7)gap=Math.min(gap,d-4.6)
+ }
  let target=Math.min(o.top,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
- o.s=(o.s+Math.min(o.speed*dt,Math.max(0,gap)))%route.total
+ o.s+=Math.min(o.speed*dt,Math.max(0,gap))
+ if(o.s>=route.total){o.s%=route.total;o.wrapped=true}
  if(gap<.05)o.speed=0
  Object.assign(o,locate9(route,o.s))
  let distance=hypot(o.x-x,o.z-z)
  if(distance>240)continue
+ if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
  let c=cos(o.r),s=sin(o.r)
  let surface=(a,d)=>footing(o.x+c*a+s*d,o.z-s*a+c*d)
@@ -3660,7 +3745,7 @@ function driveCity(dt,x,z){
  parts9.count=count;parts9.instanceMatrix.needsUpdate=true;if(parts9.instanceColor)parts9.instanceColor.needsUpdate=true}
 function trafficHit(x,z,a){
  if(!traffic9.checked)return false
- return vehicles.some(o=>{
+ return nearbyCars.some(o=>{
  let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>20)return false
  for(let t of [-1.08,0,1.08]){
  let X=dx+t*sin(a),Z=dz+t*cos(a)
