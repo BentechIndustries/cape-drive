@@ -3520,6 +3520,7 @@ function clearStart(){
   let p=route.lane.reduce((a,b)=>hypot(a.x-pos.x,a.z-pos.z)<hypot(b.x-pos.x,b.z-pos.z)?a:b);if(hypot(p.x-pos.x,p.z-pos.z)>4)continue
   let after=o=>((o.s-p.s+25)%route.total+route.total)%route.total,free=route.cars.filter(o=>after(o)>=145).sort((a,b)=>after(a)-after(b))
   for(let o of route.cars.filter(o=>after(o)<145)){
+   if(free.length<2){o.s=(p.s+route.total*(free.length?.75:.5))%route.total;o.speed=7;free.push(o);free.sort((a,b)=>after(a)-after(b));continue} // hardly any traffic
    let k=1;for(let i=2;i<free.length;i++)if(after(free[i])-after(free[i-1])>after(free[k])-after(free[k-1]))k=i
    o.s=(free[k-1].s+(after(free[k])-after(free[k-1]))/2)%route.total;o.speed=7;free.splice(k,0,o)}
   route.cars.sort((a,b)=>a.s-b.s);for(let o of route.cars)Object.assign(o,locate9(route,o.s))}}
