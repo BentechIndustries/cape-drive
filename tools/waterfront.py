@@ -74,7 +74,7 @@ def main():
     dock = dry_dock()
     rock = U([x for x in base['infrastructure'] if x['class'] == 'breakwater'])
     canal = U([x for x in base['water'] if name(x) == 'Roggebaai Canal'])
-    reach = ZONE.union(SCENERY)
+    zone = ZONE.union(canal.buffer(12)); reach = zone.union(SCENERY)   # the canal ends a little inside the City Bowl
     # quay lines: [kind, points], land always on the left. kind 0 quay wall, 1 rock slope, 2 canal
     quays = []
     for p in gp.polys(sea):
@@ -96,13 +96,13 @@ def main():
     foot = []
     for x in spans:
         t = tags(x)
-        if t.get('highway') not in ('footway', 'pedestrian', 'path') or not x['w'].within(ZONE) or x['w'].length < 6: continue
+        if t.get('highway') not in ('footway', 'pedestrian', 'path') or not x['w'].within(zone) or x['w'].length < 6: continue
         foot.append([name(x) or ('Bascule' if x['class'] == 'movable' else ''), 4 if x['class'] == 'movable' else 2.4, pts(x['w'].coords)])
     closed = sea.union(dock).union(rock).difference(shapely.union_all([LineString(f[2]).buffer(f[1] / 2) for f in foot] or [Polygon()]))
     stop = []
     for p in gp.polys(closed):
         for ring in (p.exterior, *p.interiors):
-            for l in gp.lines(LineString(ring.coords).simplify(.25).intersection(ZONE.buffer(2))): stop.append(pts(l.coords))
+            for l in gp.lines(LineString(ring.coords).simplify(.25).intersection(zone.buffer(2))): stop.append(pts(l.coords))
 
     # pontoons and the yachts on their fingers
     floats = [x for x in piers if x not in solid and x['w'].intersects(reach)]

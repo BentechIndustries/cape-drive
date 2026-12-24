@@ -43,13 +43,13 @@ AREAS = {
 }
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
-WATER = {'waterfront': waterfront.water_area}
+WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
 # The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
 # not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
 STOREY = {'waterfront': 6.5}
 FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 & No2 Silo': 6, 'Two Oceans Aquarium': 3, 'Watershed': 2}}
 # Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and tar in the port
-REST = {'waterfront': [(2, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
+REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
 WINDOW = box(800, -2400, 5700, 4000)
 GP_LIMIT = None
 
@@ -219,7 +219,7 @@ def build(name):
     walls = [x['w'].buffer(0) for x in homes if x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
-    open_ = R + (P if name in WATER else [])  # the quays are for walking, so there the paths count as streets
+    open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
     limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)))
     scene = scene.intersection(limit.buffer(MARGIN))
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -339,7 +339,7 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if name not in WATER and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        if name not in REST and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
@@ -483,6 +483,8 @@ def join():
     print('edge', len(edge), 'corners', 'highest', H.max().round(), 'land.js', os.path.getsize(f'{OUT}/land.js') // 1000, 'kB')
 
     # Green Point gives up what the new squares draw
+    basins = shapely.union_all([WATER[k]().intersection(ring_of(k)) for k in WATER] or [Polygon()])  # the older ground ran straight across them
+    scene = shapely.union_all([scene, basins])
     G = table(html, 'GP'); keep = lambda p: not scene.contains(Point(p[:2]))
     G['B'] = [b for b in G['B'] if not scene.contains(Polygon(b[2]).representative_point())]
     for k in ('R', 'P'): G[k] = [[n, w, pts(l.coords)] for n, w, p in G[k] for l in lines(LineString(p).difference(scene)) if l.length > 2.5]
@@ -497,7 +499,7 @@ def join():
         if not hit.any(): continue
         rest = snap(shapely.union_all(tri[hit], grid_size=.1)).difference(scene, grid_size=.1)
         G['ground'][k] = packed([r1(q) for t in T[~hit] for c in t for q in c] + gp.tris(rest))
-    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(0, -3000, 3600, 1500)), scene]).buffer(.05)
+    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(0, -3000, 3600, 1500)), scene]).buffer(.05).difference(basins)
     G['L'] = pts(Polygon(max(polys(land), key=lambda p: p.area).exterior).simplify(.25).exterior.coords)[:-1]
     line = 'const GP=' + json.dumps(G, separators=(',', ':'), ensure_ascii=False)
     new, n = re.subn(r'^const GP=.*$', lambda m: line, html, flags=re.M)

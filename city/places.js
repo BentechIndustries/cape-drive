@@ -1,3 +1,5 @@
 // Spots in the City Bowl for the menu and the map. Kept apart from start.js because the street tables have to be loaded first.
 for(let p of [['cbd','Adderley Street','Adderley Street',3557,610],['long','Long Street','Long Street',2960,870],['bokaap','Bo-Kaap','Wale Street',2740,500],['parade','City Hall','Darling Street',3640,1010],
  ['kloof','Kloof Street','Kloof Street',2402,1608],['orange','Oranjezicht','Upper Orange Street',2569,2562],['nek','Kloof Nek','Kloof Nek Road',1250,2380]])CITY.place(...p)
+// and in the Waterfront
+for(let p of [['portswood','Portswood Road','Portswood Road',3080,-1215],['breakwater','V&A Waterfront','Breakwater Lane',3150,-1300],['mocaa','Zeitz MOCAA','South Arm Road',3560,-880],['canal','Yacht basin','West Quay Road',3290,-700]])CITY.place(...p)

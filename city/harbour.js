@@ -68,7 +68,7 @@ const stoneMap=picture(1024,512,(g,w,h)=>{ // 6.4 m by 3.2 m of dressed blocks i
 const wallMatQ=new T.MeshStandardMaterial({map:stoneMap,vertexColors:true,roughness:.92,envMapIntensity:.45,side:T.DoubleSide}),concreteMat=new T.MeshStandardMaterial({map:paved,vertexColors:true,roughness:.9,envMapIntensity:.45,side:T.DoubleSide})
 const walls={p:[],n:[],u:[],c:[]},coping={p:[],n:[],u:[],c:[]},bollards=[],fenders=[],rocks=[]
 function face(s,q,n,uv,c){for(let k of [0,1,2,0,2,3]){s.p.push(...q[k]);s.n.push(...n);s.u.push(...uv[k]);s.c.push(...c[k])}}
-const wet=[.33,.38,.30],dry=[1,1,1]
+const damp=[.33,.38,.30],dry=[1,1,1]
 let along=0
 const concreteMatPlain=new T.MeshStandardMaterial({color:0x9b988f,roughness:.9,envMapIntensity:.45})
 for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
@@ -77,9 +77,9 @@ for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
  let n=Math.ceil(l/12),y0=LEVEL-2.2,near=x<4700
  for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,A=[X+(u-X)*a,Z+(v-Z)*a],E=[X+(u-X)*b,Z+(v-Z)*b],ya=top(...A),yb=top(...E),s0=along+l*a,s1=along+l*b,tide=LEVEL+.55
   if(kind===1){ // rubble slope instead of a wall
-   let o=5.5,P=(q,d,y)=>[q[0]+nx*d,y,q[1]+nz*d];face(walls,[P(A,o,y0),P(E,o,y0),P(E,-.4,yb),P(A,-.4,ya)],[nx*.6,.8,nz*.6],[[s0/6.4,0],[s1/6.4,0],[s1/6.4,2],[s0/6.4,2]],[wet,wet,dry,dry]);continue}
+   let o=5.5,P=(q,d,y)=>[q[0]+nx*d,y,q[1]+nz*d];face(walls,[P(A,o,y0),P(E,o,y0),P(E,-.4,yb),P(A,-.4,ya)],[nx*.6,.8,nz*.6],[[s0/6.4,0],[s1/6.4,0],[s1/6.4,2],[s0/6.4,2]],[damp,damp,dry,dry]);continue}
   let mid=Math.min(tide,Math.min(ya,yb)-.05)
-  face(walls,[[A[0],y0,A[1]],[E[0],y0,E[1]],[E[0],mid,E[1]],[A[0],mid,A[1]]],[nx,0,nz],[[s0/6.4,y0/3.2],[s1/6.4,y0/3.2],[s1/6.4,mid/3.2],[s0/6.4,mid/3.2]],[wet,wet,wet,wet])
+  face(walls,[[A[0],y0,A[1]],[E[0],y0,E[1]],[E[0],mid,E[1]],[A[0],mid,A[1]]],[nx,0,nz],[[s0/6.4,y0/3.2],[s1/6.4,y0/3.2],[s1/6.4,mid/3.2],[s0/6.4,mid/3.2]],[damp,damp,damp,damp])
   face(walls,[[A[0],mid,A[1]],[E[0],mid,E[1]],[E[0],yb,E[1]],[A[0],ya,A[1]]],[nx,0,nz],[[s0/6.4,mid/3.2],[s1/6.4,mid/3.2],[s1/6.4,yb/3.2],[s0/6.4,ya/3.2]],[[.6,.62,.55],[.6,.62,.55],dry,dry])
   // coping: a pale lip standing a hand above the paving
   let w=near?.8:1.6,P=(q,d,y)=>[q[0]-nx*d,y,q[1]-nz*d],c=[[1.25,1.22,1.12],[1.25,1.22,1.12],[1.25,1.22,1.12],[1.25,1.22,1.12]]
@@ -306,6 +306,10 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  let [sx,sz]=[q0[0]+dx*l*.42-nx*22,q0[1]+dz*l*.42-nz*22];ship(sx,sz,Math.atan2(dx,dz),232,0x24384f,true)
  // harbour lights at the ends of the breakwaters: red to port, green to starboard
  for(let [x,z,c] of [[4498,-2020,0x2d8a4e],[4532,-1183,0xc23b2c]]){let y=top(x,z);let o=new T.Mesh(new T.CylinderGeometry(1,1.4,8,14),new T.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(x,y+4,z);still(o)}}
+// ---------------------------------------------------------------- names and maps
+pools.push(H.dock) // the sheets of the street map paint these as water
+for(let [x,z,name] of landmarks)atlasPins.push([x,z,name])
+{let city=CITY.district;CITY.district=(x,z)=>inside(x,z,H.zone)?(x>3690?'Port of Cape Town':'V&A Waterfront'):city?.(x,z)}
 finishParts()
 {let s=wideSun.shadow;s.needsUpdate=true}
 })()
