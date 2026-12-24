@@ -741,13 +741,17 @@ function snug(p){ // smallest rectangle along one of the walls
   for(let [u,v] of p){let a=u*dx+v*dz,b=u*dz-v*dx;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
   let s=(a1-a0)*(b1-b0);if(!best||s<best.s){let a=(a0+a1)/2,b=(b0+b1)/2;best={s,dx,dz,w:a1-a0,d:b1-b0,x:a*dx+b*dz,z:a*dz-b*dx}}})
  return best}
-function roofSlope(s,q,col,type,seed){ // q: eave start, eave end, ridge end, ridge start
+function roofSlope(s,q,col,type,seed,thick=0){ // q: eave start, eave end, ridge end, ridge start; thick closes it from below and at the edges
  let a=new T.Vector3(...q[0]),b=new T.Vector3(...q[1]),c=new T.Vector3(...(q[2]))
  let n=new T.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();if(n.y<0){q=[...q].reverse();a.set(...q[0]);n.negate()}
  let along=new T.Vector3(...q[1]).sub(a);if(Math.abs(along.y)>.05){along.set(-n.z,0,n.x)}along.normalize()
  let up=new T.Vector3().crossVectors(n,along);if(up.y<0)up.negate()
  let o=new T.Vector3()
- quad(s,q,n.toArray(),col,q.map(v=>{o.set(...v).sub(a);return[o.dot(along)+20,o.dot(up)+20]}),NOWIN,[type,seed,0,0])}
+ quad(s,q,n.toArray(),col,q.map(v=>{o.set(...v).sub(a);return[o.dot(along)+20,o.dot(up)+20]}),NOWIN,[type,seed,0,0])
+ if(!thick)return
+ let under=q.map(([x,y,z])=>[x,y-thick,z]),dull=col.clone().multiplyScalar(.8),plain=[13,seed,0,0]
+ quad(s,[...under].reverse(),[-n.x,-n.y,-n.z],dull,under.map((v,i)=>[i>>1,5+i%2]),NOWIN,plain)
+ q.forEach((v,i)=>{let j=(i+1)%q.length,w=q[j],l=hypot(w[0]-v[0],w[2]-v[2]);if(l>.01)quad(s,[under[i],under[j],w,v],[(v[2]-w[2])/l,0,(w[0]-v[0])/l],dull,[[0,5],[l,5],[l,5+thick],[0,5+thick]],NOWIN,plain)})}
 for(let item of B){
  let [levels,area,p,name,dist,type]=item
  if(type==='roof'){canopyRoof(p,area);continue}
@@ -766,7 +770,7 @@ for(let item of B){
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&road.w===10&&gap<13&&l>3
   if(shopStreet)mainFront=true
-  edges.push({x,z,l,nx,nz,joined,gap,road,shopStreet,front:!!road})})
+  edges.push({x,z,l,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road})})
  let guess=type==='guess',seaside=dist<78&&!guess,hotel=name==='The Winchester',church=type==='church'||/Church|Congregation|St James/.test(name),shed=/garage|grandstand/.test(type)||area<26,kiosk=type==='amenities'
  let rect=snug(p),fill=area/Math.max(1,rect.s),long=Math.max(rect.w,rect.d),thin=Math.min(rect.w,rect.d)
  // storeys
@@ -801,6 +805,8 @@ for(let item of B){
  let whole=rnd()<.55
  let fronts=edges.filter(e=>!e.joined&&e.l>3.4&&(e.front||(seaside&&-e.nx-.55*e.nz>.55)))
  if(!fronts.length&&edges.some(e=>!e.joined&&e.l>4))fronts=[edges.filter(e=>!e.joined).sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]]
+ // inner corners of the parapet, mitred so that no gap opens where the wall turns
+ let mitre=(v,e,o)=>{let k=1+e.nx*o.nx+e.nz*o.nz;return k<.3?[v[0]-e.nx*.22,v[1]-e.nz*.22]:[v[0]-(e.nx+o.nx)*.22/k,v[1]-(e.nz+o.nz)*.22/k]}
  let door=fronts.slice().sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]
  for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,W=[bay,frac,look==='church'?1:mode===3?.85:mode===4?.85:.95,look==='church'?3.4:mode===4?2.6:2.42],isFront=fronts.includes(e),bal=balconied&&isFront&&l>5.5
@@ -830,8 +836,10 @@ for(let item of B){
   // parapet
   if(parapet){
    panel(shell,x,z,top,top+parapet,l,nx,nz,paint,NOWIN,[8,seed,0,brk],3,0,l,top-3)
-   panel(shell,x-nx*.22,z-nz*.22,top,top+parapet,l,-nx,-nz,paint,NOWIN,[8,seed,0,brk],3,0,l,top-3)
-   if(l>.4)block(trim,x-nx*.09,z-nz*.09,top+parapet-.02,.09,l+.1,.36,nx,nz,accent,13,seed,false)}
+   let k=edges.indexOf(e),A=mitre(e.ends[0],e,edges.at(k-1)),E=mitre(e.ends[1],e,edges[(k+1)%edges.length])
+   if((E[0]-A[0])*-nz+(E[1]-A[1])*nx<0)[A,E]=[E,A]
+   quad(shell,[[A[0],top,A[1]],[E[0],top,E[1]],[E[0],top+parapet,E[1]],[A[0],top+parapet,A[1]]],[-nx,0,-nz],paint,[[0,3],[l,3],[l,3+parapet],[0,3+parapet]].map(q=>[...q,l,3]),NOWIN,[8,seed,0,brk])
+   if(l>.4)block(trim,x-nx*.09,z-nz*.09,top+parapet-.02,.09,l+.1,.36,nx,nz,accent,13,seed)}
   if(e.joined||shed)continue
   if(look==='main'&&isFront&&l>4){ // cornice and a raised name panel
    block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.06,z+nz*.06,ground-.1,.16,l,.2,nx,nz,pale,13)
@@ -847,8 +855,8 @@ for(let item of B){
     block(trim,X,Z,Y-.2,.22,w,reach,nx,nz,look==='late'?accent:pale,13,seed)
     let sides=[[a+w/2,1],[a-w/2,-1]]
     if(style==='solid'){
-     block(trim,FX-nx*.07,FZ-nz*.07,Y,.98,w,.14,nx,nz,paint,8,seed,false);block(trim,FX-nx*.07,FZ-nz*.07,Y+.98,.06,w+.06,.2,nx,nz,pale,13,0,false)
-     for(let [b,s] of sides)block(trim,x+b*tx-s*.06*tx+nx*reach/2,z+b*tz-s*.06*tz+nz*reach/2,Y,.98,.12,reach,nx,nz,paint,8,seed,false)
+     block(trim,FX-nx*.07,FZ-nz*.07,Y+.02,.96,w,.14,nx,nz,paint,8,seed,false);block(trim,FX-nx*.07,FZ-nz*.07,Y+.98,.06,w+.06,.2,nx,nz,pale,13)
+     for(let [b,s] of sides)block(trim,x+b*tx-s*.06*tx+nx*(reach/2-.07),z+b*tz-s*.06*tz+nz*(reach/2-.07),Y+.02,.96,.12,reach-.14,nx,nz,paint,8,seed,false)
     }else{
      let k=[style==='glass'?14:17,seed,0,0],col=C3(style==='glass'?0xffffff:darkFrame?0x3d4245:0xdedbd2)
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
@@ -867,7 +875,7 @@ for(let item of B){
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=y0+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)){
-    roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed)
+    roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
  }
  // roof
@@ -882,7 +890,7 @@ for(let item of B){
   if(floors>=3)for(let i=0;i<1+rnd()*3;i++){let q=spot(1.3);if(q){furnitureTank(q[0],y,q[1],rnd()<.6?0x2e5b3a:0x3a3d3c)}}
   if(floors>=2&&area>90)for(let i=0;i<1+rnd()*4;i++){let q=spot(.8);if(q)block(trim,...q,y,.75,1,.55,nx,nz,C3(0xcfcdc6),13)}
   if(area>150&&rnd()<.42){let q=spot(3.2);if(q)for(let i=-1;i<=1;i++){let X=q[0]+nx*i*1.9,Z=q[1]+nz*i*1.9,w=4,tx=nz,tz=-nx,d=.8
-   roofSlope(trim,[[X-w/2*tx+nx*d,y+.15,Z-w/2*tz+nz*d],[X+w/2*tx+nx*d,y+.15,Z+w/2*tz+nz*d],[X+w/2*tx-nx*d,y+.7,Z+w/2*tz-nz*d],[X-w/2*tx-nx*d,y+.7,Z-w/2*tz-nz*d]],pale,15,seed)}}
+   roofSlope(trim,[[X-w/2*tx+nx*d,y+.15,Z-w/2*tz+nz*d],[X+w/2*tx+nx*d,y+.15,Z+w/2*tz+nz*d],[X+w/2*tx-nx*d,y+.7,Z+w/2*tz-nz*d],[X-w/2*tx-nx*d,y+.7,Z-w/2*tz-nz*d]],pale,15,seed,.05)}}
  }else{
   let {dx,dz,w,d,x,z}=rect;if(d>w){[dx,dz]=[dz,-dx];[w,d]=[d,w]}
   let ex=.35,a=w/2+ex,b=d/2+ex,rise=church?d*.62:Math.min(4,d*(.3+rnd()*.12)),hip=!church&&rnd()<.55,zinc=!hip&&rnd()<.55,ty=zinc?12:11
@@ -1364,7 +1372,13 @@ for(let [g,a] of batches){
  obj.castShadow=obj.receiveShadow=true
  if(foliage)obj.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:obj.material.map,alphaTest:.38,side:T.DoubleSide})
  obj.computeBoundingSphere();S.add(obj);sectors.push([obj,foliage?1.05:1])}}
+// The wide shadow map is drawn once and kept, so it is drawn with everything in place, off screen.
+const spare=new T.WebGLRenderTarget(1,1)
 function cullSectors(x,z){
+ if(wideSun.shadow.needsUpdate&&wideSun.castShadow){
+  for(let [o] of sectors)o.visible=o.castShadow=true
+  for(let [o] of cells.meshes)o.visible=true
+  renderer.setRenderTarget(spare);renderer.render(S,cam);renderer.setRenderTarget(null)}
  for(let [o,d] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
  o.visible=dist<d*reachOf();o.castShadow=dist<170}
