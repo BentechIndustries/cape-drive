@@ -872,7 +872,7 @@ for(let item of B){
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
      for(let [b,s] of sides)panel(rail,x+b*tx+nx*reach/2,z+b*tz+nz*reach/2,Y+.02,Y+1.05,reach,s*tx,s*tz,col,NOWIN,k,1.03)}
     }
-   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.2,h-fh+.45,.16,reach-.1,nx,nz,paint,8,seed,false)}}
+   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.2,h-fh+.45,.16,reach-.1,nx,nz,paint,8,seed)}}
    block(trim,x+nx*reach/2,z+nz*reach/2,top-.02,.2,l-.1,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers and a downpipe on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
