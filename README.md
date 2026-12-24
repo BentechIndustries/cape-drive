@@ -18,6 +18,14 @@ Open `index.html` in a modern browser with WebGL enabled. The game includes the 
 | M | Aerial view | Aerial view |
 | P | Pause and visit landmarks | Pause and visit landmarks |
 
+## Living city
+
+Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+
+Traffic uses two left-side routes on Beach Road. Cars queue at three timed intersections and recycle at route ends. Side streets have no automated traffic.
+
+For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
+
 ## Graphics
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
@@ -31,7 +39,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied streets and their names, paths, 961 building footprints with their tags, coastal outlines, pools and gym pads under the ODbL. Some building footprints were trimmed to keep paths clear.
 * 79 of those 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
-* The sun stands where it does over Sea Point at about 17:15 on a December afternoon.
+* The accelerated sky follows an approximate east-to-west arc with sunset over the Atlantic at 18:00 game time.
 
 **Worked out or guessed**
 
