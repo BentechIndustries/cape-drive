@@ -33,7 +33,7 @@ Collision on foot reads the triangles of the building cells and instanced batche
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
 Traffic uses two left-side routes on Beach Road. Cars queue at three timed intersections and recycle at route ends. Side streets have no automated traffic.
 

@@ -104,7 +104,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
-<label>Day length<select id="cycle9"><option value="12">12 minutes</option><option value="3">3 minutes</option><option value="30">30 minutes</option><option value="0">Freeze time</option></select></label>
+<label>Day length<select id="cycle9"><option value="24">24 minutes (1 min/sec)</option><option value="0">Freeze time</option></select></label>
 <label>Engine<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label>
 <label>Beach Road traffic<input id="traffic9" type="checkbox" checked></label>
@@ -2541,7 +2541,7 @@ function alongPromenade(name,f){
  for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];if(clearPath(x-10*sin(r),z-10*cos(r),x+10*sin(r),z+10*cos(r),.9)===1&&inside(x,z,perimeter))return[x,z,r+PI]}
  return[178,-60,2.9]}
 function visit(id){
- restart()
+ restart();onfoot.clearCheckpoint()
  if(id!=='start'){
  let [x,z,heading,tilt]=({rhino:[...sight,rhinoYaw,0],pools:[-45,281,.071,-.165],gym:[1108,-1031,.08,-.16],beach:[54,157,.41,-.12],prom:[115,37,2.94,-.078],main:[...pavement('Main Road',.42),0],hill:[...pavement('High Level Road',.55),0],stadium:[2455,-1172,.17,.1],lighthouse:[1353,-1642,-2.36,.1],park:[1545,-1215,-.37,0],mouille:[...alongPromenade('Mouille Point Promenade',.3),0]})[id]
  let spot=false
@@ -2649,7 +2649,7 @@ car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+2,3.1,pos.z-8);document.exitPointerLock?.();if(cityReady)clearStart()}
 restart();intro=0
-function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else audioStart()}
+function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(){
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
@@ -2658,9 +2658,9 @@ if(walk){if(!canEnter())return;walk=false;document.exitPointerLock?.();cam.posit
 else{let safe=false
 for(let offset of [1.75,-1.75,1.32,-1.32]){
 let x=pos.x+offset*Math.cos(a),z=pos.z-offset*Math.sin(a)
-if(freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
+if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
 if(!safe)return
-walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
+onfoot.clearCheckpoint();walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=enter
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k);return}
@@ -2970,8 +2970,22 @@ function firstAt(cut,y){
 const edgeOfMap=[]
 {let i=0;each(bounds,(x,z,l,r,X,Z,u,v)=>edgeOfMap.push([X,Z,u,v,borderFlags[i++]?.23:.13]))
  for(let p of pools)each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>edgeOfMap.push([X,Z,u,v,.21]))}
+// Distance to the barrier alone cannot distinguish the two sides of a wall.
+// A two-metre clearance test lets nearby physics substeps skip the polygon scan.
+let clearX=NaN,clearZ=NaN
 function offMap(x,z,r=.3){
- for(let [X,Z,u,v,w] of edgeOfMap){let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);if((x-X-t*dx)**2+(z-Z-t*dz)**2<(r+w)**2)return true}
+ if(r<=1&&(x-clearX)**2+(z-clearZ)**2<1)return false
+ if(!inside(x,z,bounds)||pools.some(p=>inside(x,z,p)))return true
+ let clear=true
+ for(let [X,Z,u,v,w] of edgeOfMap){
+  let pad=Math.max(2,r)+w
+  if(x<Math.min(X,u)-pad||x>Math.max(X,u)+pad||z<Math.min(Z,v)-pad||z>Math.max(Z,v)+pad)continue
+  let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1)
+  let d=(x-X-t*dx)**2+(z-Z-t*dz)**2
+  if(d<(r+w)**2)return true
+  if(d<pad*pad)clear=false
+ }
+ if(clear){clearX=x;clearZ=z}
  return false}
 
 // ---------------------------------------------------------------- on foot: moving
@@ -2980,7 +2994,7 @@ const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,
 function arrive(){ // the player was put somewhere by the menu or by leaving the car
  harden(person.x,person.z,true);parkSolid()
  Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true})
- pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z,.05)){person.x=spot.x;person.z=spot.z}
+ pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
 // An edge to pull up on, ahead and between two heights above the feet
@@ -3030,9 +3044,9 @@ function wallAhead(dx,dz,far){
 function shift(x,z){ // move and slide along whatever is there
  let ox=person.x,oz=person.z
  for(let [X,Z] of [[x,z],[x,oz],[ox,z]]){
-  if(offMap(X,Z)&&!(offMap(ox,oz)))continue
+  if(offMap(X,Z))continue
   pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+TALL,BODY)
-  if(hypot(spot.x-ox,spot.z-oz)>.35||offMap(spot.x,spot.z)&&!offMap(ox,oz))continue
+  if(hypot(spot.x-ox,spot.z-oz)>.35||offMap(spot.x,spot.z))continue
   person.x=spot.x;person.z=spot.z;return}
  // wedged between shapes: take the way out even if it is a long one
  if(!roomFor(ox,oz,hero.y+STEP,hero.y+TALL,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
@@ -3040,6 +3054,25 @@ function touchDown(floor){
  let hard=-vy,fell=hero.top-floor;hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
  if(hard>3)impactSound(hard>7?'land':'run',hard,person);hero.dip=Math.min(.62,Math.max(hero.dip,(hard-2.5)*.055));hero.hold=0
  if(hard>7||floor>hero.took+.35||fell>2)landHands(clamp(hard/14,.35,1));hero.top=floor}
+// Check both ends of every physics step, including vaults and animated pull-ups.
+let safeFooting=null
+function recoverFooting(){
+ freeHands();jumpLatch=true;vx=vy=vz=0
+ if(safeFooting&&!offMap(safeFooting.x,safeFooting.z)){
+  person.copy(safeFooting);arrive();hero.cool=.4
+ }else if(!offMap(pos.x,pos.z,0)){
+  walk=false;followYaw=travel=a;zoom=1;orbit=pitch=0
+ }else restart()
+}
+function boundedStep(dt,up,down,jump){
+ if(offMap(person.x,person.z)){recoverFooting();return}
+ onFoot(dt,up,down,jump)
+ if(offMap(person.x,person.z)){recoverFooting();return}
+ if(hero.mode==='foot'&&hero.grounded&&!offMap(person.x,person.z,.65)){
+  if(!safeFooting)safeFooting=new T.Vector3()
+  safeFooting.copy(person)
+ }
+}
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
  let h=hero,press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
@@ -3066,7 +3099,7 @@ function onFoot(dt,up,down,jump){
    let rate=f>0?1.75+h.burst*2.6:f<0?-2.4:0,k=1-Math.exp(-dt*12);vy+=(rate-vy)*k
    let gap=(hit[0]-.42)*Math.min(1,dt*10),side=s*1.5*dt*Math.sign(-lx*w.nx-lz*w.nz||1),x=X-w.nx*gap+w.nz*-side*-1,z=Z-w.nz*gap-w.nx*side
    if(side&&roomFor(x,z,h.y+.2,h.y+TALL,.26)&&!offMap(x,z)){person.x=x;person.z=z;if(!wallAhead(ix,iz,.8)){person.x=X;person.z=Z}}
-   else if(!side){pushOut(x,z,h.y+.3,h.y+TALL,.26);if(hypot(spot.x-X,spot.z-Z)<.2){person.x=spot.x;person.z=spot.z}}
+   else if(!side){pushOut(x,z,h.y+.3,h.y+TALL,.26);if(hypot(spot.x-X,spot.z-Z)<.2&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
    let y=h.y+vy*dt
    if(vy>0&&!roomFor(person.x,person.z,y+1.3,y+TALL+.06,.2)){vy=0;if(f>0&&!swingOut())h.burst=0}
    else h.y=y
@@ -3282,7 +3315,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5),yaw,roll-h.roll*-1,'YXZ')}
-return{hero,step:onFoot,camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
+return{hero,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  let C=cos(a),S=sin(a)
@@ -3385,7 +3418,7 @@ function draw(){
   exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  cameraFrame(dt,x,z);if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(dt,x,z);if(!launching)monitor9(elapsed)
+  cameraFrame(dt,x,z);if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.position.set(pos.x,.041,pos.z);shadow.rotation.set(-PI/2,a,0,"YXZ");shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -3647,8 +3680,9 @@ for(let mesh of [lampDots,pools9]){mesh.frustumCulled=false;S.add(mesh)}
 let nearLights=Array.from({length:3},()=>{let l=new T.PointLight(0xffc47b,0,17,2);S.add(l);return l})
 const skyU=sky9.material.uniforms
 function daylight(dt,x,z){
- if(+cycle9.value)hour=(hour+dt*.4/+cycle9.value)%24
- hour9.textContent=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')
+ if(+cycle9.value)hour=(hour+dt/60)%24
+ let minute=Math.floor(hour*60+1e-7)%1440
+ hour9.textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
  let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29)
  night=1-T.MathUtils.smoothstep(y,-.095,.115)
  skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
@@ -3685,6 +3719,7 @@ configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true}
 time9.onchange=()=>{hour=+time9.value}
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
+ if(el===cycle9&&v!=='0')v='24'
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
