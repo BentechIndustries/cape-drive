@@ -294,6 +294,8 @@ def build(name):
     stops = [x['w'] for x in rows['infrastructure'] if x['class'] in ('bus_stop', 'crossing', 'traffic_signals') and x['w'].geom_type == 'Point']
     stops_t = STRtree(stops); signs = []
     lights = STRtree([x['w'] for x in rows['infrastructure'] if x['class'] == 'traffic_signals' and x['w'].geom_type == 'Point'])
+    # the player starts on these spots, so no car is parked there
+    spots = [(float(x), float(z)) for x, z in re.findall(r"',(-?\d+),(-?\d+)\]", open('city/places.js').read())]
     for i, (n, w, p, way, shop, c) in enumerate(R):
         l = LineString(p); L = l.length
         S = [(l.interpolate(t), l.interpolate(min(L, t + .5)), l.interpolate(max(0, t - .5))) for t in np.arange(0, L, 1)]
@@ -344,7 +346,7 @@ def build(name):
                 cars = 0
                 for e in ((-1, 1) if w >= 10 else (side,)):
                     a, b = x + e * (w / 2 - 1.02) * co, z - e * (w / 2 - 1.02) * s
-                    if rnd(a, b) < (.42 if w >= 10 else .5) or road_gap(a, b, i) < 7.5 or len(stops_t.query(Point(a, b).buffer(9), predicate='intersects')): continue
+                    if rnd(a, b) < (.42 if w >= 10 else .5) or road_gap(a, b, i) < 7.5 or any(math.hypot(a - X, b - Z) < 25 for X, Z in spots) or len(stops_t.query(Point(a, b).buffer(9), predicate='intersects')): continue
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
