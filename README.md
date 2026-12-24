@@ -39,6 +39,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
+* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import current footprints and heights from Overture Maps or Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
