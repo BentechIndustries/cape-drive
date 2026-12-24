@@ -15,16 +15,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import green_point as gp
 
-gp.CACHE = os.environ.get('HARBOUR_CACHE', '/tmp/harbour')
-gp.BBOX = (18.405, -33.926, 18.475, -33.885)
 OUT = os.path.join(HERE, '..', 'city', 'harbour-data.js')
 
-# West: the limit of the Green Point table. South: the north side of Helen Suzman and Nelson Mandela Boulevards.
-WEST = [(2700, -1610), (2760, -1545), (2925, -1425), (3085, -1190), (2960, -1050), (2672, -812), (2645, -778)]
-SOUTH = [(2672, -770), (2892, -552), (2959, -527), (3121, -508), (3213, -464), (3249, -426), (3289, -360), (3404, -118),
-         (3478, -100), (3580, -192), (3712, -236), (3822, -226), (3945, -174), (4030, -92), (4120, -22), (4320, 120), (4480, 260)]
-EAST = [(4480, -900), (4480, -2400), (2700, -2400)]
-ZONE = Polygon(WEST + SOUTH + EAST)
+# West: the limit of the Green Point table. South: the north edge of the City Bowl, corner for corner (tools/city.py).
+WEST = [(2700, -1610), (2760, -1545), (2925, -1425), (3085, -1190), (2960, -1050)]
+SOUTH = [(2672, -812), (2790, -700), (2905, -500), (2925, -524), (3030, -520), (3150, -497), (3240, -458), (3292, -370), (3360, -228),
+         (3430, -112), (3480, -130), (3600, -240), (3750, -256), (3860, -236), (4010, -130), (4140, -32), (4310, 84)]
+EAST = [(4480, 197), (4480, -900), (4480, -2400), (2700, -2400)]
+RING = WEST + SOUTH + EAST
+ZONE = Polygon(RING)
 SCENERY = box(4480, -2700, 8800, 640)      # the working container port: drawn, never entered
 # The old graving dock is a gap in the map. Its mouth is the mapped bridge, its length and width are published.
 DOCK_MOUTH, DOCK_LENGTH, DOCK_WIDTH = ((3192, -1007), (3202, -988)), 161, 26
@@ -155,4 +154,6 @@ def main():
 
 
 if __name__ == '__main__':
+    gp.CACHE = os.environ.get('HARBOUR_CACHE', '/tmp/harbour')
+    gp.BBOX = (18.405, -33.926, 18.475, -33.885)
     main()

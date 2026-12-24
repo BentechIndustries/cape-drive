@@ -20,7 +20,7 @@ import numpy as np, shapely
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import green_point as gp
+import green_point as gp, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -39,10 +39,17 @@ AREAS = {
              (960, 2960), (850, 2965), (815, 2870), (950, 2770), (1030, 2550), (1180, 2470), (1190, 2330), (1370, 2250), (1590, 2070), (1400, 2160),
              (1220, 2000), (1240, 1600), (1440, 1240), (1740, 1000), (1760, 750), (1890, 890), (2100, 960), (2320, 900), (2270, 620), (2260, 300),
              (2340, -60), (2560, -30), (2700, -20), (2740, -60), (2650, -200), (2560, -262), (2640, -345), (2720, -400), (2850, -440), (2905, -500), (2790, -700)],
+    'waterfront': waterfront.RING,
 }
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
-SKIP = {}
-WATER = {}
+SKIP = {'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
+WATER = {'waterfront': waterfront.water_area}
+# The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
+# not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
+STOREY = {'waterfront': 6.5}
+FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 & No2 Silo': 6, 'Two Oceans Aquarium': 3, 'Watershed': 2}}
+# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and tar in the port
+REST = {'waterfront': [(2, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
 WINDOW = box(800, -2400, 5700, 4000)
 GP_LIMIT = None
 
@@ -179,7 +186,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + [(8, zone)]
+    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         k = 4 if k == 14 else k
@@ -212,7 +219,8 @@ def build(name):
     walls = [x['w'].buffer(0) for x in homes if x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in R for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)))
+    open_ = R + (P if name in WATER else [])  # the quays are for walking, so there the paths count as streets
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)))
     scene = scene.intersection(limit.buffer(MARGIN))
     if name in WATER: scene = scene.difference(WATER[name]())
     tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R])
@@ -226,10 +234,12 @@ def build(name):
             if p.interiors: stat['courtyards'] += 1; p = gp.keyhole(p)
             q = pts(p.exterior.coords)[:-1]
             if len(q) < 3 or not Polygon(q).is_valid: q = pts(Polygon(p.exterior).buffer(0).convex_hull.exterior.coords)[:-1]
-            lv, src, h = x['num_floors'] or 0, 'recorded', x.get('height') or 0
+            lv, src, h = x['num_floors'] or FLOORS.get(name, {}).get(x['name']) or 0, 'recorded', x.get('height') or 0
             kind = x['class'] or 'yes'
             if not lv and h: lv, src = max(1, round(h / 3.4)), 'recorded height'
-            if not lv and tall.get(x['id'], 0) > 2: lv, src = max(1, round((tall[x['id']] - 3) / 3.9)), 'measured'
+            if not lv and tall.get(x['id'], 0) > 2:
+                h = tall[x['id']]; lv, src = max(1, round((h - 3) / 3.9)), 'measured'
+                if name in STOREY: lv = max(1, min(8, round(h / STOREY[name])))
             elif not lv: src = 'unknown'
             stat[src] += 1
             if kind in ('shelter', 'canopy'): kind = 'roof'
@@ -254,7 +264,7 @@ def build(name):
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
-    W.update(zone=scene, road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -329,7 +339,7 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        if name not in WATER and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
