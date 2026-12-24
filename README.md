@@ -20,35 +20,78 @@ Open `index.html` in a modern browser with WebGL enabled. The game includes the 
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too.
 
+## On foot
+
+Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
+
+* **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
+* **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
+* **Run along a wall:** sprint beside it, then jump. Space leaps off.
+* **Punch:** F, or click once the mouse is captured.
+
+Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+
+## Living city
+
+Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+
+Traffic uses two left-side routes on Beach Road. Cars queue at three timed intersections and recycle at route ends. Side streets have no automated traffic.
+
+For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
+
 ## Graphics
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
 
 ## Map accuracy
 
-The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the promenade up to High Level Road, then off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.
+The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Above the houses you can drive off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.
 
 **From records**
 
 * [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supplied streets and their names, paths, 961 building footprints with their tags, coastal outlines, pools and gym pads under the ODbL. Some building footprints were trimmed to keep paths clear.
-* 79 of those 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
+* [Overture Maps](https://overturemaps.org/) release 2026-12-16 (OpenStreetMap, Google Open Buildings and Microsoft footprints) supplied another 888 outlines the first import missed, plus six parks and the grounds of schools and building sites. They are in the `SEA_POINT` table. 33 of the 888 have a recorded storey count. Blocks with a courtyard are cut into pieces, because the game draws outlines without holes.
+* Sports courts use recorded positions and sizes. Their colours and markings follow aerial photos.
+* 79 of the first 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
 * Lion's Head stands at its [published position and height](https://en.wikipedia.org/wiki/Lion%27s_Head_(Cape_Town)), 669 m. Its flanks follow the [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/) and its slopes take their colour from [Sentinel-2 satellite pictures](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
-* The sun stands where it does over Sea Point at about 17:15 on a December afternoon.
+* The accelerated sky follows an approximate east-to-west arc with sunset over the Atlantic at 18:00 game time.
 
 **Worked out or guessed**
 
 * Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. The car climbs, slides and jumps on the slopes, but walls and other cars are still checked on a flat plan. Shrubs and loose stones on the hills are drawn by rule and do not stop the car.
 * The 30 m model blurs the top of Lion's Head by about 60 m. The summit block starts from the game's older elevation table. The height of its crest and the line of its western cliff were then worked out from the shadows they throw in dated Sentinel-2 pictures. Rock beds, cracks and shrubs are drawn by rule.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
-* 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
+* 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
+* The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
+* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
-**Next accuracy pass:** import current footprints and heights from Overture Maps or Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
+**Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
+
+## Green Point
+
+Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made by `tools/green_point.py`. The game cuts the Sea Point tables along a seam and fills the other side from `GP`.
+
+* Streets, paths, building outlines, parks, courts, trees and shore: [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. There are 1,880 mapped buildings in it, including ones with courtyards, and no invented ones.
+* Storeys: 88 buildings have a recorded count. For 1,572 more, the count is worked out from the 2023 height in [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (CC BY 4.0). Against buildings with a recorded count, that is within one storey about 60% of the time, so treat single buildings as approximate. The other 220 are estimated by rule, as in Sea Point.
+* Façades, colours, roofs, shop names, parked cars and lamps are placed by rule, as in Sea Point.
+* Cape Town Stadium and Green Point Lighthouse stand on their mapped outlines. Their shapes are modelled by hand from general knowledge, not from plans.
+* The ground on the common, between the shore and Main Road, is a smooth surface like the lower part of Sea Point. Exact heights are estimates.
+
+To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `python tools/green_point.py`. It also needs Node.
+
+## People
+
+Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground.
+
+`tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it.
 
 ## Credits
 
-[Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response.
+[Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
+
+One-way street directions, used to face parked cars with the traffic, come from OpenStreetMap through `tools/one_way.py`.
 
 Lion's Head uses the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Its colours contain modified Copernicus Sentinel data 2022-2024.
