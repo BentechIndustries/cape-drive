@@ -24,7 +24,7 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 ## Map accuracy
 
-The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the promenade up to High Level Road. Where the records are silent, the game guesses.
+The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Where the records are silent, the game guesses.
 
 **From records**
 
@@ -42,6 +42,18 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import current footprints and heights from Overture Maps or Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
+
+## Green Point
+
+Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made by `tools/green_point.py`. The game cuts the Sea Point tables along a seam and fills the other side from `GP`.
+
+* Streets, paths, building outlines, parks, courts, trees and shore: [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. There are 1,880 mapped buildings in it, including ones with courtyards, and no invented ones.
+* Storeys: 88 buildings have a recorded count. For 1,572 more, the count is worked out from the 2023 height in [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (CC BY 4.0). Against buildings with a recorded count, that is within one storey about 60% of the time, so treat single buildings as approximate. The other 220 are estimated by rule, as in Sea Point.
+* Façades, colours, roofs, shop names, parked cars and lamps are placed by rule, as in Sea Point.
+* Cape Town Stadium and Green Point Lighthouse stand on their mapped outlines. Their shapes are modelled by hand from general knowledge, not from plans.
+* The ground on the common, between the shore and Main Road, is a smooth surface like the lower part of Sea Point. Exact heights are estimates.
+
+To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `python tools/green_point.py`. It also needs Node.
 
 ## Credits
 
