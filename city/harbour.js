@@ -44,6 +44,7 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
  let m=water.material.clone(),run=water.material.onBeforeCompile
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
  m.customProgramCacheKey=()=>'harbour water'
+ wet.push([m,1.15]) // darkens at night like the open sea
  still(new T.Mesh(g,m),false)
  // the distant hills are drawn from a coarse grid that does not know the basins: push it under the water
  let q=hills.geometry.attributes.position,[x0,x1,z0,z1]=[2700,PORT_X+3400,-2700,900]
