@@ -15,8 +15,10 @@ Open `index.html` in a modern browser with WebGL enabled. The game includes the 
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera | |
-| M | Aerial view | Aerial view |
+| M | Map | Map |
 | P | Pause and visit landmarks | Pause and visit landmarks |
+
+On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too.
 
 ## Graphics
 
