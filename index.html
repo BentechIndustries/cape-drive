@@ -1135,8 +1135,10 @@ let x=(1260+m-1386)*92400/3600,z=(2850+k-3297.6)*110920/3600
 let y=D[k][m]-18
 // City GLM contours across Signal Hill. Lion's Head itself is a separate mesh, below.
 let e=demAt(x,z),mapped=x>-880&&x<3580&&z>-2380&&z<1480;if(mapped&&!inside(x,z,L[0]))return [x,-9-SHORE,z]
-let dry=x>-880&&x<3580&&z>-2380&&z<1480&&gnd(x,z)>.4
-return [x,dry?gnd(x,z)-3-SHORE:e>18.4?e-8:Math.min(e-21,-4-SHORE),z]}
+// The backdrop must stay below the playable surface even at zero elevation.
+// Raw DEM samples include rooftops along the Green Point waterfront.
+if(mapped)return [x,gnd(x,z)-3-SHORE,z]
+return [x,e>18.4?e-8:Math.min(e-21,-4-SHORE),z]}
 let a=point(i,j),b=point(ii,j),c=point(ii,jj),d=point(i,jj)
 for(let t of [[a,b,c],[a,c,d]]){
 let h=t[0][1],slope=Math.max(...t.map(q=>q[1]))-Math.min(...t.map(q=>q[1]))
@@ -1449,7 +1451,10 @@ furniture.push([ring.position.x,ring.position.z,ring.position.x,ring.position.z,
 // ---------------------------------------------------------------- Green Point landmarks
 { // Cape Town Stadium: woven skin in pale bands under a saddle-shaped roof with an oval opening
  let [cx,cz,turn,A,E]=GP.stadium,n=112,ring=(k,i,y)=>{let t=i/n*2*PI,a=A*k*cos(t),b=E*k*sin(t);return[cx+a*sin(turn)+b*cos(turn),y,cz+a*cos(turn)-b*sin(turn)]}
- let base=1e9,edge=[];for(let i=0;i<=n;i++){let q=ring(.985,i,0);edge.push([q[0],q[2]]);base=Math.min(base,gnd(q[0],q[2]))}
+ let base=1e9,edge=[]
+ for(let i=0;i<=n;i++){
+  let q=ring(.985,i,0);base=Math.min(base,gnd(q[0],q[2]))
+  let [x,,z]=ring(.86,i,0);edge.push([x,z])}
  let top=i=>44+4.5*cos(4*PI*i/n),v=[],c=[],nr=[],skin=(k0,y0,k1,y1,col,flip,ny=0)=>{for(let i=0;i<n;i++){let at=(k,y,i)=>ring(k,i,base+(typeof y==='function'?y(i):y)),q=[at(k0,y0,i),at(k0,y0,i+1),at(k1,y1,i+1),at(k1,y1,i)],h=typeof col==='function'?col(i):col
   for(let j of flip?[0,2,1,0,3,2]:[0,1,2,0,2,3]){v.push(...q[j]);c.push(h.r,h.g,h.b);let N=new T.Vector3(q[j][0]-cx,0,q[j][2]-cz).normalize().multiplyScalar(flip?-1:1);N.y=flip?.7:ny;N.normalize();nr.push(N.x,N.y,N.z)}}}
  let pale=C3(0xeef1f0),seam=C3(0xa3acb0),deep=C3(0x3a4043),stand=C3(0x7d8488),bulge=t=>.93+.07*sin(PI*Math.min(1,t*1.25)*.62)
@@ -1462,7 +1467,9 @@ furniture.push([ring.position.x,ring.position.z,ring.position.x,ring.position.z,
  for(let [a,y,b,h] of [[.48,1.5,.62,10],[.62,13,.74,22],[.72,24,.86,33]]){for(let j=0;j<8;j++){let t=j/8,u=(j+1)/8;skin(a+(b-a)*t,y+(h-y)*t,a+(b-a)*u,y+(h-y)*u,j%2?stand:C3(0x8d9498),true)}skin(b,h,b,h+3,deep)}
  skin(.48,-4,.48,1.5,deep)
  let o=mesh(v,c);o.geometry.setAttribute('normal',new T.Float32BufferAttribute(nr,3));o.material.emissive=C3(0x20262a);o.userData.still=true
- for(let i=0;i<n;i++)furniture.push([...edge[i].map((q,k)=>[cx,cz][k]+(q-[cx,cz][k])*.88),...edge[i+1].map((q,k)=>[cx,cz][k]+(q-[cx,cz][k])*.88),.1,true])}
+ // The Golf meets the base wall. On foot the actual triangles support ledges and stands.
+ o.userData.stadium=true
+ for(let i=0;i<n;i++)furniture.push([...edge[i],...edge[i+1],.02,true])}
 { // Green Point Lighthouse, 1824: square tower with slanting red and white bands
  let [x,z,r]=GP.lighthouse,nx=sin(r),nz=cos(r),y=gnd(x,z)-.4,s=store('shell',x,z),cv=document.createElement('canvas');cv.width=cv.height=256
  block(s,x,z,y,4.4,14,10,nx,nz,C3(0xf1eee6),8,.3)
@@ -2588,7 +2595,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-buttonFace(exitCar,walk?'car':'exit',walk?'Enter Golf (E)':'Leave Golf (E)',walk?'Drive':'Walk')}
+buttonFace(exitCar,walk?'car':'exit',walk?'Return to parked Golf GTI':'Leave Golf (E)',walk?'Drive':'Walk')}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
@@ -2651,10 +2658,13 @@ pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.ro
 restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
-function enter(){
+function enter(returnToGolf=false){
+if(walk&&!returnToGolf&&!canEnter())return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
 
-if(walk){if(!canEnter())return;walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)))}
+if(walk){
+ if(returnToGolf){keys={};pitch=lookHold=0;onfoot.clearCheckpoint()}
+ walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)))}
 else{let safe=false
 for(let offset of [1.75,-1.75,1.32,-1.32]){
 let x=pos.x+offset*Math.cos(a),z=pos.z-offset*Math.sin(a)
@@ -2662,7 +2672,7 @@ if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){perso
 if(!safe)return
 onfoot.clearCheckpoint();walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
-exitCar.onclick=enter
+exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k);return}
 if(e.repeat)return
 if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
@@ -2848,7 +2858,7 @@ function solidSources(){
  let list=[]
  for(let [o] of cells.meshes){let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  for(let [o] of sectors){let g=o.geometry;if(g===branch||g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat||o.userData.stadium)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  return list}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
@@ -3438,7 +3448,7 @@ passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.mi
 speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
-exitCar.disabled=walk&&!canEnter()
+
 hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map　 ·　P　Places'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
