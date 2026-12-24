@@ -99,7 +99,7 @@ def main():
         t = tags(x)
         if t.get('highway') not in ('footway', 'pedestrian', 'path') or not x['w'].within(ZONE) or x['w'].length < 6: continue
         foot.append([name(x) or ('Bascule' if x['class'] == 'movable' else ''), 4 if x['class'] == 'movable' else 2.4, pts(x['w'].coords)])
-    closed = sea.union(dock).difference(shapely.union_all([LineString(f[2]).buffer(f[1] / 2) for f in foot] or [Polygon()]))
+    closed = sea.union(dock).union(rock).difference(shapely.union_all([LineString(f[2]).buffer(f[1] / 2) for f in foot] or [Polygon()]))
     stop = []
     for p in gp.polys(closed):
         for ring in (p.exterior, *p.interiors):
@@ -130,10 +130,6 @@ def main():
 
     armour = [pts(p.exterior.coords) for p in gp.polys(rock.intersection(box(2700, -2700, 8800, 640))) if p.area > 100]
     tanks = [[r1(x['w'].centroid.x), r1(x['w'].centroid.y), r1(math.sqrt(x['w'].area / math.pi))] for x in base['infrastructure'] if x['class'] == 'storage_tank' and x['w'].geom_type == 'Polygon' and x['w'].within(reach)]
-    solar = []
-    for x in base['infrastructure']:
-        if x['class'] == 'generator' and x['w'].geom_type == 'Polygon' and ZONE.contains(x['w'].centroid):
-            solar.append(pts(x['w'].minimum_rotated_rectangle.exterior.coords)[:4])
     # the port beyond the fence, as ground, streets and plain blocks
     tall = gp.heights(base['building'])
     inland = Polygon([(4480, 230), (4640, 330), (5108, 590), (6214, 575), (6873, 560), (7473, 480), (7100, 105), (7413, -190), (7793, -590), (8036, -790), (8400, -1300), (8400, -2700), (4480, -2700)]).buffer(0)
@@ -149,7 +145,7 @@ def main():
     yard = far.difference(lanes)
     data = dict(sea=[[pts(p.exterior.coords), *[pts(r.coords) for r in p.interiors]] for p in gp.polys(sea)], water=gp.packed(gp.tris(sea.intersection(reach.buffer(60)))), quays=quays, stop=stop, dock=pts(dock.exterior.coords),
                 foot=foot, pontoons=gp.packed(gp.tris(decks)), pontoonEdges=[pts(r.coords) for p in gp.polys(decks.simplify(.1)) for r in (p.exterior, *p.interiors)], boats=boats,
-                armour=armour, tanks=tanks, solar=solar, rails=rails, yard=gp.packed(gp.tris(yard.simplify(.5))), lanes=gp.packed(gp.tris(lanes.simplify(.3))), blocks=blocks,
+                armour=armour, tanks=tanks, rails=rails, yard=gp.packed(gp.tris(yard.simplify(.5))), lanes=gp.packed(gp.tris(lanes.simplify(.3))), blocks=blocks,
                 zone=[list(map(float, q)) for q in ZONE.exterior.coords[:-1]])
     text = 'const HARBOUR=' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
