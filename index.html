@@ -2273,18 +2273,17 @@ function fleetPaint(m,wheel){
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  if(vLook.w>.5&&vLook.w<2.5)totalEmissiveRadiance+=vLook.w<1.5?vColor*vColor*vec3(1.,.88,.66)*vRun.z:vec3(1.,.035,.02)*vRun.y;`)}
  return m}
-// cars holds everything that is drawn: the parked ones stand still, the traffic adds itself further down
-const cars=[],fleetModels={}
+const fleetModels={}
 function standFleet(o){
  let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,Y=(x,z)=>footing(o.x+x*c+z*s,o.z-x*s+z*c)
  let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2,k=1/Math.sqrt(1+u*u+v*v)
  // right, up and back of a car lying on the plane y = u x + v z
  let up=[-u*k,k,-v*k],h=hypot(1,u),R=[1/h,u/h,0],B=cross(R,up),e=(o.matrix??=new Float32Array(16)),w=q=>[q[0]*c+q[2]*s,q[1],q[2]*c-q[0]*s]
  e.set(w(R),0);e.set(w(up),4);e.set(w(B),8);e[12]=o.x;e[13]=y;e[14]=o.z;e[15]=1}
-for(let o of standing){standFleet(o);cars.push(o)}
+for(let o of standing)standFleet(o)
 {let near=new T.MeshPhysicalMaterial({vertexColors:true,envMap:env,envMapIntensity:1.15,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.045,side:T.DoubleSide}),far=new T.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:1})
  for(let [kind,d] of Object.entries(FLEET)){
-  let room=cars.filter(o=>o.kind===kind).length+60,levels=[0,1,2].map(level=>{
+  let room=standing.filter(o=>o.kind===kind).length+100,levels=[0,1,2].map(level=>{
    let {bins}=fleetCar(d,level),made=[],add=(g,m)=>{
     let o=new T.InstancedMesh(g,m,room);o.instanceMatrix=made[0]?.instanceMatrix||o.instanceMatrix;o.instanceMatrix.setUsage(T.DynamicDrawUsage)
     o.receiveShadow=true;o.castShadow=!made.length;o.frustumCulled=false;o.userData.still=true;o.count=0;S.add(o);made.push(o);return o}
@@ -2301,9 +2300,9 @@ function showFleet(){
  let [near,mid]=FLEET_NEAR[quality],reach=reachOf(),{x,z}=cam.position
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
- let put=({body},o)=>{let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag}
- for(let o of cars){
-  if(o.hidden||!o.matrix)continue
+ let put=({body},o)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag}
+ for(let list of traffic9.checked?[standing,vehicles]:[standing])for(let o of list){
+  if(!o.matrix)continue
   let d=hypot(o.x-x,o.z-z);if(d>reach)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(!seen&&d>90)continue
   let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push(o):put(l,o)}
@@ -3772,7 +3771,7 @@ for(let [,w,p] of R.filter(([n,w,p])=>n==='Beach Road'&&p.length===69)){
  for(let s=22;s<total;s+=57){
  let i=vehicles.length,kind=['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][i*5%12]
  let o={s,speed:7,top:9+2*sin(s)**2,kind,paint:paintOf(kind,hash(i,3)),tag:i%8,run:[0,0,0,.05+.95*hash(i,9)]}
- route.cars.push(o);vehicles.push(o);cars.push(o)}
+ route.cars.push(o);vehicles.push(o)}
 }
 // Nobody starts nose to tail: cars close behind or up to 120 m ahead of the Golf move to the widest gaps elsewhere.
 function clearStart(){
@@ -3797,7 +3796,6 @@ function driveCity(dt,x,z){
  for(let l of signals){
  let t=(robotTime+9*l.i)%32;l.phase=t<17?0:t<20?1:2
  l.lamps.forEach((o,j)=>o.material.color.setHex(j===l.phase?signalColors[j]:0x272929).multiplyScalar(j===l.phase?3:1))}
- for(let o of vehicles)o.hidden=!traffic9.checked||!o.matrix
  if(!traffic9.checked)return
  for(let route of roads9){
  let cars=route.cars;cars.sort((a,b)=>a.s-b.s)
