@@ -51,7 +51,7 @@ nav button+button{position:relative}
 <header><i></i>CAPE DRIVE</header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
-<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit">© OpenStreetMap contributors · ODbL · City of Cape Town GLM 2019 · AWS Terrain Tiles · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · City of Cape Town GLM 2019 · AWS Terrain Tiles · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
 #help h2{font-size:24px;margin:0}#help small{color:#ff9367;display:block;margin:14px 0 8px}#help #resume{float:right}
@@ -63,7 +63,7 @@ nav button+button{position:relative}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
 #levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#ff7743;color:#14252a}
-#credit{opacity:.86}
+#credit{opacity:.86}#credit a,#credits a{color:inherit}
 @media(max-width:680px){#credit{font-size:8px}#help{padding:15px}#visits button{padding:0 7px}}
 </style>
 <style>
@@ -86,7 +86,9 @@ nav button+button{position:relative}
 <div id="levels"><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <small>EXPLORE SEA POINT</small>
 <div id="visits"><button data-place="start">Beach Road</button><button data-place="rhino">Rhino viewpoint</button><button data-place="pools">Pavilion pools</button><button data-place="gym">Outdoor gym</button><button data-place="beach">Brokenbath Beach</button><button data-place="prom">Promenade</button><button data-place="main">Main Road</button><button data-place="hill">High Level Road</button></div>
-<p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Shop names are invented, and heights are worked out where the map has none.</p></div>
+<p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Shop names are invented, and heights are worked out where the map has none.</p>
+<small>CREDITS</small>
+<p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Hills: City of Cape Town 2019 ground level contours and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>.</p></div>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
