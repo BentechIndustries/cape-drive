@@ -90,12 +90,12 @@ for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
  if(kind===0&&l>9){let m=Math.round(l/(near?17:34));for(let i=0;i<m;i++){let t=(i+.5)/m,x=X+(u-X)*t,z=Z+(v-Z)*t,y=top(x,z);bollards.push([x-nx*.75,y+.09,z-nz*.75,r,near?1:1.5]);fenders.push([x+nx*.22,y-1.1,z+nz*.22,r,1])}}
  if(kind===2&&l>1.2&&near){let y=Math.min(top(X,Z),top(u,v));panel(bin('rail',x,z),x-nx*.3,z-nz*.3,y+.09,y+1.1,l,nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.01)}
  if(kind===1)for(let t=0;t<l;t+=near?1.7:5)for(let j=0;j<(near?4:2);j++){let d=j*1.7-.9+rand(),f=clamp(1-d/5,0,1),q=near?1:2.2,x=X+(u-X)*t/l+rand()*1.2,z=Z+(v-Z)*t/l+rand()*1.2,x1=x+nx*d,z1=z+nz*d
-  rocks.push([x1,LEVEL-.5+(top(x,z)-LEVEL)*f,z1,rand()*7,(1.6+rand()*1.7)*q,(1.2+rand()*1.1)*q,(1.5+rand()*1.8)*q,C3(0xb9b2a4).multiplyScalar(.75+rand()*.55),rand()*.7])}})
+  rocks.push([x1,LEVEL-.5+(top(x,z)-LEVEL)*f,z1,rand()*7,(1.6+rand()*1.7)*q,(1.2+rand()*1.1)*q,(1.5+rand()*1.8)*q,C3(0xd6d0c4).multiplyScalar(.95+rand()*.6),rand()*.7])}})
 for(let [s,m] of [[walls,wallMatQ],[coping,concreteMat]]){let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,m))}
 // rock armour along Granger Bay and the breakwaters
 for(let p of H.armour){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.abs(area2(p)),near=Math.min(...xs)<4000,n=Math.round(a/(near?5.2:60)),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  for(let i=0,tries=0;i<n&&tries<n*12;tries++){let x=x0+rand()*(x1-x0),z=z0+rand()*(z1-z0);if(!inside(x,z,p))continue;i++;let q=near?1:3
-  rocks.push([x,top(x,z)+rand()*.5,z,rand()*7,(1.7+rand()*2)*q,(1.1+rand()*1.2)*q,(1.6+rand()*1.9)*q,C3(0xb9b2a4).multiplyScalar(.75+rand()*.55),rand()*.8])}}
+  rocks.push([x,top(x,z)+rand()*.5,z,rand()*7,(1.7+rand()*2)*q,(1.1+rand()*1.2)*q,(1.6+rand()*1.9)*q,C3(0xd6d0c4).multiplyScalar(.95+rand()*.6),rand()*.8])}}
 scatter(new T.IcosahedronGeometry(.5,0),new T.MeshStandardMaterial({map:paved,roughness:.95,envMapIntensity:.4}),rocks,1.6)
 scatter(merged([['c',.2,.17,.5,0,.25,0,0x23282b],['c',.27,.27,.14,0,.52,0,0x23282b],['c',.3,.3,.05,0,.02,0,0x3b4144]]),painted({metalness:.3}),bollards,.7)
 {let g=new T.TorusGeometry(.42,.17,8,14);g.rotateY(PI/2);scatter(g,new T.MeshStandardMaterial({color:0x17181a,roughness:.95,envMapIntensity:.3}),fenders,.6)}
