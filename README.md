@@ -20,6 +20,17 @@ Open `index.html` in a modern browser with WebGL enabled. The game includes the 
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too.
 
+## On foot
+
+Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
+
+* **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
+* **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
+* **Run along a wall:** sprint beside it, then jump. Space leaps off.
+* **Punch:** F, or click once the mouse is captured.
+
+Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+
 ## Graphics
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
@@ -37,7 +48,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 
 **Worked out or guessed**
 
-* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Collisions and driving physics still work on a flat plane.
+* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Driving and the car's collisions still work on a flat plane.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 502 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table.
 * Shop names are invented. Garden walls, parked cars, side street trees, side street lamps, road markings and crossings are placed by rule.
