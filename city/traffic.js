@@ -40,7 +40,7 @@ const shut=(x,z)=>{
    let [X,Z]=r.a,dx=r.b[0]-X,dz=r.b[1]-Z,t=clamp(((q[0]-X)*dx+(q[1]-Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(q[0]-X-t*dx,q[1]-Z-t*dz);if(d<best[0])best=[d,r.o,r.i,t,r]}
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
- CITY.land.decks.forEach(([w,p,,name],i)=>rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
  const pieces=bucket(40),around=q=>pieces.at(...q)
  for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}
  const corner=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10)+(q[3]>1.5?.5:0),uses=new Map(),nodes=new Map()
