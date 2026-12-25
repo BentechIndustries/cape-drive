@@ -471,7 +471,7 @@ const wallLine=[],openRuns=[]
  let run=(a,b)=>{let i=at(a),j=at(b),d=Math.sign(j-i),out=[];if(hypot(a[0]-b[0],a[1]-b[1])<9)return out
   for(let n=i;d&&n!==j+d;n+=d){let q=C[n];if(hypot(q[0]-a[0],q[1]-a[1])>1.6&&hypot(q[0]-b[0],q[1]-b[1])>1.6)out.push(q)}return out}
  rails.forEach((p,i)=>{
-  if(i){let gap=run(rails[i-1].at(-1),p[0]);if(gap.length>1)openRuns.push(shift(gap,-COPE));wallLine.push(...gap)}
+  if(i){let from=rails[i-1].at(-1),gap=run(from,p[0]);openRuns.push(gap.length>1?shift(gap,-COPE):[from,p[0]]);wallLine.push(...gap)}
   wallLine.push(...shift(p,COPE))})
  // the railing stops short of the last cove, the wall does not
  let last=[[1207.2,-1086],[1214.9,-1111],[1216.1,-1120],[1214.5,-1127],[1212.6,-1130],[1203.8,-1140]]
@@ -1989,7 +1989,8 @@ const fences=railing.concat(openRuns)
  let onWall=wallLine.some((q,k)=>k&&(()=>{let [a,b]=wallLine[k-1],dx=q[0]-a,dz=q[1]-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-a-t*dx,z-b-t*dz)<1.2})())
  if(flag||mid||onWall||hypot(x-RAMP[0],z-RAMP[1])<RAMP[3]||beaches.some(p=>inside(...by(.6),p)||inside(...by(-.6),p))){cur=null;return}
  if(!cur){cur=[[X,Z]];fences.push(cur)}cur.push([u,v])})
- for(let k=railing.length+openRuns.length;k<fences.length;k++){let p=fences[k],[a,b]=p,n=[(b[1]-a[1]),-(b[0]-a[0])],l=hypot(...n)||1,dry=inside((a[0]+b[0])/2+n[0]/l*.6,(a[1]+b[1])/2+n[1]/l*.6,L[0]);fences[k]=shift(p,dry?COPE:-COPE)}}
+ for(let k=railing.length+openRuns.length;k<fences.length;k++){let p=fences[k],[a,b]=p,n=[(b[1]-a[1]),-(b[0]-a[0])],l=hypot(...n)||1,dry=inside((a[0]+b[0])/2+n[0]/l*.6,(a[1]+b[1])/2+n[1]/l*.6,L[0]);fences[k]=shift(p,dry?COPE:-COPE)}
+ for(let p of fences)if(hypot(p.at(-1)[0]-2711.8,p.at(-1)[1]+1679.7)<1)p.push([2711.8,-1669.8])} // in Granger Bay it turns in to the hotel
 // leave the head of each flight of steps open
 for(let path of fences.flatMap(path=>{
  let out=[],cur=[path[0]]
@@ -2254,9 +2255,11 @@ if(nearSpot(-168,311)){
  let hut=(x,z,r,w,d)=>{let k=spotAt(x,z,r);for(let a of [-w/2+.2,w/2-.2])for(let b of [-d/2+.2,d/2-.2])k.post(TARRED,a,b,2.3,.15);for(let e of [-1,1])k.plank(0x5a4a3a,0,e*(d/2+.25),2.2,0,0,3,w+.5,.08)}
  hut(-164.8,305.5,.52,4.4,3.4);hut(-175,320.6,-.38,2.6,1.6)
  parkBench(-172.2,303.8,.5);parkBench(-181.4,315.7,1.6)
+ const PLAY=[[-148.8,313.5],[-151.9,312],[-150.7,309.2],[-150.7,308.3],[-155.6,301.5],[-153.8,300.2],[-159.7,291.7],[-190.1,314.7],[-190.3,315.7],[-184.6,318.1]] // on round the rest of the park, with a second gate towards the promenade
  let fence=(X,Z,U,V,gap)=>each([[X,Z],[U,V]],(x,z,l,r)=>{let k=spotAt(X,Z,r),runs=gap?[[0,gap-.9],[gap+.9,l]]:[[0,l]]
   for(let [a,b] of runs){k.box(0x8a5a44,0,.28,(a+b)/2,.24,.56,b-a);for(let y of [.85,1.85])k.box(0x24523f,0,y,(a+b)/2,.04,.05,b-a);for(let t=a+.07;t<b;t+=.16)k.box(0x24523f,0,1.28,t,.025,1.42,.025);for(let t=a;t<b+.1;t+=Math.min(2.6,b-a))k.box(0x24523f,0,1,Math.min(t,b),.08,2,.08);k.wall(0,a,0,b,.12)}})
- fence(-184.6,318.1,-157.8,329.2,10.2);fence(-157.8,329.2,-155,327.3);fence(-155,327.3,-148.8,313.5)}
+ fence(-184.6,318.1,-157.8,329.2,10.2);fence(-157.8,329.2,-155,327.3);fence(-155,327.3,-148.8,313.5)
+ for(let [i,q] of PLAY.slice(1).entries())fence(...PLAY[i],...q,i===6?20:0)}
 
 // ---- Mouille Point Adventure Playground, once the map reaches that far (satellite 2026, Street View September 2026)
 if(nearSpot(1280,-1590)){
@@ -2536,9 +2539,12 @@ const pavementTrees=[]
 for(let [k,s0,s1,step,h] of MAIN.trees)for(let s=s0+step/2;s<s1;s+=step){ // rows along the kerb of Main Road
  let [x,z]=MAIN.spot(s+(hash(s,k)-.5)*1.6,k*(MAIN.half+.9));if(houseAt(x,z)||!clearOfRoads(x,z,.4)||posts.some(q=>hypot(q[0]-x,q[1]-z)<1.4))continue
  pavementTrees.push([x,z]);broadleaf(x,z,h*(.9+.25*hash(k,s)),(k<0?3.9:4.8)*(.9+.2*hash(s,s)),[.2+.03*hash(s,k),.5,.9]);trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}
-for(let [s0,s1,d,h,c] of MAIN.walls)for(let s=s0;s<s1;s+=3){
- let e=Math.min(3,s1-s),[x,z]=MAIN.spot(s,d),[u,v]=MAIN.spot(s+e,d);if(houseAt((x+u)/2,(z+v)/2)||!clearOfRoads((x+u)/2,(z+v)/2,.4))continue
- let g=Math.min(gnd(x,z),gnd(u,v)),up=Math.abs(gnd(x,z)-gnd(u,v));box(c,(x+u)/2,h/2-.1-up/2,(z+v)/2,.3,h+.2+up,e+.02,0,Math.atan2(u-x,v-z));furniture.push([x,z,u,v,.18,false])}
+const lowWall=([x,z],[u,v],h,c)=>{if(houseAt((x+u)/2,(z+v)/2)||!clearOfRoads((x+u)/2,(z+v)/2,.4))return
+ let e=hypot(u-x,v-z),g=Math.min(gnd(x,z),gnd(u,v)),up=Math.abs(gnd(x,z)-gnd(u,v));box(c,(x+u)/2,h/2-.1-up/2,(z+v)/2,.3,h+.2+up,e+.02,0,Math.atan2(u-x,v-z));furniture.push([x,z,u,v,.18,false])}
+for(let [s0,s1,d,h,c] of MAIN.walls)for(let s=s0;s<s1;s+=3)lowWall(MAIN.spot(s,d),MAIN.spot(Math.min(s+3,s1),d),h,c)
+// at a corner the wall turns and runs back to the building
+for(let [x,z,u,v,h,c] of [[448.3,-22.2,463.6,-11.4,1.3,14209988],[516.2,-117.5,535.8,-102.1,1.3,14209988],[536.3,-186.7,528.1,-192.6,1.1,10259052]]){
+ let n=Math.ceil(hypot(u-x,v-z)/3),P=i=>[x+(u-x)*i/n,z+(v-z)*i/n];for(let i=0;i<n;i++)lowWall(P(i),P(i+1),h,c)}
 // street lamps
 const openSpot=(x,z,d=1)=>!houseAt(x,z)&&!lotAt(x,z)&&![0,1,2,3].some(i=>houseAt(x+d*cos(i*PI/2),z+d*sin(i*PI/2)))
 R.forEach(([n,w,p],id)=>{

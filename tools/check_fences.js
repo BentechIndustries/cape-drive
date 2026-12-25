@@ -1,5 +1,6 @@
 // Finds fences, railings, garden walls and hedges that are not finished: a run that stops in the open, a single piece that
-// closes off nothing, and a run that hangs above the ground or sinks into it where the ground slopes.
+// closes off nothing, a run that hangs above the ground or sinks
+// into it where the ground slopes, and one that stands in a road.
 //
 //   node tools/check_fences.js                      the whole map, a few minutes
 //   node tools/check_fences.js --at 3040,2210,150   within 150 m of a spot, in game metres; the radius may be left out
@@ -18,19 +19,22 @@ const ENTRANCE=9 // an opening up to this wide between two ends that face each o
 
 // what looks like a fence and is not one, by the code that draws it
 const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
- ['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:(91|179)$','rails of bridges and quays, which end where the quay does']]
+ ['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
+ ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs']]
+// the same for code without a name: a line that holds this
+const LINES=[['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){
  Error.stackTraceLimit=14
- const helpers=/^(quad|panel|block|slab|strip|side|face|box|box_|boxes|shape|pole|beam|stretch|run|run_|line|lines|kit|corner|pillar|work|piece|each|capture|window|at3|run|steps|fn|panels|solid)$/
+ const helpers=/^(quad|panel|block|slab|strip|side|face|box|box_|boxes|shape|pole|beam|stretch|run|run_|line|lines|kit|corner|pillar|work|piece|each|capture|window|at3|run|steps|fn|panels|solid|rail|bar)$/
  const where=()=>{const l=new Error().stack.split('\n').slice(3).map(l=>[/at (?:[\w.]+\.)?([\w$]+) \(/.exec(l)?.[1]||'',/([\w.-]+:\d+):\d+\)?$/.exec(l)?.[1]||'']).filter(q=>q[1]&&!q[1].startsWith('check_')&&!helpers.test(q[0]));return (l[0]||['','?']).join(' ').trim()}
  const W=window.fenceWatch={sheets:[],tops:[],on:true}
  const real=quad;window.quad=function(s,q,n,col,uv,win,kind){
   if(W.on&&Array.isArray(s.p)&&q.length>3){
    if(Math.abs(n[1])<.3){const tx=n[2],tz=-n[0],k=q.map(p=>p[0]*tx+p[2]*tz),lo=Math.min(...k),hi=Math.max(...k)
     if(hi-lo>.2){const A=q.filter((_,i)=>k[i]<lo+.05),B=q.filter((_,i)=>k[i]>hi-.05),y=(l,f)=>f(...l.map(p=>p[1])),a=A[0],b=B[0]
-     if(y(A,Math.max)-y(A,Math.min)<8)W.sheets.push({x:a[0],z:a[2],u:b[0],v:b[2],a0:y(A,Math.min),a1:y(A,Math.max),b0:y(B,Math.min),b1:y(B,Math.max),n:[n[0],n[2]],rail:s.kind==='rail'||kind[0]===17||kind[0]===22,leaf:kind[0]===18,from:where()})}}
+     if(y(A,Math.max)-y(A,Math.min)<8)W.sheets.push({x:a[0],z:a[2],u:b[0],v:b[2],a0:y(A,Math.min),a1:y(A,Math.max),b0:y(B,Math.min),b1:y(B,Math.max),n:[n[0],n[2]],rail:(s.kind==='rail'||kind[0]===17||kind[0]===22)&&kind[0]!==14,glass:kind[0]===14,leaf:kind[0]===18,from:where()})}}
    else if(n[1]>.7)W.tops.push(q.map(p=>[p[0],p[2],p[1]]))}
   return real(s,q,n,col,uv,win,kind)}
  // boxes that stand on the ground are lifted by it when they are drawn, so their height is above the ground
@@ -45,8 +49,9 @@ function watch(){
 
 // ---- runs in the page once it has loaded
 function prepare(){
- const W=fenceWatch,tables=[],tile=CITY.tile,wait=ms=>new Promise(r=>setTimeout(r,ms))
- CITY.tile=(area,i,j,data)=>{W.on=false;tile(area,i,j,data);W.on=true;tables.push([area,i,j,data])}
+ const W=fenceWatch,tables=[],tile=CITY.tile
+ CITY.step=()=>{} // the game would forget what is far from the player
+ CITY.tile=(area,i,j,data)=>{if(tables.some(t=>t[0]===area&&t[1]===i&&t[2]===j))return;W.on=false;tile(area,i,j,data);W.on=true;tables.push([area,i,j,data])}
  const solids=[],empty=()=>{for(const e of furniture.splice(0))solids.push(e);blocks.length=shopfronts.length=lights9.length=yardPlants.length=0;batches.clear();for(const k in signQuads)signQuads[k].length=0;for(const k in lines)lines[k].length=0}
  for(const e of furniture)solids.push(e)
  const base=[W.sheets,W.tops,solids.slice()] // drawn while the page loaded: Sea Point and Green Point
@@ -57,7 +62,7 @@ function prepare(){
   return tables.map(t=>[t[1],t[2]])}
  window.build=at=>{
   const was=[bins,plaques],near=(x,z,r)=>far(at,x,z)<r+50;empty()
-  W.sheets=base[0].filter(s=>near(s.x,s.z,5));for(const s of W.sheets)s.g=s.bar=undefined;W.tops=base[1].filter(q=>near(q[0][0],q[0][1],5));solids.length=0;for(const e of base[2])if(near(e[0],e[1],5))solids.push(e)
+  W.sheets=base[0].filter(s=>near((s.x+s.u)/2,(s.z+s.v)/2,5+Math.hypot(s.u-s.x,s.v-s.z)/2));for(const s of W.sheets)s.g=s.bar=undefined;W.tops=base[1].filter(q=>near(q[0][0],q[0][1],5));solids.length=0;for(const e of base[2])if(near((e[0]+e[2])/2,(e[1]+e[3])/2,5+Math.hypot(e[2]-e[0],e[3]-e[1])/2))solids.push(e)
   try{plaques=new T.Group()
    for(const [,,,data] of tables)for(const [x,z,r,fn] of data.local||[])if(near(x,z,r)){bins=new Map();fn();empty()}
    bins=new Map();const it=CITY.joinWalls(tables.flatMap(t=>(t[3].walls||[]).filter(w=>near(w[0],w[1],30))));let r;while(!(r=it.next()).done);for(const w of r.value.runs){CITY.drawWall(w);if(bins.size>40)bins=new Map()}empty()
@@ -81,7 +86,7 @@ function prepare(){
   // a barrier is thin: one sheet to look through, or two faces back to back
   const barrier=s=>{
    if(s.bar!==undefined)return s.bar
-   if(s.solid||s.leaf||s.tall||s.house||s.L<.9||Math.max(s.ha,s.hb)<.55)return s.bar=false
+   if(s.solid||s.leaf||s.glass||s.tall||s.house||s.L<.9||Math.max(s.ha,s.hb)<.55)return s.bar=false
    if(LEAVE.some(k=>k.test(s.from)))return s.bar=false
   if(s.rail||s.thin)return s.bar=true
    const mx=(s.x+s.u)/2,mz=(s.z+s.v)/2
@@ -95,27 +100,32 @@ function prepare(){
   // side by side with this one: its other face, its cap, or the same piece again
   const same=(s,o)=>{const p=(s.u-s.x)/s.L,q=(s.v-s.z)/s.L;if(o.L<.05)return false;if(Math.abs(((o.u-o.x)*q-(o.v-o.z)*p)/o.L)>.17)return false
    const t=[(o.x-s.x)*p+(o.z-s.z)*q,(o.u-s.x)*p+(o.v-s.z)*q].sort((a,b)=>a-b),over=Math.min(t[1],s.L)-Math.max(t[0],0);return over>.5*Math.min(o.L,s.L)}
-  const home=(x,z)=>{if(houseAt(x,z))return true;for(const r of [.35,.8])for(let i=0;i<8;i++)if(houseAt(x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)))return true;return false}
+  const home=(x,z)=>{if(houseAt(x,z))return true;for(const r of [.35,.7,1])for(let i=0;i<16;i++)if(houseAt(x+r*Math.cos(i*Math.PI/8),z+r*Math.sin(i*Math.PI/8)))return true;return false}
   const goesOn=(s,x,z,d)=>{ // does anything carry on from this end, other than back along it?
    const seen=new Set([s]),todo=round(x,z,.62).filter(o=>o!==s&&!same(s,o));for(const o of todo)seen.add(o)
    while(todo.length){const o=todo.pop();if(o.tall)return true
-    for(const [X,Z] of [[o.x,o.z],[o.u,o.v]]){const p=X-x,q=Z-z,l=Math.hypot(p,q);if(l>=1.1&&(p*d[0]+q*d[1])/l>-.75)return true
+    for(const [X,Z] of [[o.x,o.z],[o.u,o.v]]){const p=X-x,q=Z-z,l=Math.hypot(p,q);if(l>=1.1&&(p*d[0]+q*d[1])/l>-.95)return true
      if(l<2.5)for(const e of round(X,Z,.45))if(!seen.has(e)&&!same(s,e)){seen.add(e);todo.push(e)}}}
    return false}
   const across=(s,x,z,d)=>{ // the other side of an entrance
    for(let t=1;t<=ENTRANCE;t+=.5){const w=.5+t*.3,X=x+d[0]*t,Z=z+d[1]*t;if(houseAt(X,Z)||round(X,Z,w).some(o=>o.g!==s.g&&(barrier(o)||o.tall||o.house)||o.g===s.g&&!same(s,o)&&barrier(o)))return t}
    return 0}
   const edge=(x,z,d)=>{const X=x+d[0]*1.6,Z=z+d[1]*1.6;return !inside(X,Z,perimeter)||Math.abs(gnd(X,Z)-gnd(x,z))>1.1}
+  const sand=(x,z)=>beaches.some(p=>p.some(([X,Z],i)=>{const [U,V]=p[(i+1)%p.length],l=(U-X)**2+(V-Z)**2||1,t=Math.max(0,Math.min(1,((x-X)*(U-X)+(z-Z)*(V-Z))/l));return Math.hypot(x-X-t*(U-X),z-Z-t*(V-Z))<12})) // a railing along the sea ends where the beach begins
   const faults=[],passed=[],told=[]
   const tell=(kind,s,x,z,more)=>{const to=kind.startsWith('ok')?passed:faults;if(told.some(t=>t[0]===kind&&Math.hypot(t[1]-x,t[2]-z)<1.6))return;told.push([kind,x,z]);to.push({kind,x:+x.toFixed(1),z:+z.toFixed(1),run:+size.get(s.g).toFixed(1),from:s.from,g:s.g,more})}
   const open=[]
-  for(const s of bars){if(s.L<.9||size.get(s.g)<2.4)continue
+  for(const s of bars){if(s.L<.9||size.get(s.g)<(s.rail?2.4:7))continue // a board or a block, both faces counted, is no wall
    const d=[(s.u-s.x)/s.L,(s.v-s.z)/s.L]
    for(const [x,z,k] of [[s.x,s.z,-1],[s.u,s.v,1]]){const e=[d[0]*k,d[1]*k];if(home(x,z)||goesOn(s,x,z,e))continue;open.push([s,x,z,e])}}
   for(const [,x,z] of open)raiseNear(x,z)
   for(const s of W.sheets)if(s.house&&ready(s))put(s)
   for(const [s,x,z,e] of open){if(goesOn(s,x,z,e))continue
-   const t=across(s,x,z,e);tell(t?'ok entrance':edge(x,z,e)?'ok edge':'open end',s,x,z,t||undefined)}
+   const t=across(s,x,z,e);tell(t?'ok entrance':edge(x,z,e)?'ok edge':sand(x,z)?'ok beach':'open end',s,x,z,t||undefined)}
+  // across a road or along the middle of one: half a metre inside the kerb or more. A bridge over it does not count
+  for(const s of bars){if(size.get(s.g)<2.4||s.L<.3)continue
+   const n=Math.max(2,Math.ceil(s.L/.6)),hit=[];for(let i=0;i<=n;i++){const x=s.x+(s.u-s.x)*i/n,z=s.z+(s.v-s.z)*i/n;if(roadAt(x,z)[0]<-.5&&fitsUnder(x,z,2.2,.1))hit.push([x,z])}
+   if(hit.length*s.L/n>.6)tell('in the road',s,...hit[hit.length>>1])}
   // hanging or sunk: along the foot of each piece whose heights are its own
   const tops=new Map();for(const q of W.tops){const xs=q.map(p=>p[0]),zs=q.map(p=>p[1]);if(Math.max(...xs)-Math.min(...xs)>60||Math.max(...zs)-Math.min(...zs)>60)continue
    for(let i=floor(Math.min(...xs)/CELL);i<=floor(Math.max(...xs)/CELL);i++)for(let j=floor(Math.min(...zs)/CELL);j<=floor(Math.max(...zs)/CELL);j++){const k=name(i,j);if(!tops.has(k))tops.set(k,[]);tops.get(k).push(q)}}
@@ -138,17 +148,19 @@ if(require.main===module)(async()=>{
  const spot=at&&[at[0],at[1],at[2]||80,at[2]||80,at[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='function panel('
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
  const errors=[],out={faults:[],passed:[],runs:0},text=fs.readFileSync(index,'utf8');if(!text.includes('\n'+MARK))throw Error('index.html no longer has "'+MARK+'"')
+ const leave=[...LEAVE.map(([k])=>k),...[index,...fs.readdirSync(path.join(__dirname,'../city')).filter(f=>f.endsWith('.js')).map(f=>path.join(__dirname,'../city',f))].flatMap(f=>fs.readFileSync(f,'utf8').split('\n').flatMap((l,i)=>LINES.some(([k])=>l.includes(k))?[path.basename(f).replace('.','\\.')+`:${i+1}$`]:[]))]
  const open_=async()=>{
   const page=await browser.newPage({viewport:{width:64,height:48}});page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(0)
+  await page.addInitScript(`window.watchFences=${watch}`)
   await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1}) // nothing is drawn
-  await page.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:text.replace('\n'+MARK,()=>`\n;(${watch})();\n${MARK}`)}))
+  await page.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:text.replace('\n'+MARK,'\nwatchFences();'+MARK)}))
   await page.goto('file://'+index,{waitUntil:'load',timeout:180000});await page.evaluate(prepare);return page}
  // a square kilometre at a time, or the memory of the page does not hold it
  let fields=spot&&[spot],squares=[]
  await Promise.all(Array.from({length:spot?1:WORKERS},async()=>{
   const page=await open_();squares=await page.evaluate(at=>load(at),spot)
   fields??=[...new Set([...squares,[0,-1],[1,-1],[2,-2],[3,-2],[0,0],[1,0]].map(([i,j])=>Math.floor(i/2)+','+Math.floor(j/2)))].map(k=>k.split(',').map(v=>(+v+.5)*1000)).map(([x,z])=>[x,z,500,500,0])
-  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,LEAVE.map(([k])=>k)]);out.faults.push(...o.faults);out.passed.push(...o.passed);out.runs+=o.runs
+  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,leave]);out.faults.push(...o.faults);out.passed.push(...o.passed);out.runs+=o.runs
    if(process.env.TIMES)console.error(f[0],f[1],Date.now()-t,o.faults.length)}}))
  if(json)console.log(JSON.stringify(out))
  else{

@@ -1,7 +1,7 @@
 // Paradise Park in Newlands, where the Liesbeek comes out from under Paradise Road. Set out from Street View (August 2025),
 // a panorama taken on the footbridge (2019) and aerial pictures. The river itself is in city/water.js.
 {
-const GREEN=0x1f4a3d,WOOD=0x8a6a48,FENCE=[[6330,7097],[6329.8,7119.5],[6341.8,7134.2],[6351.4,7145.4],[6365.5,7159.5]],GATE=[6340.4,7132.5]
+const GREEN=0x1f4a3d,WOOD=0x8a6a48,FENCE=[[6330,7097],[6329.8,7119.5],[6341.8,7134.2],[6351.4,7145.4],[6365.5,7159.5],[6376.6,7166.8]],GATE=[6340.4,7132.5]
 const dir=Math.atan2(6341.8-6329.8,7134.2-7119.5),across=[sin(dir),cos(dir)],out=[-cos(dir),sin(dir)] // along the fence, and out to the road
 const at=(a,o)=>[GATE[0]+across[0]*a+out[0]*o,GATE[1]+across[1]*a+out[1]*o]
 const rail=(x,z,u,v,hs,c,w)=>{for(let h of hs)beam(c,x,h,z,u,h,v,w)}
@@ -32,7 +32,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||i!==12||j!==14)return
  let add=(x,z,r,fn)=>(data.local??=[]).push([x,z,r,fn])
  for(let k=1;k<FENCE.length;k++){let [x,z]=FENCE[k-1],[u,v]=FENCE[k];add((x+u)/2,(z+v)/2,hypot(u-x,v-z)/2+1,()=>fence(x,z,u,v))}
- add(...GATE,14,gate);add(6349,7105,9,playground);add(6390,7110,42,riverRail);add(6368,7110,2,()=>bench(6368,7110.5,.6));add(6414,7110,2,()=>bench(6414,7110,2.9))
+ add(...GATE,14,gate);add(6349,7105,9,playground);add(6390,7110,42,riverRail);add(6425,7099,6,()=>{fence(6423.9,7094.6,6426.9,7104);rail(6428.1,7108.1,6427.8,7106.9,[.5,.95],GREEN,.055)});add(6368,7110,2,()=>bench(6368,7110.5,.6));add(6414,7110,2,()=>bench(6414,7110,2.9))
  data.trees=data.trees.filter(([x,z])=>hypot(x-GATE[0],z-GATE[1])>3&&hypot(x-6346,z-7109)>4.5&&hypot(x-6352,z-7101)>3.5)})
 // the two signs with lettering
 let board=(w,h,x,z,y,r,draw)=>{let c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);draw(c.getContext('2d'),c.width,c.height)

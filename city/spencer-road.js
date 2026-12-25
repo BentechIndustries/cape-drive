@@ -362,7 +362,7 @@ const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5
 // follows the railway from there to the warehouse. Beyond it Foundry Road goes down to the station between two fences.
 const wire=(a,b,y)=>{let L=len(a,b),n=Math.ceil(L*5),p=(i,e)=>{let m=mix(a,b,i/n),k=i*1.25+e*Math.PI;return [m[0],m[1]+.2*Math.cos(k),y+.24+.2*Math.sin(k)]};for(let i=0;i<n;i++)for(let e of [0,1])bar(0x8d9294,p(i,e),p(i+1,e),.014)} // coils of razor wire
 const run=(a,b,h,col,type=8,t=.23)=>{let n=Math.max(1,Math.ceil(len(a,b)/4));for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),m=at(...mix(p,q,.5)),A=at(...p),B=at(...q),l=len(p,q);block(store('trim',...m),...m,Math.min(gnd(...A),gnd(...B))-.4,h+.4,l+.02,t,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(col),type,.3)}stop(a,b)}
-const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[178.6,-116],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94]]
+const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[171.3,-129.4],[178.6,-116],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78],[171.6,89]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94],[100.4,-90.5]]
 const inSteps=(line,step,fn)=>line.slice(1).flatMap((b,i)=>{let a=line[i],n=Math.ceil(len(a,b)/step);return Array.from({length:n},(_,k)=>{let p=mix(a,b,k/n),q=mix(a,b,(k+1)/n);return [...mix(p,q,.5),len(p,q)/2+1,()=>fn(p,q)]})})
 const YARD=[
  [153,2,9,()=>{slab3(149.3,.3,0,2.75,.7,.5,0xeeeeea,8);slab3(147.7,.2,1.75,.72,3,.28,0xeeeeea,8);stop([149,.3],[149.6,.3],.3);fence([[149.6,.4],HUT],2.3,0x8f979b,{posts:4.6})}],
@@ -370,8 +370,8 @@ const YARD=[
   slab3(160.4,5,0,3.6,2,.5,0x7a5236,20);run([162.4,4],[171.6,9.2],2.2,0xe6e5df)}],
  ...inSteps([[171.6,9.2],[174,23.2],[176.2,43.4],[176.4,60],[170,64]],12,(a,b)=>run(a,b,2.2,0xe6e5df)),
  // black palisade along the pavement of Foundry Road, with its gate to the car park; netting on timber posts round the lot across it
- ...inSteps([[158.6,-3.4],...FOUNDRY],9,(a,b)=>fence([a,b],1.9,0x1d2022,{posts:2.8})),[143,-61,8,()=>{fence([[146.6,-58],[150.4,-58.8]],1.9,0x1d2022,{posts:2});fence([[146,-60.6],[144.6,-66]],2,0x1d2022,{posts:3})}],
- ...inSteps([[144.6,-66],[130.4,-116]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
+ ...inSteps([[158.6,-3.4],...FOUNDRY],9,(a,b)=>fence([a,b],1.9,0x1d2022,{posts:2.8})),[143,-61,8,()=>{fence([[146,-60.6],[144.6,-66]],2,0x1d2022,{posts:3})}],
+ ...inSteps([[144.6,-66],[132.6,-110.6]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
  ...inSteps([[125.6,-10.4],...LOT],8,(a,b)=>netting(a,b)),
  // the railway's own fence of concrete palings, between the car park and the tracks
  ...inSteps(RAILWAY,12,(a,b)=>run(a,b,1.9,0xa7a59c,21,.12)),
@@ -392,7 +392,7 @@ const PARTS=[ // [u, v, reach, draw]
   let q=[up(127.4,1,3.3),up(131.4,1,3.3),up(131.4,15,3.3),up(127.4,15,3.3)];roofSlope(store('trim',...at(129.4,8)),q,C3(0x7fa9c4),21,.2,.06);for(let v of [1.4,8,14.6])for(let u of [127.6,131.2]){post(0x7d8184,u,v,3.2,.09);stop([u,v],[u,v],.05)}}],
  ...YARD,
  // the park: green railings on two sides, grey palisade towards the clinic, play frames and benches
- [70,-11.4,16,()=>fence([[56.2,-11.4],[83.6,-11.4],[84.4,-13]],1.75,0x4f8038)],[80,-35,24,()=>fence([[84.4,-13],[75.8,-58]],1.75,0x4f8038)],[48,-15,11,()=>fence([[39.1,-17],[55,-17],[56.2,-11.4]],1.9,0x9aa09c)],
+ [70,-11.4,16,()=>fence([[56.2,-11.4],[83.6,-11.4],[84.4,-13]],1.75,0x4f8038)],[80,-35,24,()=>fence([[84.4,-13],[75.8,-58]],1.75,0x4f8038)],[56,-48,24,()=>fence([[75.8,-58],[60,-50],[37,-43],[35,-33.6]],1.9,0x9aa09c)],[48,-15,11,()=>fence([[39.1,-17],[55,-17],[56.2,-11.4]],1.9,0x9aa09c)],
  [5,-14.5,6,()=>fence([[3.6,-12.8],[9.2,-15.8]],2.1,0xb6babb)],
  [61,-29,6,()=>{for(let [a,b] of [[[59,-27.7],[65.5,-27.7]],[[62.3,-28.6],[62.3,-24.6]]]){for(let d of [-.5,.5])for(let y of [1.1,2.1]){let k=a[1]===b[1];bar(0x8a5a34,k?[a[0],a[1]+d,y]:[a[0]+d,a[1],y],k?[b[0],b[1]+d,y]:[b[0]+d,b[1],y],.1)}for(let p of [a,b,mix(a,b,.5)]){post(0x8a5a34,...p,2.3,.14);stop(p,p,.1)}}bar(0x3d7a45,[65.5,-27.7,1.5],[68.2,-27.7,.2],.5)}],
  [58,-34.5,3,()=>{for(let u of [56.6,60])for(let d of [-.9,.9])bar(0xc79a3a,[u,-34.5+d,0],[u,-34.5,2.3],.08);bar(0xc79a3a,[56.6,-34.5,2.3],[60,-34.5,2.3],.08);for(let u of [57.6,59]){for(let e of [-.2,.2])bar(0x4a4d50,[u+e,-34.5,2.3],[u+e,-34.5,.55],.02);let [x,z]=at(u,-34.5);box(0x2f3335,x,.52,z,.24,.05,.5,0,ALONG)}}],
