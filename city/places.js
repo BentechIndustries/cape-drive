@@ -20,12 +20,13 @@ for(let p of [
  ['campsbay','Camps Bay','Victoria Road',-640,3950],
  ['bakoven','Bakoven','Victoria Road',-954,4991],
  ['woodstock','Woodstock','Albert Road',5750,1160],
- ['saltriver','Salt River','Victoria Road',6500,1720],
+ ['saltriver','Salt River','Victoria Road',6840,1972],
  ['observatory','Observatory','Lower Main Road',7600,2200],
  ['mowbray','Mowbray','Main Road',8030,3560],
  ['rosebank','Rosebank','Main Road',8039,4223],
  ['rondebosch','Rondebosch','Main Road',7900,5150],
- ['newlands','Newlands','Dean Street',7300,6150]])CITY.suburb(...p)
+ ['newlands','Newlands','Main Road',7345,6320],
+ ['claremont','Claremont','Main Road',7375,6860]])CITY.suburb(...p)
 // Landmarks: small dots for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],

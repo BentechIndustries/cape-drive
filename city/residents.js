@@ -2,6 +2,9 @@
 // Rugby Road. Both are invented. They are there at any hour, and like everybody else are only drawn when the player
 // is within 126 m. The bodies come from PEOPLE_PACK.
 //
+// h.tough: leave him alone and he minds his own business. Start on him, or run him over, and he fights until the player
+// has run well away. Nothing knocks him out; he only goes down for a moment. The rules are in city/combat.js.
+//
 // h.manner changes what one person does: `pose` moves joints after pose() has set them, `bones` turns single bones,
 // `hold` places what is in the hands once the bones are known, and `away` runs instead of these while the player is too
 // far off to see them.
@@ -9,7 +12,7 @@
 const col=(v,k=1)=>new T.Color(v).multiplyScalar(k)
 // dye: skin, top, trousers, shoes, hair, eyes, cap or scarf
 const person_=(x,z,r,more)=>{let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:2,step0:2,speed:1,run:false,idle:false,scale:1,rag:null,q:Array.from({length:15},()=>new T.Vector3()),gait:1,arms:1,stoop:.02,
- face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,...more}
+ face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,tough:true,grit:Infinity,...more}
  h.dye=h.dye.map(c=>c.isColor?c:col(c));people.push(h);pose(h);return h}
 
 // ---------------------------------------------------------------- the smoker
@@ -81,7 +84,7 @@ function heavier(from){
   if(y>1.44){let k=.11*hump(y,1.52,.07)*(1-arms);X+=x*k;Z+=(z-.02)*k} // neck and jaw
   return out.set(X+Math.sign(x)*arm*arms,y,Z)}
  b.lods=from.lods.map(m=>{
-  let g=new T.InstancedBufferGeometry(),old=m.geometry;for(let k in old.attributes)g.setAttribute(k,old.attributes[k]);g.setIndex(old.index)
+  let g=new T.InstancedBufferGeometry(),old=m.geometry;for(let k in old.attributes)g.setAttribute(k,old.attributes[k]);g.setIndex(old.index);g.groups=old.groups
   let P=old.attributes.position.clone(),N=old.attributes.normal.clone(),{boneAt,boneBy}=old.attributes
   let p=new T.Vector3(),n=new T.Vector3(),o=new T.Vector3(),d=[0,1,2].map(()=>new T.Vector3()),J=new T.Matrix3(),e=.002
   for(let i=0;i<P.count;i++){
@@ -94,6 +97,29 @@ function heavier(from){
   let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
   let mesh=new T.InstancedMesh(g,m.material,FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})
  return b}
+// The top half of one body on the trousers and shoes of another. Only the triangles that are worn are kept. Each half
+// keeps its own picture, so the mesh has two materials.
+const BONE_AT=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8] // the joint each bone starts from
+function trousersFrom(top,legs){
+ let shift=BONE_AT.map(j=>top.q[j].clone().sub(legs.q[j])),shade=folkDepth(null)
+ return {...top,lods:top.lods.map((m,level)=>{
+  let halves=[m,legs.lods[level]],index=[],groups=[],picked=[],total=0
+  halves.forEach(({geometry:{attributes:a,index:ix}},n)=>{
+   let wears=i=>{let part=a.part.getX(i),low=part===2||part===3,leg=0,arm=0;for(let j=0;j<4;j++){let k=a.boneAt.getComponent(i,j),w=a.boneBy.getComponent(i,j);if(k>8)leg+=w;else if(k>2)arm+=w}
+    return n?low&&arm<.5:!low&&(part>0||leg<.5)}
+   let to=new Map(),start=index.length;for(let t=0;t<ix.count;t+=3){let v=[0,1,2].map(k=>ix.getX(t+k));if(v.every(wears))for(let i of v){if(!to.has(i))to.set(i,total++);index.push(to.get(i))}}
+   groups.push([start,index.length-start,n]);picked.push([...to.keys()])})
+  let g=new T.InstancedBufferGeometry()
+  for(let k of ['position','normal','part','uv','boneAt','boneBy','fist']){
+   let size=m.geometry.attributes[k].itemSize,out=new Float32Array(total*size),o=0
+   halves.forEach((h,n)=>{let {boneAt,boneBy,[k]:a}=h.geometry.attributes
+    for(let i of picked[n]){let at=o;for(let c=0;c<size;c++)out[o++]=a.getComponent(i,c)
+     if(n&&k==='position'){ // the hips, knees and ankles of the two do not sit in quite the same place
+      for(let j=0;j<4;j++){let d=shift[boneAt.getComponent(i,j)],w=boneBy.getComponent(i,j);out[at]+=d.x*w;out[at+1]+=d.y*w;out[at+2]+=d.z*w}
+      let tuck=1-.07*smoothUp((out[at+1]-.93)*2);out[at]*=tuck;out[at+2]*=tuck}}}) // under the shirt
+   g.setAttribute(k,new T.BufferAttribute(out,size))}
+  g.setIndex(index);for(let q of groups)g.addGroup(...q)
+  return {geometry:g,material:halves.map(h=>h.material),customDepthMaterial:shade}})}}
 const smoothUp=v=>{v=clamp(v/.12,0,1);return v*v*(3-2*v)}
 const strolling={
  away(h,dt,player){if(!h.rag&&!h.brawl)stroll(h,dt,player)}, // he keeps going, so he can be met anywhere on the road
@@ -105,9 +131,9 @@ const RUGBY=[[2075.8,3152.1],[2141.7,3181.2],[2142.6,3181.6],[2145.5,3182.4],[21
 
 folkLoading?.then(()=>{
  if(!folk.ready)return
- folk[12]=heavier(folk[5]);smoke=smokeKit() // now, so that prepare() makes their materials ready too
+ folk[12]=heavier(trousersFrom(folk[5],folk[2]));smoke=smokeKit() // now, so that prepare() makes their materials ready too
  person_(7413.42,1437.6,-1.909,{look:2,idle:true,scale:1.02,manner:smoking,dye:[0xffffff,0x36404f,0x5a6b7e,0x6a5a50,col(0xe6ca8c,1.45),0xffffff,0x23262c]})
  let n=Math.floor(RUGBY.length/2),[a,b]=[RUGBY[n],RUGBY[n+1]]
- person_(...a,Math.atan2(b[0]-a[0],b[1]-a[1]),{look:12,speed:1.15,gait:.92,manner:strolling,path:RUGBY,leg:n,homeLeg:n,along:0,dye:[0xffffff,0x4a7393,0x434f60,0xf0ece4,0x4b433d,0xffffff,0x23262c]})
+ person_(...a,Math.atan2(b[0]-a[0],b[1]-a[1]),{look:12,speed:1.15,gait:.92,manner:strolling,path:RUGBY,leg:n,homeLeg:n,along:0,dye:[0xffffff,0x4a7393,0x434f60,0x4a4542,0x4b433d,0xffffff,0x23262c]})
 })
 }
