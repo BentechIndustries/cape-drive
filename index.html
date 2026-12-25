@@ -3062,7 +3062,7 @@ R.forEach(([n,w,p],id)=>{
 // x to the right, y up, nose at -z. One recipe gives three levels of detail, and each level is a single
 // mesh whose vertices carry their own finish, so a street full of cars takes a few draw calls.
 // finish: paint share, roughness, metalness, and what the shader does with it
-const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],pane:[0,.04,0,0],
+const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],lining:[0,.95,0,0],pane:[0,.04,0,0],
  head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7],
  // the sign over the windscreen of a bus, and the leaves of its doors that slide forward (A) and back (B)
  // the steering wheel and the plain dash, which city/garage.js replaces in the car the player drives
@@ -3453,14 +3453,15 @@ const ARCH=.336,SILL=.205
  let rows=[...span(0,1,18),...span(0,PI/2,6).slice(1).map(t=>1+sin(t))]
  let Y=(s,v)=>{let z=NOSE+(TAIL-NOSE)*(s-2),b=s>2&&s<3?low(z):SILL,t=waist(s<2?-1.8+.12*Math.max(0,s-1):s>3?TAIL:z);return v<=1?b+(t-EDGE-b)*v:t-EDGE+EDGE*(v-1)}
  golf.skin('paint',RED,(s,v)=>wall(s,Y(s,v)),columns,rows,{N:(s,v)=>facing(wall,s,Y(s,v)-(v>1.99?.0009:0))})}
-// arches: black lips outside, dark wells inside
+// arches: black lips outside, dark wells inside. The far wall of a well stops at the floor of the car
+const wellEnd=(r,seg,foot)=>{let g=new T.CircleGeometry(r,seg),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,Math.max(p.getY(i),foot));return g}
 for(let c of AXLES){
  let lip=(t,q)=>{let r=[.329,.331,.342,.358,.368,.371][q],o=[-.03,.012,.02,.017,.008,-.003][q],y=WHEEL+r*sin(t),z=c-r*cos(t);return [wall(sideAt(z),Math.max(y,.19))[0]+o,y,z]}
  let g=(t,q)=>{let i=Math.floor(clamp(q,0,4.999)),f=q-i;return mixed(lip(t,i),lip(t,i+1),f)}
  golf.skin('trim',PLASTIC,g,span(-.26,PI+.26,36),[0,1,2,3,4,5])
  golf.skin('cloth',0x08090a,(t,x)=>[x,WHEEL+.338*sin(t),c-.338*cos(t)],span(-.26,PI+.26,20),[.48,.79],{N:t=>[0,-sin(t),cos(t)],from:[.6,WHEEL,c],inward:true})
- golf.solid('cloth',0x08090a,new T.CircleGeometry(.37,24),.48,WHEEL+.02,c,0,PI/2,0,true)
- golf.solid('cloth',0x08090a,new T.CircleGeometry(.37,24),.47,WHEEL+.02,c,0,-PI/2,0,true)}
+ golf.solid('cloth',0x08090a,wellEnd(.37,24,.18-WHEEL),.48,WHEEL+.02,c,0,PI/2,0,true)
+ golf.solid('cloth',0x08090a,wellEnd(.37,24,.18-WHEEL),.47,WHEEL+.02,c,0,-PI/2,0,true)}
 golf.solid('cloth',0x0a0b0c,new T.BoxGeometry(.98,.05,3.36),0,.215,0)
 golf.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.5,.03,1.36,1,1,12),0,.215,.01)
 // bonnet
@@ -3541,7 +3542,7 @@ const noseZ=(x,y)=>wall(Math.min(Math.abs(x)/(wide(y)-CORNER),1.999),y)[2]
 const nose=(x,y,o)=>[x,y,noseZ(x,y)-o]
 const GRILLE=[[-.712,.548],[.712,.548],[.712,.768],[-.712,.768]],NM=(x,y)=>{let s=Math.abs(x),k=wide(y)-CORNER,q=s<k?s/k:1+Math.asin(clamp((s-k)/CORNER,0,1))*2/PI,w=wall(q,y);return [Math.sign(x)*w[0],y,w[2]]}
 {let o=outline(GRILLE,0,.03,7,24),i=outline(GRILLE,.012,.022,7,24),d=outline(GRILLE,.02,.018,7,24),mid=o.map(q=>[q[0],.658])
- strip('trim',SEAL,NM,o,i,.001,.016,false);strip('paint',0xd81410,NM,i,d,.0165,.0165,false);strip('trim',SEAL,NM,d,d.map(q=>[q[0]*.995,q[1]]),.0165,.004,false);strip('trim',0x050606,NM,d,mid,.004,.004,false)
+ strip('trim',SEAL,NM,o,i,.001,.016,false);strip('lens2',0xd81410,NM,i,d,.0165,.0165,false);strip('trim',SEAL,NM,d,d.map(q=>[q[0]*.995,q[1]]),.0165,.004,false);strip('trim',0x050606,NM,d,mid,.004,.004,false)
  for(let y of span(.578,.738,8)){let bar=span(-.68,.68,30).map(x=>({p:nose(x,y,.009),n:[0,.35,-.937]}));golf.ribbon('trim',0x1b1d1f,bar,.0085,{both:false,lift:.002})}}
 const DISH=n=>{let g=new T.SphereGeometry(1,28,10,0,PI*2,0,PI*.42);g.rotateX(-PI/2);return g}
 for(let [x,r] of [[.572,.09],[.357,.074]]){
@@ -3694,6 +3695,9 @@ function poseCar(dt){
 
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
+// The floor inside, from z=a to b: [from, to, half its width]. Beside the wheels it is no wider than fits between their wells,
+// and at the back it stays clear of the corners
+const floorOf=({axles},W,arch,a,b)=>{let z=[a,...axles.flatMap(c=>[c-arch,c+arch]),b].map(q=>clamp(q,a,b));return z.slice(1).map((q,i)=>[z[i],q,W-[.08,.37,.08,.37,.2][i]]).filter(([p,q])=>q-p>.01)}
 function fleetCar(d,level){
  if(d===FLEET.bus)return CITY.buses.build(level)
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],EDGE=.045,lift=[.03,.012,.005][level],SEAL=0x0c0d0e,BLACK=0x15171a,WHITE=0xffffff
@@ -3733,8 +3737,8 @@ function fleetCar(d,level){
   let seg=n(24,12,4),lip=(t,q)=>{let r=arch+[-.012,.004,d.clad?.045:.012,d.clad?.05:.016][q],o=[-.04,d.clad?.014:.004,d.clad?.014:.004,-.004][q],y=R+r*sin(t),z=c-r*cos(t);return [wall(sideAt(z),Math.max(y,low+.01))[0]+o,y,z]}
   if(level)k.skin(d.clad?'trim':'paint',d.clad?BLACK:WHITE,(t,q)=>{let i=clamp(Math.floor(q),0,2);return mixed(lip(t,i),lip(t,i+1),q-i)},span(-.2,PI+.2,seg),[0,1,2,3])
   k.skin('cloth',0x08090a,(t,x)=>[x,R+(arch-.004)*sin(t),c-(arch-.004)*cos(t)],span(-.3,PI+.3,seg),[W-.36,W-.03],{N:t=>[0,-sin(t),cos(t)],from:[W-.2,R,c],inward:true})
-  k.solid('cloth',0x08090a,new T.CircleGeometry(arch+.02,n(20,12,6)),W-.36,R,c,0,PI/2,0,true)}
- k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.76,.06,2*L-.95),0,low+.03,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.14,.05,axles[1]-axles[0]-2*arch),0,low+.03,(axles[0]+axles[1])/2)
+  k.solid('cloth',0x08090a,wellEnd(arch+.02,n(20,12,6),low+.01-R),W-.36,R,c,0,PI/2,0,true)}
+ k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.76,.06,2*L-.95),0,low+.03,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.14,.05,axles[1]-axles[0]-2*arch,1,1,n(16,8,1)),0,low+.03,(axles[0]+axles[1])/2)
  // --- bonnet, and the boot lid of a sedan
  let lid=(end,to)=>(h,t)=>{
   let a=Math.abs(h),f=crest[end],e=end?zb:za,w0=wide(waist(f))-EDGE,c=(end?cr:cf)-EDGE,x=a*w0,z0=x<w0-c?f:e+(f-e)*Math.sqrt(Math.max(0,1-((x-w0+c)/c)**2)),z=z0+t*(to-z0)
@@ -3795,7 +3799,7 @@ function fleetCar(d,level){
  let ahead=brow?level?.02:.05:0,SILVER=0x8f9498,GREY=0x1d1f21
  if(brow){ // black bumper round the corners and on to the wheel arch, a silver panel between the lamps
   let end=sideAt(axles[0]-arch)+.01;sheet(GREY,[[-1.96,low-.012],[1.96,low-.012],[1.96,.72],[-1.96,.72]],lift+.006,false);sheet(GREY,[[1.94,low-.012],[end,low-.012],[end,.4],[1.94,.4]],lift+.002,true)
-  sheet(SILVER,[[-.84,.55],[.84,.55],[.98,.96],[-.98,.96]],lift+.012,false)
+  sheet(SILVER,[[-.84,.55],[.84,.55],[.98,.96],[-.98,.96]],lift+.016,false)
   if(fine)for(let i=0;i<4;i++)patch('gloss',0x08090a,[[1.2,.36+i*.05],[1.42,.36+i*.05],[1.42,.38+i*.05],[1.2,.38+i*.05]],.004,lift+.009,true,1)}
  patch('gloss',0x08090a,d.grille,.012,lift+ahead,false);sheet(0x0b0c0d,d.mouth,lift+ahead,false)
  if(fine){
@@ -3871,7 +3875,7 @@ function fleetCar(d,level){
  // --- seats, dash and steering wheel, seen through the glass
  if(fine){
   let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.6]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
-  k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('dash',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('dash',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
+  for(let [a,b,w] of floorOf(d,W,arch,cowl+.2,end))k.solid('cloth',0x101113,new T.BoxGeometry(2*w,.03,b-a),0,low+.16,(a+b)/2);k.solid('dash',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('dash',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
   let bench=(x,z,w,both)=>{let pad=both?slab:(w,h,l)=>new T.BoxGeometry(w,h,l);k.solid('cloth',0x24262a,pad(w,.16,.5,.06),x,sit,z,0,0,0,both);k.solid('cloth',0x24262a,pad(w-.02,.58,.13,.055),x,sit+.31,z+.28,.2,0,0,both);k.solid('cloth',0x1b1c1f,pad(.25,.15,.08,.035),x,sit+.67,z+.36,.15,0,0,both)}
   let back=d.stripe?rows.splice(1):[],places=back.flatMap((z,i)=>(i<back.length-1?[-.53,0,.53].map(x=>[x,z,.48]):[-.57,-.19,.19,.57].map(x=>[x,z,.37]))) // a minibus has rows of three and a last one of four, of plain boxes
   for(let z of rows)bench(X,z,.48,true);for(let [x,z,w] of places)bench(x,z,w,false)
@@ -3904,7 +3908,7 @@ function fleetMesh(bins,level,clear){
  let p=[],n=[],c=[],t=[],look=[],hub=[],index=[],parts=[]
  for(let [name,b] of Object.entries(bins)){
   if(clear!==(name==='glass'||name==='lens'))continue
-  let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
+  let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,name==='lens'?1:0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
   for(let i=0;i<b.p.length;i++){p.push(b.p[i]);n.push(b.n[i]);c.push(b.c[i])}
   for(let i=0;i<b.p.length/3;i++){look.push(...f);t.push(b.t[i*2],b.t[i*2+1]);hub.push(b.hub?.[i]??99)}
   parts.push([name,index.length,b.i.length]);for(let i of b.i)index.push(base+i)}
@@ -3937,30 +3941,41 @@ const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,14
 // run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js).
 // Four turns more on the first number are for a car with the player in it as a passenger, which is lighter inside.
 // Of the car the player drives, the first number also says how far the front wheels are turned: 100 for each hundredth of a radian from -.7 on
-const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
+const FLEET_V=`attribute vec4 run;attribute float tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
 `
-// Dents, for the paint as well as for the shadow. A car carries up to two, which city/crash.js sets: where it was hit, x and z
-// in its own space, and how far that is pushed in along x and z. The glass is another mesh, so nothing moves above the windowsill.
-const DENTS_V=`uniform float sill;
+// Dents, for the paint, the glass and the shadow. A car carries up to two, which city/crash.js sets: where it was hit, x and z
+// in its own space, and how far that is pushed in along x and z. How far a point goes in depends only on where it is, so lamps,
+// trim, plates and glass go along with the panel they are on. The folds run through everything that lies one behind the other,
+// or a lamp would sink into its wing. Nothing moves above the windowsill. pushedIn() in city/crash.js is the same sum.
+const BREAKS={lamp:.1,mirror:.07,reach:.35} // a lamp pushed in this far is broken, and so is a mirror when the side is, no further from it than reach
+const DENTS_V=`attribute vec4 dentA,dentB,look;attribute float hub;uniform float sill,give,track,wheel;uniform vec3 lamps[2];uniform vec2 mirror;
 float pushed(vec3 p,vec4 d){
  float l=length(d.zw);if(l<.001)return 0.;
  vec3 q=vec3(p.x-d.x,(p.y-.62)*.85,p.z-d.y)/(.55+1.3*l);if(abs(d.w)>abs(d.z))q.x*=.55;
- float f=max(0.,1.-dot(q,q));
- return f*f*(.72+.16*sin(p.x*11.+p.z*7.+p.y*3.)+.12*sin(p.y*13.-p.x*6.+p.z*9.))*(1.-smoothstep(sill-.2,sill-.02,p.y));}
+ float f=max(0.,1.-dot(q,q));vec2 n=d.zw/l,t=p.xz-n*dot(p.xz,n);
+ return f*f*(.72+.16*sin(t.x*11.+t.y*7.+p.y*3.)+.12*sin(p.y*13.-t.x*6.+t.y*9.))*(1.-smoothstep(sill-.2,sill-.02,p.y));}
 void tilt(inout vec3 n,vec3 p,vec4 d){
  float h=pushed(p,d);if(h<=0.)return;vec2 e=vec2(.02,0.);
  n=normalize(n-vec3(pushed(p+e.xyy,d)-h,pushed(p+e.yxy,d)-h,pushed(p+e.yyx,d)-h)/e.x*dot(n.xz,d.zw));}
+vec2 shoved(vec3 p){return dentA.zw*pushed(p,dentA)+dentB.zw*pushed(p,dentB);}
+// for a point of a lamp, 1 in front and 2 behind in look.w: is it broken
+bool smashed(){if(look.w<.5||look.w>2.5)return false;vec3 p=lamps[look.w<1.5?0:1];p.x*=sign(position.x);return abs(position.y-p.y)<.45&&length(shoved(p))>${BREAKS.lamp};}
+bool snapped(vec4 d){return abs(d.z)>${BREAKS.mirror}&&d.x*position.x>0.&&abs(d.y-mirror.y)<${BREAKS.reach}+abs(d.z);}
+// The paint, the seats and the floor go in a little further (give) than what is mounted on them, and a number plate a little
+// less, so that nothing comes through between two points. A wheel goes in with its wing, and leans.
+void crush(inout vec3 p){
+ if(dentA.zw==vec2(0.)&&dentB.zw==vec2(0.))return;
+ if(hub<90.){vec3 at=vec3(sign(position.x)*track,.62,hub);vec2 k=shoved(at),q=p.xy-vec2(at.x,wheel);float a=-.5*k.x;p.xy+=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))-q;p.xz+=k;return;}
+ if(look.w>4.5)return;
+ p.xz+=shoved(position)*(look.w<.5&&(look.x>.5||look.y>.93)?give:look.w>2.5&&look.w<3.2?2.-give:1.);
+ if(abs(position.x)>mirror.x&&position.y>sill+.002&&position.y<sill+.3&&abs(position.z-mirror.y)<.14&&(snapped(dentA)||snapped(dentB)))p=vec3(sign(position.x)*mirror.x,sill,mirror.y);}
 `
-// Seats and floor go in further than the paint, and the paint further than lamps, trim and number plates. Many of those are
-// flat pieces with points only at the ends, so what lies under them would come through.
-const DENTED=`if(hub>90.&&look.w<4.5)transformed.xz+=(dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB))*(look.y>.93&&look.w<.5?1.8:look.x>.5&&look.w<.5?1.12:look.w>2.5&&look.w<4.5?.88:1.);
- if(hub>90.&&look.y>.93&&look.w<.5&&position.y<.6&&abs(position.x)>.55)transformed.x+=(dentA.x*position.x>0.?dentA.z:0.)+(dentB.x*position.x>0.?dentB.z:0.); // the floor has points at its ends only
-`
-function fleetPaint(m,wheel,sill,track=.7){
+// dents is what DENTS_V knows of one kind of car
+function fleetPaint(m,dents,give){
  m.onBeforeCompile=s=>{
-  s.uniforms.plates={value:plates9};s.uniforms.wheel={value:wheel};s.uniforms.track={value:track};s.uniforms.sill={value:sill}
-  s.vertexShader='uniform float wheel,track;attribute vec4 dentA,dentB;varying vec2 vWear;varying vec3 vRaw;\n'+DENTS_V+FLEET_V+s.vertexShader
+  Object.assign(s.uniforms,dents,{plates:{value:plates9},give:{value:give}})
+  s.vertexShader='varying vec2 vWear;varying vec3 vRaw;\n'+DENTS_V+FLEET_V+s.vertexShader
    .replace('#include <color_vertex>',`vColor=color;
  float driven=step(50.,run.x),rolled=driven>.5?mod(run.x,100.):run.x,steered=driven>.5&&hub<0.?floor(run.x/100.)*.01-.71:0.;
  mat2 turned=mat2(cos(steered),-sin(steered),sin(steered),cos(steered));
@@ -3968,6 +3983,7 @@ function fleetPaint(m,wheel,sill,track=.7){
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
  vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:look.w>3.2&&look.w<3.5?vec2(uv.x,1.-(${SIGNS}.+56.*(floor(tag)+1.-uv.y))/${PLATES}.):vec2(uv.x,1.-113.*(floor(tag)+1.-uv.y)/${PLATES}.);vFade=1.-fract(tag)/.99;
+ if(smashed()){vLook.w=0.;vColor*=.3;} // dark
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
   t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.4?.05:t<.75?.35:.9;
@@ -3975,9 +3991,8 @@ function fleetPaint(m,wheel,sill,track=.7){
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.){rollBy(objectNormal,rolled);objectNormal.xz=turned*objectNormal.xz;}else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,rolled);float side=sign(position.x)*track;transformed.xz=turned*(transformed.xz-vec2(side,0.))+vec2(side,0.);transformed+=vec3(0.,wheel,hub);}
- if(driven>.5&&look.w>.25&&look.w<.35)transformed=vec3(0.,.5,0.);
  vRaw=position;vWear=look.x>.5&&look.w<4.5?min(vec2(1.,.8),vec2(4.5,3.4)*(pushed(position,dentA)*length(dentA.zw)+pushed(position,dentB)*length(dentB.zw))):vec2(0.);
- ${DENTED}
+ crush(transformed);if(driven>.5&&look.w>.25&&look.w<.35)transformed=vec3(0.,.5,0.);
  if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}
  if(look.w<-.5&&position.x<0.){float go=clamp(run.w,0.,1.);transformed.x-=.06*min(1.,go*5.);transformed.z+=(look.w<-1.5?.56:-.56)*go;}`)
   s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
@@ -3992,15 +4007,21 @@ function fleetPaint(m,wheel,sill,track=.7){
   wearable(s,'.24,.235,.23')}
  return m}
 // The side windows next to a deep dent are knocked out, all but a jagged edge. It takes a push of SHATTER metres into the side.
-const SHATTER=.13,fleetGlass=carMats.glass.clone()
-fleetGlass.customProgramCacheKey=()=>'fleet glass';fleetGlass.onBeforeCompile=s=>{
- s.vertexShader='attribute vec4 dentA,dentB;varying vec3 vRaw,vOut;varying vec4 vHitA,vHitB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRaw=position;vOut=normal;vHitA=dentA;vHitB=dentB;')
+// The clear cover of a broken lamp is gone altogether.
+const SHATTER=.13
+function fleetGlass(dents){
+ let m=carMats.glass.clone();m.customProgramCacheKey=()=>'fleet glass';m.onBeforeCompile=s=>{
+ Object.assign(s.uniforms,dents,{give:{value:1}})
+ s.vertexShader='varying vec3 vRaw,vOut;varying vec4 vHitA,vHitB;\n'+DENTS_V+s.vertexShader
+  .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n vRaw=position;vOut=normal;vHitA=dentA;vHitB=dentB;crush(transformed);if(smashed())transformed=vec3(0.,.5,0.);')
  s.fragmentShader=WEAR_F.replace('varying vec2 vWear;','varying vec3 vOut;varying vec4 vHitA,vHitB;').replace(/float folds9[^]*/,'')+`
 bool gone9(vec4 d){return abs(d.z)>${SHATTER}&&d.x*vRaw.x>0.&&abs(vRaw.z-d.y)+.22*grain9(vRaw.zy*9.)<.3+2.4*abs(d.z);}
 `+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(abs(vOut.x)>.6&&(gone9(vHitA)||gone9(vHitB)))discard;')}
-function fleetShadow(sill){
+ return m}
+function fleetShadow(dents){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
- m.onBeforeCompile=s=>{s.uniforms.sill={value:sill};s.vertexShader='attribute vec4 dentA,dentB,look;attribute float hub;\n'+DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n '+DENTED)}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,dents,{give:{value:1.03}});s.vertexShader=DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crush(transformed);')}
  return m}
 const fleetModels={}
 // room for so many cars of one shape: the body, and with it the clear glass if there is any
@@ -4026,9 +4047,40 @@ function standFleet(o){
 for(let o of standing)standFleet(o)
 {let near=new T.MeshPhysicalMaterial({vertexColors:true,envMap:env,envMapIntensity:1.15,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.045,side:T.DoubleSide}),far=new T.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:1})
  for(let [kind,d] of Object.entries(FLEET)){
-  let room=standing.filter(o=>o.kind===kind).length+400,sill=d.belt||1,shadow=fleetShadow(sill)
-  fleetModels[kind]=[0,1,2].map(level=>{let {bins}=fleetCar(d,level),shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
-   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),d.wheel,sill,d.half[0]-(d.flare||0)*.4-.115),fleetGlass],room,shadow)})}}
+  let room=standing.filter(o=>o.kind===kind).length+400,cars=[0,1,2].map(level=>fleetCar(d,level)),mid=q=>new T.Vector3(...cars[0].wall(...[0,1].map(i=>q.reduce((a,p)=>a+p[i]/q.length,0))))
+  let dents=d.crush={sill:{value:d.belt||1},track:{value:d.half[0]-(d.flare||0)*.4-.115},wheel:{value:d.wheel},lamps:{value:[mid(d.lamp),mid(d.rear)]},mirror:{value:new T.Vector2(...(d.belt?[through(d.side)(d.belt)-.03,d.cowl+.32]:[9,0]))}},shadow=fleetShadow(dents)
+  fleetModels[kind]=cars.map(({bins},level)=>{let shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
+   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),dents,[1.12,1.07,1.03][level]),fleetGlass(dents)],room,shadow)})}}
+// A shape bends only where it has points. This is a copy of one in which no edge is longer than most, in metres and by the name
+// of the finish, apart from those above the sill and on the wheels. An edge is halved in the same way from both sides, so no cracks appear.
+function finer(g,most,sill=Infinity){
+ let ix=g.index.array,P=Array.from(g.attributes.position.array),hub=g.attributes.hub?.array,old=P.length/3,pairs=[],mids=new Map(),index=[],parts=[]
+ for(let [name,start,count] of g.userData.parts||[['',0,ix.length]]){
+  let from=index.length,limit=most(name)
+  let long=(i,j)=>{let u=P[3*i+1],w=P[3*j+1],l=hypot(P[3*i]-P[3*j],(u-w)*(limit<.15&&Math.max(u,w)>sill-.18?2.5:1),P[3*i+2]-P[3*j+2]);return l>limit&&Math.min(u,w)<sill?l:0} // just under the sill a dent ends within a hand's breadth
+  let half=(i,j)=>{let key=Math.min(i,j)*1e7+Math.max(i,j),k=mids.get(key);if(k===undefined){mids.set(key,k=old+pairs.length);pairs.push([i,j]);for(let e=0;e<3;e++)P.push((P[3*i+e]+P[3*j+e])/2)}return k}
+  let edge=(i,j)=>{if(!long(i,j))return [i,j];let h=half(i,j);return [...edge(i,h),...edge(h,j).slice(1)]}
+  let cut=(i,j,k)=>{
+   let a=long(i,j),b=long(j,k),c=long(k,i),l=Math.max(a,b,c);if(!l){index.push(i,j,k);return}
+   if(a&&b&&c){if(l===b)[i,j,k]=[j,k,i];else if(l===c)[i,j,k]=[k,i,j];let h=half(i,j);cut(i,h,k);cut(h,j,k);return}
+   // one side is short: strips across, from the corner between the two others
+   if(!a)[i,j,k]=[k,i,j];else if(!c)[i,j,k]=[j,k,i]
+   let A=edge(i,j),B=edge(i,k),m=A.length-1,n=B.length-1,u=1,w=1;index.push(i,A[1],B[1])
+   while(u<m||w<n)if(w===n||u<m&&u*n<=w*m)index.push(A[u],A[++u],B[w]);else index.push(A[u],B[w+1],B[w++])}
+  for(let e=start;e<start+count;e+=3)if(hub?.[ix[e]]<90)index.push(ix[e],ix[e+1],ix[e+2]);else cut(ix[e],ix[e+1],ix[e+2])
+  parts.push([name,from,index.length-from])}
+ let f=new T.BufferGeometry()
+ for(let [name,a] of Object.entries(g.attributes))if(!a.isInstancedBufferAttribute){
+  let s=a.itemSize,q=new Float32Array((old+pairs.length)*s);q.set(a.array)
+  pairs.forEach(([i,j],k)=>{let l=0;k+=old;for(let e=0;e<s;e++){let v=q[k*s+e]=(q[i*s+e]+q[j*s+e])/2;l+=v*v}
+   if(name==='normal'&&l)for(let e=0;e<3;e++)q[k*3+e]/=Math.sqrt(l)})
+  f.setAttribute(name,new T.BufferAttribute(q,s))}
+ f.setIndex(index);f.userData.parts=parts;return f}
+// So a dented car near by is drawn from a finer copy of its model, made when the first of its kind is hit
+function dentedModel(kind,level){
+ let list=fleetModels[kind],l=list[level];if(l.dented)return l.dented
+ let most=name=>(/^(shirt|skin|hair)/.test(name)?9:/^(cloth|dash|helm)/.test(name)?.3:/^(head|tail|gloss|lens|plate|decal)/.test(name)?.05:.09)*(level>1?1:1.6)
+ list.push(l.dented=fleetLevel(l.made.map(o=>finer(o.geometry,most,(FLEET[kind].belt||1)-.02)),l.made.map(o=>o.material),60,l.body.customDepthMaterial));return l.dented}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
 function showFleet(){
@@ -4044,7 +4096,8 @@ function showFleet(){
   let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(o.going!==undefined)fade*=clamp(o.going,0,1);if(fade<.01)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);fleetBall.radius=FLEET[o.kind].ball||3.2;let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
   if(o.open&&seen&&d<Math.max(mid,60)){CITY.doors.show(o,(l,q)=>put(l,q,fade));continue} // city/doors.js
-  let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
+  let level=!seen?0:d<near?2:d<mid?1:0,l=fleetModels[o.kind][level];if(o.dents&&level){let q=dentedModel(o.kind,level);if(q.body.count<q.body.instanceMatrix.count)l=q}
+  d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
   let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let [o,fade] of l.far)put(l,o,fade)
   for(let o of l.made){o.count=b.count;o.visible=b.count>0}
