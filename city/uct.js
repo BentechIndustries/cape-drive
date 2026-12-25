@@ -48,17 +48,23 @@ function cheek(flights,b,t=.6,over=.5,head){
 const pedestal=(a,b,y0,y1,da,db)=>{abs('shell',a,b,y0-1,y1,da,db,GRANITE);abs('trim',a,b,y1,y1+.16,da+.14,db+.14,TREAD)}
 
 // ---------------------------------------------------------------- the hall
+// a slope of roof with its thickness: tiles above, boards below, closed along its edges
+function plate(p,n,colour,t=.14){
+ let low=p.map(([x,y,z])=>[x,y-t,z]),c=p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[2]/p.length],[0,0])
+ face('shell',p,n,colour,21);face('shell',low,n.map(v=>-v),0xc9bda2)
+ p.forEach((a,i)=>{let j=(i+1)%p.length,b=p[j],d=[b[2]-a[2],a[0]-b[0]],s=d[0]*((a[0]+b[0])/2-c[0])+d[1]*((a[2]+b[2])/2-c[1])<0?-1:1;face('trim',[a,b,low[j],low[i]],[d[0]*s,0,d[1]*s],DRESSED)})}
 function hall(){
  let E=10.9,B0=-9.6,B1=10.2,m=(B0+B1)/2
  level(HALL)
  mass(G,-35,0,B0,B1,-3,E,STONE,{top:null});mass(G,-37.5,-35,-6.2,8.1,-3,8.5,STONE)
  for(let [b0,b1,s] of [[-13.4,B0,-1],[B1,13.8,1]]){mass(G,-34.5,-5.1,b0,b1,-3,6,STONE,{top:null,sides:[0,1,2,3]})
-  let o=s<0?b0-.4:b1+.4,i=s<0?b1:b0;face('shell',[at3(G,-34.9,o,5.9),at3(G,-4.7,o,5.9),at3(G,-4.7,i,8),at3(G,-34.9,i,8)],up,SLATE,21)
+  let o=s<0?b0-.4:b1+.4,i=s<0?b1:b0;plate([at3(G,-34.9,o,5.9),at3(G,-4.7,o,5.9),at3(G,-4.7,i,8),at3(G,-34.9,i,8)],up,SLATE)
+   for(let [a,d] of [[-34.5,-1],[-5.1,1]])for(let t of [-1,1])face('shell',[at3(G,a+d*.02*t,s<0?b0:b1,5.9),at3(G,a+d*.02*t,i,5.9),at3(G,a+d*.02*t,i,7.95)],aside(G,d*t),STONE)
   for(let j=0;j<7;j++){let [x,z]=at(-32+j*4,s<0?b0:b1);opening(x,z,1.6,1.3,2.8,-G.uz*s,G.ux*s,DRESSED,{round:false,nxw:2,nyw:3,bar:MAROON,rim:.2});[x,z]=at(-32+j*4,s<0?B0:B1);opening(x,z,8.3,1.3,1.5,-G.uz*s,G.ux*s,DRESSED,{round:false,nxw:2,nyw:2,bar:MAROON,rim:.15})}}
  // the roof of the hall, and the portico's gable in front of it
  let rise=3.5,w=(B1-B0)/2+.55
- for(let s of [-1,1])face('shell',[at3(G,-35.4,m+s*w,E),at3(G,1,m+s*w,E),at3(G,1,m,E+rise),at3(G,-35.4,m,E+rise)],[-G.uz*s*rise,w,G.ux*s*rise],SLATE,21)
- face('shell',[at3(G,-35.03,m-w,E-.02),at3(G,-35.03,m+w,E-.02),at3(G,-35.03,m,E+rise)],aside(G,-1),STONE)
+ for(let s of [-1,1])plate([at3(G,-35.4,m+s*w,E),at3(G,.3,m+s*w,E),at3(G,.3,m,E+rise),at3(G,-35.4,m,E+rise)],[-G.uz*s*rise,w,G.ux*s*rise],SLATE)
+ face('shell',[at3(G,-35.03,m-w,E-.02),at3(G,-35.03,m+w,E-.02),at3(G,-35.03,m,E+rise)],aside(G,-1),STONE);face('shell',[at3(G,.02,m-w,E-.02),at3(G,.02,m+w,E-.02),at3(G,.02,m,E+rise-.02)],aside(G,1),STONE)
  for(let j=0;j<4;j++){let [x,z]=at(-37.5,-4.4+j*3.5);opening(x,z,4.6,1.3,2.2,-G.ux,-G.uz,DRESSED,{round:false,nxw:2,nyw:3,bar:MAROON,rim:.2})}
  // floor and columns
  box_('shell',G,2.65,MID,-6,6.4,6,20.4,GRANITE);let H=8.3,D=4.3
@@ -67,7 +73,7 @@ function hall(){
  box_('shell',G,2.6,m,H,5.6,1.15,20.2,PALE);box_('trim',G,2.7,m,H+1.15,6.2,.28,20.9,PALE);box_('trim',G,2.65,m,H+.5,5.8,.1,20.4,DRESSED)
  let y=H+1.43,top=E+rise-y,W=10.6,F=5.6
  face('shell',[at3(G,F-.75,m-W+.8,y),at3(G,F-.75,m+W-.8,y),at3(G,F-.75,m,y+top-.35)],aside(G,1),0x9c7d57)
- for(let s of [-1,1]){face('shell',[at3(G,F+.1,m+s*W,y),at3(G,-.2,m+s*W,y),at3(G,-.2,m,y+top),at3(G,F+.1,m,y+top)],[-G.uz*s*top,W,G.ux*s*top],SLATE,21)
+ for(let s of [-1,1]){plate([at3(G,F+.1,m+s*W,y),at3(G,-.2,m+s*W,y),at3(G,-.2,m,y+top),at3(G,F+.1,m,y+top)],[-G.uz*s*top,W,G.ux*s*top],SLATE)
   let P=(a,b,v)=>at3(G,a,m+s*b,y+v),q=[[W,-.05],[0,top+.1],[0,top-.75],[W-2.2,-.05]];face('shell',q.map(([b,v])=>P(F+.12,b,v)),aside(G,1),PALE);face('trim',[P(F+.12,W-2.2,-.05),P(F+.12,0,top-.75),P(F-.75,0,top-.75),P(F-.75,W-2.2,-.05)],[0,-1,0],PALE)}
  {let r=at(-1,m);pole(0xe8e8e4,r[0],HALL-gnd(...r)+E+rise+3.5,r[1],.12,7,.12)}
  // doors under the portico: an arched one between two pairs of plain ones
