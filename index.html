@@ -1922,6 +1922,11 @@ return{swings,spinners,playSites}})()
  skin(.6,lip,.6,i=>lip(i)-3,seam);skin(.6,i=>lip(i)-3,.9,i=>top(i)-9,deep)
  for(let [a,y,b,h] of [[.48,1.5,.62,10],[.62,13,.74,22],[.72,24,.86,33]]){for(let j=0;j<8;j++){let t=j/8,u=(j+1)/8;skin(a+(b-a)*t,y+(h-y)*t,a+(b-a)*u,y+(h-y)*u,j%2?stand:C3(0x8d9498),true)}skin(b,h,b,h+3,deep)}
  skin(.48,-4,.48,1.5,deep)
+ // round columns carry the lower edge of the skin. On foot they are also the way up to it
+ for(let i=1;i<n;i+=2){
+  let [x,,z]=ring(.93,i,0),d=hypot(x-cx,z-cz),r=.45,X=x-(x-cx)/d*.4,Z=z-(z-cz)/d*.4,y0=Math.min(base,gnd(X,Z))-1
+  for(let k=0;k<8;k++){let [a,b]=[k,k+1].map(q=>q*PI/4),q=[[a,y0],[b,y0],[b,base+7],[a,base+7]];for(let j of [0,1,2,0,2,3]){let [t,y]=q[j];v.push(X+r*sin(t),y,Z+r*cos(t));c.push(pale.r,pale.g,pale.b);nr.push(sin(a+PI/8),0,cos(a+PI/8))}}
+  furniture.push([X,Z,X,Z,r,false])}
  let o=mesh(v,c);o.geometry.setAttribute('normal',new T.Float32BufferAttribute(nr,3));o.material.emissive=C3(0x20262a);o.userData.still=true
  // The Golf meets the base wall. On foot the actual triangles support ledges and stands.
  o.userData.stadium=true
@@ -3890,6 +3895,8 @@ function parkSolid(){
  for(let j=0;j<G_Z-1;j++)for(let i=0;i<G_X-1;i++){if(!full(i,j))continue
   let h=(u,v)=>P(u,v,top[v*G_X+u]),A=h(i,j),E=h(i+1,j),F=h(i+1,j+1),G=h(i,j+1);tri(A,E,F);tri(A,F,G)
   for(let [di,dj,p,q] of [[-1,0,[i,j],[i,j+1]],[1,0,[i+1,j],[i+1,j+1]],[0,-1,[i,j],[i+1,j]],[0,1,[i,j+1],[i+1,j+1]]])if(!full(i+di,j+dj)){let a=h(...p),b=h(...q);tri(a,b,P(...q,.1));tri(a,P(...q,.1),P(...p,.1))}}}
+// Things that move by themselves and can be climbed: {x,z,r,solids()}, where solids() gives [nine numbers, steepness] each
+const movers=[]
 // visits each triangle near a box on the ground once: f(vertices, offset, steepness)
 function nearSolids(x0,z0,x1,z1,f){
  let q=solids,tick=++q.tick
@@ -3897,6 +3904,7 @@ function nearSolids(x0,z0,x1,z1,f){
   let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
+ for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
  if(traffic9.checked)for(let o of nearbyCars)if(o.matrix&&x1>o.x-2.9&&x0<o.x+2.9&&z1>o.z-2.9&&z0<o.z+2.9)for(let [v,u] of trafficSolid(o))f(v,0,u)}
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
@@ -3996,7 +4004,8 @@ function findLedge(dx,dz,far,lo,hi){
   if(s!==null&&(!now||now[0]>s+.33)){
    let top=y+h-.06;for(let c of cut)for(let i of [0,2])if(Math.abs(c[i]-s)<.08&&c[i+1]>top&&c[i+1]<=y+h+.02)top=c[i+1]
    let X=x+dx*(s+.36),Z=z+dz*(s+.36),floor=floorAt(X,Z,top+.42),feet=Math.max(top,floor)
-   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.max(y+1.3,y+h),feet+1.45,.16))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
+   // the last test starts below the edge: where a wall meets a ceiling there is no way up between them
+   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.min(Math.max(y+1.3,y+h),top-.15),feet+1.45,.16))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
   last=now}
  return null}
 function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
@@ -4016,7 +4025,7 @@ function pullUp(l,dx,dz){
 function swingOut(){
  let w=hero.wall,{x,z}=person,y=hero.y,lip=y+TALL
  for(let h=1.2;h<2.6;h+=.06)if(!roomFor(x,z,y+h,y+h+.07,.16)){lip=y+h;break}
- for(let b=.2;b<3.5;b+=.1){
+ for(let b=.2;b<12;b+=b<3.5?.1:.3){ // the stadium's skin hangs ten metres out
   let X=x+w.nx*b,Z=z+w.nz*b;if(offMap(X,Z))return false
   if(!roomFor(X,Z,y+.3,lip+1,.26))continue
   let cut=slice(X,Z,-w.nx,-w.nz,.9),hit=null;for(let h=lip-.2;h<lip+1.2&&!hit;h+=.05)hit=firstAt(cut,h)
@@ -4525,9 +4534,10 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf,arms:hands,personAhead,
+return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf,arms:hands,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
- solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r)},
+ solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
+  first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.

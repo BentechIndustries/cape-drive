@@ -322,7 +322,9 @@ CITY.solidSources=(x,z)=>{
   for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70)continue
    for(let o of q.cars||[])if(hypot(o.x-x,o.z-z)<62)out.push([o,o.x,o.z,2.7])
    for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade){
-    let u=o.userData;if(!o.isInstancedMesh&&!u.pieces)continue
+    let u=o.userData;if(!o.isInstancedMesh&&!u.pieces){ // one of its own: a gate, a glass front, a board
+     if(!o.material.polygonOffset&&o.geometry.attributes.position.array){if(!u.whole){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let {center:c,radius:r}=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);u.whole=[o,c.x,c.z,r]}if(hypot(u.whole[1]-x,u.whole[2]-z)-u.whole[3]<62)out.push(u.whole)}
+     continue}
     if(!u.solids){
      if(o.isInstancedMesh){ // cars, poles and kerbs, a few at a time
       let m=new T.Matrix4(),n=o.count;u.solids=[];for(let i=0;i<n;i+=8){let P=[];for(let k=i;k<Math.min(n,i+8);k++){o.getMatrixAt(k,m);P.push([m.elements[12],m.elements[14]])}u.solids.push(partOf(o,...extent(P),i,Math.min(n,i+8)))}}
