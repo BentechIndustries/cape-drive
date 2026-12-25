@@ -426,14 +426,15 @@ function planter(e,s,w=2.4){let g=ground(e,s);box('trim',e-.55,e+.55,s-w/2,s+w/2
 // a tuft of long leaves
 function leaves(e,s,y,h,k){for(let j=0;j<5;j++){let a=j*1.257+k,u=cos(a),v=sin(a),q=(r,w,t)=>P(e+u*r-v*w,s+v*r+u*w,y+t);both('trim',[q(.02,-.05,0),q(.02,.05,0),q(h*.5,.07,h),q(h*.5,-.07,h)],[-u,-v,.6],[0x4d6b36,0x6a8d49,0x3f5a30][(j+k)%3])}}
 function umbrella(e,s,c){let g=ground(e,s),n=8;beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);for(let i=0;i<n;i++){let q=k=>P(e+1.5*cos(k*PI/4),s+1.5*sin(k*PI/4),g+2.15);both('trim',[q(i),q(i+1),P(e,s,g+2.75)],[0,0,1],c)}box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
-// red brick round the corners and along Cavendish Street, from the walls to the kerb
+// red brick round the corners and along Cavendish Street, from the walls to the kerb, and the pavers of Dreyer Street out to the
+// strip of brick along Vineyard Road
 function paving(){
- for(let [ring,n] of [[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
-  let lo=k=>Math.floor(Math.min(...ring.map(p=>p[k]))),hi=k=>Math.max(...ring.map(p=>p[k])),clear=(e,s)=>roadAt(...at(e,s))[0]>.35
+ for(let [ring,n,colour=BRICK,gap=.35] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
+  let lo=k=>Math.floor(Math.min(...ring.map(p=>p[k]))),hi=k=>Math.max(...ring.map(p=>p[k])),clear=(e,s)=>roadAt(...at(e,s))[0]>gap
   let ok=q=>(CITY.in(...q,[ring])||CITY.in(...q,[BODY]))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
    let c=[[e,s],[e+n,s],[e+n,s+n],[e,s+n]],cut=[];if(c.every(q=>CITY.in(...q,[BODY])))return
    c.forEach((a,i)=>{let b=c[(i+1)%4],A=ok(a),B=ok(b);if(A)cut.push(a);if(A!==B){let [p,q]=A?[a,b]:[b,a];for(let k=0;k<7;k++){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(ok(m))p=m;else q=m}cut.push(p)}})
-   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+.035)),[0,0,1],BRICK,20)}
+   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,20)}
   for(let e=lo(0);e<hi(0);e+=n)for(let s=lo(1);s<hi(1);s+=n)lay(e,s)}}
 // the old fig trees along Cavendish Street: thick pale trunks that part low down, with no limb low over the road. Their crowns are among the trees of the map
 const FIGS=[[-98,-91],[-96,-72.5],[-93.1,-52],[-91.6,-42],[-90.3,-33],[-85.6,-4],[-82.6,12.5],[-66.5,71]]
