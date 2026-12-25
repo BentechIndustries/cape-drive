@@ -67,6 +67,7 @@ Routes keep to one-way streets when driving. On foot they ignore them. Where no 
 Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
 
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
+* **Ride on a car:** W + Space beside a car, also one that drives past. You stay on it as it turns and brakes, and can walk about, crouch, jump and climb on it. When you jump off you keep its speed. A car with you on it stops before the edge of the map.
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
@@ -80,7 +81,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
-Collision on foot reads the triangles that are drawn. Every mesh in the scene is solid, so new buildings and landmarks can be climbed without extra work. Left out are leaves, ground, paint, lights, and whatever has `userData.solid=false` on itself or on a group round it. Set that on things that move. To make a moving thing solid, add it to `onfoot.movers`, as the cabins of the Cape Wheel do. The code sits in its own scope, `onfoot`. The car still collides with flat outlines, so a new landmark also needs `solid(...)` or `furniture` lines round its foot.
+Collision on foot reads the triangles that are drawn. Every mesh in the scene is solid, so new buildings and landmarks can be climbed without extra work. Left out are leaves, ground, paint, lights, and whatever has `userData.solid=false` on itself or on a group round it. Set that on things that move. To make a moving thing solid, add it to `onfoot.movers`, as the cabins of the Cape Wheel do. Traffic is in `nearbyCars` and carries the player by itself: `onfoot.carrier` is the car being ridden, or null, and `goAlong` moves the body with it once a frame. The code sits in its own scope, `onfoot`. The car still collides with flat outlines, so a new landmark also needs `solid(...)` or `furniture` lines round its foot.
 
 `node tools/check_solid.js` looks for walls that people or the car go through, at every landmark and in every fourth square of the city. Run it after adding to the map. `node tools/check_solid.js "Clock Tower"` checks one place. It needs Playwright with Chromium.
 
