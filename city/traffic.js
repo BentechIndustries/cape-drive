@@ -408,7 +408,7 @@ function driveCity(dt,x,z){
   let r=o.path[i];slow=Math.min(slow,Math.sqrt((r.lane[0].v*o.pace)**2+4*Math.max(0,d)));if(gap>900&&r.cars.length)follow(r.cars[0],d+r.cars[0].s)}
  for(let l of route.stops||[])if(l.light.phase&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
- if(o.kind==='bus')gap=Math.min(gap,CITY.buses.call(o,dt))
+ if(o.kind==='bus')gap=Math.min(gap,CITY.buses.call(o,dt));if(o.kind==='taxi'&&CITY.passenger)gap=Math.min(gap,CITY.passenger.gap(o,dt))
  gap=Math.min(gap,holdZones(o,room,cars[at-1]))
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
  let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
@@ -423,7 +423,7 @@ function driveCity(dt,x,z){
  function avoid(px,pz,limit){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
- if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
+ if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  for(let c of CITY.response?.cars||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
@@ -445,7 +445,7 @@ function driveCity(dt,x,z){
  while(o.s>=o.on.total){ // on to the next route
   let r=o.on,next=o.path[1];if(!next){gone.push(o);o.s=r.total;break}
   o.s-=r.total;o.path.shift();o.last=r;r.cars.splice(r.cars.indexOf(o),1);next.cars.unshift(o);o.on=next}
- let p=locate9(o.on,o.s);if(o.sway){p.x+=o.sway*cos(p.r);p.z-=o.sway*sin(p.r)}
+ let p=locate9(o.on,o.s);if(o.sway||o.kerb){let to=(o.sway||0)+(o.kerb||0);p.x+=to*cos(p.r);p.z-=to*sin(p.r)}
  let went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
  // the line is made of short straight pieces, so the nose follows it over a car's length
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
@@ -457,7 +457,15 @@ function driveCity(dt,x,z){
  standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(slow,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}
  for(let o of gone)remove(o)}
 Object.assign(globalThis,{driveCity,clearStart})
-CITY.traffic={lanes,build,
+// A minibus that waited at the kerb sets off: it becomes one of the traffic on the lane beside it. Null if there is none.
+function adopt(q){
+ let best=null,near=4.5
+ for(let l of ready)for(let p of l.lane){let d=hypot(p.x-q.x,p.z-q.z);if(d<near&&cos(p.h-q.r)>.8&&p.s<l.total-3){near=d;best=[l,p.s]}}
+ if(!best)return null
+ let [l,s]=best,p=locate9(l,s);s=clamp(s+(q.x-p.x)*sin(p.r)+(q.z-p.z)*cos(p.r),0,l.total-1);p=locate9(l,s)
+ let o={s,on:l,path:[l],speed:0,pace:1,kind:q.kind,paint:q.paint,tag:q.tag,dents:q.dents,run:[...q.run],wait:0,holds:null,x:q.x,z:q.z,r:q.r,up:p.up,fade:1,matrix:q.matrix,kerb:(q.x-p.x)*cos(p.r)-(q.z-p.z)*sin(p.r)}
+ let i=l.cars.findIndex(c=>c.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
+CITY.traffic={lanes,build,remove,adopt,
  // would a parked car stand on one of the lines that cars follow?
  crosses(x,z,r,w,l){
   let u=sin(r),v=cos(r),K=cellOf(x,z)
