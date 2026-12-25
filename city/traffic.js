@@ -248,7 +248,7 @@ function unbuild(c){
  live.delete(c);c.live=c.near=false
  for(let l of c.in)for(let k of l.links.splice(0))drop9(k)
  for(let l of new Set([...c.in,...c.out])){let i=ready.indexOf(l);if(i>=0)ready.splice(i,1);if(!l.tail.near&&!l.head.near&&l.live)drop9(l)}}
-function look(x,z){ // which junctions should be there
+function scout(x,z){ // which junctions should be there
  let far=unseen()+130;scanned=[x,z,far];queue=[]
  for(let i=Math.floor((x-far)/60);i<=(x+far)/60;i++)for(let j=Math.floor((z-far)/60);j<=(z+far)/60;j++)for(let c of spots.at(i*60+1,j*60+1)){c.d=hypot(c.x-x,c.z-z);if(!c.near&&c.d<far)queue.push(c)}
  queue.sort((a,b)=>b.d-a.d)
@@ -357,7 +357,7 @@ function driveCity(dt,x,z){
  if(!traffic9.checked){clearStart();return}
  if(scanned&&hypot(x-scanned[0],z-scanned[1])>400)clearStart() // put down somewhere else
  if(!scanned){for(let o of [...vehicles])remove(o);fresh=true}
- if(!scanned||hypot(x-scanned[0],z-scanned[1])>25||scanned[2]!==unseen()+130)look(x,z)
+ if(!scanned||hypot(x-scanned[0],z-scanned[1])>25||scanned[2]!==unseen()+130)scout(x,z)
  for(let t=performance.now();(job||queue.length)&&(fresh||performance.now()-t<.8);){ // a little every frame, or all at once when the player has just been put down
   if(!job){let c=queue.pop();if(fresh&&c.d>unseen()+40){queue.push(c);break}job=build(c)}
   if(job.next().done)job=null}
