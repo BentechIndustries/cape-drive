@@ -47,7 +47,7 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 ## Map accuracy
 
-The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Where the records are silent, the game guesses.
+The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Above the houses you can drive off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.
 
 **From records**
 
@@ -62,7 +62,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 
 **Worked out or guessed**
 
-* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. Driving and the car's collisions still work on a flat plane.
+* Ground between the shore and the first stored contours, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. The car climbs, slides and jumps on the slopes, but walls and other cars are still checked on a flat plan. Shrubs and loose stones on the hills are drawn by rule and do not stop the car.
 * The 30 m model blurs the top of Lion's Head by about 60 m. The summit block starts from the game's older elevation table. The height of its crest and the line of its western cliff were then worked out from the shadows they throw in dated Sentinel-2 pictures. Rock beds, cracks and shrubs are drawn by rule.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
