@@ -38,7 +38,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | WASD | Drive | Move |
 | Shift | Nitro | Run. Pressed in mid-air, a slide kick |
 | Space | Handbrake | Jump |
-| E | Exit | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
+| E | Exit. At speed, jump out | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. Change the view while flying |
@@ -69,6 +69,16 @@ Open the map (M), pick a landmark or any spot, or type a suburb, street or landm
 Routes keep to one-way streets when driving. On foot they ignore them. Where no street goes all the way, such as Lion's Head, the banner points straight at the place for the last part. Streets closed at the edge of the map are left out.
 
 `city/gps.js` works the network out from the street tables when it is first needed, so new streets need no extra step. It joins streets wherever they meet or cross on the ground. Roundabouts are recognised by shape, so an exit count can be off where a driveway joins one.
+
+## Jumping out
+
+Press E while the Golf is moving. Up to about 18 km/h you step out. Any faster and you dive out of the driver's door, or the other one if that side is blocked, and tumble along the road with the speed the car had.
+
+* **Speed decides how rough it is.** At 30 km/h it is one roll. At 130 km/h it is about five, with bounces, and you lie there for a second before you get up.
+* **Harm** starts at 30 km/h and grows evenly. Only above about 150 km/h, which takes nitro, does the jump alone knock you out. Running into a wall on the way hurts too, much like a fall.
+* **The car rolls on** with nobody in it, slows down in gear and stops, or hits something first. You can get back in once it is near you.
+
+`city/bailout.js` does all of this. The numbers are at the top.
 
 ## On foot
 
