@@ -109,7 +109,7 @@ function halts(l){
 let riding=null
 const parting=[] // cars that fade away because they held it up
 function look(dt){
- riding=aboard()||(walk&&!mall?.on?busAt(person.x,onfoot.hero.y,person.z):null)
+ let was=riding;riding=aboard()||(walk&&!mall?.on?busAt(person.x,onfoot.hero.y,person.z):null);if(was&&was!==riding)was.wasOn=robotTime
  for(let i=parting.length;i--;){let c=parting[i];c.going-=dt/.7;if(c.gone||c.going<=0){parting.splice(i,1);if(!c.gone)CITY.traffic.remove(c)}}
  return riding}
 // It never stands still for good. After so many seconds what the player left in the road is put beside it, then the cars that
@@ -284,7 +284,7 @@ function boarding(o){
  let [a,b,c]=own(o,person.x,onfoot.hero.y,person.z);if(b<-1||b>1.4)return 0
  if(c>-3.2&&c<-1.3&&a<-.7&&a>-1.75)return 2
  if(riding===o){let e=o.matrix,x=-1.2-a,z=-2.24-c;return (vx*e[0]+vz*e[2])*x+(vx*e[8]+vz*e[10])*z>.6*hypot(x,z)?1:0}
- return a<=-1.75&&a>-5&&c>-5.5&&c<1.5?1:0}
+ return a<=-1.75&&a>-5&&c>-5.5&&c<1.5&&!(robotTime-o.wasOn<20)?1:0} // not if they have only just got off
 // The door is about to shut on them: a little further in, or out if they are nearly there
 function makeWay(o,dt){
  let [a]=own(o,person.x,onfoot.hero.y,person.z),to=a>-1.25?-.82:-1.66,k=clamp(to-a,-1.3*dt,1.3*dt),e=o.matrix;if(to>-1?a>to:a<to)return
