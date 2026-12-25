@@ -1,7 +1,8 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Petrol stations. The map only has a flat canopy at each of them; here every one gets its forecourt, pumps, shop front and
 // price board in the colours of the chain that runs it. Which chain stands where comes from the places in Overture Maps.
-// The Engen on the corner of Main Road and Protea Road in Claremont, the Shell beside Paradise Park and the BP in Newlands Avenue are
+// The Engen on the corner of Main Road and Protea Road in Claremont, the Shell beside Paradise Park, the BP in Newlands Avenue and the
+// Engen in Annandale Street, Gardens (city/annandale.js) are
 // matched to the real ones by eye, and so are the few details given per station in the list. Names are plain lettering,
 // never the chains' own signs. Loaded after city/fronts.js.
 {
@@ -20,12 +21,14 @@ const BRANDS={
  // canopies that carry no chain's colours in the street pictures
  plain:{name:'',bands:[[.95,WHITE]],ink:'#333333',post:0xeceae4,pump:0xe9e7e2,tag:0x8e2a2a,shop:'',board:0xb9b6ae,floor:'red'},
 }
+// the Engen in Annandale Street: its shop front is modelled in city/annandale.js. link: the edge of the short roof that joins the canopy to it
+BRANDS.gardens={...BRANDS.engen,tall:1,bands:[[.1,WHITE],[.85,0x1b378f],[.06,WHITE]],pump:0x8f9598,post:0xeceded,shop:'',link:[[.95,WHITE],[.06,WHITE]]}
 // brand, a point inside its canopy, and what differs from the chain's usual design. canopy: outlines, where the map has none or
 // one that is not right. split: the outline in the map holds canopy and shop together. front: a point on the side the name faces
 const STATIONS=[
  ['engen',7338,6735,{canopy:[[[7343.6,6757.4],[7341.6,6726.6],[7333.2,6727.1],[7335.4,6758]],[[7334.4,6743],[7324.5,6743.5],[7325.4,6756.2],[7335.2,6755.5]]],front:[7356,6742],isles:4,own:1,nameAt:-.78,shopAt:[7318,6750]}],
  ['shell',6316,7081,{front:[6303,7096],long:1,own:1,isles:3,shopAt:[6328,7065]}],
- ['bp',-408,703],['engen',2427,1526,{split:1,front:[2411,1509]}],['astron',2536,1047],['shell',2688,1285],['engen',2772,1893,{shop:'1plus'}],['shell',2918,620,{under:1}],
+ ['bp',-408,703],['engen',2427,1526,{split:1,front:[2411,1509]}],['astron',2536,1047],['shell',2688,1285],['gardens',2772,1893,{canopy:[[[2759.4,1877.6],[2779.3,1914.7],[2786.6,1910.8],[2766.6,1873.7]],[[2768.9,1878],[2772.1,1884],[2778.8,1880.4],[2775.6,1874.4]]],front:[2752,1904],isles:4,spine:1,own:1,nameAt:-.86,shopAt:[2785,1890]}],['shell',2918,620,{under:1}],
  ['bp',3098,-85],['astron',3100,60],['plain',3098,2378,{shopWall:0xb07a50,rise:.14}],['shell',3176,1867],['astron',3515,-500],['engen',3691,1788],['astron',4446,1286],['astron',4622,1334,{shop:'Shop'}],
  ['total',5974,1220],['newlands',6460,6153,{canopy:[[[6447.6,6148.4],[6474,6148.4],[6474,6157.4],[6447.6,6157.4]]],front:[6460.8,6120],isles:4,own:1,shopAt:[6463,6173]}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
@@ -40,7 +43,7 @@ const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){
 const middle=p=>[p.reduce((n,q)=>n+q[0],0)/p.length,p.reduce((n,q)=>n+q[1],0)/p.length]
 
 // ---------------------------------------------------------------- lettering, on one small sheet with a clear background
-const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
+const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['1plus','#2b86cf'],['Quickshop','#4c9a2e'],['Steers','#ffffff'],['ENGEN','#1b378f'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
 let sheet=null,cells_=new Map()
 function letters(){
  if(sheet)return sheet
@@ -61,7 +64,7 @@ function hang(){ // everything lettered so far, as one mesh
  let o=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:.45,roughness:.55,envMapIntensity:.4}));o.userData.still=true;o.userData.solid=false;plaques.add(o)}
 
 // ---------------------------------------------------------------- the ground: brick or tarmac over what was there
-const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9],tan:['brick_pavement_02',3.2,0xc3a184,2.7],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
+const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa3a7ab,2.7],tan:['brick_pavement_02',3.2,0xc3a184,2.7],rust:['brick_pavement_02',3.2,0xcfa08c,2.6],dark:['asphalt_02',4,0x9a9893,1.6],bed:['asphalt_02',2.2,0xb3917a,3],gravel:['asphalt_02',2.2,0xdcc49a,4.6],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
 function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
  for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
@@ -148,7 +151,9 @@ function plot(f){
  while(b0>f.d&&[-a0,-f.w,0,f.w,a1].some(a=>roadAt(...f.at(a,-b0))[0]<.2))b0-=.5
  return {b0,b1,a0,a1}}
 function scene(f,B,o,y,shop){
- lamps(f,y);names(f,B,y,o.nameAt);islands_(f,B,y,o)
+ lamps(f,y);names(f,B,y,o.nameAt)
+ // spine: the islands stand in one row along the canopy, and cars pull up on both sides of it
+ o.spine?islands_({...f,ax:f.bx,az:f.bz,bx:f.ax,bz:f.az,w:f.d,d:f.w,at:(a,b)=>f.at(b,a),turn:f.turnB,turnB:f.turn},B,y,{...o,long:1}):islands_(f,B,y,o)
  if(shop&&(o.shop??B.shop))shopFront(shop[2],f,B,o.shop||B.shop)
  if(!o.own&&!o.under){
   let {a0,a1,b0,b1}=plot(f),P=[],n=Math.ceil((a0+a1)/1.5),edge=[]
@@ -160,7 +165,9 @@ function scene(f,B,o,y,shop){
   if(B.totem&&!o.small){for(let [a,b] of [[-a0+1.4,b1-2.6],[a1-1.4,b1-2.6],[-f.w*.8,f.d+1.6]]){let [x,z]=f.at(a,b);if(roadAt(x,z)[0]>1&&!houseAt(x,z)){totem(x,z,f.ax,f.az,B);break}}}
   if(B.flags&&b1-f.d>4)for(let i=0;i<3;i++){let [x,z]=f.at(f.w*(-.3+i*.3),Math.max(f.d+1,b1-2.7));if(roadAt(x,z)[0]>1)flag(x,z,B.flags[i%2],i+.3)}}
  o.extra?.(f,B,y,shop);hang()}
+CITY.forecourt={word,pave,lowWall,arrow}
 const EXTRA={
+ gardens:(...a)=>CITY.annandale(...a),
  // Main Road and Protea Road, Claremont
  engen(f,B,y){
   pave([[[7313,6778.6],[7319.3,6778.2],[7325.7,6767],[7326,6722],[7349.2,6721],[7349.3,6757.5],[7346,6761.8],[7341,6766],[7328,6776.3],[7328.8,6780],[7322,6785]],[[7349.2,6744],[7349.2,6728],[7351.2,6728],[7351.4,6744]]],'grey')
@@ -183,7 +190,10 @@ const EXTRA={
   pave([[[6299.9,7085.7],[6303.6,7089.1],[6312.4,7098.3],[6318.1,7105.6],[6325.6,7098],[6334,7087],[6342,7076],[6322,7052],[6313.5,7061.5],[6300,7078.5]],[[6294.2,7080.6],[6299.9,7085.7],[6300,7078.5],[6298,7076.5]],[[6317.2,7105.2],[6322.2,7111.6],[6327.4,7105.2],[6325.6,7098]]],'red')
   let line=[[6300.6,7086.4],[6303.6,7089.3],[6312.2,7098.2],[6317.6,7105]];lowWall(line,.45,0xf0eee7,8,.35)
   let back=line.map(([x,z])=>[x+.75,z-.65]);lowWall(back,.95,0x4f6a2c,18,.95)
-  let park=[[6325.8,7096.5],[6328.2,7103.4],[6329.6,7113]];lowWall(park,.75,0xf0eee7,8,.35);lowWall(park.map(([x,z])=>[x+.8,z-.2]),1,0x4f6a2c,18,.9)
+  // a low white planter between the forecourt and Paradise Park, which lies a step lower: down the side, round the way out and on
+  // along the pavement to the fence of the park
+  let park=[[6342,7076],[6334.3,7087],[6327.4,7096.4],[6328.9,7101.6],[6328,7105.6],[6324.3,7111.4],[6329.4,7117.9]];lowWall(park,.5,0xf0eee7,8,.35)
+  lowWall([[6342.5,7076.4],[6334.8,7087.4],[6328.1,7096.6],[6329.6,7101.6],[6328.7,7105.9],[6325.3,7111.3],[6329.4,7116.6]],.72,0x4f6a2c,18,.8)
   let west=[[6299,7076],[6306,7069],[6312.6,7061.4]];lowWall(west,.6,0xf0eee7,8,.3);lowWall(west.map(([x,z])=>[x-.7,z-.6]),1.2,0x4f6a2c,18,.9)
   totem(6317.3,7100.6,.74,.67,B,7)
   let [x,z]=[6301.4,7084.6],g=gnd(x,z);block(store('trim',x,z),x,z,g,1.9,1.15,.3,-.7,.7,C3(0xf0eee7),13);block(store('trim',x,z),x,z,g+.2,1.45,.95,.36,-.7,.7,C3(0xcf2a22),13)},
@@ -243,7 +253,7 @@ const plainShop={look:'late',floors:1,high:4.2,wall:0xf0efe9,trim:0xf0efe9,kind:
 function open(row,make){let twice=false;row[5]='roof';row.open=true;row.draw=make;return row}
 function station(kind,o,rows){ // rows: canopies in the table. Returns what has to be made close by, as x, z, reach and function
  let B={...BRANDS[kind],...(o.pump?{pump:o.pump}:{})},f=null
- rows.forEach((r,i)=>open(r,()=>{let g=frameOf(r[2],o.front,o.long);canopy(g,B)}))
+ rows.forEach((r,i)=>open(r,()=>{let g=frameOf(r[2],o.front,o.long);canopy(g,i&&B.link?{...B,bands:B.link}:B)}))
  return shop=>{f=frameOf(rows[0][2],o.front,o.long);return [f.x,f.z,34,()=>scene(f,B,{...o,extra:o.own&&EXTRA[kind]},under(f),shop)]}}
 const nearShop=(B,x,z,at)=>{let best=null;for(let b of B){if(b[5]==='roof'||b[0]>2||b[1]<40||b[1]>720||/apart|house|residential|church|school/.test(b[5]))continue
   if(at){if(inside(...at,b[2]))return b;continue}
