@@ -356,8 +356,10 @@ class Builder:
                 self.leave(i)
             self.ghosts = []
             self.blocks.append(block)
-        if self.first:  # the first streets have no such place, and stay as they are
-            self.clear_ways()
+        self.clear_ways()
+        self.blunt()
+        self.mend()
+        self.blunt()
         self.mend()
         # no fence is better than one with a gap, such as where a street or a wall of Finsbury Avenue is the boundary
         for _ in range(8):
@@ -376,7 +378,7 @@ class Builder:
 
     def clear_ways(self):
         """At a bend of a street what belongs to one piece of it can reach into the next: nothing stands on a road or a railway."""
-        ways = [l.buffer(w / 2 + .7, cap_style=2) for _, w, l in self.roads] + self.rails
+        ways = [l.buffer(w / 2 + .7) for _, w, l in self.roads] + self.rails
         near = STRtree(ways)
         def free(a, b):  # the parts of a line from a to b that are clear: [from, to] as shares of it
             line = LineString((a, b))
@@ -435,25 +437,51 @@ class Builder:
         world = lambda b, l: LineString([Frame(b['O'], b['U'], 1).out(*p[:2]) for p in l])
         shapes = [world(b, l) for b, l in lines]
         roads = unary_union([l.buffer(w / 2 + .4) for _, w, l in self.roads])
-        houses, left = STRtree(solid), 0
+        houses, left, let = STRtree(solid), 0, 0
+        def own(b, l, end):  # the rest of the same wall, which may come back to its own end
+            rest = l[2:] if end == 0 else l[:-2]
+            return [world(b, rest)] if len(rest) > 1 else []
+        def shorten(n, end):  # back to where another wall or a house touches it; a long one stays as it is
+            b, l = lines[n]
+            f, line = Frame(b['O'], b['U'], 1), shapes[n] if end == 0 else shapes[n].reverse()
+            at = [line.project(nearest_points(line, o)[0]) for o in [*(o for k, o in enumerate(shapes) if k != n and not o.is_empty), *(solid[k] for k in houses.query(line, 'dwithin', .2))] if o.distance(line) < .2]
+            at = [t for t in at if t > .3]
+            if min(at, default=line.length) > 12:
+                return
+            if not at or line.length - min(at) < .3:
+                l.clear()
+            else:
+                go, rest = min(at), l if end == 0 else l[::-1]
+                while go >= (step := math.dist(rest[0][:2], rest[1][:2])) - .01 and len(rest) > 2:
+                    go -= step
+                    l.pop(end)
+                    rest = l if end == 0 else l[::-1]
+                l[-1] = l[-1][:2]
+                a, c = rest[0], rest[1]
+                spot = [round(a[t] + (c[t] - a[t]) * max(go, 0) / math.dist(a[:2], c[:2]), 2) for t in (0, 1)]
+                l[end] = [*spot, *l[end][2:]]
+            shapes[n] = world(b, l) if len(l) > 1 else LineString()
         for n, (b, l) in enumerate(lines):
             f = Frame(b['O'], b['U'], 1)
             for end in (0, -1):
+                if len(l) < 2:
+                    break
                 here = Point(f.out(*l[end][:2]))
-                if any(shapes[k].distance(here) < .2 for k in range(len(lines)) if k != n) or solid[houses.nearest(here)].distance(here) < .25:
+                if any(shapes[k].distance(here) < .2 for k in range(len(lines)) if k != n) or any(o.distance(here) < .2 for o in own(b, l, end)) or solid[houses.nearest(here)].distance(here) < .25:
                     continue
-                ways = [nearest_points(o, here)[0] for o in [*(shapes[k] for k in range(len(lines)) if k != n and shapes[k].distance(here) < 16), solid[houses.nearest(here)]]]
+                ways = [nearest_points(o, here)[0] for o in [*(shapes[k] for k in range(len(lines)) if k != n and shapes[k].distance(here) < 16), *own(b, l, end), solid[houses.nearest(here)]]]
                 ways = [w for w in sorted(ways, key=here.distance) if w.distance(here) < 16 and not LineString((here, w)).intersects(roads)]
+                p, q = (f.out(*l[k][:2]) for k in ((0, 1) if end == 0 else (-1, -2)))
+                back = math.atan2(q[1] - p[1], q[0] - p[0])  # never back beside itself
+                ways = [w for w in ways if abs(math.remainder(math.atan2(w.y - p[1], w.x - p[0]) - back, 2 * math.pi)) > .45]
+                if not ways:  # a whole side of a garden is missing: across to another end that is loose too
+                    loose = [Point(shapes[k].coords[e]) for k in range(len(lines)) if k != n and not shapes[k].is_empty and shapes[k].distance(here) < 34 for e in (0, -1)]
+                    loose = [w for w in loose if 16 <= w.distance(here) < 34 and sum(o.distance(w) < .2 for o in shapes if not o.is_empty) < 2 and solid[houses.nearest(w)].distance(w) > .25]
+                    ways = [w for w in sorted(loose, key=here.distance) for go in [LineString((here, w))] if not go.intersects(roads) and not len(houses.query(go, 'intersects')) and sum(go.crosses(o) for o in shapes) == 0][:1]
                 if not ways:
-                    # back to the last corner where it meets another wall or a house
-                    held = lambda p: any(shapes[k].distance(p) < .2 for k in range(len(lines)) if k != n) or solid[houses.nearest(p)].distance(p) < .25
-                    while len(l) > 1 and not held(Point(f.out(*l[end][:2]))):
-                        l.pop(end)
-                        l[-1] = l[-1][:2]
+                    let = 1
+                    shorten(n, end)
                     left += len(l) < 2
-                    shapes[n] = world(b, l) if len(l) > 1 else LineString()
-                    if len(l) < 2:
-                        break
                     continue
                 q = [round(v, 2) for v in f.to(ways[0].x, ways[0].y)]
                 style = next((p[2:] for p in (l if end == 0 else l[-2::-1]) if p[2] not in ('gate', 'open')), ['wall', {'h': 1.8}])
@@ -467,13 +495,11 @@ class Builder:
         for _ in range(3):  # a wall that was let go can leave the next one hanging
             for n, (b, l) in enumerate(lines):
                 for end in (0, -1):
-                    while len(l) > 1 and left:
-                        here = Point(Frame(b['O'], b['U'], 1).out(*l[end][:2]))
-                        if any(not o.is_empty and o.distance(here) < .2 for k, o in enumerate(shapes) if k != n) or solid[houses.nearest(here)].distance(here) < .25:
-                            break
-                        l.pop(end)
-                        l[-1] = l[-1][:2]
-                shapes[n] = world(b, l) if len(l) > 1 else LineString()
+                    if len(l) < 2 or not let:
+                        break
+                    here = Point(Frame(b['O'], b['U'], 1).out(*l[end][:2]))
+                    if not any(not o.is_empty and o.distance(here) < .2 for k, o in enumerate(shapes) if k != n) and not any(o.distance(here) < .2 for o in own(b, l, end)) and solid[houses.nearest(here)].distance(here) > .25:
+                        shorten(n, end)
         # a last piece that lies in another wall for all its length is that wall drawn twice
         for n, (b, l) in enumerate(lines):
             for end in (0, -1):
@@ -491,6 +517,90 @@ class Builder:
                 shapes[n] = world(b, l) if len(l) > 1 else LineString()
         for b in self.blocks:
             b['lines'] = [l for l in b['lines'] if len(l) > 1]
+
+    def blunt(self):
+        """Where walls run together in a point, too close for a garden between them, they stop where they are 1.2 m apart and a
+        short piece joins them. A wall that goes back over itself for a bit loses that bit."""
+        for b in self.blocks:  # a corner that sticks out for less than a metre and a half is no corner
+            for l in b['lines']:
+                for i in range(len(l) - 2, 0, -1):
+                    if l[i][2] not in ('gate', 'open') and l[i - 1][2] not in ('gate', 'open') and max(math.dist(l[i][:2], l[k][:2]) for k in (i - 1, i + 1)) < 1.4 and math.dist(l[i - 1][:2], l[i + 1][:2]) > .1:
+                        del l[i]
+            b['lines'] = [l for l in b['lines'] if any(p[2] in ('gate', 'open') for p in l[:-1]) or sum(math.dist(p[:2], q[:2]) for p, q in zip(l, l[1:])) > .5]  # nor is a scrap a wall
+        solid = [p for p, *_ in self.solids()]
+        houses, count = STRtree(solid), 0
+        def sharp():
+            lines = [(b, l, Frame(b['O'], b['U'], 1)) for b in self.blocks for l in b['lines']]
+            runs = [(LineString((f.out(*p[:2]), f.out(*q[:2])))) for b, l, f in lines for p, q in zip(l, l[1:])]
+            near = STRtree(runs)
+            tips = collections.defaultdict(list)  # the ends of all pieces, by place
+            for n, (b, l, f) in enumerate(lines):
+                for i, p in enumerate(l):
+                    x, z = f.out(*p[:2])
+                    tips[next((k for k in ((round(x * 4) + u, round(z * 4) + v) for u in (0, -1, 1) for v in (0, -1, 1)) if k in tips), (round(x * 4), round(z * 4)))].append((n, i, x, z))
+            for spot in tips.values():
+                arms, ok = [], True
+                for n, i, x, z in spot:
+                    b, l, f = lines[n]
+                    for k, piece in ((i - 1, l[i - 1] if i else None), (i + 1, l[i])):
+                        if 0 <= k < len(l):
+                            u, w = f.out(*l[k][:2])
+                            ok &= piece[2] != 'open'
+                            arms.append((math.atan2(w - z, u - x), math.hypot(u - x, w - z), n, i, k, piece[2:4]))
+                if not ok or len(arms) < 2 or min(a[1] for a in arms) < .05:
+                    continue
+                first = arms[0][0]
+                arms = sorted(((math.remainder(a[0] - first, 2 * math.pi), *a) for a in arms), key=lambda a: a[0])
+                wide = arms[-1][0] - arms[0][0]
+                here = Point(spot[0][2:])
+                if wide > math.radians(25) or solid[houses.nearest(here)].distance(here) < .25:
+                    continue
+                # one that passes through holds the point
+                if any(min(here.distance(Point(c)) for c in runs[k].coords) > .4 for k in near.query(here, 'dwithin', .2)):
+                    continue
+                far = min(1.2 / 2 / max(math.sin(wide / 2), .001), *(a[2] for a in arms))
+                short = min(arms, key=lambda a: a[2])
+                meet = None
+                if far == short[2] and len(arms) == 2 and .15 < 2 * far * math.sin(wide / 2) < 1:  # still too close where the short one ends: go on from there
+                    meet = (here.x + far * math.cos(short[1]), here.y + far * math.sin(short[1]))
+                ends = []
+                for turn, way, size, n, i, k, style in arms:
+                    b, l, f = lines[n]
+                    x, z = f.out(*l[i][:2])
+                    ends.append(((x + far * math.cos(way), z + far * math.sin(way)), b, f, style))
+                for n in {a[3] for a in arms}:  # the line is taken apart at the tip, and each part gives up a bit there
+                    b, l, f = lines[n]
+                    at = sorted({i for m, i, *_ in spot if m == n})
+                    b['lines'] = [m for m in b['lines'] if m is not l]
+                    for u, v in zip([0, *at], [*at, len(l) - 1]):
+                        part = [list(p) for p in l[u:v + 1]]
+                        if len(part) < 2 or math.dist(part[0][:2], part[-1][:2]) < .3 and len(part) < 3:
+                            continue
+                        for end in (0, -1):
+                            if (u if end == 0 else v) in at and len(part) > 1:
+                                p, q = part[end], part[1 if end == 0 else -2]
+                                size = math.dist(p[:2], q[:2])
+                                if size - far > .1:
+                                    p[:2] = [round(p[t] + (q[t] - p[t]) * far / size, 2) for t in (0, 1)]
+                                else:
+                                    part.pop(end)
+                        if meet and len(part) > 1:
+                            for end in (0, -1):
+                                if (u if end == 0 else v) in at and math.dist(f.out(*part[end][:2]), meet) < 1:
+                                    part[end][:2] = [round(c, 2) for c in f.to(*meet)]
+                        part[-1] = part[-1][:2]
+                        if len(part) > 1:
+                            b['lines'].append(part)
+                for (p, b, f, style), (q, *_) in zip(ends, ends[1:]):
+                    if not meet and math.dist(p, q) > .15:
+                        style = next((a[6] for a in arms if a[6][0] != 'gate'), ['wall', {'h': 1.8}])
+                        b['lines'].append([[*(round(v, 2) for v in f.to(*p)), *style], [round(v, 2) for v in f.to(*q)]])
+                return True
+        while count < 400 and sharp():
+            count += 1
+        for b in self.blocks:
+            b['lines'] = [l for l in b['lines'] if any(p[2] in ('gate', 'open') for p in l[:-1]) or sum(math.dist(p[:2], q[:2]) for p, q in zip(l, l[1:])) > .5]
+        print('sharp corners made blunt:', count)
 
     def solids(self):
         """What stands there as a building: [outline, storeys, height of the walls]."""
