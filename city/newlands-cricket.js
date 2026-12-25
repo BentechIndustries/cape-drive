@@ -333,6 +333,7 @@ function arches(){
   let P=(k,d,y)=>place(R,k,d,y);face(s,[P(i,37,g+4.6),P(i+1,37,g+4.6),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],ROOF2,up,12);face(s,[P(i,37,g+3.7),P(i+1,37,g+3.7),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],0xcfcdc4,down)
   for(let k of [i,i+1])face(s,[P(k,37,g+3.7),P(k,38.5,g+3.8),P(k,37,g+4.6)],0xcfcdc4,null)}}
 const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:39)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
+CITY.standKit={face,own,picture,seatTexture,kind,up,down} // city/newlands-rugby.js draws with these too
 CITY.cricket={Y,MASTS,PITCH,EDGE,BOWLS,GATES,OAKS,PAVILIONS,SOUTH,EAST,CORNER,NORTH,PRECINCT}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||data.cricket)return
