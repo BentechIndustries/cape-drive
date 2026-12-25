@@ -14,7 +14,9 @@ const STONE=0x9d8a6b,DRESSED=0xcdbd9d,PALE=0xddd3bb,TILE=0x9f553b,MAROON=0x64302
 const HALL=98.6,AVENUE=92.9,COURT=97,MID=.3
 // flights: [from a, its height, to a, its height, number of steps], and level in between
 const FRONT=[[5.8,HALL,13,94.75,21],[17.2,94.75,20.7,AVENUE,10]]
-const JAMMIE=[[46,92.95,52,90.35,15],[55.5,90.35,61.5,87.75,15],[65,87.75,71,85.15,15]]
+const JAMMIE=[[46,92.97,52,90.35,15],[55.5,90.35,61.5,87.75,15],[65,87.75,71,85.15,15]]
+// The ground starts to fall before the first step does, so paving carries on level from here: [from a, to a, height]
+const HEAD=[36.5,46,92.97],BROW=[111.5,118.5,80.3]
 const LOWER=[[118.5,80.3,124.2,77.83,14],[134,77.83,138.7,75.95,11]]
 // What the flights and floors look like to feet and wheels: slopes that reach down to the ground.
 let floors=false
@@ -24,19 +26,20 @@ function carry(a0,y0,a1,y1,b,w){
 function lay(flights,b,w){flights.forEach(([a0,y0,a1,y1],i)=>{carry(a0,y0,a1,y1,b,w);let n=flights[i+1];if(n)carry(a1,y1,n[0],n[1],b,w)})}
 function carryAll(){
  if(floors)return;floors=true
- carry(-3.4,HALL,5.8,HALL,MID,19.6);lay(FRONT,MID,19);lay(JAMMIE,.9,17);lay(LOWER,-1.5,18)
+ carry(-3.4,HALL,5.8,HALL,MID,19.6);lay(FRONT,MID,19);lay(JAMMIE,.9,17);lay(LOWER,-1.5,18);carry(HEAD[0],HEAD[2],HEAD[1],HEAD[2],.9,17.6);carry(BROW[0],BROW[2],BROW[1],BROW[2],-1.5,18.6)
  for(let k of [-1,1]){carry(-10.4,COURT,10,COURT,k*21.6+MID,22.6);carry(10,COURT,17.2,COURT,k*31+MID,3.8)}}
 
 // ---------------------------------------------------------------- steps
 const abs=(kind,a,b,y0,y1,da,db,colour,type=8)=>{level(0);box_(kind,G,a,b,y0,da,y1-y0,db,colour,type)}
-function steps(flights,b,w){
+function steps(flights,b,w,head){
+ if(head){level(0);let [a0,a1,y]=head,P=(a,s,v)=>at3(G,a,b+s*w/2,v);face('shell',[P(a0,-1,y),P(a1,-1,y),P(a1,1,y),P(a0,1,y)],up,TREAD);face('shell',[P(a0,-1,y),P(a0,1,y),P(a0,1,y-.6),P(a0,-1,y-.6)],aside(G,-1),GRANITE)}
  flights.forEach(([a0,y0,a1,y1,n],i)=>{let t=(a1-a0)/n,h=(y0-y1)/n
-  level(0);for(let j=0;j<n;j++){let a=a0+j*t,y=y0-j*h,c=j%2?GRANITE:TREAD,P=(q,s,v)=>at3(G,q,b+s*w/2,v)
-   face('shell',[P(a,-1,y),P(a+t,-1,y),P(a+t,1,y),P(a,1,y)].map(q=>[q[0],q[1]-(j?0:.01),q[2]]),up,j?c:TREAD);face('shell',[P(a+t,-1,y),P(a+t,1,y),P(a+t,1,y-h),P(a+t,-1,y-h)],aside(G,1),0xa39d8e)}
+  level(0);for(let j=0;j<n;j++){let a=a0+j*t,y=y0-j*h,c=j%2?GRANITE:TREAD,foot=j===n-1&&!flights[i+1]?.6:0,P=(q,s,v)=>at3(G,q,b+s*w/2,v)
+   face('shell',[P(a,-1,y),P(a+t,-1,y),P(a+t,1,y),P(a,1,y)].map(q=>[q[0],q[1]-(j?0:.01),q[2]]),up,j?c:TREAD);face('shell',[P(a+t,-1,y),P(a+t,1,y),P(a+t,1,y-h-foot),P(a+t,-1,y-h-foot)],aside(G,1),0xa39d8e)}
   let m=flights[i+1];if(m){let P=(q,s)=>at3(G,q,b+s*w/2,y1);face('shell',[P(a1,-1),P(m[0],-1),P(m[0],1),P(a1,1)],up,TREAD)}})}
 // a low wall beside a flight, whose top follows it
-function cheek(flights,b,t=.6,over=.5){
- let line=flights.flatMap(([a0,y0,a1,y1])=>[[a0,y0],[a1,y1]]);line[0]=[line[0][0]-.3,line[0][1]];level(0)
+function cheek(flights,b,t=.6,over=.5,head){
+ let line=flights.flatMap(([a0,y0,a1,y1])=>[[a0,y0],[a1,y1]]);line[0]=[line[0][0]-.3,line[0][1]];if(head)line.unshift([head[0],head[2]]);level(0)
  line.slice(1).forEach(([a1,y1],i)=>{let [a0,y0]=line[i],lo=Math.min(gnd(...at(a0,b)),gnd(...at(a1,b)))-1.2,P=(a,s,y)=>at3(G,a,b+s*t/2,y)
   for(let s of [-1,1])face('shell',[P(a0,s,lo),P(a1,s,lo),P(a1,s,y1+over),P(a0,s,y0+over)],ahead(G,s),GRANITE)
   face('shell',[P(a0,-1,y0+over),P(a1,-1,y1+over),P(a1,1,y1+over),P(a0,1,y0+over)],up,TREAD)})
@@ -55,7 +58,8 @@ function hall(){
  // the roof of the hall, and the portico's gable in front of it
  let rise=3.5,w=(B1-B0)/2+.55
  for(let s of [-1,1])face('shell',[at3(G,-35.4,m+s*w,E),at3(G,1,m+s*w,E),at3(G,1,m,E+rise),at3(G,-35.4,m,E+rise)],[-G.uz*s*rise,w,G.ux*s*rise],SLATE,21)
- face('shell',[at3(G,-35.1,m-w,E),at3(G,-35.1,m+w,E),at3(G,-35.1,m,E+rise)],aside(G,-1),STONE)
+ face('shell',[at3(G,-35.03,m-w,E-.02),at3(G,-35.03,m+w,E-.02),at3(G,-35.03,m,E+rise)],aside(G,-1),STONE)
+ for(let j=0;j<4;j++){let [x,z]=at(-37.5,-4.4+j*3.5);opening(x,z,4.6,1.3,2.2,-G.ux,-G.uz,DRESSED,{round:false,nxw:2,nyw:3,bar:MAROON,rim:.2})}
  // floor and columns
  box_('shell',G,2.65,MID,-6,6.4,6,20.4,GRANITE);let H=8.3,D=4.3
  for(let i=0;i<6;i++){let b=m+(i-2.5)*3.46;column(G,D,b,0,H,.6,PALE,14);for(let s of [-1,1])box_('trim',G,D,b+s*.62,H-.62,1.3,.46,.34,PALE);let q=at(D,b);furniture.push([...q,...q,.65,false])} // the scrolls of the capitals stand to the sides
@@ -82,7 +86,7 @@ function colonnade(k){
  side(10,s0,10,s1,1,0,-5,0,GRANITE);side(17.2,s1,17.2,s2,1,0,-6,0,GRANITE);side(10,s1,17.2,s1,0,-1,-6,0,GRANITE)
  furniture.push([...at(10,R(s0)),...at(10,R(s1)),.25,false],[...at(10,R(s1)),...at(17.2,R(s1)),.25,false],[...at(17.2,R(s1)),...at(17.2,R(s2)),.25,false])
  // back walls
- side(-10.4,s0,-10.4,s2,1,0,0,7.2,STONE);side(-10.4,s0,-10.4,s2,-1,0,-5,7.2,STONE);side(-10.4,s2,17.2,s2,0,-1,0,7.4,STONE)
+ side(-10.4,s0,-10.4,s2,1,0,0,7.2,STONE);side(-10.4,s0,-10.4,s2,-1,0,-5,7.2,STONE)
  furniture.push([...at(-10.4,R(s0)),...at(-10.4,R(s2)),.2,false])
  let post=(a,b)=>{column(G,a,R(b),0,H,.42,0xcfc4aa,10);let q=at(a,R(b));furniture.push([...q,...q,.45,false])}
  for(let i=0;i<5;i++)post(-6.6,14.2+i*3.55);for(let i=0;i<6;i++)post(-2.4+i*3.8,s1+.5)
@@ -90,11 +94,12 @@ function colonnade(k){
  let beam_=(a0,b0,a1,b1)=>{box_('shell',G,(a0+a1)/2,R((b0+b1)/2),H,Math.abs(a1-a0)||.75,.7,Math.abs(b1-b0)||.75,DRESSED)}
  beam_(-6.6,s0+.6,-6.6,s1+.8);beam_(-6.9,s1+.5,17.4,s1+.5)
  let y=H+.7,v=7.1,tilt=(a,b)=>[G.ux*a-G.uz*b*k,2.4,G.uz*a+G.ux*b*k]
- face('shell',[at3(G,-5.9,R(s0),y-.1),at3(G,-5.9,R(s1-.2),y-.1),at3(G,-10.5,R(s2+.1),v),at3(G,-10.5,R(s0),v)],tilt(1,0),roof,11)
- face('shell',[at3(G,-5.9,R(s1-.2),y-.1),at3(G,17.7,R(s1-.2),y-.1),at3(G,17.7,R(s2),v),at3(G,-10.5,R(s2),v)],tilt(0,-1),roof,11)
+ // two slopes with boards under them. They run into the building behind, and meet over the corner
+ let e=s2+1,w=v+.55,slope=(p,n)=>{face('shell',p.map(q=>at3(G,q[0],R(q[1]),q[2])),n,roof,11);face('shell',p.map(q=>at3(G,q[0],R(q[1]),q[2]-.16)),[n[0],-n[1],n[2]].map((t,i)=>i===1?t:-t),0xc9bda2)}
+ slope([[-5.9,s0,y-.1],[-5.9,s1-.2,y-.1],[-10.5,e,w],[-10.5,s0,w]],tilt(1,0));slope([[-5.9,s1-.2,y-.1],[17.7,s1-.2,y-.1],[17.7,e,w],[-10.5,e,w]],tilt(0,-1))
+ let end=(p,na,nb)=>{for(let t of [-1,1])face('shell',p.map(q=>at3(G,q[0]+na*t*.02,R(q[1])+nb*t*.02*k,q[2])),[(G.ux*na-G.uz*nb*k)*t,0,(G.uz*na+G.ux*nb*k)*t],DRESSED)}
+ end([[17.5,s1-.2,y-.1],[17.5,s1-.2,H+.1],[17.5,e,H+.1],[17.5,e,w-.03]],1,0);end([[-5.9,s0+.15,y-.1],[-5.9,s0+.15,H+.1],[-10.5,s0+.15,H+.1],[-10.5,s0+.15,w-.03]],0,-1)
  for(let i=0;i<8;i++){let c=hash(i*3+k,7),h=.45+.75*c;face('trim',[at3(G,-6+i*2.95,R(s1-.28),y-h),at3(G,-6+(i+1)*2.95,R(s1-.28),y-h*.8),at3(G,-6+(i+1)*2.95,R(s1-.28),y+.08),at3(G,-6+i*2.95,R(s1-.28),y+.08)],[G.uz*k,0,-G.ux*k],IVY,18)}
- // the back wall: doors and windows, as seen between the columns
- let g=look(G,4,R(s2),k<0?1:0);for(let i=0;i<7;i++){let [x,z]=at(-5+i*3.6,R(s2));opening(x,z,i%3===1?.02:.9,1.3,i%3===1?2.6:1.8,G.uz*k,-G.ux*k,DRESSED,{round:i%3===1,nxw:2,nyw:3,bar:MAROON,rim:.18})}
  // the bed and the hedge below the court
  hedge(11,R(s0+2.6),11,R(s1-1),1.7,3.4);hedge(16.8,R(s0+2.6),16.8,R(s1-1),1,1.2)}
 
@@ -181,7 +186,7 @@ function terrace(line,i){ // one length of them, laid on the bank between the ro
 
 // ---------------------------------------------------------------- the ground
 const quad4=(a0,a1,b0,b1)=>[[a0,b0],[a1,b0],[a1,b1],[a0,b1]].map(q=>at(...q))
-const LAID=[[1,quad4(20.6,46,-26,26)],[1,quad4(27,38,-46,-26)],[1,quad4(27,38,26,46)],[3,quad4(20.6,24,-13,13)],[12,quad4(46,75,-34,-9)],[12,quad4(46,75,10,34)],[14,quad4(71,78,-9,11)],[14,quad4(114,140,-11,8)],[14,quad4(44,47,-9,11)],[7,quad4(10,20.6,-28.5,-10)],[7,quad4(10,20.6,10.5,29)],
+const LAID=[[1,quad4(20.6,37,-26,26)],[1,quad4(27,38,-46,-26)],[1,quad4(27,38,26,46)],[3,quad4(20.6,24,-13,13)],[12,quad4(37,75,-34,-8)],[12,quad4(37,75,9.8,34)],[14,quad4(71,78,-9,11)],[14,quad4(114,140,-11,8)],[14,quad4(36.6,47,-8,10)],[7,quad4(10,20.6,-28.5,-10)],[7,quad4(10,20.6,10.5,29)],
  ...FIELDS.map(({g,L,W,goal})=>[12,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>g.at(s*(L+goal+1),t*(W+1.5)))])]
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
@@ -207,12 +212,12 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  // Stonework that can be seen from far off goes in as a building without walls, so it does not vanish like small things do.
  let stand=(ring,draw)=>{let [x,z]=middle(ring);if(!mine(x,z))return;let b=[1,Math.round(Math.abs(area2(ring))),ring,'',999,'roof'];b.open=true;b.draw=draw;data.B.push(b)},on=(a0,a1,b0,b1,draw)=>stand(quad4(a0,a1,b0,b1),draw)
  for(let k of [-1,1])on(-10.4,17.2,Math.min(k*10.4,k*32.7)+MID,Math.max(k*10.4,k*32.7)+MID,()=>colonnade(k))
- on(46,71,-8,9.8,()=>{steps(JAMMIE,.9,17);for(let k of [-1,1])cheek(JAMMIE,.9+k*8.8)})
- on(118.5,138.7,-11,8,()=>{steps(LOWER,-1.5,18);for(let k of [-1,1])cheek(LOWER,-1.5+k*9.3,.7,.45)
+ on(36.5,71,-8,9.8,()=>{steps(JAMMIE,.9,17,HEAD);for(let k of [-1,1])cheek(JAMMIE,.9+k*8.8,.6,.5,HEAD)})
+ on(111.5,138.7,-11,8,()=>{steps(LOWER,-1.5,18,BROW);for(let k of [-1,1])cheek(LOWER,-1.5+k*9.3,.7,.45,BROW)
   pedestal(131.4,-8.4,77.8,79.5,3.4,3);pedestal(120.5,-1.5,80,80.75,1,7) // the plinth has been empty since the statue of Rhodes was taken away in 2015
   hedge(127,-14,127,-11.4,16,2.2);hedge(127,8.6,127,11.6,16,2.2)})
  for(let [a,b,h] of CYPRESS)put(a,b,2,()=>cypress(...at(a,b),h))
- for(let [a0,b0,a1,b1] of [[72.5,-34,72.5,-9.5],[72.5,11.3,72.5,34],[45.4,-26,45.4,-9.5],[45.4,11.3,45.4,26]])put((a0+a1)/2,(b0+b1)/2,14,()=>hedge(a0,b0,a1,b1,1.1,1.2))
+ for(let [a0,b0,a1,b1] of [[72.5,-34,72.5,-9.5],[72.5,11.3,72.5,34],[36.8,-26,36.8,-8.8],[36.8,10.6,36.8,26]])put((a0+a1)/2,(b0+b1)/2,14,()=>hedge(a0,b0,a1,b1,1.1,1.2))
  // the round bed in the plaza
  put(33,-13.5,4,()=>{let [x,z]=at(33,-13.5);level(gnd(x,z));turned('trim',x,z,[[2.6,-.3],[2.6,.45],[2.2,.45],[2.2,.3],[.01,.3]],16,TREAD);shape(shrub,new T.Color(1,1,1),x,.9,z,2.6,1.5,2.6,0,1);furniture.push([x,z,x,z,2.6,false])})
  for(let q of LAMPS)local(...q,1,()=>lamp(q))
