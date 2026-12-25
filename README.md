@@ -178,13 +178,13 @@ Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which
 
 There are two launches on Lion's Head and one on Signal Hill, each with a green mat and a windsock. Fast travel goes to the upper one on Lion's Head and to the one on Signal Hill.
 
-* **Take off:** press E at the mat and wait for the wing to come up. Then run down the slope with Shift + W.
-* **Fly:** A and D steer, W goes faster, S brakes. C shows you and the wing from behind.
+* **Take off:** press E at the mat and wait for the paraglider to come up. Then run down the slope with Shift + W.
+* **Fly:** A and D steer, W goes faster, S brakes. C shows you and the paraglider from behind.
 * **Exit paraglider:** press E in the air. You fall, and the empty paraglider blows away.
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
-There is an Easter egg up there, which the game itself never mentions: `city/banner-plane.js`, a small plane that tows a banner. It comes only while the player is under the wing, by day, 14 to 40 seconds after take-off on about one flight in three, and on the third at the latest. It passes the player, goes to and fro along the seafront between Three Anchor Bay and Camps Bay, and turns back for whoever it leaves behind. Within 8 m of the banner, E takes hold of it, also in a fall. The plane then tows the player along the coast about 60 m up, and E lets go and opens the wing again. The plane and the banner are modelled by eye on a picture of the real one over Sea Point: a white tail-wheel plane, and a dark cloth with MAVERICKS in wide white letters, two gold stars above them and white strips at its end. All of it is drawn in code. The word is `word` in that file. To see it at once, take off and enter `CITY.banner.come()` in the console.
+There is an Easter egg up there, which the game itself never mentions: `city/banner-plane.js`, a small plane that tows a banner. It comes only while the player is under the paraglider, by day, 14 to 40 seconds after take-off on about one flight in three, and on the third at the latest. It passes the player, goes to and fro along the seafront between Three Anchor Bay and Camps Bay, and turns back for whoever it leaves behind. Within 8 m of the banner, E takes hold of it, also in a fall. The plane then tows the player along the coast about 60 m up, and E lets go and opens the wing again. The plane and the banner are modelled by eye on a picture of the real one over Sea Point: a white tail-wheel plane, and a dark cloth with MAVERICKS in wide white letters, two gold stars above them and white strips at its end. All of it is drawn in code. The word is `word` in that file. To see it at once, take off and enter `CITY.banner.come()` in the console.
 
 ## Driving any car
 
