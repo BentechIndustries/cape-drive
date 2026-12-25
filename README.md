@@ -41,7 +41,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | E | Exit | Enter the nearby Golf |
 | Mouse | Look around | Look around |
 | G | Horn | |
-| C | Change camera | |
+| C | Change camera | Crouch, or slide while sprinting |
 | F or click | | Punch or kick |
 | Q | | Dodge |
 | R or right click | | Catch a punch and throw |
@@ -70,18 +70,23 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
-* **Slide:** press Shift while in the air and hold it. It throws you forward, about 40% further than a plain running jump, with one leg out in front that kicks whoever it meets. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Crouch:** hold C to creep under anything down to about 1 m high. You stay down until there is room to stand. When a slide ends with C still held, you are crouching.
+* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
-* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing. A baton can't be caught, so the armed response guards can't be thrown.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
 Collision on foot reads the triangles that are drawn. Every mesh in the scene is solid, so new buildings and landmarks can be climbed without extra work. Left out are leaves, ground, paint, lights, and whatever has `userData.solid=false` on itself or on a group round it. Set that on things that move. To make a moving thing solid, add it to `onfoot.movers`, as the cabins of the Cape Wheel do. The code sits in its own scope, `onfoot`. The car still collides with flat outlines, so a new landmark also needs `solid(...)` or `furniture` lines round its foot.
 
 `node tools/check_solid.js` looks for walls that people or the car go through, at every landmark and in every fourth square of the city. Run it after adding to the map. `node tools/check_solid.js "Clock Tower"` checks one place. It needs Playwright with Chromium.
+
+`node tools/check_overlap.js` looks for walls, ledges and roofs drawn twice in one plane, which flicker, in every building on the map. It takes about two minutes and names the lines of code that drew them. Give it a spot, such as `3700,200`, to check one 500 m square.
+
+Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
 
 ## Fighting
 
@@ -98,6 +103,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 * The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
+* The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
 * Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
@@ -110,7 +116,11 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections. Wherever two lanes or turns cross, merge or swing past each other, cars go through from one side at a time and whoever has waited longest goes first, so they never drive through each other. Traffic turns round at the foot of the raised roads instead of driving up them. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars. Fewer than half of all the places found for a parked car are used, set by `PARKED` in `index.html`. At night parked cars thin out by what stands around them: office streets empty after work, streets with shops and restaurants later in the evening, car parks in between, and streets of homes stay full. The hours are estimates, and a car only comes or goes out of sight, unless you pick a new time in the settings.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections. Wherever two lanes or turns cross, merge or swing past each other, cars go through from one side at a time and whoever has waited longest goes first, so they never drive through each other. They are only added or removed out of sight, and all cars fade in and out at the edge of the view.
+
+Traffic needs no setting up for a new area. `city/traffic.js` joins the street tables of every area and the raised roads into one network when the game starts, and lays lanes, turns and places to give way around the player as they go, up to about 130 m past the edge of the view. Only cars in that circle exist, 300 at most (`MOST`). Dead ends get none. How busy and fast a street is follows from its width, unless its name is in `PROFILES`. Cars leave and arrive where a road runs off the map, and wait for trains at level crossings. Where a road is blocked, for example by the player's car, a short queue stands, no new cars start on the way to it, and the others turn off before it (`findJams`).
+
+Smaller roads have fewer parked cars. Fewer than half of all the places found for a parked car are used, set by `PARKED` in `index.html`. At night parked cars thin out by what stands around them: office streets empty after work, streets with shops and restaurants later in the evening, car parks in between, and streets of homes stay full. The hours are estimates, and a car only comes or goes out of sight, unless you pick a new time in the settings.
 
 Minibus taxis, moving or parked, keep to streets that real taxi routes use, most of all Main Road. In the city squares some have pulled over along those streets, with more of them at Mowbray station and the Grand Parade. Most cars parked there are ordinary ones. The streets are listed by hand in `city/taxis.js`, after looking at the City of Cape Town's [Taxi Routes map](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_6/MapServer/11). Its route lines are not in the game. How many minibuses there are, and where they stop, is estimated.
 
@@ -120,9 +130,19 @@ For profiling, enable Frame monitor. Compare the same stretch of Beach Road with
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
+### What is far away
+
+`city/distance.js` keeps the number of things drawn down.
+
+* Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Poles of the city squares change to a simpler shape at 70, 100 and 160 m, and trees there or up to 60 m further on (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
+* Trees show from 900 m on Low, 1,200 m on Standard and 1,800 m on High (`WOODS`). Out there each is one simple crown on a trunk, one mesh for each quarter of a square. Between 110 and 150 m (165 to 225, 270 to 355) they change one by one into trees with branches (`SIMPLE`). That has to end before `CLOSE` begins, where a quarter gets its details, or trees pop in on the road ahead. A tree that a hand-made street plants itself goes in `data.woods` too. The older trees round Sea Point show from 900 m.
+* Things that are always there, such as landmarks, signs and street furniture round Sea Point, are drawn up to 400 times their radius away (`FEW`). A mesh can bring its own limit in metres in `userData.within`.
+* The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it.
+* The shrubs and stones that move along with the player on the hills are set in `plantScrub`, the bushes that stay in place in `city/mountain.js`.
+
 ## Map accuracy
 
-The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Above the houses you can drive off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.
+The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Above the houses you can drive off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground and the real hiking paths, which can be walked from the gate on Signal Hill Road to the top at 669 m. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.
 
 **From records**
 
@@ -141,7 +161,8 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 **Worked out or guessed**
 
 * Ground between the shore and the first measured heights, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. The car climbs, slides and jumps on the slopes, but walls and other cars are still checked on a flat plan. Shrubs and loose stones on the hills are drawn by rule and do not stop the car.
-* The 30 m model blurs the top of Lion's Head by about 50 m. The summit block is a modelled dome with steep sides, at the surveyed place and height. Its exact shape is an estimate. Rock beds, cracks and shrubs are drawn by rule.
+* The 30 m model blurs the top of Lion's Head by about 50 m, so the summit block above about 480 m is set by hand in `tools/hills.py`: the line of its ridge, the foot of its cliffs and the ledges between them, read from photographs on Wikimedia Commons and from [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). Checked against the City of Cape Town's contours, which are not in the game, it is typically 5 to 8 m out, against 11 to 27 m for the dome it replaces, and up to 18 m out at one point in ten. `python tools/hills.py summit` makes the block again and leaves the slopes below alone. Rock beds, cracks and shrubs are drawn by rule.
+* The hiking paths on Lion's Head are the ones mapped in Overture Maps (OpenStreetMap, ODbL). `tools/trail.py` writes them to `city/trail.js`, and `city/lions-head.js` lays them on the slope, with stone steps wherever they are steep. The fork between the staples and chains and the recommended route, the three benches and the way up to the top are where the map has them. The ladder, the two groups of chains, the stone pines and the paved top with its white beacon follow photographs and route descriptions ([Gateway Guides](https://www.gatewayguides.co.za/lionshead.html), [Museum of Wander](https://museumofwander.com/?p=12902)) and are placed by eye. The wording of the signs, the loose stones and the hikers are made up.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
@@ -177,7 +198,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Where the two halves of a wide road meet at the end of a bridge, as on Malta Road, they share one ramp. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet. `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Where the two halves of a wide road meet at the end of a bridge, as on Malta Road, they share one ramp. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic uses them too. The way it runs on each is worked out from the streets at its ends (`city/traffic.js`). `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
 * Roads with few or no homes and shops along them, such as the hillside part of Military Road, have hardly any parked cars. The rule follows aerial pictures and is in `tools/quiet_roads.py`, which can also thin out the cars without rebuilding a district.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
@@ -229,6 +250,16 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 ## Signal Hill Drive
 
 The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
+
+## Rivers
+
+The Liesbeek and the smaller streams run in open channels below the ground, with grass banks or concrete walls and a bridge wherever a street or path crosses. You can drive through the ones with grass banks. Concrete channels have a low kerb that stops cars, and on foot you can climb in and out.
+
+* **From records:** the courses and the places where they run underground, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL).
+* **Judged from pictures:** how wide and deep each stretch is and what its banks are made of. The 30 m height model is too coarse to show a small river, so `tools/rivers.py` also lets the ground along each course fall steadily downstream.
+* **Paradise Park** in Newlands (`city/paradise-park.js`) is set out from street and aerial pictures: the gate, the fence, the weirs, the footbridge and the lawns. The positions of the playground pieces and benches are estimates.
+
+After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
 
 ## The railway
 

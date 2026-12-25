@@ -42,7 +42,7 @@ function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
   quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain)
   let c=P(m,0,d),[win,k,shade]=h.fill==='roller'?[NOWIN,[6,seed,0,0],h.col??0x858b90]:h.fill==='door'?[NOWIN,[7,seed,0,0],h.col??0x3b4148]:h.fill==='plain'?[NOWIN,[13,seed,0,0],h.col??0x2c3034]:[[h.cols||4,h.rows||5,h.bar??.016,h.cloth??.1],[19,hash(m,l),0,0],h.col??STEEL]
   panel(shell,c[0],c[2],l,e,w,nx,nz,C3(shade),win,k,H)
-  if(h.sill!==false&&!h.fill){let q=P(m,0,-.05);block(trim,q[0],q[2],l-.13,.13,w+.24,.3,nx,nz,C3(h.sill??0x5d646d),13)}
+  if(h.sill!==false&&!h.fill){let q=P(m,0,-.05);block(trim,q[0],q[2],l-.13,.14,w+.24,.3,nx,nz,C3(h.sill??0x5d646d),13)}
   if(h.bars){let q=P(m,0,-.14);panel(store('rail',...mid),q[0],q[2],l-.12,e+.12,w+.2,nx,nz,C3(h.bars),NOWIN,[17,seed,0,0],H+.24)}}}
 // evenly spaced windows for a wall of length L
 const rowOf=(L,pitch,w,ys,more={},edge=.8)=>{let n=Math.max(1,Math.floor((L-2*edge+pitch-w)/pitch)),o=(L-(n-1)*pitch)/2;return ys.flatMap(y=>Array.from({length:n},(_,i)=>({s:[o+i*pitch-w/2,o+i*pitch+w/2],y,...more})))}
@@ -83,11 +83,11 @@ function fence(p,h,col,{foot=0,posts=3,plinth}={}){ // see-through railings alon
   if(foot)block(store('trim',x,z),x,z,g-.2,foot+.2,l+.02,.2,-tz,tx,C3(plinth??0xcfc4a2),8,.4)
   post(col,a[0],a[1],h+.06,.07);if(k===n-1)post(col,b[0],b[1],h+.06,.07);stop(a,b)}}}
 // lettering, drawn on a canvas. (nu, nv) is the way it faces
-function sign(u,v,y,w,h,[nu,nv],paint,flat=0){
+function sign(u,v,y,w,h,[nu,nv],paint){
  let cv=document.createElement('canvas'),k=Math.min(512/Math.max(w,h),256);cv.width=Math.round(w*k);cv.height=Math.round(h*k);paint(cv.getContext('2d'),cv.width,cv.height)
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4,polygonOffset:!!flat,polygonOffsetFactor:-2,polygonOffsetUnits:-4})),[x,z]=at(u,v)
- o.position.set(x,y,z);o.rotation.set(flat?-Math.PI/2:0,heading(nu,nv),0,'YXZ');o.userData.still=true;plaques.add(o)}
+ let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=at(u,v)
+ o.position.set(x,y,z);o.rotation.y=heading(nu,nv);o.userData.still=true;plaques.add(o)}
 const words=(text,bg,fg,font='bold',size=.7)=>(g,w,h)=>{if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let l=[].concat(text);l.forEach((s,i)=>{g.font=`${font} ${h/l.length*size}px Arial`;g.fillText(s,w/2,h*(i+.53)/l.length,w*.92)})}
 
 // ---------------------------------------------------------------- number 6, the long factory
@@ -317,6 +317,7 @@ const line=(u,v,U2,V2,wid,c=YELLOW)=>{let l=len([u,v],[U2,V2]),[x,z]=at((u+U2)/2
 const bracket=(u0,u1,v,d)=>{line(u0,v,u0,v+d,.1);line(u0,v+d,u1,v+d,.1);line(u1,v,u1,v+d,.1)}
 const arrow=(u,v)=>sign(u,v,gnd(...at(u,v))+.03,1.3,3,[-1,0],(g,w,h)=>{g.fillStyle='#d9d8d2';g.fillRect(w*.4,h*.35,w*.2,h*.65);g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h*.4);g.lineTo(0,h*.4);g.fill()},1)
 const KERBS=[[[-25.4,4.2],[-22.5,3],[-19.6,.6],[-17.5,-1.5],[41,-1.5]],[[48.5,-1.5],[64.8,-1.5]],[[70,-1.5],[86.5,-1.5]],[[94.2,-1.5],[95.5,-1.5]],[[103,-1.5],[113.5,-1.5]],[[120,-1.5],[136,-1.5]],[[141.5,-1.5],[150.6,-1.5]],[[-31.3,-10.4],[-24.5,-9.9],[-14,-9.7],[-12,-8.2],[1.9,-8.2],[3.6,-9.7],[83.6,-9.7],[85.4,-11],[86.3,-14.2]],[[92.3,-14.2],[93.3,-11.2],[95.4,-9.4],[98,-7.8],[145.6,-7.8],[147.5,-9.2],[147.6,-12.2],[137.1,-60],[123.6,-115]],[[155.2,-12.2],[144.3,-60],[130.8,-115]]]
+const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5,9,8],[56,-20.5,8.5,7.5],[50.5,-22,7,6.6],[76.5,-13.8,7,6.6],[81.3,-13.2,5.4,4.4],[82.2,-18,5.4,4.4],[79.4,-42.3,7,6.6],[80,-33,5.2,4.4],[80.9,-22.6,3.4,2.4],[78,-50,4.6,3.6],[51.5,-45,5,4.6],[51,-38,5,4.4],[62,-42.5,4.2,3.6],[36.4,-46.4,4.2,3.8],[29.4,-42,3,2.6],[29.4,-39.3,3,2.8],[121.4,-31.5,4,3.6],[121.6,-36.5,4.2,3.8],[119.8,-41,4,3.4]] // the trees: along the front, across it, height and width
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
@@ -341,8 +342,8 @@ const PARTS=[ // [u, v, reach, draw]
  [20,-5,30,()=>{for(let [a,b] of [[16.5,18],[22.8,24.3],[37.8,39.3],[47.6,49]])bracket(a,b,-1.75,-.65);bracket(12.2,19.7,-9.5,.6);bracket(38.4,41.8,-9.5,.6);bracket(-12,2,-8,2.4);bracket(-23.3,-14.6,-9.4,2);line(4,-2,-18,-2,.1);arrow(8.6,-5.6)
   for(let i=0;i<8;i++)line(20.9+i*2.5,-16.6,20.9+i*2.5,-12.8,.1,PAINT);line(38.7,-17,38.7,-10,.12,PAINT);line(-26.8,-9.5,-23,-1.6,.25,PAINT)}],
  [85,-5,30,()=>{for(let [a,b] of [[63,64],[69.3,71],[91.4,94]])bracket(a,b,-1.75,-.65);bracket(107,112.8,-1.75,-.65);arrow(88.4,-5.6);line(97,-7.55,110.5,-7.55,.08,0xb5483c);line(115.3,-7.55,144.8,-7.55,.08,0xb5483c);line(119.7,-1.8,144.8,-1.8,.08,0xb5483c)
-  line(90.7,-9.9,93.8,-9.7,.3,PAINT);line(90.6,-10,88.9,-18.5,.12,PAINT);sign(92.2,-11.6,.03,2.6,1.7,[.18,-1],words('STOP',null,'#d9d8d2','bold',1),1);line(82.5,-9.5,85.2,-10.2,.1);line(85.2,-10.2,86.2,-13,.1);line(94.3,-10,98,-8,.1);arrow(144,-4.6)}],
- ...[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5,9,8],[56,-20.5,8.5,7.5],[50.5,-22,7,6.6],[76.5,-13.8,7,6.6],[81.3,-13.2,5.4,4.4],[82.2,-18,5.4,4.4],[79.4,-42.3,7,6.6],[80,-33,5.2,4.4],[80.9,-22.6,3.4,2.4],[78,-50,4.6,3.6],[51.5,-45,5,4.6],[51,-38,5,4.4],[62,-42.5,4.2,3.6],[36.4,-46.4,4.2,3.8],[29.4,-42,3,2.6],[29.4,-39.3,3,2.8],[121.4,-31.5,4,3.6],[121.6,-36.5,4.2,3.8],[119.8,-41,4,3.4]].map(([u,v,h,w])=>[u,v,w/2,()=>broadleaf(...at(u,v),h,w)])]
+  line(90.7,-9.9,93.8,-9.7,.3,PAINT);line(90.6,-10,88.9,-18.5,.12,PAINT);stopWord(...at(92,-12.2),heading(.1,1));line(82.5,-9.5,85.2,-10.2,.1);line(85.2,-10.2,86.2,-13,.1);line(94.3,-10,98,-8,.1);arrow(144,-4.6)}],
+ ...GROWN.map(([u,v,h,w])=>[u,v,w/2,()=>broadleaf(...at(u,v),h,w)])]
 const CARS=[[8.4,-2.5],[13.6,-2.5],[31.5,-2.5],[52.5,-2.6],[59,-2.6],[74.6,-2.6],[80.6,-2.6],[86,-2.6],[106.5,-2.4],[97,-11.1],...[22.2,24.7,29.7,32.2,37.2].map(u=>[u,-14.5,1]),[44.5,-14,0],[70.9,14.4,1],[80.9,14.2,1],[75.3,28.6,1],[80.2,28.6,1],[68.8,34,1],[84.9,33,1],[25,19.5,1],[89.3,-41,2]]
 
 // ---------------------------------------------------------------- ground
@@ -394,6 +395,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let runs=[];for(let c of data.curbs){let run=[];for(let q of c.flatMap((q,i)=>{if(!i)return [q];let a=c[i-1],n=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/2);return near_(a,q)?Array.from({length:n},(_,k)=>mix(a,q,(k+1)/n)):[q]})){let [u,v]=back(...q);if(within(u,v,CLEAR)||u>-34&&u<-17&&v>-10.6&&v<4.4||u>-24&&u<-17&&v>-13&&v<5){if(run.length>1)runs.push(run);run=[]}else run.push(q)}if(run.length>1)runs.push(run)}
  data.curbs=runs
  for(let [u,v,turn] of CARS){let q=put(u,v);if(mine(...q))data.cars.push([...q,turn===1?ACROSS+(hash(u,v)<.7?0:Math.PI):turn===2?heading(-.18,-1):ALONG])}
+ for(let [u,v,h,w] of GROWN){let q=at(u,v);if(mine(...q))(data.woods??=[]).push([...q,0,h,w])} // how they look from further off
  data.local=PARTS.map(([u,v,r,fn])=>[...at(u,v),r,fn]).filter(r=>mine(r[0],r[1]))
  carve(data.ground,box)})
 function near_(a,b){let [u,v]=back(...a),[w,q]=back(...b);return Math.max(u,w)>-40&&Math.min(u,w)<170&&Math.max(v,q)>-130&&Math.min(v,q)<60}
