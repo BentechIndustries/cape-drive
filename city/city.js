@@ -103,10 +103,10 @@ function untangle(B){
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths and water, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7, 8 and 12 are grass, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
-const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),PAVED=10,paved=new WeakMap
+const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,paved=new WeakMap
 const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
 function pavedCells({ground}){
- let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);intoCells(cells,t)}})
+ let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);t.pond=POND.has(layer);intoCells(cells,t)}})
  return cells}
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
 // a place, or a circle of `m` metres round it
@@ -118,10 +118,14 @@ CITY.paved=(x,z,m=1)=>groundAt(x,z,m,false)
 // which put their outlines into CITY.basins as soon as they are known.
 const basins=new Map;let known=0
 const handed=new Set // the blocks of made-up homes whose pools are in there
-function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=true;intoCells(basins,t)}}return basins}
+function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=t.pond=true;intoCells(basins,t)}}return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
 CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m,true)||pavedIn(GP,x,z,m,true)||groundAt(x,z,m,true)
+// open water and nothing else: a pond or a swimming pool, no courts. For city/splash.js
+CITY.pond=(x,z)=>{
+ let k=Math.floor(x/PAVED)+','+Math.floor(z/PAVED),on=cells=>!!cells?.get(k)?.some(t=>t.pond&&onTriangle(x,z,t)),of=data=>{let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return cells}
+ return on(basinCells())||on(of(GP))||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&on(of(data))})}
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)

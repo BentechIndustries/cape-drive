@@ -4114,6 +4114,7 @@ function nextClimb(){
 // soft: how loud and how fast to play it, against the usual
 function impactSound(which,power,h,soft=1,rate=1){
  if(muted||paused||launching)return
+ if(CITY.splash?.(which==='run'&&soft<1?rate<.9?'crouch':'walk':which,h,power)){if(which!=='land')return;soft*=.45} // in water, city/splash.js
  let group=takes[which],i=Math.floor(Math.random()*(group.length-(which in lastTake?1:0)))
  if(which==='climb')i=nextClimb();else if(i>=lastTake[which])i++
  lastTake[which]=i
@@ -4190,7 +4191,7 @@ const slideSounds=(()=>{
 })()
 function parkourSound(h,metres,dy,running,pace,crouched){
  let kind=h.tuck?'roll':h.slide&&h.grounded||h.slip?'slide':h.run?'wallrun':h.mode!=='foot'?'climb':!h.grounded?'':running?'run':pace<.3?'':crouched?'crouch':'walk'
- if(kind==='slide')slideSounds.step(h,h.slip?-vy:pace,stepKind!=='slide')
+ if(kind==='slide'){if(!h.slip&&CITY.wade?.(h,metres,stepKind!=='slide'))slideSounds.stop();else slideSounds.step(h,h.slip?-vy:pace,stepKind!=='slide')}
  else if(stepKind==='slide')slideSounds.stop()
  if(kind==='climb'){
   if(stepKind!==kind){stepKind=kind;stepDistance=0;climbGap=0}
@@ -7150,6 +7151,8 @@ addEventListener('load',async()=>{
 <script src="city/cockpit.js"></script>
 <script src="city/skid-data.js"></script>
 <script src="city/car-sounds.js"></script>
+<script src="city/splash-data.js"></script>
+<script src="city/splash.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/climbers.js"></script>
 <script src="city/paragliding.js"></script>
