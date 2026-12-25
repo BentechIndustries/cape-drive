@@ -431,16 +431,19 @@ function driveCity(dt,x,z){
   if(other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+L+3.5+(other.kind==='bus'?2:0))**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
- if(CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
- let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
- o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
+ if(o.yields>0){o.yields-=dt;gap=0} // to the bakkie of city/response.js
+ let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
+ if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
+ let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
+ o.speed+=clamp(target-o.speed,(mood==='brake'?-11:-7)*dt,(mood==='bolt'?5:mood==='swerve'?4:2.5)*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
  if(gap<.05)o.speed=0
  o.wait=o.speed<.3?o.wait+dt:Math.max(0,o.wait-4*dt)
  while(o.s>=o.on.total){ // on to the next route
   let r=o.on,next=o.path[1];if(!next){gone.push(o);o.s=r.total;break}
   o.s-=r.total;o.path.shift();o.last=r;r.cars.splice(r.cars.indexOf(o),1);next.cars.unshift(o);o.on=next}
- let p=locate9(o.on,o.s),went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
+ let p=locate9(o.on,o.s);if(o.sway){p.x+=o.sway*cos(p.r);p.z-=o.sway*sin(p.r)}
+ let went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
  // the line is made of short straight pieces, so the nose follows it over a car's length
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map
