@@ -114,15 +114,16 @@ CITY.tile=(area,i,j,data)=>{
   sq.over=Math.max(sq.over,q.over)}
  sq.paths=null}
 function forget(sq){ // the square is far behind: give everything back
- for(let q of sq.quarters){dropClose(q);dropMesh(q.woods);q.woods=null;dropShell(q);dropMesh(q.blocks);q.blocks=null;q.B=[];q.things={}}
+ for(let q of sq.quarters){dropClose(q);dropWoods(q);dropShell(q);dropMesh(q.blocks);q.blocks=null;q.B=[];q.things={}}
  dropGround(sq);dropMesh(sq.flat);sq.flat=null
  for(let b of sq.data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1])
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
  sq.data=sq.paths=null;sq.state='none'}
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
+function dropWoods(q){CITY.onlyWideShadow.delete(q.woods);dropMesh(q.woods);q.woods=null}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children)CITY.noWideShadow.delete(o);dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
+function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children){CITY.noWideShadow.delete(o);CITY.onlyWideShadow.delete(o)}dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.woods)fill(q.woods)}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
@@ -314,6 +315,7 @@ function crownOf(x,z,kind,h,w){
  if(kind===4)return [h*.87,h*.2,w*.8,CITY.plantLeaves[kind],wild()]
  if(kind===5)return [h*.8,h*.3,w*.76,CITY.plantLeaves[kind],wild()]
  if(kind===6)return [h*.69,h*.6,w*.95,gumLeaf,wild()]
+ if(kind===8){let far=x>5800&&z>3300?.08:.27,b=.78+.5*(k-.5),lee=h*far+w*.1;return [h*.78,h*.4,w,domeLeaf,c.setHSL(.21+.05*k,.09,.86+.16*q),-lee*cos(b),-lee*sin(b)]}
  if(kind===7)return [h*.25,h*.45,w,CITY.plantLeaves[kind],wild(.2)]
  if(z<0&&x<3000&&h<7)return [h*.66,h*.76,clamp(w,h*.8,h*1.5)*1.07,domeLeaf,c.setHSL(.25+.05*k,.12,.82+.16*q)]
  let plane=h>9||h>6&&k>.52
@@ -325,15 +327,16 @@ function* woodsOf(q){
  for(let i=0;i<n;i++){
   let [x,z,kind,high,wide]=i<trees.length?trees[i]:more[i-trees.length],[h,w]=sizeOf(x,z,kind,high,wide)
   if(!fitsUnder(x,z,h,w*.45))continue
-  let [y,H,W,leaf,c]=crownOf(x,z,kind,h,w),m=middle(leaf)
-  d.position.set(x,y,z);d.scale.set(W,H,W);d.rotation.y=hash(x,z)*20;d.updateMatrix();d.matrix.toArray(at,got*16)
+  let [y,H,W,leaf,c,dx=0,dz=0]=crownOf(x,z,kind,h,w),m=middle(leaf)
+  d.position.set(x+dx,y,z+dz);d.scale.set(W,H,W);d.rotation.y=hash(x,z)*20;d.updateMatrix();d.matrix.toArray(at,got*16)
   tint.set([c.r*m[0]/own[0],c.g*m[1]/own[1],c.b*m[2]/own[2]],got*3);of[got++]=i<trees.length?i:-1
   if(i%80===79)yield}
  let o=new T.InstancedMesh(simpleTree(),onLand(materials.get(shrub)),n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
  o.userData={solid:false,plain:true,all:{at,tint,of,n:got}};o.customDepthMaterial=shadeOf(shrub);o.castShadow=o.receiveShadow=true;o.casting=0;onlyNear(o)
  o.boundingSphere=lifted(null,q.x,q.z,HALF/2+30);fill(o);q.woods=o;q.arranged=null;S.add(o)
  if(away(pos.x,pos.z,q.x,q.z,HALF/2)<600)shadowsRough=true}
-const upload=m=>{m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}
+const casts=m=>{m.castShadow=m.casting>0;if(m.casting||CITY.noWideShadow.has(m))CITY.onlyWideShadow.delete(m);else CITY.onlyWideShadow.add(m)}
+const upload=m=>{casts(m);m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}
 function fill(o,wanted){ // all of them, or those that `wanted` picks by their place in the list of trees
  let {at,tint,of,n}=o.userData.all||{n:0},k=0;if(!n)return
  for(let i=0;i<n;i++)if(!wanted||of[i]>=0&&wanted[of[i]]){o.instanceMatrix.array.set(at.subarray(i*16,i*16+16),k*16);o.instanceColor.array.set(tint.subarray(i*3,i*3+3),k++*3)}
@@ -498,7 +501,7 @@ function plan(x,z){
    let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
    if(e>close[1]&&q.close&&!running)dropClose(q)
-   if(e>woods[1]&&q.woods&&!running){dropMesh(q.woods);q.woods=null}
+   if(e>woods[1]&&q.woods&&!running)dropWoods(q)
    if(!q.B.length&&!Object.keys(q.things).length)continue
    want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0])want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e+60,q,'woods',()=>woodsOf(q))}}
  for(let j of jobs.filter(j=>j.fetch).sort((a,b)=>a.d-b.d))if(asked++<6)fetchSquare(j.fetch)

@@ -2642,9 +2642,11 @@ function cullSectors(x,z){
  if(wideSun.shadow.needsUpdate&&wideSun.castShadow){
   for(let [o] of sectors)o.visible=o.castShadow=true
   for(let [o] of cells.meshes)o.visible=true
-  let skip=[...CITY.noWideShadow||[]].filter(o=>o.castShadow);for(let o of skip)o.castShadow=false // too small for a map with a metre to a point
+  let skip=[...CITY.noWideShadow||[]].filter(o=>o.castShadow);let extra=[...CITY.onlyWideShadow||[]];for(let o of extra)o.castShadow=true
+  for(let o of skip)o.castShadow=false // too small for a map with a metre to a point
   S.overrideMaterial=blank;sun.shadow.autoUpdate=false;renderer.setRenderTarget(spare);renderer.render(S,blind);renderer.setRenderTarget(null);sun.shadow.autoUpdate=true;S.overrideMaterial=null
-  for(let o of skip)o.castShadow=true}
+  for(let o of skip)o.castShadow=true
+  for(let o of extra)o.castShadow=false}
  CITY.distance?.(x,z)
  for(let [o,d,tree] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
