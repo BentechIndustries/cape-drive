@@ -224,7 +224,7 @@ function cathedral(p){
  // ---- the transept towards Wale Street
  {let g=look(f,ta,-15.5,0),n=[g.uz,-g.ux],q=(a,b=0)=>g.at(a,b)
   gable(g,9.8,-1,EAVES+1,8,1.4,SAND,20,DRESSED)
-  for(let s of [-1,1]){box_('shell',g,s*5.7,.7,-1,2.3,17.5,3.2,SAND,20);box_('trim',g,s*5.7,-1.2,-1,1.5,12.5,1,SAND,20);hip(g,s*5.7-1.25,s*5.7+1.25,-1,2.4,16.5,1.9,DRESSED,8)}
+  for(let s of [-1,1]){box_('shell',g,s*5.7,.7,-1,2.3,17.5,3.2,SAND,20);box_('trim',g,s*5.7,-1.2,-1,1.5,12.5,1,SAND,20);hip(g,s*5.7-1.25,s*5.7+1.25,-1,2.4,16.5,1.9,DRESSED,8);furniture.push([...g.at(s*5.7,-.65),...g.at(s*5.7,1.2),1.12,false])}
   opening(...q(0),7.7,6.1,9.4,...n,0x8d7550,{round:'point',glass:false,dark:0x3a3128,rim:.55});{let [x,z]=q(0,-.08);opening(x,z,8.1,5.1,8.5,...n,DRESSED,{round:'point',nxw:15,nyw:16,bar:0x39352f,rim:.15});tracery(x,z,8.1,5.1,8.5,...n,DRESSED,5,.2);hood(...q(0),7.7,6.9,10.1,...n,DRESSED,true,.32)}
   {let W={x:g.at(0,0)[0],z:g.at(0,0)[1],l:9.8,nx:n[0],nz:n[1]};stones(W,.4,EAVES+.6,.7,ROUGH,(t,y)=>Math.abs(t)<3.6&&y>7||Math.abs(t)<5.1&&y<7.6||Math.abs(t)>4.4);for(let s of [-1,1])for(let [b,y1] of [[-.92,17],[-1.72,11.8]]){let [x,z]=g.at(s*5.7,b);stones({x,z,l:b<-1?1.5:2.3,nx:n[0],nz:n[1]},.2,y1-.6,1.1,ROUGH)}}
   for(let s of [-1,1]){for(let y of [4.6,8.4,12.2])box_('trim',g,s*5.7,-.55,y,2.6,.28,2.4,DRESSED);turned('trim',...q(s*5.7,.6),[[.5,18.2],[.4,18.8],[.5,18.9],[.03,20.6]],8,DRESSED);for(let y of [9,13.4])opening(...q(s*5.7,-.92),y,.34,1.9,...n,DRESSED,{round:'point',glass:false,dark:0x201a14,rim:.14})}

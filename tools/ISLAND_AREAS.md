@@ -1,0 +1,89 @@
+# Building an area of the island
+
+For whoever adds an area outside the older city: Hout Bay, Constantia, Kenilworth to Diep River, Table Mountain.
+World axes are metres east (x) and south (z) of 18.385 E, 33.916 S: `x = (lon - 18.385) * 92400`, `z = -(lat + 33.916) * 110920`.
+
+Start from `claude/victoria-road-179822308025247`, or from main once it is in there. It holds the island (PR 201) and the tools below.
+
+## Who has what
+
+The rings are in `ISLAND` in `tools/city.py`. They fit together without gaps or overlaps. If you need to move one, move the neighbour's
+line with it and tell that thread.
+
+| Area | Ring | Who |
+| --- | --- | --- |
+| Bakoven's south end, Victoria Road, Llandudno | `bakoven`, `victoria`, `llandudno` | coast thread |
+| The M5 north of z 8130 and the streets west of it | `east` | coast thread |
+| Hout Bay, harbour, Heights, Imizamo Yethu, Chapman's Peak Drive | `houtbay` | Hout Bay thread |
+| Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `constantia` | Constantia thread |
+| Kenilworth, Wynberg, Plumstead and Diep River, the M5 and Prince George Drive south of z 8130 | `kenilworth`, `wynberg`, `plumstead` | Wynberg thread |
+| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | add `tafelberg` for the road | Table Mountain thread |
+| Ground heights, sea, beaches, outline, Twelve Apostles and Constantiaberg as open ground | `tools/island.py`, `city/terrain.js` | coast thread |
+
+North of z 4300 by the campus is the Rhodes Memorial thread's. Everything north of z 5345 in Camps Bay is the Camps Bay thread's.
+
+## Where roads pass from one area to the next
+
+A street is cut at the ring, and the next area draws the rest from the same map data, so width and position match by themselves. Heights match
+because every area is levelled on the same grid. Check each seam by driving over it.
+
+* Victoria Road, coast to Hout Bay: z 10860 near x -3230, at Suikerbossie.
+* Hout Bay Main Road, Hout Bay to Constantia: x 1790 near z 10640. The circle at the Nek is Constantia's.
+* M3: Claremont has it to z 7462, Constantia from there. Streets that cross it change hands about 45 m east of it.
+* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9600, to Plumstead at z 10980.
+* M5: coast thread to Kenilworth at z 8130.
+
+## How the map ends
+
+The sea begins at `CUT` in `tools/island.py`. No street may run into the beach or the sea.
+
+* The coast road goes all along the edge: M5, Prince George Drive, De Waal Road, Allen Way, Roscommon Road, Bergvliet Road, Firgrove Way.
+  Leave out what branches off on the sea side, and end what crosses it at the coast road, as a plain T junction.
+* A freeway that would go on ends in a wide turning loop back to its other side. The M3 ends that way at Firgrove Way.
+* Chapman's Peak Drive ends at a viewpoint with a turning circle, about (-1217, 16346), before the shore.
+* Trains run to Diep River and turn back. The Cape Flats line is left out.
+* The map may move further south later, so keep what you leave out easy to add: cut it by a ring or a list, do not edit the tables.
+
+## Storing and loading
+
+`tools/city.py <area>` writes two things.
+
+* `city/<area>.js`: streets, paths and the ring. The page loads it at the start, so it must stay small.
+* `city/<area>/<i>_<j>.js`: squares of 500 m with buildings, trees, lamps, walls and paint. `city/city.js` loads the squares round the player
+  and drops them again. **Everything heavy belongs in there.** An iPhone runs out of memory otherwise.
+
+Things made by hand go in a file of their own, one per area, such as `city/houtbay-harbour.js`. Change what a square holds with a function in
+`CITY.local` (see `city/mountain.js`). For meshes that are always there set `userData.within`, the distance in metres beyond which they are not
+drawn (see `city/atlantic.js`), use instances, and halve the number when `CITY.small`.
+
+## The steps
+
+Unpack the open data first, so that nobody fetches it again. In `/mnt/project-files/island/sources/`: `island-sources.tgz` holds z 4880 to 18700
+for the whole width (Overture, building heights, elevation, canopy), `city4-north.tgz` holds z -2500 to 9100.
+
+    tar xzf island-sources.tgz -C /tmp           # gives /tmp/island
+    python tools/city.py houtbay                 # the squares, 20 s to a few minutes
+    python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
+    python tools/island.py                       # levels the ground along streets and lets the player go there
+    node tools/skyline.js                        # the far view, at the end
+
+Then add `<script src="city/houtbay.js"></script>` to `index.html` after `city/victoria.js`. It has to come after `city/rhodes.js`, which takes the last
+area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
+
+Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
+
+## Shared files
+
+* `city/island.js` is made from every area that exists. Never merge it by hand: take either side, then run `tools/island.py` again.
+* `city/tree-sites.js` has a line for each square. After a conflict run `tools/tree_sites.py --only <your areas>` again.
+* `index.html`: only your script lines. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
+* `tools/city.py`: add your names to `COAST`, `WILD` or `LATE` and special cases to the tables at the top, not to the code further down.
+* `city/land.js`, `city/start.js`, `city/terrain.js`, `tools/island.py`: ask the coast thread first.
+
+## Before it is ready
+
+* Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
+* Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
+* Compare the time to load and the slowest frame with main.
+* Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
+* Tell the thread "Walk round every place before merging". The owner decides what is merged.
