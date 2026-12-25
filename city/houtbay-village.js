@@ -181,26 +181,32 @@ const SEEN=[
  [-2212.4,14291.9,1,0xe9e6dc,0x4f7f6c,null,{look:'main',flat:false,high:3.4,shops:['Garden Cafe']}],
  [-2115.5,14449.7,1,0xe9e4d6,0x7a6a5c,null,{look:'house',flat:false,shops:false}],
  [-2682,12588,1,WHITE,0x6a6f72,null,{look:'church',flat:false,shops:false},'church']]
-const DRAWN=[[-2417,14032,mainstream],[-2403,14128,lowShops],[-2396,14170,twoGables],[-2337,14250,lace],[-2239,14363,yellow],[-2201,14387,p=>beachBlock(p,true)],[-2216,14406,p=>beachBlock(p,false)],[-2178,14429,corner],[-2127,14397,seattle],[-2147,14546,hotel]]
+const DRAWN=[[-2337.6,14178.5,p=>gatehouse(p)],[-2417,14032,mainstream],[-2403,14128,lowShops],[-2396,14170,twoGables],[-2337,14250,lace],[-2239,14363,yellow],[-2201,14387,p=>beachBlock(p,true)],[-2216,14406,p=>beachBlock(p,false)],[-2178,14429,corner],[-2127,14397,seattle],[-2147,14546,hotel]]
 const GONE=[[-2176,14414],[-2125.6,14507],[-2123.7,14523]] // the tiled roof of the corner restaurant, drawn with it, and a block that was pulled down for a building site
 // names on the wall: [text, x, z, the way it looks, height above the ground, width, height of the letters, ink, board]
 const NAMES=[['HOUT BAY MANOR',-2233,14099,-.848,.53,6.3,6,.5,'#3a3f45']]
 
 // ---------------------------------------------------------------- along the road
-// the east side of Main Road from the shops to the filling station, as [metres beyond the middle of the road, x, z]: stone holds
-// up the bank, a white wall with piers closes the flats
-const EAST=[[-2351,14131],[-2360.6,14131],[-2360,14146],[-2356.3,14164],[-2351.6,14177],[-2345,14190.6],[-2336,14203],[-2324,14217.6],[-2314.6,14227.6],[-2300,14242.4],[-2289,14252.3],[-2278,14261.8],[-2271.4,14267.6],[-2263.2,14269.2]]
+// the east side of Main Road. A bank of loose stones under tall bushes comes first, then white garden walls with a black rail
+// on them, up to a small gatehouse and round the drive of the flats, then walls of big stones that hold up the gardens
+const BANK=[[-2364.6,14100],[-2365.1,14113],[-2366.2,14127],[-2366.5,14137],[-2365.6,14149],[-2364.5,14157],[-2362.8,14164],[-2360.5,14171],[-2357.9,14177]]
+const HARBOUR_VIEW=[[-2354.4,14137.5],[-2357.4,14139.6],[-2357,14147],[-2355.2,14154],[-2354.6,14165.2],[-2350.8,14178.6],[-2344.2,14179.7]]
+const NEXT_DOOR=[[-2325.6,14184.9],[-2330,14186],[-2338.2,14188.8],[-2346.4,14188.5],[-2344.2,14192.2],[-2336,14203],[-2328.2,14211.8],[-2324.4,14215.6]]
+const STONES=[[-2335.4,14210,.35],[-2329.6,14215.2,.7],[-2324.4,14219.8,1.3],[-2314.6,14228.4,2.1],[-2300,14242.9,2],[-2289,14252.6,1.7],[-2278,14262.1,1.4],[-2271.4,14267.6,1.2],[-2263.2,14269.2,1.1]]
 const stoneWall=(a,b,h0,h1)=>{let n=Math.max(1,Math.ceil(K.span(a,b)/2.5));for(let i=0;i<n;i++){let p=K.mix(a,b,i/n),q=K.mix(a,b,(i+1)/n),h=h0+(h1-h0)*(i+.5)/n;K.strip(p,q,-.6,h,.55,C3(0xa98a6a),18,{u:i*2.5,seed:hash(a[0],i)});solid(...p,...q,.28,true)}}
-const LOCAL=[]
-EAST.slice(1).forEach((b,i)=>{let a=EAST[i],m=K.mix(a,b,.5),white=i>=4&&i<=7;LOCAL.push([...m,K.span(a,b)/2+6,()=>white?K.stretch(a,b,'wall',{h:1.95,col:0xeceae4,cap:0xf6f5f0,piers:5}):stoneWall(a,b,i<4?1.5:2.1-(i-8)*.22,i<4?1.5:2.1-(i-7)*.22)]);if(white)LOCAL.push([...b,1,()=>K.pillar(...b,2.15,0xeceae4,.42)])})
-// service roads with parked cars on both sides of the road by the beach, behind brick strips with trees. d runs along the road
-// towards the beach, o to the sea
-const S=CITY.kit([-2209.8,14335.8],[.677,.736]),TAR=0x6d6c6b,BRICKS=0xa98f7b
-const YARDS=[[16,88,-11.4,-8.2,BRICKS],[14,90,-18.2,-11.4,TAR],[16,88,-21.3,-18.2,BRICKS],[14,74,8.2,11,BRICKS],[12,76,11,17.4,TAR],[14,74,17.4,20.4,BRICKS],[-34,10,-26,-10.6,TAR]]
-for(let [d0,d1,o0,o1,c] of YARDS)for(let d=d0;d<d1-.1;d+=16){let e=Math.min(d1,d+16);LOCAL.push([...S.at((d+e)/2,(o0+o1)/2),hypot(e-d,o1-o0)/2+1,()=>S.pave(d,e,o0,o1,c,.018)])}
-const PARKED=[];for(let d=20;d<86;d+=5.6)PARKED.push([d,-12.6,0]);for(let d=17;d<72;d+=5.6)PARKED.push([d,12.3,0]);for(let d=-31;d<9;d+=2.7)PARKED.push([d,-23,1],[d,-13.4,1])
-for(let x=-2437;x<-2400;x+=2.7)PARKED.push([...S.back(x,14060.6),2]) // in front of Mainstream
-for(let z=14104;z<14152;z+=2.7)PARKED.push([...S.back(-2378.6,z),3]) // and of the shops south of it
+const LOCAL=[],pairs=(l,fn)=>l.slice(1).forEach((b,i)=>{let a=l[i];LOCAL.push([(a[0]+b[0])/2,(a[1]+b[1])/2,K.span(a,b)/2+3,()=>fn(a,b,i)])})
+pairs(BANK,(a,b,k)=>{let L=K.span(a,b),n=Math.ceil(L/1.1),[u,v]=[(b[0]-a[0])/L,(b[1]-a[1])/L],high=k<4?1.15:.5
+ for(let i=0;i<Math.ceil(L/2.4);i++){let p=K.mix(a,b,i/Math.ceil(L/2.4)),q=K.mix(a,b,(i+1)/Math.ceil(L/2.4)),y=(e,h)=>gnd(...e)+h,o=1.7,P=[p[0]-v*-o,p[1]+u*-o],Q=[q[0]-v*-o,q[1]+u*-o];face('trim',[[p[0],y(p,-.05),p[1]],[q[0],y(q,-.05),q[1]],[Q[0],y(Q,high),Q[1]],[P[0],y(P,high),P[1]]],[v*-.6,1,u*.6],0x8a7350,18);face('trim',[[P[0],y(P,high),P[1]],[Q[0],y(Q,high),Q[1]],[Q[0]+v*2.2,y(Q,-.1),Q[1]-u*2.2],[P[0]+v*2.2,y(P,-.1),P[1]-u*2.2]],[v*.6,1,u*-.6],0x6f7a3f,18)}
+ for(let i=0;i<n*(k<4?3:1);i++){let t=(i+hash(i,k))/(n*(k<4?3:1)),o=.15+1.3*hash(k,i),[x,z]=K.mix(a,b,t),s=.2+.24*hash(i,k+3),X=x+v*o,Z=z-u*o;level(gnd(X,Z)+high*o/1.7);turned('trim',X,Z,[[s*.9,-.15],[s,s*.35],[s*.6,s*.8],[0,s*.9]],6,[0xb79a7c,0x9c8069,0xc2ab8e,0x8b7a6c][i%4],18,6*hash(i,5))}
+ solid(a[0]+v*.6,a[1]-u*.6,b[0]+v*.6,b[1]-u*.6,.4,true)})
+pairs(HARBOUR_VIEW,(a,b)=>{K.stretch(a,b,'wall',{h:1.75,col:0xeceae4,cap:0xf6f5f0,step:4});K.stretch(a,b,'bars',{h:2.45,foot:0})})
+LOCAL.push([-2344.2,14179.7,2,()=>K.pillar(-2344.2,14179.7,2.3,0xeceae4,.5)],[-2347.6,14179.2,3,()=>{level(gnd(-2347.6,14180));let f=grid(-2347.6,14179.12,.986,.164);box_('trim',grid(-2347.6,14179.3,.986,.164),0,0,1.05,1.5,.75,.05,0x22352f);let g=grid(-2347.6,14179.36,-.986,-.164);words('HARBOUR VIEW',g,0,1.45,1.35,.24,'#f1efe6');words('46',g,0,1.2,.4,.2,'#f1efe6')}])
+// a black gate beside the gatehouse, and one across the drive
+LOCAL.push([-2342.4,14179.7,3,()=>K.stretch([-2344.2,14179.7],[-2340.7,14179.7],'gate',{h:1.7,type:17,col:0x1d2022})],[-2334.5,14183.8,5,()=>K.stretch([-2334.6,14180.4],[-2334.5,14187.5],'gate',{h:1.7,type:17,col:0x1d2022})])
+const gatehouse=p=>()=>{let f=grid(-2340.6,14180.4,1,0),P=(a,b,y)=>at3(f,a,b,y);level(gnd(-2337,14181.5)+.05);mass(f,0,6,-3.7,0,-1,2.5,0xeceae4,{top:null});hip(f,-.35,6.35,-4.05,.35,2.45,1.2,0x4a4f55,11);sash(f,3,.02,0,1,1,1.4,1.1,2,1,0x23282b,0xeceae4);sash(f,-.02,-1.9,-1,0,1,1,1.1,2,1,0x23282b,0xeceae4)}
+pairs(NEXT_DOOR,(a,b,k)=>K.stretch(a,b,'wall',{h:1.95,col:0xeceae4,cap:0xf6f5f0,piers:3.4}));NEXT_DOOR.forEach(p=>LOCAL.push([...p,1,()=>{K.pillar(...p,2.15,0xeceae4,.42);level(gnd(...p));turned('trim',...p,[[.3,2.2],[0,2.5]],4,0xf6f5f0,8,PI/4)}]))
+LOCAL.push([-2342,14187.4,5,()=>K.stretch([-2346.2,14187.5],[-2338.6,14187.8],'hedge',{h:1.7,t:1})],[-2323.6,14217.7,3,()=>K.stretch([-2324.4,14215.6],[-2323.1,14221],'bars',{h:1.8,col:0xe9e8e2})])
+pairs(STONES,(a,b)=>stoneWall(a,b,a[2],b[2]))
 // the pylon with the names of the shops, and the wide sign, at the way into Mainstream
 LOCAL.push([-2380.5,14057,4,()=>{let f=grid(-2380.5,14057,-.4,.916);level(gnd(-2380.5,14057)+.02);for(let a of [-.85,.85]){box_('trim',f,a,0,-1,.22,2.9,.22,0x6b3a2c)}stands(f,-.9,0,.15,.9,0);box_('trim',f,0,0,1.8,2,5.4,.3,0x2f4a55)
  for(let [i,t] of ['MAINSTREAM','SUPERMARKET','PHARMACY','BAKERY','BANK','CLOTHING'].entries())for(let s of [-1,1]){let [x,z]=f.at(0,s*.17),nx=-f.uz*s,nz=f.ux*s;words(t,grid(x,z,-nz,nx),0,6.5-i*.78,1.7,i?.34:.42,i?'#2c3b42':'#f4f3ee',i?0xe3e5e2:null)}}])
@@ -232,12 +238,11 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   for(let [X,Z,floors,wall,roof,plan,front_,type] of SEEN)if(near(x,z,X,Z,3)){b[0]=floors;b.wall=b.paint=wall;if(roof!==null)b.roof=roof;if(plan!==null)b.plan=plan;b.front={floors,wall,...front_};if(type)b[5]=type}}
  let crowd=[...BIG,...PINES,...MILKWOODS,ISLAND_PINE]
  if(data.trees)data.trees=data.trees.filter(t=>!crowd.some(q=>near(t[0],t[1],q[0],q[1],Math.max(4,q[3]*.42)))&&!near(t[0],t[1],...RING,9))
- if(data.walls)data.walls=data.walls.filter(w=>!EAST.slice(1).some((b,k)=>{let a=EAST[k],m=K.mix(a,b,.5);return near(w[0],w[1],...m,K.span(a,b)/2+5)}))
+ if(data.walls)data.walls=data.walls.filter(w=>![BANK,HARBOUR_VIEW,NEXT_DOOR,STONES].some(l=>l.slice(1).some((b,k)=>{let a=l[k];return near(w[0],w[1],(a[0]+b[0])/2,(a[1]+b[1])/2,K.span(a,b)/2+5)})))
  for(let q of BIG)if(mine(q[0],q[1]))(data.trees??=[]).push([q[0],q[1],q.kind,q[2],q[3]])
  for(let [x,z,h,w] of PINES)if(mine(x,z))(data.trees??=[]).push([x,z,z<13800?CITY.kinds.OPEN:CITY.kinds.PINE,h,w])
  for(let [x,z,h,w] of MILKWOODS)if(mine(x,z))(data.trees??=[]).push([x,z,CITY.kinds.BENT,h,w])
  if(mine(...ISLAND_PINE))(data.trees??=[]).push([ISLAND_PINE[0],ISLAND_PINE[1],CITY.kinds.SLIM,ISLAND_PINE[2],ISLAND_PINE[3]])
- let turn=Math.atan2(.677,.736);for(let [d,o,k] of PARKED){let [x,z]=S.at(d,o);if(mine(x,z))(data.cars??=[]).push([x,z,k===0?turn+(o>0?PI:0):k===1?turn+PI/2*(hash(x,z)<.7?1:-1):k===2?(hash(x,z)<.7?PI:0):-PI/2,true])}
  for(let q of LOCAL)if(mine(q[0],q[1]))(data.local??=[]).push(q)
  for(let [text,x,z,nx,nz,y,w,h,ink,back] of NAMES)if(mine(x,z))(data.local??=[]).push([x,z,250,()=>{level(gnd(x+nx,z+nz));words(text,grid(x+nx*.12,z+nz*.12,-nz,nx),0,y,w,h,ink,back||null)}])})
 }

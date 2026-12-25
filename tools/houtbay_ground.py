@@ -1,9 +1,11 @@
 """The ground along Main Road in Hout Bay, from the circle to the Chapmans Peak Hotel: car parks, kerb islands, forecourts and
-verges. The open map only has the streets. The shapes were measured by eye on aerial pictures and Street View, which were looked at only,
-so expect them to be out by up to a metre. tools/city.py does not read them yet: that is the next step.
+verges, for tools/city.py. The open map only has the streets. The shapes were measured by eye on aerial pictures and on Street View
+of October 2026, which were looked at only, so expect them to be out by up to a metre.
 
-TAR joins the streets and gets a kerb round it. ISLANDS are cut out of the tar, with a kerb too. OVER lies on top of the rule's
-brick pavements. Kinds of ground: 0 tar, 1 brick pavement, 2 red brick, 3 pale paving, 4 worn tar, 7 lawn, 8 rough grass.
+TAR joins the streets and gets a kerb round it, and nothing is put up on it. ISLANDS are cut out of the tar, with a kerb too, and no
+line is painted across them. OVER lies on top of the rule's brick pavements. DRAINS are strips of concrete level with the tar. FLUSH
+says where there is no kerb, because the tar runs on into brick that is driven on, or into the next car park.
+Kinds of ground: 0 tar, 1 brick pavement, 2 red brick, 3 pale paving, 4 worn tar, 7 lawn, 8 rough grass, 14 concrete.
 """
 from shapely.geometry import LineString, Polygon
 
@@ -12,6 +14,7 @@ TAR = {
     'parking lane by the gables': [(-2375, 14141.5), (-2378.2, 14142.6), (-2380.1, 14145.4), (-2379.7, 14151.5), (-2378.6, 14158), (-2377.2, 14164.2), (-2375, 14172), (-2372.6, 14179.5), (-2371.2, 14181.6), (-2366, 14181.6), (-2371, 14168), (-2374, 14155)],
     'drive on the east side': [(-2360.5, 14176), (-2358.1, 14179.2), (-2355, 14180), (-2346, 14180.2), (-2338.5, 14181.5), (-2338.5, 14187.6), (-2346.5, 14187.2), (-2349.8, 14187.8), (-2351.6, 14189.6), (-2352, 14192.2), (-2351.4, 14195), (-2356, 14196), (-2360, 14186)],
     'Dorman Place': [(-2361.5, 14190.5), (-2367, 14194.6), (-2371, 14198), (-2375, 14200.2), (-2376, 14206.5), (-2371.5, 14206), (-2366.5, 14204.4), (-2361.6, 14203), (-2358.6, 14203.4), (-2355.6, 14206.3), (-2352, 14203)],
+    'parking lane by the house with iron lace': [(-2338, 14225.4), (-2339.2, 14228), (-2338.4, 14229.8), (-2334.6, 14234.8), (-2330.4, 14239.8), (-2328, 14243), (-2324.6, 14246.2), (-2319.6, 14246.8), (-2315, 14247), (-2334, 14227)],
     'first way into the filling station': [(-2292, 14270.8), (-2296.3, 14275.5), (-2287.9, 14284.4), (-2285.5, 14282.9), (-2281.5, 14281.4), (-2279.3, 14280.8), (-2274, 14278), (-2288, 14266)],
     'second way in': [(-2270.6, 14289.3), (-2272.2, 14292.2), (-2275.5, 14295.3), (-2270.3, 14300.2), (-2265.7, 14304.5), (-2263, 14302), (-2259.8, 14300.6), (-2257.5, 14301), (-2252, 14297), (-2266, 14285)],
     'corner of Beach Crescent': [(-2252, 14306.5), (-2247.2, 14311.3), (-2245.5, 14315), (-2246.2, 14318.6), (-2249, 14322.6), (-2255, 14325), (-2256, 14331), (-2245, 14330.4), (-2236, 14329.4), (-2229, 14329.2), (-2225.5, 14330), (-2221.2, 14333.2), (-2216, 14328), (-2235, 14312)],
@@ -31,6 +34,7 @@ TAR = {
 ISLANDS = [  # the kind of ground on it, and its outline
     (4, LineString([(-2376.0, 14103.6), (-2376.8, 14108), (-2377.6, 14114), (-2378.15, 14120), (-2378.45, 14126), (-2378.55, 14131.5)]).buffer(.55, quad_segs=3)),  # in front of the Woodcutters Arms
     (2, Polygon([(-2374.6, 14066.6), (-2374.8, 14069.4), (-2378, 14068.8), (-2382.4, 14067.4), (-2382.4, 14066.4), (-2378, 14066.2)])),  # between the ways in and out of Mainstream
+    (3, Polygon([(-2350.9, 14183.3), (-2350.2, 14182.8), (-2348.3, 14182.8), (-2347.6, 14183.4), (-2348.3, 14183.9), (-2350.2, 14183.9)])),  # in the drive on the east side
     (4, LineString([(-2361.2, 14042), (-2361.7, 14050), (-2362.6, 14060), (-2363.2, 14067.5)]).buffer(.35, quad_segs=2)),
     (3, Polygon([(-2368.4, 13941), (-2368.1, 13938), (-2367.4, 13933.6), (-2366.6, 13932.7), (-2365.8, 13933.3), (-2363.8, 13940.4), (-2364.3, 13941.5), (-2367.8, 13941.6)])),  # round the circle: north,
     (3, Polygon([(-2347.9, 13960), (-2348.1, 13958.3), (-2347.6, 13957), (-2341.8, 13957.7), (-2341.6, 13958.8)])),  # east,
@@ -64,7 +68,24 @@ OVER = [
     (4, [(-2137.6, 14412.4), (-2134, 14412.6), (-2130.3, 14411.6), (-2126, 14409.5), (-2118, 14404), (-2112, 14398), (-2109.5, 14402), (-2110, 14415), (-2113, 14421), (-2121, 14422.5), (-2128, 14418), (-2135, 14418)]),
     (3, [(-2168, 14540.5), (-2166, 14542), (-2165.4, 14552.4), (-2166, 14581), (-2171.5, 14581), (-2183.6, 14577.5), (-2181, 14571.5), (-2173, 14552)]),  # the forecourt south of the hotel
     (8, [(-2168.5, 14489), (-2165.6, 14487.4), (-2162, 14488), (-2158.6, 14490), (-2157, 14493), (-2157.6, 14496), (-2164.5, 14511), (-2175.5, 14533.5), (-2186, 14556), (-2196, 14551), (-2190.5, 14544), (-2185, 14537), (-2178, 14528), (-2174.5, 14518), (-2173, 14508), (-2171.5, 14499), (-2170.5, 14493)]),
+    (4, [(-2157.6, 14496), (-2164.5, 14511), (-2175.5, 14533.5), (-2186, 14556), (-2196, 14586), (-2192, 14588), (-2182, 14556), (-2171, 14533), (-2160, 14511), (-2154, 14497)]),  # the footpath on the side of the sea
+    (8, [(-2186, 14556), (-2196, 14586), (-2201, 14585), (-2196, 14570), (-2191, 14555)]),
     (2, [(-2388.6, 14008), (-2386, 14006.2), (-2379.3, 14011), (-2378, 14016), (-2376.3, 14024), (-2379.6, 14033.6), (-2394, 14034)]),
     (2, [(-2352.6, 14042.3), (-2350.2, 14042.3), (-2350.3, 14051), (-2350.9, 14054.2), (-2353.8, 14054.2)]),
 ]
+DRAINS = [(14, LineString(p).buffer(.3, cap_style='flat')) for p in (
+    [(-2375.2, 14097), (-2375.9, 14102.8)], [(-2378, 14132.4), (-2377.5, 14139.7), (-2377.2, 14149.6), (-2376.1, 14156.6), (-2374.5, 14164.2), (-2373, 14169.8), (-2370.1, 14179.5)],  # along the lane with parked cars
+    [(-2336.6, 14228.4), (-2326.5, 14239), (-2317.6, 14248.1)],  # before the house with iron lace
+    [(-2297, 14266.9), (-2254, 14304)],  # the filling station
+    [(-2216.6, 14336), (-2171.2, 14384.8), (-2165.1, 14391.4)],  # the beach shops
+    [(-2151.2, 14394.8), (-2147.5, 14398.6), (-2144.2, 14403), (-2142.2, 14406.4), (-2140.6, 14409.6)],  # the dark brick shops
+    [(-2130.2, 14446.8), (-2130.2, 14450), (-2130.7, 14459.5), (-2132.1, 14468), (-2134.3, 14474), (-2139, 14484.8), (-2141.8, 14490.5), (-2148.4, 14503.2), (-2151.3, 14508.4), (-2159.8, 14525.8), (-2167, 14538.6)],  # and the bays up to the hotel
+)]
+FLUSH = [LineString(p).buffer(.45) for p in (
+    [(-2375, 14200.2), (-2376, 14206.5)],  # Dorman Place turns into brick
+    [(-2296.3, 14275.5), (-2287.9, 14284.4)], [(-2275.5, 14295.3), (-2265.7, 14304.5)],  # the filling station
+    [(-2142.4, 14383.5), (-2142.6, 14387)],  # the drive behind the restaurant
+    [(-2441, 14069.6), (-2441, 14060.8)],  # the yard behind Mainstream
+    [(-2199, 14546), (-2196, 14551), (-2191, 14544.6)],  # the car park at the beach
+)]
 TAR, OVER = [Polygon(p).buffer(0) for p in TAR.values()], [(k, Polygon(p).buffer(0)) for k, p in OVER]
