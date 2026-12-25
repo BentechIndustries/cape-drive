@@ -1,0 +1,184 @@
+"""The rivers and streams of the map: open channels cut into the ground, with a bridge wherever a street or path crosses.
+
+    python tools/rivers.py
+
+Writes city/rivers.js, which city/water.js draws, and takes the channels out of the ground of the
+squares. The courses are OpenStreetMap's, from the same Overture files as tools/city.py. How wide and deep each stretch is,
+and whether it runs between walls or grass banks, is judged from aerial pictures and street photographs (REACHES).
+Run it after `tools/city.py <area>` and before `tools/city.py join`, which lays the valleys along the same courses.
+"""
+import json, math, os, sys
+import numpy as np, shapely
+from shapely import LineString, Point, Polygon, STRtree, box
+from shapely.ops import substring
+
+STEP = 5  # metres between two cross-sections
+GRASS, WALL, WEIRS, PARK_STEP = 0, 1, 2, 2.5
+# (name or None, box it applies in, width of the water, depth below the banks, kind). The first that fits counts.
+REACHES = [
+    ('Liesbeeck River', box(6290, 7060, 6500, 7200), 5.6, 1.7, WEIRS),  # through Paradise Park, between walls and over low weirs
+    ('Liesbeeck River', box(4000, 7060, 6330, 8200), 3.6, 1.3, GRASS),  # Bishopscourt
+    ('Liesbeeck River', box(6400, 6120, 7480, 7150), 4.6, 1.6, GRASS),  # Newlands
+    ('Liesbeeck River', box(7400, 5030, 8000, 6170), 5, 1.9, GRASS),
+    ('Liesbeeck River', box(7800, 4230, 8400, 5070), 6, 2, WALL),  # the canal along Liesbeek Parkway
+    ('Liesbeeck River', box(8300, 3530, 8600, 4250), 7, 2, WALL),
+    ('Liesbeeck River', box(8450, 3055, 8650, 3545), 11, 1.9, WALL),  # beside Gloucester Road
+    ('Liesbeeck River', box(8350, 2200, 8650, 3070), 9, 1.8, GRASS),  # the wetland at Observatory
+    ('Liesbeeck River', None, 12, 1.6, GRASS), ('Liesbeeck Canal', None, 14, 1.7, GRASS),
+    ('Salt River', None, 30, 1.8, WALL), ('Black River', box(8600, 1500, 9700, 3500), 30, 1.8, GRASS), ('Black River', None, 4, 1.6, WALL),
+    ('Blinkwater', None, 1.8, 1.2, GRASS), ('Newlands Stream', None, 1.6, 1.2, GRASS), ('Camps Bay Stream', None, 1.6, 1.2, GRASS),
+    (None, box(6000, 100, 8400, 1300), 3.4, 1.4, WALL),  # storm drains between the railway and the freeway
+    (None, None, 1.3, 1, GRASS)]
+BURIED = 100  # a longer tunnel than this shows nothing. A shorter one is a culvert that the water is seen to run into
+# Paradise Park: OpenStreetMap has the lawn north of the river. The bank on the other side and the paths are drawn from aerial pictures
+PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 7112), (6476, 7112), (6478, 7124), (6440, 7142), (6412, 7150), (6381, 7159), (6361, 7143)]
+PARK_PATHS = [(5, 2.2, [(6384, 7100), (6395, 7112)]), (5, 2.4, [(6340, 7133), (6349, 7125), (6361, 7119), (6374, 7111), (6385, 7101), (6390, 7096), (6392, 7086), (6388, 7078)]), (6, 3, [(6394, 7111), (6401, 7106), (6410, 7103.5), (6419, 7105), (6428, 7112), (6437, 7120), (6446, 7124)])]
+PARK_BRIDGE = [(6385, 7101), (6394, 7111)]
+
+
+def courses(gp, world, shape):
+    """Every open stretch as (name, kind, width, depth, line running downstream, its culverts)."""
+    from city import lines
+    groups = {}
+    for x in gp.fetch('base', 'water'):
+        if x['subtype'] not in ('stream', 'river', 'canal') or 'String' not in x['g']['type']: continue
+        tags = dict(x.get('source_tags') or []); l = world(shape(x['g'])); hidden = tags.get('tunnel') in ('yes', 'culvert')
+        if x['class'] == 'canal' and l.bounds[1] < 0 or hidden and l.length > BURIED: continue
+        groups.setdefault((x.get('names') or {}).get('primary'), []).append((l, hidden))
+    out = []
+    for name, parts in groups.items():
+        culverts = shapely.union_all([l.buffer(9, cap_style='flat') for l, hidden in parts if hidden] or [Polygon()])
+        for l in lines(shapely.line_merge(shapely.multilinestrings([l for l, _ in parts]), directed=True)):
+            if l.length < 12: continue
+            cuts = [0, l.length]; kinds = []
+            at = lambda s: next(r for r in REACHES if r[0] in (None, name) and (r[1] is None or r[1].contains(l.interpolate(s))))
+            kinds = [at(s) for s in np.arange(0, l.length, 2)]; start = 0
+            for i in range(1, len(kinds) + 1):  # one row for each stretch of the same make, meeting at a shared end
+                if i == len(kinds) or kinds[i] is not kinds[start]:
+                    end = l.length if i == len(kinds) else i * 2
+                    _, _, w, d, kind = kinds[start]; out.append((name or '', kind, w, d, substring(l, start * 2, end), culverts)); start = i
+    return out
+
+
+def valley(H, rows, X, Z, sample, zone):
+    """The 30 m height model smears the bed of a small river, so that it seems to run uphill in places. Here the ground along
+    each course is brought to a level that only falls, and the land beside it follows, less and less up to 60 m away. `zone` is the part of the country that the game shows."""
+    H = H.copy(); near = {}; zone = zone.buffer(60); shapely.prepare(zone)
+    for name, kind, w, d, l, _ in rows:
+        s = np.arange(0, l.length, 8); q = shapely.get_coordinates(l.interpolate(s)); g = np.array([sample(H, *p) for p in q])
+        level = -_rising(-g)
+        for (x, z), c in zip(q, np.clip(level - g, -4, 4)):
+            if not zone.contains(Point(x, z)): continue
+            i, j = round((x - X[0, 0]) / 14), round((z - Z[0, 0]) / 14)
+            for a in range(max(0, i - 5), min(H.shape[1], i + 6)):
+                for b in range(max(0, j - 5), min(H.shape[0], j + 6)):
+                    t = np.clip((math.hypot(X[b, a] - x, Z[b, a] - z) - 14) / 46, 0, 1); k = math.exp(-((X[b, a] - x) ** 2 + (Z[b, a] - z) ** 2) / 300) + 1e-9
+                    e = near.setdefault((b, a), [0, 0, 1]); e[0] += k * c; e[1] += k; e[2] = min(e[2], t * t * (3 - 2 * t))
+    for (b, a), (c, k, t) in near.items(): H[b, a] += c / k * (1 - t)
+    print('valleys', len(near), 'grid points, moved', round(min(e[0] / e[1] for e in near.values()), 1), 'to', round(max(e[0] / e[1] for e in near.values()), 1), 'm')
+    return H
+
+
+def _rising(y):
+    """The closest row of numbers that never falls."""
+    out = []
+    for v in y:
+        out.append([v, 1])
+        while len(out) > 1 and out[-2][0] > out[-1][0]: b, m = out.pop(); a, n = out.pop(); out.append([(a * n + b * m) / (n + m), n + m])
+    return np.concatenate([[v] * n for v, n in out])
+
+
+def main():
+    import city
+    from city import AREAS, OUT, gp, lines, pts, polys, rails, shape, world
+    areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS]
+    scene = shapely.union_all([Polygon(p).buffer(0) for a in areas for p in a['scene']]).buffer(-1)
+    folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles']}; tiles = {}
+    for k, f in folder.items():
+        text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]
+    homes = [Polygon(b[2]).buffer(0) for t in tiles.values() for b in t[2]['B'] if len(b[2]) > 2 and b[5] != 'roof']; ht = STRtree(homes)
+    pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
+    streets = [LineString(p).buffer(w / 2 + pave(w) - .05, cap_style='flat') for a in areas for _, w, p, *_ in a['R'] if len(p) > 1]
+    tracks = [{**x, 'w': world(shape(x['g']))} for x in gp.fetch('transportation', 'segment') if x['subtype'] == 'rail']
+    streets += [l.buffer(3.4, cap_style='flat') for l in rails({'segment': tracks})]
+    road = shapely.union_all(streets); shapely.prepare(road); edge = STRtree([l for p in polys(road) for r in (p.exterior, *p.interiors) for a, b in zip(r.coords, r.coords[1:]) for l in [LineString([a, b])]])
+    paths = [LineString(p) for a in areas for _, w, p in a['P'] if len(p) > 1] + [LineString(PARK_BRIDGE)]; pt = STRtree(paths)
+
+    rows, holes, lids, sides, stat = [], [], [], [], [0, 0, 0]
+    for name, kind, w, depth, whole, culverts in courses(gp, world, shape):
+        for l in lines(whole.intersection(scene)):
+            if l.length < 12: continue
+            half, step = w / 2, PARK_STEP if kind == WEIRS else STEP; n = max(2, round(l.length / step)); P, left, right = [], [], []
+            for i in range(n + 1):
+                s = l.length * i / n; q, a, b = l.interpolate(s), l.interpolate(max(0, s - 2)), l.interpolate(min(l.length, s + 2)); L = math.dist(a.coords[0], b.coords[0]) or 1
+                nx, nz = -(b.y - a.y) / L, (b.x - a.x) / L; reach = []; inside = road.contains(q)
+                for e in (1, -1):  # the bank is as wide as a house or a street beside it lets it be
+                    most = half + (.35 if kind else 1.5 * depth); ray = LineString([q, (q.x + e * nx * (most + .4), q.y + e * nz * (most + .4))])
+                    stop = [q.distance(homes[k].intersection(ray)) for k in ht.query(ray, predicate='intersects')]
+                    if not inside: stop += [q.distance(edge.geometries[k].intersection(ray)) for k in edge.query(ray, predicate='intersects')]
+                    m = max(.9, min([most, *[d - .3 for d in stop if d > 1]])); reach.append(round(m, 1))
+                P.append([round(q.x, 1), round(q.y, 1), round(min(half, *[r - .3 for r in reach]), 1), *reach])
+                left.append((q.x + nx * reach[0], q.y + nz * reach[0])); right.append((q.x - nx * reach[1], q.y - nz * reach[1]))
+            hole = shapely.union_all([Polygon([left[i], left[i + 1], right[i + 1], right[i]]).buffer(.01) for i in range(n) if Polygon([left[i], left[i + 1], right[i + 1], right[i]]).is_valid] ).buffer(0)
+            near = [homes[k] for k in ht.query(l, predicate='intersects')]
+            if hole.difference(shapely.union_all([road, culverts])).area < 12: continue  # under a street all the way
+            foot = [paths[k].intersection(l.buffer(w)).buffer(1.1, cap_style='flat') for k in pt.query(l, predicate='intersects')]
+            foot = [p for p in foot if p.length and paths]
+            walk = shapely.union_all(foot or [Polygon()]); hard = shapely.union_all([road.intersection(l.buffer(40)), culverts, *[h.buffer(.2) for h in near]])
+            for solid, how in ((hard, 0), (walk.difference(hard), 1)):
+                for p in polys(hole.intersection(solid)):
+                    if p.area < .3: continue
+                    lids.append([how, pts(p.simplify(.05).exterior.coords)[:-1]]); stat[how] += 1
+                    for r in lines(p.boundary.intersection(hole.buffer(-.02)).simplify(.05)):  # the free sides, where the ground ends in the air
+                        if r.length > .5: sides.append([how if p.area > 6 else 2, pts(r.coords)])
+            holes.append(hole.difference(shapely.union_all([hard, walk]))); rows.append([name, kind, depth, P]); stat[2] += l.length
+    gone = shapely.union_all(holes); shapely.prepare(gone)
+    print(len(rows), 'stretches', round(stat[2] / 1000, 1), 'km, bridges and culverts', stat[0], 'footbridges', stat[1])
+
+    # the ground of the squares --------------------------------------------
+    old = shapely.union_all([world(shape(x['g'])).buffer(0) for x in gp.fetch('base', 'water') if 'Polygon' in x['g']['type'] and x['subtype'] in ('river', 'water') and x['class'] in ('river', 'water') and world(shape(x['g'])).intersects(gone) and world(shape(x['g'])).area < 3e5])
+    park = shapely.union_all([Polygon(PARK_SOUTH), *[world(shape(x['g'])).buffer(0) for x in gp.fetch('base', 'land_use') if (x.get('names') or {}).get('primary') == 'Paradise Park']]).buffer(.3).difference(road)
+    ways = [(k, LineString(p).buffer(w / 2, quad_segs=3)) for k, w, p in PARK_PATHS]; lanes = shapely.union_all([g for _, g in ways])
+    paint = [(k, g.intersection(park)) for k, g in ways] + [(7, park.difference(lanes))]
+    wide = gone.buffer(1.2); shapely.prepare(wide); changed = moved = 0
+    for (name, i, j), t in tiles.items():
+        cell = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500); data = t[2]
+        if not cell.intersects(gone.buffer(5)): continue
+        here = gone.intersection(cell); extra = [(k, g.intersection(cell)) for k, g in paint] if name == 'south' and cell.intersects(park) else []
+        wet = old.intersection(cell).difference(here); cut = shapely.union_all([here, *[g for _, g in extra]]); shapely.prepare(cut); more = {}
+        for k, layer in enumerate(data['ground']):
+            if not layer[1]: continue
+            T = np.array(layer[0], float).reshape(-1, 2)[layer[1]].reshape(-1, 3, 2) / 10; tri = shapely.polygons(T)
+            region = shapely.union_all([cut, wet]) if k == 11 else cut; hit = shapely.intersects(tri, region)
+            if not hit.any(): continue
+            body = gp.snap(shapely.union_all(tri[hit], grid_size=.1))
+            if k == 11: more.setdefault(8, []).append(body.intersection(wet))  # what the older map drew as a pond becomes the bank
+            t[4] = True; layer[:] = gp.packed([round(float(v), 1) for q in T[~hit] for c in q for v in c] + gp.tris(body.difference(region, grid_size=.1)))
+        own = Polygon(next(a for a in areas if a['name'] == name)['scene'][0]).buffer(0)
+        for k, g in extra: more.setdefault(k, []).append(g.difference(here).intersection(own))
+        for k, gs in more.items():
+            layer = data['ground'][k]; flat = [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
+            layer[:] = gp.packed(flat + gp.tris(shapely.union_all(gs)))
+        data['curbs'] = [pts(l.coords) for p in data.get('curbs', []) for l in lines(LineString(p).difference(gone)) if l.length > .5]
+        for k in ('lamps', 'cars', 'marks', 'signs', 'walls', 'signals', 'things'):
+            if k in data: data[k] = [r for r in data[k] if not wide.contains(Point(r[:2]))]
+        if 'walls' in data: data['walls'] = [r for r in data['walls'] if not park.contains(Point(r[:2]))]
+        data['B'] = [b for b in data['B'] if not (b[1] < 40 and Polygon(PARK_SOUTH).contains(Point(b[2][0])))]  # shapes that Google took for buildings under the trees
+        trees = []
+        for r in data.get('trees', []):  # crowns hang over the water, trunks stand on the bank
+            p = Point(r[:2])
+            if wide.contains(p):
+                q = shapely.ops.nearest_points(wide.boundary, p)[0]
+                if road.contains(q) or q.distance(p) > 7 or len(ht.query(q.buffer(.6), predicate='intersects')) or not cell.contains(q): continue
+                r = [round(q.x, 1), round(q.y, 1), *r[2:]]; moved += 1
+            if not lanes.buffer(.7).contains(Point(r[:2])): trees.append(r)
+        if 'trees' in data: data['trees'] = trees
+        t[4] = True
+    for f, head, data, tail, dirty in tiles.values():
+        if dirty: changed += 1; open(f, 'w', encoding='utf8').write(head + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + tail)
+    body = 'CITY.rivers=' + json.dumps(dict(rows=rows, lids=lids, sides=sides), separators=(',', ':'), ensure_ascii=False) + '\n'
+    open(f'{OUT}/rivers.js', 'w', encoding='utf8').write(body)
+    print(changed, 'squares changed,', moved, 'trees moved to the bank, rivers.js', len(body) // 1000, 'kB')
+
+
+if __name__ == '__main__': main()

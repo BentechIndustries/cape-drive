@@ -36,7 +36,8 @@ function lid(p,y,col,type=10,kind='shell',down=false){
  let s=store(kind,...middle(p)),k=seed()
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>p[i]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(up===down)q.reverse()
   quad(s,q.map(([x,z])=>[x,y,z]),[0,down?-1:1,0],C3(col),q,NOWIN,[type,k,0,0])}}
-function rim(p,y,h,col,accent=col){let q=turned(p),[x,z]=middle(p);parapetRing(store('shell',x,z),store('trim',x,z),q,-1,y,h,C3(col),C3(accent),.4)}
+// a few centimetres up or down, so that the rims of towers that touch don't lie in one plane
+function rim(p,y,h,col,accent=col){let q=turned(p),[x,z]=middle(p);parapetRing(store('shell',x,z),store('trim',x,z),q,-1,y,h+.12*hash(x*7,z),C3(col),C3(accent),.4)}
 // a storey-high mass: walls, a flat roof and a low wall round it
 function mass(p,y0,y1,look,{roof=0xa9a79f,edge=.9,rimCol=look.frame,...more}={}){walls(p,y0,y1,look,more);lid(p,y1,roof);if(edge)rim(p,y1,edge,rimCol)}
 const slab=(g,u0,u1,v0,v1,y,h,col,type=13,kind='trim')=>{let [x,z]=g.at((u0+u1)/2,(v0+v1)/2);block(store(kind,x,z),x,z,y,h,u1-u0,v1-v0,...F,C3(col),type,.3)}
@@ -68,7 +69,7 @@ function tower(p,{h,look,foot=4.6,base=glass(0x2b3438,0x55595a,{w:2.6,m:.06,fh:4
 function vault(g,u0,u1,v0,v1,y,rise,col,ends=col,n=8,over=.6){
  let up=t=>y+rise*4*t*(1-t),s=store('shell',...g.at((u0+u1)/2,(v0+v1)/2)),A=v0-over,B=v1+over,P=(u,v,Y)=>{let [x,z]=g.at(u,v);return [x,Y,z]}
  for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,p=u0+(u1-u0)*a,q=u0+(u1-u0)*b;roofSlope(s,[P(p,A,up(a)),P(p,B,up(a)),P(q,B,up(b)),P(q,A,up(b))],C3(col),13,.3)
-  for(let [v,k] of [[v0,-1],[v1,1]]){let Q=[P(p,v,y-.05),P(q,v,y-.05),P(q,v,up(b)),P(p,v,up(a))];if(k>0){Q=[Q[1],Q[0],Q[3],Q[2]]}quad(s,Q,[F[0]*k,0,F[1]*k],C3(ends),[[p,5],[q,5],[q,8],[p,8]],NOWIN,[13,.3,0,0])}}}
+  for(let [v,k] of [[v0,-1],[v1,1]]){let Q=[P(p,v,y),P(q,v,y),P(q,v,up(b)),P(p,v,up(a))];if(k>0){Q=[Q[1],Q[0],Q[3],Q[2]]}quad(s,Q,[F[0]*k,0,F[1]*k],C3(ends),[[p,5],[q,5],[q,8],[p,8]],NOWIN,[13,.3,0,0])}}}
 // a pitched roof over a rectangle, with its ridge along u
 function gable(g,u0,u1,v0,v1,y,rise,col,type=21,ends=0xcfcdc6){
  let P=(u,v,Y)=>{let [x,z]=g.at(u,v);return [x,Y,z]},m=(v0+v1)/2,o=.4,s=store('shell',...g.at((u0+u1)/2,m)),d=rise*o/((v1-v0)/2)
@@ -108,20 +109,20 @@ site('bowl',3866,-29,g=>{
   mass(p,0,64,hotel,{roof:0xb4b6b4,edge:1.4,rimCol:0xd4d7d6});walls(p,-2,0,plain(0x6e7478));mass(R(-98,-80,-44,30),64,68,plain(0xb9bfc1,21),{edge:0});slab(g,-101.6,-76.4,31,36.6,0,70,0x7f949d,13,'shell')
   for(let v of [-20,8])slab(g,-101.4,-100.9,v-.5,v+.5,0,64,0xc7ced0,13,'shell');slab(g,-77,-70,-12,6,4.2,.4,WHITE)}],
  [R(-77,176,-14.5,-6.5),19,0xe9e8e3,p=>{ // the gallery
-  walls(p,-2,18.4,front);lid(p,19,0xf0efeb,13);for(let [a,b] of [[-15.6,-13.9],[-7.1,-5.4]])slab(g,-77,177,a,b,18,1.1,0xeeeeea,13,'shell');lid(R(-77,176,-14.5,-6.5),18,0x9aa0a0,13,'shell',true)}],
+  walls(p,-2,18.4,front);lid(p,19,0xf0efeb,13);for(let [a,b] of [[-15.6,-13.9],[-7.1,-5.4]])slab(g,-77,177,a,b,18,1.1,0xeeeeea,13,'shell');lid(R(-77,176,-14.5,-6.5),18.05,0x9aa0a0,13,'shell',true)}],
  [R(-73,147,-49,-14.5),16.5,0xe9e8e3,p=>{ // the row along Walter Sisulu Avenue: four white roofs with dark glass strips between
-  walls(p,-2,15,front);let n=4,w=220/n;for(let i=0;i<n;i++){let a=-73+i*w;for(let [k,b] of [[.02,.3],[.33,.56],[.59,.8]])slab(g,a+k*w,a+b*w,-50.4,-14.6,14.9+(k<.1?.5:0),.7,0xeeeeea,13,'shell');slab(g,a+.8*w,a+1.02*w,-49,-15,14.6,.5,0x4b555a,13,'shell');for(let k=0;k<6;k++)slab(g,a+(.815+.034*k)*w,a+(.825+.034*k)*w,-49.6,-15,15,.45,0xe5e6e2,13,'shell')}
+  walls(p,-2,15,front);let n=4,w=220/n;for(let i=0;i<n;i++){let a=-73+i*w;for(let [k,b] of [[.02,.3],[.33,.56],[.59,.8]])slab(g,a+k*w,a+b*w,-50.4,-14.6,14.9+(k<.1?.5:0),.7,0xeeeeea,13,'shell');slab(g,a+.8*w,a+1.02*w,-49.06,-15,14.6,.5,0x4b555a,13,'shell');for(let k=0;k<6;k++)slab(g,a+(.815+.034*k)*w,a+(.825+.034*k)*w,-49.6,-15,15,.45,0xe5e6e2,13,'shell')}
   slab(g,-73,147,-54,-49,5.2,.35,0xe2e2dc,13,'shell');for(let u=-70;u<146;u+=9)post(g,u,-53.4,0,5.2,.3,0xd6d7d3);for(let u=-73;u<=147;u+=11)slab(g,u-.25,u+.25,-50.2,-49,0,15.4,0xe6e6e1,13,'shell')
   // doors under the canopy
   for(let u of [-40,15,70,125])slab(g,u-3,u+3,-49.3,-49,0,2.9,0x37454c)}],
  ...[[-15,20,59],[20,52,63],[52,84,67],[84,116,69],[116,148.5,72]].map(([a,b,e],i)=>[R(a,b,-6.5,e),17,0xe9e8e3,p=>{ // exhibition halls
-  walls(p,-2,13.4,windows(0xb8b9b4,{type:8}),{});walls(p,0,4,plain(0x8e8f8a),{skip:k=>k.n[0]*F[0]+k.n[1]*F[1]<.9});vault(g,a,b,-6.5,e,13.4,4.2,0xf0efec,0xd9dad5)
+  walls(p,-2,13.4,windows(0xb8b9b4,{type:8}),{});walls(inset(p,-.06),0,4,plain(0x8e8f8a),{skip:k=>k.n[0]*F[0]+k.n[1]*F[1]<.9});vault(g,a,b,-6.5,e,13.4,4.2,0xf0efec,0xd9dad5)
   if(i)for(let k of [.28,.72])slab(g,a+(b-a)*k-2.6,a+(b-a)*k+2.6,e-.1,e+.12,0,4.6,0x5d6264,6)}]),
  [R(148.5,187,-6.5,74),46,0x4d7390,p=>{ // the office slab over a row of columns
-  let inner=R(151,184.5,-4,71.5);walls(inner,-2,7.5,glass(0x263138,0x4c5458,{w:2.6,m:.06,fh:7.5}));lid(p,7.4,0xb9bdbd,13,'shell',true);mass(p,7.4,42,blue,{roof:0xdfe0dc,edge:.6});walls(inset(p,.8),42,46,glass(0x7d98a4,0xbfcbd0,{w:3,m:.05,fh:4}));lid(inset(p,.8),46,0xd9dad6)
+  let inner=R(151,184.5,-4,71.5);walls(inner,-2,7.5,glass(0x263138,0x4c5458,{w:2.6,m:.06,fh:7.5}));lid(p,7.45,0xb9bdbd,13,'shell',true);mass(p,7.4,42,blue,{roof:0xdfe0dc,edge:.6});walls(inset(p,.8),42,46,glass(0x7d98a4,0xbfcbd0,{w:3,m:.05,fh:4}));lid(inset(p,.8),46,0xd9dad6)
   slab(g,160,176,8,60,46,2.6,0xc4c8c7,21,'shell');slab(g,147.8,188,-7,-5.8,7.4,39,0x9fb0b8,13,'shell');slab(g,147.8,188,73.4,74.4,7.4,39,0x3f5b56,13,'shell')
   for(let v=-5;v<=74;v+=7.2)for(let u of [150,186])slab(g,u-.4,u+.4,v-.4,v+.4,-1,8.6,0xd5d6d2,8,'shell')}],
- [R(147,176,-49,-14.5),15,0xe2e2dc,p=>{walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,181,-52,-13,14.4,.7,0xf0f0ec,13,'shell');for(let v of [-50,-38,-26,-15])post(g,180,v,0,14.4,.5,0xe4e5e1)
+ [R(147,176,-49,-14.5),15,0xe2e2dc,p=>{walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,181,-52,-13,14.4,.76,0xf0f0ec,13,'shell');for(let v of [-50,-38,-26,-15])post(g,180,v,0,14.4,.5,0xe4e5e1)
   sign(g,176.2,-32,11.6,16,2.2,[1,0],'CTICC','#2a5b73')
   // the footbridge over the Heerengracht to the second building
   let way=[[176,-12],[190,-19],[212,-22],[236,-18]];for(let i=1;i<way.length;i++){let [a,b]=[way[i-1],way[i]],[x,z]=g.at((a[0]+b[0])/2,(a[1]+b[1])/2),[X,Z]=g.at(...a),[U,V]=g.at(...b),l=Math.hypot(U-X,V-Z),n=[-(V-Z)/l,(U-X)/l],s=store('shell',x,z)
@@ -154,7 +155,7 @@ site('waterfront',4051,-131,g=>{let R=(...q)=>box4(g,...q),face=(solid=.42)=>gla
 site('bowl',4063,586,g=>{let grey=glass(0x2c3234,0xb6ad9d,{w:2.4,m:.34,l:.1,solid:.4,fh:3.7});return [[null,25,0xb6ad9d,p=>{
  let R=(...q)=>box4(g,...q),body=R(-81,30,-56,41),holes=[]
  walls(p,-2,4.2,glass(0x23292b,0xa79f90,{w:4,m:.4,solid:.12,fh:4.2}));for(let e of edges(p))if(e.l>12)block(store('shell',...e.m),e.m[0]+e.n[0]*.5,e.m[1]+e.n[1]*.5,3.9,1.1,e.l+2,1.4,...e.n,C3(0xbdb4a3),8,.3)
- walls(p,4.2,22,grey);lid(p,22,0xc4bcab);bands(p,21,21,9,1.8,.9,0xbdb4a3);rim(p,22,.8,0xbdb4a3)
+ walls(p,4.2,22,grey);lid(p,22,0xc4bcab);bands(p,21,21,9,1.76,.9,0xbdb4a3);rim(p,22,.8,0xbdb4a3)
  // open courtyards, seen as dark wells with planting, and the ribbed cone over the chamber
  for(let [u,v] of [[-67,28],[-41,28],[4,28],[4,-15],[-67,-15],[-67,-39],[-41,-15],[4,-40]]){slab(g,u-7.4,u+7.4,v-7,v+7,22,1,0xbdb4a3,8,'shell');slab(g,u-5.8,u+5.8,v-5.4,v+5.4,22.4,.66,0x33402f,18,'shell')}
  drum(g,-19,4,19,22,24,plain(0xbdb4a3),{n:28,roof:0xaaa193,rise:4.5});drum(g,-19,4,4.2,25,27.5,glass(0x3c4a50,0xc9c2b2,{w:1,m:.1,fh:2.5}),{n:14,rise:1.4,roof:0x59625f})
@@ -166,7 +167,7 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
  let low=[[-55,28],[92,119]];for(let [a,b] of low)walls(R(-7,8.8,a,b),-2,9,glass(0x2a3033,0xb2ab9c,{w:3,m:.3,solid:.2,fh:4.5}))
  lid(p,9,0x9d978a,8,'shell',true);walls(p,9,94,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
  for(let v of [-55,-20.4,14.2,48.8,83.4,118])for(let s of [-1,1]){let u=s<0?-8.6:10.4;for(let d of [-1.9,1.9])slab(g,Math.min(u,u+s*2.2),Math.max(u,u+s*2.2),v+d-.95,v+d+.95,low.some(q=>v>q[0]-3&&v<q[1]+3)?-1:9,s<0?96:97,PALE,8,'shell');slab(g,Math.min(u,u+s*.6),Math.max(u,u+s*.6),v-1,v+1,9,86,0x6f6a60,8,'shell')}
- for(let v of [-55.6,119])slab(g,-8.6,10.4,v-.6,v+.6,9,88,PALE,8,'shell')
+ for(let v of [-55.6,119])slab(g,-8.66,10.46,v-.6,v+.6,8.95,88.05,PALE,8,'shell')
  for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')},true],
  // the two ends that reach the ground, with the open passage between them
  ...[[-55,28],[92,119]].map(([a,b])=>[box4(g,-7,8.8,a,b),9,0x8d8a82,()=>{}])])

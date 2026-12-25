@@ -11,26 +11,21 @@ const O=[6152,6877],U=[.64672,-.76273],K=CITY.kit(O,U),{at,back,pillar,bed,pave,
 const WHITE=0xf1eee7,CREAM=0xe6dcc4,PINK=0xcdb6a4,BRICK=0xb39a86,TIMBER=0x6b5a48,SLAT=0xaaa294,BLACK=0x23282a,STEEL=0x41474d
 const LUSH=[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],IVY=[0xa2c468,0x8cb05a],BLOSSOM=[0xc8de80,0xb0cc70,0xfffdf0]
 
-// lettering drawn on a canvas, upright or laid on the road along the slope
-function board(d,o,y,w,h,turn,paint,flat){
+// lettering drawn on a canvas
+function board(d,o,y,w,h,turn,paint){
  let cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);paint(cv.getContext('2d'),cv.width,cv.height)
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=at(d,o),g=gnd(x,z)
- let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.7,envMapIntensity:.4,polygonOffset:!!flat,polygonOffsetFactor:-3,polygonOffsetUnits:-6}))
+ let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.7,envMapIntensity:.4}))
  m.position.set(x,g+y,z)
- if(flat){ // turn: the way the driver who reads it is heading
-  let f=new T.Vector3(Math.sin(turn),0,Math.cos(turn));f.y=(gnd(x+f.x,z+f.z)-gnd(x-f.x,z-f.z))/2;f.normalize()
-  let r=new T.Vector3(-Math.cos(turn),0,Math.sin(turn));r.y=(gnd(x+r.x,z+r.z)-gnd(x-r.x,z-r.z))/2;r.normalize()
-  m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(r,f,new T.Vector3().crossVectors(r,f)))
- }else m.rotation.y=turn+Math.PI // faces the driver
+ m.rotation.y=turn+Math.PI // faces the driver
  m.userData.still=true;plaques.add(m)
- if(!flat){let b=new T.Mesh(new T.CircleGeometry(w*.52,8,Math.PI/8),new T.MeshStandardMaterial({color:0x8f9392,roughness:.6}));b.position.set(x+Math.sin(turn)*.01,g+y,z+Math.cos(turn)*.01);b.rotation.y=turn;b.userData.still=true;plaques.add(b)}} // its grey back
-const word=(g,w,h)=>{g.save();g.scale(1,h/60);g.fillStyle='#dedbd0';g.font='bold 62px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',w/2,33,w*.94);g.restore()}
+ let b=new T.Mesh(new T.CircleGeometry(w*.52,8,Math.PI/8),new T.MeshStandardMaterial({color:0x8f9392,roughness:.6}));b.position.set(x+Math.sin(turn)*.01,g+y,z+Math.cos(turn)*.01);b.rotation.y=turn;b.userData.still=true;plaques.add(b)} // its grey back
 const about=(g,w,h)=>{g.fillStyle='#e9eaea';g.fillRect(0,0,w,h);g.fillStyle='#33404c';g.textAlign='center';g.font=`bold ${h*.085}px Arial`;g.fillText('HELPERUS RITZEMA VAN LIER',w/2,h*.13,w*.86);g.font=`${h*.06}px Arial`;g.fillText('(1764 - 1793)',w/2,h*.21);g.fillStyle='#8d959b';for(let c of [0,1])for(let i=0;i<13;i++)g.fillRect(w*(.07+c*.45),h*(.29+i*.05),w*(i%5===4?.24:.4),h*.014)} // its columns of small print
 const octagon=(g,w)=>{let ring=(r,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++)g.lineTo(w/2+r*Math.cos((i+.5)*Math.PI/4),w/2+r*Math.sin((i+.5)*Math.PI/4));g.fill()};ring(w*.53,'#f2f0ea');ring(w*.49,'#b8251f');g.fillStyle='#f4f2ec';g.font=`bold ${w*.3}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',w/2,w*.52,w*.8)}
 // line and lettering on the left half of the road, and the sign on the left kerb. way 1 is up the street, -1 down it
 function halt(d,way,back=.6){ // back: how far before the line the sign stands
  let turn=ALONG+(way>0?0:Math.PI),left=way>0?-1:1,o=MID+left*1.45
- pave(d-.15,d+.15,o-1.4,o+1.4,PAINT);board(d-way*2.1,MID+left*1.55,.03,1.8,2.3,turn,word,1)
+ paintLine(...at(d,o),turn+Math.PI/2,2.8,.3,PAINT);stopWord(...at(d-way*STOP.before,MID+left*.92),turn)
  let [a,b]=at(d-way*back,MID+left*3.75);pole(0x9a9d9b,a,1.2,b,.07,2.4,.07);furniture.push([a,b,a,b,.05,false]);board(d-way*(back+.06),MID+left*3.75,2.3,.72,.72,turn,octagon)}
 
 
@@ -147,7 +142,7 @@ const VERGE=[
  [193,24,()=>{bed(176,203.4,-8.2,-6,.75,LUSH);bed(206.6,221.6,-7.8,-5.8,.7,LUSH);bed(167.6,177.8,1.4,2.2,.5,IVY);bed(180.2,194,1.4,2.2,.5,IVY)}],
  [240,24,()=>{bed(227,262,-7.4,-5.8,.75,LUSH);bed(217,239.8,1.5,2.7,.7,LUSH);bed(242.8,267,1.6,2.9,.7,LUSH)}],
  [290,24,()=>{K.stretch([284.4,-6.2],[286.4,-6.2],'hedge',{h:.8,t:1.1});K.stretch([288.4,-6.2],[289.8,-6.2],'hedge',{h:.8,t:1.1});bed(299.6,313,-7.8,-5.8,.8,LUSH);bed(286,298,2.5,3.3,.6,LUSH)}],
- [330,24,()=>{bed(320.8,325.8,-8.2,-5.8,.65,LUSH);bed(327.6,341,-8.2,-5.8,.65,LUSH);bed(321,347,1.6,3,.75,IVY);{board(346.2+1.5,-10.8,.03,2,2.3,ALONG-Math.PI/2,word,1)}}],
+ [330,24,()=>{bed(320.8,325.8,-8.2,-5.8,.65,LUSH);bed(327.6,341,-8.2,-5.8,.65,LUSH);bed(321,347,1.6,3,.75,IVY);stopWord(...at(347.7,-10.8),ALONG-Math.PI/2)}],
  [368,22,()=>{bed(359,369,5.2,6,1.2,LUSH);bed(357.4,359.4,5.2,6,1,LUSH);bed(355,365.8,-7.6,-5.8,.8,IVY);bed(367.8,385,-7.6,-5.6,1.1,LUSH);for(let [a,b] of [[357.2,363.6],[365.6,376]])K.stretch([a,3.5],[b,3.5],'hedge',{h:.55,t:.55})}],
  [396,14,()=>{bed(387,403.6,-7.4,-5.6,.9,LUSH);bed(398,404,1.8,3.8,.8,LUSH)}],
 ]
@@ -193,5 +188,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  grass(data);data.lamps=(data.lamps||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !(d>0&&d<404&&o>-8&&o<3.5)})
  data.trees=(data.trees||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !(d>-2&&d<404&&o>-9.8&&o<4.8)&&!solidWings.some(w=>K.inRect(d,o,w.r,1.4))&&!POOLS.some(p=>K.inRect(d,o,p,1))&&K.clearOf(d,o,.6)&&!(d>104&&d<124&&o<-6&&o>-40)&&![...TREES9,...PALMS].some(t=>Math.hypot(t[0]-d,t[1]-o)<3)})
  for(let [d,o,...more] of PALMS){let q=at(d,o);if(mine(...q))data.trees.push([...q,...more])}
+ for(let [d,o,k] of TREES9){let q=at(d,o);if(!k.bare&&mine(...q))(data.woods??=[]).push([...q,0,k.h,k.w])} // how they look from further off
  data.local=[...(data.local||[]),...PARTS.map(([p,r,fn])=>[...at(...p),r+3,fn]).filter(r=>mine(r[0],r[1]))]})
 }
