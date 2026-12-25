@@ -210,7 +210,7 @@ function abandon(o){let m=o.hustle;if(o.open===m.leaf)o.open=null;m.door=0;dismi
 function move(o,dt,went){
  let m=o.hustle,was=o.aside||0
  if(m.phase==='in'||m.phase==='stand'||m.phase==='out')o.aside=curve(m,o.s)
- else{let want=m.phase==='pass'?m.want:(o.file||0)*CITY.traffic.spread(o.on,o.s),most=Math.min(3.1*dt,went*.36);o.aside=was+clamp(want-was,-most,most)}
+ else{let want=m.phase==='pass'?m.want:o.file?CITY.traffic.aside(o):0,most=Math.min(3.1*dt,went*.36);o.aside=was+clamp(want-was,-most,most)}
  return went>.001?clamp(Math.atan2(o.aside-was,went),-.4,.4):0}
 // A light that has turned amber or has just turned red is no reason to stop. Later it stands for a moment and then goes when
 // nobody is coming; the places to give way still hold.
