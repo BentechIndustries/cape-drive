@@ -7,7 +7,7 @@
 // graphics: pictures and shapes on the graphics card, added up from what the game sends there.
 const {chromium,devices}=require('playwright'),path=require('path'),http=require('http'),fs=require('fs')
 const TOUR=['Sea Point','Camps Bay','Gardens','Woodstock','Observatory','Rondebosch','Claremont','Green Point','Sea Point']
-const PAGE=620,GRAPHICS=600 // MB. More than this at any stop is a fault. In December 2026 the most was 530 and 480
+const PAGE=620,GRAPHICS=600 // MB. More than this at any stop is a fault. In December 2026 the most was 545 and 490
 const MB=n=>Math.round(n/1048576)
 
 function count(){ // runs in the page before the game: adds up what goes to the graphics card, and the canvases
