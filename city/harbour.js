@@ -16,7 +16,7 @@ function finishParts(){
  for(let {kind,p,n,c,a,b,t,i} of parts.values()){
   let g=new T.BufferGeometry();for(let [k,v,s] of [['position',p,3],['normal',n,3],['color',c,3],['fa',a,4],['fb',b,4],['fc',t,4]])g.setAttribute(k,list(v,s))
   g.setIndex(i);g.computeBoundingSphere()
-  cells.meshes.push([still(new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):cells.mat),kind!=='rail'),kind])}}
+  let o=still(new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):cells.mat),kind!=='rail');if(kind==='rail')o.renderOrder=2;cells.meshes.push([o,kind])}}
 const col=(x,z,y0,h,w,c,type=13)=>block(bin('trim',x,z),x,z,y0,h,w,w,0,1,C3(c),type,0,false)
 
 // ---- repeated things: one instanced mesh per 260 m square, dropped when far away
