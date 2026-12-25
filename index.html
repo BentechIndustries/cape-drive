@@ -94,6 +94,7 @@ nav button+button{position:relative}
 <div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Fast travel</span><span><u style="background:#a8500f;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
+body.sky9 #startsAt{display:none}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
 body.loading #splash{display:grid}body.loading :is(#splash button,#back9){display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
@@ -111,7 +112,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small><span id="startName">SEA POINT</span>　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small><span id="startsAt"><span id="startName">SEA POINT</span>　 /　 </span>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -6542,10 +6543,10 @@ function monitor9(dt){
  let fps=samples9.length/samples9.reduce((a,b)=>a+b,0)
  stats9.textContent=Math.round(fps)+' FPS · P95 '+Math.round(1000*ordered[Math.floor(.95*ordered.length)])+' ms · '+quality}
 function start9(){
- launching=false;document.body.classList.remove('launching');splash.hidden=true;help.hidden=true;paused=false;clock.getDelta();audioStart();paintControls()}
+ CITY.chooser?.leave();launching=false;document.body.classList.remove('launching');splash.hidden=true;help.hidden=true;paused=false;clock.getDelta();audioStart();paintControls()}
 // back to the start screen, from wherever the player was. A page that opens after this starts there too.
 function titleScreen(){
- silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false
+ silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show()
  try{localStorage.removeItem('cape-drive-place')}catch{}}
 // Main menu in the pause menu ends the drive, or the mission. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
