@@ -27,28 +27,29 @@ function walk(){ // the ground is only known once the page has loaded
  for(let k=0;k<6;k++)Y=Y.map((y,i)=>i&&i<N?Math.max(gnd(...P[i])+.12,(Y[i-1]+2*y+Y[i+1])/4):y)
  return nodes=P.map((p,i)=>{let q=P[Math.max(0,i-1)],r=P[Math.min(N,i+1)],l=hypot(r[0]-q[0],r[1]-q[1]);return {x:p[0],z:p[1],y:Y[i],w:half(i*STEP),nx:-(r[1]-q[1])/l,nz:(r[0]-q[0])/l,free:Y[i]-gnd(...p)}})}
 const off=(n,e,y)=>[n.x+n.nx*e,n.y+y,n.z+n.nz*e]
-function stretch(i0,i1){
+function walkway(i0,i1){
  let W=walk()
  for(let i=i0;i<i1;i++){
   let n=W[i],m=W[i+1],high=Math.max(n.free,m.free)>.5
   for(let k=0;k<2;k++){let s=k/2,t=s+.5,P=(e,u)=>off(n,e*n.w,0).map((v,j)=>mix(v,off(m,e*m.w,0)[j],u)) // boards across, in groups of two tones
    face('trim',[P(-1,s),P(-1,t),P(1,t),P(1,s)],up,(i+k)%2?DECK:0x857259,21)}
   for(let e of [-1,1]){
-   face('trim',[off(n,e*n.w,-.22),off(m,e*m.w,-.22),off(m,e*m.w,.05),off(n,e*n.w,.05)],[n.nx*e,0,n.nz*e],STEEL)
+   let foot=k=>k.free<1.3?-k.free-.25:-.22 // closed down to the ground where it is only a step up
+   for(let f of n.free<1.3?[1]:[1,-1])face('trim',[[n,foot(n)],[m,foot(m)],[m,0],[n,0]].map(([k,y])=>off(k,e*(k.w-(f<0?.05:0)),y)),[n.nx*e*f,0,n.nz*e*f],STEEL)
    if(!high)continue
    let o=.2,A=off(n,e*(n.w+o),1.12),B=off(m,e*(m.w+o),1.12)
    bar(A,B,.13,RAIL)
-   for(let f of [1,-1])face('rail',[off(n,e*n.w,.02),off(m,e*m.w,.02),off(m,e*(m.w+o),1.06),off(n,e*(n.w+o),1.06)],[n.nx*e*f,0,n.nz*e*f],0x9aa09c,22)}
+   face('rail',[off(n,e*n.w,.02),off(m,e*m.w,.02),off(m,e*(m.w+o),1.06),off(n,e*(n.w+o),1.06)],[n.nx*e,0,n.nz*e],0x9aa09c,22)}
   if(!high)continue
   face('trim',[off(n,-n.w,-.23),off(m,-m.w,-.23),off(m,m.w,-.23),off(n,n.w,-.23)],[0,-1,0],STEEL)
   let deep=k=>-Math.min(1.05,Math.max(.32,k.free-.15));bar(off(n,0,deep(n)),off(m,0,deep(m)),.26,STEEL)
   if(i%3===0){ // a pair of ribs, from the spine out under the deck and up to the rails
    let d=deep(n);bar(off(n,-n.w,-.16),off(n,n.w,-.16),.09,STEEL)
    for(let e of [-1,1]){let q=[[0,d],[n.w*.62,d*.86],[n.w+.22,d*.38],[n.w+.36,.3],[n.w+.2,1.12]];for(let k=1;k<q.length;k++)bar(off(n,e*q[k-1][0],q[k-1][1]),off(n,e*q[k][0],q[k][1]),.075,STEEL)}}
-  if(i%9===4&&n.free>2.2){level(0);let g=n.y-n.free;turned('trim',n.x,n.z,[[.42,g-.6],[.42,g+.15],[.13,g+.2],[.13,n.y-1]],10,STEEL);for(let e of [-1,1])bar([n.x,n.y-1.9,n.z],off(n,e*n.w*.6,-.9),.08,STEEL)
+  if(i%9===4&&n.free>2.2){level(0);furniture.push([n.x,n.z,n.x,n.z,.42,false]);let g=n.y-n.free;turned('trim',n.x,n.z,[[.42,g-.6],[.42,g+.15],[.13,g+.2],[.13,n.y-1]],10,STEEL);for(let e of [-1,1])bar([n.x,n.y-1.9,n.z],off(n,e*n.w*.6,-.9),.08,STEEL)
    // creepers go up the columns
    for(let y=.4;y<n.free-2.6;y+=.55){let c=hash(n.x+y,n.z);shape(shrub,new T.Color().setScalar(.7+.3*c),n.x+.1*cos(y*9),y,n.z+.1*sin(y*9),.5+.3*c,.8,.5+.3*c,0,c*6)}}}}
-for(let i=0;i<N;i+=9){let [x,z]=at((i+4.5)*STEP);add(x,z,9,()=>stretch(i,Math.min(N,i+9)))}
+for(let i=0;i<N;i+=9){let [x,z]=at((i+4.5)*STEP);add(x,z,9,()=>walkway(i,Math.min(N,i+9)))}
 // how high the deck is above the ground near a place, and how far away
 function deckNear(x,z){let best=null,far=1e9;for(let n of walk()){let d=hypot(n.x-x,n.z-z);if(d<far){far=d;best=n}}return [far,best]}
 
@@ -56,7 +57,7 @@ function deckNear(x,z){let best=null,far=1e9;for(let n of walk()){let d=hypot(n.
 const CON=grid(4502.3,8157.5,33.2,19.9),CW=38.7,CD=37.6
 function conservatory(){
  let f=CON,g=Math.max(...[[0,0],[CW,0],[0,CD],[CW,CD]].map(q=>gnd(...f.at(...q))))+.12,low=-3;level(g)
- let glass=(p,out)=>{for(let s of [1,-1])face('rail',p,out.map(v=>v*s),FRAME,14)}
+ let glass=(p,out)=>{face('rail',p,out,FRAME,14)}
  // panes between posts along a wall from p to q, y0 to y1
  let wall=(p,q,y0,y1,out,gap=null)=>{let l=hypot(q[0]-p[0],q[1]-p[1]),n=Math.round(l/2.35),A=t=>[mix(p[0],q[0],t),mix(p[1],q[1],t)]
   for(let i=0;i<n;i++){let a=A(i/n),b=A((i+1)/n);bar(at3(f,...a,y0),at3(f,...a,y1),.1,FRAME);if(gap&&i>=gap[0]&&i<gap[1])continue;glass([at3(f,...a,y0),at3(f,...b,y0),at3(f,...b,y1),at3(f,...a,y1)],out)}
@@ -81,9 +82,9 @@ function conservatory(){
  // the baobab in the middle, bare and thick, among rocks and quiver trees
  let [x,z]=f.at(CW/2,CD/2),BARK=0x9b8a78;turned('trim',x,z,[[4.2,0],[4.2,.45],[0,.45]],14,0xa8815a);turned('trim',x,z,[[1.15,.4],[.95,1.2],[.85,3],[.7,4.3],[.3,4.9]],12,BARK)
  for(let i=0;i<6;i++){let u=i*1.05,p=[x+.45*cos(u),g+4.1+.12*i,z+.45*sin(u)],q=[x+2*cos(u+.2),g+5.6+.25*i,z+2*sin(u+.2)],r=[x+3*cos(u+.5),g+6.6+.3*i,z+3*sin(u+.5)];bar(p,q,.36,BARK);bar(q,r,.18,BARK)}
- let bed=(a0,a1,b0,b1)=>{box_('trim',f,(a0+a1)/2,(b0+b1)/2,0,a1-a0,.4,b1-b0,0xa8815a);for(let i=0;i<9;i++){let u=mix(a0+.5,a1-.5,hash(i,a0+b0)),v=mix(b0+.5,b1-.5,hash(a0+i*3,b1)),[X,Z]=f.at(u,v),k=hash(i*7,a1);k<.4?turned('trim',X,Z,[[.3+.4*k,.4],[.4+.4*k,.6],[.25,.9],[.02,1]],7,0x9d8f7d):turned('trim',X,Z,[[.09,.4],[.07,1.2+k],[.42,1.35+k],[.5,1.6+k],[.05,1.9+k]],7,k>.7?0x7f8f63:0x5d7a4c)}}
+ let bed=(a0,a1,b0,b1)=>{box_('trim',f,(a0+a1)/2,(b0+b1)/2,0,a1-a0,.4,b1-b0,0xa8815a);for(let i=0;i<14;i++){let u=mix(a0+.5,a1-.5,hash(i,a0+b0)),v=mix(b0+.5,b1-.5,hash(a0+i*3,b1)),[X,Z]=f.at(u,v),k=hash(i*7,a1);k<.4?turned('trim',X,Z,[[.3+.4*k,.4],[.4+.4*k,.6],[.25,.9],[.02,1]],7,0x9d8f7d):turned('trim',X,Z,[[.09,.4],[.07,1.2+k],[.42,1.35+k],[.5,1.6+k],[.05,1.9+k]],7,k>.7?0x7f8f63:0x5d7a4c)}}
  for(let u of [1.2,CW-8])for(let v of [1.2,CD-7.5])bed(u,u+6.8,v,v+6.3)
- bed(12.5,CW-12.5,CD-6.6,CD-1.4)
+ bed(12.5,CW-12.5,CD-6.6,CD-1.4);for(let v of [11,20])for(let u of [1.2,CW-7])bed(u,u+5.8,v,v+7) // and along the glass, with paths between
  for(let s of [-1,1]){let e=s<0?door[0]:door[1];bar(at3(f,e,0,0),at3(f,e,0,4),.2,FRAME)}}
 
 // ---------------------------------------------------------------- the stage at the foot of the concert lawn
@@ -92,7 +93,7 @@ function stage(){
  let f=STAGE,g=Math.max(gnd(...f.at(0,0)),gnd(...f.at(SW,0)))+.95;level(g)
  box_('shell',f,SW/2,-SD/2,-5,SW,5,SD,STONE,18);box_('trim',f,SW/2,-SD/2,0,SW+.2,.12,SD+.2,0x5a4a3a,21)
  let n=10,P=(t,b)=>at3(f,mix(-.8,SW+.8,t),b,5.1+2*sin(PI*t)) // a curved roof on steel arches, open to the lawn
- for(let i=0;i<n;i++)for(let s of [1,-1])face('shell',[P(i/n,.9),P((i+1)/n,.9),P((i+1)/n,-SD-.4),P(i/n,-SD-.4)],[0,s,0],0xe9e6da,9)
+ for(let i=0;i<n;i++)face('shell',[P(i/n,.9),P((i+1)/n,.9),P((i+1)/n,-SD-.4),P(i/n,-SD-.4)],up,0xe9e6da,9)
  for(let b of [.8,-SD/2,-SD-.3]){for(let i=0;i<n;i++)bar(P(i/n,b).map((v,k)=>k===1?v-.12:v),P((i+1)/n,b).map((v,k)=>k===1?v-.12:v),.14,STEEL);if(b<.5)for(let e of [.3,SW-.3])bar(at3(f,e,b+.4,0),at3(f,e,b,5.3),.2,STEEL)}
  for(let e of [.3,SW-.3])bar(at3(f,e,-.4,0),at3(f,e-Math.sign(e-1)*.0,.6,5.3),.2,STEEL)
  for(let i=0;i<n;i++)face('shell',[at3(f,SW*i/n,-SD+.2,0),at3(f,SW*(i+1)/n,-SD+.2,0),P((i+1)/n,-SD+.2),P(i/n,-SD+.2)],ahead(f,1),0x3c3f3d)
@@ -108,10 +109,11 @@ const DAM=[[4057.2,7971.6],[4054.9,7972],[4051.4,7973.2],[4053.4,7978.5],[4056.5
 add(4343,8071,30,()=>shore(MAIN,1.7,.9));add(4244,8097,8,()=>shore(OTTER,1.1,.7));add(4057,7976,8,()=>shore(DAM,1.1,.7))
 // Colonel Bird's Bath: a pool of old bricks in the shape of a bird, which the springs of the Dell fill
 const BATH=[[4075,8129.8],[4071.8,8129.5],[4070.3,8130.3],[4069.6,8131.7],[4070.5,8133.6],[4072,8134.4],[4072.7,8136.6],[4074.1,8136.7],[4075,8135.7],[4074.1,8134.3],[4075.9,8131.9],[4075.8,8130.6]]
-add(4073,8133,6,()=>{let g=Math.max(...BATH.map(q=>gnd(...q)));level(g)
- BATH.forEach((p,i)=>{let q=BATH[(i+1)%BATH.length],l=hypot(q[0]-p[0],q[1]-p[1]),f=grid(...p,q[0]-p[0],q[1]-p[1]);box_('trim',f,l/2,0,-1.6,l+.3,1.9,.32,BRICK,20)})
+function bath(){let g=Math.max(...BATH.map(q=>gnd(...q)));level(g)
+ for(let i=0;i<BATH.length;i++){let p=BATH[i],q=BATH[(i+1)%BATH.length],l=hypot(q[0]-p[0],q[1]-p[1]),f=grid(...p,q[0]-p[0],q[1]-p[1]);box_('trim',f,l/2,0,-1.6,l+.3,1.9,.32,BRICK,20)}
  for(let t of T.ShapeUtils.triangulateShape(BATH.map(v=>new T.Vector2(...v)),[]))face('trim',t.map(k=>[BATH[k][0],g+.12,BATH[k][1]]),up,0x5b7d78)
- for(let i=0;i<26;i++){let u=i*.24,r=5+3*hash(i,3),x=4073+r*cos(u),z=8133+r*sin(u);if(!CITY.paved(x,z,.6))fern(x,z,1+hash(z,x))}})
+ for(let i=0;i<26;i++){let u=i*.24,r=5+3*hash(i,3),x=4073+r*cos(u),z=8133+r*sin(u);if(!CITY.paved(x,z,.6))fern(x,z,1+hash(z,x))}}
+add(4073,8133,6,bath)
 // a tree fern: a dark trunk with a ring of fronds
 function fern(x,z,h){let g=gnd(x,z);level(0);pole(0x4a3a2c,x,h/2,z,.2,h,.2)
  for(let i=0;i<11;i++){let u=i*2*PI/11+h*9,c=cos(u),s=sin(u),q=[[.05,h,.05],[.6,h+.34,.2],[1.2,h+.3,.17],[1.75,h-.08,.02]],col=i%2?0x6f9440:0x587f36
@@ -123,7 +125,7 @@ const carved=(x,z,k)=>add(x,z,2,()=>{let g=gnd(x,z);level(g);let c=[0x3f4a42,0x5
 // Gate 1: railings from the visitors' centre to the conservatory, and the way in under the name of the garden
 add(4512.4,8155,11,()=>{let p=[4513.4,8146.4],q=[4511.4,8163.2],f=grid(...p,q[0]-p[0],q[1]-p[1]),l=hypot(q[0]-p[0],q[1]-p[1]),a0=5.6,a1=11.4
  for(let [s,e] of [[0,a0],[a1,l]])for(let n=Math.ceil((e-s)/1.8),i=0;i<n;i++){let a=mix(s,e,i/n),b=mix(s,e,(i+1)/n),y=gnd(...f.at(a,0)),v=gnd(...f.at(b,0));level(0)
-  for(let o of [1,-1])face('rail',[at3(f,a,0,y),at3(f,b,0,v),at3(f,b,0,v+2),at3(f,a,0,y+2)],ahead(f,o),0x26332c,17);bar(at3(f,a,0,y-.3),at3(f,a,0,y+2.1),.09,0x26332c)}
+  face('rail',[at3(f,a,0,y),at3(f,b,0,v),at3(f,b,0,v+2),at3(f,a,0,y+2)],ahead(f,1),0x26332c,17);bar(at3(f,a,0,y-.3),at3(f,a,0,y+2.1),.09,0x26332c)}
  for(let a of [a0,a1]){level(gnd(...f.at(a,0)));box_('trim',f,a,0,-.6,.8,3.6,.8,STONE,18);let [x,z]=f.at(a,0);furniture.push([x,z,x,z,.45,false])}
  level(Math.max(gnd(...f.at(a0,0)),gnd(...f.at(a1,0))));box_('trim',f,(a0+a1)/2,0,2.9,a1-a0+1.2,.75,.22,0x2f4a38);words('KIRSTENBOSCH',f,(a0+a1)/2,3.28,4.6,.5,'#f2efe2')
  furniture.push([...f.at(0,0),...f.at(a0,0),.1,false],[...f.at(a1,0),...f.at(l,0),.1,false])})
@@ -132,7 +134,9 @@ add(4512.4,8155,11,()=>{let p=[4513.4,8146.4],q=[4511.4,8163.2],f=grid(...p,q[0]
 const PROTEAS=[[4090,8268,95,34,.62],[4147,8232,20,8,.1]] // middle, length, width, turn
 const beds=[];for(let [x,z,l,w,r] of PROTEAS)for(let a=-l/2;a<l/2;a+=3.1)for(let b=-w/2;b<w/2;b+=3.1){let q=hash(x+a,z+b),u=a+q*2,v=b+2*hash(b,a);if((u/l)**2+(v/w)**2>.25)continue;beds.push([x+u*cos(r)-v*sin(r),z+u*sin(r)+v*cos(r),7,1.1+1.3*q,1.5+q])}
 // what is left of the hedge of wild almonds that Van Riebeeck had planted in 1660, a thicket today
-for(let t=0;t<1;t+=.012)for(let e of [-1,1]){let [x,z]=t<.5?[mix(4279,4303,t*2),mix(8298,8332,t*2)]:[mix(4303,4319,t*2-1),mix(8332,8372,t*2-1)];beds.push([x+e*2.2*hash(t,e),z+e*1.6*hash(e,t),0,3.4+1.4*hash(x,e),4.4])}
+const ALMONDS=[[4279,8296],[4291,8313],[4303,8332],[4311,8352],[4319,8372]]
+for(let k=1;k<ALMONDS.length;k++){let [a,b]=ALMONDS[k-1],[c,d]=ALMONDS[k];add((a+c)/2,(b+d)/2,16,()=>{for(let i=0;i<12;i++)for(let e of [-1,0,1]){let q=hash(i+k*20,e),t=(i+q)/12,x=mix(a,c,t)+e*2.1,z=mix(b,d,t)-e*1.1
+ shape(shrub,new T.Color(0xb7c48a).multiplyScalar(.7+.35*q),x,1.35+.5*q,z,3.2+q,3+1.2*q,3.2+q,0,q*6)}})}
 const LAWN=[[4316,8226],[4375,8238],[4385,8262],[4368,8286],[4330,8294],[4300,8290],[4292,8262],[4300,8232]]
 
 const mine=(x,z,i,j)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
