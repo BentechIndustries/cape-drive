@@ -6254,7 +6254,7 @@ function tread(l,other,x,y,z,s,ax,az,dt,ahead=.6){
  p.y=y;return p.t<1?.075*sin(PI*p.t):0}
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=CITY.glide?.flying?'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?CITY.glide.riding?'air':'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
  if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
  if(h.tuck?.topple){R.applyAxisAngle(F,-h.roll);U.applyAxisAngle(F,-h.roll)} // over on one side, as the view is
@@ -7322,6 +7322,7 @@ addEventListener('load',async()=>{
 <script src="city/climbers.js"></script>
 <script src="city/bodies.js"></script>
 <script src="city/paragliding.js"></script>
+<script src="city/banner-plane.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/doors.js"></script>

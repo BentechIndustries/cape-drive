@@ -170,6 +170,8 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
+There is an Easter egg up there, which the game itself never mentions: `city/banner-plane.js`, a small plane that tows a banner. It comes only while the player is under the wing, by day, 14 to 40 seconds after take-off on about one flight in three, and on the third at the latest. It passes the player, goes to and fro along the seafront between Three Anchor Bay and Camps Bay, and turns back for whoever it leaves behind. Within 8 m of the banner, E takes hold of it, also in a fall. The plane then tows the player along the coast about 60 m up, and E lets go and opens the wing again. The plane, the name on the banner and the livery are made up. To see it at once, take off and enter `CITY.banner.come()` in the console.
+
 ## Driving any car
 
 Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. All of these are estimates. Only the Golf has nitro.
