@@ -1,3 +1,4 @@
+'use strict'
 // ---------------------------------------------------------------- the view from the driver's seat
 // The inside of the Golf as the driver sees it: a dashboard with working dials, doors, a mirror, pedals and legs. It
 // is only drawn in this view, in place of the plain dashboard that the car shows from outside.
