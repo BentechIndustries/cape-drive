@@ -3,10 +3,11 @@
 // The edge of every quay and the line of every pontoon come from OpenStreetMap through tools/houtbay_harbour.py. How high
 // the quays stand is an estimate. Boats lie where aerial pictures show some, but each single boat is made up.
 {
-const {edge,apron,pontoons,level}=CITY.houtHarbour,{hull,merged,scatter,picture,boatMat,paved}=CITY.wharf
+const {edge,apron,pontoons,level}=CITY.houtHarbour,{hull,merged,scatter,picture,boatMat}=CITY.wharf
 const SEA=-.42-SHORE,TOP=level+.045,BOTTOM=SEA-3 // the water, the top of the concrete, and how far the walls go down
 const list=(v,n)=>new T.Float32BufferAttribute(v,n),still=(o,within=1600)=>{o.userData.still=true;o.userData.within=within;o.receiveShadow=true;S.add(o);return o}
 const onQuay=(x,z)=>inside(x,z,apron[0])
+const paved=picture(256,256,g=>{g.fillStyle='#8d8b85';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){let k=120+50*hash(i,1);g.fillStyle=`rgba(${k},${k},${k-6},.35)`;g.fillRect(256*hash(i,2),256*hash(i,3),1+4*hash(i,4),1+4*hash(i,5))}g.strokeStyle='#74726c';g.lineWidth=1.5;g.strokeRect(0,0,256,256)},true) // slabs of concrete
 
 // ---------------------------------------------------------------- the concrete
 {

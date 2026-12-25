@@ -98,6 +98,14 @@ const say=t=>{note=t;noteT=6}
 function drop(){ // out of the air, one way or another
  if(air){vx=0;vz=0}
  air=null;kit=null;hero.roll=0;far=false;hero.mode='foot'}
+// From the wing, or in a fall, on to the banner of the plane in city/banner-plane.js, and from there back under the wing
+const riding=()=>CITY.banner?.riding
+function catchBanner(){
+ if(!CITY.banner?.hold())return false
+ let was=far;if(air)letGo();falling=false;far=was;loosen=0;return true}
+function release(){
+ let o=CITY.banner.letGo(),was=far;drop();if(!o)return
+ kit={up:.25,head:o.heading,run:0};air={heading:o.heading,speed:LIFTOFF,bank:0,vy:-3,t:3,lift:0,wait:0,brake:0};far=was;gone=null;fold=0;hero.grounded=false}
 function takeOff(heading,speed){
  air={heading,speed:Math.max(speed,LIFTOFF),bank:0,vy:.6,t:0,lift:0,wait:0,brake:0}
  hero.y+=.1;hero.grounded=false;hero.wall=hero.move=null;hero.tuck=hero.dodge=null;hero.slide=0;hero.skid=false;hero.run=0;kit.up=1}
@@ -134,6 +142,7 @@ function land(floor,ground){
  let on=CITY.landing(person.x,person.z)||hypot(FIELDS[1].x-person.x,FIELDS[1].z-person.z)<45;say(on?'A clean landing on the field':'Landed')}
 // Returns true while the wing carries the player, and nothing else should move them.
 function step(dt,up,down,brake){
+ if(riding()){if(walk&&person.x===hero.x&&person.z===hero.z&&CITY.banner.carry(dt))return true;if(riding())CITY.banner.letGo();drop();return false}
  if(falling&&fall(dt))return true
  if(!kit)return false
  if(!walk||person.x!==hero.x||person.z!==hero.z){drop();return false} // taken elsewhere by the map
@@ -162,7 +171,7 @@ function step(dt,up,down,brake){
  vx=-sin(h.heading)*h.speed+WIND.x;vz=-cos(h.heading)*h.speed+WIND.z;vy=h.vy
  let ground=hypot(vx,vz),wall=onfoot.solids.first(x,z,vx/ground,vz/ground,1.4,hero.y+1)
  if(wall&&wall[0]<.5+ground*dt){ // a building in the way: the wing folds and the pilot drops beside it
-  drop();vx=wall[1]*1.5;vz=wall[2]*1.5;vy=-1;hero.top=hero.y;hero.air=.2;fold=1.6;say('The wing folded against a wall');onfoot.settle();return true}
+  drop();vx=wall[1]*1.5;vz=wall[2]*1.5;vy=-1;hero.top=hero.y;hero.air=.2;fold=1.6;say('Your paraglider folded against a wall');onfoot.settle();return true}
  person.x=x+vx*dt;person.z=z+vz*dt
  let y=hero.y+h.vy*dt,floor=onfoot.floor(person.x,person.z,Math.max(hero.y,y)+.4)
  if(y<=floor&&h.t<2.6&&floor-hero.y<.5)y=floor
@@ -176,6 +185,8 @@ let home={x:SITES[0].x,z:SITES[0].z}
 // E: take the wing out at a launch or pack it up again, and let go of it in the air
 function key(){
  if(!walk||mall?.on)return false
+ if(riding()){release();return true}
+ if((air||falling)&&catchBanner())return true
  if(air){letGo();return true}
  if(kit){kit=null;fold=.8;return true}
  let s=near(person.x,person.z);if(!s||canEnter()||hero.mode!=='foot')return false
@@ -185,11 +196,11 @@ function key(){
 let hiss=null,tone=null
 function whistle(){
  if(!motorCtx||muted&&!hiss)return
- if(!hiss){if(!air)return
+ if(!hiss){if(!air&&!riding())return
   let n=motorCtx.sampleRate*2,b=motorCtx.createBuffer(1,n,motorCtx.sampleRate),d=b.getChannelData(0),s=motorCtx.createBufferSource();for(let i=0;i<n;i++)d[i]=Math.random()*2-1
   s.buffer=b;s.loop=true;tone=motorCtx.createBiquadFilter();tone.type='bandpass';tone.Q.value=.6;hiss=motorCtx.createGain();hiss.gain.value=0;s.connect(tone).connect(hiss).connect(motorCtx.destination);s.start()}
  // it is set again in every frame and dies away by itself when the frames stop, as in a pause
- let now=motorCtx.currentTime,speed=air?air.speed:falling?hypot(vx,vy,vz):0,level=muted?0:.05*Math.min(5,(speed/TRIM)**2)*ambient9.value/60
+ let now=motorCtx.currentTime,speed=riding()?CITY.banner.state.speed:air?air.speed:falling?hypot(vx,vy,vz):0,level=muted?0:.05*Math.min(5,(speed/TRIM)**2)*ambient9.value/60
  tone.frequency.setTargetAtTime(260+Math.min(speed,30)*42,now,.2);hiss.gain.cancelScheduledValues(now);hiss.gain.setTargetAtTime(level,now,.15);hiss.gain.setTargetAtTime(0,now+.35,.1)}
 
 // ---------------------------------------------------------------- other pilots, by day
@@ -223,7 +234,7 @@ const tints=others.map(o=>new T.Color(o.tint))
 // ---------------------------------------------------------------- every frame
 function frame(dt,x,z){
  noteT-=dt;fold=Math.max(0,fold-dt);loosen=Math.max(0,loosen-dt*4);if(!walk&&kit)drop()
- whistle();flyOthers(dt,x,z)
+ whistle();flyOthers(dt,x,z);CITY.banner?.frame(dt)
  if(gone&&!kit){blowAway(dt);return}
  let up=kit?kit.up:clamp(fold/1.6,0,1);mine.visible=walk&&up>0
  if(!mine.visible)return
@@ -252,9 +263,17 @@ const eye_=new V3(),swing=new T.Quaternion(),level=new T.Quaternion(),seen=new T
 const swung=(m)=>{m.position.sub(eye_).applyQuaternion(swing).add(eye_);m.quaternion.premultiply(swing)}
 const holding=()=>air?1:kit?ease((kit.up-.35)/.5):0
 const drawBody=onfoot.hands
+// Hanging from the banner: the body faces the cloth and trails behind the hands, and the view turns by itself
+function hang(dt,r){
+ let view=yaw;seen.copy(cam.quaternion);place_.copy(cam.position)
+ cam.position.set(person.x,hero.y+EYE,person.z);yaw=r.face;cam.rotation.set(far?0:clamp(pitch,-1.5,.2),yaw,0,'YXZ');eye_.copy(cam.position)
+ drawBody(dt);yaw=view;cam.position.copy(place_);cam.quaternion.copy(seen);swing.copy(r.q)
+ for(let m of [onfoot.body.root,...onfoot.handMeshes()])swung(m)
+ if(far){level.setFromAxisAngle(UP,r.face);skull.position.copy(eye_).addScaledVector(UP,-.107);skull.position.x+=sin(r.face)*.1;skull.position.z+=cos(r.face)*.1;skull.quaternion.copy(level);swung(skull)}}
 onfoot.hands=dt=>{
- let hold=walk?holding():0;onfoot.body.root.quaternion.identity()
- rods.visible=hold>.02;seat.visible=!!air&&walk;skull.visible=far&&!!air&&walk
+ let hold=walk?holding():0,hung=walk&&riding();onfoot.body.root.quaternion.identity()
+ rods.visible=hold>.02&&!hung;seat.visible=!!air&&walk;skull.visible=far&&(!!air||!!hung)&&walk
+ if(hung)return hang(dt,hung)
  if(!rods.visible)return drawBody(dt)
  let view=yaw;seen.copy(cam.quaternion);place_.copy(cam.position);swing.identity()
  if(air){ // the body faces where the wing goes, and the view turns by itself
@@ -289,19 +308,22 @@ onfoot.hands=dt=>{
  }
 // The view from behind the wing. On foot and in the first person it is footCamera() in index.html.
 function camera(x,z){
- if(!far||!air)return false
+ if(!far||!air&&!riding())return false
  let c=cos(pitch-.12),X=x+sin(yaw)*12*c,Z=z+cos(yaw)*12*c,Y=hero.y+3.6-sin(pitch-.12)*12
  cam.position.set(X,Math.max(Y,footing(X,Z)+1),Z);cam.lookAt(x,hero.y+3.6,z);return true}
 // Both hands hold the brake handles, up beside the head, and pull down on the side of the turn
 const arm=(()=>{let F_=new V3(),N_=new V3();return(i,loose,F,N)=>{
+ if(walk&&riding())return CITY.banner.arm(i,loose,F,N)
  let q=walk?Math.max(holding(),ease(loosen)):0;if(!q)return loose
  let s=i?1:-1,pull=air?clamp(air.brake+Math.max(0,-s*air.bank*1.5),0,1):0,b=.008*sin(hero.clock*3+i),to=[s*(.31+.03*pull),-.05-.23*pull+b,-.42+.04*pull]
  F.lerp(F_.set(-s*.10,1,-.22-.3*pull),q);N.lerp(N_.set(-s*.3,-.1,-1),q)
  let mix=(a,b)=>a+(b-a)*q;return [mix(loose[0],to[0]),mix(loose[1],to[1]),mix(loose[2],to[2]),loose[3].map((c,k)=>mix(c,[1.35,1.7,.9][k])),mix(loose[4],0)]}})()
 const gap='　 ·　 ',signed=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1)
 function hint(){
- if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Let go`)
- if(kit)return kit.up<1?'The wing is coming up':`Shift + W　Run down the slope to take off${gap}E　Pack up the wing`
+ if(riding())return `${Math.round(hero.y)} m${gap}${Math.round(CITY.banner.state.speed*3.6)} km/h${gap}C　View${gap}E　Let go and open paraglider`
+ if((air||falling)&&CITY.banner?.within()!=null)return 'E　Grab the banner'
+ if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Exit paraglider`)
+ if(kit)return kit.up<1?'Your paraglider is coming up':`Shift + W　Run down the slope to take off${gap}E　Pack up paraglider`
  if(noteT>0)return note
  return walk&&!canEnter()&&hero.mode==='foot'&&near(person.x,person.z)?`E　Take out a paraglider${gap}Shift　Run${gap}Space　Jump${gap}M　Map`:''}
 // where fast travel to a launch puts the player and the car
@@ -309,5 +331,5 @@ const start=id=>SITES.find(s=>s.id===id&&s.car)
 for(let [x,z,name,id] of [[225,2037,"Lion's Head paragliding",'flylion'],[1590,226,'Signal Hill paragliding','flysignal']])atlasPins.push([x,z,name,id,false,true])
 for(let [x,z,name] of [[293,2466,"Lower paragliding launch"],[-1050,3002,'Camps Bay landing field'],[476,-640,'Sea Point landing field']])atlasPins.push([x,z,name])
 // the button that otherwise leads back to the car
-const button=()=>air?'Let go of the paraglider (E)':(kit?'Pack up the wing':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
-return {button,step,frame,key,hint,camera,arm,start,near,sites:SITES,fields:FIELDS,wind:WIND,lift,view(){if(air)far=!far},get flying(){return !!air},get falling(){return falling},get kit(){return !!kit},get state(){return air}}})()
+const button=()=>riding()?'Let go of the banner (E)':(air||falling)&&CITY.banner?.within()!=null?'Grab the banner (E)':air?'Exit paraglider (E)':(kit?'Pack up paraglider (E)':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
+return {button,step,frame,key,hint,camera,arm,start,near,sites:SITES,fields:FIELDS,wind:WIND,lift,release,view(){if(air||riding())far=!far},get flying(){return !!air||!!riding()},get riding(){return !!riding()},get falling(){return falling},get kit(){return !!kit},get state(){return air}}})()
