@@ -350,6 +350,16 @@ Smaller roads have fewer parked cars. Fewer than half of all the places found fo
 
 Minibus taxis, moving or parked, keep to streets that real taxi routes use, most of all Main Road. In the city squares some have pulled over along those streets, with more of them at Mowbray station and the Grand Parade. Most cars parked there are ordinary ones. The streets are listed by hand in `city/taxis.js`, after looking at the City of Cape Town's [Taxi Routes map](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_6/MapServer/11). Its route lines are not in the game. How many minibuses there are, and where they stop, is estimated.
 
+Within 120 m of the player, `city/hustle.js` makes the moving ones drive as people know them:
+
+* **Stopping anywhere:** somebody on the pavement holds out a hand, and the taxi brakes, pulls over with two wheels on the kerb if it must, or simply stops in the lane. The gaatjie hangs in the open sliding door, steps down, calls where they are going, and rides off in the doorway. People get out in the same way. Up to 11 passengers fit. Whoever got in is back on their street later, out of the player's sight. At most three taxis stop at a time (`STOPS`).
+* **Overtaking:** past slower cars and the player's car, over the solid line too, then sharply back in front. It starts only where there are no crossings and nobody comes the other way for as long as it takes.
+* **Pulling out:** the player and other cars get just enough room to brake.
+* **Traffic rules:** about 20% faster than the rest, through orange and through a light that has just turned red. At a red light it waits a moment and goes when nobody is coming. At a crossing it does not wait its turn. It still never enters a stretch that somebody else is on.
+* **Hooting:** two short ones at people it could take along, longer ones when it has to wait. Never two within 1.3 seconds (`EVERY`), quieter with distance and silent from 95 m. The **Surroundings** slider sets the volume. It is the horn of the Golf at another pitch, so there is no extra sound file.
+
+`o.aside` is how far a taxi is to the left of its line, in metres. `city/traffic.js` lets cars go past whoever has pulled over and keeps everyone clear of a taxi that is out of its lane. A taxi with `o.calm` set drives like any other car.
+
 The minibus is a Toyota HiAce Ses'fikile, the van that most South African taxis are. Its length, width, height and wheelbase follow [Toyota's leaflet](https://iris.carsalesportal.co.za/cars-for-sale/brand/toyota/HIACE-MINIBUS-TYH/Hiace-Leaflet-290.pdf). The nose, windows, sliding door on the left, black bumpers and markings follow [photos of a new one in Somerset West](https://commons.wikimedia.org/wiki/Category:Toyota_Hiace_Ses%27fikile): the amber stripe, the ribbons that run into the flag, the emergency exit signs and the 100 km/h disc. The markings are drawn by `drawMarkings` in `index.html`, on the same texture as the number plates.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
