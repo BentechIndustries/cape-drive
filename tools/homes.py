@@ -420,6 +420,10 @@ class Builder:
                 beds += [[round(q[0] + (q[1] - q[0]) * u, 2), round(q[0] + (q[1] - q[0]) * v, 2), *q[2:]] for u, v in free(f.out(q[0], m), f.out(q[1], m))]
             b['beds'] = beds
             clear = lambda d, o, m: not len(near.query(Point(f.out(d, o)), 'dwithin', m))
+            for h in b['houses']:  # nor does a carport
+                g = Frame(h['O'], h['U'], 1)
+                h['wings'] = [w for w in h['wings'] if not w.get('post') or not len(near.query(Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]), 'intersects'))]
+            b['houses'] = [h for h in b['houses'] if h['wings']]
             b['balls'] = [k for k in b['balls'] if clear(*k[:2], .4)]
             b['trees'] = [k for k in b['trees'] if clear(*k[:2], .4)]
         print('walls cut at a road or a railway:', cut)
@@ -446,7 +450,7 @@ class Builder:
             f, line = Frame(b['O'], b['U'], 1), shapes[n] if end == 0 else shapes[n].reverse()
             at = [line.project(nearest_points(line, o)[0]) for o in [*(o for k, o in enumerate(shapes) if k != n and not o.is_empty), *(solid[k] for k in houses.query(line, 'dwithin', .2))] if o.distance(line) < .2]
             at = [t for t in at if t > .3]
-            if min(at, default=line.length) > 12:
+            if min(at, default=line.length) > 20:
                 return
             if not at or line.length - min(at) < .3:
                 l.clear()
