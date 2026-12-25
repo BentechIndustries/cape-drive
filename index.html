@@ -1098,20 +1098,25 @@ for(let item of B){
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers and a downpipe on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
    let a=l/2-.5;block(trim,x+a*tx+nx*.07,z+a*tz+nz*.07,y0,h,.1,.1,nx,nz,pale,13,0,false)}
-  if(e===door&&!shop&&!church){ // the way in, facing the street
+  let entryHeight=y0
+  if(e===door&&!shop&&!church){
    let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
-   // Reserve a clear walking strip at the kerb, even on steep cross-slopes.
-   let width=big?2.2:1.35,room=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
-   let ground=gnd(X,Z),n=clamp(Math.ceil((y0-ground)/.18),0,clamp(Math.floor(room/.28),0,9))
-   let landing=clamp(y0,ground,ground+.18*n)
+   // y0 follows the uphill corner. The street entrance can be several storeys below it.
+   let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
+   let grade=gnd(X,Z),n=clamp(Math.ceil((y0-grade)/.17),0,Math.min(3,Math.max(0,Math.floor(free/.32))))
+   // Sample at the toe too, so falling terrain cannot turn the bottom step into a wall.
+   let base=gnd(X+nx*n*.32,Z+nz*n*.32)
+   while(n&&(base+.17*n<grade||base>=y0)){
+    n--;base=gnd(X+nx*n*.32,Z+nz*n*.32)}
+   let landing=entryHeight=n?clamp(y0,grade,Math.min(grade,base)+.17*n):grade
    panel(trim,X+nx*.05,Z+nz*.05,landing+.02,landing+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
-   if(big)block(trim,X+nx*.95,Z+nz*.95,landing+2.72,.18,3.4,1.9,nx,nz,accent,13)
-   // Individual treads avoid coincident faces between stacked boxes.
+   let hood=Math.min(1.9,free+1)
+   if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,3.4,hood,nx,nz,accent,13)
    for(let i=0;i<n;i++){
-    let d=.28*(n-i-.5),px=X+nx*d,pz=Z+nz*d,base=Math.min(ground,gnd(px,pz))-.4
-    block(trim,px,pz,base,landing-base-(n-i-1)*(landing-ground)/n-.02,width,.28,nx,nz,C3(0xbdb5a6),8,0,false)}}
+    let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
+    block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
-   let d=1.9,Y=y0+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
+   let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)){
     let porch=[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]]
     roofSlope(trim,porch,col,12,seed)
@@ -1124,12 +1129,30 @@ for(let item of B){
   let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()
    quad(shell,q.map(([a,b])=>[a,y,b]),[0,1,0],flat,q.map(([a,b])=>[a,b]),NOWIN,[10,seed,0,0])}
-  let spot=(m)=>{for(let i=0;i<14;i++){let X=mx+(rnd()-.5)*(Math.max(...xs)-Math.min(...xs)),Z=mz+(rnd()-.5)*(Math.max(...zs)-Math.min(...zs)),ok=true;for(let a=0;a<4;a++)if(!inside(X+m*cos(a*PI/2),Z+m*sin(a*PI/2),p))ok=false;if(ok)return[X,Z]}return null}
-  let nx=rect.dz,nz=-rect.dx
-  if(floors>=3&&area>110){let q=spot(2.4);if(q){block(trim,...q,y,2.5,4,3.2,nx,nz,paint,8,seed,false);block(trim,...q,y+2.5,.14,4.4,3.6,nx,nz,pale,13)}}
-  if(floors>=3)for(let i=0;i<1+rnd()*3;i++){let q=spot(1.3);if(q){furnitureTank(q[0],y,q[1],rnd()<.6?0x2e5b3a:0x3a3d3c)}}
-  if(floors>=2&&area>90)for(let i=0;i<1+rnd()*4;i++){let q=spot(.8);if(q)block(trim,...q,y,.75,1,.55,nx,nz,C3(0xcfcdc6),13,0,false)}
-  if(area>150&&rnd()<.42){let q=spot(3.2);if(q)for(let i=-1;i<=1;i++){let X=q[0]+nx*i*1.9,Z=q[1]+nz*i*1.9,w=4,tx=nz,tz=-nx,d=.8
+  // All equipment shares the roof axes. Reserve the full footprint, including
+  // the lift-room cap and all three rows of the solar rack, before drawing it.
+  let nx=rect.dz,nz=-rect.dx,placed=[]
+  function spot(w,d){
+   let W=w+.38,D=d+.38
+   attempts:for(let i=0;i<20;i++){
+    let u=(rnd()*2-1)*(rect.w/2-W),v=(rnd()*2-1)*(rect.d/2-D)
+    let X=rect.x+nz*u+nx*v,Z=rect.z-nx*u+nz*v
+    for(let b of placed)if(Math.abs(u-b.u)<W+b.w&&Math.abs(v-b.v)<D+b.d)continue attempts
+    if(!inside(X,Z,p))continue
+    // An edge crossing the padded rectangle also catches concave roof notches.
+    for(let j=0,k=p.length-1;j<p.length;k=j++){
+     let x=p[j][0]-X,z=p[j][1]-Z,a=x*nz-z*nx,b=x*nx+z*nz
+     x=p[k][0]-X;z=p[k][1]-Z
+     let c=x*nz-z*nx,h=x*nx+z*nz
+     if(Math.min(a,c)>W||Math.max(a,c)<-W||Math.min(b,h)>D||Math.max(b,h)<-D)continue
+     if(Math.abs(a*h-b*c)<=W*Math.abs(h-b)+D*Math.abs(c-a))continue attempts}
+    placed.push({u,v,w,d})
+    return [X,Z]}
+   return null}
+  if(floors>=3&&area>110){let q=spot(2.2,1.8);if(q){block(trim,...q,y,2.5,4,3.2,nx,nz,paint,8,seed,false);block(trim,...q,y+2.5,.14,4.4,3.6,nx,nz,pale,13)}}
+  if(floors>=3)for(let i=0;i<1+rnd()*3;i++){let q=spot(.72,.72);if(q){furnitureTank(q[0],y,q[1],rnd()<.6?0x2e5b3a:0x3a3d3c)}}
+  if(floors>=2&&area>90)for(let i=0;i<1+rnd()*4;i++){let q=spot(.5,.275);if(q)block(trim,...q,y,.75,1,.55,nx,nz,C3(0xcfcdc6),13,0,false)}
+  if(area>150&&rnd()<.42){let q=spot(2,2.7);if(q)for(let i=-1;i<=1;i++){let X=q[0]+nx*i*1.9,Z=q[1]+nz*i*1.9,w=4,tx=nz,tz=-nx,d=.8
    for(let side of [-1,1])for(let row of [-1,1]){
     let height=.425-.20625*row
     block(trim,X+side*tx*1.45+row*nx*.6,Z+side*tz*1.45+row*nz*.6,y,height,.08,.08,nx,nz,darkFrame?paint:pale,13,seed,false)}
