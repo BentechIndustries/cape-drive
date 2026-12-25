@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf, or jump out while it drives. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -3089,7 +3089,7 @@ function poseCar(dt){
   follow(head,'y',clamp(steer*1.8,-.65,.65),8);follow(trunk,'y',clamp(steer*.9,-.26,.26),7);follow(trunk,'z',clamp(steer*.55,-.17,.17),5);follow(head,'z',-trunk.rotation.z*.5,5)
   steerArms(dt,moved)}
  CITY.camera?.pose(dt)
- for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk&&!CITY.carjack?.driving?0:v)*dt/WHEEL)%(PI*2)}}
+ for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk&&!CITY.carjack?.driving&&!CITY.bail?.rolling?0:v)*dt/WHEEL)%(PI*2)}}
 
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
@@ -4239,6 +4239,7 @@ reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
 if(CITY.carjack?.enter(returnToGolf))return
+if(CITY.bail?.out(returnToGolf))return // out of the moving car, city/bailout.js
 if(returnToGolf)mall?.leave();else if(mall?.use())return
 if(walk&&!returnToGolf&&!canEnter())return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
@@ -4251,7 +4252,7 @@ for(let offset of [1.75,-1.75,1.32,-1.32]){
 let x=pos.x+offset*Math.cos(a),z=pos.z-offset*Math.sin(a)
 if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
 aloft=GROUNDED;if(!safe)return
-onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
+onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;boost=slip=sideways=0;if(!CITY.bail?.coast())v=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
@@ -5083,6 +5084,7 @@ function touchDown(floor){
  holdOn(carUnder(floor))
  if(hero.run)freeHands()
  let hard=-vy,fell=hero.top-floor,tuck=fell>2.4&&hero.clock-hero.brace<.5;fallHurt(hard,tuck);hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
+ if(hero.tuck?.wild){hero.top=floor;return}
  if(tuck){startRoll();hero.top=floor;return}
  if((hero.skid||keys.c&&hypot(vx,vz)>4.2)&&startSlide()){hero.top=floor;return}
  if(hard>3)impactSound(hard>7?'land':'run',hard,person);hero.dip=Math.min(.62,Math.max(hero.dip,(hard-2.5)*.055));hero.hold=0
@@ -5213,6 +5215,7 @@ function onFoot(dt,up,down,jump){
   let low=!!(keys.c||h.slide&&h.shot&&keys.shift)&&h.grounded&&!h.held // crouch, or a slide out of a sprint
   if(keys.c&&low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide(true))h.dip=Math.max(h.dip,.1)
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
+  else if(h.tuck?.wild)CITY.bail.tumble(h.tuck,dt)
   else if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
   else if(h.slide&&h.grounded){
    let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
@@ -5272,12 +5275,12 @@ function onFoot(dt,up,down,jump){
  }
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
+ let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
- h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
+ h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?.wild?h.tuck.spin:h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
  let ease_=1-Math.exp(-dt*10),view=h.beam?h.sway*(cos(yaw)*-h.beam.az-sin(yaw)*h.beam.ax):0;h.poise+=((h.beam?1:0)-h.poise)*ease_;h.tip+=(view-h.tip)*ease_
- h.roll+=((h.beam?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.tuck?.wild?h.tuck.lean:h.beam?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
  running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running,pace)
@@ -5664,7 +5667,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+h.tip*.13;cam.position.set(x+aside*cos(yaw),eye,z-aside*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,goAlong,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
+return{hero,movers,goAlong,arrive,fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
@@ -5760,7 +5763,7 @@ function cameraFrame(dt,x,z){
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
- if(walk){onfoot.camera(x,z);CITY.carjack?.camera();return}
+ if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
  lookHold-=dt
  if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
  if(view===3){CITY.camera.look(dt);return}
@@ -5789,7 +5792,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -5804,7 +5807,7 @@ function draw(){
 
 let gain=ambient9.value/100
 if(motorNode){
- let thief=!!CITY.carjack?.driving,pace=thief?CITY.carjack.speed:measured
+ let thief=!!CITY.carjack?.driving,pace=thief?CITY.carjack.speed:CITY.bail?.speed||measured
  let throttle=!walk&&(keys.w||keys.arrowup||((keys.s||keys.arrowdown)&&v<0))
  let rpm=.52+Math.min(1.23,pace/[1,8,15,23,34][gearNum])+(burn()?.12:0)
  let load=thief?.95/(1+dist*.05):walk?.34/(1+dist*.25):shiftTime>0?.46:throttle?.93:.47
@@ -6447,5 +6450,6 @@ addEventListener('load',async()=>{
 <script src="city/doors.js"></script>
 <script src="city/riders.js"></script>
 <script src="city/carjack.js"></script>
+<script src="city/bailout.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
