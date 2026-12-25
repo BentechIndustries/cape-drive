@@ -1,7 +1,7 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Petrol stations. The map only has a flat canopy at each of them; here every one gets its forecourt, pumps, shop front and
 // price board in the colours of the chain that runs it. Which chain stands where comes from the places in Overture Maps.
-// The Engen on the corner of Main Road and Protea Road in Claremont and the Shell beside Paradise Park in Newlands are
+// The Engen on the corner of Main Road and Protea Road in Claremont, the Shell beside Paradise Park and the BP in Newlands Avenue are
 // matched to the real ones by eye, and so are the few details given per station in the list. Names are plain lettering,
 // never the chains' own signs. Loaded after city/fronts.js.
 {
@@ -15,6 +15,8 @@ const BRANDS={
  bp:{name:'bp',bands:[[.12,WHITE],[.4,0x0c8a3e],[.13,0x8fc73e],[.13,WHITE]],ink:'#ffffff',post:0xe8ebe6,pump:0x0c8a3e,tag:0x0c8a3e,totem:0x0c8a3e,shop:'Express',board:0x0c8a3e,floor:'grey'},
  astron:{name:'ASTRON ENERGY',bands:[[1.05,0xf2551f]],ink:'#2c2366',post:0x34373b,pump:0x3a2f7a,tag:0xf2551f,totem:0xf2551f,shop:'FreshStop',board:0x2b2e33,floor:'grey',dark:1},
  sasol:{name:'sasol',bands:[[.75,0x1286c8],[.25,WHITE]],ink:'#ffffff',post:0xe4e6e7,pump:0x1286c8,tag:0x14406f,totem:0x1286c8,shop:'Delight',board:0x14406f,floor:'tar'},
+ // the BP in Newlands Avenue: a deep plain white edge, and the chain's green only on the pumps, the flags and the price board
+ newlands:{name:'',bands:[[1.2,0xeceeec]],ink:'#0b8a3c',post:0xf1f1ed,pump:0x0b7a37,totem:WHITE,shop:'',board:0x33383d,floor:'red'},
  // canopies that carry no chain's colours in the street pictures
  plain:{name:'',bands:[[.95,WHITE]],ink:'#333333',post:0xeceae4,pump:0xe9e7e2,tag:0x8e2a2a,shop:'',board:0xb9b6ae,floor:'red'},
 }
@@ -25,7 +27,7 @@ const STATIONS=[
  ['shell',6316,7081,{front:[6303,7096],long:1,own:1,isles:3,shopAt:[6328,7065]}],
  ['bp',-408,703],['engen',2427,1526,{split:1,front:[2411,1509]}],['astron',2536,1047],['shell',2688,1285],['engen',2772,1893,{shop:'1plus'}],['shell',2918,620,{under:1}],
  ['bp',3098,-85],['astron',3100,60],['plain',3098,2378,{shopWall:0xb07a50,rise:.14}],['shell',3176,1867],['astron',3515,-500],['engen',3691,1788],['astron',4446,1286],['astron',4622,1334,{shop:'Shop'}],
- ['total',5974,1220],['plain',6460,6152,{pump:0x0c8a3e,shop:'Pick n Pay'}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
+ ['total',5974,1220],['newlands',6460,6153,{canopy:[[[6447.6,6148.4],[6474,6148.4],[6474,6157.4],[6447.6,6157.4]]],front:[6460.8,6120],isles:4,own:1,shopAt:[6463,6173]}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
  ['bp',7456,7710,{front:[7480,7705],long:1}],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
@@ -38,7 +40,7 @@ const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){
 const middle=p=>[p.reduce((n,q)=>n+q[0],0)/p.length,p.reduce((n,q)=>n+q[1],0)/p.length]
 
 // ---------------------------------------------------------------- lettering, on one small sheet with a clear background
-const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['Work Shop','#c9281d']]).filter(w=>w[0]).map(w=>w.join('|')))]
+const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
 let sheet=null,cells_=new Map()
 function letters(){
  if(sheet)return sheet
@@ -59,7 +61,7 @@ function hang(){ // everything lettered so far, as one mesh
  let o=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:.45,roughness:.55,envMapIntensity:.4}));o.userData.still=true;o.userData.solid=false;plaques.add(o)}
 
 // ---------------------------------------------------------------- the ground: brick or tarmac over what was there
-const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9]}
+const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9],tan:['brick_pavement_02',3.2,0xc3a184,2.7],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
 function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
  for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
@@ -112,7 +114,7 @@ function islands_(f,B,y,o){
  for(let i=0;i<n;i++){
   let t=(i+.5)/n*2-1,[x,z]=o.long?f.at(0,t*f.d*.9):f.at(t*f.w*.9,0),q=k=>[x+ux*k*half,z+uz*k*half]
   box(0xc4c1b8,x,.08,z,1.15,.17,half*2+.5,0,turn);furniture.push([...q(-.95),...q(.95),.5,false])
-  for(let k of [-.62,.62]){let [X,Z]=q(k),g=gnd(X,Z),s=store('trim',X,Z);block(s,X,Z,g,y-g+.02,.24,.24,ux,uz,C3(B.post),13,.2,false);block(s,X,Z,y-1.75,.95,.62,.3,vx,vz,C3(B.tag),13,.2)}
+  for(let k of [-.62,.62]){let [X,Z]=q(k),g=gnd(X,Z),s=store('trim',X,Z);block(s,X,Z,g,y-g+.02,.24,.24,ux,uz,C3(B.post),13,.2,false);if(B.tag)block(s,X,Z,y-1.75,.95,.62,.3,vx,vz,C3(B.tag),13,.2)}
   for(let k of n===1&&half<2?[0]:[-.28,.28])pump(...q(k),look,B)
   for(let k of [-1.12,1.12]){let [X,Z]=q(k);for(let s of [-.35,.35])pole(0xd9dad6,X+vx*s,.42,Z+vz*s,.07,.84,.07);box(0xd9dad6,X,.84,Z,.77,.07,.07,0,turn)}}}
 // the board with the prices beside the road
@@ -157,7 +159,7 @@ function scene(f,B,o,y,shop){
   let mid=edge.filter(([a])=>Math.abs(a)<Math.max(3,(a0+a1)/2-7));if(mid.length>1&&b1-f.d>3.2)lowWall(mid.map(([a,b])=>f.at(a,Math.max(f.d+.6,b-2.2))),.28,0xd8d5cc)
   if(B.totem&&!o.small){for(let [a,b] of [[-a0+1.4,b1-2.6],[a1-1.4,b1-2.6],[-f.w*.8,f.d+1.6]]){let [x,z]=f.at(a,b);if(roadAt(x,z)[0]>1&&!houseAt(x,z)){totem(x,z,f.ax,f.az,B);break}}}
   if(B.flags&&b1-f.d>4)for(let i=0;i<3;i++){let [x,z]=f.at(f.w*(-.3+i*.3),Math.max(f.d+1,b1-2.7));if(roadAt(x,z)[0]>1)flag(x,z,B.flags[i%2],i+.3)}}
- o.extra?.(f,B,y);hang()}
+ o.extra?.(f,B,y,shop);hang()}
 const EXTRA={
  // Main Road and Protea Road, Claremont
  engen(f,B,y){
@@ -184,7 +186,43 @@ const EXTRA={
   let park=[[6325.8,7096.5],[6328.2,7103.4],[6329.6,7113]];lowWall(park,.75,0xf0eee7,8,.35);lowWall(park.map(([x,z])=>[x+.8,z-.2]),1,0x4f6a2c,18,.9)
   let west=[[6299,7076],[6306,7069],[6312.6,7061.4]];lowWall(west,.6,0xf0eee7,8,.3);lowWall(west.map(([x,z])=>[x-.7,z-.6]),1.2,0x4f6a2c,18,.9)
   totem(6317.3,7100.6,.74,.67,B,7)
-  let [x,z]=[6301.4,7084.6],g=gnd(x,z);block(store('trim',x,z),x,z,g,1.9,1.15,.3,-.7,.7,C3(0xf0eee7),13);block(store('trim',x,z),x,z,g+.2,1.45,.95,.36,-.7,.7,C3(0xcf2a22),13)}}
+  let [x,z]=[6301.4,7084.6],g=gnd(x,z);block(store('trim',x,z),x,z,g,1.9,1.15,.3,-.7,.7,C3(0xf0eee7),13);block(store('trim',x,z),x,z,g+.2,1.45,.95,.36,-.7,.7,C3(0xcf2a22),13)},
+ // 50 Newlands Avenue: tan brick around a pale slab, a slate roof edge round the shop, and concrete balls along the road
+ newlands(f,B,y,shop){
+  pave([[[6428.6,6163.4],[6437,6153.2],[6442.6,6159.5],[6436.6,6166]],[[6436.4,6165.4],[6446.6,6145.2],[6457.6,6131.6],[6466.4,6138],[6470,6146],[6490,6157],[6484,6166],[6476.6,6173],[6472,6172],[6457,6162.4],[6450.8,6169.6],[6441,6163]]],'tan')
+  pave([[[6446.4,6147],[6475.4,6147],[6475.4,6158.6],[6446.4,6158.6]]],'slab',.066)
+  // the low kerb between the two ways in, with a strip of grass and the balls on it
+  let kerb=[[6437.6,6153.6],[6443.4,6146.8],[6448.6,6140.7]];lowWall(kerb,.17,0xeceae2,8,.4);lowWall([[6440.2,6155.4],[6445.8,6148.8],[6451,6142.8]],.13,0xeceae2,8,.2)
+  each(kerb,(x,z,l,r)=>{for(let i=0;i<4;i++){let e=((i+.5)/4-.5)*l,X=x+e*Math.sin(r)+.95,Z=z+e*Math.cos(r)+.75;shape(ball,new T.Color(0xc9c4b8),X,.24,Z,.31,.31,.31);furniture.push([X,Z,X,Z,.3,false])}})
+  arrow(6434.6,6160.6,-2.3);arrow(6456.6,6138.2,.35)
+  // price board: white with the name above, green below, seen from both ways along the avenue
+  {let [x,z,nx,nz]=[6436.4,6157.6,-.66,.75],g=gnd(x,z),s=store('trim',x,z),part=(y,h,w,d,c)=>block(s,x,z,g+y,h,w,d,nx,nz,C3(c),13)
+   part(-.3,.6,1.9,.5,0x9b9a94);part(.3,2.9,1.8,.32,0x0b7a37);part(3.2,2,1.8,.32,0xf6f6f2);part(3.1,.1,1.84,.36,0x8fc73e);part(1.15,1.15,1.55,.36,0x15181a)
+   for(let k of [-1,1]){let X=x+nx*.185*k,Z=z+nz*.185*k;word('Wild Bean Cafe|#ffffff',X,g+.72,Z,.34,1.5,nx*k,nz*k);word('Pick n Pay|#ffffff',X,g+2.75,Z,.42,1.4,nx*k,nz*k);word(PRICES,X+nx*.02*k,g+1.72,Z+nz*.02*k,1,1.5,nx*k,nz*k);word('bp|#0b8a3c',X,g+4.2,Z,1.5,1.3,nx*k,nz*k)}
+   furniture.push([x-nz*.9,z+nx*.9,x+nz*.9,z-nx*.9,.2,false])}
+  for(let [x,z,c,k] of [[6442.6,6153.6,0x0b6a33,.6],[6448.4,6146.6,0x0b6a33,.7]])flag(x,z,c,k)
+  // yellow posts and hoops where a car could hit something
+  for(let [x,z] of [[6476.4,6148.6],[6476.4,6157.2],[6445.2,6148.6],[6445.2,6157.2],[6451.6,6167.4],[6457.8,6162.1]]){pole(YELLOW,x,.45,z,.16,.9,.16);pole(WHITE,x,.62,z,.17,.16,.17);furniture.push([x,z,x,z,.1,false])}
+  store_(shop,f);for(let a of [-.55,.55]){let [x,z]=f.at(a*f.w,0);lights9.push([x,z,y-gnd(x,z)-.4])} // the lamps under the roof light the forecourt
+  // the white store beside it: a cash machine in a dark doorway, and parcel lockers
+  let n=[.55,-.84],side=[.84,.55],W=(t,o)=>[6446.1+side[0]*t+n[0]*o,6166.2+side[1]*t+n[1]*o],put=(t,y,h,w,d,c)=>{let [x,z]=W(t,d/2);block(store('trim',x,z),x,z,gnd(...W(t,.8))+y,h,w,d,...n,C3(c),13)}
+  put(-3,0,2.3,1.3,.14,0x24282a);put(-3,.95,.8,.7,.2,0x0f7c78);put(-3,2.3,.35,1.5,.2,0x0f7c78);put(1.6,0,1.9,2.6,.6,0x2456a6);for(let i=0;i<4;i++)put(.7+i*.62,.15,1.6,.5,.63,0x3a6fc0)
+  // beds with aloes against the shop and a hedge towards the houses
+  for(let i=0;i<9;i++){let k=(i+.5)/9,x=6472.6+k*9,z=6170.4-k*9;shape(shrub,new T.Color(0x9fb878).multiplyScalar(1.2),x,.4,z,1.5,1.2,1.5,0,i)}
+  lowWall([[6467.6,6137.2],[6471,6145.4],[6489.4,6156.2]],1.7,0xf0eee7,8,.24)}}
+function arrow(x,z,r){let at=(a,b)=>[x+a*Math.sin(r)+b*Math.cos(r),z+a*Math.cos(r)-b*Math.sin(r)],line=(p,q)=>{let [a,b]=at(...p),[c,d]=at(...q);paintLine((a+c)/2,(b+d)/2,Math.atan2(c-a,d-b),hypot(c-a,d-b),.16,YELLOW,.09)};line([-1.1,0],[1.1,0]);line([1.15,0],[.5,.5]);line([1.15,0],[.5,-.5])}
+function store_(shop,f){ // glass towards the pumps under a steep band of slate that goes right round
+ if(!shop)return
+ let p=shop[2],turn=area2(p)>0?1:-1,g=Math.max(...p.map(q=>gnd(...q)))-.4,m=middle(p),out=(q,k,y)=>[m[0]+(q[0]-m[0])*k,y,m[1]+(q[1]-m[1])*k],best=null
+ p.forEach((a,i)=>{let b=p[(i+1)%p.length],l=hypot(b[0]-a[0],b[1]-a[1]),nx=(b[1]-a[1])/l*turn,nz=-(b[0]-a[0])/l*turn,q=[out(a,1.09,g+2.95),out(b,1.09,g+2.95),out(b,.98,g+5),out(a,.98,g+5)]
+  CITY.mason.face('trim',q,[nx,.3,nz],0x474c52,11);CITY.mason.face('trim',[out(a,1.09,g+2.95),out(b,1.09,g+2.95),out(b,1,g+2.95),out(a,1,g+2.95)],[0,-1,0],WHITE,8)
+  let k=(f.x-(a[0]+b[0])/2)*nx+(f.z-(a[1]+b[1])/2)*nz;if(l>10&&(!best||k>best.k))best={k,nx,nz,l,x:(a[0]+b[0])/2,z:(a[1]+b[1])/2}})
+ let {nx,nz,l,x,z}=best,s=store('trim',x,z),P=(t,o)=>[x+nz*t+nx*o,z-nx*t+nz*o],low=Math.min(gnd(...P(-l/2,1)),gnd(...P(l/2,1)))
+ block(s,...P(0,.06),low-.4,g-low+.75,l-.3,.14,nx,nz,C3(0x8f7a66),20);panel(s,...P(0,.09),g+.3,g+2.85,l-3,nx,nz,C3(0x2a2e33),[2.4,.92,.1,2.4],[5,.37,1,.2],2.55)
+ block(s,...P(1.4,.12),g-.1,2.6,2.6,.1,nx,nz,C3(0xdfe1df),13);panel(s,...P(1.4,.19),g+0,g+2.4,2.3,nx,nz,C3(0x20262b),[1.15,.93,.05,2.3],[5,.2,1,.2],2.4)
+ // the name board leans a little out of the slates
+ block(s,...P(1.4,.75),g+3.25,1.15,8.4,.16,nx,nz,C3(0x17191c),13);word('Pick n Pay|#ffffff',...(([a,b])=>[a,g+3.86,b])(P(-.2,.85)),.82,4.6,nx,nz);word('express|#ff5a4a',...(([a,b])=>[a,g+3.78,b])(P(4,.85)),.6,2.4,nx,nz)
+ for(let t of [-6.5,-3,5.5]){let [a,b]=P(t,1.3);shape(shrub,new T.Color(0xa9c47c).multiplyScalar(1.2),a,.4,b,1.2,1.3,1.2,0,t);box(0xcfc8b8,a,.15,b,1.5,.32,.9,0,Math.atan2(nx,nz))}}
 function noExit(x,z){ // painted in strokes, for whoever drives out
  let S={N:[[0,0,0,1],[0,1,.6,0],[.6,0,.6,1]],O:[[0,0,0,1],[0,1,.6,1],[.6,1,.6,0],[.6,0,0,0]],E:[[0,0,0,1],[0,1,.6,1],[0,.5,.5,.5],[0,0,.6,0]],X:[[0,0,.6,1],[0,1,.6,0]],I:[[.3,0,.3,1]],T:[[.3,0,.3,1],[0,1,.6,1]]},at=2.9
  for(let c of 'NO EXIT'){for(let [a,b,u,v] of S[c]||[]){let p=[x+b*1.5-.75,z-at+a],q=[x+v*1.5-.75,z-at+u];paintLine((p[0]+q[0])/2,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1]),hypot(q[0]-p[0],q[1]-p[1])+.1,.12,PAINT,.09)}at-=.9}}
@@ -228,6 +266,7 @@ CITY.local.push((area,i,j,data)=>{
   // no garden walls, cars or trees where cars now drive in
   let g=frameOf(rows[0][2],o.front,o.long),drive=(a,b)=>{let u=(a-g.x)*g.ax+(b-g.z)*g.az,v=(a-g.x)*g.bx+(b-g.z)*g.bz;return Math.abs(u)<g.w+(o.under?1:6)&&v>-g.d-3&&v<g.d+(o.under?1:12)&&roadAt(a,b)[0]>-.5}
   for(let k of ['walls','cars','trees'])if(data[k])data[k]=data[k].filter(t=>!drive(t[0],t[1]))
+  if(kind==='newlands'){let b=data.B.find(b=>inside(6445,6168,b[2]));if(b){b.front={...plainShop,high:3.4};b[0]=1;b.wall=plainShop.wall;delete b.roof}}
   let make=station(kind,o,rows);(data.local??=[]).push([X,Z,34,()=>make(shop)[3]()])}
  if(area==='waterfront'){let b=data.B.find(b=>b[3]==='FreshStop');if(b){b.front={...plainShop,high:5,wall:0x5a5d5f,trim:0x3c3f42};b.wall=0x5a5d5f}} // grey slats, on South Arm Road
  if(area==='south'&&i===14&&j===13)claremont(data);if(area==='south'&&i===12&&j===14){

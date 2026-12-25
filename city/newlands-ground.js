@@ -1,0 +1,20 @@
+'use strict'
+// The land under the sports grounds, pools and forecourt along Newlands Avenue. The measured heights are 14 m apart and slope
+// right across the pitches; the real ones were cut into the hillside and lie nearly flat, with banks and terraces above them.
+// Each piece is a rectangle: the point it is measured from and its direction in degrees, then from and to along and across it,
+// then the height there and how much that rises for each metre along and across. See city/newlands-avenue.js for the grounds.
+// Loaded after city/south.js and before the page makes its ground.
+{
+const LEVEL=[
+ [6627,5943,-30,-52,50,-31,33,52.6,-.009,0], // hockey pitch of the Imhoff Sports Complex
+ [6568,5823,-50,-62,62,-46,49,59.8,0,-.03], // its main field
+ [6790,6100,24.35,234,264,56,113,24.3,0,0], // swimming pools of SACS
+ [6790,6100,24.35,139,238,132,200,28,-.02,0], // and the hockey pitch
+ [6462,6158,0,-16,16,-8,10,52.3,-.05,0], // BP
+]
+for(let [x,z,deg,d0,d1,o0,o1,y,along,across] of LEVEL){
+ let u=Math.cos(deg*Math.PI/180),v=Math.sin(deg*Math.PI/180),r=Math.hypot(Math.max(-d0,d1),Math.max(-o0,o1))
+ for(let i=Math.ceil((x-r+1420)/14);i*14-1420<x+r;i++)for(let j=Math.ceil((z-r+2500)/14);j*14-2500<z+r;j++){
+  let X=i*14-1420,Z=j*14-2500,d=(X-x)*u+(Z-z)*v,o=(Z-z)*u-(X-x)*v
+  if(d>d0&&d<d1&&o>o0&&o<o1)CITY.heights.push([X,Z,y+(d-(d0+d1)/2)*along+(o-(o0+o1)/2)*across])}}
+}
