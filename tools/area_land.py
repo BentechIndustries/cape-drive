@@ -75,7 +75,7 @@ def squeezed(D):
 
 
 def build(name, base):
-    gp.CACHE = city.CACHE = city.ISLAND_CACHE; gp.BBOX = city.ISLAND_BBOX
+    (gp.CACHE, gp.BBOX) = city.NORTH.get(name, (city.ISLAND_CACHE, city.ISLAND_BBOX)); city.CACHE = gp.CACHE
     area = json.loads(open(f'{city.OUT}/{name}.js', encoding='utf8').read()[10:-2]); ring = city.ring_of(name); rows = city.load()
     a, b, c, d = ring.buffer(BEYOND + 60).bounds
     i0, j0, i1, j1 = max(0, int((a - HX) // HC)), max(0, int((b - HZ) // HC)), min(HW, int((c - HX) // HC) + 2), min(HN, int((d - HZ) // HC) + 2)

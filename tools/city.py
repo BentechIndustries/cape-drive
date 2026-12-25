@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, foreshore_decks, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
+import coast_ends, flyovers as flyover, foreshore_decks, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -114,13 +114,16 @@ ISLAND = {
                   (9320, 13970), (8960, 14220), (8560, 14380), (8340, 14290), (7880, 14260), (7480, 14110), (6900, 14000), (6380, 13870), (6120, 13890), (5820, 13970), (5560, 14080),
                   (5490, 14100), (5485, 13700), (5490, 13300), (5590, 12900), (5775, 12500), (5955, 12100), (6135, 11700), (6310, 11300)],
     # The M5 as the coast road of the northeast, and the streets between it and Claremont, Rondebosch and Observatory
-    'east': [(8270, 8130), (8270, 6585), (8330, 6330), (8420, 6150), (8560, 5900), (8760, 5610), (9100, 5480), (9240, 5330), (9330, 5080), (9420, 4960), (9350, 4830), (9400, 4300),
-             (9400, 3960), (9330, 3800), (9225, 3490), (9180, 3340), (9050, 3150), (9300, 2960), (9560, 3090), (9720, 3380), (9700, 3560), (9660, 3780), (9750, 4030), (9970, 4240),
+    'east': [(8270, 8130), (8270, 6585), (8150, 6585), (8150, 6380), (8310, 6380), (8330, 6330), (8420, 6150), (8560, 5900), (8760, 5610), (9100, 5480), (9240, 5330), (9330, 5080), (9420, 4960), (9350, 4830), (9400, 4300),
+             (9400, 3960), (9330, 3800), (9225, 3490), (9180, 3340), (9050, 3150), (8950, 3010), (8640, 2980), (8570, 2850), (8560, 2500), (8430, 2230), (8180, 1950), (8080, 1600),
+             (8150, 1330), (8330, 1240), (8330, 330), (8405, 165), (8400, 60), (8440, 0), (8500, -90), (8700, -122), (8985, -128), (9080, -75), (9085, 10), (9060, 210), (8935, 330), (8895, 500), (8868, 595), (8800, 640), (8690, 690), (8640, 800), (8580, 950), (8600, 1160), (8690, 1270), (8790, 1360), (8835, 1410),
+             (8820, 1580), (8860, 1900), (8950, 2080), (9090, 2280), (9180, 2490), (9210, 2760), (9300, 2960), (9560, 3090), (9720, 3380), (9722, 3560), (9715, 3660), (9660, 3780), (9750, 4030), (9970, 4240),
              (10140, 4420), (10230, 4600), (10290, 4740), (10350, 4910), (10340, 5060), (10290, 5500), (10200, 5880), (10110, 6280), (10050, 6580), (9930, 6880), (9860, 7080),
              (9840, 7400), (9840, 7700), (9890, 7920), (9880, 8130)],
 }
 AREAS.update(ISLAND)
 ISLAND_CACHE, ISLAND_BBOX = os.environ.get('ISLAND_CACHE', '/tmp/island'), (18.285, -34.085, 18.52, -33.96)
+NORTH = {'east': ('/tmp/east', (18.46, -33.995, 18.505, -33.91))}  # areas north of that, with a cache of their own
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Shapes that Google took for buildings and the aerial pictures show to be a sign gantry and trees beside the N2
 MISTAKEN = [(8142, 3140), (8150, 3138)]
@@ -417,7 +420,7 @@ def square(ij):
 
 def build(name):
     global CACHE
-    if name in ISLAND: gp.CACHE = CACHE = ISLAND_CACHE; gp.BBOX = ISLAND_BBOX
+    if name in ISLAND: (CACHE, gp.BBOX) = NORTH.get(name, (ISLAND_CACHE, ISLAND_BBOX)); gp.CACHE = CACHE
     t0 = time.time(); say = lambda *a: print(f'{time.time() - t0:5.0f}s', *a, flush=True)
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -427,6 +430,7 @@ def build(name):
     for k in AREAS:  # an earlier area already owns the scenery round it
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
+    if name in coast_ends.TURNS: keep = coast_ends.land(name, ring); scene = scene.difference(coast_ends.beyond(name, ring))
     strip, there = Polygon(), []
     if name in BESIDE:
         first = json.loads(open(f'{OUT}/{BESIDE[name]}.js', encoding='utf8').read()[10:-2])
@@ -446,6 +450,7 @@ def build(name):
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls, name)
+    if name in coast_ends.TURNS: R, decks = coast_ends.cut(name, ring, R, decks); P = [q for q in P if shapely.LineString(q[2]).within(keep)]
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
