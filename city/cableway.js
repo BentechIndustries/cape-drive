@@ -57,7 +57,7 @@ function upper(o){
  front(o,D,A,foot,h,[[2,3.2,y+1.1,y+2.3,'glass'],[5,8.6,y+1.3,y+2.1,'glass'],[11,12.2,y+1.1,y+2.3,'glass'],[3.6,4.8,y+4.3,y+5.6,'glass'],[9.8,11,y+4.3,y+5.6,'glass'],[6,7.2,y-4,y-2.4,'pane']],g,EARTHY)
  front(o,C,D,y+3.6,h,[],g,EARTHY)
  slab(o.plain,[A,B,C,D],y+8.6,.4,ROOF)
- for(let [Y,t] of [[y-.75,.4],[y+3.05,.28],[y+6.9,.28]])ledge([D,A,B,C],Y,t);ledge([A,B,C,D,A],h,.22,.62)
+ ledge([B,C],y-.75,.4);for(let Y of [y+3.05,y+6.9])ledge([D,A,B,C],Y,.28);ledge([A,B,C,D,A],h,.22,.62)
  {let q=[[1652.2,4582.6],[1666.9,4582.6],[1666.7,4591.4],[1652,4591.4]];q.forEach((a,i)=>front(o,a,q[(i+1)%4],y+8.6,y+10.6,i===1?[[3,4.4,y+9.2,y+10,'pane']]:[],g,EARTHY));slab(o.plain,q,y+10.4,.3,ROOF);ledge([...q,q[0]],y+10.6,.2,.6)}
  // ---- the tiers towards the summit, with the way out
  front(o,p[0],p[1],foot,y+4.3,[[1.6,2.9,y+1,y+2.3,'glass'],[4.6,5.9,y+1,y+2.3,'glass']],g,EARTHY);front(o,p[1],p[2],y-2,y+4.3,[[1.4,3.2,y+.9,y+2.3,'pane']],g,EARTHY);front(o,p[2],p[3],y-1,y+4.3,[[1.2,3.4,y,y+2.6,'open']],g,EARTHY)
@@ -101,7 +101,7 @@ function tearoom(o){
 const TICKETS=[[1667.9,3580.7],[1635.6,3558.3],[1633.1,3555.9],[1630.7,3561.2],[1616.6,3549.5],[1614.3,3552.7],[1622.7,3561.6],[1634.9,3568.5],[1634,3572],[1653.4,3585.4],[1655.3,3582.6],[1663,3587.9]]
 const GREY=[.98,.97,.94],CONCRETE=[1.2,1.17,1.1],WHITE=[.78,.77,.73],DARK=[.05,.055,.06],TAN=[.56,.4,.2],LEAF=[1,1,1],RED=[.5,.03,.03]
 // solid steps from one point up to another
-function stairs(o,a,b,y0,y1,wide,s=o.render,colour=CONCRETE){let n=Math.ceil((y1-y0)/.178),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n;for(let i=0;i<n;i++)wall(s,[a[0]+dx*i,a[1]+dz*i],b,[i?y0+(y1-y0)*i/n:y0-.7,i?y0+(y1-y0)*i/n:y0-.7],[y0+(y1-y0)*(i+1)/n,y0+(y1-y0)*(i+1)/n],wide,colour)}
+function stairs(o,a,b,y0,y1,wide,s=o.render,colour=CONCRETE,foot=null){let n=Math.ceil((y1-y0)/.178),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n;for(let i=0;i<n;i++){let low=foot??(i?y0+(y1-y0)*i/n:y0-.7);wall(s,[a[0]+dx*i,a[1]+dz*i],foot===null?b:[a[0]+dx*(i+1),a[1]+dz*(i+1)],[low,low],[y0+(y1-y0)*(i+1)/n,y0+(y1-y0)*(i+1)/n],wide,colour)}}
 // a four-sided roof piece seen from both sides
 const both=(s,a,b,c,d,colour,size)=>{quad4(s,a,b,c,d,colour,size);quad4(s,b,a,d,c,colour.map(v=>v*.55),size)}
 function lower(o){
@@ -119,7 +119,7 @@ function lower(o){
  front(o,[1673.4,3582.1],[1684.9,3582.1],327.5,R_+.3,[[5.6,8.6,F-.5,333,'open'],[.7,4.9,T_+.05,T_+2.5,'pane'],[9,10.8,T_+.05,T_+2.5,'pane'],[1,4.6,y+.9,y+2.7,'glass'],[4.9,6.2,y,y+2.5,'open'],[6.5,10.4,y+.9,y+2.7,'glass'],[1.6,9.9,y+3.7,y+6.1,'pane']],o.plain,WHITE)
  for(let [Y,wide] of [[y,0],[y+3.4,1]]){
   let P=[[1675.4,3579.6],[1682.5,3579.6],[1682.5,3582],[1675.4,3582]];slab(o.plain,P,Y,.28,WHITE);wall(o.plain,[1675.9,3580.9],[1682,3580.9],[Y-.62,Y-.62],[Y-.28,Y-.28],2,WHITE)
-  o.rail([P[3],P[0],P[1],P[2]],Y,.17);wall(o.plain,[1675.4,3579.6],[1682.5,3579.6],[Y+1.04,Y+1.04],[Y+1.12,Y+1.12],.12,TIMBER)
+  o.rail([P[3],P[0],P[1],P[2]],Y,.17);wall(o.plain,[1675.4,3579.6],[1682.5,3579.6],[Y+1.04,Y+1.04],[Y+1.12,Y+1.12],.12,TIMBER);for(let x of [1675.46,1678.95,1682.44])wall(o.plain,[x-.04,3579.6],[x+.04,3579.6],[Y,Y],[Y+1.05,Y+1.05],.08,TIMBER)
   if(wide)for(let [a,b] of [[1673.6,1675.3],[1682.6,1684.7]]){slab(o.plain,[[a,3581],[b,3581],[b,3582],[a,3582]],Y+.5,.12,DARK);o.rail([[a,3581.05],[b,3581.05]],Y+.5)}}
  wall(o.plain,[1673.6,3579.5],[1684.7,3579.5],[344,344],[344.3,344.3],.2,DARK);for(let x of [1673.75,1684.55])wall(o.plain,[x,3579.5],[x,3581],[344,344],[344.3,344.3],.16,DARK)
  for(let x=1674.4;x<1684.4;x+=.95){wall(o.plain,[x,3578.9],[x,3582],[344.3,344.3],[344.42,344.62],.1,DARK);upward(o.plain,[x+.12,344.48,3579.2],[x+.75,344.48,3579.2],[x+.75,344.66,3581.8],[x+.12,344.66,3581.8],[.7,.7,.66]);quad4(o.plain,[x+.12,344.46,3579.2],[x+.75,344.46,3579.2],[x+.75,344.64,3581.8],[x+.12,344.64,3581.8],[.5,.5,.47])}
@@ -133,8 +133,8 @@ function lower(o){
  let foot=gnd(1680.4,3575.5);slab(g,[[1679,3573.4],[1681.9,3573.4],[1681.9,3576],[1679,3576]],foot+.06,.4,CONCRETE);stairs(o,[1680.4,3576],[1680.4,3579.2],foot+.06,F,2.8);slab(g,[[1679,3579.1],[1681.9,3579.1],[1681.9,3586],[1679,3586]],F,.5,CONCRETE)
  // ---- up to the terrace, and round to the hall
  wall(g,[1678.9,3582.2],[1678.9,3586],[327.5,327.5],[y-.3,y-.3],.24,GREY)
- stairs(o,[1681.9,3583.2],[1686.8,3583.2],F,T_,1.8);slab(g,[[1686.7,3581.1],[1690.3,3581.1],[1690.3,3586],[1686.7,3586]],T_,.4,CONCRETE)
- stairs(o,[1686.8,3585.1],[1680.9,3585.1],T_,y,1.6);wall(g,[1681.9,3584.2],[1686.6,3584.2],[F-.5,F-.5],[y+1,T_+1],.2,GREY)
+ stairs(o,[1681.9,3583.2],[1686.8,3583.2],F,T_,1.8,g,CONCRETE,327.5);slab(g,[[1686.7,3581.1],[1690.3,3581.1],[1690.3,3586],[1686.7,3586]],T_,.4,CONCRETE)
+ stairs(o,[1686.8,3585.1],[1680.9,3585.1],T_,y,1.6,g,CONCRETE,327.5);wall(g,[1681.9,3584.2],[1686.6,3584.2],[F-.5,F-.5],[y+1,T_+1],.2,GREY)
  slab(g,[[1668,3581.1],[1673.4,3581.1],[1673.4,3582.2],[1680.95,3582.2],[1680.95,3586.2],[1664.4,3586.2],[1664.4,3586],[1668,3586]],y,.4,CONCRETE);o.rail([[1680.9,3582.3],[1680.9,3584.2]],y)
  // ---- the docks behind, open to the mountain
  front(o,[1664.3,3586],[1693.8,3586],327,y-.4,[[14.7,17.5,F-.6,F+2.6,'pane']],g,GREY);front(o,[1664.3,3586],[1668,3586],y-.4,h,[],g,GREY);front(o,[1680.9,3586],[1693.8,3586],y-.4,h,[[.8,5,y+1,y+4.5,'glass'],[5.4,9,y+1,y+4.5,'glass']],g,GREY);front(o,[1668,3586],[1680.9,3586],R_-.4,h,[],g,GREY)
