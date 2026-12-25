@@ -907,27 +907,37 @@ vec3 hillside(vec2 w,float low){
 // Table Mountain sandstone, for the cliffs of every mountain: its shape and its colours.
 const ROCK=`
 float bedAt(vec3 p){return p.y+26.*fbm(p.xz*.011)+p.x*.03;}
+// The Twelve Apostles, above Victoria Road: 1 there, 0 on every other mountain. They run from north-east to south-west.
+float apostles(vec2 w){return smoothstep(5000.,5500.,w.y)*smoothstep(10600.,10200.,w.y)*smoothstep(400.,0.,w.x-1400.+.8*(w.y-5400.));}
+float across(vec3 p){return mix(p.x+p.z,p.z-p.x,apostles(p.xz))*.7;} // metres along a face
 // height of the rock face above its mean: beds, open joints and rubble. fine: 0 leaves out what is too small to see from afar
 float relief(vec3 p,float rock,float fine){
- float b=bedAt(p),a=(p.x+p.z)*.7;
+ float b=bedAt(p),a=across(p),here=apostles(p.xz);
  float bed=vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*.004))*.7+vn(vec2(b*1.1,a*.03))*.35*fine;
  float joint=smoothstep(.0,.16,abs(vn(vec2(a*.06,b*.018))-.5));
- return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*3.4+joint*3.+vn(vec2(a*.4,b*.5))*.7*fine,rock);}
+ float ravine=here*rock>0.?abs(vn(vec2(a*.016+1.5*vn(vec2(a*.006,p.y*.004)),p.y*.0016+4.))-.5):0.; // the buttresses stand apart
+ return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*mix(3.4,1.5,here)+joint*3.+22.*here*smoothstep(0.,.3,ravine)+vn(vec2(a*.4,b*.5))*.7*fine,rock);}
 // level grey beds, rust stains, dark seams, plants on the ledges
 vec3 stoneAt(vec3 p,vec3 veld,float far){
-  float b=bedAt(p),a=(p.x+p.z)*.7;
+  float b=bedAt(p),a=across(p),here=apostles(p.xz);
   float tone=vn(vec2(b*.11,a*.012))*.45+vn(vec2(b*.38,9.+a*.03))*.25+fbm(vec2(a*.09,b*.14))*.45;
   vec3 stone=mix(vec3(.062,.058,.053),vec3(.285,.262,.23),smoothstep(.32,.78,tone));
   stone=mix(stone,vec3(.25,.165,.10),smoothstep(.55,.78,fbm(vec2(a*.03,b*.045)))*.45);
   stone*=.42+.58*smoothstep(0.,.10,abs(vn(vec2(a*.06,b*.018))-.5));
   stone=mix(stone,veld*.8,smoothstep(.50,.64,vn(vec2(b*.13,40.+a*.01))+.5*(vn(vec2(a*.06,b*.05))-.5))*.75);
+  if(here>0.){ // pale grey, less striped, and dark green in the ravines
+   float ravine=abs(vn(vec2(a*.016+1.5*vn(vec2(a*.006,p.y*.004)),p.y*.0016+4.))-.5);
+   vec3 grey=mix(vec3(.105,.10,.092),vec3(.235,.222,.20),smoothstep(.25,.8,tone+.25*(vn(vec2(a*.05,b*.03))-.5)));
+   grey=mix(grey,vec3(.24,.17,.11),smoothstep(.56,.8,fbm(vec2(a*.03,b*.03)))*.35);grey*=.5+.5*smoothstep(0.,.09,abs(vn(vec2(a*.07,b*.012))-.5));
+   grey=mix(grey,vec3(.052,.066,.026),max(smoothstep(.10,.02,ravine+.05*(vn(vec2(a*.05,p.y*.05))-.5)),.8*smoothstep(.56,.68,vn(vec2(b*.05,a*.012+7.))+.35*(vn(vec2(a*.05,b*.09))-.5))));
+   stone=mix(stone,grey,here);}
   vec2 face=vec2(a,p.y)*.2,fx=dFdx(face),fy=dFdy(face);if(far<150.)stone*=mix(1.,dot(textureGrad(stoneMap,face,fx,fy).rgb,vec3(.33))*4.6+.3,exp(-far*.016)*smoothstep(150.,90.,far)*.7);
   return stone;}
 `
 // Open ground anywhere on the island. The colours come from a satellite picture (city/ground.js) with one point for each
 // point of the ground grid. Grain, bushes, sand and bare rock are added here. p is the spot, nu the way the ground faces.
 const OPEN=`uniform sampler2D groundPhoto;
-float rockAt(vec3 p,vec3 nu){return smoothstep(.86,.68,nu.y+.22*(fbm(p.xz*.23+5.)-.5))*smoothstep(50.,130.,p.y+60.*(fbm(p.xz*.05)-.5));}
+float rockAt(vec3 p,vec3 nu){float here=apostles(p.xz);return smoothstep(.86-.05*here,.68-.03*here,nu.y+.22*(fbm(p.xz*.23+5.)-.5))*smoothstep(50.,130.,p.y+60.*(fbm(p.xz*.05)-.5));}
 vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  vec3 seen=texture2D(groundPhoto,(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.)).rgb;
  float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
@@ -943,15 +953,14 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
  veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand)); // real bushes stand near the player
  // Under the Twelve Apostles the plants near the player are real ones (city/fynbos.js), and here is the earth between them.
- // Further off they are dots that are light on top. One looks along the slope, so the dots are drawn on upright planes.
+ // Further off fewer, bigger ones stand for them, and this is what one sees of the slope between those.
  float coast=smoothstep(-950.,-1150.,p.x)*smoothstep(5350.,5600.,p.z)*smoothstep(420.,300.,p.y)*(1.-sand);
  if(coast>.01){
   float away=smoothstep(${CITY.small?'42.,70.':'80.,122.'},far),fresh=smoothstep(-.016,.012,seen.g-seen.r),bare=smoothstep(.10,.19,grey);
   vec3 earth=mix(vec3(.215,.158,.084),vec3(.112,.112,.046),smoothstep(.32,.56,fbm(p.xz*.29+2.)))*(.86+.28*vn(p.xz*1.6))*(.93+.14*vn(p.xz*5.));
   if(away>0.){
-   vec2 q=nu.y>.965?p.xz:abs(nu.x)>abs(nu.z)?p.zy*vec2(1.,1.35):p.xy*vec2(1.,1.35);
-   float n0=vn(q*.95+3.),n1=vn(q*.95+vec2(3.1,3.5)),n2=vn(q*2.1+7.),fade=exp(-far*.0022),dot_=mix(.72,smoothstep(.12,.52,.65*n0+.35*n2),fade);
-   vec3 plant=mix(vec3(.082,.084,.034),vec3(.044,.066,.020),clamp(fresh+.5*(fbm(p.xz*.045+3.)-.5),0.,1.))*(1.+(1.7*(n0-n1)+.6*(n2-.5))*fade)*(.80+.3*rough_);
+   float n0=vn(p.xz*.36+3.),n2=vn(p.xz*.95+7.),fade=exp(-far*.0035),dot_=mix(.72,smoothstep(.22,.62,.6*n0+.4*n2),fade);
+   vec3 plant=mix(vec3(.082,.084,.034),vec3(.044,.066,.020),clamp(fresh+.5*(fbm(p.xz*.045+3.)-.5),0.,1.))*(.74+.42*rough_+.3*fbm(p.xz*.021+9.))*(1.-.45*smoothstep(.55,.7,vn(p.xz*.085)+.5*(n0-.5))*fade);
    vec3 floor_=mix(earth,plant*.5,.72);
    earth=mix(earth,mix(floor_,plant,dot_*(1.-.45*bare)),away);}
   veld=mix(veld,earth,coast);}

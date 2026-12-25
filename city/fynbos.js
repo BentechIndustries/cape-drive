@@ -2,10 +2,11 @@
 // What grows under the Twelve Apostles between Bakoven and Suikerbossie, after Street View (September 2026), by eye: low olive
 // scrub close together on tan earth, round green bushes in the ravines, below the road and where the survey has them, and
 // grass on the verges. How green or bare a place is comes from the satellite picture of the ground (city/ground.js).
-// It is grown in squares of 24 m round the player and forgotten again behind.
+// It is grown in squares of 24 m round the player and forgotten again behind. Beyond them, as far as 320 m, one bush stands
+// for all within some four metres.
 {
 const road=CITY.victoriaRoad,{near,cutting}=road,{mass,lit,scrubLeaf,bushLeaf,next}=CITY.leaves,SEA=-.42-SHORE
-const SIZE=24,REACH=CITY.small?66:118,CLOSE=CITY.small?22:40,GRASS=CITY.small?20:42,PITCH=CITY.small?2:1.5
+const SIZE=24,REACH=CITY.small?66:118,CLOSE=CITY.small?22:40,GRASS=CITY.small?20:42,PITCH=CITY.small?2:1.5,FAR=CITY.small?170:320,WIDE=96,APART=CITY.small?5.4:4.1
 const mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const noise=(x,z,s)=>{x/=s;z/=s;let i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;u*=u*(3-2*u);v*=v*(3-2*v);let h=(a,b)=>hash(i+a+.3,j+b+.7);return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v}
 
@@ -18,8 +19,15 @@ const BUSHES=[
  [4436,4506,10.5,19,2.3,.65],[4520,4600,13,24,1.7,.35],[4612,4628,12,18,4,.6],[4640,4660,12,19,4.4,.75],[4746,4800,11,17,1.5,.45],[4840,4905,11.5,19,2.2,.65],[4915,4968,11,19,1.8,.5]]
 
 // ---------------------------------------------------------------- shapes
-const low=[mass(scrubLeaf,{sides:7,rings:3,cards:9,size:.55,lump:.2}),mass(scrubLeaf,{sides:7,rings:3,cards:9,size:.5,lump:.24})],lowFar=mass(scrubLeaf,{sides:6,rings:2,cards:2,size:.6,lump:.2})
-const round=mass(bushLeaf,{sides:9,rings:4,cards:22,size:.36,lump:.2}),roundFar=mass(bushLeaf,{sides:7,rings:3,cards:5,size:.42,lump:.2})
+// Plants shrink away towards the end of their reach, and those that stand for them further off grow there.
+const EDGE=REACH-14,fading=(leaf,inward)=>{
+ let m=lit(leafMat(leaf.map)),was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {float off=distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz,cameraPosition.xz);transformed*=${inward?`1.-smoothstep(${EDGE-8}.,${EDGE+6}.,off)`:`smoothstep(${EDGE-14}.,${EDGE}.,off)*(1.-smoothstep(${FAR-40}.,${FAR}.,off))`};}`)}
+ m.customProgramCacheKey=()=>'fynbos'+inward;return m}
+const scrubNear=fading(scrubLeaf,true),bushNear=fading(bushLeaf,true)
+const low=[mass(scrubNear,{sides:7,rings:3,cards:9,size:.55,lump:.2}),mass(scrubNear,{sides:7,rings:3,cards:9,size:.5,lump:.24})],lowFar=mass(scrubNear,{sides:6,rings:2,cards:2,size:.6,lump:.2})
+const clump=mass(fading(scrubLeaf,false),{sides:6,rings:2,cards:0,lump:.3})
+const round=mass(bushNear,{sides:9,rings:4,cards:22,size:.36,lump:.2}),roundFar=mass(bushNear,{sides:7,rings:3,cards:5,size:.42,lump:.2})
 // grass: thin blades, green at the foot and dry at the tip, on three crossed cards
 const blades=(()=>{
  let cv=document.createElement('canvas');cv.width=256;cv.height=128;let b=cv.getContext('2d')
@@ -83,6 +91,16 @@ function grow(i,j){
   let o=new T.InstancedMesh(g,materials.get(g),0);o.count=list.m.length/16;o.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(list.m),16);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.c),3)
   o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;o.userData.near=g;o.userData.far=far;o.matrixAutoUpdate=false;o.computeBoundingSphere();S.add(o);made.push(o)}
  return {x:X+SIZE/2,z:Z+SIZE/2,made,grass:null}}
+// a square of the slope further off
+function growWide(i,j){
+ let list=batch(),X=i*WIDE,Z=j*WIDE,n=Math.round(WIDE/APART)
+ for(let a=0;a<n;a++)for(let b=0;b<n;b++){
+  let x=X+(a+hash(X+a*5,Z+b))*APART,z=Z+(b+hash(Z+b*5,X+a))*APART;if(!mine(x,z))continue
+  let [green,light]=seen(x,z),k=hash(x,z+3);if(k>mix(.62,.97,smooth(.2,.55,noise(x,z,14)+.3*green))*mix(1,.4,smooth(.36,.55,light)))continue
+  let y=gnd(x,z),ok=allowed(x,z,y);if(!ok||ok[0]!==1)continue
+  let big=hash(z,x)**2,w=2.5+2.6*big+1.2*green,t=.66+.42*hash(x,z+7),dry=hash(z+5,x);plant(list,x,y-.15,z,w,w*(.3+.16*hash(x+2,z)),k*60,.85,t*mix(.86,1.24,dry),t*mix(1.02,1.1,dry),t*mix(.66,.86,dry))}
+ let made=[];if(list.m.length){let o=new T.InstancedMesh(clump,materials.get(clump),0);o.count=list.m.length/16;o.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(list.m),16);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.c),3);o.receiveShadow=true;Object.assign(o.userData,{still:true,solid:false});o.matrixAutoUpdate=false;o.computeBoundingSphere();S.add(o);made.push(o)}
+ return {x:X+WIDE/2,z:Z+WIDE/2,made}}
 function turf(t){ // blades of grass, only right beside the player
  let list=batch(),X=t.x-SIZE/2,Z=t.z-SIZE/2,P=CITY.small?1.5:.95,n=Math.round(SIZE/P)
  // longer grass where the mown verge ends
@@ -101,22 +119,25 @@ function turf(t){ // blades of grass, only right beside the player
  let o=new T.InstancedMesh(blades,materials.get(blades),0);o.count=list.m.length/16;o.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(list.m),16);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.c),3);o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;o.computeBoundingSphere();S.add(o);return [o]}
 const drop=list=>{for(let o of list){S.remove(o);o.dispose()}}
 
-let was=null,wanted=[]
+let was=null,wanted=[],wider=[];const wides=new Map
 // called for each frame. Grows a square or two at a time, or all of them at once for someone who has just been put down here.
 CITY.fynbos=(x,z)=>{
  let i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),R=Math.ceil(REACH/SIZE),far=t=>hypot(t.x-x,t.z-z)
- if(!mine(clamp(x,-4800+REACH,-1050-REACH),clamp(z,5420+REACH,11150-REACH))||x>-1050+REACH||x<-4800-REACH||z<5420-REACH||z>11150+REACH){if(tiles.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}tiles.clear();was=null}return}
+ if(!mine(clamp(x,-4800+REACH,-1050-REACH),clamp(z,5420+REACH,11150-REACH))||x>-1050+REACH||x<-4800-REACH||z<5420-REACH||z>11150+REACH){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
  let jump=!was||hypot(was[0]-x,was[1]-z)>60
  if(jump||i!==was[2]||j!==was[3]){
   wanted=[];for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){let k=(i+a)+','+(j+b),d=hypot((i+a+.5)*SIZE-x,(j+b+.5)*SIZE-z);if(d<REACH+SIZE*.5&&!tiles.has(k))wanted.push([d,k,i+a,j+b])}
   wanted.sort((a,b)=>b[0]-a[0])
-  for(let [k,t] of tiles)if(far(t)>REACH+SIZE*1.6){drop(t.made);drop(t.grass||[]);tiles.delete(k)}}
+  for(let [k,t] of tiles)if(far(t)>REACH+SIZE*1.6){drop(t.made);drop(t.grass||[]);tiles.delete(k)}
+  wider=[];let I=Math.floor(x/WIDE),J=Math.floor(z/WIDE),Q=Math.ceil(FAR/WIDE);for(let a=-Q;a<=Q;a++)for(let b=-Q;b<=Q;b++){let k=(I+a)+','+(J+b),d=hypot((I+a+.5)*WIDE-x,(J+b+.5)*WIDE-z);if(d<FAR+WIDE*.6&&!wides.has(k))wider.push([d,k,I+a,J+b])}
+  wider.sort((a,b)=>b[0]-a[0]);for(let [k,t] of wides)if(far(t)>FAR+WIDE*1.5){drop(t.made);wides.delete(k)}}
  was=[x,z,i,j]
  let until=performance.now()+(jump?400:2.5);while(wanted.length&&performance.now()<until){let [,k,a,b]=wanted.pop();if(!tiles.has(k))tiles.set(k,grow(a,b))}
+ for(let n=0;wider.length&&!wanted.length&&(jump||!n);n++){let [,k,a,b]=wider.pop();if(!wides.has(k))wides.set(k,growWide(a,b))}
  let turfs=jump?99:1
  for(let t of tiles.values()){
   let d=far(t),close=d<CLOSE+SIZE*.6
   for(let o of t.made){o.geometry=close?o.userData.near:o.userData.far;o.castShadow=close}
   if(d<GRASS+SIZE*.5){if(!t.grass&&turfs){turfs--;t.grass=turf(t)}}else if(t.grass&&d>GRASS+SIZE){drop(t.grass);t.grass=null}}}
-Object.assign(CITY.fynbos,{mine,tiles})
+Object.assign(CITY.fynbos,{mine,tiles,wides})
 }
