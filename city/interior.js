@@ -115,11 +115,14 @@ function shop_(o,side,level,a,b,name,depth){
  for(let s of [a,b])box(pier,f,s-.28,s+.28,Math.min(t,t-side*.14),Math.max(t,t-side*.14),y,top,pc,{under:false,top:false,k:.92})
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
  band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
+ // the space over the ceiling is filled up to the next floor, and so are the tops of the piers, so that there is nowhere to stand
+ let filled=u=>{for(let h=head+.32,up=closedTo(level);h<up;h+=.55)solidQuads.push([P3(f,a-.5,t-side*.2,h),P3(f,b+.5,t-side*.2,h),P3(f,b+.5,t+side*u,h),P3(f,a-.5,t+side*u,h)])}
  let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<(o.dark||2),fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7,ink=dark?0xffffff:0x1c1e20
  if(place.fronts?.[name])[fas,ink]=place.fronts[name]
  band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,ink,ink===0x1c1e20?1:1.35)
- if(d<=2.4||hit()){ // no room behind: a lit window with goods in it
+ if(d<=2.4||hit()){filled(.3) // no room behind: a lit window with goods in it
   band(y,y+2.8,0x2b2d30,.95);for(let s=a+.6;s<b-1.3;s+=1.3){quad('glow',[P3(f,s,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+2.6),P3(f,s,t-side*.02,y+2.6)],[0xf0e4ca,0xe4d6bd,0xefe9dd][Math.floor(hash(s,a)*3)],.72,null,false);if(hash(s,7)<.6)dummyFigure(P3(f,s+.55,t-side*.03,y+.3),look.goods[Math.floor(hash(s,b)*4)])}return}
+ filled(d+.3)
  roomsOn(level).push(Object.assign(corners(f,a,b,Math.min(t,t+side*d),Math.max(t,t+side*d)),{shop:name,mid:f.at((a+b)/2,t+side*d/2),w,d,turn:Math.atan2(f.dz,f.dx)}))
  if(place.partOf)part='|g'+part.slice(2) // what is inside the shop is drawn from less far away
  a+=.12;b-=.12
@@ -268,14 +271,20 @@ const beside=(d,x,z,ox,oz)=>{let u=x-ox,w=z-oz;return [u*d.nx+w*d.nz,Math.abs(-u
 const doorOut=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,d.x,d.z);return a>-2.5&&a<far&&b<d.w/2})
 const doorIn=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,...d.in);return (d.level||0)===levelOf()&&a>far&&b<d.w/2+1})
 const levelAt=y=>{let l=levels().length-1;while(l&&y<heightOf(l)-1.2)l--;return l},levelOf=()=>levelAt(onfoot.hero.y)
-// Whoever gets out of the building all the same is put back where they last stood on one of its floors
+// Whoever gets out of the building all the same, on a plan or between two floors, is put back where they last stood on one of its floors
 let safe=null,astray=0
 const within_=(x,z,l)=>[...roomsOn(l),...place.areas(l)].some(p=>contains(p,x,z))
+const about=(x,z,l,r)=>within_(x,z,l)||[0,1,2,3,4,5,6,7].some(i=>within_(x+r*cos(i*PI/4),z+r*sin(i*PI/4),l))
+const onSteps=(x,y,z)=>stepsOf.some(e=>{let [s,t]=e.f.to(x,z),q=(s-e.foot)*e.dir;return q>-1&&q<e.l+1&&Math.abs(t-e.t)<1.2&&y>e.low-.2&&y<e.rise(clamp(q,0,e.l))+1.6})
+function astrayAt(x,y,z){
+ if(y<heightOf(0)-2)return true
+ if(!onfoot.hero.grounded)return ![...levels().keys()].some(l=>about(x,z,l,2.5))
+ let l=levelOf(),up=y-heightOf(l)
+ return !onSteps(x,y,z)&&(up<-.15||up>3||!about(x,z,l,.8))} // a kiosk is the tallest thing to stand on, at 2.7 m
 function keepIn(dt){
  let {x,z}=person,l=levelOf(),y=onfoot.hero.y
  if(onfoot.hero.grounded&&Math.abs(y-heightOf(l))<.06&&within_(x,z,l)){safe=[x,z,l];astray=0;return}
- let near=y>heightOf(0)-2&&[...levels().keys()].some(k=>within_(x,z,k)||[0,1,2,3,4,5,6,7].some(i=>within_(x+2.5*cos(i*PI/4),z+2.5*sin(i*PI/4),k)))
- astray=near?0:astray+dt
+ astray=astrayAt(x,y,z)?astray+dt:0
  if(safe&&astray>.7){let [X,Z,k]=safe;astray=0;person.set(X,heightOf(k),Z);vx=vy=vz=0;onfoot.hero.x=NaN;onfoot.hero.y=heightOf(k);onfoot.clearCheckpoint()}}
 const site={
  on:false,door:null,get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
@@ -310,6 +319,7 @@ const site={
    // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
    let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
    let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
+   CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
     if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}

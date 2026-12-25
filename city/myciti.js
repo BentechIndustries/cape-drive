@@ -5,51 +5,53 @@
 'use strict'
 {
 const BLUE=0x1f4fae,RED=0xc4232b,WHITE=0xffffff,GREY=0x9aa1a6 // the livery
-// Each route: what its sign says, and its streets by part of the map, because street names come back in other suburbs.
+// Each route: what its sign says, its streets by part of the map, because street names come back in other suburbs, and
+// where its two ends are, in the order of the sign.
 // 105 is left out: with cars parked on both sides, High Level Road is too narrow here for a bus to pass another car.
 const ROUTES=[
  ['104  Sea Point – Civic Centre',{old:['Beach Road','Dock Road','Granger Bay Boulevard'],bantry:['Beach Road'],waterfront:['Dock Road','Breakwater Boulevard','South Arm Road','Granger Bay Road'],
-  bowl:['Walter Sisulu Avenue','D.F. Malan Street','Dock Road','Hertzog Boulevard','Heerengracht Street']}],
- ['108  Hout Bay – Adderley',{old:['Main Road','Regent Road','Somerset Road'],bantry:['Victoria Road','Regent Road','Queens Road'],camps:['Victoria Road'],bowl:['Somerset Road','Riebeek Street','Adderley Street']}],
- ['109  Hout Bay – Adderley',{old:['Main Road','Regent Road','Somerset Road'],bantry:['Victoria Road','Regent Road','Queens Road'],camps:['Victoria Road'],bowl:['Somerset Road','Riebeek Street','Adderley Street']}],
+  bowl:['Walter Sisulu Avenue','D.F. Malan Street','Dock Road','Hertzog Boulevard','Heerengracht Street']},[[-560,630],[3900,330]]],
+ ['108  Hout Bay – Adderley',{old:['Main Road','Regent Road','Somerset Road'],bantry:['Victoria Road','Regent Road','Queens Road'],camps:['Victoria Road'],bowl:['Somerset Road','Riebeek Street','Adderley Street']},[[-1250,6200],[3350,870]]],
+ ['109  Hout Bay – Adderley',{old:['Main Road','Regent Road','Somerset Road'],bantry:['Victoria Road','Regent Road','Queens Road'],camps:['Victoria Road'],bowl:['Somerset Road','Riebeek Street','Adderley Street']},[[-1250,6200],[3350,870]]],
  ['106  Camps Bay – Civic Centre',{camps:['Camps Bay Drive','Geneva Drive','Victoria Road','Argyle Street','Tree Road'],
-  bowl:['Kloof Nek Road','Camps Bay Drive','Kloof Street','New Church Street','Long Street','Loop Street','Wale Street','Adderley Street','Hertzog Boulevard','Heerengracht Street']}],
+  bowl:['Kloof Nek Road','Camps Bay Drive','Kloof Street','New Church Street','Long Street','Loop Street','Wale Street','Adderley Street','Hertzog Boulevard','Heerengracht Street']},[[-620,3830],[3900,330]]],
  ['101  Vredehoek – Civic Centre',{bowl:['Loop Street','Orange Street','Annandale Street','Mill Street','Buitenkant Street','Upper Buitenkant Street','Upper Mill Street','Gardenia Avenue','Upper Maynard Street','Saint James Street',
-  'Highlands Avenue','Davenport Road','Noordelik Avenue','Exner Avenue','Derry Street','Lower Plein Street','Darling Street','Adderley Street','Riebeek Street','Strand Street','Hertzog Boulevard','Heerengracht Street']}],
+  'Highlands Avenue','Davenport Road','Noordelik Avenue','Exner Avenue','Derry Street','Lower Plein Street','Darling Street','Adderley Street','Riebeek Street','Strand Street','Hertzog Boulevard','Heerengracht Street']},[[3350,2850],[3900,330]]],
  ['103  Oranjezicht – Civic Centre',{bowl:['Upper Orange Street','Molteno Road','Chesterfield Road','Montrose Avenue','Marmion Road','Camp Street','Hof Street','Annandale Street','Mill Street','Buitenkant Street','Lower Plein Street',
-  'Darling Street','Adderley Street','Strand Street','Hertzog Boulevard','Heerengracht Street']}],
+  'Darling Street','Adderley Street','Strand Street','Hertzog Boulevard','Heerengracht Street']},[[2250,3150],[3900,330]]],
  ['113  Upper Kloof – Waterfront',{old:['Portswood Road','Helen Suzman Boulevard'],waterfront:['Breakwater Boulevard','Dock Road','Portswood Road','Helen Suzman Boulevard'],
-  bowl:['Kloof Street','Hans Strijdom Avenue','Adderley Street','Wale Street','Loop Street','Long Street','Lower Plein Street','Helen Suzman Boulevard','Darling Street','Strand Street','Bellevue Street','Constantia Road','Port Road']}],
+  bowl:['Kloof Street','Hans Strijdom Avenue','Adderley Street','Wale Street','Loop Street','Long Street','Lower Plein Street','Helen Suzman Boulevard','Darling Street','Strand Street','Bellevue Street','Constantia Road','Port Road']},[[1350,2380],[2950,-1300]]],
  ['102  Salt River – Civic Centre',{bowl:['Hanover Street','Darling Street','Adderley Street','Hertzog Boulevard','Heerengracht Street'],
-  woodstock:['Hanover Street','Roodebloem Road','Upper Roodebloem Road','Salt River Road','Albert Road','Foundry Road','Malta Road','Coronation Road','Rhodes Avenue','Upper Mountain Road','Victoria Road','Voortrekker Road']}]]
+  woodstock:['Hanover Street','Roodebloem Road','Upper Roodebloem Road','Salt River Road','Albert Road','Foundry Road','Malta Road','Coronation Road','Rhodes Avenue','Upper Mountain Road','Victoria Road','Voortrekker Road']},[[7100,1700],[3900,330]]]]
 const OFTEN=.04,APART=170 // share of the vehicles on a route's streets, and the least distance between two buses in metres
 const PATIENCE=12,AGAIN=90 // seconds until a bus sets out for somebody waiting at a stop, and until the one after it
 const DWELL=[6,10] // seconds at a stop
 const NARROW=7 // no buses on streets narrower than this
 
 // ---------------------------------------------------------------- the routes on the lanes of city/traffic.js
-// l.bus of a lane is a sum of 2 to the power of the routes that use it.
+// l.bus of a lane is a sum of 2 to the power of the routes that use it, l.line of those whose own street it is.
 function plan(lanes){
  const known=new Map(),mark=(id,area,name)=>{let sum=0;ROUTES.forEach(([,by],i)=>{if(by[area]?.includes(name))sum+=2**i});if(sum)known.set(id,sum)}
  R.forEach(([n],i)=>mark(i,'old',n));for(let a of CITY.areas)a.R.forEach(([n],i)=>mark(1e5+a.firstStreet+i,a.name,n))
  const wide=l=>l.e.o.w>=NARROW
- for(let l of lanes)l.bus=wide(l)&&!l.e.o.deck?known.get(l.id)||0:0
- // Where a route's lane leads to no other lane of it, over a nameless piece or at the end of the line, the shortest
- // way back to the route is added, so that a bus never gets lost.
- for(let i=0;i<ROUTES.length;i++){
-  let bit=2**i
-  for(let round=0,again=true;again&&round<60;round++){
-   again=false
-   for(let l of lanes){
-    if(!(l.bus&bit)||l.gate||l.next.some(n=>n.to.bus&bit))continue
-    let from=new Map(),far=new Map([[l,0]]),open=[l],found=null
-    while(open.length&&!found){
-     let k=open.reduce((a,b)=>far.get(b)<far.get(a)?b:a);open.splice(open.indexOf(k),1)
-     if(k!==l&&k.bus&bit){found=k;break}
-     for(let {to} of k.next){let d=far.get(k)+(to.bus&bit?0:to.e.length);if(wide(to)&&!to.e.o.deck&&d<350&&!(far.get(to)<=d)){if(!far.has(to))open.push(to);far.set(to,d);from.set(to,k);if(!open.includes(to))open.push(to)}}}
-    if(found)for(let k=from.get(found);k&&k!==l;k=from.get(k))k.bus|=bit
-    else l.bus&=~bit
-    again=true}}}}
+ for(let l of lanes)l.bus=l.line=wide(l)&&!l.e.o.deck?known.get(l.id)||0:0
+ // A bus drives to one end of its route and then to the other. l.way holds, for each route and end, how far that still is.
+ // The streets of a route do not always join up, so the way there may use others, at three times their length; those
+ // then belong to the route as well.
+ const into=new Map(lanes.map(l=>[l,[]])),facing=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]);for(let l of lanes)l.way={}
+ for(let l of lanes){let p=l.e.p,a=l.dir>0?facing(p.at(-2),p.at(-1)):facing(p[1],p[0])
+  for(let {to:m} of l.next)if(wide(m)&&!m.e.o.deck){let q=m.e.p,b=m.dir>0?facing(q[0],q[1]):facing(q.at(-1),q.at(-2));into.get(m).push([l,Math.abs(Math.atan2(sin(b-a),cos(b-a)))>2.8?600:0])}}
+ ROUTES.forEach((route,i)=>{
+  let own=lanes.filter(l=>l.bus&2**i);if(!own.length)return
+  let to=route[2].map(([x,z])=>{
+   let off=l=>hypot(l.end.x-x,l.end.z-z),near=Math.min(...own.map(off)),far=new Map(),next=new Map(),astray=new Map(),rows=[] // the lanes by how far they are, in metres
+   let reach=(l,d,n)=>{if(!(far.get(l)<=d)){far.set(l,d);next.set(l,n);astray.set(l,n?astray.get(n)+(n.bus&2**i?0:n.e.length):0);(rows[d]??=[]).push(l)}}
+   for(let l of own)if(off(l)<near+60)reach(l,0,null)
+   for(let d=0;d<rows.length;d++)for(let l of rows[d]||[])if(far.get(l)===d)for(let [k,turn] of into.get(l))if(wide(k)&&!k.e.o.deck)reach(k,d+turn+Math.ceil(l.e.length)*(l.bus&2**i?1:3),l)
+   return {far,next,astray}})
+  for(let l of own)if(to.some(t=>!(t.astray.get(l)<4500))){l.bus&=~(2**i);l.line&=~(2**i)} // no way back from here, or only a long one over other streets
+  own=new Set(own.filter(l=>l.bus&2**i));for(let {next} of to)for(let l of own)for(let k=next.get(l);k&&!own.has(k);k=next.get(k))k.bus|=2**i
+  for(let l of lanes)if(l.bus&2**i)l.way[i]=to.map(t=>t.far.get(l)??1e9)})}
 // Whoever waits on foot beside a stop gets a bus soon: the next vehicle to set out on a street from which one of the
 // routes leads there is a bus, and it takes that way.
 let wait={stop:null,since:0},sent=null
@@ -68,35 +70,59 @@ function wayTo(l,q){ // {tag, lanes} from this lane to the stop, over one route
  return null}
 // the kind of a moving car, or a bus where one is due
 function moving(kind,l,n){
- sent=null;if(!l.bus)return kind
- let q=waiting();if(q&&(sent=wayTo(l,q))){wait.since=robotTime+AGAIN;return 'bus'}
+ sent=null;if(!l.line)return kind
+ let q=waiting(),far=0;if(q&&(sent=wayTo(l,q)))for(let k of sent.lanes)far+=k.e.length
+ // one that is on its way there already, rather than one that would have to turn round first, unless none of them turns up
+ if(sent&&far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
  if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
-// what a bus may turn into next: its own route, or at worst another one
-function ways(o,links){let way=o.due&&links.filter(k=>o.due.has(k.to));if(way?.length)return way;let own=links.filter(k=>k.to.bus&2**o.tag&&k.turn<2.8);if(own.length)return own;let any=links.filter(k=>k.to.bus);return any.length?any:links}
+// The end of its route that a bus in this street is facing: the one it would not have to turn round for.
+function faces(tag,l){
+ let back=l?.head.out.find(m=>m.e===l.e),detour=[0,1].map(end=>{let far=l?.way?.[tag]?.[end]??1e9;return far-(back?.way?.[tag]?.[end]??far)})
+ return detour[1]<detour[0]?1:0}
+// Which street a bus turns into next: the shortest way to the end of its route that it is making for, and there it turns
+// round. A bus that somebody is waiting for goes by their stop first.
+function ways(o,links){
+ let way=o.due&&links.filter(k=>o.due.has(k.to));if(way?.length)return way
+ let left=(k,end=o.goal)=>k.to.way?.[o.tag]?.[end]??1e9,near=(...end)=>Math.min(...links.map(k=>left(k,...end)))
+ if(o.goal===undefined||o.due){o.goal=faces(o.tag,links[0]?.to);o.due=null}
+ if(near()<1)o.turn=true;else if(o.turn){o.turn=false;o.goal=1-o.goal}
+ let least=near();if(least<1e9)return links.filter(k=>left(k)===least)
+ let any=links.filter(k=>k.to.bus);return any.length?any:links}
 
 // ---------------------------------------------------------------- calling at the stops
 const nose=2.35 // the middle of the open door is this far in front of the middle of the bus
 // where on a lane the middle of a bus stands at each stop beside it, clear of the crossings
 function halts(l){
- let out=[]
- for(let [x,z] of CITY.myciti){
-  let best=null,near=12;for(let q of l.lane){let d=hypot(q.x-x,q.z-z);if(d<near){near=d;best=q}}
+ let out=[];l.calls={}
+ for(let stop of CITY.myciti){
+  let [x,z]=stop,best=null,near=12;for(let q of l.lane){let d=hypot(q.x-x,q.z-z);if(d<near){near=d;best=q}}
   if(!best||(x-best.x)*cos(best.h)-(z-best.z)*sin(best.h)<.8)continue // it stands on the left
   let s=clamp(best.s-nose,5,l.total-5),busy=s=>l.zones.some(q=>!q.zone.wide&&s>q.a-3&&s<q.b+1)
   for(let d=0;d<30&&busy(s);d+=2)s=clamp(s-2,5,l.total-5)
-  if(l.total>14&&!busy(s)&&!out.some(q=>Math.abs(q-s)<40))out.push(s)}
+  if(l.total>14&&!busy(s)&&!out.some(q=>Math.abs(q-s)<(l.calls[q][2]===stop[2]?12:40))){out.push(s);l.calls[s]=stop}}
  return out.sort((a,b)=>a-b)}
+// The Golf stands in the way of the bus that the player is on, where it was left: it goes to the side of the street.
+function clearGolf(o){
+ let dx=pos.x-o.x,dz=pos.z-o.z,on=dx*sin(o.r)+dz*cos(o.r),off=dx*cos(o.r)-dz*sin(o.r);if(on<0||on>13||Math.abs(off)>3.2)return
+ let [,road]=roadAt(pos.x,pos.z);if(!road)return
+ let x=cos(road.r),z=-sin(road.r),side=(pos.x-road.X)*x+(pos.z-road.Z)*z;if(Math.abs(side)<.3)side=x*cos(o.r)-z*sin(o.r);if(side<0){x=-x;z=-z} // out of the middle to the left
+ for(let k=0;k<16;k+=.25){let u=pos.x+x*k,v=pos.z+z*k;if(roadAt(u,v)[0]<1.1)continue;if(!houseAt(u,v)&&onfoot.inBounds(u,v)){pos.x=u;pos.z=v;onfoot.parkGolf()}return}}
 // how far a bus may go before its next stop; it also opens and shuts the door
 function call(o,dt){
- let gap=1e3,off=-o.s;o.run[3]=clamp(o.run[3]+(o.dwell>.6&&o.dwell<o.stay-1.6?dt:-dt)/1.1,0,1)
+ let gap=1e3,off=-o.s,wish=boarding(o),last=onfoot.carrier===o&&o.edge&&o.speed<.3 // where the map ends, everybody gets off
+ if(onfoot.carrier===o&&o.wait>12)clearGolf(o)
+ o.held=wish?(o.held||0)+dt:0;if(wish===2||wish&&o.held<15)o.dwell=Math.min(o.dwell,o.stay-1.7)
+ o.run[3]=clamp(o.run[3]+(last||o.dwell>.6&&o.dwell<o.stay-1.6?dt:-dt)/1.1,0,1);o.next=null
  for(let l of o.path){
   if(off>70)break
   if(l.bus&&l.live)for(let s of l.halts??=halts(l)){
-   let d=off+s,key=l.id+' '+l.dir+' '+Math.round(s);if(d<-1||o.served===key||d>70||d<1&&o.calling!==key&&o.speed>2)continue
-   if(o.calling!==key){if(d<o.speed*o.speed/6)continue;o.calling=key;o.dwell=0;o.stay=DWELL[0]+(DWELL[1]-DWELL[0])*Math.random()}
-   if(d<.6&&o.speed<.3){o.dwell+=dt;o.wait=0;if(o.dwell>o.stay){o.served=key;o.dwell=0;continue}}
+   let d=off+s,stop=l.calls[s],name=stop[2],key=l.id+' '+l.dir+' '+Math.round(s);if(d<-1||o.served===key||d>70||d<1&&o.calling!==key&&o.speed>2||
+     // of two signs of one stop it takes the one where somebody waits, or else the first
+     o.calling!==key&&(o.last?.[0]===name&&hypot(o.last[1]-o.x,o.last[2]-o.z)<60||wait.stop!==stop&&wait.stop?.[2]===name&&l.halts.some(q=>l.calls[q]===wait.stop)))continue
+   if(!(o.calling===key&&o.dwell>o.stay-1.6))o.next??=name;if(o.calling!==key){if(d<o.speed*o.speed/6)continue;o.calling=key;o.dwell=0;o.stay=DWELL[0]+(DWELL[1]-DWELL[0])*Math.random()}
+   if(d<.6&&o.speed<.3){o.dwell+=dt;o.wait=0;if(o.dwell>o.stay){o.served=key;o.last=[name,o.x,o.z];o.dwell=0;continue}}
    return Math.max(0,d)}
   off+=l.total}
  o.dwell=0;return o.run[3]>.02?0:gap}
@@ -139,6 +165,123 @@ const shape={half:[1.26,4.47],axles:[-3.635,2.138],wheel:.44,ball:5}
 const signs=(g,Y,H)=>{ // a row of the sheet for each route, then the name on the side
  ROUTES.forEach(([s],i)=>{let y=Y+i*56;g.fillStyle='#0b0c0d';g.fillRect(0,y,512,56);g.fillStyle='#ffab1a';g.textAlign='center';g.font='bold 40px Arial';g.fillText(s,256,y+38,496)})
  let y=Y+8*56;g.fillStyle='#f0f0ec';g.fillRect(0,y,512,H);g.fillStyle='#1d4f91';g.font='bold 118px Arial';g.fillText('MyCiTi',256,y+106,470)}
+// ---------------------------------------------------------------- the inside, which belongs to the closest model only
+// Seats as [x, z, height of the floor under the feet]: pairs on both sides of the aisle, raised over the back wheels, and
+// a row across the back. The doors on the right take the place of one pair.
+const FLOOR=.36,BACK=.56,SEATS=[]
+for(let i=0;i<5;i++)for(let x of i===2?[-1,-.6]:[-1,-.6,.6,1])SEATS.push([x,[-.85,.1,1.05,1.86,3.1][i],i>2?BACK:FLOOR]) // knees in front of and behind the wheel
+for(let x of [-1,-.5,0,.5,1])SEATS.push([x,3.85,BACK])
+const DRIVER=[.62,-3.02,.5],sag=(y,z)=>{let t=Math.min(1,Math.max(0,(z+1.6)/3.6));return y-.26*Math.max(0,y-1.7)*t*t*(3-2*t)} // the fall of the roof
+function interior(k,{wall,sideAt,normal,skin,at,DOORS,BELT,HIGH,TOP}){
+ const LINING=0xc6cacc,DARK=0x1c1f22,YELLOW=0xe0b020,CLOTH=0x24477c
+ let block=(c,x,y,z,w,h,l,both=false)=>k.solid('cloth',c,new T.BoxGeometry(w,h,l),x,y,z,0,0,0,both),rod=(...p)=>k.rod('trim',YELLOW,p,.016,false,6)
+ // the floor, which is raised at the back, and the boxes over the wheels
+ let [front,back]=shape.axles,FLOORING=0x4a4e52,area=(x0,x1,z0,z1,y,h)=>block(FLOORING,(x0+x1)/2,y-h/2,(z0+z1)/2,x1-x0,h,z1-z0)
+ area(-.76,.76,-4.1,4.3,FLOOR,.04);area(-.42,.42,3.4,4.3,BACK,BACK-FLOOR)
+ for(let s of [-1,1]){let to=(a,b,...q)=>area(Math.min(s*a,s*b),Math.max(s*a,s*b),...q)
+  to(.76,1.19,front+.56,back-.56,FLOOR,.04);to(.42,.76,1.36,4.3,BACK,BACK-FLOOR);to(.76,1.19,1.36,back-.55,BACK,BACK-FLOOR);to(.76,1.19,back+.56,4.3,BACK,BACK-FLOOR)
+  for(let z of [front,back]){block(LINING,s*.98,.98,z,.44,.02,1.1);block(LINING,s*.76,.66,z,.02,.66,1.1);for(let e of [-1,1])block(LINING,s*.94,.66,z+e*.55,.36,.66,.02)}}
+ // the panels under the windows and round the back, and the ceiling with its lamps
+ let N=(s,y)=>normal(s,y).map(v=>-v)
+ for(let v of [-1,1]){at(v);let [a,b]=DOORS[v].map(z=>sideAt(z))
+  // above the wheels it starts at the lid of the box
+  let F=sideAt(front+.52),[p,q]=[back-.52,back+.52].map(z=>sideAt(z));for(let [from,to,low] of [[1.2,F,.98],[F,a,FLOOR-.02],[b,p,FLOOR-.02],[p,q,.98],[q,3,FLOOR-.02]])if(to>from)skin('cloth',LINING,(s,y)=>wall(s,y,-.035),span(from,to,5),span(low,BELT+.01,3),{N,inward:true})
+  skin('cloth',LINING,(s,y)=>wall(s,y,-.035),span(sideAt(3.5),5,10),span(FLOOR,HIGH+.04,5),{N,inward:true})
+  skin('cloth',DARK,(s,y)=>wall(s,y,-.045),span(4.12,5,4),[1.5,2.2],{N,inward:true})
+  skin('cloth',LINING,(s,y)=>wall(s,y,-.03),span(1.9,3,10),[HIGH-.02,TOP-.04],{N,inward:true})}
+ at(0)
+ k.skin('cloth',0xdfe2e3,(x,z)=>[x,TOP-.05,z],span(-1.1,1.1,4),span(-3.75,4.25,14),{both:false,N:()=>[0,-1,0],from:[0,9,0]})
+ k.skin('lamp',0xffffff,(x,z)=>[x,TOP-.056,z],[.42,.56],span(-2.7,3.7,10),{N:()=>[0,-1,0],from:[0,9,0]})
+ // the driver's place, with a screen behind it
+ block(0x2a2d30,0,.8,-3.98,2.2,.75,.42);block(DARK,.62,1.2,-3.76,1.05,.12,.2);k.solid('trim',DARK,new T.TorusGeometry(.23,.018,6,20),DRIVER[0],1.24,-3.5,-.7)
+ block(LINING,.68,.86,-2.46,1.04,1,.05);k.solid('cloth',DARK,new T.BoxGeometry(1.04,.05,.05),.68,1.98,-2.46);block(LINING,.16,.74,-3.05,.04,.75,1.2)
+ k.rod('trim',DARK,[[.16,1.36,-2.46],[.16,2.45,-2.46]],.02,false,6);k.rod('trim',DARK,[[1.17,1.36,-2.46],[1.15,2.2,-2.46]],.02,false,6)
+ block(0x2f3438,-.02,1.05,-3.25,.2,.3,.16);k.solid('cloth',0x2d6fc4,new T.BoxGeometry(.16,.14,.02),-.02,1.24,-3.17,-.5) // where cards are tapped
+ // seats: a cushion, a back and the frame under them, with a yellow grip on the side of the aisle
+ let cushion=(w,h,l,x,y,z,lean=0)=>{let g=new T.BoxGeometry(w,h,l,2,2,2),p=g.attributes.position;for(let i=0;i<p.count;i++){let u=Math.abs(p.getX(i))/w*2,v=Math.abs(p.getY(i))/h*2;if(u>.9&&v>.9)p.setXY(i,p.getX(i)*.93,p.getY(i)*.96)}g.computeVertexNormals();k.solid('cloth',CLOTH,g,x,y,z,lean)}
+ for(let [x,z,y] of [...SEATS,DRIVER]){
+  cushion(.39,.1,.42,x,y+.42,z);cushion(.39,.68,.07,x,y+.8,z+.25,.1);block(DARK,x,y+.79,z+.292,.37,.66,.015);block(0x4b5054,x,y+.18,z+.06,.05,.36,.3)
+  if(Math.abs(x)===.6)rod([x-Math.sign(x)*.17,y+1.12,z+.27],[x-Math.sign(x)*.17,y+1.2,z+.3],[x+Math.sign(x)*.17,y+1.2,z+.3],[x+Math.sign(x)*.17,y+1.12,z+.27])}
+ // poles from floor to ceiling, and the rails along the aisle
+ for(let [x,z] of [[-.38,-1.25],[.38,-1.25],[-.38,.62],[.38,.3],[.38,1.58],[-.38,2.5],[.38,2.5]])rod([x,FLOOR,z],[x,TOP-.06,z])
+ for(let x of [-.38,.38])rod(...span(-1.25,2.5,8).map(z=>[x,TOP-.34,z]))
+ // the number and the way it goes, over the driver
+ k.solid('trim',DARK,new T.BoxGeometry(1.2,.2,.05),0,TOP-.2,-3.55);k.solid('sign',WHITE,new T.PlaneGeometry(1.1,.17),0,TOP-.2,-3.52)}
+// Where people walk, stand and hold on. Flat pieces of nine numbers, in the measures of the bus; the doors on the left come last
+const hull=(()=>{
+ let out=[],quad=(a,b,c,d,to=out)=>to.push([...a,...b,...c],[...a,...c,...d]),X=1.25,top=2.72,W=(x,z0,z1,y0,y1,to)=>quad([x,y0,z0],[x,y0,z1],[x,sag(y1,z1),z1],[x,sag(y1,z0),z0],to)
+ let box=(x0,x1,z0,z1,y0,y1)=>{for(let x of [x0,x1])quad([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]);for(let z of [z0,z1])quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1])}
+ W(X,-4.1,4.42,.1,2.6);W(-X,-4.1,-2.81,.1,2.6);W(-X,-1.67,4.42,.1,2.6)
+ quad([-X,.1,4.42],[X,.1,4.42],[X,sag(2.6,4.4),4.3],[-X,sag(2.6,4.4),4.3])
+ quad([-X,.1,-4.4],[X,.1,-4.4],[X,1.3,-4.36],[-X,1.3,-4.36]);quad([-X,1.3,-4.36],[X,1.3,-4.36],[X,2.6,-3.92],[-X,2.6,-3.92])
+ let zs=[-3.95,-1.6,-.4,.8,2,4.3];for(let i=1;i<zs.length;i++){let [a,b]=[zs[i-1],zs[i]],[p,q,u,v]=[sag(2.6,a),sag(2.6,b),sag(top,a),sag(top,b)]
+  quad([-X,p,a],[-.95,u,a],[-.95,v,b],[-X,q,b]);quad([-.95,u,a],[.95,u,a],[.95,v,b],[-.95,v,b]);quad([X,p,a],[.95,u,a],[.95,v,b],[X,q,b])}
+ box(-.75,.75,-2.05,-.35,2.6,2.9)
+ quad([-X,FLOOR,-4.2],[X,FLOOR,-4.2],[X,FLOOR,4.4],[-X,FLOOR,4.4])
+ box(.14,X,-4.2,-2.44,FLOOR,1.8);box(-X,.14,-4.2,-3.78,FLOOR,1.2);box(-X,-.77,-3.8,-3.08,FLOOR,1) // the driver, the dashboard, the wheel
+ box(-X,-.4,-1.1,4.4,FLOOR,1.5);box(.4,X,-1.1,.34,FLOOR,1.5);box(.4,X,1.35,4.4,FLOOR,1.5);box(-.4,.4,3.4,4.4,FLOOR,1.5) // the seats
+ let door=[];W(-X,-2.81,-1.67,.1,2.6,door);return {out,door,size:sag(2.9,-1.2)}})()
+const solids=new WeakMap()
+function solid(o){ // [nine numbers, steepness] of every piece, set down where the bus is now
+ let open=o.run?.[3]>.5,was=solids.get(o),e=o.matrix;if(was&&was.open===open&&was.x===e[12]&&was.z===e[14]&&was.u===e[8]&&was.y===e[13])return was.list
+ let list=[];for(let p of open?hull.out:[...hull.out,...hull.door]){
+  let q=new Array(9);for(let i=0;i<9;i+=3)for(let j=0;j<3;j++)q[i+j]=e[j]*p[i]+e[4+j]*p[i+1]+e[8+j]*p[i+2]+e[12+j]
+  let ax=q[3]-q[0],ay=q[4]-q[1],az=q[5]-q[2],bx=q[6]-q[0],by=q[7]-q[1],bz=q[8]-q[2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz)
+  if(l>1e-6)list.push([q,Math.abs(ny/l)])}
+ solids.set(o,{open,x:e[12],y:e[13],z:e[14],u:e[8],list});return list}
+
+// ---------------------------------------------------------------- getting on, sitting down and getting off
+const title=o=>{let name=ROUTES[o.tag][0],[,n,...ends]=name.match(/^(\S+)\s+(.+) – (.+)$/);return n+' to '+ends[o.goal??faces(o.tag,o.path?.at(-1))]}
+const own=(o,x,y,z)=>{let e=o.matrix,a=x-e[12],b=y-e[13],c=z-e[14];return [e[0]*a+e[1]*b+e[2]*c,e[4]*a+e[5]*b+e[6]*c,e[8]*a+e[9]*b+e[10]*c]}
+const world=(o,x,y,z)=>{let e=o.matrix;return [e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]]}
+// the bus on whose floor somebody at this point is
+const busAt=(x,y,z)=>nearbyCars.find(o=>{if(o.kind!=='bus'||!o.matrix||hypot(o.x-x,o.z-z)>5)return false;let [a,b,c]=own(o,x,y,z);return Math.abs(a)<1.3&&Math.abs(c)<4.45&&b>.05&&b<1.4})||null
+const aboard=()=>{let o=walk&&onfoot.carrier;return o&&o.kind==='bus'&&(onfoot.hero.mode==='sit'||busAt(person.x,onfoot.hero.y,person.z)===o)?o:null}
+// 2 while the player stands in the doorway, 1 while they are on their way to it from outside
+function boarding(o){
+ if(!walk||!o.matrix||onfoot.hero.mode!=='foot'||hypot(o.x-person.x,o.z-person.z)>7)return 0
+ let [a,b,c]=own(o,person.x,onfoot.hero.y,person.z);if(b<-1||b>1.4)return 0
+ if(c>-3.2&&c<-1.3&&a<-.7&&a>-1.75)return 2
+ return a<=-1.75&&a>-5&&c>-5.5&&c<1.5?1:0}
+const seatFree=(o,i)=>!o.folk?.some(h=>h.place===i)
+function nearSeat(o){
+ let [a,,c]=own(o,person.x,onfoot.hero.y,person.z),best=null,near=1.25,lx=-sin(yaw),lz=-cos(yaw),e=o.matrix,u=e[0]*lx+e[2]*lz,w=e[8]*lx+e[10]*lz
+ SEATS.forEach(([x,z],i)=>{let dx=x-a,dz=z-c,d=hypot(dx,dz),k=d-.45*(dx*u+dz*w)/(d||1);if(d<1.25&&k<near&&seatFree(o,i)){near=k;best=i}})
+ return best}
+let seat=null // the one the player sits on
+function use(){ // E. True when it was meant for the bus
+ let o=aboard(),h=onfoot.hero;if(!o)return false
+ if(h.mode==='sit'){stand();return true}
+ let i=h.grounded?nearSeat(o):null;if(i!==null){seat=i;h.mode='sit';h.grounded=true;h.slide=0;h.tuck=h.dodge=null;vx=vz=vy=0;let e=o.matrix;h.settle=0;h.from=own(o,person.x,h.y,person.z);yaw=Math.atan2(e[8],e[10])}
+ return true}
+function stand(){
+ let o=onfoot.carrier,h=onfoot.hero;h.mode='foot';h.grounded=!!o;h.top=h.took=h.y;vx=vz=vy=0
+ if(o){let [x,y,z]=world(o,0,FLOOR,Math.min(3,SEATS[seat][1]));person.x=x;person.z=z;h.y=h.top=h.took=y}
+ seat=null}
+// every step while sitting: the eye goes down to the seat, and any way to walk or jump gets up again
+function sit(dt,go){
+ let o=onfoot.carrier,h=onfoot.hero;if(!o||o.kind!=='bus'||seat===null){stand();h.grounded=false;return}
+ h.settle=Math.min(1,h.settle+dt*2.6);if(go&&h.settle===1)return stand()
+ let [x,z,y]=SEATS[seat],t=ease(h.settle),q=world(o,h.from[0]+(x-h.from[0])*t,h.from[1]+(y-h.from[1])*t,h.from[2]+(z-.03-h.from[2])*t)
+ person.x=q[0];h.y=h.top=h.took=q[1];person.z=q[2];vx=vy=vz=0}
+// the others: a driver, and three to seven passengers who sit there as long as the bus drives
+function folk(draw){
+ for(let o of nearbyCars){if(o.kind!=='bus'||!o.matrix||hypot(o.x-cam.position.x,o.z-cam.position.z)>30)continue
+  if(!o.folk){let free=[...SEATS.keys()],n=3+Math.floor(Math.random()*5);o.folk=[]
+   for(let i=-1;i<n;i++){let place=i<0?-1:free.splice(Math.floor(Math.random()*free.length),1)[0]
+    if(place===seat&&onfoot.carrier===o)continue
+    let h={place,x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:Math.random()*6,speed:0,run:false,idle:true,rest:i<0?'drive':'seat',bent:0,scale:.94+Math.random()*.07,rag:null,seated:true,q:Array.from({length:15},()=>new T.Vector3())}
+    dressWalker(h);o.folk.push(h)}}
+  let e=o.matrix;for(let h of o.folk){let [x,z,y]=h.place<0?DRIVER:SEATS[h.place],q=world(o,x,y-.04,z+.08);h.x=q[0];h.z=q[2];h.r=Math.atan2(-e[8],-e[10]);pose(h);h.up=q[1]-gnd(h.x,h.z);draw(h)}}}
+// what the line at the bottom of the screen says
+function hint(){
+ if(!walk)return ''
+ let o=aboard(),line=o&&title(o)
+ if(!o){let q=CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<6),b=nearbyCars.find(b=>b.kind==='bus'&&b.run[3]>.5&&boarding(b))
+  return b?'MyCiTi '+title(b)+'　 ·　Walk in through the open door':q?'MyCiTi stop '+q[2]+'　 ·　'+(wait.stop===q&&wait.since>robotTime?'A bus is on its way':'Wait here for a bus'):''}
+ let where=o.edge&&o.speed<.3?'Last stop, everyone off':o.run[3]>.5?'Doors open'+(o.next?' at '+o.next:''):o.next?'Next stop '+o.next:''
+ let act=onfoot.hero.mode==='sit'?'E　Stand up':nearSeat(o)!==null?'E　Sit down':''
+ return [line,where,act].filter(Boolean).join('　 ·　')}
 function build(level){
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],{axles,wheel:r}=shape,low=.27,arch=r+.07,TOP=2.6,lift=[.03,.012,.006][level],DARK=0x101214
  let wide=through([[.27,1.2],[.5,1.248],[.9,1.2535],[1.5,1.24],[2.1,1.19],[2.6,1.08]]),front=through([[.27,-4.38],[.5,-4.44],[.9,-4.45],[1.3,-4.39],[2,-4.17],[2.6,-3.92]]),rear=through([[.27,4.38],[.5,4.45],[1.4,4.45],[2.2,4.38],[2.6,4.28]])
@@ -163,13 +306,15 @@ function build(level){
  let foot=z=>{for(let c of axles)if(Math.abs(z-c)<arch)return Math.max(low,r+Math.sqrt(arch*arch-(z-c)**2));return low}
  let columns=[...span(0,1,n(6,3,1)),...span(1,2,n(8,4,2)).slice(1),...zs.map(z=>sideAt(z)),...span(3,4,n(7,4,1)),...span(4,5,n(6,3,1)).slice(1)].filter((s,i,l)=>!i||s-l[i-1]>1e-4)
  let zAt=s=>wall(s,1)[2],BELT=1.12
+ // close up the doorways are open, so the panels stop on either side of them
+ let split=list=>{if(!fine)return [list];let [a,b]=DOORS[side].map(z=>sideAt(z));return [[...list.filter(s=>s<a-1e-4),a],[b,...list.filter(s=>s>b+1e-4)]].filter(l=>l.length>1)}
  // blue along the bottom, and white above a red line that dips under the windscreen and again beside the door
  const DOORS={'-1':[-2.86,-1.62],1:[.35,1.55]},S_=z=>sideAt(z,1.7),shin=s=>s>1&&s<3?foot(zAt(s)):low,N=(s,v)=>normal(s,low+(BELT-low)*v)
  let line=s=>{if(s<2)return .8+.27*ease(s/1.6);let z=zAt(s),[a,b]=DOORS[side];return side<0?z<(a+b)/2?1.07:.74+.38*ease((z+.3)/1.9):z>(a+b)/2?BELT:.74+.33*ease((-.3-z)/2)}
  for(side of [-1,1]){
   let edge=s=>Math.max(shin(s),Math.min(BELT,line(s))),end=sideAt(side<0?1.6:.35)
-  skin('paint',BLUE,(s,v)=>wall(s,shin(s)+(edge(s)-shin(s))*v),columns,span(0,1,n(5,3,1)),{N});skin('paint',WHITE,(s,v)=>wall(s,edge(s)+(BELT-edge(s))*v),columns,span(0,1,n(5,3,1)),{N})
-  skin('paint',RED,(s,v)=>wall(s,edge(s)-.06+.06*v,lift*1.4),[...span(0,2,n(16,8,4)),...span(2,end,n(24,10,5)).slice(1)],[0,1],{N})
+  for(let part of split(columns)){skin('paint',BLUE,(s,v)=>wall(s,shin(s)+(edge(s)-shin(s))*v),part,span(0,1,n(5,3,1)),{N});skin('paint',WHITE,(s,v)=>wall(s,edge(s)+(BELT-edge(s))*v),part,span(0,1,n(5,3,1)),{N})}
+  for(let part of split([...span(0,2,n(16,8,4)),...span(2,end,n(24,10,5)).slice(1)]).filter((l,i)=>!i||side<0))skin('paint',RED,(s,v)=>wall(s,edge(s)-.06+.06*v,lift*1.4),part,[0,1],{N})
   // the yellow line along the sill
   if(level)for(let [a,b] of [[axles[0]+arch+.05,axles[1]-arch-.05],[axles[1]+arch+.05,4]])patch('trim',0xd9a514,sideAt(a),sideAt(b),.33,.365,3,1,lift)}
  side=0
@@ -204,8 +349,10 @@ function build(level){
  // the doors: two leaves behind the front wheel on the left, for the stops, which slide apart, with the dark way in behind them,
  // and two ahead of the back wheel on the right, for the stations in the middle of the road
  for(side of [-1,1]){let [a,b]=DOORS[side].map((z,i)=>z+(i?-.05:.05)),m=(a+b)/2,B=.36,H=2.24,leaf=(tag,p,q)=>{
+   if(fine){let bar=(u,v,y,w)=>patch('door'+tag,DARK,sideAt(u),sideAt(v),y,w,1,12,lift*3);bar(p,p+.07,B,H);bar(q-.07,q,B,H);bar(p,q,B,B+.14);bar(p,q,H-.12,H);bar(p,q,1.12,1.17);if(side>0)patch('glass',0x26343a,sideAt(p+.07),sideAt(q-.07),B+.14,H-.12,1,8,lift*3);return}
    patch('door'+tag,DARK,sideAt(p),sideAt(q),B,H,1,n(12,6,1),lift*3);patch('pane'+tag,0x1b262b,sideAt(p+.07),sideAt(q-.07),B+.12,H-.1,1,n(12,6,1),lift*4)}
-  patch('cloth',0x07090a,sideAt(a),sideAt(b),B,H,2,n(12,6,1),lift*2.2);leaf('A',a,m-.008);leaf('B',m+.008,b)}
+  if(!fine)patch('cloth',0x07090a,sideAt(a),sideAt(b),B,H,2,n(12,6,1),lift*2.2)
+  leaf('A',a,m-.008);leaf('B',m+.008,b)}
  side=0
  // lamps, plates, signs and mirrors
  patch('gloss',level?0x7b8388:0xd4dade,.7,1.7,.63,.85,n(8,5,2),1,lift*1.6);for(let [a,b] of [[.78,.95],[1,1.22]])patch('head',level?WHITE:0xd4dade,a,b,.67,.81,2,1,lift*2.4)
@@ -218,16 +365,9 @@ function build(level){
   for(let side of [1,-1]){let p=[],q=[],t=[],ix=[],z0=side<0?-.5:-.2
    for(let i=0;i<=m;i++)for(let j of [0,1]){let z=z0+(i/m-.5)*w,y=y0+j*h,s=sideAt(z),f=normal(s,y),o=wall(s,y,lift*2.2),u=side>0?1-i/m:i/m;p.push([o[0]*side,o[1],o[2]]);q.push([f[0]*side,f[1],f[2]]);t.push([(X+U*u)/512,1-(Y+V*(1-j))/PLATES]);if(i&&j){let l=p.length-1;ix.push(l,l-1,l-2,l-1,l-3,l-2)}}
    k.twice('decal',WHITE,p,q,ix,false,t)}}
- if(fine){ // seats, the driver and a few passengers
-  let seat=(x,z,y=.5)=>{k.solid('cloth',0x23406b,new T.BoxGeometry(.44,.1,.42),x,y+.4,z);k.solid('cloth',0x23406b,new T.BoxGeometry(.44,.62,.09),x,y+.75,z+.24)}
-  let sitter=(x,z,y,shirt,skin)=>{let ball=(c,Y,dz,a,b,d)=>{let g=new T.SphereGeometry(1,8,6);g.scale(a,b,d);g.computeVertexNormals();k.solid('cloth',c,g,x,y+Y,z+dz)};ball(shirt,.74,.05,.2,.32,.14);ball(skin,1.2,.05,.08,.115,.095);ball(0x0c0a09,1.24,.075,.088,.09,.095);ball(0x20242a,.5,-.1,.19,.09,.28)}
-  k.solid('cloth',0x3a3e42,new T.BoxGeometry(2.2,.05,7.6),0,.42,0);k.solid('cloth',0x141517,new T.BoxGeometry(2.1,.5,.35),0,.95,-3.75)
-  k.solid('trim',DARK,new T.TorusGeometry(.23,.018,6,20),.6,1.2,-3.5,-.7);seat(.6,-2.95,.55);sitter(.6,-2.95,.55,0x24406e,0x4a2a1a)
-  for(let i=0;i<5;i++)for(let x of i===2?[-.98,-.52]:[-.98,-.52,.52,.98])seat(x,-.9+i*.95,i>2?.8:.5)
-  ;[[-.98,-.9,.5,0x9c3a33,0x5b3422],[.98,.05,.5,0x4c7a5a,0x8a5a3c],[-.52,1,.5,0xc9b28a,0x4a2a1a],[.52,1.95,.8,0x33373a,0xc99a7a],[-.98,2.9,.8,0x7a5a8c,0x6d432c],[.98,2.9,.8,0xd8d8d2,0x5b3422]].forEach(q=>sitter(...q))
-  for(let z of [-1.55,1.4])k.rod('chrome',0xe0b020,[[.3,.45,z],[.3,2.5,z]],.018,true,6)}
+ if(fine)interior(k,{wall,sideAt,normal,skin,at:v=>{side=v},DOORS,BELT,HIGH,TOP})
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
  return {bins:k.bins}}
-CITY.buses={due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
+CITY.buses={solid,busAt,aboard,use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }

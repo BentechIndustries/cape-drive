@@ -9,7 +9,7 @@ CITY.solidSources=(x,z)=>[...(others?.(x,z)||[]),...standIns.filter(s=>Math.hypo
 const list=(v,n)=>new T.Float32BufferAttribute(v,n)
 // everything stands at its own height, in world coordinates
 function still(g,m,shadow=true,far=1){let o=new T.Mesh(g,m);g.computeBoundingSphere();o.boundingSphere=g.boundingSphere.clone();o.userData.still=true;o.castShadow=shadow;o.receiveShadow=true;S.add(o);sectors.push([o,far]);return o}
-function picture(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function picture(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 const speckle=(g,w,h,n,tones,a)=>{for(let i=0;i<n;i++){g.fillStyle=tones[i%tones.length];g.globalAlpha=a*rand();g.fillRect(rand()*w,rand()*h,1+rand()*3,1+rand()*3)}g.globalAlpha=1}
 
 // ---------------------------------------------------------------- where they stand
