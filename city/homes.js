@@ -8,11 +8,11 @@ const GREENS=[[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],[0xa2c468,0x8cb05a],[0xc8de8
 const TREES={plane:{bark:0xada088,low:.42},broad:{low:.36,bark:0x9a8c78},young:{low:.3,limbs:4,twigs:1}}
 const middle=p=>{let A=0,x=0,z=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length],k=a*d-c*b;A+=k;x+=(a+c)*k;z+=(b+d)*k}return [x/3/A,z/3/A]} // the centre of a ring, as shapely gives it
 // a wire that sags between two places in the air
-function wire(x,y,z,u,v,w,sag,t){let m=[(x+u)/2,(z+w)/2],my=(y+v)/2-sag,b=(a,c,d,e,f,g)=>beam(0x23282a,a,c-gnd(a,d),d,e,f-gnd(e,g),g,t);b(x,y,z,m[0],my,m[1]);b(m[0],my,m[1],u,v,w)}
+function wire(x,y,z,u,v,w,sag,t){let m=[(x+u)/2,(z+w)/2],my=(y+v)/2-sag,b=(a,c,d,e,f,g)=>beam(0x23282a,a,c-gnd(a,d),d,e,f-gnd(e,g),g,t,airTube);b(x,y,z,m[0],my,m[1]);b(m[0],my,m[1],u,v,w)}
 // poles with a crossbar, and the wires that hang between them and go over to the houses
 function mast([x,z,h,timber,lamp,r,to]){
  let Y=gnd(x,z)+h,c=[Math.cos(r),-Math.sin(r)]
- pole(timber?0x5b4a3a:0xb4b5b0,x,h/2,z,.2,h,.2);box(timber?0x4a3e33:0x6f6a60,x,h-.55,z,1.1,.1,.1,0,r);furniture.push([x,z,x,z,.12,false]);if(lamp)lampPost(x,z,r,6.4,1.6)
+ shape(mastPole,timber?0x5b4a3a:0xb4b5b0,x,h/2,z,.2,h,.2);shape(airCube,timber?0x4a3e33:0x6f6a60,x,h-.55,z,1.1,.1,.1,0,r);telephonePole(x,z,.1,h,{y:h-.55,l:.55,ax:c[0],az:c[1]},lamp?[Math.sin(r),Math.cos(r)]:null);if(lamp)lampPost(x,z,r,6.4,1.6,true)
  for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
 const made=new Map() // blocks that reach into several squares are prepared once
 function prepare(b){
@@ -27,7 +27,7 @@ function prepare(b){
  for(let [d0,d1,o0,o1,size,k] of b.beds)for(let n=Math.ceil((d1-d0)/14),i=0;i<n;i++){let a=d0+(d1-d0)*i/n,c=d0+(d1-d0)*(i+1)/n;add((a+c)/2,(o0+o1)/2,8,()=>K.bed(a,c,o0,o1,size,GREENS[k]))}
  for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
  for(let [d,o,kind,h,w,lean] of b.trees)add(d,o,w/2,()=>K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)}))
- for(let p of b.poles)parts.push([p[0],p[1],4,()=>mast(p)])
+ for(let p of b.poles)parts.push([p[0],p[1],4,()=>toppling('mast',p[0],p[1],()=>mast(p))])
  K.keepOpen(...b.paved,...b.lines.flatMap(l=>K.gateways(l)))
  return {b,K,parts,rows,solid,inside}}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
