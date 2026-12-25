@@ -91,7 +91,7 @@ For profiling, enable Frame monitor. Compare the same stretch of Beach Road with
 
 ## Graphics
 
-The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
+The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
 ## Map accuracy
 
