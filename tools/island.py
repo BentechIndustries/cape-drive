@@ -103,40 +103,6 @@ def ground():
     return H
 
 
-# Open ground without streets where one can walk: Table Mountain and Devil's Peak, from Tafelberg Road to the far side of the top
-WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
-                       (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
-                       (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)]}
-
-
-def joined(H):
-    """What the areas of ISLAND in tools/city.py need: level streets across the slopes, and the drivable edge round them.
-    Returns the heights, the points inside the window of city/land.js that differ from it, and the changed part of its edge."""
-    land = json.loads(open(os.path.join(city.OUT, 'land.js')).read()[len('CITY.land='):])
-    areas = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.ISLAND if os.path.exists(f'{city.OUT}/{k}.js')]
-    walks = [Polygon(r).buffer(0) for k, r in WALKS.items() if any(a['name'] == k for a in areas)]
-    X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); n = land['n']; old = (slice(0, n), slice(OX, OX + land['w']))
-    known = np.frombuffer(base64.b64decode(land['h']), '<u2').reshape(n, land['w']) / 20 - 20; share = np.frombuffer(base64.b64decode(land['s']), 'u1').reshape(known.shape)
-    real = H.copy(); real[old] = np.minimum(real[old], known); before = real.copy()
-    real = city.benches(real, [r for a in areas for r in a['R'] if r[1] < 9], X, Z, 3, (HX, HZ))
-    real = city.benches(real, [r for a in areas for r in a['R'] if r[1] >= 9], X, Z, 10, (HX, HZ))  # main roads climb evenly
-    out = np.ones(H.shape, bool); out[old] = False; H = np.where(out, real, H)
-    j, i = np.nonzero(~out & (np.abs(real - before) > .02)); own = [[int(b * HW + a), round(float(real[b, a]), 2)] for a, b in zip(i, j) if share[b, a - OX] == 255]
-    # the edge: the older line and the chord between its ends make a ring, which grows by the new areas. Kept are the stretches that change
-    e = [tuple(p) for p in land['edge']]; extra = [*[Polygon(a['limit']).buffer(0) for a in areas], *walks]
-    if not extra: return H, own, []
-    whole = city.closed(shapely.union_all([Polygon(e).buffer(0), *extra]), 14); grown = shapely.union_all(extra); shapely.prepare(grown)
-    c = list(Polygon(max(polys(whole), key=lambda p: p.area).exterior).exterior.coords[:-1]); rim = shapely.LinearRing(c); at = lambda p: rim.project(shapely.Point(p))
-    kept = [k for k, p in enumerate(e) if rim.distance(shapely.Point(p)) < .5 and grown.distance(shapely.Point(p)) > 1]
-    step = [(at(e[b]) - at(e[a])) % rim.length for a, b in zip(kept, kept[1:])]; ahead = sum(s < rim.length / 2 for s in step) > len(step) / 2  # does the ring run the way the line does?
-    edge, full = [], shapely.LineString([*c, *c, c[0]])
-    for a, b in zip(kept, kept[1:]):
-        if grown.distance(shapely.LineString(e[a:b + 1])) > 1: continue
-        p, q = (at(e[a]), at(e[b])) if ahead else (at(e[b]), at(e[a])); way = list(city.substring(full, p, q if q > p else q + rim.length).simplify(.8).coords)
-        edge.append([[round(x, 1), round(z, 1)] for x, z in (way if ahead else way[::-1])])
-    return H, own, edge
-
-
 def squeezed(H):
     """A byte for each point: how far it is off the plane through three neighbours, in steps of 5 cm, plus 128. 0 is followed by
     the two bytes of a larger step, and 255 by the number of points that lie on the plane."""
@@ -168,9 +134,9 @@ def dry(main):
 
 
 if __name__ == '__main__':
-    main, isles = outline(); (H, own, edge) = joined(ground()); b = squeezed(H)
+    main, isles = outline(); H = ground(); b = squeezed(H)
     ring = lambda p, t: [[round(x, 1), round(z, 1)] for x, z in p.simplify(t).exterior.coords[:-1]]
-    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15), own=own, edge=edge)
+    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15))
     path = os.path.join(city.OUT, 'island.js')
     open(path, 'w').write('CITY.island=' + json.dumps(data, separators=(',', ':')) + '\n')
     print('island', round(main.area / 1e6, 1), 'square km, coast', round(main.length / 1000, 1), 'km, highest', round(H[H < 1100].max()), 'm, city/island.js', os.path.getsize(path) // 1000, 'kB')

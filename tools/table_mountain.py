@@ -14,7 +14,7 @@ import base64, json, os, sys
 import numpy as np, shapely
 from shapely import LineString, STRtree, box
 from shapely.geometry import shape
-import green_point as gp
+import area_land, green_point as gp
 
 gp.BBOX = (18.385, -33.985, 18.445, -33.938)
 gp.CACHE = CACHE = os.environ.get('TABLE_CACHE', '/tmp/tm')
@@ -39,8 +39,8 @@ def table(name):
 
 def land():
     """The game's own ground under this grid, as raiseLand in city/start.js makes it."""
-    d = table('land.js'); H = np.frombuffer(base64.b64decode(d['h']), '<u2').reshape(d['n'], d['w']) / 20 - 20
-    i, j = (X0 + 7440) // 14 - 430, (Z0 + 2500) // 14
+    H = area_land.heights(); g = json.loads(open(os.path.join(OUT, 'tafelberg-land.js')).read()[12:-2]); w = g['w']
+    i, j = (X0 + 7440) // 14, (Z0 + 2500) // 14; D = area_land.levels(g); H[g['j']:g['j'] + len(D), g['i']:g['i'] + w] += D
     return H[j:j + (N - 1) // 4 + 1, i:i + (W - 1) // 4 + 1]
 
 

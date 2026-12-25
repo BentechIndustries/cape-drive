@@ -36,6 +36,14 @@ CITY.river=(x,z,g)=>{
  if(y<g&&(aloft===GROUNDED||aloft>g-.9)&&CITY.onBridge(x,z))return g
  return y}
 
+// the height of the water at a point, or -Infinity beside it
+CITY.stream=(x,z)=>{
+ let top=-Infinity
+ for(let [a,b] of lanes.at(x,z)){
+  let dx=b.x-a.x,dz=b.z-a.z,t=((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1);if(t<-.02||t>1.02)continue
+  if(Math.abs((x-mix(a.x,b.x,t))*mix(a.nx,b.nx,t)+(z-mix(a.z,b.z,t))*mix(a.nz,b.nz,t))<mix(a.half,b.half,t)+.35)top=Math.max(top,mix(a.water,b.water,t))}
+ return top}
+
 // ---------------------------------------------------------------- banks and water
 const earth=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.4})
 earth.onBeforeCompile=s=>{

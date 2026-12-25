@@ -45,7 +45,7 @@ function flight(o,a,b,y0,y1,wide,side){
 function upper(o){
  let y=TOP.y,h=y+9,foot=y-6,p=[[1651.6,4575.5],[1667.8,4575.8],[1667.3,4600],[1662.5,4601.3],[1659.3,4604.8],[1651.2,4597.3]],bay=side=>TOP.x+side*TRACK-1651.6
  front(o,p[0],p[1],foot,h,[...[-1,1].map(s=>[bay(s)-1.1,bay(s)+1.1,y,y+2.6,'open']),...[-1,1].map(s=>[bay(s)-1.1,bay(s)+1.1,y+3.2,y+5.4,'glass']),[bay(0)-1.6,bay(0)+1.6,y+1,y+5.4,'glass']])
- front(o,p[1],p[2],foot,h,[[13,15.6,y,y+2.8,'open'],...[2.5,7.5,18].map(k=>[k,k+3,y+1,y+4,'glass'])]);front(o,p[2],p[3],y-1,h);front(o,p[3],p[4],y-1,h,[[1.2,3.4,y,y+2.6,'open']]);front(o,p[4],p[5],y-2,h,[[2,5,y+1,y+4,'glass'],[6.5,9.5,y+1,y+4,'glass']]);front(o,p[5],p[0],foot,h,[2,7,12,17].map(k=>[k,k+3,y+1,y+4,'glass']))
+ front(o,p[1],p[2],foot,h,[...[2.5,7.5,13,18].map(k=>[k,k+3,y+1,y+4,'glass'])]);front(o,p[2],p[3],y-1,h);front(o,p[3],p[4],y-1,h,[[1.2,3.4,y,y+2.6,'open']]);front(o,p[4],p[5],y-2,h,[[2,5,y+1,y+4,'glass'],[6.5,9.5,y+1,y+4,'glass']]);front(o,p[5],p[0],foot,h,[2,7,12,17].map(k=>[k,k+3,y+1,y+4,'glass']))
  slab(o.rock,p,y,.5,FLOOR);slab(o.plain,p,h-.5,.4,ROOF)
  slab(o.rock,[[1652,4573.2],[1668,4573.2],[1668,4575.6],[1652,4575.6]],y,.45,FLOOR) // the landing, and railings between the docks
  for(let [a,b] of [[1652.1,1654.9],[1657.1,1662.9],[1665.1,1667.9]])o.rail([[a,4573.3],[b,4573.3]],y);for(let x of [1652.1,1667.9])o.rail([[x,4573.3],[x,4575.5]],y)
