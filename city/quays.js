@@ -184,9 +184,9 @@ const MODELS=[ // the middle of the outline as the map has it, storeys and colou
    if(d<DEPTH){let k=Math.floor(d/(FLIGHT+REST)),e=d-k*(FLIGHT+REST);return TOP/3*k+(e<FLIGHT?e/FLIGHT*TOP/3*5/6:TOP/3)}}
   return inside(x,z,outline)?level(x,z):NaN}
  (CITY.shelves??=[]).push([3427,3483.4,-946.6,-860.9,height]);CITY.siloSteps={TOP,C,R,WEST,SOUTH,FLIGHT,REST,DEPTH,END,outline,front,level}}
-// [x, z, kind, height, width] and [x, z, turn]
+// [x, z, kind, height, width] and [x, z, turn, height, length of the arm]. The lamps stand where their shadows begin in aerial pictures
 CITY.siloTrees=[[3507.5,-884.5,5,5],[3514.7,-884.5,5,5.4],[3521,-883.3,5,5],[3526.8,-881.4,5,5.3],[3532,-878.3,5,5],[3537,-874.7,5,5.2],[3548.6,-867.5,5,6],[3556,-866.5,5,5.6],[3555.4,-858.6,5,6],[3553,-834,5,6],[3538,-824,5,6.4],[3546,-828,5,5.6],[3521,-820,5,5.8],[3511,-816,5,5.4],[3531,-816.5,5,6],[3408,-835,5,5],[3414,-829,5,5.4],[3419,-824,5,5],[3423,-818,5,5.4],[3450.5,-780,5,7]]
-CITY.siloLamps=[[3466,-868,0],[3464.5,-838,1.57],[3464.5,-822,1.57],[3496,-879,0],[3543,-866,3.6],[3515,-823,3.1],[3433,-845,1.57]]
+CITY.siloLamps=[[3470.1,-864.8,-2.2],[3473.5,-871.9,-2.2],[3479.1,-878.3,-2.2],[3460.8,-852.5,1.67],[3461.8,-842.2,1.67],[3463.5,-831.1,1.67],[3464.3,-821,1.67],[3489.3,-812.7,-2.8],[3531.5,-815.7,-2.8],[3547.6,-823.2,-2.5],[3555.8,-831.3,-2.2]].map(q=>[...q,4.6,1])
 
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='waterfront')return
