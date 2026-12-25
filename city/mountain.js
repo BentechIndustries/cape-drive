@@ -5,7 +5,7 @@
 // Loaded before city/city.js. It changes the squares as they load, so tools/city.py can make them again without losing it.
 // Gardens, streets and parks get fewer trees and more of the kinds that are common here: see commonKind().
 {
-const {PINE,OPEN,SLIM,BUSH,BENT}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_}=CITY.leaves
+const {PINE,OPEN,SLIM,BUSH,BENT,NORFOLK}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_}=CITY.leaves
 // Outlines in metres. `kind` is what stands there, `gum` says where bluegums stand instead.
 const never=()=>false
 const WOODS=[
@@ -76,12 +76,31 @@ const openTrunk=wood([[6,[[0,-.03,0,.033],[-.04,.4,.02,.025],[.03,.72,0,.018],[0
 // low mountain bush, for the slopes and for what the canopy map measures as tall bush
 const bush=foliage([...ring(5,.24,.34,.62,1.9).map(q=>[...q.slice(0,5),1.1]),...ring(3,.12,.6,.6,1.5,.5).map(q=>[...q.slice(0,5),.9])],.1,tufts(['#4f6231','#5f7439','#6f8343','#7f8a52','#475a30','#8d8a5c'],190,10,8,3.8,11))
 
-CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush}
+// Norfolk Island pine: one level tier of branches above the other, with sky between them, and every branch turned up at its tip
+const tiers=(()=>{
+ let cv=document.createElement('canvas');cv.width=512;cv.height=256;let b=cv.getContext('2d');b.lineCap='round' // a branch from above: a stem, and on both sides side branches like ropes, thick with needles
+ let rope=(x,y,u,v,w)=>{let l=hypot(u-x,v-y),a=Math.atan2(v-y,u-x);for(let i=0;i<l/2.1;i++){let t=next(),q=a+(next()-.5)*2.1,m=w*(.7+.7*next())*(1-.45*t);b.strokeStyle=['#2c4629','#38572f','#46673a','#557645','#3f6035'][Math.floor(next()*5)];b.lineWidth=3.2;b.beginPath();b.moveTo(x+(u-x)*t,y+(v-y)*t);b.lineTo(x+(u-x)*t+m*cos(q),y+(v-y)*t+m*sin(q));b.stroke()}}
+ for(let i=0;i<34;i++){let t=i/34,x=14+t*440,e=i%2?1:-1,l=(44+70*Math.min(1,t*4))*(1-.62*t*t)*(.8+.35*next());rope(x,128,x+l*.72,128+e*l*(.86+.2*next()),17)}
+ rope(300,128,496,128,18);b.strokeStyle='#4b4431';b.lineWidth=7;b.beginPath();b.moveTo(0,128);b.lineTo(400,128);b.stroke()
+ let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ let p=[],n=[],u=[],c=[],TIERS=21
+ for(let i=0;i<TIERS;i++){let t=i/(TIERS-1),y=.12+.87*t,R=(.5*(1-t)**.62*(i<2?.8:1)+.045)*(.9+.2*next()),turn=next()*6,arms=t>.9?4:6
+  for(let k=0;k<arms;k++){
+   let a=turn+(k+(next()-.5)*.35)*2*PI/arms,r=R*(.8+.35*next()),half=r*.3+.012,lift=(next()-.5)*.012,ribs=[[.0,.004],[.55,-.002],[1,.022]].map(([f,up])=>[f,y+lift+up*(1.2-t)])
+   for(let e of [-1,1])for(let j=1;j<3;j++){
+    let q=[[ribs[j-1],0],[ribs[j],0],[ribs[j],1],[ribs[j-1],1]].map(([[f,h],w])=>[[r*f*cos(a)-e*w*half*sin(a),h+w*half*.13,r*f*sin(a)+e*w*half*cos(a)],[f,.5+e*w*.5],.42+.58*f])
+    for(let m of [0,1,2,0,2,3]){let [v,uv,k]=q[m];p.push(...v);u.push(...uv);c.push(k,k,k);let l=hypot(v[0]*2,.55,v[2]*2);n.push(v[0]*2/l,.55/l,v[2]*2/l)}}}}
+ let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
+ materials.set(g,leafMat(map));foliageSet.add(g);return g})()
+
+CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush,[NORFOLK]:tiers}
 Object.assign(CITY.plants,{
  [OPEN](x,z,h,w){let a=hash(x,z)*6.28;shape(openTrunk,new T.Color().setScalar(.85+.3*hash(z,x)),x,0,z,w,h,w,0,a);shape(ragged,tone(x,z),x,0,z,w,h,w,0,a);treeFoot(x,z,w*.029,[[x,0,z,w*.033],...[[-.04,.4,.02,.025],[.03,.72,0,.018]].map(([u,y,v,r])=>[x+w*(u*cos(a)+v*sin(a)),h*y,z+w*(v*cos(a)-u*sin(a)),w*r])])},
  [SLIM](x,z,h,w){ // a gum in a close row: one stem and two clumps
   let k=hash(x,z),c=tone(x,z);shape(gumTrunk,new T.Color().setScalar(.72+.36*k),x,h*.4,z,.42,h*.8,.42,0,k*6);treeFoot(x,z,.2,[[x,0,z,.21],[x,h*.7,z,.14]])
   shape(gumLeaf,c,x,h*.82,z,w*.85,h*.36,w*.85,0,k*6);shape(gumLeaf,c,x+w*.12*cos(k*9),h*.56,z+w*.12*sin(k*9),w,h*.36,w,0,k*12)},
+ [NORFOLK](x,z,h,w){let a=hash(x,z)*6.28,t=.16+h*.021,c=new T.Color(0x7d7062);bough(gumTrunk,c,x,-.3,z,x,h*.62,z,t);bough(gumTrunk,c,x,h*.6,z,x,h*.98,z,t*.55)
+  shape(tiers,tone(x,z,.1),x,0,z,w,h,w,0,a);treeFoot(x,z,t/2,[[x,0,z,t*.5],[x,h*.6,z,t*.32]])},
  [BUSH](x,z,h,w){shape(bush,tone(x,z,.2),x,0,z,w*1.15,h*.62,w*1.15,0,hash(x,z)*6.28)}})
 // the bushes that move along with the player use the same shape, sunk a little because their middle is what gets placed
 {let low=bush.clone();low.translate(0,-.36,0);low.scale(1.45,1.3,1.45);let o=scrub.sets[0];o.geometry=low;o.material=leafMat(materials.get(bush).map)}

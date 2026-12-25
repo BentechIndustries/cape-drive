@@ -917,6 +917,7 @@ blocks.cottage={plan:PLAN,draw(){
  face('trim',R[0].map(q=>[q[0],q[1]-.1,q[2]]),[0,-1,0],WHITE);for(let k=0;k<4;k++)bar(R[0][k],R[0][(k+1)%4],.11,PALE)
  box_('trim',f,0,B/2,5.6,1.7,.56,1.7,PALE);for(let y of [5.78,5.9,6.02])box_('trim',f,0,B/2,y,1.76,.05,1.76,tone(0x7d8676));box_('trim',f,0,B/2,6.16,2.1,.1,2.1,SLATE);hip(f,-1.05,1.05,B/2-1.05,B/2+1.05,6.26,.22,SLATE,11,.05,.05,SLATE)}}}
 
+const seat=(a,b)=>{let [x,z]=C.spot(...a),[u,v]=C.spot(...b),l=hypot(u-x,v-z),f=grid((x+u)/2,(z+v)/2,(u-x)/l,(v-z)/l);level(gnd((x+u)/2,(z+v)/2));box_('trim',f,0,0,-.4,l,.88,.42,tone(0xb0ada3));box_('trim',f,0,0,.48,l+.04,.07,.48,tone(0xbdbab0));furniture.push([x,z,u,v,.22,false])}
 const small=C.small={
  // the way in: two posts and a curved board between them with the name of the gardens on both sides
  arch(){
@@ -938,6 +939,45 @@ const small=C.small={
   for(let s of [b+.05,e-.05])box_('trim',W.f,W.A(s),-.7,.5,.05,1.65,1.1,G)
   W.box(b-.2,e+.2,2.3,2.4,1.75,G,{from:-.25});W.box(b-.2,e+.2,2.2,2.32,1.78,D,{from:1.72});W.box(b+.35,e-.35,.42,.5,.5,G,{from:.05})
   let [X,Z]=C.spot(1064.2,16.1);level(gnd(X,Z));turned('trim',X,Z,[[.24,-.1],[.27,.85],[.28,.9],[.2,1.02],[.01,1.05]],12,tone(0x24664a));furniture.push([X,Z,X,Z,.27,false])},
+ // the hut of the guard inside the gate, and the board with the opening times
+ kiosk(){let [x,z]=C.spot(1080,29.5),[u,v]=C.spot(1081,29.5),f=grid(x,z,u-x,v-z),G=tone(0x2f4d3d);level(gnd(x,z));box_('trim',f,0,0,-.3,1.7,2.5,1.7,G);for(let o of [-1,1]){box_('trim',f,0,o*.86,1.05,1.2,.85,.03,tone(0x26343a));box_('trim',f,o*.86,0,1.05,.03,.85,1.2,tone(0x26343a))}
+  hip(f,-1.15,1.15,-1.15,1.15,2.2,.75,tone(0x86ab98),21,1.15,1.15,0x6d8f7e,'trim');furniture.push([...at3(f,-.6,0,0).filter((q,i)=>i!==1),...at3(f,.6,0,0).filter((q,i)=>i!==1),.85,false])},
+ board(){let W=wall(1086,1087.2,24);for(let s of [1086.1,1087.1])W.column(s,0,1.9,.03,0x4a4c4a);W.box(1086,1087.2,.95,1.85,.05,0xe9e8e2,{from:.02});W.box(1086.15,1087.05,1.05,1.45,.06,0xb9c0ba,{from:.05})},
+ // low walls of concrete to sit on
+ benches(){seat([926.3,-8.8],[927.5,-12])},
+ benches2(){seat([934.5,-15.3],[936.5,-18.8])},
+ cabinets(){for(let [s,d,l,t,h,c] of [[948,-7.5,1.15,.5,1.3,0xa3a7a4],[951.1,-9,.75,.5,1.75,0xcfc296],[952,-9.3,2.6,.35,.75,0xa9a69c]]){let [x,z]=C.spot(s,d),[u,v]=C.spot(s+1,d),f=grid(x,z,u-x,v-z);level(gnd(x,z));box_('trim',f,0,0,-.3,l,h+.3,t,tone(c));let e=at3(f,-l/2+t/2,0,0),q=at3(f,l/2-t/2,0,0);furniture.push([e[0],e[2],q[0],q[2],t/2,false])}},
  // brown boards that show the way
  brownSign(){let W=wall(1093.4,1094.7,15.4),c=tone(0x5d3a2e);for(let s of [1093.55,1094.55])W.column(s,0,2.5,.035,0x9a9c9a);W.box(1093.4,1094.7,1.65,2.5,.06,c,{from:.03});W.sign('Arderne',1094,2.24,.95,.17,0xe6e2da,.07);W.sign('Gardens',1094,1.94,.95,.17,0xe6e2da,.07)}}
+
+// ---------------------------------------------------------------- what grows in Arderne Gardens and along them
+const hang_=(x,y,z,a,up,l,c)=>{shape(fan,c,x,y,z,1,1,1);let m=batches.get(fan).at(-1)[0];dummy.position.set(x,y,z);dummy.scale.set(l,l,l);dummy.rotation.set(0,a,up,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}
+// a bush clipped into a smooth cushion, from [x, z] to [u, v] and `wide` across, as closed as a wall but round at its ends and on top
+C.cushion=([x,z],[u,v],wide,high,col=0x587430)=>{
+ let l=hypot(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2,f=grid(mx,mz,(u-x)/l,(v-z)/l),A=l/2,B=wide/2,r=min(A,B)*.96,k=hash(x,z)*9,n=4
+ let ring=(sink,y)=>[0,1,2,3].flatMap(q=>Array.from({length:n+1},(_,i)=>{let t=(q+i/n)*PI/2,c=cos(t),s=sin(t),a=[1,-1,-1,1][q]*(A-r)+(r-sink*r)*c,b=[1,1,-1,-1][q]*(B-r)+(r-sink*r)*s,w=1+.045*sin(a*1.9+k)+.035*sin(b*2.7+a*.8+k);return [f.at(a,b),y*high*(y>.1?w:1),[c,s]]}))
+ let P=q=>[q[0][0],gnd(...q[0])+q[1],q[0][1]],rows=[[.09,-.15],[0,.36],[.05,.64],[.19,.85],[.46,.97],[.82,1]].map(q=>ring(...q))
+ for(let j=1;j<rows.length;j++)for(let i=0;i<rows[0].length;i++){let e=(i+1)%rows[0].length,[a,b,c,d]=[rows[j-1][i],rows[j-1][e],rows[j][e],rows[j][i]];if(hypot(a[0][0]-b[0][0],a[0][1]-b[0][1])<.01)continue
+  let up=[.05,.12,.45,1.2,3][j-1],[p,q]=[(a[2][0]+b[2][0])/2,(a[2][1]+b[2][1])/2];face('trim',[a,b,c,d].map(P),[f.ux*p-f.uz*q,up,f.uz*p+f.ux*q],col,18)}
+ face('trim',rows.at(-1).map(P),[0,1,0],col,18)
+ for(let i=0,m=Math.ceil((l+wide)*wide*.75);i<m;i++){let j=1+Math.floor(hash(i,k)*4),q=rows[j][Math.floor(hash(k,i)*rows[0].length)],w=.42+.3*hash(i,j),[X,Z]=q[0];shape(shrub,new T.Color([0xb4ca70,0x9db85e,0xc4d684][i%3]).multiplyScalar(1.25),X-(X-mx)*.05,q[1]-.12,Z-(Z-mz)*.05,w*1.25,w*.85,w*1.25,0,i*2.4)}
+ let e=max(0,A-B);furniture.push([...f.at(-e,0),...f.at(e,0),B*.92,false])}
+C.grow={
+ // a tall fan palm keeps its dead leaves for years: they hang down the trunk like a skirt from under a broad head, down to y0
+ skirt(x,z,y0,h){let n=Math.ceil((h-1.6-y0)/.62)
+  for(let i=0;i<n;i++)for(let k=0;k<6;k++){let q=hash(i+x,k+z),t=(i+.5*q)/n,l=1.05+.75*t*t+.3*hash(k,i+x);hang_(x,y0+l*.95+(h-1.4-y0-l)*t,z,k*1.05+i*.7+q,-1.42+.42*t*t+.22*q,l,new T.Color(1.62,1.02,2).multiplyScalar(.6+.5*hash(k,i+z)))}
+  for(let i=0;i<30;i++){let t=i/29;hang_(x,h-.5+.5*t,z,i*2.39996,-.95+2.15*t+.2*hash(i,x),2.5+.5*hash(i,z),new T.Color(.96,1,.9).multiplyScalar(.66+.4*t))}},
+ // wild date palms: a clump of thin stems that lean out from one foot, each with a head of long arching leaves
+ dates(x,z){
+  let [s]=C.along(x,z),[u,v]=C.spot(s+1,0),[o,e]=C.spot(s,0),D=[u-o,v-e]
+  for(let [i,[a,b,h]] of [[1.4,.3,12.6],[-3,.6,10.6],[-4.8,-.7,8.6],[6.2,.5,9.8],[8.4,-.6,7.2],[3.6,1.4,11.2],[-1.2,-1,11.6]].entries()){
+   let X=x+D[0]*a-D[1]*b,Z=z+D[1]*a+D[0]*b,f=[x+D[0]*a*.12+.35*cos(i*2.1),z+D[1]*a*.12+.35*sin(i*2.1)],m=[x+D[0]*a*.45,h*.58,z+D[1]*a*.45];bough(gumTrunk,0xb39b7a,f[0],-.2,f[1],...m,.3);bough(gumTrunk,0xa88f6e,...m,X,h,Z,.25);treeFoot(...f,.15,[[f[0],0,f[1],.15],[...m,.13]])
+   for(let j=0;j<15;j++){let t=(j+.5)/15,l=2.5+.9*sin(t*PI)+.4*hash(i,j);shape(palmBlade,new T.Color(t<.3?0xe6bf78:0xf6e7a0).multiplyScalar(.74+.34*t),X,h-.1+.3*t,Z,1,1,1);let q=batches.get(palmBlade).at(-1)[0];dummy.position.set(X,h-.1+.3*t,Z);dummy.scale.set(l,l*.8,1.15+.3*hash(j,i));dummy.rotation.set(.3*hash(j+i,3)-.15,j*2.4+i,2*t-1.05,'YZX');dummy.updateMatrix();q.copy(dummy.matrix)}}},
+ // Canary date palm: a short thick trunk under a great round head of arching leaves
+ phoenix(x,z,h,w){let t=max(1.2,h-w*.42),R=w*.5,k=hash(x,z)*6,slim=w<6;shape(stem,0xffffff,x,t/2,z,slim?.42:.85,t,slim?.42:.85,0,k);treeFoot(x,z,slim?.2:.42,[[x,0,z,slim?.2:.42],[x,t,z,slim?.2:.4]]);for(let j=0;j<3;j++)rock(0x6a5a39,x,t-.5+j*.24,z,slim?.8:1.7,1,slim?.8:1.7,j)
+  let n=slim?22:40;for(let j=0;j<n;j++){let q=(j+hash(j,k))/n,l=R*(1.02+.32*sin(q*PI)),a=j*2.39996+k,y=t+.1+.5*q;shape(palmBlade,new T.Color(q<.12?0xb0a068:0xdfe8cc).multiplyScalar(.6+.42*q),x,y,z,1,1,1);let m=batches.get(palmBlade).at(-1)[0];dummy.position.set(x,y,z);dummy.scale.set(l,l*.7,1.1+R*.12);dummy.rotation.set(.35*hash(j,3+k)-.17,a,2*q-.8,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}},
+ // giant bamboo: a thicket of thin canes with a haze of small leaves
+ cane(x,z,h,w){
+  for(let i=0;i<13;i++){let a=i*2.4,r=w*(.1+.17*hash(i,x)),f=w*(.07+.12*hash(x,i)),t=h*(.72+.26*hash(z,i));bough(gumTrunk,new T.Color(0xb3a372).multiplyScalar(.75+.4*hash(i,z)),x+f*cos(a),-.2,z+f*sin(a),x+r*cos(a),t,z+r*sin(a),.13)}
+  for(let i=0;i<13;i++){let a=i*2.4+1,t=(i+.5)/13,r=w*(.1+.2*hash(i,z))*(1-.55*t);shape(gumLeaf,new T.Color(1.02,1,.62).multiplyScalar(.7+.35*hash(x,i)),x+r*cos(a),h*(.16+.8*t),z+r*sin(a),w*(.72-.36*t),h*.24,w*(.72-.36*t),0,a)}}}
 }

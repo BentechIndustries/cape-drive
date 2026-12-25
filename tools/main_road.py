@@ -56,6 +56,7 @@ SURFACES = [(PAVEMENT, slab(405, 574, -20, -4)), (PALE, slab(527, 531, -7.6, -5.
 SQUARE = [(TAN, plaza((60, 60), (1060, 60), (1250, 200), (1400, 600), (1400, 840), (230, 840), (40, 240))),
           *[(BRICK, plaza(*q)) for q in (((300, 90), (372, 90), (479, 380), (407, 380)), ((250, 600), (480, 500), (560, 640), (330, 740)), ((580, 90), (665, 90), (945, 765), (850, 800)), ((480, 455), (555, 455), (700, 820), (610, 820)))],
           *[(GREY, plaza((a - 6, b), (a + 7, b), (c + 7, d), (c - 6, d))) for a, b, c, d in ((290, 90, 336, 218), (377, 90, 470, 340), (571, 90, 636, 280), (672, 90, 722, 215), (690, 395, 850, 800), (776, 350, 945, 765), (555, 455, 700, 820))]]
+CHURCHYARD = [(PAVEMENT, [(636, 7), (714, 7), (716, 17), (714.7, 18.9), (710.6, 18.7), (687, 18.1), (675, 17.9), (669.3, 17.5), (651.7, 20.8), (646.9, 22.6), (646, 28), (640, 28)]), (RED_BRICK, [(714.7, 18.9), (716, 17), (722, 16), (731, 22), (727.6, 25.6), (720.3, 27.9)])]  # tar round St Saviour's, and brick before its lychgate
 GARDENS = [(GRAVEL, [(1077, 13), (1091, 13), (1089, 20), (1086, 24), (1085.4, 29), (1088, 36), (1088, 41), (1083, 41), (1082, 34), (1081, 28), (1080.8, 24), (1078.6, 20)]), (LAWN, [(998.6, 18.8), (1031, 18), (1031, 30.4), (998, 30.4)]), (PAVEMENT, slab(1031.4, 1036.2, 15, 44))]
 PAVED = [(FROM, 640, -75, 95)]     # between the shops, where the map knows nothing and lets grass grow
 
@@ -146,7 +147,7 @@ def main():
     zone = shapely.union_all([band(FROM, TO, -20, 20), lane.buffer(1.6)])
     grey = shapely.union_all([band(*q) for q in GREY_SIDE] + [lane.buffer(1.6)]); red = band(FROM, 434, 3, 20)
     region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint(); reach = zone.buffer(.3); changed = 0
-    laid = [(k, Polygon([spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
+    laid = [(k, Polygon([spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ()), (CHURCHYARD, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
     edge = shapely.union_all([box(i * 500, j * 500, i * 500 + 500, j * 500 + 500).boundary for i in (14, 15) for j in (13, 14, 15)]).buffer(.3)
     loose = lambda layer: [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
     for name, tiles in (('claremont', area['tiles']), ('south', south[1]['tiles'])):

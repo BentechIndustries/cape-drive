@@ -149,7 +149,7 @@ function stretch(a,b,kind,k={}){
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
-  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
+  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.stone?25:k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
   else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
   else if(kind==='fence')strip(p,q,.04,h,t,paint,k.type??21,s)
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
@@ -185,12 +185,12 @@ function branch(col,p,q,t,end){
  let g=cone(Math.max(1,Math.min(10,Math.round(end/t*10)))),v=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length()
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
  inBatch(g,new T.Color(col).multiplyScalar(.5))}
-function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3}={}){
+function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,tuft=1,thin}={}){ // tuft: how large the clumps of leaves are. thin: few leaves, so that the sky shows through the crown
  let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean),fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
  // the trunk spreads at the ground and carries on into its limbs without a step
  let up=k=>[x+(top[0]-x)*k,fork*k,z+(top[2]-z)*k];limb([x,-.3,z],up(.16),thick*1.5,1,thick*1.08);limb(up(.15),up(.62),thick*1.08,1,thick*.94);limb(up(.61),top,thick*.94,1,thick*.9)
- let leaves=(p,s,i)=>{let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
+ let leaves=(p,s,i)=>{let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(thin?gumLeaf:canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
  let ways=[] // to climb
  for(let i=0;i<limbs;i++){
   let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
@@ -198,7 +198,7 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
   for(let j=3-twigs;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
    if(bare||!sparse)limb(from,tip,thick*.26,j+i)
    if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
-   else leaves(tip,w*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
+   else leaves(tip,w*tuft*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
  treeFoot(x,z,thick*.6,[[x,0,z,thick*.6],[...top,thick*.45]],ways)}
 // places that have to stay open: drives, and the ground on both sides of a gate or a door. Nothing planted here stands in them

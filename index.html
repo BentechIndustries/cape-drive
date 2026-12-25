@@ -968,7 +968,7 @@ const GROUND=[
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
  {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
  {tex:'brick_pavement_02',k:3.1,tint:0xc3d0dc,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.3,tint:0xd6bd9f,gain:3.3,kind:1}, // pavements of grey pavers and of brown-red bricks worn dull
- {tex:'brick_pavement_02',k:3.1,tint:0xf0d6ae,gain:3.8,kind:1},{tex:'asphalt_02',k:2.6,tint:0xd2a27c,gain:2.7,kind:0}] // tan pavers, and garden paths of brown gravel
+ {tex:'brick_pavement_02',k:3.1,tint:0xdfd8cc,gain:3.9,kind:1},{tex:'asphalt_02',k:2.6,tint:0xd2a27c,gain:2.7,kind:0}] // tan pavers, and garden paths of brown gravel
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{

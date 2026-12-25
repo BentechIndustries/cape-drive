@@ -3,8 +3,8 @@
 // Sea Point and Green Point (area 'coast') with it, city/mountain.js those of the city squares, where it adds the kinds
 // of the open slopes. Loaded in the middle of index.html, after the leaves and before the trees.
 {
-const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8
-CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
+const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8,NORFOLK=10 // 9 is a tree that a street draws itself: CITY.growing
+CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT,NORFOLK}
 // ---------------------------------------------------------------- what grows where
 // The canopy map gives a place, a height and a width, never a kind, and all of those came out as the same round leafy
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
