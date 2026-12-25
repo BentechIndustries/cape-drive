@@ -1,8 +1,23 @@
-# Cape Drive
+<img src="brand/logo-on-light.svg" alt="Table's Edge" width="460">
+
+# Table's Edge
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
 Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+
+## Name and look
+
+The game was called Cape Drive before. The repository, its links and the saved settings in the browser (`cape-drive-…`) keep that name, so nothing breaks for people who already play.
+
+The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table, which thins out before its western end. `brand` holds the logo for dark and light backgrounds and the icon. `python tools/logo.py` draws them, and `index.html` holds a copy. Letters: Archivo, SIL Open Font License.
+
+| Colour | Used for |
+| --- | --- |
+| `#007749` | The green of the South African flag. Buttons, the icon and the logo on light backgrounds |
+| `#2cb67d` | Lines on dark backgrounds, such as the mountain on the start screen |
+| `#5fd3a0` | Small text on dark backgrounds |
+| `#fff9ea` | Letters |
 
 ## Controls
 

@@ -1,24 +1,24 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Cape Drive • Sea Point to the Waterfront</title>
-<meta name="claude:search" content="Cape Drive, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Table's Edge • Sea Point to the Waterfront</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='22'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%23007749' d='M0 0h100v100H0z'/%3E%3Cpath fill='%2300492d' d='M-6 82L10 69L19 55L25 53L35 34L44 45L54 51L59 38L67 36L106 36V106H-6Z'/%3E%3Cpath fill='%23fff9ea' d='M-8.4 79.1L7.2 66.5L16.6 51.9L22.4 49.9L34.3 27.2L46.5 42.1L52.1 45.5L56.2 34.8L66.5 32.2L106 32.2L106 39.8L67.5 39.8L61.8 41.2L55.9 56.5L41.5 47.9L35.7 40.8L27.6 56.1L21.4 58.1L12.8 71.5L-3.6 84.9Z'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="Table's Edge, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
 <style>
 body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;touch-action:none}
 canvas{display:block}header,footer,aside,nav,#dial,#touch{position:absolute;display:flex;align-items:center;gap:9px}
-header{top:26px;left:3%;font:italic 1000 31px Arial;letter-spacing:-2px;text-shadow:0 2px 9px #19355155}
-i{background:repeating-linear-gradient(90deg,#ff602e 0 6px,transparent 6px 9px);width:25px;height:23px;transform:skew(-22deg)}
+header{top:22px;left:3%}.logo{display:block;width:auto;height:auto;aspect-ratio:1629/226;color:#fff9ea}header .logo{width:232px;filter:drop-shadow(0 1px 5px #0d2a1f99)}
 nav{right:3%;top:24px}button,aside,#dial,footer,#help{color:inherit;background:#102132e8;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #08223525}
-button{font:bold 19px Arial;width:44px;height:44px;cursor:pointer;border-radius:50%}button:hover,button.active{background:#ed5725}
+button{font:bold 19px Arial;width:44px;height:44px;cursor:pointer;border-radius:50%}button:hover,button.active{background:#007749}
 aside,#dial{bottom:28px;padding:13px;flex-direction:column;gap:10px}aside{left:3%}#map{border-radius:9px}small{font:bold 11px Arial;letter-spacing:1.6px}#dial{right:3%;padding:17px 22px;align-items:stretch}
-strong{font:italic 1000 59px/1 Arial;letter-spacing:-4px}b{color:#ff7843}#bar{background:linear-gradient(90deg,#ff6632 var(--v),#ffffff33 0);height:5px;mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px)}
+strong{font:italic 1000 59px/1 Arial;letter-spacing:-4px}b{color:#5fd3a0}#bar{background:linear-gradient(90deg,#2cb67d var(--v),#ffffff33 0);height:5px;mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px)}
 footer{bottom:28px;left:50%;transform:translateX(-50%);padding:11px 16px;white-space:nowrap;font-size:12px}kbd{border:1px solid #ffffff60;padding:3px 6px;border-radius:5px}
 #help{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:26px;line-height:2;width:260px}body:not(:has(#showTouch:checked)) #touch{display:none}body:has(#showTouch:checked) #touch{display:flex;bottom:15px;width:94%;left:3%}
-@media(pointer:coarse),(max-width:760px){footer{display:none}#touch{display:flex;bottom:15px;width:94%;left:3%}#touch button{width:58px;height:58px}aside,#dial{bottom:83px;transform:scale(.74);transform-origin:bottom left}#dial{transform-origin:bottom right}header{font-size:22px}nav{top:16px}}
+@media(pointer:coarse),(max-width:760px){footer{display:none}#touch{display:flex;bottom:15px;width:94%;left:3%}#touch button{width:58px;height:58px}aside,#dial{bottom:83px;transform:scale(.74);transform-origin:bottom left}#dial{transform-origin:bottom right}header .logo{width:180px}nav{top:16px}}
 #pause{font-size:13px}aside,#dial{background:none;box-shadow:none;border:0;text-shadow:0 2px 5px black;padding:0}
 #map{border-radius:50%;width:148px;height:148px;border:2px solid #fff9;box-shadow:0 5px 15px #0005}
 #dial{left:calc(3% + 165px);right:auto;bottom:58px;flex-direction:row;align-items:baseline}strong{font-size:36px;letter-spacing:-1px}
 #credit{position:absolute;bottom:3px;right:6px;font:10px Arial;text-shadow:0 1px 3px black}
 #exitCar{width:60px;border-radius:24px;font-size:13px}button:disabled{opacity:.5}
 footer{left:auto;right:3%;transform:none;font-size:11px}
-@media(max-width:850px),(pointer:coarse){#dial{left:130px;bottom:110px}footer{display:none}header{font-size:18px}nav{gap:4px}button{width:35px;height:35px}}
+@media(max-width:850px),(pointer:coarse){#dial{left:130px;bottom:110px}footer{display:none}header .logo{width:150px}nav{gap:4px}button{width:35px;height:35px}}
 </style>
 <style>
 nav{border:1px solid #ffffff30;background:linear-gradient(130deg,#14252aee,#111a20ed);box-shadow:0 4px 14px #0c18292b;backdrop-filter:blur(14px);border-radius:13px}
@@ -26,42 +26,43 @@ nav{padding:4px;gap:3px}nav button,#exitCar,#touch button,#resume{display:flex;a
 svg{width:19px;height:19px;flex:none;display:block;pointer-events:none}
 #exitCar{width:92px;background:#ffffff14;font:600 13px Arial}
 nav button:hover,#exitCar:hover,#touch button.active,#resume:hover{background:#ffffff24}
-button:focus-visible{outline:2px solid coral}
-nav button:active,nav button[aria-pressed=true]{color:#ff9060}
+button:focus-visible{outline:2px solid #2cb67d}
+nav button:active,nav button[aria-pressed=true]{color:#5fd3a0}
 nav button+button{position:relative}
-#pause{background:#ff7743;color:#1f2227}
-#pause:hover{background:#ff9567}
+#pause{background:#007749;color:#fff9ea}
+#pause:hover{background:#008a56}
 
 
 
 
 #hint{background:#101d22bc;box-shadow:none;border:0;font-weight:500}
-#roadCall{position:absolute;left:3%;top:80px;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;color:#fff;text-shadow:0 2px 7px #13212799;font:italic 800 clamp(23px,2.3vw,38px) Arial;letter-spacing:-1px;background:linear-gradient(90deg,#121b21b0,transparent);padding:9px 46px 9px 15px;border-left:4px solid #ff7139}
+#roadCall{position:absolute;left:3%;top:80px;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;color:#fff;text-shadow:0 2px 7px #13212799;font:italic 800 clamp(23px,2.3vw,38px) Arial;letter-spacing:-1px;background:linear-gradient(90deg,#121b21b0,transparent);padding:9px 46px 9px 15px;border-left:4px solid #2cb67d}
 #roadCall.show{opacity:1;transform:none}
 #roadCall small{display:block;color:#fff;font:700 10px Arial;letter-spacing:2.5px;margin-bottom:4px}
 #street{background:#112028cd;padding:6px 10px;border-radius:5px}
 #touch button{background:#101d22df;width:51px;height:54px;border:1px solid #ffffff36}
-#resume{display:inline-flex;vertical-align:middle;background:#ff7743;color:#14252a}
-@media(max-width:680px){header{font-size:15px;letter-spacing:-.7px;gap:4px}i{height:13px;width:15px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:14vw;max-width:54px}#credit{font-size:8px}}
+#resume{display:inline-flex;vertical-align:middle;background:#007749;color:#fff9ea}
+@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:14vw;max-width:54px}#credit{font-size:8px}}
 @media(max-height:480px){#roadCall{top:61px}#touch button{height:44px}}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 @media(min-width:681px) and (max-height:480px){}
 @media(max-width:680px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 </style>
 <div id="roadCall"  role="status"><small id="district">SEA POINT</small><span id="roadName"></span></div>
-<header><i></i>CAPE DRIVE</header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
+<svg hidden style="display:none"><symbol id="logo" viewBox="0 0 1629 226"><path fill="var(--ridge,currentColor)" d="M3.2 206.4L81.7 156.3L132.8 85.9L166.8 78.9L220.3 5.1L276.6 50.2L321.9 68.6L344.1 28L389.1 19L957.9 19L1628.6 28L1628.6 28L957.9 37L390.9 37L355.9 44L330.1 91.4L267.4 65.8L223.7 30.9L177.2 95.1L143.2 102.1L94.3 169.7L12.8 221.6Z"/><path fill="currentColor" d="M188.3 222 201.4 147.8H158L162.9 119.7H286.5L281.6 147.8H238.1L225.1 222ZM275.1 222 342.4 119.7H382.9L414.4 222H375.7L372 208.5H321.9L313.6 222ZM337.5 183H365.3L361.2 165.8Q360.9 164.6 360.5 162.6Q360.1 160.6 359.8 158.1Q359.4 155.5 358.9 153Q358.5 150.5 358.2 148.4H357.2Q355.8 150.9 354 154.2Q352.3 157.5 350.5 160.6Q348.8 163.7 347.6 165.8ZM428.7 222 446.7 119.7H532.1Q540.6 119.7 547.2 122.5Q553.8 125.2 557.7 130.2Q561.5 135.2 561.5 141.9Q561.5 150.3 558 155.8Q554.4 161.3 549.1 164.4Q543.8 167.4 538.3 168.6L538.2 169.2Q545.3 171.1 550.3 175.7Q555.3 180.2 555.3 189.4Q555.3 199 551 206.3Q546.7 213.7 538.9 217.8Q531.2 222 520.9 222ZM469.6 198.2H507.4Q510.2 198.2 512.7 197Q515.1 195.8 516.7 193.4Q518.3 190.9 518.3 187.2Q518.3 184.4 516.1 182.5Q513.9 180.7 510.5 180.7H472.8ZM476.5 159.6H511.9Q513.9 159.6 515.8 158.9Q517.7 158.2 519.3 156.9Q520.9 155.5 521.8 153.5Q522.7 151.5 522.7 148.8Q522.7 146 520.6 144.1Q518.4 142.2 515 142.2H479.6ZM569 222 587 119.7H623.7L610.7 193.9H677L672.1 222ZM687.9 222 705.9 119.7H815.2L810.7 145.1H738.3L735.9 158.4H798.4L794.2 182.4H731.8L729.2 196.6H802.8L798.4 222ZM832.8 165.2 829.2 143.9 833.4 119.7H863.7L859.5 143.9L848.5 165.2ZM928.9 223.8Q916 223.8 905 222.4Q894 221.1 885.7 218Q877.5 214.9 872.8 209.4Q868.2 203.9 868.2 195.4Q868.2 193.6 868.5 191.2Q868.7 188.8 869.3 187.4H905.1Q904.7 188.4 904.5 189.4Q904.4 190.5 904.4 191.2Q904.4 194.9 907.1 196.9Q909.9 199 914.9 199.6Q919.8 200.3 926.4 200.3Q929.8 200.3 933.8 200.1Q937.8 199.8 941.5 199.2Q945.1 198.5 947.4 197Q949.7 195.5 949.7 192.9Q949.7 190.3 946.3 188.9Q942.9 187.5 937.2 186.7Q931.4 185.9 924.4 185.1Q917.3 184.2 910.2 182.9Q903.8 181.7 897.8 179.7Q891.9 177.7 887.1 174.6Q882.4 171.4 879.6 166.8Q876.9 162.1 876.9 155.4Q876.9 145.1 881.9 138Q887 130.9 895.6 126.4Q904.2 121.9 915.2 119.9Q926.1 117.9 937.8 117.9Q949.1 117.9 959 119.4Q968.9 120.9 976.3 124Q983.8 127.1 988 132.2Q992.2 137.2 992.2 144.5Q992.2 145.7 992.1 147.2Q991.9 148.7 991.5 151.2H956Q956.1 150.5 956.1 150Q956.1 149.4 956.1 149.1Q956.1 145.3 952 142.7Q947.9 140.2 938.4 140.2Q930.7 140.2 925.7 141.3Q920.7 142.3 918.3 143.9Q915.8 145.6 915.8 147.5Q915.8 149.9 918.6 151.2Q921.3 152.6 926.1 153.4Q930.8 154.2 936.9 154.9Q942.9 155.5 949.3 156.4Q956.4 157.5 963.5 159.2Q970.5 160.9 976.3 163.9Q982 166.8 985.4 171.7Q988.8 176.5 988.8 183.8Q988.8 194.5 984 202.1Q979.2 209.7 970.8 214.5Q962.5 219.3 951.7 221.6Q940.9 223.8 928.9 223.8ZM1046.2 222 1064.2 119.7H1173.5L1169 145.1H1096.6L1094.2 158.4H1156.7L1152.5 182.4H1090.1L1087.5 196.6H1161.1L1156.7 222ZM1176.1 222 1194.1 119.7H1250.6Q1277.3 119.7 1292.2 130.6Q1307.1 141.4 1307.1 161.5Q1307.1 172.8 1303.9 182.3Q1300.7 191.8 1294.9 199.1Q1288.9 206.7 1280.3 211.7Q1271.7 216.8 1261.1 219.4Q1250.6 222 1238.5 222ZM1217.3 196.6H1237.8Q1243.7 196.6 1248.9 194.8Q1254 193 1258 189.8Q1262 186.6 1264.6 182.2Q1267.2 177.8 1268.1 172.5Q1268.6 169.8 1268.8 168.3Q1269 166.8 1269.1 165.9Q1269.2 164.9 1269.2 164.2Q1269.2 158.4 1266.6 154.1Q1264 149.9 1259 147.5Q1254 145.1 1246.9 145.1H1226.3ZM1377.5 223.8Q1348.9 223.8 1334.6 213.7Q1320.2 203.6 1320.2 183Q1320.2 169.8 1323.9 159Q1327.7 148.3 1334.5 140.4Q1341.2 132.8 1350.6 127.8Q1359.9 122.8 1371.8 120.4Q1383.7 117.9 1397.5 117.9Q1410.3 117.9 1421.3 120Q1432.2 122.1 1440.5 126.2Q1448.8 130.4 1453.4 136.6Q1458.1 142.7 1458.1 151.1Q1458.1 152.4 1457.9 153.8Q1457.8 155.2 1457.5 156.7H1421.8Q1421.8 156.4 1421.8 156Q1421.9 155.5 1421.9 155.2Q1421.9 152.4 1420.1 150.2Q1418.2 148 1414.9 146.5Q1411.5 145 1407.1 144.2Q1402.7 143.3 1397.7 143.3Q1389.2 143.3 1382.7 145.1Q1376.1 146.9 1371.4 150.2Q1366.6 153.5 1363.7 158.2Q1360.8 163 1359.5 169.1Q1359 171.3 1358.7 172.8Q1358.4 174.3 1358.4 175.4Q1358.3 176.5 1358.2 177.4Q1358.1 178.3 1358.1 179Q1358.1 185.7 1361.2 190Q1364.2 194.2 1370.4 196.3Q1376.6 198.4 1385.8 198.4Q1393.4 198.4 1400.1 197Q1406.9 195.7 1411.4 192.9Q1415.8 190.2 1416.4 186.3L1416.6 185.7H1385.5L1389.2 164.9H1456.3L1446.2 222H1425.3L1424 210.7Q1417.8 215 1410.5 218Q1403.3 221 1395.2 222.4Q1387 223.8 1377.5 223.8ZM1469.3 222 1487.3 119.7H1596.6L1592.1 145.1H1519.7L1517.3 158.4H1579.7L1575.6 182.4H1513.1L1510.6 196.6H1584.2L1579.7 222Z"/></symbol></svg>
+<header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
 <div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
-#help h2{font-size:24px;margin:0}#help small{color:#ff9367;display:block;margin:14px 0 8px}#help #resume{float:right}
+#help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
 #help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
-#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#ff7743;color:#14252a}
+#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#007749;color:#fff9ea}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
 @media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
 </style>
@@ -71,10 +72,10 @@ nav button+button{position:relative}
 #atlasSheet{width:100%;height:100%;cursor:grab;touch-action:none}#atlasSheet:active{cursor:grabbing}
 #atlasTools{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:6px}
 #atlasTools button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4}#atlasTools button:hover{background:#2c4148}
-#atlasTools #atlasClose{background:#ff7743;color:#1f2227}#atlasTools #atlasClose:hover{background:#ff9567}
+#atlasTools #atlasClose{background:#007749;color:#fff9ea}#atlasTools #atlasClose:hover{background:#008a56}
 #atlasSheet.over{cursor:pointer}
 #atlasGo{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;width:200px;padding:12px;border-radius:12px;background:#14252aee;color:#fffcf4;font:bold 15px Arial;text-align:center}#atlasGo[hidden]{display:none}
-#atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#ff7743;color:#1f2227;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#ff9567}
+#atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#007749;color:#fff9ea;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#008a56}
 #journey{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#14252a;color:#fffcf4;font:italic 900 34px Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#journey.on{opacity:1;pointer-events:auto;transition:none}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
@@ -87,21 +88,20 @@ nav button+button{position:relative}
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
-#splash h1{font:italic 1000 clamp(55px,10vw,148px)/.85 Arial;letter-spacing:-.075em;margin:25px 0 22px;color:#fff9ea}
-#splash h1 em{color:#ff7542}
+#splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
-#splash #startDrive{background:#ff7643;color:#10222a}
-#splash small{letter-spacing:3px;color:#ffd7b5}
+#splash #startDrive{background:#007749;color:#fff9ea}
+#splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
 #help{z-index:20}#prefs label{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:5px 0}
-#prefs select{background:#213b42;color:white;border-radius:5px;padding:5px;border:1px solid #ffffff33}#prefs input{accent-color:coral}
+#prefs select{background:#213b42;color:white;border-radius:5px;padding:5px;border:1px solid #ffffff33}#prefs input{accent-color:#2cb67d}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
-@media(max-height:500px){#splash{padding:4vw}#splash h1{font-size:60px;margin:12px 0}}
+@media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1>CAPE<br><em>DRIVE</em></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching')</script>
@@ -3641,7 +3641,7 @@ function paintAtlas(){
  g.font='bold 13px Arial'
  for(let [a,b,name,at,,pin] of pins){
   let on=pin===atlasPick||pin===atlasOver
-  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#ff7743':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
+  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#007749':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
   if(at)text(name,at,b,'#55297f')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
@@ -4267,7 +4267,7 @@ function advance(dt){
 let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,brake=keys[' '],left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright
 if(walk){onfoot.step(dt,up,down,brake);return}
 let speedIn=Math.abs(v),f=Number(!!up)-Number(!!down),stopping=f*v<0
-// Adapted to Cape Drive's coordinate convention from vltansky/zp handling.ts.
+// Adapted to Table's Edge's coordinate convention from vltansky/zp handling.ts.
 // Golf Mk1 front drive, 2.40 m wheelbase, all longitudinal speeds in metres/second.
 let input=Number(!!left)-Number(!!right)
 let paved=nearest(pos.x,pos.z)[0]<1.86||nearest(pos.x,pos.z,promenadeEdges)[0]<.25
