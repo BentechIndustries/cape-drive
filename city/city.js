@@ -164,13 +164,16 @@ const paintMat=onLand(new T.MeshStandardMaterial({vertexColors:true,roughness:.8
 const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5});onLand(signMat,false)
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
+ if(!fitsUnder(x,z,4))return
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);box(0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
  for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
  shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
  shape(shrub,new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z)),x,h*.66,z,w,h*.74,w,0,k*20)}
 function gardenWall(x,z,r,side,k,leafy){ // plots on the leafy streets are walled in
+ if(!fitsUnder(x,z,2.2,1.2))return
  let kinds=leafy?[[1.9,8],[2.1,8],[1.7,18],[1.5,17],[1.6,8]]:[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
  let e=[gnd(x-1.2*dx,z-1.2*dz),gnd(x+1.2*dx,z+1.2*dz)],g=Math.min(...e),hi=Math.max(...e),s=store('trim',x,z),paint=C3(COTTAGE[Math.floor(k*97)%COTTAGE.length]).multiplyScalar(.88)
  if(type===17){block(s,x,z,g-.3,hi-g+.75,2.41,.2,nx,nz,paint,8,k);panel(store('rail',x,z),x,z,hi+.45,hi+1.6,2.4,nx,nz,C3(0x26302f),NOWIN,[17,k,0,0],1.15)}
@@ -204,10 +207,12 @@ function* closeOf(q){
   ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):broadleaf(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
+   if(!fitsUnder(x,z,2.9))return
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}
- if(t.signs)work(()=>{let o=namePlates(t.signs);o.geometry.boundingSphere=mid;group.add(o)});yield
+ let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
+ if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o)});yield
  work(()=>{for(let [x,z,k,c] of plants.splice(0))shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o)group.add(o)}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
@@ -240,6 +245,8 @@ const deckMeshes=[]
  let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
  let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
+ // no lower deck that a pillar would come down on
+ let alone=(x,z,y)=>deckCells.at(x,z).every(s=>{let t=along(s,x,z);return t!==t||deckTop(s,clamp(t,0,1),x,z)>y-.1})
  for(let pieces of deckPieces){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
    let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K)=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store('trim',0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
@@ -251,12 +258,16 @@ const deckMeshes=[]
     for(let e of [-1,1]){
      let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
      face([under(A),under(B),B,A],out)
-     let clear=[.15,.5,.85].filter(t=>open(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,A[1]+(B[1]-A[1])*t,s.n)).length
-     if(h[0]+h[1]<.9||clear>1)continue
-     let C=at(0,o-e*.28),D=at(1,o-e*.28),[u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
-     solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}
+     if(h[0]+h[1]<.9)continue
+     // the wall stops where another deck joins, checked every metre or so, so that none stands across a lane
+     let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
+     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n))continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
+     for(let [from,to] of shut){let [A_,B_,C,D]=[mix(A,B,from/cuts),mix(A,B,to/cuts),mix(E,F,from/cuts),mix(E,F,to/cuts)];wall(A_,B_,C,D)}
+     function wall(A,B,C,D){
+     let [u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
+     solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}}
     run+=s.l;let g=gnd(s.u,s.v),y=at(1,0)[1]
-    if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&deckOver(s.u,s.v,GROUNDED)>=y-.8){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
+    if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&[-.3,-.15,0,.15,.3].every(o=>alone(s.u+w*o*s.bx,s.v+w*o*s.bz,y))){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
    // lane lines
    let lanes=Math.round(w/3.5);if(i%2&&s.h0+s.h1>.6)capture(parts,()=>{for(let j=1;j<lanes;j++){let o=w*(j/lanes-.5);face([at(0,o-.06),at(1,o-.06),at(1,o+.06),at(0,o+.06)].map(p=>move(p,.03)),[0,1,0],white)}})
    for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here

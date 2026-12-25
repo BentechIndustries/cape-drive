@@ -454,6 +454,12 @@ function deckOver(x,z,up){
  let low=1e9
  if(deckCells)for(let s of deckCells.at(x,z)){let t=s.fill?NaN:along(s,x,z);if(t===t){let y=deckTop(s,clamp(t,0,1),x,z);if(y>up+1.1)low=Math.min(low,y-.72)}}
  return low}
+// Is there room under the raised roads for something h high and r wide that stands on the ground here?
+function fitsUnder(x,z,h,r=0){
+ for(let [a,b] of r?[[0,0],[r,0],[-r,0],[0,r],[0,-r]]:[[0,0]]){let X=x+a,Z=z+b
+  for(let s of deckCells?.at(X,Z)||[]){let t=along(s,X,Z);if(t!==t)continue
+   let g=gnd(X,Z),y=deckTop(s,clamp(t,0,1),X,Z);if(y-g>.12&&(s.fill||y-.8<gnd(x,z)+h))return false}}
+ return true}
 const footing=(x,z)=>{let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z);return d&&d.y>g?d.y:g}
 let seaMask
 const seaTex=(()=>{
@@ -940,6 +946,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
 paintLayer(0,.86,true)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86){
+ if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
  let dx=sin(r),dz=cos(r),k=reach/1.86;lights9.push([x+2*k*dx,z+2*k*dz,h])
  pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
  beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077)
@@ -1468,6 +1475,7 @@ const palmBlade=leafCanvas()
 let bark=new T.MeshLambertMaterial({map:textures.palm_bark})
 textures.palm_bark.repeat.set(1.4,6);materials.set(stem,bark)
 function tree(x,z,h){ // feather palm: a thick trunk under a round head of arching fronds
+ if(!fitsUnder(x,z,h+1.5,2.2))return
  let size=.92+.3*rand(),w=.6
  shape(stem,0xffffff,x,h/2,z,w,h,w,0,rand()*6)
  furniture.push([x,z,x,z,w/2,false])
@@ -2026,6 +2034,7 @@ function bough(g,c,x,y,z,u,h,v,w){
  let a=new T.Vector3(u-x,h-y,v-z);shape(g,c,(x+u)/2,(y+h)/2,(z+v)/2,1,1,1);let m=batches.get(g).at(-1)[0]
  dummy.position.set((x+u)/2,(y+h)/2,(z+v)/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().normalize());dummy.scale.set(w,a.length(),w);dummy.updateMatrix();m.copy(dummy.matrix)}
 function bluegum(x,z,h,w){
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(x,z),q=hash(z,x),a=k*6.28,lean=h*.07*q,fork=h*(.36+.16*q),fx=x+lean*cos(a),fz=z+lean*sin(a),tw=.2+h*.022,c=new T.Color().setScalar(.72+.36*k)
  bough(gumTrunk,c,x,-.3,z,fx,fork,fz,tw);furniture.push([x,z,x,z,tw/2,false])
  w=clamp(w,2.6,h*.62)
@@ -2045,6 +2054,7 @@ function coastTree(x,z,h,w){
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
 const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
 function broadleaf(x,z,h,w){
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.55,h*1.15)
  shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
  let c=new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z))
@@ -2123,6 +2133,7 @@ const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f
 const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.floor(t*parkingPaint.length)]).toArray()
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 function parked(x,z,r){
+ if(!fitsUnder(x,z,1.7,2))return
  let kind=fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  standing.push({kind,x,z,r,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8)})
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>furniture.push([X,Z,u,v,0,false]))}

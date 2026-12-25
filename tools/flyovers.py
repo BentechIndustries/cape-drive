@@ -7,6 +7,7 @@ The ramps are laid over the ground road before the bridge. `tools/city.py join` 
 import collections, math
 import numpy as np, scipy.optimize, scipy.sparse as sp
 from shapely.geometry import LineString, Point
+from shapely.ops import substring
 from shapely.strtree import STRtree
 
 STEP = 6                    # metres between heights
@@ -63,6 +64,18 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
             ramp, used = walk(tuple(q), heading(inner, q), streets, tree)
             taken |= used; loose.append(ramp)
         roads.append(dict(w=w, line=parts[0], ramps=loose, used=taken, stub=False))
+    # Two bridges close together on one street: a ramp that runs into the next bridge ends there, at its height, and that
+    # bridge needs no ramp of its own back. Otherwise the two ramps lie across each other and leave a step in the road.
+    joined = set()
+    for n, r in enumerate(roads):
+        for e in (0, 1):
+            ramp = r['ramps'][e]
+            if not ramp: continue
+            met = [(ramp.project(Point(q)), m, f, tuple(q)) for m, o in enumerate(roads) if m != n for f, q in enumerate((o['line'].coords[0], o['line'].coords[-1])) if ramp.distance(Point(q)) < 2]
+            met = [t for t in met if t[0] > 1]
+            if not met: continue
+            d, m, f, q = min(met); r['ramps'][e] = LineString([*substring(ramp, 0, d).coords[:-1], q])
+            roads[m]['ramps'][f] = None; joined.add((n, e)); ends.append(q)
     for p in stubs: roads.append(dict(w=UNFINISHED, line=LineString(p), ramps=[None, None], used=set(), stub=True))
     # samples
     X, seg, kind = [], [], []   # kind: 0 bridge, 1 ramp on a ground road
@@ -96,6 +109,7 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
         for i, j, k in zip(I, I[1:], I[2:]): equal([(i, 1), (j, -2), (k, 1)], 0, 4)
         for e, ramp in ((0, r['ramps'][0]), (-1, r['ramps'][1])):
             q = r['full'].coords[e]
+            if (n, -e) in joined: continue
             if ramp: equal([(I[e], 1)], G[I[e]], 1000)
             elif r['stub'] and min(o['line'].distance(Point(q)) for o in roads if o is not r) > 7 or not r['stub'] and sum(math.dist(q, x) < 2 for x in ends) < 2: free.add(I[e])
     # the same point on two roads has one height
