@@ -10,6 +10,10 @@ const shade=(c,k)=>c.clone().multiplyScalar(k)
 // a line with a corner at least every so many metres, so that it follows the ground
 const finer=(p,step)=>p.flatMap((q,i)=>{let o=p[(i+1)%p.length],n=Math.max(1,Math.ceil(hypot(o[0]-q[0],o[1]-q[1])/step));return Array.from({length:n},(_,k)=>[q[0]+(o[0]-q[0])*k/n,q[1]+(o[1]-q[1])*k/n])})
 
+// The corners along a straight edge make triangles without any width, which have no direction to face. A corner that belongs to
+// nothing else would shine as a white speck, so it faces up.
+function facing(g){g.computeVertexNormals();let n=g.attributes.normal;for(let i=0;i<n.count;i++)if(!(n.getY(i)>.05))n.setXYZ(i,0,1,0);return g}
+
 // ---------------------------------------------------------------- how deep is it here?
 const WADE=1.15 // people keep their heads above water, however deep it is
 const beds=bucket(20),planks=bucket(20)
@@ -77,7 +81,7 @@ function sheet(bright=1){
   shape(material){
    let g=new T.BufferGeometry(),n=p.length/3,clear=material===still;g.setAttribute('position',new T.Float32BufferAttribute(p,3))
    g.setAttribute('color',clear?new T.Float32BufferAttribute(c,4):new T.Float32BufferAttribute(c.filter((_,i)=>i%4<3),3));g.setIndex(ix)
-   if(clear)g.setAttribute('normal',new T.Float32BufferAttribute(Array.from({length:3*n},(_,i)=>i%3===1?1:0),3)),g.setAttribute('mirror',new T.Float32BufferAttribute(new Float32Array(n).fill(bright),1));else g.computeVertexNormals()
+   if(clear)g.setAttribute('normal',new T.Float32BufferAttribute(Array.from({length:3*n},(_,i)=>i%3===1?1:0),3)),g.setAttribute('mirror',new T.Float32BufferAttribute(new Float32Array(n).fill(bright),1));else facing(g)
    g.computeBoundingSphere();return g},
   done(material,{far,solid=false}={}){if(!ix.length)return null;let g=this.shape(material);return place(new T.Mesh(g,material),far,solid?[[g.boundingSphere.center.x,g.boundingSphere.center.z,g.boundingSphere.radius,0,ix.length]]:null)}}}
 // far: how far off it is still drawn. pieces: what someone on foot bumps into and stands on, see city/water.js
@@ -97,7 +101,7 @@ CITY.local.push((area,i,j,data)=>{
   data.loop=true;let rings=[outer,...inner],at=rings.flat(),blue=data.ground[10],lawn=data.ground[7],n=lawn[0].length/2
   data.ground[7]=[[...lawn[0],...blue[0]],[...lawn[1],...blue[1].map(k=>k+n)]];data.ground[10]=[[],[]]
   CITY.carve(data.ground,square,flat(...rings).map(t=>[13,t.map(k=>at[k])]))}})
-CITY.basin={hole,floor,sheet,place,still,hides,tinted,upright,finer,flat,shade,planks,box}
+CITY.basin={hole,floor,sheet,place,still,hides,tinted,upright,finer,flat,facing,shade,planks,box}
 
 // Outside the squares the open ground of city/terrain.js has a point every few metres. Those in a pond are pulled down, and with
 // them the land up to the next points round it. This strip lies over that, in the same colours.

@@ -14,7 +14,7 @@ const KINDS={school:400,kindergarten:400,military:400,substation:120,hospital:30
 // single places of other kinds that are fenced too
 const NAMED=['Ebenezer Road Depot','MyCiTi Bus Depot','University of Cape Town (Breakwater Campus)','University of Cape Town Hiddingh Campus','Cape Peninsula University of Technology (District Six Campus)']
 // and places that are not, or that are modelled by hand in a file of their own
-const SKIP={'Cape Town Highlanders':'inside the Castle','Groote Schuur Hospital':'open to the street',"South African College Schools":'city/newlands-avenue.js'}
+const SKIP={'Cape Town Highlanders':'inside the Castle','Groote Schuur Hospital':'open to the street',"South African College Schools":'city/newlands-avenue.js','Graaff Electric Lighting Works':'city/molteno.js'}
 // places set out by eye where the outline on the map is not where the fence stands: corners, and gates as [x, z, half the width]
 const OWN={'Westerford High School':{p:[[7469.4,5861.3],[7430.5,5971.4],[7261,5913],[7107,5849],[7103,5844],[7103,5839],[7139,5739],[7143,5737],[7374,5823],[7431,5845.6]],ways:[[7443,5935.5,3.2],[7434,5847.4,2.7]]},
  // its front on Main Road, by the big house, is in city/rondebosch-main.js
