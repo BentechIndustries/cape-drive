@@ -13,7 +13,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
 .hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching):has(#showTouch:checked) .hint9.on{opacity:1}
-#lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
+#lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}#edgehint9{left:50%;top:30%;transform:translateX(-50%);white-space:nowrap}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
 @media(pointer:coarse){html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}body *{-webkit-touch-callout:none}body :not(input,select,textarea){-webkit-user-select:none;user-select:none}}
 body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
 #afoot9{position:relative;width:100%;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -108,9 +108,9 @@ sight.onpointermove=e=>{if(e.pointerId!==eye)return;if(walk&&hypot(e.clientX-ex,
 for(let t of ['pointerup','pointercancel'])sight.addEventListener(t,e=>{if(e.pointerId===eye)eye=null})
 
 // ---------------------------------------------------------------- what to do, said once
-const hints={};for(let [k,text] of [['look','Drag anywhere to look around'],['walk','Push the stick to walk, all the way to run']]){
+const hints={};for(let [k,text] of [['look','Drag anywhere to look around'],['walk','Push the stick to walk, all the way to run'],['edge','Crouch and walk over the edge to hang from it']]){
  let o=document.createElement('div');o.id=k+'hint9';o.className='hint9';o.textContent=text;document.body.append(o);let key='cape-drive-hint-'+k,done=false;try{done=!!localStorage.getItem(key)}catch{}
- o.classList.toggle('on',!done);hints[k]=()=>{if(done)return;done=true;setTimeout(()=>o.classList.remove('on'),900);try{localStorage.setItem(key,'1')}catch{}}}
+ if(k==='edge')hints.near=on=>o.classList.toggle('on',on&&!done);else o.classList.toggle('on',!done);hints[k]=()=>{if(done)return;done=true;setTimeout(()=>o.classList.remove('on'),900);try{localStorage.setItem(key,'1')}catch{}}}
 
 return {
  // How far to the right and forwards the stick is, for walking in any direction. Null when it is not in use.
@@ -118,6 +118,7 @@ return {
  frame(){
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
+  if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let near=canEnter();buttonFace(use,near?'door':'hand2',near?'Get in the car':'Get in or out, or use a door',near?'Get in':'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
