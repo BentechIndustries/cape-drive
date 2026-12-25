@@ -52,7 +52,7 @@ function build(level,I,J){
  return {o,used:0}}
 
 // ---------------------------------------------------------------- what it looks like
-const material=new T.MeshLambertMaterial({color:0xffffff})
+const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0,envMapIntensity:.55}) // as the ground of the squares, so that the two meet without a line
 // from 2 km away the depth buffer can't tell this from the ground of the squares above it: see polygonOffsetUnits
 Object.assign(material,{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:8})
 material.onBeforeCompile=s=>{
