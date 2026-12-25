@@ -551,10 +551,14 @@ const as=(y,f)=>{let was=aloft;aloft=y;try{return f()}finally{aloft=was}}
 // height of a deck at a point, t of the way along one of its pieces. Near the ground it follows the ground's own side slope.
 function deckTop(s,t,x,z){let h=s.h0+(s.h1-s.h0)*t,y=s.y0+(s.y1-s.y0)*t,g=gnd(x,z);return Math.max(g+.04,h<1.5?T.MathUtils.lerp(g+h,y,T.MathUtils.smoothstep(h,0,1.5)):y)}
 // how far along a piece a point lies, 0 to 1, measured between the lines across the road at its two joints; a little
-// outside that where the piece reaches into another deck, NaN beside it or past it
+// outside that where the piece reaches into another deck, NaN beside it or past it. w0 and w1: how wide it is at the joints
 function along(s,x,z){
- let X=x-s.x,Z=z-s.z,o=X*s.dz-Z*s.dx;if(o>s.w/2||o<-s.w/2)return NaN
- let A=Z*s.ax-X*s.az,B=(x-s.u)*s.bz-(z-s.v)*s.bx;return A<-s.a||B<-s.b?NaN:A/(A+B||1)}
+ let X=x-s.x,Z=z-s.z,o=Math.abs(X*s.dz-Z*s.dx)*2,{w0=s.w,w1=s.w}=s;if(o>w0&&o>w1)return NaN
+ let A=Z*s.ax-X*s.az,B=(x-s.u)*s.bz-(z-s.v)*s.bx;if(A<-s.a||B<-s.b)return NaN
+ let t=A/(A+B||1);return w0!==w1&&o>w0+(w1-w0)*clamp(t,0,1)?NaN:t}
+// from the road surface down to the concrete under it: a plain slab, or the girder and wings of the freeway (GIRDER)
+const GIRDER={deep:1.9,half:.27,wing:.75} // depth of the box, half its width as a share of the road's, depth at its foot of the wings
+const thick=(s,x,z)=>!s.freeway||s.fill?.72:Math.abs((x-s.x)*s.dz-(z-s.z)*s.dx)<s.w*GIRDER.half+.3?GIRDER.deep+.02:GIRDER.wing+.02
 // the deck that carries someone at height up, or null
 function deckAt(x,z,up=aloft){
  let best=null
@@ -567,13 +571,13 @@ function deckAt(x,z,up=aloft){
 // the underside of the next deck overhead
 function deckOver(x,z,up){
  let low=1e9
- if(deckCells)for(let s of deckCells.at(x,z)){let t=s.fill?NaN:along(s,x,z);if(t===t){let y=deckTop(s,clamp(t,0,1),x,z);if(y>up+1.1)low=Math.min(low,y-.72)}}
+ if(deckCells)for(let s of deckCells.at(x,z)){let t=s.fill?NaN:along(s,x,z);if(t===t){let y=deckTop(s,clamp(t,0,1),x,z);if(y>up+1.1)low=Math.min(low,y-thick(s,x,z))}}
  return low}
 // Is there room under the raised roads for something h high and r wide that stands on the ground here?
 function fitsUnder(x,z,h,r=0){
  for(let [a,b] of r?[[0,0],[r,0],[-r,0],[0,r],[0,-r]]:[[0,0]]){let X=x+a,Z=z+b
   for(let s of deckCells?.at(X,Z)||[]){let t=along(s,X,Z);if(t!==t)continue
-   if(s.fill||deckTop(s,clamp(t,0,1),X,Z)-.8<gnd(x,z)+h)return false}}
+   if(s.fill||deckTop(s,clamp(t,0,1),X,Z)-thick(s,X,Z)-.08<gnd(x,z)+h)return false}}
  return true}
 let trailTop=null // city/lions-head.js: height of the hiking paths, which lie a little above the slope, or NaN beside them
 const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z),t=trailTop&&z>1480?trailTop(x,z):NaN;if(t>g)g=t;if(CITY.river)g=CITY.river(x,z,g);return d&&d.y>g?d.y:g}
@@ -668,14 +672,18 @@ const roadCells=bucket(30),houseCells=bucket(20),greenCells=bucket(60)
 R.forEach(([n,w,p],id)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r})}))
 CITY.streets((n,w,p,id,shop)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r,shop})}))
 deckCells=bucket(16)
+// The raised freeway of the Foreshore, which tools/foreshore_decks.py gives its real shape. Christiaan Barnard Street
+// crosses the railway on a bridge of its own.
+const onFreeway=(p,name)=>p[0][0]>2700&&p[0][0]<4900&&p[0][1]<1700&&p[0][1]>-700&&!/Barnard|Old Marine/.test(name)&&!(Math.hypot(p[0][0]-4234.7,p[0][1]-873.8)<3||Math.hypot(p[0][0]-4204.5,p[0][1]-899.2)<3)
 const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name],n)=>{
+ let freeway=onFreeway(p,name)
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
-  return {x:o[0],z:o[1],u:q[0],v:q[1],dx:(q[0]-o[0])/l,dz:(q[1]-o[1])/l,l,w,y0:o[2],y1:q[2],h0:o[3],h1:q[3],n,name,fill:i<up||i>=p.length-1-down||h<3,a:i||start||h<1?0:1.5,b:!last||end||h<1?0:1.5}})
+  return {x:o[0],z:o[1],u:q[0],v:q[1],dx:(q[0]-o[0])/l,dz:(q[1]-o[1])/l,l,w:((o[4]??w)+(q[4]??w))/2,w0:o[4]??w,w1:q[4]??w,freeway,y0:o[2],y1:q[2],h0:o[3],h1:q[3],n,name,fill:i<up||i>=p.length-1-down||h<3,a:i||start||h<1?0:1.5,b:!last||end||h<1?0:1.5}})
  // the line across the road at each joint, shared by the pieces on both sides
  list.forEach((s,i)=>{let across=(a,b)=>{let x=a.dz+b.dz,z=-a.dx-b.dx,l=hypot(x,z)||1;return [x/l,z/l]};[s.ax,s.az]=across(list[i-1]||s,s);[s.bx,s.bz]=across(s,list[i+1]||s)
-  let r=w/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})
+  let r=Math.max(s.w0,s.w1)/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})
  return list})
 // distance to the edge of the nearest road within 26 m
 function roadAt(x,z,skip=-1){
@@ -6913,9 +6921,9 @@ function daylight(dt,x,z){
  ambientLight.intensity=.18+.85*day;ambientLight.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
  haze.color.setHex(0x13223b).lerp(new T.Color(0xa9bccb),day)
  let localLights=[],n=0
- if(night>.01)for(let [X,Z,H] of lights9){
- let d=hypot(x-X,z-Z);if(d>230)continue
- let h=gnd(X,Z);localLights.push({X,Z,H,h,d})
+ if(night>.01)for(let [X,Z,H,,deck] of lights9){ // deck: the height of the raised road a lamp stands on
+ let d=hypot(x-X,z-Z);if(d>230||n>=lampDots.instanceMatrix.count)continue
+ let h=deck??gnd(X,Z);localLights.push({X,Z,H,h,d})
  dummy.rotation.set(0,0,0);dummy.position.set(X,h+H-.08,Z);dummy.scale.set(.46,.24,.65);dummy.updateMatrix();lampDots.setMatrixAt(n,dummy.matrix)
  dummy.position.y=h+.14;dummy.scale.set(11,1,13);dummy.updateMatrix();pools9.setMatrixAt(n++,dummy.matrix)}
  localLights.sort((a,b)=>a.d-b.d)
@@ -7097,6 +7105,7 @@ addEventListener('load',async()=>{
 <script src="city/distance.js"></script>
 <script src="city/mountain.js"></script>
 <script src="city/skyline.js"></script>
+<script src="city/freeway.js"></script>
 <script src="city/city.js"></script>
 <script src="city/lions-head.js"></script>
 <script src="city/trains.js"></script>
