@@ -439,11 +439,12 @@ def build(name):
 DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S34_00_E018_00_DEM/Copernicus_DSM_COG_10_S34_00_E018_00_DEM.tif'
 
 
-def bare_ground():
+def bare_ground(more=()):
     """Ground height at points (x, z), in metres above the sea, from the Copernicus 30 m model.
 
     The satellite sees roofs, so the mean height of the buildings on each spot is taken off again. Between tall
-    buildings that is not enough. There the ground is smoothed over a wider area, trusting the open spots most."""
+    buildings that is not enough. There the ground is smoothed over a wider area, trusting the open spots most.
+    `more` lists buildings that are not in the city folder: (outline, height in metres)."""
     import glob, rasterio
     from rasterio.features import rasterize
     from scipy.ndimage import gaussian_filter, map_coordinates, percentile_filter
@@ -455,7 +456,7 @@ def bare_ground():
     f = np.load(path); a, t = f['a'].astype(float), f['t']
     x0, z0, g = -1500, -2600, 7
     homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
-             for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2]
+             for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2] + list(more)
     roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1080), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
     j, i = np.mgrid[:a.shape[0], :a.shape[1]]
     x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
