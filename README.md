@@ -52,6 +52,8 @@ The game starts behind the car. **C**, or the camera button at the top, goes to 
 
 A mission can keep the player in first person: `CITY.camera.lock()` puts them in the driver's seat and switches C and the button off, and `CITY.camera.unlock()` gives back the view they had. On foot the game is always in first person. The lock is not saved, so set it again when a page is reloaded during a mission.
 
+Hold S until the car rolls backwards and the view swings round to show what is behind, in every view. It comes back when you drive forward, or a moment after you let go and the car stands still. `lookBack` in `index.html` sets when.
+
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
 
 The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.

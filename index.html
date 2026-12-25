@@ -4129,6 +4129,7 @@ function rideOn(dt){
 let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
+const reversing={on:false,held:0,idle:0,swing:false} // see lookBack
 function stopHorn(){horn.pause();horn.currentTime=0}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
@@ -4271,7 +4272,7 @@ shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNu
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
-pos.set(home.x,0,home.z);a=travel=followYaw=home.r;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
+pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
 function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
@@ -5862,22 +5863,35 @@ hull.rotation.order="YXZ";hull.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)-hu
 hull.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)-hull.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
 lamps.forEach(o=>o.material.emissive.setHex(brake||stopping?0xff1805:0))}
+// In reverse the view swings round to show where the car is going. It waits until the player means it: S held and
+// the car rolling backwards for a moment. Braking, a handbrake turn or bouncing off a wall leave it alone. It comes back
+// on driving forward, or after standing still with S let go. The mouse still looks anywhere, and then the view returns.
+function lookBack(dt){
+ let back=keys.s||keys.arrowdown,on=reversing.on
+ reversing.held=back&&!keys[' ']&&v<-1?reversing.held+dt:0;reversing.idle=!back&&Math.abs(v)<.3?reversing.idle+dt:0
+ if(walk||v>.3||keys.w||keys.arrowup||reversing.idle>1.2)reversing.on=false;else if(reversing.held>.35)reversing.on=true
+ if(reversing.on!==on)reversing.swing=true}
 function cameraFrame(dt,x,z){
+ lookBack(dt)
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
  if(walk){onfoot.camera(x,z);CITY.carjack?.camera();return}
  lookHold-=dt
- if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
+ // from the driver's seat it is a look over the left shoulder
+ let rest=reversing.on?view===3?2.8:PI:0
+ if(lookHold<0&&(measured>1.5||reversing.swing)){
+  let off=orbit-rest;if(view!==3||!reversing.on)off=Math.atan2(sin(off),cos(off))
+  off*=view===2&&reversing.swing?0:Math.exp(-dt*(reversing.swing?5:3.8));orbit=rest+off;pitch*=Math.exp(-dt*3.5);if(Math.abs(off)<.03)reversing.swing=false}
  if(view===3){CITY.camera.look(dt);return}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
  let angle=followYaw+orbit,u=sin(angle),b=cos(angle)
- if(view===2){cam.position.set(0,1.57,-1.12).applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
+ if(view===2){if(reversing.on&&cos(orbit)<0)cam.position.set(0,1.45,1.72);else cam.position.set(0,1.57,-1.12);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
  let length=boom*cos(elevation),limit=clearPath(x,z,x+length*u,z+length*b,.36,2)
  zoom=Math.min(limit,zoom+dt*2.68)
  let anchor=.984,shake=boost*(.012+.018*pace)*sin(trackTime*59)
  cam.position.set(x+u*length*zoom,anchor+boom*sin(elevation)+shake+(1-zoom)*1.9,z+b*length*zoom)
- let ahead=2.59+pace*2.4
+ let ahead=2.59+pace*2.4+(reversing.on?(1-zoom)*7:0) // with a wall at the nose it looks over the roof
  aimCam(x-ahead*u,1.078+pitch*2.2,z-ahead*b,dt)}
 // Both ends of the view follow the ground through a short lag, so bumps do not shake the picture, and the
 // eye is lifted over any rise between it and the car.
