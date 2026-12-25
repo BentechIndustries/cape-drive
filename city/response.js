@@ -16,6 +16,9 @@ const FAR_OUT=75 // how far from the bakkie the guards go after someone, in metr
 const AWAY=300 // and this far from where it was called to, the player has got away
 const VAIN=3 // times they get out without coming near the player, who must be shut off from them
 const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
+// How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
+// punched; and how long they wait between swings, where 1 is as long as anybody else.
+const GRIT=7,STEADY=.7,PAUSE=.7
 const V3=T.Vector3,fight=CITY.combat
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),chance=(a,b)=>a+Math.random()*(b-a),me=()=>walk?person:pos
 let heat=0,wanted=false,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,ghost=0,was=null,clock=0,scene=null,vain=0,met=false,lost=0
@@ -132,14 +135,14 @@ function halt(){let {x,z}=me();for(let i=path.i||0;i<path.lane.length;i++){let p
 // ---------------------------------------------------------------- the two guards
 const colour=(v,k=1)=>new T.Color(v).multiplyScalar(k)
 const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,step0:i*2.3,speed:1,run:false,idle:true,scale:1.02+i*.035,rag:null,q:Array.from({length:15},()=>new V3()),gait:1,arms:.9,stoop:.01,
-  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,side:i?-1:1,
+  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,steady:STEADY,pause:PAUSE,side:i?-1:1,
   // skin, shirt, trousers, boots, hair, eyes, and the seventh for cap and vest
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
 function getOut(){
  phase='out';timer=0;car.run[3]=0 // nobody at the wheel
  for(let h of crew){
-  let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:5+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true})
+  let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:GRIT+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true})
   people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}}
 function aboard(h){
  h.on=false;if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
@@ -294,7 +297,7 @@ crew.forEach((h,i)=>h.manner={
   let lift=gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
   o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
   let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
-  if(h.rag||b?.rise||b?.act==='tossed')dirV.copy(fore) // still tied to the wrist
+  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
   else{ // up by the shoulder on guard, back over it to wind up, then down across
    let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
    dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
