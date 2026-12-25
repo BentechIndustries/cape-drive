@@ -116,7 +116,7 @@ function drive(dt,stopAt){
  let stop=(x,z,wide,room)=>{let dx=x-o.x,dz=z-o.z,d=dx*u+dz*w;if(d>0&&d<28&&Math.abs(dx*w-dz*u)<wide)gap=Math.min(gap,d-LONG-room)}
  if((ghost-=dt)<=0){
   for(let q of vehicles)if(traffic9.checked&&Math.abs((q.matrix?.[13]??0)-(o.level??0))<2.5&&Math.abs(q.x-o.x)<28&&Math.abs(q.z-o.z)<28&&cos(q.r-o.r)>-.5)stop(q.x,q.z,1.75,FLEET[q.kind].half[1]+1)
-  stop(pos.x,pos.z,1.95,3);if(walk)stop(person.x,person.z,1.4,1.6)
+  stop(pos.x,pos.z,1.95,3);if(walk&&onfoot.carrier!==o)stop(person.x,person.z,1.4,1.6)
   for(let h of people)if(Math.abs(h.x-o.x)<20&&Math.abs(h.z-o.z)<20)stop(h.x,h.z,1.15,1.2)}
  let target=Math.min(slow,brake(gap));if(gap<.1)target=0
  o.speed+=clamp(target-o.speed,-9*dt,3.4*dt);if(o.speed<.05&&!target)o.speed=0
