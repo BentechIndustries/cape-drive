@@ -588,6 +588,9 @@ function radisson(p){
  box_('shell',f,71,0,H,16,.5,9,0xb99a74);box_('trim',f,71,1,H+.5,9,.06,3,0x3fa9b8);for(let [a,b] of [[65,-3],[69,-3.2],[74,-3],[78,2]]){let [x,z]=f.at(a,b);turned('trim',x,z,[[.05,H+.5],[.05,H+2.9]],6,0xd9d9d4);turned('trim',x,z,[[1.4,H+2.7],[.03,H+3.4]],8,0xf2f0ea)}
  let e=grid(p[2][0]*.5+p[3][0]*.5,p[2][1]*.5+p[3][1]*.5,-(p[2][0]-p[3][0]),-(p[2][1]-p[3][1]));words('RADISSON RED',e,0,H+.3,6.5,.9,'#ffffff')}
 
+// the same tools for other files, such as city/quays.js; level() sets the ground that heights count from
+CITY.mason={grid,at3,ahead,aside,face,box_,turned,hip,opening,flat,around,strip,ledge,mass,bays,cornice,gable,words,level:y=>Y=y}
+
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(typeof name==='function'?name:b=>b[3]===name);if(!b||b.draw)return null;b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2]);return b}

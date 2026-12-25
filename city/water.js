@@ -55,7 +55,7 @@ flow.onBeforeCompile=s=>{ // brown with peat, as the Liesbeek is; the ripples ru
   float e=.12,k=.5/(1.+far*.06),n0=vn(w*2.4)+.5*vn(w*5.1),nx=vn(w*2.4+vec2(e,0.))+.5*vn(w*5.1+vec2(e,0.)),nz=vn(w*2.4+vec2(0.,e))+.5*vn(w*5.1+vec2(0.,e));
   normal=normalize((viewMatrix*vec4(normalize(vec3((n0-nx)*k,1.,(n0-nz)*k)),0.)).xyz);`)}
 const meshes=[]
-function sheet(){return {p:[],n:[],c:[],run:[],pieces:[],
+function tray(){return {p:[],n:[],c:[],run:[],pieces:[],
  face(q,c,want){ // four corners; turned towards want
   let u=[0,1,2].map(i=>q[1][i]-q[0][i]),v=[0,1,2].map(i=>q[3][i]-q[0][i]),w=[0,1,2].map(i=>q[2][i]-q[0][i]);if(hypot(...u)<1e-6)u=w
   let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n);if(l<1e-7)return;let back=n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0;n=n.map(e=>e/(back?-l:l))
@@ -67,7 +67,7 @@ function sheet(){return {p:[],n:[],c:[],run:[],pieces:[],
 const TURF=C3(0x5d6f35),SOIL=C3(0x5a4c35),STONES=C3(0x6d6048),CONCRETE=C3(0x99958a),DAMP=C3(0x5f5b4e),COPE=C3(0xaaa69a),TIMBER=C3(0x8a7a62)
 for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.length-1;){
  let to=from+1;while(to<list.length-1&&list[to].s-list[from].s<LENGTH)to++
- let o=sheet(),w={p:[],run:[],i:[]}
+ let o=tray(),w={p:[],run:[],i:[]}
  for(let i=from;i<=to;i++){ // the water, a strip of two corners a step
   let q=list[i],b=list[Math.min(i+1,list.length-1)],a=list[Math.max(0,i-1)],steep=clamp((a.water-b.water)/(b.s-a.s||1)*9,0,1)
   let reach=kind?0:.35;for(let e of [1,-1]){let h=q.half+reach;w.p.push(q.x+e*q.nx*h,q.water,q.z+e*q.nz*h);w.run.push(e*h,q.s,steep)}
@@ -99,7 +99,7 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
 
 // ---------------------------------------------------------------- bridges
 // A street goes on over the channel as it lies. What a bridge adds is its underside, its two faces and the walls or rails on them.
-{let cells=new Map(),at=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells.has(k))cells.set(k,sheet());return cells.get(k)}
+{let cells=new Map(),at=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells.has(k))cells.set(k,tray());return cells.get(k)}
  for(let [how,p] of lids){let o=at(...p[0]),y=(x,z)=>gnd(x,z)-(how?.16:.42),start=o.p.length/3
   for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>[p[i][0],y(...p[i]),p[i][1]]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}
   let e=p.map(q=>hypot(q[0]-p[0][0],q[1]-p[0][1]));o.pieces.push([...p[0],Math.max(...e)+1,start,o.p.length/3])}
