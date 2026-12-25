@@ -134,6 +134,8 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 
 The map goes on east from the city centre through Walmer Estate, University Estate, Woodstock and Salt River to Observatory and Groote Schuur Hospital. There are 8,027 buildings and 131 km of streets, from the same sources as the City Bowl. Of the buildings, 7,611 have a recorded number of storeys, and the rest are measured or estimated in the same way. Shopfronts follow Main Road, Victoria Road, Albert Road and Lower Main Road. The bridges of the N2 and the M3 are scenery.
 
+Spencer Road in Salt River is modelled by hand in `city/spencer-road.js`, from Street View pictures of 2017, 2022 and 2026 and three aerial pictures. It has number 6 with its driveway and yard, the clinic, number 19, the park, and the paint, poles and fences of the street. Outlines were traced from the aerials, and heights and windows were measured from the street pictures. The backs of buildings that no picture shows are estimated, and so is the street after its last bend towards the station. None of the pictures are in the game. The file changes the squares as they load, through `CITY.local`, so building the `city/woodstock` tables again leaves it in place. It finds the street in the table by name, and `HOMES` lists the outlines that replace buildings from the map.
+
 The far mountains in `D` reach further east for this, from Terrain Tiles. Raise `HW` in both `tools/city.py` and `index.html` before going further.
 
 ## People
