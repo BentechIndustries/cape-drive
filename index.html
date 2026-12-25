@@ -282,7 +282,10 @@ function cutLine(p){ // the pieces of a line on the Sea Point side
  return out}
 {
  let swap=(list,items)=>list.splice(0,list.length,...items),middle=p=>[0,1].map(k=>(Math.min(...p.map(q=>q[k]))+Math.max(...p.map(q=>q[k])))/2)
- swap(B,B.filter(b=>!inGP(...middle(b[2]))).concat(GP.B))
+ // an outline on the seam that the Green Point table does not have either is kept
+ let within=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
+ let covered=p=>{let m=middle(p);return GP.B.some(b=>within(...m,b[2])||p.some(([x,z])=>within(x+(m[0]-x)*.1,z+(m[1]-z)*.1,b[2])))}
+ swap(B,B.filter(b=>!inGP(...middle(b[2]))||SEA_POINT.buildings.includes(b)&&!covered(b[2])).concat(GP.B))
  for(let [list,more] of [[R,GP.R],[P,GP.P]])swap(list,list.flatMap(([n,w,p])=>cutLine(p).map(q=>[n,w,q])).concat(more))
  swap(curbs,curbs.flatMap(cutLine).concat(GP.curbs))
  swap(G,G.map(cutRing).filter(p=>p.length>2).concat(GP.G))
