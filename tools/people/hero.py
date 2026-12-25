@@ -1,5 +1,7 @@
-# The player as others see them: a MakeHuman body at full detail, dressed and with a skeleton of its own -> hero.npz
-import sys, numpy as np
+# The player as others see them: a MakeHuman body at full detail, dressed and with a skeleton of its own.
+# Run as hero.py <MakeHuman data> <out>. Writes <out>/hero-look-data.js, which goes into city/. The pullover hangs on the
+# body until it falls in folds, which takes most of the time. It is kept in <out>/pullover.pkl for the next run.
+import sys, os, io, json, gzip, base64, pickle, numpy as np
 import build as B, cloth, scipy.ndimage as nd
 from PIL import Image
 from build import Proxy, J, vnorm, base, WM, BN, D, OUT
@@ -153,7 +155,7 @@ def ring(name,j,skin,solid,profile,place,turns=1,around=28):
     pts=np.array(pts); n=len(profile); run=np.r_[0,np.cumsum([np.hypot(b[0]-a_[0],b[1]-a_[1]) for a_,b in zip(profile,profile[1:])])]; run/=run[-1]
     f=np.array([[i*around+k,i*around+(k+1)%around,(i+1)*around+(k+1)%around,(i+1)*around+k] for i in range(n-1) for k in range(around)]); g=np.array([[i*(around+1)+k,i*(around+1)+k+1,(i+1)*(around+1)+k+1,(i+1)*(around+1)+k] for i in range(n-1) for k in range(around)])
     uv=np.array([[X+.5+(W-1)*((k*turns/around)%1.0001 if turns>1 else k/around),Y+.5+(H-1)*r] for r in run for k in range(around+1)]); v=pts.reshape(-1,3)
-    _,i=cloth.cKDTree(skin.v).query(v,k=4); wt=skin.w[i].mean(1); p=Part(name,v,f,uv,g,wt)
+    _,i=cloth.cKDTree(skin.v).query(v,k=4); wt=nd.gaussian_filter1d(skin.w[i].mean(1).reshape(n,around,-1),2.5,axis=1,mode='wrap').reshape(len(v),-1); p=Part(name,v,f,uv,g,wt)
     if (vnorm(v,f)*(v-(a+np.outer((v-a)@w,w)))).sum()<0: p.f=p.f[:,::-1]; p.fu=p.fu[:,::-1]
     return p
 def lipped(p,pick,inward=.0035,deep=.010):
@@ -292,8 +294,8 @@ def painted(v,j,P,folds):
     for n in('hand','fore'): flat[at(n)]=relief(nd.gaussian_filter(lum(a[at(n)]),.8),2.6)
     flat[at('shoe')]=relief(nd.gaussian_filter(np.where(white,soft,l*.8),.9),2.2)
     flat/=np.linalg.norm(flat,axis=-1,keepdims=True)
-    # nothing bleeds in from outside the pieces
-    solid=hit.copy()
+    # nothing bleeds in from outside the pieces, and in the scans it has already done so along the edge
+    solid=nd.binary_erosion(hit,iterations=2)
     for n in('mouth','eye','rib','wrap','twist','glass','lash'): solid[at(n)]=True
     a=cloth.spread(a,solid); flat=cloth.spread(flat,solid); X,Y,W,H=PLACE['lash']; a[at('lash')]=tone('hair')*.7
     lash=np.asarray(Image.open(D+'/eyelashes/eyelashes01/eyelashes01.png').convert('RGBA').resize((W,H),Image.LANCZOS)).astype(np.float32)[...,3]/255; alpha=np.ones((SIZE,SIZE),np.float32); alpha[at('lash')]=lash
@@ -307,8 +309,11 @@ def assemble(log=print,settled=None):
     # the hem goes with the trousers under it, or a raised thigh would come through
     hem=lv[np.unique(lf)][:,1].min(); arm=lw[:,[AT[b+k] for b in ARM for k in SIDES]].sum(1); near=(1-step(hem+.05,hem+.17,lv[:,1]))*(arm<.2); _,i=cloth.cKDTree(P['jeans'].v).query(lv,k=6); lw=lw*(1-near[:,None])+P['jeans'].w[i].mean(1)*near[:,None]
     P['top']=Part('top',lv,lf,lu,lfu,lw).trim(); neck=j['neck1'][1]; P['top']=lipped(P['top'],lambda p:(p[...,1]>neck-.12)&(np.abs(p[...,0])<.13)|(p[...,1]<hem+.06)&(np.abs(p[...,0])<.25))
-    # nothing of the trousers is left where the pullover covers them
-    q=P['jeans']; keep=(q.v[q.f][...,1].min(1)<hem+.055); q.f,q.fu=q.f[keep],q.fu[keep]; P['jeans']=q.trim()
+    # the trousers hang round the shoes, and nothing of them is left where the pullover covers them
+    q=P['jeans']; p,n=samples(P['shoes'].v,P['shoes'].f); low=q.v[:,1]<P['shoes'].v[:,1].max()+.02
+    for _ in range(3):
+        d,i=cloth.cKDTree(p).query(q.v[low]); deep=np.maximum(0,.007-((q.v[low]-p[i])*n[i]).sum(1))*(d<.04); q.v[low]+=(n[i]*[1,0,1])*deep[:,None]
+    q=P['jeans']; keep=(q.v[q.f][...,1].min(1)<hem+.085); q.f,q.fu=q.f[keep],q.fu[keep]; P['jeans']=q.trim()
     V=v*.1; pts,n=samples(V,B.bodyF); on=(pts[:,0]>.3); solid=cloth.Solid(pts[on],n[on],[.3,.15,-.12],[.6,.5,.4],.004); whole=Part('skin',V,B.bodyF,None,None,halves(W0.copy()))
     a,b=CUFF; L=np.linalg.norm(j['wristL']-j['elbowL'])
     P['cuff']=ring('cuff',j,whole,solid,[(a+.004,.003),(a-.001,.0065),(a+.001,.0100),(a+.007,.0118),(a+.021,.0122),((a+b)/2+.004,.0118),(b-.008,.0116),(b-.002,.0100),(b,.0068),(b-.004,.0030),(b-.012,.0005)],'rib')
@@ -334,3 +339,30 @@ def corners(parts):
         w=p.w[a]; top=np.argsort(-w,1)[:,:4]; w=np.take_along_axis(w,top,1); w/=w.sum(1,keepdims=True)
         O.append((p.v[a],p.n[a],p.uv[keys[:,1]]/SIZE,top,w,p.sky[a],np.full(len(a),MATTE[p.name]))); I.append(ix.ravel()+N); N+=len(a)
     return [np.concatenate(c) for c in zip(*O)],np.concatenate(I)
+
+# ---- for the game
+def rows(a):
+    """whole numbers, a row for each kind: stored as steps from the neighbour, low bytes and then high bytes, as in pack.py"""
+    a=np.atleast_2d(a); w=a.dtype.itemsize; u=a.astype({1:np.uint8,2:np.uint16}[w]); d=np.diff(u,axis=1,prepend=np.zeros((len(u),1),u.dtype)).astype(u.dtype)
+    if w==1: return d.tobytes()
+    z=np.where(d>=32768,(65535-d.astype(int))*2+1,d.astype(int)*2).astype(np.uint16); return (z&255).astype(np.uint8).tobytes()+(z>>8).astype(np.uint8).tobytes()
+ORDER=[['jeans','top','shoes','nape'],['hand','handR','fore','foreR','cuff','cuffR','wrap','wrapR'],['head','mouth','eyes'],['shades']] # what can be left out goes last: see `parts` in city/hero-look.js
+def pack(j,P,hair,picture,out):
+    I=[];ends=[]; n=0
+    for ks in ORDER: a,_=corners([P[k] for k in ks]); I.append(_+n); n+=len(a[0]); ends.append(sum(map(len,I))); C=a if len(I)==1 else [np.concatenate(c) for c in zip(C,a)]
+    p,nn,uv,bone,w,sky,matte=C; near=lambda v:np.round((v+[1,1,1])/2.2*65535).clip(0,65535).astype(np.uint16).T; way=lambda v:np.round(cloth.one(v)*127).astype(np.int8).T
+    wb=np.round(w*255).astype(int); wb[:,0]+=255-wb.sum(1); at,to,off,long=hair
+    geo=rows(near(p))+rows(way(nn))+rows(np.round(uv*65535).astype(np.uint16).T)+rows(bone.astype(np.uint8).T)+rows(wb.astype(np.uint8).T)+rows(np.round(np.stack([sky,matte])*255).astype(np.uint8))+rows(np.concatenate(I).astype(np.uint16))
+    o=np.lexsort((at[:,2].round(2),at[:,1].round(2))); geo+=rows(near(at[o]))+rows(way(to[o]))+rows(way(off[o]))+rows(np.round(long[o]*1e4).astype(np.uint8))
+    a,flat,_=picture; colour=Image.fromarray((a*255).round().astype(np.uint8)); half=SIZE//2
+    # the slopes to the right and up, side by side in grey: a picture in colours keeps only every other texel of them
+    f=flat.reshape(half,2,half,2,3).mean((1,3)); f/=np.linalg.norm(f,axis=-1,keepdims=True); relief=Image.fromarray(np.concatenate([(f[...,k]*.5+.5)*255 for k in(0,1)],1).round().astype(np.uint8))
+    def webp(im,q): b=io.BytesIO(); im.save(b,'WEBP',quality=q,method=6); return b.getvalue()
+    tex=[webp(colour,86),webp(relief,80)]; gz=gzip.compress(geo,9)
+    meta=dict(bones=BONES,joints={k:[round(float(x),4) for x in q] for k,q in j.items()},corners=len(p),ends=ends,twists=len(at),cells={k:PLACE[k] for k in('twist',)})
+    js='// Made by tools/people/hero.py from parts of MakeHuman (CC0)\nconst HERO_PACK='+json.dumps(meta,separators=(',',':'))[:-1]+',\ngeo:"'+base64.b64encode(gz).decode()+'",\ntex:['+',\n'.join('"data:image/webp;base64,'+base64.b64encode(t).decode()+'"' for t in tex)+']}\n'
+    open(out,'w').write(js); print('shape',len(geo)//1000,'KB, zipped',len(gz)//1000,'pictures',[len(t)//1000 for t in tex],'all',len(js)//1000,'KB,',len(p),'corners',ends[-1]//3,'triangles')
+if __name__=='__main__':
+    keep=OUT+'/pullover.pkl'; v,j,P=body()
+    if not os.path.exists(keep): s=sweater(v,j,P['top'],P['jeans']); pickle.dump({k:s[k] for k in('hi','lo')},open(keep,'wb'))
+    pack(*assemble(settled=pickle.load(open(keep,'rb'))),OUT+'/hero-look-data.js')

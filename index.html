@@ -3446,31 +3446,12 @@ golf.build(hull,{...carMats,lens2:new T.MeshStandardMaterial({vertexColors:true,
  for(let z of AXLES)for(let s of [-1,1]){
   let pivot=new T.Group(),roll=new T.Group(),body=new T.Group();if(!set.first){set.build(body,mats);set.first=body}else for(let o of set.first.children)body.add(o.clone())
   body.rotation.y=s<0?PI:0;pivot.position.set(.7*s,WHEEL,z);roll.add(body);pivot.add(roll);car.add(pivot);wheels.push({pivot,roll,front:z<0})}}
-// --- driver on the right, as in Cape Town
-const head=new T.Group(),trunk=new T.Group(),HIPS=[.34,.54,.34],arms=[],COLUMN=[.34,.875,-.075],TILT=-.42,RIM=.178,UPPER=.262,FORE=.232
-{let SKIN=HERO.skin,SHIRT=HERO.top
- let ball_=(k,c,x,y,z,a,b,d,rx=0)=>{let g=new T.SphereGeometry(1,22,16);g.scale(a,b,d);g.computeVertexNormals();k.solid('cloth',c,g,x,y,z,rx)}
- let limb=(k,c,a,b,r)=>{let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CapsuleGeometry(r,d.length(),6,14),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),'YXZ'),m=A.add(B).multiplyScalar(.5);k.solid('cloth',c,g,m.x,m.y,m.z,e.x,e.y,e.z)}
- // the upper body turns and leans from the hips and takes the head and shoulders along
- let body=kit(),legs=kit(),upright=new T.Group();trunk.position.set(...HIPS);upright.position.set(...HIPS.map(q=>-q));trunk.add(upright);driver.add(trunk)
- ball_(body,SHIRT,.34,.74,.33,.175,.27,.12,.16);ball_(body,SHIRT,.34,.93,.36,.2,.085,.1);limb(body,SKIN,[.34,.98,.355],[.34,1.05,.34],.047)
- for(let s of [-1,1])limb(legs,0x27303e,[.34+s*.09,.56,.25],[.34+s*.1,.62,-.12],.07)
- body.build(upright,carMats);legs.build(driver,carMats);hull.add(driver)
- // the head turns about the neck, so its parts are placed from there
- let face=kit();ball_(face,SKIN,0,.095,-.02,.073,.1,.088);ball_(face,SKIN,0,.05,-.05,.052,.052,.056);ball_(face,SKIN,0,.085,-.109,.011,.02,.014);for(let s of [-1,1])ball_(face,SKIN,s*.073,.09,-.01,.012,.026,.018)
- ball_(face,HERO.hair,0,.123,-.003,.081,.085,.092);ball_(face,HERO.hair,0,.085,.03,.074,.075,.062)
- for(let s of [-1,1])limb(face,0x111111,[s*.055,.107,-.102],[s*.015,.107,-.107],.013)
- face.build(head,carMats);head.position.set(.34,1.04,.345);upright.add(head)
- // Arms point along +y from their joint. A hand's x runs out from the hub, y along the rim, z to the driver.
- let grip=new T.Group();grip.position.set(...COLUMN);grip.rotation.x=TILT;driver.add(grip)
- for(let s of [-1,1]){
-  let made=(parent,draw)=>{let k=kit(),g=new T.Group();draw(k);k.build(g,carMats);parent.add(g);return g}
-  let upper=made(driver,k=>{ball_(k,SHIRT,0,0,0,.062,.062,.062);limb(k,SHIRT,[0,.02,0],[0,UPPER-.01,0],.048)})
-  let fore=made(driver,k=>{limb(k,SHIRT,[0,0,0],[0,.03,0],.044);limb(k,SKIN,[0,.02,0],[0,FORE-.01,0],.034);k.solid('cloth',HERO.wrap,new T.CylinderGeometry(.036,.037,.04,18),0,FORE-.04,0)})
-  let hand=made(grip,k=>{ball_(k,SKIN,.012,0,.03,.03,.043,.021)
-   for(let i=0;i<4;i++){let y=(i-1.5)*.0195;limb(k,SKIN,[.026,y,.022],[.03,y,-.008],.0098);limb(k,SKIN,[.026,y,-.014],[.004,y,-.024],.0092)}
-   limb(k,SKIN,[-.004,.03*s,.03],[-.022,.036*s,.008],.0105)})
-  arms.push({s,upper,fore,hand,home:s>0?.25:PI-.25,slip:0,from:0,to:0,reach:0})}
+// --- driver on the right, as in Cape Town. The person is the one in city/hero-look.js. The trunk turns about the hips and
+// the head about the neck, and each arm says where its shoulder, elbow and hand are.
+const head=new T.Object3D(),trunk=new T.Object3D(),HIPS=[.34,.47,.27],arms=[],COLUMN=[.34,.875,-.075],TILT=-.42,RIM=.178,UPPER=.262,FORE=.232
+{trunk.position.set(...HIPS);hull.add(driver)
+ // A hand's x runs out from the hub, y along the rim, z to the driver.
+ for(let s of [-1,1])arms.push({s,upper:new T.Object3D(),fore:new T.Object3D(),hand:new T.Object3D(),home:s>0?.25:PI-.25,slip:0,from:0,to:0,reach:0})
  let rim=kit();rim.solid('trim',0x0b0c0d,new T.TorusGeometry(RIM,.0135,10,40));rim.solid('trim',0x0b0c0d,block3(.12,.075,.03,.012));for(let a of [0,PI,PI*1.5])rim.solid('trim',0x1b1c1e,new T.BoxGeometry(.13,.022,.01),.11*cos(a),.11*sin(a),0,0,0,a)
  rim.build(helm,carMats);let column=new T.Group();column.position.set(...COLUMN);column.rotation.x=TILT;column.add(helm);hull.add(column)}
 const armUp=new T.Vector3(0,1,0),wrist=new T.Vector3(),shoulder=new T.Vector3(),elbow=new T.Vector3(),aimed=new T.Vector3(),bendOut=new T.Vector3()
@@ -3489,7 +3470,7 @@ function steerArms(dt,moved){
   m.hand.position.set(R*cos(t),R*sin(t),.05*lift);m.hand.rotation.z=t
   // the wrist sits behind the palm, a little outside the rim; then solve shoulder, elbow, wrist
   wrist.set((R+.03)*cos(t),(R+.03)*sin(t)-.012,.066+.05*lift).applyAxisAngle(aimed.set(1,0,0),TILT);wrist.x+=COLUMN[0];wrist.y+=COLUMN[1];wrist.z+=COLUMN[2]
-  shoulder.set(m.s*.185,.935-HIPS[1],.35-HIPS[2]).applyEuler(trunk.rotation).add(trunk.position);aimed.subVectors(wrist,shoulder)
+  shoulder.set(m.s*.19,.935-HIPS[1],.355-HIPS[2]).applyEuler(trunk.rotation).add(trunk.position);aimed.subVectors(wrist,shoulder)
   let far=aimed.length(),d=Math.min(far,(UPPER+FORE)*.998);aimed.normalize();shoulder.addScaledVector(aimed,far-d) // the shoulder gives for the last few centimetres
   let along=(UPPER**2-FORE**2+d*d)/(2*d),out=Math.sqrt(Math.max(0,UPPER**2-along**2))
   bendOut.set(m.s*.55,-1,.1);bendOut.addScaledVector(aimed,-bendOut.dot(aimed)).normalize()
@@ -6496,7 +6477,9 @@ function poseBody(dt){
    at.y=l.ground+p.y-low+lift
    turn.setFromAxisAngle(upVector,by+PI-s*.1).multiply(hQ.setFromAxisAngle(xAxis,-p.tip))
   }else if(mode!=='ground')l.ground=null
-  if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
+  if(mode==='air'&&CITY.glide?.riding){ // hanging from the banner they trail behind in the wind, and swing a little
+   at=mix(hips,1,D,-.16+.06*sin(now*1.9+n*1.3)-.10*n,L,s*(.10+.012*sin(now*1.3)),U,-.785+.05*n+.012*sin(now*2.3+n));faceTo(turn,mix(D,.42,U,-1,L,s*.12),mix(D,1,U,.42));knee=mix(D,1,L,s*.15,U,.1)
+  }else if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
    let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
    at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy
    // never through the ground, so the legs fold as it comes up
@@ -6827,7 +6810,7 @@ function draw(){
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk||view===3?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);CITY.heroLook?.frame(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -7424,7 +7407,7 @@ async function prepare(level=quality,playing=false){
  let last=performance.now(),rest=()=>new Promise(r=>setTimeout(r)),breathe=async()=>{if(performance.now()-last>12){await rest();last=performance.now()}}
  let patience=async(ok,limit)=>{for(let end=performance.now()+limit;!ok()&&performance.now()<end;)await new Promise(r=>setTimeout(r,20));last=performance.now()}
  await patience(()=>env.userData.turned,5e3) // programs differ with and without the picture of the sky
- let ended=false;folkLoading.then(()=>ended=true);await patience(()=>ended,5e3)
+ let ended=false;Promise.all([folkLoading,CITY.heroLook?.loading]).then(()=>ended=true);await patience(()=>ended,5e3)
  let {post}=LEVELS[level],seen=new Set(),looks=[],shades=[],pictures=new Set()
  let note=(list,o,m)=>{
   let id=[m.uuid,!!o.isInstancedMesh,!!o.instanceColor,o.geometry.attributes.color?.itemSize].join();if(seen.has(id))return;seen.add(id)
@@ -7505,6 +7488,7 @@ addEventListener('load',async()=>{
 <script>CITY.part('harbour',2560,-2700,8200,660)</script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
+<script src="city/hero-look-data.js"></script><script src="city/hero-look.js"></script>
 <script src="city/cockpit.js"></script>
 <script src="city/skid-data.js"></script>
 <script src="city/car-sounds.js"></script>

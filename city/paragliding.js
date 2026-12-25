@@ -245,19 +245,33 @@ function frame(dt,x,z){
  let pivot=air?EYE:1.2;mine.position.set(0,-pivot,0).applyQuaternion(mine.quaternion);mine.position.x+=person.x;mine.position.y+=hero.y+pivot;mine.position.z+=person.z}
 
 // ---------------------------------------------------------------- the player in the harness
-// This is the body of the first person view, drawn the same way in both views. From behind it also gets the head of
-// the driver in the car. The straps, brake lines and handles are rods, laid again in every frame.
+// This is the body of the first person view, posed the same way in both views. From behind city/hero-look.js draws the
+// player in its place. The straps, brake lines and handles are rods, laid again in every frame.
 const gear=cloth.clone();gear.onBeforeCompile=onfoot.arms[0].hand.material.onBeforeCompile // whole when close to the eye
 const RODS=26,rods=inScene(new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7),new T.MeshLambertMaterial({emissive:0x1c1c1c}),RODS));rods.material.onBeforeCompile=gear.onBeforeCompile
 rods.setColorAt(0,new T.Color(1,1,1))
-const seat=inScene(new T.Mesh((()=>{ // the shell behind the back and under the thighs; its origin is at the hips
- let o=shape(),dark=[.07,.075,.085],trim=[.62,.17,.05],bow=(x0,line,c,t)=>{ // a padded strip bent across: x half the width, line of [y,z]
-  for(let i=1;i<line.length;i++)for(let k=0;k<8;k++){let at=(i,k,d)=>{let u=k/4-1,[y,z,w,ny,nz]=line[i],e=d+.05*u*u;return [x0+u*w,y+ny*e,z+nz*e]}
-   quad(o,k===0||k===7?trim:c,at(i-1,k,0),at(i-1,k+1,0),at(i,k+1,0),at(i,k,0));quad(o,dark,at(i-1,k+1,-t),at(i-1,k,-t),at(i,k,-t),at(i,k+1,-t))}}
- bow(0,[[-.125,-.44,.21,1,0],[-.15,-.25,.23,1,0],[-.15,-.05,.24,1,0],[-.12,.10,.24,.8,-.6],[.02,.20,.24,.2,-1],[.22,.29,.23,.2,-1],[.42,.36,.19,.2,-1],[.50,.38,.14,.2,-1]],dark,.07)
- return built(o)})(),gear))
-const skull=inScene(new T.Group());skull.add(head.clone());skull.children[0].position.set(0,0,0);skull.children[0].rotation.set(0,0,0)
-{let neck=new T.Mesh(new T.CapsuleGeometry(.052,.12,4,14),new T.MeshLambertMaterial({color:HERO.skin}));neck.position.set(0,-.05,.015);neck.rotation.x=.12;skull.add(neck);skull.traverse(m=>{m.frustumCulled=false;m.userData.still=true;m.userData.solid=false})}
+// The seat board with its padded back lies close under the thighs and along the back. Its origin is at the hips. LINE runs
+// from the front edge up to the shoulders: up and back, half the width, and how thick the padding behind it is.
+const LINE=[[.002,-.365,.196,0],[-.022,-.29,.212,.045],[-.040,-.20,.222,.062],[-.066,-.125,.228,.076],[-.102,-.055,.230,.090],[-.117,.02,.229,.100],[-.100,.088,.226,.108],[-.042,.130,.223,.116],[.052,.156,.219,.122],[.152,.196,.216,.120],[.252,.246,.212,.110],[.350,.288,.203,.090],[.432,.304,.182,.062],[.494,.306,.146,0]]
+const seat=inScene(new T.Mesh((()=>{
+ let o={p:[],n:[],c:[]},DARK=[.052,.056,.066],GREY=[.115,.12,.135],TRIM=[.56,.135,.03],PIPE=[.62,.62,.58],mix=(a,b,k)=>a.map((v,i)=>v*(1-k)+b[i]*k)
+ let across=[-1,-.955,-.86,-.72,-.665,-.625,-.45,-.24,0,.24,.45,.625,.665,.72,.86,.955,1],N=52
+ let spline=(k,t)=>{let x=t*(LINE.length-1),i=Math.min(LINE.length-2,Math.floor(x)),f=x-i,at=j=>LINE[clamp(j,0,LINE.length-1)][k],[a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)];return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))}
+ let line=t=>{let e=.004,[y,z,w,thick]=[0,1,2,3].map(k=>spline(k,t)),dy=spline(0,Math.min(1,t+e))-spline(0,Math.max(0,t-e)),dz=spline(1,Math.min(1,t+e))-spline(1,Math.max(0,t-e)),l=hypot(dy,dz);return{y,z,w,thick:Math.max(0,thick),ny:dz/l,nz:-dy/l}}
+ // u across from -1 to 1. The sides come forward round the body, and the padding is roundest in the middle
+ let at=(t,u,back)=>{let q=line(t),d=.055*u*u-(back?q.thick*(1-Math.abs(u)**2.6)**.6+.004:0);return new V3(u*q.w*(back?1.02:1),q.y+q.ny*d,q.z+q.nz*d)}
+ let turn=(t,u,back)=>{let e=.006,a=at(Math.min(1,t+e),u,back).sub(at(Math.max(0,t-e),u,back)),b=at(t,Math.min(.985,u+.02),back).sub(at(t,Math.max(-.985,u-.02),back)),n=a.cross(b).normalize();return back?n:n.negate()}
+ for(let back of [false,true])for(let i=0;i<N;i++)for(let k=0;k<across.length-1;k++){
+  let u=(across[k]+across[k+1])/2,v=Math.abs(u),t=(i+.5)/N,c=DARK
+  if(back){ // orange sides with a light piping, a grey middle with seams across, and a bright strip below the shoulders
+   c=v>.72&&t>.30?TRIM:v>.665&&t>.30?PIPE:v<.45?GREY:DARK
+   if(v<.625&&t>.42&&i%6===0)c=mix(c,[.02,.02,.025],.65);if(i===43&&v<.66)c=[.55,.56,.57]}
+  else c=v>.86?TRIM:mix(DARK,GREY,.4)
+  let q=[[i,k],[i,k+1],[i+1,k+1],[i+1,k]].map(([a,b])=>[at(a/N,across[b],back),turn(a/N,across[b],back)]);if(back)q.reverse()
+  for(let j of [0,1,2,0,2,3]){o.p.push(...q[j][0].toArray());o.n.push(...q[j][1].toArray());o.c.push(...c)}}
+ // the red handle of the reserve on the right
+ add(o,new T.BoxGeometry(.012,.030,.11),[.62,.03,.02],.236,-.015,-.10);{let g=o.p.length/3-o.n.length/3,q=new T.BoxGeometry(.012,.030,.11).toNonIndexed().attributes.normal.array;o.n.push(...q.slice(0,g*3))}
+ let g=new T.BufferGeometry();for(let [k,v] of [['position',o.p],['normal',o.n],['color',o.c]])g.setAttribute(k,new T.Float32BufferAttribute(v,3));return g})(),gear))
 const WEB=new T.Color(0x24282e),RISER=new T.Color(0xf0a020),BRAKE=new T.Color(0xff5a2a),GRIP=new T.Color(0xd8281c),STEEL=new T.Color(0xb9bec4)
 const eye_=new V3(),swing=new T.Quaternion(),level=new T.Quaternion(),seen=new T.Quaternion(),place_=new V3(),UP=new V3(0,1,0),rodM=new T.Matrix4(),rodQ=new T.Quaternion(),rodS=new V3()
 const swung=(m)=>{m.position.sub(eye_).applyQuaternion(swing).add(eye_);m.quaternion.premultiply(swing)}
@@ -268,11 +282,10 @@ function hang(dt,r){
  let view=yaw;seen.copy(cam.quaternion);place_.copy(cam.position)
  cam.position.set(person.x,hero.y+EYE,person.z);yaw=r.face;cam.rotation.set(far?0:clamp(pitch,-1.5,.2),yaw,0,'YXZ');eye_.copy(cam.position)
  drawBody(dt);yaw=view;cam.position.copy(place_);cam.quaternion.copy(seen);swing.copy(r.q)
- for(let m of [onfoot.body.root,...onfoot.handMeshes()])swung(m)
- if(far){level.setFromAxisAngle(UP,r.face);skull.position.copy(eye_).addScaledVector(UP,-.107);skull.position.x+=sin(r.face)*.1;skull.position.z+=cos(r.face)*.1;skull.quaternion.copy(level);swung(skull)}}
+ for(let m of [onfoot.body.root,...onfoot.handMeshes()])swung(m)}
 onfoot.hands=dt=>{
  let hold=walk?holding():0,hung=walk&&riding();onfoot.body.root.quaternion.identity()
- rods.visible=hold>.02&&!hung;seat.visible=!!air&&walk;skull.visible=far&&(!!air||!!hung)&&walk
+ rods.visible=hold>.02&&!hung;seat.visible=!!air&&walk
  if(hung)return hang(dt,hung)
  if(!rods.visible)return drawBody(dt)
  let view=yaw;seen.copy(cam.quaternion);place_.copy(cam.position);swing.identity()
@@ -285,8 +298,7 @@ onfoot.hands=dt=>{
  level.setFromAxisAngle(UP,head_)
  if(air){
   swing.copy(mine.quaternion).multiply(rodQ.copy(level).invert())
-  seat.position.copy(q[0]);seat.quaternion.copy(level);swung(seat)
-  skull.position.copy(eye_).addScaledVector(UP,-.107).addScaledVector(ahead,-.10);skull.quaternion.copy(level);swung(skull)}
+  seat.position.copy(q[0]);seat.quaternion.copy(level);swung(seat)}
  // --- the rods, in the frame of the swinging body
  let n=0,rod=(a,b,w,c,flat=1)=>{
   let d=rodS.subVectors(b,a),l=d.length();rodQ.setFromUnitVectors(UP,d.multiplyScalar(1/(l||1)));rodM.compose(a.clone().add(b).multiplyScalar(.5).sub(eye_),rodQ,rodS.set(w,l,w*flat));rods.setMatrixAt(n,rodM);rods.setColorAt(n++,c)}

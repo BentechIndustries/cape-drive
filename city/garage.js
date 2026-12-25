@@ -53,15 +53,13 @@ function trim(d,W){
   slab(k,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,true);slab(k,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,true)}
  {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(k,BLACK,.07,.045,.42,.02,x,belt-.22,z,0,true);k.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3,0,0,0,true)}
  let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false});return g}
-// Under the dials, the pedals, the gear lever's gaiter and the player from the knees down. Placed as in the Golf.
+// Under the dials, the pedals and the gear lever's gaiter. Placed as in the Golf.
 {let k=kit();slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
  slab(k,BLACK,.4,.03,.1,.013,.34,.755,-.415);k.rod('trim',BLACK,[[.34,.86,-.1],[.34,.79,-.4]],.03)
  slab(k,BLACK,.17,.05,.36,.018,0,.6,-.17);k.solid('cloth',0x141516,new T.ConeGeometry(.055,.09,20),0,.665,-.2)
  for(let [x,w,h,y] of [[.235,.055,.05,.47],[.335,.06,.05,.47],[.44,.045,.12,.44]]){slab(k,0x0a0b0c,w,h,.014,.005,x,y,-.56,-.5);k.rod('trim',0x1d1f21,[[x,y,-.57],[x,y+.12,-.63]],.007)}
- for(let s of [-1,1]){let x=.34+s*.1,X=.34+s*.085,A=new V3(x,.62,-.12),B=new V3(X,.43,-.43),d=B.clone().sub(A),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()),'YXZ'),m=A.clone().add(B).multiplyScalar(.5)
-  k.solid('cloth',0x27303e,new T.CapsuleGeometry(.058,d.length(),6,16),m.x,m.y,m.z,e.x,e.y,e.z);slab(k,HERO.wrap,.088,.075,.25,.034,X,.405,-.49,.5)}
- let g=new T.Group();g.name='legs';k.build(g,carMats);g.traverse(o=>{o.castShadow=false});seat.add(g)}
-const legs=seat.children[0],column=helm.parent,{moving,room}=CITY.camera
+ let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false});seat.add(g)}
+const column=helm.parent,{moving,room}=CITY.camera
 
 // ---------------------------------------------------------------- the Golf, standing somewhere
 const aside=new T.Group();aside.matrixAutoUpdate=false;aside.userData.solid=false;aside.visible=false;S.add(aside)
@@ -213,7 +211,7 @@ function pose(){
  mine.run[0]=100*(1+Math.round((clamp(steer,-.69,.69)+.7)/.01))+roll
  let lit=!walk||CITY.bail?.rolling,wail=siren>0&&siren%.7<.35
  mine.run[1]=!lit?0:ours.braking&&!walk?1.8:.05+.8*night;mine.run[2]=wail?9:lit?.6+11*night:0
- legs.visible=!walk;moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
+ moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
 let lastDt=0
 // The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there
 function reset(travelled){
