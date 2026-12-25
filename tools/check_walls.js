@@ -17,14 +17,14 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
  let bad=0
  for(const name of (await page.evaluate(()=>Object.keys(CITY.plotted))).filter(mine)){
   const {loose,hits,points}=await page.evaluate(async name=>{
-   const {loose,at,lanes,length}=CITY.plotted[name],hits=[];let points=0
+   const {loose,at,lanes,length}=CITY.plotted[name],hits=[],edge=(x,z)=>[[-6,0],[6,0],[0,-6],[0,6]].some(([a,b])=>!inside(x+a,z+b,perimeter));let points=0 // the barrier round the map closes its roads
    for(let from=0;from<length;from+=60){
     const [x,z]=at(from+30,0),start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
     while(calm<4&&performance.now()-start<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}
-    for(let d=from+1;d<Math.min(from+60,length);d++){let shut=[],cars=[];for(const o of lanes){const [u,v]=at(d,o),[p,q]=at(d+1,o);points++;if(fixedCarHit(u,v,Math.atan2(p-u,q-v)))(standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8)?cars:shut).push([d,o])}
+    for(let d=from+1;d<Math.min(from+60,length);d++){let shut=[],cars=[];for(const o of lanes){const [u,v]=at(d,o),[p,q]=at(d+1,o);points++;if(fixedCarHit(u,v,Math.atan2(p-u,q-v))&&!edge(u,v))(standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8)?cars:shut).push([d,o])}
      hits.push(...shut);if(shut.length+cars.length===lanes.length)hits.push(...cars)}}
    // the ends of the streets that meet it or run past it
-   for(let d=-12;d<length+12;d++)for(let o=-45;o<45;o++){const [u,v]=at(d,o),[off,s]=roadAt(u,v);if(!s||off>-1.6||lanes.some(l=>Math.abs(l-o)<3))continue;points++;if(fixedCarHit(u,v,Math.atan2(s[2]-s[0],s[3]-s[1]))&&!standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8))hits.push([d,o])}
+   for(let d=-12;d<length+12;d++)for(let o=-45;o<45;o++){const [u,v]=at(d,o),[off,s]=roadAt(u,v);if(!s||off>-1.6||lanes.some(l=>Math.abs(l-o)<3))continue;points++;if(fixedCarHit(u,v,Math.atan2(s[2]-s[0],s[3]-s[1]))&&!edge(u,v)&&!standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8))hits.push([d,o])}
    return {loose:loose(),hits,points}},name)
   console.log(`${name}: ${loose.length} loose wall ends, ${hits.length} of ${points} places on the road blocked`)
   for(const e of loose)console.log('  loose',e.join(', '));for(const e of hits)console.log('  blocked',e.join(', '))

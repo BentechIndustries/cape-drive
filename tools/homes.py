@@ -27,16 +27,21 @@ from shapely.ops import nearest_points, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CITY = os.path.join(HERE, '..', 'city')
-# part of the map, manner, seed, streets. The first in a list has first claim on the houses at its corners.
-STREETS = [('south', 'leafy', 3, ['Barmbeck Avenue', 'Ravensberg Avenue', 'Thibault Avenue', 'Avenue Grande', 'Lady Anne Avenue', 'Hiddingh Avenue', 'Broadway Avenue', 'Alster Avenue', 'Evergreen Avenue', 'Amhurst Avenue'])]
+# part of the map, seed, streets by manner. The first in a list has first claim on the houses at its corners.
+STREETS = [('south', 3, [
+    ('leafy', ['Barmbeck Avenue', 'Ravensberg Avenue', 'Thibault Avenue', 'Avenue Grande', 'Lady Anne Avenue', 'Hiddingh Avenue', 'Broadway Avenue', 'Alster Avenue', 'Evergreen Avenue', 'Amhurst Avenue']),
+    ('cottages', ['Paterson Street', 'Wheelan Street', 'Kildare Road', 'Wodin Road', 'Melba Road', 'Senan Street']),  # the lower end of Newlands
+    ('bungalows', ['Akkerdal Avenue', 'Midwood Avenue', 'Heatherton Road', 'Mayfair Avenue', 'Chalfont Road', 'Hellenburgh Road', 'Middleton Road'])])]
 HOMES = ('yes', 'house', 'residential', 'detached', 'semidetached_house', 'garage', 'garages', 'shed', 'hut')
 
-SMALL, HOME = 80, 85
 CACHE = os.environ.get('HOMES_CACHE', '/tmp/homes')
 
 # ---------------------------------------------------------------- the manner of a suburb
 LEAFY = {
     'electric': .72,  # how many of the homes have an electric fence, always round the whole plot
+    'small': 80, 'home': 85,  # smaller outlines are sheds and garages, larger ones homes
+    'joined': 130,  # two outlines that touch are one house if one of them is smaller than this
+    'pools': .42,
     'verge': 2.8,  # from the kerb to the walls
     'walls': [0xf1eee7] * 5 + [0xe9e4d6, 0xe6dcc4, 0xdedad0, 0xd3d0c8, 0xe3d3bd, 0xc9c5ba],
     'homes': ['hip'] * 5 + ['gable'] * 3 + ['iron'] * 3 + ['double'] * 4 + ['flat'] * 3,
@@ -50,7 +55,31 @@ LEAFY = {
     'drives': [0x8d6f60, 0x9a958b, 0x8b5b48, 0xa7a39a, 0x6f6d6a, 0xb3aea3, 0x94786a],
     'verges': ['lawn'] * 4 + ['green'] * 5 + ['balls', 'gravel', 'gravel'],
 }
-MANNERS = {'leafy': LEAFY}
+# rows of small old cottages close to the street: iron roofs, a stoep behind a low wall or a fence, painted walls
+COTTAGES = {
+    'electric': .3, 'small': 42, 'home': 45, 'joined': 44, 'pools': .08, 'verge': 1.9,
+    'walls': [0xf4f1ea] * 5 + [0xe8dcc0, 0xc9d3cf, 0xb9c7d1, 0xe5cfc0, 0xd9c08f, 0xbcc6ae, 0x9fb0b8, 0xd7a48c, 0xcfcac0],
+    'homes': ['iron'] * 9 + ['gable'] * 2 + ['hip'] * 2 + ['double'] * 4 + ['flat'],
+    'roofs': {'hip': [0x6a6864, 0x7f5140, 0x585c62], 'gable': [0x4b4744, 0x7f5140, 0x69766f],
+              'iron': [0x587866, 0xaeb1ad, 0x7a4a40, 0x4d5f6b, 0xc3c6c2, 0x8f3f35, 0x5d6468, 0x3f5a4c],
+              'double': [0x5d6468, 0x7a4a40, 0xaeb1ad, 0x474648], 'flat': [0x8b8b85, 0x9aa7ab]},
+    'edges': ['picket'] * 4 + ['small wall'] * 5 + ['small bars'] * 6 + ['plain'] * 2 + ['bars'] * 3 + ['piers'] * 2 + ['ivy', 'hedge', 'timber', 'brick'],
+    'sides': ['wall'] * 5 + ['panel'] * 3 + ['fence'],
+    'drives': LEAFY['drives'], 'verges': ['lawn'] * 2 + ['green'] * 2 + ['gravel'] * 3,
+}
+# family homes from between the wars: tiled hipped roofs in reds and browns, face brick, a neat garden behind a wall
+BUNGALOWS = {
+    'electric': .6, 'small': 70, 'home': 80, 'joined': 100, 'pools': .3, 'verge': 2.8,
+    'walls': [0xf1eee7] * 3 + [0xe9dfc8, 0xe6d3b3, 0xd9c7a6, 0xe8e2d4, 0xcfc6b4, 0xe4d9cf],
+    'homes': ['hip'] * 9 + ['gable'] * 4 + ['iron'] + ['double'] * 4 + ['flat'],
+    'roofs': {'hip': [0xa3583f, 0x8d4a38, 0x9a6248, 0x7f5140, 0xb0694c, 0x6b5a4d, 0x7a4a40], 'gable': [0x8a4f3d, 0xa3583f, 0x6b5a4d],
+              'iron': [0x7a4a40, 0x587866], 'double': [0x8d4a38, 0x7f5140, 0x6d675e, 0x9a6248], 'flat': [0x8b8b85]},
+    'edges': ['bars'] * 6 + ['piers'] * 5 + ['plain'] * 4 + ['brick'] * 4 + ['small wall'] * 2 + ['small bars'] * 3 + ['topped', 'hedge', 'timber'],
+    'sides': ['panel'] * 8 + ['wall'] * 3,
+    'drives': LEAFY['drives'], 'verges': ['lawn'] * 7 + ['green'] * 2 + ['balls', 'gravel'],
+    'brick': .35,
+}
+MANNERS = {'leafy': LEAFY, 'cottages': COTTAGES, 'bungalows': BUNGALOWS}
 GATES = [('solid', 13), ('slats', 21), ('planks', 6), ('bars', 17)]
 GATECOL = {13: [0xd8d6cf, 0x4b5258, 0xeceae4], 21: [0x6b5a48, 0x41474d, 0x5b3a2c, 0xaaa294], 6: [0xe8e6df, 0x4a5560, 0x6b5a48], 17: [0x23282a, 0x23282a, 0xe4e2da]}
 
@@ -187,8 +216,10 @@ def by_hand():
 
 
 class Builder:
-    def __init__(self, area, manner, seed, names):
-        self.names, self.m, self.rnd, self.area = names, MANNERS[manner], random.Random(seed), area
+    def __init__(self, area, seed, groups):
+        names = self.names = [n for _, g in groups for n in g]
+        self.manner = {n: MANNERS[m] for m, g in groups for n in g}
+        self.m, self.rnd, self.area = MANNERS[groups[0][0]], random.Random(seed), area
         self.roads, self.rows, self.trees, self.pools = load(area)
         self.polys = [Polygon(r[2]).buffer(0) for r in self.rows]
         self.used = []  # what was given to whom: (x, z, kind, value)
@@ -214,7 +245,7 @@ class Builder:
                         self.segments += [(name, w, at(c), at(e)) for c, e in zip(cuts, cuts[1:])]
         lines = unary_union([LineString((a, b)) for _, _, a, b in self.segments])
         near = [i for i, p in enumerate(self.polys) if p.geom_type == 'Polygon' and p.distance(lines) < 60]
-        self.tall = measure(f'{area}-{manner}-{len(near)}', {i: self.polys[i] for i in near})
+        self.tall = measure(f'{area}-{len(near)}', {i: self.polys[i] for i in near})
         tree = STRtree([LineString((a, b)) for _, _, a, b in self.segments])
         self.home = {i: int(tree.nearest(self.polys[i].centroid)) for i in near}
 
@@ -242,15 +273,17 @@ class Builder:
             L, line = math.dist(a, b), LineString((a, b))
             if L < 24:
                 continue
+            self.m = self.manner[name]
             self.kerb, self.front = w / 2, w / 2 + self.m['verge']
+            self.stem = round(self.kerb + self.m['verge'] * .447, 2)  # where the trees along the street stand
             near = [i for i in self.home if self.polys[i].distance(line) < 60]
             hand = unary_union(self.plots)
             for i in near:  # outlines that the heights show nothing on: a shade net or a mistake, not a building
-                if i not in self.taken and not self.fixed(i) and self.polys[i].area < SMALL and i in self.tall and self.tall[i][2] < 1.6 and self.home[i] == n:
+                if i not in self.taken and not self.fixed(i) and self.polys[i].area < self.m['small'] and i in self.tall and self.tall[i][2] < 1.6 and self.home[i] == n:
                     self.taken.add(i)
                     self.ghosts = getattr(self, 'ghosts', []) + [i]
             U = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-            block = {'id': len(self.blocks), 'street': name, 'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': [], 'gone': [], 'poles': []}
+            block = {'id': len(self.blocks), 'street': name, 'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'width': w, 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': [], 'gone': [], 'poles': []}
             self.block = block
             own = [k for k, g in enumerate(self.segments) if g[0] == name]
             if name == first:  # the street that sets the style takes every house along it
@@ -379,7 +412,7 @@ class Builder:
         shapes = {i: p for i, p in shapes.items() if inside(p)}
         mine = [i for i in mine if i in shapes and i not in self.taken]
         # the homes that face the street: nothing bigger stands before them
-        big = sorted((i for i in mine if shapes[i].area > HOME and shapes[i].bounds[1] < 34), key=lambda i: shapes[i].bounds[1])
+        big = sorted((i for i in mine if shapes[i].area > self.m['home'] and shapes[i].bounds[1] < 34), key=lambda i: shapes[i].bounds[1])
         row = []
         for i in big:
             a, b = span(shapes[i])
@@ -389,7 +422,7 @@ class Builder:
         # two outlines that touch are one house if one of them is small
         groups = []
         for i in row:
-            if groups and shapes[groups[-1][-1]].distance(shapes[i]) < .4 and min(shapes[i].area, shapes[groups[-1][-1]].area) < 130:
+            if groups and shapes[groups[-1][-1]].distance(shapes[i]) < .4 and min(shapes[i].area, shapes[groups[-1][-1]].area) < self.m['joined']:
                 groups[-1].append(i)
             else:
                 groups.append([i])
@@ -415,7 +448,7 @@ class Builder:
         self.stems = [t[0] for t in verge]
         for n, (g, (d0, d1)) in enumerate(zip(groups, plots)):
             corner = (n == 0 and turns[0], n == len(groups) - 1 and turns[1])
-            extra = [i for i in mine if i not in g and i not in row and d0 < shapes[i].centroid.x < d1 and shapes[i].area < SMALL and shapes[i].bounds[1] < max(shapes[j].bounds[3] for j in g) + 5]
+            extra = [i for i in mine if i not in g and i not in row and d0 < shapes[i].centroid.x < d1 and shapes[i].area < self.m['small'] and shapes[i].bounds[1] < max(shapes[j].bounds[3] for j in g) + 5]
             deep = max(shapes[i].bounds[3] for i in g + extra)
             behind = [shapes[i].bounds[1] for i in shapes if i not in g + extra and shapes[i].bounds[2] > d0 and shapes[i].bounds[0] < d1 and shapes[i].bounds[1] > max(shapes[j].bounds[1] for j in g) + 3]
             back = deep + r.uniform(5, 9)
@@ -497,7 +530,7 @@ class Builder:
                 run([(d1, F), (d1, max(backs[n], backs[n + 1]) + (1.2 if not closed.is_empty and closed.distance(Point(d1, max(backs[n], backs[n + 1]))) < 1.2 else 0))], sides)
             run([(left, backs[n]), (right, backs[n])], sides)
             self.plots.append(Polygon([f.out(*p) for p in ((d0, F), (d1, F), (right, backs[n]), (left, backs[n]))]).buffer(0))
-            if r.random() < self.m['electric']:
+            if r.random() < self.m['electric'] and fronts[n]['style'][1].get('h', 1.8) >= 1.7:
                 self.electric.append(self.plots[-1])
         block['zones'].append(f.rect(low - 3, high + 3, self.kerb + .3, max(backs) + 1.5))
         # the trees along the street stand where the canopy map has them, or at the edge of a drive that has to pass there
@@ -506,9 +539,9 @@ class Builder:
             for a, b in shut:
                 if a - .8 < d < b + .8:
                     d = a - .8 if d < (a + b) / 2 else b + .8
-            if all(d <= a - .79 or d >= b + .79 for a, b in shut) and low < d < high and not any(s.distance(Point(d, 4.75)) < .8 for s in solids + rest):
+            if all(d <= a - .79 or d >= b + .79 for a, b in shut) and low < d < high and not any(s.distance(Point(d, self.stem)) < .8 for s in solids + rest):
                 kind = 'plane' if h > 11 else 'broad' if h > 7.5 else 'young'
-                block['trees'].append([round(d, 1), round(4.75 * f.side, 2), kind, round(h, 1), round(min(max(w, h * .55), h * 1.05), 1), round(-f.side * r.uniform(-.2, .5) * h / 10, 1)])
+                block['trees'].append([round(d, 1), round(self.stem * f.side, 2), kind, round(h, 1), round(min(max(w, h * .55), h * 1.05), 1), round(-f.side * r.uniform(-.2, .5) * h / 10, 1)])
 
     # ------------------------------------------------------------ boundaries
     def boundary(self, kind, at, side=False):
@@ -527,6 +560,9 @@ class Builder:
             'hedge': ['hedge', {'h': round(r.uniform(2, 2.9), 2), 't': 1.2}],
             'topped': ['wall', {'h': round(h - .3, 2), 'col': c, 'top': round(r.uniform(.5, 1.1), 2), 'wide': round(r.uniform(.9, 1.3), 2)}],
             'low': ['wall', {'h': 1.2, 'col': c, 'top': .7, 'wide': 1}],
+            'picket': ['fence', {'h': 1.1, 'col': r.choice([0xf4f2ec, 0xf4f2ec, 0xdedbd2, 0x6b7a72])}],
+            'small wall': ['wall', {'h': round(r.uniform(.8, 1.25), 2), 'col': c}],
+            'small bars': ['bars', {'h': round(r.uniform(1.2, 1.6), 2), 'foot': round(r.uniform(.4, .7), 2), 'col': r.choice([0x23282a, 0xf1eee7]), 'wall': c, 'piers': round(r.uniform(2.2, 3.4), 1)}],
             'timber': ['fence', {'h': h, 'col': 0x7a6a58}],
             'brick': ['wall', {'h': h, 'brick': 1, 'col': 0xb39a86, 'cap': 0xb39a86}],
         }[kind]
@@ -553,12 +589,14 @@ class Builder:
             tall, p = self.tall.get(i), shapes[i]
             a, c, b, e = p.minimum_rotated_rectangle.bounds if tilt(p) == 0 else p.buffer(-.2).bounds
             shed = tall and tall[4] < .3 and tall[2] <= 3  # low and hard to see: a roof on posts
-            if not garage and not shed and 14 < p.area < SMALL and c < F + 8 and b - a > 2.9 and a > solidfront[0] and b < solidfront[1] and not (box(a, 3, b, c - .2).intersects(body)):
+            if not garage and not shed and 14 < p.area < self.m['small'] and c < F + 8 and b - a > 2.9 and a > solidfront[0] and b < solidfront[1] and not (box(a, 3, b, c - .2).intersects(body)):
                 if c < F + 1.1:
                     c = max(self.kerb + 1.5, min(c, F))
                 garage = self.garage(block, f, a, b, c, max(e, c + 4.8), paint, roof)
                 solid.append(box(a, c, b, max(e, c + 4.8)))
             else:
+                if shed and p.bounds[1] < F + .2:  # it stands in the plot, not over the pavement
+                    p = affinity.translate(p, 0, F + .2 - p.bounds[1])
                 t = tilt(p)
                 w = wings(affinity.rotate(p, -t, origin=p.centroid, use_radians=True), 2)
                 h = {'O': None, 'U': None, 'wings': []}
@@ -658,8 +696,9 @@ class Builder:
         # the boundary along the street
         kind = self.pick('edge', m['edges'], at)
         style = self.boundary(kind, at)
-        h = max(1.7, style[1].get('h', 1.8))
-        pier = style[1].get('wall', style[1].get('col', 0xf1eee7)) if kind not in ('hedge', 'green bars', 'timber') else r.choice([0xf1eee7, None])
+        low = kind in ('picket', 'small wall', 'small bars')
+        h = style[1]['h'] if low else max(1.7, style[1].get('h', 1.8))
+        pier = style[1].get('wall', style[1].get('col', 0xf1eee7)) if kind not in ('hedge', 'green bars', 'timber', 'picket') else r.choice([0xf1eee7, None])
         if kind == 'hedge':
             h = 1.9
         gname, gtype = self.pick('gate', GATES, at, 40)
@@ -702,7 +741,8 @@ class Builder:
         if verge == 'gravel':
             block['gravel'].append(f.rect(a, b, self.kerb + .15, F - .15) + [r.choice([0xb8ab95, 0xa59c8c, 0xc2b8a4])])
         if verge in ('green', 'balls') and b - a > 2:
-            block['beds'].append(f.rect(a, b, F - (1.3 if verge == 'green' else .8), F - .25) + [round(r.uniform(.45, .8), 2), r.choice([0, 1, 2, 3])])
+            narrow = m['verge'] < 2.4  # the pavement is too narrow for more than a strip
+            block['beds'].append(f.rect(a, b, F - (1.3 if verge == 'green' and not narrow else .8), F - .25) + [round(r.uniform(.45, .8) * (.6 if narrow else 1), 2), r.choice([0, 1, 2, 3])])
         if verge == 'balls':
             d = a + 1
             while d < b - 1:
@@ -717,7 +757,7 @@ class Builder:
             block['beds'].append(f.rect(hb[0], hb[2], hb[1] - .9, hb[1] - .25) + [round(r.uniform(.5, .8), 2), r.choice([0, 2, 3])])
         # a pool where there is room for one
         known = [q for q in self.pools if d0 < f.to(*q.centroid.coords[0])[0] < d1 and F < f.to(*q.centroid.coords[0])[1] < back]
-        if not known and r.random() < .42:
+        if not known and r.random() < m['pools']:
             for _ in range(30):
                 w, l = r.uniform(2.8, 4), r.uniform(5.5, 8)
                 if r.random() < .5:
@@ -769,7 +809,7 @@ class Builder:
         rects.insert(0, rects.pop(big))
         roof = self.pick('roof', m['roofs'][kind], at, 75)
         paint = self.pick('paint', m['walls'], at, 32)
-        brick = kind in ('hip', 'gable') and r.random() < .1
+        brick = kind in ('hip', 'gable') and r.random() < m.get('brick', .1)
         if brick:
             paint = 0xb39a86
         two = double
@@ -809,6 +849,7 @@ class Builder:
         # something that comes forward from a plain front
         free = lambda a, b, y: all(not (x[1] > a and x[0] < b and x[2] < y - .1) for x in rects)
         width = q[1] - q[0]
+        room -= abs(math.sin(t)) * width / 2
         bayat = None
         if kind != 'flat' and len(rects) < 4 and width > 9 and room > 3 and t == 0 and r.random() < .75:
             w, deep = r.uniform(3.6, min(5.4, width * .45)), r.uniform(.9, min(2.4, room - 1.8))
@@ -936,16 +977,17 @@ def store(area, blocks):
 
 def main():
     listed = []
-    for area, manner, seed, names in STREETS:
-        blocks = Builder(area, manner, seed, names).build()
+    for area, seed, groups in STREETS:
+        names = [n for _, g in groups for n in g]
+        blocks = Builder(area, seed, groups).build()
         store(area, blocks)
         for name in names:
             mine = [b for b in blocks if b['street'] == name]
             print(f'{name}: {len(mine)} blocks,', sum('front"' in json.dumps(h) for b in mine for h in b['houses']), 'homes,', sum(len(b['gone']) for b in mine), 'buildings replaced,', sum(len(b['trees']) for b in mine), 'trees,', sum(len(b['poles']) for b in mine), 'poles')
-            listed += [[area, name, b['id'], *b['O'], *b['U'], b['length']] for b in mine]
+            listed += [[area, name, b['id'], *b['O'], *b['U'], b['length'], b['width']] for b in mine]
     with open(f'{CITY}/homes-data.js', 'w') as f:
         f.write('// Made by tools/homes.py: the blocks whose homes it made, which arrive with the squares of the map. See city/homes.js.\n'
-                '// part of the map, street, number, one end, direction, length\nCITY.homes=[\n' + ',\n'.join(json.dumps(b, separators=(',', ':')) for b in listed) + ']\n')
+                '// part of the map, street, number, one end, direction, length, width\nCITY.homes=[\n' + ',\n'.join(json.dumps(b, separators=(',', ':')) for b in listed) + ']\n')
 
 
 main()
