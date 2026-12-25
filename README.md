@@ -166,6 +166,10 @@ What hands can hold comes from three places. Ledges are found by shape in the sa
 
 `python3 tools/pack.py <copy of the game>` makes a copy with fewer files, for a published page that can hold no more than 512. It puts small squares of the city that lie together into one file each. Run it on a copy, never in the repository.
 
+`node tools/check_ground.js` looks at the ground from straight above for faults that show on grass and along pavements: a crack of a few centimetres between two surfaces with the sky showing through, paving that is half see-through, paving that stops in a straight line where two squares meet, and a kerb that belongs to another part of the map than the one it lies in. The whole map takes about 20 minutes in one go, so run it in shares, such as `1/3`, `2/3` and `3/3` side by side. `--at 7500,4000,120` looks at one place, with the distance last. More places can follow. `--pictures folder` saves a picture of each fault: cracks are magenta, paving is orange, mapped surfaces are dark blue, and grass is green.
+
+Four rules keep those faults away, and new areas get them without extra work. Under every cell of the ground grid where surfaces meet lies a second floor 12 cm lower (`seams` in `index.html`), because the tables round corners to 10 cm. The shader for unmapped land draws paving fully or not at all, with a sharp edge. The map of how close the buildings are (`townMap` in `city/city.js`) takes in 70 m of the squares around, and is drawn again once those have loaded. A kerb is cut where it leaves its part of a square.
+
 Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
 
 ### Paragliding
@@ -564,7 +568,7 @@ The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing 
 * **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables, shoppers, guards and their rounds. A shop with no space behind it has a window only.
 * **Left out:** the lower ground level, toilets and service passages.
 
-To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`.
+To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`. Where the port and railway squares have their own ground, `tools/waterfront.py` leaves the harbour's plain yard, lanes and buildings out, so that no two lie on top of each other. Run it again after a change to those squares.
 
 ## Clifton, Camps Bay and Bakoven
 
