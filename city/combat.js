@@ -122,17 +122,19 @@ function grab(){
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y-o.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:V3(o.x-person.x,o.y+(h.up??gnd(h.x,h.z))-hero.y,o.z-person.z),last:null,swung:false})
  hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=1;h.tossed=true;h.hit=null;b.push=null;turn=h
  slow=.3;safeUntil=clock+TOSS.T+.3;hero.jolt=.8;impactSound('punch',4,h)}
-// R behind someone: both hands on the shoulders, and they are pulled over backwards to lie at the player's feet
+// R behind someone, in a fight or just out walking: a quick step up to them, then both hands on the shoulders, and they are pulled over backwards to lie at the player's feet
 const turned=()=>{
- let [lx,lz]=looking(),best=null,near=1.75
+ let [lx,lz]=looking(),best=null,near=2.5
  for(let h of people){if(h.rag||h.tossed||h.rest||h.baton||h.brawl&&(h.brawl.out||h.brawl.rise||h.brawl.act==='still'))continue
-  let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz),r=h.yaw??h.r;if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.7&&(dx*sin(r)+dz*cos(r))/d>.6&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<.5&&clearPath(person.x,person.z,h.x,h.z,.1,true)===1){near=d;best=h}}
- return best}
+  let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz),r=h.yaw??h.r;if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.75&&(dx*sin(r)+dz*cos(r))/d>.4&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<.5&&clearPath(person.x,person.z,h.x,h.z,.1,true)===1){near=d;best=h}}
+ // not past someone who is squaring up in front
+ return best&&fighting().some(h=>{let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);return h!==best&&!h.rag&&d<near&&(dx*lx+dz*lz)/d>.75})?null:best}
 const PULL={slam:.66,T:1.2}
 function pull(h){
  let b=involve(h,Math.random()<FIGHTS&&fighting().length<MOST),r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
- toss={t:0,h,back:true,side:1,yaw,pitch,by:Math.atan2(sin(r+PI-yaw),cos(r+PI-yaw)),facing:r,D:V3(-s,0,-c),last:null,
-  pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:[o.x,o.z],to:[person.x+s*1.12,person.z+c*1.12]}
+ let d=hypot(h.x-person.x,h.z-person.z),at=[person.x,person.z],X=h.x-s*1.05,Z=h.z-c*1.05,near=d>1.2&&!circleHit(X,Z,.28)&&clearPath(...at,X,Z,.25,true)===1?[X,Z]:at
+ toss={t:0,h,back:true,at,near,side:1,yaw,pitch,by:Math.atan2(sin(r+PI-yaw),cos(r+PI-yaw)),facing:r,D:V3(-s,0,-c),last:null,
+  pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:[o.x,o.z],to:[near[0]+s*1.12,near[1]+c*1.12]}
  hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=0;b.wait=0;b.reel=null;b.lay=null;h.tossed=true;h.hit=null;b.push=null
  slow=.2;safeUntil=clock+PULL.T+.2;hero.jolt=.6;impactSound('punch',3,h)}
 function pulled(h,dt){
@@ -152,7 +154,7 @@ function pulled(h,dt){
 function pullStep(dt){
  let k=toss,h=k.h;k.t+=dt
  if(!walk||!k.done&&(h.rag||h.brawl?.act!=='tossed')){endToss();return}
- vx=vz=0;let t=k.t
+ vx=vz=0;let t=k.t,q=smooth(t/.15);if(k.near!==k.at&&t<.3){person.x=k.at[0]+(k.near[0]-k.at[0])*q;person.z=k.at[1]+(k.near[1]-k.at[1])*q}
  yaw=k.yaw+k.by*smooth(t/.2);pitch=k.pitch+(through([[0,k.pitch],[.2,-.12],[.5,-.75],[.72,-1],[1.2,-.45]],t)-k.pitch)*smooth(t/.15)
  hero.dip=through([[0,0],[.35,.1],[.66,.34],[1.2,0]],t);hero.roll=through([[0,0],[.35,.05],[.66,-.05],[1.2,0]],t)
  if(!k.done&&t>=PULL.slam){
@@ -197,7 +199,7 @@ function gripAt(t){
 function throwStep(dt){
  if(toss.back)return pullStep(dt)
  let k=toss,h=k.h;k.t+=dt
- if(!h){if(k.t>TOSS.miss)toss=null;return}
+ if(!h){let o=k.t<.35&&turned();if(o)pull(o);else if(k.t>TOSS.miss)toss=null;return} // pressed a moment early still counts from behind
  if(!walk||!k.done&&(h.rag||h.brawl?.act!=='tossed')){endToss();return}
  vx=vz=0;let t=k.t,q=smooth((t-TOSS.hold)/(TOSS.turned-TOSS.hold))
  yaw=k.yaw+k.by*q;pitch=k.pitch+(through([[0,k.pitch],[.3,-.12],[.5,-.16],[.68,-.1],[.84,-.62],[1.02,-.86],[1.42,-.3]],t)-k.pitch)*smooth(t/.2)
@@ -467,7 +469,7 @@ function draw(dt,elapsed){
  let red=walk?clamp((1-health)*.95+flash*.35,0,1):0,dark=out?smooth((out.t-.35)/.6)*(1-smooth((out.t-1.5)/.6)):0
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?'Knocked out':''}
- let soon=walk&&!out&&!toss&&(catchable()?'R　Throw':!kick&&hero.grounded&&!hero.slide&&turned()?.brawl?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
+ let soon=walk&&!out&&!toss&&(catchable()?'R　Throw':!kick&&hero.grounded&&!hero.slide&&turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=n=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;if(health<=0){health=0;out={t:0,done:false};kick=null;if(toss)endToss();keys={}}}
