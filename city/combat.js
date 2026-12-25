@@ -287,7 +287,7 @@ function tempo(elapsed){if(slow<=0)return 1;slow-=elapsed;return .3}
 document.head.insertAdjacentHTML('beforeend',`<style>
 #hurt9,#dark9{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt9{z-index:3;background:radial-gradient(ellipse at center,transparent 42%,#a5150bb0 100%)}
 #dark9{z-index:8;background:#0b1114;display:flex;align-items:center;justify-content:center;font:italic 900 34px Arial}
-#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#ff7743;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden]{display:none}</style>`)
+#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden]{display:none}</style>`)
 document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="dark9" role="status"></div><div id="catch9" hidden>R　Catch</div>')
 const [hurtBox,darkBox,catchBox]=['hurt9','dark9','catch9'].map(k=>document.getElementById(k))
 let shownHurt=0,shownDark=0
