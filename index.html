@@ -675,7 +675,7 @@ const townTex=new T.CanvasTexture(townCanvas);townTex.flipY=false;townTex.anisot
 const townUniform={townMap:{value:townTex},townBox:{value:new T.Vector3(TM.x,TM.z,TM.s)},clockT:{value:0}}
 const TOWN=`uniform sampler2D townMap;uniform vec3 townBox;uniform float clockT;vec3 town(vec2 p){return texture2D(townMap,(p-townBox.xy)/townBox.z).rgb;}\n`
 const PIN='varying vec3 vAt;\n',PINV='#include <begin_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;'
-let water=horizontal([...C,...CITY.land.coast,[-1500,9500],[-8000,9500],[-8000,-8500],[8500,-8500]],0x0d3f52,-.42-SHORE)
+let water=horizontal([...C,...CITY.land.coast,[-1500,9500],[-8000,9500],[-8000,-8500],[8500,-8500]],0x0d3f52,-.42-SHORE);water.userData.solid=false
 water.castShadow=false
 Object.assign(water.material,{metalness:0,roughness:.1,envMapIntensity:1.15,side:T.FrontSide})
 // Open water mirrors a daytime sky, so daylight() turns the reflection down after dark: [material, strength by day]
@@ -1508,7 +1508,7 @@ for(let t of [[a,b,c],[a,c,d]]){
 let h=t[0][1],slope=Math.max(...t.map(q=>q[1]))-Math.min(...t.map(q=>q[1]))
 let col=new T.Color(built_?0x86806f:slope>27?0x7a6d5f:h>170?0x545c34:h>60?0x565b33:0x5d5c40).multiplyScalar(.78+rand()*.22)
 for(let v of t){terrain.push(...v);tint.push(...col.toArray())}}}
-let hills=mesh(terrain,tint);hills.castShadow=false;hills.receiveShadow=false
+let hills=mesh(terrain,tint);hills.castShadow=hills.receiveShadow=hills.userData.solid=false
 hills.material.onBeforeCompile=s=>{s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV);s.fragmentShader=PIN+NOISE+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat sc=fbm(vAt.xz*.03);diffuseColor.rgb*=.62+.75*fbm(vAt.xz*.011);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.045,.02),smoothstep(.5,.68,sc)*.6);')}
 </script><script>CITY.loaded(41)
 // ---------------------------------------------------------------- Lion's Head, drawn from the table above
@@ -2032,6 +2032,11 @@ return{swings,spinners,playSites}})()
  skin(.6,lip,.6,i=>lip(i)-3,seam);skin(.6,i=>lip(i)-3,.9,i=>top(i)-9,deep)
  for(let [a,y,b,h] of [[.48,1.5,.62,10],[.62,13,.74,22],[.72,24,.86,33]]){for(let j=0;j<8;j++){let t=j/8,u=(j+1)/8;skin(a+(b-a)*t,y+(h-y)*t,a+(b-a)*u,y+(h-y)*u,j%2?stand:C3(0x8d9498),true)}skin(b,h,b,h+3,deep)}
  skin(.48,-4,.48,1.5,deep)
+ // round columns carry the lower edge of the skin. On foot they are also the way up to it
+ for(let i=1;i<n;i+=2){
+  let [x,,z]=ring(.93,i,0),d=hypot(x-cx,z-cz),r=.45,X=x-(x-cx)/d*.4,Z=z-(z-cz)/d*.4,y0=Math.min(base,gnd(X,Z))-1
+  for(let k=0;k<8;k++){let [a,b]=[k,k+1].map(q=>q*PI/4),q=[[a,y0],[b,y0],[b,base+7],[a,base+7]];for(let j of [0,1,2,0,2,3]){let [t,y]=q[j];v.push(X+r*sin(t),y,Z+r*cos(t));c.push(pale.r,pale.g,pale.b);nr.push(sin(a+PI/8),0,cos(a+PI/8))}}
+  furniture.push([X,Z,X,Z,r,false])}
  let o=mesh(v,c);o.geometry.setAttribute('normal',new T.Float32BufferAttribute(nr,3));o.material.emissive=C3(0x20262a);o.userData.still=true
  // The Golf meets the base wall. On foot the actual triangles support ledges and stands.
  o.userData.stadium=true
@@ -2404,7 +2409,7 @@ return 1}
 function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=4&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
 // Shrubs and stones on the open slopes. A few hundred stand around the player and move along with them.
 const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),1500],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),360]].map(([g,m,n])=>{
- let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));S.add(o);return o})}
+ let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
 const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)
 function plantScrub(x,z){
  let q=scrub,i0=Math.round(x/q.size),j0=Math.round(z/q.size),key=i0+','+j0;if(key===q.cell)return
@@ -2449,7 +2454,7 @@ const reachOf=()=>LEVELS[quality].view
 // The player, on foot and at the wheel
 const HERO={skin:0xa9714f,nail:0xc99a80,hair:0x1c1614,top:0x3c4043,wrap:0xe36539}
 // The rig stands the finished car on the slope in one piece. Inside it the car drives on the flat.
-const rig=new T.Group(),car=new T.Group(),hull=new T.Group();rig.matrixAutoUpdate=false;S.add(rig);rig.add(car);car.add(hull)
+const rig=new T.Group(),car=new T.Group(),hull=new T.Group();rig.matrixAutoUpdate=false;rig.userData.solid=false;S.add(rig);rig.add(car);car.add(hull)
 const lamps=[],wheels=[],driver=new T.Group(),helm=new T.Group(),WHEEL=.292,AXLES=[-1.19,1.21]
 const unit=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),span=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n),ease=t=>(t=clamp(t,0,1),t*t*(3-2*t))
@@ -2997,7 +3002,7 @@ for(let o of standing)standFleet(o)
   let room=standing.filter(o=>o.kind===kind).length+400,levels=[0,1,2].map(level=>{
    let {bins}=fleetCar(d,level),made=[],add=(g,m)=>{
     let o=new T.InstancedMesh(g,m,room);o.instanceMatrix=made[0]?.instanceMatrix||o.instanceMatrix;o.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    o.receiveShadow=true;o.castShadow=!made.length;o.frustumCulled=false;o.userData.still=true;o.count=0;S.add(o);made.push(o);return o}
+    o.receiveShadow=true;o.castShadow=!made.length;o.frustumCulled=false;o.userData.still=true;o.userData.solid=false;o.count=0;S.add(o);made.push(o);return o}
    let body=add(fleetMesh(bins,level,false),fleetPaint((level>1?near:far).clone(),d.wheel));body.instanceColor=new T.InstancedBufferAttribute(new Float32Array(room*3),3).setUsage(T.DynamicDrawUsage)
    body.geometry.setAttribute('run',new T.InstancedBufferAttribute(new Float32Array(room*4),4).setUsage(T.DynamicDrawUsage));body.geometry.setAttribute('tag',new T.InstancedBufferAttribute(new Float32Array(room),1).setUsage(T.DynamicDrawUsage))
    // only the cars around you are close enough to throw a shadow that shows
@@ -3163,7 +3168,7 @@ async function loadFolk(){
    put('position',3,true,(v,i)=>v/65535*2.2-(i%3===1?.1:1));put('normal',3,false,v=>(v>127?v-256:v)/127);put('part',1,false);put('uv',2,true,v=>v/65535)
    put('boneAt',4,false);put('boneBy',4,false,v=>v/255);g.setIndex(new T.BufferAttribute(ints(1,m,true),1))
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
-   let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;S.add(mesh)
+   let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh)
    return mesh})
   makeFists(rest);folk[i]=rest}))
  folk.ready=true}
@@ -3935,36 +3940,74 @@ function addSolid(ax,ay,az,bx,by,bz,cx,cy,cz,at=-1){
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
   if(slim&&Math.abs(((i+.5)*SOLID-ax)*nx+((j+.5)*SOLID-az)*nz)/flat>SOLID*.75)continue
   let key=solidKey(i,j),c=q.cells.get(key);c?c.push(k):q.cells.set(key,[k])}}
+// Everything drawn is solid, whoever adds it and whenever, except what is listed here. To keep something else out of
+// it, set userData.solid=false on the mesh or on a group round it: things that move, and squares of the wider city,
+// which hand over their own parts through CITY.solidSources. tools/check_solid.js finds what was missed.
+const PATCH=48,known=new WeakMap() // big meshes are taken in patches this wide, in metres
+const soft=(g,m)=>!g.attributes.position?.array||g===palmBlade||foliageSet.has(g)|| // leaves
+ m.isMeshBasicMaterial||m.isShaderMaterial|| // light, sky and shade
+ m.polygonOffset||m.userData.kind!==undefined // paint and paving on the ground, and the ground
+function drawnThings(o,out){
+ if(o.userData.solid===false)return out
+ for(let c of o.children)drawnThings(c,out)
+ if(!o.isMesh||o.isSkinnedMesh)return out
+ let s=known.get(o)
+ if(s===undefined){
+  s=null;let g=o.geometry
+  if(!soft(g,[o.material].flat()[0])){
+   o.updateWorldMatrix(true,false);if(!g.boundingSphere)g.computeBoundingSphere()
+   if(o.isInstancedMesh&&!o.boundingSphere)o.computeBoundingSphere()
+   let b=o.isInstancedMesh?o.boundingSphere:g.boundingSphere.clone().applyMatrix4(o.matrixWorld);s=[o,b.center.x,b.center.z,b.radius,null]}
+  known.set(o,s)}
+ if(s)out.push(s)
+ return out}
+// a wide mesh, cut into lists of triangles or instances that lie close together
+function patches(s){
+ let [o,,,r]=s,g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,many=o.isInstancedMesh,n=many?o.count:(ix?ix.length:a.length/3)/3
+ if(r<PATCH||n<(many?24:1500))return [s]
+ let e=o.matrixWorld.elements,m=new T.Matrix4(),by=new Map(),reach=many?g.boundingSphere.radius+g.boundingSphere.center.length():0
+ let put=(i,x0,x1,z0,z1)=>{
+  let k=Math.floor((x0+x1)/2/PATCH)+','+Math.floor((z0+z1)/2/PATCH),q=by.get(k);if(!q)by.set(k,q={list:[],x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})
+  q.list.push(i);q.x0=Math.min(q.x0,x0);q.x1=Math.max(q.x1,x1);q.z0=Math.min(q.z0,z0);q.z1=Math.max(q.z1,z1)}
+ for(let i=0;i<n;i++){
+  if(many){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);let d=reach*m.getMaxScaleOnAxis(),x=m.elements[12],z=m.elements[14];put(i,x-d,x+d,z-d,z+d);continue}
+  let X=[],Z=[];for(let k=0;k<3;k++){let v=(ix?ix[i*3+k]:i*3+k)*3,x=a[v],y=a[v+1],z=a[v+2];X.push(e[0]*x+e[4]*y+e[8]*z+e[12]);Z.push(e[2]*x+e[6]*y+e[10]*z+e[14])}
+  put(i,Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z))}
+ return [...by.values()].map(q=>[{mesh:o,list:q.list},(q.x0+q.x1)/2,(q.z0+q.z1)/2,hypot(q.x1-q.x0,q.z1-q.z0)/2])}
+let looked=-1e9
 function solidSources(){
- let list=[]
- for(let [o] of cells.meshes){let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- for(let o of standing)list.push([o,o.x,o.z,2.7])
- for(let [o] of sectors){let g=o.geometry;if(g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat||o.userData.stadium)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- return list}
+ let now=performance.now();if(solids.waiting&&now-looked<500)return solids.waiting
+ looked=now
+ return solids.waiting=[...standing.filter(o=>!o.town).map(o=>[o,o.x,o.z,2.7]),...S.children.flatMap(o=>drawnThings(o,[]))]}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
  if(o.kind){let from=solids.n;fleetSolid(o,addSolid);o.hard=[from,solids.n];return}
- let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3
- let [from,to]=o.part||[0,o.isInstancedMesh?o.count:n] // the wider city offers its big meshes a few buildings at a time
- let still=o.userData.still // stands at its own height already
- if(still&&!o.isInstancedMesh){for(let i=from;i<to;i+=3){let [u,v,w]=[at(i),at(i+1),at(i+2)];addSolid(a[u],a[u+1],a[u+2],a[v],a[v+1],a[v+2],a[w],a[w+1],a[w+2])}return}
- // everything else is lifted by the land, vertex by vertex, just as the shader does it
- let e=new T.Matrix4().elements,m=new T.Matrix4(),t=new Float32Array(a.length)
- for(let k=o.isInstancedMesh?from:0;k<(o.isInstancedMesh?to:1);k++){
-  if(o.isInstancedMesh){o.getMatrixAt(k,m);e=m.elements}
+ // the wider city offers its big meshes a few buildings at a time, as a range. Others come as a list
+ let list=o.list;if(list)o=o.mesh
+ let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3,many=o.isInstancedMesh
+ let [from,to]=o.part||[0,many?o.count:n],still=o.userData.still // stands at its own height already
+ let base=o.matrixWorld,m=new T.Matrix4(),t=new Float32Array(a.length)
+ // the corners where they are drawn. What does not stand at its own height is lifted by the land, just as the shader does it
+ let place=(e,only)=>{
   // an instance is lowered as one piece by the spot it stands on, the reef has its depth built in
-  let low=o.material.userData?.shore==='baked'?0:o.isInstancedMesh?sunkAt(e[12],e[14]):null
-  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
-  for(let i=0;i<n;i+=3){let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}}}
+  let low=o.material.userData?.shore==='baked'?0:many?sunkAt(e[12],e[14]):null
+  let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
+  if(only)only(one);else for(let i=0;i<a.length;i+=3)one(i)}
+ let add=i=>{let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}
+ if(many){
+  let one=k=>{o.getMatrixAt(k,m);if(base)m.premultiply(base);place(m.elements);for(let i=0;i<n;i+=3)add(i)}
+  if(list)list.forEach(one);else for(let k=from;k<to;k++)one(k);return}
+ if(base)m.copy(base)
+ let each3=f=>{if(list)for(let i of list)f(i*3);else for(let i=from;i<to;i+=3)f(i)}
+ place(m.elements,one=>each3(i=>{one(at(i));one(at(i+1));one(at(i+2))}));each3(add)}
 // all: everything within reach now. Otherwise one source per frame, further ahead.
 function harden(x,z,all){
  if(mall?.on)return
- solids.waiting??=solidSources()
  if(solids.n>6e5){solids.n=0;solids.cells.clear();solids.done.clear();all=true} // a long walk: start again from what is here
- let next=null,best=all?14:60
- for(let s of [...solids.waiting,...(CITY.solidSources?.(x,z)||[])]){if(solids.done.has(s[0])||s[0].active===false)continue
+ let next=null,best=all?14:60,near=[]
+ for(let s of solidSources()){if(hypot(s[1]-x,s[2]-z)-s[3]>best)continue;if(s.length<5)near.push(s);else for(let p of s[4]??=patches(s))near.push(p)}
+ for(let s of [...near,...(CITY.solidSources?.(x,z)||[])]){if(solids.done.has(s[0])||s[0].active===false)continue
   let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
   if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
  if(next){solids.done.add(next);hardenSource(next)}}
@@ -3999,6 +4042,8 @@ function parkSolid(){
  for(let j=0;j<G_Z-1;j++)for(let i=0;i<G_X-1;i++){if(!full(i,j))continue
   let h=(u,v)=>P(u,v,top[v*G_X+u]),A=h(i,j),E=h(i+1,j),F=h(i+1,j+1),G=h(i,j+1);tri(A,E,F);tri(A,F,G)
   for(let [di,dj,p,q] of [[-1,0,[i,j],[i,j+1]],[1,0,[i+1,j],[i+1,j+1]],[0,-1,[i,j],[i+1,j]],[0,1,[i,j+1],[i+1,j+1]]])if(!full(i+di,j+dj)){let a=h(...p),b=h(...q);tri(a,b,P(...q,.1));tri(a,P(...q,.1),P(...p,.1))}}}
+// Things that move by themselves and can be climbed: {x,z,r,solids()}, where solids() gives [nine numbers, steepness] each
+const movers=[]
 // visits each triangle near a box on the ground once: f(vertices, offset, steepness)
 function nearSolids(x0,z0,x1,z1,f){
  let q=solids,tick=++q.tick
@@ -4006,6 +4051,7 @@ function nearSolids(x0,z0,x1,z1,f){
   let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
+ for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
  if(traffic9.checked)for(let o of nearbyCars)if(o.matrix&&x1>o.x-2.9&&x0<o.x+2.9&&z1>o.z-2.9&&z0<o.z+2.9)for(let [v,u] of trafficSolid(o))f(v,0,u)}
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
@@ -4105,7 +4151,8 @@ function findLedge(dx,dz,far,lo,hi){
   if(s!==null&&(!now||now[0]>s+.33)){
    let top=y+h-.06;for(let c of cut)for(let i of [0,2])if(Math.abs(c[i]-s)<.08&&c[i+1]>top&&c[i+1]<=y+h+.02)top=c[i+1]
    let X=x+dx*(s+.36),Z=z+dz*(s+.36),floor=floorAt(X,Z,top+.42),feet=Math.max(top,floor)
-   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.max(y+1.3,y+h),feet+1.45,.16))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
+   // the last test starts below the edge: where a wall meets a ceiling there is no way up between them
+   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.min(Math.max(y+1.3,y+h),top-.15),feet+1.45,.16))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
   last=now}
  return null}
 function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
@@ -4125,7 +4172,7 @@ function pullUp(l,dx,dz){
 function swingOut(){
  let w=hero.wall,{x,z}=person,y=hero.y,lip=y+TALL
  for(let h=1.2;h<2.6;h+=.06)if(!roomFor(x,z,y+h,y+h+.07,.16)){lip=y+h;break}
- for(let b=.2;b<3.5;b+=.1){
+ for(let b=.2;b<12;b+=b<3.5?.1:.3){ // the stadium's skin hangs ten metres out
   let X=x+w.nx*b,Z=z+w.nz*b;if(offMap(X,Z))return false
   if(!roomFor(X,Z,y+.3,lip+1,.26))continue
   let cut=slice(X,Z,-w.nx,-w.nz,.9),hit=null;for(let h=lip-.2;h<lip+1.2&&!hit;h+=.05)hit=firstAt(cut,h)
@@ -4358,7 +4405,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
  for(let i of [0,1]){
   let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
   let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
-  for(let m of [o.hand,o.fore]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
+  for(let m of [o.hand,o.fore]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=m.userData.solid=false;S.add(m)}
   hands.push(o)}}
 // Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
 const PUNCH=.36,REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
@@ -4635,9 +4682,10 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
+return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
- solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r)},
+ solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
+  first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
@@ -4818,7 +4866,7 @@ const tartan=new T.CanvasTexture(cloth);tartan.colorSpace=T.SRGBColorSpace;tarta
 const rug=new T.PlaneGeometry(1,1,10,10);rug.rotateX(-PI/2);{let p=rug.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i),edge=Math.max(Math.abs(x),Math.abs(z))>.49;p.setXYZ(i,x+(edge?.012*sin(z*23):0),edge?0:.35+.3*sin(x*17+z*9)+.3*sin(z*21-x*6),z+(edge?.012*sin(x*19):0))}rug.computeVertexNormals()}
 const shade8=new T.ConeGeometry(1,.42,8,1,true),plain=new T.MeshStandardMaterial({roughness:.75,side:T.DoubleSide,envMapIntensity:.6})
 const kinds={cube:[cube,plain,900],can:[cyl,plain,500],ball:[new T.SphereGeometry(.5,14,10),plain,200],rug:[rug,new T.MeshStandardMaterial({map:tartan,roughness:.95,side:T.DoubleSide,envMapIntensity:.4}),90],cone:[shade8,plain,40],tyre:[new T.TorusGeometry(.29,.095,7,16),plain,40]}
-for(let k in kinds){let [g,m,n]=kinds[k],o=new T.InstancedMesh(g,m,n);o.castShadow=k!=='rug';o.receiveShadow=true;o.frustumCulled=false;o.count=0;o.setColorAt(0,new T.Color());S.add(o);kinds[k]={o,n,i:0}}
+for(let k in kinds){let [g,m,n]=kinds[k],o=new T.InstancedMesh(g,m,n);o.castShadow=k!=='rug';o.receiveShadow=true;o.frustumCulled=o.userData.solid=false;o.count=0;o.setColorAt(0,new T.Color());S.add(o);kinds[k]={o,n,i:0}}
 const M=new T.Matrix4(),N=new T.Matrix4(),K=new Map(),tone=c=>{if(!K.has(c))K.set(c,new T.Color(c));return K.get(c)}
 function put(kind,m,c){let k=kinds[kind];if(k.i<k.n){k.o.setMatrixAt(k.i,m);k.o.setColorAt(k.i++,tone(c))}}
 // piece: shape, colour, middle x y z, size x y z, turn about x y z

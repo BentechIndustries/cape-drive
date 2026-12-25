@@ -23,7 +23,7 @@ function smokeKit(){
  part(.0044,0,.024,new T.MeshStandardMaterial({color:0xc98a4b,roughness:.9}));part(.0042,.024,.076,new T.MeshStandardMaterial({color:0xf4f1ea,roughness:.9}))
  let ember=part(.0043,.076,.081,new T.MeshBasicMaterial({color:0xff5a1c})).material
  let puffs=Array.from({length:26},()=>{let o=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,opacity:0}));o.visible=false;o.userData={age:1,life:1,go:new T.Vector3()};cloud.add(o);return o})
- cigarette.visible=cloud.visible=false;S.add(cigarette,cloud);handheld.push(cigarette,cloud)
+ cigarette.visible=cloud.visible=cigarette.userData.solid=false;S.add(cigarette,cloud);handheld.push(cigarette,cloud)
  return {cigarette,cloud,ember,puffs,tip:new T.Vector3(),mouth:new T.Vector3(),ahead:new T.Vector3(),wisp:0,breath:0}}
 function puff(from,go,life,size,grow,thick){let o=smoke.puffs.find(o=>!o.visible);if(!o)return;o.position.copy(from);o.userData={age:0,life,size,grow,thick,go:go.clone()};o.material.rotation=Math.random()*6;o.visible=true}
 function drift(dt){
@@ -92,7 +92,7 @@ function heavier(from){
    n.fromBufferAttribute(N,i).applyMatrix3(J).normalize();P.setXYZ(i,o.x,o.y,o.z);N.setXYZ(i,n.x,n.y,n.z)}
   g.setAttribute('position',P);g.setAttribute('normal',N)
   let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
-  let mesh=new T.InstancedMesh(g,m.material,FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;S.add(mesh);return mesh})
+  let mesh=new T.InstancedMesh(g,m.material,FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})
  return b}
 const smoothUp=v=>{v=clamp(v/.12,0,1);return v*v*(3-2*v)}
 const strolling={
