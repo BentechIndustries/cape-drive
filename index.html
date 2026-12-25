@@ -4803,7 +4803,7 @@ const edgeOfMap=[]
 let clearX=NaN,clearZ=NaN
 function offMap(x,z,r=.3){
  if(mall?.on)return !mall.inside(x,z)
- if(CITY.landing?.(x,z))return false
+ if(CITY.landing?.(x,z)||CITY.crane?.above(x,z))return false
  if(r<=1&&(x-clearX)**2+(z-clearZ)**2<1)return false
  if(!inside(x,z,bounds)||pools.some(p=>inside(x,z,p)))return true
  let clear=true
