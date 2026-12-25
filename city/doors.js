@@ -9,11 +9,14 @@ const NAMES=['position','normal','color','uv','look','hub'],SIZES=[3,3,3,2,4,1],
 const STAYS=/^(cloth|dash|helm|shirt|skin|hair|tyre|alloy|head|tail|plate|lens)/ // finishes that are never part of a door
 const THICK=.075,FRAME=.035 // how deep a door is, and the frame of its window
 const plans=new Map(),kept=new Map()
+// a car with a model of its own that knows its doors, such as city/supercar.js: plan, moved and build with {open} or {door}
+const own=kind=>CITY[kind]?.moved&&CITY[kind]
 const line=(a,b,n)=>span(0,1,n).map(t=>mixed(a,b,t))
 
 // ---------------------------------------------------------------- where the door is. Points are [z, y] on the side of the car
 function plan(kind,side){
  let key=kind+side;if(plans.has(key))return plans.get(key)
+ if(own(kind)){let q=own(kind).plan(side);plans.set(key,q);return q}
  let d=FLEET[kind],{wall,sideAt,flank,ends,H,arch}=fleetCar(d,0),rail=through(d.rail),slide=kind==='taxi'&&side>0,sill=d.side[0][0]+.1,belt=d.belt,r=arch+.02
  let z0=slide?d.posts[0][0]:d.brow?d.cowl-.06:d.cowl+.2,rear=slide?d.posts[1]:d.posts[0],z1=rear?rear[0]:ends(0)[1]-.02
  let foot=z=>Math.max(sill,...d.axles.map(c=>Math.abs(z-c)<r?d.wheel+Math.sqrt(r*r-(z-c)**2):0))
@@ -138,6 +141,10 @@ function model(kind,main,glass,room){
  let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,fleetGlass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
 function cut(kind,sides){
  let key=kind+sides;if(kept.has(key))return kept.get(key)
+ if(own(kind)){
+  let made=how=>{let {bins}=own(kind).build(2,how);return model(kind,fleetMesh(bins,2,false),fleetMesh(bins,2,true),FLEET[kind].only)}
+  for(let side of sides)if(!kept.has('door'+kind+side))kept.set('door'+kind+side,made({door:side}))
+  let body=made({open:sides});kept.set(key,body);return body}
  let near=fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null
  for(let side of sides){let p=plan(kind,side);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
   if(!kept.has('door'+kind+side))kept.set('door'+kind+side,model(kind,geometry(doors.at(-2),doorTrim(p)),geometry(doors.at(-1)),12))}
@@ -146,16 +153,20 @@ function cut(kind,sides){
  for(let [name,start,count] of parts)if(name==='cloth'||name==='dash')for(let i=start;i<start+count;i++)lit.add(index[i])
  for(let i of lit)if(C[i*3]>.0055&&data[0][i*3+1]>sill+.05&&data[0][i*3+2]<back)for(let j=0;j<3;j++)C[i*3+j]*=2.6
  let g=geometry(shapes[0],inside(kind,sides)),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
-const swing=new T.Matrix4(),turn=new T.Matrix4(),base=new T.Matrix4()
+const swing=new T.Matrix4(),turn=new T.Matrix4(),back=new T.Matrix4(),base=new T.Matrix4()
+// how far a door has moved in the space of its car, for whatever goes along with it. k runs from 0 to 1
+function moved(kind,side,k,to){
+ if(own(kind))return own(kind).moved(side,smooth(k),to)
+ let {hinge:[x,z],slide}=plan(kind,side);k=smooth(k)
+ if(slide)return to.makeTranslation(-side*.1*smooth(k*4),0,1.05*k) // out first, then back along the side
+ return to.makeTranslation(x,0,z).multiply(turn.makeRotationY(-side*1.2*k)).multiply(back.makeTranslation(-x,0,-z))}
 function show(o,put){ // called by showFleet for a car with open doors
  put(cut(o.kind,o.open.map(q=>q.side).sort().join()==='-1,1'?[1,-1]:[o.open[0].side]),o)
  for(let q of o.open){
-  let {hinge:[x,z],slide}=plan(o.kind,q.side),k=smooth(q.k);base.fromArray(o.matrix)
-  if(slide)base.multiply(swing.makeTranslation(-q.side*.1*smooth(k*4),0,1.05*k)) // out first, then back along the side
-  else base.multiply(swing.makeTranslation(x,0,z)).multiply(turn.makeRotationY(-q.side*1.2*k)).multiply(swing.makeTranslation(-x,0,-z))
+  base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing))
   q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=o.dents;put(kept.get('door'+o.kind+q.side),q.car)}}
 // Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
 const ahead=[]
 function ready(o,side){ahead.push([o.kind,[side]]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1]])}
 function step(){let next=ahead.shift();if(next)cut(...next)}
-return {show,cut,ready,step}})()
+return {show,cut,ready,step,plan,moved}})()
