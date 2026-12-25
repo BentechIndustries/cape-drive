@@ -18,7 +18,7 @@ function out(back){
  if(walk)return !back&&!!hero.tuck?.wild
  let speed=hypot(carVX,carVZ);if(speed<FAST||measured<FAST)return false
  let X,Z,side=0
- as(ride.y,()=>{for(let s of [1.75,-1.75,1.4,-1.4]){ // the driver's door first, on the right
+ as(ride.y,()=>{for(let s of [.86,-.86,.51,-.51].map(d=>d+Math.sign(d)*ours.half[0])){ // the driver's door first, on the right
   X=pos.x+s*cos(a);Z=pos.z-s*sin(a)
   if(onfoot.inBounds(X,Z)&&freeWalk(X,Z)&&clearPath(pos.x,pos.z,X,Z,.16)===1){side=Math.sign(s);break}}})
  if(!side)return true // no room on either side, so they stay in
@@ -107,7 +107,8 @@ function struck(q){
 // for the first moment the eye is still on its way out of the car
 function camera(){
  if(!walk||since>=.2)return
- seat.set(.34,1.2,.2).applyQuaternion(ride.q);seat.x+=pos.x;seat.y+=ride.h;seat.z+=pos.z
+ if(ours.seat)seat.copy(ours.seat);else seat.set(.34,1.2,.2)
+ seat.applyQuaternion(ride.q);seat.x+=pos.x;seat.y+=ride.h;seat.z+=pos.z
  cam.position.lerpVectors(seat,cam.position,smooth(since/.2))}
 
 // ---------------------------------------------------------------- the empty car
@@ -126,5 +127,5 @@ function step(dt){
  if(Math.abs(was)>3&&v*was<=0)impactSound('car',Math.abs(was),pos)
  let still=Math.abs(v)<.15;if(still)CITY.carjack.halt();else CITY.carjack.solid()
  if(still)done()}
-const api={out,fall,tumble,camera,coast,step,speed:0,get rolling(){return !!rolling}}
+const api={out,fall,tumble,camera,coast,step,speed:0,stop(){if(rolling){rolling=null;api.speed=0;CITY.carjack.halt()}},get rolling(){return !!rolling}}
 return api})()

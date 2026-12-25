@@ -1,10 +1,10 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// Landmarks of the southern suburbs, modelled by hand from aerial pictures: the cricket ground and the rugby stadium in
-// Newlands, and Mostert's Mill. The university's upper campus is in city/uct.js.
+// Landmarks of the southern suburbs, modelled by hand from aerial pictures: the rugby stadium in Newlands
+// and Mostert's Mill. The cricket ground is in city/newlands-cricket.js. The university's upper campus is in city/uct.js.
 // Loaded after city/south.js. The mapped outlines of the stands and the mill are replaced when their squares arrive, so
 // the tables can be made again by tools/city.py without losing anything here.
 {
-const CONCRETE=0xb9b5aa,GREENROOF=0x7d9a84,CREAMWALL=0xe5dcc6
+const CONCRETE=0xb9b5aa,CREAMWALL=0xe5dcc6
 const solidKind=(type=8)=>[type,.3,0,0]
 // a flat face through its corners, facing the side that `out` points to, or both sides without it
 function face(s,q,col,out,type){
@@ -63,15 +63,6 @@ function stand({at,n,field,depth,tiers,roof,seat,roofCol,wall=CREAMWALL}){
 const outline=(at,n,depth)=>[...Array.from({length:n+1},(_,i)=>at(i/n,0)),...Array.from({length:n+1},(_,i)=>at(1-i/n,depth))].map(q=>q.map(v=>Math.round(v*10)/10))
 const row=(floors,paint,name,ring,draw)=>{let a=0;ring.forEach((q,i)=>{let r=ring[(i+1)%ring.length];a+=q[0]*r[1]-r[0]*q[1]});let b=[floors,Math.round(Math.abs(a/2)),ring,name,999,'local'];b.paint=paint;b.draw=draw;return b}
 
-// the cricket ground: stands round an oval, by the angle they cover, clockwise from east as seen from above
-const OVAL=[7753,6396,73,75],arc=(a0,a1)=>(t,d)=>{let a=(a0+(a1-a0)*t)*Math.PI/180;return [OVAL[0]+(OVAL[2]+d)*Math.cos(a),OVAL[1]+(OVAL[3]+d)*Math.sin(a)]}
-const CRICKET=[
- {name:'North Stand',a:[-36,14],depth:29,tiers:[[0,13,1,6],[15,28,8.5,14]],roof:[13,31,17,15.5]},
- {name:"Members' Pavilion",a:[68,104],depth:24,tiers:[[0,10,1,5],[11,23,7,12.5]],roof:[7,26,15.5,14]},
- {name:"President's Pavilion",a:[106,157],depth:33,tiers:[[0,18,1,8.5],[20,32,10,15]],roof:[18,35,18,16.5]},
- {name:'Railway Stand',a:[158,213],depth:21,tiers:[[0,20.5,1,9]]},
- {name:'Kelvin Grove stand',a:[-116,-76],depth:20,tiers:[[0,9,1,4.5],[10,19.5,8,14]],roof:[3,21,19,17]},
- {name:'Pavilion',a:[-66,-41],depth:21,tiers:[[0,9,1,4.5],[10,20.5,8,14.5]],roof:[3,23,19,17.5]}]
 // the rugby stadium: a field with a stand on each side; u runs north along the field, v east across it
 const RUGBY=(u,v)=>[7661+.402*u+.916*v,6080-.916*u+.402*v],side=(a,b,out)=>(t,d)=>RUGBY(a[0]+(b[0]-a[0])*t+out[0]*d,a[1]+(b[1]-a[1])*t+out[1]*d)
 const STADIUM=[
@@ -81,12 +72,7 @@ const STADIUM=[
  {name:'North Stand',at:side([123,0],[121,82],[1,0]),depth:33,tiers:[[0,14,1,7],[15,32,12,24]],roof:[3,35,31,28],roofCol:0xc9bd9b}]
 const floor=(x,z)=>gnd(x,z)
 function stands(){
- return [...CRICKET.map(c=>{let n=Math.round((c.a[1]-c.a[0])/3.4),at=arc(...c.a);return row(4,CREAMWALL,'Newlands Cricket Ground',outline(at,n,c.depth),()=>stand({...c,at,n,field:floor(OVAL[0],OVAL[1]),seat:0xd8d9d4,roofCol:GREENROOF}))}),
-  ...STADIUM.map(c=>row(9,CREAMWALL,'Newlands Stadium',outline(c.at,1,c.depth),()=>stand({...c,n:18,field:floor(...RUGBY(56,39)),seat:0x8d7f74})))]}
-// two masts carry the floodlights on the railway side of the cricket ground
-// what beam() and box() draw is lifted by the ground on its own, so heights are from there
-const mast=(x,z)=>{let g=0,[u,v]=[OVAL[0]-x,OVAL[1]-z],l=Math.hypot(u,v);u/=l;v/=l;beam(0xc3c7c6,x,g-1,z,x,g+44,z,.9);for(let i=0;i<6;i++){let y=g+40+i*1.25;box(0xd9dcda,x+u*.5,y,z+v*.5,6.4,.12,.3,0,Math.atan2(u,v));for(let k=0;k<6;k++)box(0xf3f1e4,x+u*.8+(k-2.5)*1.05*v,y+.45,z+v*.8-(k-2.5)*1.05*u,.8,.7,.35,.35,Math.atan2(u,v))}furniture.push([x,z,x,z,.6,false])}
-
+ return STADIUM.map(c=>row(9,CREAMWALL,'Newlands Stadium',outline(c.at,1,c.depth),()=>stand({...c,n:18,field:floor(...RUGBY(56,39)),seat:0x8d7f74})))}
 // Mostert's Mill: a white tapering tower under a thatched cap, its sails to the south-east
 const MILL=[7501.5,4007]
 function mill(){
@@ -115,12 +101,11 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let clear=inside=>{for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!inside(r[0],r[1]))}
  let local=(x,z,r,fn)=>{if(mine(x,z))(data.local??=[]).push([x,z,r,fn])}
  let near=(x,z,r)=>x>i*500-r&&x<i*500+500+r&&z>j*500-r&&z<j*500+500+r
- if(near(OVAL[0],OVAL[1],250)){
-  let all=stands(),rings=all.map(b=>b[2]),sites=[[7745,6295],[7762,6485],[7693,6450],[7687,6362],[7814,6367],[7721,6049]]
+ if(near(7721,6049,150)){
+  let all=stands(),rings=all.map(b=>b[2]),sites=[[7721,6049]]
   data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !(b[1]>1000&&sites.some(q=>Math.hypot(q[0]-x,q[1]-z)<4))&&!(b[1]<1000&&rings.some(r=>CITY.in(x,z,[r])))})
-  clear((x,z)=>rings.some(r=>CITY.in(x,z,[r]))||Math.hypot((x-OVAL[0])/OVAL[2],(z-OVAL[1])/OVAL[3])<1.02)
-  for(let b of all)if(mine(...middle(b[2])))data.B.push(b)
-  local(7686,6325,8,()=>mast(7686,6325));local(7651,6418,8,()=>mast(7651,6418))}
+  clear((x,z)=>rings.some(r=>CITY.in(x,z,[r])))
+  for(let b of all)if(mine(...middle(b[2])))data.B.push(b)}
  if(near(...MILL,30)){
   let b=data.B.find(b=>b[3]==="Mostert's Mill");if(b){
    b.draw=mill

@@ -18,6 +18,7 @@ HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, 
 OX = 430                                           # the first column that city/land.js has
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
+EVEN = ('Tafelberg Road',)  # smaller roads that climb as evenly as those, along a steep slope
 # Open ground without streets where one can walk: Table Mountain and Devil's Peak, from Tafelberg Road to the far side of the top
 WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
                        (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
@@ -65,7 +66,7 @@ def streets(rows, near):
         if c not in city.DRIVE and not (c == 'service' and city.STREETY.search(x['name'])): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         for g, up in city.bridges(x):
-            if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link', x['name'], c), []).append(g)
+            if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link' or x['name'] in EVEN, x['name'], c), []).append(g)
     return [(k[0], l) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
 
 

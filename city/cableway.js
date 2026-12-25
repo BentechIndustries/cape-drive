@@ -83,7 +83,7 @@ function cabinShape(){
  let floor=sheet();for(let i=0;i<SIDES;i++){let [a,b]=ringAt(i-1,R-.03),[c,d]=ringAt(i,R-.03);quad4(floor,[0,0,0],[a,0,b],[c,0,d],[0,0,0],i%2?[.13,.14,.15]:[.17,.18,.19])}
  let doors=[1,-1].map(k=>{let s=sheet(),g=sheet();for(let i=0;i<SIDES;i++)if(gap(i)===k){let [a,b]=ringAt(i-1,R-.02),[d,e]=ringAt(i,R-.02);for(let [t,y0,y1,c] of [[s,-.05,1,WHITE],[g,1,2.12,[1,1,1]]]){quad4(t,[a,y0,b],[d,y0,e],[d,y1,e],[a,y1,b],c);quad4(t,[d,y0,e],[a,y0,b],[a,y1,b],[d,y1,e],c.map(v=>v*.8))}}return [s,g]})
  return {body,glass,floor,doors}}
-let built=null,clock=TRIP+STAY/2,shapes=null
+let built=null,line=null,clock=TRIP+STAY/2,shapes=null
 const ease=t=>{let e=.07;return t<e?t*t/(2*e*(1-e)):t>1-e?1-(1-t)*(1-t)/(2*e*(1-e)):(t-e/2)/(1-e)}
 // how far up the first cabin is, 0 to 1. The other one is as far down.
 const ofFirst=()=>{let u=clock%(2*TURN);return u<TRIP?ease(u/TRIP):u<TURN?1:u<TURN+TRIP?1-ease((u-TURN)/TRIP):0}
@@ -101,7 +101,7 @@ function build(){
   built.push(...list.filter(Boolean));o.rock=sheet();o.glass=sheet();o.plain=sheet();o.bars=[]}
  upper(o);house(o,CAFE,1060.9,1,ROCK,o.rock,3.6);house(o,SHOP,1060.8,1,ROCK);house(o,TERRACE,1060.4,1,ROCK,o.rock,2.8);finish();lower(o);finish()
  // the ropes: two to run on and one that pulls, for each cabin
- let n=48,p=[],line=new T.LineBasicMaterial({color:0x33383a,transparent:true,opacity:.75})
+ let n=48,p=[];line=new T.LineBasicMaterial({color:0x33383a,transparent:true,opacity:.75})
  for(let side of [-1,1])for(let [e,h] of [[-.45,HANG-.12],[.45,HANG-.12],[0,HANG-.4]])for(let i=0;i<n;i++)for(let k of [i,i+1]){let t=-.012+1.017*k/n,q=lineAt(t,side);p.push(q.x+e,q.y+h,q.z)}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));let ropes=new T.LineSegments(g,line);g.computeBoundingSphere();ropes.userData={still:true,solid:false};S.add(ropes);built.push(ropes)
  for(let c of cabins){
@@ -120,8 +120,11 @@ function move(dt,x,z){
   B.makeRotationY(c.r).setPosition(q.x,q.y,q.z);B.toArray(c.matrix)
   c.o.position.set(q.x,q.y,q.z);c.floor.rotation.y=c.r;c.doors.forEach((d,i)=>{for(let m of d)m.visible=c.at!==(i?0:1)});c.o.visible=hypot(q.x-x,q.z-z)<4000
   if(walk&&hypot(q.x-person.x,q.z-person.z)<45)onfoot.trains.push(c)}
+ // a line is never thinner than a dot of the screen, so from the city the ropes fade instead
+ {let k=clamp((z-LOW.z)/SPAN,0,1),d=hypot(x-1667,z-LOW.z-k*SPAN);line.opacity=clamp(330/(d+1),.05,.8)}
  for(let g of gates)g.m.visible=g.c.at!==g.end}
 let step=CITY.trainStep;CITY.trainStep=(dt,x,z)=>{step(dt,x,z);move(Math.min(dt,.12),x,z)}
+{let distance=CITY.distance;CITY.distance=(x,z)=>{if(!built)move(0,x,z);distance(x,z)}} // while the game stands still, such as on the loading screen
 CITY.cableway={cabins,set:t=>clock=t,move} // for tests: 0 is the first cabin setting out from below
 
 // the blocks the map would put there, and anything that grows in the way

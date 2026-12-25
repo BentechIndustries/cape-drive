@@ -60,13 +60,13 @@ const sandstone=(()=>{
  for(let i=0;i<5200;i++){g.fillStyle=R()<.55?'rgba(60,58,52,.2)':'rgba(235,230,216,.2)';let w=n/512*(1+R()*2);g.fillRect(R()*n,R()*n,w,w)}
  for(let i=0;i<9;i++){let x=R()*n,y=R()*n,a=R()*6.28,p=[[x,y]];for(let j=0;j<14;j++){a+=(R()-.5)*.9;x+=n*.035*cos(a);y+=n*.035*sin(a);p.push([x,y])}
   for(let [w,c] of [[n/130,'rgba(205,200,186,.3)'],[n/300,'rgba(42,40,36,.75)']]){g.lineWidth=w;g.strokeStyle=c;for(let u of [-n,0,n])for(let v of [-n,0,n]){g.beginPath();p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x+u,y+v));g.stroke()}}}
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
+ let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
 // dressed sandstone in courses, for the low walls and the stations: 2 m of wall across the picture
 const courses=(()=>{
  let n=256,cv=document.createElement('canvas');cv.width=cv.height=n;let g=cv.getContext('2d'),k=0,R=()=>hash(k++,41);g.fillStyle='#77705f';g.fillRect(0,0,n,n)
  for(let j=0;j<8;j++){let x=R()*40-40,first=x;while(x<n+first){let w=Math.min(34+R()*46,n+first-x);if(n+first-x-w<24)w=n+first-x;let l=60+R()*13,c=`hsl(${34+R()*9},${11+R()*10}%,${l}%)`;for(let u of [0,n,-n]){g.fillStyle=c;g.fillRect(x+u+1,j*32+1,w-2,30);g.fillStyle='rgba(255,250,235,.16)';g.fillRect(x+u+1,j*32+1,w-2,2);g.fillStyle='rgba(40,34,24,.16)';g.fillRect(x+u+1,j*32+28,w-2,3)}x+=w}}
  for(let i=0;i<2600;i++){g.fillStyle=R()<.5?'rgba(60,52,40,.13)':'rgba(255,248,230,.13)';g.fillRect(R()*n,R()*n,1+R()*3,1+R()*2)}
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
+ let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
 const masonry=stuff(courses,1)
 const earth=stuff(textures.coast_sand_01,.5),stone=stuff(textures.rocky_terrain,.16),steel=new T.MeshStandardMaterial({color:0x6f7672,roughness:.5,metalness:.5,envMapIntensity:.6}),plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.4})
 const SAND=[1.25,1.02,.74],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88],WALL=[.94,.92,.88]
@@ -82,6 +82,7 @@ function wall(s,a,b,y0,y1,thick,colour,size=.5){
  let dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1,nx=-dz/l*thick/2,nz=dx/l*thick/2,P=(q,k,y)=>[q[0]+nx*k,y,q[1]+nz*k]
  for(let k of [1,-1]){let e=k>0?[a,b,0,1]:[b,a,1,0];quad4(s,P(e[0],k,y0[e[2]]),P(e[1],k,y0[e[3]]),P(e[1],k,y1[e[3]]),P(e[0],k,y1[e[2]]),colour,size)}
  upward(s,P(a,1,y1[0]),P(b,1,y1[1]),P(b,-1,y1[1]),P(a,-1,y1[0]),colour.map(v=>v*1.1),size)
+ {let q=[P(a,1,y0[0]),P(b,1,y0[1]),P(b,-1,y0[1]),P(a,-1,y0[0])],up=(q[1][2]-q[0][2])*(q[3][0]-q[0][0])-(q[1][0]-q[0][0])*(q[3][2]-q[0][2])>0;quad4(s,...(up?[q[0],q[3],q[2],q[1]]:q),colour.map(v=>v*.7),size)} // seen above doors and windows
  quad4(s,P(a,-1,y0[0]),P(a,1,y0[0]),P(a,1,y1[0]),P(a,-1,y1[0]),colour,size);quad4(s,P(b,1,y0[1]),P(b,-1,y0[1]),P(b,-1,y1[1]),P(b,1,y1[1]),colour,size)}
 function crate(s,x,y,z,w,h,d,turn,colour){ // a box on its foot
  let c=cos(turn),n=sin(turn),a=[x-w/2*c,z+w/2*n],b=[x+w/2*c,z-w/2*n];wall(s,a,b,[y,y],[y+h,y+h],d,colour)
@@ -100,7 +101,7 @@ function drawPaths(list,ground,rock){
   else for(let i=0;i<n;i++){ // a flat, and the riser up to it
    let y=[0,1,2].map(j=>q[A+4+j]+(q[B+4+j]-q[A+4+j])*(i+.5)/n),t=i/n,u=(i+1)/n,shade=.84+.3*hash(k*7+i,list[e])
    for(let [a,b] of [[0,1],[1,2]])upward(s,mix(t,(a-1)*h,y[a]),mix(u,(a-1)*h,y[a]),mix(u,(b-1)*h,y[b]),mix(t,(b-1)*h,y[b]),colour.map(v=>v*shade),.45)
-   let r=rise/n;if(Math.abs(r)>.02){let f=rise>0?t:u,lo=j=>y[j]-Math.abs(r)-.03,a=mix(f,-h,lo(0)),b=mix(f,h,lo(2)),c=mix(f,h,y[2]),d=mix(f,-h,y[0]);rise>0?quad4(s,b,a,d,c,colour.map(v=>v*.62),.45):quad4(s,a,b,c,d,colour.map(v=>v*.62),.45)}}
+   let r=rise/n;if(Math.abs(r)>.02){let f=rise>0?t:u,lo=j=>y[j]-Math.abs(r)-.03,a=mix(f,-h,lo(0)),b=mix(f,h,lo(2)),c=mix(f,h,y[2]),d=mix(f,-h,y[0]);let out=((b[2]-a[2])*q[A+2]-(b[0]-a[0])*q[A+3])*rise<0?[b,a,d,c]:[a,b,c,d];quad4(s,...out,colour.map(v=>v*.62),.45)}}
   // the edge that stands proud of the slope is held up by earth, or stones
   for(let e of [-1,1]){let i=e<0?4:6,out=o=>{let x=q[o]-q[o+3]*e*h,z=q[o+1]+q[o+2]*e*h,drop=Math.max(.1,q[o+i]-gnd(x-q[o+3]*e*.5,z+q[o+2]*e*.5)),far=h+.15+Math.min(1.4,drop*.8),X=q[o]-q[o+3]*e*far,Z=q[o+1]+q[o+2]*e*far;return [[x,q[o+i],z],[X,Math.min(q[o+i],gnd(X,Z)-.12),Z,.75]]},[a,b]=out(A),[c,d]=out(B);upward(s,a,c,d,b,steps?SLAB.map(v=>v*.8):BANK,.4)}}}
 const BEACON=[3747.3,5638.3]
@@ -154,16 +155,19 @@ function make(c){
  if(o.rocks.length){let q=new T.InstancedMesh(lump,boulders,o.rocks.length),k=new T.Color;o.rocks.forEach(([x,y,z,w,h,d,turn,tone=1],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,turn,0);dummy.scale.set(w,h,d);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix);q.setColorAt(i,k.setRGB(tone,.98*tone,.94*tone))});q.computeBoundingSphere();out.push(add(q,true,true,REACH))}
  return out.filter(Boolean)}
 const drop=list=>{for(let o of list){S.remove(o);if(o.geometry!==rod&&o.geometry!==lump)o.geometry.dispose();o.dispose?.()}}
+let stood=[1e9,1e9]
 function follow(x,z){
+ let jump=hypot(x-stood[0],z-stood[1])>150;stood=[x,z]
  if(x<AREA[0]-REACH||z<AREA[1]-REACH||x>AREA[2]+REACH||z>AREA[3]+REACH){if(made.size){for(let l of made.values())drop(l);made.clear()}return}
- if(!ways){layPaths();return}
+ if(!ways){layPaths();if(!jump)return}
  for(let [c,list] of made){let i=Math.floor((c+2048)/4096),j=c-i*4096,d=hypot(Math.max(0,Math.abs(x-(i+.5)*CELL)-CELL/2),Math.max(0,Math.abs(z-(j+.5)*CELL)-CELL/2));if(d>BACK){drop(list);made.delete(c)}}
+ for(;;){
  let best=REACH,next=null
  for(let i=at(x-REACH);i<=at(x+REACH);i++)for(let j=at(z-REACH);j<=at(z+REACH);j++){
   let c=cellKey(i,j);if(made.has(c)||!squares.has(c)&&!pieces.has(c))continue
   let d=hypot(Math.max(0,Math.abs(x-(i+.5)*CELL)-CELL/2),Math.max(0,Math.abs(z-(j+.5)*CELL)-CELL/2));if(d<best){best=d;next=c}}
- if(next!==null)made.set(next,make(next)) // one a frame
- return next!==null}
+ if(next===null)return
+ made.set(next,make(next));if(!jump)return}} // one a frame, or all of them after a jump across the map
 let distance=CITY.distance;CITY.distance=(x,z)=>{follow(x,z);distance(x,z)}
 // fast travel, on foot: the car waits on Tafelberg Road, at the stop for the place
 const STARTS={tablemountain:[1677,4634,.62,[1700,3545]],lowerstation:[1655,3569,PI,[1700,3545]],platteklip:[2843,4352,PI,[2850,4335]]}
