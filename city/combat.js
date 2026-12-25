@@ -53,14 +53,18 @@ function land(h,dx,dz,kind){
  if(h.rest){CITY.response?.hit(h);fling(h,dx*push*1.3,dz*push*1.3,null,'punch');alarm(h.x,h.z);return}
  let b=h.brawl||involve(h,Math.random()<FIGHTS&&fighting().length<MOST);alarm(h.x,h.z)
  if(!b.out)CITY.response?.hit(h) // city/response.js keeps count
- b.hp-=hits;b.wait=0;b.arm=0;if(turn===h)turn=null
+ b.hp-=hits
+ // a punch doesn't always stop the swing of someone steady
+ let swing=kind==='punch'&&b.hp>0&&(b.act==='wind'||b.act==='strike')&&Math.random()<(h.steady||0)
+ if(!swing){b.wait=0;b.arm=0;if(turn===h)turn=null}
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0||floors){
   b.out=b.hp<=0
   let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):h.tough?chance(.3,.6):chance(.9,1.9);b.t=0;b.act='down';b.guard=0
   fling(h,dx*k,dz*k,null,'punch');b.rag=h.rag;h.hit=null
   if(b.out)slow=.32
- }else{
+ }else if(swing)impactSound('punch',6,h)
+ else{
   h.hit={t:0,x:dx,z:dz};b.act='stun';b.t=0;b.push=[dx*2.4,dz*2.4];b.look=Math.random()<.5?-1:1;impactSound('punch',6,h)
   if(b.fights&&!h.guard&&b.hp===1&&Math.random()<.35)b.fights=false}} // had enough
 
@@ -98,7 +102,7 @@ function dodge(){
 const coming=h=>h.brawl.act==='wind'&&h.brawl.t>h.brawl.long-.3||h.brawl.act==='strike'&&!h.brawl.done
 const catchable=()=>{ // whose punch is it
  let [lx,lz]=looking(),best=null,near=2.35
- for(let h of fighting()){if(!coming(h)||h.rag)continue
+ for(let h of fighting()){if(!coming(h)||h.rag||h.baton)continue // a baton can't be caught
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<near&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<1.1){near=d;best=h}}
  return best}
 const TOSS={hold:.14,turned:.5,slam:.98,T:1.42,miss:.5}
@@ -237,7 +241,7 @@ function live(h,dt){
    b.arm=-1+2*smooth(b.t/.11);if(d>1.05&&b.t<.12)go(h,dx,dz,3,dt)
    if(!b.done&&b.t>.08){b.done=true;if(d<(h.baton?2:1.7)&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck&&kick?.kind!=='drop')hurt(h)}
    if(b.t>.2){b.act='recover';b.t=0}}
-  else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
+  else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5)*(h.pause??1);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
  if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  pose(h);stance(h,dt)}
 
@@ -360,9 +364,9 @@ function step(dt){
     if(wide){let s=(h.x-person.x)*-uz+(h.z-person.z)*ux<0?-1:1;[ux,uz]=[ux-uz*s*.9,uz+ux*s*.9];vx*=.72;vz*=.72} // swept aside, so that the slide goes past
     land(h,ux,uz,k.kind);hero.jolt=1.6;if(drop){slow=Math.max(slow,.16);vx*=.8;vz*=.8}else if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
- let near=fighting().some(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
+ let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=near&&walk?'F　Hit　 ·　Q　Dodge　 ·　R　Catch and throw　 ·　Two hits, then F　Kick　 ·　Shift　Run':''}
+ api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·${close.every(h=>h.baton)?'':'　R　Catch and throw　 ·'}　Two hits, then F　Kick　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){if(slow<=0)return 1;slow-=elapsed;return .3}
 

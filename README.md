@@ -72,12 +72,12 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
 * **Crouch:** hold C to creep under anything down to about 1 m high. You stay down until there is room to stand. When a slide ends with C still held, you are crouching.
-* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
-* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing. A baton can't be caught, so the armed response guards can't be thrown.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -104,6 +104,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 * The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
+* The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
 * Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
@@ -118,7 +119,7 @@ Choose Settings & controls before starting or press P during play. The time of d
 
 Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections. Wherever two lanes or turns cross, merge or swing past each other, cars go through from one side at a time and whoever has waited longest goes first, so they never drive through each other. They are only added or removed out of sight, and all cars fade in and out at the edge of the view.
 
-Traffic needs no setting up for a new area. `city/traffic.js` joins the street tables of every area and the raised roads into one network when the game starts, and lays lanes, turns and places to give way around the player as they go, up to about 130 m past the edge of the view. Only cars in that circle exist, 300 at most (`MOST`). Dead ends get none. How busy and fast a street is follows from its width, unless its name is in `PROFILES`. Cars leave and arrive where a road runs off the map, and wait for trains at level crossings.
+Traffic needs no setting up for a new area. `city/traffic.js` joins the street tables of every area and the raised roads into one network when the game starts, and lays lanes, turns and places to give way around the player as they go, up to about 130 m past the edge of the view. Only cars in that circle exist, 300 at most (`MOST`). Dead ends get none. How busy and fast a street is follows from its width, unless its name is in `PROFILES`. Cars leave and arrive where a road runs off the map, and wait for trains at level crossings. Where a road is blocked, for example by the player's car, a short queue stands, no new cars start on the way to it, and the others turn off before it (`findJams`).
 
 Smaller roads have fewer parked cars. Fewer than half of all the places found for a parked car are used, set by `PARKED` in `index.html`. At night parked cars thin out by what stands around them: office streets empty after work, streets with shops and restaurants later in the evening, car parks in between, and streets of homes stay full. The hours are estimates, and a car only comes or goes out of sight, unless you pick a new time in the settings.
 
@@ -129,6 +130,16 @@ For profiling, enable Frame monitor. Compare the same stretch of Beach Road with
 ## Graphics
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
+
+### What is far away
+
+`city/distance.js` keeps the number of things drawn down.
+
+* Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Poles of the city squares change to a simpler shape at 70, 100 and 160 m, and trees there or up to 60 m further on (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
+* Trees show from 900 m on Low, 1,200 m on Standard and 1,800 m on High (`WOODS`). Out there each is one simple crown on a trunk, one mesh for each quarter of a square. Between 110 and 150 m (165 to 225, 270 to 355) they change one by one into trees with branches (`SIMPLE`). That has to end before `CLOSE` begins, where a quarter gets its details, or trees pop in on the road ahead. A tree that a hand-made street plants itself goes in `data.woods` too. The older trees round Sea Point show from 900 m.
+* Things that are always there, such as landmarks, signs and street furniture round Sea Point, are drawn up to 400 times their radius away (`FEW`). A mesh can bring its own limit in metres in `userData.within`.
+* The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it.
+* The shrubs and stones that move along with the player on the hills are set in `plantScrub`, the bushes that stay in place in `city/mountain.js`.
 
 ## Map accuracy
 
@@ -239,6 +250,16 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 ## Signal Hill Drive
 
 The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
+
+## Rivers
+
+The Liesbeek and the smaller streams run in open channels below the ground, with grass banks or concrete walls and a bridge wherever a street or path crosses. You can drive through the ones with grass banks. Concrete channels have a low kerb that stops cars, and on foot you can climb in and out.
+
+* **From records:** the courses and the places where they run underground, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL).
+* **Judged from pictures:** how wide and deep each stretch is and what its banks are made of. The 30 m height model is too coarse to show a small river, so `tools/rivers.py` also lets the ground along each course fall steadily downstream.
+* **Paradise Park** in Newlands (`city/paradise-park.js`) is set out from street and aerial pictures: the gate, the fence, the weirs, the footbridge and the lawns. The positions of the playground pieces and benches are estimates.
+
+After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
 
 ## The railway
 

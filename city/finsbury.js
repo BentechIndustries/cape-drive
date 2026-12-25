@@ -180,5 +180,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  grass(data);data.lamps=(data.lamps||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !(d>0&&d<404&&o>-8&&o<3.5)})
  data.trees=(data.trees||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !(d>-2&&d<404&&o>-9.8&&o<4.8)&&!solidWings.some(w=>K.inRect(d,o,w.r,1.4))&&!POOLS.some(p=>K.inRect(d,o,p,1))&&!PAVED.some(p=>K.inRect(d,o,p,.4))&&!(d>104&&d<124&&o<-6&&o>-40)&&![...TREES9,...PALMS].some(t=>Math.hypot(t[0]-d,t[1]-o)<3)})
  for(let [d,o,...more] of PALMS){let q=at(d,o);if(mine(...q))data.trees.push([...q,...more])}
+ for(let [d,o,k] of TREES9){let q=at(d,o);if(!k.bare&&mine(...q))(data.woods??=[]).push([...q,0,k.h,k.w])} // how they look from further off
  data.local=[...(data.local||[]),...PARTS.map(([p,r,fn])=>[...at(...p),r+3,fn]).filter(r=>mine(r[0],r[1]))]})
 }
