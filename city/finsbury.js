@@ -4,6 +4,7 @@
 // and city/plots.js. It replaces what the south tables hold along this one street and is applied when their squares arrive,
 // so the tables can be made again by tools/city.py without losing it.
 //
+// The game's Hiddingh Avenue is wider than the real one and comes up to d = 4, so what stands at that corner is set back.
 // Places are given as [d, o] in metres: d runs up the street from its south-west end to Lady Anne Avenue, o is the
 // distance to the right of the mapped line, so the kerbs are at o = -5 and 1.
 {
@@ -32,7 +33,7 @@ function halt(d,way,back=.6){ // back: how far before the line the sign stands
 // ---------------------------------------------------------------- the houses, by street number
 const glass=[4.2,.8,.15,2.5],HOUSES={
  // mountain side
- n5:{wings:[{front:[['o+',13.4]],r:[4.2,21.8,-32,-15],h:3.6,roof:'hip',col:0x77727a,tile:21,on:[[8.5,9.1,-22,-21.2,'glass'],[10.8,11.4,-22,-21.2,'glass']]},{r:[14.5,27,-34.4,-28.5],h:3,roof:'flat',rim:0,col:0x9aa7ab,on:[[18.6,23.4,-32,-28.8,'solar']]},{r:[21.8,28.4,-29.5,-23.2],h:2.8,roof:'flat',rim:0,col:0xe9e7e0,win:glass},{r:[3.4,14,-34.5,-32],h:2.7,roof:'flat',rim:0,col:0x9aa7ab}],stacks:[[14.3,-17.4,6.6]]},
+ n5:{wings:[{front:[['o+',13.4]],r:[6,21.8,-32,-15],h:3.6,roof:'hip',col:0x77727a,tile:21,on:[[8.5,9.1,-22,-21.2,'glass'],[10.8,11.4,-22,-21.2,'glass']]},{r:[14.5,27,-34.4,-28.5],h:3,roof:'flat',rim:0,col:0x9aa7ab,on:[[18.6,23.4,-32,-28.8,'solar']]},{r:[21.8,28.4,-29.5,-23.2],h:2.8,roof:'flat',rim:0,col:0xe9e7e0,win:glass},{r:[3.4,14,-34.5,-32],h:2.7,roof:'flat',rim:0,col:0x9aa7ab}],stacks:[[14.3,-17.4,6.6]]},
  n7:{wings:[{front:[['o+',44.8]],r:[32,46.4,-41.8,-32],h:4,roof:'hip',col:0x4a4747},{r:[33.5,38,-46,-41.5],h:3,roof:'flat',col:0xb9babb},{r:[38,46.4,-45.5,-41.5],h:3,roof:'hip',col:0x4a4747},{r:[34,43,-32,-29.6],h:2.9,roof:'lean',to:['o-'],pitch:.12,col:0xcfcabd,win:glass},
   {r:[30.6,37.2,-14,-8.3],h:2.7,roof:'flat',wall:0xa9a99f,col:0x8b8b85,cap:0xb9b8ae,win:0,doors:[['o+',33.9,5,2.15,0x59655f]]}],stacks:[[41,-40.5,7]]},
  n9:{wings:[{front:[['o+',58.8]],r:[52.4,62.8,-22.5,-13.4],h:6.1,f:2,roof:'flat',dark:1,win:[3,.4,.9,2.3]},{r:[62.8,67,-21.5,-14.4],y:3.1,h:3,f:1,roof:'flat',dark:1,win:[2.2,.5,.9,2]},{r:[62.9,66.9,-21.4,-14.5],h:2.9,post:1,col:0xb9b3a6},{r:[52,57,-37,-22.5],h:3.3,roof:'flat',win:glass,dark:1},{r:[57,65.6,-49,-36],h:3.3,roof:'flat',dark:1,win:glass,on:[[58.4,61.2,-48,-38,'solar'],[61.6,64.2,-48,-38,'solar']]}],stacks:[[57.6,-13,8.6,WHITE,1.7,.9]]},
@@ -57,7 +58,7 @@ const glass=[4.2,.8,.15,2.5],HOUSES={
  n37:{wings:[{r:[389.8,403.8,-32.2,-22.6],h:3.3,roof:'gable',run:'d',col:0x4d4a4a,pitch:.6},{front:[['o+',397.7]],r:[396,399.4,-24.4,-21],h:3.2,roof:'gable',run:'o',col:0x4d4a4a,pitch:.7}],stacks:[[392.5,-27.4,7]]},
  n39:{wings:[{r:[410.4,421.2,-19,-8],h:5,f:2,roof:'gable',run:'o',col:0x3f3f42,pitch:.42,dark:1,wall:CREAM},{front:[['d-',-5.8]],r:[410.4,421.2,-8,1.6],doors:[['d-',-1.5,4.4,2.2,0xe6e4dd]],h:5,f:2,roof:'gable',run:'o',col:0x3f3f42,pitch:.4,dark:1,wall:CREAM},{r:[411.8,421.2,-23.8,-19],h:2.9,roof:'flat',win:glass}]},
  // Table Mountain behind you: the other side
- n6:{wings:[{front:[['o-',12.4]],r:[4.4,20.6,7.8,23.2],h:5.4,f:2,roof:'hip',col:0xaeb1ad,tile:21,pitch:.5,dark:1},{r:[2.4,5,19.4,23.4],h:2.8,roof:'flat'}],stacks:[[13.3,16,9.4]]},
+ n6:{wings:[{front:[['o-',12.4]],r:[6.4,20.6,7.8,23.2],h:5.4,f:2,roof:'hip',col:0xaeb1ad,tile:21,pitch:.5,dark:1},{r:[5.5,7,19.4,23.4],h:2.8,roof:'flat'}],stacks:[[13.3,16,9.4]]},
  n8:{wings:[{front:[['o-',42.4]],r:[34,45.4,10,22.6],h:4.2,roof:'hip',col:0x4c4648},{r:[32.4,36,16,22.6],h:3.4,roof:'hip',col:0x4c4648},{r:[37.4,44.6,22.6,26],h:2.8,roof:'flat',rim:0,col:0xe9e7e0,win:glass},{r:[40.8,44.8,30,38],h:2.8,roof:'flat'}],stacks:[[36,14.8,7]]},
  n10:{wings:[{front:[['o-',60.4]],r:[49,63,15,21.8],h:3.6,roof:'hip',col:0x48484b},{r:[53.6,63,18,30.4],h:3.6,roof:'hip',col:0x48484b},{r:[62.8,66.8,14.6,20.6],h:2.8,roof:'flat',rim:0,col:0x66706a}]},
  n12:{wings:[{front:[['o-',77.8]],r:[70,82.6,12.8,22.8],h:5.8,f:2,roof:'flat',col:0x7f8184,cap:0xc9cac8,dark:1,win:[3.4,.55,.7,2.5]},{r:[68,83,22.8,26.4],h:3.2,roof:'flat',dark:1,win:glass},{r:[73.6,81,26.4,30.4],h:3,roof:'lean',to:['o-'],pitch:.14,col:0x7f8184,tile:21,dark:1,win:glass},{r:[67.4,74,2.5,8.4],h:2.8,roof:'flat',win:0,doors:[['o-',70.6,4.9,2.2,0xeceae4]]}]},
@@ -75,21 +76,23 @@ const glass=[4.2,.8,.15,2.5],HOUSES={
 
 // ---------------------------------------------------------------- walls, fences, hedges and gates: every plot is closed all round
 const w=(h=1.8,more={})=>['wall',{h,...more}],side=['panel',{h:1.8}],ivy=(h=2,more={})=>['wall',{h,ivy:h-.12,...more}]
+// the plots with an electric fence. It runs right round the plot, over the side and back walls, the gates and the garage too
+const ELECTRIC=[[4.4,29.4,-35,-7.2],[29.4,48,-50,-7.3],[188.8,209.6,-49.2,-8.6],[251,271.9,-49.2,-8.6],[271.9,292.5,-49.2,-9.1],[313.4,341.8,-36,-9],[29.2,48,2.9,49],[48,66.8,2.6,49],[85.4,104.4,2.9,30.4],[137.6,167,3.3,26.6],[208.2,232.4,3.5,31.9],[232.4,267.6,3.6,32]]
 const LINES=[
  // 5 to 13: Hiddingh Avenue round the corner to the graveyard
- [[3.6,-35,...w(2)],[3.6,-28.6,...w(2)],[.3,-27,...w(2,{piers:4.5})],[.3,-11.4,...w(2)],[4.2,-7.3,...ivy(2,{piers:4.4})],[12.4,-7.2,...w(2)],[12.9,-8.3,'gate',{h:2,col:0xd8d6cf,type:13,pier:WHITE}],[14.2,-8.3,...w(2)],[14.8,-7.2,...ivy(2,{piers:4.6,zap:1})],[29.4,-7.3,...w(2)],[30.6,-8.4,'house'],
-  [37.2,-8.4,...w(2)],[38,-9.6,'gate',{h:1.9,col:TIMBER,type:21,pier:0xa9a99f}],[41,-9.6,...w(1.6,{col:0xa9a99f,zap:1})],[41,-7.4,'hedge',{h:1.75,t:1.1,zap:.02}],[48,-7.4,'wall',{h:1.7,brick:1,col:BRICK,cap:BRICK}],[49.6,-7.4,...w(1.9)],[55,-7.4,'hedge',{h:2,t:1}],[57.6,-7.4,'wall',{h:1.7,brick:1,col:BRICK,cap:BRICK}],
+ [[4.4,-35,...w(2,{piers:4.5})],[4.5,-11.2,...w(2)],[7.6,-7.3,...ivy(2,{piers:4.4})],[12.4,-7.2,...w(2)],[12.9,-8.3,'gate',{h:2,col:0xd8d6cf,type:13,pier:WHITE}],[14.2,-8.3,...w(2)],[14.8,-7.2,...ivy(2,{piers:4.6})],[29.4,-7.3,...w(2)],[30.6,-8.4,'house',{zap:3.1}],
+  [37.2,-8.4,...w(2)],[38,-9.6,'gate',{h:1.9,col:TIMBER,type:21,pier:0xa9a99f}],[41,-9.6,...w(1.6,{col:0xa9a99f})],[41,-7.4,'hedge',{h:1.75,t:1.1,zap:.02}],[48,-7.4,'wall',{h:1.7,brick:1,col:BRICK,cap:BRICK}],[49.6,-7.4,...w(1.9)],[55,-7.4,'hedge',{h:2,t:1}],[57.6,-7.4,'wall',{h:1.7,brick:1,col:BRICK,cap:BRICK}],
   [58,-9,'gate',{h:1.9,type:17,col:BLACK,pier:BRICK,brick:1}],[59.4,-9.2,'wall',{h:1.75,brick:1,col:BRICK,cap:BRICK}],[60.2,-7.7,'wall',{h:1.75,brick:1,col:BRICK,cap:BRICK}],[61.4,-8.3,'wall',{h:1.75,brick:1,col:BRICK,cap:BRICK}],[62.2,-10.2,'gate',{h:1.9,type:17,col:BLACK,pier:BRICK,brick:1}],[65,-10.2,...w(1.9)],[65.4,-7.4,...w(1.9)],
   [68.4,-7.4,'gate',{h:1.7,type:17,col:STEEL,pier:WHITE}],[71.6,-7.4,...w(1.9)],[74,-7.3,...w(1.7,{piers:5.2})],[82,-7.2,...w(1.95,{ivy:1.2})],[85.8,-6.6,...w(2)],[100.8,-6.5,'gate',{h:1.8,type:17,col:BLACK,pier:WHITE}],[104.6,-6.6,'mesh',{h:1.6}],[107.8,-6.8,'gate',{h:1.7,type:22,col:0xa9b0ae,post:0x9aa19f}],[109.2,-6.8,'mesh',{h:1.6}],
   [120.4,-6.8,'mesh',{h:1.6}],[123.6,-10,'mesh',{h:1.6}],[124,-40]],
- [[3.6,-35,...side],[29.3,-35]],[[29.3,-50,...side],[29.4,-7.3]],[[48,-50,...side],[48,-7.4]],[[66.9,-50,...w(1.9)],[66.9,-24,...w(1.9)],[66.9,-7.4]],[[85.8,-50,...side],[85.8,-6.6]],[[104.8,-40,...w(1.9)],[104.6,-6.6]],
+ [[4.4,-35,...side],[29.3,-35]],[[29.3,-50,...side],[29.4,-7.3]],[[48,-50,...side],[48,-7.4]],[[66.9,-50,...w(1.9)],[66.9,-24,...w(1.9)],[66.9,-7.4]],[[85.8,-50,...side],[85.8,-6.6]],[[104.8,-40,...w(1.9)],[104.6,-6.6]],
  [[29.3,-50,...side],[85.8,-50]],[[85.8,-40.4,...side],[104.8,-40,...side],[124,-40]],
  // 15 Ravensberg Avenue to 33: between Ravensberg and Broadway
  [[139.8,-53.8,...side],[140,-37,'fence',{h:1.7,col:TIMBER,ivy:1.6}],[140,-14.6,'fence',{h:1.7,col:TIMBER,ivy:1.6}],[144.6,-9.4,'hedge',{h:2,t:1.1,leaf:0x6a6a35}],[150.3,-9.2,'gate',{h:1.9,col:TIMBER,type:21,post:TIMBER}],[151.4,-9.2,'fence',{h:1.7,col:0x4a4038,top:.35,wide:.7}],[157,-9.2,'gate',{h:1.8,col:0x3d3832,type:21,post:0x3d3832}],[160.6,-9.2,'hedge',{h:2,t:1.2}],
-  [167.8,-9.2,...w(1.9)],[170.4,-9.4,'gate',{h:1.8,type:17,col:0xe4e2da,pier:WHITE}],[176.4,-9.4,'bars',{h:1.8,foot:.7,col:0xe4e2da}],[177.6,-9.4,'gate',{h:1.8,type:17,col:0xe4e2da,pier:WHITE}],[178.8,-9.4,'bars',{h:1.8,foot:.7,col:0xe4e2da,piers:4.5}],[188.8,-9,'bars',{h:1.8,col:0xb7c0bf}],[193,-9,'bars',{h:1.6,ivy:1.5,zap:1}],[203.8,-9.4,'gate',{h:1.6,col:0xe8e6df,type:6,post:0xb9bdbb}],[206.2,-9.4,'bars',{h:1.3,ivy:1.25,zap:1}],
-  [209.6,-8.6,'bars',{h:1.3,ivy:1.25}],[222.4,-8.6,'gate',{h:1.7,type:17,col:BLACK,pier:BRICK,brick:1}],[226.2,-8.6,'hedge',{h:1.6,t:1}],[230.2,-8.6,'hedge',{h:2.3,t:1.2}],[232.4,-8.6,'gate',{h:1.9,type:17,col:BLACK,pier:WHITE}],[235.4,-8.6,'hedge',{h:2.3,t:1.2}],[251,-8.6,'hedge',{h:2.3,t:1.2}],[264.7,-9.6,'house'],[277.9,-9.6,...w(2,{piers:3.8,zap:1})],[286.8,-9.6,'gate',{h:1.95,col:STEEL,type:21,pier:WHITE,zap:1}],[288,-9.6,...w(2,{zap:1})],
-  [290,-9.6,'gate',{h:1.9,col:0x4a5560,type:6,pier:WHITE,zap:1}],[292.4,-9.1,'house'],[298.2,-9.1,'gate',{h:2,col:0x5b3a2c,type:21,pier:0x99705f,brick:1}],[299.4,-9.1,'fence',{h:1.7,col:TIMBER,ivy:1.65,top:.5}],[313.4,-9,...w(2)],[313.7,-9.1,'house'],
-  [320.4,-9.1,...w(2.25,{zap:1})],[326,-9.1,'gate',{h:2.1,type:17,col:BLACK,pier:WHITE}],[327.3,-9.1,...w(2.25,{zap:1})],[334,-9.1,...w(1.9,{ivy:1.6})],[337.4,-9,...w(1.9,{ivy:1.6})],[341.8,-13.6,...w(1.9)],[341.8,-36,...w(1.9)],[341.8,-55]],
+  [167.8,-9.2,...w(1.9)],[170.4,-9.4,'gate',{h:1.8,type:17,col:0xe4e2da,pier:WHITE}],[176.4,-9.4,'bars',{h:1.8,foot:.7,col:0xe4e2da}],[177.6,-9.4,'gate',{h:1.8,type:17,col:0xe4e2da,pier:WHITE}],[178.8,-9.4,'bars',{h:1.8,foot:.7,col:0xe4e2da,piers:4.5}],[188.8,-9,'bars',{h:1.8,col:0xb7c0bf}],[193,-9,'bars',{h:1.6,ivy:1.5}],[203.8,-9.4,'gate',{h:1.6,col:0xe8e6df,type:6,post:0xb9bdbb}],[206.2,-9.4,'bars',{h:1.3,ivy:1.25}],
+  [209.6,-8.6,'bars',{h:1.3,ivy:1.25}],[222.4,-8.6,'gate',{h:1.7,type:17,col:BLACK,pier:BRICK,brick:1}],[226.2,-8.6,'hedge',{h:1.6,t:1}],[230.2,-8.6,'hedge',{h:2.3,t:1.2}],[232.4,-8.6,'gate',{h:1.9,type:17,col:BLACK,pier:WHITE}],[235.4,-8.6,'hedge',{h:2.3,t:1.2}],[251,-8.6,'hedge',{h:2.3,t:1.2}],[264.7,-9.6,'house',{zap:3.45}],[277.9,-9.6,...w(2,{piers:3.8})],[286.8,-9.6,'gate',{h:1.95,col:STEEL,type:21,pier:WHITE}],[288,-9.6,...w(2)],
+  [290,-9.6,'gate',{h:1.9,col:0x4a5560,type:6,pier:WHITE}],[292.4,-9.1,'house'],[298.2,-9.1,'gate',{h:2,col:0x5b3a2c,type:21,pier:0x99705f,brick:1}],[299.4,-9.1,'fence',{h:1.7,col:TIMBER,ivy:1.65,top:.5}],[313.4,-9,...w(2)],[313.7,-9.1,'house',{zap:4.05}],
+  [320.4,-9.1,...w(2.25)],[326,-9.1,'gate',{h:2.1,type:17,col:BLACK,pier:WHITE}],[327.3,-9.1,...w(2.25)],[334,-9.1,...w(1.9,{ivy:1.6})],[337.4,-9,...w(1.9,{ivy:1.6})],[341.8,-13.6,...w(1.9)],[341.8,-36,...w(1.9)],[341.8,-55]],
  [[139.8,-37,...side],[167.8,-37]],[[167.8,-53.8,...side],[167.8,-9.2]],[[188.8,-49.2,...side],[188.8,-9]],[[209.6,-49.2,...side],[209.6,-8.6]],[[230.2,-49.2,...side],[230.2,-8.6]],[[251,-49.2,...side],[251,-8.6]],[[271.9,-49.2,...w(1.9)],[271.9,-15.3]],[[292.6,-49,...w(1.9)],[292.4,-9.1]],[[313.4,-49,...side],[313.4,-9]],
  [[139.8,-53.8,...side],[167.8,-53.8]],[[167.8,-49.2,...side],[313.4,-49]],[[313.4,-36,...w(1.9)],[341.8,-36]],[[313.4,-49,...side],[313.4,-55,...side],[341.8,-55]],
  // 35 to 39: from Broadway to the end of the street
@@ -97,22 +100,22 @@ const LINES=[
   [398,-8.2,...w(1.8,{ivy:1.6})],[404.4,-8.2,...w(1.7)],[404.4,-4.4,'gate',{h:1.8,type:17,col:BLACK,pier:WHITE}],[404.4,1.4,...w(1.7)],[404.4,4.6,...side],[424.8,4.6]],
  [[354.3,-29.4,...w(1.9,{col:PINK})],[386,-29.4]],[[386,-49.6,...side],[386,-8.2]],[[354.2,-49.6,...side],[386,-49.6]],[[405.2,-39,...side],[405.2,-8.2,...side],[404.4,-8.2]],[[386,-39,...side],[423.6,-39,...side],[424.8,4.6,...side],[424.8,26]],
  // 6 to 14 and round into Ravensberg Avenue
- [[.8,26.2,...w(1.9,{ivy:1.6})],[.8,7,...w(2.1)],[1.4,4.8,'gate',{h:2.1,col:0x4a3f38,type:7,pier:WHITE}],[2.2,3.6,...w(2.1)],[3.4,3,...w(1.6,{ivy:1.5,top:.7,wide:1.2})],[29.2,3,'hedge',{h:1.6,t:1.1,zap:.1}],[39.4,2.9,'fence',{h:2,col:0x7a6a58,ivy:1.1,zap:1}],[42.8,2.9,'gate',{h:2,col:SLAT,type:6,post:0x4a4d4c,zap:1}],[46.6,2.9,'hedge',{h:3.2,t:1.4}],
-  [62,2.9,'fence',{h:2,col:0x2f4a3a}],[62.2,6,'gate',{h:2,type:17,col:0x24402f,post:0x24402f,zap:1}],[66.4,6,'fence',{h:2.1,col:0x2f4a3a}],[66.8,2.6,'fence',{h:2.1,col:0x2f4a3a}],[67.4,2.5,'house'],[74,2.5,...w(1.9,{ivy:1.7})],[76,2.7,'gate',{h:1.9,type:17,col:BLACK,pier:WHITE}],[79.6,2.7,...ivy(1.95)],[85.4,2.9,...ivy(1.9)],[93.4,3,'gate',{h:2,col:0x33383a,type:21,post:0x33383a}],[94.7,3,...ivy(1.9,{zap:1})],
-  [96.8,2.9,'house'],[103.2,2.9,...w(1.9)],[116.2,3.1,...w(1.9)],[122,8.4,...w(1.9)],[122.2,30.6]],
+ [[4.9,26.2,...w(1.9,{ivy:1.6})],[4.8,7,...w(2.1)],[5.2,4.8,'gate',{h:2.1,col:0x4a3f38,type:7,pier:WHITE}],[5.9,3.6,...w(2.1)],[7,3,...w(1.6,{ivy:1.5,top:.7,wide:1.2})],[29.2,3,'hedge',{h:1.6,t:1.1,zap:.1}],[39.4,2.9,'fence',{h:2,col:0x7a6a58,ivy:1.1}],[42.8,2.9,'gate',{h:2,col:SLAT,type:6,post:0x4a4d4c}],[46.6,2.9,'hedge',{h:3.2,t:1.4}],
+  [62,2.9,'fence',{h:2,col:0x2f4a3a}],[62.2,6,'gate',{h:2,type:17,col:0x24402f,post:0x24402f}],[66.4,6,'fence',{h:2.1,col:0x2f4a3a}],[66.8,2.6,'fence',{h:2.1,col:0x2f4a3a}],[67.4,2.5,'house'],[74,2.5,...w(1.9,{ivy:1.7})],[76,2.7,'gate',{h:1.9,type:17,col:BLACK,pier:WHITE}],[79.6,2.7,...ivy(1.95)],[85.4,2.9,...ivy(1.9)],[93.4,3,'gate',{h:2,col:0x33383a,type:21,post:0x33383a}],[94.7,3,...ivy(1.9)],
+  [96.8,2.9,'house',{zap:2.95}],[103.2,2.9,...w(1.9)],[116.2,3.1,...w(1.9)],[122,8.4,...w(1.9)],[122.2,30.6]],
  [[29.2,49,...side],[29.2,3]],[[48,49,...side],[48,2.9]],[[66.8,49,...side],[66.8,2.6]],[[85.4,49,...side],[85.4,30.4,...w(1.9)],[85.4,2.9]],[[104.4,30.4,...w(1.9)],[104.2,2.9]],
- [[.8,26.2,...side],[29.2,26.2]],[[29.2,49,...side],[85.4,49]],[[85.4,30.4,...side],[122.2,30.6]],
+ [[4.9,26.2,...side],[29.2,26.2]],[[29.2,49,...side],[85.4,49]],[[85.4,30.4,...side],[122.2,30.6]],
  // 17 Ravensberg Avenue and 20, to Thibault Avenue
- [[137.6,26.6,...w(1.9,{piers:4.6,zap:1})],[137.6,8.2,...w(1.9,{ivy:1.3,zap:1})],[142.4,3.4,...w(1.9,{piers:4.8,ivy:1.2,zap:1})],[152,3.4,...w(1.9,{piers:4.8,zap:1})],[167,3.3,...w(1.9)],[168,3.3,'gate',{h:1.9,col:0x4a4744,type:21,pier:WHITE}],[174.5,3.3,'bars',{h:2,ivy:2.1}],[182.6,3.2,'gate',{h:1.9,col:0x4a4541,type:21,pier:0x6e675f}],[183.8,3.2,'bars',{h:2,ivy:2}],[191,3.2,'bars',{h:2,ivy:2}],[195.6,8,'bars',{h:2,ivy:2}],[195.6,26.6]],
+ [[137.6,26.6,...w(1.9,{piers:4.6})],[137.6,8.2,...w(1.9,{ivy:1.3})],[142.4,3.4,...w(1.9,{piers:4.8,ivy:1.2})],[152,3.4,...w(1.9,{piers:4.8})],[167,3.3,...w(1.9)],[168,3.3,'gate',{h:1.9,col:0x4a4744,type:21,pier:WHITE}],[174.5,3.3,'bars',{h:2,ivy:2.1}],[182.6,3.2,'gate',{h:1.9,col:0x4a4541,type:21,pier:0x6e675f}],[183.8,3.2,'bars',{h:2,ivy:2}],[191,3.2,'bars',{h:2,ivy:2}],[195.6,8,'bars',{h:2,ivy:2}],[195.6,26.6]],
  [[137.6,26.6,...side],[195.6,26.6]],[[167,26.6,...side],[167,3.3]],
  // 22 to Avenue Grande
- [[208.2,31.8,'bars',{h:1.8,col:0xe4e3dd,foot:.5}],[208.2,8,...w(1.9,{ivy:1.6})],[212.8,3.6,'gate',{h:1.9,col:0x9da1a0,type:6,pier:WHITE}],[216.4,3.5,'bars',{h:2.1,ivy:1.95,zap:1}],[232.4,3.6,'bars',{h:2.1,ivy:1.95,zap:1}],[236.4,3.7,'gate',{h:1.9,col:BLACK,type:17,pier:WHITE}],[239.6,3.7,...w(1.8,{piers:4.4,zap:1})],[254,3.8,...w(1.8,{ivy:1.3})],[267.6,3.9,'panel',{h:1.75,top:1.1,wide:1.3}],[298.6,4.1,'panel',{h:1.75,top:1.1,wide:1.3}],[303.2,8.8,'panel',{h:1.75,top:1.1,wide:1.3}],[303,32.2]],
+ [[208.2,31.8,'bars',{h:1.8,col:0xe4e3dd,foot:.5}],[208.2,8,...w(1.9,{ivy:1.6})],[212.8,3.6,'gate',{h:1.9,col:0x9da1a0,type:6,pier:WHITE}],[216.4,3.5,'bars',{h:2.1,ivy:1.95}],[232.4,3.6,'bars',{h:2.1,ivy:1.95}],[236.4,3.7,'gate',{h:1.9,col:BLACK,type:17,pier:WHITE}],[239.6,3.7,...w(1.8,{piers:4.4})],[254,3.8,...w(1.8,{ivy:1.3})],[267.6,3.9,'panel',{h:1.75,top:1.1,wide:1.3}],[298.6,4.1,'panel',{h:1.75,top:1.1,wide:1.3}],[303.2,8.8,'panel',{h:1.75,top:1.1,wide:1.3}],[303,32.2]],
  [[208.2,31.8,...side],[303,32.2]],[[232.4,31.9,...w(1.9)],[232.4,3.6]],[[267.6,32,...side],[267.6,3.9]],
  // Avenue Grande to Lady Anne Avenue, where the first house has a hedge grown right over its wall
  [[315.8,40.6,...w(1.9,{col:CREAM,top:.6})],[315.8,9,...w(1.9,{col:CREAM,top:1.2,ivy:1.8})],[320.6,4.3,...w(1.9,{col:CREAM,top:1.4,wide:1.4,ivy:1.8})],[348,4.3,...w(1.9,{col:CREAM})],[349.4,4.3,...w(1.9,{col:CREAM})],[349.4,8,'house'],[356.8,8,...w(1.95)],[356.8,4.4,...w(1.95)],[359.8,4.4,'bars',{h:1.95,foot:1.15,col:0x7e8a92,wall:WHITE,piers:4.6}],[363.8,4.4,'gate',{h:1.95,col:0x7e868c,type:21,pier:WHITE}],[365.2,4.4,'bars',{h:1.95,foot:1.15,col:0x7e8a92,wall:WHITE,piers:4.6}],[371,4.4,...w(1.8,{piers:3})],[375.6,4.5,...w(1.8)],[380.2,9.2,...w(1.8,{piers:4})],[380.2,26.6]],
  [[315.8,40.6,...side],[348,40.6,...side],[348,4.3]],[[348,26.4,...side],[380.2,26.6]],
  [[392.8,26.6,...w(1.6,{ivy:1.5})],[392.8,9.4,...w(1.6,{ivy:1.5})],[397.4,4.8,...w(1.6,{ivy:1.5})],[404.4,4.6]],[[392.8,26.6,...side],[424.8,26]],
-]
+].map(l=>K.electrify(l,ELECTRIC))
 const POOLS=[[22.6,26,-22.4,-15.6],[23,25.4,12,18.6],[51,55.6,7,13.4,1],[59,61.4,-32,-28,1],[88,92.4,-17,-8.4],[107.6,117,4.8,8.4],[86.2,88.6,5.2,8.8],[159.6,166.4,-35.4,-31,1],[175.4,187,-47.4,-43],[254.8,258.2,-16,-12,1],[253.6,262.8,24.8,28],[270.6,276.8,8,17,1],[301,308.6,-47.6,-45],[335,339.4,-34.4,-26.4],[338,343.6,9,15.6,1],[362.2,366.6,-13.4,-11],[369.4,378.4,20.8,24.6,1],[376,382.4,-42.4,-33],[398.4,403,-18,-13]]
 // drives, paths and yards
 const PAVED=[[12.8,14.4,-15,-5.6,0x8d6f60],[30.8,37,-8.3,-5.6,0x9a958b],[38,41,-30,-5.6,0x8d6f60],[58,59.6,-13,-5.6,0x8d6f60],[62,67,-36,-5.6,0x8b5b48],[68,72.8,-26,-5.6,0x8b5b48],[93.5,94.6,1,12,0xb9b2a5],[101,104.4,-24,-5.6,0x6f6d6a],[96.8,103.2,1,3,0xa7a39a],[67.4,74,1,2.6,0xb9b5aa],[62.4,66.2,1,14,0x77716b],[42.8,46.6,1,9.6,0x9a958b],[33,45.6,3.6,9.8,0x9a958b],
@@ -134,7 +137,7 @@ function graveyard(){
  bed(110,120,-8.4,-7.6,.6,IVY);bed(104.9,107.4,-9,-7.4,.8,IVY);bed(112.4,120,-6.6,-5.7,.4,LUSH)
  let [x,z]=at(110.2,-5.8),[u,v]=at(112,-6.3);beam(0xd8b43a,x,.05,z,u,2.6,v,.07)} // the stay of the pole, in its yellow sleeve
 const VERGE=[
- [14,14,()=>{bed(1.5,12.4,-6.9,-6,.75,BLOSSOM);bed(15,29,-6.9,-6.2,.55,LUSH);halt(3,-1);bed(-.5,3,2.2,4,.7,[...LUSH,0xf0efe2]);bed(4,29,1.5,2.3,.55,LUSH);for(let [d,o] of [[1.6,1.8],[-.4,3.4],[3.2,1.7]]){let [x,z]=at(d,o);shape(shrub,new T.Color(0x9fb56a),x,.5,z,1.3,1,1.3,0,d)}}],
+ [14,14,()=>{bed(8.4,12.4,-6.9,-6,.75,BLOSSOM);bed(15,29,-6.9,-6.2,.55,LUSH);halt(5,-1);bed(7,29,1.5,2.3,.55,LUSH);for(let [d,o] of [[6.3,2.3],[7.2,1.9]]){let [x,z]=at(d,o);shape(shrub,new T.Color(0x9fb56a),x,.5,z,1.3,1,1.3,0,d)}}],
  [44,16,()=>{bed(41,57,-6.6,-5.8,.6,LUSH);bed(29.4,42.4,1.5,2.2,.6,LUSH);bed(47,61,1.4,1.9,.4,IVY)}],
  [85,20,()=>{bed(74,100,-6.3,-5.5,.5,LUSH);bed(79.8,96,1.4,2.3,.6,LUSH)}],
  [115,16,graveyard],[121,4,()=>halt(121,1,4.4)],
@@ -167,8 +170,6 @@ const zone=(d,o,m=0)=>ZONES.some(r=>K.inRect(d,o,r,m)),homes=Object.values(HOUSE
 const PARTS=[...TREES9.map(([d,o,k])=>[[d,o],k.w/2,()=>K.tree(d,o,k)]),...LINES.flatMap(l=>K.parts(l)),...VERGE.map(([d,r,fn])=>[[d,MID],r,fn]),...POOLS.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],6,()=>pool(p)]),...PAVED.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],8,()=>pave(...p)]),
  ...POLES.map((p,i)=>[p,3,()=>{let [x,z]=at(...p);lampPost(x,z,Math.atan2(-U[1],U[0]),6.6,1.6);pole(0xb4b5b0,x,4.05,z,.2,8.1,.2);box(0x6f6a60,x,7.5,z,.1,1.1,.1);if(i)wires(POLES[i-1],p);for(let [j,k] of OVER)if(j===i)wires(p,ACROSS[k],{top:6.2,n:2,gap:.12})}]),
  ...ACROSS.map(([d,o,timber,h,lamp],i)=>[[d,o],3,()=>{let [x,z]=at(d,o);if(lamp)lampPost(x,z,Math.atan2(U[1],-U[0]),6.6,1.6);pole(timber?0x5b4a3a:0xaeb2b1,x,h/2,z,timber?.22:.15,h,timber?.22:.15);if(h>6)box(timber?0x4a3e33:0x33383a,x,h-.5,z,.12,.5,.12);furniture.push([x,z,x,z,.12,false]);for(let [j,k] of SPANS)if(k===i)wires(ACROSS[j],[d,o],{top:6.2,n:3,gap:.14})}])]
-// electric fences on the fronts of garages
-for(let [a,b,y] of [[[30.7,-8.4],[37.1,-8.4],3.1],[[264.8,-9.7],[277.8,-9.7],3.45]])PARTS.push([K.mix(a,b,.5),K.span(a,b)/2,()=>K.wires(a,b,y)])
 K.keepOpen(...PAVED,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
 CITY.plotted??={}
 CITY.plotted['Finsbury Avenue']={loose:()=>K.loose(LINES,homes.map(h=>h.wings.filter(w=>!w.y))),at,lanes:[-3.4,-.6],length:402} // for tools/check_walls.js

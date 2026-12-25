@@ -16,7 +16,7 @@ function mast([x,z,h,timber,lamp,r,to]){
  for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
 const made=new Map() // blocks that reach into several squares are prepared once
 function prepare(b){
- let K=CITY.kit(b.O,b.U,{sparse:.6}),{at,pave}=K,parts=[],rows=[],add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
+ let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[],add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
  let kits=b.houses.map(h=>[CITY.kit(h.O,h.U),h]),solid=kits.flatMap(([k,h])=>h.wings.filter(w=>!w.y).map(w=>[k,w])),inside=(x,z,m)=>solid.some(([k,w])=>K.inRect(...k.back(x,z),w.r,m))
  for(let [k,h] of kits){rows.push(...k.rows(h))
   if(h.wings.every(w=>w.post))for(let w of h.wings)parts.push([...k.at((w.r[0]+w.r[1])/2,(w.r[2]+w.r[3])/2),6,()=>k.shelter(w)])} // a roof on posts alone is no building
