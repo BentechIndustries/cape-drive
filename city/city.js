@@ -165,6 +165,7 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
   return c}
  let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';g.imageSmoothingQuality='high'
  g.drawImage(one('#800000',1.6),0,0,n,n);g.drawImage(one('#7f0000',13,true),0,0,n,n)
+ plantingBeds(g,box_.x,box_.y,n/span,sq.data.trees||[])
  let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1}
  return [t,box_]}
 function* realGround(sq){

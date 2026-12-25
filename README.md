@@ -209,7 +209,7 @@ The far mountains in `D` reach further east for this, from Terrain Tiles. Raise 
 The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, Rondebosch and Newlands down to the edge of Claremont, between the mountain and the Black River, with the University of Cape Town and the road up to Rhodes Memorial. There are about 11,500 buildings and 169 km of streets in the area `south` of `tools/city.py`.
 
 * Overture has few of the houses in Newlands. The gaps are filled with footprints from [Google Open Buildings, version 3](https://sites.research.google/gr/open-buildings/) (CC BY 4.0), where Google is at least 65% sure (`UNMAPPED`, `SURE`). Everything else comes from the same sources as the City Bowl.
-* Trees are the ones the canopy map shows, about 100,000 of them. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
+* The canopy map supplies tree candidates. The aerial and surface checks below decide which ones appear. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
 * **Finsbury Avenue** is matched by hand in `city/finsbury.js` to Street View of August 2025 and September 2026 and to an aerial picture: its width and line, walls, hedges, beds, garages and gates, the stop signs and paint, the poles with their wires, and the colours of walls and roofs. What stands behind the walls is estimated.
 * `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights, and the statues at the memorial, are estimates.
 * No pictures from Google or Esri are in the game.
@@ -223,18 +223,19 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 
 ## Trees
 
-The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It covers Sea Point, Green Point and the bluegum belt above Merriman Road. For a new area, widen `BBOX` and add outlines to `ZONES` for the groves you can name.
+The `TREES` table in `index.html` and the trees in each city square are candidates. They come from mapped trees and [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor). A canopy peak by itself does not place a tree in the game.
 
-From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. The open slopes are the exception, see below. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
+`tools/tree_sites.py` checks candidate locations against [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and the actual ground triangles. It checks for a green crown with local variation, rejects trees on hard surfaces, sports fields, paths and walls, then separates overlapping crowns. It keeps a list of positions in `city/tree-sites.js`. Only those positions are eligible for the generated scenery and collision geometry. The hand-modelled streets add their own trees from the references described above.
 
-* **Where they stand:** about 2,100 are mapped in OpenStreetMap. The rest are crowns found in [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor), which also gives height and crown width. Trunks that would land on a road, wide path, painted court, parking bay or building are moved up to 3 m or left out.
+The photo check is automatic and imperfect. Shadows, shrubs and overhanging crowns can confuse it, and the photos do not identify exact trunks or species. Westerford High School’s two courts have a manual check against closer aerial imagery. Only two separated crowns in the southern court are retained.
+
 * **Beach Road and the promenade lawns:** palm or leafy was checked tree by tree against satellite pictures, with street pictures at a few points, and is kept in `tools/beach_trees.json`. Most are palms, with low dark evergreens between them. Fourteen mapped trees that the pictures no longer show are left out.
-* **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Every other tree is drawn as a general broad street tree, because no record gives its kind.
+* **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Generic street trees use London plane and wild olive forms. Distant gardens use simpler silhouettes.
 * **Estimates:** the species of the dark evergreens and street trees, the height of palms, and single trees inside a dense grove.
 
 * **The mountain:** `city/mountain.js` changes the trees on the open slopes as the squares load, so the squares can be built again. Signal Hill Drive and Kloof Road follow Street View (September 2026 and August 2022): tall pines with bare trunks and flat tops, bluegums where the Lion's Head path starts, and low bushes where the canopy map measures less than 6.5 m. The belts behind Fresnaye and Clifton are close rows of bluegums, going by aerial pictures. At Kloof Nek, above Bo-Kaap, in Van Riebeeck Park and below Rhodes Memorial the pines are partly a guess. Crowns that the canopy map splits are joined into one, which leaves about 8,600 fewer trees, and some trees that stood on open ground on Signal Hill are gone. Outlines are in `WOODS`. Trees within 14 m of a building stay as they are.
 
-To rebuild the table, run `python tools/trees.py` with the same packages as Green Point.
+To rebuild the Sea Point and Green Point candidates, run `python tools/trees.py` with the same packages as Green Point. After rebuilding candidates or city squares, run `python tools/tree_sites.py /path/to/aerial-tiles` with NumPy, SciPy, Pillow and Shapely 2. Supply local Web Mercator RGB tiles at zoom 17 named `17_X_Y.jpg`, 256 pixels square. The game does not download or include the aerial images.
 
 ## Car parks
 

@@ -22,7 +22,14 @@ function face(s,q,col,out,type){
 function stand({at,n,field,depth,tiers,roof,seat,roofCol,wall=CREAMWALL}){
  let mid=at(.5,depth/2),s=store('shell',...mid),P=(t,d,y)=>{let [x,z]=at(t,d);return [x,field+y,z]},low=-3
  let away=t=>{let a=at(t,0),b=at(t,1);return [b[0]-a[0],0,b[1]-a[1]]},end=k=>{let a=at(k,0),b=at(k?.99:.01,0);return [a[0]-b[0],0,a[1]-b[1]]}
+ // The terrain under a stand is sloped, even where the field is flat.
+ // Keep the first riser above it and take the base down to solid ground.
+ let lip=1
+ for(let i=0;i<=n;i++){
+  let front=gnd(...at(i/n,0))-field,back=gnd(...at(i/n,depth))-field
+  lip=Math.max(lip,front+.8);low=Math.min(low,front-1,back-1)}
  for(let [d0,d1,y0,y1] of tiers){
+  if(!d0)y0=Math.min(lip,y1-.5)
   let rows=Math.max(2,Math.round((d1-d0)/1.6)),D=(d1-d0)/rows,H=(y1-y0)/rows
   for(let i=0;i<n;i++){
    let a=i/n,b=(i+1)/n,out=away((a+b)/2),front=out.map(v=>-v),aisle=(a*.88+b*.12)
@@ -103,9 +110,18 @@ function portico(){
 // Rhodes Memorial: a colonnaded temple of granite on the slope of Devil's Peak, its steps with four lions on each side
 // and the rider at the foot of them
 const TEMPLE=frame([6836,4033],[.9964,.085]),TX=.9964,TZ=.085
-function temple(){
+function temple(carWalls){
  let s=store('shell',...TEMPLE(0,0)),y=gnd(...TEMPLE(4,0))+.4,low=Math.min(gnd(...TEMPLE(10,14)),gnd(...TEMPLE(10,-14)),gnd(...TEMPLE(10,0)))-3
- let slab=(a0,a1,b0,b1,h0,h1,col=GRANITE,type)=>{let [x,z]=TEMPLE((a0+a1)/2,(b0+b1)/2);block(s,x,z,h0,h1-h0,b1-b0,a1-a0,TX,TZ,C3(col),type,.4)}
+ let slab=(a0,a1,b0,b1,h0,h1,col=GRANITE,type)=>{let [x,z]=TEMPLE((a0+a1)/2,(b0+b1)/2);block(s,x,z,h0,h1-h0,b1-b0,a1-a0,TX,TZ,C3(col),type,.4)
+  // The west end of the plinth is buried in the slope. Follow only the
+  // exposed parts of the stonework, keeping the spaces between columns.
+  if(h1-h0<.6||h0>y+8)return
+  let ring=[TEMPLE(a0,b0),TEMPLE(a1,b0),TEMPLE(a1,b1),TEMPLE(a0,b1)]
+  each([...ring,ring[0]],(_,__,l,r,X,Z,u,v)=>{
+   let n=Math.ceil(l/1.5),at=i=>[X+(u-X)*i/n,Z+(v-Z)*i/n]
+   for(let i=0;i<n;i++){
+    let g=gnd(...at(i+.5))
+    if(g+.55<h1&&g+1.35>h0)carWalls.push([at(i),at(i+1)])}})}
  slab(-9.5,10,-14.5,14.5,low,y)
  slab(-9,-3.6,-14,14,y+9.2,y+10.9);slab(-9,-3.6,-6,6,y+10.9,y+12.4);slab(-9,-8,-14,14,y,y+9.2);slab(-6,-5.5,-13,13,y,y+9.2,0x8f887b)
  for(let k of [-1,1]){let [a,b]=k<0?[-14,-8.6]:[8.6,14];slab(-3.6,9.4,a,b,y+9.2,y+10.9);slab(-3.6,5,k<0?-13:10.6,k<0?-10.6:13,y,y+9.2,0x8f887b)
@@ -163,7 +179,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(near(...TEMPLE(20,0),90)){
   let inside=(x,z)=>{let u=x-6836,v=z-4033,a=u*TX+v*TZ,b=v*TX-u*TZ;return a>-13&&a<50&&Math.abs(b)<17||Math.hypot(a-47,b)<23}
   clear(inside);data.B=data.B.filter(b=>!inside(...middle(b[2])))
-  if(mine(6836,4033)){let q=(a,b)=>TEMPLE(a,b).map(v=>Math.round(v*10)/10);data.B.push(row(3,GRANITE,'Rhodes Memorial',[q(-9.5,-14.5),q(10,-14.5),q(10,-8.5),q(-3.6,-8.5),q(-3.6,8.5),q(10,8.5),q(10,14.5),q(-9.5,14.5)],temple))}}
+  if(mine(6836,4033)){let q=(a,b)=>TEMPLE(a,b).map(v=>Math.round(v*10)/10);let memorial=row(3,GRANITE,'Rhodes Memorial',[q(-9.5,-14.5),q(10,-14.5),q(10,-8.5),q(-3.6,-8.5),q(-3.6,8.5),q(10,8.5),q(10,14.5),q(-9.5,14.5)],()=>temple(memorial.carWalls=[]))
+   data.B.push(memorial)}}
  // the upper campus is built of sand-coloured plaster under red tiles, four storeys at most along the avenue
  if(near(7010,4620,420))for(let b of data.B){let [x,z]=middle(b[2]);if(CITY.in(x,z,[CAMPUS])&&b[1]>90){b[0]=Math.min(b[0],b[1]>1500?5:4);b.paint=b.wall=[0xddd2bd,0xd3c6ae,0xe2d9c7][Math.round(x+z)%3];if(b[1]<1800)b.roof=0xb5573d}}
  let hall=data.B.find(b=>b[3]==='Sarah Baartman Hall')
