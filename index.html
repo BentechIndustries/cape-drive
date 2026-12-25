@@ -3071,7 +3071,7 @@ function drawWalker(h){
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
-if(isGL)loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=0})
+if(isGL)loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
 function spawnWalker(x,z,r,span){
  if(circleHit(x,z,.27)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
  if(people.some(h=>hypot(h.x-x,h.z-z)<2.4))return
@@ -4751,9 +4751,9 @@ function trafficHit(x,z,a){
 // the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
 // These are estimates, not counts.
 const busyHours={
- shops:[[0,.3],[2,.1],[4,.04],[6,.12],[8,.6],[10.5,1],[18.5,1],[20,.8],[22,.55],[23,.4]],
- sea:[[0,.06],[3,.02],[5,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.65],[22,.22],[23,.12]],
- homes:[[0,.05],[4,.02],[6,.22],[8,.85],[15,1],[18.5,1],[20,.55],[22,.22],[23,.12]],
+ shops:[[0,.05],[1,.03],[2.5,.012],[4.5,.012],[6,.1],[8,.6],[10.5,1],[18.5,1],[20,.65],[21.5,.3],[23,.08]],
+ sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.5],[21.5,.12],[23,.025]],
+ homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[18.5,1],[20,.45],[21.5,.12],[23,.025]],
  resting:[[0,0],[8,0],[11,.8],[13,1],[18.3,1],[20,.2],[20.7,0]]}
 function busyAt(kind,h){
  let k=busyHours[kind],i=k.length-1;while(i>0&&k[i][0]>h)i--
@@ -4766,9 +4766,13 @@ const outNow=h=>{
  if(!h.habits){
   // each person keeps a fixed rank, and is out while the share of people out is above it
   let {shops,homes,sea,leisure}=around(h.x,h.z),coast=sea+leisure
-  h.habits=h.rest?{resting:1}:h.run?{sea:1}:{shops:3*shops,sea:coast,homes:.3+homes};h.rank=hash(h.homeX+3.7,h.homeZ-1.3)}
+  h.habits=h.rest?{resting:1}:h.run?{sea:1}:{shops:3*Math.max(shops,h.shops||0),sea:coast,homes:.3+homes};h.rank=hash(h.homeX+3.7,h.homeZ-1.3)}
  let sum=0,all=0;for(let k in h.habits){all+=h.habits[k];sum+=h.habits[k]*busyAt(k,hour)}
  return h.rank<sum/all}
+// People of a city square come and go with it. Newcomers start indoors if the hour says so, before anyone
+// has seen them.
+function moveIn(h){if(!outNow(h)){people.splice(people.lastIndexOf(h),1);indoors.push(h)}}
+function moveAway(h){for(let list of [people,indoors]){let i=list.indexOf(h);if(i>=0)list.splice(i,1)}}
 function keepHours(dt,x,z){
  sinceHours+=dt;if(hoursSeen!==null&&sinceHours<.4&&Math.abs(hour-hoursSeen)<.2)return
  // a new time picked in the menu, or the start of the game, takes effect at once; otherwise nobody
@@ -4777,7 +4781,6 @@ function keepHours(dt,x,z){
  sinceHours=0;hoursSeen=hour
  cam.getWorldDirection(lookingAt)
  let hidden=(X,Z,far)=>{let u=X-x,w=Z-z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d}
- if(!people.length)indoors.length=0 // the figures could not be loaded
  for(let [from,to,out] of [[people,indoors,true],[indoors,people,false]])for(let i=from.length-1;i>=0;i--){
   let h=from[i];if(h.rag||h.hit||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
   if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue

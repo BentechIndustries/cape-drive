@@ -69,7 +69,7 @@ function unsolid(list){for(let o of list)
   let k=keyFor(i,j),l=grid.get(k);if(!l)continue;let at=l.indexOf(o);if(at>=0)l.splice(at,1);if(!l.length)grid.delete(k)}
  list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[]){let i=people.indexOf(h);if(i>=0)people.splice(i,1)}q.people=null
+function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
@@ -196,7 +196,7 @@ function* closeOf(q){
   let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x-.8*sin(r)+i*dx,z-.8*cos(r)+i*dz,r+PI/2])
   for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
    let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
-   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0});q.people.push(h)}}
+   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
  q.lights=glow;lights9.push(...glow)
  q.close=group;S.add(group)}
