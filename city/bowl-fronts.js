@@ -359,15 +359,18 @@ function porch(st,side,front,e,m){
  if(e.joined||l<3||d*side<0)return
  let [X1,Z1]=st.spot(s+1,0),along=(X1-X)*nx+(Z1-Z)*nz,wing=front.turn&&along*front.turn[0]>.85 // the side of a corner house that faces the other street
  if(!wing&&((X-x)*nx+(Z-z)*nz)/len<.9)return
+ let spare=Math.min(...[-.5,0,.5].map(k=>Math.abs(st.along(x+k*l*tx,z+k*l*tz)[1])))-st.kerb // the pavement at its narrowest: a wall may stand askew to the street
  let trim=store('trim',x,z),rail=store('rail',x,z),L=l,flat=(col,a,y,h,w,out,deep,bottom=true)=>block(trim,x+a*tx+nx*(out+deep/2),z+a*tz+nz*(out+deep/2),y,h,w,deep,nx,nz,seen(col),13,0,bottom)
  if(!wing)for(let [at,w,h,shape] of front.crown||[])crown(trim,x+(at-.5)*l*tx,z+(at-.5)*l*tz,tx,tz,nx,nz,m.top+(front.top||0)-.05,Math.min(w,l),h,shape,front)
  if(front.dome&&!wing){let [at,r,h,wall,cap]=front.dome,a=(at-.5)*l;dome(trim,x+a*tx-nx*r,z+a*tz-nz*r,m.top,r,h,wall,cap)}
  if(!wing&&l>9)grand(front,e,m,trim)
- if(!wing&&l>9&&front.arcade)arcade(front,e,m,Math.max(2,Math.abs(d)-st.kerb-.3))
+ if(!wing&&l>9&&front.arcade)arcade(front,e,m,Math.max(2,spare-.3))
  let v=front.stoep;if(!v)return
  // at a corner the front wing runs on over the corner
  if(front.turn&&!wing){let [way,by]=front.turn,k=way*((X1-X)*tx+(Z1-Z)*tz)>0?1:-1;l+=by-.2;x+=k*(by-.2)/2*tx;z+=k*(by-.2)/2*tz}
- let deep=wing?front.turn[1]-.2:v.deep||Math.max(1.4,Math.min(3.8,Math.abs(d)-st.kerb-.35)),up=m.ground+.02,above=v.floors===2?Math.min(m.fh-.35,3.3):0,n=Math.max(1,Math.round(l/3.7)),post=seen(v.colour),slab=v.slab??front.trim??v.colour
+ let deep=wing?front.turn[1]-.2:v.deep||Math.max(1.4,Math.min(3.8,spare-.35))
+ while(deep>.8&&!wing&&[-.5,-.25,0,.25,.5].some(k=>roadAt(x+k*l*tx+nx*deep,z+k*l*tz+nz*deep)[0]<.25))deep-=.1 // clear of the kerb of a street that crosses, too
+ let up=m.ground+.02,above=v.floors===2?Math.min(m.fh-.35,3.3):0,n=Math.max(1,Math.round(l/3.7)),post=seen(v.colour),slab=v.slab??front.trim??v.colour
  let round=v.column==='round',thick=v.column==='slim'?.13:round?.3:.36
  // the deck and what hangs from its edge
  flat(slab,0,up-.24,.24,l-.02,.02,deep)
@@ -377,7 +380,7 @@ function porch(st,side,front,e,m){
   if(y0===undefined)furniture.push([px,pz,px,pz,thick/2,false]) // a car stops against it
   if(round)drum(trim,px,pz,foot,y1,thick/2,seen(colour));else block(trim,px,pz,foot,y1-foot,thick,thick,nx,nz,seen(colour),13,0,false)
   if(v.column!=='slim'&&y0===undefined){block(trim,px,pz,y1-.2,.2,thick*1.5,thick*1.5,nx,nz,seen(v.cap??colour),13);block(trim,px,pz,foot,.5,thick*1.4,thick*1.4,nx,nz,seen(v.cap??colour),13,0,false)}}}
- if(v.column)posts(undefined,up-.24,v.lower??v.colour)
+ if(v.column&&deep>1.1)posts(undefined,up-.24,v.lower??v.colour) // a narrow one hangs from the wall
  let fence=y=>{
   let out=deep-.08,col=seen(v.paint??v.colour),ends=[[l/2-.05,1],[.05-l/2,-1]]
   if(v.rail==='solid'){flat(v.paint??v.colour,0,y,.95,l-.05,out-.1,.14);for(let [a,k] of ends)block(trim,x+a*tx+nx*out/2,z+a*tz+nz*out/2,y,.95,.12,out,nx,nz,col,13,0,false);return}
