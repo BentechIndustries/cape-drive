@@ -6609,7 +6609,7 @@ function buildBody(){
   // the joints are given relative to the body, which keeps them exact far from the middle of the map
   let o=new T.SkinnedMesh(g,m);o.bindMode='detached';o.bind(new T.Skeleton(bones,still),new T.Matrix4());o.frustumCulled=false;o.userData.still=true;o.receiveShadow=!ghost;o.castShadow=!!ghost;body.root.add(o)
   return{o,bones,rest}}
- let c=tone(HERO.top),shoe=tone(HERO.wrap),d=[[1,1,1],c.map(v=>v*2.6),tone(0x7f8896),shoe,[1,1,1],[1,1,1],[1,1,1]]
+ let c=tone(HERO.top),shoe=tone(HERO.wrap),d=[[1,1,1],c.map(v=>v*2.6),tone(0x52677d),shoe.map(v=>v*1.9),[1,1,1],[1,1,1],[1,1,1]]
  // the forearm's own cuff takes over from the sleeves below the elbow
  let top=look(TOP,(w,p)=>p===1&&w[2]<.5,d)
  let low=look(BOTTOM,(w,p)=>(p===2||p===3||p===0)&&w[9]+w[10]+w[11]+w[12]+w[13]+w[14]+w[0]>.6&&(p!==0||w[11]+w[14]>.3),d)
@@ -6696,8 +6696,8 @@ function poseBody(dt){
    at.y=l.ground+p.y-low+lift
    turn.setFromAxisAngle(upVector,by+PI-s*.1).multiply(hQ.setFromAxisAngle(xAxis,-p.tip))
   }else if(mode!=='ground')l.ground=null
-  if(mode==='air'&&CITY.glide?.riding){ // hanging from the banner they trail behind in the wind, and swing a little
-   at=mix(hips,1,D,-.16+.06*sin(now*1.9+n*1.3)-.10*n,L,s*(.10+.012*sin(now*1.3)),U,-.785+.05*n+.012*sin(now*2.3+n));faceTo(turn,mix(D,.42,U,-1,L,s*.12),mix(D,1,U,.42));knee=mix(D,1,L,s*.15,U,.1)
+  if(mode==='air'&&CITY.glide?.riding){ // hanging from the banner they trail behind in the wind and swing a little. Whoever looks down sees them dangle
+   at=mix(hips,1,D,-.16+.06*sin(now*1.9+n*1.3)-.10*n+.6*down,L,s*(.10+.012*sin(now*1.3)),U,-.785+.05*n+.012*sin(now*2.3+n));faceTo(turn,mix(D,.42,U,-1,L,s*.12),mix(D,1,U,.42));knee=mix(D,1,L,s*.15,U,.1)
   }else if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
    let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
    at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy

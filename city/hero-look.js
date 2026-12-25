@@ -144,31 +144,34 @@ driver.add(root)
 // ---------------------------------------------------------------- in the car
 // Everything in the space of `driver`, where ahead is -z. The eyes come to lie where the view from the seat has them.
 // The trunk turns and leans from the hips, and takes the shoulders and the head along.
-const joints=Array.from({length:15},()=>V()),AROUND=Q().setFromAxisAngle(V(0,1,0),PI),TILTED=Q().setFromAxisAngle(V(1,0,0),TILT),HUB=V(...COLUMN),spot=V(),turned=Q()
+const joints=Array.from({length:15},()=>V()),AROUND=Q().setFromAxisAngle(V(0,1,0),PI),TILTED=Q().setFromAxisAngle(V(1,0,0),TILT),HUB=V(...COLUMN),spot=V(),turned=Q(),bent=Q()
 const seated={q:joints,lies:[],hands:[],head:Q()}
 {let lies=(x,y,z)=>{let to=V(x,y,z).normalize(),side=V(0,1,0).cross(to).normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(side,V().crossVectors(to,side),to))}
  // the left foot beside the clutch, the right one on the accelerator
  joints[0].set(...HIPS);for(let [s,j,x] of [[1,3,.435],[-1,6,.235]]){joints[j].set(.34+s*.11,HIPS[1],HIPS[2]);joints[j+1].set(.34+s*.13,.66,-.1);joints[j+2].set(x,.435,-.475)}
  seated.lies=[lies(-.12,.34,-1),lies(.05,.48,-1)]}
-// The hands close round the rim: fingers away from the driver, palm to the hub, the rim across the roots of the fingers
-const CLOSED=[[.8,1.45,.95],[[.4,.55],[.35,-.1],[.25,-.1]]]
-const grips=arms.map(m=>{
- let F=V(-.2,.7*m.s,-1).normalize(),Y=V(1,0,0).addScaledVector(F,-F.x).normalize(),turn=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(Y,F),Y,F)),e=new T.Euler()
- let fingers=FINGERS.map((f,k)=>{let q=Q();return f.map((d,j)=>{q.multiply(Q().setFromEuler(k?e.set(CLOSED[0][j],0,0):e.set(CLOSED[1][j][0],m.s*CLOSED[1][j][1],0)));d=d.clone();if(m.s>0)d.x*=-1;return d.applyQuaternion(q)})})
- return{turn,wrist:V(0,-.027,.106).applyQuaternion(turn).negate(),fingers}})
+// The hands close round the rim, which lies across the roots of the fingers, and open on the way to a new grip.
+// Where a hand is on the rim, x points out from the hub, y along the rim and z to the driver.
+const F=V(),X_=V(),Y_=V(),M_=new T.Matrix4(),CLOSED=[[.8,1.45,.95],[[.4,.55],[.35,-.1],[.25,-.1]]],OPEN=[[.3,.4,.25],[[.1,.2],[.1,0],[.1,0]]]
+const grips=arms.map(m=>[CLOSED,OPEN].map(bends=>FINGERS.map((f,k)=>{
+ let q=Q(),e=new T.Euler();return f.map((d,j)=>{q.multiply(Q().setFromEuler(k?e.set(bends[0][j],0,0):e.set(bends[1][j][0],m.s*bends[1][j][1],0)));d=d.clone();if(m.s>0)d.x*=-1;return d.applyQuaternion(q)})})))
 function sit(){
  let q=joints,trunk_=trunk.quaternion,lean=spot.set(0,.492,.087).applyQuaternion(trunk_)
  q[1].copy(q[0]).add(lean);for(let [j,s] of [[9,1],[12,-1]])q[j].set(s*.19,-.03,0).applyQuaternion(trunk_).add(q[1])
  seated.head.copy(trunk_).multiply(head.quaternion).multiply(AROUND)
  arms.forEach((m,i)=>{
-  let g=grips[i],h=seated.hands[i]??={at:V(),turn:Q(),fingers:g.fingers.map(f=>f.map(()=>V()))}
-  turned.copy(TILTED).multiply(m.hand.quaternion);h.turn.copy(turned).multiply(g.turn);h.at.copy(g.wrist).applyQuaternion(turned).add(spot.copy(m.hand.position).applyQuaternion(TILTED)).add(HUB)
-  g.fingers.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).applyQuaternion(h.turn)))
+  let [closed,open]=grips[i],h=seated.hands[i]??={at:V(),turn:Q(),fingers:closed.map(f=>f.map(()=>V()))},loose=sin(PI*m.reach)
+  turned.copy(TILTED).multiply(m.hand.quaternion);spot.copy(m.hand.position).applyQuaternion(TILTED).add(HUB)
+  // the hand goes on from the forearm: it slants on the rim and turns about it as far as a grip allows
+  F.subVectors(spot,m.fore.position).applyQuaternion(bent.copy(turned).invert());let far=Math.max(.05,-F.z)
+  F.set(clamp(F.x/far,-.5,.9),m.s*clamp(F.y*m.s/far,-.45,.8),-1).normalize();Y_.set(1,0,0).addScaledVector(F,-F.x).normalize()
+  h.turn.setFromRotationMatrix(M_.makeBasis(X_.crossVectors(Y_,F),Y_,F)).premultiply(turned);h.at.set(0,.027,-.106).applyQuaternion(h.turn).add(spot)
+  closed.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).lerp(open[k][j],loose).applyQuaternion(h.turn)))
   q[i?10:13].copy(m.fore.position)})
  rig.pose(seated);rig.wear(spot.set(0,0,0));root.position.set(0,0,0);root.quaternion.identity()}
 
 // ---------------------------------------------------------------- on foot, and in the air
-const standing={q:onfoot.body.q,lies:[],hands:[0,1].map(()=>({at:V(),turn:Q(),fingers:FINGERS.map(f=>f.map(()=>V()))})),head:Q(),loose:false},look={side:0,nod:0},upward=V(),aside=V(),bent=Q(),LEVEL=Math.atan2(.03,.25)
+const standing={q:onfoot.body.q,lies:[],hands:[0,1].map(()=>({at:V(),turn:Q(),fingers:FINGERS.map(f=>f.map(()=>V()))})),head:Q(),loose:false},look={side:0,nod:0},upward=V(),aside=V(),LEVEL=Math.atan2(.03,.25)
 function stand(dt){
  let {q,root:drawn,face}=onfoot.body,s=standing
  onfoot.legs.forEach((l,i)=>s.lies[i]=l.lies)

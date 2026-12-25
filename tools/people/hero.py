@@ -143,8 +143,9 @@ def sweater(v,j,top,jeans,levels=(2,3),show=1,steps=(1600,900),log=print):
     return dict(hi=(Y,FF,T,U[keepv[F].all(1)]),lo=(Y[:n1],f1[fk],T[:t1],u1[fk],w1),solid=solid,arc=arc,sleeve=sleeve,A=A,live=live)
 
 # ---- what MakeHuman does not have: rolled cuffs, wraps round the wrists, a thicker edge at the collar, hair and glasses
-def ring(name,j,skin,solid,profile,place,turns=1,around=28):
-    """a band round the left forearm. profile: how far from the elbow and how far off the skin, from edge to edge"""
+def ring(name,j,skin,solid,profile,place,turns=1,around=28,even=2.5):
+    """a band round the left forearm. profile: how far from the elbow and how far off the skin, from edge to edge.
+    even: over how many of its corners the bones are evened out, more for what is stiffer than skin"""
     a=j['elbowL']; w=unit(j['wristL']-a); x=unit(np.cross([0,1,0],w)); y=np.cross(w,x); th=np.linspace(0,2*np.pi,around,endpoint=False); X,Y,W,H=PLACE[place]
     # the arm is not round and does not lie evenly about the line through its joints
     pts=[]; way=np.outer(np.cos(th),x)+np.outer(np.sin(th),y)
@@ -155,7 +156,7 @@ def ring(name,j,skin,solid,profile,place,turns=1,around=28):
     pts=np.array(pts); n=len(profile); run=np.r_[0,np.cumsum([np.hypot(b[0]-a_[0],b[1]-a_[1]) for a_,b in zip(profile,profile[1:])])]; run/=run[-1]
     f=np.array([[i*around+k,i*around+(k+1)%around,(i+1)*around+(k+1)%around,(i+1)*around+k] for i in range(n-1) for k in range(around)]); g=np.array([[i*(around+1)+k,i*(around+1)+k+1,(i+1)*(around+1)+k+1,(i+1)*(around+1)+k] for i in range(n-1) for k in range(around)])
     uv=np.array([[X+.5+(W-1)*((k*turns/around)%1.0001 if turns>1 else k/around),Y+.5+(H-1)*r] for r in run for k in range(around+1)]); v=pts.reshape(-1,3)
-    _,i=cloth.cKDTree(skin.v).query(v,k=4); wt=nd.gaussian_filter1d(skin.w[i].mean(1).reshape(n,around,-1),2.5,axis=1,mode='wrap').reshape(len(v),-1); p=Part(name,v,f,uv,g,wt)
+    _,i=cloth.cKDTree(skin.v).query(v,k=4); wt=nd.gaussian_filter1d(skin.w[i].mean(1).reshape(n,around,-1),even,axis=1,mode='wrap').reshape(len(v),-1); p=Part(name,v,f,uv,g,wt)
     if (vnorm(v,f)*(v-(a+np.outer((v-a)@w,w)))).sum()<0: p.f=p.f[:,::-1]; p.fu=p.fu[:,::-1]
     return p
 def lipped(p,pick,inward=.0035,deep=.010):
@@ -317,9 +318,10 @@ def assemble(log=print,settled=None):
     V=v*.1; pts,n=samples(V,B.bodyF); on=(pts[:,0]>.3); solid=cloth.Solid(pts[on],n[on],[.3,.15,-.12],[.6,.5,.4],.004); whole=Part('skin',V,B.bodyF,None,None,halves(W0.copy()))
     a,b=CUFF; L=np.linalg.norm(j['wristL']-j['elbowL'])
     P['cuff']=ring('cuff',j,whole,solid,[(a+.004,.003),(a-.001,.0065),(a+.001,.0100),(a+.007,.0118),(a+.021,.0122),((a+b)/2+.004,.0118),(b-.008,.0116),(b-.002,.0100),(b,.0068),(b-.004,.0030),(b-.012,.0005)],'rib')
-    w0,w1=L-.040,L+.021; rows=[(w0-.002,-.0015),(w0,.0024)]
-    for k in range(3): t=w0+(w1-w0)*k/3; e=(w1-w0)/3; rows+=[(t+.0015,.0031),(t+e*.5,.0034),(t+e-.0015,.0030),(t+e,.0022)]
-    P['wrap']=ring('wrap',j,whole,solid,rows+[(w1+.002,-.0015)],'wrap')
+    # both edges go steeply into the skin, so that a bent wrist does not come through them
+    w0,w1=L-.042,L+.012; rows=[(w0+.0005,-.007),(w0,.0030)]
+    for k in range(3): t=w0+(w1-w0)*k/3; e=(w1-w0)/3; rows+=[(t+.0015,.0036),(t+e*.5,.0038),(t+e-.0015,.0036),(t+e,.0024 if k<2 else .0032)]
+    P['wrap']=ring('wrap',j,whole,solid,rows+[(w1-.0005,-.007)],'wrap',even=.8)
     for k in('cuff','wrap'): P[k+'R']=P[k].mirrored()
     P['shades']=shades(j); hair=twists(v,j,P['head']); log('painting'); picture=painted(v,j,P,folds)
     # what stands in the shade of something else, measured on the standing body
