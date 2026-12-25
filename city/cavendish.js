@@ -219,8 +219,10 @@ function street(){
  bridge(-30,-23);bridge(-70,-64);cover(-62,-32);cover(-21,1)
  // the way in from Vineyard Road: a white lattice across the street on black posts
  {let s=-85,y=6,e0=40.6,e1=EAST;for(let e of [e0+.3,e1-.3]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y+2.2),.35,STEEL);block_(e,s,.3)}both('trim',[P(e0,s,y),P(e1,s,y),P(e1,s,y+1.9),P(e0,s,y+1.9)],[0,-1],0xe4e6e3);for(let h of [y,y+1.9])beam('trim',P(e0,s,h),P(e1,s,h),.24,STEEL);for(let i=0;i<8;i++){let a=e0+(e1-e0)*i/8,b=e0+(e1-e0)*(i+1)/8;for(let d of [-.14,.14])beam('trim',P(a,s+d,i%2?y+1.9:y),P(b,s+d,i%2?y:y+1.9),.1,0x98a1a3)}}
+ // small dark pavers over the tar, from the bollards at one end to those at the other
+ for(let i=0;i<58;i++)for(let j=0;j<6;j++){let q=(k,m)=>{let s=-88+(i+k)*2.2,e=37.9+(EAST-.4-37.9)*(j+m)/6;return P(e,s,ground(e,s)+.02)};face('trim',[q(0,0),q(1,0),q(1,1),q(0,1)],[0,0,1],0x5d5a56,20)}
  // paler bands across the dark paving, a zigzag from wall to wall
- for(let s=-82;s<36;s+=9)for(let k of [0,1]){let n=6,a=k?52:39.6,b=k?39.6:52;for(let i=0;i<n;i++){let q=(t,w)=>{let e=a+(b-a)*t,v=s+k*4.5+4.5*t+w;return P(e,v,ground(e,v)+.025)};face('trim',[q(i/n,0),q((i+1)/n,0),q((i+1)/n,.55),q(i/n,.55)],[0,0,1],0xa79f8f)}}
+ for(let s=-82;s<36;s+=9)for(let k of [0,1]){let n=6,a=k?52:39.6,b=k?39.6:52;for(let i=0;i<n;i++){let q=(t,w)=>{let e=a+(b-a)*t,v=s+k*4.5+4.5*t+w;return P(e,v,ground(e,v)+.045)};face('trim',[q(i/n,0),q((i+1)/n,0),q((i+1)/n,.55),q(i/n,.55)],[0,0,1],0xa79f8f)}}
  // the boom where deliveries come in from Warwick Street
  {let s=64,g=ground(41,s);beam('trim',P(40.6,s,g-.3),P(40.6,s,g+1.15),.28,0xe0b72e);for(let i=0;i<8;i++)beam('trim',P(40.6+i*.8,s,g+1),P(41.4+i*.8,s,g+1),.1,i%2?WHITE:0xb8352c);beam('trim',P(47,s,ground(47,s)-.3),P(47,s,g+.95),.12,0xe0b72e);blockLine([40.6,s],[47,s],.12)}
  // the market at the southern end
