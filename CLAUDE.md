@@ -1,8 +1,9 @@
 # Working on Cape Drive
 
-The README explains how the game is put together. Two rules are easy to miss:
+The README explains how the game is put together. Three rules are easy to miss:
 
 * **Finish every fence.** A fence, railing, garden wall or hedge goes all the way round what it encloses, or runs from one building to another, with a gate where people get in. Never leave one ending in the open, never put a single stray piece by a building, and keep fences out of the road. Each piece follows the ground along its whole length. If you can't tell how the real one goes on, leave it out.
+* **Fence what is fenced in real life.** Schools, hospitals, military sites, government buildings, depots, substations and sports grounds have a fence with gates people can get in by, even where the map data shows none. Add a missing one with `tools/site_fences.js`. Leave squares, parks and other places open to the public without.
 * **Run the checks after building or changing a place**, and fix what they find in it before opening a pull request:
   * `node tools/check_fences.js --at x,z,radius` for fences, walls and hedges, and once without `--at` for the whole map (about two minutes)
   * `node tools/check_walls.js` for electric fences on garden walls
