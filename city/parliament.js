@@ -273,5 +273,4 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  mark('Gardens Shul',3,0xe8dcbc,shul);mark('Old Shul',2,0xf0e8d2,oldShul);mark('Cape Town Holocaust Centre',2,0xe6dcc6,holocaust)
  mark("Old St. George's Grammar School",2,PLASTER,schoolhouse(7,PLASTER,[[132.4,167,-65.4,-54,3.4,TILE],[132.6,142.4,-64,-45.2,3.2,TILE]]))
  mark(nameless(639,-214,-90),1,PLASTER,schoolhouse(3.7,PLASTER,[[-260,-208.5,-103.3,-84.6,3.2,TILE]]));mark(nameless(489,-234,59),2,PLASTER,schoolhouse(6.6,PLASTER,[]))})
-atlasPins.push([...G.at(122,43),'Parliament'],[...G.at(-299,110),'National Gallery'])
 })()
