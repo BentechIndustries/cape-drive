@@ -3,7 +3,7 @@
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
 'use strict' // keeps the names below out of the other files
 if(CITY.rails){
-const {tracks,platforms,portals,foot,roof,posts,ways,bed:line9,over}=CITY.rails
+const {tracks,platforms,portals,foot,roof,ways,bed:line9,over}=CITY.rails
 const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.88+RAIL,BEAM=7.1 // heights above the ground. Someone can stand on a train under the wire
 const V3=T.Vector3,shade=(c,k=1)=>new T.Color(c).multiplyScalar(k)
 const reach=()=>({low:[450,240],standard:[750,380],high:[1200,600]})[quality] // beds and masts, rails and wires
@@ -119,12 +119,8 @@ for(let p of platforms){
   for(let [a,b] of over){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,n=q.reduce((m,o)=>hypot(o.x-x,o.z-z)<hypot(m.x-x,m.z-z)?o:m);if(hypot(n.x-x,n.z-z)>9)continue
    let key='pier';if(!sheets.has(key))sheets.set(key,sheetOf());for(let s of [-1.2,1.2]){let u=n.x+n.nx*s,v=n.z+n.nz*s;pole(sheets.get(key),u,v,gnd(u,v)-.3,n.y-.7,.7,wall);solid(u,v,u,v,.4,true)}}}
  for(let o of sheets.values())fixed(o)}
-{ // Cape Town Station: a deck on posts over the platforms
- let o=sheetOf(),q=spread(roof),y=7.2,c=shade(0x8f8c86),turn=area2(q)>0?1:-1;cover(o,q,()=>y+1,c);cover(o,q,()=>y,shade(0x6f6d69),-1)
- q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l>.01)face(o,[[x,y,z],[u,y,v],[u,y+1.9,v],[x,y+1.9,z]],[(v-z)/l*turn,0,-(u-x)/l*turn],shade(0xb3aea4))})
- for(let [x,z] of posts){pole(o,x,z,gnd(x,z),y,.55,c);solid(x,z,x,z,.32,true)}
- fixed(o)
- let tubes=sheetOf();for(let [x,z] of posts)if(inside(x+4,z+3,roof))beam(tubes,[x-1.6,y,z+2.1],[x+1.6,y,z-2.1],.22,-.16,-.06,shade(0xfff3d6))
+if(CITY.station){ // the lamps under the roofs of Cape Town Station, which city/station.js builds
+ let tubes=sheetOf(),[ux,uz]=[.762,.6476];for(let [x,z,y] of CITY.station.LAMPS)beam(tubes,[x-1.6*ux,y,z-1.6*uz],[x+1.6*ux,y,z+1.6*uz],.22,-.75,-.66,shade(0xfff3d6))
  S.add(build(tubes,new T.MeshBasicMaterial({vertexColors:true,color:0xd8d2c4})))}
 // is this point on another stretch of footbridge or stairs than the one from a to b?
 const crosses=([x,y,z],a,b)=>foot.some(([w,p])=>p.some(([u,v,h],i)=>{if(!i)return false;let [e,f,g]=p[i-1];if(e===a[0]&&f===a[2]&&u===b[0]&&v===b[2])return false
