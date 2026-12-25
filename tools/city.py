@@ -106,6 +106,7 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
+PLAIN = {'south': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
 WINDOW = box(-1500, -2400, 9600, 7800)
@@ -580,7 +581,7 @@ def build(name):
         x, z, h, w = q
         if len(known.query(Point(x, z), predicate='dwithin', distance=1.5 + w * .45)): continue
         spot = (x, z) if free(x, z) else next(((x + d * math.cos(k), z + d * math.sin(k)) for d in (1.5, 3) for k in np.arange(0, 6.2, .785) if free(x + d * math.cos(k), z + d * math.sin(k))), None)
-        if spot: plant(*spot, 3 if road_gap(*spot) > 24 or w < 4 else 2 if h > 17 else 0, q)  # 3: seen from further off, drawn plainly
+        if spot: plant(*spot, 3 if road_gap(*spot) > PLAIN.get(name, 24) or w < 4 else 2 if h > 17 else 0, q)  # 3: seen from further off, drawn plainly
     say('things', {k: sum(len(t[k]) for t in put.values()) for k in ('lamps', 'cars', 'marks', 'signs', 'walls', 'trees', 'signals', 'things')})
 
     # files -----------------------------------------------------------------

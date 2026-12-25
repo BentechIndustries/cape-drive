@@ -71,7 +71,8 @@ function stands(){
  return [...CRICKET.map(c=>{let n=Math.round((c.a[1]-c.a[0])/3.4),at=arc(...c.a);return row(4,CREAMWALL,'Newlands Cricket Ground',outline(at,n,c.depth),()=>stand({...c,at,n,field:floor(OVAL[0],OVAL[1]),seat:0xd8d9d4,roofCol:GREENROOF}))}),
   ...STADIUM.map(c=>row(9,CREAMWALL,'Newlands Stadium',outline(c.at,1,c.depth),()=>stand({...c,n:18,field:floor(...RUGBY(56,39)),seat:0x8d7f74})))]}
 // two masts carry the floodlights on the railway side of the cricket ground
-const mast=(x,z)=>{let g=gnd(x,z),[u,v]=[OVAL[0]-x,OVAL[1]-z],l=Math.hypot(u,v);u/=l;v/=l;beam(0xc3c7c6,x,g-1,z,x,g+44,z,.9);for(let i=0;i<6;i++){let y=g+40+i*1.25;box(0xd9dcda,x+u*.5,y,z+v*.5,6.4,.12,.3,0,Math.atan2(u,v));for(let k=0;k<6;k++)box(0xf3f1e4,x+u*.8+(k-2.5)*1.05*v,y+.45,z+v*.8-(k-2.5)*1.05*u,.8,.7,.35,.35,Math.atan2(u,v))}furniture.push([x,z,x,z,.6,false])}
+// what beam() and box() draw is lifted by the ground on its own, so heights are from there
+const mast=(x,z)=>{let g=0,[u,v]=[OVAL[0]-x,OVAL[1]-z],l=Math.hypot(u,v);u/=l;v/=l;beam(0xc3c7c6,x,g-1,z,x,g+44,z,.9);for(let i=0;i<6;i++){let y=g+40+i*1.25;box(0xd9dcda,x+u*.5,y,z+v*.5,6.4,.12,.3,0,Math.atan2(u,v));for(let k=0;k<6;k++)box(0xf3f1e4,x+u*.8+(k-2.5)*1.05*v,y+.45,z+v*.8-(k-2.5)*1.05*u,.8,.7,.35,.35,Math.atan2(u,v))}furniture.push([x,z,x,z,.6,false])}
 
 // ---------------------------------------------------------------- columns, steps and gables
 const column=(s,x,z,y,h,r,col)=>{let n=12;for(let i=0;i<n;i++){let a=i/n*2*Math.PI,b=(i+1)/n*2*Math.PI,m=(a+b)/2;face(s,[[x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+r*.86*Math.cos(b),y+h,z+r*.86*Math.sin(b)],[x+r*.86*Math.cos(a),y+h,z+r*.86*Math.sin(a)]],col,[Math.cos(m),0,Math.sin(m)])}
@@ -112,13 +113,14 @@ function temple(){
   let e=14+i*9.4,h=y-(e-10)/36*(y-b)+1.7,m=k*9;slab(e-2.6,e+2.6,m-1.3,m+1.3,gnd(...TEMPLE(e,m))-2,h)
   let B=0x46503f;slab(e-2.1,e+1.2,m-.55,m+.55,h,h+1);slab(e+.5,e+1.5,m-.5,m+.5,h+.6,h+1.6,B);slab(e+.9,e+2.1,m-.42,m+.42,h+1.1,h+1.95,B);slab(e+1,e+2.4,m-.55,m-.2,h,h+.35,B);slab(e+1,e+2.4,m+.2,m+.55,h,h+.35,B);slab(e-2,e-.8,m-.72,m+.72,h,h+.8,B);slab(e-2.1,e+1.2,m-.5,m+.5,h+.9,h+1.05,B)}
  // the terrace, and the horse and rider on their plinth
- let r=26,c=TEMPLE(47,0),N=20;for(let i=0;i<N;i++){let p=a=>{let t=(a/N-.5)*Math.PI;return TEMPLE(47+r*Math.cos(t),r*Math.sin(t))},u=p(i),v=p(i+1),q=[(u[0]+v[0])/2-c[0],0,(u[1]+v[1])/2-c[1]]
+ let r=21,c=TEMPLE(47,0),N=20;for(let i=0;i<N;i++){let p=a=>{let t=(a/N-.5)*Math.PI;return TEMPLE(47+r*Math.cos(t),r*Math.sin(t))},u=p(i),v=p(i+1),q=[(u[0]+v[0])/2-c[0],0,(u[1]+v[1])/2-c[1]]
   face(s,[[c[0],b+.05,c[1]],[u[0],b+.05,u[1]],[v[0],b+.05,v[1]]],0xb3a081,[0,1,0]);let d=Math.min(gnd(...u),gnd(...v))-1;if(d<b)face(s,[[u[0],d,u[1]],[v[0],d,v[1]],[v[0],b+.6,v[1]],[u[0],b+.6,u[1]]],GRANITE,q),face(s,[[u[0],b,u[1]],[v[0],b,v[1]],[v[0],b+.6,v[1]],[u[0],b+.6,u[1]]],GRANITE,q.map(w=>-w))}
  {let e=51,h=b+3.6,B=0x3f4a3d;slab(e-3.2,e+3.2,-1.5,1.5,b-1,h);slab(e-1.7,e+1.5,-.55,.55,h+1.7,h+2.9,B);slab(e+1.1,e+1.9,-.35,.35,h+2.4,h+4,B);slab(e+1.5,e+2.7,-.28,.28,h+3.5,h+4.1,B);slab(e-2.2,e-1.6,-.18,.18,h+1.2,h+2.8,B)
   for(let [u,v] of [[-1.4,-.35],[-1.2,.35],[1.1,-.35],[1.5,.35]])slab(e+u-.17,e+u+.17,v-.17,v+.17,h,h+1.8,B)
   slab(e-.4,e+.3,-.35,.35,h+2.9,h+4.2,B);slab(e-.25,e+.2,-.2,.2,h+4.2,h+4.75,B);slab(e-.2,e+.2,.3,1.1,h+3.8,h+4.05,B);for(let k of [-1,1])slab(e-.1,e+.35,k*.62-.13,k*.62+.13,h+1.6,h+3,B)}}
 
 // Mostert's Mill: a white tapering tower under a thatched cap, its sails to the south-east
+const CAMPUS=[[6830,4340],[7180,4300],[7150,4560],[7110,4790],[7030,4960],[6890,4940],[6820,4760],[6900,4480]]
 const MILL=[7501.5,4007]
 function mill(){
  let [x,z]=MILL,g=gnd(x,z),s=store('shell',x,z),n=20,p=(a,r,y)=>[x+r*Math.cos(a),g+y,z+r*Math.sin(a)]
@@ -127,7 +129,7 @@ function mill(){
   face(s,[p(a,3.75,7),p(b,3.75,7),p(b,2.3,9.4),p(a,2.3,9.4)],0x7a6a50,o,13);face(s,[p(a,2.3,9.4),p(b,2.3,9.4),p(a,0,10.7)],0x716149,o,13);face(s,[p(a,3.75,7),p(b,3.75,7),p(a,0,7)],0x5b4e3b,[0,-1,0],13)}
  let f=[Math.SQRT1_2,Math.SQRT1_2],t=store('trim',x,z);block(t,x+f[0]*4,z+f[1]*4,g,2.1,1.1,.12,...f,C3(0x4d3b2b),6,.2);block(t,x+f[0]*3.45,z+f[1]*3.45,g+4.4,.9,.7,.12,...f,C3(0x3b3f40),13)}
 function sails(){
- let [x,z]=MILL,g=gnd(x,z),f=[Math.SQRT1_2,Math.SQRT1_2],y=g+8.2,at=(u,v,o)=>[x+f[0]*(4.6+o)-f[1]*u,y+v,z+f[1]*(4.6+o)+f[0]*u],W=0x6b5a45
+ let [x,z]=MILL,f=[Math.SQRT1_2,Math.SQRT1_2],y=8.2,at=(u,v,o)=>[x+f[0]*(4.6+o)-f[1]*u,y+v,z+f[1]*(4.6+o)+f[0]*u],W=0x6b5a45
  beam(W,...at(0,0,-3),...at(0,0,.4),.45)
  for(let k=0;k<4;k++){let a=k*Math.PI/2+.55,d=[Math.cos(a),Math.sin(a)],e=[-d[1],d[0]],q=(r,w)=>at(d[0]*r+e[0]*w,d[1]*r+e[1]*w,.2)
   beam(W,...q(0,0),...q(6.6,0),.2);beam(W,...q(1.4,1.45),...q(6.6,1.45),.08);for(let i=0;i<=9;i++)beam(W,...q(1.4+i*.577,-.15),...q(1.4+i*.577,1.45),.07)}}
@@ -150,10 +152,14 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   let b=data.B.find(b=>b[3]==="Mostert's Mill");if(b)b.draw=mill
   clear((x,z)=>Math.hypot(x-MILL[0],z-MILL[1])<13);local(...MILL,9,sails)}
  if(near(...TEMPLE(20,0),90)){
-  let inside=(x,z)=>{let u=x-6836,v=z-4033,a=u*TX+v*TZ,b=v*TX-u*TZ;return a>-13&&a<50&&Math.abs(b)<17||Math.hypot(a-47,b)<28}
+  let inside=(x,z)=>{let u=x-6836,v=z-4033,a=u*TX+v*TZ,b=v*TX-u*TZ;return a>-13&&a<50&&Math.abs(b)<17||Math.hypot(a-47,b)<23}
   clear(inside);data.B=data.B.filter(b=>!inside(...middle(b[2])))
   if(mine(6836,4033)){let q=(a,b)=>TEMPLE(a,b).map(v=>Math.round(v*10)/10);data.B.push(row(3,GRANITE,'Rhodes Memorial',[q(-9.5,-14.5),q(10,-14.5),q(10,-8.5),q(-3.6,-8.5),q(-3.6,8.5),q(10,8.5),q(10,14.5),q(-9.5,14.5)],temple))}}
+ // the upper campus is built of sand-coloured plaster under red tiles, four storeys at most along the avenue
+ if(near(7010,4620,420))for(let b of data.B){let [x,z]=middle(b[2]);if(CITY.in(x,z,[CAMPUS])&&b[1]>90){b[0]=Math.min(b[0],b[1]>1500?5:4);b.paint=b.wall=[0xddd2bd,0xd3c6ae,0xe2d9c7][Math.round(x+z)%3];if(b[1]<1800)b.roof=0xb5573d}}
  let hall=data.B.find(b=>b[3]==='Sarah Baartman Hall')
- if(hall){hall.paint=hall.wall=0xe3dac8;hall.roof=0xb5573d;local(...HALL(4,0),24,portico)}
- if(near(...HALL(10,0),40))clear((x,z)=>{let u=x-7012.2,v=z-4623.8,a=u*HX+v*HZ,b=v*HX-u*HZ;return a>-1&&a<22&&Math.abs(b)<17})})
+ if(hall){hall.paint=hall.wall=0xe3dac8;hall.roof=0xb5573d}
+ local(...HALL(4,0),24,portico)
+ let steps=(x,z)=>{let u=x-7012.2,v=z-4623.8,a=u*HX+v*HZ,b=v*HX-u*HZ;return a>-1&&a<24&&Math.abs(b)<17}
+ if(near(...HALL(10,0),40)){clear(steps);data.B=data.B.filter(b=>!steps(...middle(b[2])))}})
 }

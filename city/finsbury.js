@@ -73,7 +73,7 @@ const NW=-1,PARTS=[
   garage(298.2,305.6,-7.8,-13,2.5,BRICK,[[300,2.7],[303.6,2.7]],0x5a3b33,20)
   run(262,296,2.8,1.75,WHITE);run(262,296,3,1.5,GREEN,18,{y:1.6,thick:1.3,stop:false});bed(262,296,1.6,2.3,.6,LUSH)}],
  [326,24,()=>{run(306,315.5,-8,1.6,DARK,18,{thick:1});run(316,341,-8.7,1.5,WHITE);bed(306,341,-6,-8,.7,LUSH)
-  run(296,345,2.8,1.9,CREAM);run(296,322,2.8,1.1,GREEN,18,{y:1.9,thick:1.2,stop:false});run(322,345,2.8,.7,DARK,18,{y:1.9,stop:false});bed(297,344,1.5,2.3,.55,IVY)
+  run(296,304,2.8,1.9,CREAM);run(318.5,345,2.8,1.9,CREAM);run(296,304,2.8,1.1,GREEN,18,{y:1.9,thick:1.2,stop:false});run(318.5,345,2.8,.7,DARK,18,{y:1.9,stop:false});bed(297,304,1.5,2.3,.55,IVY);bed(319,344,1.5,2.3,.55,IVY) // Avenue Grande opens between them
   {let [x,z]=at(346.2,-8.6);paintLine(x,z,ALONG,3,.3,PAINT);board(346.2+1.5,-10.8,.03,2,2.3,ALONG-Math.PI/2,word,1)}}],
  [368,22,()=>{run(353,383,-8.2,1.9,PINK);run(353,383,-8,1.5,DARK,18,{y:.6,thick:.5,stop:false});bed(353,383,-5.9,-7.6,.95,LUSH)
   run(345.5,358,3,.8,WHITE);{let n=5;for(let i=0;i<n;i++){let d=345.5+(i+.5)*2.5,[x,z]=at(d,3),g=gnd(x,z);panel(store('rail',x,z),x,z,g+.8,g+1.8,2.5,-U[1],U[0],C3(0x2b3233),NOWIN,[17,.3,0,0],1)}}
