@@ -22,15 +22,15 @@ const RETAIN=[[4204,4240]] // holds the slope: city/atlantic.js cuts the ground 
 // ---------------------------------------------------------------- building
 const C3=h=>{let c=new T.Color(h);return [c.r,c.g,c.b]}
 const CONCRETE=C3(0xbdb3a1),GUTTER=C3(0xb09a7e),TIMBER=C3(0x4b3c2f),ZINC=C3(0xa9a69c),RUST=C3(0x7a5a41),PALE=C3(0xb4b9bc),WHITE=C3(0xe6dfd0),DIRT=C3(0xb07a52),BLACK=C3(0x1c1c1c),CREAM=C3(0xe9e2cf)
-// stones of all sizes laid in rows, 2.4 m wide and high
+// stones of all sizes laid in rows
 const packed=(()=>{
  let W=512,cv=document.createElement('canvas');cv.width=cv.height=W;let b=cv.getContext('2d'),k=0,r=()=>hash(++k,7.3);b.fillStyle='#6d543a';b.fillRect(0,0,W,W)
- for(let y=0;y<W-20;){let h=30+r()*30;if(y+h>W-26)h=W-y
-  let x0=r()*W;for(let x=0;x<W-4;){let w=34+r()*88;if(x+w>W-30)w=W-x
-   let l=48+r()*24,hue=29+r()*9,sat=30+r()*20,skew=()=>(r()-.5)*5,p=[[2,2],[w-2,2],[w-2,h-2],[2,h-2]].map(([a,c])=>[a+skew(),c+skew()])
+ for(let y=0;y<W-20;){let h=20+r()*24;if(y+h>W-20)h=W-y
+  let x0=r()*W;for(let x=0;x<W-4;){let w=24+r()*62;if(x+w>W-24)w=W-x
+   let l=44+r()*20,hue=31+r()*8,sat=20+r()*16,skew=()=>(r()-.5)*6,p=[[2,2],[w-2,2],[w-2,h-2],[2,h-2]].map(([a,c])=>[a+skew(),c+skew()])
    for(let shift of [0,-W]){let X=x+x0+shift;if(X>W||X+w<0)continue
     let path=(e=0)=>{b.beginPath();p.forEach(([a,c],i)=>b[i?'lineTo':'moveTo'](X+a+(a<w/2?e:-e),y+c+(c<h/2?e:-e)));b.closePath()}
-    b.fillStyle=`hsl(${hue},${sat}%,${l-13}%)`;path();b.fill();b.fillStyle=`hsl(${hue},${sat}%,${l}%)`;path(3.2);b.fill();b.fillStyle=`hsla(${hue},${sat}%,${l+12}%,.5)`;b.fillRect(X+6,y+5,w-12,3)}
+    b.fillStyle=`hsl(${hue},${sat}%,${l-13}%)`;path();b.fill();b.fillStyle=`hsl(${hue},${sat}%,${l}%)`;path(2.4);b.fill();b.fillStyle=`hsla(${hue},${sat}%,${l+12}%,.5)`;b.fillRect(X+6,y+5,w-12,3)}
    x+=w}
   y+=h}
  let px=b.getImageData(0,0,W,W);for(let i=0;i<px.data.length;i+=4){let n=(hash(i,3)-.5)*34;for(let c=0;c<3;c++)px.data[i+c]+=n}

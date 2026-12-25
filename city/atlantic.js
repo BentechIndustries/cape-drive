@@ -59,39 +59,45 @@ CITY.shelves??=[];{
   y+=levelAt(n[0]);return y>townGnd(x,z)+.02?y:NaN}])}
 
 // ---------------------------------------------------------------- stone
-// One material for the cuttings, the boulders and the rocks at the water: weathered granite, laid on by where it is.
-// `loose`: how much of it is earth. Instances bring their colour, the cuttings one for each corner.
+// One material for the cuttings, the boulders and the rocks at the water: weathered granite, laid on by where it is. A corner
+// of a cutting has `spot`: metres along the road, height above it, and how much of it is loose earth.
 function granite(cut){
  let m=new T.MeshStandardMaterial({roughness:.94,envMapIntensity:.4,vertexColors:cut})
  m.onBeforeCompile=s=>{
-  s.uniforms.stoneTex={value:textures.rocky_terrain};s.uniforms.sandTex={value:textures.coast_sand_01}
-  s.vertexShader='varying vec3 vAt,vUp;varying float vLow;\n'+(cut?'attribute float loose;varying float vLoose;\n':'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(cut?'vAt=transformed;vUp=objectNormal;vLow=1.;vLoose=loose;'
+  s.uniforms.stoneTex={value:textures.rocky_terrain}
+  s.vertexShader='varying vec3 vAt,vUp;varying float vLow;\n'+(cut?'attribute vec3 spot;varying vec3 vSpot;\n':'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(cut?'vAt=transformed;vUp=objectNormal;vLow=1.;vSpot=spot;'
    :'vAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vUp=normalize(mat3(instanceMatrix)*(objectNormal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));vLow=transformed.y;'))
-  s.fragmentShader='varying vec3 vAt,vUp;varying float vLow;uniform sampler2D stoneTex,sandTex;\n'+(cut?'varying float vLoose;\n':'')+NOISE+`
+  s.fragmentShader='varying vec3 vAt,vUp;varying float vLow;uniform sampler2D stoneTex;\n'+(cut?'varying vec3 vSpot;\n':'')+NOISE+`
 float grain(vec3 p,vec3 k,float s){return dot(texture2D(stoneTex,p.zy*s).rgb*k.x+texture2D(stoneTex,p.xz*s).rgb*k.y+texture2D(stoneTex,p.xy*s).rgb*k.z,vec3(.333));}
+// Granite breaks into blocks. xy: which way the face of this one is turned, z: how far off the joint is, w: a number of its own
+vec4 blocks(vec2 p){
+ vec2 i=floor(p),f=p-i,id=vec2(0.);float a=9.,b=9.;
+ for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),d=g+.12+.76*vec2(h21(i+g),h21(i+g+17.3))-f;float l=max(abs(d.x),abs(d.y))+.25*length(d);if(l<a){b=a;a=l;id=i+g;}else if(l<b)b=l;}
+ return vec4(h21(id+3.1)-.5,h21(id+7.7)-.5,b-a,h21(id+1.3));}
 `+s.fragmentShader.replace('#include <map_fragment>',`
   vec3 face=normalize(vUp),k=pow(abs(face),vec3(4.));k/=k.x+k.y+k.z;
-  float a=dot(vAt.xz,vec2(.8,.6)),b=dot(vAt.xz,vec2(-.6,.8)),far=length(cameraPosition-vAt),close=exp(-far*.012);
-  float g=grain(vAt,k,.21),fineG=grain(vAt,k,.83),big=fbm(vec2(a*.13+vAt.y*.05,b*.13+vAt.y*.31));
-  float hard=1.;
+  float far=length(cameraPosition-vAt),close=exp(-far*.014),big=fbm(vAt.xz*.17+vAt.y*.23);
+  float g=grain(vAt,k,.37),fineG=grain(vAt,k,1.3),relief_=g*.7+fineG*.5*close;vec2 tilt=vec2(0.);
+  vec3 rock=diffuseColor.rgb*(.62+1.55*mix(.25,g,.9))*(1.+(fineG-.25)*1.3*close);
   #ifdef CUT
-   hard=1.-vLoose;
-  #endif
-  // open joints, thin and broken, only in firm rock and only near enough to see them
-  float jag=.8*fbm(vec2(a*.35+vAt.y*.2,b*.35-vAt.y*.25)),j1=abs(vn(vec2(vAt.y*.55+jag,a*.09))-.5),j2=abs(vn(vec2((a*.34+b*.3)+jag,vAt.y*.13+7.))-.5);
-  float crack=max(1.-smoothstep(.0,.028,j1),1.-smoothstep(.0,.024,j2))*smoothstep(.42,.62,vn(vec2(a*.23+3.,vAt.y*.31)))*hard*close;
-  float relief_=g*.8+fineG*.3*close;
-  vec3 rock=diffuseColor.rgb*(.40+2.5*mix(.25,g,.9))*(.74+.52*big)*(1.+(fineG-.25)*1.2*close);
-  rock=mix(rock,rock*vec3(.80,.85,.92),smoothstep(.5,.75,vn(vec2(a*.31+9.,vAt.y*.4)))*.55*hard); // greyer where it has been open for long
-  rock*=1.-.45*smoothstep(.55,.8,vn(vec2(a*.8,vAt.y*.07+5.)))*smoothstep(.75,.35,abs(face.y))*.7; // dark streaks where water runs down
-  rock*=1.-.5*crack;
-  #ifdef CUT
-   // dry grass and low scrub on the rubble at the foot, on ledges, and along the edge above
-   float green=smoothstep(.42,.72,face.y+.4*(fbm(vAt.xz*.9+vAt.y*.4)-.5))*smoothstep(.22,.46,fbm(vAt.xz*.6+3.)+.30*vLoose);
-   float tuft=vn(vAt.xz*2.1+vAt.y);
-   vec3 scrub=mix(vec3(.235,.215,.075),vec3(.095,.108,.036),smoothstep(.42,.60,tuft+.4*(vn(vAt.xz*.45)-.5)))*(.62+.75*vn(vAt.xz*6.3+vAt.y*3.)*close+.2*(1.-close));
-   rock=mix(rock,scrub,green*.92);
+   float hard=1.-vSpot.z;vec2 q=vSpot.xy;q+=.5*(vec2(vn(q*.8),vn(q*.8+9.))-.5);
+   vec4 A=blocks(q*vec2(.52,.80)),B=blocks(q*vec2(1.7,2.3)+A.w*7.);
+   float r0=vn(vec2(q.x*1.25+1.2*vn(q*.35),q.y*.16)),r1=vn(vec2((q.x+.16)*1.25+1.2*vn(q*.35),q.y*.16));
+   tilt=hard*(A.xy*1.25+B.xy*.85*(.25+.75*close))+(1.-hard)*vec2((r0-r1)*2.6,(vn(q*2.2)-.5)*.3);
+   float joint=hard*max(.75*(1.-smoothstep(.0,.055,A.z)),.45*close*(1.-smoothstep(0.,.09,B.z)));
+   rock*=mix(1.,(.74+.5*A.w)*(.84+.32*B.w),hard)*mix(1.,.82+.36*r0,1.-hard);
+   rock=mix(rock,rock*vec3(.74,.78,.84),smoothstep(.52,.78,vn(q*vec2(.3,.42)+4.))*.7*hard); // greyer where it has been open for long
+   rock=mix(rock,rock*vec3(1.12,.80,.58),smoothstep(.55,.8,vn(q*vec2(.45,.2)+31.))*.6*hard); // rust along the seams
+   rock*=1.-.35*smoothstep(.55,.8,vn(vec2(q.x*.9,q.y*.09+5.)))*hard; // dark streaks where water runs down
+   rock*=1.-.55*joint;
+   // earth, small stones and dry grass at the foot, on ledges and along the edge above
+   float soft=max(1.-hard,.0)*smoothstep(.30,.62,face.y+.25*(vn(q*1.1)-.5)),ledge=hard*smoothstep(.62,.8,face.y+.2*(vn(q*1.3)-.5));
+   float stony=smoothstep(.60,.70,vn(vAt.xz*2.3+vAt.y)),turf=smoothstep(.36,.60,fbm(vAt.xz*.55+vAt.y*.2));
+   vec3 earth=mix(vec3(.47,.35,.215),vec3(.66,.54,.38),stony*.8)*(.78+.44*vn(vAt.xz*4.1))*(.8+.8*g);
+   earth=mix(earth,mix(vec3(.19,.185,.075),vec3(.33,.28,.14),vn(vAt.xz*1.3+5.))*(.75+.5*vn(vAt.xz*6.3)),turf*.85);
+   rock=mix(rock,earth,max(soft*.9,ledge*.75));
   #else
+   rock*=(.80+.42*big);
    rock*=mix(vec3(.62,.55,.46),vec3(1.),smoothstep(-.5,.05,vLow+.2*(big-.5))); // earth and damp at the foot
    rock=mix(rock,rock*vec3(1.16,1.12,1.02)+.02,smoothstep(.62,.8,fbm(vAt.xz*1.3+vAt.y))*.6*smoothstep(-.2,.5,face.y)); // pale lichen on top
    rock*=mix(vec3(.30,.27,.22),vec3(1.),smoothstep(${(SEA+.15).toFixed(2)},${(SEA+1.1).toFixed(2)},vAt.y+.5*(vn(vAt.xz*.6)-.5)));
@@ -99,11 +105,10 @@ float grain(vec3 p,vec3 k,float s){return dot(texture2D(stoneTex,p.zy*s).rgb*k.x
   diffuseColor.rgb=rock;`)
   .replace('#include <normal_fragment_maps>',`{
    #ifdef CUT
-    // rock breaks in flat faces with sharp edges, earth is rounded
-    vec3 broken=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));normal=normalize(mix(normal,broken*sign(dot(broken,normal)),.72*hard));
+    vec3 t3=normalize(vec3(face.z,0.,-face.x)+1e-5),b3=cross(face,t3);normal=normalize((viewMatrix*vec4(face+t3*tilt.x+b3*tilt.y,0.)).xyz);
    #endif
    // small bumps from the grain, as in three.js' bumpmap
-   vec2 d=vec2(dFdx(relief_),dFdy(relief_))*.22*exp(-far*.03);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
+   vec2 d=vec2(dFdx(relief_),dFdy(relief_))*.16*exp(-far*.03);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
    vec3 grad=sign(det)*(d.x*r1+d.y*r2);if(abs(det)>1e-9)normal=normalize(abs(det)*normal-grad);}`)
   if(cut)s.fragmentShader='#define CUT\n'+s.fragmentShader}
  m.customProgramCacheKey=()=>'atlantic granite'+cut
@@ -125,17 +130,17 @@ const hewn=granite(true),worn=granite(false)
   dark_=c.rock*(.42*smooth(.2,0,k.edge)+.16*smooth(.16,0,m.edge)+.25*clamp(.35-k.id,0,1))
   let rill=-Math.abs(noise(s*1.0+1.1*noise(s,h,3),h*.12+9,1.25)-.5)*1.5+.38
   return far*(.45+.35*c.rock)+mix(rill,block,c.rock)}
- let TAN=[.50,.355,.205],PALE=[.60,.475,.325],ORANGE=[.56,.265,.12],EARTH=[.30,.20,.10],GRASS=[.20,.185,.065]
+ let TAN=[.50,.355,.205],PALE=[.60,.475,.325],ORANGE=[.56,.265,.12],EARTH=[.44,.31,.17],GRASS=[.30,.25,.12]
  CUTS.forEach(cut=>{
   let s0=cut[0][0],s1=cut.at(-1)[0],n=Math.max(1,Math.round((s1-s0)/PIECE))
   for(let part=0;part<n;part++){
    let from=mix(s0,s1,part/n),to=mix(s0,s1,(part+1)/n),cols=Math.round((to-from)/DENSE),ROWS=CITY.small?[2,3,8,2]:[2,4,17,3],rows=ROWS.reduce((a,b)=>a+b)
-   let P=new Float32Array((cols+3)*(rows+1)*3),C=new Float32Array(P.length),L=new Float32Array(P.length/3),N=[],index=[],w=rows+1
+   let P=new Float32Array((cols+3)*(rows+1)*3),C=new Float32Array(P.length),L=new Float32Array(P.length),N=[],index=[],w=rows+1
    for(let i=-1;i<=cols+1;i++){ // one column more on both sides, so that the light passes over the seam between two pieces
     let s=clamp(from+(to-from)*i/cols,s0,s1-.01),c=shapeAt(s),y0=levelAt(s),[x,z,u,v]=at(s),back=backAt(s),r=0
     let slope=[-(c.high-c.rubble),c.crest-c.foot],l=hypot(...slope);slope=[slope[0]/l,slope[1]/l] // straight out from the face: across and up
     let tall=smooth(1,4,c.high)
-    let set=(d,y,push,colour,loose)=>{let o=(i+1)*w+r++;d+=slope[0]*push;y+=slope[1]*push;P[o*3]=x-u*d;P[o*3+1]=y0+y;P[o*3+2]=z-v*d;C.set(colour,o*3);L[o]=loose}
+    let set=(d,y,push,colour,loose)=>{let o=(i+1)*w+r++;d+=slope[0]*push;y+=slope[1]*push;P[o*3]=x-u*d;P[o*3+1]=y0+y;P[o*3+2]=z-v*d;C.set(colour,o*3);L[o*3]=s;L[o*3+1]=y;L[o*3+2]=loose}
     let blend=(a,b,t)=>a.map((q,k)=>mix(q,b[k],t)),stone=(h,t)=>{let k=noise(s*1.3,h*2.2,7);let q=blend(blend(TAN,PALE,smooth(.35,.8,k)*(.4+.6*c.rock)),ORANGE,clamp(c.orange*(.55+.9*noise(s+90,h,6))+.5*smooth(.72,1,t)-.15,0,1));return q.map(v=>v*(.86+.28*noise(s,h*3,2.1)))}
     for(let k=0;k<ROWS[0];k++){let d=mix(start(c)+.001,c.edge+1.3,k/ROWS[0]);set(d,profile(c,d,back)-(k?0:.02),0,blend(GRASS,EARTH,.35+.4*noise(s,k,3)),1)}
     for(let k=0;k<ROWS[1];k++){let t=k/ROWS[1],d=mix(c.edge+1.3,c.foot,t);set(d,profile(c,d,back)+(noise(s,d*2,1.7)-.5)*.5*t*tall,0,blend(GRASS,EARTH,.3+.6*noise(s,d,2.6)),1)}
@@ -145,7 +150,7 @@ const hewn=granite(true),worn=granite(false)
    for(let i=0;i<cols+2;i++)for(let k=0;k<rows;k++){let a=i*w+k,b=a+w;if((k+i)%2)index.push(a,b,a+1,b,b+1,a+1);else index.push(a,b+1,a+1,a,b,b+1)}
    let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(index);g.computeVertexNormals()
    g.setIndex(index.slice(rows*6,-rows*6)) // the columns outside were only there for the light
-   g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('loose',new T.BufferAttribute(L,1));g.computeBoundingSphere()
+   g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('spot',new T.BufferAttribute(L,3));g.computeBoundingSphere()
    scene(new T.Mesh(g,hewn),1400)}})
  // The ground above, up to where the slope of the land is reached again. It is drawn like the land round it.
  let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
@@ -161,5 +166,7 @@ const hewn=granite(true),worn=granite(false)
    scene(new T.Mesh(g,veld),2500)}})
 }
 Object.assign(road,{cutting:shapeAt,level:levelAt})
+// Trees and bushes that the map has on the face of a cutting, or right at its edge, are left out
+CITY.local.push((area,i,j,data)=>{if(area==='victoria'&&data.trees)data.trees=data.trees.filter(([x,z])=>{let n=near(x,z),c=n&&n[1]<0&&shapeAt(n[0]);return !c||-n[1]>c.crest+2.5||-n[1]<c.edge})})
 CITY.atlantic={}
 }

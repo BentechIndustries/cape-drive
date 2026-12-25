@@ -942,16 +942,19 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  // single plants, from some 300 m on
  float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
  veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand)); // real bushes stand near the player
- // under the Twelve Apostles: low scrub, olive and grey-brown, close together on pale orange earth. From the road one looks along
- // the slope and sees plants behind plants; from above the earth shows between them
+ // Under the Twelve Apostles the plants near the player are real ones (city/fynbos.js), and here is the earth between them.
+ // Further off they are dots that are light on top. One looks along the slope, so the dots are drawn on upright planes.
  float coast=smoothstep(-950.,-1150.,p.x)*smoothstep(5350.,5600.,p.z)*smoothstep(420.,300.,p.y)*(1.-sand);
  if(coast>.01){
-  float graze=1.-abs(dot(normalize(cameraPosition-p),nu)),n1=vn(p.xz*.9+3.),n2=vn(p.xz*2.3+11.),wide_=fbm(p.xz*.027+8.),near_=exp(-far*.007);
-  float cover=.62*n1+.38*n2+.42*(wide_-.5)+.20*smoothstep(.55,.95,graze),plant=mix(.45+.45*smoothstep(.3,.7,wide_)+.2*smoothstep(.6,.95,graze),smoothstep(.37,.50,cover),near_);
-  float lit=(n1+.5*n2-vn((p.xz+vec2(-.42,.06))*.9+3.)-.5*vn((p.xz+vec2(-.2,.03))*2.3+11.))*near_;
-  vec3 scrub=mix(vec3(.088,.098,.034),vec3(.165,.142,.070),smoothstep(.40,.66,fbm(p.xz*.19+1.)))*(.95+1.5*lit)*(.75+.5*vn(p.xz*7.)*near_+.25*(1.-near_));
-  vec3 earth=mix(vec3(.36,.245,.145),vec3(.30,.225,.13),wide_)*(.86+.28*vn(p.xz*1.3));
-  veld=mix(veld,mix(earth,scrub,clamp(plant,0.,1.)),coast);}
+  float away=smoothstep(${CITY.small?'42.,70.':'80.,122.'},far),fresh=smoothstep(-.016,.012,seen.g-seen.r),bare=smoothstep(.10,.19,grey);
+  vec3 earth=mix(vec3(.29,.205,.115),vec3(.155,.135,.06),smoothstep(.34,.62,fbm(p.xz*.29+2.)))*(.86+.28*vn(p.xz*1.6))*(.93+.14*vn(p.xz*5.));
+  if(away>0.){
+   vec2 q=nu.y>.965?p.xz:abs(nu.x)>abs(nu.z)?p.zy*vec2(1.,1.35):p.xy*vec2(1.,1.35);
+   float n0=vn(q*.95+3.),n1=vn(q*.95+vec2(3.1,3.5)),n2=vn(q*2.1+7.),fade=exp(-far*.0022),dot_=mix(.72,smoothstep(.12,.52,.65*n0+.35*n2),fade);
+   vec3 plant=mix(vec3(.112,.112,.044),vec3(.062,.090,.026),clamp(fresh+.5*(fbm(p.xz*.045+3.)-.5),0.,1.))*(1.+(1.7*(n0-n1)+.6*(n2-.5))*fade)*(.80+.3*rough_);
+   vec3 floor_=mix(earth,plant*.5,.72);
+   earth=mix(earth,mix(floor_,plant,dot_*(1.-.45*bare)),away);}
+  veld=mix(veld,earth,coast);}
  // flat grey rock between the plants on top of the mountains
  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
  veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
