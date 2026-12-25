@@ -295,12 +295,12 @@ OPEN.push([3979,161,30,()=>{let g=grid(3979,161);for(let r of [11,16.5,22])for(l
  for(let r of [5.5,13.7,19.2])for(let i=0;i<36;i++){let a=i*Math.PI/18,b=a+Math.PI/18;strip([g.at(r*Math.cos(a),r*Math.sin(a)),g.at(r*Math.cos(b),r*Math.sin(b))],1.7,BRICK)}
  drum(g,0,0,2.2,-.1,.9,plain(0xc6bfb0),{n:12,roof:0xb9b2a3});let [x,z]=g.at(0,0);block(store('trim',x,z),x,z,.9,1.7,1,1,...F,C3(0xb0a797),8);furniture.push([x,z,x,z,2.3,false])}])
 // cars in the open car parks: [middle, half lengths along u and v, share taken]
-const LOTS=[[HERTZOG.at(164,-98),42,48,.72],[HERTZOG.at(-168,38),26,16,.8],[[3664,152],28,20,.6]]
+const LOTS=[[HERTZOG.at(164,-98),42,48,.62],[HERTZOG.at(-168,38),26,16,.8],[[3664,152],28,20,.6]]
 function lots(area,i,j,data){if(area!=='bowl')return
  let blocked=(x,z)=>data.B.some(b=>{let p=b[2],c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c})
- for(let [c,U,V,share] of LOTS){let g=grid(...c);for(let v=-V;v<=V;v+=8.5)for(let k of [-2.7,2.7])for(let u=-U;u<=U;u+=2.7){let [x,z]=g.at(u,v+k).map(q=>Math.round(q*10)/10);if(Math.floor(x/500)!==i||Math.floor(z/500)!==j||roadAt(x,z)[0]<3.4||[[0,0],[2,2],[2,-2],[-2,2],[-2,-2]].some(([a,b])=>blocked(x+a,z+b)))continue
+ for(let [c,U,V,share] of LOTS){let g=grid(...c);for(let v=-V;v<=V;v+=16)for(let k of [-2.7,2.7])for(let u=-U;u<=U;u+=2.7){let [x,z]=g.at(u,v+k).map(q=>Math.round(q*10)/10);if(Math.floor(x/500)!==i||Math.floor(z/500)!==j||roadAt(x,z)[0]<3.4||[[0,0],[2,2],[2,-2],[-2,2],[-2,-2]].some(([a,b])=>blocked(x+a,z+b)))continue
   data.marks.push([...g.at(u+1.35,v+k).map(q=>Math.round(q*10)/10),Math.atan2(...F),5,.1,0]);if(hash(x,z)<share)data.cars.push([x,z,Math.atan2(...F)+(hash(z,x)<.5?Math.PI:0)])}}
- for(let k of ['trees'])data[k]=(data[k]||[]).filter(([x,z])=>!LOTS.some(([c,U,V])=>{let [u,v]=grid(...c).back(x,z);return Math.abs(u)<U+1&&Math.abs(v)<V+4&&Math.abs(((v+V+4.25)%8.5+8.5)%8.5-4.25)>1.2}))}
+ for(let k of ['trees'])data[k]=(data[k]||[]).filter(([x,z])=>!LOTS.some(([c,U,V])=>{let [u,v]=grid(...c).back(x,z);return Math.abs(u)<U+1&&Math.abs(v)<V+5&&Math.abs(((v+V+8)%16+16)%16-8)<5.4}))}
 
 // ---------------------------------------------------------------- harbour sheds and tanks
 const SHEDS=[0xd9d8d0,0xc9ccc8,0xb7bdbd,0xd3c9b2,0x9fb0b4,0xbfa88c,0xe2e0d8,0x8f9ea3],ROOFS=[0x9aa0a0,0xb8bab5,0x7f8a8e,0xa58a74,0x8c5f4b,0xc7c8c3,0x6f8796]
