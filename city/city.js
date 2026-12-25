@@ -131,6 +131,8 @@ CITY.tile=(area,i,j,data)=>{
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
+ for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
   let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>[r[0],r[1],.4]),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
@@ -481,7 +483,7 @@ function* closeOf(q){
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
+  ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind,row)=>{
@@ -492,7 +494,7 @@ function* closeOf(q){
    toppling({bus_stop:'stop',waste_basket:'bin'}[kind]||'bench',x,z,()=>{
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
-   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
+   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x-.25*sin(r),.8,z-.25*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7)).flatMap(row=>{let [x,z,...more]=row;if(roadAt(x,z)[0]>=0)return [row];let e=CITY.kerbside('street sign',x,z,{walls:edges,solids,gateway,placed:q.placed});return e?[[e.x,e.z,...more]]:[]})
  for(let [kind,l] of [['street sign',plates],['traffic light',t.signals||[]]])for(let [x,z] of l)q.placed.push({kind,x,z,from:[x,z]})
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
@@ -531,7 +533,7 @@ function* closeOf(q){
 const deckMeshes=[]
 {
  let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0x4b4b4d),white=C3(0xd9d6cc),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
- let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim'));return cells9.get(k)}
+ let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim','shell'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
  let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
  // no lower deck that a pillar would come down on
@@ -539,7 +541,9 @@ const deckMeshes=[]
  // nor a track that trains run on, with room for somebody on the side of a train
  let routes=(CITY.rails?.ways||[]).map(o=>o[2]),clear=(x,z)=>!routes.some(p=>p.some(([u,v],i)=>{if(!i)return false;let [a,b]=p[i-1];if(Math.min(a,u)>x+3||Math.max(a,u)<x-3||Math.min(b,v)>z+3||Math.max(b,v)<z-3)return false
   let t=clamp(((x-a)*(u-a)+(z-b)*(v-b))/((u-a)**2+(v-b)**2||1),0,1);return hypot(a+t*(u-a)-x,b+t*(v-b)-z)<3}))
- for(let pieces of deckPieces){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
+ for(let pieces of deckPieces)if(pieces[0].freeway)CITY.freeway.deck(pieces,{part,alone:(x,z,y)=>alone(x,z,y)&&clear(x,z)})
+ CITY.freeway.furnish(part)
+ for(let pieces of deckPieces)if(!pieces[0].freeway&&!CITY.land.decks[pieces[0].n][4]?.own){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
    let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K)=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store('trim',0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
    let move=(p,y)=>[p[0],p[1]+y,p[2]],foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]],under=p=>s.fill?foot(p):move(p,-.7)
@@ -564,7 +568,8 @@ const deckMeshes=[]
    let lanes=Math.round(w/3.5);if(i%2&&s.h0+s.h1>.6)capture(parts,()=>{for(let j=1;j<lanes;j++){let o=w*(j/lanes-.5);face([at(0,o-.06),at(1,o-.06),at(1,o+.06),at(0,o+.06)].map(p=>move(p,.03)),[0,1,0],white)}})
    for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
     let a=at(e,-w/2),b=at(e,w/2),d=hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
- for(let parts of cells9.values()){let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;S.add(r.value);deckMeshes.push(r.value)}}}
+ // The surface of the freeway is a mesh of its own that casts no shadow: the girder under it does, and its own fell on it in stripes.
+ for(let parts of cells9.values())for(let k of ['trim','shell']){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;if(k==='shell')r.value.castShadow=false;S.add(r.value);deckMeshes.push(r.value)}}}
 
 // ---------------------------------------------------------------- the loop
 const shadowed=q=>hypot(q.x-shadowAt[0],q.z-shadowAt[1])<1400 // is it on the wide shadow map?
@@ -676,7 +681,7 @@ CITY.district=(x,z)=>{
   p.forEach(([u,v],i)=>{let [e,f]=p.at(i-1),t=clamp(((x-e)*(u-e)+(z-f)*(v-f))/((u-e)**2+(v-f)**2||1),0,1),d=hypot(e+t*(u-e)-x,f+t*(v-f)-z);if(d<best){best=d;name=n}})}
  return name}
 CITY.houses=()=>[...squares.values()].filter(s=>s.data&&!s.core).map(s=>{if(!s.paths){s.paths=new Path2D();for(let b of s.data.B){let p=area2(b[2])<0?[...b[2]].reverse():b[2];p.forEach((q,i)=>i?s.paths.lineTo(...q):s.paths.moveTo(...q));s.paths.closePath()}}return s.paths})
-const streetList=[...CITY.allStreets(),...CITY.land.decks.map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
+const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
  m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
