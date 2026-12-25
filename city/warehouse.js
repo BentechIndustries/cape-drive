@@ -256,7 +256,8 @@ function build(){
  if(typeof holdSet==='function'){arena.holds=holdSet();for(let [u,v,nu,nv,top] of pipes){let [x,z]=at(u,v),[X,Z]=at(u+nu,v+nv);addHold({pipe:true,x,z,nx:X-x,nz:Z-z,y0:0,y1:top,off:.16},arena.holds)}}
  crew()}
 // The light follows the time of day picked in the settings
-let litAt=NaN
+let litAt=NaN,shiny=[] // the materials that reflect the sky, most of them the city's, and how strongly they do there
+function shine(on){for(let [m,k] of shiny)m.envMapIntensity=k;shiny=[];if(on){let all=new Set;scene.traverse(o=>{for(let m of [o.material].flat())if(m?.isMeshStandardMaterial)all.add(m)});shiny=[...all].map(m=>[m,m.envMapIntensity])}}
 function light(){
  let p=sky9.position;p.copy(cam.position)
  scene.fog=S.fog // the haze of the city, which is only set where the picture is not worked over afterwards
@@ -264,8 +265,10 @@ function light(){
  let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29);night=1-T.MathUtils.smoothstep(y,-.095,.115)
  skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
  sun_.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun_.intensity=3.1*day;sun_.position.copy(sun_.target.position).addScaledVector(new T.Vector3(cos(angle),Math.max(.3,y),-.35).normalize(),80)
- hemi.intensity=.6+.6*day;hemi.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day);scene.environmentIntensity=.1+.34*day
- for(let l of lamps_)l.intensity=30*Math.max(night,l.userData.always*(.45+.55*night))
+ hemi.intensity=.5+.7*day;hemi.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
+ for(let l of lamps_)l.intensity=l.userData.always?30*l.userData.always*(.45+.55*night)+4*night:10*night
+ for(let [m,k] of shiny)m.envMapIntensity=k*(.4+.6*day)
+ haze.color.setHex(0x13223b).lerp(new T.Color(0xa9bccb),day)
  mats.window.color.setScalar(.25+.75*day);mats.glow.color.setScalar(.12+.88*day)
  if(sun_.shadow.mapSize.x!==LEVELS[quality].shadow){let s=Math.min(2048,LEVELS[quality].shadow);if(sun_.shadow.mapSize.x!==s){sun_.shadow.mapSize.set(s,s);sun_.shadow.map?.dispose();sun_.shadow.map=null}}}
 
@@ -580,6 +583,16 @@ function plan(){
  m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()}
 
 // ---------------------------------------------------------------- in and out
+// A mission has a clock of its own. It runs unless the player switches Day cycles off in here, and leaves the time of
+// day in the rest of the game, and whether that moves, as they were
+const CLOCK='cape-mission-cycle'
+let outside=null
+function ownClock(on){
+ if(on){outside??={hour,cycle:cycle9.checked,time:time9.value};let v=null;try{v=localStorage.getItem(CLOCK)}catch{}cycle9.checked=v!=='false'}
+ else if(outside){hour=outside.hour;cycle9.checked=outside.cycle;time9.value=outside.time;outside=null}}
+cycle9.addEventListener('change',()=>{if(arena.on)try{localStorage.setItem(CLOCK,cycle9.checked)}catch{}})
+let faceAt=-1
+function clockFace(){let m=Math.floor(hour*60+1e-7)%1440;if(m!==faceAt){faceAt=m;hour9.textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}}
 const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[]),sky9]
 function lend(on){for(let o of lentList())(on?scene:S).add(o);for(let o of [hills,CITY.peak])if(o)(on?mountain:S).add(o); // Table Mountain, Devil's Peak and Signal Hill are one, Lion's Head the other
  LU.landOn.value=on?0:1}
@@ -594,13 +607,13 @@ function begin(){ // the first round, or again from the start
 function start(){
  let was=mall;if(!scene)build()
  wasWalking={mall:was,walk,person:person.clone(),yaw,pitch,y:onfoot.hero.y};lent=people.splice(0);responding=CITY.response;CITY.response=null // nobody calls the armed response from here
- arena.on=true;mall=arena;lend(true);refresh();onfoot.solids.use(store);lastTrack=null;stopHorn();walk=true;intro=0
+ arena.on=true;mall=arena;ownClock(true);faceAt=-1;lend(true);shine(true);refresh();onfoot.solids.use(store);lastTrack=null;stopHorn();walk=true;intro=0
  for(let l of [surf,city9,passing9])l.volume=0
  document.body.classList.add('mission');title.textContent='Mission paused';start9();begin();gates()}
 function stop(){
  if(!arena.on)return
  for(let h of [...CITY.combat.brawlers])CITY.combat.release(h);people.splice(0);people.push(...lent);lent=null
- lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();arena.on=false;mall=wasWalking.mall;CITY.response=responding
+ shine(false);lend(false);ownClock(false);onfoot.solids.use(null);onfoot.clearCheckpoint();arena.on=false;mall=wasWalking.mall;CITY.response=responding
  walk=wasWalking.walk;person.copy(wasWalking.person);yaw=wasWalking.yaw;pitch=wasWalking.pitch;onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;keys={};vx=vz=vy=0
  document.body.classList.remove('mission');title.textContent='Drive paused';board.hidden=true;shouting.style.opacity=0;currentStreet=''}
 function toTitle(){
@@ -629,7 +642,7 @@ const arena={
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
-   light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
+   clockFace();light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
    if(shoutTill>0&&(shoutTill-=elapsed)<=0)shouting.style.opacity=0
    hint.innerHTML=CITY.combat.hint||'Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 Q　Dodge　 ·　 P　Pause'
    if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=ambient9.value/100*.12}

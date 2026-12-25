@@ -6294,7 +6294,7 @@ for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
  if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
- el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
+ el.addEventListener('change',()=>{if(mall?.mission&&(el===cycle9||el===time9))return;try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
 // ---------------------------------------------------------------- carrying on after a refresh
 // The page can be reloaded under the player: by them, by a new version of the game, or by a browser that ran out
