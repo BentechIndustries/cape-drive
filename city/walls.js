@@ -104,7 +104,7 @@ function drive(a,b,out,col){
  let L=gap(a,b),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=Math.atan2(b[0]-a[0],b[1]-a[1]),wide=L>2.6?L-.5:1
  for(let s=-6;s<6.5;s+=1){let [x,z]=add(m,out,s+.5);if(s<0?roadAt(x,z)[0]<.35:houseAt(x,z)){if(s>=0)break;continue}
   if(s<0&&samples(m,[x,z],(x,z)=>roadAt(x,z)[0]<.35)>=0)continue
-  paintLine(x,z,r,wide,1.02,col,.016)}}
+  paintLine(x,z,r,wide,1.02,col,.016,false)}}
 let kit=null
 CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  kit??=CITY.kit([0,0],[1,0])
