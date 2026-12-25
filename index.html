@@ -154,6 +154,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/camps.js"></script>
 <script src="city/bantry.js"></script>
 <script src="city/waterfront.js"></script>
+<script src="city/seal-landing.js"></script>
 <script src="city/port.js"></script>
 <script src="city/woodstock.js"></script>
 <script src="city/south.js"></script>
@@ -171,12 +172,14 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/strathmore.js"></script>
 <script src="city/homes-data.js"></script>
 <script src="city/homes.js"></script>
+<script src="city/homes-open.js"></script>
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
 <script src="city/foreshore.js"></script>
 <script src="city/landmarks.js"></script>
 <script src="city/castle.js"></script>
 <script src="city/tree-sites.js"></script>
+<script src="city/street-trees.js"></script>
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
 <script src="city/island.js"></script><script src="city/edge.js"></script><script src="city/map-view.js"></script>
@@ -189,10 +192,12 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/places.js"></script>
 <script src="city/suburbs.js"></script>
 <script src="city/shops.js"></script>
+<script src="city/uses.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
 <script src="city/bowl-fronts.js"></script>
 <script src="city/fuel.js"></script>
+<script src="city/annandale.js"></script>
 <script src="city/stadium.js"></script>
 <script src="city/quays.js"></script>
 <script src="city/bokaap.js"></script>
@@ -480,12 +485,19 @@ function peakAt(x,z){
  let o=peakH[k],a=peakH[k+1],b=peakH[k+PW],c=peakH[k+PW+1]
  if(Math.abs(o-c)<Math.abs(a-b))return f>g?o+(a-o)*f+(c-a)*g:o+(b-o)*g+(c-b)*f
  return f+g<1?o+(a-o)*f+(b-o)*g:c+(b-c)*(1-f)+(a-c)*(1-g)}
+// Terraces and pits with upright sides, which the grid of 14 m can't hold: [x0, x1, z0, z1, height at x, z or NaN beside it].
+// The ground that is drawn stays as it is, so whoever adds one draws its surface too.
+CITY.shelves??=[]
+function onShelf(x,z){for(let s of CITY.shelves)if(x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]){let h=s[4](x,z);if(h===h)return h}return NaN}
+const shelfAt=(x,z)=>{let h=onShelf(x,z);return h===h?h-townGnd(x,z):0} // how far one lies above the ground that is drawn
 // Height of the ground anywhere: the town grid, then the mountain's own table. CITY.dug is a place where the ground was cut
 // away in front of a wall, finer than the grid can show: a box round it and at(x,z), its height or NaN outside it.
 function gnd(x,z){
  let dug=CITY.dug;if(dug&&x>dug.x0&&x<dug.x1&&z>dug.z0&&z<dug.z1){let y=dug.at(x,z);if(y===y)return y}
+ let shelf=onShelf(x,z);if(shelf===shelf)return shelf
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
+const inCut=(x,z)=>{let d=CITY.dug;return !!d&&x>d.x0&&x<d.x1&&z>d.z0&&z<d.z1&&!isNaN(d.at(x,z))} // in the ground that was cut away
 // ---------------------------------------------------------------- sea wall
 // The promenade stands on a retaining wall. Everything on its sea side (sand, rocks, water) lies SHORE metres
 // lower. The wall follows the promenade railing, and the mapped coast where the railing stops at the water.
@@ -681,8 +693,8 @@ deckCells=bucket(16)
 // The raised freeway of the Foreshore, which tools/foreshore_decks.py gives its real shape. Christiaan Barnard Street
 // crosses the railway on a bridge of its own.
 const onFreeway=(p,name)=>p[0][0]>2700&&p[0][0]<4900&&p[0][1]<1700&&p[0][1]>-700&&!/Barnard|Old Marine/.test(name)&&!(Math.hypot(p[0][0]-4234.7,p[0][1]-873.8)<3||Math.hypot(p[0][0]-4204.5,p[0][1]-899.2)<3)
-const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name],n)=>{
- let freeway=onFreeway(p,name)
+const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
+ let freeway=!more?.own&&onFreeway(p,name) // a deck that another file draws is no part of it, even in the same place
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
@@ -946,9 +958,10 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
 </script><script>CITY.loaded(16)
 const peakPhoto=loader.load(PEAK.c);peakPhoto.colorSpace=T.SRGBColorSpace;peakPhoto.anisotropy=4;peakPhoto.flipY=false
 const groundPhoto={value:loader.load(CITY.groundPhoto)};CITY.groundPhoto=null;Object.assign(groundPhoto.value,{colorSpace:T.SRGBColorSpace,flipY:false,anisotropy:4})
+// grey: how far the light on a surface loses its colour, so that tar stays grey both in the yellow sun and in the blue shade
 const GROUND=[
- {tex:'asphalt_02',k:5.8,tint:0x9a999b,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.2,tint:0xe8dccb,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.5,tint:0xf0a88c,gain:3.6,kind:1},
- {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xb9b1a4,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
+ {tex:'asphalt_02',k:5.8,tint:0x98a0ad,gain:2.9,kind:0,grey:.5},{tex:'brick_pavement_02',k:3.2,tint:0xe8dccb,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.5,tint:0xf0a88c,gain:3.6,kind:1},
+ {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xadaaaa,gain:2.9,kind:0,grey:.5},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
  {tex:'coast_sand_01',k:6.5,tint:0xfff0d6,gain:1.9,kind:2},{tex:'grass_ground',k:7.5,tint:0xbfe0a0,gain:1.5,kind:3},{tex:'grass_ground',k:8.6,tint:0xc2dea2,gain:1.4,kind:4},
  {tex:'asphalt_02',k:5,tint:0x47705e,gain:.33,kind:5},{tex:'asphalt_02',k:5,tint:0x2a4cc0,gain:.42,kind:5},{tex:'asphalt_02',k:5,tint:0x16343a,gain:.62,kind:6},{tex:'grass_ground',k:6.5,tint:0xa6e07e,gain:1.62,kind:3},
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
@@ -957,10 +970,10 @@ const GROUND=[
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,townUniform,city,LU,{paveMap:{value:textures.brick_pavement_02},tarMap:{value:textures.asphalt_02}})
+  Object.assign(s.uniforms,townUniform,city,LU,{paveMap:{value:textures.brick_pavement_02},tarMap:{value:textures.asphalt_02},grey:{value:g.grey||0}})
   s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV)
   if(g.kind===4){s.uniforms.peakPhoto={value:peakPhoto};s.uniforms.groundPhoto=groundPhoto;Object.assign(s.uniforms,NEARBY)}
-  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;uniform float grey;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #define KIND ${g.kind}
   #define CITY ${city&&!wild?1:0}
   if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;
@@ -1000,7 +1013,7 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    float up=gnd(w);
    vec3 lawn=mix(a,b,smoothstep(.35,.65,mid))*mix(vec3(1.12,1.,.8),vec3(.84,1.,.74),smoothstep(.35,.6,big));
    vec2 cell=floor(w/17.);float pick=h21(cell+3.);
-   vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.55,1.5,1.45),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
+   vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.9,1.95,2.05),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
    slab*=1.-.25*max(smoothstep(.97,1.,fract(w.x/2.4)),smoothstep(.97,1.,fract(w.y/2.4)))*exp(-far*.03);
    vec3 yard=pick<.34?pave:pick<.62?slab:pick<.8?tar:mix(slab,lawn,.75);
    // Unmapped yards can be paved procedurally. Leave soil around trunks.
@@ -1023,6 +1036,7 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    #endif
   #endif
    diffuseColor.rgb*=1.-.42*smoothstep(.62,1.,tm.r);`)
+  .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),grey);\n#include <opaque_fragment>')
   .replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
    normal=normalize((viewMatrix*vec4(gn,0.)).xyz);`)}
  m.userData.kind=g.kind;m.userData.shore=shore
@@ -1049,6 +1063,7 @@ function slideSurface(h,{x,z}=person){
  return CITY.softSurface?.(x,z) || (openHill(x,z)?steep(x,z)?'grit':'grass':'paving')
 }
 function groundLayer(points){
+ if(layerId===8)points=CITY.sealLanding.clear(points)
  let surface=softLayers[layerId]
  if(surface)for(let i=0;i<points.length;i+=6){
   let a=points[i],b=points[i+1],c=points[i+2],d=points[i+3],e=points[i+4],f=points[i+5]
@@ -1180,7 +1195,7 @@ function overlay(flat,ground,order=1){
    strip(brick[k<0?0:1],a,a+2,k*half,k*Math.min(end+.6,half+(end<half+6?6:4.2)))
    let [x,z]=MAIN.spot(a+1,k*(half+.1)),[X,Z]=MAIN.spot(a,0),[u,v]=MAIN.spot(a+2,0)
    box(a%4?0x98948a:0x8f8b80,x,.028,z,.2,.13,2.01,0,Math.atan2(u-X,v-Z))}}
- overlay(tar,{...GROUND[0],gain:2.5});overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
+ overlay(tar,GROUND[0]);overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
  for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.2){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.6,PAINT)}
 }
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.
@@ -1325,9 +1340,10 @@ let o=new T.Mesh(g,new T.MeshLambertMaterial({color:c?0xffffff:0xb2aaa1,side:T.D
 // ---------------------------------------------------------------- buildings
 // Outlines, tags and the recorded storey counts come from the map. Everything the records leave out
 // is worked out from size, neighbours and distance to the sea or a shopping street, seeded by position.
+const facadeNight={value:0} // 1 in the dark, set by daylight()
 const FACADE=PIN+NOISE+`
 varying vec2 vF;flat varying vec4 vG,vH;flat varying vec2 vS;varying vec3 vN;
-vec3 fGlassN;float fGlass,fRough,fAlpha,fMetal;
+uniform float uNight;vec3 fGlassN,fGlow;float fGlass,fRough,fAlpha,fMetal,fMirror; // fGlow: what shines out of a shop after dark
 float cov(float a,float b,float p,float w){w=max(w,.0005);return clamp((min(p+w*.5,b)-max(p-w*.5,a))/w,0.,1.);}
 float bar(float p,float half_,float w){return cov(-half_,half_,p,w);}
 float bars(float p,float every,float half_,float w){return bar((fract(p/every+.5)-.5)*every,half_,w);}
@@ -1340,8 +1356,6 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
  if(type==1&&fract(id*.618+seed*7.)<.24){ // sillsAt() goes by this too
  hw=min(hw,.42);s0=max(s0,1.35);}
  if(type==4){hw=min(hw,.56);}
- // a shop's door is glass down to the floor; vH.w is where along the front it stands
- float way=type==5?1.-step(.6,abs(x-vH.w)):0.;s0=mix(s0,.02,way);
  float hole=cov(-hw,hw,x,px.x)*cov(s0,s1,y,px.y);
  vec3 trim=vH.z>.5?vec3(.055,.06,.065):vec3(.80,.79,.75);
  vec3 col=paint;
@@ -1353,44 +1367,30 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
   col*=1.-.16*cov(-hw,hw,x,px.x)*smoothstep(s0-1.1,s0-.2,y)*step(y,s0)*vn(vec2(f.x*5.,seed*30.));}
  if(type==4){float su=cov(-hw-.17,hw+.17,x,px.x)*cov(s0-.1,s1+.24,y,px.y);col=mix(col,vec3(.83,.81,.76),su*.85);}
  if(hole<=0.)return col;
- float deep=type==3||type==5?.06:type==2?.12:.17;
+ float deep=type==3?.06:type==2?.12:.17;
  vec2 q=vec2(x,y)-v.xy/max(v.z,.22)*deep*near;
  float inx=cov(-hw,hw,q.x,px.x),iny=cov(s0,s1,q.y,px.y),in_=inx*iny;
  vec3 reveal=paint*(q.y<s0?.95:q.y>s1?.3:.52);
  // frame and glazing bars
  float w=2.*hw,h=s1-s0,edge=1.-cov(-hw+.055,hw-.055,q.x,px.x)*cov(s0+.055,s1-.055,q.y,px.y),frame=edge;
- float panes=type==4?2.:type==2?max(2.,floor(w/1.15+.5)):type==5?max(1.,floor(w/1.7+.5)):max(1.,floor(w/.85+.5));
+ float panes=type==4?2.:type==2?max(2.,floor(w/1.15+.5)):max(1.,floor(w/.85+.5));
  float pw=w/panes;frame=max(frame,bar((fract((q.x+hw)/pw+.5)-.5)*pw,type==2?.032:.026,px.x)*step(-hw+.1,q.x)*step(q.x,hw-.1));
  if(type==4)frame=max(frame,bar(q.y-mix(s0,s1,.5),.035,px.y));
  if(type==1&&vH.w>.35)frame=max(frame,bar(q.y-mix(s0,s1,.72),.024,px.y));
- if(type==5){
-  float e=q.x-vH.w,d=cov(-.6,.6,e,px.x);
-  frame=mix(max(frame,bar(q.y-(s1-.55),.03,px.y)),edge,d*step(q.y,2.12));
-  float leaf=max(1.-cov(-.52,.52,e,px.x),max(1.-cov(.26,2.08,q.y,px.y),bar(e-sign(vH.w)*-.38,.02,px.x)*cov(.85,1.35,q.y,px.y)));
-  frame=max(frame,leaf*cov(-.6,.6,e,px.x)*cov(0.,2.16,q.y,px.y));}
  // room behind the glass
  vec2 c=vec2(x,y)-v.xy/max(v.z,.25)*(deep+.18)*near;
  vec3 room;
- {vec3 d=vec3(-v.xy,max(v.z,.12));float rd=type==5?6.:3.6;
+ {vec3 d=vec3(-v.xy,max(v.z,.12));float rd=3.6;
   vec3 o=vec3(q,0.);float hx=bw*.5,tx=((d.x>0.?hx:-hx)-o.x)/(abs(d.x)<.001?.001:d.x),ty=((d.y>0.?fh-.25:0.)-o.y)/(abs(d.y)<.001?.001:d.y),tz=rd/d.z,t=min(tz,min(tx,ty));
-  vec3 hit=o+d*max(t,0.);float dim=exp(-hit.z*(type==5?.16:.5));
+  vec3 hit=o+d*max(t,0.);float dim=exp(-hit.z*.5);
   vec3 wall=mix(vec3(.42,.38,.33),vec3(.30,.33,.35),r2);
   if(t==ty)wall=d.y>0.?vec3(.55):vec3(.22,.16,.11);
-  if(type==5&&t==tz)wall=mix(wall,mix(vec3(.5,.2,.12),vec3(.2,.33,.36),h21(floor(hit.xy*vec2(3.,2.6))+seed)),.6);
-  room=wall*dim*(type==5?.55:.24);
-  if(type==5){
-   room+=vec3(1.,.82,.58)*.13*dim;
-   if(t==ty&&d.y>0.)room+=vec3(1.,.86,.62)*1.3*step(.72,fract(hit.z*.55))*step(.55,fract(hit.x*.5));
-   // goods in the window
-   vec3 g_=o+d*(.55/d.z);float slot=floor(g_.x*3.1),tall=.62+.22*h21(vec2(slot,seed*77.+id));
-   if(way>.5&&g_.y<tall){}
-   else if(g_.y<tall&&g_.y>.5&&fract(g_.x*3.1)>.3)room=mix(vec3(.34,.15,.09),mix(vec3(.12,.20,.20),vec3(.42,.36,.26),h21(vec2(slot,seed*5.))),step(.4,h21(vec2(seed*31.,slot))))*.55;
-   else if(g_.y<.5)room=vec3(.20,.16,.12)*(.35+.6*g_.y);}}
- float drawn=type==5?0.:r<.24?.94:r<.62?.16+.3*r2:.0;
+  room=wall*dim*.24;}
+ float drawn=r<.24?.94:r<.62?.16+.3*r2:.0;
  float side=1.-abs(c.x)/hw,cloth=step(side,drawn);
  vec3 fabric=mix(vec3(.72,.68,.60),mix(vec3(.55,.56,.57),vec3(.60,.48,.36),r2),step(.6,r))*(.62+.2*sin(c.x*38.+r*9.)*near);
  room=mix(room,fabric*.52,cloth);
- if(type!=5&&r2>.74){float drop=s1-(s1-s0)*(.15+.8*r);room=mix(room,vec3(.52,.5,.46)*(.72+.18*sin(c.y*70.)*near),step(drop,c.y));}
+ if(r2>.74){float drop=s1-(s1-s0)*(.15+.8*r);room=mix(room,vec3(.52,.5,.46)*(.72+.18*sin(c.y*70.)*near),step(drop,c.y));}
  room*=mix(1.,.62,smoothstep(s1-.5,s1,y));
  vec3 glass=room;
  vec3 inner=mix(glass,trim,frame);
@@ -1399,6 +1399,133 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
  vec2 tilt=vec2(h21(vec2(id,fl)+seed)-.5,h21(vec2(fl,id)+seed*3.)-.5)*.035+(vec2(vn(f*1.3+seed*9.),vn(f*1.3+40.))-.5)*.022;
  fGlassN=vec3(tilt*fGlass,0.);
  return mix(col,mix(reveal,inner,in_),hole);}
+// A shop: pillars of the building's own colour, a solid base, glass in a painted frame, a door set back from the street,
+// and behind the glass one of five insides. vG: width of a bay, share of it that is glass, foot and top of the glass.
+// vH.y: which shop, vH.z: 2 to 6 for clothes, food and drink, groceries, an office and cars, 7 for a shutter that is down
+// (0 picks one of the first four, 1 is groceries), vH.w: where along the front the door is, in the middle bay of several
+vec3 goods(float r,float r2){return (mix(vec3(.75,.72,.66),mix(mix(vec3(.55,.05,.04),vec3(.03,.13,.32),step(.35,r)),mix(vec3(.62,.36,.03),vec3(.04,.24,.12),step(.8,r)),step(.6,r)),step(.3,r2))*.8+.055)*(.55+.6*r2);}
+vec3 cloth(float r,float r2){return mix(mix(vec3(.035,.036,.042),vec3(.05,.075,.15),step(.25,r)),mix(mix(vec3(.50,.46,.39),vec3(.26,.10,.055),step(.6,r)),mix(vec3(.13,.14,.075),vec3(.34,.21,.20),step(.88,r)),step(.75,r)),step(.42,r))*(.7+.55*r2);}
+vec3 shopInside(vec2 p,vec3 d,int kind,float bw,float top,vec2 key,float a,float b,float big){
+ float hx=bw*.5,H=max(top+.35,2.95),rd=4.2+2.2*b;
+ float tx=((d.x>0.?hx:-hx)-p.x)/(abs(d.x)<.001?.001:d.x),ty=((d.y>0.?H:0.)-p.y)/(abs(d.y)<.001?.001:d.y),tz=rd/d.z,t=max(0.,min(tz,min(tx,ty)));
+ vec3 hit=vec3(p,0.)+d*t;bool back=t==tz,flat_=!back&&t==ty;
+ float u=back?hit.x:hit.z,y=hit.y,fine=1.-smoothstep(.02,.11,big*(1.+hit.z*.25));
+ vec3 lamp=kind<2?vec3(1.08,.88,.64):vec3(.94,.98,1.),wall=kind==0?mix(vec3(.62,.59,.54),vec3(.16,.17,.18),step(.7,a)):kind==1?mix(vec3(.24,.12,.06),mix(vec3(.05,.13,.10),vec3(.46,.38,.27),step(.66,a)),step(.33,a)):kind==2?vec3(.60,.60,.56):vec3(.64,.63,.60);
+ vec3 c=wall;
+ if(flat_&&d.y<=0.){c=kind==1||kind==0&&a>.5?vec3(.20,.105,.055)*(.8+.4*h21(vec2(floor(hit.x*7.),key.y))*fine):vec3(.33,.32,.30)*(1.-.25*fine*max(bars(hit.x,.6,.008,.01),bars(hit.z,.6,.008,.01)));
+  c+=lamp*.10*smoothstep(.55,1.,.5+.5*sin(hit.z*3.3+b*6.))*exp(-abs(hit.x)*.7);} // the lamps on the floor
+ else if(flat_){float spot=kind<2?1.-smoothstep(.07,.12,length((fract(vec2(hit.x/1.15,hit.z/1.3))-.5)*vec2(1.15,1.3))):step(.8,fract(hit.z/1.6))*step(.22,fract(hit.x/1.7));
+  c=(kind==1?vec3(.10,.09,.08):vec3(.5))+lamp*spot*2.2;}
+ else if(kind==0){ // clothes on two rails, one above the other, and folded on a shelf
+  float w=.085,s=floor(u/w),r=h21(vec2(s,key.x+floor(y))),m=fract(y/1.05),on=step(.16,m)*step(m,.86-.12*r)*step(y,2.15)*step(.1,y);
+  float set=h21(vec2(floor(u/.7)+key.x*3.,floor(y/1.05)+key.y));vec3 hung=cloth(fract(set+.2*r),r)*(.5+.6*sin(3.1416*fract(u/w)));
+  c=mix(c,mix(cloth(set,.5)*.75,hung,fine),on*.92);c=mix(c,vec3(.05),bar(m-.88,.018,.01)*step(y,2.15)*fine);}
+ else if(kind==1){
+  if(back){float s=floor(hit.x/.095),row=floor(y/.38),r=h21(vec2(s,row+key.x)),m=fract(y/.38),on=step(1.15,y)*step(y,2.3)*step(m,.5+.28*r)*step(.18,abs(fract(hit.x/.095)-.5)*-1.+.68);
+   c=mix(c,mix(vec3(.16,.09,.03),mix(vec3(.05,.12,.04),vec3(.42,.22,.05),step(.5,r))*(.6+r),fine),on);c=mix(c,vec3(.30,.18,.10)*(.7+.6*fine*bars(y,.38,.02,.02)),step(1.1,y)*step(y,2.36)*(1.-on)*.7);
+   if(y<1.08)c=mix(vec3(.17,.085,.04),vec3(.5,.47,.42),step(1.,y))*(1.-.25*fine*bars(hit.x,.5,.012,.01));}
+  else{float m=fract(u/1.5+a);vec2 g=vec2(abs(m-.5)*1.5,abs(y-1.62));float pic=step(g.x,.33)*step(g.y,.27);c=mix(c,vec3(.03),step(g.x,.38)*step(g.y,.32));c=mix(c,mix(vec3(.42,.36,.27),goods(h21(vec2(floor(u/1.5+a),key.y)),.4)*.7,smoothstep(.35,.6,vn(vec2(u*4.,y*4.)+key))),pic);}}
+ else if(kind==2){ // shelves full of tins and boxes
+  float w=.15,row=floor(y/.36),s=floor(u/w),r=h21(vec2(s,row*7.+key.x)),group=h21(vec2(floor(u/.62),row*3.+key.y)),m=fract(y/.36),on=step(.08,y)*step(y,2.12);
+  vec3 tin=goods(group,r)*step(m,.5+.34*r)*step(.06,fract(u/w));tin=mix(goods(group,.55)*.75,tin,fine);c=mix(c,mix(tin,vec3(.55),step(.9,m)*fine),on);
+  if(back&&abs(hit.x-hx*.45)<.75&&y<2.2)c=vec3(.55,.68,.72)*(.75+.5*fine*step(.5,h21(vec2(floor(hit.x/.09),floor(y/.3)+key.x))));} // the drinks fridge
+ else if(kind==3){float m=fract(u/1.7+b);vec2 g=vec2(abs(m-.5)*1.7,abs(y-1.6));float r=h21(vec2(floor(u/1.7+b),key.x));c=mix(c,vec3(.04),step(g.x,.54)*step(g.y,.42));c=mix(c,mix(goods(r,.7),vec3(.5,.46,.38),vn(vec2(u*5.,y*5.)+r*40.)),step(g.x,.5)*step(g.y,.38));
+  if(back&&y<1.05&&abs(hit.x+hx*.3)<1.)c=vec3(.30,.19,.11);}
+ else c=mix(c,goods(a,.75),step(1.5,y)*step(y,1.95));
+ float corner=back||!flat_?.72+.28*smoothstep(0.,.5,min(y,H-y)):1.;
+ c*=lamp*exp(-hit.z*.13)*corner;
+ // what stands between: pieces cut out of card, one row of them
+ float z=kind==0?.55:kind==1?1.15:kind==2?.35:kind==3?.7:1.5,tq=z/d.z;
+ if(tq<t){
+  vec2 g=p+d.xy*tq;float cell=kind==0?.9:kind==1?1.55:kind==2?.42:kind==3?2.3:5.2,k=floor(g.x/cell+.5),gx=g.x-k*cell,ax=abs(gx),r=h21(vec2(k,key.x+3.)),r2=h21(vec2(k+9.,key.y));vec3 o=vec3(0.);float on=0.;
+  if(kind==0&&r<.62){ // a dummy in a dress, or in a shirt and trousers, one arm bent
+   gx+=.12*(r2-.5);ax=abs(gx);float Y=g.y,soft=.012+big,sh=.178-.55*max(0.,Y-1.40),waist=.115+.075*smoothstep(1.12,1.42,Y)+.05*(1.-smoothstep(.92,1.08,Y));bool dress=r2>.5;
+   float body=smoothstep(soft,0.,ax-min(waist,sh))*step(.93,Y)*step(Y,1.52),skirt=smoothstep(soft,0.,ax-mix(.235,.15,smoothstep(.48,1.,Y)))*step(.48+.05*sin(gx*40.),Y)*step(Y,.98);
+   float legs=smoothstep(soft,0.,abs(ax-.07-.02*(1.-Y))-mix(.042,.07,smoothstep(.1,.9,Y)))*step(.06,Y)*step(Y,.97),head=step(length(vec2(gx-.01,(Y-1.68)*.74)),.077),neck=step(ax,.036)*step(1.48,Y)*step(Y,1.63);
+   float elbow=mix(.215,.24,smoothstep(1.4,1.12,Y)),arm=smoothstep(soft,0.,abs(ax-elbow)-.034)*step(gx>0.?1.10:.86,Y)*step(Y,1.43+.05*(1.-ax*3.))+(gx>0.?step(abs(Y-1.10-.25*(.24-gx)),.032)*step(.06,gx)*step(gx,.26):0.);
+   float skin=max(head,neck),stand=max(step(ax,.012)*step(Y,.5),step(ax,.15)*step(Y,.025));
+   on=max(max(body,dress?max(skirt,legs*step(Y,.5)):legs),max(max(skin,arm),stand));
+   vec3 one=cloth(fract(r*7.3),r2),two=dress?one:cloth(fract(r*3.1+.3),.5);bool bare=skin>0.||body<.5&&(dress&&Y<.48||arm>.5&&(dress||Y<1.2));
+   o=bare?vec3(.50,.46,.41):Y>.97?one:two;o*=(.62+.55*smoothstep(-.2,.2,gx+.1))*(1.-.16*sin(gx*70.+Y*9.)*step(Y,1.)*fine);if(!dress)o=mix(o,vec3(.05),step(abs(Y-.965),.014)*body);}
+  else if(kind==1){ // tables with chairs, and lamps on their cords
+   float table=step(ax,.38)*step(.71,g.y)*step(g.y,.76),post=step(ax,.03)*step(g.y,.72),chair=step(abs(ax-.6),.17)*step(.44,g.y)*step(g.y,.5)+step(abs(ax-.75),.025)*step(.0,g.y)*step(g.y,.92)+step(abs(ax-.46),.018)*step(g.y,.46),bulb=step(length(vec2(gx,(g.y-2.08)*1.25)),.13),cord=step(ax,.008+big)*step(2.1,g.y)*.8;
+   on=max(max(max(table,post),chair),max(bulb,cord));o=bulb>0.?vec3(1.9,1.35,.7):table>0.?vec3(.36,.21,.11):vec3(.035,.03,.028);}
+  else if(kind==2){float h=.45+.75*r;on=step(ax,.19)*step(g.y,h);o=goods(r2,r)*(.7+.4*fract(g.y*4.));}
+  else if(kind==3&&r<.6){float leaf=vn(vec2(gx,g.y)*9.+k*7.);on=max(step(length(vec2(gx,(g.y-1.05)*.72)),.18+.24*leaf),step(ax,.17)*step(g.y,.5));o=g.y<.5?vec3(.5,.48,.44):vec3(.05,.15,.045)*(.5+leaf);}
+  else if(kind==4){ // a hatchback from the side: nose to one side or the other, windows with a pillar, wheels in their arches
+   gx*=r<.5?1.:-1.;float hood=mix(.98,.70,smoothstep(.55,2.05,gx))-.10*smoothstep(-1.75,-2.05,gx),roof=1.46-.62*smoothstep(.28,1.08,gx)-.52*smoothstep(-1.15,-1.85,gx)-.05*gx*gx,bottom=.22+.1*smoothstep(1.7,2.05,ax);
+   float body=step(ax,2.03)*step(bottom,g.y)*step(g.y,hood),cab=step(-1.9,gx)*step(gx,1.08)*step(.8,g.y)*step(g.y,roof),wd=length(vec2(ax-1.27,g.y-.31)),wheel=step(wd,.31);
+   on=max(max(body,cab),wheel);vec3 coat=mix(mix(vec3(.60,.61,.62),vec3(.035,.04,.05),step(.6,r2)),mix(vec3(.30,.02,.02),vec3(.03,.09,.24),step(.5,r)),step(.78,r2));
+   o=coat*(.62+.75*smoothstep(.25,.95,g.y))*(1.-.45*bar(g.y-.36,.05,.02))*(1.-.4*bar(gx-.1,.008,.01));o=mix(o,vec3(.02),step(wd,.36)*step(g.y,.67));
+   if(g.y>.93&&g.y<roof-.06&&gx<.86&&gx>-1.55)o=vec3(.045,.06,.07)*(1.+3.*smoothstep(.9,1.4,g.y))*step(.035,abs(gx+.25));
+   if(wheel>0.)o=mix(vec3(.018),vec3(.34),step(wd,.2)*step(.25,fract(atan(g.y-.31,ax-1.27)*.7958)));
+   if(g.y>.62&&g.y<.75&&ax>1.8&&ax<2.02)o=gx>0.?vec3(.85,.85,.78):vec3(.45,.03,.02);}
+  c=mix(c,o*(kind==1&&o.x>1.?vec3(1.):lamp),clamp(on,0.,1.)*(1.-smoothstep(.12,.4,big)));}
+ return c*.62;}
+// the street in the glass: parked cars, the houses opposite with their windows, and above them the sky, which the
+// environment map draws. w: how much of the house is there
+vec3 streetIn(vec2 p,vec3 v,float seed,out float w){
+ float z=max(v.z,.06),t=17./z,x=p.x-v.x*t,y=p.y-v.y*t,far=t*.0022;
+ float id=floor(x/11.),r=h21(vec2(id,seed)),h=7.+13.*r;w=1.-smoothstep(h-far*3.,h+far*3.,y);
+ vec3 c=mix(vec3(.60,.55,.46),mix(vec3(.42,.27,.20),vec3(.36,.40,.42),step(.6,r)),step(.35,r))*(.75+.4*h21(vec2(id,seed+5.)));
+ float s=1.-smoothstep(.3,1.4,far*6.);
+ float win=cov(.27,.73,fract(x/2.7),far*2.)*cov(.25,.75,fract(y/3.4),far*2.)*step(3.4,y);c=mix(c,vec3(.10,.12,.14),win*s*.85);
+ c=mix(c,vec3(.09,.09,.10),step(y,3.1)*.75);
+ if(y<0.)c=vec3(.11,.11,.115); // the road
+ float tc=4.6/z,cx=p.x-v.x*tc,cy=p.y-v.y*tc,k=floor(cx/6.),q=abs(fract(cx/6.)-.5)*6.;
+ if(h21(vec2(k,seed+11.))<.62){float car=step(q,2.05)*step(.2,cy)*step(cy,.88)+step(q,1.25-.5*smoothstep(.9,1.4,cy))*step(.8,cy)*step(cy,1.42);
+  if(car>0.){float g=h21(vec2(k,seed+2.));c=cy>.9?vec3(.05,.06,.07):mix(vec3(.62),mix(vec3(.05),vec3(.35,.03,.03),step(.8,g)),step(.5,g))*(.6+.5*cy);w=1.;}}
+ return c;}
+vec3 shopfront(vec3 paint,vec2 f,vec2 px,vec3 v){
+ float n=max(1.,floor(vS.x/vG.x+.5)),bw=vS.x/n,id=floor(clamp(f.x/bw,0.,n-.01)),x=f.x-(id+.5)*bw,y=f.y,top=vG.w,big=max(px.x,px.y),near=1.-smoothstep(.05,.2,big);
+ vec2 key=vec2(floor(vH.y*811.),floor(vH.y*97.)),all_=vec2(f.x-vS.x*.5-x,0.);float way_=id==floor(n*.5)?vH.w:99.;float a=h21(key+.5),b=h21(key+7.3),c=h21(key+19.1);
+ int kind=vH.z>1.5?int(vH.z-1.5):vH.z>.5?2:int(a*3.99);bool shut=kind==5;
+ float hw=min(bw*vG.y*.5,bw*.47),foot=max(vG.z,kind==1?.55+.3*b:kind==4?.12:.26+.36*b),e=x-way_,ax=abs(x),dtop=min(2.28,top);
+ vec3 trim=c<.36?vec3(.032,.034,.038):c<.56?vec3(.36,.37,.38):c<.74?vec3(.70,.68,.63):c<.87?vec3(.025,.075,.05):vec3(.15,.07,.032);
+ // the pillars, with a groove inside each edge and a darker foot
+ vec3 col=paint*(1.-.32*near*max(bar(ax-bw*.5,.012,px.x),bar(ax-hw-.03,.012,px.x)));
+ col*=1.-.3*cov(-1.,.24,y,px.y);col*=1.+.14*near*bar(y-.25,.012,px.y);
+ float across=cov(-hw,hw,x,px.x);
+ // the solid part under the glass: painted boards or tiles
+ vec3 base=b<.4?trim*.9+.02:paint*.74;
+ if(b>.72){float row=floor(y/.15);base=mix(vec3(.05,.10,.10),vec3(.46,.43,.37),step(.86,b))*(.85+.3*h21(vec2(floor(x/.15),row)+key)*near);base*=1.-.35*near*max(bars(x,.15,.006,px.x),bars(y,.15,.006,px.y));}
+ else{float k=abs(fract((x+hw)/.95)-.5)*.95,in0=cov(-.36,.36,k,px.x)*cov(.12,foot-.13,y,px.y),in1=cov(-.34,.34,k,px.x)*cov(.14,foot-.15,y,px.y);base*=1.-(in0-in1)*near*(y>foot*.5?.45:-.3);}
+ base=mix(base,trim*1.25+.04,cov(foot-.06,foot,y,px.y));base*=1.-.35*near*cov(foot-.13,foot-.06,y,px.y);
+ col=mix(col,base*mix(.7,1.,smoothstep(0.,.2,y)),across*step(y,foot+px.y));
+ if(shut){float s=fract(y/.085);vec3 steel=mix(vec3(.40,.41,.41),trim+.05,step(.5,b))*(1.-.4*near*(1.-smoothstep(0.,.35,s))+.12*near*smoothstep(.6,1.,s))*(.85+.25*vn(vec2(x*.8,y*.5)+key));fRough=.55;return mix(col,steel*(.7+.3*smoothstep(0.,.25,hw-ax)),across*cov(-1.,top,y,px.y));}
+ float way=cov(-.62,.62,e,px.x)*cov(-1.,dtop,y,px.y),glazed=across*cov(foot,top,y,px.y),hole=max(glazed,way);
+ if(hole<=0.)return col;
+ bool door=abs(e)<.62&&y<dtop;float iz=max(v.z,.2);
+ vec2 q=vec2(x,y)-v.xy/iz*(door?.55:.07)*near;
+ vec3 lit;float glass,frame;vec2 p;
+ if(door){
+  float E=q.x-way_;
+  if(abs(E)>.60||q.y<0.||q.y>dtop){ // the sides, the step and the ceiling of the doorway
+   vec3 side=q.y<0.?vec3(.30,.27,.23)*(1.-.4*near*bars(e,.2,.006,.01)):q.y>dtop?paint*.32:base*.55;fMirror=.45;return mix(col,side,hole);}
+  float L=.60,edge=1.-cov(-L+.085,L-.085,E,px.x)*cov(.24,dtop-.10,q.y,px.y),rail=bar(q.y-1.02,.045,px.y)*step(.5,a);
+  frame=max(edge,rail);glass=1.-frame;lit=trim*(q.y<.24?.75:1.)*(1.+.35*near*bar(abs(E)-L+.085,.01,px.x));
+  float grip=bar(E-sign(vH.w)*-.43,.018,px.x)*cov(.86,1.4,q.y,px.y);lit=mix(lit,vec3(.62,.6,.55),grip);frame=max(frame,grip);glass=1.-frame;p=q;
+ }else{
+  float w=2.*hw,panes=max(1.,floor(w/(1.25+.9*c)+.5)),pw=w/panes,over=top-2.42;
+  frame=1.-cov(-hw+.06,hw-.06,q.x,px.x)*cov(foot+.05,top-.06,q.y,px.y);
+  frame=max(frame,bar((fract((q.x+hw)/pw+.5)-.5)*pw,.028,px.x)*step(.70,abs(q.x-way_)));
+  frame=max(frame,bar(abs(q.x-way_)-.655,.038,px.x)*step(q.y,max(dtop+.05,b>.5?top:0.)));
+  if(over>.3||b>.35)frame=max(frame,bar(q.y-min(2.34,top-.45),.036,px.y));
+  if(a>.62&&q.y>min(2.34,top-.45))frame=max(frame,bars(q.x+hw,.36,.014,px.x));
+  glass=1.-frame;lit=trim*(1.+.4*near*cov(foot+.05,foot+.075,q.y,px.y));p=q;}
+ vec3 d=vec3(-v.xy,max(v.z,.14)),room=shopInside(p+all_,d,kind,vS.x,top,key,a,b,big);
+ // on the glass itself: a frosted band, posters low down, or half a curtain
+ if(kind==3&&!door)room=mix(room,vec3(.42,.45,.46),.62*cov(.95,1.45,p.y,px.y));
+ if(kind==2&&!door){float s=floor(p.x/.62),r=h21(vec2(s,key.x+1.));vec2 g=vec2(abs(fract(p.x/.62)-.5)*.62,abs(p.y-foot-.42));if(r<.4){float lx=(fract(p.x/.62)-.5)*.62,ly=p.y-foot-.42,words=step(.1,ly)*step(.4,fract(ly/.075))*step(abs(lx),.05+.13*h21(vec2(floor(ly/.075),s)));vec3 sheet=mix(mix(vec3(.62,.60,.54),goods(r*2.,.75),step(.22,r)),r<.22?vec3(.45,.05,.04):vec3(.70,.68,.60),max(words,step(length(vec2(lx-.03,ly+.1)),.11))*near);room=mix(room,sheet*.85,step(g.x,.2)*step(g.y,.28));}}
+ if(kind==1&&c>.8&&!door)room=mix(room,vec3(.44,.40,.33)*(.7+.25*near*sin(p.x*46.)),step(p.y,foot+.5));
+ room*=mix(1.,.5,smoothstep(top-.6,top,y));
+ fGlow=room*hole*glass*mix(.32,a+c<1.35?.8:.08,uNight); // the lamps are on by day too, and some switch them off when they close
+ // more of the street the flatter the look
+ float cosv=clamp(v.z,0.,1.),look=.17+.83*pow(1.-cosv,2.);vec2 ripple=(vec2(vn(f*vec2(1.1,.9)+key),vn(f*vec2(.8,1.3)+key+40.))-.5)*vec2(.035,.02);
+ float there;vec3 street=streetIn(p,v+vec3(ripple,0.),key.x,there);fGlow*=1.-look*.7;
+ room=mix(room,street*.95,look*there);
+ float g=hole*glass;fGlass=g;fRough=mix(fRough,.05,g);fMirror=mix(1.,.5*(1.-there),g);fGlassN=vec3(ripple*g,0.);
+ return mix(col,mix(room,lit,frame),hole);}
 // a front door set back in the wall, inside a surround of its own colour. vG: width of the surround, height of the
 // light over the door, which door it is (0 panels, 1 panes at the top, 2 boards, 3 all glass). vH.z packs the surround's colour
 vec3 entrance(vec3 paint,vec2 f,vec2 px,vec3 v){
@@ -1434,7 +1561,7 @@ vec3 entrance(vec3 paint,vec2 f,vec2 px,vec3 v){
 void facade(inout vec4 diffuse_){
  vec3 paint=diffuse_.rgb;int type=int(vH.x+.5);vec2 f=vF.xy,px=fwidth(f);
  vec3 N=normalize(vN),V=normalize(cameraPosition-vAt),tg=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.)),v=vec3(dot(V,tg),V.y,dot(V,N));
- fGlass=0.;fRough=.88;fAlpha=1.;fMetal=0.;fGlassN=vec3(0.);
+ fGlass=0.;fRough=.88;fAlpha=1.;fMetal=0.;fMirror=1.;fGlow=vec3(0.);fGlassN=vec3(0.);
  float far=max(px.x,px.y),grain=1.-smoothstep(.02,.12,far);
  if(type<=9){
   bool brick=vH.w>.85;
@@ -1447,7 +1574,7 @@ void facade(inout vec4 diffuse_){
   paint*=mix(vec3(.74,.70,.64),vec3(1.),smoothstep(-.1,.75+.4*vn(vec2(f.x*.8,3.)),f.y));}
  // Windows a pixel or two wide only shimmer, so a wall far away is one plain tone, that of the boxes on the horizon.
  float plain=smoothstep(.45,1.1,far);
- if(type>=1&&type<=5){vec3 tone=paint*.86;if(plain<1.)paint=windowed(paint,f,px,v,type);paint=mix(paint,tone,plain);fGlass=mix(fGlass,.3,plain);fRough=mix(fRough,.4,plain);}
+ if(type>=1&&type<=5){vec3 tone=type==5?mix(paint,vec3(.09),.55):paint*.86;if(plain<1.)paint=type==5?shopfront(paint,f,px,v):windowed(paint,f,px,v,type);paint=mix(paint,tone,plain);fGlass=mix(fGlass,.3,plain);fRough=mix(fRough,.4,plain);}
  else if(type==6){ // garage and roller doors
   float line=bars(f.y,.12,.012,px.y);paint*=1.-.35*line*grain;fRough=.5;}
  else if(type==7){ // front door
@@ -1488,7 +1615,7 @@ void facade(inout vec4 diffuse_){
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else paint*=.95+.1*vn(f*2.);
- fGlassN*=1.-plain;
+ fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}
 `
 function facadeMaterial(cut){
@@ -1497,13 +1624,15 @@ function facadeMaterial(cut){
  // and every railing was a solid board there. Without depth of their own, the contact shading does not smudge them.
  if(cut)Object.assign(m,{transparent:true,depthWrite:false,forceSinglePass:true})
  m.onBeforeCompile=s=>{
+  s.uniforms.uNight=facadeNight
   s.vertexShader='attribute vec4 fa,fb,fc;varying vec2 vF;flat varying vec4 vG,vH;flat varying vec2 vS;varying vec3 vN;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+'vF=fa.xy;vS=fa.zw;vG=fb;vH=fc;vN=normal;')
   s.fragmentShader='const bool SEE_THROUGH='+!!cut+';\n'+FACADE+s.fragmentShader
    .replace('#include <color_fragment>','#include <color_fragment>\nfacade(diffuseColor);')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fGlow;')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=fRough;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=fMetal;')
    .replace('#include <normal_fragment_maps>','if(fGlass>0.){vec3 up=vec3(0.,1.,0.),tn=normalize(cross(up,vN)+vec3(1e-5,0.,0.));normal=normalize(normal+(viewMatrix*vec4(tn*fGlassN.x+up*fGlassN.y,0.)).xyz);}')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.30,.32,.34)*(int(vH.x+.5)==5?.45:1.),fGlass);')
+   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.30,.32,.34)*fMirror,fGlass);')
    .replace('#include <opaque_fragment>',cut?'if(fAlpha<.02)discard;gl_FragColor=vec4(outgoingLight,fAlpha);':'#include <opaque_fragment>')}
  let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'facade'+!!cut})
  return m}
@@ -1659,17 +1788,48 @@ const C3=h=>new T.Color(h)
 const seen=h=>{let c=C3(h),g=c.r*.3+c.g*.59+c.b*.11;for(let k of 'rgb')c[k]=Math.pow(c[k]*.72+g*.28,.8);return c}
 const PLASTER=[0xf1ede3,0xe6dcc6,0xf4f1ea,0xdfd6c4,0xcfc6b6,0xe4d3b2,0xecd9b8,0xdcdcd6,0xc2beb5,0xb9a68c],DECO=[0xf0d3b0,0xe3c4a4,0xf0dfa8,0xc9dbc0,0xecc0ae,0xf3ecd9,0xc4d6de],LATE=[0xf0eee9,0xc9c7c2,0x8d8c89,0x5b5b5b,0xe5e1d8,0xb7aea1],BRICK=[0x9a5a42,0xa9694b,0x8a4f3b,0xb58a66],COTTAGE=[0xf3efe4,0xeee3cb,0xe6cdb2,0xd9d9cf,0xc9d5d6,0xe8c9b4,0xf2e6b8,0xb9c4b1,0xdfb39c,0xf5f3ee]
 const SHOPS=['Kelp & Co','Tidal Coffee','Atlantic Bread','Gull Grocer','Signal Books','The Copper Pan','Moja Barbers','Rooibos Room','Spaza on Main','Blue Crane Deli','Harbour Hardware','Lekker Laundry','Protea Pharmacy','Lion & Lime','Kabeljou Grill','Sunset Optical','Fynbos Florist','Granadilla Gelato','Milkwood Vet','Penny Whistle','Southeaster Surf','Bo Peep Shoes','Salt River Records','Naartjie Kids','Promenade Cycles','Galjoen Fish Bar','Tamarind Kitchen','Ocean View Keys','Karoo Butchery','Little Lagos','Dassie Pets','Table for Two']
+// what a shop sells, by its name, for what is behind its window: see shopfront() in the facade shader
+const TRADES=[ // the first line that fits counts
+ [2,/charity|clothing|clothes|surf/i],
+ [6,/motor|\bcars?\b|parking|dealer|showroom|tyre|\bmazda|\bmg\b|\bbmw|europcar|supa quick|\bauto\b/i],
+ [4,/\bfoods\b|woolworths food|food lover|health food|wine shop|liquor|book exchange/i],
+ [5,/office|studio|gallery|\bart\b|worldart|bank\b|hotel|hostel|backpack|design|(?<!night )club\b|gym|fitness|active|suites|mutual|hair|salon|barber|beauty|nail|laser|recovery|sorbet|\bspa\b|\bink\b|tattoo|travel|clinic|hospital|medical|\bdent|opti|optom|mellins|interiors|ebony|estate|propert|gree+ff|see+ff|lux|\bhouse\b|\bplace\b|\bcorner\b|city park|adderley|golden acre|enter here|equinox|respublica|college|tutor|church|capitec|\bfnb\b|lending|finance|gold exchange|pawn|betting|vodacom|cellular|postnet|laptop|byte|esport|to let|vault|stbb|jewel|antique|rugs|uphol|furnit|@home|\bbeds?\b/i],
+ [3,/coffee|caf|bistro|restaurant|\bbar\b|\bpub\b|grill|kitchen|tapas|wine|taverna|nando|steers|burger|food|fish|take aways|\bdeli|bak|bread|bagel|pizza|sushi|roti|curry|\beat|\btable\b|gelat|ice cream|dairy|poke|bowls|falafel|diner|steak|mcdonald|kfc|wimpy|starbucks|bootlegger|kauai|pedros|hungry|debonairs|lounge|piazza|emporio|villa|copper pan|rooibos|lagos|penny whistle|lime\b|terrace|night club|soho|emperors|tigers milk|mama africa|maria's|pauline's|\bstones\b|waiting room|blue room|tin roof|infusion|\bvine\b|culture|o'live|la parada|judd|arnold|paradiso/i],
+ [4,/superette|supermarket|market|spar\b|checkers|pick n pay|clicks|vitacare|store|\bshop\b|stores|trading|convenience|pharm|laund|cleaner|phone|print|curio|craft|\bpets?\b|\bvet\b|record|book|grocer|spaza|keys|locksmith|butcher|flor|flower|cycle|toy|hardware|tobacco|vape|chemist|sweets|cellar|fruit|montagu|tile|luggage|camp &|\bcash /i]]
+const trade=(name,pick)=>TRADES.find(([,like])=>like.test(name))?.[0]??(pick<.04?7:2)
 const INVENTED=SHOPS.length;for(let n of CITY.shopNames)if(!SHOPS.includes(n))SHOPS.push(n)
 const signOf=n=>Math.max(0,SHOPS.indexOf(n))
-// four names in a row. The canvas shrinks once it is drawn, and signs are still made after that, so its height is kept.
+// Four names in a row, white on black: each sign brings the colours of its own board and letters. The canvas shrinks once
+// it is drawn, and signs are still made after that, so its height is kept.
 const SIGN_SHEET=Math.ceil(SHOPS.length/4)*40,signAtlas=document.createElement('canvas');signAtlas.width=2048;signAtlas.height=SIGN_SHEET
-{let g=signAtlas.getContext('2d'),bg=['#1f3d3a','#f2ece0','#8e2f23','#20324a','#e0a63b','#2b2b2b','#f7f5ef','#3f6b57'],fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
- SHOPS.forEach((s,i)=>{let x=i%4*512,y=(i>>2)*40,own=CITY.signColours?.[s],b=own?.[0]||bg[(i*5+(i>>3))%8];g.fillStyle=b;g.fillRect(x,y,512,40);g.fillStyle=own?.[1]||(['#f2ece0','#f7f5ef','#e0a63b'].includes(b)?['#28323a','#7c2a1e','#1f3d3a'][i%3]:'#f8efdc');g.font=own?'bold 34px Arial':fonts[i%4];g.textAlign='center';g.textBaseline='middle';g.fillText(own||i%3?s:s.toUpperCase(),x+256,y+21,470)})}
-const signTex=new T.CanvasTexture(CITY.lean(signAtlas));signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=8;CITY.drawnOnce(signTex)
-const signQuads={p:[],n:[],u:[]}
-function shopSign(x,y,z,w,h,nx,nz,k){
- let tx=nz,tz=-nx,u=k%4/4,v=1-(k>>2)*40/SIGN_SHEET,mid=.125,span=Math.min(.124,w/h*38/4096)
- for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*w/2*tx,y+b*h/2,z+a*w/2*tz);signQuads.n.push(nx,0,nz);signQuads.u.push(u+mid+a*span,v-(20-b*19)/SIGN_SHEET)}}
+const letterInk=(board,i)=>(board>>16)*.3+(board>>8&255)*.59+(board&255)*.11>140?[0x28323a,0x7c2a1e,0x1f3d3a][i%3]:0xf8efdc
+const signLook=SHOPS.map((s,i)=>{let own=CITY.signColours?.[s],board=own?parseInt(own[0].slice(1),16):[0x1f3d3a,0xf2ece0,0x8e2f23,0x20324a,0xe0a63b,0x2b2b2b,0xf7f5ef,0x3f6b57][(i*5+(i>>3))%8];return {board,ink:own?parseInt(own[1].slice(1),16):letterInk(board,i),own:!!own,wide:0}}) // wide: how long the name is on the sheet
+{let g=signAtlas.getContext('2d'),fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
+ g.fillStyle='#000';g.fillRect(0,0,2048,SIGN_SHEET);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle'
+ SHOPS.forEach((s,i)=>{let {own}=signLook[i],name=own||i%3?s:s.toUpperCase();g.font=own?'bold 34px Arial':fonts[i%4];signLook[i].wide=Math.min(470,g.measureText(name).width);g.fillText(name,i%4*512+256,(i>>2)*40+21,470)})}
+const signTex=new T.CanvasTexture(CITY.lean(signAtlas));signTex.anisotropy=8;CITY.drawnOnce(signTex)
+const signQuads={p:[],n:[],u:[],e:[],c:[]},SIGN_PARTS=[['position','p',3],['normal','n',3],['place','u',4],['extent','e',4],['tint','c',2]]
+// Letters for a sign of w by h metres, smaller where the name would not fit. plate: [width, height, colour] of a board that is larger than that
+function shopSign(x,y,z,w,h,nx,nz,k,plate){
+ let tx=nz,tz=-nx,look=signLook[k],size=Math.min(h/38,w/(look.wide+16)),[W,H,board]=plate||[w,h,look.board],ink=board===look.board?look.ink:letterInk(board,k)
+ for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*W/2*tx,y+b*H/2,z+a*W/2*tz);signQuads.n.push(nx,0,nz)
+  signQuads.u.push(k%4/4+.125,1-((k>>2)*40+20)/SIGN_SHEET,1/size/2048,1/size/SIGN_SHEET);signQuads.e.push(a*W/2,b*H/2,W/2,H/2);signQuads.c.push(board,ink)}}
+// a painted board in a metal edge, with letters that stand off it a little. After dark most of them are lit from inside
+function signMaterial(){
+ let m=new T.MeshStandardMaterial({roughness:.5,envMapIntensity:.5})
+ m.onBeforeCompile=s=>{
+  s.uniforms.names={value:signTex};s.uniforms.uNight=facadeNight
+  s.vertexShader=`attribute vec4 place,extent;attribute vec2 tint;varying vec2 vAcross;flat varying vec4 vPlace;flat varying vec2 vHalf;flat varying vec3 vBoard,vInk;
+vec3 colourOf(float h){vec3 c=vec3(floor(h/65536.),mod(floor(h/256.),256.),mod(h,256.))/255.;return c*(c*(c*.3053+.6822)+.0125);}
+`+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAcross=extent.xy;vHalf=extent.zw;vPlace=place;vBoard=colourOf(tint.x);vInk=colourOf(tint.y);')
+  s.fragmentShader=`uniform sampler2D names;uniform float uNight;varying vec2 vAcross;flat varying vec4 vPlace;flat varying vec2 vHalf;flat varying vec3 vBoard,vInk;
+float letters(vec2 p){vec2 q=p*vPlace.zw,most=vec2(250./2048.,${(19/SIGN_SHEET).toFixed(7)});return textureGrad(names,vPlace.xy+clamp(q,-most,most),dFdx(q),dFdy(q)).r;}
+`+s.fragmentShader.replace('#include <color_fragment>',`float ink=letters(vAcross),shade=letters(vAcross+vec2(-.018,.02))*(1.-ink),px=max(length(dFdx(vAcross)),length(dFdy(vAcross)));
+vec2 in_=vHalf-abs(vAcross);float rim=1.-smoothstep(.024-px*.5,.024+px*.5,min(in_.x,in_.y)),lip=(1.-smoothstep(.024,.055+px,vHalf.y-vAcross.y))*(1.-rim);
+vec3 face=mix(vBoard*(.94+.1*vAcross.y/vHalf.y),vInk,ink)*(1.-.45*shade)*(1.-.35*lip);
+diffuseColor.rgb=mix(face,mix(vBoard,vec3(.32),.6)*.8,rim);`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(1.-rim)*uNight*(fract(sin(dot(vPlace.xy,vec2(91.7,417.3)))*4375.5)<.7?.5:.04);')}
+ return m}
 
 </script><script>CITY.loaded(25)
 const shopfronts=[] // x, z and number of shops, for working out how busy a street is
@@ -1742,7 +1902,7 @@ function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
 function rooflineOf(o){
  let [floors,area,p,,,type]=o,known=o.front||{};if(type==='roof')return Math.max(...p.map(q=>gnd(...q)))+5.3
  floors=known.floors||floors||(area<240?3:0);if(!floors)return 1e9
- let fh=known.high||(type==='church'?4.2:floors<=3?3.45:3.2)
+ let fh=known.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2)
  return Math.max(...p.map(q=>gnd(...q)))-.25+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
 // A wall against a neighbour is only blank as far up as that neighbour reaches. Gives the stretches of the storeys above
 // the ground floor as [from, to, storeys that stay blank], cut between two windows so that these stay in line with the
@@ -1770,6 +1930,7 @@ function raise(item){ // one building, from its row in the table
  for(let i=0;i<4;i++)rnd()
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2
  blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p])
+ let plant=/^(industrial|warehouse|manufacture)$/.test(type),firm=plant||/^(retail|commercial|supermarket|office)$/.test(type) // nobody lives there: no house, no balconies
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
@@ -1778,9 +1939,11 @@ function raise(item){ // one building, from its row in the table
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
-  let shopStreet=!!road&&(road.shop??road.w>=10)&&gap<13&&l>3&&!/school|university|hospital/.test(type)
-  if(shopStreet&&!/retail|supermarket/.test(type))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
-  if(known.shops!==undefined)shopStreet=!!known.shops&&((known.on||['Main Road']).includes(road?.n)||!!known.faces?.(x,z,nx,nz))&&!joined&&l>3
+  let shopStreet=!!road&&gap<13&&l>3&&!/school|university|hospital/.test(type)
+  let high=road?.shop??road?.w>=10 // a high street, where any building may have shops. Elsewhere only a large one, or one known to do business
+  if(shopStreet&&!high&&!firm&&area<330)shopStreet=false
+  if(shopStreet&&!(high&&/retail|supermarket/.test(type)))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
+  if(known.shops!==undefined)shopStreet=!!known.shops&&((known.on||['Main Road']).includes(road?.n)||!!known.faces?.(x,z,nx,nz))&&!joined&&l>3&&!houseAt(x+nx*1.6,z+nz*1.6)
   if(shopStreet){mainFront=true
    for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
   edges.push({x,z,l,r,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road||shopStreet})})
@@ -1795,17 +1958,18 @@ function raise(item){ // one building, from its row in the table
   else if(xx<44&&zz>230&&zz<330)floors=1
   else if(seaside&&dist<50&&area>260)floors=Math.min(11,5+Math.floor(rnd()*4)+(area>600?1:0))
   else if(mainFront)floors=area<160?2:2+Math.floor(rnd()*(area>500?4:2.6))
+  else if(plant)floors=1+(hash(xx,zz)<.3)
   else if(area<150)floors=rnd()<.62?1:2
   else if(area<240)floors=rnd()<.7?2:3
   else if(area>2600)floors=3
   else floors=3+Math.floor(rnd()*(dist<260?3.2:2.2))}
  floors||(floors=1);levels?built.recorded++:built.guessed++
  // character
- let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront?'house':mainFront&&floors<=3?'main':type==='office'?'late':floors>=9?'tower':null
+ let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront&&(!firm||type==='office')?'house':mainFront&&floors<=3?'main':firm?'late':floors>=9?'tower':null
  if(!look){let q=rnd();look=floors<=5?(q<.4?'deco':q<.78?'flats':'late'):(q<.62?'flats':q<.78?'late':'deco')}
  if(name==="Arthur's Seat Mansions")look='tower';if(name==='Pavilion Place')look='tower'
  if(known.look)look=known.look
- let fh=known.high||(look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3),brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
+ let fh=known.high||(plant?4.4:look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3),brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
  let paint=C3((brick?BRICK:look==='deco'||look==='main'?DECO.concat(PLASTER.slice(0,4)):look==='late'?LATE:look==='house'||look==='shed'?COTTAGE:PLASTER)[Math.floor(rnd()*99)%(brick?BRICK.length:look==='deco'||look==='main'?11:look==='late'?LATE.length:look==='house'||look==='shed'?COTTAGE.length:PLASTER.length)])
  if(kiosk)paint=C3(0xd0593f)
  if(item.wall!==undefined)paint=item.front?seen(item.wall):C3(item.wall) // wall and roof colours read off pictures, set by a file in the city folder
@@ -1815,14 +1979,14 @@ function raise(item){ // one building, from its row in the table
  if(known.dark!==undefined)darkFrame=known.dark
  let shell=store('shell',mx,mz),trim=far?unseen:store('trim',mx,mz),rail=far?unseen:store('rail',mx,mz)
  let bay=look==='main'||look==='manor'?2.3+rnd()*.5:look==='house'?2.7+rnd()*.9:look==='church'?3.4:2.7+rnd()*1.1
- let frac=look==='deco'?.62+rnd()*.12:look==='late'?.72+rnd()*.16:look==='house'?.46:look==='church'?.24:.5+rnd()*.18
+ let frac=look==='deco'?.62+rnd()*.12:look==='late'?(plant?.3:.72)+rnd()*.16:look==='house'?.46:look==='church'?.24:.5+rnd()*.18
  let mode=look==='house'&&rnd()<.6||look==='main'||look==='manor'?4:look==='late'?(rnd()<.4?3:1):1
  if(known.bay)bay=known.bay
  if(known.frac)frac=known.frac
  if(known.kind!==undefined)mode=known.kind
  let pitched=known.flat?false:item.roof!==undefined||(look==='house'||look==='church'||(look==='flats'&&floors<=3&&rnd()<.35))&&fill>.72&&thin<17&&thin>3.6
  let parapet=pitched?0:look==='house'?.45:look==='main'?1:shed||kiosk?.18:.85
- let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&type!=='office'&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
+ let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!firm&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
  let whole=rnd()<.55
  if(known.rails!==undefined){balconied=!!known.rails;style=known.rails||style}
  if(known.whole!==undefined)whole=known.whole
@@ -1889,7 +2053,7 @@ function raise(item){ // one building, from its row in the table
     let a=(i+.5)*uw-l/2,X=x+a*tx,Z=z+a*tz,at=k=>gnd(X+k*tx+nx*.3,Z+k*tz+nz*.3),reach=uw*.465-.7,fall=at(reach)-at(-reach),pick=hash(X,Z)
     let way=Math.abs(fall)>.08?Math.sign(fall):pick<.35?-1:pick<.7?1:0,floor=Math.min(at(way*reach),ground-2.85),row=rows.at(-1)
     if(!row||Math.max(row.hi,floor)-Math.min(row.lo,floor)>.3)rows.push(row={from:i,hi:floor,lo:floor,shops:[]})
-    row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,door:way*reach||.01})}
+    row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,pick,door:way*reach||.01})}
    let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=0
    if(known.cover!==undefined)posts_=known.cover==='posts'
    if(known.cover===0||within>ground)out=e.cover=0
@@ -1902,13 +2066,15 @@ function raise(item){ // one building, from its row in the table
     let most=known.shops?.92:.62,deep=Math.min(most,Math.max(.36,ground-lid-row.hi-2.1)),sign=Math.min(row.hi+2.68+tall,ground-lid-deep),head=sign+deep,mid=ground-more*fh,low=band>1.55&&known.kind!==0
     if(more)panel(shell,X,Z,mid,ground,w,nx,nz,paint,W,[kind,seed+.19,darkFrame,brk],fh,0,w,mid)
     if(mid-head>.01)panel(shell,X,Z,head,mid,w,nx,nz,paint,low?[bay,frac,.4,band-.45]:NOWIN,[low?4:8,seed+.61,darkFrame,brk],low?band:3,0,w,low?head:head-2)
-    for(let {X,Z,floor,door} of row.shops){
+    for(let {X,Z,floor,door,pick} of row.shops){
      if(foot<floor)panel(shell,X,Z,foot,floor,uw,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,uw,foot-2)
-     panel(shell,X,Z,floor,head,uw,nx,nz,C3(0xcfc8ba),[uw,.93,.12,sign-floor-.06],[5,seed,1,door],head-floor)
-     let name=known.shops?.length?known.shops[named++%known.shops.length]:null,own=CITY.signColours[name]?.[0]
-     block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(own??known.board??[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
+     let name=known.shops?.length?known.shops[named++%known.shops.length]:null,any=rnd(),sold=name?signOf(name):uw>2.6?Math.floor(rnd()*INVENTED):0,look=signLook[sold],framed=!look.own&&pick*11%1<.2
+     // the pillars between the shops are painted like the building, or some like the board over them
+     panel(shell,X,Z,floor,head,uw,nx,nz,known.board!==undefined&&pick*7%1<.3?C3(known.board):paint.clone().multiplyScalar(.94),[uw,.93,.12,sign-floor-.06],[5,pick,trade(SHOPS[sold],pick),door],head-floor)
+     let board=look.own?look.board:known.board??(framed?[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(any*4)]:look.board)
+     block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(board),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
-     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
+     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it
@@ -2725,8 +2891,8 @@ for(let [at,bin] of cells){
  let o=new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):(cells.mat??=facadeMaterial(false)))
  o.receiveShadow=true;o.castShadow=kind!=='rail';if(kind==='rail')o.renderOrder=2;o.userData.still=true;g.computeBoundingSphere();S.add(o)
  cells.meshes??=[];cells.meshes.push([o,kind])}
-{let g=new T.BufferGeometry();for(let [k,v,s] of [['position',signQuads.p,3],['normal',signQuads.n,3],['uv',signQuads.u,2]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
- let o=new T.Mesh(g,new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5}));o.userData.still=true;o.receiveShadow=true;S.add(o)}
+{let g=new T.BufferGeometry();for(let [k,v,s] of SIGN_PARTS)g.setAttribute(k,new T.Float32BufferAttribute(signQuads[v],s))
+ let o=new T.Mesh(g,signMaterial());o.userData.still=true;o.receiveShadow=true;S.add(o)}
 
 // leaves: one crown is a shell of leaf cards whose normals point outwards, so it takes light as a mass
 function leafCard(colors,seedy){
@@ -2897,7 +3063,7 @@ R.forEach(([n,w,p],id)=>{
 // x to the right, y up, nose at -z. One recipe gives three levels of detail, and each level is a single
 // mesh whose vertices carry their own finish, so a street full of cars takes a few draw calls.
 // finish: paint share, roughness, metalness, and what the shader does with it
-const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],pane:[0,.04,0,0],
+const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],lining:[0,.95,0,0],pane:[0,.04,0,0],
  head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7],
  // the sign over the windscreen of a bus, and the leaves of its doors that slide forward (A) and back (B)
  // the steering wheel and the plain dash, which city/garage.js replaces in the car the player drives
@@ -3288,14 +3454,15 @@ const ARCH=.336,SILL=.205
  let rows=[...span(0,1,18),...span(0,PI/2,6).slice(1).map(t=>1+sin(t))]
  let Y=(s,v)=>{let z=NOSE+(TAIL-NOSE)*(s-2),b=s>2&&s<3?low(z):SILL,t=waist(s<2?-1.8+.12*Math.max(0,s-1):s>3?TAIL:z);return v<=1?b+(t-EDGE-b)*v:t-EDGE+EDGE*(v-1)}
  golf.skin('paint',RED,(s,v)=>wall(s,Y(s,v)),columns,rows,{N:(s,v)=>facing(wall,s,Y(s,v)-(v>1.99?.0009:0))})}
-// arches: black lips outside, dark wells inside
+// arches: black lips outside, dark wells inside. The far wall of a well stops at the floor of the car
+const wellEnd=(r,seg,foot)=>{let g=new T.CircleGeometry(r,seg),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,Math.max(p.getY(i),foot));return g}
 for(let c of AXLES){
  let lip=(t,q)=>{let r=[.329,.331,.342,.358,.368,.371][q],o=[-.03,.012,.02,.017,.008,-.003][q],y=WHEEL+r*sin(t),z=c-r*cos(t);return [wall(sideAt(z),Math.max(y,.19))[0]+o,y,z]}
  let g=(t,q)=>{let i=Math.floor(clamp(q,0,4.999)),f=q-i;return mixed(lip(t,i),lip(t,i+1),f)}
  golf.skin('trim',PLASTIC,g,span(-.26,PI+.26,36),[0,1,2,3,4,5])
  golf.skin('cloth',0x08090a,(t,x)=>[x,WHEEL+.338*sin(t),c-.338*cos(t)],span(-.26,PI+.26,20),[.48,.79],{N:t=>[0,-sin(t),cos(t)],from:[.6,WHEEL,c],inward:true})
- golf.solid('cloth',0x08090a,new T.CircleGeometry(.37,24),.48,WHEEL+.02,c,0,PI/2,0,true)
- golf.solid('cloth',0x08090a,new T.CircleGeometry(.37,24),.47,WHEEL+.02,c,0,-PI/2,0,true)}
+ golf.solid('cloth',0x08090a,wellEnd(.37,24,.18-WHEEL),.48,WHEEL+.02,c,0,PI/2,0,true)
+ golf.solid('cloth',0x08090a,wellEnd(.37,24,.18-WHEEL),.47,WHEEL+.02,c,0,-PI/2,0,true)}
 golf.solid('cloth',0x0a0b0c,new T.BoxGeometry(.98,.05,3.36),0,.215,0)
 golf.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.5,.03,1.36,1,1,12),0,.215,.01)
 // bonnet
@@ -3376,7 +3543,7 @@ const noseZ=(x,y)=>wall(Math.min(Math.abs(x)/(wide(y)-CORNER),1.999),y)[2]
 const nose=(x,y,o)=>[x,y,noseZ(x,y)-o]
 const GRILLE=[[-.712,.548],[.712,.548],[.712,.768],[-.712,.768]],NM=(x,y)=>{let s=Math.abs(x),k=wide(y)-CORNER,q=s<k?s/k:1+Math.asin(clamp((s-k)/CORNER,0,1))*2/PI,w=wall(q,y);return [Math.sign(x)*w[0],y,w[2]]}
 {let o=outline(GRILLE,0,.03,7,24),i=outline(GRILLE,.012,.022,7,24),d=outline(GRILLE,.02,.018,7,24),mid=o.map(q=>[q[0],.658])
- strip('trim',SEAL,NM,o,i,.001,.016,false);strip('paint',0xd81410,NM,i,d,.0165,.0165,false);strip('trim',SEAL,NM,d,d.map(q=>[q[0]*.995,q[1]]),.0165,.004,false);strip('trim',0x050606,NM,d,mid,.004,.004,false)
+ strip('trim',SEAL,NM,o,i,.001,.016,false);strip('lens2',0xd81410,NM,i,d,.0165,.0165,false);strip('trim',SEAL,NM,d,d.map(q=>[q[0]*.995,q[1]]),.0165,.004,false);strip('trim',0x050606,NM,d,mid,.004,.004,false)
  for(let y of span(.578,.738,8)){let bar=span(-.68,.68,30).map(x=>({p:nose(x,y,.009),n:[0,.35,-.937]}));golf.ribbon('trim',0x1b1d1f,bar,.0085,{both:false,lift:.002})}}
 const DISH=n=>{let g=new T.SphereGeometry(1,28,10,0,PI*2,0,PI*.42);g.rotateX(-PI/2);return g}
 for(let [x,r] of [[.572,.09],[.357,.074]]){
@@ -3529,6 +3696,9 @@ function poseCar(dt){
 
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
+// The floor inside, from z=a to b: [from, to, half its width]. Beside the wheels it is no wider than fits between their wells,
+// and at the back it stays clear of the corners
+const floorOf=({axles},W,arch,a,b)=>{let z=[a,...axles.flatMap(c=>[c-arch,c+arch]),b].map(q=>clamp(q,a,b));return z.slice(1).map((q,i)=>[z[i],q,W-[.08,.37,.08,.37,.2][i]]).filter(([p,q])=>q-p>.01)}
 function fleetCar(d,level){
  if(d===FLEET.bus)return CITY.buses.build(level)
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],EDGE=.045,lift=[.03,.012,.005][level],SEAL=0x0c0d0e,BLACK=0x15171a,WHITE=0xffffff
@@ -3568,8 +3738,8 @@ function fleetCar(d,level){
   let seg=n(24,12,4),lip=(t,q)=>{let r=arch+[-.012,.004,d.clad?.045:.012,d.clad?.05:.016][q],o=[-.04,d.clad?.014:.004,d.clad?.014:.004,-.004][q],y=R+r*sin(t),z=c-r*cos(t);return [wall(sideAt(z),Math.max(y,low+.01))[0]+o,y,z]}
   if(level)k.skin(d.clad?'trim':'paint',d.clad?BLACK:WHITE,(t,q)=>{let i=clamp(Math.floor(q),0,2);return mixed(lip(t,i),lip(t,i+1),q-i)},span(-.2,PI+.2,seg),[0,1,2,3])
   k.skin('cloth',0x08090a,(t,x)=>[x,R+(arch-.004)*sin(t),c-(arch-.004)*cos(t)],span(-.3,PI+.3,seg),[W-.36,W-.03],{N:t=>[0,-sin(t),cos(t)],from:[W-.2,R,c],inward:true})
-  k.solid('cloth',0x08090a,new T.CircleGeometry(arch+.02,n(20,12,6)),W-.36,R,c,0,PI/2,0,true)}
- k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.76,.06,2*L-.95),0,low+.03,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.14,.05,axles[1]-axles[0]-2*arch),0,low+.03,(axles[0]+axles[1])/2)
+  k.solid('cloth',0x08090a,wellEnd(arch+.02,n(20,12,6),low+.01-R),W-.36,R,c,0,PI/2,0,true)}
+ k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.76,.06,2*L-.95),0,low+.03,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2*W-.14,.05,axles[1]-axles[0]-2*arch,1,1,n(16,8,1)),0,low+.03,(axles[0]+axles[1])/2)
  // --- bonnet, and the boot lid of a sedan
  let lid=(end,to)=>(h,t)=>{
   let a=Math.abs(h),f=crest[end],e=end?zb:za,w0=wide(waist(f))-EDGE,c=(end?cr:cf)-EDGE,x=a*w0,z0=x<w0-c?f:e+(f-e)*Math.sqrt(Math.max(0,1-((x-w0+c)/c)**2)),z=z0+t*(to-z0)
@@ -3630,7 +3800,7 @@ function fleetCar(d,level){
  let ahead=brow?level?.02:.05:0,SILVER=0x8f9498,GREY=0x1d1f21
  if(brow){ // black bumper round the corners and on to the wheel arch, a silver panel between the lamps
   let end=sideAt(axles[0]-arch)+.01;sheet(GREY,[[-1.96,low-.012],[1.96,low-.012],[1.96,.72],[-1.96,.72]],lift+.006,false);sheet(GREY,[[1.94,low-.012],[end,low-.012],[end,.4],[1.94,.4]],lift+.002,true)
-  sheet(SILVER,[[-.84,.55],[.84,.55],[.98,.96],[-.98,.96]],lift+.012,false)
+  sheet(SILVER,[[-.84,.55],[.84,.55],[.98,.96],[-.98,.96]],lift+.016,false)
   if(fine)for(let i=0;i<4;i++)patch('gloss',0x08090a,[[1.2,.36+i*.05],[1.42,.36+i*.05],[1.42,.38+i*.05],[1.2,.38+i*.05]],.004,lift+.009,true,1)}
  patch('gloss',0x08090a,d.grille,.012,lift+ahead,false);sheet(0x0b0c0d,d.mouth,lift+ahead,false)
  if(fine){
@@ -3706,7 +3876,7 @@ function fleetCar(d,level){
  // --- seats, dash and steering wheel, seen through the glass
  if(fine){
   let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.6]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
-  k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('dash',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('dash',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
+  for(let [a,b,w] of floorOf(d,W,arch,cowl+.2,end))k.solid('cloth',0x101113,new T.BoxGeometry(2*w,.03,b-a),0,low+.16,(a+b)/2);k.solid('dash',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('dash',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
   let bench=(x,z,w,both)=>{let pad=both?slab:(w,h,l)=>new T.BoxGeometry(w,h,l);k.solid('cloth',0x24262a,pad(w,.16,.5,.06),x,sit,z,0,0,0,both);k.solid('cloth',0x24262a,pad(w-.02,.58,.13,.055),x,sit+.31,z+.28,.2,0,0,both);k.solid('cloth',0x1b1c1f,pad(.25,.15,.08,.035),x,sit+.67,z+.36,.15,0,0,both)}
   let back=d.stripe?rows.splice(1):[],places=back.flatMap((z,i)=>(i<back.length-1?[-.53,0,.53].map(x=>[x,z,.48]):[-.57,-.19,.19,.57].map(x=>[x,z,.37]))) // a minibus has rows of three and a last one of four, of plain boxes
   for(let z of rows)bench(X,z,.48,true);for(let [x,z,w] of places)bench(x,z,w,false)
@@ -3739,7 +3909,7 @@ function fleetMesh(bins,level,clear){
  let p=[],n=[],c=[],t=[],look=[],hub=[],index=[],parts=[]
  for(let [name,b] of Object.entries(bins)){
   if(clear!==(name==='glass'||name==='lens'))continue
-  let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
+  let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,name==='lens'?1:0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
   for(let i=0;i<b.p.length;i++){p.push(b.p[i]);n.push(b.n[i]);c.push(b.c[i])}
   for(let i=0;i<b.p.length/3;i++){look.push(...f);t.push(b.t[i*2],b.t[i*2+1]);hub.push(b.hub?.[i]??99)}
   parts.push([name,index.length,b.i.length]);for(let i of b.i)index.push(base+i)}
@@ -3772,30 +3942,41 @@ const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,14
 // run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js).
 // Four turns more on the first number are for a car with the player in it as a passenger, which is lighter inside.
 // Of the car the player drives, the first number also says how far the front wheels are turned: 100 for each hundredth of a radian from -.7 on
-const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
+const FLEET_V=`attribute vec4 run;attribute float tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
 `
-// Dents, for the paint as well as for the shadow. A car carries up to two, which city/crash.js sets: where it was hit, x and z
-// in its own space, and how far that is pushed in along x and z. The glass is another mesh, so nothing moves above the windowsill.
-const DENTS_V=`uniform float sill;
+// Dents, for the paint, the glass and the shadow. A car carries up to two, which city/crash.js sets: where it was hit, x and z
+// in its own space, and how far that is pushed in along x and z. How far a point goes in depends only on where it is, so lamps,
+// trim, plates and glass go along with the panel they are on. The folds run through everything that lies one behind the other,
+// or a lamp would sink into its wing. Nothing moves above the windowsill. pushedIn() in city/crash.js is the same sum.
+const BREAKS={lamp:.1,mirror:.07,reach:.35} // a lamp pushed in this far is broken, and so is a mirror when the side is, no further from it than reach
+const DENTS_V=`attribute vec4 dentA,dentB,look;attribute float hub;uniform float sill,give,track,wheel;uniform vec3 lamps[2];uniform vec2 mirror;
 float pushed(vec3 p,vec4 d){
  float l=length(d.zw);if(l<.001)return 0.;
  vec3 q=vec3(p.x-d.x,(p.y-.62)*.85,p.z-d.y)/(.55+1.3*l);if(abs(d.w)>abs(d.z))q.x*=.55;
- float f=max(0.,1.-dot(q,q));
- return f*f*(.72+.16*sin(p.x*11.+p.z*7.+p.y*3.)+.12*sin(p.y*13.-p.x*6.+p.z*9.))*(1.-smoothstep(sill-.2,sill-.02,p.y));}
+ float f=max(0.,1.-dot(q,q));vec2 n=d.zw/l,t=p.xz-n*dot(p.xz,n);
+ return f*f*(.72+.16*sin(t.x*11.+t.y*7.+p.y*3.)+.12*sin(p.y*13.-t.x*6.+t.y*9.))*(1.-smoothstep(sill-.2,sill-.02,p.y));}
 void tilt(inout vec3 n,vec3 p,vec4 d){
  float h=pushed(p,d);if(h<=0.)return;vec2 e=vec2(.02,0.);
  n=normalize(n-vec3(pushed(p+e.xyy,d)-h,pushed(p+e.yxy,d)-h,pushed(p+e.yyx,d)-h)/e.x*dot(n.xz,d.zw));}
+vec2 shoved(vec3 p){return dentA.zw*pushed(p,dentA)+dentB.zw*pushed(p,dentB);}
+// for a point of a lamp, 1 in front and 2 behind in look.w: is it broken
+bool smashed(){if(look.w<.5||look.w>2.5)return false;vec3 p=lamps[look.w<1.5?0:1];p.x*=sign(position.x);return abs(position.y-p.y)<.45&&length(shoved(p))>${BREAKS.lamp};}
+bool snapped(vec4 d){return abs(d.z)>${BREAKS.mirror}&&d.x*position.x>0.&&abs(d.y-mirror.y)<${BREAKS.reach}+abs(d.z);}
+// The paint, the seats and the floor go in a little further (give) than what is mounted on them, and a number plate a little
+// less, so that nothing comes through between two points. A wheel goes in with its wing, and leans.
+void crush(inout vec3 p){
+ if(dentA.zw==vec2(0.)&&dentB.zw==vec2(0.))return;
+ if(hub<90.){vec3 at=vec3(sign(position.x)*track,.62,hub);vec2 k=shoved(at),q=p.xy-vec2(at.x,wheel);float a=-.5*k.x;p.xy+=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))-q;p.xz+=k;return;}
+ if(look.w>4.5)return;
+ p.xz+=shoved(position)*(look.w<.5&&(look.x>.5||look.y>.93)?give:look.w>2.5&&look.w<3.2?2.-give:1.);
+ if(abs(position.x)>mirror.x&&position.y>sill+.002&&position.y<sill+.3&&abs(position.z-mirror.y)<.14&&(snapped(dentA)||snapped(dentB)))p=vec3(sign(position.x)*mirror.x,sill,mirror.y);}
 `
-// Seats and floor go in further than the paint, and the paint further than lamps, trim and number plates. Many of those are
-// flat pieces with points only at the ends, so what lies under them would come through.
-const DENTED=`if(hub>90.&&look.w<4.5)transformed.xz+=(dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB))*(look.y>.93&&look.w<.5?1.8:look.x>.5&&look.w<.5?1.12:look.w>2.5&&look.w<4.5?.88:1.);
- if(hub>90.&&look.y>.93&&look.w<.5&&position.y<.6&&abs(position.x)>.55)transformed.x+=(dentA.x*position.x>0.?dentA.z:0.)+(dentB.x*position.x>0.?dentB.z:0.); // the floor has points at its ends only
-`
-function fleetPaint(m,wheel,sill,track=.7){
+// dents is what DENTS_V knows of one kind of car
+function fleetPaint(m,dents,give){
  m.onBeforeCompile=s=>{
-  s.uniforms.plates={value:plates9};s.uniforms.wheel={value:wheel};s.uniforms.track={value:track};s.uniforms.sill={value:sill}
-  s.vertexShader='uniform float wheel,track;attribute vec4 dentA,dentB;varying vec2 vWear;varying vec3 vRaw;\n'+DENTS_V+FLEET_V+s.vertexShader
+  Object.assign(s.uniforms,dents,{plates:{value:plates9},give:{value:give}})
+  s.vertexShader='varying vec2 vWear;varying vec3 vRaw;\n'+DENTS_V+FLEET_V+s.vertexShader
    .replace('#include <color_vertex>',`vColor=color;
  float driven=step(50.,run.x),rolled=driven>.5?mod(run.x,100.):run.x,steered=driven>.5&&hub<0.?floor(run.x/100.)*.01-.71:0.;
  mat2 turned=mat2(cos(steered),-sin(steered),sin(steered),cos(steered));
@@ -3803,6 +3984,7 @@ function fleetPaint(m,wheel,sill,track=.7){
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
  vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:look.w>3.2&&look.w<3.5?vec2(uv.x,1.-(${SIGNS}.+56.*(floor(tag)+1.-uv.y))/${PLATES}.):vec2(uv.x,1.-113.*(floor(tag)+1.-uv.y)/${PLATES}.);vFade=1.-fract(tag)/.99;
+ if(smashed()){vLook.w=0.;vColor*=.3;} // dark
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
   t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.4?.05:t<.75?.35:.9;
@@ -3810,9 +3992,8 @@ function fleetPaint(m,wheel,sill,track=.7){
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.){rollBy(objectNormal,rolled);objectNormal.xz=turned*objectNormal.xz;}else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,rolled);float side=sign(position.x)*track;transformed.xz=turned*(transformed.xz-vec2(side,0.))+vec2(side,0.);transformed+=vec3(0.,wheel,hub);}
- if(driven>.5&&look.w>.25&&look.w<.35)transformed=vec3(0.,.5,0.);
  vRaw=position;vWear=look.x>.5&&look.w<4.5?min(vec2(1.,.8),vec2(4.5,3.4)*(pushed(position,dentA)*length(dentA.zw)+pushed(position,dentB)*length(dentB.zw))):vec2(0.);
- ${DENTED}
+ crush(transformed);if(driven>.5&&look.w>.25&&look.w<.35)transformed=vec3(0.,.5,0.);
  if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}
  if(look.w<-.5&&position.x<0.){float go=clamp(run.w,0.,1.);transformed.x-=.06*min(1.,go*5.);transformed.z+=(look.w<-1.5?.56:-.56)*go;}`)
   s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
@@ -3827,15 +4008,21 @@ function fleetPaint(m,wheel,sill,track=.7){
   wearable(s,'.24,.235,.23')}
  return m}
 // The side windows next to a deep dent are knocked out, all but a jagged edge. It takes a push of SHATTER metres into the side.
-const SHATTER=.13,fleetGlass=carMats.glass.clone()
-fleetGlass.customProgramCacheKey=()=>'fleet glass';fleetGlass.onBeforeCompile=s=>{
- s.vertexShader='attribute vec4 dentA,dentB;varying vec3 vRaw,vOut;varying vec4 vHitA,vHitB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRaw=position;vOut=normal;vHitA=dentA;vHitB=dentB;')
+// The clear cover of a broken lamp is gone altogether.
+const SHATTER=.13
+function fleetGlass(dents){
+ let m=carMats.glass.clone();m.customProgramCacheKey=()=>'fleet glass';m.onBeforeCompile=s=>{
+ Object.assign(s.uniforms,dents,{give:{value:1}})
+ s.vertexShader='varying vec3 vRaw,vOut;varying vec4 vHitA,vHitB;\n'+DENTS_V+s.vertexShader
+  .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n vRaw=position;vOut=normal;vHitA=dentA;vHitB=dentB;crush(transformed);if(smashed())transformed=vec3(0.,.5,0.);')
  s.fragmentShader=WEAR_F.replace('varying vec2 vWear;','varying vec3 vOut;varying vec4 vHitA,vHitB;').replace(/float folds9[^]*/,'')+`
 bool gone9(vec4 d){return abs(d.z)>${SHATTER}&&d.x*vRaw.x>0.&&abs(vRaw.z-d.y)+.22*grain9(vRaw.zy*9.)<.3+2.4*abs(d.z);}
 `+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(abs(vOut.x)>.6&&(gone9(vHitA)||gone9(vHitB)))discard;')}
-function fleetShadow(sill){
+ return m}
+function fleetShadow(dents){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
- m.onBeforeCompile=s=>{s.uniforms.sill={value:sill};s.vertexShader='attribute vec4 dentA,dentB,look;attribute float hub;\n'+DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n '+DENTED)}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,dents,{give:{value:1.03}});s.vertexShader=DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crush(transformed);')}
  return m}
 const fleetModels={}
 // room for so many cars of one shape: the body, and with it the clear glass if there is any
@@ -3861,9 +4048,40 @@ function standFleet(o){
 for(let o of standing)standFleet(o)
 {let near=new T.MeshPhysicalMaterial({vertexColors:true,envMap:env,envMapIntensity:1.15,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.045,side:T.DoubleSide}),far=new T.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:1})
  for(let [kind,d] of Object.entries(FLEET)){
-  let room=standing.filter(o=>o.kind===kind).length+400,sill=d.belt||1,shadow=fleetShadow(sill)
-  fleetModels[kind]=[0,1,2].map(level=>{let {bins}=fleetCar(d,level),shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
-   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),d.wheel,sill,d.half[0]-(d.flare||0)*.4-.115),fleetGlass],room,shadow)})}}
+  let room=standing.filter(o=>o.kind===kind).length+400,cars=[0,1,2].map(level=>fleetCar(d,level)),mid=q=>new T.Vector3(...cars[0].wall(...[0,1].map(i=>q.reduce((a,p)=>a+p[i]/q.length,0))))
+  let dents=d.crush={sill:{value:d.belt||1},track:{value:d.half[0]-(d.flare||0)*.4-.115},wheel:{value:d.wheel},lamps:{value:[mid(d.lamp),mid(d.rear)]},mirror:{value:new T.Vector2(...(d.belt?[through(d.side)(d.belt)-.03,d.cowl+.32]:[9,0]))}},shadow=fleetShadow(dents)
+  fleetModels[kind]=cars.map(({bins},level)=>{let shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
+   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),dents,[1.12,1.07,1.03][level]),fleetGlass(dents)],room,shadow)})}}
+// A shape bends only where it has points. This is a copy of one in which no edge is longer than most, in metres and by the name
+// of the finish, apart from those above the sill and on the wheels. An edge is halved in the same way from both sides, so no cracks appear.
+function finer(g,most,sill=Infinity){
+ let ix=g.index.array,P=Array.from(g.attributes.position.array),hub=g.attributes.hub?.array,old=P.length/3,pairs=[],mids=new Map(),index=[],parts=[]
+ for(let [name,start,count] of g.userData.parts||[['',0,ix.length]]){
+  let from=index.length,limit=most(name)
+  let long=(i,j)=>{let u=P[3*i+1],w=P[3*j+1],l=hypot(P[3*i]-P[3*j],(u-w)*(limit<.15&&Math.max(u,w)>sill-.18?2.5:1),P[3*i+2]-P[3*j+2]);return l>limit&&Math.min(u,w)<sill?l:0} // just under the sill a dent ends within a hand's breadth
+  let half=(i,j)=>{let key=Math.min(i,j)*1e7+Math.max(i,j),k=mids.get(key);if(k===undefined){mids.set(key,k=old+pairs.length);pairs.push([i,j]);for(let e=0;e<3;e++)P.push((P[3*i+e]+P[3*j+e])/2)}return k}
+  let edge=(i,j)=>{if(!long(i,j))return [i,j];let h=half(i,j);return [...edge(i,h),...edge(h,j).slice(1)]}
+  let cut=(i,j,k)=>{
+   let a=long(i,j),b=long(j,k),c=long(k,i),l=Math.max(a,b,c);if(!l){index.push(i,j,k);return}
+   if(a&&b&&c){if(l===b)[i,j,k]=[j,k,i];else if(l===c)[i,j,k]=[k,i,j];let h=half(i,j);cut(i,h,k);cut(h,j,k);return}
+   // one side is short: strips across, from the corner between the two others
+   if(!a)[i,j,k]=[k,i,j];else if(!c)[i,j,k]=[j,k,i]
+   let A=edge(i,j),B=edge(i,k),m=A.length-1,n=B.length-1,u=1,w=1;index.push(i,A[1],B[1])
+   while(u<m||w<n)if(w===n||u<m&&u*n<=w*m)index.push(A[u],A[++u],B[w]);else index.push(A[u],B[w+1],B[w++])}
+  for(let e=start;e<start+count;e+=3)if(hub?.[ix[e]]<90)index.push(ix[e],ix[e+1],ix[e+2]);else cut(ix[e],ix[e+1],ix[e+2])
+  parts.push([name,from,index.length-from])}
+ let f=new T.BufferGeometry()
+ for(let [name,a] of Object.entries(g.attributes))if(!a.isInstancedBufferAttribute){
+  let s=a.itemSize,q=new Float32Array((old+pairs.length)*s);q.set(a.array)
+  pairs.forEach(([i,j],k)=>{let l=0;k+=old;for(let e=0;e<s;e++){let v=q[k*s+e]=(q[i*s+e]+q[j*s+e])/2;l+=v*v}
+   if(name==='normal'&&l)for(let e=0;e<3;e++)q[k*3+e]/=Math.sqrt(l)})
+  f.setAttribute(name,new T.BufferAttribute(q,s))}
+ f.setIndex(index);f.userData.parts=parts;return f}
+// So a dented car near by is drawn from a finer copy of its model, made when the first of its kind is hit
+function dentedModel(kind,level){
+ let list=fleetModels[kind],l=list[level];if(l.dented)return l.dented
+ let most=name=>(/^(shirt|skin|hair)/.test(name)?9:/^(cloth|dash|helm)/.test(name)?.3:/^(head|tail|gloss|lens|plate|decal)/.test(name)?.05:.09)*(level>1?1:1.6)
+ list.push(l.dented=fleetLevel(l.made.map(o=>finer(o.geometry,most,(FLEET[kind].belt||1)-.02)),l.made.map(o=>o.material),60,l.body.customDepthMaterial));return l.dented}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
 function showFleet(){
@@ -3879,7 +4097,8 @@ function showFleet(){
   let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(o.going!==undefined)fade*=clamp(o.going,0,1);if(fade<.01)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);fleetBall.radius=FLEET[o.kind].ball||3.2;let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
   if(o.open&&seen&&d<Math.max(mid,60)){CITY.doors.show(o,(l,q)=>put(l,q,fade));continue} // city/doors.js
-  let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
+  let level=!seen?0:d<near?2:d<mid?1:0,l=fleetModels[o.kind][level];if(o.dents&&level){let q=dentedModel(o.kind,level);if(q.body.count<q.body.instanceMatrix.count)l=q}
+  d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
   let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let [o,fade] of l.far)put(l,o,fade)
   for(let o of l.made){o.count=b.count;o.visible=b.count>0}
@@ -4224,7 +4443,7 @@ function drawWalker(h){
  let row=folkCount++,d=hypot(h.x-cam.position.x,h.z-cam.position.z),near=quality==='low'?.5:quality==='high'?1.5:1
  let m=h.body.lods[d<17*near?0:d<52*near?1:2],i=m.count++
  folkBones(h,row);h.manner?.hold?.(h)
- let up=(h.up||0)+(h.lift||0) // lift: how far the ground they stand on is above the town's own height grid
+ let up=(h.up||0)+(h.lift||shelfAt(h.x,h.z)) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
  dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix) // none at the feet of someone up a wall
  CITY.tread?.(h)}
@@ -5139,7 +5358,7 @@ function hardenSource(o){
  let place=(e,only)=>{
   // an instance is lowered as one piece by the spot it stands on, the reef has its depth built in
   let low=o.material.userData?.shore==='baked'?0:many?sunkAt(e[12],e[14]):null
-  let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
+  let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-shelfAt(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
   if(only)only(one);else for(let i=0;i<a.length;i+=3)one(i)}
  let add=i=>{let u=at(i),v=at(i+1),w=at(i+2);if(noTop&&a[u+1]===a[v+1]&&a[v+1]===a[w+1])return;addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}
  if(many){
@@ -7306,7 +7525,7 @@ function daylight(dt,x,z){
  let minute=Math.floor(hour*60+1e-7)%1440
  hour9.textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
  let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29)
- night=1-T.MathUtils.smoothstep(y,-.095,.115)
+ facadeNight.value=night=1-T.MathUtils.smoothstep(y,-.095,.115)
  skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
  sky9.position.copy(cam.position);skyTex.image=env.image
  if(env.image?.width&&!skyTex.userData.ready){skyTex.needsUpdate=true;skyTex.userData.ready=true}
@@ -7494,6 +7713,7 @@ async function rehearse(looks,post,playing,bar){
  finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
+ if(window.looking){draw();return} // a check: it goes round the map by itself, and the start screen would keep loading another place
  if(launching)await surroundings() // not a word yet about where that is: the suburb is only picked on the start screen
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()
@@ -7506,12 +7726,12 @@ addEventListener('load',async()=>{
 <script src="city/freeway.js"></script>
 <script src="city/city.js"></script>
 <script src="city/lions-head.js"></script>
-<script>CITY.part('trains rail-fences-data rail-fences',3700,480,8460,8190)</script>
+<script>CITY.part('rail-fences-data rail-buildings-data rail-buildings trains rail-fences',3700,480,8460,8190)</script>
 <script src="city/water.js"></script>
 <script src="city/paradise-park.js"></script>
 <script src="city/thibault-bridge.js"></script>
 <script>CITY.part('garden-ground garden parliament garden-statues',2600,700,3500,1800)</script>
-<script src="city/newlands-avenue.js"></script>
+<script src="city/newlands-avenue.js"></script><script src="city/vineyard.js"></script>
 <script src="city/bowl-towers.js"></script>
 <script src="city/camps-beach.js"></script><script src="city/atlantic.js"></script>
 <script src="city/uct.js"></script>
@@ -7520,7 +7740,9 @@ addEventListener('load',async()=>{
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour-map.js"></script>
-<script>CITY.part('harbour',2560,-2700,8200,660)</script>
+<script>CITY.part('harbour seals',2560,-2700,8200,660)</script>
+<script>CITY.part('silo',3400,-960,3580,-750)</script>
+<script src="city/map-edge.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
 <script src="city/cockpit.js"></script>
