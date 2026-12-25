@@ -18,6 +18,7 @@ let on=null       // the flight, from the arms going out until the feet or the b
 let rolled=null   // the first second after that, while the speed goes
 let gone=null     // the parachute, once nobody hangs from it
 let worn=0        // whether the player has the suit on, from 0 to 1, for the sleeves and gloves
+let rest=null     // the tilt of the view after a flight, until it is level again
 let home=null     // where the player last stood, to go back to from the sea
 let want=0,latch=false,note='',noteT=0,ready=false,readyT=0
 
@@ -36,7 +37,9 @@ function air(o,dt,c,turn){ // c: 1 dives, -1 pulls up
  o.V=Math.max(3,V-(drag+G*sin(o.path))*dt);o.load=lift
  o.path=clamp(o.path+(lift*cos(o.bank)-G*cos(o.path))/V*dt,-1.5,1.2)
  let spin=lift*sin(o.bank)*SHARP/(V*Math.max(.35,cos(o.path)))*dt;o.heading+=spin;return spin}
-const START=()=>{let go=hypot(vx,vz);return{V:Math.max(5,hypot(go,vy)),path:Math.atan2(vy,go),heading:go>1?Math.atan2(-vx,-vz):yaw,bank:0,load:0}}
+function START(){ // off to where the player looks, unless they jump sideways or backwards
+ let go=hypot(vx,vz),way=go>1?Math.atan2(-vx,-vz):yaw;if(Math.abs(angle(yaw-way))<1)way=yaw
+ return{V:Math.max(5,hypot(go,vy)),path:Math.atan2(vy,go),heading:way,bank:0,load:0}}
 // Would it end well from here? The flight ahead, without touching anything, for as long as it takes to get going.
 function clear(o,x,y,z){
  for(let t=0;t<2.8;t+=.05){
@@ -58,7 +61,7 @@ function spread(){
  if(flights<9)keep('wingsuit-flights',++flights)}
 // Out of the air. What moves the player next is up to whoever calls this.
 function stop(){
- on=null;hero.roll=0;hero.mode='foot';hero.tall=1.72;hero.grounded=false;hero.cool=.3;hero.tapped=false;jumpLatch=true;onfoot.body.fresh=true;for(let o of onfoot.arms)o.fresh=true}
+ rest=far?null:{t:0,tilt:on.tilt||0,roll:on.tip||0};on=null;hero.roll=0;hero.mode='foot';hero.tall=1.72;hero.grounded=false;hero.cool=.3;hero.tapped=false;jumpLatch=true;onfoot.body.fresh=true;for(let o of onfoot.arms)o.fresh=true}
 // Where the ground slopes, only the speed towards it counts
 function slope(x,z,floor){
  if(Math.abs(floor-footing(x,z))>.3)return [0,1,0]
@@ -67,7 +70,7 @@ const braced=()=>hero.clock-hero.brace<2.6 // pressed with the ground close, it 
 function touch(floor){ // the belly or the feet are on the ground
  let {x,z}=person,n=slope(x,z,floor),into=Math.max(0,-(vx*n[0]+vy*n[1]+vz*n[2])),go=hypot(vx,vz),ux=vx/(go||1),uz=vz/(go||1),eye=hero.y+EYE
  let chute=on.chute?.full>.6,roll=braced(),hard=hypot(into,chute?0:.9*Math.max(0,go-13)) // what a landing at this speed is like: a fall that ends as fast
- if(chute)drop();stop()
+ if(chute)drop(true);stop()
  hero.y=floor+.01;hero.duck=clamp(floor+EYE-eye,0,1.3);hero.air=1;hero.took=floor
  if(roll){ // over the shoulder. touchDown() in index.html does it, and knows it by the height they came from
   vy=-Math.max(2,hard);hero.top=floor+3;hero.brace=hero.clock;rolled={t:0,go}}
@@ -97,7 +100,7 @@ function bump(q){
  if(into<6&&!o.chute){ // a glancing blow: off it again, shaken and slower
   vx+=q[1]*into*1.3;vz+=q[2]*into*1.3;o.heading=Math.atan2(-vx,-vz);o.V*=.82;o.shake=1;o.hit=.3
   impactSound('car',into+6,person);hero.jolt=3;CITY.combat?.hurt(.05+into*.02,'fall');return false}
- if(o.chute)drop();stop();hero.top=hero.y;hero.air=.2;vx=q[1]*2;vz=q[2]*2;vy=Math.min(0,vy)*.3
+ if(o.chute)drop(true);stop();hero.top=hero.y;hero.air=.2;vx=q[1]*2;vz=q[2]*2;vy=Math.min(0,vy)*.3
  impactSound('car',clamp(into,6,18),person);hero.jolt=6;if(!o.chute)onfoot.fallHurt(into,false);else say('The parachute folded against a wall');return true}
 
 // ---------------------------------------------------------------- the parachute
@@ -122,7 +125,7 @@ function hang(dt,c,turn){
  vx=-sin(o.heading)*q.speed+glide.wind.x*.6*k;vz=-cos(o.heading)*q.speed+glide.wind.z*.6*k;vy=q.vy
  o.V=hypot(vx,vy,vz);o.path=Math.atan2(vy,hypot(vx,vz));return spin}
 // The canopy goes its own way
-function drop(){let q=on.chute;gone={t:0,flat:0,at:canopy.position.clone(),turn:canopy.quaternion.clone(),size:canopy.scale.clone(),v:V(vx*.3,Math.min(0,vy),vz*.3),full:q.full}}
+function drop(down=false){let q=on.chute;gone={down,t:0,flat:0,at:canopy.position.clone(),turn:canopy.quaternion.clone(),size:canopy.scale.clone(),v:V(vx*.3,Math.min(0,vy),vz*.3),full:q.full}}
 function cut(){
  if(on.chute.full<1||!onfoot.inBounds(person.x,person.z))return
  drop();let v=vy;stop();vy=v;hero.top=hero.took=hero.y;hero.air=0}
@@ -218,7 +221,7 @@ function hull(o,rings,box=2){
  rings.forEach(([z,w,h,y],i)=>{for(let k=0;k<=AROUND;k++){let a=k/AROUND*2*PI,c=cos(a),s=sin(a),r=1/(Math.abs(c)**box+Math.abs(s)**box)**(1/box);o.p.splice((at+i*(AROUND+1)+k)*3,3,w*r*c,y+h*r*s,z)}})}
 const trunk=(()=>{
  let o=model()
- hull(o,[[.17,.05,.05,0],[.2,.075,.07,0,GREY],[.25,.12,.085,0],[.31,.19,.10,0],[.46,.185,.112,-.005],[.62,.155,.10,-.005],[.78,.165,.105,0],[.92,.13,.095,0],[.985,.03,.04,0]])
+ hull(o,[[.168,.002,.002,0],[.17,.05,.05,0],[.2,.075,.07,0,GREY],[.25,.12,.085,0],[.31,.19,.10,0],[.46,.185,.112,-.005],[.62,.155,.10,-.005],[.78,.165,.105,0],[.92,.13,.095,0],[.985,.03,.04,0],[.99,.002,.002,0]])
  hull(o,[[.275,.02,.01,.13,GREY],[.28,.125,.055,.135,GREY],[.33,.15,.075,.14,GREY],[.335,.151,.076,.14,SUN],[.35,.153,.078,.14,SUN],[.355,.152,.078,.14,GREY],[.56,.155,.08,.135,GREY],[.565,.156,.081,.135,PALE],[.572,.156,.081,.135,PALE],[.577,.155,.08,.135,GREY],[.70,.135,.07,.13,GREY],[.735,.10,.04,.125,GREY],[.74,.02,.01,.12,GREY]],4) // the parachute
  return new T.Mesh(finish(o),cloth)})()
 // the helmet: its face looks along -z. Its chin is under the eyes
@@ -253,33 +256,37 @@ function bend(A,C,pole,l1,l2,M){
  return M.copy(A).addScaledVector(to,along).addScaledVector(p,off)}
 function limb(at,list,A,M,C,from=-1){ // up to `from` it is left out, where it would be right in front of the eyes
  list.forEach(([k,w],n)=>{let first=k<1,p=first?a1.lerpVectors(A,M,k):a1.lerpVectors(M,C,k-1),d=a2.subVectors(M,A).normalize(),e=a3.subVectors(C,M).normalize();d.lerp(e,clamp((k-.6)/.8,0,1)).normalize();ring(at+n*(AROUND+1),p,d,k<from?0:w)})}
+// Seen from the eyes the view is a little behind them, and goes right into them as the parachute comes out: from 0 to 1
+const eyes_=o=>o.chute?ease(o.chute.t/.4):0
+// How the body is drawn. Seen from the eyes the chest does not come up in a flare, nor the legs under the parachute: they would hide the ground
+const lies=o=>far?o.nose:Math.min(o.nose-.34*Math.max(0,-o.ctl)*(1-(o.chute?.full||0)),PI/2+.10)
 const J=[0,1].map(()=>({sh:V(),el:V(),wr:V(),hip:V(),kn:V(),an:V(),toe:V()})),lead=V(),trail_=V(),L_=V(),R_=V()
 // One frame of the body. `out` is how far the wings are spread, `up` how far it hangs upright under the parachute.
 function pose(o,near_){
- let up=o.chute?.full||0,out=ease(o.open)*(1-ease(up*2.2)),dive=Math.max(0,o.ctl)*(1-up),flare=Math.max(0,-o.ctl)*(1-up),t=hero.clock,V=o.V,brake=o.chute?.brake||0,bank=o.bank
+ let up=o.chute?.full||0,out=ease(o.open)*(1-ease(up*2.2)),eyed=near_?eyes_(o):0,wing=out*(1-eyed),dive=Math.max(0,o.ctl)*(1-up),flare=Math.max(0,-o.ctl)*(1-up),t=hero.clock,V=o.V,brake=o.chute?.brake||0,bank=o.bank
  for(let i of [0,1]){
   let s=side(i),j=J[i],turn=clamp(-s*bank,-1,1) // the wing on the inside of a curve is drawn in a little
   j.sh.set(s*.185,.0,.31);j.hip.set(s*.10,-.01,.82)
   // seen from the eyes the arms reach further forward, or they would never be in the picture
-  let a=near_?1.0-.30*dive+.06*flare:.10-.62*dive+.14*flare;a-=.10*Math.max(0,-turn)
+  let a=near_?1.0-.30*dive-.14*flare:.10-.62*dive+.14*flare;a-=.10*Math.max(0,-turn)
   let shiver=.004*Math.min(2,V/30)*sin(t*47+i*2),pull=clamp(brake+Math.max(0,-turn)*1.1,0,1)
-  j.wr.set(s*cos(a),-.05+.10*dive-.16*flare+.05*turn+shiver,-sin(a)).multiplyScalar(.525*out+.33*(1-out)).add(j.sh)
+  j.wr.set(s*cos(a),-.05+.10*dive-(near_?.10:.16)*flare+.05*turn+shiver,-sin(a)).multiplyScalar(.525*out+.33*(1-out)).add(j.sh)
   if(up)j.wr.lerp(a3.set(s*(near_?.36:.25),-.23,-.17+.30*pull),ease(up*1.6))
   bend(j.sh,j.wr,b3.set(s*.35*up,-.25-.3*up,-1+1.6*up),UPPER,FORE,j.el)
   let w=(.30-.23*dive+.05*flare)*(1-up)+.09*up,k=.02+.30*flare*(1-up)+(up?.10+.05*sin(t*1.7+i*1.3):0)
   j.an.set(s*sin(w),-k,cos(w)).multiplyScalar(.795).add(j.hip);bend(j.hip,j.an,b3.set(s*.25,-1,0),THIGH,SHIN,j.kn)
   j.toe.set(s*.05,-.35-.75*up,1-.75*up).normalize().multiplyScalar(.19).add(j.an)
-  let r=parts[i];limb(r.arm,ARM_,j.sh,j.el,j.wr,near_&&!up?.6:-1);limb(r.leg,LEG_,j.hip,j.kn,j.an)
+  let r=parts[i];limb(r.arm,ARM_,j.sh,j.el,j.wr,near_&&eyed<.9?.6:-1);limb(r.leg,LEG_,j.hip,j.kn,j.an)
   a3.subVectors(j.toe,j.an);[[-.30,.045,.05],[0,.056,.056],[.45,.048,.04],[.95,.046,.03],[1.10,.002,.002]].forEach(([k,w,h],n)=>{lead.copy(j.an).addScaledVector(a3,k);ring(r.boot+n*(AROUND+1),lead,b3.copy(a3).normalize(),w,h)})
   // the wing: from the arm back to a line between the wrist and the knee, thick in front and thin behind
   for(let n=0;n<=SPAN;n++){
    let u=n/SPAN,q=u*2;q<1?lead.lerpVectors(j.sh,j.el,q):lead.lerpVectors(j.el,j.wr,q-1)
-   trail_.copy(j.kn);trail_.x+=s*.05;trail_.z-=.02;a3.copy(j.wr);a3.z+=.20*out+.02;trail_.lerp(a3,u);trail_.z-=.13*sin(PI*u)*out // hollow between the wrist and the knee
-   trail_.lerp(a3.copy(lead).setComponent(2,lead.z+.05),(1-out)*.9)
+   trail_.copy(j.kn);trail_.x+=s*.05;trail_.z-=.02;a3.copy(j.wr);a3.z+=.20*wing+.02;trail_.lerp(a3,u);trail_.z-=.13*sin(PI*u)*wing // hollow between the wrist and the knee
+   trail_.lerp(a3.copy(lead).setComponent(2,lead.z+(near_?0:.05)),(1-wing)*(near_?1:.9))
    for(let k=0;k<=CHORD;k++){
-    let x=k/CHORD,cell=Math.abs(sin(PI*u*7)),thick=(2.6*Math.sqrt(x)*(1-x)+.02)*.075*(1-.6*u)*(.86+.14*cell)*out
-    let flap=(.004+.010*Math.min(2,V/30)*(1+flare+.8*o.shake))*x*x*out*(sin(u*9-t*58+i*2)+.6*sin(u*17+t*83))
-    a1.lerpVectors(lead,trail_,x);put(r.wing[0]+n*(CHORD+1)+k,a1.x,a1.y+thick+flap+.01,a1.z);put(r.wing[1]+n*(CHORD+1)+k,a1.x,a1.y-thick*.45+flap-.01,a1.z)}}}
+    let x=k/CHORD,cell=Math.abs(sin(PI*u*7)),thick=(2.6*Math.sqrt(x)*(1-x)+.02)*.075*(1-.6*u)*(.86+.14*cell)*wing
+    let flap=(.004+.010*Math.min(2,V/30)*(1+flare+.8*o.shake))*x*x*wing*(sin(u*9-t*58+i*2)+.6*sin(u*17+t*83))
+    a1.lerpVectors(lead,trail_,x);put(r.wing[0]+n*(CHORD+1)+k,a1.x,a1.y+thick+flap+.01*wing,a1.z);put(r.wing[1]+n*(CHORD+1)+k,a1.x,a1.y-thick*.45+flap-.01*wing,a1.z)}}}
  // between the legs
  let [l,r]=J,closed=1-out*.86;
  for(let n=0;n<=TAIL;n++){let u=n/TAIL,m=u*2-1
@@ -297,8 +304,8 @@ const canopy=(()=>{
   for(let k=1;k<a[n].length;k++){let dark=k===1?[.04,.04,.045]:tint.map(v=>v*(n==='under'?.8:1)),at=o.n;for(let v of [a[n][k-1],b[n][k-1],b[n][k],a[n][k]]){o.p.push(...v);o.c.push(...dark);o.uv.push(...PLAIN)}o.n+=4;o.ix.push(at,at+1,at+2,at,at+2,at+3)}}}
  line(0,0,'top');line(0,0,'under')
  let strand=(a,b,w,c)=>{for(let [x,z] of [[w,0],[0,w]]){let at=o.n;for(let v of [[a[0]-x,a[1],a[2]-z],[a[0]+x,a[1],a[2]+z],[b[0]+x,b[1],b[2]+z],[b[0]-x,b[1],b[2]-z]]){o.p.push(...v);o.c.push(...c);o.uv.push(...PLAIN)}o.n+=4;o.ix.push(at,at+1,at+2,at,at+2,at+3)}}
- for(let s of [-1,1])for(let z of [-.05,.07])strand([s*.17,0,.02],[s*.23,RISE,z],.014,GREY)
- for(let i=0;i<=CELLS;i+=2){let r=rib(i),s=i<CELLS/2?-1:1;for(let k of [1,2,3])strand([s*.23,RISE,k===1?-.05:.07],r.under[k],.0045,[.5,.5,.48])}
+ for(let s of [-1,1])for(let z of [.08,.20])strand([s*.17,0,.06],[s*.23,RISE,z],.014,GREY)
+ for(let i=0;i<=CELLS;i+=2){let r=rib(i),s=i<CELLS/2?-1:1;for(let k of [1,2,3])strand([s*.23,RISE,k===1?.08:.20],r.under[k],.0045,[.5,.5,.48])}
  return scene(new T.Mesh(finish(o),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x1c1c1c})))})()
 const pilot=scene(new T.Group()),string=new T.Mesh(new T.CylinderGeometry(.006,.006,1,4).translate(0,.5,0),new T.MeshLambertMaterial({color:0xd8d2c4}))
 {let c=new T.Mesh(new T.SphereGeometry(.36,12,5,0,2*PI,0,PI*.42),new T.MeshLambertMaterial({color:0xff6a10,side:T.DoubleSide,emissive:0x2a1000}));pilot.add(string,c);pilot.userData.cap=c;pilot.traverse(dress)}
@@ -306,7 +313,7 @@ const UP=V(0,1,0)
 function drawCanopy(dt){
  let o=on,q=o?.chute
  if(q){
-  let e=me.position,tug=a1.set(-vx,-vy,-vz).normalize(),k=ease(q.full*1.15) // it streams out behind them, then swings up over their heads
+  let e=me.position,tug=a1.set(-vx,-vy,-vz).normalize().addScaledVector(UP,.8).normalize(),k=ease(q.full*1.15) // it streams out behind them, then swings up over their heads
   tug.lerp(UP,k).normalize();q1.setFromUnitVectors(UP,tug);q2.setFromEuler(eul.set((q.brake-.15)*.10,o.heading,o.bank*.9,'YXZ'))
   canopy.quaternion.copy(q1).multiply(q2);a2.set(0,.04,.31).applyQuaternion(me.quaternion).add(e);canopy.position.copy(a2)
   let puff=1+.10*sin(Math.min(PI,q.t*3.2))*(1-k),w=(.05+.95*k**1.6)*puff;canopy.scale.set(w,.35+.65*k,.18+.82*k);canopy.visible=q.t>.3
@@ -314,9 +321,15 @@ function drawCanopy(dt){
   string.scale.y=reach;pilot.userData.cap.position.y=reach-.1;return}
  pilot.visible=false
  if(!gone){canopy.visible=false;return}
- let g=gone,floor=footing(g.at.x,g.at.z);g.t+=dt;g.v.x=near(g.v.x,glide.wind.x*.5,.7,dt);g.v.z=near(g.v.z,glide.wind.z*.5,.7,dt);g.v.y=near(g.v.y,-3.4,1.2,dt)
+ let g=gone,floor=footing(g.at.x,g.at.z);g.t+=dt;g.v.x=near(g.v.x,glide.wind.x*(g.down?0:.5),.7,dt);g.v.z=near(g.v.z,glide.wind.z*(g.down?0:.5),.7,dt);g.v.y=near(g.v.y,-3.4,1.2,dt)
  if(g.at.y>floor+.1){g.at.addScaledVector(g.v,dt);g.at.y=Math.max(g.at.y,floor+.08)}else g.flat+=dt
- let k=ease(g.flat/1.5);canopy.position.copy(g.at);canopy.quaternion.copy(g.turn);canopy.scale.set(g.size.x*(1-.2*k),g.size.y*(1-.95*k),g.size.z);canopy.visible=true;if(g.flat>14||g.t>70)gone=null}
+ canopy.position.copy(g.at);canopy.visible=true;pilot.visible=false
+ if(g.down){ // over backwards behind whoever landed, until the cloth lies on the ground there
+  let k=ease(g.t/1.7),far_=TOP*sin(1.4),b=a1.set(0,0,1).applyQuaternion(g.turn),X=g.at.x+b.x*far_,Z=g.at.z+b.z*far_,lie=Math.acos(clamp((footing(X,Z)+.2-g.at.y)/TOP,-.5,.9))
+  canopy.quaternion.copy(g.turn).multiply(q1.setFromAxisAngle(a2.set(1,0,0),lie*k));canopy.scale.set(g.size.x*(1-.12*k),g.size.y*(1-.06*k),g.size.z*(1-.9*k))}
+ else{let k=ease(g.flat/1.5);canopy.quaternion.copy(g.turn);canopy.scale.set(g.size.x*(1-.2*k),g.size.y*(1-.95*k),g.size.z)}
+ // it stays until nobody looks
+ if(g.flat>12||g.t>70){let to=a1.copy(g.at).sub(cam.position);if(to.length()>90||to.dot(cam.getWorldDirection(a2))<-8)gone=null}}
 
 // ---------------------------------------------------------------- gloves and sleeves, also on the ground while the suit is on
 const gloves=onfoot.arms[0].hand.material.clone();gloves.onBeforeCompile=cloth.onBeforeCompile;gloves.color.setRGB(.05,.08,.13)
@@ -325,15 +338,15 @@ let dressed=false
 function dressUp(yes){
  if(dressed===yes)return
  dressed=yes;onfoot.arms.forEach((o,i)=>{o.hand.material=yes?gloves:usual[i][0];o.fore.material=yes?gloves:usual[i][1]})
- for(let {o,bones} of (onfoot.body.parts||[]).slice(0,2)){if(yes)dyed.push([o.material,o.material.color.clone()]);if(yes)o.material.color.multiplyScalar(.32)}
+ if(yes)for(let {o:{material:m}} of onfoot.body.parts||[])if(m.colorWrite){dyed.push([m,m.color.clone()]);m.color.multiplyScalar(.13)}
  if(!yes)for(let [m,c] of dyed.splice(0))m.color.copy(c)}
 const eul=new T.Euler(),walkHands=onfoot.hands,curls=[[.16,.24,.20],[1.35,1.7,.9]]
 function drawFlight(dt){
  let o=on,up=o.chute?.full||0,near_=!far
  // the way the body lies: turned to the heading, tipped to the side as a whole under the parachute, and rolled about its own length in a curve
  dressUp(true);me.position.set(person.x,hero.y+EYE,person.z)
- me.quaternion.setFromEuler(eul.set(0,o.heading,o.lean*up,'YXZ')).multiply(q1.setFromEuler(eul.set(o.nose,0,o.bank*(1-up)*(near_?.66:1),'XYZ')))
- pose(o,near_);helm.rotation.x=-clamp(o.nose,-.7,1.6)*.92;helm.visible=!near_;trunk.visible=!near_;me.visible=true
+ me.quaternion.setFromEuler(eul.set(0,o.heading,o.lean*up,'YXZ')).multiply(q1.setFromEuler(eul.set(lies(o),0,o.bank*(1-up)*(near_?.66:1),'XYZ')))
+ pose(o,near_);helm.rotation.x=-clamp(o.nose,-.7,1.6)*.92;helm.visible=!near_;trunk.visible=!near_||eyes_(o)>.9;me.visible=true
  onfoot.body.root.scale.setScalar(1e-3);if(CITY.heroLook)CITY.heroLook.covered=true
  rods_(o,up)
  for(let i of [0,1]){
@@ -341,7 +354,7 @@ function drawFlight(dt){
   let F=a1.subVectors(j.wr,j.el).normalize(),N=b3.set(0,-1,0);if(up>.4){F.set(-s*.12,-.25,-1).normalize();N.set(-s*.2,-1,.1)}
   let y=a2.copy(N).negate();y.addScaledVector(F,-y.dot(F)).normalize();let x=a3.crossVectors(y,F);q2.setFromRotationMatrix(m1.makeBasis(x,y,F));hand.quaternion.copy(me.quaternion).multiply(q2)
   hand.position.copy(j.wr).addScaledVector(F,-.012).applyQuaternion(me.quaternion).add(me.position)
-  if(o.open<1&&!up){let k=ease(o.open);hand.position.lerp(a2.copy(cam.position).add(o.was[i]),1-k)} // on their way out from wherever they were
+  if(o.open<1&&!up&&near_){let k=ease(o.open);hand.position.lerp(a2.copy(cam.position).add(o.was[i]),1-k)} // on their way out from wherever they were
   let to=curls[up>.4?1:0];for(let k=0;k<3;k++)curl[k]=near(curl[k],to[k]+(up?0:.05*sin(hero.clock*31+k+i)),12,dt)
   for(let f=0;f<4;f++)for(let k=0;k<3;k++)bones[1+f*3+k].rotation.x=curl[k]*(1+.07*(f-1))
   let shut=up>.4?1:0;bones[13].rotation.set(shut?.4:.05,-s*(shut?.5:.12),0);bones[14].rotation.set(shut?.15:.02,-s*(shut?.95:.15),0);bones[15].rotation.set(0,-s*(shut?.45:.1),0)
@@ -353,7 +366,7 @@ function rods_(o,up){
  lines.visible=up>.5;if(!lines.visible)return
  lines.position.copy(me.position);let n=0,rod=(A,B,w,c)=>{let d=b1.subVectors(B,A),l=d.length();q2.setFromUnitVectors(UP,d.multiplyScalar(1/(l||1)));lines.setMatrixAt(n,m1.compose(b2.addVectors(A,B).multiplyScalar(.5),q2,b3.set(w,l,w)));lines.setColorAt(n++,c)}
  for(let i of [0,1]){
-  let s=side(i),j=J[i],fist=L_.copy(j.wr).add(a3.set(-s*.012,-.03,-.09)).applyQuaternion(me.quaternion),a=R_.set(s*.07,0,0).applyQuaternion(me.quaternion),top=trail_.set(s*.23,RISE+.1,.10).multiply(canopy.scale).applyQuaternion(canopy.quaternion).add(canopy.position).sub(me.position)
+  let s=side(i),j=J[i],fist=L_.copy(j.wr).add(a3.set(-s*.012,-.03,-.09)).applyQuaternion(me.quaternion),a=R_.set(s*.07,0,0).applyQuaternion(me.quaternion),top=trail_.set(s*.23,RISE+.1,.20).multiply(canopy.scale).applyQuaternion(canopy.quaternion).add(canopy.position).sub(me.position)
   rod(a1.copy(fist).sub(a),a2.copy(fist).add(a),.012,YELLOW);rod(fist,top,.004,CORD)}
  lines.instanceMatrix.needsUpdate=lines.instanceColor.needsUpdate=true}
 const punch=onfoot.punch;onfoot.punch=()=>{if(!on)punch.call(onfoot)} // no punches or kicks with the arms in the wings
@@ -378,20 +391,24 @@ function drawSpecks(){
 // after it rests the eyes come back to where the player is going.
 let seenYaw=0,seenPitch=0,wide=0,trail=null
 function camera(x,z){
- if(!on){trail=null;wide=Math.max(0,wide-.05);return glide.camera(x,z)}
- let o=on,up=o.chute?.full||0,eye=hero.y+EYE+hero.eye-hero.dip-hero.duck,fast=clamp((o.V-14)/40,0,1)*(1-up),f=1-up
+ if(!on){trail=null;return glide.camera(x,z)}
+ let o=on,up=o.chute?.full||0,eyed=eyes_(o),away=o.chute?ease(o.chute.t/1.1):0,eye=hero.y+EYE+hero.eye-hero.dip-hero.duck,fast=clamp((o.V-14)/40,0,1)*(1-up),f=1-up
  wide=near(wide,(13*o.open*f+11*fast),4,frameT);cam.fov=65+wide;cam.updateProjectionMatrix()
  let t=hero.clock,low=height(),rush=clamp(1-low/26,0,1)*clamp((o.V-15)/20,0,1)*f,s=(.0012+.0045*fast*fast+.006*rush+.03*o.shake)*(o.open||0),jx=s*(sin(t*61)+.7*sin(t*97+1)),jy=s*(sin(t*71+2)+.6*sin(t*113))
  o.rush=rush
  if(far){
-  let view=yaw,down=clamp(pitch*.9-.20+o.path*.55*f,-1.4,.9),d=(2.7+o.V*.03)*f+10.5*up,rise=(.7+.2*fast)*f+3.0*up
+  let view=yaw,down=clamp(pitch*.9-.20+o.path*.55*(1-away),-1.4,.9),d=(2.7+o.V*.03)*(1-away)+10.5*away,rise=(.7+.2*fast)*(1-away)+3.0*away
   let k=1-Math.exp(-frameT*9);trail??={d,rise,down,bank:0};for(let [n,v] of [['d',d],['rise',rise],['down',down],['bank',o.bank]])trail[n]+=(v-trail[n])*k
   let c=cos(trail.down),X=x+sin(view)*trail.d*c,Z=z+cos(view)*trail.d*c,Y=eye+trail.rise-sin(trail.down)*trail.d
   cam.position.set(X,Math.max(Y,footing(X,Z)+.7),Z);cam.lookAt(x-sin(view)*2*f+jx*2,eye+.25+up*2.4+jy*2,z-cos(view)*2*f);cam.rotateZ(trail.bank*.22*f);return true}
  // a little behind the eyes, so that the arms and the front of the wings are in the picture. Looking down it goes back in front of the shoulders
- let nod=clamp(pitch+o.path*.62*f+hero.jolt*.02,-1.5,1.5),k=ease(o.open)*f*ease((nod-o.path+1.05)/.6)*Math.max(0,cos(yaw-o.heading)),h=o.heading,cp=cos(o.nose),sp=sin(o.nose)
+ let nod=clamp(pitch+o.path*.62*f*ease(o.t/.7)+Math.max(0,o.nose-PI/2-.1)*.45*up+hero.jolt*.02,-1.5,1.5),k=ease(o.open)*f*(1-eyed)*ease((nod-o.path+1.05)/.6)*Math.max(0,cos(yaw-o.heading)),h=o.heading,cp=cos(lies(o)),sp=sin(lies(o))
  let back=.34*k,over=.15*k
- cam.position.set(x+sin(h)*(back*cp+over*sp),eye-back*sp+over*cp,z+cos(h)*(back*cp+over*sp));cam.rotation.set(nod+jy,yaw+jx,o.bank*.5*f+o.lean*.4*up+.006*sin(t*2.1)*o.open,'YXZ');return true}
+ cam.position.set(x+sin(h)*(back*cp+over*sp),eye-back*sp+over*cp,z+cos(h)*(back*cp+over*sp));o.tilt=nod-pitch;o.tip=o.bank*.5*f+o.lean*.4*up;cam.rotation.set(nod+jy,yaw+jx,o.tip+.006*sin(t*2.1)*o.open,'YXZ');return true}
+function level(dt){ // after a landing the wide and tilted view becomes the usual one in a moment, not at once
+ wide=near(wide,0,6,dt);if(wide>.05&&walk&&!glide.flying){cam.fov=65+wide;cam.updateProjectionMatrix()}
+ if(!rest)return
+ rest.t+=dt;let k=Math.exp(-rest.t*7);cam.rotateX(rest.tilt*k);cam.rotateZ(rest.roll*k);if(rest.t>.8||!walk||glide.flying)rest=null}
 function eyes(dt){ // the look ahead comes back by itself
  let o=on;if(!o)return
  let off=angle(yaw-o.heading);if(Math.abs(off-seenYaw)+Math.abs(pitch-seenPitch)>.0015)o.still=0;else o.still+=dt
@@ -500,7 +517,8 @@ function frame(dt,x,z){
  // on the roof the suit stays on until the first flight. After a landing it is folded away
  if(worn&&!on&&flights&&hero.grounded&&!rolled)worn=Math.max(0,worn-dt/3.5)
  if((readyT-=dt)<0){readyT=.2;ready=!on&&owned&&(airborne()?hero.air>.15&&canSpread():canJump())}
- eyes(dt);wind();drawSpot(x,z);drawSpecks();tips()
+ if(on)eyes(dt);else level(dt)
+ wind();drawSpot(x,z);drawSpecks();tips()
  if(on||gone||canopy.visible)drawCanopy(dt)}
 
 const own=value=>({value,writable:true}),get=f=>({get:f})
