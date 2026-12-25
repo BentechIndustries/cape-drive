@@ -183,6 +183,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/tree-sites.js"></script>
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
+<script src="city/island.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/rivers.js"></script>
 <script src="city/places.js"></script>
@@ -394,7 +395,7 @@ const COMMON=[[1262,-860],[1600,-880],[2010,-912],[2200,-905],[2440,-810],[2650,
 // The elevation table is flat below 18 m. Between the mapped shore (0) and the first real
 // contours the ground is solved as a smooth surface, so side streets climb from the sea to Main Road.
 const isGL=!!renderer.isWebGLRenderer
-const HX=-1420,HZ=-2500,HC=14,HW=790,HN=740,HW0=366,HN0=294 // the last two: how far the older districts reach
+const {x:HX,z:HZ,w:HW,n:HN,old:HI0}=CITY.grid,HC=14,HW0=HI0+366,HN0=294 // the older districts lie between columns HI0 and HW0, above row HN0
 const demAt=(x,z)=>{
  let c=clamp(x*3600/92400+126,0,D[0].length-1.001),r=clamp(z*3600/110920+447.6,0,D.length-1.001),i=Math.floor(r),j=Math.floor(c),f=r-i,g=c-j
  return (D[i][j]*(1-g)+D[i][j+1]*g)*(1-f)+(D[i+1][j]*(1-g)+D[i+1][j+1]*g)*f}
@@ -407,17 +408,17 @@ const land=new Float32Array(HW*HN)
   let z=HZ+j*HC,xs=[]
   for(let i=0,k=coast.length-1;i<coast.length;k=i++){let [u,v]=coast[i],[a,b]=coast[k];if((v>z)!=(b>z))xs.push((a-u)*(z-v)/(b-v)+u)}
   xs.sort((a,b)=>a-b)
-  for(let i=0;i<HW0;i++){
+  for(let i=HI0;i<HW0;i++){
    let x=HX+i*HC,n=0;for(let q of xs)if(q<x)n++
    let k=j*HW+i,e=demAt(x,z)
    if(!(n&1))fixed[k]=1
    else if(e>18.4&&!(inGP(x,z)&&inside(x,z,COMMON))){fixed[k]=1;land[k]=e-5}
    else land[k]=6}}
  for(let [n,w,p] of R)if(n==='Beach Road'||n==='Helen Suzman Boulevard')each(p,(x,z,l,r)=>{if(inGP(x,z))return
-  for(let t=-l/2;t<=l/2;t+=6){let i=Math.round((x+t*sin(r)-HX)/HC),j=Math.round((z+t*cos(r)-HZ)/HC);if(i>=0&&j>=0&&i<HW0&&j<HN0&&land[j*HW+i]<14){fixed[j*HW+i]=1;land[j*HW+i]=0}}})
- for(let it=0;it<420;it++)for(let j=1;j<HN0-1;j++)for(let k=j*HW+1,e=k+HW0-2;k<e;k++)
+  for(let t=-l/2;t<=l/2;t+=6){let i=Math.round((x+t*sin(r)-HX)/HC),j=Math.round((z+t*cos(r)-HZ)/HC);if(i>=HI0&&j>=0&&i<HW0&&j<HN0&&land[j*HW+i]<14){fixed[j*HW+i]=1;land[j*HW+i]=0}}})
+ for(let it=0;it<420;it++)for(let j=1;j<HN0-1;j++)for(let k=j*HW+HI0+1,e=j*HW+HW0-1;k<e;k++)
   if(!fixed[k])land[k]+=1.88*((land[k-1]+land[k+1]+land[k-HW]+land[k+HW])/4-land[k])
- for(let it=0;it<3;it++){let s=land.slice();for(let j=1;j<HN0-1;j++)for(let k=j*HW+1,e=k+HW0-2;k<e;k++)land[k]=(s[k]*4+(s[k-1]+s[k+1]+s[k-HW]+s[k+HW])*2+s[k-HW-1]+s[k-HW+1]+s[k+HW-1]+s[k+HW+1])/16}
+ for(let it=0;it<3;it++){let s=land.slice();for(let j=1;j<HN0-1;j++)for(let k=j*HW+HI0+1,e=j*HW+HW0-1;k<e;k++)land[k]=(s[k]*4+(s[k-1]+s[k+1]+s[k-HW]+s[k+HW])*2+s[k-HW-1]+s[k-HW+1]+s[k+HW-1]+s[k+HW+1])/16}
  for(let k=0;k<land.length;k++)land[k]=Math.max(0,land[k]-.9)
  CITY.raiseLand(land,HW) // the wider city brings measured heights and blends them in
 }
@@ -465,8 +466,7 @@ for(let p of beaches){
  for(let i=1;i<ring.length;i++)if(reach(C,(ring[i][0]+ring[i-1][0])/2,(ring[i][1]+ring[i-1][1])/2)>4)back.push([ring[i-1],ring[i]])
  if(!back.length)continue
  let x0=Math.min(...xs)-30,x1=Math.max(...xs)+30,z0=Math.min(...zs)-30,z1=Math.max(...zs)+30
- for(let j=0;j<HN;j++)for(let i=0;i<HW;i++){let x=HX+i*HC,z=HZ+j*HC
-  if(x<x0||x>x1||z<z0||z>z1)continue
+ for(let j=Math.max(0,Math.ceil((z0-HZ)/HC));j<HN&&HZ+j*HC<=z1;j++)for(let i=Math.max(0,Math.ceil((x0-HX)/HC));i<HW&&HX+i*HC<=x1;i++){let x=HX+i*HC,z=HZ+j*HC
   let sea=reach(C,x,z),dry=inside(x,z,L[0]),inland=Math.min(...back.map(b=>reach(b,x,z)))
   if(dry&&inside(x,z,p))land[j*HW+i]=-SHORE*clamp(inland/(inland+sea),0,1)
   else if(!dry&&sea<30&&reach(ring,x,z)<30)land[j*HW+i]=-SHORE*clamp(inland/(inland+sea*.2),0,1)}}
