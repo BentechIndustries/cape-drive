@@ -110,7 +110,7 @@ function extras(f,e,m){
   for(let k of [-1,1])part(k*(l/2-.17),.04,y+.04,.95,.14,1.1,f.bands,6)}
  if(f.stalls&&l>9)for(let n=round(l/6.4),w=l/n,i=0;i<n;i++){ // shops that stand too far from the road for raise() to give them
   let a=(i+.5)*w-l/2,px=x+a*tx,pz=z+a*tz,g=Math.max(gnd(px+nx,pz+nz),gnd(px+tx*w*.4+nx,pz+tz*w*.4+nz),gnd(px-tx*w*.4+nx,pz-tz*w*.4+nz))
-  part(a,.01,g-1.2,1.25,w,.12,0x8f8c86);panel(trim,px+nx*.09,pz+nz*.09,g+.05,g+2.8,w,nx,nz,C3(0xcfc8ba),[w,.93,.12,2.69],[5,.3,1,.6],2.75);part(a,.01,g+2.8,.92,w-.02,.2,0x232426);part(a,.2,g+2.72,.14,w,2.1,0x2f3134)
+  part(a,.01,g-1.2,1.25,w,.12,0x8f8c86);panel(trim,px+nx*.09,pz+nz*.09,g+.05,g+2.8,w,nx,nz,C3(0xcfc8ba),[w,.93,.12,2.69],[5,.3,trade(f.stalls[i%f.stalls.length],.3),.6],2.75);part(a,.01,g+2.8,.92,w-.02,.2,0x232426);part(a,.2,g+2.72,.14,w,2.1,0x2f3134)
   shopSign(px+nx*.23,g+3.3,pz+nz*.23,5.6,.74,nx,nz,signOf(f.stalls[i%f.stalls.length]))}
  if(f.arcade!==undefined&&l>5){ // a deep white edge over the pavement on square columns
   let out=e.cover||2,y=m.ground-.35;part(0,out-.2,y,1.15,l,.3,f.arcade);part(0,.03,y+1.05,.12,l,out,f.arcade)
