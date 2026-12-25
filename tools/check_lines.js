@@ -1,5 +1,6 @@
-// Finds lane lines, centre lines and edge lines that can't be right: lines that cross each other or a zebra or a stop
-// line, lines closer together than a lane is wide, lines that jump sideways, and solid lines that stop for no reason.
+// Finds lines on the road that can't be right. Lane lines, centre lines and edge lines that cross each other or a zebra or
+// a stop line, lie on top of each other or closer together than a lane is wide, jump sideways, or stop for no reason. And
+// stop lines on the road that is crossed, on the crossing itself, or two behind each other.
 //
 //   node tools/check_lines.js                       every street on the map, about a minute
 //   node tools/check_lines.js --at 5943,6682,150    only what lies within 150 m of a spot, in game metres; 60 m if no radius is given
@@ -23,9 +24,9 @@ function prepare(){
    if(!seen.has(k)){seen.add(k);add(x,z,r,len,2*abs(a),col[3*i+2]<.3,from)}}}
  window.readPaint=async(at,decks)=>{
   for(let o of S.children)if(o.isMesh&&o.geometry.attributes.mark)decode(o,'index.html')
-  let tile=CITY.tile,real=paintLine,area='';const reach=at?(at[2]||60)+60:0
+  let tile=CITY.tile,real=paintLine,area='';const reach=at?(at[2]||60)+60:0,had=new Set() // the game itself may be fetching some of the squares
   CITY.tile=(a,i,j,data)=>{
-   tile(a,i,j,data)
+   let id=[a,i,j].join();tile(a,i,j,data);if(had.has(id))return;had.add(id)
    for(let [x,z,r,l,w,c] of data.marks||[])add(x,z,r,l,w,c===1,a)
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
@@ -60,6 +61,7 @@ function prepare(){
    for(let o of around(grid,l.x,l.z)){if(o===l||o.x<l.x||o.x===l.x&&o.z<=l.z)continue
     let turn=abs(sin(o.r-l.r)),m=meet(l,o),dx=o.x-l.x,dz=o.z-l.z
     let u=dx*l.s+dz*l.c,v=dx*l.c-dz*l.s,gap=abs(u)-(l.len+o.len)/2 // along and beside
+    if(turn<.2&&gap<-.3&&abs(v)<.3&&l.yellow===o.yellow){tell('painted twice',l,(l.x+o.x)/2,(l.z+o.z)/2);continue}
     if(m&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
     // end to end: how far the ends are apart, sideways
     let w=u>0?1:-1,e=cos(o.r-l.r)>0?1:-1,X=l.x+w*l.len/2*l.s-o.x+w*e*o.len/2*o.s,Z=l.z+w*l.len/2*l.c-o.z+w*e*o.len/2*o.c,side=abs(X*l.c-Z*l.s),apart=gap>-.6?side:abs(v)
@@ -79,6 +81,15 @@ function prepare(){
     let kerb=kerbNear(x+w*2*l.s,z+w*2*l.c,4.5),narrower=!far.every(([a,b])=>roadCells.at(a,b).some(s=>s.w>=10&&abs(sin(s.r-l.r))<.5&&toRoad(s,a,b)<s.w/2))
     let taken=far.slice(0,3).some(([a,b])=>around(grid,a,b).some(o=>{let dx=a-o.x,dz=b-o.z,v=abs(dx*o.c-dz*o.s);return v>.7&&v<2&&abs(dx*o.s+dz*o.c)<o.len/2+3&&abs(sin(o.r-l.r))<.5})) // the lines of another street go on here
     if(!crossing&&!ended&&!paint&&!kerb&&!narrower&&!taken)tell('stops',l,x,z)}}
+  // stop lines: not on the road that is crossed, not two behind each other, and not on the crossing itself
+  const stopping=b=>b.wid>.28&&b.wid<.35&&b.len>1.5
+  for(let b of bars){if(!stopping(b))continue
+   let own=b.roads.filter(s=>abs(cos(s.r-b.r))<.5);if(!own.length)continue
+   if(b.roads.some(s=>s.w>=5&&!own.some(o=>o.id===s.id||o.n&&o.n===s.n)&&abs(cos(s.r-b.r))>.5&&toRoad(s,b.x,b.z)<s.w/2-.5))tell('stop line on the road that is crossed',b,b.x,b.z)
+   for(let o of around(barGrid,b.x,b.z)){if(o===b)continue
+    let dx=o.x-b.x,dz=o.z-b.z,v=abs(dx*b.s+dz*b.c),u=abs(dx*b.c-dz*b.s) // across the road and along it
+    if(stopping(o)){if((o.x<b.x||o.x===b.x&&o.z<b.z)&&u<5&&v<1.5&&abs(sin(o.r-b.r))<.35&&o.roads.some(s=>own.includes(s)))tell('two stop lines in a row',b,b.x,b.z,u.toFixed(1)+' m apart')}
+    else if(v<(b.len+(o.wid>.35?o.wid:o.len))/2-(o.wid>.35?.3:1.2)&&u<(o.wid>.35&&abs(cos(o.r-b.r))<.5?o.len/2:.25)-.05)tell('stop line on a crossing',b,b.x,b.z)}}
   let out=[];for(let q of found){let o=out.find(o=>o.what===q.what&&hypot(o.x-q.x,o.z-q.z)<25);if(o)o.times++;else out.push({...q,times:1,x:+q.x.toFixed(1),z:+q.z.toFixed(1),street:roadCells.at(q.x,q.z).map(s=>[toRoad(s,q.x,q.z),s.n]).sort((a,b)=>a[0]-b[0])[0]?.[1]||''})}
   return {lines:lane.length,out}}
  let kerbs=null

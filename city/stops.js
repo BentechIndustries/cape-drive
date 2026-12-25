@@ -11,12 +11,17 @@ const {min,max,abs}=Math,head=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1]),turn=(a,b)=
 const LEAST=5 // the narrowest street that counts; anything less is a service lane or a drive
 const FREE=1.8 // from the edge of the bigger street to the line
 const gap=(x,z,a,b)=>{let dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return [hypot(a[0]+t*dx-x,a[1]+t*dz-z),t]}
-let all=null,cells=null,marked=null
+let all=null,cells=null,marked=null,tar=null
 function mapped(){ // what the map has, by place
  if(marked)return marked
  marked={};for(let k in CITY.mappedStops){let l=CITY.mappedStops[k],b=marked[k]=bucket(30);for(let i=0;i<l.length;i+=2)b.add(l[i],l[i+1],l[i],l[i+1],[l[i],l[i+1]])}
  for(let [x,z] of CITY.ownStops||[])marked.stop.add(x,z,x,z,[x,z]) // seen by whoever modelled the street
  return marked}
+// Does the spot lie on a street that is crossed there? r is the heading of the street it belongs to, id its name.
+const crossed=(x,z,r,id,room=0,slant=.5)=>{let best=null
+ for(let {o,a,b} of tar.at(x,z)){if(o.id===id||abs(sin(head(a,b)-r))<slant)continue
+  let [d]=gap(x,z,a,b);if(d<o.w/2+room&&(!best||d-o.w/2<best.d-best.o.w/2))best={o,a,b,d}}
+ return best}
 function around(k,x,z,r){let out=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of mapped()[k].at(x+i*30,z+j*30))if(hypot(q[0]-x,q[1]-z)<r)out.push(q);return out}
 CITY.lightsAt=(x,z,r=26)=>around('lights',x,z,r).length>0
 
@@ -34,6 +39,7 @@ function network(){
   let [,s,t]=best;if(!s)continue
   let l=hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),end=t*l<1.5?s.a:(1-t)*l<1.5?s.b:null
   o.p[e]=end||[s.a[0]+t*(s.b[0]-s.a[0]),s.a[1]+t*(s.b[1]-s.a[1])];if(!end)(s.o.cuts??=[]).push([s.i+t,o.p[e]]);use(o.p[e],end?1:2)}
+ tar=bucket(40);for(let o of rows){o.id=o.name||o;for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i],m=o.w/2+FREE;tar.add(min(a[0],b[0])-m,min(a[1],b[1])-m,max(a[0],b[0])+m,max(a[1],b[1])+m,{o,a,b,way:o.way[i-1]})}}
  for(let o of rows)if(o.cuts)for(let [k,q] of o.cuts.sort((a,b)=>b[0]-a[0])){let i=Math.floor(k);o.p.splice(i,0,q);o.way.splice(i-1,0,o.way[i-1])}
  const node=q=>{let k=key(q),n=nodes.get(k);if(!n)nodes.set(k,n={x:q[0],z:q[1],ends:[]});return n}
  for(let o of rows){
@@ -43,9 +49,10 @@ function network(){
    if(uses.get(key(q))<2&&i<o.p.length-1)continue
    if(len>.05){let e={o,p:line,len,way:abs(way)>.5*len?Math.sign(way):0,a:node(line[0]),b:node(q)};edges.push(e);e.a.ends.push(e);e.b.ends.push(e)}
    line=[q];len=way=0}
-  o.id=o.name||o;long.set(o.id,(long.get(o.id)||0)+total)}
+  if(total<130&&o.p.length>5&&hypot(o.p[0][0]-line[0][0],o.p[0][1]-line[0][1])<.5)for(let e of edges)if(e.o===o)e.ring=true // a whole circle that is one street in the table
+  long.set(o.id,(long.get(o.id)||0)+total)}
  // the ring of a traffic circle: one way, short, and always bending the same way. Slip roads are like that too, and nobody stops there either, nor at the end of any other one-way street without a name.
- for(let e of edges)if(e.way&&e.len<130){let sum=0,bent=0;for(let i=2;i<e.p.length;i++){let t=turn(head(e.p[i-2],e.p[i-1]),head(e.p[i-1],e.p[i]));sum+=t;bent+=abs(t)}e.ring=bent>.5&&abs(sum)>.8*bent&&e.len/bent<34}
+ for(let e of edges)if(e.way&&e.len<130){let sum=0,bent=0;for(let i=2;i<e.p.length;i++){let t=turn(head(e.p[i-2],e.p[i-1]),head(e.p[i-1],e.p[i]));sum+=t;bent+=abs(t)}e.ring||=bent>.5&&abs(sum)>.8*bent&&e.len/bent<34}
  return {nodes,edges,long}}
 
 // ---------------------------------------------------------------- who stops
@@ -61,6 +68,14 @@ function plan(){
  for(let e of edges)if(!e.within)for(let from of e.a===e.b?[true]:[true,false]){
   let n=top(from?e.a:e.b),p=from?e.p:[...e.p].reverse(),i=1,s=0;while(i<p.length-1&&(s+=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))<8)i++
   if(!joins.has(n))joins.set(n,[]);joins.get(n).push({e,o:e.o,p,out:head(p[0],p[i]),comes:!e.way||e.way>0!==from,goes:!e.way||e.way>0===from})}
+ // Nobody stops in a traffic circle, nor where a road only parts into its two halves or they come together again, nor where
+ // one-way streets run into each other at a slant. Gives back the arms of those who just drive on there.
+ const straight=(a,b,most)=>PI-abs(turn(a.out,b.out))<most
+ const drivers=(arms,main)=>{
+  let whole=main.find(a=>!a.e.way),from=arms.filter(a=>a.e.way&&a.comes),to=arms.filter(a=>a.e.way&&a.goes)
+  if(whole){for(let a of from)for(let b of to)if(straight(a,whole,1)&&straight(b,whole,1)&&[whole,b].some(o=>o.o.id===a.o.id))return [whole,a]}
+  else if(arms.length===3&&arms.every(a=>a.e.way&&!a.e.ring)&&from.every(a=>to.every(b=>straight(a,b,.6))))return from
+  return []}
  all=[]
  for(let [n,arms] of joins){if(arms.length<3)continue
   // The street that goes on is the widest and straightest way through, and of two alike the longer street.
@@ -69,16 +84,18 @@ function plan(){
    let bend=PI-abs(turn(A.out,B.out)),same=A.o.id===B.o.id,far=min(long.get(A.o.id),long.get(B.o.id)),score=3*min(A.o.w,B.o.w)-bend*(same?5:12)+(same?4:0)+min(4,Math.log2(1+far/200))
    if(!best||score>best.score)best={score,arms:[A,B]}}})
   if(!best)continue
-  let every=around('all',x,z,3).length>0,lit=CITY.lightsAt(x,z),ring=arms.some(a=>a.e.ring),list=[]
+  // the lights of the next junction are not this one's
+  let on=drivers(arms,best.arms),every=around('all',x,z,3).length>0,lit=CITY.lightsAt(x,z,on.length&&arms.length===3?3:26),ring=arms.some(a=>a.e.ring),list=[]
   for(let a of arms){if(!a.comes)continue
-   let main=best.arms.includes(a),across=arms.filter(b=>b!==a&&(abs(sin(b.out-a.out))>.3||!main&&best.arms.includes(b)))
-   let clear=(x,z)=>across.every(b=>{for(let i=1;i<b.p.length&&i<8;i++)if(gap(x,z,b.p[i-1],b.p[i])[0]<b.o.w/2+FREE)return false;return true})
-   let far=0,at=null;for(;far<22&&far<a.e.len-5;far+=.5){at=spot(a.p,far);if(clear(at[0],at[1]))break;at=null}
-   if(!at)continue
-   let [X,Z,r]=at,q={x:X,z:Z,r,w:a.o.w,way:!!a.e.way,name:a.o.name,on:best.arms[0].o.name||best.arms[1].o.name,area:a.o.area,p:a.p,len:a.e.len,far,out:a.out}
-   let own=k=>around(k,X,Z,k==='lights'?18:15).some(m=>hypot(m[0]-a.p[0][0],m[1]-a.p[0][1])>1.5&&a.p.some((c,i)=>i&&gap(...m,a.p[i-1],c)[0]<2.7))
-   q.light=lit||own('lights');q.yields=own('yields');q.mapped=every&&!q.light||own('stop')||own('all')
-   q.rule=!main&&!q.light&&!q.yields&&!ring&&!(a.e.way&&!a.o.name)&&best.arms.every(b=>abs(turn(a.out,b.out))>.6);list.push(q)}
+   let main=best.arms.includes(a),free=(a.e.ring||on.includes(a))&&!lit,across=arms.filter(b=>b!==a&&(abs(sin(b.out-a.out))>.3||!main&&best.arms.includes(b)))
+   let clear=(x,z,r)=>!crossed(x,z,r,a.o.id,FREE)&&across.every(b=>{for(let i=1;i<b.p.length&&i<8;i++)if(gap(x,z,b.p[i-1],b.p[i])[0]<b.o.w/2+FREE)return false;return true})
+   let far=0,at=null;for(;far<22&&far<a.e.len-5;far+=.5){at=spot(a.p,far);if(clear(...at))break;at=null}
+   let none=!at;if(none){if(!free)continue;at=spot(a.p,far=0)}
+   let [X,Z,r]=at,q={x:X,z:Z,r,w:a.o.w,way:!!a.e.way,name:a.o.name,on:best.arms[0].o.name||best.arms[1].o.name,area:a.o.area,p:a.p,len:a.e.len,far,out:a.out,ring:a.e.ring}
+   let own=k=>around(k,X,Z,k==='lights'?18:15).some(m=>{let d=hypot(m[0]-a.p[0][0],m[1]-a.p[0][1]);return d>1.5&&!(free&&d>a.e.len/2)&&a.p.some((c,i)=>i&&gap(...m,a.p[i-1],c)[0]<2.7)})
+   q.light=lit||own('lights');q.yields=own('yields');q.mapped=!none&&(every&&!q.light||own('stop')||own('all'))
+   q.through=free&&!q.light&&!q.mapped&&(a.e.ring||!q.yields)
+   q.rule=!main&&!free&&!q.light&&!q.yields&&!ring&&!(a.e.way&&!a.o.name)&&best.arms.every(b=>abs(turn(a.out,b.out))>.6);list.push(q)}
   let known=list.filter(q=>q.mapped) // where the map has some of the stops, the rule only adds the one on the other side
   for(let q of list){q.stop=q.mapped||q.rule&&(!known.length||known.some(k=>abs(turn(k.out,q.out))>2.4));all.push(q)}}
  let near=bucket(9);for(let q of all)if(q.stop){if(near.at(q.x,q.z).some(o=>hypot(o.x-q.x,o.z-q.z)<4.5))q.stop=false;else near.add(q.x-5,q.z-5,q.x+5,q.z+5,q)} // where two areas meet, both can have the street
@@ -104,20 +121,54 @@ const post=q=>{
 const byHand=q=>(CITY.ownStops||[]).some(([x,z])=>hypot(x-q.x,z-q.z)<9)
 CITY.coreStops=()=>CITY.stops().filter(q=>q.stop&&!q.area&&!byHand(q)&&!CITY.has(q.x,q.z))
 CITY.stopPost=post
+// Is this line for those who come to the junction on this street, up to 34 m before it?
+const before=(q,[x,z,r])=>{
+ for(let i=1,s=0;i<q.p.length&&s<34;i++){
+  let a=q.p[i-1],b=q.p[i],l=hypot(b[0]-a[0],b[1]-a[1]),h=head(b,a),[d,t]=gap(x,z,a,b),left=(x-a[0])*cos(h)-(z-a[1])*sin(h),on=s+t*l
+  if(d<q.w/2&&on<min(34,q.len-(q.way?2:5))&&abs(cos(r-h))<.5&&(q.ring||left>-1.2&&left<1.2+(q.way?0:q.w/4)))return true
+  s+=l}
+ return false}
+// Do people cross the road here, or up to 7 m behind the line? Then it belongs further back. len: how much of the road the line spans
+const walked=(crossings,x,z,r,len)=>crossings.some(m=>{
+ let dx=m[0]-x,dz=m[1]-z,on=dx*sin(r)+dz*cos(r),side=abs(dx*cos(r)-dz*sin(r));if(on<-7)return false
+ return m[4]===.12?on<.8&&abs(cos(m[2]-r))<.5&&side<(m[3]+len)/2-1:on<1.9&&side<len/2})
+// The plain lines that stay. Some lie on the road that is crossed or on a crossing: these go back, against the traffic. Of two
+// behind each other only the first that is met stays, and one with no junction or crossing in the next 16 m goes.
+let placed=null // what is there already: neighbouring areas share some streets
+function tidy(lines,crossings,stops,area){
+ let list=[];placed??=bucket(20)
+ for(let m of lines){
+  let [x,z,r,len]=m,least=1.5,on=null
+  for(let s of tar.at(x,z)){let h=head(s.a,s.b);if(abs(cos(h-r))>.5||gap(x,z,s.a,s.b)[0]>s.o.w/2)continue
+   let v=(x-s.a[0])*cos(h)-(z-s.a[1])*sin(h),d=abs(abs(v)-(s.way?0:s.o.w/4));if(d<least){least=d;on={h:(s.way||v)<0?h+PI:h,id:s.o.id}}}
+  if(!on){list.push({m,x,z});continue}
+  let h=on.h,at=s=>[x-s*sin(h),z-s*cos(h),h],steps=[...Array(21).keys()].map(k=>k/2).filter(s=>!crossed(...at(s),on.id,.3))
+  if(!(steps[0]<=6))continue // it is in the middle of a junction
+  let s=steps.find(s=>!walked(crossings,...at(s),len))??steps[0],[X,Z]=at(s),border=[X,Z].some(v=>abs(v/500-Math.round(v/500))<.04)
+  if(!border&&![2,4,6,8,10,12,14,16].some(d=>crossed(...at(s-d),on.id,0,.25)||crossings.some(m=>hypot(m[0]-at(s-d)[0],m[1]-at(s-d)[1])<2)))continue
+  list.push({m,x:X,z:Z,h})}
+ let ahead=(o,q)=>cos(o.h-q.h)>.9&&abs((o.x-q.x)*cos(q.h)-(o.z-q.z)*sin(q.h))<1.5?(o.x-q.x)*sin(q.h)+(o.z-q.z)*cos(q.h):1e9 // how far o lies ahead of q
+ stops=stops.map(([x,z,q])=>{let mid=q.way?0:q.w/4;return {x:x+mid*cos(q.r),z:z-mid*sin(q.r),h:q.r}})
+ return list.filter((o,i)=>o.h===undefined||!stops.some(q=>abs(ahead(o,q))<8)&&!list.some((q,j)=>{if(q===o||q.h===undefined)return false;let d=ahead(o,q);return d<6&&(d>.01||d>-.01&&j<i)})).map(({m,x,z})=>[x,z,...m.slice(2)]).filter(([x,z,r])=>{
+  if(placed.at(x,z).some(o=>o.area!==area&&hypot(o.x-x,o.z-z)<1.5&&abs(sin(o.r-r))<.3))return false
+  placed.add(x-2,z-2,x+2,z+2,{x,z,r,area});return true})}
 // A square of the map arrives. tools/city.py has put a plain line at most crossings; it stays only at traffic lights and where one gives way.
+// Marks with a seventh value of 1 were placed by hand and stay as they are.
 CITY.layStops=(area,i,j,data)=>{
  if(data.stops)return;data.stops=[]
- let x0=i*500,z0=j*500,marks=data.marks||[],crossings=marks.filter(m=>!m[5]&&(m[4]===.55||m[4]===.12)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&!m[5]),gone=new Set()
+ let x0=i*500,z0=j*500,marks=data.marks||[],crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),gone=new Set()
  for(let q of CITY.stops()){
-  if(q.area!==area||q.x<x0-15||q.x>x0+515||q.z<z0-15||q.z>z0+515)continue
-  if(q.stop||!q.light&&!q.yields)for(let m of lines){let dx=m[0]-q.x,dz=m[1]-q.z,on=dx*sin(q.r)+dz*cos(q.r);if(abs(cos(m[2]-q.r))<.5&&on>-9&&on<3&&abs(dx*cos(q.r)-dz*sin(q.r))<q.w/2)gone.add(m)}
-  if(!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
-  // where people cross in front of the junction, the line and the lettering come before that
-  let walked=m=>{let dx=m[0]-q.x,dz=m[1]-q.z,on=dx*sin(q.r)+dz*cos(q.r);return abs(dx*cos(q.r)-dz*sin(q.r))<q.w/2&&on>-5&&on<(m[4]===.12?.8:1.9)&&(m[4]===.55||abs(cos(m[2]-q.r))<.5)}
-  for(let n=0;n<9&&crossings.some(walked);n++)back(q,1)
+  if(q.x<x0-15||q.x>x0+515||q.z<z0-15||q.z>z0+515)continue
+  if(q.through){for(let m of lines)if(before(q,m))gone.add(m);continue}
+  if(q.stop||!q.light&&!q.yields)for(let m of lines){let dx=m[0]-q.x,dz=m[1]-q.z,on=dx*sin(q.r)+dz*cos(q.r);if(abs(cos(m[2]-q.r))<.5&&on>-9&&on<5&&abs(dx*cos(q.r)-dz*sin(q.r))<q.w/2)gone.add(m)}
+  if(q.area!==area||!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
+  for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
   data.stops.push([q.x,q.z,q])}
- if(gone.size)data.marks=marks.filter(m=>!gone.has(m))}
-CITY.stopLine=({x,z,r,w,way})=>{let mid=way?0:w/4;paintLine(x+mid*cos(r),z-mid*sin(r),r+PI/2,(way?w:w/2)-.35,.3,PAINT)}
+ if(lines.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>!gone.has(m)),crossings,data.stops,area)]}
+// The line of a stop, from side to side of the lanes of those who come: how far to the left of the middle of the street, and its length.
+// span: between these two instead, where city/lanes.js has found the middle line of a road with two halves
+CITY.stopSpan=({w,way,span})=>span?[(span[0]+span[1])/2,span[1]-span[0]]:[way?0:w/4,(way?w:w/2)-.35]
+CITY.stopLine=q=>{let {x,z,r}=q,[mid,len]=CITY.stopSpan(q);paintLine(x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,PAINT)}
 // Lettering and signs of some stops. Gives back two meshes, one with every STOP on the road and one with every sign, for the caller to
 // put in its place. near: what stands there already, as CITY.kerbside in city/pavement.js takes it.
 let sheet=null
@@ -131,7 +182,7 @@ CITY.drawStops=(list,near)=>{
   let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.userData.cut=.4
   sheet=onLand(new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}))}
  for(let q of list){
-  let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?0:min(w/4,w/2-STOP.w/2-.1)
+  let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?CITY.stopSpan(q)[0]:min(w/4,w/2-STOP.w/2-.1)
   words.push([x-STOP.before*s+mid*c,z-STOP.before*c-mid*s,r])
   let [X,Z]=post(q),e=CITY.kerbside('street sign',X,Z,near),left=e&&(e.x-x)*c-(e.z-z)*s
   if(!e||hypot(e.x-X,e.z-Z)>6||left<w/2)continue // no room for it

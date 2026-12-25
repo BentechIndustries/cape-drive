@@ -1211,18 +1211,18 @@ R.forEach(([name,w,p],id)=>{
  let state=pts.map(q=>busy(...q))
  for(let i=0;i<pts.length;i++){
   let [x,z,r]=pts[i]
-  if(i&&!!state[i]!==!!state[i-1]){let dir=state[i]?-1:1,q=pts[clamp(i+dir*2,0,pts.length-1)];if(pts.length>14)approaches.push({x:pts[i][0],z:pts[i][1],r:q[2],dir,name,w,other:state[i]||state[i-1],pts,i})}
+  if(i&&!!state[i]!==!!state[i-1]){let dir=state[i]?-1:1,q=pts[clamp(i+dir*2,0,pts.length-1)];if(pts.length>14)approaches.push({x:pts[i][0],z:pts[i][1],r:q[2],dir,name,w,other:state[i]||state[i-1],pts,i,state})}
   if(w<7)continue
   let clear=!state[clamp(i-7,0,pts.length-1)]&&!state[clamp(i+7,0,pts.length-1)]&&!state[i]
   if(!clear)continue
   if((w===10||w===2*MAIN.half)&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
  }})
-for(let a of approaches){
- let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
- if(a.w>=10&&a.other.w<10)continue
- let [x,z,r]=at(5),wide=a.w-1
- if(CITY.lightsAt(x,z))paintLine(x,z,r+PI/2,wide,.3,PAINT) // the other stop lines come from city/stops.js
- if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.2)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.6,PAINT,.015)}}
+{let zebras=[],at=(a,k)=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)],few=a=>a.w>=10&&a.other.w<10
+ for(let a of approaches)if(!few(a)&&a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(a,2),wide=a.w-1;zebras.push([X,Z]);for(let t=-wide/2+.4;t<wide/2;t+=1.2)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.6,PAINT,.015)}
+ // Stop lines at traffic lights, the others come from city/stops.js. Nobody arrives on a one-way street that leads away from here.
+ for(let a of approaches){let [x,z,r]=at(a,5),way=oneWayAt(x,z,r),h=a.dir<0?r:r+PI;if(few(a)||way===a.dir||!CITY.lightsAt(x,z)||CITY.coreStops().some(q=>hypot(q.x-x,q.z-z)<8&&cos(q.r-h)>.8))continue
+  let k=[5,6,7,8].find(k=>{let [x,z]=at(a,k);return !a.state[clamp(a.i+a.dir*k,0,a.pts.length-1)]&&!zebras.some(q=>hypot(q[0]-x,q[1]-z)<1.8)})
+  if(k){[x,z]=at(a,k);CITY.stopLine({x,z,r:h,w:a.w,way})}}}
 CITY.coreStops().forEach(CITY.stopLine)
 // Main Road and Somerset Road have a narrow paved island down the middle, with white dashes along its kerbs, as aerial
 // photos show. Where the two halves of the road lie more than a road's width apart, the ground table already leaves one.
