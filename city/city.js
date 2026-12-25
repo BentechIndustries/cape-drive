@@ -175,7 +175,7 @@ function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x86888a]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x86888a,0x957d6f]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
@@ -486,7 +486,7 @@ function* closeOf(q){
  if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]);q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,tall)=>tall?tallLamp(x,z,r):lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),

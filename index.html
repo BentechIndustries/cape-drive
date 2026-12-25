@@ -948,7 +948,7 @@ const GROUND=[
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
  {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
- {tex:'brick_pavement_02',k:3.1,tint:0xc3d0dc,gain:2.9,kind:1}] // a pavement of grey pavers
+ {tex:'brick_pavement_02',k:3.1,tint:0xc3d0dc,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.3,tint:0xd6bd9f,gain:3.3,kind:1}] // pavements of grey pavers and of brown-red bricks worn dull
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
@@ -1273,7 +1273,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
    beam(0xf4f4f0,ax,1.02,az,bx,1.02,bz,.07);for(let h of [.25,.5,.75])beam(0x3a4245,ax,h,az,bx,h,bz,.02)}}
 }
 </script><script>CITY.loaded(23)
-{let draw=lampPost;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more))} // every lamp can be knocked over
+{let draw=lampPost,tall=tallLamp;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more));tallLamp=(x,z,r)=>toppling('lamp',x,z,()=>tall(x,z,r))} // every lamp can be knocked over
 paintLayer(0,.86)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86,mast=false){ // mast: it hangs on a telephone pole
@@ -1282,6 +1282,11 @@ function lampPost(x,z,r,h=8.4,reach=1.86,mast=false){ // mast: it hangs on a tel
  pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
  let head=(...a)=>shape(mast?airCube:cube,...a);beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)
  head(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);head(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}
+function tallLamp(x,z,r){ // the ones on wide roads: a steel pole in two steps that bends over the traffic
+ let h=9.5,reach=2.7;if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
+ let dx=sin(r),dz=cos(r),at=(a,y)=>[x+a*dx,y,z+a*dz],bend=[[0,7.7],[.28,8.45],[.85,9.02],[1.65,9.36],[2.4,9.52]],k=reach/1.86;lights9.push([x+reach*dx,z+reach*dz,h-.1,{x,z,dx,dz,k,mast:false}])
+ pole(0xa3a8a9,x,2.6,z,.19,5.4,.19);pole(0xa9aeaf,x,6.45,z,.125,2.6,.125);pole(0x8d9293,x,.35,z,.24,.8,.24);bend.slice(1).forEach((q,i)=>beam(0xa9aeaf,...at(...bend[i]),...at(...q),.1))
+ shape(cube,0x4a5054,...at(2.75,9.58),.3,.1,.78,-.12,r);shape(cube,0xe8e4d2,...at(2.8,9.53),.24,.05,.5,-.12,r)}
 for(let [x,z,r] of posts)lampPost(x,z,r)
 const reef=new T.IcosahedronGeometry(.5,0)
 materials.set(reef,Object.assign(new T.MeshLambertMaterial({map:textures.rocky_terrain}),{userData:{shore:'baked'}}))

@@ -7,13 +7,16 @@
 {
 const {PI,cos,sin,max,min,round,abs,hypot}=Math
 const {grid,at3,ahead,aside,up,face,box_,turned,opening,look,mass,gable,bar,level}=CITY.mason
-const tone=h=>seen(h).getHex() // a colour as it is in a picture
+const tone=h=>{let c=C3(h);c.r*=.95;c.b*=1.04;return c.getHex()} // a colour as it is in a picture taken under clouds: the sun here is warm
 const C=CITY.claremont??={},blocks=C.blocks={}
 // a grid at a place on the road: a runs along it with the building ahead of whoever looks at it from the road, b into the
 // building. On the railway side a runs north, on the mountain side it runs south
 const front=(s,d)=>{let way=d<0?-1:1,[x,z]=C.spot(s-2,d),[u,v]=C.spot(s+2,d),[X,Z]=C.spot(s,d);return grid(X,Z,(u-x)*way,(v-z)*way)}
 const highest=(f,...q)=>max(...q.map(p=>gnd(...f.at(...p))))
 const text=(f,a,b,y,Y,words,w,h,colour)=>{let [x,z]=f.at(a,b);C.lettering(words,x,Y+y,z,w,h,f.uz,-f.ux,colour)}
+// letters measured off a picture: w and h are what can be seen of them. C.lettering() is told the size of the sheet they are written on
+let pen;const sheet=(words,w,h)=>{if(!pen){pen=document.createElement('canvas').getContext('2d');pen.font='bold 52px Arial'}let n=words.length*44;return [w*n/min(n-8,pen.measureText(words).width),h*1.72]}
+const letters=(f,a,b,y,Y,words,w,h,colour)=>text(f,a,b,y,Y,words,...sheet(words,w,h),colour)
 // a post that stands on the ground and reaches up to y
 const post=(f,a,b,Y,y,w,colour)=>{let [x,z]=f.at(a,b),foot=gnd(x,z)-Y-.1;box_('trim',f,a,b,foot,w,y-foot,w,colour);furniture.push([x,z,x,z,w/2,false])}
 // white stones up the corner of a wall, long and short by turns
@@ -24,12 +27,11 @@ const slope=(f,a0,a1,b0,y0,b1,y1,colour,under)=>{let s=b1>b0?1:-1,p=[at3(f,a0,b0
 // ================================================================ the Blue Whistle at Vineyard Road's southern neighbour, s 301 to 314: a dark old shop with a veranda over the
 // pavement. Fluted columns carry a balcony with a panelled front, and a grey iron roof comes down over it between two gables
 blocks.blueWhistle={plan:[[300.7,-9.2],[314.3,-9.2],[314.3,-24.6],[300.7,-24.6]],draw(){
- let f=front(307.5,-9.2),A=6.8,B=15.4,Y=highest(f,[-A,-2],[0,-2],[A,-2],[-A,0],[A,0]),DARK=tone(0x4b4d52),INK=tone(0x26282c),PALE=tone(0xe4e2dc),IRON=tone(0xb4b7b8),EAVE=8.3,FLOOR=4
+ let f=front(307.5,-9.2),A=6.8,B=15.4,Y=highest(f,[-A,-2],[0,-2],[A,-2],[-A,0],[A,0]),DARK=tone(0x413f4b),INK=tone(0x1d1e23),PALE=tone(0xd9d7d0),IRON=tone(0xb9bdbf),STONE=tone(0x9c978c),EAVE=8.3,FLOOR=4
  level(Y)
  mass(f,-A,A,0,7.8,-2,EAVE,DARK,{top:null,sides:[0,1]})
  for(let [a,side] of [[-A,2],[A,3]]){let g=look(f,a,3.9,side);gable(g,7.8,-2,EAVE,2,.35,DARK,8,PALE);quoins(g,side===2?-3.9:3.9,0,EAVE,PALE);opening(...g.at(0,0),EAVE+.1,.5,1.1,g.uz,-g.ux,PALE,{nxw:1,nyw:4,bar:0xb9bcbd,rim:.1})}
- for(let s of [-1,1])quoins(f,s*A,0,FLOOR-.7,PALE)
- slope(f,-A,A,-3.15,6.85,3.9,EAVE+2,IRON,INK);slope(f,-A,A,8.1,EAVE-.1,3.9,EAVE+2,IRON,INK)
+ {let y=b=>6.85+(b+3.15)*(EAVE+2-6.85)/7.05,P=[[A,-3.15],[-5.7,-3.15],[-A-.05,-.6],[-A,3.9],[A,3.9]];let n=ahead(f,-1).map(v=>v*3.45);n[1]=7.05;face('shell',P.map(([a,b])=>at3(f,a,b,y(b))),n,IRON,21);face('trim',P.map(([a,b])=>at3(f,a,b,y(b)-.06)),[0,-1,0],INK)}slope(f,-A,A,8.1,EAVE-.1,3.9,EAVE+2,IRON,INK)
  // the wing behind is lower, and its ridge runs away from the road
  let W=6.7,R=2.4;mass(f,-A,A,7.8,B,-2,W,DARK,{top:null,sides:[2,3]});gable(look(f,0,B,1),A*2,-2,W,R,.3,DARK,8,PALE)
  for(let s of [-1,1]){face('shell',[at3(f,s*(A+.2),7.8,W-.05),at3(f,s*(A+.2),B-.2,W-.05),at3(f,0,B-.2,W+R),at3(f,0,7.8,W+R)],[f.ux*s*R,A,f.uz*s*R],IRON,21);box_('trim',f,s*(A+.12),(7.8+B)/2,W-.2,.16,.16,B-7.8,PALE)}
@@ -39,9 +41,13 @@ blocks.blueWhistle={plan:[[300.7,-9.2],[314.3,-9.2],[314.3,-24.6],[300.7,-24.6]]
   opening(...at(13.6),0,1,2.2,...N,INK,{round:false,glass:false,dark:0x5a2220,rim:.1});let P=(t,o)=>at3(g,-13.6+t*.75,-.05-.8*sin(o),2.35+.55*cos(o));for(let i=0;i<4;i++){let u=i*PI/8,v=u+PI/8;face('trim',[P(-1,u),P(1,u),P(1,v),P(-1,v)],[g.uz*sin(u+.2),cos(u+.2),-g.ux*sin(u+.2)],0x17181a,13);face('trim',[P(-1,u),P(1,u),P(1,v),P(-1,v)],[-g.uz*sin(u+.2),-cos(u+.2),g.ux*sin(u+.2)],0x17181a,13)}}
  // the side towards the forecourt: the way into the bar
  {let g=look(f,A,0,3),N=[g.uz,-g.ux];opening(...g.at(1.7,0),0,2,2.55,...N,INK,{round:false,nxw:2,nyw:2,bar:INK,rim:.16});box_('trim',g,1.7,-.1,2.72,2.4,.72,.2,0x101114);text(g,1.7,-.22,3.08,Y,'BLUE WHISTLE',2,.36,0xbfe3ff);box_('trim',g,1.5,-.12,3.75,1.3,.95,.2,PALE);text(g,1.5,-.24,4.22,Y,'SLOTS',1,.42,0xc4343a)}
- // the shop under the veranda: dark windows from the floor to the beam, bright posters in the two on the left
- for(let i=0;i<4;i++){let a=5-i*3.3,X=f.at(a,0);opening(...X,.35,2.75,2.75,f.uz,-f.ux,INK,{round:false,nxw:3,nyw:1,bar:INK,rim:.14});box_('trim',f,a,-.11,2.7,2.75,.4,.05,0x17181b);text(f,a,-.15,2.9,Y,i%2?'BLUE WHISTLE':'THE BLUE WHISTLE',2.3,.24,0xe6e2d6)
-  if(i<2)for(let j=0;j<3;j++)box_('trim',f,a+.92-j*.92,-.11,.45,.84,1.1,.03,[0xd9b23a,0xc9584a,0xe58a9a,0x4a9a78,0xd8d2c0,0xc24a86][i*3+j])}
+ // the shop under the veranda: dark glass from a black plinth to the beam, between three piers of pale stone, with two posters
+ for(let [a,w] of [[6.3,1.02],[-.1,.8],[-6.33,.96]])box_('trim',f,a,-.05,-.3,w,4,.1,STONE,13)
+ for(let [p,q] of [[5.78,.3],[-.5,-5.85]]){let a=(p+q)/2,w=p-q;box_('trim',f,a,-.03,-.3,w,.7,.06,INK,13);opening(...f.at(a,0),.4,w,3.25,f.uz,-f.ux,INK,{round:false,nxw:4,nyw:1,bar:INK,rim:.1});box_('trim',f,a,-.07,3.05,w-.1,.6,.05,0x15161a,13)
+  for(let k of [-1,1]){text(f,a+k*1.32,-.11,3.34,Y,k*p>0?'THE BLUE WHISTLE':'BLUE WHISTLE',1.9,.24,0xe6e2d6);face('trim',[[-.2,0],[0,.17],[.2,0],[0,-.17]].map(([u,v])=>at3(f,a+k*2.5+u,-.1,3.34+v)),[f.uz,0,-f.ux],0xd9a27a)}
+  box_('trim',f,a-.9,-.07,2.02,1.5,.34,.05,0x1a2430,13);text(f,a-.9,-.11,2.19,Y,'BLUE WHISTLE',1.3,.22,0xbfe8ff)}
+ {let poster=(a,w,ground,spots,n)=>{box_('trim',f,a,-.09,.48,w,.98,.04,tone(ground),13);for(let i=0;i<n;i++){let u=a+(hash(i,a)-.5)*(w-.4),v=.62+hash(a,i)*.68,r=.09+.09*hash(i,i+a);face('trim',Array.from({length:9},(_,j)=>at3(f,u+r*cos(j*PI/4.5),-.115-i*.0006,v+r*sin(j*PI/4.5))),[f.uz,0,-f.ux],tone(spots[i%spots.length]))}}
+  poster(4.92,1.72,0xc9cf8a,[0x6b4a36,0x8a3f3a,0xd8cfae,0x54406a,0x7a5a40],14);poster(2.92,1.5,0xd98a94,[0xd9c04a,0x4a8fb8,0xc23c5c,0x5aa06a,0xe8d8d0,0x8a4a90],18)}
  // the veranda: columns that stand on the pavement and carry the balcony
  let E=-2.72,S=[6.5,2.55,-1.4,-5.35],flutes=(a,b,y0,y1,w)=>{for(let [u,v] of [[0,-1],[1,0],[-1,0],[0,1]])for(let j=-1;j<2;j++)box_('trim',f,a+(u?u*w/2:j*w*.29),b+(v?v*w/2:j*w*.29),y0,u?.03:.05,y1-y0,u?.05:.03,PALE)}
  for(let a of S){post(f,a,E,Y,3.35,.42,DARK);flutes(a,E,1.35,3,.42);for(let [y,h,w] of [[1.2,.1,.5],[3.05,.1,.5],[3.2,.14,.58]])box_('trim',f,a,E,y,w,h,w,PALE)
@@ -81,6 +87,8 @@ const wall=(s0,s1,d,e=d)=>{
   shape(p,c,out=.03,type=8){let q=p.map(([s,y])=>[A(s),y]);for(let t of T.ShapeUtils.triangulateShape(q.map(v=>new T.Vector2(...v)),[]))face('trim',t.map(i=>at3(f,q[i][0],-out,q[i][1])),n,c,type)},
   disc(s,y,r,c,out,h=r){this.shape(Array.from({length:10},(_,i)=>[s+r*cos(i*PI/5),y+h*sin(i*PI/5)]),c,out)},
   text(words,s,y,w,h,c,out=.1){let [X,Z]=f.at(A(s),-out);C.lettering(words,X,Y+y,Z,w,h,n[0],n[2],c)},
+  // the same, but w and h are what can be seen of the letters
+  sign(words,s,y,w,h,c,out=.1){this.text(words,s,y,...sheet(words,w,h),c,out)},
   // a round or square column that stands on the pavement, or behind the wall where out is below zero
   column(s,out,y,r,c,{square=false,foot,footHigh=1.2}={}){let [X,Z]=f.at(A(s),-out),g=gnd(X,Z)-Y-.1;furniture.push([X,Z,X,Z,r,false])
    if(square){box_('trim',f,A(s),-out,g,r*2,y-g,r*2,c);return}
@@ -110,13 +118,13 @@ blocks.vault={plan:[[322.7,-10],[339.1,-10],[338.8,-56],[323.6,-56]],draw(){
  {let g=look(f,a1,0,3),at=b=>g.at(-b,0).concat([]),N=[g.uz,-g.ux];g=look(f,a1,0,3);let to=b=>g.at(b,0);box_('trim',g,4.4,-.55,3.75,7,.12,1.1,tone(0x9a9d9f));box_('trim',g,1.4,-.62,3.9,1.1,1.15,1.2,INK,13);text(g,1.4,-1.24,4.5,W.Y,'VAULT',.95,.36,0xf0efec);box_('trim',g,7.4,-.6,3.9,.8,.9,1,INK,13);box_('trim',g,4.9,-.3,3.9,2,.95,.3,tone(0xd9dbdb),13)
   for(let [b,y,w,h] of [[2,5.4,1,1.2],[9,4.6,.8,1.5],[11.4,4.6,.8,1.5],[14,1.1,1,1.2]])opening(...to(b),y,w,h,...N,DARK,{round:false,nxw:2,nyw:2,bar:DARK,rim:.06})}
  // the side towards Roscommon House: a tall picture of a man in a red suit, and the name once more
- {let g=look(f,a0,0,2),q=(a,y,w,h,c,o=.05)=>box_('trim',g,-a,-o/2,y,w,h,o,c,13);q(1.15,5.2,2,5.4,tone(0xd8dad8));q(1.15,5.2,1,2,tone(0xb8563c),.07);q(1.15,7.1,1.25,2,tone(0xc4614a),.075);q(1.15,9.1,.4,.62,tone(0x6e4a3a),.07);q(1.15,9.6,.7,.12,tone(0x9a6a44),.08);text(g,-1.2,-.08,3.75,W.Y,'VAULT',1.9,.85,0xf4f4f2)}
+ {let g=look(f,a0,0,2),q=(a,y,w,h,c,o=.05)=>box_('trim',g,-a,-o/2,y,w,h,o,c,13);q(1.15,5.2,2,5.4,tone(0xd8dad8));q(1.15,5.2,1,2,tone(0xb8563c),.07);q(1.15,7.1,1.25,2,tone(0xc4614a),.075);q(1.15,9.1,.4,.62,tone(0x6e4a3a),.07);q(1.15,9.6,.7,.12,tone(0x9a6a44),.08);letters(g,-1.45,-.08,3.75,W.Y,'VAULT',2.3,1.05,0xf4f4f2)}
  let [x,z]=f.at(0,-3.4);for(let i=0;i<9;i++){let [X,Z]=C.spot(323.8+i*1.74,-6.6),g=gnd(X,Z)-W.Y;level(W.Y);turned('trim',X,Z,[[.075,g-.1],[.075,g+1.05],[.02,g+1.1]],8,tone(0x8f9498));furniture.push([X,Z,X,Z,.1,false])}}}
 
 // ================================================================ Roscommon House, s 339 to 376: rooms for students above shops. Grey and green with a white line painted across, a wing of red brick, and
 // leaning concrete columns under it
 blocks.roscommon={plan:[[339.2,-12.2],[363.9,-12.2],[372.9,-12],[372.9,-13.2],[375.7,-13.2],[375.7,-34],[339.2,-34]],draw(){
- let W=wall(339.2,375.7,-12.2),{f,A}=W,GREY=tone(0x737c81),GREEN=tone(0x62766a),PALE=tone(0xa6adb0),LINE=tone(0xdcdfdf),RECESS=tone(0x6d767a),STAIR=tone(0x666e73),BRICK=0xb5694a,CONCRETE=tone(0x9a988f),INK=tone(0x24272a),FOOT=5.2,TOP=23.9
+ let W=wall(339.2,375.7,-12.2),{f,A}=W,GREY=tone(0x646c71),GREEN=tone(0x566b5f),PALE=tone(0x9ca3a6),LINE=tone(0xd2d5d5),RECESS=tone(0x60686c),STAIR=tone(0x5a6267),BRICK=0x84655a,CONCRETE=tone(0x9a988f),INK=tone(0x24272a),FOOT=5.2,TOP=23.9
  W.body(339.2,358.9,FOOT,TOP,14,GREY);W.body(358.9,364,FOOT-.4,TOP,14,RECESS,{out:-1});W.body(363.9,372.9,4.9,25,14,BRICK,{out:.25,sides:[2,3],type:20});W.bricks(363.9,372.9,4.9,25,.25,BRICK);W.body(372.9,375.7,-2.5,25.3,20,STAIR,{out:-1});W.body(339.2,375.7,-2.5,20,22,GREY,{out:-14})
  for(let [s,t,o,y] of [[339.2,363.9,0,FOOT],[363.9,372.9,.25,4.9]])W.box(s,t,y-.06,y,o,tone(0xb9b7b0),{from:-9})
  // the painting on the wall
@@ -155,7 +163,7 @@ blocks.roscommon={plan:[[339.2,-12.2],[363.9,-12.2],[372.9,-12],[372.9,-13.2],[3
 // ================================================================ Harpers, s 376 to 406: pink flats with a round window at one corner and round balconies at the other, a dark stair tower, and tall
 // black columns under them
 blocks.harpers={plan:[[376.4,-12.9],[406.3,-13.3],[406.3,-46],[376.4,-46]],draw(){
- let W=wall(376.4,406.4,-12.9,-13.3),{f,A}=W,PINK=tone(0xeba9a1),TOWER=tone(0x555b64),HIGH=tone(0xc6cfcb),SLAB=tone(0xa3a19a),INK=tone(0x2c3036),RIM=tone(0xe6e8e6),PLASTER=tone(0xd4d2ca),TILE=tone(0x84503e),FOOT=5.95,S=2.9,R=1.5
+ let W=wall(376.4,406.4,-12.9,-13.3),{f,A}=W,PINK=tone(0xe8b0a9),TOWER=tone(0x555b64),HIGH=tone(0xc6cfcb),SLAB=tone(0xa3a19a),INK=tone(0x2c3036),RIM=tone(0xe6e8e6),PLASTER=tone(0xbab7ae),TILE=tone(0x84503e),FOOT=5.95,S=2.9,R=1.5
  // the pink walls, with a round corner on the left
  W.body(376.7+R,402.1,FOOT,26.05,33,PINK,{sides:[0,1,3],top:null});{let g=look(f,A(376.7),0,3),n=6;for(let i=0;i<n;i++){let P=t=>[A(376.7)-R+R*sin(t),R-R*cos(t)],[a,b]=P(i*PI/2/n),[u,v]=P((i+1)*PI/2/n);face('shell',[at3(f,a,b,FOOT),at3(f,u,v,FOOT),at3(f,u,v,26.05),at3(f,a,b,26.05)],[f.ux*(a-A(376.7)+R)-f.uz*(b-R),0,f.uz*(a-A(376.7)+R)+f.ux*(b-R)],PINK)}
   box_('shell',f,A(376.7)-.1,(R+33)/2,FOOT,.2,26.05-FOOT,33-R,PINK)}
@@ -173,7 +181,7 @@ blocks.harpers={plan:[[376.4,-12.9],[406.3,-13.3],[406.3,-46],[376.4,-46]],draw(
  for(let i=0;i<7;i++){edge(FOOT+i*S-(i?.45:0),FOOT+i*S+.85);if(i<6)for(let s of [402.95,404.3])W.pane(s,FOOT+i*S+.1,.8,2.1,{out:-2})}edge(FOOT+7*S-.6,FOOT+7*S-.15)
  // the slab, the columns, and the tall dark doors behind them
  W.box(376.2,407,FOOT-.42,FOOT,.55,SLAB,{from:-9});W.body(376.7,405.8,-2.5,FOOT,20,PLASTER,{out:-2.6,top:null})
- for(let s of [378.4,381.7,385.3,386.9,390.6,392.2,394.8,396.3,399,403.3])W.box(s-.62,s+.62,0,4.9,-2.5,INK,{from:-2.6,type:13}),W.pane(s,2.45,.95,2.2,{out:-2.5,nx:1}),W.pane(s,.1,.95,2.2,{out:-2.5,nx:1})
+ for(let [a,b,n] of [[377.1,379.5,2],[380.55,383.3,2],[384.35,387.9,3],[389,393,3],[394.1,397.1,2],[398.2,400.6,2],[401.6,405.2,3]]){W.box(a,b,0,5,-2.5,INK,{from:-2.6,type:13});for(let i=0;i<n;i++)for(let [y,h] of [[2.55,2.3],[.1,2.3]])W.pane(a+(b-a)*(i+.5)/n,y,(b-a)/n-.2,h,{out:-2.5,nx:1,rim:.05,frame:tone(0x3f454b)})}
  for(let s of [380,383.8,388.4,393.5,397.6,401])W.box(s-.24,s+.24,-.2,FOOT-.4,-2.3,TILE,{from:-2.6,type:20})
  for(let s of [380.5,385,389.2,393.4,397.5,401.6,405.6])W.column(s,-.35,FOOT-.4,.23,INK)
  W.text('HARPERS',387,4.95,3.3,.55,0x16181b,-.1);for(let s of [385.8,387,388.2])W.box(s-.02,s+.02,5.2,FOOT-.4,-.1,INK,{from:-.14})
@@ -207,7 +215,7 @@ blocks.stadium={plan:[[276.9,-13],[300.6,-13],[300.6,-36],[272,-36],[272,-17.5]]
 // pictures, a concrete canopy on the northern half and one of tin over each bay of the rest. claremont-main.js draws the walls
 C.cavendishFront=()=>{
  let W=wall(275.2,353.7,12.5),{f,A}=W,CREAM=tone(0xe9e6da),LEDGE=tone(0xd6d2c5),COLUMN=tone(0xc9c6ba),FEET=tone(0x202225),FRAME=tone(0x6f706c),NAVY=tone(0x1e2a5c),GREEN=tone(0x3f8a48),TIN=tone(0xb5b3ab),G=-.35,TALL=4.2,INK=tone(0x1d1f22)
- let grid_=Array.from({length:16},(_,i)=>275.6+i*5.04),bay=(a,b,fn)=>{let s=a+.46,t=b-.46;W.box(s,t,0,TALL,.03,INK,{type:13});fn(s,t);let n=Math.round((t-s)/1.05);for(let i=0;i<=n;i++)W.box(s+(t-s)*i/n-.035,s+(t-s)*i/n+.035,0,TALL,.14,FRAME);for(let y of [.04,3.22,TALL-.05])W.box(s,t,y-.04,y+.04,.13,FRAME);W.box(s,t,-.1,.12,.12,FRAME)}
+ let grid_=Array.from({length:16},(_,i)=>275.6+i*5.04),bay=(a,b,fn)=>{let s=a+.46,t=b-.46;W.box(s,t,0,TALL,.03,INK,{type:13});fn(s,t);let n=Math.round((t-s)/1.05);for(let i=0;i<=n;i++)W.box(s+(t-s)*i/n-.035,s+(t-s)*i/n+.035,0,TALL,.14,FRAME);for(let y of [.04,3.22,TALL-.05])W.box(s,t,y-.04,y+.04,.13,FRAME);W.box(s,t,-1.2,.12,.12,tone(0x85877f))}
  let glass=(s,t,y0,y1,c)=>W.pane((s+t)/2,y0,t-s,y1-y0,{nx:1,rim:0,bar:c}),navy=(s,t,y=.1)=>W.box(s,t,y,3.2,.06,NAVY,{type:13}),light=(s,t)=>W.box(s,t,3.3,4.1,.05,tone(0x232c4e),{type:13})
  let fruit=[tone(0xd9b48a),tone(0xb8322a),tone(0x6f9a3a),tone(0xd9732c),tone(0x8a2430),tone(0xe3b83c)],turquoise=(s,t)=>W.box(s,t,.1,.85,.075,tone(0x7fd0cf),{type:13})
  let clicks=(s,t,name=true)=>{navy(s,t);light(s,t);if(name){W.text('CLICKS',(s+t)/2+.25,2.95,2.1,.42,0xf4f5f8,.09);W.disc((s+t)/2-1.15,2.95,.2,tone(0x7ab83a),.09)}}
@@ -230,9 +238,9 @@ C.cavendishFront=()=>{
  // two fat ducts that come out of the wall over the bare bay
  for(let i=0;i<3;i++){let s=291.9+i*1.35;for(let [y,b,w,h] of [[4.6,.75,1.15,.9],[4.05,.95,1.1,.62],[3.55,.72,1.05,.55]])box_('trim',f,A(s),-b,y-.4,w,h,h+.35,CREAM,8)}
  // the name, with the corner of a square in front of it
- W.text('CAVENDISH SQUARE',315.2,7.5,16.6,1.62,0x3b3f47,.34);W.text('CAVENDISH SQUARE',315.2,7.5,16.6,1.62,0x24272c,.2);for(let [a,b,y0,y1] of [[324,325.9,8.05,8.28],[325.65,325.9,6.7,8.28],[325.1,325.65,6.7,6.92],[324,324.22,7.75,8.05]])W.box(a,b,y0,y1,.34,tone(0x33373e),{from:.1})
+ W.sign('CAVENDISH SQUARE',315.2,7.45,16.4,1.4,0x3b3f47,.34);W.sign('CAVENDISH SQUARE',315.2,7.45,16.4,1.4,0x24272c,.2);for(let [a,b,y0,y1] of [[324,325.9,8.05,8.28],[325.65,325.9,6.7,8.28],[325.1,325.65,6.7,6.92],[324,324.22,7.75,8.05]])W.box(a,b,y0,y1,.34,tone(0x33373e),{from:.1})
  // the rounded house for the machines on the roof
- {let [x,z]=f.at(A(302),7);W.body(297,307.5,10.5,13.2,8,CREAM,{out:-4});turned('shell',...f.at(A(297),8),[[4,10.5],[4,13.2],[.01,13.25]],16,CREAM)}}
+ {let [x,z]=f.at(A(302),7);W.body(299.5,307.5,10.4,15.4,11,CREAM,{out:-3});turned('shell',...f.at(A(299.5),7),[[4,10.4],[4,14.9],[3.6,15.4],[.01,15.42]],18,CREAM)}}
 // and the corner towards Vineyard Road, a big window in a blue frame, on the wall `e` of the building
 C.cavendishCorner=e=>{
  let g=grid(e.x,e.z,-e.nz,e.nx),l=e.l,BLUE=tone(0x2f5fd0),INK=tone(0x24272b);level(max(gnd(e.x+e.nx,e.z+e.nz),gnd(e.x,e.z)));let Y=max(gnd(e.x+e.nx,e.z+e.nz),gnd(e.x,e.z)),p=(a,y,w,h,o,c)=>box_('trim',g,a,-o/2,y,w,h,o,c,13),w=l-1.1,q=.15

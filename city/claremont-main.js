@@ -177,9 +177,9 @@ const ROWS=[
   [244.4,1e4,{...late,floors:6,high:3.3,wall:0x4b5157,trim:0x3a3f44,kind:3,bay:2.2,frac:.92,sill:.2,head:3,top:.4,board:0x2f6d4a,slab:0x2f6d4a,shops:['Claremont Central'],
    more(k){for(let o of [1.4,2.8])k.posts(244.6,253,4,0,21,.22,.22,0x4c5359,13,o);for(let y of [5,9,13,17,20.8]){k.slab(244.4,253.4,y,.2,3,0x4c5359);k.posts(244.6,253,2.8,y-.02,.16,.16,2.9,0x4c5359)}
     if(k.on(247)){let q=k.a(247),{x,z,nx,nz}=k.e;k.part(q,3,4.6,16.4,1.7,.12,0x34393e);lettering('CLAREMONT',x+q*nz+nx*3.16,k.y0+16,z-q*nx+nz*3.16,1.4,8.8,nx,nz,0xdfe4e8,true);lettering('CENTRAL',x+q*nz+nx*3.16,k.y0+8.1,z-q*nx+nz*3.16,1.4,6.4,nx,nz,0xd8392f,true)}}}]]}],
- [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,more:connect,sides:true}], // Cavendish Connect
+ [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,bare:true,more:connect,sides:true}], // Cavendish Connect
  [366,40,{hand:'galleria',floors:4,wall:0xb9bbbb}],
- [406,40,{outline:[[415.2,12.2],[380.2,12.2],[381.6,70.7],[386.7,70.5],[387.3,92.6],[392.1,98.3],[396.5,102.3],[428.4,94.9],[431.9,88.5],[420,40.7],[419.3,16.6]],...late,floors:3,high:3.5,wall:0x6d7570,trim:0x5b635f,kind:0,top:.3,shops:false,cover:0,plan:0x7a685a,more:k=>CITY.claremont.ackermans(k),sides:true}], // Ackermans, with parking on its roof
+ [406,40,{outline:[[415.2,12.2],[380.2,12.2],[381.6,70.7],[386.7,70.5],[387.3,92.6],[392.1,98.3],[396.5,102.3],[428.4,94.9],[431.9,88.5],[420,40.7],[419.3,16.6]],...late,floors:3,high:3.5,wall:0x6d7570,trim:0x5b635f,kind:0,top:.3,shops:false,cover:0,plan:0x7a685a,bare:true,more:k=>CITY.claremont.ackermans(k),sides:true}], // Ackermans, with parking on its roof
  [464,30,{...late,floors:4,high:3.8,wall:0xd9dadb,trim:0xc6c8c9,kind:0,top:.5,board:0x24272a,slab:0x24272a,shops:['Exact','Exact','Exact','Studio 88','Studio 88','STBB','Sportscene','Sportscene','Sportscene'],
   more(k){k.all(k.first-.3,.75,2.6,BLACK);k.glass(-1e4,1e4,k.top-2.7,1.5,0x3d4a54,{bay:1.6});if(k.l>25){k.slab(441,470,k.first+3.4,1.1,.1,0x3a3d40);for(let i=0;i<4;i++)k.slab(441,470,k.first+3.5+i*.26,.05,.16,0x6a6e72);k.posts(442,492,6.4,k.first+2,4.2,.18,.4,BLACK);k.words('TO LET',456,k.first+5.6,1.3,5,0xd9642b,{back:BLACK});k.words('SPORTSCENE',444,k.first+1.4,1,6,WHITE,{back:BLACK})}
    for(let n=round(k.l/1.9),i=0;i<=n;i++){let q=(i/n-.5)*(k.l-.2);k.part(q,-1.6,k.top+.7,.18,.14,3.4,0x3a3d40)}k.part(0,1.6,k.top+.7,.2,k.l,.14,0x3a3d40);k.part(0,-1.4,k.top+.9,.06,k.l,2.4,0xc9cdcf);k.posts(-1e4,1e4,3.8,k.top+.4,.4,.14,.14,0x3a3d40,13,1.4)},sides:true}],
@@ -347,10 +347,15 @@ const TURNS=[[[[7424.9,7430.3],[7354,7455.5],[7304,7481.5],[7311,7543],[7354.5,7
 const HEDGES=[[902,918,-12.5,1],[930,952,-13,1.1],[679,702,18.8,1.9],[1184,1206,12.2,1.8],[1222,1300,11.2,2]] // s from, s to, d, height
 const BOLLARDS=[[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa],[437,447,7.2,2.6,0x55585c]] // s from, s to, d, metres apart, colour
 const PILLARS=[[1003,1041,17.8,6.3]] // white piers with little roofs, in the wall of the church
-// trees: s, d, height, width, kind (0 what grows round about, 1 fan palm, 2 bluegum, 6 slim, for the Norfolk pines)
+// trees: s, d, height, width, kind (0 what grows round about, 1 fan palm, 2 bluegum, 6 slim, for the Norfolk pines, or one of GROWN)
+const GROWN={gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a4,0xe2ef8e,0xfaf8b8,0xd2e47e]},tub:{low:.52,limbs:4,twigs:2,thick:.09,round:.9,bark:0x8d8274,leaf:[0xf0f6a8,0xdcec90]}} // sweet gums in the pavement, and saplings in tubs
+// street lamps, tall and bent over the road: s and d
+const LAMPS=[[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9]]
+// where cars stand along the kerb: s from, to, d
+const PARKING=[[347,385,-7.1],[462,493,-7.1],[595,634,-8],[457,521,8.6],[552,560,7.9]]
 const PLANE=[7.2,5.4]
 const TREES=[...[153,164,176,188,199,210].map(s=>[s,7.9,...PLANE,0]),...[139,150,161,172,184,196,207].map(s=>[s,-8.3,...PLANE,0]),[10,-9.5,7.5,8,0],[17,-9.2,7.5,8.5,0],
- [295.8,7.6,13.5,10,0],[306,7.6,14.5,11,0],[321,7.6,15.5,9.5,0],[331.5,7.6,14.5,11.5,0],[351,7.6,14,11,0],...[391.2,395.7,400.3].map(s=>[s,-6.9,3.3,1.7,0]),...[357.8,364.8].map(s=>[s,-12,2.9,1.4,0]),...[452,461,470,479,488,497].map((s,i)=>[s,-8.1,7.4+i%2,6+i%3*.4,0]),
+ [295.8,7.6,13.5,9.5,'gum'],[306,7.6,14.5,10,'gum'],[321,7.6,15.5,9.5,'gum'],[331.5,7.6,14.5,11,'gum'],[351,7.6,14,10.5,'gum'],...[391.2,395.7,400.3].map((s,i)=>[s,-6.9,3.9+i%2*.4,2,'tub']),...[357.8,364.8].map(s=>[s,-12,3.4,1.7,'tub']),...[452,461,470,479,488,497].map((s,i)=>[s,-8.1,7.4+i%2,6+i%3*.4,0]),
  ...[600,608,616,624,632].map(s=>[s,8.3,4.4,2.6,0]),[611,-10.2,7.5,7,0],[619,-10.4,8,7.6,0],[628,-10.2,7.4,6.8,0],[668,20,9,8,0],[690,21,11,9,0],[676,23,12,5,1],[697,24,11.5,5,1],[714,23,12.5,5,1],[701,28,11,5,1],[660,22,9,7,0],
  ...[[731,19],[737,22],[743,19.5],[749,24],[754,20],[757,27],[745,28]].map(([s,d],i)=>[s,d,7.4+i%3*.5,8.4,0]),[968,-12.5,13,13,2],[975,-12,14,13,2],[908,-17,8.5,6,0],[934,-17,8,6,0],[945,-18,9,7,0],
  [1048,26,17,7,0],[1057,21,8,6.5,0],[1072,20,8,6.4,0],[1076,24,24,6.5,6],[1084,28,27,7,6],[1052,30,25,6.5,6],[1097,20,12,5,1],[1110,23,9,7,0],[1128,21,11,9,0],[1143,20,12,5,1],[1150,20,11,5,1],[1165,21,10,8,0],[1216,-10.8,11,6,1],[1240,-8.6,9,6,0],[1252,-8.4,9.5,6.4,0]]
@@ -397,7 +402,6 @@ function hedge([s0,s1,d,h]){return [s0,s1,d,()=>{
  furniture.push([x,z,u,v,.55,false])}]}
 function bollard(x,z,c){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.1,1,.17,.17,1,0,seen(c),13,.3);furniture.push([x,z,x,z,.12,false])}
 function pillar(x,z){let g=gnd(x,z);level(g);let [s]=along(x,z),[u,v]=spot(s+1,0),[a,b]=spot(s,0),f=grid(x,z,u-a,v-b);box_('trim',f,0,0,-.4,.62,2.1,.62,0xf1f0ec);for(let e of [-1,1])face('trim',[at3(f,-.45,e*.45,1.65),at3(f,.45,e*.45,1.65),at3(f,.45,0,2.05),at3(f,-.45,0,2.05)],[-f.uz*e*.4,.45,f.ux*e*.4],0xe2e0da);for(let e of [-1,1])face('trim',[at3(f,e*.45,-.45,1.65),at3(f,e*.45,.45,1.65),at3(f,e*.45,0,2.05)],aside(f,e),0xe2e0da);furniture.push([x,z,x,z,.4,false])}
-function tub(x,z){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.05,1.05,1.3,1.3,1,.1,seen(0x35563d),13,.3,false);furniture.push([x,z,x,z,.75,false])}
 
 const PIECES=[[...MOSQUE.at(0,4),12,mosque],[...LYCH.at(0,1.4),5,lychgate],[...ARDERNE.at(0,0),4,arderne],[...PYRAMID,30,pyramid]]
 {let cut=(list,make,step)=>{for(let r of list){let n=max(1,Math.ceil((r[1]-r[0])/step));for(let i=0;i<n;i++){let q=[...r];q[0]=r[0]+(r[1]-r[0])*i/n;q[1]=r[0]+(r[1]-r[0])*(i+1)/n;let [s0,s1,d,fn]=make(q);PIECES.push([...spot((s0+s1)/2,d),(s1-s0)/2+1,fn])}}}
@@ -456,7 +460,11 @@ CITY.local.push((area,i,j,data)=>{
  if(data.walls)data.walls=data.walls.filter(w=>{if(inside(w[0],w[1],CHURCHYARD))return false;let [s,d,on]=near(w[0],w[1]);return !(on||s>1&&s<640&&abs(d)<95)||s>1186&&d>14})
  let clear=(x,z)=>data.B.some(b=>b.front&&inside(x,z,b[2]))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>17&&s<1185||s>1186&&abs(d)>12})
- if(first&&!(area==='claremont'&&j===13))for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d);if(mine(x,z))(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}
+ if(first&&!(area==='claremont'&&j===13)){
+  for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d).map(v=>round(v*10)/10),own=GROWN[kind];if(!mine(x,z))continue
+   if(own)CITY.growing(x,z,(X,Z)=>{let K=CITY.kit([X,Z],[1,0]);K.tree(0,0,{...own,h,w})});(data.trees??=[]).push([x,z,own?9:kind,h,w])}
+  for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),1])}
+  for(let [a,b,d] of PARKING)for(let s=a+3;s<b-2;s+=6){let [x,z]=spot(s,d),[u,v]=spot(s+(d<0?1:-1),d);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z)])}}
  if(first&&i===14&&(j===15||j===16))grove(data,mine)
 })
 
