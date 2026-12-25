@@ -182,7 +182,13 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+
+### Skids and nitro
+
+`city/car-sounds.js` makes everything the Golf does besides its engine: tyres that squeal in fast bends and under the handbrake, hard braking, nitro catching, burning and shutting off, landings, tar at speed, and gravel and grass under the wheels. There are no recordings. The sounds are worked out in the browser after the first key press, one at a time. `LOUD` at the top of the file sets how loud each one is, and the **Car** slider sets them all together with the engine.
+
+`advance` in `index.html` passes on what the tyres do (`feel`), `rideOn` passes on landings (`land`), and `draw` calls `step` once a frame. When someone else drives the Golf, it is heard from where the player stands.
 
 Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections. Wherever two lanes or turns cross, merge or swing past each other, cars go through from one side at a time and whoever has waited longest goes first, so they never drive through each other. They are only added or removed out of sight, and all cars fade in and out at the edge of the view.
 
