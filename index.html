@@ -159,6 +159,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
 <script src="city/land.js"></script>
+<script src="city/rails.js"></script>
 <script src="city/places.js"></script>
 <script>
 const T=THREE,S=new T.Scene(),cam=new T.PerspectiveCamera(59,1,.24,9500),renderer=createDisplay()
@@ -2221,7 +2222,7 @@ return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
 return (x-o.x-t*dx)**2+(z-o.z-t*dz)**2<(r+o.r)**2},camOnly)}
-function carHit(x,z,angle){return trafficHit(x,z,angle)||fixedCarHit(x,z,angle)}
+function carHit(x,z,angle){return trafficHit(x,z,angle)||CITY.trainHit?.(x,z,angle)||fixedCarHit(x,z,angle)}
 function fixedCarHit(x,z,angle){
 let c=Math.cos(angle),s=Math.sin(angle)
 return local(x,z,2.5,o=>{
@@ -5095,6 +5096,7 @@ draw()
 if(wasPaused9)toggle()
 </script>
 <script src="city/city.js"></script>
+<script src="city/trains.js"></script>
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>
