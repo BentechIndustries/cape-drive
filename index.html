@@ -2814,10 +2814,11 @@ const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f
 const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.floor(t*parkingPaint.length)]).toArray()
 // Share of the places for a parked car that are really used, everywhere on the map
 const PARKED=.45
+let vacant=[] // the other places in the first part of the map, until city/car-guards.js takes the list
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 // level: the height of the deck it stands on, with its kind
 function parked(x,z,r,lot=false,level,sort){
- if(level===undefined&&(hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2)))return
+ if(level===undefined&&(hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2))){vacant?.push([x,z,r,lot]);return}
  let kind=sort||CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  // a car in a car park whose nose or tail would stick out into the traffic of the road beside it
  if(level===undefined){
@@ -2865,7 +2866,7 @@ R.forEach(([n,w,p],id)=>{
 for(let [,rows] of PARKING){
  let bays=rows.reduce((s,q)=>s+q[3],0),full=bays>200?.16:bays>90?.38:.55
  for(let [x,z,r,n,w,d] of rows)for(let i=0;i<n;i++){
-  let X=x-i*w*cos(r),Z=z+i*w*sin(r),k=hash(X,Z+.7);if(k>full)continue
+  let X=x-i*w*cos(r),Z=z+i*w*sin(r),k=hash(X,Z+.7);if(k>full){vacant.push([X,Z,r,true]);continue}
   // a bay with a real tree in it stays empty
   if(trunkCells.at(X,Z).some(([u,v])=>Math.abs((u-X)*cos(r)-(v-Z)*sin(r))<1.15&&Math.abs((u-X)*sin(r)+(v-Z)*cos(r))<2.4))continue
   parked(X+(hash(Z,X)-.5)*.2*cos(r),Z-(hash(Z,X)-.5)*.2*sin(r),r+(hash(X+Z,5)<.8?PI:0)+(hash(X,9)-.5)*.05,true)}}
@@ -4659,7 +4660,7 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='t')CITY.guards?.tip();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};silence()}
@@ -6621,7 +6622,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -6653,6 +6654,7 @@ roadLabel(x,z,dt)
 paintControls()
 
 hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -7330,6 +7332,7 @@ addEventListener('load',async()=>{
 <script src="city/tempers.js"></script>
 <script src="city/mugging.js"></script>
 <script src="city/chasers.js"></script>
+<script src="city/car-guards.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
 <script src="city/chooser.js"></script>

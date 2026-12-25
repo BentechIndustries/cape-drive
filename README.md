@@ -52,6 +52,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | F or click | | Punch or kick |
 | Q | | Dodge |
 | R or right click | | Counter a blow as the ring meets the circle, or pull someone down from behind |
+| T | Tip the car guard beside the car | Tip the car guard next to you |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -299,6 +300,18 @@ Very rarely somebody on the street walks straight up to the player and attacks. 
 * It can be any passer-by in view. If there is nobody, as at night, someone comes from out of sight, and is gone again afterwards.
 * Hitting them does not count towards the armed response, and people nearby run instead of joining in.
 * It only happens on foot, near a street and with no other fight or armed response going on. Never in the mall or in a mission.
+
+## Car guards
+
+`city/car-guards.js` puts car guards in reflective vests where people look for parking: by shops and restaurants, on the beachfront at Camps Bay and in car parks, from 7:00 to 23:00. Streets of homes and offices have none. There are at most three at once, two on iPhones, and only on the pavement or at the edge of a car park.
+
+* **Parking:** drive by slower than about 30 km/h. The nearest guard goes to a free bay, which gets yellow corners on the road, waves you in and shows which way to steer and when to stop. The bays are places for a parked car that `PARKED` left empty, but none at a bus stop.
+* **Watching:** get out within 24 m of a guard and they look after the car until you drive off.
+* **Tipping:** T, or the green button on a touch screen, on foot next to the guard or from the car. The game has no money, so a tip costs nothing. Drive off without one and they grumble.
+* **They remember you**, place by place, in the browser (`cape-drive-guards`). Carjackers stay away while a guard you have tipped is within 40 m.
+* They never fight. Hit one and they run off, come back later and are cross with you.
+
+The eight of them are invented. `CREW` has their names, looks and own words, `SAYS` what any of them may say, and `SIGNS` the hand signals. `LIVELY` lists busy streets that `city/shops.js` leaves out, picked by hand, so a new district may need a line there. `MOST` and `APART` set how many there are.
 
 ## Who climbs after you
 

@@ -50,7 +50,7 @@ const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl
 
 // The one rule for who hits back and who runs: about half, never more than MOST at once. Others who start on somebody, such as
 // city/riders.js, ask it too.
-const willFight=h=>!!(h.guard||h.tough)||Math.random()<FIGHTS&&fighting().length<MOST
+const willFight=h=>!h.peaceful&&(!!(h.guard||h.tough)||Math.random()<FIGHTS&&fighting().length<MOST)
 function involve(h,fights,style){
  if(style)h.style=style
  if(h.brawl)return h.brawl
@@ -73,7 +73,7 @@ function alarm(x,z,defence){ // nobody steps in for a carjacker
   if(h.brawl||h.rag||h.rest||h.tough||h.shrug>clock)continue
   let d=hypot(h.x-x,h.z-z);if(d>SEEN||d>5&&clearPath(x,z,h.x,h.z,.5,true)<1)continue
   let p=Math.random()
-  if(!defence&&d<16&&p<JOINS&&fighting().length<MOST-1)involve(h,true).wait=chance(.5,1.4)
+  if(!defence&&!h.peaceful&&d<16&&p<JOINS&&fighting().length<MOST-1)involve(h,true).wait=chance(.5,1.4)
   else if(p<JOINS+RUNS||d<7)involve(h,false).wait=chance(.1,.4)+d*.03 // the nearest are off first
   else h.shrug=clock+15}}
 
