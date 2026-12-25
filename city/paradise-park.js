@@ -22,7 +22,7 @@ function playground(){ // timber climbing frame with a slide, and swings, under 
  beam(0xd9a22c,x+1.2,1.35,z,x+4,.25,z,.45);for(let i=1;i<5;i++)rail(x-.45,z+1.3,x+.45,z+1.3,[i*.28],WOOD,.05);for(let s of [-.45,.45])beam(WOOD,x+s,0,z+1.5,x+s,1.4,z+1.15,.07)
  let [u,v]=[6352,7101];for(let s of [-2.1,2.1])for(let e of [-.9,.9])beam(GREEN,u+s,0,v+e,u+s,2.4,v,.09);beam(GREEN,u-2.1,2.4,v,u+2.1,2.4,v,.09)
  for(let s of [-1,1]){for(let e of [-.22,.22])beam(0x55585a,u+s+e,2.4,v,u+s+e,.55,v,.02);box(0x22262a,u+s,.53,v,.5,.05,.2)}}
-const bench=(x,z,r)=>{box(WOOD,x,.45,z,1.7,.08,.5,0,r);box(WOOD,x-.22*sin(r),.8,z-.22*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}
+const bench=(x,z,r)=>toppling('bench',x,z,()=>{box(WOOD,x,.45,z,1.7,.08,.5,0,r);box(WOOD,x-.22*sin(r),.8,z-.22*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])})
 function riverRail(){ // the green handrail on the wall beside the path
  let c=CITY.courses.find(c=>c.kind===2),last=null
  for(let q of c.list){let e=q.nz<0?1:-1,d=(e>0?q.l:q.r)+.1,x=q.x+e*q.nx*d,z=q.z+e*q.nz*d;if(x<6353||x>6430||CITY.onBridge(q.x,q.z)){last=null;continue}

@@ -1,10 +1,10 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Landmarks of the southern suburbs, modelled by hand from aerial pictures: the cricket ground and the rugby stadium in
-// Newlands, the Sarah Baartman Hall with its steps, and Mostert's Mill.
+// Newlands, and Mostert's Mill. The university's upper campus is in city/uct.js.
 // Loaded after city/south.js. The mapped outlines of the stands and the mill are replaced when their squares arrive, so
 // the tables can be made again by tools/city.py without losing anything here.
 {
-const CONCRETE=0xb9b5aa,GRANITE=0xa39b8d,GREENROOF=0x7d9a84,CREAMWALL=0xe5dcc6
+const CONCRETE=0xb9b5aa,GREENROOF=0x7d9a84,CREAMWALL=0xe5dcc6
 const solidKind=(type=8)=>[type,.3,0,0]
 // a flat face through its corners, facing the side that `out` points to, or both sides without it
 function face(s,q,col,out,type){
@@ -87,28 +87,7 @@ function stands(){
 // what beam() and box() draw is lifted by the ground on its own, so heights are from there
 const mast=(x,z)=>{let g=0,[u,v]=[OVAL[0]-x,OVAL[1]-z],l=Math.hypot(u,v);u/=l;v/=l;beam(0xc3c7c6,x,g-1,z,x,g+44,z,.9);for(let i=0;i<6;i++){let y=g+40+i*1.25;box(0xd9dcda,x+u*.5,y,z+v*.5,6.4,.12,.3,0,Math.atan2(u,v));for(let k=0;k<6;k++)box(0xf3f1e4,x+u*.8+(k-2.5)*1.05*v,y+.45,z+v*.8-(k-2.5)*1.05*u,.8,.7,.35,.35,Math.atan2(u,v))}furniture.push([x,z,x,z,.6,false])}
 
-// ---------------------------------------------------------------- columns, steps and gables
-const column=(s,x,z,y,h,r,col)=>{let n=12;for(let i=0;i<n;i++){let a=i/n*2*Math.PI,b=(i+1)/n*2*Math.PI,m=(a+b)/2;face(s,[[x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+r*.86*Math.cos(b),y+h,z+r*.86*Math.sin(b)],[x+r*.86*Math.cos(a),y+h,z+r*.86*Math.sin(a)]],col,[Math.cos(m),0,Math.sin(m)])}
- block(s,x,z,y+h-.35,.35,r*2.5,r*2.5,1,0,C3(col));block(s,x,z,y,.3,r*2.5,r*2.5,1,0,C3(col))}
-const frame=([x,z],[u,v])=>(a,b)=>[x+a*u-b*v,z+a*v+b*u] // a out of the front, b across it
-
-// The hall above University Avenue: six columns and a gable over broad steps
-const HALL=frame([7012.2,4623.8],[.981,.195]),HX=.981,HZ=.195
-function portico(){
- let s=store('trim',...HALL(3,0)),g=gnd(...HALL(-3,0)),top=g+1.8,H=8.6,W=20,low=gnd(...HALL(14,0))
- let slab=(a0,a1,w,y0,y1,col,type)=>{let [x,z]=HALL((a0+a1)/2,0);block(s,x,z,y0,y1-y0,w,a1-a0,HX,HZ,C3(col),type,.4)}
- slab(-.5,5.6,W+3,low-1,top,GRANITE)
- for(let i=0;i<6;i++)column(s,...HALL(4.2,(i-2.5)*3.5),top,H,.62,0xe9e2d2)
- slab(-.5,5.1,W,top+H,top+H+1.5,0xe9e2d2);slab(-.5,5.4,W+.7,top+H+1.5,top+H+1.9,0xf1ebde)
- let y=top+H+1.9,P=(a,b,h)=>{let [x,z]=HALL(a,b);return [x,y+h,z]},w=W/2+.35
- face(s,[P(5,-w,0),P(5,w,0),P(5,0,3.4)],0xe9e2d2,[HX,0,HZ])
- for(let k of [-1,1]){face(s,[P(5.6,k*(w+.3),0),P(-6,k*(w+.3),0),P(-6,0,3.7),P(5.6,0,3.7)],0xb5573d,[0,1,0],9);face(s,[P(5.6,k*(w+.3),-.1),P(5.6,0,3.6),P(5.6,0,3.95),P(5.6,k*(w+.3),.25)],0xf1ebde,[HX,0,HZ])}
- let n=Math.max(8,Math.round((top-low)/.17)),run=.42;for(let i=0;i<n;i++)slab(5.6+i*run,5.6+(i+1)*run,30,low-1,top-(i+1)*(top-low)/(n+1),i%2?0xaaa396:0xb3ac9e)
- for(let i=0;i<6;i++){let q=HALL(4.2,(i-2.5)*3.5);furniture.push([...q,...q,.6,false])}
- furniture.push([...HALL(5.6,-11),...HALL(5.6,11),.2,false])}
-
 // Mostert's Mill: a white tapering tower under a thatched cap, its sails to the south-east
-const CAMPUS=[[6830,4340],[7180,4300],[7150,4560],[7110,4790],[7030,4960],[6890,4940],[6820,4760],[6900,4480]]
 const MILL=[7501.5,4007]
 function mill(){
  let [x,z]=MILL,g=gnd(x,z),s=store('shell',x,z),n=20,p=(a,r,y)=>[x+r*Math.cos(a),g+y,z+r*Math.sin(a)]
@@ -121,6 +100,12 @@ function sails(){
  beam(W,...at(0,0,-3),...at(0,0,.4),.45)
  for(let k=0;k<4;k++){let a=k*Math.PI/2+.55,d=[Math.cos(a),Math.sin(a)],e=[-d[1],d[0]],q=(r,w)=>at(d[0]*r+e[0]*w,d[1]*r+e[1]*w,.2)
   beam(W,...q(0,0),...q(6.6,0),.2);beam(W,...q(1.4,1.45),...q(6.6,1.45),.08);for(let i=0;i<=9;i++)beam(W,...q(1.4+i*.577,-.15),...q(1.4+i*.577,1.45),.07)}}
+
+// The measured ground of the university's upper campus is one smooth slope. These points, [z,x,height...] every 14 m to the
+// east, level the avenue in front of the hall and the rugby fields, and keep the slope below the steps that city/uct.js draws.
+// They stand here because the ground is made before that file is loaded.
+const GROUND=[[4458,7190,73.1,73.1,73.1,73.1,73.1,73.1],[4472,7190,73,73,73,73,73,73],[4486,7190,73,73,73,73,73,73],[4500,7190,73,73,73,73,73,73],[4514,7190,73,73,73,73,73,73],[4528,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4542,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4556,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4570,7190,72.8,72.8,72.8,72.8,72.8],[4584,6994,102.9,97.5],[4584,7190,72.8,72.8,72.8,72.8,72.8],[4598,6994,101.8,95.9,95.6,92.9,92.9,92.9],[4598,7176,72.8,72.8,72.8,72.8,72.8,72.8],[4612,6994,100.9,95.1,94.6,92.9,92.9],[4612,7120,82.7,80.5],[4612,7176,72.8,72.8,72.8,72.8,72.8,72.8],[4626,6994,99.8,94.7,91.9,92.9,92.9],[4626,7078,85],[4626,7120,82.2],[4626,7176,72.7,72.7,72.7],[4626,7232,72.7,72.7],[4640,6994,96.1,93.5,93,92.9,92.9],[4640,7078,85],[4640,7120,81.8],[4640,7176,72.7,72.7,72.7,72.7,72.7,72.7],[4654,6994,97,94.9],[4654,7036,92.9,92.9],[4654,7078,85.1],[4654,7120,81.4],[4654,7176,72.7,72.7,72.7,72.7,72.7],[4668,7022,92.9,92.9,92.9],[4668,7120,80.9],[4668,7176,72.6,72.6,72.6,72.6,72.6],[4682,7106,82.7,80.5],[4682,7162,72.6,72.6,72.6,72.6,72.6,72.6],[4696,7162,72.6,72.6,72.6,72.6,72.6,72.6],[4710,7162,72.6,72.6,72.6,72.6,72.6],[4724,7162,72.5,72.5,72.5,72.5,72.5],[4738,7162,72.5,72.5,72.5,72.5,72.5],[4752,7162,72.5,72.5,72.5,72.5,72.5],[4766,7148,72.4,72.4,72.4,72.4,72.4],[4780,7148,72.4,72.4,72.4,72.4,72.4],[4794,7148,72.4,72.4,72.4,72.4,72.4],[4808,7148,72.4,72.4,72.4,72.4]]
+CITY.heights.push(...GROUND.flatMap(([z,x,...h])=>h.map((y,i)=>[x+14*i,z,y])))
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
@@ -141,12 +126,5 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
    b.draw=mill
    let base=Array.from({length:20},(_,i)=>[MILL[0]+4*cos(i*PI/10),MILL[1]+4*sin(i*PI/10)])
    b.carWalls=base.map((q,i)=>[q,base[(i+1)%20]])}
-  clear((x,z)=>Math.hypot(x-MILL[0],z-MILL[1])<13);local(...MILL,9,sails)}
- // the upper campus is built of sand-coloured plaster under red tiles, four storeys at most along the avenue
- if(near(7010,4620,420))for(let b of data.B){let [x,z]=middle(b[2]);if(CITY.in(x,z,[CAMPUS])&&b[1]>90){b[0]=Math.min(b[0],b[1]>1500?5:4);b.paint=b.wall=[0xddd2bd,0xd3c6ae,0xe2d9c7][Math.round(x+z)%3];if(b[1]<1800)b.roof=0xb5573d}}
- let hall=data.B.find(b=>b[3]==='Sarah Baartman Hall')
- if(hall){hall.paint=hall.wall=0xe3dac8;hall.roof=0xb5573d}
- local(...HALL(4,0),24,portico)
- let steps=(x,z)=>{let u=x-7012.2,v=z-4623.8,a=u*HX+v*HZ,b=v*HX-u*HZ;return a>-1&&a<24&&Math.abs(b)<17}
- if(near(...HALL(10,0),40)){clear(steps);data.B=data.B.filter(b=>!steps(...middle(b[2])))}})
+  clear((x,z)=>Math.hypot(x-MILL[0],z-MILL[1])<13);local(...MILL,9,sails)}})
 }
