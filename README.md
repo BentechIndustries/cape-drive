@@ -16,6 +16,10 @@ The loading screen (`#waiting`) shows at the start, after fast travel to a place
 
 It is plain green until there are pictures. Put them in a folder `loading` and list them in `CITY.pictures` in `city/start.js`. It shows a different one each time. Use JPEG or WebP, 2560 by 1440, under about 600 KB, without any text. Keep the bottom third calm, because the logo, the name of the place and the bar go there. On phones only the middle third of the width is visible.
 
+An iPhone closes a page that takes too much memory and opens it again, so iPhones and iPads get a lighter version (`CITY.small`): smaller pictures, a shorter reach for the city squares, always Low when graphics are on Auto, and close up only the buildings nearby, in Sea Point and Green Point too (`CITY.later`). Other phones (`CITY.touch`) get the full version with buttons on the screen, unless a try to load it was cut short. Then that phone gets the lighter one from then on, and the start screen says how far the last try got.
+
+On every device large lists don't stay around. `Batch` holds what is put in many places (a matrix and a colour each) in typed arrays, `Packed` holds buildings the way the graphics card gets them, and `CITY.sentOnce(attribute)` and `CITY.drawnOnce(texture)` let go of numbers and canvases once the card has them. Prefer these to lists of small arrays or `Matrix4`s in anything that runs while loading.
+
 Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
 
 ## Name and look
@@ -48,6 +52,8 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | R or right click | | Catch a punch and throw, or pull someone down from behind |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
+
+On a touch screen there are buttons for driving. On foot they make way for a stick to walk with and buttons for Jump, Punch, Crouch, Dodge, Grab and Use (E). Push the stick to its edge to run, and drag anywhere else to look around. They press the keys above, so a new key needs only a line in `city/touch.js`. They are on by default on phones, and **Touch controls** in the settings switches them.
 
 The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
 
