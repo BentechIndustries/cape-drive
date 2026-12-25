@@ -79,9 +79,10 @@ function prepare(){
   const pieces=[],signs=[]
   // pieces: what shares corners belongs together
   const box=[[[0,1,0],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]]],V=new T.Vector3
-  // the ground lifts every corner of these when they are drawn, so their height is above it. The limbs of trees come without a name
+  // the ground lifts every corner of these when they are drawn, so their height is above it. A terrace with upright sides
+  // (CITY.shelves) doesn't lift them. The limbs of trees come without a name
   const shapes=()=>{for(const [g,list] of batches){if(foliageSet.has(g)||g===palmBlade)continue;if(!g.boundingBox)g.computeBoundingBox();const {min:lo,max:hi}=g.boundingBox,k=g===cube||g===airCube?1:.85
-   list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a tree';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z),V.z]})})}})}W.names.clear()}
+   list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a tree';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z)-shelfAt(V.x,V.z),V.z]})})}})}W.names.clear()}
   const gather=(label,guest)=>{shapes()
    const up=[],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},spot=new Map,list=W.quads
    list.forEach((e,i)=>{up.push(i);for(const p of e.q){const k=Math.round(p[0]*200)+','+Math.round(p[1]*200)+','+Math.round(p[2]*200),j=spot.get(k);if(j===undefined)spot.set(k,i);else up[top(i)]=top(j)}})

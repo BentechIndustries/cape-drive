@@ -3,7 +3,7 @@
 // thin wings under each road, on a single row of double columns, and low walls with a slot through them.
 // city/city.js calls CITY.freeway.deck() for every raised road that index.html marks as freeway.
 CITY.freeway=(()=>{
-const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x47474a,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
+const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x54575c,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],minus=(a,b)=>a.map((v,i)=>v-b[i]),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),up=(p,y)=>[p[0],p[1]+y,p[2]]
 // a face that looks towards m, whichever way round its corners are given
 function face(q,m,col,uv,kind=8,into='trim'){
@@ -179,16 +179,16 @@ function resurface(data,box){
 
 // ---------------------------------------------------------------- what stands there
 const free=(x,z,h=4,r=2)=>roadAt(x,z)[0]>r&&!houseAt(x,z)&&fitsUnder(x,z,h,r)
-// a long vehicle that never moves, its nose towards r. f(kit) draws it: kit.b(along, across, foot, long, wide, high, colour)
+// a long vehicle that never moves, its nose towards r. f(kit) draws it: kit.b(along, across, foot, long, wide, high, colour), and may say how far its nose is from the middle
 function vehicle(x,z,r,L,W,f){
  let d=[Math.sin(r),Math.cos(r)],e=[d[1],-d[0]],st=store('trim',x,z),g=gnd(x,z),b=(a,o,y,l,w,h,col,type=13)=>block(st,x+d[0]*a+e[0]*o,z+d[1]*a+e[1]*o,g+y,h,w,l,...d,C3(col),type,.3)
- f(b);furniture.push([x-d[0]*(L/2-W/2),z-d[1]*(L/2-W/2),x+d[0]*(L/2-W/2),z+d[1]*(L/2-W/2),W/2,false])}
+ let nose=(f(b)||L/2)-W/2;furniture.push([x-d[0]*(L/2-W/2),z-d[1]*(L/2-W/2),x+d[0]*nose,z+d[1]*nose,W/2,false])}
 const wheels=(b,list,W)=>{for(let a of list)b(a,0,-.4,.95,W-.06,1.32,0x1c1c1d)}
 const BODY=[0xe9e6dc,0xe4e0d2,0xdfe3e2],STRIPE=[0x2f6b52,0xb98a2c,0x2c5f86]
 const bus=(x,z,r)=>vehicle(x,z,r,11.8,2.5,b=>{let k=hash(x,z),c=BODY[Math.floor(k*3)];wheels(b,[-3.4,3.1],2.5);b(0,0,.38,11.8,2.46,1,c);b(0,0,1.38,11.5,2.42,.95,0x23292c);b(0,0,2.33,11.8,2.46,.55,c);b(0,0,.95,11.84,2.5,.22,STRIPE[Math.floor(hash(z,x)*3)]);b(-1.5,0,2.88,2.6,1.5,.22,0xc9cbc8)})
 const BOX=[0xa04a35,0x35618a,0x8a8d8c,0x4c7a5a,0xb7702f,0xd9d6cb],CAB=[0xe8e6df,0xe8e6df,0xb23a2c,0x2f5f8f,0xd8d6cc]
 const truck=(x,z,r)=>vehicle(x,z,r,15,2.5,b=>{let k=hash(x,z),q=hash(z,x),load=q<.38;b(-1.6,0,1.15,11.8,2.45,.24,0x4a4643);wheels(b,[-6.3,-5,-3.7],2.45);if(load)b(-1.6,0,1.4,11.7,2.44,2.55,BOX[Math.floor(k*6)],21)
- if(k<.62){let c=CAB[Math.floor(q*5)];wheels(b,[3.6,6.4],2.45);b(6.1,0,.75,2.3,2.46,2.35,c);b(6.32,0,1.75,1.9,2.5,.8,0x22282b);b(4.2,0,.8,2.6,1,.4,0x333130)}else for(let e of [-1,1])b(3,e*.8,0,.2,.2,1.2,0x55524e)})
+ if(k<.62){let c=CAB[Math.floor(q*5)];wheels(b,[3.6,6.4],2.45);b(6.1,0,.75,2.3,2.46,2.35,c);b(6.32,0,1.75,1.9,2.5,.8,0x22282b);b(4.2,0,.8,2.6,1,.4,0x333130)}else for(let e of [-1,1])b(3,e*.8,0,.2,.2,1.2,0x55524e);if(k>=.62)return 4.3}) // a trailer on its own ends there
 // a row of them side by side: n vehicles from [x, z], a step apart towards `along`, each facing `face`
 function* line([x,z],along,n,step,share=1){for(let i=0;i<n;i++){let q=[x+Math.sin(along)*i*step,z+Math.cos(along)*i*step];if(hash(q[0]*3,q[1])<share)yield q}}
 const THINGS=[] // [x, z, reach, how to draw it], drawn with the square they stand on

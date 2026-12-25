@@ -363,7 +363,7 @@ const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5
 // follows the railway from there to the warehouse. Beyond it Foundry Road goes down to the station between two fences.
 const wire=(a,b,y)=>{let L=len(a,b),n=Math.ceil(L*5),p=(i,e)=>{let m=mix(a,b,i/n),k=i*1.25+e*Math.PI;return [m[0],m[1]+.2*Math.cos(k),y+.24+.2*Math.sin(k)]};for(let i=0;i<n;i++)for(let e of [0,1])bar(0x8d9294,p(i,e),p(i+1,e),.014)} // coils of razor wire
 const run=(a,b,h,col,type=8,t=.23)=>{let n=Math.max(1,Math.ceil(len(a,b)/4));for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),m=at(...mix(p,q,.5)),A=at(...p),B=at(...q),l=len(p,q);block(store('trim',...m),...m,Math.min(gnd(...A),gnd(...B))-.4,h+.4,l+.02,t,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(col),type,.3)}stop(a,b)}
-const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[171.3,-129.4],[178.6,-116],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78],[171.6,89]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94],[100.4,-90.5]]
+const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[157.6,-117.1],[170.8,-95.7],[176.6,-83.7],[176.4,-66.9],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78],[171.6,89]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94],[100.4,-90.5]]
 const inSteps=(line,step,fn)=>line.slice(1).flatMap((b,i)=>{let a=line[i],n=Math.ceil(len(a,b)/step);return Array.from({length:n},(_,k)=>{let p=mix(a,b,k/n),q=mix(a,b,(k+1)/n);return [...mix(p,q,.5),len(p,q)/2+1,()=>fn(p,q)]})})
 const YARD=[
  [153,2,9,()=>{slab3(149.3,.3,0,2.75,.7,.5,0xeeeeea,8);slab3(147.7,.2,1.75,.72,3,.28,0xeeeeea,8);stop([149,.3],[149.6,.3],.3);fence([[149.6,.4],HUT],2.3,0x8f979b,{posts:4.6})}],
@@ -372,9 +372,9 @@ const YARD=[
  ...inSteps([[171.6,9.2],[174,23.2],[176.2,43.4],[176.4,60],[170,64]],12,(a,b)=>run(a,b,2.2,0xe6e5df)),
  // black palisade along the pavement of Foundry Road, with its gate to the car park; netting on timber posts round the lot across it
  ...inSteps([[158.6,-3.4],...FOUNDRY],9,(a,b)=>fence([a,b],1.9,0x1d2022,{posts:2.8})),[143,-61,8,()=>{fence([[146,-60.6],[144.6,-66]],2,0x1d2022,{posts:3})}],
- ...inSteps([[144.6,-66],[132.6,-110.6]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
+ ...inSteps([[144.6,-66],[131.9,-113.1]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
  ...inSteps([[125.6,-10.4],...LOT],8,(a,b)=>netting(a,b)),
- // the railway's own fence of concrete palings, between the car park and the tracks
+ // the railway's own fence of concrete palings, between the car park and the tracks, with a way through at the station
  ...inSteps(RAILWAY,12,(a,b)=>run(a,b,1.9,0xa7a59c,21,.12)),
  [136.5,-13.6,6,()=>{let [x,z]=at(136.5,-13.9);block(store('trim',x,z),x,z,-.1,2.7,6,2.4,-U[1],U[0],C3(0x1f5a2c),21,.3);stop([133.5,-13.9],[139.5,-13.9],1.2)}]] // a green container
 const netting=(a,b)=>{let L=len(a,b),[x,z]=at(...mix(a,b,.5)),[ax,az]=at(...a),[bx,bz]=at(...b);panel(store('rail',x,z),x,z,gnd(x,z)+.05,gnd(x,z)+1.5,L,-(bz-az)/L,(bx-ax)/L,C3(0x6f7a6c),NOWIN,[22,.3,0,0],1.45);for(let k of [0,.5])post(0x6d5b46,...mix(a,b,k),1.7,.13);stop(a,b)}
