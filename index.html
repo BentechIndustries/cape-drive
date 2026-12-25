@@ -336,7 +336,7 @@ const tube=new T.CylinderGeometry(.5,.5,1,10),stem=new T.CylinderGeometry(.42,.5
 materials.set(tube,metal)
 // What hangs in the air on telephone poles, wires and crossbars, carries nobody: airTube and airCube are left out of what
 // is solid on foot, and of mastPole only the sides are solid, so that nobody stands on top.
-const airTube=tube.clone(),airCube=cube.clone(),mastPole=cyl.clone();materials.set(airTube,metal);airTube.userData.air=airCube.userData.air=mastPole.userData.noTop=true
+const airTube=tube.clone(),airCube=cube.clone(),mastPole=cyl.clone();materials.set(airTube,metal);airTube.userData={air:true};airCube.userData={air:true};mastPole.userData={noTop:true} // clones share this object with the original otherwise
 // The hands can use the pole, h metres high, and hang from its crossbar: at a height, half its length, and its direction.
 // lamp: the direction of the arm of a street lamp on the same pole
 function telephonePole(x,z,r,h,bar=null,lamp=null){let e=[x,z,x,z,r,false];e.mast={r,h,bar,lamp};furniture.push(e)}
