@@ -449,7 +449,7 @@ function stone(h){
  let b=h.brawl;if(!b)return false;if(b.act==='stone')return true
  let d=hypot(h.x-person.x,h.z-person.z)
  if(!outOfReach(h)||!throwsStones(h)||clock<(b.stoneAt||0)||clock-lastStone<.7||d>17||d<1.6||legsAt(h)&&d<2.5||rocks.filter(o=>o.by).length>=2)return false
- let rock=rocks.find(o=>!o.by&&!o.fly&&!o.lie);if(!rock)return false
+ let rock=rocks.find(o=>!o.by&&!o.fly&&!(o.lie>0));if(!rock)return false
  if(!inSight(h)){b.stoneAt=clock+chance(.4,.9);if(b.slot)b.slot.at+=b.side*chance(.4,.9);return false} // from somewhere else, then
  rock.by=h;lastStone=clock;b.act='stone';b.t=0;b.arm=0;b.hand=1;b.thrown=false;return true}
 function throwing(h,dt){
