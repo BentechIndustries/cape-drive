@@ -144,7 +144,7 @@ function floors(l){
  if(l){firm(outer,holes,y);firm(outer,holes,y-SLAB)}
  let up=(kind,p,c,uv,lift=.012,cut=[])=>sheet(kind,p,cut,y+lift,c,k,uv)
  // a dark granite edge along the shopfronts
- if(l&&l<3)for(let p of loops(l))strip(p,.02,.42,(a,b,c,d)=>quad('granite',[a,b,c,d].map(q=>L(...q,y+.008)),l===1?0x4a4442:0x6f7376,[a,b,c,d].map(q=>k(...q)),[a,b,c,d],false))
+ if(l&&l<3)for(let p of loops(l))strip(p,.02,.42,(a,b,c,d)=>quad('granite',[a,b,c,d].map(q=>L(...q,y+.006)),l===1?0x4a4442:0x6f7376,[a,b,c,d].map(q=>k(...q)),[a,b,c,d],false))
  if(l===0)up('flower',ringOf(12.9),0xffffff,round32)
  if(l===1){up('court',ringOf(15.2),0xffffff,round32,.012,[WELLS.court]);up('stone',[[-84.5,-24],[-42,-24],[-42,-16],[-84.5,-16]],0xffffff,per(2.4));up('stone',[[28.5,-75.4],[37.9,-75.4],[37.9,-55],[28.5,-55]],0xffffff,per(2.4))}
  if(l===2){up('small',[[-31,-73.5],[12.6,-73.5],[12.6,-59.6],[-24,-59.6]],0xffffff,per(2.4));for(let [a,b] of [[-70,-64],[-30,-23]])up('small',[[38,a+.05],[52.1,a+.05],[52.1,b-.05],[38,b-.05]],0xffffff,per(2.4))}
@@ -164,14 +164,14 @@ function wall(l,p,q,spec,food){
  let face=(a,b,y0,y1,c,k=.88,kind='paint',t=0,hard=true)=>quad(kind,[P(a,t,y0),P(b,t,y0),P(b,t,y1),P(a,t,y1)],c,k,kind==='paint'?null:[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]],hard)
  if(Array.isArray(spec)||!spec.includes('/')||l===3){let up=l<3?Y[l+1]-.02:y+9;solid([P(0,0,top-.6),P(len,0,top-.6),P(len,0,up),P(0,0,up)]);if(spec==='slot')solid([P(0,0,y),P(len,0,y),P(len,0,top),P(0,0,top)])} // nobody gets over the top
  if(Array.isArray(spec)){let d=spec[0],[a,b]=[(p[0]+q[0])/2,(p[1]+q[1])/2],g=frame(...at(a,b),d.nx,d.nz),half=Math.min(d.w,len)/2-.1;doorway(g,0,half,-1,2.9,'day',y)
-  if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+3,0x6e2f2a,.8,'granite')
+  if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+2.9,0x6e2f2a,.8,'granite')
   face(0,len,y+2.9,top,BAND[l],.86);let [ie,is]=[a-d.ne*4.4,b-d.ns*4.4];d.in=at(ie,is);return}
  if(spec==='wall'||spec==='pier'){face(0,len,y,top,BAND[l],[.8,.8,.92,.92]);if(l&&l<3)face(0,len,y,y+(spec==='pier'?1.1:.3),l===1?0x7a3b34:0x8a6747,.85,'granite',.02,false);return}
  if(spec==='end'){ // where a bridge meets the building across the street
   face(0,len,y,top,0xf4f4f2,.9);for(let i=0;i<4;i++)quad('glow',[P(.5+i*(len-1)/4+.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+2.7),P(.5+i*(len-1)/4+.06,.03,y+2.7)],0xb9c6c8,.55,null,false);face(.4,len-.4,y+2.75,y+3.4,0x24272a,1,'paint',.04,false)
   let m=len/2;lettering('Cavendish Connect',f,m,.09,y+3.07,.5,-1,len-1);return}
  if(spec==='glass'){ // the side of a bridge: glass in black steel
-  quad('day',[P(0,0,y),P(len,0,y),P(len,0,top),P(0,0,top)],0xffffff,1,[[0,.1],[len/14,.1],[len/14,.45],[0,.45]]);let n=Math.round(len/1.7);for(let i=0;i<=n;i++)bar(P(len*i/n,.05,y),P(len*i/n,.05,top),.09,0x202326);for(let h of [.05,1.1,2.9])bar(P(0,.06,y+h),P(len,.06,y+h),h===1.1?.06:.1,0x202326);bar(P(0,.2,y+1),P(len,.2,y+1),.06,0xc8cccd);return}
+  quad('day',[P(0,0,y),P(len,0,y),P(len,0,top),P(0,0,top)],0xffffff,1,[[0,.1],[len/14,.1],[len/14,.45],[0,.45]]);let n=Math.round(len/1.7);for(let i=0;i<=n;i++)bar(P(len*i/n,.05,y),P(len*i/n,.05,top),.09,0x202326);for(let h of [.07,1.1,2.9])bar(P(0,.06,y+h),P(len,.06,y+h),h===1.1?.06:.1,0x202326);bar(P(0,.2,y+1),P(len,.2,y+1),.06,0xc8cccd);return}
  if(spec==='slot'){ // the open side of the parking deck, with a low wall and a rail of white pipe
   face(0,len,y,y+1.05,0xd2cbbd,.8);face(0,len,top-.55,top,0xcfc9bc,.75);quad('day',[P(0,-.3,y+1.05),P(len,-.3,y+1.05),P(len,-.3,top-.5),P(0,-.3,top-.5)],0xffffff,1,[[0,0],[len/16,0],[len/16,.15],[0,.15]]);bar(P(0,-.05,y+1.35),P(len,-.05,y+1.35),.08,0xeef0ef);return}
  let list=spec.split('|').map(n=>{let [name,w,d]=n.split('/');return {name,w:+w||6.5,d:+d||8.5}}),k=len/list.reduce((t,o)=>t+o.w,0),s=0
@@ -186,7 +186,7 @@ function rim(l,k){
   let a=p[i],b=p[(i+1)%p.length],len=hypot(b[0]-a[0],b[1]-a[1]);if(len<.01)continue
   let [x,z]=at(...a),[u,v]=at(...b),f=frame(x,z,u-x,v-z),P=(s,h,t=0)=>{let [a,b]=f.at(s,t);return [a,h,b]}
   let face=(y0,y1,c,t,m)=>quad('paint',[P(0,y0,t),P(len,y0,t),P(len,y1,t),P(0,y1,t)],c,m,null,true)
-  face(y-1,y-.02,0xfaf7f0,0,[.84,.84,.97,.97]);bar(P(0,y-1,0),P(len,y-1,0),.09,wood?0x8d5a38:0xb9bdc0);bar(P(0,y-.05,0),P(len,y-.05,0),.12,wood?0x8d5a38:0xc4c8ca)
+  face(y-1,y-.02,0xfaf7f0,0,[.84,.84,.97,.97]);bar(P(0,y-1,0),P(len,y-1,0),.09,wood?0x8d5a38:0xb9bdc0);bar(P(0,y-.04,0),P(len,y-.04,0),.12,wood?0x8d5a38:0xc4c8ca)
   if(wood)quad('glow',[P(0,y-.9,.03),P(len,y-.9,.03),P(len,y-.86,.03),P(0,y-.86,.03)],0xffd98f,1.1,null,false)
   // the heads and feet of the escalators stay open
   let gaps=ESCALATORS.flatMap(e=>[[e.from+1,e.top],[e.from,e.foot]].filter(([n,q])=>n===l&&Math.abs(q-a[0])<.3&&Math.abs(q-b[0])<.3&&(e.t-a[1])*(e.t-b[1])<0).map(()=>{let t=Math.abs(e.t-a[1]);return [t-1.2,t+1.2]})).sort((m,n)=>m[0]-n[0]),s=0
@@ -204,12 +204,12 @@ function column(e,s,y,top,r,kind){
  let ring=(R,Q,y0,y1,kind,colour,hard=false,k=1)=>{for(let i=0;i<n;i++){let m=(.8+.2*cos((i+.5)/n*2*PI-1))*k;quad(kind,[L(...c(i,R),y0),L(...c(i+1,R),y0),L(...c(i+1,Q),y1),L(...c(i,Q),y1)],colour,m,[[i/n,0],[(i+1)/n,0],[(i+1)/n,1],[i/n,1]],hard)}}
  ring(r+.1,r+.1,y,y+H,kind,0xffffff,true);ring(r+.1,r,y+H,y+H+.06,'paint',0x4a3226);ring(r,r,y+H+.06,top-.3,'paint',0xfaf7f0,true);ring(r,r+.42,top-.3,top,'paint',0xfaf7f0,false,.95)
  ring(r+.03,r+.03,y+2.72,y+2.77,'paint',0xb9a07a);let h=top-.95;ring(r+.34,r+.34,h,h+.07,'paint',0xc9ccca);ring(r+.34,r+.26,h+.07,h+.07,'paint',0xdfe1df);for(let i=0;i<n;i+=2)bar(L(...c(i,r+.02),h-.5),L(...c(i,r+.32),h),.03,0xb9bcba)
- for(let i=1;i<n;i+=4)quad('glow',[L(...c(i,r+.03),y+2.7),L(...c(i+1,r+.03),y+2.7),L(...c(i+1,r+.03),y+2.95),L(...c(i,r+.03),y+2.95)],0xffe0a2,1.3,null,false)}
+ for(let i=1;i<n;i+=4)quad('glow',[L(...c(i,r+.045),y+2.7),L(...c(i+1,r+.045),y+2.7),L(...c(i+1,r+.045),y+2.95),L(...c(i,r+.045),y+2.95)],0xffe0a2,1.3,null,false)}
 // square ones upstairs, clad in pale wood
 function post(e,s,y,top,w=.42){
  for(let i=0;i<4;i++){let a=[[-w,-w],[w,-w],[w,w],[-w,w]][i],b=[[-w,-w],[w,-w],[w,w],[-w,w]][(i+1)%4];quad('pale',[L(e+a[0],s+a[1],y),L(e+b[0],s+b[1],y),L(e+b[0],s+b[1],top),L(e+a[0],s+a[1],top)],0xffffff,[.86,.95,.98,.8][i],[[0,0],[1,0],[1,1],[0,1]])}}
 // on the parking deck: concrete with a yellow and black foot
-function pillar(e,s){let f=F,y=Y[3];box('concrete',f,e-.3,e+.3,s-.3,s+.3,y,DECK,0xe6e3da,{k:.86});for(let i=0;i<3;i++)box('paint',f,e-.32,e+.32,s-.32,s+.32,y+.15+i*.4,y+.35+i*.4,i%2?0x23262a:0xe9b52e,{hard:false,top:false,under:false})}
+function pillar(e,s){let f=F,y=Y[3];box('concrete',f,e-.3,e+.3,s-.3,s+.3,y,DECK,0xe6e3da,{k:.86,top:false});for(let i=0;i<3;i++)box('paint',f,e-.32,e+.32,s-.32,s+.32,y+.15+i*.4,y+.35+i*.4,i%2?0x23262a:0xe9b52e,{hard:false,top:false,under:false})}
 
 // ---------------------------------------------------------------- the parking deck
 const FOYER=ringOf(15.6,24),LOBBY=[[-3,-76],[37,-76],[37,-55],[-3,-55]],WALK=[[1,-55],[9.8,-55],[9.8,-12],[1,-12]]
@@ -229,22 +229,22 @@ function car(e,s,way,c,tall){ // standing across the lane, its nose to the east 
  quad('paint',q(.02).map(p=>p),0x2a2a29,.8,null,false)}
 function parking(){
  let y=Y[3],line=(e0,e1,s0,s1,c=0xf2f0e6)=>quad('paint',[L(e0,s0,y+.012),L(e1,s0,y+.012),L(e1,s1,y+.012),L(e0,s1,y+.012)],c,.82,null,false),out=PLAN[3].outer
- let fits=(e,s,pad)=>inPoly(out,e,s)&&toLine(out,e,s)>pad&&!indoors(e,s,pad),n=0
+ let fits=(e,s,pad)=>inPoly(out,e,s)&&toLine(out,e,s)>pad&&!indoors(e,s,pad),n=0,stood=new Set()
  // lanes run north and south, 6.4 m wide, with bays of 2.5 by 5 m on both sides
  for(let mid=-84.5;mid<36;mid+=16.4){
   for(let m of [-1,1]){let e0=mid+m*3.2,e1=mid+m*8.2
    for(let s=-93;s<100;s+=2.5){let all=[[e0,s],[e1,s],[e0,s+2.5],[e1,s+2.5]].every(p=>fits(...p,.35));if(!all)continue
     line(Math.min(e0,e1),Math.max(e0,e1),s-.05,s+.05);line(Math.min(e0,e1),Math.max(e0,e1),s+2.45,s+2.55)
-    if(Math.round((s+93)/2.5)%3===0)pillar(e1,s)
+    if(Math.round((s+93)/2.5)%3===0&&!stood.has(e1.toFixed(1)+s)){stood.add(e1.toFixed(1)+s);pillar(e1,s)} // lanes back to back share theirs
     if(n<150&&hash(e0,s)<.46-.1*(Math.abs(s)>60)){n++;let c=COATS[Math.floor(hash(s,e1)*COATS.length)],f=hash(e1,s)<.5?1:-1;car((e0+e1)/2+m*.15,s+1.25,m*(hash(s,3)<.8?1:-1),c,hash(s,e0)<.4)}}}
   // arrows and lamps along the lane
-  for(let s=-88;s<96;s+=5){if(!fits(mid,s,.6))continue;quad('glow',[L(mid-1.9-.08,s-.75,DECK-.12),L(mid-1.9+.08,s-.75,DECK-.12),L(mid-1.9+.08,s+.75,DECK-.12),L(mid-1.9-.08,s+.75,DECK-.12)],0xf4f8ff,1.5,null,false);box('paint',F,mid-2.05,mid-1.75,s-.8,s+.8,DECK-.11,DECK,0xe8eaea,{hard:false,under:false})
+  for(let s=-88;s<96;s+=5){if(!fits(mid,s,.6))continue;quad('glow',[L(mid-1.9-.08,s-.75,DECK-.12),L(mid-1.9+.08,s-.75,DECK-.12),L(mid-1.9+.08,s+.75,DECK-.12),L(mid-1.9-.08,s+.75,DECK-.12)],0xf4f8ff,1.5,null,false);box('paint',F,mid-2.05,mid-1.75,s-.8,s+.8,DECK-.11,DECK,0xe8eaea,{hard:false,top:false,under:false})
    if(Math.round((s+88)/5)%5===2){line(mid-.07,mid+.07,s-1,s+.7);quad('paint',[L(mid-.4,s+.7,y+.012),L(mid+.4,s+.7,y+.012),L(mid,s+1.6,y+.012),L(mid,s+1.6,y+.012)],0xf2f0e6,.82,null,false)}}
   // beams across under the ceiling
   for(let s=-90;s<98;s+=7.5)if(fits(mid,s,.4)&&fits(mid-5,s,.4)&&fits(mid+5,s,.4))box('paint',F,mid-8.2,mid+8.2,s-.2,s+.2,DECK-.35,DECK,0xd3d1ca,{hard:false,top:false,k:.8})}
  // the way in and out for people: glass walls round the foyer over the round court, the cinema's lobby and the walk between them
  let pane=(a,b,open)=>{let [x,z]=at(...a),[u,v]=at(...b),f=frame(x,z,u-x,v-z),len=hypot(u-x,v-z),P=(s,h)=>{let [a,b]=f.at(s,0);return [a,h,b]},n=Math.max(1,Math.round(len/1.6))
-  if(!open){quad('glass',[P(0,y+.1),P(len,y+.1),P(len,DECK),P(0,DECK)],0xcfe0e2,1.1,null,true);bar(P(0,y+.06),P(len,y+.06),.12,0x9da3a6);bar(P(0,y+1.05),P(len,y+1.05),.05,0xb8bcbe)}
+  if(!open){quad('glass',[P(0,y+.1),P(len,y+.1),P(len,DECK),P(0,DECK)],0xcfe0e2,1.1,null,true);bar(P(0,y+.08),P(len,y+.08),.12,0x9da3a6);bar(P(0,y+1.05),P(len,y+1.05),.05,0xb8bcbe)}
   bar(P(0,y+2.6),P(len,y+2.6),.1,0x9da3a6);for(let i=0;i<=n;i++)if(!open||i===0||i===n)bar(P(len*i/n,y),P(len*i/n,DECK),.09,0x9da3a6)}
  let R=FOYER,gap=i=>{let e=(R[i][0]+R[(i+1)%24][0])/2,s=(R[i][1]+R[(i+1)%24][1])/2;return e>.6&&e<10.2&&s<0?2:Math.abs(s)<4.2&&e<0||Math.abs(e-MID[0])<2.3&&s>0?1:0}
  for(let i=0;i<24;i++)if(gap(i)<2)pane(R[i],R[(i+1)%24],gap(i))
@@ -275,7 +275,7 @@ function lamp(e,s,y){let [x,z]=at(e,s),jar=(u,v,b,r,h)=>{let [X,Z]=at(u,v);drum(
  drum('paint',x,z,y,y+.35,.2,0x9aa1a4,1,10,.16,true);drum('paint',x,z,y+.35,y+1.7,.13,0xa9692f,1,10);drum('paint',x,z,y+1.7,y+1.9,.15,0x9aa1a4,1,10);drum('paint',x,z,y+1.9,y+3,.13,0xa9692f,1,10)
  for(let i=0;i<5;i++){let a=i*2*PI/5,u=e+.46*cos(a),v=s+.46*sin(a);bar(L(e,s,y+2.45),L(u,v,y+2.82),.035,0x8d9497);jar(u,v,y+2.86,.17,.42)}jar(e,s,y+3.02,.22,.55)}
 // bamboo in a steel bucket
-function bamboo(e,s,y,h=2.6){let [x,z]=at(e,s);drum('paint',x,z,y,y+.7,.3,0xb4babd,1,12,.38,true);drum('paint',x,z,y+.69,y+.7,.36,0x4a3a2c,1,12,.36)
+function bamboo(e,s,y,h=2.6){let [x,z]=at(e,s);drum('paint',x,z,y,y+.7,.3,0xb4babd,1,12,.38,true);drum('paint',x,z,y+.69,y+.715,.36,0x4a3a2c,1,12,.36)
  for(let i=0;i<9;i++){let a=i*2.4,r=.05+.2*Math.sqrt(i/9),X=x+r*cos(a),Z=z+r*sin(a),lean=[.12*cos(a),.12*sin(a)],t=h*(.75+.25*hash(i,e));bar([X,y+.6,Z],[X+lean[0],y+t,Z+lean[1]],.03,0x8a9a4e)
   for(let j=0;j<9;j++){let q=.45+.55*j/9,b=hash(i,j+s)*7,c=[X+lean[0]*q,y+t*q,Z+lean[1]*q],l=.34,w=.035;quad('paint',[c,[c[0]+l*.5*cos(b)-w*sin(b),c[1]+.05,c[2]+l*.5*sin(b)+w*cos(b)],[c[0]+l*cos(b),c[1]-.12,c[2]+l*sin(b)],[c[0]+l*.5*cos(b)+w*sin(b),c[1]+.03,c[2]+l*.5*sin(b)-w*cos(b)]],[0x5f8a3c,0x79a24b,0x4d7432][(i+j)%3],.75+.25*q,null,false)}}}
 // a stall in the middle of a corridor: a dark counter with wooden panels and glass cases on it

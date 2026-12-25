@@ -289,7 +289,7 @@ function hall(){
  // the walls go on up behind the floors above, so that nobody can climb over them under the ceiling
  for(let [a,b,c,d,n] of [[a0-.06,1.95,a0-.06,back+.06,o.u],[a1+.06,1.95,a1+.06,back+.06,o.u],[a0-.06,back+.06,a1+.06,back+.06,o.n]])both('shell',[q(a,b,top-.4),q(c,d,top-.4),q(c,d,EAVE-.1),q(a,b,EAVE-.1)],n,0x3a3b3b)
  // the low wall along the street, open where the ramp comes in, and the edge of the floor above
- let rail=(a,c)=>{slab(o,a,c,-.2,0,DECK-.2,DECK+1.1,PLASTER,'shell');wall({...o,n:in_},a,c,floor,DECK+1.1,LOWER,-.2);beam('trim',o.pt(a,-.1,DECK+1.42),o.pt(c,-.1,DECK+1.42),.05,0xc9cccd)};rail(gate,a1);wall(o,0,gate,DECK-.75,floor,PLASTER);wall(o,0,a1,top,DECK+STOREY,PLASTER);wall(o,0,a0,floor,top,PLASTER)
+ let rail=(a,c)=>{slab(o,a,c,-.2,0,DECK,DECK+1.1,PLASTER,'shell');wall({...o,n:in_},a,c,floor,DECK+1.1,LOWER,-.2);beam('trim',o.pt(a,-.1,DECK+1.42),o.pt(c,-.1,DECK+1.42),.05,0xc9cccd)};rail(gate,a1);wall(o,0,gate,DECK,floor,PLASTER);wall(o,0,a1,top,DECK+STOREY,PLASTER);wall(o,0,a0,floor,top,PLASTER)
  // beams and lamps under the ceiling, and a red pipe along the aisles
  for(let i=0;i<6;i++){let a=9.7+i*7.8;for(let [b,d] of [[.2,16.5],[16.5,back]])for(let k of [-1,1])face('trim',[q(a+k*.2,b,top-.35),q(a+k*.2,d,top-.35),q(a+k*.2,d,top),q(a+k*.2,b,top)],o.u.map(v=>v*k),0x98958b);up(a-.2,a+.2,.2,back,top-.35,0x8f8c83,'trim',8,-1)}
  for(let b of [8.2,24.6]){for(let i=0;i<6;i++){let a=5.5+i*8;beam('trim',q(a,b,top-.12),q(a+1.6,b,top-.12),.16,0xfffbe8,.1)}beam('trim',q(a0,b+1.6,top-.45),q(a1,b+1.6,top-.45),.1,0xb23a2e)}
