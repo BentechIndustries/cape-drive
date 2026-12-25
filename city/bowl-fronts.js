@@ -174,6 +174,59 @@ const MALL=[
  [194,1,{...plain,floors:9,high:3.6,wall:0xd4ccbc,trim:0xe3dccd,bay:2.9,frac:.46,kind:4,board:0x23405c,slab:0xd6cfc0,cover:1,shops:['Curios','Jewellers']}],
  [340,1,{...plain,floors:9,high:3.4,wall:0xe4e4e0,trim:0x4a5866,bay:2.6,frac:.62,ribs:0x55636f,board:0xd9dad8,slab:0xe9e9e6,cover:1,shops:['College','Bookshop']}]]
 
+// Loop Street, counted from Buitensingel: from above Wale Street to below Strand Street
+const LOOP=[
+ // the left-hand side of someone who walks towards the harbour
+ [605,-1,{...old,floors:2,high:4.2,wall:0xa3262b,trim:0xefe6d8,frac:.4,stoep:iron(0xe9e2d4,{lower:0x1f1c1c}),board:0x241c1b,shops:['Sports Bar','Big Screens']}],
+ [621,-1,{...late,floors:2,high:4,wall:0x7f8a80,trim:0xb5bbb4,kind:3,frac:.9,board:0x3f8a4a,shops:['Superette']}],
+ [638,-1,{...plain,look:'deco',floors:8,high:3.4,wall:0xe9e8e4,trim:0xf4f3ef,bay:2.9,frac:.42,board:0x2b2d30,slab:0xd9d7d0,cover:1,shops:['Coffee Bar','Printing & Copy']}],
+ [653,-1,{...old,look:'manor',floors:4,high:3.8,wall:0x9b9a98,trim:0xefeeea,bay:3.4,frac:.4,crown:[[.5,5,2,'round']],shops:false}],
+ [704,-1,{...late,floors:11,high:3.5,wall:0xd9b98a,trim:0x4fb3b8,kind:3,bay:3,frac:.94,sill:.6,head:3,fins:0x4fb3b8,board:0x2467a8,slab:0xd6d8d8,cover:1,shops:false}], // the province's tall offices
+ [753,-1,{...old,floors:4,high:3.9,wall:0xd9ccb2,trim:0xefe6d2,bay:3.1,frac:.4,board:0xe8e3d8,slab:0x9b2140,cover:1,shops:['Poke','Studio House']}],
+ [771,-1,{...old,floors:3,high:3.6,wall:0x6f6552,trim:0xf0ece0,bay:3,frac:.5,kind:4,shops:false,crown:[[.5,10,3.2,'point']]}],
+ [788,-1,{...plain,look:'deco',floors:8,wall:0xcf7a55,trim:0xe7c9ae,bay:2.7,frac:.46,board:0x8d3a2c,slab:0x7a3026,cover:1,shops:['Kitchen & Bar','Coffee Bar']}],
+ [814,-1,{...late,floors:7,high:3.4,wall:0x1f4d4a,trim:0x2f6a64,bay:1.7,frac:.7,sill:.2,head:3,fins:0x1b4643,board:0x16312f,slab:0x2a655f,cover:1,shops:['All Day Hope']}],
+ [831,-1,{...plain,floors:4,high:3.5,wall:0xdedfdd,bay:2.8,frac:.66,board:0x55585c,shops:['Office Suites']}],
+ [847,-1,{...old,floors:2,high:4.4,wall:0xb99a4e,trim:0xf0e9d6,frac:.36,shops:false}],
+ [863,-1,{...old,floors:2,high:4.3,wall:0x7a2036,trim:0xf0ebe2,board:0x64182b,shops:['Bistro','Wine Bar'],crown:[[.85,6,2.4,'point']]}],
+ [892,-1,{...old,floors:2,high:4.4,wall:0xc4714f,trim:0xe3c3a8,stoep:deck(0x3a2d2a,{column:'slim',rail:'bars'}),board:0x20362f,shops:['Art Gallery']}],
+ [913,-1,{...old,look:'deco',floors:4,high:3.7,wall:0xa49a88,trim:0x857b6b,bay:3.6,frac:.6,kind:4,board:0xb3282d,shops:['Motor Repairs','Car Service']}],
+ [934,-1,{...old,floors:6,high:3.5,wall:0xaaa79f,trim:0xc9c6bd,bay:3,frac:.52,board:0x3b3d40,shops:['Office Suites'],crown:[[.75,7,3,'point']]}],
+ [966,-1,{...late,look:'deco',floors:5,high:3.7,wall:0xd9cdb6,trim:0xe6dcc8,kind:3,bay:4,frac:.94,sill:1.1,head:2.8,board:0xe4e5e5,shops:['Car Dealer','Car Service']}],
+ [982,-1,{...plain,floors:5,wall:0xb3b4b2,shops:false}],
+ [994,-1,{...late,floors:11,high:3.3,wall:0xe3e2de,trim:0x4a4c4e,kind:4,bay:1.4,frac:.7,sill:.3,head:2.9,board:0x1f7f86,slab:0xe9e6de,cover:1,shops:['Bank']}],
+ [1055,-1,{...late,floors:9,high:3.5,wall:0x3a3b3e,trim:0x3a3b3e,kind:3,bay:3,frac:.96,sill:1.3,head:2.7,board:0x25262a,shops:['Shared Offices','Coffee Bar']}],
+ [1089,-1,{...old,floors:2,high:4.1,wall:0xf0efeb,trim:0x2f2c29,bay:3.2,frac:.42,shops:false}],
+ [1164,-1,{...old,floors:2,high:4.6,wall:0xc9c5cb,trim:0xe3e0e3,stoep:deck(0xb7b3ba,{column:'round',floors:2,rail:'solid'}),board:0x2d2a2c,shops:['Sports Bar','Restaurant']}],
+ // and the right-hand side
+ [606,1,{...old,floors:2,high:4.2,wall:0xe4e2dc,board:0x3c3e40,shops:['Superette']}],
+ [635,1,{...late,floors:15,high:3.2,wall:0x7d4a38,trim:0x26282b,bay:2.6,frac:.5,kind:1,board:0x26282b,shops:['Office Suites']}],
+ [646,1,{...late,floors:4,high:3.6,wall:0x2a2c31,trim:0x3a3d43,bay:3.4,frac:.7,board:0x8d9488,shops:['Night Club']}],
+ [656,1,{...old,floors:2,high:4.6,wall:0xc67f6a,trim:0xf5f0ea,bay:3,frac:.42,shops:false}],
+ [680,1,{...late,floors:2,high:4,wall:0xe6e6e3,trim:0xf2f2f0,kind:3,bay:3.4,frac:.8,board:0x2a2c2e,shops:['Coffee Bar']}],
+ [691,1,{...old,floors:3,high:3.8,wall:0xe9e7e1,board:0x2b2d30,shops:['Phone Fix']}],
+ [709,1,{...old,floors:2,high:4.4,wall:0x8fb2d9,trim:0xe9eef4,frac:.36,board:0xb5232b,shops:['Phone Fix','Superette']}],
+ [726,1,{...old,floors:3,high:3.6,wall:0xd9d9d8,trim:0x4a4d52,bay:2.8,frac:.36,board:0x3b3d42,shops:['Bistro'],crown:[[.5,16,3.4,'point']]}],
+ [754,1,{...late,floors:15,high:3.1,wall:0x35507d,trim:0x46638f,kind:3,bay:2.2,frac:.94,sill:.2,head:2.9,brick:false,board:0x3a3b3d,slab:0xe9e4d6,cover:1,shops:['Restaurant','Coffee Bar']}],
+ [780,1,{...plain,look:'deco',floors:10,wall:0xeeece6,trim:0xf5f3ee,bay:3.6,frac:.24,board:0x3a3834,slab:0x8b8375,cover:1,shops:['Kitchen & Bar','Tapas','Coffee Bar']}],
+ [814,1,{...old,floors:2,high:4.4,wall:0xd6ba84,trim:0x8a3a28,frac:.36,board:0x8a3a28,shops:['Cadiz Taverna','Take Aways']}],
+ [823,1,{...old,floors:3,wall:0xc58a8e,trim:0xe3c4c2,board:0x5f8fb5,shops:['Mother City Barbers']}],
+ [833,1,{...old,floors:4,high:3.5,wall:0x3a3d42,trim:0x5a5e64,bay:2.6,frac:.5,board:0x1f2123,slab:0x1f2123,cover:1,shops:['Restaurant','Wine Bar']}],
+ [846,1,{...plain,floors:11,wall:0xe9e9e6,bay:2.4,frac:.6,board:0x2b2d30,slab:0xdcdad3,cover:1,shops:['Office Suites']}],
+ [857,1,{...old,look:'manor',floors:2,high:5,wall:0xf0efeb,trim:0xf8f7f3,bay:4,frac:.56,board:0x1c1d1f,slab:0x1c1d1f,cover:1,shops:['Ebony'],crown:[[.5,7,2.6,'round']]}],
+ [867,1,{...late,floors:2,high:4.1,wall:0xeeedea,trim:0xeeedea,bay:3.4,frac:.6,board:0x2b2421,slab:0x4a352c,cover:1,shops:['Coffee Bar']}],
+ [892,1,{...old,floors:4,high:3.8,wall:0x8fa364,trim:0xe9e2c4,bay:2.8,frac:.38,board:0x3a4530,shops:['Curios','Cafe on Long'],crown:[[.5,6,3,'round']]}],
+ [914,1,{...plain,floors:5,wall:0xe9ebee,trim:0x3f63a0,bay:2.7,frac:.46,board:0x26282b,slab:0x2f3134,cover:1,shops:['Coffee Bar','Merchant Place']}],
+ [935,1,{...plain,look:'deco',floors:7,wall:0xe9e8e3,bay:3,frac:.4,board:0x8e2f5a,slab:0xdedcd5,cover:1,shops:['Hotel']}],
+ [966,1,{...old,look:'deco',floors:5,high:4,wall:0xd2c5b0,trim:0xe4dac8,bay:4.2,frac:.7,kind:4,board:0x2f4a42,shops:['Car Service','Car Service']}],
+ [981,1,{...old,floors:5,high:3.9,wall:0x9a9e9c,trim:0xc6c9c6,frac:.6,kind:4,board:0x2f4a42,shops:['Car Service'],crown:[[.5,7,3,'round']]}],
+ [995,1,{...old,look:'deco',floors:4,high:4.2,wall:0xd8ccb6,trim:0xe9e0cf,bay:4,frac:.62,kind:4,board:0x3b3a37,shops:['Design Studio']}],
+ [1053,1,{...late,floors:18,high:3,wall:0xe4e4e4,trim:0x8d9298,kind:3,bay:2.8,frac:.9,sill:.9,head:2.7,board:0x1e1f21,slab:0x232426,cover:1,shops:['Grand Hotel','Fast Food','Coffee Bar']}],
+ [1144,1,{...old,floors:3,high:4,wall:0xb9b3bd,trim:0xe9e5ea,stoep:iron(0xe9e6e0,{floors:1}),board:0x2b2d30,shops:['Night Club']}],
+ [1158,1,{...old,floors:3,high:4,wall:0xc3bdc6,trim:0xefecef,stoep:iron(0xe9e6e0,{floors:1}),board:0x2b2d30,shops:['Kitchen & Bar'],crown:[[.5,6,2.4,'round']]}],
+ [1171,1,{...old,floors:3,high:4,wall:0xe6e1d4,trim:0xf4f1e8,stoep:iron(0xe9e6e0,{floors:1}),board:0x3c4a3a,shops:['Restaurant'],dome:[.9,1.6,2.6,0xe6e1d4,0x6a6f72]}],
+]
+
 // kerb: half the width of the road in life. The map has it narrower, because its outlines take the verandas in, and
 // front: where the walls really stand behind them.
 // fixed: the map has the road and the walls right, and only the brick pavement is laid. lane: the width that traffic
@@ -182,6 +235,7 @@ const MALLNAME="Saint George's Mall"
 const STREETS=[{name:'Long Street',parked:[372,1255],from:336,to:1262,kerb:5.3,front:8.7,rows:LONG},
  {name:'Adderley Street',nth:0,fixed:true,from:1,to:383,kerb:5,front:8,lane:7.4,brick:[-14,-5],rows:ADDERLEY},
  {name:'Adderley Street',nth:1,fixed:true,from:318,to:712,kerb:5,front:11,lane:7.4,brick:[-15,-5],rows:HEAD},
+ {name:'Loop Street',fixed:true,parked:[596,1180],lines:[-1.25,1.25],from:590,to:1180,kerb:5,front:8.7,rows:LOOP},
  {name:MALLNAME,nth:1,path:true,fixed:true,from:0,to:412,kerb:5,front:10,brick:[-12,12],rows:MALL}]
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
@@ -364,7 +418,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let own=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
  for(let st of STREETS)if(st.parked&&st.spot)bays(st,data,own)
  if(mall.spot)furnish(data,own)})
-// the line down the middle of a street, parking bays along both kerbs, and the cars that stand in most of them
+// the line down the middle of a street, or the lines between the lanes of a one-way one, parking bays along both kerbs, and the cars that stand in most of them
 function bays(st,data,own){
  let {R}=CITY.areas.find(a=>a.name==='bowl'),[from,to]=st.parked,cross=[],D=st.kerb-1.1,L=6
  for(let q of R)if(q[0]!==st.name&&q[2].some(([x,z])=>x>st.box[0]&&x<st.box[2]&&z>st.box[1]&&z<st.box[3]))for(let i=1;i<q[2].length;i++){
@@ -374,7 +428,7 @@ function bays(st,data,own){
  // what the map has along the kerbs gives way
  let mine=([x,z])=>{let [s,d]=st.along(x,z);return st.near?.(x,z)&&s>from&&s<to&&Math.abs(d)<st.kerb+.5};data.cars=data.cars.filter(q=>!mine(q));data.marks=data.marks.filter(q=>!mine(q)||!clear(st.along(q[0],q[1])[0],9))
  for(let s=from,i=0;s<to;s+=L,i++){let r=turn(s)
-  if(clear(s,8)&&i%3!==2)line(s,0,r,3,.12)
+  if(clear(s,8)&&i%3!==2)for(let d of st.lines||[0])line(s,d,r,3,.12)
   if(!clear(s,13))continue
   for(let k of [-1,1]){line(s-L/2,k*(D-1.05),r,1.1,.1);line(s-L/2,k*(D-.75),r+Math.PI/2,.7,.1)
    let [x,z]=st.spot(s,k*D);if(own(x,z))data.cars.push([x,z,k>0?r:r+Math.PI])}}}
