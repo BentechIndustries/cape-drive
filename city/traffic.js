@@ -401,7 +401,7 @@ function demand(route){
 let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<(files(l)?7:13))||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
- let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n)
+ let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n,s)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.due=CITY.buses.due();o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
  let i=l.cars.findIndex(q=>q.s>s);if(files(l)&&kind!=='bus'){pickFile(o,[o,...i<0?[]:[l.cars[i]]],0,0);o.aside=aside9(o);moved9(o,o.aside)}
