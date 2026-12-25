@@ -395,7 +395,8 @@ function driveCity(dt,x,z){
   if(job.next().done)job=null}
  if(fresh){fresh=false;balance(x,z,true)}
  else if((balanced+=dt)>.2){balanced=0;findJams();balance(x,z)}
- let stuck=vehicles.find(o=>o.wait>20&&!o.seen&&hypot(o.x-x,o.z-z)>60);if(stuck)remove(stuck)
+ // With the player on a bus that is stuck, those it is stuck with go too, sooner if they are out of view.
+ let held=onfoot.carrier?.wait||0,stuck=vehicles.find(o=>o.wait>20&&o!==onfoot.carrier&&(!o.seen||held>45)&&hypot(o.x-x,o.z-z)>(held>25?6:60));if(stuck)remove(stuck)
  let gone=[]
  for(let o of [...vehicles]){
  let route=o.on,cars=route.cars,at=cars.indexOf(o),L=FLEET[o.kind].half[1],q=locate9(route,o.s),gap=1e3,room=1e3,slow=Math.min(q.v,route.speed)*o.pace
@@ -411,9 +412,11 @@ function driveCity(dt,x,z){
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
  let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
  // with the player on it, it stops short of the edge of the map and of where cars leave it
- if(ridden){
-  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)gap=Math.min(gap,Math.max(0,d+o.path[i].total-35))
-  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){gap=Math.min(gap,Math.max(0,d-5));break}}}
+ let end=1e3;if(ridden){
+  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)end=Math.min(end,Math.max(0,d+o.path[i].total-35))
+  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){end=Math.min(end,Math.max(0,d-5));break}}
+  gap=Math.min(gap,end)}
+ o.edge=end<3
  // nor does it brake for someone who is coming down on it from above
  let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
