@@ -894,4 +894,50 @@ blocks.mazda={plan:PLAN,draw(){
  roof(W,9.6,31,12);roof(U,-5,36.6,8.4);{let V=between(R(0,21.1),R(36.6,21.1),R(18,26),Y);roof(V,-1.3,36.9,9.5)}lift(W,9.3,19.6,7);lift(U,26.5,36.85,7.6)
  // ---- the sides nobody passes: rows of windows towards the lane and the railway
  {let E=between(R(36.3,7.4),R(36.3,15.2),R(20,12),Y),V=between(R(-1,30.3),R(36.6,30.3),R(18,26),Y),G=between(R(36.6,21.1),R(36.6,30.3),R(18,26),Y);for(let [y0,y1] of GLASS){window_(E,7,1.2,y0,y1);for(let s of [2,5.6,10,14,18.5,22.5,27,31,35.4])window_(V,s,1.36,y0,y1);for(let s of [2.4,6.8])window_(G,s,1.36,y0,y1)}}}}}
+
+const step=(a,b,d,fn)=>{let n=max(1,round((b-a)/d));for(let i=0;i<=n;i++)fn(a+(b-a)*i/n)} // something every d metres or so, at both ends too
+// ================================================================ Arderne Gardens, s 1036 to 1177 on the mountain side
+// The keeper's cottage: coral walls, a slate roof that flattens out towards its eaves with a pale ventilator on top, and a porch towards the road
+// whose orange doors are only breast high. It stands 14 degrees askew. Below that: what stands along the fence of the gardens
+{const PLAN=[[1054.6,23.55],[1056.27,30.24],[1049.87,31.84],[1048.2,25.15]]
+blocks.cottage={plan:PLAN,draw(){
+ let [x,z]=C.spot(...PLAN[3]),[u,v]=C.spot(...PLAN[0]),f=grid((x+u)/2,(z+v)/2,u-x,v-z),A=3.3,B=6.9,E=2.58,Y=highest(f,[-A,-.6],[0,-.6],[A,-.6]),CORAL=tone(0xc4705a),DEEP=tone(0x85443a),WHITE=tone(0xd8d6ce),ORANGE=tone(0xcf7a3c),SLATE=tone(0x6c6858),PALE=tone(0xb9bda4)
+ level(Y);mass(f,-A,A,1.7,B,-1.5,E,CORAL,{top:null});mass(f,1.12,A,0,1.7,-1.5,E,CORAL,{top:null,sides:[0,2,3]});box_('trim',f,(1.12-A)/2,.85,-1.5,A+1.12,1.54,1.7,0x8c877e);box_('trim',f,(1.12-A)/2,1.68,.04,A+1.1,E-.04,.06,DEEP);box_('trim',f,(1.12-A)/2,.8,E-.08,A+1.12,.06,1.8,WHITE)
+ let W=wallOn(f,A*2,a=>a,Y),S=between(C.spot(...PLAN[0]),C.spot(...PLAN[1]),C.spot(1051,28),Y)
+ for(let [Q,s,w] of [[W,2.2,.66],[S,2.14,.5],[S,3.24,.5],[S,4.32,.5]]){Q.pane(s,1.72,w,.42,{nx:3,ny:2,rim:.04});Q.box(s-w/2-.1,s+w/2+.1,1.58,1.7,.07,WHITE)}
+ // three columns with broad white heads under a beam, rafters on top of it, and the doors between them
+ for(let a of [.9,-.94,-2.78]){box_('trim',f,a,.24,-.6,.44,2.22,.44,CORAL);box_('trim',f,a,.24,1.62,.5,.36,.5,WHITE);box_('trim',f,a,.24,1.98,.66,.12,.6,WHITE);let [X,Z]=f.at(a,.24);furniture.push([X,Z,X,Z,.24,false])}
+ box_('trim',f,-.98,.24,2.1,4.7,.2,.34,WHITE);step(-3.2,1.25,.34,a=>box_('trim',f,a,0,2.3,.1,.13,1.1,WHITE))
+ for(let [a,b] of [[-.72,.68],[-2.56,-1.16]]){let top=Array.from({length:13},(_,i)=>{let t=i/12;return [b+(a-b)*t,1.14+.42*sin(PI*t)]});W.shape([[a,.08],[b,.08],...top],ORANGE,-.16);stroke(W,top,.08,WHITE,-.15);for(let i=1;i<6;i++){let s=a+(b-a)*i/6;W.box(s-.01,s+.01,.08,1.2+.3*sin(PI*i/6),-.15,0x8f431f,{from:-.17})}W.box(a,b,.62,.72,-.14,0xa9521f,{from:-.17})
+  let [X,Z]=f.at(a,.2),[U,V]=f.at(b,.2);furniture.push([X,Z,U,V,.08,false])}
+ // the roof: rings of its outline, each further in and higher up
+ let ring=([t,y])=>[[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>at3(f,i*(A+.62-t*(A+.62-.86)),B/2+j*(B/2+.62-t*(B/2+.62-.86)),y)),R=[[0,E+.06],[.3,3.16],[.56,3.92],[.79,4.8],[1,5.72]].map(ring),IN=at3(f,0,B/2,0)
+ for(let i=0;i<4;i++)for(let k=0;k<4;k++){let m=(k+1)%4,q=[R[i][k],R[i][m],R[i+1][m],R[i+1][k]],o=[(q[0][0]+q[1][0])/2-IN[0],0,(q[0][2]+q[1][2])/2-IN[2]],l=hypot(o[0],o[2]),r=hypot((q[2][0]+q[3][0]-q[0][0]-q[1][0])/2,(q[2][2]+q[3][2]-q[0][2]-q[1][2])/2),h=q[2][1]-q[0][1]
+  face('shell',q,[o[0]/l*h,r,o[2]/l*h],SLATE,11);bar(R[i][k],R[i+1][k],.07,PALE)}
+ face('trim',R[0].map(q=>[q[0],q[1]-.1,q[2]]),[0,-1,0],WHITE);for(let k=0;k<4;k++)bar(R[0][k],R[0][(k+1)%4],.11,PALE)
+ box_('trim',f,0,B/2,5.6,1.7,.56,1.7,PALE);for(let y of [5.78,5.9,6.02])box_('trim',f,0,B/2,y,1.76,.05,1.76,tone(0x7d8676));box_('trim',f,0,B/2,6.16,2.1,.1,2.1,SLATE);hip(f,-1.05,1.05,B/2-1.05,B/2+1.05,6.26,.22,SLATE,11,.05,.05,SLATE)}}}
+
+const small=C.small={
+ // the way in: two posts and a curved board between them with the name of the gardens on both sides
+ arch(){
+  let w=wall(1081,1085.2,25.2),W=wallOn(w.f,w.l,a=>a,w.Y=max(...[-2.1,2.1].map(a=>gnd(...w.f.at(a,0))))),G=tone(0x24402f),PALE=tone(0xdad8cc),low=a=>2.66+.32*cos(a*.72),H=.46,n=12;level(W.Y)
+  for(let a of [-2.1,2.1]){box_('trim',W.f,a,0,-.6,.13,3.86,.13,G);box_('trim',W.f,a,0,3.26,.2,.07,.2,G);let [X,Z]=W.f.at(a,0);furniture.push([X,Z,X,Z,.1,false])}
+  for(let i=0;i<n;i++){let a=-2.1+4.2*i/n,b=a+4.2/n;for(let o of [-1,1])face('trim',[[a,low(a)],[b,low(b)],[b,low(b)+H],[a,low(a)+H]].map(([u,y])=>at3(W.f,u,o*.035,y)),ahead(W.f,o),G,13);for(let [k,y] of [[-1,0],[1,H]])face('trim',[[a,-.035],[b,-.035],[b,.035],[a,.035]].map(([u,v])=>at3(W.f,u,v,low(u)+y)),[0,k,0],G,13)}
+  let words='ARDERNE GARDENS',wide=(sheet('A',1,1),q=>pen.measureText(q).width),all=wide(words)
+  for(let back of [false,true]){let Q=back?wallOn(grid(...W.f.at(0,0),-W.f.ux,-W.f.uz),w.l,a=>a,W.Y):W,x=-1.62
+   for(let q of words){let l=wide(q)/all*3.24;if(q!==' ')Q.sign(q,x+l/2,low(x+l/2)+H/2,l,.25,PALE,.05);x+=l}}},
+ // the wall of the pre-school beside the church has blue boards behind its bars, and its name above them
+ boards(){let W=wall(1035.95,1041.6,17.36),B=tone(0x7f9fb4);W.box(1036.2,1041.6,.66,2.02,-.3,B,{from:-.36});step(1036.2,1041.6,.9,s=>W.box(s-.02,s+.02,.66,2.02,-.27,tone(0x6d8ca1),{from:-.36}))
+  W.box(1038,1039.3,1.5,2.5,.2,tone(0x3b78c4),{from:.12});W.sign('PEAK',1038.52,2.24,.62,.2,0xeef2f4,.21);W.sign('CHILD',1038.6,1.99,.74,.2,0xeef2f4,.21);W.sign('ARDERNE',1038.65,1.72,.7,.12,0xeef2f4,.21)
+  // a white box on the garden wall next to it
+  W.box(1047.3,1047.9,1.15,1.68,.2,0xd6d4cb,{from:.1});for(let s of [1047.45,1047.75])W.box(s-.11,s+.11,1.3,1.54,.215,0x3a3d3f,{from:.2})},
+ // a bus shelter of green steel: its roof reaches out over the pavement, there is a poster at the back
+ shelter(){let W=wall(1065.3,1068.1,16.2),G=tone(0x3c9a58),D=tone(0x1e4a33),b=1065.3,e=1068.1
+  for(let s of [b+.05,e-.05])for(let o of [.05,1.35])W.column(s,o,2.3,.045,G,{square:true})
+  W.box(b,e,.55,2.1,.03,D);W.box(b+.3,e-.3,.85,1.85,.05,tone(0x23323a));W.sign('MY CITY',(b+e)/2-.5,1.6,.9,.16,0xdfe9e2,.06);W.disc((b+e)/2+.6,1.25,.24,tone(0x8fc3a0),.06);for(let y of [1.35,1.18,1.02])W.box(b+.5,(b+e)/2,y,y+.05,.06,0xb9c8bf)
+  for(let s of [b+.05,e-.05])box_('trim',W.f,W.A(s),-.7,.5,.05,1.65,1.1,G)
+  W.box(b-.2,e+.2,2.3,2.4,1.75,G,{from:-.25});W.box(b-.2,e+.2,2.2,2.32,1.78,D,{from:1.72});W.box(b+.35,e-.35,.42,.5,.5,G,{from:.05})
+  let [X,Z]=C.spot(1064.2,16.1);level(gnd(X,Z));turned('trim',X,Z,[[.24,-.1],[.27,.85],[.28,.9],[.2,1.02],[.01,1.05]],12,tone(0x24664a));furniture.push([X,Z,X,Z,.27,false])},
+ // brown boards that show the way
+ brownSign(){let W=wall(1093.4,1094.7,15.4),c=tone(0x5d3a2e);for(let s of [1093.55,1094.55])W.column(s,0,2.5,.035,0x9a9c9a);W.box(1093.4,1094.7,1.65,2.5,.06,c,{from:.03});W.sign('Arderne',1094,2.24,.95,.17,0xe6e2da,.07);W.sign('Gardens',1094,1.94,.95,.17,0xe6e2da,.07)}}
 }
