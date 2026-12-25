@@ -126,10 +126,17 @@ CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m,true)||pavedIn(GP,x,z,m,true)||gr
 CITY.pond=(x,z)=>{
  let k=Math.floor(x/PAVED)+','+Math.floor(z/PAVED),on=cells=>!!cells?.get(k)?.some(t=>t.pond&&onTriangle(x,z,t)),of=data=>{let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return cells}
  return on(basinCells())||on(of(GP))||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&on(of(data))})}
+// A park, a green or a sports field: layers 7 and 12. Layer 8 is the grass under everything else, gardens too. The wall of
+// a garden neither stands before a park nor goes through one.
+const greens=new WeakMap,greenIn=(data,x,z)=>{let cells=greens.get(data)
+ if(!cells){greens.set(data,cells=new Map);for(let k of [7,12]){let [v,index]=data.ground[k]||[[],[]];for(let i=0;i<index.length;i+=3)intoCells(cells,[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]))}}
+ return !!cells.get(Math.floor(x/PAVED)+','+Math.floor(z/PAVED))?.some(t=>onTriangle(x,z,t))}
+CITY.park=(x,z)=>CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&greenIn(data,x,z)})
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
  if(data.walls)data.walls=data.walls.filter(([x,z,r])=>![-1,0,1].some(k=>pavedIn(data,x+k*sin(r),z+k*cos(r),.2,true))) // no garden wall through a pool
+ if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>!greenIn(data,x+4*side*cos(r),z-4*side*sin(r)))
  for(let b of data.homes||[])if(!handed.has(area+b.id)){handed.add(area+b.id);CITY.kit(b.O,b.U).basins(b.pools)}
  // Filter before building meshes or collision lists. Hand-surveyed streets
  // then add their own trees from street-level references.

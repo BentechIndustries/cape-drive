@@ -13,11 +13,11 @@ const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=14.4
 const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
 const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
-// a wall may not stand in a road, in a house, on another level or across a path that is kept open (CITY.wayThrough)
-const free=(a,b)=>samples(a,b,(x,z)=>CITY.wayThrough?.(x,z)||roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.2))<0
+// a wall may not stand in a road, in a house, on another level, in a park or across a path that is kept open (CITY.wayThrough)
+const free=(a,b)=>samples(a,b,(x,z)=>CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.2))<0
 // the way from the end p of a wall to a house, so that it closes the plot: straight back, or back beside the house and
 // then in towards it. d is the way the wall was going
-const barred=(x,z)=>!!houseAt(x,z)||CITY.wayThrough?.(x,z)||CITY.wet?.(x,z,.3)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)
+const barred=(x,z)=>!!houseAt(x,z)||CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||CITY.wet?.(x,z,.3)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)
 function home(p,out,d){
  let reach=(a,way,L)=>{let b=add(a,way,L),t=samples(add(a,way,.3),b,barred);if(t<0)return null;let l=.3+t*(L-.3);return [l,!!houseAt(...add(a,way,l))]}
  let back=reach(p,out,FAR);if(back?.[1])return [add(p,out,back[0]+.05)]

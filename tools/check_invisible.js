@@ -15,6 +15,7 @@ const WORKERS=+process.env.WORKERS||3,args=process.argv.slice(2),json=args.inclu
 function prepare(){
  const NEAR=.5,STEP=.5,LOW=.12,HIGH=2.1
  const edge=new Set();each(bounds,(_,__,l,r,x,z,u,v)=>edge.add([x,z,u,v].join()))
+ const quay=new Set();for(let p of HARBOUR.stop)each(p,(_,__,l,r,x,z,u,v)=>quay.add([x,z,u,v].join())) // ends at water
  const m=new T.Matrix4(),one=new T.Matrix4()
  // the part of a triangle between two heights, seen from above
  const cut=(P,y,s)=>{let out=[];P.forEach((a,i)=>{let b=P[(i+1)%P.length],u=(a[1]-y)*s,v=(b[1]-y)*s;if(u>=0)out.push(a);if(u*v<0){let t=u/(u-v);out.push([a[0]+(b[0]-a[0])*t,y,a[2]+(b[2]-a[2])*t])}});return out}
@@ -27,12 +28,12 @@ function prepare(){
  window.invisible=(x0,z0,x1,z1)=>{
   let spots=[],cells=new Map(),seen=new Set()
   for(let list of grid.values())for(let o of list){
-   if(seen.has(o)||o.car)continue;seen.add(o)
+   if(seen.has(o)||o.car||quay.has([o.x,o.z,o.u,o.v].join())||spinners.some(q=>q.x===o.x&&q.z===o.z))continue;seen.add(o) // the merry-go-round moves
    if(Math.max(o.x,o.u)<x0||Math.min(o.x,o.u)>x1||Math.max(o.z,o.v)<z0||Math.min(o.z,o.v)>z1)continue
    let l=hypot(o.u-o.x,o.v-o.z),n=Math.max(1,Math.round(l/STEP))
    for(let i=l?0:n;i<=n;i++){
     let t=i/n,x=o.x+(o.u-o.x)*t,z=o.z+(o.v-o.z)*t;if(x<x0||x>=x1||z<z0||z>=z1)continue
-    let g=gnd(x,z),lo=Math.max(o.lo??-1e9,g+LOW),hi=Math.min(o.hi??1e9,Math.max(o.lo??-1e9,g)+HIGH);if(hi<lo)continue // under the ground, in nobody's way
+    let g=gnd(x,z)-(o.hi===undefined?sinkAt(x,z):0),lo=Math.max(o.lo??-1e9,g+LOW),hi=Math.min(o.hi??1e9,Math.max(o.lo??-1e9,g)+HIGH);if(hi<lo)continue // under the ground, in nobody's way
     spots.push({o,x,z,reach:o.r+NEAR,lo,hi,drawn:!!houseAt(x,z)||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>brink(x+a*1.2,z+b*1.2,g))})}}
   for(let s of spots)if(!s.drawn)for(let i=Math.floor(s.x-s.reach);i<=Math.floor(s.x+s.reach);i++)for(let j=Math.floor(s.z-s.reach);j<=Math.floor(s.z+s.reach);j++){let k=i*1e5+j;cells.has(k)?cells.get(k).push(s):cells.set(k,[s])}
   let big=new T.Box3(new T.Vector3(x0-3,-1e3,z0-3),new T.Vector3(x1+3,1e4,z1+3)),box=new T.Box3()
