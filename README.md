@@ -77,7 +77,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
-* Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
+* Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
@@ -120,7 +120,18 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 
-To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+### Inside Victoria Wharf
+
+`city/mall.js` is the inside of the mall. It is a separate scene, built on the first visit. While the player is in it, the city is neither drawn nor moved. Five doors lead in and out. Their places come from `CITY.wharfDoors` when the outside provides them, otherwise from the table at the top of the file. A reload inside the mall resumes inside.
+
+* **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
+* **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
+* **From photos, by eye:** the brick piers, steel roof trusses, glass ridge, arched windows, tiled floors, railings and lamps. No photo or map is used as a picture in the game.
+* **Estimated:** the exact order and width of the shops, the layout of the upper level and its openings, the positions of the escalators, and ceiling heights.
+* **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
+* **Left out:** the lower ground level, toilets and service passages.
+
+To rebuild the Waterfront outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
 
 ## Clifton, Camps Bay and Bakoven
 
