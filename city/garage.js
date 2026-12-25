@@ -156,7 +156,7 @@ function roadside(x,z,y,half,clear,head){
   if(best&&best.d<=d)break
   let h=GROUNDED,over=deckAt(u,v,deck<0?1e9:y+.1*hypot(u-x,v-z));if(deck<0){if(over&&!over.s.fill)continue}else if(over?.s.n===deck)h=over.y;else continue
   if(head!==undefined){let on=(u-x)*sin(head)+(v-z)*cos(head),off=(u-x)*cos(head)-(v-z)*sin(head);if(on>0&&on<16&&Math.abs(off)<2.4)continue}
-  if(!inside(u,v,perimeter)||as(h,()=>fixedCarHit(u,v,r,half))||CITY.trainHit?.(u,v,r)||vehicles.some(o=>hypot(o.x-u,o.z-v)<half[1]+FLEET[o.kind].half[1]+.6)||people.some(q=>hypot(q.x-u,q.z-v)<half[1]+.5))continue
+  if(as(h,()=>fixedCarHit(u,v,r,half)||!roomAt(u,v,r))||CITY.trainHit?.(u,v,r)||vehicles.some(o=>hypot(o.x-u,o.z-v)<half[1]+FLEET[o.kind].half[1]+.6)||people.some(q=>hypot(q.x-u,q.z-v)<half[1]+.5))continue
   let e=d+(deck<0&&CITY.traffic.crosses(u,v,r,...half)?8:0);if(!best||e<best.d)best={d:e,x:u,z:v,r,y:h,name}}
  return best}
 // `ours` is the Golf again, with nobody in it, where it stood
