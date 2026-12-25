@@ -4732,11 +4732,14 @@ function nearSolids(x0,z0,x1,z1,f){
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
  for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
- for(let o of nearbyCars){let l=FLEET[o.kind].half[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
+ for(let o of rides()){let l=halfOf(o)[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
+// What can be ridden: the traffic, and the cars of the trains near the player, which city/trains.js keeps in trains
+const trains=[]
+const rides=()=>trains.length?[...trains,...nearbyCars]:nearbyCars,halfOf=o=>o.half||FLEET[o.kind].half
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
  if(o.solidAt===o.s)return o.solid
- let out=[],n=new T.Vector3();fleetSolid(o,(...q)=>{n.set((q[4]-q[1])*(q[8]-q[2])-(q[5]-q[2])*(q[7]-q[1]),(q[5]-q[2])*(q[6]-q[0])-(q[3]-q[0])*(q[8]-q[2]),(q[3]-q[0])*(q[7]-q[1])-(q[4]-q[1])*(q[6]-q[0]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])})
+ let out=[],n=new T.Vector3();(o.shape||fleetSolid)(o,(...q)=>{n.set((q[4]-q[1])*(q[8]-q[2])-(q[5]-q[2])*(q[7]-q[1]),(q[5]-q[2])*(q[6]-q[0])-(q[3]-q[0])*(q[8]-q[2]),(q[3]-q[0])*(q[7]-q[1])-(q[4]-q[1])*(q[6]-q[0]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])})
  o.solidAt=o.s;return o.solid=out}
 // highest standing surface at a point, no higher than top
 function floorAt(x,z,top){
@@ -4820,7 +4823,7 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,snatch:0,brake:9}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,under:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,snatch:0,brake:9}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=lastClear=null
@@ -4838,14 +4841,14 @@ let sought=false // looked for a car underfoot in this frame
 let carrier=null // {o: the car, at: its matrix and r: its heading when the body was last moved along}
 // the car whose body a point lies on or within pad metres of
 function carAt(x,y,z,pad){
- return nearbyCars.find(o=>{if(!o.matrix)return false
-  let [w,l]=FLEET[o.kind].half,dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),up=y-o.matrix[13]
-  return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<(o.kind==='bus'?3.1:2.6)})}
+ return rides().find(o=>{if(!o.matrix)return false
+  let [w,l]=halfOf(o),dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),up=y-o.matrix[13]
+  return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<(o.tall||(o.kind==='bus'?3.1:2.6))})}
 // the car that carries the feet when they stand at height y
 function carUnder(y){
  let {x,z}=person;if(mall?.on||y-footing(x,z)<.2)return null
  let on=(o,X,Z)=>trafficSolid(o).some(([p,up])=>up>=.55&&Math.abs(heightOn(p,0,X,Z)-y)<.08)
- return nearbyCars.find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>FLEET[o.kind].half[1]+.7)return false
+ return rides().find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>halfOf(o)[1]+.7)return false
   if(on(o,x,z))return true
   for(let i=0;i<6;i++)if(on(o,x+.2*cos(i*PI/3),z+.2*sin(i*PI/3)))return true // one foot over the edge
   return false})||null}
@@ -4867,7 +4870,7 @@ function keepRide(){
 function goAlong(){
  sought=false;if(!carrier)return
  let {o,at:A,r}=carrier,B=o.matrix
- if(!walk||mall?.on||o.gone||!nearbyCars.includes(o)||hypot(B[12]-A[12],B[14]-A[14])>6){if(walk)getOff();carrier=null;return}
+ if(!walk||mall?.on||o.gone||!rides().includes(o)||hypot(B[12]-A[12],B[14]-A[14])>6){if(walk)getOff();carrier=null;return}
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)return // put somewhere else: arrive() deals with it
  let turn=Math.atan2(sin(o.r-r),cos(o.r-r)),c=cos(turn),s=sin(turn),h=hero
  let move=(x,y,z)=>{x-=A[12];y-=A[13];z-=A[14];let a=A[0]*x+A[1]*y+A[2]*z,b=A[4]*x+A[5]*y+A[6]*z,d=A[8]*x+A[9]*y+A[10]*z;return [B[0]*a+B[4]*b+B[8]*d+B[12],B[1]*a+B[5]*b+B[9]*d+B[13],B[2]*a+B[6]*b+B[10]*d+B[14]]}
@@ -4880,10 +4883,17 @@ function goAlong(){
  place(h.grip);way(h.grip,'nx','nz')
  for(let q of hands){place(q.pin);way(q.pin,'dx','dz');way(q.pin,'fx','fz');place(q.pinAt);place(q.at)}
  for(let l of legs){if(l.ground!==null)l.ground+=up;if(l.wallY!==null)l.wallY+=up;l.wallAt+=up}
- carrier.at.set(B);carrier.r=o.r;settle()}
+ carrier.at.set(B);carrier.r=o.r;settle()
+ if(o.climb&&lowAhead(o))h.under=h.clock+.7}
+// On the roof of a train the player ducks without being asked where a bridge or a station roof, or
+// the live wire that comes down under it, is too low to stand
+function lowAhead(o){
+ let u=sin(o.r)*Math.sign(o.speed||1),w=cos(o.r)*Math.sign(o.speed||1),{x,z}=person
+ return [-12,-6,0,6,14].some(d=>CITY.wireOver?.(x+u*d,z+w*d)<hero.y+TALL+.05||!roomFor(x+u*d,z+w*d,hero.y+STEP+.1,hero.y+TALL+.1,.25))}
 // A car that drives past is only there for a moment, so the hands reach further for it than for anything else: to
 // where it is a little beside, ahead of or behind the body, as long as the player looks that way.
 function grabCar(dx,dz){
+ if(grabTrain(dx,dz))return true
  let {x,z}=person
  for(let o of nearbyCars){
   if(!o.matrix||!(o.speed>1)||o===carrier?.o||Math.abs(hero.y-o.matrix[13])>1.6)continue
@@ -4896,6 +4906,31 @@ function grabCar(dx,dz){
    let rise=e.feet-hero.y;hero.move={kind:'pull',t:0,T:.5+Math.max(0,rise)*.24+far*.08,from:[x,hero.y,z],to:[e.x,e.feet+.015,e.z],far:e.s,out:1.5,dx:ix,dz:iz,rise,over:e.over}
    holdEdge(e,ix,iz,false,from);return true}}
  return false}
+// On to the roof of a train, moving or not, with one press: from a platform straight up, from the ground beside the track
+// first to the window ledge, with the feet on the door step. o.climb of a car of a train has the heights above the rails.
+function trainBeside(dx,dz){
+ let {x,z}=person,best=null
+ for(let o of trains){
+  let up=hero.y-o.matrix[13],{roof,flat}=o.climb,[w,l]=o.half;if(up<-1.4||up>roof-1.2)continue
+  let c=cos(o.r),s=sin(o.r),X=x-o.x,Z=z-o.z,a=X*c-Z*s,b=X*s+Z*c,n=Math.sign(a),off=Math.abs(a)-w,past=Math.abs(b)-l
+  if(off<.05||off>1.9||past>1.2)continue
+  let ix=-n*c,iz=n*s;if(ix*dx+iz*dz<.35||best&&best.past<past)continue
+  best={o,n,ix,iz,off,past,up,b:clamp(b,.9-l,l-.9),w,flat}}
+ return best}
+function grabTrain(dx,dz){
+ let q=trainBeside(dx,dz);if(!q)return false
+ let {o,n,ix,iz,up,w}=q,{x,z}=person,{ledge,step,eave,inset}=o.climb,M=o.matrix
+ // a point of the car: across, up from the rails and along
+ let at=(a,y,b)=>[M[0]*a+M[4]*y+M[8]*b+M[12],M[1]*a+M[5]*y+M[9]*b+M[13],M[2]*a+M[6]*y+M[10]*b+M[14]]
+ let low=up<step-.35,to=low?at(n*(w+.36),step,q.b):at(n*q.flat,o.climb.roof+.015,q.b)
+ if(!low)to[1]=floorAt(to[0],to[2],to[1]+STEP)+.015 // on a box, where there is one
+ let rise=to[1]-hero.y
+ if(!roomFor(to[0],to[2],to[1]+STEP,to[1]+(low?1.5:LOW+.1),.2))return false
+ endSlide();hero.mode='move';hero.grounded=false;hero.wall=hero.pipe=hero.grip=null;hero.run=0;hero.leap=false;board(o)
+ hero.move={kind:'pull',t:0,T:low?.55+Math.max(0,rise)*.2:.45+rise*.22,from:[x,hero.y,z],to,far:.4,out:.9,dx:ix,dz:iz,rise,over:false}
+ if(low)hero.move.then=()=>{if(!grabTrain(hero.move.dx,hero.move.dz))letGo()}
+ for(let i of [0,1]){let h=at(n*(w-(low?0:inset)),low?ledge:eave,q.b+(i?1:-1)*-n*.19);pinHand(i,...h,ix,iz,'ledge')}
+ return true}
 const DEEP=2.6 // a drop that nobody climbs down into by mistake
 // how thick a thin wall is at the top, 0 if it is only a sheet with nothing to stand on
 function wallTop(x,z,dx,dz,top){let last=0;for(let d=.03;d<.36;d+=.03)if(floorAt(x+dx*d,z+dz*d,top+.1)>top-.15)last=d;return last}
@@ -5431,13 +5466,18 @@ function fenceTouched(){
   if(Math.abs(side)<.03)side=sin(yaw)*nx+cos(yaw)*nz
   return{...p,nx:side<0?-nx:nx,nz:side<0?-nz:nz}}
  return null}
+// the wires over the railway, and the arms of the trains that reach up to them: far worse than a fence
+function trainWire(){
+ let h=hero,{x,z}=person,p=CITY.liveWire?.(x,z,h.y,h.y+h.tall,.3);for(let {pin} of hands)if(!p&&pin)p=CITY.liveWire?.(pin.x,pin.z,pin.y-.05,pin.y+.12,.12)
+ return p}
 function shock(){
- let h=hero;if(!CITY.wired?.size||h.clock<shockAt||mall?.on||CITY.combat?.state().out)return
- let p=fenceTouched();if(!p)return
+ let h=hero;if(h.clock<shockAt||mall?.on||CITY.combat?.state().out)return
+ let p=CITY.wired?.size&&fenceTouched()||trainWire();if(!p)return
+ let {hurt,push}=p.shock||SHOCK,o=carrier?.o,go=o?[o.speed*sin(o.r),o.speed*cos(o.r)]:[0,0] // it keeps the speed of what it stood on
  shockAt=h.clock+SHOCK.again;holdOn(null);endSlide();h.tuck=h.dodge=h.beam=null;h.run=0;letGo(SHOCK.again)
  let off=(person.x-p.x)*p.nx+(person.z-p.z)*p.nz;if(off<.45)shift(person.x+p.nx*(.45-off),person.z+p.nz*(.45-off))
- vx=p.nx*SHOCK.push;vz=p.nz*SHOCK.push;vy=SHOCK.lift;h.tall=TALL;h.jolt=2.5;jumpHands();settle()
- CITY.combat?.hurt(SHOCK.hurt,'shock');zapSound();sparks.at=h.clock;sparks.o.position.set(p.x,p.y,p.z)}
+ vx=p.nx*push+go[0];vz=p.nz*push+go[1];vy=SHOCK.lift;h.tall=TALL;h.jolt=2.5;jumpHands();settle()
+ CITY.combat?.hurt(hurt,'shock');zapSound();sparks.at=h.clock;sparks.o.position.set(p.x,p.y,p.z)}
 // a few bright needles that jump about for a fifth of a second
 const sparks={at:-9,o:null}
 {let v=[];for(let i=0;i<16;i++){let a=i*2.4,b=Math.acos(1-2*(i+.5)/16),l=.16+.22*hash(i,3),x=sin(b)*cos(a)*l,y=cos(b)*l,z=sin(b)*sin(a)*l;v.push(-z*.05,.008,x*.05,z*.05,-.008,-x*.05,x,y,z)}
@@ -5555,7 +5595,7 @@ function onFoot(dt,up,down,jump){
   if(h.grounded||h.run)h.lunge=false
   if(h.grounded)h.tired=false
   if(!h.grounded){if(shoot&&!h.run&&!h.tuck&&!(f>0&&wallBeside())){h.skid=h.shot=true;if(!h.lunge&&h.air>.05)lunge()}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}
-  let low=!!(keys.c||h.slide&&h.shot&&keys.shift)&&h.grounded&&!h.held // crouch, or a slide out of a sprint
+  let low=!!(keys.c||h.slide&&h.shot&&keys.shift||carrier&&h.clock<h.under)&&h.grounded&&!h.held // crouch, or a slide out of a sprint
   if(keys.c&&low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide(true))h.dip=Math.max(h.dip,.1)
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
   else if(h.tuck?.wild)CITY.bail.tumble(h.tuck,dt)
@@ -6048,7 +6088,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+h.tip*.13,w=h.back>.005&&h.away;cam.position.set(x+aside*cos(yaw)+(w?w.nx*h.back:0),eye,z-aside*sin(yaw)+(w?w.nz*h.back:0))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,goAlong,arrive,fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
+return{hero,movers,trains,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBeside(-sin(yaw),-cos(yaw)),goAlong,arrive,fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
@@ -6188,7 +6228,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -6219,7 +6259,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
