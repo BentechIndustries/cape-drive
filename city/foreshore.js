@@ -91,7 +91,7 @@ function sign(g,u,v,y,w,h,[nu,nv],text,fg,bg,font='bold'){
 
 // ---------------------------------------------------------------- what stands where
 // Each entry: the middle of the outline in the tables, the area it is in, and the parts that take its place.
-// A part is [outline, height, colour from far away, how to draw it].
+// A part is [outline, height, colour from far away, how to draw it, true when people and cars can pass underneath].
 const SITES=[],LOOKS=[]
 const site=(area,x,z,make)=>{let g=grid(x,z);SITES.push({area,x,z,parts:()=>make(g)})}
 const style=(x,z,spec)=>LOOKS.push([x,z,typeof spec==='function'?spec:()=>spec])
@@ -167,7 +167,9 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
  lid(p,9,0x9d978a,8,'shell',true);walls(p,9,94,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
  for(let v of [-55,-20.4,14.2,48.8,83.4,118])for(let s of [-1,1]){let u=s<0?-8.6:10.4;for(let d of [-1.9,1.9])slab(g,Math.min(u,u+s*2.2),Math.max(u,u+s*2.2),v+d-.95,v+d+.95,low.some(q=>v>q[0]-3&&v<q[1]+3)?-1:9,s<0?96:97,PALE,8,'shell');slab(g,Math.min(u,u+s*.6),Math.max(u,u+s*.6),v-1,v+1,9,86,0x6f6a60,8,'shell')}
  for(let v of [-55.6,119])slab(g,-8.6,10.4,v-.6,v+.6,9,88,PALE,8,'shell')
- for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')}]])
+ for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')},true],
+ // the two ends that reach the ground, with the open passage between them
+ ...[[-55,28],[92,119]].map(([a,b])=>[box4(g,-7,8.8,a,b),9,0x8d8a82,()=>{}])])
 
 // Artscape: blank stone boxes round two tall fly towers, on a paved square
 site('bowl',4190,428,g=>{let stone=0xb39a83,dark=0x8f7c69,W=plain(stone);return [[null,13,stone,p=>{
@@ -179,6 +181,7 @@ site('bowl',4190,428,g=>{let stone=0xb39a83,dark=0x8f7c69,W=plain(stone);return 
  slab(g,-31,-24.2,-20,12,4.4,.4,dark,8);for(let v of [-19,-8,2,11])post(g,-30.4,v,0,4.4,.45,0xa08c78)}]]})
 site('bowl',4122,513,()=>[]) // the bus station is open: see below
 site('bowl',4127,517,()=>[])
+site('bowl',4595,512,()=>[]) // cleared since the map was drawn: a building site now
 site('bowl',4254,310,g=>[[null,9,0xe9e7de,p=>{let cloth=0xefeee8;walls(p,-1,3,plain(0xd9d6cb,21));let [u0,u1]=[-15,15];vault(g,-13,13,-29,29,3,8.5,cloth,0xb8433a,12);sign(g,0,-29.8,7,10,1.6,[0,-1],'CIRCUS','#ffffff')}]])
 
 // Heerengracht Towers: two dark slabs with pale bands, the one away from the Heerengracht twice as high, and a lower block between them
@@ -194,7 +197,7 @@ style(4047,226,()=>({h:88,look:glass(0x39434a,0x80878b,{w:1.4,m:.22,l:.06,solid:
  for(let [u0,u1,v,k] of [[-37,-9,-7.35,-1],[13,32,-7.35,-1],[-37,-8,13,1],[7,32,12.4,1]]){let n=Math.max(2,Math.round((u1-u0)/5)),w=(u1-u0)/n,at=(u,y)=>[...g.at(u,v),y];for(let i=0;i<n;i++){let u=u0+(i+.5)*w,arm=(a,ya,b,yb,t)=>{let p=at(a,ya),q=at(b,yb);beam(0xeeeeea,p[0],p[2],p[1],q[0],q[2],q[1],t)}
    arm(u,0,u,13,.8);arm(u,13,u-w*.5,25,.6);arm(u,13,u+w*.5,25,.6);arm(u,18,u,34,.5);for(let s of [-1,1]){arm(u+s*w*.5,25,u+s*w*.18,39,.45);arm(u+s*w*.18,39,u+s*w*.4,50,.35)}}}}}))
 style(4058,321,()=>({h:39,look:glass(0x333b40,0x9ea2a0,{w:1.6,m:.09,l:.06,solid:.42,fh:3.4}),foot:5,ledge:{every:3.4,h:.35,out:.4,col:0xa9adaa},plantK:.45}))
-style(3986,279,()=>({h:37,shape:[[3990,242],[3947,292],[3981,321],[4024,272]],look:glass(0x353a3b,0xcbbf9f,{w:2.2,m:.32,l:.08,solid:.3,fh:3.5}),foot:5.5,roof:0xb9b6ab,plantK:.24,draw(p,g){for(let k=0;k<7;k++)slab(g,-14+k*4.2,-10.6+k*4.2,-6,12,38.2,.14,0x20283a,15,'shell')}}))
+style(3986,279,()=>({h:37,shape:[[3990,242],[3947,292],[3981,321],[4024,272]],look:glass(0x353a3b,0xcbbf9f,{w:2.2,m:.32,l:.08,solid:.3,fh:3.5}),foot:5.5,roof:0xb9b6ab,plantK:0,draw(p,g){for(let k=0;k<4;k++)slab(g,-9+k*4.2,-5.4+k*4.2,-8,24,37.3,.14,0x20283a,15,'shell');slab(g,-6,8,-24,-13,37,3.4,0xd9d8d1,8,'shell')}}))
 // the tower on the parking block at the foot of Adderley Street
 site('bowl',3627,493,g=>[[null,14,0x77716a,p=>{walls(p,-2,4.5,SHOP(0x6e675f,4.5));for(let k=0;k<3;k++){walls(p,4.5+k*3.1,5.7+k*3.1,plain(0x7d776f));walls(inset(p,1.2),5.7+k*3.1,7.6+k*3.1,plain(0x1f2224))}walls(p,13.8,15,plain(0x7d776f));lid(p,13.9,0x8a8883);ribs(p,4.5,14,8,.6,.3,0x6f6961)}],
  [box4(g,-37,19,-2,18),117,0x2a2827,p=>{let look=glass(0x1b1a1b,0x37322f,{w:1.4,m:.12,l:.05,solid:.3,fh:3.3});walls(p,-2,113,look);lid(p,113,0xb9bab6);rim(p,113,1.4,0x2b2826);ribs(p,0,114.4,7,.7,.6,0x2b2826);slab(g,-28,10,3,13,113,4,0x35312f,21,'shell')
@@ -270,7 +273,7 @@ for(let [x,z,h] of [[4384,555,16],[3778,174,19],[3510,505,13],[3582,187,16]])LOO
 const OPEN=[],HERTZOG=grid(4100,480)
 const free=(x,z,gap=1)=>roadAt(x,z)[0]>gap&&!houseAt(x,z)
 function strip(points,w,col){for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[X,Z]=points[i];paintLine((x+X)/2,(z+Z)/2,Math.atan2(X-x,Z-z),Math.hypot(X-x,Z-z),w,col,.012)}}
-const BRICK=0x9d5644,LANE=0x9a4a3b
+const BRICK=0x84493c,LANE=0x6e3a32
 // the bus station outside the Civic Centre, with red bus lanes on both sides
 OPEN.push([...HERTZOG.at(40,-9),60,()=>{let g=HERTZOG
  strip([g.at(-62,9.5),g.at(80,9.5)],6.4,LANE);strip([g.at(-62,-32),g.at(130,-32)],6.4,LANE)
@@ -322,15 +325,20 @@ function tank(p,h){let r=snug(p),R=Math.max(r.w,r.d)/2,g={at:(u,v)=>[r.x+u,r.z+v
  for(let i=0;i<14;i++){let a=i*.11,b=a+.11;beam(0x9aa09f,r.x+(R+.7)*Math.cos(a),h*i/14,r.z+(R+.7)*Math.sin(a),r.x+(R+.7)*Math.cos(b),h*(i+1)/14,r.z+(R+.7)*Math.sin(b),.14)}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
+// the entry for an outline: its middle can move by a few metres when the tables are made again
+const match=(list,x,z,xz,others=[])=>{let near=d=>list.find(s=>{let [X,Z]=xz(s);return Math.hypot(X-x,Z-z)<d});return near(4)||(others.some(([X,Z])=>Math.hypot(X-x,Z-z)<4)?null:near(9))}
 let PORTSIDE=null
 const DOCK=(area,x,z)=>area==='port'||area==='waterfront'&&x>3860&&z>-420
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(data.foreshore||!['bowl','waterfront','port'].includes(area)||i<6)return;data.foreshore=true // the square can be asked for again
  let add=[],gone=new Set()
  for(let b of data.B){
-  let [x,z]=middle(b[2]),near=(X,Z,d=3)=>Math.abs(X-x)<d&&Math.abs(Z-z)<d,row=(p,h,paint,draw)=>{let n=[(h-.6)/3.2,Math.round(Math.abs(size(p))),p,b[3],b[4],'office'];n.paint=paint;n.draw=()=>{let y=gnd(...middle(p));draw(p,y)};return n}
-  let s=SITES.find(s=>s.area===area&&near(s.x,s.z));if(s){PORTSIDE=b[2];gone.add(b);for(let [p,h,paint,draw] of s.parts())add.push(row(p||b[2],h,paint,draw));continue}
-  let l=area==='bowl'&&LOOKS.find(l=>near(l[0],l[1]));if(l){let spec=l[2](),p=spec.shape||b[2],g=grid(l[0],l[1]);gone.add(b);add.push(row(p,spec.h,spec.paint??mixed(spec.look),()=>{if(spec.only)return spec.only(p);tower(p,spec);spec.draw?.(p,g)}));continue}
+  let [x,z]=middle(b[2]),row=(p,h,paint,draw,open)=>{let n=[(h-.6)/3.2,Math.round(Math.abs(size(p))),p,b[3],b[4],'office'];n.paint=paint;n.open=open;n.draw=()=>{let y=gnd(...middle(p));draw(p,y)};return n}
+  let s=match(SITES.filter(s=>s.area===area),x,z,s=>[s.x,s.z],LOOKS);if(s){PORTSIDE=b[2];gone.add(b);for(let [p,h,paint,draw,open] of s.parts())add.push(row(p||b[2],h,paint,draw,open));continue}
+  let l=area==='bowl'&&match(LOOKS,x,z,l=>l,SITES.map(s=>[s.x,s.z]));if(l){let spec=l[2](),p=spec.shape||b[2],g=grid(l[0],l[1]);gone.add(b);add.push(row(p,spec.h,spec.paint??mixed(spec.look),()=>{if(spec.only)return spec.only(p);tower(p,spec);spec.draw?.(p,g)}));continue}
+  // gatehouses, kiosks and substations, which the tables know only as small outlines
+  if(area==='bowl'&&b[1]<170&&b[5]!=='roof'&&b[5]!=='residential'&&x>3560&&z<700&&z>1.18*x-5000&&x+z>3560){let p=b[2],tint=[0xd6d1c4,0xc3beb2,0xb9c0c1][Math.floor(hash(x,z)*3)];gone.add(b)
+   if(b[1]>14)add.push(row(p,3.4,tint,()=>{mass(p,-1,3.3,plain(tint),{edge:.25});let e=edges(p).sort((a,b)=>b.l-a.l)[0];if(e.l>3)panel(store('trim',...e.m),e.m[0]+e.n[0]*.05,e.m[1]+e.n[1]*.05,.05,2.3,1,...e.n,C3(0x4b5a60),NOWIN,[7,.3,0,0],2.3)}));continue}
   if(DOCK(area,x,z)&&b[5]!=='roof'&&b[1]>90){let kind=b[5],h=kind==='storage_tank'?Math.max(9,Math.min(15,Math.sqrt(b[1])*.6)):b[1]>4000?10:b[1]>1200?8.5:b[1]>400?7:5
    if(kind==='residential'||kind==='hotel'||(b[0]||0)>3)continue
    let p=b[2];gone.add(b);add.push(row(p,h,kind==='storage_tank'?0xdcdbd4:SHEDS[Math.floor(hash(...p[0])*SHEDS.length)],()=>kind==='storage_tank'?tank(p,h):shed(p,h,Math.abs(size(p)))))}}
