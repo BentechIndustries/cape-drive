@@ -1118,6 +1118,7 @@ function aimLegs(dt){
 const aF=V3(),aN=V3()
 function arm(i,P,F,N){
  let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t);if(P.length>4)P[4]+=(1-P[4])*t}
+ CITY.carjack?.arm(i,mix)
  if(ready>.02&&!toss?.h)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],onfoot.fist,ready*.95)
  if(kick&&kick.kind!=='slide'&&kick.kind!=='drop')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],onfoot.fist,smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))

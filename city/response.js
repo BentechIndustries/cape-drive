@@ -279,7 +279,7 @@ function sitting(h,d,dt){
  if(b.act==='go'){b.act='square';b.t=0}
  if(at===2||halted<.5||b.t<.35){b.wait=.2;return} // turning to the car
  if(h.bang<2){h.bang++;Object.assign(b,{act:'wind',kind:'hook',t:0,long:.4,done:false,feint:false,more:0});h.thud=true;return}
- if(CITY.carjack.haul(side)){b.act='square';b.t=0;b.cool=1.3;h.pull=0}else h.bang=1}
+ if(CITY.carjack.haul(side,h)){h.pull=0;for(let o of crew)if(o!==h&&o.brawl)o.brawl.cool=Math.max(o.brawl.cool,4)}else h.bang=1}
 function pursue(){if(!chase){chase=true;unseen=0;tell(`${COMPANY} is coming after you`)}}
 function goHome(h){
  let b=h.brawl;b.goal=door(h.side,1.45,h.back);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
@@ -292,6 +292,7 @@ function tend(h,dt){
  if(h.thud&&b.act==='strike'){h.thud=false;impactSound('car',5,h)}
  if(chase&&!walk&&(h.rag||b.rise||h.scaling)&&hidden(h.x,h.z,40)){aboard(h);return} // the other one has helped him in
  if(h.rag||b.rise)return
+ if(b.act==='jack'&&measured<2.5)return // city/carjack.js: pulling the player out of the car
  if(h.scaling){ // city/climbers.js moves them. Sent home if they get no further, or are led too far away
   let y=h.up??0,m=h.mark;if(!m||hypot(h.x-m[0],y-m[1],h.z-m[2])>1.2||h.climb?.hold){h.mark=[h.x,y,h.z];h.stuck=0}else if(!climbers.planning(h))h.stuck+=dt
   if(d<2.5&&Math.abs(onfoot.hero.y-y)<3)vain=0

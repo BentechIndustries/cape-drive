@@ -6538,7 +6538,7 @@ function drawHands(dt){
    bind=Math.max(bind,on);x+=(at[0]-x)*on;y+=(at[1]-y)*on;z+=(at[2]-z)*on
    F.lerp(f,on);N.lerp(n,on);curl=curl.map((c,k)=>c+(FIST[k]-c)*on)}else o.elbow=0
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
-  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
+  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE);if(CITY.carjack?.filming)hQ.copy(cam.quaternion) // the view is not the player's own then
   o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
   let k=1-Math.exp(-dt*(mark?.age===0?30:22))
   if(mark){
@@ -6734,8 +6734,8 @@ function draw(){
   exhaust(dt);poseCar(dt);cam.fov=(walk||view===3?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
-  intro=Math.max(0,intro-dt);let near=walk||view===3?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  intro=Math.max(0,intro-dt);let near=walk||view===3||CITY.carjack?.close?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.carjack?.film();CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
