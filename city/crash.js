@@ -1,9 +1,8 @@
-// What happens when the Golf hits something. slide() is called by the physics for every step that would end inside
+// What happens when the car the player drives hits something: the Golf, or another one from city/garage.js. slide() is called by the physics for every step that would end inside
 // a wall, a pole or another car: it pushes the car out, takes away the speed into the obstacle and turns the car,
 // so that a glancing hit scrapes past and only a square one stops it. The rest of the file is what is seen and heard:
 // dents, broken bits, dust, sparks, the jolt of the picture and the noise. `node tools/check_crash.js` tests it.
 {
-const HALF=[.89,1.96]  // half the width and length of the Golf, the same as in fixedCarHit
 const BOUNCE=.2,RUB=.28,INERTIA=1.5 // how much speed comes back, friction along the wall, and yaw inertia per unit of mass in m²
 const CLIP=.85,CLIP_AWAY=1.3 // caught by this much of its width at most, the car slips off to the side. More when the player steers away
 const BANG=2.5         // m/s into the obstacle before it counts as a crash
@@ -13,7 +12,7 @@ let spin=0,quiet=0,scrape=0,rubbed=null,kick=0,kickT=9,kickRoll=0,seen=null
 // ---------------------------------------------------------------- contact
 // How far the car is inside a line with radius r, and the way out. All in the car's own axes: x right, z to the back.
 function overlap(o,x,z,c,s){
- let dx=(o.u-o.x)/2,dz=(o.v-o.z)/2,X=o.x+dx-x,Z=o.z+dz-z,px=X*c-Z*s,pz=X*s+Z*c,ux=dx*c-dz*s,uz=dx*s+dz*c,r=o.r||0,w=HALF[0]+r,h=HALF[1]+r
+ let dx=(o.u-o.x)/2,dz=(o.v-o.z)/2,X=o.x+dx-x,Z=o.z+dz-z,px=X*c-Z*s,pz=X*s+Z*c,ux=dx*c-dz*s,uz=dx*s+dz*c,r=o.r||0,HALF=ours.half,w=HALF[0]+r,h=HALF[1]+r
  let ox=w+Math.abs(ux)-Math.abs(px),oz=h+Math.abs(uz)-Math.abs(pz),len=hypot(ux,uz),turn=px*uz-pz*ux
  let oc=len>.05?(w*Math.abs(uz)+h*Math.abs(ux)-Math.abs(turn))/len:Infinity
  if(ox<0||oz<0||oc<0)return null
@@ -32,14 +31,14 @@ function overlap(o,x,z,c,s){
  return {n,depth,at,odd,car:o.car,ends:Math.abs(n[1])>.75&&[px-Math.abs(ux)-r,px+Math.abs(ux)+r],oz}}
 function worst(x,z,angle){
  let c=cos(angle),s=sin(angle),best=null,spare=null,from=9,to=-9,test=o=>{let q=overlap(o,x,z,c,s);if(q?.odd){if(!spare||q.depth<spare.depth)spare=q}else if(q&&q.depth>.0005){if(q.ends){from=Math.min(from,q.ends[0]);to=Math.max(to,q.ends[1])}if(!best||q.depth>best.depth)best=q}return false}
- local(x,z,2.6,test)
+ local(x,z,ours.half[1]+.64,test)
  for(let o of nearbyCars){
-  let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>36||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)continue
+  let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(ours.half[1]+4)**2||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)continue
   let [W,L]=FLEET[o.kind].half,C=cos(o.r),S_=sin(o.r),p=[[-W,-L],[W,-L],[W,L],[-W,L]].map(([i,j])=>[o.x+i*C+j*S_,o.z-i*S_+j*C])
   p.forEach(([X,Z],i)=>{let [u,v]=p[(i+1)%4];test({x:X,z:Z,u,v,r:0,car:o})})}
  if(!best&&spare?.depth>.01)best=spare
  if(best?.ends){ // only a corner of the car? All that it touches counts, or the side of a parked car would look like a post
-  let right=HALF[0]-from,left=HALF[0]+to,ox=Math.min(right,left),out=right<left?-1:1
+  let right=ours.half[0]-from,left=ours.half[0]+to,ox=Math.min(right,left),out=right<left?-1:1
   let away=Number(!!(keys.a||keys.arrowleft))-Number(!!(keys.d||keys.arrowright)) // 1 to the left
   if(ox<(away&&-away===out?CLIP_AWAY:CLIP)){best.n=[out*.8,Math.sign(best.n[1])*.6];best.depth=Math.min(ox/.8,best.oz/.6);best.clip=true}}
  return best}
@@ -47,14 +46,14 @@ function worst(x,z,angle){
 // loses the speed that takes. What it is too slow for stays in its way like a wall.
 function plough(x,z,angle){
  let c=cos(angle),s=sin(angle),struck=[]
- local(x,z,2.6,o=>{let q=overlap(o,x,z,c,s);if(q&&q.depth>.0005)struck.push([o,q]);return false})
+ local(x,z,ours.half[1]+.64,o=>{let q=overlap(o,x,z,c,s);if(q&&q.depth>.0005)struck.push([o,q]);return false})
  for(let [o,q] of struck){
   let thing=CITY.knock.at(o);if(!thing)continue
   let Vx=-s*v+c*sideways,Vz=-c*v-s*sideways,speed=hypot(Vx,Vz),nx=q.n[0]*c+q.n[1]*s,nz=-q.n[0]*s+q.n[1]*c,into=-(Vx*nx+Vz*nz)
-  if(q.at[1]*v<0&&Math.abs(q.at[1])>HALF[1]-.4)into=Math.max(into,Math.abs(v)*.95) // the end that goes first, even if it is a corner
+  if(q.at[1]*v<0&&Math.abs(q.at[1])>ours.half[1]-.4)into=Math.max(into,Math.abs(v)*.95) // the end that goes first, even if it is a corner
   if(into<thing.least)continue
-  let {mass,snap,loud}=thing,left=Math.max(0,1-(into*1.2*mass/(mass+900)+snap)/speed)
-  CITY.knock.fell(thing,Vx/speed,Vz/speed,speed);v*=left;sideways*=left;spin+=clamp(q.at[0]*Math.sign(q.at[1])*mass*into*.0004,-.5,.5)
+  let {mass,snap,loud}=thing,left=Math.max(0,1-(into*1.2*mass/(mass+ours.mass)+snap)/speed)
+  CITY.knock.fell(thing,Vx/speed,Vz/speed,speed);v*=left;sideways*=left;spin+=clamp(q.at[0]*Math.sign(q.at[1])*mass*into*.36/ours.mass,-.5,.5)
   if(quiet<=0&&into*loud>1)crash(into*loud,{x:x+q.at[0]*c+q.at[1]*s,z:z-q.at[0]*s+q.at[1]*c,nx,nz,at:q.at,n:q.n})}}
 // Moves the car to x, z as far as it can go. Returns false when there is no way out, and then nothing has changed.
 function slide(x,z,angle){
@@ -168,6 +167,7 @@ function dent(power,h){
 // The other cars are drawn many at a time from one shape, so theirs is not changed. o.dents holds two hits, and the graphics card
 // moves the bodywork as it draws (DENTS_V in index.html). A hit near an older one makes that deeper, a third replaces the shallower.
 function dentOther(power,o,h){
+ if(o.golf){let c=cos(o.r),s=sin(o.r),X=h.x-o.x,Z=h.z-o.z;return dent(power,{at:[X*c-Z*s,X*s+Z*c],n:[-h.nx*c+h.nz*s,-h.nx*s-h.nz*c],flat:h.flat})} // the Golf, left standing somewhere
  if(!o.matrix)return
  let e=o.matrix,[W,L]=FLEET[o.kind].half,own=(x,z)=>[x*e[0]+z*e[2],x*e[8]+z*e[10]],[x,z]=own(h.x-e[12],h.z-e[14]),[nx,nz]=own(-h.nx,-h.nz)
  if(Math.abs(nz)>Math.abs(nx))z=-Math.sign(nz)*L;else x=-Math.sign(nx)*W
@@ -206,14 +206,14 @@ function grind(){
 
 // ---------------------------------------------------------------- all of it together
 function crash(power,h){
- quiet=.28;noise(power);scatter(power,h);smoke(power,h);strike(Math.round(power),h);dent(power,h);if(h.car)dentOther(power,h.car,h)
+ quiet=.28;noise(power);scatter(power,h);smoke(power,h);strike(Math.round(power),h);if(ours===GOLF)dent(power,h);else dentOther(power*.8,CITY.garage.mine,{...h,nx:-h.nx,nz:-h.nz});if(h.car)dentOther(power,h.car,h)
  kick=clamp(power*.016,.03,.34)*(still?.2:1);kickT=0;kickRoll=h.at[0]>.2?-1:h.at[0]<-.2?1:Math.random()<.5?-1:1
  // the body dips towards what it hit
- hull.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);hull.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09)}
+ ours.body.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);ours.body.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09)}
 // once a frame, after the camera has been placed
 function frame(dt){
- if(seen&&hypot(pos.x-seen[0],pos.z-seen[1])>30)repair()
- seen=[pos.x,pos.z]
+ if(seen&&seen[2]===ours&&ours===GOLF&&hypot(pos.x-seen[0],pos.z-seen[1])>30)repair()
+ seen=[pos.x,pos.z,ours]
  if(walk)scrape=0
  grind();if(scrape>.2&&rubbed&&Math.random()<dt*70*scrape)strike(3,rubbed)
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)

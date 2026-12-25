@@ -12,7 +12,7 @@ import shapely
 from shapely.geometry import MultiPoint, Point, box
 from city import AREAS, gp, polys, shape, world
 
-FRAME = box(-1500, -2600, 9100, 7500)
+FRAME = box(-1500, -2600, 9100, 8600)
 NAMES = {"Deuvil's Peak Estate": "Devil's Peak"}
 SKIP = ('Riebeek Square', 'Church Square', 'Grand Parade')
 # suburb: the areas inside it, with their middles

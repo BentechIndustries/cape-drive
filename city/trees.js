@@ -10,7 +10,7 @@ CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
 // pine or a bluegum if it is tall, and otherwise a wild olive or milkwood that the south-easter has pushed over.
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
-const SHARE={coast:.8,south:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,railway:.8,port:.8,waterfront:.7}
+const SHARE={coast:.8,south:.55,claremont:.55,kirstenbosch:.4,constantia:.4,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
 const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading
@@ -28,7 +28,7 @@ function commonKind(area,t){
  let h=high||4.6+3.4*hash(z,x),w=wide||h*(.75+.3*hash(x,z)),slope=gnd(x,z)>70
  // neighbours are mostly of one kind, as planted rows and old groves are
  let pick=hash(z,x+9)<.7?hash(Math.floor(x/70)+.5,Math.floor(z/70)):hash(x,z+7)
- if(h>=8.5)return pick<(slope||area==='south'?.62:.45)?[x,z,PINE,h,clamp(w*1.1,h*.55,h*.85)]:[x,z,2,h,w]
+ if(h>=8.5)return pick<(slope||area==='south'||area==='claremont'?.62:.45)?[x,z,PINE,h,clamp(w*1.1,h*.55,h*.85)]:[x,z,2,h,w]
  return [x,z,BENT,h,clamp(w,h*.75,h*1.25)]}
 // The bushes along house fronts and garden walls are made up, and equally many everywhere. Of those, leafy places keep more:
 // `cover` is the share of the ground round about that is under trees. Most of the Bowl has .02 to .06, Newlands .17.
