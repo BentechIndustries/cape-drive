@@ -151,6 +151,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/bantry.js"></script>
 <script src="city/waterfront.js"></script>
 <script src="city/woodstock.js"></script>
+<script src="city/spencer-road.js"></script>
 <script src="city/land.js"></script>
 <script src="city/places.js"></script>
 <script>
@@ -982,6 +983,14 @@ void facade(inout vec4 diffuse_){
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
  else if(type==17){float r=max(bars(f.x,.125,.011,px.x),1.-cov(.06,vS.y-.055,f.y,px.y));fAlpha=r;fRough=.5;}
  else if(type==18){float n=vn(f*3.)*.5+vn(f*9.)*.5;paint*=.45+1.1*n;}
+ else if(type==19){ // steel window: x and y panes, half the width of a bar, share of panes with something behind them
+  vec2 cell=vS/vG.xy,id=floor(f/cell);float r=h21(id+vH.y*91.),b=max(max(bars(f.x,cell.x,vG.z,px.x),bars(f.y,cell.y,vG.z,px.y)),1.-cov(.045,vS.x-.045,f.x,px.x)*cov(.045,vS.y-.045,f.y,px.y));
+  vec3 room=mix(vec3(.035,.042,.05),vec3(.10,.115,.125),vn(f*.9+vH.y*40.));room=mix(room,vec3(.25,.26,.25)*(.75+.25*vn(f*vec2(9.,.7))),step(h21(vec2(floor(id.x*.5),vH.y*13.)),vG.w)*.55);
+  paint=mix(room*(.8+.4*r),paint,b);fGlass=1.-b;fRough=mix(fRough,.09,fGlass);fGlassN=vec3((vec2(r,h21(id.yx+vH.y*7.))-.5)*.05*fGlass,0.);}
+ else if(type==20){ // painted brick
+  float row=floor(f.y/.09);vec2 b=vec2(f.x/.27+mod(row,2.)*.5,f.y/.09);float m=max(1.-cov(.045,.955,fract(b.x),px.x/.27),1.-cov(.12,.9,fract(b.y),px.y/.09));
+  paint*=.95+.08*vn(f*.7)+.09*(h21(floor(b)+vH.y)-.5)*grain;paint*=mix(1.,.62,m*grain)*(1.-.1*(1.-grain));}
+ else if(type==21){paint*=mix(1.,.78+.3*(.5+.5*sin(f.x*41.9)),1.-smoothstep(.03,.1,px.x));paint*=.82+.3*vn(f*vec2(.9,.22)+vH.y*9.);paint*=1.-.12*bars(f.y,2.4,.03,px.y)*grain;fRough=.8;}
  else paint*=.95+.1*vn(f*2.);
  diffuse_.rgb=paint;}
 `
@@ -1093,6 +1102,7 @@ function raise(item){ // one building, from its row in the table
  // the last field is either 1, a building too far away to need balconies, or the first corner of the courtyard block this piece was cut from
  let [levels,area,p,name,dist,type,extra]=item,far=extra===1,twin=Array.isArray(extra)&&extra
  if(type==='roof'){canopyRoof(p,area);return}
+ if(item.draw){blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
  let sign=area2(p)>0?1:-1,[xx,zz]=twin||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
