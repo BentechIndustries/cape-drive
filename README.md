@@ -81,6 +81,10 @@ Collision on foot reads the triangles of the building cells and instanced batche
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
+## Residents
+
+`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. Hit or run over, they return to their place like everybody else. To give someone else a habit, set `h.manner`, which that file explains.
+
 ## Living city
 
 Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Set **Clock** to *Moves* and one game minute passes each second, so a day lasts 24 minutes. The clock at the top right only shows while it moves. Traffic, people and trains keep moving either way. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.

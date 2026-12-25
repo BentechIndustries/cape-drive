@@ -3156,7 +3156,7 @@ function folkBones(h,row){
   // turn the parent's frame only as far as the limb needs, so nothing twists
   fDir.subVectors(q[j],q[i]).normalize().applyQuaternion(fInv.copy(fRot[p]).invert())
   fRot[b].setFromUnitVectors(rest.dir[n],fDir).premultiply(fRot[p])})
- fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7])
+ fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);h.manner?.bones?.(h,rest)
  if(h.rag||h.rest){fRot[11].copy(fRot[10]);fRot[14].copy(fRot[13]);if(h.rest==='front')for(let i of[11,14])fRot[i].multiply(fPitch.setFromAxisAngle(xAxis,1.05))}else{fRot[11].copy(h.feet2[0]);fRot[14].copy(h.feet2[1])}
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
@@ -3295,19 +3295,21 @@ function dressWalker(h){
  h.dye=[new T.Color(tone*warm,tone,tone/warm),col(grab(sport?DYE.sport:DYE.top)),col(sport&&h.look===7?0x25272b:grab(DYE.bottom)),col(grab(DYE.shoe)),hair,new T.Color(1,1,1),col(grab(h.look===4?DYE.cap:DYE.scarf))]
  h.step0=h.step;h.gait=.94+rand()*.12;h.arms=.75+rand()*.5;h.stoop=rand()*.03+(h.look===5?.04:0)
  h.face=new T.Quaternion();h.feet2=[new T.Quaternion(),new T.Quaternion()];h.body=null}
-function crowdBegin(){folkCount=shadowCount=0;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
+const handheld=[] // things people hold. Hidden here, and shown again by h.manner.hold when their owner is drawn
+function crowdBegin(){folkCount=shadowCount=0;for(let o of handheld)o.visible=false;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
 function drawWalker(h){
  if(!folk.ready||folkCount>=FOLK_MAX)return
  h.body||=folk[h.look]
  let row=folkCount++,d=hypot(h.x-cam.position.x,h.z-cam.position.z),near=quality==='low'?.5:quality==='high'?1.5:1
  let m=h.body.lods[d<17*near?0:d<52*near?1:2],i=m.count++
- folkBones(h,row)
+ folkBones(h,row);h.manner?.hold?.(h)
  m.setMatrixAt(i,fE.makeTranslation(h.x,h.up||0,h.z));m.geometry.attributes.row.array[i]=row
  dummy.position.set(h.q[0].x,(h.up||0)+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();contacts.setMatrixAt(shadowCount++,dummy.matrix)}
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
-const folkLoading=!isGL?null:loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
+folk.loaded=isGL?loadFolk():null
+const folkLoading=folk.loaded?.catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
 </script><script>CITY.loaded(57)
 function spawnWalker(x,z,r,span){
  if(circleHit(x,z,.27)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
@@ -3483,7 +3485,7 @@ function crowdStep(dt){
  let player=walk?person:pos
  crowdBegin()
  let near=[]
- for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h])}
+ for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h]);else h.manner?.away?.(h,dt,player)}
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
  if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
@@ -3496,6 +3498,7 @@ function crowdStep(dt){
  }else{
  if(stroll(h,dt,player))h.step+=dt*(h.run?10.3:6.3)
  pose(h)}
+ if(!h.rag)h.manner?.pose?.(h,dt)
  drawWalker(h)}
  crowdEnd()}
 
@@ -5320,6 +5323,7 @@ function trafficHit(x,z,a){
 // the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
 // These are estimates, not counts.
 const busyHours={
+ always:[[0,1]],
  shops:[[0,.05],[1,.03],[2.5,.012],[4.5,.012],[6,.1],[8,.6],[10.5,1],[18.5,1],[20,.65],[21.5,.3],[23,.08]],
  sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.5],[21.5,.12],[23,.025]],
  homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[18.5,1],[20,.45],[21.5,.12],[23,.025]],
@@ -5549,4 +5553,5 @@ addEventListener('load',async()=>{
 <script src="city/harbour.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/combat.js"></script>
+<script src="city/residents.js"></script>
 <script src="city/mall.js"></script>
