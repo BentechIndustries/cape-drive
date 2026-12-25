@@ -291,7 +291,7 @@ function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic 
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
- shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
+ shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);treeFoot(x,z,t/2,[[x,0,z,t*.57],[x,h*.6,z,t*.36]])
  // Match the wider olive and taller plane silhouettes even in distant gardens.
  let low=h<8
  shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
