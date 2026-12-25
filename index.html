@@ -2443,7 +2443,9 @@ function broadleaf(x,z,h,w,tone){ // tone: hue, saturation and lightness of the 
  shape(leaf,c,fx,h*(plane?.82:.7),fz,w*.68,h*.48,w*.64,0,angle)}
 for(let [x,z,k,t] of yardPlants)shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 
-</script><script>CITY.loaded(49)
+</script>
+<script src="city/trees.js"></script>
+<script>CITY.loaded(49)
 const trunkCells=bucket(20)
 // The photos are checked offline. Match physical positions, not array offsets,
 // so editing a square cannot transfer approval to an unrelated tree.
@@ -2458,9 +2460,13 @@ function plantingBeds(g,x,z,scale,sites){
  for(let [u,v] of sites){g.beginPath();g.arc(u,v,1.75,0,2*PI);g.fill()}
  g.restore()}
 const coreSite=treeFilter('core'),coreBeds=[]
-const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:streetTree}
-for(let k in plant)for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10)
- if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
+const GLENGARIFF=[[1130,-880],[1190,-890],[1275,-610],[1215,-600]] // its big street trees follow pictures
+for(let k in plant){
+ let list=[];for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10);if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z))list.push([x,z,0,h,w])}
+ // the palms, the bluegums and the dark evergreens were checked against pictures, the rest have only a place and a size
+ if(k==='b'){let own=list.filter(([x,z])=>inside(x,z,GLENGARIFF));list=[...own,...CITY.common('coast',list.filter(t=>!own.includes(t)))]}
+ for(let [x,z,kind,h,w] of list){plant[k](x,z,h,w,kind);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
 plantingBeds(townCanvas.getContext('2d'),TM.x,TM.z,TM.n/TM.s,coreBeds)
 coreBeds.length=0
 const clearOfRoads=(x,z,m)=>!roadCells.at(x,z).some(o=>{let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-o.X-t*dx,z-o.Z-t*dz)<o.w/2+m})
