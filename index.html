@@ -189,6 +189,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/fronts.js"></script>
 <script src="city/fuel.js"></script>
 <script src="city/quays.js"></script>
+<script src="city/bokaap.js"></script>
 <script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
@@ -1492,8 +1493,8 @@ function raise(item){ // one building, from its row in the table
   if(known.fins!==undefined&&isFront&&l>8)for(let n=Math.round(l/5.4),i=0;i<=n;i++){let a=(i/n-.5)*(l-.9);block(trim,x+a*tx+nx*.14,z+a*tz+nz*.14,shop?ground:y0,(shop?h-fh:h)+.5,.9,.3,nx,nz,seen(known.fins),1,seed,false)}
   if(e.joined||shed)continue
   if(look==='main'&&isFront&&l>4){ // cornice, a little behind the face of the shop signs, and a raised name panel
-   block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.05,z+nz*.05,ground-.1,.16,l,.18,nx,nz,pale,13)
-   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet+.03,.72,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
+   let deep=known.cornice||.22;block(trim,x+nx*.12,z+nz*.12,top+.1-deep,deep,l+.1,.4,nx,nz,known.trim===undefined?pale:accent,13);if(!known.cornice)block(trim,x+nx*.05,z+nz*.05,ground-.1,.16,l,.18,nx,nz,pale,13)
+   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet+.03,known.cornice||.72,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
   if(look==='deco'&&l>3){ // speed lines
    for(let f=1;f<=floors;f++)block(trim,x+nx*.05,z+nz*.05,y0+f*fh-.42,.1,l+.08,.14,nx,nz,pale,13)
    if(isFront&&l>8&&!bal)for(let i=-1;i<=1;i++)block(trim,x+i*.55*tx+nx*.14,z+i*.55*tz+nz*.14,y0+fh,h-fh+parapet+.9-.35*Math.abs(i),.26,.3,nx,nz,paint,8,seed)}
@@ -1518,8 +1519,20 @@ function raise(item){ // one building, from its row in the table
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
    let a=l/2-.5;block(trim,x+a*tx+nx*.07,z+a*tz+nz*.07,y0,h,.1,.1,nx,nz,pale,13,0,false)}
   let entryHeight=y0
-  if(e===door&&!shop&&!church){
-   let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
+  let deep=known.stoep&&e===door&&l>4?Math.min(1.7,space(2.6)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
+  if(deep>1&&y0-low_<2.4&&!CITY.wallBefore(x,z,nx,nz,l,deep+.2)&&![-.4,0,.4].some(k=>houseAt(x+nx*deep+tx*k*l,z+nz*deep+tz*k*l,item))){
+   // a stoep: a raised terrace behind a low painted wall, with steps up to the front door cut into it
+   let bays=Math.max(1,Math.round(l/bay)),a=(Math.floor(rnd()*bays)+.5)*l/bays-l/2,X=x+a*tx,Z=z+a*tz,part=(from,to,b,d,y,high,col,type)=>{if(to-from>.05)block(trim,x+(from+to)/2*tx+nx*b,z+(from+to)/2*tz+nz*b,y,high,to-from,d,nx,nz,col,type,seed)}
+   let step=gnd(X+nx*deep,Z+nz*deep),n=Math.max(1,Math.ceil((y0-step)/.19)),run=deep/(n+1);doorway=[X,Z]
+   let edge=[[-l/2,-.1],[l/2,-.1],[l/2,deep],[-l/2,deep]].map(([k,b])=>[x+k*tx+b*nx,z+k*tz+b*nz]),ex=edge.map(q=>q[0]),ez=edge.map(q=>q[1])
+   blocks.push([Math.min(...ex),Math.max(...ex),Math.min(...ez),Math.max(...ez),edge]) // stops the car
+   for(let [from,to] of [[-l/2,a-.65],[a+.65,l/2]]){
+    part(from,to,deep/2,deep,low_-.4,y0-low_+.4,C3(0x8f8474),18);part(from,to,deep-.09,.18,y0,.72,paint,8);part(from,to,deep-.09,.24,y0+.72,.07,accent,13)}
+   for(let i=0;i<=n;i++)part(a-.65,a+.65,run*(i+.5),run,low_-.4,y0-low_+.4-i*(y0-step)/(n+1),C3(0xa8704f),8)
+   block(trim,X+nx*.02,Z+nz*.02,y0,2.92,1.5,.08,nx,nz,accent,13) // where a window would be
+   panel(trim,X+nx*.08,Z+nz*.08,y0+.02,y0+2.7,1.1,nx,nz,C3([0xf0eee8,0x6b4a2e,0x2e3e58,0xf0eee8,0x274a45][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
+  }else if(e===door&&!shop&&!church){
+   let bays=Math.max(1,Math.round(l/bay)),a=known.stoep?(Math.floor(rnd()*bays)+.5)*l/bays-l/2:clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
    doorway=[X,Z]
    // y0 follows the uphill corner. The street entrance can be several storeys below it.
    let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
@@ -1529,7 +1542,8 @@ function raise(item){ // one building, from its row in the table
    while(n&&(base+.17*n<grade||base>=y0)){
     n--;base=gnd(X+nx*n*.32,Z+nz*n*.32)}
    let landing=entryHeight=n?clamp(y0,grade,Math.min(grade,base)+.17*n):grade
-   panel(trim,X+nx*.05,Z+nz*.05,landing+.02,landing+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
+   if(known.stoep)block(trim,X+nx*.02,Z+nz*.02,landing,Math.max(2.3,y0+2.92-landing),1.5,.06,nx,nz,accent,13) // over the window that would be there
+   panel(trim,X+nx*.06,Z+nz*.06,landing+.02,landing+(big?2.5:known.stoep?Math.max(2.12,y0+2.7-landing):2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
    let hood=Math.min(1.9,free+1)
    if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,3.4,hood,nx,nz,accent,13)
    for(let i=0;i<n;i++){
