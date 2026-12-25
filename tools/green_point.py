@@ -14,7 +14,7 @@ import collections, json, math, os, re, subprocess, sys
 import numpy as np, shapely
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
-from shapely.ops import linemerge, nearest_points
+from shapely.ops import linemerge, nearest_points, substring
 
 RELEASE = '2026-12-16.0'
 BBOX = (18.390, -33.918, 18.424, -33.893)
@@ -154,6 +154,30 @@ def old_tables(html):
 
 
 # ------------------------------------------------------------------ build
+# Courts read off aerial photos (Esri World Imagery) where the mapped ones are out of date:
+# middle, direction of the long side, sport. Colours are the surround and the playing area.
+def boxed(x, z, ux, uz, l, w):
+    n = math.hypot(ux, uz); u, v, c = np.array([ux, uz]) / n * l / 2, np.array([-uz, ux]) / n * w / 2, np.array([x, z])
+    return Polygon([c + u + v, c + u - v, c - u - v, c - u + v])
+GONE = [(1344, -1082), (1359, -1086), (1380, -1080), (2683, -825)]  # mapped courts that the photos no longer show
+PHOTO = [(boxed(*q, -.257, .966, 21, 10.4), 'padel', 0xb9b5a4, 0xd6d3c4) for q in ((1344.3, -1078.6), (1356.7, -1075.7), (1369.2, -1072.4), (1381.2, -1069.4))] + \
+    [(boxed(x, z, .65, .76, 20.4, 10.4), 'padel', 0xa4502f, 0xc0592f) for x, z in ((2666.6, -811.6), (2676.6, -820.2), (2688.7, -829.4), (2699.4, -838.9))] + \
+    [(boxed(2695.7, -871.9, .62, .785, 20.4, 10.4), 'padel', 0xc23a33, 0xd0413a)] + \
+    [(boxed(x, -1010.4, 1, 0, 13.4, 6.1), 'pickleball', 0x46505c, 0x3560a8) for x in (1681.5, 1699.8, 1718.2)]
+# outlines a machine traced round paving, planting and the running track; the photos show no building there
+NOT_BUILDINGS = {'28ed9f0a-4154-4754-a13f-e572d5ac3e52',
+    '7aa6df49-4b26-48e9-bb85-60d259b98ef6',
+    '56f744b1-eff4-4b77-b5b1-c6ec5226763e',
+    '73a3711f-7e77-48f9-85b7-e3589061c5c0',
+    '6d86011f-e6d1-4eba-a5a9-618d178dacaa',
+    '84a75cdd-e94e-4680-9caf-9b570dfb7e65',
+    '0fddaa76-8dab-4f4b-a9c4-dd12ae96c7d3',
+    '3d8b2722-11b7-473e-9ca1-61b130ebb854',
+    '72a78b96-3463-4eb9-b34d-d96b5ab4c9fd',
+    '073abc8a-425f-428b-b6ef-0f96554654ea'}
+SLAB = Polygon([(1339.5, -1103), (1394, -1091.5), (1384.5, -1056.5), (1331, -1070)])  # pale paving under the padel courts
+
+
 def build(html):
     old = old_tables(html)
     (ax, az), (bx, bz) = SEAM['a'], SEAM['b']
@@ -223,6 +247,17 @@ def build(html):
                     if q.length > 2.5: out.append([n, w, pts(q.simplify(.12).coords)])
         return out
     R, P = joined(groups), joined(walks)
+    # a dead end is drawn with a round head, so it stops half a road's width short of the house behind it
+    houses = [x['w'].buffer(0) for x in rows['building'] if not x.get('is_underground') and x['w'].area > 9]
+    tree = STRtree(houses)
+    blocked = lambda q, d: len(tree.query(q, predicate='dwithin', distance=d)) > 0
+    for row in R:
+        for flip in (0, 1):
+            l = LineString(row[2][::-1] if flip else row[2]); e = Point(l.coords[-1]); w = row[1]
+            if any(o is not row and LineString(o[2]).distance(e) < o[1] / 2 + .5 for o in R): continue
+            back = next((d for d in np.arange(0, 9, .5) if l.length > d + 6 and not blocked(l.interpolate(l.length - d), w / 2 + .5)), 0)
+            if back:
+                q = pts(substring(l, 0, l.length - back).coords); row[2] = q[::-1] if flip else q
 
     # surfaces ------------------------------------------------------------
     wide = lambda rows_, extra=0, only=None: shapely.union_all([LineString(p).buffer(w / 2 + extra, cap_style='round' if extra == 0 else 'flat', quad_segs=4) for n, w, p in rows_ if only is None or only(w)] or [Polygon()])
@@ -231,12 +266,18 @@ def build(html):
     kerb = wide(R + oldR, 2.2, lambda w: w >= 7)
     use = lambda *c: shapely.union_all([x['w'].buffer(0) for x in rows['land_use'] if x['class'] in c] or [Polygon()])
     pitches = [x for x in rows['land_use'] if x['class'] in ('pitch', 'track') and x['w'].geom_type == 'Polygon' and x['w'].intersects(near)]
+    rows['building'] = [x for x in rows['building'] if x['id'] not in NOT_BUILDINGS]
     sport = lambda x: x['tags'].get('sport', '')
-    hard = [x for x in pitches if re.search('tennis|basket|skate|padel|cricket_nets', sport(x))]
+    pitches = [x for x in pitches if not (re.search('tennis|padel', sport(x)) and any(x['w'].distance(Point(q)) < 1 and x['w'].centroid.distance(Point(q)) < 9 for q in GONE))]
+    pitches += [dict(w=w, tags={'sport': k}, paint=(a, b), surface=None, **{'class': 'pitch'}) for w, k, a, b in PHOTO]
+    hard = [x for x in pitches if re.search('tennis|basket|skate|padel|pickleball|cricket_nets', sport(x))]
     run = [x for x in pitches if x['class'] == 'track']
-    turf = [x for x in pitches if x not in hard and x not in run and 'sand' not in str(x['surface']) and 'free_flying' not in sport(x)]
+    oval = [dict(x, w=Polygon(x['w'].exterior)) for x in run]  # the ends inside the bends are painted too
+    rows['building'] = [x for x in rows['building'] if not any(x['w'].within(o['w']) for o in oval)]
+    run = oval
+    turf = [x for x in pitches if x not in hard and x['class'] != 'track' and ('sand' not in str(x['surface']) or 'bowls' in sport(x)) and 'free_flying' not in sport(x)]
     U = lambda l: shapely.union_all([x['w'].buffer(0) for x in l] or [Polygon()])
-    beach = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [use('bunker')] + [U([x for x in pitches if 'sand' in str(x['surface'])])])
+    beach = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [use('bunker')] + [U([x for x in pitches if 'sand' in str(x['surface']) and 'bowls' not in sport(x)])])
     pond = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['w'].geom_type in ('Polygon', 'MultiPolygon') and x['class'] in ('water', 'canal') and x['name'] not in ('Alfred Basin', 'Victoria Basin')])
     parking = shapely.union_all([x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and x['w'].geom_type == 'Polygon'])
     grass = use('park', 'golf_course', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'flowerbed', 'cemetery', 'fairway')
@@ -265,10 +306,25 @@ def build(html):
         v = np.array([-u[1], u[0]]); p, q = c + u * a0 + v * b0, c + u * a1 + v * b1
         d = q - p
         marks.append([r1((p[0] + q[0]) / 2), r1((p[1] + q[1]) / 2), round(math.atan2(d[0], d[1]), 3), round(float(np.hypot(*d)), 2), wid, col])
-    nets = []
+    nets, pads = [], []
+    def pad(c, u, l, w, col): pads.append([r1(c[0]), r1(c[1]), round(math.atan2(u[0], u[1]), 3), r1(l), r1(w), col])
+    c, u, l, w = rect(SLAB); pad(c, u, l, w, 0x9d9a8b)
     for x in hard + turf:
         c, u, l, w = rect(x['w']); s = sport(x)
-        if 'tennis' in s:
+        if 'tennis' in s and l < 23: # padel boxes that are mapped as tennis
+            x['tags'] = {'sport': 'padel'}; s = 'padel'; col = 0x2a62b8 if round(c[0] / 13.3) % 2 == 0 else 0x4d6b2c; x['paint'] = (col, col)
+        if s in ('padel', 'pickleball'):
+            pad(c, u, l, w, x['paint'][0]); pad(c, u, l - .8, w - .8, x['paint'][1]); L2, W2 = l / 2 - .3, w / 2 - .3; k2 = 6.95 if s == 'padel' else 2.13
+            v = np.array([-u[1], u[0]])
+            for k in (-1, 1):
+                mark(c, u, k * k2, -W2, k * k2, W2)
+                if s == 'pickleball': mark(c, u, -L2, k * W2, L2, k * W2); mark(c, u, k * L2, -W2, k * L2, W2); mark(c, u, k * k2, 0, k * L2, 0)
+            if s == 'padel': mark(c, u, -k2, 0, k2, 0)
+            nets.append([r1(c[0] - v[0] * W2), r1(c[1] - v[1] * W2), r1(c[0] + v[0] * W2), r1(c[1] + v[1] * W2)])
+        elif 'tennis' in s:
+            green = 1385 < c[0] < 1430
+            pad(c, u, l, w, 0x35523f if green else 0x874334)
+            if not green: pad(c, u, 24.8, 12, 0x67704b if c[1] > -1060 and c[0] > 1520 else 0x2f6a4c)
             n = max(1, round(w / 17)) if l > 30 else 1
             for i in range(n):
                 o = c + np.array([-u[1], u[0]]) * ((i + .5) / n - .5) * w
@@ -287,7 +343,7 @@ def build(html):
 
     # buildings -----------------------------------------------------------
     tall = heights(rows['building'])
-    streets, coast = wide(R, .4), LineString(C)
+    streets, coast = wide(R, .4).union(wide(R)), LineString(C)
     B, stat = [], collections.Counter()
     special = {}
     athletics = shapely.union_all([x['w'].buffer(0) for x in rows['land_use'] if x['name'] == 'Green Point Athletics Stadium'])
@@ -314,6 +370,17 @@ def build(html):
             if kind in ('carport', 'parking') and lv == 1: kind = 'garage'
             if kind == 'grandstand' or p.area > 900 and athletics.contains(p.centroid): kind, lv = 'grandstand', 2
             B.append([int(lv), round(p.area), q, x['name'], r1(coast.distance(p)), kind] + ([] if limit.distance(p) < 90 else [1]))
+
+    # chain-link round the tennis courts, with a gap to walk in; neighbouring courts share a fence
+    built = shapely.union_all([Polygon(b[2]).buffer(.4) for b in B if near.intersects(Polygon(b[2]))])
+    fences = []
+    for p in polys(U([x for x in hard if re.search('tennis|pickleball|cricket_nets', sport(x))]).buffer(1.6, join_style='mitre').buffer(-.8, join_style='mitre')):
+        if not near.contains(p): continue
+        edge = LineString(p.simplify(.4).exterior.coords)
+        if 'LineString' not in edge.geom_type: continue
+        side = max(zip(edge.coords, edge.coords[1:]), key=lambda s: math.dist(*s)); gate = LineString(side).interpolate(3).buffer(.8)
+        for l in lines(edge.difference(shapely.union_all([gate, built, road.buffer(.5)]))):
+            if l.length > 1: fences.append(pts(l.coords))
 
     # small things --------------------------------------------------------
     walls = STRtree([Polygon(b[2]).buffer(0) for b in B])
@@ -358,7 +425,7 @@ def build(html):
     greens = [pts(p.exterior.coords) for p in polys(shapely.union_all([grass, U(turf), U(run), U(hard), pond, use('green', 'tee')]).intersection(near)) if p.area > 20]
     data = dict(seam=[ax, az, bx, bz, SEAM['north']], B=B, R=R, P=P, G=greens, L=ring, C=C,
                 shore=shore, inland=[list(map(float, q)) for q in INLAND], curbs=curbs, lamps=lamps, things=things, trees=trees, ponds=ponds,
-                routes=routes, marks=marks, nets=nets, beaches=[pts(p.exterior.coords) for x in rows['land'] if x['class'] == 'beach' for p in polys(x['w'].intersection(east))],
+                routes=routes, marks=marks, nets=nets, pads=pads, fences=fences, glass=[pts(x['w'].exterior.coords) for x in hard if sport(x) == 'padel'], beaches=[pts(p.exterior.coords) for x in rows['land'] if x['class'] == 'beach' for p in polys(x['w'].intersection(east))],
                 stadium=[r1(sc[0]), r1(sc[1]), round(math.atan2(su[0], su[1]), 3), r1(sl / 2), r1(sw / 2)], lighthouse=[r1(lc[0]), r1(lc[1]), round(math.atan2(lu[0], lu[1]), 3)],
                 ground=[packed(layers.get(k, [])) for k in range(13)])
     print('buildings', len(B), dict(stat), 'streets', len(R), 'paths', len(P), 'trees', len(trees), 'things', len(things), 'lamps', len(lamps), 'routes', len(routes), 'curbs', len(curbs), 'marks', len(marks))
