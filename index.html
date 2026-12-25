@@ -107,7 +107,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it comes</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -2937,7 +2937,7 @@ let shadowCount=0
 const FOLK_MAX=170,FOLK_BONES=15,FOLK_W=FOLK_BONES*3+7,FOLK_REST=['pelvis','chest','head']
 const folkData=new Float32Array(FOLK_W*FOLK_MAX*4),folkTex=new T.DataTexture(folkData,FOLK_W,FOLK_MAX,T.RGBAFormat,T.FloatType)
 const folk=[];let folkCount=0,folkClock=0
-const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute float part,row;
+const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute vec3 fist;attribute float part,row;
 vec4 folkCell(float i){return texelFetch(folkTex,ivec2(int(i+.5),int(row+.5)),0);}
 mat4 folkBone(){vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);
  for(int i=0;i<4;i++){float w=boneBy[i],k=boneAt[i]*3.;if(w<=0.)continue;a+=w*folkCell(k);b+=w*folkCell(k+1.);c+=w*folkCell(k+2.);}
@@ -2949,7 +2949,7 @@ function folkMaterial(map){
   s.uniforms.folkTex={value:folkTex}
   s.vertexShader=FOLK_SKIN+'varying vec3 vDye;varying float vPart;\n'+s.vertexShader
    .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*normal);vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
-   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position,1.)).xyz;')
+   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
   s.fragmentShader='varying vec3 vDye;varying float vPart;\n'+s.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vDye;')
    .replace('#include <roughnessmap_fragment>','bool isSkin=vPart<.5,isHair=vPart>3.5&&vPart<4.5;float roughnessFactor=isSkin?.56:isHair?.6:vPart>4.5&&vPart<5.5?.18:roughness;')
@@ -2960,8 +2960,30 @@ function folkMaterial(map){
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
- m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position,1.)).xyz;')}
+ m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
  return onLand(m)}
+// The hands have no finger joints. For each vertex of a hand, 'fist' holds the way it moves when the fingers
+// close. Row data scales it, so h.fists from 0 to 1 closes both hands.
+function makeFists(body){
+ // At rest the palms face the body with the fingers half bent. Seen from the wrist, in hand lengths:
+ // t along the back of the hand, u towards the thumb, m out of the palm.
+ let H=new V(0,-.8,.6),U=new V(0,.6,.8),smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)}
+ for(let [bone,joint] of [[5,11],[8,14]]){
+  let W=body.q[joint],N=new V(-Math.sign(W.x),0,0),far=Math.max(...handPoints(body.lods[0].geometry,bone,W).map(p=>p.length()))
+  for(let {geometry:g} of body.lods){
+   if(!g.attributes.fist)g.setAttribute('fist',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3))
+   handPoints(g,bone,W,(p,i,w)=>{
+    let t=p.dot(H)/far,u=p.dot(U)/far,m=p.dot(N)/far,a=t,b=u,c=m
+    if(t<.6&&(m>.22||u>.5)){let k=smooth(hypot(t-.2,u-.35,m-.1)/.62);a+=.14*k;b-=.46*k;c-=.06*k} // the thumb goes across the fingers
+    else{let r=1.5*smooth((Math.max(0,t-.62)+Math.max(0,m-.2))/.2),x=t-.62,y=m-.08;a=.62+x*cos(r)-y*sin(r);c=.08+x*sin(r)+y*cos(r)} // the fingers turn over at the knuckles
+    for(let k of [0,1,2]){let e='xyz'[k];g.attributes.fist.array[i*3+k]=w*far*((a-t)*H[e]+(b-u)*U[e]+(c-m)*N[e])}})
+   g.attributes.fist.needsUpdate=true}}}
+function handPoints(g,bone,W,f){
+ let {position:p,boneAt:at,boneBy:by}=g.attributes,list=[]
+ for(let i=0;i<p.count;i++){let w=0;for(let j=0;j<4;j++)if(at.getComponent(i,j)===bone)w+=by.getComponent(i,j)
+  if(w<.5)continue
+  let q=new V().fromBufferAttribute(p,i).sub(W);list.push(q);f?.(q,i,w)}
+ return list}
 const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function loadFolk(){
  let raw=new Uint8Array(await new Response(new Blob([bytesOf(PEOPLE_PACK.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
@@ -2980,7 +3002,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;S.add(mesh)
    return mesh})
-  folk[i]=rest}))
+  makeFists(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
@@ -3015,7 +3037,7 @@ function folkBones(h,row){
    let X=e[i]*k,Y=e[4+i]*k,Z=e[8+i]*k
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
    folkData[c+i*4+3]=(i===0?p.x-h.x:i===1?p.y:p.z-h.z)-X*r.x-Y*r.y-Z*r.z}}
- let c=o+FOLK_BONES*12;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
+ let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
 // ---- gait: hip, knee and ankle bend in degrees through one stride, from heel strike to the next
 const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60,50,18],ankle:[0,-5,3,7,10,6,-16,-10,0,1],stride:1.62},
  run:{hip:[30,27,18,6,-5,-8,4,22,36,36],knee:[14,34,38,26,16,24,55,88,88,45],ankle:[4,14,20,12,-14,-22,-8,0,2,4],stride:2.6}}
@@ -3333,6 +3355,7 @@ function crowdStep(dt){
  for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h])}
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
+ if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
  for(let i=0;i<n;i++)integrateRag(h,dt/n)
@@ -3552,11 +3575,12 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'&&!walk)view=(view+1)%3
-if(k=='f')onfoot.punch();if(k=='e')enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e')enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
-renderer.domElement.onmousedown=e=>{if(e.button===0&&document.pointerLockElement)onfoot.punch()}
+renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
+renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=()=>{audioStart();if(!paused)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
 if(walk){yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch-dy*.003,-1.35,1.35)}
@@ -3901,11 +3925,11 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0}
+const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
 let shiftLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0})
+ Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -4005,7 +4029,7 @@ function onFoot(dt,up,down,jump){
  let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
- if(h.mode!=='foot'){h.tuck=null;endSlide();h.tall=TALL}
+ if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
  if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   person.x=m.from[0]+(m.to[0]-m.from[0])*over;person.z=m.from[2]+(m.to[2]-m.from[2])*over;h.y=m.from[1]+(m.to[1]-m.from[1])*rise
@@ -4036,7 +4060,8 @@ function onFoot(dt,up,down,jump){
   let d=keys.shift?5.3+1.9*h.rush:1.85,k=1-Math.exp(-dt*(h.grounded?13:n&&(f||s)?2.6:.25))
   if(!keys.shift||h.run)h.skid=false
   if(!h.grounded){if(dive)h.skid=true;if(press&&vy<0)h.brace=h.clock}
-  if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
+  if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
+  else if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
   else if(h.slide&&h.grounded){
    let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
    // grass and paving drag, a downhill carries on; A and D lean into a curve
@@ -4087,7 +4112,7 @@ function onFoot(dt,up,down,jump){
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
- h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide?.075:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
  running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running)
@@ -4175,16 +4200,22 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 const PUNCH=.36,REACH=1.45
 let punchHand=1
 function punch(){
+ if(CITY.combat?.move())return
  if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<PUNCH*.62))return
  punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
-function blowLands(o){
- let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=REACH
- for(let h of people){if(h.rag)continue
-  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:.76)||Math.abs(hero.y-gnd(h.x,h.z))>1.1)continue
+// The nearest person in front, no further than reach, with nothing solid between
+function personAhead(reach,cone=.76,rise=1.1,skip){
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=reach
+ for(let h of people){if(h.rag||h.brawl?.rise||skip?.has(h))continue
+  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:cone)||Math.abs(hero.y-gnd(h.x,h.z))>rise)continue
   if(slice(x,z,dx/(d||1),dz/(d||1),d).some(c=>c[1]<hero.y+1.3!==c[3]<hero.y+1.3))continue
   near=d;best=h}
- let wall=wallAhead(lx,lz,.78)
- if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;fling(best,(lx*.6+dx/d*.4)*k,(lz*.6+dz/d*.4)*k,null,'punch');hero.jolt=1}
+ return best}
+function blowLands(o){
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
+ if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
+  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else fling(best,dx*k,dz*k,null,'punch')
+  hero.jolt=1}
  else if(wall){o.stop=.45;hero.jolt=.7}}
 let gesture={kind:'',t:0,T:1,power:0}
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
@@ -4390,6 +4421,7 @@ function drawHands(dt){
   if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
   // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
   let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
+  if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a grab, a dodge
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
   if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
@@ -4438,7 +4470,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf}})()
+return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf,arms:hands,personAhead}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  if(ride.y-gnd(pos.x,pos.z)>2.2)return // on a flyover, over their heads
@@ -4554,17 +4586,17 @@ function aimCam(x,y,z,dt=0){
  p.y=Math.min(p.y,deckOver(p.x,p.z,aloft)-.3)
  cam.lookAt(x,y+steadyB,z)}
 function draw(){
- let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
+ let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(!paused){
   keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
-  crowdStep(dt)
+  CITY.combat?.step(dt);crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -4585,7 +4617,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -5100,6 +5132,7 @@ function driveCity(dt,x,z){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(ride.y-o.matrix?.[13]>2.2){}else avoid(pos.x,pos.z,2.05);if(walk&&!(onfoot.hero.y-o.matrix?.[13]>2.2))avoid(person.x,person.z,1.26)
+ for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  let away=hypot(o.x-x,o.z-z)>150
  // Yield to cross traffic predicted to reach the same junction first.
  for(let other of grid.at(q.x,q.z)){
@@ -5180,7 +5213,7 @@ function keepHours(dt,x,z){
  cam.getWorldDirection(lookingAt)
  let hidden=(X,Z,far)=>{let u=X-x,w=Z-z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d}
  for(let [from,to,out] of [[people,indoors,true],[indoors,people,false]])for(let i=from.length-1;i>=0;i--){
-  let h=from[i];if(h.rag||h.hit||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
+  let h=from[i];if(h.rag||h.hit||h.brawl||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
   if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue
   from.splice(i,1);to.push(h);if(!out)pose(h)}}
 const lookingAt=new T.Vector3()
@@ -5295,3 +5328,4 @@ if(wasPaused9)toggle()
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>
+<script src="city/combat.js"></script>
