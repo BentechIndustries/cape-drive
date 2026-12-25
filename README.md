@@ -332,6 +332,10 @@ The map is an island. Its real coast runs from the Black River mouth round the A
 
 `city/terrain.js` draws all ground that no city square, older district or Lion's Head has: the mountains, the beaches and the suburbs that are not built yet. Pieces near the player have squares of 3.5 m and stay within a centimetre of `gnd()`; further away they get coarser, up to 224 m. Pieces are made in a few milliseconds a frame and dropped when they are no longer needed. Their colours come from one satellite picture, `city/ground.js`, with plants, sand and layered rock added in the shader. A new area of squares needs nothing here: the open ground makes room for it by itself.
 
+How to build another area of the island is in `tools/ISLAND_AREAS.md`.
+
+**Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to Suikerbossie. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`. `city/atlantic.js` strews granite along the shore and on the slopes above Oudekraal and sets the timber rail on the sea side of the road. Which stretch has rocks, bush, gum trees or a rail follows Street View of September 2026 by eye; each single rock, bush and post is made up. `city/mountain.js` plants gums where the map has a plantation, and milkwoods and close bush elsewhere.
+
 ### What is far away
 
 Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
