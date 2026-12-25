@@ -4,109 +4,118 @@
 // code: no picture and no part of the real artwork is copied.
 (()=>{
 // <drawing>
-// A portrait is drawn on a sheet 100 wide and 228 high, with its middle at 50.
+// A portrait is drawn on a sheet 100 wide and 228 high. As in the real pair, both men are seen from the side of the face,
+// turned to the left of whoever looks at them, in brown ink on pale paper, and only their clothes have colour.
 const ring=(g,p)=>{let n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],s=m(p[n-1],p[0]);g.beginPath();g.moveTo(...s);p.forEach((q,i)=>g.quadraticCurveTo(...q,...m(q,p[(i+1)%n])))}
 const blob=(g,col,p)=>{ring(g,p);g.fillStyle=col;g.fill()}
-const both=(g,fn)=>{for(let s of [1,-1]){g.save();g.translate(50,0);g.scale(s,1);fn(s);g.restore()}}
 const line=(g,col,w,p)=>{g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length-1;i++){let q=i===p.length-2?p[i+1]:[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];g.quadraticCurveTo(...p[i],...q)}if(p.length===2)g.lineTo(...p[1]);g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.stroke()}
 const oval=(g,col,x,y,a,b,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fillStyle=col;g.fill()}
-// a head and shoulders both share: pale sheet with rays behind the head
-function sheet(g,pale,ray){
- g.fillStyle=pale;g.fillRect(0,0,100,228);g.fillStyle=ray
- for(let i=0;i<28;i++){let a=i/28*2*Math.PI,b=a+.1;g.beginPath();g.moveTo(50+48*Math.cos(a),62+48*Math.sin(a));g.lineTo(50+190*Math.cos(a-.03),62+190*Math.sin(a-.03));g.lineTo(50+190*Math.cos(b+.03),62+190*Math.sin(b+.03));g.lineTo(50+48*Math.cos(b),62+48*Math.sin(b));g.fill()}}
-const closer=g=>{g.translate(50,8);g.scale(1.14,1.14);g.translate(-50,-8)}
-const SHOULDERS=[[50,112],[70,114],[84,124],[104,133],[112,160],[112,250],[-12,250],[-12,160],[-4,133],[16,124],[30,114]]
-const SKIN={base:'#8a5a3c',dark:'#5b3725',deep:'#38211a',light:'#b57f57',shine:'#d6a67b',lip:'#7a4238'}
-// short grey hair: many small dabs inside a shape
+const inside=(g,p,fn)=>{g.save();ring(g,p);g.clip();fn();g.restore()}
+const INK='#33241a',SOFT='#573c28',PAPER='#ece8dc',TONE={base:'#ab8460',shade:'#85603f',deep:'#5a3d28',light:'#d0ae86'}
+// shade laid on with a pen: a tone and fine strokes over it
+function shade(g,p,col,ink=SOFT,gap=1.7,turn=.6){inside(g,p,()=>{g.fillStyle=col;g.fillRect(-20,-20,160,270);g.strokeStyle=ink;g.lineWidth=.32;g.beginPath()
+ for(let k=-260;k<330;k+=gap){g.moveTo(k,0);g.lineTo(k+130*turn,130)}g.stroke()})}
+function sheet(g){ // rings of leaves round the head
+ g.fillStyle=PAPER;g.fillRect(0,0,100,228)
+ for(let [r,n,a] of [[50,40,1.5],[58,44,2.2]])for(let i=0;i<n;i++){let t=i/n*2*Math.PI;oval(g,'#d3cbb6',52+r*Math.cos(t),60+r*Math.sin(t),a,a*.5,t+.7)}}
+// close, short hair: many small dabs
 function curls(g,shape,tones,n,size){
- g.save();ring(g,shape);g.fillStyle=tones[0];g.fill();g.clip();let xs=shape.map(p=>p[0]),ys=shape.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0
- for(let i=0;i<n;i++)oval(g,tones[1+i%(tones.length-1)],x0+w*(i*.618034%1),y0+h*(i*.754878%1),size,size*.8)
- g.restore()}
+ let xs=shape.map(p=>p[0]),ys=shape.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0
+ inside(g,shape,()=>{g.fillStyle=tones[0];g.fillRect(x0,y0,w,h);for(let i=0;i<n;i++)oval(g,tones[1+i%(tones.length-1)],x0+w*(i*.618034%1),y0+h*(i*.754878%1),size,size*.6,i*2.4)})}
+// cloth full of rosettes, leaves and beads, each with a dark edge
+function cloth(g,shape,ground,colours){
+ inside(g,shape,()=>{g.fillStyle=ground;g.fillRect(-20,90,150,150)
+  let edge=()=>{g.strokeStyle='#2a1c18';g.lineWidth=.6;g.stroke()},pick=k=>colours[k%colours.length]
+  for(let i=0;i<150;i++){let x=-6+114*(i*.618034%1),y=100+134*(i*.754878%1),a=i*2.4;oval(g,pick(i),x,y,5.6,2.1,a);edge()}
+  for(let i=0;i<26;i++){let x=-2+106*((i+.4)*.754878%1),y=112+116*(i/26),r=5+3.4*((i*.37)%1),n=8+i%3
+   oval(g,'#2a1c18',x,y,r+.5,r+.5);for(let k=0;k<n;k++){let t=k/n*2*Math.PI;oval(g,pick(i+k%2),x+r*.62*Math.cos(t),y+r*.62*Math.sin(t),r*.36,r*.2,t)}
+   oval(g,pick(i+3),x,y,r*.32,r*.32);oval(g,'#2a1c18',x,y,r*.12,r*.12)}})}
+const SHOULDERS=[[42,112],[72,103],[90,113],[106,126],[112,160],[112,250],[-12,250],[-12,164],[-4,138],[14,126],[30,118]]
 function mandela(g){
- let {base,dark,deep,light,shine,lip}=SKIN
- sheet(g,'#e9e4d2','#ddd3b4')
- closer(g)
- // the loose printed shirt, buttoned to the neck
- g.save();ring(g,SHOULDERS);g.fillStyle='#b4452c';g.fill();g.clip()
- let C=['#e0a72e','#1f6f5c','#f0e2bf','#24507a','#7c2430']
- for(let j=0;j<9;j++)for(let i=0;i<8;i++){
-  let x=i*15+(j%2?7.5:0)-3,y=122+j*14,k=(i*3+j*2)%5
-  g.save();g.translate(x,y);g.rotate((i+j)%2?.785:0);for(let a=0;a<4;a++){g.rotate(Math.PI/2);oval(g,C[k],0,-4.3,1.9,3.9)}oval(g,C[(k+2)%5],0,0,1.9,1.9);g.restore()
-  oval(g,C[(k+3)%5],x+7.5,y,1.5,3.2);oval(g,C[(k+1)%5],x,y+7,3.1,1.1)}
- g.fillStyle='#7c2430';g.fillRect(47.6,120,4.8,120);for(let y=136;y<228;y+=17)oval(g,'#f0e2bf',50,y,1.4,1.4)
- g.restore()
- // neck and collar
- blob(g,dark,[[36,88],[64,88],[65,112],[58,124],[50,128],[42,124],[35,112]]);blob(g,deep,[[36,92],[64,92],[60,106],[50,110],[40,106]])
- both(g,()=>{blob(g,'#e0a72e',[[2,127],[13,112],[17,107],[24,114],[20,130],[10,139]]);line(g,'#7c2430',.9,[[2.5,128],[10,137],[20,129],[23,115]])})
- // ears, then the head: broad cheekbones and a long, strong jaw
- both(g,()=>{blob(g,base,[[25,56],[31,52],[33.5,58],[32,68],[28,74],[25,70]]);line(g,dark,1.2,[[28,58],[31,59],[29.5,66],[27.5,69]])})
- curls(g,[[50,14.5],[62,15.6],[73,23],[78.6,36],[79,50],[76,60],[72,56],[28,56],[24,60],[21,50],[21.4,36],[27,23],[38,15.6]],['#8d8880','#c9c5bb','#aaa59b','#e3dfd4','#77726b'],420,1.5)
- blob(g,base,[[50,26],[62,28.6],[71.6,35],[76.5,50],[76.5,64],[74.4,81],[69,93],[59,101.6],[50,103],[41,101.6],[31,93],[25.6,81],[23.5,64],[23.5,50],[28.4,35],[38,28.6]])
- // light from the left, shade on the right
- g.save();ring(g,[[50,26],[62,28.6],[71.6,35],[76.5,50],[76.5,64],[74.4,81],[69,93],[59,101.6],[50,103],[41,101.6],[31,93],[25.6,81],[23.5,64],[23.5,50],[28.4,35],[38,28.6]]);g.clip()
- blob(g,dark,[[80,30],[69,40],[71,54],[68,66],[69,80],[60,92],[54,104],[84,106]])
- blob(g,light,[[34,32],[52,30],[62,36],[60,43],[48,45],[34,45],[28,42]]);blob(g,shine,[[38,33.5],[49,32.5],[54,36],[47,39],[36,39]])
- g.restore()
- line(g,dark,.8,[[36,43],[44,41.6],[50,42.6],[56,41.6],[64,43]]);line(g,dark,.7,[[38,38.6],[46,37.6],[54,37.8],[62,39]])
- both(g,s=>{
-  // brow, the narrow smiling eye under a heavy lid, and the folds beside it
-  blob(g,deep,[[5,52],[12,48.6],[20,49.6],[24,53.6],[18,52.2],[11,52]])
-  blob(g,s>0?deep:dark,[[5.5,54],[13,52.6],[21,54.6],[22,60],[14,62],[7,60]])
-  blob(g,s>0?dark:base,[[7,53.6],[14,52.8],[21,55],[21,57.6],[13,56],[7,57.6]])
-  line(g,'#1d1210',1.5,[[7.4,59],[13,56.6],[20.6,59]]);oval(g,'#1d1210',13.4,58.9,2.3,1.6);oval(g,'#f3ead9',12.7,58.3,.6,.5)
-  line(g,deep,.9,[[7,63],[13,65.4],[20,63.4]]);line(g,deep,.8,[[23,58],[26,56.6]]);line(g,deep,.8,[[23,60],[26,60.6]])
-  // cheek, pushed up by the smile
-  blob(g,s>0?base:light,[[11,68],[18,65.6],[23,69],[21,76],[14,76]]);if(s<0)oval(g,shine,16.5,69.6,3.4,1.9,-.2)
-  line(g,s>0?deep:dark,1,[[8.4,72],[14.4,75],[18,80.6],[18,87]])})
- // broad nose
- blob(g,light,[[47.4,54],[51,54],[51.6,66],[54,71],[50,74],[45,71],[47,65]]);blob(g,dark,[[53,56],[55.4,66],[59.6,71.4],[58,75.4],[53,74],[53.4,68]])
- blob(g,base,[[41,70],[45,68],[46,73],[42,75.4]]);line(g,deep,1.5,[[41.4,74.6],[45,76],[50,77],[55,76],[58.6,74.6]]);oval(g,shine,48.6,70,1.6,1.3)
+ sheet(g);cloth(g,SHOULDERS,'#a8431f',['#dd9a2b','#2c7a68','#c93a2c','#3e7fa6','#ecd9a4','#7c2430','#6f8f3a'])
+ line(g,INK,1.1,[[-6,140],[14,126],[32,117]]);line(g,INK,1.1,[[82,108],[94,117],[106,128]])
+ // the front of the shirt, a little to the left because the chest turns too
+ line(g,'#2a1c18',5.4,[[43,136],[41,180],[41,232]]);line(g,'#dd9a2b',4,[[43,136],[41,180],[41,232]]);for(let y=146;y<228;y+=18)oval(g,'#2a1c18',41.6,y,1.3,1.3)
+ // neck
+ let neck=[[44,92],[60,96],[76,76],[80,90],[81,108],[62,124],[46,134],[41,122],[43,108]];blob(g,TONE.base,neck);shade(g,[[44,94],[60,100],[77,80],[80,92],[72,106],[56,116],[45,112]],TONE.shade,INK);line(g,INK,.9,[[45,102],[43.6,112],[43,124]]);line(g,SOFT,.8,[[70,96],[62,110],[52,124]])
+ // the open yellow collar
+ for(let p of [[[42,118],[34,121],[27,134],[33,148],[43,137]],[[81,98],[88,110],[80,128],[58,150],[45,136],[66,122]]]){blob(g,'#e0a22e',p);inside(g,p,()=>{for(let k=0;k<9;k++)line(g,'#b9761d',.7,[[24+k*8,150],[34+k*8,96]])});ring(g,p);g.strokeStyle=INK;g.lineWidth=1.1;g.stroke()}
+ line(g,INK,1,[[77,78],[78.8,87],[80.4,99]])
+ // the head tips back, chin up
+ g.save();g.translate(66,84);g.rotate(.1);g.translate(-66,-84)
+ // head: the brow, far cheek and chin make the edge on the left, the back of the skull is on the right
+ let head=[[34,30],[50,18],[70,18],[82,32],[84,52],[79,70],[74,84],[63,95],[51,103],[41,104.5],[35.5,99],[33.4,91],[30,82],[28.4,73],[27.6,65],[29.4,58],[26.8,51],[28.6,40]]
+ blob(g,TONE.base,head)
+ inside(g,head,()=>{
+  shade(g,[[86,44],[73,48],[66,60],[69,76],[60,88],[48,97],[42,106],[70,110],[92,80]],TONE.shade,SOFT)
+  shade(g,[[88,60],[76,66],[73,82],[62,93],[50,101],[60,112],[92,90]],TONE.deep,INK,1.5)
+  blob(g,TONE.light,[[32,36],[44,30],[56,33],[54,43],[42,47],[31,47]]);blob(g,TONE.light,[[50,66],[58,64],[63,69],[58,76],[50,75]])
+  shade(g,[[40,53],[50,50],[60,54],[59,61],[49,64],[41,62]],TONE.shade,SOFT,1.4);shade(g,[[28,53],[34,52],[37,57],[34,62],[28,61]],TONE.shade,SOFT,1.4)
+  shade(g,[[55,78],[61,82],[56,92],[48,96],[52,88]],TONE.shade,SOFT)})
+ line(g,INK,1.3,[[29.6,38],[27.6,46],[27.4,51],[29.6,57],[28,64],[28.6,72],[30.4,82],[33.8,92],[36,100],[42,104],[52,102.4],[63,95],[73,84.6],[76,76]])
+ // hair, close and grey, high on the forehead
+ let hair=[[31,40],[31,26],[43,14],[58,9.5],[74,14],[85,28],[88,46],[85,62],[80,68],[76,58],[73,48],[70,40],[62,32],[48,28],[37,31]]
+ curls(g,hair,['#a39b8d','#e9e4d8','#c2bbad','#8a8174','#f4f0e6'],520,1.25);line(g,INK,1,[[30.6,38],[31,26],[43,14],[58,9.8],[74,14],[85,28],[87.4,46],[84.6,60],[81,67]])
+ // ear
+ blob(g,TONE.base,[[71,55],[76,51],[82,55],[81,66],[76,74],[71,70]]);line(g,INK,1.2,[[71.6,58],[76,51.6],[82,56],[80.6,66],[75.6,73.6],[72,70]]);shade(g,[[74,57],[78,56],[79,62],[76,68],[73.6,66]],TONE.deep,INK,1.2)
+ // forehead lines, brows, and eyes narrowed by the smile
+ line(g,SOFT,.8,[[33,42],[42,38.6],[54,41]]);line(g,SOFT,.8,[[33,37.6],[42,34.6],[53,36.6]])
+ line(g,INK,2.1,[[40.6,52],[48,47.6],[59,51.6]]);line(g,INK,1.9,[[28.6,50.6],[32,48.6],[36,51.4]])
+ line(g,INK,1.9,[[42,59.4],[49,55.6],[57.4,59.8]]);line(g,INK,1,[[43,61],[49,61.8],[56,60.6]]);oval(g,INK,48,59,2.2,1.5)
+ line(g,INK,1.7,[[29.6,59],[32,56.6],[35.6,59.2]]);oval(g,INK,32,58.8,1.4,1.3)
+ line(g,SOFT,1,[[42,65],[49,67],[57,64]]);for(let y of [56,59.6,63])line(g,SOFT,.8,[[59.6,59+(y-59.6)*.4],[62,y-.4],[65,y-1]])
+ // broad nose, its tip in front of the far cheek
+ let nose=[[37.6,54],[40,60],[42,67],[44.4,72],[41.4,76],[35,76.4],[29.4,76],[26.6,72.4],[29.6,68],[34,61],[35,55]]
+ blob(g,TONE.base,nose);blob(g,TONE.light,[[36,57],[37.4,63],[35.6,70],[31.6,71.6],[31.4,69],[34.6,63]]);shade(g,[[38.6,58],[41.6,67],[44,72],[41,75.6],[37,74.6],[39,69]],TONE.shade,SOFT,1.3)
+ line(g,INK,1.2,[[34.4,56],[33.4,62],[28.6,69],[27,72.6],[29.6,75.8]]);line(g,INK,1.3,[[41.6,68.6],[44.6,72],[42.4,75.8],[39,75]]);line(g,INK,1.5,[[29.8,75.8],[33.6,77.4],[38.6,76.4]])
  // the wide smile
- blob(g,lip,[[33.6,81],[42,80],[50,81.4],[58,80],[66.4,81],[61,90.6],[50,94.6],[39,90.6]])
- blob(g,'#2b1412',[[35.6,82],[50,83],[64.4,82],[59,89],[50,91],[41,89]]);blob(g,'#f5efe0',[[37,82.4],[50,83.2],[63,82.4],[58.6,87.2],[50,88.6],[41.4,87.2]])
- g.fillStyle='#cfc5b2';for(let x of [41.4,45.6,50,54.4,58.6])g.fillRect(x-.18,83,.36,4.6)
- line(g,light,1.1,[[42,94],[50,96.4],[56,95]]);line(g,dark,1.1,[[43,97.8],[50,99],[57,97.6]])}
+ line(g,INK,1.4,[[44.6,73],[51,77],[55.4,83],[54.4,91]])
+ blob(g,'#8a5a44',[[30.4,81.4],[35,80],[42,80.4],[52.6,79],[50,88],[42,94],[35.6,93.4],[32,88]]);blob(g,'#2a1712',[[31.4,82.4],[42,82.2],[51.4,80.6],[48,87.6],[41,91],[35.6,90.6]])
+ blob(g,'#f7f1e2',[[31.8,82.6],[42,82.4],[50.6,81.2],[47.4,86.4],[41,89],[35.4,88.6]]);for(let x of [34.6,37.8,41.4,45])line(g,'#a8977c',.35,[[x,83],[x+.2,88]])
+ line(g,INK,1,[[30.6,81.6],[36,80.4],[44,80.6],[52.8,78.8]]);line(g,SOFT,1.1,[[37,97.4],[41.6,98.6],[46,96.8]])
+ g.restore()}
 function tutu(g){
- let {base,dark,deep,light,shine,lip}=SKIN
- sheet(g,'#dfe6e2','#c6d6d2')
- closer(g)
- // the purple shirt of an archbishop under a cope with bright bands
- g.save();ring(g,SHOULDERS);g.fillStyle='#8b1d5c';g.fill();g.clip()
- both(g,()=>{blob(g,'#1f6f5c',[[13,112],[34,118],[66,132],[66,260],[24,260],[20,170]])
-  let C=['#e0a72e','#c8452f','#f0e2bf','#2a6ea5'];for(let k=0;k<4;k++)line(g,C[k],3.4,[[16+k*5.4,112+k*1.6],[23+k*5,165],[27+k*5,250]])
-  for(let j=0;j<9;j++){let y=132+j*13;g.save();g.translate(47+(j%2)*2,y);g.rotate(.785);g.fillStyle=C[j%4];g.fillRect(-3.4,-3.4,6.8,6.8);g.fillStyle=C[(j+2)%4];g.fillRect(-1.5,-1.5,3,3);g.restore()}})
- // chain and cross on the chest
- line(g,'#e8c04a',1.3,[[33,122],[38,150],[50,168]]);line(g,'#e8c04a',1.3,[[67,122],[62,150],[50,168]])
- g.fillStyle='#e8c04a';g.fillRect(47.7,166,4.6,24);g.fillRect(41.5,172,17,4.6);g.fillStyle='#fff3c4';g.fillRect(48.7,167,1.2,22)
- g.restore()
- blob(g,dark,[[35,88],[65,88],[66,110],[58,120],[42,120],[34,110]]);blob(g,deep,[[36,92],[64,92],[61,107],[50,111],[39,107]])
- blob(g,'#a3246d',[[30,110],[36,105],[50,113],[64,105],[70,110],[67,125],[50,132],[33,125]]);blob(g,'#fbf9f2',[[43.5,110],[50,113],[56.5,110],[56.5,121],[50,123.6],[43.5,121]])
- // a rounder head, bald on top, with white hair at the sides
- both(g,()=>{blob(g,base,[[25,55],[32,51],[35,58],[33,69],[28,75],[25,70]]);line(g,dark,1.2,[[28.4,57],[32,58.6],[30,66],[28,69]])
-  curls(g,[[18,30],[25,33],[29,44],[29.6,57],[26,60],[23,50]],['#8f8b85','#dcd9d1','#b9b5ac','#f1eee6'],90,1.3)})
- let face=[[50,19],[63,20.6],[73,30],[76.6,46],[76.6,62],[73.6,78],[66,90],[57,97.6],[50,99],[43,97.6],[34,90],[26.4,78],[23.4,62],[23.4,46],[27,30],[37,20.6]]
- blob(g,base,face);g.save();ring(g,face);g.clip()
- blob(g,dark,[[82,26],[70,36],[72,52],[69,66],[70,78],[61,89],[54,101],[86,104]])
- blob(g,light,[[34,26],[50,21],[63,27],[63,39],[50,43],[34,41],[28,36]]);blob(g,shine,[[38,27],[49,24],[54,29],[48,35],[37,35]])
- g.restore()
- line(g,dark,.9,[[35,44],[43,42],[50,43.4],[57,42],[65,44]]);line(g,dark,.8,[[37,39.4],[45,38],[55,38],[63,39.6]])
- both(g,s=>{
-  blob(g,'#77716a',[[5,50.6],[12,47],[20,48],[24,52],[18,50.6],[11,50.4]])
-  blob(g,s>0?deep:dark,[[6,54],[13,52.4],[20,54],[21,60],[14,62],[7,60]])
-  blob(g,s>0?dark:base,[[7,53],[14,52],[20.6,54],[20.6,56.6],[13,55],[7,57]])
-  line(g,'#1d1210',1.5,[[7.6,59.4],[13,56.4],[20,59.4]]);oval(g,'#1d1210',13.4,58.8,2.3,1.8);oval(g,'#f3ead9',12.7,58.1,.7,.6)
-  blob(g,s>0?base:light,[[11,70],[18,67.6],[23,70],[21,76.6],[14,77]]);if(s<0)oval(g,shine,16.6,71.6,3.2,1.8,-.2)
-  line(g,s>0?deep:dark,1,[[8.6,73],[14.4,75.6],[17.6,80.6],[17.4,86]])
-  // his glasses
-  g.beginPath();g.roundRect(4,50.4,20.6,16,5.6);g.fillStyle='rgba(236,244,246,.2)';g.fill();g.strokeStyle='#2a2422';g.lineWidth=1.7;g.stroke()
-  line(g,'rgba(255,255,255,.55)',1,[[8,64],[14,53.6]]);line(g,'#2a2422',1.6,[[24.4,56],[31,55]])})
- line(g,'#2a2422',1.7,[[46,55.6],[50,53.4],[54,55.6]])
- blob(g,light,[[47.4,57],[51,57],[52,66],[55,71],[50,75],[44,71],[46.6,65]]);blob(g,dark,[[53.4,59],[55.4,66],[60.6,71.4],[59,76],[53,75],[53.6,68]])
- blob(g,base,[[39.6,70.4],[44.6,67.6],[46,73.4],[41.4,76]]);line(g,deep,1.6,[[40.4,75],[45,76.6],[50,78],[55,76.6],[59.6,75]]);oval(g,shine,48.4,70,1.9,1.5)
- blob(g,lip,[[35,81.4],[43,80.4],[50,81.6],[57,80.4],[65,81.4],[59.6,88.8],[50,91.6],[40.4,88.8]])
- blob(g,'#2b1412',[[37,82.2],[50,83],[63,82.2],[58,87.4],[50,89],[42,87.4]]);blob(g,'#f5efe0',[[38.6,82.6],[50,83.2],[61.4,82.6],[57,86],[50,87],[43,86]])
- g.fillStyle='#cfc5b2';for(let x of [42.4,46.2,50,53.8,57.6])g.fillRect(x-.18,83,.36,3.2)
- line(g,light,1.1,[[43,91.6],[50,93.6],[56,92.4]]);line(g,dark,1.1,[[44,94.8],[50,95.8],[56,94.6]])}
+ sheet(g);cloth(g,SHOULDERS,'#5d2a1f',['#c8912c','#2f7a5a','#b3322c','#e0c27a','#a3246d','#3d6f94','#7d8f35'])
+ line(g,INK,1.1,[[-6,140],[14,126],[32,117]]);line(g,INK,1.1,[[82,108],[94,117],[106,128]])
+ // the two bands of the stole, and a cross on its chain
+ for(let p of [[[18,126],[12,170],[13,234]],[[80,118],[72,170],[71,234]]]){line(g,'#2a1c18',11,p);line(g,'#c8912c',9.4,p);line(g,'#2f7a5a',5.6,p);for(let k=0;k<9;k++){let t=k/8,x=p[0][0]*(1-t)**2+2*p[1][0]*t*(1-t)+p[2][0]*t*t,y=p[0][1]*(1-t)**2+2*p[1][1]*t*(1-t)+p[2][1]*t*t;oval(g,'#e0c27a',x,y,2,3.2);oval(g,'#b3322c',x,y,1,1.7)}}
+ line(g,'#2a1c18',1.8,[[33,136],[37,158],[43,176],[56,156],[62,132]]);line(g,'#e8c04a',1,[[33,136],[37,158],[43,176],[56,156],[62,132]])
+ for(let [c,o] of [['#2a1c18',.8],['#e8c04a',0]]){g.fillStyle=c;g.fillRect(40.6-o,173-o,4.8+2*o,25+2*o);g.fillRect(34.6-o,179.6-o,16.8+2*o,4.8+2*o)}
+ let neck=[[40,94],[60,96],[80,74],[84,92],[82,110],[60,122],[42,124],[38,110]];blob(g,TONE.shade,neck);shade(g,neck,TONE.shade,INK,1.6)
+ line(g,INK,1,[[80.6,76],[82.6,84],[83,95]]);line(g,INK,1,[[39.4,103],[39,108],[39.4,114]])
+ // the magenta collar with the white tab in front
+ let band=[[35,111],[42,117],[58,115],[80,95],[88,103],[82,122],[62,138],[44,142],[33,131]];blob(g,'#b0286a',band);inside(g,band,()=>{for(let k=0;k<12;k++)line(g,'#7d1a4c',.6,[[34+k*5,144],[40+k*5,94]])});ring(g,band);g.strokeStyle=INK;g.lineWidth=1.1;g.stroke()
+ let tab=[[37.4,113.4],[42,117.4],[49,116.6],[49.6,134],[43,139],[37,133]];blob(g,'#fbf9f2',tab);ring(g,tab);g.strokeStyle=INK;g.lineWidth=.9;g.stroke()
+ // a big round head, almost bald
+ let head=[[30,34],[40,18],[56,11],[74,15],[86,30],[88,50],[84,68],[78,84],[65,95],[50,103.5],[37,104],[31.4,99],[30,91],[27.4,83],[26.4,74],[25.4,66],[27.6,58],[25.4,50],[26,41]]
+ blob(g,TONE.base,head)
+ inside(g,head,()=>{
+  shade(g,[[92,30],[79,38],[71,56],[73,74],[60,90],[46,98],[40,108],[70,114],[96,84]],TONE.shade,SOFT)
+  shade(g,[[94,62],[82,68],[77,84],[62,95],[48,102],[60,114],[96,96]],TONE.deep,INK,1.5)
+  blob(g,TONE.light,[[31,33],[42,21],[58,18],[64,28],[54,39],[38,44],[28,46]]);blob(g,TONE.light,[[50,69],[59,67],[64,72],[59,80],[50,79]])
+  shade(g,[[38,53],[49,50],[60,54],[59,63],[48,67],[39,64]],TONE.shade,SOFT,1.4);shade(g,[[26,53],[32,52],[35,57],[32,63],[26,62]],TONE.shade,SOFT,1.4)
+  shade(g,[[54,82],[61,86],[56,95],[46,99],[50,91]],TONE.shade,SOFT)
+  curls(g,[[70,24],[82,24],[92,42],[90,62],[84,72],[79,64],[77,52],[72,42]],['#b0a595','#e9e4d8','#c9c0b0','#8f8576','#f4f0e6'],260,1.2)
+  for(let i=0;i<46;i++)oval(g,'#a08a70',42+34*(i*.618%1),14+14*(i*.755%1),.9,.45,i)})
+ line(g,INK,1.3,[[34,29],[28.4,37],[26,46],[26.2,51.6],[28,57.6],[26,65],[26.8,74],[28,83],[30.6,91],[32,99],[38,103.6],[50,103],[65,95],[77,84.6],[81,76]])
+ line(g,INK,1.1,[[33.4,29.6],[41,18],[56,11.6],[74,15],[86,30],[88,50],[84.6,66]])
+ blob(g,TONE.base,[[73,58],[78,54],[85,58],[84,70],[79,79],[73,74]]);line(g,INK,1.2,[[73.6,61],[78,54.6],[85,59],[83.6,70],[78.6,78.6],[74,75]]);shade(g,[[76,60],[81,59],[82,65],[78,72],[75.6,70]],TONE.deep,INK,1.2)
+ line(g,SOFT,.9,[[30,44],[40,40],[54,43]]);line(g,SOFT,.9,[[31,39],[41,35],[55,38]]);line(g,SOFT,.8,[[34,33.6],[43,30.6],[55,33]])
+ line(g,INK,1.2,[[34.6,50],[35.4,53.6]]);line(g,INK,1.2,[[37.6,49.6],[37.4,53]])
+ // grey brows, calm eyes that look ahead
+ line(g,'#8a8174',2.4,[[39.4,51.6],[47,47],[59,51]]);line(g,'#8a8174',2.1,[[26.8,50.4],[30,48.2],[34,51]])
+ line(g,INK,1.7,[[40.6,58.6],[47,55.4],[56,59]]);line(g,INK,.9,[[41.6,62],[48,63.4],[55,61]]);oval(g,INK,46,59.2,2.4,2.1);oval(g,'#f7f1e2',45.3,58.5,.6,.5)
+ line(g,INK,1.6,[[27.6,58.4],[30,56],[33.8,58.8]]);oval(g,INK,29.8,59,1.4,1.7);line(g,SOFT,1,[[41,68.6],[49,71],[57,67.6]])
+ // broad nose
+ let nose=[[36,55],[38,61],[40.6,69],[43.6,74],[41,78.6],[34,79],[28,78.4],[24.4,74.6],[27.6,69.6],[32,62],[33.4,56]]
+ blob(g,TONE.base,nose);blob(g,TONE.light,[[34.4,59],[36,65],[34,72],[29.6,74],[29.4,71],[33,65]]);shade(g,[[37,60],[40.4,69],[43,74],[40,78],[36,77],[38,71]],TONE.shade,SOFT,1.3)
+ line(g,INK,1.2,[[32.6,58],[31.6,64],[26.4,71],[24.8,75],[27.8,78.2]]);line(g,INK,1.3,[[40.2,70.6],[43.8,74.4],[41.4,78.4],[38,77.4]]);line(g,INK,1.5,[[28,78.2],[32,79.8],[37,78.8]])
+ // closed mouth, firm and a little amused
+ line(g,INK,1.3,[[43.6,75.6],[50,80],[53,86],[51.6,92]])
+ blob(g,'#94664e',[[29,87],[33.6,85],[38,86],[49,86],[45,91.4],[37,93.4],[31.4,91.6]]);line(g,INK,1.7,[[28.8,87.4],[34,88.2],[41,88.4],[49.8,85.8]]);line(g,SOFT,1.2,[[33.6,95.4],[38,96.4],[43,94.8]])
+ // thin glasses: the near lens, the far one cut off by the turn of the head, and the arm to the ear
+ g.strokeStyle=INK;g.lineWidth=1.3;for(let [x,w] of [[37.6,21],[23.4,11]]){g.beginPath();g.roundRect(x,52.8,w,14,3.4);g.fillStyle='rgba(255,255,255,.2)';g.fill();g.stroke()}
+ line(g,INK,1.4,[[34.4,57.4],[36,56],[37.6,57.4]]);line(g,INK,1.5,[[58.6,57],[68,58],[76,60]])}
 // </drawing>
 // The flag on the flats at the start of Kloof Street, hung with its pole at the top, w by h metres with its top at 0
 function flagArt(g,w,h){
