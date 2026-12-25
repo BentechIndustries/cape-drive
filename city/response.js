@@ -119,7 +119,7 @@ function drive(dt,stopAt){
  let stop=(x,z,wide,room)=>{let dx=x-o.x,dz=z-o.z,d=dx*u+dz*w;if(d>0&&d<28&&Math.abs(dx*w-dz*u)<wide)gap=Math.min(gap,d-LONG-room)}
  if((ghost-=dt)<=0){
   for(let q of vehicles)if(traffic9.checked&&Math.abs((q.matrix?.[13]??0)-(o.level??0))<2.5&&Math.abs(q.x-o.x)<28&&Math.abs(q.z-o.z)<28&&cos(q.r-o.r)>-.5)stop(q.x,q.z,1.75,FLEET[q.kind].half[1]+1)
-  stop(pos.x,pos.z,1.95,3);if(walk)stop(person.x,person.z,1.4,1.6)
+  stop(pos.x,pos.z,1.95,3);if(walk&&onfoot.carrier!==o)stop(person.x,person.z,1.4,1.6)
   for(let h of people)if(Math.abs(h.x-o.x)<20&&Math.abs(h.z-o.z)<20)stop(h.x,h.z,1.15,1.2)}
  let target=Math.min(slow,brake(gap));if(gap<.1)target=0
  o.speed+=clamp(target-o.speed,-9*dt,3.4*dt);if(o.speed<.05&&!target)o.speed=0
@@ -151,12 +151,13 @@ function send(h){let b=h.brawl;b.act='go';b.t=0;b.fights=false;b.wait=0;h.detour
  // to the nearer side of the bakkie, one behind the other if both come from there
  h.side=(h.x-car.x)*-cos(car.r)+(h.z-car.z)*sin(car.r)<0?-1:1;h.back=crew.some(o=>o!==h&&o.on&&o.brawl?.act==='go'&&o.side===h.side)?1:0
  b.goal=door(h.side,1.45,h.back);b.pace=h.down?1.9:3.4}
-// The bakkie itself may stand between a guard and the player: the corner to go round it by, or null
-function corner(h,x,z){
+// A car may stand between someone and where they want to go, such as the bakkie between a guard and the player: the
+// corner to go round it by, or null. city/riders.js uses this too
+function corner(car,h,x,z){
  let u=sin(car.r),w=cos(car.r),own=(x,z)=>{x-=car.x;z-=car.z;return [x*w-z*u,x*u+z*w]},[a,l]=own(h.x,h.z),[A,L]=own(x,z) // to its left, and forward
  if(a*A>0||Math.abs(a-A)<.1)return null
- let at=l+(L-l)*a/(a-A);if(Math.abs(at)>2.4||Math.abs(l)>2.9)return null
- let end=(at>0?1:-1)*3.25,side=Math.sign(a)*1.6;return [car.x+side*w+end*u,car.z-side*u+end*w]}
+ let at=l+(L-l)*a/(a-A);let long=FLEET[car.kind].half[1];if(Math.abs(at)>long-.3||Math.abs(l)>long+.2)return null
+ let end=(at>0?1:-1)*(long+.55),side=Math.sign(a)*1.6;return [car.x+side*w+end*u,car.z-side*u+end*w]}
 function tend(h,dt){
  let b=h.brawl;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
  let {x,z}=me(),d=hypot(x-h.x,z-h.z)
@@ -168,8 +169,8 @@ function tend(h,dt){
   if(h.step_>=1){if(h.in){h.in=false;aboard(h)}else{b.act='square';b.t=0;b.wait=.25}}
   return}
  if(b.act==='leave'){send(h);return}
- if(b.act==='go'&&h.detour){if(b.t>4||!corner(h,x,z)||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;b.act='square';b.t=0}return}
- if(b.act==='square'&&d>3){let to=corner(h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
+ if(b.act==='go'&&h.detour){if(b.t>4||!corner(car,h,x,z)||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;b.act='square';b.t=0}return}
+ if(b.act==='square'&&d>3){let to=corner(car,h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
  if(b.act==='go'){
   b.goal=door(h.side,1.45,h.back);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
   if(left<.55||left<1.6&&b.t>12){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
@@ -311,4 +312,4 @@ const note=document.getElementById('called9');let hide=0
 function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
 // on the small round map
 function mini(m){if(!car||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
-return {step,hit,mini,inside:inside_,cars,crew,state:()=>({heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()
+return {step,hit,mini,corner,inside:inside_,cars,crew,state:()=>({heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()
