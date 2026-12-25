@@ -9,3 +9,4 @@ The README explains how the game is put together. Three rules are easy to miss:
   * `node tools/check_walls.js` for electric fences on garden walls
   * `node tools/check_solid.js` for walls that can be walked or driven through
   * `node tools/check_overlap.js` for surfaces that flicker
+  * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea

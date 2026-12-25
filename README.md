@@ -155,6 +155,8 @@ What hands can hold comes from three places. Ledges are found by shape in the sa
 
 `node tools/check_pavements.js` looks for bus stops, benches, bins, lampposts, street signs and traffic lights inside garden walls, in houses or in the road, and for people on the strip between the two halves of a divided road. The map data puts some stops a few metres out, so `city/pavement.js` moves those to the nearest pavement when the game loads. Run it after changing walls or streets. Run it in short pieces, `1/40` to `40/40`, about a minute each and up to four at once, because one long run gets slower and slower.
 
+`node tools/check_map.js map.jpg` saves a picture of the whole map and fails when a street or a building lies over the sea. The map draws its land from the coast in `city/island.js` and its hills from the ground of the game (`city/map-view.js`), so a new area shows up on it by itself.
+
 `node tools/check_overlap.js` looks for walls, ledges and roofs drawn twice in one plane, which flicker, in every building on the map. It takes about two minutes and names the lines of code that drew them. Give it a spot, such as `3700,200`, to check one 500 m square.
 
 `node tools/check_doors.js` looks for front doors and garage doors that touch a window, surround and sill included, for signs and building names that touch a door or a window or are cut by something built on the wall, and for canopies over a door that touch a window or run into a balcony, in every building on the map. It takes about a minute, and also takes a spot.
