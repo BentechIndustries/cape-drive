@@ -4135,8 +4135,8 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
   let p=[],c=[],ix=[],m=22;rows.forEach(([z,w,h,...k],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI;p.push(w*cos(t),h*sin(t),z);c.push(...k);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
  let skin=tone(HERO.skin),tape=tone(HERO.wrap),dim=tape.map(v=>v*.62),cloth_=tone(HERO.top)
- // forearm from elbow (z=0) to wrist (z=.255) with a wrap over the seam. The upper arm belongs to the body
- let fore=tubeOf([[-.032,.001,.001,...cloth_],[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
+ // forearm from the cuff to the wrist (z=.255), the elbow is at z=0 with a wrap over the seam. The upper arm belongs to the body
+ let fore=tubeOf([[.05,.036,.036,...cloth_],[.052,.052,.0505,...cloth_],[.056,.0545,.053,...cloth_],[.088,.0545,.052,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
  for(let i of [0,1]){
   let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
   let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
@@ -4181,21 +4181,22 @@ function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector
 // elbow. The head, forearms and hands are left out of the picture but not out of the shadow.
 // Another move can place a foot: legs[i].aim={x,y,z,w,toe}, i 0 left and 1 right, the ball of the sole in the world,
 // w from 0 to 1 and toe a direction from heel to toe. The hips come along when it is out of reach. null lets go.
-const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),knee:hv(),hip:hv(),ground:null,wallY:null,wallAt:0,rise:0}))
-const body={parts:null,root:new T.Group(),yaw:0,going:0,turning:false,mode:'',hips:hv(),slack:hv(),neck:hv(),lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
+const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0}))
+const body={parts:null,root:new T.Group(),yaw:0,going:0,turning:false,mode:'',lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
 const TOP=3,BOTTOM=0 // the pullover of one, the jeans and trainers of the other
 function buildBody(){
  let look=(i,keep,dye,ghost)=>{
   let rest=folk[i],from=rest.lods[0].geometry,A=k=>from.attributes[k].array,at=A('position'),by=A('boneBy'),bone=A('boneAt'),part=A('part'),n=part.length,ix=from.index.array
-  let ok=new Uint8Array(n).fill(1);if(!ghost)for(let v=0;v<n;v++){let w=new Array(15).fill(0);for(let k=0;k<4;k++)w[bone[v*4+k]]+=by[v*4+k];ok[v]=keep(w,part[v],v,at,rest)?1:0}
+  let ok=new Uint8Array(n).fill(1);if(!ghost)for(let v=0;v<n;v++){let w=new Array(15).fill(0);for(let k=0;k<4;k++)w[bone[v*4+k]]+=by[v*4+k];ok[v]=keep(w,part[v])?1:0}
   let list=[];for(let k=0;k<ix.length;k+=3)if(ok[ix[k]]&&ok[ix[k+1]]&&ok[ix[k+2]])list.push(ix[k],ix[k+1],ix[k+2])
   let spot=Float32Array.from(at),weigh=Float32Array.from(by),joint=Uint16Array.from(bone)
   for(let v=0;v<n;v++)for(let [b,i,j,up] of [[4,10,11,3],[7,13,14,6],[10,4,5,9],[13,7,8,12]]){ // how far down the forearm or shin
-   let own=0,over=0;for(let k=0;k<4;k++){let w=by[v*4+k];if(bone[v*4+k]===b)own+=w;if(bone[v*4+k]===up)over+=w}
+   let own=0,over=0;for(let k=0;k<4;k++){let w=by[v*4+k];if(bone[v*4+k]===b||bone[v*4+k]===b+1&&up<9)own+=w;if(bone[v*4+k]===up)over+=w}
    if(own+over<.9)continue
    let e=rest.q[i],x=rest.q[j].x-e.x,y=rest.q[j].y-e.y,z=rest.q[j].z-e.z,l=hypot(x,y,z),X=at[v*3]-e.x,Y=at[v*3+1]-e.y,Z=at[v*3+2]-e.z,far=(X*x+Y*y+Z*z)/l
    if(up===9||up===12){if(ghost)continue;let k=ease((far+.09)/.18);joint.set([up,b,0,0],v*4);weigh.set([1-k,k,0,0],v*4)} // knees bend round, not to a point
-   else if(far>.03){let r=hypot(X-x*far/l,Y-y*far/l,Z-z*far/l),k=Math.min(1,(.052-.006*ease((far-.03)/.03))/r);for(let [c,o,d] of [[0,X,x],[1,Y,y],[2,Z,z]])if(!ghost)spot[v*3+c]=e.getComponent(c)+d*far/l+(o-d*far/l)*k} // sleeves slip into the cuff
+   else if(far>.02&&!ghost){if(far>.078){joint.set([b,0,0,0],v*4);weigh.set([1,0,0,0],v*4)}
+    let r=hypot(X-x*far/l,Y-y*far/l,Z-z*far/l),k=Math.min(1,(.058-.0095*ease((far-.02)/.03))/r);for(let [c,o,d] of [[0,X,x],[1,Y,y],[2,Z,z]])spot[v*3+c]=e.getComponent(c)+d*Math.min(far,.078)/l+(o-d*far/l)*k} // sleeves slip into the cuff and end there
    break}
   let g=new T.BufferGeometry(),col=new Float32Array(n*3);for(let v=0;v<n;v++)col.set(dye[part[v]]||[1,1,1],v*3)
   g.setAttribute('position',new T.BufferAttribute(spot,3));g.setAttribute('normal',from.attributes.normal);g.setAttribute('uv',from.attributes.uv)
@@ -4207,11 +4208,8 @@ function buildBody(){
   let o=new T.SkinnedMesh(g,m);o.bindMode='detached';o.bind(new T.Skeleton(bones,still),new T.Matrix4());o.frustumCulled=false;o.userData.still=true;o.receiveShadow=!ghost;o.castShadow=!!ghost;body.root.add(o)
   return{o,bones,rest}}
  let c=tone(HERO.top),shoe=tone(HERO.wrap),d=[[1,1,1],c.map(v=>v*2.6),tone(0x7f8896),shoe,[1,1,1],[1,1,1],[1,1,1]]
- // sleeves end below the elbow, where the forearm's own cuff covers the cut
- let top=look(TOP,(w,p,v,at,r)=>{
-  if(p!==1||w[2]>.5||w[5]+w[8]>.02)return false
-  for(let [b,i,j] of [[4,10,11],[7,13,14]])if(w[b]>.5){let e=r.q[i],f=r.q[j],x=f.x-e.x,y=f.y-e.y,z=f.z-e.z;if(((at[v*3]-e.x)*x+(at[v*3+1]-e.y)*y+(at[v*3+2]-e.z)*z)/(x*x+y*y+z*z)>.27)return false}
-  return true},d)
+ // the forearm's own cuff takes over from the sleeves below the elbow
+ let top=look(TOP,(w,p)=>p===1&&w[2]<.5,d)
  let low=look(BOTTOM,(w,p)=>(p===2||p===3||p===0)&&w[9]+w[10]+w[11]+w[12]+w[13]+w[14]+w[0]>.6&&(p!==0||w[11]+w[14]>.3),d)
  body.parts=[top,low,look(BOTTOM,null,d,true)];S.add(body.root)}
 const BODY_AT=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
@@ -4325,7 +4323,7 @@ function poseBody(dt){
   let s=n?1:-1,g=goals[n],j=n?3:6,hip=q[j].copy(hips).addScaledVector(H,s*half),to=mix(g.at,1,hip,-1),d=to.length()
   if(d>most){g.at.copy(hip).addScaledVector(to,most/d);d=most}else if(d<.16){d=.16}
   to.normalize();let along=(thigh*thigh-shin*shin+d*d)/(2*d),out=Math.sqrt(Math.max(0,thigh*thigh-along*along)),pole=g.knee.addScaledVector(to,-g.knee.dot(to)).normalize()
-  q[j+1].copy(hip).addScaledVector(to,along).addScaledVector(pole,out);q[j+2].copy(g.at);l.hip.copy(hip);l.knee.copy(q[j+1]);l.lies=g.turn
+  q[j+1].copy(hip).addScaledVector(to,along).addScaledVector(pole,out);q[j+2].copy(g.at);l.lies=g.turn
   // the arm finds its shoulder here
   q[n?9:12].copy(neck).addScaledVector(C,s*wide).addScaledVector(trunk,-.03+.003*sin(now*1.6))})}
 // Arms are solved after the torso, so the skin is set last.
