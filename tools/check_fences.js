@@ -34,7 +34,7 @@ function watch(){
  const where=()=>{const l=new Error().stack.split('\n').slice(3).map(l=>[/at (?:[\w.]+\.)?([\w$]+) \(/.exec(l)?.[1]||'',/([\w.-]+:\d+):\d+\)?$/.exec(l)?.[1]||'']).filter(q=>q[1]&&!q[1].startsWith('check_')&&!helpers.test(q[0]));return (l[0]||['','?']).join(' ').trim()}
  const W=window.fenceWatch={sheets:[],tops:[],on:true}
  const real=quad;window.quad=function(s,q,n,col,uv,win,kind){
-  if(W.on&&Array.isArray(s.p)&&q.length>3){
+  if(W.on&&s.p&&q.length>3){
    if(Math.abs(n[1])<.3){const tx=n[2],tz=-n[0],k=q.map(p=>p[0]*tx+p[2]*tz),lo=Math.min(...k),hi=Math.max(...k)
     if(hi-lo>.2){const A=q.filter((_,i)=>k[i]<lo+.05),B=q.filter((_,i)=>k[i]>hi-.05),y=(l,f)=>f(...l.map(p=>p[1])),a=A[0],b=B[0]
      if(y(A,Math.max)-y(A,Math.min)<8)W.sheets.push({x:a[0],z:a[2],u:b[0],v:b[2],a0:y(A,Math.min),a1:y(A,Math.max),b0:y(B,Math.min),b1:y(B,Math.max),n:[n[0],n[2]],rail:(s.kind==='rail'||kind[0]===17||kind[0]===22)&&kind[0]!==14,glass:kind[0]===14,leaf:kind[0]===18,from:where()})}}
