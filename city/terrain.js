@@ -24,7 +24,27 @@ function yard(x,z){ // the paving behind the quays
  if(!paved){let [v,ix]=HARBOUR.yard;paved=[];for(let i=0;i<ix.length;i+=3){let t=[0,1,2].map(k=>[v[ix[i+k]*2]/10,v[ix[i+k]*2+1]/10]);if(t.some(q=>q[0]>6900))paved.push([t,Math.min(...t.map(q=>q[0])),Math.max(...t.map(q=>q[0])),Math.min(...t.map(q=>q[1])),Math.max(...t.map(q=>q[1]))])}}
  for(let [t,a,b,c,d] of paved)if(x>=a&&x<=b&&z>=c&&z<=d&&inside(x,z,t))return true
  return false}
-const kindAt=(x,z)=>CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:0 // 3: sea, where the heights mean nothing
+// In the older districts some points of the height grid carry measured heights, although the ground there is still the
+// district's own. Spots of up to SPOT points with no opening to the hills, and slivers along the edge of the city
+// squares, are such ground too. Without this the veld comes through the streets in patches.
+const SPOT=60
+let spots=null
+function patch(x,z){
+ let W=HW0-HI0,at=(i,j)=>i<0||j<0||i>=W||j>=HN0?0:spots[j*W+i],i=Math.round((x-HX)/HC)-HI0,j=Math.round((z-HZ)/HC)
+ if(i<0||j<0||i>=W||j>=HN0)return false
+ if(!spots){ // 1 district, 2 city square, 3 open, 4 a closed spot
+  spots=new Uint8Array(W*HN0)
+  for(let j=0;j<HN0;j++)for(let i=0;i<W;i++){let x=HX+(i+HI0)*HC,z=HZ+j*HC;spots[j*W+i]=CITY.quick(x,z)||inPeak(x,z)?2:CITY.shareAt(x,z)<1?1:3}
+  let seen=new Uint8Array(W*HN0)
+  for(let k=0;k<seen.length;k++)if(spots[k]===3&&!seen[k]){
+   let list=[k],rim=false;seen[k]=1
+   for(let n=0;n<list.length;n++){let q=list[n],i=q%W,j=(q-i)/W;if(!i||!j||i===W-1||j===HN0-1)rim=true;for(let o of [q-1,q+1,q-W,q+W])if(o>=0&&o<seen.length&&spots[o]===3&&!seen[o]){seen[o]=1;list.push(o)}}
+   if(!rim&&list.length<=SPOT)for(let q of list)spots[q]=4}}
+ let own=at(i,j);if(own!==2)return own===4
+ for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(at(i+a,j+b)===1||at(i+a,j+b)===4)return true
+ return false}
+// 3: sea, where the heights mean nothing, also off Granger Bay in the corner between the older ground and the harbour. 4: a gap between two grounds
+const kindAt=(x,z)=>CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:x>2300&&x<=2560&&z<-1860&&!inside(x,z,L[0])?3:patch(x,z)?4:0
 
 // ---------------------------------------------------------------- one piece
 const index=(()=>{let a=[],W=N+1,quad=(a,b,c,d,out)=>out.push(a,c,b,b,c,d)
@@ -41,7 +61,7 @@ function build(level,I,J){
  let count=W*W+index.rim.length,p=new Float32Array(count*3),n=new Int8Array(count*4),deep=level<2?6:8,edge=level<2?.05:.4
  for(let j=0;j<W;j++)for(let i=0;i<W;i++){
   let k=(j+1)*(W+2)+i+1,o=j*W+i,y=Y[k]
-  if(cover[k]>1)y=cover[k]>2?-14:y-deep
+  if(cover[k]>1)y=cover[k]===4?y-.4:cover[k]>2?-14:y-deep
   else if(cover[k]){let inner=cover[k-1]&&cover[k+1]&&cover[k-W-2]&&cover[k+W+2]&&cover[k-W-3]&&cover[k-W-1]&&cover[k+W+1]&&cover[k+W+3];y-=inner?deep:edge}
   p[o*3]=HX+(u0+i*s)*FINE;p[o*3+1]=y;p[o*3+2]=HZ+(v0+j*s)*FINE
   let a=(Y[k-1]-Y[k+1])/2,b=(Y[k-W-2]-Y[k+W+2])/2,l=127/hypot(a,step,b);n[o*4]=a*l;n[o*4+1]=step*l;n[o*4+2]=b*l}

@@ -114,12 +114,12 @@ function shop_(o,side,level,a,b,name,depth){
  let nave=!!place.brick?.(o),pier=nave?'brick':'paint',pc=nave?0xffffff:0xf3efe7,top=place.top(level,o)
  for(let s of [a,b])box(pier,f,s-.28,s+.28,Math.min(t,t-side*.14),Math.max(t,t-side*.14),y,top,pc,{under:false,top:false,k:.92})
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
- band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
+ if(top>y+3.5)band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
  // the space over the ceiling is filled up to the next floor, and so are the tops of the piers, so that there is nowhere to stand
  let filled=u=>{for(let h=head+.32,up=closedTo(level);h<up;h+=.55)solidQuads.push([P3(f,a-.5,t-side*.2,h),P3(f,b+.5,t-side*.2,h),P3(f,b+.5,t+side*u,h),P3(f,a-.5,t+side*u,h)])}
  let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<(o.dark||2),fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7,ink=dark?0xffffff:0x1c1e20
  if(place.fronts?.[name])[fas,ink]=place.fronts[name]
- band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,ink,ink===0x1c1e20?1:1.35)
+ {let up=Math.min(y+3.5,top);band(y+2.8,up,fas,1);lettering(name,f,(a+b)/2,t-side*.06,(y+2.8+up)/2,Math.min(.62,up-y-2.86),side,w-1.3,ink,ink===0x1c1e20?1:1.35)} // under a low ceiling the board is lower
  if(d<=2.4||hit()){filled(.3) // no room behind: a lit window with goods in it
   band(y,y+2.8,0x2b2d30,.95);for(let s=a+.6;s<b-1.3;s+=1.3){quad('glow',[P3(f,s,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+2.6),P3(f,s,t-side*.02,y+2.6)],[0xf0e4ca,0xe4d6bd,0xefe9dd][Math.floor(hash(s,a)*3)],.72,null,false);if(hash(s,7)<.6)dummyFigure(P3(f,s+.55,t-side*.03,y+.3),look.goods[Math.floor(hash(s,b)*4)])}return}
  filled(d+.3)
@@ -486,7 +486,7 @@ mall={
  map(on){
   if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}
   if(on){locked=!!document.pointerLockElement;document.exitPointerLock?.();silence();mapFloor=insideNow.levelOf();floorButtons();look_={x:person.x,z:person.z,k:Math.max(7,fitAll())};el('mallHours').textContent=`Open ${insideNow.place.opens}:00 to ${insideNow.place.shuts}:00`+(insideNow.isShut()?'. Closed now':'');pan(0,0)}
-  else if(!toCity){audioStart();if(locked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}},
+  else if(!toCity){audioStart();if(locked)takeMouse()}},
  openMap(){if(!insideNow||toCity)return false;if(!insideNow.busy)mall.map(true);return true},
  mapKey(k,e){
   if(!mapOn)return false

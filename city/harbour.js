@@ -43,7 +43,9 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
 {
  let [v,ix]=H.water,p=new Float32Array(v.length/2*3);for(let i=0;i<v.length/2;i++){p[i*3]=v[i*2]/10;p[i*3+1]=LEVEL;p[i*3+2]=v[i*2+1]/10}
  let index=[];for(let i=0;i<ix.length;i+=3){let [a,b,c]=[ix[i],ix[i+1],ix[i+2]],up=(v[2*b+1]-v[2*a+1])*(v[2*c]-v[2*a])-(v[2*b]-v[2*a])*(v[2*c+1]-v[2*a+1])>0;index.push(a,up?b:c,up?c:b)}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',list(Float32Array.from(p,(_,i)=>i%3===1?1:0),3));g.setIndex(index)
+ // the mapped water has a round corner and ends short of the open sea to the north and west: three strips close the gap
+ let P=[...p];for(let [x,z,u,w] of [[2559.5,-2700.5,6900,-2459],[2559.5,-2460,2705,-1788],[2559.5,-1788.5,2645,-1695]]){let n=P.length/3;P.push(x,LEVEL,z,x,LEVEL,w,u,LEVEL,w,u,LEVEL,z);index.push(n,n+1,n+2,n,n+2,n+3)}
+ let g=new T.BufferGeometry();g.setAttribute('position',list(P,3));g.setAttribute('normal',list(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(index)
  // sheltered water inside the breakwaters: no white caps and a flatter surface
  let m=water.material.clone(),run=water.material.onBeforeCompile
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
@@ -182,7 +184,6 @@ for(let [name,w,p] of H.foot){
  for(let i=-4;i<=4;i++)block(bin('trim',cx,cz),cx+8-.884*i*3,cz-4.2+.465*i*3,floor,1.1,2.4,.7,-.884,.465,C3(0x6a5238),13)}
 
 // ---------------------------------------------------------------- Clock Tower, 1882
-const landmarks=H.landmarks=[]
 function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own picture
  let g=[...Array(8)].map(()=>({p:[],n:[],u:[]}));for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,m=(a+b)/2,q=[[x+r*sin(a),y0,z+r*cos(a)],[x+r*sin(b),y0,z+r*cos(b)],[x+r1*sin(b),y1,z+r1*cos(b)],[x+r1*sin(a),y1,z+r1*cos(a)]]
   let G=new T.BufferGeometry(),P=[],N=[],U=[];for(let k of [0,1,2,0,2,3]){P.push(...q[k]);N.push(sin(m),(r-r1)/(y1-y0),cos(m));U.push([0,1,1,0][k],[0,0,1,1][k])}
@@ -205,8 +206,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  octagon(x,z,R+.28,y-.3,y+.9,plain(0x77706a));octagon(x,z,R,y+.9,y+14.2,m);octagon(x,z,R+.32,y+14.2,y+14.75,plain(0xf0e7d3));octagon(x,z,R+.32,y+14.75,y+14.76,plain(0xf0e7d3),.1)
  octagon(x,z,R+.1,y+14.7,y+19.4,plain(0x59626a),.35);octagon(x,z,.5,y+19.2,y+20.1,plain(0xf0e7d3));octagon(x,z,.62,y+20.1,y+21,plain(0x59626a),.05);rod(x,y+20.8,z,x,y+22.8,z,.07,0x2b2f31)
  for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,r=R+.28
-  solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}
- landmarks.push([x,z,'Clock Tower',14])}
+  solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}}
 
 // ---------------------------------------------------------------- Zeitz MOCAA: the 1924 grain silo
 {
@@ -250,8 +250,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  // glazed top floor over the silos and the entrance
  let [mx,mz]=at((TW+L)/2,D0/2);block(bin('trim',mx,mz),mx,mz,y+SH+3.6,3.4,30,22,-uz,ux,C3(0x2c3a40),14);block(bin('trim',mx,mz),mx,mz,y+SH+7,.35,32,24,-uz,ux,C3(0xd6d2c8),13)
  let [ex,ez]=at((TW+L)/2,D0-.45);panel(bin('trim',ex,ez),ex,ez,y,y+4.6,14,-uz,ux,C3(0x20282c),NOWIN,[14,0,0,0],4.6)
- solid(ex-7*ux,ez-7*uz,ex+7*ux,ez+7*uz)
- landmarks.push([mx,mz,'Zeitz MOCAA',45])}
+ solid(ex-7*ux,ez-7*uz,ex+7*ux,ez+7*uz)}
 
 // ---------------------------------------------------------------- Cape Wheel: 40 m high, 30 closed cabins
 {
@@ -285,8 +284,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  for(let s of [-1,1])for(let k of [-1,1]){let [a,b]=P(k*8.6,s*3.6),[c,d]=P(0,s*1.9);rod(a,y,b,c,hub,d,.55,W);solid(a,b,a,b,.5,false)}
  for(let s of [-1,1]){let [a,b]=P(-8.6,s*3.6),[c,d]=P(8.6,s*3.6);rod(a,y+.4,b,c,y+.4,d,.4,W)}
  block(bin('trim',x,z),x,z,y-.2,1.25,9,5,sin(turn),cos(turn),C3(0xd8dad6),13)
- let q=[P(-9.5,-4.6),P(9.5,-4.6),P(9.5,4.6),P(-9.5,4.6),P(-9.5,-4.6)];for(let i=1;i<5;i++){let [a,b]=q[i-1],[c,d]=q[i],l=hypot(c-a,d-b);panel(bin('rail',x,z),(a+c)/2,(b+d)/2,y,y+1.1,l,(d-b)/l,-(c-a)/l,C3(0xdfe3e2),NOWIN,[17,0,0,0],1.1);solid(a,b,c,d,.08,false)}
- landmarks.push([x,z,'The Cape Wheel',30])}
+ let q=[P(-9.5,-4.6),P(9.5,-4.6),P(9.5,4.6),P(-9.5,4.6),P(-9.5,-4.6)];for(let i=1;i<5;i++){let [a,b]=q[i-1],[c,d]=q[i],l=hypot(c-a,d-b);panel(bin('rail',x,z),(a+c)/2,(b+d)/2,y,y+1.1,l,(d-b)/l,-(c-a)/l,C3(0xdfe3e2),NOWIN,[17,0,0,0],1.1);solid(a,b,c,d,.08,false)}}
 
 // ---------------------------------------------------------------- small things that are on the map
 { // the giant letters: thin cut-outs stacked into solid ones
@@ -294,12 +292,11 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  Object.entries(at).forEach(([s,[x,z]],i)=>{let m=new T.MeshStandardMaterial({alphaTest:.5,side:T.DoubleSide,roughness:.5,envMapIntensity:.5,map:picture(256,256,(g)=>{g.fillStyle=shades[i];g.font='900 330px Arial';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(s,128,247,236)})})
   for(let k=0;k<9;k++){let o=new T.Mesh(new T.PlaneGeometry(2.2,2.4),m);o.position.set(x+.05*k,top(x,z)+1.2,z);o.rotation.y=-PI/2;still(o,k%4===0)}solid(x+.2,z-1,x+.2,z+1,.25,false)})}
 { // yellow frame that holds Table Mountain
- let [x,z]=[3328,-1099],y=top(x,z),c=C3(0xf5c518),s=bin('trim',x,z);block(s,x,z,y,.9,4.6,.7,0,1,c,13);block(s,x,z,y+3.7,.5,4.6,.5,0,1,c,13);for(let k of [-1,1])block(s,x+k*2.05,z,y,4.2,.5,.5,0,1,c,13);solid(x-2.3,z,x+2.3,z,.35,false);landmarks.push([x,z,'Table Mountain frame',6])}
+ let [x,z]=[3328,-1099],y=top(x,z),c=C3(0xf5c518),s=bin('trim',x,z);block(s,x,z,y,.9,4.6,.7,0,1,c,13);block(s,x,z,y+3.7,.5,4.6,.5,0,1,c,13);for(let k of [-1,1])block(s,x+k*2.05,z,y,4.2,.5,.5,0,1,c,13);solid(x-2.3,z,x+2.3,z,.35,false)}
 { // Time Ball Tower on Portswood Ridge, 1894
  let [x,z]=[3206,-1187],y=top(x,z)-.3,s=bin('shell',x,z);block(s,x,z,y,9.6,3.8,3.8,.5,.866,C3(0xe9e3d4),8,.3);block(s,x,z,y+9.6,.4,4.4,4.4,.5,.866,C3(0xf4f0e6),13);rod(x,y+10,z,x,y+16,z,.16,0xe6e2d8);let o=new T.Mesh(new T.SphereGeometry(.75,18,12),new T.MeshStandardMaterial({color:0x22282b,roughness:.4}));o.position.set(x,y+13.6,z);still(o)
  let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+1.9*(a*.866+b*.5),z+1.9*(b*.866-a*.5)])
- for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])
- landmarks.push([x,z,'Time Ball Tower',7])}
+ for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])}
 
 // ---------------------------------------------------------------- the working port, seen across the water
 {
@@ -443,16 +440,12 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   // two ships in for repair, resting on their blocks
   for(let [a,L1,c] of [[74,92,0x3f6a58],[268,118,0xc8742f]]){let [x,z]=P(a,0),r=Math.atan2(ux,uz);scatter(hull(.16,.12,.02,.9,0xffffff,0x7a2c24),boatMat,[[x,floor+1.2+L1*.054,z,r,L1,L1,L1,c]],20);let y=floor+1.2+L1*.118,[hx,hz]=P(a-L1*.28,0);block(bin('shell',hx,hz),hx,hz,y,L1*.1,L1*.12,L1*.16,ux,uz,C3(0xf0eee6),1,.3);let [mx,mz]=P(a+L1*.1,0);rod(mx,y,mz,mx,y+L1*.2,mz,.6,0xe6dfcf)}
   // tower cranes on rails along both sides
-  for(let [a,b,r] of [[60,-29,1.2],[190,29,4],[300,-29,2]]){let [x,z]=P(a,b),Y=0xd7b23a;for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])rod(x+i,0,z+j,x+i*.35,17,z+j*.35,.42,Y);block(bin('trim',x,z),x,z,17,3,3.6,4.6,ux,uz,C3(0xe6e2d6),13);rod(x-9*sin(r),19.5,z-9*cos(r),x+26*sin(r),27,z+26*cos(r),.7,Y);rod(x,20,z,x,26,z,.5,Y);rod(x+25*sin(r),26.6,z+25*cos(r),x+25*sin(r),9,z+25*cos(r),.08,0x2a2d30);solid(x-2,z,x+2,z,2.6,false)}
-  landmarks.push([5626,296,'Sturrock Dry Dock',12])}
+  for(let [a,b,r] of [[60,-29,1.2],[190,29,4],[300,-29,2]]){let [x,z]=P(a,b),Y=0xd7b23a;for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])rod(x+i,0,z+j,x+i*.35,17,z+j*.35,.42,Y);block(bin('trim',x,z),x,z,17,3,3.6,4.6,ux,uz,C3(0xe6e2d6),13);rod(x-9*sin(r),19.5,z-9*cos(r),x+26*sin(r),27,z+26*cos(r),.7,Y);rod(x,20,z,x,26,z,.5,Y);rod(x+25*sin(r),26.6,z+25*cos(r),x+25*sin(r),9,z+25*cos(r),.08,0x2a2d30);solid(x-2,z,x+2,z,2.6,false)}}
  // harbour lights at the ends of the breakwaters: red to port, green to starboard
  for(let [x,z,c] of [[4498,-2020,0x2d8a4e],[4532,-1183,0xc23b2c]]){let y=top(x,z);let o=new T.Mesh(new T.CylinderGeometry(1,1.4,8,14),new T.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(x,y+4,z);still(o)}}
-// ---------------------------------------------------------------- names and maps
+// The names of these places on the map are in city/places.js, its water is in city/harbour-map.js.
 for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05)onfoot.edge.push([X,Z,u,v,.21])}) // the quay edge also stops anyone climbing
 CITY.inHarbour=(x,z)=>inside(x,z,H.zone)&&inSea(x,z)
-CITY.water=[H.dock,H.sturrock,...H.chart] // the street maps paint these as water. Not in pools, because footbridges cross them
-for(let [x,z,name] of landmarks)atlasPins.push([x,z,name])
-{let city=CITY.district;CITY.district=(x,z)=>inside(x,z,H.zone)?(x>3690?'Port of Cape Town':'V&A Waterfront'):city?.(x,z)}
 finishParts()
 {let s=wideSun.shadow;s.needsUpdate=true}
 })()
