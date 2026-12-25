@@ -10,5 +10,6 @@ The README explains how the game is put together. Three rules are easy to miss:
   * `node tools/check_solid.js` for walls that can be walked or driven through
   * `node tools/check_overlap.js` for surfaces that flicker
   * `node tools/check_street.js <area>` or `--at x,z,radius` for awnings and balconies that float, posts and trees in the road, and signs that are cut off or covered
+  * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea
 * **Look at it from the street too.** Stand on both pavements and sit in the driver's seat along every main street, beside a picture of the real one. A place isn't ready while anything floats, stands in the road or can't be recognised.
