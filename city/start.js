@@ -13,12 +13,12 @@ const CITY={areas:[],land:null,
  raiseLand(land,W){
   let {i0,w,n,h,s}=this.land,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),H=new Uint16Array(bytes(h).buffer),A=bytes(s);this.land.h=this.land.s=null
   this.share=new Uint8Array(land.length)
-  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;land[o]=land[o]*(1-t)+H[k]/20*t;this.share[o]=A[k]}
+  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
-  let i=Math.round((x+1000)/14),j=Math.round((z+2500)/14)
+  let i=Math.round((x+1420)/14),j=Math.round((z+2500)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
  // spots offered in the menu and pinned on the map: put on the left of the named street, nearest the point
  places:[],

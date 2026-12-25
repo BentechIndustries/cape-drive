@@ -24,7 +24,7 @@ import green_point as gp
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
-gp.BBOX = (18.390, -33.953, 18.448, -33.892)
+gp.BBOX = (18.362, -33.966, 18.448, -33.892)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'city')
 TILE, MARGIN = 500, 140
@@ -39,11 +39,22 @@ AREAS = {
              (960, 2960), (850, 2965), (815, 2870), (950, 2770), (1030, 2550), (1180, 2470), (1190, 2330), (1370, 2250), (1590, 2070), (1400, 2160),
              (1220, 2000), (1240, 1600), (1440, 1240), (1740, 1000), (1760, 750), (1890, 890), (2100, 960), (2320, 900), (2270, 620), (2260, 300),
              (2340, -60), (2560, -30), (2700, -20), (2740, -60), (2650, -200), (2560, -262), (2640, -345), (2720, -400), (2850, -440), (2905, -500), (2790, -700)],
+    # Clifton, Camps Bay and Bakoven, from the top of Kloof Nek down to the sea
+    'camps': [(815, 2870), (850, 2965), (800, 3090), (790, 3300), (700, 3400), (620, 3520), (500, 3680), (450, 3820), (430, 3890), (480, 3930), (500, 4010), (440, 4160),
+              (360, 4300), (380, 4650), (360, 4790), (270, 4830), (280, 4900), (160, 4960), (70, 5190), (20, 5345), (-1060, 5345), (-1280, 5300), (-1300, 4760), (-900, 4720),
+              (-1050, 4300), (-1050, 4000), (-760, 3700), (-800, 3400), (-1050, 3300), (-1330, 3200), (-1330, 2650), (-900, 2600), (-820, 2300), (-780, 1960), (-880, 1740),
+              (-560, 1740), (-400, 1800), (-320, 2100), (-290, 2380), (-460, 2440), (-480, 2660), (-490, 2800), (-490, 2960), (-400, 3000), (-250, 2950), (-100, 2920),
+              (50, 2920), (200, 2990), (230, 2880), (400, 2880), (560, 2860), (660, 2770), (780, 2770)],
 }
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {}
 WATER = {}
-WINDOW = box(800, -2400, 5700, 4000)
+# streets lined with shops lie in here
+SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
+            'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)]}
+COAST = ('camps',)  # areas that slope into the open sea
+SHOPS_REACH = {'bowl': 250, 'camps': 0}
+WINDOW = box(-1500, -2400, 5700, 5450)
 GP_LIMIT = None
 
 
@@ -102,7 +113,7 @@ DRIVE = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential',
 STREETY = re.compile(r'\b(Road|Way|Street|Drive|Boulevard|Avenue|Lane|Close|Crescent|Mall|Square|Terrace)\b')
 
 
-def streets(rows, zone, walls):
+def streets(rows, zone, walls, name):
     near = zone; shapely.prepare(near)
     kept, decks, walks = [], [], collections.defaultdict(list)
     for x in rows['segment']:
@@ -126,7 +137,7 @@ def streets(rows, zone, walls):
     for k in kept:
         for t in np.arange(4, k['g'].length, 8):
             p = k['g'].interpolate(t); i = tree.nearest(p); room[k['n'], k['c']].append(walls[i].distance(p))
-    old = Polygon([(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)])
+    old = Polygon(SHOPPING[name])
     groups = collections.defaultdict(list)
     for k in kept:
         c, n = k['c'], k['n']
@@ -146,7 +157,7 @@ def streets(rows, zone, walls):
         for l in lines(m):
             for u in lines(l.intersection(zone)):
                 for q in unfolded(u.simplify(.12)):
-                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(250).contains(q.centroid)), c])
+                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(SHOPS_REACH[name]).contains(q.centroid)), c])
     P = []
     for (n, w), g in sorted(walks.items()):
         for l in lines(linemerge(g) if len(g) > 1 else g[0]):
@@ -170,10 +181,10 @@ def unfolded(l):
 SHOPS = re.compile(r'(Long|Loop|Bree|Kloof|Adderley|Burg|St Georges|Wale|Strand|Plein|Corporation|Buitenkant|Darling|Riebeek|Waterkant|Hans Strijdom|Prestwich|Somerset|Orange|Roeland|Longmarket|Shortmarket|Hout|Castle|Church|Greenmarket|Queen Victoria|Buitengracht|Harrington|Barrack|Commercial|Spin|Parliament|Mill|Hatfield|Regent|Main|Victoria|Sir Lowry|Albert|Napier|Jarvis|Hudson|Dixon|Rose|Chiappini|Heerengracht)\b (?!Nek)')
 
 
-def limits(R, ring, touching):
+def limits(R, ring, touching, sand, sea):
     """The drivable edge: a line round the backs of the plots along every street, joined to its neighbours."""
     g = shapely.union_all([LineString(p).buffer(30, quad_segs=3) for n, w, p, *_ in R])
-    g = filled(closed(shapely.union_all([g, touching]), 45)).intersection(ring)
+    g = filled(closed(shapely.union_all([g, touching, sand]), 45)).intersection(ring).difference(sea)
     return max(polys(g.buffer(-3).buffer(3)), key=lambda p: p.area).simplify(1.5)
 
 
@@ -225,10 +236,11 @@ def build(name):
     shore = sea.boundary
     homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene)]
     walls = [x['w'].buffer(0) for x in homes if x['class'] not in ('roof', 'shelter', 'parking')]
-    R, P, decks = streets(rows, scene, walls)
+    R, P, decks = streets(rows, scene, walls, name)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in R for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)))
-    scene = scene.intersection(limit.buffer(MARGIN))
+    sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in R for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)), sand.intersection(ring), sea)
+    scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if name in COAST else Polygon())  # the ground runs on a little under water
     if name in WATER: scene = scene.difference(WATER[name]())
     tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R])
     centre = Polygon([(2700, -300), (3500, -200), (4700, 300), (4500, 1100), (3700, 1100), (3000, 1450), (2600, 1250), (2800, 600)])
@@ -342,7 +354,7 @@ def build(name):
                 for e in (side, -side):
                     a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
                     if road_gap(a, b) > .4 and clear(a, b, .5): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
-            if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10:
+            if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10 and abs(math.remainder(S[k + 8][2] - S[k - 8][2], 2 * math.pi)) < .3:  # not on a bend
                 cars = 0
                 for e in ((-1, 1) if w >= 10 else (side,)):
                     a, b = x + e * (w / 2 - 1.02) * co, z - e * (w / 2 - 1.02) * s
@@ -435,12 +447,28 @@ def contours():
     os.makedirs(f'{CACHE}/contours', exist_ok=True)
     seen = {}
     with concurrent.futures.ThreadPoolExecutor(6) as e:
-        for rows in e.map(one, [(i, j) for j in range(8) for i in range(8)]):
+        for rows in e.map(one, [(i, j) for j in range(8) for i in range(-1, 8)]):
             for f in rows: seen[f['attributes']['OBJECTID']] = f
     return seen.values()
 
 
-HX, HZ, HC, HW, HN = -1000, -2500, 14, 480, 466  # the same grid as in index.html
+HX, HZ, HC, HW, HN = -1420, -2500, 14, 510, 570  # the same grid as in index.html
+
+
+def benches(H, R, X, Z):
+    """Real streets are cut level across a hillside. The 14 m grid blurs that, so grid points beside a street take the street's own height."""
+    from scipy.ndimage import gaussian_filter1d, map_coordinates
+    from scipy.spatial import cKDTree
+    S = []
+    for n, w, p, *_ in R:
+        l = LineString(p); t = np.arange(0, l.length + 4, 5).clip(0, l.length); q = shapely.get_coordinates(l.interpolate(t))
+        S.append(np.c_[q, gaussian_filter1d(map_coordinates(H, [(q[:, 1] - HZ) / HC, (q[:, 0] - HX) / HC], order=1), 2, mode='nearest')])
+    S = np.concatenate(S)
+    d, k = cKDTree(S[:, :2]).query(np.c_[X.ravel(), Z.ravel()], k=16)
+    w = np.exp(-(d / 8) ** 2) + 1e-30
+    level = (w * S[k, 2]).sum(1) / w.sum(1)
+    share = np.clip((30 - d[:, 0]) / 16, 0, 1); share = share * share * (3 - 2 * share)
+    return H + (level.reshape(H.shape) - H) * share.reshape(H.shape)
 
 
 def join():
@@ -463,22 +491,29 @@ def join():
     rows = gp.fetch('base', 'water')
     sea = shapely.union_all([world(shape(x['g'])).buffer(0) for x in rows if x['class'] == 'ocean' or 'Basin' in ((x.get('names') or {}).get('primary') or '')])
     q = shapely.get_coordinates(shapely.segmentize(sea.boundary, 25))
-    P = np.concatenate([P, np.c_[q, np.full(len(q), 2)]])
+    west = (q[:, 0] < 900) & (q[:, 1] > 1300)  # the open coast runs down below the water, the harbour side ends at the quays
+    P = np.concatenate([P, np.c_[q, np.where(west, 0, 2)]])
+    for out, deep in ((40, -4), (150, -12), (400, -20)):
+        q = shapely.get_coordinates(shapely.segmentize(sea.intersection(box(-3000, 1200, 900, 7000)).buffer(-out).boundary, 60)); P = np.concatenate([P, np.c_[q, np.full(len(q), deep)]])
     P = P[np.unique(np.round(P[:, :2] / 6), axis=0, return_index=True)[1]]  # one point per 6 m is plenty
     print('height points', len(P))
     X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN))
     H = LinearNDInterpolator(P[:, :2], P[:, 2])(X, Z)
     known = ~np.isnan(H); H[~known] = 0
     H = gaussian_filter(H, 1) / np.maximum(gaussian_filter(known.astype(float), 1), 1e-6)
-    H = np.where(known, np.maximum(0, H - 5.9), 0)
+    # The sea in the game lies 3.6 m below the promenade, so the lowest ground on the open coast is squeezed to meet it
+    open_coast = (X < 900) & (Z > 1300)
+    H = np.where(known, np.where(open_coast, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9)), 0)
+    H = benches(H, [r for a in areas for r in a['R']], X, Z)
     # share of the new heights in each grid point: none in the older districts, all of it 150 m into the new
     pt = shapely.points(X, Z)
     older = shapely.union_all([green, Polygon([(-1000, -1300), (1300, -1300), (1300, 700), (-1000, 700)])])
     inside = shapely.distance(pt, older.buffer(-150).simplify(2)); share = np.clip(inside / 150, 0, 1); share = share * share * (3 - 2 * share)
     far = np.clip((shapely.distance(pt, scene.simplify(5)) - 350) / 250, 0, 1)
-    share *= np.where((X > 3650) | (Z > 1560), 1, 1 - far); share[~known] = 0
-    i0 = int((800 - HX) / HC)
-    h16, s8 = np.round(H[:, i0:] * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
+    lion = (X > -990) & (X < 1810) & (Z < 3230)  # Lion's Head has a finer shape of its own
+    share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share[~known | (Z > 1300) & (X < 900) & (Z < 1500)] = 0
+    i0 = 0
+    h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
@@ -488,7 +523,10 @@ def join():
     a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], gp.INLAND[-1]))
     ways = [[c[(a + s * k) % n] for k in range((s * (b - a)) % n + 1)] for s in (1, -1)]
     edge = max(ways, key=lambda w: LineString(w).distance(Point(1770, -1820)))
-    open(f'{OUT}/land.js', 'w').write('CITY.land=' + json.dumps(dict(i0=i0, w=HW - i0, n=HN, h=b64(h16), s=b64(s8), edge=pts(edge)), separators=(',', ':')) + '\n')
+    # the waterline south of Sea Point, moved a little inland so that the sea meets the sloping ground
+    coast = max(lines(sea.buffer(9).boundary.intersection(box(-1500, 671, 900, 5440))), key=lambda l: l.length).simplify(1.5)
+    if coast.coords[0][1] > coast.coords[-1][1]: coast = coast.reverse()
+    open(f'{OUT}/land.js', 'w').write('CITY.land=' + json.dumps(dict(i0=i0, w=HW - i0, n=HN, h=b64(h16), s=b64(s8), edge=pts(edge), coast=pts(coast.coords)), separators=(',', ':')) + '\n')
     print('edge', len(edge), 'corners', 'highest', H.max().round(), 'land.js', os.path.getsize(f'{OUT}/land.js') // 1000, 'kB')
 
     # Green Point gives up what the new squares draw
@@ -506,7 +544,7 @@ def join():
         if not hit.any(): continue
         rest = snap(shapely.union_all(tri[hit], grid_size=.1)).difference(scene, grid_size=.1)
         G['ground'][k] = packed([r1(q) for t in T[~hit] for c in t for q in c] + gp.tris(rest))
-    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(0, -3000, 3600, 1500)), scene]).buffer(.05)
+    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(-1500, -3000, 3600, 1500)), scene.difference(sea.intersection(box(-3000, 1300, 900, 7000)))]).buffer(.05)
     G['L'] = pts(Polygon(max(polys(land), key=lambda p: p.area).exterior).simplify(.25).exterior.coords)[:-1]
     line = 'const GP=' + json.dumps(G, separators=(',', ':'), ensure_ascii=False)
     new, n = re.subn(r'^const GP=.*$', lambda m: line, html, flags=re.M)

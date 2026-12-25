@@ -74,7 +74,7 @@ function dropClose(q){dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6f6c58,0x3f7480,0xa8492f,0x24444a,0x5f7f45]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
@@ -276,7 +276,7 @@ CITY.solidSources=(x,z)=>{
  return out}
 
 // ---------------------------------------------------------------- maps and names
-const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850]]
+const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850],['Clifton',-620,2250],['Glen Beach',-560,3400],['Camps Bay',-250,3900],['Bakoven',-950,5000]]
 CITY.district=(x,z)=>CITY.has(x,z)?SUBURBS.reduce((a,b)=>hypot(b[1]-x,b[2]-z)<hypot(a[1]-x,a[2]-z)?b:a)[0]:null
 CITY.houses=()=>[...squares.values()].filter(s=>s.data).map(s=>{if(!s.paths){s.paths=new Path2D();for(let b of s.data.B){let p=area2(b[2])<0?[...b[2]].reverse():b[2];p.forEach((q,i)=>i?s.paths.lineTo(...q):s.paths.moveTo(...q));s.paths.closePath()}}return s.paths})
 const streetList=CITY.allStreets().map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
