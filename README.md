@@ -135,6 +135,8 @@ Smaller roads have fewer parked cars. Fewer than half of all the places found fo
 
 Minibus taxis, moving or parked, keep to streets that real taxi routes use, most of all Main Road. In the city squares some have pulled over along those streets, with more of them at Mowbray station and the Grand Parade. Most cars parked there are ordinary ones. The streets are listed by hand in `city/taxis.js`, after looking at the City of Cape Town's [Taxi Routes map](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_6/MapServer/11). Its route lines are not in the game. How many minibuses there are, and where they stop, is estimated.
 
+The minibus is a Toyota HiAce Ses'fikile, the van that most South African taxis are. Its length, width, height and wheelbase follow [Toyota's leaflet](https://iris.carsalesportal.co.za/cars-for-sale/brand/toyota/HIACE-MINIBUS-TYH/Hiace-Leaflet-290.pdf). The nose, windows, sliding door on the left, black bumpers and markings follow [photos of a new one in Somerset West](https://commons.wikimedia.org/wiki/Category:Toyota_Hiace_Ses%27fikile): the amber stripe, the ribbons that run into the flag, the emergency exit signs and the 100 km/h disc. The markings are drawn by `drawMarkings` in `index.html`, on the same texture as the number plates.
+
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
 ## Graphics
