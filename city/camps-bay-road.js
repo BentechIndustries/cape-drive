@@ -9,6 +9,7 @@
 //   CITY.beachRoad.spot(s, o)   where that is on the map
 //   CITY.beachRoad.back(x, z)   the other way round, near the road
 //   CITY.beachRoad.land(s), .sea(s)   how far out the kerbs stand
+//   CITY.beachRoad.trim(lines, gone)   lines of points on the map without the stretches where gone([x, z]) is true
 // Load this file after city/lay.js, city/stairs.js and city/camps-bay.js.
 {
 const {sin,cos,min,max,abs,PI,hypot,atan2,ceil,floor}=Math
@@ -63,7 +64,7 @@ function ground(){return [
  ...strip(START,165,-8.3,-5.4,EARTH),...strip(187,247,-24,-7.2,LAWN),...strip(836,985,-8.3,-5.6,LAWN),...strip(1091,END,-8.3,-6,EARTH),
  ...strip(188,655,8,11.6,LAWN),...strip(735,806,9,11.6,LAWN),...strip(856,905,9,11.6,LAWN),...strip(905,966,6.9,8.4,EARTH),...strip(978,END,6.2,8.4,EARTH),
  // the road itself with the mouths of the side streets, the bays and the slanting ones
- ...strip(START,END,shift(land,-.7),sea,ROAD),...mouth(argyleN,argyleS),...mouth(fairwayN,fairwayS),...mouth(kampN,kampS),...mouth(meadwayN,meadwayS),...mouth(driveN,driveS),...mouth(linkN,linkS),
+ ...strip(START,END,shift(land,-.7),sea,ROAD),...mouth(argyleN,argyleS),...mouth(fairwayN,fairwayS),...mouth(kampN,kampS),...mouth(meadwayN,meadwayS),...fan([735.5,-2.5],[...driveN.slice(1),...driveS],ROAD),...mouth(linkN,linkS),
  ...strip(754,806,-7.1,land,ROAD),...mouth(link2N,[LOT[0],[1000,-12],[1003,-9],[1006,-5.4]]),...strip(1003,1091,table(LOT),land,ROAD),
  ...strip(969.9,977.8,4.8,9.2,ROAD), // into the car park by the rocks
  // the pavement towards the mountain
@@ -148,17 +149,20 @@ function wallParts(){ // in pieces of twenty metres or so
 const SIGNS={'Victoria Road':[[166.1,-6,161,-5.4],[244.1,-6,241,-7],[318.1,-6,314,-7.4],[394.1,-6,391,-5.4],[727,-6,711,-5.2],[800.1,-6,801.5,-7.9],[996.1,6,998.5,6]],'Camps Bay Drive':[[730.3,-12.1,726.6,-11.9]],'Link Street':[[818.2,-12.2,814.5,-10.8],[1001,-11.7,986.4,-8]],'The Fairway':[[256.5,-8.9,257,-9.6]]}
 const SIGNALS=[[718.6,-6.1,0],[718.2,9.1,0],[746.6,6.9,PI],[745.7,-9.4,2.9]] // which way those drive who look at it, from the heading south
 let made=null
+// lines without the stretches that lie where gone([x, z]) is true
+function trim(lines,gone){
+ let out=[]
+ for(let l of lines){let now=[];l.forEach((q,n)=>{
+   let p=l[n-1];if(p){let a=gone(p),b=gone(q);if(a!==b){let lo=0,hi=1;for(let k=0;k<14;k++){let t=(lo+hi)/2;if(gone([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])===a)lo=t;else hi=t}now.push([p[0]+(q[0]-p[0])*lo,p[1]+(q[1]-p[1])*lo]);if(b){out.push(now);now=[]}}}
+   if(!gone(q))now.push(q)});out.push(now)}
+ return out.filter(l=>l.length>1)}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='camps'||i!==-2||j<7||j>9||data.beachRoad)return
  data.beachRoad=true
  let x0=i*500,z0=j*500,mine=q=>q[0]>=x0&&q[0]<x0+500&&q[1]>=z0&&q[1]<z0+500,inner=(s,o,m=0)=>s>START&&s<END&&o>-CUT(s)-m&&o<max(9.9,sea(s)+2)
  made??=ground();CITY.lay(data,made,[x0,z0,x0+500,z0+500])
  // the kerbs: what the map has in this road goes, and the side streets keep theirs from the corners on
- let gone=q=>{let [s,o]=back(...q);return s>START&&s<END&&o>-CUT(s)&&o<9},curbs=[]
- for(let l of data.curbs||[]){let now=[];l.forEach((q,n)=>{
-   let p=l[n-1];if(p){let a=gone(p),b=gone(q);if(a!==b){let lo=0,hi=1;for(let k=0;k<14;k++){let t=(lo+hi)/2;if(gone([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])===a)lo=t;else hi=t}now.push([p[0]+(q[0]-p[0])*lo,p[1]+(q[1]-p[1])*lo]);if(b){curbs.push(now);now=[]}}}
-   if(!gone(q))now.push(q)});curbs.push(now)}
- data.curbs=curbs.filter(l=>l.length>1)
+ data.curbs=trim(data.curbs||[],q=>{let [s,o]=back(...q);return s>START&&s<END&&o>-CUT(s)&&o<9})
  for(let l of KERBS){let now=[];for(let q of l.map(q=>spot(...q))){if(mine(q))now.push(q);else{if(now.length){now.push(q);data.curbs.push(now)}now=[q].filter(()=>false)}}if(now.length>1)data.curbs.push(now)}
  let old=(kind,test)=>data[kind]=(data[kind]||[]).filter(r=>{let [s,o]=back(r[0],r[1]);return !test(s,o,r)})
  old('marks',(s,o)=>s>START&&s<END&&o>-CUT(s)+2&&o<9);paint(m=>mine(m)&&data.marks.push(m))
@@ -174,5 +178,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.trees=(data.trees||[]).map(r=>{let [s,o]=back(r[0],r[1]);if(s<START||s>END)return r;let to=o<0&&o>-7.4&&s>187?-8:o>=0&&o<max(sea(s)+2.6,s>186&&s<905?10.4:0)?max(sea(s)+3.2,s>186&&s<905?11:0)+hash(s,o):0;return to?[...spot(s,to),...r.slice(2)]:r})
  for(let [s,o] of PALMS){let q=spot(s,o),k=hash(s*3.1,o);if(mine(q))data.trees.push([...q,1,s===405.4?5:9.8+3.4*k])}
  data.local=[...(data.local||[]),...wallParts().filter(mine)]})
-CITY.beachRoad={spot,back,heading,land,sea}
+CITY.beachRoad={spot,back,heading,land,sea,trim}
 }
