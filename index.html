@@ -5,12 +5,12 @@
 body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}header,footer,aside,nav,#dial,#touch{position:absolute;display:flex;align-items:center;gap:9px}
 header{top:22px;left:3%}.logo{display:block;width:auto;height:auto;aspect-ratio:1629/226;color:#fff9ea}header .logo{width:232px;filter:drop-shadow(0 1px 5px #0d2a1f99)}
-nav{right:3%;top:24px}button,aside,#dial,footer,#help{color:inherit;background:#102132e8;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #08223525}
+nav{right:3%;top:24px}button,aside,#dial,footer{color:inherit;background:#102132e8;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #08223525}
 button{font:bold 19px Arial;width:44px;height:44px;cursor:pointer;border-radius:50%}button:hover,button.active{background:#007749}
 aside,#dial{bottom:28px;padding:13px;flex-direction:column;gap:10px}aside{left:3%}#map{border-radius:9px}small{font:bold 11px Arial;letter-spacing:1.6px}#dial{right:3%;padding:17px 22px;align-items:stretch}
 strong{font:italic 1000 59px/1 Arial;letter-spacing:-4px}b{color:#5fd3a0}#bar{background:linear-gradient(90deg,#2cb67d var(--v),#ffffff33 0);height:5px;mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px)}
 footer{bottom:28px;left:50%;transform:translateX(-50%);padding:11px 16px;white-space:nowrap;font-size:12px}kbd{border:1px solid #ffffff60;padding:3px 6px;border-radius:5px}
-#help{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:26px;line-height:2;width:260px}body:not(:has(#showTouch:checked)) #touch{display:none}body:has(#showTouch:checked) #touch{display:flex;bottom:15px;width:94%;left:3%}
+body:not(:has(#showTouch:checked)) #touch{display:none}body:has(#showTouch:checked) #touch{display:flex;bottom:15px;width:94%;left:3%}
 @media(pointer:coarse),(max-width:760px){footer{display:none}#touch{display:flex;bottom:15px;width:94%;left:3%}#touch button{width:58px;height:58px}aside,#dial{bottom:83px;transform:scale(.74);transform-origin:bottom left}#dial{transform-origin:bottom right}header .logo{width:180px}nav{top:16px}}
 #pause{font-size:13px}aside,#dial{background:none;box-shadow:none;border:0;text-shadow:0 2px 5px black;padding:0}
 #map{border-radius:50%;width:148px;height:148px;border:2px solid #fff9;box-shadow:0 5px 15px #0005}
@@ -22,10 +22,10 @@ footer{left:auto;right:3%;transform:none;font-size:11px}
 </style>
 <style>
 nav{border:1px solid #ffffff30;background:linear-gradient(130deg,#14252aee,#111a20ed);box-shadow:0 4px 14px #0c18292b;backdrop-filter:blur(14px);border-radius:13px}
-nav{padding:4px;gap:3px}nav button,#exitCar,#touch button,#resume{display:flex;align-items:center;justify-content:center;border:0;box-shadow:none;gap:9px;border-radius:9px;height:38px;width:40px;background:transparent;color:#fffcf4}
+nav{padding:4px;gap:3px}nav button,#exitCar,#touch button{display:flex;align-items:center;justify-content:center;border:0;box-shadow:none;gap:9px;border-radius:9px;height:38px;width:40px;background:transparent;color:#fffcf4}
 svg{width:19px;height:19px;flex:none;display:block;pointer-events:none}
 #exitCar{width:92px;background:#ffffff14;font:600 13px Arial}
-nav button[hidden]{display:none}nav button:hover,#exitCar:hover,#touch button.active,#resume:hover{background:#ffffff24}
+nav button[hidden]{display:none}nav button:hover,#exitCar:hover,#touch button.active{background:#ffffff24}
 button:focus-visible{outline:2px solid #2cb67d}
 nav button:active,nav button[aria-pressed=true]{color:#5fd3a0}
 nav button+button{position:relative}
@@ -41,7 +41,6 @@ nav button+button{position:relative}
 #roadCall small{display:block;color:#fff;font:700 10px Arial;letter-spacing:2.5px;margin-bottom:4px}
 #street{background:#112028cd;padding:6px 10px;border-radius:5px}
 #touch button{background:#101d22df;width:51px;height:54px;border:1px solid #ffffff36}
-#resume{display:inline-flex;vertical-align:middle;background:#007749;color:#fff9ea}
 @media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:12vw;max-width:54px}#credit{font-size:8px}}
 @media(max-height:480px){#roadCall{top:61px}#touch button{height:44px}}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
@@ -55,16 +54,8 @@ nav button+button{position:relative}
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
 <div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><div class="pads"><button data-key="a">◀</button><button data-key="d">▶</button></div><div class="pads"><button data-key="b">Behind</button><button data-key="g">Horn</button><button data-key="shift">Boost</button><button data-key=" ">Brake</button><button data-key="s">▼</button><button data-key="w">▲</button></div></div>
 <style>
-#help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
-#help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}#help #toMenu{display:block;width:auto;height:40px;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
-#help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
-#help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
-#help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
-#levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
-#levels button[aria-current=true]{border-color:#5fd3a0}#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#007749;color:#fff9ea}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
-@media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
+@media(max-width:680px){#credit{font-size:8px}}
 </style>
 <style>
 #map{cursor:pointer}
@@ -101,8 +92,6 @@ body.loading #splash{display:grid}body.loading :is(#splash button,#back9){displa
 #splash #startDrive{background:#007749;color:#fff9ea}
 #splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
-#help{z-index:20}#prefs label{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:5px 0}
-#prefs select{background:#213b42;color:white;border-radius:5px;padding:5px;border:1px solid #ffffff33}#prefs input{accent-color:#2cb67d}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
@@ -115,23 +104,23 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
-<div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2><button id="toMenu">Main menu</button>
-<small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>C</dt><dd>Crouch, and stand up again. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf, or jump out while it drives. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>Hold B</dt><dd>Look behind while driving</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
-<small>DRIVE SETTINGS</small>
-<div id="prefs">
-<label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
-<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label>
+<div id="help" role="dialog" aria-label="Pause menu" hidden>
+<div id="choices9"><div id="where9"></div><h2>Drive paused</h2>
+<button id="resume">Resume</button><button id="openMap9">Map</button><button data-page="settings">Settings</button><button data-page="controls">Controls</button><button data-page="credits">Credits</button><button id="toMenu">Main menu</button></div>
+<div id="pages9" hidden><button id="up9">Back</button>
+<section data-page="settings" hidden><h3>Settings</h3><div id="prefs">
+<fieldset><legend>Graphics</legend><div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
+<label>Frame monitor<input id="meter9" type="checkbox"></label></fieldset>
+<fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6.3">Sunrise</option><option value="15" selected>Afternoon</option><option value="17.8">Sunset</option><option value="23">Night</option></select>
+<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label></fieldset>
+<fieldset><legend>Sound</legend><label>Sound<input id="loud9" type="checkbox" autocomplete="off"></label>
 <label>Car<input id="motor9" type="range" value="65"></label>
-<label>Surroundings<input id="ambient9" type="range" value="65"></label>
-<label>City traffic<input id="traffic9" type="checkbox" checked></label>
-<label>Touch controls<input id="showTouch" type="checkbox"></label><label>Frame monitor<input id="meter9" type="checkbox"></label>
-</div>
-<small>GRAPHICS</small>
-<div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
-<p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Walk into Victoria Wharf at the Waterfront through any of its doors, or press E in front of one. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
-<small>CREDITS</small>
-<p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></div>
+<label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
+<fieldset><legend>Game</legend><label>City traffic<input id="traffic9" type="checkbox" checked></label>
+<label>Touch controls<input id="showTouch" type="checkbox"></label></fieldset></div></section>
+<section data-page="controls" hidden><h3>Controls</h3><div id="ways9"></div><dl id="keys9"></dl></section>
+<section data-page="credits" hidden><h3>Credits</h3><p>Streets, building outlines and street names are mapped. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
+<p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></section></div></div>
 
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -4502,7 +4491,7 @@ buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
 let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Back into the Golf, wherever it is':'Get out (E)'),wing?CITY.glide.flying?'Let go':'Fly':walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
-buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
+buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
 function roadLabel(x,z,dt){
 let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
@@ -4577,7 +4566,7 @@ steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.auto=reversing.peek=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
-function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
+function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
@@ -6997,10 +6986,10 @@ toMenu.onclick=()=>{
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
 function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 startDrive.onclick=driveOff9
-configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true}
+configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true;CITY.menu?.show('settings')}
 time9.onchange=()=>{hour=+time9.value}
-// The clock may have moved on from the time picked. Then the menu shows the hour it is, so any time can be picked again.
-function showHour9(){if(time9.value&&Math.abs(hour-time9.value)<1/60)return;let m=Math.floor(hour*60+1e-7)%1440;now9.textContent='Now '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');time9.value=''}
+// The clock may have moved on from the time picked. Then none of them is marked in the menu, so any can be picked again.
+function showHour9(){if(time9.value&&Math.abs(hour-time9.value)<1/60)return;time9.value=''}
 if(CITY.touch)showTouch.checked=true // there is no keyboard to drive with
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
@@ -7188,3 +7177,4 @@ addEventListener('load',async()=>{
 <script src="city/warehouse.js"></script>
 <script src="city/chooser.js"></script>
 <script src="city/touch.js"></script>
+<script src="city/pause.js"></script>
