@@ -161,7 +161,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
 * **Landmarks:** `city/landmarks.js` holds Cape Town City Hall, the Castle of Good Hope, the Table Bay Hotel, St George's Cathedral with its bell tower, the South African Museum with the planetarium, Mutual Heights, the Slave Lodge, the Groote Kerk and the Mount Nelson Hotel with its gateway on Orange Street. Outlines come from the map, roofs from satellite pictures and fronts from photographs; heights are estimates. One can walk through the gate of the Castle into its courtyards. Buildings drawn this way are solid and can be climbed without more work.
-* **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
+* **The working harbour** can be driven and walked to the water's edge, from the Cruise Terminal along Duncan Dock to the container terminal: the quays, the Royal Cape Yacht Club with its jetties, the Sturrock Dry Dock, the tank farm, cranes, container stacks and ships. Quays, roads and buildings are the mapped ones (`port` in `tools/city.py`). The jetties and the dry dock were traced from aerial pictures. Which ships and containers are there is made up. The map stops at x = 6,960 m, past the end of the container terminal.
 
 ### Inside Victoria Wharf
 
@@ -174,11 +174,17 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
 * **Left out:** the lower ground level, toilets and service passages.
 
-To rebuild the Waterfront outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`.
 
 ## Clifton, Camps Bay and Bakoven
 
 From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,114 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Palms are drawn only where the map records them.
+
+## Foreshore
+
+`city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.
+
+A new row of `SITES` replaces an outline with any number of parts. A row of `LOOKS` keeps the outline and gives it a height and a front. Facade type 22 in `index.html` is glass in a frame, used for nearly all towers. In `tools/city.py`, `REST` sets the ground between streets and buildings.
 
 ## Queens Beach, Fresnaye and Bantry Bay
 

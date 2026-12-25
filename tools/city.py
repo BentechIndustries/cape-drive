@@ -56,6 +56,8 @@ AREAS = {
     'bantry': SEAM + [(800, 525), (790, 700), (760, 900), (700, 1050), (560, 1250), (440, 1420), (200, 1500), (-20, 1560), (-230, 1760), (-320, 2100),
                       (-400, 1800), (-560, 1740), (-880, 1740), (-1000, 1740), (-1050, 1400), (-900, 1250), (-850, 650), (-620, 480)],
     'waterfront': waterfront.RING,
+    # The working harbour from Duncan Dock to the container terminal, with the N1 behind it
+    'port': waterfront.PORT,
     # Woodstock, Salt River and Observatory: from the railway up to Philip Kgosana Drive, and east to the Liesbeek
     'woodstock': [(4452, 1090), (4900, 1062), (5400, 1062), (5900, 1085), (6500, 1125), (6900, 1190), (7120, 1235), (7480, 1240), (7700, 1470), (7830, 1590), (8080, 1600),
                   (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
@@ -82,13 +84,18 @@ AREAS = {
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {'bowl': ('Cape Town Station',), 'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
-WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
+WATER = {'waterfront': waterfront.water_area, 'port': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
 # The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
 # not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
-STOREY = {'waterfront': 6.5}
+STOREY = {'waterfront': 6.5, 'port': 6.5}
 FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 & No2 Silo': 6, 'Two Oceans Aquarium': 3, 'Watershed': 2}}
-# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and tar in the port
-REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
+# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and concrete in the port
+REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (16, box(3690, -2400, 4700, 500))], 'port': [(16, box(4400, -2400, 7100, 490))],
+        # the Foreshore: lawns between the two halves of the wide streets, a car park, a building site, and paving for the rest
+        'bowl': [(7, shapely.union_all([Polygon([(3768, 378), (3930, 188), (3972, 205), (3800, 400)]), Polygon([(3895, 300), (4030, 405), (3990, 432), (3870, 335)]), Point(3979, 161).buffer(32), Point(3763, 408).buffer(32)])),
+                 (4, box(3600, 105, 3730, 215)), (8, Polygon([(4615, 490), (4660, 530), (4560, 660), (4515, 630)])),
+                 (3, Polygon([(3400, -200), (3700, -215), (3880, -100), (4070, 30), (4125, 72), (4310, 130), (4420, 250), (4570, 440), (4640, 560), (4500, 760), (3900, 760), (3560, 640), (3380, 440), (3330, 200)]))]}
+QUAYS = ('waterfront', 'port')
 # streets lined with shops lie in here
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
             'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)],
@@ -97,7 +104,7 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
                       (7480, 6100), (7440, 6780), (7300, 6780), (7330, 6200), (7080, 6160), (7080, 6000), (7440, 6000), (7700, 5150), (7800, 4950), (7960, 4000)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'port': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)')}
 LATE = ('railway', 'signal')  # these rings take what the others leave
 WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
@@ -340,14 +347,14 @@ def square(ij):
     order = [(0, road), (1, kerb), (15, U([a for a in pick('lawn')])), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
-        strip, k = k == 15, {14: 4, 15: 7}.get(k, k)
+        strip, k = k == 15, {14: 4, 15: 7, 16: 14}.get(k, k)  # 15: strips of lawn beside a street, 16: harbour concrete
         g = snap(snap(g.intersection(zone)).difference(taken, grid_size=.1))
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
-    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(14)], curbs=curbs, G=greens)]
+    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(15)], curbs=curbs, G=greens)]
 
 
 def build(name):
@@ -375,10 +382,10 @@ def build(name):
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls, name)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
-    open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
+    open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name == 'railway' else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -417,7 +424,7 @@ def build(name):
     turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))]
     pools = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] == 'swimming_pool'] + [x['w'].buffer(2.2, quad_segs=2) for x in rows['water'] if x['w'].geom_type == 'Point' and x['class'] == 'swimming_pool']
     ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name'] and x['tags'].get('covered') != 'yes']  # lawns lie over the covered ones
-    cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5)] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
+    cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5) and name != 'port'] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
     cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
@@ -429,6 +436,7 @@ def build(name):
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20))
+    if name == 'port': seen = [q for q in seen if q[1] > 470 or q[0] < 4800 and q[1] > 200]  # on the quays the canopy map mistakes cranes and containers for trees
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
@@ -519,7 +527,7 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if name not in REST and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        if name not in QUAYS and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
@@ -742,6 +750,59 @@ def clear_decks(raised, H):
     print('buildings cut back from raised roads', cut)
 
 
+THIN = 1.5, 5  # metres: a tall building or wing narrower than this is a fault of the outline
+
+
+def slivers(p, width, around):
+    """The parts of outline p narrower than width where they stand free: next to a building as tall they do not show."""
+    whole = around.buffer(.3, join_style='mitre')
+    thick = whole.buffer(-width / 2 - .3, join_style='mitre').buffer(width / 2 + .4, join_style='mitre')
+    return [q for q in polys(p.difference(thick)) if q.area > .8 and max(sides(q)) > 1.2]
+
+
+def sides(p):
+    c = p.minimum_rotated_rectangle.exterior.coords
+    return math.dist(c[0], c[1]), math.dist(c[1], c[2])
+
+
+def no_slivers(dry=False):
+    """Cut thin strips off tall buildings, and lower free-standing ones that are far too tall for their width."""
+    files, rows = {}, []
+    for area in AREAS:
+        folder = f'{OUT}/{area}'
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            text = open(f'{folder}/{f}', encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at)
+            files[f'{folder}/{f}'] = [text, at, end, data, False]
+            rows += [(f'{folder}/{f}', b, Polygon(b[2]).buffer(0)) for b in data['B']]
+    html = open(gp.GAME, encoding='utf8').read(); town, more, _ = (v for *_, v in older_tables(html))
+    rows += [(None, b, Polygon(b[2]).buffer(0)) for b in town['B'] + more['buildings'] + table(html, 'GP')['B'] if len(b[2]) > 2]
+    tree = STRtree([p for *_, p in rows]); cut = lowered = 0; before = html
+    for f, b, p in rows:
+        if (b[0] or 0) < 4 or p.is_empty: continue
+        width = min(max(b[0] * .32, THIN[0]), THIN[1])
+        near = [rows[i][2] for i in tree.query(p, predicate='dwithin', distance=.6) if (rows[i][1][0] or 0) >= b[0] * .7]
+        thin = slivers(p, width, shapely.union_all(near)); side = min(sides(p))
+        slim = len(near) == 1 and side < 8 and b[0] * 3.3 > side * 2.6
+        if not thin and not slim: continue
+        rest = p if slim else max(polys(p.difference(shapely.union_all(thin).buffer(.05, join_style='mitre'))), key=lambda q: q.area, default=Polygon()).simplify(.1)
+        if not slim and rest.area > p.area * .6:
+            ring = pts(rest.exterior.coords)[:-1]; k = min(range(len(ring)), key=lambda i: math.dist(ring[i], b[2][0]))  # the first corner decides its colour
+            new = [b[0], b[1] - round(p.area - rest.area), ring[k:] + ring[:k], *b[3:]]; cut += 1
+        else:
+            new = [max(1, min(b[0], int(side * .8))), *b[1:]]; lowered += new[0] < b[0]
+        if dry: print(f[len(OUT) + 1:] if f else 'index.html', b[0], '->', new[0], b[1], '->', new[1], [round(q) for q in b[2][0]], [round(q.area, 1) for q in thin], b[3][:1] if len(b) > 3 and isinstance(b[3], list) else '')
+        if f: files[f][4] = True
+        else:
+            was, now = (json.dumps(r, separators=(',', ':'), ensure_ascii=False) for r in (b, new))
+            if html.count(was) != 1: print('not found in index.html', b[:2], b[2][0]); continue
+            html = html.replace(was, now)
+        b[:] = new
+    if html != before and not dry: open(gp.GAME, 'w', encoding='utf8').write(html)
+    for f, (text, at, end, data, changed) in files.items():
+        if changed and not dry: open(f, 'w', encoding='utf8').write(text[:at] + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + text[end:])
+    print('thin strips cut off', cut, 'thin buildings lowered', lowered)
+
+
 def join():
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -781,6 +842,7 @@ def join():
     raised = flyovers(areas, table(html, 'GP')['R'], H)
 
     clear_decks(raised, H)
+    no_slivers()
 
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
     # with the open slopes of Signal Hill and Lion's Head, from Sea Point's own edge to the far side given in index.html
