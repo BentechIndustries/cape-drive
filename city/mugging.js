@@ -14,7 +14,7 @@ let due=false,phase='idle',h=null,fresh=false,t=0,tried=0,looked=0,warned=false
 const far=o=>hypot(o.x-person.x,o.z-person.z)
 const reachable=(x,z)=>!deckAt(x,z,1e9)&&Math.abs(gnd(x,z)-hero.y)<3&&clearPath(x,z,person.x,person.z,.3)===1
 // a quiet moment in a street: not on a wall or a roof, in a fight, under a wing or out on the mountain
-const calm=()=>walk&&!intro&&!arriving&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!fight.brawlers.size&&!CITY.chasers?.tikkop&&CITY.response.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!CITY.chasers.trouble()&&!CITY.chasers.tikkop&&CITY.response.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
 
 // Anybody out walking may be the one, each as likely as the next. Left out are people with a part of their own, those who
