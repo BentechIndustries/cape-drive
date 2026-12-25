@@ -21,7 +21,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='bowl'||i<5||i>6||j<0||j>1)return
  let mid=b=>{let n=b[2].length;return [b[2].reduce((s,q)=>s+q[0],0)/n,b[2].reduce((s,q)=>s+q[1],0)/n]}
  let paint=(b,wall,floors,trim=WHITE)=>{b[0]=floors;b.mid=mid(b);b.wall=b.paint=wall;delete b.roof
-  b.front={look:'main',floors,high:floors>1?3.4:3.9,wall,trim,flat:true,brick:false,kind:4,bay:3,frac:.36,sill:.75,head:2.75,dark:0,rails:false,shops:false,top:.75,cornice:.36,stoep:true}}
+  b.front={look:'main',floors,high:floors>1?3.4:3.9,wall,trim,flat:true,brick:false,kind:4,bay:3,frac:.36,sill:.75,head:2.75,dark:0,rails:false,shops:false,top:.75,cornice:.36,terrace:true}}
  let plain=data.B.filter(b=>!b.front&&!b.draw&&b[5]!=='roof')
  for(let [x,z,wall,floors=1,trim] of KNOWN){
   let away=b=>{let [u,v]=mid(b);return hypot(u-x,v-z)},b=plain.find(b=>inside(x,z,b[2]))||plain.filter(b=>away(b)<3).sort((a,b)=>away(a)-away(b))[0]
@@ -31,7 +31,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   let [x,z]=mid(b)
   if(b[1]<26||b[1]>330||b[0]>2||b[3]||!inside(x,z,AREA)||!/^(yes|house|residential|terrace)$/.test(b[5]))continue
   // no two neighbours alike: the next free colour among the houses close by
-  let near=data.B.filter(o=>o.front?.stoep&&hypot(o.mid[0]-x,o.mid[1]-z)<13).map(o=>o.wall),at=Math.floor(hash(x,z)*PAINTS.length)
+  let near=data.B.filter(o=>o.front?.terrace&&hypot(o.mid[0]-x,o.mid[1]-z)<13).map(o=>o.wall),at=Math.floor(hash(x,z)*PAINTS.length)
   while(near.includes(PAINTS[at])&&near.length<PAINTS.length)at=(at+5)%PAINTS.length
   paint(b,PAINTS[at],b[0]||1)}
  // the Shafee mosque on Chiappini Street: pale pink under a red roof, with a round white minaret
