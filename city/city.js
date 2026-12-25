@@ -107,7 +107,7 @@ function forget(sq){ // the square is far behind: give everything back
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
+function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children)CITY.noWideShadow.delete(o);dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
@@ -126,6 +126,19 @@ CITY.farBlock=b=>{
  let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
  return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
 const TILED=0x9a5a42,FLAT=0x9a968d
+// Too far away for windows, so these do without the facade shader: plain colours, a little darker and bluer for the
+// glass, so that nothing changes when the facades take over.
+const blockMat=onLand(new T.MeshLambertMaterial({vertexColors:true}),false),GLAZED=[.9,.93,.99]
+for(let m of [blockMat,flatMat]){ // never seen: prepare() finds them and makes their programs while the game loads
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(9),3));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(12),4,true))
+ let o=new T.Mesh(g,m);o.visible=o.userData.solid=false;S.add(o)}
+function plainMesh(s){
+ if(!s.p.length)return null
+ let g=new T.BufferGeometry(),n=s.p.length/3,N=new Int8Array(n*4),K=new Uint8Array(n*4)
+ for(let i=0;i<n;i++){let wall=s.n[3*i+1]<.5;for(let j=0;j<3;j++){N[4*i+j]=Math.round(s.n[3*i+j]*127);K[4*i+j]=Math.round(clamp(s.c[3*i+j]*(wall?GLAZED[j]:1),0,1)*255)}K[4*i+3]=255}
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(s.p),3));g.computeBoundingSphere();attribute(g,'position',g.attributes.position.array,3);attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true)
+ let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);index.onUpload(free);g.setIndex(index)
+ let o=new T.Mesh(g,blockMat);o.receiveShadow=o.castShadow=o.userData.still=true;return o}
 function* blocksOf(q){
  let s=fresh('shell'),n=0
  for(let b of q.B){
@@ -135,7 +148,7 @@ function* blocksOf(q){
   let roof=C3(far.tiled?TILED:FLAT)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
   if(++n%12===0)yield}
- let o=yield* partMesh(s);if(o){o.userData.solid=false;q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()
+ let o=plainMesh(s);if(o){o.userData.solid=false;q.blocks=o;S.add(o);if(q.shell)o.visible=false;else if(shadowed(q))shadowsStale=true}else q.blocks=new T.Group()
  standIns(q.sq)}
 
 // ---------------------------------------------------------------- the horizon: squares that are not loaded
@@ -212,7 +225,7 @@ function* shellOf(q){
   made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
- q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;standIns(q.sq);shadowsStale=true}
+ q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;if(shadowed(q))if(q.blocks)shadowsRough=true;else shadowsStale=true;standIns(q.sq)}
 
 // ---------------------------------------------------------------- close by: everything you can touch
 const paintMat=onLand(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity:.86,envMapIntensity:.55}))
@@ -247,6 +260,28 @@ function namePlates(list){ // the post stops at the bottom edge of the board, or
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
  let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,onLand(new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4})));o.userData.own=true;return o}
+// Trees, poles and kerbs of a quarter are drawn in two lots: the full shape near the player and a plain one further out.
+// In both, those that can throw a shadow into the sharp shadow map come first, and only they are drawn into it.
+const CAST=140,DETAIL={low:60,standard:90,high:160}
+const onlyNear=o=>{o.onBeforeShadow=(r,_,c,light)=>{if(light===sun.shadow.camera){o.shown=o.count;o.count=o.casting}};o.onAfterShadow=(r,_,c,light)=>{if(light===sun.shadow.camera)o.count=o.shown}}
+function byDistance(o,far){o.far=far;o.casting=o.count;onlyNear(o);if(far){far.casting=0;onlyNear(far)}}
+function arrange(q,x,z){
+ let near=DETAIL[quality];q.arranged=[x,z,quality]
+ for(let o of q.close.children){
+  let all=o.userData.all;if(!all)continue
+  let far=o.far,n=all.n,lots=[0,0,0,0],lot=new Uint8Array(n)
+  for(let i=0;i<n;i++){let d=hypot(all.at[i*16+12]-x,all.at[i*16+14]-z);lots[lot[i]=(far&&d>near?2:0)+(d>CAST?1:0)]++}
+  let next=[0,lots[0],0,lots[2]]
+  for(let i=0;i<n;i++){let to=lot[i]>1?far:o,k=next[lot[i]]++;to.instanceMatrix.array.set(all.at.subarray(i*16,i*16+16),k*16);to.instanceColor.array.set(all.tint.subarray(i*3,i*3+3),k*3)}
+  o.casting=lots[0];o.count=lots[0]+lots[1];if(far){far.casting=lots[2];far.count=lots[2]+lots[3]}
+  for(let m of [o,far])if(m){m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}}}
+// one quarter a frame, once the player has gone a few metres
+CITY.arrange=(x,z)=>{
+ let most=0,next=null
+ for(let sq of squares.values())if(sq.data)for(let q of sq.quarters)if(q.close?.children.length){
+  let a=q.arranged,d=!a||a[2]!==quality?1e9:hypot(a[0]-x,a[1]-z)
+  if(d>1e8)arrange(q,x,z);else if(d>8&&d>most){most=d;next=q}}
+ if(next)arrange(next,x,z)}
 function* closeOf(q){
  let parts=collector('trim','rail'),group=new T.Group(),solids=[],pile=new Map(),plants=[],t=q.things,mid=lifted(null,q.x,q.z,HALF/2+30)
  clearSigns();lines.v.length=lines.c.length=0
@@ -271,7 +306,7 @@ function* closeOf(q){
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o)});yield
  work(()=>{for(let [x,z,k,c] of plants.splice(0))shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)});yield
- for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o)group.add(o)}
+ for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;attribute(g,'position',new Float32Array(paint.v),3);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);g.boundingSphere=mid;let o=new T.Mesh(g,paintMat);o.receiveShadow=true;group.add(o)}
  yield
@@ -279,6 +314,10 @@ function* closeOf(q){
   let o=new T.InstancedMesh(g,materials.get(g)||mat,list.length),leaf=foliageSet.has(g)||g===palmBlade;list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)})
   if(leaf&&!leafDepth.has(g))leafDepth.set(g,onLand(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:o.material.map,alphaTest:.38,side:T.DoubleSide})))
   onLand(o.material);o.customDepthMaterial=leaf?leafDepth.get(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
+  let plain=CITY.plainShape(g),far=null
+  if(plain){far=new T.InstancedMesh(plain,o.material,list.length);far.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);far.customDepthMaterial=o.customDepthMaterial;far.castShadow=far.receiveShadow=true;far.boundingSphere=mid;far.count=0;far.userData.plain=true;group.add(far)}
+  o.userData.all={at:o.instanceMatrix.array.slice(),tint:o.instanceColor.array.slice(),n:list.length};byDistance(o,far)
+  if(!leaf){CITY.noWideShadow.add(o);if(far)CITY.noWideShadow.add(far)}
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
   group.add(o);yield}
  for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solidEntry(e)) // never on top of the Golf
@@ -332,7 +371,8 @@ const deckMeshes=[]
  for(let parts of cells9.values()){let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;S.add(r.value);deckMeshes.push(r.value)}}}
 
 // ---------------------------------------------------------------- the loop
-let job=null,jobs=[],shadowsStale=false,shadowAt=[1e9,1e9],shadowTime=0,urgent=0,think=0
+const shadowed=q=>hypot(q.x-shadowAt[0],q.z-shadowAt[1])<1400 // is it on the wide shadow map?
+let job=null,jobs=[],shadowsStale=false,shadowsRough=false,shadowAt=[1e9,1e9],shadowTime=0,urgent=0,think=0
 // parked cars are gone from view before their quarter is dropped; the camera can hang back 12 m
 CITY.carReach=()=>CLOSE()[1]-12
 // the buildings within r of a point, as [row of its table, name of the district]
@@ -385,29 +425,30 @@ CITY.step=(x,z,dt)=>{
   try{if(job.run.next().done)job=null}catch(e){console.error('city piece',job.sq.i,job.sq.j,job.flag,e);job.owner[job.flag]=new T.Group();job=null}}
  shadowTime+=dt}
 // The wide shadow map covers 2.3 km. In the city it moves with the player in steps and is redrawn when buildings arrive.
+// Facades that take the place of plain blocks throw nearly the same shadow, so those can wait.
 CITY.wideShadow=(x,z)=>{
  if(!CITY.has(x,z)){shadowAt=[1e9,1e9];return false}
- let far=hypot(x-shadowAt[0],z-shadowAt[1])>420;if(!far&&!(shadowsStale&&shadowTime>4))return true
+ let far=hypot(x-shadowAt[0],z-shadowAt[1])>420;if(!far&&!(shadowsStale&&shadowTime>4)&&!(shadowsRough&&shadowTime>20))return true
  if(far)shadowAt=[Math.round(x/200)*200,Math.round(z/200)*200]
- shadowTime=0;shadowsStale=false
+ shadowTime=0;shadowsStale=shadowsRough=false
  onTexels(wideSun,wideSun.target.position.set(shadowAt[0],gnd(...shadowAt),shadowAt[1]));wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true;return true}
 
 // What can be stood on or climbed near a point: a list of [mesh or part of one, x, z, reach], the same parts every time.
 // The meshes themselves are marked userData.solid=false, so that index.html does not take them whole as well.
-const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:o.isInstancedMesh,getMatrixAt:(k,m)=>o.getMatrixAt(k,m),count:o.count,part:[from,to]},x,z,r]
+const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:o.isInstancedMesh,getMatrixAt:(k,m)=>o.userData.all?m.fromArray(o.userData.all.at,k*16):o.getMatrixAt(k,m),count:o.userData.all?.n??o.count,part:[from,to]},x,z,r]
 CITY.solidSources=(x,z)=>{
  let out=[]
  for(let o of deckMeshes)if(hypot(o.geometry.boundingSphere.center.x-x,o.geometry.boundingSphere.center.z-z)-o.geometry.boundingSphere.radius<62)for(let s of o.userData.solids??=o.userData.pieces.map(p=>partOf(o,...p)))if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)
  for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70+sq.over)continue
   for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70+q.over)continue
    for(let o of q.cars||[])if(hypot(o.x-x,o.z-z)<62)out.push([o,o.x,o.z,2.7])
-   for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade){
+   for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!o.userData.plain&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade){
     let u=o.userData;if(!o.isInstancedMesh&&!u.pieces){ // one of its own: a gate, a glass front, a board
      if(!o.material.polygonOffset&&o.geometry.attributes.position.array){if(!u.whole){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let {center:c,radius:r}=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);u.whole=[o,c.x,c.z,r]}if(hypot(u.whole[1]-x,u.whole[2]-z)-u.whole[3]<62)out.push(u.whole)}
      continue}
     if(!u.solids){
      if(o.isInstancedMesh){ // cars, poles and kerbs, a few at a time
-      let m=new T.Matrix4(),n=o.count;u.solids=[];for(let i=0;i<n;i+=8){let P=[];for(let k=i;k<Math.min(n,i+8);k++){o.getMatrixAt(k,m);P.push([m.elements[12],m.elements[14]])}u.solids.push(partOf(o,...extent(P),i,Math.min(n,i+8)))}}
+      let m=new T.Matrix4(),n=u.all?.n??o.count;u.solids=[];for(let i=0;i<n;i+=8){let P=[];for(let k=i;k<Math.min(n,i+8);k++){if(u.all)m.fromArray(u.all.at,k*16);else o.getMatrixAt(k,m);P.push([m.elements[12],m.elements[14]])}u.solids.push(partOf(o,...extent(P),i,Math.min(n,i+8)))}}
      else u.solids=u.pieces.map(p=>partOf(o,...p))}
     for(let s of u.solids)if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)}}}
  return out}

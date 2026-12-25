@@ -2468,16 +2468,17 @@ let steps=Math.ceil(Math.hypot(u-x,v-z)/r)
 for(let i=1;i<=steps;i++)if(circleHit(x+(u-x)*i/steps,z+(v-z)*i/steps,r,camOnly))return (i-1)/steps
 return 1}
 function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=4&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
-// Shrubs and stones on the open slopes. A few hundred stand around the player and move along with them.
-const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),1500],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),360]].map(([g,m,n])=>{
+// Shrubs and stones on the open slopes. Some 250 stand around the player and move along with them. The share of the
+// grid that has one is .288, and .036 has a stone, or .12 where it is steep.
+const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),620],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
  let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
 const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)
 function plantScrub(x,z){
  let q=scrub,i0=Math.round(x/q.size),j0=Math.round(z/q.size),key=i0+','+j0;if(key===q.cell)return
  q.cell=key;let [bush,stone]=q.sets,n=[0,0],R_=Math.floor(q.reach/q.size),c=new T.Color()
  if(gnd(x,z)>45)for(let i=i0-R_;i<=i0+R_;i++)for(let j=j0-R_;j<=j0+R_;j++){
-  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.72||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
-  let y=gnd(X,Z),steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.3:.09),o=rocky?stone:bush,m=rocky?1:0
+  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.288||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
+  let y=gnd(X,Z),steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.12:.036),o=rocky?stone:bush,m=rocky?1:0
   if(n[m]>=o.instanceMatrix.count||!rocky&&steep>1.1)continue
   dummy.position.set(X,y+(rocky?.02:.3)*s*edge,Z);dummy.rotation.set(rocky?k*20:0,k*50,0);dummy.scale.set(s*edge*(rocky?.9:1.35),s*edge*(rocky?.55:.85),s*edge*(rocky?.8:1.35));dummy.updateMatrix()
   o.setMatrixAt(n[m],dummy.matrix);o.setColorAt(n[m]++,rocky?c.setRGB(1.5,1.75,2.2).multiplyScalar(1+k):c.setScalar(.6+.5*hash(j,i)))}
@@ -2502,7 +2503,10 @@ function cullSectors(x,z){
  if(wideSun.shadow.needsUpdate&&wideSun.castShadow){
   for(let [o] of sectors)o.visible=o.castShadow=true
   for(let [o] of cells.meshes)o.visible=true
-  S.overrideMaterial=blank;renderer.setRenderTarget(spare);renderer.render(S,blind);renderer.setRenderTarget(null);S.overrideMaterial=null}
+  let skip=[...CITY.noWideShadow||[]].filter(o=>o.castShadow);for(let o of skip)o.castShadow=false // too small for a map with a metre to a point
+  S.overrideMaterial=blank;sun.shadow.autoUpdate=false;renderer.setRenderTarget(spare);renderer.render(S,blind);renderer.setRenderTarget(null);sun.shadow.autoUpdate=true;S.overrideMaterial=null
+  for(let o of skip)o.castShadow=true}
+ CITY.distance?.(x,z)
  for(let [o,d] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
  o.visible=dist<d*reachOf();o.castShadow=dist<170}
@@ -5817,6 +5821,7 @@ addEventListener('load',async()=>{
  draw();if(wasPaused9)toggle()
  CITY.start()})
 </script>
+<script src="city/distance.js"></script>
 <script src="city/mountain.js"></script>
 <script src="city/skyline.js"></script>
 <script src="city/city.js"></script>

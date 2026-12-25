@@ -107,6 +107,15 @@ For profiling, enable Frame monitor. Compare the same stretch of Beach Road with
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
+### What is far away
+
+`city/distance.js` keeps the number of things drawn down.
+
+* Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Trees and poles of the city squares change to a simpler shape at 60, 90 and 160 m (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
+* Things that are always there, such as landmarks, signs and street furniture round Sea Point, are drawn up to 400 times their radius away (`FEW`). A mesh can bring its own limit in metres in `userData.within`.
+* The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it.
+* The shrubs and stones that move along with the player on the hills are set in `plantScrub`, the bushes that stay in place in `city/mountain.js`.
+
 ## Map accuracy
 
 The map uses metres east and south of 18.385° E, 33.916° S. You can drive from the Sea Point promenade up to High Level Road, and on through Three Anchor Bay, Mouille Point and Green Point to Granger Bay, Portswood Road and Ocean View Drive. Above the houses you can drive off-road over Signal Hill and up Lion's Head. There are no added roads there, only open ground. The car gets to about 510 m on Lion's Head before the rock is too steep. Where the records are silent, the game guesses.

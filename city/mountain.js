@@ -42,6 +42,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  wild.sort((a,b)=>b[0][3]*b[0][4]-a[0][3]*a[0][4])
  for(let [[x,z,,h,w],{kind,gum=never}] of wild){
   let k=h<LOW?BUSH:gum(x,z,h)?2:kind,wide=k===BUSH?clamp(w,2.4,4.5):k===2||k===SLIM?clamp(w,5,h*.55):clamp(w*1.2,Math.min(7,h*.8),Math.min(14,h*.85)),room=k===BUSH?.62:.46
+  if(k===BUSH&&hash(x+3,z)>.4)continue // the slopes looked crowded with all of them
   if(stood.some(s=>hypot(s[0]-x,s[1]-z)<room*(s[2]+wide)))continue
   stood.push([x,z,wide]);keep.push([x,z,k,h,Math.round(wide*10)/10])}
  data.trees=keep})
