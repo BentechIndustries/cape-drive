@@ -10,7 +10,7 @@
 //
 // Needs Playwright with Chromium. Prints each loose end as metres along the street and to its side, and exits with 1.
 const {chromium}=require('playwright'),path=require('path')
-const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,2949],['Camps Bay',-331,4164],['Fresnaye',224,1063],['Observatory',6269,1767]]
+const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,2949],['Camps Bay',-331,4164],['Fresnaye',224,1063],['Observatory',6269,1767],['Kenilworth',7950,8950],['Wynberg',7250,10450],['Plumstead',7350,11850],['Diep River',7300,13050]]
 ;(async()=>{
  const list=process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number),mine=(_,i)=>i%parts===part-1
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
