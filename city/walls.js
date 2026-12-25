@@ -37,7 +37,7 @@ function* join(list){
     if(dot(w.out,f.d)>-.3||dot(f.w.out,e.d)>-.3)continue
     let size=Math.max(0,s)+Math.max(0,t)+1;if(size<best){best=size;e.to=f;e.meet=add(p,e.d,s)}}}}}
  yield
- let more=[],piece=(a,b,w,posts=0,gate=false)=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate})}
+ let more=[],piece=(a,b,w,posts=0,gate=false)=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate,out:w.out})}
  count=0
  for(let w of runs){if(++count%120===0)yield
   for(let e of w.ends){
@@ -75,18 +75,31 @@ function* join(list){
    let m=starts.get(name(q));if(m)m[m.indexOf(o)]=w}}
  return all.filter(w=>!w.gone)}
 CITY.joinWalls=join
+// is a place on the way through a gate, on the pavement in front of it or on the drive behind it? Nothing grows there
+CITY.gateways=runs=>{let cells=new Map(),name=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16)
+ for(let w of runs)if(w.gate){let n=name((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!cells.has(n))cells.set(n,[]);cells.get(n).push(w)}
+ return (x,z,r=.5)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b,out} of cells.get(name(x+i*16,z+j*16))||[]){
+  let L=gap(a,b),v=[x-(a[0]+b[0])/2,z-(a[1]+b[1])/2],s=v[0]*out[0]+v[1]*out[1]
+  if(Math.abs(v[0]*(b[0]-a[0])+v[1]*(b[1]-a[1]))/L<L/2+r&&s>-7&&s<8)return true}return false}}
 
 // what a plot is walled in with, by its house: [kind, options]. A hedge on its own is rare here, so there is none
 const LEAFY=[['wall',{h:1.9}],['wall',{h:2.1}],['bars',{h:1.9,foot:.9,piers:3.6}],['bars',{h:1.8,foot:.35,piers:3.6}],['panel',{h:1.8}]]
 const TOWN=[['wall',{h:1.15}],['wall',{h:1.75}],['bars',{h:1.6,foot:.75,piers:3.6}],['bars',{h:1.7,foot:.4,piers:3.6}],['panel',{h:1.7}]]
 const GATES=[{type:17,col:0x26302f},{type:6,col:0x6d5a48},{type:17,col:0x3b4346},{type:21,col:0x5a4a3c},{type:6,col:0x9a9f9f}]
+const DRIVES=[0x9a948a,0x8d6f60,0x77736c,0xa79d8e]
+// the drive through a gate, from the edge of the road to the house or a car's length into the garden
+function drive(a,b,out,col){
+ let L=gap(a,b),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=Math.atan2(b[0]-a[0],b[1]-a[1]),wide=L>2.6?L-.5:1
+ for(let s=-6;s<6.5;s+=1){let [x,z]=add(m,out,s+.5);if(s<0?roadAt(x,z)[0]<.35:houseAt(x,z)){if(s>=0)break;continue}
+  if(s<0&&samples(m,[x,z],(x,z)=>roadAt(x,z)[0]<.35)>=0)continue
+  paintLine(x,z,r,wide,1.02,col,.016)}}
 let kit=null
-CITY.drawWall=({a,b,k,leafy,gate,posts})=>{
+CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  kit??=CITY.kit([0,0],[1,0])
  let m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!fitsUnder(...m,2.2,Math.min(1.2,gap(a,b)/2)))return
  let [kind,look]=(leafy?LEAFY:TOWN)[Math.min(4,Math.floor(k*5))],col=COTTAGE[Math.floor(k*97)%COTTAGE.length]
  if(gap(a,b)>.05){
-  if(gate)kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]})
+  if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
   else kit.stretch(a,b,kind,kind==='bars'?{...look,wall:col,col:0x26302f}:{...look,col,cap:0xe9e3d6})}
  for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,col,.4)}
 }
