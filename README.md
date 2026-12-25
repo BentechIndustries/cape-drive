@@ -36,13 +36,13 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
-On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
+On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
 ## Directions
 
-Open the map (M), pick a landmark or any spot, or type a street into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
+Open the map (M), pick a landmark or any spot, or type a suburb, street or landmark into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
 
 Routes keep to one-way streets when driving. On foot they ignore them. Where no street goes all the way, such as Lion's Head, the banner points straight at the place for the last part. Streets closed at the edge of the map are left out.
 
@@ -141,7 +141,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet. `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -155,6 +155,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Victoria Wharf** is modelled by hand in `city/victoria-wharf.js`: the gabled sheds, glass galleries, arched ends, quay terraces, the footbridge over Breakwater Boulevard and the amphitheatre. Roofs were traced from satellite pictures, and heights were measured from Street View of August 2025, to within about a metre. Bays without a street picture, mainly on the service side, are estimated. The file changes the square as it loads, through `CITY.local`, so the tables can be built again. `CITY.wharfDoors` lists the entrances.
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
+* **Landmarks:** `city/landmarks.js` holds Cape Town City Hall, the Castle of Good Hope and the Table Bay Hotel. Outlines come from the map, roofs from satellite pictures and fronts from photographs; heights are estimates. One can walk through the gate of the Castle into its courtyards. Buildings drawn this way are solid and can be climbed without more work.
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 
 ### Inside Victoria Wharf
@@ -217,12 +218,14 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 
 The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It covers Sea Point, Green Point and the bluegum belt above Merriman Road. For a new area, widen `BBOX` and add outlines to `ZONES` for the groves you can name.
 
-From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
+From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. The open slopes are the exception, see below. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
 
 * **Where they stand:** about 2,100 are mapped in OpenStreetMap. The rest are crowns found in [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor), which also gives height and crown width. Trunks that would land on a road, wide path, painted court, parking bay or building are moved up to 3 m or left out.
 * **Beach Road and the promenade lawns:** palm or leafy was checked tree by tree against satellite pictures, with street pictures at a few points, and is kept in `tools/beach_trees.json`. Most are palms, with low dark evergreens between them. Fourteen mapped trees that the pictures no longer show are left out.
 * **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Every other tree is drawn as a general broad street tree, because no record gives its kind.
 * **Estimates:** the species of the dark evergreens and street trees, the height of palms, and single trees inside a dense grove.
+
+* **The mountain:** `city/mountain.js` changes the trees on the open slopes as the squares load, so the squares can be built again. Signal Hill Drive and Kloof Road follow Street View (September 2026 and August 2022): tall pines with bare trunks and flat tops, bluegums where the Lion's Head path starts, and low bushes where the canopy map measures less than 6.5 m. The belts behind Fresnaye and Clifton are close rows of bluegums, going by aerial pictures. At Kloof Nek, above Bo-Kaap, in Van Riebeeck Park and below Rhodes Memorial the pines are partly a guess. Crowns that the canopy map splits are joined into one, which leaves about 8,600 fewer trees, and some trees that stood on open ground on Signal Hill are gone. Outlines are in `WOODS`. Trees within 14 m of a building stay as they are.
 
 To rebuild the table, run `python tools/trees.py` with the same packages as Green Point.
 

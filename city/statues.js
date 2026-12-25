@@ -2,6 +2,10 @@
 // The figures are sculpted by tools/statues.py from what pictures of the real bronzes show. That file is two
 // megabytes, so city/statues-data.js is only fetched when one of the places comes into view.
 (()=>{
+// Walking and climbing collide with the triangles that are drawn. The bronzes are far too fine for that and water is no
+// floor: both are left out, as leaves are, and a plain turned shape stands in for each figure.
+const loose=g=>{foliageSet.add(g);return g},standIns=[],others=CITY.solidSources
+CITY.solidSources=(x,z)=>[...(others?.(x,z)||[]),...standIns.filter(s=>Math.hypot(s[1]-x,s[2]-z)-s[3]<62)]
 const list=(v,n)=>new T.Float32BufferAttribute(v,n)
 // everything stands at its own height, in world coordinates
 function still(g,m,shadow=true,far=1){let o=new T.Mesh(g,m);g.computeBoundingSphere();o.boundingSphere=g.boundingSphere.clone();o.userData.still=true;o.castShadow=shadow;o.receiveShadow=true;S.add(o);sectors.push([o,far]);return o}
@@ -16,6 +20,9 @@ const frame=(x,z,nx,nz)=>{let l=hypot(nx,nz);nx/=l;nz/=l;return {x,z,nx,nz,at:(a
 const places=[]
 {let f=frame(NOBEL.x,NOBEL.z,NOBEL.nx,NOBEL.nz);LAUREATES.forEach(([key],i)=>places.push([key,frame(...f.at((1.5-i)*-2.4,0),f.nx,f.nz),.05,1]))
  for(let [key,,x,z,size] of FOUNDERS)places.push([key,frame(x,z,...LOOK),PEDESTAL,size])}
+
+for(let [,f,y0,size] of places){let g=new T.LatheGeometry([[0,0],[.44,0],[.4,.95],[.34,1.2],[.37,1.62],[.16,1.8],[.2,2],[.18,2.25],[0,2.32]].map(q=>new T.Vector2(q[0]*size,q[1]*size)),9)
+ g.translate(f.x,gnd(f.x,f.z)+y0,f.z);standIns.push([{geometry:g,material:{},userData:{still:true}},f.x,f.z,1])}
 
 // ---------------------------------------------------------------- bronze
 const bronze=o=>new T.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.46,envMapIntensity:.95,...o})
@@ -38,7 +45,7 @@ function cast([key,f,y0,size]){
  let g=new T.BufferGeometry();for(let [k,v,s] of [['position',pos,3],['normal',nor,3],['color',col,3],['uv',uv,2]])g.setAttribute(k,new T.BufferAttribute(v,s));g.setIndex(new T.BufferAttribute(ix,1))
  let plain=cast.plain??=bronze(),mat=plain
  if(runs?.length){let [,from,count]=runs[0],end=from+count;g.addGroup(0,from,0);g.addGroup(from,count,1);g.addGroup(end,ix.length-end,0);mat=[plain,bronze({bumpMap:vines(),bumpScale:3})]}
- still(g,mat)}
+ still(loose(g),mat)}
 let asked=false
 function wake(){ // one figure at a time, so the game never waits for them
  if(asked)return;asked=true
@@ -119,7 +126,7 @@ const tick=()=>{let t=townUniform.clockT.value;if(t===last)return;if(last!==null
  slope+=.05*vec2(noiseP(vPool*1.7+flow*.8)-.5,noiseP(vPool*1.7-flow*.7+9.)-.5);foam=clamp(foam,0.,1.)*(.35+.65*noiseP(vPool*6.+vec2(-flow*1.7,flow*2.1)));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.92,.93),foam*.75);`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize((viewMatrix*vec4(normalize(vec3(-slope.x,1.,-slope.y)),0.)).xyz);')}
- for(let [X,Z,r,h] of [POOL,LOWER,BASIN,BOWL]){let g=new T.CircleGeometry(r+.02,64);g.rotateX(-PI/2);g.translate(X,ground+h,Z);still(g,sheet,false).onBeforeRender=tick}
+ for(let [X,Z,r,h] of [POOL,LOWER,BASIN,BOWL]){let g=new T.CircleGeometry(r+.02,64);g.rotateX(-PI/2);g.translate(X,ground+h,Z);still(loose(g),sheet,false).onBeforeRender=tick}
  // the jets are thousands of drops, each on its own throw
  let P=[],V=[],K=[],drop=(x,y,z,vx,vy,vz,size,fall)=>{P.push(x,y,z);V.push(vx,vy,vz);K.push(rand(),size,(vy+Math.sqrt(vy*vy+2*9.81*fall))/9.81)}
  let round=()=>{let a=rand()*2*PI;return [sin(a),cos(a),Math.sqrt(rand())]}
