@@ -28,6 +28,7 @@ const seen=new WeakMap(),cars=[]
 // ---------------------------------------------------------------- how much trouble
 // combat.js calls this for every blow of the player that lands
 function hit(h){
+ if(mall?.on)mall.struck?.(h) // city/mall-guards.js: security sees or hears it
  quiet=0;if(h.crew||h.jacker)return // hitting a carjacker is self-defence
  let last=seen.get(h);seen.set(h,clock);if(clock-last<SAME)return
  let n=heat=Math.min(MOST,heat+1);if(Math.random()>=CHANCE*n)return

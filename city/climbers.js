@@ -203,8 +203,8 @@ const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0
 // combat.js; it isn't asked for in the middle of a climb.
 let who=null
 const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.push&&floor(x,z,who.up+.45)<who.up-1.1 // nobody steps off a roof by himself
-function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=-gnd(h.x,h.z)}
-const land=h=>{h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
+function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=mall?.on?0:-gnd(h.x,h.z)} // a floor indoors is not on the town's height grid
+const land=h=>{if(mall?.on){h.up=Math.max(h.up||0,0);h.lift=0}else h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}
 const RATE=2.7
 function move(h,dt,goal,pace){
@@ -245,8 +245,8 @@ function move(h,dt,goal,pace){
   b.act='still';if(!walk_(h,dt,pace(h))){if(h.way.held>=.7)doubt(h.x,h.z);else h.ended=true;h.way=null} // something stands there that wasn't there before
   live(h,dt);return}
  if(h.scaling&&!h.way&&h.lost>0){b.act=h.scaling;b.t=0;h.scaling=null}
- if(!h.scaling&&!air&&h.up<footing(h.x,h.z)+.1){h.up=h.lift=undefined}
+ if(!h.scaling&&!air&&h.up<footing(h.x,h.z)+.1&&!mall?.on){h.up=h.lift=undefined}
  live(h,dt);if(air)falling(h)}
 // they have gone on while the way was being looked for
 function nearest(h){let {list}=h.way,best=0,near=1e9;for(let i=0;i<list.length;i++){let d=hypot(list[i].x-h.x,list[i].z-h.z)+Math.abs(list[i].y-h.up);if(d<near&&(!i||straight(h,list[i]))){near=d;best=i}if(list[i].climb)break}return best}
-return {climb,limb,onWall,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()
+return {live,climb,limb,onWall,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()

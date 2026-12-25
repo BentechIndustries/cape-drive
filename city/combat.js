@@ -3,7 +3,7 @@
 // and what people in the street do about it: some run away, some fight back.
 //
 // Someone who is involved carries h.brawl until they are back on their own route, and live() moves them instead
-// of stroll(). Nobody carries a weapon. All bodies in PEOPLE_PACK are adults.
+// of stroll(). Only security carries weapons (city/response.js, city/mall-guards.js), never the player. All bodies in PEOPLE_PACK are adults.
 CITY.combat=(()=>{
 const {hero,arms,personAhead}=onfoot
 const brawlers=new Set()
@@ -60,12 +60,12 @@ const was_back=h=>h.brawl.was.dir<0
 function release(h){
  if(toss?.h===h)endToss()
  let b=h.brawl;brawlers.delete(h);if(turn===h)turn=null;if(!b)return
- h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.path)h.leg=h.homeLeg
+ h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.homeUp!==undefined)h.up=h.homeUp;if(h.path)h.leg=h.homeLeg
  pose(h)}
 // Those nearby who see it: most run, a few step in, the rest carry on
 function alarm(x,z,defence){ // nobody steps in for a carjacker
  for(let h of people){
-  if(h.brawl||h.rag||h.rest||h.tough||h.shrug>clock)continue
+  if(h.brawl||h.rag||h.rest||h.tough||h.guard||h.shrug>clock)continue // guards have eyes and ears of their own
   let d=hypot(h.x-x,h.z-z);if(d>SEEN||d>5&&clearPath(x,z,h.x,h.z,.5,true)<1)continue
   let p=Math.random()
   if(!defence&&d<16&&p<JOINS&&fighting().length<MOST-1)involve(h,true).wait=chance(.5,1.4)
@@ -170,9 +170,11 @@ function steer(){
 const turnTo=(to,from)=>Math.atan2(sin(to-from),cos(to-from))
 const TOSS={hold:.14,turned:.5,slam:.98,T:1.42,miss:.5}
 // Both feet under the body: not in the air, in a slide or in a crouch
+const creeping=()=>hero.grounded&&!hero.slide&&(keys.c||hero.tall<=1.7) // up from a crouch, behind a guard who has not noticed
 const canGrab=()=>hero.grounded&&!hero.slide&&!keys.c&&hero.tall>1.7
 function grab(){
- if(!free()||kick||!canGrab())return
+ if(!free()||kick)return
+ if(!canGrab()){let h=creeping()&&turned();if(h?.guard){keys.c=false;pull(h)}return}
  let h=catchable();if(!h&&(h=turned())){pull(h);return}
  toss={t:0,h};if(!h)return
  let when=timing(h),p=Math.random(),[throws,parries]=COUNTER[when]
@@ -216,18 +218,19 @@ function aim(k){
 // R behind someone, in a fight or just out walking: a quick step up to them, then both hands on the shoulders, and they are pulled over backwards to lie at the player's feet
 const turned=()=>{
  let [lx,lz]=looking(),best=null,near=2.5
- for(let h of people){if(h.rag||h.tossed||h.rest||h.baton||h.brawl&&(h.brawl.out||h.brawl.rise||h.brawl.act==='still'))continue
+ for(let h of people){if(h.rag||h.tossed||h.rest||h.crew||h.brawl&&(h.brawl.out||h.brawl.rise||h.brawl.act==='still'))continue
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz),r=h.yaw??h.r;if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.75&&(dx*sin(r)+dz*cos(r))/d>.4&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<.5&&clearPath(person.x,person.z,h.x,h.z,.1,true)===1&&!between(h,GRAB)){near=d;best=h}}
  // not past someone who is squaring up in front
  return best&&fighting().some(h=>{let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);return h!==best&&!h.rag&&d<near&&(dx*lx+dz*lz)/d>.75})?null:best}
 const PULL={slam:.76,T:1.3,back:1.3} // back: how far the player steps back with them
 function pull(h){
- let b=involve(h,willFight(h)),r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
+ let unaware=h.guard&&!h.aware&&!h.brawl&&!h.crew,b=involve(h,willFight(h)),r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
  let d=hypot(h.x-person.x,h.z-person.z),at=[person.x,person.z],X=h.x-s*1.05,Z=h.z-c*1.05,near=d>1.2&&!circleHit(X,Z,.28)&&clearPath(...at,X,Z,.25,true)===1?[X,Z]:at
  let end=[PULL.back,1,.7,.4].map(n=>[near[0]-s*n,near[1]-c*n]).find(p=>!circleHit(...p,.28)&&clearPath(...near,...p,.25,true)===1&&!between({x:p[0],z:p[1]},GRAB,...near)&&Math.abs(gnd(...p)-gnd(...near))<.3)||near
  toss={t:0,h,back:true,at,near,far:end,end,side:1,yaw,pitch,facing:r,last:null,
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:[o.x,o.z]}
  aimPull(toss)
+ if(unaware)b.hp=Math.min(b.hp,BLOW.toss[0]) // taken by surprise, that is the end of it
  hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=0;b.wait=0;b.reel=null;b.lay=null;h.tossed=true;h.hit=null;b.push=null
  slow=.2;safeUntil=clock+.25;others(h);hero.jolt=.6;impactSound('punch',3,h)}
 // Pulled over backwards: first to one side of the player, then back past the hip on that side and down. A is left, D is right, and with neither it is the side with more room. With no room on either side the player steps straight back and they go down in front.
@@ -819,7 +822,7 @@ function draw(dt,elapsed){
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?'Knocked out':''}
  let threat=walk&&!out&&!toss&&!parry&&!kick&&canGrab()&&catchable(),now=!!threat&&timing(threat)==='perfect'
  if(catchBox.now!==now)catchBox.classList.toggle('now',catchBox.now=now)
- let soon=walk&&!out&&!toss&&!parry&&!kick&&canGrab()&&(threat?'R　Counter':turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
+ let soon=walk&&!out&&!toss&&!parry&&!kick&&(canGrab()||creeping()&&turned()?.guard)&&(threat?'R　Counter':turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=n=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut()}

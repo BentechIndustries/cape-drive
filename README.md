@@ -111,7 +111,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Kick:** F during a slide, a jump or a wall run. A kick from the air only counts if your foot really touches someone, and it hits one person at most.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
 * **Counter:** R or right click just as a blow comes, when the green prompt shows. Timing and a little luck decide what you get. You may catch the arm, turn under it and throw them over your shoulder. You may just parry: the blow is knocked aside and they stumble, wide open. Or it fails, and the blow lands. The odds are best while the prompt is yellow, and a parry then comes with a punch straight back. Hold A or D to throw them to that side; a caught arm never goes forwards. Kicks and charges can only be parried, batons not at all.
-* **Pull down:** R behind anyone on foot, in a fight or not, from up to 2.5 m. The green prompt shows when someone is in reach. You take them by the shoulders, pull them past your side while you step out of the way, and bring them down backwards next to you. A takes them past your left, D past your right. Without either it is the side with more room, and if both sides are blocked you step straight back and they land at your feet. It counts as three hits. ADT guards can't be pulled down. Neither this nor a throw works from a crouch or through a wall, and others can hit you meanwhile.
+* **Pull down:** R behind anyone on foot, in a fight or not, from up to 2.5 m. The green prompt shows when someone is in reach. You take them by the shoulders, pull them past your side while you step out of the way, and bring them down backwards next to you. A takes them past your left, D past your right. Without either it is the side with more room, and if both sides are blocked you step straight back and they land at your feet. It counts as three hits. ADT guards can't be pulled down. A mall guard who hasn't noticed you is out cold after it, and there it works from a crouch as well, so you can creep up on them. Otherwise neither this nor a throw works from a crouch, and never through a wall, and others can hit you meanwhile.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. The feet lag behind a turning view and step round as soon as it holds still. In a crouch (`body.low`) the knees come up between the arms. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -163,7 +163,7 @@ Bins, benches, street names, bus stop signs, traffic lights, lampposts and telep
 
 ## Fighting
 
-`city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
+`city/combat.js` has the moves and how people react. Nobody carries a weapon except security: batons for the armed response guards and the mall guards, and pistols for the two armed officers who come to a mall (see [Security in the malls](#security-in-the-malls)). The player never gets one. All the people are adults.
 
 * Hit someone and about half fight back, while the rest run. `willFight()` decides, for people pulled out of cars too. Of those who see it, up to 30 m away, most run and a few step in. At most four fight at once, and at most two swing at the same time.
 * If a car or a wall stands between them and the player, they walk round it, always by the same side (`round_`).
@@ -241,7 +241,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 * The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach. The bakkie never drives through another car. If one stays in its way, it pulls out past it, after reversing if it has to, or takes another way when leaving, and waits if there is no room for either.
-* Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
+* The bakkie never comes to a mall while the player is inside. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. They can call ADT in on foot themselves. A bakkie already on its way turns back.
 
 ## Residents
 
@@ -383,7 +383,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 **M** opens a map of the mall, drawn from the same tables as the rooms. It has both floors, the shops, escalators and exits. **City map and fast travel** on it opens the map of the city.
 
-The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until somebody has complained about an attack, by the same chances as for the armed response below. A player who is knocked out by them wakes up outside. `CITY.combat` does the fighting.
+The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards are on patrol with torches, and anyone inside is a burglar to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until they see an attack or somebody has complained about one, by the same chances as for the armed response below. A player who is knocked out in there, at any hour and by anyone, wakes up outside the door with nobody after them. `CITY.combat` does the fighting.
 
 * **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
 * **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
@@ -403,6 +403,20 @@ Two malls can be entered, and both insides are made with the kit in `city/interi
 * **From records:** the outline of the building and the streets, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL). Shop names are those of the mall's own directory, in plain lettering, not logos.
 * **Judged by eye from aerial, street and indoor pictures, which were only looked at:** the white struts and fins, the open parking decks, the green roof, the round ramp, the red stair towers, the glass roof and bridges of Dreyer Street, the shape of the court, the floors, columns, railings and ceilings. No picture or floor plan is copied into the game.
 * **Estimated:** heights (5.2 m a floor, 20 m to the eaves), the exact width and order of the shops, the inside of the parking deck, the place of the lifts, the market stalls, and the shop names on the far side of Dreyer Street. Only one of the parking levels can be entered, and cars can't drive up the ramps.
+
+### Security in the malls
+
+`city/mall-guards.js` is what the guards of both malls notice, how they pass it on, and who comes to help.
+
+* **Seeing:** up to 18 m in front of them, sooner from close by, and later if you crouch. Walls and counters are in the way. A `?` over the head means that they are wondering, a `!` that they know.
+* **Hearing:** running carries 13 m, walking 4.5 m and crouching hardly at all. Walls muffle it and so does another floor. They turn to look, and if they are fairly sure, they come over. `CITY.noise` is used when something sets it.
+* **The radio:** a guard who recognises you calls for help, which takes 2.8 seconds (`CALL`) and shows as a bar. Hit him or pull him down before it is over and nobody hears of it; his radio is broken after that. If the call gets through, every guard in the building is after you, escalators included. They go where security last saw or heard you, search there, and give up 40 seconds after the last sign of you, but not in the first 70 seconds.
+* **ADT** come in by a door after 16 seconds, on foot. They climb after you onto kiosks and counters, take hold of you there and bring you down to the floor.
+* **Two armed officers** come after 30 seconds. They keep about 11 m away and hold you at gunpoint. They shoot only if you have hit or pulled down somebody in there. A red line shows where they aim, for a second and a half before the first shot. A hit costs a third of your health. Running, sliding, crouching, distance and getting behind something all help, and they can be knocked out.
+* **Down and up again:** a guard who is knocked out stays down for 45 to 70 seconds. Everyone keeps to the floor under their feet, so someone who goes over a railing falls and carries on from there.
+* **For missions:** `mall.security` has `noise(x, y, z, reach)`, `raise()` for the alarm, `calm()`, `reset()` and `state()`. A guard is unaware as long as `h.aware` is false.
+
+Ways through the building are looked for on a grid of spots a metre apart, which is made in small pieces after you come in, from the shapes that people walk on. A new mall needs no table for it.
 
 ## Clifton, Camps Bay and Bakoven
 

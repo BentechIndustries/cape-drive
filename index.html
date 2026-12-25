@@ -2834,8 +2834,8 @@ let list=grid.get(keyFor(i,j));if(list&&list.some(test))return true}
 return false}
 let atHeight=null // city/climbers.js: what is in the way of somebody up on a roof, while that person is being moved
 function circleHit(x,z,r,camOnly=false){
-if(mall?.on)return mall.blocked(x,z,r)
 if(atHeight)return atHeight(x,z,r)
+if(mall?.on)return mall.blocked(x,z,r)
 return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
@@ -6170,7 +6170,7 @@ return{hero,movers,goAlong,arrive,fallHurt,get carrier(){return carrier?.o||null
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
- solids:{sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
+ solids:{current:()=>solids,sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
@@ -7002,6 +7002,7 @@ addEventListener('load',async()=>{
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
 <script src="city/mugging.js"></script>
+<script src="city/mall-guards.js"></script>
 <script src="city/interior.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/cavendish-inside.js"></script>
