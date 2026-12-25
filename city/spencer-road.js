@@ -32,6 +32,10 @@ function opened(a,b,y0,y1,holes){
   let s=[t[0]*L,t[1]*L],y=[Math.max(l,y0),Math.min(h,y1)];if(s[1]-s[0]<.5||y[1]-y[0]<.2)continue
   holes=[...holes.filter(q=>q.s[1]<=s[0]||q.s[0]>=s[1]||q.y[1]<=y[0]||q.y[0]>=y[1]),{s,y,fill:'open'}]}
  return holes}
+// Everything drawn that hands could hold by its upper edge: sills, copings, cornices. The mission asks for the list,
+// because there the walls that stop a body are flat. In the city the drawn shapes themselves are solid.
+let edges=null
+const block=(s,x,z,y,h,w,d,nx,nz,...look)=>{edges?.push([x,z,y+h,w,d,nx,nz]);window.block(s,x,z,y,h,w,d,nx,nz,...look)}
 // A wall from a to b with openings cut into it. Seen from outside, a is on the left.
 // holes: {s:[from,to] along the wall, y:[from,to], ...}; what fills them is set by `fill`.
 function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
@@ -411,16 +415,25 @@ PARTS.push([GUTTER.u,24,8,()=>{
  for(let i=0;v<GUTTER.v[1]-.4;i++){let l=.95+.5*hash(i,4),[x,z]=at(GUTTER.u+.04*(hash(i,1)-.5),v+l/2),s=.045*(hash(i,2)-.5),c=[0x6e4a34,0x7d5238,0x5f4436,0x85593c][Math.floor(hash(i,7)*4)]
   let d=[U[0]*Math.cos(s)-U[1]*Math.sin(s),U[1]*Math.cos(s)+U[0]*Math.sin(s)];block(store('trim',x,z),x,z,.012,.018+.012*hash(i,3),GUTTER.wide,l-.03,-d[1],d[0],C3(c),13,.3);v+=l}}])
 {
- let takes_=null,last=new Map(),next=0
- // A steel plate has many tones that don't fit together. Each blow is followed by the plate bouncing back into its frame
+ let takes_=null,out=null,last=new Map(),next=0
+ // A thick steel plate: deep tones that don't fit together and ring on, over a thud, with little above 1.5 kHz, or it
+ // sounds like a cowbell. Each blow is followed by the plate dropping back into its frame a few times.
+ const TONES=[74,113,167,236,318,431,587,803,1120,1540] // in Hz. Lower is heavier
  function make(ctx,seed){
-  let R=ctx.sampleRate,n=Math.floor(R*1.1),b=ctx.createBuffer(1,n,R),d=b.getChannelData(0),tones=[187,274,421,563,798,1130,1571,2240,3010,4175].map((f,i)=>[f*(.93+.14*hash(seed,i)),Math.exp(-i*.17),5+i*2.4])
-  let hits=[[0,1]],t=0,gap=.085+.03*hash(seed,20);for(let k=1;k<7;k++){t+=gap;gap*=.74+.1*hash(seed,k);hits.push([t,.72*.72**k*(1+.5*hash(k,seed))])}
-  for(let [t0,a] of hits){let from=Math.floor(t0*R),shift=1+.02*(hash(t0,seed)-.5);for(let i=from;i<n;i++){let s=(i-from)/R,x=0;if(s>.75)break;for(let [f,g,q] of tones)x+=g*Math.sin(6.28319*f*shift*s)*Math.exp(-q*s);d[i]+=a*(.26*x+.9*(Math.random()*2-1)*Math.exp(-s*95)+.5*Math.sin(6.28319*78*s)*Math.exp(-s*24))}}
-  let top=0;for(let v of d)top=Math.max(top,Math.abs(v));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/top*1.7)*.95*Math.min(1,(n-i)/2000);return b}
+  let R=ctx.sampleRate,n=Math.floor(R*1.9),b=ctx.createBuffer(1,n,R),d=b.getChannelData(0),turn=2*Math.PI/R
+  let hits=[[0,1]],t=0,gap=.125+.04*hash(seed,20);for(let k=1;k<6;k++){t+=gap;gap*=.7+.1*hash(seed,k);hits.push([t,.62*.68**k*(1+.5*hash(k,seed))])}
+  for(let [t0,a] of hits){
+   let from=Math.floor(t0*R),shift=1+.02*(hash(t0,seed)-.5),dull=0,soft=0
+   TONES.forEach((f,i)=>{ // each tone is a decaying sine, worked out from its last two values
+    let w=turn*f*(.94+.12*hash(seed,i))*shift,r=Math.exp(-(2.6+i*1.5)/R),k=2*r*Math.cos(w),q=r*r,x1=0,x2=-Math.sin(w)/r,g=.26*a*Math.exp(-Math.abs(i-3)*.2)
+    for(let j=from;j<n;j++){d[j]+=g*x1;let x=k*x1-q*x2;x2=x1;x1=x}})
+   for(let j=from,end=Math.min(n,from+R*.25);j<end;j++){let s=(j-from)/R;dull+=.09*(Math.random()*2-1-dull);soft+=.09*(dull-soft);d[j]+=a*(5*soft*Math.exp(-s*55)+.7*Math.sin(2*Math.PI*56*s)*Math.exp(-s*18))}}
+  let top=0;for(let v of d)top=Math.max(top,Math.abs(v));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/top*1.7)*.95*Math.min(1,(n-i)/9000);return b}
  function clatter(loud,rate=1){
   let c=motorCtx;if(!c||muted||c.state!=='running')return
-  takes_??=[1,2,3].map(s=>make(c,s));let s=c.createBufferSource(),g=c.createGain();s.buffer=takes_[Math.floor(Math.random()*3)];s.playbackRate.value=rate*(.93+.14*Math.random());g.gain.value=loud;s.connect(g).connect(c.destination);s.start();CITY.plates.heard++}
+  takes_??=[1,2,3].map(s=>make(c,s))
+  if(!out){out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=10;out.attack.value=.002;out.release.value=.2;out.connect(c.destination)} // the wheels follow each other faster than a plate stops ringing
+  let s=c.createBufferSource(),g=c.createGain();s.buffer=takes_[Math.floor(Math.random()*3)];s.playbackRate.value=rate*(.93+.14*Math.random());g.gain.value=loud*.75;s.connect(g).connect(out);s.start();CITY.plates.heard++}
  const over=(key,x,z,pace,foot)=>{ // true when this wheel or foot has just come onto the plates
   let [u,v]=back(x,z),on=Math.abs(u-GUTTER.u)<GUTTER.wide/2+pace*.02&&v>GUTTER.v[0]&&v<GUTTER.v[1],was=last.get(key);last.set(key,[u,on])
   if(!was||Math.abs(was[0]-u)>4)return false
@@ -429,7 +442,7 @@ PARTS.push([GUTTER.u,24,8,()=>{
   if(paused||launching)return
   if(!walk){let s=Math.sin(heading_()),c=Math.cos(heading_());if(Math.abs(back(pos.x,pos.z)[0]-GUTTER.u)>12)return last.clear()
    for(let f of [-1.2,1.2])for(let a of [-.7,.7])if(over(f+','+a,pos.x-s*f+c*a,pos.z-c*f-s*a,measured)&&measured>.4&&performance.now()>next){next=performance.now()+45;clatter(Math.min(1,.45+measured*.07),1.05-Math.min(.15,measured*.01))}}
-  else if(onfoot.hero.y<.3&&over('foot',person.x,person.z,0))clatter(Math.min(.3,.08+Math.hypot(vx,vz)*.03),1.25)}}
+  else if(onfoot.hero.y<.3&&over('foot',person.x,person.z,0))clatter(Math.min(.3,.08+Math.hypot(vx,vz)*.03),1.12)}}
  const heading_=()=>travel
 }
 const CARS=[[8.4,-2.5],[13.6,-2.5],[31.5,-2.5],[52.5,-2.6],[59,-2.6],[74.6,-2.6],[80.6,-2.6],[86,-2.6],[106.5,-2.4],[97,-11.1],...[22.2,24.7,29.7,32.2,37.2].map(u=>[u,-14.5,1]),[44.5,-14,0],[70.9,14.4,1],[80.9,14.2,1],[75.3,28.6,1],[80.2,28.6,1],[68.8,34,1],[84.9,33,1],[25,19.5,1],[89.3,-41,2]]
@@ -467,8 +480,8 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
  for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
 
 // For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
-CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach){
- openings=cut;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[]}
+CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach,hold){
+ openings=cut;edges=hold;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[];edges=null}
  for(let [u,v,,fn] of PARTS)if(reach(u,v))fn()}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
