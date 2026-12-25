@@ -40,6 +40,20 @@ const ramp=(rows,s,k=1)=>{if(s<=rows[0][0])return rows[0][k];for(let i=1;i<rows.
 // where this file draws the road. Bakoven, the junction at Llandudno and the last metres are built like other streets
 const MINE=[[392,6170],[6880,7360]],mine=s=>MINE.some(([a,b])=>s>a&&s<b)
 
+// The ground was levelled for a narrower road. Without this the outer edge of the tar and the barrier would dip into the
+// slope between two points of the grid.
+CITY.levels.push((land,W)=>{
+ let {x:X0,z:Z0}=CITY.grid,C=14,ground=(x,z)=>{let u=(x-X0)/C,v=(z-Z0)/C,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,k=j*W+i;return (land[k]*(1-f)+land[k+1]*f)*(1-g)+(land[k+W]*(1-f)+land[k+W+1]*f)*g}
+ let way=[],soft=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};for(let s=0;s<=LONG;s+=4){let y=0;for(let k=-3;k<4;k++)y+=ground(...at(Math.max(0,Math.min(LONG,s+k*4))));way.push(y/7)}
+ let done=new Map
+ for(let s=0;s<=LONG;s+=4)for(let o=-28;o<=28;o+=4){let [x,z]=at(s,o),i=Math.round((x-X0)/C),j=Math.round((z-Z0)/C),k=j*W+i;if(done.has(k))continue
+  let n=near(X0+i*C,Z0+j*C);if(!n||!mine(n[0])){done.set(k,null);continue}
+  let side=n[1]<0?1:2,over=Math.abs(n[1])-ramp(WIDE,n[0],side),q=Math.max(0,Math.min(way.length-1.001,n[0]/4)),f=Math.floor(q),y=way[f]+(way[f+1]-way[f])*(q-f)-(side===2?Math.max(0,over-2)*.3:0)
+  let here=MINE.reduce((t,[a,b])=>Math.max(t,Math.min(soft(a,a+25,n[0]),soft(b,b-25,n[0]))),0)
+  done.set(k,mixed(land[k],y,(1-soft(4,11,over))*here))}
+ for(let [k,y] of done)if(y!==null)land[k]=y})
+const mixed=(a,b,t)=>a+(b-a)*t
+
 // ---------------------------------------------------------------- lines
 // d: dashes, 3 m every 9 m. A line beside them forbids overtaking for that side: m the mountain's, s the sea's, b both.
 const LINES=[[392,'d'],[820,'s'],[1060,'d'],[1240,'m'],[1420,'b'],[1660,'m'],[1860,'d'],[2140,'b'],[2560,'b'],[2820,'d'],[3000,'b'],[3180,'d'],[3420,'m'],[3640,'b'],[3834,''],[3853,'b'],[4030,'s'],[4262,'d'],[4345,'m'],[4440,'b'],[4860,'m'],[5040,'d'],[5400,'b'],[5620,'d'],[5840,'b'],[6880,'b'],[7100,'m']]
@@ -47,9 +61,8 @@ const kindAt=s=>{let k='';for(let [a,b] of LINES)if(s>=a)k=b;return k}
 const THIRD=[[4735,5040]] // two lanes on the mountain's side
 const EDGE={mountain:[[0,3.7],[4660,3.7],[4725,6.75],[5040,6.75],[5110,3.7],[8000,3.7]],sea:[[0,3.7],[8000,3.7]]}
 const WHITE_=0,YELLOW_=1,marks=new Map
+const mouths=[] // of side streets: metres along, side, half as wide as the mouth
 {
- // the mouths of side streets: metres along, side, half as wide as the mouth
- let mouths=[]
  for(let a of CITY.areas)if(AREAS.includes(a.name))for(let [name,w,p] of a.R)if(name!=='Victoria Road')for(let [q,o] of [[p[0],p[1]],[p.at(-1),p.at(-2)]]){let n=near(...q),m=near(...o);if(n&&Math.abs(n[1])<2&&mine(n[0]))mouths.push([n[0],Math.sign(m?m[1]:1),w/2+4])}
  let put=(s,o,l,w,c)=>{ // a piece of a line round s; o: how far across, a number or a table of its own
   let of=typeof o==='number'?()=>o:q=>c===YELLOW_&&o===EDGE.mountain?-ramp(o,q):ramp(o,q),[x,z]=at(s,of(s)),[a,b]=at(s-l/2,of(s-l/2)),[u,v]=at(s+l/2,of(s+l/2)),k=Math.floor(x/500)+'_'+Math.floor(z/500)
@@ -68,5 +81,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.marks=(data.marks||[]).filter(m=>!old(m))
  if(area==='victoria')data.marks.push(...marks.get(i+'_'+j)||[])})
 
-CITY.victoriaRoad={at,near,heading,ramp,mine,long:LONG,wide:WIDE,laybys:LAYBYS}
+CITY.victoriaRoad={at,near,heading,ramp,mine,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS}
 })()

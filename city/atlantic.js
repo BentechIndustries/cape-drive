@@ -17,10 +17,10 @@ const edgeOf=(s,side)=>ramp(road.wide,s,side<0?1:2) // how far the tar reaches
 // above, how far that lies behind the foot, how much is firm rock and how much is loose earth, 1 to 0, how orange it is].
 // Distances are from the middle of the road. Between two rows it changes evenly.
 const CUTS=[
- [[3962,9,.4,.6,2,0,.6],[3974,8.4,.5,3.4,5,.1,.8],[3992,8,.5,6.6,7.5,.1,1],[4010,7.9,.4,8.6,9.5,.15,1],[4024,8.2,.5,7.4,9,.1,1],[4034,10,.5,2.4,5,0,.9],[4042,13,.4,.5,3,0,.8]],
- [[4104,9,.4,.6,2,.2,.6],[4116,9.5,1,3,4,.3,.6],[4128,9.5,1,3.2,4.5,.4,.5],[4146,9.4,.9,4.2,5,.4,.4],[4160,9,1,3.4,5,.3,.5],[4176,9,.9,4.8,5.5,.4,.4],[4196,8.8,.6,4.2,5,.4,.4],[4206,8.6,.3,3.2,3,.3,.4],[4214,8.5,.2,.8,2,.2,.4]],
- [[4236,9,.4,.8,2,.2,.4],[4246,9.4,.9,3.6,4.5,.4,.4],[4262,9.6,1.2,4.4,5,.5,.4],[4284,9.4,1.2,5.4,5.5,.6,.4],[4302,9.6,1.4,4.4,5,.6,.3],[4320,9.6,1,5,4.5,.9,.1],[4334,9,.8,5.6,4,1,0],[4350,9.4,1.2,4.2,5,.5,.4],[4366,9.4,1.2,4.6,5,.4,.5],[4388,10,1,3,5,.2,.6],[4400,11,.5,.8,3,.1,.5]],
+ [[3962,9,.4,.6,2,0,.6],[3966,8.6,.8,1.6,3,0,.7],[3974,8.4,.9,3.6,5,.1,.8],[3992,8,.9,6.8,7.5,.1,1],[4010,7.9,.8,8.8,9.5,.15,1],[4024,8.2,.9,7.6,9,.1,1],[4034,10,.8,2.6,5,0,.9],[4042,13,.4,.5,3,0,.8]],
+ [[4104,9,.4,.6,2,.2,.6],[4116,9.5,1,3,4,.3,.6],[4128,9.5,1,3.2,4.5,.4,.5],[4146,9.4,.9,4.2,5,.4,.4],[4160,9,1,3.4,5,.3,.5],[4176,9,.9,4.8,5.5,.4,.4],[4192,8.9,.6,4.2,4.5,.4,.4],[4200,8.8,.4,3.4,2.2,.3,.4],[4204,8.7,.25,2.7,.3,.2,.4],[4222,8.7,.25,3,.3,.2,.4],[4240,8.7,.25,2.7,.3,.2,.4],[4244,8.9,.5,3,2.4,.3,.4],[4246,9.4,.9,3.6,4.5,.4,.4],[4262,9.6,1.2,4.4,5,.5,.4],[4284,9.4,1.2,5.4,5.5,.6,.4],[4302,9.6,1.4,4.4,5,.6,.3],[4320,9.6,1,5,4.5,.9,.1],[4334,9,.8,5.6,4,1,0],[4350,9.4,1.2,4.2,5,.5,.4],[4366,9.4,1.2,4.6,5,.4,.5],[4388,10,1,3,5,.2,.6],[4400,11,.5,.8,3,.1,.5]],
  [[4462,10,.4,.8,2,.5,.3],[4478,10,1.2,3.6,4,.7,.3],[4494,10,1.8,5.6,5,.7,.4],[4512,10.4,2.1,6.4,5,.8,.3],[4530,10.2,2,8,5,.9,.2],[4548,9.8,1.8,8.8,5.5,.9,.2],[4570,9.6,1.9,9.4,5.5,1,.1],[4600,9.8,2.2,10.4,6,1,.1],[4622,9.8,2,10,6,1,.15],[4638,10.4,1.6,6,5,.7,.3],[4650,11.5,1.4,3.4,4,.4,.4],[4664,11.5,1.4,3.6,4,.4,.4],[4676,10.4,1.8,7.4,5,.8,.2],[4692,9.8,2.4,11,6,1,.15],[4712,10.6,2.6,11.6,6.4,1,.3],[4728,11.4,2.4,10.8,6.6,1,.3],[4738,12.6,1.6,6.4,6,.6,.6],[4748,12,2,9,6.4,.9,.4],[4766,11.6,2,9.4,6.4,.9,.3],[4784,11.4,2,9.8,6.6,1,.2],[4802,11.4,1.8,8.4,6,.9,.2],[4814,12,1.6,5.4,5,.6,.4],[4826,11.2,1.8,7.6,5.4,.8,.3],[4850,10.8,1.7,8.6,5.6,.9,.3],[4880,10.8,1.7,9.4,6,.9,.3],[4908,11,1.8,8.8,6,.8,.4],[4930,11.6,1.8,7.4,6,.6,.5],[4950,12,1.6,6.4,6,.5,.6],[4968,12,1,1,3,.4,.6]]]
+const RETAIN=[4204,4240],WHITEWASH=[3964,4036] // walls in front of a cutting, built in city/roadside.js
 const CAP=34 // as far out the ground above a cutting has come down to the slope that was there
 const LEVEL_=[];for(let s=0;s<=road.long;s+=4){let y=0;for(let k=-3;k<4;k++)y+=townGnd(...at(clamp(s+k*4,0,road.long)));LEVEL_.push(y/7)}
 const levelAt=s=>{let q=clamp(s/4,0,LEVEL_.length-1.001),i=Math.floor(q);return mix(LEVEL_[i],LEVEL_[i+1],q-i)} // of the road
@@ -28,20 +28,22 @@ const cutAt=new Int8Array(Math.ceil(road.long)+2).fill(-1);CUTS.forEach((c,k)=>{
 // the shape of a cutting at s: how far from the middle of the road its corners lie, and how high above the road
 function cutShape(s){
  let c=CUTS[cutAt[clamp(Math.round(s),0,cutAt.length-1)]];if(!c)return null
- let wave=(noise(s,3,17)-.5)+(noise(s,9,7)-.5)*.6,edge=edgeOf(s,-1)
- let foot=Math.max(edge+1.7,ramp(c,s,1)+wave*.9),rubble=Math.max(.15,ramp(c,s,2)*(.75+.5*noise(s,5,9))),high=ramp(c,s,3),run=ramp(c,s,4)
- high=Math.max(rubble+.1,high*(1+.17*wave));run*=1+.2*(noise(s,21,11)-.5)
- return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6)}}
-const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0}
+ let flat=Math.min(smooth(RETAIN[0]-4,RETAIN[0]-.5,s),smooth(RETAIN[1]+4,RETAIN[1]+.5,s)),bank=Math.min(smooth(WHITEWASH[0],WHITEWASH[0]+1.5,s),smooth(WHITEWASH[1],WHITEWASH[1]-1.5,s))
+ let wave=((noise(s,3,17)-.5)+(noise(s,9,7)-.5)*.6)*(1-flat),edge=edgeOf(s,-1)
+ let foot=Math.max(edge+1.7,ramp(c,s,1)+wave*.9),rubble=Math.max(.2+.5*bank,ramp(c,s,2)*(.75+.5*noise(s,5,9)*(1-flat))),high=ramp(c,s,3),run=ramp(c,s,4)
+ high=Math.max(rubble+.1,high*(1+.17*wave));run*=1+.2*(noise(s,21,11)-.5)*(1-flat)
+ return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6),flat,bank}}
+const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0,flat:0,bank:0}
 function shapeAt(s,c=shape_){ // the same object each time unless one is given
  let i=Math.floor(s),a=shapes_[i],b=shapes_[i+1];if(!a||!b)return null
- let t=s-i,q=1-t;c.edge=a.edge*q+b.edge*t;c.foot=a.foot*q+b.foot*t;c.rubble=a.rubble*q+b.rubble*t;c.high=a.high*q+b.high*t;c.crest=a.crest*q+b.crest*t;c.rock=a.rock*q+b.rock*t;c.orange=a.orange*q+b.orange*t
+ let t=s-i,q=1-t;c.edge=a.edge*q+b.edge*t;c.foot=a.foot*q+b.foot*t;c.rubble=a.rubble*q+b.rubble*t;c.high=a.high*q+b.high*t;c.crest=a.crest*q+b.crest*t;c.rock=a.rock*q+b.rock*t;c.orange=a.orange*q+b.orange*t;c.flat=a.flat*q+b.flat*t;c.bank=a.bank*q+b.bank*t
  return c}
+const start=c=>c.edge+.17+.5*c.bank // behind the kerb, or behind the face of the whitewashed wall
 // height above the road at `out` metres from its middle, before rocks and gullies are worked into it. NaN beyond the cutting
 function profile(c,out,back){
- let a=c.edge+.25;if(out<a||out>CAP)return NaN
- let verge=c.edge+1.3;if(out<verge)return .16*(out-a)/(verge-a)
- if(out<c.foot)return mix(.16,c.rubble,(out-verge)/(c.foot-verge))
+ let a=start(c);if(out<a||out>CAP)return NaN
+ let verge=c.edge+1.3,y=.18+.46*c.bank;if(out<verge)return mix(.1+.36*c.bank,y,(out-a)/(verge-a))
+ if(out<c.foot)return mix(y,c.rubble,(out-verge)/(c.foot-verge))
  if(out<c.crest)return mix(c.rubble,c.high,(out-c.foot)/(c.crest-c.foot))
  let t=(out-c.crest)/(CAP-c.crest);return mix(c.high,back,t)+(1-t)*t*2.2}
 // The ground there, for wheels, feet and whatever is planted. See onShelf() in index.html
@@ -135,9 +137,9 @@ const hewn=granite(true),worn=granite(false)
     let tall=smooth(1,4,c.high)
     let set=(d,y,push,colour,loose)=>{let o=(i+1)*w+r++;d+=slope[0]*push;y+=slope[1]*push;P[o*3]=x-u*d;P[o*3+1]=y0+y;P[o*3+2]=z-v*d;C.set(colour,o*3);L[o]=loose}
     let blend=(a,b,t)=>a.map((q,k)=>mix(q,b[k],t)),stone=(h,t)=>{let k=noise(s*1.3,h*2.2,7);let q=blend(blend(TAN,PALE,smooth(.35,.8,k)*(.4+.6*c.rock)),ORANGE,clamp(c.orange*(.55+.9*noise(s+90,h,6))+.5*smooth(.72,1,t)-.15,0,1));return q.map(v=>v*(.86+.28*noise(s,h*3,2.1)))}
-    for(let k=0;k<ROWS[0];k++){let d=mix(c.edge+.25,c.edge+1.3,k/ROWS[0]);set(d,profile(c,d,back)-(k?0:.3),0,blend(GRASS,EARTH,.35+.4*noise(s,k,3)),1)}
+    for(let k=0;k<ROWS[0];k++){let d=mix(start(c)+.001,c.edge+1.3,k/ROWS[0]);set(d,profile(c,d,back)-(k?0:.02),0,blend(GRASS,EARTH,.35+.4*noise(s,k,3)),1)}
     for(let k=0;k<ROWS[1];k++){let t=k/ROWS[1],d=mix(c.edge+1.3,c.foot,t);set(d,profile(c,d,back)+(noise(s,d*2,1.7)-.5)*.5*t*tall,0,blend(GRASS,EARTH,.3+.6*noise(s,d,2.6)),1)}
-    for(let k=0;k<ROWS[2];k++){let t=k/ROWS[2],d=mix(c.foot,c.crest,t),h=mix(c.rubble,c.high,t);let push=out(s,h,c)*tall*smooth(0,.14,t)*(1-.5*smooth(.8,1,t));set(d,h,push,blend(EARTH,stone(h,t),smooth(-.08,.12,t)).map(v=>v*(1-dark_)),1-c.rock*smooth(1.02,.8,t))}
+    for(let k=0;k<ROWS[2];k++){let t=k/ROWS[2],d=mix(c.foot,c.crest,t),h=mix(c.rubble,c.high,t);let push=out(s,h,c)*(1-c.flat)*tall*smooth(0,.14,t)*(1-.5*smooth(.8,1,t));set(d,h,push,blend(EARTH,stone(h,t),smooth(-.08,.12,t)).map(v=>v*(1-dark_)),1-c.rock*smooth(1.02,.8,t))}
     for(let k=0;k<ROWS[3];k++){let d=c.crest+k*.9;set(d,profile(c,d,back)+(k===ROWS[3]-1?-.12:.04)+(noise(s,d*3,2)-.5)*.3*(k<2),0,blend(EARTH,GRASS,k*.4),1)}
     set(c.crest+ROWS[3]*.9+.6,profile(c,c.crest+ROWS[3]*.9+.6,back)-.7,0,GRASS,1)}
    for(let i=0;i<cols+2;i++)for(let k=0;k<rows;k++){let a=i*w+k,b=a+w;if((k+i)%2)index.push(a,b,a+1,b,b+1,a+1);else index.push(a,b+1,a+1,a,b,b+1)}
@@ -158,5 +160,6 @@ const hewn=granite(true),worn=granite(false)
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere()
    scene(new T.Mesh(g,veld),2500)}})
 }
+Object.assign(road,{cutting:shapeAt,level:levelAt})
 CITY.atlantic={}
 }
