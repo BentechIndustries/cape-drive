@@ -297,7 +297,7 @@ function aimLegs(dt){
   let want=null,toe=[.05,1,-.22]
   // seen from the eye: x right, y up, z back. The right foot kicks, the left is drawn up in a leap.
   if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
-  else if(k?.kind==='drop'){want=i?[.1,-.36,-1]:[-.1,-.92,-.26];toe=i?[.05,.95,-.35]:[-.1,-.7,-.7]} // one leg reaches ahead, the other is folded under and behind it
+  else if(k?.kind==='drop'){want=i?[.1,-.42,-1.28]:[-.14,-.6,-1.14];toe=i?[.05,.95,-.35]:[-.1,.85,-.55]} // both legs out ahead, one straight, the other shorter with the knee a little bent
   else if(k){
    let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),up=k.kind==='front'?smooth(t/.09):1
    if(i)want=[.09-.05*q,-.68+.44*q+.05*up,-.41-.52*q]

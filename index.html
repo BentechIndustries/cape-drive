@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Shift in mid-air</dt><dd>Leap further, one leg out to kick whoever you land on, then slide. Hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Shift in mid-air</dt><dd>Leap further, legs out to kick whoever you land on, then slide. Hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera, or hold to crouch. While sprinting it slides</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -4429,15 +4429,17 @@ function onFoot(dt,up,down,jump){
   if(!keys.shift||h.run)h.skid=false
   if(h.grounded||h.run)h.lunge=false
   if(!h.grounded){if(dive){h.skid=true;if(!h.lunge&&!h.run&&h.air>.05)lunge()}if(press&&vy<0)h.brace=h.clock}
+  let low=!!keys.c&&h.grounded&&!h.held // crouch, or a slide out of a sprint
+  if(low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide()){h.slide=2;h.dip=Math.max(h.dip,.1)}
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
   else if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
   else if(h.slide&&h.grounded){
    let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
    // grass and paving drag, a downhill carries on; A and D lean into a curve
    go=Math.min(10,go-(3.1+9.8*slope)*dt);let turn=s*dt*1.1;vx=go*(ux*cos(turn)-uz*sin(turn));vz=go*(uz*cos(turn)+ux*sin(turn))
-   if(!keys.shift||go<1.5)endSlide()
+   if(!(h.slide===2?low:keys.shift)||go<1.5)endSlide()
   }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
-  if(h.slide||h.tuck)h.tall=LOW
+  if(h.slide||h.tuck||low)h.tall=LOW
   else if(h.tall<TALL&&roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
   let stand=h.tall===TALL||roomFor(X,Z,Y+STEP,Y+TALL)
   let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
@@ -4479,7 +4481,7 @@ function onFoot(dt,up,down,jump){
  }
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?.9:legsOut?.22:0
+ let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
@@ -4997,7 +4999,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
