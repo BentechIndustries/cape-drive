@@ -3944,6 +3944,9 @@ mat4 folkBone(){vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);
  for(int i=0;i<4;i++){float w=boneBy[i],k=boneAt[i]*3.;if(w<=0.)continue;a+=w*folkCell(k);b+=w*folkCell(k+1.);c+=w*folkCell(k+2.);}
  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
 // h.girth: a rounder trunk and a belly, with the arms a little further out
+// how far along 'fist' a vertex is: h.fists for the hands, less h.open for the left one, and h.frown for the brows
+float folkFist(){float left=0.,head=0.;for(int i=0;i<4;i++){float k=boneAt[i];if(k>7.5&&k<8.5)left+=boneBy[i];else if(k>1.5&&k<2.5)head+=boneBy[i];}
+ return head>.5?folkCell(${FOLK_BONES}.*3.+3.).a:folkCell(${FOLK_BONES}.*3.).a*(1.-left*folkCell(${FOLK_BONES}.*3.+2.).a);}
 vec3 folkFat(vec3 p){float g=folkCell(${FOLK_BONES}.*3.+1.).a;if(g==0.)return p;
  float trunk=0.,arm=0.;for(int i=0;i<4;i++){if(boneAt[i]<1.5||boneAt[i]>8.5)trunk+=boneBy[i];else if(boneAt[i]>2.5)arm+=boneBy[i];}
  float y=p.y,belly=exp(-pow((y-1.09)/.17,2.)),round=smoothstep(.72,1.,y)*(1.-smoothstep(1.22,1.5,y))*trunk;
@@ -3954,8 +3957,8 @@ function folkMaterial(map){
  m.onBeforeCompile=s=>{
   s.uniforms.folkTex={value:folkTex}
   s.vertexShader=FOLK_SKIN+'varying vec3 vDye;varying float vPart;\n'+s.vertexShader
-   .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*(normal+fistTurn*folkCell('+FOLK_BONES*3+'.).a));vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
-   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(folkFat(position)+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
+   .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*(normal+fistTurn*folkFist()));vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
+   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(folkFat(position)+fist*folkFist(),1.)).xyz;')
   s.fragmentShader='varying vec3 vDye;varying float vPart;\n'+s.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vDye;')
    .replace('#include <roughnessmap_fragment>','bool isSkin=vPart<.5,isHair=vPart>3.5&&vPart<4.5;float roughnessFactor=isSkin?.56:isHair?.6:vPart>4.5&&vPart<5.5?.18:roughness;')
@@ -3966,7 +3969,7 @@ function folkMaterial(map){
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
- m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(folkFat(position)+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
+ m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(folkFat(position)+fist*folkFist(),1.)).xyz;')}
  return onLand(m)}
 // The bodies have no finger joints, so the closed hand is worked out once for each body. For each vertex of a
 // hand, 'fist' holds the way it moves when the fingers close and 'fistTurn' how its normal changes. Row data
@@ -4005,6 +4008,21 @@ function makeFists(body){
     world(mix(q).sub(q).applyAxisAngle(axis,r).multiplyScalar(far),i,'fist',w)
     let n=local(new V().fromBufferAttribute(g.attributes.normal,i)).applyAxisAngle(axis,-r);world(mix(n,true).normalize().sub(n).applyAxisAngle(axis,r),i,'fistTurn',w)})
    g.attributes.fist.needsUpdate=g.attributes.fistTurn.needsUpdate=true}}}
+// The brows, in the same attributes: down in the middle and closer together for h.frown 1, up in the middle for -1. The bodies
+// were made with theirs a little up, which looks sad, so that CALM is what makes a face look at ease.
+const CALM=.3
+function makeBrows(body){
+ let eye=new V(),n=0,{position:P,part}=body.lods[0].geometry.attributes
+ for(let i=0;i<P.count;i++)if(part.getX(i)===5){eye.x+=Math.abs(P.getX(i));eye.y+=P.getY(i);eye.z+=P.getZ(i);n++}
+ if(!n)return;eye.multiplyScalar(1/n)
+ for(let {geometry:g} of body.lods){
+  let {position:p,boneAt:at,boneBy:by,part,fist}=g.attributes
+  for(let i=0;i<p.count;i++){
+   let head=0;for(let j=0;j<4;j++)if(at.getComponent(i,j)===2)head+=by.getComponent(i,j)
+   let side=Math.sign(p.getX(i))||1,x=Math.abs(p.getX(i))-eye.x,y=p.getY(i)-eye.y;if(head<=.5||part.getX(i)===5||p.getZ(i)<eye.z-.02||Math.abs(y-.016)>.04||x>.04)continue
+   let near=Math.exp(-(((y-.016)/.013)**2))*(1-clamp((x-.024)/.014,0,1)),in_=clamp((.022-x)/.04,0,1) // in_: 0 at the outer end of a brow, 1 at the inner one
+   fist.setXYZ(i,-side*.0025*in_*near*Math.min(1,Math.abs(p.getX(i))/.006),(.0035-.0135*in_)*near,.0015*in_*near)}
+  fist.needsUpdate=true}}
 // Calls f(place from the wrist, vertex, weight) for the bare skin of a hand
 function handPoints(g,bone,W,f){
  let {position:p,boneAt:at,boneBy:by,part}=g.attributes
@@ -4031,7 +4049,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh)
    return mesh})
-  makeFists(rest);folk[i]=rest}))
+  makeFists(rest);makeBrows(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
@@ -4067,7 +4085,7 @@ function folkBones(h,row){
    let X=e[i]*wide,Y=e[4+i]*k,Z=e[8+i]*wide
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
    folkData[c+i*4+3]=(i===0?p.x-h.x:i===1?p.y:p.z-h.z)-X*r.x-Y*r.y-Z*r.z}}
- let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;folkData[c+7]=(h.girth||1)-1;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
+ let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;folkData[c+7]=(h.girth||1)-1;folkData[c+11]=h.open||0;folkData[c+15]=h.frown??CALM;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
 // ---- gait: hip, knee and ankle bend in degrees through one stride, from heel strike to the next
 const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60,50,18],ankle:[0,-5,3,7,10,6,-16,-10,0,1],stride:1.62},
  run:{hip:[30,27,18,6,-5,-8,4,22,36,36],knee:[14,34,38,26,16,24,55,88,88,45],ankle:[4,14,20,12,-14,-22,-8,0,2,4],stride:2.6}}
@@ -4851,7 +4869,7 @@ if(paused)return
 if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
@@ -6655,7 +6673,7 @@ function drawHands(dt){
   if(d>most){o.at.copy(sh).addScaledVector(to,most/d);to.copy(o.at).sub(sh);d=most} // too far to hold on
   if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
   to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
-  let out=hv().set(side*(.75+1.6*body.low+.6*o.elbow),-1+1.15*o.elbow,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
+  let out=(o.pole?hv().set(...o.pole):hv().set(side*(.75+1.6*body.low+.6*o.elbow),-1+1.15*o.elbow,.12)).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
   let elbow=hv().copy(sh).addScaledVector(to,along).addScaledVector(out,off)
   let put=(m,from,till,back)=>{let z=hB.copy(till).sub(from).normalize(),x=hC.crossVectors(back,z).normalize(),y=hA.crossVectors(z,x);hM.makeBasis(x,y,z);m.quaternion.setFromRotationMatrix(hM);m.position.copy(from)}
   let back=hv().set(0,1,0).applyQuaternion(o.turn)

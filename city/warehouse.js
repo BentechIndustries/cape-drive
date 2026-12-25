@@ -604,7 +604,7 @@ function begin(){ // the first round, or again from the start
  round=downs=0;phase='ready';timer=3;toCome=0;sought=[];seek=null;board.hidden=true;keys={};vx=vz=vy=0
  let [x,z]=at(75.5,25),[a,b]=at(85.5,11.4);person.set(x,0,z);yaw=Math.atan2(x-a,z-b);pitch=.06; // in the yard, facing the corner with the steps
  onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=0
- shout('Get ready','F or click to punch　 ·　Q to dodge　 ·　R to throw');shoutLeft()}
+ shout('Get ready',showTouch.checked&&CITY.touch?'Punch　 ·　Dodge　 ·　Grab when it turns red, to counter':'F or click to punch　 ·　Q to dodge　 ·　R or right click when it turns red, to counter');shoutLeft()}
 function start(){
  let was=mall;if(!scene)build()
  wasWalking={mall:was,walk,person:person.clone(),yaw,pitch,y:onfoot.hero.y};lent=people.splice(0);responding=CITY.response;CITY.response=null // nobody calls the armed response from here
