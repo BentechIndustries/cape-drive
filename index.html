@@ -84,7 +84,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Landmark. Pick one, or any spot, for directions</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Suburb, for fast travel</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -164,6 +164,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/finsbury.js"></script>
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
+<script src="city/landmarks.js"></script>
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
@@ -471,6 +472,12 @@ function deckOver(x,z,up){
  let low=1e9
  if(deckCells)for(let s of deckCells.at(x,z)){let t=s.fill?NaN:along(s,x,z);if(t===t){let y=deckTop(s,clamp(t,0,1),x,z);if(y>up+1.1)low=Math.min(low,y-.72)}}
  return low}
+// Is there room under the raised roads for something h high and r wide that stands on the ground here?
+function fitsUnder(x,z,h,r=0){
+ for(let [a,b] of r?[[0,0],[r,0],[-r,0],[0,r],[0,-r]]:[[0,0]]){let X=x+a,Z=z+b
+  for(let s of deckCells?.at(X,Z)||[]){let t=along(s,X,Z);if(t!==t)continue
+   if(s.fill||deckTop(s,clamp(t,0,1),X,Z)-.8<gnd(x,z)+h)return false}}
+ return true}
 const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z);return d&&d.y>g?d.y:g}
 let seaMask
 const seaTex=(()=>{
@@ -963,6 +970,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
 paintLayer(0,.86,true)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86){
+ if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
  let dx=sin(r),dz=cos(r),k=reach/1.86;lights9.push([x+2*k*dx,z+2*k*dz,h])
  pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
  beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077)
@@ -1309,13 +1317,25 @@ function raise(item){ // one building, from its row in the table
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers and a downpipe on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
    let a=l/2-.5;block(trim,x+a*tx+nx*.07,z+a*tz+nz*.07,y0,h,.1,.1,nx,nz,pale,13,0,false)}
-  if(e===door&&!shop&&!church){ // the way in, facing the street
-   let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2,free=Math.min(...[-1,0,1].map(s=>room(X+tx*s*(big?1.5:.75),Z+tz*s*(big?1.5:.75),nx,nz,2.8))),hood=Math.min(1.9,free)
-   panel(trim,X+nx*.05,Z+nz*.05,y0+.02,y0+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
-   if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,y0+2.72,.18,3.4,hood,nx,nz,accent,13)
-   let drop=y0-gnd(X+nx,Z+nz),n=Math.min(9,Math.ceil(drop/.18)),tread=Math.min(.28,(free-.2)/n);if(tread>.09)for(let i=0;i<n;i++)block(trim,X+nx*(.2+tread*(n-i)/2),Z+nz*(.2+tread*(n-i)/2),y0-drop-.3,(i+1)*drop/n+.3-.02,big?3:1.5,tread*(n-i),nx,nz,C3(0xbdb5a6),8)}
+  let entryHeight=y0
+  if(e===door&&!shop&&!church){
+   let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
+   // y0 follows the uphill corner. The street entrance can be several storeys below it.
+   let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
+   let grade=gnd(X,Z),n=clamp(Math.ceil((y0-grade)/.17),0,Math.min(3,Math.max(0,Math.floor(free/.32))))
+   // Sample at the toe too, so falling terrain cannot turn the bottom step into a wall.
+   let base=gnd(X+nx*n*.32,Z+nz*n*.32)
+   while(n&&(base+.17*n<grade||base>=y0)){
+    n--;base=gnd(X+nx*n*.32,Z+nz*n*.32)}
+   let landing=entryHeight=n?clamp(y0,grade,Math.min(grade,base)+.17*n):grade
+   panel(trim,X+nx*.05,Z+nz*.05,landing+.02,landing+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
+   let hood=Math.min(1.9,free+1)
+   if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,3.4,hood,nx,nz,accent,13)
+   for(let i=0;i<n;i++){
+    let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
+    block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
-   let d=1.9,Y=y0+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
+   let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
@@ -1326,12 +1346,30 @@ function raise(item){ // one building, from its row in the table
   let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()
    quad(shell,q.map(([a,b])=>[a,y,b]),[0,1,0],flat,q.map(([a,b])=>[a,b]),NOWIN,[10,seed,0,0])}
-  let spot=(m)=>{for(let i=0;i<14;i++){let X=mx+(rnd()-.5)*(Math.max(...xs)-Math.min(...xs)),Z=mz+(rnd()-.5)*(Math.max(...zs)-Math.min(...zs)),ok=true;for(let a=0;a<4;a++)if(!inside(X+m*cos(a*PI/2),Z+m*sin(a*PI/2),p))ok=false;if(ok)return[X,Z]}return null}
-  let nx=rect.dz,nz=-rect.dx
-  if(floors>=3&&area>110){let q=spot(2.4);if(q){block(trim,...q,y,2.5,4,3.2,nx,nz,paint,8,seed,false);block(trim,...q,y+2.5,.14,4.4,3.6,nx,nz,pale,13)}}
-  if(floors>=3)for(let i=0;i<1+rnd()*3;i++){let q=spot(1.3);if(q){furnitureTank(q[0],y,q[1],rnd()<.6?0x2e5b3a:0x3a3d3c)}}
-  if(floors>=2&&area>90)for(let i=0;i<1+rnd()*4;i++){let q=spot(.8);if(q)block(trim,...q,y,.75,1,.55,nx,nz,C3(0xcfcdc6),13,0,false)}
-  if(area>150&&rnd()<.42){let q=spot(3.2);if(q)for(let i=-1;i<=1;i++){let X=q[0]+nx*i*1.9,Z=q[1]+nz*i*1.9,w=4,tx=nz,tz=-nx,d=.8
+  // All equipment shares the roof axes. Reserve the full footprint, including
+  // the lift-room cap and all three rows of the solar rack, before drawing it.
+  let nx=rect.dz,nz=-rect.dx,placed=[]
+  function spot(w,d){
+   let W=w+.38,D=d+.38
+   attempts:for(let i=0;i<20;i++){
+    let u=(rnd()*2-1)*(rect.w/2-W),v=(rnd()*2-1)*(rect.d/2-D)
+    let X=rect.x+nz*u+nx*v,Z=rect.z-nx*u+nz*v
+    for(let b of placed)if(Math.abs(u-b.u)<W+b.w&&Math.abs(v-b.v)<D+b.d)continue attempts
+    if(!inside(X,Z,p))continue
+    // An edge crossing the padded rectangle also catches concave roof notches.
+    for(let j=0,k=p.length-1;j<p.length;k=j++){
+     let x=p[j][0]-X,z=p[j][1]-Z,a=x*nz-z*nx,b=x*nx+z*nz
+     x=p[k][0]-X;z=p[k][1]-Z
+     let c=x*nz-z*nx,h=x*nx+z*nz
+     if(Math.min(a,c)>W||Math.max(a,c)<-W||Math.min(b,h)>D||Math.max(b,h)<-D)continue
+     if(Math.abs(a*h-b*c)<=W*Math.abs(h-b)+D*Math.abs(c-a))continue attempts}
+    placed.push({u,v,w,d})
+    return [X,Z]}
+   return null}
+  if(floors>=3&&area>110){let q=spot(2.2,1.8);if(q){block(trim,...q,y,2.5,4,3.2,nx,nz,paint,8,seed,false);block(trim,...q,y+2.5,.14,4.4,3.6,nx,nz,pale,13)}}
+  if(floors>=3)for(let i=0;i<1+rnd()*3;i++){let q=spot(.72,.72);if(q){furnitureTank(q[0],y,q[1],rnd()<.6?0x2e5b3a:0x3a3d3c)}}
+  if(floors>=2&&area>90)for(let i=0;i<1+rnd()*4;i++){let q=spot(.5,.275);if(q)block(trim,...q,y,.75,1,.55,nx,nz,C3(0xcfcdc6),13,0,false)}
+  if(area>150&&rnd()<.42){let q=spot(2,2.7);if(q)for(let i=-1;i<=1;i++){let X=q[0]+nx*i*1.9,Z=q[1]+nz*i*1.9,w=4,tx=nz,tz=-nx,d=.8
    for(let side of [-1,1])for(let row of [-1,1]){
     let height=.425-.20625*row
     block(trim,X+side*tx*1.45+row*nx*.6,Z+side*tz*1.45+row*nz*.6,y,height,.08,.08,nx,nz,darkFrame?paint:pale,13,seed,false)}
@@ -1496,6 +1534,7 @@ const palmBlade=leafCanvas()
 let bark=new T.MeshLambertMaterial({map:textures.palm_bark})
 textures.palm_bark.repeat.set(1.4,6);materials.set(stem,bark)
 function tree(x,z,h){ // feather palm: a thick trunk under a round head of arching fronds
+ if(!fitsUnder(x,z,h+1.5,2.2))return
  let size=.92+.3*rand(),w=.6
  shape(stem,0xffffff,x,h/2,z,w,h,w,0,rand()*6)
  furniture.push([x,z,x,z,w/2,false])
@@ -2059,6 +2098,7 @@ function bough(g,c,x,y,z,u,h,v,w){
  let a=new T.Vector3(u-x,h-y,v-z);shape(g,c,(x+u)/2,(y+h)/2,(z+v)/2,1,1,1);let m=batches.get(g).at(-1)[0]
  dummy.position.set((x+u)/2,(y+h)/2,(z+v)/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().normalize());dummy.scale.set(w,a.length(),w);dummy.updateMatrix();m.copy(dummy.matrix)}
 function bluegum(x,z,h,w){
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(x,z),q=hash(z,x),a=k*6.28,lean=h*.07*q,fork=h*(.36+.16*q),fx=x+lean*cos(a),fz=z+lean*sin(a),tw=.2+h*.022,c=new T.Color().setScalar(.72+.36*k)
  bough(gumTrunk,c,x,-.3,z,fx,fork,fz,tw);furniture.push([x,z,x,z,tw/2,false])
  w=clamp(w,2.6,h*.62)
@@ -2078,6 +2118,7 @@ function coastTree(x,z,h,w){
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
 const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
 function broadleaf(x,z,h,w){
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.55,h*1.15)
  shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
  let c=new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z))
@@ -2157,6 +2198,7 @@ const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f
 const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.floor(t*parkingPaint.length)]).toArray()
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 function parked(x,z,r){
+ if(!fitsUnder(x,z,1.7,2))return
  let kind=fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  standing.push({kind,x,z,r,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8)})
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>furniture.push([X,Z,u,v,0,false]))}
@@ -3464,15 +3506,6 @@ let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
 function stopHorn(){horn.pause();horn.currentTime=0}
-// a spot on the pavement part of the way along a street, looking down it
-function pavement(name,f){
- let p=R.filter(r=>r[0]===name&&!inGP(...r[2][0])).sort((a,b)=>b[2].length-a[2].length)[0],line=[];each(p[2],(x,z,l,r)=>{for(let t=-l/2;t<l/2;t+=2)line.push([x+t*sin(r),z+t*cos(r),r])})
- for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];for(let s of [1,-1]){let X=x+s*(p[1]/2+1.4)*cos(r),Z=z-s*(p[1]/2+1.4)*sin(r);if(clearPath(X,Z,X-14*sin(r+PI),Z-14*cos(r+PI),.9)===1&&clearPath(X,Z,X+14*sin(r+PI),Z+14*cos(r+PI),.9)===1&&inside(X,Z,perimeter)&&roadAt(X,Z)[0]>.6)return[X,Z,r]}}
- return[178,-60,2.9]}
-function alongPromenade(name,f){
- let line=[];for(let [n,,p] of promenades)if(n===name)each(p,(x,z,l,r)=>line.push([x,z,r]))
- for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];if(clearPath(x-10*sin(r),z-10*cos(r),x+10*sin(r),z+10*cos(r),.9)===1&&inside(x,z,perimeter))return[x,z,r+PI]}
- return[178,-60,2.9]}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
  let spots=[]
@@ -3486,21 +3519,15 @@ function coverJump(name){arriving=.001;journey.textContent=name;journey.classLis
 function uncoverJump(dt,x,z){
  arriving+=dt
  if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>8){arriving=0;journey.classList.remove('on')}}
-// id names a landmark; one without a viewpoint of its own is reached by the nearest street
+// Fast travel to a suburb. The car stands in the street, but nothing drives up Lion's Head, so that one starts on foot.
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()
  let place=CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
  coverJump(pin?.[2]||place?.name||'')
- if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart();setDown();if(paused)toggle();return}
- if(id!=='start'){
- let [x,z,heading,tilt]=({rhino:[...sight,rhinoYaw,0],pools:[-45,281,.071,-.165],gym:[1108,-1031,.08,-.16],beach:[54,157,.41,-.12],prom:[115,37,2.94,-.078],main:[...pavement('Main Road',.42),0],hill:[...pavement('High Level Road',.55),0],signal:[1240,560,2.62,.02],lion:[700,1560,2.62,.14],stadium:[2455,-1172,.17,.1],lighthouse:[1353,-1642,-2.36,.1],park:[1545,-1215,-.37,0],mouille:[...alongPromenade('Mouille Point Promenade',.3),0]})[id]
- let spot=false
- for(let i=0;i<40&&!spot;i++){
-  let l=i<10?3.4:5.3+i/4,ang=heading+i*2.4
-  let X=x+sin(ang)*l,Z=z+cos(ang)*l
-  if(!carHit(X,Z,heading)&&inside(X,Z,perimeter)&&!pools.some(p=>inside(X,Z,p))&&!blocks.some(([a,b,c,d,p])=>a<X&&X<b&&c<Z&&Z<d&&inside(X,Z,p))&&clearPath(x,z,X,Z,.18)===1){spot=true;pos.set(X,0,Z)}}
- a=car.rotation.y=travel=followYaw=heading;setDown()
- person.set(x,0,z);onfoot.hero.y=GROUNDED;yaw=heading;pitch=tilt;walk=true;view=0}
+ if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
+ if(id==='lion'){
+  pos.set(701,0,1557);person.set(700,0,1560);a=car.rotation.y=travel=followYaw=yaw=2.62;pitch=.14;walk=true;view=0}
+ setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
 function skid(active){
@@ -3657,11 +3684,12 @@ return [best,title]}
 // A north-up street map drawn from the same tables as the world, so new streets, buildings and a
 // wider perimeter show up here without further work. The game waits while it is open.
 let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},atlasFit=1,atlasQueued=false
-// x, z, name and where visit() goes
-const atlasPins=[[518,-711,'The Rhinosaur','rhino'],[1105,-1044,'Outdoor Gym','gym'],[-32,254,'Sea Point Pavilion','pools'],[54,157,'Brokenbath Beach','beach'],
- [GP.stadium[0],GP.stadium[1],'Cape Town Stadium','stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse','lighthouse'],[1480,-1330,'Green Point Park','park'],
- [178,-60,'Beach Road','start'],[115,37,'Promenade','prom'],[636,-295,'Main Road','main'],[769,-53,'High Level Road','hill'],[1159,-1195,'Mouille Point','mouille'],
- [1240,560,'Signal Hill','signal'],[700,1560,"Lion's Head",'lion'],...CITY.places.map(p=>[p.x,p.z,p.name,p.id])]
+// x, z, name, where visit() goes, a spot picked by hand, a suburb. Suburbs are the places to travel to, with one point each.
+// Everything else is a landmark: a smaller dot that shows up when zoomed in, for directions only. See city/places.js.
+const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Point','',false,true],[1338,-1555,'Mouille Point','',false,true],[700,1560,"Lion's Head",'lion',false,true],
+ ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
+ [518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
+ [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park']]
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
@@ -3714,9 +3742,13 @@ function paintAtlas(){
  let pins=[]
  g.font='bold 13px Arial'
  for(let pin of atlasPins){
-  let [u,v,name]=pin
-  let a=sx(u),b=sy(v),w=g.measureText(name).width,side=[1,-1].find(s=>a+s*(w+16)>0&&a+s*(w+16)<W&&claim(a+s*(w/2+13),b,w,9))
-  taken.push([a,b,9]);pins.push([a,b,name,side&&a+side*(w/2+13),w,pin])}
+  let [u,v,name,,,suburb]=pin
+  if(!suburb&&k<.45&&pin!==atlasPick)continue
+  g.font=suburb?'bold 13px Arial':'12px Arial'
+  let a=sx(u),b=sy(v),w=g.measureText(name).width
+  // right, left, above or below the dot, wherever there is room
+  let at=[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18]].find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8))
+  taken.push([a,b,9]);pins.push([a,b,name,at,w,pin])}
  atlasSpots=pins;placeAtlasGo(sx,sy)
  let written=new Map()
  for(let o of A.names){
@@ -3738,9 +3770,9 @@ function paintAtlas(){
   g.beginPath();g.arc(sx(u),sy(v),6,0,7);g.fillStyle='#d3221f';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(sx(u)-3.5,sy(v)-1.2,7,2.4)}
  g.font='bold 13px Arial'
  for(let [a,b,name,at,,pin] of pins){
-  let on=pin===atlasPick||pin===atlasOver
-  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#007749':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
-  if(at)text(name,at,b,'#55297f')}
+  let on=pin===atlasPick||pin===atlasOver,big=pin[5];g.font=big?'bold 13px Arial':'12px Arial'
+  g.beginPath();g.arc(a,b,(on?3:0)+(big?7:4.5),0,7);g.fillStyle=pin===atlasPick?'#007749':big?'#6d3f9c':'#8d7a9e';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
+  if(at)text(name,...at,big?'#55297f':'#6b5a7b')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
@@ -3754,7 +3786,7 @@ function paintAtlas(){
 // the landmark under a point on the screen: the nearest dot, or else a name
 function atlasAt(u,v,reach){
  let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0]
- return (near&&near[0]<reach?near[1]:atlasSpots.find(([,b,,at,w])=>at&&Math.abs(u-at)<w/2+5&&Math.abs(v-b)<12))?.[5]||null}
+ return (near&&near[0]<reach?near[1]:atlasSpots.find(([,,,at,w])=>at&&Math.abs(u-at[0])<w/2+5&&Math.abs(v-at[1])<12))?.[5]||null}
 function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];CITY.gps?.picked(pin);queueAtlas()}
 // the box sits above its landmark, or below when there is no room
 function placeAtlasGo(sx,sy){
@@ -3762,7 +3794,7 @@ function placeAtlasGo(sx,sy){
  let a=sx(atlasPick[0]),b=sy(atlasPick[1]),w=atlasGo.offsetWidth,h=atlasGo.offsetHeight
  atlasGo.style.visibility=a<0||b<0||a>innerWidth||b>innerHeight?'hidden':'visible'
  atlasGo.style.transform=`translate(${Math.round(clamp(a-w/2,8,innerWidth-w-8))}px,${Math.round(b-h-18<8?b+18:b-h-18)}px)`}
-function fastTravel(){let pin=atlasPick;if(!pin)return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
+function fastTravel(){let pin=atlasPick;if(!pin?.[5])return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
 function queueAtlas(){if(!atlasQueued){atlasQueued=true;requestAnimationFrame(paintAtlas)}}
 function moveAtlas(dx,dy){
  let [l,t,r,b]=atlasBox();atlasView.x=clamp(atlasView.x-dx/atlasView.k,l,r);atlasView.z=clamp(atlasView.z-dy/atlasView.k,t,b);queueAtlas()}
@@ -5415,6 +5447,7 @@ addEventListener('load',async()=>{
  draw();if(wasPaused9)toggle()
  CITY.start()})
 </script>
+<script src="city/mountain.js"></script>
 <script src="city/city.js"></script>
 <script src="city/trains.js"></script>
 <script src="city/gps.js"></script>

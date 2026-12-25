@@ -52,7 +52,9 @@ const CITY={areas:[],land:null,
   for(let [n,w,p,way] of this.allStreets())if(n===street)for(let i=1;i<p.length;i++){
    let [X,Z]=p[i-1],[u,v]=p[i],l=Math.hypot(u-X,v-Z),t=Math.max(0,Math.min(1,((x-X)*(u-X)+(z-Z)*(v-Z))/(l*l||1))),d=Math.hypot(X+t*(u-X)-x,Z+t*(v-Z)-z)
    if(l>3&&d<best){best=d;let r=Math.atan2(u-X,v-Z)+(way?0:turn),e=way?0:w/4;at={id,name,x:X+t*(u-X)+e*Math.cos(r),z:Z+t*(v-Z)-e*Math.sin(r),r:r+Math.PI}}}
-  if(at)this.places.push(at)}}
+  if(at)this.places.push(at);return at},
+ // the one spot in a suburb that fast travel goes to
+ suburb(...spot){let at=this.place(...spot);if(at)at.suburb=true}}
 
 // ---------------------------------------------------------------- loading
 // The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the

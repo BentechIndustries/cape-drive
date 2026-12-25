@@ -264,7 +264,7 @@ body.guided:not(.launching) #gps{display:flex}
 </style>`)
 atlas.insertAdjacentHTML('beforebegin',`<div id="gps" role="status"><div id="gpsIcon"></div><div id="gpsText"><div id="gpsBig"></div><div id="gpsSmall"></div></div><button id="gpsStop"></button></div>`)
 atlasGoName.insertAdjacentHTML('afterend','<span id="atlasFar"></span><button id="atlasWay"></button>')
-atlas.insertAdjacentHTML('beforeend','<div id="atlasFind"><input id="atlasQuery" type="text" placeholder="Find a street or landmark" aria-label="Find a street or landmark" autocomplete="off" spellcheck="false" maxlength="60"><div id="atlasFound" hidden></div></div>')
+atlas.insertAdjacentHTML('beforeend','<div id="atlasFind"><input id="atlasQuery" type="text" placeholder="Find a suburb, street or landmark" aria-label="Find a suburb, street or landmark" autocomplete="off" spellcheck="false" maxlength="60"><div id="atlasFound" hidden></div></div>')
 buttonFace(gpsStop,'close','Stop directions');gpsStop.onclick=stop
 const areaOf=(x,z)=>CITY.district?.(x,z)||(inGP(x,z)?'Green Point':'Sea Point')
 // any spot on land can be a destination. It is named after the street it is on.
@@ -279,7 +279,7 @@ function picked(pin){
  let on=trip&&(trip.to.pin===pin||trip.to.x===pin[0]&&trip.to.z===pin[1]),{x,z}=me()
  if(!on)plan=route(x,z,facing(),{x:pin[0],z:pin[1]},walk)
  let way=on?trip.way:plan,left=way?way.total-(on?trip.at:0)+way.off:hypot(x-pin[0],z-pin[1])
- atlasFar.textContent=far(left)+' away';atlasWay.textContent=on?'Stop directions':'Directions here';atlasGoNow.hidden=!!pin[4]}
+ atlasFar.textContent=far(left)+' away';atlasWay.textContent=on?'Stop directions':'Directions here';atlasGoNow.hidden=!pin[5]}
 atlasWay.onclick=()=>{let pin=atlasPick;if(!pin)return;if(atlasWay.textContent==='Stop directions'){stop();pickAtlas(null)}else{start(pin);showAtlas(false)}}
 // the map opens on the running trip, so it can be stopped there
 function opened(){atlasQuery.value='';found([]);if(trip)pickAtlas(trip.to.pin)}
@@ -298,8 +298,8 @@ function list(){
  index.sort((p,q)=>p.name.localeCompare(q.name))}
 let hits=[],mark=0
 function found(now,text=''){
- hits=now;mark=0;atlasFound.hidden=!text;atlasFound.replaceChildren(...hits.map(({name,pin},i)=>{let b=document.createElement('button'),s=document.createElement('span');b.textContent=name;s.textContent=pin[4]?areaOf(pin[0],pin[1]):'Landmark';b.append(s);b.classList.toggle('on',!i);b.onclick=()=>choose(i);return b}))
- if(text&&!hits.length){let p=document.createElement('p');p.textContent='No street or landmark by that name';atlasFound.append(p)}}
+ hits=now;mark=0;atlasFound.hidden=!text;atlasFound.replaceChildren(...hits.map(({name,pin},i)=>{let b=document.createElement('button'),s=document.createElement('span');b.textContent=name;s.textContent=pin[5]?'Fast travel':areaOf(pin[0],pin[1]);b.append(s);b.classList.toggle('on',!i);b.onclick=()=>choose(i);return b}))
+ if(text&&!hits.length){let p=document.createElement('p');p.textContent='Nothing by that name';atlasFound.append(p)}}
 function choose(i){
  let hit=hits[i];if(!hit)return
  atlasQuery.value=hit.name;atlasQuery.blur();found([]);atlasView={x:hit.pin[0],z:hit.pin[1],k:Math.max(atlasView.k,.7)};pickAtlas(hit.pin);moveAtlas(0,0)}
