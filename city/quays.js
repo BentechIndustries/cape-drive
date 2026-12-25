@@ -24,6 +24,9 @@ let LEVEL=0;const open=p=>{let f=start(p);LEVEL=gnd(...f.at(0,0));return f}
 function veranda(f,a0,a1,b,s,d,y0,y1,colour,post=WHITE,step=4.2,kind='shell'){
  let up=ahead(f,s*(y1-y0));up[1]=d;face(kind,[at3(f,a0,b,y1),at3(f,a1,b,y1),at3(f,a1,b+s*d,y0),at3(f,a0,b+s*d,y0)],up,colour,21);face('trim',[at3(f,a0,b,y1-.08),at3(f,a1,b,y1-.08),at3(f,a1,b+s*d,y0-.08),at3(f,a0,b+s*d,y0-.08)],up.map(v=>-v),WHITE)
  box_('trim',f,(a0+a1)/2,b+s*(d-.08),y0-.28,a1-a0,.24,.14,post);if(step)for(let n=Math.max(1,Math.round((a1-a0)/step)),i=0;i<=n;i++)box_('trim',f,a0+.1+(a1-a0-.2)*i/n,b+s*(d-.12),-.2,.15,y0,.15,post)}
+// a square iron bar between two places of a grid, each [a, b, height]
+function bar(f,p,q,w,colour){let P=at3(f,...p),Q=at3(f,...q),d=unit(Q.map((v,i)=>v-P[i])),s=unit(cross(d,Math.abs(d[1])>.95?[f.ux,0,f.uz]:[0,1,0])),t=cross(s,d),o=(e,i,j)=>e.map((v,k)=>v+(s[k]*i+t[k]*j)*w/2)
+ for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face('trim',[o(P,i,j),o(Q,i,j),o(Q,k,l),o(P,k,l)],s.map((v,m)=>v*(i+k)+t[m]*(j+l)),colour)}
 // a gabled roof with its ridge along the longer side, and the wall colour in the gables
 const gabled=(f,a0,a1,b0,b1,y,h,colour,wall,type=21)=>hip(f,a0,a1,b0,b1,y,h,colour,type,0,0,wall)
 const caption=(text,f,a,b,s,y,w,h,ink,back)=>{let [x,z]=f.at(a,b);words(text,grid(x,z,s<0?f.ux:-f.ux,s<0?f.uz:-f.uz),0,y,w,h,ink,back)}
@@ -49,12 +52,13 @@ function unionCastle(p){ // 1919, painted blue: white corner stones and cornice,
  trims(p,[[H,.55,.55,WHITE],[H+.55,.95,.1,BLUE],[H+1.5,.2,.3,WHITE],[1.05,.14,.1,0xd8c090]]);quoins(p,1.15,H,WHITE)
  flat(p,H+.5,0xa39b8c)
  around(p,(x,z,l,nx,nz)=>{let g=grid(x,z,-nz,nx)
-  veranda(g,-l/2+3,l/2-3,0,-1,2.7,4,4.5,0x33383b,IRON,0,'trim');for(let i=0;i<=8;i++){let a=(i/8-.5)*(l-7);face('trim',[at3(g,a,-.05,4),at3(g,a,-.05,2.8),at3(g,a,-1.7,3.9)],[g.ux,0,g.uz],IRON);face('trim',[at3(g,a+.12,-.05,4),at3(g,a+.12,-.05,2.8),at3(g,a+.12,-1.7,3.9)],[-g.ux,0,-g.uz],IRON)}
+  veranda(g,-l/2+3,l/2-3,0,-1,2.7,4,4.5,0x33383b,IRON,0,'trim');// iron brackets hold it up: a bar on the wall, one under the sheets, a curved strut between them and a small ring in the corner
+  for(let i=0;i<=8;i++){let a=(i/8-.5)*(l-7),arc=t=>[a,-.1-1.75*(1-Math.cos(t*PI/2)),2.75+1.2*Math.sin(t*PI/2)],ring=t=>[a,-.36+.17*Math.cos(t*PI/4),3.72+.17*Math.sin(t*PI/4)]
+   bar(g,[a,-.07,2.6],[a,-.07,4.32],.08,IRON);bar(g,[a,-.05,4.24],[a,-2.55,3.98],.07,IRON);for(let k=0;k<5;k++)bar(g,arc(k/5),arc((k+1)/5),.06,IRON);for(let k=0;k<8;k++)bar(g,ring(k),ring(k+1),.03,IRON)}
   // the white centrepiece with its broken pediment
   for(let s of [-1,1])box_('trim',g,s*2.5,-.15,1.15,.9,H-1,.4,WHITE);box_('shell',g,0,.1,H+.5,5.8,1.9,.7,BLUE);box_('trim',g,0,.05,H+2.4,6.4,.35,1,WHITE);for(let s of [-1,1])box_('trim',g,s*1.7,.05,H+2.75,1.5,.6,.8,WHITE)
   let [X,Z]=g.at(0,-.1);opening(X,Z,5.7,1.5,3.1,nx,nz,WHITE,{bar:0x5b2f2a})})
- for(let [a,b,w,d] of [[0,-15.4,34,2.6],[0,15.4,34,2.6],[-17,0,2.6,28.2],[17,0,2.6,28.2]]){box_('shell',f,a,b,H+3.6,w,.16,d,0x5d6a72,21);for(let s of [-1,0,1])box_('trim',f,a+(w>d?s*w*.46:0),b+(w>d?0:s*d*.46),H+.5,.14,3.1,.14,0x5d6a72)}
- box_('shell',f,16.6,-20.3,-1,5.6,15.6,5.6,0x9fc3cc,19);box_('trim',f,16.6,-20.3,14.6,5.9,.3,5.9,IRON);for(let s of [-1,1])for(let t of [-1,1])box_('trim',f,16.6+s*2.8,-20.3+t*2.8,-1,.25,15.6,.25,IRON)}
+ for(let [a,b,w,d] of [[0,-15.4,34,2.6],[0,15.4,34,2.6],[-17,0,2.6,28.2],[17,0,2.6,28.2]]){box_('shell',f,a,b,H+3.6,w,.16,d,0x5d6a72,21);for(let s of [-1,0,1])box_('trim',f,a+(w>d?s*w*.46:0),b+(w>d?0:s*d*.46),H+.5,.14,3.1,.14,0x5d6a72)}}
 function harbourHouse(p){ // red brick with tall shop windows under two dark roofs that stand far out over the square
  let f=open(p),H=6.8,RED=0x8a4338;walls(p,[[0,.5,0x8f8a80,8],[.5,H-1.4,RED,20],[H-1.4,H,0x74342b,8]])
  around(p,(x,z,l,nx,nz)=>bays({x,z,l,nx,nz},Math.round(l/9),(X,Z,i)=>opening(X,Z,.6,i%2?6.6:4.6,4.5,nx,nz,0xb9bcb8,{round:false,nxw:i%2?4:3,nyw:3,bar:0xb9bcb8,rim:.1}),1))
@@ -74,7 +78,7 @@ function portCaptain(p){ // the old Port Captain's office of 1904, now the Afric
  hip(f,-14.4,14.4,-5.8,5.8,H,4.6,0x707c84,11)
  for(let s of [-1,1])for(let a of [-8.4,8.4]){let [x,z]=f.at(a,s*6.05),g=grid(x,z,s<0?f.ux:-f.ux,s<0?f.uz:-f.uz)
   for(let [w,y0,y1] of [[7,H,H+1.5],[5.2,H+1.5,H+2.8],[3,H+2.8,H+3.8],[1.5,H+3.8,H+4.9]]){box_('shell',g,0,.35,y0,w,y1-y0,.7,BLUE);box_('trim',g,0,.3,y1-.12,w+.35,.2,.9,WHITE)}
-  for(let t of [-3.2,3.2])box_('trim',g,t,.3,H,.45,2.3,.8,WHITE);{let [X,Z]=g.at(0,0);opening(X,Z,H+1.1,1.5,1.5,-f.uz*-s,f.ux*s,WHITE)}
+  for(let t of [-3.2,3.2])box_('trim',g,t,.3,H,.45,2.3,.8,WHITE);{let [X,Z]=g.at(0,0);opening(X,Z,H+1.1,1.5,1.5,-f.uz*s,f.ux*s,WHITE)}
   hip(g,-3.2,3.2,.5,6.5,H,3.4,0x707c84,11,0,0,BLUE)}
  for(let a of [-3,3])box_('trim',f,a,0,H+3.6,1.1,2.2,.8,BLUE)
  caption('AFRICAN TRADING PORT',f,0,6.02,1,4.6,9,.5,'#f1f0ea')}
@@ -93,9 +97,16 @@ function narrowShed(p){
  for(let [u,v,w] of [[a,b,r0],[c,d,r1]]){let out=off(w,m);face('shell',[up(u,H),up(v,H),up(w,TOP)],out,WALL)}
  around(p,(x,z,l,nx,nz)=>{let end=l<15,n=end?1:Math.floor(l/9);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l,X=x+t*nz-nx*.02,Z=z-t*nx-nz*.02;if(end)opening(X,Z,.05,Math.min(4.4,l-1.6),3.9,nx,nz,WHITE,{round:false,nxw:4,nyw:3,bar:WHITE,rim:.14});else opening(X,Z,.4,3,3.2,nx,nz,WHITE,{round:false,nxw:3,nyw:2,bar:WHITE,rim:.1})}})}
 function shopShed(p){ // the long pale grey sheds beside Union Castle, with a gable at each end
- let f=open(p),H=5.2,WALL=0xcdcac6;walls(p,[[0,H,WALL,8]]);gabled(f,-f.w-.2,f.w+.2,-f.d-.2,f.d+.2,H,2.9,0xd9dbd9,WALL);trims(p,[[H-.35,.35,.22,WALL]])
- for(let s of [-1,1]){for(let t of [-1,1])box_('trim',f,s*(f.w-.3),t*(f.d-.3),0,1.1,H+.5,1.1,0xd8d5d1);let [x,z]=f.at(s*(f.w-.02),0),n=[f.ux*s,f.uz*s];opening(x,z,.05,4.4,3.9,...n,WHITE,{round:false,nxw:4,nyw:3,bar:WHITE,rim:.14});opening(x,z,H+.6,1,1,...n,WALL,{glass:false,dark:0x6d5e50})
-  for(let i=0,k=Math.max(1,Math.floor(f.w/4.5));i<k;i++){let [X,Z]=f.at((i+.5)/k*2*f.w-f.w,s*(f.d-.02));opening(X,Z,.4,3,3.2,-f.uz*s,f.ux*s,WHITE,{round:false,nxw:3,nyw:2,bar:WHITE,rim:.1})}}}
+ let f=open(p),H=5.2,RISE=2.9,WALL=0xcdcac6,ROOF=0xd9dbd9,line=p.map(q=>f.back(...q));walls(p,[[0,H,WALL,8]]);trims(p,[[H-.35,.35,.22,WALL]])
+ // none of them is a true rectangle: wherever the outline steps, another stretch of roof begins
+ let cuts=[];for(let [a] of [...line].sort((u,v)=>u[0]-v[0]))if(!cuts.length||a-cuts.at(-1)>1.5)cuts.push(a)
+ let wide=a=>{let b=[];line.forEach((u,i)=>{let v=line[(i+1)%line.length];if((u[0]>a)!==(v[0]>a))b.push(u[1]+(v[1]-u[1])*(a-u[0])/(v[0]-u[0]))});return [Math.min(...b),Math.max(...b)]}
+ for(let i=1;i<cuts.length;i++){let ends=[cuts[i-1],cuts[i]].map((a,k)=>{let [b0,b1]=wide(a+(k?-1.2:1.2));return {a,b0,b1,m:(b0+b1)/2}}),[u,v]=ends
+  for(let s of [-1,1]){let e=o=>(s<0?o.b0:o.b1)+s*.2,out=ahead(f,s*RISE);out[1]=(u.b1-u.b0)/2;face('shell',[at3(f,u.a,e(u),H),at3(f,v.a,e(v),H),at3(f,v.a,v.m,H+RISE),at3(f,u.a,u.m,H+RISE)],out,ROOF,21)}
+  for(let [o,s] of [[u,-1],[v,1]]){let side=[f.ux*s,0,f.uz*s];face('shell',[at3(f,o.a,o.b0-.2,H-.02),at3(f,o.a,o.b1+.2,H-.02),at3(f,o.a,o.m,H+RISE)],side,WALL);if(o.a===cuts[0]||o.a===cuts.at(-1))opening(...f.at(o.a,o.m),H+.6,1,1,side[0],side[2],WALL,{glass:false,dark:0x6d5e50})}}
+ // a stone pier at each outer corner, a tall window in the end walls and a row of them along the sides
+ p.forEach((c,i)=>{let to=q=>{let l=hypot(q[0]-c[0],q[1]-c[1]);return [(q[0]-c[0])/l,(q[1]-c[1])/l]},u=to(p.at(i-1)),v=to(p[(i+1)%p.length]),q=[c[0]+.3*(u[0]+v[0]),c[1]+.3*(u[1]+v[1])];if(inside(...q,p))box_('trim',f,...f.back(...q),-.6,1.1,H+1.1,1.1,0xd8d5d1)})
+ around(p,(x,z,l,nx,nz)=>{if(l<6.5)return;if(Math.abs(nx*f.ux+nz*f.uz)>.7)opening(x,z,.05,Math.min(4.4,l-3),3.9,nx,nz,WHITE,{round:false,nxw:4,nyw:3,bar:WHITE,rim:.14});else bays({x,z,l,nx,nz},Math.max(1,Math.floor((l-2)/4.2)),(X,Z)=>opening(X,Z,.4,3,3.2,nx,nz,WHITE,{round:false,nxw:3,nyw:2,bar:WHITE,rim:.1}))})}
 const stoneShed=(H,roofs,wall=0x8d765f,roof=0x3f454b)=>p=>{let f=open(p);walls(p,[[0,H,wall,18]]);flat(p,H,roof);trims(p,[[H-.2,.25,.3,0x5d5850]])
  for(let [a0,a1,b0,b1,h] of roofs?roofs(f):[[-f.w,f.w,-f.d,0,3],[-f.w,f.w,0,f.d,3]])gabled(f,a0,a1,b0,b1,H,h,roof,wall,11)
  around(p,(x,z,l,nx,nz)=>{if(l>7)bays({x,z,l,nx,nz},Math.round(l/5.2),(X,Z,i)=>opening(X,Z,i%3===1?.1:1.2,i%3===1?2.4:1.6,i%3===1?3.2:2.1,nx,nz,0xc9bda6,{bar:0x3c5a52,nxw:3}))})}
@@ -134,7 +145,7 @@ function gateway(p){ // the Nelson Mandela Gateway: dark grey, with tall glass
  let f=open(p),H=9;walls(p,[[0,H-1.6,0x7f8e93,19,[12,3,.05,.3]],[H-1.6,H+.4,0x565c60,8]]);trims(p,[[H+.2,.3,.6,0x6b7175],[-.2,.5,.3,0x565c60]]);flat(p,H,0x74797b);piers(p,6,0,H-1.6,.5,.35,0x565c60);around(p,(x,z,l,nx,nz)=>{if(l>20)caption('NELSON MANDELA GATEWAY',grid(x,z,-nz,nx),0,-.1,-1,H-.7,13,.75,'#eceae4')})}
 function siloOne(p){ // dark glass between pale stone ends, with a garden on the roof
  let f=open(p),H=22;walls(p,[[0,4,0x4d565b,19,[10,1,.05,.3]],[4,H,0x5c7480,19,[12,5,.04,.3]]]);trims(p,[[3.8,.4,.4,0xd8d3c6],[H-.2,.8,.4,0xd8d3c6]]);flat(p,H,0x8a9b6b)
- around(p,(x,z,l,nx,nz)=>{if(l>15&&l<22)strip('shell',x+nx*.12,z+nz*.12,l,nx,nz,4,H,0xc9c8c0,3,[3.1,.62,.5,3.05],.3,3.6)});box_('shell',f,22,-8,H,26,3,30,0x3d454b);for(let i=0;i<5;i++)box_('trim',f,12+i*5,-8,H+3.1,4.4,.14,27,0x26303f)}
+ around(p,(x,z,l,nx,nz)=>{if(l>15&&l<22)strip('shell',x+nx*.12,z+nz*.12,l,nx,nz,4,H,0xc9c8c0,3,[3.1,.62,.5,3.05],.3,3.6)});box_('shell',f,22,-8,H,26,3,30,0x3d454b);for(let i=0;i<5;i++)box_('trim',f,12+i*5,-8,H+2.98,4.4,.26,27,0x26303f)}
 
 // ---------------------------------------------------------------- the marina
 function capeGrace(p){ // brick between cream ends and a cream ground floor of arches, under a slate mansard with dormers; a round terrace towards the bridge
