@@ -267,6 +267,13 @@ function bent(a,b,floors){
 const within=(r,x,z,m=0)=>{let [d,o]=r[0].back(x,z);return d>r[1]-m&&d<r[2]+m&&o>r[3]-m&&o<r[4]+m},inside=(p,x,z)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 const ours=(x,z)=>inside(GROUNDS,x,z)||inside(OVAL,x,z)||inside(OFFICES,x,z),free=(x,z,m)=>!BARE.some(r=>within(r,x,z,m))&&!inside(FIELD,x,z)
 const middle=p=>p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length],[0,0]),bounds=p=>[Math.min(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[0])),Math.max(...p.map(q=>q[1]))]
+// Melba Road's garden walls (city/homes.js) were made for the block that stood here before: the short ones behind the hotel
+// go, and the one at the end of the road runs on to the wing
+const STRAY=[[6831.1,6881.9],[6852.4,6924.9],[6838,6897],[6830.5,6882.5]]
+;(CITY.local=CITY.local||[]).unshift((area,i,j,data)=>{if(area==='south')for(let b of data.homes||[]){
+ let K=CITY.kit(b.O,b.U,{sparse:1}),close=(p,q)=>hypot(p[0]-q[0],p[1]-q[1])<.8,on=q=>K.at(q[0],q[1]),mid=l=>{let p=on(l[0]),q=on(l.at(-1));return [(p[0]+q[0])/2,(p[1]+q[1])/2]}
+ b.lines=b.lines.filter(l=>!STRAY.some(p=>close(p,mid(l))))
+ for(let l of b.lines){let q=l.at(-1);if(close(on(q),[6858.4,6867.8]))[q[0],q[1]]=K.back(6855.3,6870.9)}}})
 const SQUARES=new Set(['13_13','13_14','14_13','14_14'])
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'&&area!=='claremont'||!SQUARES.has(i+'_'+j)||data.vineyard)return;data.vineyard=true
