@@ -61,7 +61,7 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
   let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
-  if(shops)for(let i of [-1,1])if(e.l>22){let a=i*e.l*.36,x=e.m[0]+e.t[0]*a,z=e.m[1]+e.t[1]*a;shopSign(x+e.n[0]*.12,h-.6,z+e.n[1]*.12,4.6,.62,...e.n,Math.floor(hash(x,z)*SHOPS.length))}}}
+  if(shops)for(let i of [-1,1])if(e.l>22){let wide=Math.min(4.6,(e.l-w)/2-.5),a=i*Math.max(e.l*.36,(w+wide)/2+.2),x=e.m[0]+e.t[0]*a,z=e.m[1]+e.t[1]*a;shopSign(x+e.n[0]*.12,h-.65,z+e.n[1]*.12,wide,.62*wide/4.6,...e.n,Math.floor(hash(x,z)*SHOPS.length))}}}
 // an ordinary tower: lobby, storeys, roof
 function tower(p,{h,look,foot=4.6,base=glass(0x2b3438,0x55595a,{w:2.6,m:.06,fh:4.6}),roof=0xa9a79f,edge=1.1,rimCol,plantK=.4,plantH=3.6,plantCol,ledge,rib,curved,shops}){
  if(foot)lobby(p,foot,{...base,fh:foot},undefined,shops);mass(p,foot||-2,h,look,{roof,edge,rimCol,curved,base:foot})

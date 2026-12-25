@@ -1450,7 +1450,9 @@ class Packed{
 const NOWIN=[1,1,1,1]
 // balconies and sills of buildings well outside the drivable area are never seen, so they are not kept
 const unseen={p:{push(){},length:0},n:[],c:[],a:[],b:[],t:[],i:[]};for(let k of ['n','c','a','b','t','i'])unseen[k]={push(){},length:0}
+let facade=null // while a building with a name is built, all that it is made of, see namePlace()
 function quad(s,q,n,col,uv,win,kind){
+ if(facade)facade.push(q)
  if(s instanceof Packed)return s.quad(q,n,col,uv,win,kind)
  let k=s.p.length/3
  for(let i=0;i<q.length;i++){s.p.push(...q[i]);s.n.push(...n);s.c.push(col.r,col.g,col.b);s.a.push(uv[i][0],uv[i][1],uv[i][2]??1,uv[i][3]??1);s.b.push(...win);s.t.push(...kind)}
@@ -1505,6 +1507,7 @@ function pipeBlocked(x,z,nx,nz,y0,y1,off){
 // e: the wall it is on, see raise(). a: how far along it from the middle
 function pipeFits(e,a,on=holds){
  let {x,z,l,nx,nz,uw,top}=e,X=x+a*nz,Z=z-a*nx
+ if(e.name&&Math.abs(a-e.name[0])<e.name[1])return false
  if(e.shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!e.shop&&Math.abs(a-e.way)<Math.max(1.05,(e.gate||0)+.12))return false
  for(let q of holdsNear(X,Z,2.4,[on]))if(q.pipe&&q.on?.of===e.of&&q.on!==e&&hypot(q.x-X,q.z-Z)<2.4)return false // the one round the corner
  return !onWindow(X,Z,nx,nz,gnd(X,Z),top,on)&&!pipeBlocked(X,Z,nx,nz,gnd(X,Z)-.2,top,e.off)}
@@ -1523,6 +1526,7 @@ function settlePipes(on,near=null){
 function panel(s,x,z,y0,y1,w,nx,nz,col,win,kind,fh=3,u0=0,full=w,base=y0){
  if(holds&&s!==unseen&&(kind[0]===1||kind[0]===3||kind[0]===4)&&win[2]>=.3&&w>.6)addHold({pipe:false,x,z,nx,nz,w,y0,y1,base,fh,u0,full,type:kind[0],seed:kind[1],bay:win[0],frac:win[1],sill:win[2],col})
  if((kind[0]===6||kind[0]===7||kind[0]===24)&&s!==unseen&&y1-y0>1.7)addHold({x,z,nx,nz,w,y0,y1},ways)
+ if(facade&&kind[0]>=1&&kind[0]<=4)facade.push({x,z,y0,y1,w,nx,nz,win,type:kind[0],seed:kind[1],fh,u0,full,base})
  let tx=nz,tz=-nx,a=-w/2,b=w/2
  quad(s,[[x+a*tx,y0,z+a*tz],[x+b*tx,y0,z+b*tz],[x+b*tx,y1,z+b*tz],[x+a*tx,y1,z+a*tz]],[nx,0,nz],col,[[u0,y0-base,full,fh],[u0+w,y0-base,full,fh],[u0+w,y1-base,full,fh],[u0,y1-base,full,fh]],win,kind)}
 // box standing on y0, sized along t (across n), up and along n
@@ -1707,11 +1711,15 @@ function raise(item){ // one building, from its row in the table
  let fronts=edges.filter(e=>!e.joined&&e.l>3.4&&(e.front||(seaside&&-e.nx-.55*e.nz>.55)))
  if(!fronts.length&&edges.some(e=>!e.joined&&e.l>4))fronts=[edges.filter(e=>!e.joined).sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]]
  let doorway=null,door=fronts.slice().sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]
+ let named=name&&door&&door.l>4&&name.length<30&&!mainFront?facade=[]:null // a building with its name on the wall
  if(parapet)parapetRing(shell,store('trim',mx,mz),p,sign,top,parapet,paint,accent,seed)
  for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,W=[bay,frac,look==='church'?1:mode===3?.85:mode===4?.85:.95,look==='church'?3.4:mode===4?2.6:2.42],isFront=fronts.includes(e),bal=balconied&&isFront&&l>5.5,space=m=>Math.min(...[-.48,-.24,0,.24,.48].map(a=>room(x+tx*a*l,z+tz*a*l,nx,nz,m)))
   if(bal&&space(reach)<reach)bal=false
   if(bal){for(let a of [-.4,0,.4])if(houseAt(x+nx*(reach+.6)+tx*a*l,z+nz*(reach+.6)+tz*a*l,item))bal=false}
+  // the front of a tower may lie just behind that of the block it stands on: nothing may reach out through that one
+  let within=item.podium&&inside(x+nx*.2,z+nz*.2,item.podium[2])?rooflineOf(item.podium):-1e9
+  if(bal&&y0+(floors-1)*fh<within)bal=false
   e.bal=bal&&(whole?'whole':'some')
   if(known.sill){W[2]=known.sill;W[3]=known.head}
   let kind=e.joined||l<1.5?0:mode,brk=brick?1:rnd()*.8
@@ -1740,7 +1748,7 @@ function raise(item){ // one building, from its row in the table
    let edge=known.terrace?.18:big?.16:.13,wide=Math.min(big?1.9:known.terrace?1.1:1,most-2*edge),high=big?2.5:known.terrace?clamp(y0+2.7-landing,2.12,2.7):2.12
    if(wide>.6)gate={a,X,Z,from,to,one,deep,low_,stoep,width,free,grade,steps,foot,landing,edge,wide,high,big};e.way=a;e.gate=wide/2+edge}
   let wall=(y,Y,win,look,high)=>{
-   let f=Math.max(0,Math.floor(((gate?.landing??0)-y)/high)),over=k=>look[0]&&gate&&gate.landing-.1<y+k*high+win[3]+.28&&gate.landing+gate.high+gate.edge+.1>y+k*high+win[2]-.15
+   let f=Math.max(0,Math.floor(((gate?.landing??0)-y)/high)),over=k=>look[0]&&gate&&gate.landing-.1<y+k*high+win[3]+.28&&gate.landing+gate.high+gate.edge+(gate.big?.4:.1)>y+k*high+win[2]-.15
    for(let k=0,n=Math.round((Y-y)/high);k<n;k++){
     let u=y+k*high,v=k===n-1?Y:u+high;while(!over(k)&&k<n-1&&!over(k+1)){k++;v=k===n-1?Y:y+(k+1)*high}
     if(!over(k)){panel(shell,x,z,u,v,l,nx,nz,paint,win,look,high,0,l,y);continue}
@@ -1764,12 +1772,14 @@ function raise(item){ // one building, from its row in the table
     row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,door:way*reach||.01})}
    let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=0
    if(known.cover!==undefined)posts_=known.cover==='posts'
-   if(known.cover===0)out=e.cover=0
+   if(known.cover===0||within>ground)out=e.cover=0
+   // a balcony, a veranda or a cornice at the first floor hides what is behind it, so the signs end below it
+   let lid=Math.max(bal?.23:0,known.stoep?.24:0,known.bands?.18:0,look==='main'&&isFront&&l>4&&floors===1?(known.cornice||.22)-.08:0)
    for(let row of rows){
     let n=row.shops.length,w=n*uw,a=(row.from+n/2)*uw-l/2,X=x+a*tx,Z=z+a*tz
     // what is left up to the first floor: whole storeys, then a taller shop, then a low window or plain wall
     let spare=Math.max(0,ground-row.hi-(known.shops?3.6:3.3)),more=Math.floor(spare/fh),tall=Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
-    let deep=known.shops?.92:.62,sign=Math.min(row.hi+2.68+tall,ground-deep),head=sign+deep,mid=ground-more*fh,low=band>1.55&&known.kind!==0
+    let most=known.shops?.92:.62,deep=Math.min(most,Math.max(.36,ground-lid-row.hi-2.1)),sign=Math.min(row.hi+2.68+tall,ground-lid-deep),head=sign+deep,mid=ground-more*fh,low=band>1.55&&known.kind!==0
     if(more)panel(shell,X,Z,mid,ground,w,nx,nz,paint,W,[kind,seed+.19,darkFrame,brk],fh,0,w,mid)
     if(mid-head>.01)panel(shell,X,Z,head,mid,w,nx,nz,paint,low?[bay,frac,.4,band-.45]:NOWIN,[low?4:8,seed+.61,darkFrame,brk],low?band:3,0,w,low?head:head-2)
     for(let {X,Z,floor,door} of row.shops){
@@ -1777,14 +1787,17 @@ function raise(item){ // one building, from its row in the table
      panel(shell,X,Z,floor,head,uw,nx,nz,C3(0xcfc8ba),[uw,.93,.12,sign-floor-.06],[5,seed,1,door],head-floor)
      let name=known.shops?.length?known.shops[named++%known.shops.length]:null,own=CITY.signColours[name]?.[0]
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(own??known.board??[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
-     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6),name?.74:.5,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
+     let fit=Math.min(1,(deep-.1)/(name?.74:.5))
+     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it
      let under=head+.02;for(let y of [ground-.2,ground-.13,ground-.1,ground-.09,top-.12,top-.05])if(Math.abs(under-y)<.012)under=y+.025
      if(bal&&Math.abs(out-reach)<.012)out-=.03
-     block(trim,X+nx*out/2,Z+nz*out/2,under,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
-     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
+     // under a balcony it only carries the slab on, further over the pavement
+     let from=0;if(lid&&bal)under=ground-.185,from=reach-.02;else if(lid&&head>ground-lid-.2)under=ground+.025
+     if(out-from>.25)block(trim,X+nx*(from+out)/2,Z+nz*(from+out)/2,under,.15,w,out-from,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
+     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,under+.02-gnd(X,Z)+.1,.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
@@ -1814,7 +1827,7 @@ function raise(item){ // one building, from its row in the table
   if(bal){
    let runs=whole?[[0,l-.3]]:(()=>{let n=Math.max(1,Math.round(l/7)),w=l/n;return Array.from({length:n},(_,i)=>[(i+.5)*w-l/2,Math.min(w*.66,5.2)])})()
    for(let f=1;f<floors;f++)for(let [a,w] of runs){
-    let X=x+a*tx+nx*reach/2,Z=z+a*tz+nz*reach/2,Y=y0+f*fh,FX=x+a*tx+nx*reach,FZ=z+a*tz+nz*reach
+    let X=x+a*tx+nx*reach/2,Z=z+a*tz+nz*reach/2,Y=y0+f*fh,FX=x+a*tx+nx*reach,FZ=z+a*tz+nz*reach;if(Y-.2<within)continue
     block(trim,X,Z,Y-.2,.22,w,reach,nx,nz,look==='late'?accent:pale,13,seed)
     let sides=[[a+w/2,1],[a-w/2,-1]]
     if(style==='solid'){
@@ -1825,7 +1838,7 @@ function raise(item){ // one building, from its row in the table
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
      for(let [b,s] of sides)panel(rail,x+b*tx+nx*reach/2,z+b*tz+nz*reach/2,Y+.02,Y+1.05,reach,s*tx,s*tz,col,NOWIN,k,1.03)}
     }
-   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.17,h-fh+.42,.16,reach-.1,nx,nz,paint,8,seed)}}
+   if(whole&&l>9){let n=Math.round(l/7.5),pier=Math.max(y0+fh-.17,within);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),pier,top+.25-pier,.16,reach-.1,nx,nz,paint,8,seed)}}
    block(trim,x+nx*reach/2,z+nz*reach/2,top-.02,.2,l-.1,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}}
@@ -1848,8 +1861,10 @@ function raise(item){ // one building, from its row in the table
    rnd()
    let {X,Z,width,free,grade,steps:n,foot:base,landing,big}=gate
    doorway=[X,Z];entryHeight=landing;entrance(gate,rnd())
-   let hood=Math.min(1.9,free+1)
-   if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,3.4,hood,nx,nz,accent,13)
+   let hood=Math.min(1.9,free+1,...[-1.6,0,1.6].map(k=>room(X+k*tx,Z+k*tz,nx,nz,4)-1.7))
+   // no canopy where a balcony covers the door, and a narrow one where a wide one would run over the windows beside the door
+   let covered=bal&&landing+2.9>y0+fh-.4&&(whole||floors>1),level=y=>{let k=((y-y0)%fh+fh)%fh;return k<W[3]+.28&&k>W[2]-.35}
+   if(big&&hood>.5&&!covered)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,kind&&(level(landing+2.72)||level(landing+2.9))?Math.min(3.4,gate.wide+2*gate.edge+.1):Math.min(3.4,l-2*Math.abs(gate.a)),hood,nx,nz,accent,13)
    for(let i=0;i<n;i++){
     let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
@@ -1859,6 +1874,8 @@ function raise(item){ // one building, from its row in the table
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false);furniture.push([X,Z,X,Z,.055,false])}}}
  }
+ facade=null
+ if(named){let [e,a,y,w,lines]=namePlace(fronts,named,name,{y0,fh,top,crown:pitched?-.45:parapet-.12})||[];if(e){nameplate(lines,e.x+a*e.nz+e.nx*.09,y,e.z-a*e.nx+e.nz*.09,w,e.nx,e.nz);e.name=[a,w*nameWide(lines)/2+.15]}}
  // Drainpipes, at one end of a wall and every 16 m or so along a long one, between the windows. They go
  // down to the ground, through the canopy where there is one, and between two shops. None of this may call rnd(), which would change the rest of the building.
  if(holds&&!shed)for(let e of edges){
@@ -1867,7 +1884,7 @@ function raise(item){ // one building, from its row in the table
   if(e.way!==undefined)end=e.way>0?-1:1 // the end away from the front door
   if(n===1)list.push(end*(l/2-.28));else for(let i=0;i<n;i++)list.push(clamp(Math.round(i/(n-1)*l/bw)*bw-l/2,.28-l/2,l/2-.28))
   let units=Math.max(1,Math.round(l/6.2)),side=shop?.12:.28,taken=[],high=top-(look==='main'&&isFrontOf(e)?.14:pitched?.12:.04)
-  let on={of:item,x,z,l,nx,nz,way:e.way,gate:e.gate,shop,side,uw:l/units,top,high,off:shop?.25:.17,col:accent} // not over a window, a shopfront or the front door
+  let on={of:item,x,z,l,nx,nz,way:e.way,gate:e.gate,name:e.name,shop,side,uw:l/units,top,high,off:shop?.25:.17,col:accent} // not over a window, a shopfront or the front door
   for(let want of list){
    let a=null;want=clamp(want,side-l/2,l/2-side)
    for(let d=0;a===null&&d<(n>1?l/n/2:l);d+=.1)for(let b of n>1?[want+d,want-d]:[want+d,want-d,-want+d,-want-d])if(a===null&&Math.abs(b)<=l/2-side+.001&&!taken.some(t=>Math.abs(t-b)<3)&&pipeFits(on,b))a=b
@@ -1954,7 +1971,6 @@ function raise(item){ // one building, from its row in the table
  }
  if(hotel){let e=edges.filter(e=>!e.joined&&-e.nx-.6*e.nz>.4).sort((a,b)=>b.l-a.l)[0]
   if(e&&e.l>20)for(let s of [-14,0,14])if(Math.abs(s)<e.l/2-2)for(let j=0;j<15;j++){let w=2.75-1.6*Math.tanh((j-5)*.5)-(j>11?(j-11)*.21:0);block(trim,e.x+s*e.nz+e.nx*.05,e.z-s*e.nx+e.nz*.05,top+.2+j*.235,.27,w*1.7,.48,e.nx,e.nz,C3(0xf3efe3),13)}}
- if(name&&door&&door.l>4&&name.length<30&&!mainFront)nameplate(name,door.x+door.nx*.09,y0+fh-.42,door.z+door.nz*.09,Math.min(door.l-.6,Math.max(3,name.length*.27)),door.nx,door.nz)
  // greenery along garden fronts
  if(name!=='Westerford High School')for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
   let X=e.x+t*e.nz+e.nx*(1+rnd()*.8),Z=e.z-t*e.nx+e.nz*(1+rnd()*.8);if(e===door&&rnd()<.5)continue
@@ -1966,11 +1982,47 @@ function furnitureTank(x,y,z,c){
  for(let i=0;i<n;i++){let a=i/n*2*PI,b=(i+1)/n*2*PI,A=[x+r*cos(a),z+r*sin(a)],E=[x+r*cos(b),z+r*sin(b)],m=(a+b)/2
   quad(s,[[E[0],y,E[1]],[A[0],y,A[1]],[A[0],y+h,A[1]],[E[0],y+h,E[1]]],[cos(m),0,sin(m)],col,[[0,3],[1,3],[1,4],[0,4]],NOWIN,[13,0,0,0])
   quad(s,[[A[0],y+h,A[1]],[x,y+h+.28,z],[E[0],y+h,E[1]]],[0,1,0],col,[[0,3],[1,3],[1,4]],NOWIN,[13,0,0,0])}}
-function nameplate(label,x,y,z,w,nx,nz){
- let cv=document.createElement('canvas');cv.width=512;cv.height=64;let b=cv.getContext('2d')
- b.fillStyle='#2f3a3a';b.font='600 40px Georgia';b.textAlign='center';b.textBaseline='middle';b.fillText(label.toUpperCase(),256,34,500)
+// How much of the width of its board a name takes up, and how much of that width it is high, in one line or two
+const nameInk=document.createElement('canvas').getContext('2d'),nameHigh=lines=>.06+(lines.length-1)*.1
+function nameWide(lines){nameInk.font='600 40px Georgia';return Math.min(500,Math.max(...lines.map(q=>nameInk.measureText(q.toUpperCase()).width)))/512}
+// Where the name of a building fits on clear wall: [wall, how far along it, height, width of the board, lines], or nothing.
+// made: the quads and windowed walls of the building. It stays clear of windows, doors and everything built on the wall,
+// as near as it can to the place above the front door. Where there is no room for it there, it is written smaller or in
+// two lines, down to a plate beside the door.
+function namePlace(fronts,made,label,{y0,fh,top,crown}){
+ let best=null,least=1e9,usual=Math.max(3,label.length*.27),words=label.split(' '),half=words.map((_,i)=>[words.slice(0,i).join(' '),words.slice(i).join(' ')]).slice(1).sort((a,b)=>Math.max(a[0].length,a[1].length)-Math.max(b[0].length,b[1].length))[0]
+ let ways=[1,.85,.7,.55].map(k=>[[label],k,(1-k)*5]).concat(half?[.85,.7,.55,.42].map(k=>[half,k,(1-k)*5+1]):[])
+ for(let e of fronts.slice().sort((a,b)=>(b.way!==undefined)-(a.way!==undefined)||a.gap-b.gap||b.l-a.l)){
+  if(best)break // the wall with the door first
+  let {x,z,l,nx,nz}=e,taken=[],floor=Math.max(...[-.5,-.25,0,.25,.5].map(k=>gnd(x+k*l*nz+nx*.3,z-k*l*nx+nz*.3)))+1.2,way=e.way||0,roof=top+crown
+  for(let q of made)if(q.win){
+   if(q.nx*nx+q.nz*nz<.99||Math.abs((q.x-x)*nx+(q.z-z)*nz)>.3)continue
+   // the same sums as windowed() in the shader, with the surround and the sill
+   let n=Math.max(1,Math.floor(q.full/q.win[0]+.5)),bw=q.full/n,mid=(q.x-x)*nz-(q.z-z)*nx-q.w/2-q.u0,side=q.type===4?.17:.1
+   for(let i=0;i<n;i++){
+    let half=bw*q.win[1]/2,low=q.win[2],high=q.win[3]+(q.type===4?.24:.03),a=mid+(i+.5)*bw;if(q.type===4)half=Math.min(half,.56)
+    if(q.type===1){let k=i*.618+q.seed*7;if(k-Math.floor(k)<.24){half=Math.min(half,.42);low=Math.max(low,1.35)}}
+    if(i*bw+bw<q.u0||i*bw>q.u0+q.w)continue
+    for(let y=q.base;y<q.y1-.01;y+=q.fh)if(y+q.fh>q.y0)taken.push([a-half-side,a+half+side,y+low-.13,y+high])}
+  }else{
+   let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,h0=1e9,h1=-1e9
+   for(let [X,Y,Z] of q){let a=(X-x)*nz-(Z-z)*nx,b=(X-x)*nx+(Z-z)*nz;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);h0=Math.min(h0,Y);h1=Math.max(h1,Y)}
+   if(b1>.02&&b0<2.6&&!(b0>.5&&a1-a0<.25)&&a1>-l/2&&a0<l/2)taken.push([a0,a1,h0,h1+Math.max(0,b1-.15)*.12])} // from the street a canopy also hides a little above it, but the posts of a stoep hide nothing
+  for(let [lines,size,price] of ways){
+   let w=Math.min(l-.6,usual*size),half=w*nameWide(lines)/2+.12,high=w*nameHigh(lines)/2+.06;if(w<1.3)continue
+   let at=(a,y)=>{
+    let cost=Math.abs(y-y0-fh+.3)+Math.abs(a-way)*.4+price
+    if(cost>=least||y-high<floor||y+high>roof||Math.abs(a)+half>l/2-.1)return
+    for(let q of taken)if(a+half>q[0]&&a-half<q[1]&&y+high>q[2]&&y-high<q[3])return
+    least=cost;best=[e,a,y,w,lines]}
+   let ys=new Set([y0+fh-.42,y0+fh+.35,floor+.45,floor+.8]),as=new Set([way,0]);for(let q of taken){ys.add(+(q[2]-high-.005).toFixed(2)).add(+(q[3]+high+.005).toFixed(2));as.add(+(q[0]-half-.01).toFixed(2)).add(+(q[1]+half+.01).toFixed(2))}
+   for(let y of ys)if(Math.abs(y-y0-fh+.3)<least)for(let a of as)at(a,y)}}
+ return best}
+function nameplate(lines,x,y,z,w,nx,nz){
+ let high=12+lines.length*52,cv=document.createElement('canvas');cv.width=512;cv.height=high;let b=cv.getContext('2d')
+ b.fillStyle='#2f3a3a';b.font='600 40px Georgia';b.textAlign='center';b.textBaseline='middle';lines.forEach((q,i)=>b.fillText(q.toUpperCase(),256,34+i*52,500))
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
- let o=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=true;plaques.add(o)}
+ let o=new T.Mesh(new T.PlaneGeometry(w,w*high/512),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=true;o.userData.label=[w*nameWide(lines),w*nameHigh(lines)];plaques.add(o)}
 const ownHolds=holdSet();holdSets.add(ownHolds);holds=ownHolds
 // On an iPhone these buildings come and go with the player, like those of the wider city (see "core" in city/city.js).
 // Until then only their outlines and shops are noted, for the map and for the people in the streets.
