@@ -19,7 +19,8 @@ const LOST=20 // seconds without a guard on the same floor before the mall gives
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
 // punched; and how long they wait between swings, where 1 is as long as anybody else.
 const GRIT=7,STEADY=.7,PAUSE=.7
-const V3=T.Vector3,fight=CITY.combat
+const HIGH=40 // how far up a wall or a roof they come after the player, in metres
+const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),chance=(a,b)=>a+Math.random()*(b-a),me=()=>walk?person:pos
 let heat=0,wanted=false,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,held=0,back=0,inWay=[],was=null,clock=0,scene=null,vain=0,met=false,lost=0
 const seen=new WeakMap(),cars=[]
@@ -171,17 +172,29 @@ const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,st
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
 function getOut(){
- phase='out';timer=0;car.run[3]=0 // nobody at the wheel
+ phase='out';timer=0;car.run[3]=0;climbers.forget() // nobody at the wheel
  for(let h of crew){
-  let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:GRIT+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true})
+  let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:GRIT+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,shut:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true,mark:null});climbers.rest(h)
   people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}}
 function aboard(h){
- h.on=false;if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
+ h.on=false;climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
  h.rag=h.hit=null;let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
-function send(h){let b=h.brawl;b.act='go';b.t=0;b.fights=false;b.wait=0;h.detour=false
+function send(h){let b=h.brawl;b.act='go';h.way=null;if(h.scaling){h.scaling='go';b.act='still'}b.t=0;b.fights=false;b.wait=0;h.detour=false
  // to the nearer side of the bakkie, one behind the other if both come from there
  h.side=(h.x-car.x)*-cos(car.r)+(h.z-car.z)*sin(car.r)<0?-1:1;h.back=crew.some(o=>o!==h&&o.on&&o.brawl?.act==='go'&&o.side===h.side)?1:0
  b.goal=door(h.side,1.45,h.back);b.pace=h.down?1.9:3.4}
+// Where a guard has to climb to, for city/climbers.js: after a player who is up on something or behind a wall, and back
+// down to the bakkie. Null where walking will do.
+function climbTo(h,act){
+ let b=h.brawl,up=h.up!==undefined&&h.up>footing(h.x,h.z)+.6
+ if(act==='go'){
+  if(!up&&(hypot(b.goal[0]-h.x,b.goal[1]-h.z)<1.6||!h.scaling&&b.t<5))return null // held up on the ground: a proper way round, too
+  return [b.goal[0],footing(...b.goal),b.goal[1]]}
+ if(!walk||CITY.glide?.flying||fight.state().out||hypot(person.x-h.x,person.z-h.z)>45)return null
+ let y=onfoot.hero.y,low=footing(person.x,person.z),p=climbers.perchOf()
+ if(p)return Object.assign([p.x,p.foot,p.z],{hold:p})
+ if(!onfoot.hero.grounded&&!p)return h.want&&(h.scaling||up)?h.want:null // in the middle of a jump
+ return y-low>1.1&&y-low<HIGH||up||h.scaling||h.stuck>2||h.shut>1.5?[person.x,y,person.z]:null}
 // A car may stand between someone and where they want to go, such as the bakkie between a guard and the player: the
 // corner to go round it by, or null. city/riders.js uses this too
 function corner(car,h,x,z){
@@ -194,6 +207,12 @@ function tend(h,dt){
  let {x,z}=me(),d=hypot(x-h.x,z-h.z)
  if(b.out)h.down=true
  if(h.rag||b.rise)return
+ if(h.scaling){ // city/climbers.js moves them. Sent home if they get no further, or are led too far away
+  let y=h.up??0,m=h.mark;if(!m||hypot(h.x-m[0],y-m[1],h.z-m[2])>1.2||h.climb?.hold){h.mark=[h.x,y,h.z];h.stuck=0}else if(!climbers.planning(h))h.stuck+=dt
+  if(d<2.5&&Math.abs(onfoot.hero.y-y)<3)vain=0
+  if(h.scaling!=='go'&&(h.stuck>9||d>6&&hypot(h.x-car.x,h.z-car.z)>FAR_OUT))send(h)
+  if(h.scaling==='go'&&h.stuck>(hidden(h.x,h.z,40)?6:40))aboard(h)
+  return}
  if(b.act==='still'){ // out of the door, or back in
   if(h.late>0){h.late-=dt;return}
   h.step_+=dt/.5;let t=ease(h.step_),k=h.in?1.45-.5*t:.95+.5*t;[h.x,h.z]=door(h.side,k,h.back)
@@ -201,20 +220,21 @@ function tend(h,dt){
   return}
  if(b.act==='leave'){send(h);return}
  if(b.act==='go'&&h.detour){if(b.t>4||!corner(car,h,x,z)||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;b.act='square';b.t=0}return}
- if(b.act==='square'&&d>3){let to=corner(car,h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
+ if(b.act==='square'&&d>3&&!climbTo(h,'square')){let to=corner(car,h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
  if(b.act==='go'){
   b.goal=door(h.side,1.45,h.back);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
   if(left<.55||left<1.6&&b.t>12){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
   else if(b.t>45||b.t>15&&hidden(h.x,h.z,40)&&hidden(car.x,car.z,40))aboard(h)
   return}
  if(d<2.5)vain=0
+ h.shut=d>1.6&&d<14&&clearPath(h.x,h.z,x,z,.2)<1?h.shut+dt:0 // a wall between them: over it, unless a way round turns up soon
  // called back when they can't get at the player, or are led too far from the bakkie
- if(d<3||d<h.near-1){h.near=Math.max(d,2.5);h.stuck=0}else h.stuck+=dt
+ if(d<3||d<h.near-1){h.near=Math.max(d,2.5);h.stuck=0}else if(!climbers.planning(h))h.stuck+=dt
  if(d>h.near+6)h.near=d // the player ran on: a new start
  if(h.stuck>9||d>6&&hypot(h.x-car.x,h.z-car.z)>FAR_OUT)send(h)}
 
 // ---------------------------------------------------------------- every frame, before anything else moves
-const level=()=>walk&&hypot(person.x-car.x,person.z-car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-gnd(person.x,person.z))<2.2
+const level=()=>walk&&!CITY.glide?.flying&&hypot(person.x-car.x,person.z-car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-footing(person.x,person.z))<(onfoot.carrier?2.2:HIGH) // near enough to get at
 function step(dt){
  forget(dt);let {x,z}=me()
  if(entered){entered=wild=false;heat=0;for(let h of crew)aboard(h)} // back out of the mall, whose people are kept apart
@@ -254,6 +274,7 @@ function step(dt){
  standFleet(car);car.level=car.matrix[13]
  car.run[2]=.6+11*night
  let d=hypot(car.x-x,car.z-z);if(d<30)nearbyCars.push(car)
+ if(phase==='out')climbers.think(crew.some(h=>h.scaling&&!h.way)?4:2.5) // now that the bakkie is among the things that stand in the way
  passing=Math.max(passing,(.24*(car.speed>0)+.76*car.speed/11)/(1+d*.075))
  dress(d)}
 // off to somewhere out of sight; the way is looked for a few corners at a time
@@ -267,7 +288,14 @@ const kit=new T.Group();kit.matrixAutoUpdate=false;kit.visible=false;kit.userDat
 const lamps_=[0,1].map(()=>new T.MeshBasicMaterial({color:0xff9a1a})),glows=[]
 const NAVY='#16356e',AMBER='#f2a81d'
 function text(g,s,x,y,size,wide,color){g.fillStyle=color;g.font=`900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,wide)}
-const decal=(w,h,paint)=>new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+// the lettering takes the dents of the bodywork under it
+const hits_={dentA:{value:new T.Vector4()},dentB:{value:new T.Vector4()},sill:{value:FLEET.bakkie.belt}}
+const decal=(w,h,paint)=>{
+ let m=new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,hits_);s.vertexShader='uniform vec4 dentA,dentB;\n'+DENTS_V+s.vertexShader
+  .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.xz+=dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB);')}
+ return m}
 // a sheet bent over the body: at(u,v) with u to the reader's right and v up
 function sheet_(at,n,m,material){
  let p=[],t=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p.push(...at(i/n,j/m));t.push(i/n,j/m);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}
@@ -291,6 +319,7 @@ function sheet_(at,n,m,material){
  S.add(kit)}
 function dress(d){
  kit.visible=d<reachOf()*.8;if(!kit.visible)return
+ for(let [i,k] of ['dentA','dentB'].entries())hits_[k].value.fromArray(car.dents?.[i]||[0,0,0,0])
  kit.matrix.fromArray(car.matrix);kit.matrixWorldNeedsUpdate=true
  let going=phase!=='leaving';for(let i of [0,1]){let t=(clock*1.7+i*.5)%1,on=going&&(t<.12||t>.2&&t<.32)?1:0;lamps_[i].color.setHex(0xff9a1a).multiplyScalar(on?5:.28);glows[i].visible=!!on;glows[i].scale.setScalar(1.1+1.5*night)}}
 
@@ -322,10 +351,11 @@ function uniform(from){
   names.push(o);batons.push(stick)}
  return {...from,lods}}
 const up=new V3(0,1,0),dirV=new V3(),tmp=new V3()
+for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,climbTo,h=>h.brawl.pace)
 crew.forEach((h,i)=>h.manner={
  bones(h){h.fists=1},
  hold(h){
-  let lift=gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
+  let lift=h.up??gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
   o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
   let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
   if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
