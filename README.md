@@ -16,6 +16,8 @@ The loading screen (`#waiting`) shows at the start, after fast travel to a place
 
 It is plain green until there are pictures. Put them in a folder `loading` and list them in `CITY.pictures` in `city/start.js`. It shows a different one each time. Use JPEG or WebP, 2560 by 1440, under about 600 KB, without any text. Keep the bottom third calm, because the logo, the name of the place and the bar go there. On phones only the middle third of the width is visible.
 
+Phones and tablets (`CITY.small`) close a page that takes much more than a gigabyte and start it again. So large lists don't stay around: `Packed` holds the buildings of Sea Point and Green Point the way the graphics card gets them, `CITY.sentOnce(attribute)` and `CITY.drawnOnce(texture)` let go of numbers and canvases once the card has them, and phones get smaller pictures, a shorter reach for the squares and always Low when graphics are on Auto. After a phone has given up while loading, the next try shows how far it got.
+
 Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
 
 ## Name and look

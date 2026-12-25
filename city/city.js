@@ -3,7 +3,7 @@
 // trees and garden walls close by. Everything is built a few milliseconds per frame and dropped once well behind.
 {
 const SIZE=500,HALF=250
-const DATA=[2700,3300],near_=()=>({low:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
+const DATA=CITY.small?[1500,1900]:[2700,3300],near_=()=>({low:CITY.small?[350,500]:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
 // The older districts keep the number lists their meshes were made from. Nothing reads them again.
 cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
 // Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
@@ -304,7 +304,7 @@ function namePlates(list){ // the post stops at the bottom edge of the board, or
 // ---------------------------------------------------------------- trees further out
 // Well before a quarter is near enough for closeOf(), its trees stand there as one simple crown on a trunk each, in one
 // mesh for the whole quarter. Close by, arrange() trades them for the real ones tree by tree, not a whole street at once.
-const WOODS=()=>({low:[900,1050],standard:[1200,1400],high:[1800,2100]})[quality]
+const WOODS=()=>({low:CITY.small?[600,750]:[900,1050],standard:[1200,1400],high:[1800,2100]})[quality]
 const sizeOf=(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x));return [h,wide||h*(.75+.3*hash(x,z))]}
 // the middle colour of the leaves on a card, to give another species its own with the same card
 const middles=new Map(),middle=g=>{

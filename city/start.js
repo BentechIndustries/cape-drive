@@ -59,6 +59,16 @@ const CITY={areas:[],land:null,
  // the one spot in a suburb that fast travel goes to
  suburb(...spot){let at=this.place(...spot);if(at)at.suburb=true}}
 
+// Phones and tablets. Their browsers close a page that takes much more than a gigabyte, and start it again.
+CITY.small=matchMedia('(pointer:coarse)').matches
+// for a texture whose canvas nobody looks at again: the canvas is let go once the graphics card has the picture
+CITY.drawnOnce=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1};return t}
+// the same for the numbers of a shape that nothing in the game reads again
+CITY.sentOnce=a=>{a.onUpload(function(){this.array=null});return a}
+// a picture at half its size on phones, where it takes a quarter of the memory
+CITY.halved=image=>{
+ if(!CITY.small)return image
+ let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
 // ---------------------------------------------------------------- loading
 // The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the
 // window's size are held back, because what they act on may not exist yet.
@@ -93,9 +103,12 @@ const CITY={areas:[],land:null,
   if(!since)own=new DOMMatrix(getComputedStyle(fill).transform).a
   since+=dt;own=Math.max(own,Math.min(.97,part*.85+.12*(1-Math.exp(-since/4))));slide(own,.3,'linear')
   if(part>=1)since=0}
- CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2)}
+ CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
+ // When a phone closes the page for taking too much memory, nothing can say so. The next try shows how far the last one got.
+ const HALT='cape-drive-stopped',reached=percent=>{if(CITY.small)try{percent===null?localStorage.removeItem(HALT):localStorage.setItem(HALT,Math.round(percent))}catch{}}
+ if(CITY.small)try{let at=localStorage.getItem(HALT);if(at)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+at}%</small>`)}catch{}
  CITY.built=new Promise(done=>CITY.finished=done) // every script has run
  CITY.playable=new Promise(done=>CITY.start=()=>{ // the first picture is there
   for(let k of held)removeEventListener(k,hold,true)
-  document.body.classList.remove('loading');journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
+  document.body.classList.remove('loading');reached(null);document.getElementById('halt9')?.remove();journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
 }
