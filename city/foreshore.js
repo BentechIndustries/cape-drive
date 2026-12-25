@@ -40,6 +40,9 @@ function lid(p,y,col,type=10,kind='shell',down=false){
  let s=store(kind,...middle(p)),k=seed()
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>p[i]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(up===down)q.reverse()
   quad(s,q.map(([x,z])=>[x,y,z]),[0,down?-1:1,0],C3(col),q,NOWIN,[type,k,0,0])}}
+// the floor and the underside of a band of wall that stands out over the storey below it: walls are drawn from the front only,
+// and without these the sky shows between the two when you look up from the pavement
+const deck=(p,y0,y1,col)=>{if(y0!==undefined)lid(p,y0,col,13,'shell',true);if(y1!==undefined)lid(p,y1,col,13)}
 // a few centimetres up or down, so that the rims of towers that touch don't lie in one plane
 function rim(p,y,h,col,accent=col){let q=turned(p),[x,z]=middle(p);parapetRing(store('shell',x,z),store('trim',x,z),q,-1,y,h+.12*hash(x*7,z),C3(col),C3(accent),.4)}
 // a storey-high mass: walls, a flat roof and a low wall round it
@@ -47,7 +50,7 @@ function mass(p,y0,y1,look,{roof=0xa9a79f,edge=.9,rimCol=look.frame,...more}={})
 const slab=(g,u0,u1,v0,v1,y,h,col,type=13,kind='trim')=>{let [x,z]=g.at((u0+u1)/2,(v0+v1)/2);block(store(kind,x,z),x,z,y,h,u1-u0,v1-v0,...F,C3(col),type,.3)}
 // upright ribs on every side longer than `least`
 function ribs(p,y0,y1,every,w,d,col,least=6,type=8){for(let e of edges(p)){if(e.l<least)continue
- let n=Math.max(1,Math.round(e.l/every));for(let i=0;i<=n;i++){let s=Math.min(e.l-w/2,Math.max(w/2,e.l*i/n)),x=e.a[0]+e.t[0]*s+e.n[0]*d/2,z=e.a[1]+e.t[1]*s+e.n[1]*d/2;block(store('shell',x,z),x,z,y0,y1-y0,w,d,...e.n,C3(col),type,.3,false)}}}
+ let n=Math.max(1,Math.round(e.l/every));for(let i=0;i<=n;i++){let s=Math.min(e.l-w/2,Math.max(w/2,e.l*i/n)),x=e.a[0]+e.t[0]*s+e.n[0]*d/2,z=e.a[1]+e.t[1]*s+e.n[1]*d/2;block(store('shell',x,z),x,z,y0,y1-y0,w,d,...e.n,C3(col),type,.3,y0>2)}}}
 // level ledges that go round the building, one every `every` metres
 function bands(p,y0,y1,every,h,out,col,type=8){for(let y=y0;y<y1+.01;y+=every)for(let e of edges(p))if(e.l>.4)block(store('shell',...e.m),e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,y,h,e.l+out*1.4,out,...e.n,C3(col),type,.3)}
 // lift rooms and machines on a roof, sized from the rectangle that fits round it
@@ -157,11 +160,11 @@ site('bowl',4109,151,g=>{let R=(...q)=>box4(g,...q);return [
   slab(g,55,57.5,-20,40,4.4,.3,0xd8d9d5);for(let v of [-10,12,34])slab(g,54.9,55.2,v-3,v+3,0,4.2,0x646a6c,6)}]]})
 
 // Convention centre parking: an open deck beside the canal
-site('bowl',3771,-170,g=>[[null,4,0xb7b2a6,p=>{let q=turned(p);walls(p,-2,1.1,plain(0xb7b2a6));walls(inset(p,2.5),1.1,2.9,plain(0x23272a));walls(p,2.9,4.1,plain(0xc4bfb2));lid(p,3.4,0x77787a);lid(p,2.9,0x77766f,13,'shell',true);ribs(p,1.1,2.9,7,.5,.4,0xb7b2a6)}]])
+site('bowl',3771,-170,g=>[[null,4,0xb7b2a6,p=>{let q=turned(p);walls(p,-2,1.1,plain(0xb7b2a6));lid(p,1.1,0x9f9b90,13);walls(inset(p,2.5),1.1,2.9,plain(0x23272a));walls(p,2.9,4.1,plain(0xc4bfb2));lid(p,3.4,0x77787a);lid(p,2.9,0x77766f,13,'shell',true);ribs(p,1.1,2.9,7,.5,.4,0xb7b2a6)}]])
 
 // Customs House: a car park deck, a tall grey slab with a lower one beside it, and a hall with an arched roof between them
 site('waterfront',4051,-131,g=>{let R=(...q)=>box4(g,...q),face=(solid=.42)=>glass(0x333c42,0x9aa19f,{w:1.7,m:.24,l:.08,solid,fh:3.5});return [
- [R(-90,104,-33,40),7.4,0xa9a69c,p=>{walls(p,-2,1,plain(0x9d998e));walls(inset(p,3),1,6,plain(0x25292b));walls(p,3.2,4.4,plain(0xb0aca0));walls(p,6.2,7.4,plain(0xb0aca0));lid(p,3.2,0x6b6a65,13,'shell',true);lid(p,6.7,0x82827f);ribs(p,1,6.4,8,.7,.7,0xb0aca0)
+ [R(-90,104,-33,40),7.4,0xa9a69c,p=>{walls(p,-2,1,plain(0x9d998e));walls(inset(p,3),1,6,plain(0x25292b));walls(p,3.2,4.4,plain(0xb0aca0));walls(p,6.2,7.4,plain(0xb0aca0));lid(p,1,0x86837b,13);deck(p,3.2,4.4,0x8b887f);deck(p,6.2,undefined,0x8b887f);lid(p,6.7,0x82827f);ribs(p,1,6.4,8,.7,.7,0xb0aca0)
   for(let u=-80;u<100;u+=9)if(u<-30||u>62)for(let v of [-22,-4,14,30])if(hash(u,v)<.45){let [x,z]=g.at(u,v);box([0xd8d9d6,0x3a3f45,0x7f2d26,0x9fa5a9][Math.floor(hash(v,u)*4)],x,7.45,z,1.75,1.4,4.3,0,Math.atan2(F[0],F[1]))}}],
  [R(-26,-9,-26,34),63,0x9aa09f,p=>{walls(p,6.6,60,face());lid(p,60,0x9c9d98);rim(p,60,1.2,0x9aa19f);for(let v of [-26,33.2])slab(g,-26.6,-8.4,v-.4,v+1.2,6.6,54.4,0xa7a9a4,8,'shell');slab(g,-24,-11,-8,16,60,4,0x9ba19f,21,'shell')}],
  [R(36,54,-6,38),46,0xa3a6a2,p=>{walls(p,6.6,43,face(.38));lid(p,43,0x8d8a80);rim(p,43,1.1,0x9aa19f);slab(g,40,50,8,24,43,3,0xa7a9a4,21,'shell')}],
@@ -394,7 +397,7 @@ style(3797,44,()=>({h:86,look:glass(0x3a4349,0xb5bab9,{w:2.2,m:.08,l:.06,solid:.
 style(3659,90,()=>({h:21,look:windows(0xe6e4dc,{type:3,w:6,share:.95,sill:1,head:2.6,fh:3.5}),foot:4.4,curved:true,roof:0xd8d6cd,rimCol:0xeeece5,plantK:.36,draw(p,g){drum(g,24,45,6,0,29,windows(0xe3e1d9,{w:3,share:.3,fh:3.5}),{n:20,roof:0xc9cac6});let [x,z]=g.at(24,45);for(let r of [3,5.4,7.4])for(let i=0;i<20;i++){let a=i*Math.PI/10,b=a+Math.PI/10;beam(0xe9eae6,x+r*Math.cos(a),30.4+r*.12,z+r*Math.sin(a),x+r*Math.cos(b),30.4+r*.12,z+r*Math.sin(b),.18)}for(let i=0;i<10;i++){let a=i*Math.PI/5;beam(0xe9eae6,x,29.6,z,x+7.4*Math.cos(a),31.3,z+7.4*Math.sin(a),.16)}}}))
 style(3541,128,()=>({h:30,look:windows(0xe9e7e0,{type:3,w:6,share:.96,sill:.95,head:2.6,fh:3.5}),foot:4.4,curved:true,roof:0xdddcd5,rimCol:0xf0efe9,ledge:{every:3.5,h:.3,out:.3,col:0xf0efe9},plantK:.3}))
 // Portside: car park below, then two joined slabs of blue-green glass
-site('bowl',3437,84,g=>[[null,30,0x9aa7a6,p=>{walls(p,-2,5,SHOP(0x8f999a,5));for(let k=0;k<7;k++){walls(p,5+k*3.4,6.3+k*3.4,plain(0xb3bab9));walls(inset(p,.5),6.3+k*3.4,8.4+k*3.4,glass(0x33464a,0x9aa7a6,{w:1,m:.18,fh:2.1}))}walls(p,28.8,30,plain(0xb3bab9));lid(p,29.2,0x9da09c)}],
+site('bowl',3437,84,g=>[[null,30,0x9aa7a6,p=>{walls(p,-2,5,SHOP(0x8f999a,5));for(let k=0;k<7;k++){walls(p,5+k*3.4,6.3+k*3.4,plain(0xb3bab9));deck(p,k?5+k*3.4:undefined,6.3+k*3.4,0x8f9695);walls(inset(p,.5),6.3+k*3.4,8.4+k*3.4,glass(0x33464a,0x9aa7a6,{w:1,m:.18,fh:2.1}))}walls(p,28.8,30,plain(0xb3bab9));deck(p,28.8,undefined,0x8f9695);lid(p,29.2,0x9da09c)}],
  ...[[-1,132,0],[1,139,1]].map(([s,h,i])=>[(()=>{let q=PORTSIDE,r=snug(q),n=[r.dz,-r.dx],long=r.w>r.d,a=long?[r.dx,r.dz]:n,b=long?n:[r.dx,r.dz],L=Math.max(r.w,r.d)*.36,W=Math.min(r.w,r.d)*.21,c=[r.x+b[0]*W*s*1.02+a[0]*L*.1*s,r.z+b[1]*W*s*1.02+a[1]*L*.1*s];return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([k,m])=>[c[0]+a[0]*L*k+b[0]*W*m,c[1]+a[1]*L*k+b[1]*W*m])})(),h,0x4d7680,p=>{mass(p,29.2,h,glass(i?0x3c6b76:0x46727f,0x86a3a8,{w:1.5,m:.035,l:.05,solid:.16,fh:3.75}),{roof:0xb9c0c0,edge:2.2,rimCol:0x86a3a8});ribs(p,29.2,h+2.2,60,.8,.4,0xcfd8d8);plant(p,h+.1,.6,4)}])])
 style(3391,169,()=>({h:117,look:windows(0xd9d9d4,{type:2,w:3.3,share:.7,sill:.3,head:2.5,fh:3.1}),foot:12,base:glass(0x343c40,0xa9adab,{w:3,m:.3,solid:.3,fh:4}),ledge:{every:3.1,h:.26,out:.9,col:0xe6e6e1},roof:0xb9bcba,plantK:.5,plantH:6}))
 
@@ -426,7 +429,7 @@ for(let [x,z,h,look] of [
  [3647,374,44,windows(0xd6cdbb,{w:2.5,share:.6,fh:3.2})],[3660,390,44,windows(0xc9c0ae,{w:2.5,share:.6,fh:3.2})],[3601,60,29,windows(0xe6dfcf,{w:3,share:.55,fh:3.1})],[3344,211,64,glass(0x33434c,0xb9c0c1,{w:1.6,m:.05,solid:.3,fh:3.5})],[3422,403,47,glass(0x37342f,0xb49d80,{w:2,m:.24,solid:.4,fh:3.4})],[3457,416,34,windows(0xd8cfbf,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],[3442,200,50,glass(0x3b464c,0xcfd2cf,{w:1.8,m:.08,solid:.36,fh:3.4})]
  ])style(x,z,()=>({h,look,base:SHOP()}))
 // car parks: open storeys with low walls
-const decked=(p,h)=>{let n=Math.max(1,Math.round((h-1)/3));walls(p,-2,1.1,plain(0xb9b4a8));for(let k=0;k<n;k++){walls(inset(p,.9),1.1+k*3,3.1+k*3,plain(0x23272a));walls(p,3+k*3,4.1+k*3,plain(0xc1bcb0))}lid(p,n*3+.3,0x7b7b78);ribs(p,0,n*3,8,.6,.35,0xb5b0a4)}
+const decked=(p,h)=>{let n=Math.max(1,Math.round((h-1)/3));walls(p,-2,1.1,plain(0xb9b4a8));for(let k=0;k<n;k++){walls(inset(p,.9),1.1+k*3,3.1+k*3,plain(0x23272a));walls(p,3+k*3,4.1+k*3,plain(0xc1bcb0));deck(p,3+k*3,k<n-1?4.1+k*3:undefined,0x9b978c)}lid(p,1.1,0x9b978c,13);lid(p,n*3+.3,0x7b7b78);ribs(p,0,n*3,8,.6,.35,0xb5b0a4)}
 for(let [x,z,h] of [[4384,555,16],[3778,174,19],[3510,505,13],[3582,187,16]])LOOKS.push([x,z,()=>({h,paint:0xb9b4a8,only:p=>decked(p,h)})])
 
 // ---------------------------------------------------------------- the open spaces
