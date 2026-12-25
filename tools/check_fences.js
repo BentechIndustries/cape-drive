@@ -132,7 +132,7 @@ function prepare(){
   const floorAt=(x,z,y)=>(tops.get(name(floor(x/CELL),floor(z/CELL)))||[]).some(q=>Math.max(...q.map(p=>p[2]))>y-.25&&Math.min(...q.map(p=>p[2]))<y+.3&&inside(x,z,q))
   for(const s of list){if(s.solid||s.low!==undefined||s.house||s.tall||s.L<1||!s.leaf&&!(s.bar&&size.get(s.g)>=2.4)||!mine(s)||home((s.x+s.u)/2,(s.z+s.v)/2)||LEAVE.some(k=>k.test(s.from)))continue
    const n=Math.max(2,Math.ceil(s.L/.5));let hang=0,deep=0,sunk=0,worst=null
-   for(let i=0;i<=n;i++){const t=i/n,x=s.x+(s.u-s.x)*t,z=s.z+(s.v-s.z)*t,g=gnd(x,z),y0=s.a0+(s.b0-s.a0)*t,y1=s.a1+(s.b1-s.a1)*t
+   for(let i=0;i<=n;i++){const t=Math.max(.03,Math.min(.97,i/n)),x=s.x+(s.u-s.x)*t,z=s.z+(s.v-s.z)*t,g=gnd(x,z),y0=s.a0+(s.b0-s.a0)*t,y1=s.a1+(s.b1-s.a1)*t
     if(y0-g>.14&&!floorAt(x-s.n[0]*.03,z-s.n[1]*.03,y0)&&!round(x,z,.6).some(o=>{if(o===s||o.solid)return false;const k=reach(o,x,z)[1],l=o.la+(o.lb-o.la)*k,h=o.ha+(o.hb-o.ha)*k;return l<.14&&h>y0-g-.15})){hang+=s.L/n;if(y0-g>deep){deep=y0-g;worst=[x,z]}}
     if(y1-g<.2&&!s.leaf)sunk+=s.L/n;}
    if(s.g===undefined){s.g=++groups;size.set(s.g,s.L)}
