@@ -65,7 +65,7 @@ const CITY={areas:[],land:null,
  // The areas of the island join the drivable land: the edge goes round theirs too. Both lines are followed the same way
  // round, and wherever they cross, the edge goes on along the other one.
  growEdge(){
-  let e=this.land.edge,left=this.grounds.map(a=>a.edge),area=p=>p.reduce((s,q,i)=>{let o=p[(i||p.length)-1];return s+o[0]*q[1]-q[0]*o[1]},0)
+  let e=this.land.edge,left=this.grounds.flatMap(a=>[a.edge,...a.more||[]]),area=p=>p.reduce((s,q,i)=>{let o=p[(i||p.length)-1];return s+o[0]*q[1]-q[0]*o[1]},0)
   for(let again=true;again;){again=false
    for(let ring of left){
     let p=(area(ring)>0)===(area(e)>0)?ring:[...ring].reverse(),n=e.length,m=p.length,on=new Map,to=new Map,box=[1e9,1e9,-1e9,-1e9]
