@@ -231,9 +231,12 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
 // the garden walls of a square, joined up with those of its neighbours, and shared out among its quarters
 function* wallsOf(sq){
- let near=[],edge=HALF+20;for(let o of squares.values())if(o.data?.walls&&Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
- sq.walls=[[],[],[],[]]
- for(let w of yield* CITY.joinWalls(near)){let x=(w.a[0]+w.b[0])/2,z=(w.a[1]+w.b[1])/2;if(x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF)sq.walls[(x>=sq.x?1:0)+(z>=sq.z?2:0)].push(w)}}
+ let near=[],edge=HALF+45;for(let o of squares.values())if(o.data?.walls&&Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
+ let walls=[[],[],[],[]]
+ let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF)
+ sq.gateway=CITY.gateways(gates)
+ for(let w of runs)walls[((w.a[0]+w.b[0])/2>=sq.x?1:0)+((w.a[1]+w.b[1])/2>=sq.z?2:0)].push(w)
+ sq.walls=walls}
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
@@ -255,11 +258,11 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
- if(!q.sq.walls)yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=CITY.gateways(q.sq.walls.flat())
+ if(!q.sq.walls)yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(t.trees?.filter(r=>!gateway(r[0],r[1],.3)),12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
@@ -268,7 +271,7 @@ function* closeOf(q){
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o)});yield
- work(()=>{for(let [x,z,k,c] of plants.splice(0))if(!gateway(x,z,k*.6))shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)});yield
+ work(()=>{for(let [x,z,k,c] of plants.splice(0))if(!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o)group.add(o)}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;attribute(g,'position',new Float32Array(paint.v),3);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);g.boundingSphere=mid;let o=new T.Mesh(g,paintMat);o.receiveShadow=true;group.add(o)}
@@ -338,6 +341,15 @@ CITY.buildingsNear=(x,z,r)=>{
  let out=[]
  for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.area])
  return out}
+// the garden walls that stand round a place, and what grows there (tools/check_walls.js)
+CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
+CITY.plantsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.grown||[]).filter(p=>hypot(p[0]-x,p[1]-z)<r)
+// does a garden wall stand within d of a house front? Then there is no room for a stoep
+CITY.wallBefore=(x,z,nx,nz,l,d)=>{
+ for(let s of squares.values())if(s.data?.walls&&Math.abs(x-s.x)<HALF+4&&Math.abs(z-s.z)<HALF+4)for(let w of s.data.walls){
+  let p=w[0]-x,q=w[1]-z;if(Math.abs(p)>30||Math.abs(q)>30)continue
+  let out=p*nx+q*nz;if(out>-.3&&out<d+.3&&Math.abs(p*nz-q*nx)<l/2+1.2)return true}
+ return false}
 CITY.hurry=()=>{urgent=3;think=0}
 // true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
 CITY.ready=(x,z)=>{

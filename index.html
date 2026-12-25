@@ -1225,6 +1225,8 @@ function shopSign(x,y,z,w,h,nx,nz,k){
 
 </script><script>CITY.loaded(25)
 const shopfronts=[] // x, z and number of shops, for working out how busy a street is
+// no stoep where a garden wall will stand. Sea Point's walls are laid out after its houses, 3.1 m from the road; city/city.js looks its own up
+CITY.wallBefore=(x,z,nx,nz,l,d)=>[-.4,0,.4].some(t=>{let X=x+t*l*nz,Z=z-t*l*nx;return roadAt(X,Z)[0]>3.2&&roadAt(X+nx*d,Z+nz*d)[0]<3.3})
 let blocks=[],yardPlants=[],built={recorded:0,guessed:0}
 function canopyRoof(p,area){ // forecourts and shelters: a slab on posts, open underneath
  let q=snug(p),y=gnd(q.x,q.z),h=area>60?4.6:2.6,s=store('trim',q.x,q.z)
@@ -1458,7 +1460,7 @@ function raise(item){ // one building, from its row in the table
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
-   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d){
+   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
  }
@@ -2166,8 +2168,8 @@ const tight=[];
     if(hash(X,Z)<.12)yardPlants.push([X-nx*.7,Z-nz*.7,1.5+hash(Z,X),hash(X+Z)])
     stretches.push([X,Z,r,side,k])}})})
  let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
- for(let w of step.value)CITY.drawWall(w)
- let open=CITY.gateways(step.value);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
+ for(let w of step.value.runs)CITY.drawWall(w)
+ let open=CITY.gateways(step.value.gates,step.value.runs);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
 }
 </script><script>CITY.loaded(47)
 for(let {kind,p,n,c,a,b,t,i} of cells.values()){
