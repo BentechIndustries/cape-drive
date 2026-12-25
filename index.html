@@ -5166,7 +5166,7 @@ function wearBody(){
 function drawHands(dt){
  if(!folk.ready)return
  if(!body.parts)buildBody()
- let show=walk&&!intro&&!CITY.glide?.away,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
+ let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
  for(let o of hands)for(let m of [o.hand,o.fore])m.scale.setScalar(show?1:1e-3)
  body.root.scale.setScalar(show?1:1e-3)
  // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
