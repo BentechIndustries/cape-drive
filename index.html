@@ -3885,6 +3885,10 @@ function visit(id,pin){
  if(id==='lion'){
   let at=kerbside(915,2290);if(at){pos.set(at.x,0,at.z);a=at.r}
   person.set(911,0,2321);car.rotation.y=travel=followYaw=a;yaw=.88;pitch=.14;walk=true;view=0;clearStart()}
+ let launch=CITY.glide?.start(id)
+ if(launch){
+  let at=kerbside(...launch.car);if(at){pos.set(at.x,0,at.z);a=at.r}
+  person.set(launch.x,0,launch.z);car.rotation.y=travel=followYaw=a;yaw=launch.yaw;pitch=0;walk=true;view=0;clearStart()}
  setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
@@ -3922,7 +3926,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-buttonFace(exitCar,walk?'car':'exit',walk?'Return to parked Golf GTI':'Leave Golf (E)',walk?'Drive':'Walk')}
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?'Fly':walk?'Drive':'Walk')}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
@@ -3992,6 +3996,7 @@ restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
+if(CITY.glide?.key(returnToGolf))return
 if(returnToGolf)mall?.leave();else if(mall?.use())return
 if(walk&&!returnToGolf&&!canEnter())return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
@@ -4014,7 +4019,7 @@ if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.h
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
-if(k=='c'&&!walk)view=(view+1)%3
+if(k=='c'){if(walk)CITY.glide?.view();else view=(view+1)%3}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e')enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
@@ -4399,6 +4404,7 @@ const edgeOfMap=[]
 let clearX=NaN,clearZ=NaN
 function offMap(x,z,r=.3){
  if(mall?.on)return !mall.inside(x,z)
+ if(CITY.landing?.(x,z))return false
  if(r<=1&&(x-clearX)**2+(z-clearZ)**2<1)return false
  if(!inside(x,z,bounds)||pools.some(p=>inside(x,z,p)))return true
  let clear=true
@@ -4542,6 +4548,7 @@ function recoverFooting(){
  }else restart()
 }
 function boundedStep(dt,up,down,jump){
+ if(CITY.glide?.step(dt,up,down,jump))return // under a paraglider, city/paragliding.js
  if(offMap(person.x,person.z)){recoverFooting();return}
  onFoot(dt,up,down,jump)
  if(offMap(person.x,person.z)){recoverFooting();return}
@@ -4821,7 +4828,7 @@ const ANKLE=.093,BALL=.115 // of the sole below and ahead of the ankle
 const across=hv(),ahead=hv(),upright=hv(),bodyQ=new T.Quaternion()
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?'glide':h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
  if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
  let mix=(...p)=>{let o=hv();for(let i=0;i<p.length;i+=2)o.addScaledVector(p[i],p[i+1]);return o}
@@ -4838,6 +4845,7 @@ function poseBody(dt){
  let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
  if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
  if(mode==='climb')lean=.16;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='glide')lean=-.42 // sitting back in the harness
  if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.115)/long,.1,.95))
  if(mode==='air'&&h.skid)lean=-.62 // leaning back into the slide to come
  if(mode==='tuck'){lean=-.42;long*=.8}
@@ -4871,6 +4879,7 @@ function poseBody(dt){
    let g=Math.max(footing(at.x,at.z),floorAt(at.x,at.z,floor+.3));at.y=Math.max(at.y,g+sole(tip))
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
+  if(mode==='glide'){at=mix(hips,1,F,.60,R,s*.12,U,-.34-.02*sin(now*1.7+n));faceTo(turn,mix(F,1,U,.35),mix(U,1,F,-.35));knee=mix(U,1,F,.4,R,s*.15)}
   if(mode==='slide'){
    let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.07:.065)+.006*sin(now*37+n)
    faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
@@ -4942,7 +4951,7 @@ function wearBody(){
 function drawHands(dt){
  if(!folk.ready)return
  if(!body.parts)buildBody()
- let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
+ let show=walk&&!intro&&!CITY.glide?.away,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
  for(let o of hands)for(let m of [o.hand,o.fore])m.scale.setScalar(show?1:1e-3)
  body.root.scale.setScalar(show?1:1e-3)
  // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
@@ -4967,6 +4976,7 @@ function drawHands(dt){
   // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
   let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
   if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a kick, a dodge, a throw
+  if(CITY.glide)[x,y,z,curl,bind]=CITY.glide.arm(o.i,[x,y,z,curl,bind],F,N) // on the brake handles
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
   if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
@@ -5011,12 +5021,13 @@ function drawHands(dt){
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}
 function footCamera(x,z){
+ if(CITY.glide?.camera(x,z))return
  let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
  let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
+return{hero,movers,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
@@ -5148,7 +5159,7 @@ function draw(){
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -5165,11 +5176,11 @@ let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))
 passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.min(1,dt*6)
-speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
+let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,vz)*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -5766,6 +5777,7 @@ addEventListener('load',async()=>{
 <script src="city/harbour.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/combat.js"></script>
+<script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/mall.js"></script>
