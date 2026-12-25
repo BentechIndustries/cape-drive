@@ -87,6 +87,20 @@ function untangle(B){
   o.b.podium=h.b}
  for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
  return B.filter(b=>!gone.has(b))}
+// Is there tar, paving, a path or water within `m` metres? Shrubs and stones stay off it. The surfaces are the layers of
+// `data.ground`: 6 is sand, and 7, 8 and 12 are grass. A square's triangles are sorted into cells the first time it is asked.
+const SOFT=new Set([6,7,8,12]),PAVED=10,paved=new WeakMap
+function pavedCells({ground}){
+ let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){
+  let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]),[a,b,c,d,e,f]=t
+  for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}})
+ return cells}
+const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
+function pavedIn(data,x,z,m){
+ let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data))
+ for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>onTriangle(X,Z,t)))return true}
+ return false}
+CITY.paved=(x,z,m=1)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m)})
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
@@ -94,7 +108,8 @@ CITY.tile=(area,i,j,data)=>{
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
- sq.data=data;sq.state='ready'
+ if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
+ sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF
@@ -105,7 +120,7 @@ CITY.tile=(area,i,j,data)=>{
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b);addHouse(b[2],b)}
  data.marks=laneLines(data.marks||[])
- for(let kind of ['lamps','cars','trees','marks','signs','signals','things','local','woods'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','cars','trees','marks','signs','signals','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -128,7 +143,7 @@ function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
@@ -276,7 +291,7 @@ function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic 
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
- shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
+ shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);treeFoot(x,z,t/2,[[x,0,z,t*.57],[x,h*.6,z,t*.36]])
  // Match the wider olive and taller plane silhouettes even in distant gardens.
  let low=h<8
  shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
@@ -404,6 +419,7 @@ function* closeOf(q){
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
+   if(kind==='bus_stop'&&CITY.buses.isStop(x,z))return
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}
@@ -434,6 +450,7 @@ function* closeOf(q){
    let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
    if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
+ for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
  q.lights=glow;lights9.push(...glow)
  group.userData.solid=false;q.close=group;S.add(group)}
 
