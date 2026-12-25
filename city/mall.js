@@ -207,7 +207,7 @@ function shop(o,side,level,a,b,name,depth){
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
  band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
  let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<2,fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7
- band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.03,y+3.15,.62,side,w-.8,dark?0xffffff:0x1c1e20,dark?1.35:1)
+ band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,dark?0xffffff:0x1c1e20,dark?1.35:1)
  if(d<=2.4||hit()){ // no room behind: a lit window with goods in it
   band(y,y+2.8,0x2b2d30,.95);for(let s=a+.6;s<b-1.3;s+=1.3){quad('glow',[P3(f,s,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+2.6),P3(f,s,t-side*.02,y+2.6)],[0xf0e4ca,0xe4d6bd,0xefe9dd][Math.floor(hash(s,a)*3)],.72,null,false);if(hash(s,7)<.6)dummyFigure(P3(f,s+.55,t-side*.03,y+.3),look.goods[Math.floor(hash(s,b)*4)])}return}
  rooms[level].push(corners(f,a,b,Math.min(t,t+side*d),Math.max(t,t+side*d)))
@@ -277,7 +277,7 @@ function nave(o){
   let wall=(a,b,y0,y1,kind,c,k,off=0)=>quad(kind,[P(a,m*(h-off),y0),P(b,m*(h-off),y0),P(b,m*(h-off),y1),P(a,m*(h-off),y1)],c,k,[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]])
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay,s=(a+b)/2,r=Math.min(1.75,(eave-HEAD-.75));wall(a,b,HEAD,eave,'brick',0xffffff,[.84,.84,.98,.98]);lunette(null,(u,y)=>P(u,m*(h-.07),y),s,HEAD+.85,r)
    box('paint',f,a-.22,a+.22,Math.min(m*h,m*(h-.8)),Math.max(m*h,m*(h-.8)),HEAD+.1,HEAD+.55,0xf6f3ec)}
-  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.35,HEAD+.45,0xf8f5ee,{hard:true})
+  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.04,HEAD+.45,0xf8f5ee,{hard:true})
   // boarded slope, then glass up to the ridge
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay;quad('board',[P(a,m*h,eave),P(b,m*h,eave),P(b,m*gap,slope(gap)),P(a,m*gap,slope(gap))],0xffffff,[.80,.80,.97,.97],[[a/2,0],[b/2,0],[b/2,2],[a/2,2]],false)
    quad('day',[P(a,m*gap,slope(gap)),P(b,m*gap,slope(gap)),P(b,0,ridge),P(a,0,ridge)],0xffffff,1,[[a/9,0],[b/9,0],[b/9,.4],[a/9,.4]],false)
@@ -329,7 +329,7 @@ function rotunda(){
   if(i%2)quad('day',[P(i+.15,r-.05,HEAD+.8),P(i+.85,r-.05,HEAD+.8),P(i+.85,r-.05,HEAD+2),P(i+.15,r-.05,HEAD+2)],0xffffff,1,[[0,0],[.1,0],[.1,.1],[0,.1]],false)
   for(let j=0;j<4;j++){let a=j/4*PI/2,b=(j+1)/4*PI/2,R=q=>r*cos(q),Y=q=>HEAD+2.6+3.6*sin(q);quad('paint',[P(i,R(a),Y(a)),P(i+1,R(a),Y(a)),P(i+1,R(b),Y(b)),P(i,R(b),Y(b))],0xfbf9f4,.86+.1*j/3,null,false)}}
  for(let i=0;i<n;i+=4){let q=P(i,hole+.1,0);drum('paint',q[0],q[2],0,HEAD,.17,0xf4f1ea,1,10,.17,true)}
- for(let level of [0,1])for(let i=2;i<n;i+=8){if(open(i,level))continue;let a=(i+.5)/n*2*PI,f=frame(x+r*cos(a),z+r*sin(a),-sin(a),cos(a));lettering(level?['Shimansky','BOSS'][i>>3&1]:['Caroline Fine Flowers','Skins'][i>>3&1],f,0,.12,level*UP+3.1,.6,-1)}}
+ for(let level of [0,1])for(let i=2;i<n;i+=8){if(open(i,level))continue;let a=(i+.5)/n*2*PI,f=frame(x+r*cos(a),z+r*sin(a),-sin(a),cos(a));let y=level*UP+3.1;box('paint',f,-1.9,1.9,.1,.42,y-.36,y+.36,0x1d1916);lettering(level?['Shimansky','BOSS'][i>>3&1]:['Caroline Fine Flowers','Skins'][i>>3&1],f,0,.45,y,.6,-1,3.6)}}
 
 // ---------------------------------------------------------------- what stands about
 function kiosk(o,s,name){
@@ -394,11 +394,13 @@ function build(){
  for(let q of TABLES)table(...q)
  // ---- meshes
  let basic=(map,o={})=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:map||null,...o})
- mats={paint:basic(),tile:basic(tiles()),star:basic(stars()),border:basic(border()),carpet:basic(carpet()),brick:basic(bricks()),board:basic(boards()),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25})}
+ mats={paint:basic(),tile:basic(tiles()),star:basic(stars()),border:basic(border()),carpet:basic(carpet()),brick:basic(bricks()),board:basic(boards()),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
  for(let k in bins){let b=bins[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;scene.add(m);delete bins[k]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
- let g=new T.BoxGeometry(1,.2,.4);stepMesh=new T.InstancedMesh(g,new T.MeshLambertMaterial({color:0x4a4f54}),stepsOf.length*34);stepMesh.frustumCulled=false;scene.add(stepMesh);moveSteps(0)
+ let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
+ g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+ stepMesh=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),stepsOf.length*34);stepMesh.frustumCulled=false;scene.add(stepMesh);moveSteps(0)
  store=onfoot.solids.make();onfoot.solids.within(store,()=>{for(let [a,b,c,d] of solidQuads){onfoot.solids.add(...a,...b,...c);onfoot.solids.add(...a,...c,...d)}});solidQuads=[]
  crowd()}
 let phase=0
@@ -411,16 +413,30 @@ function moveSteps(dt){
 function crowd(){
  let walk_=(f,s0,s1,t,y,n)=>{let l=Math.abs(s1-s0),path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+(s1-s0)*i/l,t));for(let i=0;i<n;i++)person_(path,Math.floor(rand()*(path.length-1)),y)}
  let person_=(path,leg,y)=>{let [x,z]=path[leg],h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,q:Array.from({length:15},()=>new V())}
-  h.idle=rand()<.12;dressWalker(h);shoppers.push(h)}
- for(let t of [-4.6,-3.9,3.9,4.7])walk_(FA,3,A.s1-4,t,0,7);for(let t of [-5.4,-4.5,4.6,5.5])walk_(FA,3,A.s1-4,t,UP,3)
- for(let t of [-3.6,3.6])walk_(FB,B.s0+1,B.s1+6,t,0,6);for(let t of [-3.7,3.7])walk_(FB,B.s0+1,B.s1+2,t,UP,3)
- for(let t of [-3.9,3.9])walk_(FC,4,C2.s1,t,0,8);for(let t of [-4,4])walk_(FC,4,56,t,UP,3);for(let t of [-3.9,3.9])walk_(FC,93,C2.s1,t,UP,3)
- for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1+3,t,0,6);for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1-2,t,UP,3)
- for(let t of [-1.8,1.6])walk_(FE,E_.s0+1,E_.s1-1,t,UP,5)
- {let f=frame(...FD.at(84.6,0),-FD.dz,FD.dx);walk_(f,-57,28,0,0,8)}
+  h.idle=rand()<.12;dressWalker(h);shoppers.push(h);return h}
+ for(let t of [-4.6,-3.9,3.9,4.7])walk_(FA,3,A.s1-4,t,0,11);for(let t of [-5.4,-4.5,4.6,5.5])walk_(FA,3,A.s1-4,t,UP,6)
+ for(let t of [-3.6,3.6])walk_(FB,B.s0+1,B.s1+6,t,0,12);for(let t of [-3.7,3.7])walk_(FB,B.s0+1,B.s1+2,t,UP,6)
+ for(let t of [-3.9,3.9])walk_(FC,4,C2.s1,t,0,16);for(let t of [-4,4])walk_(FC,4,56,t,UP,6);for(let t of [-3.9,3.9])walk_(FC,93,C2.s1,t,UP,6)
+ for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1+3,t,0,11);for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1-2,t,UP,6)
+ for(let t of [-1.8,1.6])walk_(FE,E_.s0+1,E_.s1-1,t,UP,9)
+ {let f=frame(...FD.at(84.6,0),-FD.dz,FD.dx);walk_(f,-57,28,0,0,12)}
  for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
+ for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,0);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
  for(let h of shoppers)h.rank=rand()}
+// Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
+const PAST=1.9,LANE=.58
+function rideOn(h,dt){
+ let {e}=h.ride,run=e.l+2*PAST,loop=2*(run+2*LANE),q=h.ride.p*loop,back=q>run+2*LANE,w=back?q-run-2*LANE:q,u=Math.min(w,run)-PAST,on=u>0&&u<e.l
+ let across_=Math.max(0,w-run),side=(back?-1:1)*(LANE-across_),along=back?e.l-u:u
+ let [x,z]=e.f.at(e.foot+e.dir*along,e.t+(side-LANE)*e.dir)
+ let ahead_=people.some(o=>o.ride?.e===e&&o!==h&&((o.ride.p-h.ride.p+1)%1)*loop<.75)||hypot(x-person.x,z-person.z)<1.1&&Math.abs(h.up-onfoot.hero.y)<1.5&&!on
+ if(!ahead_)h.ride.p=(h.ride.p+dt*(on?.55:1)/loop)%1
+ h.idle=on;h.speed=1;h.up=e.rise(clamp(along,0,e.l))+(on?.02:0)
+ if(!ahead_||h.r===undefined)h.r=Math.atan2(x-h.x,z-h.z)||h.r
+ h.x=h.homeX=x;h.z=h.homeZ=z}
+
 // share of the shoppers about at an hour; the shops keep to nine in the morning till nine at night
+const MOST_DRAWN=140
 const busy=()=>hour<8?.04:hour<11?.04+.76*(hour-8)/3:hour<18?1:hour<21.5?1-.8*(hour-18)/3.5:.08
 
 // ---------------------------------------------------------------- going in and out
@@ -481,11 +497,13 @@ mall={
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt)}
    CITY.combat?.step(dt);moveSteps(dt);crowdBegin()
    let share=busy(),player=person
-   for(let h of people){
+   // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
+   let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
+   let about=people.filter(h=>h.rank<=share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
+   for(let [,h] of about){
     if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
-    if(h.rank>share&&!h.rag||hypot(h.x-person.x,h.z-person.z)>95)continue
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
-    else{if(h.rest||h.idle||h.hit)h.step+=dt;else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
+    else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
