@@ -462,7 +462,7 @@ function deckOver(x,z,up){
 function fitsUnder(x,z,h,r=0){
  for(let [a,b] of r?[[0,0],[r,0],[-r,0],[0,r],[0,-r]]:[[0,0]]){let X=x+a,Z=z+b
   for(let s of deckCells?.at(X,Z)||[]){let t=along(s,X,Z);if(t!==t)continue
-   let g=gnd(X,Z),y=deckTop(s,clamp(t,0,1),X,Z);if(y-g>.12&&(s.fill||y-.8<gnd(x,z)+h))return false}}
+   if(s.fill||deckTop(s,clamp(t,0,1),X,Z)-.8<gnd(x,z)+h)return false}}
  return true}
 const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z);return d&&d.y>g?d.y:g}
 let seaMask
