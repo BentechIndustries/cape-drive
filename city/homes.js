@@ -49,7 +49,15 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.cars=(data.cars||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>b.paved.some(p=>p[1]-p[0]>2&&Math.min(Math.abs(p[2]),Math.abs(p[3]))<4&&(p[2]+p[3])*o>0&&Math.abs(o)<7&&d>p[0]-2.6&&d<p[1]+2.6))) // nobody parks across a drive
  let left=data.cars.map(r=>blocks.map(({b,K})=>[b,...K.back(r[0],r[1])]).filter(([b,d,o])=>d>0&&d<b.length&&o<0&&o>-7))
  data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>o>0&&o<7&&left.some(l=>l.some(q=>q[0]===b&&Math.abs(q[1]-d)<7)))) // or opposite another car, where nobody could pass
- data.trees=(data.trees||[]).filter(r=>!find(r[0],r[1],(d,o,b,K)=>b.zones.some(z=>d>z[0]&&d<z[1]&&(z[2]+z[3])*o>0&&Math.abs(o)<Math.min(Math.abs(z[2]),Math.abs(z[3]))+3.2)||b.zones.some(q=>K.inRect(d,o,q,1))&&!K.clearOf(d,o,.6)||b.pools.some(p=>K.inRect(d,o,p,1.2)))&&!blocks.some(k=>k.inside(r[0],r[1],2.4)))
+ // The trees along the street are ours. Those in the gardens stay, and one that would stand in a house, a drive or a pool
+ // moves to the nearest place that is free, so that a leafy suburb stays as leafy as it is.
+ let street=(x,z)=>find(x,z,(d,o,b)=>b.zones.some(z=>d>z[0]&&d<z[1]&&(z[2]+z[3])*o>0&&Math.abs(o)<Math.min(Math.abs(z[2]),Math.abs(z[3]))+3.2))
+ let taken=(x,z)=>find(x,z,(d,o,b,K)=>b.zones.some(q=>K.inRect(d,o,q,1))&&!K.clearOf(d,o,.6)||b.pools.some(p=>K.inRect(d,o,p,1.2)))||blocks.some(k=>k.inside(x,z,1.6))
+ data.trees=(data.trees||[]).flatMap(r=>{
+  if(street(r[0],r[1]))return []
+  if(!taken(r[0],r[1]))return [r]
+  for(let far=1;far<=7;far++)for(let n=0;n<12;n++){let a=n*Math.PI/6+r[0],x=r[0]+far*Math.cos(a),z=r[1]+far*Math.sin(a);if(zone(x,z)&&!street(x,z)&&!taken(x,z)&&!houseAt(x,z))return [[x,z,...r.slice(2)]]}
+  return []})
  data.local=[...(data.local||[]),...blocks.flatMap(k=>k.parts).filter(r=>mine(r[0],r[1]))]})
 
 // for tools/check_walls.js: one entry for each block

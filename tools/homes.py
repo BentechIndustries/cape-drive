@@ -84,6 +84,9 @@ GATES = [('solid', 13), ('slats', 21), ('planks', 6), ('bars', 17)]
 GATECOL = {13: [0xd8d6cf, 0x4b5258, 0xeceae4], 21: [0x6b5a48, 0x41474d, 0x5b3a2c, 0xaaa294], 6: [0xe8e6df, 0x4a5560, 0x6b5a48], 17: [0x23282a, 0x23282a, 0xe4e2da]}
 
 
+GREEN = ('ivy', 'hedge', 'topped', 'green bars', 'green', 'balls')  # what grows among the edges and the verges
+
+
 def load(area):
     s = open(f'{CITY}/{area}.js').read()
     roads = json.JSONDecoder().raw_decode(s[s.index('{'):])[0]['R']
@@ -253,6 +256,11 @@ class Builder:
         """Not an ordinary home: it stays as it is."""
         floors, _, _, name, _, kind = self.rows[i][:6]
         return bool(name) or kind not in HOMES or floors > 2 or self.polys[i].area > 700
+
+    def grown(self, options):
+        """The options with fewer or more green ones among them, as the trees around have it."""
+        green = [o for o in options if o in GREEN]
+        return [o for o in options if o not in GREEN] + (green * 2)[:round(len(green) * self.leafy)]
 
     def pick(self, kind, options, at, reach=62):
         """One of the options, but never what somebody near already has if there is another."""
@@ -443,6 +451,10 @@ class Builder:
             else:
                 cuts.append((max(shapes[i].bounds[2] for i in g) + min(shapes[i].bounds[0] for i in h)) / 2)
         plots = [[u, v] for u, v in zip([low, *cuts], [*cuts, high])]
+        # how much of this side lies under trees decides how much else is green: .4 is a leafy street of Newlands
+        crowns = [(f.to(x, z), w) for x, z, _, _, w, *_ in self.trees if abs(x - f.O[0]) < L + 60 and abs(z - f.O[1]) < L + 60]
+        shade = sum(math.pi * w * w / 4 for (d, q), w in crowns if low < d < high and self.kerb < q < 30)
+        self.leafy = min(1.2, shade / ((high - low) * (30 - self.kerb)) / .4)
         solids, backs, fronts = [], [], []
         verge = self.verge(f, low + .8, high - .8)
         self.stems = [t[0] for t in verge]
@@ -694,7 +706,7 @@ class Builder:
                 block['paved'].append(f.rect(min(g, want) - .5, max(g, want) + .5, turn - 1, turn) + [path])
                 block['paved'].append(f.rect(want - .5, want + .5, turn, max(turn + .3, door[1] - .9)) + [path])
         # the boundary along the street
-        kind = self.pick('edge', m['edges'], at)
+        kind = self.pick('edge', self.grown(m['edges']), at)
         style = self.boundary(kind, at)
         low = kind in ('picket', 'small wall', 'small bars')
         h = style[1]['h'] if low else max(1.7, style[1].get('h', 1.8))
@@ -736,7 +748,7 @@ class Builder:
             run.append((last, [ends[1][1], F + 2.6], style))
         gaps = [(a, b) for a, b, *_ in gates]
         # what grows on both sides of the wall
-        verge = self.pick('verge', m['verges'], at, 40)
+        verge = self.pick('verge', self.grown(m['verges']), at, 40)
         a, b = d0 + (3 if corner[0] else .3), d1 - (3 if corner[1] else .3)
         if verge == 'gravel':
             block['gravel'].append(f.rect(a, b, self.kerb + .15, F - .15) + [r.choice([0xb8ab95, 0xa59c8c, 0xc2b8a4])])
@@ -749,11 +761,11 @@ class Builder:
                 if all(d + 1 < u or d - 1 > v for u, v in gaps):
                     block['balls'].append([round(d, 1), round((F - 1.1) * f.side, 2), round(r.uniform(.8, 1.3), 2)])
                 d += r.uniform(1.8, 3)
-        if setback > 2.9 and b - a > 2:
+        if setback > 2.9 and b - a > 2 and r.random() < .25 + self.leafy:
             t = min(setback - 1.9, r.uniform(.6, 1.1))
             size = round(r.uniform(.7, 1.25), 2)
             block['beds'].append(f.rect(a, b, F + .3 + size * .55, F + .6 + size * .55 + t) + [size, r.choice([0, 1, 2, 3])])
-        if r.random() < .5:  # along the front of the house
+        if r.random() < .15 + .4 * self.leafy:  # along the front of the house
             block['beds'].append(f.rect(hb[0], hb[2], hb[1] - .9, hb[1] - .25) + [round(r.uniform(.5, .8), 2), r.choice([0, 2, 3])])
         # a pool where there is room for one
         known = [q for q in self.pools if d0 < f.to(*q.centroid.coords[0])[0] < d1 and F < f.to(*q.centroid.coords[0])[1] < back]
