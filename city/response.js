@@ -1,0 +1,280 @@
+// Armed response. Beat up too many people and somebody calls it in: a marked bakkie comes by road and two guards get
+// out with batons. city/combat.js does the fighting; this file counts the trouble, drives the bakkie and sends the
+// two of them out and home again.
+//
+// The bakkie is the double cab of FLEET with a livery on top. Livery and uniforms are drawn here. The company's name
+// stands in COMPANY and nowhere else.
+CITY.response=(()=>{
+const COMPANY='ADT',SERVICE='ARMED RESPONSE'
+// Everyone the player hurts counts for HURT, and for 1 once knocked out. CALLED is how many it takes. After QUIET
+// seconds without a blow one of them is forgotten every FORGET seconds, and below GIVE_UP the guards go home.
+const HURT=.35,CALLED=3,MOST=5,QUIET=15,FORGET=30,GIVE_UP=1.5
+const FAR_OUT=75 // how far from the bakkie the guards go after someone, in metres
+const V3=T.Vector3,fight=CITY.combat
+const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),chance=(a,b)=>a+Math.random()*(b-a),me=()=>walk?person:pos
+let heat=0,indoors_=0,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,ghost=0,beaten=false,was=null,clock=0
+const hurtOnes=new WeakSet(),cars=[]
+
+// ---------------------------------------------------------------- how much trouble
+// combat.js calls this for every blow of the player that lands
+function hit(h,out){
+ quiet=0;if(h.crew)return
+ let n=out?(hurtOnes.has(h)?1-HURT:1):hurtOnes.has(h)?0:HURT
+ if(out)hurtOnes.delete(h);else hurtOnes.add(h)
+ if(mall?.on)indoors_=Math.min(MOST,indoors_+n);else heat=Math.min(MOST,heat+n)}
+// Inside the mall its own guards deal with it, and nobody calls the bakkie. city/mall.js asks here in every frame
+// whether they should. Going in also sends home a bakkie that is on its way.
+function inside_(dt){
+ heat=0;if(phase!=='idle')remove();entered=true
+ if((quiet+=dt)>QUIET)indoors_=Math.max(0,indoors_-dt/FORGET)
+ if(fight.state().out)return wild
+ return wild=indoors_>=(wild?GIVE_UP:CALLED)}
+
+// ---------------------------------------------------------------- finding a way
+const hidden=(x,z,far=110)=>{
+ let p=cam.position,dx=x-p.x,dz=z-p.z,d=hypot(dx,dz);if(d>reachOf()+15)return true
+ cam.getWorldDirection(look);return d>far&&dx*look.x+dz*look.z<-.2*d||d>70&&clearPath(p.x,p.z,x,z,.5,true)<1}
+const look=new V3()
+// street corners out of sight between two distances from the player, in any order
+function corners(near,far){
+ let {x,z}=me(),{nodes,edges}=CITY.gps.network(),list=[]
+ nodes.forEach(n=>{let d=hypot(n.x-x,n.z-z);if(d>near&&d<far&&n.out.some(e=>edges[e].open&&edges[e].w>=5))list.push(n)})
+ for(let i=list.length;i-->1;){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ return list}
+const LONG=2.62,OUT=.3 // half the length of the bakkie, and the step between the tracks it can choose from
+const tight=(x,z,r)=>[-.75,.75].some(t=>fixedCarHit(x+t*sin(r),z+t*cos(r),r))
+// Turns a route of city/gps.js into a line to drive: on the left, round parked cars, with corners rounded off and a
+// speed for every metre. `from` is where the bakkie stands now.
+function lay(way,from){
+ let q=[],mean=(a,n)=>a.map((_,i)=>{let m=Math.min(n,i,a.length-1-i),x=0,z=0;for(let k=-m;k<=m;k++){x+=a[i+k].x;z+=a[i+k].z}return {...a[i],x:x/(2*m+1),z:z/(2*m+1)}})
+ way.line.forEach(([x,z],i)=>{if(!i)return;let [X,Z]=way.line[i-1],l=hypot(x-X,z-Z),n=Math.max(1,Math.round(l));for(let k=i>1?1:0;k<=n;k++)q.push({x:X+(x-X)*k/n,z:Z+(z-Z)*k/n,e:way.runs[i-1]})})
+ if(q.length<4)return null
+ let turn=a=>a.forEach((p,i)=>{let b=a[Math.max(0,i-1)],c=a[Math.min(a.length-1,i+1)];p.r=hypot(c.x-b.x,c.z-b.z)>.01?Math.atan2(c.x-b.x,c.z-b.z):a[i-1]?.r??0})
+ q=mean(mean(q,3),3);turn(q)
+ // how far left of the middle: the lane where that is free, otherwise the nearest track past what stands there
+ let lane=p=>p.e.single?p.e.w>=9?1:0:clamp(p.e.w/4-.1,.8,1.6),at=(p,o)=>[p.x+o*cos(p.r),p.z-o*sin(p.r)]
+ let bad=q.map(p=>tight(...at(p,lane(p)),p.r)),tracks=[];for(let k=-8;k<=8;k++)tracks.push(k*OUT)
+ let cost=[],back=[]
+ q.forEach((p,i)=>{
+  let close=false;for(let k=-10;k<=10&&!close;k++)close=!!bad[i+k]
+  let room=Math.max(0,p.e.w/2-.9),here=tracks.map(o=>(o-lane(p))**2*.2+(Math.abs(o)>room?(Math.abs(o)-room)*8:0)+(close&&tight(...at(p,o),p.r)?60:0))
+  if(!i){cost=here;back.push(null);return}
+  let from=[],next=here.map((c,k)=>{let best=k;for(let j of [k-1,k+1])if(cost[j]+.5<cost[best]+(best===k?0:.5))best=j;from.push(best);return c+cost[best]+(best===k?0:.5)})
+  cost=next;back.push(from)})
+ let k=cost.indexOf(Math.min(...cost));for(let i=q.length;i--;){let [x,z]=at(q[i],tracks[k]);q[i].X=x;q[i].Z=z;if(i)k=back[i][k]}
+ q=mean(q.map(p=>({x:p.X,z:p.Z,e:p.e})),2)
+ if(from){
+  turn(q);let p=q[0]
+  if(cos(p.r-from.r)<.1){let to=q[Math.min(4,q.length-1)],bend=laneBend([[from.x,from.z,from.r],[to.x,to.z,to.r]],.4);if(bend)q=[...bend.lane.map(b=>({x:b.x,z:b.z,e:p.e})),...q.slice(5)]}
+  else{let dx=from.x-p.x,dz=from.z-p.z;q.forEach((o,i)=>{let t=1-ease(i/12);o.x+=dx*t;o.z+=dz*t})}}
+ let s=0;q=q.filter((p,i)=>!i||hypot(p.x-q[i-1].x,p.z-q[i-1].z)>.05);turn(q)
+ q.forEach((p,i)=>{if(i)s+=hypot(p.x-q[i-1].x,p.z-q[i-1].z);p.s=s})
+ q.forEach((p,i)=>{let b=q[Math.max(0,i-2)],c=q[Math.min(q.length-1,i+2)];p.v=clamp(Math.sqrt(4.4*(c.s-b.s)/(Math.abs(angle(b.r,c.r))||.001)),3,p.e.w>=9?17:p.e.w>=6?14:10)})
+ for(let i=q.length-1;i--;)q[i].v=Math.min(q[i].v,Math.sqrt(q[i+1].v**2+8*(q[i+1].s-q[i].s)))
+ return {lane:q,total:s,at:0}}
+function sendTo(x,z,from){
+ let way=CITY.gps.route(from.x,from.z,from.r??null,{x,z},false);if(!way||way.total<2)return false
+ let p=lay(way,from.r===undefined?null:from);if(!p)return false
+ path=p;goal={x,z};blocked=0;return true}
+
+// ---------------------------------------------------------------- the bakkie
+function appear(){
+ let {x,z}=me()
+ for(let n=0;n<3&&tries.length;n++){
+  let c=tries.pop();if(!hidden(c.x,c.z)||deckAt(c.x,c.z,1e9)||!inside(c.x,c.z,perimeter))continue
+  let way=CITY.gps.route(c.x,c.z,null,{x,z},false);if(!way||way.total>reach||way.off>FAR_OUT)continue
+  if(!sendTo(x,z,{x:c.x,z:c.z}))continue
+  let p=path.lane[0];if(!hidden(p.x,p.z)||vehicles.some(o=>o.active&&hypot(o.x-p.x,o.z-p.z)<9))continue
+  car={kind:'bakkie',x:p.x,z:p.z,r:p.r,paint:[.92,.93,.94],tag:3,run:[0,0,0,.42],speed:8,s:0};cars.push(car);standFleet(car);return true}
+ return false}
+function remove(){
+ for(let h of crew)aboard(h)
+ cars.length=0;car=path=goal=null;phase='idle';timer=0;kit.visible=false}
+function drive(dt,stopAt){
+ let o=car,{lane}=path,i=path.i||0;while(i<lane.length-2&&lane[i+1].s<path.at)i++;path.i=i
+ let slow=Math.min(lane[i].v,lane[i+1]?.v??0),brake=d=>Math.sqrt(9*Math.max(0,d)),gap=stopAt-path.at,u=sin(o.r),w=cos(o.r),free=gap
+ let stop=(x,z,wide,room)=>{let dx=x-o.x,dz=z-o.z,d=dx*u+dz*w;if(d>0&&d<28&&Math.abs(dx*w-dz*u)<wide)gap=Math.min(gap,d-LONG-room)}
+ if((ghost-=dt)<=0){
+  for(let q of vehicles)if(q.active&&traffic9.checked&&Math.abs(q.x-o.x)<28&&Math.abs(q.z-o.z)<28&&cos(q.r-o.r)>-.5)stop(q.x,q.z,1.75,FLEET[q.kind].half[1]+1)
+  stop(pos.x,pos.z,1.95,3);if(walk)stop(person.x,person.z,1.4,1.6)
+  for(let h of people)if(Math.abs(h.x-o.x)<20&&Math.abs(h.z-o.z)<20)stop(h.x,h.z,1.15,1.2)}
+ let target=Math.min(slow,brake(gap));if(gap<.1)target=0
+ o.speed+=clamp(target-o.speed,-9*dt,3.4*dt);if(o.speed<.05&&!target)o.speed=0
+ let go=Math.min(o.speed*dt,Math.max(0,path.total-path.at));path.at+=go;o.s+=go
+ while(i<lane.length-2&&lane[i+1].s<path.at)i++
+ let a=lane[i],b=lane[i+1],f=clamp((path.at-a.s)/(b.s-a.s||1),0,1);o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f
+ if(go)o.r+=angle(o.r,Math.atan2(b.x-a.x,b.z-a.z))*(1-Math.exp(-go/1.9))
+ blocked=o.speed<.3&&free>2?blocked+dt:0
+ o.run[0]=(o.run[0]-go/FLEET.bakkie.wheel)%(2*PI);o.run[1]=target<o.speed-.2||!o.speed?1.8:.05+.8*night}
+// where on its way it should stop: near the player, or at the end
+function halt(){let {x,z}=me();for(let i=path.i||0;i<path.lane.length;i++){let p=path.lane[i];if(hypot(p.x-x,p.z-z)<12)return Math.max(p.s,0)}return path.total}
+
+// ---------------------------------------------------------------- the two guards
+const colour=(v,k=1)=>new T.Color(v).multiplyScalar(k)
+const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,step0:i*2.3,speed:1,run:false,idle:true,scale:1.02+i*.035,rag:null,q:Array.from({length:15},()=>new V3()),gait:1,arms:.9,stoop:.01,
+  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,side:i?-1:1,
+  // skin, shirt, trousers, boots, hair, eyes, and the seventh for cap and vest
+  dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
+const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
+function getOut(){
+ phase='out';timer=0;beaten=false
+ for(let h of crew){
+  let [x,z]=door(h.side,.5);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:5+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,stuck:0,near:99,down:false,on:true})
+  people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}}
+function aboard(h){
+ h.on=false;if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
+ h.rag=h.hit=null;let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
+function send(h){let b=h.brawl;b.act='go';b.t=0;b.fights=false;b.wait=0;b.goal=door(h.side,1.45);b.pace=h.down?1.9:3.4}
+function tend(h,dt){
+ let b=h.brawl;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
+ let {x,z}=me(),d=hypot(x-h.x,z-h.z)
+ if(b.out)h.down=true
+ if(h.rag||b.rise)return
+ if(b.act==='still'){ // out of the door, or back in
+  if(h.late>0){h.late-=dt;return}
+  h.step_+=dt/.5;let t=ease(h.step_),k=h.in?1.45-.9*t:.5+.95*t;[h.x,h.z]=door(h.side,k)
+  if(h.step_>=1){if(h.in){h.in=false;aboard(h)}else{b.act='square';b.t=0;b.wait=.25}}
+  return}
+ if(b.act==='leave'){send(h);return}
+ if(b.act==='go'){
+  b.goal=door(h.side,1.45);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
+  if(left<.55){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
+  else if(b.t>45||b.t>15&&hidden(h.x,h.z,40)&&hidden(car.x,car.z,40))aboard(h)
+  return}
+ quiet=d<25?0:quiet
+ // called back when they can't get at the player, or are led too far from the bakkie
+ if(d<3||d<h.near-1){h.near=Math.max(d,2.5);h.stuck=0}else h.stuck+=dt
+ if(d>h.near+6)h.near=d // the player ran on: a new start
+ if(h.stuck>9||hypot(h.x-car.x,h.z-car.z)>FAR_OUT)send(h)}
+
+// ---------------------------------------------------------------- every frame, before anything else moves
+const level=()=>walk&&hypot(person.x-car.x,person.z-car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-gnd(person.x,person.z))<2.2
+function step(dt){
+ clock+=dt;let {x,z}=me()
+ if(entered){entered=wild=false;indoors_=0;for(let h of crew)aboard(h)} // back out of the mall, whose people are kept apart
+ if(was&&hypot(x-was[0],z-was[1])>150){heat=0;if(phase!=='idle')remove()} // fast travel
+ was=[x,z]
+ if((quiet+=dt)>QUIET)heat=Math.max(0,heat-dt/FORGET)
+ let out=fight.state().out;if(out)heat=0 // that settles it
+ if(phase==='idle'){if(heat>=CALLED&&!out&&folk[CREW]){phase='called';timer=2.5;reach=360;tries=[];tell(`Someone has called ${COMPANY}`)}return}
+ timer-=dt
+ if(phase==='called'){
+  if(heat<GIVE_UP){phase='idle';return}
+  if(timer>0)return
+  // from near by if there is a street out of sight, otherwise from further and further off
+  if(!tries.length){tries=corners(90,reach);if(!tries.length){timer=2;reach=Math.min(900,reach*1.4);return}}
+  if(appear()){phase='coming';timer=0}else if(!tries.length)reach=Math.min(900,reach*1.4)
+  return}
+ if(hypot(car.x-x,car.z-z)>900)return remove()
+ if(phase==='coming'){
+  if(heat<GIVE_UP){leave();return}
+  let end=halt();drive(dt,end)
+  if(goal&&(goal.wait=(goal.wait||0)+dt)>2.5&&hypot(goal.x-x,goal.z-z)>14){let kept=goal;if(!sendTo(x,z,car))kept.wait=0}
+  if(car.speed<.3&&timer<=0){
+   if(level()&&!out&&(path.at>=halt()-1.5||blocked>3)){if(path.at>=path.total-2||hypot(car.x-x,car.z-z)<45){getOut();tell(`${COMPANY} ${SERVICE.toLowerCase()} is here`)}}
+   else if(blocked>9){ghost=3;blocked=0}}
+ }else if(phase==='out'){
+  car.speed=0;car.run[1]=.05+.8*night
+  for(let h of crew)if(h.on)tend(h,dt)
+  let on=crew.filter(h=>h.on)
+  if(!on.length){
+   beaten=crew.every(h=>h.down);if(beaten)heat=0
+   if(heat>=GIVE_UP){phase='coming';timer=6;if(!sendTo(x,z,car)){path=null;leave()}}else leave()}
+ }else if(phase==='leaving'){
+  if(path)drive(dt,path.total)
+  if(blocked>6){ghost=4;blocked=0}
+  if(hidden(car.x,car.z))return remove()
+  if(!path||path.at>=path.total-1)leave()}
+ if(!car)return
+ standFleet(car);car.up=car.matrix[13]
+ car.run[2]=.6+11*night
+ let d=hypot(car.x-x,car.z-z);if(d<30)nearbyCars.push(car)
+ passing=Math.max(passing,(.24*(car.speed>0)+.76*car.speed/11)/(1+d*.075))
+ dress(d)}
+// off to somewhere out of sight; the way is looked for a few corners at a time
+function leave(){
+ phase='leaving';path=null
+ if(!tries.length)tries=corners(200,480)
+ for(let n=0;n<3&&tries.length;n++){let c=tries.pop();if(sendTo(c.x,c.z,car)&&path.total<900)return;path=null}}
+
+// ---------------------------------------------------------------- the livery, in the bakkie's own space: nose towards -z
+const kit=new T.Group();kit.matrixAutoUpdate=false;kit.visible=false;kit.userData.solid=false
+const lamps_=[0,1].map(()=>new T.MeshBasicMaterial({color:0xff9a1a})),glows=[]
+const NAVY='#16356e',AMBER='#f2a81d'
+function text(g,s,x,y,size,wide,color){g.fillStyle=color;g.font=`900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,wide)}
+const decal=(w,h,paint)=>new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+// a sheet bent over the body: at(u,v) with u to the reader's right and v up
+function sheet_(at,n,m,material){
+ let p=[],t=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p.push(...at(i/n,j/m));t.push(i/n,j/m);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals()
+ let o=new T.Mesh(g,material);o.receiveShadow=true;kit.add(o);return o}
+{
+ let d=FLEET.bakkie,wide=through(d.side),waist=through(d.waist),rear=through(d.tail),L=2.625
+ let doors=decal(1024,256,g=>{
+  g.fillStyle=NAVY;g.beginPath();g.moveTo(60,14);g.lineTo(1024,14);g.lineTo(964,196);g.lineTo(0,196);g.fill()
+  g.fillStyle=AMBER;g.beginPath();g.moveTo(-4,208);g.lineTo(960,208);g.lineTo(948,240);g.lineTo(-14,240);g.fill()
+  text(g,COMPANY,300,108,150,420,'#fff');text(g,SERVICE,722,108,60,390,'#fff')})
+ for(let s of [1,-1])sheet_((u,v)=>{let y=.55+.47*v,z=s>0?.94-2.2*u:-1.26+2.2*u;return [s*(wide(y)*(1-(z<0?.06:.045)*Math.abs(z/L)**3)+.008),y,z]},24,8,doors)
+ let sign=decal(512,128,g=>text(g,COMPANY,256,70,122,480,NAVY)),small=decal(1024,128,g=>text(g,`${COMPANY} ${SERVICE}`,512,68,92,1000,NAVY))
+ sheet_((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.046,z]},10,4,sign)
+ sheet_((u,v)=>{let y=.88+.13*v,x=-.62+1.24*u;return [x,y,rear(y)+d.bow[1]+.007]},6,2,small)
+ // amber lights on the roof, as private security has
+ let dark_=new T.MeshStandardMaterial({color:0x17191c,roughness:.5}),part=(m,w,h,l,x,y,z)=>{let o=new T.Mesh(new T.BoxGeometry(w,h,l),m);o.position.set(x,y,z);o.castShadow=true;kit.add(o);return o}
+ part(dark_,1.12,.035,.27,0,1.815,-.02);part(dark_,.2,.09,.25,0,1.87,-.02);for(let s of [-1,1]){part(lamps_[s>0?1:0],.44,.085,.24,s*.33,1.872,-.02);part(dark_,.05,.06,.2,s*.44,1.775,-.02)
+  let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'#ffb347');f.addColorStop(.3,'#ff9a1a55');f.addColorStop(1,'#ff9a1a00');g.fillStyle=f;g.fillRect(0,0,64,64)
+  let o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));o.position.set(s*.33,1.89,-.02);kit.add(o);glows.push(o)}
+ S.add(kit)}
+function dress(d){
+ kit.visible=d<reachOf()*.8;if(!kit.visible)return
+ kit.matrix.fromArray(car.matrix);kit.matrixWorldNeedsUpdate=true
+ let going=phase!=='leaving';for(let i of [0,1]){let t=(clock*1.7+i*.5)%1,on=going&&(t<.12||t>.2&&t<.32)?1:0;lamps_[i].color.setHex(0xff9a1a).multiplyScalar(on?5:.28);glows[i].visible=!!on;glows[i].scale.setScalar(1.1+1.5*night)}}
+
+// ---------------------------------------------------------------- the uniform
+// One of the twelve bodies again, with a vest: the front and back of the shirt stand out a little and take the
+// colour of the cap. The name goes on the back, and the baton in the right hand.
+const CREW=13,BATON=.56,GRIP=.085
+const batons=[],names=[]
+function uniform(from){
+ let vest=(p,arms,part)=>part>.5&&part<1.5&&arms<.3&&p.y>1.02&&p.y<1.53&&Math.abs(p.x)<.215
+ let lods=from.lods.map(m=>{
+  let g=new T.InstancedBufferGeometry(),old=m.geometry;for(let k in old.attributes)g.setAttribute(k,old.attributes[k]);g.setIndex(old.index)
+  let P=old.attributes.position.clone(),D=old.attributes.part.clone(),{normal:N,boneAt,boneBy}=old.attributes,p=new V3(),n=new V3()
+  for(let i=0;i<P.count;i++){
+   let arms=0;for(let j=0;j<4;j++){let k=boneAt.getComponent(i,j);if(k>2&&k<9)arms+=boneBy.getComponent(i,j)}
+   p.fromBufferAttribute(P,i);if(!vest(p,arms,D.getX(i)))continue
+   n.fromBufferAttribute(N,i);p.addScaledVector(n,.022);P.setXYZ(i,p.x,p.y,p.z);D.setX(i,6)}
+  g.setAttribute('position',P);g.setAttribute('part',D)
+  let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
+  let mesh=new T.InstancedMesh(g,m.material,FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})
+ // the name lies on the back of the vest
+ let P=lods[0].geometry.attributes.position,D=lods[0].geometry.attributes.part,behind=(x,y)=>{let z=0;for(let i=0;i<P.count;i++)if(D.getX(i)===6&&P.getY(i)<1.54&&hypot(P.getX(i)-x,P.getY(i)-y)<.045)z=Math.min(z,P.getZ(i));return z-.006}
+ let material=decal(512,256,g=>{text(g,COMPANY,256,96,150,460,'#fff');text(g,SERVICE,256,204,52,470,AMBER)})
+ for(let i of [0,1]){
+  let o=sheet_((u,v)=>{let x=.135-.27*u,y=1.255+.15*v;return [x,y,behind(x,y)]},8,4,material);kit.remove(o);o.frustumCulled=false
+  let stick=new T.Group(),black=new T.MeshStandardMaterial({color:0x111214,roughness:.45}),bar=(r,a,b)=>{let m=new T.Mesh(new T.CylinderGeometry(r,r*1.06,b-a,10).translate(0,(a+b)/2,0),black);m.castShadow=true;stick.add(m)}
+  bar(.0165,-.09,.09);bar(.0135,.09,BATON-.09);bar(.0175,BATON-.105,BATON-.09)
+  for(let k of [o,stick]){k.visible=k.userData.solid=false;S.add(k);handheld.push(k)}
+  names.push(o);batons.push(stick)}
+ return {...from,lods}}
+const up=new V3(0,1,0),dirV=new V3(),tmp=new V3()
+crew.forEach((h,i)=>h.manner={
+ bones(h){h.fists=1},
+ hold(h){
+  let lift=gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
+  o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
+  let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
+  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
+  else{ // up by the shoulder on guard, back over it to wind up, then down across
+   let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
+   dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
+  stick.position.copy(q[11]).addScaledVector(fore,GRIP*k);stick.position.y+=lift;stick.quaternion.setFromUnitVectors(up,dirV);stick.visible=true}})
+folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
+
+// ---------------------------------------------------------------- telling the player
+document.head.insertAdjacentHTML('beforeend','<style>#called9{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#14252ae0;color:#fff9ea;border-left:4px solid #f2a81d;border-radius:6px;padding:9px 16px;font:bold 16px Arial;opacity:0;transition:opacity .3s}#called9.on{opacity:1}</style>')
+document.body.insertAdjacentHTML('beforeend','<div id="called9" role="status"></div>')
+const note=document.getElementById('called9');let hide=0
+function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
+// on the small round map
+function mini(m){if(!car||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
+return {step,hit,mini,inside:inside_,cars,crew,state:()=>({heat,indoors:indoors_,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;quiet=0}}})()

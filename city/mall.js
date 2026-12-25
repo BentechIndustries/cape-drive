@@ -541,7 +541,7 @@ function hours(dt){
  if(now&&grace>0){let was=grace;grace-=dt;if(was>20&&grace<=20)say('Leave now, or security will see to it',5)}
  setShutters();sendHome(now)
  // knocked out by a guard: you wake up on the pavement
- if(CITY.combat?.state().out){if(isShut()&&(thrown+=dt)>1.25){thrown=0;let d=mall.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
+ if(CITY.combat?.state().out){if((isShut()||wild)&&(thrown+=dt)>1.25){thrown=0;let d=mall.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
 
 // nobody but security stays behind: the shoppers are taken off the list of people until morning
 let gone=[]
@@ -550,7 +550,7 @@ function sendHome(night){
  if(people.length===guards.length)return
  let stay=people.filter(h=>h.guard||h.brawl||h.rag||gone.push(h)<0);people.length=0;people.push(...stay)}
 
-const guards=[],SEES=15,HEARS=7
+const guards=[],SEES=15,HEARS=7,CALLED=45
 function guardsIn(){
  let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+i,t));let leg=Math.floor(at*(path.length-2)),[x,z]=path[leg]
   let h={x,z,r:0,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:at<.5?1:-1,step:rand()*6,speed:1.05,run:false,idle:false,scale:1.02+rand()*.05,rag:null,up:y,guard:true,grit:4+Math.floor(rand()*3),rank:0,look3:0,q:Array.from({length:15},()=>new V())}
@@ -562,15 +562,19 @@ function guardsIn(){
  post(FC,4,C2.s1,-3.7,0,.15);post(FC,4,C2.s1,3.7,0,.85);post(FC,4,56,4,UP,.5);post(FC,93,C2.s1,-3.8,UP,.5)
  post(FD,D.s0+1,D.s1+3,3.4,0,.4);post(FD,D.s0+1,D.s1-2,-3.5,UP,.7);post(frame(...FD.at(84.6,0),-FD.dz,FD.dx),-57,28,0,0,.3);post(FE,E_.s0+1,E_.s1-1,1.2,UP,.5)}
 // Do they notice the player? In front of them in the light of the torch, or running or fighting close by
+// By day they leave everyone be, until the player has beaten up too many people (city/response.js keeps count). Then,
+// at any hour, those on the same floor come from further off.
+let wild=false
 function guard(dt){
- if(!isShut()||grace>0||CITY.combat?.state().out)return
+ wild=!!CITY.response?.inside(dt)
+ if(!wild&&(!isShut()||grace>0)||CITY.combat?.state().out)return
  let on=guards.filter(h=>h.brawl?.fights&&!h.brawl.out&&h.brawl.act!=='leave').length,floor=onfoot.hero.y
  for(let h of guards){
   if(h.rag||(h.look3-=dt)>0||h.brawl&&(h.brawl.act!=='leave'||!h.brawl.fights))continue
   h.look3=.2
-  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>SEES||Math.abs(floor-h.up)>1.6||on>3)continue
+  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>(wild?CALLED:SEES)||Math.abs(floor-h.up)>1.6||on>3)continue
   let r=h.yaw??h.r,ahead=(dx*sin(r)+dz*cos(r))/(d||1),noise=hypot(vx,vz)>4.2
-  if(!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8))continue
+  if(!wild&&!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8))continue
   if(h.brawl){h.brawl.act='square';h.brawl.t=0}else CITY.combat.involve(h,true).wait=.7
   if(!on)say('Security! Stop right there!',3);on++}}
 // The beam of each guard's torch, as a cone of light and a pool on the floor
