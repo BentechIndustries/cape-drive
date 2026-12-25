@@ -42,7 +42,7 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
 * A freeway that would go on ends in a wide turning loop back to its other side. The M3 ends that way at Firgrove Way.
 * Chapman's Peak Drive ends at a viewpoint with a turning circle, about (-1217, 16346), before the shore.
 * Trains run to Diep River and turn back. The Cape Flats line is left out.
-* Mika may move the map further south later, so keep what you leave out easy to add: cut it by a ring or a list, do not edit the tables.
+* The map may move further south later, so keep what you leave out easy to add: cut it by a ring or a list, do not edit the tables.
 
 ## Storing and loading
 
@@ -86,4 +86,4 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
 * Compare the time to load and the slowest frame with main.
 * Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
-* Tell the thread "Walk round every place before merging". Mika decides what is merged.
+* Tell the thread "Walk round every place before merging". The owner decides what is merged.
