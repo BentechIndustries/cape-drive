@@ -5,7 +5,7 @@
 // each step of the physics, rideOn() tells `land` how hard the car comes down, and draw() calls `step` once a frame.
 // LOUD holds the volume of each sound.
 {
-const LOUD={squeal:.15,scrub:.25,grit:.33,grass:.33,jet:.2,road:.08,light:.55,release:.26,bump:.8}
+const LOUD={squeal:.15,scrub:.25,grit:.33,grass:.5,jet:.2,road:.08,light:.55,release:.26,bump:.8}
 const RATE=32000,LOOPS=['squeal','scrub','grit','grass','jet','road']
 const clips={},loops={}
 let ctx,bus,tone,ready=false
@@ -39,13 +39,20 @@ function squeal(){
   return low(Math.tanh(sum*.75)+.34*breath(noise()))})}
 // Tread dragged over tar: a coarse roar with some grain in it
 function scrub(){let a=filter('band',480,.8),b=filter('band',1250,.9),c=filter('low',190),rough=wander(38);return round(2.3,()=>{let n=noise();return clamp(.75+.5*rough(),.15,1.5)*(a(n)+.6*b(n)+.9*c(n))})}
-// Loose ground: stones or stalks one after another, over a soft hiss
-function loose(perSecond,from,to,hiss,dull){
- let grains=[],body=filter('band',420,.7),low=filter('low',dull),rough=wander(9)
- return round(2.7,()=>{
-  if(Math.random()<perSecond/RATE)grains.push({f:filter('band',between(from,to),between(1,3)),a:between(.2,1)**2*1.7,k:Math.exp(-1/(RATE*between(.002,.012)))})
+// Ground off the road is felt more than heard: a low rumble with a thud wherever a wheel meets a bump. Keep both of these
+// dark. Many small bright grains, or a steady hiss, sound like rain.
+function bumps(perSecond,seconds){let level=0,fall=Math.exp(-1/(RATE*seconds));return()=>{level*=fall;if(Math.random()<perSecond/RATE)level=Math.max(level,between(.35,1));return level}}
+function grass(){
+ let deep=filter('low',120,.9),body=filter('band',260,.7),brush=filter('band',720,.6),low=filter('low',650),soft=filter('low',1300),jolt=bumps(7,.07),sway=wander(3)
+ return round(3.3,()=>{let n=noise(),j=jolt();return soft(low((1.1+2.6*j)*deep(n)+(.5+.8*j)*body(n)+.14*clamp(1+.6*sway(),.2,2)*brush(n)))})}
+// stones crunch in clumps
+function gravel(){
+ let grains=[],deep=filter('low',150,.9),body=filter('band',380,.7),low=filter('low',1500),jolt=bumps(9,.06),clump=wander(11)
+ return round(3.1,()=>{
+  let n=noise(),j=jolt()
+  if(Math.random()<240*Math.max(0,.6+clump()+j)/RATE)grains.push({f:filter('band',between(330,1500),between(.9,1.8)),a:between(.2,1)**2*1.5,k:Math.exp(-1/(RATE*between(.008,.028)))})
   let sum=0;for(let i=grains.length;i--;){let g=grains[i];sum+=g.f(noise())*g.a;if((g.a*=g.k)<.01)grains.splice(i,1)}
-  return low(sum+hiss*(1+.4*rough())*body(noise()))})}
+  return low(sum+(.8+1.6*j)*deep(n)+.6*body(n))})}
 function jet(){let a=filter('low',260),b=filter('band',820,.8),c=filter('band',2100,.8),soft=filter('low',3000),flutter=wander(24);return round(2.6,()=>{let n=noise();return soft((1+.32*flutter())*(1.5*a(n)+.8*b(n)+.3*c(n)))})}
 function road(){let a=filter('low',170),b=filter('band',620,.6),rough=wander(6);return round(2.5,()=>{let n=noise();return (1+.2*rough())*(1.5*a(n)+.42*b(n))})}
 // Nitro catching: a thump and a rush that opens up
@@ -59,7 +66,7 @@ function bump(){let p=0,low=filter('low',750),q=between(.9,1.15);return once(.34
 
 // name, maker, how many different takes
 const MAKE=[['bump',bump,3],['squeal',squeal],['scrub',scrub],['light',light],['jet',jet],['release',release],
- ['grit',()=>loose(1050,900,4200,.5,5200)],['grass',()=>loose(420,500,2100,.75,2300)],['road',road]]
+ ['grit',gravel],['grass',grass],['road',road]]
 
 function begin(){
  ctx=motorCtx;bus=ctx.createGain();bus.gain.value=0;tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=16000;tone.Q.value=-3
@@ -109,7 +116,7 @@ function step(dt,far){
  loop('scrub',tar*Math.max(lock,.55*slip),.75+.5*pace)
  // loose ground is heard while just rolling over it too
  let rolling=ground&&now.loose?Math.min(1,.42*Math.sqrt(pace*1.6)+.7*hard*clamp(speed/6,0,1)):0,grass=surface==='grass'
- loop('grit',grass?0:rolling,.7+.5*pace+.1*hard);loop('grass',grass?rolling:0,.7+.5*pace+.1*hard)
+ loop('grit',grass?0:rolling,.8+.35*pace+.05*hard);loop('grass',grass?rolling:0,.8+.35*pace+.05*hard)
  loop('road',ground&&tar?pace**1.3:0,.7+.7*pace,.1)
  if(on&&now.burn){if(!burning)hitSound('light',1);burning+=dt}
  else if(burning){if(burning>.25)hitSound('release',Math.min(1,.5+burning*.3));burning=0}
