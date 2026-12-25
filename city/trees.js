@@ -108,6 +108,7 @@ CITY.plants={
   treeFoot(x,z,.2,[[x,0,z,t*.5]],limbs)
   let c=new T.Color().setHSL(.21+.05*k,.09,.86+.16*hash(z,x))
   shape(domeLeaf,c,u,h*.76,v,w*1.05,h*.46,w*.9,0,a)
-  shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)}}
+  shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)},
+ 9:(x,z)=>CITY.limbed(x,z)} // the trees of the streets in city/homes.js
 CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near}
 }

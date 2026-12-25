@@ -26,7 +26,7 @@ function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
  let lo=[0,1].map(i=>Math.min(...uv.map(q=>q[i]))),w=Math.max(...uv.map(q=>q[0]))-lo[0],h=Math.max(...uv.map(q=>q[1]))-lo[1]
  let s=store(kind,p[0][0],p[0][2]),at=uv.map(q=>[q[0]-lo[0],q[1]-lo[1],w,h]);quad(s,p,n,C3(colour),at,win,[type,seed,0,0])
  if(kind!=='rail'&&type!==19&&win===NOWIN&&(kind==='shell'||hollow||wide(p)>1.2))lined(s,p,n,colour,at,8,seed)}
-const glazed=(kind,p,out,nx,ny,colour,bar=.045)=>face(kind,p,out,colour,19,[nx,ny,bar,.3])
+const glazed=(kind,p,out,nx,ny,colour,bar=.045)=>{paneOf(p,out);face(kind,p,out,colour,19,[nx,ny,bar,.3])}
 const box_=(kind,f,a,b,y,w,h,d,colour,type=8)=>{let [x,z]=f.at(a,b);block(store(kind,x,z),x,z,Y+y,h,w,d,-f.uz,f.ux,C3(colour),type,.3)}
 // a turned shape on a vertical axis: [radius, height] from the bottom up, with n sides
 function turned(kind,x,z,shape,n,colour,type=8,turn=0){
@@ -45,6 +45,7 @@ function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6){
 // a window with a round, pointed ('point') or straight head on a wall: the middle of its foot, its size, and the way the wall faces
 function opening(x,z,y,w,h,nx,nz,stone,{round=true,glass=true,nxw=2,nyw=4,bar=0xe9e2cf,rim=.26,dark=0x15181a}={}){
  let P=(u,v,o)=>[x+u*nz+o*nx,Y+y+v,z-u*nx+o*nz],n=round?8:0,r=w/2,ring=(g,o)=>{let p=[P(-r-g,round?0:-g,o),P(r+g,round?0:-g,o)];if(round==='point'){let q=w+g,s=h-w*.866,e=Math.acos(r/q);for(let i=0;i<=4;i++){let t=e*i/4;p.push(P(q*cos(t)-r,s+q*sin(t),o))}for(let i=3;i>=0;i--){let t=e*i/4;p.push(P(r-q*cos(t),s+q*sin(t),o))}return p}if(!round)return [...p,P(r+g,h+g,o),P(-r-g,h+g,o)];for(let i=0;i<=n;i++){let t=PI*i/n;p.push(P((r+g)*cos(t),h-r+(r+g)*sin(t),o))}return p}
+ addPane(x,z,nx,nz,w+2*rim,Y+y-rim,Y+y+h+rim)
  if(rim)face('trim',ring(rim,.07),[nx,0,nz],stone,8,FLAT);glass?glazed('trim',ring(0,.1),[nx,0,nz],nxw,nyw,bar):face('trim',ring(0,.1),[nx,0,nz],dark,8,FLAT)}
 const triangles=(p,fn)=>{for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();fn(v)}}
 const flat=(p,y,colour,type=10)=>triangles(p,v=>face('shell',v.map(([x,z])=>[x,Y+(typeof y==='function'?y(x,z):y),z]),up,typeof colour==='function'?colour(v):colour,type))
@@ -425,7 +426,7 @@ function nelsonGate(){let f=grid(2610.8,1694.5,.754,.657),W=0xf2f0ea;Y=gnd(2610.
   box_('shell',f,s*11.6,2.2,-.6,6.8,2.4,.4,W);box_('trim',f,s*11.6,2.2,1.8,6.9,.18,.6,W);for(let a of [10,12.4,14.8]){box_('trim',f,s*a,2.2,-.6,.6,2.9,.6,W);turned('trim',...f.at(s*a,2.2),[[.12,2.3],[.3,2.6],[.02,2.95]],8,W)}}
  box_('trim',f,0,1.3,5.4,5.2,.9,3.6,W);box_('trim',f,0,1.1,6.3,9.4,1.5,2.6,W);box_('trim',f,0,1.1,7.8,10,.3,3.2,W);box_('trim',f,0,1.1,8.1,7,.5,2,W)
  let c=document.createElement('canvas');c.width=1024;c.height=128;let g=c.getContext('2d');g.fillStyle='#4a4640';g.textAlign='center';g.textBaseline='middle';g.font='600 82px Georgia, serif';g.fillText('MOUNT NELSON HOTEL',512,66,980)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(0,-.23),o=new T.Mesh(new T.PlaneGeometry(8,1),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7}));o.position.set(x,Y+7.05,z);o.rotation.y=Math.atan2(f.uz,-f.ux);plaques.add(o)}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(0,-.23),o=new T.Mesh(new T.PlaneGeometry(8,1),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7}));o.position.set(x,Y+7.05,z);o.rotation.y=Math.atan2(f.uz,-f.ux);plaques.add(o)}
 
 // ================================================================ the shops across Breakwater Boulevard, and the parking garage behind them
 // SHOPS shares its grid with the mall, so that the footbridge of city/victoria-wharf.js lands on the balcony at a = 0.
@@ -467,7 +468,7 @@ function boulevardGarage(p){
 function words(text,f,a,y,w,h,colour='#f4f4f0',back=null){
  let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(back){g.fillStyle=back;g.fillRect(0,0,c.width,c.height)}
  g.fillStyle=colour;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${c.height*(back?.55:.8)}px Arial`;g.fillText(text,512,c.height*.53,back?940:1010)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
 // a straight bar between two points
 function bar(p,q,w,colour){let d=unit(p.map((v,i)=>q[i]-v)),s=unit(cross(d,Math.abs(d[1])>.95?[1,0,0]:up)),t=cross(s,d),o=(e,i,j)=>e.map((v,k)=>v+(s[k]*i+t[k]*j)*w/2)
  for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face('trim',[o(p,i,j),o(q,i,j),o(q,k,l),o(p,k,l)],s.map((v,m)=>v*(i+k)+t[m]*(j+l)),colour)}

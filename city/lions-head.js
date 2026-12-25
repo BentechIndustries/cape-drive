@@ -9,7 +9,7 @@ const HALF={track:1.6,path:.7,steps:.7}
 const V3=T.Vector3,placed=(o,far)=>{o.userData.still=true;S.add(o);sectors.push([o,far]);return o}
 const still=(g,m,far=1,cast=true)=>{let o=new T.Mesh(g,m);g.computeBoundingSphere();o.boundingSphere=g.boundingSphere.clone();o.castShadow=cast;o.receiveShadow=true;return placed(o,far)}
 const many=(g,m,list,far=1)=>{let o=new T.InstancedMesh(g,m,list.length);list.forEach(([x,y,z,w,h,d,rx=0,ry=0,rz=0,c=1],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,h,d);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color(c,c,c))});o.computeBoundingSphere();o.castShadow=o.receiveShadow=true;return placed(o,far)}
-const picture=(w,h,fn)=>{let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const picture=(w,h,fn)=>{let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 
 // ---------------------------------------------------------------- the lines, cut where the city squares draw their own
 const trails=[]
@@ -74,7 +74,7 @@ const paving=picture(1024,1024,(g,w)=>{
    let t=hash(k,3);for(let ox of [-w,0,w])for(let oy of [-w,0,w]){g.fillStyle=`hsl(${32+14*t},${9+8*hash(k,8)}%,${56+15*hash(k,5)}%)`;g.beginPath();for(let q of poly)g.lineTo(q[0]+ox,q[1]+oy);g.closePath();g.fill()}}
   for(let i=0;i<9000;i++){g.fillStyle=i%2?'#fff':'#40382c';g.globalAlpha=.10*hash(i,1);g.fillRect(hash(i,2)*w,hash(i,3)*w,2+hash(i,4)*5,2+hash(i,5)*4)}g.globalAlpha=1})
  paving.wrapS=paving.wrapT=T.RepeatWrapping
-const laid=paving.clone();laid.repeat.set(.48,.48)
+const laid=CITY.drawnOnce(paving.clone());laid.repeat.set(.48,.48)
 const dirt=lay(grit),rock=lay(laid),SAND=[.88,.73,.54],SLAB=[.86,.84,.80],BANK=[.50,.46,.32]
 const parts=new Map()
 for(let {kind,rows} of trails){
