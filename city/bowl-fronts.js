@@ -384,7 +384,7 @@ function furnish(data,own){
 const BLOOMS=[0xd23b4a,0xe8b02c,0xe86fa0,0xf1ece2,0x8a4fb0,0xe2662c]
 function stall(x,z,ux,uz,cloth,n,flowers){
  let y=gnd(x,z),t=store('trim',x,z),put=(a,o,h,tall,w,d,col,under=false)=>block(t,x+a*ux-o*uz,z+a*uz+o*ux,y+h,tall,w,d,-uz,ux,seen(col),13,0,under)
- for(let a of [-1.3,1.3])for(let o of [-1,1])put(a,o,0,2.3,.05,.05,0x55595c)
+ for(let a of [-1.3,1.3])for(let o of [-1,1]){let X=x+a*ux-o*uz,Z=z+a*uz+o*ux;put(a,o,0,2.3,.05,.05,0x55595c);furniture.push([X,Z,X,Z,.03,false])}
  let P=(a,o,h)=>[x+a*ux-o*uz,y+h,z+a*uz+o*ux]
  for(let k of [-1,1]){let q=[P(-1.5,0,2.9),P(-1.5,k*1.25,2.25),P(1.5,k*1.25,2.25),P(1.5,0,2.9)];if(k<0)q.reverse();let m=[-uz*k*.46,.89,ux*k*.46];quad(t,q,m,seen(cloth),[[0,0],[1,0],[1,1],[0,1]],NOWIN,[13,.3,0,0]);quad(t,[...q].reverse(),m.map(v=>-v),seen(cloth),[[0,0],[1,0],[1,1],[0,1]],NOWIN,[13,.3,0,0])}
  put(0,0,0,.72,2.4,1.1,0x6b5a48)

@@ -1566,7 +1566,7 @@ function raise(item){ // one building, from its row in the table
      let under=head+.02;for(let y of [ground-.2,ground-.13,ground-.1,ground-.09,top-.12,top-.05])if(Math.abs(under-y)<.012)under=y+.025
      if(bal&&Math.abs(out-reach)<.012)out-=.03
      block(trim,X+nx*out/2,Z+nz*out/2,under,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
-     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}}
+     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
@@ -1637,7 +1637,7 @@ function raise(item){ // one building, from its row in the table
    let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
-    for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
+    for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false);furniture.push([X,Z,X,Z,.055,false])}}}
  }
  // Drainpipes, at one end of a wall and every 16 m or so along a long one, between the windows. They stand on the canopy
  // where there is one. None of this may call rnd(), which would change the rest of the building.
