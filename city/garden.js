@@ -176,7 +176,8 @@ add(-107,-76,4,()=>{let [x,z]=G.at(-107,-76);for(let i=0;i<8;i++){let u=i*PI/4,v
 for(let a=-262;a<62;a+=14)if([-175,-84].every(c=>Math.abs(c-a)>11))add(a,-53.6,4,()=>{let s=hash(a,5)>.5?1:-1;bench(a,-53.6+s*2.9,0,-s);if(hash(a,3)>.5)lamp(a+4,-53.6-s*2.7)})
 for(let c of [-175,-84])add(c,-53,10,()=>{for(let i=0;i<4;i++){let u=PI/4+i*PI/2;bench(c+7.1*cos(u),-53.3+7.1*sin(u),-cos(u),-sin(u))}})
 // tables of the restaurant, under umbrellas
-add(-134,-83,10,()=>{for(let i=0;i<7;i++){let [x,z]=G.at(-143+i*3.1,-80.2+(i%2)*2.6);pole(0x5d5349,x,.37,z,.08,.74,.08);pole(0xb99b74,x,.75,z,1.1,.05,1.1);pole(0xcfcabd,x,1.5,z,.05,2.2,.05);shape(cyl,0xe9e4d3,x,2.5,z,2.5,.14,2.5);for(let u of [0,2.1,4.2])box(0x3a3f3a,x+.85*cos(u),.24,z+.85*sin(u),.42,.48,.42,0,u);furniture.push([x,z,x,z,.6,false])}})
+add(-134,-83,10,()=>{for(let i=0;i<7;i++){let [x,z]=G.at(-143+i*3.1,-80.2+(i%2)*2.6);toppling('table',x,z,()=>{pole(0x5d5349,x,.37,z,.08,.74,.08);pole(0xb99b74,x,.75,z,1.1,.05,1.1);pole(0xcfcabd,x,1.5,z,.05,2.2,.05);shape(cyl,0xe9e4d3,x,2.5,z,2.5,.14,2.5);furniture.push([x,z,x,z,.5,false])})
+ for(let u of [0,2.1,4.2]){let X=x+.85*cos(u),Z=z+.85*sin(u);toppling('chair',X,Z,()=>{box(0x3a3f3a,X,.24,Z,.42,.48,.42,0,u);furniture.push([X,Z,X,Z,.22,false])})}}})
 
 // Tuynhuys: four parterres with clipped hedges and cones, behind a white fence with a curved gateway
 for(let [a0,a1,b0,b1] of [[-113,-91,18.5,34],[-75,-52,18.5,34],[-113,-91,42,59],[-75,-52,42,59]])add((a0+a1)/2,(b0+b1)/2,16,()=>{

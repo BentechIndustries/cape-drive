@@ -1,4 +1,4 @@
-// Landmarks of the city modelled by hand: City Hall, the Castle of Good Hope, the Table Bay Hotel, St George's Cathedral,
+// Landmarks of the city modelled by hand: City Hall, the Table Bay Hotel, St George's Cathedral,
 // the South African Museum, Mutual Heights, the Slave Lodge, the Groote Kerk, the Mount Nelson Hotel, and at the Waterfront the Watershed,
 // the Two Oceans Aquarium, the MyCiTi station, No 5 Silo, the Radisson Red and the shops across Breakwater Boulevard.
 // Outlines come from the map; roofs were traced from satellite pictures, and fronts and proportions follow photographs.
@@ -132,70 +132,6 @@ function cityHall(p,carWalls){
   face('trim',ring(1.95,.4),[nx,0,nz],0x6d5a35);face('trim',ring(1.75,.44),[nx,0,nz],0xf3f1e6)
   for(let i=0;i<12;i++){let u=i*PI/6;face('trim',[P(1.35,u-.05,.47),P(1.35,u+.05,.47),P(1.65,u+.04,.47),P(1.65,u-.04,.47)],[nx,0,nz],0x1c1c1c)}
   for(let [r,u,w] of [[1.45,.35,.05],[1,2.1,.1]])face('trim',[P(.25,u+PI-.25,.5),P(.25,u+PI+.25,.5),P(r,u+w,.5),P(r,u-w,.5)],[nx,0,nz],0x1c1c1c)})}
-
-// ================================================================ the Castle of Good Hope, 1666 to 1679
-const BASTIONS=[[[3870.3,1074.2],[3859.9,1065.3],[3823.9,1086.8],[3857.8,1112.7],[3869,1105.8]],[[3903.6,1161.5],[3891.7,1168.6],[3900.2,1209.3],[3934.7,1186.4],[3931.4,1173.1]],[[3995.6,1158.1],[3998.7,1170.9],[4040.3,1175.4],[4029.6,1134.8],[4015.8,1134.2]],[[4020.7,1068.3],[4034.4,1069.3],[4051.6,1030.3],[4009.3,1028.3],[4003.5,1042.6]],[[3946.3,1018.9],[3942.7,1017.4],[3948,1004.6],[3917.6,976],[3903.1,1015.7],[3913.6,1025.2]]]
-const GATE=[[3891.8,1048.1],[3888,1052.5]],INNER=[[3902.3,1057.3],[3898.5,1061.6]],WALL=7.6,PARAPET=9.5,OCHRE=0xd2ab5e,CREAM=0xe6d9b8
-const spot=(p,[x,z])=>p.findIndex(q=>Math.abs(q[0]-x)<.06&&Math.abs(q[1]-z)<.06)
-// The outline of the map is one line that runs around the walls, cuts through them and runs around the courtyards.
-// This moves the cut to the gate, so that one can walk in.
-function openGate(p){
- let i=spot(p,[3946.3,1018.9]),j=spot(p,[3946.1,1018.8]),k=spot(p,INNER[1]),m=spot(p,INNER[0]),o=spot(p,GATE[0]),e=spot(p,GATE[1]);if([i,j,k,m,o,e].some(v=>v<0))return null
- let outer=[...p.slice(e),...p.slice(0,i+1),...p.slice(j+1,o+1)],inner=[...p.slice(m,j),...p.slice(i+1,k+1)];return {ring:[...outer,...inner],outer,inner}}
-let rubble=null
-function rubbleMat(){ // rough brown stones in pale mortar
- if(rubble)return rubble;let c=document.createElement('canvas');c.width=c.height=1024;let g=c.getContext('2d');g.fillStyle='#a89a83';g.fillRect(0,0,1024,1024)
- let tones=['#6b5745','#7d6a55','#8a6f50','#5b5048','#96795a','#74706a','#4f463f','#9b8a70'],n=11
- for(let i=0;i<n;i++)for(let j=0;j<n;j++){let s=1024/n,x=(i+(j%2)*.5+.5+(rand()-.5)*.5)*s,y=(j+.5+(rand()-.5)*.35)*s,r=s*(.5+rand()*.12),q=Array.from({length:7},(_,k)=>[k*PI*2/7+rand()*.5,r*(.75+rand()*.4)]);g.fillStyle=tones[Math.floor(rand()*8)]
-  for(let ox of [-1024,0,1024])for(let oy of [-1024,0,1024]){g.beginPath();for(let [t,l] of q)g.lineTo(x+ox+l*cos(t)*1.15,y+oy+l*sin(t)*.85);g.closePath();g.fill()}}
- for(let i=0;i<14000;i++){g.fillStyle=rand()<.5?'rgba(255,245,220,.12)':'rgba(20,12,5,.14)';g.fillRect(rand()*1024,rand()*1024,2+rand()*4,2+rand()*4)}
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8
- return rubble=new T.MeshStandardMaterial({map:t,roughness:.95,envMapIntensity:.4})}
-function castle(p,parts_){
- let {ring,outer,inner}=parts_;Y=gnd(3950,1095)
- let pos=[],nor=[],uv=[],run=0
- // the walls outside: rubble below, brick parapet above
- around(ring,(x,z,l,nx,nz,A,B)=>{
-  let out=outer.some(q=>q===A||q[0]===A[0]&&q[1]===A[1])&&outer.some(q=>q[0]===B[0]&&q[1]===B[1])
-  let gate=[A,B].every(q=>[...GATE,...INNER].some(e=>hypot(e[0]-q[0],e[1]-q[1])<.1))
-  if(gate){strip('shell',x,z,l,nx,nz,-4,WALL,CREAM);return}
-  if(out){strip('shell',x,z,l,nx,nz,-4,WALL,0x7d6b57,18);strip('shell',x,z,l,nx,nz,WALL,PARAPET-.3,0x70503f,20);ledge(x,z,l,nx,nz,PARAPET-.3,.3,.12,0x5b4a44)
-   strip('shell',x-nx*.9,z-nz*.9,l,-nx,-nz,WALL,PARAPET,0x70503f,20);let q=[A,B,[B[0]-nx*.9,B[1]-nz*.9],[A[0]-nx*.9,A[1]-nz*.9]];face('shell',q.map(([a,b])=>[a,Y+PARAPET,b]),up,0x6e5850,20)
-   let e=.04,P=(q,y)=>[q[0]+nx*e,Y+y,q[1]+nz*e];for(let [q,y,u] of [[A,-3,0],[B,-3,l],[B,WALL,l],[A,-3,0],[B,WALL,l],[A,WALL,0]]){pos.push(...P(q,y));nor.push(nx,0,nz);uv.push((run+u)/7,y/7)}run+=l;return}
-  // the buildings around the courtyards: two storeys in ochre with white frames
-  let small=l<3.2;strip('shell',x,z,l,nx,nz,-4,WALL+.9,OCHRE,small?8:4,small?NOWIN:[3.6,.36,1.15,2.95],hash(x,z),4.1);ledge(x,z,l,nx,nz,WALL+.55,.4,.28,CREAM);ledge(x,z,l,nx,nz,-.3,.75,.06,0x6f665a)
-  strip('shell',x-nx*.4,z-nz*.4,l,-nx,-nz,WALL,WALL+.95,OCHRE);face('shell',[A,B,[B[0]-nx*.4,B[1]-nz*.4],[A[0]-nx*.4,A[1]-nz*.4]].map(([a,b])=>[a,Y+WALL+.95,b]),up,CREAM)
-  if(l>16)for(let t=-l/2+6;t<l/2-4;t+=13){let X=x+t*nz-nx*3,Z=z-t*nx-nz*3;if(!inside(X,Z,ring))continue;block(store('trim',X,Z),X,Z,Y+WALL,3.4,1.1,.9,nx,nz,C3(0x8f4f3e),20,.3);block(store('trim',X,Z),X,Z,Y+WALL+3.4,.3,1.4,1.2,nx,nz,C3(0x7a4436),20,.3)}
-  if(l>9){let X=x,Z=z;opening(X+nx*.03,Z+nz*.03,0,1.5,2.9,nx,nz,CREAM,{glass:false,dark:0x2f4a3a})}})
- let g=new T.BufferGeometry();for(let [k,v,s] of [['position',pos,3],['normal',nor,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
- { // the triangles above run whichever way the outline does: turn those that face in
-  let a=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,V=i=>new T.Vector3().fromBufferAttribute(a,i);for(let i=0;i<a.count;i+=3){let k=V(i+1).sub(V(i)).cross(V(i+2).sub(V(i)));if(k.dot(new T.Vector3().fromBufferAttribute(n,i))<0)for(let [at,s] of [[a,3],[u,2]])for(let c=0;c<s;c++){let q=at.array[(i+1)*s+c];at.array[(i+1)*s+c]=at.array[(i+2)*s+c];at.array[(i+2)*s+c]=q}}}
- g.computeBoundingSphere();let o=new T.Mesh(g,rubbleMat());o.receiveShadow=true;plaques.add(o)
- // roofs one can see from the mountain: tiles in the west and south, slate-grey walks on the other sides, grass on the bastions
- flat(ring,WALL,v=>{let x=(v[0][0]+v[1][0]+v[2][0])/3,z=(v[0][1]+v[1][1]+v[2][1])/3;return x>3996||z<1040&&x>3930?0x8b8d8c:0xb07f6a})
- for(let b of BASTIONS){flat(b,WALL+.12,0x67793f,18);let [x,z]=b.reduce(([a,c],q)=>[a+q[0]/b.length,c+q[1]/b.length],[0,0]);let h=grid(x,z,1,0);box_('trim',h,0,0,WALL,6,3,4.5,OCHRE);box_('trim',h,0,0,WALL+3,6.4,.3,4.9,CREAM)}
- // ---- the gateway and its bell tower, between the bastions Leerdam and Buren
- let mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],[gx,gz]=mid(...GATE),[ix,iz]=mid(...INNER),l=hypot(ix-gx,iz-gz),f=grid(gx,gz,-(iz-gz)/l,(ix-gx)/l),deep=f.back(ix,iz)[1]
- if(deep<0)f=grid(gx,gz,(iz-gz)/l,-(ix-gx)/l)
- let IRON=0x64757f,BRICK_=0x8f7c5c
- // vault over the passage, and an arch at each end
- box_('shell',f,0,l/2,4.9,6.2,PARAPET-4.92,l,0x70503f,20)
- for(let [b,s,c] of [[0,-1,BRICK_],[l,1,OCHRE]]){for(let t of [-1,1])box_('shell',f,t*2.35,b-s*.5,-.5,1.3,5.6,1.1,c)
-  let n=10,r=1.7,h=3;for(let i=0;i<n;i++){let u=PI*i/n,v=PI*(i+1)/n;face('trim',[at3(f,r*cos(u),b+.06*s,h+r*sin(u)),at3(f,r*cos(v),b+.06*s,h+r*sin(v)),at3(f,2.9*cos(v)*(1+.01),b+.06*s,5.1),at3(f,2.9*cos(u)*(1+.01),b+.06*s,5.1)],ahead(f,s),c);face('trim',[at3(f,r*cos(u),b+.06*s,h+r*sin(u)),at3(f,r*cos(v),b+.06*s,h+r*sin(v)),at3(f,r*cos(v),b-1*s,h+r*sin(v)),at3(f,r*cos(u),b-1*s,h+r*sin(u))],[-f.ux*cos((u+v)/2),-sin((u+v)/2),-f.uz*cos((u+v)/2)],c)}}
- for(let t of [-1,1])furniture.push([...f.at(t*2.4,.5),...f.at(t*2.4,l-.5),.65,false])
- // the portal of grey-blue stone
- for(let t of [-1,1]){box_('trim',f,t*2.55,-.5,-.3,1.15,1.1,1,IRON);box_('trim',f,t*2.55,-.4,.8,.85,4.2,.7,IRON);box_('trim',f,t*2.55,-.5,4.9,1.2,.45,1,IRON)}
- box_('trim',f,0,-.4,5.35,6.5,.9,.8,IRON);box_('trim',f,0,-.55,6.25,7.1,.3,1.15,IRON);face('trim',[at3(f,-3.4,-.8,6.55),at3(f,3.4,-.8,6.55),at3(f,0,-.8,8.9)],ahead(f,-1),0x71828c);for(let t of [-1,1])face('trim',[at3(f,t*3.55,-1.1,6.5),at3(f,t*3.55,.1,6.5),at3(f,0,.1,9.15),at3(f,0,-1.1,9.15)],[f.ux*t,1,f.uz*t],IRON)
- {let [x,z]=f.at(0,-.86);face('trim',Array.from({length:10},(_,i)=>[x+.7*cos(i*PI/5)*f.ux,Y+7.5+.7*sin(i*PI/5),z+.7*cos(i*PI/5)*f.uz]),ahead(f,-1),0x8b99a0)}
- // the tower of small yellow bricks, open around the bell
- let [tx,tz]=f.at(0,2.3),turn=Math.atan2(f.uz,f.ux)+PI/8
- turned('shell',tx,tz,[[2.9,WALL],[2.75,12],[3.1,12.1],[3.1,12.5],[0,12.5]],8,BRICK_,20,turn);turned('trim',tx,tz,[[.5,12.6],[.62,13.3],[.42,14.2],[.1,14.6]],10,0x57503c)
- for(let i=0;i<8;i++){let u=turn+i*PI/4,x=tx+2.15*cos(u),z=tz+2.15*sin(u);turned('trim',x,z,[[.42,12.5],[.42,16.2]],6,BRICK_,20)}
- turned('shell',tx,tz,[[2.1,15.9],[2.6,16],[2.95,16.5],[2.95,16.8],[2.45,16.9],[2.3,17.7],[1.8,18.5],[1,19.1],[.25,19.3],[.12,19.4],[.09,21],[.3,21.2],[.3,21.5],[.06,21.7],[.04,23.6],[.01,23.7]],12,BRICK_,8)
- // ---- the Kat balcony on the wall across the courtyard
- {let k=grid(3934.5,1088.4,.848,-.53),[,b]=k.back(3925,1070);let s=b>0?1:-1 // towards the first courtyard
-  for(let a of [-3.6,-1.2,1.2,3.6])column(k,a,s*3.4,1.5,6,.24,CREAM);box_('trim',k,0,s*1.9,-.3,9,1.8,4,0xb7ab93);box_('trim',k,0,s*1.9,6,9,.5,4,CREAM);face('trim',[at3(k,-4.6,s*3.95,6.5),at3(k,4.6,s*3.95,6.5),at3(k,0,s*3.95,8.4)],ahead(k,s),CREAM);for(let t of [-1,1])face('trim',[at3(k,t*4.7,s*4,6.5),at3(k,t*4.7,s*-.5,6.5),at3(k,0,s*-.5,8.45),at3(k,0,s*4,8.45)],[k.ux*t,1,k.uz*t],0xb07f6a)
-  for(let i=0;i<6;i++)for(let t of [-1,1])box_('trim',k,t*(5+i*.55),s*2.6,-.3,.6,1.6-i*.26,2,0xb7ab93)}}
 
 // ================================================================ the Table Bay Hotel, 1997: cream walls under blue-grey roofs
 const HOTELWALL=0xdfd0ae,HOTELTRIM=0xeee6d2,HOTELROOF=0x54677f
@@ -657,8 +593,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area==='bowl'){let hall=mark('Cape Town City Hall',5,HONEY,p=>cityHall(p,hall.carWalls=[]))
   mark("St. George's Cathedral",4,SAND,cathedral);mark(b=>!b[3]&&b[2].length===8&&hypot(b[2][0][0]-3147.7,b[2][0][1]-972)<6,6,SAND,bellTower);mark('Iziko South African Museum',3,BUTTER,museum);mark('Mutual Heights',18,GRANITE,mutual);mark('Iziko Slave Lodge',2,LIME,lodge);mark('Groote Kerk',4,STONE,grooteKerk);mark('Mount Nelson Hotel',4,NELSON,nelson)
   // the map has the gateway of the hotel as three small blocks
-  for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)
-  let c=data.B.find(b=>b[3]==='Castle of Good Hope');if(c&&!c.draw){let q=openGate(c[2]);if(q){c[2]=q.ring;c[0]=2;c.paint=0x94826b;c.draw=()=>castle(c[2],q)}}}
+  for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)}
  if(area==='waterfront'){mark('Table Bay Hotel',5,HOTELWALL,tableBay);mark(b=>b[1]===4032&&hypot(b[2][0][0]-3153.7,b[2][0][1]+1454.7)<9,5,CHARCOAL,boulevardShops);mark('Breakwater Parking',2,0xd8d6cf,boulevardGarage)
   mark(b=>b[3]==='Waterfront'&&b[1]===66,1,0xe9e9e4,station);mark('Watershed',2,0xe9e9e4,watershed);mark('Two Oceans Aquarium',3,ORANGE,aquarium);mark('No5 Silo',9,0xb9b8b0,siloFive);mark('Radisson Red Hotel',7,0xc7c2b4,radisson)}})
 })()
