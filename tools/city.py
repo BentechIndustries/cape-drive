@@ -17,6 +17,7 @@ building stays empty. Lamps, parked cars, garden walls and road paint are placed
 """
 import base64, collections, json, math, multiprocessing, os, re, sys, time
 import numpy as np, shapely
+import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
@@ -24,10 +25,13 @@ import green_point as gp, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
-gp.BBOX = (18.362, -33.966, 18.448, -33.892)
+gp.BBOX = (18.362, -33.966, 18.492, -33.892)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'city')
 TILE, MARGIN = 500, 140
+# From the sea at the end of Queens Beach to the slope above High Level Road, crossing every street between two corners
+SEAM = [(-430, 410), (-407.5, 446.8), (-383, 489), (-358, 513), (-325, 567), (-279, 639), (-271, 658), (-212, 662), (-117, 650), (-92, 625), (-67, 629),
+        (0, 617), (17, 583), (60, 537), (83, 523), (217, 604), (257, 627), (288, 640), (310, 600), (344, 610), (383, 625), (433, 646), (504, 621), (597, 475), (687, 454)]
 # Outer ring of each area. Streets are cut at the ring; the drivable edge is then drawn round the streets.
 # Where two areas touch, give both the same corners. An earlier area keeps the scenery beyond the shared edge.
 AREAS = {
@@ -45,8 +49,17 @@ AREAS = {
               (-1050, 4300), (-1050, 4000), (-760, 3700), (-800, 3400), (-1050, 3300), (-1330, 3200), (-1330, 2650), (-900, 2600), (-820, 2300), (-780, 1960), (-880, 1740),
               (-560, 1740), (-400, 1800), (-320, 2100), (-290, 2380), (-460, 2440), (-480, 2660), (-490, 2800), (-490, 2960), (-400, 3000), (-250, 2950), (-100, 2920),
               (50, 2920), (200, 2990), (230, 2880), (400, 2880), (560, 2860), (660, 2770), (780, 2770)],
+    # Queens Beach, Fresnaye and Bantry Bay, between Sea Point and Clifton. SEAM is the side towards Sea Point
+    'bantry': SEAM + [(800, 525), (790, 700), (760, 900), (700, 1050), (560, 1250), (440, 1420), (200, 1500), (-20, 1560), (-230, 1760), (-320, 2100),
+                      (-400, 1800), (-560, 1740), (-880, 1740), (-1000, 1740), (-1050, 1400), (-900, 1250), (-850, 650), (-620, 480)],
     'waterfront': waterfront.RING,
+    # Woodstock, Salt River and Observatory: from the railway up to Philip Kgosana Drive, and east to the Liesbeek
+    'woodstock': [(4452, 1090), (4900, 1062), (5400, 1062), (5900, 1085), (6500, 1125), (6900, 1190), (7120, 1235), (7480, 1240), (7700, 1470), (7830, 1590), (8080, 1600),
+                  (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
+                  (6680, 2800), (6400, 2720), (6000, 2760), (5700, 2600), (5450, 2520), (5200, 2570), (4950, 2470), (5010, 2200), (5085, 1935), (5050, 1800), (4900, 1720),
+                  (4720, 1570), (4540, 1330), (4470, 1180)],
 }
+OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
 WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
@@ -58,10 +71,12 @@ FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 
 REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
 # streets lined with shops lie in here
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
-            'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)]}
-COAST = ('camps',)  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0}
-WINDOW = box(-1500, -2400, 5700, 5450)
+            'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)],
+            'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
+            'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
+COAST = ('camps', 'bantry')  # areas that slope into the open sea
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0}
+WINDOW = box(-1500, -2400, 9200, 5450)
 GP_LIMIT = None
 
 
@@ -230,7 +245,7 @@ def build(name):
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
     ring, rows = ring_of(name), load()
-    others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green])
+    others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green, OLD])
     scene = ring.buffer(MARGIN).difference(others)
     for k in AREAS:  # an earlier area already owns the scenery round it
         if k == name: break
@@ -248,8 +263,9 @@ def build(name):
     open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
+    if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
     tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R])
     centre = Polygon([(2700, -300), (3500, -200), (4700, 300), (4500, 1100), (3700, 1100), (3000, 1450), (2600, 1250), (2800, 600)])
@@ -439,11 +455,12 @@ def build(name):
 DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S34_00_E018_00_DEM/Copernicus_DSM_COG_10_S34_00_E018_00_DEM.tif'
 
 
-def bare_ground():
+def bare_ground(more=()):
     """Ground height at points (x, z), in metres above the sea, from the Copernicus 30 m model.
 
     The satellite sees roofs, so the mean height of the buildings on each spot is taken off again. Between tall
-    buildings that is not enough. There the ground is smoothed over a wider area, trusting the open spots most."""
+    buildings that is not enough. There the ground is smoothed over a wider area, trusting the open spots most.
+    `more` lists buildings that are not in the city folder: (outline, height in metres)."""
     import glob, rasterio
     from rasterio.features import rasterize
     from scipy.ndimage import gaussian_filter, map_coordinates, percentile_filter
@@ -451,12 +468,12 @@ def bare_ground():
     path = f'{CACHE}/dem.npz'
     if not os.path.exists(path):
         with rasterio.open('/vsicurl/' + DEM) as d:
-            win = d.window(18.355, -33.985, 18.46, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
+            win = d.window(18.355, -33.985, 18.5, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
     f = np.load(path); a, t = f['a'].astype(float), f['t']
     x0, z0, g = -1500, -2600, 7
     homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
-             for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2]
-    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1080), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
+             for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2] + list(more)
+    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1560), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
     j, i = np.mgrid[:a.shape[0], :a.shape[1]]
     x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
     spread = lambda s: map_coordinates(gaussian_filter(roofs, s), [(z - z0) / g - .5, (x - x0) / g - .5], order=1)
@@ -466,7 +483,7 @@ def bare_ground():
     return lambda x, z: map_coordinates(a, [(-33.916 - z / 110920 - t[5]) / t[4] - .5, (18.385 + x / 92400 - t[2]) / t[0] - .5], order=1, mode='nearest')
 
 
-HX, HZ, HC, HW, HN = -1420, -2500, 14, 510, 570  # the same grid as in index.html
+HX, HZ, HC, HW, HN = -1420, -2500, 14, 760, 570  # the same grid as in index.html
 
 
 def benches(H, R, X, Z):
@@ -485,6 +502,42 @@ def benches(H, R, X, Z):
     return H + (level.reshape(H.shape) - H) * share.reshape(H.shape)
 
 
+def older_tables(html):
+    """The first Sea Point tables in index.html: (start, end, value) of the map, the extra buildings and the ground."""
+    for mark, back in (('const {B,R,P', '={"B"'), ('const SEA_POINT=', '={"buildings"'), ('for(let [color,points] of [[', ' of [[')):
+        at = html.index(back, html.index('\n' + mark)) + (1 if back[0] == '=' else 4)
+        value, end = json.JSONDecoder().raw_decode(html, at)
+        yield at, end, value
+
+
+def older_homes(html):
+    """Their buildings, as (outline, height in metres)."""
+    town, more, _ = (v for *_, v in older_tables(html))
+    return [(Polygon(b[2]).buffer(0), (b[0] or 3) * 3.4 + 1) for b in town['B'] + more['buildings'] + table(html, 'GP')['B'] if len(b[2]) > 2]
+
+
+def cut_older(html, scene):
+    """Take out of the first Sea Point tables what the new squares draw. Running it again changes nothing."""
+    out = lambda p: not scene.contains(Point(p[:2])); under = scene.buffer(-.3); near = shapely.prepared.prep(under)
+    cut = lambda p: [pts(l.coords) for l in lines(LineString(p).difference(scene)) if l.length > 1] if LineString(p).intersects(scene) else [p]
+    homes = lambda B: [b for b in B if len(b[2]) < 3 or not scene.contains(Polygon(b[2]).buffer(0).representative_point())]
+    parks = lambda G: [q for p in G for q in ([p] if len(p) < 3 or not near.intersects(Polygon(p)) else [pts(g.exterior.coords) for g in polys(Polygon(p).buffer(0).difference(scene)) if g.area > 20])]
+    for at, end, v in reversed(list(older_tables(html))):
+        if isinstance(v, dict) and 'R' in v:
+            v['B'] = homes(v['B']); v['G'] = parks(v['G']); v['curbs'] = [q for p in v['curbs'] for q in cut(p)]
+            for k in 'RP': v[k] = [[n, w, q] for n, w, p in v[k] for q in cut(p)]
+            v['lamps'] = [p for p in v['lamps'] if out(p)]; v['locations'] = [p for p in v['locations'] if out(p[1:])]
+        elif isinstance(v, dict): v['buildings'] = homes(v['buildings']); v['parks'] = parks(v['parks'])
+        else:
+            for layer in v:
+                T = np.array(layer[1], float).reshape(-1, 3, 2); tri = shapely.polygons(T); hit = shapely.intersects(tri, under)
+                if not hit.any(): continue
+                rest = [q for t in tri[hit] if t.area > .01 for g in polys(t.buffer(0).difference(under)) for q in shapely.constrained_delaunay_triangles(g).geoms if q.area > .02]
+                layer[1] = [round(float(c), 2) for t in [*T[~hit], *(np.array(q.exterior.coords)[:3] for q in rest)] for p in t for c in p]
+        html = html[:at] + json.dumps(v, separators=(',', ':'), ensure_ascii=False) + html[end:]
+    return html
+
+
 def join():
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -492,26 +545,30 @@ def join():
     limit = {a['name']: Polygon(a['limit']).buffer(0) for a in areas}
     scene = shapely.union_all([Polygon(p).buffer(0) for a in areas for p in a['scene']])
 
+    shapely.prepare(scene)
     # heights: metres above sea level, lowered by 5.9 like the older ground
     rows = gp.fetch('base', 'water')
     sea = shapely.union_all([world(shape(x['g'])).buffer(0) for x in rows if x['class'] == 'ocean' or 'Basin' in ((x.get('names') or {}).get('primary') or '')])
     X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN))
-    H = np.maximum(0, bare_ground()(X, Z)); 
-    P_ = shapely.points(X, Z); wet = shapely.contains(sea, P_); d = shapely.distance(P_, sea.boundary)
-    west = (X < 900) & (Z > 1300)  # the open coast runs down below the water, the harbour side ends at the quays
+    H = np.maximum(0, bare_ground(older_homes(html))(X, Z))
+    reach = lambda g: STRtree([LineString(p) for l in lines(g) for p in zip(l.coords, l.coords[1:])]).query_nearest(P_.ravel(), return_distance=True, all_matches=False)[1].reshape(X.shape)
+    P_ = shapely.points(X, Z); shapely.prepare(sea); wet = shapely.contains(sea, P_); d = reach(sea.boundary)
+    away = lambda g: (shapely.prepare(g), np.where(shapely.contains(g, P_), 0, reach(g.boundary)))[1]  # like shapely.distance, but quick for many points
+    west = (X < 900) & (Z > 1300) | (X < -390) & (Z > SEAM[1][1])  # the open coast runs down below the water, the harbour side ends at the quays
     H = np.where(wet, np.where(west, np.maximum(-20, -d / 10), 2), np.where(west, H * np.clip(d / 40, 0, 1), np.maximum(H, 2)))
-    quay = shapely.distance(P_, shapely.union_all([sea, *[WATER[k]() for k in WATER]]))  # the quays are level
+    quay = away(shapely.union_all([sea, *[WATER[k]() for k in WATER]]))  # the quays are level
     H = np.where(west, H, np.minimum(H, 5.9 + np.maximum(0, H - 5.9) * np.clip((quay - 40) / 80, 0, 1)))
     # The sea in the game lies 3.6 m below the promenade, so the lowest ground on the open coast is squeezed to meet it
     H = np.where(west, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9))
     H = benches(H, [r for a in areas for r in a['R']], X, Z)
     # share of the new heights in each grid point: none in the older districts, all of it 150 m into the new
     pt = shapely.points(X, Z)
-    older = shapely.union_all([green, Polygon([(-1000, -1300), (1300, -1300), (1300, 700), (-1000, 700)])])
-    inside = shapely.distance(pt, older.buffer(-150).simplify(2)); share = np.clip(inside / 150, 0, 1); share = share * share * (3 - 2 * share)
-    far = np.clip((shapely.distance(pt, scene.simplify(5)) - 350) / 250, 0, 1)
+    older = shapely.union_all([green, OLD, Polygon([(-1000, -1300), (1300, -1300), (1300, 700), (-1000, 700)]).difference(ring_of('bantry'))])
+    inside = away(older.buffer(-150).simplify(2)); share = np.clip(inside / 150, 0, 1); share = share * share * (3 - 2 * share)
+    far = np.clip((away(scene.simplify(5)) - 350) / 250, 0, 1)
     lion = (X > -990) & (X < 1810) & (Z < 3230)  # Lion's Head has a finer shape of its own
-    share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share[(Z > 1300) & (X < 900) & (Z < 1500)] = 0
+    share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share *= np.where((Z > 1300) & (X < 900) & (Z < 1500) & ~wet, np.clip(1 - away(scene) / 60, 0, 1), 1)
+    share[shapely.contains(OLD, pt) & (d < 70) & (X < 0)] = 0  # the promenade stays level
     i0 = 0
     h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
@@ -523,18 +580,18 @@ def join():
     whole = closed(shapely.union_all([green, *limit.values(), slopes]), 14)
     whole = Polygon(max(polys(whole), key=lambda p: p.area).exterior).simplify(.8)
     c = [list(q) for q in whole.exterior.coords[:-1]]; n = len(c)
-    a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], (-185, 604)))
+    a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], SEAM[1]))
     ways = [[c[(a + s * k) % n] for k in range((s * (b - a)) % n + 1)] for s in (1, -1)]
     edge = max(ways, key=lambda w: LineString(w).distance(Point(1770, -1820)))
     # the waterline south of Sea Point, moved a little inland so that the sea meets the sloping ground
-    coast = max(lines(sea.buffer(9).boundary.intersection(box(-1500, 671, 900, 5440))), key=lambda l: l.length).simplify(1.5)
+    coast = max(lines(sea.buffer(9).boundary.intersection(box(-1500, SEAM[1][1], -390, 5440).union(box(-1500, 1300, 900, 5440)))), key=lambda l: l.length).simplify(1.5)
     if coast.coords[0][1] > coast.coords[-1][1]: coast = coast.reverse()
     open(f'{OUT}/land.js', 'w').write('CITY.land=' + json.dumps(dict(i0=i0, w=HW - i0, n=HN, h=b64(h16), s=b64(s8), edge=pts(edge), coast=pts(coast.coords)), separators=(',', ':')) + '\n')
     print('edge', len(edge), 'corners', 'highest', H.max().round(), 'land.js', os.path.getsize(f'{OUT}/land.js') // 1000, 'kB')
 
     # Green Point gives up what the new squares draw
     basins = shapely.union_all([WATER[k]().intersection(ring_of(k)) for k in WATER] or [Polygon()])  # the older ground ran straight across them
-    scene = shapely.union_all([scene, basins])
+    scene = shapely.union_all([scene, basins]); shapely.prepare(scene)
     G = table(html, 'GP'); keep = lambda p: not scene.contains(Point(p[:2]))
     G['B'] = [b for b in G['B'] if not scene.contains(Polygon(b[2]).representative_point())]
     for k in ('R', 'P'): G[k] = [[n, w, pts(l.coords)] for n, w, p in G[k] for l in lines(LineString(p).difference(scene)) if l.length > 2.5]
@@ -550,8 +607,10 @@ def join():
         if not hit.any(): continue
         rest = snap(shapely.union_all(tri[hit], grid_size=.1)).difference(under, grid_size=.1)
         G['ground'][k] = packed([r1(q) for t in T[~hit] for c in t for q in c] + gp.tris(rest))
-    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(-1500, -3000, 3600, 1500)), scene.difference(sea.intersection(box(-3000, 1300, 900, 7000)))]).buffer(.05).difference(basins)
+    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(-1500, -3000, 3600, 1500)), scene.difference(sea.intersection(box(-3000, 1300, 900, 7000)))]).buffer(.05).difference(basins).difference(sea.intersection(box(-3000, SEAM[1][1], -390, 1301)))
     G['L'] = pts(Polygon(max(polys(land), key=lambda p: p.area).exterior).simplify(.25).exterior.coords)[:-1]
+    k = min(range(len(G['C'])), key=lambda k: math.dist(G['C'][k], SEAM[1])); G['C'] = G['C'][:k] + [list(SEAM[1])]  # the rest of the shore is in `coast`
+    html = cut_older(html, scene)
     line = 'const GP=' + json.dumps(G, separators=(',', ':'), ensure_ascii=False)
     new, n = re.subn(r'^const GP=.*$', lambda m: line, html, flags=re.M)
     if n != 1: sys.exit('index.html has no GP line to replace')
