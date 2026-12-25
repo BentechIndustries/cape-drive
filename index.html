@@ -3602,7 +3602,7 @@ function parkourSound(h,metres,dy,running){
 // at: the joint that was hit. Someone sitting or lying is shoved and rolled along the ground from the pose
 // they are in, hardest where they were struck; someone standing is thrown.
 function fling(h,dx,dz,at,soundKind='car'){
- let k=hypot(dx,dz),spin=(rand()<.5?-1:1)*Math.min(7,k*.26),low=h.rest||h.rag
+ let k=hypot(dx,dz),spin=(rand()<.5?-1:1)*Math.min(7,k*.26),low=h.rest||h.rag||h.tossed
  let mid=h.q[0].y;if(low&&!at)at=h.q[1]
  let vel=h.q.map((p,i)=>{
  if(low){let near=Math.exp(-((p.distanceTo(at)/.5)**2)),gain=.38+.42*near+.08*rand();return new V(dx*gain+dx*(p.y-mid)*.6,Math.min(4.5,k*(.07+.13*near)+.3*rand()),dz*gain+dz*(p.y-mid)*.6)}
@@ -3610,6 +3610,64 @@ function fling(h,dx,dz,at,soundKind='car'){
  let speedY=.22*k+Math.min(1.7,k*.19)+spin*(p.x-h.x)
  return new V(dx*gain+(p.y-1)*spin,Math.min(13,speedY),dz*gain+(rand()-.5)*.18*k)})
  impactSound(soundKind,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
+// ---- a limp body is solid: limbs lie on the trunk and on each other, and knees and hips only bend as far as they go
+// Every part is a capsule between two joints. How thick it is comes from the mesh of that person.
+const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[4,5],[6,7],[7,8]] // spine, two flanks, head, arms, legs
+const RAG_SPAN=[[0,1],[0,.95],[0,.95],[.9,1.5],[.45,1],[0,1.35],[.45,1],[0,1.35],[.5,1],[0,1],[.5,1],[0,1]] // the stretch that counts: not the armpit, but the hand as well
+const RAG_MASS=[.3,.3,.45,.35,1,1,.35,1,1,.4,1,1,.4,1,1]
+const RAG_PAIRS=[[4,0],[6,0],[4,1],[6,2],[4,2],[6,1],[5,0],[5,1],[5,2],[7,0],[7,1],[7,2],[5,3],[7,3],[5,7],[5,6],[7,4],[5,8],[5,9],[5,10],[5,11],[7,8],[7,9],[7,10],[7,11],[8,10],[8,0],[10,0],[9,11],[9,10],[11,8],[9,0],[9,1],[9,2],[11,0],[11,1],[11,2],[9,3],[11,3]]
+const GIRTH=[.1,.085,.085,.1,.045,.038,.045,.038,.07,.05,.07,.05]
+function girthOf(body){ // for each part, how far most of its skin is from the line between its joints
+ if(!body)return GIRTH;if(body.girth)return body.girth
+ let g=body.lods?.[0]?.geometry.attributes,far=GIRTH.map(()=>[]),own={3:4,4:5,6:6,7:7,9:8,10:9,12:10,13:11},p=new V(),d=new V()
+ if(g?.boneAt)for(let v=0;v<g.position.count;v+=3){
+  let i=own[g.boneAt.getX(v)];if(i===undefined||g.boneBy.getX(v)<.6)continue
+  let [a,b]=RAG_PARTS[i];d.subVectors(body.q[b],body.q[a]);p.fromBufferAttribute(g.position,v).sub(body.q[a]);let t=p.dot(d)/d.lengthSq();if(t>.15&&t<.9)far[i].push(p.addScaledVector(d,-t).length())}
+ return body.girth=GIRTH.map((r,i)=>{let l=far[i].sort((x,y)=>x-y);return l.length<9?r:clamp(l[Math.floor(l.length*.6)],r*.8,r*1.7)})}
+const rA=new V(),rB=new V(),rU=new V(),rW=new V(),rD=new V(),rX=new V(),rY=new V(),rZ=new V(),rN=new V(),near9=[0,0]
+// where two parts come closest: how far along each
+function closestParts(q,i,j){
+ let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],[s0,s1]=RAG_SPAN[i],[t0,t1]=RAG_SPAN[j]
+ rU.subVectors(q[b],q[a]);rW.subVectors(q[d],q[c]);rD.subVectors(q[a],q[c])
+ let A=rU.lengthSq()||1e-6,E=rW.lengthSq()||1e-6,B=rU.dot(rW),C=rU.dot(rD),F=rW.dot(rD),den=A*E-B*B
+ let s=den>1e-7?clamp((B*F-C*E)/den,s0,s1):(s0+s1)/2,t=clamp((B*s+F)/E,t0,t1);s=clamp((B*t-C)/A,s0,s1)
+ near9[0]=s;near9[1]=t;return rD.addScaledVector(rU,s).addScaledVector(rW,-t).length()}
+// All of this happens inside one body, so it may not set that body moving or spinning: what it adds up to is taken off again
+const ragWas=Array.from({length:15},()=>new V()),ragMid=new V(),ragTurn=new V(),ragI=new T.Matrix3()
+function solidRag(h,dt,first){
+ let {q}=h;for(let i=0;i<15;i++)ragWas[i].copy(q[i])
+ pushApart(h,dt,first)
+ ragMid.set(0,0,0);rN.set(0,0,0);for(let i=0;i<15;i++){ragMid.add(ragWas[i]);rN.add(q[i]).sub(ragWas[i])}
+ if(rN.lengthSq()<1e-14&&q.every((p,i)=>p.equals(ragWas[i])))return
+ ragMid.multiplyScalar(1/15);rN.multiplyScalar(1/15);ragTurn.set(0,0,0)
+ let xx=1e-6,yy=1e-6,zz=1e-6,xy=0,xz=0,yz=0
+ for(let i=0;i<15;i++){q[i].sub(rN);let {x,y,z}=rA.subVectors(ragWas[i],ragMid);ragTurn.add(rB.subVectors(q[i],ragWas[i]).cross(rA).negate());xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
+ ragTurn.applyMatrix3(ragI.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert())
+ for(let i=0;i<15;i++)q[i].sub(rB.crossVectors(ragTurn,rA.subVectors(ragWas[i],ragMid)))}
+function pushApart(h,dt,first){
+ let {q,rag}=h,k=h.scale||1,girth=rag.girth||=girthOf(h.body).map(r=>r*k)
+ // parts that already overlap when someone goes limp come apart gently
+ if(!rag.gap)rag.gap=RAG_PAIRS.map(([i,j])=>Math.min(girth[i]+girth[j],closestParts(q,i,j)))
+ RAG_PAIRS.forEach(([i,j],n)=>{
+  let full=girth[i]+girth[j];if(first&&rag.gap[n]<full)rag.gap[n]=Math.min(full,rag.gap[n]+dt*.5)
+  let l=closestParts(q,i,j),deep=rag.gap[n]-l;if(deep<=0||l<1e-5)return
+  let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],s=clamp(near9[0],0,1),t=clamp(near9[1],0,1),w=[1-s,s,1-t,t],m=[RAG_MASS[a],RAG_MASS[b],RAG_MASS[c],RAG_MASS[d]]
+  let sum=0;for(let e=0;e<4;e++)sum+=w[e]*w[e]*m[e]
+  let f=Math.min(deep,.03)/(sum*l);q[a].addScaledVector(rD,f*w[0]*m[0]);q[b].addScaledVector(rD,f*w[1]*m[1]);q[c].addScaledVector(rD,-f*w[2]*m[2]);q[d].addScaledVector(rD,-f*w[3]*m[3])})
+ // joints: right, up and front of the trunk
+ rX.subVectors(q[6],q[3]).normalize();rY.subVectors(q[1],q[0]).normalize();rZ.crossVectors(rX,rY).normalize()
+ let push=(i,j,n,by)=>{by=Math.min(by,.03)*.5;q[i].addScaledVector(n,by);q[j].addScaledVector(n,-by)}
+ let apart=(i,j,least)=>{rN.subVectors(q[i],q[j]);let l=rN.length();if(l<least&&l>1e-5)push(i,j,rN.multiplyScalar(1/l),least-l)}
+ for(let [hip,knee,foot,side] of [[3,4,5,-1],[6,7,8,1]]){
+  let L=rA.subVectors(q[knee],q[hip]).length()||1,S=rB.subVectors(q[foot],q[knee]).length()||1
+  apart(foot,hip,.42*(L+S)) // a heel comes no closer to the hip than this
+  let back=-.3*L-rA.dot(rZ),out=rA.dot(rX)*side
+  if(back>0)push(knee,hip,rZ,back)
+  if(out>.72*L)push(hip,knee,rN.copy(rX).multiplyScalar(side),out-.72*L);else if(out<-.4*L)push(knee,hip,rN.copy(rX).multiplyScalar(side),-.4*L-out)
+  rN.crossVectors(rA.multiplyScalar(1/L),rX);let square=rN.length();if(square<.35)continue
+  rN.multiplyScalar(1/square);let over=rB.dot(rN)-.04*S;if(over>0)push(knee,foot,rN,over) // a knee never bends forwards
+  let aside=rB.dot(rX);if(Math.abs(aside)>.35*S&&square>.8)push(knee,foot,rN.copy(rX).multiplyScalar(Math.sign(aside)),Math.abs(aside)-.35*S)}
+ for(let [a,b,c] of [[9,10,11],[12,13,14]])apart(c,a,.4*(q[a].distanceTo(q[b])+q[b].distanceTo(q[c])))}
 function integrateRag(h,dt){
  let {q,rag}=h
  let prev=q.map(p=>p.clone()),temp=new V(),fast=rag.vel.map(v=>v.length()+9.81*dt)
@@ -3622,14 +3680,18 @@ function integrateRag(h,dt){
  for(let [a,b,d] of rag.links){
  temp.subVectors(q[a],q[b]);let l=temp.length()
  if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
+ solidRag(h,dt,!m)
  for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
+ // no joint moves faster than the fastest did, so that limbs coming apart don't lash out
+ let most=Math.max(...fast)*dt;for(let j=0;j<q.length;j++){temp.subVectors(q[j],prev[j]);let l=temp.length();if(l>most)q[j].addScaledVector(temp,most/l-1)}
  carAgainstRag(h,dt,prev)
  for(let j=0;j<q.length;j++){
  let p=q[j],v=rag.vel[j],fall=v.y
  if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
  v.subVectors(p,prev[j]).multiplyScalar(1/dt)
  if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
- if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}}
+ if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}
+ if(rag.landed&&!rag.pushed&&v.lengthSq()<.16)v.multiplyScalar(Math.exp(-dt*7))} // and comes to rest
  if(!rag.landed&&rag.age>.1&&q[0].y<.166){
  rag.landed=true;impactSound('land',rag.impact*.74,h)}
  rag.age+=dt;h.x=q[0].x;h.z=q[0].z}
