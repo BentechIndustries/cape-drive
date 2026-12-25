@@ -64,6 +64,7 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
  for(let e of edges(p)){if(e.l<8)continue;let gap=99;for(let d=2;d<18;d+=1.5)if(roadAt(e.m[0]+e.n[0]*d,e.m[1]+e.n[1]*d)[0]<.5){gap=d;break}
   if(gap>17)continue
   let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
+  while(w>4&&[-w/2,w/2].some(a=>roadAt(e.m[0]+e.n[0]*out+e.t[0]*a,e.m[1]+e.n[1]*out+e.t[1]*a)[0]<.3))w-=.5 // no end of it over the road
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
   if(look.type===5)panel(s,e.m[0]+e.n[0]*.02,e.m[1]+e.n[1]*.02,0,h-.75,Math.min(e.l,5.6),...e.n,C3(look.c),NOWIN,[8,.3,0,0],3) // plain wall round the entrance, so that its doors don't cut through a shop
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
@@ -139,7 +140,7 @@ site('bowl',3866,-29,g=>{
   for(let [u,v] of [[190,-19],[212,-22]])post(g,u,v,0,5.6,.7,0xc9cbc7)}],
  [R(-73,156,-49,-14.5),16.5,0xe9e8e3,p=>{ // the row along Walter Sisulu Avenue: four white roofs with dark glass strips between
   walls(p,-2,15,front);let n=4,w=229/n;for(let i=0;i<n;i++){let a=-73+i*w;for(let [k,b] of [[.02,.3],[.33,.56],[.59,.8]])slab(g,a+k*w,a+b*w,-50.4,-14.6,14.9+(k<.1?.5:0),.7,0xeeeeea,13,'shell');slab(g,a+.8*w,a+1.02*w,-49.06,-15,14.6,.5,0x4b555a,13,'shell');for(let k=0;k<6;k++)slab(g,a+(.815+.034*k)*w,a+(.825+.034*k)*w,-49.6,-15,15,.45,0xe5e6e2,13,'shell')}
-  slab(g,-73,147,-54,-49,5.2,.35,0xe2e2dc,13,'shell');for(let u=-70;u<146;u+=9)post(g,u,-53.4,0,5.2,.3,0xd6d7d3);for(let k=0;k<=21;k++)slab(g,-73.25+k*229/21,-72.75+k*229/21,-50.2,-49,0,15.4,0xe6e6e1,13,'shell')
+  slab(g,-73,147,-54,-49,5.2,.35,0xe2e2dc,13,'shell');for(let u=-70;u<146;u+=9)post(g,u,-53.4,0,5.2,.3,0xd6d7d3);for(let k=0;k<=21;k++)slab(g,-73.25+k*229/21,-72.75+k*229/21,-49.8,-49,0,15.4,0xe6e6e1,13,'shell')
   // doors under the canopy
   for(let u of [-40,15,70,125])slab(g,u-3,u+3,-49.3,-49,0,2.9,0x37454c)}],
  ...[[-15,20,59],[20,52,63],[52,84,67],[84,116,69],[116,148.5,72]].map(([a,b,e],i)=>[R(a,b,-6.5,e),17,0xe9e8e3,p=>{ // exhibition halls
