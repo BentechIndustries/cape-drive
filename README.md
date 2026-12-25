@@ -61,7 +61,7 @@ On the map, drag to move and scroll or pinch to zoom. The game waits while it is
 
 The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.
 
-The start screen lies on a satellite picture of the city, also after **Main menu** in the pause menu. **Start driving** opens it with its 27 starting suburbs. Click one and the picture closes in on it, and the camera comes down from the sky to the car. A key pressed on the way down skips the rest. On a touch screen, tap a suburb and then the button that names it. **Random suburb** picks another one for each new game, and none comes up again before all have had a turn. It is all in `city/chooser.js`. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
+The start screen lies on a satellite picture of the city, also after **Main menu** in the pause menu. **Start driving** opens it with its 28 starting suburbs. Click one and the picture closes in on it, and the camera comes down from the sky to the car. A key pressed on the way down skips the rest. On a touch screen, tap a suburb and then the button that names it. **Random suburb** picks another one for each new game, and none comes up again before all have had a turn. It is all in `city/chooser.js`. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
 
 **Main menu** in the pause menu ends the drive and goes back to the start screen, to pick another suburb or a mission. 
 
@@ -437,7 +437,7 @@ After a square of the city is built again, run `tools/rivers.py`, then `tools/ci
 
 ## The railway
 
-The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch, Newlands, Claremont and Harfield Road. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
 
 `city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. South of Observatory the line has heights of its own, because it runs level where the ground does not: `tools/rails.py` finds the lowest smooth line above the ground that clears the N2 at Mowbray by 5.4 m. The N2 lies in a cutting there, which the height model is too coarse to show. `cuttings()` in `tools/city.py` lowers the ground along it by up to about 5 m, from heights judged by eye from aerial pictures, so the railway and Strubens Road cross over it nearly level with the streets around them. The end of Selborne Road stands on a wall beside it.
 
@@ -471,6 +471,16 @@ The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, R
 * The bronzes there are sculpted by `tools/rhodes.py`, after what photographs show, into `city/rhodes-data.js` (run `python tools/rhodes.py`; it needs numpy, scikit-image and fast-simplification). The file is only fetched when the memorial comes into view, and all ten bronzes are one draw call. No photograph is copied into the game.
 * No pictures from Google or Esri are in the game.
 * The trains still leave the map at Observatory. A few side streets are narrowed or closed where the ramp of a bridge runs beside them, such as Durban Weg in Mowbray.
+
+## Claremont
+
+The map goes on from Newlands to the edge of Kenilworth: 41 km of streets and about 4,000 buildings in the area `claremont` of `tools/city.py`, from the same sources as the rest. `BESIDE` keeps its streets and buildings apart from those of the area `south`, which it touches.
+
+* **Main Road** is built front by front in `city/claremont-main.js`, from Protea Road to the edge of the map: about 60 fronts, among them Montclare Place, Draper on Main, Cavendish Connect with its glass pyramid, the Werdmuller Centre and Stor-Age, the mosque of 1854, the Congregational church, St Saviour's with its lychgate, and the gate of Arderne Gardens. Storeys, colours, balconies, canopies and shop names follow Street View by eye, on both sides of the road. No pictures are copied in. Heights and depths are estimates, and shops change.
+* Places on the road are given as metres south of Protea Road and metres to the side, west being positive (`P`, `spot`, `along`). `ROWS` has the fronts. The tables in `city/claremont` can be built again without losing any of this.
+* **Arderne Gardens** has its paths and pond from the map. Its trees stand by rule round the lawns that aerial pictures show (`grove`), so each of them is an estimate.
+* Cavendish Square is not in this file.
+* The new eastbound side of Imam Haron Road is still being built, and its lane over the railway ends in the air on the map. Here it leaves the Stanhope Road bridge (`segments` in `tools/city.py`).
 
 ## People
 

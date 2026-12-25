@@ -155,8 +155,18 @@ def green_point_limit(html):
 
 
 # ------------------------------------------------------------------ source rows
+def segments():
+    """Every street and railway on the map. The new eastbound side of Imam Haron Road is still being built: its lane over the
+    railway ends in the air beside the bridge of Stanhope Road. Until the map shows how they meet, it leaves that bridge at its east end."""
+    rows = gp.fetch('transportation', 'segment')
+    for x in rows:
+        if x['id'] == 'f79b81c2-bb14-4938-8639-d98f39616fce':
+            x['g']['coordinates'][:2] = [[18.385 + 7653.8 / 92400, -33.916 - 7458.2 / 110920]]; x['level_rules'] = x['road_flags'] = None
+    return rows
+
+
 def load():
-    rows = {k: gp.fetch(t, k) for t, k in (('buildings', 'building'), ('transportation', 'segment'), ('base', 'land_use'), ('base', 'land'), ('base', 'water'), ('base', 'infrastructure'))}
+    rows = {k: segments() if k == 'segment' else gp.fetch(t, k) for t, k in (('buildings', 'building'), ('transportation', 'segment'), ('base', 'land_use'), ('base', 'land'), ('base', 'water'), ('base', 'infrastructure'))}
     for r in rows.values():
         for x in r:
             x['w'] = world(shape(x['g']))
@@ -751,7 +761,7 @@ def _sample(H, x, z):
 def flyovers(areas, older, H):
     """The raised roads of every area with their heights, and the freeway stubs that were never finished."""
     levels, stubs, names, tracks = [], [], [], []
-    for x in gp.fetch('transportation', 'segment'):
+    for x in segments():
         if x['subtype'] == 'rail': tracks.append({**x, 'w': world(shape(x['g']))})
         if x['subtype'] == 'road' and x['g']['type'] == 'LineString':
             if (x.get('names') or {}).get('primary'): names.append((world(shape(x['g'])), x['names']['primary']))
