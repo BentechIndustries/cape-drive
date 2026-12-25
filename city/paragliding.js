@@ -171,7 +171,7 @@ function step(dt,up,down,brake){
  vx=-sin(h.heading)*h.speed+WIND.x;vz=-cos(h.heading)*h.speed+WIND.z;vy=h.vy
  let ground=hypot(vx,vz),wall=onfoot.solids.first(x,z,vx/ground,vz/ground,1.4,hero.y+1)
  if(wall&&wall[0]<.5+ground*dt){ // a building in the way: the wing folds and the pilot drops beside it
-  drop();vx=wall[1]*1.5;vz=wall[2]*1.5;vy=-1;hero.top=hero.y;hero.air=.2;fold=1.6;say('The wing folded against a wall');onfoot.settle();return true}
+  drop();vx=wall[1]*1.5;vz=wall[2]*1.5;vy=-1;hero.top=hero.y;hero.air=.2;fold=1.6;say('Your paraglider folded against a wall');onfoot.settle();return true}
  person.x=x+vx*dt;person.z=z+vz*dt
  let y=hero.y+h.vy*dt,floor=onfoot.floor(person.x,person.z,Math.max(hero.y,y)+.4)
  if(y<=floor&&h.t<2.6&&floor-hero.y<.5)y=floor
@@ -320,10 +320,10 @@ const arm=(()=>{let F_=new V3(),N_=new V3();return(i,loose,F,N)=>{
  let mix=(a,b)=>a+(b-a)*q;return [mix(loose[0],to[0]),mix(loose[1],to[1]),mix(loose[2],to[2]),loose[3].map((c,k)=>mix(c,[1.35,1.7,.9][k])),mix(loose[4],0)]}})()
 const gap='　 ·　 ',signed=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1)
 function hint(){
- if(riding())return `${Math.round(hero.y)} m${gap}${Math.round(CITY.banner.state.speed*3.6)} km/h${gap}C　View${gap}E　Let go and open the wing`
+ if(riding())return `${Math.round(hero.y)} m${gap}${Math.round(CITY.banner.state.speed*3.6)} km/h${gap}C　View${gap}E　Let go and open paraglider`
  if((air||falling)&&CITY.banner?.within()!=null)return 'E　Grab the banner'
- if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Let go`)
- if(kit)return kit.up<1?'The wing is coming up':`Shift + W　Run down the slope to take off${gap}E　Pack up the wing`
+ if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Exit paraglider`)
+ if(kit)return kit.up<1?'Your paraglider is coming up':`Shift + W　Run down the slope to take off${gap}E　Pack up paraglider`
  if(noteT>0)return note
  return walk&&!canEnter()&&hero.mode==='foot'&&near(person.x,person.z)?`E　Take out a paraglider${gap}Shift　Run${gap}Space　Jump${gap}M　Map`:''}
 // where fast travel to a launch puts the player and the car
@@ -331,5 +331,5 @@ const start=id=>SITES.find(s=>s.id===id&&s.car)
 for(let [x,z,name,id] of [[225,2037,"Lion's Head paragliding",'flylion'],[1590,226,'Signal Hill paragliding','flysignal']])atlasPins.push([x,z,name,id,false,true])
 for(let [x,z,name] of [[293,2466,"Lower paragliding launch"],[-1050,3002,'Camps Bay landing field'],[476,-640,'Sea Point landing field']])atlasPins.push([x,z,name])
 // the button that otherwise leads back to the car
-const button=()=>riding()?'Let go of the banner (E)':(air||falling)&&CITY.banner?.within()!=null?'Grab the banner (E)':air?'Let go of the paraglider (E)':(kit?'Pack up the wing':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
+const button=()=>riding()?'Let go of the banner (E)':(air||falling)&&CITY.banner?.within()!=null?'Grab the banner (E)':air?'Exit paraglider (E)':(kit?'Pack up paraglider (E)':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
 return {button,step,frame,key,hint,camera,arm,start,near,sites:SITES,fields:FIELDS,wind:WIND,lift,release,view(){if(air||riding())far=!far},get flying(){return !!air||!!riding()},get riding(){return !!riding()},get falling(){return falling},get kit(){return !!kit},get state(){return air}}})()
