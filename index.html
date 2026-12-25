@@ -3265,7 +3265,7 @@ function fleetCar(d,level){
  if(d.step&&level)k.solid('trim',BLACK,slab(.14,.045,axles[1]-axles[0]-2*arch-.3,.018),W-.05,low-.02,(axles[0]+axles[1])/2,0,0,0,true)
  // --- seats, dash and steering wheel, seen through the glass
  if(fine){
-  let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.86]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
+  let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.6]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
   k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('cloth',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('cloth',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
   let bench=(x,z,w,both)=>{let pad=both?slab:(w,h,l)=>new T.BoxGeometry(w,h,l);k.solid('cloth',0x24262a,pad(w,.16,.5,.06),x,sit,z,0,0,0,both);k.solid('cloth',0x24262a,pad(w-.02,.58,.13,.055),x,sit+.31,z+.28,.2,0,0,both);k.solid('cloth',0x1b1c1f,pad(.25,.15,.08,.035),x,sit+.67,z+.36,.15,0,0,both)}
   let back=d.stripe?rows.splice(1):[],places=back.flatMap((z,i)=>(i<back.length-1?[-.53,0,.53].map(x=>[x,z,.48]):[-.57,-.19,.19,.57].map(x=>[x,z,.37]))) // a minibus has rows of three and a last one of four, of plain boxes
@@ -3293,18 +3293,18 @@ function fleetCar(d,level){
    if(d.cap){rim('alloy',0xc3c7ca,[[r*.97,.07],[r*.9,.082],[r*.5,.09],[r*.3,.1],[0,.104]]);if(fine)for(let i=0;i<8;i++)k.solid('trim',0x26292b,new T.CircleGeometry(1,8).scale(.03,.027,1).rotateZ(-s*i*PI/4),x+s*.0905,R+r*.74*cos(i*PI/4),c+r*.74*sin(i*PI/4),0,s*PI/2)}
    else if(!d.spokes){rim('alloy',0x9b9fa2,[[r*.86,.055],[r*.6,.062],[r*.42,.07],[r*.26,.075],[0,.078]]);if(fine)for(let i=0;i<8;i++)k.solid('trim',0x0d0e0f,new T.CircleGeometry(.021,10),x+s*.0635,R+r*.64*cos(i*PI/4),c+r*.64*sin(i*PI/4),0,s*PI/2)}}
   for(let [name,b] of Object.entries(k.bins)){b.hub??=[];for(let i=was[name]||0;i<b.p.length/3;i++)b.hub[i]=c}}
- return {bins:k.bins,R,L,W}}
+ return {bins:k.bins,R,L,W,wall,sideAt,flank,ends,H,arch}}
 // every finish of a car goes into one mesh, except the clear glass of the nearest level
 function fleetMesh(bins,level,clear){
- let p=[],n=[],c=[],t=[],look=[],hub=[],index=[]
+ let p=[],n=[],c=[],t=[],look=[],hub=[],index=[],parts=[]
  for(let [name,b] of Object.entries(bins)){
   if(clear!==(name==='glass'||name==='lens'))continue
   let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
   for(let i=0;i<b.p.length;i++){p.push(b.p[i]);n.push(b.n[i]);c.push(b.c[i])}
   for(let i=0;i<b.p.length/3;i++){look.push(...f);t.push(b.t[i*2],b.t[i*2+1]);hub.push(b.hub?.[i]??99)}
-  for(let i of b.i)index.push(base+i)}
+  parts.push([name,index.length,b.i.length]);for(let i of b.i)index.push(base+i)}
  let g=new T.BufferGeometry();for(let [k,v,s] of [['position',p,3],['normal',n,3],['color',c,3],['uv',t,2],['look',look,4],['hub',hub,1]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
- g.setIndex(index);return g}
+ g.setIndex(index);g.userData.parts=parts;return g}
 // Number plates, eight rows of 113, and under them the markings of the minibus taxis.
 const MARKINGS={braid:[0,908,512,80],hundred:[4,1000,120,120],side:[0,1130,512,56],exit:[0,1192,170,58],hiace:[336,1000,170,44],sesfikile:[336,1060,170,50]}
 function drawMarkings(g){
@@ -3358,6 +3358,16 @@ function fleetPaint(m,wheel){
  if(vLook.w>.5&&vLook.w<2.5)totalEmissiveRadiance+=vLook.w<1.5?vColor*vColor*vec3(1.,.88,.66)*vRun.z:vec3(1.,.035,.02)*vRun.y;`)}
  return m}
 const fleetModels={}
+// room for so many cars of one shape: the body, and with it the clear glass if there is any
+function fleetLevel(shapes,materials,room){
+ let made=[];shapes.forEach((g,i)=>{
+  let o=new T.InstancedMesh(g,materials[i],room);o.instanceMatrix=made[0]?.instanceMatrix||o.instanceMatrix;o.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  o.receiveShadow=true;o.castShadow=!i;o.frustumCulled=false;o.userData.still=true;o.userData.solid=false;o.count=0;S.add(o);made.push(o)})
+ let [body]=made;body.instanceColor=new T.InstancedBufferAttribute(new Float32Array(room*3),3).setUsage(T.DynamicDrawUsage)
+ body.geometry.setAttribute('run',new T.InstancedBufferAttribute(new Float32Array(room*4),4).setUsage(T.DynamicDrawUsage));body.geometry.setAttribute('tag',new T.InstancedBufferAttribute(new Float32Array(room),1).setUsage(T.DynamicDrawUsage))
+ // only the cars around you are close enough to throw a shadow that shows
+ body.onBeforeShadow=(r,o,cam_,light)=>{body.shown=body.count;body.count=light===wideSun.shadow.camera?0:body.casting};body.onAfterShadow=()=>{body.count=body.shown}
+ return {made,body,far:[]}}
 function standFleet(o){
  let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,high=o.up>.3?gnd(o.x,o.z)+o.up:0,Y=(x,z)=>{let X=o.x+x*c+z*s,Z=o.z-x*s+z*c;return high?deckAt(X,Z,high+.6)?.y??high:as(o.level??GROUNDED,()=>footing(X,Z))}
  let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2,k=1/Math.sqrt(1+u*u+v*v)
@@ -3368,17 +3378,9 @@ function standFleet(o){
 for(let o of standing)standFleet(o)
 {let near=new T.MeshPhysicalMaterial({vertexColors:true,envMap:env,envMapIntensity:1.15,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.045,side:T.DoubleSide}),far=new T.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:1})
  for(let [kind,d] of Object.entries(FLEET)){
-  let room=standing.filter(o=>o.kind===kind).length+400,levels=[0,1,2].map(level=>{
-   let {bins}=fleetCar(d,level),made=[],add=(g,m)=>{
-    let o=new T.InstancedMesh(g,m,room);o.instanceMatrix=made[0]?.instanceMatrix||o.instanceMatrix;o.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    o.receiveShadow=true;o.castShadow=!made.length;o.frustumCulled=false;o.userData.still=true;o.userData.solid=false;o.count=0;S.add(o);made.push(o);return o}
-   let body=add(fleetMesh(bins,level,false),fleetPaint((level>1?near:far).clone(),d.wheel));body.instanceColor=new T.InstancedBufferAttribute(new Float32Array(room*3),3).setUsage(T.DynamicDrawUsage)
-   body.geometry.setAttribute('run',new T.InstancedBufferAttribute(new Float32Array(room*4),4).setUsage(T.DynamicDrawUsage));body.geometry.setAttribute('tag',new T.InstancedBufferAttribute(new Float32Array(room),1).setUsage(T.DynamicDrawUsage))
-   // only the cars around you are close enough to throw a shadow that shows
-   body.onBeforeShadow=(r,o,cam_,light)=>{body.shown=body.count;body.count=light===wideSun.shadow.camera?0:body.casting};body.onAfterShadow=()=>{body.count=body.shown}
-   if(level>1)add(fleetMesh(bins,level,true),carMats.glass)
-   return {made,body,far:[]}})
-  fleetModels[kind]=levels}}
+  let room=standing.filter(o=>o.kind===kind).length+400
+  fleetModels[kind]=[0,1,2].map(level=>{let {bins}=fleetCar(d,level),shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
+   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),d.wheel),carMats.glass],room)})}}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
 function showFleet(){
@@ -3392,6 +3394,7 @@ function showFleet(){
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
   let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(fade<.01)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
+  if(o.open&&seen&&d<Math.max(mid,60)){CITY.doors.show(o,(l,q)=>put(l,q,fade));continue} // city/doors.js
   let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
   let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let [o,fade] of l.far)put(l,o,fade)
@@ -6441,6 +6444,7 @@ addEventListener('load',async()=>{
 <script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
+<script src="city/doors.js"></script>
 <script src="city/riders.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/mall.js"></script>

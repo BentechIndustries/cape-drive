@@ -144,6 +144,7 @@ Step in front of a car to make it stop, go to the door and press E. The driver i
 * **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out to fight, one after the other. They attack in turns, like any other group. Minibuses that have pulled over at the kerb have people in them too.
 * Pulling somebody out counts as an attack for the armed response. Those who climb out by themselves count once you hit them.
 * The car stays where it is, with its doors open. When the fight is over, or you are gone, they get back in and it drives on.
+* An open door is the car's own door. `city/doors.js` cuts it out of the nearest model together with its window, mirror, handle and markings, gives it a thickness and an inner panel, and lines the hole and the cabin behind it. The two shapes are made when the player first stands at a door of that kind of car and are kept after that, so ordinary cars cost nothing extra. `o.open` of a car lists its open doors.
 * It doesn't work on raised roads, on the armed response bakkie or on empty parked cars.
 * Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
 * The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town.
