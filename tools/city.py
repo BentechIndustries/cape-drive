@@ -155,16 +155,25 @@ WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or 
 CAMPUS = {'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
           'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
 # Streets without pavement, kerb or lamps, with forest or a green verge right beside the tar
-BARE = {'kirstenbosch': ('Rhodes Drive',)}
+BARE = {'kirstenbosch': ('Rhodes Drive', 'Rhodes Avenue')}
+SOLID = {'kirstenbosch': ('Rhodes Avenue',)}  # an unbroken line down the middle
+# A road in two halves through a suburb, as seen in street pictures: grass and trees between the halves, a pavement of tar
+# and garden walls along the outer sides. Beyond the outline the same road is a freeway
+DUAL = {'kirstenbosch': ('Edinburgh Drive', box(5900, 7290, 6700, 8800))}
+SIDEWALK = 2.2
+# Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 5 is sand and gravel
+LAID = {'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
+                         (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)]))]}
 FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on the island
 # Suburbs of houses under tall trees, which the height raster takes for more storeys: the most a home can have
 LOW = {'kirstenbosch': 2, 'constantia': 2}
 # Paths on a structure that is modelled by hand: only the part inside the outline is on the ground
 RAISED = {'Centenary Tree Canopy Walkway': box(4060, 8170, 4091, 8210)}  # city/kirstenbosch-garden.js
+ALOFT = {'kirstenbosch': box(6487.5, 8580, 6545.5, 8604).union(box(6540, 8570, 6556, 8597))}  # and the footbridge over Edinburgh Drive, city/bishopscourt.js
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -297,7 +306,7 @@ def streets(rows, zone, walls, name):
         elif c in ('service', 'track'): walks[n, 4].append(x['w'])
         elif c in ('pedestrian', 'cycleway'): walks[n, 5 if c == 'pedestrian' else 2].append(x['w'])
         elif n in RAISED: walks[n, 2].append(x['w'].intersection(RAISED[n]))
-        elif c in ('footway', 'path', 'steps'): walks[n, 2].append(x['w'])
+        elif c in ('footway', 'path', 'steps'): walks[n, 2] += lines(x['w'].difference(ALOFT[name])) if name in ALOFT else [x['w']]
     # a bridge that no street or railway passes under is just part of the street,
     below = [k['g'] for k in kept] + rails(rows); under = STRtree(below)
     over = [d for d in decks if any(d['g'].crosses(below[i]) and below[i].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g']))]
@@ -413,7 +422,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb), (15, U([a for a in pick('lawn')])), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
+    order = [(0, road), (1, kerb), *W['laid'], (15, U([a for a in pick('lawn')])), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         strip, k = k == 15, {14: 4, 15: 7, 16: 14}.get(k, k)  # 15: strips of lawn beside a street, 16: harbour concrete
@@ -518,8 +527,11 @@ def build(name):
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
+    dual, inner = DUAL.get(name, ('', Polygon())); halves = [flat(l.coords, w, 0, 'flat') for n, w, p, *_ in R if n == dual for l in lines(LineString(p).intersection(inner))]
+    middle = closed(shapely.union_all(halves or [Polygon()]), 7).difference(shapely.union_all(halves or [Polygon()]))
+    beside = shapely.union_all([h.buffer(SIDEWALK, join_style=2) for h in halves] or [Polygon()]).difference(middle)
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
-    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]), rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner), laid=[*LAID.get(name, []), (15, middle), (16, beside)], rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -583,19 +595,23 @@ def build(name):
                         if road_gap(a, b) > .6 and clear(a, b, .4): add('signs', a, b, round(Q, 3), n); break
             open_ = all(j < 0 for j in J[max(0, k - 7):k + 8])
             if open_ and w >= 7:
-                if way and w >= 10:
+                if way and c in FREEWAY and name in ISLAND:  # two lanes, and a yellow line that keeps to the left edge
+                    if k % 9 == 0: add('marks', x - .45 * co, z + .45 * s, round(r, 3), 2.8, .11, 0)
+                elif way and w >= 10:
                     if k % 9 in (0, 5):  # lane lines: 1.5 m with gaps of 3 m
                         for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
                 elif not way:
-                    if w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
+                    if (w >= 10 or n in SOLID.get(name, ())) and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
+            if way and c in FREEWAY and name in ISLAND and w >= 7 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
+                e = w / 2 - 1.2; add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             if name == 'victoria' and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
-                for e in (side, -side):
+                for e in ((1,) if way and c in FREEWAY and name in ISLAND else (side, -side)):  # not between the halves of a freeway
                     a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
                     if road_gap(a, b) > .4 and clear(a, b, .5): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
             if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10 and abs(math.remainder(S[k + 8][2] - S[k - 8][2], 2 * math.pi)) < .3:  # not on a bend
@@ -607,20 +623,22 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if name not in QUAYS and not bare[i] and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
-            off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
+        wide = n == dual and bool(way)
+        if name not in QUAYS and (wide or not bare[i] and 5 <= w < 10) and not centre.contains(l.centroid) and c != 'service':
+            paved = SIDEWALK if wide else pave(w); off = w / 2 + paved + (.5 if wide else .9); back_ = 45 if leafy[i] or wide else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
-                for e in (-1, 1):
+                for e in ((1,) if wide else (-1, 1)):
+                    if wide and not inner.contains(q): continue
                     x, z = q.x + e * off * co, q.y - e * off * s
-                    if min(road_gap(x + m * s, z + m * co) for m in (0, 1.2, -1.2)) < pave(w) + .5 or not clear(x, z, 1.2): continue
+                    if min(road_gap(x + m * s, z + m * co) for m in (0, 1.2, -1.2)) < paved + (.3 if wide else .5) or not clear(x, z, 1.2): continue
                     back = ht.query(LineString([(x, z), (x + e * back_ * co, z - e * back_ * s)]), predicate='intersects')
                     back = [h for h in back if B[h][1] >= 40]
-                    if not back and leafy[i]: back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
+                    if not back and (leafy[i] or wide): back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
                     if not back: continue
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
-                    if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
-                    add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
+                    if rnd(math.floor(t / 7.2) + u * 50, e) < (.02 if wide else .1 if leafy[i] else .17): continue
+                    add('walls', x, z, round(r, 3), e, round(u, 3), *([2] if wide else [1] if leafy[i] else []))
     if name in WILD:  # some of the bays in the car parks are taken
         lanes = shapely.union_all([flat(p, w, 2.6) for n, w, p, *_ in R if n])
         for x in rows['infrastructure']:
