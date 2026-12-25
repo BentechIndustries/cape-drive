@@ -114,7 +114,11 @@ To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py wate
 
 ## Clifton, Camps Bay and Bakoven
 
-From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,127 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Victoria Road stops short of Bantry Bay, so this side does not join Sea Point yet. Palms are drawn only where the map records them.
+From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,114 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Palms are drawn only where the map records them.
+
+## Queens Beach, Fresnaye and Bantry Bay
+
+Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Point, so the map is one loop: over Kloof Nek and back along the sea. There are 1,847 buildings and 26 km of streets here, from the same sources. `SEAM` in `tools/city.py` is the line where these squares meet the first Sea Point tables, and `python tools/city.py join` cuts the older tables along it.
 
 ## People
 

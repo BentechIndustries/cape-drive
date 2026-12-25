@@ -16,7 +16,6 @@ import base64, io, json, math, os, re, urllib.request
 
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
-from shapely import Polygon
 
 import city
 import green_point as gp
@@ -46,8 +45,7 @@ def terrain_tiles(z=13):
 
 def ground(html):
     """Height above the sea at points (x, z) round the two hills."""
-    older = json.JSONDecoder().raw_decode(html, html.index('{"B":[[') + 5)[0] + city.table(html, 'GP')['B']
-    slopes = city.bare_ground([(Polygon(b[2]).buffer(0), (b[0] or 3) * 3.4 + 1) for b in older if len(b[2]) > 2])
+    slopes = city.bare_ground(city.older_homes(html))
     tiles = terrain_tiles()
     g = 8; X, Z = np.meshgrid(np.arange(-1100, 3200, g), np.arange(-2100, 3700, g))
     ease = lambda v: (lambda t: t * t * (3 - 2 * t))(np.clip(v, 0, 1))
