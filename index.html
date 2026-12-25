@@ -4024,8 +4024,10 @@ function drawWalker(h){
  folkBones(h,row);h.manner?.hold?.(h)
  let up=(h.up||0)+(h.lift||0) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
- dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix)} // none at the feet of someone up a wall
+ dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix) // none at the feet of someone up a wall
+ CITY.tread?.(h)}
 function crowdEnd(){
+ CITY.steps?.()
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
 const folkLoading=!isGL?null:loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
@@ -4144,8 +4146,10 @@ function nextClimb(){
  return climbQueue.shift()}
 // soft: how loud and how fast to play it, against the usual
 function impactSound(which,power,h,soft=1,rate=1){
+ if(h===person)CITY.madeNoise?.(which,power,soft,rate) // who can hear it, city/footsteps.js
  if(muted||paused||launching)return
  if(CITY.splash?.(which==='run'&&soft<1?rate<.9?'crouch':'walk':which,h,power)){if(which!=='land')return;soft*=.45} // in water, city/splash.js
+ if(which==='run'&&power===1&&h===person&&CITY.ownStep?.(soft,rate))return
  let group=takes[which],i=Math.floor(Math.random()*(group.length-(which in lastTake?1:0)))
  if(which==='climb')i=nextClimb();else if(i>=lastTake[which])i++
  lastTake[which]=i
@@ -4156,7 +4160,7 @@ function impactSound(which,power,h,soft=1,rate=1){
  clip.currentTime=0;clip.preservesPitch=false;clip.playbackRate=clamp(1.08-power*.005+Math.random()*.09,.84,1.15)*rate
  clip.play().catch(()=>{})}
 // Steps slower than a run: metres between them, loudness and speed of the sound. Walking and crouching have the length poseBody gives them.
-const SOFT_STEPS={walk:[.71,.65,.94],crouch:[.71,.46,.84]}
+const SOFT_STEPS={walk:[.71,.65,.94],crouch:[.71,.2,.84]}
 let stepDistance=0,stepKind='',climbAfter=-1,climbGap=0
 // Each slide has a short cloth/heel contact, then a seamless scrape for as long as we move.
 const slideSounds=(()=>{
@@ -4222,7 +4226,7 @@ const slideSounds=(()=>{
 })()
 function parkourSound(h,metres,dy,running,pace,crouched){
  let kind=h.tuck?'roll':h.slide&&h.grounded||h.slip?'slide':h.run?'wallrun':h.mode!=='foot'?'climb':!h.grounded?'':running?'run':pace<.3?'':crouched?'crouch':'walk'
- if(kind==='slide'){if(!h.slip&&CITY.wade?.(h,metres,stepKind!=='slide'))slideSounds.stop();else slideSounds.step(h,h.slip?-vy:pace,stepKind!=='slide')}
+ if(kind==='slide'){CITY.madeNoise?.('slide');if(!h.slip&&CITY.wade?.(h,metres,stepKind!=='slide'))slideSounds.stop();else slideSounds.step(h,h.slip?-vy:pace,stepKind!=='slide')}
  else if(stepKind==='slide')slideSounds.stop()
  if(kind==='climb'){
   if(stepKind!==kind){stepKind=kind;stepDistance=0;climbGap=0}
@@ -7208,6 +7212,8 @@ addEventListener('load',async()=>{
 <script src="city/car-sounds.js"></script>
 <script src="city/splash-data.js"></script>
 <script src="city/splash.js"></script>
+<script src="city/footsteps-data.js"></script>
+<script src="city/footsteps.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/climbers.js"></script>
 <script src="city/bodies.js"></script>
