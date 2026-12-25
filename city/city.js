@@ -222,7 +222,11 @@ function* closeOf(q){
 
 // ---------------------------------------------------------------- the loop
 let job=null,jobs=[],shadowsStale=false,shadowAt=[1e9,1e9],shadowTime=0,urgent=0,think=0
-CITY.hurry=()=>{urgent=3}
+CITY.hurry=()=>{urgent=3;think=0}
+// true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
+CITY.ready=(x,z)=>{
+ urgent=Math.max(urgent,.5)
+ return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,HALF)>90||s.data&&s.ground&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,HALF/2)>90))}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
@@ -287,5 +291,4 @@ const streetList=CITY.allStreets().map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.ma
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
  m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
-for(let {id,name} of CITY.places){let b=document.createElement('button');b.dataset.place=id;b.textContent=name;b.onclick=()=>visit(id);document.querySelector('#visits').append(b)}
 }

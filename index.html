@@ -58,14 +58,12 @@ nav button+button{position:relative}
 #help h2{font-size:24px;margin:0}#help small{color:#ff9367;display:block;margin:14px 0 8px}#help #resume{float:right}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
-#visits{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#visits button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;text-align:left;padding:0 11px;width:100%;height:39px}
-#visits button:hover{background:#ffffff2b}#help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
+#help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
 #levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#ff7743;color:#14252a}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
-@media(max-width:680px){#credit{font-size:8px}#help{padding:15px}#visits button{padding:0 7px}}
+@media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
 </style>
 <style>
 #map{cursor:pointer}
@@ -74,12 +72,18 @@ nav button+button{position:relative}
 #atlasTools{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:6px}
 #atlasTools button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4}#atlasTools button:hover{background:#2c4148}
 #atlasTools #atlasClose{background:#ff7743;color:#1f2227}#atlasTools #atlasClose:hover{background:#ff9567}
+#atlasSheet.over{cursor:pointer}
+#atlasGo{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;width:200px;padding:12px;border-radius:12px;background:#14252aee;color:#fffcf4;font:bold 15px Arial;text-align:center}#atlasGo[hidden]{display:none}
+#atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#ff7743;color:#1f2227;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#ff9567}
+#journey{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#14252a;color:#fffcf4;font:italic 900 34px Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#journey.on{opacity:1;pointer-events:auto;transition:none}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
 </style>
+<div id="journey" role="status"></div>
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
+<div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Landmark, pick one to travel there</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -101,7 +105,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -113,8 +117,6 @@ body.launching #hour9{display:none}#stats9{top:117px}
 </div>
 <small>GRAPHICS</small>
 <div id="levels"><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
-<small>EXPLORE</small>
-<div id="visits"><button data-place="start">Beach Road</button><button data-place="rhino">Rhino viewpoint</button><button data-place="pools">Pavilion pools</button><button data-place="gym">Outdoor gym</button><button data-place="beach">Brokenbath Beach</button><button data-place="prom">Promenade</button><button data-place="signal">Signal Hill</button><button data-place="lion">Lion's Head</button><button data-place="main">Main Road</button><button data-place="hill">High Level Road</button><button data-place="stadium">Cape Town Stadium</button><button data-place="lighthouse">Green Point Lighthouse</button><button data-place="park">Green Point Park</button><button data-place="mouille">Mouille Point</button></div>
 <p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Shop names are invented, and heights are worked out where the map has none.</p>
 <small>CREDITS</small>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></div>
@@ -3313,10 +3315,25 @@ function alongPromenade(name,f){
  let line=[];for(let [n,,p] of promenades)if(n===name)each(p,(x,z,l,r)=>line.push([x,z,r]))
  for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];if(clearPath(x-10*sin(r),z-10*cos(r),x+10*sin(r),z+10*cos(r),.9)===1&&inside(x,z,perimeter))return[x,z,r+PI]}
  return[178,-60,2.9]}
-function visit(id){
+// a free spot in the left lane of the street nearest a point, looking along it
+function kerbside(x,z){
+ let spots=[]
+ for(let [name,w,p] of [...R,...CITY.allStreets()])if(name&&w>=5)each(p,(X,Z,l,r)=>{
+  for(let t=-l/2+3;t<l/2-3;t+=4){let u=X+t*sin(r)+w/4*cos(r),v=Z+t*cos(r)-w/4*sin(r),d=hypot(u-x,v-z);if(d<400)spots.push([d,u,v,r+PI])}})
+ let at=spots.sort((p,q)=>p[0]-q[0]).find(([,u,v,r])=>inside(u,v,perimeter)&&!carHit(u,v,r))
+ return at&&{x:at[1],z:at[2],r:at[3]}}
+// The screen stays covered after a jump until the streets around the new spot are there.
+let arriving=0
+function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
+function uncoverJump(dt,x,z){
+ arriving+=dt
+ if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>8){arriving=0;journey.classList.remove('on')}}
+// id names a landmark; one without a viewpoint of its own is reached by the nearest street
+function visit(id,pin){
  restart();onfoot.clearCheckpoint()
- let place=CITY.places.find(p=>p.id===id)
- if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;CITY.hurry?.();if(paused)toggle();return}
+ let place=CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
+ coverJump(pin?.[2]||place?.name||'')
+ if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart();setDown();if(paused)toggle();return}
  if(id!=='start'){
  let [x,z,heading,tilt]=({rhino:[...sight,rhinoYaw,0],pools:[-45,281,.071,-.165],gym:[1108,-1031,.08,-.16],beach:[54,157,.41,-.12],prom:[115,37,2.94,-.078],main:[...pavement('Main Road',.42),0],hill:[...pavement('High Level Road',.55),0],signal:[1240,560,2.62,.02],lion:[700,1560,2.62,.14],stadium:[2455,-1172,.17,.1],lighthouse:[1353,-1642,-2.36,.1],park:[1545,-1215,-.37,0],mouille:[...alongPromenade('Mouille Point Promenade',.3),0]})[id]
  let spot=false
@@ -3327,7 +3344,6 @@ function visit(id){
  a=car.rotation.y=travel=followYaw=heading;setDown()
  person.set(x,0,z);yaw=heading;pitch=tilt;walk=true;view=0}
  if(paused)toggle()}
-document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>visit(b.dataset.place))
 
 function skid(active){
 if(!active){lastTrack=null;return}
@@ -3441,7 +3457,8 @@ if(!safe)return
 onfoot.clearCheckpoint();walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
-onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k);return}
+onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k,e);return}
+if(arriving)return
 if(e.repeat)return
 if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
 if(k=='p'||k=='escape'){toggle();return}
@@ -3484,8 +3501,12 @@ return [best,title]}
 // A north-up street map drawn from the same tables as the world, so new streets, buildings and a
 // wider perimeter show up here without further work. The game waits while it is open.
 let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},atlasFit=1,atlasQueued=false
-const atlasPins=[[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],
- [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.places.map(p=>[p.x,p.z,p.name])]
+// x, z, name and where visit() goes
+const atlasPins=[[518,-711,'The Rhinosaur','rhino'],[1105,-1044,'Outdoor Gym','gym'],[-32,254,'Sea Point Pavilion','pools'],[54,157,'Brokenbath Beach','beach'],
+ [GP.stadium[0],GP.stadium[1],'Cape Town Stadium','stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse','lighthouse'],[1480,-1330,'Green Point Park','park'],
+ [178,-60,'Beach Road','start'],[115,37,'Promenade','prom'],[636,-295,'Main Road','main'],[769,-53,'High Level Road','hill'],[1159,-1195,'Mouille Point','mouille'],
+ [1240,560,'Signal Hill','signal'],[700,1560,"Lion's Head",'lion'],...CITY.places.map(p=>[p.x,p.z,p.name,p.id])]
+let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
  let trace=(o,p,shut)=>{p.forEach(([x,z],i)=>i?o.lineTo(x,z):o.moveTo(x,z));if(shut)o.closePath()}
@@ -3535,9 +3556,11 @@ function paintAtlas(){
  for(let [u,v] of closed)taken.push([sx(u),sy(v),7])
  let pins=[]
  g.font='bold 13px Arial'
- for(let [u,v,name] of atlasPins){
+ for(let pin of atlasPins){
+  let [u,v,name]=pin
   let a=sx(u),b=sy(v),w=g.measureText(name).width,side=[1,-1].find(s=>a+s*(w+16)>0&&a+s*(w+16)<W&&claim(a+s*(w/2+13),b,w,9))
-  taken.push([a,b,9]);pins.push([a,b,name,side&&a+side*(w/2+13)])}
+  taken.push([a,b,9]);pins.push([a,b,name,side&&a+side*(w/2+13),w,pin])}
+ atlasSpots=pins;placeAtlasGo(sx,sy)
  let written=new Map()
  for(let o of A.names){
   let size=o.w>7?13:k>1.6?12.5:11.5;g.font=(o.w>7?'bold ':'')+size+'px Arial'
@@ -3557,8 +3580,9 @@ function paintAtlas(){
  for(let [u,v] of closed){
   g.beginPath();g.arc(sx(u),sy(v),6,0,7);g.fillStyle='#d3221f';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(sx(u)-3.5,sy(v)-1.2,7,2.4)}
  g.font='bold 13px Arial'
- for(let [a,b,name,at] of pins){
-  g.beginPath();g.arc(a,b,7,0,7);g.fillStyle='#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
+ for(let [a,b,name,at,,pin] of pins){
+  let on=pin===atlasPick||pin===atlasOver
+  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#ff7743':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
   if(at)text(name,at,b,'#55297f')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
@@ -3569,6 +3593,18 @@ function paintAtlas(){
  g.fillStyle='#14252aee';g.beginPath();g.roundRect(20,20,bar+66,42,10);g.fill();g.fillStyle='#fffcf4'
  g.beginPath();g.moveTo(40,26);g.lineTo(46,39);g.lineTo(40,36);g.lineTo(34,39);g.fill();g.font='bold 12px Arial';g.fillText('N',40,50)
  g.fillText(step<1000?step+' m':'1 km',66+bar/2,36);g.fillRect(66,46,bar,3);g.fillRect(66,42,2,7);g.fillRect(64+bar,42,2,7)}
+// the landmark under a point on the screen: the nearest dot, or else a name
+function atlasAt(u,v,reach){
+ let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0]
+ return (near&&near[0]<reach?near[1]:atlasSpots.find(([,b,,at,w])=>at&&Math.abs(u-at)<w/2+5&&Math.abs(v-b)<12))?.[5]||null}
+function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];queueAtlas()}
+// the box sits above its landmark, or below when there is no room
+function placeAtlasGo(sx,sy){
+ if(!atlasPick)return
+ let a=sx(atlasPick[0]),b=sy(atlasPick[1]),w=atlasGo.offsetWidth,h=atlasGo.offsetHeight
+ atlasGo.style.visibility=a<0||b<0||a>innerWidth||b>innerHeight?'hidden':'visible'
+ atlasGo.style.transform=`translate(${Math.round(clamp(a-w/2,8,innerWidth-w-8))}px,${Math.round(b-h-18<8?b+18:b-h-18)}px)`}
+function fastTravel(){let pin=atlasPick;if(!pin)return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
 function queueAtlas(){if(!atlasQueued){atlasQueued=true;requestAnimationFrame(paintAtlas)}}
 function moveAtlas(dx,dy){
  let [l,t,r,b]=atlasBox();atlasView.x=clamp(atlasView.x-dx/atlasView.k,l,r);atlasView.z=clamp(atlasView.z-dy/atlasView.k,t,b);queueAtlas()}
@@ -3579,25 +3615,31 @@ function zoomAtlas(f,u=innerWidth/2,v=innerHeight/2){
 function fitAtlas(){let [l,t,r,b]=atlasBox();atlasFit=Math.min(innerWidth/(r-l),innerHeight/(b-t))*.92}
 function showAtlas(on){
  if(on===atlasOpen||on&&paused)return
- atlasOpen=paused=on;atlas.hidden=!on;keys={};stopHorn();paintControls()
+ atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
   atlasShapes??=atlasPaths();atlasGolf.hidden=!walk;fitAtlas()
   let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas()
  }else{audioStart();if(atlasLocked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
-function atlasKey(k){
- if(k==='m'||k==='p'||k==='escape')showAtlas(false)
+function atlasKey(k,e){
+ if(k==='escape'&&atlasPick)pickAtlas(null)
+ else if(k==='enter'&&atlasPick){if(!e.repeat&&(e.target===document.body||e.target===atlasGoNow)){e.preventDefault();fastTravel()}}
+ else if(k==='m'||k==='p'||k==='escape')showAtlas(false)
  else if(k==='+'||k==='=')zoomAtlas(1.3)
  else if(k==='-')zoomAtlas(1/1.3)
  else{let d={w:[0,1],arrowup:[0,1],s:[0,-1],arrowdown:[0,-1],a:[1,0],arrowleft:[1,0],d:[-1,0],arrowright:[-1,0]}[k];if(d)moveAtlas(d[0]*70,d[1]*70)}}
 buttonFace(atlasClose,'close','Close map (M)');buttonFace(atlasIn,'plus','Zoom in');buttonFace(atlasOut,'minus','Zoom out');buttonFace(atlasMe,'locate','Find me')
 map.onclick=()=>showAtlas(true);atlasClose.onclick=()=>showAtlas(false)
-atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe.onclick=centreAtlas
-{let held=new Map()
- atlasSheet.onpointerdown=e=>{atlasSheet.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY])}
+atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe.onclick=centreAtlas;atlasGoNow.onclick=fastTravel
+{let held=new Map(),tap=null,reach=e=>e.pointerType==='touch'?26:16
+ atlasSheet.onpointerdown=e=>{atlasSheet.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);tap=held.size===1?[e.clientX,e.clientY]:null}
+ // a press that did not turn into a drag picks a landmark, or lets go of it
+ atlasSheet.onpointerup=e=>{if(tap)pickAtlas(atlasAt(e.clientX,e.clientY,reach(e)));tap=null}
  atlasSheet.onpointermove=e=>{
-  let was=held.get(e.pointerId);if(!was)return
+  let was=held.get(e.pointerId)
+  if(!was){let over=e.pointerType==='touch'?null:atlasAt(e.clientX,e.clientY,reach(e));if(over!==atlasOver){atlasOver=over;atlasSheet.classList.toggle('over',!!over);queueAtlas()}return}
+  if(tap){if(hypot(e.clientX-tap[0],e.clientY-tap[1])<7)return;tap=null}
   let now=[e.clientX,e.clientY],other=[...held].find(([id])=>id!==e.pointerId)?.[1],n=held.size
   held.set(e.pointerId,now);moveAtlas((now[0]-was[0])/n,(now[1]-was[1])/n)
   if(other)zoomAtlas(hypot(now[0]-other[0],now[1]-other[1])/Math.max(1,hypot(was[0]-other[0],was[1]-other[1])),(now[0]+other[0])/2,(now[1]+other[1])/2)}
@@ -3772,7 +3814,7 @@ function offMap(x,z,r=.3){
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
 const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0}
 let shiftLatch=false
-function arrive(){ // the player was put somewhere by the menu or by leaving the car
+function arrive(){ // the player was put somewhere by the map or by leaving the car
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
  Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
@@ -4280,7 +4322,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map　 ·　P　Places'
+hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 path(L[0]);m.fillStyle='#2b3b37';m.fill();CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
@@ -4294,7 +4336,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
 if(walk){m.fillStyle='#ff593b';m.beginPath();m.arc(pos.x,pos.z,7,0,7);m.fill()}
 path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
-CITY.step?.(x,z,elapsed)
+CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 if(isGL){plantScrub(x,z);cullSectors(x,z);showFleet();if(!launching)watchSpeed(elapsed);composeFrame()}else renderer.render(S,cam)}
 requestAnimationFrame(draw)}
 // ---------------------------------------------------------------- life on the lawns
