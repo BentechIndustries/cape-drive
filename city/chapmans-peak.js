@@ -17,7 +17,7 @@ const floorAt=(a,b)=>gnd(...PLAZA.at(a,b))
 function booth(b){
  let y=floorAt(0,b)-.02,f=PLAZA,w=.5
  level(0)
- mass(f,-1.3,1.3,b-w,b+w,y-.2,y+1.05,SAND,{type:20,top:null});mass(f,-1.26,1.26,b-w+.03,b+w-.03,y+1.05,y+2.1,0x2c3a40,{type:9,top:null});mass(f,-1.36,1.36,b-w-.04,b+w+.04,y+2.1,y+2.42,CONCRETE,{kind:'trim'})
+ mass(f,-1.3,1.3,b-w,b+w,y-.2,y+1.05,SAND,{type:20,top:null});mass(f,-1.26,1.26,b-w+.03,b+w-.03,y+1.05,y+2.1,0x2c3a40,{type:9,top:null});mass(f,-1.36,1.36,b-w-.04,b+w+.04,y+2.1,y+2.42,CONCRETE)
  for(let a of [-1.24,0,1.24])for(let s of [-1,1])box_('trim',f,a,b+s*(w-.02),y+1.05,.07,1.05,.07,DARK)}
 function canopy(){
  let f=PLAZA,top=Math.max(...[-4.4,4.4].flatMap(a=>ISLANDS.map(b=>floorAt(a,b))))+4.7
@@ -43,7 +43,8 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   data.B.push(own(square(PLAZA,-4.8,4.8,-7.2,6.5),canopy,true));for(let b of ISLANDS)data.B.push(own(square(PLAZA,-1.3,1.3,b-.5,b+.5),()=>booth(b)))
   ;(data.local??=[]).push([-1234,16317,20,()=>{ISLANDS.forEach(island);GATES.forEach(gate)}])
   let clear=(x,z)=>{let [a,b]=PLAZA.back(x,z);return Math.abs(a)<30&&Math.abs(b)<13}
-  for(let k of ['walls','trees','lamps','cars'])if(data[k])data[k]=data[k].filter(r=>!clear(r[0],r[1]))}})
+  for(let k of ['walls','trees','lamps','cars'])if(data[k])data[k]=data[k].filter(r=>!clear(r[0],r[1]))
+  data.things=(data.things||[]).filter(r=>hypot(r[0]+1264.8,r[1]-16315.3)>2)}}) // a bench that would hang over the slope
 
 // ---------------------------------------------------------------- the stone walls
 // Dry-laid stone with a flat top, knee-high, where the ground falls away beside the tar. Openings stay open.
