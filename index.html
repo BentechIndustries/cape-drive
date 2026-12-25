@@ -4546,13 +4546,13 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,shot:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
-let diveLatch=false,shootLatch=false
+const hero={mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
+let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,shot:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
+ Object.assign(hero,{mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -4726,6 +4726,7 @@ function lunge(){
  if(go>1&&along>go*.3){ux=vx/go;uz=vz/go}
  go=Math.min(10,Math.max(go*1.15,go+2.2,4.6));vx=ux*go;vz=uz*go;vy=Math.max(vy+.5,.9);hero.lunge=true}
 function endSlide(){hero.slide=0;hero.skid=hero.shot=false}
+let shootLatch=false
 // A wall to run along, close by on either side. Shift is for that there, not for the slide.
 function wallBeside(){
  let go=hypot(vx,vz);if(go<4)return false;let ux=vx/go,uz=vz/go
