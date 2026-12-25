@@ -171,15 +171,16 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
  // the trunk spreads at the ground and carries on into its limbs without a step
  let up=k=>[x+(top[0]-x)*k,fork*k,z+(top[2]-z)*k];limb([x,-.3,z],up(.16),thick*1.5,1,thick*1.08);limb(up(.15),up(.62),thick*1.08,1,thick*.94);limb(up(.61),top,thick*.94,1,thick*.9)
  let leaves=(p,s,i)=>{let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
+ let ways=[] // to climb
  for(let i=0;i<limbs;i++){
   let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
-  limb([top[0],fork-.15,top[2]],mid,thick*.68,i+3);limb(mid,end,thick*.46,i+4)
+  limb([top[0],fork-.15,top[2]],mid,thick*.68,i+3);limb(mid,end,thick*.46,i+4);if(i<limbs-1)ways.push([[...mid,thick*.26],upLimb([...mid,thick*.26],[...end,thick*.18],.8)])
   for(let j=3-twigs;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
    if(bare||!sparse)limb(from,tip,thick*.26,j+i)
    if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
    else leaves(tip,w*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
- furniture.push([x,z,x,z,thick*.6,false])}
+ treeFoot(x,z,thick*.6,[[x,0,z,thick*.6],[...top,thick*.45]],ways)}
 // places that have to stay open: drives, and the ground on both sides of a gate or a door. Nothing planted here stands in them
 const open=[],keepOpen=(...rects)=>open.push(...rects),clearOf=(d,o,m=0)=>!open.some(r=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m)
 const gateways=line=>line.flatMap((p,i)=>{let q=line[i+1];if(!q||p[2]!=='gate')return [];let a=Math.abs(q[0]-p[0])>=Math.abs(q[1]-p[1])?[0,2.6]:[2.6,0];return [[Math.min(p[0],q[0])-a[0],Math.max(p[0],q[0])+a[0],Math.min(p[1],q[1])-a[1],Math.max(p[1],q[1])+a[1]]]})

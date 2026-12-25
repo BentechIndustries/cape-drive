@@ -1,0 +1,92 @@
+// Where to begin, picked on a satellite picture of the city. Start driving opens it. A suburb picked there loads while the
+// picture closes in on it, and then the camera comes down from the sky to the car. The picture is made by tools/satellite.py.
+// The suburbs are those of CITY.starts in city/places.js.
+CITY.chooser=(()=>{
+const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,7400] // the picture and the part with the suburbs, in game metres
+const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
+document.head.insertAdjacentHTML('beforeend',`<style>
+#chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#0a1c33;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
+#chooser[hidden]{display:none}#chooser.gone{opacity:0;pointer-events:none}
+#fromSky{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}#fromSky img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#chooser.going{cursor:default}#chooser.going #fromSky{transition:transform ${CLOSE}ms cubic-bezier(.55,0,.6,1)}
+#chooser:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06131fb3,transparent 20%,transparent 84%,#06131fb3);transition:opacity .5s}#chooser.going:after{opacity:0}
+#dots9{position:absolute;z-index:1;inset:0;transition:opacity .3s}#chooser.going #dots9,#chooser.going .edge9{opacity:0;pointer-events:none}
+#dots9 button{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;box-shadow:none;border-radius:50%;font:bold 13px Arial;color:inherit}
+#dots9 i{position:absolute;left:7px;top:7px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #007749;box-shadow:0 0 0 1px #0008;transition:transform .12s}
+#dots9 span{position:absolute;white-space:nowrap;line-height:18px;padding:0 5px;border-radius:5px;background:#07161fb3;pointer-events:none}
+#dots9 .bare span{visibility:hidden}#dots9 .near{z-index:2}#dots9 .near i{transform:scale(1.6)}#dots9 .near span{visibility:visible;background:#007749}
+#dots9 button:focus-visible{outline:2px solid #fff}
+.edge9{position:absolute;z-index:3;left:0;right:0;transition:opacity .3s}#ask9{top:0;padding:22px 70px 0 24px;pointer-events:none}#ask9 h2{margin:0;font-size:24px}#ask9 p{margin:5px 0 0;font-size:14px;color:#dbe7e4}
+#go9{bottom:0;padding:0 24px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#go9 button,#back7{width:auto;height:44px;padding:0 20px;border:0;border-radius:9px;font:bold 15px Arial;color:#fff9ea}
+#go9 #lucky9{background:#007749}#go9 button{background:#213b42}#go9 small{margin-left:8px;letter-spacing:0;font-size:11px;color:#dbe7e4}
+#shut9{position:absolute;z-index:4;right:20px;top:18px}
+@media(max-width:680px){#ask9{padding:16px 62px 0 16px}#ask9 h2{font-size:20px}#go9{padding:0 16px 14px}#shut9{right:14px;top:12px}#dots9 button{font-size:12px}#go9 small{margin:0;width:100%}}
+</style>`)
+document.body.insertAdjacentHTML('beforeend',`<section id="chooser" role="dialog" aria-label="Choose where to start" hidden><div id="fromSky"><img alt="" draggable="false"></div><div id="dots9"></div>
+<div id="ask9" class="edge9"><h2>Where do you want to start?</h2><p>Pick a suburb</p></div><button id="shut9" class="edge9" style="left:auto"></button>
+<div id="go9" class="edge9"><button id="lucky9">Random suburb</button><button id="there9" hidden></button><small>Contains modified Copernicus Sentinel data 2026</small></div></section>`)
+const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),photo=sky.firstElementChild,dots=el('dots9'),lucky=el('lucky9'),there=el('there9')
+buttonFace(el('shut9'),'close','Back to the main menu')
+let on=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
+const spots=CITY.starts.flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1]}]:[]})
+for(let s of [...spots].sort((p,q)=>p.x-q.x)){ // the Tab key goes from west to east
+ let b=s.button=document.createElement('button');b.setAttribute('aria-label','Start in '+s.name);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=s.name
+ b.onfocus=()=>mark(s);b.onclick=e=>{if(!e.detail){e.stopPropagation();go(s)}};dots.append(b)} // a real click counts for the nearest dot, below
+const load=()=>{if(!photo.src)photo.src='city/satellite.webp'}
+CITY.playable.then(()=>setTimeout(load,1500)) // once the start screen is up, so that it is there when asked for
+
+// the picture covers the window if it can, with every suburb in sight between the words at the top and the bottom
+function lay(){
+ let w=innerWidth,h=innerHeight,wide=w>h*1.5,head=wide?34:w<=680?66:84,foot=wide?26:w<=680?92:78, // on a wide window the words stand beside the suburbs
+  [x0,z0,x1,z1]=SPOTS,[X0,Z0,X1,Z1]=BOX
+ let fit=Math.min(w/(x1-x0),(h-head-foot)/(z1-z0)),fill=Math.max(w/(X1-X0),h/(Z1-Z0));k=Math.max(fit,Math.min(fill,fit*1.1))
+ let W=(X1-X0)*k,H=(Z1-Z0)*k,hold=(at,size,room)=>size<room?(room-size)/2:Math.min(0,Math.max(room-size,at))
+ left=hold(w/2-((x0+x1)/2-X0)*k,W,w);top=hold(head+(h-head-foot)/2-((z0+z1)/2-Z0)*k,H,h)
+ photo.style.maskImage=W<w-1?'linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)':'none';sky.style.width=W+'px';sky.style.height=H+'px';sky.style.transform=`translate(${left}px,${top}px)`
+ // names go on whichever side of the dot has room. One without room shows when the dot is pointed at
+ let taken=[...document.querySelectorAll('#ask9 h2,#ask9 p,#go9 button:not([hidden]),#go9 small,#shut9')].map(q=>{let c=document.createRange();c.selectNodeContents(q);c=c.getBoundingClientRect();return [c.left,c.top,c.right,c.bottom]})
+ for(let s of spots){s.u=left+(s.x-X0)*k;s.v=top+(s.z-Z0)*k;s.button.style.left=s.u+'px';s.button.style.top=s.v+'px';s.button.classList.remove('bare');taken.push([s.u-8,s.v-8,s.u+8,s.v+8,s])}
+ for(let s of spots){
+  let label=s.button.lastChild,n=label.offsetWidth,m=18,sides=[[10,-m/2],[-n-10,-m/2],[-n/2,11],[-n/2,-m-11],[8,6],[-n-8,6],[8,-m-6],[-n-8,-m-6]],free=null
+  for(let [a,b] of sides){let r=[s.u+a,s.v+b,s.u+a+n,s.v+b+m];if(r[0]>4&&r[2]<w-4&&!taken.some(t=>t[4]!==s&&r[0]<t[2]+1&&r[2]>t[0]-1&&r[1]<t[3]+1&&r[3]>t[1]-1)){free=[a,b];taken.push(r);break}}
+  s.button.classList.toggle('bare',!free)
+  let [a,b]=free||[clamp(-n/2,4-s.u,w-4-s.u-n),-m-14];label.style.left=13+a+'px';label.style.top=13+b+'px'}}
+const nearest_=(u,v)=>spots.reduce((p,q)=>hypot(q.u-u,q.v-v)<hypot(p.u-u,p.v-v)?q:p)
+function mark(s){for(let q of spots)q.button.classList.toggle('near',q===s)}
+function open(){
+ if(on)return;on=true;going=drawn=false;picked=null;load();keys={}
+ help.hidden=true;paused=false;splash.hidden=true;there.hidden=true;box.classList.remove('going','gone');box.hidden=false;mark(null);lay();lucky.focus({focusVisible:false})}
+function close(){if(on&&!going){on=false;box.hidden=true;splash.hidden=false;startDrive.focus({focusVisible:false})}}
+// s: a suburb, or nothing for the random one that is behind the start screen already
+function go(s){
+ if(going)return
+ let at=s?startIn(s.name):home;if(!at)return
+ going=true;if(at!==home)beginAt(at)
+ CITY.hurry?.();dots.querySelector(':focus')?.blur()
+ // closing in on the spot, turned so that the way ahead is up, as the camera will see it
+ let still=matchMedia('(prefers-reduced-motion:reduce)').matches,x=(at.x-BOX[0])*k,z=(at.z-BOX[1])*k,turn=Math.atan2(sin(at.r),cos(at.r))
+ box.classList.add('going')
+ // both ends are written alike, so that the spot itself moves straight to the middle
+ let hold=(u,v,r,by)=>sky.style.transform=`translate(${u}px,${v}px) rotate(${r}rad) scale(${by}) translate(${-x}px,${-z}px)`
+ if(!still){sky.style.transition='none';hold(left+x,top+z,0,1);sky.getBoundingClientRect();sky.style.transition='';hold(innerWidth/2,innerHeight/2,turn,DEEP)}
+ let began=performance.now(),last=began,wait=()=>{
+  let now=performance.now(),t=now-began,ready=!CITY.ready||CITY.ready(pos.x,pos.z)
+  if(!ready&&t<2e4){if(!CITY.status().jobs)CITY.hurry();CITY.step(pos.x,pos.z,(now-last)/1e3);last=now;return setTimeout(wait)}
+  if(t<(still?300:CLOSE))return setTimeout(wait,30)
+  drawn=true;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(down)))} // the first pictures take longest
+ function down(){
+  leave9();if(!still)intro=DROP
+  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true},600)}
+ wait()}
+box.onpointermove=e=>{if(!going&&e.pointerType==='mouse')mark(e.target.closest('.edge9')?null:nearest_(e.clientX,e.clientY))}
+// A mouse shows what it is about to pick. A finger picks first, and then presses the button that names the suburb.
+let finger=false;box.onpointerdown=e=>finger=e.pointerType!=='mouse'
+box.onclick=e=>{
+ if(going||e.target.closest('.edge9'))return
+ let s=nearest_(e.clientX,e.clientY);mark(s)
+ if(!finger)return go(s)
+ picked=s;there.textContent=`Start in ${s.name}　→`;there.hidden=false}
+lucky.onclick=()=>go();there.onclick=()=>go(picked);el('shut9').onclick=close
+box.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};box.onkeyup=e=>e.stopPropagation()
+addEventListener('resize',()=>{if(on&&!going)lay()})
+return {open,close,go,spots,get on(){return on},get covers(){return on&&!drawn}}})()
