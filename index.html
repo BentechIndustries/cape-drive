@@ -1355,12 +1355,13 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
 {let draw=lampPost;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more))} // every lamp can be knocked over
 paintLayer(0,.86)
 const lights9=[]
-function lampPost(x,z,r,h=8.4,reach=1.86,mast=false){ // mast: it hangs on a telephone pole
- if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
- let dx=sin(r),dz=cos(r),k=reach/1.86;lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k,mast}])
- pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
- let head=(...a)=>shape(mast?airCube:cube,...a);beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)
- head(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);head(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}
+function lampPost(x,z,r,h=8.4,reach=1.86,mast=false,both=false){ // mast: it hangs on a telephone pole. both: one arm each way, between two roads
+ if(![0,1,...both?[-1]:[]].every(k=>fitsUnder(x+k*reach*sin(r),z+k*reach*cos(r),h+.3)))return
+ let k=reach/1.86,head=(...a)=>shape(mast?airCube:cube,...a);pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
+ for(let a of both?[1,-1]:[1]){let dx=a*sin(r),dz=a*cos(r);lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k,mast,both}])
+  beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)
+  head(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);head(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}}
+{let kept=[];for(let p of posts)if(CITY.lampRoom(p,kept))kept.push(p);posts.splice(0,posts.length,...kept)}
 for(let [x,z,r] of posts)lampPost(x,z,r)
 const reef=new T.IcosahedronGeometry(.5,0)
 materials.set(reef,Object.assign(new T.MeshLambertMaterial({map:textures.rocky_terrain}),{userData:{shore:'baked'}}))
@@ -2145,7 +2146,9 @@ function raise(item){ // one building, from its row in the table
    if(isFront&&l>8&&!bal)for(let i=-1;i<=1;i++)block(trim,x+i*.55*tx+nx*.14,z+i*.55*tz+nz*.14,y0+fh,h-fh+parapet+.9-.35*Math.abs(i),.26,.3,nx,nz,paint,8,seed)}
   if(look==='late'&&l>4&&!bal)for(let f=1;f<floors;f++)block(trim,x+nx*.04,z+nz*.04,y0+f*fh-.17,.3,l,.1,nx,nz,accent,13)
   if(bal){
-   let runs=whole?[[0,l-.3]]:(()=>{let n=Math.max(1,Math.round(l/7)),w=l/n;return Array.from({length:n},(_,i)=>[(i+.5)*w-l/2,Math.min(w*.66,5.2)])})()
+   // where the wall ends at a corner, the kerb of the side street is close too
+   let [from,to]=[-1,1].map(s=>{let b=s*(l/2-.15);for(let k=0;k<8&&roadAt(x+b*tx+nx*reach,z+b*tz+nz*reach)[0]<1.2;k++)b-=s*.25;return b}),mid=(from+to)/2
+   let runs=whole?[[mid,to-from]]:(()=>{let n=Math.max(1,Math.round(l/7)),w=l/n;return Array.from({length:n},(_,i)=>[(i+.5)*w-l/2,Math.min(w*.66,5.2)])})()
    for(let f=1;f<floors;f++)for(let [a,w] of runs){
     let X=x+a*tx+nx*reach/2,Z=z+a*tz+nz*reach/2,Y=y0+f*fh,FX=x+a*tx+nx*reach,FZ=z+a*tz+nz*reach;if(Y-.2<within)continue
     block(trim,X,Z,Y-.2,.22,w,reach,nx,nz,look==='late'?accent:pale,13,seed)
@@ -2158,8 +2161,8 @@ function raise(item){ // one building, from its row in the table
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
      for(let [b,s] of sides)panel(rail,x+b*tx+nx*reach/2,z+b*tz+nz*reach/2,Y+.02,Y+1.05,reach,s*tx,s*tz,col,NOWIN,k,1.03)}
     }
-   if(whole&&l>9){let n=Math.round(l/7.5),pier=Math.max(y0+fh-.17,within);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),pier,top+.25-pier,.16,reach-.1,nx,nz,paint,8,seed)}}
-   block(trim,x+nx*reach/2,z+nz*reach/2,top-.02,.2,l-.1,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
+   if(whole&&l>9){let n=Math.round(l/7.5),pier=Math.max(y0+fh-.17,within);for(let i=0;i<=n;i++){let a=mid+(i/n-.5)*(to-from);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),pier,top+.25-pier,.16,reach-.1,nx,nz,paint,8,seed)}}
+   block(trim,x+mid*tx+nx*reach/2,z+mid*tz+nz*reach/2,top-.02,.2,to-from+.2,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}}
   let entryHeight=y0,entrance=({X,Z,landing,edge,wide,high,big},pick)=>{
@@ -2432,7 +2435,7 @@ function tree(x,z,h){ // feather palm: a thick trunk under a round head of archi
   dummy.rotation.set(rand()*.44-.22,a,1.99*t-.91,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}}
 CITY.buses.drawOld()
 { // things that the map has in a garden, in a house or between two halves of a road go to the nearest pavement
- let placed=[],kept=locations.filter(q=>{
+ let placed=posts.map(([x,z])=>({x,z})),kept=locations.filter(q=>{
   let [kind,x,z]=q;if(kind==='tree'||kind==='median'||CITY.has(x,z)||kind==='bus_stop'&&CITY.buses.isStop(x,z))return true
   let e=CITY.kerbside(kind,x,z,{solids:furniture,placed});if(!e)return false
   if(e.moved){q[1]=e.x;q[2]=e.z;q[3]=e.r}
@@ -3063,6 +3066,9 @@ function plantingBeds(g,x,z,scale,sites){
 const namePosts=[]
 {let seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z])
  let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(s)namePosts.push([x+s*(a.w/2+1)*cos(r),z-s*(a.w/2+1)*sin(r),r,a.name])}}
+// Every post of the older districts, and the lamps apart from that: no two of them stand right next to each other, see CITY.spread
+CITY.older={lamps:posts.map(p=>[...p]),signs:namePosts,posts:[...posts,...CITY.coreStops().map(CITY.stopPost),...locations.filter(q=>q[0]!=='tree'&&q[0]!=='median').map(q=>[q[1],q[2]])].map(([x,z])=>({x,z}))}
+for(let q of namePosts){[q[0],q[1]]=CITY.aside(q[0],q[1],CITY.older.posts)||q;CITY.older.posts.push({x:q[0],z:q[1]})}
 const coreSite=treeFilter('core'),coreBeds=[],coreTrunks=bucket(20)
 const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
@@ -3095,7 +3101,8 @@ R.forEach(([n,w,p],id)=>{
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){acc2+=1
   let px=X+t*sin(r),pz=Z+t*cos(r);if((px<-200||px>1270||pz<-1200||pz>640)&&!gpStreets(px,pz)||gnd(px,pz)>95)continue
   if(acc2>33){let off=w/2+.65,a=px+lampSide*off*cos(r),b=pz-lampSide*off*sin(r)
-    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)&&!coreTrunks.at(a,b).some(q=>hypot(q[0]-a,q[1]-b)<q[2])){acc2=0;lampPost(a,b,r-lampSide*PI/2,7.2,1.5)}}}})})
+    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)&&!coreTrunks.at(a,b).some(q=>hypot(q[0]-a,q[1]-b)<q[2])&&CITY.lampRoom([a,b,r-lampSide*PI/2],CITY.older.lamps,CITY.older.posts)){
+     acc2=0;CITY.older.lamps.push([a,b,r-lampSide*PI/2]);CITY.older.posts.push({x:a,z:b});lampPost(a,b,r-lampSide*PI/2,7.2,1.5)}}}})})
 
 // ---------------------------------------------------------------- the other cars
 // Seven everyday Cape Town cars, each drawn from a few side, plan and height curves in metres:
@@ -3217,7 +3224,7 @@ for(let [,rows] of PARKING){
  let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}));o.frustumCulled=false;S.add(o)}
 topplingNames(S.children.at(-1)) // the mesh of names just made
-{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,placed:namePosts.map(([x,z])=>({x,z}))});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
+{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,placed:[...CITY.older.lamps,...namePosts].map(([x,z])=>({x,z}))});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
 for(let [X,Z,U,V] of [[190,-73,183.6,-47],[181.8,-39,177.8,-23],[175.4,-13,171.9,1],[169,10,167,20],[162.5,44,157,68],[155.5,75,150.4,96],[149,103,144,123]]){
  each([[X,Z],[U,V]],(x,z,l,r)=>{
  let a=sin(r),b=cos(r)
@@ -5793,7 +5800,7 @@ function lampsNear(x,z){
   Object.assign(q,{x,z,at:hero.clock,list:[]})
   for(let [X,Z,h,p] of lights9)if(p&&!p.mast&&Math.abs(X-x)<9&&Math.abs(Z-z)<9){
    let g=gnd(p.x,p.z)-sunkAt(p.x,p.z),far=gnd(X,Z)-sunkAt(X,Z)
-   q.list.push({lamp:true,x:p.x,z:p.z,ax:p.dx,az:p.dz,l:2*p.k+.38,wide:.1,y0:g+h-.08,y1:far+h+.19,k:p.k,g})}}
+   q.list.push({lamp:true,both:p.both,x:p.x,z:p.z,ax:p.dx,az:p.dz,l:2*p.k+.38,wide:.1,y0:g+h-.08,y1:far+h+.19,k:p.k,g})}}
  return q.list}
 const beamY=(b,t)=>b.mast?b.y0:t>2*b.k-.44?b.y1-.02:b.y0+(b.y1-b.y0)*t/(1.86*b.k) // the head of the lamp is level
 const beamAt=(b,t)=>({x:b.x+b.ax*t,y:beamY(b,t),z:b.z+b.az*t})
@@ -5801,7 +5808,7 @@ const alongBeam=(b,x,z)=>(x-b.x)*b.ax+(z-b.z)*b.az
 // The post as something to climb from the side (x,z) is on, but not from under the arm
 function postOf(b,x,z){
  let u=x-b.x,v=z-b.z,d=hypot(u,v)||1,a=(u*b.ax+v*b.az)/d,c=(v*b.ax-u*b.az)/d
- if(a>.2){a=.2;c=c<0?-.98:.98}
+ if(a>.2||b.both&&a<-.2){a=a<0?-.2:.2;c=c<0?-.98:.98}
  return{pipe:true,post:b,x:b.x,z:b.z,nx:a*b.ax-c*b.az,nz:a*b.az+c*b.ax,off:0,y0:b.g,y1:b.y0}}
 function standBeam(b,t,T){
  let p=beamAt(b,t);if(!b.tree&&!clearTo(p,.12))return false
