@@ -401,7 +401,7 @@ function demand(route){
 let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<(files(l)?7:13))||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
- let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n)
+ let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n,s)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.due=CITY.buses.due();o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
  let i=l.cars.findIndex(q=>q.s>s);if(files(l)&&kind!=='bus'){pickFile(o,[o,...i<0?[]:[l.cars[i]]],0,0);o.aside=aside9(o);moved9(o,o.aside)}
@@ -531,6 +531,7 @@ function driveCity(dt,x,z){
  let t=(robotTime+9*l.i)%32;l.phase=t<17?0:t<20?1:2
  l.since=t-20 // seconds since it turned red
  l.lamps.forEach((o,j)=>o.material.color.setHex(j===l.phase?signalColors[j]:0x272929).multiplyScalar(j===l.phase?3:1))}
+ let inside9=CITY.buses.look(dt)||walk&&CITY.passenger?.on||null // what the player rides in: there they are in nobody's way
  nearbyCars.length=0
  if(!traffic9.checked){clearStart();return}
  if(scanned&&hypot(x-scanned[0],z-scanned[1])>400)clearStart() // put down somewhere else
@@ -561,21 +562,22 @@ function driveCity(dt,x,z){
   if(d<-1.5)o.halted=route;else{gap=Math.min(gap,Math.max(0,d));if(d<.4&&o.speed<.2&&(o.pause=(o.pause||0)+dt)>.9){o.halted=route;o.pause=0}}}
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
  if(o.kind==='bus')gap=Math.min(gap,CITY.buses.call(o,dt));if(o.kind==='taxi'&&CITY.passenger)gap=Math.min(gap,CITY.passenger.gap(o,dt))
- gap=Math.min(gap,holdZones(o,room,cars[at-1],taxi&&o.wait>.6))
- for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
- let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
- // with the player on it, it stops short of the edge of the map and of where cars leave it
+ let push=o.push>0,free=holdZones(o,room,cars[at-1],taxi&&o.wait>.6||inside9===o&&o.wait>2);if(!push)gap=Math.min(gap,free) // push: a bus that was held up for too long, city/myciti.js
+ if(!push)for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
+ let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o||inside9===o
+ // with the player on it, it stops short of the edge of the map, of where cars leave it and of where the road leads nowhere
  let end=1e3;if(ridden){
-  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)end=Math.min(end,Math.max(0,d+o.path[i].total-35))
+  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total){let on=d+o.path[i].total;if(o.path[i].gate)end=Math.min(end,Math.max(0,on-35));else if(i===o.path.length-1&&on<74)end=Math.min(end,Math.max(0,on-6))}
   for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){end=Math.min(end,Math.max(0,d-5));break}}
   gap=Math.min(gap,end)}
  o.edge=end<3
  // nor does it brake for someone who is coming down on it from above
  let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
+ if(push)return
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
- if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
+ if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27)avoid(h.x,h.z,1.15)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
@@ -586,10 +588,10 @@ function driveCity(dt,x,z){
  let far=Math.min(gap,o.speed*o.speed/6+2),turning=route.from||route
  for(let l of turning.links||[])if(l!==route)for(let c of l.cars)if(c.s<26)around9.add(c) // those just turning off
  for(let other of around9){
-  if(other===o||other.on===route)continue
+  if(push||other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+L+3.5+(other.kind==='bus'?2:0))**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);if(far<1&&o.wait>25&&other.wait>25&&!other.back&&!o.back&&!ridden&&!o.stop&&!o.temper)giveWay(o,other);break}}
- if(o.yields>0){o.yields-=dt;gap=0} // to the bakkie of city/response.js
+ if(o.yields>0){o.yields-=dt;if(!push)gap=0} // to the bakkie of city/response.js
  let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
  if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
