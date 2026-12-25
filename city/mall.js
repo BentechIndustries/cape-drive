@@ -517,7 +517,7 @@ mall={
    crowdEnd()
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
-   if(+cycle9.value)hour=(hour+elapsed/60)%24
+   if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();torches();dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
    if(!pending&&!hold&&!levelOf()){let d=doorIn(person.x,person.z,3.4);if(d)goOut(d)}}

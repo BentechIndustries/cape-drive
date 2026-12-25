@@ -66,13 +66,13 @@ function farOf(c){
  for(let [x,z,r,u,v] of c.portals){let dx=cos(r),dz=-sin(r),A=[x+u*dx,0,z+u*dz],B=[x+v*dx,0,z+v*dz],y=bedAt(x,z);A[1]=B[1]=y
   for(let q of [A,B])pole(masts,q[0],q[2],gnd(q[0],q[2])-.3,y+BEAM+.5,.26,grey)
   beam(masts,A,B,.2,BEAM,BEAM+.1,grey);beam(masts,A,B,.2,BEAM+.42,BEAM+.5,grey);let n=Math.max(1,Math.round((v-u)/1.6));for(let i=0;i<n;i++){let k=i/n,m=(i+1)/n,at=t=>[A[0]+(B[0]-A[0])*t,y,A[2]+(B[2]-A[2])*t],h=i%2?[BEAM+.05,BEAM+.45]:[BEAM+.45,BEAM+.05],p=at(k),q=at(m);p[1]+=h[0];q[1]+=h[1];beam(masts,p,q,.07,-.03,.03,grey,false)}}
- let g=new T.Group(),o=build(sleepers,bed),m=build(masts,plain,true);if(o)g.add(o);if(m)g.add(m);return g}
+ let g=new T.Group(),o=build(sleepers,bed),m=build(masts,plain,true);if(o)o.userData.solid=false,g.add(o);if(m)g.add(m);return g}
 function nearOf(c){
  let rails=sheetOf(),wires=[],shine=shade(0xa7a5a0),rust=shade(0x6b4a35)
  for(let [old,a,b] of c.parts){
   for(let e of [-1,1]){let o=e*(GAUGE/2+.035);face(rails,[off(a,o-.035,RAIL),off(b,o-.035,RAIL),off(b,o+.035,RAIL),off(a,o+.035,RAIL)],[0,1,0],old?rust:shine);for(let s of [-1,1])face(rails,[off(a,o+s*.035,BED),off(b,o+s*.035,BED),off(b,o+s*.035,RAIL),off(a,o+s*.035,RAIL)],[s*a.nx,0,s*a.nz],rust)}
   if(!old){let sag=q=>WIRE+.62+.5*(2*(q.s/55%1)-1)**2;wires.push(...off(a,0,WIRE),...off(b,0,WIRE),...off(a,0,sag(a)),...off(b,0,sag(b)),...off(b,0,WIRE),...off(b,0,sag(b)))}}
- let g=new T.Group(),o=build(rails,steel);if(o)g.add(o)
+ let g=new T.Group(),o=build(rails,steel);g.userData.solid=false;if(o)g.add(o)
  if(wires.length){let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(wires,3));let l=new T.LineSegments(q,wireMat);l.userData.still=true;g.add(l)}
  return g}
 const drop=g=>{S.remove(g);for(let o of g.children)o.geometry.dispose()}
@@ -85,8 +85,7 @@ function buildCells(x,z){ // the nearest missing one each time, so no frame has 
  return !!best}
 
 // ---------------------------------------------------------------- platforms, the station deck and the footbridges
-const stands=[] // what can be stood on: [mesh, x, z, reach]
-function fixed(o,mat=plain,shadow=true){let m=build(o,mat,shadow);if(!m)return;m.geometry.computeBoundingSphere();let {center:c,radius:r}=m.geometry.boundingSphere;S.add(m);stands.push([m,c.x,c.z,r]);return m}
+function fixed(o,mat=plain,shadow=true){let m=build(o,mat,shadow);if(m)S.add(m);return m}
 const cover=(o,p,h,c,up=1)=>{ // a level sheet over an outline
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(q[0],q[1])),[])){let q=t.map(i=>[p[i][0],h(...p[i]),p[i][1]]);face(o,[...q,q[2]],[0,up,0],c)}}
 const spread=p=>p.flatMap(([a,b],i)=>{let [c,d]=p[(i+1)%p.length],n=Math.max(1,Math.ceil(hypot(c-a,d-b)/15));return Array.from({length:n},(_,k)=>[a+(c-a)*k/n,b+(d-b)*k/n])})
@@ -136,12 +135,11 @@ for(let [w,p,stair] of foot){
   else beam(o,a,b,w,-.45,0,c)
   for(let s of [-w/2+.05,w/2-.05]){ // railings: solid enough not to fall through, open to look at
    let at=t=>P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t),s,0),n=Math.max(1,Math.round(l/.5)),from=null
-   for(let k=0;k<=n;k++){let open=k===n||crosses(at((k+.5)/n),a,b) // a gap where another walkway joins
+   for(let k=0;k<=n;k++){let m=at((k+.5)/n),open=k===n||stair&&m[1]-gnd(m[0],m[2])<.45||crosses(m,a,b) // a gap where another walkway joins, and to step on at the bottom
     if(!open&&from===null)from=k
     if(open&&from!==null){let q=at(from/n),r=at(k/n);beam(o,q,r,.06,1.02,1.1,dark);beam(o,q,r,.05,.5,.55,dark);for(let t=from;t<k+3;t+=3){let u=at(Math.min(t,k)/n);pole(o,u[0],u[2],u[1]-.1,u[1]+1.05,.05,dark)}from=null}}}
   if(!stair&&l>4)for(let t=6;t<l-3;t+=22){let x=a[0]+(b[0]-a[0])*t/l,z=a[2]+(b[2]-a[2])*t/l,y=a[1]+(b[1]-a[1])*t/l-.4,g=gnd(x,z);if(y-g<2.5||tracks.some(([,q])=>q.some(([u,v],i)=>{if(!i)return false;let [e,f]=q[i-1],L=(u-e)**2+(v-f)**2||1,k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<2.2}))||roadAt(x,z)[0]<.8)continue;pole(o,x,z,g-.3,y,.45,c);solid(x,z,x,z,.25,true)}}
  fixed(o)}
-{let older=CITY.solidSources;CITY.solidSources=(x,z)=>[...older(x,z),...stands.filter(s=>hypot(s[1]-x,s[2]-z)-s[3]<62)]}
 for(let [x,z,r,u,v] of portals)for(let k of [u,v])solid(x+k*cos(r),z-k*sin(r),x+k*cos(r),z-k*sin(r),.15,false)
 
 // ---------------------------------------------------------------- the trains: X'Trapolis Mega sets of six cars
@@ -169,7 +167,7 @@ function carShape(cab){ // nose towards +z when cab is 1, -z when -1
  if(!cab)beam(o,[-.8,0,-7.7],[.8,0,-7.7],.3,WIRE-RAIL-.05,WIRE-RAIL,dark)
  return build(o,plain,true)}
 const body=[carShape(1),carShape(0),carShape(-1)]
-const kinds=body.map((m,k)=>{let o=new T.InstancedMesh(m.geometry,trainMat(),k===1?200:50);o.count=0;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.userData.still=true;S.add(o);return o})
+const kinds=body.map((m,k)=>{let o=new T.InstancedMesh(m.geometry,trainMat(),k===1?200:50);o.count=0;o.castShadow=o.receiveShadow=true;o.frustumCulled=o.userData.solid=false;o.userData.still=true;S.add(o);return o})
 function trainMat(){let m=plain.clone();m.roughness=.45;m.envMapIntensity=.7;return m}
 
 // ---------------------------------------------------------------- the timetable
