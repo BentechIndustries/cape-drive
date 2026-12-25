@@ -3102,7 +3102,7 @@ function fleetPaint(m,wheel){
  return m}
 const fleetModels={}
 function standFleet(o){
- let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,Y=(x,z)=>as(GROUNDED,()=>footing(o.x+x*c+z*s,o.z-x*s+z*c))
+ let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,Y=(x,z)=>as(o.up??GROUNDED,()=>footing(o.x+x*c+z*s,o.z-x*s+z*c))
  let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2,k=1/Math.sqrt(1+u*u+v*v)
  // right, up and back of a car lying on the plane y = u x + v z
  let up=[-u*k,k,-v*k],h=hypot(1,u),R=[1/h,u/h,0],B=cross(R,up),e=(o.matrix??=new Float32Array(16)),w=q=>[q[0]*c+q[2]*s,q[1],q[2]*c-q[0]*s]
@@ -3129,7 +3129,7 @@ function showFleet(){
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag+.99*(1-fade)}
- for(let list of traffic9.checked?[standing,vehicles]:[standing])for(let o of list){
+ for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[]])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
@@ -4166,7 +4166,7 @@ function nearSolids(x0,z0,x1,z1,f){
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
  for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
- if(traffic9.checked)for(let o of nearbyCars)if(o.matrix&&x1>o.x-2.9&&x0<o.x+2.9&&z1>o.z-2.9&&z0<o.z+2.9)for(let [v,u] of trafficSolid(o))f(v,0,u)}
+ for(let o of nearbyCars)if(o.matrix&&x1>o.x-2.9&&x0<o.x+2.9&&z1>o.z-2.9&&z0<o.z+2.9)for(let [v,u] of trafficSolid(o))f(v,0,u)}
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
  if(o.solidAt===o.s)return o.solid
@@ -4967,7 +4967,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);crowdStep(dt)
@@ -5009,7 +5009,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 if(walk){m.fillStyle='#ff593b';m.beginPath();m.arc(pos.x,pos.z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -5607,6 +5607,7 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(ride.y-o.matrix?.[13]>2.2){}else avoid(pos.x,pos.z,2.05);if(walk&&!(onfoot.hero.y-o.matrix?.[13]>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
+ for(let q of CITY.response?.cars||[])avoid(q.x,q.z,1.9)
  // Whatever the rules above say, never drive into a car that is in the way.
  let far=Math.min(gap,o.speed*o.speed/6+2)
  for(let l of (route.from||route).out)if(l!==route)for(let c of l.cars)if(c.s<26)around9.add(c) // those just turning off
@@ -5634,7 +5635,6 @@ function driveCity(dt,x,z){
  standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(o.top,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}}
  for(let [o,from,to] of moves){from.cars.splice(from.cars.indexOf(o),1);to.cars.push(o);o.on=to}}
 function trafficHit(x,z,a){
- if(!traffic9.checked)return false
  return nearbyCars.some(o=>{
  let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>30||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)return false
  let [W,L]=FLEET[o.kind].half
@@ -5913,4 +5913,5 @@ addEventListener('load',async()=>{
 <script src="city/statues.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/residents.js"></script>
+<script src="city/response.js"></script>
 <script src="city/mall.js"></script>
