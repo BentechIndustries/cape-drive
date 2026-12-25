@@ -374,8 +374,9 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
    if(walk&&hero.grounded&&hero.y<Y+1&&over(person.x,person.z)&&inSea(person.x,person.z))onfoot.backToRest(onfoot.rested||[...P(4,16),0].reduce((q,v,i)=>(q[[0,2,1][i]]=i===2?Y:v,q),[]))}
   // up on the boom the edge of the quay below is no border
   put();CITY.crane={work,get at(){return now},P,Y,above:(x,z)=>walk&&onfoot.hero.y>Y+14&&over(x,z)}
-  let tick=new T.Mesh(new T.PlaneGeometry(.01,.01),m),last=0;tick.position.set(X,Y+1,Z);tick.userData.solid=false;tick.userData.still=true;tick.frustumCulled=false;S.add(tick)
-  tick.onBeforeRender=()=>{let t=townUniform.clockT.value;if(t===last)return;let dt=paused?0:clamp(t-last,0,.1);last=t;g.visible=hypot(cam.position.x-X,cam.position.z-Z)<1600;work(dt)}
+  // the trolley keeps the time: it is asked for in every frame, also when it is behind the player
+  let last=0;car.frustumCulled=false
+  car.onBeforeRender=()=>{let t=townUniform.clockT.value;if(t===last)return;let dt=paused?0:clamp(t-last,0,.1);last=t;work(dt)}
   let rests=CITY.rests??=[],rest=(a,b,y,then)=>{let [x,z]=P(a,b);rests.push([x,Y+y,z,then])}
   rest(-6,0,45);rest(0,24,48);rest(0,0,69.6,()=>{let ways=holdSet();holdSets.add(ways);hold(0,44.2,0,1,4.9,44.8,{off:0,free:true,rope:true,col:C3(0xc96a2b)},ways)})}
  // the stacks behind them, in rows along the quay, with the lanes that are on the map left open
