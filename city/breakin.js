@@ -7,15 +7,18 @@
 CITY.breakin=(()=>{
 const {hero}=onfoot,fight=CITY.combat,V3=T.Vector3
 // seconds: at the lock, for the door, to climb in, and until the engine runs. From, to
-const LOCK=[2.2,3.4],OPEN=.5,IN=.45,START={lock:[1.2,1.6],key:[1.7,2.3]}
+const LOCK=[2,3.2],OPEN=.5,IN=.45,START={lock:[1.2,1.6],key:[1.7,2.3]}
 const REACHED=.3,CATCH=.38 // when the hand has the key, and how long before the end the engine catches
 const PACE=2.4,OUT=.55 // how fast they walk to the door, and how far from the bodywork they stand
 const HERE={1:-.05,'-1':.1},BACK=.52 // how far behind the lock they stand: at a left door further to the front, so that the right hand reaches it, and then a step back, clear of the door as it opens
 const LONG=.52,DEEP=.27,AWAY=.2 // the strip, how far down it goes, and how far it leans away from the glass
+const BRING=.26,GIVES=.4,TAKE=.2 // seconds: until the hand has brought the strip, and how long before the end the lock gives and the hand takes it away again
+const HIP=[.5,-.66,.15] // where the strip comes from and goes to: away from the car, up, and to the right of the player
 const LETS_GO=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ']
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),some=([a,b])=>a+Math.random()*(b-a)
 let job=null // {o, how, side, phase, t, times, ...}
 let left=null // {at, t}: out of the seat again, without the car
+let drop=null // {q, t}: the job they let go of, while their hands go down again
 const closing=new Set() // doors that fall shut by themselves: {o, doors}
 const ring=(...q)=>CITY.knock.sound(...q) // see MADE in city/knock.js
 
@@ -59,12 +62,12 @@ function start(o,how='lock'){
  if(job)return
  let near=own(o)[0]<0?1:-1,w=way(o,near)||way(o,-near)
  if(!w){let p=CITY.doors.plan(o.kind,near);w={side:near,plan:p,lock:p.slide?p.z0+.14:p.z1-.14,list:[],long:0}} // hemmed in: from where they are
- left=null;job={o,how,...w,phase:'walk',t:0,times:{lock:how==='lock'?some(LOCK):0,open:OPEN,in:IN,start:some(START[how])},health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0}
+ left=drop=null;job={o,how,...w,phase:'walk',t:0,times:{lock:how==='lock'?some(LOCK):0,open:OPEN,in:IN,start:some(START[how])},health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0}
  hero.held=true;CITY.doors.ready(o,w.side)}
 function over(){job=hero.lead=null;hero.held=!!fight.state().toss?.hit;strip.visible=ignition.visible=false} // a hold on somebody keeps them where they are
 function stop(){
  if(!job)return
- let {o,phase}=job;if(phase==='in'||phase==='start')left={at:cam.position.clone(),t:0}
+ let {o,phase}=job;if(phase==='in'||phase==='start')left={at:cam.position.clone(),t:0};else if(phase!=='walk')drop={q:job,t:0}
  hush(.05);shut(o);over()}
 const shut=o=>{if(o.open&&!o.stop)closing.add({o,doors:o.open})} // city/riders.js shuts those that people got out of
 function given_up(){
@@ -77,10 +80,12 @@ function given_up(){
 const mark=new V3(),eye=new V3()
 const look=(to,up,dt,k=9)=>{let e=1-Math.exp(-dt*k);yaw+=angle(yaw,to)*e;pitch+=(clamp(up,-1.1,.5)-pitch)*e}
 const lookAt=(p,dt,k)=>{let dx=p.x-person.x,dz=p.z-person.z;look(Math.atan2(-dx,-dz),Math.atan2(p.y-(hero.y+1.62),hypot(dx,dz)),dt,k)}
-// how far down the strip is: pushed in, then up and down in short tries, and pulled up when it has caught
+// how far down the strip is: pushed in, then up and down in short tries, a jerk when it has caught, and out again
 function depth(t,T){
- let tries=t-.5,fish=clamp(tries*4,0,1)*(.035*sin(tries*7.3)+.02*sin(tries*17.1)*(sin(tries*2.1)>0?1:.2))
- return .03+(DEEP-.03)*smooth(t/.5)+fish*(1-smooth((t-T+.5)/.2))-.12*smooth((t-T+.16)/.14)}
+ let tries=t-.65,fish=clamp(tries*4,0,1)*(.035*sin(tries*7.3)+.02*sin(tries*17.1)*(sin(tries*2.1)>0?1:.2)),end=t-T+GIVES
+ return .03+(DEEP-.03)*smooth((t-.22)/.42)*(1-.3*smooth(end/.07)-.7*smooth((end-.08)/.16))+fish*(1-smooth((end+.2)/.2))}
+// how much of the way between the player's side and the lock is left
+const apart=q=>Math.max(1-smooth(q.t/BRING),smooth((q.t-q.times.lock+TAKE)/TAKE),drop?.q===q?smooth(drop.t/TAKE):0)
 // a step on the way to a place, at up to so many metres a second. Returns how far it was
 function towards([x,z],pace,dt){
  let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz),go=Math.min(pace,d/dt);hero.lead=d>.01?[dx/d*go,dz/d*go]:null;return d}
@@ -98,6 +103,7 @@ function step(dt){
   if(done){closing.delete(c);if(c.o.open===c.doors){c.o.open=null;ring('door','shuts',.7,c.o)}}
   if(c.o.kit)CITY.response.swing(c.o.kit,c.o.open)}
  if(left&&(left.t+=dt)>.25)left=null
+ if(drop&&((drop.t+=dt)>TAKE||!walk||hypot(person.x-drop.q.o.x,person.z-drop.q.o.z)>5)){drop=null;if(!job)strip.visible=false}
  if(!job||!dt)return
  if(given_up())return stop()
  let q=job,{o,side,plan,times}=q;q.t+=dt;hero.held=true;hero.lead=null
@@ -109,11 +115,13 @@ function step(dt){
    q.list.length=0}
   if(q.list.length&&towards(q.list[0],PACE,dt)<(q.list.length>1?.2:.05)){q.list.shift();if(!q.list.length)hero.lead=null}
   lookAt(mark,dt,7);if(q.list.length||q.t<=.25)return
-  if(q.how==='key')open();else{next('lock');ring('lock','slide',.4,o)}
+  if(q.how==='key')open();else next('lock')
  }else if(q.phase==='lock'){
   lookAt(mark,dt)
-  if(q.t>.55&&q.t<times.lock-.3&&(q.click-=dt)<=0){q.click=.16+Math.random()*.38;ring('lock',Math.random()<.25?'slide':'pick',.3+Math.random()*.2,o)}
-  if(q.t>=times.lock){strip.visible=false;ring('lock','gives',.6,o);open()}
+  if(!q.pushed&&q.t>.22){q.pushed=true;ring('lock','slide',.4,o)}
+  if(q.t>.7&&q.t<times.lock-GIVES-.12&&(q.click-=dt)<=0){q.click=.16+Math.random()*.38;ring('lock',Math.random()<.25?'slide':'pick',.3+Math.random()*.2,o)}
+  if(!q.gave&&q.t>times.lock-GIVES){q.gave=true;ring('lock','gives',.6,o)}
+  if(q.t>=times.lock)open()
  }else if(q.phase==='open'){
   doorOf(o,side).k=clamp((q.t-.08)/(OPEN-.1),0,1);if(q.back)towards(q.back,1.3,dt)
   if(q.t>=OPEN)climb()
@@ -135,8 +143,8 @@ const LEAN=.3 // the ignition faces up a little
 const turned=q=>1.1*smooth((q.t-REACHED)/.12)*(1-.4*smooth((q.t-q.times.start+CATCH)/.12)) // how far the key is turned. It springs back once the engine runs
 function camera(){
  if(left)cam.position.lerp(left.at,1-smooth(left.t/.25))
- if(!job)return
- let q=job,{o,plan,times}=q
+ let q=job||drop?.q;if(!q)return
+ let {o,plan,times}=q
  if(q.phase==='in'||q.phase==='start'){
   world(o,CITY.garage.spec(o.kind).seat.toArray(),eye);if(q.phase==='in'){cam.position.lerp(eye,smooth(q.t/IN));return}
   // the car trembles as the starter turns the engine over, and gives a jerk when it catches
@@ -147,10 +155,11 @@ function camera(){
   ignition.matrix.fromArray(o.matrix).multiply(place.makeTranslation(...lockAt(o))).multiply(tilt.makeRotationX(-LEAN));ignition.matrixWorldNeedsUpdate=true;return}
  strip.visible=q.phase==='lock';if(!strip.visible)return
  // It goes down between the glass and the door, and stands away from the glass above that. What is inside the door is left off
- let a=plan.on([q.lock,plan.belt]),b=plan.on([q.lock,plan.belt+.25]),lean=Math.atan2(a[0]-b[0],b[1]-a[1])+q.side*AWAY,y=depth(q.t,times.lock),out=LONG-y+.004
- q.up=[-sin(lean),cos(lean),0];q.grip=[a[0]-q.side*.006+q.up[0]*(LONG-y-.05),a[1]+q.up[1]*(LONG-y-.05),a[2]]
- place.makeRotationZ(lean).setPosition(a[0]-q.side*.006+q.up[0]*(out/2-.004),a[1]+q.up[1]*(out/2-.004),a[2])
- tilt.fromArray(o.matrix).multiply(place).multiply(place.makeRotationY(PI/2)).decompose(strip.position,strip.quaternion,strip.scale);strip.scale.y=out/LONG}
+ let a=plan.on([q.lock,plan.belt]),b=plan.on([q.lock,plan.belt+.25]),lean=Math.atan2(a[0]-b[0],b[1]-a[1])+q.side*AWAY,y=depth(q.t,times.lock),far=apart(q),top=LONG-y,low=-y*smooth(far*3)-.004
+ q.up=[-sin(lean),cos(lean),0]
+ let along=u=>[a[0]-q.side*(.006+HIP[0]*far)+q.up[0]*u,a[1]+HIP[1]*far+q.up[1]*u,a[2]+q.side*HIP[2]*far]
+ q.grip=along(top-.05);place.makeRotationZ(lean).setPosition(...along((top+low)/2))
+ tilt.fromArray(o.matrix).multiply(place).multiply(place.makeRotationY(PI/2)).decompose(strip.position,strip.quaternion,strip.scale);strip.scale.y=(top-low)/LONG}
 const to=new V3(),back=new T.Quaternion()
 const seen=p=>to.copy(p).sub(cam.position).applyQuaternion(back.copy(cam.quaternion).invert())
 function hand(p,f,n,curl,k,mix){ // the wrist lies behind what the hand holds
@@ -175,16 +184,15 @@ const thumb=(i,bent)=>{let q=thumbs[i];return q?bent+(q[0]-bent)*q[1]:bent}
 const RIM=[.18,.42,2.62] // the steering wheel: its radius, how far it leans, and where the left hand holds it, counted from the right
 function arm(i,mix){ // city/combat.js calls this for each hand: the right one works, the left one leans on the car or holds the wheel
  thumbs[i]=null
- if(!job)return
- let q=job,{o,plan,side,times}=q
+ let q=job||drop?.q;if(!q)return
+ let {o,plan,side,times}=q,stays=job?1:1-smooth(drop.t/TAKE)
  if(q.phase==='lock'){
-  let k=smooth(q.t/.22)
-  if(i){if(q.grip)grasp(1,o,GRIPS.strip,q.grip,q.up,[-side*.4,0,-side*.92],k,mix)}
-  else hand(world(o,plan.on([q.lock-side*.3,plan.belt+.06]),mark),[.2,1,-.35],[.1,-.3,-1],[.14,.22,.18],k,mix)
+  if(i){if(q.grip)grasp(1,o,GRIPS.strip,q.grip,q.up,[-side*.4,0,-side*.92],smooth(q.t/.08),mix)}
+  else hand(world(o,plan.on([q.lock-side*.3,plan.belt+.06]),mark),[.2,1,-.35],[.1,-.3,-1],[.14,.22,.18],smooth(q.t/BRING)*(1-smooth((q.t-times.lock+TAKE)/TAKE))*stays,mix)
  }else if(q.phase==='open'){ // on the edge of the door as it swings
   if(!i)return
   let k=doorOf(o,side)?.k||0;mark.set(...plan.on([plan.slide?plan.z0:plan.z1,plan.belt-.08])).applyMatrix4(CITY.doors.moved(o.kind,side,k,place))
-  hand(world(o,mark.toArray(),mark),[-.2,.35,-1],[-.2,-1,-.2],[.8,1,.7],1-smooth((q.t-OPEN+.15)/.15),mix)
+  hand(world(o,mark.toArray(),mark),[-.2,.35,-1],[-.2,-1,-.2],[.8,1,.7],smooth(q.t/.1)*(1-smooth((q.t-OPEN+.15)/.15))*stays,mix)
  }else if(q.phase==='start'){
   if(!i){
    let [x,y,z]=wheelAt(o),[R,lean,at]=RIM,c=cos(at),s=sin(at),C=cos(lean),S=sin(lean)
