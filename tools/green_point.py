@@ -54,9 +54,9 @@ def fetch(theme, kind):
     return rows
 
 
-def heights(buildings):
+def heights(buildings, name='heights'):
     """Median measured height above ground inside each outline, in metres."""
-    path = f'{CACHE}/heights.json'
+    path = f'{CACHE}/{name}.json'
     if os.path.exists(path):
         return json.load(open(path))
     os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')

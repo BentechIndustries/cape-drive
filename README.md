@@ -1,8 +1,29 @@
-# Cape Drive
+<img src="brand/logo-on-light.svg" alt="Table's Edge" width="460">
+
+# Table's Edge
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code follows the `city` tables, in about thirty script blocks.
+
+## Loading
+
+The world is built in short blocks, so that the page never stops answering. `CITY.loaded(percent)` at the top of each one moves the bar on the start screen. All blocks share their names, but while the page loads a function can only be called by its own block and later ones, so a helper that is needed early has to stand early. A step that takes more than about a tenth of a second on a fast computer should get a block of its own.
+
+After the last block, `prepare()` has the graphics card make its programs in the background, and only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
+
+## Name and look
+
+The game was called Cape Drive before. The repository, its links and the saved settings in the browser (`cape-drive-…`) keep that name, so nothing breaks for people who already play.
+
+The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table, which thins out before its western end. `brand` holds the logo for dark and light backgrounds and the icon. `python tools/logo.py` draws them, and `index.html` holds a copy. Letters: Archivo, SIL Open Font License.
+
+| Colour | Used for |
+| --- | --- |
+| `#007749` | The green of the South African flag. Buttons, the icon and the logo on light backgrounds |
+| `#2cb67d` | Lines on dark backgrounds, such as the mountain on the start screen |
+| `#5fd3a0` | Small text on dark backgrounds |
+| `#fff9ea` | Letters |
 
 ## Controls
 
@@ -15,16 +36,19 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera | |
+| F or click | | Punch or kick |
+| Q | | Dodge |
+| R or right click | | Catch a punch |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
-On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
+On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
 ## Directions
 
-Open the map (M), pick a landmark or any spot, or type a street into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
+Open the map (M), pick a landmark or any spot, or type a suburb, street or landmark into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
 
 Routes keep to one-way streets when driving. On foot they ignore them. Where no street goes all the way, such as Lion's Head, the banner points straight at the place for the last part. Streets closed at the edge of the map are left out.
 
@@ -39,9 +63,23 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Run along a wall:** sprint beside it, then jump. Space leaps off.
 * **Slide:** press Shift while in the air and hold it. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
-* **Punch:** F, or click once the mouse is captured.
+* **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
+* **Kick:** F during a slide, a jump or a wall run.
+* **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
+* **Catch a punch:** R or right click as it comes throws them over.
+
+Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
 Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+
+## Fighting
+
+`city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
+
+* Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick or a caught punch counts as two, a wall run kick as three.
+* Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
+* Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
 ## Living city
 
@@ -77,10 +115,11 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
-* Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
+* Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
+* The paved island down the middle of Main Road and Somerset Road follows aerial photos (Esri World Imagery) for its look and where it runs. Its openings at junctions are placed by rule.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
@@ -106,7 +145,8 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 20 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet. `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
+* Roads with few or no homes and shops along them, such as the hillside part of Military Road, have hardly any parked cars. The rule follows aerial pictures and is in `tools/quiet_roads.py`, which can also thin out the cars without rebuilding a district.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -116,11 +156,25 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 * **From records:** 13 km of streets, 424 buildings, the outlines of every basin, the canal, jetties, pontoons, footbridges and breakwaters, all from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. Ground heights are from the Copernicus model, as in the City Bowl.
 * **Storeys:** 75 buildings have a recorded count. For most of the rest it is worked out from the 2023 height in Google Open Buildings 2.5D Temporal, which reads high here, so it is divided by 6.5 m a storey and capped at eight. Six named buildings are set by hand.
-* **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, Nobel Square, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
+* **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
+* **Victoria Wharf** is modelled by hand in `city/victoria-wharf.js`: the gabled sheds, glass galleries, arched ends, quay terraces, the footbridge over Breakwater Boulevard and the amphitheatre. Roofs were traced from satellite pictures, and heights were measured from Street View of August 2025, to within about a metre. Bays without a street picture, mainly on the service side, are estimated. The file changes the square as it loads, through `CITY.local`, so the tables can be built again. `CITY.wharfDoors` lists the entrances.
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
+* **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
+* **Landmarks:** `city/landmarks.js` holds Cape Town City Hall, the Castle of Good Hope and the Table Bay Hotel. Outlines come from the map, roofs from satellite pictures and fronts from photographs; heights are estimates. One can walk through the gate of the Castle into its courtyards. Buildings drawn this way are solid and can be climbed without more work.
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 
-To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+### Inside Victoria Wharf
+
+`city/mall.js` is the inside of the mall. It is a separate scene, built on the first visit. While the player is in it, the city is neither drawn nor moved. Five doors lead in and out. Their places come from `CITY.wharfDoors` when the outside provides them, otherwise from the table at the top of the file. A reload inside the mall resumes inside.
+
+* **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
+* **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
+* **From photos, by eye:** the brick piers, steel roof trusses, glass ridge, arched windows, tiled floors, railings and lamps. No photo or map is used as a picture in the game.
+* **Estimated:** the exact order and width of the shops, the layout of the upper level and its openings, the positions of the escalators, and ceiling heights.
+* **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
+* **Left out:** the lower ground level, toilets and service passages.
+
+To rebuild the Waterfront outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
 
 ## Clifton, Camps Bay and Bakoven
 
@@ -130,6 +184,16 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Point, so the map is one loop: over Kloof Nek and back along the sea. There are 1,853 buildings and 26 km of streets here, from the same sources. `SEAM` in `tools/city.py` is the line where these squares meet the first Sea Point tables, and `python tools/city.py join` cuts the older tables along it.
 
+## Signal Hill Drive
+
+The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
+
+## The railway
+
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+
+`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. South of Observatory the line has heights of its own, because it runs level where the ground does not: `tools/rails.py` finds the lowest smooth line above the ground that clears the N2 at Mowbray by 5.4 m. In real life the N2 lies in a cutting there. In the game the railway goes over it on a bank and a bridge.
+
 ## Woodstock, Salt River and Observatory
 
 The map goes on east from the city centre through Walmer Estate, University Estate, Woodstock and Salt River to Observatory and Groote Schuur Hospital. There are 8,027 buildings and 131 km of streets, from the same sources as the City Bowl. Of the buildings, 7,611 have a recorded number of storeys, and the rest are measured or estimated in the same way. Shopfronts follow Main Road, Victoria Road, Albert Road and Lower Main Road. The bridges of the N2 and the M3 are scenery.
@@ -137,6 +201,17 @@ The map goes on east from the city centre through Walmer Estate, University Esta
 Spencer Road in Salt River is modelled by hand in `city/spencer-road.js`, from Street View pictures of 2017, 2022 and 2026 and three aerial pictures. It has number 6 with its driveway and yard, the clinic, number 19, the park, and the paint, poles and fences of the street. Outlines were traced from the aerials, and heights and windows were measured from the street pictures. The backs of buildings that no picture shows are estimated, and so is the street after its last bend towards the station. None of the pictures are in the game. The file changes the squares as they load, through `CITY.local`, so building the `city/woodstock` tables again leaves it in place. It finds the street in the table by name, and `HOMES` lists the outlines that replace buildings from the map.
 
 The far mountains in `D` reach further east for this, from Terrain Tiles. Raise `HW` in both `tools/city.py` and `index.html` before going further.
+
+## Mowbray, Rondebosch and Newlands
+
+The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, Rondebosch and Newlands down to the edge of Claremont, between the mountain and the Black River, with the University of Cape Town and the road up to Rhodes Memorial. There are about 11,500 buildings and 169 km of streets in the area `south` of `tools/city.py`.
+
+* Overture has few of the houses in Newlands. The gaps are filled with footprints from [Google Open Buildings, version 3](https://sites.research.google/gr/open-buildings/) (CC BY 4.0), where Google is at least 65% sure (`UNMAPPED`, `SURE`). Everything else comes from the same sources as the City Bowl.
+* Trees are the ones the canopy map shows, about 100,000 of them. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
+* **Finsbury Avenue** is matched by hand in `city/finsbury.js` to Street View of August 2025 and September 2026 and to an aerial picture: its width and line, walls, hedges, beds, garages and gates, the stop signs and paint, the poles with their wires, and the colours of walls and roofs. What stands behind the walls is estimated.
+* `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights, and the statues at the memorial, are estimates.
+* No pictures from Google or Esri are in the game.
+* The trains still leave the map at Observatory. A few side streets are narrowed or closed where the ramp of a bridge runs beside them, such as Durban Weg in Mowbray.
 
 ## People
 
@@ -148,12 +223,14 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 
 The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It covers Sea Point, Green Point and the bluegum belt above Merriman Road. For a new area, widen `BBOX` and add outlines to `ZONES` for the groves you can name.
 
-From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
+From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. The open slopes are the exception, see below. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
 
 * **Where they stand:** about 2,100 are mapped in OpenStreetMap. The rest are crowns found in [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor), which also gives height and crown width. Trunks that would land on a road, wide path, painted court, parking bay or building are moved up to 3 m or left out.
 * **Beach Road and the promenade lawns:** palm or leafy was checked tree by tree against satellite pictures, with street pictures at a few points, and is kept in `tools/beach_trees.json`. Most are palms, with low dark evergreens between them. Fourteen mapped trees that the pictures no longer show are left out.
 * **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Every other tree is drawn as a general broad street tree, because no record gives its kind.
 * **Estimates:** the species of the dark evergreens and street trees, the height of palms, and single trees inside a dense grove.
+
+* **The mountain:** `city/mountain.js` changes the trees on the open slopes as the squares load, so the squares can be built again. Signal Hill Drive and Kloof Road follow Street View (September 2026 and August 2022): tall pines with bare trunks and flat tops, bluegums where the Lion's Head path starts, and low bushes where the canopy map measures less than 6.5 m. The belts behind Fresnaye and Clifton are close rows of bluegums, going by aerial pictures. At Kloof Nek, above Bo-Kaap, in Van Riebeeck Park and below Rhodes Memorial the pines are partly a guess. Crowns that the canopy map splits are joined into one, which leaves about 8,600 fewer trees, and some trees that stood on open ground on Signal Hill are gone. Outlines are in `WOODS`. Trees within 14 m of a building stay as they are.
 
 To rebuild the table, run `python tools/trees.py` with the same packages as Green Point.
 
