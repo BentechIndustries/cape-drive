@@ -188,6 +188,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/places.js"></script>
 <script src="city/suburbs.js"></script>
 <script src="city/shops.js"></script>
+<script src="city/uses.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
 <script src="city/bowl-fronts.js"></script>
@@ -1706,7 +1707,7 @@ function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
 function rooflineOf(o){
  let [floors,area,p,,,type]=o,known=o.front||{};if(type==='roof')return Math.max(...p.map(q=>gnd(...q)))+5.3
  floors=known.floors||floors||(area<240?3:0);if(!floors)return 1e9
- let fh=known.high||(type==='church'?4.2:floors<=3?3.45:3.2)
+ let fh=known.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2)
  return Math.max(...p.map(q=>gnd(...q)))-.25+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
 // A wall against a neighbour is only blank as far up as that neighbour reaches. Gives the stretches of the storeys above
 // the ground floor as [from, to, storeys that stay blank], cut between two windows so that these stay in line with the
@@ -1734,6 +1735,7 @@ function raise(item){ // one building, from its row in the table
  for(let i=0;i<4;i++)rnd()
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2
  blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p])
+ let plant=/^(industrial|warehouse|manufacture)$/.test(type),trade=plant||/^(retail|commercial|supermarket|office)$/.test(type) // nobody lives there: no house, no balconies
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
@@ -1742,8 +1744,10 @@ function raise(item){ // one building, from its row in the table
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
-  let shopStreet=!!road&&(road.shop??road.w>=10)&&gap<13&&l>3&&!/school|university|hospital/.test(type)
-  if(shopStreet&&!/retail|supermarket/.test(type))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
+  let shopStreet=!!road&&gap<13&&l>3&&!/school|university|hospital/.test(type)
+  let high=road?.shop??road?.w>=10 // a high street, where any building may have shops. Elsewhere only a large one, or one known to do business
+  if(shopStreet&&!high&&!trade&&area<330)shopStreet=false
+  if(shopStreet&&!(high&&/retail|supermarket/.test(type)))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
   if(known.shops!==undefined)shopStreet=!!known.shops&&((known.on||['Main Road']).includes(road?.n)||!!known.faces?.(x,z,nx,nz))&&!joined&&l>3
   if(shopStreet){mainFront=true
    for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
@@ -1759,17 +1763,18 @@ function raise(item){ // one building, from its row in the table
   else if(xx<44&&zz>230&&zz<330)floors=1
   else if(seaside&&dist<50&&area>260)floors=Math.min(11,5+Math.floor(rnd()*4)+(area>600?1:0))
   else if(mainFront)floors=area<160?2:2+Math.floor(rnd()*(area>500?4:2.6))
+  else if(plant)floors=1+(hash(xx,zz)<.3)
   else if(area<150)floors=rnd()<.62?1:2
   else if(area<240)floors=rnd()<.7?2:3
   else if(area>2600)floors=3
   else floors=3+Math.floor(rnd()*(dist<260?3.2:2.2))}
  floors||(floors=1);levels?built.recorded++:built.guessed++
  // character
- let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront?'house':mainFront&&floors<=3?'main':type==='office'?'late':floors>=9?'tower':null
+ let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront&&(!trade||type==='office')?'house':mainFront&&floors<=3?'main':trade?'late':floors>=9?'tower':null
  if(!look){let q=rnd();look=floors<=5?(q<.4?'deco':q<.78?'flats':'late'):(q<.62?'flats':q<.78?'late':'deco')}
  if(name==="Arthur's Seat Mansions")look='tower';if(name==='Pavilion Place')look='tower'
  if(known.look)look=known.look
- let fh=known.high||(look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3),brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
+ let fh=known.high||(plant?4.4:look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3),brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
  let paint=C3((brick?BRICK:look==='deco'||look==='main'?DECO.concat(PLASTER.slice(0,4)):look==='late'?LATE:look==='house'||look==='shed'?COTTAGE:PLASTER)[Math.floor(rnd()*99)%(brick?BRICK.length:look==='deco'||look==='main'?11:look==='late'?LATE.length:look==='house'||look==='shed'?COTTAGE.length:PLASTER.length)])
  if(kiosk)paint=C3(0xd0593f)
  if(item.wall!==undefined)paint=item.front?seen(item.wall):C3(item.wall) // wall and roof colours read off pictures, set by a file in the city folder
@@ -1779,14 +1784,14 @@ function raise(item){ // one building, from its row in the table
  if(known.dark!==undefined)darkFrame=known.dark
  let shell=store('shell',mx,mz),trim=far?unseen:store('trim',mx,mz),rail=far?unseen:store('rail',mx,mz)
  let bay=look==='main'||look==='manor'?2.3+rnd()*.5:look==='house'?2.7+rnd()*.9:look==='church'?3.4:2.7+rnd()*1.1
- let frac=look==='deco'?.62+rnd()*.12:look==='late'?.72+rnd()*.16:look==='house'?.46:look==='church'?.24:.5+rnd()*.18
+ let frac=look==='deco'?.62+rnd()*.12:look==='late'?(plant?.3:.72)+rnd()*.16:look==='house'?.46:look==='church'?.24:.5+rnd()*.18
  let mode=look==='house'&&rnd()<.6||look==='main'||look==='manor'?4:look==='late'?(rnd()<.4?3:1):1
  if(known.bay)bay=known.bay
  if(known.frac)frac=known.frac
  if(known.kind!==undefined)mode=known.kind
  let pitched=known.flat?false:item.roof!==undefined||(look==='house'||look==='church'||(look==='flats'&&floors<=3&&rnd()<.35))&&fill>.72&&thin<17&&thin>3.6
  let parapet=pitched?0:look==='house'?.45:look==='main'?1:shed||kiosk?.18:.85
- let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&type!=='office'&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
+ let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!trade&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
  let whole=rnd()<.55
  if(known.rails!==undefined){balconied=!!known.rails;style=known.rails||style}
  if(known.whole!==undefined)whole=known.whole
