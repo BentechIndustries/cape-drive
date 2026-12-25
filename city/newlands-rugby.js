@@ -52,7 +52,9 @@ function tier(T){
  let under=deck?y0-.7:-3
  wall(s,R,a,b,d0,under,y0+(deck?1:0),deck?T.rail??WHITE:CONCRETE,R.front);if(deck){wall(s,R,a,b,d0+.12,y0,y0+1,T.rail??WHITE,R.out);flat(s,R,a,b,d0,d0+.12,y0+1,y0+1,T.rail??WHITE);flat(s,R,a,b,d0,D,y0-.7,top-.7,SOFFIT,down)}
  for(let [t,o] of [[a,R.less],[b,R.along]]){end(s,R,t,[[d0,under],[D,deck?top-.7:under],[D,top+1],[d0,y0+1]],WHITE,o);end(s,R,t,[[d0,y0-.1],[D,top-.1],[D,top+1],[d0,y0+1]],WHITE,o.map(v=>-v))}
- if(!deck)wall(s,R,a,b,D,under,top,CONCRETE,R.out)}
+ if(!deck){wall(s,R,a,b,D,under,top,CONCRETE,R.out);flat(s,R,a,b,d0,D,y0-rise-.05,top-.05,SOFFIT,down)}
+ // the floor behind the last row goes on to the wall there, or people drop in behind the seats
+ flat(s,R,a,b,D,T.back,top,top,CONCRETE,null);if(T.back-D>.3)for(let [t,o] of [[a,R.less],[b,R.along]])end(s,R,t,[[D,under],[T.back,under],[T.back,top+1],[D,top+1]],WHITE,null)}
 function seats(T,from,to){
  let p=[],n=[],u=[],c=[],{R}=T,add=(q,N,v,col)=>{for(let k of [0,1,2,0,2,3]){p.push(...q[k]);n.push(...N);u.push(...v[k]);c.push(col.r,col.g,col.b)}}
  blocks(T).slice(from,to).forEach(([a,b],m)=>{for(let r=0;r<T.rows;r++){let y=T.y0+r*T.rise,d=T.d0+r*ROW,x=a+AISLE+.1,z=b-.1,w=Math.round((z-x)/.5)/8,t=((m*3+r*5)%8)/8,col=C3(seatsOf(T,r)),Q=(k,e,h)=>place(R,k,d+e,y+h)
@@ -61,14 +63,14 @@ function seats(T,from,to){
  own(p,n,u,c,{map:seatTexture().clone(),alphaTest:.5},{solid:false})}
 const RED=0xa8544a,SLATE=0x3d4354,VIOLET=0x4d4a78,PALE=0xd6cbc6,ORANGE=0xb8553c
 const TIERS={
- westLow:{R:W,a:0,b:LONG,block:13,rows:13,rise:.32,y0:.8,d0:.9,colours:[[99,0x9a4b45]]},
- westMid:{R:W,a:-12.6,b:135,block:13.4,rows:14,rise:.45,y0:7.6,d0:9,deck:true,colours:[[99,VIOLET]]},
- westTop:{R:W,a:-12.6,b:135,block:13.4,rows:8,rise:.5,y0:17.2,d0:16.6,deck:true,colours:[[99,RED]]},
- southLow:{R:S,a:6.5,b:WIDE,block:12,rows:8,rise:.28,y0:.8,d0:.9,colours:[[99,PALE]]},
- southMid:{R:S,a:-7,b:WIDE,block:12.3,rows:17,rise:.42,y0:5.9,d0:5,deck:true,colours:[[99,PALE]]},
- eastLow:{R:E,a:0,b:LONG,block:11.9,rows:26,rise:.36,y0:.8,d0:.9,colours:[[11,0xbd7a70],[99,SLATE]]},
- eastTop:{R:E,a:-13,b:139,block:15.2,rows:19,rise:.52,y0:13.6,d0:17,deck:true,colours:[[99,RED]]},
- northLow:{R:N,a:5,b:74,block:11.5,rows:17,rise:.33,y0:.8,d0:.9,colours:[[99,ORANGE]]}}
+ westLow:{R:W,back:12.6,a:0,b:LONG,block:13,rows:13,rise:.32,y0:.8,d0:.9,colours:[[99,0x9a4b45]]},
+ westMid:{R:W,back:21,a:-12.6,b:135,block:13.4,rows:14,rise:.45,y0:7.6,d0:9,deck:true,colours:[[99,VIOLET]]},
+ westTop:{R:W,back:23.6,a:-12.6,b:135,block:13.4,rows:8,rise:.5,y0:17.2,d0:16.6,deck:true,colours:[[99,RED]]},
+ southLow:{R:S,back:7.75,a:6.5,b:WIDE,block:12,rows:8,rise:.28,y0:.8,d0:.9,colours:[[99,PALE]]},
+ southMid:{R:S,back:19.6,a:-7,b:WIDE,block:12.3,rows:17,rise:.42,y0:5.9,d0:5,deck:true,colours:[[99,PALE]]},
+ eastLow:{R:E,back:23.4,a:0,b:LONG,block:11.9,rows:26,rise:.36,y0:.8,d0:.9,colours:[[11,0xbd7a70],[99,SLATE]]},
+ eastTop:{R:E,back:33.3,a:-13,b:139,block:15.2,rows:19,rise:.52,y0:13.6,d0:17,deck:true,colours:[[99,RED]]},
+ northLow:{R:N,back:15.45,a:5,b:74,block:11.5,rows:17,rise:.33,y0:.8,d0:.9,colours:[[99,ORANGE]]}}
 // floors of suites one above the other: a rail, and glass behind it
 function suites(R,a,b,d,y0,floors,fh,back=1.8,rail=0xc9ced6){
  let s=shop(R,(a+b)/2,d)
@@ -98,7 +100,7 @@ const close=(R,t,q,out,col=WHITE)=>{let s=shop(R,t,q[0][0]);end(s,R,t,q,col,out)
 function west(){
  const a=-13,b=135.4,L=34.4;tier(TIERS.westLow);tier(TIERS.westMid);tier(TIERS.westTop);roof(W,a-.4,b+.4,[10.5,28.4],[36,31.6],ROOF)
  for(let t=a;t<b-1;t+=13.49){let q=t+13.49,s=shop(W,t+6.7,24)
-  glass(s,W,t,q,12.6,4.4,9.0,W.front,2.4,DARK,433);glass(s,W,t,q,21,13.4,18.9,W.front,2.4,DARK,433);wall(s,W,t,q,12.6,-3,4.4,CONCRETE,null)
+  glass(s,W,t,q,12.6,4.4,9.0,W.front,2.4,DARK,433);glass(s,W,t,q,21,13.4,19.2,W.front,2.4,DARK,433);wall(s,W,t,q,12.6,-3,4.4,CONCRETE,null)
   // back rows of the top: suites under the roof
   glass(s,W,t,q,23.6,20.7,26.4,W.front,1.9,0x26323f,455);wall(s,W,t,q,23.6,26.4,29.4,WHITE,W.front)
   bar(s,W,t+.05,t+.5,20.6,21,13.4,17.4,CREAM);bar(s,W,t+.05,t+.45,23.1,23.55,20.7,29.2,CREAM)}
@@ -118,8 +120,9 @@ function west(){
  for(let [t,o] of [[a,W.less],[b,W.along]]){close(W,t,[[12.6,-3],[L,-3],[L,30.7],[23,29.3],[21,16],[21,13],[12.6,8.5]],o,CREAM);let s=shop(W,t,30);end(s,W,t,[[L-.2,-4],[L+.6,-4],[L+.6,5.1],[L-.2,5.1]],TAN,o);end(s,W,t,[[L,20.4],[L+1.1,20.4],[L+1.1,31.2],[L,31.2]],WHITE,o)}
  lights(W,a+8,b-8,10,10.4,28.6)}
 function south(){
+ const lip=shop(S,36,19);wall(lip,S,-7,WIDE,19.6,12.2,12.86,WHITE,S.front)
  const a=-7,b=WIDE,L=49.6;tier(TIERS.southLow);tier(TIERS.southMid);suites(S,a,b,19.6,13.2,4,3.4);roof(S,a-.3,b+.3,[8,29],[40,33.4],ROOF)
- let s=shop(S,36,24);glass(s,S,6.5,b,7.75,2.6,6.3,S.front,2.4,DARK,433);wall(s,S,a,b,21.4,26.45,31,WHITE,S.front)
+ let s=shop(S,36,24);glass(s,S,6.5,b,7.75,2.6,6.65,S.front,2.4,DARK,433);wall(s,S,a,b,21.4,26.45,31,WHITE,S.front)
  wall(s,S,a,6.5,20.5,-3,12.2,CONCRETE,S.front) // the back and the side of the way in, which runs below the seats
  end(s,S,6.5,[[.9,-3],[20.5,-3],[20.5,12.2],[7.7,6.5],[7.7,2.7],[.9,.8]],CONCRETE,S.less)
  flat(s,S,a,b,39.9,L,30,30,GREY);wall(s,S,a,b,39.9,30,32.65,0x9c988c,S.out);wall(s,S,a,b,L-.3,30,31.6,WHITE,S.front);flat(s,S,a,b,L-.3,L,31.6,31.6,WHITE)
@@ -141,7 +144,7 @@ CITY.rails.tracks.push([0,[[7821.4,6006.8],[7753.2,6149.5]]],[0,[[7823.9,6012.2]
 function east(){
  const a=-14,b=140,L=41;tier(TIERS.eastLow);tier(TIERS.eastTop);roof(E,a-.4,b+.4,[5,27.2],[L+.6,30.6],ROOF2,.6,0x3f5f94)
  let n=11;for(let k=0;k<n;k++){let t=a+k*(b-a)/n,q=a+(k+1)*(b-a)/n,s=shop(E,(t+q)/2,30),o=E.out
-  glass(s,E,t,q,23.4,9.6,16.4,E.front,2.4,DARK,433);wall(s,E,t,q,23.4,-3,9.6,CONCRETE,null);flat(s,E,t,q,22.9,23.4,9.78,9.78,CONCRETE,null);glass(s,E,t,q,33.3,22.8,26.8,E.front,1.9,0x26323f,455);wall(s,E,t,q,33.3,26.8,29.5,WHITE,E.front);bar(s,E,t+.1,t+.7,32.6,33.2,22.8,29,CREAM)
+  glass(s,E,t,q,23.4,9.6,16.9,E.front,2.4,DARK,433);wall(s,E,t,q,23.4,-3,9.6,CONCRETE,null);glass(s,E,t,q,33.3,22.8,26.8,E.front,1.9,0x26323f,455);wall(s,E,t,q,33.3,26.8,29.5,WHITE,E.front);bar(s,E,t+.1,t+.7,32.6,33.2,22.8,29,CREAM)
   // towards Kelvin Grove: white floors with long rows of windows, and a low range in front
   wall(s,E,t,q,L,RAIL.top,15,CREAM,o);wall(s,E,t,q,RAIL.d0,-5,RAIL.top,CONCRETE,o);wall(s,E,t,q,RAIL.d1,-5,RAIL.top,CONCRETE,E.front);flat(s,E,t,q,RAIL.d0,RAIL.d1,RAIL.top,RAIL.top,GREY,down);windows(s,E,t,q,L,15,30,CREAM,[3.5,.5,1.1,2.5],5,o,.7);for(let y of [15,22.3])bar(s,E,t,q,L-.1,L+.5,y-.3,y,CONCRETE)
   bar(s,E,t,t+.5,L-.1,L+.45,10,29.9,CREAM)}
@@ -158,7 +161,7 @@ function east(){
 function north(){
  const a=-5.5,b=77.3,L=37.6;tier(TIERS.northLow);suites(N,5,74,16,7.2,3,3.5,1.8,0x44598f)
  roof(N,a,b,[13,18.6],[30,21],ROOF2,.6,0x44598f);roof(N,a,b,[30,21],[L+.5,19.2],ROOF2,.5)
- let s=shop(N,36,15);glass(s,N,5,74,15.45,5.6,6.9,N.front,2.4,DARK,433);wall(s,N,5,74,17.8,17.35,19,WHITE,N.front)
+ let s=shop(N,36,15);glass(s,N,5,74,15.45,5.6,6.9,N.front,2.4,DARK,433);flat(s,N,5,74,15.45,16,6.9,6.9,GREY,null);wall(s,N,5,74,17.8,17.35,19,WHITE,N.front)
  for(let [p,q] of [[a,5],[74,b]]){suites(N,p,q,12,3.7,4,3.5,1.8,0x44598f);wall(shop(N,p,12),N,p,q,12,-3,3.4,0x3b456b,N.front)}
  for(let [t,o] of [[5,N.along],[74,N.less]])close(N,t,[[12,-3],[16.5,-3],[16.5,17.7],[12,17.7]],o)
  for(let [t,o] of [[a,N.less],[b,N.along]])close(N,t,[[12,-3],[L,-3],[L,18.7],[30,20.5],[13,18]],o)
@@ -224,6 +227,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mine=(x,z)=>x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500,middle=p=>{let a=p.map(q=>q[0]),b=p.map(q=>q[1]);return [(Math.min(...a)+Math.max(...a))/2,(Math.min(...b)+Math.max(...b))/2]}
  let rows=all(),clear=[...rows.map(b=>b[2]),ringOf([[-21,-36],[-12,-36],[-12,8],[LONG+2,-2],[LONG+2,WIDE+2],[-2,WIDE+2],[-21,8]])],inside=(x,z)=>clear.some(r=>CITY.in(x,z,[r]))
  data.B=data.B.filter(b=>{let m=middle(b[2]);return !(b[1]>9000&&Math.hypot(m[0]-7721,m[1]-6049)<6)&&!(b[1]<1000&&inside(...m))})
+ // the row of trees behind the Grandstand: far enough out that no crown reaches into the railway passage
+ for(let t of data.trees||[])if(within(t[0],t[1],[-16,142,WIDE+30,WIDE+45.6+t[4]/2])){let v=(t[0]-7654.6)*F[0]+(t[1]-6086.2)*F[1],m=Math.max(0,WIDE+45.8+t[4]/2-v);t[0]+=m*F[0];t[1]+=m*F[1]}
  for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!inside(r[0],r[1]))
  // no garden wall round the corner by the footbridge: it would cross the railway
  data.walls=data.walls.filter(([x,z])=>!within(x,z,[140,184.5,70,121]))
