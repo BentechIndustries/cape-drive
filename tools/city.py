@@ -161,6 +161,9 @@ SOLID = {'kirstenbosch': ('Rhodes Avenue',)}  # an unbroken line down the middle
 # and garden walls along the outer sides. Beyond the outline the same road is a freeway
 DUAL = {'kirstenbosch': ('Edinburgh Drive', box(5900, 7290, 6700, 8800))}
 SIDEWALK = 2.2
+# Before the traffic lights the half that goes north has a third lane on its outer side: between which z, over how many metres
+# it opens, and how wide it is, as seen on aerial pictures
+THIRD = {'kirstenbosch': (7734, 7895, 35, 2.4)}
 # Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 5 is sand and gravel
 LAID = {'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
                          (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)]))]}
@@ -169,11 +172,12 @@ FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on 
 LOW = {'kirstenbosch': 2, 'constantia': 2}
 # Paths on a structure that is modelled by hand: only the part inside the outline is on the ground
 RAISED = {'Centenary Tree Canopy Walkway': box(4060, 8170, 4091, 8210)}  # city/kirstenbosch-garden.js
-ALOFT = {'kirstenbosch': box(6487.5, 8580, 6545.5, 8604).union(box(6540, 8570, 6556, 8597))}  # and the footbridge over Edinburgh Drive, city/bishopscourt.js
+ALOFT = {'kirstenbosch': LineString([(6489, 8583.4), (6494.2, 8585.1), (6548.8, 8600.8), (6557.8, 8602.8)]).buffer(.4)
+         .union(Point(6557.8, 8588.7).buffer(16).difference(Point(6557.8, 8588.7).buffer(12)).difference(box(6540, 8590.5, 6550, 8610)))}  # the footbridge over Edinburgh Drive, city/bishopscourt.js
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4, ('kirstenbosch', 'Upper Bebington Avenue'): 4}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -528,10 +532,21 @@ def build(name):
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
     dual, inner = DUAL.get(name, ('', Polygon())); halves = [flat(l.coords, w, 0, 'flat') for n, w, p, *_ in R if n == dual for l in lines(LineString(p).intersection(inner))]
+    opens = THIRD.get(name)
+    def wider(n, p, z):  # how much further out the outer kerb lies because of the third lane
+        return opens[3] * min(1, (opens[1] - z) / opens[2]) if opens and n == dual and p[0][1] > p[-1][1] and opens[0] < z < opens[1] else 0
+    lanes = []
+    for n, w, p, *_ in R:
+        l = LineString(p); q = [(l.interpolate(t), l.interpolate(t + .5), l.interpolate(max(0, t - .5))) for t in (np.arange(0, l.length, 2) if opens and n == dual else [])]
+        q = [(c.x, c.y, math.atan2(a.x - b.x, a.y - b.y), w / 2 + wider(n, p, c.y)) for c, a, b in q if wider(n, p, c.y)]
+        if len(q) > 1: lanes.append(Polygon([(x, z) for x, z, *_ in q] + [(x + e * math.cos(r), z - e * math.sin(r)) for x, z, r, e in reversed(q)]).buffer(0))
+    halves += lanes
     middle = closed(shapely.union_all(halves or [Polygon()]), 7).difference(shapely.union_all(halves or [Polygon()]))
     beside = shapely.union_all([h.buffer(SIDEWALK, join_style=2) for h in halves] or [Polygon()]).difference(middle)
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
-    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner), laid=[*LAID.get(name, []), (15, middle), (16, beside)], rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes
+    if halves: roads += [g for p in polys(shapely.union_all(roads)) for g in map(Polygon, p.interiors) if g.area < 40 and inner.contains(g)]  # no crumbs of pavement in the middle of a crossing
+    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner), laid=[*LAID.get(name, []), (15, middle), (16, beside)], rest=REST.get(name, []), road=roads, kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -571,6 +586,17 @@ def build(name):
                 if abs(math.sin(math.atan2(u - a, v - b) - r)) > .35 and segs[q].distance(P_) < half[q] + 1: return int(own[q])
             return -1
         J = [junction(*s) for s in S]
+        def unbroken(off, wide, colour):  # a line without gaps, in pieces of 4 m that meet end to end. `off` is metres to the driver's left
+            path = l.offset_curve(-off) if off else l
+            for part in lines(path):
+                if off and part.project(Point(p[0])) > part.length / 2: part = part.reverse()
+                q = shapely.get_coordinates(part.interpolate(np.linspace(0, part.length, max(1, round(part.length / 4)) + 1)))
+                if n == dual: q = [(x + m * math.cos(S[k][2]), z - m * math.sin(S[k][2])) for x, z in q for k, m in [(min(len(S) - 1, int(l.project(Point(x, z)))), wider(n, p, z))]]
+                for (a, b), (u, v) in zip(q[:-1], q[1:]):
+                    k = int(l.project(Point((a + u) / 2, (b + v) / 2))); x, z = (a + u) / 2, (b + v) / 2
+                    if all(j < 0 for j in J[max(0, k - 3):k + 4]) and at(x, z) in tiles: put[at(x, z)]['marks'].append([round(x, 2), round(z, 2), round(math.atan2(u - a, v - b), 4), round(math.hypot(u - a, v - b) + .04, 2), wide, colour])
+        if way and c in FREEWAY and name in ISLAND and w >= 7: unbroken(w / 2 - 1.2, .12, 1)
+        if n in SOLID.get(name, ()) and w >= 7 and not way: unbroken(0, .11, 0)
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
         if name in WILD or n in BARE.get(name, ()): lamp = -1e9
@@ -579,12 +605,14 @@ def build(name):
             if k and (J[k] < 0) != (J[k - 1] < 0):  # edge of a crossing: stop line, name plate
                 away = -1 if J[k] >= 0 else 1; o = R[J[k] if J[k] >= 0 else J[k - 1]]
                 q = min(max(k + away * 4, 0), len(S) - 1); X, Z, Q = S[q]
+                first = k - 1 if away < 0 else k; ahead = [0 <= first + away * m < len(S) and J[first + away * m] < 0 for m in range(12)]
+                if halves and not all(ahead) and middle.distance(Point(X, Z)) < 6: continue  # the few metres between the halves of a road
                 enters = away < 0  # travelling along the line, this is the end that meets the junction
                 if w >= 7 and L > 14 and (enters or not way) and len(lights.query(Point(X, Z).buffer(16), predicate='intersects')):
-                    h = Q if enters else Q + math.pi; a, b = X + (w / 2 + .55) * math.cos(h), Z - (w / 2 + .55) * math.sin(h)
+                    h = Q if enters else Q + math.pi; e = w / 2 + .55 + wider(n, p, Z); a, b = X + e * math.cos(h), Z - e * math.sin(h)
                     if road_gap(a, b) > .3 and clear(a, b, .3): add('signals', a, b, round(h, 3))
                 if L > 14 and w >= 7 and o[1] >= w and (not way or enters):
-                    if way: add('marks', X, Z, round(Q + math.pi / 2, 3), w - 1, .3, 0)
+                    if way: e = wider(n, p, Z); add('marks', X + e / 2 * math.cos(Q), Z - e / 2 * math.sin(Q), round(Q + math.pi / 2, 3), w - 1 + e, .3, 0)
                     else:  # keep left: the stop line covers the half that arrives
                         e = (1 if enters else -1) * w / 4
                         add('marks', X + e * math.cos(Q), Z - e * math.sin(Q), round(Q + math.pi / 2, 3), w / 2 - .6, .3, 0)
@@ -596,24 +624,23 @@ def build(name):
             open_ = all(j < 0 for j in J[max(0, k - 7):k + 8])
             if open_ and w >= 7:
                 if way and c in FREEWAY and name in ISLAND:  # two lanes, and a yellow line that keeps to the left edge
-                    if k % 9 == 0: add('marks', x - .45 * co, z + .45 * s, round(r, 3), 2.8, .11, 0)
+                    for e in ((-1.5, 1.9) if wider(n, p, z) > 1.6 else (-.45,)) if k % 9 == 0 else (): add('marks', x + e * co, z - e * s, round(r, 3), 2.8, .11, 0)
                 elif way and w >= 10:
                     if k % 9 in (0, 5):  # lane lines: 1.5 m with gaps of 3 m
                         for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
                 elif not way:
-                    if (w >= 10 or n in SOLID.get(name, ())) and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
+                    if n in SOLID.get(name, ()): pass
+                    elif w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
-            if way and c in FREEWAY and name in ISLAND and w >= 7 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
-                e = w / 2 - 1.2; add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             if name == 'victoria' and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
                 for e in ((1,) if way and c in FREEWAY and name in ISLAND else (side, -side)):  # not between the halves of a freeway
-                    a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
-                    if road_gap(a, b) > .4 and clear(a, b, .5): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
+                    o = w / 2 + .65 + wider(n, p, z); a, b = x + e * o * co, z - e * o * s
+                    if road_gap(a, b) > .4 and clear(a, b, .5) and not middle.contains(Point(a, b)): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
             if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10 and abs(math.remainder(S[k + 8][2] - S[k - 8][2], 2 * math.pi)) < .3:  # not on a bend
                 cars = 0
                 for e in ((-1, 1) if w >= 10 else (side,)):
@@ -630,7 +657,7 @@ def build(name):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
                 for e in ((1,) if wide else (-1, 1)):
                     if wide and not inner.contains(q): continue
-                    x, z = q.x + e * off * co, q.y - e * off * s
+                    o = off + wider(n, p, q.y); x, z = q.x + e * o * co, q.y - e * o * s
                     if min(road_gap(x + m * s, z + m * co) for m in (0, 1.2, -1.2)) < paved + (.3 if wide else .5) or not clear(x, z, 1.2): continue
                     back = ht.query(LineString([(x, z), (x + e * back_ * co, z - e * back_ * s)]), predicate='intersects')
                     back = [h for h in back if B[h][1] >= 40]
@@ -661,7 +688,8 @@ def build(name):
                 if x['tags'].get('crossing:markings') == 'zebra' or x['tags'].get('crossing') in ('zebra', 'uncontrolled', 'marked') and x['tags'].get('crossing:markings') in (None, 'yes', 'zebra'):
                     for e in np.arange(-w / 2 + .5, w / 2 - .2, 1.2): add('marks', p.x + e * co, p.y - e * s, round(r, 3), 2.6, .6, 0)
                 else:
-                    for e in (-1.3, 1.3): add('marks', p.x + e * s, p.y + e * co, round(r + math.pi / 2, 3), w - .4, .12, 0)
+                    o = wider(R[own[q]][0], R[own[q]][2], p.y)
+                    for e in (-1.3, 1.3): add('marks', p.x + e * s + o / 2 * co, p.y + e * co - o / 2 * s, round(r + math.pi / 2, 3), w - .4 + o, .12, 0)
         elif x['class'] in ('bench', 'bus_stop', 'waste_basket') and clear(p.x, p.y, .3):
             turn = 0
             if road_gap(p.x, p.y) < .5:

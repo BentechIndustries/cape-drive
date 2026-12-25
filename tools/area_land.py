@@ -10,7 +10,7 @@ neighbours find the same height where a street passes from one to the other, whi
 """
 import base64, json, os, sys
 import numpy as np, shapely
-from shapely import LineString, Point, Polygon
+from shapely import LineString, Point, Polygon, box
 import city, green_point as gp
 from green_point import lines, polys, pts
 
@@ -74,8 +74,10 @@ def squeezed(D):
     return bytes(out)
 
 
-# Terraces that the open heights are too coarse for: an outline and its height
-TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190), (4517, 8215)]), 114.2)]}  # the conservatory
+# Terraces that the open heights are too coarse for: an outline, its height, how far round it the ground stays level, and over
+# how many metres more it goes back to what it was
+TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190), (4517, 8215)]), 114.2, 10, 16),  # the conservatory
+                             (box(6476, 8574, 6490, 8590), 127.8, 1, 14)]}  # the bank from which a footbridge crosses Edinburgh Drive
 
 
 def still(H, ponds, terraces, X, Z):
@@ -87,9 +89,9 @@ def still(H, ponds, terraces, X, Z):
         if (far < HC).sum() < 3: continue
         level = np.percentile(H[far < HC / 2] if (far < HC / 2).any() else H[far < HC], 25)
         H[near] = level + (H[near] - level) * np.clip((far[near] - HC) / 20, 0, 1)
-    for p, level in terraces:
-        far = shapely.distance(p, P); near = far < 30
-        H[near] = level + (H[near] - level) * np.clip((far[near] - 10) / 16, 0, 1)
+    for p, level, flat, slope in terraces:
+        far = shapely.distance(p, P); near = far < flat + slope
+        H[near] = level + (H[near] - level) * np.clip((far[near] - flat) / slope, 0, 1)
     return H
 
 
