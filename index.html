@@ -4722,6 +4722,18 @@ function startIn(name){
  let pin=atlasPins.find(p=>p[5]&&p[2]===name);if(!pin)return
  let at=pin[3]==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===pin[3])||!pin[3]&&kerbside(pin[0],pin[1])
  return at?{name,x:at.x,z:at.z,r:at.r}:undefined}
+// Capturing the mouse. A browser refuses for about a second after Escape let it go, so a refused try is repeated for a while.
+// After that the next click or key tries again.
+let mouseWanted=false,mouseUsed=false,mouseTries=0,mouseTimer=0
+function takeMouse(){mouseWanted=true;mouseTries=10;tryMouse()}
+function tryMouse(){
+ clearTimeout(mouseTimer);if(paused||launching)mouseWanted=false
+ if(mouseWanted&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
+document.addEventListener('pointerlockerror',()=>{if(mouseWanted&&mouseTries-->0){clearTimeout(mouseTimer);mouseTimer=setTimeout(tryMouse,250)}})
+document.addEventListener('pointerlockchange',()=>{
+ if(!document.pointerLockElement)return
+ if(!mouseWanted||paused||launching)document.exitPointerLock();else mouseUsed=true
+ mouseWanted=false})
 // again: everything as at the start. With true the player keeps the car they are sitting in, for fast travel.
 function restart(keep){
 slideSounds.stop();mall?.leave();CITY.garage?.reset(keep===true)
@@ -4733,7 +4745,7 @@ steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.auto=reversing.peek=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
-function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
+function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart();if(mouseUsed)takeMouse()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
@@ -4763,15 +4775,16 @@ if(e.repeat)return
 if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')driveOff9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
+if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='t')CITY.guards?.tip();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
-onblur=()=>{keys={};silence()}
+onblur=()=>{keys={};mouseWanted=false;silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
-renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
+renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')takeMouse()}
 function look(dx,dy){if(launching||paused)return
 if(walk)onfoot.turn(-dx*.003,-dy*.003)
 else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
@@ -4931,7 +4944,7 @@ function showAtlas(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
   atlasShapes??=atlasPaths();atlasGolf.hidden=!walk&&ours===GOLF;fitAtlas()
   let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas();CITY.gps?.opened()
- }else{audioStart();if(atlasLocked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}}
+ }else{audioStart();if(atlasLocked)takeMouse()}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
 function atlasKey(k,e){
  if(k==='escape'&&atlasPick)pickAtlas(null)
