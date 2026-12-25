@@ -10,10 +10,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #touch .pads button{width:auto;padding:0;flex-direction:column;gap:1px;font:bold 10px Arial;max-width:none;height:58px;touch-action:none}#touch .pads button.active{background:#007749}
 #touch .pads [data-key=shift].active{background:#ffb81c;color:#101d22;box-shadow:0 0 14px #ffb81c}
 #touch #getout9{position:absolute;right:0;bottom:calc(100% + 14px);width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#getout9 svg{width:24px;height:24px}
+#tip9{position:absolute;left:50%;transform:translateX(-50%);top:30%;z-index:4;display:none;width:auto;max-width:none;height:48px;padding:0 20px;border:1px solid #ffffff50;border-radius:24px;background:#007749;color:#fffcf4;font:bold 15px Arial;white-space:nowrap;align-items:center;touch-action:none}body:has(#showTouch:checked) #tip9.on{display:flex}
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
 .hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching):has(#showTouch:checked) .hint9.on{opacity:1}
-#lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
+#lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}#edgehint9{left:50%;top:30%;transform:translateX(-50%);white-space:nowrap}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
 @media(pointer:coarse){html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}body *{-webkit-touch-callout:none}body :not(input,select,textarea){-webkit-user-select:none;user-select:none}}
 body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
 #afoot9{position:relative;width:100%;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -81,6 +82,10 @@ const out=document.createElement('button');out.id='getout9';touch.append(out);bu
 follow(out,()=>{audioStart();out.classList.add('active');return {end(e){out.classList.remove('active');let r=out.getBoundingClientRect()
  if(e.type==='pointerup'&&e.clientX>r.left-12&&e.clientX<r.right+12&&e.clientY>r.top-12&&e.clientY<r.bottom+12){press('e');release('e')}}}})
 
+// Only while there is a car guard to tip, city/car-guards.js. On foot and in the car.
+const tip=document.createElement('button');tip.id='tip9';document.body.append(tip);follow(tip,()=>{audioStart();press('t');return {end(){release('t')}}})
+let tipped=''
+
 // ---------------------------------------------------------------- the buttons on foot
 let use // says Get in beside the car
 for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Catch a punch and throw, or pull someone down'],['q','dodge','Dodge','Dodge'],
@@ -108,9 +113,9 @@ sight.onpointermove=e=>{if(e.pointerId!==eye)return;if(walk&&hypot(e.clientX-ex,
 for(let t of ['pointerup','pointercancel'])sight.addEventListener(t,e=>{if(e.pointerId===eye)eye=null})
 
 // ---------------------------------------------------------------- what to do, said once
-const hints={};for(let [k,text] of [['look','Drag anywhere to look around'],['walk','Push the stick to walk, all the way to run']]){
+const hints={};for(let [k,text] of [['look','Drag anywhere to look around'],['walk','Push the stick to walk, all the way to run'],['edge','Crouch and walk over the edge to hang from it']]){
  let o=document.createElement('div');o.id=k+'hint9';o.className='hint9';o.textContent=text;document.body.append(o);let key='cape-drive-hint-'+k,done=false;try{done=!!localStorage.getItem(key)}catch{}
- o.classList.toggle('on',!done);hints[k]=()=>{if(done)return;done=true;setTimeout(()=>o.classList.remove('on'),900);try{localStorage.setItem(key,'1')}catch{}}}
+ if(k==='edge')hints.near=on=>o.classList.toggle('on',on&&!done);else o.classList.toggle('on',!done);hints[k]=()=>{if(done)return;done=true;setTimeout(()=>o.classList.remove('on'),900);try{localStorage.setItem(key,'1')}catch{}}}
 
 return {
  // How far to the right and forwards the stick is, for walking in any direction. Null when it is not in use.
@@ -118,6 +123,8 @@ return {
  frame(){
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
+  let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
+  if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let [word,title]=CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
