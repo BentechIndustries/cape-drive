@@ -124,9 +124,10 @@ function furnish(part){
 // The layers are those of data.ground: 13 dry ground and gravel, 14 old asphalt and concrete. bare: a yard without streets
 // or pavements of its own, where the drives of the map go under one surface.
 const DRY=13,YARD=14
-const buses=[[4402,240],[4436,222],[4530,282],[4634,352],[4612,392],[4592,404],[4500,352],[4440,304],[4398,264]]
+// The bus yard lies between the two halves of F.W. de Klerk Boulevard, the truck yard beside Martin Hammerschlag Way.
+const buses=[[4404,244],[4430,229],[4519,286],[4629,355],[4612,392],[4592,404],[4529,371],[4517,356],[4501,340],[4447,298],[4421,277],[4402,262]]
 const depot=[[3122,-312],[3222,-352],[3262,-262],[3208,-190],[3172,-184],[3140,-250]]
-const trucks=[[4640,656],[4640,1000],[4530,1000],[4505,862],[4482,812],[4560,742]]
+const trucks=[[4640,664],[4640,1000],[4530,1000],[4505,870],[4478,842],[4531,782],[4540,761]]
 const carports=[[3408,-140],[3436,-128],[3446,-84],[3428,-70],[3400,-96]]
 const AREAS=[
  [YARD,buses,true],[YARD,trucks,true],[YARD,depot,true],[YARD,carports],
@@ -183,7 +184,7 @@ row(bus,[4470,262],2.18,2.18,3,16,.7,buses)
 const PAINT9=0xd8d5ca,stripe=(a,b,w=.12,col=PAINT9)=>paintLine((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[0]-a[0],b[1]-a[1]),Math.hypot(b[0]-a[0],b[1]-a[1]),w,col,.012)
 const DOWN=[.832,.555],OVER=[.555,-.832],yard=(a,b)=>[4500+DOWN[0]*a+OVER[0]*b,300+DOWN[1]*a+OVER[1]*b] // a: along the yard to the south-east, b: across it to the north-east
 THINGS.push([...yard(0,6),70,()=>{stripe(yard(-62,6),yard(98,6),.4);for(let i=0;i<9;i++)stripe(yard(56+i*4,-20),yard(51+i*4,-9))
- for(let i=0;i<7;i++)stripe(yard(-66+i*2.4,16),yard(-63+i*2.4,24),.35,0xc99a2f)}])
+ for(let i=0;i<7;i++)stripe(yard(-60+i*2.4,10),yard(-57+i*2.4,16),.35,0xc99a2f)}])
 THINGS.push([...yard(66,-25),26,()=>{let [x,z]=yard(66,-25),st=store('trim',x,z),g=gnd(x,z);block(st,x,z,g,.18,44,3.4,...OVER,C3(0xa9a498),8,.2);if(!fitsUnder(x,z,3.6,2))return
  block(st,x,z,g+2.85,.16,44,3.2,...OVER,C3(0x7e8a90),21,.2);for(let i=-3;i<=3;i++){let q=yard(66+i*7,-25);pole(0x5d676c,q[0],1.5,q[1],.14,2.8,.14);furniture.push([...q,...q,.12,false])}}])
 // green shade nets on posts over the cars at the loose end of the freeway
