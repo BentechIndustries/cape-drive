@@ -44,12 +44,12 @@ function plan(lanes){
  ROUTES.forEach((route,i)=>{
   let own=lanes.filter(l=>l.bus&2**i);if(!own.length)return
   let to=route[2].map(([x,z])=>{
-   let off=l=>hypot(l.end.x-x,l.end.z-z),near=Math.min(...own.map(off)),far=new Map(),next=new Map(),rows=[] // the lanes by how far they are, in metres
-   let reach=(l,d,n)=>{if(!(far.get(l)<=d)){far.set(l,d);next.set(l,n);(rows[d]??=[]).push(l)}}
+   let off=l=>hypot(l.end.x-x,l.end.z-z),near=Math.min(...own.map(off)),far=new Map(),next=new Map(),astray=new Map(),rows=[] // the lanes by how far they are, in metres
+   let reach=(l,d,n)=>{if(!(far.get(l)<=d)){far.set(l,d);next.set(l,n);astray.set(l,n?astray.get(n)+(n.bus&2**i?0:n.e.length):0);(rows[d]??=[]).push(l)}}
    for(let l of own)if(off(l)<near+60)reach(l,0,null)
    for(let d=0;d<rows.length;d++)for(let l of rows[d]||[])if(far.get(l)===d)for(let [k,turn] of into.get(l))if(wide(k)&&!k.e.o.deck)reach(k,d+turn+Math.ceil(l.e.length)*(l.bus&2**i?1:3),l)
-   return {far,next}})
-  for(let l of own)if(to.some(t=>!t.far.has(l)))l.bus&=~(2**i) // no way back from here
+   return {far,next,astray}})
+  for(let l of own)if(to.some(t=>!(t.astray.get(l)<900))){l.bus&=~(2**i);l.line&=~(2**i)} // no way back from here, or only a long one over other streets
   own=new Set(own.filter(l=>l.bus&2**i));for(let {next} of to)for(let l of own)for(let k=next.get(l);k&&!own.has(k);k=next.get(k))k.bus|=2**i
   for(let l of lanes)if(l.bus&2**i)l.way[i]=to.map(t=>t.far.get(l)??1e9)})}
 // Whoever waits on foot beside a stop gets a bus soon: the next vehicle to set out on a street from which one of the
@@ -116,18 +116,25 @@ function call(o,dt){
  o.dwell=0;return o.run[3]>.02?0:gap}
 
 // ---------------------------------------------------------------- the stops
-const isStop=(x,z)=>CITY.myciti.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
+const mapped=CITY.myciti.map(q=>[q[0],q[1]])
+const isStop=(x,z)=>mapped.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
 
-function drawStop(x,z,shelter){
- let [d,road]=roadAt(x,z);if(!road)return
- // r: along the road with the kerb on the left; out: away from the road
+// the sign, and both halves of the shelter behind it, each with the room it takes, for CITY.clearPosts: no tree grows there
+CITY.stopPosts=near=>CITY.myciti.filter(near).flatMap(([x,z,,shelter])=>{
+ let [d,road]=roadAt(x,z);if(!road)return []
  let r=road.r;if((x-road.X)*cos(r)-(z-road.Z)*sin(r)<0)r+=PI
+ let to=(a,b,room)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r),room],set=Math.max(0,.5-d)
+ return [to(0,set+.3,.4),...(shelter?[to(-1.2,set+1.65,.9),to(-3.2,set+1.65,.9)]:[])]})
+// at: where CITY.kerbside has put it, with r along the road and the kerb on the left. row: its entry in CITY.myciti
+function drawStop({x,z,r,shelter},row){
+ if(row){row[0]=x;row[1]=z} // the buses call where it stands
+ let [d,road]=roadAt(x,z);if(!road)return
  let to=(a,b)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r)],block=(c,a,b,y,w,h,l)=>{let [X,Z]=to(a,b);box(c,X,y,Z,w,h,l,0,r)}
  let set=Math.max(0,.5-d) // stops drawn on the road itself move on to the pavement
  // the sign: a white board between two leaning red posts
- {let [X,Z]=to(0,set+.3),at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
+ {let [X,Z]=to(0,set+.3);toppling('stop',X,Z,()=>{let at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
   at(RED,-.24,1.62,.09,3.25,.09,.05);at(RED,.24,1.55,.09,3.1,.09,-.03);at(0xeeeeea,0,2.1,.36,1.9,.05);at(BLUE,0,2.72,.26,.44,.06);at(0xeeeeea,0,2.76,.17,.16,.07);at(BLUE,0,1.85,.1,.8,.06)
-  furniture.push([X,Z,X,Z,.25,false])}
+  furniture.push([X,Z,X,Z,.25,false])})}
  if(!shelter)return
  let b0=set+1.05,free=[-3.9,-2,0].every(a=>{let [u,v]=to(a,b0+1.3);return !houseAt(u,v)&&roadAt(u,v)[0]>.6});if(!free)return
  for(let a of [-3.8,-.6])for(let b of [b0,b0+1.2])block(0x34393d,a,b,1.2,.08,2.4,.08)
@@ -137,8 +144,8 @@ function drawStop(x,z,shelter){
  block(0x3c4448,-2.2,b0+.95,.46,.36,.06,2.4);for(let a of [-3,-1.4])block(0x3c4448,a,b0+.95,.22,.08,.44,.08)
  let [A,B]=to(-3.8,b0+1.2),[U,V]=to(-.6,b0+1.2);furniture.push([A,B,U,V,.1,false])}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
- for(let [x,z,,shelter] of CITY.myciti)if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,5,()=>drawStop(x,z,shelter)])})
-const drawOld=()=>{for(let [x,z,,shelter] of CITY.myciti)if(!CITY.has(x,z)&&inside(x,z,perimeter))drawStop(x,z,shelter)}
+ CITY.myciti.forEach((row,n)=>{let [x,z]=mapped[n];if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.things??=[]).push([x,z,0,'myciti',row])})})
+const drawOld=()=>{for(let row of CITY.myciti)if(!CITY.has(row[0],row[1])&&inside(row[0],row[1],perimeter)){let e=CITY.kerbside('myciti',row[0],row[1],{solids:furniture,shelter:!!row[3]});if(e)drawStop(e,row)}}
 
 // ---------------------------------------------------------------- the bus
 // An Optare Solo SR, the 9 m bus of these routes: 8.9 m long, 2.507 m wide and 2.775 m high, with the front wheels right at
@@ -351,5 +358,5 @@ function build(level){
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
  return {bins:k.bins}}
-CITY.buses={solid,busAt,aboard,use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
+CITY.buses={solid,busAt,aboard,use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }

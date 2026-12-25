@@ -30,6 +30,7 @@ for(let p of [
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
+ ['castle','Castle of Good Hope','Castle Street',3782,1000],
  ['campsbaybeach','Camps Bay Beach','Victoria Road',-690,4040],
  ['nek','Kloof Nek','Kloof Nek Road',1250,2380],
  ['mall','Victoria Wharf mall','Breakwater Boulevard',3166,-1416],
@@ -37,6 +38,8 @@ for(let p of [
  ['canal','Yacht basin','West Quay Road',3290,-700],
  ['uct','University of Cape Town','University Avenue',7058,4550],
  ['rhodes','Rhodes Memorial','Rhodes Memorial',6856,4090],
+ ['stpauls',"St Paul's Church",'Church Street',7797,5050],
+ ['fountain','Rondebosch Fountain','Belmont Road',7872,5046],
  ['cricket','Newlands cricket ground','Campground Road',7850,6470],
  ['rugby','Newlands Stadium','Boundary Road',7600,6120]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
