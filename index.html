@@ -173,6 +173,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
 <script src="city/shops.js"></script>
+<script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
 // them. All blocks share their names, but a function can only be called by its own block and later ones while the
@@ -2250,7 +2251,7 @@ const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.flo
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 function parked(x,z,r,lot=false){
  if(!fitsUnder(x,z,1.7,2))return
- let kind=fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
+ let kind=CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  let o={kind,x,z,r,lot,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];e.car=o;furniture.push(e)})}
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.
@@ -5277,11 +5278,13 @@ const laneClear=(lane,edge)=>lane.every(p=>roadAt(p.x,p.z)[0]<=edge&&(p.r===unde
   for(let i=n;i--;){let r=roads9[i];if(!r.out.some(l=>l.last)||!links9.some(l=>l.to===r))roads9.splice(i,1)}
   drop(l=>roads9.includes(l.from)&&roads9.includes(l.to))}
 }
+CITY.taxis.plan(roads9,links9)
 for(let route of roads9){
  let {id,dir,total,speed}=route
  for(let j=0;j<route.limit;j++){
   let key=hash(id+dir*.2,j),s=Math.min(total-14,(j+.25+key*.5)*total/route.limit)
   let i=vehicles.length,kind=['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][i*5%12]
+  kind=CITY.taxis.moving(kind,route,j)
   let o={s,speed:speed*.7,top:speed*(.9+.2*key),rank:(j*.618033989+hash(id,dir))%1,
    kind,paint:paintOf(kind,hash(i,3)),tag:i%8,run:[0,0,0,.05+.95*hash(i,9)]}
   Object.assign(o,locate9(route,s))
@@ -5318,13 +5321,13 @@ function wanting(route){
 // Side streets on the way are taken when they are short of cars. At the end the emptiest road wins, and
 // turning back is the last choice.
 function chooseTurn(o,route){
- for(let l of route.out)if(!l.last&&l.s>=o.s&&l.s-o.s<30&&o.passed!==l){
+ for(let l of route.out)if(!l.last&&(o.kind!=='taxi'||l.taxi)&&l.s>=o.s&&l.s-o.s<30&&o.passed!==l){
   // worth it if the side street has room, and so does the road it comes out on
   o.passed=l;let here=wanting(route),room=Math.max(...l.to.out.map(q=>q.last?wanting(q.to):-9))
   if(wanting(l.to)>here+.1+.25/l.to.limit&&room>here){o.turn=l;return}}
  if(o.s<route.total-45)return
  let best=-1e9
- for(let l of route.out)if(l.last&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
+ for(let l of route.out)if(l.last&&(o.kind!=='taxi'||l.taxi)&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
 </script><script>CITY.loaded(70)
 let seed9=7;const rand9=()=>{seed9=(seed9*16807)%2147483647;return seed9/2147483647} // rand() places things in the world, so it is left alone
 function driveCity(dt,x,z){

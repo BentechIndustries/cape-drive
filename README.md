@@ -95,6 +95,8 @@ Choose Settings & controls before starting or press P during play. The time of d
 
 Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, and yield to approaching vehicles. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars. At night parked cars thin out by what stands around them: office streets empty after work, streets with shops and restaurants later in the evening, car parks in between, and streets of homes stay full. The hours are estimates, and a car only comes or goes out of sight, unless you pick a new time in the settings.
 
+Minibus taxis, moving or parked, keep to streets that real taxi routes use, most of all Main Road. In the city squares some have pulled over along those streets, with more of them at Mowbray station and the Grand Parade. The streets are listed by hand in `city/taxis.js`, after looking at the City of Cape Town's [Taxi Routes map](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_6/MapServer/11). Its route lines are not in the game. How many minibuses there are, and where they stop, is estimated.
+
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
 ## Graphics
