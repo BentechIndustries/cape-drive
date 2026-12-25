@@ -711,6 +711,15 @@ function roadAt(x,z,skip=-1){
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(x-s.X-t*dx,z-s.Z-t*dz)-s.w/2
   if(d<best){best=d;seg=s}}
  return [best,seg]}
+// The nearest place `room` metres behind the kerb for what would stand in the road: a tree, a mast, the corner of a garden
+// wall. The same place again if it is fine already, and null if there is none within `most` metres.
+CITY.offRoad=(x,z,room=.3,most=3)=>{
+ let X=x,Z=z
+ for(let n=0;n<5;n++){let [d,s]=roadAt(X,Z);if(d>=room||deckAt(X,Z))return hypot(X-x,Z-z)>most?null:[X,Z]
+  let u=s.u-s.X,v=s.v-s.Z,t=clamp(((X-s.X)*u+(Z-s.Z)*v)/(u*u+v*v||1),0,1),a=X-s.X-t*u,b=Z-s.Z-t*v,l=hypot(a,b)
+  if(l<.05){[a,b]=[-v,u];l=hypot(u,v)||1} // right in the middle: either side will do
+  X+=a/l*(room-d+.01);Z+=b/l*(room-d+.01)}
+ return null}
 function addHouse(p,o){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),b=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];houseCells.add(...b,{p,b,o})}
 const houseAt=(x,z,skip)=>houseCells.at(x,z).find(h=>h.o!==skip&&x>h.b[0]&&x<h.b[2]&&z>h.b[1]&&z<h.b[3]&&inside(x,z,h.p))
 const greens=G.concat(gyms,beaches,[poolGround])
@@ -1878,9 +1887,13 @@ const shopfronts=[] // x, z and number of shops, for working out how busy a stre
 CITY.wallBefore=(x,z,nx,nz,l,d)=>[-.4,0,.4].some(t=>{let X=x+t*l*nz,Z=z-t*l*nx;return roadAt(X,Z)[0]>3.2&&roadAt(X+nx*d,Z+nz*d)[0]<3.3})
 let blocks=[],yardPlants=[],built={recorded:0,guessed:0}
 function canopyRoof(p,area){ // forecourts and shelters: a slab on posts, open underneath
- let q=snug(p),y=gnd(q.x,q.z),h=area>60?4.6:2.6,s=store('trim',q.x,q.z)
+ let q=snug(p),h=area>60?4.6:2.6,at=(a,b)=>[q.x+a*q.dx+b*q.dz,q.z+a*q.dz-b*q.dx]
+ // a high one may reach over the street, a low one ends at the kerb
+ if(h<4)for(let i=0;i<30;i++){let far=null;for(let k=-1;k<=1;k+=.1)for(let c of [[k,1],[k,-1],[1,k],[-1,k]]){let d=roadAt(...at(c[0]*q.w/2,c[1]*q.d/2))[0];if(d<Math.min(.1,far?.d??9))far={d,c}}
+  if(!far)break;let long=Math.abs(far.c[0])===1&&(Math.abs(far.c[1])<1||q.d<q.w),e=long?far.c[0]:far.c[1],[x,z]=long?at(-e*.1,0):at(0,-e*.1);if((long?q.w:q.d)<1.6)return;q=long?{...q,x,z,w:q.w-.2}:{...q,x,z,d:q.d-.2}}
+ let y=Math.max(...[-1,1].flatMap(a=>[-1,1].map(b=>gnd(...at(a*q.w/2,b*q.d/2))))),s=store('trim',q.x,q.z)
  block(s,q.x,q.z,y+h,area>60?.7:.18,q.w,q.d,q.dz,-q.dx,C3(0xe9e6de),13)
- for(let a of [-1,1])for(let b of [-1,1]){let x=q.x+a*q.w*.4*q.dx+b*q.d*.36*q.dz,z=q.z+a*q.w*.4*q.dz-b*q.d*.36*q.dx;block(s,x,z,gnd(x,z)-.2,y+h+.2-gnd(x,z),.22,.22,q.dz,-q.dx,C3(0x7d8486),13,0,false);furniture.push([x,z,x,z,.14,false])}}
+ for(let a of [-1,1])for(let b of [-1,1]){let [x,z]=CITY.offRoad(...at(a*q.w*.4,b*q.d*.36),.3,Math.min(q.w,q.d)*.5)||[];if(x===undefined)continue;block(s,x,z,gnd(x,z)-.2,y+h+.2-gnd(x,z),.22,.22,q.dz,-q.dx,C3(0x7d8486),13,0,false);furniture.push([x,z,x,z,.14,false])}}
 // Is there a row of shops at this wall? city/shops.js has the kerbs that have shops behind them.
 const shopCells=bucket(30)
 for(let k of CITY.shops){let [x,z,u,v]=k;shopCells.add(Math.min(x,u)-16,Math.min(z,v)-16,Math.max(x,u)+16,Math.max(z,v)+16,k)}
@@ -7708,7 +7721,7 @@ function beginSomewhere(){
 // The streets around the start come before anything else of the wider city, a little at a time so that the page answers.
 async function surroundings(){
  let {x,z}=pos,last=performance.now(),end=last+2e4
- while(CITY.ready&&!CITY.ready(x,z)&&last<end){
+ while(CITY.ready&&!CITY.ready(x,z)&&!CITY.elsewhere(x,z)&&last<end){
   if(!CITY.status().jobs)CITY.hurry() // look for more to do at once
   let now=performance.now();CITY.step(x,z,(now-last)/1e3);last=now
   CITY.loaded(71+3*CITY.ready.share(x,z));await new Promise(r=>setTimeout(r))}}
