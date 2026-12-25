@@ -509,6 +509,7 @@ mall={
    // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
    let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
    let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
+   CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
     if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}

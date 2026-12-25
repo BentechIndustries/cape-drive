@@ -8,7 +8,7 @@
 const DEEP=.3 // from here on a leg pushes through the water and does not just slap on it
 const FILM=.05 // ponds and pools are painted on the ground. This deep, someone stands on them
 // what a foot or a body does: how loud, how fast it is played, and which splash whatever the depth
-const KINDS={run:[.22,1.04],walk:[.135,.97],crouch:[.075,.88],jump:[.18,1.08],slide:[.2,1.1,'deep'],land:[.38,.94,'big'],roll:[.34,1,'big']}
+const KINDS={run:[.22,1.04],walk:[.135,.97],crouch:[.035,.88],jump:[.18,1.08],slide:[.2,1.1,'deep'],land:[.38,.94,'big'],roll:[.34,1,'big']}
 const clips={},last={}
 let ctx,out,slid=9
 
@@ -35,22 +35,23 @@ CITY.waterDepth=(x,z,y)=>{
 function begin(){
  ctx=motorCtx;out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=8;out.ratio.value=6;out.attack.value=.003;out.release.value=.12;out.connect(ctx.destination)
  for(let kind in CITY.splashes){clips[kind]=[];for(let text of CITY.splashes[kind])ctx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(got=>clips[kind].push(got)).catch(()=>console.warn('Could not load a splash'))}}
-function play(group,loud,rate,muffle){
+function play(group,loud,rate,muffle,pan){
  let list=clips[group];if(!list?.length)return false
  let i=Math.floor(Math.random()*(list.length-(group in last&&list.length>1?1:0)));if(list.length>1&&i>=last[group])i++;last[group]=i
- let src=ctx.createBufferSource(),gain=ctx.createGain(),tone=ctx.createBiquadFilter(),b=list[i],d=b.getChannelData(0),from=b.start
+ let src=ctx.createBufferSource(),gain=ctx.createGain(),tone=ctx.createBiquadFilter(),side=ctx.createStereoPanner(),b=list[i],d=b.getChannelData(0),from=b.start
  if(from===undefined){from=0;while(from<d.length&&Math.abs(d[from])<.02)from++;from=b.start=Math.max(0,from/b.sampleRate-.003)} // the silence MP3 puts in front
- src.buffer=b;src.playbackRate.value=rate*(.92+.16*Math.random());gain.gain.value=loud*(.85+.3*Math.random());tone.type='lowpass';tone.Q.value=-3;tone.frequency.value=muffle
- src.connect(tone).connect(gain).connect(out);src.onended=()=>gain.disconnect();src.start(0,from);return true}
-// what: one of KINDS. h: who does it, the player or someone on the street. True if it was in water and was heard.
-CITY.splash=(what,h,power=4)=>{
+ src.buffer=b;src.playbackRate.value=rate*(.92+.16*Math.random());gain.gain.value=loud*(.85+.3*Math.random());tone.type='lowpass';tone.Q.value=-3;tone.frequency.value=muffle;side.pan.value=pan
+ src.connect(tone).connect(gain).connect(side).connect(out);src.onended=()=>side.disconnect();src.start(0,from);return true}
+// what: one of KINDS. h: who does it, the player or someone on the street. at: how loud, which side and how dull, for a step that
+// city/footsteps.js has placed. True if it was in water and was heard.
+CITY.splash=(what,h,power=4,at)=>{
  let kind=KINDS[what];if(!kind||muted||paused||launching||motorCtx?.state!=='running')return false
  if(!ctx)begin()
  let me=h===person,depth=CITY.waterDepth(h.x,h.z,me?onfoot.hero.y:h.up??gnd(h.x,h.z));if(!depth)return false
  let ear=walk?person:pos,far=me?0:hypot(ear.x-h.x,ear.z-h.z);if(far>60)return true
  let wade=clamp((depth-DEEP/2)/DEEP,0,1),[loud,rate,group]=kind
  if(what==='land')loud*=clamp(.45+power/14,.5,1.15)
- return play(group||(wade>.5?'deep':'light'),loud*(1+.25*wade)/(1+.05*far),rate*(1-.1*wade),(15000-8000*wade)/(1+far*.03))}
+ return play(group||(wade>.5?'deep':'light'),(at?.loud??loud/(1+.05*far))*(1+.25*wade),rate*(1-.1*wade),Math.min(at?.muffle??2e4,(15000-8000*wade)/(1+far*.03)),at?.pan||0)}
 // a slide: one splash every so many metres instead of the scrape
 CITY.wade=(h,metres,entering)=>{
  slid=entering?9:slid+metres
