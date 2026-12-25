@@ -123,6 +123,8 @@ What hands can hold comes from three places. Ledges are found by shape in the sa
 
 `node tools/check_undersides.js` looks for roofs, ceilings and walls that vanish when someone looks at them from below or behind. It takes a name in the same way. Most surfaces are drawn from the front only. `face()` and `turned()` in `city/landmarks.js` add a back where a building stands open.
 
+`node tools/check_place.js 7605,5850` walks round one place before it is called ready. From every spot within 40 m where someone can stand, and from the air, it looks for walls and roofs that are missing from that side. It also looks for pieces that float or hang over a slope, drainpipes that are doubled or have no wall behind them, and posts that a player goes straight through. Give it a third number for another distance, or the name of a landmark. `--pictures folder` saves each fault beside the same view with the missing sides in magenta, and eight views of the place. Look at those too: it can't tell whether something looks right. Under a raised terrace it can report the floor above, where no player can go.
+
 `node tools/check_overlap.js` looks for walls, ledges and roofs drawn twice in one plane, which flicker, in every building on the map. It takes about two minutes and names the lines of code that drew them. Give it a spot, such as `3700,200`, to check one 500 m square.
 
 Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
