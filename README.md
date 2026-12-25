@@ -435,6 +435,18 @@ The Liesbeek and the smaller streams run in open channels below the ground, with
 
 After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
 
+## Cape Town Station
+
+`city/station.js` draws the station and what belongs to it, and `city/parade.js` the ground around it. They replace the outlines from the map there when a square loads, through `CITY.local`.
+
+* **The station:** the main hall with its glass and marble front on Adderley Street, the concourse with small shops, the platforms under concrete roofs with open sky between them, the folded roof, the offices and the office tower, the parcels halls and the shops under the edge of the deck on Strand Street.
+* **The deck:** the market and the minibus taxi ranks stand on top of the platforms, 8.2 m up. On foot, two flights of stairs lead up from the concourse, and two bridges cross Strand Street, one to the Golden Acre and one with stairs to the bus station. The door at the Golden Acre end is closed. By car, the way up is Old Marine Drive, and an edge or a row of bollards holds the car everywhere else. The underside is 7.2 m above the tracks, with beams down to about 6.6 m, clear of the overhead wires.
+* **Around it:** the forecourt, the bus station with its cream roofs on green posts, the parkade, the goods shed, and the Grand Parade with its market tents and the statue of King Edward VII.
+
+Outlines come from Overture Maps and OpenStreetMap. Shapes and colours follow photographs on Wikimedia Commons and aerial pictures, which were only looked at: no picture is in the game. Heights are estimates, and so are the sides no photograph shows. The height model has the deck and the trains in it, so `city/station.js` sets the ground under the station level with the streets.
+
+A deck that a file draws itself has `{own:true}` as the fifth entry of its row in `CITY.land.decks`: it can be driven and walked on, and the general code for raised roads leaves it out. `CITY.gridKit` has the building parts of `city/foreshore.js` for other files.
+
 ## The railway
 
 The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
