@@ -83,6 +83,15 @@ function denAnker(p){let f=open(p);walls(p,[[0,.9,WHITE,8],[.9,3.5,0xcfd8d6,19,[
 function pier(p){ // the two-storey restaurants on the jetty side: pale green, white decks above
  let f=open(p),H=7,GREEN=0xb9cbc3;walls(p,[[0,3.5,WHITE,3,[3.4,.74,.3,2.9],3.5],[3.5,H,GREEN,4,[3.4,.45,.8,2.7],3.5]]);trims(p,[[H-.2,.35,.35,WHITE],[3.4,.25,1.3,WHITE]]);piers(p,3.4,0,H,.3,.18,WHITE);flat(p,H,SHEET)
  hip(f,-20.6,8,-18,-7.9,H,2.6,SHEET,21);hip(f,7,20.7,-10.5,18.4,H,2.8,SHEET,21);around(p,(x,z,l,nx,nz)=>{if(l>8)strip('rail',x+nx*1.25,z+nz*1.25,l,nx,nz,3.65,4.65,WHITE,17)})}
+// The same shed on an outline that gets narrower towards one end: walls, roof and windows follow the outline, because a
+// straight roof would stand out over the road
+function narrowShed(p){
+ open(p);let H=5.2,TOP=8.1,WALL=0xcdcac6,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],up=(q,y)=>[q[0],LEVEL+y,q[1]],long=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])
+ let [a,b,c,d]=long(p[0],p[1])<long(p[1],p[2])?p:[p[1],p[2],p[3],p[0]],r0=mid(a,b),r1=mid(c,d),m=mid(r0,r1),off=(q,from)=>[q[0]-from[0],0,q[1]-from[1]] // a to b and c to d are the ends
+ walls(p,[[0,H,WALL,8]]);trims(p,[[H-.35,.35,.22,WALL]])
+ for(let [u,v,w,x] of [[b,c,r1,r0],[d,a,r0,r1]]){let out=off(mid(u,v),m);out[1]=9;let q=[up(u,H),up(v,H),up(w,TOP),up(x,TOP)];face('shell',q,out,0xd9dbd9,21);face('shell',q,out.map(t=>-t),WALL)}
+ for(let [u,v,w] of [[a,b,r0],[c,d,r1]]){let out=off(w,m);face('shell',[up(u,H),up(v,H),up(w,TOP)],out,WALL)}
+ around(p,(x,z,l,nx,nz)=>{let end=l<15,n=end?1:Math.floor(l/9);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l,X=x+t*nz-nx*.02,Z=z-t*nx-nz*.02;if(end)opening(X,Z,.05,Math.min(4.4,l-1.6),3.9,nx,nz,WHITE,{round:false,nxw:4,nyw:3,bar:WHITE,rim:.14});else opening(X,Z,.4,3,3.2,nx,nz,WHITE,{round:false,nxw:3,nyw:2,bar:WHITE,rim:.1})}})}
 function shopShed(p){ // the long pale grey sheds beside Union Castle, with a gable at each end
  let f=open(p),H=5.2,WALL=0xcdcac6;walls(p,[[0,H,WALL,8]]);gabled(f,-f.w-.2,f.w+.2,-f.d-.2,f.d+.2,H,2.9,0xd9dbd9,WALL);trims(p,[[H-.35,.35,.22,WALL]])
  for(let s of [-1,1]){for(let t of [-1,1])box_('trim',f,s*(f.w-.3),t*(f.d-.3),0,1.1,H+.5,1.1,0xd8d5d1);let [x,z]=f.at(s*(f.w-.02),0),n=[f.ux*s,f.uz*s];opening(x,z,.05,4.4,3.9,...n,WHITE,{round:false,nxw:4,nyw:3,bar:WHITE,rim:.14});opening(x,z,H+.6,1,1,...n,WALL,{glass:false,dark:0x6d5e50})
@@ -153,7 +162,7 @@ const DRESS=[
 const MODELS=[ // the middle of the outline as the map has it, storeys and colour from afar, and what draws it
  [3244,-1086,3,0xc9cbc8,alfredHotel],[3307,-1110,3,WHITE,alfredMall],[3243,-1155,3,0x6f91b4,unionCastle],[3269,-1206,2,0x7b3a30,harbourHouse],[3284,-1169,2,0xa8402f,quayFour],
  [3377,-1092,4,0x8d979d,portCaptain],[3350,-1085,1,WHITE,denAnker],[3331,-1138,2,0xb9cbc3,pier],[3213,-1139,2,0xcdcac6,shopShed],[3204,-1175,2,0xcdcac6,shopShed],
- [3149,-1044,2,0x8d765f,stoneShed(7.4,()=>[[-19,-2.7,-14.5,17.5,5],[-2.7,24.4,-17.5,17.5,6]])],[3172,-1216,2,0x8d765f,stoneShed(4.8)],[3149,-1214,1,0xc6b69a,shopShed],[3148,-1271,2,0xa9382d,redShed],[3134,-1295,2,0xa9382d,redShed],
+ [3149,-1044,2,0x8d765f,stoneShed(7.4,()=>[[-19,-2.7,-14.5,17.5,5],[-2.7,24.4,-17.5,17.5,6]])],[3172,-1216,2,0x8d765f,stoneShed(4.8)],[3149,-1214,1,0xc6b69a,narrowShed],[3148,-1271,2,0xa9382d,redShed],[3134,-1295,2,0xa9382d,redShed],
  [3055,-1271,3,0xe9e8e3,pavilion],[3123,-1188,2,0x8c8478,lawnGarage],[3081,-1063,2,WHITE,solarShed],
  ...[[3066,-1146],[3088,-1183],[3107,-1157],[3055,-1118],[3095,-1117],[3102,-1124],[3140,-1121],[3121,-1093],[3141,-1094],[3157,-1104]].map(([x,z])=>[x,z,2,0xefede5,ridge()]),
  [3468,-992,3,0xd6b673,clockCentre],[3419,-933,6,0xcbb68f,nedbank],[3463,-1058,3,0x565c60,gateway],[3417,-1021,2,0xe4e4df,deckShops(5)],[3422,-1002,2,0xe4e4df,deckShops(8,'CLOCK TOWER')],[3504,-909,7,0x5c7480,siloOne],

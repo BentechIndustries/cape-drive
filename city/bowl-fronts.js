@@ -420,8 +420,8 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(mall.spot)furnish(data,own)})
 // the line down the middle of a street, or the lines between the lanes of a one-way one, parking bays along both kerbs, and the cars that stand in most of them
 function bays(st,data,own){
- let {R}=CITY.areas.find(a=>a.name==='bowl'),[from,to]=st.parked,cross=[],D=st.kerb-1.1,L=6
- for(let q of R)if(q[0]!==st.name&&q[2].some(([x,z])=>x>st.box[0]&&x<st.box[2]&&z>st.box[1]&&z<st.box[3]))for(let i=1;i<q[2].length;i++){
+ let {R}=CITY.areas.find(a=>a.name==='bowl'),[from,to]=st.parked,seen=st.cross,cross=st.cross??=[],D=st.kerb-1.1,L=6 // the crossings are the same for every square
+ if(!seen)for(let q of R)if(q[0]!==st.name&&q[2].some(([x,z])=>x>st.box[0]&&x<st.box[2]&&z>st.box[1]&&z<st.box[3]))for(let i=1;i<q[2].length;i++){
   let [a,b]=q[2][i-1],[u,v]=q[2][i],n=Math.ceil(Math.hypot(u-a,v-b)/3);for(let k=0;k<=n;k++){let [s,d]=st.along(a+(u-a)*k/n,b+(v-b)*k/n);if(Math.abs(d)<2.2)cross.push(s)}}
  let clear=(s,r)=>!cross.some(c=>Math.abs(c-s)<r),turn=s=>{let [a,b]=st.spot(s-1,0),[u,v]=st.spot(s+1,0);return Math.atan2(u-a,v-b)},line=(s,d,r,l,w)=>{let [x,z]=st.spot(s,d);if(own(x,z))data.marks.push([x,z,r,l,w,0])}
  data.marks??=[];data.cars??=[]
