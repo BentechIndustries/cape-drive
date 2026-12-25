@@ -338,7 +338,7 @@ const POLES=[[-30,-11.6,8.6],[18.3,-10.2,8.8,1],[39.8,-10.1,8.8,1],[66,-10.3,8.8
 function woodPole(u,v,h,lamp){
  let [x,z]=at(u,v),[p,q]=at(u,v+1);shape(mastPole,0x75685a,x,h/2,z,.24,h,.24);telephonePole(x,z,.12,h,{y:h-.95,l:.65,ax:p-x,az:q-z})
  for(let [y,w] of [[h-.25,1.7],[h-.95,1.3]]){bar(0x5f5548,[u,v-w/2,y],[u,v+w/2,y],.12,airTube);for(let k of [-.46,-.2,.2,.46]){let [X,Z]=at(u,v+k*w);shape(mastPole,0xd8d5cc,X,y+.13,Z,.08,.16,.08)}}
- {let [X,Z]=at(u+.02,v+.2);shape(airCube,0x9aa0a3,X,h*.62+.275,Z,.24,.55,.34,0,ALONG)}
+ {let [X,Z]=at(u+.02,v+.2);shape(mastBox,0x9aa0a3,X,h*.62+.275,Z,.24,.55,.34,0,ALONG)}
  if(lamp){bar(0x9ba2a5,[u,v,h-2.2],[u,v+2.1,h-1.7],.08,airTube);let [X,Z]=at(u,v+2.3);box(0x7d8588,X,h-1.72,Z,.26,.13,.75,0,ACROSS);lights9.push([X,Z,h-1.8])}}
 function wires(a,b){for(let k of [-.78,-.34,.34,.78]){let last;for(let i=0;i<=6;i++){let t=i/6,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+k,a[2]+(b[2]-a[2])*t-.1-3.2*t*(1-t)*len(a,b)/40];if(last)bar(0x26282a,last,p,.022,airTube);last=p}}}
 function planter(u,v,six){ // tapered concrete tub
