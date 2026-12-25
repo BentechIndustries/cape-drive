@@ -5291,7 +5291,7 @@ steeringVelocity=(rate-spring*change)*damping
 steer=aim+(error+change)*damping
 let yawSpeed=clamp(v*Math.tan(steer)/2.4,-1.2,1.2)*(1+.85*slip)
 if(air)yawSpeed*=.12
-let prevAngle=a,turn=yawSpeed*dt
+let prevAngle=a,turn=yawSpeed*dt+(CITY.crash?.turning(dt)??0)
 // a side slope beyond the tyres' grip lets the car slide down it
 if(!air){let side=9.81*sin(ride.lean);sideways-=Math.sign(side)*Math.max(0,Math.abs(side)-5.2)*dt*6}
 sideways=clamp((sideways+v*turn*(.16+.84*slip))*Math.exp(-dt*grip*(13-11*slip)),-Math.abs(v)*.68-Math.abs(ride.lean)*3,Math.abs(v)*.68+Math.abs(ride.lean)*3)
@@ -5299,7 +5299,7 @@ a+=turn
 let ox=pos.x,oz=pos.z,flat=air?1:along,x=ox+(-sin(a)*v*flat+cos(a)*sideways)*dt,z=oz-(cos(a)*v*flat+sin(a)*sideways)*dt,way=Math.sign(v)
 if(!air&&way&&tooSteep(ox,oz,-sin(a)*way,-cos(a)*way,1.2,2.6)){sideways=0;v*=-.16}
 else if(!carHit(x,z,a))pos.set(x,0,z)
-else{
+else if(!CITY.crash?.slide(x,z,a)){ // city/crash.js. Where there is no way out the car stops
  a-=turn;sideways=0
  let X=pos.x-sin(a)*v*dt,Z=pos.z-cos(a)*v*dt
  if(!carHit(X,Z,a))pos.set(X,0,Z)
@@ -5354,7 +5354,7 @@ function draw(){
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.crash?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -5976,5 +5976,6 @@ addEventListener('load',async()=>{
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/riders.js"></script>
+<script src="city/crash.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
