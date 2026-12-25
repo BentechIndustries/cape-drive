@@ -290,7 +290,8 @@ function grand(front,e,m,trim){
   for(let k=0;k<4;k++)bar(a0,.01,foot,y0*(1-k/4),w+1-k*.1,D+1.5-k*.4,0xb7ab8a,false)
   for(let i=0;i<n;i++){let a=a0+(i/(n-1)-.5)*(w-2*r-.6);drum(trim,...at(a,D-.6),foot+y0,foot+y1-.9,r,seen(front.trim));bar(a,D-.6-r*1.3,foot+y1-.9,.9,r*2.6,r*2.6,front.trim)}
   bar(a0,.01,foot+y1,1.5,w+.4,D+.5,front.trim);crown(trim,...at(a0,D+.3),tx,tz,nx,nz,foot+y1+1.5,w+.6,3.4,'point',front)
-  let P=(a,o,h)=>{let [X,Z]=at(a,o);return [X,h,Z]},y=foot+y1+1.5 // the two slopes behind the pediment
+  let P=(a,o,h)=>{let [X,Z]=at(a,o);return [X,h,Z]},y=foot+y1+1.5 // the two slopes behind the pediment, on a low wall
+  bar(a0,.02,y,.92,w,D-.05,front.trim)
   for(let k of [-1,1]){let q=[P(a0+k*w/2,D,y+.9),P(a0+k*w/2,0,y+.9),P(a0,0,y+3.4),P(a0,D,y+3.4)],s=Math.hypot(w/2,2.5);if(k<0)q.reverse();quad(trim,q,[k*2.5/s*tx,w/2/s,k*2.5/s*tz],seen(0x8d8a86),[[0,0],[D,0],[D,s],[0,s]],NOWIN,[13,.3,0,0])}
   if(name)shopSign(...at(a0,D+.53).toSpliced(1,0,foot+y1+.75),w*.7,1.1,nx,nz,signOf(name))}
  if(front.ribs!==undefined){let n=Math.round(l/1.8);for(let i=0;i<=n;i++)bar((i/n-.5)*(l-.4),.02,m.ground+1,m.top-m.ground-1+(front.top||0),.42,.42,front.ribs)}
