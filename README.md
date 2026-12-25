@@ -357,8 +357,9 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 
 * He runs at 7.7 m/s, a little faster than a sprint, and climbs at 3.5 m/s, but two blows floor him. Running away is no use. Hit him, knock him off a wall, or stay out of his sight for five seconds.
 * About the city there is never more than one at a time. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
-* Any of the men's bodies may be his, dark or fair.
-* **Strand Street:** under the two bridges over the station end of Strand Street there are always several, up to 14 (`MANY`, and `THERE` for the places). Each keeps to his own few metres. Only one at a time is set off by a look, and after a fight the others put up with looks for ten seconds (`TRUCE`), but whoever is hit hits back. For one who has been knocked out the next comes after 20 to 45 seconds, out of the player's sight, or at once if nobody is left standing.
+* **Who they are** follows the [City's count of people living on the street](https://resource.capetown.gov.za/cityassets/Media%20Centre%20Assets/Enumeration%20Presentation-Janine.pdf) of November 2018: of those whose group was noted, 65 in a hundred are Coloured, 31 Black African and 5 white (`WHO`).
+* **Strand Street:** a few of them live under the two bridges over the station end of Strand Street, two under Christiaan Barnard Street and three under Nelson Mandela Boulevard (`THERE`). They keep to the open ground there. The railway and the street run under the same bridges, so `places()` leaves out the tracks, the road and the strip between its lanes. Only one at a time is set off by a look, and after a fight the others put up with looks for ten seconds (`TRUCE`), but whoever is hit hits back. After a knockout nobody new comes for 20 to 45 seconds (`NEXT`), and always out of the player's sight.
+* Away from the bridges they keep off the railway and its platforms as well (`byRails()`).
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
 ## Armed response
