@@ -14,6 +14,9 @@ const PROFILES=new Map([
 // the other streets go by their width: ten metres is a main road, seven a side street, six a lane
 const profile=(name,w,way,shop)=>PROFILES.get(name)||(w>=9?[way?65:75,way?13:11]:w>=8||shop?[110,9]:w>=7?[240,7]:[420,6])
 const MOST=300 // cars at once
+// Quiet places get every car their streets ask for. Beyond the first 25, only half of them come, so that the busiest
+// parts of the city don't cost much more to draw than the rest.
+const crowd=want=>Math.min(MOST,want<25?want:25+(want-25)*.5)
 const turnBy=(a,b)=>Math.atan2(sin(b-a),cos(b-a))
 let seed=7;const rand9=()=>{seed=(seed*16807)%2147483647;return seed/2147483647} // rand() places things in the world, so it is left alone
 
@@ -297,7 +300,7 @@ function measure9(l,x,z){
 function balance(x,z,all){
  let want=0,far=unseen()
  for(let l of ready){if(l.measured!==scanned)measure9(l,x,z);want+=l.want=demand(l)*l.near/l.spacing}
- let share=Math.min(1,MOST/(want||1)),spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
+ let share=crowd(want)/(want||1),spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
  if(all){for(let l of ready){let n=l.want*share+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
  want*=share
  for(let o of [...vehicles])if(!o.seen&&hypot(o.x-x,o.z-z)>far+220)remove(o) // far down a long road
