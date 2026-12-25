@@ -169,5 +169,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(data.trees)data.trees=data.trees.filter(([x,z])=>!near(x,z))
  for(let [a,b,...t] of TREES){let q=HOTEL.at(a,b);if(mine(...q))(data.trees??=[]).push([...q,...t])}
  // small trees on the paving in front of the block at Kloof Street
- for(let [x,z,h] of [[2643,1259,5],[2650,1265,5.6],[2654.5,1272,4.8]])if(mine(x,z))(data.trees??=[]).push([x,z,-1,h,h*.8])})
+ for(let [x,z,h] of [[2658,1280,5],[2650,1265,5.6],[2654.5,1272,4.8]])if(mine(x,z))(data.trees??=[]).push([x,z,-1,h,h*.8])})
 }
