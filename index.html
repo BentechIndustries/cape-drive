@@ -175,6 +175,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/victoria-wharf.js"></script>
 <script src="city/foreshore.js"></script>
 <script src="city/landmarks.js"></script>
+<script src="city/tree-sites.js"></script>
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
@@ -232,7 +233,7 @@ if(e[0]<.3)continue
 c.save();c.translate(e[12],e[14])
 for(let j=0;j<10;j++){c.rotate(.63);c.fillStyle=['#336644','#45834c','#629c50'][j%3];c.beginPath();c.ellipse(1,0,1.35,.46,0,0,7);c.fill()}c.restore()}
 return layer}
-return {domElement:el,shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
+return {domElement:el,prepareSheet(){painted??=sheet()},shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
 painted??=sheet()
 let k=Math.min(23,Math.max(9,el.height/42))*[1,.56,1.48][view]/(1+intro*2+Math.abs(v)*.013)
 let {x,z}=walk?person:pos
@@ -657,7 +658,7 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.7)*.15+vn(p*8.3)*.08;}
 `
-// town map: R nearness of buildings, G distance from the shore, B streets
+// town map: R nearness of buildings, G distance from the shore, B planted ground
 const TM={x:-700,z:-2100,s:3600,n:3072},townCanvas=document.createElement('canvas');townCanvas.width=townCanvas.height=TM.n
 {
  let one=(color,blur,fn)=>{let c=document.createElement('canvas');c.width=c.height=TM.n;let g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,TM.n,TM.n);
@@ -797,6 +798,10 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.55,1.5,1.45),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
    slab*=1.-.25*max(smoothstep(.97,1.,fract(w.x/2.4)),smoothstep(.97,1.,fract(w.y/2.4)))*exp(-far*.03);
    vec3 yard=pick<.34?pave:pick<.62?slab:pick<.8?tar:mix(slab,lawn,.75);
+   // Unmapped yards can be paved procedurally. Leave soil around trunks.
+   float bed=smoothstep(.19,.72,tm.b+.12*(mid-.5));
+   vec3 soil=mix(vec3(.112,.069,.035),vec3(.205,.145,.073),fineN);
+   yard=mix(yard,mix(lawn*diffuse,soil,smoothstep(.69,1.,tm.b)),bed);
    float urban=smoothstep(.10,.30,tm.r+.07*(mid-.5));
    vec3 veld=mix(vec3(.115,.125,.052),vec3(.235,.205,.105),smoothstep(.35,.62,fbm(w*.022)));
    veld=mix(veld,vec3(.042,.062,.026),smoothstep(.5,.66,fbm(w*.13+4.))*.85);
@@ -1250,6 +1255,8 @@ function raise(item){ // one building, from its row in the table
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
+  // A dip between two corners can expose the underside of a long wall.
+  for(let n=Math.ceil(l/5),i=1;i<n;i++)loG=Math.min(loG,gnd(X+(u-X)*i/n,Z+(v-Z)*i/n))
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
@@ -1471,7 +1478,7 @@ function raise(item){ // one building, from its row in the table
   if(e&&e.l>20)for(let s of [-14,0,14])if(Math.abs(s)<e.l/2-2)for(let j=0;j<15;j++){let w=2.75-1.6*Math.tanh((j-5)*.5)-(j>11?(j-11)*.21:0);block(trim,e.x+s*e.nz+e.nx*.05,e.z-s*e.nx+e.nz*.05,top+.2+j*.235,.27,w*1.7,.48,e.nx,e.nz,C3(0xf3efe3),13)}}
  if(name&&door&&door.l>4&&name.length<30&&!mainFront)nameplate(name,door.x+door.nx*.09,y0+fh-.42,door.z+door.nz*.09,Math.min(door.l-.6,Math.max(3,name.length*.27)),door.nx,door.nz)
  // greenery along garden fronts
- for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
+ if(name!=='Westerford High School')for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
   let X=e.x+t*e.nz+e.nx*(1+rnd()*.8),Z=e.z-t*e.nx+e.nz*(1+rnd()*.8);if(e===door&&rnd()<.5)continue
   if(!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
 }
@@ -2175,21 +2182,50 @@ function coastTree(x,z,h,w){
  shape(domeLeaf,c,x,h*.68,z,w*1.05,h*.78,w*1.05,0,a)
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
 const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
-function broadleaf(x,z,h,w){
+// Cape Town street forms. Keep named palms, gums and coastal trees where
+// the references identify them. Elsewhere the species is an estimate.
+function streetTree(x,z,h,w){
  if(!fitsUnder(x,z,h,w*.45))return
- let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.55,h*1.15)
- shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
- let c=new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z))
- let big=h>8,main=big?.62:.9
- shape(canopy,c,x,h*(big?.82:.76),z,w*main,h*(big?.36:.6),w*main,0,k*20)
- for(let i=0,n=h<5.5?0:big?5:1;i<n;i++){let a=k*9+i*(big?1.257:2.2),q=big?.5+.12*hash(i,k):.5+.2*hash(i,k),r=big?.31:.3;shape(canopy,c,x+w*r*cos(a),h*(.6+.13*hash(k,i)),z+w*r*sin(a),w*q,h*.34,w*q,0,a*3)}}
+ if(z<0&&x<3000&&h<7)return coastTree(x,z,h,w)
+ broadleaf(x,z,h,w)}
+function broadleaf(x,z,h,w){
+ // London planes have a high open fork. Cape wild olives split lower with
+ // smaller, darker lobes and a wide crown.
+ let k=hash(z,x),angle=6.28*k,plane=h>9||h>6&&hash(x,z)>.52
+ let bark=plane?0xc6c2af:0x867465,t=clamp(.09+h*.029,.18,.72)
+ w=clamp(w,.48*h,(plane?1.03:1.27)*h)
+ let fork=h*(plane?.34:.23),fx=x+w*.04*cos(angle),fz=z+w*.04*sin(angle)
+ bough(gumTrunk,bark,x,-.22,z,fx,fork,fz,t)
+ furniture.push([x,z,x,z,t*.5,false])
+ let leaf=plane?canopy:domeLeaf,c=new T.Color().setHSL(plane?.22:.26,.13,.75+.16*hash(x,z))
+ for(let i=0;i<3;i++){
+  let a=angle+i*2.094+.26*hash(i,x),r=w*(.18+.1*hash(z,i))
+  let X=fx+r*cos(a),Z=fz+r*sin(a),Y=h*((plane?.62:.54)+.11*hash(i,z))
+  bough(gumTrunk,bark,fx,fork-t*.38,fz,X,Y,Z,t*(.46+.19*hash(x,i)))
+  shape(leaf,c,X,Y,Z,w*.62,h*(plane?.64:.55),w*.58,0,a)}
+ shape(leaf,c,fx,h*(plane?.82:.7),fz,w*.68,h*.48,w*.64,0,angle)}
 for(let [x,z,k,t] of yardPlants)shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 
 </script><script>CITY.loaded(49)
 const trunkCells=bucket(20)
-const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:broadleaf}
+// The photos are checked offline. Match physical positions, not array offsets,
+// so editing a square cannot transfer approval to an unrelated tree.
+function treeFilter(key){
+ let sites=new Set(CITY.treeSites[key])
+ return ([x,z])=>sites.has(Math.round(x*10)*131072+Math.round(z*10))}
+// Paint into the blue channel of the existing ground texture. This only
+// affects unmapped yard material, never real streets, paths or paving.
+function plantingBeds(g,x,z,scale,sites){
+ g.save();g.setTransform(scale,0,0,scale,-x*scale,-z*scale)
+ g.globalCompositeOperation='lighter';g.fillStyle='#0000ff'
+ for(let [u,v] of sites){g.beginPath();g.arc(u,v,1.75,0,2*PI);g.fill()}
+ g.restore()}
+const coreSite=treeFilter('core'),coreBeds=[]
+const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:streetTree}
 for(let k in plant)for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10)
- if(!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+ if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+plantingBeds(townCanvas.getContext('2d'),TM.x,TM.z,TM.n/TM.s,coreBeds)
+coreBeds.length=0
 // street lamps
 const openSpot=(x,z,d=1)=>!houseAt(x,z)&&!lotAt(x,z)&&![0,1,2,3].some(i=>houseAt(x+d*cos(i*PI/2),z+d*sin(i*PI/2)))
 R.forEach(([n,w,p],id)=>{
