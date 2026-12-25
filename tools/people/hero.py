@@ -5,7 +5,8 @@ from PIL import Image
 from build import Proxy, J, vnorm, base, WM, BN, D, OUT
 
 A,C,S='african','caucasian','asian'
-HERO=dict(g='male',race={A:.4,C:.35,S:.25},mus=.65,wt=.47,ht=.03,smile=.15)
+RACE={A:.4,C:.35,S:.25}
+HERO=dict(g='male',race=RACE,mus=.65,wt=.47,ht=.03,smile=.15,t={f'expression/units/{r}/eyebrows-{s}-{n}':k*w for r,w in RACE.items() for s in('left','right') for n,k in(('inner-up',-.5),('down',.22),('extern-up',.10))})
 
 # ---- skeleton: fewer bones than MakeHuman has, with one half way at shoulders, elbows and knees, so that they bend round
 SIDES='RL'
@@ -62,8 +63,8 @@ MIRROR=[AT[b[:-1]+{'R':'L','L':'R'}[b[-1]]] if b[-1] in 'RL' else i for i,b in e
 
 # ---- one picture for everything, 2048 texels wide. For each piece: its corner, its size, and the part of the source it shows
 SIZE=2048
-PLACE=dict(head=(0,0,1024,1924),cloth=(1024,0,1024,1024),hand=(1024,1024,540,519),fore=(1572,1024,250,260),nape=(1572,1290,250,103),shoe=(1024,1552,488,488),eye=(1830,1024,200,200),rib=(1830,1232,200,72),wrap=(1830,1312,200,100),twist=(1830,1420,64,128),glass=(1910,1420,120,60),lash=(1520,1552,256,128))
-SHOWS=dict(head=(1305,365,2043,1751),cloth=(0,0,2048,2048),hand=(1160,1638,1571,2033),fore=(1336,256,1548,476),nape=(581,57,984,223),shoe=(0,0,2048,2048),eye=(0,0,2048,2048),lash=(0,0,2048,2048))
+PLACE=dict(head=(0,0,1024,1924),cloth=(1024,0,1024,1024),hand=(1024,1024,540,519),fore=(1572,1024,250,260),mouth=(1572,1290,32,32),nape=(1520,1690,520,287),shoe=(1024,1552,488,488),eye=(1830,1024,200,200),rib=(1830,1232,200,72),wrap=(1830,1312,200,100),twist=(1830,1420,64,128),glass=(1910,1420,120,60),lash=(1520,1552,256,128))
+SHOWS=dict(head=(1305,365,2043,1751),cloth=(0,0,2048,2048),hand=(1160,1638,1571,2033),fore=(1336,256,1548,476),nape=(520,46,1040,333),mouth=(0,0,2048,2048),shoe=(0,0,2048,2048),eye=(0,0,2048,2048),lash=(0,0,2048,2048))
 def laid(uv,place):
     """texture points of a source to texels of the atlas"""
     X,Y,W,H=PLACE[place]; x0,y0,x1,y1=SHOWS[place]; return np.stack([X+(uv[:,0]*2048-x0)/(x1-x0)*W,Y+((1-uv[:,1])*2048-y0)/(y1-y0)*H],1)
@@ -80,7 +81,7 @@ def body():
     island=B.comp(FU,len(uv))[FU[:,0]]; of=lambda x,y:island==island[np.argmin(np.hypot(at[:,0]-x,at[:,1]-y))] # a piece of the picture, by a spot in it
     trunk=of(780,600)
     seen=~(suit.dele|shoe.dele)[F].all(1); arm=w[:,[AT[b+'L'] for b in ARM]].sum(1)>.5; arc,_=along_arm(V,j,'L'); A=np.linalg.norm(j['elbowL']-j['shoulderL']); arm=(arm&(arc>A+CUFF[0]-.012))[F].all(1)
-    for name,m in dict(head=of(1700,1050)&seen,nape=trunk&seen&(V[F][...,1].mean(1)>j['neck1'][1]-.1),hand=arm&of(1365,1835),fore=arm&trunk).items():
+    for name,m in dict(head=of(1700,1050)&seen,nape=trunk&seen&(np.interp(V[F][...,2].mean(1),[.02,.075],[.700,.662])-.027<V[F][...,1].mean(1))&(np.abs(V[F][...,0]).max(1)<.112),mouth=of(1720,1900)&(V[F][...,2].mean(1)>.134),hand=arm&of(1365,1835),fore=arm&trunk).items():
         P[name]=Part('skin',V,F[m],laid(uv,name),FU[m],w,n).trim()
         if name in('hand','fore'): P[name+'R']=P[name].mirrored()
     eye=Proxy(D+'/eyes/low-poly/low-poly'); P['eyes']=Part('eyes',eye.fit(v)*.1,eye.f,laid(eye.uv,'eye'),eye.fu,eye.weights(W0))
@@ -197,8 +198,8 @@ def shades(j):
         c=o.mean(0)+[0,0,.0016]; g=outline(k,-.0008); n=len(g); mid=(g+c)/2+[0,0,.0009]; v=np.concatenate([g,mid,[c]]); f=[[i,(i+1)%n,n+(i+1)%n,n+i] for i in range(n)]+[[n+i,n+(i+1)%n,2*n,2*n] for i in range(n)]
         lens=lambda p:np.stack([X+W*(.5+.45*np.clip((k*p[:,0]-.006)/.06,0,1)),Y+H*(.95-.9*np.clip((p[:,1]-e[1]+.024)/.048,0,1))],1); add(v,np.array(f)[:,::k],lens(v))
         side=o[np.argmax(k*o[:,0]*1+o[:,1]*.55)]; ear=j['ear'+('L' if k>0 else 'R')]
-        path=[side+[k*.001,0,-.001],side+[k*.0045,.0005,-.010],[ear[0]+k*.0035,ear[1]+.004,ear[2]+.045],[ear[0]+k*.0045,ear[1]+.003,ear[2]+.008],[ear[0]+k*.002,ear[1]-.012,ear[2]-.013],[ear[0]-k*.001,ear[1]-.030,ear[2]-.019]]
-        add(*tube(path,[(.0022,.0042),(.0017,.0042),(.0014,.0034),(.0014,.003),(.0014,.0034),(.0014,.003)],'glass',6 if 0 else 4))
+        path=[side+[k*.001,0,-.001],side+[k*.0045,.0005,-.010],*[[ear[0]+k*a,ear[1]+b,ear[2]+c] for a,b,c in((.0035,-.0035,.050),(.0042,-.0068,.018),(.0040,-.0098,.004),(.0025,-.0190,-.0065),(.0005,-.0330,-.0100))]]
+        add(*tube(path,[(.0022,.0042),(.0017,.0042),(.0014,.0034),(.0014,.0030),(.0014,.0030),(.0014,.0034),(.0014,.0030)],'glass',4))
     b=np.linspace(-1,1,7); add(*tube([[.0095*q,e[1]+.0075+.0022*(1-q*q),e[2]+far(.0095*q)+.0012*(1-q*q)] for q in b],(.0019,.0023),'glass',4))
     v=np.concatenate(V); f=np.concatenate(F); w=np.zeros((len(v),len(BONES)),np.float32); w[:,AT['head']]=1; return Part('shades',v,f,np.concatenate(U),f.copy(),w)
 
@@ -216,18 +217,18 @@ def hairline(p,j):
     front=np.interp(y,[-.012,.002,.012,.022,.032,.042,.052,.059,.064,.067],[.062,.067,.071,.077,.085,.093,.103,.117,.135,.17]) # from the sideburn up over the temple to the forehead
     under=np.interp(z,[-.05,-.02,-.004,.008,.016,.024,.034,.050,.056,.066],[-.047,-.044,-.036,-.022,-.004,.013,.019,.012,-.006,-.008]) # the neck, behind the ear, over it, and the sideburn
     line=step(-.0035,.0035,front-z)*step(-.004,.006,y-under); return line,line*(.30+.70*step(-.03,.045,y-.3*np.clip(z-.03,0,.03)))
-def twists(v,j,head):
+def twists(v,j,head,count=780):
     """short twists all over the top of the head: where each begins, where it points and how long it is"""
     V,F=head.v,head.f
     for _ in range(2): F,_,M,_=cloth.refine(F,F,len(V),len(V)); V=cloth.rounded(M@V,F,1)
     g=np.random.default_rng(11); p,n=samples(V,F,.0011); y=p[:,1]-j['eyeL'][1]; line,_=hairline(p,j); low=np.interp(p[:,2],[-.05,0,.05,.085],[.036,.040,.046,.050]); long=np.clip((y-low)/.030,0,1)
-    ok=(line>.85)&(y>low); p,n,y,long=p[ok],n[ok],y[ok],long[ok]; o=g.permutation(len(p)); p,n,y,long=p[o],n[o],y[o],long[o]
-    keep=[]; near=cloth.cKDTree(p); gone=np.zeros(len(p),bool); gap=.0056+.0016*long
-    for i in range(len(p)):
-        if gone[i]: continue
-        keep.append(i); gone[near.query_ball_point(p[i],gap[i])]=True
+    ok=(line>.85)&(y>low); p,n,y,long=p[ok],n[ok],y[ok],long[ok]
+    # evenly spread, closer together where they are short
+    share=1/(1+.45*long); keep=g.choice(len(p),count,False,share/share.sum()); q=p[keep]
+    for _ in range(12):
+        _,i=cloth.cKDTree(q).query(p); m=np.bincount(i,share,count); q=np.where(m[:,None]>0,np.stack([np.bincount(i,share*p[:,k],count) for k in range(3)],1)/np.maximum(m,1e-9)[:,None],q); _,keep=cloth.cKDTree(p).query(q); q=p[keep]
     p,n,long=p[keep],n[keep],long[keep]; front=step(.07,.12,p[:,2]); side=np.stack([np.sign(p[:,0])*.0*long,-.30*(1-step(.0,1,long))-.1*(1-front),.45*front-.12*(1-front)],1)
-    d=n+side+g.normal(size=p.shape)*.20; d/=np.linalg.norm(d,axis=1,keepdims=True); return p-n*.0015,d,n,(.0055+.0165*long**.8)*g.uniform(.82,1.12,len(p))
+    d=n+side+g.normal(size=p.shape)*.30; d/=np.linalg.norm(d,axis=1,keepdims=True); return p-n*.0015,d,n,(.0050+.0120*long**.8)*g.uniform(.72,1.25,len(p))
 
 # ---- the picture: colours in the light of the day, the folds, and what lies in the shade of something else
 def grain(shape,seed,size=1.):
@@ -243,27 +244,29 @@ def painted(v,j,P,folds):
     for n in('head','nape','hand','fore','jeans','top','shoes'): p=P[n]; s,h=cloth.picture(p.uv,p.fu,p.v,p.f,SIZE); space[h]=s[h]; s,_=cloth.picture(p.uv,p.fu,vnorm(p.v,p.f) if p.n is None else p.n,p.f,SIZE); way[h]=s[h]; hit|=h
     e=j['eyeL']; lum=lambda q:q@np.array([.3,.59,.11],np.float32)
     # ---- skin: the light and the dark scan mixed, and brought to the colour of the hands the player sees
-    face=[source(s,'head') for s in SKINS]; k=.36; hairy=nd.gaussian_filter(scalp(),4)[...,None]; dark=face[1]*(1-hairy)+np.median(face[1][900:1100,560:700].reshape(-1,3),0)*hairy
+    face=[source(s,'head') for s in SKINS]; k=.36; X,Y,W,H=PLACE['head']; p=space[at('head')]; ok=hit[at('head')]; y=p[...,1]-e[1]; x=np.abs(p[...,0]); z=p[...,2]
+    hairy=np.maximum(nd.binary_dilation(scalp()>.5,iterations=16),(z<.045)&(y>-.075)); hairy=nd.gaussian_filter((hairy&~((x>.070)&(z>.005)&(np.abs(y-.0)<.045))).astype(np.float32),9)[...,None]
+    bare=[f*(1-hairy)+np.median(f[1560:1640,800:900].reshape(-1,3),0)*(1+.035*grain((H,W),20+i,5)+.02*grain((H,W),30+i,.8))[...,None]*hairy for i,f in enumerate(face)]
     mixed=lambda li,dk:np.exp(np.log(li+.02)*(1-k)+np.log(dk+.02)*k)-.02
-    im=mixed(face[0],dark); X,Y,W,H=PLACE['head']; p=space[at('head')]; ok=hit[at('head')]; cheek=ok&(np.abs(p[...,0])>.025)&(np.abs(p[...,0])<.05)&(p[...,1]<e[1]-.02)&(p[...,1]>e[1]-.05)&(p[...,2]>.1)
+    im=mixed(*bare); cheek=ok&(np.abs(p[...,0])>.025)&(np.abs(p[...,0])<.05)&(p[...,1]<e[1]-.02)&(p[...,1]>e[1]-.05)&(p[...,2]>.1)
     scale=tone('skin')*1.03/np.median(im[cheek],0); im=im*scale
-    y=p[...,1]-e[1]; x=np.abs(p[...,0]); z=p[...,2]
     lips=step(.012,.05,(im[...,0]-im[...,1]*1.0)-np.median((im[...,0]-im[...,1])[cheek]))*(y<-.055)*(y>-.095)*(x<.034)*(z>.12); lips=nd.gaussian_filter(lips,2)[...,None]
     calm=lum(im)[...,None]*np.array([1.30,.93,.82],np.float32); im=im*(1-lips*.55)+calm*lips*.55 # less pink
-    red=np.exp(-(((x-.043)/.016)**2+((y+.030)/.014)**2))*(z>.08)+.8*np.exp(-((x/.014)**2+((y+.035)/.012)**2+((z-.168)/.012)**2))+.9*(x>.074)*(np.abs(y)<.05); im=im*(1+nd.gaussian_filter(red.astype(np.float32),6)[...,None]*np.array([.07,-.035,-.045],np.float32))
+    r,rim=cloth.edges(P['head'].f); r=P['head'].v[np.unique(r[rim])]; r=r[(np.abs(r[:,0])<.03)&(np.abs(r[:,1]-e[1]+.073)<.02)]; m=ok&(x<.032)&(np.abs(y+.073)<.02)&(z>.13); d=np.ones(im.shape[:2],np.float32); d[m]=cloth.cKDTree(r).query(p[m])[0]; im=im*(1-.72*step(.0038,.0006,d)[...,None]*np.array([.85,1,1],np.float32))
+    red=np.exp(-(((x-.043)/.016)**2+((y+.030)/.014)**2))*(z>.08)+.8*np.exp(-((x/.014)**2+((y+.035)/.012)**2+((z-.168)/.012)**2))+.45*(x>.074)*(np.abs(y)<.05); im=im*(1+nd.gaussian_filter(red.astype(np.float32),6)[...,None]*np.array([.07,-.035,-.045],np.float32))
     # a day's beard on the jaw, the chin and above the lip
     jaw=step(-.040,-.060,y)*step(.055,.040,np.abs(z-.13)*.9)*step(-.150,-.128,y); jaw=jaw*(1-step(-.050,-.062,y)*step(.030,.020,x)*step(-.094,-.086,y)*step(.10,.12,z))+.75*step(.036,.024,x)*step(-.0475,-.053,y)*step(-.0665,-.060,y)*(z>.12)
-    jaw=nd.gaussian_filter((jaw*(1-lips[...,0])).astype(np.float32),5); dots=step(-.2,1.6,grain(im.shape[:2],4,.8)); im=im*(1-jaw[...,None]*(.10+.20*dots[...,None])*np.array([1,.92,.84],np.float32))
+    jaw=nd.gaussian_filter((jaw*(1-lips[...,0])).astype(np.float32),5); dots=np.clip(.5+.42*grain(im.shape[:2],4,.45),0,1); im=im*(1-jaw[...,None]*(.13+.13*dots[...,None])*np.array([1,.94,.88],np.float32))
     # hair cut short at the sides, darker towards the twists
-    line,thick=hairline(p,j); thick=(thick*ok).astype(np.float32); bits=grain(im.shape[:2],5,.75)*.5+grain(im.shape[:2],6,2.2)*.35; cover=np.clip(thick*(1+.42*bits)-.03*(1-thick),0,1)[...,None]; im=np.exp(np.log(np.maximum(im,.01))*(1-cover)+np.log(tone('hair')*1.05)*cover)
+    line,thick=hairline(p,j); thick=(thick*ok).astype(np.float32); bits=grain(im.shape[:2],5,.5)*.5+grain(im.shape[:2],6,2.2)*.25; cover=np.clip(thick*(1+.26*bits),0,1)[...,None]; im=np.exp(np.log(np.maximum(im,.01))*(1-cover)+np.log(tone('hair')*(1.05-.4*step(.036,.050,y)[...,None]))*cover)
     # brows, taken from the cards of MakeHuman that float in front of the skin
     b=Proxy(D+'/eyebrows/eyebrow009/eyebrow009'); bv=b.fit(v)*.1; bi=np.asarray(Image.open(D+'/eyebrows/eyebrow009/eyebrow009.png').convert('RGBA')).astype(np.float32)[...,3]/255; S=[];U=[]
     for q,u in zip(b.f,b.fu):
         s,t=np.meshgrid(np.linspace(0,1,14),np.linspace(0,1,14)); w=np.stack([(1-s)*(1-t),s*(1-t),s*t,(1-s)*t],-1).reshape(-1,4); S.append(w@bv[q]); U.append(w@b.uv[u])
     S=np.concatenate(S); U=np.concatenate(U); m=ok&(np.abs(y-.018)<.03)&(z>.09)&(x<.075); d,i=cloth.cKDTree(S).query(p[m]); hs=bi.shape[0]; al=nd.map_coordinates(bi,[(1-U[i,1])*hs-.5,U[i,0]*hs-.5],order=1); br=np.zeros(im.shape[:2],np.float32); br[m]=al*step(.0065,.003,d); br=np.clip(nd.gaussian_filter(br,.8)*1.15,0,1)[...,None]*.93; im=im*(1-br)+tone('hair')*1.25*br
     put('head',im)
-    for n in('hand','fore','nape'):
-        q=mixed(*[source(s,n) for s in SKINS])*scale; put(n,q)
+    for n in('hand','fore','nape'): put(n,mixed(*[source(s,n) for s in SKINS])*scale)
+    put('mouth',np.array([.13,.045,.04],np.float32))
     # ---- the pullover: grey marl. Its own picture only gives the seams
     X,Y,W,H=PLACE['cloth']; c=a[at('cloth')]; src=source('clothes/male_casualsuit02/male_casualsuit02_diffuse.png','cloth'); ao=np.asarray(Image.open(D+'/clothes/male_casualsuit02/male_casualsuit02_ao.png').convert('L').resize((W,H),Image.LANCZOS)).astype(np.float32)/255
     _,top=cloth.picture(P['top'].uv,P['top'].fu,P['top'].v,P['top'].f,SIZE); _,low=cloth.picture(P['jeans'].uv,P['jeans'].fu,P['jeans'].v,P['jeans'].f,SIZE); top=top[at('cloth')]; low=low[at('cloth')]
@@ -280,18 +283,18 @@ def painted(v,j,P,folds):
     im=Image.open(D+'/eyes/materials/brown_eye.png').convert('RGB'); X,Y,W,H=PLACE['eye']; put('eye',np.asarray(im.resize((W,H),Image.LANCZOS)).astype(np.float32)/255*np.array([.93,.90,.88],np.float32))
     X,Y,W,H=PLACE['rib']; u=(np.arange(W)+.5)/W; rib=.5+.5*np.cos(u*2*np.pi*46); put('rib',(grey*1.0)[None,None]*(.80+.26*rib[None,:,None])*(1+.05*grain((H,W),12,.6))[...,None]); flat[at('rib')]=np.stack([np.tile(-.55*np.sin(u*2*np.pi*46),(H,1)),np.zeros((H,W)),np.ones((H,W))],-1)
     X,Y,W,H=PLACE['wrap']; r=(np.arange(H)+.5)/H; band=(r*3.0)%1; edge=step(0,.10,band)*step(1,.93,band); weave=.5+.5*np.cos(np.arange(W)*1.9)*np.cos(np.arange(H)*1.9)[:,None]; put('wrap',tone('wrap')*((.50+.50*edge)[:,None]*(.93+.09*weave)*(1+.05*grain((H,W),13,(1.5,.5))))[...,None]); flat[at('wrap')]=np.stack([np.zeros((H,W)),np.tile((.9*(step(.80,.98,band)-step(.14,0,band)))[:,None],(1,W)),np.ones((H,W))],-1)
-    X,Y,W,H=PLACE['twist']; vv,uu=np.mgrid[0:H,0:W]; lines=.5+.5*np.sin(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2+.6*grain((H,W),14,3)); put('twist',tone('hair')[None,None]*1.0*(.72+.55*lines+.10*grain((H,W),15,(2.,.6)))[...,None]); flat[at('twist')]=np.stack([-.55*np.cos(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2),-.3*np.cos(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2),np.ones((H,W))],-1)
+    X,Y,W,H=PLACE['twist']; vv,uu=np.mgrid[0:H,0:W]; lines=.5+.5*np.sin(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2+.6*grain((H,W),14,3)); put('twist',tone('hair')[None,None]*(.62+.40*lines+.10*grain((H,W),15,(2.,.6)))[...,None]); flat[at('twist')]=np.stack([-.40*np.cos(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2),-.22*np.cos(uu/W*2*np.pi*2+vv/H*2*np.pi*3.2),np.ones((H,W))],-1)
     X,Y,W,H=PLACE['glass']; t=np.linspace(0,1,H)[:,None,None]; put('glass',np.broadcast_to(np.array([.030,.032,.036],np.float32)*(1+1.2*t),(H,W,3)).copy()); 
     # ---- folds
     flat[folds[1]]=folds[0][folds[1]]; jn=np.asarray(Image.open(D+'/clothes/male_casualsuit02/male_casualsuit02_normal.png').convert('RGB').resize((PLACE['cloth'][2],PLACE['cloth'][3]),Image.LANCZOS)).astype(np.float32)/127.5-1; q=flat[at('cloth')]; q[near]=(jn*[.9,.9,1])[near]
     relief=lambda h,k:np.stack([-k*nd.sobel(h,1)/8,k*nd.sobel(h,0)/8,np.ones_like(h)],-1)
-    f=flat[at('head')]; f[:]=relief(nd.gaussian_filter(lum(a[at('head')]),.7)*(1-.8*cover[...,0]),3.2)+relief(cover[...,0]*(.5+.5*np.tanh(bits)),1.1)*[1,1,0]
+    f=flat[at('head')]; f[:]=relief(nd.gaussian_filter(lum(a[at('head')]),.7)*(1-.8*cover[...,0]),3.2)+relief(cover[...,0]*(.5+.5*np.tanh(bits)),.45)*[1,1,0]
     for n in('hand','fore'): flat[at(n)]=relief(nd.gaussian_filter(lum(a[at(n)]),.8),2.6)
     flat[at('shoe')]=relief(nd.gaussian_filter(np.where(white,soft,l*.8),.9),2.2)
     flat/=np.linalg.norm(flat,axis=-1,keepdims=True)
     # nothing bleeds in from outside the pieces
     solid=hit.copy()
-    for n in('eye','rib','wrap','twist','glass','lash'): solid[at(n)]=True
+    for n in('mouth','eye','rib','wrap','twist','glass','lash'): solid[at(n)]=True
     a=cloth.spread(a,solid); flat=cloth.spread(flat,solid); X,Y,W,H=PLACE['lash']; a[at('lash')]=tone('hair')*.7
     lash=np.asarray(Image.open(D+'/eyelashes/eyelashes01/eyelashes01.png').convert('RGBA').resize((W,H),Image.LANCZOS)).astype(np.float32)[...,3]/255; alpha=np.ones((SIZE,SIZE),np.float32); alpha[at('lash')]=lash
     return np.clip(a,0,1),flat,alpha
