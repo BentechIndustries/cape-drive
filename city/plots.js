@@ -14,6 +14,7 @@
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
 //  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots). face: 1 or -1 grows leaves on one side only, the side seen from the street.
 const cones={}
+CITY.wired=new Map() // every stretch of electric fence there is: index.html gives a shock to whoever touches one
 CITY.kit=(O,U)=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const along=Math.atan2(U[0],U[1]),toWorld=(a,b)=>[a*U[0]-b*U[1],a*U[1]+b*U[0]] // a direction in [d, o] as one in the world
@@ -109,6 +110,7 @@ function straight(a,b,n){let g=level(...a),e=level(...b);for(let i=1;i<n*2;i++)i
 // an electric fence: thin wires on black posts along the top of a wall. y is where it starts above the ground
 function wires(a,b,y,{rows=5,gap=.11,every=2.8,lean=0}={}){
  let L=span(a,b),n=Math.max(1,Math.round(L/every)),o=[(b[1]-a[1])/L*lean,-(b[0]-a[0])/L*lean],long=n>1&&straight(a,b,n)
+ {let [x,z]=at(a[0]+o[0]/2,a[1]+o[1]/2),[u,v]=at(b[0]+o[0]/2,b[1]+o[1]/2);CITY.wired.set([x,z,u,v,y].map(k=>k.toFixed(2)).join(),{x,z,u,v,x0:Math.min(x,u),x1:Math.max(x,u),z0:Math.min(z,v),z1:Math.max(z,v),low:y,high:y+rows*gap+.05,wide:Math.abs(lean)/2})}
  for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);if(lean)beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035);else block(store('trim',x,z),x,z,gnd(x,z)+y-.1,rows*gap+.14,.035,.035,...toWorld(0,1),C3(0x1d2022),13)
   if(i<n){let q=mix(a,b,(i+1)/n);if(!long||!i)for(let k=1;k<=rows;k++){let f=k/rows,e=long?b:q;strip([p[0]+o[0]*f,p[1]+o[1]*f],[e[0]+o[0]*f,e[1]+o[1]*f],y+k*gap-.009,y+k*gap+.009,.031,C3(0x8b9092),13)}
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate

@@ -5092,8 +5092,9 @@ function startClimb(hit){
  holdOn(carAt(person.x-hit[1]*hit[0],hero.y+1,person.z-hit[2]*hit[0],GRIP))
  hero.mode='climb';hero.pipe=hero.grip=null;hero.tired=true;hero.grounded=false;hero.run=0;hero.wall={nx:hit[1],nz:hit[2],d:hit[0]};hero.reach=0;hero.gone=0;hero.leap=false
  vy=clamp(4.6+hypot(vx,vz)*.17,Math.max(4.6,vy),5.9);vx=vz=0}
+// A roof or a bank that feet can stand on (see floorAt) is not a wall, however close it comes to the chest
 function wallAhead(dx,dz,far){
- let cut=slice(person.x,person.z,dx,dz,far),best=null
+ let cut=slice(person.x,person.z,dx,dz,far).filter(c=>Math.abs(c[3]-c[1])>1.5*Math.abs(c[2]-c[0])),best=null
  for(let h=.35;h<1.75;h+=.2){let q=firstAt(cut,hero.y+h);if(q&&q[0]<=far&&(!best||q[0]<best[0]))best=q}
  return best}
 // A wall to run along has to be there at the height of the hand that braces on it. Garden walls are for vaulting.
@@ -5156,10 +5157,48 @@ function recoverFooting(){
   walk=false;followYaw=travel=a;zoom=1;orbit=pitch=0
  }else restart()
 }
+// ---- electric fences: wires() in city/plots.js lists every stretch of them in CITY.wired. The body or a gripping hand
+// that touches one is hurt, loses its hold and is thrown off, back to the side it came from.
+const SHOCK={hurt:.3,push:4.4,lift:2.3,again:.9}
+let shockAt=-9
+function fenceTouched(){
+ let h=hero,{x,z}=person,m=h.mode==='move'?h.move:null
+ for(let o of CITY.wired.values()){
+  if(x<o.x0-2||x>o.x1+2||z<o.z0-2||z>o.z1+2)continue
+  let dx=o.u-o.x,dz=o.v-o.z,l=dx*dx+dz*dz
+  let near=(X,Z,lo,hi,r)=>{
+   let t=clamp(((X-o.x)*dx+(Z-o.z)*dz)/l,0,1),a=o.x+t*dx,b=o.z+t*dz,d=hypot(X-a,Z-b);if(d>r+o.wide)return null
+   let g=gnd(a,b),bottom=g+o.low,top=g+o.high;return hi<bottom||lo>top?null:{x:a,z:b,y:clamp((Math.max(lo,bottom)+Math.min(hi,top))/2,bottom,top)}}
+  let p=near(x,z,h.y,h.y+h.tall,.32);for(let {pin} of hands)if(!p&&pin)p=near(pin.x,pin.z,pin.y-.05,pin.y+.12,.16)
+  if(!p)continue
+  // back to the side the body came from
+  let X=m?m.from[0]:x-vx*.1,Z=m?m.from[2]:z-vz*.1,k=Math.sqrt(l),nx=dz/k,nz=-dx/k,side=(X-p.x)*nx+(Z-p.z)*nz
+  if(Math.abs(side)<.03)side=sin(yaw)*nx+cos(yaw)*nz
+  return{...p,nx:side<0?-nx:nx,nz:side<0?-nz:nz}}
+ return null}
+function shock(){
+ let h=hero;if(!CITY.wired?.size||h.clock<shockAt||mall?.on||CITY.combat?.state().out)return
+ let p=fenceTouched();if(!p)return
+ shockAt=h.clock+SHOCK.again;holdOn(null);endSlide();h.tuck=h.dodge=h.beam=null;h.run=0;letGo(SHOCK.again)
+ let off=(person.x-p.x)*p.nx+(person.z-p.z)*p.nz;if(off<.45)shift(person.x+p.nx*(.45-off),person.z+p.nz*(.45-off))
+ vx=p.nx*SHOCK.push;vz=p.nz*SHOCK.push;vy=SHOCK.lift;h.tall=TALL;h.jolt=2.5;jumpHands();settle()
+ CITY.combat?.hurt(SHOCK.hurt,'shock');zapSound();sparks.at=h.clock;sparks.o.position.set(p.x,p.y,p.z)}
+// a few bright needles that jump about for a fifth of a second
+const sparks={at:-9,o:null}
+{let v=[];for(let i=0;i<16;i++){let a=i*2.4,b=Math.acos(1-2*(i+.5)/16),l=.16+.22*hash(i,3),x=sin(b)*cos(a)*l,y=cos(b)*l,z=sin(b)*sin(a)*l;v.push(-z*.05,.008,x*.05,z*.05,-.008,-x*.05,x,y,z)}
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(v),3))
+ let o=sparks.o=new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color(0xbfe4ff).multiplyScalar(5),side:T.DoubleSide}));o.visible=o.frustumCulled=false;o.userData.solid=false;o.userData.still=true;S.add(o)}
+function drawSparks(){
+ let t=hero.clock-sparks.at,o=sparks.o;o.visible=t>=0&&t<.2;if(o.visible){o.rotation.set(Math.random()*6,Math.random()*6,0);o.scale.setScalar((.6+.8*Math.random())*(1-t*3))}}
+let zapNoise=null
+function zapSound(){ // a hard click, then a rattle at the pulse of the mains
+ let c=motorCtx;if(muted||paused||!c||c.state!=='running')return
+ if(!zapNoise){let n=Math.floor(c.sampleRate*.32),q=(zapNoise=c.createBuffer(1,n,c.sampleRate)).getChannelData(0);for(let i=0;i<n;i++){let t=i/c.sampleRate,on=(t*100)%1<.35?1:.12;q[i]=(Math.random()*2-1)*(t<.012?1:on*.7*Math.exp(-t*11))}}
+ let a=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();a.buffer=zapNoise;a.playbackRate.value=.92+.16*Math.random();f.type='highpass';f.frequency.value=1400;g.gain.value=.5;a.connect(f).connect(g).connect(c.destination);a.start()}
 function boundedStep(dt,up,down,jump){
  if(CITY.glide?.step(dt,up,down,jump))return // under a paraglider, city/paragliding.js
  if(offMap(person.x,person.z)){recoverFooting();return}
- onFoot(dt,up,down,jump);keepRide()
+ onFoot(dt,up,down,jump);keepRide();shock()
  if(offMap(person.x,person.z)){recoverFooting();return}
  if(hero.mode==='foot'&&hero.grounded&&!offMap(person.x,person.z,.65)){
   if(!safeFooting)safeFooting=new T.Vector3()
@@ -5624,6 +5663,7 @@ function wearBody(){
   fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);fRot[11].copy(legs[1].lies);fRot[14].copy(legs[0].lies)
   bones.forEach((b,i)=>{b.matrixWorld.makeRotationFromQuaternion(fRot[i]).setPosition(v.copy(q[BODY_AT[i]]).sub(o))})}}
 function drawHands(dt){
+ drawSparks()
  if(!folk.ready)return
  if(!body.parts)buildBody()
  let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
