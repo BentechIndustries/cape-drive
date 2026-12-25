@@ -2,7 +2,10 @@
 
 Run from repo root after rebuilding city tiles. Supply RGB Web Mercator tiles as
 17_X_Y.jpg (256 px). Only positions are published. No images or web requests
-are used by the game. Dependencies: numpy, Pillow, shapely >= 2, scipy.
+are used by the game. The areas of the island outside the city (ISLAND in
+tools/city.py) go by the canopy map alone, without photos:
+    tools/tree_sites.py --only victoria llandudno bakoven
+Dependencies: numpy, Pillow, shapely >= 2, scipy.
 """
 import argparse
 import json
@@ -120,7 +123,7 @@ def build(folder, only=()):
     reject(walls, 1.05)
     for tris in np.array_split(np.concatenate(ground), 5):
         reject(geo.polygons(tris), .65)
-    matched = aerial(folder, x, z)
+    matched = aerial(folder, x, z) if folder else np.ones(len(rows), bool)
     checked = {(a,b) for a,b,k in json.loads(Path('tools/beach_trees.json').read_text()) if k!='-'}
     # Street and aerial references for the seafront take priority over RGB,
     # which misses thin palm crowns. Never override the hard-surface check.
@@ -160,7 +163,9 @@ def build(folder, only=()):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('photos', type=Path)
+    parser.add_argument('photos', type=Path, nargs='?', help='without them every candidate off the hard surfaces stays; goes with --only')
     parser.add_argument('--only', nargs='+', default=[], help='districts to check again, such as port waterfront')
     args = parser.parse_args()
+    if not args.photos and not args.only:
+        parser.error('name the photos, or the districts that do without')
     build(args.photos, args.only)

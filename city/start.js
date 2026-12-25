@@ -45,6 +45,7 @@ const CITY={areas:[],land:null,
     left=row[i]=left+up-over+d;over=up
     let y=left/20-30,u=i-1-old
     if(u<0||u>=w||j>=n||j>=740&&!this.share[o]){land[o]=y;this.share[o]=255}else if(j<740&&y<land[o]){land[o]=y;this.share[o]=255}}}
+  for(let [k,y] of this.island.own){land[k]=y;this.share[k]=255} // beside the island's streets, within the reach of city/land.js
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
@@ -52,6 +53,11 @@ const CITY={areas:[],land:null,
   if(this.has(x,z))return true
   let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
+ // The areas of the island join the drivable land: one stretch of its edge goes round them.
+ growEdge(){
+  let line=this.island.edge,e=this.land.edge;if(!line)return e
+  let at=q=>{let best=0;e.forEach((p,i)=>{if(Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(e[best][0]-q[0],e[best][1]-q[1]))best=i});return best},a=at(line[0]),b=at(line[line.length-1])
+  e.splice(a,b-a+1,...line);return e},
  shareAt(x,z){let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14);return (this.share[j*this.width+i]||0)/255},
  // the same answer as has(), kept in a grid of 14 m cells for the ground height, which is asked for all the time
  quick(x,z){
