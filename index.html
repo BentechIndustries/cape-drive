@@ -1368,7 +1368,7 @@ function quad(s,q,n,col,uv,win,kind){
  for(let i=2;i<q.length;i++)s.i.push(k,k+i-1,k+i)}
 // What can be held on a facade: the window sills, which are only painted, and the drainpipes. raise() fills the list that
 // is set here while the walls are built, and onfoot draws both near the player and climbs them.
-// {pipe:true,x,z,nx,nz,y0,y1,off} or {pipe:false, a panel's own numbers}, in squares of HOLD metres.
+// {pipe:true,x,z,nx,nz,y0,y1,off} (free: it can be reached from any side, rope: drawn without clamps, drawn: something else draws it) or {pipe:false, a panel's own numbers}, in squares of HOLD metres.
 const HOLD=12
 let holds=null
 const holdSets=new Set(),holdSet=()=>({cells:new Map(),x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})
@@ -1551,7 +1551,7 @@ function raise(item){ // one building, from its row in the table
  // the last field is either 1, a building too far away to need balconies, or the first corner of the courtyard block this piece was cut from
  let [levels,area,p,name,dist,type,extra]=item,far=extra===1,twin=Array.isArray(extra)&&extra,known=item.front||{} // what street pictures show of it, see city/fronts.js
  if(type==='roof'&&!item.draw){canopyRoof(p,area);return}
- if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();if(holds)addHold({pipe:true,raw:true,x:(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,z:(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2,nx:0,nz:0,p});return} // modelled by hand
+ if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();if(holds&&!item.route)addHold({pipe:true,raw:true,x:(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,z:(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2,nx:0,nz:0,p});return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
  let sign=area2(p)>0?1:-1,[xx,zz]=twin||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
@@ -5148,9 +5148,10 @@ function fittings(x,z){
  let n=pipesMoved;for(let q of holdSets)n+=q.cells.size
  if(hypot(x-fitted.x,z-fitted.z)<5&&Math.abs(y-fitted.y)<6&&n===fitted.n&&walk===fitted.walk)return
  Object.assign(fitted,{x,z,y,n,walk});sillMesh.count=pipeMesh.count=clipMesh.count=0
- for(let o of holdsNear(x,z,FIT.pipe)){if(!o.pipe||o.raw)continue
+ for(let o of holdsNear(x,z,FIT.pipe)){if(!o.pipe||o.raw||o.drawn)continue
   let d=hypot(o.x-x,o.z-z);if(d>FIT.pipe)continue
   dull.copy(o.col).multiplyScalar(.78);let X=o.x+o.nx*o.off,Z=o.z+o.nz*o.off
+  if(o.rope){putBox(pipeMesh,X,(o.y0+o.y1)/2,Z,.024,o.y1-o.y0,.024,o.nx,o.nz,dull);continue}
   putBox(pipeMesh,X,(o.y0+o.y1)/2,Z,PIPE,o.y1-o.y0,PIPE,o.nx,o.nz,dull)
   if(o.link){ // flat over the roof below, to the pipe that goes on from there or down that wall by itself
    let {x:u,z:v,y:h,low}=o.link;putRod(X,h,Z,u,h,v);if(low!==null)putRod(u,h+.05,v,u,low,v)}
@@ -5302,7 +5303,7 @@ function hangBeam(b,side){
 function pipeAt(x,z,y,dx,dz,far=.8,side=.3){
  let best=null
  for(let o of holdsNear(x,z,3)){if(!o.pipe||o.raw||y+1.75<o.y0||y+1.2>o.y1)continue
-  let X=o.x+o.nx*o.off,Z=o.z+o.nz*o.off,u=X-x,v=Z-z,d=hypot(u,v);if(d>far||(x-o.x)*o.nx+(z-o.z)*o.nz<0||d>.2&&(u*dx+v*dz)/d<side)continue
+  let X=o.x+o.nx*o.off,Z=o.z+o.nz*o.off,u=X-x,v=Z-z,d=hypot(u,v);if(d>far||!o.free&&(x-o.x)*o.nx+(z-o.z)*o.nz<0||d>.2&&(u*dx+v*dz)/d<side)continue
   if(!best||d<best.d)best={o,d}}
  for(let b of lampsNear(x,z)){
   let u=b.x-x,v=b.z-z,d=hypot(u,v);if(d>far||y+1.75<b.g||y+1.2>b.y0||d>.2&&(u*dx+v*dz)/d<side||best&&best.d<d)continue
@@ -5501,6 +5502,16 @@ function roomNear(x,z,tall,far){
 // A fall hurts by the speed of the landing, so a glide or a slide down does not count as one. Given as the drop in
 // metres it is the same as: up to SAFE nothing, from DEADLY on it kills, and a roll takes the edge off.
 const SAFE=5,DEADLY=13,ROLLED=.62
+// Resting places on the way up something high: [x, y, z, a function to call the first time], y as hero.y. Whoever stood on one and then falls to their
+// death wakes up there, not at the foot. It is forgotten when they stand on the ground again.
+const rests=CITY.rests??=[]
+let rested=null
+function noteRest(){
+ if(!hero.grounded||mall?.on||CITY.combat?.state().out)return
+ let {x,z}=person;for(let q of rests)if(Math.abs(q[0]-x)<3&&Math.abs(q[2]-z)<3&&Math.abs(q[1]-hero.y)<.8){rested=q;let then=q[3];q[3]=null;then?.()}
+ if(rested&&hero.y-footing(x,z)<1.5)rested=null}
+function backToRest(q){ // called by city/combat.js while the picture is dark
+ person.set(q[0],q[1]-footing(q[0],q[2]),q[2]);arrive()}
 function fallHurt(speed,rolled){
  let drop=speed*speed/22.4*(rolled?ROLLED:1);if(drop>SAFE)CITY.combat?.hurt((drop-SAFE)/(DEADLY-SAFE),'fall')}
 function touchDown(floor){
@@ -5586,7 +5597,7 @@ function zapSound(){ // a hard click, then a rattle at the pulse of the mains
 function boundedStep(dt,up,down,jump){
  if(CITY.glide?.step(dt,up,down,jump))return // under a paraglider, city/paragliding.js
  if(offMap(person.x,person.z)){recoverFooting();return}
- onFoot(dt,up,down,jump);keepRide();shock()
+ onFoot(dt,up,down,jump);keepRide();shock();noteRest()
  if(offMap(person.x,person.z)){recoverFooting();return}
  if(hero.mode==='foot'&&hero.grounded&&!offMap(person.x,person.z,.65)){
   if(!safeFooting)safeFooting=new T.Vector3()
@@ -5733,7 +5744,8 @@ function onFoot(dt,up,down,jump){
      else if(lip&&(low?perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])){startClimb(hit);busy=true}}}}}
   if(!busy){
-   if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
+   if(press&&h.run&&(o=>o&&grabPipe(o))(pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5))){} // a pipe on the wall one runs along
+   else if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
    else if(press&&h.grounded&&!h.tuck&&stand){endSlide();h.tall=TALL;vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
    // running along a wall
    if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.shot&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
@@ -6190,7 +6202,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+h.tip*.13,w=h.back>.005&&h.away;cam.position.set(x+aside*cos(yaw)+(w?w.nx*h.back:0),eye,z-aside*sin(yaw)+(w?w.nz*h.back:0))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,goAlong,arrive,fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
+return{hero,movers,goAlong,arrive,backToRest,get rested(){return rested},fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
