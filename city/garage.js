@@ -88,6 +88,18 @@ function put(x,z,r,y){
  pos.set(x,0,z);a=turned(r);car.position.copy(pos);car.rotation.set(0,a,0);v=steer=steeringVelocity=sideways=slip=boost=0;gearNum=1
  setDown(y-gnd(x,z)>1?y:GROUNDED);ours.body.rotation.set(0,0,0);standCar(0)}
 
+// Something can't get past a car the player left in the road, so it goes elsewhere. q: one of `blocks`, or null for the car
+// they drive now. find: gives the place and the heading, or null if there is none, and is asked while the car itself is not in the way
+function shift(q,find){
+ if(q)lift(q)
+ let at=find();if(!at){if(q)edges(q,q.y);return}
+ let [x,z,r]=at,y=footing(x,z);if(!q){put(x,z,r+PI,y);onfoot.parkGolf();return}
+ let turn=q.golf?r+PI-q.r:r-q.r,M=new T.Matrix4().makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationY(turn)).multiply(new T.Matrix4().makeTranslation(-q.x,-q.y,-q.z))
+ q.x=x;q.z=z;q.r=turned(q.r+turn)
+ if(q.golf){q.y=y;for(let o of [aside,shade]){o.matrix.premultiply(M);o.matrixWorldNeedsUpdate=true}}
+ else{new T.Matrix4().fromArray(q.matrix).premultiply(M).toArray(q.matrix);q.s=++moves;onfoot.soften(q);if(q.kit){q.kit.matrix.fromArray(q.matrix);q.kit.matrixWorldNeedsUpdate=true}}
+ edges(q,y)}
+
 // ---------------------------------------------------------------- from one car to the next
 // The car the player has now stays where it is
 function park(){
@@ -232,7 +244,7 @@ function step(dt){
  if(press9)held(dt)
  best=press9?null:near();show()}
 const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
-return {say,press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
+return {say,press,release,step,away,shift,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
  moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){

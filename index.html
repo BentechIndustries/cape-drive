@@ -3873,7 +3873,7 @@ function showFleet(){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
-  let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(fade<.01)continue
+  let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(o.going!==undefined)fade*=clamp(o.going,0,1);if(fade<.01)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);fleetBall.radius=FLEET[o.kind].ball||3.2;let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
   if(o.open&&seen&&d<Math.max(mid,60)){CITY.doors.show(o,(l,q)=>put(l,q,fade));continue} // city/doors.js
   let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
@@ -5712,7 +5712,7 @@ function goTo(p,dx,dz,then,T){ // carries the player there in one swing, the han
  hero.move={kind:'swing',t:0,T:T||.16+hypot(p.x-x,p.y-y,p.z-z)*.15,from:[x,y,z],to:[p.x,p.y,p.z],dx,dz,rise:p.y-y,turn:true,then}}
 // Looking round while the hands hold on. The view turns freely as far as a neck does (NECK), then harder and harder.
 // Past LOOSE (sooner in a hang, where the raised arm is in the way) the hand on that side lets go, which gets it round to BEHIND. When both hands are needed it stops at SIDE.
-const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6
+const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6,LOOK=1.9 // LOOK: how far to either side somebody in a seat can look
 const heldOn=()=>hero.mode==='climb'?hero.pipe||hero.wall:hero.mode==='hang'||hero.mode==='perch'?hero.grip:null
 const angleOff=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
 const lookedOff=l=>angleOff(Math.atan2(l.nx,l.nz),yaw) // from straight at the wall, to the left above 0
@@ -6054,7 +6054,8 @@ function onFoot(dt,up,down,jump){
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
- if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
+ if(h.mode==='sit'){(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
+  if(h.mode==='sit'&&carrier&&!CITY.passenger?.entering){let o=carrier.o.r+PI,off=angleOff(o,yaw);if(Math.abs(off)>LOOK)yaw=o+Math.sign(off)*LOOK}}
  else if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   // what the hands hold comes into view
@@ -6427,6 +6428,7 @@ function poseBody(dt){
  // while the hands hold on the shoulders face the wall and come round only part of the way (body.twist, from the view)
  let grip=heldOn(),face=yaw
  if(grip){let o=lookedOff(grip),a=Math.abs(o),to=yaw-o+Math.sign(o)*(.25*a+.6*Math.max(0,a-NECK));body.twist=angleOff(yaw,to+angleOff(to,body.face)*(fresh?0:Math.exp(-dt*12)))}
+ else if(mode==='seat'&&carrier){let o=angleOff(carrier.o.r+PI,yaw);body.twist=-.65*o} // the shoulders turn a little way with the head, and the hips and legs stay in the seat
  else if(body.twist)body.twist=Math.abs(body.twist)<.004||fresh?0:body.twist*Math.exp(-dt*9)
  face=body.face=yaw+body.twist
  let R=across.set(cos(face),0,-sin(face)),F=ahead.set(-sin(face),0,-cos(face)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
@@ -6442,7 +6444,7 @@ function poseBody(dt){
  body.going+=turnTo(body.going,course)*(1-Math.exp(-dt*9))
  let off=turnTo(body.yaw,face+body.going*(.6-.4*low_));body.rest=Math.abs(turnTo(body.seen,yaw))>.3*dt?0:body.rest+dt;body.seen=yaw
  if(Math.abs(off)>.45-.3*low_||body.rest>.2&&Math.abs(off)>.06)body.turning=true;else if(Math.abs(off)<.03)body.turning=false
- if(fresh)body.yaw=face;else if(moving||mode!=='ground')body.yaw+=off*(1-Math.exp(-dt*12));else if(body.turning)body.yaw+=off*(1-Math.exp(-dt*7))
+ if(mode==='seat'&&carrier)body.yaw=carrier.o.r+PI;else if(fresh)body.yaw=face;else if(moving||mode!=='ground')body.yaw+=off*(1-Math.exp(-dt*12));else if(body.turning)body.yaw+=off*(1-Math.exp(-dt*7))
  off=turnTo(body.yaw,face);{let most=1.1-.85*low_;if(Math.abs(off)>most)body.yaw=face-Math.sign(off)*most}
  let step=body.turning&&!moving?clamp(Math.abs(off)*2,0,1):0
  // --- neck and hips. The eye is carried in front of the neck, further when looking down.
@@ -6459,6 +6461,10 @@ function poseBody(dt){
  body.lean+=(lean-body.lean)*(fresh?1:1-Math.exp(-dt*(mode==='tuck'||mode==='slide'?18:12)));lean=body.lean
  let hips=mix(neck,1,U,-long*cos(lean),F,-long*sin(lean))
  if(h.run&&h.wall)hips.x-=h.wall.nx*.08,hips.z-=h.wall.nz*.08
+ // The hips stay put in a seat wherever the eyes go. The neck keeps behind the eye, on the side away from where they look.
+ if(mode==='seat'&&carrier){
+  let r=carrier.o.r,back=.09+.23*down;hips.set(person.x-.05*sin(r),eye.y-.285-long,person.z-.05*cos(r))
+  neck.set(eye.x+back*sin(yaw),eye.y-.285,eye.z+back*cos(yaw)).sub(hips).setLength(long).add(hips)}
  // --- one goal for each foot: where the ankle is and how the shoe lies
  let L=mix(R,0),D=mix(R,0),by=body.yaw;L.set(cos(by),0,-sin(by));D.set(-sin(by),0,-cos(by));if(spin){L.copy(R);D.copy(F)}
  let sweep=moving?hv().set(-sin(yaw+body.going),0,-cos(yaw+body.going)):D,t=gait/2*back,G=running?GAIT.run:GAIT.walk,span=running?.82:.9,thigh=folk[BOTTOM].thigh,shin=folk[BOTTOM].shin
@@ -6492,7 +6498,7 @@ function poseBody(dt){
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
   if(mode==='glide'){at=mix(hips,1,F,.60,R,s*.12,U,-.34-.02*sin(now*1.7+n));faceTo(turn,mix(F,1,U,.35),mix(U,1,F,-.35));knee=mix(U,1,F,.4,R,s*.15)}
-  if(mode==='seat'){at=mix(hips,1,F,.46,R,s*.12);at.y=floor+ANKLE;turn.setFromAxisAngle(upVector,by+PI-s*.1);knee=mix(U,1,F,.8,R,s*.1)}
+  if(mode==='seat'){at=mix(hips,1,D,.46,L,s*.12);at.y=floor+ANKLE;turn.setFromAxisAngle(upVector,by+PI-s*.1);knee=mix(U,1,D,.8,L,s*.1)}
   if(mode==='slide'){
    let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.07:.065)+.006*sin(now*37+n)
    faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
@@ -6548,7 +6554,7 @@ function poseBody(dt){
  let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
  // a slide is not sat out square: the body lies a little on its left side, the right hip and shoulder forward and up
  let side=mode==='slide'||mode==='air'?h.lean:0
- let hipYaw=face+turnTo(face,body.yaw)*.6+.5*side,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R);if(side)H.addScaledVector(U,.42*side).normalize()
+ let hipYaw=mode==='seat'?by:face+turnTo(face,body.yaw)*.6+.5*side,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R);if(side)H.addScaledVector(U,.42*side).normalize()
  for(let k=0;k<3;k++)for(let n of [0,1]){
   let w=legs[n].aim?clamp(legs[n].aim.w??1,0,1):mode==='ground'?0:.5;if(!w)continue
   let hip=mix(hips,1,H,(n?1:-1)*half),d=mix(goals[n].at,1,hip,-1),l=d.length();if(l<=most)continue
@@ -6615,6 +6621,11 @@ function drawHands(dt){
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
   let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
   o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
+  // sitting, the hands lie on the thighs, unless they have something to do
+  o.lap=(o.lap||0)+((h.mode==='sit'&&!(o.blow<o.T+.25)&&!ward?1:0)-(o.lap||0))*(o.fresh?1:1-Math.exp(-dt*9))
+  if(o.lap>.01){
+   let j=o.i?3:6,hip=body.q[j],on=hv().subVectors(body.q[j+1],hip).normalize(),inward=hv().subVectors(body.q[9-j],hip).normalize(),turn=new T.Quaternion()
+   aimHand(turn,hv().copy(on).addScaledVector(inward,.22),hv().set(0,-1,0));o.free.lerp(hv().copy(hip).addScaledVector(on,.19).add(hv().set(0,.132,0)),o.lap);o.freeTurn.slerp(turn,o.lap);curl=curl.map((c,k)=>c+([.22,.32,.2][k]-c)*o.lap)}
   let k=1-Math.exp(-dt*(mark?.age===0?30:22))
   if(mark){
    let bend=0,{dx,dz}=mark,lip=mark.kind==='lip',ledge=mark.kind==='ledge'||lip,round=mark.kind==='pipe',at=hv(),turn=new T.Quaternion()
