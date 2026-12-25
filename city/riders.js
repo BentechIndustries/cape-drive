@@ -1,5 +1,6 @@
-// People in cars. Everyone at the wheel can be pulled out of a car that stands or crawls, and then fights. From the left
-// of a minibus the player gets hold of a passenger, and whichever way it starts, everybody in it comes out to fight.
+// People in cars. Everyone at the wheel can be pulled out of a car that stands or crawls, and then fights. That works only
+// at the driver's door, which is on the right. From the left of a minibus the player gets hold of a passenger, and
+// whichever way it starts, everybody in it comes out to fight.
 // city/combat.js does the fighting; this file gets people out of the car and, when it is over, back in.
 //
 // Seated people are part of the car's own mesh (fleetCar in index.html) and cost no draw call. run[3] of a car says who
@@ -34,6 +35,7 @@ function candidate(){
   if(o.kind==='bus'||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.response?.cars.includes(o))continue
   if(!o.matrix||Math.abs(hero.y-o.matrix[13])>1.2)continue
   let [left,on]=own(o,x,z),side=left<0?-1:1,W=FLEET[o.kind].half[0],off=Math.abs(left)-W,door=doorAt(o,side)
+  if(side>0&&!(slides(o,side)&&load(o).n))continue // the driver sits on the right, and comes out only there
   if(off<0||off>REACH||Math.abs(on-door)>(slides(o,side)?1.7:1.35))continue
   let [X,Z]=at(o,side*W*.5,door),dx=X-x,dz=Z-z,d=hypot(dx,dz)||1;if((dx*lx+dz*lz)/d<.35||d>near)continue
   near=d;found={o,side,d}}
@@ -70,7 +72,7 @@ function climbOut(st,passenger){
 function use(){
  let c=candidate();if(!c)return false
  let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
- let passenger=slides(o,side)&&n>0,h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
+ let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
  let b=fight.involve(h,true);b.act='hauled';b.wait=0;h.tossed=true
  // towards the back of the car, clear of the open door, or to the side where the player is not
