@@ -5,7 +5,7 @@
 // middle of the round court. It takes the place of the plain block when the square of the map arrives.
 ;(()=>{
 const NAME='Cavendish Square',at=CITY.cavendishAt,DOORS=CITY.cavendishDoors
-const PLASTER=0xd8ceb7,LOWER=0xbdb4a0,FOOT=0x6d695f,WHITE=0xf1f0eb,GREEN=0x2d6a4d,ROOF=0x55806f,DARK=0x2b2e30,GLASS=0x9db4b4,RED=0x84302b,STEEL=0x25282b
+const PLASTER=0xe0d5bd,LOWER=0xbdb4a0,FOOT=0x6d695f,WHITE=0xf1f0eb,GREEN=0x2d6a4d,ROOF=0x55806f,DARK=0x2b2e30,GLASS=0x9db4b4,RED=0x84302b,STEEL=0x25282b
 // Heights above the floor inside the doors on Dreyer Street
 const DECK=10.4,EAVE=20,SLOTS=3,STOREY=(EAVE-DECK)/SLOTS,WELL_FLOOR=13.6
 // the building, clockwise from the north-west, and what is above the first parking deck: the corner by the round ramp is lower
@@ -183,7 +183,7 @@ const EAST=52.6 // just short of the wall of Cavendish Connect
 // a glazed bridge at the height of the first floor, in black steel
 function bridge(s0,s1){
  let e0=37.4,e1=EAST+1,y=5.2,h=3.7;box('trim',e0,e1,s0,s1,y-.55,y,0x4b4e50);box('trim',e0,e1,s0-.2,s1+.2,y+h,y+h+.3,STEEL)
- for(let [s,k] of [[s0,-1],[s1,1]]){both('trim',[P(e0,s,y),P(e1,s,y),P(e1,s,y+h),P(e0,s,y+h)],[0,k],STEEL,19,[9,2,.05,.25]);for(let y2 of [y-.3,y+h])beam('trim',P(e0,s,y2),P(e1,s,y2),.3,STEEL)
+ for(let [s,k] of [[s0,-1],[s1,1]]){face('rail',[P(e0,s,y),P(e1,s,y),P(e1,s,y+h),P(e0,s,y+h)],[0,k],0x9db4b4,14);for(let i=1;i<9;i++)beam('trim',P(e0+(e1-e0)*i/9,s,y),P(e0+(e1-e0)*i/9,s,y+h),.07,STEEL);beam('trim',P(e0,s,y+1.1),P(e1,s,y+1.1),.07,STEEL);for(let y2 of [y-.3,y+h])beam('trim',P(e0,s,y2),P(e1,s,y2),.3,STEEL)
   for(let i=0;i<6;i++){let a=e0+(e1-e0)*i/6,b=e0+(e1-e0)*(i+1)/6;beam('trim',P(a,s+k*.1,i%2?y+h:y),P(b,s+k*.1,i%2?y:y+h),.1,STEEL)}}
  for(let e of [40.6,EAST-1.2])for(let s of [s0+.4,s1-.4]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y-.5),.3,STEEL);block_(e,s,.25)}}
 // the glass roof over the street: black frames with a low pitch
@@ -192,7 +192,8 @@ function cover(s0,s1){
  for(let i=0;i<=n;i++){let s=s0+(s1-s0)*i/n;for(let e of [e0+.5,e1-.5]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y),.24,STEEL);block_(e,s,.22);beam('trim',P(e,s,y-2),P(e+(e<m?1.7:-1.7),s,y+.25),.12,STEEL)}
   beam('trim',P(e0,s,y),P(m,s,tip),.2,STEEL,.32);beam('trim',P(e1,s,y),P(m,s,tip),.2,STEEL,.32);beam('trim',P(e0+.5,s,y),P(e1-.5,s,y),.12,STEEL)
   if(i===n)continue;let t=s0+(s1-s0)*(i+1)/n
-  for(let [a,k] of [[e0-.3,-1],[e1+.3,1]]){let q=[P(a,s,y-.08),P(a,t,y-.08),P(m,t,tip+.08),P(m,s,tip+.08)];glazed('trim',q,[k*.2,0,1],6,4,STEEL,.05);glazed('trim',q,[-k*.2,0,-1],6,4,STEEL,.05)}
+  for(let [a,k] of [[e0-.3,-1],[e1+.3,1]]){let q=(u,v)=>P(a+(m-a)*v,s+(t-s)*u,y+.06+(tip-y)*v);face('rail',[q(0,0),q(1,0),q(1,1),q(0,1)],[k*.2,0,1],0x9db4b4,14)
+   for(let j of [.25,.5,.75])beam('trim',q(j,0),q(j,1),.07,STEEL);for(let j of [0,.34,.67])beam('trim',q(0,j),q(1,j),.07,STEEL)}
   for(let e of [m-2.6,m+2.6]){let z=(s+t)/2;beam('trim',P(e,z-1.1,y-.9),P(e,z+1.1,y-.9),.09,0xfff6df);for(let d of [-.8,.8])beam('trim',P(e,z+d,y-.9),P(e,z+d,y+.5),.03,STEEL)}}
  for(let [e,y2] of [[e0,y],[e1,y],[m,tip]])beam('trim',P(e,s0,y2),P(e,s1,y2),.22,STEEL)}
 // market stalls of dark timber with an open front, goods on the counter and a lean-to roof
@@ -210,7 +211,11 @@ function umbrella(e,s,c){let g=ground(e,s),n=8;beam('trim',P(e,s,g),P(e,s,g+2.7)
 function street(){
  bridge(-30,-23);bridge(-70,-64);cover(-62,-32);cover(-21,1)
  // the way in from Vineyard Road: a white lattice across the street on black posts
- {let s=-85,y=6,e0=40.6,e1=EAST;for(let e of [e0+.3,e1-.3]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y+2.2),.35,STEEL);block_(e,s,.3)}both('trim',[P(e0,s,y),P(e1,s,y),P(e1,s,y+1.9),P(e0,s,y+1.9)],[0,-1],0xd9dcd9,19,[10,1,.12,0]);for(let h of [y,y+1.9])beam('trim',P(e0,s,h),P(e1,s,h),.24,STEEL);for(let i=0;i<8;i++){let a=e0+(e1-e0)*i/8,b=e0+(e1-e0)*(i+1)/8;for(let d of [-.14,.14])beam('trim',P(a,s+d,i%2?y+1.9:y),P(b,s+d,i%2?y:y+1.9),.1,WHITE)}}
+ {let s=-85,y=6,e0=40.6,e1=EAST;for(let e of [e0+.3,e1-.3]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y+2.2),.35,STEEL);block_(e,s,.3)}both('trim',[P(e0,s,y),P(e1,s,y),P(e1,s,y+1.9),P(e0,s,y+1.9)],[0,-1],0xe4e6e3);for(let h of [y,y+1.9])beam('trim',P(e0,s,h),P(e1,s,h),.24,STEEL);for(let i=0;i<8;i++){let a=e0+(e1-e0)*i/8,b=e0+(e1-e0)*(i+1)/8;for(let d of [-.14,.14])beam('trim',P(a,s+d,i%2?y+1.9:y),P(b,s+d,i%2?y:y+1.9),.1,0x98a1a3)}}
+ // paler bands across the dark paving, a zigzag from wall to wall
+ for(let s=-82;s<36;s+=9)for(let k of [0,1]){let n=6,a=k?52:39.6,b=k?39.6:52;for(let i=0;i<n;i++){let q=(t,w)=>{let e=a+(b-a)*t,v=s+k*4.5+4.5*t+w;return P(e,v,ground(e,v)+.025)};face('trim',[q(i/n,0),q((i+1)/n,0),q((i+1)/n,.55),q(i/n,.55)],[0,0,1],0xa79f8f)}}
+ // the boom where deliveries come in from Warwick Street
+ {let s=64,g=ground(41,s);beam('trim',P(40.6,s,g-.3),P(40.6,s,g+1.15),.28,0xe0b72e);for(let i=0;i<8;i++)beam('trim',P(40.6+i*.8,s,g+1),P(41.4+i*.8,s,g+1),.1,i%2?WHITE:0xb8352c);beam('trim',P(47,s,ground(47,s)-.3),P(47,s,g+.95),.12,0xe0b72e);blockLine([40.6,s],[47,s],.12)}
  // the market at the southern end
  {let s=6.4,e0=40.4,e1=EAST-1.6;for(let e of [e0,e1]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,4.9),.28,0x2b2724);block_(e,s,.25)}box('trim',e0-.3,e1+.3,s-.25,s+.25,3.7,4.9,0x2b2724);for(let k of [-1,1])sign('DREYER STREET MARKET',P((e0+e1)/2,s+k*.27,4.3),[0,k],7,.8)}
  for(let i=0;i<5;i++){let s=11+i*5.2;if(Math.abs(s-42)>4)stall(39.4,s,4.2,1,0x9c4a34)}for(let i=0;i<3;i++)stall(EAST-.6,10.5+i*5.4,4.2,-1,0x2d6f7a)
@@ -242,5 +247,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  for(let [e,s,h,w] of [[46,-80.5,9.5,6.5],[46,13,8,5.5],[46,25,8.5,6],[46,34.6,7.5,5]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])
  // the fig trees along Cavendish Street, where the city's tree map has them, unless they are there already
  for(let [e,s] of [[-98,-91],[-96,-69],[-93.5,-56],[-92,-45],[-90.6,-33],[-86.6,-6],[-83.4,9],[-81.6,21]]){let q=at(e,s).map(v=>Math.round(v*10)/10)
-  if(data.trees&&!data.trees.some(t=>hypot(t[0]-q[0],t[1]-q[1])<5))data.trees.push([...q,0,7+1.6*hash(e,s),5+1.2*hash(s,e)])}})
+  if(data.trees&&!data.trees.some(t=>hypot(t[0]-q[0],t[1]-q[1])<5))data.trees.push([...q,0,11.5+2*hash(e,s),9.5+2*hash(s,e)])}})
 })()
