@@ -412,11 +412,14 @@ const BOLLARDS=[[37.7,31.3],[39.4,30.2],[41.4,29],[41.5,26.9],[42.3,25],[44.1,23
 // The open end towards Warwick Street: tar for deliveries, and a pavement of bricks along the shops. Each row: s, the kerb in the
 // west, the one in the east and the walls behind it
 const PLAZA=[[24.2,0,51.9,52.2],[25.6,0,50.4,52.2],[27.6,0,47.7,55],[29.2,0,45.9,53.4],[31.9,0,45.2,50.9],[34.4,0,45.2,51.4],[37.5,0,45.6,52],[42,0,47,52.8],[47,0,48.3,53.7],[52,0,49.1,54.6],[56,0,49.7,55.3],[59.7,0,50.4,56],[61.5,39,50.9,56.3],[63,41,51.3,56.6],[66,44,52.2,57.1],[69,45.3,53.3,60],[71.6,45.9,54.8,64],[74,46.3,57,64]]
-const TAR=0x605f5d,MOUTH=[[57,74],[57.15,75],[57.7,76],[58.6,76.7],[59.6,77]] // the kerb in the east goes on in a bend to that of Warwick Street
+const MOUTH=[[57,74],[57.15,75],[57.7,76],[58.6,76.7],[59.6,77]] // the kerb in the east goes on in a bend to that of Warwick Street
+// The tar is that of the roads, laid with CITY.carve. It goes on for a bit under the red bricks in the west, and in the south it runs
+// out over the pavement of Warwick Street
+const WEST=PLAZA.map(([s,w])=>w?w-.8:westAt(s)+.05)
+const TARRED=[...PLAZA.slice(1).map(([t,,k],i)=>[[WEST[i],PLAZA[i][0]],[PLAZA[i][2],PLAZA[i][0]],[k,t],[WEST[i+1],t]]),...MOUTH.slice(1).map((q,i)=>[[45.5,MOUTH[i][1]],MOUTH[i],q,[45.5,q[1]]]),[[45.5,77],[59.6,77],[60,80.5],[45.7,80.5]],[[46.4,80.4],[60,80.4],[60,82],[46.3,88]]]
 function plaza(){
  let lay=(s,t,a,b,c,d,colour,type=8,h=.03)=>{let q=[[a,s],[b,s],[d,t],[c,t]];if(b-a<.01)q=[q[2],q[3],q[0]];else if(d-c<.01)q.pop();if(d-c>.01||b-a>.01)face('trim',q.map(([e,z])=>P(e,z,ground(e,z)+h)),[0,0,1],colour,type)}
- PLAZA.slice(1).forEach(([t,w1,k1,b1],i)=>{let [s,w0,k0,b0]=PLAZA[i],a=w0||westAt(s)+.05,c=w1||westAt(t)+.05
-  for(let j=0;j<3;j++)lay(s,t,a+(k0-a)*j/3,a+(k0-a)*(j+1)/3,c+(k1-c)*j/3,c+(k1-c)*(j+1)/3,TAR)
+ PLAZA.slice(1).forEach(([t,,k1,b1],i)=>{let [s,,k0,b0]=PLAZA[i]
   lay(s,t,k0,k0+.18,k1,k1+.18,0xb9b5aa,8,.05);let m0=Math.max(k0+.18,b0-2.7),m1=Math.max(k1+.18,b1-2.7);lay(s,t,k0+.18,m0,k1+.18,m1,0x88857d,20);lay(s,t,m0,b0,m1,b1,BRICK,20)})
  MOUTH.slice(1).forEach((b,i)=>{let a=MOUTH[i],k=([e,z])=>[e+.14,z-.12];face('trim',[a,b,k(b),k(a)].map(q=>P(...q,ground(...q)+.05)),[0,0,1],0xb9b5aa)})
  // the line where drivers stop, the two arms across, and the box beside them
@@ -437,14 +440,14 @@ function cloths(list){
  let g=new T.BufferGeometry(),o=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9}));g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));g.computeVertexNormals();o.castShadow=o.receiveShadow=true;hang(o)}
 function table(e,s){let g=ground(e,s);beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
 // red brick round the corners and along Cavendish Street, from the walls to the kerb, and the pavers of Dreyer Street out to the
-// strip of brick along Vineyard Road. At the other end its tar runs out to Warwick Street
+// strip of brick along Vineyard Road
 function paving(){
- for(let [ring,n,colour=BRICK,gap=.35,type=20] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[46.3,74],...MOUTH,[60,82],[46.3,88],[46,86],[46.5,80]],1.1,TAR,-.1,8],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
+ for(let [ring,n,colour=BRICK,gap=.35] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
   let lo=k=>Math.floor(Math.min(...ring.map(p=>p[k]))),hi=k=>Math.max(...ring.map(p=>p[k])),clear=(e,s)=>roadAt(...at(e,s))[0]>gap
-  let ok=q=>(CITY.in(...q,[ring])||CITY.in(...q,[BODY]))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
+  let under=(e,s)=>CITY.in(e,s,[BODY])&&[[.3,0],[-.3,0],[0,.3],[0,-.3]].some(([a,b])=>CITY.in(e+a,s+b,[ring])),ok=q=>(CITY.in(...q,[ring])||under(...q))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
    let c=[[e,s],[e+n,s],[e+n,s+n],[e,s+n]],cut=[];if(c.every(q=>CITY.in(...q,[BODY])))return
    c.forEach((a,i)=>{let b=c[(i+1)%4],A=ok(a),B=ok(b);if(A)cut.push(a);if(A!==B){let [p,q]=A?[a,b]:[b,a];for(let k=0;k<7;k++){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(ok(m))p=m;else q=m}cut.push(p)}})
-   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,type)}
+   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,20)}
   for(let e=lo(0);e<hi(0);e+=n)for(let s=lo(1);s<hi(1);s+=n)lay(e,s)}}
 // the old fig trees along Cavendish Street: thick pale trunks that part low down, with no limb low over the road. Their crowns are among the trees of the map
 const FIGS=[[-98,-91],[-96,-72.5],[-93.1,-52],[-91.6,-42],[-90.3,-33],[-85.6,-4],[-82.6,12.5],[-66.5,71]]
@@ -495,6 +498,15 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let mine=r=>{let [e,s]=back(r[0],r[1]);return e>36&&e<(s>45?57:53)&&s>-97&&s<77||CITY.in(e,s,[BODY])||s>84-.27*(e-28)-1&&s<84-.27*(e-28)+4.5&&e>-46&&e<30||DOORS.some(d=>hypot(d.e+d.ne*3-e,d.s+d.ns*3-s)<d.w/2+1.5)}
  for(let k of ['lamps','trees','things','signs','cars'])if(data[k])data[k]=data[k].filter(r=>!mine(r))
  Y=base();carry();(data.cars??=[]).push(...parkedCars())
+ CITY.carve(data.ground,[i*500,j*500,i*500+500,j*500+500],TARRED.map(p=>[0,p.map(q=>at(...q))]))
+ // the kerb of Warwick Street is open where that tar meets it, nobody parks there, and the lamp steps back onto the pavement. mid: a
+ // point between two of the map
+ let open=q=>CITY.in(...back(...q),[[[46.4,79],[59.5,74],[60,81],[46.4,86]]])
+ data.curbs=(data.curbs||[]).flatMap(c=>{let runs=[[]],put=q=>{let r=runs.at(-1);if(open(q)){if(r.length)runs.push([]);return}if(r.length>1&&r.at(-1).mid)r.pop();r.push(q)}
+  c.forEach((q,k)=>{if(k){let p=c[k-1],n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/.3),some=Array.from({length:n-1},(_,m)=>Object.assign(p.map((v,o)=>v+(q[o]-v)*(m+1)/n),{mid:true}));if(some.some(open))some.forEach(put)}put(q)})
+  return runs.filter(r=>r.length>1)})
+ for(let r of data.lamps||[])if(open(r))[r[0],r[1]]=at(60.4,75.8)
+ data.cars=data.cars.filter(r=>{let [e,s]=back(r[0],r[1]);return !(e>44.2&&e<62&&s>74&&s<86)})
  for(let [e,s,h,w] of [[40.2,-94.8,9,3.6],[43.6,-90.6,8,3.2],[49,-94.7,9.4,3.7],[53,-92.6,9.8,4],[43.2,-81.6,7.2,3.4],[43.2,-74.6,7,3.2],[49.6,-74.8,7.2,3.4]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])
  // the fig trees along Cavendish Street, where the city's tree map has them
  if(data.trees)data.trees=data.trees.filter(t=>{let [e,s]=back(t[0],t[1]);return !(beside(t)&&e<-60)})
