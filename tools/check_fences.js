@@ -25,7 +25,7 @@ const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road l
 const LINES=[['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 
 // and single spots where an end is right: [x, z, radius, why]
-const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in']]
+const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[6858,7118,6,'the same beside the oval opposite the Vineyard Hotel']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){
