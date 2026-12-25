@@ -29,12 +29,12 @@ const HANG=1.45,R_=7.2,CELLS=22,WIDE=.76
 const rib=i=>{ // the outline of one rib: along the top to the back edge, and along the underside
  let t=(i/CELLS*2-1)*WIDE,k=t/WIDE,chord=2.65*Math.sqrt(1-.78*k*k),at=(f,h)=>[(R_+h)*sin(t),HANG+6.5-R_+(R_+h)*cos(t),-.95+.35*k*k+f*chord]
  return {top:[[0,.02],[.05,.12],[.2,.17],[.45,.14],[.75,.07],[1,0]].map(([f,h])=>at(f,h*chord)),under:[[0,.02],[.06,-.03],[.4,-.03],[1,0]].map(([f,h])=>at(f,h*chord))}}
-function wing(o,lineWidth){
+function wing(o,lineWidth,tie=[.23,HANG,0]){
  for(let i=0;i<CELLS;i++){
   let a=rib(i),b=rib(i+1),k=Math.abs(i+.5-CELLS/2)/(CELLS/2),c=k>.82?.42:k>.5&&k<.62?.5:1
   for(let j=0;j<5;j++)quad(o,j===0?[.16,.16,.16]:[c,c,c],a.top[j],b.top[j],b.top[j+1],a.top[j+1])
   for(let j=0;j<3;j++)quad(o,j===0?[.1,.1,.1]:[c*.86,c*.86,c*.86],a.under[j+1],b.under[j+1],b.under[j],a.under[j])}
- for(let i=1;i<CELLS;i+=lineWidth>.01?3:2){let r=rib(i),s=i<CELLS/2?-.23:.23;for(let j of [1,2,3])strand(o,[.3,.3,.3],[s,HANG,.02*j],r.under[j],lineWidth)}
+ for(let i=1;i<CELLS;i+=lineWidth>.01?3:2){let r=rib(i),s=i<CELLS/2?-tie[0]:tie[0];for(let j of [1,2,3])strand(o,[.3,.3,.3],[s,tie[1],tie[2]+.02*j],r.under[j],lineWidth)}
  return o}
 function pilot(o){
  let suit=[.35,.35,.38],dark=[.09,.09,.1],skin=[.5,.32,.22]
@@ -88,11 +88,12 @@ function beyond(x,z){
  return best}
 
 // ---------------------------------------------------------------- flying
-let kit=null,air=null,fold=0,far=false,note='',noteT=0,wasE=0
-const mine=new T.Mesh(built(wing(shape(),.006)),cloth.clone()),rider=new T.Mesh(built(pilot(shape())),cloth)
+let kit=null,air=null,gone=null,falling=false,loosen=0,fold=0,far=false,note='',noteT=0,wasE=0
+// The player's own lines meet higher up and further forward, at the top of the two risers beside the head
+const EYE=1.68,TIE=[.24,EYE+.30,-.20],mine=new T.Mesh(built(wing(shape(),.004,TIE)),cloth.clone())
 mine.material.color.set(0xff7a35)
-for(let m of [mine,rider]){m.visible=false;m.frustumCulled=false;m.rotation.order='YXZ';m.userData.still=true;m.userData.solid=false;m.userData.moves=true;S.add(m)}
-mine.castShadow=true
+const inScene=m=>{m.visible=false;m.frustumCulled=false;m.rotation.order='YXZ';m.userData.still=true;m.userData.solid=false;m.userData.moves=true;S.add(m);return m}
+inScene(mine).castShadow=true
 const say=t=>{note=t;noteT=6}
 function drop(){ // out of the air, one way or another
  if(air){vx=0;vz=0}
@@ -100,6 +101,31 @@ function drop(){ // out of the air, one way or another
 function takeOff(heading,speed){
  air={heading,speed:Math.max(speed,LIFTOFF),bank:0,vy:.6,t:0,lift:0,wait:0,brake:0}
  hero.y+=.1;hero.grounded=false;hero.wall=hero.move=null;hero.tuck=hero.dodge=null;hero.slide=0;hero.skid=false;hero.run=0;kit.up=1}
+// Let go in the air: the player falls from there as from anywhere else, and the empty wing blows away.
+function letGo(){
+ let h=air,to=[vx,vz]
+ gone={at:mine.position.clone(),turn:mine.rotation.clone(),v:new V3(vx,h.vy+1.5,vz),t:0,side:h.bank<0?-1:1}
+ drop();falling=true;loosen=1;[vx,vz]=to;vy=h.vy
+ hero.top=hero.took=hero.y;hero.air=0;hero.grounded=hero.leap=false;hero.cool=.3}
+function fall(dt){
+ vy=Math.max(vy,-55) // the air holds a falling body back
+ if(!walk||hero.grounded||hero.mode!=='foot'){falling=false;return false}
+ if(onfoot.inBounds(person.x,person.z))return false // onFoot() in index.html does the rest
+ // over the sea or past the edge of the map there is nothing to land on
+ vy-=11.2*dt;hero.air+=dt;hero.clock+=dt;person.x+=vx*dt;person.z+=vz*dt;hero.y+=vy*dt
+ let floor=footing(person.x,person.z)
+ if(hero.y<=floor){hero.y=floor;falling=false;onfoot.settle();lost(floor)}else onfoot.settle()
+ return true}
+function lost(floor){say(floor<-.6?'You came down in the sea. Back to the launch':'You came down past the edge of the map. Back to the launch');vx=vy=vz=0;person.set(home.x,0,home.z);onfoot.clearCheckpoint();hero.x=NaN;fold=0}
+function blowAway(dt){
+ let g=gone,k=1-Math.exp(-dt*.5);g.t+=dt
+ let floor=footing(g.at.x,g.at.z),down=g.at.y+EYE<floor+.4
+ if(!down){g.v.x+=(WIND.x*1.3-g.v.x)*k;g.v.z+=(WIND.z*1.3-g.v.z)*k;g.v.y+=(-3.2-g.v.y)*k;g.at.addScaledVector(g.v,dt)
+  g.turn.y+=g.side*.5*dt;g.turn.x=.5*sin(g.t*1.1);g.turn.z+=g.side*(.35+.3*sin(g.t*1.7))*dt}
+ else g.flat=(g.flat||0)+dt // it settles on the ground and is gone a little later
+ let s=1-.35*ease(g.t/3),flat=1-.93*ease((g.flat||0)/1.2)
+ mine.position.copy(g.at);mine.rotation.copy(g.turn);mine.scale.set(s,flat,1);mine.visible=true
+ if(g.t>60||g.flat>12)gone=null}
 function land(floor,ground){
  let hard=Math.max(0,-air.vy)+ground*.25,k=Math.min(1,4.2/(ground||1)),h=air.heading
  hero.y=hero.top=hero.took=floor;hero.grounded=true;hero.mode='foot';hero.air=0;hero.roll=0;hero.dip=clamp(hard*.07,.1,.5)
@@ -108,6 +134,7 @@ function land(floor,ground){
  let on=CITY.landing(person.x,person.z)||hypot(FIELDS[1].x-person.x,FIELDS[1].z-person.z)<45;say(on?'A clean landing on the field':'Landed')}
 // Returns true while the wing carries the player, and nothing else should move them.
 function step(dt,up,down,brake){
+ if(falling&&fall(dt))return true
  if(!kit)return false
  if(!walk||person.x!==hero.x||person.z!==hero.z){drop();return false} // taken elsewhere by the map
  kit.up=Math.min(1,kit.up+dt/1.4)
@@ -139,20 +166,20 @@ function step(dt,up,down,brake){
  person.x=x+vx*dt;person.z=z+vz*dt
  let y=hero.y+h.vy*dt,floor=onfoot.floor(person.x,person.z,Math.max(hero.y,y)+.4)
  if(y<=floor&&h.t<2.6&&floor-hero.y<.5)y=floor
- hero.y=y;hero.top=y;hero.clock+=dt;hero.grounded=false;hero.air=1;hero.roll=h.bank*.55;hero.pace=ground;running=false;stride*=Math.exp(-dt*6)
+ hero.y=y;hero.top=y;hero.clock+=dt;hero.grounded=false;hero.air=1;hero.roll=h.bank*.55;hero.pace=ground;for(let k of ['eye','dip','duck','tilt','jolt'])hero[k]*=Math.exp(-dt*6);running=false;stride*=Math.exp(-dt*6)
  if(y<=floor&&h.t>=2.6){
   land(floor,ground);onfoot.settle()
-  if(floor<-.6||!onfoot.inBounds(person.x,person.z)){let wet=floor<-.6;say(wet?'You came down in the sea. Back to the launch':'You came down past the edge of the map. Back to the launch');person.set(home.x,0,home.z);onfoot.clearCheckpoint();hero.x=NaN;fold=0}
+  if(floor<-.6||!onfoot.inBounds(person.x,person.z))lost(floor)
   return true}
  onfoot.settle();return true}
 let home={x:SITES[0].x,z:SITES[0].z}
-// E: take the wing out at a launch, or pack it up again
+// E: take the wing out at a launch or pack it up again, and let go of it in the air
 function key(){
  if(!walk||mall?.on)return false
- if(air)return true
+ if(air){letGo();return true}
  if(kit){kit=null;fold=.8;return true}
  let s=near(person.x,person.z);if(!s||canEnter()||hero.mode!=='foot')return false
- home={x:person.x,z:person.z};kit={up:0,head:yaw,run:0};fold=0;return true}
+ home={x:person.x,z:person.z};kit={up:0,head:yaw,run:0};fold=0;gone=null;return true}
 
 // ---------------------------------------------------------------- the sound of the wind, filtered noise
 let hiss=null,tone=null
@@ -162,8 +189,8 @@ function whistle(){
   let n=motorCtx.sampleRate*2,b=motorCtx.createBuffer(1,n,motorCtx.sampleRate),d=b.getChannelData(0),s=motorCtx.createBufferSource();for(let i=0;i<n;i++)d[i]=Math.random()*2-1
   s.buffer=b;s.loop=true;tone=motorCtx.createBiquadFilter();tone.type='bandpass';tone.Q.value=.6;hiss=motorCtx.createGain();hiss.gain.value=0;s.connect(tone).connect(hiss).connect(motorCtx.destination);s.start()}
  // it is set again in every frame and dies away by itself when the frames stop, as in a pause
- let now=motorCtx.currentTime,level=air&&!muted?.05*(air.speed/TRIM)**2*ambient9.value/60:0
- tone.frequency.setTargetAtTime(260+(air?.speed||0)*42,now,.2);hiss.gain.cancelScheduledValues(now);hiss.gain.setTargetAtTime(level,now,.15);hiss.gain.setTargetAtTime(0,now+.35,.1)}
+ let now=motorCtx.currentTime,speed=air?air.speed:falling?hypot(vx,vy,vz):0,level=muted?0:.05*Math.min(5,(speed/TRIM)**2)*ambient9.value/60
+ tone.frequency.setTargetAtTime(260+Math.min(speed,30)*42,now,.2);hiss.gain.cancelScheduledValues(now);hiss.gain.setTargetAtTime(level,now,.15);hiss.gain.setTargetAtTime(0,now+.35,.1)}
 
 // ---------------------------------------------------------------- other pilots, by day
 // `soar` goes to and fro along a slope in a long figure of eight. `down` flies from a launch to a landing field and
@@ -195,27 +222,85 @@ const tints=others.map(o=>new T.Color(o.tint))
 
 // ---------------------------------------------------------------- every frame
 function frame(dt,x,z){
- noteT-=dt;fold=Math.max(0,fold-dt);if(!walk&&kit)drop()
+ noteT-=dt;fold=Math.max(0,fold-dt);loosen=Math.max(0,loosen-dt*4);if(!walk&&kit)drop()
  whistle();flyOthers(dt,x,z)
+ if(gone&&!kit){blowAway(dt);return}
  let up=kit?kit.up:clamp(fold/1.6,0,1);mine.visible=walk&&up>0
- if(!mine.visible){rider.visible=false;return}
+ if(!mine.visible)return
  let head=air?air.heading:kit?kit.head:mine.rotation.y,e=up*up*(3-2*up)
  // it comes up from the ground behind the pilot, and goes back there after landing
- mine.position.set(person.x,hero.y,person.z);mine.rotation.set((1-e)*1.45+(air?(air.brake-.2)*.07:0),head,air?air.bank:.03*sin(hero.clock*1.3));mine.scale.set(.45+.55*e,.55+.45*e,1)
- rider.visible=far&&!!air;rider.position.copy(mine.position);rider.rotation.copy(mine.rotation)}
+ mine.rotation.set((1-e)*1.45+(air?(air.brake-.2)*.07:0),head,air?air.bank:.03*sin(hero.clock*1.3));mine.scale.set(.45+.55*e,.55+.45*e,1)
+ // in the air everything swings about the eye, before that about the chest
+ let pivot=air?EYE:1.2;mine.position.set(0,-pivot,0).applyQuaternion(mine.quaternion);mine.position.x+=person.x;mine.position.y+=hero.y+pivot;mine.position.z+=person.z}
+
+// ---------------------------------------------------------------- the player in the harness
+// This is the body of the first person view, drawn the same way in both views. From behind it also gets the head of
+// the driver in the car. The straps, brake lines and handles are rods, laid again in every frame.
+const gear=cloth.clone();gear.onBeforeCompile=onfoot.arms[0].hand.material.onBeforeCompile // whole when close to the eye
+const RODS=26,rods=inScene(new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7),new T.MeshLambertMaterial({emissive:0x1c1c1c}),RODS));rods.material.onBeforeCompile=gear.onBeforeCompile
+rods.setColorAt(0,new T.Color(1,1,1))
+const seat=inScene(new T.Mesh((()=>{ // the shell behind the back and under the thighs; its origin is at the hips
+ let o=shape(),dark=[.07,.075,.085],trim=[.62,.17,.05],bow=(x0,line,c,t)=>{ // a padded strip bent across: x half the width, line of [y,z]
+  for(let i=1;i<line.length;i++)for(let k=0;k<8;k++){let at=(i,k,d)=>{let u=k/4-1,[y,z,w,ny,nz]=line[i],e=d+.05*u*u;return [x0+u*w,y+ny*e,z+nz*e]}
+   quad(o,k===0||k===7?trim:c,at(i-1,k,0),at(i-1,k+1,0),at(i,k+1,0),at(i,k,0));quad(o,dark,at(i-1,k+1,-t),at(i-1,k,-t),at(i,k,-t),at(i,k+1,-t))}}
+ bow(0,[[-.125,-.44,.21,1,0],[-.15,-.25,.23,1,0],[-.15,-.05,.24,1,0],[-.12,.10,.24,.8,-.6],[.02,.20,.24,.2,-1],[.22,.29,.23,.2,-1],[.42,.36,.19,.2,-1],[.50,.38,.14,.2,-1]],dark,.07)
+ return built(o)})(),gear))
+const skull=inScene(new T.Group());skull.add(head.clone());skull.children[0].position.set(0,0,0);skull.children[0].rotation.set(0,0,0)
+{let neck=new T.Mesh(new T.CapsuleGeometry(.052,.12,4,14),new T.MeshLambertMaterial({color:HERO.skin}));neck.position.set(0,-.05,.015);neck.rotation.x=.12;skull.add(neck);skull.traverse(m=>{m.frustumCulled=false;m.userData.still=true;m.userData.solid=false})}
+const WEB=new T.Color(0x24282e),RISER=new T.Color(0xf0a020),BRAKE=new T.Color(0xff5a2a),GRIP=new T.Color(0xd8281c),STEEL=new T.Color(0xb9bec4)
+const eye_=new V3(),swing=new T.Quaternion(),level=new T.Quaternion(),seen=new T.Quaternion(),place_=new V3(),UP=new V3(0,1,0),rodM=new T.Matrix4(),rodQ=new T.Quaternion(),rodS=new V3()
+const swung=(m)=>{m.position.sub(eye_).applyQuaternion(swing).add(eye_);m.quaternion.premultiply(swing)}
+const holding=()=>air?1:kit?ease((kit.up-.35)/.5):0
+const drawBody=onfoot.hands
+onfoot.hands=dt=>{
+ let hold=walk?holding():0;onfoot.body.root.quaternion.identity()
+ rods.visible=hold>.02;seat.visible=!!air&&walk;skull.visible=far&&!!air&&walk
+ if(!rods.visible)return drawBody(dt)
+ let view=yaw;seen.copy(cam.quaternion);place_.copy(cam.position);swing.identity()
+ if(air){ // the body faces where the wing goes, and the view turns by itself
+  if(far)cam.position.set(person.x,hero.y+EYE,person.z)
+  yaw=air.heading;cam.rotation.set(far?0:clamp(pitch,-1.5,.2),yaw,0,'YXZ')}
+ eye_.copy(cam.position);drawBody(dt)
+ yaw=view;cam.position.copy(place_);cam.quaternion.copy(seen)
+ let head_=air?air.heading:kit.head,q=onfoot.body.q,ahead=new V3(-sin(head_),0,-cos(head_)),right=new V3(cos(head_),0,-sin(head_)),mix=(p,...v)=>{let o=p.clone();for(let i=0;i<v.length;i+=2)o.addScaledVector(v[i],v[i+1]);return o}
+ level.setFromAxisAngle(UP,head_)
+ if(air){
+  swing.copy(mine.quaternion).multiply(rodQ.copy(level).invert())
+  seat.position.copy(q[0]);seat.quaternion.copy(level);swung(seat)
+  skull.position.copy(eye_).addScaledVector(UP,-.107).addScaledVector(ahead,-.10);skull.quaternion.copy(level);swung(skull)}
+ // --- the rods, in the frame of the swinging body
+ let n=0,rod=(a,b,w,c,flat=1)=>{
+  let d=rodS.subVectors(b,a),l=d.length();rodQ.setFromUnitVectors(UP,d.multiplyScalar(1/(l||1)));rodM.compose(a.clone().add(b).multiplyScalar(.5).sub(eye_),rodQ,rodS.set(w,l,w*flat));rods.setMatrixAt(n,rodM);rods.setColorAt(n++,c)}
+ let unswing=swing.clone().invert(),chest=mix(q[1],q[0],.62,q[1],-.62)
+ for(let i of [0,1]){
+  let s=i?1:-1,o=onfoot.arms[i],hook=mix(chest,ahead,.17,right,s*.17)
+  let top=mine.localToWorld(new V3(s*TIE[0],TIE[1],TIE[2])).sub(eye_).applyQuaternion(unswing).add(eye_)
+  for(let k of [0,1])rod(mix(hook,ahead,-.02*k),mix(top,ahead,.02-.045*k),.0075,k?WEB:RISER)
+  rod(mix(hook,UP,-.035),mix(hook,UP,.035),.011,STEEL)
+  let over=mix(q[1],right,s*.115,UP,.045,ahead,.02),front=mix(over,ahead,.105,UP,-.06)
+  if(air){rod(over,front,.02,WEB,.5);rod(front,hook,.02,WEB,.5);rod(hook,mix(q[0],right,s*.2,ahead,.02),.018,WEB,.5);rod(mix(q[0],right,s*.2,ahead,.02,UP,-.04),mix(q[0],right,s*.05,ahead,.12,UP,.1),.016,WEB,.5)}
+  // the handle lies across the fist, and its line runs up through a pulley on the riser to the back edge of the wing
+  let at=p=>p.applyQuaternion(o.hand.quaternion).add(o.hand.position),grip=at(new V3(0,-.030,.092)),a=at(new V3(-.056,-.030,.092)),b=at(new V3(.056,-.030,.092)),pulley=mix(top,hook,.06,top,-.06,ahead,-.02,right,s*.02)
+  let knot=grip.clone().lerp(pulley,Math.min(.45,.13/grip.distanceTo(pulley)))
+  rod(a,b,.011,GRIP);rod(a,knot,.0055,GRIP);rod(b,knot,.0055,GRIP);rod(knot,pulley,.0032,BRAKE);rod(mix(pulley,UP,-.012),mix(pulley,UP,.012),.008,STEEL)}
+ if(air)rod(mix(chest,ahead,.17,right,-.17),mix(chest,ahead,.17,right,.17),.014,WEB,.5)
+ rods.count=n;rods.position.copy(eye_);rods.quaternion.copy(swing);rods.instanceMatrix.needsUpdate=true;rods.instanceColor.needsUpdate=true
+ if(air)for(let m of [onfoot.body.root,...onfoot.handMeshes()])swung(m)
+ }
 // The view from behind the wing. On foot and in the first person it is footCamera() in index.html.
 function camera(x,z){
  if(!far||!air)return false
- let c=cos(pitch-.12),X=x+sin(yaw)*15*c,Z=z+cos(yaw)*15*c,Y=hero.y+4.2-sin(pitch-.12)*15
+ let c=cos(pitch-.12),X=x+sin(yaw)*12*c,Z=z+cos(yaw)*12*c,Y=hero.y+3.6-sin(pitch-.12)*12
  cam.position.set(X,Math.max(Y,footing(X,Z)+1),Z);cam.lookAt(x,hero.y+3.6,z);return true}
-// Both hands hold the brake handles, up by the ears, and pull down the side of the turn
-function arm(i,loose,F,N){
- if(!air)return loose
- let s=i?1:-1,pull=clamp(air.brake+Math.max(0,-s*air.bank*1.5),0,1),b=.01*sin(hero.clock*3+i)
- F.set(-s*.12,1,-.25);N.set(-s,-.1,-.2);return [s*.36,.10-.44*pull+b,-.33,[1.3,1.5,.8],.15]}
+// Both hands hold the brake handles, up beside the head, and pull down on the side of the turn
+const arm=(()=>{let F_=new V3(),N_=new V3();return(i,loose,F,N)=>{
+ let q=walk?Math.max(holding(),ease(loosen)):0;if(!q)return loose
+ let s=i?1:-1,pull=air?clamp(air.brake+Math.max(0,-s*air.bank*1.5),0,1):0,b=.008*sin(hero.clock*3+i),to=[s*(.31+.03*pull),-.05-.23*pull+b,-.42+.04*pull]
+ F.lerp(F_.set(-s*.10,1,-.22-.3*pull),q);N.lerp(N_.set(-s*.3,-.1,-1),q)
+ let mix=(a,b)=>a+(b-a)*q;return [mix(loose[0],to[0]),mix(loose[1],to[1]),mix(loose[2],to[2]),loose[3].map((c,k)=>mix(c,[1.35,1.7,.9][k])),mix(loose[4],0)]}})()
 const gap='　 ·　 ',signed=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1)
 function hint(){
- if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View`)
+ if(air)return `${Math.round(hero.y)} m${gap}${Math.round(hypot(vx,vz)*3.6)} km/h${gap}${signed(air.vy)} m/s${gap}`+(air.edge?'Turning back at the edge of the map':`A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Let go`)
  if(kit)return kit.up<1?'The wing is coming up':`Shift + W　Run down the slope to take off${gap}E　Pack up the wing`
  if(noteT>0)return note
  return walk&&!canEnter()&&hero.mode==='foot'&&near(person.x,person.z)?`E　Take out a paraglider${gap}Shift　Run${gap}Space　Jump${gap}M　Map`:''}
@@ -224,5 +309,5 @@ const start=id=>SITES.find(s=>s.id===id&&s.car)
 for(let [x,z,name,id] of [[225,2037,"Lion's Head paragliding",'flylion'],[1590,226,'Signal Hill paragliding','flysignal']])atlasPins.push([x,z,name,id,false,true])
 for(let [x,z,name] of [[293,2466,"Lower paragliding launch"],[-1050,3002,'Camps Bay landing field'],[476,-640,'Sea Point landing field']])atlasPins.push([x,z,name])
 // the button that otherwise leads back to the car
-const button=()=>!air&&(kit?'Pack up the wing':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
-return {button,step,frame,key,hint,camera,arm,start,near,sites:SITES,fields:FIELDS,wind:WIND,lift,view(){if(air)far=!far},get flying(){return !!air},get kit(){return !!kit},get away(){return far&&!!air},get state(){return air}}})()
+const button=()=>air?'Let go of the paraglider (E)':(kit?'Pack up the wing':near(person.x,person.z)&&!canEnter()&&hero.mode==='foot'?'Take out a paraglider (E)':'')
+return {button,step,frame,key,hint,camera,arm,start,near,sites:SITES,fields:FIELDS,wind:WIND,lift,view(){if(air)far=!far},get flying(){return !!air},get falling(){return falling},get kit(){return !!kit},get state(){return air}}})()

@@ -446,13 +446,13 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-function carve(ground,box){ // cuts each piece out of every surface and lays it in its own
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own
  let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
  let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
  let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
  let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]]
- for(let [layer,corners] of LAID){
-  let p=corners.map(q=>at(...q));if(size(p)<0)p.reverse()
+ for(let [layer,corners] of laid){
+  let p=[...corners];if(size(p)<0)p.reverse()
   for(let i=0;i<4&&p.length>2;i++)p=cut(p,edges[i],edges[(i+1)%4],1)
   if(p.length<3||size(p)<.01)continue
   let X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z)
@@ -492,6 +492,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  for(let [u,v,h,w] of GROWN){let q=at(u,v);if(mine(...q))(data.woods??=[]).push([...q,0,h,w])} // how they look from further off
  {let q=put(165.6,-3.4);if(mine(...q))data.trees.push([...q,1,6.2])} // the palm behind the gatehouse
  data.local=PARTS.map(([u,v,r,fn])=>[...at(u,v),r,fn]).filter(r=>mine(r[0],r[1]))
- carve(data.ground,box)})
+ CITY.carve(data.ground,box,LAID.map(([layer,p])=>[layer,p.map(q=>at(...q))]))})
 function near_(a,b){let [u,v]=back(...a),[w,q]=back(...b);return Math.max(u,w)>-40&&Math.min(u,w)<170&&Math.max(v,q)>-130&&Math.min(v,q)<60}
 }

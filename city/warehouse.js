@@ -369,7 +369,7 @@ function comeIn(){
  let h=gang.find(h=>!people.includes(h));if(!h)return false
  h.mind=Math.floor(Math.random()*MINDS.length);thinkAs(h.mind);let i=gate();if(i<0)return false
  let [x,z]=at(chart.u[i],chart.v[i])
- Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,shoved:false,counted:false,careful:Math.random()<.2,style:null})
+ Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,shoved:false,counted:false,careful:Math.random()<.2,style:null})
  people.push(h);let b=CITY.combat.involve(h,true);b.wait=0;b.act='still';b.pace=paceFor(round);h.pose_=0;return true}
 let probe=null // whose height `blocked` is asked for
 // The razor wire on the straight way from one spot to another, for someone whose feet are at y: how far along, and its top
@@ -451,6 +451,12 @@ function walkOn(h,dt){ // along the way to the player
  if(i<0)return
  let k=chart.next[i],{over}=chart;h.speed=b.pace;h.run=true
  if(k<0){h.run=false;h.r=Math.atan2(person.x-h.x,person.z-h.z);return}
+ // one who dithers, say at the foot of a step, goes from spot to spot until he gets on
+ if(h.stuck>1&&(h.leg??=over[i]<0?k:-1)>=0){
+  let [X,Z]=at(chart.u[h.leg],chart.v[h.leg]),l=hypot(X-h.x,Z-h.z),go=Math.min(l,b.pace*dt)
+  if(l>1.7||Math.abs(chart.y[h.leg]-h.up)>1)h.leg=null
+  else{h.r=l>.05?Math.atan2(X-h.x,Z-h.z):h.r;h.x+=(X-h.x)/(l||1)*go;h.z+=(Z-h.z)/(l||1)*go;if(l<=go+1e-3){h.up=chart.y[h.leg];h.leg=null}return}}
+ else h.leg=null
  let goal=null
  if(over[i]>=0){ // the wall starts here
   let d=hypot(chart.u[i]-u,chart.v[i]-v),climb=over[i]-chart.y[i]>.45
