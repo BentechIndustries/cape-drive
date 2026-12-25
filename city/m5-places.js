@@ -73,34 +73,15 @@ function observatory(p){
  face('shell',[at3(f,-4.6,-.05,4.68),at3(f,4.6,-.05,4.68),at3(f,0,-.05,6.3)],[0,0,1],WHITE)
  for(let k of [-1,1])face('shell',[at3(f,k*4.8,-.3,4.66),at3(f,k*4.8,3,4.66),at3(f,0,3,6.42),at3(f,0,-.3,6.42)],[-k,2.7,0],0xc9ccc8,12)}
 
-// ================================================================ Riverlands Mall in Observatory: dark panels over glass shopfronts and
-// a band of pale concrete, taller blocks along the river, and the way in at the end by the circle
-const COAL=0x2b2e30,BAND=0xb4aea1
-const BLOCKS=[[[8261.5,1954],[8297.5,1941],[8306,1992.5],[8279,2001.5]],[[8306.5,1938.5],[8343.4,1925.2],[8351.6,1948],[8346.3,1949.4],[8351,1965],[8323,1976]],[[8322,1988],[8351,1979],[8358.2,2003],[8354.4,2004.4],[8357.5,2029],[8337.5,2037.5]],[[8334.5,2050.5],[8355,2042],[8361,2074],[8367.2,2092],[8344,2104.5]]]
-function riverlands(p){
- ground(Math.max(...p.map(q=>gnd(...q)))+.1)
- const TOP=9.4
- let shopfront=(x,z,l,nx,nz)=>{let n=Math.max(1,Math.round(l/4.6)),w=l/n;for(let i=0;i<n;i++){let t=(i+.5)*w-l/2,P=(e,y)=>[x+(t+e*(w/2-.22))*nz+nx*.03,Y+y,z-(t+e*(w/2-.22))*nx+nz*.03];glazed('trim',[P(-1,.25),P(1,.25),P(1,3.7),P(-1,3.7)],[nx,0,nz],3,1,0x1d2022,.05)}}
- around(p,(x,z,l,nx,nz)=>{
-  strip('shell',x,z,l,nx,nz,-3,4.3,COAL);strip('shell',x,z,l,nx,nz,4.3,TOP,0x34383a,21);ledge(x,z,l,nx,nz,4.05,.55,.45,BAND);ledge(x,z,l,nx,nz,TOP-.25,.45,.3,BAND)
-  if(l>2.4)shopfront(x,z,l,nx,nz)})
- flat(p,TOP,0x55585a)
- for(let q of BLOCKS){around(q,(x,z,l,nx,nz)=>{strip('shell',x,z,l,nx,nz,TOP-.3,14.4,COAL);ledge(x,z,l,nx,nz,14.1,.45,.5,BAND);if(l>5){let n=Math.round(l/3.6);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*(l-1),P=(e,y)=>[x+(t+e*1.6)*nz+nx*.04,Y+y,z-(t+e*1.6)*nx+nz*.04];glazed('trim',[P(-1,10.3),P(1,10.3),P(1,13.4),P(-1,13.4)],[nx,0,nz],2,1,0x202426,.04)}}})
-  flat(q,14.35,0x5a5d5f);let [x,z]=middle(q),f=grid(x,z,.34,.94);for(let a=-18;a<=18;a+=4.4)for(let b=-9;b<=9;b+=3.6)if([[a-1.9,b-1.4],[a+1.9,b-1.4],[a+1.9,b+1.4],[a-1.9,b+1.4]].every(r=>inside(...f.at(...r),q)))face('shell',[[a-1.9,b-1.4,.2],[a+1.9,b-1.4,.2],[a+1.9,b+1.4,.6],[a-1.9,b+1.4,.6]].map(([u,v,h])=>at3(f,u,v,14.4+h)),[0,1,0],0x1c2740,15)}
- let g=grid(8278,1947.7,.943,-.333);let wall=(a0,a1,b,y0,y1)=>[at3(g,a0,b,y0),at3(g,a1,b,y0),at3(g,a1,b,y1),at3(g,a0,b,y1)],out=[g.uz,0,-g.ux]
- box_('shell',g,0,-.6,-1,17,11.6,2.6,0x1f2224);glazed('trim',wall(-5.4,5.4,-1.96,0,9.6),out,6,5,0x23282b,.08);box_('trim',g,0,-2.6,3.3,13,.4,2.6,0x2b2e30);for(let a of [-6,6])box_('trim',g,a,-3.6,-1,.3,4.4,.3,0x2b2e30)
- for(let e of [-1,1])for(let a=0;a<5;a++)for(let b=0;b<14;b++)box_('trim',g,e*(6+a*.5),-1.93,.6+b*.68,.16,.16,.03,(a*7+b*5)%4?0x8f9496:0x3b3f42)
- let t=grid(...g.at(0,-2.02),g.ux,g.uz);box_('trim',t,0,0,7.1,7.6,2.3,.12,0x17191b);words('RIVERLANDS',t,0,8.6,5.4,.75);words('MALL',t,0,7.72,4.2,1.05)}
-
 // ================================================================ the sign of the children's hospital where its drive leaves Klipfontein Road
 function hospitalSign(){
- ground(gnd(9613,4207));let f=grid(9613,4207,.80,.60);box_('shell',f,0,.2,-.5,9.4,2.3,.4,0xf0eee8);box_('trim',f,0,.2,1.8,9.8,.14,.6,0xa9694b);for(let a of [-4.9,4.9])box_('trim',f,a,.2,-.5,.6,2.9,.6,0xa9694b,18)
+ ground(gnd(9613,4207));let f=grid(9613,4207,.80,.60);box_('trim',f,0,.2,-.5,9.4,2.3,.4,0xf0eee8);box_('trim',f,0,.2,1.8,9.8,.14,.6,0xa9694b);for(let a of [-4.9,4.9])box_('trim',f,a,.2,-.5,.6,2.9,.6,0xa9694b,18)
  furniture.push([...f.at(-4.9,.2),...f.at(4.9,.2),.3,false]);let t=grid(...f.at(0,.12),f.ux,f.uz);words('RED CROSS WAR MEMORIAL',t,0,1.35,7.8,.42,'#b3231d');words("CHILDREN'S HOSPITAL",t,0,.8,7,.46,'#26313a')}
 
 // ================================================================ the ground beside a building: the pad where the helicopter lands at the hospital
 function helipad(){
- let x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);let f=grid(x,z,Math.cos(r),Math.sin(r)),q=(a,b)=>[[-a,-b],[a,-b],[a,b],[-a,b]].map(p=>f.at(...p))
- flat(q(10,10),0,0xe9e7e1,8);for(let [a,b] of [[7,2.3],[2.3,7]])flat(q(a,b),.03,0xd46a2a,8)}
+ let x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);let f=grid(x,z,Math.cos(r),Math.sin(r)),q=(a,b,y,colour)=>face('trim',[[-a,-b],[a,-b],[a,b],[-a,b]].map(p=>at3(f,...p,y)),[0,1,0],colour)
+ q(10,10,0,0xe9e7e1);q(7,2.3,.03,0xd46a2a);q(2.3,7,.05,0xd46a2a)}
 
 // ================================================================ the middle of the freeway north of Settlers Way: a concrete barrier with lamps on both sides
 const half=(name,least)=>CITY.areas.find(a=>a.name==='east').R.filter(r=>r[0]===name&&r[3]&&len(r[2])>least)
@@ -134,21 +115,13 @@ const FRONTS=[ // a point in the building, and what it looks like
  [9510,7942,{...SHOP,shops:['ASICS','Sneaker Factory','Sole Connection','Puma','Factorie','Falco Milano','Street Fever']}],
  [9616,7990,{...SHOP,shops:['Adidas Outlet','Levi\'s','Nike Factory Store','Cotton On','Reebok','Mr Price','Under Armour','Crocs','JAM Clothing']}],
  [9678,7926,{...SHOP,wall:0xa58d7c,shops:['Cape Union Mart','Footgear','Nino\'s','Salomon','Decor Lab','Mega']}],
- [9642,7871,{...SHOP,shops:['Chateau Gateaux','Chicken Run','Handbag and Luggage']}],
+ [9642,7871,{...SHOP,shops:['Chateau Gateaux','Chicken Run','Luggage']}],
  [9467,7994,{...SHOP,shops:['Hi-Tec','PostNet','Lovisa']}],
  [9461,7913,{...SHOP,high:6,wall:0xd9d8d2,shops:['Food Lover\'s Market','Pick n Pay Clothing','Shen Sports']}],
  [9370,7935,{...plain,floors:2,high:4.4,wall:0xb9bab6,trim:0x55595b,kind:3,bay:4,frac:.9,dark:1,shops:false}],
  [9545,7888,{...plain,floors:1,high:6.5,wall:0x6f6d64,kind:0,shops:false}],
  // Red Cross War Memorial Children's Hospital
- [9434,4246,{...plain,floors:10,high:3.5,wall:0xd9d0ba,trim:0xc7bda6,kind:3,bay:3.4,frac:.86,sill:1,head:2.6,dark:1,top:1.6,shops:false}],
- // Riverlands: offices of glass and pale concrete, and the low dark blocks round the street with the shops
- [8162,1729,{...plain,floors:7,high:3.9,wall:0xc6c1b4,trim:0x2f63a8,kind:3,bay:3.2,frac:.97,sill:.35,head:3.5,dark:1,top:1.4,shops:false}],
- [8255,1669,{...plain,floors:7,high:3.9,wall:0xb9b4a7,trim:0x3a6fb5,kind:3,bay:3,frac:.95,sill:.6,head:3.4,dark:1,top:1.6,shops:false}],
- [8249,1726,{...plain,floors:7,high:3.9,wall:0xc6c1b4,trim:0x3a6fb5,kind:3,bay:3,frac:.95,sill:.6,head:3.4,dark:1,top:1.6,shops:false}],
- [8231,1995,{...plain,floors:4,high:3.9,wall:0x3a3d3f,trim:0xb5afa2,kind:3,bay:4,frac:.94,sill:.5,head:3.4,dark:1,top:.9,board:0x1e2022,slab:0xb5afa2,faces:()=>true,shops:['Nando\'s','Fogo','The Mussel Monger','Omilo Greek Kitchen','Now Now']}],
- [8262,2065,{...plain,floors:4,high:3.9,wall:0x3a3d3f,trim:0xb5afa2,kind:3,bay:4,frac:.94,sill:.5,head:3.4,dark:1,top:.9,board:0x1e2022,slab:0xb5afa2,faces:()=>true,shops:['Avero Italian Kitchen','The Bee-stro','Cattle Baron']}],
- [8284,2130,{...plain,floors:1,high:5.5,wall:0x3a3d3f,kind:0,board:0x1e2022,slab:0xb5afa2,faces:()=>true,shops:['Faithful to Nature']}],
- [8323,1888,{...plain,floors:3,high:4,wall:0x34373a,trim:0xb9b3a6,kind:3,bay:3.6,frac:.95,sill:.3,head:3.6,dark:1,top:.9,board:0x1e2022,slab:0xb9b3a6,shops:false}]]
+ [9434,4246,{...plain,floors:10,high:3.5,wall:0xd9d0ba,trim:0xc7bda6,kind:3,bay:3.4,frac:.86,sill:1,head:2.6,dark:1,top:1.6,shops:false}]]
 const LOOKS={
  industrial:(k,area,n)=>({...plain,floors:1,high:area>700?6.5:5,wall:[0xb8b9b4,0xd8d3c4,0x9aa3a6,0xa9694b,0xc9c4b4,0xe2dfd6][k*6|0],brick:k*6>=3&&k*6<4,kind:n>1&&area<1500?1:0,top:.6,shops:false}),
  retail:(k,area,n)=>({...plain,floors:Math.min(2,Math.max(1,n)),high:4.2,wall:[0xd9d6cc,0xb9bab6,0xcfc4ae,0x9b9da0][k*4|0],kind:n>1?3:0,bay:4,frac:.85,top:.9,shops:false}),
@@ -164,7 +137,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='east')return
  const mine=(x,z)=>x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500,add=(x,z,r,fn)=>{if(mine(x,z))(data.local??=[]).push([x,z,r,fn])}
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(b=>b[3]===name);if(!b||b.draw)return;b[0]=floors;b.paint=paint;delete b.front;b.draw=()=>draw(b[2]);return b}
- mark('Kenilworth Centre',3,CREAM,kenilworth);mark('South African Astronomical Observatory',2,WHITE,observatory);mark('Riverlands Mall',3,COAL,riverlands)
+ mark('Kenilworth Centre',3,CREAM,kenilworth);mark('South African Astronomical Observatory',2,WHITE,observatory)
  for(let [x,z,front] of FRONTS)if(x>i*500-150&&x<i*500+650&&z>j*500-150&&z<j*500+650){let b=data.B.find(b=>!b.draw&&!b.front&&inside(x,z,b[2]));if(b){b.front=front;b[0]=front.floors;b.wall=b.paint=front.wall}}
  for(let b of data.B){let look=!b.draw&&!b.front&&LOOKS[b[5]];if(!look||b[1]<90)continue;let q=b[2][0],k=Math.abs(Math.sin(q[0]*12.9898+q[1]*78.233)*43758.5453)%1;b.front=look(k,b[1],b[0]||1);b[0]=b.front.floors;b.wall=b.paint=b.front.wall}
  data.B=data.B.filter(b=>!(b[1]<100&&[[9367,7990],[9302,7953]].some(q=>Math.hypot(middle(b[2])[0]-q[0],middle(b[2])[1]-q[1])<6))) // canopies in the car park

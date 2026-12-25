@@ -29,6 +29,7 @@ REACHES = [
     ('Blinkwater', None, 1.8, 1.2, GRASS), ('Newlands Stream', None, 1.6, 1.2, GRASS), ('Camps Bay Stream', None, 1.6, 1.2, GRASS),
     (None, box(6000, 100, 8400, 1300), 3.4, 1.4, WALL),  # storm drains between the railway and the freeway
     (None, None, 1.3, 1, GRASS)]
+COAST_ROAD = {'east': ('Black River Parkway', 'Kromboom Parkway')}  # beyond these is the beach that ends the map
 BURIED = 100  # a longer tunnel than this shows nothing. A shorter one is a culvert that the water is seen to run into
 # Paradise Park: OpenStreetMap has the lawn north of the river. The bank on the other side and the paths are drawn from aerial pictures
 PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 7112), (6476, 7112), (6478, 7124), (6440, 7142), (6412, 7150), (6381, 7159), (6361, 7143)]
@@ -103,12 +104,30 @@ def _rising(y):
     return np.concatenate([[v] * n for v, n in out])
 
 
-def main():
+def landward(area, roads):
+    """What lies on the land side of a coast road. East of the M5 is beach: a river that comes from there begins under the road."""
+    way = shapely.union_all([LineString(p) for n, w, p, *_ in area['R'] if n in roads] + [LineString(p) for w, p in area['decks']]); a, b, c, d = way.bounds; edge = []
+    for z in np.arange(b, d, 10):
+        x = max((g.bounds[2] for n, w, p, *_ in area['R'] if n in roads for g in [LineString(p).intersection(LineString([(a - 1, z), (c + 1, z)]))] if not g.is_empty), default=None)
+        if x is not None: edge.append((x + 8, z))
+    return Polygon([(edge[0][0] + 3000, edge[0][1]), *edge, (edge[-1][0] + 3000, edge[-1][1])]).buffer(0)
+
+
+def main(*only):
+    """All rivers, or only those of the areas named, which were added later: the squares and the rivers of the others stay as they are."""
     import city
     from city import AREAS, OUT, gp, lines, pts, polys, rails, shape, world
-    areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS]
-    scene = shapely.union_all([Polygon(p).buffer(0) for a in areas for p in a['scene']]).buffer(-1)
-    folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles']}; tiles = {}
+    areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS if os.path.exists(f'{OUT}/{k}.js')]
+    whole = lambda some: shapely.union_all([Polygon(p).buffer(0) for a in some for p in a['scene']]).buffer(-1)
+    scene, kept = whole(areas), dict(rows=[], lids=[], sides=[])
+    if only:
+        city.CACHE, gp.BBOX = city.NORTH.get(only[0], (city.ISLAND_CACHE, city.ISLAND_BBOX)); gp.CACHE = city.CACHE
+        scene = scene.difference(whole([a for a in areas if a['name'] not in only]))
+        for a in areas:
+            if a['name'] in only and a['name'] in COAST_ROAD: scene = scene.difference(landward(a, COAST_ROAD[a['name']]))
+        old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); mine = scene.buffer(1.5); shapely.prepare(mine); ours = lambda q: mine.contains(Point(q[:2]))
+        kept = dict(rows=[r for r in old['rows'] if not all(map(ours, r[3]))], lids=[l for l in old['lids'] if not all(map(ours, l[1]))], sides=[l for l in old['sides'] if not all(map(ours, l[1]))])
+    folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
         text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]
     homes = [Polygon(b[2]).buffer(0) for t in tiles.values() for b in t[2]['B'] if len(b[2]) > 2 and b[5] != 'roof']; ht = STRtree(homes)
@@ -193,9 +212,9 @@ def main():
         t[4] = True
     for f, head, data, tail, dirty in tiles.values():
         if dirty: changed += 1; open(f, 'w', encoding='utf8').write(head + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + tail)
-    body = 'CITY.rivers=' + json.dumps(dict(rows=rows, lids=lids, sides=sides), separators=(',', ':'), ensure_ascii=False) + '\n'
+    body = 'CITY.rivers=' + json.dumps(dict(rows=kept['rows'] + rows, lids=kept['lids'] + lids, sides=kept['sides'] + sides), separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{OUT}/rivers.js', 'w', encoding='utf8').write(body)
     print(changed, 'squares changed,', moved, 'trees moved to the bank, rivers.js', len(body) // 1000, 'kB')
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__': main(*sys.argv[1:])
