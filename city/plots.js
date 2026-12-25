@@ -17,6 +17,7 @@
 // sparse: 1 makes long bushes longer, gives electric fences fewer wires and posts and leaves out twigs hidden by leaves, where many streets of this kind stand together.
 const cones={}
 CITY.wired=new Map() // every stretch of electric fence there is: index.html gives a shock to whoever touches one
+CITY.basins=[] // the outlines of pools that streets bring along: see CITY.wet in city/city.js
 CITY.kit=(O,U,{sparse=0}={})=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const along=Math.atan2(U[0],U[1]),toWorld=(a,b)=>[a*U[0]-b*U[1],a*U[1]+b*U[0]] // a direction in [d, o] as one in the world
@@ -188,16 +189,18 @@ const doorways=house=>house.wings.flatMap(w=>w.y?[]:[...(w.doors||[]).map(k=>[k[
 function bed(d0,d1,o0,o1,size,cols){
  let step=size*.95,wide=Math.abs(o1-o0),all=Math.max(1,Math.round(wide/step)),rows=Math.ceil(all/2),n=Math.max(1,Math.ceil((d1-d0)/step)),across=Math.max(size*1.2,wide/rows+size*.3)
  for(let r=0;r<rows;r++){
-  let o=o0+(o1-o0)*(r+.5)/rows,free=i=>i<n&&clearOf(d0+(i+.5)*step,o,size*.45+across*.4)
+  let o=o0+(o1-o0)*(r+.5)/rows,free=i=>i<n&&clearOf(d0+(i+.5)*step,o,size*.45+across*.4)&&!CITY.wet(...at(d0+(i+.5)*step,o),size*.5)
   for(let i=0;i<n;){
    let m=0;while(m<4&&free(i+m))m++
    if(m===4&&n-i===5&&free(i+4))m++
    if(m>2){lie(d0+(i+m/2)*step,o+(hash(r,i)-.5)*step*.3,size*.12,along,cols,across,size*1.05,m*step);i+=m;continue}
-   for(let e=0;e<all;e+=rows){let [x,z]=at(d0+(i+.5+(hash(i,r+e)-.5)*.5)*step,o0+(o1-o0)*(r+e+.5)/all),k=hash(x,z),w=size*(.92+.55*k);if(clearOf(...back(x,z),w*.6))shape(shrub,tint(cols,k),x,w*.26,z,w,w*.74,w,0,k*6)}
+   for(let e=0;e<all;e+=rows){let [x,z]=at(d0+(i+.5+(hash(i,r+e)-.5)*.5)*step,o0+(o1-o0)*(r+e+.5)/all),k=hash(x,z),w=size*(.92+.55*k);if(clearOf(...back(x,z),w*.6)&&!CITY.wet(x,z,w*.5))shape(shrub,tint(cols,k),x,w*.26,z,w,w*.74,w,0,k*6)}
    i++}}}
 // laid in small pieces, so that it follows the ground instead of cutting through it
 const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y,n*a<.6||m*b<.6)}}
 function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
+// the outlines of pools, to be handed over before anything is planted or built near them
+const basins=list=>{for(let r of list)CITY.basins.push(rect(r).map(q=>at(...q)))}
 const pool=([d0,d1,o0,o1,round])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+.5,(o1-o0)/2+.5,0xb9a689);oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2,(o1-o0)/2,0x4fa9b4,.03)}else{pave(d0-.5,d1+.5,o0-.5,o1+.5,0xcfc4b0);pave(d0,d1,o0,o1,0x4fa9b4,.03)}}
 
 // ---------------------------------------------------------------- putting a street together
@@ -215,7 +218,7 @@ function loose(lines_,houses){
  let segs=lines_.flatMap((l,i)=>l.slice(1).map((q,j)=>[l[j],q,i])),far=(p,[a,b])=>{let L=span(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L/L));return span(p,mix(a,b,t))},out=[]
  lines_.forEach((l,i)=>{for(let p of [l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(...p,w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
  return out}
-return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,doorways,open,tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,loose,inRect,rect,
+return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,doorways,open,tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,basins,loose,inRect,rect,
  // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself
  rows(house){
   let {wings,stacks=[]}=house,main=wings.filter(w=>!w.y&&!w.post),out=[]

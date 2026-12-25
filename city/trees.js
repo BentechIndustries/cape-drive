@@ -45,6 +45,32 @@ CITY.common=(area,list)=>{
   let at=spot(x,z);if(!grown.has(at))grown.set(at,[]);grown.get(at).push([x,z,w]);all.push(commonKind(area,t))}
  return all}
 
+// ---------------------------------------------------------------- trees and the signs, lights and stops beside them
+// how far from the trunk leaves hang lower than the top of a signpost, about 3 m. Read off the drawn trees.
+function lowLeaves(x,z,kind=0,h=6.5,w=h*.9){
+ if(kind===BUSH)return w*.5
+ if(kind===SLIM)return h<8.5?w*.5:0
+ if(kind===OPEN)return h<5?w*.45:0
+ if(kind===BENT)return h<6.3?w*.75:0
+ if(kind===2)return h<5?1.2:0
+ if(kind===3)return h*(h<8?.24:.28)<2.8?clamp(w,h*.5,h*1.1)*.45:0
+ if(kind!==0)return 0
+ return z<0&&x<3000&&h<7?w*.5+.4:clamp((2.9-.19*h)/1.2,0,1)*(w*.35+1.2)}
+// No tree swallows a sign. A tree whose trunk or lower leaves are in the way of one of the posts, rows of
+// [x, z, room round it], moves up to 3 m aside, or is left out if there is no room. The post stays: signs and lights
+// stand at real corners. `free` tells whether a tree may stand at a place.
+CITY.clearPosts=(trees,posts,free)=>{
+ let cells=new Map(),S=8,key=(i,j)=>i*65536+j
+ for(let p of posts){let k=key(Math.floor(p[0]/S),Math.floor(p[1]/S));cells.has(k)?cells.get(k).push(p):cells.set(k,[p])}
+ let hit=(x,z,need)=>{let best=null,far=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let p of cells.get(key(Math.floor(x/S)+i,Math.floor(z/S)+j))||[]){let d=Math.max(need,.5)+p[2]-hypot(p[0]-x,p[1]-z);if(d>far){far=d;best=p}}return best}
+ return trees.flatMap(t=>{
+  let [x,z,kind,h,w]=t,need=lowLeaves(x,z,kind,h||undefined,w||undefined),p=hit(x,z,need);if(!p)return [t]
+  let a=Math.atan2(z-p[1],x-p[0])
+  for(let far=.5;far<=3;far+=.5)for(let n=0;n<9;n++){let b=a+(n%2?-1:1)*Math.ceil(n/2)*PI/5,X=x+far*cos(b),Z=z+far*sin(b);if(!hit(X,Z,need)&&free(X,Z))return [[X,Z,...t.slice(2)]]}
+  return []})}
+CITY.lowLeaves=lowLeaves
+CITY.besideRoad=(x,z)=>roadAt(x,z)[0]>.5&&!houseAt(x,z)&&!CITY.wet?.(x,z,.3)
+
 // ---------------------------------------------------------------- shapes, all measured for a tree 1 high and 1 wide
 let seed=7;const next=()=>(seed=seed*16807%2147483647)/2147483647
 // a leaf card: small strokes in tufts, with sky between the tufts

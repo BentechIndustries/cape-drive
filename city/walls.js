@@ -14,7 +14,7 @@ const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
 const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
 // a wall may not stand in a road, in a house or on another level
-const free=(a,b)=>samples(a,b,(x,z)=>roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4))<0
+const free=(a,b)=>samples(a,b,(x,z)=>roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.2))<0
 function* join(list,mine=()=>true){
  let runs=[],ends=new Map(),cell=(x,z)=>cellOf(x,z,OPENING)
  for(let [x,z,r,side,k,leafy] of list){
@@ -64,7 +64,7 @@ function* join(list,mine=()=>true){
   // nothing to meet: carry on to the house if it is just ahead, or else go back along the side of the plot
   let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
   if(hit>=0){let q=add(p,e.d,2.2*hit+.15);piece(p,q,w);e.joined=true;continue}
-  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)),l=t<0?BACK:.3+t*(FAR-.3)
+  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.3)),l=t<0?BACK:.3+t*(FAR-.3)
   if(t>=0){let q=add(p,w.out,l);l=Math.max(0,houseAt(...q)?l+.05:l-.7)}
   w.posts|=bit;if(l>.8){piece(p,add(p,w.out,l),w);more.at(-1).back=true}}}
  yield
