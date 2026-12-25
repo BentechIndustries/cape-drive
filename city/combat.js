@@ -10,7 +10,7 @@ const brawlers=new Set()
 const chance=(a,b)=>a+Math.random()*(b-a) // rand() places things in the world, so it is left alone
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,combo=0,comboAt=-9,kick=null,nextJump=0,toss=null,safeUntil=0,ready=0,turn=null
+let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,combo=0,comboAt=-9,kick=null,nextJump=0,toss=null,parry=null,safeUntil=0,ready=0,turn=null
 
 // ---------------------------------------------------------------- how much people can take
 // Hits to knock someone out. It differs from person to person, and the two ranges overlap.
@@ -40,7 +40,7 @@ const SWING={jab:{long:[.3,.42],hurt:.65,lunge:2.4,after:0},hook:{long:[.46,.68]
 const PUNCHES=['jab','hook','upper','heavy']
 const AT_ONCE=2,APART=.55 // most attacks under way at the same moment, and the least time between two of them
 // blows: hits they count for, push, and whether they send someone reeling. Only a knockout makes a body go limp.
-const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],slam:[1,1.4]} // slam: driven into a wall by a kick
+const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4]} // slam: driven into a wall by a kick
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 // The one rule for who hits back and who runs: about half, never more than MOST at once. Others who start on somebody, such as
@@ -83,6 +83,7 @@ const FAST=[4,6.2],MORE={punch:1,slide:1,front:1,wall:1}
 const airborne=into=>.25+3.75*clamp((into-2)/4.7,0,1)**2
 // A blow reaches someone. (dx,dz) is the way it pushes them.
 function land(h,dx,dz,kind){
+ if(kind==='punch'&&parry?.struck&&parry.h===h)kind='riposte'
  let [hits,push,floors]=BLOW[kind],l=hypot(dx,dz)||1,go=hypot(vx,vz);dx/=l;dz/=l
  let air=kind==='drop'||kind==='fly',into=air||kind in MORE?Math.max(0,vx*dx+vz*dz):0,more=air?airborne(into)-1:Math.min(MORE[kind]||0,FAST.filter(v=>into>v).length)
  hits+=more;push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
@@ -116,7 +117,7 @@ function land(h,dx,dz,kind){
 
 // ---------------------------------------------------------------- what the player can do
 const looking=()=>[-sin(yaw),-cos(yaw)]
-const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss
+const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry
 // F: decides on a kick. False leaves it to the fists.
 function move(){
  if(!free())return !!out||!!toss
@@ -146,6 +147,11 @@ function dodge(){
 // R: catch a punch just as it comes. The arm is pulled in, the player turns under it with the back to them, and
 // they go over the shoulder onto the ground in front. Pressed at any other moment the hands close on nothing.
 const coming=h=>h.brawl.act==='wind'&&!h.brawl.feint&&h.brawl.t>h.brawl.long-.3||h.brawl.act==='strike'&&!h.brawl.done
+// R as a blow comes is a counter. How it goes is a matter of timing and some luck: the odds of a throw and of a parry, the
+// rest fails and the blow lands. Timing is how long before the blow arrives R is pressed.
+const COUNTER={perfect:[.55,.42],good:[.32,.48],poor:[.08,.37]},ARRIVES=.08
+const due=h=>h.brawl.act==='wind'?h.brawl.long-h.brawl.t+ARRIVES:ARRIVES-h.brawl.t
+const timing=h=>{let t=due(h);return t<.045||t>.3?'poor':t<.09||t>.22?'good':'perfect'}
 // Is something solid between the player and somebody, at any of these heights above the player's feet? Nobody is caught,
 // pulled, thrown or hit through or over a wall. For a grab that goes from the knee up.
 const GRAB=[.45,.65,.85,1.05,1.25]
@@ -154,7 +160,7 @@ function between(h,heights,x=person.x,z=person.z){
  return heights.some(y=>onfoot.solids.first(x,z,dx/d,dz/d,d,hero.y+y))}
 const catchable=()=>{ // whose punch is it
  let [lx,lz]=looking(),best=null,near=2.35
- for(let h of fighting()){if(!coming(h)||h.rag||h.baton||!PUNCHES.includes(h.brawl.kind))continue // a baton can't be caught, nor a foot
+ for(let h of fighting()){if(!coming(h)||h.rag||h.baton)continue // not a baton
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<near&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<.7&&!between(h,GRAB)){near=d;best=h}}
  return best}
 // W, A, S and D, as a direction in the world. Null when none is held.
@@ -169,15 +175,31 @@ function grab(){
  if(!free()||kick||!canGrab())return
  let h=catchable();if(!h&&(h=turned())){pull(h);return}
  toss={t:0,h};if(!h)return
+ let when=timing(h),p=Math.random(),[throws,parries]=COUNTER[when]
+ if(p>throws+parries){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
+ if(p>throws||!PUNCHES.includes(h.brawl.kind)){toss=null;return ward(h,when==='perfect')} // a foot or a charge is never thrown
  let b=h.brawl,side=b.hand?-1:1 // over the shoulder on the side of the arm that was caught
  let s=sin(h.yaw??h.r),c=cos(h.yaw??h.r),o=h.q[0]
  Object.assign(toss,{side,yaw,pitch,facing:h.yaw??h.r,away:Math.atan2(person.x-h.x,person.z-h.z),
   // their pose at that moment, seen from their own hips: across, up, forward
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y-o.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:V3(o.x-person.x,o.y+(h.up??gnd(h.x,h.z))-hero.y,o.z-person.z),last:null,swung:false})
  aim(toss)
- if(toss.shut){toss=null;b.act='stun';b.t=0;b.arm=0;b.done=true;let l=hypot(h.x-person.x,h.z-person.z)||1;b.push=[(h.x-person.x)/l*3,(h.z-person.z)/l*3];b.cool=chance(.5,1);impactSound('land',4,h);return} // no room for a throw: the arm is only knocked away
+ if(toss.shut){toss=null;return ward(h,when==='perfect')} // no room for a throw
  hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=1;h.tossed=true;h.hit=null;b.push=null
  slow=.3;safeUntil=clock+.3;others(h);hero.jolt=.8;impactSound('punch',4,h)}
+// A parry: the forearm knocks the blow aside, and they stumble past, wide open. Timed perfectly, the other fist strikes straight back.
+function ward(h,strike){
+ let b=h.brawl,side=b.hand?-1:1,[lx,lz]=looking(),u=-lz*side,w=lx*side,leg=!PUNCHES.includes(b.kind)
+ parry={t:0,T:strike?.5:.36,h,side,strike,low:b.kind==='kick',struck:false}
+ Object.assign(b,{done:true,act:'stun',t:0,arm:0,look:-side,push:[u*2.6-lx*.4,w*2.6-lz*.4],calm:clock+(leg?1.5:1.1),wait:0,feint:false,reel:{T:strike?.95:leg?1:.75,x:u,z:w,deep:.4,met:new Set(people)}})
+ h.hit={t:0,x:u,z:w};if(turn===h)turn=null
+ vx*=.3;vz*=.3;safeUntil=clock+.3;hero.roll-=.05*side;hero.jolt=1.4;stop=.04;if(strike)slow=.22
+ impactSound('land',7,h);impactSound('punch',4,h)}
+function parryStep(dt){
+ let k=parry,h=k.h;k.t+=dt
+ if(!walk||out||k.t>k.T||h.rag&&!k.struck){parry=null;return}
+ yaw+=turnTo(Math.atan2(person.x-h.x,person.z-h.z),yaw)*(1-Math.exp(-dt*9))
+ if(k.strike&&!k.struck&&k.t>.13){k.struck=true;let o=arms[k.side>0?0:1];o.blow=0;o.struck=false;o.stop=0}}
 // Where they land: behind the player, or to the side that A, D or S point to. Never forwards: a caught arm is pulled, not pushed.
 // If there is a wall, it is the nearest way that is free.
 function aim(k){
@@ -681,6 +703,7 @@ function arm(i,P,F,N){
  if(kick&&kick.kind!=='slide'&&kick.kind!=='drop')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],onfoot.fist,smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
 
+ if(parry&&(parry.side>0)===!!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(k.side*(.02+.4*b),(k.low?-.5:-.12)-.05*b,-.5+.06*b,[-k.side*.25,k.low?-.5:1,-.45],[k.side*.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
  if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
  else if(toss?.back){ // a hand on each shoulder
   let k=toss,on=smooth(k.t/.08)*(1-smooth((k.t-(Math.abs(k.spin)>1?.24:.6))/.16)),h=k.h
@@ -728,6 +751,7 @@ function step(dt){
  if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);if(turn===h)turn=null;let b=h.brawl;h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
  if(!walk){kick=null;combo=0}
  if(toss)throwStep(dt)
+ if(parry)parryStep(dt)
  stones(dt)
  if(walk&&(step.plan=(step.plan||0)-dt)<=0){step.plan=.3;if(brawlers.size)places()}
  // Shift in mid-air: a leg out in front until the ground, where the slide takes over
@@ -751,7 +775,7 @@ function step(dt){
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
  let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·${close.every(h=>h.baton)?'':'　R　Catch and throw　 ·'}　Two hits, then F　Kick　 ·　Shift　Run`:''}
+ api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·${close.every(h=>h.baton)?'':'　R　Counter　 ·'}　Two hits, then F　Kick　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
 // moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){eased=stop>0||slow>0;if(stop>0){stop-=elapsed;return .04}if(slow<=0)return 1;slow-=elapsed;return .3}
@@ -760,8 +784,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #hurt9,#dark9{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt9{z-index:3;background:radial-gradient(ellipse at center,transparent 42%,#a5150bb0 100%)}
 #side9 i{position:absolute;z-index:3;pointer-events:none;top:24%;height:52%;width:9%;opacity:0}#side9 i:first-child{left:0;background:radial-gradient(ellipse at left,#ffb02ecc,transparent 70%)}#side9 i:last-child{right:0;background:radial-gradient(ellipse at right,#ffb02ecc,transparent 70%)}
 #dark9{z-index:8;background:#0b1114;display:flex;align-items:center;justify-content:center;font:italic 900 34px Arial}
-#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden]{display:none}</style>`)
-document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="side9"><i></i><i></i></div><div id="dark9" role="status"></div><div id="catch9" hidden>R　Throw</div>')
+#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9.now{background:#ffc93c;transform:translateX(-50%) scale(1.22)}#catch9[hidden]{display:none}</style>`)
+document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="side9"><i></i><i></i></div><div id="dark9" role="status"></div><div id="catch9" hidden>R　Counter</div>')
 const [hurtBox,darkBox,catchBox]=['hurt9','dark9','catch9'].map(k=>document.getElementById(k))
 let shownHurt=0,shownDark=0
 const sideBoxes=[...document.getElementById('side9').children],shownSide=[0,0]
@@ -774,9 +798,11 @@ function draw(dt,elapsed){
  let red=walk?clamp((1-health)*.95+flash*.35,0,1):0,dark=out?smooth((out.t-.35)/.6)*(1-smooth((out.t-1.5)/.6)):0
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?'Knocked out':''}
- let soon=walk&&!out&&!toss&&!kick&&canGrab()&&(catchable()?'R　Throw':turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
+ let threat=walk&&!out&&!toss&&!parry&&!kick&&canGrab()&&catchable(),now=!!threat&&timing(threat)==='perfect'
+ if(catchBox.now!==now)catchBox.classList.toggle('now',catchBox.now=now)
+ let soon=walk&&!out&&!toss&&!parry&&!kick&&canGrab()&&(threat?'R　Counter':turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=n=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut()}
-const api={hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,dodge,grab,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},ready,slow})}
+const api={COUNTER,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,dodge,grab,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 return api})()
