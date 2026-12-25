@@ -6423,7 +6423,7 @@ function tread(l,other,x,y,z,s,ax,az,dt,ahead=.6){
  p.y=y;return p.t<1?.075*sin(PI*p.t):0}
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=CITY.glide?.flying?'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?CITY.glide.riding?'air':'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  // while the hands hold on the shoulders face the wall and come round only part of the way (body.twist, from the view)
  let grip=heldOn(),face=yaw
  if(grip){let o=lookedOff(grip),a=Math.abs(o),to=yaw-o+Math.sign(o)*(.25*a+.6*Math.max(0,a-NECK));body.twist=angleOff(yaw,to+angleOff(to,body.face)*(fresh?0:Math.exp(-dt*12)))}
@@ -7500,6 +7500,7 @@ addEventListener('load',async()=>{
 <script src="city/climbers.js"></script>
 <script src="city/bodies.js"></script>
 <script src="city/paragliding.js"></script>
+<script src="city/banner-plane.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/doors.js"></script>
