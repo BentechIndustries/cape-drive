@@ -304,7 +304,14 @@ To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.
 
 ## Clifton, Camps Bay and Bakoven
 
-From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,114 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Palms are drawn only where the map records them.
+From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,114 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Palms are drawn only where the map records them, or where they were traced from above at Camps Bay Beach.
+
+**Camps Bay Beach** was traced off aerial pictures (Esri, looked at only, nothing copied into the game) and off the map:
+
+* `tools/camps_bay.py` lays the ground of the two beach squares again: the sand out to the real waterline, up to 70 m further than the map has it, the red brick promenade along Victoria Road, the lawns, the playing field, the bowling green and the courts. It also writes the heights of the sand into `city/camps-bay.js`. Run it again after `tools/city.py camps`, then `tools/skyline.js`.
+* `city/camps-bay.js` has the palms, each where it stands, the low bushes where the sand begins, sunshades, loungers, the volleyball court and the lifeguards' hut, and the buildings across the road: Place on the Bay, the cafes on the corner, The Bay Hotel, the round hall with the green roof, The Marly, The Promenade, and six buildings south of it that the map leaves out. There are far fewer trees than in Newlands, as in reality.
+* `city/camps-beach.js` has the granite at both ends, the tidal pool with its walls, and the terrace above the sand.
+* **Estimated:** storeys, colours and fronts of the buildings, because no street pictures were to hand, the heights of the beach and the depth of the pool, and the single rocks, which follow the outline and the grain of the real ones but not each stone. Restaurant names come from Overture Maps and are plain lettering; shops there change often.
 
 ## Foreshore
 
