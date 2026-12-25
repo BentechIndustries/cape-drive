@@ -480,10 +480,16 @@ function peakAt(x,z){
  let o=peakH[k],a=peakH[k+1],b=peakH[k+PW],c=peakH[k+PW+1]
  if(Math.abs(o-c)<Math.abs(a-b))return f>g?o+(a-o)*f+(c-a)*g:o+(b-o)*g+(c-b)*f
  return f+g<1?o+(a-o)*f+(b-o)*g:c+(b-c)*(1-f)+(a-c)*(1-g)}
+// Terraces and pits with upright sides, which the grid of 14 m can't hold: [x0, x1, z0, z1, height at x, z or NaN beside it].
+// The ground that is drawn stays as it is, so whoever adds one draws its surface too.
+CITY.shelves??=[]
+function onShelf(x,z){for(let s of CITY.shelves)if(x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]){let h=s[4](x,z);if(h===h)return h}return NaN}
+const shelfAt=(x,z)=>{let h=onShelf(x,z);return h===h?h-townGnd(x,z):0} // how far one lies above the ground that is drawn
 // Height of the ground anywhere: the town grid, then the mountain's own table. CITY.dug is a place where the ground was cut
 // away in front of a wall, finer than the grid can show: a box round it and at(x,z), its height or NaN outside it.
 function gnd(x,z){
  let dug=CITY.dug;if(dug&&x>dug.x0&&x<dug.x1&&z>dug.z0&&z<dug.z1){let y=dug.at(x,z);if(y===y)return y}
+ let shelf=onShelf(x,z);if(shelf===shelf)return shelf
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
 // ---------------------------------------------------------------- sea wall
@@ -4206,7 +4212,7 @@ function drawWalker(h){
  let row=folkCount++,d=hypot(h.x-cam.position.x,h.z-cam.position.z),near=quality==='low'?.5:quality==='high'?1.5:1
  let m=h.body.lods[d<17*near?0:d<52*near?1:2],i=m.count++
  folkBones(h,row);h.manner?.hold?.(h)
- let up=(h.up||0)+(h.lift||0) // lift: how far the ground they stand on is above the town's own height grid
+ let up=(h.up||0)+(h.lift||shelfAt(h.x,h.z)) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
  dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix) // none at the feet of someone up a wall
  CITY.tread?.(h)}
@@ -5121,7 +5127,7 @@ function hardenSource(o){
  let place=(e,only)=>{
   // an instance is lowered as one piece by the spot it stands on, the reef has its depth built in
   let low=o.material.userData?.shore==='baked'?0:many?sunkAt(e[12],e[14]):null
-  let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
+  let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-shelfAt(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
   if(only)only(one);else for(let i=0;i<a.length;i+=3)one(i)}
  let add=i=>{let u=at(i),v=at(i+1),w=at(i+2);if(noTop&&a[u+1]===a[v+1]&&a[v+1]===a[w+1])return;addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}
  if(many){
@@ -7502,7 +7508,7 @@ addEventListener('load',async()=>{
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour-map.js"></script>
-<script>CITY.part('harbour',2560,-2700,8200,660)</script>
+<script>CITY.part('harbour silo',2560,-2700,8200,660)</script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
 <script src="city/cockpit.js"></script>
