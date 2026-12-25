@@ -319,6 +319,7 @@ const line=(u,v,U2,V2,wid,c=YELLOW)=>{let l=len([u,v],[U2,V2]),[x,z]=at((u+U2)/2
 const bracket=(u0,u1,v,d)=>{line(u0,v,u0,v+d,.1);line(u0,v+d,u1,v+d,.1);line(u1,v,u1,v+d,.1)}
 const arrow=(u,v)=>sign(u,v,gnd(...at(u,v))+.03,1.3,3,[-1,0],(g,w,h)=>{g.fillStyle='#d9d8d2';g.fillRect(w*.4,h*.35,w*.2,h*.65);g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h*.4);g.lineTo(0,h*.4);g.fill()},1)
 const KERBS=[[[-25.4,4.2],[-22.5,3],[-19.6,.6],[-17.5,-1.5],[41,-1.5]],[[48.5,-1.5],[64.8,-1.5]],[[70,-1.5],[86.5,-1.5]],[[94.2,-1.5],[95.5,-1.5]],[[103,-1.5],[113.5,-1.5]],[[120,-1.5],[136,-1.5]],[[141.5,-1.5],[150.6,-1.5]],[[-31.3,-10.4],[-24.5,-9.9],[-14,-9.7],[-12,-8.2],[1.9,-8.2],[3.6,-9.7],[83.6,-9.7],[85.4,-11],[86.3,-14.2]],[[92.3,-14.2],[93.3,-11.2],[95.4,-9.4],[98,-7.8],[145.6,-7.8],[147.5,-9.2],[147.6,-12.2],[137.1,-60],[123.6,-115]],[[155.2,-12.2],[144.3,-60],[130.8,-115]]]
+const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5,9,8],[56,-20.5,8.5,7.5],[50.5,-22,7,6.6],[76.5,-13.8,7,6.6],[81.3,-13.2,5.4,4.4],[82.2,-18,5.4,4.4],[79.4,-42.3,7,6.6],[80,-33,5.2,4.4],[80.9,-22.6,3.4,2.4],[78,-50,4.6,3.6],[51.5,-45,5,4.6],[51,-38,5,4.4],[62,-42.5,4.2,3.6],[36.4,-46.4,4.2,3.8],[29.4,-42,3,2.6],[29.4,-39.3,3,2.8],[121.4,-31.5,4,3.6],[121.6,-36.5,4.2,3.8],[119.8,-41,4,3.4]] // the trees: along the front, across it, height and width
 // The yard at the end: its brick wall runs on to a white pier, a steel gate slides across to the gatehouse, and a white wall
 // follows the railway from there to the warehouse. Beyond it Foundry Road goes down to the station between two fences.
 const wire=(a,b,y)=>{let L=len(a,b),n=Math.ceil(L*5),p=(i,e)=>{let m=mix(a,b,i/n),k=i*1.25+e*Math.PI;return [m[0],m[1]+.2*Math.cos(k),y+.24+.2*Math.sin(k)]};for(let i=0;i<n;i++)for(let e of [0,1])bar(0x8d9294,p(i,e),p(i+1,e),.014)} // coils of razor wire
@@ -338,7 +339,6 @@ const YARD=[
  ...inSteps(RAILWAY,12,(a,b)=>run(a,b,1.9,0xa7a59c,21,.12)),
  [136.5,-13.6,6,()=>{let [x,z]=at(136.5,-13.9);block(store('trim',x,z),x,z,-.1,2.7,6,2.4,-U[1],U[0],C3(0x1f5a2c),21,.3);stop([133.5,-13.9],[139.5,-13.9],1.2)}]] // a green container
 const netting=(a,b)=>{let L=len(a,b),[x,z]=at(...mix(a,b,.5)),[ax,az]=at(...a),[bx,bz]=at(...b);panel(store('rail',x,z),x,z,gnd(x,z)+.05,gnd(x,z)+1.5,L,-(bz-az)/L,(bx-ax)/L,C3(0x6f7a6c),NOWIN,[22,.3,0,0],1.45);for(let k of [0,.5])post(0x6d5b46,...mix(a,b,k),1.7,.13);stop(a,b)}
-const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5,9,8],[56,-20.5,8.5,7.5],[50.5,-22,7,6.6],[76.5,-13.8,7,6.6],[81.3,-13.2,5.4,4.4],[82.2,-18,5.4,4.4],[79.4,-42.3,7,6.6],[80,-33,5.2,4.4],[80.9,-22.6,3.4,2.4],[78,-50,4.6,3.6],[51.5,-45,5,4.6],[51,-38,5,4.4],[62,-42.5,4.2,3.6],[36.4,-46.4,4.2,3.8],[29.4,-42,3,2.6],[29.4,-39.3,3,2.8],[121.4,-31.5,4,3.6],[121.6,-36.5,4.2,3.8],[119.8,-41,4,3.4]] // the trees: along the front, across it, height and width
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
@@ -419,8 +419,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let runs=[];for(let c of data.curbs){let run=[];for(let q of c.flatMap((q,i)=>{if(!i)return [q];let a=c[i-1],n=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/2);return near_(a,q)?Array.from({length:n},(_,k)=>mix(a,q,(k+1)/n)):[q]})){let [u,v]=back(...q);if(within(u,v,CLEAR)||u>-34&&u<-17&&v>-10.6&&v<4.4||u>-24&&u<-17&&v>-13&&v<5){if(run.length>1)runs.push(run);run=[]}else run.push(q)}if(run.length>1)runs.push(run)}
  data.curbs=runs
  for(let [u,v,turn] of CARS){let q=put(u,v);if(mine(...q))data.cars.push([...q,turn===1?ACROSS+(hash(u,v)<.7?0:Math.PI):turn===2?heading(-.18,-1):ALONG])}
- {let q=put(165.6,-3.4);if(mine(...q))data.trees.push([...q,1,6.2])} // the palm behind the gatehouse
  for(let [u,v,h,w] of GROWN){let q=at(u,v);if(mine(...q))(data.woods??=[]).push([...q,0,h,w])} // how they look from further off
+ {let q=put(165.6,-3.4);if(mine(...q))data.trees.push([...q,1,6.2])} // the palm behind the gatehouse
  data.local=PARTS.map(([u,v,r,fn])=>[...at(u,v),r,fn]).filter(r=>mine(r[0],r[1]))
  carve(data.ground,box)})
 function near_(a,b){let [u,v]=back(...a),[w,q]=back(...b);return Math.max(u,w)>-40&&Math.min(u,w)<170&&Math.max(v,q)>-130&&Math.min(v,q)<60}
