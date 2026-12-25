@@ -315,7 +315,7 @@ function laneLines(marks){
   return twin?[-2.25,2.25].map(t=>[x+t*s,z+t*c,r,1.5,.11,m[5]]):[m]})}
 const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
-const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5});onLand(signMat,false)
+const signMat=onLand(signMaterial(),false)
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
  if(!fitsUnder(x,z,4))return
@@ -475,7 +475,7 @@ CITY.arrange=(x,z)=>{
 function* closeOf(q){
  let parts=collector('trim','rail'),group=new T.Group(),solids=[],pile=new Map(),plants=[],t=q.things,mid=lifted(null,q.x,q.z,HALF/2+30)
  clearSigns();for(let k in lines)lines[k].length=0
- let signs={p:[],n:[],u:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[],barred=holdSet()
+ let signs={p:[],n:[],u:[],e:[],c:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[],barred=holdSet()
  // each step borrows the shared lists and empties them again before giving the frame back
  let work=fn=>{
   let got=capture(parts,fn);for(let e of new Set([...got.ways.cells.values()].flat()))addHold(e,barred);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
@@ -506,7 +506,7 @@ function* closeOf(q){
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
- if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
+ if(signs.p.length){let g=new T.BufferGeometry();for(let [k,v,n] of SIGN_PARTS)attribute(g,k,new Float32Array(signs[v]),n);g.computeBoundingSphere();let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
  yield
  for(let [g,list] of pile){
