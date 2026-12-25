@@ -89,7 +89,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 
 * Streets, paths, building outlines, parks and trees: Overture Maps, as for Green Point. There are 8,041 buildings and 195 km of streets, and no invented buildings. A plot without a mapped building stays empty.
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
-* Ground heights are the [City of Cape Town's 5 m contours for 2024-25](https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_2/MapServer/0), copyright City of Cape Town, Geomatics Branch.
+* Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
 * The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed. Hills are drawn at their real height, but the car does not yet feel the slope.
 
@@ -106,6 +106,10 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 
 To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+
+## Clifton, Camps Bay and Bakoven
+
+From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,127 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Victoria Road stops short of Bantry Bay, so this side does not join Sea Point yet. Palms are drawn only where the map records them.
 
 ## People
 

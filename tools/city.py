@@ -10,7 +10,7 @@ areas that have been built, so run it after any of them changes. To add an area,
 Sources, all readable without a key:
   Overture Maps (OpenStreetMap contributors, ODbL)       streets, buildings, parks, trees, crossings
   Google Open Buildings 2.5D Temporal 2023 (CC BY 4.0)   height of buildings without a recorded one
-  City of Cape Town 5 m contours, lidar 2024-25          ground
+  Copernicus GLO-30 elevation model (free to use)        ground, less the height of the buildings
 
 World axes are metres east and south of 18.385 E, 33.916 S. Nothing is invented: a plot without a mapped
 building stays empty. Lamps, parked cars, garden walls and road paint are placed by rule along real streets.
@@ -434,33 +434,36 @@ def build(name):
 
 
 # ------------------------------------------------------------------ ground heights and the joined edge
-SERVICE = 'https://citymaps.capetown.gov.za/agsext/rest/services/Theme_Based/ODP_SPLIT_2/MapServer/0/query?'
 
 
-def contours():
-    """5 m contours, fetched in small windows because the server cuts long answers."""
-    import concurrent.futures
-    def one(t):
-        i, j = t; path = f'{CACHE}/contours/{i}_{j}.json'
-        if not os.path.exists(path):
-            x, z, out = 18.374 + i * .0095, -33.965 + j * .0091, []
-            while True:
-                q = dict(where='1=1', geometry=f'{x},{z},{x + .0095},{z + .0091}', geometryType='esriGeometryEnvelope', inSR=4326, outSR=4326, spatialRel='esriSpatialRelIntersects',
-                         outFields='OBJECTID,ELVT', geometryPrecision=6, maxAllowableOffset=.00002, resultOffset=len(out), f='json')
-                for k in range(5):
-                    try: r = json.load(urllib.request.urlopen(SERVICE + urllib.parse.urlencode(q), timeout=60)); break
-                    except OSError: time.sleep(1 + k)
-                else: raise SystemExit(f'contours {t} did not answer')
-                out += r['features']
-                if not r.get('exceededTransferLimit'): break
-            json.dump(out, open(path, 'w'))
-        return json.load(open(path))
-    os.makedirs(f'{CACHE}/contours', exist_ok=True)
-    seen = {}
-    with concurrent.futures.ThreadPoolExecutor(6) as e:
-        for rows in e.map(one, [(i, j) for j in range(8) for i in range(-1, 8)]):
-            for f in rows: seen[f['attributes']['OBJECTID']] = f
-    return seen.values()
+DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S34_00_E018_00_DEM/Copernicus_DSM_COG_10_S34_00_E018_00_DEM.tif'
+
+
+def bare_ground():
+    """Ground height at points (x, z), in metres above the sea, from the Copernicus 30 m model.
+
+    The satellite sees roofs, so the mean height of the buildings on each spot is taken off again. Between tall
+    buildings that is not enough. There the ground is smoothed over a wider area, trusting the open spots most."""
+    import glob, rasterio
+    from rasterio.features import rasterize
+    from scipy.ndimage import gaussian_filter, map_coordinates, percentile_filter
+    if os.environ.get('SSL_CERT_FILE'): os.environ.setdefault('CURL_CA_BUNDLE', os.environ['SSL_CERT_FILE'])
+    path = f'{CACHE}/dem.npz'
+    if not os.path.exists(path):
+        with rasterio.open('/vsicurl/' + DEM) as d:
+            win = d.window(18.355, -33.985, 18.46, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
+    f = np.load(path); a, t = f['a'].astype(float), f['t']
+    x0, z0, g = -1500, -2600, 7
+    homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
+             for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2]
+    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1080), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
+    j, i = np.mgrid[:a.shape[0], :a.shape[1]]
+    x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
+    spread = lambda s: map_coordinates(gaussian_filter(roofs, s), [(z - z0) / g - .5, (x - x0) / g - .5], order=1)
+    load, busy = spread(2.5), np.clip((spread(9) - 4) / 4, 0, 1)
+    a -= .8 * load; low, w = percentile_filter(a, 35, size=3), np.exp(-load / 2)
+    a = gaussian_filter(percentile_filter(a, 30, size=3), .8) * (1 - busy) + gaussian_filter(w * low, 4) / gaussian_filter(w, 4) * busy
+    return lambda x, z: map_coordinates(a, [(-33.916 - z / 110920 - t[5]) / t[4] - .5, (18.385 + x / 92400 - t[2]) / t[0] - .5], order=1, mode='nearest')
 
 
 HX, HZ, HC, HW, HN = -1420, -2500, 14, 510, 570  # the same grid as in index.html
@@ -483,38 +486,22 @@ def benches(H, R, X, Z):
 
 
 def join():
-    from scipy.interpolate import LinearNDInterpolator
-    from scipy.ndimage import gaussian_filter
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
     areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS if os.path.exists(f'{OUT}/{k}.js')]
     limit = {a['name']: Polygon(a['limit']).buffer(0) for a in areas}
     scene = shapely.union_all([Polygon(p).buffer(0) for a in areas for p in a['scene']])
 
-    # heights: metres above sea level from lidar contours, lowered by 5.9 like the older ground
-    P = []
-    for f in contours():
-        for path in f['geometry'].get('paths', []):
-            if len(path) > 1:
-                q = shapely.get_coordinates(shapely.segmentize(world(LineString(path).simplify(.00002)), 15))
-                P.append(np.c_[q, np.full(len(q), f['attributes']['ELVT'])])
-    P = np.concatenate(P)
+    # heights: metres above sea level, lowered by 5.9 like the older ground
     rows = gp.fetch('base', 'water')
     sea = shapely.union_all([world(shape(x['g'])).buffer(0) for x in rows if x['class'] == 'ocean' or 'Basin' in ((x.get('names') or {}).get('primary') or '')])
-    q = shapely.get_coordinates(shapely.segmentize(sea.boundary, 25))
-    west = (q[:, 0] < 900) & (q[:, 1] > 1300)  # the open coast runs down below the water, the harbour side ends at the quays
-    P = np.concatenate([P, np.c_[q, np.where(west, 0, 2)]])
-    for out, deep in ((40, -4), (150, -12), (400, -20)):
-        q = shapely.get_coordinates(shapely.segmentize(sea.intersection(box(-3000, 1200, 900, 7000)).buffer(-out).boundary, 60)); P = np.concatenate([P, np.c_[q, np.full(len(q), deep)]])
-    P = P[np.unique(np.round(P[:, :2] / 6), axis=0, return_index=True)[1]]  # one point per 6 m is plenty
-    print('height points', len(P))
     X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN))
-    H = LinearNDInterpolator(P[:, :2], P[:, 2])(X, Z)
-    known = ~np.isnan(H); H[~known] = 0
-    H = gaussian_filter(H, 1) / np.maximum(gaussian_filter(known.astype(float), 1), 1e-6)
+    H = np.maximum(0, bare_ground()(X, Z)); 
+    P_ = shapely.points(X, Z); wet = shapely.contains(sea, P_); d = shapely.distance(P_, sea.boundary)
+    west = (X < 900) & (Z > 1300)  # the open coast runs down below the water, the harbour side ends at the quays
+    H = np.where(wet, np.where(west, np.maximum(-20, -d / 10), 2), np.where(west, H * np.clip(d / 40, 0, 1), np.maximum(H, 2)))
     # The sea in the game lies 3.6 m below the promenade, so the lowest ground on the open coast is squeezed to meet it
-    open_coast = (X < 900) & (Z > 1300)
-    H = np.where(known, np.where(open_coast, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9)), 0)
+    H = np.where(west, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9))
     H = benches(H, [r for a in areas for r in a['R']], X, Z)
     # share of the new heights in each grid point: none in the older districts, all of it 150 m into the new
     pt = shapely.points(X, Z)
@@ -522,7 +509,7 @@ def join():
     inside = shapely.distance(pt, older.buffer(-150).simplify(2)); share = np.clip(inside / 150, 0, 1); share = share * share * (3 - 2 * share)
     far = np.clip((shapely.distance(pt, scene.simplify(5)) - 350) / 250, 0, 1)
     lion = (X > -990) & (X < 1810) & (Z < 3230)  # Lion's Head has a finer shape of its own
-    share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share[~known | (Z > 1300) & (X < 900) & (Z < 1500)] = 0
+    share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share[(Z > 1300) & (X < 900) & (Z < 1500)] = 0
     i0 = 0
     h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
