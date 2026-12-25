@@ -18,7 +18,8 @@ function prepare(){
  const moves=o=>{for(;o;o=o.parent)if(o===rig||o===body_()||o.userData.moves)return true;return false},body_=()=>onfoot.body.root
  window.goTo=async(x,z)=>{
   walk=true;person.set(x,0,z);let t=performance.now()
-  do{CITY.hurry?.();CITY.step(x,z,.5);await wait(5)}while((!CITY.ready(x,z)||CITY.status().jobs>0)&&performance.now()-t<25000)
+  do{CITY.hurry?.();CITY.step(x,z,.5);await wait(5)}while((!CITY.ready(x,z)||CITY.status().jobs>0)&&performance.now()-t<90000)
+  if(!CITY.ready(x,z))throw Error('this place did not load within 90 seconds, so nothing can be said about it')
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z)
   S.updateMatrixWorld(true)}
  // the same mesh without its normals and colours, which the page throws away once the graphics card has them

@@ -449,7 +449,7 @@ function dress(rows,mine){
   if(front.fresh){if(!mine(x,z))continue;b=[1,500,[],'',999,'yes'];i=rows.length}else if(i<0)continue
   let p=(front.outline?front.outline.map(q=>q[1]>1e3?q:spot(...q)):b[2]).slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();if(!front.outline)p=straight(p)
   let out=[]
-  for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){let q=f.outline?f.outline.map(o=>spot(...o)):p;if(s0>-1e4)q=slice(q,s0,1);if(s1<1e4)q=slice(q,s1,-1);if(f.hand)out.push(byHand(b,f));else if(q.length>2&&size(q)>12)out.push(wear(b,q,f))}
+  for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){let q=f===front?p:f.outline?f.outline.map(o=>spot(...o)):p;if(s0>-1e4)q=slice(q,s0,1);if(s1<1e4)q=slice(q,s1,-1);if(f.hand)out.push(byHand(b,f));else if(q.length>2&&size(q)>12)out.push(wear(b,q,f))}
   rows.splice(i,1,...out)
   for(let [q,n,f] of front.over||[]){ // a block that stands back above the shops
    let t=wear(b,q,f,n,pavement(p)),mx=q.reduce((a,v)=>a+v[0],0)/q.length,mz=q.reduce((a,v)=>a+v[1],0)/q.length;t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}
