@@ -105,8 +105,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.walls=(data.walls||[]).filter(r=>!(strip(r,-1,386,-11,5)&&Math.abs(Math.sin(r[2]-ALONG))<.35))
  data.lamps=(data.lamps||[]).filter(r=>!strip(r,0,390,-7.5,3.5))
  data.trees=(data.trees||[]).filter(r=>!TREES9.some(([d,o])=>{let [x,z]=at(d,o);return Math.hypot(r[0]-x,r[1]-z)<4})&&!strip(r,263,307,-16,-5)&&!strip(r,28,37,-15,-5))
- // the canopy map puts trunks on the verge that stand behind the garden walls
- data.trees=data.trees.map(r=>{let [u,v]=back(r[0],r[1]);return u<4||u>384||v<-9.4||v>4?r:v<MID?[...at(u,v-3.4-(v+9.4)*.4),...r.slice(2)]:[...at(u,v+3.2),...r.slice(2)]})
+ // Omit ambiguous verge positions instead of moving them off the photo.
+ data.trees=data.trees.filter(r=>!strip(r,4,384,-9.4,4))
  for(let [d,o,...more] of TREES9){let q=at(d,o);if(mine(...q))data.trees.push([...q,...more])}
  data.local=[...(data.local||[]),...PARTS.map(([d,r,fn,o=MID])=>[...at(d,o),r+8,fn]).filter(r=>mine(r[0],r[1]))]})
 }

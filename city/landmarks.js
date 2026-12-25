@@ -45,12 +45,13 @@ const ledge=(x,z,l,nx,nz,y,h,d,colour)=>block(store('trim',x,z),x+nx*d/2,z+nz*d/
 
 // ================================================================ City Hall, 1905: honey-coloured Bath stone on a base of Table Mountain sandstone
 const HALL=grid(3597.75,1023.55,.765,.643),HONEY=0xc9ae82,PALE=0xd9c49c,ROCK=0x8f8370,SLATE=0x5d646b
-function cityHall(p){
+function cityHall(p,carWalls){
  let f=HALL;Y=gnd(...f.at(0,20))
  let EAVES=14.2,FLOOR=6.6
- around(p,(x,z,l,nx,nz)=>{
+ around(p,(x,z,l,nx,nz,start,end)=>{
   let [a,b]=f.back(x,z),centre=b<5.4&&Math.abs(a)<12.2,front=nx*-f.uz+nz*f.ux<-.5
   if(centre)return // open behind the columns
+  carWalls.push([start,end])
   strip('shell',x,z,l,nx,nz,-4,FLOOR,b<6?HONEY:ROCK,b<6?8:18);strip('shell',x,z,l,nx,nz,FLOOR,EAVES,HONEY)
   ledge(x,z,l,nx,nz,FLOOR-.35,.5,.3,PALE);ledge(x,z,l,nx,nz,EAVES-.75,.4,.3,PALE);ledge(x,z,l,nx,nz,EAVES-.35,.45,.6,PALE)
   // the balustrade along the eaves
@@ -77,6 +78,11 @@ function cityHall(p){
   gable(...f.at(m,.9),f.uz,-f.ux);gable(...f.at(s<0?a0+.9:a1-.9,7.5),f.ux*s,f.uz*s)}
  // the portico: giant columns in pairs under the pediment
  let wall=5.5,TOPP=15.6
+ carWalls.push([f.at(-14.8,wall),f.at(14.8,wall)])
+ for(let side of [-1,1]){
+  let corners=[[7.75,.25],[11.9,.25],[11.9,wall],[7.75,wall]].map(([a,b])=>f.at(side*a,b))
+  for(let i=1;i<4;i++)carWalls.push([corners[i-1],corners[i]])
+  carWalls.push([corners[3],corners[0]])}
  {let [x,z]=f.at(0,wall);strip('shell',x,z,29.6,f.uz,-f.ux,-4,EAVES,HONEY)}
  box_('shell',f,0,wall+5,EAVES-1,23,TOPP+1-EAVES,10,HONEY)
  for(let a of [-10.9,-8.8,8.8,10.9]){box_('trim',f,a,1.2,-.3,1.9,4.6,1.9,HONEY);column(f,a,1.2,4.3,TOPP,.68,PALE,14)}
@@ -427,7 +433,7 @@ function nelsonGate(){let f=grid(2610.8,1694.5,.754,.657),W=0xf2f0ea;Y=gnd(2610.
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(typeof name==='function'?name:b=>b[3]===name);if(!b||b.draw)return null;b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2]);return b}
- if(area==='bowl'){mark('Cape Town City Hall',5,HONEY,cityHall)
+ if(area==='bowl'){let hall=mark('Cape Town City Hall',5,HONEY,p=>cityHall(p,hall.carWalls=[]))
   mark("St. George's Cathedral",4,SAND,cathedral);mark(b=>!b[3]&&b[2].length===8&&hypot(b[2][0][0]-3147.7,b[2][0][1]-972)<6,6,SAND,bellTower);mark('Iziko South African Museum',3,BUTTER,museum);mark('Mutual Heights',18,GRANITE,mutual);mark('Iziko Slave Lodge',2,LIME,lodge);mark('Groote Kerk',4,STONE,grooteKerk);mark('Mount Nelson Hotel',4,NELSON,nelson)
   // the map has the gateway of the hotel as three small blocks
   for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)

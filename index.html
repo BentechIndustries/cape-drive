@@ -175,6 +175,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/victoria-wharf.js"></script>
 <script src="city/foreshore.js"></script>
 <script src="city/landmarks.js"></script>
+<script src="city/tree-sites.js"></script>
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
@@ -232,7 +233,7 @@ if(e[0]<.3)continue
 c.save();c.translate(e[12],e[14])
 for(let j=0;j<10;j++){c.rotate(.63);c.fillStyle=['#336644','#45834c','#629c50'][j%3];c.beginPath();c.ellipse(1,0,1.35,.46,0,0,7);c.fill()}c.restore()}
 return layer}
-return {domElement:el,shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
+return {domElement:el,prepareSheet(){painted??=sheet()},shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
 painted??=sheet()
 let k=Math.min(23,Math.max(9,el.height/42))*[1,.56,1.48][view]/(1+intro*2+Math.abs(v)*.013)
 let {x,z}=walk?person:pos
@@ -657,7 +658,7 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.7)*.15+vn(p*8.3)*.08;}
 `
-// town map: R nearness of buildings, G distance from the shore, B streets
+// town map: R nearness of buildings, G distance from the shore, B planted ground
 const TM={x:-700,z:-2100,s:3600,n:3072},townCanvas=document.createElement('canvas');townCanvas.width=townCanvas.height=TM.n
 {
  let one=(color,blur,fn)=>{let c=document.createElement('canvas');c.width=c.height=TM.n;let g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,TM.n,TM.n);
@@ -797,6 +798,10 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.55,1.5,1.45),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
    slab*=1.-.25*max(smoothstep(.97,1.,fract(w.x/2.4)),smoothstep(.97,1.,fract(w.y/2.4)))*exp(-far*.03);
    vec3 yard=pick<.34?pave:pick<.62?slab:pick<.8?tar:mix(slab,lawn,.75);
+   // Unmapped yards can be paved procedurally. Leave soil around trunks.
+   float bed=smoothstep(.19,.72,tm.b+.12*(mid-.5));
+   vec3 soil=mix(vec3(.112,.069,.035),vec3(.205,.145,.073),fineN);
+   yard=mix(yard,mix(lawn*diffuse,soil,smoothstep(.69,1.,tm.b)),bed);
    float urban=smoothstep(.10,.30,tm.r+.07*(mid-.5));
    vec3 veld=mix(vec3(.115,.125,.052),vec3(.235,.205,.105),smoothstep(.35,.62,fbm(w*.022)));
    veld=mix(veld,vec3(.042,.062,.026),smoothstep(.5,.66,fbm(w*.13+4.))*.85);
@@ -1250,6 +1255,8 @@ function raise(item){ // one building, from its row in the table
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
+  // A dip between two corners can expose the underside of a long wall.
+  for(let n=Math.ceil(l/5),i=1;i<n;i++)loG=Math.min(loG,gnd(X+(u-X)*i/n,Z+(v-Z)*i/n))
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
@@ -1471,7 +1478,7 @@ function raise(item){ // one building, from its row in the table
   if(e&&e.l>20)for(let s of [-14,0,14])if(Math.abs(s)<e.l/2-2)for(let j=0;j<15;j++){let w=2.75-1.6*Math.tanh((j-5)*.5)-(j>11?(j-11)*.21:0);block(trim,e.x+s*e.nz+e.nx*.05,e.z-s*e.nx+e.nz*.05,top+.2+j*.235,.27,w*1.7,.48,e.nx,e.nz,C3(0xf3efe3),13)}}
  if(name&&door&&door.l>4&&name.length<30&&!mainFront)nameplate(name,door.x+door.nx*.09,y0+fh-.42,door.z+door.nz*.09,Math.min(door.l-.6,Math.max(3,name.length*.27)),door.nx,door.nz)
  // greenery along garden fronts
- for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
+ if(name!=='Westerford High School')for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
   let X=e.x+t*e.nz+e.nx*(1+rnd()*.8),Z=e.z-t*e.nx+e.nz*(1+rnd()*.8);if(e===door&&rnd()<.5)continue
   if(!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
 }
@@ -2175,21 +2182,50 @@ function coastTree(x,z,h,w){
  shape(domeLeaf,c,x,h*.68,z,w*1.05,h*.78,w*1.05,0,a)
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
 const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
-function broadleaf(x,z,h,w){
+// Cape Town street forms. Keep named palms, gums and coastal trees where
+// the references identify them. Elsewhere the species is an estimate.
+function streetTree(x,z,h,w){
  if(!fitsUnder(x,z,h,w*.45))return
- let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.55,h*1.15)
- shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
- let c=new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z))
- let big=h>8,main=big?.62:.9
- shape(canopy,c,x,h*(big?.82:.76),z,w*main,h*(big?.36:.6),w*main,0,k*20)
- for(let i=0,n=h<5.5?0:big?5:1;i<n;i++){let a=k*9+i*(big?1.257:2.2),q=big?.5+.12*hash(i,k):.5+.2*hash(i,k),r=big?.31:.3;shape(canopy,c,x+w*r*cos(a),h*(.6+.13*hash(k,i)),z+w*r*sin(a),w*q,h*.34,w*q,0,a*3)}}
+ if(z<0&&x<3000&&h<7)return coastTree(x,z,h,w)
+ broadleaf(x,z,h,w)}
+function broadleaf(x,z,h,w){
+ // London planes have a high open fork. Cape wild olives split lower with
+ // smaller, darker lobes and a wide crown.
+ let k=hash(z,x),angle=6.28*k,plane=h>9||h>6&&hash(x,z)>.52
+ let bark=plane?0xc6c2af:0x867465,t=clamp(.09+h*.029,.18,.72)
+ w=clamp(w,.48*h,(plane?1.03:1.27)*h)
+ let fork=h*(plane?.34:.23),fx=x+w*.04*cos(angle),fz=z+w*.04*sin(angle)
+ bough(gumTrunk,bark,x,-.22,z,fx,fork,fz,t)
+ furniture.push([x,z,x,z,t*.5,false])
+ let leaf=plane?canopy:domeLeaf,c=new T.Color().setHSL(plane?.22:.26,.13,.75+.16*hash(x,z))
+ for(let i=0;i<3;i++){
+  let a=angle+i*2.094+.26*hash(i,x),r=w*(.18+.1*hash(z,i))
+  let X=fx+r*cos(a),Z=fz+r*sin(a),Y=h*((plane?.62:.54)+.11*hash(i,z))
+  bough(gumTrunk,bark,fx,fork-t*.38,fz,X,Y,Z,t*(.46+.19*hash(x,i)))
+  shape(leaf,c,X,Y,Z,w*.62,h*(plane?.64:.55),w*.58,0,a)}
+ shape(leaf,c,fx,h*(plane?.82:.7),fz,w*.68,h*.48,w*.64,0,angle)}
 for(let [x,z,k,t] of yardPlants)shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 
 </script><script>CITY.loaded(49)
 const trunkCells=bucket(20)
-const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:broadleaf}
+// The photos are checked offline. Match physical positions, not array offsets,
+// so editing a square cannot transfer approval to an unrelated tree.
+function treeFilter(key){
+ let sites=new Set(CITY.treeSites[key])
+ return ([x,z])=>sites.has(Math.round(x*10)*131072+Math.round(z*10))}
+// Paint into the blue channel of the existing ground texture. This only
+// affects unmapped yard material, never real streets, paths or paving.
+function plantingBeds(g,x,z,scale,sites){
+ g.save();g.setTransform(scale,0,0,scale,-x*scale,-z*scale)
+ g.globalCompositeOperation='lighter';g.fillStyle='#0000ff'
+ for(let [u,v] of sites){g.beginPath();g.arc(u,v,1.75,0,2*PI);g.fill()}
+ g.restore()}
+const coreSite=treeFilter('core'),coreBeds=[]
+const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:streetTree}
 for(let k in plant)for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10)
- if(!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+ if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+plantingBeds(townCanvas.getContext('2d'),TM.x,TM.z,TM.n/TM.s,coreBeds)
+coreBeds.length=0
 // street lamps
 const openSpot=(x,z,d=1)=>!houseAt(x,z)&&!lotAt(x,z)&&![0,1,2,3].some(i=>houseAt(x+d*cos(i*PI/2),z+d*sin(i*PI/2)))
 R.forEach(([n,w,p],id)=>{
@@ -2254,10 +2290,14 @@ for(let d of Object.values(FLEET))d.half=[Math.max(...d.side.map(q=>q[1]))+d.fla
 const standing=[],fleetMix=['hatch','hatch','hatch','city','city','sedan','sedan','suv','suv','suv','bakkie','bakkie','halfton','taxi']
 const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f21,0x8c1f22,0x28405e,0x5d6a5c,0xc9c1ad]
 const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.floor(t*parkingPaint.length)]).toArray()
+// Share of the places for a parked car that are really used, everywhere on the map
+const PARKED=.45
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 function parked(x,z,r,lot=false){
- if(!fitsUnder(x,z,1.7,2))return
+ if(hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2))return
  let kind=CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
+ // a car in a car park whose nose or tail would stick out into the traffic of the road beside it
+ for(let f of [L,-L]){let [d,road]=roadAt(x+f*s,z+f*b);if(d<-.4&&Math.abs(sin(r-road.r))>.1)return}
  let o={kind,x,z,r,lot,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];e.car=o;furniture.push(e)})}
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.
@@ -3026,10 +3066,10 @@ function showFleet(){
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag+.99*(1-fade)}
  for(let list of traffic9.checked?[standing,vehicles]:[standing])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
-  let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far)continue
+  let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
   let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(fade<.01)continue
-  fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(!seen&&d>90)continue
+  fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
   let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
   let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let [o,fade] of l.far)put(l,o,fade)
@@ -5193,6 +5233,12 @@ const trafficProfiles=new Map([
  ['Beach Road',[60,11]],['High Level Road',[85,12]],['Granger Bay Boulevard',[72,11]],
  ['Fritz Sonnenberg Road',[98,10]],['Bay Road',[117,9]],['Vlei Road',[135,9]],
  ['Bill Peters Drive',[140,8]],['Portswood Road',[90,9]],['Ocean View Drive',[158,8]]])
+// Do two boxes on the ground touch, or come within room of it? The second lies dx, dz from the first. a, b and u, v are
+// the sine and cosine of their headings; w, l and W, L half their widths and lengths.
+function boxes9(dx,dz,a,b,w,l,u,v,W,L,room){
+ let c=Math.abs(a*u+b*v),s=Math.abs(a*v-b*u)
+ return Math.abs(dx*b-dz*a)<w+W*c+L*s+room&&Math.abs(dx*a+dz*b)<l+L*c+W*s+room&&Math.abs(dx*u+dz*v)<L+l*c+w*s+room&&Math.abs(dx*v-dz*u)<W+w*c+l*s+room}
+const raised9=(x,z)=>deckAt(x,z,1e9)?.h>.25
 for(let [id,[name,w,path]] of R.entries()){
  if(!name||w<6)continue
  let coastal=name==='Beach Road'&&path.length===69
@@ -5213,7 +5259,8 @@ for(let [id,[name,w,path]] of R.entries()){
    let steps=Math.ceil(l/1.5)
    for(let j=0;j<steps;j++){
     let a=X+j*(u-X)/steps+offset*cos(r),b=Z+j*(v-Z)/steps-offset*sin(r)
-    if((coastal&&(a<0||a>923))||!inside(a,b,perimeter)||fixedCarHit(a,b,r)){endLane();continue}
+    // a raised road ends in the air or beside another ramp as far as traffic knows, so it turns round at the foot
+    if((coastal&&(a<0||a>923))||!inside(a,b,perimeter)||fixedCarHit(a,b,r)||raised9(a,b)){endLane();continue}
     let last=lane.at(-1)
     if(last)total+=hypot(a-last.x,b-last.z)
     lane.push({x:a,z:b,s:total,r})}})
@@ -5247,7 +5294,7 @@ function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null i
  return lane.length>1&&lane.at(-1).s>.05?{lane,total:lane.at(-1).s,R}:null}
 </script><script>CITY.loaded(68)
 // on the road, or within so many metres of it, and touching nothing
-const laneClear=(lane,edge)=>lane.every(p=>roadAt(p.x,p.z)[0]<=edge&&(p.r===undefined||!fixedCarHit(p.x,p.z,p.r)))&&inside(lane[lane.length>>1].x,lane[lane.length>>1].z,perimeter)
+const laneClear=(lane,edge)=>lane.every(p=>!raised9(p.x,p.z)&&roadAt(p.x,p.z)[0]<=edge&&(p.r===undefined||!fixedCarHit(p.x,p.z,p.r)))&&inside(lane[lane.length>>1].x,lane[lane.length>>1].z,perimeter)
 {
  const poseAt=(route,s)=>{let p=locate9(route,clamp(s,0,route.total));return [p.x,p.z,p.r]}
  const link=(from,s,to,at,made,back)=>{
@@ -5332,6 +5379,29 @@ const laneClear=(lane,edge)=>lane.every(p=>roadAt(p.x,p.z)[0]<=edge&&(p.r===unde
   for(let i=n;i--;){let r=roads9[i];if(!r.out.some(l=>l.last)||!links9.some(l=>l.to===r))roads9.splice(i,1)}
   drop(l=>roads9.includes(l.from)&&roads9.includes(l.to))}
 }
+// The stretches where a car on one lane or link would touch one on another: crossings, merges and turns past each
+// other. Each is listed on both routes, from a to b along that one, measured at the middle of the car. Only cars
+// from one side at a time may be in it.
+{
+ const cells=bucket(6),all=[...roads9,...links9],points=new Map(),zones=new Map()
+ const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).map(d=>d.half[i]))) // room for the largest
+ all.forEach((q,n)=>{let r;q.zones=[];points.set(q,q.lane.map((p,i)=>{
+  // the nose lags behind the line in a bend, as in driveCity
+  let a=q.lane[Math.max(0,i-1)],b=q.lane[i||1],h=Math.atan2(b.x-a.x,b.z-a.z);r=r===undefined?h:r+Math.atan2(sin(h-r),cos(h-r))*(1-Math.exp((a.s-p.s)/2.2))
+  let o={q,n,s:p.s,x:p.x,z:p.z,u:sin(r),v:cos(r)};p.h=r;cells.add(p.x,p.z,p.x,p.z,o);return o}))})
+ all.forEach((l,n)=>{
+  let close=[],I,J;zones.clear()
+  for(let p of points.get(l)){
+   let ci=Math.floor(p.x/6),cj=Math.floor(p.z/6)
+   if(ci!==I||cj!==J){ // the next cell: gather what lies around it, each pair of routes once
+    I=ci;J=cj;close.length=0;for(let i=-6;i<7;i+=6)for(let j=-6;j<7;j+=6)for(let o of cells.at(p.x+i,p.z+j))if(o.n>n)close.push(o)}
+   for(let o of close){
+   let dx=o.x-p.x,dz=o.z-p.z;if(dx*dx+dz*dz>32||!boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,.3))continue
+   let q=o.q;if(q.from&&q.from===l.from&&(o.s<12||p.s<12)||q.from===l&&o.s<7)continue
+   let list=zones.get(q);if(!list)zones.set(q,list=[])
+   let z=list.find(z=>o.s>z[1].a-20&&o.s<z[1].b+20&&p.s<z[0].b+20);if(!z){let zone={in:[],asked:[-9,-9],wait:[0,0]};list.push(z=[{zone,side:0,a:p.s,b:p.s,of:q},{zone,side:1,a:o.s,b:o.s,of:l}])}
+   z[0].b=Math.max(z[0].b,p.s);z[1].a=Math.min(z[1].a,o.s);z[1].b=Math.max(z[1].b,o.s)}}
+  for(let [q,list] of zones)for(let [a,b] of list){a.mate=b;b.mate=a;for(let z of [a,b]){z.a-=1.2;z.b+=1.2}l.zones.push(a);q.zones.push(b)}})}
 CITY.taxis.plan(roads9,links9)
 for(let route of roads9){
  let {id,dir,total,speed}=route
@@ -5342,7 +5412,7 @@ for(let route of roads9){
   let o={s,speed:speed*.7,top:speed*(.9+.2*key),rank:(j*.618033989+hash(id,dir))%1,
    kind,paint:paintOf(kind,hash(i,3)),tag:i%8,run:[0,0,0,.05+.95*hash(i,9)]}
   Object.assign(o,locate9(route,s))
-  route.cars.push(o);vehicles.push(o)}}
+  o.on=route;route.cars.push(o);vehicles.push(o)}}
 // Two commuter peaks, a steadier daytime flow on the coast and sparse overnight traffic.
 function demand(route){
  let peak=Math.max(Math.exp(-(((hour-8)/1.5)**2)),Math.exp(-(((hour-17)/1.7)**2)))
@@ -5365,7 +5435,7 @@ function locate9(route,s){
  let p=route.lane,i=0,j=p.length-1
  while(j-i>1){let k=(i+j)>>1;if(p[k].s<s)i=k;else j=k}
  let a=p[i],b=p[j],f=clamp((s-a.s)/(b.s-a.s||1),0,1)
- return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,r:Math.atan2(b.x-a.x,b.z-a.z)}}
+ return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,r:Math.atan2(b.x-a.x,b.z-a.z),h:b.h}}
 let robotTime=0,passing=0
 // how many more cars a lane should have at this hour, as a share of its usual number
 function wanting(route){
@@ -5383,6 +5453,50 @@ function chooseTurn(o,route){
  let best=-1e9
  for(let l of route.out)if(l.last&&(o.kind!=='taxi'||l.taxi)&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
 </script><script>CITY.loaded(70)
+const around9=new Set() // the cars on shared stretches just ahead of the car being moved
+// The shared stretches a car holds. It takes all that follow close on each other in one go, or waits in front of the
+// first, so that nobody stops inside one to wait for the next. Returns how far it may go.
+function holdZones(o,route,room,behind){
+ around9.clear()
+ let list=[],add=(r,off,from,to)=>{for(let z of r.zones)if(z.b>=from&&z.a<=to&&off+z.b>=o.s&&off+z.a<o.s+70)list.push({z,merge:r===l?.to&&z.of===l,a:off+Math.max(z.a,from),b:off+Math.min(z.b,to)})}
+ let l=route.to?route:o.turn,off=route.to?0:l?.s
+ if(!route.to)add(route,0,0,l?l.s:1e9)
+ if(l){add(l,off,0,1e9);add(l.to,off+l.total-l.at,l.at,1e9)}
+ let has=q=>q.z.zone.in.some(h=>h.o===o&&h.side===q.z.side),take=q=>{if(!has(q)){q.z.zone.in.push({o,side:q.z.side});o.holds.push(q.z)}}
+ if(o.holds?.length)o.holds=o.holds.filter(h=>list.some(q=>q.z===h)||(h.zone.in.splice(h.zone.in.findIndex(k=>k.o===o&&k.side===h.side),1),false))
+ else o.holds=[]
+ if(!list.length)return 1e3
+ list.sort((a,b)=>a.a-b.a)
+ for(let q of list)if(q.a<o.s+30)for(let h of q.z.zone.in)if(h.o!==o)around9.add(h.o)
+ let brake=o.speed*o.speed/6+5
+ for(let i=0;i<list.length;i++){
+  let q=list[i];if(has(q))continue
+  if(q.a<=o.s+.3){take(q);continue}
+  if(q.a>o.s+brake)break
+  let end=q.b,j=i+1;while(j<list.length&&list[j].a<end+(l?.zones.includes(list[j].z)?25:5))end=Math.max(end,list[j++].b)
+  let group=list.slice(i,j).filter(q=>!has(q)),wait=o.wait||0,first=route.to&&o.s<14||o.holds.length||behind?.holds?.length // whoever is in the way of others leaves first
+  // a car that is turning off, or has just done so, comes before those behind it, and otherwise the longest wait wins
+  if(end-o.s<room&&group.every(({z:{zone,side,of,mate},merge})=>merge||!(of.from===route&&of!==l&&(route.cars.some(q=>q.turn===of&&q.s>o.s)||of.cars.some(q=>q.s<mate.b)))&&
+   !(of.from&&of.from===l?.from&&of.cars.some(q=>q.s<mate.b&&(route!==l||q.s>o.s)))&&
+   !zone.in.some(h=>h.o!==o&&h.side!==side)&&(first||zone.asked[1-side]<robotTime-.3||zone.wait[1-side]<=wait))){group.forEach(take);i=j-1;continue}
+  if(wait>1.5&&end-o.s<room)for(let {z:{zone,side}} of group)if(zone.asked[side]<robotTime-.3||zone.wait[side]<=wait){zone.asked[side]=robotTime;zone.wait[side]=wait}
+  return Math.max(0,q.a-.4-o.s)}
+ return 1e3}
+// A car that has stood still for very long while nobody is looking starts again on a free stretch out of sight.
+function moveOn(o,x,z){
+ for(let i=0;i<12;i++){
+  let route=roads9[Math.floor(rand9()*roads9.length)],s=rand9()*(route.total-14),p=locate9(route,s)
+  if(o.kind==='taxi'&&!route.taxi||hypot(p.x-x,p.z-z)<Math.max(265,reachOf()+20)||route.cars.some(q=>q.active&&Math.abs(q.s-s)<12))continue
+  letGo(o);o.on.cars.splice(o.on.cars.indexOf(o),1);route.cars.push(o);Object.assign(o,p,{on:route,s,turn:null,passed:null,wait:0,speed:route.speed*.7});return}}
+function letGo(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);o.holds=null}
+// Do two cars touch, the first standing at p? room is the space to keep between them.
+function touch9(o,p,q,room){let [w,l]=FLEET[o.kind].half,[W,L]=FLEET[q.kind].half,dx=q.x-p.x,dz=q.z-p.z;return dx*dx+dz*dz<32&&boxes9(dx,dz,sin(p.r),cos(p.r),w,l,sin(q.r),cos(q.r),W,L,room)}
+// where a car will be d metres further on
+function ahead9(o,route,d){
+ let s=o.s+d
+ if(o.turn&&s>=o.turn.s){s-=o.turn.s;route=o.turn}
+ if(route.to&&s>=route.total){s+=route.at-route.total;route=route.to}
+ let p=locate9(route,Math.min(s,route.total));p.r=p.h;return p}
 let seed9=7;const rand9=()=>{seed9=(seed9*16807)%2147483647;return seed9/2147483647} // rand() places things in the world, so it is left alone
 function driveCity(dt,x,z){
  robotTime+=dt;passing=0
@@ -5391,24 +5505,26 @@ function driveCity(dt,x,z){
  l.lamps.forEach((o,j)=>o.material.color.setHex(j===l.phase?signalColors[j]:0x272929).multiplyScalar(j===l.phase?3:1))}
  nearbyCars.length=0
  if(!traffic9.checked)return
- let grid=bucket(36)
+ let stuck=vehicles.find(o=>o.active&&o.wait>20&&!o.seen&&hypot(o.x-x,o.z-z)>60)
  for(let route of roads9){
   let flow=demand(route)
   for(let o of route.cars){
    // Only add or remove cars out of sight.
-   if(o.active===undefined||hypot(o.x-x,o.z-z)>Math.max(265,reachOf()+20)){o.active=o.rank<flow;if(!o.active)o.turn=null}
-   if(o.active)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
-   else{
+   if(o.active===undefined||hypot(o.x-x,o.z-z)>Math.max(265,reachOf()+20)){
+    // not on top of another
+    let on=o.rank<flow&&(o.active||!route.cars.some(q=>q!==o&&q.active&&Math.abs(q.s-o.s)<9))
+    if(!on){letGo(o);o.turn=null}o.active=on}
+   if(!o.active){
     o.s=(o.s+dt*o.top)%route.total
     Object.assign(o,locate9(route,o.s))}
   }}
- for(let l of links9)for(let o of l.cars)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
+ if(stuck)moveOn(stuck,x,z)
  let moves=[]
  for(let route of [...roads9,...links9.filter(l=>l.cars.length)]){
  let cars=route.cars.filter(o=>o.active).sort((a,b)=>a.s-b.s)
  for(let [i,o] of cars.entries()){
  let L=FLEET[o.kind].half[1],gap=1e3,ahead=cars[i+1],slow=o.top,ease=(speed,d)=>{slow=Math.min(slow,Math.sqrt(speed*speed+4*Math.max(0,d)))}
- let follow=(other,d)=>{gap=Math.min(gap,d-2.6-L-FLEET[other.kind].half[1])},nextOn=(r,s)=>r.cars.reduce((a,q)=>q!==o&&q.active&&q.s>=s&&(!a||q.s<a.s)?q:a,null)
+ let room=1e3,follow=(other,d)=>{if(other.speed<2)room=Math.min(room,d-2-L-FLEET[other.kind].half[1]);gap=Math.min(gap,d-2.6-L-FLEET[other.kind].half[1])},nextOn=(r,s)=>r.cars.reduce((a,q)=>q!==o&&q.active&&q.s>=s&&(!a||q.s<a.s)?q:a,null)
  if(ahead)follow(ahead,ahead.s-o.s)
  if(route.to){ // on a link: the car in front may be on the lane it leads to
   slow=Math.min(slow,(route.lane.find(p=>p.s>=o.s)||route.lane.at(-1)).v);let q=nextOn(route.to,route.at);if(q)follow(q,route.total-o.s+q.s-route.at)
@@ -5417,33 +5533,23 @@ function driveCity(dt,x,z){
   let l=o.turn
   if(l){
    let d=l.s-o.s,q=nextOn(l,0);ease(l.speed,d);if(q)follow(q,d+q.s)
-   // wait for a space in the lane it joins, but not for ever
-   if(!l.easy&&d<12&&(o.wait||0)<5+3*o.rank&&l.to.cars.some(q=>q.active&&q!==o&&q.s>l.at-6-1.3*q.speed&&q.s<l.at+5))gap=Math.min(gap,Math.max(0,d-.4))
   }}
  for(let l of route.stops)if(l.phase&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
+ gap=Math.min(gap,holdZones(o,route,room,cars[i-1]))
  let q=locate9(route,o.s),u=sin(q.r),b=cos(q.r)
  function avoid(px,pz,limit){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(ride.y-o.matrix?.[13]>2.2){}else avoid(pos.x,pos.z,2.05);if(walk&&!(onfoot.hero.y-o.matrix?.[13]>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
- let away=hypot(o.x-x,o.z-z)>150
- // Yield to cross traffic predicted to reach the same junction first.
- for(let other of grid.at(q.x,q.z)){
-  if(other===o)continue
-  let dx=other.x-q.x,dz=other.z-q.z,ax=sin(other.r),az=cos(other.r),cross=u*az-b*ax
-  if(Math.abs(cross)<.35){
-   if(away&&o.wait>12+8*o.rank&&other.speed<.3)continue
-   if(u*ax+b*az>0&&Math.abs(dx*b-dz*u)<1.8&&dx*u+dz*b>0)gap=Math.min(gap,dx*u+dz*b-6)
-   continue}
-  let d=(dx*az-dz*ax)/cross,e=(dx*b-dz*u)/cross
-  if(d<=0||d>23||e< -3||e>23)continue
-  let eta=d/Math.max(o.speed,3),theirs=e/Math.max(other.speed,3)
-  // Two cars waiting for each other would wait for ever. After a while one that has not reached the crossing
-  // is passed, and where nobody can see it, so is one stopped on the crossing itself.
-  if(other.speed<.3&&(o.wait>3+4*o.rank&&e>3.4||o.wait>12+8*o.rank&&away))continue
-  if(e<3||other.speed>1&&theirs<=eta&&eta-theirs<1.7)gap=Math.min(gap,d-4.6)
- }
+ // Whatever the rules above say, never drive into a car that is in the way.
+ let far=Math.min(gap,o.speed*o.speed/6+2)
+ for(let l of (route.from||route).out)if(l!==route)for(let c of l.cars)if(c.s<26)around9.add(c) // those just turning off
+ if(route.from&&o.s<26)for(let c of route.from.cars)if(c.active&&c.s>route.s+o.s)around9.add(c)
+ for(let other of around9){
+  if(other===o||other.on===route)continue
+  let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+6)**2||touch9(o,o,other,0))continue
+  for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,route,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
  let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
@@ -5461,7 +5567,7 @@ function driveCity(dt,x,z){
  if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
  standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(o.top,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}}
- for(let [o,from,to] of moves){from.cars.splice(from.cars.indexOf(o),1);to.cars.push(o)}}
+ for(let [o,from,to] of moves){from.cars.splice(from.cars.indexOf(o),1);to.cars.push(o);o.on=to}}
 function trafficHit(x,z,a){
  if(!traffic9.checked)return false
  return nearbyCars.some(o=>{
