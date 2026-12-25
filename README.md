@@ -124,7 +124,7 @@ The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Sk
 
 ## People in cars
 
-Step in front of a car to make it stop, go to the driver's door, on the right, and press E. The driver is pulled out and fights. It doesn't work from the other side. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
+Step in front of a car to make it stop, go to the driver's door, on the right, and press E. The driver is pulled out, and about half of them fight while the rest run away. Those who ran come back for the car once you have left it. It doesn't work from the other side. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
 
 * **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out to fight, one after the other. They attack in turns, like any other group. Minibuses that have pulled over at the kerb have people in them too.
 * Pulling somebody out counts as an attack for the armed response. Those who climb out by themselves count once you hit them.
