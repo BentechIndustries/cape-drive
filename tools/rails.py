@@ -19,7 +19,7 @@ SPAN, WIDEST = 55, 34
 PLATFORM, FOOT = 1.07, 6.7  # a platform above the rails' bed, a footbridge above the ground
 # the trains' ways: name, where they start, places they pass, where they leave the map, then how to spot the platforms they call at
 LINES = [
-    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467), (8214, 3400), (8144, 4300), (8070, 5120), (7620, 6511)], (7579, 6930)),
+    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467), (8214, 3400), (8144, 4300), (8070, 5120), (7620, 6511), (7585, 7260)], (8052, 8180)),
     ('Northern line', (3795, 725), [(5600, 1028), (7420, 1240)], (8440, 1110)),
     ('Central line', (3840, 670), [(5590, 861.1, 1), (7575, 718.3, 1)], (8335, 509), [(5590, 845.1, 1), (7575, 702.1, 1)]),
 ]
@@ -90,8 +90,8 @@ def main():
     rows = load()
     index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS]
     land = json.loads(open(f'{city.OUT}/land.js', encoding='utf8').read()[10:-1])
-    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south') for p in a['scene']]).buffer(.5)
-    zone = zone.intersection(box(3400, 480, ZONE_EAST, 6936)); shapely.prepare(zone)
+    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south', 'claremont') for p in a['scene']]).buffer(.5)
+    zone = zone.intersection(box(3400, 480, ZONE_EAST, 8185)); shapely.prepare(zone)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2 + 2) for w, p, *_ in land['decks']]
     station = next(x['w'].buffer(0) for x in rows['building'] if x['name'] == 'Cape Town Station')
     halls = shapely.union_all(city.station_halls(station, rows))

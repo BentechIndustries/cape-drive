@@ -29,6 +29,7 @@ const STATIONS=[
  ['bp',3098,-85],['astron',3100,60],['plain',3098,2378,{shopWall:0xb07a50,rise:.14}],['shell',3176,1867],['astron',3515,-500],['engen',3691,1788],['astron',4446,1286],['astron',4622,1334,{shop:'Shop'}],
  ['total',5974,1220],['newlands',6460,6153,{canopy:[[[6447.6,6148.4],[6474,6148.4],[6474,6157.4],[6447.6,6157.4]]],front:[6460.8,6120],isles:4,own:1,shopAt:[6463,6173]}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
+ ['bp',7456,7710,{front:[7480,7705],long:1}],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.
@@ -208,7 +209,7 @@ const EXTRA={
   put(-3,0,2.3,1.3,.14,0x24282a);put(-3,.95,.8,.7,.2,0x0f7c78);put(-3,2.3,.35,1.5,.2,0x0f7c78);put(1.6,0,1.9,2.6,.6,0x2456a6);for(let i=0;i<4;i++)put(.7+i*.62,.15,1.6,.5,.63,0x3a6fc0)
   // beds with aloes against the shop and a hedge towards the houses
   for(let i=0;i<9;i++){let k=(i+.5)/9,x=6472.6+k*9,z=6170.4-k*9;shape(shrub,new T.Color(0x9fb878).multiplyScalar(1.2),x,.4,z,1.5,1.2,1.5,0,i)}
-  lowWall([[6467.6,6137.2],[6471,6145.4],[6489.4,6156.2]],1.7,0xf0eee7,8,.24)}}
+  lowWall([[6473.4,6130],[6467.6,6137.2],[6471,6145.4],[6489.4,6156.2]],1.7,0xf0eee7,8,.24)}}
 function arrow(x,z,r){let at=(a,b)=>[x+a*Math.sin(r)+b*Math.cos(r),z+a*Math.cos(r)-b*Math.sin(r)],line=(p,q)=>{let [a,b]=at(...p),[c,d]=at(...q);paintLine((a+c)/2,(b+d)/2,Math.atan2(c-a,d-b),hypot(c-a,d-b),.16,YELLOW,.09)};line([-1.1,0],[1.1,0]);line([1.15,0],[.5,.5]);line([1.15,0],[.5,-.5])}
 function store_(shop,f){ // glass towards the pumps under a steep band of slate that goes right round
  if(!shop)return
