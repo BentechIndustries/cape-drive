@@ -164,9 +164,19 @@ What hands can hold comes from three places. Ledges are found by shape in the sa
 
 `node tools/check_fences.js` looks at every fence, railing, wall and hedge on the map. It reports one that stops in the open, a single piece that closes off nothing, one that hangs over ground that falls away or sinks into it, and one that stands in a road. A fence has to meet a house, another fence or itself, or face the other side of a gate. The check takes about two minutes and exits with 1 when it finds a fault. `--at 3700,200,150` looks at one place, with the radius last. It also reports a school, hospital, military site, depot or substation without a fence round it. Those are listed in `city/site-fences-data.js`, made by `tools/site_fences.js` from the outlines on the map, and drawn by `city/site-fences.js`, which also says which ones follow pictures of the real fence. Gates are put where a road or a path goes in and stand open. Squares, parks and other places open to the public are left out on purpose. `node tools/check_walls.js` does the same for electric fences on garden walls: no gaps, and one fence on a wall that two plots share.
 
+`node tools/check_lines.js` reads the paint on every road and looks for lines that can't be right: lane lines that cross each other, a zebra or a stop line, lie on top of each other or too close together, jump sideways or stop for no reason; stop lines on the road that is crossed, on a zebra, two behind each other or with nothing ahead; and zebras on top of each other. It takes about a minute and exits with 1 when it finds a fault. `--at 5943,6682,150` looks at one place, with the radius last, and `--decks` adds the lines on bridges and flyovers.
+
 `python3 tools/pack.py <copy of the game>` makes a copy with fewer files, for a published page that can hold no more than 512. It puts small squares of the city that lie together into one file each. Run it on a copy, never in the repository.
 
-Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
+Paint on the road goes through `paintLine`, `stopWord` and `roadArrows` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
+
+**Lane lines** are worked out in `city/lanes.js` for the whole map, from the street tables. The lines in the squares' files only say which streets have any. The pieces of a street that go on into each other count as one, so a line runs on without a jump, and streets know who lies beside them.
+
+* A two-way street of 10 m or more has a solid white line down the middle, a smaller one dashes, and streets of homes nothing. One-way streets of 10 m have as many lanes as fit at 2.9 m or more. Which lines are solid follows what is usual in South Africa. The lane counts come from the width in the tables, not from the real street.
+* Where a road splits into two halves on one piece of tar, the middle line runs on between them. A lane starts beside it once there is room for the whole lane, and the others keep their line.
+* Where one street runs into another at a slant, only the bigger one has lines on the tar they share.
+* A mark is `[x, z, heading, length, width, colour]`. A street modelled by hand that paints its own lines gives them a seventh value of 1, and they stay as they are.
+* `city/kerbs.js` rounds off the kerb where a road gets wider or narrower or bends, by up to 40 cm. Street corners stay as they are, and so do the kerbs of Sea Point and Green Point, which are part of `index.html`.
 
 ### Paragliding
 
@@ -587,6 +597,9 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 * About 3,650 stops of the wider city are mapped in OpenStreetMap. `tools/stops.py` writes them to `city/stops-data.js`, with the traffic lights and give way signs. At a crossing that has mapped stops they decide, and the rule only adds the street opposite. Everywhere else the rule guesses. Compared with the crossings that are mapped, it finds about 7 of 10 real stops, and 8 of 10 it places are real. It goes wrong mostly where two alike streets cross.
 * An area that is added to the tables has its stops without further work.
+* Nobody stops in a traffic circle, nor where a road parts into its two halves or they come together again, unless there are lights.
+* A plain stop line without the word stays at traffic lights, at give way signs and before a zebra. It lies on the left half of a two-way street, clear of the road that is crossed and of the zebra. `tools/city.py` puts one at every crossing, and `CITY.layStops` takes the others away.
+* Two streets meet wherever they cross or one ends on the other, also where the tables have no corner there. Where two zebras overlap, one is painted whole and the other gives way.
 * A street modelled by hand with its own stops lists them in `CITY.ownStops`, and nothing is drawn twice.
 * `CITY.stopAt(x, z, heading)` gives the line that a driver is coming to, for the traffic.
 
