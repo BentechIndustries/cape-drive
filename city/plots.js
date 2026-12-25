@@ -39,7 +39,7 @@ function rise(w,d,o){
  return w.roof==='hip'?p*Math.min(x,y):w.roof==='gable'?p*(ridge==='d'?y:x):0}
 function wing(w,all,base,foot){
  // a garage stands on the drive in front of its doors, whatever the floor of the house is
- if(!w.y&&w.doors&&!all.stand){let [n]=w.doors[0],q=n[0]==='o'?[0,.5,1].map(k=>[w.r[0]+(w.r[1]-w.r[0])*k,w.r[n==='o+'?3:2]]):[0,.5,1].map(k=>[w.r[n==='d+'?1:0],w.r[2]+(w.r[3]-w.r[2])*k]);base=Math.max(...q.map(p=>level(...p)))+.04}
+ if(!w.y&&w.doors&&!all.stand&&w.floor===undefined){let [n]=w.doors[0],q=n[0]==='o'?[0,.5,1].map(k=>[w.r[0]+(w.r[1]-w.r[0])*k,w.r[n==='o+'?3:2]]):[0,.5,1].map(k=>[w.r[n==='d+'?1:0],w.r[2]+(w.r[3]-w.r[2])*k]);base=Math.max(...q.map(p=>level(...p)))+.04}
  let [a,b,c,e]=w.r,y0=base+(w.y||0),top=y0+w.h,f=w.f??Math.max(1,Math.round(w.h/3)),fh=w.h/f,seed=hash(a,c),paint=C3(w.wall??PALE).multiplyScalar(.92),proud=.007*(all.indexOf(w)+1),s=store('shell',...at((a+b)/2,(c+e)/2)),win=w.win===undefined?[3.1,.5,.9,2.2]:w.win,type=w.dark?1:4
  // proud: where two wings are in one line, or a chimney is, each has its own plane
  // a stretch of wall is bare where another wing stands against it
@@ -239,12 +239,13 @@ function loose(lines_,houses){
  lines_.forEach((l,i)=>{for(let p of [l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(p[0],p[1],w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
  return out}
 return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,doorways,open,tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,basins,loose,inRect,rect,
- // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself
+ // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself. A wing with a
+ // floor of its own, in metres above the sea, does not stand on the ground: a station on its platform
  rows(house){
   let {wings,stacks=[],stand}=house,main=wings.filter(w=>!w.y&&!w.post),out=[],over=w=>!stand?0:Math.max(0,...wings.filter(v=>v.y&&inRect((v.r[0]+v.r[1])/2,(v.r[2]+v.r[3])/2,w.r)).map(v=>Math.round((v.y+v.h)/3)-f0(w)))
   wings.stand=main.stand=stand
   main.forEach((w,i)=>{let ring=rect(w.r).map(q=>at(...q).map(v=>Math.round(v*100)/100)),b=[f0(w)+over(w),Math.round((w.r[1]-w.r[0])*(w.r[3]-w.r[2])),ring,'',999,'local'];b.paint=w.wall??PALE
-   b.draw=()=>{let [base,foot]=floorOf(main);wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base)}};out.push(b)})
+   b.draw=()=>{let [base,foot]=floorOf(main);if(main[0].floor!==undefined)base=main[0].floor;wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base)}};out.push(b)})
   return out},
  // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
  parts(line){

@@ -99,7 +99,7 @@ for(let p of platforms){
   solid(x-nx*.12,z-nz*.12,u-nx*.12,v-nz*.12,.1,false,false,Math.min(gnd(x,z),gnd(u,v)),Math.min(y,w)-.25)})
  // shelters and lamps down the middle, clear of the station deck
  let s=snug(p),long=Math.max(s.w,s.d),thin=Math.min(s.w,s.d),[ux,uz]=s.w>s.d?[s.dx,s.dz]:[s.dz,-s.dx],grey=shade(0x5c6467),sheet=shade(0xb9bcb8)
- for(let t=-long/2+12;t<long/2-8;t+=24){let x=s.x+ux*t,z=s.z+uz*t;if(!inside(x,z,p)||inside(x,z,roof)||foot.some(f=>f[1].some(q=>hypot(q[0]-x,q[1]-z)<9)))continue
+ for(let t=-long/2+12;t<long/2-8;t+=24){let x=s.x+ux*t,z=s.z+uz*t;if(!inside(x,z,p)||inside(x,z,roof)||CITY.onPlatform?.(x,z)||foot.some(f=>f[1].some(q=>hypot(q[0]-x,q[1]-z)<9)))continue
   let y=h(x,z),cov=Math.abs(t)<long*.3&&thin>3.4
   if(cov){let a=[x-ux*5,y,z-uz*5],b=[x+ux*5,y,z+uz*5],w=Math.min(4.2,thin-1.2);beam(o,a,b,w,2.75,2.9,sheet);for(let k of [-3.6,3.6]){pole(o,x+ux*k,z+uz*k,y,y+2.75,.14,grey);solid(x+ux*k,z+uz*k,x+ux*k,z+uz*k,.1,false)}beam(o,[x-ux*2,y,z-uz*2],[x+ux*2,y,z+uz*2],.45,.38,.46,shade(0x6f5338))}
   else{pole(o,x,z,y,y+4.6,.11,grey);beam(o,[x-ux*.6,y,z-uz*.6],[x+ux*.6,y,z+uz*.6],.22,4.55,4.66,sheet)}}
