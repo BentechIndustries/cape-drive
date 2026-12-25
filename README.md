@@ -92,11 +92,11 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 
 Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city centre, Gardens, Tamboerskloof, Oranjezicht and Vredehoek, up to Kloof Nek. It lives in the `city` folder, in pieces 500 m across, so the page now needs that folder next to `index.html`. The game loads only the pieces near you: plain blocks in the distance, then façades, then shopfronts, lamps, parked cars and people close by.
 
-* Streets, paths, building outlines, parks and trees: Overture Maps, as for Green Point. There are 8,041 buildings and 195 km of streets, and no invented buildings. A plot without a mapped building stays empty.
+* Streets, paths, building outlines, parks and trees: Overture Maps, as for Green Point. There are 8,041 buildings and 191 km of streets, and no invented buildings. A plot without a mapped building stays empty.
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed. Hills are drawn at their real height, but the car does not yet feel the slope.
+* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed..
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
