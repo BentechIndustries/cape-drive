@@ -1,6 +1,6 @@
 // People in cars. Everyone at the wheel can be pulled out of a car that stands or crawls. Some then fight and others run. That
 // works only at the driver's door, which is on the right. From the left of a minibus the player gets hold of a passenger,
-// and whichever way it starts, everybody in it comes out to fight.
+// and whichever way it starts, everybody in it comes out: the driver and some of the men to fight, the others not (joins).
 // city/combat.js does the fighting; this file gets people out of the car and, when it is over, back in.
 //
 // Seated people are part of the car's own mesh (fleetCar in index.html) and cost no draw call. run[3] of a car says who
@@ -24,7 +24,7 @@ const seatOf=d=>-(d.cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18)) // how far f
 // where the door on one side is: the front one, or the sliding door on the left of a minibus
 const slides=(o,side)=>o.kind==='taxi'&&side>0
 const doorAt=(o,side)=>{let d=FLEET[o.kind];return slides(o,side)?-(d.posts[0][0]+d.posts[1][0])/2:seatOf(d)}
-// Everybody in a minibus fights. Alone in a car it depends, by the rule that city/combat.js has for people in the street
+// Alone in a car it depends, by the rule that city/combat.js has for people in the street
 const wouldFight=h=>fight.willFight?.(h)??Math.random()<.5
 const load=o=>{let w=Math.abs(o.run?.[3]||0)*16;return {n:o.kind==='taxi'?Math.floor(w+.001):0,id:part(w)}}
 const gone=o=>o.gone||o.active===false||(o.parked?!standing.includes(o):!traffic9.checked)
@@ -47,13 +47,16 @@ function candidate(){
 // ---------------------------------------------------------------- the people
 const tone=(id,seat)=>{ // 0 dark to 1 fair, in steps that the bodies can match. The minibus drivers of Cape Town are mostly Xhosa and Cape Malay men
  if(seat===TAXI_DRIVER)return id<.55?0:1
- let t=part(id*5+seat*.618);return t<.4?0:t<.75?1:2}
+ let t=part(id*5+seat*.618);if(seat)return t<.66?0:t<.995?1:2 // their passengers are mostly Black and Coloured commuters
+ return t<.4?0:t<.75?1:2}
 const LOOKS=[[4,9,7,0],[3,11,1,10,6],[5,2,8]],DRIVERS=[[0,4],[3,1]] // bodies of PEOPLE_PACK
 const shirt=(id,seat)=>new T.Color(...[[7.3,.37],[11.1,.61],[17.9,.83]].map(([a,b])=>.06+.5*part(id*a+seat*b)))
 function someone(o,seat,id){
  let list=(seat===TAXI_DRIVER?DRIVERS:LOOKS)[tone(id,seat)],h={x:o.x,z:o.z,r:o.r,homeX:o.x,homeZ:o.z,span:0,dir:1,step:Math.random()*6,speed:1.4,run:false,idle:true,scale:.95+Math.random()*.1,rag:null,q:Array.from({length:15},()=>new V3()),habits:{always:1},rank:0}
  folkDeck.push(list[Math.floor(part(id*23+seat*.37)*list.length)]);dressWalker(h) // which takes the top one
- h.dye[1]=shirt(id,seat);h.seat=seat;return h}
+ h.dye[1]=shirt(id,seat);h.seat=seat
+ if(seat===TAXI_DRIVER){h.driver=true;h.girth=[.94,1,1.32,1.05,1.6][Math.floor(part(id*41)*5)]} // from slim to fat: city/chasers.js lets only the lighter ones climb
+ return h}
 // Who sits where, by number: 0 or 12 the driver, and passengers from 1 up. The last one in gets out first.
 function count(st){let {o}=st;o.run[3]=(st.n+st.id)/16*(st.driver?1:-1);if(!st.driver&&!st.n)o.run[3]=0}
 function empty(st,passenger){
@@ -68,7 +71,24 @@ const spot=(o,p,out)=>p.end?at(o,p.side*.4,p.end-out+1.5):at(o,p.side*out,p.on)
 function climbOut(st,passenger){
  let {o}=st,side=passenger?1:-1,h=empty(st,passenger),p=room(o,side,doorAt(o,side));h.place=p;h.t=0;h.back=false
  ;[h.x,h.z]=spot(o,p,.55);h.r=o.r+p.side*PI/2;h.homeX=h.x;h.homeZ=h.z
- let b=fight.involve(h,true);b.act='still';b.wait=0;open(st,p.side);pose(h)}
+ let b=fight.involve(h,joins(st,h));b.act='still';b.wait=0;open(st,p.side);pose(h)}
+// Who of a minibus fights: the driver, and up to three passengers, nearly all of them men. Of the rest most run and some look on.
+function joins(st,h){
+ if(st.timid)return false
+ if(h.seat===TAXI_DRIVER)return true
+ if(!h.seat)return st.all?!fight.isWoman(h)||Math.random()<.3:wouldFight(h)
+ let yes=(st.mad||0)<3&&Math.random()<(fight.isWoman(h)?st.woman?0:.07:.6);if(yes){st.mad=(st.mad||0)+1;if(fight.isWoman(h))st.woman=true}
+ return yes}
+// Looking on: a few metres from the car, on the side away from the player, for some seconds. Then they run too, or get back in.
+function aside(h){
+ let {o}=h.stop,b=h.brawl,{x,z}=walk?person:pos,a=Math.atan2(h.x-x,h.z-z)
+ for(let k of [0,.6,-.6,1.2,-1.2]){let p=[h.x+3.5*sin(a+k),h.z+3.5*cos(a+k)];if(fight.blocked(...p)||Math.abs(own(o,...p)[0])<FLEET[o.kind].half[0]+.6&&Math.abs(own(o,...p)[1])<FLEET[o.kind].half[1]+.6)continue
+  h.aside=9+Math.random()*9;b.act='go';b.t=0;b.goal=p;b.pace=2.2;CITY.tempers?.shout(h,'looking');return}
+ b.act='flee';b.t=0;b.wait=.1}
+// Everybody in it gets out by themselves, to fight or, if timid, to run. city/tempers.js calls this for a car that stands.
+function storm(o,timid){
+ if(o.kind==='bus'||o.stop||gone(o)||!(o.run?.[3]>0))return false
+ let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;return true}
 
 // E: whoever is nearest to the door comes out
 function use(){
@@ -76,7 +96,7 @@ function use(){
  let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
  let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
- let b=fight.involve(h,st.all||wouldFight(h));b.act='hauled';b.wait=0;h.tossed=true
+ let b=fight.involve(h,joins(st,h));b.act='hauled';b.wait=0;h.tossed=true
  // towards the back of the car, clear of the open door, or to the side where the player is not
  haul={h,o,side,on,t:0,go:slides(o,side)?along>on?-1:1:along>on?-1:0,yaw,pitch};hero.held=true;hero.jolt=1.2
  // a step back, to make room for them
@@ -114,11 +134,18 @@ function aboard(h){
  count(st)}
 function tend(h,dt){
  let b=h.brawl,st=h.stop,{o}=st;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
- if(h.rag||b.rise||b.act==='hauled'||st.over)return
+ if(h.rag||b.rise||b.act==='hauled'||st.over||h.scaling)return // h.scaling: on a wall or a roof, see city/climbers.js
  let {x,z}=walk?person:pos
+ if(h.aside){ // looking on
+  h.aside-=dt;let d=hypot(x-h.x,z-h.z)
+  if(b.act==='go'&&(b.t>4||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.4))b.act='still'
+  if(b.act==='still')h.r+=clamp(angle(h.r,Math.atan2(x-h.x,z-h.z)),-6*dt,6*dt)
+  if(d<3||h.aside<=0||b.act!=='go'&&b.act!=='still'){h.aside=0;if(b.act==='go'||b.act==='still'){b.act='flee';b.t=0;b.wait=0}}
+  return}
  if(b.act==='still'){
   h.t+=dt/GAP;let k=smooth(h.t);[h.x,h.z]=spot(o,h.place,h.back?1.5-.95*k:.55+.95*k);h.r=o.r+h.place.side*(h.back?-PI/2:PI/2)
-  if(h.t>=1){if(h.back)aboard(h);else{b.act='square';b.t=0;b.wait=.1}}
+  if(h.t>=1){if(h.back)aboard(h);else if(!b.fights&&h.seat&&h.seat!==TAXI_DRIVER&&Math.random()<.4)aside(h)
+   else{b.act=b.fights?'square':'flee';b.t=0;b.wait=.1}}
   return}
  if(b.act==='flee')h.scared=true
  // whoever ran away comes back for the car once the player has left it
@@ -172,4 +199,4 @@ function arm(i,mix){ // combat.js draws them: one hand in the collar, one on the
 document.body.insertAdjacentHTML('beforeend','<div id="pull9" hidden>E　Pull out</div>')
 document.head.insertAdjacentHTML('beforeend','<style>#pull9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#007749;color:#fff9ea;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#pull9[hidden]{display:none}</style>')
 const box=document.getElementById('pull9')
-return {use,step,stays,carry,arm,riders,stops,candidate,get hint(){return best?'E　Pull '+(slides(best.o,best.side)?'a passenger':'the driver')+' out':''}}})()
+return {use,storm,step,stays,carry,arm,riders,stops,candidate,get hint(){return best?'E　Pull '+(slides(best.o,best.side)?'a passenger':'the driver')+' out':''}}})()

@@ -89,7 +89,7 @@ const ROWS=[
    let S=[99.1,102.8,106.5,110.2];k.windows(S,1.2,1.4,2.7,{sill:true});k.windows(S,5.9,1.2,2,{sill:true,arch:false});for(let s of S)k.shape([[s-.95,8.05],[s+.95,8.05],[s+.6,8.5],[s,8.65],[s-.6,8.5]],WHITE,.16)
    k.shape([[101.6,9.3],[107.6,9.3],[104.6,10.6]],WHITE,.3);k.shape([[102.5,9.4],[106.7,9.4],[104.6,10.3]],0x54575d,.34)},
   over:[[[[7389,6866.6],[7391,6885.3],[7428,6880.2],[7426,6861.5]],11,{...late,high:3.5,wall:0x3f6fae,trim:0x2a4a78,kind:3,bay:1.6,frac:.98,sill:.15,head:3.3,top:.6,shops:false,more(k){k.all(.1,.5,.1,BLACK);for(let i=3;i<11;i++)for(let n=round(k.l/4.8),j=0;j<n;j++)if((i+j)%3)k.part(((j+.5)/n-.5)*k.l,.03,i*3.5+.3,2.9,k.l/n-.4,.03,(i+j)%2?0x3a63a8:0x5b86c0)},sides:true}]]}],
- [173,-45,{...late,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
+ [173,-45,{...late,pipes:false,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
   more(k){k.slab(126,150,4.7,.4,2.4,0x8f9498);k.slab(158.8,216,4.7,.4,2.4,0x8f9498);k.awning(127,134,3.6,.5,2.2,0xb8443c)
    k.posts(126,216,6.2,0,4.6,.8,.3,0x3d4043,20);k.columns(150.6,158,7,3,5.7,.32,0x4a4d50,{square:true});k.slab(150,158.6,5.6,.6,3.6,0xb7bbbd);for(let i=0;i<4;i++)k.slab(151.5,157.5,-.1,.16+i*.17,2.2-i*.5,0x5a5d60);k.words('THE CLAREMONT',154.3,5.9,.4,4.5,CHARCOAL,{out:3.7})
    for(let [s0,s1] of [[126,150],[159,214]]){k.posts(s0,s1,2.4,k.top+1,1,.05,.05,0x55595c,13,-.2);k.slab(s0,s1,k.top+1.95,.06,.08,0x55595c)}},
@@ -355,7 +355,10 @@ const CONNECT_TOP=()=>{let p=[[7294,7058],[7384,7046],[7393,7128],[7302,7139]];r
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
 const FENCES=[[655,703,17.4,.65,0x8d7a5e,'green'],[709,718,17.4,.65,0x8d7a5e,'green'],[449,509,-11.6,2.4,0x34373c],[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],
- [966,988,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1112,1149,-9.4,1,0xeceae4,'bars']]
+ [966,985,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1114.2,1149,-9.4,1,0xeceae4,'bars']]
+// where a wall turns away from the road, corner by corner until it meets a house: the corners as s and d, or in game metres, then as above. The churchyard's is an estimate past the bend of the side street
+const TURNS=[[[[7424.9,7430.3],[7354,7455.5],[7304,7481.5],[7311,7543],[7354.5,7540.5]],.65,0x8d7a5e,'green'],[[[985,17.8],[985,21.6]],.5,0xc9c2b4,'bars'],[[[449,-11.6],[449,-16.6],[454.8,-16.6]],2.4,0x34373c],[[[718,17.4],[718,26.4],[723.8,26.4]],.65,0x8d7a5e,'green'],[[[1003,17.8],[1003,26.8],[1005.8,26.8]],.75,0xefeee9,'bars'],[[[1224,-10.6],[1224,-17.6],[1231.8,-17.6]],1.7,0xeceae4],
+ [[[1268,-9.6],[1268,-17.6],[1259.2,-17.6]],1.9,0xeceae4],[[[1286,-9.8],[1286,-14.4]],1,0xf0efeb],[[[1296,-9.8],[1296,-14.4]],1,0xf0efeb],[[[1180,15.6],[1180,24.6],[1184.8,24.6]],.12,0x8f8c84,'green']]
 const HEDGES=[[902,918,-12.5,1],[930,952,-13,1.1],[679,702,18.8,1.9],[1184,1206,12.2,1.8],[1222,1300,11.2,2]] // s from, s to, d, height
 const BOLLARDS=[[321,337,-7.4,2.6,0x34373b],[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa],[437,447,7.2,2.6,0x55585c]] // s from, s to, d, metres apart, colour
 const PILLARS=[[1003,1041,17.8,6.3]] // white piers with little roofs, in the wall of the church
@@ -368,6 +371,7 @@ const TREES=[...[153,164,176,188,199,210].map(s=>[s,7.9,...PLANE,0]),...[139,150
  [1048,26,17,7,0],[1057,21,8,6.5,0],[1072,20,8,6.4,0],[1076,24,24,6.5,6],[1084,28,27,7,6],[1052,30,25,6.5,6],[1097,20,12,5,1],[1110,23,9,7,0],[1128,21,11,9,0],[1143,20,12,5,1],[1150,20,11,5,1],[1165,21,10,8,0],[1216,-10.8,11,6,1],[1240,-8.6,9,6,0],[1252,-8.4,9.5,6.4,0]]
 // Arderne Gardens: old trees from all over the world stand close together round a few lawns. The outline and the lawns
 // (each a middle, half its length, half its width) are rough, and each tree is an estimate.
+const CHURCHYARD=[[7426,7428],[7300,7476],[7306,7560],[7404,7552],[7425,7545],[7452,7480]] // round St Saviour's, where nobody has a garden wall
 const GARDEN=[[7349,7793],[7414,7812],[7451,7817],[7480,7809],[7502,7878],[7512,7930],[7446,7955],[7424,7963],[7414,7997],[7379,8012],[7339,8005],[7265,7960],[7241,7938],[7245,7918],[7297,7849],[7327,7817]]
 const LAWNS=[[7342,7911,23,23],[7384,7928,12,20],[7459,7861,15,12],[7409,7856,14,10],[7391,7997,11,9],[7323,7961,10,7]]
 const corners=([V,I])=>{let out=[];for(let i=0;i<I.length;i+=3)out.push([0,1,2].map(k=>[V[2*I[i+k]]/10,V[2*I[i+k]+1]/10]));return out} // the triangles of the ground, in metres
@@ -382,8 +386,9 @@ const size=p=>abs(p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*
 // the part of an outline on one side of the straight line across the road at s
 const slice=(p,s,way)=>{let out=[],[x,z]=spot(s,0),[u,v]=spot(s,-10),side=p.map(q=>way*((q[0]-x)*(z-v)+(q[1]-z)*(u-x))/10);p.forEach((q,i)=>{let k=(i+1)%p.length,a=side[i],b=side[k];if(a>=0)out.push(q);if(a*b<0){let t=a/(a-b);out.push([q[0]+t*(p[k][0]-q[0]),q[1]+t*(p[k][1]-q[1])])}});return out}
 
-function fence([s0,s1,d,h,colour,top]){return [s0,s1,d,()=>{
- let [x,z]=spot(s0,d),[u,v]=spot(s1,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=min(gnd(x,z),gnd(u,v)),hi=max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
+const point=(s,d)=>d>2e3?[s,d]:spot(s,d) // a place given along the road or in game metres
+function fence([s0,s1,d,h,colour,top,to=d]){return [s0,s1,d,()=>{ // `to`: how far to the side it ends
+ let [x,z]=point(s0,d),[u,v]=point(s1,to),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=min(gnd(x,z),gnd(u,v)),hi=max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
  block(t,mx,mz,lo-.4,hi-lo+.4+h,l+.02,top==='green'&&h>.3?.4:.26,nx,nz,seen(colour),h===.65?20:8,.3,false);if(h<2)block(t,mx,mz,hi+h,.06,l+.03,.36,nx,nz,seen(0xcfccc2),13)
  if(top){let c=top==='green'?0x25392f:0x1f2225;panel(store('rail',mx,mz),mx,mz,hi+h+.06,hi+h+1.35,l,nx,nz,seen(c),NOWIN,[17,.3,0,0],1.28);block(t,x,z,lo-.2,hi-lo+h+1.65,.08,.08,nx,nz,seen(c),13)}
  furniture.push([x,z,u,v,.16,false])}]}
@@ -411,7 +416,8 @@ function tub(x,z){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.05,1.05,1.3,
 
 const PIECES=[[...MOSQUE.at(0,4),12,mosque],[...LYCH.at(0,1.4),5,lychgate],[...ARDERNE.at(0,0),4,arderne],[...PYRAMID,30,pyramid]]
 {let cut=(list,make,step)=>{for(let r of list){let n=max(1,Math.ceil((r[1]-r[0])/step));for(let i=0;i<n;i++){let q=[...r];q[0]=r[0]+(r[1]-r[0])*i/n;q[1]=r[0]+(r[1]-r[0])*(i+1)/n;let [s0,s1,d,fn]=make(q);PIECES.push([...spot((s0+s1)/2,d),(s1-s0)/2+1,fn])}}}
- cut(FENCES,fence,3.6);cut(HEDGES,hedge,8);PIECES.splice(PIECES.findIndex(p=>p[3]===mosque),1) // the mosque is drawn in the place of its building
+ cut(FENCES,fence,3.6);for(let [c,...f] of TURNS)for(let i=1;i<c.length;i++){let [s,d]=c[i-1],[u,v]=c[i],n=Math.ceil(hypot(u-s,v-d)/3.6);for(let k=0;k<n;k++){let a=s+(u-s)*k/n,b=s+(u-s)*(k+1)/n,o=d+(v-d)*k/n,e=d+(v-d)*(k+1)/n;PIECES.push([...point((a+b)/2,(o+e)/2),2,fence([a,b,o,...f,...f.length<3?[undefined]:[],e])[3]])}}
+ cut(HEDGES,hedge,8);PIECES.splice(PIECES.findIndex(p=>p[3]===mosque),1) // the mosque is drawn in the place of its building
  for(let [s0,s1,d,gap,c] of BOLLARDS)for(let s=s0;s<=s1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>bollard(x,z,c)])}
  for(let [s0,s1,d,gap] of PILLARS)for(let s=s0;s<=s1+.1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>pillar(x,z)])}
  for(let s of [383,389.5,396,402.5]){let [x,z]=spot(s,-7.9);PIECES.push([x,z,1,()=>tub(x,z)])}}
@@ -437,7 +443,11 @@ function dress(rows,mine){
   for(let [q,n,f] of front.over||[]){ // a block that stands back above the shops
    let t=wear(b,q,f,n,pavement(p)),mx=q.reduce((a,v)=>a+v[0],0)/q.length,mz=q.reduce((a,v)=>a+v[1],0)/q.length;t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}
 
-CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
+CITY.local=CITY.local||[]
+// The last garden of Heatherton Road was laid out when the map ended there, and its corner lies in Leslie Road. It comes
+// back to the pavement. This has to happen before city/homes.js draws the garden
+CITY.local.unshift((area,i,j,data)=>{if(area==='south')for(let b of data.homes||[])if(b.street==='Heatherton Road')for(let l of b.lines||[]){let k=l.findIndex(p=>p[0]===67.93&&p[1]===8.4);if(k<0)continue;if(k)l.splice(k-1,2,[57,5.8]);else l[0]=[57,5.8,...l[0].slice(2)]}})
+CITY.local.push((area,i,j,data)=>{
  if(area!=='claremont'&&area!=='south'||data.claremontMain)return
  data.claremontMain=true
  if(area==='south'&&j>=13)for(let b of data.B)if(b[6]===1&&b[2].some(q=>q[1]>6760&&q[1]<7400))b.length=6 // these stood at the edge of the map; now the streets go on
@@ -455,7 +465,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(first&&!(area==='claremont'&&j===13))for(let [x,z,r,fn] of PIECES)if(mine(x,z))(data.local??=[]).push([x,z,r,fn])
  let near=(x,z)=>{let [s,d]=along(x,z);return [s,d,abs(d)<(d>0&&s>650&&s<1060?28:24)&&s>1&&s<1330]}
  // the walls that the map makes up for gardens give way along the road
- if(data.walls)data.walls=data.walls.filter(w=>{let [s,d,on]=near(w[0],w[1]);return !(on||s>1&&s<640&&abs(d)<95)||s>1186&&d>14})
+ if(data.walls)data.walls=data.walls.filter(w=>{if(inside(w[0],w[1],CHURCHYARD))return false;let [s,d,on]=near(w[0],w[1]);return !(on||s>1&&s<640&&abs(d)<95)||s>1186&&d>14})
  let clear=(x,z)=>data.B.some(b=>b.front&&inside(x,z,b[2]))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>17&&s<1185||s>1186&&abs(d)>12})
  if(first&&!(area==='claremont'&&j===13))for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d);if(mine(x,z))(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}

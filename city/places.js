@@ -31,6 +31,7 @@ for(let p of [
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
+ ['castle','Castle of Good Hope','Castle Street',3782,1000],
  ['campsbaybeach','Camps Bay Beach','Victoria Road',-690,4040],
  ['nek','Kloof Nek','Kloof Nek Road',1250,2380],
  ['mall','Victoria Wharf mall','Breakwater Boulevard',3166,-1416],

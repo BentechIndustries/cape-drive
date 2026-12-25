@@ -29,24 +29,35 @@ const CITY={areas:[],land:null,
   for(let i=0;i<s.length;i+=4){let v=s[i+1],b=s[i+3];if((v>z)!==(b>z)&&x<(s[i+2]-s[i])*(z-v)/(b-v)+s[i])hit=!hit}
   return hit},
  has(x,z){return this.areas.some(a=>x>a.box[0]&&x<a.box[2]&&z>a.box[1]&&z<a.box[3]&&this.in(x,z,a.scene))},
+ // The ground is a grid of heights, 14 m apart, for the whole map. OLD is the first column that city/land.js has.
+ grid:{x:-7440,z:-2500,w:1321,n:1415,old:430},
  // blend the measured heights into the game's ground grid
  raiseLand(land,W){
-  let {i0,w,n,h,s}=this.land,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),H=new Uint16Array(bytes(h).buffer),A=bytes(s);this.land.h=this.land.s=null
-  this.share=new Uint8Array(land.length)
-  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;if(j>284)t=1;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
-  for(let [x,z,y] of this.heights)land[Math.round((z+2500)/14)*W+Math.round((x+1420)/14)]=y
+  let {w,n,h,s}=this.land,{x,z,old}=this.grid,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),H=new Uint16Array(bytes(h).buffer),A=bytes(s);this.land.h=this.land.s=null
+  this.share=new Uint8Array(land.length).fill(255)
+  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+old,t=A[k]/255;if(j>284)t=1;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
+  // The rest of the island, from tools/island.py: a byte for each point, how far it lies off the plane through three
+  // neighbours. Where city/land.js has heights of its own these are only a limit, which makes the ground run down to the shore.
+  let b=bytes(this.island.h),row=new Int32Array(W+1),k=0,run=0;this.island.h=null
+  for(let j=0,o=0;j<this.grid.n;j++){let left=0,over=0
+   for(let i=1;i<=W;i++,o++){let d=0,up=row[i]
+    if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
+    left=row[i]=left+up-over+d;over=up
+    let y=left/20-30,u=i-1-old
+    if(u<0||u>=w||j>=n||j>=740&&!this.share[o]){land[o]=y;this.share[o]=255}else if(j<740&&y<land[o]){land[o]=y;this.share[o]=255}}}
+  for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
-  let i=Math.round((x+1420)/14),j=Math.round((z+2500)/14)
+  let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
- shareAt(x,z){let i=Math.round((x+1420)/14),j=Math.round((z+2500)/14);return (this.share[j*this.width+i]||0)/255},
+ shareAt(x,z){let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14);return (this.share[j*this.width+i]||0)/255},
  // the same answer as has(), kept in a grid of 14 m cells for the ground height, which is asked for all the time
  quick(x,z){
-  let W=this.width,at=(i,j)=>{let k=j*W+i,m=this.cells9[k];if(!m)m=this.cells9[k]=this.has(i*14-1420,j*14-2500)?2:1;return m}
+  let W=this.width,at=(i,j)=>{let k=j*W+i,m=this.cells9[k];if(!m)m=this.cells9[k]=this.has(i*14+this.grid.x,j*14+this.grid.z)?2:1;return m}
   this.cells9??=new Uint8Array(this.share.length)
-  let i=Math.floor((x+1420)/14),j=Math.floor((z+2500)/14);if(i<1||j<1||i>W-3||j>this.share.length/W-3)return this.has(x,z)
+  let i=Math.floor((x-this.grid.x)/14),j=Math.floor((z-this.grid.z)/14);if(i<1||j<1||i>W-3||j>this.share.length/W-3)return this.has(x,z)
   let n=at(i,j)+at(i+1,j)+at(i,j+1)+at(i+1,j+1);return n===8||n!==4&&this.has(x,z)},
  // spots pinned on the map: put on the left of the named street, nearest the point
  places:[],
@@ -59,6 +70,21 @@ const CITY={areas:[],land:null,
  // the one spot in a suburb that fast travel goes to
  suburb(...spot){let at=this.place(...spot);if(at)at.suburb=true}}
 
+// Phones and tablets are played with buttons on the screen.
+CITY.touch=matchMedia('(pointer:coarse)').matches
+// The browser of an iPhone or iPad closes a page that takes too much memory, and starts it again. There the game keeps
+// less of the city at a time. The same goes for any other phone on which the last try to load the game was cut short.
+CITY.stopped=(()=>{try{return CITY.touch&&localStorage.getItem('cape-drive-stopped')}catch{return null}})()
+CITY.small=CITY.touch&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||(()=>{
+ try{if(CITY.stopped)localStorage.setItem('cape-drive-light','1');return !!localStorage.getItem('cape-drive-light')}catch{return false}})())
+// for a texture whose canvas nobody looks at again: the canvas is let go once the graphics card has the picture
+CITY.drawnOnce=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1};return t}
+// the same for the numbers of a shape that nothing in the game reads again
+CITY.sentOnce=a=>{a.onUpload(function(){this.array=null});return a}
+// a picture at half its size on phones, where it takes a quarter of the memory
+CITY.halved=image=>{
+ if(!CITY.small)return image
+ let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
 // ---------------------------------------------------------------- loading
 // The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the
 // window's size are held back, because what they act on may not exist yet.
@@ -93,9 +119,12 @@ const CITY={areas:[],land:null,
   if(!since)own=new DOMMatrix(getComputedStyle(fill).transform).a
   since+=dt;own=Math.max(own,Math.min(.97,part*.85+.12*(1-Math.exp(-since/4))));slide(own,.3,'linear')
   if(part>=1)since=0}
- CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2)}
+ CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
+ // When a phone closes the page for taking too much memory, nothing can say so. The next try shows how far the last one got.
+ const HALT='cape-drive-stopped',reached=percent=>{if(CITY.touch)try{percent===null?localStorage.removeItem(HALT):localStorage.setItem(HALT,Math.round(percent))}catch{}}
+ if(CITY.stopped)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+CITY.stopped}%</small>`)
  CITY.built=new Promise(done=>CITY.finished=done) // every script has run
  CITY.playable=new Promise(done=>CITY.start=()=>{ // the first picture is there
   for(let k of held)removeEventListener(k,hold,true)
-  document.body.classList.remove('loading');journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
+  document.body.classList.remove('loading');reached(null);document.getElementById('halt9')?.remove();journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
 }

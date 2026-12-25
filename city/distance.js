@@ -1,7 +1,7 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // What is far away is drawn more simply, or not at all once it is only a few points on the screen. city/city.js does this
 // for the squares it loads; this file has the shapes for that, and looks after everything that is always there: Sea
-// Point, Green Point, the harbour, landmarks and hills. index.html calls CITY.distance(x, z) in every frame.
+// Point, Green Point, the harbour and landmarks. index.html calls CITY.distance(x, z) in every frame.
 {
 // Meshes left out of the wide shadow map, whose points are a metre across: balconies, poles, kerbs, signs.
 CITY.noWideShadow=new Set()
@@ -56,16 +56,6 @@ function gather(){
  for(let [o] of sectors)if(!foliageSet.has(o.geometry)&&o.geometry!==palmBlade)CITY.noWideShadow.add(o)
  for(let [o,kind] of cells.meshes)if(kind!=='shell')CITY.noWideShadow.add(o)
  for(let {o,ball} of things)if(ball.radius*o.matrixWorld.getMaxScaleOnAxis()<2)CITY.noWideShadow.add(o)}
-// The hills round the map were one mesh with 190,000 triangles, all drawn wherever one looked.
-function cutHills(){
- const WIDE=3500,p=hills.geometry.attributes.position.array,by=new Map()
- for(let i=0;i<p.length;i+=9){let k=Math.floor(p[i]/WIDE)+','+Math.floor(p[i+2]/WIDE);by.has(k)?by.get(k).push(i):by.set(k,[i])}
- for(let list of by.values()){
-  let g=new T.BufferGeometry()
-  for(let [name,a] of Object.entries(hills.geometry.attributes)){let to=new Float32Array(list.length*9);list.forEach((i,n)=>to.set(a.array.subarray(i,i+9),n*9));g.setAttribute(name,new T.BufferAttribute(to,3))}
-  g.computeBoundingSphere()
-  let o=new T.Mesh(g,hills.material);o.userData.solid=false;o.userData.still=true;o.renderOrder=hills.renderOrder;S.add(o)}
- S.remove(hills);hills.geometry.dispose()}
 // A tile of the open slopes with corners 40 m apart instead of 14. Its rim stays as it is, so it fits its neighbours.
 function coarse(g){
  const STEP=40,p=g.attributes.position.array,n=p.length/3,key=i=>Math.round(p[i*3]*20)*1e7+Math.round(p[i*3+2]*20),ids=new Map(),id=new Int32Array(n)
@@ -85,7 +75,7 @@ function coarse(g){
 const FAR_TILE=1400
 
 let last=[1e9,1e9],when=0
-addEventListener('DOMContentLoaded',()=>{if(!isGL)return;S.updateMatrixWorld();cutHills();gather()})
+addEventListener('DOMContentLoaded',()=>{if(!isGL)return;S.updateMatrixWorld();gather()})
 CITY.distance=(x,z)=>{
  CITY.arrange(x,z)
  let now=performance.now();if(now-when<250&&hypot(x-last[0],z-last[1])<40)return

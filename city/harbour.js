@@ -2,7 +2,12 @@
 // Outlines come from HARBOUR (tools/waterfront.py). Streets and ordinary buildings come with the city tiles.
 // Everything here stands at its own height, so nothing passes through onLand().
 (()=>{
-const H=HARBOUR,LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
+const H=HARBOUR
+// The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Black River, on
+// this line, with rocks under the edge.
+const off=([x,z])=>110*(z+960)-155*(x-7990),cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
+H.quays=H.quays.map(([kind,line])=>[kind,line.filter(q=>off(q)>0)]).filter(q=>q[1].length>1);H.quays.push([1,[[8096,-812],[8026,-910]]])
+const LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
 // quay level: the land, and flat ground once the working port begins
 const top=(x,z)=>{let k=clamp((x-PORT_X)/160,0,1);return k<1?gnd(x,z)*(1-k)+PORT_Y*k:PORT_Y}
 const inSea=(x,z)=>H.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))
@@ -11,11 +16,10 @@ const still=(o,cast=true)=>{o.userData.still=true;o.castShadow=cast;o.receiveSha
 
 // ---- facade geometry in 150 m cells, with the game's own wall shader
 const parts=new Map()
-function bin(kind,x,z){let k=kind+Math.floor(x/150)+','+Math.floor(z/150);if(!parts.has(k))parts.set(k,{kind,p:[],n:[],c:[],a:[],b:[],t:[],i:[]});return parts.get(k)}
+function bin(kind,x,z){let k=kind+Math.floor(x/150)+','+Math.floor(z/150);if(!parts.has(k))parts.set(k,new Packed(kind));return parts.get(k)}
 function finishParts(){
- for(let {kind,p,n,c,a,b,t,i} of parts.values()){
-  let g=new T.BufferGeometry();for(let [k,v,s] of [['position',p,3],['normal',n,3],['color',c,3],['fa',a,4],['fb',b,4],['fc',t,4]])g.setAttribute(k,list(v,s))
-  g.setIndex(i);g.computeBoundingSphere()
+ for(let [k,part] of parts){
+  let {kind}=part,g=part.geometry();parts.delete(k);g.computeBoundingSphere()
   let o=still(new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):cells.mat),kind!=='rail');if(kind==='rail')o.renderOrder=2;cells.meshes.push([o,kind])}}
 const col=(x,z,y0,h,w,c,type=13)=>block(bin('trim',x,z),x,z,y0,h,w,w,0,1,C3(c),type,0,false)
 
@@ -45,13 +49,10 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
  m.customProgramCacheKey=()=>'harbour water'
  wet.push([m,1.15]) // darkens at night like the open sea
- still(new T.Mesh(g,m),false).userData.solid=false
- // the distant hills are drawn from a coarse grid that does not know the basins: push it under the water
- let q=hills.geometry.attributes.position,[x0,x1,z0,z1]=[2700,PORT_X+3400,-2700,900]
- for(let i=0;i<q.count;i++){let x=q.getX(i),z=q.getZ(i);if(x>x0&&x<x1&&z>z0&&z<z1&&(inside(x,z,H.zone)||x>PORT_X-40&&z<640))q.setY(i,LEVEL-9)}
- q.needsUpdate=true}
+ still(new T.Mesh(g,m),false).userData.solid=false}
 const flat=(flatIx,mat,lift,y=top)=>{let [v,ix]=flatIx,p=[],n=[],u=[]
  for(let i=0;i<ix.length;i+=3){let t=[ix[i],ix[i+1],ix[i+2]].map(k=>[v[2*k]/10,v[2*k+1]/10]);if((t[1][1]-t[0][1])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][1]-t[0][1])<0)t.reverse()
+  if(t.some(q=>off(q)<0))t=cutOff(t).flatMap((q,i,a)=>i>1?[a[0],a[i-1],q]:[])
   for(let [x,z] of t){p.push(x,(typeof y==='function'?y(x,z):y)+lift,z);n.push(0,1,0);u.push(x/6,z/6)}}
  let g=new T.BufferGeometry();g.setAttribute('position',list(p,3));g.setAttribute('normal',list(n,3));g.setAttribute('uv',list(u,2));return still(new T.Mesh(g,mat),false)}
 const paved=picture(256,256,(g,w)=>{g.fillStyle='#8d8b85';g.fillRect(0,0,w,w);for(let i=0;i<2600;i++){let k=120+rand()*50;g.fillStyle=`rgba(${k},${k},${k-6},.35)`;g.fillRect(rand()*w,rand()*w,1+rand()*4,1+rand()*4)}g.strokeStyle='#74726c';g.lineWidth=1.5;g.strokeRect(0,0,w,w)},true)
@@ -91,12 +92,12 @@ for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
  if(kind===2&&l>1.2&&near){let y=Math.min(top(X,Z),top(u,v));panel(bin('rail',x,z),x-nx*.3,z-nz*.3,y+.09,y+1.1,l,nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.01)}
  if(kind===1)for(let t=0,fine=x<4700;t<l;t+=fine?1.7:3.6)for(let j=0;j<(fine?4:3);j++){let d=j*1.7-.9+rand(),f=clamp(1-d/5,0,1),q=fine?1:1.7,x=X+(u-X)*t/l+rand()*1.2,z=Z+(v-Z)*t/l+rand()*1.2,x1=x+nx*d,z1=z+nz*d
   rocks.push([x1,LEVEL-.5+(top(x,z)-LEVEL)*f,z1,rand()*7,(1.6+rand()*1.7)*q,(1.2+rand()*1.1)*q,(1.5+rand()*1.8)*q,C3(0xd6d0c4).multiplyScalar(.95+rand()*.6),rand()*.7])}})
-for(let [s,m] of [[walls,wallMatQ],[coping,concreteMat]]){let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,m))}
+for(let [s,m] of [[walls,wallMatQ],[coping,concreteMat]]){let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,m));s.p.length=s.n.length=s.u.length=s.c.length=0}
 // rock armour along Granger Bay and the breakwaters
 for(let p of H.armour){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.abs(area2(p)),near=Math.min(...xs)<4000,n=Math.round(a/(near?5.2:60)),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  for(let i=0,tries=0;i<n&&tries<n*12;tries++){let x=x0+rand()*(x1-x0),z=z0+rand()*(z1-z0);if(!inside(x,z,p))continue;i++;let q=near?1:3
   rocks.push([x,top(x,z)+rand()*.5,z,rand()*7,(1.7+rand()*2)*q,(1.1+rand()*1.2)*q,(1.6+rand()*1.9)*q,C3(0xd6d0c4).multiplyScalar(.95+rand()*.6),rand()*.8])}}
-scatter(new T.IcosahedronGeometry(.5,0),new T.MeshStandardMaterial({map:paved,roughness:.95,envMapIntensity:.4}),rocks,1.6)
+scatter(new T.IcosahedronGeometry(.5,0),new T.MeshStandardMaterial({map:paved,roughness:.95,envMapIntensity:.4}),rocks,1.6);rocks.length=0
 scatter(merged([['c',.2,.17,.5,0,.25,0,0x23282b],['c',.27,.27,.14,0,.52,0,0x23282b],['c',.3,.3,.05,0,.02,0,0x3b4144]]),painted({metalness:.3}),bollards,.7)
 {let g=new T.TorusGeometry(.42,.17,8,14);g.rotateY(PI/2);scatter(g,new T.MeshStandardMaterial({color:0x17181a,roughness:.95,envMapIntensity:.3}),fenders,.6)}
 for(let p of H.stop)each(p,(x,z,l,r,X,Z,u,v)=>solid(X,Z,u,v,.12,false))
@@ -328,12 +329,57 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
    stack(X,Z,r,1+Math.floor(hash(Z,X)*tiers),colours)}}
  // ship-to-shore cranes on the container quay
  let q0=[5512,-1030],q1=[6440,-75],l=hypot(q1[0]-q0[0],q1[1]-q0[1]),dx=(q1[0]-q0[0])/l,dz=(q1[1]-q0[1])/l,nx=dz,nz=-dx,turn=Math.atan2(-nx,-nz),B2=0x2f6da8,legs=[],line=Math.atan2(dx,dz)
- for(let a of [-8,8])for(let b of [0,24])legs.push([1.3,40,1.3,a,20,b,B2]);for(let b of [0,24])legs.push([17,1.4,1.4,0,39,b,B2],[17,1.2,1.2,0,12,b,B2])
- for(let a of [-8,8])legs.push([1.1,1.3,24,a,39,12,B2],[1,1.1,24,a,12,12,B2]);for(let a of [-3,3])legs.push([1,1.9,104,a,42,-8,B2]);legs.push([1.2,28,1.2,-3,56,0,B2],[1.2,28,1.2,3,56,0,B2],[7,1.2,1.2,0,69,0,B2],[.4,.4,54,0,56,26,0xb9c3c8,.52],[.4,.4,58,0,56,-26,0xb9c3c8,-.47],[7,5,12,0,45.5,24,0xe9ebe8],[4,3,5,0,38.6,-22,0xe9ebe8])
- for(let a of [-8,8])for(let b of [0,24])legs.push([1.9,1.3,5.2,a,.9,b,0x39454c])
- let at=(t,d)=>[q0[0]+dx*t+nx*d,q0[1]+dz*t+nz*d],cranes=[]
- for(let i=0;i<8;i++){let t=l*(.1+.115*i),[x,z]=at(t,6);cranes.push([x,top(x,z),z,turn+PI,1]);for(let a of [-8,8])for(let b of [6,30]){let [u,v]=at(t+a,b);solid(u-1.6*nx,v-1.6*nz,u+1.6*nx,v+1.6*nz,1,false)}}
+ // Seen from the crane: x along the quay, z from the water to the land. Legs, the frame between them, the boom, and the
+ // mast over it with the two stays that hold the boom up. The stays end on a cross beam.
+ for(let a of [-8,8])for(let b of [0,24])legs.push([1.3,45,1.3,a,22.5,b,B2],[1.9,1.65,5.2,a,.725,b,0x39454c]);for(let b of [0,24])legs.push([17,1.4,1.4,0,44.3,b,B2],[17,1.2,1.2,0,12,b,B2])
+ for(let a of [-8,8])legs.push([1.1,1.3,24,a,44.3,12,B2],[1,1.1,24,a,12,12,B2]);for(let a of [-3,3])legs.push([1,1.9,104,a,42,-8,B2],[1.2,25,1.2,a,57,0,B2])
+ for(let b of [43.4,-51])legs.push([5,1.9,1.2,0,42,b,B2]);legs.push([7,1.2,1.2,0,69,0,B2],[.34,.34,50.1,0,55.98,22,0xb9c3c8,.547],[.34,.34,56.7,0,55.98,-25.8,0xb9c3c8,-.477],[7,5,12,0,45.5,24,0xe9ebe8],[7,.3,2.6,0,45.1,31.2,B2])
+ // the trolley with the driver's cabin, which runs along under the boom, and the frame that lifts the boxes
+ const TROLLEY=[[5.4,.9,4.4,0,40.55,0,0x5a6468],[2.2,2.4,2.4,-2.4,38.9,3.4,0xe9ebe8],[2.26,1.1,1.6,-2.4,38.8,3.9,0x22303a]],FRAME=[[12.2,.4,.5,0,-.2,.95,0xd9ab38],[12.2,.4,.5,0,-.2,-.95,0xd9ab38],[4,.44,2.4,0,-.22,0,0xd9ab38],[.5,.4,2.44,-5.85,-.2,0,0xd9ab38],[.5,.4,2.44,5.85,-.2,0,0xd9ab38]]
+ let at=(t,d)=>[q0[0]+dx*t+nx*d,q0[1]+dz*t+nz*d],cranes=[],BUSY=3,aim=turn+PI
+ for(let i=0;i<8;i++){let t=l*(.1+.115*i),[x,z]=at(t,6);cranes.push([x,top(x,z),z,aim,1]);for(let a of [-8,8])for(let b of [6,30]){let [u,v]=at(t+a,b);solid(u-1.6*nx,v-1.6*nz,u+1.6*nx,v+1.6*nz,1,false)}}
  scatter(merged(legs),painted(),cranes,99)
+ {let idle=[...TROLLEY.map(q=>[...q.slice(0,5),q[5]-22,q[6]]),...FRAME.map(q=>[...q.slice(0,4),q[4]+37,q[5]-22,q[6]])];for(let a of [-1.6,1.6])for(let b of [-.8,.8])idle.push([.07,3.4,.07,a,38.6,b-22,0x202326]);scatter(merged(idle),painted(),cranes.filter((_,i)=>i!==BUSY),9)}
+ // One crane is at work, and it is a way up that has to be worked out:
+ //  1 from the back of the trailer on to the box, while it stands still, and up with it
+ //  2 as it swings out to the ship, a leap to the ladder on the outer leg, which ends well above the ground
+ //  3 along the boom to the land side, over the machine house, and up the thin stay to the top of the mast at 70 m
+ // Whoever gets there finds a rope at the land end of the boom.
+ {let [X,Y,Z]=cranes[BUSY],c=cos(aim),s=sin(aim),P=(a,b)=>[X+a*c+b*s,Z-a*s+b*c],BED=1.1,LOW=BED+.05+2.59+.4
+  let trailer=merged([[14.4,.3,2.44,1,BED-.15,12,0x3a3f43],[2.3,2.5,2.4,-8,1.9,12,0xe9ebe8],[.5,.9,2.1,-9.1,2.3,12,0x22303a],...[-8.3,3.4,4.8,6.2].map(a=>['c',.5,.5,2.4,a,.5,12,0x1c1d1f,PI/2])])
+  scatter(trailer,painted(),[[X,Y,Z,aim,1]],9);{let [a,b]=P(-8,12),[u,v]=P(7,12);solid(a,b,u,v,1.25,false)}
+  let rung=[];for(let a of [-.24,.24])rung.push([.05,11.4,.05,-7.5+a,39.3,-.8,0xe3b22c]);for(let y=33.8;y<44.9;y+=.32)rung.push([.48,.035,.035,-7.5,y,-.8,0xe3b22c]);for(let y of [34,38,42,44.6])rung.push([.5,.05,.16,-7.5,y,-.72,0xe3b22c]);rung.push([.12,1.6,.12,3,70.4,0,0x5a6468],[.4,.4,.4,3,71.3,0,0xc2342a],[.1,1.9,.1,0,43.85,43.95,0xd9ab38],[.1,.1,.34,0,44.8,44.07,0xd9ab38])
+  scatter(merged(rung),painted(),[[X,Y,Z,aim,1]],9)
+  let ladder=holdSet();holdSets.add(ladder)
+  let hold=(a,b,na,nb,y0,y1,more,set=ladder)=>{let [x,z]=P(a,b),d=[na*c+nb*s,-na*s+nb*c];addHold({pipe:true,x,z,nx:d[0],nz:d[1],y0:Y+y0,y1:Y+y1,off:.15,...more},set)}
+  hold(-7.5,-.65,0,-1,33.6,45.1,{free:true,drawn:true})
+  // what moves: seconds, where the trolley ends up, and how high the frame is then
+  let steps=[[11,12,LOW],[22,12,35],[2,12,35],[27,-36,35],[5,-36,29.6],[6,-36,29.6],[5,-36,35],[27,12,35],[2,12,35],[22,12,LOW]],round=steps.reduce((n,q)=>n+q[0],0)
+  let spot=t=>{t=(t%round+round)%round;let was=steps[steps.length-1];for(let q of steps){if(t<q[0]){let k=t/q[0];k=k*k*(3-2*k);return [was[1]+(q[1]-was[1])*k,was[2]+(q[2]-was[2])*k]}t-=q[0];was=q}}
+  let g=new T.Group(),m=painted(),box=new T.Mesh(boxGeo,boxMat.clone()),car=new T.Mesh(merged(TROLLEY),m),load=new T.Mesh(merged(FRAME),m),ropes=new T.Mesh(merged([-1.6,1.6].flatMap(a=>[-.8,.8].map(b=>[.07,1,.07,a,.5,b,0x202326]))),m)
+  box.material.color.set(0x2d5f8b);box.scale.set(2.44,2.59,12.19);box.rotation.y=PI/2;box.position.y=-.4-1.295;load.add(box)
+  g.position.set(X,Y,Z);g.rotation.y=aim;g.add(car,load,ropes);g.traverse(o=>{o.userData.still=true;o.userData.solid=false;o.castShadow=o.receiveShadow=true});S.add(g)
+  // on foot the two are solid where they are now
+  let moving=(geos,r,where)=>{let V=T.Vector3,base=[];for(let [geo,mat] of geos){let q=geo.index?geo.toNonIndexed():geo,a=q.attributes.position;for(let i=0;i<a.count;i+=3){let t=[0,1,2].map(j=>{let v=new V().fromBufferAttribute(a,i+j);if(mat)v.applyMatrix4(mat);return [v.x*c+v.z*s,v.y,v.z*c-v.x*s]}),n=new V(t[1][0]-t[0][0],t[1][1]-t[0][1],t[1][2]-t[0][2]).cross(new V(t[2][0]-t[0][0],t[2][1]-t[0][1],t[2][2]-t[0][2])).normalize();base.push([t.flat(),Math.abs(n.y)])}}
+   let tris=base.map(([,u])=>[new Float32Array(9),u]),old='',o={x:X,z:Z,r,solids(){let [z,y]=where(),[ox,oz]=P(0,z),key=z+' '+y;if(key!==old){old=key;base.forEach(([v],i)=>{let q=tris[i][0];for(let j=0;j<9;j+=3){q[j]=v[j]+ox;q[j+1]=v[j+1]+Y+y;q[j+2]=v[j+2]+oz}})}return tris}};onfoot.movers.push(o);return o}
+  let now=spot(0);box.updateMatrix()
+  let body=moving([[load.geometry],[boxGeo,box.matrix]],6.6,()=>now),cabin=moving([[car.geometry]],4,()=>[now[0],0])
+  let put=()=>{let [z,y]=now;[body.x,body.z]=[cabin.x,cabin.z]=P(0,z);car.position.z=ropes.position.z=load.position.z=z;load.position.y=y;ropes.position.y=y;ropes.scale.y=40.2-y}
+  let inside_=(x,z,a,b)=>{let u=(x-X)*c-(z-Z)*s,v=(x-X)*s+(z-Z)*c;return Math.abs(u)<a&&Math.abs(v-b)<1.5}
+  let time=0,over=(x,z)=>Math.abs((x-X)*c-(z-Z)*s)<130&&(x-X)*s+(z-Z)*c<30&&(x-X)*s+(z-Z)*c>-80
+  let work=dt=>{let {hero}=onfoot,was=now;time+=dt
+   let on=walk&&hero.mode==='foot'&&hero.grounded&&Math.abs(hero.y-Y-was[1])<.3&&inside_(person.x,person.z,6.4,was[0])
+   now=spot(time);put()
+   if(on)onfoot.carry((now[0]-was[0])*s,(now[0]-was[0])*c)
+   // in the water beside the ship: back to where there is something to stand on
+   if(walk&&hero.grounded&&hero.y<Y+1&&over(person.x,person.z)&&inSea(person.x,person.z))onfoot.backToRest(onfoot.rested||[...P(4,16),0].reduce((q,v,i)=>(q[[0,2,1][i]]=i===2?Y:v,q),[]))}
+  // up on the boom the edge of the quay below is no border
+  put();CITY.crane={work,get at(){return now},P,Y,above:(x,z)=>walk&&onfoot.hero.y>Y+14&&over(x,z)}
+  // the trolley keeps the time: it is asked for in every frame, also when it is behind the player
+  let last=0;car.frustumCulled=false
+  car.onBeforeRender=()=>{let t=townUniform.clockT.value;if(t===last)return;let dt=paused?0:clamp(t-last,0,.1);last=t;work(dt)}
+  let rests=CITY.rests??=[],rest=(a,b,y,then)=>{let [x,z]=P(a,b);rests.push([x,Y+y,z,then])}
+  rest(-6,0,45);rest(0,24,48);rest(0,0,69.6,()=>{let ways=holdSet();holdSets.add(ways);hold(0,44.2,0,1,4.9,44.8,{off:0,free:true,rope:true,col:C3(0xc96a2b)},ways)})}
  // the stacks behind them, in rows along the quay, with the lanes that are on the map left open
  for(let row=0;row<6;row++)for(let t=52;t<l-44;t+=12.9)for(let j=0;j<6;j++){
   let [x,z]=at(t,58+row*31+j*2.72);if(hash(Math.floor(t/77),row)<.12||hash(x,z)<.1||built_(x,z)||onLane(x,z,2.6)||onLane(x+5*dx,z+5*dz,2.6)||onLane(x-5*dx,z-5*dz,2.6)||!dryAt(x,z,24)||H.armour.some(p=>inside(x,z,p)))continue
@@ -403,6 +449,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  for(let [x,z,c] of [[4498,-2020,0x2d8a4e],[4532,-1183,0xc23b2c]]){let y=top(x,z);let o=new T.Mesh(new T.CylinderGeometry(1,1.4,8,14),new T.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(x,y+4,z);still(o)}}
 // ---------------------------------------------------------------- names and maps
 for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05)onfoot.edge.push([X,Z,u,v,.21])}) // the quay edge also stops anyone climbing
+CITY.inHarbour=(x,z)=>inside(x,z,H.zone)&&inSea(x,z)
 CITY.water=[H.dock,H.sturrock,...H.chart] // the street maps paint these as water. Not in pools, because footbridges cross them
 for(let [x,z,name] of landmarks)atlasPins.push([x,z,name])
 {let city=CITY.district;CITY.district=(x,z)=>inside(x,z,H.zone)?(x>3690?'Port of Cape Town':'V&A Waterfront'):city?.(x,z)}

@@ -18,6 +18,20 @@ function outside(p,q){
   p.forEach((A,k)=>{let B=p[(k+1)%p.length],s=side(A),t=side(B);(s>=0?inn:off).push(A);if(s*t<0){let e=s/(s-t),M=[A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e];inn.push(M);off.push(M)}})
   if(off.length>2)out.push(off);p=inn}
  return out}
+// the lawns of Parliament and the pavement by Botha are rough open ground on the map: cut that out and lay grass or paving there instead
+const TURF=[[-44,199,5.4,86,12],[-125,-10,84,156,12],[-125,-10,156,176,5]].map(([a,b,c,d,to])=>{let q=[G.at(a,c),G.at(b,c),G.at(b,d),G.at(a,d)];if(area2(q)<0)q.reverse();q.to=to;return q})
+function turf(ground){
+ let [v,ix]=ground[8],veld=[[...v],[]],laid={12:ground[12].map(l=>[...l]),5:ground[5].map(l=>[...l])}
+ let put=([V,I],p,turned)=>{if(turned)p=[...p].reverse();let n=V.length/2;for(let q of p)V.push(Math.round(q[0]*10),Math.round(q[1]*10));for(let e=2;e<p.length;e++)I.push(n,n+e-1,n+e)}
+ for(let k=0;k<ix.length;k+=3){
+  let t=[0,1,2].map(e=>[v[2*ix[k+e]]/10,v[2*ix[k+e]+1]/10]),near=TURF.filter(q=>[0,1].every(o=>Math.max(...t.map(e=>e[o]))>Math.min(...q.map(e=>e[o]))&&Math.min(...t.map(e=>e[o]))<Math.max(...q.map(e=>e[o]))))
+  if(!near.length){veld[1].push(ix[k],ix[k+1],ix[k+2]);continue}
+  let back_=area2(t)<0;if(back_)t.reverse();let parts=[t]
+  for(let q of near)parts=parts.flatMap(p=>{let off=outside(p,q),inn=p;for(let i=0;i<q.length&&inn.length>2;i++)inn=half(inn,q[i],q[(i+1)%q.length]);if(inn.length>2)put(laid[q.to],inn,back_);return off})
+  for(let p of parts)put(veld,p,back_)}
+ ground[8]=veld;Object.assign(ground,laid)}
+// the part of a convex shape on the inner side of a line
+const half=(p,[x,z],[u,v])=>{let side=([X,Z])=>(u-x)*(Z-z)-(v-z)*(X-x);return p.flatMap((A,k)=>{let B=p[(k+1)%p.length],s=side(A),t=side(B),o=s>=0?[A]:[];if(s*t<0){let e=s/(s-t);o.push([A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e])}return o})}
 function relay(ground,add){
  for(let layer of ground){
   let [v,ix]=layer,V=null,I=[]
@@ -27,7 +41,8 @@ function relay(ground,add){
    let turnIt=area2(t)<0;if(turnIt)t.reverse();let parts=[t];for(let q of hit)parts=parts.flatMap(p=>outside(p,q))
    V??=Array.from(v);for(let p of parts){if(turnIt)p=[...p].reverse();let n=V.length/2;for(let q of p)V.push(Math.round(q[0]*10),Math.round(q[1]*10));for(let e=2;e<p.length;e++)I.push(n,n+e-1,n+e)}}
   if(V){layer[0]=V;layer[1]=I}}
- for(let [k,[v,ix]] of add){let to=ground[k],n=to[0].length/2;ground[k]=[[...to[0],...v],[...to[1],...ix.map(e=>e+n)]]}}
+ turf(ground)
+ for(let [kind,[v,ix]] of add){let k=kind===8?12:kind,to=ground[k],n=to[0].length/2;ground[k]=[[...to[0],...v],[...to[1],...ix.map(e=>e+n)]]}}
 // which kind of ground the garden has at a place, for the trees
 const paint=Object.values(tiles).flat().map(([k,[v,ix]])=>{let t=[];for(let i=0;i<ix.length;i+=3)t.push([0,1,2].map(e=>[v[2*ix[i+e]]/10,v[2*ix[i+e]+1]/10]));return [k,t]}),cells=new Map()
 for(let [k,list] of paint)for(let t of list){let xs=t.map(q=>q[0]),zs=t.map(q=>q[1]);for(let i=Math.floor(Math.min(...xs)/8);i<=Math.floor(Math.max(...xs)/8);i++)for(let j=Math.floor(Math.min(...zs)/8);j<=Math.floor(Math.max(...zs)/8);j++){let c=i*4096+j;if(!cells.has(c))cells.set(c,[]);cells.get(c).push([k,t])}}
@@ -109,21 +124,22 @@ function delville(){
  turned('trim',x,z,[[2.2,5.35],[3.35,5.35],[3.35,5.95],[3.65,6.05],[3.65,6.3],[3.15,6.35],[3.15,6.8],[2.7,6.85],[2.7,7.2],[2.1,7.35],[1.45,7.6],[1.45,8.05],[0,8.05]],16,SANDSTONE)
  turned('trim',x,z,[[2.24,5.34],[2.2,5.6],[2.02,6.05],[1.6,6.55],[1.05,6.9],[.5,7.06],[0,7.1]],16,[SANDSTONE,0xb88d54,0xbb9058,0xbe935b,0xc1965d,0xb88d54]) // the ceiling: a shallow dome
  turned('trim',x,z,[[.75,1.25],[.75,1.55],[.5,1.6],[.5,2.5],[.7,2.6],[0,2.6]],8,STONE)
- // Castor and Pollux clasp hands over a war horse
- let y=8.05;box_('trim',f,0,0,y,1.5,.14,2.5,BRONZE);horse(f,y+.14,1.75,BRONZE,{walk:.28});for(let e of [-1,1]){person(f,y+.14,1.12,BRONZE,{a:e*.72,b:-.35});limb(at3(f,e*.72,-.35,y+1.7),at3(f,e*.05,-.35,y+2.75),.085,.06,BRONZE)}
  // the low iron fence around it
  let n=16;for(let i=0;i<n;i++){let u=r8+i*2*PI/n,v=u+2*PI/n,R=7.4;if(i%4===1)continue;let p=[x+R*cos(u),z+R*sin(u)],q=[x+R*cos(v),z+R*sin(v)];beam(IRON,p[0],.55,p[1],q[0],.55,q[1],.06);beam(IRON,p[0],.18,p[1],q[0],.18,q[1],.04);for(let [X,Z] of [p,q])pole(IRON,X,.33,Z,.1,.66,.1);for(let e=.15;e<1;e+=.14)box(IRON,p[0]+(q[0]-p[0])*e,.34,p[1]+(q[1]-p[1])*e,.03,.4,.03);furniture.push([...p,...q,.08,false])}
  guard(a,b,4.9)}
 // the memorial of the heavy artillery: a gun between two stone walls
 function gun(){
  let a=-299,b=-14.5;on(a,b);let f=look(G,a,b,1);plinth(f,[[4.6,6.4,.18],[3.8,5.4,.42],[2.9,4.4,.95]],STONE,8)
- let P=(u,v,y)=>at3(f,u,v,y),c=0x4d5a4a;limb(P(0,1.1,1.95),P(0,-1.1,2.3),.2,.16,c,9);limb(P(0,-1.1,2.3),P(0,-2.7,2.56),.13,.1,c,9);limb(P(0,.6,1.5),P(0,2,1.05),.16,.12,c)
- for(let e of [-1,1]){let [x,z]=f.at(e*.72,0),o=grid(x,z,f.ux,f.uz),n=14,W=(r,u,k)=>at3(o,k,r*cos(u),1.6+r*sin(u));for(let i=0;i<n;i++){let u=i*2*PI/n,v=u+2*PI/n;for(let k of [-.07,.07])face('trim',[W(.65,u,k),W(.65,v,k),W(.53,v,k),W(.53,u,k)],aside(f,k),c);face('trim',[W(.65,u,-.07),W(.65,v,-.07),W(.65,v,.07),W(.65,u,.07)],[0,1,0],c);if(i%2)bar(W(.08,u,0),W(.56,u,0),.07,c)}}
+ let P=(u,v,y)=>at3(f,u,v,y),c=0x4d5a4a;limb(P(0,1.1,1.95),P(0,-1.1,2.3),.2,.17,c,20);limb(P(0,-1.1,2.3),P(0,-2.7,2.56),.135,.1,c,20)
+ // the breech, the hoops round the barrel and at its mouth, the cylinder under it that takes the kick, the trail with its spade, and a box of sights
+ limb(P(0,1.42,1.9),P(0,1.05,1.96),.15,.22,c,20);for(let [v,r,l] of [[-.2,.2,.1],[-1.1,.185,.16],[-2.62,.14,.16]]){let h=v=>2.125-.159*v;limb(P(0,v+l/2,h(v+l/2)-.02),P(0,v-l/2,h(v-l/2)-.02),r,r,c,20)}limb(P(0,-2.702,2.562),P(0,-2.705,2.563),.066,.066,0x0c0d0c,16)
+ limb(P(0,.5,1.78),P(0,-1.5,2.1),.1,.1,c,14);for(let e of [-.2,.2])limb(P(e,.4,1.55),P(e*.6,2.05,1.05),.085,.07,c,10);limb(P(-.3,2.1,1.03),P(.3,2.1,1.03),.07,.07,c,10);box_('trim',f,0,2.16,.95,.62,.3,.05,c);box_('trim',f,.3,.15,2,.12,.3,.16,c)
+ for(let e of [-1,1]){let [x,z]=f.at(e*.72,0),o=grid(x,z,f.ux,f.uz),n=32,W=(r,u,k)=>at3(o,k,r*cos(u),1.6+r*sin(u));for(let i=0;i<n;i++){let u=i*2*PI/n,v=u+2*PI/n;for(let k of [-.07,.07])face('trim',[W(.65,u,k),W(.65,v,k),W(.53,v,k),W(.53,u,k)],aside(f,k),c);face('trim',[W(.65,u,-.07),W(.65,v,-.07),W(.65,v,.07),W(.65,u,.07)],[0,1,0],c);if(i%4===1)bar(W(.08,u,0),W(.56,u,0),.06,c)}limb(W(0,0,-.13),W(0,0,.13),.12,.12,c,16)}
  limb(P(-.8,0,1.6),P(.8,0,1.6),.1,.1,c);box_('trim',f,0,-.42,1.5,1.3,.95,.05,c);for(let e of [-1.9,1.9]){line([a+e,b-2.4],[a+e,b+2.4],.3)}for(let e of [-2.6,2.6])line([a-1.9,b+e],[a+1.9,b+e],.3)}
 function standing(a,b,side,{base=[[2.6,2.6,.25],[1.9,1.9,.5],[1.35,1.35,2.5],[1.6,1.6,2.72]],stone=GRANITE,s=1.35,...how}={}){
  on(a,b);let f=look(G,a,b,side);plinth(f,base,stone);let top=base.at(-1)[2];person(f,top,s,BRONZE,how);guard(a,b,base[0][0]*.55);return f}
-// the abstract seated Smuts by Sydney Harpley in front of the gallery, on a high round-edged block
-function smuts(){let a=-299,b=72;on(a,b);let f=look(G,a,b,0);plinth(f,[[3.4,3.4,.3],[1.9,2,2.1]],0x6f6b66);person(f,1.95,1.9,BRONZE,{sit:true,b:.1});box_('trim',f,0,.45,2.1,1.1,.95,.7,BRONZE);guard(a,b,1.6)}
+// the block under the rough bronze of Smuts by Sydney Harpley, in front of the gallery
+function smuts(){let a=-299,b=72;on(a,b);let f=look(G,a,b,0);plinth(f,[[1.5,1.5,2.3]],0xb9b3a4,8);guard(a,b,.85)}
 
 // ---------------------------------------------------------------- water
 const rimOf=(p,r=.16,c=STONE,w=.42)=>{let y=Math.max(...p.map(q=>gnd(...q)));level(y);let q=area2(p)>0?[...p].reverse():p;for(let i=0;i<q.length-1;i++){let [x,z]=q[i],[u,v]=q[i+1],l=hypot(u-x,v-z);if(l<.05)continue
@@ -135,15 +151,15 @@ function fountain(a,b,{rings=[[.9,1.1],[.5,1.9]],pool=.3,c=WHITE,jet=.7}={}){ //
 // ---------------------------------------------------------------- the places, each drawn when one comes near
 const PIECES=[],add=(a,b,r,fn)=>PIECES.push([...G.at(a,b),r,fn,a,b])
 add(-299,-54,9,delville);add(-299,-14.5,5,gun);add(-299,72,3,smuts)
-add(-300.5,-88,2,()=>standing(-300.5,-88,1,{s:1.4}))
+add(-300.5,-88,2,()=>{on(-300.5,-88);guard(-300.5,-88,.95)});add(70.5,-53.5,3,()=>{on(70.5,-53.5);guard(70.5,-53.5,.95)}) // General Lukin, and Sir George Grey in front of the library
 // the round place in the lower garden: a man in a jacket who points north
-add(-84,-53.5,3,()=>{let f=standing(-84,-53.5,3,{s:1.5,arm:'out',base:[[3.4,3.4,.3],[2.6,2.6,.75],[2,2,1.6]],stone:0x9b8f7c});})
-add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE})})
+add(-84,-53.5,3,()=>{on(-84,-53.5);guard(-84,-53.5,1.05)}) // Rhodes. The bronzes are in city/garden-statues.js
+add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE});for(let i=0;i<10;i++){let u=i*2*PI/10+.3;plant(-175+4.4*cos(u),-53+4.4*sin(u),.45,.5,.35)}})
 add(-82.8,38,5,()=>{let [x,z]=G.at(-82.8,38),t=PI/8+Math.atan2(G.uz,G.ux);rimOf(Array.from({length:9},(_,i)=>[x+2.75*cos(t+i*PI/4),z+2.75*sin(t+i*PI/4)]),.55,WHITE);fountain(-82.8,38,{rings:[[.9,1.25],[.5,1.95]]})})
-add(-199,40.3,6,()=>{let p=Array.from({length:17},(_,i)=>G.at(-199+4*cos(i*PI/8),40.3+1.6*sin(i*PI/8)));rimOf(p,.5,WHITE);on(-199,42.6);let f=look(G,-199,42.3,0);box_('trim',f,0,0,-.3,3.6,2.1,.45,WHITE);gable(look(f,0,-.22,0),3.6,0,1.8,.9,.45,WHITE,8,WHITE);lump(f,0,-.3,1.25,.28,.3,BRONZE)})
+add(-199,40.3,6,()=>{let p=Array.from({length:17},(_,i)=>G.at(-199+4*cos(i*PI/8),40.3+1.6*sin(i*PI/8)));rimOf(p,.5,WHITE);on(-199,42.6);let f=look(G,-199,42.3,0);box_('trim',f,0,0,-.3,3.6,2.1,.45,WHITE);gable(look(f,0,-.22,0),3.6,0,1.8,.9,.45,WHITE,8,WHITE);for(let e of [-.225,.235])face('trim',[at3(f,-1.8,e,1.8),at3(f,1.8,e,1.8),at3(f,0,e,2.72)],ahead(f,e),WHITE)})
 for(let p of ponds){let [a,b]=G.back(...p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0])),R=Math.max(...p.map(q=>hypot(...G.back(...q).map((v,i)=>v-[a,b][i]))));if([[-175,-53],[-82.8,38],[-199,40.3]].some(q=>hypot(q[0]-a,q[1]-b)<3))continue
  let mid=b>20&&b<60&&a<-280 // the long one across the avenue has the cherub in it
- add(a,b,R+1,()=>{rimOf(p,.22,0xa9785a);if(mid){fountain(a,b,{rings:[[1,1.2]],c:STONE});level(here(a,b));person(look(G,a,b,0),1.2,.62,BRONZE,{})}})}
+ add(a,b,R+1,()=>{rimOf(p,.22,0xa9785a);if(mid){fountain(a,b,{rings:[[1,1.2]],c:STONE,jet:0})}})}
 
 // the avenue: lamps, benches, bins, flower beds beside the paving
 for(let i=0;i<20;i++){let a=-306+i*26,s=i%2?1:-1;if(a>188)break;if(a>-314)add(a,-3+s*4.1,2,()=>lamp(a,-3+s*4.1))}
@@ -175,8 +191,19 @@ add(-107,-76,4,()=>{let [x,z]=G.at(-107,-76);for(let i=0;i<8;i++){let u=i*PI/4,v
 // the middle path and the winding ones
 for(let a=-262;a<62;a+=14)if([-175,-84].every(c=>Math.abs(c-a)>11))add(a,-53.6,4,()=>{let s=hash(a,5)>.5?1:-1;bench(a,-53.6+s*2.9,0,-s);if(hash(a,3)>.5)lamp(a+4,-53.6-s*2.7)})
 for(let c of [-175,-84])add(c,-53,10,()=>{for(let i=0;i<4;i++){let u=PI/4+i*PI/2;bench(c+7.1*cos(u),-53.3+7.1*sin(u),-cos(u),-sin(u))}})
+// flower beds along both sides of the paths of the lower garden, with gaps to step on to the grass, and clumps of shrubs under the trees
+const soft=(a,b,m=.7)=>[[0,0],[m,0],[-m,0],[0,m],[0,-m]].every(([u,v])=>{let k=kindAt(...G.at(a+u,b+v));return k===8||k===12})
+const border=(p,q,off,wide=1.5)=>{ // along the line p, q: beds of eight metres whose inner edge is `off` from the middle of the path
+ let l=hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/l,(q[1]-p[1])/l],n=Math.max(1,Math.round(l/11))
+ for(let i=0;i<n;i++)for(let s of [-1,1]){let m=(i+.5)*l/n,P=(t,o)=>[p[0]+u[0]*t-u[1]*s*o,p[1]+u[1]*t+u[0]*s*o],k=hash(m+p[0],s+p[1]),L=Math.min(8.4,l/n-2)
+  if(k<.16)continue
+  add(...P(m,off+wide/2),L/2+1,()=>{for(let t=-L/2+.4;t<=L/2;t+=.85)for(let o=.35;o<wide;o+=.62){let [a,b]=P(m+t+(hash(t,m)-.5)*.3,off+o),h=hash(a*7,b);if(soft(a,b,.45))plant(a,b,(o<.7?.42:.68)*(.8+.45*h),(o<.7?.34:.75)*(.8+.4*h),o<.7?.2+.7*k:.12)}})}}
+for(let [p,q,off] of [[[-262,-53.6],[-184,-53.6],4.1],[[-166,-53.6],[-93,-53.6],4.1],[[-75,-53.6],[58,-53.6],4.1],[[-84,-100],[-84,-62],2.3],[[-84,-45],[-84,-10],2.3],[[-17,-80],[-17,-58],1.5],[[7,-87],[60,-90],1.5],[[-193.5,-101],[-193.3,-57],1.5],[[-174.4,-81],[-175,-63],1.5]])border(p,q,off)
+for(let a=-258;a<70;a+=13)for(let b=-99;b<-12;b+=11){let A=a+(hash(a,b)-.5)*8,B=b+(hash(b,a)-.5)*7;if(hash(a*2,b*3)<.45||!soft(A,B,2.6))continue
+ add(A,B,3,()=>{let n=5+Math.floor(5*hash(A,B));for(let i=0;i<n;i++){let u=i*2.4,r=.55*Math.sqrt(i)*1.35,k=hash(A+i,B);if(soft(A+r*cos(u),B+r*sin(u),.5))plant(A+r*cos(u),B+r*sin(u),.75+.75*k,(.8+.9*k)*(i<3?1.25:.8),hash(B,A)<.4?.45:.05)}})}
 // tables of the restaurant, under umbrellas
-add(-134,-83,10,()=>{for(let i=0;i<7;i++){let [x,z]=G.at(-143+i*3.1,-80.2+(i%2)*2.6);pole(0x5d5349,x,.37,z,.08,.74,.08);pole(0xb99b74,x,.75,z,1.1,.05,1.1);pole(0xcfcabd,x,1.5,z,.05,2.2,.05);shape(cyl,0xe9e4d3,x,2.5,z,2.5,.14,2.5);for(let u of [0,2.1,4.2])box(0x3a3f3a,x+.85*cos(u),.24,z+.85*sin(u),.42,.48,.42,0,u);furniture.push([x,z,x,z,.6,false])}})
+add(-134,-83,10,()=>{for(let i=0;i<7;i++){let [x,z]=G.at(-143+i*3.1,-80.2+(i%2)*2.6);toppling('table',x,z,()=>{pole(0x5d5349,x,.37,z,.08,.74,.08);pole(0xb99b74,x,.75,z,1.1,.05,1.1);pole(0xcfcabd,x,1.5,z,.05,2.2,.05);shape(cyl,0xe9e4d3,x,2.5,z,2.5,.14,2.5);furniture.push([x,z,x,z,.5,false])})
+ for(let u of [0,2.1,4.2]){let X=x+.85*cos(u),Z=z+.85*sin(u);toppling('chair',X,Z,()=>{box(0x3a3f3a,X,.24,Z,.42,.48,.42,0,u);furniture.push([X,Z,X,Z,.22,false])})}}})
 
 // Tuynhuys: four parterres with clipped hedges and cones, behind a white fence with a curved gateway
 for(let [a0,a1,b0,b1] of [[-113,-91,18.5,34],[-75,-52,18.5,34],[-113,-91,42,59],[-75,-52,42,59]])add((a0+a1)/2,(b0+b1)/2,16,()=>{
@@ -198,6 +225,22 @@ run([[178,5.4],[199,5.4],[199,street(199)],[127,street(127)]],RAILS);run([[119,s
 for(let c of [123,-18])add(c,street(c),6,()=>gateway([c+4,street(c+4)],[c-4,street(c-4)],{h:3.3,leaves:3.4}))
 for(let [a0,a1] of [[-40,17],[17,72.5],[81.5,117.5],[124.5,178]])add((a0+a1)/2,5.4,(a1-a0)/2+1,()=>fence([[a0,5.4],[a1,5.4]],{step:5.6,wall:.6,h:2.1,tall:2.35,pillar:.7}))
 for(let c of [77,121])add(c,5.4,5,()=>gateway([c-3.2,5.4],[c+3.2,5.4],{h:3.3}))
+// the square between Tuynhuys and Plein Street: white pillars and black railings along the pavement behind Botha, a gate for people and
+// one for cars beside a white guardhouse, flags, and steel posts and bins on the pavement
+const SQUARE={step:6,wall:.75,h:2.3,tall:2.6,pillar:.75}
+run([[-121,96],[-121,156],[-66,156]],SQUARE);run([[-40,156],[-13.6,156],[-13.6,street(-13.6)]],SQUARE)
+const flag=(a,b,h=9.5)=>{let [x,z]=G.at(a,b),o=hash(a,b)*.6,X=cos(o),Z=sin(o),y0=h-1.75,face_=(c,p)=>{for(let s of [-1,1])face('trim',(s>0?p:[...p].reverse()).map(([u,v])=>[x+X*(u*2.4+.06)+s*.012*Z,here(a,b)+y0+v*1.6+.1*sin(u*5)*u,z+Z*(u*2.4+.06)-s*.012*X+.16*sin(u*6)*u]),[s*Z,0,-s*X],c)}
+ pole(0xdfe0dc,x,h/2,z,.11,h,.11);pole(0xc9b35a,x,h+.05,z,.2,.16,.2);block_(a,b,.12)
+ for(let [c,k] of [[0xc23a2c,1],[0x23357e,-1]])for(let i=0;i<4;i++){let P=i/4,Q=(i+1)/4,e=u=>Math.max(.165,.5-Math.max(0,u)*.9),w=(u,v)=>[u,.5+k*v];face_(c,[w(P,.5),w(Q,.5),w(Q,e(Q)),w(P,Math.min(.5,e(P)))])
+  face_(0xf2f1ea,[w(P,e(P)),w(Q,e(Q)),w(Q,e(Q)-.065),w(P,e(P)-.065)]);face_(0x1c7a4c,[w(P,e(P)-.065),w(Q,e(Q)-.065),w(Q,0),w(P,0)])}
+ face_(0xe8b23a,[[.0,.9],[.42,.5],[0,.1]].map(([u,v])=>[u-.002,v]));face_(0x1b1b1b,[[-.01,.8],[.3,.5],[-.01,.2]])}
+add(-55,156,14,()=>{gateway([-65.4,156],[-62,156],{h:2.9,w:.8,leaves:1.4});gateway([-61.2,156],[-52.4,156],{h:3.5,w:1.15,leaves:3.9})
+ on(-46,153.6);mass(G,-51.4,-40.4,150.4,156.6,-.6,3.7,WHITE,{top:0xcfccc2,kind:'trim'});let g=look(G,-46,156.6,1),n=[g.uz,-g.ux];box_('trim',g,0,3,3.7,11.4,.22,6.6,WHITE)
+ opening(...g.at(2.6,0),1.1,1.7,1.3,...n,WHITE,{round:false,nxw:2,nyw:1});opening(...g.at(-2.4,0),.05,1,2.2,...n,WHITE,{round:false,glass:false,dark:0x2f4a3c});let s=look(G,-51.4,153.4,2);opening(...s.at(0,0),1.1,1.6,1.3,s.uz,-s.ux,WHITE,{round:false,nxw:2,nyw:1})
+ for(let q of [[[-51.4,150.4],[-40.4,150.4]],[[-40.4,150.4],[-40.4,156.6]],[[-40.4,156.6],[-51.4,156.6]],[[-51.4,156.6],[-51.4,150.4]]])line(...q,.2)
+ flag(-50.6,158);flag(-41.4,158)})
+for(let a=-112;a<-16;a+=3.2)if(Math.abs(a+62)>4.5&&Math.abs(a+57)>4)add(a,166.2,1,()=>{let [x,z]=G.at(a,166.2);pole(0x1d1f20,x,.5,z,.15,1,.15);pole(0x8d9092,x,.9,z,.17,.08,.17);furniture.push([x,z,x,z,.1,false])})
+for(let a of [-96,-72,-34])add(a,164.6,1,()=>bin(a,164.6))
 // the gate at the end of the upper garden, and the green railing in front of the library
 add(77,-3,8,()=>{for(let b of [-9,3])on(77,b),block_(77,b,.6);gateway([77,-8.6],[77,2.9],{h:3.6,w:1.15,leaves:0});gateway([77,-6.2],[77,.4],{h:3,w:.8,leaves:2.2})})
 add(104,-9.6,26,()=>fence([[80,-9.6],[131,-9.6]],{iron:GREEN,wall:.45,h:1.6,tall:1.75,pillar:.5}))
@@ -214,11 +257,17 @@ add(-705,-3,5,()=>{for(let s of [-1,1]){let b=-3+s*4.6;on(-706,b);box_('trim',G,
 for(let a of [-412,-406,-400,-394])add(a,2.6,2,()=>{let [x,z]=G.at(a,2.6),r=turnOf(1,0);box(TEAK,x,.35,z,1.1,.7,1.8,0,r);plant(a,2.6,.8,1.5,.4);block_(a,2.6,.7)})
 // statues by Parliament: Queen Victoria (1890), Smuts in the avenue garden, Louis Botha on his horse, and the Arch for Arch
 const spotOf=(x,z)=>G.back(x,z)
-{let [a,b]=spotOf(3251,1040);add(a,b,4,()=>{standing(a,b,1,{s:1.7,skirt:true,hat:[[.12,0],[.13,.1],[.05,.16]],base:[[4,4,.25],[3.2,3.2,.6],[2.1,2.1,1],[1.6,1.6,3.2],[1.9,1.9,3.45]]});for(let [u,v] of [[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]]){let [x,z]=G.at(a+u,b+v);pole(IRON,x,.45,z,.14,.9,.14)}})}
-{let [a,b]=spotOf(3246,1004);add(a,b,3,()=>{on(a,b);let f=look(G,a,b,3);plinth(f,[[2.8,2.8,.25],[1.7,1.9,1.55]],GRANITE,8);person(f,1.45,1.5,BRONZE,{sit:true,b:.1});box_('trim',f,0,.35,1.55,.8,.6,.55,BRONZE);guard(a,b,1.4)})}
-{let [a,b]=spotOf(3176,1304);add(a,b,4,()=>{on(a,b);let f=look(G,a,b,1);plinth(f,[[5,6.4,.3],[3.4,4.8,.7],[2.4,4,3.4],[2.7,4.3,3.65]],GRANITE);horse(f,3.65,2.5,BRONZE);person(f,3.65+1.55,1.45,BRONZE,{sit:true,b:.05,hat:[[.26,-.02],[.26,.02],[.13,.03],[.12,.16],[.02,.18]]});for(let e of [-2.4,2.4])line([a+e,b-3],[a+e,b+3],.3);for(let e of [-3,3])line([a-2.4,b+e],[a+2.4,b+e],.3)})}
+{let [a,b]=spotOf(3251,1040);add(a,b,4,()=>{on(a,b);guard(a,b,.95);for(let [u,v] of [[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]]){let [x,z]=G.at(a+u,b+v);pole(IRON,x,.45,z,.14,.9,.14)}})}
+{let [a,b]=spotOf(3246,1004);add(a,b,3,()=>{on(a,b);guard(a,b,1.15)})}
+{let [a,b]=spotOf(3176,1304);add(a,b,4,()=>{on(a,b);for(let e of [-.95,.95])line([a-1.7,b+e],[a+1.9,b+e],.15);for(let e of [-1.75,1.95])line([a+e,b-.95],[a+e,b+.95],.15)})}
 {let [a,b]=spotOf(3222,1001);add(a,b,5,()=>{on(a,b);let f=look(G,a,b,2),n=9,R=2.6,H=4.6,P=(k,o)=>at3(f,-R*cos(k*PI/n)*(1+.0*o),o*(1-.8*sin(k*PI/n)),H*Math.pow(sin(k*PI/n),.8)) // fourteen ribs of oak, for the chapters of the constitution
  for(let j=0;j<7;j++)for(let k=0;k<n;k++)bar(P(k,-1.5+j*.5),P(k+1,-1.5+j*.5),.13,0xb08a5c);for(let e of [-1.5,1.5])for(let s of [-1,1]){let [x,z]=f.at(s*R,e);furniture.push([x,z,x,z,.25,false])}})}
+
+// in front of the stairs behind her: a round of flowers, a clipped hedge towards the street and shrubs at both ends of it
+add(186,44,16,()=>{for(let i=0;i<34;i++){let u=i*2*PI/34;plant(185.6+3.5*cos(u),44.4+3.5*sin(u),.5,.42,.75);if(i%2)plant(185.6+4.3*cos(u),44.4+4.3*sin(u),.45,.32,.1)}
+ hedge(193.2,194.4,29,59,1.05,0x3f5a2c);bed(191.2,192.8,30,58,.95,.5,.55);for(let b of [26.6,61.4])for(let i=0;i<6;i++)plant(192.5+1.3*cos(i*2.4)*Math.sqrt(i),b+1.1*sin(i*2.4)*Math.sqrt(i),.95,1.2-.12*i,.1)
+ for(let b of [32,56])lamp(189.5,b)})
+add(172,44,22,()=>{for(let s of [-1,1]){bed(165,167.4,44+s*20-3,44+s*20+3,1,.6,.4);for(let i=0;i<5;i++)plant(176+.8*i,44+s*(15+.7*i),.8,.75,.35)}})
 
 // ---------------------------------------------------------------- trees that stand where the pictures show them
 const OAK=3,rows=[]
@@ -226,7 +275,7 @@ for(let a=-698;a<186;a+=9.4)for(let b of a<-330?[-8,2.7]:[-9.4,3.6]){let k=hash(
 rows.push([...G.at(-107,-76),0,3.6,4.4],[...G.at(-84,-88),OAK,17,18])
 for(let [a,b] of [[-60,24],[-120,30],[-120,52],[-47,50]])rows.push([...G.at(a,b),1,8])
 // a tree on the map that would grow through a fence, or hide a statue
-const VIEWS=[[3251,1040,7],[3246,1004,5],[3176,1304,6]]
+const VIEWS=[[...G.at(170,44),15],[3251,1040,7],[3246,1004,5],[3176,1304,6]]
 const inTheWay=(x,z)=>{let [p,q]=G.back(x,z);return VIEWS.some(([u,v,r])=>hypot(u-x,v-z)<r)||RUNS.some(([a,b,c,d])=>{let l=hypot(c-a,d-b),t=((p-a)*(c-a)+(q-b)*(d-b))/l;return t>-1&&t<l+1&&Math.abs((p-a)*(d-b)-(q-b)*(c-a))/l<.9})}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='bowl'||i<5||i>6||j<1||j>3)return

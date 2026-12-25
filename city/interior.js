@@ -101,9 +101,10 @@ const overlap=(p,q)=>{for(let [a,b] of [[p,q],[q,p]])for(let i=0;i<a.length;i++)
 const corners=(f,s0,s1,t0,t1)=>[f.at(s0,t0),f.at(s1,t0),f.at(s1,t1),f.at(s0,t1)]
 const LOOKS=[{wall:0xf2eee6,floor:0xb58a5f,goods:[0x2b2d30,0xe9e4da,0x7b8a94,0xa88a5c]},{wall:0x34363a,floor:0x9d978d,goods:[0xe8e6e0,0xb5423a,0x31465e,0xd9a94a]},{wall:0xe6ddcf,floor:0xcfc6b8,goods:[0xc58a7c,0xf4f0e8,0x55757a,0x8a6a4c]},{wall:0xfaf9f6,floor:0xe2ded6,goods:[0x1f2226,0xc9b8a0,0xffffff,0x5a6b7e]},{wall:0x5b4433,floor:0x7a5a40,goods:[0xd8c29a,0x2c3a30,0xefe6d4,0x9c4a34]}]
 const foodish=name=>FOODISH.test(name)||!!place.food?.test(name)
+const closedTo=l=>l+1<levels().length?heightOf(l+1)-.02:heightOf(l)+9
 const shop=(o,side,level,a,b,name,depth)=>inPart(place.partOf?.(level,...o.f.at((a+b)/2,0))||'',()=>shop_(o,side,level,a,b,name,depth))
 function shop_(o,side,level,a,b,name,depth){
- let {f}=o,t=side>0?o.t1:o.t0,y=heightOf(level),w=b-a,food=foodish(name),counter=!!place.counter?.(o)
+ let {f}=o,t=side>0?o.t1:o.t0,y=heightOf(level),w=b-a,lobby=!!place.lobby?.test(name),food=lobby||foodish(name),counter=!!place.counter?.(o)
  let d=Math.max(depth,2),hit=()=>{let c=corners(f,a+.05,b-.05,Math.min(t+side*.05,t+side*d),Math.max(t+side*.05,t+side*d));return place.taken(c,level,o)||roomsOn(level).some(r=>overlap(c,r))}
  while(d>2.4&&hit())d-=.6
  // a wide shop that is partly in the way of another keeps a room behind the rest of its front
@@ -126,6 +127,8 @@ function shop_(o,side,level,a,b,name,depth){
  // the room itself, evenly lit
  quad('paint',[X(a,0,y+.01),X(b,0,y+.01),X(b,d,y+.01),X(a,d,y+.01)],look.floor,[.86,.86,.95,.95]);quad('paint',[X(a,.03,head),X(b,.03,head),X(b,d,head),X(a,d,head)],0xf7f4ee,.88)
  for(let s of [a+.02,b-.02])quad('paint',[X(s,.03,y),X(s,d,y),X(s,d,head),X(s,.03,head)],look.wall,[.8,.82,k0,.98]);quad('paint',[X(a,d,y),X(b,d,y),X(b,d,head),X(a,d,head)],look.wall,[.86,.86,1.05,1.05])
+ // out of sight the walls go on up to the next floor, so that nobody can pull themselves over their tops
+ {let up=closedTo(level);solidQuads.push([X(a,d,head-.1),X(b,d,head-.1),X(b,d,up),X(a,d,up)]);for(let s of [a+.02,b-.02])solidQuads.push([X(s,0,head-.1),X(s,d,head-.1),X(s,d,up),X(s,0,up)])}
  for(let u=1.4;u<d-.6;u+=2.4)for(let s=a+1.2;s<b-.8;s+=2.2)quad('glow',[X(s-.45,u-.09,head-.015),X(s+.45,u-.09,head-.015),X(s+.45,u+.09,head-.015),X(s-.45,u+.09,head-.015)],0xfff3dc,1.6,null,false)
  let stuff=(s0,s1,u0,u1,y0,y1,c,opt)=>box('paint',f,s0,s1,Math.min(t+side*u0,t+side*u1),Math.max(t+side*u0,t+side*u1),y0,y1,c,{under:false,...opt})
  if(counter){shutter(X,a+.2,b-.2,y,y+2.8) // food court: an open counter with the menu lit up over it
@@ -143,7 +146,7 @@ function shop_(o,side,level,a,b,name,depth){
   if(!food)for(let s=p+.55;s<r-.35;s+=.95){let c=look.goods[Math.floor(hash(s,b)*4)];if(hash(s,a)<.55)dummyFigure(X(s,.55,y),c);else{stuff(s-.24,s+.24,.35,.8,y,y+.55+hash(a,s)*.5,look.wall);stuff(s-.12,s+.12,.45,.7,y+1,y+1.3,c,{hard:false})}}}
  if(food){let [cx,cs]=[d-1.5,look.goods[2]];stuff(a+1,b-1,cx,cx+.7,y,y+1.05,fas===0xfbfaf7?0x5b4433:fas);stuff(a+.95,b-.95,cx-.05,cx+.75,y+1.05,y+1.1,0xe9e6e0)
   for(let s=a+.8;s<b-.8;s+=.6)for(let h of [1.5,1.9,2.3])if(hash(s,h)<.8)stuff(s,s+.34,d-.32,d-.06,y+h,y+h+.24,look.goods[Math.floor(hash(h,s)*4)],{hard:false})
-  for(let u=1.7;u<d-2.6;u+=2.2)for(let s=a+1.4;s<b-1;s+=2.3)if(Math.abs(s-m)>1.1)TABLES.push([...f.at(s,t+side*u),y,hash(s,u)*3]);return}
+  if(!lobby)for(let u=1.7;u<d-2.6;u+=2.2)for(let s=a+1.4;s<b-1;s+=2.3)if(Math.abs(s-m)>1.1)TABLES.push([...f.at(s,t+side*u),y,hash(s,u)*3]);return}
  // shelves along the walls, rails and tables in the middle, a till at the back
  for(let h of [.45,1.05,1.65,2.2]){if(h>.5){stuff(a+.03,a+.4,1.2,d-.4,y+h-.04,y+h,0xe6e1d8,{hard:false});stuff(b-.4,b-.03,1.2,d-.4,y+h-.04,y+h,0xe6e1d8,{hard:false});stuff(a+.4,b-.4,d-.4,d-.04,y+h-.04,y+h,0xe6e1d8,{hard:false})}
   for(let s of [a+.05,b-.4])for(let u=1.2;u<d-.7;u+=.85){let g=look.goods[Math.floor(hash(u+h,s)*4)];if(h<.5)stuff(s,s+.35,u,u+.8,y,y+.42,look.wall,{k:.9});stuff(s+.03,s+.32,u+.05,u+.7*(.6+.4*hash(u,s+h)),y+h,y+h+.3+.14*hash(h,u),g,{hard:false})}
@@ -248,7 +251,7 @@ function start(door,spot){
  lastTrack=null;stopHorn();walk=true;intro=0;keys={};vx=vz=vy=0
  if(spot){person.set(spot[0],spot[1],spot[2]);yaw=spot[3];pitch=spot[4]}
  else{let [x,z]=door.in;person.set(x,heightOf(door.level||0),z);yaw=Math.atan2(door.nx,door.nz);pitch=0}
- onfoot.hero.x=NaN;onfoot.hero.y=person.y;last='';hold=.6
+ onfoot.hero.x=NaN;onfoot.hero.y=person.y;last='';hold=.6;safe=null;astray=0
  shut=isShut()?1:0;wasShut=!!shut;grace=spot?12:4;latched=null;setShutters()
  if(shut)say(spot?'Closed. Guards are on patrol':`Closed until ${place.opens}:00. Guards are on patrol`,5)}
 function stop(){ // back to the city's own state, wherever the player goes next
@@ -265,8 +268,17 @@ const beside=(d,x,z,ox,oz)=>{let u=x-ox,w=z-oz;return [u*d.nx+w*d.nz,Math.abs(-u
 const doorOut=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,d.x,d.z);return a>-2.5&&a<far&&b<d.w/2})
 const doorIn=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,...d.in);return (d.level||0)===levelOf()&&a>far&&b<d.w/2+1})
 const levelAt=y=>{let l=levels().length-1;while(l&&y<heightOf(l)-1.2)l--;return l},levelOf=()=>levelAt(onfoot.hero.y)
+// Whoever gets out of the building all the same is put back where they last stood on one of its floors
+let safe=null,astray=0
+const within_=(x,z,l)=>[...roomsOn(l),...place.areas(l)].some(p=>contains(p,x,z))
+function keepIn(dt){
+ let {x,z}=person,l=levelOf(),y=onfoot.hero.y
+ if(onfoot.hero.grounded&&Math.abs(y-heightOf(l))<.06&&within_(x,z,l)){safe=[x,z,l];astray=0;return}
+ let near=y>heightOf(0)-2&&[...levels().keys()].some(k=>within_(x,z,k)||[0,1,2,3,4,5,6,7].some(i=>within_(x+2.5*cos(i*PI/4),z+2.5*sin(i*PI/4),k)))
+ astray=near?0:astray+dt
+ if(safe&&astray>.7){let [X,Z,k]=safe;astray=0;person.set(X,heightOf(k),Z);vx=vy=vz=0;onfoot.hero.x=NaN;onfoot.hero.y=heightOf(k);onfoot.clearCheckpoint()}}
 const site={
- on:false,door:null,struck:h=>watch?.struck(h),get security(){return watch},get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,
+ on:false,door:null,struck:h=>watch?.struck(h),get security(){return watch},get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
  inside:(x,z)=>{let [a,b,c,d]=place.bounds;return x>a&&x<c&&z>b&&z<d},
  blocked:(x,z,r)=>!onfoot.solids.free(x,z,heightOf(levelOf()),r),
  refresh,
@@ -291,7 +303,7 @@ const site={
  frame(elapsed,dt){
   if(!paused){
    hold=Math.max(0,hold-dt)
-   if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt)}
+   if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt);keepIn(dt)}
    hours(dt);if(!site.on)return // shown the door
    CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin()
    let share=busy(),player=person,clock_=++frames_

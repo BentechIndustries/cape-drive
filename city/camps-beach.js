@@ -65,6 +65,7 @@ for(let pile of piles)pile.forEach((list,n)=>{if(!list.length)return
 // ---------------------------------------------------------------- the water in the tidal pool: still, green and clear at the edges
 {
  let p=[[-878,4262],[-893,4282],[-921,4327],[-912,4335],[-868,4352],[-866,4371],[-822,4371],[-816,4330],[-816,4290],[-840,4266]],y=SEA+.28,pos=[]
+ ;(CITY.tidalPools??=[]).push([p,y]) // for city/splash.js
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let v=t.map(i=>p[i]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();for(let [x,z] of v)pos.push(x,y,z)}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();g.computeBoundingSphere()
  let m=new T.MeshStandardMaterial({color:0x2f7f78,roughness:.07,metalness:0,envMapIntensity:.8,transparent:true,opacity:.86});wet.push([m,.8])

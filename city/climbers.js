@@ -50,7 +50,7 @@ function ground(h,dt){ // down to whatever is under them, and whether they are s
  h.from??=h.up;h.drop=(h.drop||0)+11*dt;h.up-=h.drop*dt
  if(h.up<=f){
   let fell=h.from-f;h.up=f;h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
-  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'slam')}
+  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
   h.shoved=false;return false}
  return true}
 
@@ -188,12 +188,12 @@ function knockOff(){
  let w=holding()&&(hero.wall||hero.grip);if(hero.mode!=='foot'&&!w)return
  Object.assign(hero,{mode:'foot',pipe:null,wall:null,grip:null,beam:null,sway:0,swing:0,grounded:false,air:.1,top:hero.y,took:hero.y,cool:1,leap:false})
  vx=(w?.nx||.6)*1.6;vz=(w?.nz||.6)*1.6;vy=0;for(let o of onfoot.arms)o.pin=null}
-function swing(h,dt){ // up at the legs with the baton, one hand on the wall
+function swing(h,dt){ // up at the legs with the baton, one hand on the wall. Without one: a pull at an ankle, which may take more than one go
  let b=h.brawl,c=h.climb,gap=hero.y-h.up,near=c.hold&&gap>.6&&gap<REACH+.35&&hypot(person.x-h.x,person.z-h.z)<(hero.beam?2.6:1.3)&&!CITY.combat.state().out
  if(c.swing===undefined){if(!near)return;if((c.cool=(c.cool??.35)-dt)<=0)c.swing=0;return}
  let t=c.swing+=dt,up=t<.42?-Math.min(1,t/.25):-1+1.4*Math.min(1,(t-.42)/.1);b.guard=1;b.arm=up
  let {q,scale:k,body:B}=h,s=sin(h.yaw),e=cos(h.yaw);if(B)limb(q,9,q[9].clone().add(l3.set(-e*.16+s*(.1+.16*up),.3+.26*Math.max(up,-.5),s*.16+e*(.1+.16*up))),l1.clone().set(-e,-.4,s),B.upper*k,B.fore*k)
- if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(.08+Math.random()*.05);impactSound('punch',9,person);hero.roll+=.12;knockOff()}}
+ if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;if(h.baton||c.pulled||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
  if(t>.8){c.swing=undefined;c.hit=false;c.cool=.5+Math.random()*.5;b.guard=b.arm=0}}
 const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0),slip:-1e9}} // down again the way they came
 
@@ -206,9 +206,9 @@ const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.
 function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=mall?.on?0:-gnd(h.x,h.z)} // a floor indoors is not on the town's height grid
 const land=h=>{if(mall?.on){h.up=Math.max(h.up||0,0);h.lift=0}else h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}
-const RATE=2.7
+const RATE=2.7 // metres of wall a second, unless h.rate says otherwise
 function move(h,dt,goal,pace){
- let b=h.brawl;h.pose_??=0;if(h.lost>0)h.lost-=dt
+ let b=h.brawl,rate=h.rate??RATE;h.pose_??=0;if(h.lost>0)h.lost-=dt
  let busy=b.rise||b.lay||b.act==='tossed'||b.act==='stun'||b.act==='down'||b.out||h.rag
  if(busy){
   h.scaling=null;if(h.up===undefined){live(h,dt);return}
@@ -217,8 +217,8 @@ function move(h,dt,goal,pace){
  if(h.climb){
   let c=h.climb
   if(c.hold){let p=perchOf();if(p&&hypot(p.x-c.at[0],p.z-c.at[1])<(hero.beam?1:.8)&&h.scaling!=='go')c.over=hero.y-REACH;else if(c.swing===undefined){h.climb=back_(c);h.way=null}
-   if(c.hold&&h.climb===c&&h.up>c.over+.4)h.up=Math.max(c.over,h.up-RATE*dt)}
-  climb(h,dt,RATE,null,0);let up=h.climb?.stage==='up'||h.climb?.stage==='down'
+   if(c.hold&&h.climb===c&&h.up>c.over+.4)h.up=Math.max(c.over,h.up-rate*dt)}
+  climb(h,dt,rate,null,0);let up=h.climb?.stage==='up'||h.climb?.stage==='down'
   live(h,dt);if(up){onWall(h);if(h.climb.hold)swing(h,dt)}
   return}
  let act=h.scaling||b.act,to=goal(h,act)
