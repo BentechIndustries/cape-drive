@@ -76,6 +76,7 @@ function prepare(){
  const drawn=new Set();const raiseNear=(x,z)=>{for(const [,,,data] of tables)for(const b of data.B)if(!drawn.has(b)&&b[2].some(p=>Math.hypot(p[0]-x,p[1]-z)<45)){drawn.add(b);const from=W.sheets.length,was=[bins,plaques];bins=new Map();plaques=new T.Group();try{raise(b)}catch{}[bins,plaques]=was;for(const s of W.sheets.slice(from))s.house=true}empty()}
 
  window.judge=(at,ENTRANCE,leave)=>{const LEAVE=leave.map(k=>new RegExp(k))
+  const land=window.gnd,gnd=(x,z)=>CITY.basin?.lowest(x,z)??land(x,z) // beside a reservoir a railing stands on the bank that was dug there, below the grid of heights
   const CELL=4,grid=new Map(),name=(i,j)=>i*1e6+j,floor=Math.floor
   const reach=(s,x,z)=>{const p=s.u-s.x,q=s.v-s.z,l=p*p+q*q,t=l?Math.max(0,Math.min(1,((x-s.x)*p+(z-s.z)*q)/l)):0;return [Math.hypot(x-s.x-t*p,z-s.z-t*q),t]}
   const put=s=>{s.L=Math.hypot(s.u-s.x,s.v-s.z);const x0=floor(Math.min(s.x,s.u)/CELL),x1=floor(Math.max(s.x,s.u)/CELL),z0=floor(Math.min(s.z,s.v)/CELL),z1=floor(Math.max(s.z,s.v)/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=name(i,j);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(s)}}

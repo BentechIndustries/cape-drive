@@ -88,8 +88,8 @@ KERB.forEach((q,i)=>{let n=(i+1)%COUNT;if(wall[i]>.3&&wall[n]>.3)solid(...q,...K
 const {grid,at3,ahead,aside,up,face,box_,turned,hip,opening,mass,look,bar,words,level}=CITY.mason
 const near=[],standing=[],STEEL=0xb4b8b6,PLASTER=0xe9e5da,IRON=0x3a3d3c
 const by=(x,z,r,draw)=>near.push([x,z,r,()=>{level(0);draw()}])
-// a row for the table of buildings that draws itself. open: nothing that shuts people or cars out
-const stand=(ring,floors,paint,draw,open)=>{let b=[floors,Math.round(Math.abs(area2(ring))),ring,'',999,open?'roof':'local'];b.paint=paint;b.open=!!open;b.draw=()=>{level(0);draw()};standing.push(b);return b}
+// a row for the table of buildings that draws itself. open: nothing that shuts people or cars out. route: gets no drainpipe
+const stand=(ring,floors,paint,draw,open)=>{let b=[floors,Math.round(Math.abs(area2(ring))),ring,'',999,open?'roof':'local'];b.paint=paint;b.open=b.route=!!open;b.draw=()=>{level(0);draw()};standing.push(b);return b}
 const FLAT=[1,1,1,1] // for a piece that lies against another and needs no back
 // an upright sheet from a to b that faces n. from: how far along the wall it begins, so that the stones run on past its ends
 function pane(kind,a,b,y0,y1,n,colour,type=8,from=0){
@@ -125,14 +125,14 @@ const TOWER=[2618.5,2534],START=LINES[3][gate].map((v,k)=>(v+LINES[3][gate+1][k]
 {const [x,z]=TOWER,l=hypot(x-START[0],z-START[1]),f=grid(...START,(z-START[1])/l,(START[0]-x)/l) // b runs out over the water
  const W=.78,END=l-2.3,WHITE=0xdedbd0,DARK=0x5d5548,SLATE=0x6d7174,BROWN=0x4a3b30,bed=L-DEEP-2.6
  const P=(a,b,y)=>at3(f,a,b,y),round=(r,n=16)=>Array.from({length:n},(_,i)=>[x+r*cos(i*2*PI/n),z+r*sin(i*2*PI/n)])
- stand(round(1.7,12),1,WHITE,()=>{
+ const tower=stand(round(1.7,12),1,WHITE,()=>{
   turned('shell',x,z,[[2.8,bed],[2.62,L-1.75]],12,DARK,25);turned('shell',x,z,[[2.62,L-1.75],[2.62,L-1.6],[2.12,L-1.5]],12,LICHEN)
   turned('shell',x,z,[[2.12,L-1.6],[2.12,L-.5]],20,WHITE);turned('shell',x,z,[[2.12,L-.5],[3,L-.14],[3,DECK],[.02,DECK]],20,[LICHEN,LICHEN,0x9b978b])
   turned('shell',x,z,[[1.68,DECK],[1.68,L+3.2]],20,WHITE);turned('shell',x,z,[[1.68,L+3.05],[2.5,L+3.12]],20,WHITE);turned('shell',x,z,[[2.5,L+3.12],[2.5,L+3.24],[.1,L+5.05]],20,SLATE,11)
   turned('trim',x,z,[[.12,L+4.95],[.2,L+5.15],[.05,L+5.3],[.03,L+6]],8,SLATE);turned('trim',x,z,[[1.78,DECK],[1.78,DECK+.22],[1.68,DECK+.26]],20,LICHEN)
   let t0=Math.atan2(START[1]-z,START[0]-x);for(let k=0;k<8;k++){let t=t0+k*PI/4,n=[cos(t),sin(t)],r=k?1.665:1.66;k?opening(x+r*n[0],z+r*n[1],L+1.25,.34,1.25,...n,LICHEN,{glass:false,rim:.1,dark:0x20262a}):opening(x+r*n[0],z+r*n[1],DECK,.86,2.05,...n,LICHEN,{glass:false,rim:.12,dark:0x4c5a4c})}
   // the railing round the gallery, open towards the bridge
-  let ring=round(2.88,20).map((_,i)=>{let t=t0+.29+i*(2*PI-.58)/19;return [x+2.88*cos(t),z+2.88*sin(t)]});ring.forEach((q,i)=>{box_('trim',grid(...q,1,0),0,0,DECK,.06,1.1,.06,BROWN);let o=ring[i+1];if(o){let m=[(q[0]+o[0])/2-x,(q[1]+o[1])/2-z],e=hypot(...m);pane('rail',q,o,DECK+.05,DECK+1.1,m.map(v=>v/e),BROWN,17,i*.9)}})})
+  let ring=round(2.88,20).map((_,i)=>{let t=t0+.29+i*(2*PI-.58)/19;return [x+2.88*cos(t),z+2.88*sin(t)]});ring.forEach((q,i)=>{box_('trim',grid(...q,1,0),0,0,DECK,.06,1.1,.06,BROWN);let o=ring[i+1];if(o){let m=[(q[0]+o[0])/2-x,(q[1]+o[1])/2-z],e=hypot(...m);pane('rail',q,o,DECK+.05,DECK+1.1,m.map(v=>v/e),BROWN,17,i*.9)}})});tower.route=true
  // the bridge: a deck of boards between two lattice girders, on two piers of stone
  const deck=[[-W,-.1],[W,-.1],[W,END],[-W,END]].map(q=>f.at(...q))
  stand(deck,1,BROWN,()=>{
@@ -189,12 +189,15 @@ const YARD=L+.08,CUT=[[2326.2,2477],[2322,2478.4,YARD+.4],[2318.4,2489.8,YARD],[
  let s=g.boundingSphere;place(new T.Mesh(g,tar),1500,[[s.center.x,s.center.z,s.radius,0,ix.length]]);hole(CUT.map(q=>[q[0],q[1]]),{wall:false,wet:[]})
  const mid=[2323,2496],south=[2323,2508.6],held=[[0,1,mid],[1,2,mid],[2,3,mid],[3,4,mid],[6,7,south],[7,8,south],[8,9,south]].map(([i,j,m])=>{let [p,q]=[CUT[i],CUT[j]];return [p,q,inward(p,q,m),[p[2]??gnd(p[0],p[1]),q[2]??gnd(q[0],q[1])]]})
  for(let [p,q,m] of held)bar_(p,q,m)
- stand([[2318,2478],[2328,2478],[2331,2517],[2312,2509]],1,PLASTER,()=>{for(let [p,q,m,f] of held)breast(p,q,m,f,.3,0xb5a98f)},true)}
+ // a post at each corner, so that nobody looks behind the stones
+ const posts=new Map;for(let [p,q,m] of held)for(let e of [p,q]){let o=posts.get(e+'')||[e,0,0];o[1]-=m[0];o[2]-=m[1];posts.set(e+'',o)}
+ stand([[2318,2478],[2328,2478],[2331,2517],[2312,2509]],1,PLASTER,()=>{for(let [p,q,m,f] of held)breast(p,q,m,f,.3,0xb5a98f)
+  for(let [[x,z],u,v] of posts.values()){let l=hypot(u,v),g=grid(x+u/l*.16,z+v/l*.16,-v/l,u/l),y=gnd(x+u/l*.7,z+v/l*.7);box_('trim',g,0,0,YARD-.4,.5,y+.42-YARD+.4,.5,0xb5a98f,25);box_('trim',g,0,0,y+.42,.58,.09,.58,LICHEN)}},true)}
 const WORKS=grid(2334.85,2483.5,.9348,.3551),A=7.75,B=27.2 // a along the front that faces the entrance, b towards the avenue
 stand([[-A,0],[A,0],[A,B],[-A,B]].map(q=>WORKS.at(...q)),2,PLASTER,()=>{
  level(YARD);const f=WORKS,E=5.2,R=8.9,IRON_=0x7f8d99,WHITE=0xf0ede4,STONE=0xcfc9ba,GREEN=0x3f5247,rise=(R-E)/A,CROSS=13.4
  // the long sides: pilasters, and an arched window between each two
- let w=mass(f,-A,A,0,B,-3,E,PLASTER,{top:null,sides:[2,3]});for(let i of [2,3]){let {g,l,nx,nz}=w[i];for(let k=0;k<=9;k++)box_('trim',g,(k/9-.5)*(l-.5),-.08,-1,.5,E+.85,.34,WHITE)
+ let w=mass(f,-A,A,0,B,-3,E,PLASTER,{top:null,sides:[2,3]});for(let i of [2,3]){let {g,l,nx,nz}=w[i];for(let k=1;k<9;k++)box_('trim',g,(k/9-.5)*(l-.5),-.08,-1,.5,E+.85,.34,WHITE)
   for(let k=0;k<9;k++){let [x,z]=g.at(((k+.5)/9-.5)*(l-.5),0);opening(x,z,1.15,1.3,2.75,nx,nz,STONE,{nxw:2,nyw:5,bar:0xdfe0d8,rim:.16})}box_('trim',g,0,-.12,E-.28,l,.22,.42,STONE);box_('trim',g,0,-.06,.02,l,.5,.2,STONE)}
  // one roof of iron, with a white wall on its ridge and one across the middle
  for(let s of [-1,1])for(let [b0,b1] of [[.4,CROSS],[CROSS,B-.4]])face('shell',[at3(f,s*(A+.32),b0,E-.13),at3(f,s*(A+.32),b1,E-.13),at3(f,0,b1,R),at3(f,0,b0,R)],[f.ux*s*rise,1,f.uz*s*rise],IRON_,21)
@@ -220,14 +223,14 @@ stand([[-3.6,0],[3.6,0],[3.6,8.2],[-3.6,8.2]].map(q=>RUIN.at(...q)),1,0xb7a88f,(
   for(let i=0;i<n;i++){let [y,Y]=[tops[i],tops[i+1]];if(!y||!Y)continue
    for(let s of [-1,1])face('shell',[P(i,s*D,-.5),P(i+1,s*D,-.5),P(i+1,s*D,Y),P(i,s*D,y)],out(s),colour,type);face('shell',[P(i,-D,y),P(i+1,-D,Y),P(i+1,D,Y),P(i,D,y)],up,0x9c8d78,20,FLAT)
    for(let [k,h,m,s] of [[i,y,i-1,-1],[i+1,Y,i+2,1]])if(!tops[m])face('trim',[P(k,-D,-.5),P(k,D,-.5),P(k,D,h),P(k,-D,h)],end(s),0x9c8d78,20,FLAT)}}
- run_(true,.17,-3.6,3.6,[3.3,3.4,3.1,0,.9,1,0,3,3.4,3.2],0xb7a78e,20);run_(true,8.03,-3.6,3.6,[2.3,2.6,3,2.7,0,1,.8,1.6,2.4],0xb09a80,20);run_(false,-3.43,.17,8.03,[3.3,2.9,2.7,0,.9,.9,0,2.4,2.8,2.3],0xb3a184,20);run_(false,3.43,.17,8.03,[3.2,3.5,3.6,3.1,0,1,1.4,2.2,2.4],0xb7a78e,20);run_(false,.4,.4,5.8,[2.7,2.2,1.4,0,1.1,1.7],0xa88f78,20)
+ run_(true,.17,-3.6,3.6,[3.3,3.4,3.1,0,.9,1,0,3,3.4,3.2],0x9f937f,20);run_(true,8.03,-3.6,3.6,[2.3,2.6,3,2.7,0,1,.8,1.6,2.4],0xb09a80,20);run_(false,-3.43,.17,8.03,[3.3,2.9,2.7,0,.9,.9,0,2.4,2.8,2.3],0x998c77,20);run_(false,3.43,.17,8.03,[3.2,3.5,3.6,3.1,0,1,1.4,2.2,2.4],0x9f937f,20);run_(false,.4,.4,5.8,[2.7,2.2,1.4,0,1.1,1.7],0xa88f78,20)
  for(let b of [2.2,3.5])bar(at3(g,.5,b,1.9),at3(g,3.4,b,2.9),.14,0x6b4430)},true)
 // the store of the gardeners by the gate of De Waal Park, where the fence of the reservoir ends
 stand([[2676,2415],[2680.5,2415],[2680.5,2422],[2676,2422]],1,0xd9d3c4,()=>{
  let f=grid(2678.25,2415,1,0),y=Math.max(...[[2676,2415],[2680.5,2415],[2680.5,2422],[2676,2422]].map(q=>gnd(...q)))+.12;level(y);mass(f,-2.25,2.25,0,7,-1.6,2.75,0xd9d3c4,{top:null});hip(f,-2.55,2.55,-.3,7.3,2.7,1.5,0x858a8c,10)
  opening(...f.at(0,0),0,.95,2.1,0,-1,LICHEN,{round:false,glass:false,dark:0x3d4a42,rim:.1});for(let b of [2,5])for(let s of [-1,1])opening(...f.at(s*2.25,b),1.1,1,1,s,0,LICHEN,{round:false,nxw:2,nyw:2,rim:.1})})
 // a shed of grey sheet in the yard of the neighbours
-stand([[2347.9,2470.3],[2351,2471.4],[2349.8,2474.6],[2346.7,2473.5]],1,0x8d9594,()=>{let f=grid(2349.45,2470.85,3.1,1.1);level(gnd(...f.at(0,1.7)));mass(f,-1.65,1.65,0,3.4,-.3,2.35,0x8d9594,{type:21,top:0x9aa19f});opening(...f.at(0,3.4),0,1.1,2,-f.uz,f.ux,0x7b8382,{round:false,glass:false,dark:0x6d7675,rim:.06})})
+stand([[2347.9,2470.3],[2351,2471.4],[2349.8,2474.6],[2346.7,2473.5]],1,0x8d9594,()=>{let f=grid(2349.45,2470.85,3.1,1.1);level(gnd(...f.at(0,1.7)));mass(f,-1.65,1.65,0,3.4,-.3,2.35,0x8d9594,{type:21,top:0x9aa19f});opening(...f.at(0,3.4),0,1.1,2,-f.uz,f.ux,0x7b8382,{round:false,glass:false,dark:0x6d7675,rim:.06})}).route=true
 
 // ---------------------------------------------------------------- walls, fences and gates
 // Along both streets a foot of stone with thin bars on it, steel pales along Upper Orange Street, a low wall towards the
@@ -243,7 +246,7 @@ function fence(...corners){
   let n=Math.ceil(hypot(q[0]-x,q[1]-z)/24);for(let k=0;k<n;k++)line.push([x+(q[0]-x)*k/n,z+(q[1]-z)*k/n,...look_]) // short pieces, so that only those near the player are drawn
   runs.push([x,z,...q])})
  for(let [p,r,draw] of K.parts(line))near.push([p[0],p[1],r+2,draw])}
-const leaf=(a,b,h,col=BLACK)=>near.push([(a[0]+b[0])/2,(a[1]+b[1])/2,4,()=>K.stretch(a,b,'gate',{type:17,col,h})]) // one side of a gate, pushed open
+const leaf=(a,b,h,col=BLACK)=>near.push([(a[0]+b[0])/2,(a[1]+b[1])/2,4,()=>K.stretch(a,b,'gate',{type:17,col,h})]) // the gate, one side of it, pushed open
 fence([2354.63,2479.1,LOW],[2326.3,2468.4],[2327.8,2471.2,null],[2326.2,2477,LOW],[2323.4,2476,BARS],[2320.6,2477.4],[2316.4,2490],[2309.6,2510],[2303,2529],[2305,2537],[2320,2539.2],[2686.4,2588.2],[2689.9,2585.4],[2690.2,2580,PALES],[2690.13,2578.7,null],[2690.05,2576.9,PALES],[2688.5,2560],[2687.5,2530],[2686.4,2500],[2685.3,2470],[2684,2440],[2681,2423],[2680.5,2422])
 leaf([2327.8,2471.2],[2330.6,2472],1.8);leaf([2326.2,2477],[2329,2477.8],1.8);leaf([2690.05,2576.9],[2688.4,2577.05],2,0x9aa2a0)
 fence([2353.02,2483.45,WHITE_],[2339.93,2518.6],[2331.2,2517.6],[2327.9,2514.1],[2317.4,2509.8],[2316.3,2509.3]) // between the path and the yard
@@ -256,7 +259,7 @@ const close=(x,z,r)=>runs.some(([a,b,c,d])=>{let t=clamp(((x-a)*(c-a)+(z-b)*(d-b
 // A small house of concrete over the outlet, on a footbridge from the north bank
 {const top=CITY.ponds.find(p=>p.name==='Lower Molteno Reservoir').level+.22,f=grid(2566.2,1988.9,.993,.12),END=9.6,GREY=0xaaa79c,W=.6 // b runs out over the water
  const deck=[[-W,0],[W,0],[W,END],[-W,END]].map(q=>f.at(...q)),house=[[-1.6,END],[1.6,END],[1.6,END+3.2],[-1.6,END+3.2]].map(q=>f.at(...q))
- stand(house,1,GREY,()=>{level(top);mass(f,-1.6,1.6,END,END+3.2,-4.4,2.6,GREY,{top:0x8d8c86});box_('trim',f,0,END+1.6,2.5,3.6,.18,3.6,0x9c998f);opening(...f.at(0,END),0,.95,2.05,f.uz,-f.ux,LICHEN,{round:false,glass:false,dark:0x4d5b52,rim:.08});for(let s of [-1,1])opening(...f.at(s*1.6,END+1.6),1.2,.9,.7,s*f.ux,s*f.uz,LICHEN,{round:false,nxw:3,nyw:1,rim:.08})})
+ stand(house,1,GREY,()=>{level(top);mass(f,-1.6,1.6,END,END+3.2,-4.4,2.6,GREY,{top:0x8d8c86});box_('trim',f,0,END+1.6,2.5,3.6,.18,3.6,0x9c998f);opening(...f.at(0,END),0,.95,2.05,f.uz,-f.ux,LICHEN,{round:false,glass:false,dark:0x4d5b52,rim:.08});for(let s of [-1,1])opening(...f.at(s*1.6,END+1.6),1.2,.9,.7,s*f.ux,s*f.uz,LICHEN,{round:false,nxw:3,nyw:1,rim:.08})}).route=true
  stand(deck,1,GREY,()=>{level(top);box_('shell',f,0,END/2,-.2,W*2,.2,END,0x9a978d);box_('shell',f,0,END*.55,-4.4,.5,4.2,.4,GREY);for(let s of [-1,1]){let [a,b]=[f.at(s*(W-.04),.05),f.at(s*(W-.04),END-.05)];pane('rail',a,b,.05,1.05,[f.ux,f.uz],0x8f9695,17);for(let k=0;k<=4;k++)box_('trim',f,s*(W-.04),.1+k*(END-.2)/4,0,.05,1.08,.05,0x8f9695)}},true)
  for(let p of [deck])CITY.basin.planks.add(...CITY.basin.box(p),[p,top])}
 
@@ -277,7 +280,7 @@ seat(2447.7,2439,-.13);seat(2507.7,2446.7,-.13);seat(2671.5,2531,-PI/2)
 const from=(a,b)=>RIM.slice(a,b+1),PAVED=[
  [4,[[2326.3,2468.4],[2350.9,2477.7],...from(209,217).reverse(),RIM[208],[2333.9,2517.9],[2331.2,2517.6],...[9,10,11,12,13,0].map(i=>CUT[i].slice(0,2)),[2327.8,2471.2]]],
  [4,[[2321.4,2467.2],[2326.3,2468.4],[2327.8,2471.2],[2326.2,2477],[2323.4,2476],[2318.5,2475.6]]],
- [4,[[2325.9,2467.9],[2328.4,2459.6],[2342.4,2464.6],[2347.4,2467.2],RIM[220],RIM[219],RIM[218],[2350.9,2477.5]]],
+ [4,[[2326.3,2468.4],[2325.6,2467.4],[2328.4,2459.6],[2342.4,2464.6],[2347.4,2467.2],RIM[220],RIM[219],RIM[218],[2350.9,2477.7]]],
  [4,[RIM[109],[2678,2570.4],[2676.6,2572.8],RIM[110]]],[4,[[2678,2570.4],[2690.6,2576.8],[2690.6,2579],[2676.6,2572.8]]],
  [7,[[2675,2558.14],[2684.6,2558],[2686,2558],[2686,2560.5],[2684.4,2560.1]]],[7,[[2684.55,2551],[2686,2551],[2686,2558],[2684.65,2558]]]]
 const GROUNDS=[[2354.6,2479.1],[2326.3,2468.4],[2327.8,2471.2],[2326.2,2477],[2320.6,2477.4],[2309.6,2510],[2303,2529],[2305,2537],[2320,2539.2],[2686.4,2588.2],[2690,2585],[2687.5,2530],[2681,2423],[2641,2460],[2496,2440],[2380,2430]],

@@ -101,7 +101,7 @@ CITY.local.push((area,i,j,data)=>{
   data.loop=true;let rings=[outer,...inner],at=rings.flat(),blue=data.ground[10],lawn=data.ground[7],n=lawn[0].length/2
   data.ground[7]=[[...lawn[0],...blue[0]],[...lawn[1],...blue[1].map(k=>k+n)]];data.ground[10]=[[],[]]
   CITY.carve(data.ground,square,flat(...rings).map(t=>[13,t.map(k=>at[k])]))}})
-CITY.basin={hole,floor,sheet,place,still,hides,tinted,upright,finer,flat,facing,shade,planks,box}
+CITY.basin={hole,floor,lowest,sheet,place,still,hides,tinted,upright,finer,flat,facing,shade,planks,box}
 
 // Outside the squares the open ground of city/terrain.js has a point every few metres. Those in a pond are pulled down, and with
 // them the land up to the next points round it. This strip lies over that, in the same colours.
