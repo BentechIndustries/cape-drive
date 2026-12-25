@@ -89,6 +89,24 @@ def route(net, via, cost, ends, first=None):
     return None
 
 
+def turned(ways, name, gap, long, rows):
+    """Both ways of a line that ends at a station: trains come in and leave at the same platform. Also the crossover to the other track."""
+    out, back = (next(l for n, b, l in ways if n == name and b == k) for k in (0, 1)); cut = shapely.ops.substring
+    stand = [x['w'] for x in rows['infrastructure'] if x['class'] == 'platform' and x['tags'].get('railway') == 'platform' and x['w'].geom_type == 'LineString']
+    end = min((p for p in stand if out.distance(p) < 5), key=lambda p: out.length - out.project(p.centroid)); s = sorted(out.project(Point(p)) for p in end.coords)
+    stop = (s[0] + s[-1]) / 2 + train_length() / 2 + 4; a = s[0] - gap  # the end of the line lies just behind the train
+    b = back.project(out.interpolate(a - long)); p, q = out.interpolate(a), back.interpolate(b); u = back.interpolate(b + 1)
+    way = np.array([u.x - q.x, u.y - q.y]); side = np.array([q.x - p.x, q.y - p.y]); along = side @ way * way; off = side - along
+    curve = LineString([(p.x + along[0] * t + off[0] * t * t * (3 - 2 * t), p.y + along[1] * t + off[1] * t * t * (3 - 2 * t)) for t in np.linspace(0, 1, 15)])
+    home = LineString([*cut(out, stop, a).coords, *curve.coords[1:-1], *cut(back, b, back.length).coords])
+    return [[n, k, (home if k else cut(out, 0, stop)) if n == name else l, *([1] if n == name else [])] for n, k, l in ways], curve
+
+
+def train_length():
+    text = open(f'{city.OUT}/trains.js').read(); v = {k: float(re.search(rf'\b{k}=([\d.]+)', text)[1]) for k in ('LONG', 'PITCH', 'CARS')}
+    return v['PITCH'] * (v['CARS'] - 1) + v['LONG']
+
+
 def main():
     rows = load()
     index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS if os.path.exists(f'{city.OUT}/{k}.js')]
@@ -132,6 +150,7 @@ def main():
     print(len(tracks), 'tracks', round(sum(l.length for _, l in tracks) / 1000, 1), 'km')
 
     # platforms: the mapped outline, or a strip as wide as the tracks leave
+    for name, (gap, long) in TURNS.items(): ways, more = turned(ways, name, gap, long, rows); tracks.append((0, more))
     every = STRtree([l for _, l in tracks]); space = shapely.union_all([l.buffer(1.7) for _, l in tracks]); plat = []
     for x in rows['infrastructure']:
         if x['class'] != 'platform' or not (x['tags'].get('railway') == 'platform' or x['tags'].get('train') == 'yes') or not x['w'].intersects(zone): continue
@@ -158,7 +177,7 @@ def main():
         if every.geometries[every.nearest(q)].distance(q) > 2.4 and not road.contains(q): posts.append(np.array([q.x, q.y]))
 
     # the height of the line over the hills south of Observatory: smooth, and never below the ground
-    south = max((l for name, _, l in ways if name == LINES[0][0]), key=lambda l: l.length).intersection(zone)
+    south = max((l for name, _, l, *_ in ways if name == LINES[0][0]), key=lambda l: l.length).intersection(zone)
     south = max(lines(south), key=lambda l: l.length); a = south.project(Point(8060, 2700)); south = shapely.ops.substring(south, a, south.length if south.interpolate(a + 50).y > 2700 else 0)
     ground = surface(); D = np.linspace(0, south.length, round(south.length / 8) + 1); Q = [south.interpolate(d) for d in D]
     low = [max(ground(q.x + dx, q.y) for dx in (-3, 0, 3)) for q in Q]
@@ -217,7 +236,7 @@ def main():
     print(len(portals), 'portals')
 
     out = []
-    for name, back, l in ways:
+    for name, back, l, *turn in ways:
         q = l.intersection(zone); l = max(lines(linemerge(q) if q.geom_type != 'LineString' else q), key=lambda g: g.length).simplify(.05)
         calls = [p for p in plat if l.distance(p) < 3.2]; stops = []
         for p in calls:
@@ -227,7 +246,7 @@ def main():
         for a, b in stops:
             if keep and a < keep[-1][1]: keep[-1] = (min(a, keep[-1][0]), max(b, keep[-1][1]))
             else: keep.append((a, b))
-        out.append([name, back, pts(l.coords), [[round(a), round(b)] for a, b in keep]]); print(name, back, round(l.length), out[-1][3])
+        out.append([name, back, pts(l.coords), [[round(a), round(b)] for a, b in keep], *turn]); print(name, back, round(l.length), out[-1][3:])
     data = dict(tracks=[[old, pts(l.coords)] for old, l in tracks], platforms=[pts(p.exterior.coords)[:-1] for p in plat], roof=pts(roof.exterior.coords)[:-1], posts=[[round(float(v), 1) for v in q] for q in posts], portals=portals, foot=foot, ways=out, bed=line, over=OVER)
     body = 'CITY.rails=' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{city.OUT}/rails.js', 'w', encoding='utf8').write(body); print(len(body) // 1000, 'kB')

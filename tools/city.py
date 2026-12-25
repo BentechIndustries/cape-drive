@@ -107,9 +107,9 @@ ISLAND = {
     # Constantia below that line, up to 250 m on the mountain, with the M3 down to Firgrove Way
     'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
-    'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600),
-                   (6080, 9600), (6070, 9300), (6370, 8900), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
-    'wynberg': [(6080, 9600), (9640, 9600), (9460, 9780), (9280, 9980), (9205, 10200), (9235, 10600), (9265, 10980), (6390, 10980), (6410, 10900), (6340, 10500), (6225, 10100), (6080, 9700)],
+    'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600), (9540, 9700),
+                   (6080, 9700), (6070, 9300), (6370, 8900), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
+    'wynberg': [(6080, 9700), (9540, 9700), (9460, 9780), (9280, 9980), (9205, 10200), (9235, 10600), (9265, 10980), (6390, 10980), (6410, 10900), (6340, 10500), (6225, 10100)],
     'plumstead': [(6390, 10980), (9265, 10980), (9335, 11350), (9430, 11650), (9640, 12200), (9830, 12750), (9930, 13050), (9940, 13300), (9880, 13550), (9620, 13610), (9440, 13770),
                   (9320, 13970), (8960, 14220), (8560, 14380), (8340, 14290), (7880, 14260), (7480, 14110), (6900, 14000), (6380, 13870), (6120, 13890), (5820, 13970), (5560, 14080),
                   (5490, 14100), (5485, 13700), (5490, 13300), (5590, 12900), (5775, 12500), (5955, 12100), (6135, 11700), (6310, 11300)],
@@ -151,17 +151,25 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'claremont': [(7280, 6780), (7560, 6780), (7600, 7400), (7560, 7900), (7600, 8130), (7480, 8130), (7380, 7500), (7270, 7200)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0, 'kirstenbosch': 0, 'constantia': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)')}
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
-CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
+CAMPUS = {'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
+          'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
+# Streets without pavement, kerb or lamps, with forest or a green verge right beside the tar
+BARE = {'kirstenbosch': ('Rhodes Drive',)}
+FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on the island
+# Suburbs of houses under tall trees, which the height raster takes for more storeys: the most a home can have
+LOW = {'kirstenbosch': 2, 'constantia': 2}
+# Open ground that one can walk all over, away from the streets
+OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
-PLAIN = {'south': 12, 'claremont': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
+PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
 WINDOW = box(-1500, -2400, 9600, 8600)
@@ -218,7 +226,7 @@ def load():
 
 
 OPEN_BUILDINGS = 'https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/1dcd_buildings.csv.gz'
-UNMAPPED = ('south', 'claremont')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
+UNMAPPED = ('south', 'claremont', 'kirstenbosch', 'constantia')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
 SURE = .65             # the least confidence taken
 
 # Kenilworth, Wynberg and Plumstead with Diep River: Main Road and the shops at the stations, Rosmead Avenue, and Wolfe Street in the old village
@@ -228,6 +236,7 @@ SHOPPING.update({'kenilworth': [(7480, 8100), (7640, 8100), (7850, 8650), (8230,
 MORE_SHOPS.update({'kenilworth': re.compile(r'(Kenilworth|Rosmead) (Road|Avenue)'), 'wynberg': re.compile(r'(Wolfe|Church|Maynard|Durban|Station|Broad|Ottery|Park|Rockley) (Street|Road)'),
                    'plumstead': re.compile(r'(Gabriel|Victoria|Southfield) Road')})
 SHOPS_REACH.update(dict.fromkeys(SHORE, 0)); PLAIN.update(dict.fromkeys(SHORE, 12)); UNMAPPED += SHORE; BESIDE['kenilworth'] = ('south', 'claremont')
+OPEN.update({k: Polygon(AREAS[k]).buffer(0) for k in SHORE})  # commons, parks, sports fields, and the racecourse: all of it is open
 
 
 def unmapped(rows, near):
@@ -461,7 +470,7 @@ def square(ij):
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
-             for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
+             for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1)).difference(W['bare'])) if l.length > 1]
     return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(15)], curbs=curbs, G=greens)]
 
 
@@ -489,7 +498,7 @@ def build(name):
     # buildings -----------------------------------------------------------
     tall, B, stat = gp.heights(rows['building']), [], collections.Counter()
     if name in UNMAPPED:
-        found = unmapped(rows, scene.bounds); rows['building'] += found; tall = {**tall, **gp.heights(found, 'heights_unmapped' + ('_' + name if name in ISLAND else ''))}
+        found = unmapped(rows, scene.bounds); rows['building'] += found; tall = {**tall, **gp.heights(found, f'heights_{name}' if name in ISLAND else 'heights_unmapped')}
         say('footprints added from Google Open Buildings', len(found))
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
@@ -502,7 +511,7 @@ def build(name):
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port', *SHORE) else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none, name in ISLAND)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else OPEN.get(name, none)]), sand.intersection(ring) if coast else none, sea if coast else none, name in ISLAND)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -522,6 +531,7 @@ def build(name):
             if not lv and h: lv, src = max(1, round(h / 3.4)), 'recorded height'
             if not lv and tall.get(x['id'], 0) > 2:
                 h = tall[x['id']]; lv, src = max(1, round((h - 3) / 3.9)), 'measured'
+                if name in LOW and kind in ('yes', 'house', 'detached', 'residential', 'bungalow'): lv = min(lv, LOW[name])
                 if name in STOREY: lv = max(1, min(8, round(h / STOREY[name])))
             elif not lv: src = 'unknown'
             stat[src] += 1
@@ -557,8 +567,9 @@ def build(name):
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
-    kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
-    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
+    kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
+    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]), rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -600,7 +611,7 @@ def build(name):
         J = [junction(*s) for s in S]
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
-        if name in WILD: lamp = -1e9
+        if name in WILD or n in BARE.get(name, ()): lamp = -1e9
         for k, (x, z, r) in enumerate(S):
             s, co = math.sin(r), math.cos(r)
             if k and (J[k] < 0) != (J[k - 1] < 0):  # edge of a crossing: stop line, name plate
@@ -646,7 +657,7 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if name not in QUAYS and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        if name not in QUAYS and not bare[i] and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)

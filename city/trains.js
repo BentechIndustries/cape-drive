@@ -264,12 +264,17 @@ function plan(line,stops,total,from,to){
  let legs=[],t=0,s=from;for(let q of [...stops,to]){let d=q-s,v=Math.min(FAST,Math.sqrt(d*PULL)),run=d/v+v/PULL;if(d>1){legs.push({t,s,d,v,run});t+=run}s=q;if(q!==to)t+=DWELL}
  return {time:t,at:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u=clamp(u-l.t,0,l.run);let a=l.v/PULL,back=l.run-u;return l.s+(u<a?.5*PULL*u*u:back<a?l.d-.5*PULL*back*back:.5*PULL*a*a+l.v*(u-a))},
   speed:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u-=l.t;return u<0||u>l.run?0:Math.min(l.v,PULL*u,PULL*(l.run-u))}}}
-const lines_=ways.map(([name,home,p,calls])=>{
- let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home?FULL+60:FULL+250)&&s<total-(home?250:60)) // the middle of the train stops at the middle of the platform
- let w={name,home,q,total,last:mid.at(-1)};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
+// `turn` marks a line whose trains turn back at the last station: both ways then end at its platform, as they do in Cape Town
+const lines_=ways.map(([name,home,p,calls,turn])=>{
+ let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home&&!turn?FULL+60:FULL+250)&&s<total-(home||turn?250:60)) // the middle of the train stops at the middle of the platform
+ let w={name,home,q,total,turn,last:turn&&!home?total-4:mid.at(-1)};Object.assign(w,plan(q,mid,total,home&&!turn?0:FULL+4,home||turn?total-4:total+FULL));return w})
 function along9(w,s){let q=w.q;if(s<=0)return q[0];let a=0,b=q.length-1;while(b-a>1){let m=(a+b)>>1;q[m].s<=s?a=m:b=m}let A=q[a],B=q[b],t=clamp((s-A.s)/(B.s-A.s||1),0,1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t,y:A.y+(B.y-A.y)*t}}
 // a set comes home, waits at its platform and leaves again; the three lines are set a third of the time apart
-const turns=[0,2,4].map((i,k)=>({out:lines_[i],home:lines_[i+1],late:k*EVERY/3}))
+// At the other end of the line `rest` is how long one stands there: the set that came in is taken off the list and the next
+// one put on it in the same place, so it has to come out at a whole number of trains.
+const turns=[0,2,4].map((i,k)=>{
+ let out=lines_[i],home=lines_[i+1],spare=out.turn?EVERY-(home.time+REST+out.time)%EVERY:0;if(out.turn&&spare<40)spare+=EVERY
+ let rest=Math.min(spare,120);return {out,home,late:k*EVERY/3,rest,stay:REST+spare-rest}})
 // A set that the player rides waits at the last station that is on the map, or short of the edge, until they are off it.
 // Whatever a set has lost that way is its lag, and the sets behind it wait too.
 const lags=new Map(),rates=new Map()
@@ -288,10 +293,11 @@ const trains9=[]
 function timetable(dt){
  hold(dt);clock9+=dt;trains9.length=0
  let late9=Math.max(0,...lags.values()),seen=new Set()
- for(let {out,home,late} of turns){let whole=home.time+REST+out.time,first=Math.floor((clock9-late-whole-late9)/EVERY)+1,last=Math.floor((clock9-late)/EVERY)
-  for(let n=first;n<=last;n++){let id=out.name+n,t=clock9-late-n*EVERY-(lags.get(id)||0);if(t<0||t>whole)continue
+ for(let {out,home,late,rest,stay} of turns){let whole=home.time+stay+out.time,first=Math.floor((clock9-late-whole-rest/2-late9)/EVERY)+1,last=Math.floor((clock9-late+rest/2)/EVERY)
+  for(let n=first;n<=last;n++){let id=out.name+n,t=clock9-late-n*EVERY-(lags.get(id)||0);if(t<-rest/2||t>whole+rest/2)continue
    seen.add(id)
-   let w=t<home.time+REST/2?home:out,u=w===home?Math.min(t,home.time):Math.max(0,t-home.time-REST)
+   let w=t<home.time+stay/2?home:out,u=w===home?Math.min(t,home.time):Math.max(0,t-home.time-stay)
+   if(rest&&w===home&&t<=0&&trains9.some(q=>q.w===out&&q.s>out.total-FULL)){lags.set(id,(lags.get(id)||0)+dt);continue} // the one before is late and still stands there
    trains9.push({id,w,s:w.at(u),v:w.speed(u)*(rates.get(id)??1)})}}
  for(let id of lags.keys())if(!seen.has(id)){lags.delete(id);rates.delete(id)}}
 let shown=new Set(),began=false
@@ -301,7 +307,7 @@ function place(x,z){
  for(let k of kinds)k.count=0;carsNow.length=0;onfoot.trains.length=0;trainMat.dusk.value=night
  let out=running(hour),now=new Set()
  for(let t of trains9){ // outside the hours no new train sets out, but one on its way runs on
-  if(!shown.has(t.id)&&began&&!out&&t.w.home&&t.s<FULL)continue;if(!shown.has(t.id)&&!out)continue
+  if(!shown.has(t.id)&&began&&!out&&t.w.home&&t.s<FULL+(t.w.turn?6:0))continue;if(!shown.has(t.id)&&!out)continue
   now.add(t.id)
   for(let c=0;c<CARS;c++){let front=t.s-c*PITCH-.21;if(front<8||front-LONG>t.w.total-8)continue // still, or already, past the edge of the map
    let a=along9(t.w,front-3.5),b=along9(t.w,front-LONG+3.5),l=hypot(a.x-b.x,a.z-b.z);if(l<4)continue
