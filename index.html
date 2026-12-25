@@ -172,6 +172,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
+<script src="city/shops.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
 // them. All blocks share their names, but a function can only be called by its own block and later ones while the
@@ -1013,6 +1014,8 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
  // the odd bay is a small bathroom or stair window
  if(type==1&&h21(vec2(id*7.+3.,seed*53.))<.24){hw=min(hw,.42);s0=max(s0,1.35);}
  if(type==4){hw=min(hw,.56);}
+ // a shop's door is glass down to the floor; vH.w is where along the front it stands
+ float way=type==5?1.-step(.6,abs(x-vH.w)):0.;s0=mix(s0,.02,way);
  float hole=cov(-hw,hw,x,px.x)*cov(s0,s1,y,px.y);
  vec3 trim=vH.z>.5?vec3(.055,.06,.065):vec3(.80,.79,.75);
  vec3 col=paint;
@@ -1024,7 +1027,7 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
   col*=1.-.16*cov(-hw,hw,x,px.x)*smoothstep(s0-1.1,s0-.2,y)*step(y,s0)*vn(vec2(f.x*5.,seed*30.));}
  if(type==4){float su=cov(-hw-.17,hw+.17,x,px.x)*cov(s0-.1,s1+.24,y,px.y);col=mix(col,vec3(.83,.81,.76),su*.85);}
  if(hole<=0.)return col;
- float deep=type==3?.06:type==2?.12:.17;
+ float deep=type==3||type==5?.06:type==2?.12:.17;
  vec2 q=vec2(x,y)-v.xy/max(v.z,.22)*deep*near;
  float inx=cov(-hw,hw,q.x,px.x),iny=cov(s0,s1,q.y,px.y),in_=inx*iny;
  vec3 reveal=paint*(q.y<s0?.95:q.y>s1?.3:.52);
@@ -1034,7 +1037,11 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
  float pw=w/panes;frame=max(frame,bar((fract((q.x+hw)/pw+.5)-.5)*pw,type==2?.032:.026,px.x)*step(-hw+.1,q.x)*step(q.x,hw-.1));
  if(type==4)frame=max(frame,bar(q.y-mix(s0,s1,.5),.035,px.y));
  if(type==1&&vH.w>.35)frame=max(frame,bar(q.y-mix(s0,s1,.72),.024,px.y));
- if(type==5)frame=max(frame,bar(q.y-(s1-.55),.03,px.y));
+ if(type==5){
+  float e=q.x-vH.w,d=cov(-.6,.6,e,px.x);
+  frame=mix(max(frame,bar(q.y-(s1-.55),.03,px.y)),edge,d*step(q.y,2.12));
+  float leaf=max(1.-cov(-.52,.52,e,px.x),max(1.-cov(.26,2.08,q.y,px.y),bar(e-sign(vH.w)*-.38,.02,px.x)*cov(.85,1.35,q.y,px.y)));
+  frame=max(frame,leaf*cov(-.6,.6,e,px.x)*cov(0.,2.16,q.y,px.y));}
  // room behind the glass
  vec2 c=vec2(x,y)-v.xy/max(v.z,.25)*(deep+.18)*near;
  vec3 room;
@@ -1050,7 +1057,8 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
    if(t==ty&&d.y>0.)room+=vec3(1.,.86,.62)*1.3*step(.72,fract(hit.z*.55))*step(.55,fract(hit.x*.5));
    // goods in the window
    vec3 g_=o+d*(.55/d.z);float slot=floor(g_.x*3.1),tall=.62+.22*h21(vec2(slot,seed*77.+id));
-   if(g_.y<tall&&g_.y>.5&&fract(g_.x*3.1)>.3)room=mix(vec3(.34,.15,.09),mix(vec3(.12,.20,.20),vec3(.42,.36,.26),h21(vec2(slot,seed*5.))),step(.4,h21(vec2(seed*31.,slot))))*.55;
+   if(way>.5&&g_.y<tall){}
+   else if(g_.y<tall&&g_.y>.5&&fract(g_.x*3.1)>.3)room=mix(vec3(.34,.15,.09),mix(vec3(.12,.20,.20),vec3(.42,.36,.26),h21(vec2(slot,seed*5.))),step(.4,h21(vec2(seed*31.,slot))))*.55;
    else if(g_.y<.5)room=vec3(.20,.16,.12)*(.35+.6*g_.y);}}
  float drawn=type==5?0.:r<.24?.94:r<.62?.16+.3*r2:.0;
  float side=1.-abs(c.x)/hw,cloth=step(side,drawn);
@@ -1165,6 +1173,12 @@ function canopyRoof(p,area){ // forecourts and shelters: a slab on posts, open u
  let q=snug(p),y=gnd(q.x,q.z),h=area>60?4.6:2.6,s=store('trim',q.x,q.z)
  block(s,q.x,q.z,y+h,area>60?.7:.18,q.w,q.d,q.dz,-q.dx,C3(0xe9e6de),13)
  for(let a of [-1,1])for(let b of [-1,1]){let x=q.x+a*q.w*.4*q.dx+b*q.d*.36*q.dz,z=q.z+a*q.w*.4*q.dz-b*q.d*.36*q.dx;block(s,x,z,gnd(x,z)-.2,y+h+.2-gnd(x,z),.22,.22,q.dz,-q.dx,C3(0x7d8486),13,0,false);furniture.push([x,z,x,z,.14,false])}}
+// Is there a row of shops at this wall? city/shops.js has the kerbs that have shops behind them.
+const shopCells=bucket(30)
+for(let k of CITY.shops){let [x,z,u,v]=k;shopCells.add(Math.min(x,u)-16,Math.min(z,v)-16,Math.max(x,u)+16,Math.max(z,v)+16,k)}
+const shopsAt=(x,z)=>shopCells.at(x,z).some(([X,Z,u,v])=>{
+ let l=hypot(u-X,v-Z)||1,dx=(u-X)/l,dz=(v-Z)/l,t=(x-X)*dx+(z-Z)*dz,d=(z-Z)*dx-(x-X)*dz
+ return t>-1&&t<l+1&&d>-2&&d<15})
 const area2=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
 function snug(p){ // smallest rectangle along one of the walls
  let best=null
@@ -1232,8 +1246,10 @@ function raise(item){ // one building, from its row in the table
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
-  let shopStreet=!!road&&(road.shop??road.w===10)&&gap<13&&l>3
-  if(shopStreet)mainFront=true
+  let shopStreet=!!road&&(road.shop??road.w===10)&&gap<13&&l>3&&!/school|university|hospital/.test(type)
+  if(shopStreet&&!/retail|supermarket/.test(type))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
+  if(shopStreet){mainFront=true
+   for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
   edges.push({x,z,l,r,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road})})
  let guess=type==='guess',seaside=dist<78&&!guess,hotel=name==='The Winchester',church=type==='church'||/Church|Congregation|St James/.test(name),shed=/garage|grandstand/.test(type)||area<26,kiosk=type==='amenities'
  let rect=snug(p),fill=(twin?Math.abs(area2(p)):area)/Math.max(1,rect.s),long=Math.max(rect.w,rect.d),thin=Math.min(rect.w,rect.d)
@@ -1279,21 +1295,40 @@ function raise(item){ // one building, from its row in the table
   let kind=e.joined||l<1.5?0:mode,brk=brick?1:rnd()*.8
   // plinth, ground floor, upper floors
   // on a slope the storeys go on down to the ground
-  let under=kind&&!church&&!shed?Math.max(0,Math.floor((y0-.4-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))))/fh)):0,low=y0-under*fh
+  let shop=e.shopStreet&&look!=='house'&&!church
+  let under=kind&&!church&&!shed&&!shop?Math.max(0,Math.floor((y0-.4-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))))/fh)):0,low=y0-under*fh
   if(under)panel(shell,x,z,low,y0,l,nx,nz,paint,W,[kind,seed,darkFrame,brk],fh)
-  if(foot<low)panel(shell,x,z,foot,low,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
-  let ground=y0+fh,shop=e.shopStreet&&look!=='house'&&!church
+  if(foot<low&&!shop)panel(shell,x,z,foot,low,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
+  // and what is left below them, when it is high enough, gets low windows instead of a blank wall
+  let base=low-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l)))
+  if(kind&&!church&&!shed&&!shop&&base>1.55)panel(shell,x,z,low-base,low,l,nx,nz,paint,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
+  let ground=y0+fh
   if(shop){
-   let units=Math.max(1,Math.round(l/6.2)),uw=l/units;shopfronts.push([x,z,units])
-   panel(shell,x,z,y0,ground,l,nx,nz,C3(0xcfc8ba),[uw,.93,.12,2.62],[5,seed,1,0],fh)
-   for(let i=0;i<units;i++){let a=(i+.5)*uw-l/2,X=x+a*tx,Z=z+a*tz
-    block(trim,X+nx*.08,Z+nz*.08,y0+2.68,.62,uw-.1,.16,nx,nz,C3([0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
-    if(uw>2.6)shopSign(X+nx*.175,y0+2.99,Z+nz*.175,Math.min(uw-.5,4.6),.5,nx,nz,Math.floor(rnd()*SHOPS.length))}
-   // covered pavement on posts, or a canopy hung from the wall
-   let out=Math.min(2.6,e.gap-1.6,space(2.6)-.2)
-   if(out>1.1&&l>4){let posts_=look==='main'&&rnd()<.55
-    block(trim,x+nx*out/2,z+nz*out/2,y0+3.32,.15,l,out,nx,nz,C3(posts_?0x7f8c86:0xe6e0d3),13)
-    if(posts_)for(let i=0,n=Math.ceil(l/4);i<=n;i++){let a=(i/n-.5)*(l-.3),X=x+a*tx+nx*(out-.12),Z=z+a*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,y0+3.34-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}
+   let units=Math.max(1,Math.round(l/6.2)),uw=l/units,rows=[];shopfronts.push([x,z,units])
+   // Each shop stands on the pavement in front of it, with its door at the higher end. Neighbours on nearly the
+   // same level share the line of their signs and canopy, and the line steps down where the street falls away.
+   for(let i=0;i<units;i++){
+    let a=(i+.5)*uw-l/2,X=x+a*tx,Z=z+a*tz,at=k=>gnd(X+k*tx+nx*.3,Z+k*tz+nz*.3),reach=uw*.465-.7,fall=at(reach)-at(-reach),pick=hash(X,Z)
+    let way=Math.abs(fall)>.08?Math.sign(fall):pick<.35?-1:pick<.7?1:0,floor=Math.min(at(way*reach),ground-2.85),row=rows.at(-1)
+    if(!row||Math.max(row.hi,floor)-Math.min(row.lo,floor)>.3)rows.push(row={from:i,hi:floor,lo:floor,shops:[]})
+    row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,door:way*reach||.01})}
+   let out=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55
+   for(let row of rows){
+    let n=row.shops.length,w=n*uw,a=(row.from+n/2)*uw-l/2,X=x+a*tx,Z=z+a*tz
+    // what is left up to the first floor: whole storeys, then a taller shop, then a low window or plain wall
+    let spare=Math.max(0,ground-row.hi-3.3),more=Math.floor(spare/fh),tall=Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
+    let sign=Math.min(row.hi+2.68+tall,ground-.62),head=sign+.62,mid=ground-more*fh
+    if(more)panel(shell,X,Z,mid,ground,w,nx,nz,paint,W,[kind,seed+.19,darkFrame,brk],fh,0,w,mid)
+    if(mid-head>.01)panel(shell,X,Z,head,mid,w,nx,nz,paint,band>1.55?[bay,frac,.4,band-.45]:NOWIN,[band>1.55?4:8,seed+.61,darkFrame,brk],band>1.55?band:3,0,w,band>1.55?head:head-2)
+    for(let {X,Z,floor,door} of row.shops){
+     if(foot<floor)panel(shell,X,Z,foot,floor,uw,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,uw,foot-2)
+     panel(shell,X,Z,floor,head,uw,nx,nz,C3(0xcfc8ba),[uw,.93,.12,sign-floor-.06],[5,seed,1,door],head-floor)
+     block(trim,X+nx*.08,Z+nz*.08,sign,.62,uw-.1,.16,nx,nz,C3([0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
+     if(uw>2.6)shopSign(X+nx*.175,sign+.31,Z+nz*.175,Math.min(uw-.5,4.6),.5,nx,nz,Math.floor(rnd()*SHOPS.length))}
+    // covered pavement on posts, or a canopy hung from the wall
+    if(out>1.1&&l>4){
+     block(trim,X+nx*out/2,Z+nz*out/2,head+.02,.15,w,out,nx,nz,C3(posts_?0x7f8c86:0xe6e0d3),13)
+     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,y0+h,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
