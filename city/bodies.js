@@ -10,7 +10,7 @@ CITY.bodies=(()=>{
 const {solids}=onfoot
 const WIDE=.6,LOW=.44,NARROW=.47 // least distance between two who stand, from a joint of someone lying or sitting, and when squeezing past
 const ROOMY=.8,EASE=1.4,FAST=6 // fighters like this much room and drift apart at EASE m/s. FAST: how quickly two who overlap are parted
-const SIDE=[0,-.35,.35,-.7,.7,-1.05,1.05],PATIENCE=[.7,2.2] // how far they move over, and the seconds until they squeeze and until they turn back
+const SIDE=[0,-.35,.35,-.7,.7,-1.05,1.05,-1.4,1.4,-1.75,1.75],FARTHEST=1.8,PATIENCE=[.7,2.2] // how far they move over, and the seconds until they squeeze and until they turn back
 const JOINTS=[0,1,2,4,5,7,8]
 const discs=[];let count=0,mobile=[],ids=0
 const feet=h=>h.up??gnd(h.x,h.z)
@@ -51,25 +51,33 @@ function pass(h,X,Z,r,way,dt,player){
  h.aside??=0;h.over??=0
  let nx=cos(h.across),nz=-sin(h.across),ux=sin(r)*way,uz=cos(r)*way,y=feet(h),see=h.run?4.2:3.2
  // everybody ahead, as [how far on, how far to the side of the line, room needed]
- let ahead=[],nearest=null
+ let ahead=[]
  let look=(x,z,low,o)=>{let dx=x-X,dz=z-Z,on=dx*ux+dz*uz;if(on<-.35||on>see)return
-  let off=dx*nx+dz*nz;if(Math.abs(off)>1.8)return
+  let off=dx*nx+dz*nz;if(Math.abs(off)>2.4)return
   // someone going the same way at least as fast is not in the way
   if(o&&!low&&on>.7&&!o.idle&&!o.brawl&&o.path&&o.speed>=h.speed-.05&&sin(o.yaw??o.r)*ux+cos(o.yaw??o.r)*uz>.7)return
-  // someone coming the other way will move to their own left too, so half the way is enough for each
-  if(o&&!low&&o.path&&!o.idle&&!o.brawl&&!(h.held>.4)&&Math.abs(off)<.35&&sin(o.yaw??o.r)*ux+cos(o.yaw??o.r)*uz<-.7)off=-way*.35
-  ahead.push([on,off,low?LOW:o?WIDE:.75])}
+  // meet: someone comes the other way. gap is how far they already are to my right
+  let meet=o&&!low&&o.path&&!o.idle&&!o.brawl&&!o.hit&&sin(o.yaw??o.r)*ux+cos(o.yaw??o.r)*uz<-.7,gap=way*(h.aside-off)
+  // each goes half the way, to their own left, or on to the side where they already are
+  let to=meet&&Math.abs(gap)<.7?off-(gap>-.1?way:-way)*(.35-Math.abs(gap)/2):off
+  ahead.push([to,off,low?LOW:o?WIDE:.75,meet&&(o.body9||0)>h.body9])}
  for(let i=0;i<count;i++){let o=discs[i];if(o.h!==h&&Math.abs(o.y-y)<1&&Math.abs(o.x-X)<4.4&&Math.abs(o.z-Z)<4.4)look(o.x,o.z,o.low,o.h)}
  if(player&&walk&&Math.abs(onfoot.hero.y-y)<1.2)look(player.x,player.z,false,null)
  let tight=(h.held||0)>PATIENCE[0]
  h.look9=(h.look9??rand9(h))-dt
  if(ahead.length?h.look9<=0:h.over&&h.look9<=0){h.look9=.18
-  let best=null,least=1e9,left=way // the left of the line, for the way they are going
-  for(let s of SIDE){
-   let gap=9;for(let [,off,room] of ahead)gap=Math.min(gap,Math.abs(off-s)-(tight?Math.min(room,NARROW):room))
-   if(gap<0)continue
-   let cost=Math.abs(s)+.6*Math.abs(s-h.aside)-(Math.sign(s)===left?.25:0);if(cost>=least||s&&!roomAt(h,X,Z,nx*s,nz*s,ux,uz))continue
-   best=s;least=cost}
+  // First as if everybody does their share. If that leaves no room, say next to someone on the ground, one of the two goes
+  // all the way round and the other carries on
+  let best=null
+  for(let alone of h.held>.3?[true]:[false,true]){
+   let least=1e9
+   for(let s of [...SIDE,h.aside+.35,h.aside-.35]){
+    if(Math.abs(s)>FARTHEST)continue
+    let gap=9;for(let [to,off,room,waits] of ahead)if(!alone||!waits)gap=Math.min(gap,Math.abs((alone?off:to)-s)-(tight?Math.min(room,NARROW):room))
+    if(gap<-1e-6)continue
+    let cost=Math.abs(s)+.6*Math.abs(s-h.aside)-(Math.sign(s-h.aside)===way?.25:0);if(cost>=least||s&&!roomAt(h,X,Z,nx*s,nz*s,ux,uz))continue // way: the left of the line, for the way they are going
+    best=s;least=cost}
+   if(best!==null)break}
   h.shut=best===null;if(best!==null)h.over=best}
  let to=h.over-h.aside,side=Math.min(Math.abs(to),dt*(h.run?1.5:.75))*Math.sign(to),aside=h.aside+side
  let x=X+nx*aside,z=Z+nz*aside,least=tight?NARROW-.03:WIDE-.08,close=false

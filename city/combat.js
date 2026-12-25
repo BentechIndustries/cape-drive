@@ -761,7 +761,7 @@ function live(h,dt){
   else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45+(b.swing?.after||0)){b.act='square';b.cool=(Math.random()<.22?chance(.1,.35):chance(...styleOf(h).rest))*(h.pause??1);b.t=0;b.arm=0;if(Math.random()<.6)front.delete(h)}}}
  if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  if((b.reel||b.act==='stun'&&b.push&&b.push[0]*sin(h.r)+b.push[1]*cos(h.r)<0)&&h.beat!==undefined){let was=h.beat;pose(h);h.beat=2*was-h.beat}else pose(h) // the feet step backwards
- stance(h,dt);if(b.reel)reel(h);if(b.rock)rocking(h,dt);armsOut(h)}
+ stance(h,dt);if(b.reel)reel(h);if(b.rock)rocking(h,dt);armsOut(h);trail(h,dt)}
 // How a blow goes through somebody. Head, chest and hips are three springs in a row: the part that is hit goes first and
 // pulls the next one along, the arms trail behind, and all of it comes to rest by itself. A second blow adds to the
 // first. Each is a rotation in the world, as an axis times an angle.
@@ -824,6 +824,20 @@ function armsOut(h){
     again=moved=true;if(e>0)q[j+1].addScaledVector(oH,e===1?1:.6);if(w>0)q[j+2].addScaledVector(oH,w>1?.8:w===1?1:.6)}
    if(!again)break
    oE.subVectors(q[j+1],q[j]);oP.copy(q[j+2]);reach(q,j,oP.clone(),oE.clone(),A,E)}}}
+// A blow takes the arms out of whatever they were doing. They get to the new pose at the speed of an arm, not from one frame to the next
+const LOOSE=5.5 // m/s, against the shoulders
+function trail(h,dt){
+ let b=h.brawl,{q}=h,B=h.body,s=h.scale||1,was=b.trail,loose=(b.act==='stun'||b.rock||b.reel||b.late)&&b.act!=='strike';b.late=false // a punch of their own is quicker
+ if(was&&loose&&dt>0){let far=LOOSE*dt,free_=[]
+  for(let i of [0,1]){let j=i?12:9;s3.subVectors(q[j+2],q[j]);let l=s3.distanceTo(was[i][1]);if(l<=far)continue
+   free_[i]=[q[j+1].clone(),q[j+2].clone()]
+   let k=far/l;s3.lerp(was[i][1],1-k).add(q[j]);s4.subVectors(q[j+1],q[j]).lerp(was[i][0],1-k);reach(q,j,s3.clone(),s4.clone(),B?B.upper*s:.28,B?B.fore*s:.25)}
+  if(free_.length){armsOut(h)
+   // no way round the body: then the new pose at once
+   let oval=trunkOf(B),long=q[1].distanceTo(q[0])||1
+   for(let i of [0,1])if(free_[i]){let j=i?12:9
+    if(SAMPLES.some(([e,w])=>inTrunk(q,long,oval,oP.copy(q[j+1]).multiplyScalar(e).addScaledVector(q[j+2],w),.01*s))){q[j+1].copy(free_[i][0]);q[j+2].copy(free_[i][1])}else b.late=true}}}
+ b.trail=was||[[V3(),V3()],[V3(),V3()]];for(let i of [0,1]){let j=i?12:9;b.trail[i][0].subVectors(q[j+1],q[j]);b.trail[i][1].subVectors(q[j+2],q[j])}}
 // A heavy blow that is not the last one: folded over it, arms thrown forward, stumbling back and then upright again
 const rAxis=V3()
 function reel(h){
