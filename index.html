@@ -681,8 +681,8 @@ deckCells=bucket(16)
 // The raised freeway of the Foreshore, which tools/foreshore_decks.py gives its real shape. Christiaan Barnard Street
 // crosses the railway on a bridge of its own.
 const onFreeway=(p,name)=>p[0][0]>2700&&p[0][0]<4900&&p[0][1]<1700&&p[0][1]>-700&&!/Barnard|Old Marine/.test(name)&&!(Math.hypot(p[0][0]-4234.7,p[0][1]-873.8)<3||Math.hypot(p[0][0]-4204.5,p[0][1]-899.2)<3)
-const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name],n)=>{
- let freeway=onFreeway(p,name)
+const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
+ let freeway=!more?.own&&onFreeway(p,name) // a deck that another file draws is no part of it, even in the same place
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
