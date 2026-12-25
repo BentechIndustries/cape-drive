@@ -163,7 +163,7 @@ function stretch(a,b,kind,k={}){
  if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
  let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
- if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(0x8b7d68,x,h/2+.05,z,.11,h+.1,.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,.07,h+.06,.07,0,along)}}}
+ if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(k.post??0x8b7d68,x,h/2+.05,z,.11,h+.1,.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,.07,h+.06,.07,0,along)}}}
  addWay(at(...a),at(...b),kind==='gate')
  furniture.push([...at(...a),...at(...b),Math.max(t,.1)/2,false])}
 // every corner gets a post as thick as what meets there, so no two runs can come apart
@@ -174,7 +174,7 @@ function corner([d,o],sides){
  if(gate?.[1]?.pier!==undefined||solid){let g=gate?.[1]?.pier,col=typeof g==='number'?g:solid?(solid[0]==='bars'?k.wall:k.col):undefined;pillar(...p,gate?Math.max(high,2)+.12:high+.07,col,gate?.46:.34,k.stone?25:gate?.[1]?.brick||k.brick?20:8,gate||solid[0]==='bars'?PALE:null)}
  else if(gate){let [x,z]=at(...p);box(gate[1]?.post??0x3a3f40,x,high/2+.05,z,.12,high+.1,.12,0,along)}
  else if(list[0][0]==='hedge'){let [x,z]=at(...p),t=Math.max(...list.map(s=>s[1]?.t??.8));block(store('trim',x,z),x,z,gnd(x,z)-.2,high+.05,t,t,...toWorld(0,1),C3(0x55702f).multiplyScalar(1.15),18,.3)}
- else{let [x,z]=at(...p),mesh=list[0][0]==='mesh';mesh?pole(0x8b7d68,x,high/2+.1,z,.14,high+.2,.14):list[0][0]==='panel'?block(store('trim',x,z),x,z,gnd(x,z)-.3,high+.36,.16,.16,...toWorld(0,1),C3(PALE).multiplyScalar(.9),8,.4):box(list[0][1]?.post??list[0][1]?.col??0x23282a,x,high/2+.04,z,.1,high+.08,.1,0,along)}}
+ else{let [x,z]=at(...p),mesh=list[0][0]==='mesh';mesh?pole(list[0][1]?.post??0x8b7d68,x,high/2+.1,z,.14,high+.2,.14):list[0][0]==='panel'?block(store('trim',x,z),x,z,gnd(x,z)-.3,high+.36,.16,.16,...toWorld(0,1),C3(PALE).multiplyScalar(.9),8,.4):box(list[0][1]?.post??list[0][1]?.col??0x23282a,x,high/2+.04,z,.1,high+.08,.1,0,along)}}
 
 // ---------------------------------------------------------------- planting and paving
 // a tree with limbs, for the ones that make the street: h and w its height and spread, low: where the leaves begin, bare: no
