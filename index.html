@@ -1067,6 +1067,13 @@ void facade(inout vec4 diffuse_){
   float row=floor(f.y/.09);vec2 b=vec2(f.x/.27+mod(row,2.)*.5,f.y/.09);float m=max(1.-cov(.045,.955,fract(b.x),px.x/.27),1.-cov(.12,.9,fract(b.y),px.y/.09));
   paint*=.95+.08*vn(f*.7)+.09*(h21(floor(b)+vH.y)-.5)*grain;paint*=mix(1.,.62,m*grain)*(1.-.1*(1.-grain));}
  else if(type==21){paint*=mix(1.,.78+.3*(.5+.5*sin(f.x*41.9)),1.-smoothstep(.03,.1,px.x));paint*=.82+.3*vn(f*vec2(.9,.22)+vH.y*9.);paint*=1.-.12*bars(f.y,2.4,.03,px.y)*grain;fRough=.8;}
+ else if(type==22){ // glass between a frame: width of a pane, half a post, half a rail, share of a storey that is solid; the frame's colour is packed in vH.z
+  float n=max(1.,floor(vS.x/vG.x+.5)),w=vS.x/n,fy=f.y/vS.y,code=floor(vH.z+.5);vec2 id=floor(vec2(f.x/w,fy));
+  vec3 edge=pow(vec3(floor(code/100.),mod(floor(code/10.),10.),mod(code,10.))/9.,vec3(2.2))*(.93+.12*vn(f*.6+vH.y*30.))*(1.-.1*smoothstep(.45,.9,vn(vec2(f.x*1.3,f.y*.07))));
+  float b=max(max(bars(f.x,w,vG.y,px.x),bars(f.y,vS.y,vG.z,px.y)),vG.w>0.?cov(0.,vG.w,fract(fy),px.y/vS.y):0.);
+  float r=h21(id+vH.y*71.),drop=step(1.-.55*h21(id.yx+vH.y*13.),fract(fy))*step(.72,r)*(1.-smoothstep(.3,1.2,far));
+  vec3 pane=paint*(.72+.5*vn(vec2(f.x*.05,f.y*.03)+vH.y*20.))*(.86+.28*r*grain+.07);pane=mix(pane,vec3(.42,.42,.4)*(.5+paint),drop*.5);
+  paint=mix(pane,edge,b);fGlass=1.-b;fRough=mix(.8,.07,fGlass);fGlassN=vec3((vec2(r,h21(id.yx+vH.y*7.))-.5)*.022*fGlass,0.);}
  else paint*=.95+.1*vn(f*2.);
  diffuse_.rgb=paint;}
 `
