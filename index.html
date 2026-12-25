@@ -25,7 +25,7 @@ nav{border:1px solid #ffffff30;background:linear-gradient(130deg,#14252aee,#111a
 nav{padding:4px;gap:3px}nav button,#exitCar,#touch button,#resume{display:flex;align-items:center;justify-content:center;border:0;box-shadow:none;gap:9px;border-radius:9px;height:38px;width:40px;background:transparent;color:#fffcf4}
 svg{width:19px;height:19px;flex:none;display:block;pointer-events:none}
 #exitCar{width:92px;background:#ffffff14;font:600 13px Arial}
-nav button:hover,#exitCar:hover,#touch button.active,#resume:hover{background:#ffffff24}
+nav button[hidden]{display:none}nav button:hover,#exitCar:hover,#touch button.active,#resume:hover{background:#ffffff24}
 button:focus-visible{outline:2px solid #2cb67d}
 nav button:active,nav button[aria-pressed=true]{color:#5fd3a0}
 nav button+button{position:relative}
@@ -50,7 +50,7 @@ nav button+button{position:relative}
 </style>
 <div id="roadCall"  role="status"><small id="district">SEA POINT</small><span id="roadName"></span></div>
 <svg hidden style="display:none"><symbol id="logo" viewBox="0 0 1629 226"><path fill="var(--ridge,currentColor)" d="M3.2 206.4L81.7 156.3L132.8 85.9L166.8 78.9L220.3 5.1L276.6 50.2L321.9 68.6L344.1 28L389.1 19L957.9 19L1628.6 28L1628.6 28L957.9 37L390.9 37L355.9 44L330.1 91.4L267.4 65.8L223.7 30.9L177.2 95.1L143.2 102.1L94.3 169.7L12.8 221.6Z"/><path fill="currentColor" d="M188.3 222 201.4 147.8H158L162.9 119.7H286.5L281.6 147.8H238.1L225.1 222ZM275.1 222 342.4 119.7H382.9L414.4 222H375.7L372 208.5H321.9L313.6 222ZM337.5 183H365.3L361.2 165.8Q360.9 164.6 360.5 162.6Q360.1 160.6 359.8 158.1Q359.4 155.5 358.9 153Q358.5 150.5 358.2 148.4H357.2Q355.8 150.9 354 154.2Q352.3 157.5 350.5 160.6Q348.8 163.7 347.6 165.8ZM428.7 222 446.7 119.7H532.1Q540.6 119.7 547.2 122.5Q553.8 125.2 557.7 130.2Q561.5 135.2 561.5 141.9Q561.5 150.3 558 155.8Q554.4 161.3 549.1 164.4Q543.8 167.4 538.3 168.6L538.2 169.2Q545.3 171.1 550.3 175.7Q555.3 180.2 555.3 189.4Q555.3 199 551 206.3Q546.7 213.7 538.9 217.8Q531.2 222 520.9 222ZM469.6 198.2H507.4Q510.2 198.2 512.7 197Q515.1 195.8 516.7 193.4Q518.3 190.9 518.3 187.2Q518.3 184.4 516.1 182.5Q513.9 180.7 510.5 180.7H472.8ZM476.5 159.6H511.9Q513.9 159.6 515.8 158.9Q517.7 158.2 519.3 156.9Q520.9 155.5 521.8 153.5Q522.7 151.5 522.7 148.8Q522.7 146 520.6 144.1Q518.4 142.2 515 142.2H479.6ZM569 222 587 119.7H623.7L610.7 193.9H677L672.1 222ZM687.9 222 705.9 119.7H815.2L810.7 145.1H738.3L735.9 158.4H798.4L794.2 182.4H731.8L729.2 196.6H802.8L798.4 222ZM832.8 165.2 829.2 143.9 833.4 119.7H863.7L859.5 143.9L848.5 165.2ZM928.9 223.8Q916 223.8 905 222.4Q894 221.1 885.7 218Q877.5 214.9 872.8 209.4Q868.2 203.9 868.2 195.4Q868.2 193.6 868.5 191.2Q868.7 188.8 869.3 187.4H905.1Q904.7 188.4 904.5 189.4Q904.4 190.5 904.4 191.2Q904.4 194.9 907.1 196.9Q909.9 199 914.9 199.6Q919.8 200.3 926.4 200.3Q929.8 200.3 933.8 200.1Q937.8 199.8 941.5 199.2Q945.1 198.5 947.4 197Q949.7 195.5 949.7 192.9Q949.7 190.3 946.3 188.9Q942.9 187.5 937.2 186.7Q931.4 185.9 924.4 185.1Q917.3 184.2 910.2 182.9Q903.8 181.7 897.8 179.7Q891.9 177.7 887.1 174.6Q882.4 171.4 879.6 166.8Q876.9 162.1 876.9 155.4Q876.9 145.1 881.9 138Q887 130.9 895.6 126.4Q904.2 121.9 915.2 119.9Q926.1 117.9 937.8 117.9Q949.1 117.9 959 119.4Q968.9 120.9 976.3 124Q983.8 127.1 988 132.2Q992.2 137.2 992.2 144.5Q992.2 145.7 992.1 147.2Q991.9 148.7 991.5 151.2H956Q956.1 150.5 956.1 150Q956.1 149.4 956.1 149.1Q956.1 145.3 952 142.7Q947.9 140.2 938.4 140.2Q930.7 140.2 925.7 141.3Q920.7 142.3 918.3 143.9Q915.8 145.6 915.8 147.5Q915.8 149.9 918.6 151.2Q921.3 152.6 926.1 153.4Q930.8 154.2 936.9 154.9Q942.9 155.5 949.3 156.4Q956.4 157.5 963.5 159.2Q970.5 160.9 976.3 163.9Q982 166.8 985.4 171.7Q988.8 176.5 988.8 183.8Q988.8 194.5 984 202.1Q979.2 209.7 970.8 214.5Q962.5 219.3 951.7 221.6Q940.9 223.8 928.9 223.8ZM1046.2 222 1064.2 119.7H1173.5L1169 145.1H1096.6L1094.2 158.4H1156.7L1152.5 182.4H1090.1L1087.5 196.6H1161.1L1156.7 222ZM1176.1 222 1194.1 119.7H1250.6Q1277.3 119.7 1292.2 130.6Q1307.1 141.4 1307.1 161.5Q1307.1 172.8 1303.9 182.3Q1300.7 191.8 1294.9 199.1Q1288.9 206.7 1280.3 211.7Q1271.7 216.8 1261.1 219.4Q1250.6 222 1238.5 222ZM1217.3 196.6H1237.8Q1243.7 196.6 1248.9 194.8Q1254 193 1258 189.8Q1262 186.6 1264.6 182.2Q1267.2 177.8 1268.1 172.5Q1268.6 169.8 1268.8 168.3Q1269 166.8 1269.1 165.9Q1269.2 164.9 1269.2 164.2Q1269.2 158.4 1266.6 154.1Q1264 149.9 1259 147.5Q1254 145.1 1246.9 145.1H1226.3ZM1377.5 223.8Q1348.9 223.8 1334.6 213.7Q1320.2 203.6 1320.2 183Q1320.2 169.8 1323.9 159Q1327.7 148.3 1334.5 140.4Q1341.2 132.8 1350.6 127.8Q1359.9 122.8 1371.8 120.4Q1383.7 117.9 1397.5 117.9Q1410.3 117.9 1421.3 120Q1432.2 122.1 1440.5 126.2Q1448.8 130.4 1453.4 136.6Q1458.1 142.7 1458.1 151.1Q1458.1 152.4 1457.9 153.8Q1457.8 155.2 1457.5 156.7H1421.8Q1421.8 156.4 1421.8 156Q1421.9 155.5 1421.9 155.2Q1421.9 152.4 1420.1 150.2Q1418.2 148 1414.9 146.5Q1411.5 145 1407.1 144.2Q1402.7 143.3 1397.7 143.3Q1389.2 143.3 1382.7 145.1Q1376.1 146.9 1371.4 150.2Q1366.6 153.5 1363.7 158.2Q1360.8 163 1359.5 169.1Q1359 171.3 1358.7 172.8Q1358.4 174.3 1358.4 175.4Q1358.3 176.5 1358.2 177.4Q1358.1 178.3 1358.1 179Q1358.1 185.7 1361.2 190Q1364.2 194.2 1370.4 196.3Q1376.6 198.4 1385.8 198.4Q1393.4 198.4 1400.1 197Q1406.9 195.7 1411.4 192.9Q1415.8 190.2 1416.4 186.3L1416.6 185.7H1385.5L1389.2 164.9H1456.3L1446.2 222H1425.3L1424 210.7Q1417.8 215 1410.5 218Q1403.3 221 1395.2 222.4Q1387 223.8 1377.5 223.8ZM1469.3 222 1487.3 119.7H1596.6L1592.1 145.1H1519.7L1517.3 158.4H1579.7L1575.6 182.4H1513.1L1510.6 196.6H1584.2L1579.7 222Z"/></symbol></svg>
-<header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
+<header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="camera9">◉</button><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
 <div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide. In mid-air, leap further with your legs out to kick whoever you land on, then slide</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide. In mid-air, leap further with your legs out to kick whoever you land on, then slide</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -2870,7 +2870,9 @@ golf.rod('trim',SEAL,[[-.5,1.375,-.02],[-.52,1.75,.24]],.0028,false,5)
 golf.rod('metal',0x8d8a86,[[-.5,.225,1.5],[-.5,.222,1.7],[-.5,.215,1.86]],.026);golf.solid('cloth',0x030303,new T.CircleGeometry(.021,16),-.5,.215,1.861)
 for(let c of AXLES)golf.solid('trim',SEAL,block3(.16,.2,.012,.005),.7,.23,c+.35,-.12,0,0,true)
 // --- inside
-golf.solid('cloth',0x141517,block3(1.36,.2,.36,.06),0,.83,-.55);golf.solid('cloth',0x0d0e0f,block3(.42,.07,.22,.03),.34,.935,-.47)
+// a plain dashboard, which is all you see from outside. city/cockpit.js has the one for the driver's seat.
+const plainDash=new T.Group();hull.add(plainDash)
+{let k=kit();k.solid('cloth',0x141517,block3(1.36,.2,.36,.06),0,.83,-.55);k.solid('cloth',0x0d0e0f,block3(.42,.07,.22,.03),.34,.935,-.47);k.build(plainDash,carMats)}
 golf.solid('cloth',0x141517,block3(.22,.4,.7,.04),0,.4,-.2);golf.solid('cloth',0x17181a,new T.BoxGeometry(1.4,.03,1.5),0,.34,0)
 for(let x of [-.34,.34]){golf.solid('cloth',0x24262a,block3(.47,.16,.5,.06),x,.46,.18,.1);golf.solid('cloth',0x24262a,block3(.46,.58,.13,.055),x,.75,.47,.2);golf.solid('cloth',0x8f1614,block3(.24,.5,.02,.008),x,.755,.398,.2);golf.solid('cloth',0x1b1c1f,block3(.25,.15,.08,.035),x,1.1,.55,.15)}
 golf.solid('cloth',0x24262a,block3(1.22,.17,.46,.06),0,.48,1.0);golf.solid('cloth',0x24262a,block3(1.22,.46,.13,.055),0,.74,1.27,.25);golf.solid('cloth',0x131416,new T.BoxGeometry(1.3,.02,.38),0,.885,1.47)
@@ -2990,6 +2992,7 @@ function poseCar(dt){
   let follow=(o,k,to,rate)=>{o.rotation[k]+=(to-o.rotation[k])*(1-Math.exp(-dt*rate))}
   follow(head,'y',clamp(steer*1.8,-.65,.65),8);follow(trunk,'y',clamp(steer*.9,-.26,.26),7);follow(trunk,'z',clamp(steer*.55,-.17,.17),5);follow(head,'z',-trunk.rotation.z*.5,5)
   steerArms(dt,moved)}
+ CITY.camera?.pose(dt)
  for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk?0:v)*dt/WHEEL)%(PI*2)}}
 
 </script><script>CITY.loaded(52)
@@ -4011,11 +4014,11 @@ function visit(id,pin){
  if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
  if(id==='lion'){
   let at=kerbside(915,2290);if(at){pos.set(at.x,0,at.z);a=at.r}
-  person.set(911,0,2321);car.rotation.y=travel=followYaw=a;yaw=.88;pitch=.14;walk=true;view=0;clearStart()}
+  person.set(911,0,2321);car.rotation.y=travel=followYaw=a;yaw=.88;pitch=.14;walk=true;clearStart()}
  let launch=CITY.glide?.start(id)
  if(launch){
   let at=kerbside(...launch.car);if(at){pos.set(at.x,0,at.z);a=at.r}
-  person.set(launch.x,0,launch.z);car.rotation.y=travel=followYaw=a;yaw=launch.yaw;pitch=0;walk=true;view=0;clearStart()}
+  person.set(launch.x,0,launch.z);car.rotation.y=travel=followYaw=a;yaw=launch.yaw;pitch=0;walk=true;clearStart()}
  setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
@@ -4039,6 +4042,7 @@ exit:'M14 21V4H4v17h10M10 12h11m-4-4 4 4-4 4',
 car:'M4 11l2-6h12l2 6m-16 0h16l1 2v5H3v-5zM6 14h2m8 0h2M5 18v2m14-2v2',
 audio:'M3 9v6h4l5 4V5L7 9zM16 9q3 3 0 6M19 5q6 7 0 14',
 mute:'M3 9v6h4l5 4V5L7 9zM16 9l6 6m0-6-6 6',
+camera:'M3 7h11v10H3zM14 11l7-4v10l-7-4',
 reset:'M4 10a8 8 0 1 1 2 8M4 4v6h6',
 pause:'M8 5v14M16 5v14',play:'M6 4v16l13-8z',
 
@@ -4053,7 +4057,8 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?'Fly':walk?'Drive':'Walk')}
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?'Fly':walk?'Drive':'Walk')
+buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
@@ -4114,7 +4119,7 @@ let cityReady=false // the first restart runs before the traffic exists
 function restart(){
 slideSounds.stop();mall?.leave()
 keys={};stopHorn();person.set(0,0,0);jumpLatch=false
-shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=view=lookHold=0;zoom=gearNum=1
+shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNum=1
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
@@ -4146,7 +4151,7 @@ if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.h
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
-if(k=='c'){if(walk)CITY.glide?.view();else view=(view+1)%3}
+if(k=='c'){if(walk)CITY.glide?.view();else CITY.camera.next()}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e'&&(CITY.glide?.flying||!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
@@ -4156,7 +4161,7 @@ renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=()=>{audioStart();if(!paused)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
 if(walk){yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch-dy*.003,-1.35,1.35)}
-else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,-1,.245);lookHold=1.25}}
+else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
 onmousemove=e=>{if(document.pointerLockElement||e.target===renderer.domElement)look(e.movementX||0,e.movementY||0)}
 renderer.domElement.onpointermove=e=>{if(e.pointerType=='touch')look(e.movementX,e.movementY)}
 document.querySelectorAll('[data-key]').forEach(b=>{
@@ -5317,12 +5322,13 @@ hull.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)-hull.rotation.x)*(1-Math.e
 car.rotation.y=a
 lamps.forEach(o=>o.material.emissive.setHex(brake||stopping?0xff1805:0))}
 function cameraFrame(dt,x,z){
- let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0][view]
+ let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
  if(walk){onfoot.camera(x,z);return}
  lookHold-=dt
  if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
+ if(view===3){CITY.camera.look(dt);return}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
  let angle=followYaw+orbit,u=sin(angle),b=cos(angle)
  if(view===2){cam.position.set(0,1.57,-1.12).applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
@@ -5352,10 +5358,10 @@ function draw(){
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);crowdStep(dt)
-  exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
+  exhaust(dt);poseCar(dt);cam.fov=(walk||view===3?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
-  intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  intro=Math.max(0,intro-dt);let near=walk||view===3?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
@@ -5377,7 +5383,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -5868,7 +5874,7 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view,hour,still:!cycle9.checked,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view:CITY.camera?.own??view,hour,still:!cycle9.checked,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
@@ -5878,7 +5884,8 @@ const resume9=(()=>{
   pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3])
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
   if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
-   let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}else view=p.view%3||0
+   let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}
+  view=[0,1,2,3].includes(p.view)?p.view:0
   // an hour the moving clock had reached is not one to stand still at
   if(cycle9.checked||p.still)hour=p.hour
   muted=!!p.muted
@@ -5973,6 +5980,7 @@ addEventListener('load',async()=>{
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>
 <script src="city/statues.js"></script>
+<script src="city/cockpit.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>

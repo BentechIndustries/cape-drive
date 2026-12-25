@@ -41,12 +41,16 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | E | Exit | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
-| C | Change camera | Crouch, or slide while sprinting. Change the view while flying |
+| C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. Change the view while flying |
 | F or click | | Punch or kick |
 | Q | | Dodge |
 | R or right click | | Catch a punch and throw, or pull someone down from behind |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
+
+The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
+
+A mission can keep the player in first person: `CITY.camera.lock()` puts them in the driver's seat and switches C and the button off, and `CITY.camera.unlock()` gives back the view they had. On foot the game is always in first person. The lock is not saved, so set it again when a page is reloaded during a mission.
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
 
