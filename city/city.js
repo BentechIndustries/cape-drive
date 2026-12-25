@@ -87,6 +87,20 @@ function untangle(B){
   o.b.podium=h.b}
  for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
  return B.filter(b=>!gone.has(b))}
+// Is there tar, paving, a path or water within `m` metres? Shrubs and stones stay off it. The surfaces are the layers of
+// `data.ground`: 6 is sand, and 7, 8 and 12 are grass. A square's triangles are sorted into cells the first time it is asked.
+const SOFT=new Set([6,7,8,12]),PAVED=10,paved=new WeakMap
+function pavedCells({ground}){
+ let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){
+  let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]),[a,b,c,d,e,f]=t
+  for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}})
+ return cells}
+const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
+function pavedIn(data,x,z,m){
+ let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data))
+ for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>onTriangle(X,Z,t)))return true}
+ return false}
+CITY.paved=(x,z,m=1)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m)})
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
@@ -94,7 +108,8 @@ CITY.tile=(area,i,j,data)=>{
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
- sq.data=data;sq.state='ready'
+ if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
+ sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF

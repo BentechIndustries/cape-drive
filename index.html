@@ -2770,7 +2770,7 @@ function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo
 // grid that has one is .15, and .018 has a stone, or .06 where it is steep.
 const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),620],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
  let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
-const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)&&!CITY.clearing?.(x,z)
+const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)&&!CITY.clearing?.(x,z)&&!CITY.paved?.(x,z)
 function plantScrub(x,z){
  let q=scrub,i0=Math.round(x/q.size),j0=Math.round(z/q.size),key=i0+','+j0;if(key===q.cell)return
  q.cell=key;let [bush,stone]=q.sets,n=[0,0],R_=Math.floor(q.reach/q.size),c=new T.Color()
