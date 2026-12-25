@@ -81,7 +81,7 @@ function hipped(u0,u1,v0,v1,y,rise,col,caps,type=21){
  for(let q of w>h?[[a,b,B,A],[d,c,B,A],[a,d,A],[b,c,B]]:[[a,d,B,A],[b,c,B,A],[a,b,A],[d,c,B]])roofSlope(s,q.map((p,i)=>up(...p,i<2?y:Y)),C3(col),type,.3,.08)
  if(caps!==undefined)for(let [p,q] of [[A,B],...(w>h?[[a,A],[d,A],[b,B],[c,B]]:[[a,A],[b,A],[c,B],[d,B]])]){let [x,z]=at(...p),[X,Z]=at(...q);beam(caps,x,(p===A?Y:y)+.04-gnd(x,z),z,X,Y+.04-gnd(X,Z),Z,.2)}}
 const slab3=(u,v,y,h,w,d,col,type=13,s='trim')=>{let [x,z]=at(u,v);block(store(s,x,z),x,z,y,h,w,d,-U[1]*-1,-U[0],C3(col),type,.3)} // w along the street, d across it
-const bar=(c,a,b,w=.06)=>{let [x,z]=at(a[0],a[1]),[X,Z]=at(b[0],b[1]);beam(c,x,a[2],z,X,b[2],Z,w)}
+const bar=(c,a,b,w=.06,g)=>{let [x,z]=at(a[0],a[1]),[X,Z]=at(b[0],b[1]);beam(c,x,a[2],z,X,b[2],Z,w,g)}
 const post=(c,u,v,h,w=.1,y=0)=>{let [x,z]=at(u,v);pole(c,x,y+h/2,z,w,h,w)}
 const stop=(a,b,r=.1)=>furniture.push([...at(...a),...at(...b),r,false])
 const heading=(du,dv)=>{let [x,z]=at(du,dv);return Math.atan2(x-O[0],z-O[1])}
@@ -97,7 +97,7 @@ function sign(u,v,y,w,h,[nu,nv],paint){
  let cv=document.createElement('canvas'),k=Math.min(512/Math.max(w,h),256);cv.width=Math.round(w*k);cv.height=Math.round(h*k);paint(cv.getContext('2d'),cv.width,cv.height)
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=at(u,v)
- o.position.set(x,y,z);o.rotation.y=heading(nu,nv);o.userData.still=true;plaques.add(o)}
+ o.position.set(x,y,z);o.rotation.y=heading(nu,nv);o.userData.still=true;o.geometry.userData.air=y>2;plaques.add(o)}
 const words=(text,bg,fg,font='bold',size=.7)=>(g,w,h)=>{if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let l=[].concat(text);l.forEach((s,i)=>{g.font=`${font} ${h/l.length*size}px Arial`;g.fillText(s,w/2,h*(i+.53)/l.length,w*.92)})}
 
 // ---------------------------------------------------------------- number 6, the long factory
@@ -336,11 +336,11 @@ const HOMES=[
 // ---------------------------------------------------------------- the street: poles, fences, trees and paint
 const POLES=[[-30,-11.6,8.6],[18.3,-10.2,8.8,1],[39.8,-10.1,8.8,1],[66,-10.3,8.8],[94.6,-9.4,8.8,1],[117.5,-8.6,8.8,1],[144,-8.8,8.8]]
 function woodPole(u,v,h,lamp){
- let [x,z]=at(u,v);pole(0x75685a,x,h/2,z,.24,h,.24);stop([u,v],[u,v],.14)
- for(let [y,w] of [[h-.25,1.7],[h-.95,1.3]]){bar(0x5f5548,[u,v-w/2,y],[u,v+w/2,y],.12);for(let k of [-.46,-.2,.2,.46])post(0xd8d5cc,u,v+k*w,.16,.08,y+.05)}
+ let [x,z]=at(u,v),[p,q]=at(u,v+1);shape(mastPole,0x75685a,x,h/2,z,.24,h,.24);telephonePole(x,z,.12,h,{y:h-.95,l:.65,ax:p-x,az:q-z})
+ for(let [y,w] of [[h-.25,1.7],[h-.95,1.3]]){bar(0x5f5548,[u,v-w/2,y],[u,v+w/2,y],.12,airTube);for(let k of [-.46,-.2,.2,.46]){let [X,Z]=at(u,v+k*w);shape(mastPole,0xd8d5cc,X,y+.13,Z,.08,.16,.08)}}
  slab3(u+.02,v+.2,h*.62,.55,.34,.24,0x9aa0a3)
- if(lamp){bar(0x9ba2a5,[u,v,h-2.2],[u,v+2.1,h-1.7],.08);let [X,Z]=at(u,v+2.3);box(0x7d8588,X,h-1.72,Z,.26,.13,.75,0,ACROSS);lights9.push([X,Z,h-1.8])}}
-function wires(a,b){for(let k of [-.78,-.34,.34,.78]){let last;for(let i=0;i<=6;i++){let t=i/6,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+k,a[2]+(b[2]-a[2])*t-.1-3.2*t*(1-t)*len(a,b)/40];if(last)bar(0x26282a,last,p,.022);last=p}}}
+ if(lamp){bar(0x9ba2a5,[u,v,h-2.2],[u,v+2.1,h-1.7],.08,airTube);let [X,Z]=at(u,v+2.3);box(0x7d8588,X,h-1.72,Z,.26,.13,.75,0,ACROSS);lights9.push([X,Z,h-1.8])}}
+function wires(a,b){for(let k of [-.78,-.34,.34,.78]){let last;for(let i=0;i<=6;i++){let t=i/6,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+k,a[2]+(b[2]-a[2])*t-.1-3.2*t*(1-t)*len(a,b)/40];if(last)bar(0x26282a,last,p,.022,airTube);last=p}}}
 function planter(u,v,six){ // tapered concrete tub
  let [x,z]=at(u,v),s=store('trim',x,z),t=(w,y)=>[[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>up(u+a,v+b,y)),lo=t(.27,.28),hi=t(.47,1.25),c=C3(0xb3aea1)
  slab3(u,v,-.1,.3,.6,.6,0xb3aea1,8);for(let i=0;i<4;i++){let j=(i+1)%4,q=[lo[i],lo[j],hi[j],hi[i]],n=new T.Vector3((hi[i][0]+hi[j][0])/2-x,0,(hi[i][2]+hi[j][2])/2-z).normalize(),e=new T.Vector3(...q[1]).sub(new T.Vector3(...q[0])).cross(new T.Vector3(...q[3]).sub(new T.Vector3(...q[0])));if(e.dot(n)<0)q.reverse();quad(s,q,n.toArray(),c,[[0,3],[1,3],[1,4],[0,4]],NOWIN,[8,.3,0,0])}

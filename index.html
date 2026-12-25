@@ -327,16 +327,24 @@ for(let [list,k,d] of [[posts,0,MAIN.half+.65],[locations,1,MAIN.half+1.6]])for(
 let materials=new Map(),furniture=[]
 // A tree is solid at its foot, and says what there is to climb: its trunk, and limbs that go on from the end of the trunk.
 // Both are lists of [x, height above the ground, z, radius]. You stand at the end of a limb, or on top of a trunk without any.
+const HUG=.25 // the radius of the thickest trunk that arms and knees can hold on to
 function treeFoot(x,z,r,trunk,limbs=[]){
- let e=[x,z,x,z,r,false];if((limbs.length?Math.max(...limbs.map(l=>l.at(-1)[1])):trunk.at(-1)[1])>2)e.tree={trunk,limbs};furniture.push(e)}
+ let e=[x,z,x,z,r,false],n=trunk.findIndex(p=>p[1]>1.3),[a,b]=n>0?[trunk[n-1],trunk[n]]:[trunk[0],trunk[0]],thick=b===a?a[3]:a[3]+(b[3]-a[3])*(1.3-a[1])/(b[1]-a[1])
+ if(thick<=HUG&&(limbs.length?Math.max(...limbs.map(l=>l.at(-1)[1])):trunk.at(-1)[1])>2)e.tree={trunk,limbs};furniture.push(e)}
 const upLimb=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k)
 const tube=new T.CylinderGeometry(.5,.5,1,10),stem=new T.CylinderGeometry(.42,.54,1,10),metal=new T.MeshStandardMaterial({metalness:.48,roughness:.32,envMap:env,envMapIntensity:.65})
 materials.set(tube,metal)
-function beam(c,x,y,z,u,h,v,w=.06){
+// What hangs in the air on telephone poles, wires and crossbars, carries nobody: airTube and airCube are left out of what
+// is solid on foot, and of mastPole only the sides are solid, so that nobody stands on top.
+const airTube=tube.clone(),airCube=cube.clone(),mastPole=cyl.clone();materials.set(airTube,metal);airTube.userData.air=airCube.userData.air=mastPole.userData.noTop=true
+// The hands can use the pole, h metres high, and hang from its crossbar: at a height, half its length, and its direction.
+// lamp: the direction of the arm of a street lamp on the same pole
+function telephonePole(x,z,r,h,bar=null,lamp=null){let e=[x,z,x,z,r,false];e.mast={r,h,bar,lamp};furniture.push(e)}
+function beam(c,x,y,z,u,h,v,w=.06,g=tube){
  let a=new T.Vector3(u-x,h-y,v-z)
  dummy.position.set((x+u)/2,(y+h)/2,(z+v)/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().normalize());dummy.scale.set(w,a.length()+.005,w);dummy.updateMatrix()
- if(!batches.has(tube))batches.set(tube,[])
- batches.get(tube).push([dummy.matrix.clone(),new T.Color(c)])}
+ if(!batches.has(g))batches.set(g,[])
+ batches.get(g).push([dummy.matrix.clone(),new T.Color(c)])}
 function horizontal(p,color,y=0){
  let g=new T.ShapeGeometry(new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))))
  g.rotateX(-PI/2);g.translate(0,y,0)
@@ -1148,12 +1156,12 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
 </script><script>CITY.loaded(23)
 paintLayer(0,.86)
 const lights9=[]
-function lampPost(x,z,r,h=8.4,reach=1.86){
+function lampPost(x,z,r,h=8.4,reach=1.86,mast=false){ // mast: it hangs on a telephone pole
  if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
- let dx=sin(r),dz=cos(r),k=reach/1.86;lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k}])
+ let dx=sin(r),dz=cos(r),k=reach/1.86;lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k,mast}])
  pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
- beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077)
- box(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);box(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}
+ let head=(...a)=>shape(mast?airCube:cube,...a);beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)
+ head(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);head(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}
 for(let [x,z,r] of posts)lampPost(x,z,r)
 const reef=new T.IcosahedronGeometry(.5,0)
 materials.set(reef,Object.assign(new T.MeshLambertMaterial({map:textures.rocky_terrain}),{userData:{shore:'baked'}}))
@@ -2659,10 +2667,10 @@ for(let [,rows] of PARKING){
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*rh;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,rh);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,rh-8);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+rh/2+1,484)})
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
  for(let a of named){let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(!s)continue
-  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);pole(0x6c716f,x,1.1875,z,.06,2.375,.06)
+  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);shape(mastPole,0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
   let k=names.indexOf(a.name),U=k%2/2,Y=1-(k>>1)/rows
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
- let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
+ let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}));o.frustumCulled=false;S.add(o)}
 for(let [X,Z,U,V] of [[190,-73,183.6,-47],[181.8,-39,177.8,-23],[175.4,-13,171.9,1],[169,10,167,20],[162.5,44,157,68],[155.5,75,150.4,96],[149,103,144,123]]){
  each([[X,Z],[U,V]],(x,z,l,r)=>{
@@ -2699,7 +2707,7 @@ function offGrid(item){for(let k of gridKeys(item)){
 let l=grid.get(k),at=l?l.indexOf(item):-1;if(at<0)continue;l.splice(at,1);if(!l.length)grid.delete(k)}}
 // one entry of `furniture`. The edges of a parked car leave with it.
 function solidEntry(e){
-let item=solid(...e);if(e.tree)item.tree=e.tree
+let item=solid(...e);if(e.tree)item.tree=e.tree;if(e.mast)item.mast=e.mast
 if(e.car){e.car.edges.push(item);if(e.car.active===false)offGrid(item)}
 return item}
 for(let [,,,,p] of blocks)each([...p,p[0]],(_,__,l,r,x,z,u,v)=>solid(x,z,u,v))
@@ -4499,7 +4507,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　Shift + S　Slide down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Let go',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Hang down',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　Shift + S　Slide down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Let go',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -4564,7 +4572,8 @@ function hardenSource(o){
  if(o.kind){let from=solids.n;fleetSolid(o,addSolid);o.hard=[from,solids.n];return}
  // the wider city offers its big meshes a few buildings at a time, as a range. Others come as a list
  let list=o.list;if(list)o=o.mesh
- let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3,many=o.isInstancedMesh
+ let g=o.geometry;if(g.userData?.air)return
+ let a=g.attributes.position.array,noTop=g.userData?.noTop,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3,many=o.isInstancedMesh
  let [from,to]=o.part||[0,many?o.count:n],still=o.userData.still // stands at its own height already
  let base=o.matrixWorld,m=new T.Matrix4(),t=new Float32Array(a.length)
  // the corners where they are drawn. What does not stand at its own height is lifted by the land, just as the shader does it
@@ -4573,7 +4582,7 @@ function hardenSource(o){
   let low=o.material.userData?.shore==='baked'?0:many?sunkAt(e[12],e[14]):null
   let one=i=>{let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
   if(only)only(one);else for(let i=0;i<a.length;i+=3)one(i)}
- let add=i=>{let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}
+ let add=i=>{let u=at(i),v=at(i+1),w=at(i+2);if(noTop&&a[u+1]===a[v+1]&&a[v+1]===a[w+1])return;addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}
  if(many){
   let one=k=>{o.getMatrixAt(k,m);if(base)m.premultiply(base);place(m.elements);for(let i=0;i<n;i+=3)add(i)}
   if(list)list.forEach(one);else for(let k=from;k<to;k++)one(k);return}
@@ -4794,6 +4803,10 @@ function grabCar(dx,dz){
 const DEEP=2.6 // a drop that nobody climbs down into by mistake
 // how thick a thin wall is at the top, 0 if it is only a sheet with nothing to stand on
 function wallTop(x,z,dx,dz,top){let last=0;for(let d=.03;d<.36;d+=.03)if(floorAt(x+dx*d,z+dz*d,top+.1)>top-.15)last=d;return last}
+// Wide enough to climb, .4 m or so? A signpost or a thin pole on its own is not.
+function sturdy(x,z,dx,dz,s,h){
+ let on=a=>{let q=firstAt(slice(x-dz*a,z+dx*a,dx,dz,s+.5),h);return !!q&&Math.abs(q[0]-s)<.45}
+ return on(.2)?on(-.2)||on(.34):on(-.2)&&on(-.34)}
 // An edge to pull up on, ahead and between two heights above the feet
 function findLedge(dx,dz,far,lo,hi,{x,z}=person){
  let y=hero.y,cut=slice(x,z,dx,dz,far+.5),last=null
@@ -4803,7 +4816,7 @@ function findLedge(dx,dz,far,lo,hi,{x,z}=person){
    let top=y+h-.06;for(let c of cut)for(let i of [0,2])if(Math.abs(c[i]-s)<.08&&c[i+1]>top&&c[i+1]<=y+h+.02)top=c[i+1]
    let X=x+dx*(s+.36),Z=z+dz*(s+.36),floor=floorAt(X,Z,top+.42),feet=Math.max(top,floor)
    // the last test starts below the edge: where a wall meets a ceiling there is no way up between them
-   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.min(Math.max(y+1.3,y+h),top-.15),feet+1.45,.16)&&(floor>top-DEEP||wallTop(x+dx*s,z+dz*s,dx,dz,top)))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
+   if(!offMap(X,Z)&&roomFor(X,Z,feet+.42,feet+1.45)&&roomFor(x,z,Math.min(Math.max(y+1.3,y+h),top-.15),feet+1.45,.16)&&(floor>top-DEEP||wallTop(x+dx*s,z+dz*s,dx,dz,top))&&sturdy(x,z,dx,dz,s,top-.03))return{s,top,x:X,z:Z,feet,nx:last[1],nz:last[2],over:floor<top-.35}}
   last=now}
  return null}
 function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
@@ -4842,6 +4855,7 @@ function findOverhead(){
    if(roomFor(from.x,from.z,y+1.6,y+up+1.3,.2)){take(from,-dx,-dz,1+b+off*.4);break}}}
  return best}
 function grabOverhead(){
+ let bar=mastsNear(person.x,person.z).find(e=>e.mast.bar&&hypot(e.x-person.x,e.z-person.z)<1.4+e.mast.bar.l/2&&(y=>y>1.3&&y<REACH_UP)(treeGround(e)+e.mast.bar.y-hero.y));if(bar&&hangMast(bar))return true
  let g=findOverhead();if(!g)return false
  let {x,z}=person,y=hero.y,{at,ix,iz}=g;endSlide();holdOn(carAt(g.ex,g.l.top,g.ez,GRIP));hero.reach=0
  hero.mode='move';hero.grounded=false;hero.wall=hero.pipe=hero.grip=null;hero.run=0;hero.leap=false
@@ -4936,11 +4950,11 @@ function lampsNear(x,z){
  let q=lampsBy;if(mall?.on)return []
  if(!(hypot(x-q.x,z-q.z)<3)||hero.clock-q.at>1||hero.clock<q.at){
   Object.assign(q,{x,z,at:hero.clock,list:[]})
-  for(let [X,Z,h,p] of lights9)if(p&&Math.abs(X-x)<9&&Math.abs(Z-z)<9){
+  for(let [X,Z,h,p] of lights9)if(p&&!p.mast&&Math.abs(X-x)<9&&Math.abs(Z-z)<9){
    let g=gnd(p.x,p.z)-sunkAt(p.x,p.z),far=gnd(X,Z)-sunkAt(X,Z)
    q.list.push({lamp:true,x:p.x,z:p.z,ax:p.dx,az:p.dz,l:2*p.k+.38,wide:.1,y0:g+h-.08,y1:far+h+.19,k:p.k,g})}}
  return q.list}
-const beamY=(b,t)=>t>2*b.k-.44?b.y1-.02:b.y0+(b.y1-b.y0)*t/(1.86*b.k) // the head of the lamp is level
+const beamY=(b,t)=>b.mast?b.y0:t>2*b.k-.44?b.y1-.02:b.y0+(b.y1-b.y0)*t/(1.86*b.k) // the head of the lamp is level
 const beamAt=(b,t)=>({x:b.x+b.ax*t,y:beamY(b,t),z:b.z+b.az*t})
 const alongBeam=(b,x,z)=>(x-b.x)*b.ax+(z-b.z)*b.az
 // The post as something to climb from the side (x,z) is on, but not from under the arm
@@ -4952,10 +4966,20 @@ function standBeam(b,t,T){
  let p=beamAt(b,t);if(!b.tree&&!clearTo(p,.12))return false
  let way=t<b.l/2?1:Math.sign(-sin(yaw)*b.ax-cos(yaw)*b.az)||1
  goTo(p,b.ax*way,b.az*way,()=>{letGo(.2);hero.grounded=true;hero.beam=b;hero.sway=hero.swing=0},T);return true}
+// ---- telephone poles, see telephonePole(). They are climbed like a lamp post, and the hands hang from the crossbar
+const mastsNear=(x,z,r=3)=>treesNear(x,z,r,'mast')
+function poleOf(e,x,z){
+ let {mast:m}=e,u=x-e.x,v=z-e.z,d=hypot(u,v)||1,nx=u/d,nz=v/d,g=treeGround(e)
+ if(m.lamp){let [p,q]=m.lamp,a=nx*p+nz*q,c=nz*p-nx*q;if(a>.2){a=.2;c=c<0?-.98:.98;nx=a*p-c*q;nz=a*q+c*p}} // not from under the lamp
+ return{pipe:true,mast:e,x:e.x,z:e.z,nx,nz,off:0,y0:g,y1:g+(m.bar?m.bar.y:m.h)-.1}}
+function hangMast(e,x=person.x,z=person.z){
+ let {bar:b,lamp}=e.mast;if(!b)return false
+ let u=x-e.x,v=z-e.z,L=b.l,side=lamp?-(lamp[1]*b.ax-lamp[0]*b.az):v*b.ax-u*b.az,s=side<0?-1:1,nx=-b.az*s,nz=b.ax*s,t=(u*b.ax+v*b.az<0?-1:1)*(L-.25),y=treeGround(e)+b.y+.05
+ return hang({x:e.x+b.ax*t+nx*.05,y,z:e.z+b.az*t+nz*.05,nx,nz,beam:{mast:e,x:e.x-b.ax*L,z:e.z-b.az*L,ax:b.ax,az:b.az,l:2*L,y0:y}})}
 // ---- trees, see treeFoot()
-function treesNear(x,z,r=3){
+function treesNear(x,z,r=3,kind='tree'){
  let out=[];if(mall?.on)return out
- for(let i=Math.floor((x-r)/12);i<=Math.floor((x+r)/12);i++)for(let j=Math.floor((z-r)/12);j<=Math.floor((z+r)/12);j++)for(let o of grid.get(keyFor(i,j))||[])if(o.tree&&hypot(o.x-x,o.z-z)<r+3&&!out.includes(o))out.push(o)
+ for(let i=Math.floor((x-r)/12);i<=Math.floor((x+r)/12);i++)for(let j=Math.floor((z-r)/12);j<=Math.floor((z+r)/12);j++)for(let o of grid.get(keyFor(i,j))||[])if(o[kind]&&hypot(o.x-x,o.z-z)<r+3&&!out.includes(o))out.push(o)
  return out}
 const treeGround=t=>gnd(t.x,t.z)-sunkAt(t.x,t.z)
 // the ends of the limbs, each as a very short arm to stand on
@@ -4981,7 +5005,7 @@ function trunkOf(t,x,z,y){
  Object.assign(o,{nx,nz,path:limbs.length?[...trunk,...limbs[n]]:trunk,perch:perchesOf(t)[n]});o.y1=g+o.path.at(-1)[1];return alongTree(o,y)}
 // A hand on a pipe goes round it. On a trunk the palms lie on both sides.
 function gripPole(o,i,y){
- y=Math.min(y,o.y1-.05);if(!o.tree)return pinHand(i,o.x+o.nx*o.off,y,o.z+o.nz*o.off,-o.nx,-o.nz,'pipe')
+ y=Math.min(y,o.y1-.05);if(!o.tree){pinHand(i,o.x+o.nx*o.off,y,o.z+o.nz*o.off,-o.nx,-o.nz,'pipe');if(o.mast)hands[i].pin.more=o.mast.mast.r-.05;return}
  let [x,z,r]=treeAt(o,y);if(r<.075)return pinHand(i,x,y,z,-o.nx,-o.nz,'pipe')
  let a=(i?1:-1)*Math.min(1.05,.2/r),u=o.nx*cos(a)+o.nz*sin(a),v=o.nz*cos(a)-o.nx*sin(a);pinHand(i,x+u*r,y,z+v*r,-u,-v,'trunk')}
 // The arm of a lamp a falling body comes down on, or the limb of a tree
@@ -5041,6 +5065,9 @@ function pipeAt(x,z,y,dx,dz,far=.8,side=.3){
  for(let b of lampsNear(x,z)){
   let u=b.x-x,v=b.z-z,d=hypot(u,v);if(d>far||y+1.75<b.g||y+1.2>b.y0||d>.2&&(u*dx+v*dz)/d<side||best&&best.d<d)continue
   best={o:postOf(b,x,z),d}}
+ for(let e of mastsNear(x,z)){
+  let u=e.x-x,v=e.z-z,d=hypot(u,v),o=poleOf(e,x,z);if(d-e.mast.r>far||y+1.75<o.y0||y+1.2>o.y1||d>.2&&(u*dx+v*dz)/d<side||best&&best.d<d)continue
+  best={o,d}}
  for(let t of treesNear(x,z)){
   let o=trunkOf(t,x,z,y),[p,q,r]=treeAt(o,y+.3),u=o.x-x,v=o.z-z,l=hypot(u,v),d=l-o.off;if(hypot(p-x,q-z)-r<d){u=p-x;v=q-z;l=hypot(u,v);d=l-r} // a leaning one can be taken by its foot
   if(d>far||y+1.2>o.y1||y+1.75<o.g||l>.2&&(u*dx+v*dz)/l<side||best&&best.d<d)continue
@@ -5095,6 +5122,7 @@ function takeLedge(l,dx,dz){
  let {x,z}=person,q={x:x+dx*l.s,y:l.top,z:z+dz*l.s,nx:l.nx,nz:l.nz};if(!hang(q))pullUp(l,dx,dz)}
 // Up from a hang: over the edge if there is somewhere to stand, or to stand on the sill, or hand over hand to the next edge
 function climbUp(l){
+ if(l.beam?.mast)return false // nobody stands on that
  if(l.beam)return standBeam(l.beam,alongBeam(l.beam,l.x,l.z),.9)
  let ix=-l.nx,iz=-l.nz,ledge=findLedge(ix,iz,.8,1.3,2.45)
  if(ledge){pullUp(ledge,ix,iz);return true}
@@ -5121,6 +5149,7 @@ const SLIDE=6.5 // metres a second down a pole
 function letGo(cool=.4){let h=hero;h.mode='foot';h.pipe=h.wall=h.grip=null;h.slip=h.grounded=false;h.air=.1;h.top=h.took=h.y;h.cool=cool;h.leap=false;vx=vy=vz=0;freeHands()}
 // The top of a pipe: over the parapet or the gutter, or on to whatever roof lies behind it
 function offTheTop(o){
+ if(o.mast)return hangMast(o.mast)
  if(o.post||o.tree)return standBeam(o.post||o.perch,.5,.9)
  let ix=-o.nx,iz=-o.nz,{x,z}=person,l=findLedge(ix,iz,1.5,.5,3)
  if(l&&l.top>o.y1-.7){pullUp(l,ix,iz);return true}
@@ -5148,7 +5177,7 @@ function startClimb(hit){
 // A roof or a bank that feet can stand on (see floorAt) is not a wall, however close it comes to the chest
 function wallAhead(dx,dz,far){
  let cut=slice(person.x,person.z,dx,dz,far).filter(c=>Math.abs(c[3]-c[1])>1.5*Math.abs(c[2]-c[0])),best=null
- for(let h=.35;h<1.75;h+=.2){let q=firstAt(cut,hero.y+h);if(q&&q[0]<=far&&(!best||q[0]<best[0]))best=q}
+ for(let h=.35;h<1.75;h+=.2){let q=firstAt(cut,hero.y+h);if(q&&q[0]<=far&&(!best||q[0]<best[0]))best=[...q,hero.y+h]}
  return best}
 // A wall to run along has to be there at the height of the hand that braces on it. Garden walls are for vaulting.
 const HAND_UP=1.5
@@ -5314,7 +5343,8 @@ function onFoot(dt,up,down,jump){
  }else if(h.mode==='hang'||h.mode==='perch'){
   let l=h.grip,ix=-l.nx,iz=-l.nz,low=h.mode==='hang',facing=lx*ix+lz*iz,way=s*Math.sign(facing||1);h.held_+=dt;h.top=h.y;vx=vy=vz=0
   if(press&&way&&springAside(way,l.y)){}
-  else if(press&&facing<-.1)leapOff(l,lx,lz)
+  else if(press&&(facing<-.1||l.beam?.mast))leapOff(l,lx,lz)
+  else if(l.beam?.mast&&f<0&&!dive&&h.held_>.25){if(!grabPipe(poleOf(l.beam.mast,X,Z)))letGo()} // back to the pole
   else if(press){low?climbUp(l):springUp(l,3.55)}
   else if(dive||f<0&&h.held_>.25){if(low||!hang(l))letGo()}
   else if(f>0&&h.held_>(low?.3:.2)){if(low)climbUp(l);else{
@@ -5322,7 +5352,7 @@ function onFoot(dt,up,down,jump){
    if(up)pullUp(up,ix,iz);else if(g>Y-.6&&!offMap(x,z)&&roomFor(x,z,g+STEP,g+1.5)&&roomFor((X+x)/2,(Z+z)/2,Y+STEP,Y+1.5,.2)){letGo(.2);vx=ix*2;vz=iz*2;vy=1}}}
   else if(way){ // along the edge, as far as there is something under the leading hand or foot
    let go=way*dt*(low?.85:1),reach=way*(low?.24:.12),q=lipAt(l.x-iz*(go+reach)+l.nx*.3,l.z+ix*(go+reach)+l.nz*.3,ix,iz,.6,l.y-.1,l.y+.1,l.y)
-   if(l.beam){let t=alongBeam(l.beam,l.x-iz*go,l.z+ix*go),n={...l,x:l.x-iz*go,z:l.z+ix*go,y:beamY(l.beam,t)},p=hangFrom(n);if(t>.42&&t<2*l.beam.k-.6&&clearTo(p,.18)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}
+   if(l.beam){let t=alongBeam(l.beam,l.x-iz*go,l.z+ix*go),n={...l,x:l.x-iz*go,z:l.z+ix*go,y:beamY(l.beam,t)},p=hangFrom(n);if((l.beam.mast?t>.24&&t<l.beam.l-.24:t>.42&&t<2*l.beam.k-.6)&&clearTo(p,.18)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}
    else if(q){let n={...l,x:q.x+iz*reach,y:q.y,z:q.z-ix*reach,nx:q.nx,nz:q.nz},p=low?hangFrom(n):standOn(n)
     if(clearTo(p,low?.18:.08)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}}
   if(h.mode==='hang'){let l=h.grip;for(let i of [0,1]){let p=hands[i].pin,side=(i?1:-1)*.19,at=p&&(p.x-l.x)*l.nz-(p.z-l.z)*l.nx;if(!p||Math.abs(at-side)>(way*(i?1:-1)>0?.1:.16)&&(hands[1-i].pin?.age??1)>.14)gripHand(i,l,side+way*.09)}}
@@ -5367,7 +5397,7 @@ function onFoot(dt,up,down,jump){
     else{
      lip=lipAt(X,Z,dx,dz,low?.95:.7+go*.03,Y+(low?.5:1.3),Y+(low?1.45:2.2),Y+(low?1:1.95))
      if(lip&&(low?perch(lip):hang(lip)))busy=true
-     else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72){startClimb(hit);busy=true}}}}}
+     else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])){startClimb(hit);busy=true}}}}}
   if(!busy){
    if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
    else if(press&&h.grounded&&!h.tuck&&stand){endSlide();h.tall=TALL;vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
@@ -5678,7 +5708,7 @@ function poseBody(dt){
    if(h.slip&&mode==='climb'){l.wallY=l.wallAt=floor+(n?.3:.2);l.rise=0} // the soles brake on it
    else if(l.rise<=0&&other.rise<.45){let to=rel<.12?.60:rel>.68?.14:null;if(to!==null){l.wallY=floor+to;l.rise=1}}
    l.rise=Math.max(0,l.rise-dt/.2)
-   at=mix(hv().set(X,0,Z),1,W,d-.155-.10*sin(PI*l.rise),S_,s*(h.pipe?.post?.075:.13));let y=l.wallAt=l.rise<1&&l.rise>0?l.wallAt+(l.wallY-l.wallAt)*(1-Math.exp(-dt*16)):l.rise?l.wallAt||l.wallY:l.wallY;at.y=y
+   at=mix(hv().set(X,0,Z),1,W,d-.155-.10*sin(PI*l.rise),S_,s*(h.pipe?.post?.075:h.pipe?.mast?.1:.13));let y=l.wallAt=l.rise<1&&l.rise>0?l.wallAt+(l.wallY-l.wallAt)*(1-Math.exp(-dt*16)):l.rise?l.wallAt||l.wallY:l.wallY;at.y=y
    if(mode==='climb'&&h.pipe?.tree){let [x,z,r]=treeAt(h.pipe,y),a=Math.max(.075,r*.6),b=Math.sqrt(Math.max(0,r*r-a*a))+.15+.1*sin(PI*l.rise);at.set(x,y,z).addScaledVector(W,-b).addScaledVector(S_,s*a)}
    faceTo(turn,mix(W,.62,U,.78,S_,s*.25),mix(W,-.78,U,.62));knee=mix(S_,s*.9,U,.75,W,.35)
    if(mode==='pull'){ // then a knee comes over the edge and the legs follow
@@ -5788,7 +5818,7 @@ function drawHands(dt){
    let bend=0,{dx,dz}=mark,lip=mark.kind==='lip',ledge=mark.kind==='ledge'||lip,round=mark.kind==='pipe',at=hv(),turn=new T.Quaternion()
    if(ledge){at.set(mark.x-dx*.052,mark.y+.026,mark.z-dz*.052);let steep=clamp((mark.y-cam.position.y+.75)*1.1,0,.62);aimHand(turn,new T.Vector3(dx+side*dz*.12,-.10+steep,dz-side*dx*.12).normalize(),new T.Vector3(dx*(steep-.1),-1,dz*(steep-.1)).normalize());bend=steep}
    else if(round){ // from behind, as on a rope: the palm faces the climber and the fingers come back round the inner side
-    let ox=side*dz,oz=-side*dx;at.set(mark.x+dx*.045-ox*.075,mark.y,mark.z+dz*.045-oz*.075);aimHand(turn,new T.Vector3(ox+dx*.12,.34,oz+dz*.12).normalize(),new T.Vector3(ox*.45-dx,-.05,oz*.45-dz))}
+    let ox=side*dz,oz=-side*dx,p=.045+(mark.more||0),q=.075+(mark.more||0)*.6;at.set(mark.x+dx*p-ox*q,mark.y,mark.z+dz*p-oz*q);aimHand(turn,new T.Vector3(ox+dx*.12,.34,oz+dz*.12).normalize(),new T.Vector3(ox*.45-dx,-.05,oz*.45-dz))}
    else{at.set(mark.x-dx*.030,mark.y-.09,mark.z-dz*.030);let F_=new T.Vector3(mark.fx*1.1+side*dz*.12,1,mark.fz*1.1-side*dx*.12);aimHand(turn,F_.normalize(),new T.Vector3(dx,0,dz))}
    if(o.w<.02){o.pinAt.copy(o.fresh?at:o.at);o.pinTurn.copy(o.fresh?turn:o.turn)}
    let q=1-Math.exp(-dt*17);if(h.run)o.pinAt.x+=vx*dt,o.pinAt.z+=vz*dt;if(h.slip)o.pinAt.y+=vy*dt
@@ -5824,7 +5854,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+h.tip*.13,w=h.back>.005&&h.away;cam.position.set(x+aside*cos(yaw)+(w?w.nx*h.back:0),eye,z-aside*sin(yaw)+(w?w.nz*h.back:0))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,goAlong,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
+return{hero,movers,goAlong,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
@@ -5979,7 +6009,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
