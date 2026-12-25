@@ -33,9 +33,9 @@ Collision on foot reads the triangles of the building cells and instanced batche
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic uses two left-side routes on Beach Road. Cars queue at three timed intersections and recycle at route ends. Side streets have no automated traffic.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, yield to approaching vehicles and recycle at route ends. Smaller roads have fewer parked cars.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
@@ -65,7 +65,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
 * Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
-* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People and Beach Road traffic thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
+* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
@@ -104,6 +104,6 @@ To rebuild the table, run `python tools/trees.py` with the same packages as Gree
 
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
 
-One-way street directions, used to face parked cars with the traffic, come from OpenStreetMap through `tools/one_way.py`.
+One-way street directions, used for moving traffic and parked cars, come from OpenStreetMap through `tools/one_way.py`.
 
 Lion's Head uses the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Its colours contain modified Copernicus Sentinel data 2022-2024.
