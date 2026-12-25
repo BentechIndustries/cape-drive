@@ -62,10 +62,10 @@ function cutHills(){
  for(let i=0;i<p.length;i+=9){let k=Math.floor(p[i]/WIDE)+','+Math.floor(p[i+2]/WIDE);by.has(k)?by.get(k).push(i):by.set(k,[i])}
  for(let list of by.values()){
   let g=new T.BufferGeometry()
-  for(let [name,a] of Object.entries(hills.geometry.attributes)){let to=new Float32Array(list.length*9);list.forEach((i,n)=>to.set(a.array.subarray(i,i+9),n*9));g.setAttribute(name,new T.BufferAttribute(to,3))}
+  for(let [name,a] of Object.entries(hills.geometry.attributes)){let to=new Float32Array(list.length*9);list.forEach((i,n)=>to.set(a.array.subarray(i,i+9),n*9));g.setAttribute(name,CITY.sentOnce(new T.BufferAttribute(to,3)))}
   g.computeBoundingSphere()
   let o=new T.Mesh(g,hills.material);o.userData.solid=false;o.userData.still=true;o.renderOrder=hills.renderOrder;S.add(o)}
- S.remove(hills);hills.geometry.dispose()}
+ S.remove(hills);hills.geometry.dispose()} // its numbers stay: city/warehouse.js shows it behind the mission
 // A tile of the open slopes with corners 40 m apart instead of 14. Its rim stays as it is, so it fits its neighbours.
 function coarse(g){
  const STEP=40,p=g.attributes.position.array,n=p.length/3,key=i=>Math.round(p[i*3]*20)*1e7+Math.round(p[i*3+2]*20),ids=new Map(),id=new Int32Array(n)

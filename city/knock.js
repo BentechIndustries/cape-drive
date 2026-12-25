@@ -1,5 +1,5 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// Bins, benches, signs, lampposts, traffic lights and telephone poles that fall over when the Golf drives into them.
+// Bins, benches, signs, lampposts, traffic lights, telephone poles, deck chairs, umbrellas and café furniture that fall over when the Golf drives into them.
 // Whatever draws one goes through toppling() in index.html, which notes the parts it is made of. city/crash.js asks at()
 // what the car has run into and calls fell(). Nothing here costs anything until then: a thing that stands is drawn in one
 // go with all the others, and only when it falls does it get a mesh and a weight of its own.
@@ -7,7 +7,12 @@
 // least: how fast the car has to go, in m/s, or it is stopped as by a wall. mass in kg. snap: the speed in m/s it takes to
 // break it off. loud: how much of a crash it is for the car, 1 is a wall. light: thrown and pushed along, or else it tips
 // over from its foot. tone: the pitch of its clang in Hz, 0 for a dull thud
+// lift: how much higher than the rest it is thrown, and then it scatters too. air: how fast the wind of its flight stops it
 const KINDS={
+ umbrella:{least:.8,mass:7,snap:0,loud:.04,light:true,tone:0,lift:2.1,air:.9},
+ chair:{least:.8,mass:5,snap:0,loud:.04,light:true,tone:0,lift:2},
+ lounger:{least:.8,mass:11,snap:0,loud:.06,light:true,tone:0,lift:1.6},
+ table:{least:1,mass:18,snap:0,loud:.15,light:true,tone:0,lift:1.5},
  bin:{least:1,mass:22,snap:0,loud:.3,light:true,tone:310},
  bench:{least:2.5,mass:55,snap:.2,loud:.45,light:true,tone:0},
  sign:{least:1.8,mass:16,snap:.1,loud:.35,tone:620},
@@ -15,7 +20,7 @@ const KINDS={
  signal:{least:4,mass:80,snap:.6,loud:.6,tone:270},
  lamp:{least:5.5,mass:110,snap:1,loud:.75,tone:205},
  mast:{least:10,mass:260,snap:3,loud:1,tone:0}}
-const MOST=36,AGAIN=300 // so many lie about at once at most, and one stands again once the player is this far away
+const MOST=72,AGAIN=300 // so many lie about at once at most, and one stands again once the player is this far away
 const G=9.81,GRIP=.62,SAME=.35 // things drawn within SAME metres of each other stand on one foot, like a lamp on a telephone pole
 const V3=T.Vector3,cells9=new Map(),down=[],cellOf=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8)
 
@@ -109,7 +114,7 @@ function corners(P,light){
  let list=[];for(let k of out){let v=new V3(P[k],P[k+1],P[k+2]);if(!list.some(q=>q.distanceTo(v)<.04))list.push(v)}return list}
 // dx, dz: the way the car goes, at `speed`
 function fell(hit,dx,dz,speed){
- let {props,light,mass,tone,loud}=hit,{x,z}=props.find(p=>p.kind===hit.kind)||props[0],y=groundAt(x,z),undo=[],top=0,reach=[1e9,-1e9,1e9,-1e9]
+ let {props,light,mass,tone,loud,lift=0,air=0}=hit,{x,z}=props.find(p=>p.kind===hit.kind)||props[0],y=groundAt(x,z),undo=[],top=0,reach=[1e9,-1e9,1e9,-1e9]
  for(let p of props)for(let [g,[m]] of p.parts){let a=g.attributes.position,v=new V3();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m);top=Math.max(top,v.y);reach=[Math.min(reach[0],v.x),Math.max(reach[1],v.x),Math.min(reach[2],v.z),Math.max(reach[3],v.z)]}}
  let pull=light?1:.2,mid=new V3(((reach[0]+reach[1])/2-x)*pull,top*(light?.45:.47),((reach[2]+reach[3])/2-z)*pull),{group,P}=build(props,x,y,z,mid)
  // out of the picture where it stood, off the collision grid, and its light out
@@ -124,12 +129,12 @@ function fell(hit,dx,dz,speed){
  let long=top>1.5?top:0,way=Math.atan2(dx,dz),free=t=>[.55,.8,1].every(k=>!houseAt(x+sin(t)*long*k,z+cos(t)*long*k)),side=hash(x,z)<.5?1:-1
  way+=(long?[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2].find(t=>free(way+t*side))??0:0)*side
  let ux=sin(way),uz=cos(way),size=[reach[1]-reach[0],top,reach[3]-reach[2]].map(k=>Math.max(k,.2))
- let b={props,solid9,lights,undo,group,light,mass,tone,loud,x,z,r:Math.max(size[0],size[2])/2,pts:corners(P,light),p:new V3(x+mid.x,y+mid.y+.01,z+mid.z),q:new T.Quaternion(),v:new V3(),w:new V3(),
+ let b={props,solid9,lights,undo,group,light,mass,tone,loud,lift,air,x,z,r:Math.max(size[0],size[2])/2,pts:corners(P,light),p:new V3(x+mid.x,y+mid.y+.01,z+mid.z),q:new T.Quaternion(),v:new V3(),w:new V3(),
   inv:new V3(12/(size[1]**2+size[2]**2),12/(size[0]**2+size[2]**2),12/(size[0]**2+size[1]**2)).divideScalar(mass),t:0,calm:0,awake:true,thuds:0}
  let go=Math.min(speed,30)
- if(light){let k=between(.95,1.2)*(mass>40?.75:1);b.v.set(dx*go*k,.6+go*between(.1,.2),dz*go*k);b.w.set(dz,0,-dx).multiplyScalar(go*between(.35,.8)).addScaledVector(UP,between(-3,3))}
+ if(light){let k=between(.95,1.2)*(mass>40?.75:1),t=lift?between(-.65,.65):0;b.v.set((dx*cos(t)+dz*sin(t))*go*k,.6+go*between(.1,.2)*(lift||1),(dz*cos(t)-dx*sin(t))*go*k);b.w.set(dz,0,-dx).multiplyScalar(go*between(.35,.8)).addScaledVector(UP,between(-3,3))}
  else{let spin9=clamp(go*.8/Math.sqrt(top),.7,6)/Math.sqrt(top/2);b.w.set(uz,0,-ux).multiplyScalar(spin9);let slide=go*(top<3?.5:.22);b.v.set(ux*(slide+spin9*mid.y*.8),go*.02,uz*(slide+spin9*mid.y*.8))}
- group.position.copy(b.p);S.add(group);clang(tone,clamp(speed/16,.25,1),b.p)
+ group.position.copy(b.p);S.add(group);clang(tone,clamp(speed/16,.25,1),b.p);if(lift)impactSound('land',clamp(speed,4,13),b.p,.8)
  if(down.length>=MOST){let far=down.reduce((k,o,i)=>hypot(o.p.x-x,o.p.z-z)>hypot(down[k].p.x-x,down[k].p.z-z)?i:k,0);raise(down[far],far)}
  down.push(b);return b}
 const between=(a,b)=>a+Math.random()*(b-a)
@@ -146,8 +151,10 @@ const turned9=(b,v)=>v.applyQuaternion(turnBack.copy(b.q).conjugate()).multiply(
 const push=(b,r,n,j)=>{b.v.addScaledVector(n,j/b.mass);b.w.add(turned9(b,k_.crossVectors(r,n).multiplyScalar(j)))}
 const give=(b,r,n)=>1/b.mass+turned9(b,k_.crossVectors(r,n)).cross(r).dot(n)
 const floor=(b,x,z)=>as(b.p.y+.3,()=>footing(x,z))
+// anything there that stays where it is? What can be knocked over itself is flown over
+const barred=(x,z,r)=>local(x,z,r,o=>{let u=o.u-o.x,v=o.v-o.z,t=clamp(((x-o.x)*u+(z-o.z)*v)/(u*u+v*v||1),0,1);return hypot(x-o.x-t*u,z-o.z-t*v)<r+o.r&&!at(o)})
 function move(b,dt){
- b.v.y-=G*dt;b.p.addScaledVector(b.v,dt)
+ b.v.y-=G*dt;if(b.air&&b.v.y<0)b.v.multiplyScalar(Math.exp(-dt*b.air));b.p.addScaledVector(b.v,dt)
  let l=b.w.length();if(l>14)b.w.multiplyScalar(14/l);if(l>1e-5)b.q.premultiply(spun.setFromAxisAngle(k_.copy(b.w).divideScalar(l),Math.min(l,14)*dt)).normalize()
  let deep=0,touch=false
  for(let q of b.pts){
@@ -161,7 +168,7 @@ function move(b,dt){
  if(touch){let k=Math.exp(-dt*(b.light?1.4:2.2));b.w.multiplyScalar(k);b.v.x*=k;b.v.z*=k}
  // walls stop it
  let go=hypot(b.v.x,b.v.z)
- if(go>.4&&(b.light?circleHit(b.p.x,b.p.z,b.r*.8):houseAt(b.p.x,b.p.z))){b.p.x-=b.v.x*dt;b.p.z-=b.v.z*dt;b.v.x*=-.3;b.v.z*=-.3}
+ if(go>.4&&(b.light?barred(b.p.x,b.p.z,b.r*.8):houseAt(b.p.x,b.p.z))){b.p.x-=b.v.x*dt;b.p.z-=b.v.z*dt;b.v.x*=-.3;b.v.z*=-.3}
  return touch}
 function thud(b,fall){
  if(b.t<(b.last??-1)+.12||b.thuds>7)return
@@ -185,8 +192,8 @@ function shove(b){
  let c=cos(a),s=sin(a),X=b.p.x-pos.x,Z=b.p.z-pos.z;if(X*X+Z*Z>9||Math.abs(b.p.y-ride.y)>1.4)return
  let side=X*c-Z*s,long=X*s+Z*c,r=Math.min(b.r,.4);if(Math.abs(side)>.89+r||Math.abs(long)>1.96+r)return
  let go=hypot(carVX,carVZ);if(b.v.x*carVX+b.v.z*carVZ>go*go*.9)return
- let off=Math.sign(side||1)*between(.12,.4)*go
- b.v.set(carVX*1.05+c*off,Math.min(3,.3+go*.1),carVZ*1.05-s*off);b.w.set(carVZ,0,-carVX).multiplyScalar(between(.5,1.2));if(!b.awake||b.t>1){b.thuds=0;clang(b.tone,clamp(go/20,.1,.6),b.p)}b.t=Math.min(b.t,1);b.calm=0;b.awake=true}
+ let off=Math.sign(side||1)*(b.lift?between(.35,.8):between(.12,.4))*go
+ b.v.set(carVX*1.05+c*off,Math.min(b.lift?6:3,.3+go*(b.lift?between(.1,.35):.1)),carVZ*1.05-s*off);b.w.set(carVZ,0,-carVX).multiplyScalar(between(.5,1.2));if(!b.awake||b.t>1){b.thuds=0;clang(b.tone,clamp(go/20,.1,.6),b.p)}b.t=Math.min(b.t,1);b.calm=0;b.awake=true}
 
 // ---------------------------------------------------------------- sound
 // A hollow pipe or drum: a few tones that don't fit together and die away, the high ones first.
