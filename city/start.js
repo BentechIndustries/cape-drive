@@ -169,7 +169,7 @@ CITY.part=(files,...box)=>{
  // fetches the nearest part that is within `margin` metres of a place
  CITY.callParts=(x,z,margin)=>{
   if(busy||!CITY.parts.length)return
-  let best=margin,near=null;for(let p of CITY.parts)if(p.state==='none'){let d=away(p,x,z);if(d<best){best=d;near=p}}
+  let best=margin,near=null;for(let p of CITY.parts)if(p.state==='none'){let d=away(p,x,z);if(d<=best){best=d;near=p}}
   if(near){near.state='asked';fetch_(near)}}
  // is everything there that changes the ground within `reach` metres of a place?
  CITY.partsHere=(x,z,reach)=>CITY.parts.every(p=>p.state==='there'||away(p,x,z)>reach)
