@@ -39,11 +39,12 @@ const block_=(a,b,r=.4)=>{let [x,z]=G.at(a,b);furniture.push([x,z,x,z,r,false])}
 const on=(a,b)=>level(here(a,b))
 const turnOf=(da,db)=>{let [x,z]=G.at(0,0),[u,v]=G.at(da,db);return Math.atan2(u-x,v-z)}
 const bench=(a,b,da,db)=>{let [x,z]=G.at(a,b),r=turnOf(da,db),X=sin(r),Z=cos(r),W=0x6b4a2e // it faces along da, db
+ toppling('bench',x,z,()=>{
  for(let k of [-.2,0,.2])box(W,x+k*X,.45,z+k*Z,1.75,.05,.16,0,r);for(let y of [.68,.86])box(W,x-.27*X,y,z-.27*Z,1.75,.13,.04,0,r)
- for(let s of [-.72,.72])box(0x1e3a2c,x+s*Z-.03*X,.42,z-s*X-.03*Z,.07,.84,.52,0,r);furniture.push([x,z,x,z,.4,false])}
-const lamp=(a,b)=>{let [x,z]=G.at(a,b);pole(GREEN,x,.25,z,.3,.5,.3);pole(GREEN,x,2,z,.12,3.6,.12);pole(GREEN,x,3.8,z,.2,.12,.2);pole(0xf2ecd4,x,4.02,z,.34,.36,.34);pole(GREEN,x,4.26,z,.82,.12,.82);lights9.push([x,z,3.9])
- furniture.push([x,z,x,z,.12,false])}
-const bin=(a,b)=>{let [x,z]=G.at(a,b);pole(0x24513b,x,.45,z,.52,.9,.52);pole(0x16382a,x,.93,z,.58,.08,.58);furniture.push([x,z,x,z,.28,false])}
+ for(let s of [-.72,.72])box(0x1e3a2c,x+s*Z-.03*X,.42,z-s*X-.03*Z,.07,.84,.52,0,r);furniture.push([x,z,x,z,.4,false])})}
+const lamp=(a,b)=>{let [x,z]=G.at(a,b);toppling('lamp',x,z,()=>{pole(GREEN,x,.25,z,.3,.5,.3);pole(GREEN,x,2,z,.12,3.6,.12);pole(GREEN,x,3.8,z,.2,.12,.2);pole(0xf2ecd4,x,4.02,z,.34,.36,.34);pole(GREEN,x,4.26,z,.82,.12,.82);lights9.push([x,z,3.9])
+ furniture.push([x,z,x,z,.12,false])})}
+const bin=(a,b)=>{let [x,z]=G.at(a,b);toppling('bin',x,z,()=>{pole(0x24513b,x,.45,z,.52,.9,.52);pole(0x16382a,x,.93,z,.58,.08,.58);furniture.push([x,z,x,z,.28,false])})}
 // flowers and low hedges
 const wet=(x,z,m)=>[[0,0],[m,0],[-m,0],[0,m],[0,-m]].some(([u,v])=>ponds.some(p=>inside(x+u,z+v,p))) // nothing grows in the ponds
 const plant=(a,b,k,h=k,flower=.5)=>{let [x,z]=G.at(a,b),c=hash(x*3,z);if(!wet(x,z,k*.6))shape(c<flower?bloom:shrub,new T.Color().setScalar(.85+.3*c),x,h*.42,z,k*1.3,h,k*1.3,0,c*6)}

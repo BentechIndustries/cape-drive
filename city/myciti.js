@@ -98,9 +98,9 @@ function drawStop(x,z,shelter){
  let to=(a,b)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r)],block=(c,a,b,y,w,h,l)=>{let [X,Z]=to(a,b);box(c,X,y,Z,w,h,l,0,r)}
  let set=Math.max(0,.5-d) // stops drawn on the road itself move on to the pavement
  // the sign: a white board between two leaning red posts
- {let [X,Z]=to(0,set+.3),at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
+ {let [X,Z]=to(0,set+.3);toppling('stop',X,Z,()=>{let at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
   at(RED,-.24,1.62,.09,3.25,.09,.05);at(RED,.24,1.55,.09,3.1,.09,-.03);at(0xeeeeea,0,2.1,.36,1.9,.05);at(BLUE,0,2.72,.26,.44,.06);at(0xeeeeea,0,2.76,.17,.16,.07);at(BLUE,0,1.85,.1,.8,.06)
-  furniture.push([X,Z,X,Z,.25,false])}
+  furniture.push([X,Z,X,Z,.25,false])})}
  if(!shelter)return
  let b0=set+1.05,free=[-3.9,-2,0].every(a=>{let [u,v]=to(a,b0+1.3);return !houseAt(u,v)&&roadAt(u,v)[0]>.6});if(!free)return
  for(let a of [-3.8,-.6])for(let b of [b0,b0+1.2])block(0x34393d,a,b,1.2,.08,2.4,.08)

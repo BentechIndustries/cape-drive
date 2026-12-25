@@ -27,7 +27,7 @@ const octagon=(g,w)=>{let ring=(r,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i
 function halt(d,way,back=.6){ // back: how far before the line the sign stands
  let turn=ALONG+(way>0?0:Math.PI),left=way>0?-1:1,o=MID+left*1.45
  paintLine(...at(d,o),turn+Math.PI/2,2.8,.3,PAINT);stopWord(...at(d-way*STOP.before,MID+left*.92),turn)
- let [a,b]=at(d-way*back,MID+left*3.75);pole(0x9a9d9b,a,1.2,b,.07,2.4,.07);furniture.push([a,b,a,b,.05,false]);board(d-way*(back+.06),MID+left*3.75,2.3,.72,.72,turn,octagon)}
+ let [a,b]=at(d-way*back,MID+left*3.75);toppling('sign',a,b,()=>{pole(0x9a9d9b,a,1.2,b,.07,2.4,.07);furniture.push([a,b,a,b,.05,false]);board(d-way*(back+.06),MID+left*3.75,2.3,.72,.72,turn,octagon)})}
 
 
 // ---------------------------------------------------------------- the houses, by street number
@@ -172,6 +172,7 @@ const PARTS=[...TREES9.map(([d,o,k])=>[[d,o],k.w/2,()=>K.tree(d,o,k)]),...LINES.
  ...POLES.map((p,i)=>[p,3,()=>{let [x,z]=at(...p);let r=Math.atan2(-U[1],U[0]);lampPost(x,z,r,6.6,1.6,true);shape(mastPole,0xb4b5b0,x,4.05,z,.2,8.1,.2);telephonePole(x,z,.1,8.1,{y:7.5,l:.55,ax:0,az:1},[Math.sin(r),Math.cos(r)]);shape(airCube,0x6f6a60,x,7.5,z,.1,1.1,.1);if(i)wires(POLES[i-1],p);for(let [j,k] of OVER)if(j===i)wires(p,ACROSS[k],{top:6.2,n:2,gap:.12})}]),
  ...ACROSS.map(([d,o,timber,h,lamp],i)=>[[d,o],3,()=>{let [x,z]=at(d,o);let r=Math.atan2(U[1],-U[0]);if(lamp)lampPost(x,z,r,6.6,1.6,true);shape(mastPole,timber?0x5b4a3a:0xaeb2b1,x,h/2,z,timber?.22:.15,h,timber?.22:.15);if(h>6)shape(airCube,timber?0x4a3e33:0x33383a,x,h-.5,z,.12,.5,.12);telephonePole(x,z,timber?.11:.075,h,null,lamp?[Math.sin(r),Math.cos(r)]:null);for(let [j,k] of SPANS)if(k===i)wires(ACROSS[j],[d,o],{top:6.2,n:3,gap:.14})}])]
 K.keepOpen(...PAVED,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
+for(let q of PARTS.slice(-POLES.length-ACROSS.length)){let draw=q[2];q[2]=()=>toppling('mast',...at(...q[0]),draw)} // the poles come last
 CITY.plotted??={}
 CITY.plotted['Finsbury Avenue']={loose:()=>K.loose(LINES,homes.map(h=>h.wings.filter(w=>!w.y))),at,lanes:[-3.4,-.6],length:402} // for tools/check_walls.js
 
