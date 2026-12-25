@@ -27,6 +27,8 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off.
+* **Slide:** press Shift while in the air and hold it. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured.
 
 Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.

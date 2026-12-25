@@ -100,7 +100,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -2577,7 +2577,7 @@ function impactSound(which,power,h){
  clip.play().catch(()=>{})}
 let stepDistance=0,stepKind='',climbAfter=-1,climbGap=0
 function parkourSound(h,metres,dy,running){
- let kind=['roll','slide'].includes(h.mode)?h.mode:h.run?'wallrun':h.mode==='climb'||h.mode==='move'?'climb':h.grounded&&running?'run':''
+ let kind=h.tuck?'roll':h.slide&&h.grounded?'slide':h.run?'wallrun':h.mode==='climb'||h.mode==='move'?'climb':h.grounded&&running?'run':''
  if(kind==='climb'){
   if(stepKind!==kind){stepKind=kind;stepDistance=0;climbGap=0}
   let travel=Math.hypot(metres,dy)
@@ -3128,11 +3128,12 @@ function offMap(x,z,r=.3){
  return false}
 
 // ---------------------------------------------------------------- on foot: moving
-const BODY=.33,STEP=.45,TALL=1.72,EYE=1.68
-const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0}
+const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
+const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0}
+let shiftLatch=false
 function arrive(){ // the player was put somewhere by the menu or by leaving the car
- harden(person.x,person.z,true);parkSolid()
- Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true})
+ harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
+ Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -3184,15 +3185,27 @@ function shift(x,z){ // move and slide along whatever is there
  let ox=person.x,oz=person.z
  for(let [X,Z] of [[x,z],[x,oz],[ox,z]]){
   if(offMap(X,Z))continue
-  pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+TALL,BODY)
+  pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+hero.tall,BODY)
   if(hypot(spot.x-ox,spot.z-oz)>.35||offMap(spot.x,spot.z))continue
   person.x=spot.x;person.z=spot.z;return}
  // wedged between shapes: take the way out even if it is a long one
- if(!roomFor(ox,oz,hero.y+STEP,hero.y+TALL,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
+ if(!roomFor(ox,oz,hero.y+STEP,hero.y+hero.tall,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
 function touchDown(floor){
+ if(hero.run)freeHands()
  let hard=-vy,fell=hero.top-floor;hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
+ if(fell>2.4&&hero.clock-hero.brace<.5){startRoll();hero.top=floor;return}
+ if(hero.skid&&startSlide()){hero.top=floor;return}
  if(hard>3)impactSound(hard>7?'land':'run',hard,person);hero.dip=Math.min(.62,Math.max(hero.dip,(hard-2.5)*.055));hero.hold=0
  if(hard>7||floor>hero.took+.35||fell>2)landHands(clamp(hard/14,.35,1));hero.top=floor}
+// Shift pressed in mid-air: go to the ground on landing and keep sliding while it is held
+function startSlide(){
+ let go=hypot(vx,vz);hero.skid=false;if(go<1.6)return false
+ let k=clamp(go*1.12,5.6,8.6)/go;vx*=k;vz*=k;hero.slide=1;hero.tall=LOW;freeHands();return true}
+function endSlide(){hero.slide=0;hero.skid=false}
+// Space pressed just before landing from a height: over the shoulder and back up without losing speed
+function startRoll(){
+ let go=hypot(vx,vz),ux=-sin(yaw),uz=-cos(yaw);if(go>1.2){ux=vx/go;uz=vz/go}
+ hero.tuck={t:0,T:.68,ux,uz,go:clamp(go,4.4,7.2)};hero.brace=-9;hero.tall=LOW;endSlide();freeHands()}
 // Check both ends of every physics step, including vaults and animated pull-ups.
 let safeFooting=null
 function recoverFooting(){
@@ -3215,10 +3228,12 @@ function boundedStep(dt,up,down,jump){
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
  let h=hero,press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
+ let dive=!!keys.shift&&!shiftLatch;shiftLatch=!!keys.shift
  yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
  let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
+ if(h.mode!=='foot'){h.tuck=null;endSlide();h.tall=TALL}
  if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   person.x=m.from[0]+(m.to[0]-m.from[0])*over;person.z=m.from[2]+(m.to[2]-m.from[2])*over;h.y=m.from[1]+(m.to[1]-m.from[1])*rise
@@ -3247,18 +3262,29 @@ function onFoot(dt,up,down,jump){
  }else{
   h.rush=clamp(h.rush+(keys.shift&&f>0&&hypot(vx,vz)>3?dt*.7:-dt*2.5),0,1)
   let d=keys.shift?5.3+1.9*h.rush:1.85,k=1-Math.exp(-dt*(h.grounded?13:n&&(f||s)?2.6:.25))
-  if(!h.run){vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
+  if(!keys.shift||h.run)h.skid=false
+  if(!h.grounded){if(dive)h.skid=true;if(press&&vy<0)h.brace=h.clock}
+  if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
+  else if(h.slide&&h.grounded){
+   let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
+   // grass and paving drag, a downhill carries on; A and D lean into a curve
+   go=Math.min(10,go-(3.1+9.8*slope)*dt);let turn=s*dt*1.1;vx=go*(ux*cos(turn)-uz*sin(turn));vz=go*(uz*cos(turn)+ux*sin(turn))
+   if(!keys.shift||go<1.5)endSlide()
+  }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
+  if(h.slide||h.tuck)h.tall=LOW
+  else if(h.tall<TALL&&roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
+  let stand=h.tall===TALL||roomFor(X,Z,Y+STEP,Y+TALL)
   let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
   let busy=false
-  if(f>0&&!h.cool&&(h.grounded?press:vy<3.2||jump)){
+  if(f>0&&!h.cool&&!h.tuck&&(h.grounded?press&&stand:vy<3.2||jump)){
    let ledge=h.grounded?findLedge(dx,dz,.62+go*.09,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)
    if(ledge&&(h.grounded||h.air>.08)){pullUp(ledge,dx,dz);busy=true}
    else if((jump||h.leap)&&(h.grounded||h.air>.06)){let hit=wallAhead(dx,dz,h.grounded?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72){startClimb(hit,dx,dz);busy=true}}}
   if(!busy){
    if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
-   else if(press&&h.grounded){vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
+   else if(press&&h.grounded&&!h.tuck&&stand){endSlide();h.tall=TALL;vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
    // running along a wall
-   if(!h.grounded&&!h.run&&!h.cool&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
+   if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
     let ux=vx/go,uz=vz/go
     for(let i of [-1,1]){let hit=wallAhead(-uz*i,ux*i,1);if(!hit)continue
      let along=Math.abs(ux*hit[1]+uz*hit[2]);if(along>.6)continue
@@ -3273,7 +3299,7 @@ function onFoot(dt,up,down,jump){
    if(h.grounded){
     let floor=floorAt(person.x,person.z,h.y+STEP)
     if(floor<h.y-.06)for(let i=0;i<6;i++)floor=Math.max(floor,floorAt(person.x+.2*cos(i*PI/3),person.z+.2*sin(i*PI/3),h.y+.12))
-    if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vy=0}
+    if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vy=0;if(h.slide){endSlide();h.skid=true}}
     else{h.eye+=h.y-floor;h.y=floor;h.top=floor;vy=0}
    }else{
     h.air+=dt;vy-=(h.run?3.1:11.2)*dt;let y=h.y+vy*dt
@@ -3285,13 +3311,16 @@ function onFoot(dt,up,down,jump){
  }
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):0)-h.duck)*(1-Math.exp(-dt*16))
+ let down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?.9:0
+ h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
+ h.lean+=((h.slide?1:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
- h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide?.075:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
- running=pace>2.65;parkourSound(h,metres,h.y-Y,running)
- if(h.grounded)gait=(gait+(pace>.15?metres/(running?.95:.71):0))%2
- stride+=((h.grounded?clamp(pace/1.35,0,1):0)-stride)*(1-Math.exp(-dt*14))
+ let slip=h.slide||h.tuck
+ running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running)
+ if(h.grounded&&!slip)gait=(gait+(pace>.15?metres/(running?.95:.71):0))%2
+ stride+=((h.grounded&&!slip?clamp(pace/1.35,0,1):0)-stride)*(1-Math.exp(-dt*14))
  settle()}
 
 // ---------------------------------------------------------------- hands
@@ -3300,7 +3329,7 @@ const tone=c=>new T.Color(c).toArray()
 // is its mirror image. Pinned hands stay on the edge they hold while the body moves past them.
 function handShape(mirror){
  let V3=(x,y,z)=>new T.Vector3(x,y,z)
- // right hand, palm down, fingers along +z, thumb towards -x: joints of each finger with their thickness
+ // left hand, palm down, fingers along +z, thumb towards -x: joints of each finger with their thickness
  let F=[[[-.0315,.001,.090],[-.0365,.003,.134],[-.0385,.001,.160],[-.0392,-.002,.181],.0092,.0076],
   [[-.0105,.003,.094],[-.0118,.005,.143],[-.0122,.003,.172],[-.0123,0,.195],.0095,.0077],
   [[.0105,.002,.091],[.0132,.004,.136],[.0146,.002,.163],[.0152,-.001,.185],.0090,.0073],
@@ -3351,16 +3380,20 @@ function handShape(mirror){
  let root=new T.Bone(),bones=[root];for(let f of F){let up=root,prev=V3(0,0,0);for(let i=0;i<3;i++){let b=new T.Bone(),p=f.j[i].clone();if(mirror)p.x*=-1;b.position.copy(p).sub(prev);prev=p;up.add(b);bones.push(b);up=b}}
  return{g,bones}}
 const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.62,envMap:env,envMapIntensity:.35})
+// Arms come closer to the eye than the near plane, which would slice them open. Depth inside the first
+// 20 cm is squeezed into the range in front of the eye instead, so they stay whole.
+armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)}
 {
  let tubeOf=(rows)=>{ // rings along +z: [z, half width, half height, r, g, b]
   let p=[],c=[],ix=[],m=22;rows.forEach(([z,w,h,...k],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI;p.push(w*cos(t),h*sin(t),z);c.push(...k);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
  let skin=tone(HERO.skin),tape=tone(HERO.wrap),dim=tape.map(v=>v*.62),cloth_=tone(HERO.top)
  // forearm from elbow (z=0) to wrist (z=.255) with a wrap over the seam; upper arm in a dark sleeve
- let fore=tubeOf([[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin]])
- let upper=tubeOf([[0,.062,.062,...cloth_],[.12,.06,.058,...cloth_],[.25,.053,.052,...cloth_],[.3,.046,.046,...cloth_],[.32,.012,.012,...cloth_]])
+ let fore=tubeOf([[-.032,.001,.001,...cloth_],[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
+ let upper=tubeOf([[-.052,.001,.001,...cloth_],[-.04,.036,.036,...cloth_],[-.02,.055,.055,...cloth_],[0,.062,.062,...cloth_],[.12,.06,.058,...cloth_],[.25,.053,.052,...cloth_],[.3,.046,.046,...cloth_],[.32,.012,.012,...cloth_],[.322,.001,.001,...cloth_]])
  for(let i of [0,1]){
-  let {g,bones}=handShape(i===0),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
+  let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
   let o={i,hand,bones,fore:new T.Mesh(fore,armLook),upper:new T.Mesh(upper,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
   for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
   hands.push(o)}}
@@ -3368,7 +3401,7 @@ const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:t
 const PUNCH=.36,REACH=1.45
 let punchHand=1
 function punch(){
- if(!walk||paused||hero.mode!=='foot'||hero.run||hands.some(o=>o.blow<PUNCH*.62))return
+ if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<PUNCH*.62))return
  punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
 function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=REACH
@@ -3414,6 +3447,10 @@ function drawHands(dt){
   let lift=Math.max(airy,gesture.kind==='jump'?g:0)
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
+  // sliding: one hand trails along the ground, the other is out in front for balance
+  if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
+   else{x+=(-.33-x)*q;y+=(-.27+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
+  if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
   if(ward&&o.blow>PUNCH){let t=ward*(1-lift);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
@@ -3434,10 +3471,13 @@ function drawHands(dt){
    let q=1-Math.exp(-dt*17);if(h.run)o.pinAt.x+=vx*dt,o.pinAt.z+=vz*dt
    let far=o.pinAt.distanceTo(at);o.pinAt.lerp(at,q);if(!ledge)o.pinAt.addScaledVector(new T.Vector3(-dx,0,-dz),Math.min(.05,far*.12))
    o.pinTurn.slerp(turn,q);o.w+=(1-o.w)*k;mark.age+=dt;curl=ledge?[.10+bend*.9,.42+bend*.7,.45+bend*.3]:[.16,.24,.2]
-  }else o.w*=Math.exp(-dt*9)
-  o.at.copy(o.free).lerp(o.pinAt,o.w);o.turn.copy(o.freeTurn).slerp(o.pinTurn,o.w);o.fresh=false
+  }else o.w=o.fresh?0:o.w*Math.exp(-dt*9)
+  o.at.copy(o.free).lerp(o.pinAt,o.w)
+  // on its way to a wall the hand stays on this side of it
+  if(mark?.kind==='wall'){let deep=(o.at.x-mark.x)*mark.dx+(o.at.z-mark.z)*mark.dz+.03;if(deep>0){o.at.x-=mark.dx*deep;o.at.z-=mark.dz*deep}}
+  o.turn.copy(o.freeTurn).slerp(o.pinTurn,o.w);o.fresh=false
   // shoulder, elbow, wrist. The shoulder comes along when the reach is long.
-  hE.set(clamp(cam.rotation.x,-1.1,.7)*.75,yaw,0,'YXZ');hQ.setFromEuler(hE)
+  hE.set(clamp(cam.rotation.x+h.spin,-1.1,.7)*.75-h.spin,yaw,0,'YXZ');hQ.setFromEuler(hE)
   let sh=hv().set(side*.185,-.235,.07).applyQuaternion(hQ).add(cam.position),to=hv().copy(o.at).sub(sh),d=to.length(),A=.29,E=.262
   if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
   to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
@@ -3449,13 +3489,13 @@ function drawHands(dt){
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,side*c*.35,0);o.bones[14].rotation.set(c*.1,side*c*.5,0);o.bones[15].rotation.set(0,side*c*.6,0)}}
+  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,-side*c*.35,0);o.bones[14].rotation.set(c*.1,-side*c*.5,0);o.bones[15].rotation.set(0,-side*c*.6,0)}}
 function footCamera(x,z){
  let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
  let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
- cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5),yaw,roll-h.roll*-1,'YXZ')}
+ cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
 return{hero,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
