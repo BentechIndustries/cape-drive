@@ -47,7 +47,7 @@ def table(f): s = read(f); return json.loads(s[s.index('=') + 1:].rstrip().rstri
 
 
 def main():
-    rails, index, land = table('rails.js'), [json.loads(read(k + '.js')[10:-2]) for k in city.AREAS], json.loads(read('land.js')[10:-1])
+    rails, index, land = table('rails.js'), [json.loads(read(k + '.js')[10:-2]) for k in city.AREAS if os.path.exists(f'{city.OUT}/{k}.js')], json.loads(read('land.js')[10:-1])
     zone = shapely.union_all(AREAS); shapely.prepare(zone)
     track = shapely.union_all([LineString(p) for _, p in rails['tracks']] + [LineString(w[2]) for w in rails['ways']]).intersection(zone.buffer(30)).difference(LEAVE)
     stands = [Polygon(p) for p in rails['platforms']]; near = track.buffer(60); shapely.prepare(near)
