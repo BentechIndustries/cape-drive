@@ -164,8 +164,12 @@ const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);box(0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
  for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
-function gardenWall(x,z,r,side,k){
- let kinds=[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
+function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
+ let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
+ shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
+ shape(shrub,new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z)),x,h*.66,z,w,h*.74,w,0,k*20)}
+function gardenWall(x,z,r,side,k,leafy){ // plots on the leafy streets are walled in
+ let kinds=leafy?[[1.9,8],[2.1,8],[1.7,18],[1.5,17],[1.6,8]]:[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
  let e=[gnd(x-1.2*dx,z-1.2*dz),gnd(x+1.2*dx,z+1.2*dz)],g=Math.min(...e),hi=Math.max(...e),s=store('trim',x,z),paint=C3(COTTAGE[Math.floor(k*97)%COTTAGE.length]).multiplyScalar(.88)
  if(type===17){block(s,x,z,g-.3,hi-g+.75,2.41,.2,nx,nz,paint,8,k);panel(store('rail',x,z),x,z,hi+.45,hi+1.6,2.4,nx,nz,C3(0x26302f),NOWIN,[17,k,0,0],1.15)}
  else if(type===18)block(s,x,z,g-.2,hi-g+h+.2,2.42,.7,nx,nz,C3(0x4a6130),18,k)
@@ -194,7 +198,7 @@ function* closeOf(q){
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
-  ...steps(t.trees,12,(x,z,palm)=>{let h=palm?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x);palm?tree(x,z,h):broadleaf(x,z,h,h*(.75+.3*hash(x,z)))}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):broadleaf(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}

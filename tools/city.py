@@ -10,6 +10,7 @@ areas that have been built, so run it after any of them changes. To add an area,
 Sources, all readable without a key:
   Overture Maps (OpenStreetMap contributors, ODbL)       streets, buildings, parks, trees, crossings
   Google Open Buildings 2.5D Temporal 2023 (CC BY 4.0)   height of buildings without a recorded one
+  Meta and WRI canopy height, version 2 (CC BY 4.0)      every tree that is not on the map, with its height and width
   Copernicus GLO-30 elevation model (free to use)        ground, less the height of the buildings
 
 World axes are metres east and south of 18.385 E, 33.916 S. Nothing is invented: a plot without a mapped
@@ -21,7 +22,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, green_point as gp, waterfront
+import flyovers as flyover, green_point as gp, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -216,6 +217,34 @@ def limits(R, ring, touching, sand, sea):
     return max(polys(g.buffer(-3).buffer(3)), key=lambda p: p.area).simplify(1.5)
 
 
+# ------------------------------------------------------------------ trees and leafy streets
+EDGE_LINES = {('bowl', 'Rugby Road'): -1}  # streets with a yellow line along one edge, seen in street pictures
+
+
+def crowns(near):
+    """Every tree the canopy map shows in an area, x, z, height and width, and a function giving the share of tree cover along a line."""
+    from rasterio.features import geometry_mask
+    from rasterio.windows import Window, transform as moved
+    canopy.BBOX, canopy.CACHE = gp.BBOX, CACHE
+    a, t = canopy.canopy()
+    cell = lambda x, z: (((18.385 + x / 92400) * math.pi / 180 * 6378137 - t.c) / t.a, (math.log(math.tan(math.pi / 4 + math.radians(-33.916 - z / 110920) / 2)) * 6378137 - t.f) / t.e)
+    b = near.bounds; (c0, r0), (c1, r1_) = cell(b[0], b[1]), cell(b[2], b[3])
+    c0, r0, c1, r1_ = max(0, int(c0)), max(0, int(r0)), min(a.shape[1], int(c1) + 2), min(a.shape[0], int(r1_) + 2)
+    part, T_ = a[r0:r1_, c0:c1], moved(Window(c0, r0, c1 - c0, r1_ - r0), t)
+    inside = shapely.transform(near, lambda q: np.array([(t.c + c * t.a, t.f + r * t.e) for c, r in (cell(x, z) for x, z in q)]))
+    seen = canopy.crowns(np.where(geometry_mask([inside], part.shape, T_, invert=True), part, 0), T_)
+
+    def share(line, w):
+        got = []
+        for d in np.arange(2, line.length, 5):
+            p, q = line.interpolate(d), line.interpolate(min(line.length, d + 1)); l = p.distance(q) or 1; u, v = (q.x - p.x) / l, (q.y - p.y) / l
+            for o in (3, 6, 9, 13):
+                for e in (1, -1):
+                    c, r = cell(p.x + e * (w / 2 + o) * v, p.y - e * (w / 2 + o) * u); got.append(0 <= int(r) < a.shape[0] and 0 <= int(c) < a.shape[1] and a[int(r), int(c)] >= 3)
+        return sum(got) / max(1, len(got))
+    return seen, share
+
+
 # ------------------------------------------------------------------ one square
 W = {}
 
@@ -233,7 +262,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
+    order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         k = 4 if k == 14 else k
@@ -314,8 +343,12 @@ def build(name):
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
-    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
-    for k in ('road', 'kerb'): W[k + '_t'] = STRtree(W[k])
+    seen, share = crowns(limit.buffer(20))
+    leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
+    say('trees seen', len(seen), 'leafy streets', sum(leafy))
+    kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
+    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q], verge=[k for k, q in zip(kerbs, leafy) if q], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    for k in ('road', 'kerb', 'verge'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
     with multiprocessing.get_context('fork').Pool(4) as pool: tiles = {(t[0], t[1]): t[2] for t in pool.imap_unordered(square, todo) if t}
@@ -381,7 +414,9 @@ def build(name):
                         for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 3, .11, 0)
                 elif not way:
                     if w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
-                    elif w < 10 and k % 9 == 0: add('marks', x, z, round(r, 3), 3, .11, 0)
+                    elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
+            if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
+                e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
                 for e in (side, -side):
@@ -396,18 +431,19 @@ def build(name):
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
         if name not in REST and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
-            off = w / 2 + pave(w) + .9
+            off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
                 for e in (-1, 1):
                     x, z = q.x + e * off * co, q.y - e * off * s
                     if min(road_gap(x + m * s, z + m * co) for m in (0, 1.2, -1.2)) < pave(w) + .5 or not clear(x, z, 1.2): continue
-                    back = ht.query(LineString([(x, z), (x + e * 12 * co, z - e * 12 * s)]), predicate='intersects')
+                    back = ht.query(LineString([(x, z), (x + e * back_ * co, z - e * back_ * s)]), predicate='intersects')
                     back = [h for h in back if B[h][1] >= 40]
+                    if not back and leafy[i]: back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
                     if not back: continue
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
-                    if rnd(math.floor(t / 7.2) + u * 50, e) < .17: continue
-                    add('walls', x, z, round(r, 3), e, round(u, 3))
+                    if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
+                    add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
     for x in rows['infrastructure']:
         if x['w'].geom_type != 'Point' or not scene.contains(x['w']): continue
         p = x['w']
@@ -430,13 +466,24 @@ def build(name):
     for x in rows['land']:
         if x['class'] == 'tree_row':
             for l in lines(x['w']): trees += [(l.interpolate(d), x['tags']) for d in np.arange(0, l.length + .1, 8)]
-        elif x['class'] in ('wood', 'forest') and poly(x):
-            for g in polys(x['w'].buffer(-2).intersection(scene)):
+        elif x['class'] in ('wood', 'forest') and poly(x):  # further out than the canopy map is used
+            for g in polys(x['w'].buffer(-2).intersection(scene).difference(limit.buffer(20))):
                 a, b, c, d = g.bounds
                 trees += [(Point(u + 7 * rnd(u, v), v + 7 * rnd(v, u)), {}) for u in np.arange(a, c, 9) for v in np.arange(b, d, 9) if g.contains(Point(u + 7 * rnd(u, v), v + 7 * rnd(v, u)))]
+    tops, stood = STRtree([Point(q[:2]) for q in seen]), []
+    def plant(x, z, palm, size):
+        stood.append(Point(x, z)); add('trees', x, z, palm, *([r1(size[2]), r1(size[3])] if size else []))
     for p, tags in trees:
         if scene.contains(p) and road_gap(p.x, p.y) > .4 and clear(p.x, p.y, 1):
-            add('trees', p.x, p.y, int(bool(re.search('palm|phoenix|washingtonia|arecaceae', json.dumps(tags), re.I))))
+            near = tops.query_nearest(p, max_distance=3, all_matches=False); palm = int(bool(re.search('palm|phoenix|washingtonia|arecaceae', json.dumps(tags), re.I)))
+            plant(p.x, p.y, palm, seen[near[0]] if len(near) and not palm else None)
+    known = STRtree(stood); courts = STRtree(hard + pools + ponds + turf)
+    free = lambda x, z: scene.contains(Point(x, z)) and road_gap(x, z) > .5 and clear(x, z, .5) and not len(courts.query(Point(x, z).buffer(.3), predicate='intersects'))
+    for q in seen:  # crowns hang over roofs and roads, trunks do not: step aside a little or leave it out
+        x, z, h, w = q
+        if len(known.query(Point(x, z), predicate='dwithin', distance=1.5 + w * .45)): continue
+        spot = (x, z) if free(x, z) else next(((x + d * math.cos(k), z + d * math.sin(k)) for d in (1.5, 3) for k in np.arange(0, 6.2, .785) if free(x + d * math.cos(k), z + d * math.sin(k))), None)
+        if spot: plant(*spot, 3 if road_gap(*spot) > 24 or w < 4 else 2 if h > 17 else 0, q)  # 3: seen from further off, drawn plainly
     say('things', {k: sum(len(t[k]) for t in put.values()) for k in ('lamps', 'cars', 'marks', 'signs', 'walls', 'trees', 'signals', 'things')})
 
     # files -----------------------------------------------------------------
