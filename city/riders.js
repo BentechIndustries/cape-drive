@@ -195,7 +195,7 @@ function finish(st){st.o.open=null;stops.delete(st);if(st.o.stop===st)st.o.stop=
 function stays(o,dt){
  if(CITY.passenger?.holds(o))return false
  if(o.stop){o.wait=Math.min(o.wait,19);return true}
- if(!walk)return false
+ if(!walk||CITY.buses.within())return false
  let dx=person.x-o.x,dz=person.z-o.z,d=dx*dx+dz*dz;if(d>36){o.shy=0;return false}
  if(o.speed>1.6||o.up>.3)return false
  let [left,on]=own(o,person.x,person.z),[W,L]=FLEET[o.kind].half
