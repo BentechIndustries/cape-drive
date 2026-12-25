@@ -84,7 +84,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Landmark. Pick one, or any spot, for directions</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Suburb, for fast travel</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -3427,15 +3427,6 @@ let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
 function stopHorn(){horn.pause();horn.currentTime=0}
-// a spot on the pavement part of the way along a street, looking down it
-function pavement(name,f){
- let p=R.filter(r=>r[0]===name&&!inGP(...r[2][0])).sort((a,b)=>b[2].length-a[2].length)[0],line=[];each(p[2],(x,z,l,r)=>{for(let t=-l/2;t<l/2;t+=2)line.push([x+t*sin(r),z+t*cos(r),r])})
- for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];for(let s of [1,-1]){let X=x+s*(p[1]/2+1.4)*cos(r),Z=z-s*(p[1]/2+1.4)*sin(r);if(clearPath(X,Z,X-14*sin(r+PI),Z-14*cos(r+PI),.9)===1&&clearPath(X,Z,X+14*sin(r+PI),Z+14*cos(r+PI),.9)===1&&inside(X,Z,perimeter)&&roadAt(X,Z)[0]>.6)return[X,Z,r]}}
- return[178,-60,2.9]}
-function alongPromenade(name,f){
- let line=[];for(let [n,,p] of promenades)if(n===name)each(p,(x,z,l,r)=>line.push([x,z,r]))
- for(let k=0;k<line.length;k++){let [x,z,r]=line[(Math.floor(line.length*f)+k)%line.length];if(clearPath(x-10*sin(r),z-10*cos(r),x+10*sin(r),z+10*cos(r),.9)===1&&inside(x,z,perimeter))return[x,z,r+PI]}
- return[178,-60,2.9]}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
  let spots=[]
@@ -3449,21 +3440,15 @@ function coverJump(name){arriving=.001;journey.textContent=name;journey.classLis
 function uncoverJump(dt,x,z){
  arriving+=dt
  if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>8){arriving=0;journey.classList.remove('on')}}
-// id names a landmark; one without a viewpoint of its own is reached by the nearest street
+// Fast travel to a suburb. The car stands in the street, but nothing drives up Lion's Head, so that one starts on foot.
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()
  let place=CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
  coverJump(pin?.[2]||place?.name||'')
- if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart();setDown();if(paused)toggle();return}
- if(id!=='start'){
- let [x,z,heading,tilt]=({rhino:[...sight,rhinoYaw,0],pools:[-45,281,.071,-.165],gym:[1108,-1031,.08,-.16],beach:[54,157,.41,-.12],prom:[115,37,2.94,-.078],main:[...pavement('Main Road',.42),0],hill:[...pavement('High Level Road',.55),0],signal:[1240,560,2.62,.02],lion:[700,1560,2.62,.14],stadium:[2455,-1172,.17,.1],lighthouse:[1353,-1642,-2.36,.1],park:[1545,-1215,-.37,0],mouille:[...alongPromenade('Mouille Point Promenade',.3),0]})[id]
- let spot=false
- for(let i=0;i<40&&!spot;i++){
-  let l=i<10?3.4:5.3+i/4,ang=heading+i*2.4
-  let X=x+sin(ang)*l,Z=z+cos(ang)*l
-  if(!carHit(X,Z,heading)&&inside(X,Z,perimeter)&&!pools.some(p=>inside(X,Z,p))&&!blocks.some(([a,b,c,d,p])=>a<X&&X<b&&c<Z&&Z<d&&inside(X,Z,p))&&clearPath(x,z,X,Z,.18)===1){spot=true;pos.set(X,0,Z)}}
- a=car.rotation.y=travel=followYaw=heading;setDown()
- person.set(x,0,z);onfoot.hero.y=GROUNDED;yaw=heading;pitch=tilt;walk=true;view=0}
+ if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
+ if(id==='lion'){
+  pos.set(701,0,1557);person.set(700,0,1560);a=car.rotation.y=travel=followYaw=yaw=2.62;pitch=.14;walk=true;view=0}
+ setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
 function skid(active){
@@ -3625,11 +3610,12 @@ return [best,title]}
 // A north-up street map drawn from the same tables as the world, so new streets, buildings and a
 // wider perimeter show up here without further work. The game waits while it is open.
 let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},atlasFit=1,atlasQueued=false
-// x, z, name and where visit() goes
-const atlasPins=[[518,-711,'The Rhinosaur','rhino'],[1105,-1044,'Outdoor Gym','gym'],[-32,254,'Sea Point Pavilion','pools'],[54,157,'Brokenbath Beach','beach'],
- [GP.stadium[0],GP.stadium[1],'Cape Town Stadium','stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse','lighthouse'],[1480,-1330,'Green Point Park','park'],
- [178,-60,'Beach Road','start'],[115,37,'Promenade','prom'],[636,-295,'Main Road','main'],[769,-53,'High Level Road','hill'],[1159,-1195,'Mouille Point','mouille'],
- [1240,560,'Signal Hill','signal'],[700,1560,"Lion's Head",'lion'],...CITY.places.map(p=>[p.x,p.z,p.name,p.id])]
+// x, z, name, where visit() goes, a spot picked by hand, a suburb. Suburbs are the places to travel to, with one point each.
+// Everything else is a landmark: a smaller dot that shows up when zoomed in, for directions only. See city/places.js.
+const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Point','',false,true],[1338,-1555,'Mouille Point','',false,true],[700,1560,"Lion's Head",'lion',false,true],
+ ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
+ [518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
+ [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park']]
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
@@ -3682,9 +3668,13 @@ function paintAtlas(){
  let pins=[]
  g.font='bold 13px Arial'
  for(let pin of atlasPins){
-  let [u,v,name]=pin
-  let a=sx(u),b=sy(v),w=g.measureText(name).width,side=[1,-1].find(s=>a+s*(w+16)>0&&a+s*(w+16)<W&&claim(a+s*(w/2+13),b,w,9))
-  taken.push([a,b,9]);pins.push([a,b,name,side&&a+side*(w/2+13),w,pin])}
+  let [u,v,name,,,suburb]=pin
+  if(!suburb&&k<.45&&pin!==atlasPick)continue
+  g.font=suburb?'bold 13px Arial':'12px Arial'
+  let a=sx(u),b=sy(v),w=g.measureText(name).width
+  // right, left, above or below the dot, wherever there is room
+  let at=[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18]].find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8))
+  taken.push([a,b,9]);pins.push([a,b,name,at,w,pin])}
  atlasSpots=pins;placeAtlasGo(sx,sy)
  let written=new Map()
  for(let o of A.names){
@@ -3706,9 +3696,9 @@ function paintAtlas(){
   g.beginPath();g.arc(sx(u),sy(v),6,0,7);g.fillStyle='#d3221f';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(sx(u)-3.5,sy(v)-1.2,7,2.4)}
  g.font='bold 13px Arial'
  for(let [a,b,name,at,,pin] of pins){
-  let on=pin===atlasPick||pin===atlasOver
-  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#007749':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
-  if(at)text(name,at,b,'#55297f')}
+  let on=pin===atlasPick||pin===atlasOver,big=pin[5];g.font=big?'bold 13px Arial':'12px Arial'
+  g.beginPath();g.arc(a,b,(on?3:0)+(big?7:4.5),0,7);g.fillStyle=pin===atlasPick?'#007749':big?'#6d3f9c':'#8d7a9e';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
+  if(at)text(name,...at,big?'#55297f':'#6b5a7b')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
@@ -3722,7 +3712,7 @@ function paintAtlas(){
 // the landmark under a point on the screen: the nearest dot, or else a name
 function atlasAt(u,v,reach){
  let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0]
- return (near&&near[0]<reach?near[1]:atlasSpots.find(([,b,,at,w])=>at&&Math.abs(u-at)<w/2+5&&Math.abs(v-b)<12))?.[5]||null}
+ return (near&&near[0]<reach?near[1]:atlasSpots.find(([,,,at,w])=>at&&Math.abs(u-at[0])<w/2+5&&Math.abs(v-at[1])<12))?.[5]||null}
 function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];CITY.gps?.picked(pin);queueAtlas()}
 // the box sits above its landmark, or below when there is no room
 function placeAtlasGo(sx,sy){
@@ -3730,7 +3720,7 @@ function placeAtlasGo(sx,sy){
  let a=sx(atlasPick[0]),b=sy(atlasPick[1]),w=atlasGo.offsetWidth,h=atlasGo.offsetHeight
  atlasGo.style.visibility=a<0||b<0||a>innerWidth||b>innerHeight?'hidden':'visible'
  atlasGo.style.transform=`translate(${Math.round(clamp(a-w/2,8,innerWidth-w-8))}px,${Math.round(b-h-18<8?b+18:b-h-18)}px)`}
-function fastTravel(){let pin=atlasPick;if(!pin)return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
+function fastTravel(){let pin=atlasPick;if(!pin?.[5])return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
 function queueAtlas(){if(!atlasQueued){atlasQueued=true;requestAnimationFrame(paintAtlas)}}
 function moveAtlas(dx,dy){
  let [l,t,r,b]=atlasBox();atlasView.x=clamp(atlasView.x-dx/atlasView.k,l,r);atlasView.z=clamp(atlasView.z-dy/atlasView.k,t,b);queueAtlas()}
