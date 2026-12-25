@@ -18,7 +18,7 @@ const isWoman=h=>h.look>=6 // the order of tools/people/cast.py
 const gritOf=h=>h.grit??=isWoman(h)?2+Math.floor(Math.random()*4):3+Math.floor(Math.random()*5)
 const FIGHTS=.5,JOINS=.12,RUNS=.7,MOST=4 // chance to hit back, for a bystander to step in or run, and most fighters at once
 // blows: hits they count for, push, and whether they take someone off their feet
-const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[2,5.4,true],wall:[3,6.6,true],catch:[2,4.4,true]}
+const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[2,5.4,true],drop:[2,4,true],wall:[3,6.6,true],catch:[2,4.4,true]}
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 function involve(h,fights){
@@ -46,13 +46,14 @@ function alarm(x,z){
 // A blow reaches someone. (dx,dz) is the way it pushes them.
 function land(h,dx,dz,kind){
  let [hits,push,floors]=BLOW[kind],l=hypot(dx,dz)||1,go=hypot(vx,vz);dx/=l;dz/=l
+ if(kind==='drop'){let speed=hypot(go,vy);if(speed>7)hits++;push+=.2*speed} // the faster, the harder
  if(h.rest){fling(h,dx*push*1.3,dz*push*1.3,null,'punch');alarm(h.x,h.z);return}
  let b=h.brawl||involve(h,Math.random()<FIGHTS&&fighting().length<MOST);alarm(h.x,h.z)
  b.hp-=hits;b.wait=0;b.arm=0;if(turn===h)turn=null
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0||floors){
   b.out=b.hp<=0
-  let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):chance(.9,1.9);b.t=0;b.act='down'
+  let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):chance(.9,1.9);b.t=0;b.act='down';b.guard=0
   fling(h,dx*k,dz*k,null,'punch');b.rag=h.rag;h.hit=null
   if(b.out)slow=.32
  }else{
@@ -129,6 +130,7 @@ function live(h,dt){
  if(h.rag){
   if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';if(turn===h)turn=null} // the car
   let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n)
+  h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}
  if(b.rise){getUp(h,dt);return}
@@ -163,7 +165,7 @@ function live(h,dt){
   else if(b.act==='wind'){b.arm=-smooth(b.t/.2);h.speed=1;if(d>1.3)go(h,dx,dz,1.4,dt);if(b.t>b.long){b.act='strike';b.t=0}}
   else if(b.act==='strike'){
    b.arm=-1+2*smooth(b.t/.11);if(d>1.05&&b.t<.12)go(h,dx,dz,3,dt)
-   if(!b.done&&b.t>.08){b.done=true;if(d<1.7&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck)hurt(h)}
+   if(!b.done&&b.t>.08){b.done=true;if(d<1.7&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck&&kick?.kind!=='drop')hurt(h)}
    if(b.t>.2){b.act='recover';b.t=0}}
   else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
  if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
@@ -185,7 +187,7 @@ function stance(h,dt){
   let e=Math.sin(PI*Math.min(1,b.t/.46))*Math.exp(-b.t*2),u=h.hit?.x??0,w=h.hit?.z??0
   for(let [j,m] of [[1,.14],[2,.26],[9,.14],[12,.14],[10,.12],[13,.12],[11,.1],[14,.1]]){q[j].x+=u*m*e;q[j].z+=w*m*e;q[j].y-=.05*e}
   h.face.multiply(tip.setFromAxisAngle(upVector,b.look*.7*e))}
- h.fists=cover?0:b.guard
+ h.fists=cover?0:smooth((b.guard-.15)/.35) // quickly, since half shut is only a straight line between the two
  if(b.guard<.02)return
  if(up&&b.act!=='stun')h.face.setFromAxisAngle(upVector,yaw_).multiply(tip.setFromAxisAngle(xAxis,.1)) // eyes on the player
  let B=h.body,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,twist=b.arm*(b.hand?1:-1)
@@ -225,11 +227,12 @@ function getUp(h,dt){
 const footAt=[V3(.12,-1.1,-.25),V3(.12,-1.1,-.25)],footW=[0,0],turnLegs=new T.Quaternion(),turnLegsE=new T.Euler()
 function aimLegs(dt){
  let k=kick,t=k?k.t:0,legs=onfoot.legs;if(!legs)return
- turnLegsE.set(clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
+ turnLegsE.set(clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'||k?.kind==='drop'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
  for(let i of [0,1]){
   let want=null,toe=[.05,1,-.22]
   // seen from the eye: x right, y up, z back. The right foot kicks, the left is drawn up in a leap.
   if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
+  else if(k?.kind==='drop'){want=i?[.12,-.34,-.98]:[-.13,-.43,-.9];toe=[0,.95,-.3]} // both legs, ready to land in a slide
   else if(k){
    let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),up=k.kind==='front'?smooth(t/.09):1
    if(i)want=[.09-.05*q,-.68+.44*q+.05*up,-.41-.52*q]
@@ -246,8 +249,8 @@ const aF=V3(),aN=V3()
 function arm(i,P,F,N){
  let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t);if(P.length>4)P[4]+=(1-P[4])*t}
  let g=grabbing
- if(ready>.02&&!g)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],[1.3,1.45,.85],ready*.95)
- if(kick&&kick.kind!=='slide')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],[.9,1,.6],smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
+ if(ready>.02&&!g)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],onfoot.fist,ready*.95)
+ if(kick&&kick.kind!=='slide'&&kick.kind!=='drop')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],onfoot.fist,smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
  if(g){ // out to meet the fist, close on it, then down and across
   let t=g.t/g.T,o=smooth(t/.18),pull=g.h?smooth((t-.36)/.34):0,back=1-smooth((t-.72)/.28),close=g.h?smooth((t-.14)/.14):0
@@ -266,14 +269,17 @@ function step(dt){
  for(let h of brawlers)if(!h.brawl||hypot(h.x-x,h.z-z)>118)release(h)
  if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);if(turn===h)turn=null;let b=h.brawl;h.brawl=null;h.fists=0;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
  if(!walk){kick=grabbing=null;combo=0}
+ // Shift in mid-air: both legs out in front until the ground, where the slide takes over
+ if(!kick&&walk&&hero.skid&&!hero.grounded&&!hero.run&&!hero.tuck&&hero.mode==='foot'&&hero.air>.05){kick={kind:'drop',t:0,T:9,hit:new Set()};impactSound('jump',2,person)}
  if(kick){
   let k=kick;k.t+=dt
-  let on=k.kind==='front'?k.t>.12&&k.t<.26&&!k.hit.size:k.t>.05,wide=k.kind==='slide'
-  if(on){let h=personAhead({front:1.75,slide:1.55,fly:1.7,wall:1.95}[k.kind],wide?.5:.6,k.kind==='fly'||k.kind==='wall'?1.9:1.1,k.hit)
+  if(k.kind==='drop'&&hero.grounded&&k.T===9)k.T=k.t+.25 // the landing itself still counts
+  let on=k.kind==='front'?k.t>.12&&k.t<.26&&!k.hit.size:k.t>.05,wide=k.kind==='slide',drop=k.kind==='drop'
+  if(on){let h=personAhead({front:1.75,slide:1.55,fly:1.7,drop:1.7,wall:1.95}[k.kind],wide||drop?.5:.6,k.kind==='fly'||drop||k.kind==='wall'?1.9:1.1,k.hit)
    if(h){k.hit.add(h);let [lx,lz]=looking(),go=hypot(vx,vz),ux=go>2?vx/go:lx,uz=go>2?vz/go:lz
     if(wide){let s=(h.x-person.x)*-uz+(h.z-person.z)*ux<0?-1:1;[ux,uz]=[ux-uz*s*.9,uz+ux*s*.9];vx*=.72;vz*=.72} // swept aside, so that the slide goes past
-    land(h,ux,uz,k.kind);hero.jolt=1.6;if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
-  if(k.t>k.T||(wide?!hero.slide:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
+    land(h,ux,uz,k.kind);hero.jolt=1.6;if(drop){slow=Math.max(slow,.16);vx*=.8;vz*=.8}else if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
+  if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
  if(grabbing){
   let g=grabbing;g.t+=dt
   if(g.h&&!g.thrown&&g.t>.24){g.thrown=true;let [lx,lz]=looking();if(g.h.brawl&&!g.h.rag)land(g.h,lz*.9-lx*.25,-lx*.9-lz*.25,'catch');hero.jolt=1.4;hero.roll+=.07} // over to the left
