@@ -135,7 +135,7 @@ function inside(kind,sides){
 
 // ---------------------------------------------------------------- the models, drawn by showFleet like the others
 function model(kind,main,glass,room){
- let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,carMats.glass],room);fleetModels[kind].push(l);return l}
+ let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,carMats.glass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
 function cut(kind,sides){
  let key=kind+sides;if(kept.has(key))return kept.get(key)
  let near=fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null
@@ -153,7 +153,7 @@ function show(o,put){ // called by showFleet for a car with open doors
   let {hinge:[x,z],slide}=plan(o.kind,q.side),k=smooth(q.k);base.fromArray(o.matrix)
   if(slide)base.multiply(swing.makeTranslation(-q.side*.1*smooth(k*4),0,1.05*k)) // out first, then back along the side
   else base.multiply(swing.makeTranslation(x,0,z)).multiply(turn.makeRotationY(-q.side*1.2*k)).multiply(swing.makeTranslation(-x,0,-z))
-  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);put(kept.get('door'+o.kind+q.side),q.car)}}
+  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=o.dents;put(kept.get('door'+o.kind+q.side),q.car)}}
 // Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
 const ahead=[]
 function ready(o,side){ahead.push([o.kind,[side]]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1]])}
