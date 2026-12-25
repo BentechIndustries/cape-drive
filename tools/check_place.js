@@ -124,7 +124,7 @@ function prepareWalk(SIDE,LEAST){
    if(!g.boundingSphere)g.computeBoundingSphere();let s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(hypot(s.center.x-cx,s.center.z-cz)-s.radius>r)return
    let I=g.index?.array,N=I?I.length:P.count,W=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){A.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);W.set([A.x,A.y,A.z],3*i)}
    let up=new Int32Array(P.count).map((_,i)=>i),top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},join=(a,b)=>{up[top(a)]=top(b)},spot=new Map
-   for(let t=0;t<N;t+=3){let a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2;if(Math.abs(W[3*a]-cx)>r+30||Math.abs(W[3*a+2]-cz)>r+30)continue;join(a,b);join(b,c)
+   for(let t=0;t<N;t+=3){let a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2;if([0,2].some(k=>{let m=k?cz:cx,v=[W[3*a+k],W[3*b+k],W[3*c+k]];return Math.min(...v)>m+r+30||Math.max(...v)<m-r-30}))continue;join(a,b);join(b,c)
     for(let i of [a,b,c]){let k=Math.round(W[3*i]*40)+','+Math.round(W[3*i+1]*40)+','+Math.round(W[3*i+2]*40),j=spot.get(k);if(j===undefined)spot.set(k,i);else join(i,j)}}
    let made=new Map;for(let i of spot.values()){let k=top(i),q=made.get(k);if(!q)made.set(k,q={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9,low:1e9,pts:[]});let x=W[3*i],y=W[3*i+1],z=W[3*i+2];q.x0=Math.min(q.x0,x);q.x1=Math.max(q.x1,x);q.y0=Math.min(q.y0,y);q.y1=Math.max(q.y1,y);q.z0=Math.min(q.z0,z);q.z1=Math.max(q.z1,z);q.low=Math.min(q.low,y-footing(x,z));q.pts.push([x,y,z])}
    for(let q of made.values()){q.x=(q.x0+q.x1)/2;q.z=(q.z0+q.z1)/2;q.post=q.y1-q.y0>1&&hypot(q.x1-q.x0,q.z1-q.z0)<.9;push(q,o.material===cells.railMat?'rail':'part')}})

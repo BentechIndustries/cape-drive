@@ -448,7 +448,7 @@ function boulevardShops(p){
    bays(v,Math.max(1,Math.round(v.l/11)),(x,z,j,t)=>{if(i===glass[0]&&k===g&&t>L*.24){for(let e=0;e<3;e++){let y=POD+.6+e*3.4;opening(x,z,y,9.6,2.9,v.nx,v.nz,0xe8e7e2,{round:false,glass:false,dark:0x25282b,rim:.2});block(store('trim',x,z),x+v.nx*.55,z+v.nz*.55,Y+y-.15,.18,9.8,1.2,v.nx,v.nz,C3(0xe8e7e2),8,.3);strip('rail',x+v.nx*1.1,z+v.nz*1.1,9.8,v.nx,v.nz,y,y+1.1,0xe8e7e2,17)}}
     else{strip('shell',x+v.nx*.35,z+v.nz*.35,5,v.nx,v.nz,POD+.7,TOP-.8,0xe3e4e2,19,[4,6,.07,.3]);for(let s of [-1,1])block(store('trim',x,z),x-s*2.5*v.nz+v.nx*.18,z+s*2.5*v.nx+v.nz*.18,Y+POD+.6,TOP-POD-1.3,.16,.4,v.nx,v.nz,C3(0xe3e4e2),8,.3)}})}}
  hotel(g,2,L-2,3,15.5,[0,1]);hotel(f,-134.4,-120.8,-92,-58,[2]);hotel(f,-74.4,-60,-92,-60,[3])
- for(let i=0;i<9;i++)box_('trim',g,12+i*8.4,9.5,TOP+.25,6.6,.12,6,0x26303f) // solar panels
+ for(let i=0;i<9;i++){box_('trim',g,12+i*8.4,9.5,TOP+.25,6.6,.12,6,0x26303f);for(let b of [7.5,11.5])box_('trim',g,12+i*8.4,b,TOP-.05,6.2,.32,.12,0x8d9498)} // solar panels on their rails
  // ---- the glass hall where the footbridge lands
  mass(f,-13.4,10,-64,-51,-1,LOBBY,CHARCOAL,{top:0x9a9da0});{let [x,z]=f.at(-1,-50.97),nx=-f.uz,nz=f.ux
   strip('shell',x,z,17,nx,nz,.1,LOBBY-.8,0xd9dcdb,19,[9,7,.05,.3]);box_('trim',f,0,-50.7,3.35,10,.7,.3,CAPTION);box_('trim',f,0,-50.7,land-.35,17.4,.33,.6,PODIUM)
@@ -563,7 +563,7 @@ function siloFive(p){
   for(let [q,t] of [[A,1],[B,-1]]){let P=(o,y,k)=>[q[0]+nx*o+(B[0]-A[0])/l*t*k,Y+y,q[1]+nz*o+(B[1]-A[1])/l*t*k];for(let k of [0,.5])face('shell',[P(0,BASE-1,k),P(.9,BASE-1,k),P(3.4,H+2.4,k),P(0,H+2.4,k)],[(B[0]-A[0])*t*(k?1:-1),0,(B[1]-A[1])*t*(k?1:-1)],CONC)
    face('shell',[P(.9,BASE-1,0),P(.9,BASE-1,.5),P(3.4,H+2.4,.5),P(3.4,H+2.4,0)],[nx,.1,nz],0xcac9c2);face('shell',[P(0,H+2.4,0),P(3.4,H+2.4,0),P(3.4,H+2.4,.5),P(0,H+2.4,.5)],up,CONC)}})
  flat(p,H,0xa9a79f);let m=p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0]),f=grid(3536,-750,.985,-.17)
- for(let [a,b,w,h,d] of [[-6,-2,18,3.4,13],[10,8,9,2.6,8],[-12,-20,7,2.6,8]])box_('shell',f,a,b,H,w,h,d,0x7d8283);for(let i=0;i<6;i++)panels(f,-13.5+i*3,-2,H+3.4,2.4,11)}
+ for(let [a,b,w,h,d] of [[-6,-2,18,3.4,13],[10,8,9,2.6,8],[-12,-20,7,2.6,8]])box_('shell',f,a,b,H,w,h,d,0x7d8283);for(let i=0;i<6;i++)panels(f,-13.5+i*3,-2,H+3.29,2.4,11)}
 function radisson(p){
  let H=25.6,BASE=4,CONC=0xc7c2b4,DARK=0x23282e,RED=0xc4302b;Y=Math.min(...p.map(q=>gnd(...q)))
  around(p,(x,z,l,nx,nz)=>{
