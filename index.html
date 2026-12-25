@@ -3063,7 +3063,7 @@ let list=grid.get(keyFor(i,j));if(list&&list.some(test))return true}
 return false}
 let atHeight=null // city/climbers.js: what is in the way of somebody up on a roof, while that person is being moved
 function circleHit(x,z,r,camOnly=false){
-if(mall?.on)return mall.blocked(x,z,r)
+if(mall?.on)return (atHeight||mall.blocked)(x,z,r)
 if(atHeight)return atHeight(x,z,r)
 return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
