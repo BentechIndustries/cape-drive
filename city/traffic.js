@@ -27,7 +27,7 @@ const lanes=[],spots=bucket(60),longs=bucket(60) // junctions by place, and the 
 // Is the way shut for a car at street level, by the ramp of a raised road or a bridge that is too low?
 const shut=(x,z)=>{
  for(let s of deckCells.at(x,z)){let t=along(s,x,z);if(t!==t)continue
-  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h<4.3))return true}
+  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h-thick(s,x,z)<3.58))return true}
  return false}
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
@@ -40,7 +40,8 @@ const shut=(x,z)=>{
    let [X,Z]=r.a,dx=r.b[0]-X,dz=r.b[1]-Z,t=clamp(((q[0]-X)*dx+(q[1]-Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(q[0]-X-t*dx,q[1]-Z-t*dz);if(d<best[0])best=[d,r.o,r.i,t,r]}
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
- CITY.land.decks.forEach(([w,p,,name],i)=>rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ // Nobody drives on to the unfinished ones, which end in the air.
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
  const pieces=bucket(40),around=q=>pieces.at(...q)
  for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}
  const corner=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10)+(q[3]>1.5?.5:0),uses=new Map(),nodes=new Map()
@@ -282,7 +283,7 @@ function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
  let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
- if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
+ if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.due=CITY.buses.due();o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
  let i=l.cars.findIndex(q=>q.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
 function remove(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);let c=o.on.cars,i=c.indexOf(o);if(i>=0)c.splice(i,1);i=vehicles.indexOf(o);if(i>=0)vehicles.splice(i,1);o.gone=true}
 // clear of the player's car, which gets a start with nobody close behind or up to 120 m ahead in its lane

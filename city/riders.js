@@ -53,7 +53,9 @@ const shirt=(id,seat)=>new T.Color(...[[7.3,.37],[11.1,.61],[17.9,.83]].map(([a,
 function someone(o,seat,id){
  let list=(seat===TAXI_DRIVER?DRIVERS:LOOKS)[tone(id,seat)],h={x:o.x,z:o.z,r:o.r,homeX:o.x,homeZ:o.z,span:0,dir:1,step:Math.random()*6,speed:1.4,run:false,idle:true,scale:.95+Math.random()*.1,rag:null,q:Array.from({length:15},()=>new V3()),habits:{always:1},rank:0}
  folkDeck.push(list[Math.floor(part(id*23+seat*.37)*list.length)]);dressWalker(h) // which takes the top one
- h.dye[1]=shirt(id,seat);h.seat=seat;return h}
+ h.dye[1]=shirt(id,seat);h.seat=seat
+ if(seat===TAXI_DRIVER){h.driver=true;h.girth=[.94,1,1.32,1.05,1.6][Math.floor(part(id*41)*5)]} // from slim to fat: city/chasers.js lets only the lighter ones climb
+ return h}
 // Who sits where, by number: 0 or 12 the driver, and passengers from 1 up. The last one in gets out first.
 function count(st){let {o}=st;o.run[3]=(st.n+st.id)/16*(st.driver?1:-1);if(!st.driver&&!st.n)o.run[3]=0}
 function empty(st,passenger){
@@ -114,7 +116,7 @@ function aboard(h){
  count(st)}
 function tend(h,dt){
  let b=h.brawl,st=h.stop,{o}=st;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
- if(h.rag||b.rise||b.act==='hauled'||st.over)return
+ if(h.rag||b.rise||b.act==='hauled'||st.over||h.scaling)return // h.scaling: on a wall or a roof, see city/climbers.js
  let {x,z}=walk?person:pos
  if(b.act==='still'){
   h.t+=dt/GAP;let k=smooth(h.t);[h.x,h.z]=spot(o,h.place,h.back?1.5-.95*k:.55+.95*k);h.r=o.r+h.place.side*(h.back?-PI/2:PI/2)
