@@ -9,3 +9,6 @@ for(let p of [['portswood','Portswood Road','Portswood Road',3080,-1215],['break
 for(let p of [['woodstock','Woodstock','Albert Road',5750,1160],['saltriver','Salt River','Victoria Road',6500,1720],['observatory','Observatory','Lower Main Road',7600,2200]])CITY.place(...p)
 // and at the end of the road over Signal Hill
 CITY.place('lookout','Signal Hill lookout','Signal Hill Drive',1660,133)
+// and south along the Main Road
+for(let p of [['mowbray','Mowbray','Main Road',8030,3560],['rondebosch','Rondebosch','Main Road',7900,5150],['uct','University of Cape Town','University Avenue',7058,4550],['rhodes','Rhodes Memorial','Rhodes Memorial',6856,4090],
+ ['newlands','Newlands','Dean Street',7300,6150],['cricket','Newlands cricket ground','Campground Road',7850,6470],['rugby','Newlands Stadium','Boundary Road',7600,6120],['finsbury','Finsbury Avenue','Finsbury Avenue',6300,6700]])CITY.place(...p)

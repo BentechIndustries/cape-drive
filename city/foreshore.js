@@ -177,6 +177,8 @@ site('bowl',4190,428,g=>{let stone=0xb39a83,dark=0x8f7c69,W=plain(stone);return 
  for(let u of [20,34,48])slab(g,u-5,u+5,36,39.5,12.2,.15,0x20283a,15,'shell')
  sign(g,-24.3,-4,8.4,15,2.2,[-1,0],'ARTSCAPE','#f0e8da')
  slab(g,-31,-24.2,-20,12,4.4,.4,dark,8);for(let v of [-19,-8,2,11])post(g,-30.4,v,0,4.4,.45,0xa08c78)}]]})
+site('bowl',4122,513,()=>[]) // the bus station is open: see below
+site('bowl',4127,517,()=>[])
 site('bowl',4254,310,g=>[[null,9,0xe9e7de,p=>{let cloth=0xefeee8;walls(p,-1,3,plain(0xd9d6cb,21));let [u0,u1]=[-15,15];vault(g,-13,13,-29,29,3,8.5,cloth,0xb8433a,12);sign(g,0,-29.8,7,10,1.6,[0,-1],'CIRCUS','#ffffff')}]])
 
 // Heerengracht Towers: two dark slabs with pale bands, the one away from the Heerengracht twice as high, and a lower block between them
@@ -192,7 +194,7 @@ style(4047,226,()=>({h:88,look:glass(0x39434a,0x80878b,{w:1.4,m:.22,l:.06,solid:
  for(let [u0,u1,v,k] of [[-37,-9,-7.35,-1],[13,32,-7.35,-1],[-37,-8,13,1],[7,32,12.4,1]]){let n=Math.max(2,Math.round((u1-u0)/5)),w=(u1-u0)/n,at=(u,y)=>[...g.at(u,v),y];for(let i=0;i<n;i++){let u=u0+(i+.5)*w,arm=(a,ya,b,yb,t)=>{let p=at(a,ya),q=at(b,yb);beam(0xeeeeea,p[0],p[2],p[1],q[0],q[2],q[1],t)}
    arm(u,0,u,13,.8);arm(u,13,u-w*.5,25,.6);arm(u,13,u+w*.5,25,.6);arm(u,18,u,34,.5);for(let s of [-1,1]){arm(u+s*w*.5,25,u+s*w*.18,39,.45);arm(u+s*w*.18,39,u+s*w*.4,50,.35)}}}}}))
 style(4058,321,()=>({h:39,look:glass(0x333b40,0x9ea2a0,{w:1.6,m:.09,l:.06,solid:.42,fh:3.4}),foot:5,ledge:{every:3.4,h:.35,out:.4,col:0xa9adaa},plantK:.45}))
-style(3986,279,()=>({h:37,look:glass(0x353a3b,0xcbbf9f,{w:2.2,m:.32,l:.08,solid:.3,fh:3.5}),foot:5.5,roof:0xb9b6ab,plantK:.24,draw(p,g){for(let k=0;k<7;k++)slab(g,-14+k*4.2,-10.6+k*4.2,-6,12,38.2,.14,0x20283a,15,'shell')}}))
+style(3986,279,()=>({h:37,shape:[[3990,242],[3947,292],[3981,321],[4024,272]],look:glass(0x353a3b,0xcbbf9f,{w:2.2,m:.32,l:.08,solid:.3,fh:3.5}),foot:5.5,roof:0xb9b6ab,plantK:.24,draw(p,g){for(let k=0;k<7;k++)slab(g,-14+k*4.2,-10.6+k*4.2,-6,12,38.2,.14,0x20283a,15,'shell')}}))
 // the tower on the parking block at the foot of Adderley Street
 site('bowl',3627,493,g=>[[null,14,0x77716a,p=>{walls(p,-2,4.5,SHOP(0x6e675f,4.5));for(let k=0;k<3;k++){walls(p,4.5+k*3.1,5.7+k*3.1,plain(0x7d776f));walls(inset(p,1.2),5.7+k*3.1,7.6+k*3.1,plain(0x1f2224))}walls(p,13.8,15,plain(0x7d776f));lid(p,13.9,0x8a8883);ribs(p,4.5,14,8,.6,.3,0x6f6961)}],
  [box4(g,-37,19,-2,18),117,0x2a2827,p=>{let look=glass(0x1b1a1b,0x37322f,{w:1.4,m:.12,l:.05,solid:.3,fh:3.3});walls(p,-2,113,look);lid(p,113,0xb9bab6);rim(p,113,1.4,0x2b2826);ribs(p,0,114.4,7,.7,.6,0x2b2826);slab(g,-28,10,3,13,113,4,0x35312f,21,'shell')
@@ -263,6 +265,40 @@ for(let [x,z,h,look] of [
 const decked=(p,h)=>{let n=Math.max(1,Math.round((h-1)/3));walls(p,-2,1.1,plain(0xb9b4a8));for(let k=0;k<n;k++){walls(inset(p,.9),1.1+k*3,3.1+k*3,plain(0x23272a));walls(p,3+k*3,4.1+k*3,plain(0xc1bcb0))}lid(p,n*3+.3,0x7b7b78);ribs(p,0,n*3,8,.6,.35,0xb5b0a4)}
 for(let [x,z,h] of [[4384,555,16],[3778,174,19],[3510,505,13],[3582,187,16]])LOOKS.push([x,z,()=>({h,paint:0xb9b4a8,only:p=>decked(p,h)})])
 
+// ---------------------------------------------------------------- the open spaces
+// Things that stand in the street rather than on a plot: [x, z, how far they reach, how to draw them]
+const OPEN=[],HERTZOG=grid(4100,480)
+const free=(x,z,gap=1)=>roadAt(x,z)[0]>gap&&!houseAt(x,z)
+function strip(points,w,col){for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[X,Z]=points[i];paintLine((x+X)/2,(z+Z)/2,Math.atan2(X-x,Z-z),Math.hypot(X-x,Z-z),w,col,.012)}}
+const BRICK=0x9d5644,LANE=0x9a4a3b
+// the bus station outside the Civic Centre, with red bus lanes on both sides
+OPEN.push([...HERTZOG.at(40,-9),60,()=>{let g=HERTZOG
+ strip([g.at(-62,9.5),g.at(80,9.5)],6.4,LANE);strip([g.at(-62,-32),g.at(130,-32)],6.4,LANE)
+ for(let v of [2.4,-24.6]){slab(g,11,73,v-3.4,v+3.4,0,.32,0xb4aa9b);slab(g,11,73,v-3.6,v+3.6,3.9,.35,0xe9e8e3);for(let u=14;u<72;u+=4)slab(g,u-.12,u+.12,v-3.4,v+3.4,4.25,.18,0xc9cbc7)
+  for(let u=15;u<72;u+=9.2){post(g,u,v,.3,3.7,.28,0x6d7679);furniture.push([...g.at(u,v),...g.at(u,v),.2,false]);let k=v>0?1:-1,[x,z]=g.at(u+4.6,v+k*2.7);panel(store('rail',x,z),x,z,.35,2.9,6.4,...F,C3(0xcfe0e4),NOWIN,[14,.3,0,0],2.55);panel(store('rail',x,z),x,z,.35,2.9,6.4,-F[0],-F[1],C3(0xcfe0e4),NOWIN,[14,.3,0,0],2.55)
+   slab(g,u+2.6,u+6.6,v-.3,v+.3,.72,.09,0x9a8f7e)}
+  for(let u of [18,42,66]){slab(g,u-3,u+3,v-1.6,v+1.6,4.4,1.1,0xd9d9d4)}}}])
+// the striped sunshade that joins the Civic Centre to the square in front of Artscape, high over the street
+OPEN.push([...HERTZOG.at(-17,-18),55,()=>{let g=HERTZOG,col=0xd6ccb6
+ for(let v=-63;v<27;v+=1.75)slab(g,-42,v<-36?-18:9,v,v+.85,6.3+(Math.floor((v+63)/9)%2)*.25,.5,col,8)
+ for(let u of [-41,-29,-19,-6,8])slab(g,u-.35,u+.35,u>-18?-36:-63,27,5.7,.65,0xc6bba4,8)
+ for(let u of [-41,-19,8])for(let v=-60;v<=26;v+=8.5){if(u>-18&&v<-36)continue;let [x,z]=g.at(u,v);if(!free(x,z,1.6)||Math.abs(v-9.5)<4.6||Math.abs(v+32)<4.6)continue;block(store('trim',x,z),x,z,-.3,6.1,.9,.9,...F,C3(0xc6bba4),8,.3);furniture.push([x,z,x,z,.6,false])}}])
+// brick crossings on the Heerengracht and Hertzog Boulevard
+{let at=([x,z],along,l=12)=>[Math.round(x),Math.round(z),8,()=>{let d=along?F:E;strip([[x-d[0]*l/2,z-d[1]*l/2],[x+d[0]*l/2,z+d[1]*l/2]],4.4,BRICK);for(let k=-l/2+1;k<l/2;k+=1.3){let q=[x+d[0]*k,z+d[1]*k],n=along?E:F;paintLine(...q,Math.atan2(...n),2.6,.55,PAINT,.02)}}]
+ for(let q of [[3778,358.5],[3864,257],[3928,185],[3812,389.5],[3866,328],[3911,276],[3966,212]])OPEN.push(at(q,false,10))
+ for(let q of [[3912,299],[4020,391.5],[3893,347],[3984,426.5]])OPEN.push(at(q,true,7))}
+// rings of hedge and brick on the roundabout at the convention centre
+OPEN.push([3979,161,30,()=>{let g=grid(3979,161);for(let r of [11,16.5,22])for(let q=0;q<4;q++)for(let i=0;i<7;i++){let a=(q+.13+i*.106)*Math.PI/2,b=a+.106*Math.PI/2,[x,z]=g.at(r*Math.cos((a+b)/2),r*Math.sin((a+b)/2)),n=[Math.cos((a+b)/2),Math.sin((a+b)/2)],N=[n[0]*E[0]+n[1]*F[0],n[0]*E[1]+n[1]*F[1]];block(store('trim',x,z),x,z,-.1,.95,r*(b-a)+.1,1.1,...N,C3(0x476030),18,hash(x,z));furniture.push([x,z,x,z,.8,false])}
+ for(let r of [5.5,13.7,19.2])for(let i=0;i<36;i++){let a=i*Math.PI/18,b=a+Math.PI/18;strip([g.at(r*Math.cos(a),r*Math.sin(a)),g.at(r*Math.cos(b),r*Math.sin(b))],1.7,BRICK)}
+ drum(g,0,0,2.2,-.1,.9,plain(0xc6bfb0),{n:12,roof:0xb9b2a3});let [x,z]=g.at(0,0);block(store('trim',x,z),x,z,.9,1.7,1,1,...F,C3(0xb0a797),8);furniture.push([x,z,x,z,2.3,false])}])
+// cars in the open car parks: [middle, half lengths along u and v, share taken]
+const LOTS=[[HERTZOG.at(164,-98),42,48,.72],[HERTZOG.at(-168,38),26,16,.8],[[3664,152],28,20,.6]]
+function lots(area,i,j,data){if(area!=='bowl')return
+ let blocked=(x,z)=>data.B.some(b=>{let p=b[2],c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c})
+ for(let [c,U,V,share] of LOTS){let g=grid(...c);for(let v=-V;v<=V;v+=8.5)for(let k of [-2.7,2.7])for(let u=-U;u<=U;u+=2.7){let [x,z]=g.at(u,v+k).map(q=>Math.round(q*10)/10);if(Math.floor(x/500)!==i||Math.floor(z/500)!==j||roadAt(x,z)[0]<3.4||[[0,0],[2,2],[2,-2],[-2,2],[-2,-2]].some(([a,b])=>blocked(x+a,z+b)))continue
+  data.marks.push([...g.at(u+1.35,v+k).map(q=>Math.round(q*10)/10),Math.atan2(...F),5,.1,0]);if(hash(x,z)<share)data.cars.push([x,z,Math.atan2(...F)+(hash(z,x)<.5?Math.PI:0)])}}
+ for(let k of ['trees'])data[k]=(data[k]||[]).filter(([x,z])=>!LOTS.some(([c,U,V])=>{let [u,v]=grid(...c).back(x,z);return Math.abs(u)<U+1&&Math.abs(v)<V+4&&Math.abs(((v+V+4.25)%8.5+8.5)%8.5-4.25)>1.2}))}
+
 // ---------------------------------------------------------------- harbour sheds and tanks
 const SHEDS=[0xd9d8d0,0xc9ccc8,0xb7bdbd,0xd3c9b2,0x9fb0b4,0xbfa88c,0xe2e0d8,0x8f9ea3],ROOFS=[0x9aa0a0,0xb8bab5,0x7f8a8e,0xa58a74,0x8c5f4b,0xc7c8c3,0x6f8796]
 function shed(p,h,area){
@@ -294,10 +330,12 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  for(let b of data.B){
   let [x,z]=middle(b[2]),near=(X,Z,d=3)=>Math.abs(X-x)<d&&Math.abs(Z-z)<d,row=(p,h,paint,draw)=>{let n=[(h-.6)/3.2,Math.round(Math.abs(size(p))),p,b[3],b[4],'office'];n.paint=paint;n.draw=()=>{let y=gnd(...middle(p));draw(p,y)};return n}
   let s=SITES.find(s=>s.area===area&&near(s.x,s.z));if(s){PORTSIDE=b[2];gone.add(b);for(let [p,h,paint,draw] of s.parts())add.push(row(p||b[2],h,paint,draw));continue}
-  let l=area==='bowl'&&LOOKS.find(l=>near(l[0],l[1]));if(l){let spec=l[2](),p=b[2],g=grid(l[0],l[1]);gone.add(b);add.push(row(p,spec.h,spec.paint??mixed(spec.look),()=>{if(spec.only)return spec.only(p);tower(p,spec);spec.draw?.(p,g)}));continue}
+  let l=area==='bowl'&&LOOKS.find(l=>near(l[0],l[1]));if(l){let spec=l[2](),p=spec.shape||b[2],g=grid(l[0],l[1]);gone.add(b);add.push(row(p,spec.h,spec.paint??mixed(spec.look),()=>{if(spec.only)return spec.only(p);tower(p,spec);spec.draw?.(p,g)}));continue}
   if(DOCK(area,x,z)&&b[5]!=='roof'&&b[1]>90){let kind=b[5],h=kind==='storage_tank'?Math.max(9,Math.min(15,Math.sqrt(b[1])*.6)):b[1]>4000?10:b[1]>1200?8.5:b[1]>400?7:5
    if(kind==='residential'||kind==='hotel'||(b[0]||0)>3)continue
    let p=b[2];gone.add(b);add.push(row(p,h,kind==='storage_tank'?0xdcdbd4:SHEDS[Math.floor(hash(...p[0])*SHEDS.length)],()=>kind==='storage_tank'?tank(p,h):shed(p,h,Math.abs(size(p)))))}}
+ lots(area,i,j,data)
+ if(area==='bowl')for(let o of OPEN)if(Math.floor(o[0]/500)===i&&Math.floor(o[1]/500)===j)(data.local??=[]).push(o)
  if(gone.size)data.B=data.B.filter(b=>!gone.has(b)).concat(add)})
 // from far away glass and frame blur into one colour
 function mixed(l){if(l.type!==22)return l.frame;let a=C3(l.frame),b=C3(l.c);return b.lerp(a,Math.min(.9,.25+l.win[3]+2*l.win[1]/l.win[0])).getHex()}
