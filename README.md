@@ -52,6 +52,8 @@ On the map, drag to move and scroll or pinch to zoom. The game waits while it is
 
 The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.
 
+Each new game begins in another suburb, picked at random, and none comes up again before all 27 have had a turn. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
+
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
 ## Directions
