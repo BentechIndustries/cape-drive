@@ -1,4 +1,5 @@
-// Finds buildings and garden walls that stand on the railway, so that trains run through them, and tracks that lie across a street.
+// Finds buildings and garden walls that stand on the railway, so that trains run through them, tracks that lie across a
+// street, and footbridges and raised roads where somebody could touch the live wires from above.
 //
 //   node tools/check_rails.js                    every line on the map, about a minute
 //   node tools/check_rails.js --at x,z,radius    only what is near one spot, in game metres; this also looks at the
@@ -49,6 +50,14 @@ async function look([at,UNDER]){
   for(const [r,i] of streets.get(Math.floor(x/50)+','+Math.floor(z/50))||[]){const [d,t]=part(r[2][i-1],r[2][i],x,z);if(d>r[1]/2-.3||t<0&&i===1||t>1&&i===r[2].length-1)continue
    const k=(r[0]||'street')+kind+Math.round(x/40)+','+Math.round(z/40);if(!across.has(k))across.set(k,{what:r[0]||'a street without a name',x:+x.toFixed(1),z:+z.toFixed(1),hit:0,kind,name,street:true});across.get(k).hit++;break}}
  out.push(...across.values())
+ // the wires under footbridges and raised roads: nobody who stands on one may reach them
+ const shocks=[],touch=(x,z,y,what)=>{if(at&&Math.hypot(x-at[0],z-at[1])>at[2]+20||shocks.some(q=>q.what===what&&Math.hypot(q.x-x,q.z-z)<6)||!CITY.liveWire(x,z,y,y+1.72,.3))return
+  shocks.push({what,x:+x.toFixed(1),z:+z.toFixed(1),shock:true})}
+ for(const [w,p] of CITY.rails.foot)for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)continue
+  for(let t=0;t<=l;t+=.3)for(let k=-1;k<=1;k+=.25){const o=k*(w/2-.35);touch(a[0]+((b[0]-a[0])*t-(b[1]-a[1])*o)/l,a[1]+((b[1]-a[1])*t+(b[0]-a[0])*o)/l,a[2]+(b[2]-a[2])*t/l,'footbridge')}}
+ for(const [old,p] of CITY.rails.tracks)if(!old)for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1
+  for(let t=0;t<l;t+=.5){const x=a[0]+(b[0]-a[0])*t/l,z=a[1]+(b[1]-a[1])*t/l,d=deckAt(x,z,1e9);if(d&&!d.s.fill&&d.h>4)touch(x,z,d.y,d.s.name||'raised road')}}
+ out.push(...shocks)
  return {out,squares:seen.length,metres}}
 
 // fences and walls as they are drawn near a spot: none may cross a line that trains run on. Bridges are higher up
@@ -71,5 +80,5 @@ if(require.main===module)(async()=>{
   await two.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(index,'utf8').replace('\nfunction panel(','\nwatchFences();function panel(')}))
   await two.goto('file://'+index);await two.evaluate(prepare);out.push(...await two.evaluate(`(async()=>{const at=${JSON.stringify([at[0],at[1],at[2]||150])};await load([at[0],at[1],at[2],at[2],0]);return (${drawn})(at)})()`))}
  await browser.close()
- for(const f of out)console.log(`${f.what} at ${f.x}, ${f.z}: ${f.street?`${f.kind==='train'?'the '+f.name:f.name} lies across it`:f.kind==='train'?'trains of the '+f.name+' run through it':'stands on '+f.name} (${f.hit} points)`)
- console.log(`${squares} squares, ${(metres/1000).toFixed(1)} km of line, ${out.length?out.length+' to look at':'nothing on the rails, no track across a street'}`);process.exitCode=out.length?1:0})()
+ for(const f of out)console.log(f.shock?`${f.what} at ${f.x}, ${f.z}: the live wires are within reach`:`${f.what} at ${f.x}, ${f.z}: ${f.street?`${f.kind==='train'?'the '+f.name:f.name} lies across it`:f.kind==='train'?'trains of the '+f.name+' run through it':'stands on '+f.name} (${f.hit} points)`)
+ console.log(`${squares} squares, ${(metres/1000).toFixed(1)} km of line, ${out.length?out.length+' to look at':'nothing on the rails, no track across a street, no wire within reach'}`);process.exitCode=out.length?1:0})()

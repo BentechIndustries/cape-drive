@@ -48,9 +48,22 @@ const joints=(p,most=12)=>{ // points along a line, no more than so far apart, w
  let s=0;return q.map(([x,z],i)=>{let a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;if(i)s+=hypot(x-q[i-1][0],z-q[i-1][1]);return {x,z,y:bedAt(x,z),s,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l}})}
 // Where a street crosses a siding its rails lie in the tar, level with it: no bed, no sleepers, and an opening in the kerb.
 // On both sides the track comes down to that over the last 8 m
-const gap=([a,b],[c,d],x,z)=>{let t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return hypot(a+t*(c-a)-x,b+t*(d-b)-z)}
-for(let [old,p] of tracks){let here=level.filter(([x,z])=>p.some((q,i)=>i&&gap(p[i-1],q,x,z)<4)),q=joints(p,here.length?1.5:12)
+const beside=([a,b],[c,d],x,z)=>{let t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return [hypot(a+t*(c-a)-x,b+t*(d-b)-z),t]},gap=(...o)=>beside(...o)[0]
+// The footbridges and raised roads that the line may pass under: from, to, half the width, and the underside at both ends
+const lids=[...foot.flatMap(([w,p,stair])=>stair?[]:p.slice(1).map((b,i)=>[p[i],b,w/2+.15,p[i][2]-.45,b[2]-.45])),
+ ...deckPieces.flat().filter(s=>!s.fill).map(s=>{let h=s.freeway?GIRDER.deep:.72;return [[s.x,s.z],[s.u,s.v],Math.max(s.w0,s.w1)/2+.15,s.y0-h,s.y1-h]})]
+// the share of the way from p to q at which it gets under one and out again
+const under=(p,q,[a,b,r])=>{let l=hypot(b[0]-a[0],b[1]-a[1])||1,u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,from=0,to=1
+ for(let [e,f,lo,hi] of [[u,v,-r,l+r],[v,-u,-r,r]]){let s=(p[0]-a[0])*e+(p[1]-a[1])*f,d=(q[0]-p[0])*e+(q[1]-p[1])*f||1e-9,m=(lo-s)/d,n=(hi-s)/d;from=Math.max(from,Math.min(m,n));to=Math.min(to,Math.max(m,n))}
+ return from<to?[from,to]:[]}
+// a line in use with a joint at each edge of these, because its wires come down for them, and the ones it passes under
+const covered=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),above=new Set
+ let near=lids.filter(([a,b,r])=>Math.min(a[0],b[0])-r<x1&&Math.max(a[0],b[0])+r>x0&&Math.min(a[1],b[1])-r<z1&&Math.max(a[1],b[1])+r>z0)
+ return [p.flatMap((q,i)=>{if(!i)return [q];let o=p[i-1],l=hypot(q[0]-o[0],q[1]-o[1]),at=[];for(let n of near){let k=under(o,q,n);if(k.length)above.add(n);at.push(...k)}
+  return [...at.filter(t=>t*l>.1&&(1-t)*l>.1).sort((m,n)=>m-n).filter((t,i,all)=>!i||(t-all[i-1])*l>.1).map(t=>[o[0]+(q[0]-o[0])*t,o[1]+(q[1]-o[1])*t]),q]}),[...above]]}
+for(let [old,p] of tracks){let here=level.filter(([x,z])=>p.some((q,i)=>i&&gap(p[i-1],q,x,z)<4)),[line,above]=old?[p,[]]:covered(p),q=joints(line,here.length?1.5:12)
  if(here.length)for(let a of q)a.lift=Math.min(1,...here.map(([x,z,r])=>Math.max(0,hypot(a.x-x,a.z-z)-r)/8))
+ if(above.length)for(let a of q)a.above=above
  for(let i=1;i<q.length;i++)cellAt((q[i-1].x+q[i].x)/2,(q[i-1].z+q[i].z)/2).parts.push([old,q[i-1],q[i]])}
 const sunk=(a,b)=>a.lift===0&&b.lift===0,lift=(a,low,h)=>low+(h-low)*(a.lift??1)
 for(let p of portals)cellAt(p[0],p[1]).portals.push(p)
@@ -92,8 +105,11 @@ function nearOf(c){
  let g=new T.Group(),o=build(rails,steel),t=build(tarred,inTar);g.userData.solid=false;if(o)g.add(o);if(t)g.add(t)
  if(wires.length){let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(wires,3));let l=new T.LineSegments(q,wireMat);l.userData.still=true;g.add(l)}
  return g}
-// The live wire and the one that carries it. Both come down under a bridge or the roof of the station that is too low for them
-const wires9=q=>q.wires??=(()=>{let roof9=Math.min(as(GROUNDED,()=>deckOver(q.x,q.z,q.y)),inside(q.x,q.z,roof)?7.2:1e9)-q.y;return [Math.min(WIRE,roof9-.08),Math.min(WIRE+.35+.45*(2*(q.s/55%1)-1)**2,roof9-.03)]})()
+// The live wire and the one that carries it. Both come down under a bridge or the roof of the station that is too low for
+// them, 5 cm for each metre on the way there. Nothing of them may stick out of a footbridge
+const wires9=q=>q.wires??=(()=>{let most=(inside(q.x,q.z,roof)?7.2:1e9)-q.y
+ for(let [a,b,r,f,g] of q.above||[]){let [d,t]=beside(a,b,q.x,q.z),y=f+(g-f)*t-q.y;if(y>3.5)most=Math.min(most,y+.05*Math.max(0,d-r))}
+ return [Math.min(WIRE,most-.08),Math.min(WIRE+.35+.45*(2*(q.s/55%1)-1)**2,most-.03)]})()
 const drop=g=>{S.remove(g);for(let o of g.children)o.geometry.dispose()}
 function buildCells(x,z){ // the nearest missing one each time, so no frame has much to do
  let [far,near]=reach(),best=null,bd=1e9
