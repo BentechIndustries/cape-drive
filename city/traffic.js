@@ -262,7 +262,7 @@ let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
  let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s)
- let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,.05+.95*hash(n%997,9)],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
+ let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  let i=l.cars.findIndex(q=>q.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
 function remove(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);let c=o.on.cars,i=c.indexOf(o);if(i>=0)c.splice(i,1);i=vehicles.indexOf(o);if(i>=0)vehicles.splice(i,1);o.gone=true}
 // clear of the player's car, which gets a start with nobody close behind or up to 120 m ahead in its lane
@@ -376,11 +376,17 @@ function driveCity(dt,x,z){
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
  gap=Math.min(gap,holdZones(o,room,cars[at-1]))
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
- let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13]
+ let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
+ // with the player on it, it stops short of the edge of the map and of where cars leave it
+ if(ridden){
+  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)gap=Math.min(gap,Math.max(0,d+o.path[i].total-35))
+  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){gap=Math.min(gap,Math.max(0,d-5));break}}}
+ // nor does it brake for someone who is coming down on it from above
+ let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
- if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!(Math.abs(onfoot.hero.y-y)>2.2))avoid(person.x,person.z,1.26)
+ if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  // Whatever the rules above say, never drive into a car that is in the way.
@@ -390,6 +396,7 @@ function driveCity(dt,x,z){
   if(other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+6)**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
+ if(CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))

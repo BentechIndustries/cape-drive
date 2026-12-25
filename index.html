@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide. In mid-air, leap further with your legs out to kick whoever you land on, then slide</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide. In mid-air, leap further with your legs out to kick whoever you land on, then slide</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -171,6 +171,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
 <script src="city/plots.js"></script>
+<script src="city/walls.js"></script>
 <script src="city/finsbury.js"></script>
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
@@ -186,6 +187,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/shops.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
+<script src="city/fuel.js"></script>
 <script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
@@ -302,7 +304,7 @@ const SEA_POINT={"buildings":[[9,3636,[[353.7,-352.9],[350.6,-355.1],[351.4,-356
  D.forEach((r,k)=>{for(let m=1;m<=240;m++)r.push(Math.round(at(k,m)))})}
 // storeys measured from above where nobody recorded them, then the real fronts of Main Road
 ;[B,SEA_POINT.buildings].forEach((list,t)=>list.forEach((b,i)=>{b[0]||=parseInt(CITY.storeys[t][i],36)||0}))
-B.push(...SEA_POINT.buildings);G.push(...SEA_POINT.parks);CITY.dress(B)
+B.push(...SEA_POINT.buildings);G.push(...SEA_POINT.parks);CITY.dress(B);CITY.fuel(B)
 // Main Road in Sea Point is 14 m from kerb to kerb. Its old kerbs, lamps and stops move out to the new edge.
 const MAIN=CITY.mainRoad,onMain=(x,z,d)=>{let [s,e]=MAIN.along(x,z);return s>=0&&s<=MAIN.length&&Math.abs(e)<d}
 for(let q of R)if(q[0]==='Main Road'&&q[2].every(([x,z])=>onMain(x,z,3)))q[1]=2*MAIN.half
@@ -1295,6 +1297,8 @@ function shopSign(x,y,z,w,h,nx,nz,k){
 
 </script><script>CITY.loaded(25)
 const shopfronts=[] // x, z and number of shops, for working out how busy a street is
+// no stoep where a garden wall will stand. Sea Point's walls are laid out after its houses, 3.1 m from the road; city/city.js looks its own up
+CITY.wallBefore=(x,z,nx,nz,l,d)=>[-.4,0,.4].some(t=>{let X=x+t*l*nz,Z=z-t*l*nx;return roadAt(X,Z)[0]>3.2&&roadAt(X+nx*d,Z+nz*d)[0]<3.3})
 let blocks=[],yardPlants=[],built={recorded:0,guessed:0}
 function canopyRoof(p,area){ // forecourts and shelters: a slab on posts, open underneath
  let q=snug(p),y=gnd(q.x,q.z),h=area>60?4.6:2.6,s=store('trim',q.x,q.z)
@@ -1359,7 +1363,7 @@ function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
 function raise(item){ // one building, from its row in the table
  // the last field is either 1, a building too far away to need balconies, or the first corner of the courtyard block this piece was cut from
  let [levels,area,p,name,dist,type,extra]=item,far=extra===1,twin=Array.isArray(extra)&&extra,known=item.front||{} // what street pictures show of it, see city/fronts.js
- if(type==='roof'){canopyRoof(p,area);return}
+ if(type==='roof'&&!item.draw){canopyRoof(p,area);return}
  if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
@@ -1426,7 +1430,7 @@ function raise(item){ // one building, from its row in the table
  if(known.top!==undefined)parapet=known.top
  let fronts=edges.filter(e=>!e.joined&&e.l>3.4&&(e.front||(seaside&&-e.nx-.55*e.nz>.55)))
  if(!fronts.length&&edges.some(e=>!e.joined&&e.l>4))fronts=[edges.filter(e=>!e.joined).sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]]
- let door=fronts.slice().sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]
+ let doorway=null,door=fronts.slice().sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]
  if(parapet)parapetRing(shell,store('trim',mx,mz),p,sign,top,parapet,paint,accent,seed)
  for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,W=[bay,frac,look==='church'?1:mode===3?.85:mode===4?.85:.95,look==='church'?3.4:mode===4?2.6:2.42],isFront=fronts.includes(e),bal=balconied&&isFront&&l>5.5,space=m=>Math.min(...[-.48,-.24,0,.24,.48].map(a=>room(x+tx*a*l,z+tz*a*l,nx,nz,m)))
@@ -1515,6 +1519,7 @@ function raise(item){ // one building, from its row in the table
   let entryHeight=y0
   if(e===door&&!shop&&!church){
    let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
+   doorway=[X,Z]
    // y0 follows the uphill corner. The street entrance can be several storeys below it.
    let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
    let grade=gnd(X,Z),n=clamp(Math.ceil((y0-grade)/.17),0,Math.min(3,Math.max(0,Math.floor(free/.32))))
@@ -1531,7 +1536,7 @@ function raise(item){ // one building, from its row in the table
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
-   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d){
+   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
  }
@@ -1620,7 +1625,8 @@ function raise(item){ // one building, from its row in the table
  // greenery along garden fronts
  if(name!=='Westerford High School')for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
   let X=e.x+t*e.nz+e.nx*(1+rnd()*.8),Z=e.z-t*e.nx+e.nz*(1+rnd()*.8);if(e===door&&rnd()<.5)continue
-  if(!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
+  if(doorway&&Math.abs((X-doorway[0])*e.nz-(Z-doorway[1])*e.nx)<1.7&&hypot(X-doorway[0],Z-doorway[1])<4)continue // the way to the front door stays open
+  if(!known.bare&&!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
 }
 function furnitureTank(x,y,z,c){
  let s=store('trim',x,z),col=C3(c),n=9,r=.72,h=1.9
@@ -2232,7 +2238,7 @@ for(let p of GP.ponds)for(let i=1;i<p.length;i++)furniture.push([...p[i-1],...p[
 </script><script>CITY.loaded(46)
 const tight=[];
 {
- let kinds=[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]]
+ let stretches=[]
  R.forEach(([n,w,p],id)=>{if(w>=10||w<7||n==='Beach Road')return
   each(p,(x,z,l,r)=>{let dx=sin(r),dz=cos(r)
    for(let side of [-1,1])for(let t=-l/2+1.2;t<l/2-1.2;t+=2.4){
@@ -2242,14 +2248,13 @@ const tight=[];
     let own=null;if([0,1.2,-1.2].some(k=>houseAt(X+k*dx-nx*.4,Z+k*dz-nz*.4)||houseAt(X+k*dx+nx*.5,Z+k*dz+nz*.5)))continue
     for(let d=1;d<13&&!own;d+=1.5)own=houseAt(X-nx*d,Z-nz*d)
     if(!own||own.o[1]<40)continue
-    let k=hash(own.b[0],own.b[1]),slot=Math.floor(k*4.999),[h,type]=kinds[slot]
+    let k=hash(own.b[0],own.b[1])
     if(hash(Math.floor((t+l)/7.2)+k*50,side)<.17)continue // driveways and gates
-    let g=Math.min(gnd(X-1.2*dx,Z-1.2*dz),gnd(X+1.2*dx,Z+1.2*dz)),hi=Math.max(gnd(X-1.2*dx,Z-1.2*dz),gnd(X+1.2*dx,Z+1.2*dz)),s=store('trim',X,Z),paint=C3(COTTAGE[Math.floor(k*97)%COTTAGE.length]).multiplyScalar(.88)
-    if(type===17){block(s,X,Z,g-.3,hi-g+.75,2.41,.2,nx,nz,paint,8,k);panel(store('rail',X,Z),X,Z,hi+.45,hi+1.6,2.4,nx,nz,C3(0x26302f),NOWIN,[17,k,0,0],1.15);if(Math.round(t/2.4)%2)block(s,X,Z,g,hi-g+1.72,.3,.3,nx,nz,paint,8,k)}
-    else if(type===18)block(s,X,Z,g-.2,hi-g+h+.2,2.42,.7,nx,nz,C3(0x4a6130),18,k)
-    else{block(s,X,Z,g-.3,hi-g+h+.3,2.41,.2,nx,nz,paint,8,k);block(s,X,Z,hi+h,.07,2.42,.3,nx,nz,C3(0xe9e3d6),13)
-     if(hash(X,Z)<.2)yardPlants.push([X-nx*.5,Z-nz*.5,1.5+hash(Z,X),hash(X+Z)])}
-    furniture.push([X-1.2*dx,Z-1.2*dz,X+1.2*dx,Z+1.2*dz,.12,false])}})})
+    if(hash(X,Z)<.12)yardPlants.push([X-nx*.7,Z-nz*.7,1.5+hash(Z,X),hash(X+Z)])
+    stretches.push([X,Z,r,side,k])}})})
+ let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
+ for(let w of step.value.runs)CITY.drawWall(w)
+ let open=CITY.gateways(step.value.gates,step.value.runs);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
 }
 </script><script>CITY.loaded(47)
 for(let {kind,p,n,c,a,b,t,i} of cells.values()){
@@ -2394,7 +2399,7 @@ R.forEach(([n,w,p],id)=>{
 // mesh whose vertices carry their own finish, so a street full of cars takes a few draw calls.
 // finish: paint share, roughness, metalness, and what the shader does with it
 const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],pane:[0,.04,0,0],
- head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7]}
+ head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7]}
 const FLEET={
  // small hatch, the most common car in town
  hatch:{side:[[.17,.74],[.3,.795],[.48,.825],[.66,.838],[.78,.832],[.94,.802]],nose:[[.17,-1.85],[.3,-1.94],[.45,-1.985],[.6,-1.975],[.72,-1.93],[.85,-1.84]],tail:[[.17,1.85],[.33,1.945],[.5,1.985],[.7,1.97],[.86,1.93],[.95,1.9]],
@@ -2432,12 +2437,14 @@ const FLEET={
   top:[-.36,.26],cab:.42,rail:[[-.4,1.42],[-.05,1.46],[.3,1.445]],roofW:.59,crown:.034,posts:[],spokes:0,flare:.016,bed:.52,
   lamp:[[.72,.68],[1.6,.71],[1.8,.82],[.74,.78]],grille:[[-.62,.67],[.62,.67],[.62,.775],[-.62,.775]],mouth:[[-1.42,0.3],[1.42,0.3],[1.26,0.45],[-1.26,0.45]],
   rear:[[3.3,.62],[4.2,.62],[4.2,.91],[3.3,.91]],plate:.5},
- // sixteen seat minibus taxi
- taxi:{side:[[.22,.8],[.36,.86],[.55,.888],[.85,.9],[1.05,.898],[1.22,.885]],nose:[[.22,-2.5],[.36,-2.59],[.52,-2.625],[.75,-2.6],[.95,-2.52],[1.1,-2.42]],tail:[[.22,2.5],[.36,2.58],[.55,2.6],[.9,2.59],[1.24,2.575]],
-  waist:[[-2.61,.9],[-2.45,.97],[-2.25,1.06],[-2,1.15],[-1.8,1.2],[2.7,1.2]],za:-2.28,zb:2.42,cf:.42,cr:.17,bow:[.12,.03],belt:1.2,cowl:-2.02,axles:[-1.82,1.3],wheel:.335,
-  top:[-1.3,2.44],rail:[[-1.4,1.98],[-1,2.055],[0,2.075],[1.6,2.07],[2.5,2.03]],roofW:.7,crown:.045,posts:[[-.72,-.72],[.42,.42],[1.5,1.5]],spokes:0,flare:.02,stripe:0xe8b400,
-  lamp:[[.76,.74],[1.5,.77],[1.78,.96],[.88,.88]],grille:[[-.7,.75],[.7,.75],[.74,.85],[-.74,.85]],mouth:[[-1.42,0.3],[1.42,0.3],[1.26,0.5],[-1.26,0.5]],
-  rear:[[3.3,.74],[4.16,.74],[4.16,1.13],[3.3,1.13]],plate:.62}}
+ // the minibus taxi: a Toyota HiAce Ses'fikile, 5.38 m long, 1.88 m wide and 2.285 m high on a 3.11 m wheelbase.
+ // Nose, bumpers and markings as on a new one photographed in Somerset West, Cape Town. marks is where the flag ribbons on the side start and their top edge. brow is the height of the plain panel over
+ // the glass, under the high roof: along the sides, over the windscreen and over the rear window.
+ taxi:{side:[[.22,.84],[.38,.895],[.58,.917],[.9,.92],[1.1,.916],[1.3,.9]],nose:[[.22,-2.56],[.34,-2.605],[.6,-2.61],[.8,-2.58],[1,-2.52],[1.14,-2.42]],tail:[[.24,2.6],[.4,2.65],[.7,2.655],[1,2.645],[1.32,2.62]],
+  waist:[[-2.6,1.02],[-2.45,1.1],[-2.25,1.2],[-2.05,1.26],[-1.88,1.28],[2.8,1.28]],za:-2.2,zb:2.46,cf:.36,cr:.17,bow:[.08,.03],belt:1.28,cowl:-2.12,axles:[-1.675,1.435],wheel:.34,
+  top:[-1.42,2.56],rail:[[-1.45,2.06],[-1.05,2.155],[-.5,2.2],[1.7,2.2],[2.56,2.14]],roofW:.765,crown:.052,brow:[.33,.2,.3],posts:[[-.72,-.72],[.42,.42],[1.45,1.45]],spokes:0,cap:true,marks:[.29,1.08],flare:.02,stripe:0xf0a80c,
+  lamp:[[1.02,.735],[1.97,.735],[1.97,1.0],[1.0,.96]],grille:[[-.8,.78],[.8,.78],[.95,.95],[-.95,.95]],mouth:[[-.8,.38],[.8,.38],[.84,.53],[-.84,.53]],
+  rear:[[3.3,.69],[4.1,.69],[4.08,1.26],[3.3,1.26]],plate:.93}}
 for(let d of Object.values(FLEET))d.half=[Math.max(...d.side.map(q=>q[1]))+d.flare,Math.max(d.bow[1]+Math.max(...d.tail.map(q=>q[1])),d.bow[0]-Math.min(...d.nose.map(q=>q[1])))]
 const standing=[],fleetMix=['hatch','hatch','hatch','city','city','sedan','sedan','suv','suv','suv','bakkie','bakkie','halfton','taxi']
 const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f21,0x8c1f22,0x28405e,0x5d6a5c,0xc9c1ad]
@@ -2451,7 +2458,7 @@ function parked(x,z,r,lot=false){
  // a car in a car park whose nose or tail would stick out into the traffic of the road beside it
  for(let f of [L,-L]){let [d,road]=roadAt(x+f*s,z+f*b);if(d<-.4&&Math.abs(sin(r-road.r))>.1)return}
  if(CITY.traffic?.crosses(x,z,r,W,L))return // in the way of the lanes near by
- let o={kind,x,z,r,lot,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o)
+ let o={kind,x,z,r,lot,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];e.car=o;furniture.push(e)})}
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.
 // They are matched by position, so they hold for any street table that follows the same map.
@@ -2990,7 +2997,7 @@ function poseCar(dt){
 function fleetCar(d,level){
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],EDGE=.045,lift=[.03,.012,.005][level],SEAL=0x0c0d0e,BLACK=0x15171a,WHITE=0xffffff
  let wide=through(d.side),front=through(d.nose),rear=through(d.tail),waist=through(d.waist),rail=through(d.rail)
- let {za,zb,cf,cr,belt,cowl,axles,wheel:R}=d,low=d.side[0][0],L=Math.max(...d.tail.map(q=>q[1])),W=Math.max(...d.side.map(q=>q[1])),arch=R+(d.clad?.055:.042)
+ let {za,zb,cf,cr,belt,cowl,axles,wheel:R,brow}=d,low=d.side[0][0],L=Math.max(...d.tail.map(q=>q[1])),W=Math.max(...d.side.map(q=>q[1])),arch=R+(d.clad?.055:.042)
  let crest=[front(d.waist[0][1]+.03)+EDGE,rear(waist(L))-EDGE],bend=(x,z,b,w)=>[x*(1-(z<0?.06:.045)*Math.abs(z/L)**3),z+b*(1-(x/w)**2)]
  // s runs from the middle of the nose (0) round the corner (1 to 2), along the side (2 to 3), round to the middle of the tail (5)
  let ring=(s,w,f,r,a,b,x0,x1,bow)=>{
@@ -3064,11 +3071,11 @@ function fleetCar(d,level){
   band('trim',SEAL,M,hole,a,-.001,.005,both);band('trim',SEAL,M,a,b,.005,-.003,both);fill('glass',0x0d1413,M,b,-.003,both,3)}
  let cuts=[[ends(0)[0],ends(1)[0]],...d.posts,[ends(0)[1],ends(1)[1]]]
  for(let i=1;i<cuts.length;i++){let [a,b]=[cuts[i-1],cuts[i]],last=i===cuts.length-1
-  pane(flank,[[a[0],0],[b[0],0],[b[1],H],[a[1],H]],[.022,last?.05:.03,.035,i===1?.045:.03],.03,true)
-  if(!last&&level){let at=t=>[b[0]+(b[1]-b[0])*t,.02+(H-.055)*t];k.ribbon('gloss',SEAL,span(0,1,n(6,3,1)).map(t=>({p:flank(...at(t)),n:normal(flank,...at(clamp(t,.05,.95)))})),.064,{lift:.004})}}
+  pane(flank,[[a[0],0],[b[0],0],[b[1],H],[a[1],H]],[.022,last?.05:brow&&i===1?.07:.03,brow?brow[0]:.035,i===1?.045:.03],brow?.06:.03,true)
+  if(!last&&level&&!(brow&&i===1)){let at=t=>[b[0]+(b[1]-b[0])*t,.02+(H-(brow?brow[0]-.02:0)-.055)*t];k.ribbon('gloss',SEAL,span(0,1,n(6,3,1)).map(t=>({p:flank(...at(t)),n:normal(flank,...at(clamp(t,.05,.95)))})),.064,{lift:.004})}}
  {let a=cabin(1,0)[0],b=cabin(1,1)[0],e=cabin(4,0)[0],f=cabin(4,1)[0]
-  pane(gable(false),[[-a,0],[a,0],[b,H],[-b,H]],[.025,.004,.022,.004],.05,false)
-  pane(gable(true),[[-e,0],[e,0],[f,H],[-f,H]],d.cab?[.06,.04,.05,.04]:d.deck?[.03,.012,.03,.012]:[.05,.02,.05,.02],.05,false)}
+  pane(gable(false),[[-a,0],[a,0],[b,H],[-b,H]],[.025,.004,brow?brow[1]:.022,.004],.05,false)
+  pane(gable(true),[[-e,0],[e,0],[f,H],[-f,H]],d.cab?[.06,.04,.05,.04]:d.deck?[.03,.012,.03,.012]:brow?[.05,.035,brow[2],.035]:[.05,.02,.05,.02],brow?.09:.05,false)}
  let roof=(h,t)=>{
   let a=Math.abs(h),x=a*roofW,q=c=>x<roofW-c?1:Math.sqrt(Math.max(0,1-((x-roofW+c)/c)**2)),A=z0+cz*(1-q(c0)),B=z1-cz*(1-q(cb)),z=A+(B-A)*t,w=ease(1-(z-z0)/.7),u=ease(1-(z1-z)/.5),[X,Z]=bend(h*roofW,z,-bowTop[0]*w+bowTop[1]*u,roofW)
   let e=v=>Math.sqrt(1-(1-clamp(v,0,1))**2),up=e((1-a)*roofW/.09)*e(Math.min(t,1-t)*(B-A)/.09);return [X,rail(z)+.032*up+d.crown*(1-a*a)*up,Z]}
@@ -3081,13 +3088,18 @@ function fleetCar(d,level){
  let sheet=(color,c,l,both)=>k.skin('trim',color,(a,b)=>{let q=mixed(mixed(c[0],c[1],a),mixed(c[3],c[2],a),b),u=q[0]/2+1e-6,f=normal(skin,u,q[1]);return skin(u,q[1]).map((v,j)=>v+f[j]*l)},span(0,1,n(26,14,6)),[0,.33,.67,1],{both})
  // a round thing lying on the shell
  let disc=(name,color,u,y,r,l,g)=>{let f=normal(skin,u,y),e=turned(f);k.solid(name,color,new T.CircleGeometry(r,g),...skin(u,y).map((v,j)=>v+f[j]*l),e.x,e.y,e.z,true)}
- patch('gloss',0x08090a,d.grille,.012,lift,false);sheet(0x0b0c0d,d.mouth,lift,false)
+ let ahead=brow?level?.02:.05:0,SILVER=0x8f9498,GREY=0x1d1f21
+ if(brow){ // black bumper round the corners and on to the wheel arch, a silver panel between the lamps
+  let end=sideAt(axles[0]-arch)+.01;sheet(GREY,[[-1.96,low-.012],[1.96,low-.012],[1.96,.72],[-1.96,.72]],lift+.006,false);sheet(GREY,[[1.94,low-.012],[end,low-.012],[end,.4],[1.94,.4]],lift+.002,true)
+  sheet(SILVER,[[-.84,.55],[.84,.55],[.98,.96],[-.98,.96]],lift+.012,false)
+  if(fine)for(let i=0;i<4;i++)patch('gloss',0x08090a,[[1.2,.36+i*.05],[1.42,.36+i*.05],[1.42,.38+i*.05],[1.2,.38+i*.05]],.004,lift+.009,true,1)}
+ patch('gloss',0x08090a,d.grille,.012,lift+ahead,false);sheet(0x0b0c0d,d.mouth,lift+ahead,false)
  if(fine){
   for(let [q,m] of [[d.grille,3],[d.mouth,4]])for(let i=1;i<m;i++){
    let shiny=d.chrome&&q===d.grille,A=mixed(q[0],q[3],i/m),B=mixed(q[1],q[2],i/m),bar=span(.04,.96,23).map(h=>{let c=mixed(A,B,h);return {p:skin(c[0]/2,c[1]),n:normal(skin,c[0]/2,c[1])}})
-   k.ribbon(shiny?'chrome':'trim',shiny?0xaab0b4:0x24272a,bar,.013,{both:false,lift:.011})}
+   k.ribbon(shiny?'chrome':'trim',shiny?0xaab0b4:brow&&q===d.grille?SILVER:0x24272a,bar,brow&&q===d.grille?.034:.013,{both:false,lift:.011+ahead})}
   if(d.chrome)band('chrome',0xc4c9cc,skin,outline(half(d.grille),-.008,.016,arc,14),outline(half(d.grille),0,.012,arc,14),.002,.012,false)}
- let badge=(y,tail)=>fine&&k.solid('chrome',0xc9cdd0,new T.CylinderGeometry(.034,.034,.012,20),0,y,wall(tail?5:0,y)[2]+(tail?.006:-.012),PI/2)
+ let badge=(y,tail)=>fine&&k.solid('chrome',0xc9cdd0,new T.CylinderGeometry(.034,.034,.012,20),0,y,wall(tail?5:0,y)[2]+(tail?.006:-.012-ahead),PI/2)
  badge((d.grille[0][1]+d.grille[2][1])/2)
  {let q=ccw(d.lamp),h=half(q);patch(level?'gloss':'head',level?0x14171a:0xd4dade,q,.012,lift,true)
   if(level){patch('head',0x7f888e,q.map(c=>mixed(c,centre(q),.1)),.01,lift+.003,true)
@@ -3098,28 +3110,47 @@ function fleetCar(d,level){
  {let q=ccw(d.rear);patch('tail',0x8d0d0b,q,.012,lift,true)
   if(level)patch('gloss',0xc9cfd1,[mixed(q[0],q[3],.42),mixed(q[1],q[2],.42),mixed(q[1],q[2],.62),mixed(q[0],q[3],.62)].map(p=>mixed(p,centre(q),.16)),.006,lift+.003,true)
   if(fine)band('gloss',0x120404,skin,outline(half(q),-.004,.014,arc,edge),outline(half(q),.006,.008,arc,edge),.001,.009,true)}
- let plate=(y,tail)=>{let o=tail?1:-1,z=wall(tail?5:0,y)[2]+o*.012;if(!level)return k.solid('trim',0xd9d8cc,new T.BoxGeometry(.46,.1,.03),0,y,z)
+ let plate=(y,tail)=>{let o=tail?1:-1,z=wall(tail?5:0,y)[2]+o*(tail?.012:.012+ahead);if(!level)return k.solid('trim',0xd9d8cc,new T.BoxGeometry(.46,.1,.03),0,y,z+(tail?0:-lift-ahead))
   k.solid('trim',SEAL,slab(.5,.125,.014,.005),0,y,z);k.solid('plate',WHITE,new T.PlaneGeometry(.47,.1),0,y,z+o*.0085,0,tail?0:PI)}
- plate(d.plate,true);plate((d.mouth[0][1]+d.mouth[2][1])/2+.02,false);badge(Math.min(belt-.09,d.plate+.2),true)
- if(level){sheet(BLACK,[[-1.8,low-.012],[1.8,low-.012],[1.75,low+.05],[-1.75,low+.05]],lift+.008,false);sheet(BLACK,[[3.6,low-.012],[4.998,low-.012],[4.998,low+.14],[3.75,low+.14]],lift+.004,true)}
+ plate(d.plate,true);plate((d.mouth[0][1]+d.mouth[2][1])/2+.02,false);badge(brow?1.14:Math.min(belt-.09,d.plate+.2),true)
+ if(brow){sheet(GREY,[[3.02,low-.012],[5,low-.012],[5,.5],[3.1,.5]],.03,true);if(level)k.solid('trim',GREY,slab(.62,.035,.03,.01),0,1.035,wall(5,1.035)[2]+.01)}
+ else if(level){sheet(BLACK,[[-1.8,low-.012],[1.8,low-.012],[1.75,low+.05],[-1.75,low+.05]],lift+.008,false);sheet(BLACK,[[3.6,low-.012],[4.998,low-.012],[4.998,low+.14],[3.75,low+.14]],lift+.004,true)}
  // --- shut lines, handles, mirrors, wipers
  let on=(z,y)=>({p:wall(sideAt(z),y),n:normal(wall,sideAt(z),y)}),line=(a,b,w,m=12)=>seam(span(0,1,m).map(t=>on(...mixed(a,b,t))),w)
  let sill=low+.1,van=d.posts.length>2,doors=[cowl+.2,...d.posts.slice(0,van?2:1).map(p=>p[0]),d.cab?d.cab-.1:axles[1]-arch*(van?1.1:.55)]
+ if(brow){
+  // front doors on both sides, over the wheel; the sliding door and its rail on the left only
+  let mark=(a,b,w,left,m=16)=>k.ribbon('trim',SEAL,span(0,1,m).map(t=>{let o=on(...mixed(a,b,t));return left?{p:[-o.p[0],o.p[1],o.p[2]],n:[-o.n[0],o.n[1],o.n[2]]}:o}),w,{both:!left,lift:.0045}),[f,b]=[-2.18,-.72],e=.42
+  if(fine){mark([f,.4],[f,1.19],.007);mark([f,.4],[axles[0]-arch,.4],.007);mark([b,sill],[b,belt-.03],.007);mark([axles[0]+arch+.02,sill],[b,sill],.007);mark([e,sill],[e,belt-.03],.007,true);mark([b,sill],[e,sill],.007,true);mark([e+.02,1.09],[2.36,1.09],.014,true,24)}
+  if(level)for(let [z,left] of [[b-.16,false],[b+.16,true]]){let q=on(z,1.075).p;k.solid('trim',BLACK,slab(.03,.035,.17,.012),left?-q[0]-.012:q[0]+.012,q[1],z,0,0,0,!left)}
+ }else{
  for(let z of doors)line([z,Math.abs(z-axles[1])<arch+.02?R+Math.sqrt((arch+.02)**2-(z-axles[1])**2):sill],[z,belt-.03])
  line([doors[0],sill],[Math.min(doors.at(-1),axles[1]-arch-.02),sill])
- if(level)for(let z of doors.slice(1))k.solid(d.chrome?'chrome':'paint',WHITE,slab(.028,.026,.17,.01),wall(sideAt(z-.17),belt-.105)[0]+.014,belt-.105,z-.17,0,0,0,true)
+ if(level)for(let z of doors.slice(1))k.solid(d.chrome?'chrome':'paint',WHITE,slab(.028,.026,.17,.01),wall(sideAt(z-.17),belt-.105)[0]+.014,belt-.105,z-.17,0,0,0,true)}
  {let z=cowl+.32,tall=d.stripe||d.cab,plain=d.stripe||d.cab&&!d.chrome,x=wide(belt)-.02,y=belt+(tall?.125:.095)
   if(level){k.solid('trim',SEAL,slab(.12,.03,.05,.012),x,belt+.02,z,0,0,.3,true);k.solid(plain?'trim':'paint',plain?BLACK:WHITE,slab(.2,tall?.2:.14,.1,.04),x+.13,y,z,0,-.15,0,true);k.solid('chrome',0x9aa4aa,slab(.165,tall?.165:.1,.006,.003),x+.135,y,z+.052,0,-.15,0,true)}
-  else k.solid('paint',WHITE,new T.BoxGeometry(.2,.15,.1),x+.12,y,z,0,0,0,true)}
+  else k.solid(plain?'trim':'paint',plain?BLACK:WHITE,new T.BoxGeometry(.2,.15,.1),x+.12,y,z,0,0,0,true)}
  if(fine){
   let wipe=(M,a,b)=>k.rod('trim',SEAL,span(0,1,5).map(t=>{let q=mixed(a,b,t),f=normal(M,...q);return M(...q).map((v,j)=>v+f[j]*.014)}),.006,false,5)
   wipe(gable(false),[.52,.02],[-.04,.07]);wipe(gable(false),[-.08,.02],[-.56,.07]);if(!tight)wipe(gable(true),[-.02,.075],[.3,.1])
   if(tight||d.stripe)k.solid('trim',SEAL,new T.CylinderGeometry(.003,.004,.5,5),-.45,rail(z0+.2)+.27,z0+.2,.3);else k.solid('trim',SEAL,slab(.03,.045,.13,.012),0,rail(z1-.3)+d.crown+.045,z1-.3,-.1)}
  if(level&&!tight&&!d.stripe){k.solid('paint',WHITE,slab(2*roofW-.16,.026,.17,.012),0,rail(z1)+.026,z1+.045,.1);k.solid('tail',0x8d0d0b,slab(.3,.014,.012,.004),0,rail(z1)+.012,z1+.128,.1)}
- if(!tight)seam(span(4.02,5,8).map(s=>({p:wall(s,d.plate-.1),n:[0,0,1]})))
+ if(!tight&&!brow)seam(span(4.02,5,8).map(s=>({p:wall(s,d.plate-.1),n:[0,0,1]})))
  if(d.clad&&level)k.skin('trim',BLACK,(s,q)=>{let i=clamp(Math.floor(q),0,2),P=[[-.01,.17],[.014,.155],[.014,.02],[-.02,.002]],p=mixed(P[i],P[i+1],q-i);return wall(s,low+p[1],p[0])},span(sideAt(axles[0]+arch+.04),sideAt(axles[1]-arch-.04),n(10,4,1)),[0,1,2,3])
  if(d.bars&&level)k.rod('alloy',0x9da2a6,span(0,1,8).map(t=>{let p=roof(.86,.08+.84*t);return [p[0],p[1]+.045*ease(Math.min(t,1-t)*6)+.004,p[2]]}),.014,true,n(6,4,4))
- if(d.stripe){let a=sideAt(axles[0]+arch+.12);for(let [y,h,c] of [[belt-.2,.1,d.stripe],[belt-.285,.035,0x1d7a45],[belt-.33,.035,0xb3261e]])k.skin('gloss',c,(s,t)=>wall(s,y+h*t,lift*.8),span(a,2.985,n(24,8,2)),[0,1])}
+ if(d.stripe){
+  k.skin('trim',d.stripe,(s,t)=>wall(s,1.13+.06*t,lift*.8),span(sideAt(-2.17),3.2,n(24,8,2)),[0,1]);k.skin('trim',d.stripe,(s,t)=>wall(s,.555+.06*t,lift*.8),span(4.06,5,n(8,4,1)),[0,1])
+  {let p=gable(true)(0,H-brow[2]*.42);if(level)k.solid('tail',0x8d0d0b,slab(.26,.045,.03,.012),0,p[1],p[2]+.008,-.1)}
+  // a piece of the sheet of markings, middle at a, b and w by h metres. Side 1 and -1 are the right and left of the van, 0 the back
+  let sticker=(side,a,b,w,h,[X,Y,U,V],m)=>{
+   let p=[],q=[],t=[],index=[]
+   for(let i=0;i<=m;i++)for(let j of [0,1]){
+    let c=i/m-.5,y=b+(j-.5)*h,x=a+c*w,z=a-side*c*w,s=side?sideAt(z):5-Math.abs(x)/(wide(y)-cr),up=b>belt,o=up?flank(z,y-belt):wall(s,y),f=up?normal(flank,z,y-belt):normal(wall,s,y),g=side||Math.sign(x)||1
+    p.push(o.map((v,i)=>(v+f[i]*lift*.7)*(i?1:g)));q.push([f[0]*g,f[1],f[2]]);t.push([(X+U*i/m)/512,1-(Y+V*(1-j))/1280])
+    if(i&&j){let l=p.length-1;index.push(l,l-1,l-2,l-1,l-3,l-2)}}
+   k.twice('decal',WHITE,p,q,index,false,t)}
+  if(level){sticker(0,0,1.15,1.3,.2,MARKINGS.braid,n(16,8,1));for(let e of [-1,1]){let [x,y,w,h]=MARKINGS.side;sticker(e,-.94,.945,2.46,.27,e>0?[x,y,w,h]:[x+w,y,-w,h],n(28,14,1))}}
+  if(fine){for(let e of [-1,1])sticker(e,-.66,2.0,.44,.15,MARKINGS.exit,3);sticker(0,.55,.785,.17,.17,MARKINGS.hundred,2);sticker(0,.55,.95,.17,.05,MARKINGS.sesfikile,2);sticker(0,-.56,.95,.17,.044,MARKINGS.hiace,2)}}
  if(fine)k.rod('chrome',0x85827e,[[-.52,low+.02,L-.4],[-.52,low+.015,L-.1],[-.52,low+.005,L-.005]],.028)
  if(level&&(d.cab||d.stripe))for(let c of axles)k.solid('trim',SEAL,slab(.2,.2,.014,.005),W-.14,low-.03,c+arch+.03,-.1,0,0,true)
  // --- open load bed
@@ -3135,15 +3166,22 @@ function fleetCar(d,level){
  if(d.step&&level)k.solid('trim',BLACK,slab(.14,.045,axles[1]-axles[0]-2*arch-.3,.018),W-.05,low-.02,(axles[0]+axles[1])/2,0,0,0,true)
  // --- seats, dash and steering wheel, seen through the glass
  if(fine){
-  let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe?1.25:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.86]:[Z]):d.stripe?[Z,Z+.9,Z+1.7,Z+2.5]:[Z,Z+.82]
+  let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.86]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
   k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('cloth',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('cloth',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
-  for(let z of rows){k.solid('cloth',0x24262a,slab(.48,.16,.5,.06),X,sit,z,0,0,0,true);k.solid('cloth',0x24262a,slab(.46,.58,.13,.055),X,sit+.31,z+.28,.2,0,0,true);k.solid('cloth',0x1b1c1f,slab(.25,.15,.08,.035),X,sit+.67,z+.36,.15,0,0,true)}
-  k.solid('trim',SEAL,new T.TorusGeometry(.18,.014,6,20),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.3,.06,.03,.012),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.2,.05,.012,.006),0,belt+H*.82,z0+.03,.3)
+  let bench=(x,z,w,both)=>{let pad=both?slab:(w,h,l)=>new T.BoxGeometry(w,h,l);k.solid('cloth',0x24262a,pad(w,.16,.5,.06),x,sit,z,0,0,0,both);k.solid('cloth',0x24262a,pad(w-.02,.58,.13,.055),x,sit+.31,z+.28,.2,0,0,both);k.solid('cloth',0x1b1c1f,pad(.25,.15,.08,.035),x,sit+.67,z+.36,.15,0,0,both)}
+  let back=d.stripe?rows.splice(1):[],places=back.flatMap((z,i)=>(i<back.length-1?[-.53,0,.53].map(x=>[x,z,.48]):[-.57,-.19,.19,.57].map(x=>[x,z,.37]))) // a minibus has rows of three and a last one of four, of plain boxes
+  for(let z of rows)bench(X,z,.48,true);for(let [x,z,w] of places)bench(x,z,w,false)
+  k.solid('trim',SEAL,new T.TorusGeometry(.18,.014,6,20),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.3,.06,.03,.012),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.2,.05,.012,.006),0,belt+H*(brow?.66:.82),brow?-1.5:z0+.03,.3)
   if(d.deck)k.solid('cloth',0x131416,new T.BoxGeometry(2*W-.4,.02,.4),0,belt+.01,d.deck-.25)
   // somebody at the wheel, shown only while the car is driving
   let ball=(name,x,y,z,a,b,c)=>{let g=new T.SphereGeometry(1,12,9);g.scale(a,b,c);g.computeVertexNormals();k.solid(name,WHITE,g,x,y,z)},limb=(name,a,b,r)=>k.rod(name,WHITE,[a,b],r,false,7)
-  ball('shirt',X,sit+.34,Z+.13,.18,.27,.12);ball('shirt',X,sit+.52,Z+.16,.2,.085,.1);ball('skin',X,sit+.735,Z+.13,.073,.105,.09);ball('hair',X,sit+.768,Z+.152,.08,.085,.088);limb('skin',[X,sit+.55,Z+.16],[X,sit+.68,Z+.14],.045)
-  for(let s of [-1,1]){limb('shirt',[X+s*.18,sit+.5,Z+.14],[X+s*.22,sit+.32,Z-.04],.045);limb('skin',[X+s*.22,sit+.32,Z-.04],[X+s*.15,belt+.05,cowl+.72],.034)}}
+  let at_=d.stripe?'/12':'',shirt_='shirt'+at_,skin_='skin'+at_,hair_='hair'+at_
+  ball(shirt_,X,sit+.34,Z+.13,.18,.27,.12);ball(shirt_,X,sit+.52,Z+.16,.2,.085,.1);ball(skin_,X,sit+.735,Z+.13,.073,.105,.09);ball(hair_,X,sit+.768,Z+.152,.08,.085,.088);limb(skin_,[X,sit+.55,Z+.16],[X,sit+.68,Z+.14],.045)
+  for(let s of [-1,1]){limb(shirt_,[X+s*.18,sit+.5,Z+.14],[X+s*.22,sit+.32,Z-.04],.045);limb(skin_,[X+s*.22,sit+.32,Z-.04],[X+s*.15,belt+.05,cowl+.72],.034)}
+  // passengers of a minibus, in the order in which the seats fill up
+  if(places.length)[[-X,Z],...[3,8,10,0,5,12,7,2,9,6].map(i=>places[i])].forEach(([x,z],i)=>{
+   let some=(name,y,dz,a,b,c)=>{let g=new T.SphereGeometry(1,8,6);g.scale(a,b,c);g.computeVertexNormals();k.solid(name+'/'+(i+1),WHITE,g,x,sit+y,z+dz)}
+   some('shirt',.33,.13,.17,.29,.12);some('shirt',.51,.16,.19,.085,.1);some('skin',.63,.15,.045,.08,.045);some('skin',.735,.13,.073,.105,.09);some('hair',.768,.152,.08,.085,.088);some('hair',.12,-.1,.17,.075,.27)})} // the last is their lap, in dark trousers
  // --- wheels, whose vertices remember their hub so that the shader can roll them
  let size=()=>Object.fromEntries(Object.entries(k.bins).map(([name,b])=>[name,b.p.length/3]))
  for(let c of axles)for(let s of [-1,1]){
@@ -3153,7 +3191,8 @@ function fleetCar(d,level){
   else{
    rim('alloy',0xa9adb1,[[r-.012,-.03],[r-.016,.07],[r+.002,.088],[r+.012,.09]]);rim('trim',0x0d0e0f,[[0,-.01],[r,-.01]]);rim('alloy',0x8f9397,[[r*.24,.07],[r*.2,.084],[0,.086]]);if(fine)rim('alloy',0x6d6a67,[[.05,.012],[R*.44,.012],[R*.45,0]])
    for(let i=0;i<d.spokes;i++)for(let j of d.spokes===5&&fine?[-.13,.13]:[0]){let b=i/d.spokes*2*PI+j,m=r*.52;k.solid('alloy',0xb7bbbf,new T.BoxGeometry(.024,r*.98,j?.032:d.spokes>6?.026:.055),x+s*.066,R+m*cos(b),c+m*sin(b),b)}
-   if(!d.spokes){rim('alloy',0x9b9fa2,[[r*.86,.055],[r*.6,.062],[r*.42,.07],[r*.26,.075],[0,.078]]);if(fine)for(let i=0;i<8;i++)k.solid('trim',0x0d0e0f,new T.CircleGeometry(.021,10),x+s*.0635,R+r*.64*cos(i*PI/4),c+r*.64*sin(i*PI/4),0,s*PI/2)}}
+   if(d.cap){rim('alloy',0xc3c7ca,[[r*.97,.07],[r*.9,.082],[r*.5,.09],[r*.3,.1],[0,.104]]);if(fine)for(let i=0;i<8;i++)k.solid('trim',0x26292b,new T.CircleGeometry(1,8).scale(.03,.027,1).rotateZ(-s*i*PI/4),x+s*.0905,R+r*.74*cos(i*PI/4),c+r*.74*sin(i*PI/4),0,s*PI/2)}
+   else if(!d.spokes){rim('alloy',0x9b9fa2,[[r*.86,.055],[r*.6,.062],[r*.42,.07],[r*.26,.075],[0,.078]]);if(fine)for(let i=0;i<8;i++)k.solid('trim',0x0d0e0f,new T.CircleGeometry(.021,10),x+s*.0635,R+r*.64*cos(i*PI/4),c+r*.64*sin(i*PI/4),0,s*PI/2)}}
   for(let [name,b] of Object.entries(k.bins)){b.hub??=[];for(let i=was[name]||0;i<b.p.length/3;i++)b.hub[i]=c}}
  return {bins:k.bins,R,L,W}}
 // every finish of a car goes into one mesh, except the clear glass of the nearest level
@@ -3161,14 +3200,35 @@ function fleetMesh(bins,level,clear){
  let p=[],n=[],c=[],t=[],look=[],hub=[],index=[]
  for(let [name,b] of Object.entries(bins)){
   if(clear!==(name==='glass'||name==='lens'))continue
-  let base=p.length/3,f=clear?[0,0,0,0]:[...FINISH[name]];if(name==='paint'&&level<2)f[1]=.2
+  let base=p.length/3,[finish,seat]=name.split('/'),f=clear?[0,0,0,0]:[...FINISH[finish]];if(seat)f[3]+=.03*seat;if((name==='paint'||name==='decal')&&level<2)f[1]=.2
   for(let i=0;i<b.p.length;i++){p.push(b.p[i]);n.push(b.n[i]);c.push(b.c[i])}
   for(let i=0;i<b.p.length/3;i++){look.push(...f);t.push(b.t[i*2],b.t[i*2+1]);hub.push(b.hub?.[i]??99)}
   for(let i of b.i)index.push(base+i)}
  let g=new T.BufferGeometry();for(let [k,v,s] of [['position',p,3],['normal',n,3],['color',c,3],['uv',t,2],['look',look,4],['hub',hub,1]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
  g.setIndex(index);return g}
-const plates9=picture(512,904,g=>['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)}))
-// run holds how far the wheels have rolled, brake light, headlight and driver (0 for an empty car)
+// Number plates, eight rows of 113, and under them the markings of the minibus taxis.
+const MARKINGS={braid:[0,908,512,80],hundred:[4,1000,120,120],side:[0,1130,512,56],exit:[0,1192,170,58],hiace:[336,1000,170,44],sesfikile:[336,1060,170,50]}
+function drawMarkings(g){
+ g.fillStyle='#f0f0ec';g.fillRect(0,904,512,376)
+ { // ribbons in the colours of the flag, plaited, thinner towards both ends
+  let [X,Y,U,V]=MARKINGS.braid,colours=['#0b7a45','#d3202c','#1f3a9f','#e9a010']
+  let strand=(c,k,from,to)=>{g.fillStyle=c;for(let side of [0,1])for(let i=from;i<to;i++){let at=i=>{let t=i/64,a=1-Math.abs(2*t-1),h=V*(.2+.2*Math.min(1,a*1.6)),q=.8+5.4*Math.min(1,a*2.4);return [X+6+t*(U-12),Y+V/2+h*sin(t*PI*4.5+k*PI/2),q]},[x,y,q]=at(i),[u,v,w]=at(i+1.15)
+    g.fillStyle=side?c:'#f0f0ec';let e=side?0:1.6;g.beginPath();g.moveTo(x,y-q-e);g.lineTo(u,v-w-e);g.lineTo(u,v+w+e);g.lineTo(x,y+q+e);g.fill()}}
+  for(let i=0;i<64;i+=4)colours.map((c,k)=>[c,k,cos(i/64*PI*4.5+k*PI/2)]).sort((a,b)=>a[2]-b[2]).forEach(([c,k])=>strand(c,k,i,i+4))}
+ {let [x,y,w]=MARKINGS.hundred,m=w/2;for(let [r,c] of [[58,'#d3202c'],[45,'#f3b50f']]){g.fillStyle=c;g.beginPath();g.arc(x+m,y+m,r,0,2*PI);g.fill()}g.fillStyle='#17181a';g.textAlign='center';g.font='bold 46px Arial';g.fillText('100',x+m,y+m+17,80)}
+ { // along the side the ribbons run forward and open out into the flag, which has its pole at the front
+  let [X,Y,U,V]=MARKINGS.side,m=Y+V/2,F=432,mix=(a,b,t)=>a+(b-a)*t
+  let way=[['#152c92',16,8],['#04653a',0,8.2],['#b9141f',-16,8],['#e09408',8.2,1.3]].map(([c,lane,wide],k)=>[c,i=>{let t=i/64,o=ease((t-.5)/.25),h=9+7*Math.min(1,t*3);return [t*F,m-6*(1-o)+mix(h*sin(t*15+k*1.7),lane,o),mix(.7+2.6*Math.min(1,t*4),wide,o)]}])
+  for(let i=0;i<64;i+=2)for(let [c,at] of [...way].sort((a,b)=>i>40?0:cos(i/64*15+way.indexOf(a)*1.7)-cos(i/64*15+way.indexOf(b)*1.7)))for(let side of at(i)[2]>6?[1]:[0,1])for(let j of [i,i+1]){
+   let [x,y,q]=at(j),[u,v,w]=at(j+1.6),e=side?0:1.3;g.fillStyle=side?c:'#f0f0ec';g.beginPath();g.moveTo(x,y-q-e);g.lineTo(u,v-w-e);g.lineTo(u,v+w+e);g.lineTo(x,y+q+e);g.fill()}
+  g.fillStyle='#f0f0ec';g.fillRect(F,Y,U-F,V);g.save();g.translate(U,m-24);g.scale(-.8,.8);g.beginPath();g.rect(0,0,97,60);g.clip()
+  g.fillStyle='#b9141f';g.fillRect(0,0,97,30);g.fillStyle='#152c92';g.fillRect(0,30,97,30)
+  for(let [c,q] of [['#ffffff',26],['#04653a',18]]){g.strokeStyle=c;g.lineWidth=q;g.beginPath();g.moveTo(0,0);g.lineTo(38,30);g.lineTo(97,30);g.moveTo(0,60);g.lineTo(38,30);g.stroke()}
+  for(let [c,q] of [['#ffb81c',21],['#000000',16]]){g.fillStyle=c;g.beginPath();g.moveTo(0,30-q);g.lineTo(q*1.3,30);g.lineTo(0,30+q);g.fill()}g.restore()}
+ {let [x,y,w,h]=MARKINGS.exit;g.fillStyle='#17181a';g.fillRect(x,y,w,h);g.fillStyle='#ffffff';g.textAlign='center';g.font='bold 23px Arial';g.fillText('NOODUITGANG',x+w/2,y+25,w-10);g.fillText('EMERGENCY EXIT',x+w/2,y+50,w-10)}
+ g.fillStyle='#4a4d50';g.textAlign='center';for(let [t,k,f] of [['HIACE','hiace','bold 40px Arial'],["Ses'fikile",'sesfikile','38px Arial']]){let [x,y,w,h]=MARKINGS[k];g.font=f;g.fillText(t,x+w/2,y+h*.8,w)}}
+const plates9=picture(512,1280,g=>{drawMarkings(g);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
+// run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js)
 const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
 `
@@ -3180,16 +3240,19 @@ function fleetPaint(m,wheel){
 #ifdef USE_INSTANCING_COLOR
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
- vLook=look;vRun=run;vTag=vec2(uv.x,(uv.y+7.-floor(tag))/8.);vFade=1.-fract(tag)/.99;
- if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),run.w*run.w);else if(look.w>4.5)vColor=.06+.5*fract(run.w*vec3(7.3,11.1,17.9));`)
+ vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:vec2(uv.x,.29375+.70625*(uv.y+7.-floor(tag))/8.);vFade=1.-fract(tag)/.99;
+ if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
+  float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
+  t=seat>11.5?(id<.55?.05:.35):t<.4?.05:t<.75?.35:.9;
+  if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.)rollBy(objectNormal,run.x);')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,run.x);transformed+=vec3(0.,wheel,hub);}
- if(look.w>4.5&&run.w==0.)transformed=vec3(0.,.5,0.);`)
+ if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}`)
   s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
  if(vFade<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFade)discard; // comes and goes grain by grain
- bool inner=!gl_FrontFacing&&vLook.x>.5;if(inner)diffuseColor.rgb=vec3(.009);if(vLook.w>2.5&&vLook.w<3.5)diffuseColor.rgb=texture2D(plates,vTag).rgb;`)
+ bool inner=!gl_FrontFacing&&vLook.x>.5;if(inner)diffuseColor.rgb=vec3(.009);if(vLook.w>2.5&&vLook.w<4.5)diffuseColor.rgb=texture2D(plates,vTag).rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=inner?.95:vLook.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vLook.z;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=inner?0.:vLook.x;\n#endif')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -3762,7 +3825,7 @@ function parkourSound(h,metres,dy,running,pace){
 // at: the joint that was hit. Someone sitting or lying is shoved and rolled along the ground from the pose
 // they are in, hardest where they were struck; someone standing is thrown.
 function fling(h,dx,dz,at,soundKind='car'){
- let k=hypot(dx,dz),spin=(rand()<.5?-1:1)*Math.min(7,k*.26),low=h.rest||h.rag
+ let k=hypot(dx,dz),spin=(rand()<.5?-1:1)*Math.min(7,k*.26),low=h.rest||h.rag||h.tossed
  let mid=h.q[0].y;if(low&&!at)at=h.q[1]
  let vel=h.q.map((p,i)=>{
  if(low){let near=Math.exp(-((p.distanceTo(at)/.5)**2)),gain=.38+.42*near+.08*rand();return new V(dx*gain+dx*(p.y-mid)*.6,Math.min(4.5,k*(.07+.13*near)+.3*rand()),dz*gain+dz*(p.y-mid)*.6)}
@@ -3770,6 +3833,64 @@ function fling(h,dx,dz,at,soundKind='car'){
  let speedY=.22*k+Math.min(1.7,k*.19)+spin*(p.x-h.x)
  return new V(dx*gain+(p.y-1)*spin,Math.min(13,speedY),dz*gain+(rand()-.5)*.18*k)})
  impactSound(soundKind,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
+// ---- a limp body is solid: limbs lie on the trunk and on each other, and knees and hips only bend as far as they go
+// Every part is a capsule between two joints. How thick it is comes from the mesh of that person.
+const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[4,5],[6,7],[7,8]] // spine, two flanks, head, arms, legs
+const RAG_SPAN=[[0,1],[0,.95],[0,.95],[.9,1.5],[.45,1],[0,1.35],[.45,1],[0,1.35],[.5,1],[0,1],[.5,1],[0,1]] // the stretch that counts: not the armpit, but the hand as well
+const RAG_MASS=[.3,.3,.45,.35,1,1,.35,1,1,.4,1,1,.4,1,1]
+const RAG_PAIRS=[[4,0],[6,0],[4,1],[6,2],[4,2],[6,1],[5,0],[5,1],[5,2],[7,0],[7,1],[7,2],[5,3],[7,3],[5,7],[5,6],[7,4],[5,8],[5,9],[5,10],[5,11],[7,8],[7,9],[7,10],[7,11],[8,10],[8,0],[10,0],[9,11],[9,10],[11,8],[9,0],[9,1],[9,2],[11,0],[11,1],[11,2],[9,3],[11,3]]
+const GIRTH=[.1,.085,.085,.1,.045,.038,.045,.038,.07,.05,.07,.05]
+function girthOf(body){ // for each part, how far most of its skin is from the line between its joints
+ if(!body)return GIRTH;if(body.girth)return body.girth
+ let g=body.lods?.[0]?.geometry.attributes,far=GIRTH.map(()=>[]),own={3:4,4:5,6:6,7:7,9:8,10:9,12:10,13:11},p=new V(),d=new V()
+ if(g?.boneAt)for(let v=0;v<g.position.count;v+=3){
+  let i=own[g.boneAt.getX(v)];if(i===undefined||g.boneBy.getX(v)<.6)continue
+  let [a,b]=RAG_PARTS[i];d.subVectors(body.q[b],body.q[a]);p.fromBufferAttribute(g.position,v).sub(body.q[a]);let t=p.dot(d)/d.lengthSq();if(t>.15&&t<.9)far[i].push(p.addScaledVector(d,-t).length())}
+ return body.girth=GIRTH.map((r,i)=>{let l=far[i].sort((x,y)=>x-y);return l.length<9?r:clamp(l[Math.floor(l.length*.6)],r*.8,r*1.7)})}
+const rA=new V(),rB=new V(),rU=new V(),rW=new V(),rD=new V(),rX=new V(),rY=new V(),rZ=new V(),rN=new V(),near9=[0,0]
+// where two parts come closest: how far along each
+function closestParts(q,i,j){
+ let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],[s0,s1]=RAG_SPAN[i],[t0,t1]=RAG_SPAN[j]
+ rU.subVectors(q[b],q[a]);rW.subVectors(q[d],q[c]);rD.subVectors(q[a],q[c])
+ let A=rU.lengthSq()||1e-6,E=rW.lengthSq()||1e-6,B=rU.dot(rW),C=rU.dot(rD),F=rW.dot(rD),den=A*E-B*B
+ let s=den>1e-7?clamp((B*F-C*E)/den,s0,s1):(s0+s1)/2,t=clamp((B*s+F)/E,t0,t1);s=clamp((B*t-C)/A,s0,s1)
+ near9[0]=s;near9[1]=t;return rD.addScaledVector(rU,s).addScaledVector(rW,-t).length()}
+// All of this happens inside one body, so it may not set that body moving or spinning: what it adds up to is taken off again
+const ragWas=Array.from({length:15},()=>new V()),ragMid=new V(),ragTurn=new V(),ragI=new T.Matrix3()
+function solidRag(h,dt,first){
+ let {q}=h;for(let i=0;i<15;i++)ragWas[i].copy(q[i])
+ pushApart(h,dt,first)
+ ragMid.set(0,0,0);rN.set(0,0,0);for(let i=0;i<15;i++){ragMid.add(ragWas[i]);rN.add(q[i]).sub(ragWas[i])}
+ if(rN.lengthSq()<1e-14&&q.every((p,i)=>p.equals(ragWas[i])))return
+ ragMid.multiplyScalar(1/15);rN.multiplyScalar(1/15);ragTurn.set(0,0,0)
+ let xx=1e-6,yy=1e-6,zz=1e-6,xy=0,xz=0,yz=0
+ for(let i=0;i<15;i++){q[i].sub(rN);let {x,y,z}=rA.subVectors(ragWas[i],ragMid);ragTurn.add(rB.subVectors(q[i],ragWas[i]).cross(rA).negate());xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
+ ragTurn.applyMatrix3(ragI.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert())
+ for(let i=0;i<15;i++)q[i].sub(rB.crossVectors(ragTurn,rA.subVectors(ragWas[i],ragMid)))}
+function pushApart(h,dt,first){
+ let {q,rag}=h,k=h.scale||1,girth=rag.girth||=girthOf(h.body).map(r=>r*k)
+ // parts that already overlap when someone goes limp come apart gently
+ if(!rag.gap)rag.gap=RAG_PAIRS.map(([i,j])=>Math.min(girth[i]+girth[j],closestParts(q,i,j)))
+ RAG_PAIRS.forEach(([i,j],n)=>{
+  let full=girth[i]+girth[j];if(first&&rag.gap[n]<full)rag.gap[n]=Math.min(full,rag.gap[n]+dt*.5)
+  let l=closestParts(q,i,j),deep=rag.gap[n]-l;if(deep<=0||l<1e-5)return
+  let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],s=clamp(near9[0],0,1),t=clamp(near9[1],0,1),w=[1-s,s,1-t,t],m=[RAG_MASS[a],RAG_MASS[b],RAG_MASS[c],RAG_MASS[d]]
+  let sum=0;for(let e=0;e<4;e++)sum+=w[e]*w[e]*m[e]
+  let f=Math.min(deep,.03)/(sum*l);q[a].addScaledVector(rD,f*w[0]*m[0]);q[b].addScaledVector(rD,f*w[1]*m[1]);q[c].addScaledVector(rD,-f*w[2]*m[2]);q[d].addScaledVector(rD,-f*w[3]*m[3])})
+ // joints: right, up and front of the trunk
+ rX.subVectors(q[6],q[3]).normalize();rY.subVectors(q[1],q[0]).normalize();rZ.crossVectors(rX,rY).normalize()
+ let push=(i,j,n,by)=>{by=Math.min(by,.03)*.5;q[i].addScaledVector(n,by);q[j].addScaledVector(n,-by)}
+ let apart=(i,j,least)=>{rN.subVectors(q[i],q[j]);let l=rN.length();if(l<least&&l>1e-5)push(i,j,rN.multiplyScalar(1/l),least-l)}
+ for(let [hip,knee,foot,side] of [[3,4,5,-1],[6,7,8,1]]){
+  let L=rA.subVectors(q[knee],q[hip]).length()||1,S=rB.subVectors(q[foot],q[knee]).length()||1
+  apart(foot,hip,.42*(L+S)) // a heel comes no closer to the hip than this
+  let back=-.3*L-rA.dot(rZ),out=rA.dot(rX)*side
+  if(back>0)push(knee,hip,rZ,back)
+  if(out>.72*L)push(hip,knee,rN.copy(rX).multiplyScalar(side),out-.72*L);else if(out<-.4*L)push(knee,hip,rN.copy(rX).multiplyScalar(side),-.4*L-out)
+  rN.crossVectors(rA.multiplyScalar(1/L),rX);let square=rN.length();if(square<.35)continue
+  rN.multiplyScalar(1/square);let over=rB.dot(rN)-.04*S;if(over>0)push(knee,foot,rN,over) // a knee never bends forwards
+  let aside=rB.dot(rX);if(Math.abs(aside)>.35*S&&square>.8)push(knee,foot,rN.copy(rX).multiplyScalar(Math.sign(aside)),Math.abs(aside)-.35*S)}
+ for(let [a,b,c] of [[9,10,11],[12,13,14]])apart(c,a,.4*(q[a].distanceTo(q[b])+q[b].distanceTo(q[c])))}
 function integrateRag(h,dt){
  let {q,rag}=h
  let prev=q.map(p=>p.clone()),temp=new V(),fast=rag.vel.map(v=>v.length()+9.81*dt)
@@ -3782,14 +3903,18 @@ function integrateRag(h,dt){
  for(let [a,b,d] of rag.links){
  temp.subVectors(q[a],q[b]);let l=temp.length()
  if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
+ solidRag(h,dt,!m)
  for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
+ // no joint moves faster than the fastest did, so that limbs coming apart don't lash out
+ let most=Math.max(...fast)*dt;for(let j=0;j<q.length;j++){temp.subVectors(q[j],prev[j]);let l=temp.length();if(l>most)q[j].addScaledVector(temp,most/l-1)}
  carAgainstRag(h,dt,prev)
  for(let j=0;j<q.length;j++){
  let p=q[j],v=rag.vel[j],fall=v.y
  if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
  v.subVectors(p,prev[j]).multiplyScalar(1/dt)
  if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
- if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}}
+ if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}
+ if(rag.landed&&!rag.pushed&&v.lengthSq()<.16)v.multiplyScalar(Math.exp(-dt*7))} // and comes to rest
  if(!rag.landed&&rag.age>.1&&q[0].y<.166){
  rag.landed=true;impactSound('land',rag.impact*.74,h)}
  rag.age+=dt;h.x=q[0].x;h.z=q[0].z}
@@ -3887,6 +4012,10 @@ function visit(id,pin){
  if(id==='lion'){
   let at=kerbside(915,2290);if(at){pos.set(at.x,0,at.z);a=at.r}
   person.set(911,0,2321);car.rotation.y=travel=followYaw=a;yaw=.88;pitch=.14;walk=true;view=0;clearStart()}
+ let launch=CITY.glide?.start(id)
+ if(launch){
+  let at=kerbside(...launch.car);if(at){pos.set(at.x,0,at.z);a=at.r}
+  person.set(launch.x,0,launch.z);car.rotation.y=travel=followYaw=a;yaw=launch.yaw;pitch=0;walk=true;view=0;clearStart()}
  setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
@@ -3924,7 +4053,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-buttonFace(exitCar,walk?'car':'exit',walk?'Return to parked Golf GTI':'Leave Golf (E)',walk?'Drive':'Walk')}
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?'Fly':walk?'Drive':'Walk')}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
@@ -3994,6 +4123,7 @@ restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
+if(CITY.glide?.key(returnToGolf))return
 if(returnToGolf)mall?.leave();else if(mall?.use())return
 if(walk&&!returnToGolf&&!canEnter())return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
@@ -4016,8 +4146,8 @@ if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.h
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
-if(k=='c'&&!walk)view=(view+1)%3
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e')enter();if(k=='m')showAtlas(true)
+if(k=='c'){if(walk)CITY.glide?.view();else view=(view+1)%3}
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e'&&(CITY.glide?.flying||!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
@@ -4343,12 +4473,12 @@ function trafficSolid(o){
 // highest standing surface at a point, no higher than top
 function floorAt(x,z,top){
  let best=footing(x,z)
- nearSolids(x,z,x,z,(p,k,up)=>{
-  if(up<.55)return
-  let ax=p[k],az=p[k+2],e=p[k+3]-ax,f=p[k+5]-az,g=p[k+6]-ax,h=p[k+8]-az,d=e*h-f*g;if(Math.abs(d)<1e-9)return
-  let u=((x-ax)*h-(z-az)*g)/d,v=((z-az)*e-(x-ax)*f)/d;if(u<-.001||v<-.001||u+v>1.001)return
-  let y=p[k+1]+u*(p[k+4]-p[k+1])+v*(p[k+7]-p[k+1]);if(y<=top&&y>best)best=y})
+ nearSolids(x,z,x,z,(p,k,up)=>{if(up<.55)return;let y=heightOn(p,k,x,z);if(y<=top&&y>best)best=y})
  return best}
+// how high a triangle is at a point, NaN beside it
+function heightOn(p,k,x,z){
+ let ax=p[k],az=p[k+2],e=p[k+3]-ax,f=p[k+5]-az,g=p[k+6]-ax,h=p[k+8]-az,d=e*h-f*g;if(Math.abs(d)<1e-9)return NaN
+ let u=((x-ax)*h-(z-az)*g)/d,v=((z-az)*e-(x-ax)*f)/d;return u<-.001||v<-.001||u+v>1.001?NaN:p[k+1]+u*(p[k+4]-p[k+1])+v*(p[k+7]-p[k+1])}
 // The body is an upright cylinder between two heights. Each triangle is cut to those heights and the body
 // is moved out of what is left. Returns how deep the worst overlap was.
 const cutX=new Float64Array(12),cutZ=new Float64Array(12),spot={x:0,z:0}
@@ -4401,6 +4531,7 @@ const edgeOfMap=[]
 let clearX=NaN,clearZ=NaN
 function offMap(x,z,r=.3){
  if(mall?.on)return !mall.inside(x,z)
+ if(CITY.landing?.(x,z))return false
  if(r<=1&&(x-clearX)**2+(z-clearZ)**2<1)return false
  if(!inside(x,z,bounds)||pools.some(p=>inside(x,z,p)))return true
  let clear=true
@@ -4420,12 +4551,78 @@ const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
 const hero={mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
+ carrier=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
  Object.assign(hero,{mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
+// ---- riding on a moving car
+// Whoever stands on a moving car, hangs from it or jumps up from it goes along with it. Until they are off it, vx and
+// vz are measured against the car, so that walking, jumping and climbing up there work as they do on the ground.
+const GRIP=.35 // mirrors and bumpers stand out this far from the body, and count as part of the car
+let sought=false // looked for a car underfoot in this frame
+let carrier=null // {o: the car, at: its matrix and r: its heading when the body was last moved along}
+// the car whose body a point lies on or within pad metres of
+function carAt(x,y,z,pad){
+ return nearbyCars.find(o=>{if(!o.matrix)return false
+  let [w,l]=FLEET[o.kind].half,dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),up=y-o.matrix[13]
+  return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<2.6})}
+// the car that carries the feet when they stand at height y
+function carUnder(y){
+ let {x,z}=person;if(mall?.on||y-footing(x,z)<.2)return null
+ let on=(o,X,Z)=>trafficSolid(o).some(([p,up])=>up>=.55&&Math.abs(heightOn(p,0,X,Z)-y)<.08)
+ return nearbyCars.find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>3.4)return false
+  if(on(o,x,z))return true
+  for(let i=0;i<6;i++)if(on(o,x+.2*cos(i*PI/3),z+.2*sin(i*PI/3)))return true // one foot over the edge
+  return false})||null}
+function board(o){
+ if(carrier?.o===o)return
+ getOff();carrier={o,at:o.matrix.slice(),r:o.r}
+ if(hero.mode!=='foot'){vx=vz=0;return}
+ vx-=o.speed*sin(o.r);vz-=o.speed*cos(o.r);let go=hypot(vx,vz);if(go>4){vx*=4/go;vz*=4/go}} // the soles grip
+function getOff(){ // with the speed of the car
+ if(!carrier)return
+ let {o}=carrier;carrier=null;if(hero.mode==='foot'&&!o.gone){vx+=o.speed*sin(o.r);vz+=o.speed*cos(o.r)}}
+const holdOn=o=>{o?board(o):getOff();return o}
+// after every step: still on it? A jump counts as long as it stays over the car or close beside it
+function keepRide(){
+ if(hero.mode==='foot'){
+  if(hero.grounded){if(!sought){sought=true;holdOn(carUnder(hero.y))}}
+  else if(carrier&&!carAt(person.x,Math.min(hero.y,carrier.o.matrix[13]+1),person.z,.7))getOff()}}
+// once a frame, when the cars have moved and before the body does: everything that is on the car moves with it
+function goAlong(){
+ sought=false;if(!carrier)return
+ let {o,at:A,r}=carrier,B=o.matrix
+ if(!walk||mall?.on||o.gone||!nearbyCars.includes(o)||hypot(B[12]-A[12],B[14]-A[14])>6){if(walk)getOff();carrier=null;return}
+ if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)return // put somewhere else: arrive() deals with it
+ let turn=Math.atan2(sin(o.r-r),cos(o.r-r)),c=cos(turn),s=sin(turn),h=hero
+ let move=(x,y,z)=>{x-=A[12];y-=A[13];z-=A[14];let a=A[0]*x+A[1]*y+A[2]*z,b=A[4]*x+A[5]*y+A[6]*z,d=A[8]*x+A[9]*y+A[10]*z;return [B[0]*a+B[4]*b+B[8]*d+B[12],B[1]*a+B[5]*b+B[9]*d+B[13],B[2]*a+B[6]*b+B[10]*d+B[14]]}
+ let way=(q,i,k)=>{if(!q)return;let x=q[i],z=q[k];q[i]=x*c+z*s;q[k]=z*c-x*s}
+ let place=q=>{if(q)[q.x,q.y,q.z]=move(q.x,q.y,q.z)}
+ let was=h.y,[x,y,z]=move(person.x,h.y,person.z),up=y-was;person.x=x;person.z=z;h.y=y;h.top+=up;h.took+=up
+ let v_=[vx,vz];way(v_,0,1);[vx,vz]=v_;yaw+=turn;body.yaw+=turn
+ way(h.wall,'nx','nz');way(h.tuck,'ux','uz');way(h.dodge,'ux','uz')
+ if(h.move){let m=h.move;m.from=move(...m.from);m.to=move(...m.to);way(m,'dx','dz')}
+ for(let q of hands){place(q.pin);way(q.pin,'dx','dz');way(q.pin,'fx','fz');place(q.pinAt);place(q.at)}
+ for(let l of legs){if(l.ground!==null)l.ground+=up;if(l.wallY!==null)l.wallY+=up;l.wallAt+=up}
+ carrier.at.set(B);carrier.r=o.r;settle()}
+// A car that drives past is only there for a moment, so the hands reach further for it than for anything else: to
+// where it is a little beside, ahead of or behind the body, as long as the player looks that way.
+function grabCar(dx,dz){
+ let {x,z}=person
+ for(let o of nearbyCars){
+  if(!o.matrix||!(o.speed>1)||o===carrier?.o||Math.abs(hero.y-o.matrix[13])>1.6)continue
+  let [w,l]=FLEET[o.kind].half,c=cos(o.r),s=sin(o.r),X=x-o.x,Z=z-o.z,a=X*c-Z*s,b=X*s+Z*c,A=a-clamp(a,-w,w),B=b-clamp(b,-l,l),far=hypot(A,B)
+  if(Math.abs(A)>1.3||Math.abs(B)>1.6||far<.01||-((A*c+B*s)*dx+(B*c-A*s)*dz)/far<.35)continue
+  let side=Math.abs(a)>w,n=Math.sign(side?a:b),ix=side?-n*c:-n*s,iz=side?n*s:-n*c // into the car
+  for(let at of side?[clamp(b,.6-l,l-.6),0]:[0]){
+   let u=side?n*(w+.42):clamp(a,-.4,.4),v=side?at:n*(l+.42),from={x:o.x+u*c+v*s,z:o.z-u*s+v*c},e=findLedge(ix,iz,1,.25,2.2,from);if(!e)continue
+   endSlide();hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0;hero.leap=false;board(o)
+   let rise=e.feet-hero.y;hero.move={kind:'pull',t:0,T:.5+Math.max(0,rise)*.24+far*.08,from:[x,hero.y,z],to:[e.x,e.feet+.015,e.z],far:e.s,out:1.5,dx:ix,dz:iz,rise,over:e.over}
+   holdEdge(e,ix,iz,false,from);return true}}
+ return false}
 // An edge to pull up on, ahead and between two heights above the feet
 function findLedge(dx,dz,far,lo,hi,{x,z}=person){
  let y=hero.y,cut=slice(x,z,dx,dz,far+.5),last=null
@@ -4440,7 +4637,8 @@ function findLedge(dx,dz,far,lo,hi,{x,z}=person){
  return null}
 function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)}
 function pullUp(l,dx,dz){
- let rise=l.feet-hero.y,speed=Math.max(hypot(vx,vz),hero.pace),fast=speed>3.4&&rise<1.35,T_=fast?.34+rise*.1:.46+Math.max(0,rise)*.24
+ let on=holdOn(carAt(person.x+dx*l.s,l.top,person.z+dz*l.s,GRIP))
+ let rise=l.feet-hero.y,speed=Math.max(hypot(vx,vz),hero.pace),fast=speed>3.4&&rise<1.35&&!(on?.speed>1),T_=fast?.34+rise*.1:.46+Math.max(0,rise)*.24
  hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0
  hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],far:l.s,out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
  holdEdge(l,dx,dz,fast)}
@@ -4471,7 +4669,7 @@ function findOverhead(){
  return best}
 function grabOverhead(){
  let g=findOverhead();if(!g)return false
- let {x,z}=person,y=hero.y,{at,ix,iz}=g;endSlide();hero.reach=0
+ let {x,z}=person,y=hero.y,{at,ix,iz}=g;endSlide();holdOn(carAt(g.ex,g.l.top,g.ez,GRIP));hero.reach=0
  hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0;hero.leap=false
  hero.move={kind:'swing',t:0,T:.2+hypot(at.x-x,at.y-y,at.z-z)*.17,from:[x,y,z],to:[at.x,at.y,at.z],dx:ix,dz:iz,rise:at.y-y,pull:true}
  let l={...g.l,s:.42};holdEdge(l,ix,iz,false,at);impactSound('run',4,person);return true}
@@ -4490,6 +4688,7 @@ function swingOut(){
   return true}
  return false}
 function startClimb(hit,dx,dz){
+ holdOn(carAt(person.x+dx*hit[0],hero.y+1,person.z+dz*hit[0],GRIP))
  hero.mode='climb';hero.grounded=false;hero.run=0;hero.wall={nx:hit[1],nz:hit[2],d:hit[0]};hero.burst=clamp(1+hypot(vx,vz)*.12,1,1.7);hero.reach=0;hero.gone=0;vx=vz=0;vy=Math.max(vy,0)}
 function wallAhead(dx,dz,far){
  let cut=slice(person.x,person.z,dx,dz,far),best=null
@@ -4511,6 +4710,7 @@ function shift(x,z){ // move and slide along whatever is there
  // wedged between shapes: take the way out even if it is a long one
  if(!roomFor(ox,oz,hero.y+STEP,hero.y+hero.tall,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
 function touchDown(floor){
+ holdOn(carUnder(floor))
  if(hero.run)freeHands()
  let hard=-vy,fell=hero.top-floor;hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
  if(fell>2.4&&hero.clock-hero.brace<.5){startRoll();hero.top=floor;return}
@@ -4544,8 +4744,9 @@ function recoverFooting(){
  }else restart()
 }
 function boundedStep(dt,up,down,jump){
+ if(CITY.glide?.step(dt,up,down,jump))return // under a paraglider, city/paragliding.js
  if(offMap(person.x,person.z)){recoverFooting();return}
- onFoot(dt,up,down,jump)
+ onFoot(dt,up,down,jump);keepRide()
  if(offMap(person.x,person.z)){recoverFooting();return}
  if(hero.mode==='foot'&&hero.grounded&&!offMap(person.x,person.z,.65)){
   if(!safeFooting)safeFooting=new T.Vector3()
@@ -4619,6 +4820,7 @@ function onFoot(dt,up,down,jump){
   if(!busy&&f>0&&!h.cool&&!h.tuck&&(h.grounded?press&&stand:vy<3.2||jump)){
    let ledge=h.grounded?findLedge(dx,dz,.62+go*.09,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)
    if(ledge&&(h.grounded||h.air>.08)){pullUp(ledge,dx,dz);busy=true}
+   else if(jump&&grabCar(dx,dz))busy=true
    else if((jump||h.leap)&&(h.grounded||h.air>.06)){let hit=wallAhead(dx,dz,h.grounded?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72){startClimb(hit,dx,dz);busy=true}}}
   if(!busy){
    if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
@@ -4823,7 +5025,7 @@ const ANKLE=.093,BALL=.115 // of the sole below and ahead of the ankle
 const across=hv(),ahead=hv(),upright=hv(),bodyQ=new T.Quaternion()
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?'glide':h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
  if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
  let mix=(...p)=>{let o=hv();for(let i=0;i<p.length;i+=2)o.addScaledVector(p[i],p[i+1]);return o}
@@ -4840,6 +5042,7 @@ function poseBody(dt){
  let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
  if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
  if(mode==='climb')lean=.16;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='glide')lean=-.42 // sitting back in the harness
  if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.115)/long,.1,.95))
  if(mode==='air'&&h.skid)lean=-.62 // leaning back into the slide to come
  if(mode==='tuck'){lean=-.42;long*=.8}
@@ -4873,6 +5076,7 @@ function poseBody(dt){
    let g=Math.max(footing(at.x,at.z),floorAt(at.x,at.z,floor+.3));at.y=Math.max(at.y,g+sole(tip))
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
+  if(mode==='glide'){at=mix(hips,1,F,.60,R,s*.12,U,-.34-.02*sin(now*1.7+n));faceTo(turn,mix(F,1,U,.35),mix(U,1,F,-.35));knee=mix(U,1,F,.4,R,s*.15)}
   if(mode==='slide'){
    let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.07:.065)+.006*sin(now*37+n)
    faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
@@ -4944,7 +5148,7 @@ function wearBody(){
 function drawHands(dt){
  if(!folk.ready)return
  if(!body.parts)buildBody()
- let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
+ let show=walk&&!intro&&!CITY.glide?.away,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
  for(let o of hands)for(let m of [o.hand,o.fore])m.scale.setScalar(show?1:1e-3)
  body.root.scale.setScalar(show?1:1e-3)
  // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
@@ -4969,6 +5173,7 @@ function drawHands(dt){
   // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
   let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
   if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a kick, a dodge, a throw
+  if(CITY.glide)[x,y,z,curl,bind]=CITY.glide.arm(o.i,[x,y,z,curl,bind],F,N) // on the brake handles
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
   if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
@@ -5013,12 +5218,13 @@ function drawHands(dt){
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}
 function footCamera(x,z){
+ if(CITY.glide?.camera(x,z))return
  let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
  let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
+return{hero,movers,goAlong,get carrier(){return carrier?.o||null},edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
@@ -5142,7 +5348,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);crowdStep(dt)
@@ -5150,7 +5356,7 @@ function draw(){
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -5167,11 +5373,11 @@ let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))
 passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.min(1,dt*6)
-speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
+let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,vz)*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -5768,6 +5974,8 @@ addEventListener('load',async()=>{
 <script src="city/harbour.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/combat.js"></script>
+<script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
+<script src="city/riders.js"></script>
 <script src="city/mall.js"></script>
