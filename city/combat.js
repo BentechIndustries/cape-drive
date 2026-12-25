@@ -230,21 +230,26 @@ function pull(h){
  aimPull(toss)
  hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=0;b.wait=0;b.reel=null;b.lay=null;h.tossed=true;h.hit=null;b.push=null
  slow=.2;safeUntil=clock+.25;others(h);hero.jolt=.6;impactSound('punch',3,h)}
-// Pulled over backwards, towards the player, who steps back to make room: the shoulders go first, the heels stay and drag. With A, D or W they are swung round first, and go down on that side or away from the player.
+// Pulled over backwards: first to one side of the player, then back past the hip on that side and down. A is left, D is right, and with neither it is the side with more room. With no room on either side the player steps straight back and they go down in front.
+const BESIDE=[.8,.25] // where the hips end up: to the side, and behind the place the player pulls from
 function aimPull(k){
- let keyed=steer(),want=keyed===null?0:turnTo(keyed,k.facing+PI);if(Math.abs(want)<.5)want=0
- if(k.want===want)return
- k.want=want;let s=sin(k.facing),c=cos(k.facing),room=Math.max(0,cos(want)),[X,Z]=k.end=[0,1].map(i=>k.near[i]+(k.far[i]-k.near[i])*room)
- let spot=a=>{let q=(1-cos(a))/2,u=-sin(k.facing+a),w=-cos(k.facing+a),e=.6*Math.abs(sin(a));return[X+s*(1.12+.25*q)+u*e,Z+c*(1.12+.25*q)+w*e,u,w]} // the hips, and which way the head lies
- let open=[0,.5,-.5,1,-1].map(a=>want+a).find(a=>{let [x,z,u,w]=spot(a);return !blocked(x,z)&&!blocked(x+u*.8,z+w*.8)&&clearPath(X,Z,x,z,.2,true)===1&&clearPath(x,z,x+u*.9,z+w*.9,.2,true)===1&&!between({x:x+u*.8,z:z+w*.8},GRAB,x,z)})??0
- let [x,z,u,w]=spot(open),mx=x+u*.35-X,mz=z+w*.35-Z
- Object.assign(k,{spin:open,to:[x,z],D:V3(u,0,w),by:turnTo(Math.atan2(-mx,-mz),k.yaw)})}
+ let want=(!!keys.d)-(!!keys.a);if(k.want===want)return
+ k.want=want;let s=sin(k.facing),c=cos(k.facing),D=V3(-s,0,-c),[X,Z]=k.near,at=(side,back)=>[X-c*side-s*back,Z+s*side-c*back]
+ let free=(x,z,u,w)=>clearPath(x,z,u,w,.2,true)===1&&!between({x:u,z:w},GRAB,x,z)
+ let open=side=>{let hip=at(side*BESIDE[0],BESIDE[1]),head=at(side*BESIDE[0],BESIDE[1]+.85),by=at(side*BESIDE[0],-.4);return !blocked(...hip)&&!blocked(...head)&&free(X,Z,...by)&&free(...k.from,...by)&&free(...by,...head)&&free(X,Z,...hip)&&free(X,Z,...head)}
+ let room=side=>clearPath(X,Z,...at(side*3,.4),.25,true),first=want||(room(1)>=room(-1)?1:-1),side=[first,-first].find(open)||0
+ if(side){ // a step back, and out of their way
+  k.end=[[-.2,.9],[-.2,.6],[0,.6],[0,.3]].map(([o,n])=>at(side*o,n)).find(p=>!circleHit(...p,.28)&&free(X,Z,...p)&&Math.abs(gnd(...p)-gnd(X,Z))<.3)||k.near
+  k.to=at(side*BESIDE[0],BESIDE[1])}
+ else{k.end=k.far;k.to=[k.far[0]+s*1.12,k.far[1]+c*1.12]}
+ let mx=k.to[0]-s*.35-k.end[0],mz=k.to[1]-c*.35-k.end[1]
+ Object.assign(k,{side,D,by:clamp(turnTo(Math.atan2(-mx,-mz),k.yaw),-1.3,1.3)})}
 function pulled(h,dt){
- let k=toss,q=h.q,t=Math.min(k.t,PULL.slam),facing=k.facing+k.spin*smooth((t-.05)/.5),s=sin(facing),c=cos(facing),P=k.pose,B=h.body,tall=P[0][1]
+ let k=toss,q=h.q,t=Math.min(k.t,PULL.slam),facing=k.facing+k.side*.6*sin(PI*smooth((t-.03)/.6)),s=sin(facing),c=cos(facing),P=k.pose,B=h.body,tall=P[0][1]
  // fall: how far the whole body has tipped over its heels. The shoulders are pulled back ahead of that, and the hips give a little.
- let fall=1.47*smooth((t-.12)/.62)**1.35,lean=Math.min(1.5,fall+.42*sin(PI*smooth((t-.04)/.68))),sink=smooth((t-.3)/.44),way=hypot(k.to[0]-k.from[0],k.to[1]-k.from[1])
- let slide=Math.max(0,way-tall),along=(Math.min(way,tall)*sin(fall)+slide*smooth((t-.2)/.5))/(way||1),done=Math.min(1,along/(sin(1.47)*Math.min(way,tall)+slide)*(way||1))
- let x=k.from[0]+(k.to[0]-k.from[0])*done,z=k.from[1]+(k.to[1]-k.from[1])*done,y=Math.max(.13,tall*cos(fall)-.1*sin(PI*sink))
+ let fall=1.47*smooth((t-.12)/.62)**1.35,lean=Math.min(1.5,fall+.42*sin(PI*smooth((t-.04)/.68))),sink=smooth((t-.3)/.44),S0=sin(k.facing),C0=cos(k.facing),dx=k.to[0]-k.from[0],dz=k.to[1]-k.from[1],way=Math.abs(dx*S0+dz*C0)
+ let slide=Math.max(0,way-tall),along=(Math.min(way,tall)*sin(fall)+slide*smooth((t-.2)/.5))/(way||1),done=Math.min(1,along/(sin(1.47)*Math.min(way,tall)+slide)*(way||1)),over=k.side?smooth((t-.05)/.42):done
+ let across=dx*C0-dz*S0,back=dx*S0+dz*C0,x=k.from[0]+C0*across*over+S0*back*done,z=k.from[1]-S0*across*over+C0*back*done,y=Math.max(.13,tall*cos(fall)-.1*sin(PI*sink))
  let C=cos(lean),S=sin(lean),heel=tall*sin(fall) // the feet are this far in front of the hips
  let set=(i,a,u,f)=>q[i].set(x+c*a+s*f,Math.max(.06,u),z-s*a+c*f)
  for(let i of [0,1,2,3,6,9,12]){let a=P[i][0],u=P[i][1]-P[0][1],f=P[i][2],L=i===2?1-.2*(1-sink):1,cc=cos(lean*L),ss=sin(lean*L);set(i,a,y+u*cc+f*ss,f*cc-u*ss)}
@@ -264,9 +269,9 @@ function pullStep(dt){
  if(k.t<.08)aimPull(k)
  vx=vz=0;let t=k.t,q=smooth(t/.13),e=smooth((t-.16)/.56);person.x=k.at[0]+(k.near[0]-k.at[0])*q+(k.end[0]-k.near[0])*e;person.z=k.at[1]+(k.near[1]-k.at[1])*q+(k.end[1]-k.near[1])*e
  for(let n of [.3,.52])if(t>=n&&t-dt<n&&k.end!==k.near)impactSound('run',4,person)
- yaw=k.yaw+k.by*smooth(t/.2);pitch=k.pitch+(through([[0,k.pitch],[.22,-.15],[.5,-.5],[.76,-1],[1.3,-.45]],t)-k.pitch)*smooth(t/.15)
- hero.dip=through([[0,0],[.3,.12],[.5,.1],[.78,.38],[1.3,0]],t);hero.roll=through([[0,0],[.3,.06],[.55,-.05],[.78,.04],[1.3,0]],t)
- if(k.spin&&t>.4&&t<.8)shove(h,k.D.x*4,k.D.z*4,k.met??=new Set(),.8)
+ yaw=k.yaw+k.by*smooth((t-.05)/.5);pitch=k.pitch+(through([[0,k.pitch],[.22,-.15],[.5,-.5],[.76,-1],[1.3,-.45]],t)-k.pitch)*smooth(t/.15)
+ hero.dip=through([[0,0],[.3,.12],[.5,.1],[.78,.38],[1.3,0]],t);hero.roll=(k.side||1)*through([[0,0],[.3,.06],[.55,-.05],[.78,.04],[1.3,0]],t)
+ if(k.side&&t>.4&&t<.8)shove(h,k.D.x*4,k.D.z*4,k.met??=new Set(),.8)
  if(!k.done&&t>=PULL.slam){
   k.done=true;let speed=k.speed;land(h,k.D.x,k.D.z,'toss')
   if(h.rag&&speed)h.rag.vel.forEach((v,i)=>v.copy(speed[i]).multiplyScalar(.5))
@@ -720,7 +725,7 @@ function arm(i,P,F,N){
  if(parry&&(parry.side>0)===!!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(k.side*(.02+.4*b),(k.low?-.5:-.12)-.05*b,-.5+.06*b,[-k.side*.25,k.low?-.5:1,-.45],[k.side*.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
  if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
  else if(toss?.back){ // a hand on each shoulder
-  let k=toss,on=smooth(k.t/.08)*(1-smooth((k.t-(Math.abs(k.spin)>1?.24:.6))/.16)),h=k.h
+  let k=toss,on=smooth(k.t/.08)*(1-smooth((k.t-.6)/.16)),h=k.h
   if(on>0&&k.last){s1.copy(h.q[i?9:12]);s1.y+=.05+(h.up??gnd(h.x,h.z));s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());mix(s1.x,s1.y+.03,s1.z+.07,[-side*.2,-.15,-1],[-side*.15,-1,-.1],[.55,.7,.4],on)}}
  else if(toss){ // one hand on the wrist, the other further up the sleeve
   let k=toss,q=k.h.q,j=k.h.brawl?.hand?12:9,near=(i?1:-1)===k.side,base=k.h.up??gnd(k.h.x,k.h.z),on=smooth(k.t/.07)*(1-smooth((k.t-.96)/.2))
