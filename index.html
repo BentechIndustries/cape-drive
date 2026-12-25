@@ -6143,6 +6143,7 @@ function onFoot(dt,up,down,jump){
   if(beam)walkBeam(beam,dt,wx,wz,s,lx,lz)
  }else{
   if(rideBalance(dt,wx,wz))f=s=wx=wz=0
+  if(!h.wall)h.run=0 // hands that let go, or a blow, take the wall away in the middle of a run along it
   h.rush=clamp(h.rush+(keys.shift&&f>0&&hypot(vx,vz)>3?dt*.7:-dt*2.5),0,1)
   let d=(keys.shift?5.3+1.9*h.rush:1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?13:h.skid&&h.lunge?.25:n&&(f||s)?2.6:.25))
   if(!(h.shot?keys.shift:h.sneak)||h.run)h.skid=h.shot=false
@@ -6188,9 +6189,9 @@ function onFoot(dt,up,down,jump){
      if(past){if(past!=='none'){takeLedge(past,dx,dz);busy=true}}
      else if(lip&&(low?perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])&&!carAt(X-hit[1]*hit[0],Y+1,Z-hit[2]*hit[0],GRIP)?.climb){startClimb(hit);busy=true}}}}}
+  if(!busy&&press&&h.run){let o=pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5);busy=!!o&&grabPipe(o)} // a pipe on the wall one runs along
   if(!busy){
-   if(press&&h.run&&(o=>o&&grabPipe(o))(pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5))){} // a pipe on the wall one runs along
-   else if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
+   if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
    else if(press&&h.grounded&&!h.tuck&&stand){endSlide();h.sneak=false;h.tall=TALL;vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
    // running along a wall
    if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.shot&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
