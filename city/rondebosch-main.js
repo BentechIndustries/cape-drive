@@ -71,8 +71,11 @@ const ROWS=[
  [797,53,{...homes_,floors:3,wall:0xeae2cf,trim:WHITE,bay:3.2,frac:.5,rails:'rail',whole:true,roof:0xc9c4b8}]]
 
 // Garden walls and fences along the pavement: s from, s to, d, height of the wall, its colour, and above it 'bars', 'pales' or nothing
-const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1196,-8.4,1.7,0x92826e],[1203,1222,-8.6,.25,0xd6d6d2,'pales'],[1226,1264,-8.6,.9,0x7a5040,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars'],[1426,1470,-9.6,.4,0xbdb6a6,'bars'],[1022,1074,-10.4,.3,0xb9b4a6,'bars']]
-const HEDGES=[[1428,1469,-10.6,2.1],[1024,1073,-11.4,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
+const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1203,1222,-8.6,.25,0xd6d6d2,'pales'],[1226,1264,-8.6,.9,0x7a5040,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars'],[1426,1470,-9.6,.4,0xbdb6a6,'bars'],[1028.4,1074,-10.4,.3,0xb9b4a6,'bars']]
+// and where one of them ends it turns and runs back to the building behind it: the corners, then the number of the fence above
+const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],[[[7927,4707.5],[7918.4,4706.6]],2],[[[7923.6,4738.5],[7915.6,4737.6],[7916.6,4718.2]],2],
+ [[[7713.8,5288.3],[7715.2,5291.6]],3],[[[7694,5338.5],[7702.4,5334.7]],5],[[[7604.4,5565.5],[7612.8,5567.6]],7],[[[7774.4,5217.5],[7792,5219.2]],8]]
+const HEDGES=[[1428,1469,-10.6,2.1],[1030,1073,-11.4,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
 const BOLLARDS=[[906,996,-6,7.5,0x7b6a52],[697,741,6.1,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
 
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
@@ -143,13 +146,14 @@ function dress(rows){
    let q=[spot(s0,d0),spot(s1,d0),spot(s1,d1),spot(s0,d1)],t=wear(b,q,f,n),[mx,mz]=spot((s0+s1)/2,(d0+d1)/2);t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}
 
 const LEAVES=[0x4c6b34,0x5a7a3d,0x3f5c2e]
-function fence([s0,s1,d,h,colour,top]){return [s0,s1,d,()=>{
- let [x,z]=spot(s0,d),[u,v]=spot(s1,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=Math.min(gnd(x,z),gnd(u,v)),hi=Math.max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
+function fence([s0,s1,d,...look]){return [s0,s1,d,()=>fenceFrom(spot(s0,d),spot(s1,d),...look)]}
+function fenceFrom([x,z],[u,v],h,colour,top){
+ let l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=Math.min(gnd(x,z),gnd(u,v)),hi=Math.max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
  block(t,mx,mz,lo-.4,hi-lo+.4+h,l+.02,.28,nx,nz,seen(colour),colour===0x7a5040?6:8,.3,false);block(t,mx,mz,hi+h,.07,l+.03,.36,nx,nz,seen(0xdedbd2),13)
  if(top){let ink=top==='pales'?0x2358c4:0x1f2225,r=store('rail',mx,mz)
   if(top==='bars')panel(r,mx,mz,hi+h+.07,hi+h+1.35,l,nx,nz,seen(ink),NOWIN,[17,.3,0,0],1.28);else for(let n=Math.ceil(l/.17),i=0;i<n;i++){let a=((i+.5)/n-.5)*l;panel(t,mx+a*nz+nx*.02,mz-a*nx+nz*.02,hi+h,hi+h+1.75,.1,nx,nz,seen(ink),NOWIN,[13,.3,0,0],1.75);panel(t,mx+a*nz,mz-a*nx,hi+h,hi+h+1.75,.1,-nx,-nz,seen(ink),NOWIN,[13,.3,0,0],1.75)}
   block(t,x,z,lo-.2,hi-lo+h+1.75,.12,.12,nx,nz,seen(ink),13)}
- furniture.push([x,z,u,v,.16,false])}]}
+ furniture.push([x,z,u,v,.16,false])}
 function hedge([s0,s1,d,h]){return [s0,s1,d,()=>{
  let [x,z]=spot(s0,d),[u,v]=spot(s1,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,n=Math.ceil(l/1.1),t=store('trim',(x+u)/2,(z+v)/2)
  for(let i=0;i<n;i++){let k=(i+.5)/n,X=x+(u-x)*k,Z=z+(v-z)*k,g=gnd(X,Z);block(t,X,Z,g-.3,h+.2+.22*sin(i*2.1)+.12*sin(i*5.3),l/n+.05,1.1+.14*sin(i*3.7),nx,nz,seen(LEAVES[i%3]),18,.2+.1*(i%4),false)}
@@ -159,7 +163,9 @@ function bollard(x,z,c){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.1,.78,
 const PIECES=[]
 if(P.length){
  let cut=(list,make,step)=>{for(let r of list){let n=Math.max(1,Math.ceil((r[1]-r[0])/step));for(let i=0;i<n;i++){let q=[...r];q[0]=r[0]+(r[1]-r[0])*i/n;q[1]=r[0]+(r[1]-r[0])*(i+1)/n;let [s0,s1,d,fn]=make(q);PIECES.push([...spot((s0+s1)/2,d),(s1-s0)/2+1,fn])}}}
- cut(FENCES,fence,3.4);cut(HEDGES,hedge,8)
+ cut(FENCES,fence,3.4)
+ for(let [line,which] of BACK)line.slice(1).forEach((q,j)=>{let p=line[j],n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/3.4),at=i=>[p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n];for(let i=0;i<n;i++)PIECES.push([...at(i+.5),3,()=>fenceFrom(at(i),at(i+1),...FENCES[which].slice(3))])})
+ cut(HEDGES,hedge,8)
  for(let [s0,s1,d,gap,c] of BOLLARDS)for(let s=s0;s<=s1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>bollard(x,z,c)])}}
 const FIG=[860,-13.1] // the old fig tree on the corner of Belmont Road
 const TREES=[[661,8.6,8,7,2],[667.5,8.3,8.5,7.5,2],[674,9,8,7,2],...Array.from({length:10},(_,i)=>[922+i*8.4,-8.1,5.6+(i*7%5)*.22,4.6+(i*3%4)*.25])] // s, d, height, width, kind

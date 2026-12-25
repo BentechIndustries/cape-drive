@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
+import flyovers as flyover, foreshore_decks, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -85,11 +85,13 @@ AREAS = {
 }
 # An area that was added beside a finished one, whose squares stay as they are: it starts where their scenery ends, and
 # opens the strip of that scenery that lies in its own ring
-BESIDE = {'claremont': ('south',), 'kenilworth': ('south', 'claremont')}
+BESIDE = {'claremont': ('south',)}
+# From the circle at Constantia Nek along the lower side of Rhodes Drive, then south of Bishopscourt to the M3: where the two halves of Constantia meet
+NEK_LINE = [(1790, 10760), (1950, 10740), (1986, 10664), (2024, 10589), (2068, 10528), (2129, 10496), (2159, 10369), (2204, 10377), (2290, 10378), (2335, 10392), (2399, 10388), (2438, 10372), (2469, 10348), (2516, 10266), (2600, 10308), (2689, 10311), (2740, 10283), (2805, 10207), (2845, 10258), (2872, 10279), (2921, 10295), (2968, 10291), (3019, 10265), (3050, 10224), (3057, 10205), (3025, 10169), (3047, 10133), (3072, 10124), (3103, 10156), (3218, 10118), (3277, 10082), (3471, 9903), (3481, 9837), (3528, 9791), (3541, 9786), (3546, 9811), (3568, 9810), (3720, 9668), (3752, 9603), (3756, 9510), (3846, 9468), (3873, 9445), (3840, 9421), (3873, 9370), (3909, 9388), (3967, 9224), (3971, 9172), (3949, 9118), (3853, 9036), (3828, 8991), (3902, 8921), (4049, 8851), (4449, 8900), (4560, 9030), (5000, 9010), (5598, 9040), (5700, 9300), (5860, 9420), (6073, 9420)]
 # Areas on the rest of the island. tools/island.py joins them: their ground heights, raised roads and drivable edge.
 ISLAND = {
     # the south end of Bakoven
-    'bakoven': [(-1280, 5300), (-1060, 5345), (20, 5345), (-100, 5560), (-640, 5760), (-960, 5720), (-1030, 5690), (-1200, 5720), (-1300, 5500)],
+    'bakoven': [(-1280, 5300), (-1060, 5345), (20, 5345), (-60, 5620), (-250, 5790), (-480, 5900), (-700, 5860), (-960, 5720), (-1030, 5690), (-1200, 5720), (-1300, 5500)],
     'llandudno': [(-3370, 9900), (-3350, 10180), (-3390, 10420), (-3530, 10560), (-3900, 10640), (-4420, 10930), (-4700, 10950), (-4850, 10700), (-4600, 10350), (-4150, 10250),
                   (-4200, 9950), (-4400, 9750), (-4000, 9750), (-3830, 9950)],
     # Victoria Road along the Twelve Apostles, from Bakoven to the top at Suikerbossie: a strip of open ground on both sides
@@ -99,11 +101,11 @@ ISLAND = {
     'houtbay': [(-3330, 10860), (-3100, 10860), (-2300, 10700), (-600, 10500), (300, 10450), (1000, 10400), (1790, 10480), (1790, 10760), (760, 11200), (60, 11800), (-1140, 12400),
                 (-1650, 13000), (-1350, 13600), (-1350, 14300), (-1500, 14800), (-1400, 15500), (-1000, 16000), (-950, 16380), (-1200, 16460), (-1420, 16300), (-1900, 15800),
                 (-2250, 14950), (-2900, 15450), (-3800, 15400), (-4300, 14700), (-4250, 13600), (-4200, 13000), (-3900, 12000), (-3700, 11200)],
-    # Kirstenbosch, Bishopscourt, Constantia Nek and Constantia, up to 250 m on the mountain, with the whole M3 from Edinburgh Drive south
-    'constantia': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6540, 8500), (6370, 8900), (6070, 9300),
-                   (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700),
-                   (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200),
-                   (1790, 10760), (1790, 10480), (2150, 10250), (2690, 10000), (3220, 9400), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4900, 7150)],
+    # Kirstenbosch, Bishopscourt, the upper end of Newlands, and Rhodes Drive to the circle at Constantia Nek, with the M3 beside them
+    'kirstenbosch': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6540, 8500), (6370, 8900), (6070, 9300),
+                     *NEK_LINE[::-1], (1790, 10480), (2150, 10250), (2690, 10000), (3220, 9400), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4800, 7200), (4870, 6900), (5030, 6840), (5420, 6850)],
+    # Constantia below that line, up to 250 m on the mountain, with the M3 down to Firgrove Way
+    'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
     'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600),
                    (6080, 9600), (6070, 9300), (6370, 8900), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
@@ -147,16 +149,10 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'south': [(7690, 3150), (7900, 3150), (8120, 3560), (8260, 3600), (8260, 3760), (8100, 3780), (8120, 4900), (8250, 4900), (8250, 5080), (8000, 5090), (7750, 5300), (7560, 5700),
                       (7480, 6100), (7440, 6780), (7300, 6780), (7330, 6200), (7080, 6160), (7080, 6000), (7440, 6000), (7700, 5150), (7800, 4950), (7960, 4000)],
             'claremont': [(7280, 6780), (7560, 6780), (7600, 7400), (7560, 7900), (7600, 8130), (7480, 8130), (7380, 7500), (7270, 7200)],
-            # Main Road and the shops at the stations, Rosmead Avenue, and Wolfe Street in the old village
-            'kenilworth': [(7480, 8100), (7640, 8100), (7850, 8650), (8230, 8650), (8230, 8800), (7850, 8800), (7800, 9620), (7640, 9620), (7640, 9100), (7690, 8600)],
-            'wynberg': [(7090, 9770), (7640, 9750), (7640, 9560), (8180, 9560), (8180, 9950), (7960, 10020), (7900, 10500), (8000, 10650), (7800, 10980), (7600, 10980), (7680, 9870), (7300, 9870), (7230, 10350), (7090, 10350)],
-            'plumstead': [(7590, 10960), (7780, 10960), (7700, 11650), (7920, 11700), (7850, 12000), (7680, 12020), (7540, 13150), (7400, 13650), (7280, 13650), (7420, 12700), (7500, 11900), (7440, 11650)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'kenilworth': 0, 'wynberg': 0, 'plumstead': 0, 'port': 0}
-MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)'),
-              'kenilworth': re.compile(r'(Kenilworth|Rosmead) (Road|Avenue)'), 'wynberg': re.compile(r'(Wolfe|Church|Maynard|Durban|Station|Broad|Ottery|Park|Rockley) (Street|Road)'),
-              'plumstead': re.compile(r'(Gabriel|Victoria|Southfield) Road')}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0}
+MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)')}
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
@@ -165,7 +161,7 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
-PLAIN = {'south': 12, 'claremont': 12, 'kenilworth': 12, 'wynberg': 12, 'plumstead': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
+PLAIN = {'south': 12, 'claremont': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
 WINDOW = box(-1500, -2400, 9600, 8600)
@@ -222,8 +218,16 @@ def load():
 
 
 OPEN_BUILDINGS = 'https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/1dcd_buildings.csv.gz'
-UNMAPPED = ('south', 'claremont', 'kenilworth', 'wynberg', 'plumstead')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
+UNMAPPED = ('south', 'claremont')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
 SURE = .65             # the least confidence taken
+
+# Kenilworth, Wynberg and Plumstead with Diep River: Main Road and the shops at the stations, Rosmead Avenue, and Wolfe Street in the old village
+SHOPPING.update({'kenilworth': [(7480, 8100), (7640, 8100), (7850, 8650), (8230, 8650), (8230, 8800), (7850, 8800), (7800, 9620), (7640, 9620), (7640, 9100), (7690, 8600)],
+                 'wynberg': [(7090, 9770), (7640, 9750), (7640, 9560), (8180, 9560), (8180, 9950), (7960, 10020), (7900, 10500), (8000, 10650), (7800, 10980), (7600, 10980), (7680, 9870), (7300, 9870), (7230, 10350), (7090, 10350)],
+                 'plumstead': [(7590, 10960), (7780, 10960), (7700, 11650), (7920, 11700), (7850, 12000), (7680, 12020), (7540, 13150), (7400, 13650), (7280, 13650), (7420, 12700), (7500, 11900), (7440, 11650)]})
+MORE_SHOPS.update({'kenilworth': re.compile(r'(Kenilworth|Rosmead) (Road|Avenue)'), 'wynberg': re.compile(r'(Wolfe|Church|Maynard|Durban|Station|Broad|Ottery|Park|Rockley) (Street|Road)'),
+                   'plumstead': re.compile(r'(Gabriel|Victoria|Southfield) Road')})
+SHOPS_REACH.update(dict.fromkeys(SHORE, 0)); PLAIN.update(dict.fromkeys(SHORE, 12)); UNMAPPED += SHORE; BESIDE['kenilworth'] = ('south', 'claremont')
 
 
 def unmapped(rows, near):
@@ -394,11 +398,13 @@ def unfolded(l):
 SHOPS = re.compile(r'(Long|Loop|Bree|Kloof|Adderley|Burg|St Georges|Wale|Strand|Plein|Corporation|Buitenkant|Darling|Riebeek|Waterkant|Hans Strijdom|Prestwich|Somerset|Orange|Roeland|Longmarket|Shortmarket|Hout|Castle|Church|Greenmarket|Queen Victoria|Buitengracht|Harrington|Barrack|Commercial|Spin|Parliament|Mill|Hatfield|Regent|Main|Victoria|Sir Lowry|Albert|Napier|Jarvis|Hudson|Dixon|Rose|Chiappini|Heerengracht)\b (?!Nek)')
 
 
-def limits(R, ring, touching, sand, sea):
-    """The drivable edge: a line round the backs of the plots along every street, joined to its neighbours."""
+def limits(R, ring, touching, sand, sea, pieces=False):
+    """The drivable edge: a line round the backs of the plots along every street, joined to its neighbours. With `pieces` every
+    part counts, for a road that passes through another area on its way."""
     g = shapely.union_all([LineString(p).buffer(30, quad_segs=3) for n, w, p, *_ in R])
     g = filled(closed(shapely.union_all([g, touching, sand]), 45)).intersection(ring).difference(sea)
-    return max(polys(g.buffer(-3).buffer(3)), key=lambda p: p.area).simplify(1.5)
+    parts = sorted(polys(g.buffer(-3).buffer(3).simplify(1.5)), key=lambda p: -p.area)
+    return shapely.MultiPolygon([p for p in parts if p is parts[0] or p.area > 3000]) if pieces else parts[0]
 
 
 # ------------------------------------------------------------------ trees and leafy streets
@@ -496,7 +502,7 @@ def build(name):
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port', *SHORE) else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port', *SHORE) else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none, name in ISLAND)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -718,7 +724,7 @@ def build(name):
         t.update(B=where.get((i, j), []), **{k: v for k, v in put[i, j].items()})
         body = f'CITY.tile({dump(name)},{i},{j},{dump(t)})\n'; size += len(body)
         open(os.path.join(folder, f'{i}_{j}.js'), 'w', encoding='utf8').write(body)
-    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:5] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(limit.exterior.coords), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
+    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:5] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(polys(limit)[0].exterior.coords), **(dict(more=[pts(p.exterior.coords) for p in polys(limit)[1:]]) if len(polys(limit)) > 1 else {}), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
     open(os.path.join(OUT, name + '.js'), 'w', encoding='utf8').write(f'CITY.area({dump(index)})\n')
     say('written', round(size / 1e6, 2), 'MB in', len(tiles), 'squares; streets file', round(os.path.getsize(os.path.join(OUT, name + '.js')) / 1e6, 2), 'MB')
 
@@ -865,12 +871,13 @@ def flyovers(areas, older, H):
         near = [levels[i][1] for i in tree.query(Point(x, z).buffer(1), predicate='intersects')]
         return max(near) if near else 2 if any(s.distance(Point(x, z)) < 1 for s in stubs) else 0
 
-    ground = lambda x, z: _sample(H, x, z)
+    ground = H if callable(H) else lambda x, z: _sample(H, x, z)
     out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level, rails({'segment': tracks}))
     index = STRtree([g for g, _ in names])
     for row in out:  # its name, where the map has one at its middle
         x, z = row[1][len(row[1]) // 2][:2]; i = index.query_nearest(Point(x, z), max_distance=2, all_matches=False)
         row.append('Unfinished flyover' if 2 in row[2][:2] else names[i[0]][1] if len(i) else '')
+    foreshore_decks.shape(out)
     print('flyovers', len(out), round(sum(LineString([q[:2] for q in p]).length for _, p, *_ in out) / 1000, 1), 'km, highest', max(q[3] for _, p, *_ in out for q in p), 'm above the ground')
     return out
 
