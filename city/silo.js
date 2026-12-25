@@ -71,8 +71,6 @@ build(()=>{
 // ---------------------------------------------------------------- the Silo Hotel and Zeitz MOCAA
 // a runs along the building from the tower to the harbour, b from the square at the back to the lawn
 const F=grid(3479.1,-856.4,.9949,-.1011),L=61.3,D=30.6,TW=19.8,TH=57,SH=33,BASE=27
-CITY.footprints??=[];CITY.footprints.push([[-11.6,-.6],[0,-.6],[0,-.8],[TW,-.8],[TW,0],[L,0],[L,D],[TW,D],[TW,D+.8],[14,D+.8],[14,37.6],[-11.6,37.6]].map(q=>F.at(...q)), // with the track shed
- Array.from({length:24},(_,i)=>[3446.5+7.8*sin(i*PI/12),-832.8+7.1*cos(i*PI/12)])) // the round pavilion
 {
  let at=F.at,[ux,uz]=[F.ux,F.uz]
  let raw=new T.MeshStandardMaterial({roughness:.93,envMapIntensity:.45,side:T.DoubleSide,map:picture(512,512,(g,w)=>{g.fillStyle='#a89d8a';g.fillRect(0,0,w,w)

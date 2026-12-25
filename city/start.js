@@ -65,7 +65,7 @@ const CITY={areas:[],land:null,
  // The areas of the island join the drivable land: the edge goes round theirs too. Both lines are followed the same way
  // round, and wherever they cross, the edge goes on along the other one.
  growEdge(){
-  let e=this.land.edge,left=this.grounds.flatMap(a=>[a.edge,...a.more||[]]),area=p=>p.reduce((s,q,i)=>{let o=p[(i||p.length)-1];return s+o[0]*q[1]-q[0]*o[1]},0)
+  let e=this.land.edge,left=[...this.grounds.flatMap(a=>[a.edge,...a.more||[]]),...this.past||[]],area=p=>p.reduce((s,q,i)=>{let o=p[(i||p.length)-1];return s+o[0]*q[1]-q[0]*o[1]},0)
   for(let again=true;again;){again=false
    for(let ring of left){
     let p=(area(ring)>0)===(area(e)>0)?ring:[...ring].reverse(),n=e.length,m=p.length,on=new Map,to=new Map,box=[1e9,1e9,-1e9,-1e9]
@@ -109,14 +109,71 @@ CITY.touch=matchMedia('(pointer:coarse)').matches
 CITY.stopped=(()=>{try{return CITY.touch&&localStorage.getItem('cape-drive-stopped')}catch{return null}})()
 CITY.small=CITY.touch&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||(()=>{
  try{if(CITY.stopped)localStorage.setItem('cape-drive-light','1');return !!localStorage.getItem('cape-drive-light')}catch{return false}})())
+// An iPhone with 4 GB of memory or less, where the page has about half as much as on a newer one. The browser does not
+// say how much there is, so they are known by the width of their screen, which a few with more memory have too. Any other
+// one counts as well after a try that was cut short.
+CITY.tight=CITY.small&&(!!CITY.stopped||/iPhone/.test(navigator.userAgent)&&[320,375,390,414].includes(Math.min(screen.width,screen.height)))
 // for a texture whose canvas nobody looks at again: the canvas is let go once the graphics card has the picture
 CITY.drawnOnce=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1};return t}
 // the same for the numbers of a shape that nothing in the game reads again
 CITY.sentOnce=a=>{a.onUpload(function(){this.array=null});return a}
+// Flat ground comes as a list of x,z for each corner of each triangle, and most corners are shared by about six
+// triangles. Here every corner is kept once: xz has them, and index says which three each triangle uses, turned to face up.
+// tones: a whole number for each corner of the list, such as its colour. Corners with another one are kept apart.
+CITY.weld=(flat,tones)=>{
+ let n=flat.length/2,bits=Math.max(4,Math.ceil(Math.log2(n*1.5))),mask=(1<<bits)-1,table=new Int32Array(mask+1),xz=new Float32Array(n*2),same=new Int32Array(xz.buffer),one=new Float32Array(2),key=new Int32Array(one.buffer),index=new Uint32Array(n),tone=tones&&new Uint32Array(n),count=0
+ for(let i=0;i<n;i++){
+  one[0]=flat[2*i]+0;one[1]=flat[2*i+1]+0 // adding nothing makes a zero of minus zero
+  let c=tones?tones[i]:0,h=Math.imul(key[0],0x9e3779b1)^Math.imul(key[1],0x85ebca77)^c;h=(h^h>>>15)&mask
+  for(let k;;h=h+1&mask){
+   if(!(k=table[h])){xz[2*count]=one[0];xz[2*count+1]=one[1];if(tone)tone[count]=c;index[i]=count;table[h]=++count;break}
+   if(same[2*k-2]===key[0]&&same[2*k-1]===key[1]&&(!tone||tone[k-1]===c)){index[i]=k-1;break}}}
+ for(let i=0;i<n;i+=3){let a=2*index[i],b=2*index[i+1],c=2*index[i+2];if((xz[b]-xz[a])*(xz[c+1]-xz[a+1])-(xz[c]-xz[a])*(xz[b+1]-xz[a+1])>0){index[i+1]=c/2;index[i+2]=b/2}}
+ return {xz:xz.slice(0,2*count),tone:tone?.slice(0,count),index:count>65535?index:new Uint16Array(index)}}
+// the shape for it. grain: metres for one repeat of the ground's picture, or nothing. kept: its numbers are read again
+CITY.flatShape=({xz,tone,index},grain,kept)=>{
+ let T=THREE,n=xz.length/2,v=new Float32Array(n*3),up=new Int8Array(n*4),g=new T.BufferGeometry(),once=kept?a=>a:CITY.sentOnce,put=(k,a)=>g.setAttribute(k,once(a))
+ for(let i=0;i<n;i++){v[3*i]=xz[2*i];v[3*i+2]=xz[2*i+1];up[4*i+1]=127}
+ put('position',new T.BufferAttribute(v,3));put('normal',new T.BufferAttribute(up,4,true))
+ if(grain)put('uv',new T.BufferAttribute(xz.map(q=>q/grain),2))
+ if(tone)put('color',new T.BufferAttribute(new Uint8Array(tone.buffer),4,true))
+ g.setIndex(once(new T.BufferAttribute(index,1)));return g}
 // a picture at half its size on phones, where it takes a quarter of the memory
 CITY.halved=image=>{
  if(!CITY.small)return image
  let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
+// the same on an older iPhone only, for a big canvas that is not drawn on again
+CITY.lean=c=>{if(!CITY.tight)return c;let o=CITY.halved(c);c.width=c.height=1;return o}
+// ---------------------------------------------------------------- landmarks that can wait
+// CITY.part('trains',3700,480,8460,8190) stands where the script tags of those files would, and says that all they build
+// or change lies between those two corners, west and north first. Other devices run them right there. An iPhone or iPad
+// only fetches them when somebody comes near, one part at a time, so the other end of town costs it nothing.
+// Nothing outside the files may need them: ask with CITY.thing?.() for what they bring.
+CITY.parts=[]
+CITY.part=(files,...box)=>{
+ files=files.split(' ')
+ if(CITY.small)CITY.parts.push({files,box,state:'none'})
+ else document.write(files.map(f=>`<script src="city/${f}.js"><\/script>`).join(''))}
+{
+ let busy=null
+ const away=({box:[a,b,c,d]},x,z)=>Math.hypot(Math.max(0,a-x,x-c),Math.max(0,b-z,z-d))
+ const fetch_=part=>{
+  busy=part;let late=new Set,add=THREE.Object3D.prototype.add,left=[...part.files],S=CITY.scene()
+  S.add=function(...o){if(document.currentScript)for(let q of o)late.add(q);return add.apply(this,o)}
+  let done=ok=>{delete S.add;busy=null;part.state=ok?'there':'failed';if(late.size)CITY.partCame(late);if(!ok)setTimeout(()=>part.state='none',5000)}
+  let next=()=>{
+   if(!left.length)return done(true)
+   let s=document.createElement('script');s.src=`city/${left[0]}.js`
+   s.onload=()=>{s.remove();part.files=left.slice(1);left.shift();setTimeout(next)};s.onerror=()=>{s.remove();done(false)};document.head.append(s)}
+  next()}
+ // fetches the nearest part that is within `margin` metres of a place
+ CITY.callParts=(x,z,margin)=>{
+  if(busy||!CITY.parts.length)return
+  let best=margin,near=null;for(let p of CITY.parts)if(p.state==='none'){let d=away(p,x,z);if(d<=best){best=d;near=p}}
+  if(near){near.state='asked';fetch_(near)}}
+ // is everything there that changes the ground within `reach` metres of a place?
+ CITY.partsHere=(x,z,reach)=>CITY.parts.every(p=>p.state==='there'||away(p,x,z)>reach)
+}
 // ---------------------------------------------------------------- loading
 // The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the
 // window's size are held back, because what they act on may not exist yet.
@@ -151,12 +208,34 @@ CITY.halved=image=>{
   if(!since)own=new DOMMatrix(getComputedStyle(fill).transform).a
   since+=dt;own=Math.max(own,Math.min(.97,part*.85+.12*(1-Math.exp(-since/4))));slide(own,.3,'linear')
   if(part>=1)since=0}
- CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
+ CITY.loaded=percent=>{if(CITY.gaveUp)return;still=0;times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
  // When a phone closes the page for taking too much memory, nothing can say so. The next try shows how far the last one got.
  const HALT='cape-drive-stopped',reached=percent=>{if(CITY.touch)try{percent===null?localStorage.removeItem(HALT):localStorage.setItem(HALT,Math.round(percent))}catch{}}
  if(CITY.stopped)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+CITY.stopped}%</small>`)
+ // Words and a button in place of the bar. Nothing more is loaded.
+ const giveUp=(title,text)=>{
+  window.stop();waiting.classList.remove('art');waiting.classList.add('failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
+  load9.insertAdjacentHTML('afterend','<div id="fail9" role="alert"><p></p><button>Try again</button></div>')
+  fail9.firstChild.textContent=text;fail9.lastChild.onclick=()=>location.reload()
+  for(let k of held)removeEventListener(k,hold,true)}
+ // After two tries that were cut short in a row the phone's browser would only close the page once more, or show a page of its own.
+ const TRIES='cape-drive-tries'
+ CITY.gaveUp=false
+ if(CITY.touch)try{
+  let n=CITY.stopped?+(localStorage.getItem(TRIES)||0)+1:0
+  if(n>1){localStorage.removeItem(TRIES);localStorage.setItem('cape-drive-light','1');CITY.gaveUp=true
+   giveUp('The game did not finish loading',`It stopped at ${+CITY.stopped}% twice in a row. This phone may be short of memory. Close other tabs and apps, then try again.`)}
+  else n?localStorage.setItem(TRIES,n):localStorage.removeItem(TRIES)}catch{}
+ // A file that did not arrive, or a browser that cannot run a part. The game may do without, so words only come when
+ // loading has not moved for half a minute since.
+ let wrong='',still=0
+ const note=e=>{let file=e.target.tagName==='SCRIPT';if(file||e.message)wrong||=file?'A part of it did not arrive. Check the connection, then try again.':'Something in it does not work in this browser. Try again, or update the phone or the browser.'}
+ addEventListener('error',note,true)
+ const watch=setInterval(()=>{
+  if(CITY.playing||CITY.gaveUp){clearInterval(watch);removeEventListener('error',note,true)}
+  else if(++still>5&&wrong){CITY.gaveUp=true;giveUp('The game did not finish loading',wrong)}},5e3)
  CITY.built=new Promise(done=>CITY.finished=done) // every script has run
  CITY.playable=new Promise(done=>CITY.start=()=>{ // the first picture is there
   for(let k of held)removeEventListener(k,hold,true)
-  document.body.classList.remove('loading');reached(null);document.getElementById('halt9')?.remove();journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
+  CITY.playing=true;try{localStorage.removeItem('cape-drive-tries')}catch{};document.body.classList.remove('loading');reached(null);document.getElementById('halt9')?.remove();journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
 }

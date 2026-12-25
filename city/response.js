@@ -171,7 +171,7 @@ function drive(dt,stopAt){
    // and where that car will be by then, so that two on the move don't meet
    let soon=rush()&&q.speed>.3&&d>1.5?q.speed*d/Math.max(o.speed,4):0 // in a hurry it counts where that car will be when the bakkie gets there
    if(soon?touches(x,z,r,{...q,x:q.x+sin(q.r)*soon,z:q.z+cos(q.r)*soon},.2):touches(x,z,r,q,.2)||later&&(touches(x,z,r,{...q,x:q.x+sin(q.r)*later,z:q.z+cos(q.r)*later},.3)||touches(x,z,r,{...q,x:q.x+sin(q.r)*later/2,z:q.z+cos(q.r)*later/2},.3))){if(q.half&&lead){most=Math.min(most,Math.sqrt(9*Math.max(0,d-keep)+lead*lead));if(d<keep)most=Math.min(most,lead*.9)}else if(d-keep<gap){gap=d-keep;o.by=q;o.room=d}break}}}
- if(walk&&onfoot.carrier!==o)stop(person.x,person.z,1.4,1.6)
+ if(walk&&onfoot.carrier!==o&&!CITY.buses.within())stop(person.x,person.z,1.4,1.6)
  // nor into people: anyone on the line ahead, or about to step onto it, as far as it needs to stop
  let brakes=o.speed*o.speed/16+12
  for(let h of people){
@@ -180,7 +180,9 @@ function drive(dt,stopAt){
   let go=!h.rag&&!h.idle?1.2*clamp(d/Math.max(o.speed,4),0,1.5):0,X=h.x+sin(h.r)*go,Z=h.z+cos(h.r)*go
   for(let j=i;j<lane.length&&lane[j].s<path.at+brakes;j+=2){let p=lane[j];if(hypot(p.x-h.x,p.z-h.z)<1.4||go&&hypot(p.x-X,p.z-Z)<1.4){let room=p.s-path.at-LONG-1.4;if(room<gap){gap=room;o.by={x:h.x,z:h.z,r:0,half:[.4,.4]};o.room=room}break}}}
  let target=Math.min(slow,brake(gap),most);if(gap<.1)target=0
+ let was=o.speed
  o.speed+=clamp(target-o.speed,-9*dt,(rush()?hypot(o.x-me().x,o.z-me().z)>70?8:6:3.4)*dt);if(o.speed<.05&&!target)o.speed=0
+ skidOther(o,was-o.speed,dt)
  let go=Math.min(o.speed*dt,Math.max(0,path.total-path.at)),at=path.at,before=[o.x,o.z,o.r];path.at+=go;o.s+=go;if(rush()&&path.at>12)o.again=0
  while(i<lane.length-2&&lane[i+1].s<path.at)i++
  let a=lane[i],b=lane[i+1],f=clamp((path.at-a.s)/(b.s-a.s||1),0,1);o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f
