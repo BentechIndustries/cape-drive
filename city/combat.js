@@ -136,7 +136,7 @@ function land(h,dx,dz,kind,fist){
  hits+=more;push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
  if(kind!=='toss'&&holds(h))return 'missed' // on their way down already
  let b=h.brawl||involve(h,willFight(h));alarm(h.x,h.z,h.jacker)
- if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='toss'){impactSound('jump',1,h);return 'missed'} // it goes past
+ if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='stamp'&&kind!=='toss'){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
  if(h.rest){b.rise={t:0,T:.75,from:h.q.map(p=>p.clone())};h.rest=null;h.yaw=h.r} // up from the bench or the towel
  if(b.act==='block'&&dx*sin(h.r)+dz*cos(h.r)<-.2){ // forearms up: a punch does nothing, a kick opens the guard

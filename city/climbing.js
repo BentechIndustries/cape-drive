@@ -56,15 +56,15 @@ const UP=[[0,-1.93],[.09,-1.97],[.4,-1.24],[.55,-.98],[.68,-.86],[.88,-.28],[1.0
 function mount(l){
  let p=R.standAt(l);if(!R.clear(p,.08))return false
  R.onCar(l);let low=clamp(hero.y-l.y,-1.95,-.2),t0=0;while(low>-1.9&&t0<.86&&curve(UP,t0)<low)t0+=.01 // already some way up
- let W=into(l),S_=across(l),x0=person.x-l.x,z0=person.z-l.z,y0=hero.y-l.y,T_=1.04-t0,held=arms.every(o=>o.pin?.kind==='lip')
+ let W=into(l),S_=across(l),x0=person.x-l.x,z0=person.z-l.z,y0=hero.y-l.y,slow=Math.max(1,.55/(1.04-t0)),held=arms.every(o=>o.pin?.kind==='lip')
  let at=t=>{let d=curve(OUT,t),s=-.05*bump(t,.45,.62,.8)+.05*bump(t,.7,.86,1.02);return[l.nx*d+S_.x*s,curve(UP,t),l.nz*d+S_.z*s]},was=at(t0)
- let m={T:T_,dx:W.x,dz:W.z,grip:l,lean:.1,path(t){
-  t+=t0;let q=at(t),k=1-smooth((t-t0)/.22);m.lean=.08+.3*bump(t,.36,.6,.95);m.elbow=bump(t,.34,.52,.8)
+ let m={T:(1.04-t0)*slow,dx:W.x,dz:W.z,grip:l,lean:.1,path(t){
+  t=t/slow+t0;let q=at(t),k=1-smooth((t-t0)/.22);m.lean=.08+.3*bump(t,.36,.6,.95);m.elbow=bump(t,.34,.52,.8)
   m.nod=bump(t,.16,.48,.95)*clamp(-.8-pitch,-1,0);m.roll=.05*bump(t,.44,.62,.82)-.045*bump(t,.7,.86,1.04)
   return[l.x+q[0]+(x0-was[0])*k,l.y+q[1]+(y0-was[1])*k,l.z+q[2]+(z0-was[2])*k]}}
- let edge={on:'edge',n:l},loose={on:'loose',n:l},after=(...q)=>q.filter(k=>k[1]>t0).map(k=>[k[0]-t0,k[1]-t0,k[2]])
+ let edge={on:'edge',n:l},loose={on:'loose',n:l},after=(...q)=>q.filter(k=>k[1]>t0).map(k=>[(k[0]-t0)*slow,(k[1]-t0)*slow,k[2]])
  let feet=[footOf(loose,after([.02,.16,against(l,0,l.y-1.5)],[.3,.42,against(l,0,l.y-.84)],[.72,.95,edge])),footOf(loose,after([.08,.22,against(l,1,l.y-1.22)],[.46,.7,edge]))]
- let cues=[[.04,sound('climb',2)],[.2,sound('climb',2)],[.42,sound('climb',3)],[.68,sound('run',3)],[.8,()=>palm(l,0)],[.93,()=>{palm(l,1);impactSound('run',2.5,person)}]].filter(q=>q[0]>t0).map(q=>[q[0]-t0,q[1]])
+ let cues=[[.04,sound('climb',2)],[.2,sound('climb',2)],[.42,sound('climb',3)],[.68,sound('run',3)],[.8,()=>palm(l,0)],[.93,()=>{palm(l,1);impactSound('run',2.5,person)}]].filter(q=>q[0]>t0).map(q=>[(q[0]-t0)*slow,q[1]])
  begin(m,feet,cues,()=>settle('perch',l))
  if(!held)R.edge(l)
  return true}

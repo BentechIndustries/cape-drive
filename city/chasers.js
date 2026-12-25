@@ -86,12 +86,12 @@ function drawnUp(H,to,side,n){
  return null}
 // Whoever is in reach of a foot, at least so far below, and the way there
 function under(deep){
- let best=null,near=LEG,H=hip(),n=climbers.holding()&&(hero.wall||hero.grip)
+ let best=null,least=9,H=hip(),n=climbers.holding()&&(hero.wall||hero.grip)
  for(let h of people){
   let b=h.brawl,down=hero.y-(h.up??footing(h.x,h.z));if(down<deep||down>2.5||far(h)>1.5||h.rag||h.tossed||h.rest||h.seated||h.jack||h.hauled||b?.out||b?.lay||b?.rise)continue
-  let to=crown(h,H),d=to.distanceTo(H);if(d>=near)continue
+  let to=crown(h,H),d=to.distanceTo(H),cost=d-(h.climb||b?.fights?.5:0);if(d>=LEG||cost>=least)continue // before a passer-by, whoever is after them
   let off=n?(h.x-person.x)*-n.nz+(h.z-person.z)*n.nx:(h.x-person.x)*cos(yaw)-(h.z-person.z)*sin(yaw),side=Math.abs(off)>.12?Math.sign(off):turn()
-  let from=drawnUp(H,to,side,n);if(from){near=d;best={h,to,from,side}}}
+  let from=drawnUp(H,to,side,n);if(from){least=cost;best={h,to,from,side}}}
  return best}
 function stamp(){
  if(kicking&&kicking.t<KICK.back+.1)return true // the last one is still on its way
@@ -110,7 +110,7 @@ function kicks(dt){
  let k=kicking;if(!k)return
  let stays=walk&&!fight.state().out&&(k.held?climbers.holding():hero.mode==='foot'&&hero.grounded)
  k.t+=dt;if(!stays)k.gone=(k.gone||0)+dt
- if(k.t>=KICK.T||k.gone>.08||!walk){kicking=null;hero.kicks=false;hero.stamp=0;return}
+ if(k.t>=KICK.T||k.gone>.08||!walk){kicking=null;hero.kicks=false;hero.stamp=hero.peek=0;return}
  hero.kicks=stays&&k.t<KICK.back
  let {up,down,back,T:end}=KICK,{t,from,to,side}=k,H=hip(),n=k.held&&(hero.wall||hero.grip)
  if(k.h&&!k.hit){let now=crown(k.h,H).sub(H);if(now.length()<LEG+.1)to.copy(now)} // they go on climbing meanwhile
@@ -121,6 +121,7 @@ function kicks(dt){
  let ix=n?-n.nx:-sin(yaw),iz=n?-n.nz:-cos(yaw),toe=new T.Vector3(ix*.8,-.6,iz*.8);toe.addScaledVector(D,-toe.dot(D));if(toe.length()<.2)toe.set(ix,0,iz)
  onfoot.legs[side>0?1:0].aim={x:p.x,y:p.y,z:p.z,w,toe:{x:toe.x,y:toe.y,z:toe.z},sole:{x:D.x,y:D.y,z:D.z},knee:n?[side*.9,.75,.15]:[side*.25,.6,1]}
  hero.stamp=side*w // the body moves over to the other side, or it would hide the leg from the eye
+ hero.peek=-(.16+(k.h?.5*clamp((pitch+.9)/.9,0,1):0))*w // and the view goes down after the foot, further for a player who isn't looking at them
  hero.dip=Math.max(hero.dip,clamp(to.length()-.93,.06,.28)*ease((t-up)/(down-up))*(1-home))} // the body goes down with it, and the arms stretch
 function strike({h}){
  let c=h.climb,n=climbers.holding()&&(hero.wall||hero.grip),x=h.x-person.x,z=h.z-person.z
@@ -274,4 +275,4 @@ function people_(dt){
   let h=make(x,z,Math.random()*2*PI);h.local=true;h.trip.pause=chance(0,4);h.gaze=h.r;locals.push(h);soon=0;return}}
 
 function step(dt){if(!dt)return;clock+=dt;tikkop(dt);chase(dt)}
-return {step,stamp,kicks,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()
+return {step,stamp,kicks,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size}),under}})()
