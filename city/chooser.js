@@ -6,11 +6,12 @@
 CITY.chooser=(()=>{
 const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,7400] // the picture and the part with the suburbs, in game metres
 const SHARP=[-2400,-3300,9600,8300],NEAR=700 // the sharper picture, and half the width of a close-up
+const CREDIT='Contains modified Copernicus Sentinel data 2026 and Satellogic EarthView (CC BY 4.0), © OpenStreetMap contributors' // in sight wherever the picture is, as the licences ask
 const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
 document.head.insertAdjacentHTML('beforeend',`<style>
 #chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#0a1c33;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
 #chooser[hidden]{display:none}#chooser.gone{opacity:0;pointer-events:none}
-#chooser.behind{z-index:14;cursor:default}#chooser.behind :is(#dots9,.edge9){opacity:0;visibility:hidden}#chooser.moving img{transition:transform 1.1s cubic-bezier(.3,0,.2,1)}
+#chooser.behind{z-index:14;cursor:default}#chooser.behind :is(#dots9,.edge9){opacity:0;visibility:hidden}#credit9{display:none}.sky9 #credit9{display:block;position:absolute;left:0;right:0;bottom:0;padding:0 7vw 16px;letter-spacing:0;font:11px Arial;color:#dbe7e4;pointer-events:none}#chooser.moving img{transition:transform 1.1s cubic-bezier(.3,0,.2,1)}
 #fromSky img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;display:block}#fromSky img:not([src]){display:none}
 #chooser.going{cursor:default}#chooser.going img{transition:transform ${CLOSE}ms cubic-bezier(.55,0,.6,1)}
 #chooser:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06131fb3,transparent 20%,transparent 84%,#06131fb3);transition:opacity .5s}#chooser.going:after{opacity:0}
@@ -28,7 +29,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`)
 document.body.insertAdjacentHTML('beforeend',`<section id="chooser" role="dialog" aria-label="Choose where to start" hidden><div id="fromSky"><img alt="" draggable="false"><img alt="" draggable="false"><img alt="" draggable="false"></div><div id="dots9"></div>
 <div id="ask9" class="edge9"><h2>Where do you want to start?</h2><p>Pick a suburb</p></div><button id="shut9" class="edge9" style="left:auto"></button>
-<div id="go9" class="edge9"><button id="lucky9">Random suburb</button><button id="there9" hidden></button><small>Contains modified Copernicus Sentinel data 2026 and Satellogic EarthView (CC BY 4.0), © OpenStreetMap contributors</small></div></section>`)
+<div id="go9" class="edge9"><button id="lucky9">Random suburb</button><button id="there9" hidden></button><small>${CREDIT}</small></div></section>`)
+splash.insertAdjacentHTML('beforeend',`<small id="credit9">${CREDIT}</small>`) // the start screen's shade would hide the one below it
 const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),[photo,sharp,near]=sky.children,dots=el('dots9'),lucky=el('lucky9'),there=el('there9')
 buttonFace(el('shut9'),'close','Back to the main menu')
 let on=false,behind=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
