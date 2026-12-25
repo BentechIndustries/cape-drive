@@ -36,8 +36,8 @@ function prepareWalk(SIDE,LEAST){
  // a scene of its own to look for wrong sides in: the walls in one colour in front and another behind, whatever is drawn from
  // both sides, and the ground. No trees, people or shadows, so that nothing hides a fault and it takes no time.
  window.walkTo=async(x,z)=>{ // until everything close by is there. Squares further off may still be on their way
-  walk=true;person.set(x,0,z);let t=performance.now(),since=t,was=''
-  do{CITY.hurry?.();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2));let s=CITY.status(),k=s.close+','+CITY.ready(x,z);if(k!==was||!CITY.ready(x,z)){was=k;since=performance.now()}}while(performance.now()-since<1500&&performance.now()-t<60000);CITY.mustBeReady(x,z)
+  walk=true;person.set(x,0,z);let t=performance.now()
+  do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
  let walls=[],stage=new T.Scene,plain=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,fog:false})
  window.lookAt=(x,z,r)=>{

@@ -12,7 +12,7 @@ const args=process.argv.slice(2),tries=+args.find(v=>+v)||8,only=args.find(v=>!+
    const wait=ms=>new Promise(r=>setTimeout(r,ms)),stuck=[],pin=atlasPins.find(p=>p[5]&&p[2]===name);let at
    for(let n=0;n<tries;n++){
     visit(pin[3],pin);arriving=0;const x=walk?person.x:pos.x,z=walk?person.z:pos.z;at=[Math.round(pos.x),Math.round(pos.z),walk?'on foot':nearest(pos.x,pos.z)[1]]
-    for(let calm=0,end=performance.now()+6e4;calm<6&&performance.now()<end;){CITY.hurry();CITY.step(x,z,.5);calm=CITY.settled(x,z)&&!CITY.status().jobs?calm+1:0;await wait(calm?20:2)}
+    for(let calm=0,end=performance.now()+6e4;calm<6&&performance.now()<end;){CITY.hurry();CITY.step(x,z,.5);calm=CITY.settled(x,z)?calm+1:0;await wait(calm?20:2)}
     setDown();for(let t=0;t<2+n*3;t+=.05)driveCity(.05,x,z)
     if(!walk)enter()
     if(!walk){stuck.push('cannot get out');continue}

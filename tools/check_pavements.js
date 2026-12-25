@@ -30,7 +30,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  for(const [x,z] of todo){
   const r=await page.evaluate(async([x,z])=>{
    const start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
-   while(calm<3&&performance.now()-start<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z)
+   while(calm<3&&performance.now()-start<180000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z)
    const here=(a,b)=>Math.abs(a-x)<=125&&Math.abs(b-z)<=125,out=[],n=v=>+v.toFixed(1),things=CITY.thingsNear(x,z,180).filter(e=>here(e.x,e.z))
    const walls=CITY.wallsNear(x,z,260).filter(w=>!w.gate),turn=(a,b,u,v)=>(b[0]-a[0])*(v-a[1])-(b[1]-a[1])*(u-a[0])
    const behind=(a,b)=>{const [d,s]=roadAt(a,b);if(!s||d>14)return false

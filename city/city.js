@@ -616,11 +616,14 @@ CITY.ready.share=(x,z)=>{
  let done=0,all=0
  for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
  return all?done/all:1}
-CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0),asked:[...squares.values()].filter(s=>s.state==='asked').length})
-// true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built.
-// A place where that never comes true is a fault in itself
-CITY.settled=(x,z)=>{let {jobs,asked}=CITY.status();return CITY.ready(x,z)&&jobs<=1&&!asked}
-CITY.mustBeReady=(x,z)=>{if(!CITY.ready(x,z))throw Error(`the streets at ${Math.round(x)}, ${Math.round(z)} did not load in time`)}
+CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
+// true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built
+CITY.settled=(x,z)=>CITY.ready(x,z)&&![...jobs,job].some(j=>j?.owner&&away(x,z,j.owner.x,j.owner.z,j.owner.reach||HALF)<150)&&
+ ![...squares.values()].some(s=>(s.state==='none'||s.state==='asked')&&away(x,z,s.x,s.z,HALF)<400)
+CITY.mustBeReady=(x,z)=>{
+ if(CITY.ready(x,z))return
+ let left=[...squares.values()].filter(s=>away(x,z,s.x,s.z,s.reach||HALF)<300).map(s=>`${s.area}/${s.i}_${s.j} ${s.state}${s.data?`, ground ${!!(s.ground||s.core)}, walls ${s.quarters.filter(q=>q.shell||!q.B.length).length} and trees ${s.quarters.filter(q=>q.woods||!q.things.trees).length} of 4`:''}`)
+ throw Error(`the streets at ${Math.round(x)}, ${Math.round(z)} did not load in time: ${left.join('; ')}. ${JSON.stringify(CITY.status())}`)}
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
  sq.state='asked';let s=document.createElement('script');s.src=`city/${sq.area}/${sq.i}_${sq.j}.js`
