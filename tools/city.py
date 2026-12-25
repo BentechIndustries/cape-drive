@@ -107,8 +107,8 @@ ISLAND = {
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
     'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600),
                    (6080, 9600), (6070, 9300), (6370, 8900), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
-    'wynberg': [(6080, 9600), (9640, 9600), (9430, 9780), (9250, 9980), (9190, 10200), (9190, 10600), (9240, 10980), (6390, 10980), (6410, 10900), (6340, 10500), (6225, 10100), (6080, 9700)],
-    'plumstead': [(6390, 10980), (9240, 10980), (9320, 11350), (9430, 11650), (9640, 12200), (9830, 12750), (9930, 13050), (9940, 13300), (9880, 13550), (9620, 13610), (9440, 13770),
+    'wynberg': [(6080, 9600), (9640, 9600), (9460, 9780), (9280, 9980), (9205, 10200), (9235, 10600), (9265, 10980), (6390, 10980), (6410, 10900), (6340, 10500), (6225, 10100), (6080, 9700)],
+    'plumstead': [(6390, 10980), (9265, 10980), (9335, 11350), (9430, 11650), (9640, 12200), (9830, 12750), (9930, 13050), (9940, 13300), (9880, 13550), (9620, 13610), (9440, 13770),
                   (9320, 13970), (8960, 14220), (8560, 14380), (8340, 14290), (7880, 14260), (7480, 14110), (6900, 14000), (6380, 13870), (6120, 13890), (5820, 13970), (5560, 14080),
                   (5490, 14100), (5485, 13700), (5490, 13300), (5590, 12900), (5775, 12500), (5955, 12100), (6135, 11700), (6310, 11300)],
     # The M5 as the coast road of the northeast, and the streets between it and Claremont, Rondebosch and Observatory
@@ -257,13 +257,20 @@ def one_way(x):
     return 0
 
 
-def ashore(segments, ring):
+def beach_of(ring):
+    """The ground beside an area where the sea begins at a made-up line: from its ring to the water and on."""
+    held = gp.CACHE, gp.BBOX
+    import island
+    gp.CACHE, gp.BBOX = held  # island reads this file again, which sets them back
+    beach = LineString(island.CUT).buffer(190); edge = shapely.union_all([LineString(q) for q in zip(ring.exterior.coords, ring.exterior.coords[1:]) if all(beach.contains(Point(p)) for p in q)])
+    side = Polygon(island.CUT + [(-1700, 30000), (30000, 30000), (30000, -9000), (8040, -9000)]).buffer(0)
+    return shapely.union_all([side, edge.buffer(200)]).difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS]))
+
+
+def ashore(segments, ring, beyond):
     """The streets of an area whose sea begins at a made-up line. A piece between two corners that crosses that line is left
     out, and so is what then leads nowhere, back to the last corner. Dead ends that are real stay."""
-    import island
-    beach = LineString(island.CUT).buffer(170); edge = shapely.union_all([LineString(q) for q in zip(ring.exterior.coords, ring.exterior.coords[1:]) if all(beach.contains(Point(p)) for p in q)])
-    side = Polygon(island.CUT + [(-1700, 30000), (30000, 30000), (30000, -9000), (8040, -9000)]).buffer(0)
-    beyond = shapely.union_all([side, edge.buffer(200)]).difference(ring); near = ring.buffer(400); shapely.prepare(near)
+    near = ring.buffer(400); shapely.prepare(near); shapely.prepare(beyond)
     pieces, rest = [], []
     for x in segments:
         if x['subtype'] != 'road' or x['class'] not in (*DRIVE, 'service') or x['w'].geom_type != 'LineString' or not x['w'].intersects(near): rest.append(x); continue
@@ -459,9 +466,10 @@ def build(name):
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
     ring, rows = ring_of(name), load()
-    if name in SHORE: rows['segment'] = ashore(rows['segment'], ring)
+    if name in SHORE: beyond = beach_of(ring); rows['segment'] = ashore(rows['segment'], ring, beyond)
     others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green, *([] if name in WILD else [OLD])])
     scene = ring.buffer(45 if name in WILD else MARGIN).difference(others)
+    if name in SHORE: scene = scene.difference(beyond)
     for k in AREAS:  # an earlier area already owns the scenery round it
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
@@ -475,7 +483,7 @@ def build(name):
     # buildings -----------------------------------------------------------
     tall, B, stat = gp.heights(rows['building']), [], collections.Counter()
     if name in UNMAPPED:
-        found = unmapped(rows, scene.bounds); rows['building'] += found; tall = {**tall, **gp.heights(found, 'heights_unmapped')}
+        found = unmapped(rows, scene.bounds); rows['building'] += found; tall = {**tall, **gp.heights(found, 'heights_unmapped' + ('_' + name if name in ISLAND else ''))}
         say('footprints added from Google Open Buildings', len(found))
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
@@ -488,7 +496,7 @@ def build(name):
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port', *SHORE) else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())

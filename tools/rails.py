@@ -6,8 +6,8 @@ Writes city/rails.js, which city/trains.js draws. Lines, platforms and stations 
 files as tools/city.py. The portals that hold up the wires are not mapped, so they are set every 55 m across each group
 of tracks. Run it after `tools/city.py join`, because it reads the areas and the raised roads.
 """
-import base64, collections, heapq, json, math, os
-import numpy as np, scipy.optimize, shapely, shapely.ops
+import collections, heapq, json, math, os, re, subprocess
+import numpy as np, scipy.optimize, scipy.sparse, shapely, shapely.ops
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge
 from shapely.strtree import STRtree
@@ -19,11 +19,14 @@ SPAN, WIDEST = 55, 34
 PLATFORM, FOOT = 1.07, 6.7  # a platform above the rails' bed, a footbridge above the ground
 # the trains' ways: name, where they start, places they pass, where they leave the map, then how to spot the platforms they call at
 LINES = [
-    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467), (8214, 3400), (8144, 4300), (8070, 5120), (7620, 6511), (7585, 7260)], (8052, 8180)),
+    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467), (8214, 3400), (8144, 4300), (8070, 5120), (7620, 6511), (7585, 7260), (7975, 8030), (8137, 8835),
+     (7961, 9874), (7926, 10873), (7831, 11751), (7750, 12548), (7575, 13267)], (7520, 13530)),
     ('Northern line', (3795, 725), [(5600, 1028), (7420, 1240)], (8440, 1110)),
     ('Central line', (3840, 670), [(5590, 861.1, 1), (7575, 718.3, 1)], (8335, 509), [(5590, 845.1, 1), (7575, 702.1, 1)]),
 ]
-
+# Lines whose trains turn back at their last station. There they stand at the platform they came in at, and cross to the other
+# track beyond it: how far the crossover begins from the end of the platform, and how long it is
+TURNS = {"Simon's Town line": (25, 70)}
 
 # where the railway crosses a road that the map has on the ground: the two edges of the bridge
 OVER = [((8167, 3127), (8176, 3169))]
@@ -88,10 +91,10 @@ def route(net, via, cost, ends, first=None):
 
 def main():
     rows = load()
-    index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS]
+    index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS if os.path.exists(f'{city.OUT}/{k}.js')]
     land = json.loads(open(f'{city.OUT}/land.js', encoding='utf8').read()[10:-1])
-    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south', 'claremont') for p in a['scene']]).buffer(.5)
-    zone = zone.intersection(box(3400, 480, ZONE_EAST, 8185)); shapely.prepare(zone)
+    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south', 'claremont', 'kenilworth', 'wynberg', 'plumstead') for p in a['scene']]).buffer(.5)
+    zone = zone.intersection(box(3400, 480, ZONE_EAST, 14200)).difference(city.NO_RAILS); shapely.prepare(zone)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2 + 2) for w, p, *_ in land['decks']]
     station = next(x['w'].buffer(0) for x in rows['building'] if x['name'] == 'Cape Town Station')
     halls = shapely.union_all(city.station_halls(station, rows))
@@ -157,20 +160,20 @@ def main():
     # the height of the line over the hills south of Observatory: smooth, and never below the ground
     south = max((l for name, _, l in ways if name == LINES[0][0]), key=lambda l: l.length).intersection(zone)
     south = max(lines(south), key=lambda l: l.length); a = south.project(Point(8060, 2700)); south = shapely.ops.substring(south, a, south.length if south.interpolate(a + 50).y > 2700 else 0)
-    ground = surface(land); D = np.linspace(0, south.length, round(south.length / 8) + 1); Q = [south.interpolate(d) for d in D]
+    ground = surface(); D = np.linspace(0, south.length, round(south.length / 8) + 1); Q = [south.interpolate(d) for d in D]
     low = [max(ground(q.x + dx, q.y) for dx in (-3, 0, 3)) for q in Q]
     for p, q in OVER:
         s, e = sorted(south.project(Point(v)) for v in (p, q))
         for i, d in enumerate(D):
             if s - 8 < d < e + 8: low[i] = max(low[i], max(ground(*south.interpolate(t).coords[0]) for t in np.linspace(s, e, 12)) + OVER_ROAD)
     n = len(D); keep = shapely.union_all(decks)
-    M, b = [], []; row = lambda *t: M.append([dict(t).get(i, 0) for i in range(2 * n)])
+    M, b = [], []; row = lambda *t: M.append(t)
     for i in range(n - 1):
         for s in (1, -1): row((i, s), (i + 1, -s)); b.append(SLOPE * (D[i + 1] - D[i]))
     for i in range(1, n - 1):  # n + i is how sharply the slope changes there
         for s in (1, -1): row((i - 1, s), (i, -2 * s), (i + 1, s), (n + i, -1)); b.append(0)
     cost = [25 if keep.contains(q) else 1 for q in Q] + [30] * n
-    best = scipy.optimize.linprog(cost, A_ub=np.array(M), b_ub=b, bounds=[*zip(low, [None] * n), *[(0, None)] * n], method='highs')
+    best = scipy.optimize.linprog(cost, A_ub=scipy.sparse.csr_array(([v for t in M for _, v in t], ([k for k, t in enumerate(M) for _ in t], [i for t in M for i, _ in t])), shape=(len(M), 2 * n)), b_ub=b, bounds=[*zip(low, [None] * n), *[(0, None)] * n], method='highs')
     if best.x is None: raise SystemExit('rails: ' + best.message)
     line = [[round(float(v), 2) for v in (q.x, q.y, y)] for q, y in zip(Q, best.x[:n])]
     print('highest bank', max((round(v[2] - g, 1), v[0], v[1]) for v, g in zip(line, low)), 'over the ground', round(max(v[2] - ground(*v[:2]) for v in line), 1))
@@ -230,11 +233,17 @@ def main():
     open(f'{city.OUT}/rails.js', 'w', encoding='utf8').write(body); print(len(body) // 1000, 'kB')
 
 
-def surface(land):
-    """The height of the game's ground at a place."""
-    H = np.frombuffer(base64.b64decode(land['h']), '<u2').reshape(land['n'], land['w']) / 20 - 20
+def surface():
+    """The height of the game's ground at a place. Runs raiseLand of city/start.js, so that it is the same ground."""
+    code = """const fs=require('fs');globalThis.matchMedia=()=>({matches:false});Object.defineProperty(globalThis,'navigator',{value:{userAgent:'',platform:'',maxTouchPoints:0},configurable:true})
+let s=fs.readFileSync('start.js','utf8');s=s.slice(0,s.indexOf('// Phones and tablets are played'))
+let land=fs.readFileSync('land.js','utf8'),isle=fs.readFileSync('island.js','utf8')
+new Function(s+land+';'+isle+';let {w,n}=CITY.grid,H=new Float32Array(w*n);CITY.raiseLand(H,w);require("fs").writeSync(1,Buffer.from(H.buffer))').call(globalThis)"""
+    code = code.replace("new Function(", "new Function('require',").replace(".call(globalThis)", "(require)")
+    H = np.frombuffer(subprocess.run(['node', '-e', code], cwd=city.OUT, check=True, capture_output=True).stdout, '<f4')
+    grid = {k: int(v) for k, v in re.findall(r'(\w+):(-?\d+)', re.search(r'grid:\{(.*?)\}', open(f'{city.OUT}/start.js').read())[1])}; H = H.reshape(grid['n'], grid['w'])
     def at(x, z):
-        u, v = (x - city.HX) / city.HC, (z - city.HZ) / city.HC; a, b = int(u), int(v); f, g = u - a, v - b
+        u, v = (x - grid['x']) / city.HC, (z - grid['z']) / city.HC; a, b = int(u), int(v); f, g = u - a, v - b
         return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
     return at
 
