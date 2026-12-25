@@ -5,7 +5,7 @@
 // Someone who is involved carries h.brawl until they are back on their own route, and live() moves them instead
 // of stroll(). Nobody carries a weapon. All bodies in PEOPLE_PACK are adults.
 CITY.combat=(()=>{
-const {hero,arms,armLook,personAhead}=onfoot
+const {hero,arms,personAhead}=onfoot
 const brawlers=new Set()
 const chance=(a,b)=>a+Math.random()*(b-a) // rand() places things in the world, so it is left alone
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
@@ -31,7 +31,7 @@ const was_back=h=>h.brawl.was.dir<0
 // back on their own route, as if nothing had happened
 function release(h){
  let b=h.brawl;brawlers.delete(h);if(turn===h)turn=null;if(!b)return
- h.brawl=null;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined});if(h.path)h.leg=h.homeLeg
+ h.brawl=null;h.fists=0;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined});if(h.path)h.leg=h.homeLeg
  pose(h)}
 // Those nearby who see it: most run, a few step in, the rest carry on
 function alarm(x,z){
@@ -74,8 +74,13 @@ function move(){
  if(!hero.grounded&&hero.air>.1){
   vx+=lx*1.2;vz+=lz*1.2;hero.cool=.3;kick={kind:'fly',t:0,T:.62,hit:new Set()};impactSound('jump',3,person);return true}
  if(hero.slide){kick={kind:'slide',t:0,T:9,hit:new Set()};return true}
- if(combo>=2&&clock-comboAt<1.3){combo=0;kick={kind:'front',t:0,T:.52,hit:new Set()};return true}
- return false}
+ if(combo>=2&&clock-comboAt<1.3){combo=0;kick={kind:'front',t:0,T:.52,hit:new Set()};stepIn();return true}
+ stepIn();return false}
+// A short step towards someone just out of reach, so that a blow meant for them arrives
+function stepIn(){
+ let h=hero.grounded&&hypot(vx,vz)<3.5&&personAhead(2.4,.8);if(!h)return
+ let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<1.15)return
+ let go=Math.min(5.5,(d-1)*8);hero.dodge={t:0,T:.12,ux:dx/d,uz:dz/d,go,side:0}}
 function dodge(){
  if(!free()||!hero.grounded||hero.slide||hero.dodge||hero.run||clock<safeUntil+.12)return
  let s=(!!keys.d)-(!!keys.a),f=(!!(keys.w||keys.arrowup))-(!!(keys.s||keys.arrowdown));if(s)f=Math.min(0,f);else f=-1
@@ -148,7 +153,7 @@ function live(h,dt){
   b.away=!walk||away>2||d>22?b.away+dt:Math.max(0,b.away-dt*2);if(b.away>(walk?6:1)){b.act='leave';b.t=0}
   if(b.act==='square'){
    if(!turn||!turn.brawl||turn.brawl.out)turn=h
-   let mine=turn===h,ring=mine&&b.cool<.35?1.18:2.5
+   let mine=turn===h,ring=mine?b.cool<.35?1.18:1.5:2.6
    if(d>ring+.12){let s=d>4.5?b.pace:Math.min(2.3,.8+(d-ring)*1.6);go(h,dx,dz,s,dt)}
    else if(d<ring-.3)go(h,-dx,-dz,1.3,dt)
    else{go(h,-dz*b.side,dx*b.side,.7,dt);if(Math.random()<dt*.4)b.side*=-1}
@@ -180,7 +185,9 @@ function stance(h,dt){
   let e=Math.sin(PI*Math.min(1,b.t/.46))*Math.exp(-b.t*2),u=h.hit?.x??0,w=h.hit?.z??0
   for(let [j,m] of [[1,.14],[2,.26],[9,.14],[12,.14],[10,.12],[13,.12],[11,.1],[14,.1]]){q[j].x+=u*m*e;q[j].z+=w*m*e;q[j].y-=.05*e}
   h.face.multiply(tip.setFromAxisAngle(upVector,b.look*.7*e))}
+ h.fists=cover?0:b.guard
  if(b.guard<.02)return
+ if(up&&b.act!=='stun')h.face.setFromAxisAngle(upVector,yaw_).multiply(tip.setFromAxisAngle(xAxis,.1)) // eyes on the player
  let B=h.body,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,twist=b.arm*(b.hand?1:-1)
  // the punching shoulder goes back, then through
  let w=b.guard;for(let [j,n] of [[9,-1],[12,1]]){q[j].add(turnBy(0,-.01,(n*twist*.11+.02)*w));q[j+1].add(s4);q[j+2].add(s4)}
@@ -214,50 +221,32 @@ function getUp(h,dt){
  for(let n=0;n<8;n++){for(let [i,j,l] of links){s1.subVectors(q[i],q[j]);let d=s1.length();if(d>1e-4){s1.multiplyScalar(.5*(l-d)/d);q[i].add(s1);q[j].sub(s1)}}for(let p of q)p.y=Math.max(p.y,.07)}}
 
 // ---------------------------------------------------------------- the player's legs
-// Seen in a kick or a slide. Drawn with the material of the arms, in the clothes of HERO.
-const legs=[]
-{
- let tone=c=>new T.Color(c).toArray(),cloth_=tone(0x2a2e36),hem=tone(0x1d2026),shoe=tone(HERO.wrap),dark=shoe.map(v=>v*.55),sole=tone(0xf1ede4)
- let tube=(rows,shape)=>{let p=[],col=[],ix=[],m=20;rows.forEach(([z,w,h,y,c],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI,[X,Y,C]=shape?shape(w*cos(t),h*sin(t),c,h):[w*cos(t),h*sin(t),c];p.push(X,Y+y,z);col.push(...C);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();return g}
- let thigh=tube([[-.06,.001,.001,0,cloth_],[-.05,.05,.05,0,cloth_],[-.01,.083,.085,0,cloth_],[.14,.08,.082,0,cloth_],[.3,.068,.07,0,cloth_],[.41,.059,.063,0,cloth_],[.45,.05,.054,0,cloth_],[.475,.001,.001,0,cloth_]])
- let shin=tube([[-.05,.001,.001,0,cloth_],[-.04,.035,.036,0,cloth_],[-.01,.056,.06,0,cloth_],[.08,.058,.063,-.008,cloth_],[.18,.054,.058,-.01,cloth_],[.3,.046,.047,-.004,cloth_],[.375,.044,.044,0,cloth_],[.38,.046,.046,0,hem],[.4,.046,.046,0,hem],[.402,.034,.036,0,sole],[.44,.034,.038,0,sole],[.445,.001,.001,0,sole]])
- // from the heel to the toe, flat underneath
- let foot=tube([[-.075,.001,.001,-.03,shoe],[-.07,.026,.03,-.03,shoe],[-.055,.036,.05,-.018,shoe],[-.02,.04,.062,-.006,shoe],[.02,.041,.06,-.008,shoe],[.05,.043,.05,-.018,dark],[.054,.043,.049,-.019,shoe],[.09,.047,.042,-.027,shoe],[.094,.047,.041,-.028,dark],[.13,.05,.034,-.034,shoe],[.165,.046,.028,-.039,shoe],[.19,.033,.022,-.043,shoe],[.2,.001,.001,-.05,shoe]],(x,y,c,h)=>y<-h*.42?[x*1.12,Math.max(y,-h*.8),sole]:[x,y,c])
+// onfoot.legs belongs to the body. A kick only says where the ball of the foot goes, and which way the toes point.
+const footAt=[V3(.12,-1.1,-.25),V3(.12,-1.1,-.25)],footW=[0,0],turnLegs=new T.Quaternion(),turnLegsE=new T.Euler()
+function aimLegs(dt){
+ let k=kick,t=k?k.t:0,legs=onfoot.legs;if(!legs)return
+ turnLegsE.set(clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
  for(let i of [0,1]){
-  let o={i,w:0,at:V3((i?1:-1)*.12,-1.15,-.1),parts:[thigh,shin,foot].map(g=>new T.Mesh(g,armLook))}
-  for(let m of o.parts){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
-  legs.push(o)}}
-const lq=new T.Quaternion(),le=new T.Euler(),lm=new T.Matrix4(),lx_=V3(),ly=V3(),lz_=V3()
-function along(m,from,dir,back){lz_.copy(dir).normalize();lx_.crossVectors(back,lz_).normalize();ly.crossVectors(lz_,lx_);m.quaternion.setFromRotationMatrix(lm.makeBasis(lx_,ly,lz_));m.position.copy(from)}
-function drawLegs(dt){
- let slide=hero.slide>0&&hero.lean>.15,k=kick,show=walk&&!intro
- for(let o of legs){
-  let side=o.i?1:-1,want=null,toe=null,t=k?k.t:0
-  // where the foot goes, seen from the eye: x right, y up, z back
-  if(k&&k.kind!=='slide'){
-   let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),draw_=k.kind==='front'?smooth(t/.09):1
-   if(o.i)want=[.09-.05*q,-.80+.44*q+.05*draw_,-.34-.52*q],toe=[.05,1,-.22],o.show=Math.max(q,.02+.6*draw_*(t<.24))
-   else if(k.kind!=='front')want=[-.16,-.70,-.36],toe=[-.1,-.35,-1],o.show=q}
-  else if(slide){let beat=.006*sin(clock*33+o.i);if(o.i)want=k?[.07,-.30+beat,-.93]:[.13,-.47+beat,-.90];else want=[-.15,-.60+beat,-.66];toe=[side*.12,1,-.35];o.show=1}
-  o.w+=((want&&show?1:0)-o.w)*(1-Math.exp(-dt*(want?26:13)))
-  if(o.w<.03||!show){for(let m of o.parts){m.scale.setScalar(1e-3);m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position)}o.at.set(side*.12,-1.1,-.25);continue}
-  let q=want||[side*.12,-1.1,-.2];s1.set(...q);o.at.lerp(s1,1-Math.exp(-dt*(want?38:12)));if(toe)o.toe=toe
-  le.set(clamp(cam.rotation.x,-.9,.6)*(slide?.35:.72),yaw,cam.rotation.z,'YXZ');lq.setFromEuler(le)
-  let hip=V3(side*.1,slide?-.56:-.66,slide?-.02:.04).applyQuaternion(lq).add(cam.position),ankle=o.at.clone().applyQuaternion(lq).add(cam.position)
-  let A=.44,E=.42,d=s1.subVectors(ankle,hip).length();if(d>A+E-.01){ankle.copy(hip).addScaledVector(s1.normalize(),A+E-.01);d=A+E-.01}s1.normalize()
-  let run=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-run*run)),bend=s2.set(side*.25,1,-.35).applyQuaternion(lq);bend.addScaledVector(s1,-bend.dot(s1)).normalize()
-  let knee=hip.clone().addScaledVector(s1,run).addScaledVector(bend,off),front=V3(0,1,.0).applyQuaternion(lq),toeW=V3(...(o.toe||[0,1,-.3])).applyQuaternion(lq)
-  for(let m of o.parts)m.scale.setScalar(1)
-  along(o.parts[0],hip,s3.subVectors(knee,hip),front);along(o.parts[1],knee,s3.subVectors(ankle,knee),front)
-  // the top of the shoe faces back up the leg
-  s3.subVectors(knee,ankle);along(o.parts[2],ankle,toeW,s3.clone().normalize())}}
-// Loose arms, called by drawHands for each hand: [x, y, z, curl] seen from the eye, F fingers, N palm
+  let want=null,toe=[.05,1,-.22]
+  // seen from the eye: x right, y up, z back. The right foot kicks, the left is drawn up in a leap.
+  if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
+  else if(k){
+   let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),up=k.kind==='front'?smooth(t/.09):1
+   if(i)want=[.09-.05*q,-.68+.44*q+.05*up,-.41-.52*q]
+   else if(k.kind!=='front'){want=[-.16,-.78,-.48];toe=[-.1,-.35,-1]}
+   if(k.kind==='front'?t>.38:t>k.T-.12)want=null}
+  footW[i]+=((want?1:0)-footW[i])*(1-Math.exp(-dt*(want?24:12)))
+  if(want){s1.set(...want);if(footW[i]<.2)footAt[i].copy(s1);else footAt[i].lerp(s1,1-Math.exp(-dt*38));footAt[i].toe=toe}
+  if(footW[i]<.02||!walk){footW[i]=0;legs[i].aim=null;continue}
+  let p=s2.copy(footAt[i]).applyQuaternion(turnLegs).add(cam.position),d=s3.set(...footAt[i].toe||toe).normalize().applyQuaternion(turnLegs)
+  legs[i].aim={x:p.x,y:p.y,z:p.z,w:footW[i],toe:{x:d.x,y:d.y,z:d.z}}}}
+// Loose arms, called by drawHands for each hand: [x, y, z, curl, bind] seen from the eye, F
+// fingers, N palm. bind 1 follows the view, 0 hangs from the body
 const aF=V3(),aN=V3()
 function arm(i,P,F,N){
- let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t)}
+ let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t);if(P.length>4)P[4]+=(1-P[4])*t}
  let g=grabbing
- if(ready>.02&&!g)mix(side*.21,-.33+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],[1.3,1.45,.85],ready*.95)
+ if(ready>.02&&!g)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],[1.3,1.45,.85],ready*.95)
  if(kick&&kick.kind!=='slide')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],[.9,1,.6],smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
  if(g){ // out to meet the fist, close on it, then down and across
@@ -275,7 +264,7 @@ function step(dt){
  if(clock-hurtAt>4)health=Math.min(1,health+dt*.12)
  let {x,z}=walk?person:pos
  for(let h of brawlers)if(!h.brawl||hypot(h.x-x,h.z-z)>118)release(h)
- if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);if(turn===h)turn=null;let b=h.brawl;h.brawl=null;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
+ if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);if(turn===h)turn=null;let b=h.brawl;h.brawl=null;h.fists=0;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
  if(!walk){kick=grabbing=null;combo=0}
  if(kick){
   let k=kick;k.t+=dt
@@ -301,7 +290,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="dar
 const [hurtBox,darkBox,catchBox]=['hurt9','dark9','catch9'].map(k=>document.getElementById(k))
 let shownHurt=0,shownDark=0
 function draw(dt,elapsed){
- drawLegs(dt)
+ aimLegs(dt)
  flash*=Math.exp(-elapsed*5)
  let red=walk?clamp((1-health)*.95+flash*.35,0,1):0,dark=out?smooth((out.t-.35)/.6)*(1-smooth((out.t-1.5)/.6)):0
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red

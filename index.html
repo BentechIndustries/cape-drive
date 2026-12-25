@@ -2968,6 +2968,10 @@ function folkRest(flat){
  let len=(a,b)=>q[a].distanceTo(q[b])
  return{q,inv:rot.map(r=>r.clone().invert()),dir:FOLK_LIMBS.map(([b,i,j])=>new V().subVectors(q[j],q[i]).normalize()),
   thigh:len(3,4),shin:len(4,5),upper:len(9,10),fore:len(10,11),ankle:(q[5].y+q[8].y)/2}}
+// The hands have no finger joints. Drawn in along the fingers and across, an open hand passes for a fist.
+function makeFist(e,d,f){
+ for(let i=0;i<3;i++){let l=e[i]*d.x+e[4+i]*d.y+e[8+i]*d.z,k=1-.2*f,m=(1-.57*f)-k // k across, 1-.57f along
+  e[i]=e[i]*k+l*m*d.x;e[4+i]=e[4+i]*k+l*m*d.y;e[8+i]=e[8+i]*k+l*m*d.z}}
 const fRot=Array.from({length:FOLK_BONES},()=>new T.Quaternion()),fDir=new V(),fInv=new T.Quaternion(),fE=new T.Matrix4()
 function folkBones(h,row){
  let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4
@@ -2982,6 +2986,7 @@ function folkBones(h,row){
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
   let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12
+  if(h.fists&&(b===11||b===14))makeFist(e,rest.dir[b===11?5:7],h.fists)
   for(let i=0;i<3;i++){
    let X=e[i]*k,Y=e[4+i]*k,Z=e[8+i]*k
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
@@ -4249,7 +4254,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf,arms:hands,armLook,personAhead}})()
+return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf,arms:hands,personAhead}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  if(ride.y-gnd(pos.x,pos.z)>2.2)return // on a flyover, over their heads
@@ -4375,7 +4380,7 @@ function draw(){
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);CITY.combat?.draw(dt,elapsed);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
