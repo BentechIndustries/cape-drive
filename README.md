@@ -196,6 +196,16 @@ The minibus is a Toyota HiAce Ses'fikile, the van that most South African taxis 
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
+### MyCiTi buses
+
+Eight MyCiTi routes run on their real streets: 101, 102, 103, 104, 106, 108, 109 and 113. The number and the route are on the lit sign over the windscreen. The buses call at the real stops, stand there for 6 to 10 seconds with the door open, and drive on. All of it is in `city/myciti.js`.
+
+* **The bus** is the Optare Solo SR, the 9 m bus of these routes: 8.9 m long, 2.5 m wide and 2.8 m high. The shape, the colours, the front left door for the stops and the middle right door for the stations follow photographs. No photograph is used in the game, and the name on the side is in plain lettering, not the logo.
+* **The routes** follow the City of Cape Town's route map, street by street, and were listed by hand in `ROUTES`. Route 105 is left out, because High Level Road with its parked cars is too narrow here for a bus. The trunk and N2 express routes, with their 12 m and 18 m buses, are not in either.
+* **The stops** come from OpenStreetMap through Overture. `python3 tools/myciti.py` fetches them again and writes `city/myciti-stops.js`. Each has the sign with the two leaning red posts, and those with a shelter in the data get the shelter too, if there is room for it. Some stops belong to routes that are not in the game, so no bus calls there.
+* **How many there are** is set by `OFTEN` and `APART`, and how long they wait by `DWELL`. These numbers are estimates, not the timetable. While there is no bus near the player, the next one comes sooner.
+* Streets less than `NARROW` metres wide get no buses, and bus lanes in two-way streets keep a little further from the middle. A car waits for a bus in a bend that both cannot take together. Cars do not overtake a bus at a stop.
+
 ## Graphics
 
 The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
@@ -402,5 +412,7 @@ To rebuild the Sea Point and Green Point candidates, run `python tools/trees.py`
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
 
 One-way street directions, used for moving traffic and parked cars, come from OpenStreetMap through `tools/one_way.py`.
+
+MyCiTi stops: Overture Maps release 2026-12-16.0 (OpenStreetMap, ODbL). The streets of the MyCiTi routes were read from the City of Cape Town's "MyCiTi Bus Routes" map and listed by hand.
 
 Lion's Head uses the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Its colours contain modified Copernicus Sentinel data 2022-2024.

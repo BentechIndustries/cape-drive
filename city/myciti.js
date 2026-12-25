@@ -22,7 +22,7 @@ const ROUTES=[
   bowl:['Kloof Street','Hans Strijdom Avenue','Adderley Street','Wale Street','Loop Street','Long Street','Lower Plein Street','Helen Suzman Boulevard','Darling Street','Strand Street','Bellevue Street','Constantia Road','Port Road']}],
  ['102  Salt River – Civic Centre',{bowl:['Hanover Street','Darling Street','Adderley Street','Hertzog Boulevard','Heerengracht Street'],
   woodstock:['Hanover Street','Roodebloem Road','Upper Roodebloem Road','Salt River Road','Albert Road','Foundry Road','Malta Road','Coronation Road','Rhodes Avenue','Upper Mountain Road','Victoria Road','Voortrekker Road']}]]
-const OFTEN=.09,APART=170 // share of the vehicles on a route's streets, and the least distance between two buses in metres
+const OFTEN=.08,APART=170 // share of the vehicles on a route's streets, and the least distance between two buses in metres
 const DWELL=[6,10] // seconds at a stop
 const NARROW=7 // no buses on streets narrower than this
 
@@ -49,9 +49,9 @@ function plan(lanes){
     if(found)for(let k=from.get(found);k&&k!==l;k=from.get(k))k.bus|=bit
     else l.bus&=~bit
     again=true}}}}
-// the kind of a moving car, or a bus where one is due
+// the kind of a moving car, or a bus where one is due, which is sooner while there is none about
 function moving(kind,l,n){
- if(!l.bus||(n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
+ if(!l.bus||(n*.618033989+hash(l.id,l.dir*5+1))%1>=(vehicles.some(o=>o.kind==='bus')?OFTEN:OFTEN*4))return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
 // what a bus may turn into next: its own route, or at worst another one
@@ -100,7 +100,7 @@ function drawStop(x,z,shelter){
  for(let a of [-3.8,-.6])for(let b of [b0,b0+1.2])block(0x34393d,a,b,1.2,.08,2.4,.08)
  block(0xc9cccb,-2.2,b0+.5,2.47,1.9,.07,4);block(0x34393d,-2.2,b0-.43,2.42,.06,.14,4)
  block(0x8fa6b0,-2.2,b0+1.22,1.35,.03,1.7,3.1);block(BLUE,-2.2,b0+1.19,1.4,.03,1.5,1);block(0xdfe5e6,-2.2,b0+1.17,1.3,.03,1.1,.84)
- block(0x34393d,-3.8,b0+.6,1.3,1.2,2,.1);block(0x3f7fb5,-3.8,b0+.6,1.35,1,1.7,.13) // the end wall, with a poster
+ block(0x34393d,-3.8,b0+.6,1.3,1.2,2,.1);block(0x3f7fb5,-3.8,b0+.6,1.35,1,1.7,.13);block(0xeeeeea,-3.8,b0+.6,1.9,.8,.2,.14) // the end wall, with a poster
  block(0x3c4448,-2.2,b0+.95,.46,.36,.06,2.4);for(let a of [-3,-1.4])block(0x3c4448,a,b0+.95,.22,.08,.44,.08)
  let [A,B]=to(-3.8,b0+1.2),[U,V]=to(-.6,b0+1.2);furniture.push([A,B,U,V,.1,false])}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
@@ -112,7 +112,7 @@ const drawOld=()=>{for(let [x,z,,shelter] of CITY.myciti)if(!CITY.has(x,z)&&insi
 // the nose, 0.815 m behind it, and the doors behind them, on both sides. Colours and lettering are kept plain.
 const shape={half:[1.26,4.47],axles:[-3.635,2.138],wheel:.44,ball:5}
 const signs=(g,Y,H)=>{ // a row of the sheet for each route, then the name on the side
- ROUTES.forEach(([s],i)=>{let y=Y+i*56;g.fillStyle='#0b0c0d';g.fillRect(0,y,512,56);g.fillStyle='#ffab1a';g.textAlign='center';g.font='bold 40px Arial';g.fillText(s,256,y+42,496)})
+ ROUTES.forEach(([s],i)=>{let y=Y+i*56;g.fillStyle='#0b0c0d';g.fillRect(0,y,512,56);g.fillStyle='#ffab1a';g.textAlign='center';g.font='bold 40px Arial';g.fillText(s,256,y+38,496)})
  let y=Y+8*56;g.fillStyle='#f0f0ec';g.fillRect(0,y,512,H);g.fillStyle='#1d4f91';g.font='bold 118px Arial';g.fillText('MyCiTi',256,y+106,470)}
 function build(level){
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],{axles,wheel:r}=shape,low=.27,arch=r+.07,TOP=2.6,lift=[.03,.012,.006][level],DARK=0x101214
