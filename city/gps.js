@@ -216,7 +216,7 @@ function trace(g,line,fx,fz){g.beginPath();line.forEach((q,i)=>i?g.lineTo(fx(q[0
 // what is left of a route, from the player on
 const rest=(way,at)=>[pointAt(way,at),...way.line.filter((_,i)=>way.s[i]>at)]
 function flag(g,x,z,k=1){
- g.beginPath();g.arc(x,z-15*k,9*k,PI*.8,PI*2.2);g.lineTo(x,z);g.closePath();g.fillStyle='#ff7743';g.fill();g.lineWidth=2.5*k;g.strokeStyle='#fff';g.stroke()
+ g.beginPath();g.arc(x,z-15*k,9*k,PI*.8,PI*2.2);g.lineTo(x,z);g.closePath();g.fillStyle='#007749';g.fill();g.lineWidth=2.5*k;g.strokeStyle='#fff';g.stroke()
  g.beginPath();g.arc(x,z-15*k,3.2*k,0,7);g.fillStyle='#fff';g.fill()}
 let plan=null // the way to the landmark picked on the map, before anyone sets off
 function paint(g,fx,fz){
@@ -258,7 +258,7 @@ body.guided:not(.launching) #gps{display:flex}
 @media(max-height:480px){#gps{top:8px;max-width:40vw}body.guided #roadCall{top:61px}body.guided #hour9{top:82px}}
 #atlasGo #atlasWay{background:${BLUE};color:#fff}#atlasGo #atlasWay:hover{background:#3b85f0}#atlasFar{font:500 13px Arial;color:#c5d4d8;margin-top:-4px}#atlasGo [hidden]{display:none}
 #atlasFind{position:absolute;left:20px;top:72px;width:min(270px,calc(100vw - 104px))}
-#atlasFind input{box-sizing:border-box;width:100%;height:42px;padding:0 13px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4;font:500 14px Arial;user-select:text}#atlasFind input::placeholder{color:#c5d4d8}#atlasFind input:focus{outline:2px solid coral}
+#atlasFind input{box-sizing:border-box;width:100%;height:42px;padding:0 13px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4;font:500 14px Arial;user-select:text}#atlasFind input::placeholder{color:#c5d4d8}#atlasFind input:focus{outline:2px solid #2cb67d}
 #atlasFound{margin-top:6px;border-radius:10px;overflow:hidden;background:#14252af5}#atlasFound button{display:block;width:100%;height:auto;padding:10px 13px;border:0;border-radius:0;box-shadow:none;background:none;color:#fffcf4;font:bold 14px Arial;text-align:left}#atlasFound button:hover,#atlasFound button.on{background:#ffffff24}
 #atlasFound span{display:block;margin-top:2px;font:500 12px Arial;color:#c5d4d8}#atlasFound p{margin:0;padding:11px 13px;font:500 13px Arial}
 </style>`)
