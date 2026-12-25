@@ -3645,7 +3645,7 @@ aloft=GROUNDED;if(!safe)return
 onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
-onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k,e);return}
+onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
 if(arriving)return
 if(e.repeat)return
 if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
@@ -3805,6 +3805,7 @@ function zoomAtlas(f,u=innerWidth/2,v=innerHeight/2){
 function fitAtlas(){let [l,t,r,b]=atlasBox();atlasFit=Math.min(innerWidth/(r-l),innerHeight/(b-t))*.92}
 function showAtlas(on){
  if(on===atlasOpen||on&&paused)return
+ if(on&&mall?.openMap())return // inside the mall its own map comes first
  atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
