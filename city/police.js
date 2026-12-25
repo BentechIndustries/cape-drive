@@ -67,7 +67,11 @@ const out=()=>units.some(p=>p.phase==='out')
 
 // ---------------------------------------------------------------- how it starts and ends
 const spot=()=>{let {x,z}=me();return {x,z,y:walk?hero.y:ride.y}}
-function sync(){let n=wanted?level():0;units.forEach((p,i)=>{p.wanted=i<n})}
+function sync(){let n=wanted?level():0;units.forEach((p,i)=>{p.wanted=i<n&&!p.lent})}
+// Two officers for a place that has its own guards, see city/stadium-guards.js. Null while all of them are on the road
+function lend(){let p=units.findLast(p=>!p.lent&&p.phase==='idle');if(p)p.lent=true;return p?.crew||null}
+const giveBack=()=>{for(let p of units)p.lent=false}
+const tip=()=>{if(wanted){last=spot();blind=0;told=0}} // somebody on the spot tells them where the player is
 // The police know: where the player is, and that somebody has to come
 function call(n){if(wanted)return;wanted=true;bad=n;pending=null;witnesses.hush();last=scene=spot();blind=0;met=false;sync()}
 const worse=n=>{bad+=n;sync()}
@@ -228,7 +232,7 @@ function wayTo(h,act){
  let p=h.unit;if(h.home)return p.climbTo(h,act)
  if(h.takes)return p.climbTo(h,'square')
  let up=h.up!==undefined&&h.up>footing(h.x,h.z)+.6;return !h.brawl.goal||!up&&(act==='square'||h.sees&&h.shut<OVER)?null:p.climbTo(h,'go')}
-function arrest(){let n=toll;over();taken=true;fight.arrest('Arrested',()=>{taken=false;law(n?'Out on bail. Next time, watch the road':'The police let you go with a warning')})}
+function arrest(words){let n=toll;over();taken=true;fight.arrest('Arrested',()=>{taken=false;law(words||(n?'Out on bail. Next time, watch the road':'The police let you go with a warning'))})}
 function step(dt){
  clock+=dt
  if(indoors){indoors=false;for(let h of crew)h.unit.aboard(h)}
@@ -293,7 +297,7 @@ const CREW=14
 folkLoading?.then(()=>{if(!folk.ready)return
  let body=folk[CREW]=CITY.patrol.vest(folk[4]),sign=CITY.patrol.plain(512,256,g=>{text(g,'POLICE',256,108,124,480,'#fff');g.fillStyle=YELLOW;g.fillRect(26,186,460,16)})
  for(let h of crew){h.look=CREW;h.manner={hold:CITY.patrol.back(body,sign)};armed.arm(h);h.move=(h,dt)=>{climbers.move(h,dt,wayTo,h=>h.brawl.pace);if(h.brawl){if(armed.step(h,dt,h.on?h.how:'low'))fight.alarm(h.x,h.z,true);armed.pose(h)}}}})
-const api={step,strike,struck,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
+const api={step,lend,giveBack,tip,arrest,strike,struck,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
  state:()=>({...units[0].state(),wanted,bad,level:level(),toll,pending,met,strikes,hot,still,blind,warned,last,perched,grim,units:units.map(p=>p.state())}),
  siren:()=>Math.min(...units.filter(p=>p.phase==='coming'&&!p.car.lost).map(p=>off_(p.car))), // how far off the nearest one with its siren on is, or Infinity
  stir(n,harm=0){over();if(n>=CALL){call(harm);return}strikes=n},all:crew}

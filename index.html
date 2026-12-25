@@ -4837,6 +4837,7 @@ function crowdStep(dt){
  CITY.bodies?.step(near.map(o=>o[1]),dt)
  for(let [,h] of near){
  if(h.rag&&h.tough)CITY.combat.involve(h,true) // run over: he gets up again
+ if(h.keeper){h.keeper(h,dt);drawWalker(h);continue} // moved by the file they belong to, such as city/stadium-guards.js
  if(h.brawl){(h.move||CITY.combat.live)(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
@@ -5397,6 +5398,7 @@ function harden(x,z,all){
  for(let s of [...near,...(CITY.solidSources?.(x,z)||[])]){if(solids.done.has(s[0])||s[0].active===false)continue
   let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
   if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
+ solids.sure=[x,z,best] // all that is within so many metres of here is solid by now
  if(next){solids.done.add(next);hardenSource(next)}}
 // a parked car that has driven off: its triangles are sunk out of reach
 function soften(o){
@@ -6935,7 +6937,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
- solids:{current:()=>solids,sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
+ solids:{current:()=>solids,sure:(x,z)=>{let s=townSolids.sure;return !!s&&hypot(x-s[0],z-s[1])<s[2]-1},sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
@@ -7077,7 +7079,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -7800,6 +7802,7 @@ addEventListener('load',async()=>{
 <script src="city/mugging.js"></script>
 <script src="city/mall-guards.js"></script>
 <script src="city/interior.js"></script>
+<script src="city/stadium-guards.js"></script>
 <script src="city/chasers.js"></script>
 <script src="city/car-guards.js"></script>
 <script src="city/mall.js"></script>

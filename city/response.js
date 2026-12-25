@@ -42,6 +42,7 @@ const {outOf,aboard,send,goHome,climbTo}=p
 // combat.js calls this for every blow of the player that lands
 function hit(h){
  if(mall?.on)mall.struck?.(h) // city/mall-guards.js: security sees or hears it
+ if(h.keeper){CITY.stadiumGuards.struck(h);return} // guards with a place of their own look after themselves
  quiet=0;if(!mall?.on&&CITY.police?.struck(h)||h.police)return // no longer a matter for a private company
  if(h.jacker||h.robber)return // hitting a carjacker or a robber is self-defence
  if(h.crew){if(!mall?.on&&(!p.wanted||!h.brawl.fights))provoke();return} // they had given up
