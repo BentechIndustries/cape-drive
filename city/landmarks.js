@@ -9,6 +9,13 @@
 const grid=(x,z,ux,uz)=>{let l=Math.hypot(ux,uz);ux/=l;uz/=l;return {ux,uz,at:(a,b)=>[x+a*ux-b*uz,z+a*uz+b*ux],back:(X,Z)=>[(X-x)*ux+(Z-z)*uz,(Z-z)*ux-(X-x)*uz]}}
 let Y=0 // ground level of the building being drawn
 const at3=(f,a,b,y)=>{let [x,z]=f.at(a,b);return [x,Y+y,z]},ahead=(f,s)=>[-f.uz*s,0,f.ux*s],aside=(f,s)=>[f.ux*s,0,f.uz*s],up=[0,1,0]
+// Surfaces are drawn from the front only. Roofs and large pieces get a plain back as well, for whoever stands under or
+// behind them: a second piece, because drawing everything from both sides costs far more. tools/check_undersides.js looks
+// for places where one is missing.
+const FLAT=[1,1,1,1] // for pieces that lie on a wall and need no back
+let hollow=false // a dome or a ring that someone can stand under
+const wide=p=>{let s=[0,0,0];for(let i=2;i<p.length;i++){let [a,b]=[p[i-1],p[i]].map(q=>[0,1,2].map(k=>q[k]-p[0][k]));cross(a,b).forEach((v,k)=>s[k]+=v/2)}return hypot(...s)}
+const lined=(s,p,n,colour,uv,type,seed)=>quad(s,[...p].reverse(),n.map(t=>-t),C3(colour),[...uv].reverse(),NOWIN,[type,seed,0,0])
 // a flat piece in any position: its corners in order, and a rough direction that it faces
 function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
  let [A,B,D]=[p[0],p[1],p.at(-1)],u=[0,1,2].map(i=>B[i]-A[i]),v=[0,1,2].map(i=>D[i]-A[i]),n=unit(cross(u,v))
@@ -17,14 +24,17 @@ function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
  // measured upright where the piece stands upright, so that slates and courses lie level
  if(Math.abs(n[1])<.95&&Math.abs(U[1])>.05){let t=unit(cross(up,n)),s=cross(n,t);uv=p.map(q=>{let d=[0,1,2].map(i=>q[i]-A[i]);return [d[0]*t[0]+d[1]*t[1]+d[2]*t[2],d[0]*s[0]+d[1]*s[1]+d[2]*s[2]]})}
  let lo=[0,1].map(i=>Math.min(...uv.map(q=>q[i]))),w=Math.max(...uv.map(q=>q[0]))-lo[0],h=Math.max(...uv.map(q=>q[1]))-lo[1]
- quad(store(kind,p[0][0],p[0][2]),p,n,C3(colour),uv.map(q=>[q[0]-lo[0],q[1]-lo[1],w,h]),win,[type,seed,0,0])}
+ let s=store(kind,p[0][0],p[0][2]),at=uv.map(q=>[q[0]-lo[0],q[1]-lo[1],w,h]);quad(s,p,n,C3(colour),at,win,[type,seed,0,0])
+ if(kind!=='rail'&&type!==19&&win===NOWIN&&(kind==='shell'||hollow||wide(p)>1.2))lined(s,p,n,colour,at,8,seed)}
 const glazed=(kind,p,out,nx,ny,colour,bar=.045)=>face(kind,p,out,colour,19,[nx,ny,bar,.3])
 const box_=(kind,f,a,b,y,w,h,d,colour,type=8)=>{let [x,z]=f.at(a,b);block(store(kind,x,z),x,z,Y+y,h,w,d,-f.uz,f.ux,C3(colour),type,.3)}
 // a turned shape on a vertical axis: [radius, height] from the bottom up, with n sides
 function turned(kind,x,z,shape,n,colour,type=8,turn=0){
+ hollow=Math.min(...shape.map(q=>q[0]))<1&&shape[0][0]>1||shape[0][0]>1.5
  for(let k=1;k<shape.length;k++){let [r0,y0]=shape[k-1],[r1,y1]=shape[k]
   for(let i=0;i<n;i++){let u=turn+i*2*PI/n,v=u+2*PI/n,m=(u+v)/2,P=(r,t,y)=>[x+r*cos(t),Y+y,z+r*sin(t)],p=[P(r0,u,y0),P(r0,v,y0),P(r1,v,y1),P(r1,u,y1)]
-   if(r1<.02)p.pop();if(r0<.02)p.shift();face(kind,p,[cos(m)*Math.max(.02,Math.abs(y1-y0)),r0-r1,sin(m)*Math.max(.02,Math.abs(y1-y0))],Array.isArray(colour)?colour[k-1]:colour,type)}}}
+   if(r1<.02)p.pop();if(r0<.02)p.shift();face(kind,p,[cos(m)*Math.max(.02,Math.abs(y1-y0)),r0-r1,sin(m)*Math.max(.02,Math.abs(y1-y0))],Array.isArray(colour)?colour[k-1]:colour,type)}}
+ hollow=false}
 const column=(f,a,b,y0,y1,r,colour,n=10)=>{let [x,z]=f.at(a,b);turned('trim',x,z,[[r*1.35,y0],[r*1.35,y0+r*.5],[r,y0+r*.8],[r*.86,y1-r*1.5],[r*1.4,y1-r*.4],[r*1.4,y1]],n,colour)}
 // a hipped roof over a rectangle; the ridge runs along the longer side, or along a if it is told how far the hips come in
 function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6){
@@ -35,12 +45,14 @@ function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6){
 // a window with a round, pointed ('point') or straight head on a wall: the middle of its foot, its size, and the way the wall faces
 function opening(x,z,y,w,h,nx,nz,stone,{round=true,glass=true,nxw=2,nyw=4,bar=0xe9e2cf,rim=.26,dark=0x15181a}={}){
  let P=(u,v,o)=>[x+u*nz+o*nx,Y+y+v,z-u*nx+o*nz],n=round?8:0,r=w/2,ring=(g,o)=>{let p=[P(-r-g,round?0:-g,o),P(r+g,round?0:-g,o)];if(round==='point'){let q=w+g,s=h-w*.866,e=Math.acos(r/q);for(let i=0;i<=4;i++){let t=e*i/4;p.push(P(q*cos(t)-r,s+q*sin(t),o))}for(let i=3;i>=0;i--){let t=e*i/4;p.push(P(r-q*cos(t),s+q*sin(t),o))}return p}if(!round)return [...p,P(r+g,h+g,o),P(-r-g,h+g,o)];for(let i=0;i<=n;i++){let t=PI*i/n;p.push(P((r+g)*cos(t),h-r+(r+g)*sin(t),o))}return p}
- if(rim)face('trim',ring(rim,.07),[nx,0,nz],stone);glass?glazed('trim',ring(0,.1),[nx,0,nz],nxw,nyw,bar):face('trim',ring(0,.1),[nx,0,nz],dark)}
+ if(rim)face('trim',ring(rim,.07),[nx,0,nz],stone,8,FLAT);glass?glazed('trim',ring(0,.1),[nx,0,nz],nxw,nyw,bar):face('trim',ring(0,.1),[nx,0,nz],dark,8,FLAT)}
 const triangles=(p,fn)=>{for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();fn(v)}}
 const flat=(p,y,colour,type=10)=>triangles(p,v=>face('shell',v.map(([x,z])=>[x,Y+(typeof y==='function'?y(x,z):y),z]),up,typeof colour==='function'?colour(v):colour,type))
 // walk around an outline: middle, length, outward normal, the two corners
 const around=(p,fn)=>{let s=area2(p)>0?1:-1;each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>l>.05&&fn(x,z,l,cos(r)*s,-sin(r)*s,[X,Z],[u,v]))}
-const strip=(kind,x,z,l,nx,nz,y0,y1,colour,type=8,win=NOWIN,seed=.3,fh=y1-y0)=>panel(store(kind,x,z),x,z,Y+y0,Y+y1,l,nx,nz,C3(colour),win,[type,seed,0,.5],fh)
+const strip=(kind,x,z,l,nx,nz,y0,y1,colour,type=8,win=NOWIN,seed=.3,fh=y1-y0)=>{
+ let s=store(kind,x,z);panel(s,x,z,Y+y0,Y+y1,l,nx,nz,C3(colour),win,[type,seed,0,.5],fh);if(kind!=='shell')return
+ let P=(t,y)=>[x+t*nz,Y+y,z-t*nx],h=y1-y0;lined(s,[P(-l/2,y0),P(l/2,y0),P(l/2,y1),P(-l/2,y1)],[nx,0,nz],colour,[[0,0,l,h],[l,0,l,h],[l,h,l,h],[0,h,l,h]],8,seed)}
 // a moulding that stands d out from a wall
 const ledge=(x,z,l,nx,nz,y,h,d,colour)=>block(store('trim',x,z),x+nx*d/2,z+nz*d/2,Y+y,h,l+d*.9,d,nx,nz,C3(colour),8,.3)
 

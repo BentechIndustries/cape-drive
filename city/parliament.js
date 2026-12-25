@@ -71,8 +71,9 @@ function council(p){
  for(let a of [111,134.2])for(let b of [12,76]){let [x,z]=G.at(a,b);turned('trim',x,z,[[.5,-.3],[.42,.5],[.14,.7],[.09,3.4],[.2,3.5]],8,DARK);for(let i=0;i<3;i++){let u=i*2*PI/3;turned('trim',x+.42*cos(u),z+.42*sin(u),[[.02,3.35],[.2,3.6],[.02,3.85]],6,0xf0ead2)}}}
 const balustradeSteps=(g,w,d,y)=>{for(let s of [-1,1]){box_('trim',g,s*(w/2+.9),-d-3,-1,1.1,1+y*.55,6,WHITE);urn(g,s*(w/2+.9),-d-5.2,y*.55,1.1)}}
 function oldAssembly(p){
- on(ground(62,9));let E=12.6;around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z),low=b>73.5;if(low){strip('shell',x,z,l,nx,nz,-4,6,WHITE,20);cornice({x,z,l,nx,nz},5.6,.5,.4,WHITE);if(l>5)bays({x,z,l,nx,nz},Math.round(l/3),(X,Z)=>opening(X,Z,.4,1.5,3.8,nx,nz,WHITE,{nyw:3}));return}dress({x,z,l,nx,nz},{eave:E})})
- flat(p,(x,z)=>G.back(x,z)[1]>72.6?6:E-.1,0x9a978f)
+ on(ground(62,9));let E=12.6;around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z),low=b>75;if(low){strip('shell',x,z,l,nx,nz,-4,6,WHITE,20);cornice({x,z,l,nx,nz},5.6,.5,.4,WHITE);if(l>5)bays({x,z,l,nx,nz},Math.round(l/3),(X,Z)=>opening(X,Z,.4,1.5,3.8,nx,nz,WHITE,{nyw:3}));return}dress({x,z,l,nx,nz},{eave:E})})
+ // the hall sticks out at the back, lower than the rest: each has a roof of its own, and the wall between them goes on up
+ let deep=q=>G.back(...q)[1]>75;flat(p.filter(q=>!deep(q)),E-.1,0x9a978f);flat([[58.6,74.4],[65.3,74.4],[65.3,84.2],[58.6,84.2]].map(q=>G.at(...q)),6,0x9a978f);dress(wallsOf(G,58.6,65.3,60,74.5)[1],{eave:E})
  roofOver(60,70,9,42,E,4.6,PALEROOF,21,0,0);roofOver(49,58,20,40,E,4.4,SLATE);roofOver(70.5,75.5,8,40,E,2.2,SLATE,11,0,0);roofOver(49.5,75.5,61,71.5,E,3,PALEROOF);roofOver(49.5,57,52,64,E,2.4,PALEROOF);roofOver(68,75.5,52,64,E,2.4,PALEROOF)
  {let g=look(G,62,7.4,0);box_('shell',g,0,.4,E,13,2.4,1.2,BRICK,20);pediment(g,13.6,E+2.4,2.8,-.5,3,WHITE,SLATE)}
  roofOver(58.8,65,74,84,6,1.6,TIN,21)}
@@ -80,7 +81,8 @@ function assembly(p){
  on(ground(0,20));let E=14.4,T=E+4.6
  around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z);if(a<-32.4){strip('shell',x,z,l,nx,nz,-4,7.4,WHITE,20);cornice({x,z,l,nx,nz},7,.6,.5,WHITE);if(l>2)bays({x,z,l,nx,nz},Math.max(1,Math.round(l/3)),(X,Z)=>opening(X,Z,1.2,1.3,4.6,nx,nz,WHITE,{nyw:4}));return}if(b>73.6&&a<-5&&a>-19)return;dress({x,z,l,nx,nz},{eave:E})})
  let [a0,a1,b0,b1]=[-32,36,7.6,72.6]
- flat(p,(x,z)=>G.back(x,z)[0]<-31.8?7.4:E-.05,v=>G.back(...v[0])[0]<-33?0xb07c50:0x6b6f73)
+ // the round bay is lower: a roof of its own, and the wall behind it goes on up
+ let bay=q=>G.back(...q)[0]<-32.4;flat(p.filter(q=>!bay(q)),E-.05,0x6b6f73);flat([...p.filter(bay),...[[-32,56],[-31.7,27.2]].map(q=>G.at(...q))],7.4,0xb07c50);dress(wallsOf(G,-31.9,0,27.2,56)[2],{eave:E})
  // the mansard: steep slates with dormers, a flat walk on top, and the roofs above that
  {let k=3,q=[[a0+.6,b0+.6],[a1-.6,b0+.6],[a1-.6,b1-.6],[a0+.6,b1-.6]],t=[[a0+k,b0+k],[a1-k,b0+k],[a1-k,b1-k],[a0+k,b1-k]],o=[ahead(G,-1),aside(G,1),ahead(G,1),aside(G,-1)]
   for(let i=0;i<4;i++){let j=(i+1)%4;face('shell',[at3(G,...q[i],E),at3(G,...q[j],E),at3(G,...t[j],T),at3(G,...t[i],T)],[o[i][0],.5,o[i][2]],SLATE,11)}
