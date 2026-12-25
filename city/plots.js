@@ -41,12 +41,14 @@ function wing(w,all,base,foot){
  let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
  for(let [name,ends,n] of SIDES){
   let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name),front=w.y?[]:(w.front||[]).filter(k=>k[0]===name)
+  // a door of another wing in the same line needs its room in this wall too
+  let face={'o-':2,'o+':3,'d-':0,'d+':1}[name],near=all.filter(v=>!v.y&&!w.y&&Math.abs(v.r[face]-w.r[face])<.45),wide=near.flatMap(v=>v.doors||[]).filter(k=>k[0]===name),slim=near.flatMap(v=>v.front||[]).filter(k=>k[0]===name)
   let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?w.base?C3(w.base):paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:under&&w.base?18:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
-  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||front.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
+  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(wide.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||slim.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
   for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
-  for(let [,m,col] of front)door(name[0]==='o'?[m,p[1]]:[p[0],m],n,y0,col,seed)}
+  for(let [,m,col] of front){let P=name[0]==='o'?[m,p[1]]:[p[0],m];door(P,n,y0,col,seed,all.some(v=>v!==w&&(v.post||Math.abs((v.y||0)+v.h-2.5)<.75)&&v.r[0]<P[0]+n[0]*.5+.96&&v.r[1]>P[0]+n[0]*.5-.96&&v.r[2]<P[1]+n[1]*.5+.96&&v.r[3]>P[1]+n[1]*.5-.96))}}
  let up=(d,o,y)=>{let [x,z]=at(d,o);return [x,y,z]},col=C3(w.col??0x6a6864)
  if(w.roof==='flat'){ // the walls go up past the roof and are capped
   let ring=[[a,c],[b,c],[b,e],[a,e]].map(q=>at(...q)),k=area2(ring)>0?1:-1
@@ -68,10 +70,10 @@ function wing(w,all,base,foot){
  if(w.roof==='flat')for(let [d0,d1,o0,o1,what] of w.on||[]){let y=top+.12,q=[[d0,o0],[d1,o0],[d1,o1],[d0,o1]].map(p=>up(...p,y+(what==='solar'&&p[1]===o0?.35:.1)));roofSlope(store('trim',...at(d0,o0)),q,C3(what==='solar'?0x20283a:0x55646c),what==='solar'?15:13,seed,.05)}}
 // a front door in its frame, with a lamp, a small roof over it and steps down to the garden
 const DOORS=[0x5a3a28,0x2f4a44,0x3a3f45,0x7a2f2a,0x6b4a30,0x2d4560]
-function door(p,n,y0,col,seed){
+function door(p,n,y0,col,seed,sheltered=false){ // sheltered: under a porch or a pergola or beside a low roof, so that it needs none of its own
  let [x,z]=at(...p),N=toWorld(...n),s=store('trim',x,z),out=k=>[x+N[0]*k,z+N[1]*k],low=level(p[0]+n[0]*.9,p[1]+n[1]*.9),y=Math.max(y0,low+.05),slab=(k,y,h,w,d,c,t=13)=>block(s,...out(k),y,h,w,d,...N,C3(c),t)
  slab(.02,y-.1,2.4,1.34,.12,PALE);panel(s,...out(.1),y,y+2.12,1,...N,C3(col??DOORS[Math.floor(hash(seed,x)*DOORS.length)]),NOWIN,[7,seed,0,0],2.12)
- slab(.5,y+2.42,.12,1.9,1,PALE);let t=toWorld(n[1],n[0]);block(s,x+N[0]*.1+t[0]*.84,z+N[1]*.1+t[1]*.84,y+1.75,.26,.13,.16,...N,C3(0x24282a),13)
+ let side=toWorld(n[1],n[0]);if(!sheltered&&![-.9,0,.9].some(k=>houseAt(x+N[0]*1.05+side[0]*k,z+N[1]*1.05+side[1]*k)))slab(.5,y+2.36,.12,1.5,1,PALE);let t=toWorld(n[1],n[0]);block(s,x+N[0]*.1+t[0]*.84,z+N[1]*.1+t[1]*.84,y+1.75,.26,.13,.16,...N,C3(0x24282a),13)
  let steps=Math.min(7,Math.max(1,Math.ceil((y-low)/.17)));for(let i=0;i<steps;i++)slab(.55+i*.3,Math.min(low,y-.17*(i+1))-.4,y-.17*i-.02-Math.min(low,y-.17*(i+1))+.4,1.7,i?.32:1.1,0xb9b2a5,8)}
 function chimney([d,o,h,col=PALE,w=.8,l=.8],base){let [x,z]=at(d,o),s=store('shell',x,z),n=toWorld(0,1);block(s,x,z,base-.5,h+.5,w,l,...n,C3(col).multiplyScalar(.92),8,.4);block(s,x,z,base+h,.14,w+.2,l+.2,...n,C3(col),13);for(let k of [-.18,.18]){let [u,v]=at(d+k,o);block(s,u,v,base+h+.14,.3,.22,.22,...n,C3(0x9a5a42),13)}}
 // a roof on posts: carports and pergolas
@@ -85,14 +87,14 @@ function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its co
  let a=[0,1,2].map(i=>q[1][i]-q[0][i]),b=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){q=[...q].reverse();uv=[...uv].reverse()}quad(s,q,n,col,uv,win,kind)}
 // a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
-function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false}={}){
+function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true}={}){
  let L=span(a,b);if(L<.02)return
  let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,g[e]+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:0],T9=[L+u,y1-y0]
  let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
  for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
- if(t>.03){side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
+ if(t>.03){if(top)side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
   if(ends)for(let e of [0,1]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
-const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
+const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4,false);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
 const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
 // the same as long bushes, w across: along the ground or the top of a hedge, or over the side of a wall from y0 to y1
 const LONG=sparse?4.8:3.3,tint=(cols,k)=>sunlit(cols[Math.floor(k*cols.length)])
@@ -119,7 +121,7 @@ function wires(a,b,y,{rows=sparse?4:5,gap=sparse?.14:.11,every=sparse?3.6:2.8,le
  for(let i=0,j;i<n;i=j){
   let g=level(...mix(a,b,i/n)),fits=m=>{let e=level(...mix(a,b,m/n));for(let t=i+1;t<m;t++)if(Math.abs(level(...mix(a,b,t/n))-g-(e-g)*(t-i)/(m-i))>.07)return false;return true}
   for(j=i+1;j<n&&fits(j+1);)j++
-  let p=mix(a,b,i/n),q=mix(a,b,j/n);for(let k=1;k<=rows;k++){let f=k/rows;strip([p[0]+o[0]*f,p[1]+o[1]*f],[q[0]+o[0]*f,q[1]+o[1]*f],y+k*gap-.009,y+k*gap+.009,.031,C3(0x8b9092),13)}}
+  let p=mix(a,b,i/n),q=mix(a,b,j/n);for(let k=1;k<=rows;k++){let f=k/rows;strip([p[0]+o[0]*f,p[1]+o[1]*f],[q[0]+o[0]*f,q[1]+o[1]*f],y+k*gap-.011,y+k*gap+.011,.01,C3(0x8b9092),13,{kind:'rail'})}}
  for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);if(lean)beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035);else block(store('trim',x,z),x,z,gnd(x,z)+y-.1,rows*gap+.14,.035,.035,...toWorld(0,1),C3(0x1d2022),13)
   if(i<n){let q=mix(a,b,(i+1)/n)
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
@@ -128,7 +130,7 @@ function stretch(a,b,kind,k={}){
  let L=span(a,b),n=Math.max(1,Math.ceil(L/2.5)),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
  if(n>1&&straight(a,b,n))n=1
  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed}
-  if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.brick?20:8,s);strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
+  if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
   else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
