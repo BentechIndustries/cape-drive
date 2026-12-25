@@ -3593,6 +3593,10 @@ const atlasPins=[[518,-711,'The Rhinosaur','rhino'],[1105,-1044,'Outdoor Gym','g
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium','stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse','lighthouse'],[1480,-1330,'Green Point Park','park'],
  [178,-60,'Beach Road','start'],[115,37,'Promenade','prom'],[636,-295,'Main Road','main'],[769,-53,'High Level Road','hill'],[1159,-1195,'Mouille Point','mouille'],
  [1240,560,'Signal Hill','signal'],[700,1560,"Lion's Head",'lion'],...CITY.places.map(p=>[p.x,p.z,p.name,p.id])]
+// Keep secondary Waterfront destinations searchable without drawing or hit-testing
+// their pins. The 'mocaa' fast-travel stop is Silo District, separate from the museum.
+const waterfrontSearchOnly=new Set(['Portswood Road','Silo District','Yacht basin',
+ 'Clock Tower','The Cape Wheel','Table Mountain frame','Nobel Square','Time Ball Tower'])
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
@@ -3646,6 +3650,7 @@ function paintAtlas(){
  g.font='bold 13px Arial'
  for(let pin of atlasPins){
   let [u,v,name]=pin
+  if(waterfrontSearchOnly.has(name))continue
   let a=sx(u),b=sy(v),w=g.measureText(name).width,side=[1,-1].find(s=>a+s*(w+16)>0&&a+s*(w+16)<W&&claim(a+s*(w/2+13),b,w,9))
   taken.push([a,b,9]);pins.push([a,b,name,side&&a+side*(w/2+13),w,pin])}
  atlasSpots=pins;placeAtlasGo(sx,sy)
