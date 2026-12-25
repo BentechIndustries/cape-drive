@@ -28,7 +28,7 @@ BRANDS.gardens={...BRANDS.engen,tall:1,bands:[[.1,WHITE],[.85,0x1b378f],[.06,WHI
 const STATIONS=[
  ['engen',7338,6735,{canopy:[[[7343.6,6757.4],[7341.6,6726.6],[7333.2,6727.1],[7335.4,6758]],[[7334.4,6743],[7324.5,6743.5],[7325.4,6756.2],[7335.2,6755.5]]],front:[7356,6742],isles:4,own:1,nameAt:-.78,shopAt:[7318,6750]}],
  ['shell',6316,7081,{front:[6303,7096],long:1,own:1,isles:3,shopAt:[6328,7065]}],
- ['bp',-408,703],['engen',2427,1526,{split:1,front:[2411,1509]}],['astron',2536,1047],['shell',2688,1285],['gardens',2772,1893,{canopy:[[[2759.4,1877.6],[2779.3,1914.7],[2786.6,1910.8],[2766.6,1873.7]],[[2768.9,1878],[2772.1,1884],[2778.8,1880.4],[2775.6,1874.4]]],front:[2752,1904],isles:4,spine:1,own:1,shopAt:[2785,1890]}],['shell',2918,620,{under:1}],
+ ['bp',-408,703],['engen',2427,1526,{split:1,front:[2411,1509]}],['astron',2536,1047],['shell',2688,1285],['gardens',2772,1893,{canopy:[[[2759.4,1877.6],[2779.3,1914.7],[2786.6,1910.8],[2766.6,1873.7]],[[2768.9,1878],[2772.1,1884],[2778.8,1880.4],[2775.6,1874.4]]],front:[2752,1904],isles:4,spine:1,own:1,nameAt:-.86,shopAt:[2785,1890]}],['shell',2918,620,{under:1}],
  ['bp',3098,-85],['astron',3100,60],['plain',3098,2378,{shopWall:0xb07a50,rise:.14}],['shell',3176,1867],['astron',3515,-500],['engen',3691,1788],['astron',4446,1286],['astron',4622,1334,{shop:'Shop'}],
  ['total',5974,1220],['newlands',6460,6153,{canopy:[[[6447.6,6148.4],[6474,6148.4],[6474,6157.4],[6447.6,6157.4]]],front:[6460.8,6120],isles:4,own:1,shopAt:[6463,6173]}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
@@ -64,7 +64,7 @@ function hang(){ // everything lettered so far, as one mesh
  let o=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:.45,roughness:.55,envMapIntensity:.4}));o.userData.still=true;o.userData.solid=false;plaques.add(o)}
 
 // ---------------------------------------------------------------- the ground: brick or tarmac over what was there
-const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9],tan:['brick_pavement_02',3.2,0xc3a184,2.7],gravel:['asphalt_02',2.2,0xdcc49a,4.6],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
+const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9],tan:['brick_pavement_02',3.2,0xc3a184,2.7],rust:['brick_pavement_02',3.2,0xcfa08c,2.6],dark:['asphalt_02',4,0x9a9893,1.6],bed:['asphalt_02',2.2,0xb3917a,3],gravel:['asphalt_02',2.2,0xdcc49a,4.6],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
 function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
  for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
