@@ -115,6 +115,7 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
+RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
@@ -154,6 +155,7 @@ def load():
         for x in r:
             x['w'] = world(shape(x['g']))
             x['name'] = (x.get('names') or {}).get('primary') or ''
+            x['name'] = RENAMED.get(x['name'], x['name'])
             x['tags'] = dict(x.get('source_tags') or [])
             if x['name'] in MOVED:
                 a, b = np.array(MOVED[x['name']]); u = (b - a) / np.hypot(*(b - a)); x['w'] = shapely.transform(x['w'], lambda q: a + ((q - a) @ u)[:, None] * u)
