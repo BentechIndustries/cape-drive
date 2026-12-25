@@ -182,7 +182,7 @@ function put(){
  for(let v of [.6,5.7,9.6])box('steel',g0,u1-.24,v-.08,v+.08,DECK-.36,DECK-.14,0x4a5a52,{hard:false})
  stairs(66.2,g0,.35,1.85,0,DECK,0x5c6468);rail([g0,1.95],[g0,v1-.24],DECK)
  box('plaster',w1,u1-.24,wv,v1-.2,0,.72,0x9b968a);for(let i=0;i<3;i++)box('plaster',w1+.1,u1-.24,wv-.34*(i+1),wv-.34*i,0,.54-.18*i,0x9b968a)
- stairs(w1,w0,wv+.12,v1-.3,.72,DECK,0x7b7d7c);rail([w0+1.2,wv],[u1-.24,wv],DECK)
+ stairs(w1,w0,wv+.02,v1-.3,.72,DECK,0x7b7d7c);rail([w0+1.2,wv],[u1-.24,wv],DECK)
  // the corner outside: its steps are drawn with the building
  box('solid',85.28,87.05,v1,12.7,0,.72,0);for(let i=0;i<3;i++)box('solid',85.82,87.1,12.7+.34*i,13.04+.34*i,0,.54-.18*i,0);shapes.push([P(85.32,v1,.72),P(85.32,12.66,.72),P(85.32,12.66,1.64),P(85.32,v1,1.64)])
  // ---- the fire escape from the gallery to the roof
@@ -287,6 +287,8 @@ function charting(){
  // and whether nothing, such as the edge of a roof, is in the way straight down to it
  let clear=(i,h)=>{let [x,z]=at(u[i],v[i]);return floor(x,z,h+.4)<y[i]+.2}
  let through=(i,k,h)=>{let d=hypot(u[k]-u[i],v[k]-v[i]),m=Math.ceil(d/.3);for(let s=1;s<m;s++){let [x,z]=at(u[i]+(u[k]-u[i])*s/m,v[i]+(v[k]-v[i])*s/m);if(!free(x,z,h,.24))return false}return true}
+ // and even ground all the way, unlike at the corner of a stairwell or when stepping onto a stair from the side
+ let footing=(i,k)=>{let low=Math.min(y[i],y[k])-.6,hi=Math.max(y[i],y[k])+.3;for(let q of [.25,.5,.75]){let [x,z]=at(u[i]+(u[k]-u[i])*q,v[i]+(v[k]-v[i])*q);let f=floor(x,z,hi);if(f<low||f>hi-.12)return false}return true}
  for(let c=0;c<NU*NV;c++)for(let i=first[c];i<first[c+1];i++){
   let ci=c%NU,cj=Math.floor(c/NU)
   for(let [di,dj] of [[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1]]){
@@ -296,38 +298,47 @@ function charting(){
     let e=J*NU+I
     for(let k=first[e];k<first[e+1];k++){
      let hi=Math.max(y[i],y[k]),dy=Math.abs(y[k]-y[i])
-     if(far===1&&dy<=.5&&through(i,k,hi)){flat=true;if(!back_){links[i].push(k,null);links[k].push(i,null)}continue}
+     if(far===1&&dy<=.5&&through(i,k,hi)&&footing(i,k)){flat=true;if(!back_){links[i].push(k,null);links[k].push(i,null)}continue}
      if(back_||di&&dj||flat&&far>1&&dy<.6)continue
      if(links[i].some((q,s)=>s%2===0&&q===k))continue
      for(let h=hi;h<=Math.min(hi+4,13);h+=.35)if(h<=headroom(i)+.3&&h<=headroom(k)+.3&&clear(i,h)&&clear(k,h)&&through(i,k,h)){links[i].push(k,h);links[k].push(i,h);break}}
     if(flat)break}}}
- chart.next=new Int32Array(n);chart.over=new Float32Array(n);chart.cost=new Float32Array(n)
- chart.new={next:new Int32Array(n),over:new Float32Array(n),cost:new Float32Array(n)}}
+ let blank_=()=>({next:new Int32Array(n).fill(-1),over:new Float32Array(n).fill(-1),cost:new Float32Array(n).fill(1e9)})
+ chart.ways=MINDS.map(blank_);chart.new=blank_();chart.taste=MINDS.map(()=>new Float32Array(n).fill(1));thinkAs(0)}
+// They don't all think the same way. Each has one of these minds, with its own idea of what a long way round is, and so
+// its own route: straight at the player, over the roofs, by doors and stairs, or some way of his own that changes each round
+const MINDS=[{climb:1},{climb:.6,taste:(u,v,y)=>y>4?.5:1.7},{climb:3,taste:(u,v)=>.7+2*patches(u,v,1)},{climb:1.2,taste:(u,v)=>.6+3.4*patches(u,v,2)}]
+let whim=0
+const patches=(u,v,n)=>{let f=(i,j)=>{let k=sin(i*127.1+j*311.7+n*74.7+whim*19.3)*43758.5;return k-Math.floor(k)},a=u/7,b=v/7,i=Math.floor(a),j=Math.floor(b),x=a-i,y=b-j;x*=x*(3-2*x);y*=y*(3-2*y);return (f(i,j)*(1-x)+f(i+1,j)*x)*(1-y)+(f(i,j+1)*(1-x)+f(i+1,j+1)*x)*y}
+function newWhim(){whim++;MINDS.forEach((m,n)=>{let t=chart.taste[n];for(let i=0;m.taste&&i<chart.count;i++)t[i]=m.taste(chart.u[i],chart.v[i],chart.y[i])})}
+const thinkAs=n=>{let w=chart.ways[n];chart.next=w.next;chart.over=w.over;chart.cost=w.cost}
 function nodeAt(u,v,y,reach=1.2){ // the spot someone is standing on
  let best=-1,near=reach
  for(let [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){let c=cellOf(u+i*CELL,v+j*CELL);if(c<0)continue
   for(let k=chart.first[c];k<chart.first[c+1];k++){let d=Math.abs(chart.y[k]-y)*1.4+hypot(chart.u[k]-u,chart.v[k]-v)*.7;if(d<near){near=d;best=k}}}
  return best}
 // Worked out over a few frames, so that no frame has all of it
-let seek=null,sought=-1,seekAgain=0
-function* spread(from){
- let {next,over,cost}=chart.new,{links,y}=chart;cost.fill(1e9);next.fill(-1);cost[from]=0
+let seek=null,sought=[],seekAgain=0,turnOf=0
+function* spread(from,mind){
+ let {next,over,cost}=chart.new,{links,y,u,v}=chart,taste=chart.taste[mind],up=MINDS[mind].climb,U=u[from],V=v[from],Y=y[from]
+ cost.fill(1e9);next.fill(-1);cost[from]=0
  let heap=[[0,from]],n=0
  let push=(c,i)=>{let k=heap.length;heap.push([c,i]);while(k){let p=(k-1)>>1;if(heap[p][0]<=c)break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}}
  let pop=()=>{let t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let k=0;for(;;){let a=2*k+1,b=a+1,s=k;if(a<heap.length&&heap[a][0]<heap[s][0])s=a;if(b<heap.length&&heap[b][0]<heap[s][0])s=b;if(s===k)break;[heap[s],heap[k]]=[heap[k],heap[s]];k=s}}return t}
  while(heap.length){
   let [c,i]=pop();if(c>cost[i]+1e-3)continue
   let l=links[i]
-  for(let q=0;q<l.length;q+=2){let k=l[q],h=l[q+1],d=h===null?hypot(chart.u[k]-chart.u[i],chart.v[k]-chart.v[i])+Math.abs(y[k]-y[i])*.5:1.2+(h-y[k])*1.6+(h-y[i])*.35 // from k up to h, then down to i
+  for(let q=0;q<l.length;q+=2){let k=l[q],h=l[q+1],d=h===null?hypot(u[k]-u[i],v[k]-v[i])+Math.abs(y[k]-y[i])*.5:(1.2+(h-y[k])*1.6+(h-y[i])*.35)*up // from k up to h, then down to i
+   if(hypot(u[k]-U,v[k]-V)>4||Math.abs(y[k]-Y)>2)d*=taste[k] // close by, everybody goes straight at him
    if(c+d<cost[k]-1e-4){cost[k]=c+d;next[k]=i;over[k]=h===null?-1:h;push(c+d,k)}}
   if(++n%900===0)yield}
- let was={next:chart.next,over:chart.over,cost:chart.cost};Object.assign(chart,chart.new);chart.new=was}
+ let was=chart.ways[mind];chart.ways[mind]=chart.new;chart.new=was}
 function follow(dt){
  let h=onfoot.hero
  if(seek){if(seek.next().done)seek=null;return}
  if((seekAgain-=dt)>0)return
- let [u,v]=back(person.x,person.z),i=nodeAt(u,v,h.y,2.2);if(i<0||i===sought)return
- sought=i;seekAgain=.15;seek=spread(i)}
+ let [u,v]=back(person.x,person.z),i=nodeAt(u,v,h.y,2.2);if(i<0)return
+ for(let n=0;n<MINDS.length;n++){turnOf=(turnOf+1)%MINDS.length;if(sought[turnOf]!==i){sought[turnOf]=i;seekAgain=turnOf?.02:.1;seek=spread(i,turnOf);return}}}
 // is the straight way over level ground?
 function straight(i,k){
  let {u,v,y}=chart,d=hypot(u[k]-u[i],v[k]-v[i]),n=Math.ceil(d/.3),h=y[i]
@@ -346,17 +357,19 @@ function crew(){
   let [dark,light]=FACES[h.look],k=(i*.382+.2)%1,col=a=>new T.Color(any(a));h.dye[0]=new T.Color(...dark.map((v,j)=>v+(light[j]-v)*k));h.dye[4]=col([0x1c1816,0x241d19,0x2e2520])
   h.dye[1]=col([0x23262b,0x3a3f46,0x7a2a2c,0x2c3a5c,0x3f4a3a,0x8d8f92,0xc9c6bd,0x1f4a4a,0x8a6a2c]);h.dye[2]=col([0x23262b,0x33415a,0x4a4d52,0x2c2f33,0x5d5544]);h.dye[6]=col([0x1d1f22,0x7a2a26,0x2c3f5c,0xb9b5a8])
   gang.push(h)}}
+let lately=[] // the gates that were used last
 const GATES=[] // where they come from: spots on the chart outside the walls
 function gates(){
  if(GATES.length)return
  for(let [u,v] of [[44.8,-1.5],[52.9,-1.5],[67.2,-1.5],[78.8,-1.5],[59.8,-1.5],[73,-1.5],[82.2,-1.5],[68,40],[78,40],[84,40],[91,20],[91,27],[52,34],[39.8,17],[39.4,27]]){let i=nodeAt(u,v,onfoot.solids.floor(...at(u,v),13),1.6);if(i>=0)GATES.push(i)}}
 function gate(){ // one that is free, more often a near one
- let from=GATES.filter(i=>chart.cost[i]<1e8&&!people.some(o=>hypot(o.x-at(chart.u[i],chart.v[i])[0],o.z-at(chart.u[i],chart.v[i])[1])<1.2));if(!from.length)return -1
- from.sort((a,b)=>chart.cost[a]-chart.cost[b]);return from[Math.floor(Math.random()**1.5*from.length)]}
+ let from=GATES.filter(i=>chart.cost[i]<1e8&&!lately.includes(i)&&!people.some(o=>hypot(o.x-at(chart.u[i],chart.v[i])[0],o.z-at(chart.u[i],chart.v[i])[1])<1.2));if(!from.length)return -1
+ from.sort((a,b)=>chart.cost[a]-chart.cost[b]);let i=from[Math.floor(Math.random()**1.25*from.length)];lately.push(i);if(lately.length>5)lately.shift();return i}
 function comeIn(){
- let h=gang.find(h=>!people.includes(h)),i=h?gate():-1;if(i<0)return false
+ let h=gang.find(h=>!people.includes(h));if(!h)return false
+ h.mind=Math.floor(Math.random()*MINDS.length);thinkAs(h.mind);let i=gate();if(i<0)return false
  let [x,z]=at(chart.u[i],chart.v[i])
- Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,shoved:false,counted:false,careful:Math.random()<.2})
+ Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,shoved:false,counted:false,careful:Math.random()<.2,style:null})
  people.push(h);let b=CITY.combat.involve(h,true);b.wait=0;b.act='still';b.pace=paceFor(round);h.pose_=0;return true}
 let probe=null // whose height `blocked` is asked for
 // The razor wire on the straight way from one spot to another, for someone whose feet are at y: how far along, and its top
@@ -450,7 +463,11 @@ function walkOn(h,dt){ // along the way to the player
  if(wire){
   let l=leap(h,k,h.up)
   if(l){h.climb=h.careful?{t:0,from:l.from,to:l.to,over:h.up,stage:'across',wire:wireOn(u,v,...back(l.to[0],l.to[2]),h.up).k}:l;return}}
- let go=Math.min(d,b.pace*dt);h.x+=sin(r)*go;h.z+=cos(r)*go
+ let go=Math.min(d,b.pace*dt),firm=(x,z)=>onfoot.solids.floor(x,z,h.up+.45)>Math.min(h.up,chart.y[k])-.45,x=h.x+sin(r)*go,z=h.z+cos(r)*go
+ if(!firm(x,z))for(let e of [k,i]){ // a corner cut too fine, next to a stairwell for one: spot by spot then
+  let [X,Z]=at(chart.u[e],chart.v[e]),l=hypot(X-h.x,Z-h.z)||1e-3,g=Math.min(l,go);x=h.x+(X-h.x)/l*g;z=h.z+(Z-h.z)/l*g;if(firm(x,z))break}
+ h.x=x;h.z=z
+ let step=chart.y[k]-h.up;if(step>.05&&step<.55){let [X,Z]=at(chart.u[k],chart.v[k]);if(hypot(X-x,Z-z)<.36)h.up=chart.y[k]} // up onto the next step, not under it
  for(let o of people)if(o!==h&&!o.rag&&!o.climb&&Math.abs(o.up-h.up)<1){let a=h.x-o.x,c=h.z-o.z,l=hypot(a,c);if(l<.7&&l>1e-3){let X=h.x+a/l*dt*2,Z=h.z+c/l*dt*2;if(!blocked(X,Z)){h.x=X;h.z=Z}}}}
 const inView=new T.Frustum(),viewM=new T.Matrix4(),bodyBall=new T.Sphere(new T.Vector3(),1.3)
 function seen(x,y,z){bodyBall.center.set(x,y+.9,z);
@@ -472,9 +489,10 @@ function ground(h,dt){ // down to whatever is under them, and whether they are s
   h.shoved=false;return false}
  return true}
 let hitters=1
+const FIGHTING=new Set(['wind','strike','recover','fake','block','slip','back','stone']) // what city/combat.js is in the middle of
 function skollie(h,dt){
  let b=h.brawl;if(!b)return
- probe=h
+ probe=h;thinkAs(h.mind)
  if(b.out||h.rag){
   h.climb=null;b.wait=1e9;if(!h.counted){h.counted=true;downs++;shoutLeft()}
   h.gone+=dt;if(h.gone>LIE){h.up-=dt*.3;if(h.gone>LIE+1.6)h.leave=true}else ground(h,dt)
@@ -485,13 +503,13 @@ function skollie(h,dt){
  if(h.climb){b.act='still';let up=h.climb.stage==='up'||h.climb.stage==='down';climbing(h,dt);CITY.combat.live(h,dt);if(up&&h.climb)onWall(h);else if(h.climb?.stage==='leap'||h.climb?.wading)inWire(h,h.climb.stage==='leap');probe=null;return}
  let air=ground(h,dt)
  if(!busy){
-  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz),dy=Math.abs(onfoot.hero.y-h.up),swinging=b.act==='wind'||b.act==='strike'||b.act==='recover'
+  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz),dy=Math.abs(onfoot.hero.y-h.up),swinging=FIGHTING.has(b.act)
   let close=!air&&dy<1&&d<(b.act==='square'?4.2:3)&&(d<1||clearPath(h.x,h.z,person.x,person.z,.2)>1-.5/d)
   if(b.act==='flee'||b.act==='leave')b.act='still'
   b.away=0
   if(swinging){}
   else if(close){if(b.act==='still'){b.act='square';b.t=0;b.cool=Math.min(b.cool,.35+Math.random()*.5)}}
-  else{b.act='still';b.arm=0;if(!air)walkOn(h,dt)
+  else{b.act='still';b.arm=0;if(!air&&!CITY.combat.stone?.(h))walkOn(h,dt)
    // one who gets no nearer for a while goes back out and tries another wall, so that a round can always be finished
    // It has to be one who stands still or runs in circles while the player stays put, and nobody may see him go
    let p=onfoot.hero,i=nodeAt(...back(h.x,h.z),h.up),c=i<0?1e9:chart.cost[i],m=h.mark
@@ -504,7 +522,7 @@ function skollie(h,dt){
 // ---------------------------------------------------------------- rounds
 let round=0,phase='',timer=0,toCome=0,gap=0,downs=0,wasWalking=null,lent=null,responding=null
 const SAVE='cape-drive-warehouse',best=()=>{try{return JSON.parse(localStorage.getItem(SAVE))||{}}catch{return {}}}
-function newRound(){round++;phase='fight';toCome=inRound(round);gap=.6;hitters=hittersFor(round);shout('Round '+round,round===1?'They are coming over the walls':'');bell()}
+function newRound(){round++;newWhim();sought=[];phase='fight';toCome=inRound(round);gap=.6;hitters=hittersFor(round);shout('Round '+round,round===1?'They are coming over the walls':'');bell()}
 function rounds(dt){
  if(phase==='ready'||phase==='break'){if((timer-=dt)<=0)newRound();return}
  if(phase==='over'){
@@ -563,7 +581,7 @@ function refresh(){let post=LEVELS[quality].post;litAt=NaN;if(scene&&scene.userD
 function begin(){ // the first round, or again from the start
  for(let h of people.splice(0)){h.brawl=null;h.rag=null}
  for(let i=0;i<400&&(CITY.combat.state().out||CITY.combat.state().health<1);i++)CITY.combat.step(.05) // on their feet again, and well
- round=downs=0;phase='ready';timer=3;toCome=0;sought=-1;seek=null;board.hidden=true;keys={};vx=vz=vy=0
+ round=downs=0;phase='ready';timer=3;toCome=0;sought=[];seek=null;board.hidden=true;keys={};vx=vz=vy=0
  let [x,z]=at(75.5,25),[a,b]=at(85.5,11.4);person.set(x,0,z);yaw=Math.atan2(x-a,z-b);pitch=.06; // in the yard, facing the corner with the steps
  onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=0
  shout('Get ready','F or click to punch　 ·　Q to dodge　 ·　R to throw');shoutLeft()}

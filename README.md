@@ -122,6 +122,7 @@ The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Sk
 * **Gutter:** rusty steel plates cover the gutter in the yard. Each wheel that rolls over them makes them clatter, louder at speed. `CITY.plates` does this, in the city too.
 * **Speed:** like the mall, `city/warehouse.js` is a separate scene and takes the place of `mall` while the mission runs. The city is neither drawn nor moved. From the roof the player sees simple boxes for the neighbourhood, and the real mountains.
 * **How they find the player:** on the first visit the file works out every spot where someone can stand, on all levels, and the ways between them by walking or climbing. Anything added to `put()` is taken into account by itself. The numbers that set the difficulty are at the top of the file.
+* **Different routes:** each skollie gets one of the four `MINDS`: straight at the player, over the roofs, by doors and stairs, or a way that changes each round. They also use a different spot to come in than the last few did.
 * **Razor wire:** `wire()` keeps a list of it. Most skollies leap over it, one in five (`careful`) picks his way through. High walls are climbed down; `SLIP` sets how often one falls off by himself.
 * **Lost skollies:** one who gets nowhere for seven seconds starts again from another wall, but only while the player can't see it.
 * **Looks:** `FACES` and `crew()` set skin, hair, clothes and build. They are Cape Coloured men, darker and lighter skinned.
