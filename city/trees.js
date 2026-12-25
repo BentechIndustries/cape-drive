@@ -30,6 +30,9 @@ function commonKind(area,t){
  let pick=hash(z,x+9)<.7?hash(Math.floor(x/70)+.5,Math.floor(z/70)):hash(x,z+7)
  if(h>=8.5)return pick<(slope||area==='south'?.62:.45)?[x,z,PINE,h,clamp(w*1.1,h*.55,h*.85)]:[x,z,2,h,w]
  return [x,z,BENT,h,clamp(w,h*.75,h*1.25)]}
+// The bushes along house fronts and garden walls are made up, and equally many everywhere. Of those, leafy places keep more:
+// `cover` is the share of the ground round about that is under trees. Most of the Bowl has .02 to .06, Newlands .17.
+CITY.bushStays=(x,z,cover)=>hash(x+2,z+7)<clamp(.35+2*cover,.35,.7)
 // What stands at the places in `list`, rows of [x, z, kind, height, width]: of two crowns that grow into each other only
 // the larger one stays, and some of the rest become another kind. Rows of a kind the map knows are left alone.
 CITY.common=(area,list)=>{
