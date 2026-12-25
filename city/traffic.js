@@ -122,7 +122,7 @@ const shut=(x,z)=>{
  for(let e of new Set(lanes.map(l=>l.e)))if(e.length>130){
   let ends=[join(e.a),join(e.b)]
   for(let i=1;i<e.p.length;i++){let a=e.p[i-1],b=e.p[i];longs.add(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),{a,b,ends})}}
- CITY.taxis.plan(lanes)
+ CITY.taxis.plan(lanes);CITY.buses.plan(lanes)
 }
 // The traffic lights that work, on Beach Road
 robots.forEach(([x,z],i)=>{
@@ -142,7 +142,8 @@ robots.forEach(([x,z],i)=>{
 // ---------------------------------------------------------------- the lines cars follow
 // Lanes and turns are both routes: points every metre and a half with the distance s along the route, the speed v that
 // the bend allows and the height above the ground on a raised road. They are made when the player comes near.
-const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).map(d=>d.half[i]))) // room for the largest
+const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.bus).map(d=>d.half[i]))) // room for the largest car
+const sizeOf9=q=>q.big?FLEET.bus.half:[W9,L9] // on the way of a bus, room for that
 const tracks=bucket(30)
 for(let [,,p] of CITY.rails?.ways||[])for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[u,v]=p[i];tracks.add(Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v),[a,b,u,v])}
 function locate9(route,s){
@@ -184,12 +185,12 @@ function layLane(l){
   line.push([x,z,h])}
  let run=[0];for(let i=1;i<line.length;i++)run.push(run[i-1]+hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
  let length=run.at(-1),i=1,at=s=>{s=clamp(s,0,length);while(i>1&&run[i-1]>s)i--;while(i<line.length-1&&run[i]<s)i++;let f=(s-run[i-1])/(run[i]-run[i-1]||1),a=line[i-1],b=line[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
- let from=Math.min(setBack(e,l.start),length*.4),to=length-Math.min(setBack(e,l.end),length*.4),n=Math.max(1,Math.round((to-from)/1.5)),off=offset(e,dir),lane=[],s=0
+ let big=l.bus>0,from=Math.min(setBack(e,l.start),length*.4),to=length-Math.min(setBack(e,l.end),length*.4),n=Math.max(1,Math.round((to-from)/1.5)),off=big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir),lane=[],s=0
  if(l.start.gate)from=0;if(l.end.gate)to=length
  for(let k=0;k<=n;k++){
   let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1);x+=off*cos(r);z-=off*sin(r)
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
- l.lane=lane;l.links=[];l.zones=[];l.cars=[];pace(l,l.speed)
+ l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))
  l.rails=null;for(let q of lane)if(tracks.at(q.x,q.z).some(([a,b,u,v])=>{let t=clamp(((q.x-a)*(u-a)+(q.z-b)*(v-b))/((u-a)**2+(v-b)**2||1),0,1);return hypot(a+t*(u-a)-q.x,b+t*(v-b)-q.z)<1})){l.rails=q.s;break}}
 // a smooth line through [x,z,heading] poses
@@ -208,7 +209,7 @@ function layLink(from,{to,path}){
  for(let i=1;i<path.length;i++){ // on the left of the short pieces inside the junction
   let n=path[i-1],m=path[i],r=Math.atan2(m.x-n.x,m.z-n.z),x=(n.x+m.x)/2+1.2*cos(r),z=(n.z+m.z)/2-1.2*sin(r),last=mid.at(-1)||A
   if((x-last[0])*sin(last[2])+(z-last[1])*cos(last[2])>4&&(B[0]-x)*sin(B[2])+(B[1]-z)*cos(B[2])>4&&(x-last[0])*sin(r)+(z-last[1])*cos(r)>2)mid.push([x,z,r])}
- let l={name:to.name,from,to,lane:bend([A,...mid,B]),zones:[],cars:[],turn:Math.abs(turnBy(A[2],B[2]))},n=l.lane.length-1
+ let l={name:to.name,from,to,lane:bend([A,...mid,B]),zones:[],cars:[],big:from.bus>0&&to.bus>0,turn:Math.abs(turnBy(A[2],B[2]))},n=l.lane.length-1
  l.lane.forEach((p,i)=>p.up=a.up+(b.up-a.up)*i/n)
  pace(l,l.speed=Math.min(from.speed,to.speed));return l}
 
@@ -216,20 +217,27 @@ function layLink(from,{to,path}){
 // The stretches where a car on one route would touch one on another: crossings, merges and turns past each other. Each
 // is listed on both routes, from a to b along that one, measured at the middle of the car. Only cars from one side at a
 // time may be in it, unless both run the same way for a while, as beside a ramp: there they fall in behind each other.
+// A stretch with zone.wide is one where only a bus is in the way of others: cars pass each other there as usual.
+// Two buses are not expected to meet in the bend of one street.
+function meet9(l,q,p,o,dx,dz,pair){
+ let hit=([w,h],[W,H])=>boxes9(dx,dz,p.u,p.v,w,h,o.u,o.v,W,H,pair?.12:.3),a=sizeOf9(l),b=sizeOf9(q)
+ return pair&&l.big?hit(a,[W9,L9])||hit([W9,L9],b):hit(a,b)}
 const cells=new Map(),cellOf=(x,z)=>(Math.floor(x/6)+4096)*8192+Math.floor(z/6)+4096
 function add9(l){
  let close=[],K=null,zones=new Map(),mine=l.lane.map(p=>({q:l,s:p.s,x:p.x,z:p.z,u:sin(p.h),v:cos(p.h),up:p.up}))
+ let reach=l.big?2:1
  for(let p of mine){
   let key=cellOf(p.x,p.z)
-  if(key!==K){K=key;close.length=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let o of cells.get(key+i*8192+j)||[])close.push(o)}
+  if(key!==K){K=key;close.length=0;for(let i=-reach;i<=reach;i++)for(let j=-reach;j<=reach;j++)for(let o of cells.get(key+i*8192+j)||[])close.push(o)}
   for(let o of close){
-   let dx=o.x-p.x,dz=o.z-p.z;if(dx*dx+dz*dz>32||Math.abs(o.up-p.up)>2.5)continue
+   let dx=o.x-p.x,dz=o.z-p.z;if(dx*dx+dz*dz>(l.big||o.q.big?90:32)||Math.abs(o.up-p.up)>2.5)continue
    let q=o.q;if(q.from===l||l.from===q||q.to===l||l.to===q||q.from&&q.from===l.from&&(o.s<12||p.s<12))continue
    let pair=q.e&&q.e===l.e,near=pair?3:20;if(pair&&p.u*o.u+p.v*o.v<-.992)continue // side by side on one street
    let list=zones.get(q),z=list?.find(z=>o.s>z[1].a-near&&o.s<z[1].b+near&&p.s<z[0].b+near)
-   if(z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b||!boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,pair?.12:.3))continue
+   if(z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b||!meet9(l,q,p,o,dx,dz,pair))continue
    if(!list)zones.set(q,list=[])
-   if(!z){let zone={in:[],asked:[-9,-9],wait:[0,0]};list.push(z=[{zone,side:0,a:p.s,b:p.s,of:q,on:l},{zone,side:1,a:o.s,b:o.s,of:l,on:q}])}
+   if(!z){let zone={in:[],asked:[-9,-9],wait:[0,0],wide:true};list.push(z=[{zone,side:0,a:p.s,b:p.s,of:q,on:l},{zone,side:1,a:o.s,b:o.s,of:l,on:q}])}
+   if(z[0].zone.wide&&boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,pair?.12:.3))z[0].zone.wide=false
    if(p.u*o.u+p.v*o.v<.9)z[0].zone.cross=true
    z[0].b=Math.max(z[0].b,p.s);z[1].a=Math.min(z[1].a,o.s);z[1].b=Math.max(z[1].b,o.s)}}
  for(let [q,list] of zones)for(let [a,b] of list){a.mate=b;b.mate=a;a.zone.along=!a.zone.cross&&a.b-a.a>25;for(let z of [a,b]){z.a-=1.2;z.b+=1.2}l.zones.push(a);q.zones.push(b)}
@@ -272,8 +280,9 @@ function demand(route){
 let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
- let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s)
+ let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
+ if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
  let i=l.cars.findIndex(q=>q.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
 function remove(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);let c=o.on.cars,i=c.indexOf(o);if(i>=0)c.splice(i,1);i=vehicles.indexOf(o);if(i>=0)vehicles.splice(i,1);o.gone=true}
 // clear of the player's car, which gets a start with nobody close behind or up to 120 m ahead in its lane
@@ -318,6 +327,8 @@ function clearStart(){scanned=null}
 
 // ---------------------------------------------------------------- driving
 function choose(o,l){
+ if(o.kind==='bus'){ // it keeps to its route
+  let list=CITY.buses.ways(o,l.links),k=list[Math.floor(rand9()*list.length)];if(k?.to.bus&&!(k.to.bus&2**o.tag))o.tag=CITY.buses.routeOf(k.to,made);return k}
  let best=null,sum=0,open=l.links.some(k=>!jammed.has(k)),taxi=o.kind==='taxi'&&l.links.some(k=>k.to.taxi&&!(open&&jammed.has(k)))
  for(let k of l.links){if(taxi&&!k.to.taxi||open&&jammed.has(k))continue
   let w=1/k.to.spacing*(k.turn<.5?3:k.turn>2.6?.04:1)*Math.max(.03,1-1.6*(k.to.cars.length*9+4)/(k.to.total+9));sum+=w
@@ -341,9 +352,9 @@ const around9=new Set() // the cars on shared stretches just ahead of the car be
 function holdZones(o,room,behind){
  around9.clear()
  let list=[],off=0,brake=o.speed*o.speed/6+5,far=o.s+brake+45,path=o.path
- for(let r of path){if(off>far)break;for(let z of r.zones){let a=off+Math.max(z.a,0),b=off+Math.min(z.b,r.total);if(b>=o.s&&a<far)list.push({z,r,a,b})}off+=r.total}
+ for(let r of path){if(off>far)break;for(let z of r.zones){if(z.zone.wide&&o.kind!=='bus'&&!z.zone.in.some(h=>h.o.kind==='bus')&&z.zone.asked[1-z.side]<robotTime-.3)continue;let a=off+Math.max(z.a,0),b=off+Math.min(z.b,r.total);if(b>=o.s&&a<far)list.push({z,r,a,b})}off+=r.total}
  let has=q=>q.z.zone.in.some(h=>h.o===o&&h.side===q.z.side),take=q=>{if(!has(q)){q.z.zone.in.push({o,side:q.z.side});o.holds.push(q.z)}}
- if(o.holds?.length)o.holds=o.holds.filter(h=>list.some(q=>q.z===h)||h.on===o.last&&h.b>=h.on.total&&o.s<4.5||( // a tail may still be in the last one
+ if(o.holds?.length)o.holds=o.holds.filter(h=>list.some(q=>q.z===h)||h.on===o.last&&h.b>=h.on.total&&o.s<FLEET[o.kind].half[1]+1.8||( // a tail may still be in the last one
   h.zone.in.splice(h.zone.in.findIndex(k=>k.o===o&&k.side===h.side),1),false))
  else o.holds=[]
  if(!list.length)return 1e3
@@ -359,12 +370,12 @@ function holdZones(o,room,behind){
   // If two have waited for each other for half a minute, one goes ahead; it still stops short of touching the other.
   if(end-o.s<room&&group.every(({z:{zone,side,of,mate},r})=>
    !(r.from&&of.from===r.from&&(r.from.cars.some(q=>q.path[1]===of&&(o.on!==r.from||q.s>o.s)&&o.on!==r)||of.cars.some(q=>q.s<mate.b&&(o.on!==r||q.s>o.s))))&&
-   !zone.in.some(h=>h.o!==o&&h.side!==side&&!(wait>30&&h.o.wait>10)&&!(zone.along&&lead(h.o,mate)>9)&&!follows(h.o,o))&&(first||zone.asked[1-side]<robotTime-.3||zone.wait[1-side]<=wait))){group.forEach(take);i=j-1;continue}
+   !zone.in.some(h=>h.o!==o&&h.side!==side&&!(wait>30&&h.o.wait>10)&&!(zone.along&&lead(h.o,mate)>9)&&!follows(h.o,o))&&!(zone.wide&&o.kind==='bus'&&of.cars.some(q=>q.s>mate.a&&q.s<mate.b))&&(first||zone.asked[1-side]<robotTime-.3||zone.wait[1-side]<=wait))){group.forEach(take);i=j-1;continue}
   if(wait>1.5&&end-o.s<room)for(let {z:{zone,side}} of group)if(zone.asked[side]<robotTime-.3||zone.wait[side]<=wait){zone.asked[side]=robotTime;zone.wait[side]=wait}
   return Math.max(0,q.a-.4-o.s)}
  return 1e3}
 // Do two cars touch, the first standing at p? room is the space to keep between them.
-function touch9(o,p,q,room){let [w,l]=FLEET[o.kind].half,[W,L]=FLEET[q.kind].half,dx=q.x-p.x,dz=q.z-p.z;return dx*dx+dz*dz<32&&Math.abs(p.up-q.up)<2.5&&boxes9(dx,dz,sin(p.r),cos(p.r),w,l,sin(q.r),cos(q.r),W,L,room)}
+function touch9(o,p,q,room){let [w,l]=FLEET[o.kind].half,[W,L]=FLEET[q.kind].half,dx=q.x-p.x,dz=q.z-p.z;return dx*dx+dz*dz<(l+L+.3)**2+4&&Math.abs(p.up-q.up)<2.5&&boxes9(dx,dz,sin(p.r),cos(p.r),w,l,sin(q.r),cos(q.r),W,L,room)}
 // where a car will be d metres further on
 function ahead9(o,d){
  let s=o.s+d,i=0;while(i<o.path.length-1&&s>=o.path[i].total)s-=o.path[i++].total
@@ -395,6 +406,7 @@ function driveCity(dt,x,z){
   let r=o.path[i];slow=Math.min(slow,Math.sqrt((r.lane[0].v*o.pace)**2+4*Math.max(0,d)));if(gap>900&&r.cars.length)follow(r.cars[0],d+r.cars[0].s)}
  for(let l of route.stops||[])if(l.light.phase&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
+ if(o.kind==='bus')gap=Math.min(gap,CITY.buses.call(o,dt))
  gap=Math.min(gap,holdZones(o,room,cars[at-1]))
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
  let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
@@ -406,7 +418,7 @@ function driveCity(dt,x,z){
  let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
- if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
+ if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
@@ -416,7 +428,7 @@ function driveCity(dt,x,z){
  for(let l of turning.links||[])if(l!==route)for(let c of l.cars)if(c.s<26)around9.add(c) // those just turning off
  for(let other of around9){
   if(other===o||other.on===route)continue
-  let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+6)**2||touch9(o,o,other,0))continue
+  let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+L+3.5+(other.kind==='bus'?2:0))**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
  if(CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))

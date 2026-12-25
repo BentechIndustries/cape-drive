@@ -1,5 +1,5 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// Rhodes Memorial on the slope of Devil's Peak: the way up from the M3, the parking, the temple with its 49 steps, the
+// Rhodes Memorial on the slope of Devil's Peak, and the open slope from there to the university: the way up from the M3, the parking, the temple with its 49 steps, the
 // eight lions, the horseman and the bust. The bronzes are sculpted by tools/rhodes.py into city/rhodes-data.js, which is
 // only fetched when they come into view.
 // Loaded right after city/south.js, because it adds streets to that area. It changes the squares as they load and moves
@@ -15,12 +15,22 @@ const LINKS=[
  [5,[[6823.6,5372.1],[6819.5,5367.4],[6816.7,5361.7],[6815.2,5357.2],[6814.7,5353.5],[6814.8,5348.7],[6815.6,5344],[6817.2,5339.3],[6818.9,5336.1],[6821.1,5332.4],[6825.1,5327.6],[6831.4,5322]],1],
  [5,[[6810.4,4076.1],[6806.9,4086.5],[6805.8,4087.9],[6804,4088.6],[6802.1,4088.5],[6787.7,4083.8],[6762.5,4075.8],[6761.1,4075.2],[6760.2,4074],[6760,4072.5],[6762.3,4062.2],[6763.4,4058.8]],0]]
 for(let [w,p,way] of LINKS){CITY.areas.at(-1).R.push(['Rhodes Memorial',w,p,way,0]);CITY.streetCount++}
-// The edge of the map cut through the hairpin and ran along the back of the terrace. Each line here takes the place of
-// the edge between the corners nearest its two ends.
-CITY.edits.push(()=>{let edge=CITY.land.edge
- for(let line of [[[6454.5,5176.3],[6440,5179],[6395,5162],[6362,5140],[6352,5112],[6353.8,5081.4]],[[6827.2,4005.4],[6836,4001],[6845,3972],[6880,3967],[6925,3998],[6930,4050],[6902,4085],[6885.5,4090.4]]]){
-  let near=q=>{let best=0,d=1e9;edge.forEach((e,i)=>{let l=Math.hypot(e[0]-q[0],e[1]-q[1]);if(l<d){d=l;best=i}});return d<25?best:-1},i=near(line[0]),j=near(line.at(-1))
-  if(i>=0&&j>i&&j-i<20)edge.splice(i,j-i+1,...line)}})
+// The edge of the map cut through the hairpin. It also kept to within 30 m of streets, and so left out the slope between
+// the memorial and North Entrance Road. Each line here takes the place of the outline between the corners nearest its two
+// ends. What it replaced is handed back.
+const redraw=(ring,line,most)=>{
+ let near=q=>{let best=0,d=1e9;ring.forEach((e,i)=>{let l=Math.hypot(e[0]-q[0],e[1]-q[1]);if(l<d){d=l;best=i}});return d<25?best:-1},i=near(line[0]),j=near(line.at(-1))
+ return i>=0&&j>i&&j-i<most?ring.splice(i,j-i+1,...line):[]}
+CITY.edits.push(()=>{for(let line of [[[6454.5,5176.3],[6440,5179],[6395,5162],[6362,5140],[6352,5112],[6353.8,5081.4]],
+ [[6827.2,4005.4],[6842,3990],[6826,3960],[6798,3940],[6780,3908],[6788,3889],[6850,3880],[6900,3870],[6950,3856],[6985,3848],[7075,3868],[7140,3877],[7240,3893],[7278,3924],[7320,3954],[7362,3972],[7385,3952],[7396,3936],[7430,3912],[7462,3880],[7495,3818],[7532.3,3762]]])redraw(CITY.land.edge,line,60)})
+// The mapped ground had a hole there too. SLOPE is the outline of that hole.
+const FAR=[[7323.9,3911.6],[7300,3850],[7200,3815],[7100,3795],[7000,3780],[6900,3790],[6825.7,3858]],SLOPE=[...redraw(CITY.areas.at(-1).scene[0],FAR,40),...FAR.slice(1,-1).reverse()]
+// The jeep track from the memorial round the slope, which goes on to a footpath down to North Entrance Road, and the
+// start of its branch into the game camp
+const TRACKS=[[[6848.2,3970.3],[6837.5,3954.4],[6824.4,3940.6],[6807.8,3928.6],[6794,3910.3],[6792.3,3906.7],[6792.2,3904.7],[6792.4,3902.7],[6793,3900.8],[6794.3,3899.2],[6796.1,3898.2],[6799.5,3897.5],[6803.2,3897.4],[6819.3,3898.7],[6828.9,3900.3],[6839.8,3901.6],[6854.2,3903.1],[6869.2,3902.6],[6881,3900.5],[6900.2,3894.8],[6912.9,3892.5],[6938.5,3882.9],[6952,3880.9],[6970,3877.6],[6980,3871.6],[6995.4,3872.2],[7017.5,3878.6],[7034.2,3880.5],[7044.7,3883.9],[7056.7,3889],[7073.2,3891.7],[7088.8,3890.6],[7116.3,3897.2],[7141,3900.2],[7230.8,3917.2],[7240.9,3926.7],[7253.5,3940.5],[7262.4,3945.5],[7284.8,3955.2],[7301.3,3969.1],[7310.5,3974.3],[7325.6,3977.8],[7334.6,3981.1],[7345.4,3987.6],[7357.8,3992.8]],[[7149.6,3877.5],[7155.9,3892.8],[7170.1,3901.1],[7225.4,3910.9],[7230.8,3917.2]]]
+// The university's reservoir below the slope
+const WATER=[[7084.2,4158.7],[7072.9,4156.4],[7061.2,4156.5],[7056.7,4158.2],[7051.8,4163],[7048.9,4166.8],[7048.8,4172.7],[7049.7,4177.8],[7048.9,4183.5],[7048.6,4189.1],[7048.2,4193.8],[7048.5,4199.7],[7048.3,4204.1],[7048.2,4209.4],[7047.5,4212.5],[7047.4,4218.6],[7048.5,4224],[7045.8,4226.6],[7047,4232.6],[7047.7,4237.2],[7048.8,4240.7],[7049.7,4244.5],[7050.8,4250.6],[7050.2,4255],[7052.3,4258.2],[7054.7,4259.8],[7055.7,4262.9],[7058.4,4265.8],[7066.5,4262.6],[7071.2,4263.3],[7082.2,4263.2],[7094.3,4260],[7101.3,4259],[7109.5,4258],[7115.7,4257.6],[7121.8,4253.2],[7124.9,4249.7],[7128,4244.1],[7130.5,4237.1],[7132.6,4230.1],[7136.4,4220.8],[7133.6,4206.5],[7131,4197.6],[7128,4189.7],[7124,4182.6],[7118.7,4173.1],[7113.7,4169.5],[7112.8,4166.5],[7109.7,4165.3],[7106.1,4165],[7103,4166.3],[7099.9,4167.3],[7098.1,4166],[7095.7,4164.9],[7093.2,4165.9],[7091,4165.2],[7089.7,4162.7],[7087.9,4159]],LEVEL=79.3
+CITY.heights.push(...[4150,4164,4178,4192,4206,4220,4234,4248,4262,4276].flatMap(z=>[7036,7050,7064,7078,7092,7106,7120,7134,7148].filter(x=>x<7148||z>4180&&z<4240).map(x=>[x,z,LEVEL+(z===4150?.3:z===4276?.9:0)])))
 // The measured ground there is that of the slope under the stonework, 14 m to a point. These points, [x,z,height], follow
 // the lawns beside the steps and the car park instead.
 const GROUND=[[4080,6812,157,153.8,151,148.2,145.8,140.8,135.6],[4066,6812,157.5,154,151.6,147.6,143.4,142.6,137],[4052,6812,157,153,151.3,148,143.2,142.9,138.8,132.5,127],[4038,6812,155.5,152.3,150.9,147.8,144.4,142.2,139,132.5,126.8],[4024,6812,155,152.3,150.9,147.6,144,142,138.5,132,126],[4010,6826,150.5,148,145.4,142,138.5,133.5,127.5],[3996,6826,145.5,142.5,139.5,136.6,132.2,127.5,122],[3982,6840,136,133,130,126,121.5]]
@@ -132,7 +142,10 @@ function build(){
  let line=(...q)=>q.slice(1).forEach((r,i)=>solid(...q[i],...r,0))
  line(at(7.3,-7.05),at(7.3,-14.1),at(-8.2,-14.1),at(-8.2,14.1),at(7.3,14.1),at(7.3,7.05));for(let k of [-1,1])line(at(7.3,k*7.05),at(45.3,k*7.15))
  line(...TERRACE,TERRACE[0]);line(...GARDEN)
- figures()}
+ figures()
+ // no shrubs or stones on the stonework, which the ground knows nothing of
+ let was=CITY.clearing;CITY.clearing=(x,z)=>{let [a,b]=back(x,z);return a>-10&&a<48&&Math.abs(b)<(a<8.5?15.5:8.3)||reach(x,z,TERRACE)<1.6||inside_(x,z,TERRACE)||was?.(x,z)||false}
+ scrub.cell=''}
 
 // ---------------------------------------------------------------- bronzes
 // Walking and climbing collide with the triangles that are drawn. The bronzes are far too fine for that, so they are
@@ -163,25 +176,26 @@ function wake(){if(asked)return;asked=true;let s=document.createElement('script'
 const strip=(line,w,k)=>{let side=line.map((q,i)=>{let a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/l*w/2,z=(b[1]-a[1])/l*w/2;return [[q[0]-z,q[1]+x],[q[0]+z,q[1]-x]]});return side.slice(1).map((q,i)=>[k,[side[i][0],q[0],q[1],side[i][1]]])}
 const LOTS=[[[6765,4050],[6801,4061],[6811,4076],[6806,4096],[6796,4095],[6752,4075]],[[6835,4079],[6858,4082],[6861,4096],[6857,4120],[6843,4124],[6829,4088]],[[6852,4080],[6852.7,4076.4],[6861.5,4067],[6869.5,4059],[6879,4057.6],[6873.5,4072],[6865,4086]]]
 const LAID=[[4,LOTS[2]], // the map has the car parks already, but not the way from there to the terrace
- ...strip(PATH,2.2,5),...LINKS.slice(0,4).flatMap(([w,p])=>strip(p,w+.6,0))]
+ ...strip(PATH,2.2,5),...TRACKS.flatMap(p=>strip(p,2.8,4)),...LINKS.slice(0,4).flatMap(([w,p])=>strip(p,w+.6,0))]
 const row=(a,b,n,r)=>Array.from({length:n},(_,i)=>[a[0]+(b[0]-a[0])*i/(n-1),a[1]+(b[1]-a[1])*i/(n-1),r])
 const BAYS=[...row([6771,4073.4],[6797,4081.6],10,.29),...row([6774.5,4066.2],[6799,4074],9,.29+Math.PI),...row([6861,4082],[6862.6,4096],6,-1.45),...row([6838.5,4088],[6847,4090.5],4,.25)]
 const PLANTS=[[6833,4052,3],[6836.5,4058,3.6],[6843,4060,2.6],[6848,4066,3.2],[6857,4068,3],[6849,4054,2.6],[6859,4056,3],[6866,4052,2.6],[6843,4009,3.4],[6851,4012,2.8],[6859,4014,3],[6866,4017,2.6],[6833,4010,4]]
 const inside_=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
 const reach=(x,z,line)=>Math.min(...line.slice(1).map((q,i)=>{let [a,b]=line[i],u=q[0]-a,v=q[1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));return Math.hypot(x-a-t*u,z-b-t*v)}))
-const taken=(x,z,m)=>{let [a,b]=back(x,z);return a>-10-m&&a<47&&Math.abs(b)<(a<8.5?15.5:8.5)+m||inside_(x,z,TERRACE)||reach(x,z,TERRACE)<1.5+m||reach(x,z,PATH)<1.5+m*.5||LOTS.some(p=>inside_(x,z,p))||reach(x,z,GARDEN)<.8||LINKS.some(([w,p])=>reach(x,z,p)<w/2+.8+m*.4)}
-let built=false
+const taken=(x,z,m)=>{let [a,b]=back(x,z);return a>-10-m&&a<47&&Math.abs(b)<(a<8.5?15.5:8.5)+m||inside_(x,z,TERRACE)||reach(x,z,TERRACE)<1.5+m||reach(x,z,PATH)<1.5+m*.5||TRACKS.some(p=>reach(x,z,p)<1.8+m*.5)||LOTS.some(p=>inside_(x,z,p))||reach(x,z,GARDEN)<.8||LINKS.some(([w,p])=>reach(x,z,p)<w/2+.8+m*.4)}
+let built=false,filled=false,hole=null
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
- if(area!=='south'||i!==13||j!==8&&j!==7&&j!==10||data.rhodes)return
+ if(area!=='south'||!['13_7','13_8','13_10','14_7','14_8'].includes(i+'_'+j)||data.rhodes)return
  data.rhodes=true
  let box=[i*500,j*500,i*500+500,j*500+500],mine=([x,z])=>x>=box[0]&&x<box[2]&&z>=box[1]&&z<box[3]
- CITY.carve(data.ground,box,LAID)
+ CITY.carve(data.ground,box,[...hole??=T.ShapeUtils.triangulateShape(SLOPE.map(q=>new T.Vector2(...q)),[]).map(t=>[8,t.map(k=>SLOPE[k])]),...LAID])
  data.trees=data.trees.filter(([x,z,,h])=>!taken(x,z,2)&&!(x>6896&&x<7010&&Math.abs(z-4038)<20+(x-6896)*.5&&h>9)) // the view east is open
  data.lamps=data.lamps.filter(([x,z])=>!taken(x,z,0))
  for(let k of ['walls','things'])data[k]=(data[k]||[]).filter(r=>typeof r[0]!=='number'||!taken(r[0],r[1],0))
  let runs=[];for(let c of data.curbs){let run=[];for(let q of c){if(LOTS.some(p=>inside_(...q,p))||LINKS.some(([w,p])=>reach(...q,p)<w/2+.2)){if(run.length>1)runs.push(run);run=[]}else run.push(q)}if(run.length>1)runs.push(run)}
  data.curbs=runs
- if(j!==8)return
+ if(i===14&&j===8&&!filled){filled=true;pools.push(WATER);WATER.forEach((q,i)=>solid(...q,...WATER[(i+1)%WATER.length],0))} // nobody walks on water
+ if(i!==13||j!==8)return
  data.B=data.B.filter(b=>{let x=b[2].reduce((s,q)=>s+q[0],0)/b[2].length,z=b[2].reduce((s,q)=>s+q[1],0)/b[2].length;return !taken(x,z,0)})
  data.trees.push(...PLANTS.filter(mine).map(([x,z,w])=>[x,z,7,w*.8,w]))
  data.cars=[...data.cars||[],...BAYS.map(([x,z,r],i)=>[x,z,r+(i%3?0:Math.PI),true])]
