@@ -1809,7 +1809,7 @@ float relief(vec3 p,float rock){
   vec3 dn=vec3(relief(vAt+vec3(e,0.,0.),rock)-h0,(relief(vAt+vec3(0.,e,0.),rock)-h0)*rock,relief(vAt+vec3(0.,0.,e),rock)-h0)/e;
   normal=normalize((viewMatrix*vec4(normalize(nu-dn*mix(.7,1.,rock)),0.)).xyz);`)
   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse*=vLit;')}
- let o=new T.Mesh(g,m);o.userData.still=true;o.receiveShadow=true;o.renderOrder=1;S.add(o)}
+ let o=new T.Mesh(g,m);o.userData.still=true;o.receiveShadow=true;o.renderOrder=1;S.add(o);CITY.peak=o}
 for(let [x,z,r] of [[158.2,20.2,-.237],[128.5,144.4,-.31],[243.1,-206.3,-.46]]){
 for(let j=-3;j<=3;j++)box(white,x+j*Math.cos(r),.019,z-j*Math.sin(r),.49,.012,2.6,0,r)
 }
@@ -5792,7 +5792,7 @@ function draw(){
   keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
-  CITY.combat?.step(dt);crowdStep(dt)
+  CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=(walk||view===3?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
