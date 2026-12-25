@@ -90,6 +90,14 @@ ISLAND = {
     # Victoria Road along the Twelve Apostles, from Bakoven to the top at Suikerbossie: a strip of open ground on both sides
     'victoria': [(-1000, 5500), (-900, 6500), (-1500, 7100), (-2100, 7700), (-2700, 8100), (-3300, 8300), (-3400, 9400), (-3180, 9700), (-3180, 10500), (-3100, 10860), (-3330, 10860),
                  (-3500, 10300), (-3700, 10000), (-4100, 9400), (-3900, 8300), (-3500, 7800), (-1500, 6200), (-1400, 5500)],
+    # Tafelberg Road, from the last bend the bowl has to its end under Devil's Peak, with the lower cable station
+    'tafelberg': [(1035, 3140), (1070, 3175), (1070, 3260), (1110, 3315), (1230, 3375), (1415, 3425), (1460, 3455), (1525, 3565), (1920, 3820), (2040, 3860), (2125, 3920),
+                  (2265, 3920), (2350, 4040), (2485, 4105), (2665, 4250), (2700, 4345), (2785, 4430), (2840, 4445), (2935, 4430), (3080, 4510), (3400, 4440), (3530, 4475),
+                  (3635, 4430), (3790, 4425), (3885, 4350), (3960, 4320), (4010, 4240), (3995, 3980), (4055, 3825), (4040, 3660), (4060, 3620), (4200, 3580), (4270, 3580),
+                  (4440, 3655), (4605, 3610), (4695, 3490), (4785, 3415), (4890, 3420), (4910, 3250), (4810, 3220), (4750, 3230), (4520, 3405), (4420, 3425), (4190, 3405),
+                  (3995, 3450), (3895, 3525), (3855, 3590), (3885, 3790), (3830, 3935), (3825, 4145), (3805, 4180), (3755, 4220), (3535, 4280), (3410, 4260), (3105, 4325),
+                  (2980, 4235), (2860, 4210), (2585, 3955), (2460, 3910), (2375, 3780), (2005, 3675), (1695, 3480), (1640, 3435), (1580, 3335), (1470, 3255), (1455, 3145),
+                  (1410, 3085), (1280, 3085), (1125, 2985), (1045, 2970)],
     # Hout Bay with the harbour, the Heights, Imizamo Yethu and Chapman's Peak Drive to where the island ends
     'houtbay': [(-3330, 10860), (-3100, 10860), (-2300, 10700), (-600, 10500), (300, 10450), (1000, 10400), (1790, 10480), (1790, 10760), (760, 11200), (60, 11800), (-1140, 12400),
                 (-1650, 13000), (-1350, 13600), (-1350, 14300), (-1500, 14800), (-1400, 15500), (-1000, 16000), (-950, 16380), (-1200, 16460), (-1420, 16300), (-1900, 15800),
@@ -113,6 +121,7 @@ ISLAND = {
              (9840, 7400), (9840, 7700), (9890, 7920), (9880, 8130)],
 }
 AREAS.update(ISLAND)
+NORTH = ('tafelberg',)  # lies in the box of the older city, so it is made from that data
 ISLAND_CACHE, ISLAND_BBOX = os.environ.get('ISLAND_CACHE', '/tmp/island'), (18.285, -34.085, 18.52, -33.96)
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Shapes that Google took for buildings and the aerial pictures show to be a sign gantry and trees beside the N2
@@ -141,8 +150,8 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
 COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria')  # areas that slope into the open sea
 SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'port': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)')}
-LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
-WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
+LATE = ('railway', 'signal', 'victoria', 'tafelberg')  # these rings take what the others leave
+WILD = ('signal', 'victoria', 'tafelberg')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
 CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
@@ -397,7 +406,7 @@ def square(ij):
 
 def build(name):
     global CACHE
-    if name in ISLAND: gp.CACHE = CACHE = ISLAND_CACHE; gp.BBOX = ISLAND_BBOX
+    if name in ISLAND and name not in NORTH: gp.CACHE = CACHE = ISLAND_CACHE; gp.BBOX = ISLAND_BBOX
     t0 = time.time(); say = lambda *a: print(f'{time.time() - t0:5.0f}s', *a, flush=True)
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)

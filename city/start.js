@@ -64,10 +64,15 @@ const CITY={areas:[],land:null,
     H[o]=(land[c]*(1-f)+land[c+r]*f)*(1-g)+(land[c+down]*(1-f)+land[c+down+r]*f)*g+left*.04}}
   const soft=v=>v<=0?0:v>=1?1:v*v*(3-2*v),bed=(y,p)=>{let n=Math.floor(y/p),f=y/p-n;return p*(n+soft((f-.22)/.56))}
   t.h=new Uint16Array(w*n)
+  // not across a path, which is level from side to side: 0 on one to 9 well away from it
+  let clear=new Uint8Array(w*n).fill(9)
+  for(let [,,p] of t.paths)for(let e=1;e<p.length;e++){let [a,b]=p[e-1],[c,d]=p[e],l=Math.ceil(Math.hypot(c-a,d-b)/5)
+   for(let q=0;q<=l;q++){let u=(a+(c-a)*q/l-x)/3.5,v=(b+(d-b)*q/l-z)/3.5,I0=Math.round(u),J0=Math.round(v)
+    for(let j=Math.max(0,J0-5);j<=Math.min(n-1,J0+5);j++)for(let i=Math.max(0,I0-5);i<=Math.min(w-1,I0+5);i++){let g=Math.max(0,Math.round((Math.hypot(i-u,j-v)-2)*3));if(g<clear[j*w+i])clear[j*w+i]=g}}}
   for(let j=0,o=0;j<n;j++)for(let i=0;i<w;i++,o++){
    let y=H[o],rim=Math.min(i,j,w-1-i,n-1-j)
    if(rim>4&&y>330){
-    let y0=H[o],near=(a,b)=>Math.min(Math.abs(H[o+a]-y0),Math.abs(H[o+b]-y0)),steep=Math.hypot(near(2,-2),near(2*w,-2*w))/7,s=soft((steep-.7)/.6)*Math.min(1,(rim-4)/16)*soft((y-330)/120)
+    let y0=H[o],near=(a,b)=>Math.min(Math.abs(H[o+a]-y0),Math.abs(H[o+b]-y0)),steep=Math.hypot(near(2,-2),near(2*w,-2*w))/7,s=soft((steep-.7)/.6)*Math.min(1,(rim-4)/16)*soft((y-330)/120)*clear[o]/9
     if(s>0){ // level ground right behind an edge stays level
      let X=x+i*3.5,Z=z+j*3.5,m=7*Math.sin(X*.011+Z*.006)+5*Math.sin(Z*.017-X*.009+2)+2.5*Math.sin(X*.05+Z*.043),v=y+m
      y+=s*(.75*(bed(v,37)-v)+.7*(bed(v+4,12)-v-4))}}
@@ -87,11 +92,13 @@ const CITY={areas:[],land:null,
   if(this.has(x,z))return true
   let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
- // The areas of the island join the drivable land: one stretch of its edge goes round them.
+ // The areas of the island join the drivable land: some stretches of its edge go round them.
  growEdge(){
-  let line=this.island.edge,e=this.land.edge;if(!line)return e
-  let at=q=>{let best=0;e.forEach((p,i)=>{if(Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(e[best][0]-q[0],e[best][1]-q[1]))best=i});return best},a=at(line[0]),b=at(line[line.length-1])
-  e.splice(a,b-a+1,...line);return e},
+  let e=this.land.edge
+  for(let line of this.island.edge||[]){ // the stretches that go round the areas of the island
+   let at=q=>{let best=0;e.forEach((p,i)=>{if(Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(e[best][0]-q[0],e[best][1]-q[1]))best=i});return best},a=at(line[0]),b=at(line[line.length-1])
+   e.splice(a,b-a+1,...line)}
+  return e},
  shareAt(x,z){let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14);return (this.share[j*this.width+i]||0)/255},
  // the same answer as has(), kept in a grid of 14 m cells for the ground height, which is asked for all the time
  quick(x,z){

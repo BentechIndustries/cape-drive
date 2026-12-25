@@ -88,6 +88,38 @@ def sharpen(L, lines):
     return h.reshape(N, W), d, side
 
 
+# Paths that only climbers use, with ropes or hands: the map has them, but nobody could walk them here
+CLIMBS = ('Silverstream Ravine', 'Left Face B', 'Hiddingh Ascension', 'Yellowstone Gully', 'Grotto Ravine', 'Blind Gully', 'Grotto Fountain Cairn Traverse', 'Porcupine Ravine', 'Erica Buttress', 'Cairn Ravine', 'Ferny Dell')
+PAVED = box(1625, 4570, 1935, 4830)  # round the upper station the paths are laid in stone and concrete
+
+
+def paths(area):
+    """Every path on the mountain a walker can use, as [kind, name, line]: 0 trodden, 1 paved, 2 steps. Pieces that run on from each other are joined."""
+    from shapely.ops import linemerge
+    groups = {}
+    for r in rows('segment', 'transportation'):
+        if r['class'] not in ('path', 'steps', 'footway', 'track') or r['name'] in CLIMBS: continue
+        for g in gp.lines(r['g'].intersection(area)):
+            if g.length > 3: groups.setdefault((2 if r['class'] == 'steps' else 1 if g.within(PAVED) else 0, r['name'] or ''), []).append(g)
+    return [(k, n, l) for (k, n), ls in groups.items() for l in gp.lines(linemerge(ls) if len(ls) > 1 else ls[0])]
+
+
+def bench(h, ways):
+    """The ground under a path climbs evenly: the model is too coarse for the way a path winds round what is steep.
+    Where two legs of a zigzag lie close together each point goes by the nearer one."""
+    from scipy.ndimage import gaussian_filter1d, map_coordinates
+    P, Y = [], []
+    for _, _, l in ways:
+        n = max(2, round(l.length / 1.5)); p = shapely.get_coordinates(shapely.line_interpolate_point(l, np.linspace(0, l.length, n)))
+        y = map_coordinates(h, [(p[:, 1] - Z0) / STEP, (p[:, 0] - X0) / STEP], order=1, mode='nearest')
+        s = gaussian_filter1d(y, 11, mode='nearest'); t = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 16, 0, 1); P.append(p); Y.append(y + (s - y) * t)
+    from scipy.spatial import cKDTree
+    X, Z = np.meshgrid(X0 + STEP * np.arange(W), Z0 + STEP * np.arange(N)); d, k = cKDTree(np.vstack(P)).query(np.c_[X.ravel(), Z.ravel()], k=4, distance_upper_bound=11)
+    y = np.r_[np.concatenate(Y), 0][k]; w = np.where(np.isfinite(d), 1 / np.maximum(d, .3) ** 3, 0); near = d[:, 0].reshape(h.shape)
+    level = (np.sum(w * y, 1) / np.maximum(w.sum(1), 1e-12)).reshape(h.shape); t = np.where(np.isfinite(near), np.clip((10 - near) / 7, 0, 1), 0); t = t * t * (3 - 2 * t)
+    return h + (level - h) * t, t
+
+
 def squeezed(q):
     """As in tools/island.py: a byte for each point, how far it is off the plane through three neighbours, 0 before a larger step of two bytes, 255 before a run of none."""
     p = np.zeros((q.shape[0] + 1, q.shape[1] + 1), np.int64); p[1:, 1:] = q
@@ -108,12 +140,14 @@ def main():
     area = box(X0, Z0, X0 + STEP * (W - 1), Z0 + STEP * (N - 1)); L = land()
     lines = [LineString(g.coords) for r in rows('land', 'base') if r['class'] == 'cliff' for g in gp.lines(r['g'].intersection(area.buffer(-60)))]
     h, d, side = sharpen(L, lines); base = fine(L)
-    q = np.round((h - base) * np.clip((230 - d) / 80, 0, 1) / UNIT)  # elsewhere the game's own ground stays.astype(np.int64); q[np.abs(q) < 2] = 0
+    away = np.clip((230 - d) / 80, 0, 1); h = base + (h - base) * away
+    ways = paths(area.buffer(-16)); h, trod = bench(h, ways)
+    q = np.round((h - base) / UNIT)  # elsewhere the game's own ground stays.astype(np.int64); q[np.abs(q) < 2] = 0
     if os.environ.get('TABLE_TEST'): np.savez(os.environ['TABLE_TEST'], h=h, base=base, d=d, side=side)
-    data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode())
+    data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[[k, n, gp.pts(l.simplify(.4).coords)] for k, n, l in ways])
     path = os.path.join(OUT, 'table-data.js')
     open(path, 'w').write('// The top of Table Mountain. Made by tools/table_mountain.py from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.\nCITY.table=' + json.dumps(data, separators=(',', ':')) + '\n')
-    print(len(lines), 'cliffs, highest', round(h.max() + 5.9, 1), 'm,', os.path.getsize(path) // 1000, 'kB')
+    print(len(ways), 'paths,', round(sum(l.length for *_, l in ways)), 'm,', len(lines), 'cliffs, highest', round(h.max() + 5.9, 1), 'm,', os.path.getsize(path) // 1000, 'kB')
 
 
 if __name__ == '__main__': main()
