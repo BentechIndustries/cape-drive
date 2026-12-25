@@ -2,7 +2,7 @@
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. The game includes the map, Three.js, textures and audio effects in one file. No build or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds the City Bowl. No build, server or API keys are required. The main game code is in the second script block.
 
 ## Controls
 
@@ -87,6 +87,34 @@ Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made
 * The ground on the common, between the shore and Main Road, is a smooth surface like the lower part of Sea Point. Exact heights are estimates.
 
 To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `python tools/green_point.py`. It also needs Node.
+
+## City Bowl
+
+Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city centre, Gardens, Tamboerskloof, Oranjezicht and Vredehoek, up to Kloof Nek. It lives in the `city` folder, in pieces 500 m across, so the page now needs that folder next to `index.html`. The game loads only the pieces near you: plain blocks in the distance, then façades, then shopfronts, lamps, parked cars and people close by.
+
+* Streets, paths, building outlines, parks and trees: Overture Maps, as for Green Point. There are 8,041 buildings and 191 km of streets, and no invented buildings. A plot without a mapped building stays empty.
+* Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
+* Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
+* Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
+* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed..
+
+`tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
+
+## Waterfront
+
+The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbour. Streets, buildings and ground come from `tools/city.py waterfront` as city squares. The water, quays and landmarks come from `tools/waterfront.py` (`city/harbour-data.js`) and are drawn by `city/harbour.js`.
+
+* **From records:** 13 km of streets, 424 buildings, the outlines of every basin, the canal, jetties, pontoons, footbridges and breakwaters, all from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. Ground heights are from the City of Cape Town's contours.
+* **Storeys:** 75 buildings have a recorded count. For most of the rest it is worked out from the 2023 height in Google Open Buildings 2.5D Temporal, which reads high here, so it is divided by 6.5 m a storey and capped at eight. Six named buildings are set by hand.
+* **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, Nobel Square, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
+* **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
+* **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
+
+To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+
+## Clifton, Camps Bay and Bakoven
+
+From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,127 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Victoria Road stops short of Bantry Bay, so this side does not join Sea Point yet. Palms are drawn only where the map records them.
 
 ## People
 
