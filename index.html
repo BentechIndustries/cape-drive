@@ -552,7 +552,7 @@ function along(s,x,z){
  let t=A/(A+B||1);return w0!==w1&&o>w0+(w1-w0)*clamp(t,0,1)?NaN:t}
 // from the road surface down to the concrete under it: a plain slab, or the girder and wings of the freeway (GIRDER)
 const GIRDER={deep:1.9,half:.27,wing:.75} // depth of the box, half its width as a share of the road's, depth at its foot of the wings
-const thick=(s,x,z)=>!s.freeway||s.fill?.72:Math.abs((x-s.x)*s.dz-(z-s.z)*s.dx)<s.w*GIRDER.half+.3?GIRDER.deep+.02:GIRDER.wing+.02
+const thick=(s,x,z)=>s.deep?s.deep:!s.freeway||s.fill?.72:Math.abs((x-s.x)*s.dz-(z-s.z)*s.dx)<s.w*GIRDER.half+.3?GIRDER.deep+.02:GIRDER.wing+.02
 // the deck that carries someone at height up, or null
 function deckAt(x,z,up=aloft){
  let best=null
