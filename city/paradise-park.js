@@ -14,7 +14,7 @@ function gate(){
  for(let s of [-1,1]){let [x,z]=at(s*1.25,0);box(GREEN,x,1.55,z,.12,3.1,.12,0,dir);furniture.push([x,z,x,z,.1,false])}
  for(let a of [-.55,.25]){let [x,z]=at(a,-1.6);pole(0x6d5238,x,.42,z,.2,.85,.2);furniture.push([x,z,x,z,.12,false])}
  let [x,z]=at(-3.2,-1);for(let s of [-.45,.45])pole(0x9aa09c,x+across[0]*s,.9,z+across[1]*s,.05,1.8,.05);box(0xb9d3a0,x,1.45,z,.04,.75,1,0,dir) // the notice board
- let [u,v]=[6351.9,7147.1];pole(0x8d9492,u,1.35,v,.07,2.7,.07)}
+ let [u,v]=[6352.7,7146.3];pole(0x8d9492,u,1.35,v,.07,2.7,.07)}
 function playground(){ // timber climbing frame with a slide, and swings, under the big trees
  let [x,z]=[6345,7109]
  for(let a of [-1.1,1.1])for(let b of [-1.1,1.1]){pole(WOOD,x+a,1.5,z+b,.16,3,.16);furniture.push([x+a,z+b,x+a,z+b,.1,false])}

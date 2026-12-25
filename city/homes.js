@@ -7,8 +7,10 @@
 const GREENS=[[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],[0xa2c468,0x8cb05a],[0xc8de80,0xb0cc70,0xfffdf0],[0x9cc070,0x88ac60,0xc87fa0]]
 const TREES={plane:{bark:0xada088,low:.42},broad:{low:.36,bark:0x9a8c78},young:{low:.3,limbs:4,twigs:1}}
 const middle=p=>{let A=0,x=0,z=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length],k=a*d-c*b;A+=k;x+=(a+c)*k;z+=(b+d)*k}return [x/3/A,z/3/A]} // the centre of a ring, as shapely gives it
-// a wire that sags between two places in the air
-function wire(x,y,z,u,v,w,sag,t){let m=[(x+u)/2,(z+w)/2],my=(y+v)/2-sag,b=(a,c,d,e,f,g)=>beam(0x23282a,a,c-gnd(a,d),d,e,f-gnd(e,g),g,t,airTube);b(x,y,z,m[0],my,m[1]);b(m[0],my,m[1],u,v,w)}
+// a wire that sags between two places in the air. One that would hang over a street so low that a bus catches it is left out
+function wire(x,y,z,u,v,w,sag,t){let m=[(x+u)/2,(z+w)/2],my=(y+v)/2-sag
+ for(let i=1;i<16;i++){let k=i/8,[a,c,d]=k<1?[x+(m[0]-x)*k,y+(my-y)*k,z+(m[1]-z)*k]:[m[0]+(u-m[0])*(k-1),my+(v-my)*(k-1),m[1]+(w-m[1])*(k-1)];if(c-gnd(a,d)<4.5&&roadAt(a,d)[0]<0)return}
+ let b=(a,c,d,e,f,g)=>beam(0x23282a,a,c-gnd(a,d),d,e,f-gnd(e,g),g,t,airTube);b(x,y,z,m[0],my,m[1]);b(m[0],my,m[1],u,v,w)}
 // poles with a crossbar, and the wires that hang between them and go over to the houses
 function mast([x,z,h,timber,lamp,r,to]){
  let Y=gnd(x,z)+h,c=[Math.cos(r),-Math.sin(r)]
@@ -19,8 +21,15 @@ const LIMBED=9,grown=new Map()
 // CITY.clearPosts may have moved one away from a sign
 CITY.limbed=(x,z)=>{let g=grown.get(x+','+z),best=9;if(!g)for(let q of grown.values()){let d=(q.x-x)**2+(q.z-z)**2;if(d<=best+.1){best=d;g=q}}g?.grow(x,z)}
 const made=new Map() // blocks that reach into several squares are prepared once
+// The roads of the map are here and there wider than the plan a block was drawn on: walls, masts and garages step back to the kerb.
+const kept=(x,z,room=.12)=>roadAt(x,z)[0]<room&&CITY.offRoad(x,z,room,1.6)||[x,z]
 function prepare(b){
- let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[],add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
+ let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[]
+ b.lines=b.lines.map(l=>l.map(([d,o,...more])=>[...K.back(...kept(...at(d,o))),...more]))
+ b.poles=b.poles.map(([x,z,h,timber,lamp,r,to])=>[...kept(x,z,.25),h,timber,lamp,r,to.map(([u,w,g,house])=>[...(house===0?[u,w]:kept(u,w,.25)),g,house])])
+ for(let h of b.houses)for(let w of h.wings)if(!w.y){let k=CITY.kit(h.O,h.U)
+  for(let i=0;i<4;i++){let p=k.at(w.r[i&1],w.r[2+(i>>1)]),q=kept(...p,.25),[d0,o0]=k.back(...p),[d1,o1]=k.back(...q);w.r=[w.r[0]+d1-d0,w.r[1]+d1-d0,w.r[2]+o1-o0,w.r[3]+o1-o0]}}
+ let add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
  let kits=b.houses.map(h=>[CITY.kit(h.O,h.U),h]),solid=kits.flatMap(([k,h])=>h.wings.filter(w=>!w.y).map(w=>[k,w])),inside=(x,z,m)=>solid.some(([k,w])=>K.inRect(...k.back(x,z),w.r,m))
  for(let [k,h] of kits){rows.push(...k.rows(h))
   if(h.wings.every(w=>w.post))for(let w of h.wings)parts.push([...k.at((w.r[0]+w.r[1])/2,(w.r[2]+w.r[3])/2),6,()=>k.shelter(w)])} // a roof on posts alone is no building
@@ -29,7 +38,7 @@ function prepare(b){
  for(let p of b.paved)over(p,0,()=>pave(...p.slice(0,5),.02))
  for(let p of b.pools)over(p,1,()=>K.pool(p))
  for(let [d0,d1,o0,o1,size,k] of b.beds)for(let n=Math.ceil((d1-d0)/14),i=0;i<n;i++){let a=d0+(d1-d0)*i/n,c=d0+(d1-d0)*(i+1)/n;add((a+c)/2,(o0+o1)/2,8,()=>K.bed(a,c,o0,o1,size,GREENS[k]))}
- for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
+ for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);if(roadAt(x,z)[0]>w*.35)shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
  let trees=b.trees.map(([d,o,kind,h,w,lean])=>{let [x,z]=at(d,o);grown.set(x+','+z,{x,z,grow:(X,Z)=>{let [d,o]=K.back(X,Z);K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)})}});return [x,z,LIMBED,h,w]})
  for(let p of b.poles)parts.push([p[0],p[1],4,()=>toppling('mast',p[0],p[1],()=>mast(p))])
  K.keepOpen(...b.paved,...b.lines.flatMap(l=>K.gateways(l)))

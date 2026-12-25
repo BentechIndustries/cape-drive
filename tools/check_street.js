@@ -22,7 +22,14 @@ const has=k=>args.includes(k),near=take('--at')?.split(',').map(Number),json=tak
 const WORKERS=+process.env.WORKERS||3
 
 // where the real street has it too: [x, z, radius, why]
-const SPOTS=[]
+const SPOTS=[
+ [2624,1675,5,"the gates of the Company's Garden, on the paving at the end of Orange Street"],
+ [3162,-1422,5,'the footbridge of Victoria Wharf, more than 4 m above Breakwater Boulevard'],
+ [3306,-1555,10,'the platforms of the bus station at the Waterfront'],
+ [3636,425,14,"glass roofs over Saint George's Mall, where nobody drives"],
+ [3690,903,6,'buses parked in Castle Street'],[3704.5,914,6,'the same'],[3720,927.6,3,'the same'],[3745.5,956,5,'the same'],
+ [5950.4,784.1,2,'the fence of the railway ends under the road bridge'],
+ [6412,6567,5,'the gate across the closed end of Finsbury Avenue']]
 const LIST=path.join(__dirname,'street_known.json')
 
 // ---- runs in the page before anything else: how wide every line of letters is, and the canvas it has to fit on
@@ -117,13 +124,15 @@ function prepare(){
    for(const o of pieces)if(!o.held&&max(o.x1-o.x0,o.y1-o.y0,o.z1-o.z0)>.25){const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;tell('floats',o,x,o.y0,z,`${r2(o.y0-gnd(x,z))} m up, ${[o.x1-o.x0,o.y1-o.y0,o.z1-o.z0].map(r2).join(' x ')} m, touches nothing that stands on the ground`)}}
 
   // ---- in the road. A deck or a bridge at the same height belongs there
+  // from where to where an upright piece reaches at one place: a wire that comes down to a house is high up over the street
+  const column=(e,x,z)=>{const l=hyp(e.n[0],e.n[2]),tx=e.n[2]/l,tz=-e.n[0]/l,s=x*tx+z*tz;let lo=e.y1,hi=e.y0;e.q.forEach((p,i)=>{const q=e.q[(i+1)%e.q.length],u=p[0]*tx+p[2]*tz,v=q[0]*tx+q[2]*tz;if(s<min(u,v)-.01||s>max(u,v)+.01)return;for(const y of abs(u-v)<.02?[p[1],q[1]]:[p[1]+(q[1]-p[1])*max(0,min(1,(s-u)/(v-u)))]){lo=min(lo,y);hi=max(hi,y)}});return [lo,hi]}
   for(const o of pieces){
    if(o.kind==='mesh')continue
    const cx=(o.x0+o.x1)/2,cz=(o.z0+o.z1)/2,R_=hyp(o.x1-o.x0,o.z1-o.z0)/2;if(roadAt(cx,cz)[0]>R_-.2)continue
    let worst=null
    for(const e of o.quads){const L=e.q.length;for(let i=0;i<L;i++){const a=e.q[i],b=e.q[(i+1)%L],k=max(1,Math.ceil(hyp(b[0]-a[0],b[2]-a[2])))
     for(let t=0;t<k;t++){const x=a[0]+(b[0]-a[0])*t/k,z=a[2]+(b[2]-a[2])*t/k,y=a[1]+(b[1]-a[1])*t/k,[d,s]=roadAt(x,z);if(d>-KERB)continue
-     const g=gnd(x,z),upright=abs(e.n[1])<.5,lo=(upright?e.y0:y)-g,hi=(upright?e.y1:y)-g;if(hi<.3||lo>4.4||deckAt(x,z))continue
+     const g=gnd(x,z),[lo,hi]=(abs(e.n[1])<.5?column(e,x,z):[y,y]).map(v=>v-g);if(hi<.3||lo>4.4||deckAt(x,z))continue
      const h=max(0,lo);if(!worst||h<worst.h-.3||h<worst.h+.3&&d<worst.d)worst={x,y:g+h,z,h,d,road:s?.n||''}}}}
    if(worst&&(worst.h<2.2||o.from!=='a tree'))tell(worst.h<2.2?'stands in the road':'hangs over the road',o,worst.x,worst.y,worst.z,`${r2(-worst.d)} m inside the kerb${worst.h<2.2?'':`, ${r2(worst.h)} m up`}${worst.road?' of '+worst.road:''}`)}
 
