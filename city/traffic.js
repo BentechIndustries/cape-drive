@@ -262,7 +262,7 @@ let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
  let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s)
- let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,.05+.95*hash(n%997,9)],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
+ let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  let i=l.cars.findIndex(q=>q.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
 function remove(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);let c=o.on.cars,i=c.indexOf(o);if(i>=0)c.splice(i,1);i=vehicles.indexOf(o);if(i>=0)vehicles.splice(i,1);o.gone=true}
 // clear of the player's car, which gets a start with nobody close behind or up to 120 m ahead in its lane
@@ -396,6 +396,7 @@ function driveCity(dt,x,z){
   if(other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+6)**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
+ if(CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
