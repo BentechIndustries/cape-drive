@@ -117,6 +117,16 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
+## Crashes
+
+`city/crash.js` decides what happens when the Golf hits something.
+
+* **Glancing hits scrape past.** Only the speed into the obstacle is lost, and the car turns along it. If no more than 0.85 m of the car's width catches the corner of something, it slips off to the side. Steer away and it does so up to 1.3 m (`CLIP`, `CLIP_AWAY`). A square hit stops the car and throws it back a little.
+* **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.32 m deep (`DEEP`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
+* What you hit stays as it is: other cars, gates and fences don't dent or break.
+
+`node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them.
+
 ## Fighting
 
 `city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
