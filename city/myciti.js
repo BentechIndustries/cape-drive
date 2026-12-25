@@ -49,7 +49,7 @@ function plan(lanes){
    for(let l of own)if(off(l)<near+60)reach(l,0,null)
    for(let d=0;d<rows.length;d++)for(let l of rows[d]||[])if(far.get(l)===d)for(let [k,turn] of into.get(l))if(wide(k)&&!k.e.o.deck)reach(k,d+turn+Math.ceil(l.e.length)*(l.bus&2**i?1:3),l)
    return {far,next,astray}})
-  for(let l of own)if(to.some(t=>!(t.astray.get(l)<900))){l.bus&=~(2**i);l.line&=~(2**i)} // no way back from here, or only a long one over other streets
+  for(let l of own)if(to.some(t=>!(t.astray.get(l)<4500))){l.bus&=~(2**i);l.line&=~(2**i)} // no way back from here, or only a long one over other streets
   own=new Set(own.filter(l=>l.bus&2**i));for(let {next} of to)for(let l of own)for(let k=next.get(l);k&&!own.has(k);k=next.get(k))k.bus|=2**i
   for(let l of lanes)if(l.bus&2**i)l.way[i]=to.map(t=>t.far.get(l)??1e9)})}
 // Whoever waits on foot beside a stop gets a bus soon: the next vehicle to set out on a street from which one of the
@@ -71,7 +71,9 @@ function wayTo(l,q){ // {tag, lanes} from this lane to the stop, over one route
 // the kind of a moving car, or a bus where one is due
 function moving(kind,l,n){
  sent=null;if(!l.line)return kind
- let q=waiting();if(q&&(sent=wayTo(l,q))){wait.since=robotTime+AGAIN;return 'bus'}
+ let q=waiting(),far=0;if(q&&(sent=wayTo(l,q)))for(let k of sent.lanes)far+=k.e.length
+ // one that is on its way there already, rather than one that would have to turn round first, unless none of them turns up
+ if(sent&&far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
  if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
