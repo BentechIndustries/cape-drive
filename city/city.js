@@ -90,7 +90,7 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b);addHouse(b[2],b)}
- for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','cars','trees','marks','signs','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -103,7 +103,7 @@ function forget(sq){ // the square is far behind: give everything back
  dropGround(sq);dropMesh(sq.flat);sq.flat=null
  for(let b of sq.data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1])
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
- sq.data=sq.paths=null;sq.state='none'}
+ sq.data=sq.paths=sq.walls=null;sq.state='none'}
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
@@ -229,14 +229,11 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  // Match the wider olive and taller plane silhouettes even in distant gardens.
  let low=h<8
  shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
-function gardenWall(x,z,r,side,k,leafy){ // plots on the leafy streets are walled in
- if(!fitsUnder(x,z,2.2,1.2))return
- let kinds=leafy?[[1.9,8],[2.1,8],[1.7,18],[1.5,17],[1.6,8]]:[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
- let e=[gnd(x-1.2*dx,z-1.2*dz),gnd(x+1.2*dx,z+1.2*dz)],g=Math.min(...e),hi=Math.max(...e),s=store('trim',x,z),paint=C3(COTTAGE[Math.floor(k*97)%COTTAGE.length]).multiplyScalar(.88)
- if(type===17){block(s,x,z,g-.3,hi-g+.75,2.41,.2,nx,nz,paint,8,k);panel(store('rail',x,z),x,z,hi+.45,hi+1.6,2.4,nx,nz,C3(0x26302f),NOWIN,[17,k,0,0],1.15)}
- else if(type===18)block(s,x,z,g-.2,hi-g+h+.2,2.42,.7,nx,nz,C3(0x4a6130),18,k)
- else{block(s,x,z,g-.3,hi-g+h+.3,2.41,.2,nx,nz,paint,8,k);block(s,x,z,hi+h,.07,2.42,.3,nx,nz,C3(0xe9e3d6),13)}
- furniture.push([x-1.2*dx,z-1.2*dz,x+1.2*dx,z+1.2*dz,.12,false])}
+// the garden walls of a square, joined up with those of its neighbours, and shared out among its quarters
+function* wallsOf(sq){
+ let near=[],edge=HALF+20;for(let o of squares.values())if(o.data?.walls&&Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
+ sq.walls=[[],[],[],[]]
+ for(let w of yield* CITY.joinWalls(near)){let x=(w.a[0]+w.b[0])/2,z=(w.a[1]+w.b[1])/2;if(x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF)sq.walls[(x>=sq.x?1:0)+(z>=sq.z?2:0)].push(w)}}
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
@@ -258,8 +255,9 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
+ if(!q.sq.walls)yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
