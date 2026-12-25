@@ -440,5 +440,8 @@
 ["hangs in the air", -677.5, 4070.9, "a board"],
 ["hangs in the air", -690, 4097.5, "a board"],
 ["hangs in the air", -763.8, 4211.7, "a board"],
-["hangs in the air", 7380.8, 6818.3, "a board"]
+["hangs in the air", 7380.8, 6818.3, "a board"],
+["hangs over the road", 7083.3, 6909.5, "b homes.js:11"],
+["hangs over the road", 7096.9, 6924.6, "b homes.js:11"],
+["hangs over the road", 7091.7, 6920.5, "door plots.js:76, by panel index.html:1614"]
 ]
