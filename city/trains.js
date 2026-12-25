@@ -135,7 +135,7 @@ for(let [w,p,stair] of foot){
   else beam(o,a,b,w,-.45,0,c)
   for(let s of [-w/2+.05,w/2-.05]){ // railings: solid enough not to fall through, open to look at
    let at=t=>P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t),s,0),n=Math.max(1,Math.round(l/.5)),from=null
-   for(let k=0;k<=n;k++){let open=k===n||crosses(at((k+.5)/n),a,b) // a gap where another walkway joins
+   for(let k=0;k<=n;k++){let m=at((k+.5)/n),open=k===n||stair&&m[1]-gnd(m[0],m[2])<.45||crosses(m,a,b) // a gap where another walkway joins, and to step on at the bottom
     if(!open&&from===null)from=k
     if(open&&from!==null){let q=at(from/n),r=at(k/n);beam(o,q,r,.06,1.02,1.1,dark);beam(o,q,r,.05,.5,.55,dark);for(let t=from;t<k+3;t+=3){let u=at(Math.min(t,k)/n);pole(o,u[0],u[2],u[1]-.1,u[1]+1.05,.05,dark)}from=null}}}
   if(!stair&&l>4)for(let t=6;t<l-3;t+=22){let x=a[0]+(b[0]-a[0])*t/l,z=a[2]+(b[2]-a[2])*t/l,y=a[1]+(b[1]-a[1])*t/l-.4,g=gnd(x,z);if(y-g<2.5||tracks.some(([,q])=>q.some(([u,v],i)=>{if(!i)return false;let [e,f]=q[i-1],L=(u-e)**2+(v-f)**2||1,k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<2.2}))||roadAt(x,z)[0]<.8)continue;pole(o,x,z,g-.3,y,.45,c);solid(x,z,x,z,.25,true)}}
