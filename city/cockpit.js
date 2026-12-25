@@ -5,7 +5,7 @@
 // CITY.camera switches views. The numbers in `view`: 0 behind the car, 1 further back, 2 on the bonnet, 3 inside.
 {
 const INSIDE=3,ORDER=[0,INSIDE,1,2],EYE=new T.Vector3(.34,1.165,.25)
-const room=new T.Group();room.visible=false;hull.add(room)
+const room=new T.Group();room.name='cabin';room.visible=false;hull.add(room)
 const BLACK=0x1c1e21,SOFT=0x2c2e32,GREY=0x43464b,CHROME=0xb9bdc0
 // where the dials sit: seen through the upper half of the steering wheel, square to the eye
 const FACE=[.34,.838,-.372],BACK=-Math.atan2(EYE.y-FACE[1],EYE.z-FACE[2])

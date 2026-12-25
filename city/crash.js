@@ -7,7 +7,7 @@ const HALF=[.89,1.96]  // half the width and length of the Golf, the same as in 
 const BOUNCE=.2,RUB=.28,INERTIA=1.5 // how much speed comes back, friction along the wall, and yaw inertia per unit of mass in m²
 const CLIP=.85,CLIP_AWAY=1.3 // caught by this much of its width at most, the car slips off to the side. More when the player steers away
 const BANG=2.5         // m/s into the obstacle before it counts as a crash
-const DEEP=.32         // the deepest a dent gets, in metres
+const DEEP=.4,CABIN=.12 // the deepest a dent gets, in metres, and sideways next to the cabin, or the door would come through the dashboard
 let spin=0,quiet=0,scrape=0,rubbed=null,kick=0,kickT=9,kickRoll=0,seen=null
 
 // ---------------------------------------------------------------- contact
@@ -109,22 +109,42 @@ function drift(dt){
   q.v.multiplyScalar(Math.exp(-dt*1.6));q.o.position.addScaledVector(q.v,dt);q.o.scale.setScalar((.7+2.6*Math.sqrt(t))*(.6+.6*q.k));q.o.material.opacity=.8*q.k*(1-t);q.o.material.color.setHex(0xd2cbbf).multiplyScalar(light)}}
 
 // ---------------------------------------------------------------- dents
-// Every point of the body near the hit moves in, unevenly, but the same for points that share a place, so nothing tears.
+// Every point of the body near the hit moves in, unevenly. How far depends only on where it is on the car, and changes
+// gradually, so that what is mounted on a panel, such as lamps, badges and mirrors, goes along with it. The number plates
+// and badges are planes of their own, turned to face outwards: they are cut finer to bend with the panel behind them.
 // The first position of each point is kept: no dent gets deeper than DEEP, and a new start or fast travel repairs the car.
-const panels=hull.children.filter(o=>o.isMesh).map(o=>({o,p:o.geometry.attributes.position,n:o.geometry.attributes.normal}))
+const WIDE=16,HIGH=5 // how finely a plate is cut
+const trim=[...plainDash.children,...hull.getObjectByName('cabin').children].filter(o=>o.isMesh) // the ends of the dashboard and the inside of the doors, seen in first person
+// The paint and its dark inner side are two meshes on one set of points, which must be moved and put back only once.
+const panels=[...hull.children.filter(o=>o.isMesh),...trim].filter((o,i,all)=>all.findIndex(b=>b.geometry.attributes.position===o.geometry.attributes.position)===i).map(o=>{
+ let q=o.geometry.parameters
+ if(o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.geometry=new T.PlaneGeometry(q.width,q.height,WIDE,HIGH)}
+ o.updateMatrix()
+ return {o,inner:trim.includes(o),give:o.material===carMats.paint?1.12:1,plate:!!q&&o.geometry.type==='PlaneGeometry',p:o.geometry.attributes.position,n:o.geometry.attributes.normal,out:o.matrix.clone(),back:o.matrix.clone().invert()}})
+// What is behind a plate may be a plain block that stays flat, or a panel that buckles. So each point of the plate goes in
+// only as far as the shallower of the two, and it stands off up to 2 cm more.
+function onTop({p,home}){
+ let P=p.array,H=home.p,shift=i=>[0,1,2].map(k=>P[3*i+k]-H[3*i+k]),side=WIDE+1,ends=[0,WIDE,HIGH*side,HIGH*side+WIDE].map(shift)
+ for(let i=0;i<p.count;i++){
+  let u=i%side/WIDE,w=Math.floor(i/side)/HIGH,own=shift(i),flat=[0,1,2].map(k=>(ends[0][k]*(1-u)+ends[1][k]*u)*(1-w)+(ends[2][k]*(1-u)+ends[3][k]*u)*w),m=flat[2]>own[2]?flat:own // the plate faces along its own z
+  P[3*i]=H[3*i]+m[0];P[3*i+1]=H[3*i+1]+m[1];P[3*i+2]=H[3*i+2]+m[2]+Math.min(.018,hypot(...m)*.1)}}
+const at9=new T.Vector3(),now9=new T.Vector3()
 let dented=false
 function dent(power,h){
- let amount=clamp((power-1.5)*.021,.025,.27),R_=clamp(.42+power*.028,.45,.95),[hx,hz]=h.at,[nx,nz]=h.n,wide=h.flat?.62:1 // a wall pushes in the whole nose, a post only part of it
+ let amount=clamp((power-1.5)*.034,.04,.43),R_=clamp(.42+power*.028,.45,.95),[hx,hz]=h.at,[nx,nz]=h.n,wide=h.flat?.62:1 // a wall pushes in the whole nose, a post only part of it
  for(let q of panels){
-  let {o,p,n}=q,sx=o.scale.x,moved=false;q.home??={p:p.array.slice(),n:n.array.slice()};let H=q.home.p
+  let {p,n,inner,give,out,back}=q,moved=false;q.home??={p:p.array.slice(),n:n.array.slice()};let H=q.home.p
   for(let i=0;i<p.count;i++){
-   let X=H[3*i]*sx+o.position.x,Y=H[3*i+1]+o.position.y,Z=H[3*i+2]+o.position.z,d=hypot((X-hx)*wide,(Y-.62)*.85,Z-hz)/R_
+   let {x:X,y:Y,z:Z}=at9.fromArray(H,3*i).applyMatrix4(out),d=hypot((X-hx)*wide,(Y-.62)*.85,Z-hz)/R_
    if(d>=1)continue
-   let f=(1-d*d)**2,g=.5+hash(Math.round(X*9),Math.round(Y*11+Z*9))*.35+.35*sin(X*17+Z*13)*sin(Y*21+X*5)
-   let k=amount*f*g,ux=(p.array[3*i]-H[3*i])*sx+nx*k,uz=p.array[3*i+2]-H[3*i+2]+nz*k,l=hypot(ux,uz),e=l>DEEP?DEEP/l:1
-   p.array[3*i]=H[3*i]+ux*e*sx;p.array[3*i+2]=H[3*i+2]+uz*e
+   let f=(1-d*d)**2,g=.68+.2*sin(X*11+Z*7+Y*3)+.17*sin(Y*13-X*6+Z*9)
+   now9.fromBufferAttribute(p,i).applyMatrix4(out)
+   let k=amount*f*g*(inner?clamp((Math.abs(X)-.56)*7,0,1):1),ux=(now9.x-X)/give+nx*k,uz=(now9.z-Z)/give+nz*k,l=hypot(ux,uz),e=l>DEEP?DEEP/l:1,most=CABIN+(DEEP-CABIN)*clamp((Math.abs(Z-.3)-1.15)*3,0,1)
+   ux=clamp(ux*e,-most,most)*give;uz*=e*give // the paint goes in a little further, or it would show through the grille and trim on it
+   now9.set(X+ux,Y,Z+uz).applyMatrix4(back).toArray(p.array,3*i)
    let a_=n.array[3*i]+f*.55*sin(Y*23+Z*15),b=n.array[3*i+1]+f*.55*sin(X*19+Z*21),c=n.array[3*i+2]+f*.4*sin(X*16+Y*14),m=hypot(a_,b,c)||1
    n.array[3*i]=a_/m;n.array[3*i+1]=b/m;n.array[3*i+2]=c/m;moved=true}
+  if(moved&&q.plate)onTop(q)
   if(moved){p.needsUpdate=n.needsUpdate=true;dented=true}}}
 function repair(){
  spin=scrape=kick=0;if(!dented)return;dented=false
@@ -168,5 +188,5 @@ function frame(dt){
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)
  if(kickT<.8){kickT+=dt
   if(!walk){let k=kick*Math.exp(-kickT*6.5);cam.position.y+=k*.8*sin(kickT*47);cam.position.x+=k*.5*sin(kickT*39);cam.position.z+=k*.5*cos(kickT*35);cam.rotateZ(kickRoll*k*.16*cos(kickT*24))}}}
-CITY.crash={depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented}}
+CITY.crash={dent,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented}}
 }
