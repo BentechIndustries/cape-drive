@@ -14,6 +14,9 @@ function mast([x,z,h,timber,lamp,r,to]){
  let Y=gnd(x,z)+h,c=[Math.cos(r),-Math.sin(r)]
  pole(timber?0x5b4a3a:0xb4b5b0,x,h/2,z,.2,h,.2);box(timber?0x4a3e33:0x6f6a60,x,h-.55,z,1.1,.1,.1,0,r);furniture.push([x,z,x,z,.12,false]);if(lamp)lampPost(x,z,r,6.4,1.6)
  for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
+// The trees along the street go into the table of trees as a kind of their own, so that far away each is a single crown.
+const LIMBED=9,grown=new Map()
+CITY.limbed=(x,z)=>grown.get(x+','+z)()
 const made=new Map() // blocks that reach into several squares are prepared once
 function prepare(b){
  let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[],add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
@@ -26,10 +29,10 @@ function prepare(b){
  for(let p of b.pools)over(p,1,()=>K.pool(p))
  for(let [d0,d1,o0,o1,size,k] of b.beds)for(let n=Math.ceil((d1-d0)/14),i=0;i<n;i++){let a=d0+(d1-d0)*i/n,c=d0+(d1-d0)*(i+1)/n;add((a+c)/2,(o0+o1)/2,8,()=>K.bed(a,c,o0,o1,size,GREENS[k]))}
  for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
- for(let [d,o,kind,h,w,lean] of b.trees)add(d,o,w/2,()=>K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)}))
+ let trees=b.trees.map(([d,o,kind,h,w,lean])=>{let [x,z]=at(d,o);grown.set(x+','+z,()=>K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)}));return [x,z,LIMBED,h,w]})
  for(let p of b.poles)parts.push([p[0],p[1],4,()=>mast(p)])
  K.keepOpen(...b.paved,...b.lines.flatMap(l=>K.gateways(l)))
- return {b,K,parts,rows,solid,inside}}
+ return {b,K,parts,rows,solid,inside,trees}}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!data.homes||data.housed)return
  data.housed=true
@@ -44,6 +47,11 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let [v,t]=data.ground[8],[w,u]=data.ground[7],keep=[]
  for(let i=0;i<t.length;i+=3){let p=[0,1,2].map(k=>[v[2*t[i+k]],v[2*t[i+k]+1]]);if(zone((p[0][0]+p[1][0]+p[2][0])/30,(p[0][1]+p[1][1]+p[2][1])/30,6))for(let q of p){u.push(w.length/2);w.push(...q)}else keep.push(t[i],t[i+1],t[i+2])}
  data.ground[8]=[v,keep]
+ // a pool that a wall, a house or a drive runs through is given up
+ let dry=blocks.flatMap(k=>k.b.dry||[]);if(dry.length&&data.ground[9]){let [v,t]=data.ground[9],keep=[]
+  for(let i=0;i<t.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=v[2*t[i+k]]/30;z+=v[2*t[i+k]+1]/30}
+   if(dry.some(r=>x>r[0]-.2&&x<r[2]+.2&&z>r[1]-.2&&z<r[3]+.2))for(let k=0;k<3;k++){u.push(w.length/2);w.push(v[2*t[i+k]],v[2*t[i+k]+1])}else keep.push(t[i],t[i+1],t[i+2])}
+  data.ground[9]=[v,keep]}
  let along=(d,b)=>b.zones.some(z=>d>z[0]&&d<z[1])
  data.lamps=(data.lamps||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>along(d,b)&&Math.abs(o)<7))
  data.cars=(data.cars||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>b.paved.some(p=>p[1]-p[0]>2&&Math.min(Math.abs(p[2]),Math.abs(p[3]))<4&&(p[2]+p[3])*o>0&&Math.abs(o)<7&&d>p[0]-2.6&&d<p[1]+2.6))) // nobody parks across a drive
@@ -52,12 +60,14 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  // The trees along the street are ours. Those in the gardens stay, and one that would stand in a house, a drive or a pool
  // moves to the nearest place that is free, so that a leafy suburb stays as leafy as it is.
  let street=(x,z)=>find(x,z,(d,o,b)=>b.zones.some(z=>d>z[0]&&d<z[1]&&(z[2]+z[3])*o>0&&Math.abs(o)<Math.min(Math.abs(z[2]),Math.abs(z[3]))+3.2))
- let taken=(x,z)=>find(x,z,(d,o,b,K)=>b.zones.some(q=>K.inRect(d,o,q,1))&&!K.clearOf(d,o,.6)||b.pools.some(p=>K.inRect(d,o,p,1.2)))||blocks.some(k=>k.inside(x,z,1.6))
+ let [pv,pt]=data.ground[9]||[[],[]],wet=(x,z)=>{for(let i=0;i<pt.length;i+=3)if(Math.hypot((pv[2*pt[i]]+pv[2*pt[i+1]]+pv[2*pt[i+2]])/30-x,(pv[2*pt[i]+1]+pv[2*pt[i+1]+1]+pv[2*pt[i+2]+1])/30-z)<2.4)return true;return false}
+ let taken=(x,z)=>find(x,z,(d,o,b,K)=>b.zones.some(q=>K.inRect(d,o,q,1))&&!K.clearOf(d,o,.6)||b.pools.some(p=>K.inRect(d,o,p,1.2)))||wet(x,z)||blocks.some(k=>k.inside(x,z,1.6))
  data.trees=(data.trees||[]).flatMap(r=>{
   if(street(r[0],r[1]))return []
   if(!taken(r[0],r[1]))return [r]
   for(let far=1;far<=7;far++)for(let n=0;n<12;n++){let a=n*Math.PI/6+r[0],x=r[0]+far*Math.cos(a),z=r[1]+far*Math.sin(a);if(zone(x,z)&&!street(x,z)&&!taken(x,z)&&!houseAt(x,z))return [[x,z,...r.slice(2)]]}
   return []})
+ data.trees.push(...blocks.flatMap(k=>k.trees).filter(t=>mine(t[0],t[1])))
  data.local=[...(data.local||[]),...blocks.flatMap(k=>k.parts).filter(r=>mine(r[0],r[1]))]})
 
 // for tools/check_walls.js: one entry for each block
@@ -69,5 +79,5 @@ for(let [area,name,id,x,z,ux,uz,length,width] of CITY.homes){
   let {b,K}=made.get(area+id),near=[...made.values()].filter(k=>k.b!==b&&Math.hypot(k.b.O[0]-b.O[0],k.b.O[1]-b.O[1])<400)
   let walls=near.flatMap(k=>k.b.lines.flatMap(l=>l.slice(1).map((q,i)=>[k.K.at(l[i][0],l[i][1]),k.K.at(q[0],q[1])])))
   let far=([px,pz],[[a,c],[e,f]])=>{let l=(e-a)**2+(f-c)**2||1,t=Math.max(0,Math.min(1,((px-a)*(e-a)+(pz-c)*(f-c))/l));return Math.hypot(px-a-t*(e-a),pz-c-t*(f-c))}
-  return K.loose(b.lines,[]).filter(([d,o,open])=>{let p=at(d,o);return open||!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
+  return K.loose(b.lines.filter(l=>l[0][2]!=='house'),[]).filter(([d,o,open])=>{let p=at(d,o);return open||!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
 }
