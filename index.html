@@ -83,7 +83,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Landmark, pick one to travel there</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Landmark. Pick one, or any spot, for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -98,10 +98,12 @@ nav button+button{position:relative}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
+#back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{font-size:60px;margin:12px 0}}
 </style>
 <section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1>CAPE<br><em>DRIVE</em></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
+<div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
@@ -1435,7 +1437,7 @@ function tree(x,z,h){ // feather palm: a thick trunk under a round head of archi
 for(let [kind,x,z,r] of locations){
  if(kind==='tree'||kind==='median')continue // they stand in TREES
  if(kind==='bus_stop'){
- pole(0x414b52,x,1.42,z,.085,2.84,.085);box(0x214a6a,x,2.49,z,.53,.7,.077)
+ pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077)
  box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081);continue}
  if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56);pole(0x202a23,x,.928,z,.37,.015,.37);continue}
  let picnic=kind==='picnic_table'
@@ -2125,14 +2127,15 @@ for(let [,rows] of PARKING){
   if(trunkCells.at(X,Z).some(([u,v])=>Math.abs((u-X)*cos(r)-(v-Z)*sin(r))<1.15&&Math.abs((u-X)*sin(r)+(v-Z)*cos(r))<2.4))continue
   parked(X+(hash(Z,X)-.5)*.2*cos(r),Z-(hash(Z,X)-.5)*.2*sin(r),r+(hash(X+Z,5)<.8?PI:0)+(hash(X,9)-.5)*.05)}}
 
-// street names on the corners, as mapped
+// street names on the corners, as mapped. Every sign post stops at the bottom edge of its board: it is
+// thicker than the board, so any higher and it shows through the lettering.
 {
  let named=[],seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z]);named.push(a)}
  let names=[...new Set(named.map(a=>a.name))],cv=document.createElement('canvas'),rows=Math.max(40,Math.ceil(names.length/2)),rh=Math.min(51.2,4096/rows);cv.width=1024;cv.height=Math.round(rows*rh);let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*rh;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,rh);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,rh-8);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+rh/2+1,484)})
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
  for(let a of named){let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(!s)continue
-  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);pole(0x6c716f,x,1.32,z,.06,2.64,.06)
+  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);pole(0x6c716f,x,1.1875,z,.06,2.375,.06)
   let k=names.indexOf(a.name),U=k%2/2,Y=1-(k>>1)/rows
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
  let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
@@ -2188,7 +2191,7 @@ box(0x41474b,xx,.16,zz,.46,.38,h+.015,0,r)
 box(Math.round(i/1.55)%2?0xd8481f:0xf3ecd8,xx,.6,zz,.34,.62,h+.015,0,r)
 if(roadAt(xx,zz)[0]<-1.35&&!closed.some(([a,b])=>Math.hypot(xx-a,zz-b)<14)){
 closed.push([xx,zz])
-for(let k of [-1,1])box(0x373b3b,xx+k*1.1*Math.sin(r),1.2,zz+k*1.1*Math.cos(r),.08,1.9,.08)
+for(let k of [-1,1])box(0x373b3b,xx+k*1.1*Math.sin(r),.935,zz+k*1.1*Math.cos(r),.08,1.37,.08)
 let board=new T.Mesh(new T.PlaneGeometry(2.7,.675),new T.MeshStandardMaterial({map:closeTex,roughness:.6}))
 board.position.set(xx,1.95,zz);board.rotation.y=r-Math.PI/2;let back=board.clone();back.rotation.y+=Math.PI;S.add(board,back)}
 }})
@@ -2775,7 +2778,7 @@ function fleetMesh(bins,level,clear){
  g.setIndex(index);return g}
 const plates9=picture(512,904,g=>['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)}))
 // run holds how far the wheels have rolled, brake light, headlight and driver (0 for an empty car)
-const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;
+const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
 `
 function fleetPaint(m,wheel){
@@ -2786,14 +2789,15 @@ function fleetPaint(m,wheel){
 #ifdef USE_INSTANCING_COLOR
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
- vLook=look;vRun=run;vTag=vec2(uv.x,(uv.y+7.-tag)/8.);
+ vLook=look;vRun=run;vTag=vec2(uv.x,(uv.y+7.-floor(tag))/8.);vFade=1.-fract(tag)/.99;
  if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),run.w*run.w);else if(look.w>4.5)vColor=.06+.5*fract(run.w*vec3(7.3,11.1,17.9));`)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.)rollBy(objectNormal,run.x);')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,run.x);transformed+=vec3(0.,wheel,hub);}
  if(look.w>4.5&&run.w==0.)transformed=vec3(0.,.5,0.);`)
-  s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;\n'+s.fragmentShader
+  s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
+ if(vFade<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFade)discard; // comes and goes grain by grain
  bool inner=!gl_FrontFacing&&vLook.x>.5;if(inner)diffuseColor.rgb=vec3(.009);if(vLook.w>2.5&&vLook.w<3.5)diffuseColor.rgb=texture2D(plates,vTag).rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=inner?.95:vLook.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vLook.z;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=inner?0.:vLook.x;\n#endif')
@@ -2827,14 +2831,16 @@ function showFleet(){
  let [near,mid]=FLEET_NEAR[quality],reach=reachOf(),{x,z}=cam.position
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
- let put=({body},o)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag}
+ let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag+.99*(1-fade)}
  for(let list of traffic9.checked?[standing,vehicles]:[standing])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
-  let d=hypot(o.x-x,o.z-z);if(d>reach)continue
+  let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far)continue
+  // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
+  let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(fade<.01)continue
   fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(!seen&&d>90)continue
-  let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push(o):put(l,o)}
+  let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
-  let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let o of l.far)put(l,o)
+  let b=l.body,g=b.geometry.attributes;b.casting=b.count;for(let [o,fade] of l.far)put(l,o,fade)
   for(let o of l.made){o.count=b.count;o.visible=b.count>0}
   if(b.count)for(let q of [b.instanceMatrix,b.instanceColor,g.run,g.tag]){q.clearUpdateRanges();q.addUpdateRange(0,b.count*q.itemSize);q.needsUpdate=true}}}
 // the simplest model of a car, set down where the car is: f takes nine numbers per triangle
@@ -3325,7 +3331,7 @@ const ride={h:0,y:0,vy:0,floor:0,nose:0,lean:0,air:0,top:0,q:new T.Quaternion(),
 function footing4(x,z,angle){
  let s=sin(angle),c=cos(angle),at=(side,long)=>footing(x+side*c+long*s,z-side*s+long*c),fl=at(-.7,-1.19),fr=at(.7,-1.19),bl=at(-.7,1.21),br=at(.7,1.21)
  return {y:(fl+fr+bl+br)/4,nose:Math.atan((fl+fr-bl-br)/4.8),lean:Math.atan((fr+br-fl-bl)/2.8)}}
-function setDown(){aloft=GROUNDED;let g=footing4(pos.x,pos.z,a);ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
+function setDown(up=GROUNDED){aloft=GROUNDED;let g=as(up,()=>footing4(pos.x,pos.z,a));ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
 // rock too steep to climb, looking the way a body moves
 const tooSteep=(x,z,dx,dz,from,to)=>footing(x+dx*to,z+dz*to)-footing(x+dx*from,z+dz*from)>1.5*(to-from)
 const sameWay=(p,q)=>p*q>0
@@ -3586,6 +3592,7 @@ function paintAtlas(){
  g.save();g.clip(A.land);g.fillStyle='#e9e4d8a6';g.fill(A.outside,'evenodd');g.restore()
  g.setTransform(ratio,0,0,ratio,0,0);g.textAlign='center';g.textBaseline='middle'
  let sx=u=>(u-x)*k+W/2,sy=v=>(v-z)*k+H/2,taken=[]
+ CITY.gps?.paint(g,sx,sy)
  let text=(s,u,v,color,halo=4)=>{g.lineWidth=halo;g.strokeStyle='#fffdf6';g.strokeText(s,u,v);g.fillStyle=color;g.fillText(s,u,v)}
  // claim room for a label as a row of circles, or leave it out when something is there already
  let claim=(u,v,w,r,angle=0)=>{
@@ -3626,6 +3633,7 @@ function paintAtlas(){
   g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#ff7743':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
   if(at)text(name,at,b,'#55297f')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
+ CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
  g.rotate(-(walk?yaw:a));g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath()
  g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#1268e8';g.fill();g.restore()
@@ -3638,7 +3646,7 @@ function paintAtlas(){
 function atlasAt(u,v,reach){
  let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0]
  return (near&&near[0]<reach?near[1]:atlasSpots.find(([,b,,at,w])=>at&&Math.abs(u-at)<w/2+5&&Math.abs(v-b)<12))?.[5]||null}
-function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];queueAtlas()}
+function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];CITY.gps?.picked(pin);queueAtlas()}
 // the box sits above its landmark, or below when there is no room
 function placeAtlasGo(sx,sy){
  if(!atlasPick)return
@@ -3660,12 +3668,12 @@ function showAtlas(on){
  if(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
   atlasShapes??=atlasPaths();atlasGolf.hidden=!walk;fitAtlas()
-  let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas()
+  let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas();CITY.gps?.opened()
  }else{audioStart();if(atlasLocked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
 function atlasKey(k,e){
  if(k==='escape'&&atlasPick)pickAtlas(null)
- else if(k==='enter'&&atlasPick){if(!e.repeat&&(e.target===document.body||e.target===atlasGoNow)){e.preventDefault();fastTravel()}}
+ else if(k==='enter'&&atlasPick){if(!e.repeat&&(e.target===document.body||e.target===atlasGoNow)){e.preventDefault();atlasGoNow.hidden?atlasWay.click():fastTravel()}}
  else if(k==='m'||k==='p'||k==='escape')showAtlas(false)
  else if(k==='+'||k==='=')zoomAtlas(1.3)
  else if(k==='-')zoomAtlas(1/1.3)
@@ -3675,8 +3683,8 @@ map.onclick=()=>showAtlas(true);atlasClose.onclick=()=>showAtlas(false)
 atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe.onclick=centreAtlas;atlasGoNow.onclick=fastTravel
 {let held=new Map(),tap=null,reach=e=>e.pointerType==='touch'?26:16
  atlasSheet.onpointerdown=e=>{atlasSheet.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);tap=held.size===1?[e.clientX,e.clientY]:null}
- // a press that did not turn into a drag picks a landmark, or lets go of it
- atlasSheet.onpointerup=e=>{if(tap)pickAtlas(atlasAt(e.clientX,e.clientY,reach(e)));tap=null}
+ // a press that did not turn into a drag picks a landmark or a spot to get directions to
+ atlasSheet.onpointerup=e=>{if(tap)pickAtlas(atlasAt(e.clientX,e.clientY,reach(e))||CITY.gps?.spot(e.clientX,e.clientY)||null);tap=null}
  atlasSheet.onpointermove=e=>{
   let was=held.get(e.pointerId)
   if(!was){let over=e.pointerType==='touch'?null:atlasAt(e.clientX,e.clientY,reach(e));if(over!==atlasOver){atlasOver=over;atlasSheet.classList.toggle('over',!!over);queueAtlas()}return}
@@ -4370,6 +4378,7 @@ paintControls()
 hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
+CITY.gps?.step(elapsed,x,z)
 path(L[0]);m.fillStyle='#2b3b37';m.fill();CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
 for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
 for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
@@ -4379,7 +4388,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 if(walk){m.fillStyle='#ff593b';m.beginPath();m.arc(pos.x,pos.z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 if(isGL){plantScrub(x,z);cullSectors(x,z);showFleet();if(!launching)watchSpeed(elapsed);composeFrame()}else renderer.render(S,cam)}
@@ -4687,16 +4696,118 @@ for(let [id,[name,w,path]] of R.entries()){
  head.scale.set(.49,1.28,.31);head.position.set(px,y+3.24,pz);head.rotation.y=q.r;S.add(head)
  let lamps=signalColors.map((c,j)=>bulb(px-.18*sin(q.r),y+2.86+j*.38,pz-.18*cos(q.r),c,.151))
  let light={s:q.s-3.5,i,lamps,phase:0};signals.push(light);return light})
- let route={name,lane,total,stops,cars:[],spacing,speed,limit:Math.max(1,Math.round(total/spacing))}
- roads9.push(route)
+ roads9.push({id,dir,name,lane,total,stops,cars:[],out:[],spacing,speed,limit:Math.max(1,Math.round(total/spacing))})
+ }}}
+// Where a car goes at the end of its lane. A link is a short curve from one lane onto another: round a corner,
+// straight on, or back along the other side of the same street. Without these a car could only jump back to its start.
+const links9=[]
+function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null if it is too tight
+ let lane=[{x:poses[0][0],z:poses[0][1],s:0}],R=1e3
+ for(let i=1;i<poses.length;i++){
+  let [x,z,r]=poses[i-1],[X,Z,q]=poses[i],d=hypot(X-x,Z-z),k=d*(.35+.2*(1-cos(q-r))/2),n=Math.max(1,Math.ceil(d/1.2))
+  for(let j=1;j<=n;j++){
+   let t=j/n,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,e=t*t*t,last=lane.at(-1)
+   let px=a*x+b*(x+k*sin(r))+c*(X-k*sin(q))+e*X,pz=a*z+b*(z+k*cos(r))+c*(Z-k*cos(q))+e*Z
+   let l=hypot(px-last.x,pz-last.z),h=l>.01?Math.atan2(px-last.x,pz-last.z):r,was=last.r??poses[0][2],turn=Math.abs(Math.atan2(sin(h-was),cos(h-was)))
+   if(turn>.03)R=Math.min(R,l/turn)
+   if(R<minR)return null
+   lane.push({x:px,z:pz,s:last.s+l,r:h})}}
+ return lane.length>1&&lane.at(-1).s>.05?{lane,total:lane.at(-1).s,R}:null}
+// on the road, or within so many metres of it, and touching nothing
+const laneClear=(lane,edge)=>lane.every(p=>roadAt(p.x,p.z)[0]<=edge&&(p.r===undefined||!fixedCarHit(p.x,p.z,p.r)))&&inside(lane[lane.length>>1].x,lane[lane.length>>1].z,perimeter)
+{
+ const poseAt=(route,s)=>{let p=locate9(route,clamp(s,0,route.total));return [p.x,p.z,p.r]}
+ const link=(from,s,to,at,made,back)=>{
+  let l={name:to.name,lane:made.lane,total:made.total,stops:[],cars:[],from,s,to,at,back,last:s>from.total-16,easy:made.R>40&&s>from.total-1}
+  // each bend at its own pace, braking in good time for the next
+  let n=l.lane.length,top=Math.min(from.speed,to.speed);l.lane.forEach((p,i)=>{let a=l.lane[Math.max(1,i-1)],b=l.lane[Math.min(n-1,i+2)],turn=Math.abs(Math.atan2(sin(b.r-a.r),cos(b.r-a.r)));p.v=clamp(Math.sqrt(2.4*(b.s-a.s)/(turn||.001)),2.6,top)})
+  for(let i=n-1;i--;)l.lane[i].v=Math.min(l.lane[i].v,Math.sqrt(l.lane[i+1].v**2+4*(l.lane[i+1].s-l.lane[i].s)))
+  l.speed=l.lane[0].v;from.out.push(l);links9.push(l)}
+ // the lane point nearest an end of another lane
+ const closest=(route,x,z)=>{let best=1e9,s=0;for(let i=0;i<route.lane.length;i+=4){let p=route.lane[i],d=hypot(p.x-x,p.z-z);if(d<best){best=d;s=p.s}}return [best,s]}
+ // the shortest and gentlest curve from around s on a to around t on b
+ function join(a,s,offs,b,t,ons,minR,edge){
+  let found=[]
+  for(let off of offs)for(let on of ons){
+   let from=s-off,at=t+on;if(from<0||at>b.total)continue
+   let made=laneBend([poseAt(a,from),poseAt(b,at)],minR);if(made)found.push({cost:made.total-Math.min(made.R,9)*2,made,from,at})}
+  return found.sort((a,b)=>a.cost-b.cost).find(f=>laneClear(f.made.lane,edge))}
+ // round and back: swing out first, for room to turn
+ function turnBack(a,b,edge){
+  let found=[]
+  for(let off of [0,5,10])for(let wide of [3,2,1,0])for(let ahead of [2,4,6]){
+   let [x,z,r]=poseAt(a,a.total-off),[X,Z,R]=poseAt(b,off),u=sin(r),w=cos(r),gap=(X-x)*w-(Z-z)*u,side=Math.sign(gap)||1,half=Math.abs(gap)/2+wide
+   let out=[x-side*wide*w+ahead*u,z+side*wide*u+ahead*w,r],back=[X+side*wide*w+ahead*u,Z-side*wide*u+ahead*w,R],top=[(out[0]+back[0])/2+half*u,(out[1]+back[1])/2+half*w,r+side*PI/2]
+   let made=laneBend([[x,z,r],out,top,back,[X,Z,R]],1.3);if(made)found.push({made,from:a.total-off,at:off})}
+  return found.sort((a,b)=>b.made.R-a.made.R).find(f=>laneClear(f.made.lane,edge))}
+ const near9=(a,b)=>{let e=a.lane.at(-1),q=b.lane[0];return [hypot(q.x-e.x,q.z-e.z),cos(q.r-e.r)]}
+ for(let a of roads9)for(let b of roads9){
+  if(a===b)continue
+  let e=a.lane.at(-1),q=b.lane[0],[d,s]=closest(b,e.x,e.z),[c,t]=closest(a,q.x,q.z),pair=a.id===b.id&&a.dir!==b.dir,[gap,same]=near9(a,b),best
+  if(!pair&&d<30&&(s<b.total-50||b.total<60)&&(best=join(a,a.total,[0,4,8,12],b,s,[0,5,9,13,18,24],3.6,.4)))link(a,best.from,b,best.at,best.made,false)
+  if(!pair&&c<30&&t>40&&t<a.total-22&&(best=join(a,t,[0,5,9,13,18,24],b,0,[0,4,8,12],3.6,.4)))link(a,best.from,b,best.at,best.made,false)
+  if(gap<20&&same<-.8&&(best=turnBack(a,b,.6)))link(a,best.from,b,best.at,best.made,true)}
+ // where the map leaves a gap or a tight corner, look further round and allow a little of the verge
+ for(let a of roads9)for(let b of roads9){
+  // the next stretch of the same street always counts as missing, or its through traffic would all have to turn off
+  let on=a.name===b.name&&a.id!==b.id&&!a.out.some(l=>l.last&&l.to===b)&&near9(a,b)[0]<75&&near9(a,b)[1]>-.4
+  let needOut=on||!a.out.some(l=>l.last),needIn=!links9.some(l=>l.to===b);if(a===b||!needOut&&!needIn)continue
+  let e=a.lane.at(-1),q=b.lane[0],[d,s]=closest(b,e.x,e.z),[c,t]=closest(a,q.x,q.z),[gap,same]=near9(a,b),best=null
+  for(let edge of [1,2.5,5]){
+   if(gap<60&&same<-.4&&(best=turnBack(a,b,edge))){link(a,best.from,b,best.at,best.made,true);break}
+   if(needOut&&d<75&&(best=join(a,a.total,[0,4,8,12],b,s,[0,5,10,15,22,30,40],2.6,edge))){link(a,best.from,b,best.at,best.made,false);break}
+   if(needIn&&c<60&&t>40&&(best=join(a,t,[0,5,10,15,22,30],b,0,[0,4,8,12],2.6,edge))){link(a,best.from,b,best.at,best.made,false);break}}}
+ // Where a lane could only turn back although the street goes on, as past a bend or a stretch too short to have
+ // traffic of its own, follow the mapped streets for up to 450 m to the next lane.
+ {
+  const corners=new Map(),at=(x,z)=>{let k=Math.round(x/2)+'_'+Math.round(z/2),c=corners.get(k);if(!c)corners.set(k,c={x,z,to:[]});return c}
+  for(let [,w,p] of [...R,...CITY.allStreets()])if(w>=6)each(p,(x,z,l,r,X,Z,u,v)=>{
+   if(l<.1)return;let a=at(X,Z),b=at(u,v),way=oneWayAt(x,z,r);if(way>=0)a.to.push([b,l,w]);if(way<=0)b.to.push([a,l,w])})
+  const all=[...corners.values()]
+  for(let a of roads9){
+   if(a.out.some(l=>l.last&&!l.back))continue
+   let e=a.lane.at(-1),u=sin(e.r),w=cos(e.r),dist=new Map(),from=new Map(),open=[],best=null
+   for(let c of all){let d=hypot(c.x-e.x,c.z-e.z);if(d<25&&(c.x-e.x)*u+(c.z-e.z)*w>-3){dist.set(c,d);open.push(c)}}
+   while(open.length){
+    let i=open.reduce((k,c,j)=>dist.get(c)<dist.get(open[k])?j:k,0),c=open.splice(i,1)[0];if(dist.get(c)>450||best&&dist.get(c)>best.d+60)break
+    for(let b of roads9){let q=b.lane[0];if(b.id===a.id||hypot(q.x-c.x,q.z-c.z)>14)continue
+     let path=[],n=c;while(n){path.unshift(n);n=from.get(n)?.[0]}
+     let made=follow9(a,b,path,from);if(made&&(!best||dist.get(c)<best.d))best={d:dist.get(c),b,made}}
+    for(let [n,l,width] of c.to){let d=dist.get(c)+l;if(d<(dist.get(n)??1e9)){if(!dist.has(n))open.push(n);dist.set(n,d);from.set(n,[c,width])}}}
+   if(best)link(a,best.made.from,best.b,best.made.at,best.made,false)}}
+ function follow9(a,b,path,from){ // the left lane along these corners, rounded off
+  let p=path.map(c=>[c.x,c.z]),off=6,on=6,s=a.total-off,A=poseAt(a,s),B=poseAt(b,on)
+  p=p.filter(([x,z])=>(x-A[0])*sin(A[2])+(z-A[1])*cos(A[2])>7&&(B[0]-x)*sin(B[2])+(B[1]-z)*cos(B[2])>7||hypot(x-A[0],z-A[1])>16&&hypot(x-B[0],z-B[1])>16)
+  let side=p.map(([x,z],i)=>{let [X,Z]=p[i-1]||A,[u,v]=p[i+1]||B,r=Math.atan2(u-X,v-Z);return [x+1.4*cos(r),z-1.4*sin(r)]})
+  let line=[[A[0],A[1]],[A[0]+4*sin(A[2]),A[1]+4*cos(A[2])],...side,[B[0]-4*sin(B[2]),B[1]-4*cos(B[2])],[B[0],B[1]]]
+  // no corner is cut by more than 9 m
+  let fine=[line[0]];for(let i=1;i<line.length;i++){let [x,z]=line[i-1],[X,Z]=line[i],l=hypot(X-x,Z-z),n=l>18?[9/l,1-9/l]:[];for(let t of [...n,1])fine.push([x+(X-x)*t,z+(Z-z)*t])}
+  for(let k=0;k<3;k++)fine=[fine[0],...fine.slice(1).flatMap(([X,Z],i)=>{let [x,z]=fine[i];return [[x*.75+X*.25,z*.75+Z*.25],[x*.25+X*.75,z*.25+Z*.75]]}),fine.at(-1)]
+  let lane=[{x:A[0],z:A[1],s:0}],R=1e3
+  for(let [X,Z] of fine.slice(1)){let q=lane.at(-1),l=hypot(X-q.x,Z-q.z);if(l<.4)continue
+   let h=Math.atan2(X-q.x,Z-q.z),was=q.r??A[2],turn=Math.abs(Math.atan2(sin(h-was),cos(h-was)));if(turn>.03)R=Math.min(R,l/turn)
+   let n=Math.ceil(l/1.5);for(let j=1;j<=n;j++)lane.push({x:q.x+(X-q.x)*j/n,z:q.z+(Z-q.z)*j/n,s:q.s+l*j/n,r:h})}
+  return R>1.5&&laneClear(lane,1)?{lane,total:lane.at(-1).s,R,from:s,at:on}:null}
+ // Keep only links with a way back. A link without one would slowly empty the lanes behind it and crowd those
+ // ahead. A lane left without a way in and out gets no traffic.
+ const reach=(from,step)=>{let seen=new Set([from]);for(let r of seen)for(let q of step(r))seen.add(q);return seen}
+ const ahead=new Map(roads9.map(r=>[r,reach(r,q=>q.out.map(l=>l.to))]))
+ const drop=ok=>{for(let i=links9.length;i--;){let l=links9[i];if(!ok(l)){links9.splice(i,1);l.from.out.splice(l.from.out.indexOf(l),1)}}}
+ drop(l=>ahead.get(l.to).has(l.from))
+ for(let n=-1;n!==roads9.length;){
+  n=roads9.length
+  for(let i=n;i--;){let r=roads9[i];if(!r.out.some(l=>l.last)||!links9.some(l=>l.to===r))roads9.splice(i,1)}
+  drop(l=>roads9.includes(l.from)&&roads9.includes(l.to))}
+}
+for(let route of roads9){
+ let {id,dir,total,speed}=route
  for(let j=0;j<route.limit;j++){
-  let key=hash(id+dir*.2,j),s=(j+.25+key*.5)*total/route.limit
+  let key=hash(id+dir*.2,j),s=Math.min(total-14,(j+.25+key*.5)*total/route.limit)
   let i=vehicles.length,kind=['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][i*5%12]
   let o={s,speed:speed*.7,top:speed*(.9+.2*key),rank:(j*.618033989+hash(id,dir))%1,
    kind,paint:paintOf(kind,hash(i,3)),tag:i%8,run:[0,0,0,.05+.95*hash(i,9)]}
   Object.assign(o,locate9(route,s))
-  route.cars.push(o);vehicles.push(o)}
- }}}
+  route.cars.push(o);vehicles.push(o)}}
 // Two commuter peaks, a steadier daytime flow on the coast and sparse overnight traffic.
 function demand(route){
  let peak=Math.max(Math.exp(-(((hour-8)/1.5)**2)),Math.exp(-(((hour-17)/1.7)**2)))
@@ -4712,7 +4823,7 @@ function clearStart(){
    if(free.length<2){o.s=(p.s+route.total*(free.length?.75:.5))%route.total;o.speed=7;free.push(o);free.sort((a,b)=>after(a)-after(b));continue} // hardly any traffic
    let k=1;for(let i=2;i<free.length;i++)if(after(free[i])-after(free[i-1])>after(free[k])-after(free[k-1]))k=i
    o.s=(free[k-1].s+(after(free[k])-after(free[k-1]))/2)%route.total;o.speed=7;free.splice(k,0,o)}
-  route.cars.sort((a,b)=>a.s-b.s);for(let o of route.cars)Object.assign(o,locate9(route,o.s))}}
+  route.cars.sort((a,b)=>a.s-b.s);for(let o of route.cars){o.s=Math.min(o.s,route.total-14);o.turn=null;Object.assign(o,locate9(route,o.s))}}}
 var cityReady=true // var, because the first restart runs before the traffic exists
 clearStart()
 function locate9(route,s){
@@ -4721,6 +4832,22 @@ function locate9(route,s){
  let a=p[i],b=p[j],f=clamp((s-a.s)/(b.s-a.s||1),0,1)
  return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,r:Math.atan2(b.x-a.x,b.z-a.z)}}
 let robotTime=0,passing=0
+// how many more cars a lane should have at this hour, as a share of its usual number
+function wanting(route){
+ let n=route.cars.reduce((k,o)=>k+(o.active&&!o.turn?1:0),0)
+ for(let l of links9)if(l.to===route){n+=l.cars.length;for(let o of l.from.cars)if(o.active&&o.turn===l)n++}
+ return demand(route)-n/route.limit}
+// Side streets on the way are taken when they are short of cars. At the end the emptiest road wins, and
+// turning back is the last choice.
+function chooseTurn(o,route){
+ for(let l of route.out)if(!l.last&&l.s>=o.s&&l.s-o.s<30&&o.passed!==l){
+  // worth it if the side street has room, and so does the road it comes out on
+  o.passed=l;let here=wanting(route),room=Math.max(...l.to.out.map(q=>q.last?wanting(q.to):-9))
+  if(wanting(l.to)>here+.1+.25/l.to.limit&&room>here){o.turn=l;return}}
+ if(o.s<route.total-45)return
+ let best=-1e9
+ for(let l of route.out)if(l.last&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
+let seed9=7;const rand9=()=>{seed9=(seed9*16807)%2147483647;return seed9/2147483647} // rand() places things in the world, so it is left alone
 function driveCity(dt,x,z){
  robotTime+=dt;passing=0
  for(let l of signals){
@@ -4732,19 +4859,31 @@ function driveCity(dt,x,z){
  for(let route of roads9){
   let flow=demand(route)
   for(let o of route.cars){
-   // Only add or remove cars out of sight or at the end of a route.
-   if(o.active===undefined||o.wrapped||hypot(o.x-x,o.z-z)>Math.max(265,reachOf()+20))o.active=o.rank<flow
-   o.wrapped=false
+   // Only add or remove cars out of sight.
+   if(o.active===undefined||hypot(o.x-x,o.z-z)>Math.max(265,reachOf()+20)){o.active=o.rank<flow;if(!o.active)o.turn=null}
    if(o.active)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
    else{
-    let next=o.s+dt*o.top
-    o.wrapped=next>=route.total;o.s=next%route.total
+    o.s=(o.s+dt*o.top)%route.total
     Object.assign(o,locate9(route,o.s))}
   }}
- for(let route of roads9){
+ for(let l of links9)for(let o of l.cars)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
+ let moves=[]
+ for(let route of [...roads9,...links9.filter(l=>l.cars.length)]){
  let cars=route.cars.filter(o=>o.active).sort((a,b)=>a.s-b.s)
  for(let [i,o] of cars.entries()){
- let ahead=cars[(i+1)%cars.length],gap=ahead.s-o.s+(i===cars.length-1?route.total:0)-2.6-FLEET[o.kind].half[1]-FLEET[ahead.kind].half[1],L=FLEET[o.kind].half[1]
+ let L=FLEET[o.kind].half[1],gap=1e3,ahead=cars[i+1],slow=o.top,ease=(speed,d)=>{slow=Math.min(slow,Math.sqrt(speed*speed+4*Math.max(0,d)))}
+ let follow=(other,d)=>{gap=Math.min(gap,d-2.6-L-FLEET[other.kind].half[1])},nextOn=(r,s)=>r.cars.reduce((a,q)=>q!==o&&q.active&&q.s>=s&&(!a||q.s<a.s)?q:a,null)
+ if(ahead)follow(ahead,ahead.s-o.s)
+ if(route.to){ // on a link: the car in front may be on the lane it leads to
+  slow=Math.min(slow,(route.lane.find(p=>p.s>=o.s)||route.lane.at(-1)).v);let q=nextOn(route.to,route.at);if(q)follow(q,route.total-o.s+q.s-route.at)
+ }else{
+  if(!o.turn)chooseTurn(o,route)
+  let l=o.turn
+  if(l){
+   let d=l.s-o.s,q=nextOn(l,0);ease(l.speed,d);if(q)follow(q,d+q.s)
+   // wait for a space in the lane it joins, but not for ever
+   if(!l.easy&&d<12&&(o.wait||0)<5+3*o.rank&&l.to.cars.some(q=>q.active&&q!==o&&q.s>l.at-6-1.3*q.speed&&q.s<l.at+5))gap=Math.min(gap,Math.max(0,d-.4))
+  }}
  for(let l of route.stops)if(l.phase&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
  let q=locate9(route,o.s),u=sin(q.r),b=cos(q.r)
  function avoid(px,pz,limit){
@@ -4768,20 +4907,24 @@ function driveCity(dt,x,z){
   if(other.speed<.3&&(o.wait>3+4*o.rank&&e>3.4||o.wait>12+8*o.rank&&away))continue
   if(e<3||other.speed>1&&theirs<=eta&&eta-theirs<1.7)gap=Math.min(gap,d-4.6)
  }
- let target=Math.min(o.top,Math.sqrt(Math.max(0,gap)*6))
+ let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
- if(o.s>=route.total){o.s%=route.total;o.wrapped=true}
+ let lane=route
+ if(o.turn&&o.s>=o.turn.s){lane=o.turn;o.s-=lane.s;o.turn=o.passed=null;moves.push([o,route,lane])}
+ if(lane.to&&o.s>=lane.total){let l=lane;lane=l.to;o.s+=l.at-l.total;if(l===route)moves.push([o,route,lane]);else moves.at(-1)[2]=lane}
+ if(o.s>=lane.total)o.s%=lane.total // only a car put down past the last turning, which happens out of sight
  if(gap<.05)o.speed=0
  o.wait=o.speed<.3?(o.wait||0)+dt:Math.max(0,(o.wait||0)-4*dt)
- let p=locate9(route,o.s),swing=Math.atan2(sin(p.r-o.r),cos(p.r-o.r)),went=o.matrix&&hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z
+ let p=locate9(lane,o.s),swing=Math.atan2(sin(p.r-o.r),cos(p.r-o.r)),went=o.matrix&&hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z
  // the lane is made of short straight pieces, so the nose follows it over a car's length
  o.r=went<9?o.r+swing*(1-Math.exp(-went/2.2)):p.r
  let distance=hypot(o.x-x,o.z-z)
  if(o.matrix&&distance>reachOf()+20)continue
  if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
- standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<o.top?1.8:.05+.8*night;o.run[2]=.25+11*night}}}
+ standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(o.top,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}}
+ for(let [o,from,to] of moves){from.cars.splice(from.cars.indexOf(o),1);to.cars.push(o)}}
 function trafficHit(x,z,a){
  if(!traffic9.checked)return false
  return nearbyCars.some(o=>{
@@ -4898,12 +5041,47 @@ for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
+// ---------------------------------------------------------------- carrying on after a refresh
+// The page can be reloaded under the player: by them, by a new version of the game, or by a browser that ran out
+// of memory. The spot is noted every second, and a page that opens soon afterwards goes on from there.
+const resume9=(()=>{
+ const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now()
+ let foot=null,fails=0
+ function note(left=false){
+  if(launching)return
+  // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
+  if(!walk)foot=null
+  else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
+  if(Date.now()-born>6e4)fails=0
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,view,hour,muted,paused}))}catch{}}
+ function back(){
+  let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
+  // left is only set when the page was closed or reloaded in the normal way
+  fails=p.left?0:(p.fails||0)+1
+  if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
+  pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3])
+  cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
+  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true}else view=p.view%3||0
+  hour=p.hour;muted=!!p.muted
+  start9();note();window.focus()
+  back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
+  back9.lastElementChild.hidden=document.hasFocus();back9.hidden=false
+  // it stays until the game has the keyboard again, and for six seconds at least
+  let hide=()=>{if(!document.hasFocus())return setTimeout(hide,500);back9.lastElementChild.hidden=true;setTimeout(()=>back9.hidden=true,6e3)}
+  addEventListener('load',()=>{CITY.hurry?.();hide()})
+  return p.paused}
+ setInterval(note,1000);addEventListener('pagehide',()=>note(true))
+ return back})()
 
 
 setQuality(quality,false)
 onfoot.sampleGolf()
+const wasPaused9=resume9()
 draw()
+if(wasPaused9)toggle()
 </script>
 <script src="city/city.js"></script>
+<script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>

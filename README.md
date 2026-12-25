@@ -20,6 +20,16 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
 
+If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
+
+## Directions
+
+Open the map (M), pick a landmark or any spot, or type a street into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
+
+Routes keep to one-way streets when driving. On foot they ignore them. Where no street goes all the way, such as Lion's Head, the banner points straight at the place for the last part. Streets closed at the edge of the map are left out.
+
+`city/gps.js` works the network out from the street tables when it is first needed, so new streets need no extra step. It joins streets wherever they meet or cross on the ground. Roundabouts are recognised by shape, so an exit count can be off where a driveway joins one.
+
 ## On foot
 
 Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
@@ -37,7 +47,7 @@ Collision on foot reads the triangles of the building cells and instanced batche
 
 Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, yield to approaching vehicles and recycle at route ends. Smaller roads have fewer parked cars.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, and yield to approaching vehicles. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
@@ -135,6 +145,8 @@ Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 join
 ## Trees
 
 The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It covers Sea Point, Green Point and the bluegum belt above Merriman Road. For a new area, widen `BBOX` and add outlines to `ZONES` for the groves you can name.
+
+From Bantry Bay to Observatory the city squares hold their own trees, about 105,000, made by `tools/city.py` from the same mapped trees and canopy heights. Their place, height and width are measured. Their kind is not, so they are drawn as broad street trees, or as bluegums above 17 m. Streets under trees get garden walls and tar pavements by rule. Residential streets have no painted centre line. Rugby Road in Oranjezicht was compared with Street View.
 
 * **Where they stand:** about 2,100 are mapped in OpenStreetMap. The rest are crowns found in [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) (Meta and World Resources Institute, 2026, CC BY 4.0, source imagery © 2016 Vantor), which also gives height and crown width. Trunks that would land on a road, wide path, painted court, parking bay or building are moved up to 3 m or left out.
 * **Beach Road and the promenade lawns:** palm or leafy was checked tree by tree against satellite pictures, with street pictures at a few points, and is kept in `tools/beach_trees.json`. Most are palms, with low dark evergreens between them. Fourteen mapped trees that the pictures no longer show are left out.
