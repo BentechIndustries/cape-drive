@@ -25,7 +25,7 @@ const press=key=>onkeydown({key,repeat:false,preventDefault(){}}),release=key=>o
 // ---------------------------------------------------------------- the buttons
 for(let [k,face,name,title] of [['e','exit','Use','Get in or out, or use a door'],['r','hand','Grab','Catch a punch and throw, or pull someone down'],['q','dodge','Dodge','Dodge'],
  ['c','crouch','Crouch','Crouch, slide while running, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
- let b=document.createElement('button');buttonFace(b,face,title,name);moves.append(b)
+ let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.key=k;moves.append(b)
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');press(k)
   if(k==='c'&&!onfoot.hero.grounded&&keys.shift)again=2} // in the air this is the slide kick, for which Shift is pressed anew
  b.onlostpointercapture=()=>{b.classList.remove('active');release(k)}}
