@@ -51,6 +51,7 @@ steps = Polygon([(-579, 3616), (-571, 3616), (-568, 3637), (-576, 3637)])
 verge = unary_union([Polygon(BACK[8:] + [(-856, 4262), (-778, 4262)] + ROAD_LINE[4:20][::-1]), Polygon([(-814, 4322), (-806, 4313), (-786, 4314), (-789, 4372), (-817, 4372)]),
                      Polygon([(-619, 3558), (-606, 3582), (-601, 3605), (-601, 3636), (-566, 3637), (-572, 3600), (-592, 3556)])]).buffer(0)
 field = Polygon([(-629, 3915), (-514, 3942), (-545, 4038), (-600, 4010), (-652, 3987)])
+along_field = Polygon([(-624.6, 3918.5), (-656.6, 3993), (-668, 3990), (-636, 3914)])  # brick up to the fence of the field
 bowls = Polygon([(-660, 4116), (-606, 4115), (-606, 4149), (-660, 4149)])
 clay = unary_union([Polygon([(-612, 4086), (-589, 4088), (-590, 4114), (-613, 4112)]), Polygon([(-561, 4026), (-536, 4030), (-539, 4053), (-563, 4050)])])
 courts = Polygon([(-588, 4088), (-528, 4087), (-528, 4115), (-589, 4114)])
@@ -89,10 +90,14 @@ for (i, j), square in SQUARES.items():
     # first come, first served: whatever is higher in the list keeps its place
     new = {k: [] for k in range(len(old))}
     taken = old[ROAD]
-    for k, shape in [(RED, promenade), (RED, plaza), (RED, terrace), (RED, steps), (RED, forecourt), (PALE, deck), (SAND, beach), (RED, clay), (COURT, courts), (TURF, field), (TURF, bowls)]:
+    for k, shape in [(RED, promenade), (RED, plaza), (RED, terrace), (RED, steps), (RED, forecourt), (RED, along_field), (PALE, deck), (SAND, beach), (RED, clay), (COURT, courts), (TURF, field), (TURF, bowls)]:
         part = shape.intersection(square).difference(taken).buffer(-.02).buffer(.02)
         new[k].append(part)
         taken = taken.union(part)
+    # the pavement across Victoria Road is red brick too, from the hotel in the north to the last shops in the south
+    across = old[PAVED].intersection(LineString(ROAD_LINE[11:20]).buffer(15)).intersection(square).difference(taken)
+    new[RED].append(across)
+    taken = taken.union(across)
     here = verge.intersection(square)
     for k in (PAVED, PALE, PATH, BRICK):
         new[k].append(old[k].difference(taken))
