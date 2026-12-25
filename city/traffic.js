@@ -303,7 +303,7 @@ function layLane(l){
  let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),off=big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir),lane=[],s=0
  if(l.start.gate)from=0;if(l.end.gate)to=length
  for(let k=0;k<=n;k++){
-  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1);x+=off*cos(r);z-=off*sin(r)
+  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1),left=CITY.keepLeft?.(x,z,r,off)??off;x+=left*cos(r);z-=left*sin(r)
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
  l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))

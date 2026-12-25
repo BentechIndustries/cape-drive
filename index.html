@@ -198,6 +198,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/bowl-fronts.js"></script>
 <script src="city/fuel.js"></script>
 <script src="city/annandale.js"></script>
+<script src="city/annandale-corner.js"></script>
 <script src="city/stadium.js"></script>
 <script src="city/quays.js"></script>
 <script src="city/bokaap.js"></script>
@@ -709,6 +710,7 @@ function roadAt(x,z,skip=-1){
  for(let s of roadCells.at(x,z)){if(s.id===skip)continue
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(x-s.X-t*dx,z-s.Z-t*dz)-s.w/2
   if(d<best){best=d;seg=s}}
+ if(skip===-1&&CITY.tar)best=CITY.tar(x,z,best) // a crossing whose kerbs are drawn by hand: city/annandale-corner.js
  return [best,seg]}
 function addHouse(p,o){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),b=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];houseCells.add(...b,{p,b,o})}
 const houseAt=(x,z,skip)=>houseCells.at(x,z).find(h=>h.o!==skip&&x>h.b[0]&&x<h.b[2]&&z>h.b[1]&&z<h.b[3]&&inside(x,z,h.p))
