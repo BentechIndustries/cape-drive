@@ -1038,8 +1038,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
 // The tables give corners to 10 cm, so two surfaces that meet can leave a crack a few centimetres wide between them, with
 // the sky showing through: a dotted line along the edge of a pavement. Under every cell of the ground grid where surfaces
 // meet lies a second floor, SEAM metres lower. In a cell that isn't covered all over, because it has a real hole such as a
-// stairwell in it or lies on the edge of a district, that floor is only a strip of LIP metres to either side of each edge.
-// A cell at the edge of a place where the ground is cut away (CITY.dug) gets none: it would stick out over the edge.
+// stairwell in it, lies on the edge of a district or is cut away in part (CITY.dug), that floor is only a strip of LIP metres
+// to either side of each edge, and none of them sticks out over the edge of the cut.
 // add() takes triangles from drapeOnGrid(), which lie in one cell each; floor() gives the whole cells and those strips.
 const SEAM=.12,LIP=.3
 function seams(x0,z0,x1,z1){
@@ -1052,16 +1052,21 @@ function seams(x0,z0,x1,z1){
    area[c]+=Math.abs((t[i+2]-t[i])*(t[i+5]-t[i+1])-(t[i+4]-t[i])*(t[i+3]-t[i+1]))/2
    if(first[c]<0)first[c]=k;else if(first[c]!==k)mixed[c]=1}},
   floor(){let out=[],strips=[],whole=new Uint8Array(n*m)
-   for(let b=0;b<m;b++)for(let a=0;a<n;a++){let [u,v,w,h]=cell(a,b),all=(w-u)*(h-v),c=b*n+a;if(area[c]>.97*all)whole[c]=1;if(Math.abs(area[c]-all)>.02)mixed[c]=1}
-   let edge=(a,b)=>{let [u,v,w,h]=cell(a,b),sum=0;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)sum+=inCut(u+(w-u)*i/4,v+(h-v)*j/4);return sum>0&&sum<25}
-   for(let b=0;b<m;b++)for(let a=0;a<n;a++){if(!whole[b*n+a]||CITY.dug&&edge(a,b))continue
+   for(let b=0;b<m;b++)for(let a=0;a<n;a++){let [u,v,w,h]=cell(a,b),all=(w-u)*(h-v),c=b*n+a,cut=0
+    for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)cut+=inCut(u+(w-u)*i/4,v+(h-v)*j/4)
+    if(area[c]>.97*all&&!(cut%25))whole[c]=1;if(Math.abs(area[c]-all)>.02)mixed[c]=1}
+   for(let b=0;b<m;b++)for(let a=0;a<n;a++){if(!whole[b*n+a])continue
     // one looks into a crack at a slant, and so on to the floor of the next cell
     let near=false;for(let q=Math.max(0,b-1);q<=Math.min(m-1,b+1);q++)for(let p=Math.max(0,a-1);p<=Math.min(n-1,a+1);p++)if(mixed[q*n+p]&&first[q*n+p]>=0)near=true
     if(near){let [u,v,w,h]=cell(a,b);out.push(u,v,w,v,w,h,u,v,w,h,u,h)}}
    let edges=new Map,name=(x,z)=>Math.round(x*1000)+','+Math.round(z*1000) // an edge that two triangles of one surface share is no edge of it
    for(let [layer,t] of given)for(let i=0;i<t.length;i+=6){let c=place(t,i);if(c<0||whole[c])continue
     for(let [p,q] of [[0,2],[2,4],[4,0]]){let e=[t[i+p],t[i+p+1],t[i+q],t[i+q+1]],k=name(e[0],e[1]),l=name(e[2],e[3]);if(k===l)continue;k=layer+(k<l?' '+k+' '+l:' '+l+' '+k);edges.set(k,edges.has(k)?null:e)}}
-   for(let e of edges.values())if(e){let [u,v,w,h]=e,l=LIP/hypot(w-u,h-v),x=(h-v)*l,z=(u-w)*l;strips.push(u+x,v+z,w+x,h+z,w-x,h-z,u+x,v+z,w-x,h-z,u-x,v-z)}
+   for(let e of edges.values())if(e){let [u,v,w,h]=e,l=LIP/hypot(w-u,h-v),x=(h-v)*l,z=(u-w)*l
+    let band=(p,q)=>strips.push(u+p*x,v+p*z,w+p*x,h+p*z,w+q*x,h+q*z,u+p*x,v+p*z,w+q*x,h+q*z,u+q*x,v+q*z)
+    // is this side of the edge in a cut? null if it is so only in part
+    let side=s=>{let at=[.02,.5,.98].flatMap(t=>[.1*s,s].map(k=>inCut(u+(w-u)*t+k*x,v+(h-v)*t+k*z)));return at.every(q=>q===at[0])?at[0]:null},a=side(1),b=side(-1)
+    if(a===b&&a!==null)band(1,-1);else{if(a!==null)band(1,0);if(b!==null)band(0,-1)}}
    given=[];return [out,strips]}}}
 let layerId=0
 function clipFlat(v){ // old ground triangles, cut at the seam
