@@ -223,6 +223,16 @@ function capture(parts,fn){
  bins=parts;plaques=plates
  try{fn()}finally{bins=was;plaques=old;shopfronts.length=0}
  return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l)}}
+// Draws the same parts for a scene of its own, such as a mission: fn writes into the shared lists, and all of it comes
+// back as one group of finished meshes. Nothing of it is added to the city.
+CITY.apart=fn=>{
+ let parts=collector('shell','trim','rail'),group=new T.Group(),marks={}
+ let got=capture(parts,fn);group.add(...got.plates.children)
+ for(let k in parts.made){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value)group.add(r.value)}
+ for(let [g,list] of batches){let leaf=foliageSet.has(g),o=new T.InstancedMesh(g,materials.get(g)||mat,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});onLand(o.material);o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;group.add(o)}
+ batches.clear();clearSigns();for(let k in lines){marks[k]=lines[k].splice(0)}
+ if(marks.v.length)group.add(paintMesh(marks))
+ return group}
 // which triangles belong to one building or stretch of wall, and how far round it they reach
 function piece(parts,kinds,x,z,r,fn){
  let from=kinds.map(k=>parts.made[k]?.i.length||0);fn()
@@ -254,6 +264,7 @@ function laneLines(marks){
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let o of near.get(key(i+a,j+b))||[])if(o!==m&&o[2]===r&&Math.abs((o[0]-x)*s+(o[1]-z)*c)<.25)twin||=Math.abs(hypot(o[0]-x,o[1]-z)-4.5)<1.5
   return twin?[-2.25,2.25].map(t=>[x+t*s,z+t*c,r,1.5,.11,m[5]]):[m]})}
 const paintMat=onLand(roadPaint(.86))
+function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5});onLand(signMat,false)
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
@@ -397,7 +408,7 @@ function* closeOf(q){
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
- if(paint.v.length){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;attribute(g,'position',new Float32Array(paint.v),3);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);g.boundingSphere=mid;let o=new T.Mesh(g,paintMat);o.receiveShadow=true;group.add(o)}
+ if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
  yield
  for(let [g,list] of pile){
   let o=new T.InstancedMesh(g,materials.get(g)||mat,list.length),leaf=foliageSet.has(g)||g===palmBlade;list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)})
