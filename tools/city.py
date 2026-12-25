@@ -727,6 +727,27 @@ def flyovers(areas, older, H):
     return out
 
 
+def clear_decks(raised, H):
+    """Cut away the parts of buildings that would stick up through a raised road. Low ones under a high deck stay."""
+    ground = lambda x, z: float(H[min(max(round((z - HZ) / HC), 0), HN - 1), min(max(round((x - HX) / HC), 0), HW - 1)])
+    spans = [(LineString([p[:2], q[:2]]).buffer(w / 2 + .6, cap_style='square'), min(p[2], q[2])) for w, line, *_ in raised for p, q in zip(line, line[1:]) if max(p[3], q[3]) > .4]
+    tree = STRtree([s for s, _ in spans]); cut = 0
+    for area in AREAS:
+        folder = f'{OUT}/{area}'
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            text = open(f'{folder}/{f}', encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); rows, changed = [], False
+            for b in data['B']:
+                shape_ = Polygon(b[2]).buffer(0); top = max(ground(*q) for q in b[2]) - .25 + (b[0] or 3) * 3.45 + 1
+                hit = [spans[i][0] for i in tree.query(shape_, predicate='intersects') if spans[i][1] - .8 < top]
+                rest = shape_.difference(shapely.union_all(hit)) if hit else shape_
+                if not hit or shape_.area - rest.area < 1: rows.append(b); continue
+                changed = True; cut += 1
+                for q in polys(rest):
+                    if q.area > 25 and not q.buffer(-1.5).is_empty: rows.append([b[0], round(q.area), pts(q.simplify(.1).exterior.coords)[:-1], *b[3:]])
+            if changed: data['B'] = rows; open(f'{folder}/{f}', 'w', encoding='utf8').write(text[:at] + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + text[end:])
+    print('buildings cut back from raised roads', cut)
+
+
 def join():
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -764,6 +785,8 @@ def join():
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 
     raised = flyovers(areas, table(html, 'GP')['R'], H)
+
+    clear_decks(raised, H)
 
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
     # with the open slopes of Signal Hill and Lion's Head, from Sea Point's own edge to the far side given in index.html
