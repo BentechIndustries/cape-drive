@@ -70,6 +70,8 @@ AREAS = {
               (6200, 7330), (5900, 7440), (5600, 7480), (5400, 7330), (5330, 7060), (5420, 6850), (5480, 6640), (5780, 6540), (5740, 6350), (5820, 6190), (6050, 5990),
               (6350, 5750), (6640, 5470), (6700, 5300), (6500, 5220), (6340, 5070), (6350, 4980), (6460, 4760), (6590, 4600), (6730, 4320), (6720, 4120), (6700, 4020), (6760, 3930), (7000, 3930),
               (7230, 3990), (7400, 3790), (7470, 3500), (7410, 3300), (7250, 3200), (6950, 3130)],
+    # Claremont: Main Road from Protea Road to Kenilworth, from Paradise Road and Bowwood Road across the railway to Second Avenue
+    'claremont': [(7930, 6790), (8130, 6520), (8270, 6585), (8270, 8130), (7030, 8130), (6950, 7900), (6880, 7560), (6700, 7250), (6660, 7180), (6800, 7110), (7000, 6990), (7200, 6870), (7440, 6795)],
     # The railway beside Woodstock, from the freeway stubs to the Black River: the main line, the line past Esplanade and Paarden Eiland, the yards and the works
     'railway': [(4400, 1130), (4400, 690), (4700, 640), (5900, 640), (6400, 660), (6900, 640), (7400, 560), (7900, 440), (8330, 330), (8330, 1240), (8150, 1330),
                 (8100, 1620), (7830, 1700), (7300, 1330), (6900, 1300), (5400, 1160)],
@@ -81,6 +83,9 @@ AREAS = {
                (1195, 599), (1198, 771), (1082, 927), (1073, 967), (1079, 1048), (1069, 1126), (986, 1240), (955, 1302), (861, 1413), (839, 1453), (825, 1554),
                (853, 1784), (839, 1853), (839, 1932), (896, 2109), (901, 2182), (877, 2255), (846, 2453), (846, 2711)],
 }
+# An area that was added beside a finished one, whose squares stay as they are: it starts where their scenery ends, and
+# opens the strip of that scenery that lies in its own ring
+BESIDE = {'claremont': 'south'}
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Shapes that Google took for buildings and the aerial pictures show to be a sign gantry and trees beside the N2
 MISTAKEN = [(8142, 3140), (8150, 3138)]
@@ -104,10 +109,11 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'south': [(7690, 3150), (7900, 3150), (8120, 3560), (8260, 3600), (8260, 3760), (8100, 3780), (8120, 4900), (8250, 4900), (8250, 5080), (8000, 5090), (7750, 5300), (7560, 5700),
                       (7480, 6100), (7440, 6780), (7300, 6780), (7330, 6200), (7080, 6160), (7080, 6000), (7440, 6000), (7700, 5150), (7800, 4950), (7960, 4000)],
+            'claremont': [(7280, 6780), (7560, 6780), (7600, 7400), (7560, 7900), (7600, 8130), (7480, 8130), (7380, 7500), (7270, 7200)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'port': 0}
-MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)')}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0}
+MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)')}
 LATE = ('railway', 'signal')  # these rings take what the others leave
 WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
@@ -116,10 +122,10 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
-PLAIN = {'south': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
+PLAIN = {'south': 12, 'claremont': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
-WINDOW = box(-1500, -2400, 9600, 7800)
+WINDOW = box(-1500, -2400, 9600, 8600)
 GP_LIMIT = None
 
 
@@ -163,7 +169,7 @@ def load():
 
 
 OPEN_BUILDINGS = 'https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/1dcd_buildings.csv.gz'
-UNMAPPED = ('south',)  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
+UNMAPPED = ('south', 'claremont')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
 SURE = .65             # the least confidence taken
 
 
@@ -372,6 +378,11 @@ def build(name):
     for k in AREAS:  # an earlier area already owns the scenery round it
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
+    strip, there = Polygon(), []
+    if name in BESIDE:
+        first = json.loads(open(f'{OUT}/{BESIDE[name]}.js', encoding='utf8').read()[10:-2])
+        strip = shapely.union_all([Polygon(p).buffer(0) for p in first['scene']]); there = [r for r in first['R'] if LineString(r[2]).intersects(ring)]
+        scene = scene.difference(strip.buffer(.05))
     say('sources')
 
     # buildings -----------------------------------------------------------
@@ -390,7 +401,7 @@ def build(name):
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -639,7 +650,7 @@ def bare_ground(more=()):
     x0, z0, g = -1500, -2600, 7
     homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
              for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2] + list(more)
-    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1500, 1610), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
+    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1640, 1610), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
     j, i = np.mgrid[:a.shape[0], :a.shape[1]]
     x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
     spread = lambda s: map_coordinates(gaussian_filter(roofs, s), [(z - z0) / g - .5, (x - x0) / g - .5], order=1)
@@ -649,7 +660,7 @@ def bare_ground(more=()):
     return lambda x, z: map_coordinates(a, [(-33.916 - z / 110920 - t[5]) / t[4] - .5, (18.385 + x / 92400 - t[2]) / t[0] - .5], order=1, mode='nearest')
 
 
-HX, HZ, HC, HW, HN = -1420, -2500, 14, 790, 740  # the same grid as in index.html
+HX, HZ, HC, HW, HN = -1420, -2500, 14, 790, 800  # the same grid as in index.html
 
 
 def benches(H, R, X, Z):

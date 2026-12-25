@@ -167,6 +167,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/port.js"></script>
 <script src="city/woodstock.js"></script>
 <script src="city/south.js"></script>
+<script src="city/claremont.js"></script>
 <script src="city/rhodes.js"></script>
 <script src="city/railway.js"></script>
 <script src="city/signal.js"></script>
@@ -394,7 +395,7 @@ const COMMON=[[1262,-860],[1600,-880],[2010,-912],[2200,-905],[2440,-810],[2650,
 // The elevation table is flat below 18 m. Between the mapped shore (0) and the first real
 // contours the ground is solved as a smooth surface, so side streets climb from the sea to Main Road.
 const isGL=!!renderer.isWebGLRenderer
-const HX=-1420,HZ=-2500,HC=14,HW=790,HN=740,HW0=366,HN0=294 // the last two: how far the older districts reach
+const HX=-1420,HZ=-2500,HC=14,HW=790,HN=800,HW0=366,HN0=294 // the last two: how far the older districts reach
 const demAt=(x,z)=>{
  let c=clamp(x*3600/92400+126,0,D[0].length-1.001),r=clamp(z*3600/110920+447.6,0,D.length-1.001),i=Math.floor(r),j=Math.floor(c),f=r-i,g=c-j
  return (D[i][j]*(1-g)+D[i][j+1]*g)*(1-f)+(D[i+1][j]*(1-g)+D[i+1][j+1]*g)*f}
