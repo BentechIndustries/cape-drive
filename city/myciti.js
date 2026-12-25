@@ -54,10 +54,11 @@ function plan(lanes){
   for(let l of lanes)if(l.bus&2**i)l.way[i]=to.map(t=>t.far.get(l)??1e9)})}
 // Whoever waits on foot beside a stop gets a bus soon: the next vehicle to set out on a street from which one of the
 // routes leads there is a bus, and it takes that way.
-let wait={stop:null,since:0},sent=null
+let wait={stop:null,since:0,look:0,none:false},sent=null // none: no bus calls there
 function waiting(){
  let q=walk&&CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<14)||null
- if(q!==wait.stop)wait={stop:q,since:robotTime}
+ if(q!==wait.stop)wait={stop:q,since:robotTime,look:robotTime+1.5,none:false}
+ if(q&&robotTime>wait.look){wait.look=robotTime+3;wait.none=!berths(q).size}
  return q&&robotTime-wait.since>PATIENCE?q:null}
 // Where on which lanes a bus stands at this stop: on its own side of the road, unless no bus has come there for a while
 function berths(q){
@@ -98,13 +99,13 @@ function ways(o,links){
 
 // ---------------------------------------------------------------- calling at the stops
 const nose=2.35 // the middle of the open door is this far in front of the middle of the bus
-// where on a lane the middle of a bus stands at each stop beside it, clear of the crossings
+// where on a lane the middle of a bus stands at each stop beside it, with the door just before the sign and clear of the crossings
 function halts(l){
  let out=[];l.calls={}
  for(let stop of CITY.myciti){
   let [x,z]=stop,best=null,near=12;for(let q of l.lane){let d=hypot(q.x-x,q.z-z);if(d<near){near=d;best=q}}
   if(!best||(x-best.x)*cos(best.h)-(z-best.z)*sin(best.h)<.8)continue // it stands on the left
-  let s=clamp(best.s-nose,5,l.total-5),busy=s=>l.zones.some(q=>!q.zone.wide&&s>q.a-3&&s<q.b+1)
+  let s=clamp(best.s-nose-1.1,5,l.total-5),busy=s=>l.zones.some(q=>!q.zone.wide&&s>q.a-3&&s<q.b+1)
   for(let d=0;d<30&&busy(s);d+=2)s=clamp(s-2,5,l.total-5)
   if(l.total>14&&!busy(s)&&!out.some(q=>Math.abs(q-s)<(l.calls[q][2]===stop[2]?12:40))){out.push(s);l.calls[s]=stop}}
  return out.sort((a,b)=>a-b)}
@@ -352,7 +353,7 @@ function hint(){
  if(!walk)return ''
  let o=aboard(),line=o&&title(o)
  if(!o){let q=CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<6),b=nearbyCars.find(b=>b.kind==='bus'&&b.run[3]>.5&&(boarding(b)||q&&hypot(b.x-person.x,b.z-person.z)<20))
-  return b?'MyCiTi '+title(b)+'　 ·　Walk in through the open door':q?'MyCiTi stop '+q[2]+'　 ·　'+(wait.stop===q&&wait.since>robotTime?'A bus is on its way':'Wait here for a bus'):''}
+  return b?'MyCiTi '+title(b)+'　 ·　Walk in through the open door':q?'MyCiTi stop '+q[2]+'　 ·　'+(wait.stop!==q?'Wait here for a bus':wait.none?'No bus stops here':wait.since>robotTime?'A bus is on its way':'Wait here for a bus'):''}
  let where=o.edge&&o.speed<.3?'Last stop, everyone off':o.run[3]>.5?'Doors open'+(o.next?' at '+o.next:''):o.next?'Next stop '+o.next:''
  let act=does(o),key=act&&act!=='Wait'?'E　'+{Stand:'Stand up',Sit:'Sit down',Open:'Open the door','Get off':'Get off'}[act]:''
  if(o.wait>6&&o.run[3]<.5&&act!=='Open')where='You can get off at the front'
