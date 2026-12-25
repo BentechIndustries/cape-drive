@@ -51,6 +51,18 @@ function corners(near,far){
  return list}
 const LONG=2.62,OUT=.3 // half the length of the bakkie, and the step between the tracks it can choose from
 const tight=(x,z,r)=>[-.75,.75].some(t=>fixedCarHit(x+t*sin(r),z+t*cos(r),r))
+function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null if it is too tight
+ let lane=[{x:poses[0][0],z:poses[0][1],s:0}],R=1e3
+ for(let i=1;i<poses.length;i++){
+  let [x,z,r]=poses[i-1],[X,Z,q]=poses[i],d=hypot(X-x,Z-z),k=d*(.35+.2*(1-cos(q-r))/2),n=Math.max(1,Math.ceil(d/1.2))
+  for(let j=1;j<=n;j++){
+   let t=j/n,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,e=t*t*t,last=lane.at(-1)
+   let px=a*x+b*(x+k*sin(r))+c*(X-k*sin(q))+e*X,pz=a*z+b*(z+k*cos(r))+c*(Z-k*cos(q))+e*Z
+   let l=hypot(px-last.x,pz-last.z),h=l>.01?Math.atan2(px-last.x,pz-last.z):r,was=last.r??poses[0][2],turn=Math.abs(Math.atan2(sin(h-was),cos(h-was)))
+   if(turn>.03)R=Math.min(R,l/turn)
+   if(R<minR)return null
+   lane.push({x:px,z:pz,s:last.s+l,r:h})}}
+ return lane.length>1&&lane.at(-1).s>.05?{lane,total:lane.at(-1).s,R}:null}
 // Turns a route of city/gps.js into a line to drive: on the left, round parked cars, with corners rounded off and a
 // speed for every metre. `from` is where the bakkie stands now.
 function lay(way,from){
@@ -92,7 +104,7 @@ function appear(){
   let c=tries.pop();if(!hidden(c.x,c.z)||deckAt(c.x,c.z,1e9)||!inside(c.x,c.z,perimeter))continue
   let way=CITY.gps.route(c.x,c.z,null,{x,z},false);if(!way||way.total>reach||way.off>FAR_OUT)continue
   if(!sendTo(x,z,{x:c.x,z:c.z}))continue
-  let p=path.lane[0];if(!hidden(p.x,p.z)||vehicles.some(o=>o.active&&hypot(o.x-p.x,o.z-p.z)<9))continue
+  let p=path.lane[0];if(!hidden(p.x,p.z)||vehicles.some(o=>hypot(o.x-p.x,o.z-p.z)<9))continue
   car={kind:'bakkie',x:p.x,z:p.z,r:p.r,paint:[.92,.93,.94],tag:3,run:[0,0,0,.6],speed:8,s:0};cars.push(car);standFleet(car);return true}
  return false}
 function remove(){
@@ -103,7 +115,7 @@ function drive(dt,stopAt){
  let slow=Math.min(lane[i].v,lane[i+1]?.v??0),brake=d=>Math.sqrt(9*Math.max(0,d)),gap=stopAt-path.at,u=sin(o.r),w=cos(o.r),free=gap
  let stop=(x,z,wide,room)=>{let dx=x-o.x,dz=z-o.z,d=dx*u+dz*w;if(d>0&&d<28&&Math.abs(dx*w-dz*u)<wide)gap=Math.min(gap,d-LONG-room)}
  if((ghost-=dt)<=0){
-  for(let q of vehicles)if(q.active&&traffic9.checked&&Math.abs(q.x-o.x)<28&&Math.abs(q.z-o.z)<28&&cos(q.r-o.r)>-.5)stop(q.x,q.z,1.75,FLEET[q.kind].half[1]+1)
+  for(let q of vehicles)if(traffic9.checked&&Math.abs((q.matrix?.[13]??0)-(o.level??0))<2.5&&Math.abs(q.x-o.x)<28&&Math.abs(q.z-o.z)<28&&cos(q.r-o.r)>-.5)stop(q.x,q.z,1.75,FLEET[q.kind].half[1]+1)
   stop(pos.x,pos.z,1.95,3);if(walk)stop(person.x,person.z,1.4,1.6)
   for(let h of people)if(Math.abs(h.x-o.x)<20&&Math.abs(h.z-o.z)<20)stop(h.x,h.z,1.15,1.2)}
  let target=Math.min(slow,brake(gap));if(gap<.1)target=0
@@ -205,7 +217,7 @@ function step(dt){
   if(hidden(car.x,car.z))return remove()
   if(!path||path.at>=path.total-1)leave()}
  if(!car)return
- standFleet(car);car.up=car.matrix[13]
+ standFleet(car);car.level=car.matrix[13]
  car.run[2]=.6+11*night
  let d=hypot(car.x-x,car.z-z);if(d<30)nearbyCars.push(car)
  passing=Math.max(passing,(.24*(car.speed>0)+.76*car.speed/11)/(1+d*.075))

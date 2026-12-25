@@ -41,24 +41,19 @@
   moving(kind,road,n){
    let k=road.taxi;if(k&&(n*.618033989+hash(road.id,road.dir*3))%1<(k==='main'?.25:.06))return 'taxi'
    return kind==='taxi'?other(road.id,n):kind},
-  // Marks the lanes and links that minibuses may use. Every marked lane leads on to another one, so that a
-  // minibus is never forced into a side street.
-  plan(roads,links){
-   for(let r of roads)r.taxi=kindOf(r.id)
-   for(let l of links)l.taxi=!!(l.from.taxi&&l.to.taxi)&&l.lane.every(p=>route(p.x,p.z)||hypot(p.x-l.lane[0].x,p.z-l.lane[0].z)<30||hypot(p.x-l.lane.at(-1).x,p.z-l.lane.at(-1).z)<30)
+  // Marks the lanes that minibuses may use. Every marked lane leads on to another one, so that a minibus is never
+  // forced into a side street.
+  plan(lanes){
+   for(let l of lanes)l.taxi=kindOf(l.id)
    for(let again=true;again;){
     again=false
-    for(let r of roads)if(r.taxi&&!r.out.some(l=>l.last&&l.taxi)){r.taxi=undefined;again=true;for(let l of links)if(l.to===r||l.from===r)l.taxi=false}}}}
+    for(let l of lanes)if(l.taxi&&!l.next.some(n=>n.to.taxi)){l.taxi=undefined;again=true}}}}
  // Places at the kerb on the left of the busy routes in the city squares. Most are taken by ordinary cars, and
  // some by a minibus that has pulled over to pick people up.
- let lanes=null
- const inTraffic=(x,z)=>{ // clear of the lanes that moving traffic uses
-  if(!lanes){lanes=bucket(20);for(let r of [...roads9,...links9])for(let p of r.lane)lanes.add(p.x-3,p.z-3,p.x+3,p.z+3,p)}
-  return lanes.at(x,z).some(p=>hypot(p.x-x,p.z-z)<2.6)}
  function pullOver(area,i,j,data){
   let a=CITY.areas.find(a=>a.name===area),x0=i*500,z0=j*500,cars=data.cars??=[],own=STREETS[area];if(!own)return
   a.R.forEach(([n,w,p,way],k)=>{
-   let id=1e5+a.firstStreet+k,much=kindOf(id);if(!much||w<8)return
+   let id=1e5+a.firstStreet+k,much=kindOf(id);if(!much||w<8||w<9&&!way)return // moving traffic needs the room
    let along=0
    each(p,(x,z,l,r,X,Z)=>{
     let t=Math.ceil(along/7)*7-along,at0=along;along+=l
@@ -71,7 +66,7 @@
       // one stop every 170 m or so, with one or two minibuses; more where many routes end
       let q=Math.floor(n7/24),first=2+Math.floor(hash(id+side,q)*18),here=n7-q*24-first,busy=hash(q,id-side)
       if(rank?hash(px,pz)<.3:!(busy<(much==='main'?.6:.15)&&(here===0||here===1&&much==='main'&&busy<.25)))continue
-      if([-6,0,6].some(e=>roadAt(px+e*sin(r),pz+e*cos(r),id)[0]<2.5)||route(px,pz)!==much||inTraffic(px,pz))continue
+      if([-9,0,9].some(e=>roadAt(px+e*sin(r),pz+e*cos(r),id)[0]<2.5)||route(px,pz)!==much)continue
       if(cars.some(c=>hypot(c[0]-px,c[1]-pz)<6.2)||(data.signals||[]).some(s=>hypot(s[0]-px,s[1]-pz)<14))continue
       px=+px.toFixed(1);pz=+pz.toFixed(1);if(hash(px+6,pz)<.15)stops.set(spot(px,pz),1);cars.push([px,pz,r+(side<0?Math.PI:0)+(hash(px,3)-.5)*.04])}}})})}
  CITY.local=(CITY.local||[]);CITY.local.push(pullOver)}
