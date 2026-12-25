@@ -7,8 +7,8 @@ const pseudo=k=>{let v=Math.sin(k*127.1)*43758.5453;return v-Math.floor(v)}
 
 // ---------------------------------------------------------------- granite
 // Two smooth boulders, made longer and flatter in each place. The stone is laid on by where it is, so big ones aren't blurred.
-const boulder=seed=>{
- let g=new T.IcosahedronGeometry(1,3),p=g.attributes.position,v=new T.Vector3(),seen=new Map
+const boulder=(seed,detail=3)=>{
+ let g=new T.IcosahedronGeometry(1,detail),p=g.attributes.position,v=new T.Vector3(),seen=new Map
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let k=1+.16*Math.sin(v.x*2.3+seed)*Math.cos(v.z*3.1+seed*2)+.1*Math.sin(v.y*4.1+v.x*2.7+seed*3)-.12*Math.abs(Math.sin(v.x*1.7+v.z*2.9+seed));p.setXYZ(i,v.x*k,v.y*k,v.z*k)}
  g.deleteAttribute('uv');g.computeVertexNormals() // then one normal for each corner, or every facet shows
  let n=g.attributes.normal,key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(q=>q.toFixed(3)).join()
@@ -25,6 +25,7 @@ granite.onBeforeCompile=s=>{
   float grey=dot(c,vec3(.33)),crack=smoothstep(.47,.5,fbm(vec2(dot(vAt.xz,vec2(-.47,.88)),vAt.y)*.33+dot(vAt.xz,vec2(.88,.47))*.03))*smoothstep(.56,.53,fbm(vec2(dot(vAt.xz,vec2(-.47,.88)),vAt.y)*.33+dot(vAt.xz,vec2(.88,.47))*.03));
   diffuseColor.rgb*=(.55+1.9*grey)*(1.-.35*crack);
   diffuseColor.rgb*=mix(vec3(.30,.27,.22),vec3(1.),smoothstep(${(SEA+.15).toFixed(2)},${(SEA+1.1).toFixed(2)},vAt.y+.5*(vn(vAt.xz*.6)-.5)));`)}
+CITY.granite={boulder,stone:granite} // city/atlantic.js strews the rest of the coast with it
 // outline, metres between rocks, how long and how wide they are, how high they stand, whether in the open
 const FIELDS=[
  [[[-906,4070],[-935,4060],[-972,4076],[-998,4110],[-985,4160],[-975,4200],[-970,4240],[-948,4262],[-925,4300],[-905,4283],[-884,4258],[-858,4256],[-866,4225],[-862,4200],[-872,4172],[-884,4153],[-908,4128],[-916,4108]],8.6,[10,11],[5,4.5],[1.9,2.6]],

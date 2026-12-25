@@ -44,7 +44,14 @@ const CITY={areas:[],land:null,
     if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
     left=row[i]=left+up-over+d;over=up
     let y=left/20-30,u=i-1-old
-    if(u<0||u>=w||j>=n||j>=740&&!this.share[o]){land[o]=y;this.share[o]=255}else if(j<740&&y<land[o]){land[o]=y;this.share[o]=255}}}
+    if(u<0||u>=w||j>=n){land[o]=y;this.share[o]=255}else if(j<740){if(y<land[o]){land[o]=y;this.share[o]=255}}else{let t=(j-740-30*Math.max(0,Math.min(1,(u*14-6420)/600)))/30;if(t>0)land[o]+=(y-land[o])*Math.min(1,t)}}} // the last rows of city/land.js pass into the island's, sooner on the mountain, where these are finer
+  // each area of the island levels the ground along its streets, from tools/area_land.py: steps of 5 cm up or down
+  for(let a of this.grounds){let b=bytes(a.h),row=new Int32Array(a.w+1),i=0,run=0,left=0,over=0,j=0;a.h=null
+   for(let k=0;k<b.length||run;){let d=0,up=row[i+1]
+    if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
+    left=row[i+1]=left+up-over+d;over=up
+    if(left){let o=(a.j+j)*W+a.i+i;land[o]+=left/20;this.share[o]=255}
+    if(++i===a.w){i=left=over=0;j++}}}
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
@@ -52,6 +59,31 @@ const CITY={areas:[],land:null,
   if(this.has(x,z))return true
   let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
+ // Every area of the island has a file with its ground, see tools/area_land.py
+ grounds:[],
+ ground(a){this.grounds.push(a);this.land.decks.push(...a.decks)},
+ // The areas of the island join the drivable land: the edge goes round theirs too. Both lines are followed the same way
+ // round, and wherever they cross, the edge goes on along the other one.
+ growEdge(){
+  let e=this.land.edge,left=this.grounds.map(a=>a.edge),area=p=>p.reduce((s,q,i)=>{let o=p[(i||p.length)-1];return s+o[0]*q[1]-q[0]*o[1]},0)
+  for(let again=true;again;){again=false
+   for(let ring of left){
+    let p=(area(ring)>0)===(area(e)>0)?ring:[...ring].reverse(),n=e.length,m=p.length,on=new Map,to=new Map,box=[1e9,1e9,-1e9,-1e9]
+    p=p.map(([x,z])=>[x+.013,z+.017]);for(let [x,z] of p)box=[Math.min(box[0],x),Math.min(box[1],z),Math.max(box[2],x),Math.max(box[3],z)] // clear of corners that lie on the other line
+    for(let i=0;i<n-1;i++){let [a,b]=e[i],[c,d]=e[i+1];if(Math.max(a,c)<box[0]||Math.min(a,c)>box[2]||Math.max(b,d)<box[1]||Math.min(b,d)>box[3])continue
+     for(let j=0;j<m;j++){let [u,v]=p[j],[s,t]=p[(j+1)%m],k=(c-a)*(t-v)-(d-b)*(s-u);if(!k)continue
+      let f=((u-a)*(t-v)-(v-b)*(s-u))/k,g=((u-a)*(d-b)-(v-b)*(c-a))/k;if(f<0||f>=1||g<0||g>=1)continue
+      let q={x:[+(a+f*(c-a)).toFixed(2),+(b+f*(d-b)).toFixed(2)],i,j,f,g};on.has(i)?on.get(i).push(q):on.set(i,[q]);to.has(j)?to.get(j).push(q):to.set(j,[q])}}
+    if(!on.size)continue
+    for(let l of on.values())l.sort((a,b)=>a.f-b.f);for(let l of to.values())l.sort((a,b)=>a.g-b.g)
+    let out=[e[0]],i=0,f=-1,mine=true
+    for(let guard=0;guard<4*(n+m)&&!(mine&&i===n-1);guard++){
+     let q=((mine?on:to).get(i)||[]).find(q=>(mine?q.f:q.g)>f)
+     if(q){out.push(q.x);mine=!mine;i=mine?q.i:q.j;f=mine?q.f:q.g}
+     else{i=mine?i+1:(i+1)%m;f=-1;out.push((mine?e:p)[i])}}
+    if(!mine||i!==n-1)continue
+    e=out;left=left.filter(r=>r!==ring);again=true;break}}
+  return this.land.edge=e},
  shareAt(x,z){let i=Math.round((x-this.grid.x)/14),j=Math.round((z-this.grid.z)/14);return (this.share[j*this.width+i]||0)/255},
  // the same answer as has(), kept in a grid of 14 m cells for the ground height, which is asked for all the time
  quick(x,z){
