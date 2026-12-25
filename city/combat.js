@@ -53,14 +53,18 @@ function land(h,dx,dz,kind){
  if(h.rest){CITY.response?.hit(h);fling(h,dx*push*1.3,dz*push*1.3,null,'punch');alarm(h.x,h.z);return}
  let b=h.brawl||involve(h,Math.random()<FIGHTS&&fighting().length<MOST);alarm(h.x,h.z)
  if(!b.out)CITY.response?.hit(h) // city/response.js keeps count
- b.hp-=hits;b.wait=0;b.arm=0;if(turn===h)turn=null
+ b.hp-=hits
+ // a punch doesn't always stop the swing of someone steady
+ let swing=kind==='punch'&&b.hp>0&&(b.act==='wind'||b.act==='strike')&&Math.random()<(h.steady||0)
+ if(!swing){b.wait=0;b.arm=0;if(turn===h)turn=null}
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0||floors){
   b.out=b.hp<=0
   let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):h.tough?chance(.3,.6):chance(.9,1.9);b.t=0;b.act='down';b.guard=0
   fling(h,dx*k,dz*k,null,'punch');b.rag=h.rag;h.hit=null
   if(b.out)slow=.32
- }else{
+ }else if(swing)impactSound('punch',6,h)
+ else{
   h.hit={t:0,x:dx,z:dz};b.act='stun';b.t=0;b.push=[dx*2.4,dz*2.4];b.look=Math.random()<.5?-1:1;impactSound('punch',6,h)
   if(b.fights&&!h.guard&&b.hp===1&&Math.random()<.35)b.fights=false}} // had enough
 
@@ -237,7 +241,7 @@ function live(h,dt){
    b.arm=-1+2*smooth(b.t/.11);if(d>1.05&&b.t<.12)go(h,dx,dz,3,dt)
    if(!b.done&&b.t>.08){b.done=true;if(d<(h.baton?2:1.7)&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck&&kick?.kind!=='drop')hurt(h)}
    if(b.t>.2){b.act='recover';b.t=0}}
-  else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
+  else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5)*(h.pause??1);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
  if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  pose(h);stance(h,dt)}
 
