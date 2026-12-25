@@ -40,12 +40,14 @@ function flatMesh(points,uvScale,material){ // triangles turned to face up
   ;[a,b,c,d,e,f].forEach((w,k)=>{v[3*i+(k>>1)*3+(k&1)*2]=w;if(uv)uv[2*i+k]=w/uvScale});for(let k=0;k<3;k++)N[4*(i+k)+1]=127}
  let g=new T.BufferGeometry();attribute(g,'position',v,3);attribute(g,'normal',N,4,true);if(uv)attribute(g,'uv',uv,2)
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.customDepthMaterial=landDepth;return o}
-// The graphics card lifts flat things by the grid of heights. Where the ground is cut away (CITY.dug) they come down again.
+// The graphics card lifts flat things by the grid of heights. Where the ground is drawn at a height of its own (the sixth
+// entry in CITY.shelves), each triangle goes there by the place of its middle.
 function sink(g){
- let dug=CITY.dug;if(!dug)return
- let v=g.attributes.position.array;for(let i=0;i<v.length;i+=9){
-  let x=(v[i]+v[i+3]+v[i+6])/3,z=(v[i+2]+v[i+5]+v[i+8])/3;if(x<dug.x0||x>dug.x1||z<dug.z0||z>dug.z1||isNaN(dug.at(x,z)))continue
-  for(let k=i;k<i+9;k+=3)v[k+1]+=dug.floor(v[k+2])-townGnd(v[k],v[k+2])}}
+ let v=g.attributes.position.array
+ for(let [x0,x1,z0,z1,at,floor] of CITY.shelves){if(!floor)continue
+  for(let i=0;i<v.length;i+=9){
+   let x=(v[i]+v[i+3]+v[i+6])/3,z=(v[i+2]+v[i+5]+v[i+8])/3;if(x<x0||x>x1||z<z0||z>z1||isNaN(at(x,z)))continue
+   for(let k=i;k<i+9;k+=3)v[k+1]+=floor(v[k],v[k+2])-townGnd(v[k],v[k+2])}}}
 const unpack=([v,index],from=0,to=index.length)=>{let out=[];for(let i=from;i<to;i++)out.push(v[2*index[i]]/10,v[2*index[i]+1]/10);return out}
 
 // ---------------------------------------------------------------- squares and quarters
@@ -110,13 +112,18 @@ function untangle(B){
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7 and 8 are grass, 12 mown sports turf, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
 const SOFT=new Set([6,7,8]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,paved=new WeakMap
-const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
+const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}
+ if(t.wet&&cells.wet)intoCells(cells.wet,t)} // water once more on its own, as that is asked for most and there is little of it
 function pavedCells({ground}){
- let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);t.pond=POND.has(layer);intoCells(cells,t)}})
+ let cells=new Map();cells.wet=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);t.pond=POND.has(layer);intoCells(cells,t)}})
  return cells}
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
 // a place, or a circle of `m` metres round it
-const touches=(cells,x,z,m,wet)=>{for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>(t.wet||!wet)&&onTriangle(X,Z,t)))return true}return false}
+const touches=(cells,x,z,m,wet)=>{
+ if(wet)cells=cells.wet||cells;if(!cells.size)return false
+ let one=Math.floor((x-m)/PAVED)===Math.floor((x+m)/PAVED)&&Math.floor((z-m)/PAVED)===Math.floor((z+m)/PAVED),at=(x,z)=>cells.get(Math.floor(x/PAVED)+','+Math.floor(z/PAVED)),here=one&&at(x,z)
+ if(one&&!here)return false // all of it in one cell with nothing there, as nearly always
+ for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if((one?here:at(X,Z))?.some(t=>onTriangle(X,Z,t)))return true}return false}
 function pavedIn(data,x,z,m,wet){let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return touches(cells,x,z,m,wet)}
 const groundAt=(x,z,m,wet)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m,wet)})
 CITY.paved=(x,z,m=1)=>groundAt(x,z,m,false)

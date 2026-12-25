@@ -15,6 +15,7 @@ const WORKERS=+process.env.WORKERS||2
 function prepare(){
  const ray=new T.Raycaster(),from=new T.Vector3(),way=new T.Vector3(),n=new T.Vector3()
  const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ CITY.chooser?.leave() // behind the start screen the streets round the start go on loading. They and the place to check would push each other out
  const moves=o=>{for(;o;o=o.parent)if(o===rig||o===body_()||o.userData.moves)return true;return false},body_=()=>onfoot.body.root
  window.goTo=async(x,z)=>{
   walk=true;person.set(x,0,z);let t=performance.now()

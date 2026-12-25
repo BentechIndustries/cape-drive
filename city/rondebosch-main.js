@@ -11,8 +11,10 @@
 const {PI,cos,sin,hypot,round}=Math
 const ROAD=CITY.areas.find(a=>a.name==='south')?.R.find(r=>r[0]==='Main Road'&&r[2].some(p=>hypot(p[0]-8042.8,p[1]-4188.9)<1)&&r[2].some(p=>hypot(p[0]-7558.8,p[1]-5654)<1))
 const P=ROAD?ROAD[2].slice():[];if(P.length&&P[0][1]>P.at(-1)[1])P.reverse()
-const spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
-const along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=hypot(u-a,v-b),dx=(u-a)/l,dz=(v-b)/l,t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,d=hypot(X,Z);if(d<Math.abs(best[1]))best=[from+t,dx*Z-dz*X>0?d:-d];from+=l}return best}
+const LEGS=[];P.forEach(([u,v],i)=>{if(!i)return;let [x,z]=P[i-1],l=hypot(u-x,v-z),o=LEGS.at(-1);LEGS.push([x,z,(u-x)/l,(v-z)/l,l,o?o[4]+o[5]:0])}) // from where, which way, how far, s at the start
+const spot=(s,d)=>{let i=0;while(i<LEGS.length-1&&s>LEGS[i][5]+LEGS[i][4])i++;let [x,z,p,q,,from]=LEGS[i];return [x+(s-from)*p-d*q,z+(s-from)*q+d*p]}
+const along=(x,z)=>{let best=1e18,s=0,side=1;for(let [a,b,p,q,l,from] of LEGS){let u=x-a,v=z-b,t=u*p+v*q;t=t<0?0:t>l?l:t;let X=u-t*p,Z=v-t*q,d=X*X+Z*Z;if(d<best){best=d;s=from+t;side=p*Z-q*X>0?1:-1}}return [s,side*Math.sqrt(best)]}
+CITY.rondebosch={ROAD,P,spot,along} // for city/rondebosch-road.js
 
 const old={look:'main',brick:false,flat:true,rails:false,cover:1,dark:0},late={look:'late',brick:false,flat:true,rails:false,cover:1,dark:1},plain={look:'flats',brick:false,flat:true,rails:false,cover:1,dark:0}
 const home={look:'house',brick:false,flat:false,rails:false,shops:false,bare:true},homes_={...plain,flat:false,shops:false}
@@ -76,7 +78,7 @@ const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.
 const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],[[[7927,4707.5],[7918.4,4706.6]],2],[[[7923.6,4738.5],[7915.6,4737.6],[7916.6,4718.2]],2],
  [[[7713.8,5288.3],[7715.2,5291.6]],3],[[[7694,5338.5],[7702.4,5334.7]],5],[[[7604.4,5565.5],[7612.8,5567.6]],7],[[[7774.4,5217.5],[7792,5219.2]],8]]
 const HEDGES=[[1428,1469,-10.6,2.1],[1030,1073,-11.4,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
-const BOLLARDS=[[906,996,-6,7.5,0x7b6a52],[697,741,6.1,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
+const BOLLARDS=[[697,741,8.6,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
 
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 const size=p=>Math.abs(p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0)/2)

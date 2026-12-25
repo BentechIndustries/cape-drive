@@ -26,10 +26,11 @@ const ENDS=[[-1,-12.7,19.7],[1,9.6,13.8]] // each end: which way it goes, where 
 // The line where the bank is cut away, from north to south: behind the concrete rows, behind the stairs, behind the rows again
 const EDGE=[[7176,4487],[7172.6,4525],[7170.2,4552],[7164.9,4600],[7166,4620.7],G.at(BACK,-32.6),G.at(BACK,28.5),[7149.5,4703],[7144.6,4703.3],[7139.8,4725],[7133,4750],[7120.5,4790],[7115.2,4810.4],[7118.5,4811],[7116.5,4820],[7121.5,4828]]
 const REACH=7190 // as far east as the cut goes. The ground is level there
-CITY.dug={x0:7115,x1:REACH,z0:EDGE[0][1],z1:EDGE.at(-1)[1],floor:z=>townGnd(REACH,z),at(x,z){
+const DUG={floor:z=>townGnd(REACH,z),at(x,z){
  let i=1;while(i<EDGE.length-1&&EDGE[i][1]<=z)i++
  let [a,b]=EDGE[i-1],[c,d]=EDGE[i];if(x>a+(c-a)*(z-b)/(d-b))return this.floor(z)
  let [u,v]=G.back(x,z);return u>NOTCH[0]&&u<BACK+.5&&v>NOTCH[1]&&v<NOTCH[2]?this.floor(z):NaN}}
+;(CITY.shelves??=[]).push([7115,REACH,EDGE[0][1],EDGE.at(-1)[1],(x,z)=>DUG.at(x,z),(x,z)=>DUG.floor(z)])
 // What the flights and floors look like to feet and wheels: slopes that reach down to the ground.
 let floors=false
 function carry(a0,y0,a1,y1,b,w,g=G){
@@ -205,8 +206,8 @@ const CONCRETE=0xbda982,COPING=0xc9c0aa,SAND=[0xb98c55,0xa97d4b,0xc49a63]
 // the left of the line; `ends` closes its first and last side
 function retain(line,over=.9,t=.4){
  level(0)
- line.slice(1).forEach((q,i)=>{let p=line[i],l=hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/7)),g=grid(...p,q[0]-p[0],q[1]-p[1]),top=e=>{let v=g.at(e,.3);return Math.round((Math.max(townGnd(...v),CITY.dug.floor(v[1]))+over)*20)/20}
-  for(let k=0;k<n;k++){let a=l*k/n,b=l*(k+1)/n,y0=top(a),y1=top(b),low=e=>CITY.dug.floor(g.at(e,0)[1])-.5,P=(e,s,y)=>at3(g,e,s,y),r=i&&!k?a-.05:a
+ line.slice(1).forEach((q,i)=>{let p=line[i],l=hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/7)),g=grid(...p,q[0]-p[0],q[1]-p[1]),top=e=>{let v=g.at(e,.3);return Math.round((Math.max(townGnd(...v),DUG.floor(v[1]))+over)*20)/20}
+  for(let k=0;k<n;k++){let a=l*k/n,b=l*(k+1)/n,y0=top(a),y1=top(b),low=e=>DUG.floor(g.at(e,0)[1])-.5,P=(e,s,y)=>at3(g,e,s,y),r=i&&!k?a-.05:a
    face('shell',[P(a,0,low(a)),P(b,0,low(b)),P(b,0,y1),P(a,0,y0)],ahead(g,-1),CONCRETE)
    face('shell',[P(a,t,y0-over-.6),P(b,t,y1-over-.6),P(b,t,y1),P(a,t,y0)],ahead(g,1),CONCRETE)
    face('shell',[P(a,-.06,y0),P(b,-.06,y1),P(b,t+.06,y1),P(a,t+.06,y0)],up,COPING)
@@ -218,7 +219,7 @@ function terrace(line,i){
  let [a,b]=[line[i],line[i+1]],l=hypot(b[0]-a[0],b[1]-a[1]),dir=j=>{let [p,q]=[line[j],line[j+1]],k=hypot(q[0]-p[0],q[1]-p[1]);return [(q[0]-p[0])/k,(q[1]-p[1])/k]},own=dir(i),n=5,m=Math.max(1,Math.round(l/10)),g=grid(...a,...own)
  // square to the line, and halfway between two pieces where they meet
  let turn=j=>{if(j<0||j>line.length-2)return 0;let o=dir(j),s=(o[0]*own[0]+o[1]*own[1]),c=o[0]*own[1]-o[1]*own[0];return c/(1+s)},[A,B]=[turn(i-1),turn(i+1)]
- let P=(k,j,y)=>{let e=l*k/m,d=j*ROW,s=(1-k/m)*A+k/m*B,q=g.at(e+s*d*(k===0||k===m?1:0),-d);return [q[0],CITY.dug.floor(q[1])+y,q[1]]},h=j=>j<n?.3+RISE*(n-1-j):-.4
+ let P=(k,j,y)=>{let e=l*k/m,d=j*ROW,s=(1-k/m)*A+k/m*B,q=g.at(e+s*d*(k===0||k===m?1:0),-d);return [q[0],DUG.floor(q[1])+y,q[1]]},h=j=>j<n?.3+RISE*(n-1-j):-.4
  level(0);for(let k=0;k<m;k++)for(let j=0;j<n;j++){
   face('shell',[P(k,j,h(j)),P(k+1,j,h(j)),P(k+1,j+1,h(j)),P(k,j+1,h(j))],up,j%2?0xa7a49b:0xb3b0a6);face('shell',[P(k,j+1,h(j)),P(k+1,j+1,h(j)),P(k+1,j+1,h(j+1)),P(k,j+1,h(j+1))],ahead(g,-1),0x8a877e)
   if(!k&&!i||k===m-1&&i===line.length-2){for(let c of [0,1])if(c?k===m-1&&i===line.length-2:!k&&!i)face('shell',[P(k+c,j,h(j)),P(k+c,j+1,h(j)),P(k+c,j+1,-.4),P(k+c,j,-.4)],aside(g,c?1:-1),0x8a877e)}}
@@ -295,7 +296,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   if(b[3]==='Sarah Baartman Hall'){b[0]=3;b.paint=b.wall=STONE;b.roof=SLATE;b.draw=hall;continue}
   if(!known||!inside(x,z,CAMPUS)){if(inside(x,z,CAMPUS)&&b[1]<=90)b.paint=b.wall=STONE;else if(inside(x,z,CAMPUS)){b[0]=Math.min(b[0],5);b.paint=b.wall=[0xcfc4ae,0xc4b9a3,0xd6ccb9][Math.round(x+z)%3];if(b[1]<700)b.roof=TILE}continue}
   let ring=plain(b[2]),k=Math.round(x+z);b[2]=ring;b[0]=known[0];b.paint=b.wall=STONE;b.roof=TILE;b.draw=()=>building(ring,known[0],k,known[1])}
- let off=(x,z)=>{let [a,b]=back(x,z);return a>-11&&a<21&&Math.abs(b)<33||a>=21&&a<74&&Math.abs(b)<11.5||a>=21&&a<47&&Math.abs(b)<27||a>112&&a<141&&Math.abs(b+1.5)<11||FIELDS.some(({g,L,W,goal,half})=>{let [s,t]=g.back(x,z);return (half?s>8:s>-L-goal-3)&&s<L+goal+3&&Math.abs(t)<W+4})||CITY.dug.at(x,z)===CITY.dug.at(x,z)&&x<REACH&&z>EDGE[0][1]&&z<EDGE.at(-1)[1]||a>144&&a<151&&b>-34&&b<29||DEEP.back(x,z).every((v,i)=>v>[-8,-8][i]&&v<[17,8][i])||TERRACES.some(q=>q.slice(1).some((v,n)=>{let u=q[n],l=hypot(v[0]-u[0],v[1]-u[1]),dx=(v[0]-u[0])/l,dz=(v[1]-u[1])/l,s=(x-u[0])*dx+(z-u[1])*dz,t=(x-u[0])*dz-(z-u[1])*dx;return s>-1&&s<l+1&&t>-1&&t<16}))}
+ let off=(x,z)=>{let [a,b]=back(x,z);return a>-11&&a<21&&Math.abs(b)<33||a>=21&&a<74&&Math.abs(b)<11.5||a>=21&&a<47&&Math.abs(b)<27||a>112&&a<141&&Math.abs(b+1.5)<11||FIELDS.some(({g,L,W,goal,half})=>{let [s,t]=g.back(x,z);return (half?s>8:s>-L-goal-3)&&s<L+goal+3&&Math.abs(t)<W+4})||DUG.at(x,z)===DUG.at(x,z)&&x<REACH&&z>EDGE[0][1]&&z<EDGE.at(-1)[1]||a>144&&a<151&&b>-34&&b<29||DEEP.back(x,z).every((v,i)=>v>[-8,-8][i]&&v<[17,8][i])||TERRACES.some(q=>q.slice(1).some((v,n)=>{let u=q[n],l=hypot(v[0]-u[0],v[1]-u[1]),dx=(v[0]-u[0])/l,dz=(v[1]-u[1])/l,s=(x-u[0])*dx+(z-u[1])*dz,t=(x-u[0])*dz-(z-u[1])*dx;return s>-1&&s<l+1&&t>-1&&t<16}))}
  for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!off(r[0],r[1]))
  for(let [a,b,h,w] of TREES){let [x,z]=at(a,b);if(mine(x,z))data.trees.push([x,z,0,h,w])}
  for(let a of [101,113.5])for(let k of [-1,1])for(let n=0;n<10;n++){let [x,z]=at(a,k*(13+n*2.7));if(mine(x,z)&&hash(x,z)<.72)data.cars.push([x,z,Math.atan2(G.ux,G.uz)+(hash(z,x)<.5?0:PI),true])}

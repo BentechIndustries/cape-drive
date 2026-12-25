@@ -459,25 +459,36 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own
- let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
- let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
- let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
- let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]]
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own. The pieces are convex, and later ones lie on top
+ let cut=(p,[a,b],[c,d],keep)=>{let out=[],o=p[p.length-1],m=((c-a)*(o[1]-b)-(d-b)*(o[0]-a))*keep;for(let q of p){let n=((c-a)*(q[1]-b)-(d-b)*(q[0]-a))*keep;if(m*n<0){let k=m/(m-n);out.push([o[0]+(q[0]-o[0])*k,o[1]+(q[1]-o[1])*k])}if(n>=0)out.push(q);o=q;m=n}return out}
+ let size=p=>{let s=0,o=p[p.length-1];for(let q of p){s+=o[0]*q[1]-q[0]*o[1];o=q}return s/2},some=p=>p.length>2&&Math.abs(size(p))>1e-4
+ let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],shapes=[],cells=new Map,CELL=30,whole=[1e9,-1e9,1e9,-1e9]
+ let round=p=>{let r=[1e9,-1e9,1e9,-1e9];for(let [x,z] of p){if(x<r[0])r[0]=x;if(x>r[1])r[1]=x;if(z<r[2])r[2]=z;if(z>r[3])r[3]=z}return r},apart=(a,b)=>a[0]>=b[1]||a[1]<=b[0]||a[2]>=b[3]||a[3]<=b[2]
+ let each=(r,fn)=>{for(let x=Math.floor(r[0]/CELL);x<=Math.floor(r[1]/CELL);x++)for(let z=Math.floor(r[2]/CELL);z<=Math.floor(r[3]/CELL);z++)fn(x*4096+z)}
  for(let [layer,corners] of laid){
   let p=[...corners];if(size(p)<0)p.reverse()
   for(let i=0;i<4&&p.length>2;i++)p=cut(p,edges[i],edges[(i+1)%4],1)
   if(p.length<3||size(p)<.01)continue
-  let X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z)
-  flat.forEach((list,k)=>{let next=[],hit=false
-   for(let t of list){
-    let [[a,b],[c,d],[e,f]]=t;if(a<=x0&&c<=x0&&e<=x0||a>=x1&&c>=x1&&e>=x1||b<=z0&&d<=z0&&f<=z0||b>=z1&&d>=z1&&f>=z1){next.push(t);continue}
-    let rest=t,parts=[];for(let i=0;i<p.length&&rest.length>2;i++){let a=p[i],b=p[(i+1)%p.length],o=cut(rest,a,b,-1);if(o.length>2&&Math.abs(size(o))>1e-4)parts.push(o);rest=cut(rest,a,b,1)}
-    if(rest.length<3||Math.abs(size(rest))<1e-4){next.push(t);continue}
-    hit=true;for(let o of parts)for(let i=2;i<o.length;i++)next.push([o[0],o[i-1],o[i]])}
-   if(hit){flat[k]=next;touched.add(k)}})
-  for(let i=2;i<p.length;i++)flat[layer].push([p[0],p[i-1],p[i]]);touched.add(layer)}
- for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
+  let r=round(p),n=shapes.push([layer,p,r])-1;whole=[Math.min(whole[0],r[0]),Math.max(whole[1],r[1]),Math.min(whole[2],r[2]),Math.max(whole[3],r[3])]
+  each(r,k=>cells.has(k)?cells.get(k).push(n):cells.set(k,[n]))}
+ // what the shapes from number `from` on leave of a convex shape, or nothing at all if none of them is over it
+ let left=(p,r,from)=>{
+  let over=new Set;each(r,k=>{for(let n of cells.get(k)||[])if(n>=from&&!apart(r,shapes[n][2]))over.add(n)});if(!over.size)return
+  let parts=[p],hit=false
+  for(let n of [...over].sort((a,b)=>a-b)){let [,q,s]=shapes[n],next=[]
+   for(let t of parts){if(apart(round(t),s)){next.push(t);continue}
+    let rest=t,off=[];for(let i=0;i<q.length&&rest.length>2;i++){let a=q[i],b=q[(i+1)%q.length],o=cut(rest,a,b,-1);if(some(o))off.push(o);rest=cut(rest,a,b,1)}
+    if(some(rest)){hit=true;next.push(...off)}else next.push(t)}
+   parts=next}
+  return hit?parts:undefined}
+ let made=ground.map(([v,index],k)=>{
+  let points=v,out=[],add=p=>{if(points===v)points=[...v];let n=points.length/2;for(let q of p)points.push(q[0]*10,q[1]*10);for(let i=2;i<p.length;i++)out.push(n,n+i-1,n+i)}
+  for(let i=0;i<index.length;i+=3){
+   let t=[index[i],index[i+1],index[i+2]],p=t.map(n=>[v[2*n]/10,v[2*n+1]/10]),r=round(p),parts=apart(r,whole)?undefined:left(p,r,0)
+   if(parts)parts.forEach(add);else out.push(...t)}
+  shapes.forEach(([layer,p,r],n)=>{if(layer===k)(left(p,r,n+1)||[p]).forEach(add)})
+  return points===v&&out.length===index.length?null:[points,out]})
+ made.forEach((m,k)=>{if(m)ground[k]=m})}
 
 // For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
 CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach,hold){
