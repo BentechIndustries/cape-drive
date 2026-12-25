@@ -7,6 +7,7 @@ Needs /tmp/island, see tools/ISLAND_AREAS.md. The outline of the coast there alr
 """
 import base64, json, os, sys
 import numpy as np, shapely
+from shapely.ops import unary_union
 from shapely.geometry import LineString, Point, Polygon, box, shape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import area_land
@@ -27,6 +28,12 @@ near = lambda p: min(range(len(ring)), key=lambda i: Point(ring[i]).distance(Poi
 edge = ring[near(START):near(END) + 1]
 land = Polygon(ring).buffer(0)
 apron = LineString(edge).buffer(DEEP, cap_style='flat').intersection(land).intersection(box(-3800, 14560, -3150, 15445)).buffer(-.05).buffer(.05)
+# the yard between the quays and Harbour Road is paved as well, and level with them, read off aerial pictures
+YARD = Polygon([(-3392, 14531), (-3405, 14531), (-3440, 14564), (-3500, 14624), (-3545, 14672), (-3580, 14716), (-3615, 14775), (-3655, 14835), (-3690, 14890), (-3676, 14920), (-3640, 14960), (-3590, 14900), (-3480, 14730), (-3440, 14700), (-3345, 14640), (-3350, 14596), (-3372, 14562)])
+# buildings that stand level with the yard, with their backs in the bank below Harbour Road
+FLOORS = [Polygon(q).buffer(1) for q in ([(-3577.7, 14737), (-3590.1, 14753.1), (-3573.9, 14765.4), (-3561.5, 14749.3)], [(-3597.8, 14776.3), (-3611.8, 14764.7), (-3618.6, 14772.7), (-3604.6, 14784.3)],
+    [(-3560.2, 14694.6), (-3578.6, 14720.1), (-3565.2, 14729.7), (-3546.8, 14704.2)], [(-3648.3, 14803.6), (-3665.7, 14834.1), (-3657.3, 14836.9), (-3637.4, 14841.8), (-3622.8, 14824.9), (-3623.5, 14818.8)], [(-3623.6, 14805.9), (-3628, 14812.4), (-3613.6, 14821.9), (-3609.2, 14815.3)])]
+apron = unary_union([apron, unary_union([YARD, *FLOORS]).intersection(land)]).buffer(.05).buffer(-.05)
 apron = max(getattr(apron, 'geoms', [apron]), key=lambda g: g.area).simplify(.15)
 
 out = []
@@ -67,6 +74,8 @@ heights, line, was = [], LineString(edge), ground()
 for x in range(-7440 + 14 * 255, -3100, 14):
     for z in range(-2500 + 14 * 1210, 15480, 14):
         p = Point(x, z); d = line.distance(p); inland = land.contains(p) and d >= 4
+        if any(q.buffer(6).contains(p) for q in FLOORS): heights.append([x, z, LEVEL]); continue
+        if YARD.buffer(9).contains(p) and inland and was[(z + 2500) // 14, (x + 7440) // 14] < 3.2: heights.append([x, z, LEVEL]); continue
         if BEACH.contains(p) or not box(-3800, 14560, -3100, 15450).contains(p): continue
         if inland and d < 30: heights.append([x, z, LEVEL])
         elif inland and d < 160 and was[(z + 2500) // 14, (x + 7440) // 14] < LEVEL: heights.append([x, z, LEVEL])  # the map's heights sink below the water in places

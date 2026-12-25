@@ -4,7 +4,7 @@
 // the quays stand is an estimate. Boats lie where aerial pictures show some, but each single boat is made up.
 {
 const {edge,apron,pontoons,level}=CITY.houtHarbour,{hull,merged,scatter,picture,boatMat,paved}=CITY.wharf
-const SEA=-.42-SHORE,TOP=level+.08,BOTTOM=SEA-3 // the water, the top of the concrete, and how far the walls go down
+const SEA=-.42-SHORE,TOP=level+.045,BOTTOM=SEA-3 // the water, the top of the concrete, and how far the walls go down
 const list=(v,n)=>new T.Float32BufferAttribute(v,n),still=(o,within=1600)=>{o.userData.still=true;o.userData.within=within;o.receiveShadow=true;S.add(o);return o}
 const onQuay=(x,z)=>inside(x,z,apron[0])
 
@@ -15,10 +15,19 @@ const onQuay=(x,z)=>inside(x,z,apron[0])
   let q=t.map(i=>all[i]);if((q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])<0)q.reverse()
   for(let [x,z] of q){p.push(x,TOP,z);n.push(0,1,0);u.push(x/4,z/4)}}
  let g=new T.BufferGeometry();g.setAttribute('position',list(p,3));g.setAttribute('normal',list(n,3));g.setAttribute('uv',list(u,2))
- still(new T.Mesh(g,new T.MeshStandardMaterial({map:paved,color:0xd9d4c8,roughness:.94,envMapIntensity:.4})),3000)
+ still(new T.Mesh(g,new T.MeshStandardMaterial({map:paved,color:0xb4bac2,roughness:.94,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})),3000)
  // what feet and wheels stand on: a strip behind every stretch of the edge
  for(let [x,z,u,v,a,b,w] of edge){let l=hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l,ox=-a/10*w/2,oz=-b/10*w/2,r=w/2+2;x+=ox;z+=oz;u+=ox;v+=oz
   deckCells.add(Math.min(x,u)-r,Math.min(z,v)-r,Math.max(x,u)+r,Math.max(z,v)+r,{x,z,u,v,dx,dz,l,w,y0:TOP,y1:TOP,h0:9,h1:9,n:-1,name:'',fill:true,a:0,b:0,ax:dz,az:-dx,bx:dz,bz:-dx})}}
+
+// ---------------------------------------------------------------- the parking field: tar with two rows of bays, nose to nose
+{
+ let FIELD=CITY.mason.grid(-3611,14842,.599,-.801),ROWS=[[4,56],[63,96],[100,126]];Object.assign(CITY.houtHarbour,{FIELD,ROWS})
+ let lay=(rects,y,material)=>{let p=[],n=[],u=[];for(let [a0,b0,a1,b1] of rects)for(let [a,b] of [[a0,b0],[a1,b0],[a1,b1],[a0,b0],[a1,b1],[a0,b1]].reverse()){let [x,z]=FIELD.at(a,b);p.push(x,y,z);n.push(0,1,0);u.push(x/5,z/5)}
+  let g=new T.BufferGeometry();g.setAttribute('position',list(p,3));g.setAttribute('normal',list(n,3));g.setAttribute('uv',list(u,2));still(new T.Mesh(g,material),1200)}
+ let tar=picture(256,256,g=>{g.fillStyle='#75767a';g.fillRect(0,0,256,256);for(let i=0;i<5200;i++){let v=88+60*hash(i,1);g.fillStyle=`rgba(${v},${v},${v+3},.45)`;g.fillRect(256*hash(i,2),256*hash(i,3),1.6,1.6)}},true)
+ lay(ROWS.map(([a,b])=>[a,-5.2,b,5.2]),TOP+.012,new T.MeshStandardMaterial({map:tar,color:0xb9b9ba,roughness:.95,envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
+ lay(ROWS.flatMap(([a,b])=>{let out=[[a,-.05,b,.05]];for(let t=a;t<b+.1;t+=2.6)out.push([t-.05,-5.1,t+.05,5.1]);return out}),TOP+.02,new T.MeshStandardMaterial({color:0xe6e5df,roughness:.9,envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}))}
 
 // ---------------------------------------------------------------- walls, their coping, tyres, bollards and rubble
 {
