@@ -12,9 +12,10 @@
 //  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
+// sparse: .5 sets shrubs half as far apart again, each of them larger, where many streets of this kind stand together.
 //  zap:1 puts an electric fence on top. face: 1 or -1 grows leaves on one side only, the side seen from the street.
 const cones={}
-CITY.kit=(O,U)=>{
+CITY.kit=(O,U,{sparse=0}={})=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const along=Math.atan2(U[0],U[1]),toWorld=(a,b)=>[a*U[0]-b*U[1],a*U[1]+b*U[0]] // a direction in [d, o] as one in the world
 const level=(d,o)=>gnd(...at(d,o)),span=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
@@ -88,14 +89,19 @@ function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false}={}){
  if(t>.03){side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
   if(ends)for(let e of [0,1]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
 const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
-const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
+const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{every*=1+sparse;size*=1+sparse*.55;let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
 const sunlit=(c,k=1.45)=>new T.Color(c).multiplyScalar(k) // leaves let light through, which the game's plain shading does not know
 const LEAF=[0xd9ec92,0xbfd87e,0xe6f0a4,0xacc874]
 // an electric fence: thin wires on black posts along the top of a wall. y is where it starts above the ground
-function wires(a,b,y,{rows=5,gap=.11,every=2.8,lean=0}={}){
+function wires(a,b,y,{rows=sparse?4:5,gap=sparse?.14:.11,every=sparse?3.6:2.8,lean=0}={}){
  let L=span(a,b),n=Math.max(1,Math.round(L/every)),o=[(b[1]-a[1])/L*lean,-(b[0]-a[0])/L*lean]
+ // a wire goes on past the posts for as long as the ground under it runs nearly straight
+ for(let i=0,j;i<n;i=j){
+  let g=level(...mix(a,b,i/n)),fits=m=>{let e=level(...mix(a,b,m/n));for(let t=i+1;t<m;t++)if(Math.abs(level(...mix(a,b,t/n))-g-(e-g)*(t-i)/(m-i))>.07)return false;return true}
+  for(j=i+1;j<n&&fits(j+1);)j++
+  let p=mix(a,b,i/n),q=mix(a,b,j/n);for(let k=1;k<=rows;k++){let f=k/rows,P=at(p[0]+o[0]*f,p[1]+o[1]*f),Q=at(q[0]+o[0]*f,q[1]+o[1]*f);beam(0x8b9092,P[0],y+k*gap,P[1],Q[0],y+k*gap,Q[1],.016)}}
  for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035)
-  if(i<n){let q=mix(a,b,(i+1)/n);for(let k=1;k<=rows;k++){let f=k/rows,P=at(p[0]+o[0]*f,p[1]+o[1]*f),Q=at(q[0]+o[0]*f,q[1]+o[1]*f);beam(0x8b9092,P[0],y+k*gap,P[1],Q[0],y+k*gap,Q[1],.016)}
+  if(i<n){let q=mix(a,b,(i+1)/n)
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
@@ -142,7 +148,7 @@ function branch(col,p,q,t,end){
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
  if(!batches.has(g))batches.set(g,[])
  batches.get(g).push([dummy.matrix.clone(),new T.Color(col).multiplyScalar(.5)])}
-function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8}={}){
+function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3}={}){
  let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean),fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
  // the trunk spreads at the ground and carries on into its limbs without a step
@@ -151,10 +157,10 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
  for(let i=0;i<limbs;i++){
   let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
   limb([top[0],fork-.15,top[2]],mid,thick*.68,i+3);limb(mid,end,thick*.46,i+4)
-  for(let j=0;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
+  for(let j=3-twigs;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
    limb(from,tip,thick*.26,j+i)
    if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
-   else leaves(tip,w*(.25+.13*hash(j,i+k)),i*3+j)}
+   else leaves(tip,w*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
  furniture.push([x,z,x,z,thick*.6,false])}
 // places that have to stay open: drives, and the ground on both sides of a gate or a door. Nothing planted here stands in them
@@ -162,6 +168,7 @@ const open=[],keepOpen=(...rects)=>open.push(...rects),clearOf=(d,o,m=0)=>!open.
 const gateways=line=>line.flatMap((p,i)=>{let q=line[i+1];if(!q||p[2]!=='gate')return [];let a=Math.abs(q[0]-p[0])>=Math.abs(q[1]-p[1])?[0,2.6]:[2.6,0];return [[Math.min(p[0],q[0])-a[0],Math.max(p[0],q[0])+a[0],Math.min(p[1],q[1])-a[1],Math.max(p[1],q[1])+a[1]]]})
 const doorways=house=>house.wings.flatMap(w=>w.y?[]:[...(w.doors||[]).map(k=>[k[0],k[1],k[2]/2,3.5]),...(w.front||[]).map(k=>[k[0],k[1],.7,2])].map(([n,m,h,l])=>n==='o+'?[m-h,m+h,w.r[3],w.r[3]+l]:n==='o-'?[m-h,m+h,w.r[2]-l,w.r[2]]:n==='d+'?[w.r[1],w.r[1]+l,m-h,m+h]:[w.r[0]-l,w.r[0],m-h,m+h]))
 function bed(d0,d1,o0,o1,size,cols){
+ size*=1+sparse*.45
  let step=size*.95,rows=Math.max(1,Math.round(Math.abs(o1-o0)/step))
  for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);if(!clearOf(...back(x,z),w*.6))continue;shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
 // laid in small pieces, so that it follows the ground instead of cutting through it

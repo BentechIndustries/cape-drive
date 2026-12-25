@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Makes up the homes of an ordinary street, so that it looks lived in without anybody tracing it.
 
-  python3 tools/homes.py            writes city/homes-data.js for the streets listed in STREETS
+  python3 tools/homes.py            for the streets listed in STREETS; run it again after tools/city.py
+
+It adds the homes to the tables of the map squares they stand in (city/south/), so they arrive with the ground and the
+trees, and lists the streets in city/homes-data.js.
 
 What is known is used as it is, and only the holes are filled in:
   known    the line of the street, the outlines of the buildings and swimming pools on the map (city/south.js, city/south/)
@@ -17,21 +20,24 @@ house here says nothing about the real one: no colours, gates or fences are copi
 
 city/homes.js draws the table. Needs shapely, numpy and rasterio.
 """
-import collections, glob, json, math, os, random, sys
-from shapely import affinity, transform
+import collections, glob, json, math, os, random, re
+from shapely import STRtree, affinity, transform
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import nearest_points, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CITY = os.path.join(HERE, '..', 'city')
-STREETS = [('south', 'Barmbeck Avenue', 'leafy', 3)]  # part of the map, street, manner, seed
+# part of the map, manner, seed, streets. The first in a list has first claim on the houses at its corners.
+STREETS = [('south', 'leafy', 3, ['Barmbeck Avenue', 'Ravensberg Avenue', 'Thibault Avenue', 'Avenue Grande', 'Lady Anne Avenue', 'Hiddingh Avenue', 'Broadway Avenue', 'Alster Avenue', 'Evergreen Avenue', 'Amhurst Avenue'])]
+HOMES = ('yes', 'house', 'residential', 'detached', 'semidetached_house', 'garage', 'garages', 'shed', 'hut')
 
-KERB, SMALL, HOME = 3.5, 80, 85
+SMALL, HOME = 80, 85
 CACHE = os.environ.get('HOMES_CACHE', '/tmp/homes')
 
 # ---------------------------------------------------------------- the manner of a suburb
 LEAFY = {
-    'front': 6.3,  # from the middle of the street to the walls
+    'electric': .72,  # how many of the homes have an electric fence, always round the whole plot
+    'verge': 2.8,  # from the kerb to the walls
     'walls': [0xf1eee7] * 5 + [0xe9e4d6, 0xe6dcc4, 0xdedad0, 0xd3d0c8, 0xe3d3bd, 0xc9c5ba],
     'homes': ['hip'] * 5 + ['gable'] * 3 + ['iron'] * 3 + ['double'] * 4 + ['flat'] * 3,
     'roofs': {'hip': [0x6a6864, 0x4c4648, 0x7f5140, 0x7a7266, 0x8d5f4c, 0xa3978a, 0x585c62, 0x6b5a4d],
@@ -171,13 +177,51 @@ def wings(poly, most=4):
     return out or [poly.bounds[0::2] + poly.bounds[1::2]]
 
 
-class Street:
-    def __init__(self, area, name, manner, seed):
-        self.name, self.m, self.rnd, self.area = name, MANNERS[manner], random.Random(seed), area
+def by_hand():
+    """The blocks of Finsbury Avenue, which city/finsbury.js builds plot by plot."""
+    t = open(f'{CITY}/finsbury.js').read()
+    O, U = (json.loads(re.sub(r'(?<![0-9])\.', '0.', re.search(k + r'=(\[[^\]]*\])', t)[1])) for k in ('const O', ',U'))
+    zones = json.loads(re.sub(r'(?<![0-9])\.', '0.', re.search(r'const ZONES=(\[\[.*?\]\])', t)[1]))
+    f = Frame(O, U, 1)
+    return [Polygon([f.out(a, c), f.out(b, c), f.out(b, e), f.out(a, e)]) for a, b, c, e in zones]
+
+
+class Builder:
+    def __init__(self, area, manner, seed, names):
+        self.names, self.m, self.rnd, self.area = names, MANNERS[manner], random.Random(seed), area
         self.roads, self.rows, self.trees, self.pools = load(area)
+        self.polys = [Polygon(r[2]).buffer(0) for r in self.rows]
         self.used = []  # what was given to whom: (x, z, kind, value)
-        self.blocks, self.gone, self.poles, self.wires = [], [], [], []
-        self.taken = set()
+        self.blocks, self.taken = [], set()
+        self.plots, self.fences = by_hand(), []  # what is closed off already, and the lines round it
+        self.electric = []  # the plots with an electric fence
+        self.segments = []  # every straight piece of these streets
+        for name in names:
+            for n, w, l in self.roads:
+                if n == name:
+                    pts = list(l.simplify(1.2).coords)
+                    for a, b in zip(pts, pts[1:]):  # from one crossing to the next
+                        line = LineString((a, b))
+                        cuts = [0, line.length]
+                        for m, _, q in self.roads:
+                            if m and m != name and q.distance(line) < 1:
+                                cross = line.buffer(1).intersection(q).centroid if q.crosses(line.buffer(1)) else None
+                                at = line.project(cross) if cross else 0
+                                if cross and all(abs(at - c) > 20 for c in cuts):
+                                    cuts.append(at)
+                        cuts.sort()
+                        at = lambda c: tuple(line.interpolate(c).coords[0])
+                        self.segments += [(name, w, at(c), at(e)) for c, e in zip(cuts, cuts[1:])]
+        lines = unary_union([LineString((a, b)) for _, _, a, b in self.segments])
+        near = [i for i, p in enumerate(self.polys) if p.geom_type == 'Polygon' and p.distance(lines) < 60]
+        self.tall = measure(f'{area}-{manner}-{len(near)}', {i: self.polys[i] for i in near})
+        tree = STRtree([LineString((a, b)) for _, _, a, b in self.segments])
+        self.home = {i: int(tree.nearest(self.polys[i].centroid)) for i in near}
+
+    def fixed(self, i):
+        """Not an ordinary home: it stays as it is."""
+        floors, _, _, name, _, kind = self.rows[i][:6]
+        return bool(name) or kind not in HOMES or floors > 2 or self.polys[i].area > 700
 
     def pick(self, kind, options, at, reach=62):
         """One of the options, but never what somebody near already has if there is another."""
@@ -193,67 +237,145 @@ class Street:
         return v
 
     def build(self):
-        line = next(l for n, _, l in self.roads if n == self.name)
-        polys = [Polygon(r[2]).buffer(0) for r in self.rows]
-        near = [i for i, p in enumerate(polys) if p.geom_type == 'Polygon' and not self.rows[i][3] and p.distance(line) < 60]
-        self.tall = measure(self.name, {i: polys[i] for i in near})
-        # outlines that the heights show nothing on: a shade net or a mistake, not a building
-        ghosts = [i for i in near if polys[i].area < SMALL and i in self.tall and self.tall[i][2] < 1.6]
-        for i in ghosts:
-            self.leave(i)
-        near = [i for i in near if i not in ghosts]
-        self.trees = [t for t in self.trees if line.distance(Point(t[0], t[1])) < 60]
-        self.pools = [p for p in self.pools if line.distance(p) < 60]
-        others = [(w, l) for n, w, l in self.roads if n != self.name and l.distance(line) < 80]
-        # a street that bends is one straight block after another
-        pts = list(line.simplify(1.2).coords)
-        print(self.name, [round(math.dist(a, b)) for a, b in zip(pts, pts[1:])])
-        home = {}
-        for i in near:
-            c = polys[i].centroid
-            home[i] = min(range(len(pts) - 1), key=lambda k: LineString(pts[k:k + 2]).distance(c))
-        for k, (a, b) in enumerate(zip(pts, pts[1:])):
-            L = math.dist(a, b)
+        first = self.names[0]
+        for n, (name, w, a, b) in enumerate(self.segments):
+            L, line = math.dist(a, b), LineString((a, b))
+            if L < 24:
+                continue
+            self.kerb, self.front = w / 2, w / 2 + self.m['verge']
+            near = [i for i in self.home if self.polys[i].distance(line) < 60]
+            hand = unary_union(self.plots)
+            for i in near:  # outlines that the heights show nothing on: a shade net or a mistake, not a building
+                if i not in self.taken and not self.fixed(i) and self.polys[i].area < SMALL and i in self.tall and self.tall[i][2] < 1.6 and self.home[i] == n:
+                    self.taken.add(i)
+                    self.ghosts = getattr(self, 'ghosts', []) + [i]
             U = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-            block = {'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': []}
+            block = {'id': len(self.blocks), 'street': name, 'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': [], 'gone': [], 'poles': []}
+            self.block = block
+            own = [k for k, g in enumerate(self.segments) if g[0] == name]
+            if name == first:  # the street that sets the style takes every house along it
+                mine = [i for i in near if min(own, key=lambda k: LineString(self.segments[k][2:]).distance(self.polys[i].centroid)) == n]
+            else:
+                mine = [i for i in near if self.home[i] == n]
+            mine = [i for i in mine if not self.fixed(i) and not hand.contains(self.polys[i].centroid)]
+            others = [(q, l) for m, q, l in self.roads if m != name and l.distance(line) < 80]
             for side in (-1, 1):
                 f = Frame(a, U, side)
-                self.side_of_block(block, f, L, {i: f.poly(self.rows[i][2]) for i in near if home[i] == k or polys[i].distance(LineString((a, b))) < 45}, [i for i in near if home[i] == k], others)
+                before = len(block['lines'])
+                self.side_of_block(block, f, L, {i: f.poly(self.rows[i][2]) for i in near if i not in getattr(self, 'ghosts', [])}, mine, others)
+                g = Frame(a, U, 1)
+                self.fences += [LineString([g.out(*p[:2]) for p in l]) for l in block['lines'][before:]]
+            if not block['zones']:
+                continue
+            for i in getattr(self, 'ghosts', []):
+                self.leave(i)
+            self.ghosts = []
             self.blocks.append(block)
-        self.put_poles(line)
-        return {'name': self.name, 'area': self.area, 'length': round(line.length), 'blocks': self.blocks, 'gone': self.gone, 'poles': self.poles, 'wires': self.wires}
+        self.mend()
+        self.electrify()
+        for name in self.names:
+            self.put_poles([b for b in self.blocks if b['street'] == name])
+        return self.blocks
+
+    def mend(self):
+        """Every wall that ends in mid-air goes on to the nearest wall or house, or shrinks back if none is near."""
+        solid = []
+        for b in self.blocks:
+            for h in b['houses']:
+                f = Frame(h['O'], h['U'], 1)
+                solid += [Polygon([f.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]) for w in h['wings'] if not w.get('post')]
+        hand = unary_union(by_hand())
+        solid += [p.buffer(-.15) for i, p in enumerate(self.polys) if i in self.home and i not in self.taken and not hand.contains(p.centroid)]
+        lines = [(b, l) for b in self.blocks for l in b['lines']]
+        world = lambda b, l: LineString([Frame(b['O'], b['U'], 1).out(*p[:2]) for p in l])
+        shapes = [world(b, l) for b, l in lines]
+        roads = unary_union([l.buffer(w / 2 + .4) for _, w, l in self.roads])
+        houses, left = STRtree(solid), 0
+        for n, (b, l) in enumerate(lines):
+            f = Frame(b['O'], b['U'], 1)
+            for end in (0, -1):
+                here = Point(f.out(*l[end][:2]))
+                if any(shapes[k].distance(here) < .2 for k in range(len(lines)) if k != n) or solid[houses.nearest(here)].distance(here) < .25:
+                    continue
+                ways = [nearest_points(o, here)[0] for o in [*(shapes[k] for k in range(len(lines)) if k != n and shapes[k].distance(here) < 16), solid[houses.nearest(here)]]]
+                ways = [w for w in sorted(ways, key=here.distance) if w.distance(here) < 16 and not LineString((here, w)).intersects(roads)]
+                if not ways:
+                    left += 1
+                    print('  no wall near', b['street'], b['id'], l[end][:2])
+                    continue
+                q = [round(v, 2) for v in f.to(ways[0].x, ways[0].y)]
+                style = next((p[2:] for p in (l if end == 0 else l[-2::-1]) if p[2] not in ('gate', 'open')), ['wall', {'h': 1.8}])
+                if end == 0:
+                    l.insert(0, [*q, *style])
+                else:
+                    l[-1] = [*l[-1][:2], *style]
+                    l.append(q)
+                shapes[n] = world(b, l)
+        print('walls that still end in mid-air:', left)
+
+    def electrify(self):
+        """Wires on every wall, fence and gate round a plot that has them, whichever neighbour the wall belongs to."""
+        around = unary_union([p.exterior.buffer(.9) for p in self.electric])
+        for b in self.blocks:
+            f = Frame(b['O'], b['U'], 1)
+            for l in b['lines']:
+                out = []
+                for p, q in zip(l, l[1:]):
+                    if p[2] in ('open', 'house'):
+                        out.append(p)
+                        continue
+                    n = max(1, round(math.dist(p[:2], q[:2])))
+                    at = lambda k: (p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)
+                    on = [around.contains(Point(f.out(*at(k + .5)))) for k in range(n)]
+                    if p[2] == 'gate' or n < 4:
+                        on = [sum(on) * 2 > n] * n
+                    else:  # a metre more or less at a corner is no change
+                        on = [sum(on[max(0, k - 1):k + 2]) * 2 > len(on[max(0, k - 1):k + 2]) for k in range(n)]
+                    top = p[3].get('top')
+                    for k in range(n):
+                        if k == 0 or on[k] != on[k - 1]:
+                            out.append([*(round(v, 2) for v in at(k)), p[2], {**p[3], 'zap': top or (.1 if p[2] == 'hedge' else 1)} if on[k] else p[3]])
+                l[:] = [*out, l[-1]]
 
     def leave(self, i):
         """The outline gives way to what this file draws."""
         c = Polygon(self.rows[i][2]).centroid
         self.taken.add(i)
-        self.gone.append([round(c.x, 1), round(c.y, 1)])
+        self.block['gone'].append([round(c.x, 1), round(c.y, 1)])
 
     def verge(self, f, low, high):
         """The trees along the street that the canopy map shows: [d, height, width]. Peaks of one crown count once."""
         out = []
         for x, z, _, h, w, *_ in sorted(self.trees, key=lambda t: -t[3]):
             d, q = f.to(x, z)
-            if low < d < high and KERB < q < self.m['front'] + 1 and all(abs(d - e[0]) > max(3.4, .42 * (w + e[2])) for e in out):
+            if low < d < high and self.kerb < q < self.front + 1 and all(abs(d - e[0]) > max(3.4, .42 * (w + e[2])) for e in out):
                 out.append([d, h, w])
         return out
 
     # ------------------------------------------------------------ one side of one block
     def side_of_block(self, block, f, L, shapes, mine, others):
-        r, F = self.rnd, self.m['front']
+        r, F = self.rnd, self.front
         shapes = {i: p for i, p in shapes.items() if p.geom_type == 'Polygon' and p.centroid.y > 0}
         roads = unary_union([LineString([f.to(*p) for p in l.coords]).buffer(w / 2 + 2.5, cap_style=2, join_style=2) for w, l in others])
+        closed = [f.poly(p.exterior.coords) for p in self.plots if p.distance(LineString((f.O, f.out(L, 0)))) < 60]
+        closed = unary_union(closed).buffer(.02)
+        fences = [transform(l, lambda c: [f.to(*p) for p in c]) for l in self.fences if l.distance(LineString((f.O, f.out(L, 0)))) < 60]
+        fences = unary_union(fences) if fences else LineString()
+        shut = roads.union(closed)
         def edge(q, way):  # how far the block reaches along the street at this depth
             d = L / 2
-            while -14 < d < L + 14 and not roads.contains(Point(d, q)):
+            while -14 < d < L + 14 and not shut.contains(Point(d, q)):
                 d += way * .1
             return round(d, 2) if -14 < d < L + 14 else None
+        if shut.contains(Point(L / 2, F)) or shut.contains(Point(L / 2, F + 2.6)):
+            return
         ends = [(edge(F, -1), edge(F + 2.6, -1)), (edge(F, 1), edge(F + 2.6, 1))]
-        if any(v is None for e in ends for v in e):
-            print('  no end to a block of', self.name, ends)
-            ends = [tuple(max(0, v) if v is not None else 0 for v in ends[0]), tuple(v if v is not None else L for v in ends[1])]
-        low, high = ends[0][0] , ends[1][0]
-        inside = lambda p: low - 3 < p.centroid.x < high + 3
+        ends = [tuple((0 if k == 0 else L) if v is None else v for v in e) for k, e in enumerate(ends)]
+        turns = [roads.buffer(.3).contains(Point(e[0], F)) for e in ends]  # a corner of the block, or the plot next door
+        low, high = ends[0][0], ends[1][0]
+        if high - low < 9:
+            return
+        inside = lambda p: low - 3 < p.centroid.x < high + 3 and not closed.contains(p.centroid)
         shapes = {i: p for i, p in shapes.items() if inside(p)}
         mine = [i for i in mine if i in shapes and i not in self.taken]
         # the homes that face the street: nothing bigger stands before them
@@ -292,13 +414,19 @@ class Street:
         verge = self.verge(f, low + .8, high - .8)
         self.stems = [t[0] for t in verge]
         for n, (g, (d0, d1)) in enumerate(zip(groups, plots)):
-            corner = (n == 0, n == len(groups) - 1)
+            corner = (n == 0 and turns[0], n == len(groups) - 1 and turns[1])
             extra = [i for i in mine if i not in g and i not in row and d0 < shapes[i].centroid.x < d1 and shapes[i].area < SMALL and shapes[i].bounds[1] < max(shapes[j].bounds[3] for j in g) + 5]
             deep = max(shapes[i].bounds[3] for i in g + extra)
             behind = [shapes[i].bounds[1] for i in shapes if i not in g + extra and shapes[i].bounds[2] > d0 and shapes[i].bounds[0] < d1 and shapes[i].bounds[1] > max(shapes[j].bounds[1] for j in g) + 3]
             back = deep + r.uniform(5, 9)
             if behind and min(behind) < back + 1:
                 back = max(deep + .8, (deep + min(behind)) / 2)
+            taken = closed.intersection(box(d0, F, d1, back))
+            if taken.area > 1 and taken.bounds[1] > deep - 1:
+                back = max(taken.bounds[1], F + 3)  # up to the neighbour's wall
+            road = roads.intersection(box(d0 + 1, F + 4, d1 - 1, back))
+            if road.area > 1:
+                back = max(road.bounds[1], F + 3)  # the next street comes first
             backs.append(round(min(back, 48), 2))
             made = self.plot(block, f, g, extra, shapes, d0, d1, backs[-1], ends, corner)
             solids += made['solid']
@@ -325,10 +453,11 @@ class Street:
                     start = None
         block['beds'] = beds
         block['balls'] = [k for k in block['balls'] if k[1] * f.side < 0 or not any(s.distance(Point(k[0], abs(k[1]))) < .8 for s in solids + rest)]
-        walls = unary_union([s.buffer(-.12) for s in solids] + [p.buffer(.05) for p in rest])
+        walls = unary_union([s.buffer(-.12) for s in solids] + [p.buffer(-.15) for p in rest])
         def run(points, style):  # a line that stops where a building closes it
-            for piece in getattr(LineString(points).difference(walls), 'geoms', [LineString(points).difference(walls)]):
-                if piece.length > .5:
+            line = LineString(points).difference(walls).difference(closed.buffer(-.1)).difference(roads.buffer(-.3))
+            for piece in getattr(line, 'geoms', [line]):
+                if piece.length > .5 and piece.difference(fences.buffer(.9)).length > .3 * piece.length:
                     c = [[round(x, 2), round(y * f.side, 2)] for x, y in piece.coords]
                     block['lines'].append([[*p, *style] for p in c[:-1]] + [c[-1]])
         for n, made in enumerate(fronts):
@@ -355,14 +484,22 @@ class Street:
             left = edge(backs[n], -1) if n == 0 else d0
             right = edge(backs[n], 1) if n == len(fronts) - 1 else d1
             left, right = (left if left is not None else d0), (right if right is not None else d1)
-            if n == 0:
+            if n == 0 and turns[0]:
                 run([(ends[0][1], F + 2.6), (left, backs[n])], [made['style'][0], {**made['style'][1], 'face': -f.side}])
-            if n == len(fronts) - 1:
+            # a row that does not end at a crossing gets a wall there like any other
+            if n == 0 and not turns[0]:
+                run([(d0, F), (left, backs[n])], sides)
+            if n == len(fronts) - 1 and not turns[1]:
+                run([(d1, F), (right, backs[n])], sides)
+            if n == len(fronts) - 1 and turns[1]:
                 run([(ends[1][1], F + 2.6), (right, backs[n])], [made['style'][0], {**made['style'][1], 'face': f.side}])
-            else:
-                run([(d1, F), (d1, max(backs[n], backs[n + 1]))], sides)
+            elif n < len(fronts) - 1:
+                run([(d1, F), (d1, max(backs[n], backs[n + 1]) + (1.2 if not closed.is_empty and closed.distance(Point(d1, max(backs[n], backs[n + 1]))) < 1.2 else 0))], sides)
             run([(left, backs[n]), (right, backs[n])], sides)
-        block['zones'].append(f.rect(low - 3, high + 3, KERB + .3, max(backs) + 1.5))
+            self.plots.append(Polygon([f.out(*p) for p in ((d0, F), (d1, F), (right, backs[n]), (left, backs[n]))]).buffer(0))
+            if r.random() < self.m['electric']:
+                self.electric.append(self.plots[-1])
+        block['zones'].append(f.rect(low - 3, high + 3, self.kerb + .3, max(backs) + 1.5))
         # the trees along the street stand where the canopy map has them, or at the edge of a drive that has to pass there
         shut = [(a, b) for m in fronts for a, b in m['gaps']]
         for d, h, w in verge:
@@ -396,7 +533,7 @@ class Street:
 
     # ------------------------------------------------------------ one plot
     def plot(self, block, f, main, extra, shapes, d0, d1, back, ends, corner):
-        r, F, m = self.rnd, self.m['front'], self.m
+        r, F, m = self.rnd, self.front, self.m
         at = f.out((d0 + d1) / 2, F + 8)
         house, solid, door = self.house(f, main, shapes, d0, d1, back)
         block['houses'].append(house)
@@ -418,7 +555,7 @@ class Street:
             shed = tall and tall[4] < .3 and tall[2] <= 3  # low and hard to see: a roof on posts
             if not garage and not shed and 14 < p.area < SMALL and c < F + 8 and b - a > 2.9 and a > solidfront[0] and b < solidfront[1] and not (box(a, 3, b, c - .2).intersects(body)):
                 if c < F + 1.1:
-                    c = max(KERB + 1.5, min(c, F))
+                    c = max(self.kerb + 1.5, min(c, F))
                 garage = self.garage(block, f, a, b, c, max(e, c + 4.8), paint, roof)
                 solid.append(box(a, c, b, max(e, c + 4.8)))
             else:
@@ -451,10 +588,10 @@ class Street:
             a, b, c = garage
             if c > F + 1.1:
                 gates.append([a + .1, b - .1, 'drive'])
-                block['paved'].append(f.rect(a, b, KERB + .1, c) + [drive])
+                block['paved'].append(f.rect(a, b, self.kerb + .1, c) + [drive])
             else:
                 gates.append([a, b, 'garage', c])
-                block['paved'].append(f.rect(a, b, KERB + .1, c) + [drive])
+                block['paved'].append(f.rect(a, b, self.kerb + .1, c) + [drive])
         else:
             # a new garage in the wall where there is room before the house, or a drive beside the house, or a yard in front
             left, right = hb[0] - solidfront[0], solidfront[1] - hb[2]
@@ -480,7 +617,7 @@ class Street:
                         deep = min(deep, s.bounds[1] - .3)
                 if deep > F + 4:
                     gates.append([a, a + w, 'drive'])
-                    block['paved'].append(f.rect(a, a + w, KERB + .1, deep) + [drive])
+                    block['paved'].append(f.rect(a, a + w, self.kerb + .1, deep) + [drive])
                     if r.random() < .5 and deep - hb[1] > 4.5:
                         block['houses'].append({'O': block['O'], 'U': block['U'], 'wings': [{'r': f.rect(a - .1, a + w + .1, deep - 5, deep), 'h': 2.5, 'post': 1, 'col': r.choice([0xe9e7e0, 0x8b8b85]), **({'slats': 1} if r.random() < .5 else {})}]})
             elif way == 'new':
@@ -492,14 +629,14 @@ class Street:
                 garage = self.garage(block, f, a, a + w, F, F + r.uniform(5.6, 6.2), paint, roof)
                 solid.append(box(a, F, a + w, F + 5.7))
                 gates.append([a, a + w, 'garage', F])
-                block['paved'].append(f.rect(a, a + w, KERB + .1, F) + [drive])
+                block['paved'].append(f.rect(a, a + w, self.kerb + .1, F) + [drive])
             elif way == 'yard':
                 w = r.uniform(3.4, 4.4)
                 places = [solidfront[0] + .6, solidfront[1] - .6 - w]
                 a = min(places, key=lambda x: (stems(x, w), x != places[0 if atleft else 1]))
                 atleft = a == places[0]
                 gates.append([a, a + w, 'drive'])
-                block['paved'].append(f.rect(a, a + w, KERB + .1, F) + [drive])
+                block['paved'].append(f.rect(a, a + w, self.kerb + .1, F) + [drive])
                 block['paved'].append(f.rect(a, a + w + 2.4 if atleft else a + w, F, hb[1] - 1.1) + [drive] if atleft else f.rect(a - 2.4, a + w, F, hb[1] - 1.1) + [drive])
         # the way to the front door
         path = r.choice([0xc9c2b4, 0xa98f72, 0xb9b2a5, 0xa7a39a, 0x8d6f60])
@@ -512,10 +649,10 @@ class Street:
         if g is not None:
             gates.append([g - .5, g + .5, 'door'])
             if abs(g - want) < .3:
-                block['paved'].append(f.rect(g - .5, g + .5, KERB + .1, max(F + .5, door[1] - .9)) + [path])
+                block['paved'].append(f.rect(g - .5, g + .5, self.kerb + .1, max(F + .5, door[1] - .9)) + [path])
             else:
                 turn = max(F + 1.2, door[1] - 2)
-                block['paved'].append(f.rect(g - .5, g + .5, KERB + .1, turn) + [path])
+                block['paved'].append(f.rect(g - .5, g + .5, self.kerb + .1, turn) + [path])
                 block['paved'].append(f.rect(min(g, want) - .5, max(g, want) + .5, turn - 1, turn) + [path])
                 block['paved'].append(f.rect(want - .5, want + .5, turn, max(turn + .3, door[1] - .9)) + [path])
         # the boundary along the street
@@ -563,7 +700,7 @@ class Street:
         verge = self.pick('verge', m['verges'], at, 40)
         a, b = d0 + (3 if corner[0] else .3), d1 - (3 if corner[1] else .3)
         if verge == 'gravel':
-            block['gravel'].append(f.rect(a, b, KERB + .15, F - .15) + [r.choice([0xb8ab95, 0xa59c8c, 0xc2b8a4])])
+            block['gravel'].append(f.rect(a, b, self.kerb + .15, F - .15) + [r.choice([0xb8ab95, 0xa59c8c, 0xc2b8a4])])
         if verge in ('green', 'balls') and b - a > 2:
             block['beds'].append(f.rect(a, b, F - (1.3 if verge == 'green' else .8), F - .25) + [round(r.uniform(.45, .8), 2), r.choice([0, 1, 2, 3])])
         if verge == 'balls':
@@ -614,7 +751,7 @@ class Street:
 
     # ------------------------------------------------------------ one house
     def house(self, f, ids, shapes, d0, d1, back):
-        r, m, F = self.rnd, self.m, self.m['front']
+        r, m, F = self.rnd, self.m, self.front
         main = [shapes[i] for i in ids]
         tall = self.tall.get(max(ids, key=lambda i: shapes[i].area))
         # the raster reads the ridge of a house of one storey at 5 to 7 m and of two storeys at 8 or more
@@ -737,53 +874,78 @@ class Street:
         return {**turn, 'wings': out, **({'stacks': stacks} if stacks else {})}, [unary_union(solid)], door
 
     # ------------------------------------------------------------ poles and wires
-    def put_poles(self, line):
+    def put_poles(self, blocks):
         """Poles down one side of the street, where no gate is, and a wire from them to the houses."""
         r, spots, side = self.rnd, [], self.rnd.choice([-1, 1])
-        for b in self.blocks:
+        for b in blocks:
             f = Frame(b['O'], b['U'], side)
-            shut = [(q[0], q[1]) for q in b['paved'] if (q[2] + q[3]) * side > 0 and min(abs(q[2]), abs(q[3])) < 4]
+            kerb = min(abs(v) for z in b['zones'] for v in z[2:]) - .3
+            shut = [(q[0], q[1]) for q in b['paved'] if (q[2] + q[3]) * side > 0 and min(abs(q[2]), abs(q[3])) < kerb + .5]
             zone = next((z for z in b['zones'] if (z[2] + z[3]) * side > 0), None)
             if not zone:
                 continue
             d = zone[0] + 5
             while d < zone[1] - 4:
                 if all(d < a - .7 or d > c + .7 for a, c in shut) and all(abs(t[0] - d) > 2.2 or t[1] * side < 0 for t in b['trees']):
-                    spots.append((f.out(d, KERB + .55), f))
+                    spots.append((f.out(d, kerb + .55), f, b))
                     d += r.uniform(26, 36)
                 else:
                     d += .6
-        for n, ((x, z), f) in enumerate(spots):
-            face = math.atan2(-f.U[1] * -f.side, f.U[0] * -f.side)
-            self.poles.append([round(x, 2), round(z, 2), round(r.uniform(7.6, 8.4), 1), int(r.random() < .35), int(n % 2 == 0), round(face, 3)])
-            if n:
-                self.wires.append([n - 1, n])
+        made = [[round(x, 2), round(z, 2), round(r.uniform(7.6, 8.4), 1), int(r.random() < .35), int(n % 2 == 0), round(math.atan2(-f.U[1] * -f.side, f.U[0] * -f.side), 3), []] for n, ((x, z), f, b) in enumerate(spots)]
+        for n, (pole, (_, f, b)) in enumerate(zip(made, spots)):
+            b['poles'].append(pole)
+            if n and math.dist(pole[:2], made[n - 1][:2]) < 75:
+                pole[6].append(made[n - 1][:3])
             homes = []
-            for b in self.blocks:
-                for h in b['houses']:
+            for c in blocks:
+                for h in c['houses']:
                     w = h['wings'][0]
-                    if 'front' not in json.dumps(h):
+                    if 'front' not in json.dumps(h) or math.dist(h['O'], pole[:2]) > 60:
                         continue
-                    k = Frame(h['O'], h['U'], 1)
-                    e = w['r']
-                    corners = [k.out(p, q) for p in e[:2] for q in e[2:]]
-                    near = min(corners, key=lambda c: math.dist(c, (x, z)))
-                    homes.append((math.dist(near, (x, z)), near, w['h']))
-            for dist, (a, c), h in sorted(homes)[:r.choice([1, 2, 2, 3])]:
+                    k, e = Frame(h['O'], h['U'], 1), w['r']
+                    near = min((k.out(p, q) for p in e[:2] for q in e[2:]), key=lambda c: math.dist(c, pole[:2]))
+                    homes.append((math.dist(near, pole[:2]), near, w['h']))
+            for dist, (x, z), h in sorted(homes)[:r.choice([1, 2, 2, 3])]:
                 if dist < 32:
-                    self.wires.append([n, [round(a, 1), round(c, 1), round(h - .1, 1)]])
+                    pole[6].append([round(x, 1), round(z, 1), round(h - .1, 1), 0])
+
+
+def store(area, blocks):
+    """Puts every block into the tables of the map squares it reaches, in place of what an earlier run put there."""
+    where = collections.defaultdict(list)
+    for b in blocks:
+        f = Frame(b['O'], b['U'], 1)
+        ps = [f.out(d, o) for z in b['zones'] for d in z[:2] for o in z[2:]]
+        ps += [f.out(d, o) for d in (0, b['length']) for o in (-7, 7)]
+        lo, hi = [min(p[k] for p in ps) // 500 for k in (0, 1)], [max(p[k] for p in ps) // 500 for k in (0, 1)]
+        for i in range(int(lo[0]), int(hi[0]) + 1):
+            for j in range(int(lo[1]), int(hi[1]) + 1):
+                where[i, j].append(b)
+    for path in glob.glob(f'{CITY}/{area}/*.js'):
+        t = open(path).read()
+        end = t.rindex('}')
+        cut = t.find(',"homes":[')
+        new = t[:cut if cut > 0 else end]
+        mine = where.get(tuple(map(int, os.path.basename(path)[:-3].split('_'))))
+        if mine:
+            new += ',"homes":' + json.dumps(mine, separators=(',', ':'))
+        new += t[end:]
+        if new != t:
+            open(path, 'w').write(new)
 
 
 def main():
-    out = []
-    for street in STREETS:
-        t = Street(*street).build()
-        out.append(t)
-        print(' homes', sum('front"' in json.dumps(h) for b in t['blocks'] for h in b['houses']), 'buildings replaced', len(t['gone']), 'lines', sum(len(b['lines']) for b in t['blocks']), 'trees', sum(len(b['trees']) for b in t['blocks']), 'poles', len(t['poles']))
+    listed = []
+    for area, manner, seed, names in STREETS:
+        blocks = Builder(area, manner, seed, names).build()
+        store(area, blocks)
+        for name in names:
+            mine = [b for b in blocks if b['street'] == name]
+            print(f'{name}: {len(mine)} blocks,', sum('front"' in json.dumps(h) for b in mine for h in b['houses']), 'homes,', sum(len(b['gone']) for b in mine), 'buildings replaced,', sum(len(b['trees']) for b in mine), 'trees,', sum(len(b['poles']) for b in mine), 'poles')
+            listed += [[area, name, b['id'], *b['O'], *b['U'], b['length']] for b in mine]
     with open(f'{CITY}/homes-data.js', 'w') as f:
-        f.write('// Made by tools/homes.py. Streets whose homes are made up by rule: see there and city/homes.js.\nCITY.homes=[\n' + ',\n'.join(
-            '{' + ',\n '.join(f'"{k}":' + ('[\n  ' + ',\n  '.join(json.dumps(b, separators=(',', ':')) for b in v) + ']' if k == 'blocks' else json.dumps(v, separators=(',', ':'))) for k, v in t.items()) + '}' for t in out) + ']\n')
-    print(os.path.getsize(f'{CITY}/homes-data.js') // 1024, 'KB')
+        f.write('// Made by tools/homes.py: the blocks whose homes it made, which arrive with the squares of the map. See city/homes.js.\n'
+                '// part of the map, street, number, one end, direction, length\nCITY.homes=[\n' + ',\n'.join(json.dumps(b, separators=(',', ':')) for b in listed) + ']\n')
 
 
 main()
