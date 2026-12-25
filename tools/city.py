@@ -10,6 +10,7 @@ areas that have been built, so run it after any of them changes. To add an area,
 Sources, all readable without a key:
   Overture Maps (OpenStreetMap contributors, ODbL)       streets, buildings, parks, trees, crossings
   Google Open Buildings 2.5D Temporal 2023 (CC BY 4.0)   height of buildings without a recorded one
+  Meta and WRI canopy height, version 2 (CC BY 4.0)      every tree that is not on the map, with its height and width
   Copernicus GLO-30 elevation model (free to use)        ground, less the height of the buildings
 
 World axes are metres east and south of 18.385 E, 33.916 S. Nothing is invented: a plot without a mapped
@@ -21,7 +22,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import green_point as gp, waterfront
+import flyovers as flyover, green_point as gp, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -39,8 +40,8 @@ AREAS = {
     'bowl': [(2672, -812), (2790, -700), (2905, -500), (2925, -524), (3030, -520), (3150, -497), (3240, -458), (3292, -370), (3360, -228),
              (3430, -112), (3480, -130), (3600, -240), (3750, -256), (3860, -236), (4010, -130), (4140, -32), (4310, 84), (4650, 312), (4722, 420),
              (4690, 580), (4490, 740), (4440, 870), (4452, 1090), (4470, 1180), (4540, 1330), (4720, 1570), (4900, 1720), (5050, 1800), (5085, 1935),
-             (5010, 2200), (4950, 2470), (4620, 2375), (4560, 2450), (4420, 2490), (4350, 2800), (4100, 2960), (3900, 2940), (3620, 3190), (3380, 3510),
-             (3230, 3470), (3100, 3240), (2980, 3500), (2560, 3450), (2350, 3230), (2060, 3210), (1900, 3090), (1560, 3070), (1350, 2910), (1060, 2870),
+             (5010, 2200), (4950, 2470), (4620, 2375), (4560, 2450), (4460, 2480), (4440, 2560), (4350, 2800), (4100, 2960), (3900, 2940), (3620, 3190), (3380, 3510),
+             (3230, 3470), (3100, 3240), (2980, 3500), (2560, 3450), (2400, 3400), (2180, 3310), (2020, 3240), (1900, 3090), (1560, 3070), (1350, 2910), (1060, 2870),
              (960, 2960), (850, 2965), (815, 2870), (950, 2770), (1030, 2550), (1180, 2470), (1190, 2330), (1370, 2250), (1590, 2070), (1400, 2160),
              (1220, 2000), (1240, 1600), (1440, 1240), (1740, 1000), (1760, 750), (1890, 890), (2100, 960), (2320, 900), (2270, 620), (2260, 300),
              (2340, -60), (2560, -30), (2700, -20), (2740, -60), (2650, -200), (2560, -262), (2640, -345), (2720, -400), (2850, -440), (2905, -500), (2790, -700)],
@@ -150,11 +151,16 @@ def streets(rows, zone, walls, name):
         elif c in ('service', 'track'): walks[n, 4].append(x['w'])
         elif c in ('pedestrian', 'cycleway'): walks[n, 5 if c == 'pedestrian' else 2].append(x['w'])
         elif c in ('footway', 'path', 'steps'): walks[n, 2].append(x['w'])
-    # a bridge that no street passes under is just part of the street
+    # a bridge that no street passes under is just part of the street,
     under = STRtree([k['g'] for k in kept])
-    for d in decks[:]:
-        if not any(d['g'].crosses(kept[i]['g']) and kept[i]['g'].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g'])):
-            kept.append(d); decks.remove(d)
+    over = [d for d in decks if any(d['g'].crosses(kept[i]['g']) and kept[i]['g'].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g']))]
+    rest = [d for d in decks if d not in over]
+    while True:  # nor is one that such a bridge runs on into
+        tips = [Point(d['g'].coords[k]) for d in over for k in (0, -1)]
+        more = [d for d in rest if any(Point(d['g'].coords[k]).distance(t) < 1 for k in (0, -1) for t in tips)]
+        if not more: break
+        over += more; rest = [d for d in rest if d not in more]
+    kept, decks = kept + rest, over
     # width by class, never wider than the gap between the buildings along the street
     tree, room = STRtree(walls), collections.defaultdict(list)
     for k in kept:
@@ -211,6 +217,34 @@ def limits(R, ring, touching, sand, sea):
     return max(polys(g.buffer(-3).buffer(3)), key=lambda p: p.area).simplify(1.5)
 
 
+# ------------------------------------------------------------------ trees and leafy streets
+EDGE_LINES = {('bowl', 'Rugby Road'): -1}  # streets with a yellow line along one edge, seen in street pictures
+
+
+def crowns(near):
+    """Every tree the canopy map shows in an area, x, z, height and width, and a function giving the share of tree cover along a line."""
+    from rasterio.features import geometry_mask
+    from rasterio.windows import Window, transform as moved
+    canopy.BBOX, canopy.CACHE = gp.BBOX, CACHE
+    a, t = canopy.canopy()
+    cell = lambda x, z: (((18.385 + x / 92400) * math.pi / 180 * 6378137 - t.c) / t.a, (math.log(math.tan(math.pi / 4 + math.radians(-33.916 - z / 110920) / 2)) * 6378137 - t.f) / t.e)
+    b = near.bounds; (c0, r0), (c1, r1_) = cell(b[0], b[1]), cell(b[2], b[3])
+    c0, r0, c1, r1_ = max(0, int(c0)), max(0, int(r0)), min(a.shape[1], int(c1) + 2), min(a.shape[0], int(r1_) + 2)
+    part, T_ = a[r0:r1_, c0:c1], moved(Window(c0, r0, c1 - c0, r1_ - r0), t)
+    inside = shapely.transform(near, lambda q: np.array([(t.c + c * t.a, t.f + r * t.e) for c, r in (cell(x, z) for x, z in q)]))
+    seen = canopy.crowns(np.where(geometry_mask([inside], part.shape, T_, invert=True), part, 0), T_)
+
+    def share(line, w):
+        got = []
+        for d in np.arange(2, line.length, 5):
+            p, q = line.interpolate(d), line.interpolate(min(line.length, d + 1)); l = p.distance(q) or 1; u, v = (q.x - p.x) / l, (q.y - p.y) / l
+            for o in (3, 6, 9, 13):
+                for e in (1, -1):
+                    c, r = cell(p.x + e * (w / 2 + o) * v, p.y - e * (w / 2 + o) * u); got.append(0 <= int(r) < a.shape[0] and 0 <= int(c) < a.shape[1] and a[int(r), int(c)] >= 3)
+        return sum(got) / max(1, len(got))
+    return seen, share
+
+
 # ------------------------------------------------------------------ one square
 W = {}
 
@@ -228,7 +262,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
+    order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         k = 4 if k == 14 else k
@@ -302,15 +336,19 @@ def build(name):
     hard = [x['w'].buffer(0) for x in pitch if re.search('tennis|basket|skate|padel|netball', sport(x))]
     turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))]
     pools = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] == 'swimming_pool'] + [x['w'].buffer(2.2, quad_segs=2) for x in rows['water'] if x['w'].geom_type == 'Point' and x['class'] == 'swimming_pool']
-    ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name']]
+    ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name'] and x['tags'].get('covered') != 'yes']  # lawns lie over the covered ones
     cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5)] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
     cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
-    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
-    for k in ('road', 'kerb'): W[k + '_t'] = STRtree(W[k])
+    seen, share = crowns(limit.buffer(20))
+    leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
+    say('trees seen', len(seen), 'leafy streets', sum(leafy))
+    kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
+    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q], verge=[k for k, q in zip(kerbs, leafy) if q], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    for k in ('road', 'kerb', 'verge'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
     with multiprocessing.get_context('fork').Pool(4) as pool: tiles = {(t[0], t[1]): t[2] for t in pool.imap_unordered(square, todo) if t}
@@ -376,7 +414,9 @@ def build(name):
                         for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 3, .11, 0)
                 elif not way:
                     if w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
-                    elif w < 10 and k % 9 == 0: add('marks', x, z, round(r, 3), 3, .11, 0)
+                    elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
+            if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
+                e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
                 for e in (side, -side):
@@ -391,18 +431,19 @@ def build(name):
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
         if name not in REST and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
-            off = w / 2 + pave(w) + .9
+            off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
                 for e in (-1, 1):
                     x, z = q.x + e * off * co, q.y - e * off * s
                     if min(road_gap(x + m * s, z + m * co) for m in (0, 1.2, -1.2)) < pave(w) + .5 or not clear(x, z, 1.2): continue
-                    back = ht.query(LineString([(x, z), (x + e * 12 * co, z - e * 12 * s)]), predicate='intersects')
+                    back = ht.query(LineString([(x, z), (x + e * back_ * co, z - e * back_ * s)]), predicate='intersects')
                     back = [h for h in back if B[h][1] >= 40]
+                    if not back and leafy[i]: back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
                     if not back: continue
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
-                    if rnd(math.floor(t / 7.2) + u * 50, e) < .17: continue
-                    add('walls', x, z, round(r, 3), e, round(u, 3))
+                    if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
+                    add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
     for x in rows['infrastructure']:
         if x['w'].geom_type != 'Point' or not scene.contains(x['w']): continue
         p = x['w']
@@ -425,13 +466,24 @@ def build(name):
     for x in rows['land']:
         if x['class'] == 'tree_row':
             for l in lines(x['w']): trees += [(l.interpolate(d), x['tags']) for d in np.arange(0, l.length + .1, 8)]
-        elif x['class'] in ('wood', 'forest') and poly(x):
-            for g in polys(x['w'].buffer(-2).intersection(scene)):
+        elif x['class'] in ('wood', 'forest') and poly(x):  # further out than the canopy map is used
+            for g in polys(x['w'].buffer(-2).intersection(scene).difference(limit.buffer(20))):
                 a, b, c, d = g.bounds
                 trees += [(Point(u + 7 * rnd(u, v), v + 7 * rnd(v, u)), {}) for u in np.arange(a, c, 9) for v in np.arange(b, d, 9) if g.contains(Point(u + 7 * rnd(u, v), v + 7 * rnd(v, u)))]
+    tops, stood = STRtree([Point(q[:2]) for q in seen]), []
+    def plant(x, z, palm, size):
+        stood.append(Point(x, z)); add('trees', x, z, palm, *([r1(size[2]), r1(size[3])] if size else []))
     for p, tags in trees:
         if scene.contains(p) and road_gap(p.x, p.y) > .4 and clear(p.x, p.y, 1):
-            add('trees', p.x, p.y, int(bool(re.search('palm|phoenix|washingtonia|arecaceae', json.dumps(tags), re.I))))
+            near = tops.query_nearest(p, max_distance=3, all_matches=False); palm = int(bool(re.search('palm|phoenix|washingtonia|arecaceae', json.dumps(tags), re.I)))
+            plant(p.x, p.y, palm, seen[near[0]] if len(near) and not palm else None)
+    known = STRtree(stood); courts = STRtree(hard + pools + ponds + turf)
+    free = lambda x, z: scene.contains(Point(x, z)) and road_gap(x, z) > .5 and clear(x, z, .5) and not len(courts.query(Point(x, z).buffer(.3), predicate='intersects'))
+    for q in seen:  # crowns hang over roofs and roads, trunks do not: step aside a little or leave it out
+        x, z, h, w = q
+        if len(known.query(Point(x, z), predicate='dwithin', distance=1.5 + w * .45)): continue
+        spot = (x, z) if free(x, z) else next(((x + d * math.cos(k), z + d * math.sin(k)) for d in (1.5, 3) for k in np.arange(0, 6.2, .785) if free(x + d * math.cos(k), z + d * math.sin(k))), None)
+        if spot: plant(*spot, 3 if road_gap(*spot) > 24 or w < 4 else 2 if h > 17 else 0, q)  # 3: seen from further off, drawn plainly
     say('things', {k: sum(len(t[k]) for t in put.values()) for k in ('lamps', 'cars', 'marks', 'signs', 'walls', 'trees', 'signals', 'things')})
 
     # files -----------------------------------------------------------------
@@ -539,6 +591,35 @@ def cut_older(html, scene):
     return html
 
 
+def flyovers(areas, older, H):
+    """The raised roads of every area with their heights, and the freeway stubs that were never finished."""
+    levels, stubs, names = [], [], []
+    for x in gp.fetch('transportation', 'segment'):
+        if x['subtype'] == 'road' and x['g']['type'] == 'LineString':
+            if (x.get('names') or {}).get('primary'): names.append((world(shape(x['g'])), x['names']['primary']))
+            for v in x.get('level_rules') or []: levels.append((substring(world(shape(x['g'])), *(v['between'] or [0, 1]), normalized=True), v['value']))
+    for x in gp.fetch('base', 'infrastructure'):
+        t = dict(x.get('source_tags') or [])
+        if x['class'] == 'bridge' and t.get('abandoned:highway'): stubs.append(world(shape(x['g'])))
+    zone = shapely.union_all([Polygon(p).buffer(0) for a in areas for p in a['scene']]).buffer(5)
+    tree = STRtree([g for g, _ in levels])
+
+    def level(x, z):
+        near = [levels[i][1] for i in tree.query(Point(x, z).buffer(1), predicate='intersects')]
+        return max(near) if near else 2 if any(s.distance(Point(x, z)) < 1 for s in stubs) else 0
+
+    def ground(x, z):
+        i, j = min(max((x - HX) / HC, 0), HW - 1.001), min(max((z - HZ) / HC, 0), HN - 1.001); a, b = int(i), int(j); f, g = i - a, j - b
+        return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
+    out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level)
+    index = STRtree([g for g, _ in names])
+    for row in out:  # its name, where the map has one at its middle
+        x, z = row[1][len(row[1]) // 2][:2]; i = index.query_nearest(Point(x, z), max_distance=2, all_matches=False)
+        row.append('Unfinished flyover' if 2 in row[2][:2] else names[i[0]][1] if len(i) else '')
+    print('flyovers', len(out), round(sum(LineString([q[:2] for q in p]).length for _, p, *_ in out) / 1000, 1), 'km, highest', max(q[3] for _, p, *_ in out for q in p), 'm above the ground')
+    return out
+
+
 def join():
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -574,11 +655,13 @@ def join():
     h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 
+    raised = flyovers(areas, table(html, 'GP')['R'], H)
+
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
     # with the open slopes of Signal Hill and Lion's Head, from Sea Point's own edge to the far side given in index.html
     hills = json.loads(re.search(r'^const HILLS=(.*)$', html, re.M).group(1))
     slopes = Polygon([(-185, 604), (565, 604), (592, 330), (665, 180), (800, -30), (1010, -335), (1140, -512), *[q for q in gp.INLAND[::-1] if q[0] < 2061], *hills]).buffer(0)
-    whole = closed(shapely.union_all([green, *limit.values(), slopes]), 14)
+    whole = closed(shapely.union_all([green, *limit.values(), slopes, *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in raised]]), 14)
     whole = Polygon(max(polys(whole), key=lambda p: p.area).exterior).simplify(.8)
     c = [list(q) for q in whole.exterior.coords[:-1]]; n = len(c)
     a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], SEAM[1]))
@@ -587,7 +670,7 @@ def join():
     # the waterline south of Sea Point, moved a little inland so that the sea meets the sloping ground
     coast = max(lines(sea.buffer(9).boundary.intersection(box(-1500, SEAM[1][1], -390, 5440).union(box(-1500, 1300, 900, 5440)))), key=lambda l: l.length).simplify(1.5)
     if coast.coords[0][1] > coast.coords[-1][1]: coast = coast.reverse()
-    open(f'{OUT}/land.js', 'w').write('CITY.land=' + json.dumps(dict(i0=i0, w=HW - i0, n=HN, h=b64(h16), s=b64(s8), edge=pts(edge), coast=pts(coast.coords)), separators=(',', ':')) + '\n')
+    open(f'{OUT}/land.js', 'w').write('CITY.land=' + json.dumps(dict(i0=i0, w=HW - i0, n=HN, h=b64(h16), s=b64(s8), edge=pts(edge), coast=pts(coast.coords), decks=raised), separators=(',', ':')) + '\n')
     print('edge', len(edge), 'corners', 'highest', H.max().round(), 'land.js', os.path.getsize(f'{OUT}/land.js') // 1000, 'kB')
 
     # Green Point gives up what the new squares draw
