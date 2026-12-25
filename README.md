@@ -22,6 +22,14 @@ On the map, drag to move and scroll or pinch to zoom. The game waits while it is
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
+## Directions
+
+Open the map (M), pick a landmark or any spot, or type a street into the search box, and press **Directions here**. The way there is drawn in blue on both maps, and a banner names the next turn. Miss a turn and it finds a new way. Stop with the cross on the banner, or from the map.
+
+Routes keep to one-way streets when driving. On foot they ignore them. Where no street goes all the way, such as Lion's Head, the banner points straight at the place for the last part. Streets closed at the edge of the map are left out.
+
+`city/gps.js` works the network out from the street tables when it is first needed, so new streets need no extra step. It joins streets wherever they meet or cross on the ground. Roundabouts are recognised by shape, so an exit count can be off where a driveway joins one.
+
 ## On foot
 
 Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
