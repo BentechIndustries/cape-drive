@@ -44,7 +44,6 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | C | Change camera | |
 | F or click | | Punch or kick |
 | Q | | Dodge |
-| R or right click | | Catch a punch |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -65,14 +64,14 @@ Routes keep to one-way streets when driving. On foot they ignore them. Where no 
 Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
 
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
+* **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
-* **Run along a wall:** sprint beside it, then jump. Space leaps off.
-* **Slide:** press Shift while in the air and hold it. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
+* **Slide:** press Shift while in the air and hold it. It throws you forward, about 40% further than a plain running jump, with one leg out in front that kicks whoever it meets. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
-* **Catch a punch:** R or right click as it comes throws them over.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -85,7 +84,7 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 `city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
-* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick or a caught punch counts as two, a wall run kick as three.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a wall run kick as three.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
