@@ -560,11 +560,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #board{position:fixed;inset:0;z-index:16;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:#071014e6;color:#fff9ea;font-family:Arial}#board p{margin:0;font:normal 17px Arial;color:#e5eff2}#board strong{font:italic 900 76px Arial;color:#5fd3a0}#board div{display:flex;gap:10px}
 #tally{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:4;display:none;gap:20px;background:#122027cc;border-radius:10px;padding:9px 18px;font:bold 15px Arial;color:#fff9ea;pointer-events:none;white-space:nowrap}#tally span{color:#b9ead2}
 #shout{position:absolute;left:0;right:0;top:24%;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:#fff9ea;text-shadow:0 2px 14px #000a}#shout b{display:block;font:italic 900 62px Arial}#shout i{font:normal 18px Arial}
-body.mission #tally{display:flex}body.mission #exitCar,body.mission #reset,body.mission #roadCall,body.mission #dial,body.mission #credit{display:none!important}#quitMission{display:none}body.mission #quitMission{display:block;width:auto;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
+body.mission #tally{display:flex}body.mission #exitCar,body.mission #reset,body.mission #roadCall,body.mission #dial,body.mission #credit{display:none!important}
 @media(max-width:700px){#shout b{font-size:40px}#tally{top:74px;font-size:13px}}</style>`)
 document.body.insertAdjacentHTML('beforeend',`<div id="tally" role="status"><b id="tallyRound"></b><span id="tallyLeft"></span><span id="tallyDown"></span></div><div id="shout" role="status"><b></b><i></i></div>
 <section id="missions" hidden><h2>Missions</h2><div class="missionCard"><em>SURVIVAL　 /　 SALT RIVER</em><b>6 Spencer Road</b><p>You are shut in an old clothing factory. Skollies climb over the walls to get at you, more of them each round. Fight them off with your hands and feet, use the stairs, the gallery and the roof, and see how many rounds you last.</p><p id="missionBest"></p><button class="go" id="goWarehouse">Start mission　→</button></div><button id="noMission">Back</button></section>
-<section id="board" hidden><h2>Knocked out</h2><strong id="boardRounds"></strong><p id="boardText"></p><p id="boardBest"></p><div><button class="go" id="again">Try again</button><button id="toStart">Start screen</button></div></section>`)
+<section id="board" hidden><h2>Knocked out</h2><strong id="boardRounds"></strong><p id="boardText"></p><p id="boardBest"></p><div><button class="go" id="again">Try again</button><button id="toStart">Main menu</button></div></section>`)
 const el=id=>document.getElementById(id),menu=el('missions'),board=el('board'),shouting=el('shout')
 let shoutTill=0
 const title=help.querySelector('h2'),plural=(n,w)=>n+' '+w+(n===1?'':'s')
@@ -616,8 +616,7 @@ function stop(){
  shine(false);lend(false);ownClock(false);onfoot.solids.use(null);onfoot.clearCheckpoint();arena.on=false;mall=wasWalking.mall;CITY.response=responding
  walk=wasWalking.walk;person.copy(wasWalking.person);yaw=wasWalking.yaw;pitch=wasWalking.pitch;onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;keys={};vx=vz=vy=0
  document.body.classList.remove('mission');title.textContent='Drive paused';board.hidden=true;shouting.style.opacity=0;currentStreet=''}
-function toTitle(){
- stop();silence();document.exitPointerLock?.();paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false}
+function toTitle(){stop();titleScreen()} // also Main menu in the pause menu
 let busy=false
 function choose(){
  if(busy)return;busy=true;menu.hidden=true;journey.textContent='6 Spencer Road';journey.classList.add('on')
@@ -652,7 +651,6 @@ el('pickMission').onclick=()=>{let b=best();el('missionBest').textContent=b.roun
 el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
 el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();renderer.domElement.requestPointerLock?.()?.catch(()=>{})};el('toStart').onclick=toTitle
-resume.insertAdjacentHTML('afterend','<button id="quitMission">Leave mission</button>');el('quitMission').onclick=toTitle
 // for tools and tests
 CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()
