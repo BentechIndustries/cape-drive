@@ -842,6 +842,10 @@ R.forEach(([name,w,p],id)=>{
  let busy=(x,z,r)=>{for(let s of roadCells.at(x,z)){if(s.id===id)continue
   if(Math.abs(sin(s.r-r))<.35)continue
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);if(hypot(x-s.X-t*dx,z-s.Z-t*dz)<s.w/2+1)return s}return null}
+ // side s faces the other half of a divided road, so it is the middle of the street and not a kerb to park at
+ let middle=(x,z,r,s)=>{for(let o of roadCells.at(x,z)){if(o.id===id||Math.abs(sin(o.r-r))>.35)continue
+  let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=o.X+t*dx-x,b=o.Z+t*dz-z,off=s*(a*cos(r)-b*sin(r))
+  if(off>2&&off<(w+o.w)/2+3&&Math.abs(a*sin(r)+b*cos(r))<2)return true}return false}
  let was=null,first=true,pts=[]
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){pts.push([X+t*sin(r),Z+t*cos(r),r])}})
  let state=pts.map(q=>busy(...q))
@@ -854,7 +858,7 @@ R.forEach(([name,w,p],id)=>{
   if(w===10){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)}
   else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
   if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
-  if(w===10&&i%6===0)for(let s of [-1,1]){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
+  if(w===10&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
  }})
 for(let a of approaches){
  let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
@@ -862,6 +866,31 @@ for(let a of approaches){
  let [x,z,r]=at(5),wide=a.w-1
  paintLine(x,z,r+PI/2,wide,.32,PAINT)
  if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.15)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.58,PAINT,.015)}}
+// Main Road and Somerset Road have a narrow paved island down the middle, with white dashes along its kerbs, as aerial
+// photos show. Where the two halves of the road lie more than a road's width apart, the ground table already leaves one.
+const islands=[]
+{
+ let laid=bucket(20),onto=(o,x,z)=>{let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1);return [o.X+t*dx-x,o.Z+t*dz-z]}
+ let lay=(n,w,p)=>{if(n!=='Main Road'&&n!=='Somerset Road')return
+  each(p,(x,z,l,r,X,Z)=>{let step=l/Math.max(1,Math.round(l/2));for(let t=step/2;t<l;t+=step){
+   let a=X+t*sin(r),b=Z+t*cos(r),best=null
+   for(let o of roadCells.at(a,b)){if(o.n!==n||Math.abs(sin(o.r-r))>.35)continue
+    let [dx,dz]=onto(o,a,b),d=hypot(dx,dz);if(d>6&&d<w+.1&&Math.abs(dx*sin(r)+dz*cos(r))<1&&!(best?.[2]<=d))best=[dx,dz,d]}
+   if(!best)continue
+   let x=a+best[0]/2,z=b+best[1]/2
+   if(laid.at(x,z).some(q=>hypot(q[0]-x,q[1]-z)<1.2))continue
+   if(roadCells.at(x,z).some(o=>o.w>=5&&Math.abs(sin(o.r-r))>.35&&hypot(...onto(o,x,z))<o.w/2+3))continue // open at junctions
+   let at=[x,z,r,Math.max(2.1,step+.15)];islands.push(at);laid.add(x-2,z-2,x+2,z+2,at)}})}
+ for(let [n,w,p] of R)lay(n,w,p)
+ CITY.streets((n,w,p)=>{if(n==='Somerset Road')lay(n,w,p)})}
+function island(x,z,r,long){
+ box(0x5e4c3e,x,.03,z,.72,.14,long,0,r)
+ for(let s of [-1,1])paintLine(x+s*.29*cos(r),z-s*.29*sin(r),r,1.15,.13,PAINT,.104)}
+for(let q of islands)if(!CITY.has(q[0],q[1]))island(...q)
+CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{ // the city squares bring theirs along when they load
+ if(area!=='bowl'||data.islands)return;data.islands=true
+ let mine=islands.filter(([x,z])=>x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500&&CITY.has(x,z)&&!(data.marks||[]).some(m=>(m[4]===.55||m[4]===.12)&&hypot(m[0]-x,m[1]-z)<3)) // not across a crossing
+ for(let k=0;k<mine.length;k+=12){let part=mine.slice(k,k+12);(data.local??=[]).push([part[0][0],part[0][1],30,()=>{for(let q of part)island(...q)}])}})
 // Sea Point parks and courts. Positions and sizes are recorded; colours and markings follow aerial photos.
 const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.45,2.5281,31.7,18.8,0],['basketball',705.96,-658.09,-0.5966,26.1,15.2,3.5],['netball',759.48,-554.46,-2.1667,30.4,15.3,1.5],['netball',769.33,-568.88,-2.1667,30.4,15.3,1.5],['yard',1197.73,-844.26,1.6785,35,13.1,0],['tennis',444.76,572.57,1.0443,38.5,19.2,0]]
 {
