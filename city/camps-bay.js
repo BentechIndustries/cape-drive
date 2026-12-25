@@ -34,6 +34,7 @@ const hex=c=>'#'+c.toString(16).padStart(6,'0')
 function units(from,to,list){
  let whole=list.reduce((s,u)=>s+u[0],0),run=0
  for(let [share,draw] of list){let P=t=>[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t],f=along(P(run/whole),P((run+share)/whole));run+=share;level(gnd(...f.at(0,-1.5)));draw(f,f.l)}}
+const back=f=>({...f,ux:-f.ux,uz:-f.uz,at:(a,b=0)=>f.at(-a,-b)}) // the same frame seen from behind: glass that people can walk round needs both faces
 const glass=(f,a,w,y0,y1,b=-.06,bay=1.4,bar=0x6f787b)=>{let [x,z]=f.at(a,b);strip('trim',x,z,w,f.uz,-f.ux,y0,y1,bar,19,[Math.max(2,Math.round(w/bay)),1,.05,.3])}
 const railing=(f,a,w,b,y,colour=0xdfe6e6)=>{let [x,z]=f.at(a,b);strip('rail',x,z,w,f.uz,-f.ux,y,y+1,colour,17)}
 const post=(f,a,b,y0,y1,colour,s=.14)=>box_('trim',f,a,b,y0,s,y1-y0,s,colour)
@@ -156,7 +157,7 @@ function fence(line,kind='stone',h=2){for(let i=1;i<line.length;i++){let f=along
 function gate(){ // the way in to the hotel: a white portico; murals on the wall north of it, and a restaurant under white sails south of it
  let f=along([-668.4,4013],[-676.8,4031.6]);f=grid(-672.3,4022.2,f.ux,f.uz);level(gnd(-672,4022));for(let s of [-1,1]){box_('trim',f,s*4.6,0,-.4,1,3.2,1,WHITE);stands(f,s*4.6,0,s*4.6,0,.5)}box_('trim',f,-5.75,.05,-.4,1.5,1.8,.3,WHITE);stands(f,-5,0,-6.5,0,.2);box_('trim',f,0,0,2.8,11.4,.35,2.6,WHITE);box_('trim',f,0,-.2,3.15,8,.12,2,WHITE)
  fence([[-624.8,4035.6],[-626.5,4028.5],[-655.5,4001.5],f.at(17,0),f.at(5,0)],'white',1.8);level(gnd(-672,4022));for(let [a,c] of [[14,0x6fa7b8],[9.6,0xc9a24e]])box_('trim',f,a,-.17,.35,3.6,1.2,.08,c)
- let g=grid(...f.at(-12.6,1),f.ux,f.uz);level(gnd(...g.at(0,0)));box_('trim',g,0,2.6,2.7,13,.2,5.4,TIMBER);for(let a of [-6.3,-2.1,2.1,6.3])for(let b of [.1,5])post(g,a,b,-.2,2.7,TIMBER,.2);glass(g,0,12.6,0,2.7,5.1);tables(g,12,1.6);tables(g,12,3.6);for(let a of [-4.3,0,4.3]){let [x,z]=g.at(a,2.4);turned('trim',x,z,[[3.1,2.9],[1.2,3.7],[.05,4.7]],4,0xf4f2ea,8,Math.atan2(g.uz,g.ux)+PI/4)};for(let a of [-4.4,4.4])box_('trim',g,a,-.3,-.2,4,1,.5,WHITE),stands(g,a-2,-.3,a+2,-.3,.25)
+ let g=grid(...f.at(-12.6,1),f.ux,f.uz);level(gnd(...g.at(0,0)));box_('trim',g,0,2.6,2.7,13,.2,5.4,TIMBER);for(let a of [-6.3,-2.1,2.1,6.3])for(let b of [.1,5])post(g,a,b,-.2,2.7,TIMBER,.2);glass(g,0,12.6,0,2.7,5.1);glass(back(g),0,12.6,0,2.7,-5.16);tables(g,12,1.6);tables(g,12,3.6);for(let a of [-4.3,0,4.3]){let [x,z]=g.at(a,2.4);turned('trim',x,z,[[3.1,2.9],[1.2,3.7],[.05,4.7]],4,0xf4f2ea,8,Math.atan2(g.uz,g.ux)+PI/4)};for(let a of [-4.4,4.4])box_('trim',g,a,-.3,-.2,4,1,.5,WHITE),stands(g,a-2,-.3,a+2,-.3,.25)
  fence([f.at(-19.5,0),f.at(-40,0),[-694.9,4072.6]],'white',2)
  for(let [a,l] of [[-30,20],[-46,13]]){level(gnd(...f.at(a,1)));box_('trim',f,a,1,-.4,l,2.9,.8,0x4a6538);let [x,z]=f.at(a,.05);strip('rail',x,z,l,f.uz,-f.ux,2,2.9,0xcfe0dd,14)}}
 function busStop(x,z){level(gnd(x,z));let f=grid(x,z,-.41,.912);for(let a of [-2,0,2])post(f,a,-.5,0,2.4,0xb23a34,.1);box_('trim',f,0,0,2.4,4.6,.12,1.6,0xb23a34);box_('trim',f,0,-.5,-.1,4,2.2,.05,0xd9dcd9);box_('trim',f,0,-.1,.45,3,.08,.4,WOOD);stands(f,-2,-.5,2,-.5)}
