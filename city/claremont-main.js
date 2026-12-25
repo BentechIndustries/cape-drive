@@ -52,7 +52,7 @@ function kit(e,m){
    for(let t of T.ShapeUtils.triangulateShape(q.map(v=>new T.Vector2(...v)),[]))for(let [o,v] of [[0,1],[-.24,-1]])face('trim',t.map(i=>V(q[i],o)),[nx*v,0,nz*v],seen(c).getHex(),type)},
   // cloth or tin that slopes away from the wall
   awning(s0,s1,y,fall,out,c,type=13){let r=run(s0,s1);if(!r)return;let [q,w]=r,V=(k,o,h)=>[x+k*tx+nx*o,y0+h,z+k*tz+nz*o],A=V(q-w/2,.03,y),B=V(q+w/2,.03,y),C=V(q+w/2,out,y-fall),D=V(q-w/2,out,y-fall),h=seen(c).getHex()
-   face('trim',[A,B,C,D],[nx*fall,out,nz*fall],h,type);face('trim',[A,B,C,D].map(v=>[v[0],v[1]-.03,v[2]]),[-nx*fall,-out,-nz*fall],h,type);for(let [u,v,o] of [[A,D,-1],[B,C,1]])face('trim',[u,v,[v[0],v[1]-.2,v[2]],[u[0],v[1]-.2,u[2]]],[tx*o,0,tz*o],h,type)},
+   face('trim',[A,B,C,D],[nx*fall,out,nz*fall],h,type);face('trim',[A,B,C,D].map(v=>[v[0],v[1]-.03,v[2]]),[-nx*fall,-out,-nz*fall],h,type);for(let [u,v,o] of [[A,D,-1],[B,C,1],[A,D,1],[B,C,-1]])face('trim',[u,v,[v[0],v[1]-.2,v[2]],[u[0],v[1]-.2,u[2]]],[tx*o,0,tz*o],h,type)},
   words(text,s,y,h,w,c,{upright=false,back,out=.14}={}){let q=a(s);if(!road||abs(q)>l/2-.4)return;if(back!==undefined)part(q,.02,y-h*.7,h*1.4,w+.5,out-.03,back);lettering(text,x+q*tx+nx*out,y0+y,z+q*tz+nz*out,w,h,nx,nz,c,upright)}}
  return k}
 // Letters on a wall, w wide and h high in all, across or one below the other
@@ -355,8 +355,8 @@ const CONNECT_TOP=()=>{let p=[[7294,7058],[7384,7046],[7393,7128],[7302,7139]];r
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
 const FENCES=[[655,703,17.4,.65,0x8d7a5e,'green'],[709,718,17.4,.65,0x8d7a5e,'green'],[449,509,-11.6,2.4,0x34373c],[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],
- [966,988,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1213,1229,-9.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1112,1149,-9.4,1,0xeceae4,'bars']]
-const HEDGES=[[902,918,-12.5,1],[930,952,-13,1.1],[679,702,18.8,1.9],[1184,1206,9.8,1.8],[1222,1300,10.5,2]] // s from, s to, d, height
+ [966,988,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1112,1149,-9.4,1,0xeceae4,'bars']]
+const HEDGES=[[902,918,-12.5,1],[930,952,-13,1.1],[679,702,18.8,1.9],[1184,1206,12.2,1.8],[1222,1300,11.2,2]] // s from, s to, d, height
 const BOLLARDS=[[321,337,-7.4,2.6,0x34373b],[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa],[437,447,7.2,2.6,0x55585c]] // s from, s to, d, metres apart, colour
 const PILLARS=[[1003,1041,17.8,6.3]] // white piers with little roofs, in the wall of the church
 // trees: s, d, height, width, kind (0 what grows round about, 1 fan palm, 2 bluegum, 6 slim, for the Norfolk pines)
@@ -372,7 +372,7 @@ const GARDEN=[[7349,7793],[7414,7812],[7451,7817],[7480,7809],[7502,7878],[7512,
 const LAWNS=[[7342,7911,23,23],[7384,7928,12,20],[7459,7861,15,12],[7409,7856,14,10],[7391,7997,11,9],[7323,7961,10,7]]
 const corners=([V,I])=>{let out=[];for(let i=0;i<I.length;i+=3)out.push([0,1,2].map(k=>[V[2*I[i+k]]/10,V[2*I[i+k]+1]/10]));return out} // the triangles of the ground, in metres
 function grove(data,mine){
- let hard=Object.entries(data.ground).flatMap(([k,g])=>k==7||k==8||!g?.[1]?[]:corners(g)),free=(x,z)=>[[0,0],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]].every(([u,v])=>!hard.some(p=>inside(x+u,z+v,p)))
+ let hard=Object.entries(data.ground).flatMap(([k,g])=>k==7||k==8||!g?.[1]?[]:corners(g)),free=(x,z)=>[[0,0],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]].every(([u,v])=>!hard.some(p=>(p[0][0]>x+u||p[1][0]>x+u||p[2][0]>x+u)&&(p[0][0]<x+u||p[1][0]<x+u||p[2][0]<x+u)&&inside(x+u,z+v,p)))
  let box=[7230,7520,7780,8020];hard=hard.filter(p=>p.some(([x,z])=>x>box[0]&&x<box[1]&&z>box[2]&&z<box[3]))
  for(let i=0;i<24;i++)for(let j=0;j<20;j++){let r=n=>{let v=sin(i*127.1+j*311.7+n*74.7)*43758.5;return v-Math.floor(v)},x=7236+i*12+r(1)*8,z=7786+j*12+r(2)*8
   if(!mine(x,z)||!inside(x,z,GARDEN)||LAWNS.some(([a,b,c,d])=>((x-a)/c)**2+((z-b)/d)**2<1)||along(x,z)[1]<30||!free(x,z)||data.B.some(b=>inside(x,z,b[2])))continue
@@ -445,8 +445,12 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  pave(data.ground)
  let mine=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
  dress(data.B,(x,z)=>area==='south'&&mine(x,z))
- let by=(x,z,draw,floors,paint)=>{let b=data.B.find(b=>!b.draw&&inside(x,z,b[2]));if(b){b.length=6;b[0]=floors;b.paint=paint;b.draw=draw}}
- by(7359.5,6872.5,mosque,2,0x565b66);by(7465,7790,church,2,0xf1f0ec);by(7383,7530,stSaviour,3,0xa98f68)
+ // what is built by hand gets the outline of its own walls, so that nobody can walk or drive through them
+ let by=(x,z,draw,floors,paint,f,plan)=>{let b=data.B.find(b=>!b.draw&&inside(x,z,b[2]));if(b){b.length=6;b[0]=floors;b.paint=paint;b.draw=draw
+  let turn=p=>p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0),q=plan.map(([a,c])=>f.at(a,c).map(v=>round(v*100)/100));if(turn(q)*turn(b[2])<0)q.reverse();b[2]=q;b[1]=round(size(q))}}
+ by(7359.5,6872.5,mosque,2,0x565b66,MOSQUE,[[-7.6,0],[7.6,0],[7.6,11.4],[-7.6,11.4]])
+ by(7465,7790,church,2,0xf1f0ec,CHURCH,[[-13.5,1.5],[-5.5,1.5],[-5.5,-.8],[-.5,-.8],[-.5,1.5],[4.2,1.5],[4.2,-2.6],[11.8,-2.6],[11.8,1.5],[12.5,1.5],[12.5,11],[-13.5,11]])
+ by(7383,7530,stSaviour,3,0xa98f68,SAVIOUR,[[-7.7,1],[-4.1,1],[-4.1,0],[4.1,0],[4.1,1],[7.7,1],[7.7,5.4],[10.5,5.4],[10.5,8.8],[7.7,8.8],[7.7,27.5],[4.1,27.5],[4.1,29],[3.4,29],[3.4,41],[-3.4,41],[-3.4,29],[-4.1,29],[-4.1,27.5],[-7.7,27.5]])
  let first=area==='claremont'||j===13 // of the two scenes that share a square, only one brings the small things
  if(first&&!(area==='claremont'&&j===13))for(let [x,z,r,fn] of PIECES)if(mine(x,z))(data.local??=[]).push([x,z,r,fn])
  let near=(x,z)=>{let [s,d]=along(x,z);return [s,d,abs(d)<(d>0&&s>650&&s<1060?28:24)&&s>1&&s<1330]}
