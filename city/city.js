@@ -413,8 +413,15 @@ CITY.solidSources=(x,z)=>{
  return out}
 
 // ---------------------------------------------------------------- maps and names
-const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850],['Walmer Estate',5100,2100],['Woodstock',5700,1550],['University Estate',5700,2350],['Salt River',6850,1550],['Observatory',7750,2350],['Mowbray',8150,3500],['Little Mowbray',8800,3650],['Rosebank',8150,4250],['Rondebosch',8150,5150],['University of Cape Town',7000,4620],['Newlands',6800,6450],['Claremont',7750,7250],['Queens Beach',-520,640],['Fresnaye',250,900],['Bantry Bay',-650,1350],['Clifton',-620,2250],['Glen Beach',-560,3400],['Camps Bay',-250,3900],['Bakoven',-950,5000]]
-CITY.district=(x,z)=>CITY.has(x,z)?SUBURBS.reduce((a,b)=>hypot(b[1]-x,b[2]-z)<hypot(a[1]-x,a[2]-z)?b:a)[0]:null
+// Which suburb a point is in, by the OpenStreetMap boundaries that tools/suburbs.py collects. Off the land, the nearest within 400 m.
+for(let row of CITY.suburbs)row[1]=row[1].map(p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {p,b:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
+CITY.district=(x,z)=>{
+ let best=400,name=null
+ for(let [n,list] of CITY.suburbs)for(let {p,b} of list)if(x>=b[0]&&z>=b[1]&&x<=b[2]&&z<=b[3]&&CITY.ring(x,z,p))return n
+ for(let [n,list] of CITY.suburbs)for(let {p,b} of list){
+  if(hypot(x-clamp(x,b[0],b[2]),z-clamp(z,b[1],b[3]))>=best)continue
+  p.forEach(([u,v],i)=>{let [e,f]=p.at(i-1),t=clamp(((x-e)*(u-e)+(z-f)*(v-f))/((u-e)**2+(v-f)**2||1),0,1),d=hypot(e+t*(u-e)-x,f+t*(v-f)-z);if(d<best){best=d;name=n}})}
+ return name}
 CITY.houses=()=>[...squares.values()].filter(s=>s.data).map(s=>{if(!s.paths){s.paths=new Path2D();for(let b of s.data.B){let p=area2(b[2])<0?[...b[2]].reverse():b[2];p.forEach((q,i)=>i?s.paths.lineTo(...q):s.paths.moveTo(...q));s.paths.closePath()}}return s.paths})
 const streetList=[...CITY.allStreets(),...CITY.land.decks.map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
 CITY.minimap=(m,x,z)=>{
