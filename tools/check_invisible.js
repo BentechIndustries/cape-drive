@@ -28,7 +28,7 @@ function prepare(){
  window.invisible=(x0,z0,x1,z1)=>{
   let spots=[],cells=new Map(),seen=new Set()
   for(let list of grid.values())for(let o of list){
-   if(seen.has(o)||o.car||quay.has([o.x,o.z,o.u,o.v].join())||spinners.some(q=>q.x===o.x&&q.z===o.z))continue;seen.add(o) // the merry-go-round moves
+   if(seen.has(o)||o.car||quay.has([o.x,o.z,o.u,o.v].join())||lawns.spinners.some(q=>q.x===o.x&&q.z===o.z))continue;seen.add(o) // the merry-go-round moves
    if(Math.max(o.x,o.u)<x0||Math.min(o.x,o.u)>x1||Math.max(o.z,o.v)<z0||Math.min(o.z,o.v)>z1)continue
    let l=hypot(o.u-o.x,o.v-o.z),n=Math.max(1,Math.round(l/STEP))
    for(let i=l?0:n;i<=n;i++){
