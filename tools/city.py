@@ -377,7 +377,7 @@ def streets(rows, zone, walls, name):
         if n == 'High Level Road': w = 8
         if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
-        if (name, n) in WIDTHS: w = WIDTHS[name, n]
+        if (name, n) in WIDTHS: v = WIDTHS[name, n]; w = whole(v, w) if isinstance(v, list) else v
         elif d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
@@ -400,6 +400,15 @@ def streets(rows, zone, walls, name):
                 if q.length > 2.5: P.append([n, w, pts(q.simplify(.12).coords)])
     D = [[7.5 if d['link'] else 10.5, pts(q.simplify(.3).coords)] for d in decks for q in lines(d['g'].intersection(zone)) if q.length > 4]
     return R, P, D
+
+
+def whole(stretches, w):
+    """The measured stretches of a street, with `w` for its width in the gaps between them and at both ends."""
+    z, out = -1e5, []
+    for u in sorted(stretches):
+        if u[0] > z: out.append((z, u[0], w))
+        out.append(u); z = u[1]
+    return [*out, (z, 1e5, w)]
 
 
 def shifted(l, stretches):
