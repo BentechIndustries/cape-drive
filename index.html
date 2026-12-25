@@ -3331,7 +3331,7 @@ const ride={h:0,y:0,vy:0,floor:0,nose:0,lean:0,air:0,top:0,q:new T.Quaternion(),
 function footing4(x,z,angle){
  let s=sin(angle),c=cos(angle),at=(side,long)=>footing(x+side*c+long*s,z-side*s+long*c),fl=at(-.7,-1.19),fr=at(.7,-1.19),bl=at(-.7,1.21),br=at(.7,1.21)
  return {y:(fl+fr+bl+br)/4,nose:Math.atan((fl+fr-bl-br)/4.8),lean:Math.atan((fr+br-fl-bl)/2.8)}}
-function setDown(){aloft=GROUNDED;let g=footing4(pos.x,pos.z,a);ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
+function setDown(up=GROUNDED){aloft=up;let g=footing4(pos.x,pos.z,a);aloft=GROUNDED;ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
 // rock too steep to climb, looking the way a body moves
 const tooSteep=(x,z,dx,dz,from,to)=>footing(x+dx*to,z+dz*to)-footing(x+dx*from,z+dz*from)>1.5*(to-from)
 const sameWay=(p,q)=>p*q>0
@@ -5051,18 +5051,18 @@ const resume9=(()=>{
   if(launching)return
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   if(!walk)foot=null
-  else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch]
+  else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a],foot,view,hour,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,view,hour,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length!==3)return
+  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
   // left is only set when the page was closed or reloaded in the normal way
   fails=p.left?0:(p.fails||0)+1
   if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
-  pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown()
+  pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3]) // the heights tell a flyover from the street below
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
-  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];walk=true}else view=p.view%3||0
+  if(p.foot){person.set(p.foot[0],0,p.foot[1]);onfoot.hero.y=p.foot[4]??GROUNDED;yaw=p.foot[2];pitch=p.foot[3];walk=true}else view=p.view%3||0
   hour=p.hour;muted=!!p.muted
   start9();note();window.focus()
   back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
