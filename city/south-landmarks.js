@@ -34,6 +34,12 @@ function stand({at,n,field,depth,tiers,roof,seat,roofCol,wall=CREAMWALL}){
     face(s,[P(aisle,d+D,y),P(b,d+D,y),P(b,d+D,y+H),P(aisle,d+D,y+H)],seat,front)}
    if(d0)face(s,[P(a,d0,y0-1.2),P(b,d0,y0-1.2),P(b,d1,y1-1.2),P(a,d1,y1-1.2)],0x8d8a82,[0,-1,0])}
   for(let k of [0,1])face(s,d0?[P(k,d0,y0-1.2),P(k,d1,y1-1.2),P(k,d1,y1),P(k,d0,y0)]:[P(k,d0,low),P(k,d1,low),P(k,d1,y1),P(k,d0,y0)],CONCRETE,end(k))}
+ // Close the ends below the upper tier. The lower bank only reaches
+ // part of the way to the rear wall.
+ let lower=tiers[0]
+ if(depth>lower[1])for(let k of [0,1]){
+  let d=lower[1],h=lower[3]
+  face(s,[P(k,d,low),P(k,depth,low),P(k,depth,h),P(k,d,h)],wall,end(k))}
  let last=tiers.at(-1),top=roof?roof[3]-.2:last[3]+1.1,back=Math.max(depth,last[1])
  for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,out=away((a+b)/2)
   face(s,[P(a,back,low),P(b,back,low),P(b,back,top),P(a,back,top)],wall,out)
@@ -149,7 +155,10 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   for(let b of all)if(mine(...middle(b[2])))data.B.push(b)
   local(7686,6325,8,()=>mast(7686,6325));local(7651,6418,8,()=>mast(7651,6418))}
  if(near(...MILL,30)){
-  let b=data.B.find(b=>b[3]==="Mostert's Mill");if(b)b.draw=mill
+  let b=data.B.find(b=>b[3]==="Mostert's Mill");if(b){
+   b.draw=mill
+   let base=Array.from({length:20},(_,i)=>[MILL[0]+4*cos(i*PI/10),MILL[1]+4*sin(i*PI/10)])
+   b.carWalls=base.map((q,i)=>[q,base[(i+1)%20]])}
   clear((x,z)=>Math.hypot(x-MILL[0],z-MILL[1])<13);local(...MILL,9,sails)}
  if(near(...TEMPLE(20,0),90)){
   let inside=(x,z)=>{let u=x-6836,v=z-4033,a=u*TX+v*TZ,b=v*TX-u*TZ;return a>-13&&a<50&&Math.abs(b)<17||Math.hypot(a-47,b)<23}

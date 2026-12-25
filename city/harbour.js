@@ -290,6 +290,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
 {
  let paint=[0xd9d6cc,0xb9bcbc,0xc9beab,0x9fb0b8,0xd4d2ca]
  for(let [h,p] of H.blocks){let sign=area2(p)>0?1:-1,k=hash(...p[0]),c=C3(paint[Math.floor(k*5)]).multiplyScalar(.85),[mx,mz]=p[0],s=bin('shell',mx,mz),y=PORT_Y
+  if(p.some(([x,z])=>inside(x,z,perimeter)))each([...p,p[0]],(_,__,l,r,x,z,u,v)=>solid(x,z,u,v))
   each([...p,p[0]],(x,z,l,r)=>{let nx=cos(r)*-sign,nz=-sin(r)*-sign;if(inside(x+nx*.1,z+nz*.1,p)){nx=-nx;nz=-nz}panel(s,x,z,y-1,y+h,l,nx,nz,c,[4,.4,1.2,2.2],[h>9?1:12,k,0,0],h>9?3.4:h+1,0,l,y)})
   let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]);for(let t of tri){let q=t.map(j=>p[j]);if((q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])<0)q.reverse();quad(s,q.map(([a,b])=>[a,y+h,b]),[0,1,0],C3(0x9a9c99),q.map(([a,b])=>[a,b]),NOWIN,[12,k,0,0])}}
  let tank=merged([['c',1,1,1,0,.5,0,0xeceeea],['c',1.01,1.01,.02,0,.97,0,0x9ba3a3]]);scatter(tank,painted(),H.tanks.map(([x,z,r])=>[x,PORT_Y,z,0,r,clamp(r*.9,6,15),r]),9)

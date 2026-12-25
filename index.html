@@ -165,6 +165,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
 <script src="city/landmarks.js"></script>
+<script src="city/tree-sites.js"></script>
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/places.js"></script>
@@ -220,7 +221,7 @@ if(e[0]<.3)continue
 c.save();c.translate(e[12],e[14])
 for(let j=0;j<10;j++){c.rotate(.63);c.fillStyle=['#336644','#45834c','#629c50'][j%3];c.beginPath();c.ellipse(1,0,1.35,.46,0,0,7);c.fill()}c.restore()}
 return layer}
-return {domElement:el,shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
+return {domElement:el,prepareSheet(){painted??=sheet()},shadowMap:{},setPixelRatio(){},setSize(w,h){el.width=w;el.height=h},render(){
 painted??=sheet()
 let k=Math.min(23,Math.max(9,el.height/42))*[1,.56,1.48][view]/(1+intro*2+Math.abs(v)*.013)
 let {x,z}=walk?person:pos
@@ -1218,6 +1219,8 @@ function raise(item){ // one building, from its row in the table
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
+  // A dip between two corners can expose the underside of a long wall.
+  for(let n=Math.ceil(l/5),i=1;i<n;i++)loG=Math.min(loG,gnd(X+(u-X)*i/n,Z+(v-Z)*i/n))
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
@@ -2117,21 +2120,41 @@ function coastTree(x,z,h,w){
  shape(domeLeaf,c,x,h*.68,z,w*1.05,h*.78,w*1.05,0,a)
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
 const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
-function broadleaf(x,z,h,w){
+// Cape Town street forms. Keep named palms, gums and coastal trees where
+// the references identify them. Elsewhere the species is an estimate.
+function streetTree(x,z,h,w){
  if(!fitsUnder(x,z,h,w*.45))return
- let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.55,h*1.15)
- shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
- let c=new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z))
- let big=h>8,main=big?.62:.9
- shape(canopy,c,x,h*(big?.82:.76),z,w*main,h*(big?.36:.6),w*main,0,k*20)
- for(let i=0,n=h<5.5?0:big?5:1;i<n;i++){let a=k*9+i*(big?1.257:2.2),q=big?.5+.12*hash(i,k):.5+.2*hash(i,k),r=big?.31:.3;shape(canopy,c,x+w*r*cos(a),h*(.6+.13*hash(k,i)),z+w*r*sin(a),w*q,h*.34,w*q,0,a*3)}}
+ if(z<0&&x<3000&&h<7)return coastTree(x,z,h,w)
+ broadleaf(x,z,h,w)}
+function broadleaf(x,z,h,w){
+ // London planes have a high open fork. Cape wild olives split lower with
+ // smaller, darker lobes and a wide crown.
+ let k=hash(z,x),angle=6.28*k,plane=h>9||h>6&&hash(x,z)>.52
+ let bark=plane?0xc6c2af:0x867465,t=clamp(.09+h*.029,.18,.72)
+ w=clamp(w,.48*h,(plane?1.03:1.27)*h)
+ let fork=h*(plane?.34:.23),fx=x+w*.04*cos(angle),fz=z+w*.04*sin(angle)
+ bough(gumTrunk,bark,x,-.22,z,fx,fork,fz,t)
+ furniture.push([x,z,x,z,t*.5,false])
+ let leaf=plane?canopy:domeLeaf,c=new T.Color().setHSL(plane?.22:.26,.13,.75+.16*hash(x,z))
+ for(let i=0;i<3;i++){
+  let a=angle+i*2.094+.26*hash(i,x),r=w*(.18+.1*hash(z,i))
+  let X=fx+r*cos(a),Z=fz+r*sin(a),Y=h*((plane?.62:.54)+.11*hash(i,z))
+  bough(gumTrunk,bark,fx,fork-t*.38,fz,X,Y,Z,t*(.46+.19*hash(x,i)))
+  shape(leaf,c,X,Y,Z,w*.62,h*(plane?.64:.55),w*.58,0,a)}
+ shape(leaf,c,fx,h*(plane?.82:.7),fz,w*.68,h*.48,w*.64,0,angle)}
 for(let [x,z,k,t] of yardPlants)shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 
 </script><script>CITY.loaded(49)
 const trunkCells=bucket(20)
-const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:broadleaf}
+// The photos are checked offline. Match physical positions, not array offsets,
+// so editing a square cannot transfer approval to an unrelated tree.
+function treeFilter(key){
+ let sites=new Set(CITY.treeSites[key])
+ return ([x,z])=>sites.has(Math.round(x*10)*131072+Math.round(z*10))}
+const coreSite=treeFilter('core')
+const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b:streetTree}
 for(let k in plant)for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10)
- if(!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+ if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z)){plant[k](x,z,h,w);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
 // street lamps
 const openSpot=(x,z,d=1)=>!houseAt(x,z)&&!lotAt(x,z)&&![0,1,2,3].some(i=>houseAt(x+d*cos(i*PI/2),z+d*sin(i*PI/2)))
 R.forEach(([n,w,p],id)=>{
@@ -3864,18 +3887,18 @@ function addSolid(ax,ay,az,bx,by,bz,cx,cy,cz,at=-1){
   let key=solidKey(i,j),c=q.cells.get(key);c?c.push(k):q.cells.set(key,[k])}}
 function solidSources(){
  let list=[]
- for(let [o] of cells.meshes){let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let [o] of cells.meshes){if(o.userData.structure)continue;let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  for(let o of standing)list.push([o,o.x,o.z,2.7])
  for(let [o] of sectors){let g=o.geometry;if(g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
- for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat||o.userData.stadium)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
+ for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat||o.userData.stadium||o.userData.structure)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  return list}
-// Hand-built structures added after the first frame use world-space vertices.
+// The harbour batches and separate landmark faces have world-space vertices.
 function registerStructure(o){
- solids.waiting??=solidSources()
  if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
- let {center,radius}=o.geometry.boundingSphere
  o.userData.structure=true
- solids.waiting.push([o,center.x,center.z,radius])
+ if(townSolids.waiting){
+  let {center,radius}=o.geometry.boundingSphere
+  townSolids.waiting.push([o,center.x,center.z,radius])}
  return o}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
