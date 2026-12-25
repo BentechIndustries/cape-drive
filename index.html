@@ -1293,7 +1293,9 @@ function raise(item){ // one building, from its row in the table
    let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2,free=Math.min(...[-1,0,1].map(s=>room(X+tx*s*(big?1.5:.75),Z+tz*s*(big?1.5:.75),nx,nz,2.8))),hood=Math.min(1.9,free)
    panel(trim,X+nx*.05,Z+nz*.05,y0+.02,y0+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
    if(big&&hood>.5)block(trim,X+nx*hood/2,Z+nz*hood/2,y0+2.72,.18,3.4,hood,nx,nz,accent,13)
-   let drop=y0-gnd(X+nx,Z+nz),n=Math.min(9,Math.ceil(drop/.18)),tread=Math.min(.28,(free-.2)/n);if(tread>.09)for(let i=0;i<n;i++)block(trim,X+nx*(.2+tread*(n-i)/2),Z+nz*(.2+tread*(n-i)/2),y0-drop-.3,(i+1)*drop/n+.3-.02,big?3:1.5,tread*(n-i),nx,nz,C3(0xbdb5a6),8)}
+   let drop=y0-gnd(X+nx,Z+nz),n=Math.min(9,Math.ceil(drop/.18)),tread=Math.min(.28,(free-.2)/n);if(tread>.09)for(let i=0;i<n;i++)block(trim,X+nx*(.2+tread*(n-i)/2),Z+nz*(.2+tread*(n-i)/2),y0-drop-.3,(i+1)*drop/n+.3-.02,big?3:1.5,tread*(n-i),nx,nz,C3(0xbdb5a6),8)
+   if(tread>.09&&drop>.7){ // too high for a car from the step that is 60 cm up
+    let D=.1+tread*(n-Math.ceil(.6*n/drop)+1),w=big?1.45:.7,at=(a,d)=>[X+a*tx+nx*d,Z+a*tz+nz*d];for(let [p,q] of [[at(-w,D),at(w,D)],[at(-w,0),at(-w,D)],[at(w,0),at(w,D)]])furniture.push([...p,...q,.05,false])}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=y0+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d){
