@@ -8,7 +8,9 @@ const G=CITY.gardenGrid,dir=(a,b)=>{let l=Math.hypot(a,b)*Math.hypot(G.ux,G.uz);
 const BRONZE='bronze',GRANITE='granite',SANDSTONE='sandstone',MARBLE='marble'
 // name, place on the garden's grid, the way it faces there, height of its foot over the ground, metres to a unit of 100, material
 const at=(x,z)=>G.back(x,z)
+const pool=CITY.gardenGround.ponds.map(p=>at(...p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0]))).find(([a,b])=>b>20&&b<60&&a<-280) // the long one across the avenue
 const PLACES=[
+ ['cherub',...pool,[0,-1],1.2,1.05,BRONZE],['lion',-199,42.02,[0,-1],1.3,1,BRONZE],
  ['rhodes_base',-84,-53.5,[1,0],0,1.03,SANDSTONE],['rhodes',-84,-53.5,[1,0],2.29,1.06,BRONZE],
  ['smuts_base',...at(3246,1004),[0,-1],0,1,GRANITE],['smuts',...at(3246,1004),[0,-1],2.03,1.02,BRONZE],
  ['victoria_base',...at(3251,1040),[1,0],0,1,GRANITE],['victoria',...at(3251,1040),[1,0],2.49,1.08,MARBLE],

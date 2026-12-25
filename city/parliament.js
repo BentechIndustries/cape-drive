@@ -67,8 +67,36 @@ function council(p){
  for(let [b,s] of [[21.5,0],[65,1]]){let g=look(G,122.6,b,s),w=wallsOf(G,113.4,131.8,21.5,65)[s];strip('shell',w.x,w.z,w.l,w.nx,w.nz,-4,E,BRICK,20)
   for(let a of [-6.4,-3.2,0,3.2,6.4]){let q=g.at(a,0);opening(...q,BASE+.3,1.9,3.7,w.nx,w.nz,WHITE,{glass:a!==0,dark:TEAK,nyw:3,rim:.28});opening(...q,10.2,1.5,2.4,w.nx,w.nz,WHITE,{round:false,nyw:3})}
   portico(g,17.6,6,4.6,BASE+1.5,E-.4,.55,{roof:PALEROOF,ped:1.5,back:21,rise:3.9});balustradeSteps(g,17.6,4.6,BASE)}
+ frontPorch(E)
  // lamp standards at the foot of the stairs
  for(let a of [111,134.2])for(let b of [12,76]){let [x,z]=G.at(a,b);turned('trim',x,z,[[.5,-.3],[.42,.5],[.14,.7],[.09,3.4],[.2,3.5]],8,DARK);for(let i=0;i<3;i++){let u=i*2*PI/3;turned('trim',x+.42*cos(u),z+.42*sin(u),[[.02,3.35],[.2,3.6],[.02,3.85]],6,0xf0ead2)}}}
+// the end towards Adderley Street, behind Queen Victoria: a porch with no pediment on pairs of columns, a landing in front of it
+// and stairs that go down to both sides, with gilded lamps
+function frontPorch(E){
+ const STONE_=0xa09d96,PALE=0xbab6ac,GOLD=0xb8923c,g=look(G,162.8,43.8,3),foot=-.45,rise=BASE-foot,n=Math.ceil(rise/.19),run=.31,e0=4.6,e1=e0+n*run,front=-7.2
+ box_('shell',g,0,-2.4,-3,13,BASE+3,4.8,STONE_,20);box_('shell',g,0,-6,-3,e0*2,BASE+3,2.4,STONE_,20);box_('trim',g,0,-2.4,BASE-.02,13.3,.1,5,PALE);box_('trim',g,0,-6.05,BASE-.02,e0*2+.1,.1,2.5,PALE)
+ for(let s of [-1,1]){
+  for(let i=0;i<n;i++)box_('trim',g,s*(e0+(i+.5)*run),-6,-3,run+.01,3+BASE-(i+1)*rise/n,2.2,PALE)
+  // a stone wall beside the stairs on both sides, with balusters that go down with them
+  for(let b of [front,-4.8]){let P=(e,o,y)=>at3(g,s*e,b+o,y),low=foot+.12
+   for(let o of [-.16,.16])face('trim',[P(e0,o,-3),P(e1,o,-3),P(e1,o,low+.1),P(e0,o,BASE+.1)],ahead(g,o),STONE_,20);face('trim',[P(e0,-.16,BASE+.1),P(e1,-.16,low+.1),P(e1,.16,low+.1),P(e0,.16,BASE+.1)],up,PALE)
+   face('rail',[P(e0,0,BASE+.1),P(e1,0,low+.1),P(e1,0,low+.85),P(e0,0,BASE+.85)],ahead(g,-1),PALE,17)
+   for(let o of [-.17,.17])face('trim',[P(e0,o,BASE+.8),P(e1,o,low+.8),P(e1,o,low+1),P(e0,o,BASE+1)],ahead(g,o),PALE);face('trim',[P(e0,-.17,BASE+1),P(e1,-.17,low+1),P(e1,.17,low+1),P(e0,.17,BASE+1)],up,PALE)
+   for(let [e,y] of [[e0,BASE],[e1+.3,foot]]){box_('trim',g,s*e,b,-3,.75,y+4.25,.75,STONE_,20);box_('trim',g,s*e,b,y+1.25,.95,.16,.95,PALE);standard(g,s*e,b,y+1.4,GOLD)}
+   furniture.push([...g.at(s*e0,b),...g.at(s*e1,b),.2,false])}
+  // the columns, in pairs, on one block for each pair
+  box_('trim',g,s*5,-3.9,BASE,2.7,1.45,1.35,WHITE);box_('trim',g,s*5,-3.9,BASE+1.4,2.9,.16,1.55,WHITE);for(let e of [4.28,5.72])column(g,s*e,-3.9,BASE+1.5,E-.4,.5,WHITE,12),box_('trim',g,s*e,-.12,BASE,1,E-.4-BASE,.35,WHITE)
+  furniture.push([...g.at(s*4,-3.9),...g.at(s*6,-3.9),.7,false])
+  strip('rail',...g.at(s*6.4,-2.2),3.2,s*g.ux,s*g.uz,BASE+.05,BASE+1,PALE,17);box_('trim',g,s*6.4,-2.2,BASE+.95,.3,.14,3.2,PALE)}
+ {let [x,z]=g.at(0,front);strip('rail',x,z,e0*2-.7,g.uz,-g.ux,BASE+.05,BASE+.9,PALE,17);box_('trim',g,0,front,BASE+.82,e0*2-.7,.17,.34,PALE);furniture.push([...g.at(-e0,front),...g.at(e0,front),.2,false])}
+ // what the columns carry: a deep beam with a cornice on small blocks, and a railing between two solid ends on top
+ box_('shell',g,0,-2.3,E-.4,13,1.75,4.8,WHITE);box_('trim',g,0,-2.35,E+.3,13.25,.12,4.95,WHITE);box_('trim',g,0,-2.5,E+1.25,14.2,.38,5.6,WHITE)
+ for(let i=0;i<19;i++)box_('trim',g,(i/18-.5)*12.6,-4.85,E+.98,.3,.27,.36,WHITE)
+ for(let s of [-1,1])box_('trim',g,s*4.7,-4.1,E+1.6,3.2,2,1.1,WHITE);box_('trim',g,0,-4.1,E+1.6,6.4,.4,.9,WHITE);{let [x,z]=g.at(0,-4.5);strip('rail',x,z,6.4,g.uz,-g.ux,E+2,E+3.2,WHITE,17)}box_('trim',g,0,-4.1,E+3.2,6.4,.4,.9,WHITE);box_('trim',g,0,-4.1,E+3.55,13,.16,1.3,WHITE)
+ // the door, under a small gable
+ box_('trim',g,0,-.2,BASE+.05,3,4.7,.55,WHITE);opening(...g.at(0,-.5),BASE+.1,1.8,3.7,g.uz,-g.ux,WHITE,{glass:false,dark:TEAK,round:false,rim:.2});face('trim',[at3(g,-1.9,-.62,BASE+4.7),at3(g,1.9,-.62,BASE+4.7),at3(g,0,-.62,BASE+5.7)],ahead(g,-1),WHITE);box_('trim',g,0,-.35,BASE+4.6,3.8,.18,.7,WHITE)}
+// a gilded lamp: a twisted stem on a round foot, and a lantern with a crown
+const standard=(g,a,b,y,c)=>{let [x,z]=g.at(a,b);turned('trim',x,z,[[.3,y],[.3,y+.12],[.17,y+.25],[.22,y+.5],[.12,y+.72],[.17,y+.95],[.08,y+1.15],[.13,y+1.25]],8,c);turned('trim',x,z,[[.13,y+1.25],[.21,y+1.72]],6,0xf4ecd0);turned('trim',x,z,[[.25,y+1.7],[.25,y+1.77],[.1,y+1.92],[.03,y+2.1]],6,c);lights9.push([x,z,Y+y+1.5-gnd(x,z)])}
 const balustradeSteps=(g,w,d,y)=>{for(let s of [-1,1]){box_('trim',g,s*(w/2+.9),-d-3,-1,1.1,1+y*.55,6,WHITE);urn(g,s*(w/2+.9),-d-5.2,y*.55,1.1)}}
 function oldAssembly(p){
  on(ground(62,9));let E=12.6;around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z),low=b>75;if(low){strip('shell',x,z,l,nx,nz,-4,6,WHITE,20);cornice({x,z,l,nx,nz},5.6,.5,.4,WHITE);if(l>5)bays({x,z,l,nx,nz},Math.round(l/3),(X,Z)=>opening(X,Z,.4,1.5,3.8,nx,nz,WHITE,{nyw:3}));return}dress({x,z,l,nx,nz},{eave:E})})

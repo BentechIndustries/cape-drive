@@ -467,7 +467,52 @@ def dioscuri():
     return [(beast, (-90, -5, -180, 90, 350, 176), 1.75, 15000), (man(-1), (-114, 6, -34, 6, 270, 40), 1.0, 8000), (man(1), (-6, 6, -34, 114, 270, 40), 1.0, 8000), *faces]
 
 
-FIGURES = dict(grey=grey, grey_base=grey_base, lukin=lukin, lukin_base=grey_base, dioscuri=dioscuri, victoria=victoria, victoria_base=victoria_base, botha_base=botha_base, botha=botha, smuts=smuts, smuts_base=smuts_base, smuts_gallery=smuts_gallery, rhodes=rhodes, rhodes_base=rhodes_base)
+def cherub():               # a child in a cloth, holding up a fish that spouts the water; 100 high
+    def f(p):
+        x, y, z = p.T; X = np.c_[np.abs(x), y, z]
+        d = loft(p, [(34, 13.6, 12, 0, 0), (44, 14.6, 13.4, 0, .8), (54, 13, 11.6, 0, .8), (64, 13.4, 10.4, 0, 0), (71, 9, 7.4, 0, -1)], 2.2)
+        for side, foot, knee in ((1, (8, 8), 8), (-1, (-9, -5), 1)):
+            d = smin(d, chain(p, [(side * 7, 38, 0), (side * 8, 22, knee), (foot[0], 7, foot[1] - 3)], [9, 6.8, 4.4], 5), 4); d = smin(d, chain(p, [(foot[0], 4.4, foot[1] - 4), (foot[0] + side * 1.6, 3.4, foot[1] + 6)], [3.8, 3.1], 3), 3)
+        skirt = loft(p, [(25, 16, 14.6, 0, 1), (38, 15.6, 14, 0, .6), (49, 15.2, 13.6, 0, .8)], 2.1, lambda a, y: .07 * np.sin(a * 9 + y * .09)); d = smin(d, skirt, 1)
+        d = smin(d, chain(p, [(-13, 47, 9), (-3, 56, 12.6), (9, 66, 9), (12, 71, 1)], [3.4, 3, 3, 3], 3) + .7 * np.sin((x + y) * .9), 1.2)
+        d = smin(d, chain(p, [(12.6, 66, 0), (20, 56, 8), (3, 58, 17)], [5.4, 4.6, 3.2], 3), 4); d = smin(d, chain(p, [(-12.6, 67, 0), (-23, 60, 4), (-21, 64, 14)], [5.4, 4.6, 3.2], 3), 4)
+        d = smin(d, ell(p, (-3, 59, 18.5), (5, 3.6, 3.2)), 2); d = smin(d, ell(p, (-19, 65, 17), (4.2, 3.8, 5)), 2)
+        return smin(d, neck(p, (0, 70, -1), (0, 79, 0), (6, 5.4)), 4)
+    def fish(p):            # it stands on its tail at his right side, with its mouth over his shoulder
+        c = [(-17, 36, 13), (-13, 46, 17), (-14, 58, 19), (-19, 71, 17), (-24, 83, 12), (-26, 91, 7)]; d = chain(p, c, [2, 4.2, 6.2, 6.8, 5.8, 3.2], 4)
+        scale = np.sin(p[:, 1] * 1.5 + p[:, 0]) * np.sin((p[:, 0] - p[:, 2]) * 1.5); d = d + .2 * scale
+        for e in (-1, 1): d = smin(d, chain(p, [(-17, 37, 13), (-17 + e * 8, 31, 13 + e * 2)], [2.4, 1.4], 1), 2); d = smin(d, ell(p, (-24 + e * 5, 86, 14), (1.5, 1.5, 1.5)), .8)
+        d = smin(d, chain(p, [(-13, 52, 24), (-17, 68, 25), (-23, 80, 19)], [.8, 1.8, .8], 1), 2); return cut(d, ell(p, (-27, 95, 5), (2.2, 3, 2.2)), 1)
+    def wings(p):
+        d = np.full(len(p), 99., np.float32)
+        for s in (-1, 1):
+            for u, v, l in ((9, 86, 13), (13, 81, 12), (15.4, 75, 10), (16, 69, 9), (15, 63, 7), (12, 58, 5)): d = smin(d, chain(p, [(s * 4, 67, -10), (s * (4 + u) * .6, (67 + v) / 2 + 1, -14), (s * (4 + u), v, -15)], [2.6, 3.4, 2], 2), 1.6)
+        return d
+    def mound(p): return smax(rock(p, ell(p, (0, -6, 0), (24, 12, 20)), 14, 1.6), -p[:, 1] - 2, .5)
+    def face(p):            # round and full, not the grown man's face of the others
+        q = turned(p, .2, (1, 85.5, 1)); X = np.c_[np.abs(q[:, 0]), q[:, 1:]]
+        d = smin(ell(q, (0, 3, -.8), (10.2, 10.4, 11)), ell(q, (0, -4.4, 3), (7.8, 6.6, 7.2)), 5); d = smin(d, ell(X, (4.7, -3.4, 6.6), (3.8, 3.6, 3.4)), 2.4); d = smin(d, ell(q, (0, -9, 7.4), (2.6, 2, 2.2)), 2)
+        d = cut(d, ell(X, (3.9, 1.2, 11), (2.6, 1.7, 2)), 1.8); d = smin(d, ell(X, (3.9, .9, 8.9), (1.7, 1.25, 1.2)), .3); d = smin(d, chain(X, [(1.8, 3.4, 10), (6.2, 3.2, 8.2)], [.8, .5], 1), 1.4)
+        d = smin(d, chain(q, [(0, 1.6, 9.8), (0, -1.6, 11.4)], [1, 1.35], 1), 1.4); d = smin(d, ell(X, (1.2, -1.9, 10.7), (.9, .8, .9)), .6)
+        d = smin(d, chain(X, [(0, -4.6, 10.4), (2, -4.3, 9.5)], [.8, .5], 1), .6); d = smin(d, chain(X, [(0, -6.1, 10), (1.5, -5.8, 9.4)], [.9, .5], 1), .6); d = cut(d, chain(X, [(0, -5.3, 11.2), (2.5, -4.9, 9.8)], [.4, .3], 1), .4)
+        d = smin(d, ell(X, (10.2, -.4, -.6), (1.4, 2.8, 2)), 1)
+        curls = ell(q, (0, 4.6, -2), (11.6, 11.2, 12)) + 1.3 * np.sin(q[:, 0] * .8 + .6 * q[:, 2]) * np.sin(q[:, 1] * .8 + 1) * np.sin(q[:, 2] * .8); line = 6.2 - .95 * np.maximum(5 - q[:, 2], 0) - q[:, 1]
+        return smin(d, smax(curls, line, 1.5), .8)
+    return [(f, (-28, -1, -18, 28, 80, 28), .55, 9000), (fish, (-34, 27, -2, -4, 98, 30), .5, 5000), (wings, (-26, 55, -24, 26, 90, -4), .5, 2600), (mound, (-27, -4, -22, 27, 9, 22), .8, 1400), (face, (-14, 71, -15, 16, 104, 16), .4, 9000)]
+
+
+def lion():                 # a mask on a wall that spouts water, 44 across
+    def f(p):
+        x, y, z = p.T; X = np.c_[np.abs(x), y, z]; a = np.arctan2(y, x); r = np.hypot(x, y)
+        d = ell(p, (0, 0, 0), (22, 24, 9)) + 1.5 * np.sin(a * 13 + r * .25) * step(9, 16, r) + .8 * np.sin(a * 29 - r * .3) * step(12, 18, r)
+        d = smin(d, ell(p, (0, 1, 7), (12.6, 14.6, 8)), 3); d = smin(d, ell(X, (4.6, -4.6, 13), (5.4, 4.4, 5)), 2.6); d = smin(d, chain(p, [(0, 9, 13), (0, -1, 17.4)], [3.4, 3], 2), 3); d = smin(d, ell(p, (0, -1.6, 18), (3.8, 2.2, 2)), 1.2)
+        d = smin(d, chain(X, [(2.6, 8.4, 14), (9.6, 7.6, 10.6)], [2.2, 1.7], 2), 1.8); d = cut(d, ell(X, (5.8, 4.6, 14.6), (2.7, 1.7, 2.4)), 1); d = smin(d, ell(X, (5.6, 4.5, 12.4), (1.8, 1.5, 1.7)), .3)
+        d = smin(d, ell(X, (12, 13.4, 7), (4, 4.6, 3.4)), 1.6); d = cut(d, ell(X, (12, 13.4, 10.2), (2, 2.6, 2)), 1); d = smin(d, ell(p, (0, -13, 10.4), (6, 3.6, 5)), 2)
+        return smax(cut(d, ell(p, (0, -9.4, 15), (4.6, 2.5, 7)), 1), -z - 2, .4)
+    return [(f, (-27, -28, -3, 27, 28, 22), .5, 11000)]
+
+
+FIGURES = dict(cherub=cherub, lion=lion, grey=grey, grey_base=grey_base, lukin=lukin, lukin_base=grey_base, dioscuri=dioscuri, victoria=victoria, victoria_base=victoria_base, botha_base=botha_base, botha=botha, smuts=smuts, smuts_base=smuts_base, smuts_gallery=smuts_gallery, rhodes=rhodes, rhodes_base=rhodes_base)
 
 
 # ------------------------------------------------------------------ writing
