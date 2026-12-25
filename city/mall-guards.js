@@ -18,27 +18,20 @@ const LOST=40 // seconds without a sign of the player before they give up
 const ADT_IN=16,GUNS_IN=30 // seconds from the call until these arrive
 const FIGHT=4 // most who fight at once; the others stand round
 const OUT=[45,70] // seconds that a guard stays down
-const AIM=1.5,AGAIN=1.7,SHOT=.34 // seconds of aiming before the first shot and between shots, and the health that a hit costs
 const V3=T.Vector3,chance=(a,b)=>a+Math.random()*(b-a),bend=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
 
-// ---------------------------------------------------------------- sounds, made here
-function sound(seconds,f){
- let rate=24000,N=Math.floor(rate*seconds),view=new DataView(new ArrayBuffer(44+N*2)),word=(at,w)=>[...w].forEach((c,i)=>view.setUint8(at+i,c.charCodeAt(0)))
- word(0,'RIFF');view.setUint32(4,36+N*2,true);word(8,'WAVEfmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);word(36,'data');view.setUint32(40,N*2,true)
- for(let i=0;i<N;i++)view.setInt16(44+i*2,clamp(f(i/rate)*Math.min(1,(N-i)/300),-1,1)*32000,true)
- return new Audio(URL.createObjectURL(new Blob([view],{type:'audio/wav'})))}
+// ---------------------------------------------------------------- the sound of a radio, made here
 {let low=0,hiss=k=>low+=((Math.random()*2-1)-low)*k
  // a squelch, a mumble behind it and a squelch
- takes.radio=[0,1].map(n=>sound(.9,t=>{let edge=t<.09||t>.8?1:.22,talk=sin(2*PI*(170+40*sin(t*17+n))*t)*Math.max(0,sin(t*(23+4*n)))*.35;return hiss(.6)*edge*.6+(edge<1?talk:0)}))
- takes.shot=[0,1].map(n=>sound(.7,t=>hiss(.9-.6*Math.min(1,t*6))*1.5*Math.exp(-t*(t<.05?6:9))+sin(2*PI*(95-60*t+8*n)*t)*.8*Math.exp(-t*16)))
- impactSounds.push(takes.radio,takes.shot)}
+ takes.radio=[0,1].map(n=>CITY.armed.sound(.9,t=>{let edge=t<.09||t>.8?1:.22,talk=sin(2*PI*(170+40*sin(t*17+n))*t)*Math.max(0,sin(t*(23+4*n)))*.35;return hiss(.6)*edge*.6+(edge<1?talk:0)}))
+ impactSounds.push(takes.radio)}
 
 document.head.insertAdjacentHTML('beforeend',`<style>#radio9{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#14252ae0;color:#fff9ea;border-radius:6px;padding:9px 16px 13px;font:bold 15px Arial;overflow:hidden;white-space:nowrap}#radio9[hidden]{display:none}#radio9 i{position:absolute;left:0;bottom:0;height:5px;width:100%;transform-origin:left;background:#ff6a3d}</style>`)
 document.body.insertAdjacentHTML('beforeend','<div id="radio9" role="status" hidden>A guard is calling for help<i></i></div>')
 const callBox=document.getElementById('radio9'),callBar=callBox.querySelector('i')
 
 CITY.watch=({place,scene,steps,guards,say})=>{
-const {hero,solids}=onfoot,fight=CITY.combat,climbers=CITY.climbers
+const {hero,solids}=onfoot,fight=CITY.combat,climbers=CITY.climbers,{armed}=CITY
 let clock=0,alarm=null,known=null,seenAt=-99,assault=false,trouble=-99,extras=[],noises=[],lastNoise=null,stride=0,quiet=false
 const everyone=()=>extras.length?[...guards,...extras]:guards
 const low=()=>hero.tall<1.5,me=()=>({x:person.x,y:hero.y,z:person.z})
@@ -138,11 +131,6 @@ function ride(h,dt){for(let e of steps){let [s,t]=e.f.to(h.x,h.z),q=(s-e.foot)*e
 const turnTo=(h,p,dt,rate=6)=>{h.r+=bend(h.r,Math.atan2(p.x-h.x,p.z-h.z))*(1-Math.exp(-dt*rate))}
 
 // ---------------------------------------------------------------- seeing and hearing
-// From the eyes to the player's head: a counter hides someone who crouches behind it
-function clear(h){
- let y0=h.up+1.6*h.scale,y1=hero.y+(low()?.9:1.5),dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d<.5)return true
- let n=Math.max(1,Math.ceil(d/3)),l=(d-.25)/n;for(let i=0;i<n;i++){let t=(i+.5)/n;if(solids.first(h.x+dx/d*l*i,h.z+dz/d*l*i,dx/d,dz/d,l,y0+(y1-y0)*t))return false}
- return true}
 function noise(x,y,z,reach){noises.push({x,y,z,reach})}
 function listen(dt){ // what the player has done since the last frame
  let n=CITY.noise;if(n){if(lastNoise!==null&&n.n!==lastNoise)noise(n.x,n.y,n.z,n.reach);lastNoise=n.n;return}
@@ -162,12 +150,12 @@ function sense(h,dt){
  if((h.look3-=dt)>0)return
  let gap=.15;h.look3=gap
  let r=facing(h),ahead=((person.x-h.x)*sin(r)+(person.z-h.z)*cos(r))/(d||1),far=alarm?SEARCHING:SIGHT
- let sees=d<far&&dy<2.8&&(ahead>(alarm?.2:.5)||d<2.2&&ahead>-.1)&&clear(h);h.sees=sees
+ let sees=d<far&&dy<2.8&&(ahead>(alarm?.2:.5)||d<2.2&&ahead>-.1)&&armed.sees(h);h.sees=sees
  if(sees){h.hunch+=gap*(d<3?9:3.4*(1-d/(far+4)))*(low()?.55:1)*(alarm?3:1);h.source=me();if(h.hunch>=1||h.aware)found(h)}
  else h.hunch=Math.max(0,h.hunch-gap*(h.duty?.05:.14))}
 function found(h){
  known=me();seenAt=clock;h.hunch=1;if(h.aware)return
- h.aware=true;h.markAt=clock;if(h.gun||h.crew)return
+ h.aware=true;h.markAt=clock;if(h.pistol||h.crew)return
  let calling=guards.some(o=>o.duty?.k==='radio')
  if(!alarm&&h.radio&&!calling&&!h.brawl){h.duty={k:'radio',t:0};impactSound('radio',7,h);say('Security! Stop right there!',3)}
  else if(!h.brawl)h.duty={k:'chase',t:0}}
@@ -205,11 +193,10 @@ function step(dt,{shut,wild}){
  let c=guards.find(h=>h.duty?.k==='radio');callBox.hidden=!c;if(c)callBar.style.transform=`scaleX(${clamp(c.duty.t/CALL,0,1)})`
  for(let h of [...extras])if(h.gone){extras.splice(extras.indexOf(h),1);remove(h)}
  if(extras.some(h=>h.want&&h.crew))climbers.think(2.5)
- if(haul)down(dt)
- bullets(dt)}
+ if(haul)down(dt)}
 
 // ---------------------------------------------------------------- on their feet
-const fighters=()=>everyone().filter(h=>h.brawl?.fights&&!h.brawl.out&&!h.gun).length
+const fighters=()=>everyone().filter(h=>h.brawl?.fights&&!h.brawl.out&&!h.pistol).length
 function dismiss(h){ // out of a fight where they stand, and not sent home by city/combat.js
  let {homeX,homeZ,homeUp}=h;if(h.steer||h.scaling)h.steer=h.scaling=null
  Object.assign(h,{homeX:h.x,homeZ:h.z,homeUp:h.up});h.brawl.back=true;fight.release(h);Object.assign(h,{homeX,homeZ,homeUp,idle:true,run:false,speed:1,route:null})}
@@ -224,10 +211,11 @@ function act(h,dt){
   if(!d.at){let r=follow(h,d.to,1.55,dt,1);if(r!=='going'||d.t>25)d.at=d.t}
   else{stand(h);h.r+=dt*1.3*sin((d.t-d.at)*1.7)*1.6;if(d.t-d.at>4.2)h.duty={k:'home',t:0}}}
  else if(d.k==='radio'){stand(h);turnTo(h,known||me(),dt);if(d.t>CALL){h.duty={k:'chase',t:0};raise(h)}}
- else if(d.k==='chase')h.gun?cover(h,dt):chase(h,dt)
+ else if(d.k==='chase')h.pistol?cover(h,dt):chase(h,dt)
  else if(d.k==='home'){let r=follow(h,{x:h.homeX,y:h.homeUp,z:h.homeZ},1.3,dt,.3)
   if(r==='there'||r==='lost'&&away(h)>25){Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,idle:false,run:false,speed:1.05,duty:null,hunch:0,drop:0})}}
- else if(d.k==='leave'){let r=follow(h,h.door,h.gun?1.6:2,dt,.8);if(r!=='going'||d.t>60)h.gone=true}
+ else if(d.k==='leave'){let r=follow(h,h.door,h.pistol?1.6:2,dt,.8);if(r!=='going'||d.t>60)h.gone=true}
+ if(h.pistol&&d.k!=='chase')armed.step(h,dt)
  h.step+=dt;pose(h);return true}
 function chase(h,dt){
  let d=h.duty,to=known||me(),near=away(h),level=Math.abs(hero.y-h.up)<1.1
@@ -252,9 +240,9 @@ function move(h,dt){
   if(h.rag&&h.slept&&b.wait<30&&b.t<1)b.wait=chance(...OUT)
   if(b.act!=='tossed')climbers.ground(h,dt);climbers.live(h,dt);return}
  h.slept=false
- if(b.act==='leave'||!b.fights){let hp=b.hp;dismiss(h);if(h.gun)h.grit=Math.max(1,hp);h.duty={k:alarm||h.aware?'chase':'home',t:0};h.hunch=0;pose(h);return}
+ if(b.act==='leave'||!b.fights){let hp=b.hp;dismiss(h);if(h.pistol)h.grit=Math.max(1,hp);h.duty={k:alarm||h.aware?'chase':'home',t:0};h.hunch=0;pose(h);return}
  climbers.ground(h,dt)
- if(h.gun){if(b.act==='square'||b.act==='still'){h.grit=Math.max(1,b.hp);dismiss(h);h.aware=true;h.duty={k:'chase',t:0};pose(h);return}climbers.live(h,dt);return}
+ if(h.pistol){armed.step(h,dt);if(b.act==='square'||b.act==='still'){h.grit=Math.max(1,b.hp);dismiss(h);h.aware=true;h.duty={k:'chase',t:0};pose(h);return}climbers.live(h,dt);return}
  let p=me(),d=away(h),level=Math.abs(p.y-h.up)<1.1
  if(b.act==='square'||h.steer){
   if((h.look5=(h.look5||0)-dt)<=0){h.look5=.2
@@ -290,50 +278,38 @@ const crewMove=(h,dt)=>{
   climbers.move(h,dt,()=>perch?Object.assign([perch.x,perch.foot,perch.z],{hold:perch}):hero.grounded||h.climb?[person.x,hero.y,person.z]:h.want,()=>b.pace);return}
  if(h.scaling){b.act=h.scaling;b.t=0;h.scaling=h.way=null}
  move(h,dt)}
-let armed=null
-function gunmen(){return armed??=[0,1].map(i=>{
- let h={x:0,z:0,r:0,step:i*2.1,speed:1,run:false,idle:true,span:0,dir:1,scale:1.03+i*.03,rag:null,guard:true,gun:true,rank:0,move,q:Array.from({length:15},()=>new V3())}
- folkDeck.push(4);dressWalker(h);let c=v=>new T.Color(v);h.dye[1]=c(0x23262b);h.dye[2]=c(0x1b1d21);h.dye[3]=c(0x101113);h.dye[6]=c(0x0d0e10);if(folk[13])h.look=13;return h})}
 // They come in by a door that the player can't see, as near as there is one
 function comeIn(kind){
  let doors=place.doors.map(d=>({d,at:{x:d.in[0],y:place.levels[d.level||0],z:d.in[1]}})).map(o=>({...o,far:hypot(o.at.x-person.x,o.at.z-person.z)})).sort((a,b)=>a.far-b.far)
  let hid=o=>o.far>45||o.far>16&&(Math.abs(o.at.y-hero.y)>3||clearPath(person.x,person.z,o.at.x,o.at.z,.4)<1),o=doors.find(o=>hid(o)&&route(o.at,known||me()))||doors.at(-1)
- let two=kind==='adt'?CITY.response?.crew:gunmen();if(!two||kind==='adt'&&!folk[two[0].look])return true
+ let two=(kind==='adt'?CITY.response:CITY.police)?.crew;if(!two||!folk[two[0].look])return true
  two.forEach((h,i)=>{
   let side=(i?1:-1)*.7,x=o.at.x-o.d.nz*side,z=o.at.z+o.d.nx*side;if(!solids.free(x,z,o.at.y,.26)){x=o.at.x;z=o.at.z}
-  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,grit:kind==='adt'?7+Math.floor(Math.random()*3):6,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,aim:0,slept:false,direct:false,look4:0,stray:0})
-  if(kind==='adt'){h.was_??=h.move;h.move=crewMove;h.down=false}
+  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,grit:kind==='adt'?7+Math.floor(Math.random()*3):6,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,pointing:false,slept:false,direct:false,look4:0,stray:0})
+  h.was_??=h.move;h.move=kind==='adt'?crewMove:move;h.down=false
   extras.push(h);people.push(h)})
  climbers.forget()
- say(kind==='adt'?'ADT armed response is in the building':assault?'Armed officers are here, and they will shoot':'Armed officers are here. Don\u2019t fight',5);impactSound('radio',9,person)
+ say(kind==='adt'?'ADT armed response is in the building':assault?'The police are in the building, and they will shoot':'The police are in the building. Don\u2019t fight',5);impactSound('radio',9,person)
  return true}
 function remove(h){if(h.brawl)dismiss(h);let i=people.indexOf(h);if(i>=0)people.splice(i,1);h.duty=h.rag=null;h.climb=h.scaling=h.want=null;if(h.was_){h.move=h.was_;h.was_=null;climbers.rest(h)}}
-// The armed officers keep their distance and hold the player at gunpoint. They shoot only at someone who has laid
-// hands on security, after a moment of aiming that shows, and running, sliding or getting behind something helps.
-const shots=[]
+// The two officers of city/police.js keep their distance and hold the player at gunpoint. They shoot only at someone who
+// has laid hands on security, after a moment of aiming that shows, and running, sliding or getting behind something helps.
 function cover(h,dt){
- let d=away(h),good=h.sees&&d<(h.pointing?17:11)&&Math.abs(hero.y-h.up)<2.8
- if(!good||fight.state().out){h.aim=Math.max(0,h.aim-dt*2);h.pointing=false;if(d<6&&Math.abs(hero.y-h.up)<1.1&&clear(h)){stand(h);turnTo(h,me(),dt,9)}else if(follow(h,known||me(),3.8,dt,1.5)==='there')h.r+=dt*1.5;return}
- stand(h);turnTo(h,me(),dt,9);if(!h.pointing){h.pointing=true;if(!assault)say('Armed officer! Stay where you are!',3)}
- if(!assault){h.aim=0;return}
- h.aim+=dt;if(h.aim<AIM)return
- h.aim=AIM-AGAIN-chance(0,.5)
- let miss=.08+.022*d+(hypot(vx,vz)>4.2?.38:hypot(vx,vz)>1.5?.12:0)+(hero.slide||hero.dodge||hero.tuck?.45:0)+(low()?.1:0),hit=clear(h)&&Math.random()>miss
- let from=muzzle(h),to=new V3(person.x,hero.y+1.1,person.z);if(!hit)to.add(new V3(chance(-.9,.9),chance(.1,.8),chance(-.9,.9)))
- shots.push({from,to:to.sub(from).multiplyScalar(hit?1:1.6).add(from),t:0});impactSound('shot',26,h);noise(h.x,h.up,h.z,40)
- if(hit){hero.jolt=-3;fight.hurt(SHOT,'shot');impactSound('punch',10,person)}}
-const muzzle=h=>{let r=facing(h);return new V3(h.x+sin(r)*.78-cos(r)*.05,h.up+1.42*h.scale,h.z+cos(r)*.78+sin(r)*.05)}
-function bullets(dt){for(let s of [...shots])if((s.t+=dt)>.1)shots.splice(shots.indexOf(s),1)}
+ let d=away(h)
+ if(!h.sees||d>(h.pointing?17:11)||Math.abs(hero.y-h.up)>2.8||fight.state().out){
+  h.pointing=false;armed.step(h,dt);if(d<6&&Math.abs(hero.y-h.up)<1.1&&armed.sees(h)){stand(h);turnTo(h,me(),dt,9)}else if(follow(h,known||me(),3.8,dt,1.5)==='there')h.r+=dt*1.5;return}
+ stand(h);turnTo(h,me(),dt,9);if(!h.pointing){h.pointing=true;if(!assault)say('Police! Stay where you are!',3)}
+ if(armed.step(h,dt,assault?'fire':'point'))noise(h.x,h.up,h.z,40)}
 
 // ---------------------------------------------------------------- what they hold
 const a1=new V3(),a2=new V3(),a3=new V3(),UP_=new V3(0,1,0),FWD=new V3(0,0,1),one=new V3(1,1,1),turn_=new T.Quaternion(),mat=new T.Matrix4()
 const night_=()=>shining
 let shining=false
 function arms(h){ // on top of the walking pose. 9 to 11 is their right arm, 12 to 14 their left
+ if(h.pistol){armed.pose(h);return}
  let b=h.brawl;if(h.rag||b&&b.act!=='still'||h.climb||h.crew)return
  let {q,scale:k,body:B}=h,r=facing(h),s=sin(r),c=cos(r),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,mx=(q[9].x+q[12].x)/2,my=(q[9].y+q[12].y)/2,mz=(q[9].z+q[12].z)/2
  let hand=(j,a,y,f)=>{a1.set(mx+(c*a+s*f)*k,my+y*k,mz+(-s*a+c*f)*k);a2.set(c*(j===9?-.6:.6),-1,-s*(j===9?-.6:.6));fight.reach(q,j,a1.clone(),a2.clone(),A,E)}
- if(h.gun){if(h.pointing){let y=clamp((hero.y+1.15-h.up-1.42*k)/Math.max(2,away(h))*.6,-.3,.3);hand(9,-.05,.02+y,.56);hand(12,.0,-.02+y,.5)}else{hand(9,-.1,-.36,.3);hand(12,.04,-.38,.32)}h.fists=1;return}
  if(shining)hand(12,.2,h.run?-.2:-.27,.36)
  if(h.duty?.k==='radio')hand(9,-.09,.13,.2)
  h.fists=.95}
@@ -350,10 +326,7 @@ function makeKit(){
  let disc=new T.CircleGeometry(1,24);disc.rotateX(-PI/2)
  kit_={torch:add(metal([.017,.017,-.1,.09,0x24272b],[.02,.029,.09,.15,0x3a3e44]),solid),lens:add(new T.CircleGeometry(.026,12).translate(0,0,.152),new T.MeshBasicMaterial({color:0xfff3cf,side:T.DoubleSide})),
   baton:add(metal([.0165,.0165,-.09,.09,0x15161a],[.0135,.0135,.09,.47,0x1b1d21]),solid),radio:add(metal([.028,.017,-.06,.06,0x1a1c20,1],[.005,.005,.06,.17,0x101114]),solid),
-  gun:add(metal([.014,.019,-.03,.17,0x1b1d20,1],[.012,.05,-.03,.02,0x26282c,1]),solid),
-  beam:add(fade(cone,(x,y,z)=>.036*(1-Math.min(1,z))**1.5),light,4),pool:add(fade(disc,(x,y,z)=>.2*(1-Math.min(1,hypot(x,z)))),light,4),
-  line:add(new T.BoxGeometry(1,1,1).translate(0,0,.5),new T.MeshBasicMaterial({color:0xff3b24,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}),4),
-  flash:add(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),4)}
+  beam:add(fade(cone,(x,y,z)=>.036*(1-Math.min(1,z))**1.5),light,4),pool:add(fade(disc,(x,y,z)=>.2*(1-Math.min(1,hypot(x,z)))),light,4)}
  // a mark over the head of somebody who is about to notice, or has
  let mark=(s,colour)=>new T.SpriteMaterial({map:(()=>{let e=document.createElement('canvas');e.width=e.height=64;let g=e.getContext('2d');g.font='900 58px Arial';g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.strokeStyle='#14252a';g.strokeText(s,32,34);g.fillStyle=colour;g.fillText(s,32,34);return new T.CanvasTexture(e)})(),transparent:true,depthWrite:false})
  kit_.marks=[mark('?','#ffc93c'),mark('!','#ff6a3d')];kit_.sprites=[]}
@@ -366,9 +339,7 @@ function gear(dark){
   let far=hypot(h.x-cam.position.x,h.z-cam.position.z);if(far>70||!h.body)continue
   let {q,scale:k}=h,r=facing(h),s=sin(r),c=cos(r),b=h.brawl,limp=h.rag||b&&(b.rise||b.lay||b.act==='tossed'||b.act==='down')
   let hold=(j,out=.085)=>{fore.subVectors(q[j],q[j-1]).normalize();p.copy(q[j]).addScaledVector(fore,out*k);p.y+=h.up+(h.lift||0)}
-  if(h.gun){hold(11);if(limp)dir.copy(fore);else if(h.pointing)dir.set(person.x-p.x,hero.y+1.1-p.y,person.z-p.z).normalize();else dir.set(s,-.9,c);set('gun',p,dir,k)
-   if(h.pointing&&assault&&h.aim>0&&!limp){let l=hypot(person.x-p.x,hero.y+1.05-p.y,person.z-p.z);p.addScaledVector(dir,.18);set('line',p,dir,.004+.008*clamp(h.aim/AIM,0,1),.004+.008*clamp(h.aim/AIM,0,1),l)}}
-  else if(!h.crew){
+  if(!h.crew&&!h.pistol){
    if(dark){
     hold(14);if(limp)dir.copy(fore)
     else if(h.aware&&h.sees)dir.set(person.x-p.x,hero.y+1-p.y,person.z-p.z).normalize()
@@ -386,13 +357,12 @@ function gear(dark){
   let mark=limp?-1:h.aware&&clock-(h.markAt||-9)<1.8||h.duty?.k==='radio'?1:!h.aware&&!quiet&&h.hunch>.3?0:-1
   if(mark>=0&&far<40){let o=kit_.sprites[used]??=(()=>{let o=new T.Sprite(kit_.marks[0]);scene.add(o);return o})();used++;o.visible=true;o.material=kit_.marks[mark];o.position.set(q[2].x,q[2].y+h.up+.42,q[2].z);o.scale.setScalar(clamp(far*.03,.26,.6)*(mark?1:.7+.5*h.hunch))}}
  for(let i=used;i<kit_.sprites.length;i++)kit_.sprites[i].visible=false
- for(let o of shots){let d=a2.subVectors(o.to,o.from).clone(),l=d.length();set('line',o.from,d,.02,.02,l);if(o.t<.06)set('flash',o.from,d,.11,.08,.2)}
  for(let k in kit_){let o=kit_[k];if(o.isMesh){o.visible=o.count>0;if(o.count)o.instanceMatrix.needsUpdate=true}}}
 
 // everyone back on their round, as if the player had never been here
 function reset(){
  if(haul){haul=null;hero.held=false}
- for(let h of [...extras])remove(h);extras=[];alarm=known=null;assault=false;trouble=seenAt=-99;noises=[];lastNoise=null;shots.length=0;callBox.hidden=true;climbers.forget()
+ for(let h of [...extras])remove(h);extras=[];alarm=known=null;assault=false;trouble=seenAt=-99;noises=[];lastNoise=null;callBox.hidden=true;climbers.forget()
  for(let h of guards){if(h.brawl)fight.release(h);Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,rag:null,hit:null,duty:null,aware:false,hunch:0,sees:false,radio:true,route:null,steer:false,drop:0,from:undefined,climb:null,slept:false,idle:false,run:false,speed:1.05,px:undefined,look3:Math.random()*.15,shoved:false,fists:0})}}
 return {step,act,arms,gear,noise,struck,raise,calm,reset,route,extras:()=>extras,state:()=>({alarm:!!alarm,known,assault,quiet,ready:!!map?.ready,spots:map?.n,extras:extras.length,calling:guards.some(h=>h.duty?.k==='radio')})}}
 })()

@@ -239,7 +239,7 @@ Bins, benches, street names, bus stop signs, traffic lights, lampposts, telephon
 
 ## Fighting
 
-`city/combat.js` has the moves and how people react. Nobody carries a weapon except security: batons for the armed response guards and the mall guards, and pistols for the two armed officers who come to a mall (see [Security in the malls](#security-in-the-malls)). The player never gets one. All the people are adults.
+`city/combat.js` has the moves and how people react. Nobody carries a weapon except security and the police: batons for the armed response guards and the mall guards, and pistols for the [police](#the-police) and the two armed officers who come to a mall (see [Security in the malls](#security-in-the-malls)). The player never gets one. All the people are adults.
 
 * Hit someone and about half fight back, while the rest run. `willFight()` decides, for people pulled out of cars too. At most four fight at once.
 * **Those who see it** (`city/bystanders.js`) react each in a way of their own, which stays the same for that person (`natureOf()`): some run, some back off and shout, some film it on a phone, a few step in, and the rest stand and watch or walk on. `SHARE` holds how many of each there are. Women rarely step in, and at most two people do in one go. How bad it is counts too: a punch, somebody knocked out or thrown, or somebody thrown off a ledge, on top of what happened in the last minute. The worse it gets, the more of them run. Only those who can see it, up to 34 m away, or are near enough to hear it (`HEAR`) take any notice. They keep their distance from you, run if you come at them, and go back to what they were doing after 8 to 16 seconds.
@@ -359,7 +359,7 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 
 ## Armed response
 
-Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
+Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`. The driving, getting out and in, and the lettering are in `city/patrol.js`, which [the police](#the-police) use too.
 
 * The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They go home after getting out three times without coming near the player.
@@ -369,9 +369,26 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 * **Chase:** when the player drives off, the two run back to the bakkie and come after the car, round slower traffic and with a new way every second. When the car stops they get out, bang on the door and pull the player out. One of them leans in at the window, takes hold and heaves twice. Driving off in that moment (`HOLD`, 1.2 seconds) tears the player loose and sends him staggering. After that he drags the player down onto the road and stands over them. `haul` and the parts after it in `city/carjack.js` do this, with the way of the player's eyes in `WAY` and how he bends in `BEND` and `BACK`. The player shakes them off by staying out of their sight for 20 seconds (`LOSE`) or by getting 400 m ahead (`CLEAR`).
 * **Climbing:** the two come after a player who climbs, up to 40 m high (`HIGH`): over walls, up drainpipes and onto roofs. A wall without a pipe is hard work above 3.6 m, so they go a long way round to a pipe first. When the player hangs on a wall or a lamp, one climbs up underneath and hits at the legs until the grip goes. They climb down again to get back to the bakkie. `city/climbers.js` finds the way from the solid shapes in the scene, a few milliseconds per frame, so new buildings work without further tables. The skollies of the warehouse mission use the same climbing, but find their way on their own map. To let someone else in the city climb, set `h.move`, as `city/response.js` does for the guards.
 * The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
+* **Too far:** a guard knocked out and a bakkie stolen count one each. At two (`CALL` in `city/police.js`) ADT go home and [the police](#the-police) come. A hint warns of it after the first guard, and one is forgotten after two quiet minutes (`FORGET`).
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach. The bakkie never drives through another car. If one stays in its way, it pulls out past it, after reversing if it has to, or takes another way when leaving, and waits if there is no room for either.
 * The bakkie never comes to a mall while the player is inside. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. They can call ADT in on foot themselves. A bakkie already on its way turns back.
+
+## The police
+
+Run people over, or push ADT too far, and the police come: a marked car with its siren on, and two officers with pistols. `city/police.js` does this, on top of `city/patrol.js`. The markings are plain, without the badge of a real force.
+
+* **Running people over:** from 16 km/h (`SOFT`) it counts, slower is only a push. After the first person there is a 60% chance that somebody phones, after the second 90%, and the third makes it certain (`PHONES`). One is forgotten every 90 seconds (`TOLL`). If nobody is there to see it, the police still hear of the third, 9 seconds later.
+* **The one who phones** (`city/witnesses.js`) saw it from up to 48 m away. They stop, put a phone to their ear, turn to look at the car and talk for 4 to 6 seconds. Only then do the police know. Drive or run at them and they run instead, but once two people are down somebody else will phone.
+* **More of them:** up to three cars (`CARS`). Every person run over counts one, and so does every 35 seconds of the hunt. An officer knocked out or run over, or a police car stolen, counts two. The second car comes at four and the third at eight (`MORE`).
+* **On foot** they get out some way off, shout and hold the player at gunpoint from different sides. **Stand still** and the player's hands go up, one of them comes over and the player is arrested: the screen goes dark for a moment, and it is all forgotten. Nobody is hurt.
+* **When they shoot:** at someone who hits an officer, goes on hitting other people in front of them, or runs or drives at them. They stop a few seconds after that stops. They never shoot at someone who only runs or drives away. A red line shows the aim before each shot.
+* **In a car** they drive after it. When it stops, the two of one car pull the player out while the others stand round it.
+* **Getting away:** they only go by what they see: up to 45 m away when they are on foot, and from the car 60 m for somebody on foot and 170 m for a car. Out of their sight they drive or walk to where the player was last, then search the streets and corners round it. They give up after 25 seconds on foot and 20 in a car, and 5 more for each further car (`GIVE_UP`, `LONGER`).
+* **Up on something, or behind a wall:** they point their pistols at the player, and after a few seconds one of them climbs up or over while the other keeps watch.
+* In a mall the police are never seen. If they were after the player who goes in, the guards inside know at once.
+* **From other code:** `CITY.police.siren()` is how far away the nearest siren is, `state()` tells how things stand, and `stir(2, n)` sends them, with `n` as how bad it is. `CITY.witnesses.call(x, z, done, cut)` gets somebody nearby to phone. Someone with `h.robber` or `h.jacker` set doesn't count, whatever the player does to them.
+* **Pistols** are in `city/armed.js`, for the officers in the malls as well: `arm(h)` once, `step(h, dt, 'low' | 'point' | 'fire')` and `pose(h)` in every frame.
 
 ## Residents
 

@@ -3872,7 +3872,7 @@ function showFleet(){
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);if(o.seated)g.run.array[i*4+3]=0;if(o===CITY.passenger?.on)g.run.array[i*4]+=8*PI;g.tag.array[i]=o.tag+.99*(1-fade)
   if(o.dents){g.dentA.array.set(o.dents[0],i*4);g.dentB.array.set(o.dents[1],i*4);body.dented=true}else if(body.dented!==undefined){g.dentA.array.fill(0,i*4,i*4+4);g.dentB.array.fill(0,i*4,i*4+4)}}
- for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[],CITY.garage?.cars||[]])for(let o of list){
+ for(let list of [standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[]])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
@@ -4158,7 +4158,7 @@ function restContact(h,omega){
  for(let p of h.q){let r=carReach(p,.1);if(r.ex>0&&r.ez>0&&p.y<ours.hull.roof&&(!best||p.y>best.y))best=p}
  if(!best)return
  let vx=carVX+omega*(best.z-pos.z),vz=carVZ-omega*(best.x-pos.x)
- if(hypot(vx,vz)>.5)fling(h,vx,vz,best)}
+ if(hypot(vx,vz)>.5){fling(h,vx,vz,best);CITY.police?.ranOver(h,hypot(vx,vz))}}
 function carAgainstRag(h,dt,prev){
  let far=h.q[0];if((far.x-pos.x)**2+(far.z-pos.z)**2>12)return
  let speed=hypot(carVX,carVZ),struck=0
@@ -6701,7 +6701,7 @@ function pedestrianContact(omega){
  let kick=.32*speed+.52*outward
  vx=.46*vx+kick*nx;vz=.46*vz+kick*nz
  }
- fling(h,vx,vz)
+ fling(h,vx,vz);CITY.police?.ranOver(h,speed)
  }}
 function physics(dt){as(walk?onfoot.hero.y:ride.y,()=>advance(dt))}
 function advance(dt){
@@ -6819,7 +6819,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -6850,7 +6850,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
@@ -6864,7 +6864,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -7327,9 +7327,9 @@ toMenu.onclick=()=>{
  if(launching)return titleScreen()
  if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
- let {combat,response,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
+ let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
- response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
+ response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
 function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
@@ -7518,7 +7518,11 @@ addEventListener('load',async()=>{
 <script src="city/paragliding.js"></script>
 <script src="city/banner-plane.js"></script>
 <script src="city/residents.js"></script>
+<script src="city/patrol.js"></script>
+<script src="city/armed.js"></script>
 <script src="city/response.js"></script>
+<script src="city/witnesses.js"></script>
+<script src="city/police.js"></script>
 <script src="city/doors.js"></script>
 <script src="city/riders.js"></script>
 <script src="city/hustle.js"></script>

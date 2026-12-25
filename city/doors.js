@@ -146,16 +146,19 @@ function cut(kind,sides){
  for(let [name,start,count] of parts)if(name==='cloth'||name==='dash')for(let i=start;i<start+count;i++)lit.add(index[i])
  for(let i of lit)if(C[i*3]>.0055&&data[0][i*3+1]>sill+.05&&data[0][i*3+2]<back)for(let j=0;j<3;j++)C[i*3+j]*=2.6
  let g=geometry(shapes[0],inside(kind,sides)),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
-const swing=new T.Matrix4(),turn=new T.Matrix4(),base=new T.Matrix4()
+const swing=new T.Matrix4(),turn=new T.Matrix4(),back=new T.Matrix4(),base=new T.Matrix4()
+// how far a door has moved in the space of its car, for whatever goes along with it. k runs from 0 to 1
+function moved(kind,side,k,to){
+ let {hinge:[x,z],slide}=plan(kind,side);k=smooth(k)
+ if(slide)return to.makeTranslation(-side*.1*smooth(k*4),0,1.05*k) // out first, then back along the side
+ return to.makeTranslation(x,0,z).multiply(turn.makeRotationY(-side*1.2*k)).multiply(back.makeTranslation(-x,0,-z))}
 function show(o,put){ // called by showFleet for a car with open doors
  put(cut(o.kind,o.open.map(q=>q.side).sort().join()==='-1,1'?[1,-1]:[o.open[0].side]),o)
  for(let q of o.open){
-  let {hinge:[x,z],slide}=plan(o.kind,q.side),k=smooth(q.k);base.fromArray(o.matrix)
-  if(slide)base.multiply(swing.makeTranslation(-q.side*.1*smooth(k*4),0,1.05*k)) // out first, then back along the side
-  else base.multiply(swing.makeTranslation(x,0,z)).multiply(turn.makeRotationY(-q.side*1.2*k)).multiply(swing.makeTranslation(-x,0,-z))
+  base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing))
   q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=o.dents;put(kept.get('door'+o.kind+q.side),q.car)}}
 // Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
 const ahead=[]
 function ready(o,side){ahead.push([o.kind,[side]]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1]])}
 function step(){let next=ahead.shift();if(next)cut(...next)}
-return {show,cut,ready,step}})()
+return {show,cut,ready,step,plan,moved}})()
