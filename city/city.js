@@ -151,7 +151,7 @@ function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMes
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropWoods(q){CITY.onlyWideShadow.delete(q.woods);dropMesh(q.woods);q.woods=null}
 function dropShell(q){holdSets.delete(q.holds);q.holds=null;dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children){CITY.noWideShadow.delete(o);CITY.onlyWideShadow.delete(o)}dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
+function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children){CITY.noWideShadow.delete(o);CITY.onlyWideShadow.delete(o)}dropMesh(q.close);q.close=null;waySets.delete(q.ways);q.ways=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.loose)CITY.knock.remove(q.loose);q.loose=null;if(q.woods)fill(q.woods)}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
@@ -249,10 +249,10 @@ function* realGround(sq){
 toppling.boards=()=>plaques===S?[]:plaques.children
 // run something that writes into the shared lists of index.html, and hand back only what it added
 function capture(parts,fn){
- let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,k=knockables.length,plates=new T.Group(),old=plaques
- bins=parts;plaques=plates
- try{fn()}finally{bins=was;plaques=old;shopfronts.length=0}
- return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l),knockables:knockables.splice(k)}}
+ let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,k=knockables.length,plates=new T.Group(),old=plaques,had=ways,made=holdSet()
+ bins=parts;plaques=plates;ways=made
+ try{fn()}finally{bins=was;plaques=old;ways=had;shopfronts.length=0}
+ return {plates,ways:made,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l),knockables:knockables.splice(k)}}
 // Draws the same parts for a scene of its own, such as a mission: fn writes into the shared lists, and all of it comes
 // back as one group of finished meshes. Nothing of it is added to the city.
 CITY.apart=fn=>{
@@ -280,7 +280,7 @@ function* shellOf(q){
   made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
- q.holds=held;holdSets.add(held)
+ q.holds=held;holdSets.add(held);settlePipes(held)
  q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;if(shadowed(q))if(q.blocks)shadowsRough=true;else shadowsStale=true;standIns(q.sq)}
 
 // ---------------------------------------------------------------- close by: everything you can touch
@@ -455,10 +455,10 @@ CITY.arrange=(x,z)=>{
 function* closeOf(q){
  let parts=collector('trim','rail'),group=new T.Group(),solids=[],pile=new Map(),plants=[],t=q.things,mid=lifted(null,q.x,q.z,HALF/2+30)
  clearSigns();for(let k in lines)lines[k].length=0
- let signs={p:[],n:[],u:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[]
+ let signs={p:[],n:[],u:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[],barred=holdSet()
  // each step borrows the shared lists and empties them again before giving the frame back
  let work=fn=>{
-  let got=capture(parts,fn);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
+  let got=capture(parts,fn);for(let e of new Set([...got.ways.cells.values()].flat()))addHold(e,barred);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
@@ -505,6 +505,8 @@ function* closeOf(q){
   yield}
  for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
  q.lights=glow;lights9.push(...glow);q.loose=loose;CITY.knock.add(loose,q)
+ q.ways=barred;waySets.add(barred);yield
+ for(let on of holdSets)if(on.x0<barred.x1+2&&on.x1>barred.x0-2&&on.z0<barred.z1+2&&on.z1>barred.z0-2)settlePipes(on,barred)
  group.userData.solid=false;q.close=group;S.add(group)}
 
 // ---------------------------------------------------------------- raised roads

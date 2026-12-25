@@ -1376,9 +1376,9 @@ function addHold(o,to=holds){
  let w=o.pipe?0:o.w/2,ax=Math.abs(o.nz)*w,az=Math.abs(o.nx)*w
  to.x0=Math.min(to.x0,o.x-ax);to.x1=Math.max(to.x1,o.x+ax);to.z0=Math.min(to.z0,o.z-az);to.z1=Math.max(to.z1,o.z+az)
  for(let i=Math.floor((o.x-ax)/HOLD);i<=Math.floor((o.x+ax)/HOLD);i++)for(let j=Math.floor((o.z-az)/HOLD);j<=Math.floor((o.z+az)/HOLD);j++){let k=i+','+j,c=to.cells.get(k);c?c.push(o):to.cells.set(k,[o])}}
-function holdsNear(x,z,r){
+function holdsNear(x,z,r,sets=mall?.on?[mall.holds].filter(Boolean):holdSets){
  let out=new Set()
- for(let q of mall?.on?[mall.holds].filter(Boolean):holdSets){ // a scene of its own, like the mall, may bring its own set as .holds
+ for(let q of sets){ // a scene of its own, like the mall, may bring its own set as .holds
   if(x+r<q.x0||x-r>q.x1||z+r<q.z0||z-r>q.z1)continue
   for(let i=Math.floor((x-r)/HOLD);i<=Math.floor((x+r)/HOLD);i++)for(let j=Math.floor((z-r)/HOLD);j<=Math.floor((z+r)/HOLD);j++){let c=q.cells.get(i+','+j);if(c)for(let o of c)out.add(o)}}
  return out}
@@ -1394,15 +1394,45 @@ function sillsAt(o,a0,a1,y0,y1,f){
    let at=(i+.5)*bw-o.u0-o.w/2,Y=o.base+l*o.fh+y;half=Math.min(half+.1,o.w/2-Math.abs(at));if(half<.25||Y<y0||Y>y1)continue
    f(at,half,Y)}}
 // Would a pipe at this point of a wall run over a painted window? a pipe is some 6 cm to either side
-function onWindow(x,z,nx,nz,y0,y1){
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of holds.cells.get((Math.floor(x/HOLD)+i)+','+(Math.floor(z/HOLD)+j))||[]){
+function onWindow(x,z,nx,nz,y0,y1,on=holds){
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of on.cells.get((Math.floor(x/HOLD)+i)+','+(Math.floor(z/HOLD)+j))||[]){
   if(q.pipe||q.nx*nx+q.nz*nz<.9)continue
   let u=x-q.x,v=z-q.z,a=u*q.nz-v*q.nx,hit=false;if(Math.abs(u*q.nx+v*q.nz)>.5||Math.abs(a)>q.w/2+.1)continue
   sillsAt(q,a-3,a+3,y0,y1,(at,half)=>{if(Math.abs(a-at)<half-.02)hit=true});if(hit)return true}
  return false}
+// What a pipe must not run over or through: doors, garage doors, gates and garden walls, kept like the holds, each with
+// its middle, the way it faces and its width. The stretches between the houses are known only after the houses, so
+// settlePipes() then moves the pipes that are in the way along their wall, or takes them off if there is no room.
+let ways=holdSet()
+const waySets=new Set([ways]),addWay=(a,b,gate)=>{let l=hypot(b[0]-a[0],b[1]-a[1]);if(l>.05)addHold({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,nx:(b[1]-a[1])/l,nz:(a[0]-b[0])/l,w:l,gate,line:true},ways)}
+function pipeBlocked(x,z,nx,nz,y0,y1,off){
+ x+=nx*off;z+=nz*off
+ for(let q of holdsNear(x,z,1.3,waySets)){
+  let u=x-q.x,v=z-q.z,d=u*q.nx+v*q.nz,a=Math.max(0,Math.abs(u*q.nz-v*q.nx)-q.w/2)
+  if(q.line){if(q.gate?Math.abs(d)<1.2&&a<.35:hypot(a,d)<.28)return true}
+  else if(q.nx*nx+q.nz*nz>.8&&Math.abs(d)<.6&&a<.2&&q.y1>y0+.4&&q.y0<y1)return true}
+ return false}
+// e: the wall it is on, see raise(). a: how far along it from the middle
+function pipeFits(e,a,on=holds){
+ let {x,z,l,nx,nz,uw,top}=e,X=x+a*nz,Z=z-a*nx
+ if(e.shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!e.shop&&Math.abs(a-e.way)<1.05)return false
+ for(let q of holdsNear(X,Z,2.4,[on]))if(q.pipe&&q.on?.of===e.of&&q.on!==e&&hypot(q.x-X,q.z-Z)<2.4)return false // the one round the corner
+ return !onWindow(X,Z,nx,nz,gnd(X,Z),top,on)&&!pipeBlocked(X,Z,nx,nz,gnd(X,Z)-.2,top,e.off)}
+function setPipe(e,a,on=holds){
+ let {x,z,nx,nz,off,high}=e,X=x+a*nz,Z=z-a*nx,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z))
+ if(high-g<2.4||[-.35,0,.35].some(k=>houseAt(X+nx*.62+k*nz,Z+nz*.62-k*nx))||roadAt(X+nx*.4,Z+nz*.4)[0]<.1)return false
+ addHold({pipe:true,x:X,z:Z,nx,nz,y0:g-.2,y1:high,off,col:e.col,on:e},on);return true}
+let pipesMoved=0 // the drawn ones are laid out again when this changes
+function settlePipes(on,near=null){
+ let bad=new Set();for(let l of on.cells.values())for(let o of l)if(o.pipe&&o.on&&!(near&&(o.x<near.x0-2||o.x>near.x1+2||o.z<near.z0-2||o.z>near.z1+2))&&pipeBlocked(o.x,o.z,o.nx,o.nz,o.y0,o.y1,o.off))bad.add(o)
+ for(let o of bad){
+  let l=on.cells.get(Math.floor(o.x/HOLD)+','+Math.floor(o.z/HOLD)),e=o.on,half=e.l/2-e.side,at=(o.x-e.x)*e.nz-(o.z-e.z)*e.nx;l.splice(l.indexOf(o),1)
+  search:for(let d=.1;d<e.l;d+=.1)for(let a of [at-d,at+d,-at-d,-at+d])if(Math.abs(a)<=half&&![...holdsNear(e.x+a*e.nz,e.z-a*e.nx,3,[on])].some(q=>q.pipe&&q.on===e&&hypot(q.x-e.x-a*e.nz,q.z-e.z+a*e.nx)<3)&&pipeFits(e,a,on)&&setPipe(e,a,on))break search}
+ pipesMoved+=bad.size}
 // upright panel; (x,z) is its middle, n the way it faces
 function panel(s,x,z,y0,y1,w,nx,nz,col,win,kind,fh=3,u0=0,full=w,base=y0){
  if(holds&&s!==unseen&&(kind[0]===1||kind[0]===3||kind[0]===4)&&win[2]>=.3&&w>.6)addHold({pipe:false,x,z,nx,nz,w,y0,y1,base,fh,u0,full,type:kind[0],seed:kind[1],bay:win[0],frac:win[1],sill:win[2],col})
+ if((kind[0]===6||kind[0]===7)&&s!==unseen&&y1-y0>1.7)addHold({x,z,nx,nz,w,y0,y1},ways)
  let tx=nz,tz=-nx,a=-w/2,b=w/2
  quad(s,[[x+a*tx,y0,z+a*tz],[x+b*tx,y0,z+b*tz],[x+b*tx,y1,z+b*tz],[x+a*tx,y1,z+a*tz]],[nx,0,nz],col,[[u0,y0-base,full,fh],[u0+w,y0-base,full,fh],[u0+w,y1-base,full,fh],[u0,y1-base,full,fh]],win,kind)}
 // box standing on y0, sized along t (across n), up and along n
@@ -1726,17 +1756,12 @@ function raise(item){ // one building, from its row in the table
   let shop=e.shopStreet&&look!=='house'&&!church,n=e===door||bal?1:Math.max(1,Math.round(l/16)),end=hash(z,x)<.5?-1:1,bw=l/Math.max(1,Math.floor(l/bay+.5)),list=[]
   if(e.way!==undefined)end=e.way>0?-1:1 // the end away from the front door
   if(n===1)list.push(end*(l/2-.28));else for(let i=0;i<n;i++)list.push(clamp(Math.round(i/(n-1)*l/bw)*bw-l/2,.28-l/2,l/2-.28))
-  let units=Math.max(1,Math.round(l/6.2)),uw=l/units,side=shop?.12:.28,taken=[]
-  let free=a=>{ // not over a window, a shopfront or the front door
-   if(shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!shop&&Math.abs(a-e.way)<1.05)return false
-   let X=x+a*tx,Z=z+a*tz;return !onWindow(X,Z,nx,nz,gnd(X,Z),top)}
+  let units=Math.max(1,Math.round(l/6.2)),side=shop?.12:.28,taken=[],high=top-(look==='main'&&isFrontOf(e)?.14:pitched?.12:.04)
+  let on={of:item,x,z,l,nx,nz,way:e.way,shop,side,uw:l/units,top,high,off:shop?.25:.17,col:accent} // not over a window, a shopfront or the front door
   for(let want of list){
    let a=null;want=clamp(want,side-l/2,l/2-side)
-   for(let d=0;a===null&&d<(n>1?l/n/2:l);d+=.1)for(let b of [want+d,want-d])if(a===null&&Math.abs(b)<=l/2-side+.001&&free(b)&&!taken.some(t=>Math.abs(t-b)<3))a=b
-   if(a===null)continue;taken.push(a)
-   let off=shop?.25:.17,X=x+a*tx,Z=z+a*tz,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z)),low=g-.2,high=top-(look==='main'&&isFrontOf(e)?.14:pitched?.12:.04)
-   if(high-Math.max(low,g)<2.4||[-.35,0,.35].some(k=>houseAt(X+nx*.62+k*tx,Z+nz*.62+k*tz))||roadAt(X+nx*.4,Z+nz*.4)[0]<.1)continue
-   addHold({pipe:true,x:X,z:Z,nx,nz,y0:low,y1:high,off,col:accent})}}
+   for(let d=0;a===null&&d<(n>1?l/n/2:l);d+=.1)for(let b of n>1?[want+d,want-d]:[want+d,want-d,-want+d,-want-d])if(a===null&&Math.abs(b)<=l/2-side+.001&&!taken.some(t=>Math.abs(t-b)<3)&&pipeFits(on,b))a=b
+   if(a===null)continue;taken.push(a);setPipe(on,a)}}
  function isFrontOf(e){return fronts.includes(e)}
  // roof
  let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)])
@@ -2456,6 +2481,7 @@ const tight=[];
     stretches.push([X,Z,r,side,k])}})})
  let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
  for(let w of step.value.runs)CITY.drawWall(w)
+ settlePipes(ownHolds)
  let open=CITY.gateways(step.value.gates,step.value.runs);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
 }
 </script><script>CITY.loaded(47)
@@ -5076,7 +5102,7 @@ function layPipes(rays,to,most=3){
    run={s:q[0],near:q[0],first:!was&&!list.length,y0:list.length||under?floorAt(x+dx*(q[0]-.4),z+dz*(q[0]-.4),y+.5):g-.1,nx:q[1],nz:q[2]};run.loose=run.y0<y-1.6}
   if(list.length)found.push({list,tall,x,z})}
  found.sort((a,b)=>b.tall-a.tall);let used=[]
- for(let o of found){if(used.length>=most)break;if(o.tall<found[0].tall*.55||used.some(u=>hypot(u.x-o.x,u.z-o.z)<9))continue;used.push(o);for(let p of o.list)addHold(p,to)}
+ for(let o of found){if(used.length>=most)break;if(o.list.some(p=>pipeBlocked(p.x,p.z,p.nx,p.nz,p.y0,p.y1,p.off)))continue;if(o.tall<found[0].tall*.55||used.some(u=>hypot(u.x-o.x,u.z-o.z)<9))continue;used.push(o);for(let p of o.list)addHold(p,to)}
  return used.length}
 const laid=holdSet(),lay=new Set();holdSets.add(laid)
 let layAt=0
@@ -5118,7 +5144,7 @@ function fittings(x,z){
  if(mall?.on){sillMesh.count=pipeMesh.count=clipMesh.count=0;fitted.x=NaN;return}
  let y=walk?hero.y:ride.y
  if(walk)layLandmarks(x,z)
- let n=0;for(let q of holdSets)n+=q.cells.size
+ let n=pipesMoved;for(let q of holdSets)n+=q.cells.size
  if(hypot(x-fitted.x,z-fitted.z)<5&&Math.abs(y-fitted.y)<6&&n===fitted.n&&walk===fitted.walk)return
  Object.assign(fitted,{x,z,y,n,walk});sillMesh.count=pipeMesh.count=clipMesh.count=0
  for(let o of holdsNear(x,z,FIT.pipe)){if(!o.pipe||o.raw)continue
