@@ -45,7 +45,8 @@ const lamp=(a,b)=>{let [x,z]=G.at(a,b);pole(GREEN,x,.25,z,.3,.5,.3);pole(GREEN,x
  furniture.push([x,z,x,z,.12,false])}
 const bin=(a,b)=>{let [x,z]=G.at(a,b);pole(0x24513b,x,.45,z,.52,.9,.52);pole(0x16382a,x,.93,z,.58,.08,.58);furniture.push([x,z,x,z,.28,false])}
 // flowers and low hedges
-const plant=(a,b,k,h=k,flower=.5)=>{let [x,z]=G.at(a,b),c=hash(x*3,z);shape(c<flower?bloom:shrub,new T.Color().setScalar(.85+.3*c),x,h*.42,z,k*1.3,h,k*1.3,0,c*6)}
+const wet=(x,z,m)=>[[0,0],[m,0],[-m,0],[0,m],[0,-m]].some(([u,v])=>ponds.some(p=>inside(x+u,z+v,p))) // nothing grows in the ponds
+const plant=(a,b,k,h=k,flower=.5)=>{let [x,z]=G.at(a,b),c=hash(x*3,z);if(!wet(x,z,k*.6))shape(c<flower?bloom:shrub,new T.Color().setScalar(.85+.3*c),x,h*.42,z,k*1.3,h,k*1.3,0,c*6)}
 const bed=(a0,a1,b0,b1,step,k,flower)=>{for(let a=a0+step/2;a<a1;a+=step)for(let b=b0+step/2;b<b1;b+=step)plant(a+(hash(a,b)-.5)*step*.5,b+(hash(b,a)-.5)*step*.5,k*(.8+.4*hash(a*3,b)),k*.8,flower)}
 const hedge=(a0,a1,b0,b1,h=.6,c=0x4c6433)=>{on((a0+a1)/2,(b0+b1)/2);box_('trim',G,(a0+a1)/2,(b0+b1)/2,-.15,a1-a0,h+.15,b1-b0,c,18)}
 // a fence along points: a low wall, iron rails and square pillars with caps every `step` metres
@@ -128,12 +129,12 @@ add(-299,-54,9,delville);add(-299,-14.5,5,gun);add(-299,72,3,smuts)
 add(-300.5,-88,2,()=>standing(-300.5,-88,1,{s:1.4}))
 // the round place in the lower garden: a man in a jacket who points north
 add(-84,-53.5,3,()=>{let f=standing(-84,-53.5,3,{s:1.5,arm:'out',base:[[3.4,3.4,.3],[2.6,2.6,.75],[2,2,1.6]],stone:0x9b8f7c});})
-add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE});for(let i=0;i<10;i++){let u=i*2*PI/10+.3;plant(-175+4.4*cos(u),-53+4.4*sin(u),.45,.5,.35)}})
+add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE})})
 add(-82.8,38,5,()=>{let [x,z]=G.at(-82.8,38),t=PI/8+Math.atan2(G.uz,G.ux);rimOf(Array.from({length:9},(_,i)=>[x+2.75*cos(t+i*PI/4),z+2.75*sin(t+i*PI/4)]),.55,WHITE);fountain(-82.8,38,{rings:[[.9,1.25],[.5,1.95]]})})
 add(-199,40.3,6,()=>{let p=Array.from({length:17},(_,i)=>G.at(-199+4*cos(i*PI/8),40.3+1.6*sin(i*PI/8)));rimOf(p,.5,WHITE);on(-199,42.6);let f=look(G,-199,42.3,0);box_('trim',f,0,0,-.3,3.6,2.1,.45,WHITE);gable(look(f,0,-.22,0),3.6,0,1.8,.9,.45,WHITE,8,WHITE);lump(f,0,-.3,1.25,.28,.3,BRONZE)})
 for(let p of ponds){let [a,b]=G.back(...p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0])),R=Math.max(...p.map(q=>hypot(...G.back(...q).map((v,i)=>v-[a,b][i]))));if([[-175,-53],[-82.8,38],[-199,40.3]].some(q=>hypot(q[0]-a,q[1]-b)<3))continue
  let mid=b>20&&b<60&&a<-280 // the long one across the avenue has the cherub in it
- add(a,b,R+1,()=>{rimOf(p,.22,0xa9785a);if(mid){fountain(a,b,{rings:[[1,1.2]],c:STONE});level(here(a,b));person(look(G,a,b,0),1.2,.62,BRONZE,{})}else{for(let i=0;i<14;i++){let u=i*2.4,r=1.6*Math.sqrt(i/14);plant(a+r*cos(u),b+r*sin(u),.7,.9,.3)}}})}
+ add(a,b,R+1,()=>{rimOf(p,.22,0xa9785a);if(mid){fountain(a,b,{rings:[[1,1.2]],c:STONE});level(here(a,b));person(look(G,a,b,0),1.2,.62,BRONZE,{})}})}
 
 // the avenue: lamps, benches, bins, flower beds beside the paving
 for(let i=0;i<20;i++){let a=-306+i*26,s=i%2?1:-1;if(a>188)break;if(a>-314)add(a,-3+s*4.1,2,()=>lamp(a,-3+s*4.1))}
@@ -143,7 +144,6 @@ for(let a=-256;a<72;a+=16)if([-271,-84,77].every(g=>Math.abs(a+6-g)>9))add(a+6,-
 // the memorial square: benches in two rows, roses, hedges round the lawns
 for(let s of [-1,1])for(let b of [-84,-75,-66,-42,-34,22,30,46,54,62])add(-299+s*7.4,b,2,()=>bench(-299+s*7.4,b,-s,0))
 for(let s of [-1,1])for(let b of [-96,-70,-38,-20,18,38,60,86])add(-299+s*9,b,2,()=>lamp(-299+s*9,b))
-add(-282.5,-52.5,9,()=>{bed(-290,-275,-56.2,-48.8,1.25,.75,.75)});add(-316,-52.5,9,()=>{bed(-323,-308,-56.2,-48.8,1.25,.75,.75)})
 for(let [a0,a1,b0,b1] of [[-324.5,-307.5,-92,-61],[-290.5,-273.5,-92,-61],[-290.5,-273.5,13,34.5],[-325,-307.5,13,38],[-324.5,-307.5,43,67.5],[-291.5,-273.5,46,67.5]])add((a0+a1)/2,(b0+b1)/2,18,()=>{for(let a of [a0,a1])hedge(a-.35,a+.35,b0,b1,.5);for(let b of [b0,b1]){hedge(a0,(a0+a1)/2-1.6,b-.35,b+.35,.5);hedge((a0+a1)/2+1.6,a1,b-.35,b+.35,.5)}})
 // the low white wall towards the gallery
 add(-299,68.7,33,()=>{for(let [a0,a1] of [[-325,-317.5],[-312.5,-304],[-293,-286.5],[-281.5,-268]])fence([[a0,68.7],[a1,68.7]],{iron:null,wall:.85,step:20,tall:1.25,pillar:.7})

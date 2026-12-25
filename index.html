@@ -1634,7 +1634,7 @@ function raise(item){ // one building, from its row in the table
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}}
   let entryHeight=y0
   let deep=known.terrace&&e===door&&l>4?Math.min(1.7,space(2.6)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
-  if(deep>1&&y0-low_<2.4&&!CITY.wallBefore(x,z,nx,nz,l,deep+.2)&&![-.4,0,.4].some(k=>houseAt(x+nx*deep+tx*k*l,z+nz*deep+tz*k*l,item))){
+  if(deep>1&&y0-low_<2.4&&!CITY.wallBefore(x,z,nx,nz,l,deep+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,deep+.2)&&![-.4,0,.4].some(k=>houseAt(x+nx*deep+tx*k*l,z+nz*deep+tz*k*l,item))){
    // a stoep: a raised terrace behind a low painted wall, with steps up to the front door cut into it
    let bays=Math.max(1,Math.round(l/bay)),a=e.way=(Math.floor(rnd()*bays)+.5)*l/bays-l/2,X=x+a*tx,Z=z+a*tz,part=(from,to,b,d,y,high,col,type)=>{if(to-from>.05)block(trim,x+(from+to)/2*tx+nx*b,z+(from+to)/2*tz+nz*b,y,high,to-from,d,nx,nz,col,type,seed)}
    let step=gnd(X+nx*deep,Z+nz*deep),n=Math.max(1,Math.ceil((y0-step)/.19)),run=deep/(n+1);doorway=[X,Z]
@@ -1665,7 +1665,7 @@ function raise(item){ // one building, from its row in the table
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
-   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)){
+   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false);furniture.push([X,Z,X,Z,.055,false])}}}
  }
@@ -2543,7 +2543,11 @@ function plantingBeds(g,x,z,scale,sites){
  g.globalCompositeOperation='lighter';g.fillStyle='#0000ff'
  for(let [u,v] of sites){g.beginPath();g.arc(u,v,1.75,0,2*PI);g.fill()}
  g.restore()}
-const coreSite=treeFilter('core'),coreBeds=[]
+// where the street names stand: one post on each named corner, on the pavement
+const namePosts=[]
+{let seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z])
+ let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(s)namePosts.push([x+s*(a.w/2+1)*cos(r),z-s*(a.w/2+1)*sin(r),r,a.name])}}
+const coreSite=treeFilter('core'),coreBeds=[],coreTrunks=bucket(20)
 const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
 const GLENGARIFF=[[1130,-880],[1190,-890],[1275,-610],[1215,-600]] // its big street trees follow pictures
@@ -2551,14 +2555,15 @@ for(let k in plant){
  let list=[];for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10);if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z))list.push([x,z,0,h,w])}
  // the palms, the bluegums and the dark evergreens were checked against pictures, the rest have only a place and a size
  if(k==='b'){let own=list.filter(([x,z])=>inside(x,z,GLENGARIFF));list=[...own,...CITY.common('coast',list.filter(t=>!own.includes(t)))]}
- for(let [x,z,kind,h,w] of list){plant[k](x,z,h,w,kind);leaves.set(leavesAt(x,z),(leaves.get(leavesAt(x,z))||0)+PI*w*w/4);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+ list=CITY.clearPosts(list.map(t=>[t[0],t[1],k==='w'||k==='p'?1:k==='g'?2:t[2],t[3],t[4]]),[...[...posts,...namePosts].map(p=>[p[0],p[1],.3]),...locations.filter(p=>p[0]==='bus_stop').map(p=>[p[1],p[2],.4]),...CITY.stopPosts(()=>true)],CITY.besideRoad).map(t=>[t[0],t[1],k==='b'?t[2]:0,t[3],t[4]])
+ for(let [x,z,kind,h,w] of list){let room=k==='b'?CITY.lowLeaves(x,z,kind,h,w)+.3:.9;coreTrunks.add(x-room,z-room,x+room,z+room,[x,z,Math.max(room,.9)]);plant[k](x,z,h,w,kind);leaves.set(leavesAt(x,z),(leaves.get(leavesAt(x,z))||0)+PI*w*w/4);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
 plantingBeds(townCanvas.getContext('2d'),TM.x,TM.z,TM.n/TM.s,coreBeds)
 coreBeds.length=0
-for(let [x,z,k,t] of yardPlants)if(CITY.bushStays(x,z,(leaves.get(leavesAt(x,z))||0)/62500))shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
+for(let [x,z,k,t] of yardPlants)if(CITY.bushStays(x,z,(leaves.get(leavesAt(x,z))||0)/62500)&&!CITY.wet?.(x,z,k*.6))shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 const clearOfRoads=(x,z,m)=>!roadCells.at(x,z).some(o=>{let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-o.X-t*dx,z-o.Z-t*dz)<o.w/2+m})
 const pavementTrees=[]
 for(let [k,s0,s1,step,h] of MAIN.trees)for(let s=s0+step/2;s<s1;s+=step){ // rows along the kerb of Main Road
- let [x,z]=MAIN.spot(s+(hash(s,k)-.5)*1.6,k*(MAIN.half+.9));if(houseAt(x,z)||!clearOfRoads(x,z,.4)||posts.some(q=>hypot(q[0]-x,q[1]-z)<1.4))continue
+ let [x,z]=MAIN.spot(s+(hash(s,k)-.5)*1.6,k*(MAIN.half+.9));if(houseAt(x,z)||!clearOfRoads(x,z,.4)||[...posts,...namePosts].some(q=>hypot(q[0]-x,q[1]-z)<1.4))continue
  pavementTrees.push([x,z]);broadleaf(x,z,h*(.9+.25*hash(k,s)),(k<0?3.9:4.8)*(.9+.2*hash(s,s)),[.2+.03*hash(s,k),.5,.9]);trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}
 for(let [s0,s1,d,h,c] of MAIN.walls)for(let s=s0;s<s1;s+=3){
  let e=Math.min(3,s1-s),[x,z]=MAIN.spot(s,d),[u,v]=MAIN.spot(s+e,d);if(houseAt((x+u)/2,(z+v)/2)||!clearOfRoads((x+u)/2,(z+v)/2,.4))continue
@@ -2571,7 +2576,7 @@ R.forEach(([n,w,p],id)=>{
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){acc2+=1
   let px=X+t*sin(r),pz=Z+t*cos(r);if((px<-200||px>1270||pz<-1200||pz>640)&&!gpStreets(px,pz)||gnd(px,pz)>95)continue
   if(acc2>33){let off=w/2+.65,a=px+lampSide*off*cos(r),b=pz-lampSide*off*sin(r)
-    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)){acc2=0;lampPost(a,b,r-lampSide*PI/2,7.2,1.5)}}}})})
+    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)&&!coreTrunks.at(a,b).some(q=>hypot(q[0]-a,q[1]-b)<q[2])){acc2=0;lampPost(a,b,r-lampSide*PI/2,7.2,1.5)}}}})})
 
 // ---------------------------------------------------------------- the other cars
 // Seven everyday Cape Town cars, each drawn from a few side, plan and height curves in metres:
@@ -2692,13 +2697,11 @@ for(let [,rows] of PARKING){
 // street names on the corners, as mapped. Every sign post stops at the bottom edge of its board: it is
 // thicker than the board, so any higher and it shows through the lettering.
 {
- let named=[],seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z]);named.push(a)}
- let names=[...new Set(named.map(a=>a.name))],cv=document.createElement('canvas'),rows=Math.max(40,Math.ceil(names.length/2)),rh=Math.min(51.2,4096/rows);cv.width=1024;cv.height=Math.round(rows*rh);let g=cv.getContext('2d')
+ let names=[...new Set(namePosts.map(a=>a[3]))],cv=document.createElement('canvas'),rows=Math.max(40,Math.ceil(names.length/2)),rh=Math.min(51.2,4096/rows);cv.width=1024;cv.height=Math.round(rows*rh);let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*rh;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,rh);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,rh-8);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+rh/2+1,484)})
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
- for(let a of named){let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(!s)continue
-  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);shape(mastPole,0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
-  let k=names.indexOf(a.name),U=k%2/2,Y=1-(k>>1)/rows
+ for(let [x,z,r,name] of namePosts){shape(mastPole,0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
+  let k=names.indexOf(name),U=k%2/2,Y=1-(k>>1)/rows
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
  let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}));o.frustumCulled=false;S.add(o)}
