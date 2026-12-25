@@ -76,7 +76,7 @@ function pepperclub(){
  for(let k=0;k<5;k++){box_('trim',f,-7.5-k*8.4,k>3?1.8:1.7,k>3?step-1.1:T1-1.1,.22,1.7,3.3,PALE);box_('trim',f,-1.7,8+k*8.4,T1-1.1,3.3,1.7,.22,PALE);box_('trim',f,-12-k*8.4,4.8,T2,.2,1.7,2.7,PALE);box_('trim',f,-5.2,12+k*7.2,T2,3.4,1.7,.2,PALE)}
  for(let [a,b,y,w,d] of [[-6.2,16,T2,1,3],[-6.2,30,T2,1,3],[-15,5.6,T2,3,.9],[-37,5.6,T2,3,.9],[-9.7,31,T3,1,4]]){box_('trim',f,a,b,y,w,.5,d,0x6f6a60);box_('trim',f,a,b,y+.5,w*.86,.55,d*.9,0x4f6b3a)}
  // --- the tower over them: bands of glass, a deck with the pool, the plant room full of machines
- for(let [d,c,m0,m1] of [['f',12.5,-36.5,-14],['r',-14,12.5,FAR]]){let w=side(f,d,c,m0,m1);strip('shell',w.x,w.z,w.l,w.nx,w.nz,T4,DECK,PALE,3,[w.l/Math.round(w.l/3.8),.72,.35,2.4],.7,3);for(let y of [T4+3,T4+6])on('trim',w,(m0+m1)/2,.2,y-.15,w.l,.25,.5,PALE)}
+ for(let [d,c,m0,m1] of [['f',12.5,-36.5,-14],['r',-14,12.5,FAR]]){let w=side(f,d,c,m0,m1);strip('shell',w.x,w.z,w.l,w.nx,w.nz,T4,DECK,PALE,3,[w.l/Math.round(w.l/3.8),.72,.35,2.4],.7,3);let q=d==='f'?-29:22;for(let y of [T4+3,T4+6])for(let [a,b] of [[m0,q-.5],[q+.5,m1]])on('trim',w,(a+b)/2,.2,y-.15,b-a,.25,.5,PALE)} // open where a drainpipe goes up
  floor([[-36.5,12.5],[-14,12.5],[-14,FAR],[-24.4,FAR],[-24.4,21.5],[-36.5,21.5]],DECK)
  for(let [d,c,m0,m1] of [['f',12.5,-36.5,-14],['r',-14,12.5,FAR],['k',FAR,-24.4,-14],['l',-24.4,21.5,FAR],['k',21.5,-36.5,-24.4],['l',-36.5,12.5,21.5]]){let w=side(f,d,c,m0,m1);on('shell',w,(m0+m1)/2,-.14,DECK,w.l,1,.28,PALE)}
  pool(f,-22.9,-19.2,20.6,27.4,DECK,.45,0x1f8f97,PAVING);for(let i=0;i<4;i++)lounger(f,-22.8,30+i*2.4,DECK)
@@ -101,7 +101,7 @@ function pepperclub(){
  awning(side(f,'f',0,-6.8,-.4),-6.8,-.4);awning(side(f,'r',0,.6,16),.6,16)
  // --- the way up: a drainpipe from the pavement to the first terrace, and one from every terrace to the next
  let up=(d,c,t,y0,y1)=>pipe(side(f,d,c,t-1,t+1),t,y0,y1,0xa9a498,Y)
- up('r',.4,FAR-.32,-5,T1);up('f',-.4,-27.0,-1,T1);up('r',-3.18,24.2,T1-1.1,T2+.3);up('f',3.18,-18.4,T1-1.1,T2+.3);up('r',-6.8,24.2,T2,T3+.3);up('f',6,-31,T2,T3+.3);up('r',-10.3,24.8,T3,T4+.3);up('f',9.2,-23.4,T3,T4+.3);up('r',-13.5,22,T4,DECK+1);up('f',12,-29,T4,DECK+1)}
+ up('r',.4,FAR-.32,-5,T1);up('f',-.4,-27.0,-1,T1);up('r',-3.18,24.2,T1-1.1,T2+.3);up('f',3.18,-18.4,T1-1.1,T2+.3);up('r',-6.8,24.2,T2,T3+.3);up('f',6,-31,T2,T3+.3);up('r',-10.3,24.8,T3,T4+.3);up('f',9.2,-23.4,T3,T4+.3);up('r',-13.78,22,T4,DECK+1);up('f',12.28,-29,T4,DECK+1)}
 // two date palms and small trees along Loop Street, and trees in Pepper Street
 const TREES=[[-13.5,-6.6,1,9],[-20.5,-6.6,1,9.5],[-2,-5,-1,6,5.5],[-30,-4.6,-1,6,4.6],[-37.5,-4.6,-1,7,6],[-45,-4.6,-1,6.5,5.5],[4.6,3,-1,6.5,6],[4.6,21,-1,5,4.4],[4.6,33,-1,6,5.5]]
 
