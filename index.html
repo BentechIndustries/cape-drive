@@ -196,6 +196,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/fuel.js"></script>
 <script src="city/quays.js"></script>
 <script src="city/bokaap.js"></script>
+<script src="city/camps-bay.js"></script>
 <script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
@@ -712,7 +713,9 @@ const TM={x:-700,z:-2100,s:3600,n:3072},townCanvas=document.createElement('canva
 </script><script>CITY.loaded(14)
 const FM={x:-1500,z:400,w:1150,h:5100},foamCanvas=document.createElement('canvas');foamCanvas.width=512;foamCanvas.height=2048
 {let g=foamCanvas.getContext('2d'),[k,l]=[512/FM.w,2048/FM.h];g.fillStyle='#000';g.fillRect(0,0,512,2048);g.setTransform(k,0,0,l,-FM.x*k,-FM.z*l);g.globalCompositeOperation='lighter';g.lineJoin='round'
- for(let [w,c] of [[70,20],[56,24],[42,26],[30,28],[20,40],[12,52],[7,50]]){g.strokeStyle=`rgb(${c},0,0)`;g.lineWidth=w;g.beginPath();for(let q of CITY.land.coast)g.lineTo(...q);g.stroke()}}
+ for(let [w,c] of [[70,20],[56,24],[42,26],[30,28],[20,40],[12,52],[7,50]]){g.strokeStyle=`rgb(${c},0,0)`;g.lineWidth=w;g.beginPath();for(let q of CITY.land.coast)g.lineTo(...q);g.stroke()}
+ // in green: shallow water over sand, for beaches that ask for it
+ g.lineCap='round';for(let w=340;w>20;w-=8){g.strokeStyle='rgb(0,6,0)';g.lineWidth=w;for(let line of CITY.shallows||[]){g.beginPath();for(let q of line)g.lineTo(...q);g.stroke()}}}
 const foamTex=new T.CanvasTexture(foamCanvas);foamTex.flipY=false
 const townTex=new T.CanvasTexture(townCanvas);townTex.flipY=false;townTex.anisotropy=4
 const townUniform={townMap:{value:townTex},townBox:{value:new T.Vector3(TM.x,TM.z,TM.s)},clockT:{value:0}}
@@ -730,9 +733,10 @@ water.material.onBeforeCompile=s=>{
  .replace('#include <map_fragment>',`
   vec2 w=vAt.xz;float far=length(cameraPosition-vAt);
   float shore=(w.x>${TM.x}.&&w.y>${TM.z}.&&w.x<${TM.x+TM.s}.&&w.y<${TM.z+TM.s}.)?town(w).g:0.;
-  vec2 fm=(w-vec2(${FM.x}.,${FM.z}.))/vec2(${FM.w}.,${FM.h}.);if(fm.x>0.&&fm.y>0.&&fm.x<1.&&fm.y<1.)shore=max(shore,texture2D(foamMap,fm).r);
+  float sandy=0.;vec2 fm=(w-vec2(${FM.x}.,${FM.z}.))/vec2(${FM.w}.,${FM.h}.);if(fm.x>0.&&fm.y>0.&&fm.x<1.&&fm.y<1.){vec3 sea=texture2D(foamMap,fm).rgb;shore=max(shore,sea.r);sandy=sea.g;}
   float swell=fbm(w*.021+vec2(clockT*.05,0.));
   diffuseColor.rgb=mix(vec3(.007,.052,.085),vec3(.016,.115,.135),swell);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.010,.125,.145),vec3(.065,.31,.29),smoothstep(.3,.95,sandy)),smoothstep(.0,.45,sandy)*(.8+.2*swell));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.27,.27),smoothstep(.05,.75,shore)*.8);
   float roll=sin(shore*17.-clockT*.75+fbm(w*.05)*7.)*.5+.5;
   float lace=fbm(w*.55+clockT*vec2(.13,.09));
@@ -856,6 +860,11 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
   #elif KIND==2
    diffuseColor.rgb*=mix(a,b,.5)*(.86+.26*big);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.56,.54),smoothstep(.42,.7,tm.g+.1*mid));
+   #if CITY==1
+    // the beaches of the Atlantic side are nearly white, and dark only where the waves have just been
+    diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.35,.5,.15))),diffuseColor.rgb,.40)*vec3(1.40,1.36,1.29);
+    diffuseColor.rgb*=mix(vec3(.60,.57,.53),vec3(1.),smoothstep(-3.55,-3.05,gnd(w)+.12*(mid-.5)));
+   #endif
   #elif KIND==5
     // painted acrylic and running track
     diffuseColor.rgb*=(.84+.2*big)*(.95+.1*fineN);
@@ -6573,6 +6582,7 @@ addEventListener('load',async()=>{
 <script src="city/garden-ground.js"></script>
 <script src="city/garden.js"></script>
 <script src="city/parliament.js"></script>
+<script src="city/camps-beach.js"></script>
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>
