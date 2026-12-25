@@ -57,81 +57,205 @@ const strip=(kind,x,z,l,nx,nz,y0,y1,colour,type=8,win=NOWIN,seed=.3,fh=y1-y0)=>{
 const ledge=(x,z,l,nx,nz,y,h,d,colour)=>block(store('trim',x,z),x+nx*d/2,z+nz*d/2,Y+y,h,l+d*.9,d,nx,nz,C3(colour),8,.3)
 
 // ================================================================ City Hall, 1905: honey-coloured Bath stone on a base of Table Mountain sandstone
-const HALL=grid(3597.75,1023.55,.765,.643),HONEY=0xc9ae82,PALE=0xd9c49c,ROCK=0x8f8370,SLATE=0x5d646b
+const HALL=grid(3597.75,1023.55,.765,.643),HONEY=0xc9ae82,PALE=0xd9c49c,ROCK=0xaaa69b,SLATE=0x5d646b,GRANITE_=0x3b3e48
+// what fills the corners over a round arch: the wall between b0 and b1, from the arch up to y1
+function arched(g,t,b0,b1,r,ys,y1,colour){
+ let n=8,P=(i,b,y)=>at3(g,t+r*cos(i*PI/n),b,y??ys+r*sin(i*PI/n))
+ for(let i=0;i<n;i++){for(let [b,s] of [[b0,-1],[b1,1]])face('trim',[P(i,b),P(i+1,b),P(i+1,b,y1),P(i,b,y1)],ahead(g,s),colour,8,FLAT)
+  let m=(i+.5)*PI/n;face('trim',[P(i,b0),P(i+1,b0),P(i+1,b1),P(i,b1)],[-g.ux*cos(m),-sin(m),-g.uz*cos(m)],colour,8,FLAT)}}
+// a stone balustrade along a, from a0 to a1, with its foot at y
+function balusters(g,a0,a1,b,y,h=1.05){
+ let l=a1-a0,m=(a0+a1)/2,n=Math.max(1,Math.round(l/.42));box_('trim',g,m,b,y,l,.18,.3,PALE);box_('trim',g,m,b,y+h-.18,l,.18,.34,PALE)
+ for(let i=0;i<n;i++)box_('trim',g,a0+(i+.5)*l/n,b,y+.18,.16,h-.36,.16,PALE)}
+const urn=(x,z,y,k=1)=>turned('trim',x,z,[[.34,0],[.34,.3],[.16,.45],[.4,.95],[.36,1.2],[.14,1.5],[.12,2.4],[.02,2.9]].map(q=>[q[0]*k,y+q[1]*k]),8,PALE)
+// something upright to climb, on the side of a wall that faces the front of a grid
+const upright=(g,a,b,y0,y1,more,to=holds)=>{if(!to)return;let [x,z]=g.at(a,b);addHold({pipe:true,x,z,nx:g.uz,nz:-g.ux,y0:Y+y0,y1:Y+y1,off:.17,col:C3(0x8f9496),...more},to)}
+const TOWER=22.6 // how far the middle of the clock tower is behind the front
+// On foot the tower is a climb that has to be worked out. All of it is part of the building; only the timbers and the open
+// trapdoor in the belfry are made up.
+//  1 the terrace, the pedestal of the giant columns, the balcony over the entrance
+//  2 up a flagpole and on to the pediment
+//  3 a running leap from the end of its ridge to the stone gable at the foot of the tower, and from that to the belfry ledge
+//  4 in through an arch, over the bell frame, and out through the trapdoor beside the clocks
+//  5 the minute hand lifts whoever stands on it, past the dial to the gable above it
+//  6 over the dome to the lantern
+// Whoever gets there finds ropes down.
 function cityHall(p,carWalls){
  let f=HALL;Y=gnd(...f.at(0,20))
- let EAVES=14.2,FLOOR=6.6
+ let EAVES=15,FLOOR=8.2,BASE=2.9
  around(p,(x,z,l,nx,nz,start,end)=>{
-  let [a,b]=f.back(x,z),centre=b<5.4&&Math.abs(a)<12.2,front=nx*-f.uz+nz*f.ux<-.5
+  let [a,b]=f.back(x,z),centre=b<5.4&&Math.abs(a)<12.2,front=nx*-f.uz+nz*f.ux<-.5,pavilion=front&&Math.abs(a)>29.8
   if(centre)return // open behind the columns
   carWalls.push([start,end])
-  strip('shell',x,z,l,nx,nz,-4,FLOOR,b<6?HONEY:ROCK,b<6?8:18);strip('shell',x,z,l,nx,nz,FLOOR,EAVES,HONEY)
-  ledge(x,z,l,nx,nz,FLOOR-.35,.5,.3,PALE);ledge(x,z,l,nx,nz,EAVES-.75,.4,.3,PALE);ledge(x,z,l,nx,nz,EAVES-.35,.45,.6,PALE)
+  strip('shell',x,z,l,nx,nz,-4,BASE,ROCK,18);strip('shell',x,z,l,nx,nz,BASE,EAVES,HONEY)
+  ledge(x,z,l,nx,nz,BASE,.25,.16,PALE);ledge(x,z,l,nx,nz,FLOOR-1.2,.75,.12,PALE);ledge(x,z,l,nx,nz,FLOOR-.35,.5,.4,PALE);ledge(x,z,l,nx,nz,EAVES-1.15,.3,.2,PALE);ledge(x,z,l,nx,nz,EAVES-.35,.45,.75,PALE)
+  for(let i=0,n=Math.round(l/.7);i<n&&l>2;i++){let t=((i+.5)/n-.5)*l;block(store('trim',x,z),x+t*nz+nx*.25,z-t*nx+nz*.25,Y+EAVES-.62,.27,.24,.5,nx,nz,C3(PALE),8,.3,false)} // the brackets under the cornice
   // the balustrade along the eaves
   strip('trim',x,z,l,nx,nz,EAVES,EAVES+.25,PALE);ledge(x,z,l,nx,nz,EAVES+1.05,.2,.25,PALE);let m=Math.round(l/.42);if(l>1.2)for(let i=0;i<m;i++){let t=((i+.5)/m-.5)*l;block(store('trim',x,z),x+t*nz,z-t*nx,Y+EAVES+.25,.8,.17,.17,nx,nz,C3(PALE),8,.3,false)}
   if(l<2.6)return
   let n=Math.max(1,Math.round(l/4.3)),w=l/n
-  for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l,X=x+t*nz,Z=z-t*nx,k=Math.min(1.75,w*.45)
-   opening(X,Z,1.3,k,3.6,nx,nz,PALE);opening(X,Z,FLOOR+1.5,k,4.3,nx,nz,PALE);ledge(X,Z,k+.8,nx,nz,FLOOR+1.15,.22,.28,PALE);ledge(X,Z,.4,nx,nz,FLOOR+5.75,.55,.22,PALE)}
+  for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l,X=x+t*nz,Z=z-t*nx,k=Math.min(1.75,w*.42)
+   // low windows in the rough stone, tall ones with a panel under the sill above them
+   opening(X,Z,.75,k*.8,1.75,nx,nz,ROCK,{round:false,rim:.18,nyw:2});opening(X,Z,3.75,k,3,nx,nz,PALE,{nyw:3});ledge(X,Z,k+.7,nx,nz,3.45,.2,.22,PALE)
+   if(pavilion){ // square-headed under a gable, with a balcony on brackets
+    let g=grid(X,Z,-nz,nx),h=FLOOR+1,q=k/2+.55
+    opening(X,Z,h,k,3,nx,nz,PALE,{round:false,nyw:3});box_('trim',g,0,-.15,h+3.35,k+1.3,.25,.5,PALE);face('trim',[at3(g,-q-.1,-.38,h+3.6),at3(g,q+.1,-.38,h+3.6),at3(g,0,-.38,h+4.4)],[nx,0,nz],PALE)
+    for(let s of [-1,1])face('trim',[at3(g,s*(q+.1),-.4,h+3.6),at3(g,s*(q+.1),0,h+3.6),at3(g,0,0,h+4.4),at3(g,0,-.4,h+4.4)],[g.ux*s,1,g.uz*s],PALE)
+    let W=Math.min(w-.7,k+1.5)/2;box_('trim',g,0,-.5,FLOOR-.15,W*2,.3,1,PALE);for(let s of [-1,1]){box_('trim',g,s*(W-.3),-.35,FLOOR-1.1,.35,.95,.7,PALE);box_('trim',g,s*(W-.12),-.5,FLOOR+.15,.24,1,1,PALE)}
+    balusters(g,-W+.24,W-.24,-.85,FLOOR+.15,1)}
+   else{opening(X,Z,FLOOR+1,k,4,nx,nz,PALE);ledge(X,Z,.4,nx,nz,FLOOR+4.85,.55,.22,PALE)}}
   // piers of rough stone below, half columns above
-  for(let i=0;i<=n;i++){let t=(i/n-.5)*l*(1-.7/l),X=x+t*nz,Z=z-t*nx;block(store('trim',X,Z),X+nx*.12,Z+nz*.12,Y-.3,FLOOR,.85,.34,nx,nz,C3(b<6||front?0x8d8475:ROCK),18,.3,false);block(store('trim',X,Z),X+nx*.12,Z+nz*.12,Y+FLOOR+.15,EAVES-FLOOR-.9,.55,.3,nx,nz,C3(PALE),8,.3,false)}})
+  for(let i=0;i<=n;i++){let t=(i/n-.5)*l*(1-1/l),X=x+t*nz,Z=z-t*nx,wide=Math.min(1.35,w*.36);block(store('trim',X,Z),X+nx*.12,Z+nz*.12,Y-.3,FLOOR-.9,wide,.34,nx,nz,C3(ROCK),18,.3,false)
+   block(store('trim',X,Z),X+nx*.1,Z+nz*.1,Y+FLOOR+.15,.75,.75,.34,nx,nz,C3(PALE),8,.3,false);block(store('trim',X,Z),X+nx*.08,Z+nz*.08,Y+FLOOR+.9,EAVES-FLOOR-2.6,.55,.3,nx,nz,C3(PALE),8,.3,false);block(store('trim',X,Z),X+nx*.12,Z+nz*.12,Y+EAVES-1.7,.55,.72,.4,nx,nz,C3(PALE),8,.3,false)}})
  flat(p.filter(q=>{let [a,b]=f.back(...q);return b>5||Math.abs(a)>13}),EAVES-.1,0x77787a)
  // slate roofs, from the satellite picture
  hip(f,-29.5,29.5,7,17.5,EAVES,5.2,SLATE);hip(f,-33,-19.5,18,51,EAVES,5.6,SLATE);hip(f,-16.5,31,30,51.5,EAVES,7.4,SLATE);hip(f,28,41,16,26,EAVES,3.4,SLATE)
  for(let [a,b,h] of [[-24,12.2,8],[-14,12.2,8],[14,12.2,8],[24,12.2,8],[-26,34,8.2],[36,20,6]]){box_('trim',f,a,b,EAVES+2,1.3,h-3,.9,HONEY);box_('trim',f,a,b,EAVES+h-1,1.6,.35,1.2,PALE)}
  for(let a of [-26,-21.5,-17,17,21.5,26]){box_('trim',f,a,8.6,EAVES+1,1.7,1.7,2,0x3c4146);hip(f,a-1,a+1,7.4,10.4,EAVES+2.7,.8,SLATE,11)}
- // the two end pavilions: an attic with a gable to each street under a steep roof with an iron cresting
+ // the two end pavilions: an attic with a gable to each street under a steep roof, with an iron cresting between two cowls
  for(let s of [-1,1]){let [a0,a1]=s<0?[-42.4,-29.8]:[29.8,42.4],m=(a0+a1)/2
   for(let [x0,x1,y0,y1,b0,b1] of [[a0+.7,a1-.7,EAVES,EAVES+3.4,1,14]])box_('shell',f,(x0+x1)/2,(b0+b1)/2,y0,x1-x0,y1-y0,b1-b0,HONEY)
-  hip(f,a0+.4,a1-.4,.7,14.3,EAVES+3.4,6,SLATE);box_('trim',f,m,7.5,EAVES+9.2,3.4,.6,.5,0x33373b);for(let t of [-1,1])box_('trim',f,m+t*1.5,7.5,EAVES+9.4,.25,1.7,.25,0x33373b)
+  hip(f,a0+.4,a1-.4,.7,14.3,EAVES+3.4,6,SLATE);box_('trim',f,m,7.5,EAVES+9.2,.5,.25,3.4,0x33373b);for(let b of [6,6.75,7.5,8.25,9])box_('trim',f,m,b,EAVES+9.4,.06,.75,.06,0x33373b);box_('trim',f,m,7.5,EAVES+10,.06,.06,3.2,0x33373b)
+  for(let b of [5.6,9.4])turned('trim',...f.at(m,b),[[.42,EAVES+8.7],[.42,EAVES+9.5],[.3,EAVES+9.6],[.3,EAVES+10.3],[.44,EAVES+10.4],[.12,EAVES+11],[.03,EAVES+11.7]],8,0x33373b)
   let gable=(X,Z,nx,nz)=>{let g=grid(X,Z,-nz,nx) // b runs into the building
    box_('shell',g,0,.5,EAVES,5.2,5,1.4,HONEY);opening(...g.at(0,-.2),EAVES+1.2,1.6,3,nx,nz,PALE,{round:false});box_('trim',g,0,.2,EAVES+4.7,5.8,.4,1.9,PALE)
    face('shell',[at3(g,-2.9,-.4,EAVES+5.1),at3(g,2.9,-.4,EAVES+5.1),at3(g,0,-.4,EAVES+7.6)],[nx,0,nz],PALE);for(let t of [-1,1])face('shell',[at3(g,t*2.9,-.4,EAVES+5.1),at3(g,t*2.9,1.4,EAVES+5.1),at3(g,0,1.4,EAVES+7.6),at3(g,0,-.4,EAVES+7.6)],[g.ux*t,1,g.uz*t],PALE)
    for(let [t,y] of [[-2.7,5.1],[2.7,5.1],[0,7.5]]){let q=g.at(t,.2);turned('trim',...q,[[.3,EAVES+y],[.18,EAVES+y+.5],[.36,EAVES+y+.95],[.02,EAVES+y+1.7]],6,PALE)}}
   gable(...f.at(m,.9),f.uz,-f.ux);gable(...f.at(s<0?a0+.9:a1-.9,7.5),f.ux*s,f.uz*s)}
- // the portico: giant columns in pairs under the pediment
- let wall=5.5,TOPP=15.6
+ // the portico: giant columns in pairs under the pediment, on tall pedestals
+ let wall=5.5,TOPP=15.8,PORCH=2.4,OUT=-2.9 // the floor of the entrance, and how far it comes forward
  carWalls.push([f.at(-14.8,wall),f.at(14.8,wall)])
  for(let side of [-1,1]){
   let corners=[[7.75,.25],[11.9,.25],[11.9,wall],[7.75,wall]].map(([a,b])=>f.at(side*a,b))
   for(let i=1;i<4;i++)carWalls.push([corners[i-1],corners[i]])
   carWalls.push([corners[3],corners[0]])}
+ {let q=[[-12,OUT],[12,OUT],[12,.25],[-12,.25]].map(q=>f.at(...q));for(let i=0;i<4;i++)carWalls.push([q[i],q[(i+1)%4]])}
  {let [x,z]=f.at(0,wall);strip('shell',x,z,29.6,f.uz,-f.ux,-4,EAVES,HONEY)}
  box_('shell',f,0,wall+5,EAVES-1,23,TOPP+1-EAVES,10,HONEY)
- for(let a of [-10.9,-8.8,8.8,10.9]){box_('trim',f,a,1.2,-.3,1.9,4.6,1.9,HONEY);column(f,a,1.2,4.3,TOPP,.68,PALE,14)}
- for(let s of [-1,1])box_('trim',f,s*9.85,3.4,-.3,4.1,4.6,4.6,HONEY)
- for(let a of [-4.95,-1.65,1.65,4.95])box_('trim',f,a,wall-.2,FLOOR,.8,TOPP-FLOOR,.6,PALE)
- for(let a of [-6.8,-3.3,0,3.3,6.8]){let q=f.at(a,wall);opening(...q,FLOOR+1,1.7,4.6,f.uz,-f.ux,PALE,{round:false,nyw:3});opening(...q,FLOOR+6.6,1.2,1.2,f.uz,-f.ux,PALE,{nxw:1,nyw:1})}
- box_('shell',f,0,4.9,TOPP,24.6,2.4,10.6,HONEY);box_('trim',f,0,4.9,TOPP+.85,24.9,.18,10.9,PALE);box_('trim',f,0,4.9,TOPP+2.2,26,.5,12,PALE)
- {let y=TOPP+2.7,h=4.7,w=13,b0=-1.1,b1=12
+ for(let s of [-1,1]){box_('trim',f,s*9.85,3.1,-.3,4.1,3.5,5,ROCK,18);box_('trim',f,s*9.85,3.05,3.2,4.4,.3,5.3,PALE);box_('trim',f,s*9.85,3.2,3.5,4,2.2,4.8,HONEY);box_('trim',f,s*9.85,.75,3.9,2.9,1.4,.1,PALE);box_('trim',f,s*9.85,3.1,5.7,4.3,.3,5.2,PALE)}
+ for(let a of [-10.9,-8.8,8.8,10.9])column(f,a,1.45,6,TOPP,.62,PALE,14)
+ for(let a of [-4.95,-1.65,1.65,4.95])column(f,a,wall-.25,FLOOR+.1,TOPP,.45,PALE,10)
+ for(let a of [-6.8,-3.3,0,3.3,6.8]){let q=f.at(a,wall);opening(...q,FLOOR+.4,1.7,4,f.uz,-f.ux,PALE,{round:false,nyw:3});opening(...q,FLOOR+5.3,1.2,1.2,f.uz,-f.ux,PALE,{nxw:1,nyw:1})}
+ box_('shell',f,0,4.9,TOPP,24.6,2.2,10.6,HONEY);box_('trim',f,0,4.9,TOPP+.75,24.9,.18,10.9,PALE);box_('trim',f,0,4.9,TOPP+2.2,26,.5,12,PALE)
+ for(let i=0;i<33;i++)box_('trim',f,-12+i*.75,-.72,TOPP+1.85,.3,.35,.6,PALE)
+ {let y=TOPP+2.7,h=4.7,w=13,b0=-.45,b1=12 // set back a little, so that there is a path along the cornice
   face('shell',[at3(f,-w+1,b0+.7,y),at3(f,w-1,b0+.7,y),at3(f,0,b0+.7,y+h-.5)],ahead(f,-1),HONEY)
   for(let s of [-1,1]){face('shell',[at3(f,s*w,b0,y),at3(f,s*w,b1,y),at3(f,0,b1,y+h),at3(f,0,b0,y+h)],[f.ux*s*h,w,f.uz*s*h],SLATE,11);face('trim',[at3(f,s*w,b0,y-.05),at3(f,0,b0,y+h),at3(f,0,b0,y+h-.75),at3(f,s*(w-2),b0,y-.05)],ahead(f,-1),PALE);face('trim',[at3(f,s*(w-2),b0,y-.05),at3(f,0,b0,y+h-.75),at3(f,0,b0+.7,y+h-.75),at3(f,s*(w-2),b0+.7,y-.05)],[-f.ux*s,-1,-f.uz*s],PALE)}
+  face('shell',[at3(f,-w,b1,y),at3(f,w,b1,y),at3(f,0,b1,y+h)],ahead(f,1),HONEY)
+  // the blocks on the point and at the foot of the gable
+  box_('trim',f,0,.45,y+h-.6,2,1.2,1.4,PALE);box_('trim',f,0,.45,y+h+.6,2.5,.25,1.8,PALE);for(let s of [-1,1])box_('trim',f,s*11.2,.6,y,2.2,1.7,1.6,PALE)
   // the carved arms, as a relief of plain shapes
-  for(let [a,v,r] of [[0,1.9,.95],[-1.9,1.2,.7],[1.9,1.2,.7],[-3.8,.8,.55],[3.8,.8,.55],[-5.8,.6,.4],[5.8,.6,.4]]){let [x,z]=f.at(a,b0+.62);face('trim',Array.from({length:10},(_,i)=>[x+r*cos(i*PI/5)*f.ux,Y+y+v+r*1.15*sin(i*PI/5),z+r*cos(i*PI/5)*f.uz]),ahead(f,-1),PALE)}
-  for(let a of [-2.2,0,2.2])box_('trim',f,a,-1.4,FLOOR+1.2,.12,11,.12,0xe8e8e4)}
- // the entrance porch: polished granite columns, three arches and a balcony on top
- for(let a of [-6.3,-2.1,2.1,6.3])column(f,a,.5,.9,5.6,.4,0x4a3b38,12)
- box_('trim',f,0,3,-.3,14.6,1.2,6.4,0xb9ab8c);box_('trim',f,0,2.6,5.6,14.4,1.1,5.4,HONEY);box_('trim',f,0,2.6,6.7,15,.35,6,PALE);for(let a of [-6.9,-2.3,2.3,6.9])box_('trim',f,a,-.1,7.05,.7,1.3,.6,PALE);box_('trim',f,0,-.1,8,14,.22,.4,PALE)
- for(let i=0;i<34;i++)box_('trim',f,-6.5+i*13/33,-.1,7.05,.16,.95,.16,PALE)
- for(let a of [-4.2,0,4.2]){let q=f.at(a,wall-.05);opening(...q,.9,2.5,4.4,f.uz,-f.ux,PALE,{glass:false,dark:0x231a14})}
- for(let i=0;i<4;i++)box_('trim',f,0,-.5-i*.35,-.3,12.4+i*.5,1-i*.22,.5,0xb3a586)
- // the clock tower, half the size of the one in Westminster: about 60 m to the vane
- let b=22.6,[tx,tz]=f.at(0,b),face4=fn=>{for(let i=0;i<4;i++){let c=[[-f.uz,f.ux],[f.ux,f.uz]][i%2].map(v=>v*(i<2?1:-1));fn(c[0],c[1],h=>[tx+c[0]*h,tz+c[1]*h])}}
- box_('shell',f,0,b,EAVES-2,11,15.8,11,HONEY);box_('trim',f,0,b,EAVES+6,11.4,.4,11.4,PALE);box_('trim',f,0,b,28,12.2,.7,12.2,PALE)
- box_('shell',f,0,b,28.7,9.2,8.4,9.2,HONEY)
- face4((nx,nz,q)=>{for(let t of [-2.9,2.9]){let [x,z]=q(5.5);opening(x+t*nz,z-t*nx,EAVES+7.6,1.5,4.6,nx,nz,PALE,{glass:false})}
-  for(let t of [-1.55,0,1.55]){let [x,z]=q(4.6);opening(x+t*nz,z-t*nx,30,1,5,nx,nz,PALE,{glass:false,rim:.16})}
-  for(let t of [-3.7,-2.5,2.5,3.7]){let [x,z]=q(4.9);turned('trim',x+t*nz,z-t*nx,[[.42,28.7],[.34,29.2],[.3,35.6],[.46,36.2],[.46,36.5]],8,PALE)}})
- box_('trim',f,0,b,36.5,11.2,.9,11.2,PALE);box_('trim',f,0,b,37.4,10.4,.9,10.4,HONEY)
- for(let i of [-1,1])for(let j of [-1,1])turned('trim',...f.at(i*4.6,b+j*4.6),[[.75,37.4],[.75,39.3],[.95,39.5],[.6,39.9],[.12,42.8],[.02,43]],8,PALE)
- {let turn=Math.atan2(f.uz,f.ux)+PI/8 // the clock stage has its corners cut off
-  turned('shell',tx,tz,[[4.5,38.3],[4.5,45.6],[5,45.7],[5,46.3],[4.4,46.4],[4.3,47.4],[4.55,47.5],[4.35,48.6],[3.7,50],[2.5,51.2],[1.5,51.7]],8,HONEY,8,turn);turned('trim',tx,tz,[[1.35,51.5],[1.35,53.8],[1.75,53.9],[1.6,54.3],[.8,55.3],[.35,55.9],[.3,56.6],[.5,56.9],[.2,57.4],[.05,57.6],[.05,60]],8,PALE,8,turn)}
- face4((nx,nz,q)=>{let [x,z]=q(4.2),t=[nz,-nx],P=(r,u,o)=>[x+r*sin(u)*t[0]+o*nx,Y+41.9+r*cos(u),z+r*sin(u)*t[1]+o*nz],ring=(r,o)=>Array.from({length:24},(_,i)=>P(r,i*PI/12,o)),k=[t[0],0,t[1]]
+  for(let [a,v,r] of [[0,1.9,.95],[-1.9,1.2,.7],[1.9,1.2,.7],[-3.8,.8,.55],[3.8,.8,.55],[-5.8,.6,.4],[5.8,.6,.4]]){let [x,z]=f.at(a,b0+.62);face('trim',Array.from({length:10},(_,i)=>[x+r*cos(i*PI/5)*f.ux,Y+y+v+r*1.15*sin(i*PI/5),z+r*cos(i*PI/5)*f.uz]),ahead(f,-1),PALE)}}
+ // the entrance on its terrace: polished granite columns before arches, with a balcony on top, and stairs down on either side
+ {let F=grid(...f.at(0,OUT),f.ux,f.uz),SOFFIT=6.9
+  box_('trim',f,0,(OUT+wall)/2,-.3,14.8,PORCH+.3,wall-OUT,HONEY);box_('trim',f,0,OUT/2+.1,-.3,16,PORCH+.3,-OUT+.2,HONEY);box_('trim',f,0,OUT+.1,PORCH-.3,16.2,.3,.5,PALE)
+  for(let a of [-4.2,0,4.2])opening(...F.at(a,0),.4,1.9,1.5,f.uz,-f.ux,PALE,{nyw:2});for(let a of [-6.3,-2.1,2.1,6.3])box_('trim',F,a,0,-.3,1.3,PORCH,.3,PALE)
+  for(let a of [-6.3,-2.1,2.1,6.3]){column(f,a,OUT+.75,PORCH,SOFFIT,.38,GRANITE_,12);box_('trim',f,a*.984,OUT+1.8,PORCH,.95,SOFFIT-PORCH,.8,HONEY)}
+  for(let a of [-4.2,0,4.2]){arched(f,a,OUT+1.4,OUT+2.2,1.55,5.3,SOFFIT,HONEY);opening(...f.at(a,wall-.02),PORCH,2.3,4,f.uz,-f.ux,PALE,{glass:false,dark:0x231a14})
+   box_('trim',f,a,OUT+.55,PORCH+.95,3.3,.06,.06,0x1b1d20);box_('trim',f,a,OUT+.55,PORCH+.1,3.3,.05,.05,0x1b1d20);for(let i=0;i<14;i++)box_('trim',f,a-1.6+i*3.2/13,OUT+.55,PORCH,.035,.95,.035,0x1b1d20)}
+  box_('trim',f,0,(OUT+wall)/2,SOFFIT,13.6,.95,wall-OUT-.2,HONEY);box_('trim',f,0,(OUT+wall)/2-.1,SOFFIT+.95,14.1,.35,wall-OUT+.2,PALE)
+  for(let [a0,a1] of [[-6.45,-2.45],[-1.95,1.95],[2.45,6.45]])balusters(f,a0,a1,OUT+.25,FLOOR);for(let a of [-6.72,-2.2,2.2,6.72])box_('trim',f,a,OUT+.25,FLOOR,.55,1.45,.55,PALE)
+  for(let s of [-1,1]){let g=look(f,s*6.75,(OUT+wall)/2,s<0?2:3);balusters(g,-3.3,3.6,0,FLOOR)}
+  for(let a of [-2.2,0,2.2]){box_('trim',f,a,-1.42,FLOOR,.11,10.4,.11,0xe8e8e4);turned('trim',...f.at(a,-1.42),[[.12,FLOOR+10.4],[.12,FLOOR+10.55],[.02,FLOOR+10.65]],6,PALE);upright(f,a,-1.42,FLOOR,FLOOR+10.6,{off:.13,free:true,drawn:true})}
+  for(let s of [-1,1]){for(let i=0;i<11;i++)box_('trim',f,s*(8+(i+.5)*.36),OUT/2+.05,-.3,.36,PORCH-(i+1)*.2+.3,-OUT-.2,0xb3a586)
+   for(let i=0;i<3;i++)box_('trim',f,s*(8+(i+.5)*1.32),OUT+.12,-.3,1.32,PORCH+1.05-i*.73,.3,PALE)}}
+ clockTower(f)
+ // three small iron davits, on the dome, beside the clocks and at the eaves. The ropes hang from them once someone has been to the top
+ let G=grid(...f.at(0,TOWER),f.ux,f.uz),eaves=1e9
+ around(p,(x,z,l,nx,nz,A,B)=>{let [a0,b0]=f.back(...A),[a1,b1]=f.back(...B);if((a0+17)*(a1+17)<=0&&a0!==a1)eaves=Math.min(eaves,b0+(b1-b0)*(-17-a0)/(a1-a0))})
+ let ropes=[[grid(...G.at(3.09,-3.09),1/Math.SQRT2*(f.ux-f.uz),1/Math.SQRT2*(f.uz+f.ux)),.72,48.3,1.75,38.6],[look(G,5.44,2.9,3),.74,38.4,2.2,16.5],[look(f,-17,eaves,0),.92,EAVES+1.25,2.2,4.9]]
+ for(let [i,[g,out,y,h]] of ropes.entries()){if(i)box_('trim',g,0,0,y-.02,1.2,.14,.62,PALE) // a stone to stand on
+  let side=i?.5:0;box_('trim',g,side,0,y,.09,h,.09,0x34383c);box_('trim',g,side,-out/2,y+h-.09,.07,.07,out+.09,0x34383c);if(i)box_('trim',g,side/2,-out,y+h-.09,side+.09,.07,.07,0x34383c)}
+ let ground=Y,down=()=>{Y=ground;let set=holdSet();holdSets.add(set);for(let [g,out,y,h,low] of ropes)upright(g,0,-out,low,y+h-.05,{off:0,free:true,rope:true,col:C3(0xc96a2b)},set)}
+ if(!CITY.cityHallRests){CITY.cityHallRests=true
+  for(let [a,b,y,then] of [[0,1.5,23.2],[0,TOWER,29.4],[0,TOWER-4.8,37.4],[0,TOWER-1.4,52],[0,TOWER-1.35,54.05,down]]){let [x,z]=f.at(a,b);(CITY.rests??=[]).push([x,Y+y,z,then])}}}
+
+function clockTower(f){
+ let EAVES=15,b=TOWER,[tx,tz]=f.at(0,b),G=grid(tx,tz,f.ux,f.uz),BELFRY=28.7,WALK=37.4
+ // the four sides: a grid with its middle d out from the middle of the tower, b into it
+ let face4=fn=>{for(let i=0;i<4;i++)fn(d=>look(G,...[[0,-d],[0,d],[-d,0],[d,0]][i],i),i)}
+ // the shaft, half hidden by the roofs, with a small stone gable on each side
+ box_('shell',f,0,b,EAVES-2,11,BELFRY-EAVES+1.7,11,HONEY);box_('trim',f,0,b,20.2,11.4,.4,11.4,PALE);box_('trim',f,0,b,BELFRY-.7,12.2,.7,12.2,PALE)
+ face4(at=>{let g=at(5.5);box_('trim',g,0,-.35,20.6,3.6,3.7,.9,HONEY);box_('trim',g,0,-.45,24.3,4.3,.3,1.1,PALE);opening(...g.at(0,-.8),21.3,1.5,2.4,g.uz,-g.ux,PALE,{round:false,nyw:3})
+  face('trim',[at3(g,-2.15,-.95,24.6),at3(g,2.15,-.95,24.6),at3(g,0,-.95,25.7)],ahead(g,-1),PALE);for(let s of [-1,1])face('trim',[at3(g,s*2.15,-1,24.6),at3(g,s*2.15,.05,24.6),at3(g,0,.05,25.7),at3(g,0,-1,25.7)],[g.ux*s*1.1,2.15,g.uz*s*1.1],PALE)})
+ // the belfry: two open arches on each side, with columns in pairs at the corners and between the arches
+ let H=4.6,IN=.6,SILL=30.1,SPRING=33.7,TOPB=36.5
+ face4((at,i)=>{let g=at(H),side=H-(i<2?0:IN)
+  for(let s of [-1,1]){box_('trim',g,s*(2.4+side)/2,IN/2,BELFRY,side-2.4,TOPB-BELFRY,IN,HONEY);box_('trim',g,s*1.55,IN/2,BELFRY,1.7,SILL-BELFRY,IN,HONEY);box_('trim',g,s*1.55,IN/2,SILL-.2,1.9,.2,IN+.2,PALE);arched(g,s*1.55,0,IN,.85,SPRING,TOPB,HONEY);box_('trim',g,s*1.55,-.08,SPRING+.8,.35,.55,.25,PALE)}
+  box_('trim',g,0,IN/2,BELFRY,1.4,TOPB-BELFRY,IN,HONEY);box_('trim',g,0,-.35,BELFRY,1.6,1.1,.8,PALE);for(let s of [-1,1])box_('trim',g,s*3.6,-.35,BELFRY,1.6,1.1,.8,PALE)
+  for(let t of [-3.95,-3.2,-.38,.38,3.2,3.95])column(g,t,-.36,BELFRY+1.1,TOPB,.27,PALE,8)})
+ box_('trim',f,0,b,BELFRY,H*2-.1,.7,H*2-.1,0x8a8378)
+ // the bell frame, and the bells of the carillon in rows below it
+ {let wood=0x5b4833,bronze=0x5f6a4c
+  for(let c of [-1.5,1.5]){box_('trim',G,0,c,32.1,8,.34,.3,wood);for(let a of [-3.8,3.8])box_('trim',G,a,c,29.4,.3,2.7,.3,wood)}
+  box_('trim',G,0,3.1,34.06,8,.34,.3,wood);box_('trim',G,-3.2,0,33.72,.3,.34,8,wood)
+  let hang=(a,c,y,r)=>{let [x,z]=G.at(a,c);turned('trim',x,z,[[r,y-r*1.7],[r*.8,y-r*1.35],[r*.58,y-r*.7],[r*.5,y-r*.2],[r*.3,y]],10,bronze);box_('trim',G,a,c,y,.12,.12,.12,0x2a2c2e);box_('trim',G,a,c,y-r*1.75,.09,r,.09,0x2a2c2e)}
+  hang(-1.9,-1.5,32.05,.75);hang(.3,-1.5,32.05,.62);hang(2.1,-1.5,32.05,.5);for(let i=0;i<7;i++)hang(-2.7+i*.9,1.5,32.05,.42-i*.03);for(let i=0;i<8;i++)hang(-2.4+i*.72,3.1,34.01,.3-i*.018)}
+ // the floor beside the clocks, with an open trapdoor in the back corner
+ {let R=5.7,h=[2.95,3.95];for(let [a0,a1,c0,c1] of [[-R,h[0],-R,R],[h[1],R,-R,R],[h[0],h[1],-R,h[0]],[h[0],h[1],h[1],R]])for(let [y,t,o,k] of [[TOPB,.45,0,HONEY],[TOPB+.45,.45,.3,PALE]]){
+   let e=v=>Math.abs(v)===R?v+Math.sign(v)*(o-.3):v,q=[a0,a1,c0,c1].map(e);box_('trim',G,(q[0]+q[1])/2,(q[2]+q[3])/2,y,q[1]-q[0],t,q[3]-q[2],k)}}
+ face4(at=>{let g=at(5.44);for(let [t0,t1] of [[-4.7,-1.2],[1.2,4.7]])balusters(g,t0,t1,0,WALK,1);box_('trim',g,0,0,WALK,2.4,1.3,.36,PALE);box_('trim',g,0,0,WALK+1.3,2.5,.12,.44,PALE)})
+ for(let i of [-1,1])for(let j of [-1,1]){box_('trim',G,i*5.32,j*5.32,WALK,.95,1.1,.95,PALE);urn(...G.at(i*5.32,j*5.32),WALK+1.1)}
+ // the clock stage has its corners cut off
+ let turn=Math.atan2(f.uz,f.ux)+PI/8
+ turned('shell',tx,tz,[[4.5,WALK],[4.5,47.1],[5.05,47.25],[5.05,47.6],[4.3,47.7],[4.3,48.2],[4.45,48.25],[4.45,48.45],[4.2,48.5]],8,HONEY,8,turn)
+ turned('shell',tx,tz,[[4.2,48.5],[4.05,49.4],[3.6,50.4],[2.85,51.2],[1.9,51.75],[1.7,51.8],[1.7,52]],8,0xa8a08c,8,turn)
+ turned('trim',tx,tz,[[1.7,52],[1.2,52.02],[1.1,53.6],[1.5,53.8],[1.5,54.05],[.8,54.3],[.35,54.8],[.3,55.4],[.5,55.7],[.2,56.2],[.12,57],[.2,57.2],[.05,57.5]],8,PALE,8,turn);turned('trim',tx,tz,[[.05,57.5],[.04,60]],6,0x2b2d30)
+ box_('trim',G,0,0,58.4,.7,.06,.06,0x2b2d30);box_('trim',G,0,0,58.4,.06,.06,.7,0x2b2d30)
+ // the small hatches in the dome
+ face4(at=>{let g=at(3.55);box_('trim',g,0,.4,49.5,.9,1.05,.8,PALE);box_('trim',g,0,.36,50.55,1.1,.12,.95,PALE);box_('trim',g,0,-.01,49.65,.5,.75,.05,0x3a3f43)})
+ face4(at=>{let g=at(4.16),nx=g.uz,nz=-g.ux,[x,z]=g.at(0,0),P=(r,u,o)=>[x-r*sin(u)*g.ux+o*nx,Y+DIAL+r*cos(u),z-r*sin(u)*g.uz+o*nz],ring=(r,o)=>Array.from({length:24},(_,i)=>P(r,i*PI/12,o))
   // a flat pediment over the dial
-  let g=grid(x,z,-nz,nx);box_('trim',g,0,-.1,38.4,4.6,6.4,.5,HONEY);box_('trim',g,0,-.2,44.7,5.3,.35,.9,PALE);face('trim',[at3(g,-2.7,-.5,45.05),at3(g,2.7,-.5,45.05),at3(g,0,-.5,46.5)],[nx,0,nz],PALE)
-  face('trim',ring(1.95,.4),[nx,0,nz],0x6d5a35);face('trim',ring(1.75,.44),[nx,0,nz],0xf3f1e6)
-  for(let i=0;i<12;i++){let u=i*PI/6;face('trim',[P(1.35,u-.05,.47),P(1.35,u+.05,.47),P(1.65,u+.04,.47),P(1.65,u-.04,.47)],[nx,0,nz],0x1c1c1c)}
-  for(let [r,u,w] of [[1.45,.35,.05],[1,2.1,.1]])face('trim',[P(.25,u+PI-.25,.5),P(.25,u+PI+.25,.5),P(r,u+w,.5),P(r,u-w,.5)],[nx,0,nz],0x1c1c1c)})}
+  box_('trim',g,0,-.12,WALK,4.4,7.3,.3,HONEY);for(let s of [-1,1])box_('trim',g,s*2.05,-.14,WALK,.5,7.3,.36,PALE);box_('trim',g,0,-.2,39.35,.6,.55,.3,PALE);box_('trim',g,0,-.25,44.7,5.1,.35,.6,PALE)
+  face('trim',[at3(g,-2.55,-.5,45.05),at3(g,2.55,-.5,45.05),at3(g,0,-.5,46.5)],[nx,0,nz],PALE);for(let s of [-1,1])face('trim',[at3(g,s*2.55,-.55,45.05),at3(g,s*2.55,.05,45.05),at3(g,0,.05,46.5),at3(g,0,-.55,46.5)],[g.ux*s*1.45,2.55,g.uz*s*1.45],PALE)
+  face('trim',ring(1.95,.3),[nx,0,nz],0x6d5a35);face('trim',ring(1.78,.33),[nx,0,nz],0xf3f1e6);face('trim',ring(1.3,.335),[nx,0,nz],0x2a2c2e);face('trim',ring(1.26,.34),[nx,0,nz],0xf3f1e6)
+  for(let i=0;i<12;i++){let u=i*PI/6,w=i%3?.035:.055;face('trim',[P(1.33,u-w,.345),P(1.33,u+w,.345),P(1.72,u+w,.345),P(1.72,u-w,.345)],[nx,0,nz],0x1c1c1c)}})
+ clockwork(G)}
+
+// ---------------------------------------------------------------- the hands of the four clocks
+// They keep the time of the game, in which an hour takes a minute, and go on when the day stands still. On foot the minute
+// hand is solid: it is a lift. The clock strikes at every quarter, which is when the minute hand lies level or stands upright.
+const DIAL=41.9,HAND={minute:[-.3,1.72,.17,.42,.72],hour:[-.25,1.1,.22,.36,.41]} // from, to, width, and where it is in front of the wall
+let clock=null
+function clockwork(G){
+ if(clock)return
+ let sides=[0,1,2,3].map(i=>look(G,...[[0,-4.16],[0,4.16],[-4.16,0],[4.16,0]][i],i)),mat=new T.MeshLambertMaterial({color:0x17181a}),m=new T.Matrix4(),hands={}
+ for(let k in HAND){let o=hands[k]=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat,4);o.userData.still=true;o.userData.solid=false;o.castShadow=k==='minute';o.receiveShadow=true;S.add(o)}
+ let base=Y+DIAL,[X,Z]=G.at(0,0),turnOf={minute:0,hour:0},extra=0,seen=null
+ // the box of a hand: along it, across it and out from the wall
+ let axes=(k,i)=>{let g=sides[i],u=turnOf[k],s=sin(u),c=cos(u);return {o:g.at(0,0),r:[-s*g.ux,c,-s*g.uz],t:[-c*g.ux,-s,-c*g.uz],n:[g.uz,0,-g.ux]}}
+ let place=()=>{for(let k in HAND){let [a,e,w,d0,d1]=HAND[k];for(let i=0;i<4;i++){let {o,r,t,n}=axes(k,i),q=(a+e)/2,d=(d0+d1)/2
+   m.set(t[0]*w,r[0]*(e-a),n[0]*(d1-d0),o[0]+r[0]*q+n[0]*d, t[1]*w,r[1]*(e-a),0,base+r[1]*q, t[2]*w,r[2]*(e-a),n[2]*(d1-d0),o[1]+r[2]*q+n[2]*d, 0,0,0,1);hands[k].setMatrixAt(i,m)}hands[k].instanceMatrix.needsUpdate=true}}
+ let set=()=>{let part=((hour+extra)%1+1)%1;turnOf.minute=part*2*PI;turnOf.hour=(Math.floor(hour)%12+part)*PI/6;place();return part}
+ set();for(let k in HAND)hands[k].computeBoundingSphere?.()
+ // solid where it is now
+ let QUADS=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]
+ sides.forEach((g,i)=>{let tris=null,at=NaN
+  let solids=()=>{if(at===turnOf.minute)return tris
+   at=turnOf.minute;tris=[];let [a,e,w,d0,d1]=HAND.minute,{o,r,t,n}=axes('minute',i),c=[];for(let q of [a,e])for(let s of [-w/2,w/2])for(let d of [d0,d1])c.push([o[0]+r[0]*q+t[0]*s+n[0]*d,base+r[1]*q+t[1]*s,o[1]+r[2]*q+t[2]*s+n[2]*d])
+   for(let q of QUADS)for(let v of [[q[0],q[1],q[2]],[q[0],q[2],q[3]]]){let [A,B,C]=v.map(j=>c[j]),k=unit(cross([0,1,2].map(j=>B[j]-A[j]),[0,1,2].map(j=>C[j]-A[j])));tris.push([[...A,...B,...C],Math.abs(k[1])])}
+   return tris}
+  let [x,z]=g.at(0,-.5);onfoot.movers.push({x,z,r:2.2,solids})})
+ // Whoever hangs from the minute hand or has the toes on it goes along with it, until it stands too steep to hold.
+ let held=()=>{let h=onfoot.hero,l=h.grip||h.move?.grip;if(!walk||!l||l.beam||Math.abs(l.y-base)>2)return null
+  for(let i=0;i<4;i++){let [a,e,w,d0,d1]=HAND.minute,{o,r,n}=axes('minute',i),x=l.x-o[0],y=l.y-base,z=l.z-o[1],q=x*r[0]+y*r[1]+z*r[2],d=x*n[0]+z*n[2]
+   if(d>d0-.1&&d<d1+.1&&q>a-.1&&q<e+.1&&hypot(x-q*r[0]-d*n[0],y-q*r[1],z-q*r[2]-d*n[2])<w/2+.12)return {i,q,r}}
+  return null}
+ clock={hands,run(dt){
+  if(!cycle9.checked)extra=(extra+dt/60)%1
+  let on=held(),part=set(),q=Math.floor(part*4)
+  if(on){let {r}=axes('minute',on.i);if(Math.abs(r[1])>.8)onfoot.drop();else{let d=r.map((v,k)=>(v-on.r[k])*on.q);if(hypot(...d)<.3)onfoot.bear(...d)}}
+  if(seen!==null&&q!==seen&&hypot(person.x-X,person.z-Z)<140&&walk)strike(q);seen=q}}
+ CITY.cityHallClock=clock
+ {let older=CITY.step;CITY.step=(x,z,dt)=>{if(hypot(x-X,z-Z)<900)clock.run(dt);return older(x,z,dt)}} // this file runs before the one that makes CITY.step
+ // two bells at a quarter, and one low stroke on the hour. In the street they are faint, up on the tower they are close by.
+ function strike(q){
+  let c=motorCtx;if(!c||c.state!=='running'||muted||paused||launching)return
+  let loud=(onfoot.hero.y>base-24?.3:.09)*motor9.value/65/(1+.03*hypot(person.x-X,person.z-Z)),t=c.currentTime+.03
+  for(let [tone,at] of q?[[659,0],[523,.7]]:[[165,0]])for(let [k,v,long] of [[.5,.5,3.2],[1,1,2.4],[1.19,.5,1.8],[1.5,.3,1.3],[2,.45,1.1],[2.7,.2,.6]]){
+   let o=c.createOscillator(),g=c.createGain();if(!q)long*=1.6
+   o.frequency.value=tone*k;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(Math.max(.0002,loud*v),t+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t+at+long)
+   o.connect(g).connect(c.destination);o.start(t+at);o.stop(t+at+long)}}}
 
 // ================================================================ the Table Bay Hotel, 1997: cream walls under blue-grey roofs
 const HOTELWALL=0xdfd0ae,HOTELTRIM=0xeee6d2,HOTELROOF=0x54677f
@@ -590,7 +714,7 @@ CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,t
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(typeof name==='function'?name:b=>b[3]===name);if(!b||b.draw)return null;b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2]);return b}
- if(area==='bowl'){let hall=mark('Cape Town City Hall',5,HONEY,p=>cityHall(p,hall.carWalls=[]))
+ if(area==='bowl'){let hall=mark('Cape Town City Hall',5,HONEY,p=>cityHall(p,hall.carWalls=[]));if(hall)hall.route=true // it has a way up of its own
   mark("St. George's Cathedral",4,SAND,cathedral);mark(b=>!b[3]&&b[2].length===8&&hypot(b[2][0][0]-3147.7,b[2][0][1]-972)<6,6,SAND,bellTower);mark('Iziko South African Museum',3,BUTTER,museum);mark('Mutual Heights',18,GRANITE,mutual);mark('Iziko Slave Lodge',2,LIME,lodge);mark('Groote Kerk',4,STONE,grooteKerk);mark('Mount Nelson Hotel',4,NELSON,nelson)
   // the map has the gateway of the hotel as three small blocks
   for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)}

@@ -6345,6 +6345,13 @@ return{hero,movers,trains,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBes
  solids:{sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
+ // the edge in the hands or under the toes moves by itself, like the hands of a clock: everything that holds on to it goes along
+ bear(x,y,z){
+  let h=hero,on=p=>{if(p){p.x+=x;p.y+=y;p.z+=z}}
+  person.x+=x;person.z+=z;h.y+=y;h.top+=y;h.took+=y
+  if(h.move){for(let q of [h.move.from,h.move.to]){q[0]+=x;q[1]+=y;q[2]+=z}if(h.move.grip!==h.grip)on(h.move.grip)}
+  on(h.grip);for(let q of hands){on(q.pin);on(q.pinAt);on(q.at)}for(let l of legs)if(l.wallY!==null){l.wallY+=y;l.wallAt+=y}
+  settle()},
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
