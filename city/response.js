@@ -180,7 +180,9 @@ function drive(dt,stopAt){
   let go=!h.rag&&!h.idle?1.2*clamp(d/Math.max(o.speed,4),0,1.5):0,X=h.x+sin(h.r)*go,Z=h.z+cos(h.r)*go
   for(let j=i;j<lane.length&&lane[j].s<path.at+brakes;j+=2){let p=lane[j];if(hypot(p.x-h.x,p.z-h.z)<1.4||go&&hypot(p.x-X,p.z-Z)<1.4){let room=p.s-path.at-LONG-1.4;if(room<gap){gap=room;o.by={x:h.x,z:h.z,r:0,half:[.4,.4]};o.room=room}break}}}
  let target=Math.min(slow,brake(gap),most);if(gap<.1)target=0
+ let was=o.speed
  o.speed+=clamp(target-o.speed,-9*dt,(rush()?hypot(o.x-me().x,o.z-me().z)>70?8:6:3.4)*dt);if(o.speed<.05&&!target)o.speed=0
+ skidOther(o,was-o.speed,dt)
  let go=Math.min(o.speed*dt,Math.max(0,path.total-path.at)),at=path.at,before=[o.x,o.z,o.r];path.at+=go;o.s+=go;if(rush()&&path.at>12)o.again=0
  while(i<lane.length-2&&lane[i+1].s<path.at)i++
  let a=lane[i],b=lane[i+1],f=clamp((path.at-a.s)/(b.s-a.s||1),0,1);o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f

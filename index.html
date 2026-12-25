@@ -4519,20 +4519,20 @@ let steeringVelocity=0,slip=0,sideways=0,lastTrack=null,trackIndex=0
 let rubber=new T.BufferGeometry(),tracks=new T.BufferAttribute(new Float32Array(3600*36),3).setUsage(T.DynamicDrawUsage)
 rubber.setAttribute('position',tracks);rubber.setDrawRange(0,0)
 let marks=new T.Mesh(rubber,new T.MeshBasicMaterial({color:0x151519,transparent:true,opacity:.63,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}))
-marks.frustumCulled=false;marks.userData.still=true;S.add(marks)
+marks.frustumCulled=false;marks.userData.still=marks.userData.moves=true;S.add(marks)
 let trackTime=0,birth=new Float64Array(3600).fill(-Infinity)
 const darkness=new T.BufferAttribute(new Float32Array(3600*12*4).fill(1),4).setUsage(T.DynamicDrawUsage)
 rubber.setAttribute('color',darkness);marks.material.vertexColors=true
 function fadeRubber(dt){
- trackTime+=dt;let dirty=false
+ trackTime+=dt;let first=-1,last
  for(let i=0;i<Math.min(trackIndex,birth.length);i++){
  let age=trackTime-birth[i]
  if(age<48||age===Infinity)continue
  let opacity=clamp((60-age)/12,0,1)
  for(let j=12*i;j<12*i+12;j++)darkness.setW(j,opacity)
  if(!opacity)birth[i]=-Infinity
- dirty=true}
- if(dirty)darkness.needsUpdate=true}
+ if(first<0)first=i;last=i}
+ if(first>=0){darkness.addUpdateRange(first*48,(last-first+1)*48);darkness.needsUpdate=true}}
 // ---------------------------------------------------------------- slopes
 // pos stays flat for the map and the collisions. ride holds the car's height, its fall and its tilt, and standCar
 // puts the rig there. All heights come from gnd().
@@ -4596,21 +4596,31 @@ function visit(id,pin){
  setDown();if(walk)onfoot.hero.y=GROUNDED
  if(paused)toggle()}
 
+// Tyre marks behind the back wheels: laid from `last` to here, {x, z, s, c}, for a car at height y that heads along
+// -s, -c with its wheels `track` either side of the middle. Returns where the next piece goes on.
+function rub(last,x,z,s,c,track,y,step=.16){
+let far=last?Math.hypot(x-last.x,z-last.z):0
+if(last&&far<step)return last
+let next={x,z,s,c}
+if(!last||far>3)return next
+let slot=trackIndex++%3600,idx=slot*12
+birth[slot]=trackTime
+for(let j=idx;j<idx+12;j++)darkness.setW(j,1)
+as(y,()=>{for(let wheel of [-track,track])for(let [pt,w] of [[last,-1],[last,1],[next,1],[last,-1],[next,1],[next,-1]]){
+let u=wheel+w*.094,X=pt.x+u*pt.c,Z=pt.z-u*pt.s;tracks.setXYZ(idx++,X,footing(X,Z)+.028,Z)}})
+tracks.addUpdateRange(slot*36,36);darkness.addUpdateRange(slot*48,48)
+tracks.needsUpdate=darkness.needsUpdate=true;rubber.setDrawRange(0,Math.min(trackIndex,3600)*12)
+return next}
 function skid(active){
 if(!active){lastTrack=null;return}
-let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03,x=pos.x+back*s,z=pos.z+back*c
-if(lastTrack&&Math.hypot(x-lastTrack.x,z-lastTrack.z)<.16)return
-let next={x,z,s,c}
-if(lastTrack){
-let idx=(trackIndex++%3600)*12
-birth[idx/12]=trackTime
-for(let j=idx;j<idx+12;j++)darkness.setW(j,1)
-darkness.needsUpdate=true
-for(let wheel of [-ours.track-.07,ours.track+.07])for(let [pt,w] of [[lastTrack,-1],[lastTrack,1],[next,1],[lastTrack,-1],[next,1],[next,-1]]){
-let u=wheel+w*.094
-let X=pt.x+u*pt.c,Z=pt.z-u*pt.s;tracks.setXYZ(idx++,X,footing(X,Z)+.028,Z)}
-tracks.needsUpdate=true;rubber.setDrawRange(0,Math.min(trackIndex,3600)*12)}
-lastTrack=next}
+let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03
+lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.half[0]-.12,ride.y)}
+// A car of the traffic or of the armed response that slows down by `drop` m/s in dt. Only an emergency stop leaves marks.
+function skidOther(o,drop,dt){
+if(drop<5.2*dt||o.speed<1.5||o.kind==='bus'||!o.matrix||!o.rubber&&o.speed<5){o.rubber=null;o.locked=0;return}
+if((o.locked=(o.locked||0)+dt)<.1)return
+let d=FLEET[o.kind],s=sin(o.r),c=cos(o.r)
+o.rubber=rub(o.rubber,o.x-d.axles[1]*s,o.z-d.axles[1]*c,s,c,d.half[0]-.12,o.matrix[13],.3)}
 const glyphs={
 door:'M5 20v-8l5-7h9v15zM5 12h14M14 15.5h2.5',
 exit:'M14 21V4H4v17h10M10 12h11m-4-4 4 4-4 4',
