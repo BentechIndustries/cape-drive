@@ -42,7 +42,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | WASD | Drive | Move |
 | Shift | Nitro | Run. Pressed in mid-air, a slide kick |
 | Space | Handbrake | Jump |
-| E | Exit. At speed, jump out | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
+| E | Exit. At speed, jump out | Drive the car next to you, or pull its driver out first. Hold E to do both at once. At a minibus taxi, tap to ride along and hold to hijack it. Also wave a taxi down, sit down in a bus or stand up, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
 | B, held | Look behind | |
@@ -161,9 +161,31 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
+## Driving any car
+
+Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. All of these are estimates. Only the Golf has nitro.
+
+* **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
+* **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map, and **Drive** at the top puts you back in it. The last eight other cars are kept (`KEPT`). Reset brings you back to the Golf and clears them away. After a page refresh you are still in the car you had.
+* **People notice.** Breaking into a parked car can set off its alarm, and those who see it shout and can bring the armed response. If you take the bakkie of the guards, they stay behind and a second one comes after you.
+
+### Minibus taxis: ride along or hijack
+
+* **Tap E** beside a minibus and you get in through the sliding door as a passenger. It drives its own route, and you can look around. Press E again and the driver stops at the next safe place, away from junctions.
+* **Wave one down** with E when it comes towards you. It pulls over to the kerb and waits 12 seconds.
+* **Hold E** and you hijack it: the driver is pulled out and you are at the wheel. From the left side you slide in and push them out. The passengers stay in while you drive, complain, and climb out when you stop.
+
+On a touch screen the button **Ride** does the same with a tap and a hold. `HOLD` in `city/garage.js` sets how long to hold. `city/passenger.js` holds the ride, and `gap()` in it is all that the traffic hears of it.
+
+### People in cars near by
+
+Within a few metres the simple figures in cars are replaced by the same full bodies that walk the streets, sitting in the same clothes. When they get out, it is the same person. `city/seated.js` does this, and `LIMITS` there sets how far and how many for each graphics quality, so that phones draw only a few. The nearest car always has them.
+
+`node tools/check_drive.js` gets into every kind of car, drives and brakes it, stands on its roof, and tests both ways into a taxi. It takes about a minute.
+
 ## Crashes
 
-`city/crash.js` decides what happens when the Golf hits something.
+`city/crash.js` decides what happens when the player's car hits something.
 
 * **Glancing hits scrape past.** Only the speed into the obstacle is lost, and the car turns along it. If no more than 0.85 m of the car's width catches the corner of something, it slips off to the side. Steer away and it does so up to 1.3 m (`CLIP`, `CLIP_AWAY`). A square hit stops the car and throws it back a little.
 * **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.4 m deep (`DEEP`), and 0.12 m beside the cabin (`CABIN`), so that the door doesn't come through the dashboard. Number plates and badges bend with the body (`onTop()`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
@@ -230,14 +252,14 @@ The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Sk
 
 ## People in cars
 
-Step in front of a car to make it stop, go to the driver's door, on the right, and press E. The driver is pulled out, and about half of them fight while the rest run away. Those who ran come back for the car once you have left it. It doesn't work from the other side. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
+Step in front of a car to make it stop, go to the driver's door, on the right, and press E. The driver is pulled out, and about half of them fight while the rest run away. Press E again to drive off in the car, or hold E from the start. Those who ran come back for the car once you have left it. It doesn't work from the other side. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
 
-* **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out, one after the other. The driver fights, and so do up to three passengers, nearly all of them men. Most of the others run, and some stand a few metres off and look on (`joins()` and `aside()`). Those who fight gang up like any other group. Minibuses that have pulled over at the kerb have people in them too.
+* **Minibus taxis** carry the driver and 4 to 9 passengers. Hold E to hijack one, see [Driving any car](#driving-any-car). When people climb out, they come one after the other. The driver fights, and so do up to three passengers, nearly all of them men. Most of the others run, and some stand a few metres off and look on (`joins()` and `aside()`). Those who fight gang up like any other group. Minibuses that have pulled over at the kerb have people in them too.
 * Pulling somebody out counts as an attack for the armed response. Those who climb out by themselves count once you hit them.
 * The car stays where it is, with its doors open. When the fight is over, or you are gone, they get back in and it drives on.
 * An open door is the car's own door. `city/doors.js` cuts it out of the nearest model together with its window, mirror, handle and markings, gives it a thickness and an inner panel, and lines the hole and the cabin behind it. The two shapes are made when the player first stands at a door of that kind of car and are kept after that, so ordinary cars cost nothing extra. `o.open` of a car lists its open doors.
-* It doesn't work on raised roads, on the armed response bakkie or on empty parked cars.
-* Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
+* It doesn't work on raised roads or on the armed response bakkie while guards sit in it.
+* Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. Right next to the player, full bodies take their place, see [People in cars near by](#people-in-cars-near-by). `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
 * The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town, and nearly all passengers are Black and Coloured commuters. `tone()` has the shares, and the shader in `fleetPaint` has the same ones.
 
 ### Punching a car
@@ -339,6 +361,9 @@ Eight MyCiTi routes run on their real streets: 101, 102, 103, 104, 106, 108, 109
 * **The bus** is the Optare Solo SR, the 9 m bus of these routes: 8.9 m long, 2.5 m wide and 2.8 m high. The shape, the colours, the front left door for the stops and the middle right door for the stations follow photographs. No photograph is used in the game, and the name on the side is in plain lettering, not the logo.
 * **The routes** follow the City of Cape Town's route map, street by street, and were listed by hand in `ROUTES`. Route 105 is left out, because High Level Road with its parked cars is too narrow here for a bus. The trunk and N2 express routes, with their 12 m and 18 m buses, are not in either.
 * **The stops** come from OpenStreetMap through Overture. `python3 tools/myciti.py` fetches them again and writes `city/myciti-stops.js`. Each has the sign with the two leaning red posts, and those with a shelter in the data get the shelter too, if there is room for it. Some stops belong to routes that are not in the game, so no bus calls there.
+* **Riding along:** wait at a stop, walk in through the open door, and ride to any later stop. E next to a free seat sits down, E again or a step stands up. The line at the bottom of the screen says which way the bus goes and what the next stop is. The door stays open as long as you stand in it, and up to 15 seconds longer while you are on your way to it. The driver and the passengers stay the same for as long as the bus drives. Where the map ends, everybody has to get off.
+* **From end to end:** `plan` works out for every street how far it is to both ends of a route, over other streets where those of the route do not join up. A bus drives to one end, turns round there and drives to the other. When the one you ride on is stuck in traffic for a long time, the cars around it are taken away, and if your own Golf stands in its way, that moves to the side of the street.
+* **The inside** is only drawn close up, in `interior`. `SEATS` says where people sit, and `hull` what is solid. A taxi or another vehicle with an inside needs its own of both.
 * **How many there are** is set by `OFTEN` and `APART`, and how long they wait by `DWELL`. These numbers are estimates, not the timetable. For somebody waiting on foot beside a stop, a bus sets out after `PATIENCE` seconds and drives there.
 * Streets less than `NARROW` metres wide get no buses, and bus lanes in two-way streets keep a little further from the middle. A car waits for a bus in a bend that both cannot take together. Cars do not overtake a bus at a stop.
 

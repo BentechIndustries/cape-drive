@@ -2740,7 +2740,9 @@ R.forEach(([n,w,p],id)=>{
 const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],pane:[0,.04,0,0],
  head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7],
  // the sign over the windscreen of a bus, and the leaves of its doors that slide forward (A) and back (B)
- sign:[0,.6,0,3.3],doorA:[0,.4,0,-1],doorB:[0,.4,0,-2],paneA:[0,.06,0,-1],paneB:[0,.06,0,-2]}
+ // the steering wheel and the plain dash, which city/garage.js replaces in the car the player drives
+ helm:[0,.56,0,.3],dash:[0,.95,0,.3],
+ sign:[0,.6,0,3.3],lamp:[0,.5,0,1],doorA:[0,.4,0,-1],doorB:[0,.4,0,-2],paneA:[0,.06,0,-1],paneB:[0,.06,0,-2]}
 const FLEET={
  // small hatch, the most common car in town
  hatch:{side:[[.17,.74],[.3,.795],[.48,.825],[.66,.838],[.78,.832],[.94,.802]],nose:[[.17,-1.85],[.3,-1.94],[.45,-1.985],[.6,-1.975],[.72,-1.93],[.85,-1.84]],tail:[[.17,1.85],[.33,1.945],[.5,1.985],[.7,1.97],[.86,1.93],[.95,1.9]],
@@ -2943,24 +2945,34 @@ return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
 return (x-o.x-t*dx)**2+(z-o.z-t*dz)**2<(r+o.r)**2},camOnly)}
-function carHit(x,z,angle){return trafficHit(x,z,angle)||CITY.trainHit?.(x,z,angle)||fixedCarHit(x,z,angle)}
-function fixedCarHit(x,z,angle){
+// ---- the car the player drives. pos, a, v and ride are always about this one: the Golf, or whatever city/garage.js has put
+// in its place. In metres, seconds and kilograms:
+//   half: half its width and length · track, axles: how far the wheels are from the middle, to the side and along it
+//   pull, fade: how hard it pulls away, and how much of that is lost with each m/s · top: its speed on the flat
+//   brakes, grip, lock, sway: beside the Golf's · geared: the speeds at which it changes gear, beside the Golf's
+//   mass · tone, loud: its engine beside the Golf's · boom, rise: how much further off and higher the camera is
+//   front, back: the views from the bonnet · hull: the box that knocks people over · body: what leans in a bend
+const GOLF={kind:'golf',name:'Golf',half:[.89,1.96],track:.7,axles:[-1.19,1.21],pull:7.6,fade:.083,top:36,brakes:1,grip:1,lock:1,sway:1,geared:1,mass:900,tone:1,loud:1,boom:0,rise:0,
+ front:[0,1.57,-1.12],back:[0,1.45,1.72],hull:{side:.84,long:1.92,floor:.2,bonnet:.92,roof:1.4,cab:[-1.1,1.1]},nitro:true,body:null}
+let ours=GOLF
+function carHit(x,z,angle){return trafficHit(x,z,angle,ours.half)||CITY.trainHit?.(x,z,angle)||fixedCarHit(x,z,angle,ours.half)}
+function fixedCarHit(x,z,angle,half=GOLF.half){
 let c=Math.cos(angle),s=Math.sin(angle)
-return local(x,z,2.5,o=>{
+return local(x,z,half[1]+.54,o=>{
 let dx=(o.u-o.x)/2,dz=(o.v-o.z)/2,X=o.x+dx-x,Z=o.z+dz-z
 let px=X*c-Z*s,pz=X*s+Z*c,ux=dx*c-dz*s,uz=dx*s+dz*c
-let w=.89+o.r,h=1.96+o.r
+let w=half[0]+o.r,h=half[1]+o.r
 return Math.abs(px)<=w+Math.abs(ux)&&Math.abs(pz)<=h+Math.abs(uz)&&Math.abs(px*uz-pz*ux)<=w*Math.abs(uz)+h*Math.abs(ux)})}
 function freeWalk(x,z){if(trafficHit(x,z,0))return false
 let dx=x-pos.x,dz=z-pos.z,c=Math.cos(a),s=Math.sin(a)
 let mx=x-person.x,mz=z-person.z,m=hypot(mx,mz)
 if(walk&&m>1e-5&&m<1&&gnd(x,z)>45&&tooSteep(person.x,person.z,mx/m,mz/m,0,.8))return false
-return (Math.abs(dx*c-dz*s)>1.26||Math.abs(dx*s+dz*c)>2.34)&&!circleHit(x,z,.32)}
+return (Math.abs(dx*c-dz*s)>ours.half[0]+.37||Math.abs(dx*s+dz*c)>ours.half[1]+.38)&&!circleHit(x,z,.32)}
 function clearPath(x,z,u,v,r,camOnly=false){
 let steps=Math.ceil(Math.hypot(u-x,v-z)/r)
 for(let i=1;i<=steps;i++)if(circleHit(x+(u-x)*i/steps,z+(v-z)*i/steps,r,camOnly))return (i-1)/steps
 return 1}
-function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=4&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
+function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=ours.half[1]+2.04&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
 // Shrubs and stones on the open slopes. Some 130 stand around the player and move along with them. The share of the
 // grid that has one is .15, and .018 has a stone, or .06 where it is steep.
 const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),620],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
@@ -3016,7 +3028,7 @@ const reachOf=()=>LEVELS[quality].view
 // The player, on foot and at the wheel
 const HERO={skin:0xa9714f,nail:0xc99a80,hair:0x1c1614,top:0x3c4043,wrap:0xe36539}
 // The rig stands the finished car on the slope in one piece. Inside it the car drives on the flat.
-const rig=new T.Group(),car=new T.Group(),hull=new T.Group();rig.matrixAutoUpdate=false;rig.userData.solid=false;S.add(rig);rig.add(car);car.add(hull)
+const rig=new T.Group(),car=new T.Group(),hull=new T.Group();rig.matrixAutoUpdate=false;rig.userData.solid=false;S.add(rig);rig.add(car);car.add(hull);GOLF.body=hull
 const lamps=[],wheels=[],driver=new T.Group(),helm=new T.Group(),WHEEL=.292,AXLES=[-1.19,1.21]
 const unit=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),span=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n),ease=t=>(t=clamp(t,0,1),t*t*(3-2*t))
@@ -3317,14 +3329,14 @@ const slope=new T.Vector3(),tilt=new T.Matrix4(),lean=new T.Quaternion()
 function standCar(dt){as(ride.y,()=>stand(dt))}
 function stand(dt){
  let {x,z}=car.position,h=car.rotation.y,c=cos(h),s=sin(h)
- let under=wheels.map(({pivot:{position:q}})=>{let X=q.x*c+q.z*s,Z=q.z*c-q.x*s;return [X,footing(x+X,z+Z),Z]})
+ let under=(ours.points||wheels.map(w=>w.pivot.position)).map(q=>{let X=q.x*c+q.z*s,Z=q.z*c-q.x*s;return [X,footing(x+X,z+Z),Z]})
  let [fl,fr,rl,rr]=under,across=[0,1,2].map(i=>fr[i]+rr[i]-fl[i]-rl[i]),along=[0,1,2].map(i=>rl[i]+rr[i]-fl[i]-fr[i])
  slope.set(...unit(cross(along,across)))
  let mid=under.reduce((t,q)=>[t[0]+q[0]/4,t[1]+q[1]/4,t[2]+q[2]/4],[0,0,0]),y=mid[1]+(slope.x*mid[0]+slope.z*mid[2])/slope.y
  let plane=q=>q[1]-(y-(slope.x*q[0]+slope.z*q[2])/slope.y),up=ride.air>.25
  // the shade stays on the ground when the car leaves it
- shadow.matrix.makeTranslation(x,y+.045,z).multiply(tilt.makeRotationFromQuaternion(lean.setFromUnitVectors(armUp,slope))).multiply(tilt.makeRotationY(h)).multiply(flatOn);shadow.matrixWorldNeedsUpdate=true;shadow.material.opacity=1/(1+ride.air*2)
- under.forEach((q,i)=>wheels[i].pivot.position.y=WHEEL+(up?-.07:clamp(plane(q),-.1,.1)))
+ shadow.matrix.makeTranslation(x,y+.045,z).multiply(tilt.makeRotationFromQuaternion(lean.setFromUnitVectors(armUp,slope))).multiply(tilt.makeRotationY(h)).multiply(flatOn);if(ours.shade)shadow.matrix.multiply(ours.shade);shadow.matrixWorldNeedsUpdate=true;shadow.material.opacity=1/(1+ride.air*2)
+ if(!ours.points)under.forEach((q,i)=>wheels[i].pivot.position.y=WHEEL+(up?-.07:clamp(plane(q),-.1,.1)))
  // springs even out the bumps; in the air the nose follows the flight
  if(up)slope.set(s*sin(ride.nose),cos(ride.nose),c*sin(ride.nose))
  if(!ride.up.lengthSq())ride.up.copy(slope);ride.up.lerp(slope,1-Math.exp(-(dt||0)*(up?3:26))).normalize();slope.copy(ride.up)
@@ -3341,7 +3353,7 @@ function poseCar(dt){
   follow(head,'y',clamp(steer*1.8,-.65,.65),8);follow(trunk,'y',clamp(steer*.9,-.26,.26),7);follow(trunk,'z',clamp(steer*.55,-.17,.17),5);follow(head,'z',-trunk.rotation.z*.5,5)
   steerArms(dt,moved)}
  CITY.camera?.pose(dt)
- for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk&&!CITY.carjack?.driving&&!CITY.bail?.rolling?0:v)*dt/WHEEL)%(PI*2)}}
+ if(ours!==GOLF)CITY.garage.pose();else for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk&&!CITY.carjack?.driving&&!CITY.bail?.rolling?0:v)*dt/WHEEL)%(PI*2)}}
 
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
@@ -3403,6 +3415,9 @@ function fleetCar(d,level){
  let gutter=s=>{let [x,z]=ring(s,roofW,z0,z1,z0+cz,z1-cz,c0,cb,bowTop);return [x,rail(z),z]}
  let H=rail((z0+z1)/2)-belt,cabin=(s,v)=>{let p=mixed(base(s),gutter(s),v);p[0]+=.022*sin(PI*v)*clamp(s<2?s-1:4-s,0,1);return p}
  for(let i of [1,3])k.skin('paint',WHITE,cabin,span(i,i+1,n(8,4,1)),span(0,1,n(4,2,1)))
+ // a lining along the seams between roof, sides and ends, where light would come through for somebody inside
+ if(fine){let inside=([x,y,z])=>[x*(1-.016/roofW),y-.012,z+(z<(z0+z1)/2?.014:-.014)]
+  k.rod('cloth',0x17181b,span(0,5,18).map(s=>inside(gutter(s))),.013,true,5);for(let s of [1,2,3,4])k.rod('cloth',0x17181b,span(.02,1,3).map(v=>inside(cabin(s,v))),.012,true,5)}
  // q is height above the shoulder, stretched so that it follows the curve of the roof
  let ends=v=>[cabin(2,v)[2],cabin(3,v)[2]],flank=(z,q)=>{let v=clamp(q/H,0,1),[a,b]=ends(v);return cabin(2+clamp((z-a)/(b-a),0,1),v)}
  let gable=tail=>(x,q)=>{let v=clamp(q/H,0,1),u=x/cabin(tail?4:1,v)[0],s=Math.min(1,Math.abs(u)),p=cabin(tail?5-s:s,v);return [Math.sign(u)*p[0],p[1],p[2]]}
@@ -3519,11 +3534,11 @@ function fleetCar(d,level){
  // --- seats, dash and steering wheel, seen through the glass
  if(fine){
   let sit=belt-.42,X=W*.42,Z=cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18),end=tight||L-.2,rows=d.cab?(d.posts.length?[Z,Z+.6]:[Z]):d.stripe?[Z,-.1,.7,1.48,2.16]:[Z,Z+.82]
-  k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('cloth',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('cloth',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
+  k.solid('cloth',0x101113,new T.BoxGeometry(2*W-.16,.03,end-cowl-.2),0,low+.16,(end+cowl+.2)/2);k.solid('dash',0x141517,slab(2*W-.2,.24,.46,.07),0,belt-.1,cowl+.38);k.solid('dash',0x0d0e0f,slab(.4,.07,.2,.03),X,belt+.03,cowl+.5)
   let bench=(x,z,w,both)=>{let pad=both?slab:(w,h,l)=>new T.BoxGeometry(w,h,l);k.solid('cloth',0x24262a,pad(w,.16,.5,.06),x,sit,z,0,0,0,both);k.solid('cloth',0x24262a,pad(w-.02,.58,.13,.055),x,sit+.31,z+.28,.2,0,0,both);k.solid('cloth',0x1b1c1f,pad(.25,.15,.08,.035),x,sit+.67,z+.36,.15,0,0,both)}
   let back=d.stripe?rows.splice(1):[],places=back.flatMap((z,i)=>(i<back.length-1?[-.53,0,.53].map(x=>[x,z,.48]):[-.57,-.19,.19,.57].map(x=>[x,z,.37]))) // a minibus has rows of three and a last one of four, of plain boxes
   for(let z of rows)bench(X,z,.48,true);for(let [x,z,w] of places)bench(x,z,w,false)
-  k.solid('trim',SEAL,new T.TorusGeometry(.18,.014,6,20),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.3,.06,.03,.012),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.2,.05,.012,.006),0,belt+H*(brow?.66:.82),brow?-1.5:z0+.03,.3)
+  k.solid('helm',SEAL,new T.TorusGeometry(.18,.014,6,20),X,belt+.02,cowl+.7,-.42);k.solid('helm',SEAL,slab(.3,.06,.03,.012),X,belt+.02,cowl+.7,-.42);k.solid('trim',SEAL,slab(.2,.05,.012,.006),0,belt+H*(brow?.66:.82),brow?-1.5:z0+.03,.3)
   if(d.deck)k.solid('cloth',0x131416,new T.BoxGeometry(2*W-.4,.02,.4),0,belt+.01,d.deck-.25)
   // somebody at the wheel, shown only while the car is driving
   let ball=(name,x,y,z,a,b,c)=>{let g=new T.SphereGeometry(1,12,9);g.scale(a,b,c);g.computeVertexNormals();k.solid(name,WHITE,g,x,y,z)},limb=(name,a,b,r)=>k.rod(name,WHITE,[a,b],r,false,7)
@@ -3582,7 +3597,9 @@ function drawMarkings(g){
  {let [x,y,w,h]=MARKINGS.exit;g.fillStyle='#17181a';g.fillRect(x,y,w,h);g.fillStyle='#ffffff';g.textAlign='center';g.font='bold 23px Arial';g.fillText('NOODUITGANG',x+w/2,y+25,w-10);g.fillText('EMERGENCY EXIT',x+w/2,y+50,w-10)}
  g.fillStyle='#4a4d50';g.textAlign='center';for(let [t,k,f] of [['HIACE','hiace','bold 40px Arial'],["Ses'fikile",'sesfikile','38px Arial']]){let [x,y,w,h]=MARKINGS[k];g.font=f;g.fillText(t,x+w/2,y+h*.8,w)}}
 const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,140);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
-// run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js)
+// run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js).
+// Four turns more on the first number are for a car with the player in it as a passenger, which is lighter inside.
+// Of the car the player drives, the first number also says how far the front wheels are turned: 100 for each hundredth of a radian from -.7 on
 const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
 `
@@ -3601,11 +3618,13 @@ void tilt(inout vec3 n,vec3 p,vec4 d){
 // Seats and floor go in further than the paint, and the paint further than lamps, trim and number plates. Many of those are
 // flat pieces with points only at the ends, so what lies under them would come through.
 const DENTED=`if(hub>90.&&look.w<4.5)transformed.xz+=(dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB))*(look.y>.93&&look.w<.5?1.4:look.x>.5&&look.w<.5?1.12:look.w>2.5&&look.w<3.2?.88:1.);`
-function fleetPaint(m,wheel,sill){
+function fleetPaint(m,wheel,sill,track=.7){
  m.onBeforeCompile=s=>{
-  s.uniforms.plates={value:plates9};s.uniforms.wheel={value:wheel};s.uniforms.sill={value:sill}
-  s.vertexShader='uniform float wheel;attribute vec4 dentA,dentB;\n'+DENTS_V+FLEET_V+s.vertexShader
+  s.uniforms.plates={value:plates9};s.uniforms.wheel={value:wheel};s.uniforms.track={value:track};s.uniforms.sill={value:sill}
+  s.vertexShader='uniform float wheel,track;attribute vec4 dentA,dentB;\n'+DENTS_V+FLEET_V+s.vertexShader
    .replace('#include <color_vertex>',`vColor=color;
+ float driven=step(50.,run.x),rolled=driven>.5?mod(run.x,100.):run.x,steered=driven>.5&&hub<0.?floor(run.x/100.)*.01-.71:0.;
+ mat2 turned=mat2(cos(steered),-sin(steered),sin(steered),cos(steered));
 #ifdef USE_INSTANCING_COLOR
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
@@ -3614,16 +3633,17 @@ function fleetPaint(m,wheel,sill){
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
   t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.4?.05:t<.75?.35:.9;
   if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
-   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.)rollBy(objectNormal,run.x);else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
+   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.){rollBy(objectNormal,rolled);objectNormal.xz=turned*objectNormal.xz;}else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
- if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,run.x);transformed+=vec3(0.,wheel,hub);}
+ if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,rolled);float side=sign(position.x)*track;transformed.xz=turned*(transformed.xz-vec2(side,0.))+vec2(side,0.);transformed+=vec3(0.,wheel,hub);}
+ if(driven>.5&&look.w>.25&&look.w<.35)transformed=vec3(0.,.5,0.);
  ${DENTED}
  if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}
  if(look.w<-.5&&position.x<0.){float go=clamp(run.w,0.,1.);transformed.x-=.06*min(1.,go*5.);transformed.z+=(look.w<-1.5?.56:-.56)*go;}`)
   s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
  if(vFade<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFade)discard; // comes and goes grain by grain
- bool inner=!gl_FrontFacing&&vLook.x>.5;if(inner)diffuseColor.rgb=vec3(.009);if(vLook.w>2.5&&vLook.w<4.5)diffuseColor.rgb=texture2D(plates,vTag).rgb;`)
+ bool inner=!gl_FrontFacing&&vLook.x>.5;if(inner)diffuseColor.rgb=vec3(vRun.x>15.?.085:.009);if(vLook.w>2.5&&vLook.w<4.5)diffuseColor.rgb=texture2D(plates,vTag).rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=inner?.95:vLook.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vLook.z;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=inner?0.:vLook.x;\n#endif')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -3659,16 +3679,16 @@ for(let o of standing)standFleet(o)
  for(let [kind,d] of Object.entries(FLEET)){
   let room=standing.filter(o=>o.kind===kind).length+400,sill=d.belt||1,shadow=fleetShadow(sill)
   fleetModels[kind]=[0,1,2].map(level=>{let {bins}=fleetCar(d,level),shapes=[fleetMesh(bins,level,false)];if(level>1)shapes.push(fleetMesh(bins,level,true))
-   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),d.wheel,sill),carMats.glass],room,shadow)})}}
+   return fleetLevel(shapes,[fleetPaint((level>1?near:far).clone(),d.wheel,sill,d.half[0]-(d.flare||0)*.4-.115),carMats.glass],room,shadow)})}}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
 function showFleet(){
  let [near,mid]=FLEET_NEAR[quality],reach=reachOf(),{x,z}=cam.position
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
- let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);g.tag.array[i]=o.tag+.99*(1-fade)
+ let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);if(o.seated)g.run.array[i*4+3]=0;if(o===CITY.passenger?.on)g.run.array[i*4]+=8*PI;g.tag.array[i]=o.tag+.99*(1-fade)
   if(o.dents){g.dentA.array.set(o.dents[0],i*4);g.dentB.array.set(o.dents[1],i*4);body.dented=true}else if(body.dented!==undefined){g.dentA.array.fill(0,i*4,i*4+4);g.dentB.array.fill(0,i*4,i*4+4)}}
- for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[]])for(let o of list){
+ for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[],CITY.garage?.cars||[]])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
@@ -3711,7 +3731,7 @@ geom.rotateX(Math.PI/2);geom.translate(0,0,len/2)
 jet.add(new T.Mesh(geom,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})))}
 let glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(shade),color:0x66ceff,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
 glow.position.z=.22;glow.scale.setScalar(1.1);jet.add(glow)
-function burn(){return !walk&&!paused&&keys.shift&&(keys.w||keys.arrowup)&&!keys[' ']&&v>=0}
+function burn(){return ours.nitro&&!walk&&!paused&&keys.shift&&(keys.w||keys.arrowup)&&!keys[' ']&&v>=0}
 function exhaust(dt){
 boost+=((burn()?1:0)-boost)*(1-Math.exp(-dt*(burn()?9:3.5)))
 jet.visible=!walk&&boost>.04
@@ -3925,7 +3945,8 @@ const REST={
  lean:{hip:.115,back:[0,.88,-.46],thigh:[.16,.42,.9],shin:[.02,-.5,.86],upper:[.3,-.84,-.42],fore:[.12,-.98,-.12],look:-.02},
  lie:{hip:.12,back:[0,-.02,-1],thigh:[.12,.0,.99],shin:[.03,-.09,.99],upper:[.42,-.1,.9],fore:[.12,.02,.99],flat:true},
  front:{hip:.12,back:[0,.34,.94],thigh:[.14,-.04,-.99],shin:[.02,.02,-1],upper:[.14,-.94,.3],fore:[-.42,-.03,.9],look:.05},
- seat:{hip:.53,back:[0,1,-.1],thigh:[.16,-.02,.98],shin:[.0,-.99,-.06],upper:[.16,-.93,.3],fore:[-.12,-.5,.86],look:.08}}
+ seat:{hip:.53,back:[0,1,-.1],thigh:[.16,-.02,.98],shin:[.0,-.99,-.06],upper:[.16,-.93,.3],fore:[-.12,-.5,.86],look:.08},
+ drive:{hip:.53,back:[0,1,-.06],thigh:[.16,-.02,.98],shin:[.0,-.95,.3],upper:[.1,-.72,.68],fore:[-.12,.2,.97],look:.04}}
 function restPose(h){
  let {x,z,q,scale:k}=h,P=REST[h.rest],B=h.body||=folk[h.look]||null,R=B?B.q:FOLK_BASE,now=performance.now()/1000,s=sin(h.r),c=cos(h.r)
  let put=(i,a,y,b)=>q[i].set(x+c*a+s*b,y,z-s*a+c*b),len=(a,b)=>R[a].distanceTo(R[b])*k,unit=a=>{let l=hypot(...a);return a.map(v=>v/l)}
@@ -3946,11 +3967,11 @@ function restPerson(x,z,r,kind){
  dressWalker(h);people.push(h);pose(h);return h}
 // ---- bodies against the Golf, joint by joint. Upright walkers are thrown by pedestrianContact; anyone sitting,
 // lying or already knocked down is met by the bumper, sills and wheels where their body really is.
-const HULL={side:.84,long:1.92,floor:.2,bonnet:.92,roof:1.4}
-function carReach(p,pad){let x=p.x-pos.x,z=p.z-pos.z,C=cos(a),S=sin(a),side=x*C-z*S,long=x*S+z*C;return{side,long,C,S,ex:HULL.side+pad-Math.abs(side),ez:HULL.long+pad-Math.abs(long)}}
+// ours.hull holds its measures
+function carReach(p,pad){let x=p.x-pos.x,z=p.z-pos.z,C=cos(a),S=sin(a),side=x*C-z*S,long=x*S+z*C;return{side,long,C,S,ex:ours.hull.side+pad-Math.abs(side),ez:ours.hull.long+pad-Math.abs(long)}}
 function restContact(h,omega){
  let best=null
- for(let p of h.q){let r=carReach(p,.1);if(r.ex>0&&r.ez>0&&p.y<HULL.roof&&(!best||p.y>best.y))best=p}
+ for(let p of h.q){let r=carReach(p,.1);if(r.ex>0&&r.ez>0&&p.y<ours.hull.roof&&(!best||p.y>best.y))best=p}
  if(!best)return
  let vx=carVX+omega*(best.z-pos.z),vz=carVZ-omega*(best.x-pos.x)
  if(hypot(vx,vz)>.5)fling(h,vx,vz,best)}
@@ -3959,11 +3980,11 @@ function carAgainstRag(h,dt,prev){
  let speed=hypot(carVX,carVZ),struck=0
  h.q.forEach((p,i)=>{
   let r=carReach(p,.08);if(r.ex<=0||r.ez<=0)return
-  let cabin=Math.abs(r.long)<1.1,top=cabin?HULL.roof:HULL.bonnet
+  let {hull:H,axles:X}=ours,cabin=r.long>H.cab[0]&&r.long<H.cab[1],top=cabin?H.roof:H.bonnet
   if(p.y>top+.08)return
-  if(p.y<HULL.floor){
+  if(p.y<H.floor){
    // under the sills: only a rolling tyre gets hold of it, lifts it and drags it a little
-   let tyre=Math.abs(Math.abs(r.side)-.7)<.17&&Math.abs(Math.abs(r.long)-1.2)<.3
+   let tyre=Math.abs(Math.abs(r.side)-ours.track)<.17&&X.some(z=>Math.abs(r.long-z)<.3)
    if(tyre&&speed>.5){p.x+=carVX*dt*.35;p.z+=carVZ*dt*.35;p.y+=Math.min(.012,speed*dt*.25);struck=Math.max(struck,.4)}
    return}
   // out through the nearest face, no faster than the metal is moving
@@ -4380,6 +4401,8 @@ function crowdStep(dt){
  pose(h)}
  if(!h.rag)h.manner?.pose?.(h,dt)
  drawWalker(h)}
+ CITY.buses.folk(drawWalker)
+ CITY.seated?.draw(dt)
  crowdEnd()}
 
 let steeringVelocity=0,slip=0,sideways=0,lastTrack=null,trackIndex=0
@@ -4406,8 +4429,8 @@ function fadeRubber(dt){
 let steadyA=null,steadyB=null
 const ride={h:0,y:0,vy:0,floor:0,nose:0,lean:0,air:0,top:0,q:new T.Quaternion(),up:new T.Vector3(0,1,0)}
 function footing4(x,z,angle){
- let s=sin(angle),c=cos(angle),at=(side,long)=>footing(x+side*c+long*s,z-side*s+long*c),fl=at(-.7,-1.19),fr=at(.7,-1.19),bl=at(-.7,1.21),br=at(.7,1.21)
- return {y:(fl+fr+bl+br)/4,nose:Math.atan((fl+fr-bl-br)/4.8),lean:Math.atan((fr+br-fl-bl)/2.8)}}
+ let s=sin(angle),c=cos(angle),{track:w,axles:[f,b]}=ours,at=(side,long)=>footing(x+side*c+long*s,z-side*s+long*c),fl=at(-w,f),fr=at(w,f),bl=at(-w,b),br=at(w,b)
+ return {y:(fl+fr+bl+br)/4,nose:Math.atan((fl+fr-bl-br)/2/(b-f)),lean:Math.atan((fr+br-fl-bl)/4/w)}}
 function setDown(up=GROUNDED){aloft=GROUNDED;let g=as(up,()=>footing4(pos.x,pos.z,a));ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
 // rock too steep to climb, looking the way a body moves
 const tooSteep=(x,z,dx,dz,from,to)=>footing(x+dx*to,z+dz*to)-footing(x+dx*from,z+dz*from)>1.5*(to-from)
@@ -4449,7 +4472,7 @@ function uncoverJump(dt,x,z){
 // Fast travel to a suburb. The car stands in the street. Lion's Head starts on foot at the gate of the hiking path,
 // with the car on Signal Hill Drive behind.
 function visit(id,pin){
- restart();onfoot.clearCheckpoint()
+ restart(true);onfoot.clearCheckpoint()
  let place=id==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
  coverJump(pin?.[2]||place?.name||'')
  if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
@@ -4465,7 +4488,7 @@ function visit(id,pin){
 
 function skid(active){
 if(!active){lastTrack=null;return}
-let c=Math.cos(a),s=Math.sin(a),x=pos.x+1.24*s,z=pos.z+1.24*c
+let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03,x=pos.x+back*s,z=pos.z+back*c
 if(lastTrack&&Math.hypot(x-lastTrack.x,z-lastTrack.z)<.16)return
 let next={x,z,s,c}
 if(lastTrack){
@@ -4473,7 +4496,7 @@ let idx=(trackIndex++%3600)*12
 birth[idx/12]=trackTime
 for(let j=idx;j<idx+12;j++)darkness.setW(j,1)
 darkness.needsUpdate=true
-for(let wheel of [-.77,.77])for(let [pt,w] of [[lastTrack,-1],[lastTrack,1],[next,1],[lastTrack,-1],[next,1],[next,-1]]){
+for(let wheel of [-ours.track-.07,ours.track+.07])for(let [pt,w] of [[lastTrack,-1],[lastTrack,1],[next,1],[lastTrack,-1],[next,1],[next,-1]]){
 let u=wheel+w*.094
 let X=pt.x+u*pt.c,Z=pt.z-u*pt.s;tracks.setXYZ(idx++,X,footing(X,Z)+.028,Z)}
 tracks.needsUpdate=true;rubber.setDrawRange(0,Math.min(trackIndex,3600)*12)}
@@ -4567,8 +4590,9 @@ function startIn(name){
  let pin=atlasPins.find(p=>p[5]&&p[2]===name);if(!pin)return
  let at=pin[3]==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===pin[3])||!pin[3]&&kerbside(pin[0],pin[1])
  return at?{name,x:at.x,z:at.z,r:at.r}:undefined}
-function restart(){
-slideSounds.stop();mall?.leave()
+// again: everything as at the start. With true the player keeps the car they are sitting in, for fast travel.
+function restart(keep){
+slideSounds.stop();mall?.leave();CITY.garage?.reset(keep===true)
 keys={};stopHorn();person.set(0,0,0);jumpLatch=false
 shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNum=1
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
@@ -4583,18 +4607,21 @@ function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
 if(CITY.carjack?.enter(returnToGolf))return
 if(CITY.bail?.out(returnToGolf))return // out of the moving car, city/bailout.js
-if(returnToGolf)mall?.leave();else if(mall?.use())return
-if(walk&&!returnToGolf&&!canEnter())return
+if(returnToGolf)mall?.leave();else if(!CITY.garage?.boarding&&mall?.use())return
+if(walk&&returnToGolf)CITY.garage?.golfAgain();else if(walk&&!canEnter()&&!CITY.garage?.boarding)return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
 
 if(walk){
  if(returnToGolf){keys={};pitch=lookHold=0;onfoot.clearCheckpoint()}
  slideSounds.stop();walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)))}
 else{let safe=false;aloft=ride.y
-for(let offset of [1.75,-1.75,1.32,-1.32]){
-let x=pos.x+offset*Math.cos(a),z=pos.z-offset*Math.sin(a)
+// beside the doors, then beside the car further along, then behind it and in front: metres to the right and backwards
+let [W,L]=ours.half,spots=[0,1,-1,1.8,-1.8].flatMap(l=>[.86,-.86,.43,-.43].map(d=>[d+Math.sign(d)*W,l]))
+for(let l of [L+.6,-L-.6])for(let s of [0,.6,-.6])spots.push([s,l])
+for(let [s,l] of spots){
+let x=pos.x+s*Math.cos(a)+l*Math.sin(a),z=pos.z-s*Math.sin(a)+l*Math.cos(a)
 if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
-aloft=GROUNDED;if(!safe)return
+aloft=GROUNDED;if(!safe){CITY.garage?.say('There is no room to get out here. Drive on a little.');return}
 onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;boost=slip=sideways=0;if(!CITY.bail?.coast())v=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
@@ -4606,9 +4633,9 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e'&&(CITY.glide?.flying||!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
-onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
+onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
@@ -4689,7 +4716,7 @@ function paintAtlas(){
   if(row.some(([a,b,r])=>taken.some(([c,d,q])=>hypot(a-c,b-d)<r+q)))return false
   taken.push(...row);return true}
  let me=walk?person:pos,mx=sx(me.x),my=sy(me.z);taken.push([mx,my,17,true])
- if(walk)taken.push([sx(pos.x),sy(pos.z),11,true])
+ for(let [x,z] of CITY.garage?.dots()??[])taken.push([sx(x),sy(z),11,true])
  let shut=k>=CITY.mapFrom.closed?closed:[];for(let [u,v] of shut)taken.push([sx(u),sy(v),7])
  atlasShut.hidden=!shut.length
  let pins=[],ranks=new Map(atlasPins.map(p=>[p,p===atlasPick?-1:CITY.mapFrom(p)]))
@@ -4734,7 +4761,7 @@ function paintAtlas(){
    else{let r=7+big;g.moveTo(a,b-r);g.lineTo(a+r,b);g.lineTo(a,b+r);g.lineTo(a-r,b);g.closePath()}
    g.stroke();g.fill()}
   if(at)text(name,...at,pin===atlasOver?'#007749':go?'#55297f':'#7d3808')}
- if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
+ for(let [x,z,c] of CITY.garage?.dots()??[]){g.beginPath();g.arc(sx(x),sy(z),8,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
  g.rotate(-(walk?yaw:a));g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath()
@@ -4770,7 +4797,7 @@ function showAtlas(on){
  atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
-  atlasShapes??=atlasPaths();atlasGolf.hidden=!walk;fitAtlas()
+  atlasShapes??=atlasPaths();atlasGolf.hidden=!walk&&ours===GOLF;fitAtlas()
   let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas();CITY.gps?.opened()
  }else{audioStart();if(atlasLocked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
@@ -4919,6 +4946,7 @@ function sampleGolf(){
     top[z*G_X+x]=Math.max(top[z*G_X+x],t[A+1]+p*(t[E+1]-t[A+1])+q*(t[F+1]-t[A+1]))}}}
  look(car)}
 function parkSolid(){
+ if(ours!==GOLF){CITY.garage.moved();return} // the Golf stands where it was left
  if(!golfShape.top)sampleGolf()
  let c=cos(a),s=sin(a),top=golfShape.top,out=golfShape.tris=[]
  golfShape.x=pos.x;golfShape.z=pos.z
@@ -4944,6 +4972,7 @@ const trains=[]
 const rides=()=>trains.length?[...trains,...nearbyCars]:nearbyCars,halfOf=o=>o.half||FLEET[o.kind].half
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
+ if(o.kind==='bus')return CITY.buses.solid(o)
  if(o.solidAt===o.s)return o.solid
  let out=[],n=new T.Vector3();(o.shape||fleetSolid)(o,(...q)=>{n.set((q[4]-q[1])*(q[8]-q[2])-(q[5]-q[2])*(q[7]-q[1]),(q[5]-q[2])*(q[6]-q[0])-(q[3]-q[0])*(q[8]-q[2]),(q[3]-q[0])*(q[7]-q[1])-(q[4]-q[1])*(q[6]-q[0]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])})
  o.solidAt=o.s;return o.solid=out}
@@ -5052,7 +5081,7 @@ function carAt(x,y,z,pad){
   return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<(o.tall||(o.kind==='bus'?3.1:2.6))})}
 // the car that carries the feet when they stand at height y
 function carUnder(y){
- let {x,z}=person;if(mall?.on||y-footing(x,z)<.2)return null
+ let {x,z}=person;if(!mall?.on){let bus=CITY.buses.busAt(x,y,z);if(bus)return bus}if(mall?.on||y-footing(x,z)<.2)return null
  let on=(o,X,Z)=>trafficSolid(o).some(([p,up])=>up>=.55&&Math.abs(heightOn(p,0,X,Z)-y)<.08)
  return rides().find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>halfOf(o)[1]+.7)return false
   if(on(o,x,z))return true
@@ -5148,6 +5177,7 @@ function sturdy(x,z,dx,dz,s,h){
  return on(.2)?on(-.2)||on(.34):on(-.2)&&on(-.34)}
 // An edge to pull up on, ahead and between two heights above the feet
 function findLedge(dx,dz,far,lo,hi,{x,z}=person){
+ if(carrier&&CITY.buses.aboard())return null // nothing to climb in a bus
  let y=hero.y,cut=slice(x,z,dx,dz,far+.5),last=null
  for(let h=lo-.06;h<=hi;h+=.06){
   let now=firstAt(cut,y+h),s=last&&last[0]<=far?last[0]:null
@@ -5399,9 +5429,9 @@ function walkBeam(b,dt,wx,wz,s,lx,lz){
  vx=b.ax*v;vz=b.az*v;vy=0;h.top=h.y}
 // Upright on top of a moving car: braking tips the body forward, speeding up tips it back, and it sways the more the
 // faster the car goes. A step the other way holds against it. In a crouch it is steady. h.rock is along the car, +1 is
-// over the front. Trains are not in nearbyCars and stay steady. True when the player has gone over.
+// over the front. Trains are not in nearbyCars and stay steady, and so does the floor of a bus. True when the player has gone over.
 function rideBalance(dt,wx,wz){
- let h=hero,o=carrier?.o,on=o&&h.grounded&&nearbyCars.includes(o);h.pull=1
+ let h=hero,o=carrier?.o,on=o&&h.grounded&&nearbyCars.includes(o)&&!CITY.buses.aboard()&&!CITY.passenger?.on;h.pull=1
  if(!on){if(!o||h.mode!=='foot')h.rock=h.rocking=0;return false}
  let c=carrier,sx=sin(o.r),sz=cos(o.r);c.v??=o.speed;c.stood=(c.stood||0)+dt
  let gain=(o.speed-c.v)*5;c.v+=(o.speed-c.v)*(1-Math.exp(-dt*5))
@@ -5733,7 +5763,7 @@ function boundedStep(dt,up,down,jump){
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
  let h=hero,beam=null;h.beam_=h.beam;h.beam=null;if(h.held)up=down=jump=false // both hands are full
- let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
+ let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt;if(carrier&&h.mode==='foot'&&CITY.buses.aboard())press=false
  // C: down into a crouch, and with the next press up again. In a sprint it is a slide, on a wall or a pole it lets go
  let dive=(h.tapped||!!keys.c&&!diveLatch)&&!h.held&&!CITY.glide?.flying;diveLatch=!!keys.c;h.tapped=false
  if(h.mode!=='foot'||h.tuck?.topple)h.sneak=false
@@ -5749,7 +5779,8 @@ function onFoot(dt,up,down,jump){
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
- if(h.mode==='move'){
+ if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
+ else if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   // what the hands hold comes into view
   let round=Math.atan2(sin(Math.atan2(-m.dx,-m.dz)-yaw),cos(Math.atan2(-m.dx,-m.dz)-yaw));if((m.pull||m.turn||m.kind==='pull')&&Math.abs(round)>.5)yaw+=(round-Math.sign(round)*.45)*(1-Math.exp(-dt*9))
@@ -5911,7 +5942,7 @@ function onFoot(dt,up,down,jump){
  }
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
+ let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.mode==='sit'?.44:h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?.wild?h.tuck.spin:h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):h.tuck?.topple?h.tuck.tip:h.nudged?-.05:h.rock&&carrier?.2*h.rock*cos(carrier.o.r-yaw):0)-h.tilt)*(1-Math.exp(-dt*12))
@@ -6012,6 +6043,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 // city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
 const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 function punch(){
+ if(carrier&&CITY.buses.aboard())return
  if(CITY.chasers?.stamp())return
  if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
  if(CITY.combat?.move())return
@@ -6112,7 +6144,7 @@ function tread(l,other,x,y,z,s,ax,az,dt,ahead=.6){
  p.y=y;return p.t<1?.075*sin(PI*p.t):0}
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=CITY.glide?.flying?'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
  if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
  if(h.tuck?.topple){R.applyAxisAngle(F,-h.roll);U.applyAxisAngle(F,-h.roll)} // over on one side, as the view is
@@ -6134,6 +6166,7 @@ function poseBody(dt){
  let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
  if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
  if(mode==='climb')lean=.16;if(mode==='hang')lean=.02;if(mode==='perch')lean=.05;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='seat')lean=-.06
  if(mode==='glide')lean=-.42 // sitting back in the harness
  if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.115)/long,.1,.95))
  if(mode==='air'&&h.skid)lean=-.62 // leaning back into the slide to come
@@ -6175,6 +6208,7 @@ function poseBody(dt){
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
   if(mode==='glide'){at=mix(hips,1,F,.60,R,s*.12,U,-.34-.02*sin(now*1.7+n));faceTo(turn,mix(F,1,U,.35),mix(U,1,F,-.35));knee=mix(U,1,F,.4,R,s*.15)}
+  if(mode==='seat'){at=mix(hips,1,F,.46,R,s*.12);at.y=floor+ANKLE;turn.setFromAxisAngle(upVector,by+PI-s*.1);knee=mix(U,1,F,.8,R,s*.1)}
   if(mode==='slide'){
    let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.07:.065)+.006*sin(now*37+n)
    faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
@@ -6338,7 +6372,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+(h.tuck?.flail?0:h.tip*.13),w=h.back>.005&&h.away;cam.position.set(x+aside*cos(yaw)+(w?w.nx*h.back:0),eye,z-aside*sin(yaw)+(w?w.nz*h.back:0))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,trains,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBeside(-sin(yaw),-cos(yaw)),goAlong,arrive,backToRest,get rested(){return rested},fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
+return{hero,movers,trains,board,alight:getOff,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBeside(-sin(yaw),-cos(yaw)),goAlong,arrive,backToRest,get rested(){return rested},fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,solidOf:trafficSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
@@ -6353,10 +6387,10 @@ function pedestrianContact(omega){
  for(let h of people){
  if(h.rag||h.seated)continue
  let x=h.x-pos.x,z=h.z-pos.z
- if(x*x+z*z>(h.rest?11:6.25))continue
+ if(x*x+z*z>(h.rest?3.3:2.5)**2+ours.half[1]**2-3.8)continue
  if(h.rest){restContact(h,omega);continue}
  let side=x*C-z*S,long=x*S+z*C
- let ex=side-clamp(side,-.87,.87),ez=long-clamp(long,-1.94,1.94)
+ let ex=side-clamp(side,.02-ours.half[0],ours.half[0]-.02),ez=long-clamp(long,.02-ours.half[1],ours.half[1]-.02)
  if(ex*ex+ez*ez>.295**2)continue
  let vx=carVX+omega*z,vz=carVZ-omega*x,speed=hypot(vx,vz)
  if(speed<2.4)continue
@@ -6374,22 +6408,22 @@ let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,brake=keys[' '],left=key
 if(walk){onfoot.step(dt,up,down,brake);return}
 let speedIn=Math.abs(v),f=Number(!!up)-Number(!!down),stopping=f*v<0
 // Adapted to Table's Edge's coordinate convention from vltansky/zp handling.ts.
-// Golf Mk1 front drive, 2.40 m wheelbase, all longitudinal speeds in metres/second.
+// The Golf is a Mk1 with front drive and a 2.40 m wheelbase; `ours` has the numbers of each car. All longitudinal speeds in metres/second.
 let input=Number(!!left)-Number(!!right)
 let paved=nearest(pos.x,pos.z)[0]<1.86||nearest(pos.x,pos.z,promenadeEdges)[0]<.25
-let grip=paved?1:.73,drag=(paved?.62:1.4)+speedIn**2*(paved?.0036:.012)
+let base=ours.axles[1]-ours.axles[0],grip=(paved?1:.73)*ours.grip,drag=(paved?.62:1.4)+speedIn**2*(paved?.0036:.012)
 delay=f*shiftDir<=0?0:Math.max(0,delay-dt);shiftTime=Math.max(0,shiftTime-dt)
 if(speedIn<2)gearNum=1
 else if(!shiftTime&&v>0){
- if(speedIn>shiftAt[gearNum]){gearNum++;shiftTime=.13}
- else if(speedIn<shiftAt[gearNum-1]-2){gearNum--;shiftTime=.09}}
+ if(speedIn>shiftAt[gearNum]*ours.geared){gearNum++;shiftTime=.13}
+ else if(speedIn<shiftAt[gearNum-1]*ours.geared-2){gearNum--;shiftTime=.09}}
 let prior=v,air=ride.air>.25,along=air?0:Math.max(.3,cos(ride.nose)),pull=air?0:-9.81*sin(ride.nose),idle=!f||delay>0
 if(air){}
 else if(brake||stopping){
- v-=Math.sign(v)*Math.min(speedIn,dt*((brake?10:13)*grip+drag))
+ v-=Math.sign(v)*Math.min(speedIn,dt*((brake?10:13)*grip*ours.brakes+drag))
  if(!v&&stopping){shiftDir=Math.sign(f);delay=.18}
 }else if(!delay){
- let torque=f<0?4:(7.6-.083*speedIn)*.9*(shiftTime?.28:1)
+ let torque=f<0?4:(ours.pull-ours.fade*speedIn)*.9*(shiftTime?.28:1)
  // first gear pulls harder uphill, enough for open slopes of about 45 degrees at a crawl
  if(f*pull<0)torque+=Math.min(-f*pull,7)*clamp(1.3-speedIn/16,0,1)/Math.sqrt(grip)
  v+=dt*(f*torque*Math.sqrt(grip)+(burn()?10*clamp((47-v)/3,0,1):0))
@@ -6397,17 +6431,17 @@ else if(brake||stopping){
  v-=Math.sign(v)*Math.min(Math.abs(v),dt*drag)}
 // gravity along the slope; parked on anything gentler than about 20 degrees, the car holds
 if(pull){if((idle||brake)&&Math.abs(v)<.5&&Math.abs(pull)<(brake||delay>0?8.5:3.4))v=0;else v+=pull*dt}
-v=clamp(v,pull<-1?-16:-9,burn()?47:Math.max(36,prior-5*dt))
+v=clamp(v,pull<-1?-16:-9,burn()?47:Math.max(ours.top,prior-5*dt))
 slip+=((brake?clamp((speedIn-3)/7,0,1):0)-slip)*(1-Math.exp(-dt*(brake?12:6)*grip))
 let lateral=-Math.atan2(sideways,Math.max(4,speedIn)),correction=v>0&&!brake&&input*lateral>=0?lateral*slip*.45:0
-let lock=.57*1.08/(1+.009*speedIn**2/grip)
+let lock=.57*1.08*ours.lock/(1+.009*speedIn**2/grip)
 let aim=clamp(input*lock+correction,-.62,.62),spring=!input?40:input*steer<0?30:19
 let error=steer-aim,bound=spring*Math.abs(error)
 let damping=Math.exp(-dt*spring),rate=clamp(steeringVelocity,-bound,bound)
 let change=dt*(rate+spring*error)
 steeringVelocity=(rate-spring*change)*damping
 steer=aim+(error+change)*damping
-let yawSpeed=clamp(v*Math.tan(steer)/2.4,-1.2,1.2)*(1+.85*slip)
+let yawSpeed=clamp(v*Math.tan(steer)/base,-1.2,1.2)*(1+.85*slip)
 if(air)yawSpeed*=.12
 let prevAngle=a,turn=yawSpeed*dt+(CITY.crash?.turning(dt)??0)
 // a side slope beyond the tyres' grip lets the car slide down it
@@ -6415,7 +6449,7 @@ if(!air){let side=9.81*sin(ride.lean);sideways-=Math.sign(side)*Math.max(0,Math.
 sideways=clamp((sideways+v*turn*(.16+.84*slip))*Math.exp(-dt*grip*(13-11*slip)),-Math.abs(v)*.68-Math.abs(ride.lean)*3,Math.abs(v)*.68+Math.abs(ride.lean)*3)
 a+=turn
 let ox=pos.x,oz=pos.z,flat=air?1:along,x=ox+(-sin(a)*v*flat+cos(a)*sideways)*dt,z=oz-(cos(a)*v*flat+sin(a)*sideways)*dt,way=Math.sign(v)
-if(!air&&way&&tooSteep(ox,oz,-sin(a)*way,-cos(a)*way,1.2,2.6)){sideways=0;v*=-.16}
+if(!air&&way&&tooSteep(ox,oz,-sin(a)*way,-cos(a)*way,ours.half[1]-.76,ours.half[1]+.64)){sideways=0;v*=-.16}
 else if(!carHit(x,z,a))pos.set(x,0,z)
 else if(!CITY.crash?.slide(x,z,a)){ // city/crash.js. Where there is no way out the car stops
  a-=turn;sideways=0
@@ -6429,10 +6463,10 @@ else travel=a
 carVX=dx/dt;carVZ=dz/dt;if(measured>.5)pedestrianContact((a-prevAngle)/dt)
 let marks=paved&&!air&&measured>3.1&&(brake||(stopping&&speedIn>10)||(slip>.28&&Math.abs(sideways)>3.4))
 skid(marks);CITY.carSounds?.feel(marks,brake,stopping,air,v*yawSpeed)
-hull.rotation.order="YXZ";hull.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)-hull.rotation.z)*(1-Math.exp(-dt*9))
-hull.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)-hull.rotation.x)*(1-Math.exp(-dt*9))
+let {body,sway}=ours;body.rotation.order="YXZ";body.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)*sway-body.rotation.z)*(1-Math.exp(-dt*9))
+body.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)*sway-body.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
-lamps.forEach(o=>o.material.emissive.setHex(brake||stopping?0xff1805:0))}
+ours.braking=brake||stopping;if(ours===GOLF)lamps.forEach(o=>o.material.emissive.setHex(ours.braking?0xff1805:0))}
 // In reverse the view swings round to show where the car is going. It waits until the player means it: S held and
 // the car rolling backwards for a moment. Braking, a handbrake turn or bouncing off a wall leave it alone. It comes back
 // on driving forward, or after standing still with S let go. The mouse still looks anywhere, and then the view returns.
@@ -6448,7 +6482,7 @@ function lookBack(dt){
 const restingView=()=>reversing.on?view===3?2.8:PI:0
 function cameraFrame(dt,x,z){
  lookBack(dt)
- let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
+ let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
  if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
@@ -6460,13 +6494,13 @@ function cameraFrame(dt,x,z){
  if(view===3){CITY.camera.look(dt);return}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
  let angle=followYaw+orbit,u=sin(angle),b=cos(angle)
- if(view===2){if(reversing.on&&cos(orbit)<0)cam.position.set(0,1.45,1.72);else cam.position.set(0,1.57,-1.12);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
+ if(view===2){if(reversing.on&&cos(orbit)<0)cam.position.set(...ours.back);else cam.position.set(...ours.front);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
  let length=boom*cos(elevation),limit=clearPath(x,z,x+length*u,z+length*b,.36,2)
  zoom=Math.min(limit,zoom+dt*2.68)
- let anchor=.984,shake=boost*(.012+.018*pace)*sin(trackTime*59)
+ let anchor=.984+ours.rise,shake=boost*(.012+.018*pace)*sin(trackTime*59)
  cam.position.set(x+u*length*zoom,anchor+boom*sin(elevation)+shake+(1-zoom)*1.9,z+b*length*zoom)
  let ahead=2.59+pace*2.4+(reversing.on?(1-zoom)*7:0) // with a wall at the nose it looks over the roof
- aimCam(x-ahead*u,1.078+pitch*2.2,z-ahead*b,dt)}
+ aimCam(x-ahead*u,1.078+ours.rise*.8+pitch*2.2,z-ahead*b,dt)}
 // Both ends of the view follow the ground through a short lag, so bumps do not shake the picture, and the
 // eye is lifted over any rise between it and the car.
 function aimCam(x,y,z,dt=0){
@@ -6484,7 +6518,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -6501,10 +6535,10 @@ let gain=ambient9.value/100
 if(motorNode){
  let thief=!!CITY.carjack?.driving,pace=thief?CITY.carjack.speed:CITY.bail?.speed||measured
  let throttle=!walk&&(keys.w||keys.arrowup||((keys.s||keys.arrowdown)&&v<0))
- let rpm=.52+Math.min(1.23,pace/[1,8,15,23,34][gearNum])+(burn()?.12:0)
+ let rpm=.52+Math.min(1.23,pace/[1,8,15,23,34][gearNum]/ours.geared)+(burn()?.12:0)
  let load=thief?.95/(1+dist*.05):walk?.34/(1+dist*.25):shiftTime>0?.46:throttle?.93:.47
- motorGain.gain.setTargetAtTime(motor9.value/100*load,motorCtx.currentTime,.075)
- motorNode.playbackRate.setTargetAtTime(rpm,motorCtx.currentTime,.105)
+ motorGain.gain.setTargetAtTime(motor9.value/100*load*ours.loud,motorCtx.currentTime,.075)
+ motorNode.playbackRate.setTargetAtTime(rpm*ours.tone,motorCtx.currentTime,.105)
 }
 CITY.carSounds?.step(dt,dist)
 let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
@@ -6515,7 +6549,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -6527,7 +6561,7 @@ for(let q of [...pools,...CITY.water||[]]){path(q);m.fillStyle='#58bcd4';m.fill(
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
-if(walk){m.fillStyle='#ff593b';m.beginPath();m.arc(pos.x,pos.z,7,0,7);m.fill()}
+for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
 path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
@@ -6614,8 +6648,8 @@ function tidy(t){t.p.set(...t.home);t.q.setFromAxisAngle(up,t.r);t.v.set(0,0,0);
 function moveThing(t,dt,player){
  // the Golf, as a box; then a walker, who only nudges
  let dx=t.p.x-pos.x,dz=t.p.z-pos.z,moving=hypot(carVX,carVZ)
- if(dx*dx+dz*dz<9&&t.p.y-t.mid<1&&!walk){
-  let C=cos(a),S_=sin(a),s=dx*C-dz*S_,l=dx*S_+dz*C,ex=.87+t.rad-Math.abs(s),ez=1.95+t.rad-Math.abs(l)
+ if(dx*dx+dz*dz<ours.half[1]**2+5.2&&t.p.y-t.mid<1&&!walk){
+  let C=cos(a),S_=sin(a),s=dx*C-dz*S_,l=dx*S_+dz*C,ex=ours.half[0]-.02+t.rad-Math.abs(s),ez=ours.half[1]-.01+t.rad-Math.abs(l)
   if(ex>0&&ez>0&&moving>.4){
    let n=ex<ez?[Math.sign(s)*C,-Math.sign(s)*S_]:[Math.sign(l)*S_,Math.sign(l)*C]
    if(t.flat){if(moving>3&&t.v.lengthSq()<1)knock(t,carVX,carVZ,0,0,moving)}
@@ -6830,13 +6864,13 @@ function boxes9(dx,dz,a,b,w,l,u,v,W,L,room){
 <script src="city/traffic.js"></script>
 <script>CITY.loaded(70)
 cityReady=true
-function trafficHit(x,z,a){
+function trafficHit(x,z,a,half=GOLF.half){
  return nearbyCars.some(o=>{
- let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.kind==='bus'?56:30)||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)return false
- let [W,L]=FLEET[o.kind].half
- for(let t of [-1.08,0,1.08]){
+ let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.kind==='bus'?56:30)+(half[1]-1.96)*9||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)return false
+ let [W,L]=FLEET[o.kind].half,on=half[1]-.88
+ for(let t of [-on,0,on]){
  let X=dx+t*sin(a),Z=dz+t*cos(a)
- if(Math.abs(X*cos(o.r)-Z*sin(o.r))<W+.86&&Math.abs(X*sin(o.r)+Z*cos(o.r))<L+.85)return true}
+ if(Math.abs(X*cos(o.r)-Z*sin(o.r))<W+half[0]-.03&&Math.abs(X*sin(o.r)+Z*cos(o.r))<L+half[0]-.04)return true}
  return false})}
 // ---------------------------------------------------------------- how busy the hour is
 // [hour, share of the daytime number], joined by straight lines round the clock. Shopping streets are also
@@ -6904,6 +6938,7 @@ function isParked(o,share=shareParked()){
 function keepParked(jump,hidden){
  let share=shareParked(),reach=reachOf(),town=Math.min(reach,CITY.carReach?.()??reach)
  for(let o of standing){
+  if(o.left||o.taken)continue // the player's doing, see city/garage.js
   let there=o.active!==false,want=isParked(o,share);if(there===want||!(jump||hidden(o.x,o.z,(o.town?town:reach)+10)))continue
   // nothing goes from under your feet or arrives on top of someone
   if(hypot(o.x-person.x,o.z-person.z)<4||want&&(hypot(o.x-pos.x,o.z-pos.z)<6||people.some(h=>hypot(h.x-o.x,h.z-o.z)<2)))continue
@@ -7022,7 +7057,7 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view:CITY.camera?.own??view,home:home.name,hour,still:!cycle9.checked,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],own:CITY.garage?.note(),foot,shop,view:CITY.camera?.own??view,home:home.name,hour,still:!cycle9.checked,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
@@ -7034,6 +7069,7 @@ const resume9=(()=>{
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
   if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
    let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}
+  CITY.drove=p.own // the end of city/garage.js puts it back
   view=[0,1,2,3].includes(p.view)?p.view:0
   // an hour the moving clock had reached is not one to stand still at
   if(cycle9.checked||p.still)hour=p.hour
@@ -7181,6 +7217,9 @@ addEventListener('load',async()=>{
 <script src="city/crash.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
+<script src="city/garage.js"></script>
+<script src="city/seated.js"></script>
+<script src="city/passenger.js"></script>
 <script src="city/tempers.js"></script>
 <script src="city/mugging.js"></script>
 <script src="city/chasers.js"></script>
