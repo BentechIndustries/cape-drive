@@ -877,19 +877,65 @@ for(let path of curbs)each(path,(x,z,l,r)=>{if(l<.21)return
  let n=Math.ceil(l/9);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+t*sin(r),.028,z+t*cos(r),.2,.13,l/n+.004,0,r)}})
 let segments=[]
 for(let [n,w,p] of R)each(p,(x,z,l,r,X,Z,u,v)=>segments.push([X,Z,u,v,w,n]))
-const lines={v:[],c:[]}
-function paintLine(x,z,r,len,wid,color,y=.014){
+// m: where a corner is on its line, sideways and along, and half the line's width and length; r: the line's heading
+const lines={v:[],c:[],m:[],r:[]}
+function paintLine(x,z,r,len,wid,color,y=.014,soft=Math.min(len,wid)<=1.2){
  let c=new T.Color(color),n=Math.max(1,Math.ceil(len/6)),dx=sin(r),dz=cos(r)
  for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len,q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
-  for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b)}}}
+  for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b);lines.m.push((k===1||k===2?1:-1)*wid/2,k>1?b:a,soft?wid/2:0,len/2);lines.r.push(r)}}}
+// Paint lies in the ground. Two things would make it come and go: the ground covering it where the two are cut into
+// different triangles, and lines thinner than a pixel. So it is tested for depth 3 cm and 1.5% nearer to the camera, at the same
+// place on the screen, and lines are widened by the size of a pixel, with each pixel painted as far as the line covers it.
+const NEARER='\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(.985-.03/max(-mvPosition.z,.6)),1.);',PIXEL={value:.002}
+function inGround(m){
+ m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+NEARER)}
+ return m}
+function roadPaint(opacity){
+ let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
+ m.onBeforeRender=r=>{PIXEL.value=2/(r.getRenderTarget()?.height||r.domElement.height)}
+ m.onBeforeCompile=s=>{
+  s.uniforms.pixel=PIXEL
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 mark;attribute float lie;varying vec4 vMark;uniform float pixel;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+vMark=mark;
+if(mark.z>0.){
+ vec2 along=vec2(sin(lie),cos(lie)),side=vec2(along.y,-along.x);
+ vec3 to=vec3(position.x,gnd(position.xz),position.z)-cameraPosition;
+ float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
+ vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
+ if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
+ pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;}`)
+   .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+if(vMark.z>0.){vec2 w=max(fwidth(vMark.xy),vec2(1e-4)),part=clamp((min(vMark.zw,vMark.xy+.5*w)-max(-vMark.zw,vMark.xy-.5*w))/w,0.,1.);diffuseColor.a*=part.x*part.y;}`)}
+ return m}
+// STOP painted on the road. Sizes from the South African Road Traffic Signs Manual, volume 4, chapter 12: letters 2.5 m
+// long on streets for 60 km/h or less, always .3 m apart, and the word starts 1 m before the stop line. r: the heading of
+// the drivers who read it. The word is a texture without hard edges, so it fades with distance and doesn't break up.
+const STOP={w:2.7,h:2.5,before:2.4}
+let stopMat=null
+function stopWord(x,z,r){
+ if(!stopMat){
+  let W=.45,cv=document.createElement('canvas'),g=cv.getContext('2d'),k=1024/3;cv.width=cv.height=1024;g.fillRect(0,0,1024,1024) // 3 m square
+  g.strokeStyle='#fff';g.lineWidth=.12;let tall=2.2,H=STOP.h/tall,t=.06,L=t,R=W-t,m=W/2,q=R-m,at=0
+  // strokes across the road are drawn 2.2 times as thick as those along it, as the real letters are
+  let letter=fn=>{g.setTransform(k,0,0,k*tall,(.15+at++*(W+.3))*k,.25*k);g.beginPath();fn();g.stroke()}
+  letter(()=>{g.moveTo(R,.3);g.lineTo(R,t+q);g.arc(m,t+q,q,0,Math.PI,true);g.lineTo(L,H*.33);g.bezierCurveTo(L,H*.5,R,H*.5,R,H*.67);g.lineTo(R,H-t-q);g.arc(m,H-t-q,q,0,Math.PI);g.lineTo(L,H-.3)})
+  letter(()=>{g.moveTo(0,t);g.lineTo(W,t);g.moveTo(m,t);g.lineTo(m,H)})
+  letter(()=>{g.moveTo(L,H/2);g.lineTo(L,t+q);g.arc(m,t+q,q,Math.PI,0);g.lineTo(R,H-t-q);g.arc(m,H-t-q,q,0,Math.PI);g.closePath()})
+  letter(()=>{g.moveTo(L,H);g.lineTo(L,t);g.lineTo(m,t);g.arc(m,t+q,q,-Math.PI/2,0);g.lineTo(R,H*.52-q);g.arc(m,H*.52-q,q,0,Math.PI/2);g.lineTo(L,H*.52)})
+  let map=new T.CanvasTexture(cv);map.anisotropy=16
+  stopMat=onLand(inGround(new T.MeshStandardMaterial({color:PAINT,alphaMap:map,opacity:.9,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})))}
+ let g=new T.PlaneGeometry(3,3,3,3).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),o=new T.Mesh(g,stopMat)
+ g.computeBoundingSphere();g.boundingSphere.center.y+=gnd(x,z);o.receiveShadow=true;o.userData.still=true;plaques.add(o)}
 const PAINT=0xe4e0d4,YELLOW=0xe0ab2e
 // one mesh for everything painted so far; courts go down first, without depth, so lines never flicker on them
-function paintLayer(order,opacity,depthWrite){
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.computeVertexNormals()
- let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite,envMapIntensity:.55})
- let o=new T.Mesh(g,m);o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);lines.v=[];lines.c=[]}
+function paintLayer(order,opacity){
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals()
+ let o=new T.Mesh(g,roadPaint(opacity));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);for(let k in lines)lines[k]=[]}
 for(let [x,z,r,l,w,c] of GP.pads)for(let s of [-1,1])paintLine(x+s*w/4*cos(r),z-s*w/4*sin(r),r,l,w/2,c,.01)
-paintLayer(-1,.93,false)
+paintLayer(-1,.93)
 for(let [x,z,r,l,w,c] of GP.marks)paintLine(x,z,r,l,w,c,.012)
 // a surface laid over the ground that was there: flat is x, z of its triangles
 function overlay(flat,ground,order=1){
@@ -917,7 +963,7 @@ function overlay(flat,ground,order=1){
    let [x,z]=MAIN.spot(a+1,k*(half+.1)),[X,Z]=MAIN.spot(a,0),[u,v]=MAIN.spot(a+2,0)
    box(a%4?0x98948a:0x8f8b80,x,.028,z,.2,.13,2.01,0,Math.atan2(u-X,v-Z))}}
  overlay(tar,{...GROUND[0],gain:2.5});overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
- for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.25){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.62,PAINT)}
+ for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.2){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.6,PAINT)}
 }
 const approaches=[]
 R.forEach(([name,w,p],id)=>{
@@ -939,7 +985,7 @@ R.forEach(([name,w,p],id)=>{
   let clear=!state[clamp(i-7,0,pts.length-1)]&&!state[clamp(i+7,0,pts.length-1)]&&!state[i]
   if(!clear)continue
   if(w===10||w===2*MAIN.half){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)
-   if(w>10&&i%8===0)paintLine(x+3.3*cos(r),z-3.3*sin(r),r,2.6,.11,PAINT)}
+   if(w>10&&i%9<5&&i%9%5===0)paintLine(x+3.3*cos(r),z-3.3*sin(r),r,1.5,.11,PAINT)}
   else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
   if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
   if((w===10||w===2*MAIN.half)&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
@@ -948,8 +994,8 @@ for(let a of approaches){
  let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
  if(a.w>=10&&a.other.w<10)continue
  let [x,z,r]=at(5),wide=a.w-1
- paintLine(x,z,r+PI/2,wide,.32,PAINT)
- if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.15)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.58,PAINT,.015)}}
+ paintLine(x,z,r+PI/2,wide,.3,PAINT)
+ if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.2)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.6,PAINT,.015)}}
 // Main Road and Somerset Road have a narrow paved island down the middle, with white dashes along its kerbs, as aerial
 // photos show. Where the two halves of the road lie more than a road's width apart, the ground table already leaves one.
 const islands=[]
@@ -1018,7 +1064,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
    beam(0xf4f4f0,ax,1.02,az,bx,1.02,bz,.07);for(let h of [.25,.5,.75])beam(0x3a4245,ax,h,az,bx,h,bz,.02)}}
 }
 </script><script>CITY.loaded(23)
-paintLayer(0,.86,true)
+paintLayer(0,.86)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86){
  if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
@@ -1401,7 +1447,10 @@ function raise(item){ // one building, from its row in the table
      if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6),name?.74:.5,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
-     block(trim,X+nx*out/2,Z+nz*out/2,head+.02,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
+     // a balcony or a cornice at the same height would fight with it
+     let under=head+.02;for(let y of [ground-.2,ground-.13,ground-.1,ground-.09,top-.12,top-.05])if(Math.abs(under-y)<.012)under=y+.025
+     if(bal&&Math.abs(out-reach)<.012)out-=.03
+     block(trim,X+nx*out/2,Z+nz*out/2,under,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
      if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
@@ -1464,7 +1513,7 @@ function raise(item){ // one building, from its row in the table
  // roof
  let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)])
  if(!pitched){
-  let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02
+  let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02+.1*hash(mz,mx) // houses that overlap on the map don't share a level
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()
    quad(shell,q.map(([a,b])=>[a,y,b]),[0,1,0],flat,q.map(([a,b])=>[a,b]),NOWIN,[10,seed,0,0])}
   // All equipment shares the roof axes. Reserve the full footprint, including

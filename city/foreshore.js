@@ -36,7 +36,8 @@ function lid(p,y,col,type=10,kind='shell',down=false){
  let s=store(kind,...middle(p)),k=seed()
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>p[i]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(up===down)q.reverse()
   quad(s,q.map(([x,z])=>[x,y,z]),[0,down?-1:1,0],C3(col),q,NOWIN,[type,k,0,0])}}
-function rim(p,y,h,col,accent=col){let q=turned(p),[x,z]=middle(p);parapetRing(store('shell',x,z),store('trim',x,z),q,-1,y,h,C3(col),C3(accent),.4)}
+// a few centimetres up or down, so that the rims of towers that touch don't lie in one plane
+function rim(p,y,h,col,accent=col){let q=turned(p),[x,z]=middle(p);parapetRing(store('shell',x,z),store('trim',x,z),q,-1,y,h+.12*hash(x*7,z),C3(col),C3(accent),.4)}
 // a storey-high mass: walls, a flat roof and a low wall round it
 function mass(p,y0,y1,look,{roof=0xa9a79f,edge=.9,rimCol=look.frame,...more}={}){walls(p,y0,y1,look,more);lid(p,y1,roof);if(edge)rim(p,y1,edge,rimCol)}
 const slab=(g,u0,u1,v0,v1,y,h,col,type=13,kind='trim')=>{let [x,z]=g.at((u0+u1)/2,(v0+v1)/2);block(store(kind,x,z),x,z,y,h,u1-u0,v1-v0,...F,C3(col),type,.3)}
@@ -68,7 +69,7 @@ function tower(p,{h,look,foot=4.6,base=glass(0x2b3438,0x55595a,{w:2.6,m:.06,fh:4
 function vault(g,u0,u1,v0,v1,y,rise,col,ends=col,n=8,over=.6){
  let up=t=>y+rise*4*t*(1-t),s=store('shell',...g.at((u0+u1)/2,(v0+v1)/2)),A=v0-over,B=v1+over,P=(u,v,Y)=>{let [x,z]=g.at(u,v);return [x,Y,z]}
  for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,p=u0+(u1-u0)*a,q=u0+(u1-u0)*b;roofSlope(s,[P(p,A,up(a)),P(p,B,up(a)),P(q,B,up(b)),P(q,A,up(b))],C3(col),13,.3)
-  for(let [v,k] of [[v0,-1],[v1,1]]){let Q=[P(p,v,y-.05),P(q,v,y-.05),P(q,v,up(b)),P(p,v,up(a))];if(k>0){Q=[Q[1],Q[0],Q[3],Q[2]]}quad(s,Q,[F[0]*k,0,F[1]*k],C3(ends),[[p,5],[q,5],[q,8],[p,8]],NOWIN,[13,.3,0,0])}}}
+  for(let [v,k] of [[v0,-1],[v1,1]]){let Q=[P(p,v,y),P(q,v,y),P(q,v,up(b)),P(p,v,up(a))];if(k>0){Q=[Q[1],Q[0],Q[3],Q[2]]}quad(s,Q,[F[0]*k,0,F[1]*k],C3(ends),[[p,5],[q,5],[q,8],[p,8]],NOWIN,[13,.3,0,0])}}}
 // a pitched roof over a rectangle, with its ridge along u
 function gable(g,u0,u1,v0,v1,y,rise,col,type=21,ends=0xcfcdc6){
  let P=(u,v,Y)=>{let [x,z]=g.at(u,v);return [x,Y,z]},m=(v0+v1)/2,o=.4,s=store('shell',...g.at((u0+u1)/2,m)),d=rise*o/((v1-v0)/2)
