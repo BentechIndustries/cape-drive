@@ -91,6 +91,9 @@ for(let p of platforms){
  fixed(o)
  let tubes=sheetOf();for(let [x,z] of posts)if(inside(x+4,z+3,roof))beam(tubes,[x-1.6,y,z+2.1],[x+1.6,y,z-2.1],.22,-.16,-.06,shade(0xfff3d6))
  S.add(build(tubes,new T.MeshBasicMaterial({vertexColors:true,color:0xd8d2c4})))}
+// is this point on another stretch of footbridge or stairs than the one from a to b?
+const crosses=([x,y,z],a,b)=>foot.some(([w,p])=>p.some(([u,v,h],i)=>{if(!i)return false;let [e,f,g]=p[i-1];if(e===a[0]&&f===a[2]&&u===b[0]&&v===b[2])return false
+ let L=(u-e)**2+(v-f)**2;if(L<.01)return false;let k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<w/2-.12&&Math.abs(g+k*(h-g)-y)<1.2}))
 for(let [w,p,stair] of foot){
  let o=sheetOf(),c=shade(0x9c9a94),dark=shade(0x4d5a60)
  for(let i=1;i<p.length;i++){let [a,b]=[p[i-1],p[i]].map(([x,z,y])=>[x,y,z]),l=hypot(b[0]-a[0],b[2]-a[2]);if(l<.05)continue
@@ -98,8 +101,10 @@ for(let [w,p,stair] of foot){
   if(stair){let n=Math.max(1,Math.round(Math.abs(a[1]-b[1])/.17));for(let k=0;k<n;k++){let m=t=>[0,1,2].map(j=>a[j]+(b[j]-a[j])*t),q=m(k/n),r=m((k+1)/n);q[1]=r[1]=Math.max(q[1],r[1]);beam(o,q,r,w,-.22,0,c)}}
   else beam(o,a,b,w,-.45,0,c)
   for(let s of [-w/2+.05,w/2-.05]){ // railings: solid enough not to fall through, open to look at
-   if(p.length===2&&!stair&&foot.some(f=>f[2]&&hypot(f[1][0][0]-(a[0]+b[0])/2,f[1][0][1]-(a[2]+b[2])/2)<1))continue
-   beam(o,P(a,s,0),P(b,s,0),.06,1.02,1.1,dark);beam(o,P(a,s,0),P(b,s,0),.05,.5,.55,dark);for(let t=0;t<=l;t+=1.6){let q=P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t/l),s,0);pole(o,q[0],q[2],q[1]-.1,q[1]+1.05,.05,dark)}}
+   let at=t=>P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t),s,0),n=Math.max(1,Math.round(l/.5)),from=null
+   for(let k=0;k<=n;k++){let open=k===n||crosses(at((k+.5)/n),a,b) // a gap where another walkway joins
+    if(!open&&from===null)from=k
+    if(open&&from!==null){let q=at(from/n),r=at(k/n);beam(o,q,r,.06,1.02,1.1,dark);beam(o,q,r,.05,.5,.55,dark);for(let t=from;t<k+3;t+=3){let u=at(Math.min(t,k)/n);pole(o,u[0],u[2],u[1]-.1,u[1]+1.05,.05,dark)}from=null}}}
   if(!stair&&l>4)for(let t=6;t<l-3;t+=22){let x=a[0]+(b[0]-a[0])*t/l,z=a[2]+(b[2]-a[2])*t/l,y=a[1]+(b[1]-a[1])*t/l-.4,g=gnd(x,z);if(y-g<2.5||tracks.some(([,q])=>q.some(([u,v],i)=>{if(!i)return false;let [e,f]=q[i-1],L=(u-e)**2+(v-f)**2||1,k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<2.2}))||roadAt(x,z)[0]<.8)continue;pole(o,x,z,g-.3,y,.45,c);solid(x,z,x,z,.25,true)}}
  fixed(o)}
 {let older=CITY.solidSources;CITY.solidSources=(x,z)=>[...older(x,z),...stands.filter(s=>hypot(s[1]-x,s[2]-z)-s[3]<62)]}
@@ -177,7 +182,7 @@ CITY.trains=carsNow
 // a point against a car of a train: how far it is inside, and which way is out
 function within9(o,x,z,r){let dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),across=dx*c-dz*s,on=dx*s+dz*c,ex=WIDE/2+r-Math.abs(across),ez=LONG/2+r-Math.abs(on);return ex>0&&ez>0?{ex,ez,nx:Math.sign(across||1)*c,nz:-Math.sign(across||1)*s}:null}
 CITY.trainHit=(x,z,angle)=>{if(aloft!==GROUNDED&&aloft>gnd(x,z)+3.9)return false
- for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.85))return true
+ for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.8))return true
  return false}
 let blown=0
 function shove(dt){
