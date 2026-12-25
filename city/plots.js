@@ -143,13 +143,13 @@ function wires(a,b,y,{rows=sparse?4:5,gap=sparse?.14:.11,every=sparse?3.6:2.8,le
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
- let L=span(a,b),n=Math.max(1,Math.ceil(L/2.5)),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
+ let L=span(a,b),n=Math.max(1,Math.ceil(L/(k.step??2.5))),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
  if(n>1&&straight(a,b,n))n=1
  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
-  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
+  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
   else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
   else if(kind==='fence')strip(p,q,.04,h,t,paint,k.type??21,s)
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
