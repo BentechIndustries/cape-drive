@@ -177,7 +177,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/tree-sites.js"></script>
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
-<script src="city/island.js"></script><script src="city/edge.js"></script>
+<script src="city/island.js"></script><script src="city/edge.js"></script><script src="city/map-view.js"></script>
 <script src="city/bakoven-land.js"></script><script src="city/llandudno-land.js"></script><script src="city/victoria-land.js"></script>
 <script src="city/ground.js"></script>
 <script src="city/rails.js"></script>
@@ -4800,6 +4800,7 @@ const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Poin
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
 let atlasSpots=[],atlasPick=null,atlasOver=null
+const ATLAS_SEA='#9cc8d8'
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
  let trace=(o,p,shut)=>{p.forEach(([x,z],i)=>i?o.lineTo(x,z):o.moveTo(x,z));if(shut)o.closePath()}
@@ -4807,10 +4808,9 @@ function atlasPaths(){
  let areas=list=>{let o=new Path2D();for(let p of list)trace(o,area2(p)<0?[...p].reverse():p,true);return o}
  let routes=list=>{let o=new Path2D();for(let p of list)trace(o,p);return o}
  let streets_=[...R,...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])],widths=new Map();for(let [,w,p] of streets_){if(!widths.has(w))widths.set(w,[]);widths.get(w).push(p)}
- let outside=new Path2D();trace(outside,[[-2e4,-2e4],[2e4,-2e4],[2e4,2e4],[-2e4,2e4]],true);trace(outside,perimeter,true)
- return {land:areas([L[0]]),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas([...pools,...CITY.water||[]]),houses:areas(blocks.map(b=>b[4])),
+ return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas(pools),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
   paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade]),
-  roads:[...widths].sort((a,b)=>a[0]-b[0]).map(([w,list])=>[w,routes(list)]),outside,
+  roads:[...widths].sort((a,b)=>a[0]-b[0]).map(([w,list])=>[w,routes(list)]),
   names:[...streets_,['Sea Point Promenade',7.4,promenade]].filter(r=>r[0]).map(([name,w,p])=>{
    let run=[0];for(let i=1;i<p.length;i++)run.push(run[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))
    return {name,w,p,run,length:run[run.length-1]}}).sort((a,b)=>b.w-a.w||b.length-a.length)}}
@@ -4825,19 +4825,17 @@ function paintAtlas(){
  let W=innerWidth,H=innerHeight,ratio=Math.min(devicePixelRatio,2),{x,z,k}=atlasView,g=atlasSheet.getContext('2d'),A=atlasShapes
  if(atlasSheet.width!==Math.round(W*ratio)||atlasSheet.height!==Math.round(H*ratio)){atlasSheet.width=Math.round(W*ratio);atlasSheet.height=Math.round(H*ratio)}
  let fill=(p,c)=>{g.fillStyle=c;g.fill(p)},line=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(p)}
- g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle='#9cc8d8';g.fillRect(0,0,W,H)
+ g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle=ATLAS_SEA;g.fillRect(0,0,W,H)
  g.setTransform(ratio*k,0,0,ratio*k,ratio*(W/2-x*k),ratio*(H/2-z*k));g.lineJoin=g.lineCap='round'
- fill(A.land,'#f1ece0');fill(A.green,'#c4dca6');fill(A.sand,'#f3dfae');fill(A.paving,'#e3cdb6');fill(A.lots,'#cfd2d6')
+ fill(A.land,'#f1ece0');g.save();g.clip(A.land);CITY.relief?.(g);g.restore();fill(A.green,'#c4dca6');fill(A.sand,'#f3dfae');fill(A.paving,'#e3cdb6');fill(A.lots,'#cfd2d6')
  if(k>.55)line(A.paths,'#d9c7a6',Math.max(1.6,1/k))
  fill(A.houses,'#d6cbbb');if(k>1.1)line(A.houses,'#b8ab98',.7/k)
  for(let p of CITY.houses?.()||[]){fill(p,'#d6cbbb');if(k>1.1)line(p,'#b8ab98',.7/k)}
- fill(A.water,'#58b7d4')
+ fill(A.harbour,ATLAS_SEA);fill(A.water,'#58b7d4')
  let wide=w=>Math.max(w,(w>7?4:2.4)/k)
  for(let [w,p] of A.roads)line(p,'#b9ab95',wide(w)+2/k)
  for(let [w,p] of A.roads)line(p,w>7?'#fbd97f':'#ffffff',wide(w))
  line(A.prom,'#1fa79b',Math.max(5,2.6/k))
- // streets past the barriers are faded, the sea is not
- g.save();g.clip(A.land);g.fillStyle='#e9e4d8a6';g.fill(A.outside,'evenodd');g.restore()
  g.setTransform(ratio,0,0,ratio,0,0);g.textAlign='center';g.textBaseline='middle'
  let sx=u=>(u-x)*k+W/2,sy=v=>(v-z)*k+H/2,taken=[]
  CITY.gps?.paint(g,sx,sy)
@@ -6763,11 +6761,11 @@ if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
-path(L[0]);m.fillStyle='#2b3b37';m.fill();CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
+m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of CITY.water||[]){path(q);m.fill()}CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
 for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
 for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
 m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
-for(let q of [...pools,...CITY.water||[]]){path(q);m.fillStyle='#58bcd4';m.fill()}
+for(let q of pools){path(q);m.fillStyle='#58bcd4';m.fill()}
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}

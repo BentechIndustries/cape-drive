@@ -87,6 +87,7 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 ## Before it is ready
 
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
+* Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
 * Compare the time to load and the slowest frame with main.
 * Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
