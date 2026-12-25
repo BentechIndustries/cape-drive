@@ -193,6 +193,8 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/fuel.js"></script>
 <script src="city/quays.js"></script>
 <script src="city/taxis.js"></script>
+<script src="city/myciti-stops.js"></script>
+<script src="city/myciti.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
 // them. All blocks share their names, but a function can only be called by its own block and later ones while the
@@ -1845,9 +1847,11 @@ function tree(x,z,h){ // feather palm: a thick trunk under a round head of archi
   shape(palmBlade,shade,x,h-.1+.51*t,z,len,len*.77,(1.06+rand()*.52)*size,0,0,0)
   let m=batches.get(palmBlade).at(-1)[0]
   dummy.rotation.set(rand()*.44-.22,a,1.99*t-.91,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}}
+CITY.buses.drawOld()
 for(let [kind,x,z,r] of locations){
  if(kind==='tree'||kind==='median')continue // they stand in TREES
  if(kind==='bus_stop'){
+ if(CITY.buses.isStop(x,z))continue
  pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077)
  box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081);continue}
  if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56);pole(0x202a23,x,.928,z,.37,.015,.37);continue}
@@ -2495,7 +2499,9 @@ R.forEach(([n,w,p],id)=>{
 // mesh whose vertices carry their own finish, so a street full of cars takes a few draw calls.
 // finish: paint share, roughness, metalness, and what the shader does with it
 const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],pane:[0,.04,0,0],
- head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7]}
+ head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7],
+ // the sign over the windscreen of a bus, and the leaves of its doors that slide forward (A) and back (B)
+ sign:[0,.6,0,3.3],doorA:[0,.4,0,-1],doorB:[0,.4,0,-2],paneA:[0,.06,0,-1],paneB:[0,.06,0,-2]}
 const FLEET={
  // small hatch, the most common car in town
  hatch:{side:[[.17,.74],[.3,.795],[.48,.825],[.66,.838],[.78,.832],[.94,.802]],nose:[[.17,-1.85],[.3,-1.94],[.45,-1.985],[.6,-1.975],[.72,-1.93],[.85,-1.84]],tail:[[.17,1.85],[.33,1.945],[.5,1.985],[.7,1.97],[.86,1.93],[.95,1.9]],
@@ -2540,8 +2546,10 @@ const FLEET={
   waist:[[-2.6,1.02],[-2.45,1.1],[-2.25,1.2],[-2.05,1.26],[-1.88,1.28],[2.8,1.28]],za:-2.2,zb:2.46,cf:.36,cr:.17,bow:[.08,.03],belt:1.28,cowl:-2.12,axles:[-1.675,1.435],wheel:.34,
   top:[-1.42,2.56],rail:[[-1.45,2.06],[-1.05,2.155],[-.5,2.2],[1.7,2.2],[2.56,2.14]],roofW:.765,crown:.052,brow:[.33,.2,.3],posts:[[-.72,-.72],[.42,.42],[1.45,1.45]],spokes:0,cap:true,marks:[.29,1.08],flare:.02,stripe:0xf0a80c,
   lamp:[[1.02,.735],[1.97,.735],[1.97,1.0],[1.0,.96]],grille:[[-.8,.78],[.8,.78],[.95,.95],[-.95,.95]],mouth:[[-.8,.38],[.8,.38],[.84,.53],[-.84,.53]],
-  rear:[[3.3,.69],[4.1,.69],[4.08,1.26],[3.3,1.26]],plate:.93}}
-for(let d of Object.values(FLEET))d.half=[Math.max(...d.side.map(q=>q[1]))+d.flare,Math.max(d.bow[1]+Math.max(...d.tail.map(q=>q[1])),d.bow[0]-Math.min(...d.nose.map(q=>q[1])))]
+  rear:[[3.3,.69],[4.1,.69],[4.08,1.26],[3.3,1.26]],plate:.93},
+ // the MyCiTi bus has a model of its own, in city/myciti.js
+ bus:CITY.buses.shape}
+for(let d of Object.values(FLEET))d.half??=[Math.max(...d.side.map(q=>q[1]))+d.flare,Math.max(d.bow[1]+Math.max(...d.tail.map(q=>q[1])),d.bow[0]-Math.min(...d.nose.map(q=>q[1])))]
 const standing=[],fleetMix=['hatch','hatch','hatch','city','city','sedan','sedan','suv','suv','suv','bakkie','bakkie','halfton','taxi']
 const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f21,0x8c1f22,0x28405e,0x5d6a5c,0xc9c1ad]
 const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.floor(t*parkingPaint.length)]).toArray()
@@ -3094,6 +3102,7 @@ function poseCar(dt){
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
 function fleetCar(d,level){
+ if(d===FLEET.bus)return CITY.buses.build(level)
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],EDGE=.045,lift=[.03,.012,.005][level],SEAL=0x0c0d0e,BLACK=0x15171a,WHITE=0xffffff
  let wide=through(d.side),front=through(d.nose),rear=through(d.tail),waist=through(d.waist),rail=through(d.rail)
  let {za,zb,cf,cr,belt,cowl,axles,wheel:R,brow}=d,low=d.side[0][0],L=Math.max(...d.tail.map(q=>q[1])),W=Math.max(...d.side.map(q=>q[1])),arch=R+(d.clad?.055:.042)
@@ -3245,7 +3254,7 @@ function fleetCar(d,level){
    let p=[],q=[],t=[],index=[]
    for(let i=0;i<=m;i++)for(let j of [0,1]){
     let c=i/m-.5,y=b+(j-.5)*h,x=a+c*w,z=a-side*c*w,s=side?sideAt(z):5-Math.abs(x)/(wide(y)-cr),up=b>belt,o=up?flank(z,y-belt):wall(s,y),f=up?normal(flank,z,y-belt):normal(wall,s,y),g=side||Math.sign(x)||1
-    p.push(o.map((v,i)=>(v+f[i]*lift*.7)*(i?1:g)));q.push([f[0]*g,f[1],f[2]]);t.push([(X+U*i/m)/512,1-(Y+V*(1-j))/1280])
+    p.push(o.map((v,i)=>(v+f[i]*lift*.7)*(i?1:g)));q.push([f[0]*g,f[1],f[2]]);t.push([(X+U*i/m)/512,1-(Y+V*(1-j))/PLATES])
     if(i&&j){let l=p.length-1;index.push(l,l-1,l-2,l-1,l-3,l-2)}}
    k.twice('decal',WHITE,p,q,index,false,t)}
   if(level){sticker(0,0,1.15,1.3,.2,MARKINGS.braid,n(16,8,1));for(let e of [-1,1]){let [x,y,w,h]=MARKINGS.side;sticker(e,-.94,.945,2.46,.27,e>0?[x,y,w,h]:[x+w,y,-w,h],n(28,14,1))}}
@@ -3307,6 +3316,8 @@ function fleetMesh(bins,level,clear){
  g.setIndex(index);g.userData.parts=parts;return g}
 // Number plates, eight rows of 113, and under them the markings of the minibus taxis.
 const MARKINGS={braid:[0,908,512,80],hundred:[4,1000,120,120],side:[0,1130,512,56],exit:[0,1192,170,58],hiace:[336,1000,170,44],sesfikile:[336,1060,170,50]}
+const PLATES=2048,SIGNS=1290 // the height of the sheet, and where the signs of the buses start on it, eight rows of 56
+CITY.buses.name[1]=SIGNS+8*56
 function drawMarkings(g){
  g.fillStyle='#f0f0ec';g.fillRect(0,904,512,376)
  { // ribbons in the colours of the flag, plaited, thinner towards both ends
@@ -3326,7 +3337,7 @@ function drawMarkings(g){
   for(let [c,q] of [['#ffb81c',21],['#000000',16]]){g.fillStyle=c;g.beginPath();g.moveTo(0,30-q);g.lineTo(q*1.3,30);g.lineTo(0,30+q);g.fill()}g.restore()}
  {let [x,y,w,h]=MARKINGS.exit;g.fillStyle='#17181a';g.fillRect(x,y,w,h);g.fillStyle='#ffffff';g.textAlign='center';g.font='bold 23px Arial';g.fillText('NOODUITGANG',x+w/2,y+25,w-10);g.fillText('EMERGENCY EXIT',x+w/2,y+50,w-10)}
  g.fillStyle='#4a4d50';g.textAlign='center';for(let [t,k,f] of [['HIACE','hiace','bold 40px Arial'],["Ses'fikile",'sesfikile','38px Arial']]){let [x,y,w,h]=MARKINGS[k];g.font=f;g.fillText(t,x+w/2,y+h*.8,w)}}
-const plates9=picture(512,1280,g=>{drawMarkings(g);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
+const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,140);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
 // run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js)
 const FLEET_V=`attribute vec4 look,run;attribute float hub,tag;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;
 void rollBy(inout vec3 q,float a){q.yz=vec2(q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));}
@@ -3339,7 +3350,7 @@ function fleetPaint(m,wheel){
 #ifdef USE_INSTANCING_COLOR
  vColor*=mix(vec3(1.),instanceColor,look.x);
 #endif
- vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:vec2(uv.x,.29375+.70625*(uv.y+7.-floor(tag))/8.);vFade=1.-fract(tag)/.99;
+ vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:look.w>3.2&&look.w<3.5?vec2(uv.x,1.-(${SIGNS}.+56.*(floor(tag)+1.-uv.y))/${PLATES}.):vec2(uv.x,1.-113.*(floor(tag)+1.-uv.y)/${PLATES}.);vFade=1.-fract(tag)/.99;
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
   t=seat>11.5?(id<.55?.05:.35):t<.4?.05:t<.75?.35:.9;
@@ -3347,7 +3358,8 @@ function fleetPaint(m,wheel){
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.)rollBy(objectNormal,run.x);')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){transformed-=vec3(0.,wheel,hub);rollBy(transformed,run.x);transformed+=vec3(0.,wheel,hub);}
- if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}`)
+ if(look.w>4.5){float seat=floor(fract(look.w)/.03+.5);if(seat<.5||seat>11.5?run.w<=0.:seat>floor(abs(run.w)*16.+.001))transformed=vec3(0.,.5,0.);}
+ if(look.w<-.5&&position.x<0.){float go=clamp(run.w,0.,1.);transformed.x-=.06*min(1.,go*5.);transformed.z+=(look.w<-1.5?.56:-.56)*go;}`)
   s.fragmentShader='uniform sampler2D plates;varying vec4 vLook,vRun;varying vec2 vTag;varying float vFade;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
  if(vFade<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vFade)discard; // comes and goes grain by grain
@@ -3355,7 +3367,8 @@ function fleetPaint(m,wheel){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=inner?.95:vLook.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vLook.z;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=inner?0.:vLook.x;\n#endif')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
- if(vLook.w>.5&&vLook.w<2.5)totalEmissiveRadiance+=vLook.w<1.5?vColor*vColor*vec3(1.,.88,.66)*vRun.z:vec3(1.,.035,.02)*vRun.y;`)}
+ if(vLook.w>.5&&vLook.w<2.5)totalEmissiveRadiance+=vLook.w<1.5?vColor*vColor*vec3(1.,.88,.66)*vRun.z:vec3(1.,.035,.02)*vRun.y;
+ if(vLook.w>3.2&&vLook.w<3.5)totalEmissiveRadiance+=diffuseColor.rgb*.9;`)}
  return m}
 const fleetModels={}
 // room for so many cars of one shape: the body, and with it the clear glass if there is any
@@ -3393,7 +3406,7 @@ function showFleet(){
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
   let fade=clamp((far-d)/(.25*far),0,1);if(o.town){o.since??=now;fade*=clamp((now-o.since)/1.2,0,1)}if(fade<.01)continue
-  fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
+  fleetBall.center.set(o.x,o.matrix[13]+.8,o.z);fleetBall.radius=FLEET[o.kind].ball||3.2;let seen=fleetView.intersectsSphere(fleetBall);if(o.run)o.seen=seen;if(!seen&&d>90)continue
   if(o.open&&seen&&d<Math.max(mid,60)){CITY.doors.show(o,(l,q)=>put(l,q,fade));continue} // city/doors.js
   let l=fleetModels[o.kind][!seen?0:d<near?2:d<mid?1:0];d>90?l.far.push([o,fade]):put(l,o,fade)}
  for(let k in fleetModels)for(let l of fleetModels[k]){
@@ -4580,7 +4593,7 @@ function nearSolids(x0,z0,x1,z1,f){
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
  for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
- for(let o of nearbyCars)if(o.matrix&&x1>o.x-2.9&&x0<o.x+2.9&&z1>o.z-2.9&&z0<o.z+2.9)for(let [v,u] of trafficSolid(o))f(v,0,u)}
+ for(let o of nearbyCars){let l=FLEET[o.kind].half[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
  if(o.solidAt===o.s)return o.solid
@@ -4684,12 +4697,12 @@ let carrier=null // {o: the car, at: its matrix and r: its heading when the body
 function carAt(x,y,z,pad){
  return nearbyCars.find(o=>{if(!o.matrix)return false
   let [w,l]=FLEET[o.kind].half,dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),up=y-o.matrix[13]
-  return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<2.6})}
+  return Math.abs(dx*c-dz*s)<w+pad&&Math.abs(dx*s+dz*c)<l+pad&&up>.2&&up<(o.kind==='bus'?3.1:2.6)})}
 // the car that carries the feet when they stand at height y
 function carUnder(y){
  let {x,z}=person;if(mall?.on||y-footing(x,z)<.2)return null
  let on=(o,X,Z)=>trafficSolid(o).some(([p,up])=>up>=.55&&Math.abs(heightOn(p,0,X,Z)-y)<.08)
- return nearbyCars.find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>3.4)return false
+ return nearbyCars.find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>FLEET[o.kind].half[1]+.7)return false
   if(on(o,x,z))return true
   for(let i=0;i<6;i++)if(on(o,x+.2*cos(i*PI/3),z+.2*sin(i*PI/3)))return true // one foot over the edge
   return false})||null}
@@ -6136,7 +6149,7 @@ function boxes9(dx,dz,a,b,w,l,u,v,W,L,room){
 cityReady=true
 function trafficHit(x,z,a){
  return nearbyCars.some(o=>{
- let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>30||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)return false
+ let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.kind==='bus'?56:30)||aloft!==GROUNDED&&o.matrix&&Math.abs(o.matrix[13]-aloft)>2.2)return false
  let [W,L]=FLEET[o.kind].half
  for(let t of [-1.08,0,1.08]){
  let X=dx+t*sin(a),Z=dz+t*cos(a)
