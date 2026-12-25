@@ -105,11 +105,12 @@ function decks(o,a,c,{from=DECK,to=EAVE,frame=false,sky=false,join=()=>[null,nul
  let count=Math.round((to-from)/STOREY),n=Math.max(1,Math.round((c-a)/BAY)),end=from+count*STOREY
  for(let i=0;i<count;i++){let y=from+i*STOREY,h=y+1.1,t=y+STOREY-.2,side=join(y),turn=k=>+(side[k]??0),A=a+turn(0),C=c-turn(1)
   wall(o,a,c,y-(i?.2:0),h,PLASTER);face('shell',[o.pt(a,0,h),o.pt(c,0,h),o.pt(C,-DEEP,h),o.pt(A,-DEEP,h)],[0,0,1],0xb0aea2)
+  for(let k of [0,1])if(turn(k)>.3)wall({...o,n:o.n.map(v=>-v)},k?C:a,k?c:A,y,h,0x8f8e84,-.02)
   wall(o,A,C,h,t,DARK,-DEEP);face('shell',[o.pt(a,0,t),o.pt(c,0,t),o.pt(C,-DEEP,t),o.pt(A,-DEEP,t)],[0,0,-1],0x77766e)
   for(let j=0;j<=n;j++){let x=clamp(a+(c-a)*j/n,a+.3,c-.3);wall(o,x-.22,x+.22,h,t,0x8f8e84,-1.2);if(side[j?1:0]>.3&&(!j||j===n))wall({...o,n:o.n.map(v=>-v)},x-.22,x+.22,h,t,0x7f7e75,-DEEP);for(let m of [-1,1])face('shell',[o.pt(x+m*.22,-1.2,h),o.pt(x+m*.22,-DEEP,h),o.pt(x+m*.22,-DEEP,t),o.pt(x+m*.22,-1.2,t)],o.u.map(v=>v*m),0x7f7e75)}
   [[a+.02,A+.02],[c-.02,C-.02]].forEach(([e,E],k)=>{if(typeof side[k]!=='number')both('shell',[o.pt(e,0,h),o.pt(E,-DEEP,h),o.pt(E,-DEEP,t),o.pt(e,0,t)],o.u,0x8f8e84)})
   beam('trim',o.pt(a,-.1,h+.32),o.pt(c,-.1,h+.32),.05,0xc9cccd)}
- if(sky)box_(o,a,c,-.25,0,end-.2,end+1.1,PLASTER,'shell');else wall(o,a,c,to-.2,to,PLASTER)
+ if(sky)box_(o,a,c,-.25,0,end-.19,end+1.1,PLASTER,'shell');else wall(o,a,c,to-.2,to,PLASTER)
  if(frame){let top=sky?end+1.4:to-.3,low=typeof frame==='function'?frame:()=>frame,mid=low((a+c)/2);for(let i=0;i<=count;i++)if(from+i*STOREY+1>mid)beam('trim',o.pt(a,.4,from+i*STOREY+1),o.pt(c,.4,from+i*STOREY+1),.14)
   for(let j=0,k=Math.max(1,Math.round((c-a)/2.9));j<=k;j++){let x=a+(c-a)*j/k;beam('trim',o.pt(x,.4,low(x)),o.pt(x,.4,top),.14);for(let i=0;i<=count;i++)if(from+i*STOREY+.6>low(x))beam('trim',o.pt(x,0,from+i*STOREY+.6),o.pt(x,.4,from+i*STOREY+.6),.07)}}}
 // shop windows along the pavement, in dark frames under a dark strip
@@ -120,7 +121,7 @@ function entrance(d,{words=null,deep=2.2,pier=0x55595c,canopy=true,back=0}={}){
  let {e,s,ne,ns,w}=d,y=ground(e+ne*1.2,s+ns*1.2),h=w/2,Q=(a,b,t)=>P(e-ns*a+ne*b,s+ne*a+ns*b,y+t)
  glazed('trim',[Q(-h,.3,.02),Q(h,.3,.02),Q(h,.3,2.9),Q(-h,.3,2.9)],[ne,ns],w/1.2,1,STEEL,.06);glazed('trim',[Q(-h,.3,2.9),Q(h,.3,2.9),Q(h,.3,3.7),Q(-h,.3,3.7)],[ne,ns],w/1.2,1,STEEL,.06)
  let cube=(a0,a1,b0,b1,t0,t1,c)=>{let k=[[a0,b0],[a1,b0],[a1,b1],[a0,b1]],m=[(a0+a1)/2,(b0+b1)/2];for(let i=0;i<4;i++){let p=k[i],q=k[(i+1)%4],o=[(p[0]+q[0])/2-m[0],(p[1]+q[1])/2-m[1]];face('trim',[Q(...p,t0),Q(...q,t0),Q(...q,t1),Q(...p,t1)],[-ns*o[0]+ne*o[1],ne*o[0]+ns*o[1]],c)}for(let [t,v] of [[t0,-1],[t1,1]])face('trim',k.map(p=>Q(...p,t)),[0,0,v],c)}
- for(let m of [-1,1])cube(m*(h+.45)-.45,m*(h+.45)+.45,-back,.75,-1,3.8,pier)
+ for(let m of [-1,1]){let a=m*(h+.45);cube(a-.45,a+.45,-back,.75,-1,3.8,pier);block_(e-ns*a+ne*.35,s+ne*a+ns*.35,.45)}
  if(!canopy)return
  cube(-h-1.2,h+1.2,0,deep,3.7,4.05,0xd8d6cf);cube(-h-1.2,h+1.2,deep-.12,deep,4.05,4.75,0x3a3c3f)
  for(let a=-h+.8;a<h;a+=2)face('trim',[Q(a-.12,deep/2-.12,3.69),Q(a+.12,deep/2-.12,3.69),Q(a+.12,deep/2+.12,3.69),Q(a-.12,deep/2+.12,3.69)],[0,0,-1],0xfff2cf)
@@ -149,7 +150,7 @@ function walls(){
  cafe(named('cafe'))
  // Dreyer Street: shop windows and the two ways in
  for(let o of named('dreyer')){let cut=DOORS.slice(0,2).map(d=>(d.s-o.p[1])/(o.q[1]-o.p[1])*o.l).filter(a=>a>-1&&a<o.l+6).map(a=>[a-4.9,a+4.9]),from=0
-  for(let [a,c] of [...cut,[o.l,o.l]]){a=clamp(a,0,o.l);if(a>from+.2)windows(o,from,a,{h:3.2});if(c>from&&a<o.l)wall(o,a,Math.min(c,o.l),x=>o.g(x)-1.6,HEAD,0x8f8c86);from=Math.min(Math.max(from,c),o.l)}
+  for(let [a,c] of [...cut,[o.l,o.l]]){a=clamp(a,0,o.l);if(a>from+.2)windows(o,from,a,{h:3.2});if(c>from&&a<o.l)wall(o,a,Math.min(c,o.l),x=>o.g(x)-1.6,x=>Math.min(HEAD,o.g(x)+HEAD-.05),0x8f8c86);from=Math.min(Math.max(from,c),o.l)}
   wall(o,0,o.l,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,o.l,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<o.l;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0xa3a194,.02,8,'trim')}
  o=named('bridge')[0];windows(o,0,16,{h:3.2});wall(o,0,16,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,16,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<16;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0xa3a194,.02,8,'trim');plain(o,16,o.l,DECK,{hoods:false,band:false})
  woolworths(named('wool')[0],named('woolside')[0],named('warwick')[0])
@@ -226,7 +227,7 @@ function cavendishStreet(offices,parking,hm,bank){
 // the main entrance, at the corner of two of the walls: a deep grey frame round a white board and a strip of green glass
 function entry(){
  let d=DOORS[2],g=ground(d.e-1,d.s),W=-88.6,back=-84.4,q=(s,y,b=0)=>P(W-b,s,g+y),out=[-1,0];box('shell',W,back,-27,-13,g+HEAD-.35,g+8.4,SLATE)
- for(let [s0,s1,c] of [[-27,-25.6,SLATE],[-14.2,-13,0x6b625c]])box('shell',W+.05,back,s0,s1,g-1.6,g+HEAD-.35,c)
+ for(let [s0,s1,c] of [[-27,-25.6,SLATE],[-14.2,-13,0x6b625c]]){box('shell',W+.05,back,s0,s1,g-1.6,g+HEAD-.35,c);blockLine([W+.7,(s0+s1)/2],[back,(s0+s1)/2],.65)}
  box('trim',W-.12,W,-25.9,-16.4,g+4.75,g+7.75,WHITE);brand(q(-21.15,6.25,.15),out,9.3,2.8,{ink:'#3b4046',board:'#f4f4f1',lines:['CAVENDISH SQUARE']});face('trim',[q(-16.2,4.75,.05),q(-13.4,4.75,.05),q(-13.4,7.75,.05),q(-16.2,7.75,.05)],out,0x9db8a4)
  for(let s=-25.6;s<-13.3;s+=.55)box('trim',W-.28,W,s,s+.09,g+4.05,g+4.3,0x8a8f91);box('trim',W-.4,W-.28,-25.7,-13.3,g+4,g+4.4,0x8a8f91)
  sign('Welcome to Cavendish Square',P(d.e-.42,d.s,g+3.3),out,5,.42,'#33383c','#e9d9a8')
@@ -368,8 +369,8 @@ function cover(s0,s1){
 // market stalls of dark timber with an open front, goods on the counter and a lean-to roof
 function stall(e,s,w,k,c){
  {let a=e+k*.08,b=e+k*2.1;blockLine([a,s-w/2+.08],[a,s+w/2-.08],.1);for(let t of [s-w/2+.06,s+w/2-.06])blockLine([a,t],[b,t],.08);blockLine([b-k*.1,s-w/2],[b-k*.1,s+w/2],.3)}
- let d=2.3,g=ground(e,s),x=k>0?[e,e+d]:[e-d,e],f=k>0?e+d:e-d;box('trim',...x,s-w/2,s+w/2,g-.6,g+.12,0x4a4038);box('trim',...(k>0?[e,e+.12]:[e-.12,e]),s-w/2,s+w/2,g,g+2.5,0x3a2f28)
- for(let t of [s-w/2,s+w/2-.1])box('trim',...x,t,t+.1,g,g+2.5,0x3a2f28);box('trim',Math.min(f,f-k*.6),Math.max(f,f-k*.6),s-w/2+.1,s+w/2-.1,g+.1,g+.95,0x5b4a3b)
+ let d=2.3,g=ground(e,s),x=k>0?[e,e+d]:[e-d,e],f=k>0?e+d:e-d;box('trim',...x,s-w/2,s+w/2,g-.6,g+.12,0x4a4038);box('trim',...(k>0?[e,e+.12]:[e-.12,e]),s-w/2,s+w/2,g+.12,g+2.5,0x3a2f28)
+ for(let t of [s-w/2,s+w/2-.1])box('trim',...x,t,t+.1,g+.12,g+2.5,0x3a2f28);box('trim',Math.min(f,f-k*.6),Math.max(f,f-k*.6),s-w/2+.1,s+w/2-.1,g+.1,g+.95,0x5b4a3b)
  let y=g+2.5;both('trim',[P(e-k*.02,s-w/2-.2,y+.5),P(e-k*.02,s+w/2+.2,y+.5),P(f+k*.7,s+w/2+.2,y-.05),P(f+k*.7,s-w/2-.2,y-.05)],[0,0,1],0x26282a)
  for(let i=0;i<Math.floor(w/.55);i++){let t=s-w/2+.3+i*.55,j=.14+.25*hash(i,s);box('trim',Math.min(f-k*.5,f-k*.12),Math.max(f-k*.5,f-k*.12),t,t+.4,g+.95,g+.95+j,[c,0xd9a94a,0x8d3f33,0xe6ddcb,0x55757a][Math.floor(hash(s,i)*5)])}
  for(let i=0;i<Math.floor(w/.5);i++)box('trim',e+k*.2-.05,e+k*.2+.35,s-w/2+.3+i*.5,s-w/2+.62+i*.5,g+1.2,g+2.1,[0xb5423a,0x2d6f7a,0xe2b04a,0x6a3f73,0xd8c8aa][Math.floor(hash(i,s+e)*5)])}
@@ -386,14 +387,14 @@ function market(){
  for(let [e0,e1,s0,s1,legs] of [[39,43.7,18.4,21.6,[[39.09,21.51],[41,21.51],[43.61,21.51],[43.61,18.49]]],[47.5,52.1,5.5,8.2,[[47.59,8.11],[49.8,8.11],[52.01,8.11],[47.59,5.59],[52.01,5.59]]]]){
   box('shell',e0,e1,s0,s1,g+2.8,g+4.25,INK,21);for(let [e,s] of legs){box('shell',e-.09,e+.09,s-.09,s+.09,ground(e,s)-.4,g+2.8,STEEL);block_(e,s,.1)}
   sign('DREYER STREET',P(e1-2.4,s1+.03,g+3.8),[0,1],4,.62);sign('MARKET',P(e1-1.5,s1+.03,g+3.28),[0,1],2,.62)}
- timber(edge([39,21.4],[w,21.4]),0,39-w,g,3.3,26);timber(edge([46.2,17.8],[43.7,17.8]),0,2.5,g,3.3,34);timber(edge([46.2,5.4],[46.2,17.8]),0,12.4,g);timber(edge([43.7,17.8],[43.7,18.4]),0,.6,g,2.8)
+ timber(edge([39,21.4],[w,21.4]),0,39-w,g,3.3,26);timber(edge([46.2,17.8],[43.7,17.8]),0,2.5,g,3.3,34);timber(edge([46.2,5.4],[46.2,17.8]),0,12.4,g);timber(edge([43.7,17.8],[43.7,18.4]),0,.6,g)
  timber(edge([47.5,8],[46.2,8]),0,1.3,g,3.3,10);timber(edge([46.2,7.9],[47.5,7.9]),0,1.3,g);flat('shell',[[46.2,7.84],[47.5,7.84],[47.5,8.06],[46.2,8.06]],[],g+3.32,INK,1,8)
- timber(edge([n,5.4],[40.9,5.4]),0,40.9-n,g);timber(edge([43.5,5.4],[46.2,5.4]),0,2.7,g);box('shell',40.9,43.5,5.34,5.5,g+2.6,g+3.32,INK)
+ timber(edge([n,5.4],[40.9,5.4]),0,40.9-n,g);timber(edge([43.5,5.4],[46.2,5.4]),0,2.7,g);box('shell',40.9,43.5,5.34,5.5,g+2.6,g+3.3,INK)
  flat('shell',ring,[],g+3.32,0xb6b9b4);flat('shell',[[43.7,5.4],[46.2,5.4],[46.2,17.8],[43.7,17.8]],[],g+3.32,0x3c4043)
  // the counter under the first gateway, and the passage
  wall(edge([39.1,18.4],[39.1,21.4]),0,3,g-.6,g+2.8,0x3a2f28);wall(edge([40.9,18.42],[39.1,18.42]),0,1.8,g-.6,g+2.8,0x3a2f28);shelves(edge([40.9,18.44],[39.1,18.44]),.1,1.7,g);box('trim',39.2,40.85,20.2,20.8,g-.5,g+1,0x9dbb3c);box('trim',39.15,40.9,20.15,20.85,g+1,g+1.05,0xe9e9e4)
- for(let o of [edge([40.9,5.5],[40.9,18.4]),edge([43.5,18.4],[43.5,5.5])]){wall(o,0,12.9,g-.6,g+3,0x4a3b31,0,21);shelves(o,.4,12.5,g)}
- face('trim',[P(40.9,5.5,g+3),P(43.5,5.5,g+3),P(43.5,18.4,g+3),P(40.9,18.4,g+3)],[0,0,-1],0xd6d4cb);for(let s of [7.6,10.8,14,17.2])box('trim',41.9,42.5,s-.6,s+.6,g+2.93,g+3,0xfff6df)
+ for(let o of [edge([40.9,5.4],[40.9,18.42]),edge([43.5,18.42],[43.5,5.4])]){wall(o,0,13.02,g-.6,g+3.3,0x4a3b31,0,21);shelves(o,.4,12.5,g)}
+ face('shell',[P(40.9,5.4,g+3),P(43.5,5.4,g+3),P(43.5,18.42,g+3),P(40.9,18.42,g+3)],[0,0,-1],0xd6d4cb);for(let s of [7.6,10.8,14,17.2])box('trim',41.9,42.5,s-.6,s+.6,g+2.93,g+3,0xfff6df)
  for(let [a,b,r=.1] of [[[w,21.35],[39.05,21.35]],[[39.05,21.4],[39.05,18.4]],[[39.2,20.5],[40.8,20.5],.3],[[39.05,18.5],[40.9,18.5]],[[41.05,5.5],[41.05,18.4],.2],[[43.35,5.5],[43.35,18.4],.2],[[43.65,17.8],[46.15,17.75]],[[46.15,17.75],[46.15,5.45]],[[46.15,5.45],[43.5,5.45]],[[40.9,5.45],[n,5.45]],[[46.2,7.95],[47.5,7.95]]])blockLine(a,b,r)
  // the kiosk
  {let e0=westAt(27.4),e1=40,s0=26.2,s1=28.7,o=edge([e1,s0],[e1,s1]);timber(edge([e1,s1],[e0,s1]),0,e1-e0,k,3);timber(edge([e0,s0],[e1,s0]),0,e1-e0,k,3);flat('shell',[[e0,s0],[e1,s0],[e1,s1],[e0,s1]],[],k+3.02,INK)
@@ -408,7 +409,7 @@ const BOLLARDS=[[37.7,31.3],[39.4,30.2],[41.4,29],[41.5,26.9],[42.3,25],[44.1,23
 // west, the one in the east and the walls behind it
 const PLAZA=[[24.2,0,51.9,52.2],[25.6,0,50.4,52.2],[27.6,0,47.7,55],[29.2,0,45.9,53.4],[31.9,0,45.2,50.9],[34.4,0,45.2,51.4],[37.5,0,45.6,52],[42,0,47,52.8],[47,0,48.3,53.7],[52,0,49.1,54.6],[56,0,49.7,55.3],[59.7,0,50.4,56],[61.5,39,50.9,56.3],[63,41,51.3,56.6],[66,44,52.2,57.1],[69,45.3,53.3,60],[71.6,45.9,54.8,64],[74,46.3,57,64]]
 function plaza(){
- let lay=(s,t,a,b,c,d,colour,type=8,h=.03)=>face('trim',[[a,s],[b,s],[d,t],[c,t]].map(([e,z])=>P(e,z,ground(e,z)+h)),[0,0,1],colour,type)
+ let lay=(s,t,a,b,c,d,colour,type=8,h=.03)=>{let q=[[a,s],[b,s],[d,t],[c,t]];if(b-a<.01)q=[q[2],q[3],q[0]];else if(d-c<.01)q.pop();if(d-c>.01||b-a>.01)face('trim',q.map(([e,z])=>P(e,z,ground(e,z)+h)),[0,0,1],colour,type)}
  PLAZA.slice(1).forEach(([t,w1,k1,b1],i)=>{let [s,w0,k0,b0]=PLAZA[i],a=w0||westAt(s)+.05,c=w1||westAt(t)+.05
   for(let j=0;j<3;j++)lay(s,t,a+(k0-a)*j/3,a+(k0-a)*(j+1)/3,c+(k1-c)*j/3,c+(k1-c)*(j+1)/3,0x605f5d)
   lay(s,t,k0,k0+.18,k1,k1+.18,0xb9b5aa,8,.05);let m0=Math.max(k0+.18,b0-2.7),m1=Math.max(k1+.18,b1-2.7);lay(s,t,k0+.18,m0,k1+.18,m1,0x88857d,20);lay(s,t,m0,b0,m1,b1,BRICK,20)})
