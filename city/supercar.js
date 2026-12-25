@@ -42,8 +42,9 @@ const LINES={
 // the wheel arches, from front to back
 const archF=arch(FRONT,R1,.388,.992,18,45,70,90,110,135),archR=arch(REAR,R2,.418,1.014,40,65,90,115,145)
 // side, belt and cowl are about the cabin, for whoever places a seat, a steering wheel or a camera in it. only: there are never
-// more than so many of them, and colour is what it is painted
-const shape={only:4,colour:0xe2570f,half:[1.02,2.47],axles:[FRONT,REAR],wheel:R1,wheel2:R2,belt:.675,cowl:-.905,flare:0,side:[[.12,.9],[.9,.905]],rail:[[-.2,1.093],[.14,1.146],[.5,1.09]],crown:.012,top:[-.2,.5],roofW:.47,posts:[[.46,.46]],spokes:5}
+// more than so many of them, and colour is what it is painted. The rest is for dents, see DENTS_V in index.html. They end under
+// sill. lamps: where those in front and behind are hit, and mirror: beyond which x, near which z and above which y there is only that
+const shape={only:4,colour:0xe2570f,half:[1.02,2.47],axles:[FRONT,REAR],wheel:R1,wheel2:R2,belt:.675,cowl:-.905,sill:.8,lamps:[[.67,.51,-2.155],[.627,.65,2.338]],mirror:[.94,-.66,.8],flare:0,side:[[.12,.9],[.9,.905]],rail:[[-.2,1.093],[.14,1.146],[.5,1.09]],crown:.012,top:[-.2,.5],roofW:.47,posts:[[.46,.46]],spokes:5}
 
 // ---------------------------------------------------------------- sheets
 // A smooth line through some points. A point with a 1 at the end is a corner.
@@ -274,7 +275,7 @@ function cabin(){
  slab(BLACK,.03,.5,1.2,.01,.835,.52,-.2,0,0,0,true);slab(SOFT,.1,.03,1.24,.012,.79,.79,-.2,-.06,0,0,true);slab(SOFT,.07,.06,.6,.02,.8,.58,-.12,-.05,0,0,true);slab(ACCENT,.008,.012,.86,.003,.818,.68,-.2,-.06,0,0,true);slab(0x9aa0a4,.014,.02,.13,.005,.814,.73,-.46,0,0,0,true,'metal')
  // pedals
  for(let [x,w,h,y] of [[.33,.09,.06,.33],[.46,.05,.13,.31]]){slab(0x8f9498,w,h,.012,.005,x,y,-.7,-.5,0,0,false,'metal');k.rod('trim',0x1d1f21,[[x,y,-.71],[x,y+.12,-.77]],.007)}
- let trim=new T.Group();k.build(trim,carMats)
+ let trim=new T.Group();k.build(trim,carMats);for(let o of trim.children)o.geometry=finer(o.geometry,()=>.08,shape.sill) // fine enough to bend with the doors
  // the screens
  let lit=(w,h,x,y,z,rx,map)=>{let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}));o.position.set(x,y,z);o.rotation.x=rx;trim.add(o);return o}
  let hex=(g,x,y,r)=>{g.beginPath();for(let i=0;i<6;i++)g.lineTo(x+r*cos(i*PI/3),y+r*sin(i*PI/3));g.closePath()}
