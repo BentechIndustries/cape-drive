@@ -124,7 +124,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
 <label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label>
-<label>Engine<input id="motor9" type="range" value="65"></label>
+<label>Car<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label>
 <label>City traffic<input id="traffic9" type="checkbox" checked></label>
 <label>Touch controls<input id="showTouch" type="checkbox"></label><label>Frame monitor<input id="meter9" type="checkbox"></label>
@@ -918,8 +918,7 @@ function groundTriangleAt(x,z,a,b,c,d,e,f){
  let u=(c-a)*(z-b)-(d-b)*(x-a),v=(e-c)*(z-d)-(f-d)*(x-c),w=(a-e)*(z-f)-(b-f)*(x-e)
  return (u>=0&&v>=0&&w>=0||u<=0&&v<=0&&w<=0)&&u+v+w!==0
 }
-function slideSurface(h){
- let {x,z}=person
+function slideSurface(h,{x,z}=person){
  if(mall?.on||h.y-gnd(x,z)>.6)return 'paving'
  for(let t of softGround.at(x,z))if(groundTriangleAt(x,z,t.a,t.b,t.c,t.d,t.e,t.f))return t.surface
  return CITY.softSurface?.(x,z) || (openHill(x,z)?'grit':'paving')
@@ -4129,6 +4128,7 @@ function rideOn(dt){
   // how fast the car meets the ground, which may itself be rising under it
   let hit=(g.y-ride.floor)/dt-free
   if(hit>9){v*=.72;if(ride.top>.4)impactSound('car',Math.min(20,hit),pos)}
+  if(ride.top>.1)CITY.carSounds?.land(hit)
   // a small step, such as the edge of a deck, lifts the car no faster than the slope under it would
   ride.vy=clamp(rise,-40,Math.min(14,measured*(Math.tan(Math.abs(g.nose))+Math.tan(Math.abs(g.lean)))+1))*.94;ride.y=g.y;ride.air=ride.top=0}
  ride.floor=g.y
@@ -5881,7 +5881,8 @@ measured=hypot(dx,dz)/dt;rideOn(dt)
 if(measured>.35)travel=Math.atan2(-dx,-dz)
 else travel=a
 carVX=dx/dt;carVZ=dz/dt;if(measured>.5)pedestrianContact((a-prevAngle)/dt)
-skid(paved&&!air&&measured>3.1&&(brake||(stopping&&speedIn>10)||(slip>.28&&Math.abs(sideways)>3.4)))
+let marks=paved&&!air&&measured>3.1&&(brake||(stopping&&speedIn>10)||(slip>.28&&Math.abs(sideways)>3.4))
+skid(marks);CITY.carSounds?.feel(marks,brake,stopping,air,v*yawSpeed)
 hull.rotation.order="YXZ";hull.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)-hull.rotation.z)*(1-Math.exp(-dt*9))
 hull.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)-hull.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
@@ -5941,6 +5942,7 @@ if(motorNode){
  motorGain.gain.setTargetAtTime(motor9.value/100*load,motorCtx.currentTime,.075)
  motorNode.playbackRate.setTargetAtTime(rpm,motorCtx.currentTime,.105)
 }
+CITY.carSounds?.step(dt,dist)
 let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))
@@ -6588,6 +6590,7 @@ addEventListener('load',async()=>{
 <script src="city/harbour.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/cockpit.js"></script>
+<script src="city/car-sounds.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
