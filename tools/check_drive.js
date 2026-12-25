@@ -1,0 +1,39 @@
+// Gets into every kind of car that stands at the kerb, drives it, brakes and gets out, stands on its roof, and holds and
+// taps E at a minibus taxi with people in it. Takes about a minute. Needs Playwright.
+//   node tools/check_drive.js
+const {chromium}=require('playwright'),path=require('path')
+;(async()=>{
+ const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files']})
+ const page=await browser.newPage({viewport:{width:640,height:360}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
+ await page.goto('file://'+path.resolve(__dirname,'../index.html'),{timeout:180000})
+ await page.waitForFunction(()=>typeof CITY!=='undefined'&&CITY.playable&&CITY.garage&&CITY.passenger,null,{timeout:180000,polling:300})
+ await page.evaluate(()=>CITY.playable)
+ // Beach Road in Sea Point. The city is built around it first
+ await page.evaluate(()=>{launching=false;window.requestAnimationFrame=()=>0;composeFrame=()=>{};clock.getDelta=()=>1/30;paused=false;pos.set(178.2,0,-60);a=2.904;setDown();CITY.hurry?.()})
+ for(let i=0;i<60;i++){const ready=await page.evaluate(()=>{for(let i=0;i<2;i++)draw();return CITY.ready?.(pos.x,pos.z)!==false});if(ready&&i>8)break;await page.waitForTimeout(100)}
+ const results=await page.evaluate(()=>{
+  const X=178.2,Z=-60,R=2.904+Math.PI,s=sin(R),c=cos(R),out=[],{hero}=onfoot,{garage,passenger}=CITY
+  // no traffic, so that nothing gets in the way
+  const go=n=>{for(let i=0;i<n;i++){for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
+  const e=n=>{onkeydown({key:'e',preventDefault(){},repeat:false});go(n);onkeyup({key:'e',preventDefault(){}});go(2)}
+  const stand=(x,z)=>{person.set(x,0,z);hero.y=footing(x,z);hero.grounded=true;go(12)}
+  const parked=(kind,load=0)=>{const o={kind,x:X,z:Z,r:R,paint:[.8,.2,.1],tag:1,edges:[],run:[0,0,0,load]};standFleet(o);standing.push(o);if(load)CITY.taxis.waiting.push(o);stand(X-(FLEET[kind].half[0]+.7)*c,Z+(FLEET[kind].half[0]+.7)*s);return o}
+  // the Golf waits some way behind, out of the way
+  const again=()=>{v=0;go(2);if(!walk)e(1);garage.reset(false);pos.set(X-14*s,0,Z-14*c);setDown();v=0;walk=true;go(2)}
+  v=0;go(3);e(1);again()
+  for(const kind of Object.keys(FLEET)){
+   if(kind==='bus')continue
+   parked(kind);e(1);const sat=!walk&&ours.kind===kind,x=pos.x,z=pos.z
+   keys.w=true;go(75);const speed=v*3.6,far=hypot(pos.x-x,pos.z-z);keys.w=false;keys.s=true;let n=0;while(v>.3&&n<200){go(1);n++}keys.s=false;v=0;go(2)
+   e(1);const left=walk;go(4)
+   const roof=onfoot.floor(pos.x,pos.z,50);person.x=pos.x;person.z=pos.z;go(1);hero.y=hero.top=hero.took=roof+.5;hero.grounded=false;go(30)
+   out.push([kind,{speed,far,brakes:n/30,roof:hero.y-ride.y},sat&&left&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
+   garage.golfAgain();go(3);if(ours.kind!=='golf'||garage.left.length!==1)out.push(['back to the Golf from it',{left:garage.left.length},false]);again()}
+  parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
+  walk=false;go(2);again() // back in the Golf, which ends the ride
+  parked('taxi',.9);e(20);go(100);out.push(['holding E at a taxi',{inside:+!walk,seats:garage.mine?.run[3]??0,near:hypot(person.x-X,person.z-Z)},ours.kind==='taxi'&&!walk])
+  return out})
+ for(const [name,q,good] of results)console.log(good?'ok  ':'FAIL',name,Object.entries(q).map(([k,n])=>k+' '+(typeof n==='number'?n.toFixed(2):n)).join(', '))
+ for(const m of errors)console.log('FAIL',m)
+ await browser.close();process.exit(errors.length||results.some(r=>!r[2])?1:0)
+})()

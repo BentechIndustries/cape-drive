@@ -19,7 +19,7 @@ import green_point as gp
 gp.CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
 gp.BBOX = (18.362, -33.998, 18.512, -33.892)  # as in tools/city.py
 CITY = os.path.join(gp.HERE, '..', 'city')
-AREAS = ('bowl', 'camps', 'bantry', 'waterfront', 'woodstock', 'south', 'railway', 'signal')
+AREAS = ('bowl', 'camps', 'bantry', 'waterfront', 'woodstock', 'south', 'claremont', 'railway', 'signal')
 WALK_IN = {'real_estate_agent', 'dental_clinic', 'travel_agent', 'tattoo_and_piercing', 'vehicle_service', 'shipping_center', 'personal_or_beauty_service', 'laundry_service', 'animal_or_pet_service', 'printing_service', 'nightlife_venue', 'bank_or_credit_union'}
 SURE = .3      # Overture's own confidence that the place exists
 DEEP = 25      # metres from the kerb: a place further back is not on this street

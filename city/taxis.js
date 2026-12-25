@@ -13,7 +13,8 @@
    some:['Buitengracht Street','Wale Street','Long Street','Lower Long Street','Kloof Street','New Church Street','Kloof Nek Road','Buitenkant Street','Plein Street','Heerengracht Street']},
   woodstock:{main:['Sir Lowry Road','Victoria Road','Main Road','Albert Road','Newmarket Street','Voortrekker Road'],some:['Lower Main Road']},
   railway:{main:['Voortrekker Road']},
-  south:{main:['Main Road','Durban Road','Klipfontein Road']}}
+  south:{main:['Main Road','Durban Road','Klipfontein Road']},
+  claremont:{main:['Main Road']}}
  // where many routes end: Mowbray station, the Grand Parade, Sea Point and Camps Bay
  const RANKS=[[8262,3560,90],[3540,955,80],[-541,590,35],[-736,4143,22]]
  let known=null
