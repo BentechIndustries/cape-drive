@@ -176,21 +176,28 @@ function voice(buffer,volume){
  let src=c.createBufferSource(),gain=c.createGain(),o={src,gain};src.buffer=buffer;gain.gain.value=volume*set;src.connect(gain).connect(c.destination)
  src.onended=()=>{voices.delete(o);gain.disconnect()};voices.add(o);src.start();return o}
 function hush(time){let t=motorCtx?.currentTime;for(let {src,gain} of voices){gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,time/3);src.stop(t+time*1.5)}}
+const RATE=22050
+function made(long,draw){let b=motorCtx.createBuffer(1,Math.ceil(long*RATE),RATE);draw(b.getChannelData(0));return b}
 // the whine of its gears, which every stroke of the engine slows down, with a thump and a little rattle
 function crank(long,kind){
  if(!motorCtx||long<=0)return
- let {tone,loud}=CITY.garage.spec(kind),rate=24000,n=Math.ceil(long*rate),b=motorCtx.createBuffer(1,n,rate),d=b.getChannelData(0),beat=0,turned=0,grit=0
- for(let i=0;i<n;i++){
-  let t=i/rate,up=1-Math.exp(-t*16);beat+=STROKES*up/rate;let s=beat%1,hard=sin(PI*s)**2
-  turned+=2*PI*(330+190*tone)*up*(1-.24*hard)/rate;grit+=(Math.random()*2-1-grit)*.35
-  d[i]=((.42*sin(turned)+.3*sin(2*turned)+.2*sin(3*turned)+.1*sin(5*turned))*(.45+.55*hard)+.5*sin(turned/7)*hard+.55*sin(2*PI*68*t)*Math.exp(-s*7)+.35*grit*(.4+.6*hard))*Math.min(1,t/.02,(long-t)/.03)*.5}
- voice(b,.42*loud)}
-// the recording that every car drives with, from slow to a short burst and down to idling
+ let {tone,loud}=CITY.garage.spec(kind)
+ voice(made(long,d=>{
+  let beat=0,turned=0,grit=0
+  for(let i=0;i<d.length;i++){
+   let t=i/RATE,up=1-Math.exp(-t*16);beat+=STROKES*up/RATE;let s=beat%1,hard=sin(PI*s)**2
+   turned+=2*PI*(330+190*tone)*up*(1-.24*hard)/RATE;grit+=(Math.random()*2-1-grit)*.35
+   d[i]=((.42*sin(turned)+.3*sin(2*turned)+.2*sin(3*turned)+.1*sin(5*turned))*(.45+.55*hard)+.5*sin(turned/7)*hard+.55*sin(2*PI*68*t)*Math.exp(-s*7)+.35*grit*(.4+.6*hard))*Math.min(1,t/.02,(long-t)/.03)*.5}}),.24*loud)}
+// It catches: one cylinder after another fires, faster and faster, and the burst sinks to where the sound of the car itself takes over
+const FIRES=[[0,13],[.07,24],[.24,66],[.4,58],[.75,34],[1.1,27]],SWELL=[[0,.5],[.2,1],[.42,.7],[.75,.3],[1.1,0]]
+const NOTES=[[82,.9,.03],[164,.8,.022],[330,.55,.014],[690,.35,.008],[1450,.16,.004]] // hertz, how loud, and in how many seconds each fades
 function fire(kind){
- let {tone,loud}=CITY.garage.spec(kind),o=voice(motorNode?.buffer,0);if(!o)return
- let t=motorCtx.currentTime,p=o.src.playbackRate,g=o.gain.gain,set=motor9.value/65*loud;o.src.loop=true
- p.setValueAtTime(.34*tone,t);p.linearRampToValueAtTime(1.02*tone,t+.24);p.setTargetAtTime(.56*tone,t+.27,.13)
- g.setValueAtTime(0,t);g.linearRampToValueAtTime(.55*set,t+.09);g.setTargetAtTime(.32*set,t+.27,.15)}
+ if(!motorCtx)return
+ let {tone,loud}=CITY.garage.spec(kind),long=1.1,n=Math.round(RATE*.09),pace=through(FIRES),swell=through(SWELL)
+ // three strokes that differ in their rasp, and then many of them one after another
+ let strokes=[0,1,2].map(()=>Float32Array.from({length:n},(_,i)=>{let u=i/RATE,s=.3*(Math.random()*2-1)*Math.exp(-u/.009);for(let [f,a,k] of NOTES)s+=a*sin(2*PI*f*(.6+.4*tone)*u)*Math.exp(-u/k);return s*Math.min(1,u/.001)}))
+ voice(made(long,d=>{
+  for(let t=.01,k=0;t<long;t+=1/(pace(t)*(.92+.16*Math.random())),k++){let from=Math.round(t*RATE),power=swell(t)*(.75+.5*Math.random())*.4,one=strokes[k%3];for(let i=Math.min(n,d.length-from);i--;)d[from+i]+=one[i]*power}}),.5*loud)}
 
 const ORDER=['lock','open','in','start'],sum=(l,times)=>l.reduce((a,k)=>a+times[k],0)
 return {start,stop,step,camera,arm,strip,ignition,get on(){return !!job},
