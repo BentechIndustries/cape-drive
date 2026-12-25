@@ -2,8 +2,8 @@
 // An Easter egg: a small plane with a long banner behind it. It only comes while the player is under the paraglider, by
 // day, on some flights and never on the first moment of one. It passes close by, then goes to and fro along the seafront
 // between Three Anchor Bay and Camps Bay, waits for whoever chases it, and can be caught by the banner (E). Nothing in
-// the game says so before the player is within reach. The plane, its
-// colours and the look of the banner are made up: only the word is that of the banner known from the real seafront.
+// the game says so before the player is within reach. The plane, its colours and the look of the banner are made up.
+// Only the word is that of the banner known from the real seafront.
 //
 // city/paragliding.js calls frame() in every frame and carry() while the player hangs from the banner.
 // To look at it: take off, then CITY.banner.come() in the console.
