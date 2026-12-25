@@ -4615,10 +4615,13 @@ if(walk){
  if(returnToGolf){keys={};pitch=lookHold=0;onfoot.clearCheckpoint()}
  slideSounds.stop();walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)))}
 else{let safe=false;aloft=ride.y
-for(let offset of [.86,-.86,.43,-.43].map(d=>d+Math.sign(d)*ours.half[0])){
-let x=pos.x+offset*Math.cos(a),z=pos.z-offset*Math.sin(a)
+// beside the doors, then beside the car further along, then behind it and in front: metres to the right and backwards
+let [W,L]=ours.half,spots=[0,1,-1,1.8,-1.8].flatMap(l=>[.86,-.86,.43,-.43].map(d=>[d+Math.sign(d)*W,l]))
+for(let l of [L+.6,-L-.6])for(let s of [0,.6,-.6])spots.push([s,l])
+for(let [s,l] of spots){
+let x=pos.x+s*Math.cos(a)+l*Math.sin(a),z=pos.z-s*Math.sin(a)+l*Math.cos(a)
 if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
-aloft=GROUNDED;if(!safe)return
+aloft=GROUNDED;if(!safe){CITY.garage?.say('There is no room to get out here. Drive on a little.');return}
 onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;boost=slip=sideways=0;if(!CITY.bail?.coast())v=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)

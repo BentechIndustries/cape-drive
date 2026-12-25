@@ -217,19 +217,22 @@ function wail(dt){
 // ---------------------------------------------------------------- the prompt
 document.head.insertAdjacentHTML('beforeend','<style>#take9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;gap:8px;font:bold 15px Arial;color:#fff9ea;white-space:nowrap}#take9[hidden]{display:none}#take9 b{color:inherit}#take9 span{position:relative;overflow:hidden;background:#007749;border-radius:8px;padding:7px 13px}#take9 span+span{background:#8c1f22}#take9 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ffffff55;transform-origin:left;transform:scaleX(0)}#take9 b{position:relative}</style>')
 document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
-const box=document.getElementById('take9');let shown=''
+const box=document.getElementById('take9');let shown='',told=0
+function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
 const nameOf=o=>o.golf?'the Golf':'the '+(o.guards||CITY.response?.cars.includes(o)?'armed response bakkie':DRIVES[o.kind].name)
 function show(){
+ if(told>0&&!press9&&!best)return
+ told=0
  let q=press9?.how==='taxi'?press9:best,text=!q?'':q.how==='drive'?nameOf(q.o):q.how,E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
  if(text+E!==shown){shown=text+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
- lastDt=dt;wail(dt)
+ lastDt=dt;told-=dt;wail(dt)
  if((look-=dt)<=0){look=.1;close=walk?standing.filter(o=>Math.abs(o.x-person.x)<5&&Math.abs(o.z-person.z)<5):[]}
  if(press9)held(dt)
  best=press9?null:near();show()}
 const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
-return {press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
+return {say,press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
  moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){
