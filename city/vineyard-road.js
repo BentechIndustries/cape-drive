@@ -190,7 +190,7 @@ function cage(k){
 // corner of Dreyer Street plum-coloured glass over a restaurant
 const PLUM=[0x7f2350,0x8e2f5c,0xb06a90,0x74204a],CREAM=0xd2cab6
 function plum(k,q,w,h){ // around q, w wide; h is the pavement
- k.part(q,.02,h+3.7,.95,w,.22,0xe9e7e4);let n=max(1,round(w/1.35)),c=w/n
+ k.part(q,.02,h+3.6,1.05,w,.36,0xe9e7e4);let n=max(1,round(w/1.35)),c=w/n
  for(let i=0;i<n;i++)for(let [y,H,r] of [[4.65,.8,0],[5.45,1.75,1],[7.2,.85,2]])k.part(q+((i+.5)/n-.5)*w,.02,h+y,H-.05,c-.06,.1,r===2?0xa9bfae:PLUM[(i*3+r*2+(i*i)%3)%4])
  k.part(q,.02,h+4.6,3.5,w,.07,0x2a2628);k.part(q,.02,h+8.05,.45,w,.12,CREAM)}
 const connects=k=>{
@@ -236,7 +236,7 @@ function lacework(k){ // its veranda goes round the corner of Cavendish Street
  veranda(k,N?2:1.5,{posts:N||E?4:3})
  k.all(.1,.45,.05,0xd9cfb8);if(N)for(let [q,w,c] of [[-3.1,1.5,0x2b2d30],[-.9,1.1,0xe9e6de],[1.5,2.2,0x2b2d30],[3.6,1.2,0xb93a2e]])k.part(q,.02,.7,1.9,w,.06,c)
  else for(let q of E?[-3,0,3]:[-1.4,1.4]){k.part(q,.02,.75,1.7,1.5,.06,0x3a4347);k.part(q,.02,.62,.12,1.8,.14,WHITE)}
- k.part(0,.02,k.first+.5,1.9,k.l*.55,.06,0xd6d9d6);if(N){k.part(3.4,.02,2.72,.4,1.7,.12,0xb93a2e);say(k,'FACTORY OUTLET',.6,2.95,.32,3.2,CHARCOAL,.1)}}
+ k.part(0,.02,k.first+.5,1.9,k.l*.55,.06,0xd6d9d6);if(N){k.part(3.4,.02,2.72,.4,1.7,.12,0xb93a2e);say(k,'FACTORY OUTLET',-1.4,k.first-.02,.26,3.4,CHARCOAL,2.19)}}
 // Number 39: raw concrete and brick, with a rounded balcony over the glass at the corner and a roof held out on rust-red steel
 function bow(k,q,w,out,y0,y1,c){let {x,z,nx,nz}=k.e,n=8,h=seen(c).getHex(),V=(i,y,s=1)=>{let t=PI*i/n,u=q+w*cos(t)*s,o=.03+out*sin(t)*s;return [x+u*nz+nx*o,k.y0+y,z-u*nx+nz*o]}
  for(let i=0;i<n;i++){let t=PI*(i+.5)/n,N=[cos(t)*nz*out+sin(t)*nx*w,0,-cos(t)*nx*out+sin(t)*nz*w];face('trim',[V(i,y0),V(i+1,y0),V(i+1,y1),V(i,y1)],N,h,8);face('trim',[V(i,y1),V(i+1,y1),V(i+1,y1,.9),V(i,y1,.9)],[0,1,0],h,8)}
