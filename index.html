@@ -4672,7 +4672,7 @@ function poseBody(dt){
  let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
  if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
  if(mode==='climb')lean=.16;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
- if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.17)/long,.1,.95))
+ if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.115)/long,.1,.95))
  if(mode==='air'&&h.skid)lean=-.62 // leaning back into the slide to come
  if(mode==='tuck'){lean=-.42;long*=.8}
  body.lean+=(lean-body.lean)*(fresh?1:1-Math.exp(-dt*(mode==='tuck'||mode==='slide'?18:12)));lean=body.lean
@@ -4706,7 +4706,7 @@ function poseBody(dt){
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
   if(mode==='slide'){
-   let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.075:.1)+.006*sin(now*37+n)
+   let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.07:.065)+.006*sin(now*37+n)
    faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
   }
   if(mode==='tuck'){at=mix(hips,1,F,.30,R,s*.09,U,-.20);faceTo(turn,mix(F,.8,U,-.6),mix(U,.8,F,.6));knee=mix(F,.75,U,.8,R,s*.2)}
