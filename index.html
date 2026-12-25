@@ -1399,7 +1399,7 @@ function tree(x,z,h){ // feather palm: a thick trunk under a round head of archi
 for(let [kind,x,z,r] of locations){
  if(kind==='tree'||kind==='median')continue // they stand in TREES
  if(kind==='bus_stop'){
- pole(0x414b52,x,1.42,z,.085,2.84,.085);box(0x214a6a,x,2.49,z,.53,.7,.077)
+ pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077)
  box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081);continue}
  if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56);pole(0x202a23,x,.928,z,.37,.015,.37);continue}
  let picnic=kind==='picnic_table'
@@ -2089,14 +2089,15 @@ for(let [,rows] of PARKING){
   if(trunkCells.at(X,Z).some(([u,v])=>Math.abs((u-X)*cos(r)-(v-Z)*sin(r))<1.15&&Math.abs((u-X)*sin(r)+(v-Z)*cos(r))<2.4))continue
   parked(X+(hash(Z,X)-.5)*.2*cos(r),Z-(hash(Z,X)-.5)*.2*sin(r),r+(hash(X+Z,5)<.8?PI:0)+(hash(X,9)-.5)*.05)}}
 
-// street names on the corners, as mapped
+// street names on the corners, as mapped. Every sign post stops at the bottom edge of its board: it is
+// thicker than the board, so any higher and it shows through the lettering.
 {
  let named=[],seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z]);named.push(a)}
  let names=[...new Set(named.map(a=>a.name))],cv=document.createElement('canvas'),rows=Math.max(40,Math.ceil(names.length/2)),rh=Math.min(51.2,4096/rows);cv.width=1024;cv.height=Math.round(rows*rh);let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*rh;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,rh);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,rh-8);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+rh/2+1,484)})
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
  for(let a of named){let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(!s)continue
-  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);pole(0x6c716f,x,1.32,z,.06,2.64,.06)
+  x+=s*(a.w/2+1)*cos(r);z-=s*(a.w/2+1)*sin(r);pole(0x6c716f,x,1.1875,z,.06,2.375,.06)
   let k=names.indexOf(a.name),U=k%2/2,Y=1-(k>>1)/rows
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
  let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
@@ -2151,7 +2152,7 @@ box(0x41474b,xx,.16,zz,.46,.38,h+.015,0,r)
 box(Math.round(i/1.55)%2?0xd8481f:0xf3ecd8,xx,.6,zz,.34,.62,h+.015,0,r)
 if(roadAt(xx,zz)[0]<-1.35&&!closed.some(([a,b])=>Math.hypot(xx-a,zz-b)<14)){
 closed.push([xx,zz])
-for(let k of [-1,1])box(0x373b3b,xx+k*1.1*Math.sin(r),1.2,zz+k*1.1*Math.cos(r),.08,1.9,.08)
+for(let k of [-1,1])box(0x373b3b,xx+k*1.1*Math.sin(r),.935,zz+k*1.1*Math.cos(r),.08,1.37,.08)
 let board=new T.Mesh(new T.PlaneGeometry(2.7,.675),new T.MeshStandardMaterial({map:closeTex,roughness:.6}))
 board.position.set(xx,1.95,zz);board.rotation.y=r-Math.PI/2;let back=board.clone();back.rotation.y+=Math.PI;S.add(board,back)}
 }})
