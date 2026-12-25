@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),path=require('path')
   const X=178.2,Z=-60,A=2.904,f=[-sin(A),-cos(A)],r=[cos(A),-sin(A)],at=(s,l)=>[X+f[0]*l+r[0]*s,Z+f[1]*l+r[1]*s],cars=nearbyCars.splice(0),out=[]
   const box=s=>[[s,12,s+1.8,12],[s+1.8,12,s+1.8,16],[s+1.8,16,s,16],[s,16,s,12]]
   function run(name,lines,turn,speed,secs,held,good){
-   const items=lines.map(([s,l,q,m])=>solid(...at(s,l),...at(q,m),.05,true));pos.set(X,0,Z);a=A+turn/57.3;v=speed;sideways=steer=steeringVelocity=0;setDown();CITY.crash.repair();CITY.crash.turning(9);keys={}
+   const items=lines.map(([s,l,q,m])=>solid(...at(s,l),...at(q,m),.01,true));pos.set(X,0,Z);a=A+turn/57.3;v=speed;sideways=steer=steeringVelocity=0;setDown();CITY.crash.repair();CITY.crash.turning(9);keys={}
    let deep=0,end=0;for(let i=0;i<secs*180;i++){for(const [key,from] of held)keys[key]=i>=from*180;physics(1/180);deep=Math.max(deep,CITY.crash.depth())}
    const ahead=(pos.x-X)*f[0]+(pos.z-Z)*f[1],q={ahead,speed:v*3.6,dented:CITY.crash.dented,deep};items.forEach(offGrid);keys={}
    out.push([name,q,deep<.01&&good(q)])}
