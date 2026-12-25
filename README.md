@@ -38,10 +38,10 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | WASD | Drive | Move |
 | Shift | Nitro | Run |
 | Space | Handbrake | Jump |
-| E | Exit | Enter the nearby Golf, or pull someone out of another car |
+| E | Exit | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
-| C | Change camera | Crouch, or slide while sprinting |
+| C | Change camera | Crouch, or slide while sprinting. Change the view while flying |
 | F or click | | Punch or kick |
 | Q | | Dodge |
 | R or right click | | Catch a punch and throw |
@@ -88,6 +88,15 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 `node tools/check_overlap.js` looks for walls, ledges and roofs drawn twice in one plane, which flicker, in every building on the map. It takes about two minutes and names the lines of code that drew them. Give it a spot, such as `3700,200`, to check one 500 m square.
 
 Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
+
+### Paragliding
+
+There are two launches on Lion's Head and one on Signal Hill, each with a green mat and a windsock. Fast travel goes to the upper one on Lion's Head and to the one on Signal Hill.
+
+* **Take off:** press E at the mat and wait for the wing to come up. Then run down the slope with Shift + W.
+* **Fly:** A and D steer, W goes faster, S brakes. C shows the wing from behind.
+* **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
+* **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
 ## Fighting
 
@@ -177,6 +186,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Ground between the shore and the first measured heights, at about 18 m, is a smooth surface fitted between the two. Side streets climb from the sea, but exact gradients are estimates. The car climbs, slides and jumps on the slopes, but walls and other cars are still checked on a flat plan. Shrubs and loose stones on the hills are drawn by rule and do not stop the car.
 * The 30 m model blurs the top of Lion's Head by about 50 m, so the summit block above about 480 m is set by hand in `tools/hills.py`: the line of its ridge, the foot of its cliffs and the ledges between them, read from photographs on Wikimedia Commons and from [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). Checked against the City of Cape Town's contours, which are not in the game, it is typically 5 to 8 m out, against 11 to 27 m for the dome it replaces, and up to 18 m out at one point in ten. `python tools/hills.py summit` makes the block again and leaves the slopes below alone. Rock beds, cracks and shrubs are drawn by rule.
 * The hiking paths on Lion's Head are the ones mapped in Overture Maps (OpenStreetMap, ODbL). `tools/trail.py` writes them to `city/trail.js`, and `city/lions-head.js` lays them on the slope, with stone steps wherever they are steep. The fork between the staples and chains and the recommended route, the three benches and the way up to the top are where the map has them. The ladder, the two groups of chains, the stone pines and the paved top with its white beacon follow photographs and route descriptions ([Gateway Guides](https://www.gatewayguides.co.za/lionshead.html), [Museum of Wander](https://museumofwander.com/?p=12902)) and are placed by eye. The wording of the signs, the loose stones and the hikers are made up.
+* The paragliding launches and the landing fields stand where the site guides of the South African Hang Gliding and Paragliding Association put them: [Lion's Head](https://www.sahpa.co.za/site-guide/lions-head), upper and lower, and [Signal Hill](https://sahpa.co.za/site-guide/signal-hill). The size of the mats and nets, the windsocks, the steady westerly wind and the other pilots are made up. `city/paragliding.js` has all of it. A wing flies at about 38 km/h and sinks about 1.1 m a second, air rises where the wind meets a slope, and braking just before the ground gives a soft landing.
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
