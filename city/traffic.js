@@ -20,7 +20,7 @@ let seed=7;const rand9=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
 // ---------------------------------------------------------------- the network
 // A street runs between junctions, and a lane is one direction of such a stretch. Junctions a few metres apart, as
 // where two halves of a road are crossed, count as one, so that nobody has to stop in the middle.
-const lanes=[],spots=bucket(60) // junctions by place
+const lanes=[],spots=bucket(60),longs=bucket(60) // junctions by place, and the pieces of long stretches between two of them
 // Is the way shut for a car at street level, by the ramp of a raised road or a bridge that is too low?
 const shut=(x,z)=>{
  for(let s of deckCells.at(x,z)){let t=along(s,x,z);if(t!==t)continue
@@ -115,6 +115,10 @@ const shut=(x,z)=>{
  for(let l of lanes)l.next=l.on?l.next.filter(n=>n.to.part===l.part):[]
  lanes.splice(0,lanes.length,...lanes.filter(l=>l.on))
  for(let c of joins.values()){c.in=c.in.filter(l=>l.on);c.out=c.out.filter(l=>l.on);if(c.in.length||c.out.length)spots.add(c.x,c.z,c.x,c.z,c)}
+ // Halfway along the coast road the next junction can be half a kilometre off, so a long stretch brings its own two along.
+ for(let e of new Set(lanes.map(l=>l.e)))if(e.length>130){
+  let ends=[join(e.a),join(e.b)]
+  for(let i=1;i<e.p.length;i++){let a=e.p[i-1],b=e.p[i];longs.add(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),{a,b,ends})}}
  CITY.taxis.plan(lanes)
 }
 // The traffic lights that work, on Beach Road
@@ -249,10 +253,14 @@ function unbuild(c){
  for(let l of c.in)for(let k of l.links.splice(0))drop9(k)
  for(let l of new Set([...c.in,...c.out])){let i=ready.indexOf(l);if(i>=0)ready.splice(i,1);if(!l.tail.near&&!l.head.near&&l.live)drop9(l)}}
 function scout(x,z){ // which junctions should be there
- let far=unseen()+130;scanned=[x,z,far];queue=[]
- for(let i=Math.floor((x-far)/60);i<=(x+far)/60;i++)for(let j=Math.floor((z-far)/60);j<=(z+far)/60;j++)for(let c of spots.at(i*60+1,j*60+1)){c.d=hypot(c.x-x,c.z-z);if(!c.near&&c.d<far)queue.push(c)}
+ let reach=unseen(),far=reach+130,keep=new Map();scanned=[x,z,far];queue=[]
+ for(let i=Math.floor((x-reach-60)/60);i<=(x+reach+60)/60;i++)for(let j=Math.floor((z-reach-60)/60);j<=(z+reach+60)/60;j++)for(let {a,b,ends} of longs.at(i*60+1,j*60+1)){
+  let dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(a[0]+t*dx-x,a[1]+t*dz-z)
+  if(d<reach+60)for(let c of ends)if(d<(keep.get(c)??1e9))keep.set(c,d)}
+ for(let i=Math.floor((x-far)/60);i<=(x+far)/60;i++)for(let j=Math.floor((z-far)/60);j<=(z+far)/60;j++)for(let c of spots.at(i*60+1,j*60+1)){let d=hypot(c.x-x,c.z-z);if(!c.near&&d<far){c.d=Math.min(d,keep.get(c)??d);queue.push(c)}}
+ for(let [c,d] of keep)if(!c.near&&d<reach&&hypot(c.x-x,c.z-z)>=far){c.d=d;queue.push(c)}
  queue.sort((a,b)=>b.d-a.d)
- for(let c of [...live])if(hypot(c.x-x,c.z-z)>far+90)unbuild(c)}
+ for(let c of [...live])if(hypot(c.x-x,c.z-z)>far+90&&!keep.has(c))unbuild(c)}
 // Two commuter peaks, a steadier daytime flow on the coast and sparse overnight traffic.
 function demand(route){
  let peak=Math.max(Math.exp(-(((hour-8)/1.5)**2)),Math.exp(-(((hour-17)/1.7)**2)))
@@ -281,17 +289,27 @@ function findJams(){
  for(let o of vehicles)for(let i=1,d=o.on.total-o.s;i<o.path.length;d+=o.path[i++].total) // think again, while there is time to
   if(o.path[i].from&&d>25&&jammed.has(o.path[i])&&!o.holds?.some(h=>h.on===o.path[i])){o.path.length=i;break}}
 let balanced=0
+// the part of a lane that is near enough to matter, from l.lo to l.hi along it: a long one may run on for a kilometre
+function measure9(l,x,z){
+ l.measured=scanned;l.lo=1e9;l.hi=-1
+ for(let p of l.lane)if(hypot(p.x-x,p.z-z)<scanned[2]){l.lo=Math.min(l.lo,p.s);l.hi=p.s}
+ l.near=Math.max(0,l.hi-l.lo)}
 function balance(x,z,all){
- let want=0,far=unseen(),d=l=>demand(l)*l.total/l.spacing;for(let l of ready)want+=d(l)
- let share=Math.min(1,MOST/(want||1))
- if(all){for(let l of ready){let n=d(l)*share+rand9();for(let k=1;k<=n;k++){let s=8+rand9()*(l.total-16);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
+ let want=0,far=unseen()
+ for(let l of ready){if(l.measured!==scanned)measure9(l,x,z);want+=l.want=demand(l)*l.near/l.spacing}
+ let share=Math.min(1,MOST/(want||1)),spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
+ if(all){for(let l of ready){let n=l.want*share+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
  want*=share
- if(vehicles.length>want*1.12){let o=vehicles.find(o=>!o.seen&&hypot(o.x-x,o.z-z)>far);if(o)remove(o)}
- for(let i=0;i<12&&vehicles.length<want*.97;i++){
-  let l=ready[Math.floor(rand9()*ready.length)];if(jammed.has(l)||rand9()*l.total/l.spacing>1)continue
-  if(rand9()>Math.min(1,l.total/l.spacing*3))continue
-  if(l.start.gate){place(l,0);continue}
-  let s=8+rand9()*(l.total-16),p=locate9(l,s);if(hypot(p.x-x,p.z-z)>far)place(l,s)}}
+ for(let o of [...vehicles])if(!o.seen&&hypot(o.x-x,o.z-z)>far+220)remove(o) // far down a long road
+ if(vehicles.length>want*1.12){let away=o=>!o.seen&&hypot(o.x-x,o.z-z)>far,o=vehicles.find(o=>away(o)&&o.on.cars.length>(o.on.want||0)*share)||vehicles.find(away);if(o)remove(o)}
+ if(vehicles.length>=want*.97)return
+ // new cars go where most are missing, so that a long busy road gets its share and not just as many as each side street
+ let short=l=>jammed.has(l)?0:Math.max(0,l.want*share-l.cars.length),sum=0;for(let l of ready)sum+=short(l)
+ for(let i=0;i<12&&sum>0&&vehicles.length<want*.97;i++){
+  let r=rand9()*sum,l=ready.find(l=>(r-=short(l))<0);if(!l)continue
+  let before=short(l),s=spot(l),p=locate9(l,s)
+  if(hypot(p.x-x,p.z-z)>far)place(l,s);else if(l.start.gate&&l.lo<8)place(l,0)
+  sum+=short(l)-before}}
 // The player has just been put down somewhere: with the next picture everything in view starts afresh.
 function clearStart(){scanned=null}
 
