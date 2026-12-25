@@ -203,7 +203,7 @@ const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0
 // combat.js; it isn't asked for in the middle of a climb.
 let who=null
 const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.push&&floor(x,z,who.up+.45)<who.up-1.1 // nobody steps off a roof by himself
-function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=-gnd(h.x,h.z)}
+function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=shelfAt(h.x,h.z)-gnd(h.x,h.z)}
 const land=h=>{h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}
 const RATE=2.7 // metres of wall a second, unless h.rate says otherwise

@@ -118,7 +118,7 @@ function nedbank(p){ // honey sandstone, five floors of deep windows under a bro
 // the dust house of the grain elevator: a bare concrete tower with a glazed porch at its foot
 function dustHouse(p){
  let f=open(p),H=15,RAW=0x9d9382;walls(p,[[0,H,RAW,8]]);flat(p,H,0x6b665c);trims(p,[[H-.1,.35,.12,0xaba18f],[5,.08,.05,0x857c6c],[10,.08,.05,0x857c6c]])
- around(p,(x,z,l,nx,nz)=>{let g=grid(x,z,-nz,nx);for(let s of [-1,1])box_('trim',g,s*(l/2-.35),-.08,0,.7,H,.3,0xa69c8a);if(nz<-.8){box_('trim',g,0,-.75,0,3.2,2.9,1.5,0x2b2f31,19);box_('trim',g,0,-.75,2.9,3.6,.2,1.8,0x1d2022);opening(...g.at(0,-1.52),.05,1.7,2.4,nx,nz,0x1d2022,{round:false,nxw:2,nyw:1,bar:0x1d2022,rim:.06})}})
+ around(p,(x,z,l,nx,nz)=>{let g=grid(x,z,-nz,nx);for(let s of [-1,1])box_('trim',g,s*(l/2-.35),-.08,0,.7,H,.3,0xa69c8a);if(nz<-.8){box_('trim',g,0,-.75,0,3.2,2.9,1.5,0x2b2f31,19);box_('trim',g,0,-.75,2.9,3.6,.2,1.8,0x1d2022);opening(...g.at(0,-1.52),.05,1.7,2.4,nx,nz,0x1d2022,{round:false,nxw:2,nyw:1,bar:0x1d2022,rim:.06});let [a,b]=g.at(-1.4,-.7),[c,d]=g.at(1.4,-.7);solid(a,b,c,d,.75,false)}})
  box_('trim',f,0,0,H,1.6,1.1,1.4,0x57534b)}
 const deckShops=(H,sign)=>p=>{let f=open(p);walls(p,[[0,H,0xdfe5e4,19,[8,2,.05,.3]]]);trims(p,[[H-.1,.35,2.6,WHITE],[H/2-.1,.3,.5,WHITE]]);flat(p,H+.1,0xe4e4df);around(p,(x,z,l,nx,nz)=>{if(l>8){let g=grid(x,z,-nz,nx);for(let i=0;i<=4;i++)box_('trim',g,(i/4-.5)*(l-.6),-2.4,-.2,.22,H+.1,.22,WHITE);if(sign&&l>15)caption(sign,g,0,-.05,-1,H-1.1,9,.7,'#2f6a73')}})}
 function gateway(p){ // the Nelson Mandela Gateway: dark grey, with tall glass
