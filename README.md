@@ -44,10 +44,13 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | C | Change camera | |
 | F or click | | Punch or kick |
 | Q | | Dodge |
+| R or right click | | Catch a punch and throw |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
+
+The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
@@ -72,6 +75,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -85,16 +89,26 @@ Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which
 
 ## Fighting
 
-`city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
+`city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
-* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a wall run kick as three.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a shoulder throw as three, a wall run kick as three.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
+## Armed response
+
+Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
+
+* The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
+* Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
+* The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
+* The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
+* Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
+
 ## Residents
 
-`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. Hit or run over, they return to their place like everybody else. To give someone else a habit, set `h.manner`, which that file explains.
+`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair and long trousers walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. They leave the player alone, but start on one, or run him over, and he always fights back. Neither can be knocked out. The only way out is to run more than 30 m away (`FAR` in `city/combat.js`). Then he walks back to where he was. To give someone else a habit, set `h.manner`, which that file explains.
 
 ## Living city
 
@@ -190,7 +204,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 **M** opens a map of the mall, drawn from the same tables as the rooms. It has both floors, the shops, escalators and exits. **City map and fast travel** on it opens the map of the city.
 
-The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. A player who is knocked out wakes up outside. `CITY.combat` does the fighting.
+The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until somebody has complained about an attack, by the same chances as for the armed response below. A player who is knocked out by them wakes up outside. `CITY.combat` does the fighting.
 
 * **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
 * **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
