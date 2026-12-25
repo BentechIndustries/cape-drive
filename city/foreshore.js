@@ -32,6 +32,8 @@ const WHITE=0xeceae4,CONCRETE=0xb9b2a4,GREY=0x8f9496,PLANT=0xa3a5a3
 // ---------------------------------------------------------------- building kit
 // Upright walls round an outline. curved: the windows carry on round the bends instead of starting again on each side.
 function walls(p,y0,y1,look,{curved=false,base=y0,skip,kind='shell'}={}){
+ // shops, doors and storeys are counted from the pavement, over a plain foot that reaches down into the ground
+ if(y0<0&&y1>0&&base===y0&&look.win!==NOWIN){walls(p,y0,0,plain(look.frame),{skip,kind});y0=base=0}
  let list=edges(p),whole=list.reduce((s,e)=>s+e.l,0),from=0,k=seed()
  for(let e of list){let small=!curved&&e.l<1.5,at=from;from+=e.l;if(e.l<.03||skip?.(e))continue
   let l=small?plain(look.frame):look
