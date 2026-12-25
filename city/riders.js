@@ -19,7 +19,7 @@ let haul=null,shown=false,best=null
 // ---------------------------------------------------------------- the car, seen from its middle: to its left, and forward
 const at=(o,left,on)=>{let u=sin(o.r),w=cos(o.r);return [o.x+on*u+left*w,o.z+on*w-left*u]}
 const own=(o,x,z)=>{let u=sin(o.r),w=cos(o.r),dx=x-o.x,dz=z-o.z;return [dx*w-dz*u,dx*u+dz*w]}
-const seatOf=d=>-(d.cowl+(d.stripe?1.25:1.18)) // how far forward the front seats are
+const seatOf=d=>-(d.cowl+(d.stripe?1:1.18)) // how far forward the front seats are
 // where the door on one side is: the front one, or the sliding door on the left of a minibus
 const slides=(o,side)=>o.kind==='taxi'&&side>0
 const doorAt=(o,side)=>{let d=FLEET[o.kind];return slides(o,side)?-(d.posts[0][0]+d.posts[1][0])/2:seatOf(d)}
@@ -153,25 +153,27 @@ function stays(o,dt){
 
 // ---------------------------------------------------------------- open doors, in the car's own space: nose towards -z
 // The car is one mesh, so the open door is a panel of its own and the hole a dark sheet over the shut one.
-const dark=new T.MeshStandardMaterial({color:0x08090a,roughness:1,side:T.DoubleSide}),trim=new T.MeshStandardMaterial({color:0x101214,roughness:.5}),glass=new T.MeshStandardMaterial({color:0x0c1216,roughness:.08,envMap:env,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide}),shapes=new Map(),paints=new Map()
+const dark=new T.MeshStandardMaterial({color:0x08090a,roughness:1,side:T.DoubleSide}),trim=new T.MeshStandardMaterial({color:0x101214,roughness:.5}),glass=new T.MeshStandardMaterial({color:0x0c1216,roughness:.08,envMap:env,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide}),shapes=new Map(),paints=new Map(),amber=new T.MeshStandardMaterial({color:FLEET.taxi.stripe,roughness:.5,side:T.DoubleSide}),sticker=new T.MeshStandardMaterial({map:plates9,roughness:.4,side:T.DoubleSide})
 function shape(kind,side){
  let key=kind+side,made=shapes.get(key);if(made)return made
  let d=FLEET[kind],wide=through(d.side),rail=through(d.rail),slide=kind==='taxi'&&side>0,low=d.side[0][0]+.1,belt=d.belt-.02
- let z0=slide?d.posts[0][0]:d.cowl+.2,z1=slide?d.posts[1][0]:d.posts[0]?.[0]??d.cab-.1,s=-side // x points to the car's right
- let sheet=(lift,x0,o0)=>{
-  let p=[],ix=[],n=8,m=6;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){let y=low+(belt-low)*j/m,z=z0+(z1-z0)*i/n;p.push(s*(wide(y)*(1-.045*Math.abs(z/d.half[1])**3)+lift)-x0,y,z-o0);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(...s>0?[k,k+n+1,k+1,k+1,k+n+1,k+n+2]:[k,k+1,k+n+1,k+1,k+n+2,k+n+1])}}
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g}
+ let z0=slide?d.posts[0][0]:d.brow?d.cowl-.06:d.cowl+.2,z1=slide?d.posts[1][0]:d.posts[0]?.[0]??d.cab-.1,s=-side // x points to the car's right
+ // over a wheel the panel ends at the arch. u, v is its place on the markings of a minibus, which run along its side
+ let foot_=z=>Math.max(low,...d.axles.map(c=>{let r=d.wheel+.055;return Math.abs(z-c)<r?d.wheel+Math.sqrt(r*r-(z-c)**2):0})),[X,Y,U,V]=MARKINGS.side
+ let sheet=(lift,x0,o0,from=foot_,to=belt)=>{
+  let p=[],uv=[],ix=[],n=16,m=6;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){let z=z0+(z1-z0)*i/n,y=mixed([from.call?from(z):from],[to],j/m)[0];uv.push((X+U*(d.marks?.[0]-z)/2.46)/512,1-(Y+V*(d.marks?.[1]-y)/.27)/1280);p.push(s*(wide(y)*(1-.045*Math.abs(z/d.half[1])**3)+lift)-x0,y,z-o0);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(...s>0?[k,k+n+1,k+1,k+1,k+n+1,k+n+2]:[k,k+1,k+n+1,k+1,k+n+2,k+n+1])}}
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(d.marks)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g}
  let hx=s*wide(belt),hz=z0,bar=(a,b)=>{let A=new V3(...a),B=new V3(...b),g=new T.CylinderGeometry(.018,.018,A.distanceTo(B),6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),B.clone().sub(A).normalize()));g.translate(...A.add(B).multiplyScalar(.5));return g}
  // the frame of the window leans in to the roof
- let foot=z=>[0,belt,z-hz],head=z=>[s*(d.roofW+.05)-hx,rail(z)-.05,z-hz],front=slide?z0+.03:Math.max(z0+.12,d.rail[0][0]+.05)
+ let foot=z=>[0,belt,z-hz],head=z=>[s*(d.roofW+.05)-hx,rail(z)-(d.brow?.[0]??.05),z-hz],front=slide?z0+.03:Math.max(z0+.12,d.rail[0][0]+.05)
  let pane=new T.BufferGeometry(),[A,B,C,D]=[foot(z0+.03),head(front),head(z1-.03),foot(z1-.03)];pane.setAttribute('position',new T.Float32BufferAttribute([A,B,C,A,C,D].flat(),3));pane.computeVertexNormals()
- made={slide,hx,hz,s,pane,hole:sheet(.042,0,0),panel:sheet(.02,hx,hz),frame:[bar(foot(z0+.03),head(front)),bar(head(front),head(z1-.03)),bar(head(z1-.03),foot(z1-.03))]}
+ made={slide,hx,hz,s,pane,hole:sheet(.042,0,0),panel:sheet(.02,hx,hz),marks:d.marks?[[sheet(.026,hx,hz,1.13,1.19),amber],[sheet(.026,hx,hz,d.marks[1]-.27,d.marks[1]),sticker]]:[],frame:[bar(foot(z0+.03),head(front)),bar(head(front),head(z1-.03)),bar(head(z1-.03),foot(z1-.03))]}
  shapes.set(key,made);return made}
 function open(st,side){
  if(st.doors.some(g=>g.userData.side===side))return
  let {o}=st,q=shape(o.kind,side),g=new T.Group(),leaf=new T.Group(),key=o.paint.join(),paint=paints.get(key)
  if(!paint)paints.set(key,paint=new T.MeshStandardMaterial({color:new T.Color(...o.paint),roughness:.25,envMap:env,envMapIntensity:1,side:T.DoubleSide}))
- let hole=new T.Mesh(q.hole,dark);g.add(hole,leaf);leaf.add(new T.Mesh(q.panel,paint),...q.frame.map(f=>new T.Mesh(f,trim)),new T.Mesh(q.pane,glass))
+ let hole=new T.Mesh(q.hole,dark);g.add(hole,leaf);leaf.add(new T.Mesh(q.panel,paint),...q.marks.map(([f,m])=>new T.Mesh(f,m)),...q.frame.map(f=>new T.Mesh(f,trim)),new T.Mesh(q.pane,glass))
  leaf.position.set(q.hx,0,q.hz);if(q.slide)leaf.position.add(mid.set(q.s*.09,0,1.05));else leaf.rotation.y=q.s*1.25
  g.traverse(m=>{m.castShadow=m.receiveShadow=!!m.isMesh&&m.material!==glass});g.userData={side,solid:false};g.matrixAutoUpdate=false;g.matrix.fromArray(o.matrix);S.add(g);st.doors.push(g)}
 
