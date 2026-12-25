@@ -25,7 +25,9 @@ function prepareGround(){
  // close the map of the town says the nearest building is
  const plain=m=>{if(done.has(m))return;done.add(m)
   let before=m.onBeforeCompile,yard=m.userData.kind===4
-  m.onBeforeCompile=(s,r)=>{before.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',`gl_FragColor=vec4(${yard?'paved':'0.'},1.,${yard?'.5+.5*tm.r':'0.'},1.);`)}
+  // written as soon as it is known, which leaves out the work for the real colours, or at the end if the shader has other words by now
+  let out=`gl_FragColor=vec4(${yard?'paved,1.,.5+.5*tm.r':'0.,1.,0.'},1.);`,mark=yard?'diffuseColor.rgb*=1.-.42*':'vec2 w=vAt.xz,p=vMapUv;'
+  m.onBeforeCompile=(s,r)=>{before.call(m,s,r);s.fragmentShader=s.fragmentShader.replace(mark,out+'return;'+mark).replace('#include <dithering_fragment>',out)}
   let key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'check';m.needsUpdate=true}
  window.groundPicture=(x,z)=>{
   let hidden=[],kept=0,look=o=>{if(!o.visible)return;let k=o.material?.userData?.kind;if(o.isMesh||o.isPoints||o.isLine||o.isSprite){if(typeof k!=='number'||!o.material.userData.shore){hidden.push(o);o.visible=false;return}plain(o.material);kept++}for(let c of [...o.children])look(c)}
