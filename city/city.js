@@ -9,6 +9,7 @@ cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
 // Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
 for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&(o===hills||o.material.userData?.kind!==undefined)){
  o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
+renderer.prepareSheet?.() // the 2D fallback reads the static batches before they are released
 batches.clear();lines.v.length=lines.c.length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
 
 // ---------------------------------------------------------------- geometry helpers
@@ -75,13 +76,27 @@ function untangle(B){
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
+ // Filter before building meshes or collision lists. Hand-surveyed streets
+ // then add their own trees from street-level references.
+ if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
  sq.data=data;sq.state='ready'
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
- for(let q of sq.quarters){q.B=[];q.things={}}
- for(let b of data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);quarter((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2).B.push(b);addHouse(b[2],b)}
+ // A building belongs to one quarter, but its far walls may be several quarters away.
+ sq.reach=HALF
+ for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
+ for(let b of data.B){
+  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+  let q=quarter((x0+x1)/2,(z0+z1)/2)
+  for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
+  q.B.push(b);addHouse(b[2],b)}
  for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
+ // a long building, such as the mall, reaches far out of the quarter that owns it
+ sq.over=0
+ for(let q of sq.quarters){q.over=0
+  for(let [x,z,r] of [...q.B.map(b=>extent(b[2])),...(q.things.local||[])])q.over=Math.max(q.over,Math.max(Math.abs(x-q.x),Math.abs(z-q.z))+r-HALF/2)
+  sq.over=Math.max(sq.over,q.over)}
  sq.paths=null}
 function forget(sq){ // the square is far behind: give everything back
  for(let q of sq.quarters){dropClose(q);dropShell(q);dropMesh(q.blocks);q.blocks=null;q.B=[];q.things={}}
@@ -90,34 +105,56 @@ function forget(sq){ // the square is far behind: give everything back
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
  sq.data=sq.paths=null;sq.state='none'}
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
-function unsolid(list){for(let o of list)
- for(let i=Math.floor((Math.min(o.x,o.u)-o.r)/12);i<=Math.floor((Math.max(o.x,o.u)+o.r)/12);i++)for(let j=Math.floor((Math.min(o.z,o.v)-o.r)/12);j<=Math.floor((Math.max(o.z,o.v)+o.r)/12);j++){
-  let k=keyFor(i,j),l=grid.get(k);if(!l)continue;let at=l.indexOf(o);if(at>=0)l.splice(at,1);if(!l.length)grid.delete(k)}
- list.length=0}
+function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
 function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&sq.area==='signal'?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
  let o=flatMesh(pos,0,flatMat);attribute(o.geometry,'color',new Uint8Array(col),4,true);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
- sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
+ o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
+// height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
+CITY.farBlock=b=>{
+ let [levels,area,p,,,type]=b;if(type==='roof'||area<30)return null
+ let ground=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
+ let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
+ return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
+const TILED=0x9a5a42,FLAT=0x9a968d
 function* blocksOf(q){
  let s=fresh('shell'),n=0
  for(let b of q.B){
-  let [levels,area,p,,,type]=b;if(type==='roof'||area<30)continue
-  let g=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,top=g+floors*fh+.6,sign=area2(p)>0?1:-1
-  let col=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9),small=floors<3&&!b.draw
+  let far=CITY.farBlock(b);if(!far)continue
+  let {ground:g,k,floors,fh,top,colour:col,small}=far,p=b[2],type=b[5],sign=area2(p)>0?1:-1
   each([...p,p[0]],(x,z,l,r)=>panel(s,x,z,g-4,top,l,cos(r)*sign,-sin(r)*sign,col,[small?3:3.2,type==='office'?.8:.5,.95,2.42],[l<1.5||b.draw&&floors<2?0:1,k,k>.6?1:0,.5],fh,0,l,g))
-  let roof=C3(small&&k>.4?0x9a5a42:0x9a968d)
+  let roof=C3(far.tiled?TILED:FLAT)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
   if(++n%12===0)yield}
- let o=yield* partMesh(s);if(o){q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()}
+ let o=yield* partMesh(s);if(o){o.userData.solid=false;q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()}
+
+// ---------------------------------------------------------------- the horizon: squares that are not loaded
+// From a hill or a roof the rest of the city shows as plain boxes, one mesh a square, until its blocks are there.
+// city/skyline.js has them all; tools/skyline.js makes it and says how it is packed.
+if(CITY.skyline){
+ let {colours,squares:packed}=CITY.skyline,box=new T.BoxGeometry(1,1,1).translate(0,.5,0),index=[...box.index.array];index.splice(18,6);box.setIndex(index);box.deleteAttribute('uv') // nobody sees them from below
+ let tint=Array.from({length:colours.length/6},(_,i)=>[0,2,4].map(k=>parseInt(colours.substr(i*6+k,2),16)/255*.86)) // windows make a real front a little darker
+ let mat=new T.MeshLambertMaterial(),roofs=[FLAT,TILED].map(c=>C3(c).toArray()),e=new Float32Array(16);e[15]=1
+ mat.onBeforeCompile=s=>{s.vertexShader='attribute vec3 roof;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nif(normal.y>.5)vColor=roof;')}
+ for(let [name,text] of Object.entries(packed)){
+  let sq=squares.get(name);if(!sq)continue
+  let d=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),n=d.length/11,g=box.clone(),top=new Float32Array(n*3),o=new T.InstancedMesh(g,mat,n),size=v=>(v/255)**2*300;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
+  for(let i=0,q=0;i<n;i++,q+=11){
+   let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
+   e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
+   e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
+   o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
+  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;S.add(o);sq.far=o}
+ CITY.skyline=null}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
 function townMap(sq){ // as in index.html: how close the nearest building is, for one square
@@ -130,6 +167,7 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
   return c}
  let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';g.imageSmoothingQuality='high'
  g.drawImage(one('#800000',1.6),0,0,n,n);g.drawImage(one('#7f0000',13,true),0,0,n,n)
+ plantingBeds(g,box_.x,box_.y,n/span,sq.data.trees||[])
  let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1}
  return [t,box_]}
 function* realGround(sq){
@@ -137,7 +175,7 @@ function* realGround(sq){
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
   for(let i=0;i<layer[1].length;i+=900){for(let q of drape(unpack(layer,i,Math.min(i+900,layer[1].length)),15,true))flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
- sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
+ group.userData.solid=false;sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
 // run something that writes into the shared lists of index.html, and hand back only what it added
 function capture(parts,fn){
  let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,plates=new T.Group(),old=plaques
@@ -154,23 +192,32 @@ function* shellOf(q){
  let parts=collector('shell'),got=[]
  for(let b of q.B){
   let keep=b[6],made;b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>made=capture(parts,()=>raise(b)));if(keep===undefined)b.length=6;else b[6]=keep
-  clearSigns();batches.clear();got.push(...made.blocks);made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
+  clearSigns();batches.clear()
+  // Some hand-modelled facades stand back from their mapped footprint.
+  if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
+  else got.push(...made.blocks)
+  made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
- q.shell=o||new T.Group();S.add(q.shell);if(q.blocks)q.blocks.visible=false;shadowsStale=true}
+ q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;shadowsStale=true}
 
 // ---------------------------------------------------------------- close by: everything you can touch
 const paintMat=onLand(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity:.86,envMapIntensity:.55}))
 const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5});onLand(signMat,false)
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
+ if(!fitsUnder(x,z,4))return
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);box(0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
  for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
+ if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
  shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
- shape(shrub,new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z)),x,h*.66,z,w,h*.74,w,0,k*20)}
+ // Match the wider olive and taller plane silhouettes even in distant gardens.
+ let low=h<8
+ shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
 function gardenWall(x,z,r,side,k,leafy){ // plots on the leafy streets are walled in
+ if(!fitsUnder(x,z,2.2,1.2))return
  let kinds=leafy?[[1.9,8],[2.1,8],[1.7,18],[1.5,17],[1.6,8]]:[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
  let e=[gnd(x-1.2*dx,z-1.2*dz),gnd(x+1.2*dx,z+1.2*dz)],g=Math.min(...e),hi=Math.max(...e),s=store('trim',x,z),paint=C3(COTTAGE[Math.floor(k*97)%COTTAGE.length]).multiplyScalar(.88)
  if(type===17){block(s,x,z,g-.3,hi-g+.75,2.41,.2,nx,nz,paint,8,k);panel(store('rail',x,z),x,z,hi+.45,hi+1.6,2.4,nx,nz,C3(0x26302f),NOWIN,[17,k,0,0],1.15)}
@@ -199,15 +246,17 @@ function* closeOf(q){
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
+ for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):broadleaf(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
+   if(!fitsUnder(x,z,2.9))return
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}
- if(t.signs)work(()=>{let o=namePlates(t.signs);o.geometry.boundingSphere=mid;group.add(o)});yield
+ let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
+ if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o)});yield
  work(()=>{for(let [x,z,k,c] of plants.splice(0))shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o)group.add(o)}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
@@ -219,7 +268,7 @@ function* closeOf(q){
   onLand(o.material);o.customDepthMaterial=leaf?leafDepth.get(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
   group.add(o);yield}
- for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solid(...e)) // never on top of the Golf
+ for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solidEntry(e)) // never on top of the Golf
  yield
  // people on the pavements, more of them where there are shops
  q.people=[]
@@ -230,7 +279,7 @@ function* closeOf(q){
    if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
  q.lights=glow;lights9.push(...glow)
- q.close=group;S.add(group)}
+ group.userData.solid=false;q.close=group;S.add(group)}
 
 // ---------------------------------------------------------------- raised roads
 // Drawn from the same pieces that deckAt() in index.html drives on, gathered into one mesh per 250 m.
@@ -240,6 +289,8 @@ const deckMeshes=[]
  let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
  let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
+ // no lower deck that a pillar would come down on
+ let alone=(x,z,y)=>deckCells.at(x,z).every(s=>{let t=along(s,x,z);return t!==t||deckTop(s,clamp(t,0,1),x,z)>y-.1})
  for(let pieces of deckPieces){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
    let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K)=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store('trim',0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
@@ -251,27 +302,42 @@ const deckMeshes=[]
     for(let e of [-1,1]){
      let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
      face([under(A),under(B),B,A],out)
-     let clear=[.15,.5,.85].filter(t=>open(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,A[1]+(B[1]-A[1])*t,s.n)).length
-     if(h[0]+h[1]<.9||clear>1)continue
-     let C=at(0,o-e*.28),D=at(1,o-e*.28),[u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
-     solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}
+     if(h[0]+h[1]<.9)continue
+     // the wall stops where another deck joins, checked every metre or so, so that none stands across a lane
+     let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
+     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n))continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
+     for(let [from,to] of shut){let [A_,B_,C,D]=[mix(A,B,from/cuts),mix(A,B,to/cuts),mix(E,F,from/cuts),mix(E,F,to/cuts)];wall(A_,B_,C,D)}
+     function wall(A,B,C,D){
+     let [u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
+     solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}}
     run+=s.l;let g=gnd(s.u,s.v),y=at(1,0)[1]
-    if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&deckOver(s.u,s.v,GROUNDED)>=y-.8){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
+    if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&[-.3,-.15,0,.15,.3].every(o=>alone(s.u+w*o*s.bx,s.v+w*o*s.bz,y))){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
    // lane lines
    let lanes=Math.round(w/3.5);if(i%2&&s.h0+s.h1>.6)capture(parts,()=>{for(let j=1;j<lanes;j++){let o=w*(j/lanes-.5);face([at(0,o-.06),at(1,o-.06),at(1,o+.06),at(0,o+.06)].map(p=>move(p,.03)),[0,1,0],white)}})
    for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
     let a=at(e,-w/2),b=at(e,w/2),d=hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
- for(let parts of cells9.values()){let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value){S.add(r.value);deckMeshes.push(r.value)}}}
+ for(let parts of cells9.values()){let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;S.add(r.value);deckMeshes.push(r.value)}}}
 
 // ---------------------------------------------------------------- the loop
 let job=null,jobs=[],shadowsStale=false,shadowAt=[1e9,1e9],shadowTime=0,urgent=0,think=0
 // parked cars are gone from view before their quarter is dropped; the camera can hang back 12 m
 CITY.carReach=()=>CLOSE()[1]-12
+// the buildings within r of a point, as [row of its table, name of the district]
+CITY.buildingsNear=(x,z,r)=>{
+ let out=[]
+ for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.area])
+ return out}
 CITY.hurry=()=>{urgent=3;think=0}
 // true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
- return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,HALF)>90||s.data&&s.ground&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,HALF/2)>90))}
+ return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,s.reach||HALF)>90||
+  s.data&&(s.ground||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))}
+// how much of that is done, from 0 to 1, for the bar on the loading screen
+CITY.ready.share=(x,z)=>{
+ let done=0,all=0
+ for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
+ return all?done/all:1}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
@@ -282,13 +348,14 @@ function plan(x,z){
  let asked=0
  for(let sq of squares.values()){
   let d=away(x,z,sq.x,sq.z,HALF);if(sq.state==='asked')asked++
+  if(sq.far)sq.far.visible=!sq.data||sq.quarters.some(q=>q.B.length&&!q.blocks)
   if(sq.state==='none'&&d<DATA[0])jobs.push({d:d-1e4,fetch:sq})
   if(sq.data&&d>DATA[1]&&job?.sq!==sq){forget(sq);continue}
   if(!sq.data)continue
   if(d>near[1]&&sq.ground)dropGround(sq)
   want(d+300,sq,'flat',()=>flatGround(sq));if(d<near[0])want(d,sq,'ground',()=>realGround(sq))
   for(let q of sq.quarters){
-   let e=away(x,z,q.x,q.z,HALF/2),running=job?.owner===q
+   let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
    if(e>close[1]&&q.close&&!running)dropClose(q)
    if(!q.B.length&&!Object.keys(q.things).length)continue
@@ -313,15 +380,18 @@ CITY.wideShadow=(x,z)=>{
  wideSun.target.position.set(shadowAt[0],gnd(...shadowAt),shadowAt[1]);wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true;return true}
 
 // What can be stood on or climbed near a point: a list of [mesh or part of one, x, z, reach], the same parts every time.
+// The meshes themselves are marked userData.solid=false, so that index.html does not take them whole as well.
 const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:o.isInstancedMesh,getMatrixAt:(k,m)=>o.getMatrixAt(k,m),count:o.count,part:[from,to]},x,z,r]
 CITY.solidSources=(x,z)=>{
  let out=[]
  for(let o of deckMeshes)if(hypot(o.geometry.boundingSphere.center.x-x,o.geometry.boundingSphere.center.z-z)-o.geometry.boundingSphere.radius<62)for(let s of o.userData.solids??=o.userData.pieces.map(p=>partOf(o,...p)))if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)
- for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70)continue
-  for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70)continue
+ for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70+sq.over)continue
+  for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70+q.over)continue
    for(let o of q.cars||[])if(hypot(o.x-x,o.z-z)<62)out.push([o,o.x,o.z,2.7])
    for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade){
-    let u=o.userData;if(!o.isInstancedMesh&&!u.pieces)continue
+    let u=o.userData;if(!o.isInstancedMesh&&!u.pieces){ // one of its own: a gate, a glass front, a board
+     if(!o.material.polygonOffset&&o.geometry.attributes.position.array){if(!u.whole){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let {center:c,radius:r}=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);u.whole=[o,c.x,c.z,r]}if(hypot(u.whole[1]-x,u.whole[2]-z)-u.whole[3]<62)out.push(u.whole)}
+     continue}
     if(!u.solids){
      if(o.isInstancedMesh){ // cars, poles and kerbs, a few at a time
       let m=new T.Matrix4(),n=o.count;u.solids=[];for(let i=0;i<n;i+=8){let P=[];for(let k=i;k<Math.min(n,i+8);k++){o.getMatrixAt(k,m);P.push([m.elements[12],m.elements[14]])}u.solids.push(partOf(o,...extent(P),i,Math.min(n,i+8)))}}

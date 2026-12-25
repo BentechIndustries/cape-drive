@@ -7,7 +7,25 @@ const CITY={areas:[],land:null,
  streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
  allStreets(){return this.areas.flatMap(a=>a.R)},
  greens(){return this.areas.flatMap(a=>a.G)},
- in(x,z,list){let c=false;for(let p of list)for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c},
+ in(x,z,list){let c=false;for(let p of list)if(this.ring(x,z,p))c=!c;return c},
+ // Is a point inside an outline? The coast and the limits of the map have thousands of corners and are asked about
+ // hundreds of thousands of times while the world is built, so a long outline is sorted into strips by z once, and
+ // only the sides that pass through the point's strip are looked at.
+ rings:new WeakMap,
+ ring(x,z,p){
+  let hit=false,n=p.length
+  if(n<33){for(let i=0,j=n-1;i<n;j=i++){let [u,v]=p[i],[a,b]=p[j];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
+  let r=this.rings.get(p)
+  if(!r||r.n!==n||r.first!==p[0]||r.last!==p[n-1]){
+   let z0=1e9,z1=-1e9;for(let q of p){z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}
+   let k=Math.min(2048,n),f=k/(z1-z0||1),strips=Array.from({length:k+1},()=>[])
+   for(let i=0,j=n-1;i<n;j=i++){let [u,v]=p[i],[a,b]=p[j];if(v===b)continue
+    for(let s=Math.floor((Math.min(v,b)-z0)*f),e=Math.floor((Math.max(v,b)-z0)*f);s<=e;s++)strips[s].push(u,v,a,b)}
+   this.rings.set(p,r={n,first:p[0],last:p[n-1],z0,z1,f,strips})}
+  if(!(z>=r.z0&&z<=r.z1))return false
+  let s=r.strips[Math.floor((z-r.z0)*r.f)]
+  for(let i=0;i<s.length;i+=4){let v=s[i+1],b=s[i+3];if((v>z)!==(b>z)&&x<(s[i+2]-s[i])*(z-v)/(b-v)+s[i])hit=!hit}
+  return hit},
  has(x,z){return this.areas.some(a=>x>a.box[0]&&x<a.box[2]&&z>a.box[1]&&z<a.box[3]&&this.in(x,z,a.scene))},
  // blend the measured heights into the game's ground grid
  raiseLand(land,W){
@@ -34,4 +52,47 @@ const CITY={areas:[],land:null,
   for(let [n,w,p,way] of this.allStreets())if(n===street)for(let i=1;i<p.length;i++){
    let [X,Z]=p[i-1],[u,v]=p[i],l=Math.hypot(u-X,v-Z),t=Math.max(0,Math.min(1,((x-X)*(u-X)+(z-Z)*(v-Z))/(l*l||1))),d=Math.hypot(X+t*(u-X)-x,Z+t*(v-Z)-z)
    if(l>3&&d<best){best=d;let r=Math.atan2(u-X,v-Z)+(way?0:turn),e=way?0:w/4;at={id,name,x:X+t*(u-X)+e*Math.cos(r),z:Z+t*(v-Z)-e*Math.sin(r),r:r+Math.PI}}}
-  if(at)this.places.push(at)}}
+  if(at)this.places.push(at);return at},
+ // the one spot in a suburb that fast travel goes to
+ suburb(...spot){let at=this.place(...spot);if(at)at.suburb=true}}
+
+// ---------------------------------------------------------------- loading
+// The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the
+// window's size are held back, because what they act on may not exist yet.
+{
+ // The pictures behind the logo on the loading screen, a different one each time, such as ['loading/1.jpg','loading/2.jpg'].
+ // Without any it is plain green. 2560 by 1440, with nothing important in the bottom third: the logo, the place and the bar are there.
+ CITY.pictures=[]
+ const held=['keydown','keyup','mousedown','mouseup','mousemove','pointermove','click','wheel','focus','blur','resize'],hold=e=>e.stopImmediatePropagation()
+ for(let k of held)addEventListener(k,hold,true)
+ const times={}
+ CITY.pace=()=>times[41]-times[25] // how long the buildings of Sea Point and Green Point took, in milliseconds
+ // The loading screen. Whoever needs it writes the place in #journey and gives that the class "on", and takes the class
+ // away when the place is ready. The bar slides by itself, also while the page is busy.
+ const fill=load9.firstElementChild
+ let turn=Math.floor(Math.random()*CITY.pictures.length)
+ function slide(to,seconds,how='ease-out'){fill.style.transition=seconds?`transform ${seconds}s ${how}`:'none';fill.style.transform=`scaleX(${to})`;load9.setAttribute('aria-valuenow',Math.round(to*100))}
+ function hang(){ // the next picture
+  if(!CITY.pictures.length)return
+  let img=new Image,src=CITY.pictures[turn++%CITY.pictures.length]
+  waiting.classList.add('art');art9.classList.remove('there')
+  img.onload=()=>{art9.style.backgroundImage=`url("${src}")`;art9.classList.add('there')};img.src=src}
+ hang()
+ let shown=true,own=0,since=0
+ new MutationObserver(()=>{
+  let on=journey.classList.contains('on');if(on===shown)return
+  shown=on;waiting.classList.toggle('on',on)
+  if(on){since=0;slide(0,0);fill.getBoundingClientRect();slide(.85,6)}
+  else{slide(1,.2);setTimeout(()=>{if(!shown){waiting.classList.remove('first');hang()}},500)}
+ }).observe(journey,{attributes:true,attributeFilter:['class']})
+ // each frame after a jump, with how much is there. It creeps on a little when nothing new has come in.
+ CITY.arrived=(part,dt)=>{
+  if(!since)own=new DOMMatrix(getComputedStyle(fill).transform).a
+  since+=dt;own=Math.max(own,Math.min(.97,part*.85+.12*(1-Math.exp(-since/4))));slide(own,.3,'linear')
+  if(part>=1)since=0}
+ CITY.loaded=percent=>{times[percent]??=performance.now();slide(percent/100,.2)}
+ CITY.built=new Promise(done=>CITY.finished=done) // every script has run
+ CITY.playable=new Promise(done=>CITY.start=()=>{ // the first picture is there
+  for(let k of held)removeEventListener(k,hold,true)
+  document.body.classList.remove('loading');journey.classList.remove('on');dispatchEvent(new Event('resize'));done()})
+}

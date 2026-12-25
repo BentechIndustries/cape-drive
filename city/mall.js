@@ -69,11 +69,11 @@ const KIOSKS=[[A,26.5,'The Watch Boutique'],[A,48.4,'IQOS'],[A,99.5,'Superfine']
 
 // ---------------------------------------------------------------- geometry, collected by material
 const bins={},fresh=()=>({p:[],c:[],u:[],i:[]}),bin=k=>bins[k]??=fresh()
-let solidQuads=[]
+let solidQuads=[],shutters=[]
 const tones=new Map(),tone=c=>{if(!tones.has(c)){let q=new T.Color(c);tones.set(c,[q.r,q.g,q.b])}return tones.get(c)}
 // The light in here is worked into the colours: k is how bright a face is, one number or one for each corner
 function quad(kind,q,colour,k=1,uv=null,hard=true){
- let b=bin(kind),n=b.p.length/3,[r,g,l]=tone(colour),lamp=kind==='glow'||kind==='day'||kind==='sign'
+ let b=bin(kind),n=b.p.length/3,[r,g,l]=tone(colour),lamp=kind==='glow'||kind==='exit'||kind==='day'||kind==='sign'
  for(let i=0;i<4;i++){let v=k.length?k[i]:k;if(!lamp)v*=v;b.p.push(...q[i]);b.c.push(r*v,g*v,l*v);uv?b.u.push(...uv[i]):b.u.push(0,0)}
  b.i.push(n,n+1,n+2,n,n+2,n+3);if(hard)solidQuads.push(q)}
 const P3=(f,s,t,y)=>{let [x,z]=f.at(s,t);return [x,y,z]}
@@ -116,6 +116,7 @@ const stars=()=>art(512,512,(g,w)=>{g.fillStyle='#ece6da';g.fillRect(0,0,w,w);fo
 const bricks=()=>art(512,512,(g,w)=>{g.fillStyle='#8d7f73';g.fillRect(0,0,w,w);let h=w/24;for(let r=0;r<24;r++)for(let i=-1;i<8;i++){let k=.78+rnd()*.42;g.fillStyle=`rgb(${140*k},${78*k},${60*k})`;g.fillRect(i*73.14+(r%2?36:0)+1.5,r*h+1.5,70,h-3)}})
 // long boards for the slopes of the roof
 const boards=()=>art(256,256,(g,w)=>{g.fillStyle='#eae5da';g.fillRect(0,0,w,w);for(let i=0;i<8;i++){g.fillStyle='#cfc8ba';g.fillRect(0,i*32,w,2);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,i*32+2,w,2)}})
+const slats=()=>art(64,64,(g,w)=>{g.fillStyle='#9a9fa3';g.fillRect(0,0,w,w);for(let i=0;i<4;i++){g.fillStyle='#6d7276';g.fillRect(0,i*16,w,3);g.fillStyle='#b7bcbf';g.fillRect(0,i*16+3,w,3)}})
 const sky=()=>art(512,512,(g,w)=>{let q=g.createLinearGradient(0,0,0,w);q.addColorStop(0,'#bcd9f0');q.addColorStop(1,'#e9f4fb');g.fillStyle=q;g.fillRect(0,0,w,w);for(let i=0;i<60;i++){let x=rnd()*w,y=rnd()*w,r=20+rnd()*60,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(255,255,255,.35)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;for(let u of [-w,0,w])for(let v of [-w,0,w]){g.setTransform(1,0,0,1,u,v);g.fillRect(x-r,y-r,2*r,2*r)}g.setTransform(1,0,0,1,0,0)}})
 // shop names: 4 across and 42 down on one sheet
 const signs=[],signAt=new Map(),SIGN_W=4,SIGN_H=42
@@ -207,10 +208,10 @@ function shop(o,side,level,a,b,name,depth){
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
  band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
  let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<2,fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7
- band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.03,y+3.15,.62,side,w-.8,dark?0xffffff:0x1c1e20,dark?1.35:1)
+ band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,dark?0xffffff:0x1c1e20,dark?1.35:1)
  if(d<=2.4||hit()){ // no room behind: a lit window with goods in it
   band(y,y+2.8,0x2b2d30,.95);for(let s=a+.6;s<b-1.3;s+=1.3){quad('glow',[P3(f,s,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+2.6),P3(f,s,t-side*.02,y+2.6)],[0xf0e4ca,0xe4d6bd,0xefe9dd][Math.floor(hash(s,a)*3)],.72,null,false);if(hash(s,7)<.6)dummyFigure(P3(f,s+.55,t-side*.03,y+.3),look.goods[Math.floor(hash(s,b)*4)])}return}
- rooms[level].push(corners(f,a,b,Math.min(t,t+side*d),Math.max(t,t+side*d)))
+ rooms[level].push(Object.assign(corners(f,a,b,Math.min(t,t+side*d),Math.max(t,t+side*d)),{shop:name,mid:f.at((a+b)/2,t+side*d/2),w,d,turn:Math.atan2(f.dz,f.dx)}))
  a+=.12;b-=.12
  let e=t+side*d,X=(s,u,h)=>P3(f,s,t+side*u,h),k0=1.02
  // the room itself, evenly lit
@@ -218,10 +219,11 @@ function shop(o,side,level,a,b,name,depth){
  for(let s of [a+.02,b-.02])quad('paint',[X(s,.03,y),X(s,d,y),X(s,d,head),X(s,.03,head)],look.wall,[.8,.82,k0,.98]);quad('paint',[X(a,d,y),X(b,d,y),X(b,d,head),X(a,d,head)],look.wall,[.86,.86,1.05,1.05])
  for(let u=1.4;u<d-.6;u+=2.4)for(let s=a+1.2;s<b-.8;s+=2.2)quad('glow',[X(s-.45,u-.09,head-.015),X(s+.45,u-.09,head-.015),X(s+.45,u+.09,head-.015),X(s-.45,u+.09,head-.015)],0xfff3dc,1.6,null,false)
  let stuff=(s0,s1,u0,u1,y0,y1,c,opt)=>box('paint',f,s0,s1,Math.min(t+side*u0,t+side*u1),Math.max(t+side*u0,t+side*u1),y0,y1,c,{under:false,...opt})
- if(counter){ // food court: an open counter with the menu lit up over it
+ if(counter){shutter(X,a+.2,b-.2,y,y+2.8) // food court: an open counter with the menu lit up over it
   stuff(a+.35,b-.35,.1,.8,y,y+1.08,fas===0xfbfaf7?0x8a3b2c:fas);stuff(a+.3,b-.3,.02,.88,y+1.08,y+1.14,0xe9e6e0);stuff(a+.3,b-.3,d-.6,d-.05,y,y+1,0xb9bdc0)
   for(let s=a+.6;s+1.3<b-.4;s+=1.45){let c=[0xd9a94a,0xb5423a,0xe8ddc4][Math.floor(hash(s,a)*3)];quad('glow',[X(s,1,y+2.05),X(s+1.3,1,y+2.05),X(s+1.3,1,y+2.75),X(s,1,y+2.75)],0x2a2320,1,null,false);for(let r=0;r<4;r++)quad('glow',[X(s+.1,.98,y+2.14+r*.14),X(s+.5+hash(r,s)*.6,.98,y+2.14+r*.14),X(s+.5+hash(r,s)*.6,.98,y+2.2+r*.14),X(s+.1,.98,y+2.2+r*.14)],c,1.1,null,false)}
   for(let s=a+.7;s<b-.6;s+=1.1)stuff(s,s+.5,.25,.6,y+1.14,y+1.42,look.goods[Math.floor(hash(s,9)*4)],{hard:false});return}
+ shutter(X,a+.2,b-.2,y,y+2.8)
  // shopfront: glass either side of an open doorway
  let gap=Math.min(2.6,w*.42),m=(a+b)/2+(w>6.5?(hash(b,a)-.5)*(w-gap-3):0),frame_=nave?0x24272a:0xc9ccce
  let left=m-gap/2,right=m+gap/2;if(w>13){left=m-2.4;right=m+2.4}
@@ -243,6 +245,8 @@ function shop(o,side,level,a,b,name,depth){
   else{bar(X(s-.6,u,y+1.35),X(s+.6,u,y+1.35),.04,0xaeb2b4);for(let i of [-.6,.6])bar(X(s+i,u,y),X(s+i,u,y+1.35),.04,0xaeb2b4);for(let i=-.52;i<.55;i+=.13)stuff(s+i,s+i+.08,u-.22,u+.22,y+.55,y+1.3,look.goods[Math.floor(hash(s+i,u)*4)],{hard:false});solidQuads.push([X(s-.6,u,y),X(s+.6,u,y),X(s+.6,u,y+1.35),X(s-.6,u,y+1.35)])}}
  if(d>4)stuff(m-.9,m+.9,d-1.5,d-.95,y,y+1.02,fas===0xfbfaf7?0x9a8468:fas)}
 const u_=v=>v*1.7
+// what comes down over a shopfront at closing time
+function shutter(X,a,b,y0,y1){let q=[X(a,-.05,y0),X(b,-.05,y0),X(b,-.05,y1),X(a,-.05,y1)];quad('shutter',q,0xffffff,.9,[[a,0],[b,0],[b,(y1-y0)*2],[a,(y1-y0)*2]],false);shutters.push(q)}
 const TABLES=[],PLANTS=[]
 // a dressed figure in a window
 function dummyFigure([x,y,z],c){drum('paint',x,z,y+.02,y+.85,.10,0x3a3d42,.95,6,.13);drum('paint',x,z,y+.85,y+1.42,.15,c,1,7,.19);drum('paint',x,z,y+1.42,y+1.52,.05,0xe6ddd0,1,5);drum('paint',x,z,y+1.52,y+1.74,.085,0xe6ddd0,1,7,.07)}
@@ -277,7 +281,7 @@ function nave(o){
   let wall=(a,b,y0,y1,kind,c,k,off=0)=>quad(kind,[P(a,m*(h-off),y0),P(b,m*(h-off),y0),P(b,m*(h-off),y1),P(a,m*(h-off),y1)],c,k,[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]])
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay,s=(a+b)/2,r=Math.min(1.75,(eave-HEAD-.75));wall(a,b,HEAD,eave,'brick',0xffffff,[.84,.84,.98,.98]);lunette(null,(u,y)=>P(u,m*(h-.07),y),s,HEAD+.85,r)
    box('paint',f,a-.22,a+.22,Math.min(m*h,m*(h-.8)),Math.max(m*h,m*(h-.8)),HEAD+.1,HEAD+.55,0xf6f3ec)}
-  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.35,HEAD+.45,0xf8f5ee,{hard:true})
+  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.04,HEAD+.45,0xf8f5ee,{hard:true})
   // boarded slope, then glass up to the ridge
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay;quad('board',[P(a,m*h,eave),P(b,m*h,eave),P(b,m*gap,slope(gap)),P(a,m*gap,slope(gap))],0xffffff,[.80,.80,.97,.97],[[a/2,0],[b/2,0],[b/2,2],[a/2,2]],false)
    quad('day',[P(a,m*gap,slope(gap)),P(b,m*gap,slope(gap)),P(b,0,ridge),P(a,0,ridge)],0xffffff,1,[[a/9,0],[b/9,0],[b/9,.4],[a/9,.4]],false)
@@ -329,7 +333,7 @@ function rotunda(){
   if(i%2)quad('day',[P(i+.15,r-.05,HEAD+.8),P(i+.85,r-.05,HEAD+.8),P(i+.85,r-.05,HEAD+2),P(i+.15,r-.05,HEAD+2)],0xffffff,1,[[0,0],[.1,0],[.1,.1],[0,.1]],false)
   for(let j=0;j<4;j++){let a=j/4*PI/2,b=(j+1)/4*PI/2,R=q=>r*cos(q),Y=q=>HEAD+2.6+3.6*sin(q);quad('paint',[P(i,R(a),Y(a)),P(i+1,R(a),Y(a)),P(i+1,R(b),Y(b)),P(i,R(b),Y(b))],0xfbf9f4,.86+.1*j/3,null,false)}}
  for(let i=0;i<n;i+=4){let q=P(i,hole+.1,0);drum('paint',q[0],q[2],0,HEAD,.17,0xf4f1ea,1,10,.17,true)}
- for(let level of [0,1])for(let i=2;i<n;i+=8){if(open(i,level))continue;let a=(i+.5)/n*2*PI,f=frame(x+r*cos(a),z+r*sin(a),-sin(a),cos(a));lettering(level?['Shimansky','BOSS'][i>>3&1]:['Caroline Fine Flowers','Skins'][i>>3&1],f,0,.12,level*UP+3.1,.6,-1)}}
+ for(let level of [0,1])for(let i=2;i<n;i+=8){if(open(i,level))continue;let a=(i+.5)/n*2*PI,f=frame(x+r*cos(a),z+r*sin(a),-sin(a),cos(a));let y=level*UP+3.1;box('paint',f,-1.9,1.9,.1,.42,y-.36,y+.36,0x1d1916);lettering(level?['Shimansky','BOSS'][i>>3&1]:['Caroline Fine Flowers','Skins'][i>>3&1],f,0,.45,y,.6,-1,3.6)}}
 
 // ---------------------------------------------------------------- what stands about
 function kiosk(o,s,name){
@@ -354,13 +358,13 @@ function doorway(f,s,half,out,y1=2.9,tint='day'){
  quad(tint,[P(-half,0),P(half,0),P(half,y1),P(-half,y1)],0xffffff,1,[[0,0],[.5,0],[.5,.2],[0,.2]])
  for(let i=0;i<=n;i++){let t=-half+2*half*i/n;bar(P(t,0,.05),P(t,y1,.05),.1,0x2f4a50)}for(let y of [.08,1.05,y1])bar(P(-half,y,.05),P(half,y,.05),y===1.05?.05:.12,0x2f4a50)
  // a green exit sign over the middle, square to the mall
- let g=frame(...f.at(s+out*.12,0),-f.dz*out,f.dx*out),q=.75;quad('glow',[P3(g,-q,0,y1+.12),P3(g,q,0,y1+.12),P3(g,q,0,y1+.52),P3(g,-q,0,y1+.52)],0x127a43,.9,null,false);lettering('EXIT',g,0,-.03,y1+.32,.34,1)}
+ let g=frame(...f.at(s+out*.12,0),-f.dz*out,f.dx*out),q=.75;quad('exit',[P3(g,-q,0,y1+.12),P3(g,q,0,y1+.12),P3(g,q,0,y1+.52),P3(g,-q,0,y1+.52)],0x127a43,.9,null,false);lettering('EXIT',g,0,-.03,y1+.32,.34,1)}
 function endWall(o,s,out,door,kind='paint',top=HEAD){ // a plain end with a door in it, and glass upstairs
  let {f}=o,h=o.t1,P=(t,y,d=0)=>P3(f,s+d*out,t,y);quad(kind,[P(-h,0),P(h,0),P(h,top),P(-h,top)],0xf5f1ea,.88);doorway(f,s+out*.04,door,out)
  let w=h-.8;quad('day',[P(-w,UP+.3,.05),P(w,UP+.3,.05),P(w,HEAD-.4,.05),P(-w,HEAD-.4,.05)],0xffffff,1,[[0,0],[.5,0],[.5,.3],[0,.3]],false);for(let i=0;i<=6;i++)bar(P(-w+w*i/3,UP+.3,.1),P(-w+w*i/3,HEAD-.4,.1),.08,0xffffff);bar(P(-w,UP+1.6,.1),P(w,UP+1.6,.1),.07,0xffffff)}
 
 // ---------------------------------------------------------------- putting it up
-let scene=null,mats=null,store=null,stepMesh=null,hemi=null,lampSun=null,town=null,shoppers=[]
+let shutterMesh=null,scene=null,mats=null,store=null,stepMesh=null,hemi=null,lampSun=null,town=null,shoppers=[]
 function build(){
  for(let o of zones)floors(o)
  for(let run of RUNS)runShops(run)
@@ -394,11 +398,13 @@ function build(){
  for(let q of TABLES)table(...q)
  // ---- meshes
  let basic=(map,o={})=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:map||null,...o})
- mats={paint:basic(),tile:basic(tiles()),star:basic(stars()),border:basic(border()),carpet:basic(carpet()),brick:basic(bricks()),board:basic(boards()),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25})}
+ mats={paint:basic(),tile:basic(tiles()),star:basic(stars()),border:basic(border()),carpet:basic(carpet()),brick:basic(bricks()),board:basic(boards()),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
- for(let k in bins){let b=bins[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;scene.add(m);delete bins[k]}
+ for(let k in bins){let b=bins[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[k]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
- let g=new T.BoxGeometry(1,.2,.4);stepMesh=new T.InstancedMesh(g,new T.MeshLambertMaterial({color:0x4a4f54}),stepsOf.length*34);stepMesh.frustumCulled=false;scene.add(stepMesh);moveSteps(0)
+ let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
+ g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+ stepMesh=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),stepsOf.length*34);stepMesh.frustumCulled=false;scene.add(stepMesh);moveSteps(0)
  store=onfoot.solids.make();onfoot.solids.within(store,()=>{for(let [a,b,c,d] of solidQuads){onfoot.solids.add(...a,...b,...c);onfoot.solids.add(...a,...c,...d)}});solidQuads=[]
  crowd()}
 let phase=0
@@ -411,17 +417,33 @@ function moveSteps(dt){
 function crowd(){
  let walk_=(f,s0,s1,t,y,n)=>{let l=Math.abs(s1-s0),path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+(s1-s0)*i/l,t));for(let i=0;i<n;i++)person_(path,Math.floor(rand()*(path.length-1)),y)}
  let person_=(path,leg,y)=>{let [x,z]=path[leg],h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,q:Array.from({length:15},()=>new V())}
-  h.idle=rand()<.12;dressWalker(h);shoppers.push(h)}
- for(let t of [-4.6,-3.9,3.9,4.7])walk_(FA,3,A.s1-4,t,0,7);for(let t of [-5.4,-4.5,4.6,5.5])walk_(FA,3,A.s1-4,t,UP,3)
- for(let t of [-3.6,3.6])walk_(FB,B.s0+1,B.s1+6,t,0,6);for(let t of [-3.7,3.7])walk_(FB,B.s0+1,B.s1+2,t,UP,3)
- for(let t of [-3.9,3.9])walk_(FC,4,C2.s1,t,0,8);for(let t of [-4,4])walk_(FC,4,56,t,UP,3);for(let t of [-3.9,3.9])walk_(FC,93,C2.s1,t,UP,3)
- for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1+3,t,0,6);for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1-2,t,UP,3)
- for(let t of [-1.8,1.6])walk_(FE,E_.s0+1,E_.s1-1,t,UP,5)
- {let f=frame(...FD.at(84.6,0),-FD.dz,FD.dx);walk_(f,-57,28,0,0,8)}
+  h.idle=rand()<.12;dressWalker(h);shoppers.push(h);return h}
+ for(let t of [-4.6,-3.9,3.9,4.7])walk_(FA,3,A.s1-4,t,0,11);for(let t of [-5.4,-4.5,4.6,5.5])walk_(FA,3,A.s1-4,t,UP,6)
+ for(let t of [-3.6,3.6])walk_(FB,B.s0+1,B.s1+6,t,0,12);for(let t of [-3.7,3.7])walk_(FB,B.s0+1,B.s1+2,t,UP,6)
+ for(let t of [-3.9,3.9])walk_(FC,4,C2.s1,t,0,16);for(let t of [-4,4])walk_(FC,4,56,t,UP,6);for(let t of [-3.9,3.9])walk_(FC,93,C2.s1,t,UP,6)
+ for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1+3,t,0,11);for(let t of [-3.6,3.6])walk_(FD,D.s0+1,D.s1-2,t,UP,6)
+ for(let t of [-1.8,1.6])walk_(FE,E_.s0+1,E_.s1-1,t,UP,9)
+ {let f=frame(...FD.at(84.6,0),-FD.dz,FD.dx);walk_(f,-57,28,0,0,12)}
  for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
- for(let h of shoppers)h.rank=rand()}
-// share of the shoppers about at an hour; the shops keep to nine in the morning till nine at night
-const busy=()=>hour<8?.04:hour<11?.04+.76*(hour-8)/3:hour<18?1:hour<21.5?1-.8*(hour-18)/3.5:.08
+ for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,0);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
+ for(let h of shoppers)h.rank=rand()
+ guardsIn()}
+// Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
+const PAST=1.9,LANE=.58
+function rideOn(h,dt){
+ let {e}=h.ride,run=e.l+2*PAST,loop=2*(run+2*LANE),q=h.ride.p*loop,back=q>run+2*LANE,w=back?q-run-2*LANE:q,u=Math.min(w,run)-PAST,on=u>0&&u<e.l
+ let across_=Math.max(0,w-run),side=(back?-1:1)*(LANE-across_),along=back?e.l-u:u
+ let [x,z]=e.f.at(e.foot+e.dir*along,e.t+(side-LANE)*e.dir)
+ let ahead_=people.some(o=>o.ride?.e===e&&o!==h&&((o.ride.p-h.ride.p+1)%1)*loop<.75)||hypot(x-person.x,z-person.z)<1.1&&Math.abs(h.up-onfoot.hero.y)<1.5&&!on
+ if(!ahead_)h.ride.p=(h.ride.p+dt*(on?.55:1)/loop)%1
+ h.idle=on;h.speed=1;h.up=e.rise(clamp(along,0,e.l))+(on?.02:0)
+ if(!ahead_||h.r===undefined)h.r=Math.atan2(x-h.x,z-h.z)||h.r
+ h.x=h.homeX=x;h.z=h.homeZ=z}
+
+// The mall is open from nine to nine every day. The share of the shoppers about at an hour:
+const MOST_DRAWN=140
+const OPENS=9,SHUTS=21,isShut=()=>hour<OPENS||hour>=SHUTS
+const busy=()=>isShut()?0:hour<11?.3+.7*(hour-OPENS)/2:hour<18?1:hour<20.5?1-.7*(hour-18)/2.5:.3*(SHUTS-hour)/.5
 
 // ---------------------------------------------------------------- going in and out
 // meshes that serve both scenes: the player's own body and the people
@@ -437,10 +459,12 @@ function start(door,spot){
  lastTrack=null;stopHorn();walk=true;intro=0;keys={};vx=vz=vy=0
  if(spot){person.set(spot[0],spot[1],spot[2]);yaw=spot[3];pitch=spot[4]}
  else{let [x,z]=door.in;person.set(x,0,z);yaw=Math.atan2(door.nx,door.nz);pitch=0}
- onfoot.hero.x=NaN;onfoot.hero.y=person.y;last='';hold=.6}
+ onfoot.hero.x=NaN;onfoot.hero.y=person.y;last='';hold=.6
+ shut=isShut()?1:0;wasShut=!!shut;grace=spot?12:4;latched=null;setShutters()
+ if(shut)say(spot?'Closed. Guards are on patrol':'Closed until 9:00. Guards are on patrol',5)}
 function stop(){ // back to the city's own state, wherever the player goes next
  if(!mall.on)return
- mall.on=false;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
+ mall.map(false);sendHome(false);mall.on=false;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
 function outside(door){let [x,z]=[door.x+door.nx*2.4,door.z+door.nz*2.4];person.set(x,0,z);yaw=Math.atan2(-door.nx,-door.nz);pitch=0}
 let hold=0,pending=0,last=''
 function curtain(text,then){pending=1;journey.textContent=text;journey.classList.add('on');keys={}
@@ -472,29 +496,100 @@ mall={
  watch(dt,x,z){
   hold=Math.max(0,hold-dt);if(!walk||pending||arriving||x<3100||x>3440||z<-1560||z>-1210)return
   let d=Math.abs(onfoot.hero.y-gnd(x,z))<2.5&&doorOut(x,z,3.5);if(!d)return
-  if(!canEnter())hint.innerHTML='E　Go into Victoria Wharf'
+  if(!canEnter())hint.innerHTML=isShut()?'E　Sneak into Victoria Wharf　 ·　Closed until 9:00':'E　Go into Victoria Wharf'
   if(!hold&&beside(d,x,z,d.x,d.z)[0]<.9)goIn(d)},
  // each frame inside, in place of the whole of the city's
  frame(elapsed,dt){
   if(!paused){
    hold=Math.max(0,hold-dt)
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt)}
-   CITY.combat?.step(dt);moveSteps(dt);crowdBegin()
+   hours(dt);if(!mall.on)return // shown the door
+   CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin()
    let share=busy(),player=person
-   for(let h of people){
+   // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
+   let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
+   let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
+   for(let [,h] of about){
     if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
-    if(h.rank>share&&!h.rag||hypot(h.x-person.x,h.z-person.z)>95)continue
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
-    else{if(h.rest||h.idle||h.hit)h.step+=dt;else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
+    else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
-   if(+cycle9.value)hour=(hour+elapsed/60)%24
-   clockFace();dayInside();monitor9(elapsed);labels();plan()
+   if(cycle9.checked)hour=(hour+elapsed/60)%24
+   clockFace();torches();dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
    if(!pending&&!hold&&!levelOf()){let d=doorIn(person.x,person.z,3.4);if(d)goOut(d)}}
   composeFrame();watchSpeed(elapsed)}}
+// ---------------------------------------------------------------- closing time and security
+// shut runs from 0 to 1 as the lights go down. Someone still inside at closing time has a while to leave (grace);
+// after that, and at once for someone who came in later, guards who see the player come after them.
+let shut=0,wasShut=false,grace=0,latched=null,nightStore=null,notice=0,thrown=0
+const say=(text,t)=>{district.textContent='VICTORIA WHARF';roadName.textContent=text;shown=notice=t;last=''}
+const contains=(p,x,z)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[a,b]=p[j];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
+function setShutters(){ // they stay up while the player is in a shop, so that nobody is shut in
+ let down=isShut()&&(latched||!rooms[levelOf()].some(p=>contains(p,person.x,person.z)));if(down===latched)return
+ latched=down;shutterMesh.visible=down
+ if(down&&!nightStore){
+  nightStore={...store,p:store.p.slice(),up:store.up.slice(),seen:store.seen.slice(),cells:new Map([...store.cells].map(([k,v])=>[k,v.slice()]))}
+  onfoot.solids.within(nightStore,()=>{for(let [a,b,c,d] of shutters){onfoot.solids.add(...a,...b,...c);onfoot.solids.add(...a,...c,...d)}})}
+ onfoot.solids.use(down?nightStore:store)}
+function hours(dt){
+ let now=isShut();shut=clamp(shut+(now?dt:-dt)/2,0,1)
+ if(now!==wasShut){wasShut=now;if(now){grace=60;say('The mall is closing. Please leave by the nearest exit',7)}else say('Victoria Wharf is open',4)}
+ if(now&&grace>0){let was=grace;grace-=dt;if(was>20&&grace<=20)say('Leave now, or security will see to it',5)}
+ setShutters();sendHome(now)
+ // knocked out by a guard: you wake up on the pavement
+ if(CITY.combat?.state().out){if(isShut()&&(thrown+=dt)>1.25){thrown=0;let d=mall.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
+
+// nobody but security stays behind: the shoppers are taken off the list of people until morning
+let gone=[]
+function sendHome(night){
+ if(!night){if(gone.length)people.push(...gone);gone=[];return}
+ if(people.length===guards.length)return
+ let stay=people.filter(h=>h.guard||h.brawl||h.rag||gone.push(h)<0);people.length=0;people.push(...stay)}
+
+const guards=[],SEES=15,HEARS=7
+function guardsIn(){
+ let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+i,t));let leg=Math.floor(at*(path.length-2)),[x,z]=path[leg]
+  let h={x,z,r:0,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:at<.5?1:-1,step:rand()*6,speed:1.05,run:false,idle:false,scale:1.02+rand()*.05,rag:null,up:y,guard:true,grit:4+Math.floor(rand()*3),rank:0,look3:0,q:Array.from({length:15},()=>new V())}
+  folkDeck.push([4,0,3,4][guards.length%4]);dressWalker(h) // the fourth of the cast wears a cap
+  let navy=new T.Color(0x18233a),black=new T.Color(0x15171b);h.dye[1]=navy;h.dye[2]=black;h.dye[3]=black;h.dye[6]=navy
+  guards.push(h);shoppers.push(h)}
+ post(FA,4,A.s1-5,4.3,0,.2);post(FA,4,A.s1-5,-4.3,0,.8);post(FA,4,A.s1-5,5,UP,.6)
+ post(FB,B.s0+1,B.s1+5,3.4,0,.5);post(FB,B.s0+1,B.s1+2,-3.7,UP,.3)
+ post(FC,4,C2.s1,-3.7,0,.15);post(FC,4,C2.s1,3.7,0,.85);post(FC,4,56,4,UP,.5);post(FC,93,C2.s1,-3.8,UP,.5)
+ post(FD,D.s0+1,D.s1+3,3.4,0,.4);post(FD,D.s0+1,D.s1-2,-3.5,UP,.7);post(frame(...FD.at(84.6,0),-FD.dz,FD.dx),-57,28,0,0,.3);post(FE,E_.s0+1,E_.s1-1,1.2,UP,.5)}
+// Do they notice the player? In front of them in the light of the torch, or running or fighting close by
+function guard(dt){
+ if(!isShut()||grace>0||CITY.combat?.state().out)return
+ let on=guards.filter(h=>h.brawl?.fights&&!h.brawl.out&&h.brawl.act!=='leave').length,floor=onfoot.hero.y
+ for(let h of guards){
+  if(h.rag||(h.look3-=dt)>0||h.brawl&&(h.brawl.act!=='leave'||!h.brawl.fights))continue
+  h.look3=.2
+  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>SEES||Math.abs(floor-h.up)>1.6||on>3)continue
+  let r=h.yaw??h.r,ahead=(dx*sin(r)+dz*cos(r))/(d||1),noise=hypot(vx,vz)>4.2
+  if(!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8))continue
+  if(h.brawl){h.brawl.act='square';h.brawl.t=0}else CITY.combat.involve(h,true).wait=.7
+  if(!on)say('Security! Stop right there!',3);on++}}
+// The beam of each guard's torch, as a cone of light and a pool on the floor
+let beams=null,pools_=null
+function torches(){
+ if(!beams){
+  let fade=(g,k)=>{let p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){let v=k(p.getX(i),p.getY(i),p.getZ(i));c.push(v,v*.93,v*.78)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g}
+  let m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+  let cone=new T.ConeGeometry(1,1,20,6,true);cone.translate(0,-.5,0);cone.rotateX(-PI/2) // from the hand towards +z
+  beams=new T.InstancedMesh(fade(cone,(x,y,z)=>.03*(1-Math.min(1,z))**1.5),m,guards.length)
+  let disc=new T.CircleGeometry(1,24);disc.rotateX(-PI/2);let ring=fade(disc,(x,y,z)=>.16*(1-Math.min(1,hypot(x,z))))
+  pools_=new T.InstancedMesh(ring,m,guards.length);for(let o of [beams,pools_]){o.frustumCulled=false;o.renderOrder=4;scene.add(o)}}
+ let n=0
+ if(shut>.4)for(let h of guards){if(h.rag||h.brawl)continue // both hands are needed for a fight
+  let r=h.yaw??h.r,s=sin(r),c=cos(r),y=h.up
+  dummy.position.set(h.x+s*.35,y+1.15,h.z+c*.35);dummy.rotation.set(.165,r,0,'YXZ');dummy.scale.set(1.25,1.25,7);dummy.updateMatrix();beams.setMatrixAt(n,dummy.matrix)
+  dummy.position.set(h.x+s*5.2,y+.03,h.z+c*5.2);dummy.rotation.set(0,r,0,'YXZ');dummy.scale.set(1.3,1,2.6);dummy.updateMatrix();pools_.setMatrixAt(n++,dummy.matrix)}
+ for(let o of [beams,pools_]){o.count=n;o.visible=n>0;o.instanceMatrix.needsUpdate=true}}
+
 // standing on an escalator carries you along
 function ferry(dt){
  if(!onfoot.hero.grounded)return
@@ -502,20 +597,24 @@ function ferry(dt){
   let v_=e.way*.55*dt;onfoot.carry(e.f.dx*v_,e.f.dz*v_);return}}
 function clockFace(){let m=Math.floor(hour*60+1e-7)%1440;hour9.textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 // daylight comes through the roof; the lamps stay on
-const dusk=new T.Color(0x141d33),noon=new T.Color(1.28,1.32,1.36),dimmed=new T.Color(.62,.55,.47),full=new T.Color(1,1,1)
+const dusk=new T.Color(0x141d33),noon=new T.Color(1.28,1.32,1.36),moonlit=new T.Color(.62,.72,.95),dimmed=new T.Color(.62,.55,.47),full=new T.Color(1,1,1)
 function dayInside(){
  let y=sin((hour-6)*PI/12),day=T.MathUtils.smoothstep(y,-.17,.29),warm=Math.exp(-36*y*y);night=1-T.MathUtils.smoothstep(y,-.095,.115)
  mats.day.color.copy(dusk).lerp(noon,day);mats.day.color.g*=1-.25*warm;mats.day.color.b*=1-.45*warm
- for(let k of ['paint','tile','star','border','carpet'])mats[k].color.copy(dimmed).lerp(full,.35+.65*day)
- for(let k of ['brick','board'])mats[k].color.copy(dimmed).multiplyScalar(.7).lerp(full,day)
- hemi.intensity=1.1+.9*day;lampSun.intensity=.7+.8*day}
+ let low=1-.82*shut
+ for(let k of ['paint','tile','star','border','carpet','shutter'])mats[k].color.copy(dimmed).lerp(full,.35+.65*day).lerp(moonlit,shut).multiplyScalar(low)
+ for(let k of ['brick','board'])mats[k].color.copy(dimmed).multiplyScalar(.7).lerp(full,day).lerp(moonlit,shut).multiplyScalar(low)
+ mats.glow.color.setScalar(1-.86*shut);mats.sign.color.setScalar(1-.7*shut)
+ mats.glass.color.copy(mats.glass.userData.clear??=mats.glass.color.clone()).multiplyScalar(1-.8*shut)
+ hemi.intensity=(1.1+.9*day)*(1-.6*shut);lampSun.intensity=(.7+.8*day)*(1-.7*shut)}
 function labels(){
  speed.textContent=0;dial.hidden=true;dial.style.display='none';paintControls()
  let {x,z}=person,l=levelOf(),part=inRing(x,z)?'Rotunda':inZone(FOOD,x,z)?'Food court':inZone(HUB,x,z)?'Centre court':inZone(COURT,x,z)?'East court':'Victoria Wharf',text=part+(l?' · upper level':'')
- if(text!==last){last=text;district.textContent='V&A WATERFRONT';street.textContent=text.toUpperCase();street.style.fontSize=text.length>17?'9px':'11px';roadName.textContent=text;shown=3.5}
+ if(notice>0){notice-=dt_.last||0}
+ if(text!==last&&!(notice>0)){last=text;district.textContent='V&A WATERFRONT';street.textContent=text.toUpperCase();street.style.fontSize=text.length>17?'9px':'11px';roadName.textContent=text;shown=3.5}
  shown-=dt_();roadCall.className=shown>0?'show':''
  hint.innerHTML=CITY.combat?.hint||(!l&&doorIn(x,z,-.5)?'E　Go outside　 ·　':'')+'Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map'}
-let then=0;const dt_=()=>{let now=performance.now(),d=Math.min(.1,(now-then)/1000);then=now;return d}
+let then=0;const dt_=()=>{let now=performance.now(),d=Math.min(.1,(now-then)/1000);then=now;return dt_.last=d}
 // the small round map shows the floor you are on
 function plan(){
  let l=levelOf(),k=1.05,path=p=>{m.beginPath();for(let q of p)m.lineTo(...q);m.closePath()}
@@ -526,6 +625,78 @@ function plan(){
  m.fillStyle='#ffc845';for(let e of ESCALATORS){path(corners(e.zone.f,Math.min(e.foot,e.top),Math.max(e.foot,e.top),e.t-1.1,e.t+1.1));m.fill()}
  if(!l)for(let d of DOORS){m.fillStyle='#38c878';m.beginPath();m.arc(d.in[0]+d.nx*4,d.in[1]+d.nz*4,3.2,0,7);m.fill()}
  m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()}
+
+// ---------------------------------------------------------------- the map of the mall, on M
+document.head.insertAdjacentHTML('beforeend',`<style>
+#mallMap{position:absolute;inset:0;z-index:9;background:#9cc8d8}#mallMap[hidden]{display:none}#mallSheet{width:100%;height:100%;cursor:grab;touch-action:none}#mallSheet:active{cursor:grabbing}
+#mallFloors,#mallTools{position:absolute;top:20px;display:flex;gap:6px}#mallFloors{left:20px;flex-wrap:wrap;max-width:calc(100% - 100px)}#mallTools{right:20px;flex-direction:column}
+#mallMap button{width:auto;height:44px;border:0;border-radius:10px;padding:0 16px;background:#14252aee;color:#fffcf4;font:bold 14px Arial;cursor:pointer}#mallMap button:hover{background:#2c4148}#mallMap button[aria-pressed=true]{background:#007749}
+#mallTools button{width:44px;padding:0;display:flex;align-items:center;justify-content:center}#mallTools button:first-child{background:#007749}
+#mallNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;color:#fffcf4;font:500 12px Arial}
+#mallNotes span{display:flex;align-items:center;gap:7px}#mallNotes u{width:12px;height:12px;border-radius:50%}</style>`)
+document.body.insertAdjacentHTML('beforeend',`<div id="mallMap" role="dialog" aria-label="Map of Victoria Wharf" hidden><canvas id="mallSheet"></canvas>
+<div id="mallFloors"><button data-floor="0">Ground floor</button><button data-floor="1">Upper floor</button><button id="mallCity">City map and fast travel</button></div>
+<div id="mallTools"><button id="mallClose"></button><button id="mallIn"></button><button id="mallOut"></button><button id="mallMe"></button></div>
+<div id="mallNotes"><span><u style="background:#1268e8"></u>You</span><span><u style="background:#f2b01e;border-radius:3px"></u>Escalator</span><span><u style="background:#007749"></u>Exit</span><span id="mallHours"></span></div></div>`)
+const el=id=>document.getElementById(id),box_=el('mallMap'),sheet=el('mallSheet'),pen=sheet.getContext('2d')
+let mapOn=false,toCity=false,mapFloor=0,locked=false,look_={x:0,z:0,k:6},queued=false
+const fitAll=()=>Math.min(sheet.clientWidth/270,sheet.clientHeight/310)
+const redraw=()=>{if(!queued){queued=true;setTimeout(()=>{queued=false;if(mapOn)drawPlan()},8)}}
+function zoom(f,cx=sheet.clientWidth/2,cy=sheet.clientHeight/2){let k=clamp(look_.k*f,fitAll()*.9,26),ox=(cx-sheet.clientWidth/2),oy=(cy-sheet.clientHeight/2);look_.x+=ox/look_.k-ox/k;look_.z+=oy/look_.k-oy/k;look_.k=k;pan(0,0)}
+function pan(dx,dy){look_.x=clamp(look_.x-dx/look_.k,3150,3395);look_.z=clamp(look_.z-dy/look_.k,-1535,-1235);redraw()}
+const findMe=()=>{mapFloor=levelOf();look_={x:person.x,z:person.z,k:Math.max(look_.k,7)};pan(0,0)}
+function drawPlan(){
+ let W=sheet.clientWidth,H=sheet.clientHeight,ratio=Math.min(2,devicePixelRatio||1),{k}=look_,l=mapFloor,g=pen
+ if(sheet.width!==Math.round(W*ratio)||sheet.height!==Math.round(H*ratio)){sheet.width=Math.round(W*ratio);sheet.height=Math.round(H*ratio)}
+ let path=p=>{g.beginPath();for(let q of p)g.lineTo(...q);g.closePath()},base=()=>g.setTransform(ratio*k,0,0,ratio*k,ratio*(W/2-look_.x*k),ratio*(H/2-look_.z*k)),at=(x,z)=>[(x-look_.x)*k+W/2,(z-look_.z)*k+H/2]
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#9cc8d8';g.fillRect(0,0,sheet.width,sheet.height);base()
+ // the other parts of the building show faintly under this floor
+ g.lineJoin='round';g.strokeStyle='#e6e0cf';g.fillStyle='#e6e0cf';g.lineWidth=7;for(let lv of [0,1]){for(let r of rooms[lv]){path(r);g.fill();g.stroke()}for(let o of zones)if(o.level.includes(lv)){path(shape(o));g.fill();g.stroke()}}path(ringShape);g.fill();g.stroke()
+ for(let r of rooms[l]){path(r);g.fillStyle=FOODISH.test(r.shop)?'#f3cfa0':'#cfd8c6';g.fill();g.strokeStyle='#8c9486';g.lineWidth=Math.max(.12,1/k);g.stroke()}
+ g.fillStyle='#fffdf6';for(let o of zones)if(o.level.includes(l)){path(shape(o));g.fill()}path(ringShape);g.fill()
+ if(l){g.fillStyle='#d3dcdd';for(let o of zones)for(let h of o.holes||[]){path(corners(o.f,...h));g.fill()}g.beginPath();g.arc(RING[0],RING[1],5.4,0,7);g.fill()}
+ else{g.fillStyle='#b9c2c6';for(let [o,s] of KIOSKS){path(corners(o.f,s-2,s+2,-1.3,1.3));g.fill()}}
+ // escalators, with an arrow each way
+ for(let e of ESCALATORS){let f=e.zone.f,a=Math.min(e.foot,e.top),b=Math.max(e.foot,e.top);path(corners(f,a,b,e.t-1.15,e.t+1.15));g.fillStyle='#f2b01e';g.fill()
+  g.strokeStyle='#4a3600';g.lineWidth=.22;g.lineCap='round';for(let m of [-1,1]){let mid=(a+b)/2,t=e.t+m*.58;g.beginPath();for(let [s,u] of [[mid-m*2.2,t],[mid+m*2.2,t],[mid+m*1.4,t-.34],[mid+m*2.2,t],[mid+m*1.4,t+.34]])g.lineTo(...f.at(s,u));g.stroke()}}
+ // names, as large as their shop allows and only when they can be read
+ g.setTransform(ratio,0,0,ratio,0,0);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#1c2b2f'
+ for(let r of rooms[l]){
+  let [x,y]=at(...r.mid);if(x<-60||y<-60||x>W+60||y>H+60)continue
+  let deep=r.d>r.w,long=(deep?r.d:r.w)*k-6,high=(deep?r.w:r.d)*k-4;g.font='bold 20px Arial'
+  let words=r.shop.split(' '),lines=[r.shop];if(words.length>1&&high>24&&g.measureText(r.shop).width*.55>long){let n=Math.ceil(words.length/2);lines=[words.slice(0,n).join(' '),words.slice(n).join(' ')]}
+  let size=Math.min(15,20*long/Math.max(...lines.map(s=>g.measureText(s).width)),high/lines.length/1.15);if(size<6.5)continue
+  let turn=r.turn+(deep?PI/2:0);while(turn>PI/2+.01)turn-=PI;while(turn<-PI/2+.01)turn+=PI
+  g.save();g.translate(x,y);g.rotate(turn);g.font=`bold ${size}px Arial`;lines.forEach((s,i)=>g.fillText(s,0,(i-(lines.length-1)/2)*size*1.1));g.restore()}
+ let tag=(x,z,text,colour)=>{let [u,v]=at(x,z);g.font='bold 13px Arial';let w=g.measureText(text).width+16;g.fillStyle=colour;g.beginPath();g.roundRect(u-w/2,v-12,w,24,12);g.fill();g.fillStyle='#fff';g.fillText(text,u,v+1)}
+ if(!l)for(let d of DOORS)tag(d.x+d.nx*1.5,d.z+d.nz*1.5,k>5?'Exit: '+d.name:'Exit','#007749')
+ for(let [o,name] of [[HUB,'Centre court'],[COURT,'East court'],[FOOD,'Food court']])if(o.level.includes(l)&&k>3.4){let p=shape(o),x=p.reduce((s,q)=>s+q[0],0)/4,z=p.reduce((s,q)=>s+q[1],0)/4,[u,v]=at(x,z);g.fillStyle='#6b7a7d';g.font='italic bold 14px Arial';g.fillText(name,u,v+(o===COURT||o===HUB?34:0))}
+ // the player, pale when on the other floor
+ {let [u,v]=at(person.x,person.z);g.save();g.translate(u,v);g.rotate(-yaw);g.globalAlpha=levelOf()===l?1:.4;g.fillStyle='#1268e833';g.beginPath();g.moveTo(0,0);g.arc(0,0,44,-PI/2-.55,-PI/2+.55);g.fill();g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.fillStyle='#1268e8';g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fill();g.restore()}
+ for(let b of box_.querySelectorAll('[data-floor]'))b.setAttribute('aria-pressed',+b.dataset.floor===l)}
+Object.assign(mall,{
+ map(on){
+  if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}
+  if(on){locked=!!document.pointerLockElement;document.exitPointerLock?.();silence();mapFloor=levelOf();look_={x:person.x,z:person.z,k:Math.max(7,fitAll())};el('mallHours').textContent='Open 9:00 to 21:00'+(isShut()?'. Closed now':'');pan(0,0)}
+  else if(!toCity){audioStart();if(locked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}},
+ openMap(){if(!mall.on||toCity)return false;if(!pending)mall.map(true);return true},
+ mapKey(k,e){
+  if(!mapOn)return false
+  if(k==='m'||k==='p'||k==='escape')mall.map(false)
+  else if(k==='+'||k==='=')zoom(1.3);else if(k==='-')zoom(1/1.3)
+  else if(k==='1'||k==='2'){mapFloor=+k-1;redraw()}
+  else{let d={w:[0,1],arrowup:[0,1],s:[0,-1],arrowdown:[0,-1],a:[1,0],arrowleft:[1,0],d:[-1,0],arrowright:[-1,0]}[k];if(d)pan(d[0]*70,d[1]*70)}
+  return true}})
+for(let [id,face,title,fn] of [['mallClose','close','Close map (M)',()=>mall.map(false)],['mallIn','plus','Zoom in',()=>zoom(1.5)],['mallOut','minus','Zoom out',()=>zoom(1/1.5)],['mallMe','locate','Find me',findMe]]){buttonFace(el(id),face,title);el(id).onclick=fn}
+for(let b of box_.querySelectorAll('[data-floor]'))b.onclick=()=>{mapFloor=+b.dataset.floor;redraw()}
+el('mallCity').onclick=()=>{toCity=true;mall.map(false);showAtlas(true);toCity=false}
+{let held=new Map()
+ sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY])}
+ sheet.onpointermove=e=>{let was=held.get(e.pointerId);if(!was)return;let now=[e.clientX,e.clientY],other=[...held].find(([id])=>id!==e.pointerId)?.[1],n=held.size;held.set(e.pointerId,now);pan((now[0]-was[0])/n,(now[1]-was[1])/n)
+  if(other)zoom(hypot(now[0]-other[0],now[1]-other[1])/Math.max(1,hypot(was[0]-other[0],was[1]-other[1])),(now[0]+other[0])/2,(now[1]+other[1])/2)}
+ sheet.onlostpointercapture=e=>held.delete(e.pointerId)
+ sheet.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0022),e.clientX,e.clientY)},{passive:false})
+ addEventListener('resize',()=>{if(mapOn)zoom(1)})}
 
 // People arrive from the pack a moment after the start: those that come while the player is inside join them there
 {let ready=()=>folk.ready&&onfoot.body.parts;if(!ready()){let t=setInterval(()=>{if(!ready())return;clearInterval(t);if(mall.on)lend(true)},200)}}
