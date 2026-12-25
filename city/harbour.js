@@ -255,19 +255,25 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  let W=0xf2f4f3,ring=[];for(let s of [-1.1,1.1])for(let r of [R,R-1.5]){let t=new T.Mesh(new T.TorusGeometry(r,.11,6,90),new T.MeshStandardMaterial({color:W,roughness:.45,envMapIntensity:.7}));t.position.z=s;t.castShadow=true;g.add(t)}
  let spokes=[];for(let i=0;i<30;i++){let a=i*PI/15;for(let s of [-1.1,1.1])spokes.push([.09,R,.09,-Math.sin(a)*R/2,Math.cos(a)*R/2,s*.9,W,0,0,a]);spokes.push([.09,.09,2.2,-Math.sin(a)*R,Math.cos(a)*R,0,W]);for(let s of [-1.1,1.1])spokes.push([.07,2.4,.07,-Math.sin(a+.05)*(R-.75),Math.cos(a+.05)*(R-.75),s,W,0,0,a+.9])}
  let sp=new T.Mesh(merged(spokes),painted({roughness:.45})),axle=new T.Mesh(merged([['c',1.1,1.1,3.4,0,0,0,0xdfe4e6,PI/2]]),sp.material);sp.castShadow=axle.castShadow=true;g.add(sp,axle)
- sp.userData.solid=false // the rims and the axle look the same however far they have turned, so they are solid as they stand
+ sp.userData.solid=false // solid as they turn, below. The rims and the axle look the same however far they have turned, so they are solid as they stand
  let pod=merged([[1.75,.75,1.5,0,-1.95,0,0xf6f7f6],[1.7,1.05,1.45,0,-1.05,0,0x18242b],[1.8,.22,1.55,0,-.42,0,0xf6f7f6],[.12,.45,1.6,0,-.15,0,0x9aa3a7]]),podMat=painted({roughness:.25,envMapIntensity:.9}),pods=new T.InstancedMesh(pod,podMat,30);pods.castShadow=true;pods.userData.solid=false;g.add(pods)
  let angle=0,last=0,set=()=>{for(let i=0;i<30;i++){let a=i*PI/15+angle;dummy.position.set(-Math.sin(a)*(R+.1),Math.cos(a)*(R+.1),0);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();pods.setMatrixAt(i,dummy.matrix)}pods.instanceMatrix.needsUpdate=true}
  set();pods.frustumCulled=false
- // The cabins move, so on foot they are solid where they hang now, and carry whoever stands on one.
- let cab=pod.attributes.position.array,cabins=Array.from({length:30},(_,i)=>{let c={x:0,z:0,r:1.5,at:NaN,tris:[]}
-  let hang=()=>{let a=i*PI/15+angle,u=-Math.sin(a)*(R+.1);c.x=x+u*cos(turn);c.y=hub+Math.cos(a)*(R+.1);c.z=z-u*sin(turn)}
-  c.solids=()=>{if(c.at!==angle){c.at=angle;hang();c.tris=[]
-   for(let k=0;k<cab.length;k+=9){let q=[];for(let j=0;j<9;j+=3)q.push(c.x+cab[k+j]*cos(turn)+cab[k+j+2]*sin(turn),c.y+cab[k+j+1],c.z-cab[k+j]*sin(turn)+cab[k+j+2]*cos(turn))
-    let n=new V(q[3]-q[0],q[4]-q[1],q[5]-q[2]).cross(new V(q[6]-q[0],q[7]-q[1],q[8]-q[2])).normalize();c.tris.push([q,Math.abs(n.y)])}}
-   return c.tris}
-  c.hang=hang;hang();onfoot.movers.push(c);return c})
- let ride9=fn=>{let {hero}=onfoot,on=walk&&hero.mode==='foot'&&hero.grounded&&cabins.find(c=>Math.abs(hero.y-c.y+.31)<.12&&hypot(person.x-c.x,person.z-c.z)<1.25),was=on&&[on.x,on.z];fn();for(let c of cabins){c.hang();c.r=on&&c!==on?-9:1.5} // the cabin above would sweep a rider off
+ // The cabins and the spokes move, so on foot they are solid where they are now, and a cabin carries whoever stands on it.
+ // moving(pos,o): the triangles in pos, turned by o.a in the wheel's plane and set down at o.x,o.y,o.z, worked out again only when the wheel has turned
+ let moving=(pos,o)=>{let tris=Array.from({length:pos.length/9},()=>[new Float32Array(9),0]),at=NaN,n=new V(),e=new V()
+  o.solids=()=>{if(at===angle)return tris;at=angle;o.put();let ca=cos(o.a),sa=Math.sin(o.a),ct=cos(turn),st=sin(turn)
+   tris.forEach((t,i)=>{let q=t[0];for(let j=0,k=i*9;j<9;j+=3){let u=pos[k+j]*ca-pos[k+j+1]*sa,w=pos[k+j+2];q[j]=o.x+u*ct+w*st;q[j+1]=o.y+pos[k+j]*sa+pos[k+j+1]*ca;q[j+2]=o.z-u*st+w*ct}
+    t[1]=Math.abs(n.set(q[3]-q[0],q[4]-q[1],q[5]-q[2]).cross(e.set(q[6]-q[0],q[7]-q[1],q[8]-q[2])).normalize().y)});return tris}
+  o.put();onfoot.movers.push(o);return o}
+ let cab=pod.attributes.position.array,cabins=Array.from({length:30},(_,i)=>moving(cab,{a:0,r:1.5,put(){let a=i*PI/15+angle,u=-Math.sin(a)*(R+.1);this.x=x+u*cos(turn);this.y=hub+Math.cos(a)*(R+.1);this.z=z-u*sin(turn)}}))
+ let bars=sp.geometry.attributes.position.array,each9=bars.length/30,arms=Array.from({length:30},(_,i)=>{
+  let o=moving(bars.slice(i*each9,i*each9+each9),{a:0,r:0,put(){this.a=angle;this.x=x;this.z=z;this.y=hub}}),solids=o.solids
+  // o.x and o.z are the hub while the triangles are placed, and the middle of the spoke when looking for what is near
+  let wide=()=>{let u=Math.sin(i*PI/15+angle)*R/2;o.x=x-u*cos(turn);o.z=z+u*sin(turn);o.r=Math.abs(u)*Math.max(Math.abs(cos(turn)),Math.abs(sin(turn)))+1.6}
+  o.solids=()=>{let t=solids();wide();return t};o.wide=wide;wide();return o})
+ let ride9=fn=>{let {hero}=onfoot,on=walk&&hero.mode==='foot'&&hero.grounded&&cabins.find(c=>Math.abs(hero.y-c.y+.31)<.12&&hypot(person.x-c.x,person.z-c.z)<1.25),was=on&&[on.x,on.z];fn();for(let c of cabins){c.put();c.r=on&&c!==on?-9:1.5} // the cabin above would sweep a rider off, and so would the spokes
+  for(let o of arms)on?o.r=-9:o.wide()
   if(on)onfoot.carry(on.x-was[0],on.z-was[1])}
  let turning=g.children.filter(o=>o!==pods);pods.onBeforeRender=()=>{let t=townUniform.clockT.value;if(t!==last){angle+=clamp(t-last,0,.1)*(paused?0:.035);last=t;for(let o of turning)o.rotation.z=angle;ride9(set)}}
  g.traverse(o=>o.userData.still=true);S.add(g)
