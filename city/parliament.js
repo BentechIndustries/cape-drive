@@ -71,8 +71,9 @@ function council(p){
  for(let a of [111,134.2])for(let b of [12,76]){let [x,z]=G.at(a,b);turned('trim',x,z,[[.5,-.3],[.42,.5],[.14,.7],[.09,3.4],[.2,3.5]],8,DARK);for(let i=0;i<3;i++){let u=i*2*PI/3;turned('trim',x+.42*cos(u),z+.42*sin(u),[[.02,3.35],[.2,3.6],[.02,3.85]],6,0xf0ead2)}}}
 const balustradeSteps=(g,w,d,y)=>{for(let s of [-1,1]){box_('trim',g,s*(w/2+.9),-d-3,-1,1.1,1+y*.55,6,WHITE);urn(g,s*(w/2+.9),-d-5.2,y*.55,1.1)}}
 function oldAssembly(p){
- on(ground(62,9));let E=12.6;around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z),low=b>73.5;if(low){strip('shell',x,z,l,nx,nz,-4,6,WHITE,20);cornice({x,z,l,nx,nz},5.6,.5,.4,WHITE);if(l>5)bays({x,z,l,nx,nz},Math.round(l/3),(X,Z)=>opening(X,Z,.4,1.5,3.8,nx,nz,WHITE,{nyw:3}));return}dress({x,z,l,nx,nz},{eave:E})})
- flat(p,(x,z)=>G.back(x,z)[1]>72.6?6:E-.1,0x9a978f)
+ on(ground(62,9));let E=12.6;around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z),low=b>75;if(low){strip('shell',x,z,l,nx,nz,-4,6,WHITE,20);cornice({x,z,l,nx,nz},5.6,.5,.4,WHITE);if(l>5)bays({x,z,l,nx,nz},Math.round(l/3),(X,Z)=>opening(X,Z,.4,1.5,3.8,nx,nz,WHITE,{nyw:3}));return}dress({x,z,l,nx,nz},{eave:E})})
+ // the hall sticks out at the back, lower than the rest: each has a roof of its own, and the wall between them goes on up
+ let deep=q=>G.back(...q)[1]>75;flat(p.filter(q=>!deep(q)),E-.1,0x9a978f);flat([[58.6,74.4],[65.3,74.4],[65.3,84.2],[58.6,84.2]].map(q=>G.at(...q)),6,0x9a978f);dress(wallsOf(G,58.6,65.3,60,74.5)[1],{eave:E})
  roofOver(60,70,9,42,E,4.6,PALEROOF,21,0,0);roofOver(49,58,20,40,E,4.4,SLATE);roofOver(70.5,75.5,8,40,E,2.2,SLATE,11,0,0);roofOver(49.5,75.5,61,71.5,E,3,PALEROOF);roofOver(49.5,57,52,64,E,2.4,PALEROOF);roofOver(68,75.5,52,64,E,2.4,PALEROOF)
  {let g=look(G,62,7.4,0);box_('shell',g,0,.4,E,13,2.4,1.2,BRICK,20);pediment(g,13.6,E+2.4,2.8,-.5,3,WHITE,SLATE)}
  roofOver(58.8,65,74,84,6,1.6,TIN,21)}
@@ -80,7 +81,8 @@ function assembly(p){
  on(ground(0,20));let E=14.4,T=E+4.6
  around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z);if(a<-32.4){strip('shell',x,z,l,nx,nz,-4,7.4,WHITE,20);cornice({x,z,l,nx,nz},7,.6,.5,WHITE);if(l>2)bays({x,z,l,nx,nz},Math.max(1,Math.round(l/3)),(X,Z)=>opening(X,Z,1.2,1.3,4.6,nx,nz,WHITE,{nyw:4}));return}if(b>73.6&&a<-5&&a>-19)return;dress({x,z,l,nx,nz},{eave:E})})
  let [a0,a1,b0,b1]=[-32,36,7.6,72.6]
- flat(p,(x,z)=>G.back(x,z)[0]<-31.8?7.4:E-.05,v=>G.back(...v[0])[0]<-33?0xb07c50:0x6b6f73)
+ // the round bay is lower: a roof of its own, and the wall behind it goes on up
+ let bay=q=>G.back(...q)[0]<-32.4;flat(p.filter(q=>!bay(q)),E-.05,0x6b6f73);flat([...p.filter(bay),...[[-32,56],[-31.7,27.2]].map(q=>G.at(...q))],7.4,0xb07c50);dress(wallsOf(G,-31.9,0,27.2,56)[2],{eave:E})
  // the mansard: steep slates with dormers, a flat walk on top, and the roofs above that
  {let k=3,q=[[a0+.6,b0+.6],[a1-.6,b0+.6],[a1-.6,b1-.6],[a0+.6,b1-.6]],t=[[a0+k,b0+k],[a1-k,b0+k],[a1-k,b1-k],[a0+k,b1-k]],o=[ahead(G,-1),aside(G,1),ahead(G,1),aside(G,-1)]
   for(let i=0;i<4;i++){let j=(i+1)%4;face('shell',[at3(G,...q[i],E),at3(G,...q[j],E),at3(G,...t[j],T),at3(G,...t[i],T)],[o[i][0],.5,o[i][2]],SLATE,11)}
@@ -181,10 +183,35 @@ function book(p){
   let T=prof.at(-1)[1];turned('trim',x,z,[[1.9,T-.3],[1.9,T],[1.4,T+.1],[1.4,T+1.9],[1.8,T+2],[1.1,T+2.8],[.2,T+3.3],[.1,T+4.6],[.02,T+4.8]],12,[DRESSED,DRESSED,0x3d464a,DRESSED,c,c,c,c])}}
 
 // ================================================================ the High Court in Queen Victoria Street, 1914: a long stone front
+// under slate slopes, with paler metal roofs inside them and two courtyards. The map draws its outline as one line that
+// also runs through the courtyards, so only the walls of the outer ring are taken from it.
 function court(p){
- on(ground(58,-121));let E=15.6;around(p,(x,z,l,nx,nz)=>{let w={x,z,l,nx,nz},[a,b]=G.back(x,z);strip('shell',x,z,l,nx,nz,-4,5,0xb8a888,20);strip('shell',x,z,l,nx,nz,5,E+1,0xcdbf9f,20);strip('shell',x-nx*.4,z-nz*.4,l,-nx,-nz,E-.3,E+1,0xcdbf9f);cornice(w,4.8,.45,.25,DRESSED);cornice(w,E-1.5,.25,.2,DRESSED);cornice(w,E-.5,.55,.7,DRESSED);cornice(w,E+.9,.18,.14,DRESSED);if(l<2.6)return;let n=Math.max(1,Math.round(l/3.9))
+ on(ground(58,-121));let E=15.6,C=grid(3022,1002,.653,-.757),SLOPE=0x5b5c55,PALE=0xb4bfbf,at=(q,y)=>at3(C,q[0],q[1],y)
+ let ring=p.filter((_,i)=>i<=30||i>=53&&i<=58||i>=85)
+ let yards=[[[-32,-4],[-26.5,-4],[-26.5,13],[-14.7,13],[-14.7,17.7],[-32,17.7]],[[13,-4],[17.6,-4],[17.6,9.6],[13,9.6]]]
+ around(ring,(x,z,l,nx,nz)=>{let w={x,z,l,nx,nz},[a,b]=G.back(x,z);strip('shell',x,z,l,nx,nz,-4,5,0xb8a888,20);strip('shell',x,z,l,nx,nz,5,E+1,0xcdbf9f,20);cornice(w,4.8,.45,.25,DRESSED);cornice(w,E-1.5,.25,.2,DRESSED);cornice(w,E-.5,.55,.7,DRESSED)
+  block(store('shell',x,z),x-nx*.21,z-nz*.21,Y+E-.6,1.6,l,.4,nx,nz,C3(0xcdbf9f),8,.3,false);block(store('trim',x,z),x-nx*.2,z-nz*.2,Y+E+.98,.16,l+.3,.62,nx,nz,C3(DRESSED),8,.3) // the parapet
+  if(l<2.6)return;let n=Math.max(1,Math.round(l/3.9))
   bays(w,n,(X,Z)=>{opening(X,Z,1.1,1.5,2.8,nx,nz,DRESSED,{nyw:3});opening(X,Z,6,1.5,3.3,nx,nz,DRESSED,{round:false,nyw:4});opening(X,Z,10.7,1.4,2.3,nx,nz,DRESSED,{round:false,nyw:3})});if(b>-124&&l>5)for(let i=0;i<=n;i++)pier(w,(i/n-.5)*(l-.8),5.3,E-1.5,DRESSED,.75,.3)})
- flat(p,E-.1,0x97958c)}
+ // the gutter behind the parapet, under everything else, with the courtyards left open
+ let level=(outer,holes,y,colour)=>{let v=q=>q.map(c=>new T.Vector2(...c)),all=[outer,...holes].flat();for(let t of T.ShapeUtils.triangulateShape(v(outer),holes.map(v))){let q=t.map(k=>all[k]);if((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])>0)q.reverse();quad(store('shell',3022,1002),q.map(c=>at(c,y)),up,C3(colour),q,NOWIN,[10,.3,0,0])}}
+ let outer=ring.map(q=>C.back(...q));if(area2(outer)<0)outer.reverse();level(outer,yards,E-.1,0x97958c)
+ // slate from the parapet up to a ridge, and metal from there down to the inner roofs
+ let R=(a0,a1,b0,b1)=>[[a0,b0],[a1,b0],[a1,b1],[a0,b1]],eaves=R(-44,33.2,-16.2,30),ridge=R(-37.4,26.6,-9.6,23.4),well=R(-32,17.6,-4,17.7),RIDGE=E+4.4,IN=E+2.6
+ for(let k=0;k<4;k++){let n=(k+1)%4,o=[[0,-1],[1,0],[0,1],[-1,0]][k],way=s=>[(o[0]*C.ux-o[1]*C.uz)*s,1,(o[0]*C.uz+o[1]*C.ux)*s]
+  face('shell',[at(eaves[k],E-.1),at(eaves[n],E-.1),at(ridge[n],RIDGE),at(ridge[k],RIDGE)],way(.68),SLOPE,11)
+  face('shell',[at(ridge[k],RIDGE),at(ridge[n],RIDGE),at(well[n],IN),at(well[k],IN)],way(-.33),PALE,21)}
+ for(let yard of yards){let s=area2(yard)>0?1:-1;each([...yard,yard[0]],(_,__,l,___,a,b,u,v)=>{ // white walls round the courtyards
+  let [x0,z0]=C.at(a,b),[x1,z1]=C.at(u,v),nx=-(z1-z0)/l*s,nz=(x1-x0)/l*s,x=(x0+x1)/2,z=(z0+z1)/2;strip('shell',x,z,l,nx,nz,-3,IN,0xe4dfd0)
+  if(l>4)bays({x,z,l,nx,nz},Math.round(l/3.6),(X,Z)=>{for(let y of [1,5.8,10.6])opening(X,Z,y,1.2,2.2,nx,nz,WHITE,{round:false,nyw:3,rim:.12})})})}
+ // the roofs over the middle: three low ones, the glass over the hall, and dark skylights
+ for(let q of [R(-26.5,13,-4,13),R(-14.7,17.6,13,17.7),R(13,17.6,9.6,13)])level(q,[],IN,0xb9bab4)
+ for(let [a0,a1,b0,b1] of [[-26,-10.6,-3.4,12.4],[-1.4,12.5,-3.4,12.4]])hip(C,a0,a1,b0,b1,IN,1.5,PALE,21,0,0,0xd5d0c2)
+ box_('trim',C,-6,4.6,IN,8.6,.7,15,0xd5d0c2);{let q=R(-10,-2,-2.6,11.8);glazed('trim',q.map(c=>at(c,IN+.74)),up,5,9,0x9aa2a4)}
+ for(let a of [-12,-8,-4,0,4,8])box_('trim',C,a,15.4,IN,2.6,.22,3.4,0x2f3a44)
+ // flat white blocks over the entrances in the middle of the two long sides, and chimneys on the ridge
+ for(let [a0,a1,b0,b1] of [[-13,9,-16.4,-7.6],[-24,3,21.6,30.2]]){box_('shell',C,(a0+a1)/2,(b0+b1)/2,E-.1,a1-a0,5,b1-b0,0xe2dccb,20);for(let [a,b,w,d] of [[(a0+a1)/2,b0+.2,a1-a0,.4],[(a0+a1)/2,b1-.2,a1-a0,.4],[a0+.2,(b0+b1)/2,.4,b1-b0-.8],[a1-.2,(b0+b1)/2,.4,b1-b0-.8]])box_('shell',C,a,b,E+4.9,w,.8,d,0xe2dccb,8);box_('trim',C,a0+5,(b0+b1)/2,E+4.9,2.4,1.3,2,0xc9c9c4);box_('trim',C,a1-6,(b0+b1)/2,E+4.9,3,.9,1.6,0xb7b9b7)}
+ for(let [a,b] of [[-30,-9.6],[-20,-9.6],[16,-9.6],[-31,23.4],[10,23.4],[21,23.4],[-37.4,0],[-37.4,14],[26.6,-2],[26.6,14]]){box_('trim',C,a,b,RIDGE-1,1.5,3,1,0xcfc4aa,20);box_('trim',C,a,b,RIDGE+2,1.8,.25,1.3,DRESSED)}}
 
 // ================================================================ the synagogues of 1905 and 1863, and the Holocaust Centre
 function shul(p){

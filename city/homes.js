@@ -27,7 +27,7 @@ function prepare(b){
  for(let [d0,d1,o0,o1,size,k] of b.beds)for(let n=Math.ceil((d1-d0)/14),i=0;i<n;i++){let a=d0+(d1-d0)*i/n,c=d0+(d1-d0)*(i+1)/n;add((a+c)/2,(o0+o1)/2,8,()=>K.bed(a,c,o0,o1,size,GREENS[k]))}
  for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
  for(let [d,o,kind,h,w,lean] of b.trees)add(d,o,w/2,()=>K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)}))
- for(let p of b.poles)parts.push([p[0],p[1],4,()=>mast(p)])
+ for(let p of b.poles)parts.push([p[0],p[1],4,()=>toppling('mast',p[0],p[1],()=>mast(p))])
  K.keepOpen(...b.paved,...b.lines.flatMap(l=>K.gateways(l)))
  return {b,K,parts,rows,solid,inside}}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{

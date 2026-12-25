@@ -34,6 +34,7 @@ BURIED = 100  # a longer tunnel than this shows nothing. A shorter one is a culv
 PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 7112), (6476, 7112), (6478, 7124), (6440, 7142), (6412, 7150), (6381, 7159), (6361, 7143)]
 PARK_PATHS = [(5, 2.2, [(6384, 7100), (6395, 7112)]), (5, 2.4, [(6340, 7133), (6349, 7125), (6361, 7119), (6374, 7111), (6385, 7101), (6390, 7096), (6392, 7086), (6388, 7078)]), (6, 3, [(6394, 7111), (6401, 7106), (6410, 7103.5), (6419, 7105), (6428, 7112), (6437, 7120), (6446, 7124)])]
 PARK_BRIDGE = [(6385, 7101), (6394, 7111)]
+OWN_RAILS = [(6608.7, 7000.9)]  # footbridges that are drawn by hand, here the one in city/thibault-bridge.js. They get no rails from here
 
 
 def courses(gp, world, shape):
@@ -57,6 +58,20 @@ def courses(gp, world, shape):
                 if i == len(kinds) or kinds[i] is not kinds[start]:
                     end = l.length if i == len(kinds) else i * 2
                     _, _, w, d, kind = kinds[start]; out.append((name or '', kind, w, d, substring(l, start * 2, end), culverts)); start = i
+    return out
+
+
+def across(rail, paths):
+    """The parts of a footbridge's rail that run beside its path. What stands across the path, at the ends, would shut the bridge."""
+    out, now = [], []
+    for a, b in zip(rail, rail[1:]):
+        m = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); l = min(paths, key=m.distance, default=None); shut = False
+        if l is not None and m.distance(l) < 1:
+            s = l.project(m); p, q = l.interpolate(max(0, s - .3)), l.interpolate(min(l.length, s + .3)); u, v = (q.x - p.x, q.y - p.y), (b[0] - a[0], b[1] - a[1])
+            shut = abs(u[0] * v[0] + u[1] * v[1]) < .7 * math.hypot(*u) * math.hypot(*v)
+        if shut: now = []
+        elif now: now.append(b)
+        else: now = [a, b]; out.append(now)
     return out
 
 
@@ -130,7 +145,9 @@ def main():
                     if p.area < .3: continue
                     lids.append([how, pts(p.simplify(.05).exterior.coords)[:-1]]); stat[how] += 1
                     for r in lines(p.boundary.intersection(hole.buffer(-.02)).simplify(.05)):  # the free sides, where the ground ends in the air
-                        if r.length > .5: sides.append([how if p.area > 6 else 2, pts(r.coords)])
+                        if r.length <= .5 or how and any(p.distance(Point(q)) < 1 for q in OWN_RAILS): continue
+                        rail = how == 1 and p.area > 6
+                        sides += [[how if p.area > 6 else 2, q] for q in (across(pts(r.coords), [paths[k] for k in pt.query(p)]) if rail else [pts(r.coords)])]
             holes.append(hole.difference(shapely.union_all([hard, walk]))); rows.append([name, kind, depth, P]); stat[2] += l.length
     gone = shapely.union_all(holes); shapely.prepare(gone)
     print(len(rows), 'stretches', round(stat[2] / 1000, 1), 'km, bridges and culverts', stat[0], 'footbridges', stat[1])

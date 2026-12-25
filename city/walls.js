@@ -13,8 +13,8 @@ const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=14.4
 const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
 const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
-// a wall may not stand in a road, in a house or on another level
-const free=(a,b)=>samples(a,b,(x,z)=>roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4))<0
+// a wall may not stand in a road, in a house, on another level or across a path that is kept open (CITY.wayThrough)
+const free=(a,b)=>samples(a,b,(x,z)=>CITY.wayThrough?.(x,z)||roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.2))<0
 function* join(list,mine=()=>true){
  let runs=[],ends=new Map(),cell=(x,z)=>cellOf(x,z,OPENING)
  for(let [x,z,r,side,k,leafy] of list){
@@ -64,7 +64,7 @@ function* join(list,mine=()=>true){
   // nothing to meet: carry on to the house if it is just ahead, or else go back along the side of the plot
   let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
   if(hit>=0){let q=add(p,e.d,2.2*hit+.15);piece(p,q,w);e.joined=true;continue}
-  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)),l=t<0?BACK:.3+t*(FAR-.3)
+  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.3)),l=t<0?BACK:.3+t*(FAR-.3)
   if(t>=0){let q=add(p,w.out,l);l=Math.max(0,houseAt(...q)?l+.05:l-.7)}
   w.posts|=bit;if(l>.8){piece(p,add(p,w.out,l),w);more.at(-1).back=true}}}
  yield
@@ -89,7 +89,7 @@ CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>cellOf(x,z,16)
  for(let w of walls){let n=key((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!lines.has(n))lines.set(n,[]);lines.get(n).push(w)}
  let inWall=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b} of lines.get(key(x+i*16,z+j*16))||[]){
   let p=b[0]-a[0],q=b[1]-a[1],l=p*p+q*q,t=l?clamp(((x-a[0])*p+(z-a[1])*q)/l,0,1):0;if(Math.hypot(x-a[0]-t*p,z-a[1]-t*q)<r)return true}return false}
- return (x,z,r=.5)=>{if(walls.length&&inWall(x,z,r))return true
+ return (x,z,r=.5)=>{if(CITY.wayThrough?.(x,z)||walls.length&&inWall(x,z,r))return true
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b,out} of cells.get(name(x+i*16,z+j*16))||[]){
   let L=gap(a,b),v=[x-(a[0]+b[0])/2,z-(a[1]+b[1])/2],s=v[0]*out[0]+v[1]*out[1]
   if(Math.abs(v[0]*(b[0]-a[0])+v[1]*(b[1]-a[1]))/L<L/2+r&&s>-7&&s<8)return true}return false}}
