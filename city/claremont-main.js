@@ -61,13 +61,23 @@ function kit(e,m){
    face('trim',[A,B,C,D],[nx*fall,out,nz*fall],h,type);face('trim',[A,B,C,D].map(v=>[v[0],v[1]-.03,v[2]]),[-nx*fall,-out,-nz*fall],h,type);for(let [u,v,o] of [[A,D,-1],[B,C,1],[A,D,1],[B,C,-1]])face('trim',[u,v,[v[0],v[1]-.2,v[2]],[u[0],v[1]-.2,u[2]]],[tx*o,0,tz*o],h,type)},
   words(text,s,y,h,w,c,{upright=false,back,out=.14}={}){let q=a(s);if(!road||abs(q)>l/2-.4)return;if(out>edge)out=edge+.12;if(back!==undefined)part(q,.02,y-h*.7,h*1.4,w+.5,out-.03,back);lettering(text,x+q*tx+nx*out,y0+y,z+q*tz+nz*out,w,h,nx,nz,c,upright)}}
  return k}
-// Letters on a wall, w wide and h high in all, across or one below the other
-function lettering(text,x,y,z,w,h,nx,nz,c,upright){
- let cv=document.createElement('canvas'),n=text.length;[cv.width,cv.height]=upright?[64,n*52]:[n*44,64]
- let g=cv.getContext('2d');g.fillStyle=ink(c);g.font='bold 52px Arial';g.textAlign='center';g.textBaseline='middle'
- if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,cv.width/2,34,cv.width-8)
+// Letters on a wall, w wide and h high in all, across or one below the other. turn: they lie on their side and read upwards.
+// gather() keeps everything lettered until hang(), which puts it on the walls as one mesh with one texture
+let waiting=null
+function lettering(text,x,y,z,w,h,nx,nz,c,upright=false,turn=false){let q={text,x,y,z,w,h,nx,nz,c,upright,turn};if(waiting)waiting.push(q);else hang([q])}
+const gather=()=>{waiting??=[]}
+function hang(list=waiting||[]){
+ if(list===waiting)waiting=null
+ let W=2048,H=0,x=0,y=0,row=0;for(let q of list){q.k=q.h<.45?.6:1;let n=q.text.length;[q.cw,q.ch]=(q.upright?[64,n*52]:[n*44,64]).map(v=>Math.ceil(v*q.k))}
+ list.sort((a,b)=>b.ch-a.ch);let rest=[],page=[];for(let q of list){if(x+q.cw>W){x=0;y+=row+2;row=0}if(y+q.ch>2048){rest.push(q);continue}q.u=x;q.v=y;x+=q.cw+2;row=max(row,q.ch);H=y+row;page.push(q)}
+ if(!page.length)return
+ let wide=max(...page.map(q=>q.u+q.cw)),cv=document.createElement('canvas'),g=cv.getContext('2d'),P=[],N=[],U=[],I=[];cv.width=wide;cv.height=H;g.textAlign='center';g.textBaseline='middle'
+ for(let {text,x,y,z,w,h,nx,nz,c,upright,turn,k,cw,ch,u,v} of page){
+  g.setTransform(k,0,0,k,u,v);g.fillStyle=ink(c);g.font='bold 52px Arial';if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,text.length*22,34,text.length*44-8)
+  let m=hypot(nx,nz)||1,a=nx/m,b=nz/m,n=P.length/3;for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){let r=i*w/2,t=j*h/2;if(turn)[r,t]=[-t,r];P.push(x+r*b,y+t,z-r*a);N.push(a,0,b);U.push((u+(i>0?cw:0))/wide,1-(v+(j>0?0:ch))/H)}I.push(n,n+1,n+2,n,n+2,n+3)}
  let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o)}
+ let geo=new T.BufferGeometry();for(let [k,a,n] of [['position',P,3],['normal',N,3],['uv',U,2]])geo.setAttribute(k,new T.Float32BufferAttribute(a,n));geo.setIndex(I);geo.computeBoundingSphere()
+ let o=new T.Mesh(geo,new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o);if(rest.length)hang(rest)}
 
 Object.assign(CITY.claremont??={},{spot,along,kit,lettering})
 
@@ -180,20 +190,10 @@ const ROWS=[
  [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,bare:true,more:connect,sides:true}], // Cavendish Connect
  [366,40,{hand:'galleria',floors:4,wall:0xb9bbbb}],
  [406,40,{outline:[[415.2,12.2],[380.2,12.2],[381.6,70.7],[386.7,70.5],[387.3,92.6],[392.1,98.3],[396.5,102.3],[428.4,94.9],[431.9,88.5],[420,40.7],[419.3,16.6]],...late,floors:3,high:3.5,wall:0x6d7570,trim:0x5b635f,kind:0,top:.3,shops:false,cover:0,plan:0x7a685a,bare:true,more:k=>CITY.claremont.ackermans(k),sides:true}], // Ackermans, with parking on its roof
- [464,30,{...late,floors:4,high:3.8,wall:0xd9dadb,trim:0xc6c8c9,kind:0,top:.5,board:0x24272a,slab:0x24272a,shops:['Exact','Exact','Exact','Studio 88','Studio 88','STBB','Sportscene','Sportscene','Sportscene'],
-  more(k){k.all(k.first-.3,.75,2.6,BLACK);k.glass(-1e4,1e4,k.top-2.7,1.5,0x3d4a54,{bay:1.6});if(k.l>25){k.slab(441,470,k.first+3.4,1.1,.1,0x3a3d40);for(let i=0;i<4;i++)k.slab(441,470,k.first+3.5+i*.26,.05,.16,0x6a6e72);k.posts(442,492,6.4,k.first+2,4.2,.18,.4,BLACK);k.words('TO LET',456,k.first+5.6,1.3,5,0xd9642b,{back:BLACK});k.words('SPORTSCENE',444,k.first+1.4,1,6,WHITE,{back:BLACK})}
-   for(let n=round(k.l/1.9),i=0;i<=n;i++){let q=(i/n-.5)*(k.l-.2);k.part(q,-1.6,k.top+.7,.18,.14,3.4,0x3a3d40)}k.part(0,1.6,k.top+.7,.2,k.l,.14,0x3a3d40);k.part(0,-1.4,k.top+.9,.06,k.l,2.4,0xc9cdcf);k.posts(-1e4,1e4,3.8,k.top+.4,.4,.14,.14,0x3a3d40,13,1.4)},sides:true}],
- [513,25,{...late,floors:3,high:4.1,wall:0xb5a78f,trim:0x9d907a,kind:0,top:.3,board:0xd8a02c,slab:0xc4b69d,shops:['Cash Converters','Cash Converters','Cash Converters','Beares','Beares','Orange Weave'], // broad fascias of brown concrete, one behind the other
-  more(k){k.all(k.first-.6,.5,2.7,0xcfc6b2);k.all(k.first+.1,1.5,.9,0xc9bda6);k.slab(515,540,k.first-.1,1.75,1,0xe0a52e);k.words('CASH CONVERTERS',522,k.first+.8,.9,9,WHITE,{out:1.1});k.slab(499,510,k.first-.1,1.75,1,0xece8dc);k.words('BEARES',504.5,k.first+.8,1.1,6,RED,{out:1.1});k.slab(494,498.6,k.first-.1,1.5,1,0x4a3a30);k.words('ORANGE WEAVE',496.3,k.first+.6,.5,3.8,0xe88a3a,{out:1.1})
-   k.all(k.first+1.7,.7,.5,0x8d5f4a,6);k.all(k.first+2.9,1.9,1.5,0xab9c84);k.glass(-1e4,1e4,k.first+5.2,1.6,0x4a545c,{bay:1.5,frame:0xb5a78f});k.all(k.first+6.9,1.4,1,0xb5a78f)},sides:true}],
- [556,18,{...late,floors:3,high:3.8,wall:0xc3c1ba,trim:0xd6d4cd,bay:3,frac:.62,kind:4,sill:.8,head:2.4,top:.8,board:RED,slab:0x8c8f91,shops:['Atlas Finance','Atlas Finance','Kempis'],on:['Main Road','Pearce Road'], // Grove Exchange
-  more(k){for(let i of [0,1])for(let s of [548.5,553.5,558.5])k.awning(s-1.9,s+1.9,k.first+3.3+i*3.8,.95,1.1,0xeceae4);k.awning(544,563,3.3,.7,1.9,0x6d7a80);k.all(k.top+.9,.12,.5,BLACK)},
-  over:[[[[7341,7348.4],[7383,7331],[7391.4,7361],[7352.5,7378.6]],6,{...late,high:3.6,wall:0xe6e5e0,trim:0xd3d2cc,kind:3,bay:2.6,frac:.9,sill:.9,head:2.6,top:.8,shops:false}]]}],
- [577,20,{...late,floors:2,high:3.9,wall:0xdcdad3,trim:0xc9c7c0,kind:0,top:.7,board:0x24262b,slab:0x24262b,shops:['Fashion Fusion','Fashion Fusion','Fashion Fusion','Sports SA'],
-  more(k){k.slab(564,589,k.first-.35,2.5,.7,0x24262e);k.words('FASHION FUSION',573,k.first+1,1.4,9,0x4b62a8,{out:.8});k.words('SPORTS SA',585,k.first+1,1.2,5,WHITE,{out:.8});for(let n=9,i=0;i<n;i++)k.part(((i+.5)/n-.5)*k.l,.1,k.first-.75,.35,.22,2.2,0xc9c7c0)}}],
- [591.5,16,{...late,floors:2,high:3.9,wall:0x8b8e91,trim:0x4b4e52,kind:1,bay:3,frac:.6,sill:.8,head:2.3,top:.5,board:0x24262b,slab:0x34373b,shops:['To Let'],more(k){k.slab(588,592,.2,8.2,.14,0x26282c)}}],
- [615,40,{...late,floors:3,high:4.3,wall:0x3f444a,trim:0x33373c,kind:3,bay:2,frac:.96,sill:2,head:3.4,top:.8,shops:false,cover:0, // the storage building in red, white and charcoal
-  more(k){k.glass(-1e4,1e4,.5,3.6,0x2b3238,{bay:1.7,frame:0x55595e});k.all(-.3,.8,.12,0x2b2e32);k.all(k.first,2.5,.6,RED);k.all(k.first+2.5,1.3,.45,0xebeae6);k.posts(-1e4,1e4,.8,k.first+3.8,1.6,.5,.3,0x50555b);for(let s of [627,606])if(k.on(s)&&k.l>8){k.words('STOR-AGE',s,k.first+1.5,1.1,6.4,WHITE,{out:.7});k.words('SELF STORAGE',s,k.first+.5,.55,5,WHITE,{out:.7})}for(let s of seq(600,634,4))k.words(['WE','SELL','BOXES'][round((s-600)/4)%3],s,1.6,.6,1.6,WHITE,{out:.2});k.slab(622,637,k.top-3.5,4.3,.35,0xebeae6);k.slab(636.2,639,k.top-4,4.8,.4,RED)},sides:true}],
+ [464,30,{hand:'buchanans',floors:4,wall:0xd0d1d6}],
+ [513,25,{hand:'beares',floors:3,wall:0xd9dad9}],
+ [556,18,{hand:'groveExchange',floors:3,wall:0xb1afaa}],
+ [577,20,{hand:'denims',floors:3,wall:0x9aa2a9}],[591.5,16,{hand:'eloans',floors:2,wall:0x5c5f65}],[615,40,{hand:'storAge',floors:3,wall:0x474a50}],
  [828,30,{...late,floors:4,high:3.8,wall:0x9d9384,trim:0x8a8072,kind:0,top:.2,shops:false,cover:0,more:twenty,sides:true}], // 20 on Main: arches below, a white pergola round the roof
  [867,30,{...late,floors:2,high:3.7,wall:0x43474b,trim:0x34373b,kind:0,top:.5,shops:false,cover:0,more(k){k.glass(856,878,k.first+.9,2,0x5d686f,{bay:1.4,frame:0xc3c6c8});k.slab(856,878,k.first-.2,.35,1.5,0x2b2e32);k.posts(856,878,1.6,k.first+.15,.95,.06,.06,0x2b2e32,13,1.4);k.slab(856,878,k.first+1.05,.06,1.5,0x2b2e32);for(let s of [861,867,873])k.slab(s-1.9,s+1.9,.1,2.6,.05,0x34373b)}}],
  [885,30,{cut:[
@@ -417,12 +417,12 @@ const straight=p=>{p=p.slice();for(let again=true;again&&p.length>4;){again=fals
 // the pavement in front of an outline, every few metres
 const pavement=p=>{let all=[];p.forEach(([x,z],i)=>{let [u,v]=p[(i+1)%p.length],n=Math.ceil(hypot(u-x,v-z)/4);for(let k=0;k<n;k++)all.push([x+(u-x)*k/n,z+(v-z)*k/n])});let far=all.map(q=>abs(along(...q)[1])),near=min(...far);return all.filter((_,i)=>far[i]<near+1.6)}
 // a building that city/claremont-blocks.js draws piece by piece, with its own outline
-const byHand=(b,f)=>{let {draw,plan}=CITY.claremont.blocks[f.hand],q=b.slice(0,6);q.length=6;if(q[5]==='roof')q[5]='yes';q[2]=plan.map(([s,d])=>spot(s,d));if(size2(q[2])*size2(b[2])<0)q[2].reverse();q[0]=f.floors;q[1]=round(size(q[2]));q[3]='';q.wall=q.paint=f.wall;q.draw=draw;return q}
+const byHand=(b,f)=>{let {draw,plan}=CITY.claremont.blocks[f.hand],q=b.slice(0,6);q.length=6;if(q[5]==='roof')q[5]='yes';q[2]=plan.map(([s,d])=>spot(s,d));if(size2(q[2])*size2(b[2])<0)q[2].reverse();q[0]=f.floors;q[1]=round(size(q[2]));q[3]='';q.wall=q.paint=f.wall;q.draw=(...v)=>{gather();try{return draw(...v)}finally{hang()}};return q}
 const size2=p=>p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0)
 function dress(rows,mine){
  let wear=(b,p,f,floors,foot=pavement(p))=>{let q=[...b];q.length=min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;if(q[5]==='roof')q[5]='yes'
   let {more,sides,plan,cut,over,outline,fresh,hand,...front}=f,own=q.front={on:['Main Road'],foot,...front};if(front.roof===undefined)delete own.roof
-  own.porch=more&&((e,m)=>{if(e.joined||e.l<2.4)return;let [s,d]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;let k=kit(e,m);more(k);k.finish()})
+  own.porch=more&&((e,m)=>{if(e.joined||e.l<2.4)return;let [s,d]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;let k=kit(e,m);gather();more(k);k.finish();hang()})
   q.wall=q.paint=f.wall;q.length=max(q.length,6);if(f.roof!==undefined)q.roof=f.roof;if(plan!==undefined)q.plan=plan;return q}
  for(let [s,d] of GONE){let [x,z]=spot(s,d),i=rows.findIndex(b=>inside(x,z,b[2]));if(i>=0)rows.splice(i,1)}
  for(let [s,d,front] of ROWS){
