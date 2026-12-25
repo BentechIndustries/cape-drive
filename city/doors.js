@@ -87,7 +87,8 @@ function geometry({index,data,parts},add){
  let n=from.length,g=new T.BufferGeometry(),extra=add?.v||[]
  NAMES.forEach((name,k)=>{let s=SIZES[k],a=new Float32Array((n+extra.length)*s),src=data[k],at=SIZES.slice(0,k).reduce((a,b)=>a+b,0)
   from.forEach((i,j)=>{for(let e=0;e<s;e++)a[j*s+e]=src[i*s+e]});extra.forEach((v,j)=>{for(let e=0;e<s;e++)a[(n+j)*s+e]=v[at+e]});g.setAttribute(name,new T.BufferAttribute(a,s))})
- if(add)for(let i of add.i)ix.push(n+i);g.setIndex(ix);return g}
+ if(add){g.userData.parts=[['old',0,ix.length],['new',ix.length,add.i.length]];for(let i of add.i)ix.push(n+i)}
+ g.setIndex(ix);return g}
 
 // ---------------------------------------------------------------- new pieces: edges, linings, a little of the inside
 function pieces_(){
@@ -128,37 +129,44 @@ function inside(kind,sides){
  for(let side of [1,-1]){
   let o=sides.includes(side)&&plan(kind,side),runs=o?[[z,o.z0-.02],[o.z1+.02,end]]:[[z,end]]
   for(let [a,b] of runs)if(b-a>.06)k.net(span(a,b,Math.ceil((b-a)/.3)).map(z=>span(low+.17,belt-.03,4).map(y=>[-side*(wall(sideAt(z),y)[0]-.07),y,z])),GREY,PLAIN,()=>[side,0,0])}
- // carpet, the foot of the dash and what stands between the front seats
- k.net([z-.05,end].map(z=>[-1,1].map(s=>[s*(W-.09),low+.18,z])),0x3a3b3e,PLAIN,()=>[0,1,0])
+ // carpet with the wells of the wheels standing up through it, the foot of the dash and what stands between the front seats
+ for(let [a,b,w] of floorOf(d,W,arch,z-.05,end)){
+  k.net([a,b].map(z=>[-1,1].map(s=>[s*(w-.01),low+.18,z])),0x3a3b3e,PLAIN,()=>[0,1,0])
+  if(w<W-.1){let c=d.axles.reduce((p,q)=>Math.abs(q-a)<Math.abs(p-a)?q:p),r=arch+.012,round=span(0,PI,14).map(t=>[d.wheel+r*sin(t),c-r*cos(t)]).filter(([,z])=>z>a-.05&&z<b+.05)
+   for(let s of [-1,1]){k.net(round.map(([y,z])=>[w,W-.09].map(x=>[s*x,y,z])),0x3a3b3e,PLAIN,()=>[0,1,0]);k.net(round.map(([y,z])=>[low+.17,y].map(y=>[s*(w-.005),y,z])),0x3a3b3e,PLAIN,()=>[-s,0,0])}}}
  k.box(0,(low+.2+belt)/2,d.cowl+.2,2*W-.24,belt-low-.24,.22,DARK);k.box(0,low+.3,d.cowl+(d.brow?.55:.95),.17,.24,d.brow?.5:.95,DARK)
  return k}
 
 // ---------------------------------------------------------------- the models, drawn by showFleet like the others
 function model(kind,main,glass,room){
- let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,fleetGlass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
-function cut(kind,sides){
- let key=kind+sides;if(kept.has(key))return kept.get(key)
- let near=fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null
- for(let side of sides){let p=plan(kind,side);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
-  if(!kept.has('door'+kind+side))kept.set('door'+kind+side,model(kind,geometry(doors.at(-2),doorTrim(p)),geometry(doors.at(-1)),12))}
+ let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],near.made.map(o=>o.material),room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
+const doorOf=(kind,side,dented)=>'door'+kind+side+dented
+function cut(kind,sides,dented=false){ // a dented car has finer shapes, to which the new pieces are fitted
+ let key=kind+sides+dented;if(kept.has(key))return kept.get(key)
+ let near=dented?dentedModel(kind,2):fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null,fit=g=>dented?finer(g,part=>part==='new'?.09:9,q.belt):g
+ for(let side of sides){let p=plan(kind,side),name=doorOf(kind,side,dented);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
+  if(!kept.has(name))kept.set(name,model(kind,fit(geometry(doors.at(-2),doorTrim(p))),geometry(doors.at(-1)),12))}
  // the seats and the dash are lighter than behind glass, so that they show in the daylight that falls in
  let {parts,index,data}=shapes[0],C=data[2],lit=new Set(),sill=plan(kind,sides[0]).sill,back=FLEET[kind].cab||9
  for(let [name,start,count] of parts)if(name==='cloth'||name==='dash')for(let i=start;i<start+count;i++)lit.add(index[i])
  for(let i of lit)if(C[i*3]>.0055&&data[0][i*3+1]>sill+.05&&data[0][i*3+2]<back)for(let j=0;j<3;j++)C[i*3+j]*=2.6
- let g=geometry(shapes[0],inside(kind,sides)),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
+ let g=fit(geometry(shapes[0],inside(kind,sides))),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
 const swing=new T.Matrix4(),turn=new T.Matrix4(),back=new T.Matrix4(),base=new T.Matrix4()
+// A sliding door comes out before it goes back. A deep dent would leave it stuck in the side of the car behind it, so on the
+// way out it springs back to what a window still breaks at
+const OUT=.1,BENT=SHATTER+.002,eased=(dents,t)=>dents.map(([x,z,u,w])=>{let k=1-t*(1-Math.min(1,BENT/(hypot(u,w)||1)));return [x,z,u*k,w*k]})
 // how far a door has moved in the space of its car, for whatever goes along with it. k runs from 0 to 1
-function moved(kind,side,k,to){
+function moved(kind,side,k,to,out=OUT){
  let {hinge:[x,z],slide}=plan(kind,side);k=smooth(k)
- if(slide)return to.makeTranslation(-side*.1*smooth(k*4),0,1.05*k) // out first, then back along the side
+ if(slide)return to.makeTranslation(-side*out*smooth(k*4),0,1.05*k) // out first, then back along the side
  return to.makeTranslation(x,0,z).multiply(turn.makeRotationY(-side*1.2*k)).multiply(back.makeTranslation(-x,0,-z))}
 function show(o,put){ // called by showFleet for a car with open doors
- put(cut(o.kind,o.open.map(q=>q.side).sort().join()==='-1,1'?[1,-1]:[o.open[0].side]),o)
+ let dented=!!o.dents;put(cut(o.kind,o.open.map(q=>q.side).sort().join()==='-1,1'?[1,-1]:[o.open[0].side],dented),o)
  for(let q of o.open){
-  base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing))
-  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=o.dents;put(kept.get('door'+o.kind+q.side),q.car)}}
+  let {slide}=plan(o.kind,q.side);base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing,dented?BENT:OUT))
+  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=slide&&dented?eased(o.dents,smooth(smooth(q.k)*4)):o.dents;put(kept.get(doorOf(o.kind,q.side,dented)),q.car)}}
 // Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
 const ahead=[]
-function ready(o,side){ahead.push([o.kind,[side]]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1]])}
+function ready(o,side){let dented=!!o.dents;ahead.push([o.kind,[side],dented]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1],dented])}
 function step(){let next=ahead.shift();if(next)cut(...next)}
 return {show,cut,ready,step,plan,moved}})()
