@@ -109,7 +109,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
-* Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
+* Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
@@ -139,7 +139,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 20 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -155,7 +155,18 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 
-To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+### Inside Victoria Wharf
+
+`city/mall.js` is the inside of the mall. It is a separate scene, built on the first visit. While the player is in it, the city is neither drawn nor moved. Five doors lead in and out. Their places come from `CITY.wharfDoors` when the outside provides them, otherwise from the table at the top of the file. A reload inside the mall resumes inside.
+
+* **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
+* **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
+* **From photos, by eye:** the brick piers, steel roof trusses, glass ridge, arched windows, tiled floors, railings and lamps. No photo or map is used as a picture in the game.
+* **Estimated:** the exact order and width of the shops, the layout of the upper level and its openings, the positions of the escalators, and ceiling heights.
+* **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
+* **Left out:** the lower ground level, toilets and service passages.
+
+To rebuild the Waterfront outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
 
 ## Clifton, Camps Bay and Bakoven
 
@@ -169,6 +180,12 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 
 The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
 
+## The railway
+
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory. There are 184 km of tracks, 29 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+
+`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. The Simon's Town line stops short of the N2 for now.
+
 ## Woodstock, Salt River and Observatory
 
 The map goes on east from the city centre through Walmer Estate, University Estate, Woodstock and Salt River to Observatory and Groote Schuur Hospital. There are 8,027 buildings and 131 km of streets, from the same sources as the City Bowl. Of the buildings, 7,611 have a recorded number of storeys, and the rest are measured or estimated in the same way. Shopfronts follow Main Road, Victoria Road, Albert Road and Lower Main Road. The bridges of the N2 and the M3 are scenery.
@@ -176,6 +193,17 @@ The map goes on east from the city centre through Walmer Estate, University Esta
 Spencer Road in Salt River is modelled by hand in `city/spencer-road.js`, from Street View pictures of 2017, 2022 and 2026 and three aerial pictures. It has number 6 with its driveway and yard, the clinic, number 19, the park, and the paint, poles and fences of the street. Outlines were traced from the aerials, and heights and windows were measured from the street pictures. The backs of buildings that no picture shows are estimated, and so is the street after its last bend towards the station. None of the pictures are in the game. The file changes the squares as they load, through `CITY.local`, so building the `city/woodstock` tables again leaves it in place. It finds the street in the table by name, and `HOMES` lists the outlines that replace buildings from the map.
 
 The far mountains in `D` reach further east for this, from Terrain Tiles. Raise `HW` in both `tools/city.py` and `index.html` before going further.
+
+## Mowbray, Rondebosch and Newlands
+
+The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, Rondebosch and Newlands down to the edge of Claremont, between the mountain and the Black River, with the University of Cape Town and the road up to Rhodes Memorial. There are about 11,500 buildings and 169 km of streets in the area `south` of `tools/city.py`.
+
+* Overture has few of the houses in Newlands. The gaps are filled with footprints from [Google Open Buildings, version 3](https://sites.research.google/gr/open-buildings/) (CC BY 4.0), where Google is at least 65% sure (`UNMAPPED`, `SURE`). Everything else comes from the same sources as the City Bowl.
+* Trees are the ones the canopy map shows, about 100,000 of them. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
+* **Finsbury Avenue** is matched by hand in `city/finsbury.js` to Street View of August 2025 and September 2026 and to an aerial picture: its width and line, walls, hedges, beds, garages and gates, the stop signs and paint, the poles with their wires, and the colours of walls and roofs. What stands behind the walls is estimated.
+* `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights, and the statues at the memorial, are estimates.
+* No pictures from Google or Esri are in the game.
+* The trains still leave the map at Observatory. A few side streets are narrowed or closed where the ramp of a bridge runs beside them, such as Durban Weg in Mowbray.
 
 ## People
 

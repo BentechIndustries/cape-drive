@@ -92,7 +92,7 @@ const swinging=h=>h.brawl.act==='wind'&&h.brawl.t>.1||h.brawl.act==='strike'&&!h
 function grab(){
  if(!free()||grabbing||kick)return
  let [lx,lz]=looking(),h=null,near=2.35
- for(let o of fighting()){let dx=o.x-person.x,dz=o.z-person.z,d=hypot(dx,dz);if(swinging(o)&&d<near&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-gnd(o.x,o.z))<1.1){near=d;h=o}}
+ for(let o of fighting()){let dx=o.x-person.x,dz=o.z-person.z,d=hypot(dx,dz);if(swinging(o)&&d<near&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-(o.up??gnd(o.x,o.z)))<1.1){near=d;h=o}}
  grabbing={t:0,T:h?.62:.5,h}
  if(h){slow=.42;safeUntil=clock+.7;h.brawl.done=true;h.brawl.act='caught';h.brawl.t=0}}
 function hurt(h){
@@ -132,7 +132,7 @@ function live(h,dt){
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}
  if(b.rise){getUp(h,dt);return}
- let away=Math.abs(hero.y-gnd(h.x,h.z)),level=walk&&away<1.1
+ let away=Math.abs(hero.y-(h.up??gnd(h.x,h.z))),level=walk&&away<1.1
  if(b.push){let k=Math.exp(-dt*7),[u,w]=b.push,X=h.x+u*dt,Z=h.z+w*dt;if(!blocked(X,Z)){h.x=X;h.z=Z}b.push=hypot(u,w)<.2?null:[u*k,w*k]}
  if(b.act==='stun'){if(b.t>.46){b.act=b.fights?'square':'flee';b.t=0;b.cool=Math.max(b.cool,chance(.15,.7))}}
  else if(b.act==='caught'){face(h,Math.atan2(dx,dz),dt)}
@@ -166,7 +166,7 @@ function live(h,dt){
    if(!b.done&&b.t>.08){b.done=true;if(d<1.7&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck)hurt(h)}
    if(b.t>.2){b.act='recover';b.t=0}}
   else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45){b.act='square';b.cool=chance(.5,1.5);b.t=0;b.arm=0;let q=fighting().filter(o=>o!==h&&!o.rag&&!o.brawl.rise);turn=q.length?q[Math.floor(Math.random()*q.length)]:h}}}
- if(d<.62&&hero.y-gnd(h.x,h.z)<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
+ if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  pose(h);stance(h,dt)}
 
 // Hands and shoulders on top of the walking pose. Joints: 1 neck, 2 head, 9-11 left arm, 12-14 right arm

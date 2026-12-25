@@ -100,11 +100,11 @@ function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xcdb98f,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
- for(let k=0;k<13;k++){let layer=sq.data.ground[k],c=C3(k===8&&sq.area==='signal'?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&sq.area==='signal'?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
  let o=flatMesh(pos,0,flatMat);attribute(o.geometry,'color',new Uint8Array(col),4,true);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 function* blocksOf(q){
@@ -134,7 +134,7 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
  return [t,box_]}
 function* realGround(sq){
  let [town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
- for(let k=0;k<13;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
   for(let i=0;i<layer[1].length;i+=900){for(let q of drape(unpack(layer,i,Math.min(i+900,layer[1].length)),15,true))flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
  sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
@@ -330,7 +330,7 @@ CITY.solidSources=(x,z)=>{
  return out}
 
 // ---------------------------------------------------------------- maps and names
-const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850],['Walmer Estate',5100,2100],['Woodstock',5700,1550],['University Estate',5700,2350],['Salt River',6850,1550],['Observatory',7750,2350],['Queens Beach',-520,640],['Fresnaye',250,900],['Bantry Bay',-650,1350],['Clifton',-620,2250],['Glen Beach',-560,3400],['Camps Bay',-250,3900],['Bakoven',-950,5000]]
+const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850],['Walmer Estate',5100,2100],['Woodstock',5700,1550],['University Estate',5700,2350],['Salt River',6850,1550],['Observatory',7750,2350],['Mowbray',8150,3500],['Little Mowbray',8800,3650],['Rosebank',8150,4250],['Rondebosch',8150,5150],['University of Cape Town',7000,4620],['Newlands',6800,6450],['Claremont',7750,7250],['Queens Beach',-520,640],['Fresnaye',250,900],['Bantry Bay',-650,1350],['Clifton',-620,2250],['Glen Beach',-560,3400],['Camps Bay',-250,3900],['Bakoven',-950,5000]]
 CITY.district=(x,z)=>CITY.has(x,z)?SUBURBS.reduce((a,b)=>hypot(b[1]-x,b[2]-z)<hypot(a[1]-x,a[2]-z)?b:a)[0]:null
 CITY.houses=()=>[...squares.values()].filter(s=>s.data).map(s=>{if(!s.paths){s.paths=new Path2D();for(let b of s.data.B){let p=area2(b[2])<0?[...b[2]].reverse():b[2];p.forEach((q,i)=>i?s.paths.lineTo(...q):s.paths.moveTo(...q));s.paths.closePath()}}return s.paths})
 const streetList=[...CITY.allStreets(),...CITY.land.decks.map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
