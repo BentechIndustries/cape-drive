@@ -1,0 +1,115 @@
+'use strict'
+// Garden walls along ordinary streets. The map tables only say where a stretch of 2.4 m stands and to which house it
+// belongs. Here the stretches become boundaries: neighbours meet, walls turn the corner of a block, a wall that stops
+// goes back to the house, and an opening is closed by a gate. Streets built plot by plot use city/plots.js alone.
+//
+// CITY.joinWalls takes stretches [x, z, heading, side, house, leafy] and gives runs {a, b, k, leafy, gate, posts}: from
+// point a to point b, posts: 1 at a, 2 at b. It is asked for one square of the map at a time, with the stretches of the
+// neighbouring squares near its edge, and keeps the runs whose middle is "mine". The two sides of an edge agree. It also
+// gives all the gates it found, those just over the edge as well.
+{
+const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=7.2
+const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
+const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
+// a wall may not stand in a road, in a house or on another level
+const free=(a,b)=>samples(a,b,(x,z)=>roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4))<0
+function* join(list,mine=()=>true){
+ let runs=[],ends=new Map(),cell=(x,z)=>Math.floor(x/OPENING)+','+Math.floor(z/OPENING)
+ for(let [x,z,r,side,k,leafy] of list){
+  let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:!!leafy,out,posts:0} // out: away from the road
+  w.a=add([x,z],d,-HALF_);w.b=add([x,z],d,HALF_);w.ends=[{w,at:'a',d:[-d[0],-d[1]]},{w,at:'b',d}];runs.push(w)
+  for(let e of w.ends){let p=w[e.at],c=cell(...p);if(!ends.has(c))ends.set(c,[]);ends.get(c).push(e)}}
+ yield
+ // what each end would like to meet: the next stretch along the street, or the one round the corner
+ let count=0
+ for(let w of runs){if(++count%250===0)yield
+  for(let e of w.ends){let p=w[e.at],best=1e9
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let f of ends.get(cell(p[0]+i*OPENING,p[1]+j*OPENING))||[]){
+   if(f.w===w)continue
+   let q=f.w[f.at],v=[q[0]-p[0],q[1]-p[1]],g=Math.hypot(...v),same=dot(w.out,f.w.out),turn=dot(e.d,f.d)
+   if(same>.4&&turn<-.4){ // straight on, or round a bend
+    if(g>OPENING||g>.3&&(dot(v,e.d)<-1.3||Math.abs(v[0]*e.d[1]-v[1]*e.d[0])>1+g*.45))continue
+    if(g<best){best=g;e.to=f;e.meet=null}
+   }else if(Math.abs(same)<.8){ // the corner of a block: both walls carried on until they cross
+    let D=e.d[0]*f.d[1]-e.d[1]*f.d[0];if(Math.abs(D)<.5)continue
+    let s=(v[0]*f.d[1]-v[1]*f.d[0])/D,t=(v[0]*e.d[1]-v[1]*e.d[0])/D
+    if(s<-1.4||t<-1.4||s>CORNER||t>CORNER)continue
+    // only where the garden lies inside the corner
+    if(dot(w.out,f.d)>-.3||dot(f.w.out,e.d)>-.3)continue
+    let size=Math.max(0,s)+Math.max(0,t)+1;if(size<best){best=size;e.to=f;e.meet=add(p,e.d,s)}}}}}
+ yield
+ let more=[],piece=(a,b,w,posts=0,gate=false)=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate,out:w.out})}
+ count=0
+ for(let w of runs){if(++count%120===0)yield
+  for(let e of w.ends){
+  if(e.done)continue
+  let f=e.to,p=w[e.at],bit=e.at==='a'?1:2
+  if(f&&f.to===e&&!f.done){
+   let q=f.w[f.at],other=f.at==='a'?1:2
+   if(e.meet){let m=e.meet
+    if(free(add(p,e.d,Math.min(.3,gap(p,m))),m)&&free(add(q,f.d,Math.min(.3,gap(q,m))),m)){
+     // a wall that overshoots the corner is cut back to it
+     if(dot([m[0]-p[0],m[1]-p[1]],e.d)<0)w[e.at]=m;else piece(p,m,w)
+     if(dot([m[0]-q[0],m[1]-q[1]],f.d)<0)f.w[f.at]=m;else piece(q,m,f.w)
+     more.push({a:m,b:m,k:w.k,leafy:w.leafy,posts:1});e.done=f.done=true;e.joined=f.joined=true;continue}
+   }else{let g=gap(p,q)
+    if(g<1.7){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];w[e.at]=f.w[f.at]=m;if(w.k!==f.w.k)w.posts|=bit;e.done=f.done=e.joined=f.joined=true;continue}
+    if(free(p,q)){ // an opening: the entrance, as wide as a car needs, with the wall made up on both sides of it
+     let w1=w,w2=f.w;if(p[0]>q[0]||p[0]===q[0]&&p[1]>q[1]){[p,q]=[q,p];[w1,w2]=[w2,w1]} // from either side the same
+     let wide=g<4.4?g:3.4,d=[(q[0]-p[0])/g,(q[1]-p[1])/g],s=hash(Math.round(p[0]+q[0]),Math.round(p[1]+q[1])),from=(g-wide)*(.3+.4*s),A=add(p,d,from),B=add(A,d,wide)
+     piece(p,A,w1);piece(A,B,w1,3,true);piece(B,q,w2);e.done=f.done=e.joined=f.joined=true;continue}}}
+  e.done=true
+  // nothing to meet: carry on to the house if it is just ahead, or else go back along the side of the plot
+  let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
+  if(hit>=0){let q=add(p,e.d,2.2*hit+.15);piece(p,q,w);e.joined=true;continue}
+  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)),l=t<0?BACK:.3+t*(FAR-.3)
+  if(t>=0){let q=add(p,w.out,l);l=Math.max(0,houseAt(...q)?l+.05:l-.7)}
+  w.posts|=bit;if(l>.8){piece(p,add(p,w.out,l),w);more.at(-1).back=true}}}
+ yield
+ // one long run instead of many short ones, as far as they lie in a line
+ let whole=[...runs,...more].filter(w=>w.posts||gap(w.a,w.b)>.05),gates=whole.filter(w=>w.gate)
+ let all=whole.filter(w=>mine((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2)),starts=new Map(),name=p=>Math.round(p[0]*20)+','+Math.round(p[1]*20)
+ for(let w of all)if(!w.gate&&gap(w.a,w.b)>.05)for(let q of [w.a,w.b]){let n=name(q);if(!starts.has(n))starts.set(n,[]);starts.get(n).push(w)}
+ for(let w of all){if(w.gone||w.gate||gap(w.a,w.b)<.05)continue
+  for(let e of ['a','b'])for(;;){let p=w[e],l=starts.get(name(p));if(!l||l.length!==2||w.posts&(e==='a'?1:2))break
+   let o=l[0]===w?l[1]:l[0];if(o===w||o.gone||o.k!==w.k||o.leafy!==w.leafy)break
+   let near=gap(o.a,p)<.08?'a':'b',end=near==='a'?'b':'a',L=gap(w.a,w.b),M=gap(o.a,o.b);if(o.posts&(near==='a'?1:2)||L+M>RUN+.1)break
+   let from=w[e==='a'?'b':'a'],q=o[end];if(gap(from,q)<L+M-.004)break
+   o.gone=true;w[e]=q;if(o.posts&(end==='a'?1:2))w.posts|=e==='a'?1:2
+   let m=starts.get(name(q));if(m)m[m.indexOf(o)]=w}}
+ return {runs:all.filter(w=>!w.gone),gates}}
+CITY.joinWalls=join
+// is a place on the way through a gate, on the pavement in front of it or on the drive behind it? Nothing grows there
+CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16)
+ for(let w of runs)if(w.gate){let n=name((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!cells.has(n))cells.set(n,[]);cells.get(n).push(w)}
+ // for a shrub: does it stand in a wall?
+ let lines=new Map(),key=(x,z)=>Math.floor(x/9)+','+Math.floor(z/9)
+ for(let w of walls){let n=key((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!lines.has(n))lines.set(n,[]);lines.get(n).push(w)}
+ let inWall=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b} of lines.get(key(x+i*9,z+j*9))||[]){
+  let p=b[0]-a[0],q=b[1]-a[1],l=p*p+q*q,t=l?clamp(((x-a[0])*p+(z-a[1])*q)/l,0,1):0;if(Math.hypot(x-a[0]-t*p,z-a[1]-t*q)<r)return true}return false}
+ return (x,z,r=.5)=>{if(walls.length&&inWall(x,z,r))return true
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b,out} of cells.get(name(x+i*16,z+j*16))||[]){
+  let L=gap(a,b),v=[x-(a[0]+b[0])/2,z-(a[1]+b[1])/2],s=v[0]*out[0]+v[1]*out[1]
+  if(Math.abs(v[0]*(b[0]-a[0])+v[1]*(b[1]-a[1]))/L<L/2+r&&s>-7&&s<8)return true}return false}}
+
+// what a plot is walled in with, by its house: [kind, options]. A hedge on its own is rare here, so there is none
+const LEAFY=[['wall',{h:1.9}],['wall',{h:2.1}],['bars',{h:1.9,foot:.9,piers:3.6}],['bars',{h:1.8,foot:.35,piers:3.6}],['panel',{h:1.8}]]
+const TOWN=[['wall',{h:1.15}],['wall',{h:1.75}],['bars',{h:1.6,foot:.75,piers:3.6}],['bars',{h:1.7,foot:.4,piers:3.6}],['panel',{h:1.7}]]
+const GATES=[{type:17,col:0x26302f},{type:6,col:0x6d5a48},{type:17,col:0x3b4346},{type:21,col:0x5a4a3c},{type:6,col:0x9a9f9f}]
+const DRIVES=[0x9a948a,0x8d6f60,0x77736c,0xa79d8e]
+// the drive through a gate, from the edge of the road to the house or a car's length into the garden
+function drive(a,b,out,col){
+ let L=gap(a,b),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=Math.atan2(b[0]-a[0],b[1]-a[1]),wide=L>2.6?L-.5:1
+ for(let s=-6;s<6.5;s+=1){let [x,z]=add(m,out,s+.5);if(s<0?roadAt(x,z)[0]<.35:houseAt(x,z)){if(s>=0)break;continue}
+  if(s<0&&samples(m,[x,z],(x,z)=>roadAt(x,z)[0]<.35)>=0)continue
+  paintLine(x,z,r,wide,1.02,col,.016)}}
+let kit=null
+CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
+ kit??=CITY.kit([0,0],[1,0])
+ let m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!fitsUnder(...m,2.2,Math.min(1.2,gap(a,b)/2)))return
+ let [kind,look]=(leafy?LEAFY:TOWN)[Math.min(4,Math.floor(k*5))],col=COTTAGE[Math.floor(k*97)%COTTAGE.length]
+ if(gap(a,b)>.05){
+  if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
+  else kit.stretch(a,b,kind,kind==='bars'?{...look,wall:col,col:0x26302f}:{...look,col,cap:0xe9e3d6})}
+ for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,col,.4)}
+}
