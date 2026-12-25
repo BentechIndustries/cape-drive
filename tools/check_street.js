@@ -38,10 +38,10 @@ function watch(){
  Error.stackTraceLimit=14
  const helpers=/^(quad|panel|block|slab|strip|side|face|box|box_|shape|pole|beam|part|run|posts|columns|all|shape_|lined|turned|column|ledge|awning|words|glass|windows|lettering|raise|capture|work|piece|each|at3|bar|fn|roofSlope|shopSign)$/
  const where=()=>{const l=new Error().stack.split('\n').slice(3).map(l=>[/at (?:[\w.]+\.)?([\w$]+) \(/.exec(l)?.[1]||'',/([\w.-]+:\d+):\d+\)?$/.exec(l)?.[1]||'']).filter(q=>q[1]&&!q[1].startsWith('check_')),own=l.find(q=>!helpers.test(q[0])&&!q[1].startsWith('index.html'))||l.find(q=>!helpers.test(q[0]))||l[0]||['','?'];return [...new Set([own.join(' ').trim(),l[0]?.join(' ').trim()])].filter(Boolean).join(', by ')}
- const W=window.streetWatch={on:false,quads:[],signs:[],seen:new Map,names:new Map}
+ const W=window.streetWatch={on:false,quads:[],signs:[],names:new Map}
  const real=quad;window.quad=function(s,q,n,col,uv,win,kind){if(W.on&&s!==unseen)W.quads.push({q:q.map(v=>[...v]),n:[...n],kind:s.kind==='rail'?'rail':'part',type:kind[0],from:W.name||where()});return real(s,q,n,col,uv,win,kind)}
  // poles, beams and boxes that are drawn many times: gather() reads them back from the lists of the game, this only notes the code
- for(const k of ['shape','beam']){const form=window[k];window[k]=function(...a){const r=form.apply(this,a);if(W.on)for(const [g,l] of batches)if(l.length>(W.seen.get(g)||0)){W.seen.set(g,l.length);(W.names.get(g)||W.names.set(g,[]).get(g))[l.length-1]=where()}return r}}
+ for(const [k,n] of [['shape',0],['beam',8]]){const form=window[k];window[k]=function(...a){const r=form.apply(this,a),g=a[n]||tube;if(W.on)(W.names.get(g)||W.names.set(g,[]).get(g))[batches.get(g).length-1]=where();return r}}
  const sign=shopSign;window.shopSign=function(x,y,z,w,h,nx,nz,k){const r=sign(x,y,z,w,h,nx,nz,k)
   if(W.on){const u=signQuads.u.slice(-12).filter((_,i)=>i%2===0),Y=signQuads.p.slice(-18).filter((_,i)=>i%3===1);W.signs.push({x,y,z,w,h:Math.max(...Y)-Math.min(...Y),nx,nz,k,shown:(Math.max(...u)-Math.min(...u))*2048,from:where()})} // the letters come last
   return r}}
@@ -69,9 +69,9 @@ function prepare(){
   const pieces=[],signs=[]
   // pieces: what shares corners belongs together
   const box=[[[0,1,0],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]]],V=new T.Vector3
-  // the ground lifts every corner of these when they are drawn, so their height is above it
+  // the ground lifts every corner of these when they are drawn, so their height is above it. The limbs of trees come without a name
   const shapes=()=>{for(const [g,list] of batches){if(foliageSet.has(g)||g===palmBlade)continue;if(!g.boundingBox)g.computeBoundingBox();const {min:lo,max:hi}=g.boundingBox,k=g===cube||g===airCube?1:.85
-   list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a shape';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z),V.z]})})}})}W.seen.clear();W.names.clear()}
+   list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a tree';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z),V.z]})})}})}W.names.clear()}
   const gather=label=>{shapes()
    const up=[],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},spot=new Map,list=W.quads
    list.forEach((e,i)=>{up.push(i);for(const p of e.q){const k=Math.round(p[0]*200)+','+Math.round(p[1]*200)+','+Math.round(p[2]*200),j=spot.get(k);if(j===undefined)spot.set(k,i);else up[top(i)]=top(j)}})
@@ -125,7 +125,7 @@ function prepare(){
     for(let t=0;t<k;t++){const x=a[0]+(b[0]-a[0])*t/k,z=a[2]+(b[2]-a[2])*t/k,y=a[1]+(b[1]-a[1])*t/k,[d,s]=roadAt(x,z);if(d>-KERB)continue
      const g=gnd(x,z),upright=abs(e.n[1])<.5,lo=(upright?e.y0:y)-g,hi=(upright?e.y1:y)-g;if(hi<.3||lo>4.4||deckAt(x,z))continue
      const h=max(0,lo);if(!worst||h<worst.h-.3||h<worst.h+.3&&d<worst.d)worst={x,y:g+h,z,h,d,road:s?.n||''}}}}
-   if(worst)tell(worst.h<2.2?'stands in the road':'hangs over the road',o,worst.x,worst.y,worst.z,`${r2(-worst.d)} m inside the kerb${worst.h<2.2?'':`, ${r2(worst.h)} m up`}${worst.road?' of '+worst.road:''}`)}
+   if(worst&&(worst.h<2.2||o.from!=='a tree'))tell(worst.h<2.2?'stands in the road':'hangs over the road',o,worst.x,worst.y,worst.z,`${r2(-worst.d)} m inside the kerb${worst.h<2.2?'':`, ${r2(worst.h)} m up`}${worst.road?' of '+worst.road:''}`)}
 
   // ---- posts and columns that stop short of what is above them
   const posts=pieces.filter(o=>o.kind!=='mesh'&&o.x1-o.x0<1.5&&o.z1-o.z0<1.5&&o.y1-o.y0>1.9)
@@ -161,10 +161,12 @@ function prepare(){
    let wide=s.w*.92
    if(s.sheet){wide=min(1,s.ink/s.shown)*s.w;if(s.shown<s.ink+6)tell('cut off',s,...spot,`"${s.text}" needs ${Math.round((s.ink+12)/s.shown*100)}% of its board's width`)}
    else if(s.over>.004)tell('cut off',s,...spot,`"${s.text}" runs over the edge of its board`)
-   s.half=wide/2;let hidden=0,by=null,all=0;for(let i=-4;i<=4;i++)for(const j of [-.3,0,.3]){all++;const h=cast(s.x+s.tx*wide*i/9+s.nx*.004,s.y+s.h*j,s.z+s.tz*wide*i/9+s.nz*.004,s.nx,s.nz,1.6);if(h){hidden++;by=h[1].o}}
-   if(hidden/all>.2)tell('covered',s,...spot,`${Math.round(hidden/all*100)}% of "${s.text}" is behind something (${by.from})`)
+   s.half=wide/2;let hidden=0,by=null,all=0;for(let i=-4;i<=4;i++)for(const j of s.sheet?[-.3,0,.3]:[-.2,0,.2]){all++;const h=cast(s.x+s.tx*wide*i/9+s.nx*.004,s.y+s.h*j,s.z+s.tz*wide*i/9+s.nz*.004,s.nx,s.nz,1.6);if(h){hidden++;by=h[1].o}}
+   s.hidden=hidden/all;s.by=by
    const back=k=>[-.3,.3].some(j=>cast(s.x+s.tx*k+s.nx*.01,s.y+s.h*j,s.z+s.tz*k+s.nz*.01,-s.nx,-s.nz,1.5));const ends=[-1,1].filter(k=>!back(k*wide*.48)&&!back(k*wide*.36));if(ends.length)tell('hangs in the air',s,...spot,`"${s.text}", ${r2(s.w)} m wide, has no wall behind ${ends.length>1?'it':'one end'}`)}
-  signs.forEach((a,i)=>{if(a.half)for(const b of signs.slice(i+1)){if(!b.half||a.nx*b.nx+a.nz*b.nz<.95||abs(a.y-b.y)>5||hyp(a.x-b.x,a.z-b.z)>14)continue
+  // a sign that nobody can see at all does no harm where a newer one hangs in front of it
+  for(const s of signs)if(s.hidden>.2&&!(s.hidden>.99&&signs.some(o=>o.hidden<.2&&o.nx*s.nx+o.nz*s.nz>.9&&hyp(o.x-s.x,o.z-s.z)<9)))tell('covered',s,s.x,s.y,s.z,`${Math.round(s.hidden*100)}% of "${s.text}" is behind something (${s.by.from})`)
+  signs.forEach((a,i)=>{if(a.half&&a.hidden<.99)for(const b of signs.slice(i+1)){if(!b.half||b.hidden>.99||a.nx*b.nx+a.nz*b.nz<.95||abs(a.y-b.y)>5||hyp(a.x-b.x,a.z-b.z)>14)continue
    const off=abs((b.x-a.x)*a.nx+(b.z-a.z)*a.nz),side=abs((b.x-a.x)*a.tx+(b.z-a.z)*a.tz);if(off<.6&&a.half+b.half-side>.12&&(a.h+b.h)*.42-abs(a.y-b.y)>.08)tell('on top of another',a,a.x,a.y,a.z,`"${a.text}" and "${b.text}"`)}})
 
   // ---- trees and street furniture that the tables put in the road
