@@ -458,7 +458,7 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
   let X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z)
   flat.forEach((list,k)=>{let next=[],hit=false
    for(let t of list){
-    if(Math.max(...t.map(q=>q[0]))<=x0||Math.min(...t.map(q=>q[0]))>=x1||Math.max(...t.map(q=>q[1]))<=z0||Math.min(...t.map(q=>q[1]))>=z1){next.push(t);continue}
+    let [[a,b],[c,d],[e,f]]=t;if(a<=x0&&c<=x0&&e<=x0||a>=x1&&c>=x1&&e>=x1||b<=z0&&d<=z0&&f<=z0||b>=z1&&d>=z1&&f>=z1){next.push(t);continue}
     let rest=t,parts=[];for(let i=0;i<p.length&&rest.length>2;i++){let a=p[i],b=p[(i+1)%p.length],o=cut(rest,a,b,-1);if(o.length>2&&Math.abs(size(o))>1e-4)parts.push(o);rest=cut(rest,a,b,1)}
     if(rest.length<3||Math.abs(size(rest))<1e-4){next.push(t);continue}
     hit=true;for(let o of parts)for(let i=2;i<o.length;i++)next.push([o[0],o[i-1],o[i]])}

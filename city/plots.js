@@ -9,7 +9,8 @@
 //  'flat' | 'lean', col: roof colour, wall: wall colour}. Wings may overlap: that is how L and T shapes and valleys are made.
 //  Also: y lifts a wing off the ground (dormers, rooms over a drive), run:'d'|'o' the way the ridge goes, pitch, tile: roof
 //  pattern, win:[bay, share, sill, head] or 0, dark: window frames, doors:[[side, place, width, height, colour]] with side
-//  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
+//  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, post:1 for a roof on posts,
+//  and base: colour of the rough stone it stands on.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
 //  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots).
@@ -39,7 +40,7 @@ function wing(w,all,base,foot){
  let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
  for(let [name,ends,n] of SIDES){
   let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name),front=w.y?[]:(w.front||[]).filter(k=>k[0]===name)
-  let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
+  let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?w.base?C3(w.base):paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:under&&w.base?18:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
   for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||front.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
