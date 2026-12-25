@@ -349,7 +349,7 @@ const lead=(o,z)=>{let i=o.path.indexOf(z.on);if(i<0)return 1e3;let d=o.s-z.a;wh
 const follows=(h,o)=>{let i=h.path.indexOf(o.on);return i>0||i===0&&h.s<o.s}
 const around9=new Set() // the cars on shared stretches just ahead of the car being moved
 // The shared stretches a car holds. It takes all that follow close on each other in one go, but no more than some 30 m of them, or waits in front of the
-// first, so that nobody stops inside one to wait for the next. Returns how far it may go.
+// first, so that nobody stops inside one to wait for the next. A bus takes a whole turn at once. Returns how far it may go.
 function holdZones(o,room,behind){
  around9.clear()
  let list=[],off=0,brake=o.speed*o.speed/6+5,far=o.s+brake+45,path=o.path
@@ -365,7 +365,7 @@ function holdZones(o,room,behind){
   let q=list[i];if(has(q))continue
   if(q.a<=o.s+.3){take(q);continue}
   if(q.a>o.s+brake)break
-  let end=q.b,j=i+1;while(j<list.length&&(q.r.from&&list[j].r===q.r?list[j].a<end+25:list[j].a<end+8&&list[j].a<q.a+30))end=Math.max(end,list[j++].b)
+  let end=q.b,j=i+1;while(j<list.length&&(q.r.from&&list[j].r===q.r?list[j].a<end+25:list[j].a<end+8&&(list[j].a<q.a+30||o.kind==='bus'&&list[j].r.from&&list[j].r===list[j-1].r)))end=Math.max(end,list[j++].b)
   let group=list.slice(i,j).filter(q=>!has(q)),wait=o.wait,first=o.on.from&&o.s<14||o.holds.length||behind?.holds?.length // whoever is in the way of others leaves first
   // A car that is turning off, or has just done so, comes before those behind it, and otherwise the longest wait wins.
   // If two have waited for each other for half a minute, one goes ahead; it still stops short of touching the other.
@@ -396,7 +396,8 @@ function driveCity(dt,x,z){
   if(job.next().done)job=null}
  if(fresh){fresh=false;balance(x,z,true)}
  else if((balanced+=dt)>.2){balanced=0;findJams();balance(x,z)}
- let stuck=vehicles.find(o=>o.wait>20&&!o.seen&&hypot(o.x-x,o.z-z)>60);if(stuck)remove(stuck)
+ // With the player on a bus that is stuck, those it is stuck with go too, sooner if they are out of view.
+ let held=onfoot.carrier?.wait||0,stuck=vehicles.find(o=>o.wait>20&&o!==onfoot.carrier&&(!o.seen||held>28)&&hypot(o.x-x,o.z-z)>(held>15?6:60));if(stuck)remove(stuck)
  let gone=[]
  for(let o of [...vehicles]){
  let route=o.on,cars=route.cars,at=cars.indexOf(o),L=FLEET[o.kind].half[1],q=locate9(route,o.s),gap=1e3,room=1e3,slow=Math.min(q.v,route.speed)*o.pace
@@ -412,9 +413,11 @@ function driveCity(dt,x,z){
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
  let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
  // with the player on it, it stops short of the edge of the map and of where cars leave it
- if(ridden){
-  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)gap=Math.min(gap,Math.max(0,d+o.path[i].total-35))
-  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){gap=Math.min(gap,Math.max(0,d-5));break}}}
+ let end=1e3;if(ridden){
+  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)end=Math.min(end,Math.max(0,d+o.path[i].total-35))
+  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){end=Math.min(end,Math.max(0,d-5));break}}
+  gap=Math.min(gap,end)}
+ o.edge=end<3
  // nor does it brake for someone who is coming down on it from above
  let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
