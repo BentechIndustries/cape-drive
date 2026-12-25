@@ -168,6 +168,7 @@ const OPEN=[[675,693,1],[850,872,-1]] // no garden walls here: s from, s to, sid
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||i<15||i>16||j<9||j>11||data.mainRoad||!P.length)return
  data.mainRoad=true;dress(data.B)
+ for(let q of data.signs||[])if(hypot(q[0]-7885.8,q[1]-4844.4)<.5){q[0]+=1.9;q[1]-=1.6} // it stood in the pole of the traffic light
  for(let [x,z,r,fn] of PIECES)if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,r,fn])
  let fenced=(s,d,by)=>FENCES.some(f=>s>f[0]-1&&s<f[1]+1&&d*f[2]>0&&Math.abs(d)<Math.abs(f[2])+by)
  // the walls and trees of the map give way

@@ -4,13 +4,20 @@
 // Street View of September and October 2026. Heights are estimates. None of the pictures are in the game.
 // Loaded after city/landmarks.js, whose tools it uses, and applied when the squares arrive.
 {
-const {grid,at3,ahead,aside,up,face,glazed,box_,turned,hip,opening,strip,ledge,look,mass,gable,rose,bar,stones,hood,tracery,cross,level}=CITY.mason
+const {grid,at3,ahead,aside,up,face,glazed,box_,turned,opening,strip,ledge,look,mass,rose,bar,stones,hood,tracery,cross,level}=CITY.mason
 const {sin,cos,PI,hypot}=Math
 const STONE=0x8a6a49,TONES=[0x9c6c3f,0x74543a,0xb48b58,0x684a37,0xa67c4e,0x8f7553],DRESSED=0xb7a482,SLATE=0x65645f,LEAD=0x3b3a38
 const wall=g=>({x:g.at(0,0)[0],z:g.at(0,0)[1],nx:g.uz,nz:-g.ux}) // the wall that the grid g stands on
 const lancet=(g,a,y,w,h,{b=0,stone=DRESSED,nx=1,ny=4,rim=.18,head=true}={})=>{let [x,z]=g.at(a,b);opening(x,z,y,w,h,g.uz,-g.ux,stone,{round:'point',nxw:nx,nyw:ny,bar:LEAD,rim});if(head)hood(x,z,y,w,h,g.uz,-g.ux,stone,true,.16)}
+const DOWN=[0,-1,0],EAVES=0x54402f
+// the boards under an eave, so that no sky shows between it and the wall: over [a0,a1] and [b0,b1], seen from below
+const soffit=(f,a0,a1,b0,b1,y,colour=EAVES)=>face('trim',[at3(f,a0,b0,y),at3(f,a1,b0,y),at3(f,a1,b1,y),at3(f,a0,b1,y)],DOWN,colour)
+const hip=(f,a0,a1,b0,b1,y,...more)=>{CITY.mason.hip(f,a0,a1,b0,b1,y,...more);soffit(f,a0,a1,b0,b1,y)}
+// a gable whose coping also has an underside and lower ends
+const gable=(g,w,y0,y1,rise,t,colour,type,cope)=>{CITY.mason.gable(g,w,y0,y1,rise,t,colour,type,cope);let h=w/2,k=h+.25,b0=-.22,b1=t+.2
+ for(let s of [-1,1]){let P=(x,b,y)=>at3(g,s*x,b,y);face('trim',[P(k,b0,y1-.35),P(k,b1,y1-.35),P(0,b1,y1+rise-.15),P(0,b0,y1+rise-.15)],[-g.ux*s*rise,-h,-g.uz*s*rise],cope);face('trim',[P(k,b0,y1-.35),P(k,b1,y1-.35),P(k,b1,y1+.1),P(k,b0,y1+.1)],aside(g,s),cope)}}
 // a sloping roof over [a0,a1] and [b0,b1]: its height at a0 and at a1, with the wall ends below it
-const lean=(f,a0,a1,b0,b1,y0,y1,colour,type=11)=>face('shell',[at3(f,a0,b0,y0),at3(f,a0,b1,y0),at3(f,a1,b1,y1),at3(f,a1,b0,y1)],up,colour,type)
+const lean=(f,a0,a1,b0,b1,y0,y1,colour,type=11)=>{face('shell',[at3(f,a0,b0,y0),at3(f,a0,b1,y0),at3(f,a1,b1,y1),at3(f,a1,b0,y1)],up,colour,type);soffit(f,a0,a0+Math.sign(a1-a0)*.6,b0,b1,y0)}
 const cheek=(f,a0,a1,b,y0,y1,base,out,colour,type=20)=>face('shell',[at3(f,a0,b,base),at3(f,a1,b,base),at3(f,a1,b,y1),at3(f,a0,b,y0)],ahead(f,out),colour,type)
 // a buttress in two steps against the wall that g stands on
 const buttress=(g,a,h,w=.75,d=1)=>{furniture.push([...g.at(a,-.1),...g.at(a,-d),w/2,false]);box_('trim',g,a,-d/2,-1,w,h*.55+1,d,STONE,20);face('trim',[at3(g,a-w/2,-d,h*.55),at3(g,a+w/2,-d,h*.55),at3(g,a+w/2,-d*.5,h*.72),at3(g,a-w/2,-d*.5,h*.72)],[g.uz,1,-g.ux],DRESSED);box_('trim',g,a,-d/4,h*.5,w,h*.35,d/2,STONE,20);face('trim',[at3(g,a-w/2,-d/2,h*.85),at3(g,a+w/2,-d/2,h*.85),at3(g,a+w/2,0,h),at3(g,a-w/2,0,h)],[g.uz,1,-g.ux],DRESSED)
@@ -19,9 +26,10 @@ const buttress=(g,a,h,w=.75,d=1)=>{furniture.push([...g.at(a,-.1),...g.at(a,-d),
 // two slopes over [a0,a1] and [b0,b1] with the ridge along b, and a wall under it at the ends named in `ends` (-1 for b0, 1 for b1), o behind the edge
 function ridge(f,a0,a1,b0,b1,y,rise,colour,{ends=[],type=11,wall:c=STONE,o=.25,over=.3}={}){
  let m=(a0+a1)/2,drop=over*rise/(m-a0)
- for(let s of [-1,1]){let e=s<0?a0-over:a1+over;face('shell',[at3(f,e,b0,y-drop),at3(f,e,b1,y-drop),at3(f,m,b1,y+rise),at3(f,m,b0,y+rise)],[f.ux*s*rise,m-a0,f.uz*s*rise],colour,type)}
+ for(let s of [-1,1]){let e=s<0?a0-over:a1+over;face('shell',[at3(f,e,b0,y-drop),at3(f,e,b1,y-drop),at3(f,m,b1,y+rise),at3(f,m,b0,y+rise)],[f.ux*s*rise,m-a0,f.uz*s*rise],colour,type);soffit(f,e,s<0?a0+.1:a1-.1,b0,b1,y-drop)}
  for(let e of ends){let b=e<0?b0+o:b1-o;face('shell',[at3(f,a0,b,y),at3(f,a1,b,y),at3(f,m,b,y+rise)],ahead(f,e),c,20)
-  for(let s of [-1,1]){let k=s<0?a0-over:a1+over,B=e<0?b0:b1;face('trim',[at3(f,k,B,y-drop-.16),at3(f,m,B,y+rise-.16),at3(f,m,B,y+rise),at3(f,k,B,y-drop)],ahead(f,e),0x6e4a38)}}}
+  for(let s of [-1,1]){let k=s<0?a0-over:a1+over,B=e<0?b0:b1;face('trim',[at3(f,k,B,y-drop-.16),at3(f,m,B,y+rise-.16),at3(f,m,B,y+rise),at3(f,k,B,y-drop)],ahead(f,e),0x6e4a38)
+   face('trim',[at3(f,k,B,y-drop-.02),at3(f,m,B,y+rise-.02),at3(f,m,b-e*.1,y+rise-.02),at3(f,k,b-e*.1,y-drop-.02)],[-f.ux*s*rise,a0-m,-f.uz*s*rise],EAVES)}}}
 
 // ================================================================ St Paul's: brown sandstone under slates. The front of 1875 with the bell, the choir and
 // chapels by William White of 1884, and the porch of 1962. a runs along the front, b from the porch to the altar.
@@ -89,7 +97,7 @@ function stPaul(){
  {let g=look(f,-11.3,36.2,2),w=mass(f,-11.3,-10.9,30.1,42.35,-4,6.6,STONE,{type:20,top:null,sides:[2]});stones(w[2],.2,6.2,.8,TONES);for(let i=0;i<3;i++)lancet(g,(i-1)*3.9,2.2,.8,3);for(let i=0;i<4;i++)buttress(g,(i-1.5)*3.9,5.6)}
  mass(f,7.8,8.15,30.1,42.35,-4,6.6,STONE,{type:20,top:null,sides:[3]})
  // the vestry: a low wing under a metal roof
- {let w=mass(f,8.1,12.95,30.1,39.3,-4,2.9,STONE,{type:20,top:null,sides:[0,1,3]}),g=look(f,12.95,34.7,3);lean(f,13.2,8.1,29.9,39.5,2.8,4.4,0x8d8f8c,21);for(let [b,o] of [[30.1,-1],[39.3,1]])cheek(f,12.95,8.1,b,2.9,4.35,2.8,o,STONE);for(let a of [-2.8,2.8])for(let e of [-.35,0,.35])opening(...g.at(a+e*1.6,0),1,.36,1.3,g.uz,-g.ux,DRESSED,{round:false,nxw:1,nyw:3,bar:LEAD,rim:.1});opening(...g.at(0,0),.1,1,2.1,g.uz,-g.ux,DRESSED,{round:false,glass:false,dark:0x4a2119,rim:.14});stones(w[3],.2,2.6,.8,TONES)}}
+ {let w=mass(f,8.1,12.95,30.1,39.3,-4,2.9,STONE,{type:20,top:null,sides:[0,1,3]}),g=look(f,12.95,34.7,3);lean(f,13.2,8.1,29.9,39.5,2.8,4.4,0x8d8f8c,21);for(let [b,o] of [[30.1,-1],[39.3,1]])cheek(f,12.95,8.1,b,2.9,4.35,2.8,o,STONE);for(let [b,s] of [[30.1,0],[39.3,1]]){let q=look(f,10.6,b,s);stones({...wall(q),l:4.6},.2,2.6,.8,TONES);for(let e of s?[-1.1,1.1]:[0])opening(...q.at(e,0),1,.8,1.3,q.uz,-q.ux,DRESSED,{round:false,nxw:2,nyw:3,bar:LEAD,rim:.12})}for(let a of [-2.8,2.8])for(let e of [-.35,0,.35])opening(...g.at(a+e*1.6,0),1,.36,1.3,g.uz,-g.ux,DRESSED,{round:false,nxw:1,nyw:3,bar:LEAD,rim:.1});opening(...g.at(0,0),.1,1,2.1,g.uz,-g.ux,DRESSED,{round:false,glass:false,dark:0x4a2119,rim:.14});stones(w[3],.2,2.6,.8,TONES)}}
 
 // ---------------------------------------------------------------- the Cross of Sacrifice of 1921, between the church and Main Road
 const MEMORIAL=[7817.3,5096]
@@ -161,12 +169,15 @@ function stThomas(){
  mass(f,0,26.6,-4.1,4.1,-4,EAVE,WARM,{...o,sides:[2,3,0,1]});hip(f,.3,27,-4.5,4.5,EAVE-.15,5,TILE,11,0,0,WARM)
  // the round choir, and the flat-roofed vestry round it
  mass(f,26.6,35.2,-7.2,7.1,-4,2.9,0xd9d2c2,{top:0xc6c8c4,sides:[0,1,3]})
- for(let i=0;i<8;i++){let P=(i,r,y)=>at3(f,28.5+r*sin(i*PI/8),-r*cos(i*PI/8),y),u=(i+.5)*PI/8,n=[f.ux*sin(u)+f.uz*cos(u),0,f.uz*sin(u)-f.ux*cos(u)];face('shell',[P(i,4.1,2),P(i+1,4.1,2),P(i+1,4.1,EAVE+1),P(i,4.1,EAVE+1)],n,WARM,20);face('shell',[P(i,4.5,EAVE+.9),P(i+1,4.5,EAVE+.9),at3(f,28.5,0,EAVE+4.8)],[n[0],1,n[2]],TILE,11)}
- for(let s of [-1,1]){mass(f,26.6,28.5,s<0?-4.1:0,s<0?0:4.1,2,EAVE+1,WARM,{...o,sides:[s<0?0:1]});face('shell',[at3(f,26.5,s*4.5,EAVE+.9),at3(f,28.5,s*4.5,EAVE+.9),at3(f,28.5,0,EAVE+4.8),at3(f,26.5,0,EAVE+4.8)],[-f.uz*s,1,f.ux*s],TILE,11)}
+ for(let [a,b,s,long,list] of [[30.9,-7.2,0,8.6,[['w',-2.6],['d',0],['w',2.6]]],[30.9,7.1,1,8.6,[['w',-2.4],['w',0],['w',2.4]]],[35.2,-.05,3,14.3,[['w',-5.4],['w',-2.7],['d',0],['w',2.7],['w',5.4]]]]){ // its openings are a guess
+  let g=look(f,a,b,s);ledge(...g.at(0,0),long,g.uz,-g.ux,2.75,.22,.16,0xb9ae98);ledge(...g.at(0,0),long,g.uz,-g.ux,-.6,.95,.06,WARM)
+  for(let [kind,e] of list)kind==='d'?opening(...g.at(e,0),.1,1,2.1,g.uz,-g.ux,0xb9ae98,{round:false,glass:false,dark:0x5a3323,rim:.12}):opening(...g.at(e,0),1.05,1.5,1.15,g.uz,-g.ux,0xf0ede4,{round:false,nxw:3,nyw:2,bar:0xf0ede4,rim:.1})}
+ for(let i=0;i<8;i++){let P=(i,r,y)=>at3(f,28.5+r*sin(i*PI/8),-r*cos(i*PI/8),y),u=(i+.5)*PI/8,n=[f.ux*sin(u)+f.uz*cos(u),0,f.uz*sin(u)-f.ux*cos(u)];face('shell',[P(i,4.1,2),P(i+1,4.1,2),P(i+1,4.1,EAVE+1),P(i,4.1,EAVE+1)],n,WARM,20);face('shell',[P(i,4.5,EAVE+.9),P(i+1,4.5,EAVE+.9),at3(f,28.5,0,EAVE+4.8)],[n[0],1,n[2]],TILE,11);face('trim',[P(i,4,EAVE+.9),P(i+1,4,EAVE+.9),P(i+1,4.5,EAVE+.9),P(i,4.5,EAVE+.9)],DOWN,EAVES)}
+ for(let s of [-1,1]){mass(f,26.6,28.5,s<0?-4.1:0,s<0?0:4.1,2,EAVE+1,WARM,{...o,sides:[s<0?0:1]});face('shell',[at3(f,26.5,s*4.5,EAVE+.9),at3(f,28.5,s*4.5,EAVE+.9),at3(f,28.5,0,EAVE+4.8),at3(f,26.5,0,EAVE+4.8)],[-f.uz*s,1,f.ux*s],TILE,11);soffit(f,26.5,28.5,Math.min(s*4,s*4.5),Math.max(s*4,s*4.5),EAVE+.9)}
  for(let [s,b] of [[-1,-13],[1,13.7]]){let g=wing(18.35,26.6,s,b,EAVE,4.9);opening(...g.at(0,0),1.1,2.2,4.2,g.uz,-g.ux,WARM,{round:false,nxw:4,nyw:6,bar:0xd8d6cc,rim:.2})}
  for(let [a0,a1,s,b] of [[3.8,10,-1,-9.7],[8,14.7,1,10.25]]){let g=wing(a0,a1,s,b,3,4.3);for(let e of [-1.5,0,1.5])lancet(g,e,1.4,.62,1.7,{stone:WARM,nx:2,ny:4})}
  // The roof comes down low over an aisle between the wings. Windows in white frames.
- for(let [a0,a1,s,b] of [[10,18.35,-1,-7.3],[14.7,18.35,1,7]]){mass(f,a0,a1,Math.min(s*4.1,b),Math.max(s*4.1,b),-4,2.5,WARM,{...o,sides:[s<0?0:1]});face('shell',[at3(f,a0,b+s*.35,2.4),at3(f,a1,b+s*.35,2.4),at3(f,a1,s*4,4.2),at3(f,a0,s*4,4.2)],[-f.uz*s,2,f.ux*s],TILE,11)}
+ for(let [a0,a1,s,b] of [[10,18.35,-1,-7.3],[14.7,18.35,1,7]]){mass(f,a0,a1,Math.min(s*4.1,b),Math.max(s*4.1,b),-4,2.5,WARM,{...o,sides:[s<0?0:1]});face('shell',[at3(f,a0,b+s*.35,2.4),at3(f,a1,b+s*.35,2.4),at3(f,a1,s*4,4.2),at3(f,a0,s*4,4.2)],[-f.uz*s,2,f.ux*s],TILE,11);soffit(f,a0,a1,Math.min(b-s*.1,b+s*.35),Math.max(b-s*.1,b+s*.35),2.4)}
  for(let [a,b,s,list] of [[2,-4.1,0,[0]],[14.2,-7.3,0,[-2,2]],[4,4.1,1,[0]],[16.5,7,1,[0]]]){let g=look(f,a,b,s);for(let e of list)opening(...g.at(e,0),1,1.6,b*b>20?1.1:1.9,g.uz,-g.ux,0xdedad0,{round:false,nxw:4,nyw:2,bar:0xdedad0,rim:.1})}
  // the front to the road: a star in a round window, and the bell above it
  {let g=look(f,0,0,2),n=[g.uz,-g.ux];gable(g,8.2,-4,EAVE,5.1,.5,WARM,20,WARM);stones({...wall(g),l:7.6},.3,EAVE,.9,WARMS);for(let e of [-1,1])buttress(g,e*3.7,EAVE+.2,.8,1.2)
