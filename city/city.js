@@ -314,7 +314,7 @@ function* realGround(sq){
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
   for(let i=0;i<layer[1].length;i+=900){let part=drapeOnGrid(unpack(layer,i,Math.min(i+900,layer[1].length)));floor.add(k,part);for(let q of part)flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=groundMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
- let [under,flat]=floor.floor();if(under.length||flat.length){for(let i=0;i<under.length;i+=900){for(let q of drapeOnGrid(under.slice(i,i+900)))flat.push(q);yield}
+ let [under,flat]=yield* floor.floor([...tablesAt(sq.x,sq.z).filter(d=>d!==sq.data),GP].map(d=>d.ground));if(under.length||flat.length){for(let i=0;i<under.length;i+=900){for(let q of drapeOnGrid(under.slice(i,i+900)))flat.push(q);yield}
   let o=groundMesh(flat,GROUND[8].k,onLand(groundMaterial(GROUND[8],'top',city,sq.area==='signal')));o.position.y=-SEAM;o.renderOrder=1;o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield} // drawn last, so almost all of it is hidden and costs nothing
  group.userData.solid=false;sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
 toppling.boards=()=>plaques===S?[]:plaques.children
