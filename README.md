@@ -143,7 +143,8 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 
 * **Glancing hits scrape past.** Only the speed into the obstacle is lost, and the car turns along it. If no more than 0.85 m of the car's width catches the corner of something, it slips off to the side. Steer away and it does so up to 1.3 m (`CLIP`, `CLIP_AWAY`). A square hit stops the car and throws it back a little.
 * **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.4 m deep (`DEEP`), and 0.12 m beside the cabin (`CABIN`), so that the door doesn't come through the dashboard. Number plates and badges bend with the body (`onTop()`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
-* Other cars, gates and fences stay as they are. They don't dent or break.
+* **Other cars dent too:** traffic, parked cars, minibus taxis, buses and the armed response bakkie. Each remembers its two worst hits (`dentOther()`), and the graphics card moves the bodywork as it draws (`DENTS_V` in `index.html`). So dented cars need no models of their own and no extra draw calls. Parked cars stay dented until the page is reloaded, and cars in traffic until they leave the map. Glass doesn't break, and nothing moves above the windowsill.
+* Gates and fences don't dent or break.
 
 ### Things that fall over
 
@@ -158,7 +159,7 @@ Bins, benches, street names, bus stop signs, traffic lights, lampposts and telep
 
 `node tools/check_knock.js` drives into one of each kind, too slowly and then fast enough.
 
-`node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them. It also checks that the plates stay on the dented body and that a repair puts everything back.
+`node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them. It also checks that the plates stay on the dented body, that a repair puts everything back, and that each kind of car is dented where the Golf hits it.
 
 ## Fighting
 
