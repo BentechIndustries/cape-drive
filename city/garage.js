@@ -323,6 +323,7 @@ function step(dt){
  lastDt=dt;told-=dt;wail(dt);if(flash)greet(dt)
  if(wish){wish=Math.max(0,wish-dt);if(walk||ours===GOLF)wish=0;else if(wish&&Math.abs(v)<1&&ride.air<.25){wish=0;swap()}}
  if((look-=dt)<=0){look=.1;close=walk?standing.filter(o=>Math.abs(o.x-person.x)<5&&Math.abs(o.z-person.z)<5):[]}
+ if(close.some(o=>DRIVES[o.kind]?.full))CITY.v12.work() // so that it can be heard as soon as the engine catches
  if(press9)held(dt)
  CITY.breakin.step(dt)
  best=press9?null:near();show()}

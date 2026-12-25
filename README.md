@@ -207,7 +207,7 @@ One car beats the Golf even on nitro: 225 km/h instead of 164, and 100 km/h in 2
 * **Its place stays empty** while you drive it, and also while it waits where you left it. Reset puts it back. `only` in `FLEET` marks a kind of car that there is just one of, and `HOME` in `city/supercar.js` is where it is parked.
 * **The shape follows a Lamborghini Revuelto**, which is sold in South Africa for about R13 million, without the badge and the name. `city/supercar.js` draws all of it: the body, the open engine, the doors that swing upwards and the driver's seat with its own steering wheel and digital display (`cabin()`). The real one does over 350 km/h. Here it is slowed down like all the others.
 * **It has eight gears.** In `DRIVES`, `shifts` holds the speeds at which it changes up, `full` those at which each gear runs out, and `slick` its share of the Golf's air resistance.
-* **It sounds like a V12**, with 12 cylinders that fire one after the other, and it spits when you let go of the throttle at high revs. There is no recording: `city/v12.js` works the sound out in the browser after you get in, which takes about half a second, spread over a few frames.
+* **It sounds like a V12**, with 12 cylinders that fire one after the other, and it spits when you let go of the throttle at high revs. There is no recording: `city/v12.js` works the sound out in the browser, a few milliseconds in each frame, from when you walk up to the car. So it is ready when the engine catches.
 
 ### Minibus taxis: ride along or hijack
 
