@@ -264,6 +264,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  octagon(x,z,R+.1,y+14.7,y+19.4,plain(0x59626a),.35);octagon(x,z,.5,y+19.2,y+20.1,plain(0xf0e7d3));octagon(x,z,.62,y+20.1,y+21,plain(0x59626a),.05);rod(x,y+20.8,z,x,y+22.8,z,.07,0x2b2f31)
  for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,r=R+.28
   solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}
+ CITY.footprints??=[];CITY.footprints.push(Array.from({length:8},(_,i)=>[x+R*sin((i+.5)*PI/4+.1),z+R*cos((i+.5)*PI/4+.1)]))
  landmarks.push([x,z,'Clock Tower',14])}
 
 landmarks.push([3519.5,-844.5,'Zeitz MOCAA',45]) // drawn in city/silo.js
