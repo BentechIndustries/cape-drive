@@ -38,3 +38,6 @@ for(let p of [
  ['rhodes','Rhodes Memorial','Rhodes Memorial',6856,4090],
  ['cricket','Newlands cricket ground','Campground Road',7850,6470],
  ['rugby','Newlands Stadium','Boundary Road',7600,6120]])CITY.place(...p)
+// Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
+// Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
+CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]

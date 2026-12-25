@@ -4009,7 +4009,7 @@ function uncoverJump(dt,x,z){
 // with the car on Signal Hill Drive behind.
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()
- let place=CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
+ let place=id==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
  coverJump(pin?.[2]||place?.name||'')
  if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
  if(id==='lion'){
@@ -4116,6 +4116,15 @@ window.addEventListener('focus',audioStart)
 function silence(){slideSounds.stop(true);motorCtx?.suspend();for(let group of impactSounds)for(let clip of group)clip.pause();for(let t of [engine,surf,horn,city9,passing9])t.pause()}
 sound.onclick=()=>{muted=!muted;paintControls();muted?silence():audioStart()}
 let cityReady=false // the first restart runs before the traffic exists
+// Where this game began, which is also where Reset goes. Each new game picks another suburb, see beginSomewhere().
+const SEA_POINT_START={name:'Sea Point',x:178.2,z:-60,r:2.904}
+let home=SEA_POINT_START
+// a start by the name of its suburb on the map, or undefined if there is no such place or no room there
+function startIn(name){
+ if(name===home.name)return home
+ let pin=atlasPins.find(p=>p[5]&&p[2]===name);if(!pin)return
+ let at=pin[3]==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===pin[3])||!pin[3]&&kerbside(pin[0],pin[1])
+ return at?{name,x:at.x,z:at.z,r:at.r}:undefined}
 function restart(){
 slideSounds.stop();mall?.leave()
 keys={};stopHorn();person.set(0,0,0);jumpLatch=false
@@ -4123,7 +4132,8 @@ shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNu
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
-pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+2,3.1,pos.z-8);document.exitPointerLock?.();if(cityReady)clearStart();setDown()}
+pos.set(home.x,0,home.z);a=travel=followYaw=home.r;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
+if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
@@ -5874,13 +5884,14 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view:CITY.camera?.own??view,hour,still:!cycle9.checked,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view:CITY.camera?.own??view,home:home.name,hour,still:!cycle9.checked,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
   // left is only set when the page was closed or reloaded in the normal way
   fails=p.left?0:(p.fails||0)+1
   if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
+  home=startIn(p.home)||home
   pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3])
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
   if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
@@ -5904,6 +5915,27 @@ const resume9=(()=>{
 setQuality(quality,false)
 onfoot.sampleGolf()
 const wasPaused9=resume9()
+// ---------------------------------------------------------------- where a new game begins
+// In one of the suburbs of CITY.starts in city/places.js, and in none again before all have had their turn.
+if(launching)beginSomewhere()
+function beginSomewhere(){
+ const KEY='cape-drive-starts'
+ let been=[];try{been=JSON.parse(kept(KEY))||[]}catch{}
+ if(!Array.isArray(been))been=[]
+ // the plain renderer only knows Sea Point
+ let all=isGL?CITY.starts:[],left=all.filter(n=>!been.includes(n))
+ if(!left.length){left=all.length>1?all.filter(n=>n!==been.at(-1)):[...all];been=been.slice(-1)}
+ while(left.length){
+  let [name]=left.splice(Math.floor(Math.random()*left.length),1),at=startIn(name);if(!at)continue
+  home=at;keep(KEY,JSON.stringify([...been,name]));break}
+ journey.textContent=home.name;restart()}
+// The streets around the start come before anything else of the wider city, a little at a time so that the page answers.
+async function surroundings(){
+ let {x,z}=pos,last=performance.now(),end=last+2e4
+ while(CITY.ready&&!CITY.ready(x,z)&&last<end){
+  if(!CITY.status().jobs)CITY.hurry() // look for more to do at once
+  let now=performance.now();CITY.step(x,z,(now-last)/1e3);last=now
+  CITY.loaded(71+3*CITY.ready.share(x,z));await new Promise(r=>setTimeout(r))}}
 // ---------------------------------------------------------------- the last part of loading
 // The graphics card needs over a hundred programs for all the materials. Asked for in the first frame, they stop the
 // page for as long as they take to make. So they are ordered here, a few at a time, and made in the background.
@@ -5964,6 +5996,7 @@ async function rehearse(looks,post,playing,bar){
  finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
+ if(launching)await surroundings()
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()
  CITY.start()})
