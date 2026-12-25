@@ -3872,7 +3872,8 @@ function nextClimb(){
    for(let k of order)climbQueue.push(groups[k].pop())
    prior=order[4]}}
  return climbQueue.shift()}
-function impactSound(which,power,h){
+// soft: how loud and how fast to play it, against the usual
+function impactSound(which,power,h,soft=1,rate=1){
  if(muted||paused||launching)return
  let group=takes[which],i=Math.floor(Math.random()*(group.length-(which in lastTake?1:0)))
  if(which==='climb')i=nextClimb();else if(i>=lastTake[which])i++
@@ -3880,8 +3881,11 @@ function impactSound(which,power,h){
  let clip=group[i],listener=walk?person:pos
  clip.volume=clamp(.26+power/34,.22,.94)/(1+.05*hypot(listener.x-h.x,listener.z-h.z))
  if(which==='climb')clip.volume*=.37+.16*Math.random()
- clip.currentTime=0;clip.preservesPitch=false;clip.playbackRate=clamp(1.08-power*.005+Math.random()*.09,.84,1.15)
+ clip.volume*=soft
+ clip.currentTime=0;clip.preservesPitch=false;clip.playbackRate=clamp(1.08-power*.005+Math.random()*.09,.84,1.15)*rate
  clip.play().catch(()=>{})}
+// Steps slower than a run: metres between them, loudness and speed of the sound. Walking and crouching have the length poseBody gives them.
+const SOFT_STEPS={walk:[.71,.65,.94],crouch:[.71,.46,.84]}
 let stepDistance=0,stepKind='',climbAfter=-1,climbGap=0
 // Each slide has a short cloth/heel contact, then a seamless scrape for as long as we move.
 const slideSounds=(()=>{
@@ -3945,8 +3949,8 @@ const slideSounds=(()=>{
  }
  return {load,step,stop}
 })()
-function parkourSound(h,metres,dy,running,pace){
- let kind=h.tuck?'roll':h.slide&&h.grounded?'slide':h.run?'wallrun':h.mode!=='foot'?'climb':h.grounded&&running?'run':''
+function parkourSound(h,metres,dy,running,pace,crouched){
+ let kind=h.tuck?'roll':h.slide&&h.grounded?'slide':h.run?'wallrun':h.mode!=='foot'?'climb':!h.grounded?'':running?'run':pace<.3?'':crouched?'crouch':'walk'
  if(kind==='slide')slideSounds.step(h,pace,stepKind!=='slide')
  else if(stepKind==='slide')slideSounds.stop()
  if(kind==='climb'){
@@ -3956,6 +3960,12 @@ function parkourSound(h,metres,dy,running,pace){
   if(h.clock>=climbAfter&&stepDistance>=climbGap&&(travel>.0001||!climbGap)){
    impactSound('climb',4,person)
    climbGap=.97+.34*Math.random();climbAfter=h.clock+.4;stepDistance=0}
+  return}
+ let soft=SOFT_STEPS[kind]
+ if(soft){
+  if(!SOFT_STEPS[stepKind])stepDistance=stepKind==='run'?0:.35 // from a standstill the first foot comes down sooner
+  stepKind=kind;stepDistance+=metres
+  if(stepDistance>=soft[0]){stepDistance%=soft[0];impactSound('run',1,person,soft[1]*(.85+.3*Math.random()),soft[2])}
   return}
  if(kind!==stepKind){stepKind=kind;stepDistance=0;if(kind&&kind!=='run'&&kind!=='slide')impactSound(kind,5,person)}
  if(!kind||kind==='roll'||kind==='slide')return
@@ -5364,7 +5374,7 @@ function onFoot(dt,up,down,jump){
  h.roll+=((h.beam?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
- running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running,pace)
+ running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running,pace,h.tall<TALL)
  if(h.grounded&&!slip)gait=(gait+(pace>.15?metres/(running?.95:.71):0))%2
  stride+=((h.grounded&&!slip?clamp(pace/1.35,0,1):0)-stride)*(1-Math.exp(-dt*14))
  settle()}
