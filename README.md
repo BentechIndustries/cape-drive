@@ -53,6 +53,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | Q | | Dodge |
 | R or right click | | Counter a blow as the ring meets the circle, or pull someone down from behind |
 | T | Tip the car guard beside the car | Tip the car guard next to you |
+| H | In another car: stop, and your own takes over | Your own car comes to the nearest road |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -182,10 +183,11 @@ There is an Easter egg up there, which the game itself never mentions: `city/ban
 
 ## Driving any car
 
-Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. All of these are estimates. Only the Golf has nitro.
+Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. They take as long from 0 to 100 km/h as real ones, 10.7 seconds for a double-cab bakkie. Top speeds are all lower than in real life, by as much as the Golf's: 117 km/h instead of 182, and 110 for the bakkie. The rest are estimates. Only the Golf has nitro.
 
 * **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
-* **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map, and **Drive** at the top puts you back in it. The last eight other cars are kept (`KEPT`). Reset brings you back to the Golf and clears them away. After a page refresh you are still in the car you had.
+* **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map. The last eight other cars are kept (`KEPT`). Fast travel always puts you in the Golf. Reset does too, and clears the others away. After a page refresh you are still in the car you had.
+* **Your own car is one key away.** On foot, **H** brings the Golf to the nearest road, up to 400 m away, where it hoots. In another car, stop and press H: you sit in the Golf on the same spot, and the other car waits at the kerb close by. **Bring my car** in the pause menu and **My car** on a touch screen do the same. **Drive** at the top of the screen puts you at the wheel as well. `call()` and `roadside()` in `city/garage.js` do this. It comes back without a scratch, like after fast travel.
 * **People notice.** Breaking into a parked car can set off its alarm, and those who see it shout and can bring the armed response. If you take the bakkie of the guards, they stay behind and a second one comes after you.
 
 ### Minibus taxis: ride along or hijack
@@ -200,7 +202,7 @@ On a touch screen the button **Ride** does the same with a tap and a hold. `HOLD
 
 Within a few metres the simple figures in cars are replaced by the same full bodies that walk the streets, sitting in the same clothes. When they get out, it is the same person. `city/seated.js` does this, and `LIMITS` there sets how far and how many for each graphics quality, so that phones draw only a few. The nearest car always has them.
 
-`node tools/check_drive.js` gets into every kind of car, drives and brakes it, stands on its roof, and tests both ways into a taxi. It takes about a minute.
+`node tools/check_drive.js` gets into every kind of car, drives and brakes it, stands on its roof, tests both ways into a taxi, and gets the Golf back with H and by fast travel. It takes about a minute.
 
 ## Crashes
 
@@ -302,7 +304,7 @@ Very rarely somebody runs up to the Golf while it stands still, drags you out an
 * Drive off while they pull at the door, and they are thrown off. Or get out with E and fight.
 * Once you are on the ground there is about a second to hit them before they are in the seat.
 * E pulls them out again whenever the Golf is held up beside you.
-* Otherwise they drive 450 m or more, down the middle of the road, the wrong way up one-way streets and past red lights, and leave the car there. It is the red dot on the map. The **Drive** button at the top brings you straight back to it, as always.
+* Otherwise they drive 450 m or more, down the middle of the road, the wrong way up one-way streets and past red lights, and leave the car there. It is the red dot on the map. **Drive** at the top or H brings it back to you, as always.
 
 They can look like anyone on the street. Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
 
