@@ -17,7 +17,11 @@ const inset=(p,d)=>{let e=edges(p);return e.map((k,i)=>{let q=e[(i+e.length-1)%e
 
 // ---------------------------------------------------------------- surfaces
 let seeds=0;const seed=()=>(seeds=(seeds*7.13+.317)%1)
-const code=h=>[16,8,0].reduce((s,k)=>s*10+Math.round((h>>k&255)/255*9),0)
+// A frame's colour as three digits, for the shader. Rounding each by itself turned warm greys pink, so this takes the
+// neighbour that keeps the hue best.
+const code=h=>{let c=[16,8,0].map(k=>(h>>k&255)/255*9),best=1e9,out=0
+ for(let n=0;n<8;n++){let q=c.map((v,i)=>Math.min(9,Math.floor(v)+(n>>i&1))),e=q.map((v,i)=>v-c[i]),off=(e[0]-e[1])**2+(e[1]-e[2])**2+.3*(e[0]+e[1]+e[2])**2;if(off<best){best=off;out=q[0]*100+q[1]*10+q[2]}}
+ return out}
 // glass in a frame. w: width of a pane, m and l: half the width of the posts and rails, solid: share of each storey without glass
 const glass=(tint,frame,{w=1.5,m=.04,l=.05,solid=0,fh=3.6}={})=>({c:tint,win:[w,m,l,solid],type:22,b:code(frame),d:0,fh,frame})
 const windows=(col,{type=1,w=3,share=.6,sill=.95,head=2.45,fh=3.3,dark=1,brick=0}={})=>({c:col,win:[w,share,sill,head],type,b:dark,d:brick,fh,frame:col})
