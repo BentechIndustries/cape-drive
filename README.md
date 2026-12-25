@@ -4,7 +4,13 @@
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code follows the `city` tables, in about thirty script blocks.
+
+## Loading
+
+The world is built in short blocks, so that the page never stops answering. `CITY.loaded(percent)` at the top of each one moves the bar on the start screen. All blocks share their names, but while the page loads a function can only be called by its own block and later ones, so a helper that is needed early has to stand early. A step that takes more than about a tenth of a second on a fast computer should get a block of its own.
+
+After the last block, `prepare()` has the graphics card make its programs in the background, and only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
 
 ## Name and look
 
@@ -142,6 +148,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
 * The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet. `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
+* Roads with few or no homes and shops along them, such as the hillside part of Military Road, have hardly any parked cars. The rule follows aerial pictures and is in `tools/quiet_roads.py`, which can also thin out the cars without rebuilding a district.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -185,9 +192,9 @@ The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat t
 
 ## The railway
 
-The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory. There are 184 km of tracks, 29 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
 
-`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. The Simon's Town line stops short of the N2 for now.
+`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. South of Observatory the line has heights of its own, because it runs level where the ground does not: `tools/rails.py` finds the lowest smooth line above the ground that clears the N2 at Mowbray by 5.4 m. In real life the N2 lies in a cutting there. In the game the railway goes over it on a bank and a bridge.
 
 ## Woodstock, Salt River and Observatory
 
