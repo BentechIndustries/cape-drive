@@ -55,6 +55,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let along=(d,b)=>b.zones.some(z=>d>z[0]&&d<z[1])
  data.lamps=(data.lamps||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>along(d,b)&&Math.abs(o)<7))
  data.cars=(data.cars||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>b.paved.some(p=>p[1]-p[0]>2&&Math.min(Math.abs(p[2]),Math.abs(p[3]))<4&&(p[2]+p[3])*o>0&&Math.abs(o)<7&&d>p[0]-2.6&&d<p[1]+2.6))) // nobody parks across a drive
+ data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>d>0&&d<b.length&&Math.abs(o)<b.width/2-1.6)) // or in the middle of the road
  let left=data.cars.map(r=>blocks.map(({b,K})=>[b,...K.back(r[0],r[1])]).filter(([b,d,o])=>d>0&&d<b.length&&o<0&&o>-7))
  data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>o>0&&o<7&&left.some(l=>l.some(q=>q[0]===b&&Math.abs(q[1]-d)<7)))) // or opposite another car, where nobody could pass
  // The trees along the street are ours. Those in the gardens stay, and one that would stand in a house, a drive or a pool

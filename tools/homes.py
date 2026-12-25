@@ -27,11 +27,18 @@ from shapely.ops import nearest_points, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CITY = os.path.join(HERE, '..', 'city')
-# part of the map, seed, streets by manner. The first in a list has first claim on the houses at its corners.
+# Part of the map, seed, streets by manner. The first in a list has first claim on the houses at its corners. A new suburb
+# gets a row of its own, so that the streets above it stay as they are.
 STREETS = [('south', 3, [
     ('leafy', ['Barmbeck Avenue', 'Ravensberg Avenue', 'Thibault Avenue', 'Avenue Grande', 'Lady Anne Avenue', 'Hiddingh Avenue', 'Broadway Avenue', 'Alster Avenue', 'Evergreen Avenue', 'Amhurst Avenue']),
     ('cottages', ['Paterson Street', 'Wheelan Street', 'Kildare Road', 'Wodin Road', 'Melba Road', 'Senan Street']),  # the lower end of Newlands
-    ('bungalows', ['Akkerdal Avenue', 'Midwood Avenue', 'Heatherton Road', 'Mayfair Avenue', 'Chalfont Road', 'Hellenburgh Road', 'Middleton Road'])])]
+    ('bungalows', ['Akkerdal Avenue', 'Midwood Avenue', 'Heatherton Road', 'Mayfair Avenue', 'Chalfont Road', 'Hellenburgh Road', 'Middleton Road'])]),
+    # Rondebosch: Victorian streets near Main Road, and the gardens east of the railway
+    ('south', 11, [
+        ('villas', ['Albion Road', 'White Road', 'Rouwkoop Road', 'Ednam Road', 'Harrow Road']),
+        ('gardens', ['Silwood Road', 'Bonair Road', 'Canigou Avenue', 'Dumbarton Road', 'Argyle Road', 'Aberdeen Road', 'Sunnybrae Road'])])]
+# Streets modelled on the real ones, and churches: [name or place, metres round it that stay free]
+KEEP = [('Main Road', 40), ((7815, 5060), 60), ((8490, 5190), 60)]
 HOMES = ('yes', 'house', 'residential', 'detached', 'semidetached_house', 'garage', 'garages', 'shed', 'hut')
 
 CACHE = os.environ.get('HOMES_CACHE', '/tmp/homes')
@@ -79,7 +86,32 @@ BUNGALOWS = {
     'drives': LEAFY['drives'], 'verges': ['lawn'] * 7 + ['green'] * 2 + ['balls', 'gravel'],
     'brick': .35,
 }
-MANNERS = {'leafy': LEAFY, 'cottages': COTTAGES, 'bungalows': BUNGALOWS}
+# Victorian and Edwardian houses on narrow plots: iron roofs in dark greens, reds and greys, gables, a stoep, a low wall with
+# railings or a hedge, and creepers
+VILLAS = {
+    'electric': .45, 'small': 48, 'home': 55, 'joined': 60, 'pools': .14, 'verge': 2.5,
+    'walls': [0xf4f1ea] * 4 + [0xe8dcc0, 0xe6d8b8, 0xd9cfb8, 0xc9d3cf, 0xdfc9b0, 0xb9c2b4, 0xe5cfc0, 0xcfcac0],
+    'homes': ['iron'] * 8 + ['gable'] * 4 + ['hip'] * 2 + ['double'] * 6 + ['flat'],
+    'roofs': {'hip': [0x7f5140, 0x585c62, 0x6b5a4d], 'gable': [0x7a3a30, 0x4b4744, 0x7f5140, 0x5d6468],
+              'iron': [0x3f5a4c, 0x7a3a30, 0x5d6468, 0x8d9290, 0x4d5f6b, 0x587866, 0x6a3a34, 0x474c50],
+              'double': [0x7a3a30, 0x5d6468, 0x3f5a4c, 0x7f5140, 0x474648], 'flat': [0x8b8b85]},
+    'edges': ['small bars'] * 6 + ['bars'] * 4 + ['picket'] * 3 + ['small wall'] * 3 + ['piers'] * 3 + ['plain'] * 2 + ['ivy'] * 3 + ['hedge'] * 3 + ['green bars'] * 2 + ['timber', 'brick'],
+    'sides': ['wall'] * 5 + ['panel'] * 3 + ['fence'] * 2,
+    'drives': LEAFY['drives'], 'verges': ['lawn'] * 3 + ['green'] * 4 + ['gravel'] * 2,
+    'brick': .16,
+}
+# family homes in big gardens near the common and the schools: tiles and iron, gables, clipped hedges, many walls
+GARDENS = {
+    **LEAFY, 'electric': .62, 'small': 70, 'home': 75, 'joined': 110, 'pools': .4, 'verge': 3,
+    'walls': [0xf1eee7] * 5 + [0xe9e4d6, 0xe6dcc4, 0xe9dfc8, 0xdcd3c0, 0xd3d0c8, 0xc6c9bd],
+    'homes': ['hip'] * 6 + ['gable'] * 6 + ['iron'] * 4 + ['double'] * 6 + ['flat'],
+    'roofs': {'hip': [0x7f5140, 0x8d4a38, 0x6b5a4d, 0x6a6864, 0x585c62, 0x9a6248], 'gable': [0x8a4f3d, 0x4b4744, 0x7a3a30, 0x6b5a4d, 0x55555a],
+              'iron': [0x587866, 0x5d6468, 0x7a4a40, 0xaeb1ad, 0x3f5a4c], 'double': [0x7f5140, 0x57483f, 0x646b74, 0x8d4a38, 0x474648], 'flat': [0x8b8b85, 0x9aa7ab]},
+    'edges': ['hedge'] * 5 + ['topped'] * 4 + ['plain'] * 4 + ['piers'] * 5 + ['bars'] * 5 + ['ivy'] * 3 + ['green bars'] * 2 + ['brick'] * 2 + ['timber', 'low', 'small wall', 'picket'],
+    'verges': ['lawn'] * 7 + ['green'] * 4 + ['balls', 'gravel'],
+    'brick': .22,
+}
+MANNERS = {'leafy': LEAFY, 'cottages': COTTAGES, 'bungalows': BUNGALOWS, 'villas': VILLAS, 'gardens': GARDENS}
 GATES = [('solid', 13), ('slats', 21), ('planks', 6), ('bars', 17)]
 GATECOL = {13: [0xd8d6cf, 0x4b5258, 0xeceae4], 21: [0x6b5a48, 0x41474d, 0x5b3a2c, 0xaaa294], 6: [0xe8e6df, 0x4a5560, 0x6b5a48], 17: [0x23282a, 0x23282a, 0xe4e2da]}
 
@@ -100,6 +132,8 @@ def load(area):
         trees += [r for r in d.get('trees', []) if len(r) > 4]
         v, k = d['ground'][9]  # pools and hard courts
         pools += [Polygon([(v[2 * q] / 10, v[2 * q + 1] / 10) for q in k[i:i + 3]]) for i in range(0, len(k), 3)]
+    pools = unary_union([p.buffer(.05, join_style=2) for p in pools])  # whole ones, not triangles
+    pools = [p for p in getattr(pools, 'geoms', [pools]) if not p.is_empty]
     return [(n, w, LineString(p)) for n, w, p, *_ in roads], rows, trees, pools, posts
 
 
@@ -221,7 +255,8 @@ def by_hand(what='ZONES'):
 
 
 class Builder:
-    def __init__(self, area, seed, groups):
+    def __init__(self, area, seed, groups, first=0):
+        self.first = first  # the number of the first block
         names = self.names = [n for _, g in groups for n in g]
         self.manner = {n: MANNERS[m] for m, g in groups for n in g}
         self.m, self.rnd, self.area = MANNERS[groups[0][0]], random.Random(seed), area
@@ -233,13 +268,18 @@ class Builder:
         self.plots, self.fences = by_hand(), []  # what is closed off already, and the lines round it
         self.electric = []  # the plots with an electric fence
         self.theirs = [LineString(e) for p in by_hand('ELECTRIC') for e in zip(p.exterior.coords, p.exterior.coords[1:])]  # fences that are there already
+        t = open(f'{CITY}/rails.js').read()
+        self.rails = [LineString(l).buffer(3.2) for _, l, *_ in json.JSONDecoder().raw_decode(t[t.index('{'):])[0]['tracks']]
         self.segments = []  # every straight piece of these streets
+        keep = [l.buffer(w / 2 + far) for k, far in KEEP for _, w, l in ([r for r in self.roads if r[0] == k] if isinstance(k, str) else [(0, 0, Point(k))])]
+        self.keep = unary_union(keep)
+        self.faced = unary_union([l.buffer(w / 2 + 16) for n, w, l in self.roads if n in [k for k, _ in KEEP]])  # whoever stands here faces such a street, however deep the building is
         for name in names:
             for n, w, l in self.roads:
                 if n == name:
                     pts = list(l.simplify(1.2).coords)
-                    for a, b in zip(pts, pts[1:]):  # from one crossing to the next
-                        line = LineString((a, b))
+                    free = [LineString(e).difference(self.keep) for e in zip(pts, pts[1:])]
+                    for line in [g for p in free for g in getattr(p, 'geoms', [p]) if g.length > 1]:  # from one crossing to the next
                         cuts = [0, line.length]
                         for m, _, q in self.roads:
                             if m and m != name and q.distance(line) < 1:
@@ -252,14 +292,14 @@ class Builder:
                         self.segments += [(name, w, at(c), at(e)) for c, e in zip(cuts, cuts[1:])]
         lines = unary_union([LineString((a, b)) for _, _, a, b in self.segments])
         near = [i for i, p in enumerate(self.polys) if p.geom_type == 'Polygon' and p.distance(lines) < 60]
-        self.tall = measure(f'{area}-{len(near)}', {i: self.polys[i] for i in near})
+        self.tall = measure(f'{area}-{len(near)}' + (f'-{seed}' if first else ''), {i: self.polys[i] for i in near})
         tree = STRtree([LineString((a, b)) for _, _, a, b in self.segments])
         self.home = {i: int(tree.nearest(self.polys[i].centroid)) for i in near}
 
     def fixed(self, i):
         """Not an ordinary home: it stays as it is."""
         floors, _, _, name, _, kind = self.rows[i][:6]
-        return bool(name) or kind not in HOMES or floors > 2 or self.polys[i].area > 700
+        return bool(name) or self.keep.contains(self.polys[i].centroid) or self.faced.intersects(self.polys[i]) or kind not in HOMES or floors > 2 or self.polys[i].area > 700
 
     def grown(self, options):
         """The options with fewer or more green ones among them, as the trees around have it."""
@@ -295,7 +335,7 @@ class Builder:
                     self.taken.add(i)
                     self.ghosts = getattr(self, 'ghosts', []) + [i]
             U = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-            block = {'id': len(self.blocks), 'street': name, 'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'width': w, 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': [], 'gone': [], 'poles': []}
+            block = {'id': self.first + len(self.blocks), 'street': name, 'O': [round(v, 2) for v in a], 'U': [round(v, 6) for v in U], 'length': round(L, 1), 'width': w, 'zones': [], 'houses': [], 'lines': [], 'paved': [], 'beds': [], 'balls': [], 'pools': [], 'trees': [], 'gravel': [], 'gone': [], 'poles': []}
             self.block = block
             own = [k for k, g in enumerate(self.segments) if g[0] == name]
             if name == first:  # the street that sets the style takes every house along it
@@ -316,6 +356,8 @@ class Builder:
                 self.leave(i)
             self.ghosts = []
             self.blocks.append(block)
+        if self.first:  # the first streets have no such place, and stay as they are
+            self.clear_ways()
         self.mend()
         # no fence is better than one with a gap, such as where a street or a wall of Finsbury Avenue is the boundary
         for _ in range(8):
@@ -331,6 +373,54 @@ class Builder:
         for name in self.names:
             self.put_poles([b for b in self.blocks if b['street'] == name])
         return self.blocks
+
+    def clear_ways(self):
+        """At a bend of a street what belongs to one piece of it can reach into the next: nothing stands on a road or a railway."""
+        ways = [l.buffer(w / 2 + .7, cap_style=2) for _, w, l in self.roads] + self.rails
+        near = STRtree(ways)
+        def free(a, b):  # the parts of a line from a to b that are clear: [from, to] as shares of it
+            line = LineString((a, b))
+            hit = [ways[k] for k in near.query(line, 'intersects')]
+            if not hit:
+                return [(0, 1)]
+            rest = line.difference(unary_union(hit))
+            return [(line.project(Point(g.coords[0]), normalized=True), line.project(Point(g.coords[-1]), normalized=True)) for g in getattr(rest, 'geoms', [rest]) if g.length > .4]
+        cut = 0
+        for b in self.blocks:
+            f, lines = Frame(b['O'], b['U'], 1), []
+            for l in b['lines']:
+                now = []
+                for p, q in zip(l, l[1:]):
+                    parts = free(f.out(*p[:2]), f.out(*q[:2]))
+                    cut += parts != [(0, 1)]
+                    at = lambda k: [round(p[t] + (q[t] - p[t]) * k, 2) for t in (0, 1)]
+                    for u, v in parts:
+                        if u > 0 and now:
+                            lines.append(now)
+                            now = []
+                        if not now:
+                            now = [[*at(u), *p[2:]]] if u > 0 else [p]
+                        else:
+                            now[-1] = [*now[-1][:2], *p[2:]]
+                        now.append(at(v) if v < 1 else q[:2])
+                        if v < 1:
+                            lines.append(now)
+                            now = []
+                    if not parts and now:
+                        lines.append(now)
+                        now = []
+                if now:
+                    lines.append(now)
+            b['lines'] = [l for l in lines if len(l) > 1]
+            beds = []
+            for q in b['beds']:
+                m = (q[2] + q[3]) / 2
+                beds += [[round(q[0] + (q[1] - q[0]) * u, 2), round(q[0] + (q[1] - q[0]) * v, 2), *q[2:]] for u, v in free(f.out(q[0], m), f.out(q[1], m))]
+            b['beds'] = beds
+            clear = lambda d, o, m: not len(near.query(Point(f.out(d, o)), 'dwithin', m))
+            b['balls'] = [k for k in b['balls'] if clear(*k[:2], .4)]
+            b['trees'] = [k for k in b['trees'] if clear(*k[:2], .4)]
+        print('walls cut at a road or a railway:', cut)
 
     def mend(self):
         """Every wall that ends in mid-air goes on to the nearest wall or house, or shrinks back if none is near."""
@@ -355,8 +445,15 @@ class Builder:
                 ways = [nearest_points(o, here)[0] for o in [*(shapes[k] for k in range(len(lines)) if k != n and shapes[k].distance(here) < 16), solid[houses.nearest(here)]]]
                 ways = [w for w in sorted(ways, key=here.distance) if w.distance(here) < 16 and not LineString((here, w)).intersects(roads)]
                 if not ways:
-                    left += 1
-                    print('  no wall near', b['street'], b['id'], l[end][:2])
+                    # back to the last corner where it meets another wall or a house
+                    held = lambda p: any(shapes[k].distance(p) < .2 for k in range(len(lines)) if k != n) or solid[houses.nearest(p)].distance(p) < .25
+                    while len(l) > 1 and not held(Point(f.out(*l[end][:2]))):
+                        l.pop(end)
+                        l[-1] = l[-1][:2]
+                    left += len(l) < 2
+                    shapes[n] = world(b, l) if len(l) > 1 else LineString()
+                    if len(l) < 2:
+                        break
                     continue
                 q = [round(v, 2) for v in f.to(ways[0].x, ways[0].y)]
                 style = next((p[2:] for p in (l if end == 0 else l[-2::-1]) if p[2] not in ('gate', 'open')), ['wall', {'h': 1.8}])
@@ -366,7 +463,17 @@ class Builder:
                     l[-1] = [*l[-1][:2], *style]
                     l.append(q)
                 shapes[n] = world(b, l)
-        print('walls that still end in mid-air:', left)
+        print('walls that led nowhere and are gone:', left)
+        for _ in range(3):  # a wall that was let go can leave the next one hanging
+            for n, (b, l) in enumerate(lines):
+                for end in (0, -1):
+                    while len(l) > 1 and left:
+                        here = Point(Frame(b['O'], b['U'], 1).out(*l[end][:2]))
+                        if any(not o.is_empty and o.distance(here) < .2 for k, o in enumerate(shapes) if k != n) or solid[houses.nearest(here)].distance(here) < .25:
+                            break
+                        l.pop(end)
+                        l[-1] = l[-1][:2]
+                shapes[n] = world(b, l) if len(l) > 1 else LineString()
         # a last piece that lies in another wall for all its length is that wall drawn twice
         for n, (b, l) in enumerate(lines):
             for end in (0, -1):
@@ -484,6 +591,7 @@ class Builder:
                 mine = {int(k) for k in near.query(w, 'dwithin', .3)}
                 ways = [(made[k][0].distance(q), made[k][0], made[k][1]) for k in near.query(q, 'dwithin', 4.5) if int(k) not in mine]
                 ways += [(solid[k][0].distance(q), solid[k][0], y) for k in houses.query(q, 'dwithin', 3)]
+                ways = [e for e in ways if e[0] < 1 or not w.buffer(.1).covers(LineString(nearest_points(e[1], q)))]  # not back along the fence itself
                 if ways:
                     far, to, high = min(ways, key=lambda e: e[0])
                     if link(b, q.coords[0], nearest_points(to, q)[0].coords[0], (y + high) / 2):
@@ -600,7 +708,13 @@ class Builder:
     def clear_pools(self):
         """No wall, house, drive or bush stands in a pool. A pool this file made up goes; one from the map goes too where the
         garden around it was laid out differently (dry), since nothing in the data says which of the two is out of place."""
-        stands, plants, gone = [], [], 0
+        stands, plants, gone, water = [], [], 0, STRtree(self.pools)
+        for b in self.blocks:  # a carport or a room that was added gives way to a pool that is really there
+            for h in b['houses']:
+                g = Frame(h['O'], h['U'], 1)
+                wet = lambda w: len(water.query(Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]).buffer(.5), 'intersects'))
+                h['wings'] = [w for k, w in enumerate(h['wings']) if 'front' in w or not (w.get('post') or k and (w['r'][1] - w['r'][0]) * (w['r'][3] - w['r'][2]) < 34) or not wet(w)]
+            b['houses'] = [h for h in b['houses'] if h['wings']]
         for b in self.blocks:
             f = Frame(b['O'], b['U'], 1)
             stands += [LineString([f.out(*p[:2]) for p in l]).buffer(.35) for l in b['lines']]
@@ -608,11 +722,12 @@ class Builder:
             for h in b['houses']:
                 g = Frame(h['O'], h['U'], 1)
                 stands += [Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]).buffer(.2) for w in h['wings']]
+        made = len(stands)
         stands += [self.polys[i].buffer(.3) for i in self.home if i not in self.taken]
         near = STRtree(stands)
         busy = lambda p: any(stands[k].distance(p) < .5 for k in near.query(p, 'dwithin', .5))
         known = [p for p in self.pools if any(p.distance(LineString((b['O'], Frame(b['O'], b['U'], 1).out(b['length'], 0)))) < 70 for b in self.blocks)]
-        dry = [p for p in known if busy(p)]
+        dry = [p for p in known if any(k < made and stands[k].intersection(p).area > .2 for k in near.query(p))]
         water = [p for p in known if p not in dry]
         for b in self.blocks:
             f = Frame(b['O'], b['U'], 1)
@@ -661,6 +776,8 @@ class Builder:
         shapes = {i: p for i, p in shapes.items() if p.geom_type == 'Polygon' and p.centroid.y > 0}
         roads = unary_union([LineString([f.to(*p) for p in l.coords]).buffer(w / 2 + 2.5, cap_style=2, join_style=2) for w, l in others])
         closed = [f.poly(p.exterior.coords) for p in self.plots if p.distance(LineString((f.O, f.out(L, 0)))) < 60]
+        closed += [f.poly(p.exterior.coords).buffer(.8) for p in self.pools if p.area > 100 and p.distance(LineString((f.O, f.out(L, 0)))) < 60]  # courts
+        closed += [f.poly(p.exterior.coords) for p in self.rails if p.distance(LineString((f.O, f.out(L, 0)))) < 60]
         closed = unary_union(closed).buffer(.02)
         fences = [transform(l, lambda c: [f.to(*p) for p in c]) for l in self.fences if l.distance(LineString((f.O, f.out(L, 0)))) < 60]
         fences = unary_union(fences) if fences else LineString()
@@ -1256,15 +1373,16 @@ def store(area, blocks):
 
 
 def main():
-    listed = []
+    listed, done = [], collections.defaultdict(list)
     for area, seed, groups in STREETS:
-        names = [n for _, g in groups for n in g]
-        blocks = Builder(area, seed, groups).build()
-        store(area, blocks)
-        for name in names:
+        blocks = Builder(area, seed, groups, len(done[area])).build()
+        done[area] += blocks
+        for name in [n for _, g in groups for n in g]:
             mine = [b for b in blocks if b['street'] == name]
             print(f'{name}: {len(mine)} blocks,', sum('front"' in json.dumps(h) for b in mine for h in b['houses']), 'homes,', sum(len(b['gone']) for b in mine), 'buildings replaced,', sum(len(b['trees']) for b in mine), 'trees,', sum(len(b['poles']) for b in mine), 'poles')
             listed += [[area, name, b['id'], *b['O'], *b['U'], b['length'], b['width']] for b in mine]
+    for area, blocks in done.items():
+        store(area, blocks)
     with open(f'{CITY}/homes-data.js', 'w') as f:
         f.write('// Made by tools/homes.py: the blocks whose homes it made, which arrive with the squares of the map. See city/homes.js.\n'
                 '// part of the map, street, number, one end, direction, length, width\nCITY.homes=[\n' + ',\n'.join(json.dumps(b, separators=(',', ':')) for b in listed) + ']\n')
