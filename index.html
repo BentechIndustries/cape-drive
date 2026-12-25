@@ -496,6 +496,7 @@ function gnd(x,z){
  let shelf=onShelf(x,z);if(shelf===shelf)return shelf
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
+const inCut=(x,z)=>{let d=CITY.dug;return !!d&&x>d.x0&&x<d.x1&&z>d.z0&&z<d.z1&&!isNaN(d.at(x,z))} // in the ground that was cut away
 // ---------------------------------------------------------------- sea wall
 // The promenade stands on a retaining wall. Everything on its sea side (sand, rocks, water) lies SHORE metres
 // lower. The wall follows the promenade railing, and the mapped coast where the railing stops at the water.
