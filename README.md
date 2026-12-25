@@ -10,7 +10,9 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 
 The world is built in short blocks, so that the page never stops answering. `CITY.loaded(percent)` at the top of each one moves the bar on the start screen. All blocks share their names, but while the page loads a function can only be called by its own block and later ones, so a helper that is needed early has to stand early. A step that takes more than about a tenth of a second on a fast computer should get a block of its own.
 
-After the last block, `prepare()` has the graphics card make its programs in the background, and only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
+After the last block, `prepare()` has the graphics card make its programs in the background, and `rehearse()` draws everything in view a few things at a time behind the start screen. Only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
+
+Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
 
 ## Name and look
 
@@ -95,7 +97,7 @@ For profiling, enable Frame monitor. Compare the same stretch of Beach Road with
 
 ## Graphics
 
-The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
+The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
 ## Map accuracy
 
