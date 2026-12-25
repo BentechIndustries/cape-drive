@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #touch #mycar9{position:absolute;right:0;bottom:calc(100% + 66px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#touch #mycar9.on{display:flex}body.afoot #touch #mycar9{bottom:calc(100% + 14px)}#mycar9 svg{width:24px;height:24px}
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
-.hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching):has(#showTouch:checked) .hint9.on{opacity:1}
+.hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching,.working9):has(#showTouch:checked) .hint9.on{opacity:1}
 #lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}#edgehint9{left:50%;top:30%;transform:translateX(-50%);white-space:nowrap}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
 @media(pointer:coarse){html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}body *{-webkit-touch-callout:none}body :not(input,select,textarea){-webkit-user-select:none;user-select:none}}
 body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
@@ -128,7 +128,7 @@ return {
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
   let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
-  mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed)
+  mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed);document.body.classList.toggle('working9',!!CITY.breakin?.on) // the hints would cover their hands
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
