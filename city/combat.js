@@ -369,12 +369,24 @@ function go(h,dx,dz,speed,dt){
  b.look2=(b.look2||0)-dt
  if(b.look2<=0||b.way===undefined){b.look2=.12
   b.way=null
-  for(let t of TURNS){for(let s of t?[b.side,-b.side]:[1]){let r=at+t*s,u=sin(r),w=cos(r);if((here||!blocked(h.x+u*.45,h.z+w*.45))&&!blocked(h.x+u*1.1,h.z+w*1.1)){b.way=t*s;if(t)b.side=s;break}}if(b.way!==null)break}}
+  for(let t of TURNS){for(let s of t?[b.side,-b.side]:[1]){let r=at+t*s,u=sin(r),w=cos(r);if((here||!blocked(h.x+u*l,h.z+w*l)&&!blocked(h.x+u*.45,h.z+w*.45))&&!blocked(h.x+u*1.1,h.z+w*1.1)){b.way=t*s;if(t)b.side=s;break}}if(b.way!==null)break}}
  h.speed=Math.max(speed,.5);h.run=speed>2.6
  if(b.way===null)return false
  let r=at+b.way,X=h.x+sin(r)*l,Z=h.z+cos(r)*l
  if(!here&&blocked(X,Z)){b.look2=0;return false}
  h.x=X;h.z=Z;return r}
+// Does a car or a wall stand between h and the player, dx,dz away? Looked at seven times a second.
+function shut(h,dx,dz,d){
+ let b=h.brawl;if(clock<(b.shutAt||0))return b.shut
+ b.shutAt=clock+.14;b.shut=false;for(let l=.4;l<d-.5&&!b.shut;l+=.3)b.shut=blocked(h.x+dx/d*l,h.z+dz/d*l)
+ return b.shut}
+// Round it, by one side only, or they would turn back halfway. The other side gets its turn if that takes too long.
+function round_(h,dx,dz,speed,dt){
+ let b=h.brawl,at=Math.atan2(dx,dz),free_=r=>[.03,.08,.2,.45,.7,1].every(l=>!blocked(h.x+sin(r)*l,h.z+cos(r)*l)),turn_=s=>{for(let t=0;t<2.9;t+=.2)if(free_(at+t*s))return t;return 9}
+ if(!b.round||clock-b.round.seen>.5){let l=turn_(1),r=turn_(-1);b.round={side:l===r?b.side:l<r?1:-1,until:clock+5}}
+ let k=b.round,t=turn_(k.side);k.seen=clock
+ if(t===9||clock>k.until){k.side*=-1;k.until=clock+5;t=turn_(k.side)}
+ return go(h,...t===9?[dx,dz]:[sin(at+t*k.side),cos(at+t*k.side)],speed,dt)}
 const face=(h,r,dt,rate=10)=>{h.r+=Math.atan2(sin(r-h.r),cos(r-h.r))*(1-Math.exp(-dt*rate))}
 const unseen=(x,z)=>{let p=walk?person:pos,dx=x-p.x,dz=z-p.z,d=hypot(dx,dz);cam.getWorldDirection(ahead);return d>95||d>14&&(dx*ahead.x+dz*ahead.z)<-.2*d||d>24&&clearPath(p.x,p.z,x,z,.45,true)<1}
 const ahead=V3()
@@ -553,7 +565,9 @@ function live(h,dt){
    if(!turn||!turn.brawl||turn.brawl.out||turn.brawl.act==='tossed'||turn.brawl.lay||!turn.brawl.fights||hypot(turn.x-p.x,turn.z-p.z)>d+3)turn=h // not kept by someone who has given up or can't get here
    let style=styleOf(h),mine=turn===h||h.crew,ring=high?4.5+3*((h.step0||0)%1):mine?b.cool<.4?1.18:style.ring:2.35+.5*((h.step0||0)%1)
    if(high&&stone(h))return throwing(h,dt),pose(h)
-   if(d>(high?9:4.5)){ // not all along the same line: each comes round by an arc of their own
+   let behind=!high&&away<1.1&&d>1.2&&d<12&&shut(h,dx,dz,d)
+   if(behind)round_(h,dx,dz,Math.min(b.pace,3.4),dt)
+   else if(d>(high?9:4.5)){ // not all along the same line: each comes round by an arc of their own
     b.bend??=b.side*chance(.1,.45+.55*style.flank);let k=b.bend*clamp((d-4)/7,0,1),u=dx*cos(k)+dz*sin(k),w=dz*cos(k)-dx*sin(k);if(go(h,u,w,b.pace,dt)===false)b.bend*=-.6}
    else{ // towards their own place: in or out, and round the player at the same time
     let at=Math.atan2(-dx,-dz),off=b.slot?Math.atan2(sin(b.slot.at-at),cos(b.slot.at-at)):0,out_=ring-d,round=Math.abs(off)<.12?0:clamp(off*2,-1,1)*(.75+.75*style.lively)*(mine&&b.cool<.4?.35:1)
@@ -564,8 +578,8 @@ function live(h,dt){
    let free_=h.crew||clock-lastSwing>APART&&swinging()<AT_ONCE
    // out of turn too, when the player is looking elsewhere
    if(!mine&&b.cool<=0&&free_&&d<3.2&&level&&!out&&offScreen(h)&&Math.random()<dt*(.35+style.flank))turn=h
-   if(mine&&free_&&d<(h.baton?1.85:1.6)&&level&&b.cool<=0&&!out)attack(h)
-   else if(free_&&style.moves.charge&&!h.baton&&d>2.1&&d<4.6&&away<.5&&!out&&b.cool<.5&&clock>(b.ranAt||0)&&Math.random()<dt*.35*style.moves.charge){b.ranAt=clock+chance(5,9);attack(h,'charge');turn=h}}
+   if(mine&&free_&&!behind&&d<(h.baton?1.85:1.6)&&level&&b.cool<=0&&!out)attack(h)
+   else if(free_&&!behind&&style.moves.charge&&!h.baton&&d>2.1&&d<4.6&&away<.5&&!out&&b.cool<.5&&clock>(b.ranAt||0)&&Math.random()<dt*.35*style.moves.charge){b.ranAt=clock+chance(5,9);attack(h,'charge');turn=h}}
   else if(b.act==='stone')throwing(h,dt)
   else if(b.act==='block'){h.speed=1;if(d<1.05)go(h,-dx,-dz,.8,dt);if(b.t>b.hold){b.act='square';b.t=0;if(!b.held||d>1.9||Math.random()>.8||!answer(h))b.cool=Math.max(b.cool,.3)}}
   else if(b.act==='slip'){let k=1-b.t/.42;if(k>0)go(h,...b.dash,2.9*k+.3,dt);else{b.act='square';b.t=0;if(d<1.9&&Math.random()<.6)answer(h)}}
