@@ -326,10 +326,11 @@ function pullStep(dt){
  if(t>=PULL.free)letGo()}
 // The hands let go: the player is free, and the rest of the fall goes on without them
 function letGo(){
- let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,t:k.t};toss=null;hero.held=false;loose=k;falling.push(k)
+ let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,since:0};toss=null;hero.held=false;loose=k;falling.push(k)
  k.h.brawl.wait=0}
 function fall(dt){
- if(loose&&(loose.t-loose.gone.t>.16||toss))loose=null
+ // The hands count for themselves: the fall can be over early, when somebody hits the one who is falling
+ if(loose&&((loose.gone.since+=dt)>.16||toss||!walk||hero.mode!=='foot'))loose=null
  for(let k of [...falling]){
   let h=k.h,b=h.brawl,end=k.back?PULL.slam:TOSS.slam;k.t+=dt
   if(h.rag||b?.act!=='tossed'){falling.splice(falling.indexOf(k),1);if(!b?.lay)h.tossed=false;continue}
@@ -425,7 +426,7 @@ function knockedOut(){if(health<=0){health=0;out={t:0,done:false};kick=null;if(t
 // ---------------------------------------------------------------- people: finding a way
 // Cars are not in circleHit, so they are looked at apart
 const inCar=(x,z,X,Z,r,L,W)=>{let dx=x-X,dz=z-Z;return Math.abs(dx*sin(r)+dz*cos(r))<L&&Math.abs(dx*cos(r)-dz*sin(r))<W}
-const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,2.25,1.15)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))
+const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))
 const TURNS=[0,.45,.9,1.4,1.9,2.5]
 // Walks towards (dx,dz), round whatever is in the way. Returns false when shut in.
 function go(h,dx,dz,speed,dt){
@@ -739,8 +740,6 @@ function live(h,dt){
     let at=Math.atan2(-dx,-dz),off=b.slot?Math.atan2(sin(b.slot.at-at),cos(b.slot.at-at)):0,out_=ring-d,round=Math.abs(off)<.12?0:clamp(off*2,-1,1)*(.75+.75*style.lively)*(mine&&b.cool<.4?.35:1)
     out_=Math.abs(out_)<.1?0:clamp(out_*2.4,-2.6,1.7)
     if(out_||round)go(h,(-dx*out_-dz*round)/d,(-dz*out_+dx*round)/d,Math.min(2.6,hypot(out_,round)),dt);else h.speed=1}
-   // nobody stands inside anybody else
-   for(let o of brawlers)if(o!==h&&!o.rag){let u=h.x-o.x,w=h.z-o.z,l=hypot(u,w);if(l<.8&&l>1e-3){let X=h.x+u/l*dt*1.4,Z=h.z+w/l*dt*1.4;if(!blocked(X,Z)){h.x=X;h.z=Z}}}
    let free_=clock-lastSwing>(h.crew?.12:gap)&&(h.crew||swinging()<together())
    // out of turn too, when the player is looking elsewhere
    if(!mine&&b.cool<=0&&free_&&d<3.2&&level&&!out&&offScreen(h)&&Math.random()<dt*(.35+style.flank))front.add(h)
@@ -763,7 +762,7 @@ function live(h,dt){
   else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45+(b.swing?.after||0)){b.act='square';b.cool=(Math.random()<.22?chance(.1,.35):chance(...styleOf(h).rest))*(h.pause??1);b.t=0;b.arm=0;if(Math.random()<.6)front.delete(h)}}}
  if(d<.62&&hero.y-(h.up??gnd(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  if((b.reel||b.act==='stun'&&b.push&&b.push[0]*sin(h.r)+b.push[1]*cos(h.r)<0)&&h.beat!==undefined){let was=h.beat;pose(h);h.beat=2*was-h.beat}else pose(h) // the feet step backwards
- stance(h,dt);if(b.reel)reel(h);if(b.rock)rocking(h,dt);armsOut(h)}
+ stance(h,dt);if(b.reel)reel(h);if(b.rock)rocking(h,dt);armsOut(h);trail(h,dt)}
 // How a blow goes through somebody. Head, chest and hips are three springs in a row: the part that is hit goes first and
 // pulls the next one along, the arms trail behind, and all of it comes to rest by itself. A second blow adds to the
 // first. Each is a rotation in the world, as an axis times an angle.
@@ -826,6 +825,20 @@ function armsOut(h){
     again=moved=true;if(e>0)q[j+1].addScaledVector(oH,e===1?1:.6);if(w>0)q[j+2].addScaledVector(oH,w>1?.8:w===1?1:.6)}
    if(!again)break
    oE.subVectors(q[j+1],q[j]);oP.copy(q[j+2]);reach(q,j,oP.clone(),oE.clone(),A,E)}}}
+// A blow takes the arms out of whatever they were doing. They get to the new pose at the speed of an arm, not from one frame to the next
+const LOOSE=5.5 // m/s, against the shoulders
+function trail(h,dt){
+ let b=h.brawl,{q}=h,B=h.body,s=h.scale||1,was=b.trail,loose=(b.act==='stun'||b.rock||b.reel||b.late)&&b.act!=='strike';b.late=false // a punch of their own is quicker
+ if(was&&loose&&dt>0){let far=LOOSE*dt,free_=[]
+  for(let i of [0,1]){let j=i?12:9;s3.subVectors(q[j+2],q[j]);let l=s3.distanceTo(was[i][1]);if(l<=far)continue
+   free_[i]=[q[j+1].clone(),q[j+2].clone()]
+   let k=far/l;s3.lerp(was[i][1],1-k).add(q[j]);s4.subVectors(q[j+1],q[j]).lerp(was[i][0],1-k);reach(q,j,s3.clone(),s4.clone(),B?B.upper*s:.28,B?B.fore*s:.25)}
+  if(free_.length){armsOut(h)
+   // no way round the body: then the new pose at once
+   let oval=trunkOf(B),long=q[1].distanceTo(q[0])||1
+   for(let i of [0,1])if(free_[i]){let j=i?12:9
+    if(SAMPLES.some(([e,w])=>inTrunk(q,long,oval,oP.copy(q[j+1]).multiplyScalar(e).addScaledVector(q[j+2],w),.01*s))){q[j+1].copy(free_[i][0]);q[j+2].copy(free_[i][1])}else b.late=true}}}
+ b.trail=was||[[V3(),V3()],[V3(),V3()]];for(let i of [0,1]){let j=i?12:9;b.trail[i][0].subVectors(q[j+1],q[j]);b.trail[i][1].subVectors(q[j+2],q[j])}}
 // A heavy blow that is not the last one: folded over it, arms thrown forward, stumbling back and then upright again
 const rAxis=V3()
 function reel(h){
@@ -1036,7 +1049,7 @@ function arm(i,P,F,N){
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
 
  if(parry&&(parry.side>0)===!!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(k.side*(.02+.4*b),(k.low?-.5:-.12)-.05*b,-.5+.06*b,[-k.side*.25,k.low?-.5:1,-.45],[k.side*.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
- let held=toss||(kick||parry?null:loose),off=held?.gone?1-smooth((held.t-held.gone.t)/.14):1 // after letting go the hands drop away
+ let held=toss||(kick||parry?null:loose),off=held?.gone?1-smooth(held.gone.since/.14):1 // after letting go the hands drop away
  if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
  else if(held?.back){ // a hand on each shoulder
   let k=held,on=smooth(k.t/.08)*off,h=k.h

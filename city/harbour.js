@@ -37,7 +37,7 @@ function merged(items){
   let [x,y,z,colour,rx=0,ry=0,rz=0]=q.slice(3+k),m=new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)).setPosition(x,y,z);g.applyMatrix4(m)
   let t=C3(colour);p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)c.push(t.r,t.g,t.b)}
  let g=new T.BufferGeometry();g.setAttribute('position',list(p,3));g.setAttribute('normal',list(n,3));g.setAttribute('color',list(c,3));return g}
-function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 
 // ---------------------------------------------------------------- water and ground
 {

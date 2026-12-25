@@ -11,7 +11,7 @@ const MOODS={
  top:{car:{brake:3,swerve:3,bolt:3,fight:2,run:1},taxi:{brake:1,swerve:1.5,bolt:1,fight:6}},
  side:{car:{bolt:4,shout:2,fight:3,run:1},taxi:{shout:1,bolt:.5,fight:7}}}
 const LAST={brake:1.3,swerve:3.2,bolt:6,shout:3} // how long each goes on, in seconds
-const WORDS={car:['Hey! Get off my car!','Voetsek!','What are you doing?!','Are you mad?!','Leave my car alone!'],taxi:['Hey! Get off my taxi!','Voetsek!','Haibo!','You want to fight?!'],bus:['Hey! Leave the bus alone!'],run:['Take it! Just take it!','Help!'],looking:['Hey! Leave them alone!','Yoh! What is wrong with you?!','Somebody call the police!','Haibo!'],adt:['Hey! Get away from the vehicle!']}
+const WORDS={car:['Hey! Get off my car!','Voetsek!','What are you doing?!','Are you mad?!','Leave my car alone!'],taxi:['Hey! Get off my taxi!','Voetsek!','Haibo!','You want to fight?!'],bus:['Hey! Leave the bus alone!'],run:['Take it! Just take it!','Help!'],thief:['Hey! That is not your car!','Thief! Stop!','Haibo! They are stealing that car!','Somebody call the police!'],fare:['Hop in!','Where to?','Room for one more!'],full:['Not leaving yet, sorry!'],welcome:['Move up, move up!','Heita! Hold on tight.','Close the door nicely, please!'],off:['Sharp, I will stop just now.','Next stop, no problem.','OK, getting off here!'],stolen:['Hey! Where are you taking us?!','Stop! Let us out!','Haibo! Stop the taxi!','Driver?! That is not our driver!'],looking:['Hey! Leave them alone!','Yoh! What is wrong with you?!','Somebody call the police!','Haibo!'],adt:['Hey! Get away from the vehicle!']}
 const {hero}=onfoot,moved=new Set(),any=a=>a[Math.floor(Math.random()*a.length)]
 const own=(o,x,z)=>{let u=sin(o.r),w=cos(o.r),dx=x-o.x,dz=z-o.z;return [dx*w-dz*u,dx*u+dz*w]} // to its left, and forward
 const kindOf=o=>o.kind==='bus'?'bus':o.kind==='taxi'?'taxi':'car'
@@ -70,7 +70,7 @@ let said=null;const at=new T.Vector3()
 function shout(o,kind){if(said&&said.o===o&&said.t>1.2)return;said={o,t:2.4};box.textContent=any(WORDS[kind])}
 function speak(dt){
  if(!said)return
- said.t-=dt;let {o}=said;if(said.t<=0||o.gone||!walk||o.q&&o.rag){said=null;box.hidden=true;return}
+ said.t-=dt;let {o}=said;if(said.t<=0||o.gone||!walk&&CITY.garage?.mine!==o||o.q&&o.rag){said=null;box.hidden=true;return}
  if(o.q)at.set(o.x,(o.up??gnd(o.x,o.z))+2.05,o.z);else at.set(o.x,o.matrix[13]+heightAt(FLEET[o.kind],0)+.45,o.z)
  if(onfoot.carrier===o){at.x+=sin(o.r)*2.2;at.z+=cos(o.r)*2.2}
  at.project(cam);let off=at.z>1||at.x<-1||at.x>1

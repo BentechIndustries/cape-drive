@@ -107,7 +107,7 @@ function stones(){
  wall(TERRACE.slice(1,24),()=>FOOT+.55,.5,low,WARM,PALE);wall([...TERRACE.slice(25),TERRACE[0]],()=>FOOT-.02,.3,low,WARM);wall(GARDEN,(x,z)=>gnd(x,z)+.75,.45,low,WARM,PALE)
  for(let i=0;i<4;i++){let [a,b]=back(6872.4+i*1.6,4060-i*.6),y=gnd(...at(a,b));slab(a-.15,a+.15,b-.15,b+.15,y-.5,y+.8,PALE)} // posts keep cars off the terrace
  return {p,n,u,c,I}}
-const picture=(w,h,fn)=>{let v=document.createElement('canvas');v.width=w;v.height=h;fn(v.getContext('2d'),w,h);let t=new T.CanvasTexture(v);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+const picture=(w,h,fn)=>{let v=document.createElement('canvas');v.width=w;v.height=h;fn(v.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(v));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 let seed=11;const next=()=>(seed=seed*16807%2147483647)/2147483647
 const speckle=(g,w,n,tones,a)=>{for(let i=0;i<n;i++){g.fillStyle=tones[i%tones.length];g.globalAlpha=a*next();g.fillRect(next()*w,next()*w,1+next()*2.5,1+next()*2.5)}g.globalAlpha=1}
 const shape=(p,n,u,I,c)=>{let g=new T.BufferGeometry(),f=(v,s)=>new T.Float32BufferAttribute(v,s);g.setAttribute('position',f(p,3));g.setAttribute('normal',f(n,3));g.setAttribute('uv',f(u,2));if(c)g.setAttribute('color',f(c,3));g.setIndex(I);return g}

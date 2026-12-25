@@ -118,7 +118,7 @@ return {
  frame(){
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
-  if(afoot&&!(++frames%12)){let near=canEnter();buttonFace(use,near?'door':'hand2',near?'Get in the car':'Get in or out, or use a door',near?'Get in':'Use')}
+  if(afoot&&!(++frames%12)){let [word,title]=CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying
