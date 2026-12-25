@@ -6298,7 +6298,7 @@ const resume9=(()=>{
  const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now()
  let foot=null,fails=0
  function note(left=false){
-  if(launching)return
+  if(launching||mall?.mission)return // a mission starts from the beginning, on the start screen
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   let shop=mall?.note()||resumeMall // inside the mall the place on the street is its door
   if(shop&&mall?.on)foot=mall.street()
@@ -6442,3 +6442,4 @@ addEventListener('load',async()=>{
 <script src="city/riders.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/mall.js"></script>
+<script src="city/warehouse.js"></script>
