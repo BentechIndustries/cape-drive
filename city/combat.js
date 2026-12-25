@@ -45,7 +45,7 @@ SWING.step={...SWING.jab,long:[.3,.44],hurt:.8,lunge:6.5,reach:1.6}
 const front=new Set(),APART=[.16,.6],CHARGES=[7,13] // CHARGES: seconds between two charges, whoever makes them
 const together=()=>{let n=fighting().filter(h=>!h.crew).length;return n<2?1:n<4?2:3}
 // blows: hits they count for, push, and whether they send someone reeling. Only a knockout makes a body go limp.
-const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4]} // slam: driven into a wall by a kick
+const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],fall:[1,1]} // slam: driven into a wall by a kick. fall: off a roof
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 // The one rule for who hits back and who runs: about half, never more than MOST at once. Others who start on somebody, such as
@@ -154,6 +154,7 @@ function land(h,dx,dz,kind,fist){
   let k=push+.25*go+1.6;b.out=true;b.wait=chance(14,22);b.t=0;b.act='down';b.guard=0;b.rise=b.lay=null
   topple(h,dx*k,dz*k);b.rag=h.rag;h.hit=null;h.tossed=false;slow=.32;weight(kind==='toss'||kind==='slam'?1.5:3,h)
  }else if(kind==='toss')layDown(h)
+ else if(kind==='fall')layDown(h,.3)
  else if(swing)weight(.6,h)
  else if(b.lay){b.lay.t=Math.min(b.lay.t,.5);weight(1,h)} // still on the ground
  else{
@@ -390,7 +391,7 @@ function loseGrip(){
 const holds=h=>toss?.h===h?toss:falling.find(k=>k.h===h) // the throw or pull that has them
 function endToss(){let h=toss?.h;hero.held=false;toss=null;if(h){if(!h.brawl?.lay)h.tossed=false;if(h.brawl?.act==='tossed'){h.brawl.act='square';h.brawl.t=0;h.brawl.arm=0}}}
 // Thrown but not out: flat on the back with the breath gone, then up again. Not limp, so no ragdoll.
-function layDown(h){
+function layDown(h,down=.13){ // down: how long they take to get there
  let k=holds(h),b=h.brawl,B=h.body,s=h.scale||1,base=h.up??gnd(h.x,h.z),yaw_=h.yaw,S=sin(yaw_),C=cos(yaw_),o=h.q[0]
  let R=B?B.q:k.pose.map(p=>V3(...p)),A=B?B.upper*s:.28,E=B?B.fore*s:.25,L=B?B.thigh*s:.4,N=B?B.shin*s:.4,to=[],pelvis=.115*s
  // across, along towards the head, above the ground
@@ -400,10 +401,10 @@ function layDown(h){
  for(let n of [0,1]){let j=n?6:3,a=n?12:9,at=i=>[(R[i].x-R[0].x)*s,(R[i].y-R[0].y)*s,.1*s],side=Math.sign(R[j].x-R[0].x)
   let up=n===(b.hand?1:0)?.55:.12,knee=limb(j+1,at(j),side*.14,-1,up,L);limb(j+2,knee,side*.1,-1,-up*1.15,N)
   let elbow=limb(a+1,at(a),side*.8,-.7,-.02,A);limb(a+2,elbow,n===(b.hand?1:0)?-side*.7:side*.35,-.75,n===(b.hand?1:0)?.35:0,E)}
- b.lay={t:0,T:h.tough?.8:chance(1.1,1.7),from:h.q.map(p=>p.clone()),to};b.act='down';b.t=0;b.arm=0;b.guard=0;b.push=null;h.hit=null;h.tossed=true}
+ b.lay={t:0,down,T:h.tough?.8:chance(1.1,1.7),from:h.q.map(p=>p.clone()),to};b.act='down';b.t=0;b.arm=0;b.guard=0;b.push=null;h.hit=null;h.tossed=true}
 function lie(h,dt){
  let b=h.brawl,l=b.lay,{q}=h;l.t+=dt;h.fists=Math.max(0,(h.fists||0)-dt*6)
- let trunk=smooth(l.t/.13),limbs=smooth(l.t/.26),jump=.05*Math.max(0,sin((l.t-.1)*PI/.2))*(l.t<.3?1:0),breath=.008*sin(l.t*9)*smooth((l.t-.3)/.2)
+ let trunk=smooth(l.t/l.down),limbs=smooth(l.t/(l.down*2)),since=l.t-l.down+.03,jump=.05*Math.max(0,sin(since*PI/.2))*(since<.2?1:0),breath=.008*sin(l.t*9)*smooth((l.t-.3)/.2)
  for(let i=0;i<15;i++){let mid=i<4||i===6||i===9||i===12;q[i].lerpVectors(l.from[i],l.to[i],mid?trunk:limbs);if(mid)q[i].y+=jump;if(i===1||i===9||i===12)q[i].y+=breath}
  h.x=q[0].x;h.z=q[0].z
  if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}

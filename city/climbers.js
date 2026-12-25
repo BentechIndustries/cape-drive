@@ -50,7 +50,7 @@ function ground(h,dt){ // down to whatever is under them, and whether they are s
  h.from??=h.up;h.drop=(h.drop||0)+11*dt;h.up-=h.drop*dt
  if(h.up<=f){
   let fell=h.from-f;h.up=f;h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
-  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'slam')}
+  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
   h.shoved=false;return false}
  return true}
 
