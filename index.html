@@ -166,6 +166,9 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
 <script src="city/plots.js"></script>
+<script src="city/stairs.js"></script>
+<script src="city/flights.js"></script>
+<script src="city/public-steps.js"></script>
 <script src="city/walls.js"></script>
 <script src="city/pavement.js"></script>
 <script src="city/finsbury.js"></script>
@@ -2926,6 +2929,7 @@ const tight=[];
     if((X<-190||X>1260||Z<-1200||Z>640)&&!gpStreets(X,Z)||gnd(X,Z)>95)continue
     if(roadAt(X,Z)[0]<2.75||roadAt(X+1.2*dx,Z+1.2*dz)[0]<2.6||roadAt(X-1.2*dx,Z-1.2*dz)[0]<2.6||greenAt(X,Z))continue
     let own=null;if([0,1.2,-1.2].some(k=>houseAt(X+k*dx-nx*.4,Z+k*dz-nz*.4)||houseAt(X+k*dx+nx*.5,Z+k*dz+nz*.5)))continue
+    if([-1.2,-.6,0,.6,1.2].some(k=>CITY.wayThrough?.(X+k*dx,Z+k*dz)))continue // public steps between the gardens
     for(let d=1;d<13&&!own;d+=1.5)own=houseAt(X-nx*d,Z-nz*d)
     if(!own||own.o[1]<40)continue
     let k=hash(own.b[0],own.b[1])
@@ -2934,6 +2938,7 @@ const tight=[];
     stretches.push([X,Z,r,side,k])}})})
  let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
  for(let w of step.value.runs)CITY.drawWall(w)
+ CITY.firstSteps?.([...B,...SEA_POINT.buildings,...GP.B])
  settlePipes(ownHolds)
  let open=CITY.coreGateway=CITY.gateways(step.value.gates,step.value.runs);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
 }
