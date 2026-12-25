@@ -171,7 +171,7 @@ function drive(dt,stopAt){
    // and where that car will be by then, so that two on the move don't meet
    let soon=rush()&&q.speed>.3&&d>1.5?q.speed*d/Math.max(o.speed,4):0 // in a hurry it counts where that car will be when the bakkie gets there
    if(soon?touches(x,z,r,{...q,x:q.x+sin(q.r)*soon,z:q.z+cos(q.r)*soon},.2):touches(x,z,r,q,.2)||later&&(touches(x,z,r,{...q,x:q.x+sin(q.r)*later,z:q.z+cos(q.r)*later},.3)||touches(x,z,r,{...q,x:q.x+sin(q.r)*later/2,z:q.z+cos(q.r)*later/2},.3))){if(q.half&&lead){most=Math.min(most,Math.sqrt(9*Math.max(0,d-keep)+lead*lead));if(d<keep)most=Math.min(most,lead*.9)}else if(d-keep<gap){gap=d-keep;o.by=q;o.room=d}break}}}
- if(walk&&onfoot.carrier!==o)stop(person.x,person.z,1.4,1.6)
+ if(walk&&onfoot.carrier!==o&&!CITY.buses.within())stop(person.x,person.z,1.4,1.6)
  // nor into people: anyone on the line ahead, or about to step onto it, as far as it needs to stop
  let brakes=o.speed*o.speed/16+12
  for(let h of people){
