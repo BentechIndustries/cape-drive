@@ -650,9 +650,17 @@ Salt River station has its fences in `city/spencer-road.js` instead: the railing
 
 ### What stands beside it
 
-Outlines on the map are up to two metres out, so some buildings beside the line stood on the rails and trains ran through their walls. `tools/rail_buildings.py` compares every building with the tracks and writes `city/rail-buildings-data.js`: the new outlines of 16 buildings that lose a strip, two sheds at the Newlands brewery where the siding stops at the wall, and the garden walls that stood on the railway's side of a street although their house is across the line. `city/rail-buildings.js` puts that into the squares as they load. It also ends a garden wall at the railway's fence where it would run on over the rails, and builds **Harfield Road Station** by hand: one platform between the two tracks with the station's low white buildings in a row on it. Their lengths and order are the map's, the looks are from Street View (2025), and which door is where is a guess.
+Outlines on the map are up to two metres out, so some buildings beside the line stood on the rails and trains ran through their walls. `tools/rail_buildings.py` compares every building with the tracks and writes `city/rail-buildings-data.js`: the new outlines of 15 buildings that lose a strip, two sheds at the Newlands brewery where the siding stops at the wall, and the garden walls that stood on the railway's side of a street although their house is across the line. `city/rail-buildings.js` puts that into the squares as they load. It also ends a garden wall at the railway's fence where it would run on over the rails, and builds **Harfield Road Station** by hand: one platform between the two tracks with the station's low white buildings in a row on it. Their lengths and order are the map's, the looks are from Street View (2025), and which door is where is a guess.
 
-`node tools/check_rails.js` goes along every line and names what stands on it. With `--at x,z,radius` it also looks at fences and walls that a file draws by hand. After a new area or a change beside the line, run `tools/rails.py`, `tools/rail_buildings.py`, `tools/rail_fences.py` and then this check.
+### Where it meets a street
+
+Trains pass over and under the streets on bridges. On the level only two old sidings cross one, with their rails in the tar: Duncan Road in the harbour and Letterstedt Road at the Newlands brewery. `LEVEL` in `tools/rails.py` lists these two. `city/trains.js` lets the track come down to the road over the last 8 m, draws the rails flush with it, without sleepers, and opens the kerbs. No wires hang over them: `QUIET` names tracks that the map has as used although they are not. A line with trains can't cross a street this way, because its rails lie 27 cm above the ground, so the street would have to come up to them.
+
+The map still has sidings that were lifted long ago. One ran from the yard at Woodstock across Newmarket Street and Sir Lowry Road to Chapel Street, where Street View (September and October 2026) shows plain tar. `segments` in `tools/city.py` ends it in the yard.
+
+### Its check
+
+`node tools/check_rails.js` goes along every line and names what stands on it, and every track that lies across a street and is not in `LEVEL`. With `--at x,z,radius` it also looks at fences and walls that a file draws by hand. After a new area or a change beside the line, run `tools/rails.py`, `tools/rail_buildings.py`, `tools/rail_fences.py` and then this check.
 
 ## Woodstock, Salt River and Observatory
 
