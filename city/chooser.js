@@ -1,14 +1,19 @@
-// Where to begin, picked on a satellite picture of the city. Start driving opens it. A suburb picked there loads while the
-// picture closes in on it, and then the camera comes down from the sky to the car. The picture is made by tools/satellite.py.
+// Where to begin, picked on a satellite picture of the city. The picture is behind the start screen too, a little closer, and
+// Start driving opens it. A suburb picked there loads while the picture closes in on it, and then the camera comes down from
+// the sky to the car. The pictures are made by tools/satellite.py: the whole city, a sharper one of the game's part of it for
+// computers, and a close-up of each suburb that is fetched when it is about to be picked.
 // The suburbs are those of CITY.starts in city/places.js.
 CITY.chooser=(()=>{
-const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,7400] // the picture and the part with the suburbs, in game metres
+const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,8000] // the picture and the part with the suburbs, in game metres
+const SHARP=[-2400,-3300,9600,8300],NEAR=700 // the sharper picture, and half the width of a close-up
+const CREDIT='Contains modified Copernicus Sentinel data 2026 and Satellogic EarthView (CC BY 4.0), © OpenStreetMap contributors' // in sight wherever the picture is, as the licences ask
 const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
 document.head.insertAdjacentHTML('beforeend',`<style>
 #chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#0a1c33;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
 #chooser[hidden]{display:none}#chooser.gone{opacity:0;pointer-events:none}
-#fromSky{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}#fromSky img{position:absolute;inset:0;width:100%;height:100%;display:block}
-#chooser.going{cursor:default}#chooser.going #fromSky{transition:transform ${CLOSE}ms cubic-bezier(.55,0,.6,1)}
+#chooser.behind{z-index:14;cursor:default}#chooser.behind :is(#dots9,.edge9){opacity:0;visibility:hidden}#credit9{display:none}.sky9 #credit9{display:block;position:absolute;left:0;right:0;bottom:0;padding:0 7vw 16px;letter-spacing:0;font:11px Arial;color:#dbe7e4;pointer-events:none}#chooser.moving img{transition:transform 1.1s cubic-bezier(.3,0,.2,1)}
+#fromSky img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;display:block}#fromSky img:not([src]){display:none}
+#chooser.going{cursor:default}#chooser.going img{transition:transform ${CLOSE}ms cubic-bezier(.55,0,.6,1)}
 #chooser:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06131fb3,transparent 20%,transparent 84%,#06131fb3);transition:opacity .5s}#chooser.going:after{opacity:0}
 #dots9{position:absolute;z-index:1;inset:0;transition:opacity .3s}#chooser.going #dots9,#chooser.going .edge9{opacity:0;pointer-events:none}
 #dots9 button{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;box-shadow:none;border-radius:50%;font:bold 13px Arial;color:inherit}
@@ -22,19 +27,38 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #shut9{position:absolute;z-index:4;right:20px;top:18px}
 @media(max-width:680px){#ask9{padding:16px 62px 0 16px}#ask9 h2{font-size:20px}#go9{padding:0 16px 14px}#shut9{right:14px;top:12px}#dots9 button{font-size:12px}#go9 small{margin:0;width:100%}}
 </style>`)
-document.body.insertAdjacentHTML('beforeend',`<section id="chooser" role="dialog" aria-label="Choose where to start" hidden><div id="fromSky"><img alt="" draggable="false"></div><div id="dots9"></div>
+document.body.insertAdjacentHTML('beforeend',`<section id="chooser" role="dialog" aria-label="Choose where to start" hidden><div id="fromSky"><img alt="" draggable="false"><img alt="" draggable="false"><img alt="" draggable="false"></div><div id="dots9"></div>
 <div id="ask9" class="edge9"><h2>Where do you want to start?</h2><p>Pick a suburb</p></div><button id="shut9" class="edge9" style="left:auto"></button>
-<div id="go9" class="edge9"><button id="lucky9">Random suburb</button><button id="there9" hidden></button><small>Contains modified Copernicus Sentinel data 2026</small></div></section>`)
-const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),photo=sky.firstElementChild,dots=el('dots9'),lucky=el('lucky9'),there=el('there9')
+<div id="go9" class="edge9"><button id="lucky9">Random suburb</button><button id="there9" hidden></button><small>${CREDIT}</small></div></section>`)
+splash.insertAdjacentHTML('beforeend',`<small id="credit9">${CREDIT}</small>`) // the start screen's shade would hide the one below it
+const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),[photo,sharp,near]=sky.children,dots=el('dots9'),lucky=el('lucky9'),there=el('there9')
 buttonFace(el('shut9'),'close','Back to the main menu')
-let on=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
+let on=false,behind=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
 const spots=CITY.starts.flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1],small:CITY.mapPlain(pin),fame:CITY.fame(pin)}]:[]}).sort((p,q)=>p.fame-q.fame) // the best known get their names first
 for(let s of [...spots].sort((p,q)=>p.x-q.x)){ // the Tab key goes from west to east
  let b=s.button=document.createElement('button');b.setAttribute('aria-label','Start in '+s.name);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=s.name;b.classList.toggle('small',s.small)
  b.onfocus=()=>mark(s);b.onclick=e=>{if(!e.detail){e.stopPropagation();go(s)}};dots.append(b)} // a real click counts for the nearest dot, below
 const load=()=>{if(!photo.src)photo.src='city/satellite.webp'}
-CITY.playable.then(()=>setTimeout(load,1500)) // once the start screen is up, so that it is there when asked for
+// phones are short of memory, and their screens are too small to show the difference
+const small=matchMedia('(pointer:coarse),(max-width:680px)')
+const better=()=>{if(!small.matches&&!sharp.src)sharp.src='city/satellite-sharp.webp'}
+// Each picture is a layer of its own, as large as its pixels. Laid out any smaller, the browser would keep a small copy and
+// blow that up while closing in. They all move by the same steps, and then each takes its place on the big one.
+const layers=[[photo,BOX,2200],[sharp,SHARP,3000],[near,null,934]]
+function pose(steps){
+ for(let [img,at,n] of layers)if(at){
+  let w=n/devicePixelRatio;img.style.width=w+'px'
+  img.style.transform=`${steps} translate(${(at[0]-BOX[0])*k}px,${(at[1]-BOX[1])*k}px) scale(${(at[2]-at[0])*k/w})`}}
+let nearTo=null
+function approach(name){ // the close-up of a suburb, from its start outwards
+ let at=name===nearTo?.name?nearTo:startIn(name);if(!at)return
+ if(at!==nearTo){nearTo=at;near.removeAttribute('src');near.src='city/near/'+name.toLowerCase().replace('&','').replaceAll(' ','-')+'.webp'}
+ let x=Math.round(at.x-NEAR),z=Math.round(at.z-NEAR);layers[2][1]=[x,z,x+2*NEAR,z+2*NEAR];if(!going)rest()}
 
+// how the picture lies when nothing is picked: closer behind the start screen
+function rest(){
+ let by=behind?1.3:1,u=innerWidth*.55,v=innerHeight*.5
+ pose(`translate(${u-(u-left)*by}px,${v-(v-top)*by}px) scale(${by})`)}
 // the picture covers the window if it can, with every suburb in sight between the words at the top and the bottom
 function lay(){
  let w=innerWidth,h=innerHeight,wide=w>h*1.5,head=wide?34:w<=680?66:84,foot=wide?26:w<=680?92:78, // on a wide window the words stand beside the suburbs
@@ -42,7 +66,7 @@ function lay(){
  let fit=Math.min(w/(x1-x0),(h-head-foot)/(z1-z0)),fill=Math.max(w/(X1-X0),h/(Z1-Z0));k=Math.max(fit,Math.min(fill,fit*1.1))
  let W=(X1-X0)*k,H=(Z1-Z0)*k,hold=(at,size,room)=>size<room?(room-size)/2:Math.min(0,Math.max(room-size,at))
  left=hold(w/2-((x0+x1)/2-X0)*k,W,w);top=hold(head+(h-head-foot)/2-((z0+z1)/2-Z0)*k,H,h)
- photo.style.maskImage=W<w-1?'linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)':'none';sky.style.width=W+'px';sky.style.height=H+'px';sky.style.transform=`translate(${left}px,${top}px)`
+ photo.style.maskImage=W<w-1?'linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)':'none';rest()
  // names go on whichever side of the dot has room. One without room, or of a small suburb, shows when the dot is pointed at
  let taken=[...document.querySelectorAll('#ask9 h2,#ask9 p,#go9 button:not([hidden]),#go9 small,#shut9')].map(q=>{let c=document.createRange();c.selectNodeContents(q);c=c.getBoundingClientRect();return [c.left,c.top,c.right,c.bottom]})
  for(let s of spots){s.u=left+(s.x-X0)*k;s.v=top+(s.z-Z0)*k;s.button.style.left=s.u+'px';s.button.style.top=s.v+'px';s.button.classList.remove('bare');taken.push([s.u-8,s.v-8,s.u+8,s.v+8,s])}
@@ -52,23 +76,42 @@ function lay(){
   s.button.classList.toggle('bare',!free)
   let [a,b]=free||[clamp(-n/2,4-s.u,w-4-s.u-n),-m-14];label.style.left=13+a+'px';label.style.top=13+b+'px'}}
 const nearest_=(u,v)=>spots.reduce((p,q)=>hypot(q.u-u,q.v-v)<hypot(p.u-u,p.v-v)?q:p)
-function mark(s){for(let q of spots)q.button.classList.toggle('near',q===s)}
+let waiting=0
+function mark(s){
+ for(let q of spots)q.button.classList.toggle('near',q===s)
+ clearTimeout(waiting);if(s)waiting=setTimeout(()=>{if(on&&!going)approach(s.name)},120)} // not for every one the mouse passes
+// Behind the start screen. The 3D picture is not drawn meanwhile, but the streets around the start go on loading.
+function show(){
+ if(!isGL||CITY.starts.length<2||going)return
+ let was=on;on=false;behind=true;drawn=false;load();better();keys={}
+ box.classList.remove('going','gone');box.classList.toggle('moving',was);box.classList.add('behind');box.hidden=false;document.body.classList.add('sky9');mark(null);lay();prepareStart()}
+let preparing=false
+function prepareStart(){
+ if(preparing)return;preparing=true;let last=performance.now()
+ let more=()=>{
+  if(!behind||!CITY.ready||CITY.ready(pos.x,pos.z)){preparing=false;return}
+  if(!CITY.status().jobs)CITY.hurry()
+  let now=performance.now();CITY.step(pos.x,pos.z,(now-last)/1e3);last=now;setTimeout(more,16)}
+ setTimeout(more,16)}
+// anything else that begins from the start screen, such as a mission
+function leave(){if(going)return;on=behind=false;drawn=true;box.hidden=true;document.body.classList.remove('sky9')}
 function open(){
- if(on)return;on=true;going=drawn=false;picked=null;load();keys={}
- help.hidden=true;paused=false;splash.hidden=true;there.hidden=true;box.classList.remove('going','gone');box.hidden=false;mark(null);lay();lucky.focus({focusVisible:false})}
-function close(){if(on&&!going){on=false;box.hidden=true;splash.hidden=false;startDrive.focus({focusVisible:false})}}
+ if(on)return;on=true;going=drawn=false;picked=null;load();better();keys={}
+ help.hidden=true;paused=false;splash.hidden=true;there.hidden=true;box.classList.remove('going','gone','behind');box.classList.toggle('moving',behind);behind=false;box.hidden=false;mark(null);lay();lucky.focus({focusVisible:false})}
+function close(){if(on&&!going){show();splash.hidden=false;startDrive.focus({focusVisible:false})}}
 // s: a suburb, or nothing for the random one that is behind the start screen already
 function go(s){
  if(going)return
  let at=s?startIn(s.name):home;if(!at)return
- going=true;if(at!==home)beginAt(at)
+ approach(at.name);going=true;if(at!==home)beginAt(at)
+ clearTimeout(waiting);box.classList.remove('moving')
  CITY.hurry?.();dots.querySelector(':focus')?.blur()
  // closing in on the spot, turned so that the way ahead is up, as the camera will see it
  let still=matchMedia('(prefers-reduced-motion:reduce)').matches,x=(at.x-BOX[0])*k,z=(at.z-BOX[1])*k,turn=Math.atan2(sin(at.r),cos(at.r))
  box.classList.add('going')
  // both ends are written alike, so that the spot itself moves straight to the middle
- let hold=(u,v,r,by)=>sky.style.transform=`translate(${u}px,${v}px) rotate(${r}rad) scale(${by}) translate(${-x}px,${-z}px)`
- if(!still){sky.style.transition='none';hold(left+x,top+z,0,1);sky.getBoundingClientRect();sky.style.transition='';hold(innerWidth/2,innerHeight/2,turn,DEEP)}
+ let hold=(u,v,r,by)=>pose(`translate(${u}px,${v}px) rotate(${r}rad) scale(${by}) translate(${-x}px,${-z}px)`)
+ if(!still){for(let q of sky.children)q.style.transition='none';hold(left+x,top+z,0,1);near.getBoundingClientRect();for(let q of sky.children)q.style.transition='';hold(innerWidth/2,innerHeight/2,turn,DEEP)}
  let began=performance.now(),last=began,wait=()=>{
   let now=performance.now(),t=now-began,ready=!CITY.ready||CITY.ready(pos.x,pos.z)
   if(!ready&&t<2e4){if(!CITY.status().jobs)CITY.hurry();CITY.step(pos.x,pos.z,(now-last)/1e3);last=now;return setTimeout(wait)}
@@ -76,7 +119,7 @@ function go(s){
   drawn=true;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(down)))} // the first pictures take longest
  function down(){
   leave9();if(!still)intro=DROP
-  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true},600)}
+  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true;document.body.classList.remove('sky9')},600)}
  wait()}
 box.onpointermove=e=>{if(!going&&e.pointerType==='mouse')mark(e.target.closest('.edge9')?null:nearest_(e.clientX,e.clientY))}
 // A mouse shows what it is about to pick. A finger picks first, and then presses the button that names the suburb.
@@ -88,5 +131,6 @@ box.onclick=e=>{
  picked=s;there.textContent=`Start in ${s.name}　→`;there.hidden=false}
 lucky.onclick=()=>go();there.onclick=()=>go(picked);el('shut9').onclick=close
 box.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};box.onkeyup=e=>e.stopPropagation()
-addEventListener('resize',()=>{if(on&&!going)lay()})
-return {open,close,go,spots,get on(){return on},get covers(){return on&&!drawn}}})()
+addEventListener('resize',()=>{if((on||behind)&&!going){box.classList.remove('moving');lay()}})
+if(launching){load();CITY.playable.then(()=>{if(launching&&!on)show()})}
+return {open,close,go,show,leave,spots,get on(){return on},get behind(){return behind},get covers(){return (on||behind)&&!drawn}}})()

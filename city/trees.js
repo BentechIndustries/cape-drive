@@ -10,7 +10,7 @@ CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
 // pine or a bluegum if it is tall, and otherwise a wild olive or milkwood that the south-easter has pushed over.
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
-const SHARE={coast:.8,south:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,railway:.8,port:.8,waterfront:.7}
+const SHARE={coast:.8,south:.55,claremont:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
 const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading
@@ -28,7 +28,7 @@ function commonKind(area,t){
  let h=high||4.6+3.4*hash(z,x),w=wide||h*(.75+.3*hash(x,z)),slope=gnd(x,z)>70
  // neighbours are mostly of one kind, as planted rows and old groves are
  let pick=hash(z,x+9)<.7?hash(Math.floor(x/70)+.5,Math.floor(z/70)):hash(x,z+7)
- if(h>=8.5)return pick<(slope||area==='south'?.62:.45)?[x,z,PINE,h,clamp(w*1.1,h*.55,h*.85)]:[x,z,2,h,w]
+ if(h>=8.5)return pick<(slope||area==='south'||area==='claremont'?.62:.45)?[x,z,PINE,h,clamp(w*1.1,h*.55,h*.85)]:[x,z,2,h,w]
  return [x,z,BENT,h,clamp(w,h*.75,h*1.25)]}
 // The bushes along house fronts and garden walls are made up, and equally many everywhere. Of those, leafy places keep more:
 // `cover` is the share of the ground round about that is under trees. Most of the Bowl has .02 to .06, Newlands .17.
@@ -44,6 +44,32 @@ CITY.common=(area,list)=>{
   if(crowded)continue
   let at=spot(x,z);if(!grown.has(at))grown.set(at,[]);grown.get(at).push([x,z,w]);all.push(commonKind(area,t))}
  return all}
+
+// ---------------------------------------------------------------- trees and the signs, lights and stops beside them
+// how far from the trunk leaves hang lower than the top of a signpost, about 3 m. Read off the drawn trees.
+function lowLeaves(x,z,kind=0,h=6.5,w=h*.9){
+ if(kind===BUSH)return w*.5
+ if(kind===SLIM)return h<8.5?w*.5:0
+ if(kind===OPEN)return h<5?w*.45:0
+ if(kind===BENT)return h<6.3?w*.75:0
+ if(kind===2)return h<5?1.2:0
+ if(kind===3)return h*(h<8?.24:.28)<2.8?clamp(w,h*.5,h*1.1)*.45:0
+ if(kind!==0)return 0
+ return z<0&&x<3000&&h<7?w*.5+.4:clamp((2.9-.19*h)/1.2,0,1)*(w*.35+1.2)}
+// No tree swallows a sign. A tree whose trunk or lower leaves are in the way of one of the posts, rows of
+// [x, z, room round it], moves up to 3 m aside, or is left out if there is no room. The post stays: signs and lights
+// stand at real corners. `free` tells whether a tree may stand at a place.
+CITY.clearPosts=(trees,posts,free)=>{
+ let cells=new Map(),S=8,key=(i,j)=>i*65536+j
+ for(let p of posts){let k=key(Math.floor(p[0]/S),Math.floor(p[1]/S));cells.has(k)?cells.get(k).push(p):cells.set(k,[p])}
+ let hit=(x,z,need)=>{let best=null,far=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let p of cells.get(key(Math.floor(x/S)+i,Math.floor(z/S)+j))||[]){let d=Math.max(need,.5)+p[2]-hypot(p[0]-x,p[1]-z);if(d>far){far=d;best=p}}return best}
+ return trees.flatMap(t=>{
+  let [x,z,kind,h,w]=t,need=lowLeaves(x,z,kind,h||undefined,w||undefined),p=hit(x,z,need);if(!p)return [t]
+  let a=Math.atan2(z-p[1],x-p[0])
+  for(let far=.5;far<=3;far+=.5)for(let n=0;n<9;n++){let b=a+(n%2?-1:1)*Math.ceil(n/2)*PI/5,X=x+far*cos(b),Z=z+far*sin(b);if(!hit(X,Z,need)&&free(X,Z))return [[X,Z,...t.slice(2)]]}
+  return []})}
+CITY.lowLeaves=lowLeaves
+CITY.besideRoad=(x,z)=>roadAt(x,z)[0]>.5&&!houseAt(x,z)&&!CITY.wet?.(x,z,.3)
 
 // ---------------------------------------------------------------- shapes, all measured for a tree 1 high and 1 wide
 let seed=7;const next=()=>(seed=seed*16807%2147483647)/2147483647
