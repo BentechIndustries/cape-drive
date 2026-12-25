@@ -166,6 +166,8 @@ RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs,
 # Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
 ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.sin(a), 16424 - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)])]}
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
+PAST = {'houtbay': box(-1400, 16433, -1100, 16700)}  # streets are left out in here: beyond the turning circle on Chapman's Peak Drive
+MOUNTAIN = {'houtbay': shapely.MultiPolygon([box(-2100, 14950, -1000, 16240), box(-1400, 16355, -1000, 16700)])}  # roads without pavements, kerbs or lamps
 HUDDLED = {'houtbay': [  # homes that stand wall to wall: no garden walls
     [(-2590, 12440), (-2480, 12330), (-2340, 12375), (-2225, 12290), (-2205, 12130), (-2010, 12070), (-1680, 12360), (-1680, 12470), (-2000, 12810), (-2060, 12650), (-2270, 12650), (-2280, 12790), (-2510, 12800), (-2620, 12640)],
     [(-4640, 15260), (-4270, 15290), (-4000, 15300), (-3980, 15390), (-3800, 15410), (-3700, 15400), (-3625, 15440), (-3600, 15740), (-3720, 15860), (-3900, 15860), (-4420, 15530), (-4640, 15420)]]}
@@ -462,7 +464,7 @@ def build(name):
     if name == 'bowl':  # the station covers its platforms with a deck, which tools/rails.py keeps. Only the halls round them stand on the ground
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
-    R, P, decks = streets(rows, scene, walls, name)
+    R, P, decks = streets(rows, scene.difference(PAST[name]) if name in PAST else scene, walls, name)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
@@ -524,6 +526,7 @@ def build(name):
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
+    if name in MOUNTAIN: kerbs = [k.difference(MOUNTAIN[name]) for k in kerbs]
     W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
@@ -599,6 +602,7 @@ def build(name):
             if (name == 'victoria' or name == 'houtbay' and n == 'Victoria Road') and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             lamp += 1; cars += 1
+            if name in MOUNTAIN and MOUNTAIN[name].contains(Point(x, z)): lamp = 0
             if lamp > (33 if w >= 7 else 40):
                 for e in (side, -side):
                     a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
