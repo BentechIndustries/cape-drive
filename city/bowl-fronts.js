@@ -110,14 +110,83 @@ const LONG=[
  [1243,-1,{...old,floors:2,high:3.9,wall:0xe9dcc6,trim:0xf0e8d8,stoep:deck(0xe9dcc6,{floors:2,column:'slim',rail:'solid',paint:0xe9dcc6}),board:0xd9c8ae,shops:['African Crafts','Mother City Barbers']}],
  [1253,-1,{...old,floors:2,high:4.1,wall:0xc0c4d6,trim:0xf2f2f4,stoep:deck(0xe6e7ee,{column:'square'}),board:0x232426,shops:['Tattoo','Coffee Bar'],crown:[[.5,8,2,'round']]}]]
 
+// Adderley Street from Wale Street down to Strand Street. The two carriageways are streets of their own, and both have
+// their buildings on the left: the first the side of St George's Mall, the second, walked up from Strand Street, the other side.
+// order: giant columns, see porch(): from and to (0 to 1), how many, metres above the pavement, thickness, how far out.
+const glassy={...late,kind:3,frac:.95,sill:.3,head:3.1}
+const ADDERLEY=[
+ [-21,-1,{...late,floors:3,high:4.4,wall:0xc49a6c,trim:0x1f2c4a,kind:3,bay:4.4,frac:.6,sill:.2,head:4.2,board:0xb3202a,shops:['Habitat Aparthotel','Bank']}],
+ [-6,-1,{...plain,floors:14,high:3.3,wall:0xa9adb0,trim:0xb9bcbd,bay:3.4,frac:.5,sill:.8,head:2.5,board:0x1f2c4a,shops:['Habitat Aparthotel']}],
+ [13,-1,{...old,look:'manor',floors:4,high:5,wall:0xb98d5f,trim:0xa67c50,bay:4.2,frac:.3,sill:1.2,head:3.6,shops:false,top:1.6,order:[.14,.86,4,9.6,18.6,.62,.35]}], // the old Reserve Bank
+ [27,-1,{...plain,floors:16,high:3.3,wall:0xd9d0ba,trim:0xd0c6ae,bay:2.9,frac:.46,sill:.8,head:2.4,kind:4,fins:0xdfd7c3,board:0xcfc6b2,slab:0xd9d1bf,cover:1,shops:['Best Price Shop','Office Suites']}],
+ [64,-1,{...plain,floors:12,high:3.4,wall:0xb4ab9b,trim:0xaaa090,bay:2.7,frac:.62,sill:.7,head:2.7,kind:4,fins:0xbdb4a4,board:0xc7bfae,slab:0xcfc8b8,cover:1,shops:['Phone Fix','Constitution House','Best Price Shop','Fast Food','Superette']}],
+ [96,-1,{...glassy,floors:13,high:3.4,wall:0x6f8494,trim:0x8d9ba3,bay:1.6,fins:0x9aa7ae,board:0xd9c23a,slab:0xd6c04a,cover:1,shops:['Pep Cell','Gold Exchange','Fast Food']}],
+ [122,-1,{...old,look:'manor',floors:7,high:3.8,wall:0xd3ccbf,trim:0xe9e4d8,bay:3.2,frac:.44,stoep:deck(0x35373a,{rail:'bars',paint:0xe4dfd0,cap:0xe4dfd0,slab:0xd9d3c4}),board:0x2b3f86,shops:['Westminster House','Cash Crusaders']}],
+ [131,-1,{...old,look:'manor',floors:7,high:3.8,wall:0xdfdad0,trim:0xf0ece2,bay:2.4,frac:.6,sill:.4,head:3.2,stoep:deck(0x35373a,{rail:'bars',paint:0xe4dfd0,cap:0xe4dfd0,slab:0xd9d3c4}),board:0x2f3336,shops:['Fast Food','Bank']}],
+ [154,-1,{...old,look:'manor',floors:5,high:5,wall:0xb1aba2,trim:0xbdb7ad,bay:4.6,frac:.4,sill:.9,head:3.9,shops:false,top:1.5,order:[.24,.76,6,9.8,19.6,.62,.4],crown:[[.5,14,1.6,'step']]}], // the First National Bank of 1913
+ [214,-1,{cut:[[150,199,{...old,look:'manor',floors:6,high:4,wall:0xdcd4c4,trim:0xeae3d5,bay:3.3,frac:.42,sill:.5,head:3.2,stoep:deck(0x5a6a74,{column:'slim',rail:'bars',paint:0x34383c,slab:0xcfc8ba}),board:0x2c2e30,shops:['Fast Food','Gold Exchange'],crown:[[.5,7,1.6,'round']]}],
+  [199,229,{...plain,look:'deco',floors:8,high:3.7,wall:0xe3dfd6,trim:0xeeebe3,bay:2.9,frac:.62,sill:.7,head:3,kind:4,fins:0xf0ede5,board:0xe9e7e1,slab:0x26282a,cover:1,shops:['Sportswear','Shoe City','Clothing Hall']}],
+  [229,262,{...plain,look:'deco',floors:8,high:3.7,wall:0xd6cfc1,trim:0xe3ddd0,bay:2.7,frac:.6,sill:.7,head:3,kind:4,fins:0xe1dbcd,board:0x2a2c2f,slab:0x2a2c2f,cover:1,shops:['Sports Scene','Legit']}]]}],
+ [263,-1,{...plain,floors:10,high:3.5,wall:0xb29b81,trim:0xbba58b,bay:2.2,frac:.46,sill:.6,head:2.7,kind:1,dark:1,fins:0xbca68c,board:0x232426,slab:0xd4cec2,cover:1,shops:['Markham']}],
+ [282,-1,{...plain,floors:10,high:3.6,wall:0xaaa69d,trim:0xb7b3aa,bay:2.6,frac:.5,sill:.7,head:2.8,kind:4,dark:1,fins:0xb9b5ab,board:0x23272c,slab:0xc9c5bb,cover:1,shops:['Ackermans','Truworths','Identity']}],
+ [298.5,-1,{...old,look:'manor',floors:5,high:3.6,wall:0xe6e2d8,trim:0xf4f1ea,bay:2.2,frac:.42,board:0x26282b,slab:0x26282b,cover:'posts',shops:['KFC'],crown:[[.5,5.4,4,'round']]}],
+ [304,-1,{...plain,floors:6,high:3.5,wall:0xd4b27c,trim:0xe4cda2,bay:3,frac:.4,board:0xd0a044,slab:0xe2ddd0,cover:1,shops:['Fast Food']}],
+ [310,-1,{...old,look:'manor',floors:5,high:3.7,wall:0xdcd0b8,trim:0xeee6d6,bay:2.6,frac:.42,stoep:deck(0x2b2d30,{column:'square',rail:'bars',slab:0xb5aa98}),board:0xe9e4da,shops:['Daily Delights'],crown:[[.5,5,1.5,'step']]}],
+ [350,-1,{...late,floors:5,high:4.3,wall:0x8b7358,trim:0x99825f,kind:1,bay:3.6,frac:.13,sill:.1,head:4.2,ribs:0x8b7358,board:0x1c1c1c,slab:0xb9b1a3,cover:1,shops:['Woolworths','Woolworths','Clothing Hall','Woolworths Food']}]]
+const HEAD=[
+ [612,-1,{cut:[[590,609.5,{...old,look:'manor',floors:5,high:3.6,wall:0x9fb6cc,trim:0xf3f1ec,bay:2.2,frac:.46,board:0x3a3f46,slab:0x3b4046,cover:'posts',shops:['Barber Shop'],crown:[[.5,4.6,3,'round']],back:[13,{...plain,floors:10,wall:0xdcdad4,bay:3,frac:.5,shops:false}]}],
+  [609.5,613.5,{...glassy,floors:4,high:3.6,wall:0x4e5b63,trim:0x59666e,bay:1.4,board:0x2c3034,slab:0x3b4046,cover:'posts',shops:['Barber Shop'],back:[13,{...plain,floors:10,wall:0xdcdad4,bay:3,frac:.5,shops:false}]}],
+  [613.5,622,{...old,look:'manor',floors:4,high:3.9,wall:0xb9803e,trim:0xd29d55,bay:2.3,frac:.42,stoep:deck(0xc48d49,{column:'square',rail:'balusters',slab:0xc48d49}),board:0x5b3d22,shops:['Antiques'],crown:[[.5,6.4,3.2,'round']],back:[13,{...plain,floors:10,wall:0xdcdad4,bay:3,frac:.5,shops:false}]}],
+  [622,630,{...glassy,floors:4,high:3.7,wall:0x3c3f4a,trim:0x5a5870,bay:1.8,stoep:deck(0x3b4046,{column:'slim',rail:'bars',slab:0x6b6f74}),board:0x2c3034,shops:['The Laundry'],back:[13,{...plain,floors:10,wall:0xdcdad4,bay:3,frac:.5,shops:false}]}],
+  [630,638,{...old,look:'manor',floors:4,high:3.8,wall:0x7a94b5,trim:0xf3f1ec,bay:2.3,frac:.56,stoep:deck(0x3f7f78,{column:'slim',rail:'balusters',paint:0xf0eee8,slab:0x3f7f78}),board:0xd8a9b8,shops:['Hair Studio'],crown:[[.5,7,4.2,'point']],back:[13,{...plain,floors:10,wall:0xdcdad4,bay:3,frac:.5,shops:false}]}],
+  [638,655.5,{...plain,floors:11,high:3.2,wall:0xa59d92,trim:0xb3aba0,bay:3,frac:.72,sill:.9,head:2.4,dark:1,board:0x3a2d3a,slab:0x35373a,cover:1,shops:['Blessing Beauty','Hair Studio','Phone Fix']}],
+  [655.5,700,{...plain,floors:10,high:3.2,wall:0x9a5236,brick:true,trim:0xe8e5de,bay:3.1,frac:.4,sill:.9,head:2.4,dark:1,stoep:deck(0x5a5f63,{column:false,rail:'solid',paint:0x4a5358,floors:2,roof:0xe6e3dc,deep:2.2}),board:0xe3dccb,shops:['The Piazza','Superette','Charity Shop']}]]}],
+ [565,-1,{...late,floors:3,high:5.2,wall:0x8e8a82,trim:0x7f7b74,kind:3,bay:6,frac:.5,sill:.4,head:3.4,ribs:0x9a968e,board:0xdedbd3,slab:0x6f6b65,cover:1,shops:['Shoe City','Mimi Q','Clothing Hall','Cartwrights Corner','Supermarket'],
+  over:[3399,872,24,30,24,{...late,high:3.3,wall:0x8a7f73,trim:0x7c7267,kind:1,bay:2.2,frac:.56,sill:.7,head:2.6,dark:1,fins:0x8a7f73,shops:false}]}],
+ [497,-1,{...old,look:'manor',floors:5,high:4.7,wall:0xd6c496,trim:0xe3d5ad,bay:3.6,frac:.4,sill:.8,head:3.6,shops:false,top:1.5,wallAt:15.9,portico:[.5,14,4,1.4,10.6,.75,'Standard Bank'],dome:[.5,4.2,4.4,0xe0d2a8,0x6c6a74]}],
+ [445,-1,{...plain,look:'deco',floors:12,high:3.6,wall:0xddd9ce,trim:0x2c3036,bay:2.6,frac:.44,sill:.5,head:3,kind:4,fins:0xe9e5db,bands:[1.62,2.55],board:0x26292d,slab:0x2c3036,cover:1,shops:['Nando\'s','Old Mutual','Eleven Adderley','Offices',"McDonald's",'Fast Food'],back:[24,{...plain,floors:18,wall:0xd8d4c9,bay:2.8,frac:.44,shops:false}]}],
+ [372,-1,{...glassy,floors:3,high:5.4,wall:0xc9ced0,trim:0x7d858a,bay:2.2,frac:.93,sill:.1,head:5.2,top:3.4,board:0xe0a73c,slab:0xe9eaea,cover:1,shops:['Golden Acre','Enter Here'],
+  over:[3568,756,24,34,29,{...plain,high:3.4,wall:0xc7bda9,trim:0xc7bda9,kind:1,bay:2,frac:.5,sill:.2,head:3.2,dark:1,ribs:0xc7bda9,shops:false}]}]]
+// St George's Mall from Wale Street to Strand Street. Most houses on its right are those of Adderley Street.
+const MALL=[
+ [12,-1,{...plain,look:'deco',floors:11,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place','Coffee Bar']}],
+ [28,-1,{...plain,look:'deco',floors:12,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place']}],
+ [52,-1,{...plain,look:'deco',floors:12,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place','Wine Bar','Coffee Bar']}],
+ [95,-1,{...old,look:'manor',floors:5,high:4.2,wall:0xe9e4d6,trim:0xb9a689,bay:4.2,frac:.6,sill:.5,head:3.6,kind:4,fins:0x8b4a36,board:0x4a4f4c,shops:["Food Lover's Market",'Royale Coffee Co','African Crafts','Newspaper House']}],
+ [120,-1,{...plain,floors:15,high:3.3,wall:0xd6d0c4,trim:0xc9c3b6,bay:2.8,frac:.5,board:0x3a4a44,slab:0xcfc9bc,cover:1,shops:['Curios','Fast Food']}],
+ [136,-1,{...plain,floors:8,high:3.4,wall:0xe3ddd0,trim:0xefe9dc,bay:2.9,frac:.46,kind:4,board:0x6a3a2c,slab:0xd9d3c6,cover:1,shops:['Coffee Bar','Jewellers']}],
+ [178,-1,{...plain,look:'deco',floors:10,high:3.6,wall:0xe6e2d8,trim:0xf1eee6,bay:3.3,frac:.5,sill:.6,head:2.9,kind:4,board:0xe0dcd1,slab:0xe9e5db,cover:'posts',shops:['African Crafts','Curios','Coffee Bar']}],
+ [218,-1,{...old,look:'manor',floors:6,high:3.9,wall:0xeae6da,trim:0xf5f2ea,bay:3.1,frac:.4,sill:.8,head:3,board:0x3f8f7a,shops:['Green Super Market'],roof:0x9a5a3f,crown:[[.5,5,2.6,'step']]}],
+ [240,-1,{...late,floors:13,high:3.4,wall:0x8d7f7e,trim:0x7d6f70,bay:3.4,frac:.5,sill:.8,head:2.6,kind:4,ribs:0x978988,board:0x2c4a3c,slab:0xa5b6ba,cover:1,shops:['Coffee Bar','Office Suites','Sushi Bar','Bank']}],
+ [262,-1,{...old,look:'manor',floors:4,high:4.6,wall:0xe4e1d9,trim:0xf0ede6,bay:3.4,frac:.44,sill:.7,head:3.8,shops:false,top:1.4,order:[.1,.9,4,5.2,14.4,.45,.25]}],
+ [274,-1,{...glassy,floors:8,wall:0x5a7086,trim:0x8fa1ae,bay:1.7,board:0x2b3036,slab:0x9aa6ad,cover:1,shops:['Bank']}],
+ [316,-1,{...late,floors:7,high:3.7,wall:0xa3a29c,trim:0x94938d,kind:1,bay:1.8,frac:.34,sill:.2,head:3.6,ribs:0xadaca5,board:0x26282a,slab:0x83827d,cover:1,shops:['Bank','Office Suites']}],
+ [340,-1,{...old,look:'manor',floors:4,high:4.1,wall:0xb5aea1,trim:0xc6bfb2,bay:3.1,frac:.42,board:0x35393c,shops:['Coffee Bar','Curios']}],
+ [380,-1,{...glassy,floors:32,high:3.2,wall:0xdfe2e2,trim:0xdfe2e2,bay:3.2,frac:.8,sill:.8,head:2.6,board:0x2f4a6a,slab:0xdfe2e2,cover:1,shops:['Cape Sun Hotel','Coffee Bar']}],
+ // the right-hand side, where Adderley Street has not dressed them
+ [16,1,{...old,look:'manor',floors:6,high:4.2,wall:0xb8b2a4,trim:0xc5bfb1,bay:3.6,frac:.36,sill:.8,head:3.2,shops:false,top:1.4,crown:[[.5,8,1.8,'round']]}], // the old bank that is the Taj hotel now
+ [38,1,{...glassy,floors:13,wall:0xd5dcdc,trim:0xe6eaea,bay:2.6,frac:.6,sill:.7,head:2.6,board:0x9aa39a,slab:0xe2e6e6,cover:1,shops:['Mint','Coffee Bar']}],
+ [61,1,{...old,look:'manor',floors:3,high:4,wall:0xd9cdb6,trim:0xe9e0cc,stoep:deck(0x35393c,{column:false,rail:'bars',deep:1.2}),board:0x4a4038,shops:['Bistro','Wine Bar']}],
+ [94,1,{...plain,floors:9,high:3.3,wall:0xe9e7e0,trim:0xf3f1ea,bay:2.7,frac:.52,sill:.8,head:2.4,dark:1,board:0xb3202a,slab:0xe9e7e0,cover:1,shops:['Wimpy','Wimpy','Coffee Bar']}],
+ [127,1,{...plain,floors:14,high:3.3,wall:0xc3b9a6,trim:0xb7ad9a,bay:2.9,frac:.5,board:0x2f4a3c,slab:0xc9c0ae,cover:1,shops:['Curios','Fast Food','Pharmacy']}],
+ [168,1,{...old,look:'manor',floors:8,high:4.1,wall:0xddd3bd,trim:0xeae1cd,bay:4,frac:.46,sill:.7,head:3.4,board:0x3d3a34,shops:['The Old Bank','Coffee Bar']}],
+ [194,1,{...plain,floors:9,high:3.6,wall:0xd4ccbc,trim:0xe3dccd,bay:2.9,frac:.46,kind:4,board:0x23405c,slab:0xd6cfc0,cover:1,shops:['Curios','Jewellers']}],
+ [340,1,{...plain,floors:9,high:3.4,wall:0xe4e4e0,trim:0x4a5866,bay:2.6,frac:.62,ribs:0x55636f,board:0xd9dad8,slab:0xe9e9e6,cover:1,shops:['College','Bookshop']}]]
+
 // kerb: half the width of the road in life. The map has it narrower, because its outlines take the verandas in, and
 // front: where the walls really stand behind them.
-const STREETS=[{name:'Long Street',from:336,to:1262,kerb:5.3,front:8.7,rows:LONG}]
+// fixed: the map has the road and the walls right, and only the brick pavement is laid. lane: the width that traffic
+// gets where it is less than from kerb to kerb. nth: which of the rows with this name in city/bowl.js, the longest first.
+const MALLNAME="Saint George's Mall"
+const STREETS=[{name:'Long Street',from:336,to:1262,kerb:5.3,front:8.7,rows:LONG},
+ {name:'Adderley Street',nth:0,fixed:true,from:1,to:383,kerb:5,front:8,lane:7.4,brick:[-14,-5],rows:ADDERLEY},
+ {name:'Adderley Street',nth:1,fixed:true,from:318,to:712,kerb:5,front:11,lane:7.4,brick:[-15,-5],rows:HEAD},
+ {name:MALLNAME,nth:1,path:true,fixed:true,from:0,to:412,kerb:5,front:10,brick:[-12,12],rows:MALL}]
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 for(let st of STREETS){
- let row=CITY.areas.find(a=>a.name==='bowl')?.R.find(r=>r[0]===st.name);if(!row)continue
- let P=row[2];st.was=row[1]/2
+ let bowl=CITY.areas.find(a=>a.name==='bowl'),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)continue
+ let P=row[2];st.row=row;st.was=row[1]/2
  st.spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=Math.hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
  st.along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=Math.hypot(u-a,v-b),dx=(u-a)/l,dz=(v-b)/l,t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,d=Math.hypot(X,Z);if(d<Math.abs(best[1]))best=[from+t,dx*Z-dz*X>0?d:-d];from+=l}return best}
  let xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);st.box=[Math.min(...xs)-20,Math.min(...zs)-20,Math.max(...xs)+20,Math.max(...zs)+20]
@@ -139,23 +208,25 @@ function widen(st,data){
  for(let r of data.cars||[])[r[0],r[1]]=move(r[0],r[1],cars)}
 
 // red brick from the kerb to the walls, in place of whatever lay there or under the verandas
-const BRICK=2,ROAD=0,PAVED=10.6
+const BRICK=2,ROAD=0
 function pave(st,data){
- let add=[]
+ let add=[],[D0,D1]=st.brick||[-10.6,10.6]
  data.ground.forEach((layer,k)=>{
   if(k===ROAD||k===BRICK)return
   let [v,index]=layer,keep=[],more=[]
   for(let i=0;i<index.length;i+=3){
    let t=[0,1,2].map(n=>[v[2*index[i+n]]/10,v[2*index[i+n]+1]/10]),xs=t.map(q=>q[0]),zs=t.map(q=>q[1]),near=Math.max(...xs)>st.box[0]&&Math.min(...xs)<st.box[2]&&Math.max(...zs)>st.box[1]&&Math.min(...zs)<st.box[3]
    let sd=near&&t.map(q=>st.along(...q)),d=sd&&sd.map(q=>q[1])
-   if(!near||Math.min(...d)>PAVED||Math.max(...d)<-PAVED||Math.max(...sd.map(q=>q[0]))<=st.from+1||Math.min(...sd.map(q=>q[0]))>=st.to-1){keep.push(index[i],index[i+1],index[i+2]);continue}
-   let mid=slice(slice(t,(x,z)=>PAVED-st.along(x,z)[1]),(x,z)=>PAVED+st.along(x,z)[1])
-   for(let side of [-1,1])more.push(slice(t,(x,z)=>st.along(x,z)[1]*side-PAVED))
+   if(!near||Math.min(...d)>D1||Math.max(...d)<D0||Math.max(...sd.map(q=>q[0]))<=st.from+1||Math.min(...sd.map(q=>q[0]))>=st.to-1){keep.push(index[i],index[i+1],index[i+2]);continue}
+   let mid=slice(slice(t,(x,z)=>D1-st.along(x,z)[1]),(x,z)=>st.along(x,z)[1]-D0)
+   more.push(slice(t,(x,z)=>st.along(x,z)[1]-D1),slice(t,(x,z)=>D0-st.along(x,z)[1]))
    for(let [way,s] of [[1,st.from+1],[-1,st.to-1]]){more.push(slice(mid,(x,z)=>way*(s-st.along(x,z)[0])));mid=slice(mid,(x,z)=>way*(st.along(x,z)[0]-s))}
    add.push(mid)}
   if(more.length)data.ground[k]=fan(v,keep,more)})
  if(add.length)data.ground[BRICK]=fan(data.ground[BRICK]?.[0]||[],data.ground[BRICK]?.[1]||[],add)}
-function fan(v,index,list){v=[...v];index=[...index];for(let p of list){if(p.length<3)continue;let k=v.length/2;for(let q of p)v.push(q[0]*10,q[1]*10);for(let i=2;i<p.length;i++)index.push(k,k+i-1,k+i)}return [v,index]}
+function fan(v,index,list){v=[...v];index=[...index];for(let p of list){if(p.length<3)continue
+ // two centimetres larger than cut, or hair-thin gaps show between the pieces
+ let k=v.length/2,mx=p.reduce((n,q)=>n+q[0],0)/p.length,mz=p.reduce((n,q)=>n+q[1],0)/p.length;p=p.map(([x,z])=>{let l=Math.hypot(x-mx,z-mz)||1;return [x+(x-mx)/l*.02,z+(z-mz)/l*.02]});for(let q of p)v.push(q[0]*10,q[1]*10);for(let i=2;i<p.length;i++)index.push(k,k+i-1,k+i)}return [v,index]}
 
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 const size=p=>Math.abs(p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0)/2)
@@ -174,6 +245,7 @@ function porch(st,side,front,e,m){
  let trim=store('trim',x,z),rail=store('rail',x,z),L=l,flat=(col,a,y,h,w,out,deep,bottom=true)=>block(trim,x+a*tx+nx*(out+deep/2),z+a*tz+nz*(out+deep/2),y,h,w,deep,nx,nz,seen(col),13,0,bottom)
  if(!wing)for(let [at,w,h,shape] of front.crown||[])crown(trim,x+(at-.5)*l*tx,z+(at-.5)*l*tz,tx,tz,nx,nz,m.top+(front.top||0)-.05,Math.min(w,l),h,shape,front)
  if(front.dome&&!wing){let [at,r,h,wall,cap]=front.dome,a=(at-.5)*l;dome(trim,x+a*tx-nx*r,z+a*tz-nz*r,m.top,r,h,wall,cap)}
+ if(!wing&&l>9)grand(front,e,m,trim)
  let v=front.stoep;if(!v)return
  // at a corner the front wing runs on over the corner
  if(front.turn&&!wing){let [way,by]=front.turn,k=way*((X1-X)*tx+(Z1-Z)*tz)>0?1:-1;l+=by-.2;x+=k*(by-.2)/2*tx;z+=k*(by-.2)/2*tz}
@@ -207,6 +279,22 @@ function porch(st,side,front,e,m){
    quad(trim,[P(-r,.02,hi),P(-r,deep+.12,y+.1),P(r,deep+.12,y+.1),P(r,.02,hi)],[nx*k/q,1/q,nz*k/q],seen(v.roof??0x9a9d9e),[[0,0],[0,deep],[l,deep],[l,0]],NOWIN,[21,.3,0,0])
    quad(trim,[P(-r,.02,hi-.05),P(r,.02,hi-.05),P(r,deep+.12,y+.05),P(-r,deep+.12,y+.05)],[0,-1,0],seen(0xc9c5ba),[[0,0],[l,0],[l,deep],[0,deep]],NOWIN,[13,.3,0,0])
    flat(slab,0,y-.02,.16,l,deep-.04,.14)}}}
+// the giant columns, porticoes, ribs and bands of the banks and department stores
+function grand(front,e,m,trim){
+ let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,trimmed=front.trim??0xefeae0,at=(a,o)=>[x+a*tx+o*nx,z+a*tz+o*nz],bar=(a,o,y,h,w,d,col,under=true)=>block(trim,...at(a,o+d/2),y,h,w,d,nx,nz,seen(col),13,0,under)
+ let foot=gnd(...at(0,1))-.1
+ if(front.order){let [f,t,n,y0,y1,r,out]=front.order,w=(t-f)*l
+  bar(((f+t)/2-.5)*l,.01,foot+y0-.5,.5,w+1.2,out+r+.3,trimmed);bar(((f+t)/2-.5)*l,.01,foot+y1,.9,w+1.2,out+r+.4,trimmed)
+  for(let i=0;i<n;i++){let a=(f+(i+.5)/n*(t-f)-.5)*l;drum(trim,...at(a,out),foot+y0,foot+y1-.6,r,seen(front.wall));bar(a,out-r*1.25,foot+y1-.6,.6,r*2.5,r*2.5,trimmed)}}
+ if(front.portico&&l>front.portico[1]-2){let [c,w,n,y0,y1,r,name]=front.portico,a0=(c-.5)*l,D=3.4
+  for(let k=0;k<4;k++)bar(a0,.01,foot,y0*(1-k/4),w+1-k*.1,D+1.5-k*.4,0xb7ab8a,false)
+  for(let i=0;i<n;i++){let a=a0+(i/(n-1)-.5)*(w-2*r-.6);drum(trim,...at(a,D-.6),foot+y0,foot+y1-.9,r,seen(front.trim));bar(a,D-.6-r*1.3,foot+y1-.9,.9,r*2.6,r*2.6,front.trim)}
+  bar(a0,.01,foot+y1,1.5,w+.4,D+.5,front.trim);crown(trim,...at(a0,D+.3),tx,tz,nx,nz,foot+y1+1.5,w+.6,3.4,'point',front)
+  let P=(a,o,h)=>{let [X,Z]=at(a,o);return [X,h,Z]},y=foot+y1+1.5 // the two slopes behind the pediment
+  for(let k of [-1,1]){let q=[P(a0+k*w/2,D,y+.9),P(a0+k*w/2,0,y+.9),P(a0,0,y+3.4),P(a0,D,y+3.4)],s=Math.hypot(w/2,2.5);if(k<0)q.reverse();quad(trim,q,[k*2.5/s*tx,w/2/s,k*2.5/s*tz],seen(0x8d8a86),[[0,0],[D,0],[D,s],[0,s]],NOWIN,[13,.3,0,0])}
+  if(name)shopSign(...at(a0,D+.53).toSpliced(1,0,foot+y1+.75),w*.7,1.1,nx,nz,signOf(name))}
+ if(front.ribs!==undefined){let n=Math.round(l/1.8);for(let i=0;i<=n;i++)bar((i/n-.5)*(l-.4),.02,m.ground+1,m.top-m.ground-1+(front.top||0),.42,.42,front.ribs)}
+ for(let k of front.bands||[])bar(0,.02,m.ground+k*m.fh-m.fh,.7,l,.75,front.trim)}
 // a round post, six-sided: a street has some two hundred of them
 function drum(s,x,z,y0,y1,r,col){
  for(let i=0;i<6;i++){let a=i*PI/3,b=a+PI/3,c=a+PI/6,p=(t,y)=>[x+r*cos(t),y,z+r*sin(t)];quad(s,[p(b,y0),p(a,y0),p(a,y1),p(b,y1)],[cos(c),0,sin(c)],col,[[0,0],[r,0],[r,y1-y0],[0,y1-y0]],NOWIN,[13,.3,0,0])}}
@@ -214,7 +302,7 @@ function drum(s,x,z,y0,y1,r,col){
 function crown(s,x,z,tx,tz,nx,nz,y,w,h,shape,front){
  let r=w/2,line=shape==='point'?[[-r,0],[-r,h*.28],[0,h],[r,h*.28],[r,0]]:shape==='step'?[[-r,0],[-r,h*.55],[-r*.55,h*.62],[-r*.5,h],[r*.5,h],[r*.55,h*.62],[r,h*.55],[r,0]]:[[-r,0],...Array.from({length:9},(_,i)=>{let t=PI*(1-i/8);return [r*cos(t)*(1-.18*sin(t)),h*(.25+.75*sin(t))]}),[r,0]]
  let P=(a,v,o)=>[x+a*tx+o*nx,y+v,z+a*tz+o*nz],wall=seen(front.wall),pale=seen(front.trim??0xefeae0),k=[8,.4,0,front.brick?1:0]
- let fill=(p,o,m,col)=>{let q=p.map(([a,v])=>P(a,v,o)),mid=P(0,h*.3,o);for(let i=1;i<q.length;i++)quad(s,m>0?[mid,q[i],q[i-1]]:[mid,q[i-1],q[i]],[nx*m,0,nz*m],col,[[0,0],[1,0],[1,1]],NOWIN,k)}
+ let fill=(p,o,m,col)=>{let q=p.map(([a,v])=>P(a,v,o)),mid=P(0,h*.3,o),uv=p.map(([a,v])=>[a+r,v]),C=[r,h*.3];for(let i=1;i<q.length;i++)quad(s,m>0?[mid,q[i],q[i-1]]:[mid,q[i-1],q[i]],[nx*m,0,nz*m],col,m>0?[C,uv[i],uv[i-1]]:[C,uv[i-1],uv[i]],NOWIN,k)}
  fill([...line,line[0]],.06,1,wall);fill([...line,line[0]],-.24,-1,wall)
  for(let i=1;i<line.length;i++){let [a,b]=line[i-1],[c,d]=line[i],u=c-a,v=d-b,g=Math.hypot(u,v)||1;if(i===1||i===line.length-1)v=0
   let n=[-(d-b)/g,u/g];quad(s,[P(a,b,.16),P(c,d,.16),P(c,d,-.26),P(a,b,-.26)],[n[0]*tx,n[1],n[0]*tz],pale,[[0,0],[g,0],[g,.4],[0,.4]],NOWIN,[13,.3,0,0])
@@ -228,35 +316,99 @@ function dome(s,x,z,y,r,h,wall,cap){
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 function dress(st,rows,box){
  for(let [s,side,front] of st.rows){
-  let [x,z]=st.spot(s,side*12.5);if(x<box[0]||z<box[1]||x>box[2]||z>box[3])continue
+  let [x,z]=st.spot(s,side*(st.fixed?st.front+5:12.5));if(x<box[0]||z<box[1]||x>box[2]||z>box[3])continue
   let i=rows.findIndex(b=>!b.draw&&!b.front&&b[5]!=='roof'&&inside(x,z,b[2]));if(i<0)continue
   let b=rows[i],p=b[2].slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop()
   let wear=(p,f)=>{
-   let q=[...b],own={...f,on:[st.name,...f.turn?[f.turn[2]]:[]]};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof
-   if(f.stoep||f.crown||f.dome)own.porch=(e,m)=>porch(st,side,f,e,m);return q}
+   let q=[...b],own={...f,on:[st.name,...f.turn?[f.turn[2]]:[]],faces:onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof
+   if(f.stoep||f.crown||f.dome||f.order||f.portico||f.ribs!==undefined||f.bands)own.porch=(e,m)=>porch(st,side,f,e,m);return q}
   let depth=(x,z)=>st.along(x,z)[1]*side,out=[]
   for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){
    let q=p;if(front.cut){q=slice(q,(x,z)=>st.along(x,z)[0]-s0);q=slice(q,(x,z)=>s1-st.along(x,z)[0])}
    // the outline takes the veranda in: the wall goes back to where it really is
-   if(q.length>2&&Math.min(...q.map(v=>depth(...v)))<st.front-.8)q=slice(q,(x,z)=>depth(x,z)-st.front)
+   if(!st.fixed&&q.length>2&&Math.min(...q.map(v=>depth(...v)))<st.front-.8)q=slice(q,(x,z)=>depth(x,z)-st.front)
+   if(f.wallAt)q=slice(q,(x,z)=>depth(x,z)-f.wallAt) // what stands out in front of it is modelled
    if(f.turn&&q.length>2){let [way,by]=f.turn,S=q.filter(v=>depth(...v)<st.front+6).map(v=>st.along(...v)[0]*way),end=Math.max(...S)-by;q=slice(q,(x,z)=>end-st.along(x,z)[0]*way)}
    if(q.length<3||size(q)<15)continue
    if(f.back){let far=st.front+f.back[0],rear=slice(q,(x,z)=>depth(x,z)-far);q=slice(q,(x,z)=>far-depth(x,z));if(rear.length>2)out.push(wear(rear,f.back[1]))}
    out.push(wear(q,f))}
-  if(out.length)rows.splice(i,1,...out)}}
+  if(!out.length)continue
+  rows.splice(i,1,...out)
+  if(front.over){ // a tower that stands on it, square to the street: middle, width along the street, depth, storeys
+   let [X,Z,w,h,n,f]=front.over,[S]=st.along(X,Z),[a,b]=st.spot(S,0),[c,d]=st.spot(S+1,0),ux=c-a,uz=d-b,p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[X+i*w/2*ux-j*h/2*uz,Z+i*w/2*uz+j*h/2*ux])
+   let row=[n,Math.round(w*h),p,'',250,'yes'];row.front={...f,on:[]};row.wall=f.wall;row.podium=out[0];if(f.ribs!==undefined)row.front.porch=(e,m)=>grand(f,e,m,store('trim',e.x,e.z));rows.push(row)}}}
+// does this wall look onto the mall?
+const mall=STREETS.find(st=>st.path)
+function onMall(x,z,nx,nz){
+ if(!mall.near?.(x,z))return false
+ let [s,d]=mall.along(x,z),[X,Z]=mall.spot(s,0),l=Math.hypot(X-x,Z-z)
+ return l<14&&s>0&&((X-x)*nx+(Z-z)*nz)/l>.9}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='bowl'||data.fronted)return;data.fronted=true // the square can be asked for again
  let box=[i*500-150,j*500-150,i*500+650,j*500+650]
- for(let st of STREETS)if(st.spot&&st.box[0]<box[2]&&st.box[2]>box[0]&&st.box[1]<box[3]&&st.box[3]>box[1]){widen(st,data);dress(st,data.B,box)}})
+ for(let st of STREETS)if(st.spot&&st.box[0]<box[2]&&st.box[2]>box[0]&&st.box[1]<box[3]&&st.box[3]>box[1]){st.fixed?pave(st,data):widen(st,data);dress(st,data.B,box)}
+ let own=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
+ if(mall.spot)furnish(data,own)})
+
+// ---------------------------------------------------------------- the island of Adderley Street, and life on the mall
+const ISLAND=[[118,171],[193,250],[261,325]],HALFISLE=1.5
+const PLANE=-1 // a street tree that city/trees.js leaves as it is: 0 there may become a pine or an olive
+const STALLS=[0xb5402f,0x2f5f9a,0x3f7f52,0xc9912f,0x6a4a86,0x2b7f86]
+function furnish(data,own){
+ let [one,two]=STREETS.filter(st=>st.nth!==undefined&&!st.path),mid=s=>{let [x,z]=one.spot(s,0),[S]=two.along(x,z),[u,v]=two.spot(S,0);return [(x+u)/2,(z+v)/2]},way=s=>{let [x,z]=mid(s-1),[u,v]=mid(s+1),l=Math.hypot(u-x,v-z);return [(u-x)/l,(v-z)/l]}
+ for(let [s0,s1] of ISLAND)for(let s=s0;s<s1;s+=12){
+  let e=Math.min(s1,s+12),side=(s,d)=>{let [x,z]=mid(s),[a,b]=way(s);return [x-d*b,z+d*a]},p=[side(s,-HALFISLE),side(e,-HALFISLE),side(e,HALFISLE),side(s,HALFISLE)],[x,z]=mid((s+e)/2)
+  if(!own(x,z))continue
+  // cut out of the tarmac and laid in brick
+  let [v,index]=data.ground[ROAD],keep=[],more=[],box=[0,1].flatMap(k=>[Math.min(...p.map(q=>q[k])),Math.max(...p.map(q=>q[k]))]),lines=p.map((q,i)=>{let r=p[(i+1)%4],m=[(p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2],f=(x,z)=>(r[0]-q[0])*(z-q[1])-(r[1]-q[1])*(x-q[0]);return f(...m)>0?f:(x,z)=>-f(x,z)})
+  for(let i=0;i<index.length;i+=3){let t=[0,1,2].map(n=>[v[2*index[i+n]]/10,v[2*index[i+n]+1]/10])
+   if(Math.max(...t.map(q=>q[0]))<box[0]||Math.min(...t.map(q=>q[0]))>box[1]||Math.max(...t.map(q=>q[1]))<box[2]||Math.min(...t.map(q=>q[1]))>box[3]){keep.push(index[i],index[i+1],index[i+2]);continue}
+   for(let f of lines){more.push(slice(t,(x,z)=>-f(x,z)));t=slice(t,f);if(t.length<3)break}}
+  data.ground[ROAD]=fan(v,keep,more);data.ground[BRICK]=fan(data.ground[BRICK]?.[0]||[],data.ground[BRICK]?.[1]||[],[p])
+  ;(data.curbs??=[]).push([p[0],p[1]],[p[3],p[2]],...(s===s0?[[p[0],p[3]]]:[]),...(e===s1?[[p[1],p[2]]]:[]))
+  ;(data.trees??=[]).push([x,z,PLANE,10+2*hash(x,z),7])}
+ for(let s=336;s<374;s+=12){let [x,z]=mid(s);if(own(x,z))data.trees.push([x,z,PLANE,10+2*hash(x,z),7])} // from here the map has the island itself
+ if(data.marks)data.marks=data.marks.filter(([x,z])=>!one.near(x,z)||!ISLAND.some(([a,b])=>{let [s]=one.along(x,z);if(s<a-1||s>b+1)return false;let [u,v]=mid(s);return Math.hypot(u-x,v-z)<HALFISLE+.5}))
+ // St George's Mall: two rows of trees, blue lamp posts with flower baskets, benches, and stalls between them
+ let local=data.local??=[],open=s=>![72,146,210,286,354].some(c=>Math.abs(s-c)<8) // the side streets
+ if(data.trees)data.trees=data.trees.filter(([x,z])=>!mall.near(x,z)||Math.abs(mall.along(x,z)[1])>9.5||mall.along(x,z)[0]<1||mall.along(x,z)[0]>405||Math.hypot(...mall.spot(mall.along(x,z)[0],0).map((q,k)=>q-[x,z][k]))>9.5)
+ for(let s=8,n=0;s<404;s+=11,n++){if(!open(s))continue
+  let [a,b]=mall.spot(s,0),[c,d]=mall.spot(s+1,0),ux=c-a,uz=d-b
+  for(let k of [-1,1]){let [x,z]=mall.spot(s,k*3.6);if(own(x,z))data.trees.push([x,z,PLANE,10.5+2*hash(x,z),7])}
+  if(!open(s+5.5))continue
+  let k=n%2?1:-1,[x,z]=mall.spot(s+5.5,k*4),[X,Z]=mall.spot(s+5.5,-k*4.6)
+  if(own(x,z))local.push(n%4<2?[x,z,2,()=>lantern(x,z,ux,uz)]:[x,z,2,()=>bench(x,z,ux,uz)])
+  if(n%3&&own(X,Z))local.push([X,Z,3,()=>stall(X,Z,ux,uz,STALLS[n%6],n)])}
+ // the flower sellers of Trafalgar Place, beside the old Standard Bank
+ for(let i=0;i<9;i++){let [x,z]=two.spot(471+(i%2)*4.6,-(15+(i>>1)*6.4)),[c,d]=two.spot(472,0),[a,b]=two.spot(471,0);if(own(x,z))local.push([x,z,3,()=>stall(x,z,c-a,d-b,[0x2f5fb0,0x3f9a5f,0xd9d6cc,0x2f5fb0,0xb5402f][i%5],i,true)])}}
+const BLOOMS=[0xd23b4a,0xe8b02c,0xe86fa0,0xf1ece2,0x8a4fb0,0xe2662c]
+function stall(x,z,ux,uz,cloth,n,flowers){
+ let y=gnd(x,z),t=store('trim',x,z),put=(a,o,h,tall,w,d,col,under=false)=>block(t,x+a*ux-o*uz,z+a*uz+o*ux,y+h,tall,w,d,-uz,ux,seen(col),13,0,under)
+ for(let a of [-1.3,1.3])for(let o of [-1,1])put(a,o,0,2.3,.05,.05,0x55595c)
+ let P=(a,o,h)=>[x+a*ux-o*uz,y+h,z+a*uz+o*ux]
+ for(let k of [-1,1]){let q=[P(-1.5,0,2.9),P(-1.5,k*1.25,2.25),P(1.5,k*1.25,2.25),P(1.5,0,2.9)];if(k<0)q.reverse();let m=[-uz*k*.46,.89,ux*k*.46];quad(t,q,m,seen(cloth),[[0,0],[1,0],[1,1],[0,1]],NOWIN,[13,.3,0,0]);quad(t,[...q].reverse(),m.map(v=>-v),seen(cloth),[[0,0],[1,0],[1,1],[0,1]],NOWIN,[13,.3,0,0])}
+ put(0,0,0,.72,2.4,1.1,0x6b5a48)
+ for(let i=0;i<6;i++){let a=(i%3-1)*.78,o=i<3?-.27:.27;put(a,o,.72,flowers?.34+.12*(i%2):.12+.1*(i%3),.62,.42,BLOOMS[(i+n)%6])}
+ if(!flowers)for(let i=0;i<5;i++)put((i-2)*.5,1.02,1,1.1,.42,.05,BLOOMS[(i*2+n)%6],true) // clothes along the back
+ furniture.push([x-1.2*ux,z-1.2*uz,x+1.2*ux,z+1.2*uz,.6,false])}
+function lantern(x,z,ux,uz){
+ let y=gnd(x,z),t=store('trim',x,z),put=(a,h,tall,w,col)=>block(t,x+a*ux,z+a*uz,y+h,tall,w,w,ux,uz,seen(col),13,0,true)
+ drum(t,x,z,y-.1,y+3.6,.065,seen(0x4f86a8));put(0,0,.8,.2,0x26323a);put(0,3.6,.45,.34,0xf6efd8);put(0,4.05,.12,.42,0x2b2f33);put(0,2.95,.05,1.5,0x2b2f33)
+ for(let k of [-1,1]){put(k*.62,2.3,.3,.42,0x5d6b3a);put(k*.62,2.6,.2,.56,BLOOMS[k<0?0:2])}
+ furniture.push([x,z,x,z,.12,false])}
+function bench(x,z,ux,uz){
+ let y=gnd(x,z),t=store('trim',x,z),put=(a,h,tall,w,d,col)=>block(t,x+a*ux,z+a*uz,y+h,tall,w,d,-uz,ux,seen(col),13,0,true)
+ put(0,.42,.09,1.8,.5,0x7a5236);for(let a of [-.7,.7])put(a,0,.42,.09,.44,0x35383a)
+ furniture.push([x-.8*ux,z-.8*uz,x+.8*ux,z+.8*uz,.25,false])}
 
 // the streets themselves, before index.html reads them: drivers, the maps and the pavements go by this width
 for(let a of CITY.areas)if(a.name==='bowl')for(let st of STREETS){
- let k=a.R.findIndex(r=>r[0]===st.name);if(k<0||!st.cut)continue
+ let k=a.R.indexOf(st.row);if(k<0||!st.cut)continue
  let [n,w,p,...more]=a.R[k],[[i0,q0],[i1,q1]]=st.cut
- let parts=[[w,[...p.slice(0,i0),q0]],[st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.length>1)
+ let parts=[[w,[...p.slice(0,i0),q0]],[st.lane||st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.some(v=>Math.hypot(v[0]-q[0][0],v[1]-q[0][1])>1))
  a.R[k]=[n,...parts[1],...more];for(let v of [parts[0],parts[2]])if(v)a.R.push([n,...v,...more])}
 {let n=0;for(let a of CITY.areas){a.firstStreet=n;n+=a.R.length}CITY.streetCount=n} // the rows added above have shifted the numbers
-let named=STREETS.flatMap(st=>st.rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2])])).flatMap(f=>f.shops||[])
+let named=STREETS.flatMap(st=>st.rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2])])).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[]])
 CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]
 Object.assign(CITY.signColours??={},{'Burger King':['#d9dad6','#b3322a'],'Grand Daddy':['#35343a','#ffffff'],'Tigers Milk':['#e9e6de','#c23a2e'],'Pan African Market':['#54221e','#f0c65a'],'Mali South':['#2446a0','#ffffff'],'Hot Ink':['#e6e8ea','#2c4fa3'],
  'Mama Africa':['#c9762f','#3a1a12'],'KarBros':['#1f1f20','#ffffff'],'Stones':['#b5302a','#ffffff'],'Steers':['#3a2f55','#f08a2c'],"Nando's":['#b5302a','#ffffff'],'SOHO':['#e0562c','#1f1f20'],'The Concept Bar':['#232428','#ffffff'],'Long Street Hotel':['#2b2c2b','#ffffff'],
