@@ -2908,7 +2908,7 @@ let shadowCount=0
 const FOLK_MAX=170,FOLK_BONES=15,FOLK_W=FOLK_BONES*3+7,FOLK_REST=['pelvis','chest','head']
 const folkData=new Float32Array(FOLK_W*FOLK_MAX*4),folkTex=new T.DataTexture(folkData,FOLK_W,FOLK_MAX,T.RGBAFormat,T.FloatType)
 const folk=[];let folkCount=0,folkClock=0
-const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute float part,row;
+const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute vec3 fist;attribute float part,row;
 vec4 folkCell(float i){return texelFetch(folkTex,ivec2(int(i+.5),int(row+.5)),0);}
 mat4 folkBone(){vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);
  for(int i=0;i<4;i++){float w=boneBy[i],k=boneAt[i]*3.;if(w<=0.)continue;a+=w*folkCell(k);b+=w*folkCell(k+1.);c+=w*folkCell(k+2.);}
@@ -2920,7 +2920,7 @@ function folkMaterial(map){
   s.uniforms.folkTex={value:folkTex}
   s.vertexShader=FOLK_SKIN+'varying vec3 vDye;varying float vPart;\n'+s.vertexShader
    .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*normal);vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
-   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position,1.)).xyz;')
+   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
   s.fragmentShader='varying vec3 vDye;varying float vPart;\n'+s.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vDye;')
    .replace('#include <roughnessmap_fragment>','bool isSkin=vPart<.5,isHair=vPart>3.5&&vPart<4.5;float roughnessFactor=isSkin?.56:isHair?.6:vPart>4.5&&vPart<5.5?.18:roughness;')
@@ -2931,8 +2931,30 @@ function folkMaterial(map){
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
- m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position,1.)).xyz;')}
+ m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
  return onLand(m)}
+// The hands have no finger joints. For each vertex of a hand, 'fist' holds the way it moves when the fingers
+// close. Row data scales it, so h.fists from 0 to 1 closes both hands.
+function makeFists(body){
+ // At rest the palms face the body with the fingers half bent. Seen from the wrist, in hand lengths:
+ // t along the back of the hand, u towards the thumb, m out of the palm.
+ let H=new V(0,-.8,.6),U=new V(0,.6,.8),smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)}
+ for(let [bone,joint] of [[5,11],[8,14]]){
+  let W=body.q[joint],N=new V(-Math.sign(W.x),0,0),far=Math.max(...handPoints(body.lods[0].geometry,bone,W).map(p=>p.length()))
+  for(let {geometry:g} of body.lods){
+   if(!g.attributes.fist)g.setAttribute('fist',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3))
+   handPoints(g,bone,W,(p,i,w)=>{
+    let t=p.dot(H)/far,u=p.dot(U)/far,m=p.dot(N)/far,a=t,b=u,c=m
+    if(t<.6&&(m>.22||u>.5)){let k=smooth(hypot(t-.2,u-.35,m-.1)/.62);a+=.14*k;b-=.46*k;c-=.06*k} // the thumb goes across the fingers
+    else{let r=1.5*smooth((Math.max(0,t-.62)+Math.max(0,m-.2))/.2),x=t-.62,y=m-.08;a=.62+x*cos(r)-y*sin(r);c=.08+x*sin(r)+y*cos(r)} // the fingers turn over at the knuckles
+    for(let k of [0,1,2]){let e='xyz'[k];g.attributes.fist.array[i*3+k]=w*far*((a-t)*H[e]+(b-u)*U[e]+(c-m)*N[e])}})
+   g.attributes.fist.needsUpdate=true}}}
+function handPoints(g,bone,W,f){
+ let {position:p,boneAt:at,boneBy:by}=g.attributes,list=[]
+ for(let i=0;i<p.count;i++){let w=0;for(let j=0;j<4;j++)if(at.getComponent(i,j)===bone)w+=by.getComponent(i,j)
+  if(w<.5)continue
+  let q=new V().fromBufferAttribute(p,i).sub(W);list.push(q);f?.(q,i,w)}
+ return list}
 const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function loadFolk(){
  let raw=new Uint8Array(await new Response(new Blob([bytesOf(PEOPLE_PACK.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
@@ -2951,7 +2973,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;S.add(mesh)
    return mesh})
-  folk[i]=rest}))
+  makeFists(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
@@ -2968,10 +2990,6 @@ function folkRest(flat){
  let len=(a,b)=>q[a].distanceTo(q[b])
  return{q,inv:rot.map(r=>r.clone().invert()),dir:FOLK_LIMBS.map(([b,i,j])=>new V().subVectors(q[j],q[i]).normalize()),
   thigh:len(3,4),shin:len(4,5),upper:len(9,10),fore:len(10,11),ankle:(q[5].y+q[8].y)/2}}
-// The hands have no finger joints. Drawn in along the fingers and across, an open hand passes for a fist.
-function makeFist(e,d,f){
- for(let i=0;i<3;i++){let l=e[i]*d.x+e[4+i]*d.y+e[8+i]*d.z,k=1-.2*f,m=(1-.57*f)-k // k across, 1-.57f along
-  e[i]=e[i]*k+l*m*d.x;e[4+i]=e[4+i]*k+l*m*d.y;e[8+i]=e[8+i]*k+l*m*d.z}}
 const fRot=Array.from({length:FOLK_BONES},()=>new T.Quaternion()),fDir=new V(),fInv=new T.Quaternion(),fE=new T.Matrix4()
 function folkBones(h,row){
  let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4
@@ -2986,12 +3004,11 @@ function folkBones(h,row){
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
   let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12
-  if(h.fists&&(b===11||b===14))makeFist(e,rest.dir[b===11?5:7],h.fists)
   for(let i=0;i<3;i++){
    let X=e[i]*k,Y=e[4+i]*k,Z=e[8+i]*k
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
    folkData[c+i*4+3]=(i===0?p.x-h.x:i===1?p.y:p.z-h.z)-X*r.x-Y*r.y-Z*r.z}}
- let c=o+FOLK_BONES*12;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
+ let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
 // ---- gait: hip, knee and ankle bend in degrees through one stride, from heel strike to the next
 const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60,50,18],ankle:[0,-5,3,7,10,6,-16,-10,0,1],stride:1.62},
  run:{hip:[30,27,18,6,-5,-8,4,22,36,36],knee:[14,34,38,26,16,24,55,88,88,45],ankle:[4,14,20,12,-14,-22,-8,0,2,4],stride:2.6}}
