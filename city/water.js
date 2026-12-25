@@ -69,8 +69,7 @@ function tray(){return {p:[],n:[],c:[],run:[],pieces:[],
   let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=hypot(...n);if(l<1e-7)return;let back=n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0;n=n.map(e=>e/(back?-l:l))
   for(let i of back?[0,2,1,0,3,2]:[0,1,2,0,2,3]){this.p.push(...q[i]);this.n.push(...n);let k=Array.isArray(c)?c[i]:c;this.c.push(k.r,k.g,k.b)}},
  done(solid){if(!this.p.length)return null
-  let g=new T.BufferGeometry(),n=this.p.length/3;g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3))
-  g.setIndex(new T.BufferAttribute(Uint32Array.from({length:n},(_,i)=>i),1));g.computeBoundingSphere()
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',CITY.sentOnce(new T.Float32BufferAttribute(this.n,3)));g.setAttribute('color',CITY.sentOnce(new T.Float32BufferAttribute(this.c,3)));g.computeBoundingSphere()
   let o=new T.Mesh(g,earth);o.receiveShadow=true;o.userData.solid=false;o.userData.still=true;o.matrixAutoUpdate=false;S.add(o);meshes.push(o);if(solid)o.userData.pieces=this.pieces;return o}}}
 const TURF=C3(0x5d6f35),SOIL=C3(0x5a4c35),STONES=C3(0x6d6048),CONCRETE=C3(0x99958a),DAMP=C3(0x5f5b4e),COPE=C3(0xaaa69a),TIMBER=C3(0x8a7a62)
 for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.length-1;){
@@ -102,7 +101,7 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
   o.face([P(1,q.l+.2,q.bed-.1),P(-1,q.r+.2,q.bed-.1),P(-1,q.r+.2,q.yr+.1),P(1,q.l+.2,q.yl+.1)],CONCRETE,d);let h=Math.min(q.half*.8,1.6),y=mix(q.bed,q.top,.72);o.face([P(1,h,q.bed,.04),P(-1,h,q.bed,.04),P(-1,h,y,.04),P(1,h,y,.04)],C3(0x0c0d0c),d)}
  o.pieces=o.pieces.map(([,,,start,,k],n,all)=>{let q=list[Math.min(k+3,list.length-1)],a=list[k];return [q.x,q.z,hypot(q.x-a.x,q.z-a.z)+Math.max(q.l,q.r)+2,start,all[n+1]?.[3]??o.p.length/3]})
  o.done(true)
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(w.p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('run',new T.Float32BufferAttribute(w.run,3));g.setIndex(w.i);g.computeBoundingSphere()
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(w.p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('run',new T.Float32BufferAttribute(w.run,3));g.setIndex(w.i);g.computeBoundingSphere();[g.index,...Object.values(g.attributes)].forEach(CITY.sentOnce)
  let m=new T.Mesh(g,flow);m.receiveShadow=true;m.userData.solid=false;m.userData.still=true;m.matrixAutoUpdate=false;S.add(m);meshes.push(m);from=to}
 
 // ---------------------------------------------------------------- bridges

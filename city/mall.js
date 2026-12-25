@@ -415,8 +415,8 @@ function moveSteps(dt){
 
 // ---------------------------------------------------------------- shoppers: the people of the city, on paths of their own
 function crowd(){
- let walk_=(f,s0,s1,t,y,n)=>{let l=Math.abs(s1-s0),path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+(s1-s0)*i/l,t));for(let i=0;i<n;i++)person_(path,Math.floor(rand()*(path.length-1)),y)}
- let person_=(path,leg,y)=>{let [x,z]=path[leg],h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,q:Array.from({length:15},()=>new V())}
+ let walk_=(f,s0,s1,t,y,n)=>{let l=Math.abs(s1-s0),path=[];for(let i=0;i<=l;i++)path.push(...f.at(s0+(s1-s0)*i/l,t));for(let i=0;i<n;i++)person_(path,Math.floor(rand()*(path.length/2-1)),y)}
+ let person_=(path,leg,y)=>{let [x,z]=path.slice(2*leg),h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,q:Array.from({length:15},()=>new V())}
   h.idle=rand()<.12;dressWalker(h);shoppers.push(h);return h}
  for(let t of [-4.6,-3.9,3.9,4.7])walk_(FA,3,A.s1-4,t,0,11);for(let t of [-5.4,-4.5,4.6,5.5])walk_(FA,3,A.s1-4,t,UP,6)
  for(let t of [-3.6,3.6])walk_(FB,B.s0+1,B.s1+6,t,0,12);for(let t of [-3.7,3.7])walk_(FB,B.s0+1,B.s1+2,t,UP,6)
@@ -553,7 +553,7 @@ function sendHome(night){
 
 const guards=[],SEES=15,HEARS=7,CALLED=45
 function guardsIn(){
- let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+i,t));let leg=Math.floor(at*(path.length-2)),[x,z]=path[leg]
+ let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(...f.at(s0+i,t));let leg=Math.floor(at*(path.length/2-2)),[x,z]=path.slice(2*leg)
   let h={x,z,r:0,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:at<.5?1:-1,step:rand()*6,speed:1.05,run:false,idle:false,scale:1.02+rand()*.05,rag:null,up:y,guard:true,grit:4+Math.floor(rand()*3),rank:0,look3:0,q:Array.from({length:15},()=>new V())}
   folkDeck.push([4,0,3,4][guards.length%4]);dressWalker(h) // the fourth of the cast wears a cap
   let navy=new T.Color(0x18233a),black=new T.Color(0x15171b);h.dye[1]=navy;h.dye[2]=black;h.dye[3]=black;h.dye[6]=navy

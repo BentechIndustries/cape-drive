@@ -30,7 +30,7 @@ for(let site of CITY.sites){
   // in stretches of 24 m at most, so that only what is near gets drawn
   let line=[];l.forEach((p,i)=>{let q=l[i+1];if(!q)return line.push(p);let L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(L/24)
    for(let k=0;k<n;k++){let a=[p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n];line.push([...a,...look(site,a[0]+(q[0]-p[0])/n/2,a[1]+(q[1]-p[1])/n/2)])}
-   for(let k=0;k<=L;k+=2){let x=p[0]+(q[0]-p[0])*k/L,z=p[1]+(q[1]-p[1])*k/L,c=name(x,z);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x,z])}})
+   for(let k=0;k<=L;k+=2){let x=p[0]+(q[0]-p[0])*k/L,z=p[1]+(q[1]-p[1])*k/L,c=name(x,z);if(!cells.has(c))cells.set(c,[]);cells.get(c).push(x,z)}})
   for(let [p,r,fn] of K.parts(line))add(p[0],p[1],r,fn)}
  for(let [x,z,u,v,n,m] of gates){let L=Math.hypot(u-x,v-z),d=[(u-x)/L,(v-z)/L],[kind,k]=look(site,x,z),h=Math.min(2.1,k.h),solid=kind==='wall'||k.foot
   add((x+u)/2,(z+v)/2,L,()=>{
@@ -41,7 +41,9 @@ for(let site of CITY.sites){
    else bars([x,z],[x+n*(L-.1),z+m*(L-.1)])})} // the gate, pushed open
  let xs=edge.map(p=>p[0]),zs=edge.map(p=>p[1]),yard=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),edge]
  for(let i=Math.floor(yard[0]/500);i<=Math.floor(yard[2]/500);i++)for(let j=Math.floor(yard[1]/500);j<=Math.floor(yard[3]/500);j++)square(i*500+1,j*500+1).yards.push(yard)}
-const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if((cells.get(name(x+i*8,z+j*8))||[]).some(q=>Math.hypot(q[0]-x,q[1]-z)<r))return true;return false}
+const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ let l=cells.get(name(x+i*8,z+j*8));if(l)for(let k=0;k<l.length;k+=2)if(Math.hypot(l[k]-x,l[k+1]-z)<r)return true}
+ return false}
 CITY.siteFence=near
 // the stretches of garden wall that the map tables put along the same edge or in the grounds go, and what stood in the line
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{

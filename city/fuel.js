@@ -66,7 +66,7 @@ function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
  for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
   for(let i=0;i<v.length;i+=6)for(let j of (v[i+2]-v[i])*(v[i+5]-v[i+1])-(v[i+4]-v[i])*(v[i+3]-v[i+1])>0?[0,4,2]:[0,2,4]){pos.push(v[i+j],y,v[i+j+1]);uv.push(v[i+j]/k,v[i+j+1]/k)}}
- let g=new T.BufferGeometry(),map=textures[tex].clone();map.needsUpdate=true
+ let g=new T.BufferGeometry(),{source}=textures[tex],{version}=source,map=textures[tex].clone();map.version=1;source.version=version // or the clone would send the picture again, which is gone by now
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3))
  let m=new T.MeshStandardMaterial({map,roughness:.95,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-6});m.color.setHex(tint).multiplyScalar(gain)
  let [x,z]=middle(polys[0]);g.boundingSphere=new T.Sphere(new T.Vector3(x,gnd(x,z),z),60)

@@ -138,7 +138,7 @@ function model(kind,main,glass,room){
  let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,fleetGlass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
 function cut(kind,sides){
  let key=kind+sides;if(kept.has(key))return kept.get(key)
- let near=fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null
+ let q=plan(kind,sides[0]),shapes=fleetShapes(kind).map(read),doors=null
  for(let side of sides){let p=plan(kind,side);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
   if(!kept.has('door'+kind+side))kept.set('door'+kind+side,model(kind,geometry(doors.at(-2),doorTrim(p)),geometry(doors.at(-1)),12))}
  // the seats and the dash are lighter than behind glass, so that they show in the daylight that falls in
