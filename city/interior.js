@@ -509,7 +509,7 @@ mall={
  map(on){
   if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}
   if(on){locked=!!document.pointerLockElement;document.exitPointerLock?.();silence();mapFloor=insideNow.levelOf();floorButtons();look_={x:person.x,z:person.z,k:Math.max(7,fitAll())};el('mallHours').textContent=`Open ${insideNow.place.opens}:00 to ${insideNow.place.shuts}:00`+(insideNow.isShut()?'. Closed now':'');pan(0,0)}
-  else if(!toCity){audioStart();if(locked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}},
+  else if(!toCity){audioStart();if(locked)takeMouse()}},
  openMap(){if(!insideNow||toCity)return false;if(!insideNow.busy)mall.map(true);return true},
  mapKey(k,e){
   if(!mapOn)return false
