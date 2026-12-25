@@ -160,7 +160,7 @@ const signs=(g,Y,H)=>{ // a row of the sheet for each route, then the name on th
 // Seats as [x, z, height of the floor under the feet]: pairs on both sides of the aisle, raised over the back wheels, and
 // a row across the back. The doors on the right take the place of one pair.
 const FLOOR=.36,BACK=.56,SEATS=[]
-for(let i=0;i<5;i++)for(let x of i===2?[-1,-.6]:[-1,-.6,.6,1])SEATS.push([x,-.85+i*.95,i>2?BACK:FLOOR])
+for(let i=0;i<5;i++)for(let x of i===2?[-1,-.6]:[-1,-.6,.6,1])SEATS.push([x,[-.85,.1,1.05,1.86,3.1][i],i>2?BACK:FLOOR]) // knees in front of and behind the wheel
 for(let x of [-1,-.5,0,.5,1])SEATS.push([x,3.85,BACK])
 const DRIVER=[.62,-3.02,.5],sag=(y,z)=>{let t=Math.min(1,Math.max(0,(z+1.6)/3.6));return y-.26*Math.max(0,y-1.7)*t*t*(3-2*t)} // the fall of the roof
 function interior(k,{wall,sideAt,normal,skin,at,DOORS,BELT,HIGH,TOP}){
@@ -170,7 +170,7 @@ function interior(k,{wall,sideAt,normal,skin,at,DOORS,BELT,HIGH,TOP}){
  let [front,back]=shape.axles,FLOORING=0x4a4e52,area=(x0,x1,z0,z1,y,h)=>block(FLOORING,(x0+x1)/2,y-h/2,(z0+z1)/2,x1-x0,h,z1-z0)
  area(-.76,.76,-4.1,4.3,FLOOR,.04);area(-.42,.42,3.4,4.3,BACK,BACK-FLOOR)
  for(let s of [-1,1]){let to=(a,b,...q)=>area(Math.min(s*a,s*b),Math.max(s*a,s*b),...q)
-  to(.76,1.19,front+.56,back-.56,FLOOR,.04);to(.42,.76,1.55,4.3,BACK,BACK-FLOOR);to(.76,1.19,back+.56,4.3,BACK,BACK-FLOOR)
+  to(.76,1.19,front+.56,back-.56,FLOOR,.04);to(.42,.76,1.36,4.3,BACK,BACK-FLOOR);to(.76,1.19,1.36,back-.55,BACK,BACK-FLOOR);to(.76,1.19,back+.56,4.3,BACK,BACK-FLOOR)
   for(let z of [front,back]){block(LINING,s*.98,.98,z,.44,.02,1.1);block(LINING,s*.76,.66,z,.02,.66,1.1);for(let e of [-1,1])block(LINING,s*.94,.66,z+e*.55,.36,.66,.02)}}
  // the panels under the windows and round the back, and the ceiling with its lamps
  let N=(s,y)=>normal(s,y).map(v=>-v)
@@ -210,7 +210,7 @@ const hull=(()=>{
  box(-.75,.75,-2.05,-.35,2.6,2.9)
  quad([-X,FLOOR,-4.2],[X,FLOOR,-4.2],[X,FLOOR,4.4],[-X,FLOOR,4.4])
  box(.14,X,-4.2,-2.44,FLOOR,1.8);box(-X,.14,-4.2,-3.78,FLOOR,1.2);box(-X,-.77,-3.8,-3.08,FLOOR,1) // the driver, the dashboard, the wheel
- box(-X,-.4,-1.1,4.4,FLOOR,1.5);box(.4,X,-1.1,.34,FLOOR,1.5);box(.4,X,1.6,4.4,FLOOR,1.5);box(-.4,.4,3.4,4.4,FLOOR,1.5) // the seats
+ box(-X,-.4,-1.1,4.4,FLOOR,1.5);box(.4,X,-1.1,.34,FLOOR,1.5);box(.4,X,1.35,4.4,FLOOR,1.5);box(-.4,.4,3.4,4.4,FLOOR,1.5) // the seats
  let door=[];W(-X,-2.81,-1.67,.1,2.6,door);return {out,door,size:sag(2.9,-1.2)}})()
 const solids=new WeakMap()
 function solid(o){ // [nine numbers, steepness] of every piece, set down where the bus is now
