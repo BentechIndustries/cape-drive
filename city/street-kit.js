@@ -65,10 +65,12 @@ const along=(x,z)=>{let best=[from,1e9],at=from;for(let i=1;i<P.length;i++){let 
 const way=s=>{let [a,b]=spot(s-1),[c,d]=spot(s+1),l=hypot(c-a,d-b);return [(c-a)/l,(d-b)/l]}
 
 // ---------------------------------------------------------------- the tools for `more`: one wall e of a building, m its heights as raise() in index.html has them
-function kit(e,m){
+function kit(e,m,ring){
  let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,trim=store('trim',x,z),y0=max(...[-.45,0,.45].map(k=>gnd(x+k*l*tx+nx*.4,z+k*l*tz+nz*.4))),N=[nx,0,nz]
  let [here,off]=along(x,z),[RX,RZ]=spot(here),road=((RX-x)*nx+(RZ-z)*nz)/(hypot(RX-x,RZ-z)||1)>.5,[ux,uz]=way(here),V=(k,y,o)=>[x+k*tx+nx*o,y0+y,z+k*tz+nz*o]
  // metres along the wall from its middle, of a place s along the road
+ // how much further than the wall a band has to reach at either end, for each metre that it stands out, to meet the one round the corner. below 0 in an inner corner, 9 where it turns back
+ let mitre=[-1,1].map(q=>{let X=x+q*l/2*tx,Z=z+q*l/2*tz,i=ring?ring.findIndex(p=>hypot(p[0]-X,p[1]-Z)<.35):-1;if(i<0)return 0;let n=ring.length,[a,b]=[ring[(i+1)%n],ring[(i+n-1)%n]].map(p=>[p[0]-X,p[1]-Z,hypot(p[0]-X,p[1]-Z)||1]),far=(a[0]*tx+a[1]*tz)/a[2]*-q>(b[0]*tx+b[1]*tz)/b[2]*-q?b:a,u=(far[0]*tx+far[1]*tz)/far[2]*q,v=-(far[0]*nx+far[1]*nz)/far[2];return u>-.2?v/(1+u):9})
  let a=s=>{if(!road)return abs(s)<500?s:1e6;if(abs(s)<500)return 1e6;let [X,Z]=spot(s,off);return (X-x)*tx+(Z-z)*tz}
  let run=(s0,s1)=>{if(s1-s0>=2e4)return [0,l];let p=a(s0),q=a(s1);if(abs(p)>1e5||abs(q)>1e5)return null;if(p>q)[p,q]=[q,p];p=max(p,-l/2);q=min(q,l/2);return q-p>.15?[(p+q)/2,q-p]:null}
  // Nothing reaches further than the pavement does: what would hang over the road, or stand in it, moves back to just inside the kerb
@@ -84,11 +86,18 @@ function kit(e,m){
   if(type==='brick')bricks(X,Z,y0+lo,hi-lo,b-a,front-out,nx,nz,seen(c));else block(trim,X,Z,y0+lo,hi-lo,b-a,front-out,nx,nz,seen(c),type,.3)
   return front}
  let k={l,m,e,a,y0,part,V,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
-  // a flat piece on the wall between two places, from height y, h high and standing out
-  slab(s0,s1,y,h,out,c,type,from=.02){let r=run(s0,s1);if(r)part(r[0],from,y,h,r[1],out,c,type)},
-  all(y,h,out,c,type,from=.02){part(0,from,y,h,l-.02,out,c,type)},
+  // the place to give for a point that many metres from the middle of this wall, whichever way it faces
+  at:q=>road?here+q/(tx*ux+tz*uz||1):q,
+  // a flat piece on the wall between two places, from height y, h high, standing out as far as `out`; `from`: only its outer part, from that distance on
+  slab(s0,s1,y,h,out,c,type,from=.02){let r=run(s0,s1);if(r)part(r[0],from,y,h,r[1],from>.02?out-from:out,c,type)},
+  all(y,h,out,c,type,from=.02){part(0,from,y,h,l-.02,from>.02?out-from:out,c,type)},
+  // a band along the whole wall that meets the band of the next wall at the corner: a canopy, a fascia, a moulding. `sharp`: 1.1 to take it round a square corner too
+  band(y,h,out,c,type=13,sharp=.8){let C=seen(c),o=min(out,road?edge:9),M=mitre.map(v=>v>sharp?0:v),A=(y,b)=>V(-l/2-b*M[0],y,b),B=(y,b)=>V(l/2+b*M[1],y,b),t=y+h
+   piece([A(y,o),B(y,o),B(t,o),A(t,o)],N,C,type==='brick'?8:type,type==='brick');piece([A(t,o),B(t,o),B(t,.02),A(t,.02)],[0,1,0],C,13);piece([A(y,o),B(y,o),B(y,.02),A(y,.02)],[0,-1,0],C,13)
+   for(let [q,E,i] of [[-1,A,0],[1,B,1]])if(!M[i])piece([E(y,o),E(t,o),E(t,.02),E(y,.02)],[tx*q,0,tz*q],C,13)
+   made.push([-l/2-o*M[0],l/2+o*M[1],y,t,o,.02])},
   // upright pieces, a certain distance apart
-  posts(s0,s1,gap,y,h,w,out,c,type,from=.02){let r=run(s0,s1);if(!r)return;let n=max(1,round((r[1]-w)/gap));for(let i=0;i<=n;i++)part(r[0]+(i/n-.5)*(r[1]-w),from,y,h,w,out,c,type)},
+  posts(s0,s1,gap,y,h,w,out,c,type,from=.02){let r=run(s0,s1);if(!r)return;let n=max(1,round((r[1]-w)/gap));for(let i=0;i<=n;i++)part(r[0]+(i/n-.5)*(r[1]-w),from,y,h,w,from>.02?out-from:out,c,type)},
   // columns on the pavement at a distance `out`, round or square, r half their width, with a foot of another colour, and a head: 'ball' or 'urn' above, or a broader block under what they carry. They wait until everything else is there, and reach up to what they carry
   columns(...o){later.push(o)},
   // glass in a coloured frame: the strip windows of an office, or a whole wall of glass
@@ -121,6 +130,12 @@ function kit(e,m){
   bullnose(s0,s1,y,out,c,{fall=.35,r=.55,type=12}={}){let q=run(s0,s1);if(!q)return;out=min(out,edge);let [m,w]=q,C=seen(c),line=[[.03,y]];for(let i=0;i<=5;i++){let t=PI/2*i/5;line.push([out-r+r*sin(t),y-fall-r*(1-cos(t))])}
    for(let i=1;i<line.length;i++){let [o0,h0]=line[i-1],[o1,h1]=line[i],n=[h0-h1,o1-o0];for(let v of [1,-1])piece([V(m-w/2,h0-(v<0?.03:0),o0),V(m+w/2,h0-(v<0?.03:0),o0),V(m+w/2,h1-(v<0?.03:0),o1),V(m-w/2,h1-(v<0?.03:0),o1)],[nx*n[0]*v,n[1]*v,nz*n[0]*v],C,type)}
    made.push([m-w/2,m+w/2,y-fall-r,y,out,.02])},
+  // a flat roof or canopy of any plan, corners as [s,d], from height y, h thick
+  wing(corners,y,h,c,type=13){let p=corners.map(q=>spot(...q)),C=seen(c),at=(q,v)=>[q[0],y0+v,q[1]],spin=turn(p)>0?1:-1;for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))for(let [v,n] of [[y+h,1],[y,-1]])piece(t.map(i=>at(p[i],v)),[0,n,0],C,13)
+   p.forEach((a,i)=>{let b=p[(i+1)%p.length];piece([at(a,y),at(b,y),at(b,y+h),at(a,y+h)],[(b[1]-a[1])*spin,0,-(b[0]-a[0])*spin],C,type)})},
+  // a board that stands free between two places [s,d], with words on the side of the road: each [text, share of the length from its left, share it takes, height, y, colour, face]
+  board(a,b,y,h,c,words,thick=.16){let [p,q]=[spot(...a),spot(...b)],n=[-(q[1]-p[1]),q[0]-p[0]],L=hypot(...n),[X,Z]=spot((a[0]+b[0])/2,0),v=(X-p[0])*n[0]+(Z-p[1])*n[1]>0?1/L:-1/L;n=n.map(e=>e*v);let mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,R=[n[1],0,-n[0]]
+   block(trim,mx,mz,y0+y,h,L,thick,n[0],n[1],seen(c),13,.3);for(let [text,at,share,size,up,col,face=0] of words){let e=(at+share/2-.5)*L;write(ink,text,[mx+R[0]*e+n[0]*(thick/2+.02),y0+up,mz+R[2]*e+n[1]*(thick/2+.02)],R,[0,1,0],[n[0],0,n[1]],share*L,size,col,face)}},
   // words on the wall, h high and w wide in all; back: a board of that colour behind them; upright: one letter below the other. s: a place along the road, or on a wall that does not face it, metres from its middle
   words(text,s,y,h,w,c,{upright=false,back,out=.14,face=0,pad=.5}={}){let q=a(s);if(abs(q)>l/2-.3)return;if(back!==undefined)out=part(q,.02,y-h*.75,h*1.5,w+pad,out-.05,back)+.02;else out=min(out,edge+.12)
    if(upright)[...text].forEach((c_,i)=>write(ink,c_,V(q,y-i*h*1.05,out),[tx,0,tz],[0,1,0],N,w,h,c,face));else write(ink,text,V(q,y,out),[tx,0,tz],[0,1,0],N,w,h,c,face)},
@@ -165,7 +180,7 @@ const setBack=(p,wall,ends)=>{let q=p.map(v=>along(...v)),near=min(...q.map(v=>a
 function dress(rows,list,gone,mine){
  let wear=(b,p,f,floors,foot=pavement(p))=>{let q=[...b];q.length=min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;if(q[5]==='roof')q[5]='yes'
   let {more,sides,plan,cut,over,outline,wall_,ends,fresh,...front}=f,own=q.front={on:['Main Road'],foot,...front};if(front.roof===undefined)delete own.roof
-  own.porch=more&&((e,m)=>{if(e.joined||e.l<.9)return;let [s]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;let k=kit(e,m);more(k);k.finish()})
+  own.porch=more&&((e,m)=>{if(e.joined||e.l<.9)return;let [s]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;let k=kit(e,m,p);more(k);k.finish()})
   q.wall=q.paint=f.wall;q.length=max(q.length,6);if(f.roof!==undefined)q.roof=f.roof;if(plan!==undefined)q.plan=plan;return q}
  let find=(s,d)=>{let [x,z]=spot(s,d);return rows.findIndex(b=>!b.draw&&!b.front?.foot&&b[5]!=='roof'&&inside(x,z,b[2]))}
  for(let [s,d] of gone){let [x,z]=spot(s,d),i=rows.findIndex(b=>!b.front&&inside(x,z,b[2]));if(i>=0)rows.splice(i,1)}
@@ -203,13 +218,21 @@ const things={
  bollard:(s,d,c=0xe9e7e0,h=1,r=.1)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[r,-.1],[r,h-.12],[r*.7,h-.03],[.01,h]],8,seen(c).getHex());solidAt(x,z,r+.03)}),
  post:(s,d,h,c=0x9aa0a4,r=.05)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[r,-.1],[r,h],[.01,h+.02]],6,seen(c).getHex());solidAt(x,z,r)}),
  bin:(s,d,c=0x2f7a4d)=>placed(s,d,1,({x,z,g,ux,uz})=>{level(g);turned('trim',x,z,[[.24,0],[.29,.85],[.31,.86],[.31,.95],[.16,1.08],[.01,1.09]],10,seen(c).getHex());solidAt(x,z,.3)}),
- pot:(s,d,c=0xecebe6)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[.3,-.05],[.52,.75],[.56,.76],[.56,.84],[.48,.84],[.46,.76],[.01,.76]],12,seen(c).getHex());for(let i=0;i<9;i++){let t=i*2.4+x,r=.12+i%3*.12;piece([[x+r*cos(t)-.05*sin(t),g+.74,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+.74,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.25-i%3*.12,z+(r+.34)*sin(t)]],[cos(t)*.5,-.8,sin(t)*.5],seen(0x5d7a52),13);piece([[x+r*cos(t)-.05*sin(t),g+.74,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+.74,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.25-i%3*.12,z+(r+.34)*sin(t)]],[-cos(t)*.5,.8,-sin(t)*.5],seen(0x6d8a5e),13)}solidAt(x,z,.55)}),
+ pot:(s,d,c=0xecebe6)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[.3,-.05],[.46,1.12],[.5,1.13],[.5,1.2],[.42,1.2],[.4,1.12],[.01,1.12]],12,seen(c).getHex());for(let i=0;i<9;i++){let t=i*2.4+x,r=.12+i%3*.12;piece([[x+r*cos(t)-.05*sin(t),g+1.1,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+1.1,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.78-i%3*.16,z+(r+.34)*sin(t)]],[cos(t)*.5,-.8,sin(t)*.5],seen(0x5d7a52),13);piece([[x+r*cos(t)-.05*sin(t),g+1.1,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+1.1,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.78-i%3*.16,z+(r+.34)*sin(t)]],[-cos(t)*.5,.8,-sin(t)*.5],seen(0x6d8a5e),13)}solidAt(x,z,.55)}),
  // steel palings from corner to corner, in short pieces that follow the ground. corners as [s,d] or in game metres
  palisade:(corners,c=0xb4b9ba,h=1.9)=>corners.slice(1).flatMap((b,i)=>{let [p,q]=[corners[i],b].map(v=>v[1]>2e3?v:spot(...v)),l=hypot(q[0]-p[0],q[1]-p[1]),n=ceil(l/2.8);return Array.from({length:n},(_,j)=>{let [A,B]=[j/n,(j+1)/n].map(t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]),x=(A[0]+B[0])/2,z=(A[1]+B[1])/2;return [x,z,2,()=>{
   let L=l/n,ux=(q[0]-p[0])/l,uz=(q[1]-p[1])/l,nx=-uz,nz=ux,ga=gnd(...A),gb=gnd(...B),t=store('trim',x,z),C=seen(c),P=(k,y,o)=>[A[0]+ux*k+nx*o,ga+(gb-ga)*k/L+y,A[1]+uz*k+nz*o],both=(p,o)=>{for(let v of [-1,1])piece(p.map(([k,y])=>P(k,y,o+v*.012)),[nx*v,0,nz*v],C,13)}
   for(let y of [.4,h-.45])both([[0,y],[L,y],[L,y+.06],[0,y+.06]],0);for(let m=round(L/.2),e=0;e<m;e++){let k=(e+.5)*L/m;both([[k-.035,.05],[k+.035,.05],[k+.035,h-.12],[k,h],[k-.035,h-.12]],.03)}
   block(t,...A,ga-.1,h+.05,.09,.09,nx,nz,C,13,.3);if(j===n-1)block(t,...B,gb-.1,h+.05,.09,.09,nx,nz,C,13,.3)
   furniture.push([...A,...B,.08,false])}]})}),
+ // a low wall from corner to corner that follows the ground, with a coping, and with a pillar at every corner if asked
+ wall:(corners,h=1,c=0xeceae4,{thick=.22,pillars=false}={})=>corners.slice(1).flatMap((b,i)=>{let [p,q]=[corners[i],b].map(v=>v[1]>2e3?v:spot(...v)),l=hypot(q[0]-p[0],q[1]-p[1]),n=ceil(l/2.6);return Array.from({length:n},(_,j)=>{let [A,B]=[j/n,(j+1)/n].map(t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]),x=(A[0]+B[0])/2,z=(A[1]+B[1])/2;return [x,z,2,()=>{
+  let ux=(q[0]-p[0])/l,uz=(q[1]-p[1])/l,nx=-uz,nz=ux,ga=gnd(...A),gb=gnd(...B),C=seen(c),P=(e,o,y)=>{let [X,Z]=e?B:A;return [X+nx*o,(e?gb:ga)+y,Z+nz*o]},box_=(o,y0,y1)=>{for(let v of [-1,1])piece([P(0,o*v,y0),P(1,o*v,y0),P(1,o*v,y1),P(0,o*v,y1)],[nx*v,0,nz*v],C,8);piece([P(0,-o,y1),P(1,-o,y1),P(1,o,y1),P(0,o,y1)],[0,1,0],C,13);for(let [e,v] of [[0,-1],[1,1]])if(j===(e?n-1:0))piece([P(e,-o,y0),P(e,o,y0),P(e,o,y1),P(e,-o,y1)],[ux*v,0,uz*v],C,8)}
+  box_(thick/2,-.4,h);box_(thick/2+.04,h,h+.07)
+  if(pillars)for(let [e,on] of [[A,!j],[B,j===n-1&&i===corners.length-2]])if(on){let t=store('trim',x,z),g=gnd(...e);block(t,...e,g-.3,h+.65,.42,.42,nx,nz,C,8,.3);block(t,...e,g+h+.35,.1,.52,.52,nx,nz,C,13,.3)}
+  furniture.push([...A,...B,thick/2,false])}]})}),
+ // the steel hoops round a young street tree
+ guard:(s,d,c=0x8b9298)=>placed(s,d,1,({x,z,g})=>{for(let i=0;i<6;i++){let t=i*PI/3;block(store('trim',x,z),x+.36*cos(t),z+.36*sin(t),g-.05,1.1,.035,.035,1,0,seen(c),13,.3)}let {level,turned}=CITY.mason;level(g);for(let y of [.5,.98])turned('trim',x,z,[[.35,y],[.385,y],[.385,y+.04],[.35,y+.04]],10,seen(c).getHex());solidAt(x,z,.4)}),
  // a trader's stall: goods on a table under an umbrella, a pointed tent or a sheet on poles
  stall:(s,d,kind='tent',c=0xb8332e,w=2.4,deep=1.7)=>placed(s,d,3,({x,z,g,ux,uz,at})=>{
   let nx=-uz,nz=ux,H=2.15,C=seen(c),pole=(a,b,h)=>{let [X,Z]=at(a,b);box(X,Z,gnd(X,Z)-.05,h+.05+g-gnd(X,Z),.05,.05,nx,nz,0xc9ccce)}
@@ -222,7 +245,7 @@ const things={
   let [a,b]=[at(-w/2+.2,.1),at(w/2-.2,.1)];furniture.push([...a,...b,.45,false])})}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
-function build({areas,rows,gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[],keep=()=>false,colours={}}){
+function build({areas,rows,gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[],lamps,cars=[],keep=()=>false,colours={}}){
  CITY.local=CITY.local||[]
  let ss=rows.map(r=>spot(r[0],r[1])).concat(paved.flatMap(([a,b])=>[spot(a),spot(b)])),box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
  CITY.local.push((area,i,j,data)=>{
@@ -238,7 +261,14 @@ function build({areas,rows,gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[]
   // painted lines along the kerb: s from, s to, d, and its colour as in PAINTS of city/city.js
   for(let [s0,s1,d,c] of lines)for(let n=ceil((s1-s0)/9),i=0;i<n;i++){let a=spot(s0+(s1-s0)*i/n,d),b=spot(s0+(s1-s0)*(i+1)/n,d),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;if(mine(x,z))(data.marks??=[]).push([x,z,Math.atan2(b[0]-a[0],b[1]-a[1]),hypot(b[0]-a[0],b[1]-a[1])+.02,.11,c])}
   for(let [x,z,r,fn] of pieces)if(mine(x,z))(data.local??=[]).push([x,z,r,fn])
-  for(let [s,d,h,w,kind=0] of trees){let [x,z]=spot(s,d);if(mine(x,z))(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}})
+  // street lamps where they really stand, in place of the rule's
+  if(lamps){let q=lamps.map(l=>l[0]),from=min(...q)-20,to=max(...q)+20
+   data.lamps=(data.lamps||[]).filter(([x,z])=>{let [s,d]=along(x,z);return s<from||s>to||abs(d)>12})
+   for(let [s,d] of lamps){let [x,z]=spot(s,d),[X,Z]=spot(s,0);if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])}}
+  // parked cars: [s, d, heading: 1 the way s grows, -1 against it]
+  for(let [s,d,to=1,kind] of cars){let [x,z]=spot(s,d).map(v=>+v.toFixed(1)),[ux,uz]=way(s);if(!mine(x,z))continue;(data.cars??=[]).push([x,z,Math.atan2(ux*to,uz*to)]);if(kind==='taxi')CITY.taxis?.stops.set(x.toFixed(1)+' '+z.toFixed(1),1)}
+  // the game draws a tree of 6 to 9 m as a plane or not by its place, so a street tree moves a hand's breadth until it is one
+  for(let [s,d,h,w,kind=0] of trees){let [x,z]=spot(s,d).map(v=>round(v*10)/10);for(let i=0;h>6&&h<=9&&hash(z,x)<.53&&i<12;i++)z=round((z+.1)*10)/10;if(mine(x,z))(data.trees??=[]).push([x,z,kind,h,w])}})
  let all=rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2]),...(f.over||[]).map(q=>q[2])]).flatMap(f=>f.shops||[])
  CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...all])];Object.assign(CITY.signColours??={},colours)}
 return {spot,along,way,kit,things,placed,build,box}}

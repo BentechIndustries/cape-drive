@@ -166,7 +166,10 @@ LOW = {'kirstenbosch': 2, 'constantia': 2}
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('wynberg', 'Main Road'): [(9600, 9778, 10), (9778, 9846, 9), (9846, 10036, 10), (10036, 11000, 12)]}  # or a width for each stretch, from z to z
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, **{(a, 'Main Road'): [  # or a width for each stretch, from z to z, and how far its middle lies west of the mapped line. Read off the kerbs in street pictures
+    (9585, 9625, 10.3, .95), (9625, 9680, 9.5, .2), (9680, 9775, 9.2, -.45), (9775, 9900, 8.8, .1), (9900, 9950, 8.2, .6), (9950, 10030, 9.1, 0), (10030, 11000, 11.4, -1)] for a in ('kenilworth', 'wynberg', 'plumstead')}}
+# Lay-bys beside a street: from z to z, which side (1 west, -1 east), and how far from the mapped middle they reach
+BAYS = {'kenilworth': [('Main Road', 9670, 9698, 1, 7.4)], 'wynberg': [('Main Road', 9713, 9742, 1, 6.4), ('Main Road', 9862, 9890, 1, 5.9)]}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -379,8 +382,10 @@ def streets(rows, zone, walls, name):
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
         g = k['g'] if k['way'] >= 0 else k['g'].reverse()
-        for part, u in [(g, w)] if not isinstance(w, list) else [(q, u) for z0, z1, u in w for q in lines(g.intersection(box(-1e5, z0, 1e5, z1)))]:
+        if isinstance(w, list): g = shifted(g, w)
+        for part, u in [(g, w)] if not isinstance(w, list) else [(q, u[2]) for u in w for q in lines(g.intersection(box(-1e5, u[0], 1e5, u[1])))]:
             groups[n, u, abs(k['way']), c].append(part)
+    for n, z0, z1, side, reach in BAYS.get(name, ()): W.setdefault('bays', []).append(lay_by(max(lines(linemerge([k['g'] for k in kept if k['n'] == n])), key=lambda l: l.length), z0, z1, side, reach))
     R = []
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
@@ -395,6 +400,28 @@ def streets(rows, zone, walls, name):
                 if q.length > 2.5: P.append([n, w, pts(q.simplify(.12).coords)])
     D = [[7.5 if d['link'] else 10.5, pts(q.simplify(.3).coords)] for d in decks for q in lines(d['g'].intersection(zone)) if q.length > 4]
     return R, P, D
+
+
+def shifted(l, stretches):
+    """A line that runs north and south, moved to the side by what its stretch asks for, with a slant of 8 m from one to the next."""
+    side = lambda z: next((u[3] if len(u) > 3 else 0 for u in stretches if u[0] <= z < u[1]), 0)
+    ease = lambda z: np.mean([side(z + o) for o in np.arange(-4, 4.1, 1)])
+    ends = sorted(z for u in stretches for z in (u[0], u[1]) for z in (z - 4, z, z + 4))
+    c, out = list(l.coords), []
+    for a, b in zip(c, c[1:]):
+        out.append(a); cuts = [z for z in ends if min(a[1], b[1]) + .1 < z < max(a[1], b[1]) - .1]
+        out += [(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]), z) for z in (cuts if a[1] < b[1] else cuts[::-1])]
+    return LineString([(x - ease(z), z) for x, z in out + [c[-1]]])
+
+
+def lay_by(l, z0, z1, side, reach):
+    """The ground of a lay-by: a strip along the middle line `l`, slanting in and out at its ends."""
+    q = lines(l.intersection(box(-1e5, z0, 1e5, z1)))
+    if not q: return Polygon()
+    p = np.array(max(q, key=lambda q: q.length).segmentize(1).coords); d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None]
+    if p[0][1] > p[-1][1]: d = -d  # as if it ran south
+    t = np.minimum(np.abs(p[:, 1] - z0), np.abs(p[:, 1] - z1)); r = np.minimum(reach, 3 + 1.1 * t) * side
+    return Polygon([*p, *(p + np.stack([-d[:, 1], d[:, 0]], 1) * r[:, None])[::-1]]).buffer(0)
 
 
 def unfolded(l):
@@ -519,7 +546,7 @@ def build(name):
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
-    tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R])
+    tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R] + [g.buffer(.3) for g in W.get('bays', [])])
     centre = Polygon([(2700, -300), (3500, -200), (4700, 300), (4500, 1100), (3700, 1100), (3000, 1450), (2600, 1250), (2800, 600)])
     for x in homes:
         g = x['w'].buffer(0); c = g.representative_point()
@@ -573,7 +600,7 @@ def build(name):
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
-    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]), rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]), rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R] + W.get('bays', []), kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [g.buffer(2) for g in W.get('bays', [])], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -592,7 +619,7 @@ def build(name):
     st = STRtree(segs); own = np.array(own); half = np.array([R[i][1] / 2 for i in own])
     def road_gap(x, z, skip=-1):
         p = Point(x, z); k = [q for q in st.query(p.buffer(26)) if own[q] != skip]
-        return min([segs[q].distance(p) - half[q] for q in k], default=99)
+        return min([segs[q].distance(p) - half[q] for q in k] + [g.distance(p) for g in W.get('bays', [])], default=99)
     clear = lambda x, z, d: not len(ht.query(Point(x, z).buffer(d), predicate='intersects'))
     rnd = lambda x, z, k=0: (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
     stops = [x['w'] for x in rows['infrastructure'] if x['class'] in ('bus_stop', 'crossing', 'traffic_signals') and x['w'].geom_type == 'Point']
