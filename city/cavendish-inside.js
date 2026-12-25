@@ -163,7 +163,7 @@ function wall(l,p,q,spec,food){
  let face=(a,b,y0,y1,c,k=.88,kind='paint',t=0,hard=true)=>quad(kind,[P(a,t,y0),P(b,t,y0),P(b,t,y1),P(a,t,y1)],c,k,kind==='paint'?null:[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]],hard)
  if(Array.isArray(spec)){let d=spec[0],[a,b]=[(p[0]+q[0])/2,(p[1]+q[1])/2],g=frame(...at(a,b),d.nx,d.nz),half=Math.min(d.w,len)/2-.1;doorway(g,0,half,-1,2.9,'day',y)
   if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+3,0x6e2f2a,.8,'granite')
-  face(0,len,y+2.9,top,BAND[l],.86);let [ie,is]=[a-d.ne*2.6,b-d.ns*2.6];d.in=at(ie,is);return}
+  face(0,len,y+2.9,top,BAND[l],.86);let [ie,is]=[a-d.ne*4.4,b-d.ns*4.4];d.in=at(ie,is);return}
  if(spec==='wall'||spec==='pier'){face(0,len,y,top,BAND[l],[.8,.8,.92,.92]);if(l&&l<3)face(0,len,y,y+(spec==='pier'?1.1:.3),l===1?0x7a3b34:0x8a6747,.85,'granite',.02,false);return}
  if(spec==='end'){ // where a bridge meets the building across the street
   face(0,len,y,top,0xf4f4f2,.9);for(let i=0;i<4;i++)quad('glow',[P(.5+i*(len-1)/4+.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+2.7),P(.5+i*(len-1)/4+.06,.03,y+2.7)],0xb9c6c8,.55,null,false);face(.4,len-.4,y+2.75,y+3.4,0x24272a,1,'paint',.04,false)
@@ -342,7 +342,7 @@ function build(){
  for(let l of [0,1,2,3]){inPart('f'+l,()=>{floors(l);for(let k of PLAN[l].wells)rim(l,k)})
   for(let p of loops(l))p.forEach((a,i)=>inPart('f'+l,()=>wall(l,a,p[(i+1)%p.length],a[2],a[3])))}
  inPart('fc',court);furnish();inPart('f3',parking)}
-for(let d of DOORS){[d.x,d.z]=at(d.e,d.s);let [x,z]=at(d.e+d.ne,d.s+d.ns);d.nx=x-d.x;d.nz=z-d.z;d.in=at(d.e-d.ne*3.6,d.s-d.ns*3.6)}
+for(let d of DOORS){[d.x,d.z]=at(d.e,d.s);let [x,z]=at(d.e+d.ne,d.s+d.ns);d.nx=x-d.x;d.nz=z-d.z;d.in=at(d.e-d.ne*4.4,d.s-d.ns*4.4)}
 CITY.cavendishDoors=DOORS
 const ringPath=(r,n=48)=>[...Array(n+1)].map((_,i)=>at(MID[0]+r*cos(i/n*2*PI),r*sin(i/n*2*PI)))
 const crowd=({walk_,person_})=>{

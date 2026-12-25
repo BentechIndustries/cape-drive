@@ -139,7 +139,7 @@ function roof(){
  let over=1.5,grown=UPPER.map((p,i)=>{let a=UPPER[(i+UPPER.length-1)%UPPER.length],b=UPPER[(i+1)%UPPER.length],o=edge(a,p),q=edge(p,b),k=over/Math.max(.5,1+o.n[0]*q.n[0]+o.n[1]*q.n[1]);return [p[0]+(o.n[0]+q.n[0])*k,p[1]+(o.n[1]+q.n[1])*k]})
  flat('shell',grown,[WELL],EAVE+.8,ROOF,1,21);flat('shell',grown,[WELL],EAVE,0xb9b5a9,-1)
  grown.forEach((p,i)=>{let o=edge(p,grown[(i+1)%grown.length]);wall(o,0,o.l,EAVE,EAVE+.85,GREEN)})
- for(let i=0;i<4;i++){let a=WELL[i],b=WELL[(i+1)%4],m=[-(a[0]+b[0])/2+.8,-(a[1]+b[1])/2];face('shell',[P(...a,WELL_FLOOR),P(...b,WELL_FLOOR),P(...b,EAVE+.8),P(...a,EAVE+.8)],m,i===2?RED:PLASTER);face('trim',[P(...a,EAVE-.4),P(...b,EAVE-.4),P(...b,EAVE+.82),P(...a,EAVE+.82)].map((p,k)=>p),m,GREEN)}
+ for(let i=0;i<4;i++){let a=WELL[i],b=WELL[(i+1)%4],m=[-(a[0]+b[0])/2+.8,-(a[1]+b[1])/2];face('shell',[P(...a,WELL_FLOOR),P(...b,WELL_FLOOR),P(...b,EAVE+.8),P(...a,EAVE+.8)],m,i===2?RED:PLASTER);let l=hypot(...m),r=([e,s])=>[e+m[0]/l*.04,s+m[1]/l*.04];face('shell',[P(...r(a),EAVE-.4),P(...r(b),EAVE-.4),P(...r(b),EAVE+.86),P(...r(a),EAVE+.86)],m,GREEN)}
  // the dome in the well
  let [e,s,r]=DOME,n=24,ring=Array.from({length:n},(_,i)=>[e+r*cos(i*2*PI/n),s+r*sin(i*2*PI/n)]);flat('shell',WELL,[ring],WELL_FLOOR,0x9a968b)
  for(let i=0;i<n;i++){let p=ring[i],q=ring[(i+1)%n],m=[(p[0]+q[0])/2-e,(p[1]+q[1])/2-s],D=(j,k)=>{let a=j/5*PI/2,w=ring[(i+k)%n];return P(e+(w[0]-e)*cos(a),s+(w[1]-s)*cos(a),17.2+4.4*sin(a))}
@@ -226,15 +226,19 @@ function square(){
 const ground0=d=>gnd(...at(d.e+d.ne*1.2,d.s+d.ns*1.2))
 
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
+ let back=(x,z)=>{let u=x-O[0],v=z-O[1];return [u*EX+v*EZ,v*EX-u*EZ]}
+ let beside=r=>{let [e,s]=back(r[0],r[1]);return e>(s<-20?-104:-92+(s+20)*.28)&&e<56&&s>-104&&s<107-.27*(e+45)};if(data.walls)data.walls=data.walls.filter(r=>!beside(r)) // the garden walls the map puts round every plot, those of the square next door as well
  let b=data.B.find(b=>b[3]===NAME&&b[1]>20000);if(!b||b.draw)return
- let back=(x,z)=>{let u=x-O[0],v=z-O[1];return [u*EX+v*EZ,v*EX-u*EZ]},mid=p=>back((Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2)
+ let mid=p=>back((Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2)
  // the map has the bridge for cars as a building on the ground
  data.B=data.B.filter(o=>{let [e,s]=mid(o[2]);return !(o[1]<400&&e>30&&e<56&&s>30&&s<54)})
  b[0]=6;b.paint=0xc4beaf;b[2]=BODY.map(p=>at(...p).map(v=>Math.round(v*10)/10));b.draw=square
  let O_=at(45.5,-20);(data.local??=[]).push([...O_,75,()=>{Y=Math.max(ground0(DOORS[0]),ground0(DOORS[1]))+.02;street()}])
  // nothing of the map's own stands in the street, on the ramp or in the entrances
  let mine=r=>{let [e,s]=back(r[0],r[1]);return e>37&&e<53&&s>-89&&s<61||CITY.in(e,s,[BODY])||s>84-.27*(e-28)-1&&s<84-.27*(e-28)+4.5&&e>-46&&e<30||DOORS.some(d=>hypot(d.e+d.ne*3-e,d.s+d.ns*3-s)<d.w/2+1.5)}
- let beside=r=>{let [e,s]=back(r[0],r[1]);return e>Math.max(-102,-88+(s+20)*.28*(s>-20))-7&&e<56&&s>-104&&s<107-.27*(e+45)};data.walls=(data.walls||[]).filter(r=>!beside(r)) // the garden walls the map puts round every plot
  for(let k of ['lamps','trees','things','signs','cars'])if(data[k])data[k]=data[k].filter(r=>!mine(r))
- for(let [e,s,h,w] of [[46,-80.5,9.5,6.5],[46,13,8,5.5],[46,25,8.5,6],[46,34.6,7.5,5]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])})
+ for(let [e,s,h,w] of [[46,-80.5,9.5,6.5],[46,13,8,5.5],[46,25,8.5,6],[46,34.6,7.5,5]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])
+ // the fig trees along Cavendish Street, where the city's tree map has them, unless they are there already
+ for(let [e,s] of [[-98,-91],[-96,-69],[-93.5,-56],[-92,-45],[-90.6,-33],[-86.6,-6],[-83.4,9],[-81.6,21]]){let q=at(e,s).map(v=>Math.round(v*10)/10)
+  if(data.trees&&!data.trees.some(t=>hypot(t[0]-q[0],t[1]-q[1])<5))data.trees.push([...q,0,7+1.6*hash(e,s),5+1.2*hash(s,e)])}})
 })()
