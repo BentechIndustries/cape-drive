@@ -294,7 +294,7 @@ crew.forEach((h,i)=>h.manner={
   let lift=gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
   o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
   let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
-  if(h.rag||b?.rise||b?.act==='tossed')dirV.copy(fore) // still tied to the wrist
+  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
   else{ // up by the shoulder on guard, back over it to wind up, then down across
    let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
    dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
