@@ -90,7 +90,13 @@ def build(name, base):
     def ground(x, z):
         u, v = min(max((x - origin[0]) / HC, 0), G.shape[1] - 1.001), min(max((z - origin[1]) / HC, 0), G.shape[0] - 1.001); i, j = int(u), int(v); f, g = u - i, v - j
         return float((G[j, i] * (1 - f) + G[j, i + 1] * f) * (1 - g) + (G[j + 1, i] * (1 - f) + G[j + 1, i + 1] * f) * g)
-    decks = city.flyovers([area], [], ground) if area['decks'] else []
+    # a ramp may run on over a street of the area next door
+    around = ring.buffer(400).difference(ring); beside = []
+    for k in city.AREAS:
+        if k == name or not os.path.exists(f'{city.OUT}/{k}.js') or not city.ring_of(k).intersects(around): continue
+        other = json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2])
+        beside += [[r[0], r[1], pts(l.coords), *r[3:]] for r in other['R'] for l in lines(LineString(r[2]).intersection(around)) if l.length > 1]
+    decks = city.flyovers([area], beside, ground) if area['decks'] else []
     # the outline reaches a few metres into the neighbours, so that the page can join it to theirs
     edge = shapely.union_all([*[Polygon(l).buffer(4) for l in (area['limit'], *area.get('more', []))], *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in decks]]).intersection(ring.buffer(4))
     edge = [Polygon(p.exterior).simplify(1) for p in sorted(polys(edge), key=lambda p: -p.area) if p.area > 3000]
