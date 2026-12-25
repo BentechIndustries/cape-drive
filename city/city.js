@@ -352,7 +352,7 @@ function byDistance(o,far){o.far=far;o.casting=o.count;onlyNear(o);if(far){far.c
 function arrange(q,x,z){
  let [near,more]=DETAIL[quality],[single,last]=SIMPLE[quality],trees=q.things.trees||[],gone=new Uint8Array(trees.length),away_=new Float32Array(trees.length),wait=new Float32Array(trees.length)
  q.arranged=[x,z,quality]
- trees.forEach(([u,v],i)=>{let k=hash(u,v);away_[i]=hypot(u-x,v-z);wait[i]=near+more*k;gone[i]=q.woods&&!q.barred?.[i]&&away_[i]>single+last*k?1:0})
+ trees.forEach(([u,v],i)=>{let k=hash(u,v);away_[i]=hypot(u-x,v-z);wait[i]=near+more*k;gone[i]=q.woods&&away_[i]>single+last*k&&!q.sq.gateway?.(u,v,.3)?1:0})
  if(q.woods)fill(q.woods,gone)
  for(let o of q.close.children){
   let all=o.userData.all;if(!all)continue
@@ -379,15 +379,13 @@ function* closeOf(q){
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
- let nth=0 // which tree of the quarter a trunk or a crown belongs to
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
- if(!q.sq.walls||q.sq.laid!==laid(q.sq))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat());barred=q.barred=(t.trees||[]).map(r=>gateway(r[0],r[1],.3));q.grown=(t.trees||[]).filter((r,i)=>!barred[i]).map(([x,z])=>[x,z])
+ if(!q.sq.walls||q.sq.laid!==laid(q.sq))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(t.trees,12,(x,z,kind,high,wide)=>{if(barred[nth]){nth++;return}let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
-   for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth
-   nth++}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
+   for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
