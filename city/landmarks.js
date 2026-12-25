@@ -425,7 +425,7 @@ function nelsonGate(){let f=grid(2610.8,1694.5,.754,.657),W=0xf2f0ea;Y=gnd(2610.
   box_('shell',f,s*11.6,2.2,-.6,6.8,2.4,.4,W);box_('trim',f,s*11.6,2.2,1.8,6.9,.18,.6,W);for(let a of [10,12.4,14.8]){box_('trim',f,s*a,2.2,-.6,.6,2.9,.6,W);turned('trim',...f.at(s*a,2.2),[[.12,2.3],[.3,2.6],[.02,2.95]],8,W)}}
  box_('trim',f,0,1.3,5.4,5.2,.9,3.6,W);box_('trim',f,0,1.1,6.3,9.4,1.5,2.6,W);box_('trim',f,0,1.1,7.8,10,.3,3.2,W);box_('trim',f,0,1.1,8.1,7,.5,2,W)
  let c=document.createElement('canvas');c.width=1024;c.height=128;let g=c.getContext('2d');g.fillStyle='#4a4640';g.textAlign='center';g.textBaseline='middle';g.font='600 82px Georgia, serif';g.fillText('MOUNT NELSON HOTEL',512,66,980)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(0,-.23),o=new T.Mesh(new T.PlaneGeometry(8,1),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7}));o.position.set(x,Y+7.05,z);o.rotation.y=Math.atan2(f.uz,-f.ux);plaques.add(o)}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(0,-.23),o=new T.Mesh(new T.PlaneGeometry(8,1),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7}));o.position.set(x,Y+7.05,z);o.rotation.y=Math.atan2(f.uz,-f.ux);plaques.add(o)}
 
 // ================================================================ the shops across Breakwater Boulevard, and the parking garage behind them
 // SHOPS shares its grid with the mall, so that the footbridge of city/victoria-wharf.js lands on the balcony at a = 0.
@@ -467,7 +467,7 @@ function boulevardGarage(p){
 function words(text,f,a,y,w,h,colour='#f4f4f0',back=null){
  let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(back){g.fillStyle=back;g.fillRect(0,0,c.width,c.height)}
  g.fillStyle=colour;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${c.height*(back?.55:.8)}px Arial`;g.fillText(text,512,c.height*.53,back?940:1010)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
 // a straight bar between two points
 function bar(p,q,w,colour){let d=unit(p.map((v,i)=>q[i]-v)),s=unit(cross(d,Math.abs(d[1])>.95?[1,0,0]:up)),t=cross(s,d),o=(e,i,j)=>e.map((v,k)=>v+(s[k]*i+t[k]*j)*w/2)
  for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face('trim',[o(p,i,j),o(q,i,j),o(q,k,l),o(p,k,l)],s.map((v,m)=>v*(i+k)+t[m]*(j+l)),colour)}
