@@ -1,12 +1,13 @@
 'use strict'
 // ---------------------------------------------------------------- what the Golf sounds like apart from its engine
-// Skids, hard braking, nitro, landings and the ground under the wheels. The screech of the tyres is a recording, in
-// city/skid-data.js: made from a few steady tones it sounds like a train. Every other sound is worked out here once, after the first key press, a piece at a time. In index.html, advance() tells `feel` what the tyres are doing at
+// Skids, hard braking, nitro, landings and the ground under the wheels. The tyres are recordings, in
+// city/skid-data.js: made up from a few steady tones a skid sounds like a train, and made up from noise, grass sounds like rain or
+// thunder. Every other sound is worked out here once, after the first key press, a piece at a time. In index.html, advance() tells `feel` what the tyres are doing at
 // each step of the physics, rideOn() tells `land` how hard the car comes down, and draw() calls `step` once a frame.
 // LOUD holds the volume of each sound.
 {
 const LOUD={turn:.19,lock:.24,scrub:.25,grit:.33,grass:.5,jet:.2,road:.08,light:.55,release:.26,bump:.8}
-const RATE=32000,LOOPS=['turn','lock','scrub','grit','grass','jet','road']
+const RATE=32000,LOOPS=['scrub','jet','road']
 const clips={},loops={}
 let ctx,bus,tone,ready=false
 // the hardest moment since the last frame, and the levels that follow it
@@ -30,20 +31,6 @@ function round(seconds,sample){
  return d}
 // Tread dragged over tar: a coarse roar with some grain in it
 function scrub(){let a=filter('band',480,.8),b=filter('band',1250,.9),c=filter('low',190),rough=wander(38);return round(2.3,()=>{let n=noise();return clamp(.75+.5*rough(),.15,1.5)*(a(n)+.6*b(n)+.9*c(n))})}
-// Ground off the road is felt more than heard: a low rumble with a thud wherever a wheel meets a bump. Keep both of these
-// dark. Many small bright grains, or a steady hiss, sound like rain.
-function bumps(perSecond,seconds){let level=0,fall=Math.exp(-1/(RATE*seconds));return()=>{level*=fall;if(Math.random()<perSecond/RATE)level=Math.max(level,between(.35,1));return level}}
-function grass(){
- let deep=filter('low',120,.9),body=filter('band',260,.7),brush=filter('band',720,.6),low=filter('low',650),soft=filter('low',1300),jolt=bumps(7,.07),sway=wander(3)
- return round(3.3,()=>{let n=noise(),j=jolt();return soft(low((1.1+2.6*j)*deep(n)+(.5+.8*j)*body(n)+.14*clamp(1+.6*sway(),.2,2)*brush(n)))})}
-// stones crunch in clumps
-function gravel(){
- let grains=[],deep=filter('low',150,.9),body=filter('band',380,.7),low=filter('low',1500),jolt=bumps(9,.06),clump=wander(11)
- return round(3.1,()=>{
-  let n=noise(),j=jolt()
-  if(Math.random()<240*Math.max(0,.6+clump()+j)/RATE)grains.push({f:filter('band',between(330,1500),between(.9,1.8)),a:between(.2,1)**2*1.5,k:Math.exp(-1/(RATE*between(.008,.028)))})
-  let sum=0;for(let i=grains.length;i--;){let g=grains[i];sum+=g.f(noise())*g.a;if((g.a*=g.k)<.01)grains.splice(i,1)}
-  return low(sum+(.8+1.6*j)*deep(n)+.6*body(n))})}
 function jet(){let a=filter('low',260),b=filter('band',820,.8),c=filter('band',2100,.8),soft=filter('low',3000),flutter=wander(24);return round(2.6,()=>{let n=noise();return soft((1+.32*flutter())*(1.5*a(n)+.8*b(n)+.3*c(n)))})}
 function road(){let a=filter('low',170),b=filter('band',620,.6),rough=wander(6);return round(2.5,()=>{let n=noise();return (1+.2*rough())*(1.5*a(n)+.42*b(n))})}
 // Nitro catching: a thump and a rush that opens up
@@ -57,7 +44,7 @@ function bump(){let p=0,low=filter('low',750),q=between(.9,1.15);return once(.34
 
 // name, maker, how many different takes
 const MAKE=[['bump',bump,3],['scrub',scrub],['light',light],['jet',jet],['release',release],
- ['grit',gravel],['grass',grass],['road',road]]
+ ['road',road]]
 
 // A recording as a loop. MP3 adds a little silence at both ends, which is cut off, and the end is blended into the beginning.
 function record(name,text){
@@ -72,6 +59,8 @@ function begin(){
  let limit=ctx.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=8;limit.attack.value=.003;limit.release.value=.14
  bus.connect(tone).connect(limit).connect(ctx.destination)
  for(let name in CITY.skids)record(name,CITY.skids[name])
+ CITY.brakes.forEach((text,i)=>ctx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(got=>stops[i]=got).catch(()=>console.warn('Could not load a braking sound')))
+ brakes=ctx.createGain();brakes.gain.value=0;brakes.connect(bus)
  let jobs=MAKE.flatMap(([name,maker,takes=1])=>Array(takes).fill([name,maker]))
  ;(function next(){
   if(!jobs.length){ready=true;return}
@@ -88,6 +77,27 @@ function hitSound(name,loud,rate=1){
  src.connect(gain).connect(bus);src.onended=()=>gain.disconnect();src.start()}
 function loop(name,loud,rate,quick=.05){let o=loops[name];if(!o)return;o.gain.gain.setTargetAtTime(LOUD[name]*loud,ctx.currentTime,quick);o.src.playbackRate.setTargetAtTime(rate,ctx.currentTime,.07)}
 
+// Hard braking. Each stop starts with the bite of another recording. Where a stop outlasts it, the next one takes over from its
+// middle, so that no part is heard twice in a row.
+const stops=[],bag=[]
+let brakes,voice=null,firm=false
+function nextStop(){
+ if(!bag.length)for(let i in stops)bag.splice(Math.floor(Math.random()*(bag.length+1)),0,+i)
+ let i=bag.pop();if(i===voice?.i&&bag.length){let j=bag.pop();bag.push(i);i=j}
+ return i}
+function bite(rate,fresh){
+ let i=nextStop(),b=stops[i];if(!b)return
+ let t=ctx.currentTime,fade=fresh?.012:.16,from=fresh?.05:b.duration*between(.25,.4),src=ctx.createBufferSource(),gain=ctx.createGain(),own=between(.93,1.07)
+ src.buffer=b;src.playbackRate.value=rate*own;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+fade)
+ src.connect(gain).connect(brakes);src.onended=()=>gain.disconnect();letGo(fade);src.start(0,from);voice={i,src,gain,own,left:b.duration-from}}
+function letGo(fade){if(!voice)return;let t=ctx.currentTime,g=voice.gain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,fade/2);voice.src.stop(t+fade*4);voice=null}
+function braking(dt,level,rate){
+ brakes.gain.setTargetAtTime(LOUD.lock*level,ctx.currentTime,.03)
+ if(level<.04){if(firm){letGo(.08);firm=false}return}
+ if(!firm){if(level>.1){firm=true;bite(rate,true)}return}
+ if(voice){voice.left-=dt*rate*voice.own;voice.src.playbackRate.setTargetAtTime(rate*voice.own,ctx.currentTime,.07)}
+ if(!voice||voice.left<.3)bite(rate,false)}
+
 // one step of the physics. marks: the tyres leave rubber on the road. pull: how hard the bend is, in m/s²
 function feel(marks,brake,stopping,air,pull){
  let speed=measured,lock=0,slip=0;now.on=true;now.speed=speed;now.air=air;now.burn=burn()
@@ -101,7 +111,7 @@ function feel(marks,brake,stopping,air,pull){
 // coming down on the wheels, at `speed` m/s
 function land(speed){
  let t=performance.now();if(!ready||speed<1.5||t<settled)return
- settled=t+140;hitSound('bump',clamp(speed/9,.2,1),1.1-.25*clamp(speed/14,0,1))}
+ settled=t+140;hitSound('bump',clamp(speed/9,.2,1)*(now.loose?.55:1),1.1-.25*clamp(speed/14,0,1))}
 
 function step(dt,far){
  if(!ctx){if(!motorCtx)return;begin()}
@@ -113,16 +123,16 @@ function step(dt,far){
  for(let k of ['slip','lock']){let to=ground?now[k]:0;level[k]+=(to-level[k])*(1-Math.exp(-dt*(to>level[k]?16:9)))}
  let {slip,lock}=level,tar=now.loose?0:1,hard=Math.max(slip,lock),pace=clamp(speed/30,0,1)
  if(hard<.03)pitch=between(.94,1.05) // no two skids quite alike
- loop('turn',tar*slip*(1-.55*lock),pitch*(.86+.1*slip+.12*pace));loop('lock',tar*lock,pitch*(.84+.06*lock+.14*pace))
+ loop('turn',tar*slip*(1-.55*lock),pitch*(.86+.1*slip+.12*pace));braking(dt,tar*lock,.86+.06*lock+.14*pace)
  loop('scrub',tar*Math.max(lock,.55*slip),.75+.5*pace)
  // loose ground is heard while just rolling over it too
- let rolling=ground&&now.loose?Math.min(1,.42*Math.sqrt(pace*1.6)+.7*hard*clamp(speed/6,0,1)):0,grass=surface==='grass'
- loop('grit',grass?0:rolling,.8+.35*pace+.05*hard);loop('grass',grass?rolling:0,.8+.35*pace+.05*hard)
+ let rolling=ground&&now.loose?Math.min(1,.5*Math.sqrt(pace*1.6)+.5*hard*clamp(speed/6,0,1)):0,grass=surface==='grass'
+ loop('grit',grass?0:rolling,.8+.4*pace+.05*hard);loop('grass',grass?rolling:0,.75+.6*pace+.05*hard) // the faster the wheels turn, the quicker the brushes
  loop('road',ground&&tar?pace**1.3:0,.7+.7*pace,.1)
  if(on&&now.burn){if(!burning)hitSound('light',1);burning+=dt}
  else if(burning){if(burning>.25)hitSound('release',Math.min(1,.5+burning*.3));burning=0}
  loop('jet',burning?Math.min(1,.45+burning):0,.82+.3*Math.min(1,burning/1.4)+.12*pace,burning?.09:.05)
  now.on=now.burn=false;now.slip=now.lock=0}
 
-CITY.carSounds={feel,land,step,state:()=>({ready,level:{...level},burning,surface,loose:now.loose,gains:Object.fromEntries(Object.entries(loops).map(([k,o])=>[k,o.gain.gain.value]))}),clips,LOUD}
+CITY.carSounds={feel,land,step,state:()=>({ready,level:{...level},burning,surface,loose:now.loose,stop:voice?.i,gains:Object.fromEntries(Object.entries(loops).map(([k,o])=>[k,o.gain.gain.value]))}),clips,LOUD}
 }

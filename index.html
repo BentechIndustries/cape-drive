@@ -1029,10 +1029,12 @@ function groundTriangleAt(x,z,a,b,c,d,e,f){
  let u=(c-a)*(z-b)-(d-b)*(x-a),v=(e-c)*(z-d)-(f-d)*(x-c),w=(a-e)*(z-f)-(b-f)*(x-e)
  return (u>=0&&v>=0&&w>=0||u<=0&&v<=0&&w<=0)&&u+v+w!==0
 }
+// Open slopes are grass and low bushes, except where they are steep enough for bare rock and loose stones
+const steep=(x,z)=>hypot(gnd(x+2,z)-gnd(x-2,z),gnd(x,z+2)-gnd(x,z-2))>2.6
 function slideSurface(h,{x,z}=person){
  if(mall?.on||h.y-gnd(x,z)>.6)return 'paving'
  for(let t of softGround.at(x,z))if(groundTriangleAt(x,z,t.a,t.b,t.c,t.d,t.e,t.f))return t.surface
- return CITY.softSurface?.(x,z) || (openHill(x,z)?'grit':'paving')
+ return CITY.softSurface?.(x,z) || (openHill(x,z)?steep(x,z)?'grit':'grass':'paving')
 }
 function groundLayer(points){
  let surface=softLayers[layerId]
