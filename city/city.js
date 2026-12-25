@@ -538,7 +538,7 @@ function* closeOf(q){
    toppling({bus_stop:'stop',waste_basket:'bin'}[kind]||'bench',x,z,()=>{
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
-   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x-.25*sin(r),.8,z-.25*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
+   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x-.25*sin(r),.8,z-.25*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7]){box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);box(0x4b4f50,x-.24*sin(r)+s*cos(r),.55,z-.24*cos(r)-s*sin(r),.06,.12,.04,0,r)}furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7)).flatMap(row=>{let [x,z,...more]=row;if(roadAt(x,z)[0]>=0)return [row];let e=CITY.kerbside('street sign',x,z,{walls:edges,solids,gateway,placed:q.placed});return e?[[e.x,e.z,...more]]:[]})
  for(let [kind,l] of [['street sign',plates],['traffic light',t.signals||[]]])for(let [x,z] of l)q.placed.push({kind,x,z,from:[x,z]})
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield

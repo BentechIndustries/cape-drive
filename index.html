@@ -83,7 +83,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Fast travel</span><span><u style="background:#a8500f;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Fast travel</span><span><u style="background:#a8500f;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span id="atlasIn9"><u style="background:#007749;border-radius:3px"></u>You can go in</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -1804,7 +1804,7 @@ function pipeFits(e,a,on=holds){
  let {x,z,l,nx,nz,uw,top}=e,X=x+a*nz,Z=z-a*nx
  if(e.name&&Math.abs(a-e.name[0])<e.name[1])return false
  if(e.shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!e.shop&&Math.abs(a-e.way)<Math.max(1.05,(e.gate||0)+.12))return false
- for(let q of holdsNear(X,Z,APART_,[on]))if(q.pipe&&q.on?.of===e.of&&hypot(q.x-X,q.z-Z)<APART_)return false // also the one round the corner
+ for(let q of holdsNear(X,Z,APART_,[on]))if(q.pipe&&hypot(q.x-X,q.z-Z)<(q.on?.of===e.of?APART_:1.3))return false // also the one round the corner, and one on the building next door
  return !onWindow(X,Z,nx,nz,gnd(X,Z),top,on)&&!pipeBlocked(X,Z,nx,nz,gnd(X,Z)-.2,top,e.off)}
 function setPipe(e,a,on=holds){
  let {x,z,nx,nz,off,high}=e,X=x+a*nz,Z=z-a*nx,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z))
@@ -5224,6 +5224,7 @@ function paintAtlas(){
  for(let [x,z] of CITY.garage?.dots()??[])taken.push([sx(x),sy(z),11,true])
  let shut=k>=CITY.mapFrom.closed?closed:[];for(let [u,v] of shut)taken.push([sx(u),sy(v),7])
  atlasShut.hidden=!shut.length
+ let doors=CITY.entrances?.places(sx,sy,k)||[];for(let [u,v] of doors)taken.push([u,v,9]);atlasIn9.hidden=!doors.some(([u,v])=>u>0&&u<W&&v>0&&v<H)
  let pins=[],ranks=new Map(atlasPins.map(p=>[p,p===atlasPick?-1:CITY.mapFrom(p)]))
  // the best known first, because a place without room for its name is left out until the map is closer
  for(let pin of atlasPins.filter(p=>ranks.get(p)<=k).sort((p,q)=>ranks.get(p)-ranks.get(q)||CITY.fame(p)-CITY.fame(q))){
@@ -5267,7 +5268,7 @@ function paintAtlas(){
    g.stroke();g.fill()}
   if(at)text(name,...at,pin===atlasOver?'#007749':go?'#55297f':'#7d3808')}
  for(let [x,z,c] of CITY.garage?.dots()??[]){g.beginPath();g.arc(sx(x),sy(z),8,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
- CITY.gps?.paintFlag(g,sx,sy)
+ CITY.entrances?.paint(g,doors);CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
  g.rotate(-(walk?yaw:a));g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath()
  g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#1268e8';g.fill();g.restore()
@@ -5819,7 +5820,9 @@ function fittings(x,z){
   putBox(pipeMesh,X,(o.y0+o.y1)/2,Z,PIPE,o.y1-o.y0,PIPE,o.nx,o.nz,dull)
   if(o.link){ // flat over the roof below, to the pipe that goes on from there or down that wall by itself
    let {x:u,z:v,y:h,low}=o.link;putRod(X,h,Z,u,h,v);if(low!==null)putRod(u,h+.05,v,u,low,v)}
-  if(d<FIT.clip)for(let h=o.y0+.7;h<o.y1;h+=1.9)if(Math.abs(h-y)<30)putBox(clipMesh,o.x+o.nx*o.off/2,h,o.z+o.nz*o.off/2,.15,.05,o.off+.09,o.nx,o.nz,dull)
+  if(d<FIT.clip)for(let h=o.y0+.7,wide=o.off>.25;h<o.y1;h+=1.9)if(Math.abs(h-y)<30){
+   putBox(clipMesh,o.x+o.nx*o.off/2,h,o.z+o.nz*o.off/2,wide?.05:.15,.05,o.off+.09,o.nx,o.nz,dull)
+   if(wide){putBox(clipMesh,o.x+o.nx*.02,h,o.z+o.nz*.02,.2,.28,.05,o.nx,o.nz,dull);putBox(clipMesh,X,h,Z,.15,.07,.15,o.nx,o.nz,dull)}} // one that stands out to pass a cornice: a plate on the wall and a collar round the pipe
   if(d<FIT.clip)putBox(clipMesh,X-o.nx*.03,o.y1-.12,Z-o.nz*.03,.24,.24,.2,o.nx,o.nz,dull)} // the hopper at the top
  if(walk)for(let o of holdsNear(x,z,FIT.sill)){if(o.pipe||o.pane)continue
   let tx=o.nz,tz=-o.nx,a=(x-o.x)*tx+(z-o.z)*tz
@@ -6528,7 +6531,7 @@ function onFoot(dt,up,down,jump){
     h.top=Math.max(h.top,y)
     let arm=vy<=0&&!h.cool&&armUnder(person.x,person.z,h.y,y)
     if(arm){let p=beamAt(arm,alongBeam(arm,person.x,person.z));person.x=p.x;person.z=p.z;touchDown(p.y);if(h.mode==='foot'){h.beam=arm;h.sway=h.swing=0;vx*=.4;vz*=.4}}
-    else if(vy<=0&&y<=floor){CITY.flow.sink(h.y-floor);touchDown(floor)}else h.y=y}} // the knees take over within this step, so the eye goes on as it came
+    else if(vy<=0&&y<=floor){CITY.flow.sink(h.y-floor);touchDown(floor)}else h.y=Math.max(y,floor)}} // the knees take over within this step, so the eye goes on as it came. A slope can rise faster than a jump that is nearly over: the feet stay on it
  }
  h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
@@ -7173,7 +7176,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -7381,6 +7384,8 @@ void main(){
  return {target:scene,passes:[[[shade,soft].map(as),shadeA,stage],[[bright,blur].map(as),glowA,stage],[[as(final)],null,stage]],render(){
   let s=renderer.getDrawingBufferSize(new T.Vector2()),w=s.x,h=s.y,hw=Math.ceil(w/2),hh=Math.ceil(h/2),gw=Math.ceil(w/4),gh=Math.ceil(h/4)
   if(w!==W||h!==H){W=w;H=h;scene.setSize(w,h);shadeA.setSize(hw,hh);shadeB.setSize(hw,hh);glowA.setSize(gw,gh);glowB.setSize(gw,gh)}
+  // Inside a mall everything is close and full of thin rails and trusses, which sparkle without antialiasing. It has no shadows or trees, so there is time for it
+  let samples=quality==='high'||mall?.on?4:0;if(scene.samples!==samples){scene.samples=samples;scene.dispose()}
   renderer.setRenderTarget(scene);renderer.render(mall?.on?mall.scene:S,cam);let info={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};this.info=info
   let f=Math.tan(cam.fov*PI/360);U.tanF.value.set(f*cam.aspect,f);U.view.value.copy(cam.matrixWorld);U.eyeY.value=cam.position.y;U.near.value=cam.near;U.far.value=cam.far;U.seed.value=(U.seed.value+7.3)%97
   run(shade,shadeA,hw,hh);run(soft,shadeB,hw,hh,shadeA.texture)
@@ -7847,6 +7852,8 @@ addEventListener('load',async()=>{
 <script src="city/tempers.js"></script>
 <script src="city/bystanders.js"></script>
 <script src="city/mugging.js"></script>
+<script src="city/interior.js"></script>
+<script src="city/entrances.js"></script>
 <script src="city/chasers.js"></script>
 <script src="city/car-guards.js"></script>
 <script src="city/mall.js"></script>
