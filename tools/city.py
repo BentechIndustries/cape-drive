@@ -31,7 +31,8 @@ OUT = os.path.join(HERE, '..', 'city')
 TILE, MARGIN = 500, 140
 # From the sea at the end of Queens Beach to the slope above High Level Road, crossing every street between two corners
 SEAM = [(-430, 410), (-407.5, 446.8), (-383, 489), (-358, 513), (-325, 567), (-279, 639), (-271, 658), (-212, 662), (-117, 650), (-92, 625), (-67, 629),
-        (0, 617), (17, 583), (60, 537), (83, 523), (217, 604), (257, 627), (288, 640), (310, 600), (344, 610), (383, 625), (433, 646), (504, 621), (597, 475), (687, 454)]
+        (0, 617), (17, 583), (60, 537), (83, 523), (217, 604), (257, 627), (288, 640), (310, 600), (338, 600), (352, 584.5), (362, 585), (392, 602), (399, 609), (404, 628),
+        (431, 641), (430, 632), (452, 593), (462, 598), (444, 642), (504, 621), (597, 475), (687, 454)]
 # Outer ring of each area. Streets are cut at the ring; the drivable edge is then drawn round the streets.
 # Where two areas touch, give both the same corners. An earlier area keeps the scenery beyond the shared edge.
 AREAS = {
