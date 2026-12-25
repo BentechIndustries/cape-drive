@@ -143,7 +143,7 @@ CITY.tile=(area,i,j,data)=>{
  // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand
  let uses=CITY.uses?.at[area+'/'+i+'_'+j]
  if(uses){let of=new Map;for(let k=0;k<uses.length;k+=3)of.set(uses[k]*131072+uses[k+1],CITY.uses.kinds[uses[k+2]])
-  for(let b of data.B)if(b[5]==='yes'&&!b.front&&!b.draw&&b.wall===undefined)b[5]=of.get(Math.round(b[2][0][0]*10)*131072+Math.round(b[2][0][1]*10))||'yes'}
+  for(let b of data.B)if(b[5]==='yes'&&!b.front&&!b.draw&&b.wall===undefined){let [x,z]=b.corner||b[2][0];b[5]=of.get(Math.round(x*10)*131072+Math.round(z*10))||'yes'}} // corner: where the map has it, if it has been moved since
  // a shop or an office has no garden: the walls made up along the street stay with the homes
  if(ruled.size){let shut=data.B.filter(b=>/^(retail|commercial|supermarket|office)$/.test(b[5])&&!(b[5]==='office'&&b[0]<3&&b[1]<330)).map(b=>[extent(b[2]),b[2]])
   let faces=([x,z,r,e])=>shut.some(([[X,Z,R],p])=>hypot(X-x,Z-z)<R+13&&[1,3,5,7,9,11].some(d=>inside(x+e*d*cos(r),z-e*d*sin(r),p)))

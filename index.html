@@ -1769,7 +1769,7 @@ function raise(item){ // one building, from its row in the table
  for(let i=0;i<4;i++)rnd()
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2
  blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p])
- let plant=/^(industrial|warehouse|manufacture)$/.test(type),trade=plant||/^(retail|commercial|supermarket|office)$/.test(type) // nobody lives there: no house, no balconies
+ let plant=/^(industrial|warehouse|manufacture)$/.test(type),firm=plant||/^(retail|commercial|supermarket|office)$/.test(type) // nobody lives there: no house, no balconies
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
@@ -1780,7 +1780,7 @@ function raise(item){ // one building, from its row in the table
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&gap<13&&l>3&&!/school|university|hospital/.test(type)
   let high=road?.shop??road?.w>=10 // a high street, where any building may have shops. Elsewhere only a large one, or one known to do business
-  if(shopStreet&&!high&&!trade&&area<330)shopStreet=false
+  if(shopStreet&&!high&&!firm&&area<330)shopStreet=false
   if(shopStreet&&!(high&&/retail|supermarket/.test(type)))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
   if(known.shops!==undefined)shopStreet=!!known.shops&&((known.on||['Main Road']).includes(road?.n)||!!known.faces?.(x,z,nx,nz))&&!joined&&l>3
   if(shopStreet){mainFront=true
@@ -1804,7 +1804,7 @@ function raise(item){ // one building, from its row in the table
   else floors=3+Math.floor(rnd()*(dist<260?3.2:2.2))}
  floors||(floors=1);levels?built.recorded++:built.guessed++
  // character
- let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront&&(!trade||type==='office')?'house':mainFront&&floors<=3?'main':trade?'late':floors>=9?'tower':null
+ let look=church?'church':shed||kiosk?'shed':hotel?'manor':floors<=2&&area<330&&!mainFront&&(!firm||type==='office')?'house':mainFront&&floors<=3?'main':firm?'late':floors>=9?'tower':null
  if(!look){let q=rnd();look=floors<=5?(q<.4?'deco':q<.78?'flats':'late'):(q<.62?'flats':q<.78?'late':'deco')}
  if(name==="Arthur's Seat Mansions")look='tower';if(name==='Pavilion Place')look='tower'
  if(known.look)look=known.look
@@ -1825,7 +1825,7 @@ function raise(item){ // one building, from its row in the table
  if(known.kind!==undefined)mode=known.kind
  let pitched=known.flat?false:item.roof!==undefined||(look==='house'||look==='church'||(look==='flats'&&floors<=3&&rnd()<.35))&&fill>.72&&thin<17&&thin>3.6
  let parapet=pitched?0:look==='house'?.45:look==='main'?1:shed||kiosk?.18:.85
- let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!trade&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
+ let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!firm&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
  let whole=rnd()<.55
  if(known.rails!==undefined){balconied=!!known.rails;style=known.rails||style}
  if(known.whole!==undefined)whole=known.whole
