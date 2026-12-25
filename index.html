@@ -76,11 +76,18 @@ nav button+button{position:relative}
 #atlasSheet.over{cursor:pointer}
 #atlasGo{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;width:200px;padding:12px;border-radius:12px;background:#14252aee;color:#fffcf4;font:bold 15px Arial;text-align:center}#atlasGo[hidden]{display:none}
 #atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#007749;color:#fff9ea;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#008a56}
-#journey{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#14252a;color:#fffcf4;font:italic 900 34px Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#journey.on{opacity:1;pointer-events:auto;transition:none}
+/* the loading screen: at the start, after fast travel and at the doors of the mall. What is behind the logo is in CITY.pictures */
+#waiting{position:fixed;inset:0;z-index:16;display:grid;align-content:center;justify-items:center;gap:26px;padding:7vw;box-sizing:border-box;background:#0b4a33;color:#fff9ea;font-family:Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#waiting.on{opacity:1;pointer-events:auto;transition:none}
+#waiting>*{position:relative;opacity:0;transition:opacity 0s .45s}#waiting.on>*{opacity:1;transition:opacity .25s .3s}#waiting.first>*{transition:none!important} /* a short wait is only a moment of green */
+#waiting .logo{width:min(86vw,700px);--ridge:#2cb67d}
+#journey{font:italic 900 clamp(20px,3vw,32px) Arial;min-height:1.2em}
+#load9{width:min(86vw,360px);height:5px;border-radius:3px;background:#ffffff2e;overflow:hidden}#load9 i{display:block;height:100%;background:#5fd3a0;transform:scaleX(0);transform-origin:0 0}
+#waiting #art9{position:absolute;inset:0;background:center/cover no-repeat}#waiting #art9:not(.there){opacity:0}#art9:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#062419f2,#06241999 24%,transparent 45%)}
+#waiting.art{align-content:end;justify-items:start;gap:14px;padding:5vh 5vw;text-align:left}#waiting.art .logo{width:min(70vw,420px)}#waiting.art #load9{width:100%}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
 </style>
-<div id="journey" role="status"></div>
+<div id="waiting" class="on first"><div id="art9"></div><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg><div id="journey" class="on" role="status">Loading the city…</div><div id="load9" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
@@ -88,8 +95,7 @@ nav button+button{position:relative}
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
-#load9{display:none;width:min(86vw,360px);height:4px;border-radius:2px;background:#ffffff26;margin:0 0 14px;overflow:hidden}#load9 i{display:block;height:100%;width:0;background:#2cb67d;transition:width .2s}
-body.loading #splash{display:grid;background-color:#1c3644}body.loading #splash button,body.loading #back9{display:none}body.loading #load9{display:block}#loading9{margin:0}body:not(.loading) #loading9{display:none}
+body.loading #splash{display:grid}body.loading #splash button,body.loading #back9{display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
 #splash #startDrive{background:#007749;color:#fff9ea}
@@ -103,7 +109,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><div id="load9" role="progressbar" aria-label="Loading the city" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="loading9">Loading the city…</p><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -3513,12 +3519,13 @@ function kerbside(x,z){
   for(let t=-l/2+3;t<l/2-3;t+=4){let u=X+t*sin(r)+w/4*cos(r),v=Z+t*cos(r)-w/4*sin(r),d=hypot(u-x,v-z);if(d<400)spots.push([d,u,v,r+PI])}})
  let at=spots.sort((p,q)=>p[0]-q[0]).find(([,u,v,r])=>inside(u,v,perimeter)&&!carHit(u,v,r))
  return at&&{x:at[1],z:at[2],r:at[3]}}
-// The screen stays covered after a jump until the streets around the new spot are there.
+// The loading screen stays up after a jump until the streets around the new spot are there.
 let arriving=0
 function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
 function uncoverJump(dt,x,z){
- arriving+=dt
- if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>8){arriving=0;journey.classList.remove('on')}}
+ if(arriving<.01)arriving=CITY.ready?.(x,z)?.35:.01 // nothing to load: only a moment of green
+ arriving+=dt;CITY.arrived?.(CITY.ready?.share(x,z)??1,dt)
+ if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>20){arriving=0;journey.classList.remove('on')}}
 // Fast travel to a suburb. The car stands in the street, but nothing drives up Lion's Head, so that one starts on foot.
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()

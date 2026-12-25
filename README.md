@@ -12,6 +12,10 @@ The world is built in short blocks, so that the page never stops answering. `CIT
 
 After the last block, `prepare()` has the graphics card make its programs in the background, and `rehearse()` draws everything in view a few things at a time behind the start screen. Only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
 
+The loading screen (`#waiting`) shows at the start, after fast travel to a place that isn't loaded yet, and at the doors of the mall. To use it, write the name of the place in `#journey` and give it the class `on`; take the class away when the place is ready. A wait under about a third of a second shows only green.
+
+It is plain green until there are pictures. Put them in a folder `loading` and list them in `CITY.pictures` in `city/start.js`. It shows a different one each time. Use JPEG or WebP, 2560 by 1440, under about 600 KB, without any text. Keep the bottom third calm, because the logo, the name of the place and the bar go there. On phones only the middle third of the width is visible.
+
 Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
 
 ## Name and look
