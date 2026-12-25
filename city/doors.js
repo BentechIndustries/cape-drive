@@ -135,7 +135,7 @@ function inside(kind,sides){
 
 // ---------------------------------------------------------------- the models, drawn by showFleet like the others
 function model(kind,main,glass,room){
- let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,carMats.glass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
+ let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],[near.body.material,fleetGlass],room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
 function cut(kind,sides){
  let key=kind+sides;if(kept.has(key))return kept.get(key)
  let near=fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null
