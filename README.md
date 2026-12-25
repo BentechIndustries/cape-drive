@@ -109,6 +109,19 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
+## Missions
+
+**Missions** on the start screen opens the list of missions. So far there is one.
+
+### 6 Spencer Road
+
+The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Skollies climb in over the walls and have to be fought off by hand. Each round brings more of them, and they get faster, tougher and quicker to climb; from round 3 more than one attacks at a time. The mission ends when the player is knocked out. The best round is kept in the browser. **P** opens the pause menu, which has **Leave mission**.
+
+* **Place:** the hall, its gallery, the yard with a shed, and the roof, reached by the stairs and the fire escape. Razor wire marks the edge. The player can't get down to the street.
+* **Outline:** walls and heights follow `city/spencer-road.js`. The inside, the fire escape and the things in the yard are made up, because no picture shows them.
+* **Speed:** like the mall, `city/warehouse.js` is a separate scene and takes the place of `mall` while the mission runs. The city is neither drawn nor moved. From the roof the player sees simple boxes for the neighbourhood, and the real mountain.
+* **How they find the player:** on the first visit the file works out every spot where someone can stand, on all levels, and the ways between them by walking or climbing. Anything added to `put()` is taken into account by itself. The numbers that set the difficulty are at the top of the file.
+
 ## People in cars
 
 Step in front of a car to make it stop, go to the door and press E. The driver is pulled out and fights. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
