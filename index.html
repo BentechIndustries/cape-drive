@@ -1305,10 +1305,11 @@ function raise(item){ // one building, from its row in the table
   let shop=e.shopStreet&&look!=='house'&&!church
   let under=kind&&!church&&!shed&&!shop?Math.max(0,Math.floor((y0-.4-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))))/fh)):0,low=y0-under*fh
   if(under)panel(shell,x,z,low,y0,l,nx,nz,paint,W,[kind,seed,darkFrame,brk],fh)
-  if(foot<low&&!shop)panel(shell,x,z,foot,low,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
   // and what is left below them, when it is high enough, gets low windows instead of a blank wall
-  let base=low-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l)))
-  if(kind&&!church&&!shed&&!shop&&base>1.55)panel(shell,x,z,low-base,low,l,nx,nz,paint,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
+  let base=low-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))),lit=kind&&!church&&!shed&&!shop&&base>1.55
+  let plain=lit?low-base:low // the blank part ends where the low windows begin: two walls in one place flicker
+  if(foot<plain&&!shop)panel(shell,x,z,foot,plain,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
+  if(lit)panel(shell,x,z,low-base,low,l,nx,nz,paint,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
   let ground=y0+fh
   if(shop){
    let units=Math.max(1,Math.round(l/6.2)),uw=l/units,rows=[];shopfronts.push([x,z,units])
@@ -1337,16 +1338,16 @@ function raise(item){ // one building, from its row in the table
      block(trim,X+nx*out/2,Z+nz*out/2,head+.02,.15,w,out,nx,nz,C3(posts_?0x7f8c86:0xe6e0d3),13)
      if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}}
   }else if(shed&&e===door&&l>2.4){
-   panel(shell,x,z,y0,y0+h,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
+   panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
   }else panel(shell,x,z,y0,ground,l,nx,nz,paint,W,[shed?0:kind,seed,darkFrame,brk],fh)
   if(floors>1){
    let w=bal?[Math.max(3.1,bay),.8,.06,2.36]:W
    panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground)}
   if(e.joined||shed)continue
-  if(look==='main'&&isFront&&l>4){ // cornice and a raised name panel
-   block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.06,z+nz*.06,ground-.1,.16,l,.2,nx,nz,pale,13)
-   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet,.75,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
+  if(look==='main'&&isFront&&l>4){ // cornice, a little behind the face of the shop signs, and a raised name panel
+   block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.05,z+nz*.05,ground-.1,.16,l,.18,nx,nz,pale,13)
+   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet+.03,.72,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
   if(look==='deco'&&l>3){ // speed lines
    for(let f=1;f<=floors;f++)block(trim,x+nx*.05,z+nz*.05,y0+f*fh-.42,.1,l+.08,.14,nx,nz,pale,13)
    if(isFront&&l>8&&!bal)for(let i=-1;i<=1;i++)block(trim,x+i*.55*tx+nx*.14,z+i*.55*tz+nz*.14,y0+fh,h-fh+parapet+.9-.35*Math.abs(i),.26,.3,nx,nz,paint,8,seed)}
@@ -1365,7 +1366,7 @@ function raise(item){ // one building, from its row in the table
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
      for(let [b,s] of sides)panel(rail,x+b*tx+nx*reach/2,z+b*tz+nz*reach/2,Y+.02,Y+1.05,reach,s*tx,s*tz,col,NOWIN,k,1.03)}
     }
-   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.2,h-fh+.45,.16,reach-.1,nx,nz,paint,8,seed)}}
+   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.17,h-fh+.42,.16,reach-.1,nx,nz,paint,8,seed)}}
    block(trim,x+nx*reach/2,z+nz*reach/2,top-.02,.2,l-.1,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers and a downpipe on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
@@ -1455,13 +1456,18 @@ function raise(item){ // one building, from its row in the table
   let along=(A,E,fn)=>{ // the pieces of a wall between folds in the roof
    let at=[0,1];for(let i=0;i<slopes.length;i++)for(let j=0;j<i;j++){let m=lift(slopes[i],A)-lift(slopes[j],A),n=lift(slopes[i],E)-lift(slopes[j],E);if(m*n<0)at.push(m/(m-n))}
    at.sort((a,b)=>a-b);for(let i=1;i<at.length;i++)if(at[i]-at[i-1]>1e-4)fn(...[at[i-1],at[i]].map(k=>[A[0]+(E[0]-A[0])*k,A[1]+(E[1]-A[1])*k]),at[i-1],at[i])}
+  // The wall above the storeys starts a little inside the one below, and without eaves it stops under the edge of
+  // the roof. Where two of them lay in one plane, the gable flickered.
   edges.forEach((e,i)=>{
    let turn=sin(e.r)*e.nz-cos(e.r)*e.nx<0,n=[e.nx,0,e.nz],from=ring[(i+edges.length-1)%edges.length],to=ring[i]
    let A=plan(e.x-sin(e.r)*e.l/2,e.z-cos(e.r)*e.l/2),E=plan(e.x+sin(e.r)*e.l/2,e.z+cos(e.r)*e.l/2);if(turn){[A,E]=[E,A];[from,to]=[to,from]}
-   along(A,E,(m,o,g,h)=>{let M=high(m)-.1,O=high(o)-.1;if(Math.max(M,O)<.02)return
-    quad(shell,[P(...m,top-.02),P(...o,top-.02),P(...o,y+O),P(...m,y+M)],n,paint,[[g*e.l,3,e.l,3],[h*e.l,3,e.l,3],[h*e.l,3+O,e.l,3],[g*e.l,3+M,e.l,3]],NOWIN,[8,seed,0,brick?1:0])})
+   let under=e.joined||!e.eave?.14:.1,low=q=>{let [X,Y,Z]=P(...q,top-.02);return [X-e.nx*.01,Y,Z-e.nz*.01]}
+   along(A,E,(m,o,g,h)=>{let M=high(m)-under,O=high(o)-under;if(Math.max(M,O)<.02)return
+    quad(shell,[low(m),low(o),P(...o,y+O),P(...m,y+M)],n,paint,[[g*e.l,3,e.l,3],[h*e.l,3,e.l,3],[h*e.l,3+O,e.l,3],[g*e.l,3+M,e.l,3]],NOWIN,[8,seed,0,brick?1:0])})
    if((to[0]-from[0])*(E[0]-A[0])+(to[1]-from[1])*(E[1]-A[1])<0)[from,to]=[to,from] // a wall shorter than its eaves folds back
-   along(from,to,(m,o)=>quad(shell,[P(...m,y+high(m)-.14),P(...o,y+high(o)-.14),P(...o,y+high(o)),P(...m,y+high(m))],n,pale,[[0,5],[1,5],[1,5.1],[0,5.1]],NOWIN,[13,0,0,0]))})
+   let least=e.eave&&!e.joined?-1e9:top // without eaves the edge of the roof is in the plane of the wall below
+   along(from,to,(m,o)=>{let [a,b]=[m,o].map(q=>Math.max(least,y+high(q)-.14)),[c,d]=[m,o].map(q=>Math.max(least,y+high(q)));if(c-a+d-b<.004)return
+    quad(shell,[P(...m,a),P(...o,b),P(...o,d),P(...m,c)],n,pale,[[0,5],[1,5],[1,5.1],[0,5.1]],NOWIN,[13,0,0,0])})})
   if(look==='house'&&rnd()<.6){let s=(rnd()-.5)*w*.6,[X,,Z]=P(s,d*.16,0);if([-.5,.5].every(k=>inside(X+k,Z+k,p)&&inside(X+k,Z-k,p))){block(trim,X,Z,y+rise*.4,rise*.6+1,.75,.6,dx,dz,paint,8,seed);block(trim,X,Z,Y+.9,.12,.95,.8,dx,dz,pale,13)}}
   if(church){let [X,,Z]=P((roadAt(...P(w/2+1.2,0,0).filter((_,i)=>i!==1))[0]<2.6?-1:1)*(w/2+1.2),0,0);block(shell,X,Z,foot,top-foot+rise*.9+3,3.4,3.4,dx,dz,paint,8,seed)
    for(let s=0;s<4;s++){let k=s*PI/2,c=(q,m)=>[X+q*(dx*cos(k)+dz*sin(k))+m*(-dx*sin(k)+dz*cos(k)),0,Z+q*(dz*cos(k)-dx*sin(k))+m*(-dz*sin(k)-dx*cos(k))],A=c(1.9,-1.9),E=c(1.9,1.9),H=top+rise*.9+3
@@ -5089,6 +5095,14 @@ for(let o of S.children.slice())o.traverse(o=>{
 for(let [o] of sectors){let s=o.boundingSphere;s.center.y+=gnd(s.center.x,s.center.z);s.radius+=14}
 car.traverse(o=>o.frustumCulled=false)
 for(let o of S.children)if(o.isMesh&&!o.isInstancedMesh&&!o.userData.still&&!o.userData.tile)o.frustumCulled=false
+// Moves the middle of a light's shadow map to the nearest whole texel, seen from the light. Otherwise every edge of
+// every shadow crawls while the player moves. The grid is counted from where the map last was when the light turned.
+function onTexels(light,p){
+ let {left,right,top,bottom}=light.shadow.camera,{x:w,y:h}=light.shadow.mapSize,grid=light.userData.grid??={from:p.clone(),sun:sunDir.clone(),last:p.clone(),u:new T.Vector3(),v:new T.Vector3(),d:new T.Vector3()},{from,u,v,d}=grid
+ if(!grid.sun.equals(sunDir)){from.copy(grid.last);grid.sun.copy(sunDir)}
+ u.set(sunDir.z,0,-sunDir.x).normalize();v.crossVectors(sunDir,u);d.subVectors(p,from)
+ for(let [axis,step] of [[u,(right-left)/w],[v,(top-bottom)/h]]){let k=d.dot(axis);p.addScaledVector(axis,Math.round(k/step)*step-k)}
+ grid.last.copy(p);return p}
 // The wide shadow map covers about 2.3 km, so it is drawn again when the player crosses into the other half.
 let wideHalf=0,wideDirection=sunDir.clone()
 function wideFollows(x,z){
@@ -5098,12 +5112,10 @@ function wideFollows(x,z){
   wideHalf=-1;return}
  let half=x>(wideHalf===1?1240:1380)?1:0;if(half===wideHalf&&!turned)return
  wideDirection.copy(sunDir)
- wideHalf=half;wideSun.target.position.set(half?2130:500,0,half?-1060:-330);wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true}
+ wideHalf=half;onTexels(wideSun,wideSun.target.position.set(half?2130:500,0,half?-1060:-330));wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true}
 function sunFollows(x,z,ahead=0){
  wideFollows(x,z)
- // keep the shadow map on whole texels so edges do not crawl
- let t=sun.target.position.set(x,footing(x,z),z),step=170/sun.shadow.mapSize.x*4
- t.x=Math.round(t.x/step)*step;t.z=Math.round(t.z/step)*step;sun.position.copy(t).addScaledVector(sunDir,150)}
+ let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
  LEVELS[quality].post&&film?film.render():renderer.render(mall?.on?mall.scene:S,cam)}

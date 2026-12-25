@@ -359,7 +359,7 @@ CITY.wideShadow=(x,z)=>{
  let far=hypot(x-shadowAt[0],z-shadowAt[1])>420;if(!far&&!(shadowsStale&&shadowTime>4))return true
  if(far)shadowAt=[Math.round(x/200)*200,Math.round(z/200)*200]
  shadowTime=0;shadowsStale=false
- wideSun.target.position.set(shadowAt[0],gnd(...shadowAt),shadowAt[1]);wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true;return true}
+ onTexels(wideSun,wideSun.target.position.set(shadowAt[0],gnd(...shadowAt),shadowAt[1]));wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true;return true}
 
 // What can be stood on or climbed near a point: a list of [mesh or part of one, x, z, reach], the same parts every time.
 // The meshes themselves are marked userData.solid=false, so that index.html does not take them whole as well.
