@@ -158,7 +158,7 @@ function live(h,dt){
   // give up on someone who has got in the car, climbed out of reach or outrun them
   b.away=!walk||away>2||d>(h.crew?45:22)?b.away+dt:Math.max(0,b.away-dt*2);if(b.away>(walk?6:1)){b.act='leave';b.t=0}
   if(b.act==='square'){
-   if(!turn||!turn.brawl||turn.brawl.out)turn=h
+   if(!turn||!turn.brawl||turn.brawl.out||!turn.brawl.fights||hypot(turn.x-p.x,turn.z-p.z)>d+3)turn=h // not kept by someone who has given up or can't get here
    let mine=turn===h||h.crew,ring=mine?b.cool<.35?1.18:1.5:2.6
    if(d>ring+.12){let s=d>4.5?b.pace:Math.min(2.3,.8+(d-ring)*1.6);go(h,dx,dz,s,dt)}
    else if(d<ring-.3)go(h,-dx,-dz,1.3,dt)
