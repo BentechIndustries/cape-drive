@@ -4226,7 +4226,7 @@ function findOverhead(){
  for(let i=0;i<16;i++){
   let turn=(i%2?-1:1)*Math.ceil(i/2)*PI/8,dx=-sin(yaw+turn),dz=-cos(yaw+turn),off=Math.abs(turn)
   let take=(from,ix,iz,cost)=>{if(best&&cost>=best.cost)return true
-   let l=findLedge(ix,iz,1.1,.9,up,from);if(!l)return false
+   let l=findLedge(ix,iz,1.5,.9,up,from);if(!l)return false
    let ex=from.x+ix*l.s,ez=from.z+iz*l.s,at={x:ex-ix*.42,z:ez-iz*.42,y:Math.max(y,l.top-1.9)}
    if(offMap(at.x,at.z)||!roomFor(at.x,at.z,at.y+STEP,l.top+1.2,.2))return false
    best={cost,at,l,ix,iz,ex,ez};return true}
