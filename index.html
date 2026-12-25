@@ -184,7 +184,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rails.js"></script>
 <script src="city/station.js"></script>
 <script src="city/parade.js"></script>
-<script src="city/rivers.js"></script>
+<script src="city/rivers.js"></script><script src="city/ponds-data.js"></script>
 <script src="city/places.js"></script>
 <script src="city/suburbs.js"></script>
 <script src="city/shops.js"></script>
@@ -242,7 +242,7 @@ if(r-l>10&&b-t>10){c.fillStyle='#b0a999';c.fillRect((r+l)/2,(b+t)/2,2.3,2)}}
 line(C,'#e8dbbe',.45)
 for(let p of beaches)line(p,'#edd5ae')
 line(poolGround,'#c58265')
-for(let p of pools)line(p,'#6ac7dc')
+for(let p of [...pools,...CITY.ponds.map(p=>p.shape)])line(p,'#6ac7dc')
 for(let p of gyms)line(p,'#637272')
 for(let [m,col] of batches.get(cube)){
 let e=m.elements
@@ -4886,7 +4886,7 @@ function atlasPaths(){
  let areas=list=>{let o=new Path2D();for(let p of list)trace(o,area2(p)<0?[...p].reverse():p,true);return o}
  let routes=list=>{let o=new Path2D();for(let p of list)trace(o,p);return o}
  let streets_=[...R,...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])],widths=new Map();for(let [,w,p] of streets_){if(!widths.has(w))widths.set(w,[]);widths.get(w).push(p)}
- return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas(pools),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
+ return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas([...pools,...CITY.ponds.map(p=>p.shape)]),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
   paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade]),
   roads:[...widths].sort((a,b)=>a[0]-b[0]).map(([w,list])=>[w,routes(list)]),
   names:[...streets_,['Sea Point Promenade',7.4,promenade]].filter(r=>r[0]).map(([name,w,p])=>{
@@ -6837,7 +6837,7 @@ m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of
 for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
 for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
 m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
-for(let q of pools){path(q);m.fillStyle='#58bcd4';m.fill()}
+for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
@@ -7467,7 +7467,7 @@ addEventListener('load',async()=>{
 <script src="city/lions-head.js"></script>
 <script src="city/trains.js"></script>
 <script src="city/rail-fences-data.js"></script><script src="city/rail-fences.js"></script>
-<script src="city/water.js"></script>
+<script src="city/water.js"></script><script src="city/ponds.js"></script><script src="city/molteno.js"></script>
 <script src="city/paradise-park.js"></script>
 <script src="city/thibault-bridge.js"></script>
 <script src="city/garden-ground.js"></script>

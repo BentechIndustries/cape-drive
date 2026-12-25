@@ -49,7 +49,7 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
  m.customProgramCacheKey=()=>'harbour water'
  wet.push([m,1.15]) // darkens at night like the open sea
- still(new T.Mesh(g,m),false).userData.solid=false}
+ for(let o of [g,...CITY.quayWater||[]])still(new T.Mesh(o,m),false).userData.solid=false} // and the canal of city/ponds.js
 const flat=(flatIx,mat,lift,y=top)=>{let [v,ix]=flatIx,p=[],n=[],u=[]
  for(let i=0;i<ix.length;i+=3){let t=[ix[i],ix[i+1],ix[i+2]].map(k=>[v[2*k]/10,v[2*k+1]/10]);if((t[1][1]-t[0][1])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][1]-t[0][1])<0)t.reverse()
   if(t.some(q=>off(q)<0))t=cutOff(t).flatMap((q,i,a)=>i>1?[a[0],a[i-1],q]:[])

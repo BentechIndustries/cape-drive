@@ -52,8 +52,20 @@ const CITY={areas:[],land:null,
     left=row[i+1]=left+up-over+d;over=up
     if(left){let o=(a.j+j)*W+a.i+i;land[o]+=left/20;this.share[o]=255}
     if(++i===a.w){i=left=over=0;j++}}}
+  this.levelPonds(land,W)
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   this.width=W},
+ // The heights know nothing of the ponds, so the ground is brought to one level round each (city/ponds-data.js) and runs out
+ // into the land as it was. A street beside a pond keeps its height: its kerb moves by no more than KERB metres.
+ levelPonds(land,W,KERB=.15){
+  let {x,z}=this.grid,away=(X,Z,a,b,c,d)=>{let t=((X-a)*(c-a)+(Z-b)*(d-b))/((c-a)**2+(d-b)**2||1);t=Math.max(0,Math.min(1,t));return Math.hypot(X-a-t*(c-a),Z-b-t*(d-b))}
+  for(let {ground:p,level,fade} of this.ponds||[]){if(!p)continue
+   let far=fade+14,x0=Math.min(...p.map(q=>q[0]))-far,x1=Math.max(...p.map(q=>q[0]))+far,z0=Math.min(...p.map(q=>q[1]))-far,z1=Math.max(...p.map(q=>q[1]))+far,near=[]
+   for(let [,w,q] of this.allStreets())for(let i=1;i<q.length;i++){let [a,b]=q[i-1],[c,d]=q[i];if(Math.max(a,c)>x0-w&&Math.min(a,c)<x1+w&&Math.max(b,d)>z0-w&&Math.min(b,d)<z1+w)near.push([a,b,c,d,w/2])}
+   for(let j=Math.ceil((z0-z)/14);j*14+z<z1;j++)for(let i=Math.ceil((x0-x)/14);i*14+x<x1;i++){
+    let X=x+i*14,Z=z+j*14,d=this.ring(X,Z,p)?0:Math.min(...p.map((q,k)=>away(X,Z,...q,...p[(k+1)%p.length])));if(d>=fade)continue
+    let t=1-d/fade,o=j*W+i,by=(level-land[o])*t*t*(3-2*t),kerb=Math.max(0,Math.min(99,...near.map(([a,b,c,e,w])=>away(X,Z,a,b,c,e)-w))),most=kerb<14?KERB/(1-kerb/14):99
+    land[o]+=Math.max(-most,Math.min(most,by))}}},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
