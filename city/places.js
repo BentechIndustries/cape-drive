@@ -26,7 +26,8 @@ for(let p of [
  ['rosebank','Rosebank','Main Road',8039,4223],
  ['rondebosch','Rondebosch','Main Road',7900,5150],
  ['newlands','Newlands','Main Road',7345,6320],
- ['claremont','Claremont','Main Road',7375,6860]])CITY.suburb(...p)
+ ['claremont','Claremont','Main Road',7399,7088],
+ ['harfield','Harfield Village','2nd Avenue',8010,7620]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
@@ -41,7 +42,8 @@ for(let p of [
  ['stpauls',"St Paul's Church",'Church Street',7797,5050],
  ['fountain','Rondebosch Fountain','Belmont Road',7872,5046],
  ['cricket','Newlands cricket ground','Campground Road',7850,6470],
- ['rugby','Newlands Stadium','Boundary Road',7600,6120]])CITY.place(...p)
+ ['rugby','Newlands Stadium','Boundary Road',7600,6120],
+ ['arderne','Arderne Gardens','Main Road',7514,7845]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
 CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]

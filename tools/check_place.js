@@ -29,9 +29,9 @@ function prepareWalk(SIDE,LEAST){
  const sheet=new T.WebGLRenderTarget(SIDE,SIDE),dots=new Uint8Array(SIDE*SIDE*4),eye=new T.PerspectiveCamera(90,1,.06,400)
  const oneSided=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&o.material.side===T.FrontSide&&!o.material.transparent&&!o.material.isShaderMaterial&&o.geometry.attributes.position?.array&&o.userData.still
  const all=f=>{let look=o=>{if(!o.visible||o===rig||o===onfoot.body.root)return;f(o);for(let c of o.children)look(c)};look(S)}
- // plain copies of what is drawn, seen from both sides
- const bare=new WeakMap,plainOf=o=>{let g=bare.get(o.geometry);if(!g){let P=o.geometry.attributes.position;g=new T.BufferGeometry;g.setAttribute('position',Object.hasOwn(P,'onUploadCallback')?new T.BufferAttribute(P.array,P.itemSize,P.normalized):P); // some pieces let go of their numbers once they are drawn
-  g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bare.set(o.geometry,g)}
+ // plain copies of what is drawn, seen from both sides. The game lets go of some numbers once they are on the graphics card, so a
+ // copy has an attribute of its own
+ const bare=new WeakMap,plainOf=o=>{let g=bare.get(o.geometry);if(!g){g=new T.BufferGeometry;let P=o.geometry.attributes.position;g.setAttribute('position',P.isInterleavedBufferAttribute?P:new T.BufferAttribute(P.array,P.itemSize));g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bare.set(o.geometry,g)}
   let m=new T.Mesh(g,probe);m.matrixAutoUpdate=false;m.matrixWorld.copy(o.matrixWorld);m.from=o;return m}
  // a scene of its own to look for wrong sides in: the walls in one colour in front and another behind, whatever is drawn from
  // both sides, and the ground. No trees, people or shadows, so that nothing hides a fault and it takes no time.

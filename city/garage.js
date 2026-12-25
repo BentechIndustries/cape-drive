@@ -1,0 +1,247 @@
+// Any car in the game can be driven: parked, or taken from whoever sits in it. pos, a, v and ride in index.html are always about
+// the car the player drives, and `ours` says which kind that is. This file changes `ours`: it stands the Golf aside, puts
+// another car in its place with a driver's seat of its own, and leaves cars behind where the player gets out for good.
+//
+// A driven car of the fleet is drawn like all the others (cars, which showFleet reads), from the record `mine`. Only what
+// belongs to the driver is a model of its own: the player, the steering wheel, the dials and a dashboard.
+// E: city/riders.js pulls people out, and this file gets the player in. With a minibus taxi a tap is to ride along
+// (city/passenger.js) and holding is to hijack it.
+CITY.garage=(()=>{
+const {hero}=onfoot,fight=CITY.combat,V3=T.Vector3
+const REACH=1.25 // how far from the bodywork the player can stand
+const HOLD=.35 // seconds E is held to hijack a minibus
+const KEPT=8 // cars left behind that stay where they are
+// pull, fade, brakes, grip, lock, geared, mass, tone and loud as in GOLF of index.html. sway is less, because here the whole
+// car leans and not only the body.
+const DRIVES={
+ hatch:{name:'hatchback',pull:6.2,fade:.1,top:34,brakes:.95,grip:.95,lock:1,sway:.6,geared:.97,mass:980,tone:1.04,loud:.85},
+ city:{name:'city car',pull:5.4,fade:.1,top:31,brakes:.95,grip:.93,lock:1.12,sway:.7,geared:.9,mass:800,tone:1.16,loud:.8},
+ sedan:{name:'sedan',pull:6.8,fade:.1,top:38,brakes:1,grip:.97,lock:1.02,sway:.6,geared:1.06,mass:1300,tone:.93,loud:.75},
+ suv:{name:'SUV',pull:6.3,fade:.11,top:35,brakes:.92,grip:.9,lock:1,sway:.95,geared:1,mass:1500,tone:.88,loud:.8},
+ bakkie:{name:'bakkie',pull:6,fade:.115,top:33,brakes:.82,grip:.84,lock:1.05,sway:1.05,geared:.94,mass:1950,tone:.74,loud:1.1},
+ halfton:{name:'small bakkie',pull:5.3,fade:.11,top:30,brakes:.86,grip:.84,lock:1,sway:.85,geared:.88,mass:1000,tone:.97,loud:1.05},
+ taxi:{name:'minibus taxi',pull:5.2,fade:.105,top:32,brakes:.78,grip:.8,lock:1.12,sway:1.25,geared:.9,mass:2300,tone:.7,loud:1.15}}
+const specs={}
+const body=new T.Group(),seat=new T.Group() // what leans, and in it everything that is placed from the steering wheel
+body.add(seat)
+function spec(kind){
+ if(specs[kind])return specs[kind]
+ let d=FLEET[kind],[W,L]=d.half,t=W-(d.flare||0)*.4-.115,[f,b]=d.axles,S9=Math.max(...d.side.map(q=>q[1])),tall=Math.max(...d.rail.map(q=>q[1]))
+ let off=[S9*.42-.34,d.belt+.02-.875,d.cowl+.775],{EYE}=CITY.camera
+ return specs[kind]={kind,...DRIVES[kind],half:[W,L],track:t,axles:d.axles,points:[[-t,f],[t,f],[-t,b],[t,b]].map(([x,z])=>({x,z})),
+  boom:(L-1.96)*1.5+(tall-1.4)*.6,rise:(tall-1.4)*.75,front:[0,d.belt+.4,d.cowl-.25],back:[0,d.belt+.5,L+.05],
+  hull:{side:W-.05,long:L-.04,floor:.2,bonnet:d.belt,roof:tall+.04,cab:[d.cowl+.1,d.cab||d.deck||L]},
+  shade:new T.Matrix4().makeScale(W/.89,L/1.96,1),off,seat:new V3(EYE.x+off[0],EYE.y+off[1],EYE.z+off[2]),body,trim:trim(d,S9)}}
+
+// ---------------------------------------------------------------- the driver's seat
+const BLACK=0x1c1e21,SOFT=0x2c2e32,GREY=0x43464b
+const slab=(k,c,w,h,d,r,x,y,z,rx=0,both=false)=>k.solid('cloth',c,block3(w,h,d,r),x,y,z,rx,0,0,both)
+// the dashboard and the doors of one kind, in the space of the car
+function trim(d,W){
+ let k=kit(),wide=through(d.side),{belt,cowl}=d,low=d.side[0][0],w=2*wide(belt)*.93-.12,X=W*.42,face=cowl+.36
+ slab(k,BLACK,w,.05,.31,.02,0,belt-.005,cowl+.225);slab(k,SOFT,w-.02,.2,.05,.02,0,belt-.1,face-.005,-.08);slab(k,BLACK,w-.04,.24,.05,.02,0,belt-.31,face-.05,.2)
+ // vents, a radio and the lid in front of the passenger
+ for(let [x,q] of [[X-.36,.12],[-(X-.36),.12],[w/2-.09,.1],[-w/2+.09,.1]]){slab(k,0x08090a,q,.055,.012,.005,x,belt-.055,face+.024,-.08);for(let i of [-1,0,1])slab(k,GREY,q-.014,.005,.012,.002,x,belt-.055+i*.014,face+.03,.35)}
+ slab(k,0x08090a,.19,.06,.012,.004,0,belt-.13,face+.03,-.08);for(let s of [-1,1])k.solid('trim',GREY,new T.CylinderGeometry(.012,.013,.022,18),s*.075,belt-.13,face+.04,PI/2)
+ k.ribbon('trim',0x050506,[[-X+.2,-.19],[-X+.2,-.09],[-X-.17,-.09],[-X-.17,-.19],[-X+.2,-.19]].map(([x,y])=>({p:[x,belt+y,face+.022-(y+.1)*.08],n:[0,0,1]})),.004,{both:false})
+ // the inside of the front doors, a row of short pieces that follow the side of the car
+ let bend=z=>1-(z<0?.06:.045)*Math.abs(z/d.half[1])**3,end=cowl+1.55
+ for(let i=0;i<5;i++){let z=cowl+.3+(i+.5)*(end-cowl-.3)/5,l=(end-cowl-.3)/5+.02,x=wide(belt-.2)*bend(z)-.075
+  slab(k,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,true);slab(k,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,true)}
+ {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(k,BLACK,.07,.045,.42,.02,x,belt-.22,z,0,true);k.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3,0,0,0,true)}
+ let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false});return g}
+// Under the dials, the pedals, the gear lever's gaiter and the player from the knees down. Placed as in the Golf.
+{let k=kit();slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
+ slab(k,BLACK,.4,.03,.1,.013,.34,.755,-.415);k.rod('trim',BLACK,[[.34,.86,-.1],[.34,.79,-.4]],.03)
+ slab(k,BLACK,.17,.05,.36,.018,0,.6,-.17);k.solid('cloth',0x141516,new T.ConeGeometry(.055,.09,20),0,.665,-.2)
+ for(let [x,w,h,y] of [[.235,.055,.05,.47],[.335,.06,.05,.47],[.44,.045,.12,.44]]){slab(k,0x0a0b0c,w,h,.014,.005,x,y,-.56,-.5);k.rod('trim',0x1d1f21,[[x,y,-.57],[x,y+.12,-.63]],.007)}
+ for(let s of [-1,1]){let x=.34+s*.1,X=.34+s*.085,A=new V3(x,.62,-.12),B=new V3(X,.43,-.43),d=B.clone().sub(A),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()),'YXZ'),m=A.clone().add(B).multiplyScalar(.5)
+  k.solid('cloth',0x27303e,new T.CapsuleGeometry(.058,d.length(),6,16),m.x,m.y,m.z,e.x,e.y,e.z);slab(k,HERO.wrap,.088,.075,.25,.034,X,.405,-.49,.5)}
+ let g=new T.Group();g.name='legs';k.build(g,carMats);g.traverse(o=>{o.castShadow=false});seat.add(g)}
+const legs=seat.children[0],column=helm.parent,{moving,room}=CITY.camera
+
+// ---------------------------------------------------------------- the Golf, standing somewhere
+const aside=new T.Group();aside.matrixAutoUpdate=false;aside.userData.solid=false;aside.visible=false;S.add(aside)
+const still=column.clone(true);still.traverse(o=>{if(o.material===undefined)return;o.castShadow=false});hull.add(still);still.visible=false
+const shade=new T.Mesh(shadow.geometry,shadow.material.clone());shade.matrixAutoUpdate=false;shade.frustumCulled=false;shade.visible=false;shade.userData.still=true;S.add(shade)
+let golf=null // where it stands, or null while the player drives it
+let mine=null // the car of the fleet that the player drives
+const cars=[],left=[],taken=[] // to draw; left behind; and the parked cars that are gone because the player took them
+let roll=0,moves=0,boarding=false
+const turned=r=>Math.atan2(sin(r),cos(r))
+const edges=(o,lo)=>{ // the outline of a car for collisions, with the corners rounded off
+ let [W,L]=o.half||FLEET[o.kind].half,s=sin(o.r),b=cos(o.r),w=W-.24,l=L-.24,p=[[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[o.x+f*s+a*b,o.z+f*b-a*s]),up=lo-gnd(o.x,o.z)>1
+ o.edges=[];for(let i=1;i<p.length;i++){let e=up?solid(...p[i-1],...p[i],0,false,false,lo,lo+1.4):solid(...p[i-1],...p[i],0,false);e.car=o;o.edges.push(e)}}
+const lift=o=>{for(let e of o.edges||[])offGrid(e);o.edges=[]}
+function standGolf(){
+ car.updateMatrix();aside.matrix.multiplyMatrices(rig.matrix,car.matrix);aside.matrixWorldNeedsUpdate=true
+ hull.rotation.set(0,0,0);for(let {pivot} of wheels)aside.add(pivot);aside.add(hull);aside.visible=true;still.visible=true;plainDash.visible=true;room.visible=false
+ shade.matrix.copy(shadow.matrix);shade.matrixWorldNeedsUpdate=true;shade.visible=true
+ lamps.forEach(o=>o.material.emissive.setHex(0))
+ golf={golf:true,kind:'golf',name:'Golf',x:pos.x,z:pos.z,r:a,y:ride.y,half:GOLF.half};edges(golf,ride.y)
+ seat.add(driver,column,...moving);car.add(body)}
+function takeGolf(){ // it is `ours` again, where it stood
+ lift(golf);car.add(hull);for(let {pivot} of wheels)car.add(pivot);hull.add(driver,column);room.add(...moving);car.remove(body)
+ aside.visible=still.visible=shade.visible=false;ours=GOLF
+ let g=golf;golf=null;put(g.x,g.z,g.r,g.y)}
+function put(x,z,r,y){
+ pos.set(x,0,z);a=turned(r);car.position.copy(pos);car.rotation.set(0,a,0);v=steer=steeringVelocity=sideways=slip=boost=0;gearNum=1
+ setDown(y-gnd(x,z)>1?y:GROUNDED);ours.body.rotation.set(0,0,0);standCar(0)}
+
+// ---------------------------------------------------------------- from one car to the next
+// The car the player has now stays where it is
+function park(){
+ CITY.carjack.giveUp();CITY.bail?.stop()
+ if(ours===GOLF){standGolf();return}
+ let o=mine;mine=null;cars.length=0;pull(moversEntry);body.remove(ours.trim)
+ o.run[0]%=100;o.run[1]=o.run[2]=0;o.level=undefined;o.parked=o.left=true;o.active=true;o.town=false;o.matrix=Float32Array.from(o.matrix);edges(o,o.matrix[13]);standing.push(o);left.push(o)
+ // the oldest go first, and rather those out of sight
+ if(left.length>KEPT){let far=left.find(q=>hypot(q.x-pos.x,q.z-pos.z)>90)||left[0];if(far!==o)drop(far)}}
+const pull=e=>{let i=onfoot.movers.indexOf(e);if(i>=0)onfoot.movers.splice(i,1)}
+function drop(o){lift(o);if(o.kit)S.remove(o.kit);onfoot.soften(o);o.left=false;o.active=false;for(let list of [left,standing]){let i=list.indexOf(o);if(i>=0)list.splice(i,1)}}
+const moversEntry={x:0,z:0,r:3,solids:()=>mine?onfoot.solidOf(mine):[]}
+// a parked car that is there no longer
+function away(o){o.active=false;o.taken=true;for(let e of o.edges)offGrid(e);onfoot.soften(o);taken.push(o);let i=CITY.taxis.waiting.indexOf(o);if(i>=0)CITY.taxis.waiting.splice(i,1)}
+// The player gets into a car that nobody sits at the wheel of
+function take(o){
+ if(!walk||mall?.on)return false
+ if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
+ let y=o.matrix[13],r=o.r,police=CITY.response?.cars.includes(o),was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],guards:police||o.guards,kit:police?CITY.response.livery():o.kit}
+ let fresh=!o.left&&!o.run,stop=o.stop
+ park()
+ if(police)CITY.response.steal()
+ else if(o.left){o.kit=null;drop(o)}
+ else if(standing.includes(o))away(o)
+ else CITY.traffic.remove(o)
+ mine=was;dress();CITY.seated?.move(o,mine);put(was.x,was.z,r+PI,y)
+ if(stop)CITY.riders.stolen(stop,mine);else if(was.run[3]<0)CITY.riders.stolen(null,mine)
+ pose()
+ if(fresh)broken(mine)
+ return getIn()}
+// `mine` becomes the car that everything in index.html drives
+function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);onfoot.movers.push(moversEntry);roll=0}
+function getIn(){boarding=true;enter();boarding=false;best=null;show();return !walk}
+// The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
+// puts the player's car back. The Golf waits where it stood.
+function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,police:!!mine.guards,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
+function resume(q){
+ if(!q||ours!==GOLF||!DRIVES[q.kind]||!Array.isArray(q.paint)||q.golf?.length!==4||![...q.golf,...q.paint].every(Number.isFinite))return
+ let at=[pos.x,pos.z,a,ride.y];put(...q.golf);park()
+ mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],guards:q.police,kit:q.police?CITY.response.livery():undefined}
+ dress();put(...at);pose()}
+// from a menu, or the button with the car on it: straight into the Golf, wherever it is
+function golfAgain(){if(ours===GOLF)return;park();takeGolf();if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(currentStreet||'')}
+// Once a frame from poseCar. The model is one of many of its kind, so it leans as a whole, with everything in it.
+const all=new T.Matrix4()
+function pose(){
+ car.updateMatrix();body.updateMatrix();all.multiplyMatrices(rig.matrix,car.matrix).multiply(body.matrix)
+ let R=FLEET[mine.kind].wheel,go=walk&&!CITY.bail?.rolling?0:v*lastDt,e=all.elements,m=mine.matrix
+ if(hypot(m[12]-e[12],m[14]-e[14])>.004||Math.abs(m[0]-e[0])>.0005||Math.abs(m[13]-e[13])>.004){mine.s=++moves;m.set(e);if(mine.kit){mine.kit.matrix.copy(all);mine.kit.matrixWorldNeedsUpdate=true}}
+ mine.x=pos.x;mine.z=pos.z;mine.r=turned(a-PI);mine.speed=0
+ roll=((roll-go/R)%(2*PI)+2*PI)%(2*PI)
+ mine.run[0]=100*(1+Math.round((clamp(steer,-.69,.69)+.7)/.01))+roll
+ let lit=!walk||CITY.bail?.rolling,wail=siren>0&&siren%.7<.35
+ mine.run[1]=!lit?0:ours.braking&&!walk?1.8:.05+.8*night;mine.run[2]=wail?9:lit?.6+11*night:0
+ legs.visible=!walk;moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
+let lastDt=0
+function reset(keep){
+ lastDt=siren=0;press9=null;best=null
+ if(keep)return
+ if(ours!==GOLF){park();takeGolf()}
+ for(let o of [...left])drop(o)
+ for(let o of taken)o.taken=false // city/... keepParked brings them back
+ taken.length=0}
+
+// ---------------------------------------------------------------- what is within reach
+const gap=o=>{let [W,L]=o.half||FLEET[o.kind].half,u=sin(o.r),w=cos(o.r),dx=person.x-o.x,dz=person.z-o.z;return hypot(Math.max(0,Math.abs(dx*w-dz*u)-W),Math.max(0,Math.abs(dx*u+dz*w)-L))}
+let best=null,close=[],look=0
+const busy=()=>!walk||mall?.on||!fight.free()||!hero.grounded||hero.mode!=='foot'||CITY.glide?.flying||onfoot.carrier
+// {o, how}: 'drive' for a car without a driver, 'taxi' for a minibus with one. The people in other cars are for city/riders.js
+function near(){
+ if(busy())return null
+ let found=null,most=REACH
+ let see=(o,how,y)=>{if(Math.abs(hero.y-y)>1.2)return;let d=gap(o);if(d<most){most=d;found={o,how,d}}}
+ for(let o of close)if(o.active!==false&&o.matrix&&!(o.run?.[3]>0))see(o,'drive',o.matrix[13])
+ for(let o of nearbyCars){
+  if(o.kind==='bus'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
+  if(CITY.response?.cars.includes(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
+  if(!(o.run?.[3]>0))see(o,'drive',o.matrix[13]);else if(o.kind==='taxi'&&!o.stop)see(o,'taxi',o.matrix[13])}
+ for(let o of CITY.taxis.waiting)if(o.kind==='taxi'&&o.active!==false&&o.matrix&&!o.stop&&o.run[3]>0)see(o,'taxi',o.matrix[13])
+ if(golf)see(golf,'drive',golf.y)
+ if(!found){let o=canEnter()||CITY.riders.candidate()?null:CITY.passenger?.coming();return o?{o,how:'hail',d:0}:null}
+ // the car the player got out of comes first when it is the nearer of the two, and so does somebody within arm's reach
+ if(canEnter()&&gap({x:pos.x,z:pos.z,r:a,half:ours.half})<=found.d+.05)return null
+ let c=CITY.riders.candidate();if(c&&found.how==='drive'&&gap(c.o)<found.d)return null
+ return found}
+
+// ---------------------------------------------------------------- E
+let press9=null // {o, how, t}: E is down
+function press(){
+ if(CITY.passenger?.on){CITY.passenger.ask();return true}
+ if(busy()||press9)return !!press9
+ best=near()
+ if(!best){
+  let c=CITY.riders.candidate();if(!c||!CITY.riders.use())return false
+  press9={o:c.o,how:'pull',t:0};return true}
+ if(best.how==='hail'){CITY.passenger.hail(best.o);best=null;return true}
+ if(best.how==='taxi'){press9={...best,t:0};best.o.shy=0;return true}
+ return take(best.o)||true}
+function release(){let q=press9;if(q?.sure)return;press9=null;if(q?.how==='taxi'&&q.t<HOLD&&!busy())CITY.passenger?.ride(q.o)}
+function held(dt){
+ let q=press9;q.t+=dt
+ if(q.how==='pull'){ // kept down: they come out, and the player gets in
+  if(q.o.gone||q.t>2.5||!walk){press9=null;return}
+  if(!CITY.riders.hauling&&q.t>.2){press9=null;if(!busy()&&gap(q.o)<3&&take(q.o))yell()}
+  return}
+ if(q.o.gone||gap(q.o)>REACH+1||busy()){press9=null;return}
+ if(q.t>=HOLD){press9=null;hijack(q.o)}}
+// The driver is pulled out at their own door, on the right. From the other side the player slides in and pushes them out.
+function hijack(o){
+ if(CITY.riders.use(o)){press9={o,how:'pull',t:0,sure:true};return} // the bar was full, so letting go now changes nothing
+ let h=CITY.riders.shove(o);if(!h)return
+ CITY.response?.hit(h);fight.alarm(h.x,h.z);if(take(o))yell()}
+function yell(){if(mine?.run[3])CITY.tempers?.shout(mine,'stolen')}
+
+// ---------------------------------------------------------------- those who see it, and the alarm of the car
+let siren=0,blast=0
+function broken(o){
+ let seen=people.some(h=>!h.rag&&hypot(h.x-o.x,h.z-o.z)<13),loud=Math.random()<.35
+ if(loud)siren=9
+ if(seen||loud){CITY.response?.hit({});if(seen&&Math.random()<.7)fight.alarm(o.x,o.z)}
+ if(seen)CITY.tempers?.shout(people.reduce((p,h)=>hypot(h.x-o.x,h.z-o.z)<hypot(p.x-o.x,p.z-o.z)?h:p),'thief')}
+function wail(dt){
+ if(siren<=0)return
+ siren-=dt;if((blast-=dt)>0||muted||paused)return
+ blast=.7;let s=horn.cloneNode();s.loop=false;s.volume=clamp(.35/(1+hypot(pos.x-cam.position.x,pos.z-cam.position.z)*.04),0,1);s.playbackRate=1.22;s.play().catch(()=>{});setTimeout(()=>s.pause(),340)}
+
+// ---------------------------------------------------------------- the prompt
+document.head.insertAdjacentHTML('beforeend','<style>#take9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;gap:8px;font:bold 15px Arial;color:#fff9ea;white-space:nowrap}#take9[hidden]{display:none}#take9 b{color:inherit}#take9 span{position:relative;overflow:hidden;background:#007749;border-radius:8px;padding:7px 13px}#take9 span+span{background:#8c1f22}#take9 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ffffff55;transform-origin:left;transform:scaleX(0)}#take9 b{position:relative}</style>')
+document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
+const box=document.getElementById('take9');let shown='',told=0
+function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
+const nameOf=o=>o.golf?'the Golf':'the '+(o.guards||CITY.response?.cars.includes(o)?'armed response bakkie':DRIVES[o.kind].name)
+function show(){
+ if(told>0&&!press9&&!best)return
+ told=0
+ let q=press9?.how==='taxi'?press9:best,text=!q?'':q.how==='drive'?nameOf(q.o):q.how,E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
+ if(text+E!==shown){shown=text+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
+ if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
+function step(dt){
+ lastDt=dt;told-=dt;wail(dt)
+ if((look-=dt)<=0){look=.1;close=walk?standing.filter(o=>Math.abs(o.x-person.x)<5&&Math.abs(o.z-person.z)<5):[]}
+ if(press9)held(dt)
+ best=press9?null:near();show()}
+const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
+return {say,press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
+ moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
+ dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
+ get hint(){
+  if(CITY.passenger?.hint)return CITY.passenger.hint
+  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　Drive '+nameOf(best.o)
+  return ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):'Golf　'+far(golf)},
+ // the word on the button of the touch screen, and what it does, see city/touch.js
+ button(){let q=CITY.passenger?.on?'stop':best?.how;return q&&{stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
+ // what stands in the way of traffic: the Golf, and cars left in the road
+ get blocks(){let list=golf?[golf]:[];for(let o of left)list.push(Object.assign(o,{y:o.matrix[13]}));return list},
+ get golf(){return golf},get mine(){return mine},get boarding(){return boarding},get held(){return press9},inside(){}}})()
+CITY.garage.resume(CITY.drove)
