@@ -80,7 +80,7 @@ function before(H){
 
 // ---------------------------------------------------------------- what is drawn
 // k: the tools of city/harbour.js
-function build({T,still,face,merged,painted,wallMat,floorMat,LEVEL,solid,landmarks,picture}){
+function build({T,still,face,merged,painted,wallMat,floorMat,LEVEL,solid,picture}){
  const w=(u,v,y)=>{let [x,z]=at(u,v);return [x,y,z]},turn=Math.atan2(-UZ,UX) // turns a box that is long in x along the quay
  const mesh=(s,m)=>{let g=new T.BufferGeometry();for(let [name,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(name,new T.Float32BufferAttribute(v,n));return still(new T.Mesh(g,m))}
  const empty=()=>({p:[],n:[],u:[],c:[]}),walls=empty(),floors=empty(),boxes=[]
@@ -140,8 +140,7 @@ function build({T,still,face,merged,painted,wallMat,floorMat,LEVEL,solid,landmar
   m.position.set(x,DECK+.72,z);m.rotation.y=turn;m.userData.solid=false}
  // ---- old tyres on chains against the wall of the quay, a favourite bed
  {let tyre=new T.TorusGeometry(.62,.24,8,18);tyre.rotateX(Math.PI/2);let m=new T.MeshStandardMaterial({color:0x17181a,roughness:.95,envMapIntensity:.3})
-  for(let [u,v] of CITY.sealLanding.tyres){let o=new T.Mesh(tyre,m),[x,z]=at(u,v);o.position.set(x,LEVEL+.12,z);still(o)}}
- let [x,z]=at(10.5,-3);landmarks.push([x,z,'Seal Landing',8])}
+  for(let [u,v] of CITY.sealLanding.tyres){let o=new T.Mesh(tyre,m),[x,z]=at(u,v);o.position.set(x,LEVEL+.12,z);still(o)}}}
 
 // near: the open ground of city/terrain.js keeps out of the hole
 CITY.sealLanding={before,build,clear,floor,near:(x,z)=>{let [u,v]=to(x,z);return u>-2&&u<20&&v>-12&&v<9},at,to,within,deck,stone,ledge,DECK,STONE,LEDGE,WIDE,FOOT,tyres:[[-1.2,-9.75],[2.6,-9.75]]}
