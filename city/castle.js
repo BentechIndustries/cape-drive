@@ -111,7 +111,7 @@ function rubbleMat(){ // dark stones of all sizes in pale mortar
   for(let ox of [-1024,0,1024])for(let oy of [-1024,0,1024]){if(x+ox<-90||x+ox>1114||y+oy<-90||y+oy>1114)continue;g.beginPath();for(let [u,v] of q)g.lineTo(x+ox+u,y+oy+v);g.closePath();g.fill()}}
  let rows=12,H=1024/rows;for(let j=0;j<rows;j++){let x=rnd()*60,end=x+1024;while(x<end-20){let w=Math.min(end-x,40+rnd()*88);if(rnd()<.24&&w>45){stone(x+w/2,(j+.27)*H,w/2-1,H*.23);stone(x+w/2,(j+.76)*H,w/2-1,H*.22)}else stone(x+w/2,(j+.5+(rnd()-.5)*.12)*H,w/2-1,H*.53);x+=w}}
  for(let i=0;i<16000;i++){g.fillStyle=rnd()<.5?'rgba(255,245,220,.10)':'rgba(20,12,5,.15)';g.fillRect(rnd()*1024,rnd()*1024,2+rnd()*4,2+rnd()*4)}
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8
  return rubble=new T.MeshStandardMaterial({map:t,roughness:.95,envMapIntensity:.4})}
 // upright pieces of rubble: [A, B, y0, y1, nx, nz]
 function stoneMesh(list){

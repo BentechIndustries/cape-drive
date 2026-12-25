@@ -47,7 +47,7 @@ function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3,size){
  let lu=hypot(...u),U=u.map(t=>t/lu),V=unit(cross(cross(U,v),U)),uv=(k?p.slice().reverse():p).map(q=>{let d=[0,1,2].map(i=>q[i]-A[i]);return [d[0]*U[0]+d[1]*U[1]+d[2]*U[2],d[0]*V[0]+d[1]*V[1]+d[2]*V[2]]})
  let w=size?.[0]??Math.max(...uv.map(q=>q[0])),h=size?.[1]??Math.max(...uv.map(q=>q[1]));uv=uv.map(q=>[...q,w,h]);if(k)uv.reverse()
  quad(store(kind,p[0][0],p[0][2]),p,n,C3(colour),uv,win,[type,seed,0,0])}
-const glazed=(kind,p,out,nx,ny,colour=WHITE,bar=.045)=>face(kind,p,out,colour,19,[nx,ny,bar,.25])
+const glazed=(kind,p,out,nx,ny,colour=WHITE,bar=.045)=>{paneOf(p,out);face(kind,p,out,colour,19,[nx,ny,bar,.25])}
 const ahead=(f,s)=>[-f.uz*s,0,f.ux*s],aside=(f,s)=>[f.ux*s,0,f.uz*s]
 // a square bar between two points
 function beam(kind,p,q,w,colour=WHITE){
