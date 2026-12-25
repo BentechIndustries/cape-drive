@@ -177,11 +177,15 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 `city/mall.js` is the inside of the mall. It is a separate scene, built on the first visit. While the player is in it, the city is neither drawn nor moved. Five doors lead in and out. Their places come from `CITY.wharfDoors` when the outside provides them, otherwise from the table at the top of the file. A reload inside the mall resumes inside.
 
+**M** opens a map of the mall, drawn from the same tables as the rooms. It has both floors, the shops, escalators and exits. **City map and fast travel** on it opens the map of the city.
+
+The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. A player who is knocked out wakes up outside. `CITY.combat` does the fighting.
+
 * **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
 * **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.
 * **From photos, by eye:** the brick piers, steel roof trusses, glass ridge, arched windows, tiled floors, railings and lamps. No photo or map is used as a picture in the game.
 * **Estimated:** the exact order and width of the shops, the layout of the upper level and its openings, the positions of the escalators, and ceiling heights.
-* **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
+* **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables, shoppers, guards and their rounds. A shop with no space behind it has a window only.
 * **Left out:** the lower ground level, toilets and service passages.
 
 To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`.
