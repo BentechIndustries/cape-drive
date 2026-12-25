@@ -8,6 +8,7 @@
 const O=[7383.1,1476.8],U=[.62446,-.78106],at=(u,v)=>[O[0]+u*U[0]-v*U[1],O[1]+u*U[1]+v*U[0]]
 const back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const r1=v=>Math.round(v*10)/10,put=(u,v)=>at(u,v).map(r1),AREA='woodstock'
+CITY.ownStops=[...CITY.ownStops||[],at(92,-9.8)] // painted below, and there is no sign: city/stops.js leaves it to us
 const within=(u,v,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>v)!==(p[j][1]>v)&&u<(p[j][0]-p[i][0])*(v-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
 
 // ---------------------------------------------------------------- the street itself: 8 m between the kerbs, not 5
