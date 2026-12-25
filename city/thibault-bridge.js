@@ -1,3 +1,4 @@
+'use strict' // keeps the names of the functions below out of the game's own
 // The footbridge over the Liesbeek between the end of Thibault Avenue and the corner of Buchan and Bucksburn Road.
 // The path and the river are OpenStreetMap's. The length and width of the deck were judged from aerial pictures, and what
 // stands at the two ends from Street View (September 2026). Trees hide the railings there, so those are an estimate.
