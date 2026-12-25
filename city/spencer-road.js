@@ -32,6 +32,10 @@ function opened(a,b,y0,y1,holes){
   let s=[t[0]*L,t[1]*L],y=[Math.max(l,y0),Math.min(h,y1)];if(s[1]-s[0]<.5||y[1]-y[0]<.2)continue
   holes=[...holes.filter(q=>q.s[1]<=s[0]||q.s[0]>=s[1]||q.y[1]<=y[0]||q.y[0]>=y[1]),{s,y,fill:'open'}]}
  return holes}
+// Everything drawn that hands could hold by its upper edge: sills, copings, cornices. The mission asks for the list,
+// because there the walls that stop a body are flat. In the city the drawn shapes themselves are solid.
+let edges=null
+const block=(s,x,z,y,h,w,d,nx,nz,...look)=>{edges?.push([x,z,y+h,w,d,nx,nz]);window.block(s,x,z,y,h,w,d,nx,nz,...look)}
 // A wall from a to b with openings cut into it. Seen from outside, a is on the left.
 // holes: {s:[from,to] along the wall, y:[from,to], ...}; what fills them is set by `fill`.
 function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
@@ -476,8 +480,8 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
  for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
 
 // For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
-CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach){
- openings=cut;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[]}
+CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach,hold){
+ openings=cut;edges=hold;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[];edges=null}
  for(let [u,v,,fn] of PARTS)if(reach(u,v))fn()}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
