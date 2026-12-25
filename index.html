@@ -1178,7 +1178,7 @@ const PAINT=0xe4e0d4,YELLOW=0xe0ab2e
 // one mesh for everything painted so far; courts go down first, without depth, so lines never flicker on them
 function paintLayer(order,opacity){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals();g.computeBoundingSphere()
- for(let k in g.attributes)CITY.sentOnce(g.attributes[k])
+ if(!window.looking)for(let k in g.attributes)CITY.sentOnce(g.attributes[k]) // the game never reads them again, but tools/check_lines.js does
  let o=new T.Mesh(g,roadPaint(opacity));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);for(let k in lines)lines[k]=[]}
 // the pitch in the stadium lies higher than the ground and has lines of its own, see city/stadium.js
 for(let k of ['pads','marks'])GP[k]=GP[k].filter(([x,z])=>hypot(x-GP.stadium[0],z-GP.stadium[1])>90)

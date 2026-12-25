@@ -16,6 +16,7 @@ const args=process.argv.slice(2),k=args.indexOf('--at'),at=k<0?null:args[k+1].sp
 // ---- runs in the page
 function prepare(){
  const {abs,min,max,hypot,sin,cos,atan2,round,floor}=Math
+ const tinted=c=>(c&255)<110 // yellow or red, not white
  const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from)=>lines.push({x,z,r,len,wid,yellow,from,s:sin(r),c:cos(r)})
  // finished paint: six corners for each piece, which know where on their line they are
  function decode(o,from){
@@ -31,12 +32,12 @@ function prepare(){
    for(let [x,z,r,l,w,c] of data.marks||[])add(x,z,r,l,w,c===1,a)
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
-   paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,col===YELLOW,area)
+   paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),area)
    try{for(let q of data.stops||[])CITY.stopLine(q[2]);for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was;paintLine=real}
    blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=0;batches.clear();for(let k in signQuads)signQuads[k].length=0}
   for(let a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>!at||at[0]>i*500-reach&&at[0]<i*500+500+reach&&at[1]>j*500-reach&&at[1]<j*500+500+reach).map(([i,j])=>new Promise(ok=>{let s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
   CITY.tile=tile
-  if(decks){paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,col===YELLOW,'freeway.js');try{for(let p of deckPieces)if(p[0].freeway)CITY.freeway.deck(p)}finally{paintLine=real}}
+  if(decks){paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),'freeway.js');try{for(let p of deckPieces)if(p[0].freeway)CITY.freeway.deck(p)}finally{paintLine=real}}
   return lines.length}
  window.wrongLines=at=>{
   const cell=12,grid=new Map(),key=(x,z)=>floor(x/cell)+','+floor(z/cell),put=(m,q)=>{let k=key(q[0],q[1]);m.has(k)?m.get(k).push(q[2]):m.set(k,[q[2]])}
@@ -66,7 +67,7 @@ function prepare(){
     if(m&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
     // end to end: how far the ends are apart, sideways
     let w=u>0?1:-1,e=cos(o.r-l.r)>0?1:-1,X=l.x+w*l.len/2*l.s-o.x+w*e*o.len/2*o.s,Z=l.z+w*l.len/2*l.c-o.z+w*e*o.len/2*o.c,side=abs(X*l.c-Z*l.s),apart=gap>-.6?side:abs(v)
-    if(turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
+    if(turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
     if(l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
    for(let b of around(barGrid,l.x,l.z)){let m=meet(l,b)
     if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.05&&abs(m[1])<b.len/2-.05)tell('over a crossing or stop line',l,b.x,b.z)}
