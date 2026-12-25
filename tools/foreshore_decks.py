@@ -100,6 +100,25 @@ def level(y, m=10):
     return full
 
 
+def flare(rows, main, most=36):
+    """A ramp that leaves a wider road, or runs into it, starts with the outer edge of that road, so that the wall runs on without a jog."""
+    for n in main:
+        p = rows[n][1]
+        if rows[n][0] > 9 or any(len(q) > 4 for q in p): continue
+        for e in (0, -1):
+            here = [m for m in main if m != n and rows[m][0] > 9 for f in (0, -1) if math.dist(rows[m][1][f][:2], p[e][:2]) < 2.5]
+            arm = [m for m in here if math.dist(rows[m][1][e][:2], p[e][:2]) < 2.5]  # the other road of the fork
+            if len(here) < 2 or not arm: continue
+            q = p if e == 0 else p[::-1]; s = run(q); over = min(most, s[-1] * .98); o = rows[arm[0]][1]; edge = (o[e][4] if len(o[e]) > 4 else rows[arm[0]][0]) / 2 - rows[n][0] / 2
+            far = next(i for i, d in enumerate(s) if d > over); x, z = q[far][:2]; near = min(o, key=lambda k: math.dist(k[:2], (x, z)))
+            old = [k[:2] for k in q]
+            for i, d in enumerate(s):
+                if d >= over: break
+                dx, dz = way(old, i); side = 1 if (near[0] - x) * dz - (near[1] - z) * dx < 0 else -1; more = edge * (1 - d / over)
+                if i: q[i][0] = round(old[i][0] + side * more / 2 * dz, 2); q[i][1] = round(old[i][1] - side * more / 2 * dx, 2)
+                q[i][4:] = [round(rows[n][0] + (more if i else 2 * edge), 2)]
+
+
 def shape(rows):
     found = {}
     for n, row in enumerate(rows):
@@ -161,6 +180,7 @@ def shape(rows):
         for i, q in enumerate(p):
             most = room + max(0, 0 if on and i > c else abs(s[i] - s[c]) - 6) * .13
             if most < (q[4] if len(q) > 4 else rows[found[k]][0]): q[4:] = [round(float(most), 2)]
+    flare(rows, main)
     pick = lambda k: rows[found[k]] if k in found else None
     road = lambda *ks: [(rows[found[k]][0], rows[found[k]][1]) for k in ks if k in found]
     north, south = road(7, 14, 15, 16), road(10, 17, 18, 19, 20)  # the two carriageways between the Foreshore and the railway

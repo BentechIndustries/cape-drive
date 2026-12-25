@@ -90,36 +90,99 @@ const bothWays=new Set(['Strubens Road','Melbourne Road','Station Road','Old Mar
 const LINE=0xe4e0d4,SIDE=0xe0ab2e
 // Where two roads run together the wider one keeps its lines, or else the first of them.
 const before=(o,s)=>Math.abs(o.w-s.w)>.6?o.w>s.w:o.n<s.n
-const others=(s,x,z,y)=>deckCells.at(x,z).filter(o=>{if(o.n===s.n||unfinished(o))return false;let t=along(o,x,z);return t===t&&Math.abs(deckTop(o,clamp(t,0,1),x,z)-y)<1.1})
+const others=(s,x,z,y)=>deckCells.at(x,z).filter(o=>{if(o.n===s.n||o.island||unfinished(o))return false;let t=along(o,x,z);return t===t&&Math.abs(deckTop(o,clamp(t,0,1),x,z)-y)<1.1})
+// Two roads that share an end run into each other, and one that begins where another stops carries it on.
+const ends=pieces=>[[pieces[0].x,pieces[0].z],[pieces.at(-1).u,pieces.at(-1).v]],touch=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<2
+const follows=(a,b)=>{let [A,B]=ends(deckPieces[a]),[C,D]=ends(deckPieces[b]);return touch(B,C)||touch(D,A)}
+const lanesOf=w=>Math.max(1,Math.round((w-1.5)/3.6)),SHOULDER=.75
+// How the lanes lie on a road of the freeway. They keep their distance from one edge, on the left (1) or the right (-1),
+// also where the road gets wider or narrower, so that no line jumps sideways. Where two roads run together that is the
+// outer edge of each, and `twin` is the other one.
+const layouts=new Map()
+function layout(pieces){
+ let n=pieces[0].n;if(layouts.has(n))return layouts.get(n)
+ let a=pieces[0].w0,b=pieces.at(-1).w1,[A,B]=[lanesOf(a),lanesOf(b)],o={from:1,twin:null,lanes:Math.max(A,B)},broad=a>b?0:1;layouts.set(n,o)
+ let one=(a-2*SHOULDER)/A,two=(b-2*SHOULDER)/B;o.lane=w=>A===B?(w-2*SHOULDER)/A:one+(two-one)*clamp((w-a)/(b-a),0,1)
+ let E=ends(pieces)
+ for(let q of deckPieces){if(q===pieces||!q[0].freeway||unfinished(q[0]))continue
+  let F=ends(q),e=touch(E[0],F[0])?0:touch(E[1],F[1])?1:-1;if(e<0)continue
+  let w=e?q.at(-1).w1:q[0].w0;if(Math.abs(w-(e?b:a))>1.5||e!==broad)continue
+  // which side is the other one on, a little way off
+  let at=(P,d)=>{for(let i=0;i<P.length;i++){let s=P[e?P.length-1-i:i];if((d-=s.l)<0)return [s.x,s.z,s]}let s=P[e?0:P.length-1];return [s.x,s.z,s]}
+  let [x,z,s]=at(pieces,70),[u,v]=at(q,70);o.from=(u-x)*s.dz-(v-z)*s.dx>0?-1:1;o.twin=q[0].n}
+ return o}
+// what lies across the road s at a point: how far the point is from the outer edge of the road n
+const fromEdge=(n,x,z)=>{let o=layouts.get(n)||layout(deckPieces[n]);for(let q of deckCells.at(x,z))if(q.n===n){let t=along(q,x,z);if(t===t){let w=q.w0+(q.w1-q.w0)*clamp(t,0,1);return {d:w/2-o.from*((x-q.x)*q.dz-(z-q.z)*q.dx),w,o}}}return null}
 // Lines between the lanes of every raised road, broken ones along the edge of a road where another one joins it, and solid
 // ones between two directions. The freeway also has a yellow line on its left edge and a white one on its right.
+// Where people cross the foot of a ramp: [the end of the road, x, z, metres from there to the two lines]
+const CROSSINGS=[[3423,-35,1.2,4.6]]
+// The westbound half of the Voortrekker Road bridge has its left lane closed off with stripes.
+// [x, z of the start of the road, from, to, over how many metres it narrows at each end]
+const HATCHED=[[7564,1138,172,1e3,30,0],[7248,1236,0,190,0,45]]
 function paint(pieces,part){
  let [first]=pieces;if(CITY.land.decks[first.n][4]?.own||unfinished(first)&&!surfaced(pieces))return
- let at=[0];for(let s of pieces)at.push(at.at(-1)+s.l)
+ let at=[0],most=Math.max(...pieces.map(s=>s.w)),fw=first.freeway,half=CITY.islands.sides.get(first.n),twin=fw?layout(pieces).twin:null
+ for(let s of pieces)at.push(at.at(-1)+s.l)
  let long=at.at(-1),find=r=>{let i=0;while(i<pieces.length-1&&at[i+1]<=r)i++;return i}
+ // the lines between the lanes begin behind the place where people cross
+ let foot=Math.max(0,...CROSSINGS.filter(([x,z])=>touch(ends(pieces)[0],[x,z])).map(c=>c[3]+.6))
  // a point r metres along the road and o to the left of its middle, on piece i
  let spot=(i,r,o)=>{let s=pieces[i],t=clamp((r-at[i])/s.l,0,1),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),x=s.x+s.ax*k*o+(s.u+s.bx*m*o-s.x-s.ax*k*o)*t,z=s.z+s.az*k*o+(s.v+s.bz*m*o-s.z-s.az*k*o)*t;return [x,deckTop(s,t,x,z),z]}
  let wide=(i,r)=>{let s=pieces[i];return s.w0+(s.w1-s.w0)*clamp((r-at[i])/s.l,0,1)}
  let stroke=(a,b,f,w,col)=>{let c=C3(col),mid=(a+b)/2
   for(let i=find(a);i<pieces.length&&at[i]<b-.01;i++){let p=Math.max(a,at[i]),q=Math.min(b,at[i+1]),s=pieces[i];if(q-p<.01)continue
-   let to=(part((s.x+s.u)/2,(s.z+s.v)/2).paint??={v:[],c:[],m:[],r:[]}),F=[f(wide(i,p)),f(wide(i,q))],Q=[[p,-1,0],[p,1,0],[q,1,1],[q,-1,1]].map(([r,e,k])=>{let v=spot(i,r,F[k]+e*w/2);v[1]+=.03;return v})
+   let to=(part((s.x+s.u)/2,(s.z+s.v)/2).paint??={v:[],c:[],m:[],r:[]}),F=[f(wide(i,p),p),f(wide(i,q),q)],Q=[[p,-1,0],[p,1,0],[q,1,1],[q,-1,1]].map(([r,e,k])=>{let v=spot(i,r,F[k]+e*w/2);v[1]+=.03;return v})
    for(let k of [0,2,1,0,3,2]){to.v.push(...Q[k]);to.c.push(c.r,c.g,c.b);to.m.push((k===1||k===2?1:-1)*w/2,(k>1?q:p)-mid,w/2,(b-a)/2);to.r.push(Math.atan2(s.dx,s.dz))}}}
  // is the line f at r on the top of the road, and not on another road that goes over it?
- let shown=(r,f)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,f(wide(i,r)));return s.h0+s.h1>.1&&!others(s,x,z,y).some(o=>before(o,s))}
- let dashes=(f,on,off,w,test=shown)=>{for(let r=off/2;r+on<=long;r+=on+off)if(test(r+on/2,f))stroke(r,r+on,f,w,LINE)}
+ let shown=(r,f)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,f(wide(i,r),r));return s.h0+s.h1>.1&&!others(s,x,z,y).some(o=>before(o,s)&&!half?.other.has(o.n)&&!follows(o.n,s.n)&&o.n!==twin)}
+ let dashes=(f,on,off,w,test=shown)=>{for(let r=Math.max(off/2,foot);r+on<=long;r+=on+off)if(test(r+on/2,f))stroke(r,r+on,f,w,LINE)}
  let solidLine=(f,w,col,test=shown)=>{let n=Math.max(1,Math.round(long/2)),from=-1;for(let k=0;k<=n;k++){let ok=k<n&&test((k+.5)*long/n,f);if(ok&&from<0)from=k;if(!ok&&from>=0){stroke(from*long/n,k*long/n,f,w,col);from=-1}}}
  // what runs beside the road at r on side e: another road that goes the same way, or the other way?
- let beside=(r,e,way=1)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,e*(wide(i,r)/2+.5));return [s,others(s,x,z,y).filter(o=>(o.dx*s.dx+o.dz*s.dz)*way>.2)]}
- let most=Math.max(...pieces.map(s=>s.w)),fw=first.freeway
+ let beside=(r,e,way=1)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,e*(wide(i,r)/2+.5));return [s,others(s,x,z,y).filter(o=>(o.dx*s.dx+o.dz*s.dz)*way>.2&&!follows(o.n,s.n))]}
+ let point=(r,f)=>{let i=find(r);return spot(i,r,f(wide(i,r),r))}
  if(bothWays.has(first.name))solidLine(()=>0,.13,LINE)
- else{ // lanes change in number with the width of the road
-  let lanes=w=>Math.max(1,fw?Math.round((w-1.5)/3.6):Math.round(w/3.5)),room=w=>fw?w-1.5:w
-  for(let n=2;n<=lanes(most);n++)for(let j=1;j<n;j++)dashes(w=>room(w)*(j/n-.5),...fw?[4,5,.16]:[1.5,3,.13],(r,f)=>lanes(wide(find(r),r))===n&&shown(r,f))}
- for(let e of [1,-1]){
-  if(fw)solidLine(w=>e*(w/2-.75),.15,e>0?SIDE:LINE,(r,f)=>!beside(r,e)[1].length&&shown(r,f))
-  let line=way=>(r,f)=>{let [s,l]=beside(r,e,way);return l.length>0&&!l.some(o=>before(o,s))&&shown(r,f)}
-  dashes(w=>e*(w/2-.1),fw?4:1.5,fw?2:1.5,.2,line(1))
-  if(!fw)solidLine(w=>e*(w/2-.1),.16,LINE,line(-1))}} // the freeway has a wall there
+ else if(half){ // One of the two halves of a road. Its lanes lie between its left edge and the middle, or the island there.
+  let n=half.lanes,reach=(w,r)=>CITY.islands.side(first.n,r)?.[0]??w/2,room=(w,r)=>w/2+reach(w,r)
+  let line=j=>(w,r)=>w/2-(n===2?Math.min(room(w,r)/2,3.6):room(w,r)*j/n)
+  let closed=HATCHED.find(([x,z])=>touch(ends(pieces)[0],[x,z]))
+  for(let j=1;j<n;j++)dashes(line(j),1.5,3,.13,(r,f)=>shown(r,f)&&room(wide(find(r),r),r)>6.4&&!(closed&&j===1&&r>closed[2]&&r<closed[3]))
+  let isle=r=>CITY.islands.side(first.n,r)
+  if(half.first)solidLine((w,r)=>-reach(w,r),.16,LINE,(r,f)=>{let k=isle(r);return !!k&&!k[1]&&shown(r,f)})
+  if(half.line)solidLine((w,r)=>.3-reach(w,r),.12,LINE,(r,f)=>!!isle(r)?.[1]&&shown(r,f))
+  if(closed)hatch()
+ // yellow stripes over the lane on the left, which nobody may drive on, with a line round them that narrows to a point
+  function hatch(){let [,,from,to,in_,out]=closed;to=Math.min(to,long)
+   let deep=r=>Math.min(1,in_?(r-from)/in_:1,out?(to-r)/out:1),left=w=>w/2-.45,o=(w,r)=>left(w)-(room(w,r)/3-.45)*clamp(deep(r),0,1)
+   for(let r=from;r<to-.1;r+=6)stroke(r,Math.min(to,r+6),o,.15,SIDE);solidLine(left,.15,SIDE,r=>r>from&&r<to)
+   for(let r=from+2;r<to-1;r+=2.4){let w=wide(find(r),r),a=left(w),b=o(w,r);if(a-b>.5)bar(r+(a-b)*.8>to?to:r+(a-b)*.8,r,a,b,.28,SIDE)}}
+ }else if(fw){
+  let o=layout(pieces),e=o.from,line=j=>w=>e*(w/2-SHOULDER-o.lane(w)*j)
+  // Where two roads run together each paints the half on its own side of the middle. Lines of the two that come too close become one.
+  let mine=(r,f)=>{if(twin===null)return true
+   let [x,,z]=point(r,f),q=fromEdge(twin,x,z);if(!q)return true
+   let i=find(r),w=wide(i,r),d=w/2-e*f(w,r);if(d>q.d+.35)return false
+   if(first.n<twin)return true
+   let lane=q.o.lane(q.w),k=Math.round((q.d-SHOULDER)/lane),off=Math.abs(q.d-SHOULDER-k*lane);return k<1||off>2.1||q.d-off>w+q.w}
+  for(let j=1;j<o.lanes;j++)dashes(line(j),4,5,.16,(r,f)=>{let w=wide(find(r),r);return w-2*SHOULDER-o.lane(w)*j>.6*o.lane(w)&&shown(r,f)&&mine(r,f)})
+  for(let k of [1,-1]){let edge=w=>k*(w/2-SHOULDER)
+   // between two roads that run together the edge lines stop where the roads begin to overlap
+   solidLine(edge,.15,k>0?SIDE:LINE,(r,f)=>{if(!shown(r,f))return false
+    let l=beside(r,k)[1];if(twin!==null&&k!==e){let i=find(r),[x,,z]=spot(i,r,k*wide(i,r)/2),q=fromEdge(twin,x,z);return !q||q.w-q.d<1.2}
+    return !l.length})}
+  for(let k of [1,-1])if(twin===null||k===e)dashes(w=>k*(w/2-.1),4,2,.2,(r,f)=>{let [s,l]=beside(r,k);return l.length>0&&!l.some(o=>before(o,s))&&shown(r,f)})
+ }else{ // lanes change in number with the width of the road
+  let lanes=w=>Math.max(1,Math.round(w/3.5))
+  for(let n=2;n<=lanes(most);n++)for(let j=1;j<n;j++)dashes(w=>w*(j/n-.5),1.5,3,.13,(r,f)=>lanes(wide(find(r),r))===n&&shown(r,f))
+  for(let e of [1,-1]){let line=way=>(r,f)=>{let [s,l]=beside(r,e,way);return l.length>0&&!l.some(o=>before(o,s))&&shown(r,f)}
+   dashes(w=>e*(w/2-.1),1.5,1.5,.2,line(1));solidLine(w=>e*(w/2-.1),.16,LINE,line(-1))}}
+ // two lines across the road for people who cross on foot, a and b metres from its start or, when negative, from its end
+ for(let [x,z,a,b] of CROSSINGS)for(let [e,p] of ends(pieces).entries())if(touch(p,[x,z]))for(let d of [a,b]){let r=e?long-d:d,w=wide(find(r),r);bar(r,r,w/2-.35,-w/2+.35,.2,LINE)}
+ // a line from o metres left of the middle at r to u metres at q
+ function bar(r,q,o,u,w,col){let c=C3(col),i=find(r),k=find(q),s=pieces[i],n=5,to=(part((s.x+s.u)/2,(s.z+s.v)/2).paint??={v:[],c:[],m:[],r:[]})
+  for(let j=0;j<n;j++){let P=[[j/n,-1],[j/n,1],[(j+1)/n,1],[(j+1)/n,-1]].map(([t,e])=>{let R=r+(q-r)*t,O=o+(u-o)*t,l=Math.hypot(q-r,u-o)||1,rr=R-e*w/2*(u-o)/l,oo=O+e*w/2*(q-r)/l,v=spot(clamp(find(clamp(rr,0,long)),0,pieces.length-1),rr,oo);v[1]+=.03;return v}),L=Math.hypot(q-r,u-o)
+   for(let k of [0,2,1,0,3,2]){to.v.push(...P[k]);to.c.push(c.r,c.g,c.b);to.m.push((k===1||k===2?1:-1)*w/2,((k>1?j+1:j)/n-.5)*L,w/2,L/2);to.r.push(Math.atan2(s.dx,s.dz))}}}
+}
 
 // two fluted shafts side by side with a deep groove between them, r: half the width of one
 function column(x,z,g,top,s,r){
