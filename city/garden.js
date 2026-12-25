@@ -109,8 +109,6 @@ function delville(){
  turned('trim',x,z,[[2.2,5.35],[3.35,5.35],[3.35,5.95],[3.65,6.05],[3.65,6.3],[3.15,6.35],[3.15,6.8],[2.7,6.85],[2.7,7.2],[2.1,7.35],[1.45,7.6],[1.45,8.05],[0,8.05]],16,SANDSTONE)
  turned('trim',x,z,[[2.24,5.34],[2.2,5.6],[2.02,6.05],[1.6,6.55],[1.05,6.9],[.5,7.06],[0,7.1]],16,[SANDSTONE,0xb88d54,0xbb9058,0xbe935b,0xc1965d,0xb88d54]) // the ceiling: a shallow dome
  turned('trim',x,z,[[.75,1.25],[.75,1.55],[.5,1.6],[.5,2.5],[.7,2.6],[0,2.6]],8,STONE)
- // Castor and Pollux clasp hands over a war horse
- let y=8.05;box_('trim',f,0,0,y,1.5,.14,2.5,BRONZE);horse(f,y+.14,1.75,BRONZE,{walk:.28});for(let e of [-1,1]){person(f,y+.14,1.12,BRONZE,{a:e*.72,b:-.35});limb(at3(f,e*.72,-.35,y+1.7),at3(f,e*.05,-.35,y+2.75),.085,.06,BRONZE)}
  // the low iron fence around it
  let n=16;for(let i=0;i<n;i++){let u=r8+i*2*PI/n,v=u+2*PI/n,R=7.4;if(i%4===1)continue;let p=[x+R*cos(u),z+R*sin(u)],q=[x+R*cos(v),z+R*sin(v)];beam(IRON,p[0],.55,p[1],q[0],.55,q[1],.06);beam(IRON,p[0],.18,p[1],q[0],.18,q[1],.04);for(let [X,Z] of [p,q])pole(IRON,X,.33,Z,.1,.66,.1);for(let e=.15;e<1;e+=.14)box(IRON,p[0]+(q[0]-p[0])*e,.34,p[1]+(q[1]-p[1])*e,.03,.4,.03);furniture.push([...p,...q,.08,false])}
  guard(a,b,4.9)}
@@ -122,8 +120,8 @@ function gun(){
  limb(P(-.8,0,1.6),P(.8,0,1.6),.1,.1,c);box_('trim',f,0,-.42,1.5,1.3,.95,.05,c);for(let e of [-1.9,1.9]){line([a+e,b-2.4],[a+e,b+2.4],.3)}for(let e of [-2.6,2.6])line([a-1.9,b+e],[a+1.9,b+e],.3)}
 function standing(a,b,side,{base=[[2.6,2.6,.25],[1.9,1.9,.5],[1.35,1.35,2.5],[1.6,1.6,2.72]],stone=GRANITE,s=1.35,...how}={}){
  on(a,b);let f=look(G,a,b,side);plinth(f,base,stone);let top=base.at(-1)[2];person(f,top,s,BRONZE,how);guard(a,b,base[0][0]*.55);return f}
-// the abstract seated Smuts by Sydney Harpley in front of the gallery, on a high round-edged block
-function smuts(){let a=-299,b=72;on(a,b);let f=look(G,a,b,0);plinth(f,[[3.4,3.4,.3],[1.9,2,2.1]],0x6f6b66);person(f,1.95,1.9,BRONZE,{sit:true,b:.1});box_('trim',f,0,.45,2.1,1.1,.95,.7,BRONZE);guard(a,b,1.6)}
+// the block under the rough bronze of Smuts by Sydney Harpley, in front of the gallery
+function smuts(){let a=-299,b=72;on(a,b);let f=look(G,a,b,0);plinth(f,[[1.5,1.5,2.3]],0xb9b3a4,8);guard(a,b,.85)}
 
 // ---------------------------------------------------------------- water
 const rimOf=(p,r=.16,c=STONE,w=.42)=>{let y=Math.max(...p.map(q=>gnd(...q)));level(y);let q=area2(p)>0?[...p].reverse():p;for(let i=0;i<q.length-1;i++){let [x,z]=q[i],[u,v]=q[i+1],l=hypot(u-x,v-z);if(l<.05)continue
@@ -135,10 +133,10 @@ function fountain(a,b,{rings=[[.9,1.1],[.5,1.9]],pool=.3,c=WHITE,jet=.7}={}){ //
 // ---------------------------------------------------------------- the places, each drawn when one comes near
 const PIECES=[],add=(a,b,r,fn)=>PIECES.push([...G.at(a,b),r,fn,a,b])
 add(-299,-54,9,delville);add(-299,-14.5,5,gun);add(-299,72,3,smuts)
-add(-300.5,-88,2,()=>standing(-300.5,-88,1,{s:1.4}))
+add(-300.5,-88,2,()=>{on(-300.5,-88);guard(-300.5,-88,.95)});add(70.5,-53.5,3,()=>{on(70.5,-53.5);guard(70.5,-53.5,.95)}) // General Lukin, and Sir George Grey in front of the library
 // the round place in the lower garden: a man in a jacket who points north
-add(-84,-53.5,3,()=>{let f=standing(-84,-53.5,3,{s:1.5,arm:'out',base:[[3.4,3.4,.3],[2.6,2.6,.75],[2,2,1.6]],stone:0x9b8f7c});})
-add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE})})
+add(-84,-53.5,3,()=>{on(-84,-53.5);guard(-84,-53.5,1.05)}) // Rhodes. The bronzes are in city/garden-statues.js
+add(-175,-53,8,()=>{let [x,z]=G.at(-175,-53);rimOf(Array.from({length:21},(_,i)=>[x+5.7*cos(i*PI/10),z+5.7*sin(i*PI/10)]),.5);fountain(-175,-53,{rings:[[1.15,1.3],[.65,2.2]],c:STONE});for(let i=0;i<10;i++){let u=i*2*PI/10+.3;plant(-175+4.4*cos(u),-53+4.4*sin(u),.45,.5,.35)}})
 add(-82.8,38,5,()=>{let [x,z]=G.at(-82.8,38),t=PI/8+Math.atan2(G.uz,G.ux);rimOf(Array.from({length:9},(_,i)=>[x+2.75*cos(t+i*PI/4),z+2.75*sin(t+i*PI/4)]),.55,WHITE);fountain(-82.8,38,{rings:[[.9,1.25],[.5,1.95]]})})
 add(-199,40.3,6,()=>{let p=Array.from({length:17},(_,i)=>G.at(-199+4*cos(i*PI/8),40.3+1.6*sin(i*PI/8)));rimOf(p,.5,WHITE);on(-199,42.6);let f=look(G,-199,42.3,0);box_('trim',f,0,0,-.3,3.6,2.1,.45,WHITE);gable(look(f,0,-.22,0),3.6,0,1.8,.9,.45,WHITE,8,WHITE);lump(f,0,-.3,1.25,.28,.3,BRONZE)})
 for(let p of ponds){let [a,b]=G.back(...p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0])),R=Math.max(...p.map(q=>hypot(...G.back(...q).map((v,i)=>v-[a,b][i]))));if([[-175,-53],[-82.8,38],[-199,40.3]].some(q=>hypot(q[0]-a,q[1]-b)<3))continue
@@ -214,9 +212,9 @@ add(-705,-3,5,()=>{for(let s of [-1,1]){let b=-3+s*4.6;on(-706,b);box_('trim',G,
 for(let a of [-412,-406,-400,-394])add(a,2.6,2,()=>{let [x,z]=G.at(a,2.6),r=turnOf(1,0);box(TEAK,x,.35,z,1.1,.7,1.8,0,r);plant(a,2.6,.8,1.5,.4);block_(a,2.6,.7)})
 // statues by Parliament: Queen Victoria (1890), Smuts in the avenue garden, Louis Botha on his horse, and the Arch for Arch
 const spotOf=(x,z)=>G.back(x,z)
-{let [a,b]=spotOf(3251,1040);add(a,b,4,()=>{standing(a,b,1,{s:1.7,skirt:true,hat:[[.12,0],[.13,.1],[.05,.16]],base:[[4,4,.25],[3.2,3.2,.6],[2.1,2.1,1],[1.6,1.6,3.2],[1.9,1.9,3.45]]});for(let [u,v] of [[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]]){let [x,z]=G.at(a+u,b+v);pole(IRON,x,.45,z,.14,.9,.14)}})}
-{let [a,b]=spotOf(3246,1004);add(a,b,3,()=>{on(a,b);let f=look(G,a,b,3);plinth(f,[[2.8,2.8,.25],[1.7,1.9,1.55]],GRANITE,8);person(f,1.45,1.5,BRONZE,{sit:true,b:.1});box_('trim',f,0,.35,1.55,.8,.6,.55,BRONZE);guard(a,b,1.4)})}
-{let [a,b]=spotOf(3176,1304);add(a,b,4,()=>{on(a,b);let f=look(G,a,b,1);plinth(f,[[5,6.4,.3],[3.4,4.8,.7],[2.4,4,3.4],[2.7,4.3,3.65]],GRANITE);horse(f,3.65,2.5,BRONZE);person(f,3.65+1.55,1.45,BRONZE,{sit:true,b:.05,hat:[[.26,-.02],[.26,.02],[.13,.03],[.12,.16],[.02,.18]]});for(let e of [-2.4,2.4])line([a+e,b-3],[a+e,b+3],.3);for(let e of [-3,3])line([a-2.4,b+e],[a+2.4,b+e],.3)})}
+{let [a,b]=spotOf(3251,1040);add(a,b,4,()=>{on(a,b);guard(a,b,.95);for(let [u,v] of [[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]]){let [x,z]=G.at(a+u,b+v);pole(IRON,x,.45,z,.14,.9,.14)}})}
+{let [a,b]=spotOf(3246,1004);add(a,b,3,()=>{on(a,b);guard(a,b,1.15)})}
+{let [a,b]=spotOf(3176,1304);add(a,b,4,()=>{on(a,b);for(let e of [-.95,.95])line([a-1.7,b+e],[a+1.9,b+e],.15);for(let e of [-1.75,1.95])line([a+e,b-.95],[a+e,b+.95],.15)})}
 {let [a,b]=spotOf(3222,1001);add(a,b,5,()=>{on(a,b);let f=look(G,a,b,2),n=9,R=2.6,H=4.6,P=(k,o)=>at3(f,-R*cos(k*PI/n)*(1+.0*o),o*(1-.8*sin(k*PI/n)),H*Math.pow(sin(k*PI/n),.8)) // fourteen ribs of oak, for the chapters of the constitution
  for(let j=0;j<7;j++)for(let k=0;k<n;k++)bar(P(k,-1.5+j*.5),P(k+1,-1.5+j*.5),.13,0xb08a5c);for(let e of [-1.5,1.5])for(let s of [-1,1]){let [x,z]=f.at(s*R,e);furniture.push([x,z,x,z,.25,false])}})}
 

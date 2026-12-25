@@ -128,7 +128,8 @@ function library(p){
  around(p,(x,z,l,nx,nz)=>{let [a,b]=G.back(x,z);if(a<85&&b>-64&&b<-42)return;let w={x,z,l,nx,nz},H=back(a,b)?9.4:E;strip('shell',x,z,l,nx,nz,-4,H+.9,PLASTER);strip('shell',x-nx*.4,z-nz*.4,l,-nx,-nz,H-.3,H+.9,PLASTER);strip('trim',x+nx*.06,z+nz*.06,l+.1,nx,nz,-4,1.5,0xd8d4c8,20)
   cornice(w,1.4,.25,.16,WHITE);cornice(w,6,.4,.2,WHITE);cornice(w,H-1.1,.22,.15,WHITE);cornice(w,H-.35,.45,.6,WHITE);cornice(w,H+.78,.16,.12,WHITE);if(l<2.6)return
   let n=Math.max(1,Math.round(l/3.7));bays(w,n,(X,Z)=>{opening(X,Z,2.1,1.5,3.1,nx,nz,WHITE,shutterless);opening(X,Z,6.9,1.4,2.2,nx,nz,WHITE,{...shutterless,round:false,nyw:3})});if(l>8&&!back(a,b))for(let i=0;i<=n;i++)pier(w,(i/n-.5)*(l-.7),1.6,H-1.1,WHITE,.6,.2)})
- flat(p,(x,z)=>(back(...G.back(x,z))?9.4:E)-.1,0xa8a49a)
+ // the outline on the map takes in the portico, which has its own roof
+ flat(p.map(q=>{let [a,b]=G.back(...q);return a<85&&b>-66&&b<-40?G.at(Math.max(a,82),b):q}),(x,z)=>(back(...G.back(x,z))?9.4:E)-.1,0xa8a49a)
  let R=0xa79f94;roofOver(85.5,98.5,-81,-26.5,E,3.2,R);roofOver(82.5,100.5,-88,-81.4,E,2.6,R);roofOver(82.5,99.5,-26,-19.6,E,2.6,R);for(let [a,b] of [[91,-85],[94,-85],[90,-75],[90,-62],[90,-42],[90,-36],[89,-22.5],[92,-22.5]]){box_('trim',G,a,b,E+1.4,1,2.8,1.4,WHITE);box_('trim',G,a,b,E+4.2,1.3,.25,1.7,WHITE)}
  for(let [a0,a1,b0,b1] of [[98,129,-102,-90.5],[108,120,-90,-67],[120,129,-75,-67]])roofOver(a0+.6,a1-.6,b0,b1,9.4,1.8,0xa9b8a6,21);roofOver(101,124,-29,-19.6,9.4,2.6,0x8f9290)
  // the domed reading room, copied from the one in the Fitzwilliam Museum, behind the middle
