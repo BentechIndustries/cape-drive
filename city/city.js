@@ -107,17 +107,42 @@ function* flatGround(sq){
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&sq.area==='signal'?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
  let o=flatMesh(pos,0,flatMat);attribute(o.geometry,'color',new Uint8Array(col),4,true);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
+// height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
+CITY.farBlock=b=>{
+ let [levels,area,p,,,type]=b;if(type==='roof'||area<30)return null
+ let ground=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
+ let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
+ return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
+const TILED=0x9a5a42,FLAT=0x9a968d
 function* blocksOf(q){
  let s=fresh('shell'),n=0
  for(let b of q.B){
-  let [levels,area,p,,,type]=b;if(type==='roof'||area<30)continue
-  let g=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,top=g+floors*fh+.6,sign=area2(p)>0?1:-1
-  let col=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9),small=floors<3&&!b.draw
+  let far=CITY.farBlock(b);if(!far)continue
+  let {ground:g,k,floors,fh,top,colour:col,small}=far,p=b[2],type=b[5],sign=area2(p)>0?1:-1
   each([...p,p[0]],(x,z,l,r)=>panel(s,x,z,g-4,top,l,cos(r)*sign,-sin(r)*sign,col,[small?3:3.2,type==='office'?.8:.5,.95,2.42],[l<1.5||b.draw&&floors<2?0:1,k,k>.6?1:0,.5],fh,0,l,g))
-  let roof=C3(small&&k>.4?0x9a5a42:0x9a968d)
+  let roof=C3(far.tiled?TILED:FLAT)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
   if(++n%12===0)yield}
  let o=yield* partMesh(s);if(o){q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()}
+
+// ---------------------------------------------------------------- the horizon: squares that are not loaded
+// From a hill or a roof the rest of the city shows as plain boxes, one mesh a square, until its blocks are there.
+// city/skyline.js has them all; tools/skyline.js makes it and says how it is packed.
+if(CITY.skyline){
+ let {colours,squares:packed}=CITY.skyline,box=new T.BoxGeometry(1,1,1).translate(0,.5,0),index=[...box.index.array];index.splice(18,6);box.setIndex(index);box.deleteAttribute('uv') // nobody sees them from below
+ let tint=Array.from({length:colours.length/6},(_,i)=>[0,2,4].map(k=>parseInt(colours.substr(i*6+k,2),16)/255*.86)) // windows make a real front a little darker
+ let mat=new T.MeshLambertMaterial(),roofs=[FLAT,TILED].map(c=>C3(c).toArray()),e=new Float32Array(16);e[15]=1
+ mat.onBeforeCompile=s=>{s.vertexShader='attribute vec3 roof;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nif(normal.y>.5)vColor=roof;')}
+ for(let [name,text] of Object.entries(packed)){
+  let sq=squares.get(name);if(!sq)continue
+  let d=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),n=d.length/11,g=box.clone(),top=new Float32Array(n*3),o=new T.InstancedMesh(g,mat,n),size=v=>(v/255)**2*300;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
+  for(let i=0,q=0;i<n;i++,q+=11){
+   let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
+   e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
+   e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
+   o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
+  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.matrixAutoUpdate=false;S.add(o);sq.far=o}
+ CITY.skyline=null}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
 function townMap(sq){ // as in index.html: how close the nearest building is, for one square
@@ -293,6 +318,7 @@ function plan(x,z){
  let asked=0
  for(let sq of squares.values()){
   let d=away(x,z,sq.x,sq.z,HALF);if(sq.state==='asked')asked++
+  if(sq.far)sq.far.visible=!sq.data||sq.quarters.some(q=>q.B.length&&!q.blocks)
   if(sq.state==='none'&&d<DATA[0])jobs.push({d:d-1e4,fetch:sq})
   if(sq.data&&d>DATA[1]&&job?.sq!==sq){forget(sq);continue}
   if(!sq.data)continue

@@ -60,9 +60,9 @@ nav button+button{position:relative}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
 #help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
-#levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
-#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#007749;color:#fff9ea}
+#levels button[aria-current=true]{border-color:#5fd3a0}#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#007749;color:#fff9ea}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
 @media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
 </style>
@@ -120,7 +120,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <label>Touch controls<input id="showTouch" type="checkbox"></label><label>Frame monitor<input id="meter9" type="checkbox"></label>
 </div>
 <small>GRAPHICS</small>
-<div id="levels"><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
+<div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Walk into Victoria Wharf at the Waterfront through any of its doors, or press E in front of one. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
 <small>CREDITS</small>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></div>
@@ -4866,9 +4866,12 @@ for(let [x,z,name] of [[199,-192,'Milton Road playground'],[688,-778,'Rocklands 
 // The scene is drawn in high range with its depth, then shaded: contact shade between things that
 // stand close, sea haze that thickens with distance and glows towards the sun, bloom and a film curve.
 const LEVELS={low:{post:false,ratio:1,shadow:1024,view:300},standard:{post:true,ratio:1.1,shadow:1536,view:380},high:{post:true,ratio:2,shadow:4096,view:800}}
-let quality='standard';try{quality=localStorage.getItem('cape-drive-graphics')||quality}catch{}
-if(!LEVELS[quality])quality='standard'
-if(matchMedia('(pointer:coarse)').matches&&!(()=>{try{return localStorage.getItem('cape-drive-graphics')}catch{}})())quality='low'
+// Without a choice from the menu the game picks: it starts on low, and goes up to standard only where that is sure
+// to run well. What it found out is remembered. See watchSpeed.
+const kept=k=>{try{return localStorage.getItem(k)}catch{return null}},keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}
+const verdict=()=>{try{let f=JSON.parse(kept('cape-drive-auto'));return Date.now()-f.at<(f.level==='low'?3:60)*864e5?f.level:null}catch{return null}} // a busy day should not count for ever
+let quality=kept('cape-drive-graphics'),auto=!LEVELS[quality]
+if(auto)quality=verdict()==='standard'?'standard':'low'
 let film=null
 function makeFilm(){
  let quad=new T.Mesh(new T.PlaneGeometry(2,2)),stage=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;stage.add(quad)
@@ -4912,7 +4915,8 @@ void main(){
  vec2 q=uv_-.5;c*=1.-dot(q,q)*.34;
  c+=(rnd(gl_FragCoord.xy+seed)-.5)/255.;gl_FragColor=vec4(c,1.);}`)
  let run=(m,to,w,h,src)=>{quad.material=m;U.src.value=src||null;U.size.value.set(w,h);renderer.setRenderTarget(to);renderer.render(stage,eye)},W=0,H=0
- return {target:scene,render(){
+ let as=m=>Object.create(quad,{material:{value:m}})
+ return {target:scene,passes:[[[shade,soft].map(as),shadeA,stage],[[bright,blur].map(as),glowA,stage],[[as(final)],null,stage]],render(){
   let s=renderer.getDrawingBufferSize(new T.Vector2()),w=s.x,h=s.y,hw=Math.ceil(w/2),hh=Math.ceil(h/2),gw=Math.ceil(w/4),gh=Math.ceil(h/4)
   if(w!==W||h!==H){W=w;H=h;scene.setSize(w,h);shadeA.setSize(hw,hh);shadeB.setSize(hw,hh);glowA.setSize(gw,gh);glowB.setSize(gw,gh)}
   renderer.setRenderTarget(scene);renderer.render(mall?.on?mall.scene:S,cam);let info={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};this.info=info
@@ -4923,8 +4927,8 @@ void main(){
   run(final,null,w,h);renderer.setRenderTarget(null)}}}
 let finish=null
 function setQuality(q,save=true){
- quality=q;if(save)try{localStorage.setItem('cape-drive-graphics',q)}catch{}
- document.querySelectorAll('[data-quality]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quality===q))
+ quality=q;if(save)keep('cape-drive-graphics',q)
+ for(let b of document.querySelectorAll('[data-quality]')){b.setAttribute('aria-pressed',b.dataset.quality===(auto?'auto':q));b.setAttribute('aria-current',b.dataset.quality===q)}
  if(!isGL)return
  let l=LEVELS[q];renderer.setPixelRatio(Math.min(devicePixelRatio,l.ratio));renderer.setSize(innerWidth,innerHeight)
  renderer.toneMapping=l.post?T.NoToneMapping:T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25
@@ -4963,20 +4967,29 @@ function sunFollows(x,z,ahead=0){
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
  LEVELS[quality].post&&film?film.render():renderer.render(mall?.on?mall.scene:S,cam)}
-// If a machine cannot keep up, step down once by itself. A choice made in the menu is left alone.
-// This happens in the middle of the game, so it only draws fewer pixels and less far. Going to 'low' would
-// need other shaders for every material, and building those stops the game for seconds.
-const LIGHTER={ratio:.75,shadow:1024,view:300},FULL={...LEVELS.standard}
-let slow=0,watched=0,stepped=false
+// Picking the level by itself, only while nothing is picked in the menu. Frames are judged eight seconds at a time.
+// Up to standard: the buildings went up fast while loading, and three times running nearly every frame was on time.
+// Down to low, and not tried again for three days: twice running too slow. It never goes to high.
+// The other level's programs are made in the background first, so changing over does not stop the game.
+let frames=[],spent=0,streak=0,changing=false
 function watchSpeed(dt){
- if(dt>.5||stepped||document.hidden||!isGL||quality==='low')return
- watched+=dt;if(watched<4)return
- slow=dt>.045?slow+dt:Math.max(0,slow-dt*2)
- if(slow>3){stepped=true;let own=null;try{own=localStorage.getItem('cape-drive-graphics')}catch{}
-  if(own)return
-  if(quality==='standard')Object.assign(LEVELS.standard,LIGHTER)
-  setQuality('standard',false)}}
-document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{stepped=true;Object.assign(LEVELS.standard,FULL);setQuality(b.dataset.quality)})
+ if(!auto||changing||quality==='high'||paused||document.hidden||mall?.on||!isGL)return
+ if(dt>.5){frames=[];spent=0;return}
+ frames.push(dt);spent+=dt;if(spent<8)return
+ frames.sort((a,b)=>a-b);let middle=frames[frames.length>>1],late=frames[Math.floor(frames.length*.95)];frames=[];spent=0
+ if(quality==='low'){
+  streak=middle<.021&&late<.027?streak+1:0
+  if(streak>2&&CITY.pace()<1500&&verdict()!=='low')changeLevel('standard')
+ }else{streak=middle>.03||late>.055?streak+1:0;if(streak>1)changeLevel('low')}}
+async function changeLevel(level){
+ changing=true;streak=0
+ try{await prepare(level,true)}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
+ changing=false;if(!auto)return
+ keep('cape-drive-auto',JSON.stringify({level,at:Date.now()}));setQuality(level,false)}
+document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{
+ let q=b.dataset.quality;auto=q==='auto';frames=[];spent=streak=0
+ if(!auto)return setQuality(q)
+ keep('cape-drive-graphics',null);setQuality(verdict()==='standard'?'standard':'low',false)})
 let hour=15,night=0,launching=true
 const ambientLight=S.children.find(o=>o.isHemisphereLight)
 const roads9=[],vehicles=[],signals=[]
@@ -5420,27 +5433,61 @@ const wasPaused9=resume9()
 // ---------------------------------------------------------------- the last part of loading
 // The graphics card needs over a hundred programs for all the materials. Asked for in the first frame, they stop the
 // page for as long as they take to make. So they are ordered here, a few at a time, and made in the background.
-async function prepare(){
+async function prepare(level=quality,playing=false){
+ let bar=v=>{if(!playing)CITY.loaded(v)}
  let last=performance.now(),rest=()=>new Promise(r=>setTimeout(r)),breathe=async()=>{if(performance.now()-last>12){await rest();last=performance.now()}}
  let patience=async(ok,limit)=>{for(let end=performance.now()+limit;!ok()&&performance.now()<end;)await new Promise(r=>setTimeout(r,20));last=performance.now()}
  await patience(()=>env.userData.turned,5e3) // programs differ with and without the picture of the sky
  let ended=false;folkLoading.then(()=>ended=true);await patience(()=>ended,5e3)
- let {post}=LEVELS[quality],seen=new Set(),looks=[],shades=[],pictures=new Set()
+ let {post}=LEVELS[level],seen=new Set(),looks=[],shades=[],pictures=new Set()
  let note=(list,o,m)=>{
   let id=[m.uuid,!!o.isInstancedMesh,!!o.instanceColor,o.geometry.attributes.color?.itemSize].join();if(seen.has(id))return;seen.add(id)
   list.push(m===o.material?o:Object.create(o,{material:{value:m}}))
-  for(let k in m)if(m[k]?.isTexture&&!m[k].isRenderTargetTexture)pictures.add(m[k])}
+  for(let t of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u.value)])if(t?.isTexture&&!t.isRenderTargetTexture&&!t.isDepthTexture)pictures.add(t)}
  S.traverse(o=>{if(!o.material)return
   for(let m of [o.material].flat())note(looks,o,m)
   let d=o.customDepthMaterial;if(d&&o.castShadow){d.side=[1,0,2][[o.material].flat()[0].side];note(shades,o,d)}})
- for(let [list,target] of [[looks,post?film.target:null],[shades,spare]])for(let i=0;i<list.length;i+=6){
-  let some=list.slice(i,i+6);renderer.setRenderTarget(target)
-  renderer.compile({traverse:f=>some.forEach(f),traverseVisible(){}},cam,S);renderer.setRenderTarget(null)
-  if(list===looks)CITY.loaded(74+6*i/list.length)
+ if(post)film??=makeFilm()
+ for(let [list,target,scene=S] of [[looks,post?film.target:null],[shades,spare],...post?film.passes:[]])for(let i=0;i<list.length;i+=6){
+  // as setQuality() will leave things, and back again before the next frame
+  let some=list.slice(i,i+6),{fog}=S,tone=renderer.toneMapping;S.fog=post?null:haze;renderer.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping
+  renderer.setRenderTarget(target);renderer.compile({traverse:f=>some.forEach(f),traverseVisible(){}},cam,scene);renderer.setRenderTarget(null)
+  S.fog=fog;renderer.toneMapping=tone
+  if(list===looks)bar(74+6*i/list.length)
   await breathe()}
  let n=0,all=renderer.info.programs.slice()
- for(let p of all){await patience(()=>p.isReady(),2e4);p.getUniforms();CITY.loaded(80+14*++n/all.length);await breathe()}
- n=0;for(let t of pictures){if(t.image?.width||t.image?.data)renderer.initTexture(t);CITY.loaded(94+5*++n/pictures.size);await breathe()}}
+ for(let p of all){if(!p.usedTimes)continue;await patience(()=>!p.usedTimes||p.isReady(),2e4);if(p.usedTimes)p.getUniforms();bar(80+14*++n/all.length);await breathe()}
+ n=0;for(let t of pictures){if(t.image?.width||t.image?.data){renderer.initTexture(t);await settled()}bar(94+2*++n/pictures.size)}
+ await rehearse(looks,post,playing,bar)}
+// The card does more work the first time it draws something: it settles each program and takes in the shapes. All at
+// once that held the first picture back for seconds. So everything in view from the start is drawn a few at a
+// time behind the start screen, first one thing in each material, waiting for the card in between. For a change of
+// level during play one thing in each material is enough.
+async function settled(limit=3e3){ // until the card has done all it was given
+ let gl=renderer.getContext(),done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()
+ for(let end=performance.now()+limit;performance.now()<end;){await new Promise(r=>setTimeout(r,4));if(gl.getSyncParameter(done,gl.SYNC_STATUS)===gl.SIGNALED)break}
+ gl.deleteSync(done)}
+async function rehearse(looks,post,playing,bar){
+ if(playing&&!post)return // that would show on the screen
+ const ONLY=5,eye=cam.clone(),first=new Set(looks.map(o=>Object.hasOwn(o,'material')?o:Object.getPrototypeOf(o))),near=[],lights=[]
+ eye.layers.set(ONLY)
+ if(!playing){eye.position.y+=gnd(eye.position.x,eye.position.z);eye.lookAt(pos.x,gnd(pos.x,pos.z)+1,pos.z);sunFollows(pos.x,pos.z)}
+ eye.updateMatrixWorld()
+ if(!playing){for(let [o] of sectors)o.visible=o.castShadow=true;for(let [o] of cells.meshes)o.visible=true} // as cullSectors() will, for the wide shadow map
+ let view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+ S.traverseVisible(o=>{if(o.isLight){lights.push(o);o.layers.enable(ONLY)}else if(o.isMesh&&!first.has(o)&&!playing&&(o.castShadow||!o.frustumCulled||view.intersectsObject(o)))near.push(o)})
+ let some=[...first].filter(o=>o.isMesh&&(playing||!o.frustumCulled||view.intersectsObject(o))),groups=[];for(let i=0;i<some.length;i+=6)groups.push(some.slice(i,i+6));for(let i=0;i<near.length;i+=80)groups.push(near.slice(i,i+80))
+ let n=0
+ try{for(let group of groups){
+  let culled=group.map(o=>o.frustumCulled),{fog}=S,tone=renderer.toneMapping
+  for(let o of group){o.layers.enable(ONLY);if(first.has(o))o.frustumCulled=false}
+  S.fog=post?null:haze;renderer.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping
+  if(!playing)wideSun.shadow.needsUpdate=true
+  let size=renderer.getViewport(new T.Vector4());renderer.setViewport(0,0,16,16) // only the work counts, not the picture
+  try{renderer.setRenderTarget(post?film.target:null);renderer.render(S,eye)}
+  finally{renderer.setRenderTarget(null);renderer.setViewport(size);S.fog=fog;renderer.toneMapping=tone;group.forEach((o,i)=>{o.layers.disable(ONLY);o.frustumCulled=culled[i]})}
+  await settled();bar(96+4*++n/groups.length)}}
+ finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
@@ -5448,6 +5495,7 @@ addEventListener('load',async()=>{
  CITY.start()})
 </script>
 <script src="city/mountain.js"></script>
+<script src="city/skyline.js"></script>
 <script src="city/city.js"></script>
 <script src="city/trains.js"></script>
 <script src="city/gps.js"></script>
