@@ -47,6 +47,8 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
 * **Catch a punch:** R or right click as it comes throws them over.
 
+Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
+
 Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
 
 ## Fighting

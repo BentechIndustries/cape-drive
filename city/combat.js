@@ -270,7 +270,9 @@ function step(dt){
   let k=kick;k.t+=dt
   let on=k.kind==='front'?k.t>.12&&k.t<.26&&!k.hit.size:k.t>.05,wide=k.kind==='slide'
   if(on){let h=personAhead({front:1.75,slide:1.55,fly:1.7,wall:1.95}[k.kind],wide?.5:.6,k.kind==='fly'||k.kind==='wall'?1.9:1.1,k.hit)
-   if(h){k.hit.add(h);let [lx,lz]=looking(),go=hypot(vx,vz);land(h,go>2?vx:lx,go>2?vz:lz,k.kind);hero.jolt=1.6;if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
+   if(h){k.hit.add(h);let [lx,lz]=looking(),go=hypot(vx,vz),ux=go>2?vx/go:lx,uz=go>2?vz/go:lz
+    if(wide){let s=(h.x-person.x)*-uz+(h.z-person.z)*ux<0?-1:1;[ux,uz]=[ux-uz*s*.9,uz+ux*s*.9];vx*=.72;vz*=.72} // swept aside, so that the slide goes past
+    land(h,ux,uz,k.kind);hero.jolt=1.6;if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
   if(k.t>k.T||(wide?!hero.slide:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
  if(grabbing){
   let g=grabbing;g.t+=dt

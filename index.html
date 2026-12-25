@@ -3920,7 +3920,7 @@ function pullUp(l,dx,dz){
  let rise=l.feet-hero.y,speed=Math.max(hypot(vx,vz),hero.pace),fast=speed>3.4&&rise<1.35,T_=fast?.34+rise*.1:.46+Math.max(0,rise)*.24
  let ex=person.x+dx*l.s,ez=person.z+dz*l.s,wide=.19
  hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0
- hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
+ hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],far:l.s,out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
  // both hands go to the edge itself. The edge may be slanted, so each hand finds its own piece of it.
  for(let i of [0,1]){let side=(i?1:-1)*wide,px=person.x-dz*side,pz=person.z+dx*side,cut=slice(px,pz,dx,dz,l.s+.7),best=null
   for(let c of cut)for(let k of [0,2])if(Math.abs(c[k]-l.s)<.3&&Math.abs(c[k+1]-l.top)<.16&&(!best||c[k+1]>best[1]+.01||Math.abs(c[k+1]-best[1])<=.01&&c[k]<best[0]))best=[c[k],c[k+1]]
@@ -4151,19 +4151,21 @@ const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:t
 // Arms come closer to the eye than the near plane, which would slice them open. Depth inside the first
 // 20 cm is squeezed into the range in front of the eye instead, so they stay whole.
 armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)}
+ {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)
+ // The body's own shadow is far too coarse to fall on itself. Look for shade two metres up towards the sun instead.
+  .replace('#include <shadowmap_vertex>',T.ShaderChunk.shadowmap_vertex.replace(/shadowWorldPosition = worldPosition \+/g,'shadowWorldPosition = worldPosition + vec4(towardSun*2.,0.) +'))
+  .replace('void main() {','uniform vec3 towardSun;\nvoid main() {');s.uniforms.towardSun={value:sunDir}}
 {
  let tubeOf=(rows)=>{ // rings along +z: [z, half width, half height, r, g, b]
   let p=[],c=[],ix=[],m=22;rows.forEach(([z,w,h,...k],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI;p.push(w*cos(t),h*sin(t),z);c.push(...k);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
  let skin=tone(HERO.skin),tape=tone(HERO.wrap),dim=tape.map(v=>v*.62),cloth_=tone(HERO.top)
- // forearm from elbow (z=0) to wrist (z=.255) with a wrap over the seam; upper arm in a dark sleeve
- let fore=tubeOf([[-.032,.001,.001,...cloth_],[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
- let upper=tubeOf([[-.052,.001,.001,...cloth_],[-.04,.036,.036,...cloth_],[-.02,.055,.055,...cloth_],[0,.062,.062,...cloth_],[.12,.06,.058,...cloth_],[.25,.053,.052,...cloth_],[.3,.046,.046,...cloth_],[.32,.012,.012,...cloth_],[.322,.001,.001,...cloth_]])
+ // forearm from the cuff to the wrist (z=.255), the elbow is at z=0 with a wrap over the seam. The upper arm belongs to the body
+ let fore=tubeOf([[.05,.036,.036,...cloth_],[.052,.052,.0505,...cloth_],[.056,.0545,.053,...cloth_],[.088,.0545,.052,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
  for(let i of [0,1]){
   let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
-  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),upper:new T.Mesh(upper,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
-  for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
+  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
+  for(let m of [o.hand,o.fore]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
   hands.push(o)}}
 // Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
 const PUNCH=.36,REACH=1.45
@@ -4204,20 +4206,183 @@ function climbHands(){ // hand over hand: the lower hand lets go and reaches pas
   o.pin={x:px+ix*hit[0],y:want,z:pz+iz*hit[0],dx:ix,dz:iz,kind:'wall',fx:0,fz:0,age:0}}}
 const hv=()=>new T.Vector3(),hA=hv(),hB=hv(),hC=hv(),hD=hv(),hM=new T.Matrix4(),hQ=new T.Quaternion(),hE=new T.Euler()
 function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector(y,-z.dot(y)).normalize();let x=hC.crossVectors(y,z);hM.makeBasis(x,y,z);return q.setFromRotationMatrix(hM)}
+// ---------------------------------------------------------------- body
+// Torso, sleeves, trousers and shoes come from two of the people in PEOPLE_PACK, posed by the same fifteen joints
+// (see folkBones). They hang from the eye, the feet find the ground, and the arms above are joined to them at the
+// elbow. The head, forearms and hands are left out of the picture but not out of the shadow.
+// Another move can place a foot: legs[i].aim={x,y,z,w,toe}, i 0 left and 1 right, the ball of the sole in the world,
+// w from 0 to 1 and toe a direction from heel to toe. The hips come along when it is out of reach. null lets go.
+const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0}))
+const body={parts:null,root:new T.Group(),yaw:0,going:0,turning:false,mode:'',lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
+const TOP=3,BOTTOM=0 // the pullover of one, the jeans and trainers of the other
+function buildBody(){
+ let look=(i,keep,dye,ghost)=>{
+  let rest=folk[i],from=rest.lods[0].geometry,A=k=>from.attributes[k].array,at=A('position'),by=A('boneBy'),bone=A('boneAt'),part=A('part'),n=part.length,ix=from.index.array
+  let ok=new Uint8Array(n).fill(1);if(!ghost)for(let v=0;v<n;v++){let w=new Array(15).fill(0);for(let k=0;k<4;k++)w[bone[v*4+k]]+=by[v*4+k];ok[v]=keep(w,part[v])?1:0}
+  let list=[];for(let k=0;k<ix.length;k+=3)if(ok[ix[k]]&&ok[ix[k+1]]&&ok[ix[k+2]])list.push(ix[k],ix[k+1],ix[k+2])
+  let spot=Float32Array.from(at),weigh=Float32Array.from(by),joint=Uint16Array.from(bone)
+  for(let v=0;v<n;v++)for(let [b,i,j,up] of [[4,10,11,3],[7,13,14,6],[10,4,5,9],[13,7,8,12]]){ // how far down the forearm or shin
+   let own=0,over=0;for(let k=0;k<4;k++){let w=by[v*4+k];if(bone[v*4+k]===b||bone[v*4+k]===b+1&&up<9)own+=w;if(bone[v*4+k]===up)over+=w}
+   if(own+over<.9)continue
+   let e=rest.q[i],x=rest.q[j].x-e.x,y=rest.q[j].y-e.y,z=rest.q[j].z-e.z,l=hypot(x,y,z),X=at[v*3]-e.x,Y=at[v*3+1]-e.y,Z=at[v*3+2]-e.z,far=(X*x+Y*y+Z*z)/l
+   if(up===9||up===12){if(ghost)continue;let k=ease((far+.09)/.18);joint.set([up,b,0,0],v*4);weigh.set([1-k,k,0,0],v*4)} // knees bend round, not to a point
+   else if(far>.02&&!ghost){if(far>.078){joint.set([b,0,0,0],v*4);weigh.set([1,0,0,0],v*4)}
+    let r=hypot(X-x*far/l,Y-y*far/l,Z-z*far/l),k=Math.min(1,(.058-.0095*ease((far-.02)/.03))/r);for(let [c,o,d] of [[0,X,x],[1,Y,y],[2,Z,z]])spot[v*3+c]=e.getComponent(c)+d*Math.min(far,.078)/l+(o-d*far/l)*k} // sleeves slip into the cuff and end there
+   break}
+  let g=new T.BufferGeometry(),col=new Float32Array(n*3);for(let v=0;v<n;v++)col.set(dye[part[v]]||[1,1,1],v*3)
+  g.setAttribute('position',new T.BufferAttribute(spot,3));g.setAttribute('normal',from.attributes.normal);g.setAttribute('uv',from.attributes.uv)
+  g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('skinIndex',new T.BufferAttribute(joint,4));g.setAttribute('skinWeight',new T.BufferAttribute(weigh,4));g.setIndex(list)
+  let bones=Array.from({length:15},()=>{let b=new T.Bone();b.matrixAutoUpdate=false;return b}),still=BODY_AT.map(j=>new T.Matrix4().makeTranslation(-rest.q[j].x,-rest.q[j].y,-rest.q[j].z))
+  let m=new T.MeshStandardMaterial({map:rest.lods[0].material.map,vertexColors:true,roughness:.82,side:T.DoubleSide,envMap:env,envMapIntensity:.35})
+  if(ghost){m.colorWrite=false;m.depthWrite=false}else m.onBeforeCompile=armLook.onBeforeCompile
+  // the joints are given relative to the body, which keeps them exact far from the middle of the map
+  let o=new T.SkinnedMesh(g,m);o.bindMode='detached';o.bind(new T.Skeleton(bones,still),new T.Matrix4());o.frustumCulled=false;o.userData.still=true;o.receiveShadow=!ghost;o.castShadow=!!ghost;body.root.add(o)
+  return{o,bones,rest}}
+ let c=tone(HERO.top),shoe=tone(HERO.wrap),d=[[1,1,1],c.map(v=>v*2.6),tone(0x7f8896),shoe,[1,1,1],[1,1,1],[1,1,1]]
+ // the forearm's own cuff takes over from the sleeves below the elbow
+ let top=look(TOP,(w,p)=>p===1&&w[2]<.5,d)
+ let low=look(BOTTOM,(w,p)=>(p===2||p===3||p===0)&&w[9]+w[10]+w[11]+w[12]+w[13]+w[14]+w[0]>.6&&(p!==0||w[11]+w[14]>.3),d)
+ body.parts=[top,low,look(BOTTOM,null,d,true)];S.add(body.root)}
+const BODY_AT=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
+// turns foot or knee frames: z along the first direction, y as near as can be to the second
+function faceTo(q,z,y){let c=hC.copy(z).normalize(),b=hB.copy(y);b.addScaledVector(c,-b.dot(c)).normalize();let a=hA.crossVectors(b,c);hM.makeBasis(a,b,c);return q.setFromRotationMatrix(hM)}
+const ANKLE=.093,BALL=.115 // of the sole below and ahead of the ankle
+const across=hv(),ahead=hv(),upright=hv(),bodyQ=new T.Quaternion()
+function poseBody(dt){
+ let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
+ let mode=h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
+ if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
+ let mix=(...p)=>{let o=hv();for(let i=0;i<p.length;i+=2)o.addScaledVector(p[i],p[i+1]);return o}
+ // --- which way the legs point. Standing still the feet stay put until the body has turned well away from them.
+ let turnTo=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),moving=h.grounded&&stride>.12&&go>.25,course=0,back=1
+ if(moving){course=turnTo(yaw,Math.atan2(-vx,-vz));if(Math.abs(course)>1.9){back=-1;course=turnTo(0,course+PI)}}
+ body.going+=turnTo(body.going,course)*(1-Math.exp(-dt*9))
+ let off=turnTo(body.yaw,yaw+body.going*.6);if(Math.abs(off)>.75)body.turning=true;else if(Math.abs(off)<.06)body.turning=false
+ if(fresh)body.yaw=yaw;else if(moving||mode!=='ground')body.yaw+=off*(1-Math.exp(-dt*12));else if(body.turning)body.yaw+=off*(1-Math.exp(-dt*7))
+ off=turnTo(body.yaw,yaw);if(Math.abs(off)>1.1)body.yaw=yaw-Math.sign(off)*1.1
+ let step=body.turning&&!moving?clamp(Math.abs(off)*2,0,1):0
+ // --- neck and hips. The eye is carried in front of the neck, further when looking down.
+ let down=clamp(-pit/1.3,0,1),eye=cam.position,neck=mix(eye,1,U,-.285,F,-(.09+.23*down)),long=folk[TOP].q[1].y-folk[TOP].q[0].y
+ let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
+ if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
+ if(mode==='climb')lean=.16;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.17)/long,.1,.95))
+ if(mode==='tuck'){lean=-.42;long*=.8}
+ body.lean+=(lean-body.lean)*(fresh?1:1-Math.exp(-dt*(mode==='tuck'||mode==='slide'?18:12)));lean=body.lean
+ let hips=mix(neck,1,U,-long*cos(lean),F,-long*sin(lean))
+ if(h.run&&h.wall)hips.x-=h.wall.nx*.08,hips.z-=h.wall.nz*.08
+ // --- one goal for each foot: where the ankle is and how the shoe lies
+ let L=mix(R,0),D=mix(R,0),by=body.yaw;L.set(cos(by),0,-sin(by));D.set(-sin(by),0,-cos(by));if(spin){L.copy(R);D.copy(F)}
+ let sweep=moving?hv().set(-sin(yaw+body.going),0,-cos(yaw+body.going)):D,t=gait/2*back,G=running?GAIT.run:GAIT.walk,span=running?.82:.9,thigh=folk[BOTTOM].thigh,shin=folk[BOTTOM].shin
+ let paces=legs.map(l=>{let u=t+(l.i?.25:.75),g=stride,a=curve(G.hip,u)*g*span,b=curve(G.knee,u)*g,e=curve(G.ankle,u)*g,A=a*RAD,K=(a-b)*RAD
+  return{ahead:sin(A)*thigh+sin(K)*shin,y:-cos(A)*thigh-cos(K)*shin,tip:(a-b+e)*RAD}})
+ // the ankle rides higher when the shoe stands on its heel or its toes
+ let sole=p=>ANKLE*cos(p)+(p<0?-sin(p)*.15:sin(p)*.055),low=Math.min(...paces.map(p=>p.y-sole(p.tip)))
+ let airy=clamp(-vy/6+.15,0,1),wing=gait%2<1?1:0
+ let changed=mode!==body.mode;body.mode=mode
+ let goals=legs.map((l,n)=>{
+  let s=n?1:-1,p=paces[n],at,turn=new T.Quaternion(),knee=mix(D,1,L,s*.12),other=legs[1-n]
+  if(mode!=='climb'&&mode!=='pull')l.wallY=null
+  if(mode==='ground'){
+   at=mix(base,1,D,-.03,L,s*(.115-.045*run),sweep,p.ahead*back)
+   let g=floorAt(at.x,at.z,floor+.36);if(g<floor-.36)g=floor
+   l.ground=l.ground===null||fresh?g:l.ground+(g-l.ground)*(1-Math.exp(-dt*22))
+   let lift=step*Math.max(0,sin(now*13+n*PI))*.07
+   at.y=l.ground+p.y-low+lift
+   turn.setFromAxisAngle(upVector,by+PI-s*.1).multiply(hQ.setFromAxisAngle(xAxis,-p.tip))
+  }else l.ground=null
+  if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
+   let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
+   at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy
+   // never through the ground, so the legs fold as it comes up
+   let g=Math.max(footing(at.x,at.z),floorAt(at.x,at.z,floor+.3));at.y=Math.max(at.y,g+sole(tip))
+   turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
+  }
+  if(mode==='slide'){
+   let f=n?.80:.55;at=mix(hips,1,F,f,R,s*(n?.09:.13));at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.075:.1)+.006*sin(now*37+n)
+   faceTo(turn,mix(F,n?.5:.93,U,n?.86:.3,R,s*.12),mix(U,1,F,-.8));knee=mix(U,1,R,s*(n?.1:.45),F,.2)
+  }
+  if(mode==='tuck'){at=mix(hips,1,F,.30,R,s*.09,U,-.20);faceTo(turn,mix(F,.8,U,-.6),mix(U,.8,F,.6));knee=mix(F,.75,U,.8,R,s*.2)}
+  if(mode==='wall'){
+   let w=h.wall,phase=-h.run*13/(2*PI)+n*.5,a=curve(GAIT.run.hip,phase)*RAD,b=curve(GAIT.run.knee,phase)*RAD,reach=sin(a)*thigh+sin(a-b)*shin,clear=.5*Math.max(0,sin(b-.5))
+   let tx=vx/(go||1),tz=vz/(go||1),W=hv().set(-w.nx,0,-w.nz),T_=hv().set(tx,0,tz)
+   at=mix(base,1,W,.42-ANKLE-clear*.3,T_,reach-.02);at.y=floor+.2+.1*n+.16*clear
+   faceTo(turn,mix(T_,1,U,.35-clear*.8),mix(W,-1,U,.45));knee=mix(T_,1,W,-.25,U,.2)
+  }
+  if(mode==='climb'||mode==='pull'){ // toes on the wall, one foot stepping past the other
+   let dx,dz,d,X=person.x,Z=person.z;if(mode==='climb'){dx=-h.wall.nx;dz=-h.wall.nz;d=h.wall.d}else{dx=m.dx;dz=m.dz;d=m.far;X=m.from[0];Z=m.from[2]}
+   let W=hv().set(dx,0,dz),S_=hv().set(-dz,0,dx)
+   if(l.wallY===null)l.wallY=floor+(n?.42:.16)
+   let rel=l.wallY-floor
+   if(l.rise<=0&&other.rise<.45){let to=rel<.12?.60:rel>.68?.14:null;if(to!==null){l.wallY=floor+to;l.rise=1}}
+   l.rise=Math.max(0,l.rise-dt/.2)
+   at=mix(hv().set(X,0,Z),1,W,d-.155-.10*sin(PI*l.rise),S_,s*.13);let y=l.wallAt=l.rise<1&&l.rise>0?l.wallAt+(l.wallY-l.wallAt)*(1-Math.exp(-dt*16)):l.rise?l.wallAt||l.wallY:l.wallY;at.y=y
+   faceTo(turn,mix(W,.62,U,.78,S_,s*.25),mix(W,-.78,U,.62));knee=mix(S_,s*.9,U,.75,W,.35)
+   if(mode==='pull'){ // then a knee comes over the edge and the legs follow
+    let q=ease((m.t/m.T-(n?.38:.52))/.3);if(q){let over=mix(hips,1,W,n?.26:.05,S_,s*.12,U,n?-.5:-.62);over.y=Math.max(over.y,Math.min(m.to[1],floor+.4)+ANKLE);at.lerp(over,q);turn.slerp(new T.Quaternion().setFromAxisAngle(upVector,Math.atan2(dx,dz)),q);knee.lerp(mix(W,1,U,.4,S_,s*.15),q)}}
+  }
+  if(mode==='vault'){ // both legs swing over beside the hands
+   let q=clamp(m.t/m.T,0,1),W=hv().set(m.dx,0,m.dz),S_=hv().set(-m.dz,0,m.dx),o=sin(PI*q)
+   at=mix(hips,1,W,-.30+.72*q+(n?.1:0),S_,s*.09+.26*o,U,-.72+.30*o);at.y=Math.max(at.y,floor+ANKLE)
+   faceTo(turn,mix(W,.9,U,-.5+.7*q,S_,.3*o),mix(U,1,W,.4-.6*q));knee=mix(W,1,U,.5,S_,s*.2)
+  }
+  if(mode==='swing'){at=mix(hips,1,F,(n?.16:-.1)+.2*sin(PI*clamp(m.t/m.T,0,1)),R,s*.1,U,-.76);turn.setFromAxisAngle(upVector,yaw+PI).multiply(hQ.setFromAxisAngle(xAxis,.6))}
+  // --- a change of movement starts from where the foot is and lets the difference die away
+  let rel=at.clone().sub(eye)
+  if(changed&&!fresh){l.slack.copy(l.foot).sub(rel);l.slackTurn.copy(turn).invert().premultiply(l.turn)}
+  if(fresh){l.slack.set(0,0,0);l.slackTurn.identity()}
+  l.slack.multiplyScalar(Math.exp(-dt*15));l.slackTurn.slerp(hQ.identity(),1-Math.exp(-dt*15))
+  l.foot.copy(rel).add(l.slack);l.turn.copy(turn).premultiply(l.slackTurn)
+  at.copy(l.foot).add(eye);turn.copy(l.turn)
+  if(mode==='ground')at.y=Math.max(at.y,l.ground+.05)
+  if(l.aim){
+   let w=clamp(l.aim.w??1,0,1),toe=l.aim.toe,q=turn.clone()
+   if(toe){let z=hv().set(toe.x,toe.y,toe.z).normalize(),y=mix(U,1,F,-.6);if(Math.abs(z.dot(y))>.98)y=mix(F,-1);faceTo(q,z,y)}else q.setFromAxisAngle(upVector,by+PI)
+   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);knee.lerp(mix(F,1,U,.6),w).normalize()}
+  return{at,turn,knee:knee.normalize()}})
+ // --- hips, knees. A foot out of reach pulls the hips along, hanging from the neck.
+ let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
+ let hipYaw=yaw+turnTo(yaw,body.yaw)*.6,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R)
+ for(let k=0;k<3;k++)for(let n of [0,1]){
+  let w=legs[n].aim?clamp(legs[n].aim.w??1,0,1):mode==='ground'?0:.5;if(!w)continue
+  let hip=mix(hips,1,H,(n?1:-1)*half),d=mix(goals[n].at,1,hip,-1),l=d.length();if(l<=most)continue
+  hips.addScaledVector(d,(l-most)/l*w);let v=mix(hips,1,neck,-1);hips.copy(neck).addScaledVector(v.normalize(),long)}
+ let q=body.q;q[0].copy(hips);q[1].copy(neck);q[2].copy(neck).addScaledVector(U,.25).addScaledVector(F,.03)
+ let trunk=mix(neck,1,hips,-1).normalize(),swing=moving?-sin(gait*PI)*(running?.16:.08)*stride:0,C=mix(R,cos(swing),F,-sin(swing)),wide=folk[TOP].q[12].x
+ legs.forEach((l,n)=>{
+  let s=n?1:-1,g=goals[n],j=n?3:6,hip=q[j].copy(hips).addScaledVector(H,s*half),to=mix(g.at,1,hip,-1),d=to.length()
+  if(d>most){g.at.copy(hip).addScaledVector(to,most/d);d=most}else if(d<.16){d=.16}
+  to.normalize();let along=(thigh*thigh-shin*shin+d*d)/(2*d),out=Math.sqrt(Math.max(0,thigh*thigh-along*along)),pole=g.knee.addScaledVector(to,-g.knee.dot(to)).normalize()
+  q[j+1].copy(hip).addScaledVector(to,along).addScaledVector(pole,out);q[j+2].copy(g.at);l.lies=g.turn
+  // the arm finds its shoulder here
+  q[n?9:12].copy(neck).addScaledVector(C,s*wide).addScaledVector(trunk,-.03+.003*sin(now*1.6))})}
+// Arms are solved after the torso, so the skin is set last.
+function wearBody(){
+ let q=body.q,o=body.root.position.copy(cam.position),e=hM,v=hv();body.root.updateMatrixWorld(true)
+ for(let {bones,rest} of body.parts){
+  folkTorso(q,fRot);for(let i=0;i<3;i++)fRot[i].multiply(rest.inv[i])
+  FOLK_LIMBS.forEach(([b,i,j,p],n)=>{fDir.subVectors(q[j],q[i]).normalize().applyQuaternion(fInv.copy(fRot[p]).invert());fRot[b].setFromUnitVectors(rest.dir[n],fDir).premultiply(fRot[p])})
+  fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);fRot[11].copy(legs[1].lies);fRot[14].copy(legs[0].lies)
+  bones.forEach((b,i)=>{b.matrixWorld.makeRotationFromQuaternion(fRot[i]).setPosition(v.copy(q[BODY_AT[i]]).sub(o))})}}
 function drawHands(dt){
- let show=walk&&!intro,h=hero
- for(let o of hands)for(let m of [o.hand,o.fore,o.upper])m.scale.setScalar(show?1:1e-3)
+ if(!folk.ready)return
+ if(!body.parts)buildBody()
+ let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
+ for(let o of hands)for(let m of [o.hand,o.fore])m.scale.setScalar(show?1:1e-3)
+ body.root.scale.setScalar(show?1:1e-3)
  // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
  // by the graphics card at the moment of getting out
- if(!show){for(let o of hands){o.fresh=true;for(let m of [o.hand,o.fore,o.upper])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position)}return}
+ if(!show){body.fresh=true;for(let o of hands)o.fresh=true;for(let m of [body.root,...hands.flatMap(o=>[o.hand,o.fore])])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position);return}
  if(h.mode==='climb')climbHands()
+ poseBody(dt)
  gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
  let falling=airy*clamp(-vy/9,0,1)
  for(let o of hands){
   let side=o.i?1:-1,swing=Math.sin(gait*PI+(o.i?0:PI)),mark=o.pin
   // loose pose, seen from the eye: x right, y up, z back
-  let run=running?1:0,x=side*(.25-.05*run*Math.max(0,swing)),y=-.56+.23*run*pace+run*pace*.11*swing,z=-.30-.13*run*pace*swing-.08*run
-  let F=hD.set(-side*.25,-.35+.75*run,-1),N=new T.Vector3(-side*1,-.25,0),curl=run?[1.05,1.25,.75]:[.35,.4,.25]
+  let run=body.run,x=side*(.27-.02*run-.05*run*Math.max(0,swing)),y=-.68+.12*run+.23*run*pace+run*pace*.11*swing+.03*(1-run)*stride*Math.max(0,swing),z=-.16-.22*run*(1-.4*clamp(-cam.rotation.x-h.spin,0,1))-.13*run*pace*swing-.15*(1-run)*stride*swing
+  let F=hD.set(-side*(.12+.13*run),-1+1.4*run,-.55-.15*stride*swing*(1-run)-.45*run),N=new T.Vector3(-side*1,-.25*run,.15*(1-run)),curl=[.35+.7*run,.4+.85*run,.25+.5*run]
   let lift=Math.max(airy,gesture.kind==='jump'?g:0)
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
@@ -4225,18 +4390,21 @@ function drawHands(dt){
   if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
    else{x+=(-.33-x)*q;y+=(-.27+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
   if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
-  if(CITY.combat)[x,y,z,curl]=CITY.combat.arm(o.i,[x,y,z,curl],F,N) // city/combat.js: fists up, a grab, a dodge
+  // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
+  let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
+  if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a grab, a dodge
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
-  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
+  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
   if(o.blow<PUNCH+.25){
    o.blow+=dt;let t=o.blow/PUNCH,out=t<.32?ease(t/.32):1-ease((t-.42)/.75),grip=t<1?ease(t*9):1-ease((t-1)*3)
    if(!o.struck&&t>=.28){o.struck=true;blowLands(o)}
-   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4))
+   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4));bind=Math.max(bind,raise)
    x+=(side*(.20-.13*far)-x)*raise;y+=(-.25+.12*far-y)*raise;z+=(-.30-.31*far-z)*raise
    F.lerp(new T.Vector3(-side*.10,.10,-1),raise);N.lerp(new T.Vector3(-side*(1-.75*far),-.25-.75*far,0),raise);curl=curl.map((c,k)=>c+([1.42,1.6,.95][k]-c)*grip)}
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
-  o.free.applyQuaternion(cam.quaternion).add(cam.position);o.freeTurn.premultiply(cam.quaternion)
+  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
+  o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
   let k=1-Math.exp(-dt*(mark?.age===0?30:22))
   if(mark){
    let bend=0,{dx,dz}=mark,ledge=mark.kind==='ledge',at=hv(),turn=new T.Quaternion()
@@ -4251,27 +4419,29 @@ function drawHands(dt){
   // on its way to a wall the hand stays on this side of it
   if(mark?.kind==='wall'){let deep=(o.at.x-mark.x)*mark.dx+(o.at.z-mark.z)*mark.dz+.03;if(deep>0){o.at.x-=mark.dx*deep;o.at.z-=mark.dz*deep}}
   o.turn.copy(o.freeTurn).slerp(o.pinTurn,o.w);o.fresh=false
-  // shoulder, elbow, wrist. The shoulder comes along when the reach is long.
+  // elbow and wrist from the body's shoulder, which comes along when the reach is long
   hE.set(clamp(cam.rotation.x+h.spin,-1.1,.7)*.75-h.spin,yaw,0,'YXZ');hQ.setFromEuler(hE)
-  let sh=hv().set(side*.185,-.235,.07).applyQuaternion(hQ).add(cam.position),to=hv().copy(o.at).sub(sh),d=to.length(),A=.29,E=.262
+  let sh=body.q[o.i?9:12],to=hv().copy(o.at).sub(sh),d=to.length(),A=folk[TOP].upper,E=.262,most=A+E+.28
+  if(d>most){o.at.copy(sh).addScaledVector(to,most/d);to.copy(o.at).sub(sh);d=most} // too far to hold on
   if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
   to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
   let out=hv().set(side*.75,-1,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
   let elbow=hv().copy(sh).addScaledVector(to,along).addScaledVector(out,off)
   let put=(m,from,till,back)=>{let z=hB.copy(till).sub(from).normalize(),x=hC.crossVectors(back,z).normalize(),y=hA.crossVectors(z,x);hM.makeBasis(x,y,z);m.quaternion.setFromRotationMatrix(hM);m.position.copy(from)}
   let back=hv().set(0,1,0).applyQuaternion(o.turn)
-  put(o.fore,elbow,o.at,back);put(o.upper,sh,elbow,back)
+  body.q[o.i?10:13].copy(elbow);body.q[o.i?11:14].copy(o.at);put(o.fore,elbow,o.at,back)
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,-side*c*.35,0);o.bones[14].rotation.set(c*.1,-side*c*.5,0);o.bones[15].rotation.set(0,-side*c*.6,0)}}
+  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,-side*c*.35,0);o.bones[14].rotation.set(c*.1,-side*c*.5,0);o.bones[15].rotation.set(0,-side*c*.6,0)}
+ wearBody()}
 function footCamera(x,z){
  let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
  let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf,arms:hands,personAhead}})()
+return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf,arms:hands,personAhead}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  if(ride.y-gnd(pos.x,pos.z)>2.2)return // on a flyover, over their heads
