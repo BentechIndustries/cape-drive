@@ -3,17 +3,22 @@
 
   python3 tools/homes.py            writes city/homes-data.js for the streets listed in STREETS
 
-The only things taken from the map are what the game already has: the line of the street and the outlines of the
-buildings (city/south.js and city/south/). Everything else is invented by rule from what such streets have in common:
-a wall, hedge or fence that closes every plot, a gate where the drive is, a small gate in line with the front door, a
-garage on the street where there is a small building for it, roofs with wings, and big trees and poles on the verge.
+What is known is used as it is, and only the holes are filled in:
+  known    the line of the street, the outlines of the buildings and swimming pools on the map (city/south.js, city/south/)
+           the trees along the street, their places, heights and widths, from the canopy map (in the same tables)
+           how high each building is, from Google Open Buildings 2.5D Temporal 2023, CC BY 4.0 (fetched once, see measure):
+           one or two storeys, how steep the roof is, and which outlines are hardly there at all
+  a hole   what no open source shows here. It is invented by rule from what such streets have in common: a wall, hedge
+           or fence that closes every plot, a gate where the drive is, a small gate in line with the front door, a garage
+           on the street where there is a small building for it, the shape and colour of roofs, and poles on the verge.
+Places of note are never made up: this is for ordinary streets of homes only.
 No two homes that can be seen together get the same roof, wall or boundary. The street looks like its suburb, but a
 house here says nothing about the real one: no colours, gates or fences are copied, and nobody is given an electric fence.
 
-city/homes.js draws the table. Needs shapely.
+city/homes.js draws the table. Needs shapely, numpy and rasterio.
 """
 import collections, glob, json, math, os, random, sys
-from shapely import affinity
+from shapely import affinity, transform
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
@@ -22,6 +27,7 @@ CITY = os.path.join(HERE, '..', 'city')
 STREETS = [('south', 'Barmbeck Avenue', 'leafy', 3)]  # part of the map, street, manner, seed
 
 KERB, SMALL, HOME = 3.5, 80, 85
+CACHE = os.environ.get('HOMES_CACHE', '/tmp/homes')
 
 # ---------------------------------------------------------------- the manner of a suburb
 LEAFY = {
@@ -46,11 +52,47 @@ GATECOL = {13: [0xd8d6cf, 0x4b5258, 0xeceae4], 21: [0x6b5a48, 0x41474d, 0x5b3a2c
 def load(area):
     s = open(f'{CITY}/{area}.js').read()
     roads = json.JSONDecoder().raw_decode(s[s.index('{'):])[0]['R']
-    rows = []
+    rows, trees, pools = [], [], []
     for f in sorted(glob.glob(f'{CITY}/{area}/*.js')):
         t = open(f).read()
-        rows += json.loads(t[t.index('{'):t.rindex('}') + 1]).get('B', [])
-    return [(n, w, LineString(p)) for n, w, p, *_ in roads], rows
+        d = json.loads(t[t.index('{'):t.rindex('}') + 1])
+        rows += d.get('B', [])
+        trees += [r for r in d.get('trees', []) if len(r) > 4]
+        v, k = d['ground'][9]  # pools and hard courts
+        pools += [Polygon([(v[2 * q] / 10, v[2 * q + 1] / 10) for q in k[i:i + 3]]) for i in range(0, len(k), 3)]
+    return [(n, w, LineString(p)) for n, w, p, *_ in roads], rows, trees, pools
+
+
+def measure(name, polys):
+    """For each outline (in game metres) the height above ground that a quarter, half, three quarters and 95% of it stay
+    under, and how surely there is a building. The raster reads up to 3 m high, see storeys in tools/green_point.py."""
+    path = f'{CACHE}/{name}.json'
+    if os.path.exists(path):
+        return {int(k): v for k, v in json.load(open(path)).items()}
+    import numpy as np, rasterio, urllib.request
+    from rasterio.features import geometry_mask
+    from rasterio.merge import merge
+    from rasterio.warp import transform as warp
+    os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')
+    if os.environ.get('SSL_CERT_FILE'):
+        os.environ.setdefault('CURL_CA_BUNDLE', os.environ['SSL_CERT_FILE'])
+    def utm(c):
+        return np.c_[warp('EPSG:4326', 'EPSG:32734', 18.385 + c[:, 0] / 92400, -33.916 - c[:, 1] / 110920)]
+    shapes = {i: transform(p, utm) for i, p in polys.items()}
+    l, u, r, d = unary_union(list(shapes.values())).buffer(5).bounds
+    api = 'https://storage.googleapis.com/storage/v1/b/open-buildings-temporal-data/o?prefix=v1/geotiffs/1dcc4_2023_06_30/&maxResults=1000&fields=items(name)'
+    tiles = [rasterio.open('/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/' + i['name']) for i in json.load(urllib.request.urlopen(api))['items']]
+    tiles = [s for s in tiles if s.crs.to_epsg() == 32734 and s.bounds.left < r and s.bounds.right > l and s.bounds.bottom < d and s.bounds.top > u]
+    a, t = merge(tiles, bounds=(l, u, r, d), indexes=[2, 3])
+    out = {}
+    for i, p in shapes.items():
+        core = p.buffer(-.7)
+        m = geometry_mask([p if core.is_empty else core], a.shape[1:], t, invert=True)
+        if m.any():
+            out[i] = [round(float(v), 1) for v in np.percentile(a[0][m], [25, 50, 75, 95])] + [round(float(np.median(a[1][m])), 2)]
+    os.makedirs(CACHE, exist_ok=True)
+    json.dump(out, open(path, 'w'))
+    return out
 
 
 class Frame:
@@ -132,7 +174,7 @@ def wings(poly, most=4):
 class Street:
     def __init__(self, area, name, manner, seed):
         self.name, self.m, self.rnd, self.area = name, MANNERS[manner], random.Random(seed), area
-        self.roads, self.rows = load(area)
+        self.roads, self.rows, self.trees, self.pools = load(area)
         self.used = []  # what was given to whom: (x, z, kind, value)
         self.blocks, self.gone, self.poles, self.wires = [], [], [], []
         self.taken = set()
@@ -154,6 +196,14 @@ class Street:
         line = next(l for n, _, l in self.roads if n == self.name)
         polys = [Polygon(r[2]).buffer(0) for r in self.rows]
         near = [i for i, p in enumerate(polys) if p.geom_type == 'Polygon' and not self.rows[i][3] and p.distance(line) < 60]
+        self.tall = measure(self.name, {i: polys[i] for i in near})
+        # outlines that the heights show nothing on: a shade net or a mistake, not a building
+        ghosts = [i for i in near if polys[i].area < SMALL and i in self.tall and self.tall[i][2] < 1.6]
+        for i in ghosts:
+            self.leave(i)
+        near = [i for i in near if i not in ghosts]
+        self.trees = [t for t in self.trees if line.distance(Point(t[0], t[1])) < 60]
+        self.pools = [p for p in self.pools if line.distance(p) < 60]
         others = [(w, l) for n, w, l in self.roads if n != self.name and l.distance(line) < 80]
         # a street that bends is one straight block after another
         pts = list(line.simplify(1.2).coords)
@@ -172,6 +222,21 @@ class Street:
             self.blocks.append(block)
         self.put_poles(line)
         return {'name': self.name, 'area': self.area, 'length': round(line.length), 'blocks': self.blocks, 'gone': self.gone, 'poles': self.poles, 'wires': self.wires}
+
+    def leave(self, i):
+        """The outline gives way to what this file draws."""
+        c = Polygon(self.rows[i][2]).centroid
+        self.taken.add(i)
+        self.gone.append([round(c.x, 1), round(c.y, 1)])
+
+    def verge(self, f, low, high):
+        """The trees along the street that the canopy map shows: [d, height, width]. Peaks of one crown count once."""
+        out = []
+        for x, z, _, h, w, *_ in sorted(self.trees, key=lambda t: -t[3]):
+            d, q = f.to(x, z)
+            if low < d < high and KERB < q < self.m['front'] + 1 and all(abs(d - e[0]) > max(3.4, .42 * (w + e[2])) for e in out):
+                out.append([d, h, w])
+        return out
 
     # ------------------------------------------------------------ one side of one block
     def side_of_block(self, block, f, L, shapes, mine, others):
@@ -223,7 +288,9 @@ class Street:
             else:
                 cuts.append((max(shapes[i].bounds[2] for i in g) + min(shapes[i].bounds[0] for i in h)) / 2)
         plots = [[u, v] for u, v in zip([low, *cuts], [*cuts, high])]
-        solids, backs, fronts, kinds = [], [], [], []
+        solids, backs, fronts = [], [], []
+        verge = self.verge(f, low + .8, high - .8)
+        self.stems = [t[0] for t in verge]
         for n, (g, (d0, d1)) in enumerate(zip(groups, plots)):
             corner = (n == 0, n == len(groups) - 1)
             extra = [i for i in mine if i not in g and i not in row and d0 < shapes[i].centroid.x < d1 and shapes[i].area < SMALL and shapes[i].bounds[1] < max(shapes[j].bounds[3] for j in g) + 5]
@@ -233,14 +300,11 @@ class Street:
             if behind and min(behind) < back + 1:
                 back = max(deep + .8, (deep + min(behind)) / 2)
             backs.append(round(min(back, 48), 2))
-            kinds.append(None)
-            made = self.plot(block, f, [shapes[i] for i in g], [shapes[i] for i in extra], d0, d1, backs[-1], ends, corner)
+            made = self.plot(block, f, g, extra, shapes, d0, d1, backs[-1], ends, corner)
             solids += made['solid']
             fronts.append(made)
             for i in g + extra:
-                self.taken.add(i)
-                c = Polygon(self.rows[i][2]).centroid
-                self.gone.append([round(c.x, 1), round(c.y, 1)])
+                self.leave(i)
         rest = [p for i, p in shapes.items() if i not in self.taken]
         # nothing is planted inside a house, on the drive of a neighbour or in a pool
         beds = []
@@ -298,17 +362,15 @@ class Street:
                 run([(d1, F), (d1, max(backs[n], backs[n + 1]))], sides)
             run([(left, backs[n]), (right, backs[n])], sides)
         block['zones'].append(f.rect(low - 3, high + 3, KERB + .3, max(backs) + 1.5))
-        # the trees that make the street, between the drives
+        # the trees along the street stand where the canopy map has them, or at the edge of a drive that has to pass there
         shut = [(a, b) for m in fronts for a, b in m['gaps']]
-        d = low + r.uniform(3, 7)
-        while d < high - 2:
-            if all(d < a - 1.3 or d > b + 1.3 for a, b in shut) and r.random() < .86:
-                kind = 'plane' if r.random() < .84 else r.choice(['dark', 'young'])
-                h = {'plane': r.uniform(12, 17), 'dark': r.uniform(7, 10), 'young': r.uniform(5, 7)}[kind]
-                block['trees'].append([round(d, 1), round(4.75 * f.side, 2), kind, round(h, 1), round(h * r.uniform(.72, .9), 1), round(-f.side * r.uniform(-.2, 1.5), 1)])
-                d += r.uniform(11, 16)
-            else:
-                d += 1.5
+        for d, h, w in verge:
+            for a, b in shut:
+                if a - .8 < d < b + .8:
+                    d = a - .8 if d < (a + b) / 2 else b + .8
+            if all(d <= a - .79 or d >= b + .79 for a, b in shut) and low < d < high and not any(s.distance(Point(d, 4.75)) < .8 for s in solids + rest):
+                kind = 'plane' if h > 11 else 'broad' if h > 7.5 else 'young'
+                block['trees'].append([round(d, 1), round(4.75 * f.side, 2), kind, round(h, 1), round(min(max(w, h * .55), h * 1.05), 1), round(-f.side * r.uniform(-.2, .5) * h / 10, 1)])
 
     # ------------------------------------------------------------ boundaries
     def boundary(self, kind, at, side=False):
@@ -332,10 +394,10 @@ class Street:
         }[kind]
 
     # ------------------------------------------------------------ one plot
-    def plot(self, block, f, main, extra, d0, d1, back, ends, corner):
+    def plot(self, block, f, main, extra, shapes, d0, d1, back, ends, corner):
         r, F, m = self.rnd, self.m['front'], self.m
         at = f.out((d0 + d1) / 2, F + 8)
-        house, solid, door = self.house(f, main, d0, d1, back)
+        house, solid, door = self.house(f, main, shapes, d0, d1, back)
         block['houses'].append(house)
         body = unary_union(solid)
         gates, gaps = [], []  # openings in the front: [from, to, depth, style or None for a garage]
@@ -349,9 +411,11 @@ class Street:
             solidfront[1] = d1 - 3.4
         # the small buildings of the plot: a garage if it is near the street, or else a cottage or a store
         garage = None
-        for p in sorted(extra, key=lambda p: p.bounds[1]):
+        for i in sorted(extra, key=lambda i: shapes[i].bounds[1]):
+            tall, p = self.tall.get(i), shapes[i]
             a, c, b, e = p.minimum_rotated_rectangle.bounds if tilt(p) == 0 else p.buffer(-.2).bounds
-            if not garage and 14 < p.area < SMALL and c < F + 8 and b - a > 2.9 and a > solidfront[0] and b < solidfront[1] and not (box(a, 3, b, c - .2).intersects(body)):
+            shed = tall and tall[4] < .3 and tall[2] <= 3  # low and hard to see: a roof on posts
+            if not garage and not shed and 14 < p.area < SMALL and c < F + 8 and b - a > 2.9 and a > solidfront[0] and b < solidfront[1] and not (box(a, 3, b, c - .2).intersects(body)):
                 if c < F + 1.1:
                     c = max(KERB + 1.5, min(c, F))
                 garage = self.garage(block, f, a, b, c, max(e, c + 4.8), paint, roof)
@@ -370,8 +434,11 @@ class Street:
                         wing['rim'] = r.choice([0, .3])
                     if p.area < 24:
                         wing['win'] = 0
+                    if shed:
+                        wing = {'r': wing['r'], 'h': 2.4, 'post': 1, 'col': 0x9aa7ab, 'wall': paint}
                     h['wings'].append(wing)
-                    solid.append(affinity.rotate(box(q[0], q[2], q[1], q[3]), t, origin=p.centroid, use_radians=True))
+                    if not shed:
+                        solid.append(affinity.rotate(box(q[0], q[2], q[1], q[3]), t, origin=p.centroid, use_radians=True))
                 h.update(turn)
                 block['houses'].append(h)
         front = min(s.bounds[1] for s in solid if s is not None) if solid else F + 5
@@ -398,12 +465,13 @@ class Street:
             if setback > 5.2 and solidfront[1] - solidfront[0] > 11:
                 ways += ['yard']
             way = r.choice(ways) if ways else None
+            stems = lambda a, w: sum(a - .8 < d < a + w + .8 for d in self.stems)
             atleft = left > right if way == 'beside' else (door[0] - solidfront[0] > solidfront[1] - door[0])
             if way == 'beside':
                 w = min(max(left, right) - .4, r.uniform(3, 3.6))
                 a = solidfront[0] + .1 if atleft else solidfront[1] - .1 - w
-                if max(left, right) - w > 2:
-                    a += (1 if atleft else -1) * .7
+                room_ = max(left, right) - .4 - w  # the drive moves over for a tree, not the tree for the drive
+                a = min((a + (1 if atleft else -1) * room_ * k / 8 for k in range(9)), key=lambda x: (stems(x, w), abs(x - a - (.7 if atleft else -.7) * (room_ > 1.6))))
                 deep = min(back - 1, hb[1] + r.uniform(5, 9))
                 lane = box(a, F, a + w, deep)
                 for s in solid[1:]:
@@ -416,7 +484,9 @@ class Street:
                         block['houses'].append({'O': block['O'], 'U': block['U'], 'wings': [{'r': f.rect(a - .1, a + w + .1, deep - 5, deep), 'h': 2.5, 'post': 1, 'col': r.choice([0xe9e7e0, 0x8b8b85]), **({'slats': 1} if r.random() < .5 else {})}]})
             elif way == 'new':
                 w = r.choice([3.4, 5.8, 6.2])
-                a = solidfront[0] + r.uniform(.2, 1.2) if atleft else solidfront[1] - r.uniform(.2, 1.2) - w
+                places = [solidfront[0] + r.uniform(.2, 1.2), solidfront[1] - r.uniform(.2, 1.2) - w]
+                a = min(places, key=lambda x: (stems(x, w), x != places[0 if atleft else 1]))
+                atleft = a == places[0]
                 c = F + r.choice([0, 0, r.uniform(.3, .9)])
                 garage = self.garage(block, f, a, a + w, F, F + r.uniform(5.6, 6.2), paint, roof)
                 solid.append(box(a, F, a + w, F + 5.7))
@@ -424,14 +494,16 @@ class Street:
                 block['paved'].append(f.rect(a, a + w, KERB + .1, F) + [drive])
             elif way == 'yard':
                 w = r.uniform(3.4, 4.4)
-                a = solidfront[0] + .6 if atleft else solidfront[1] - .6 - w
+                places = [solidfront[0] + .6, solidfront[1] - .6 - w]
+                a = min(places, key=lambda x: (stems(x, w), x != places[0 if atleft else 1]))
+                atleft = a == places[0]
                 gates.append([a, a + w, 'drive'])
                 block['paved'].append(f.rect(a, a + w, KERB + .1, F) + [drive])
                 block['paved'].append(f.rect(a, a + w + 2.4 if atleft else a + w, F, hb[1] - 1.1) + [drive] if atleft else f.rect(a - 2.4, a + w, F, hb[1] - 1.1) + [drive])
         # the way to the front door
         path = r.choice([0xc9c2b4, 0xa98f72, 0xb9b2a5, 0xa7a39a, 0x8d6f60])
         want, g = door[0], None
-        clear = lambda d: solidfront[0] + .6 < d < solidfront[1] - .6 and all(d + .95 < a or d - .95 > b for a, b, *_ in gates) and not any(s.intersects(box(d - .6, F, d + .6, door[1] - 1.4)) for s in solid)
+        clear = lambda d: solidfront[0] + .6 < d < solidfront[1] - .6 and all(d + .95 < a or d - .95 > b for a, b, *_ in gates) and all(abs(d - e) > 1.1 for e in self.stems) and not any(s.intersects(box(d - .6, F, d + .6, door[1] - 1.4)) for s in solid)
         for k in range(0, 80):
             for e in (1, -1):
                 if g is None and clear(want + e * k * .25):
@@ -506,7 +578,8 @@ class Street:
         if r.random() < .5:  # along the front of the house
             block['beds'].append(f.rect(hb[0], hb[2], hb[1] - .9, hb[1] - .25) + [round(r.uniform(.5, .8), 2), r.choice([0, 2, 3])])
         # a pool where there is room for one
-        if r.random() < .42:
+        known = [q for q in self.pools if d0 < f.to(*q.centroid.coords[0])[0] < d1 and F < f.to(*q.centroid.coords[0])[1] < back]
+        if not known and r.random() < .42:
             for _ in range(30):
                 w, l = r.uniform(2.8, 4), r.uniform(5.5, 8)
                 if r.random() < .5:
@@ -539,8 +612,12 @@ class Street:
         return a, b, c
 
     # ------------------------------------------------------------ one house
-    def house(self, f, main, d0, d1, back):
+    def house(self, f, ids, shapes, d0, d1, back):
         r, m, F = self.rnd, self.m, self.m['front']
+        main = [shapes[i] for i in ids]
+        tall = self.tall.get(max(ids, key=lambda i: shapes[i].area))
+        # the raster reads the ridge of a house of one storey at 5 to 7 m and of two storeys at 8 or more
+        double = tall[2] >= 7.5 if tall else r.random() < .25
         whole = unary_union([p.buffer(.25, join_style=2) for p in main]).buffer(-.25, join_style=2)
         if whole.geom_type != 'Polygon':
             whole = max(whole.geoms, key=lambda p: p.area)
@@ -549,7 +626,7 @@ class Street:
         g, turn = self.frame_of(f, whole, t)
         flat = affinity.translate(affinity.rotate(whole, -t, origin=c, use_radians=True), -c.x, -c.y)
         rects = [list(q) for q in wings(flat)]
-        kind = self.pick('home', m['homes'], at, 45)
+        kind = self.pick('home', [k for k in m['homes'] if k == 'flat' or (k == 'double') == double], at, 45)
         big = max(range(len(rects)), key=lambda i: (rects[i][1] - rects[i][0]) * (rects[i][3] - rects[i][2]))
         rects.insert(0, rects.pop(big))
         roof = self.pick('roof', m['roofs'][kind], at, 75)
@@ -557,9 +634,12 @@ class Street:
         brick = kind in ('hip', 'gable') and r.random() < .1
         if brick:
             paint = 0xb39a86
-        two = kind == 'double' or kind == 'flat' and r.random() < .55
+        two = double
         h = round(r.uniform(5.3, 6.1), 2) if two else round(r.uniform(3, 3.7) if kind != 'iron' else r.uniform(3.4, 3.9), 2)
         pitch = {'hip': r.uniform(.5, .72), 'gable': r.uniform(.62, .95), 'iron': r.uniform(.4, .62), 'double': r.uniform(.42, .62), 'flat': 0}[kind]
+        if tall and pitch:  # as steep as the measured height asks for
+            across = min(rects[0][1] - rects[0][0], rects[0][3] - rects[0][2])
+            pitch = max(.35, min(.9, (tall[3] - .4 - h) / (across / 2)))
         dark = 1 if kind == 'flat' or r.random() < .35 else 0
         bay = [round(r.uniform(2.7, 3.7), 1), round(r.uniform(.34, .56), 2), round(r.uniform(.75, 1), 2), round(r.uniform(2.15, 2.35), 2)]
         glass = [round(r.uniform(3.6, 4.6), 1), .8, .15, 2.5]

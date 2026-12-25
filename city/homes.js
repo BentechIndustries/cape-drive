@@ -4,7 +4,7 @@
 // Each street comes in straight blocks with places [d, o] of their own; a house may stand at an angle and has its own too.
 {
 const GREENS=[[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],[0xa2c468,0x8cb05a],[0xc8de80,0xb0cc70,0xfffdf0],[0x9cc070,0x88ac60,0xc87fa0]]
-const TREES={plane:{bark:0xada088,low:.42},dark:{leaf:[0x9cc070,0x88ac60],round:.95,low:.24,bark:0x7a6a5a},young:{low:.32}}
+const TREES={plane:{bark:0xada088,low:.42},dark:{leaf:[0x9cc070,0x88ac60],round:.95,low:.24,bark:0x7a6a5a},broad:{low:.36,bark:0x9a8c78},young:{low:.3,limbs:4}}
 CITY.plotted??={}
 const middle=p=>{let A=0,x=0,z=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length],k=a*d-c*b;A+=k;x+=(a+c)*k;z+=(b+d)*k}return [x/3/A,z/3/A]} // the centre of a ring, as shapely gives it
 for(let street of CITY.homes){
