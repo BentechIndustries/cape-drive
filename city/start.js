@@ -110,8 +110,8 @@ CITY.stopped=(()=>{try{return CITY.touch&&localStorage.getItem('cape-drive-stopp
 CITY.small=CITY.touch&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||(()=>{
  try{if(CITY.stopped)localStorage.setItem('cape-drive-light','1');return !!localStorage.getItem('cape-drive-light')}catch{return false}})())
 // An iPhone with 4 GB of memory or less, where the page has about half as much as on a newer one. The browser does not
-// say how much there is, but these phones have screens that later ones do not. A newer one counts as well after a try
-// that was cut short.
+// say how much there is, so they are known by the width of their screen, which a few with more memory have too. Any other
+// one counts as well after a try that was cut short.
 CITY.tight=CITY.small&&(!!CITY.stopped||/iPhone/.test(navigator.userAgent)&&[320,375,390,414].includes(Math.min(screen.width,screen.height)))
 // for a texture whose canvas nobody looks at again: the canvas is let go once the graphics card has the picture
 CITY.drawnOnce=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1};return t}
@@ -214,7 +214,7 @@ CITY.part=(files,...box)=>{
  if(CITY.stopped)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+CITY.stopped}%</small>`)
  // Words and a button in place of the bar. Nothing more is loaded.
  const giveUp=(title,text)=>{
-  window.stop();waiting.classList.remove('art');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
+  window.stop();waiting.classList.remove('art');waiting.classList.add('failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
   load9.insertAdjacentHTML('afterend','<div id="fail9" role="alert"><p></p><button>Try again</button></div>')
   fail9.firstChild.textContent=text;fail9.lastChild.onclick=()=>location.reload()
   for(let k of held)removeEventListener(k,hold,true)}
