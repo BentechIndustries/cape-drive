@@ -27,15 +27,17 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off.
+* **Slide:** press Shift while in the air and hold it. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured.
 
 Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. Set the starting hour, freeze time or choose a 3, 12 or 30 minute day. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic uses two left-side routes on Beach Road. Cars queue at three timed intersections and recycle at route ends. Side streets have no automated traffic.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, yield to approaching vehicles and recycle at route ends. Smaller roads have fewer parked cars.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
@@ -54,6 +56,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Sports courts use recorded positions and sizes. Their colours and markings follow aerial photos.
 * 79 of the first 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
+* The play areas at Milton Road, Rocklands and the Pavilion's Rotary park, the Perceiving Freedom glasses and the Mouille Point adventure playground stand where Google's 2026 satellite pictures show them. Their equipment follows Street View from March 2026 (Milton Road, Rocklands and the glasses) and September 2026 (part of Mouille Point). The Rotary park and the Mouille Point fort only had older ground pictures, from 2009 and 2015, checked against the satellite pictures. No photos are copied into the game.
 * Lion's Head stands at its [published position and height](https://en.wikipedia.org/wiki/Lion%27s_Head_(Cape_Town)), 669 m. Its flanks follow the [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/) and its slopes take their colour from [Sentinel-2 satellite pictures](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 * The accelerated sky follows an approximate east-to-west arc with sunset over the Atlantic at 18:00 game time.
 
@@ -65,7 +68,9 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
 * Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
-* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People and Beach Road traffic thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
+* The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
+* Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
+* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
@@ -100,10 +105,20 @@ The `TREES` table holds about 12,900 trees and is made by `tools/trees.py`. It c
 
 To rebuild the table, run `python tools/trees.py` with the same packages as Green Point.
 
+## Car parks
+
+98 car parks in Sea Point, Mouille Point and Green Point come from the `PARKING` table in `index.html`, made by `tools/parking.py`.
+
+* **From records:** 78 outlines are from Overture Maps release 2026-12-16.0 (OpenStreetMap, ODbL), and 13 more are single bays recorded there without a car park around them. Where the map records single bays, those are used.
+* **Read off aerial photos:** seven car parks the map does not have, including the one on Beach Road in Mouille Point, and the rows at the athletics stadium and the Mouille Point hotel. These were traced by eye from Esri World Imagery and are listed under `TRACED` in the tool.
+* **Worked out:** all other bays are laid out by rule inside the outline. Where a capacity is recorded, most come close to it, but some do not.
+* **Left out:** multi-storey and underground parking, car parks the game has buildings on, and the wooded end of the Green Point common.
+* Parked cars are placed by rule. The big car parks near the stadium are mostly empty.
+
 ## Credits
 
 [Three.js](https://threejs.org/) renders the scene. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
 
-One-way street directions, used to face parked cars with the traffic, come from OpenStreetMap through `tools/one_way.py`.
+One-way street directions, used for moving traffic and parked cars, come from OpenStreetMap through `tools/one_way.py`.
 
 Lion's Head uses the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Its colours contain modified Copernicus Sentinel data 2022-2024.
