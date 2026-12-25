@@ -169,6 +169,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/south.js"></script>
 <script src="city/claremont.js"></script>
 <script src="city/rhodes.js"></script><script src="city/newlands-ground.js"></script>
+<script src="city/bakoven.js"></script><script src="city/llandudno.js"></script><script src="city/victoria.js"></script>
 <script src="city/railway.js"></script>
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
@@ -187,6 +188,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
 <script src="city/island.js"></script>
+<script src="city/bakoven-land.js"></script><script src="city/llandudno-land.js"></script><script src="city/victoria-land.js"></script>
 <script src="city/ground.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/station.js"></script>
@@ -424,7 +426,7 @@ function cutLine(p){ // the pieces of a line on the Sea Point side
  swap(locations,locations.filter(([,x,z])=>!inGP(x,z)).concat(GP.things))
  beaches.push(...GP.beaches);L[0]=GP.L;swap(C,GP.C)
  for(let edit of CITY.edits)edit()
- GP.inland=CITY.land.edge // one line round Green Point and every city area
+ GP.inland=CITY.growEdge() // one line round Green Point and every city area
 }
 // The elevation table reads tree tops and stands as ground on the flat common, so there the ground is
 // solved between the shore and Main Road instead.
@@ -923,13 +925,15 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
  float sand=smoothstep(.0,-2.2,p.y+1.2*(rough_-.5));
  float steep=smoothstep(.86,.68,nu.y+.22*(fineN-.5));
+ // roofs and streets in the picture, where a suburb is not built yet, become grass
+ seen=mix(seen,vec3(.115,.125,.062)*(.8+.5*fineN),smoothstep(.13,.2,grey)*(1.-sand)*smoothstep(150.,90.,p.y));
  vec3 veld=mix(vec3(.085,.095,.045),seen,mix(.72,1.,sand))*mix(vec3(.84,1.,.74),vec3(1.02,1.,.92),rough_)*(.72+.5*fbm(p.xz*.016+2.));
  float bush=smoothstep(.45,.62,fbm(p.xz*.085)+.3*(fineN-.5));
  veld=mix(veld,veld*vec3(.46,.56,.42),bush*.65*smoothstep(.5,.2,grey)*(1.-sand)*close);
  veld*=1.+(.44*vn(p.xz*.6)-.2)*close;
  // single plants, from some 300 m on
  float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
- veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(1.-sand));
+ veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand)); // real bushes stand near the player
  // flat grey rock between the plants on top of the mountains
  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
  veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
@@ -2977,19 +2981,21 @@ for(let i=1;i<=steps;i++)if(circleHit(x+(u-x)*i/steps,z+(v-z)*i/steps,r,camOnly)
 return 1}
 function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=ours.half[1]+2.04&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
 // Shrubs and stones on the open slopes. Some 130 stand around the player and move along with them. The share of the
-// grid that has one is .15, and .018 has a stone, or .06 where it is steep.
-const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),620],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
+// grid that has one is .15, and .018 has a stone, or .06 where it is steep. Under the Twelve Apostles the bush is close.
+const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),CITY.small?620:820],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
  let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
 const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)&&!CITY.clearing?.(x,z)&&!CITY.paved?.(x,z)
 function plantScrub(x,z){
  let q=scrub,i0=Math.round(x/q.size),j0=Math.round(z/q.size),key=i0+','+j0;if(key===q.cell)return
  q.cell=key;let [bush,stone]=q.sets,n=[0,0],R_=Math.floor(q.reach/q.size),c=new T.Color()
- if(gnd(x,z)>45)for(let i=i0-R_;i<=i0+R_;i++)for(let j=j0-R_;j<=j0+R_;j++){
-  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.15||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
-  let y=gnd(X,Z),steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.06:.018),o=rocky?stone:bush,m=rocky?1:0
+ let close=z>5400&&x<-1000,most=close?.6:.15
+ if(close||gnd(x,z)>45)for(let i=i0-R_;i<=i0+R_;i++)for(let j=j0-R_;j<=j0+R_;j++){
+  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>most||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
+  let y=gnd(X,Z);if(y<1)continue
+  let steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=(.35+hash(i+3,j+7)*.75)*(close?1.55:1),edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.06:.018),o=rocky?stone:bush,m=rocky?1:0
   if(n[m]>=o.instanceMatrix.count||!rocky&&steep>1.1)continue
   dummy.position.set(X,y+(rocky?.02:.3)*s*edge,Z);dummy.rotation.set(rocky?k*20:0,k*50,0);dummy.scale.set(s*edge*(rocky?.9:1.35),s*edge*(rocky?.55:.85),s*edge*(rocky?.8:1.35));dummy.updateMatrix()
-  o.setMatrixAt(n[m],dummy.matrix);o.setColorAt(n[m]++,rocky?c.setRGB(1.5,1.75,2.2).multiplyScalar(1+k):c.setScalar(.6+.5*hash(j,i)))}
+  o.setMatrixAt(n[m],dummy.matrix);o.setColorAt(n[m]++,rocky?c.setRGB(1.5,1.75,2.2).multiplyScalar(1+k):close?c.setRGB(.62,.8,.6).multiplyScalar(.7+.6*hash(j,i)):c.setScalar(.6+.5*hash(j,i)))}
  q.sets.forEach((o,m)=>{o.count=n[m];o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true})}
 let sectors=[]
 for(let [g,a] of batches){
@@ -7202,7 +7208,7 @@ addEventListener('load',async()=>{
 <script src="city/garden.js"></script>
 <script src="city/parliament.js"></script><script src="city/newlands-avenue.js"></script>
 <script src="city/bowl-towers.js"></script>
-<script src="city/camps-beach.js"></script>
+<script src="city/camps-beach.js"></script><script src="city/atlantic.js"></script>
 <script src="city/uct.js"></script>
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
