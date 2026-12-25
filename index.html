@@ -5055,8 +5055,9 @@ function startClimb(hit){
  holdOn(carAt(person.x-hit[1]*hit[0],hero.y+1,person.z-hit[2]*hit[0],GRIP))
  hero.mode='climb';hero.pipe=hero.grip=null;hero.tired=true;hero.grounded=false;hero.run=0;hero.wall={nx:hit[1],nz:hit[2],d:hit[0]};hero.reach=0;hero.gone=0;hero.leap=false
  vy=clamp(4.6+hypot(vx,vz)*.17,Math.max(4.6,vy),5.9);vx=vz=0}
+// A roof or a bank that feet can stand on (see floorAt) is not a wall, however close it comes to the chest
 function wallAhead(dx,dz,far){
- let cut=slice(person.x,person.z,dx,dz,far),best=null
+ let cut=slice(person.x,person.z,dx,dz,far).filter(c=>Math.abs(c[3]-c[1])>1.5*Math.abs(c[2]-c[0])),best=null
  for(let h=.35;h<1.75;h+=.2){let q=firstAt(cut,hero.y+h);if(q&&q[0]<=far&&(!best||q[0]<best[0]))best=q}
  return best}
 // A wall to run along has to be there at the height of the hand that braces on it. Garden walls are for vaulting.
