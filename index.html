@@ -1830,7 +1830,7 @@ function raise(item){ // one building, from its row in the table
  }
  // Drainpipes, at one end of a wall and every 16 m or so along a long one, between the windows. They go
  // down to the ground, through the canopy where there is one, and between two shops. None of this may call rnd(), which would change the rest of the building.
- if(holds&&!shed)for(let e of edges){
+ if(holds&&!shed&&known.pipes!==false)for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,bal=e.bal;if(e.joined||l<2||bal==='whole')continue
   let shop=e.shopStreet&&look!=='house'&&!church,n=e===door||bal?1:Math.max(1,Math.round(l/16)),end=hash(z,x)<.5?-1:1,bw=l/Math.max(1,Math.floor(l/bay+.5)),list=[]
   if(e.way!==undefined)end=e.way>0?-1:1 // the end away from the front door
