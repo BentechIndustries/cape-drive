@@ -82,6 +82,8 @@ AREAS = {
                (853, 1784), (839, 1853), (839, 1932), (896, 2109), (901, 2182), (877, 2255), (846, 2453), (846, 2711)],
 }
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
+# Shapes that Google took for buildings and the aerial pictures show to be a sign gantry and trees beside the N2
+MISTAKEN = [(8142, 3140), (8150, 3138)]
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {'bowl': ('Cape Town Station',), 'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
 WATER = {'waterfront': waterfront.water_area, 'port': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
@@ -180,6 +182,7 @@ def unmapped(rows, near):
         x, z, *_ = w.bounds
         if sure < SURE or w.area < 14 or not (near[0] - 60 < x < near[2] and near[1] - 60 < z < near[3]): continue
         if sum(known[i].intersection(w).area for i in tree.query(w)) > .1 * w.area: continue
+        if any(w.contains(Point(p)) for p in MISTAKEN): continue
         out.append(dict(id='google ' + code, g=g, w=w, name='', num_floors=None, height=None, tags={}, **{'class': None}))
     return out
 
@@ -699,6 +702,39 @@ def cut_older(html, scene):
     return html
 
 
+# Roads in a cutting, which the 30 m height model does not show: the road's name, its height above the lowest ground of the
+# game at places x along it, and the streets beside it that stay up on a wall of their own
+CUTS = [('Settlers Way', [(8010, 6.2), (8075, 4.6), (8160, 1.4), (8195, 1.0), (8240, 1.0), (8310, 2.8)], [('Selborne Road', 8084)])]
+
+
+def cuttings(H, R, X, Z):
+    """Lowers the ground along the roads of CUTS. Returns it with the streets on a wall, as rows like the flyovers."""
+    walls = []; at = lambda x, z: _sample(H0, x, z); H0, H = H, H.copy()
+    for name, heights, beside in CUTS:
+        xs, ys = zip(*heights); strip = box(xs[0], -1e5, xs[-1], 1e5)
+        road = shapely.union_all([LineString(p).intersection(strip) for n, w, p, *_ in R if n == name]); half = max(w for n, w, *_ in R if n == name) / 2
+        near = np.argwhere(shapely.dwithin(shapely.points(X, Z), road, half + 40))
+        for j, i in near:
+            p = Point(X[j, i], Z[j, i]); q = shapely.ops.nearest_points(road, p)[0]
+            # level as far as the corners of the 14 m grid need it, then a grass bank
+            H[j, i] = min(H[j, i], max(0, np.interp(q.x, xs, ys) + max(0, p.distance(road) - half - 10) * .9))
+        for street, start in beside:
+            for n, w, p, *_ in R:
+                l = LineString(p)
+                if n != street or l.distance(road) > half + 14: continue
+                l = l.intersection(box(start, -1e5, 1e5, 1e5))
+                if l.is_empty or l.geom_type != 'LineString' or l.length < 8: continue
+                if l.coords[0][0] > l.coords[-1][0]: l = l.reverse()
+                c = [l.interpolate(t) for t in np.linspace(0, l.length, round(l.length / flyover.STEP) + 1)]
+                walls.append([w + .5, [[round(q.x, 1), round(q.y, 1), round(y, 2), round(y - g, 2)] for k, q in enumerate(c) for g in [_sample(H, q.x, q.y)] for y in [g + max(0, at(q.x, q.y) - g) * min(1, k / 3)]], [0, 1, len(c), 0], street])
+    return H, walls
+
+
+def _sample(H, x, z):
+    i, j = min(max((x - HX) / HC, 0), HW - 1.001), min(max((z - HZ) / HC, 0), HN - 1.001); a, b = int(i), int(j); f, g = i - a, j - b
+    return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
+
+
 def flyovers(areas, older, H):
     """The raised roads of every area with their heights, and the freeway stubs that were never finished."""
     levels, stubs, names, tracks = [], [], [], []
@@ -717,9 +753,7 @@ def flyovers(areas, older, H):
         near = [levels[i][1] for i in tree.query(Point(x, z).buffer(1), predicate='intersects')]
         return max(near) if near else 2 if any(s.distance(Point(x, z)) < 1 for s in stubs) else 0
 
-    def ground(x, z):
-        i, j = min(max((x - HX) / HC, 0), HW - 1.001), min(max((z - HZ) / HC, 0), HN - 1.001); a, b = int(i), int(j); f, g = i - a, j - b
-        return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
+    ground = lambda x, z: _sample(H, x, z)
     out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level, rails({'segment': tracks}))
     index = STRtree([g for g, _ in names])
     for row in out:  # its name, where the map has one at its middle
@@ -826,6 +860,7 @@ def join():
     # The sea in the game lies 3.6 m below the promenade, so the lowest ground on the open coast is squeezed to meet it
     H = np.where(west, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9))
     H = benches(H, [r for a in areas for r in a['R']], X, Z)
+    H, walls = cuttings(H, [r for a in areas for r in a['R']], X, Z)
     # share of the new heights in each grid point: none in the older districts, all of it 150 m into the new
     pt = shapely.points(X, Z)
     older = shapely.union_all([green, OLD, Polygon([(-1000, -1300), (1300, -1300), (1300, 700), (-1000, 700)]).difference(ring_of('bantry'))])
@@ -839,7 +874,7 @@ def join():
     h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 
-    raised = flyovers(areas, table(html, 'GP')['R'], H)
+    raised = flyovers(areas, table(html, 'GP')['R'], H) + walls
 
     clear_decks(raised, H)
     no_slivers()

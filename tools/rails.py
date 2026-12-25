@@ -90,7 +90,7 @@ def main():
     rows = load()
     index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS]
     land = json.loads(open(f'{city.OUT}/land.js', encoding='utf8').read()[10:-1])
-    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'woodstock', 'railway', 'south') for p in a['scene']]).buffer(.5)
+    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south') for p in a['scene']]).buffer(.5)
     zone = zone.intersection(box(3400, 480, ZONE_EAST, 6936)); shapely.prepare(zone)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2 + 2) for w, p, *_ in land['decks']]
     station = next(x['w'].buffer(0) for x in rows['building'] if x['name'] == 'Cape Town Station')
