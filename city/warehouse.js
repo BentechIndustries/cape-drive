@@ -575,7 +575,7 @@ function results(){
  let done=round-1,b=best(),record=done>0&&b.rounds===done&&b.downs<=downs
  if(done===(b.rounds||0))keepBest(done);b=best()
  el('boardRounds').textContent='Round '+round;el('boardText').textContent=`You survived ${plural(done,'full round')} and knocked out ${plural(downs,'skollie')}.`;el('boardBest').textContent=record?'That is your best so far.':b.rounds?`Your best: ${plural(b.rounds,'round')}.`:''
- board.hidden=false;document.exitPointerLock?.();el('again').focus()}
+ board.hidden=false;mouseWanted=false;document.exitPointerLock?.();el('again').focus()}
 function plan(){
  m.fillStyle='#1b2f36';m.fillRect(0,0,180,180);m.save();m.translate(90,90);m.rotate(yaw);m.scale(2.1,2.1);m.translate(-person.x,-person.z)
  let area=(a,b,c,d,col)=>{m.beginPath();for(let q of [[a,c],[b,c],[b,d],[a,d]])m.lineTo(...at(...q));m.closePath();m.fillStyle=col;m.fill()}
@@ -651,7 +651,7 @@ startDrive.insertAdjacentHTML('afterend','<button id="pickMission">Missions</but
 el('pickMission').onclick=()=>{let b=best();el('missionBest').textContent=b.rounds?`Your best: ${plural(b.rounds,'round')}.`:'';menu.hidden=false;el('goWarehouse').focus()}
 el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
-el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();renderer.domElement.requestPointerLock?.()?.catch(()=>{})};el('toStart').onclick=toTitle
+el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();takeMouse()};el('toStart').onclick=toTitle
 // for tools and tests
 CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()

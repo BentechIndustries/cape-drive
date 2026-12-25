@@ -199,7 +199,7 @@ const connects=k=>{
  if(!k.road&&!west&&k.e.nx>-.2)return
  if(!k.road||k.l<15){let w=west?min(9,k.l):k.l,q=west?-(k.l-w)/2:0
   plum(k,q,w,h);k.part(q,.02,h+.1,3.6,w,.08,0x2f3a3a);for(let n=max(2,round(w/2.4)),i=0;i<=n;i++)k.part(q+(i/n-.5)*(w-.16),.1,h-.5,4.2,.16,.1,0x5c564a)
-  for(let i=0;i<5;i++)k.part(q,.02,h-.55+i*.32,.29,w-.5,1.15,0xb58f62,21);k.part(q,.2,h+1.05,.3,w-.8,.75,LEAF[1],18);if(!west)say(k,'MOZAMBIK',0,h+4.18,.75,min(6,k.l-1),0xe0562c,.26);return}
+  for(let i=0;i<5;i++)k.part(q,.02,h-.55+i*.32,.29,w-.5,1.15,0xb58f62,21);k.part(q,.2,h+1.05,.3,w-.8,.75,LEAF[1],18);if(!west)say(k,'MOZAMBIK',0,h+4.12,.75,min(6,k.l-1),0xe0562c,.42);return}
  for(let n=round(k.l/4.4),i=0;i<=n;i++)k.part((i/n-.5)*(k.l-.05),.02,-3,T+2.6,.05,.03,0xa79f8c);k.all(T-3.6,.05,.03,0xa79f8c)
  {let q=k.a(7304.6),w=11;plum(k,q,w,h);k.slab(7301,7307.4,h-.4,3.9,.1,0x2f4a4b);k.posts(7301,7307.4,1.6,h-.4,3.9,.09,.16,0x1d2224);k.slab(7302,7303.4,h+.2,2.2,.13,0xb98a56)}
  k.words('CAVENDISH SQUARE',7305,h+6.3,.75,6.4,0xe9d9dd,{out:.2})
