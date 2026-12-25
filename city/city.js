@@ -48,9 +48,33 @@ for(let a of CITY.areas)for(let [i,j] of a.tiles){
  for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,busy:false,solids:[],closeSolids:[]})
  squares.set(key(a.name,i,j),sq)}
 const away=(x,z,cx,cz,h)=>hypot(Math.max(0,Math.abs(x-cx)-h),Math.max(0,Math.abs(z-cz)-h))
+// The map sometimes has one building inside another: a tower and the car park under it, or a station drawn twice.
+// One that is no taller than the building round it can't be seen, so it goes. A taller one stands on the other as
+// its podium, set back a little so that their walls don't lie in the same place.
+const SETBACK=.35
+function setBack(p){
+ if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
+ let n=p.length,s=area2(p)>0?1:-1
+ return p.map(([x,z],i)=>{
+  let [a,b]=p[(i+n-1)%n],[c,d]=p[(i+1)%n],u=hypot(x-a,z-b)||1,v=hypot(c-x,d-z)||1
+  let k=s*SETBACK/Math.max(.5,1+((x-a)*(c-x)+(z-b)*(d-z))/(u*v))
+  return [x+k*((b-z)/u+(z-d)/v),z+k*((x-a)/u+(c-x)/v)]})}
+function untangle(B){
+ let list=B.filter(b=>b[5]!=='roof').map(b=>{let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);return {b,floors:b[0]||1,size:Math.abs(area2(b[2])),x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)}})
+ let within=(o,h)=>{ // most of o's outline, pulled in a little, lies in h
+  if(o.x0<h.x0-2||o.x1>h.x1+2||o.z0<h.z0-2||o.z1>h.z1+2||o.size>h.size*1.01)return false
+  let all=0,hit=0,s=area2(o.b[2])>0?1:-1
+  each([...o.b[2],o.b[2][0]],(x,z,l,r,X,Z)=>{for(let d=Math.min(1,l/2);d<l;d+=2){all+=1;if(inside(X+d*sin(r)-s*.4*cos(r),Z+d*cos(r)+s*.4*sin(r),h.b[2]))hit+=1}})
+  return hit>all*.8}
+ let gone=new Set()
+ for(let o of list.sort((a,b)=>a.size-b.size))for(let h of list)if(h!==o&&!gone.has(h.b)&&within(o,h)){
+  if(o.floors<=h.floors){gone.add(o.b);break}
+  o.b.podium=h.b}
+ for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
+ return B.filter(b=>!gone.has(b))}
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
- sq.data=data;sq.state='ready'
+ data.B=untangle(data.B);sq.data=data;sq.state='ready'
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  for(let q of sq.quarters){q.B=[];q.things={}}
  for(let b of data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);quarter((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2).B.push(b);addHouse(b[2],b)}
@@ -69,7 +93,7 @@ function unsolid(list){for(let o of list)
   let k=keyFor(i,j),l=grid.get(k);if(!l)continue;let at=l.indexOf(o);if(at>=0)l.splice(at,1);if(!l.length)grid.delete(k)}
  list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
-function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[]){let i=people.indexOf(h);if(i>=0)people.splice(i,1)}q.people=null
+function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}dropMesh(q.close);q.close=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
@@ -87,7 +111,7 @@ function* blocksOf(q){
   let [levels,area,p,,,type]=b;if(type==='roof'||area<30)continue
   let g=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,top=g+floors*fh+.6,sign=area2(p)>0?1:-1
   let col=C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9),small=floors<3
-  each([...p,p[0]],(x,z,l,r)=>panel(s,x,z,g-4,top,l,cos(r)*-sign,-sin(r)*-sign,col,[small?3:3.2,type==='office'?.8:.5,.95,2.42],[l<1.5?0:1,k,k>.6?1:0,.5],fh,0,l,g))
+  each([...p,p[0]],(x,z,l,r)=>panel(s,x,z,g-4,top,l,cos(r)*sign,-sin(r)*sign,col,[small?3:3.2,type==='office'?.8:.5,.95,2.42],[l<1.5?0:1,k,k>.6?1:0,.5],fh,0,l,g))
   let roof=C3(small&&k>.4?0x9a5a42:0x9a968d)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
   if(++n%12===0)yield}
@@ -196,7 +220,7 @@ function* closeOf(q){
   let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x-.8*sin(r)+i*dx,z-.8*cos(r)+i*dz,r+PI/2])
   for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
    let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
-   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0});q.people.push(h)}}
+   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
  q.lights=glow;lights9.push(...glow)
  q.close=group;S.add(group)}
@@ -291,5 +315,4 @@ const streetList=CITY.allStreets().map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.ma
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
  m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
-for(let {id,name} of CITY.places){let b=document.createElement('button');b.dataset.place=id;b.textContent=name;b.onclick=()=>visit(id);document.querySelector('#visits').append(b)}
 }

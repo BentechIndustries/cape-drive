@@ -15,8 +15,8 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera | |
-| M | Map | Map |
-| P | Pause and visit landmarks | Pause and visit landmarks |
+| M | Map and fast travel | Map and fast travel |
+| P | Pause and settings | Pause and settings |
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
 

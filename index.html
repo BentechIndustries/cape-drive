@@ -58,14 +58,12 @@ nav button+button{position:relative}
 #help h2{font-size:24px;margin:0}#help small{color:#ff9367;display:block;margin:14px 0 8px}#help #resume{float:right}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
-#visits{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#visits button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;text-align:left;padding:0 11px;width:100%;height:39px}
-#visits button:hover{background:#ffffff2b}#help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
+#help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
 #levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#ff7743;color:#14252a}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
-@media(max-width:680px){#credit{font-size:8px}#help{padding:15px}#visits button{padding:0 7px}}
+@media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
 </style>
 <style>
 #map{cursor:pointer}
@@ -107,7 +105,7 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -119,8 +117,6 @@ body.launching #hour9{display:none}#stats9{top:117px}
 </div>
 <small>GRAPHICS</small>
 <div id="levels"><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
-<small>EXPLORE</small>
-<div id="visits"><button data-place="start">Beach Road</button><button data-place="rhino">Rhino viewpoint</button><button data-place="pools">Pavilion pools</button><button data-place="gym">Outdoor gym</button><button data-place="beach">Brokenbath Beach</button><button data-place="prom">Promenade</button><button data-place="signal">Signal Hill</button><button data-place="lion">Lion's Head</button><button data-place="main">Main Road</button><button data-place="hill">High Level Road</button><button data-place="stadium">Cape Town Stadium</button><button data-place="lighthouse">Green Point Lighthouse</button><button data-place="park">Green Point Park</button><button data-place="mouille">Mouille Point</button></div>
 <p>The Golf parks nearby for walking stops. The map shows the car in orange and the promenade in turquoise. Streets, building outlines and street names are mapped. Shop names are invented, and heights are worked out where the map has none.</p>
 <small>CREDITS</small>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></div>
@@ -1108,9 +1104,8 @@ function raise(item){ // one building, from its row in the table
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
-  let nx=cos(r)*-sign,nz=-sin(r)*-sign
-  if(houseAt(x+nx*.4,z+nz*.4,item)===undefined&&inside(x+nx*.05,z+nz*.05,p)){nx=-nx;nz=-nz}
-  let joined=!!houseAt(x+nx*.7,z+nz*.7,item),gap=26,road=null
+  let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
+  let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&(road.shop??road.w===10)&&gap<13&&l>3
   if(shopStreet)mainFront=true
@@ -3075,7 +3070,7 @@ function drawWalker(h){
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
-if(isGL)loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=0})
+if(isGL)loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
 function spawnWalker(x,z,r,span){
  if(circleHit(x,z,.27)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
  if(people.some(h=>hypot(h.x-x,h.z-z)<2.4))return
@@ -3336,7 +3331,7 @@ function uncoverJump(dt,x,z){
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()
  let place=CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
- coverJump(pin?.[2]||place?.name||document.querySelector(`[data-place="${id}"]`)?.textContent||'')
+ coverJump(pin?.[2]||place?.name||'')
  if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart();setDown();if(paused)toggle();return}
  if(id!=='start'){
  let [x,z,heading,tilt]=({rhino:[...sight,rhinoYaw,0],pools:[-45,281,.071,-.165],gym:[1108,-1031,.08,-.16],beach:[54,157,.41,-.12],prom:[115,37,2.94,-.078],main:[...pavement('Main Road',.42),0],hill:[...pavement('High Level Road',.55),0],signal:[1240,560,2.62,.02],lion:[700,1560,2.62,.14],stadium:[2455,-1172,.17,.1],lighthouse:[1353,-1642,-2.36,.1],park:[1545,-1215,-.37,0],mouille:[...alongPromenade('Mouille Point Promenade',.3),0]})[id]
@@ -3348,7 +3343,6 @@ function visit(id,pin){
  a=car.rotation.y=travel=followYaw=heading;setDown()
  person.set(x,0,z);yaw=heading;pitch=tilt;walk=true;view=0}
  if(paused)toggle()}
-document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>visit(b.dataset.place))
 
 function skid(active){
 if(!active){lastTrack=null;return}
@@ -3509,6 +3503,7 @@ let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},a
 // x, z, name and where visit() goes
 const atlasPins=[[518,-711,'The Rhinosaur','rhino'],[1105,-1044,'Outdoor Gym','gym'],[-32,254,'Sea Point Pavilion','pools'],[54,157,'Brokenbath Beach','beach'],
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium','stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse','lighthouse'],[1480,-1330,'Green Point Park','park'],
+ [178,-60,'Beach Road','start'],[115,37,'Promenade','prom'],[636,-295,'Main Road','main'],[769,-53,'High Level Road','hill'],[1159,-1195,'Mouille Point','mouille'],
  [1240,560,'Signal Hill','signal'],[700,1560,"Lion's Head",'lion'],...CITY.places.map(p=>[p.x,p.z,p.name,p.id])]
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
@@ -3820,7 +3815,7 @@ function offMap(x,z,r=.3){
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
 const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0}
 let shiftLatch=false
-function arrive(){ // the player was put somewhere by the menu or by leaving the car
+function arrive(){ // the player was put somewhere by the map or by leaving the car
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
  Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
@@ -4328,7 +4323,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map　 ·　P　Places'
+hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -4758,9 +4753,9 @@ function trafficHit(x,z,a){
 // the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
 // These are estimates, not counts.
 const busyHours={
- shops:[[0,.3],[2,.1],[4,.04],[6,.12],[8,.6],[10.5,1],[18.5,1],[20,.8],[22,.55],[23,.4]],
- sea:[[0,.06],[3,.02],[5,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.65],[22,.22],[23,.12]],
- homes:[[0,.05],[4,.02],[6,.22],[8,.85],[15,1],[18.5,1],[20,.55],[22,.22],[23,.12]],
+ shops:[[0,.05],[1,.03],[2.5,.012],[4.5,.012],[6,.1],[8,.6],[10.5,1],[18.5,1],[20,.65],[21.5,.3],[23,.08]],
+ sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.5],[21.5,.12],[23,.025]],
+ homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[18.5,1],[20,.45],[21.5,.12],[23,.025]],
  resting:[[0,0],[8,0],[11,.8],[13,1],[18.3,1],[20,.2],[20.7,0]]}
 function busyAt(kind,h){
  let k=busyHours[kind],i=k.length-1;while(i>0&&k[i][0]>h)i--
@@ -4773,9 +4768,13 @@ const outNow=h=>{
  if(!h.habits){
   // each person keeps a fixed rank, and is out while the share of people out is above it
   let {shops,homes,sea,leisure}=around(h.x,h.z),coast=sea+leisure
-  h.habits=h.rest?{resting:1}:h.run?{sea:1}:{shops:3*shops,sea:coast,homes:.3+homes};h.rank=hash(h.homeX+3.7,h.homeZ-1.3)}
+  h.habits=h.rest?{resting:1}:h.run?{sea:1}:{shops:3*Math.max(shops,h.shops||0),sea:coast,homes:.3+homes};h.rank=hash(h.homeX+3.7,h.homeZ-1.3)}
  let sum=0,all=0;for(let k in h.habits){all+=h.habits[k];sum+=h.habits[k]*busyAt(k,hour)}
  return h.rank<sum/all}
+// People of a city square come and go with it. Newcomers start indoors if the hour says so, before anyone
+// has seen them.
+function moveIn(h){if(!outNow(h)){people.splice(people.lastIndexOf(h),1);indoors.push(h)}}
+function moveAway(h){for(let list of [people,indoors]){let i=list.indexOf(h);if(i>=0)list.splice(i,1)}}
 function keepHours(dt,x,z){
  sinceHours+=dt;if(hoursSeen!==null&&sinceHours<.4&&Math.abs(hour-hoursSeen)<.2)return
  // a new time picked in the menu, or the start of the game, takes effect at once; otherwise nobody
@@ -4784,7 +4783,6 @@ function keepHours(dt,x,z){
  sinceHours=0;hoursSeen=hour
  cam.getWorldDirection(lookingAt)
  let hidden=(X,Z,far)=>{let u=X-x,w=Z-z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d}
- if(!people.length)indoors.length=0 // the figures could not be loaded
  for(let [from,to,out] of [[people,indoors,true],[indoors,people,false]])for(let i=from.length-1;i>=0;i--){
   let h=from[i];if(h.rag||h.hit||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
   if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue
