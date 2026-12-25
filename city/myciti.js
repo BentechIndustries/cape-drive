@@ -59,21 +59,26 @@ function waiting(){
  let q=walk&&CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<14)||null
  if(q!==wait.stop)wait={stop:q,since:robotTime}
  return q&&robotTime-wait.since>PATIENCE?q:null}
-const callsAt=(l,q)=>l.lane&&l.live&&(l.halts??=halts(l)).some(s=>{let p=l.lane.reduce((a,b)=>Math.abs(b.s-s-nose)<Math.abs(a.s-s-nose)?b:a);return hypot(p.x-q[0],p.z-q[1])<14})
-function wayTo(l,q){ // {tag, lanes} from this lane to the stop, over one route
+// Where on which lanes a bus stands at this stop: on its own side of the road, unless no bus has come there for a while
+function berths(q){
+ let all=[];for(let l of CITY.traffic.lanes)if(l.bus&&l.live&&l.lane.some(p=>hypot(p.x-q[0],p.z-q[1])<16))for(let s of l.halts??=halts(l)){let p=CITY.traffic.locate(l,s+nose);if(l.calls[s]===q||hypot(p.x-q[0],p.z-q[1])<14)all.push([l,s])}
+ let own=all.filter(([l,s])=>l.calls[s]===q);return new Map(own.length&&robotTime-wait.since<PATIENCE+60?own:all)}
+function wayTo(l,q,s){ // {tag, lanes, far} from s metres along this lane to the stop, over one route
+ let at=berths(q);if(!at.size)return null
  for(let tag=0;tag<ROUTES.length;tag++)if(l.bus&2**tag){
-  let from=new Map([[l,null]]),row=[l]
+  if(at.get(l)>s)return {tag,lanes:new Set([l]),far:at.get(l)-s}
+  let from=new Map([[l,null]]),far=new Map([[l,l.total-s]]),row=[l]
   for(let hops=0;hops<24&&row.length;hops++){let next=[]
-   for(let a of row)for(let {to:b} of a.next)if(b.bus&2**tag&&!from.has(b)){from.set(b,a);next.push(b)
-    if(callsAt(b,q)){let lanes=new Set();for(let c=b;c;c=from.get(c))lanes.add(c);return {tag,lanes}}}
+   for(let a of row)for(let {to:b} of a.next)if(b.bus&2**tag&&!from.has(b)){from.set(b,a);far.set(b,far.get(a)+b.e.length);next.push(b)
+    if(at.has(b)){let lanes=new Set();for(let c=b;c;c=from.get(c))lanes.add(c);return {tag,lanes,far:far.get(a)+at.get(b)}}}
    row=next}}
  return null}
 // the kind of a moving car, or a bus where one is due
-function moving(kind,l,n){
+function moving(kind,l,n,s){
  sent=null;if(!l.line)return kind
- let q=waiting(),far=0;if(q&&(sent=wayTo(l,q)))for(let k of sent.lanes)far+=k.e.length
+ let q=waiting();if(q)sent=wayTo(l,q,s)
  // one that is on its way there already, rather than one that would have to turn round first, unless none of them turns up
- if(sent&&far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
+ if(sent?.far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
  if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}

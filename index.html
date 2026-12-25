@@ -5178,6 +5178,7 @@ function parkSolid(){
 const movers=[]
 // visits each triangle near a box on the ground once: f(vertices, offset, steepness)
 function nearSolids(x0,z0,x1,z1,f){
+ let bus=CITY.buses.within();if(bus&&CITY.buses.busAt((x0+x1)/2,hero.y,(z0+z1)/2)===bus){for(let [v,u] of trafficSolid(bus))f(v,0,u);return} // in a bus only the bus is solid, whatever stands close to the road
  let q=solids,tick=++q.tick
  for(let i=Math.floor(x0/SOLID);i<=Math.floor(x1/SOLID);i++)for(let j=Math.floor(z0/SOLID);j<=Math.floor(z1/SOLID);j++){
   let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
@@ -5260,6 +5261,7 @@ let clearX=NaN,clearZ=NaN
 function offMap(x,z,r=.3){
  if(mall?.on)return !mall.inside(x,z)
  if(CITY.landing?.(x,z)||CITY.crane?.above(x,z))return false
+ let bus=CITY.buses.within();if(bus&&CITY.buses.busAt(x,hero.y,z)===bus)return false
  if(r<=1&&(x-clearX)**2+(z-clearZ)**2<1)return false
  if(!inside(x,z,bounds)||pools.some(p=>inside(x,z,p)))return true
  let clear=true
