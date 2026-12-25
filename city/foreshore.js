@@ -166,14 +166,25 @@ site('bowl',4063,586,g=>{let grey=glass(0x2c3234,0xb6ad9d,{w:2.4,m:.34,l:.1,soli
  drum(g,-19,4,19,22,24,plain(0xbdb4a3),{n:28,roof:0xaaa193,rise:4.5});drum(g,-19,4,4.2,25,27.5,glass(0x3c4a50,0xc9c2b2,{w:1,m:.1,fh:2.5}),{n:14,rise:1.4,roof:0x59625f})
  for(let i=0;i<28;i+=1){let a=i/28*2*Math.PI,[x,z]=g.at(-19+19*Math.cos(a),4+19*Math.sin(a)),[X,Z]=g.at(-19+4.2*Math.cos(a),4+4.2*Math.sin(a));beam(0xc6bead,x,24.1,z,X,27.6,Z,.35)}
  for(let u=-78;u<28;u+=13)slab(g,u-.6,u+.6,-57.2,-56,0,21,0xbdb4a3,8,'shell')}]]})
+// where its bays of windows begin along v, and how wide they are, measured on the side that faces the freeway
+const CIVIC={bays:[-42.5,-20.3,20.9,43.3,65.8,87.8],wide:17.3}
+{let g=grid(4104,603);CITY.civic={at:v=>g.at(10.7,v),out:E,left:[CIVIC.bays[2],CIVIC.bays[4]],wide:CIVIC.wide,y0:48,y1:87.5}}
 site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
- let R=(...q)=>box4(g,...q),dark=glass(0x23282b,0x6e6a62,{w:1.5,m:.05,l:.16,solid:.2,fh:3.6}),PALE=0xc9c2b3
+ let R=(...q)=>box4(g,...q),dark=glass(0x414d57,0x6e6a62,{w:1.24,m:.05,l:.16,solid:.2,fh:3.3}),PALE=0xc9c2b3
  // Hertzog Boulevard and the bus lanes run underneath between v = 28 and v = 92
  let low=[[-55,28],[92,119]];for(let [a,b] of low)walls(R(-7,8.8,a,b),-2,9,glass(0x2a3033,0xb2ab9c,{w:3,m:.3,solid:.2,fh:4.5}))
  lid(p,9,0x9d978a,8,'shell',true);walls(p,9,94,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
- for(let v of [-55,-20.4,14.2,48.8,83.4,118])for(let s of [-1,1]){let u=s<0?-8.6:10.4;for(let d of [-1.9,1.9])slab(g,Math.min(u,u+s*2.2),Math.max(u,u+s*2.2),v+d-.95,v+d+.95,low.some(q=>v>q[0]-3&&v<q[1]+3)?-1:9,s<0?96:97,PALE,8,'shell');slab(g,Math.min(u,u+s*.6),Math.max(u,u+s*.6),v-1,v+1,9,86,0x6f6a60,8,'shell')}
+ // Each long side has six bays of windows between stone piers, with a dark floor of machines half way up. The stair and
+ // lift towers fill the wide gaps. Tutu and Mandela (city/murals.js) hang in the third and the fifth bay
+ let bays=CIVIC.bays,W=CIVIC.wide,gaps=[-55.5,...bays.flatMap(v=>[v,v+W]),119.5]
+ for(let s of [-1,1]){let side=(a,b,from,to,y,h,col,type=8)=>{let u=s<0?-8.6:10.4;slab(g,Math.min(u+s*from,u+s*to),Math.max(u+s*from,u+s*to),a,b,y,h,col,type,'shell')}
+  for(let i=0;i<gaps.length;i+=2){let a=gaps[i],b=gaps[i+1],y=low.some(q=>b>q[0]&&a<q[1])?-1:9
+   side(a,b,0,1.2,y,95.9-y,PALE);for(let [c,d] of b-a<8?[[a,a+1.3],[b-1.3,b]]:[[a,a+3.6],[b-3.6,b]])side(c,d,1.2,2.2,y,96.6-y,PALE)
+   if(y<0){let u=s<0?-9.7:11.5;furniture.push([...g.at(u,a+1),...g.at(u,b-1),1,false])}}
+  for(let v of bays){side(v,v+W,0,1.6,87.5,8.4,PALE);side(v,v+W,0,.2,42.6,5.4,0x2b2a27,21)}}
  for(let v of [-55.6,119])slab(g,-8.66,10.46,v-.6,v+.6,8.95,88.05,PALE,8,'shell')
- for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')},true],
+ for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')
+ for(let [u,a,b] of [[14,6,15],[-11.5,5,20]])furniture.push([...g.at(u,a),...g.at(u,b),2,false])},true],
  // the two ends that reach the ground, with the open passage between them
  ...[[-55,28],[92,119]].map(([a,b])=>[box4(g,-7,8.8,a,b),9,0x8d8a82,()=>{}])])
 
