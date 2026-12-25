@@ -106,7 +106,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 20 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -133,6 +133,12 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 ## Signal Hill Drive
 
 The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
+
+## The railway
+
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory. There are 184 km of tracks, 29 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+
+`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. The Simon's Town line stops short of the N2 for now.
 
 ## Woodstock, Salt River and Observatory
 
