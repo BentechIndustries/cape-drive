@@ -2,8 +2,8 @@
 // An Easter egg: a small plane with a long banner behind it. It only comes while the player is under the paraglider, by
 // day, on some flights and never on the first moment of one. It passes close by, then goes to and fro along the seafront
 // between Three Anchor Bay and Camps Bay, waits for whoever chases it, and can be caught by the banner (E). Nothing in
-// the game says so before the player is within reach. The plane, its colours and the look of the banner are made up.
-// Only the word is that of the banner known from the real seafront.
+// the game says so before the player is within reach. The plane and the banner are modelled by eye on a picture of
+// the real one over Sea Point: a white tail-wheel plane, a dark cloth, wide white letters. No logo or artwork is copied.
 //
 // city/paragliding.js calls frame() in every frame and carry() while the player hangs from the banner.
 // To look at it: take off, then CITY.banner.come() in the console.
@@ -29,58 +29,60 @@ const closest=(x,z,from=0,to=LANES.length)=>{let best=from,d=1e9;for(let i=from;
 const scene=o=>{o.visible=false;o.frustumCulled=false;o.userData.still=true;o.userData.solid=false;o.userData.moves=true;S.add(o);return o}
 const plane=scene(new T.Group()),prop=new T.Group()
 {
- const p=[],c=[],cream=[.86,.83,.74],teal=[.02,.25,.27],dark=[.03,.035,.04],glass=[.05,.09,.12],metal=[.35,.36,.38]
+ const p=[],c=[],white=[1,1,1],navy=[.035,.06,.09],dark=[.03,.035,.04],glass=[.05,.09,.12],metal=[.35,.36,.38]
  const quad=(k,A,B,C,D)=>{for(let v of [A,B,C,A,C,D]){p.push(...v);c.push(...k)}}
  const add=(g,k,x,y,z,rx=0,ry=0,rz=0)=>{g=(g.index?g.toNonIndexed():g).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)).setPosition(x,y,z));let a=g.attributes.position;for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));c.push(...k)}}
  const rod=(a,b,w,k)=>{let d=new V3(...b).sub(new V3(...a)),g=new T.CylinderGeometry(w,w,d.length(),5).applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()));add(g,k,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)}
  // the body: rings of eight points, [z, half the width, underside, top]
- const rings=[[-2.45,.20,-.22,.16],[-2.3,.38,-.42,.30],[-1.35,.43,-.50,.36],[-.95,.44,-.52,.62],[-.55,.44,-.52,.86],[.75,.43,-.50,.86],[1.5,.33,-.38,.52],[3,.17,-.12,.34],[4.1,.05,.06,.26]]
+ const rings=[[-2.45,.20,-.22,.16],[-2.3,.38,-.42,.30],[-1.35,.43,-.50,.36],[-.95,.44,-.52,.62],[-.55,.44,-.52,.86],[.75,.43,-.50,.86],[1.35,.36,-.43,.50],[3,.21,-.24,.38],[4.1,.06,-.04,.32]]
  const ring=([z,w,lo,hi])=>[[-.55,0],[.55,0],[1,.25],[1,.68],[.6,1],[-.6,1],[-1,.68],[-1,.25]].map(([a,b])=>[a*w,lo+(hi-lo)*b,z])
  for(let i=1;i<rings.length;i++){let a=ring(rings[i-1]),b=ring(rings[i]);for(let k=0;k<8;k++){
-  let n=(k+1)%8,cabin=i>=4&&i<=6,k_=k===2||k===6?teal:i===4&&k>2&&k<6?glass:cream
+  let n=(k+1)%8,cabin=i>=4&&i<=6,k_=i<=2&&(k===0||k===1||k===7)?navy:cabin&&k>2&&k<6?glass:white // dark under the nose, and a roof of glass
   quad(k_,a[k],a[n],b[n],b[k])
   if(cabin&&(k===2||k===6)&&i<6){let s=k===2?1:-1,x=s*.452;quad(glass,[x,.12,rings[i-1][0]+.06],[x,Math.min(rings[i-1][3],.80)-.06,rings[i-1][0]+.1],[x,.74,rings[i][0]-.05],[x,.12,rings[i][0]-.05])}}}
  {let a=ring(rings[0]);for(let k=1;k<7;k++)quad(dark,a[0],a[k+1],a[k],a[0])}
  // a wing section from s to e: chord, thickness and rounded ends. Upright ones make the fin.
- const slab=(half,front,back,y,thick,k,tip,upright)=>{
+ const slab=(half,front,back,y,thick,k,below,upright)=>{
   let N=10,at=(u,f,h)=>{let end=Math.sqrt(Math.max(0,1-Math.max(0,(Math.abs(u)-.86)/.14)**2)),m=(front+back)/2,z=m+(front-m+(back-front)*f)*(.45+.55*end),x=u*half,Y=y+h*thick*(.35+.65*end);return upright?[Y-y,y+(u+1)*half,z+(u+1)*.28]:[x,Y+Math.abs(x)*.022,z]}
   let over=[[0,.1],[.12,.72],[.35,1],[.7,.55],[1,.04]],under=[[0,.1],[.2,-.18],[1,0]]
-  for(let i=0;i<N;i++){let u=i/N*2-1,v=(i+1)/N*2-1,col=!upright&&Math.max(Math.abs(u),Math.abs(v))>tip?teal:k
-   for(let [list,flip] of [[over,0],[under,1]])for(let j=1;j<list.length;j++){let [f,h]=list[j-1],[F,H]=list[j],q=[at(u,f,h),at(v,f,h),at(v,F,H),at(u,F,H)];quad(col,...flip?q.reverse():q)}}}
- slab(5.35,-1.0,.6,.88,.20,cream,.75);slab(1.45,3.15,4.05,.2,.07,cream,.75);slab(.62,3.2,4.25,.22,.06,teal,2,true)
+  for(let i=0;i<N;i++){let u=i/N*2-1,v=(i+1)/N*2-1
+   for(let [list,flip] of [[over,0],[under,1]])for(let j=1;j<list.length;j++){let [f,h]=list[j-1],[F,H]=list[j],q=[at(u,f,h),at(v,f,h),at(v,F,H),at(u,F,H)];quad(flip?below:k,...flip?q.reverse():q)}}}
+ slab(5.35,-1.0,.6,.88,.20,white,navy);slab(1.45,3.15,4.05,.2,.07,white,white);slab(.68,3.0,4.15,.2,.08,white,white,true)
  for(let s of [-1,1]){
-  rod([s*.42,-.42,-.55],[s*2.6,.92,-.6],.035,cream);rod([s*.42,-.42,.35],[s*2.6,.92,.2],.03,cream)
-  rod([s*.35,-.45,-.75],[s*.88,-1.02,-.85],.045,cream);rod([s*.35,-.45,-.05],[s*.88,-1.02,-.85],.035,cream)
-  add(new T.CylinderGeometry(.27,.27,.17,14),dark,s*.95,-1.05,-.85,0,0,PI/2);add(new T.CylinderGeometry(.11,.11,.19,8),metal,s*.95,-1.05,-.85,0,0,PI/2)}
- rod([0,.1,3.7],[0,-.2,4.1],.025,metal);add(new T.CylinderGeometry(.09,.09,.06,8),dark,0,-.22,4.12,0,0,PI/2)
- add(new T.SphereGeometry(.13,8,6),[.32,.2,.13],0,.48,-.25);add(new T.BoxGeometry(.4,.45,.25),teal,0,.12,-.2) // the pilot
+  rod([s*.42,-.42,-.55],[s*2.6,.92,-.6],.035,white);rod([s*.42,-.42,.35],[s*2.6,.92,.2],.03,white)
+  rod([s*.35,-.45,-.75],[s*.88,-1.02,-.85],.045,white);rod([s*.35,-.45,-.05],[s*.88,-1.02,-.85],.035,white)
+  add(new T.CylinderGeometry(.36,.36,.24,16),dark,s*.95,-1.05,-.85,0,0,PI/2);add(new T.CylinderGeometry(.12,.12,.26,8),metal,s*.95,-1.05,-.85,0,0,PI/2)}
+ rod([0,.1,3.7],[0,-.2,4.1],.025,metal);add(new T.CylinderGeometry(.12,.12,.08,10),dark,0,-.22,4.12,0,0,PI/2)
+ add(new T.SphereGeometry(.13,8,6),[.32,.2,.13],0,.48,-.25);add(new T.BoxGeometry(.4,.45,.25),navy,0,.12,-.2) // the pilot
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals()
- plane.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x15171a})))
- let nose=new T.Mesh(new T.SphereGeometry(.17,10,7).scale(1,1,1.3),new T.MeshLambertMaterial({color:0x0a5a5e}));nose.position.set(0,-.03,-2.5);plane.add(nose)
+ plane.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x24272a})))
+ let nose=new T.Mesh(new T.SphereGeometry(.17,10,7).scale(1,1,1.3),new T.MeshLambertMaterial({color:0x20262c}));nose.position.set(0,-.03,-2.5);plane.add(nose)
  // two blades that turn too fast to see are a faint disc with two darker streaks
  let disc=new T.Mesh(new T.CircleGeometry(.98,28),new T.MeshBasicMaterial({color:0x20262a,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false})),blade=new T.Mesh(new T.PlaneGeometry(1.9,.13),new T.MeshBasicMaterial({color:0x14181a,transparent:true,opacity:.4,side:T.DoubleSide,depthWrite:false}))
  prop.add(disc,blade);prop.position.set(0,-.03,-2.56);plane.add(prop)
  plane.traverse(o=>{o.frustumCulled=false;o.userData.still=true;o.userData.solid=false})}
 
 // ---------------------------------------------------------------- the banner and its rope
-// Both sides of the cloth can be read. The points move in every frame, but there are few of them.
+// Both sides of the cloth can be read, so the picture holds both, one above the other: the white strips are at the end
+// that trails, whichever side shows. The points move in every frame, but there are few of them.
 const COLS=CITY.small?28:44,ROWS=3
 const print=(()=>{
- let W=CITY.small?1024:2048,H=W*HIGH/LONG,cv=document.createElement('canvas');cv.width=W;cv.height=Math.round(H);let g=cv.getContext('2d'),k=W/2048
- g.scale(k,k);H/=k
- g.fillStyle='#c2185b';g.fillRect(0,0,2048,H);g.fillStyle='#ffd166';g.fillRect(0,0,2048,16);g.fillRect(0,H-16,2048,16)
- let moon=(x,s)=>{g.fillStyle='#ffd166';g.beginPath();g.arc(x,H/2,80,0,7);g.fill();g.fillStyle='#c2185b';g.beginPath();g.arc(x+s*38,H/2-14,68,0,7);g.fill()} // a crescent
- moon(120,1);moon(2048-120,-1)
- let word='MAVERICKS';g.font='900 230px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic'
- let m=g.measureText(word),tall=m.actualBoundingBoxAscent||165;g.translate(1024,H/2);g.scale(1610/m.width,205/tall);g.fillStyle='#fff8e7';g.fillText(word,0,tall/2)
+ let W=CITY.small?1024:2048,H=Math.round(W*HIGH/LONG),cv=document.createElement('canvas');cv.width=W;cv.height=H*2;let g=cv.getContext('2d')
+ const word=[...'MAVERICKS'],END=.045,DARK='#414c59',tall=.5*H,wide=1.22 // the letters' height, and how much wider than usual they are
+ g.font=`bold ${H}px Arial,Helvetica,sans-serif`;g.textBaseline='alphabetic';let k=tall/(g.measureText('E').actualBoundingBoxAscent||H*.72),sizes=word.map(c=>g.measureText(c).width*k*wide)
+ for(let side of [0,1]){
+  let from=side?END*W:0,room=W*(1-END),edge=.028*W,gap=(room-2*edge-sizes.reduce((a,b)=>a+b))/(word.length-1),x=from+edge
+  g.fillStyle=DARK;g.fillRect(0,side*H,W,H);g.fillStyle='#f6f8f9'
+  word.forEach((c,i)=>{g.save();g.translate(x,side*H+H*.80);g.scale(k*wide,k);g.fillText(c,0,0);g.restore();x+=sizes[i]+gap})
+  let end=side?0:W-END*W;g.clearRect(end,side*H,END*W,H);for(let i=0;i<5;i++)g.fillRect(end,side*H+H*(i+.06)/5,END*W,H*.88/5)} // five loose strips
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})()
 const cloth=(()=>{
  let n=(COLS+1)*(ROWS+1),g=new T.BufferGeometry(),uv=[],ix=[]
- for(let s of [0,1])for(let i=0;i<=COLS;i++)for(let j=0;j<=ROWS;j++)uv.push(s?1-i/COLS:i/COLS,j/ROWS)
+ for(let s of [0,1])for(let i=0;i<=COLS;i++)for(let j=0;j<=ROWS;j++)uv.push(s?1-i/COLS:i/COLS,(s?0:.5)+(.004+.992*j/ROWS)/2)
  for(let s of [0,1])for(let i=0;i<COLS;i++)for(let j=0;j<ROWS;j++){let a=s*n+i*(ROWS+1)+j,b=a+ROWS+1;ix.push(...s?[a,a+1,b,b,a+1,b+1]:[a,b,a+1,b,b+1,a+1])}
  for(let [name,k] of [['position',3],['normal',3]]){let a=new T.BufferAttribute(new Float32Array(n*2*k),k);a.setUsage(T.DynamicDrawUsage);g.setAttribute(name,a)}
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix)
- let m=new T.MeshLambertMaterial({map:print,emissive:0xffffff,emissiveMap:print,emissiveIntensity:.32});return scene(new T.Mesh(g,m))})()
+ let m=new T.MeshLambertMaterial({map:print,emissive:0xffffff,emissiveMap:print,emissiveIntensity:.32,alphaTest:.5});return scene(new T.Mesh(g,m))})()
 const SAG=5,LINES=SAG+4 // the rope in five pieces, the pole at the front of the cloth and three lines to it
 const ropes=scene(new T.InstancedMesh(new T.CylinderGeometry(1,1,1,5),new T.MeshLambertMaterial({color:0x3a3d40}),LINES))
 
