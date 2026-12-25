@@ -140,7 +140,7 @@ function pavilion(A){
    face(s,[P(i,lerp(e,e,1),he),P(j,e,he),P(j,lerp(e,r,h(j)),top(j)),P(i,lerp(e,r,h(i)),top(i))],ROOF2,up,12);face(s,[P(i,lerp(D0,r,h(i)),lerp(hb,hr,h(i))),P(j,lerp(D1,r,h(j)),lerp(hb,hr,h(j))),P(j,D1+.6,hb),P(i,D0+.6,hb)],ROOF2,up,12)
    face(s,[P(i,lerp(e,r,h(i)),top(i)),P(j,lerp(e,r,h(j)),top(j)),P(j,lerp(D1,r,h(j)),lerp(hb,hr,h(j))),P(i,lerp(D0,r,h(i)),lerp(hb,hr,h(i)))],ROOF2,up,12)}
   else{face(s,[P(i,e,he),P(j,e,he),P(j,r,hr),P(i,r,hr)],ROOF2,up,12);face(s,[P(i,r,hr),P(j,r,hr),P(j,D1+.6,hb),P(i,D0+.6,hb)],ROOF,up,12)}
-  face(s,[P(i,e,he-.35),P(j,e,he-.35),P(j,e,he),P(i,e,he)],WHITE,f);face(s,[P(i,D0+.6,hb-.35),P(j,D1+.6,hb-.35),P(j,D1+.6,hb),P(i,D0+.6,hb)],WHITE,b)
+  face(s,[P(i,e,he-.35),P(j,e,he-.35),P(j,e,he),P(i,e,he)],WHITE,f);face(s,[P(i,D0+.6,he-.35),P(j,D1+.6,he-.35),P(j,D1+.6,hb),P(i,D0+.6,hb)],WHITE,b)
   face(s,[P(i,e,he-.35),P(j,e,he-.35),P(j,D1+.6,he-.35),P(i,D0+.6,he-.35)],0xcfcdc4,down)
   if(awnings&&i>i0&&i<i1-1){let [o,y]=awnings;for(let t of [0,.5])face(s,[P(i+t,e,he-.25),P(i+t+.5,e,he-.25),P(i+t+.25,e-o,he-y)],0xf6f6f2)} // white sails that stick out over the top deck
   // the wall to the street
@@ -277,12 +277,14 @@ function fence(list){
  let p=[],n=[],u=[]
  list.forEach(([a,b,k])=>{let y0=gnd(...a),y1=gnd(...b),[dx,dz]=V(a,b),l=Math.hypot(dx,dz),N=[dz/l,0,-dx/l],q=[[...a,y0-.1],[...b,y1-.1],[...b,y1+.95],[...a,y0+.95]],i=(k*5+(k>>2))%8,U=i%4/4,W=.5-(i>>2)*.5
   let inward=(MIDDLE[0]-a[0])*N[0]+(MIDDLE[1]-a[1])*N[2]>0,rev=(dx*(MIDDLE[1]-a[1])-dz*(MIDDLE[0]-a[0]))>0
-  if(!inward)N=N.map(v=>-v);for(let m of [0,1,2,0,2,3]){let [x,z,y]=q[m],s=m===1||m===2?1:0;p.push(x,y,z);n.push(...N);u.push(U+(rev?s:1-s)*.25,W+(m>1?.5:0))}
-  furniture.push([...a,...b,.08,true]);let t=store('trim',...a);block(t,...a,y0-.1,1.2,.08,.08,N[0],N[2],C3(0x9da3a4),8,.3,false)
+  if(!inward)N=N.map(v=>-v)
+  let front=dz*N[0]-dx*N[2]<0 // seen from the field; the back is plain
+  for(let m of front?[0,1,2,0,2,3]:[0,2,1,0,3,2]){let [x,z,y]=q[m],s=m===1||m===2?1:0;p.push(x,y,z);n.push(...N);u.push(U+(rev?s:1-s)*.25,W+(m>1?.5:0))}
+  furniture.push([...a,...b,.08,true]);let t=store('trim',...a);face(t,q.map(([x,z,y])=>[x-N[0]*.03,y,z-N[2]*.03]),0xb9bdbb,N.map(v=>-v));block(t,...a,y0-.1,1.2,.08,.08,N[0],N[2],C3(0x9da3a4),8,.3,false)
   // the rope, four metres in, on its white wedges
   let i0=V(a,MIDDLE),m0=Math.hypot(...i0),i1=V(b,MIDDLE),m1=Math.hypot(...i1),A=[a[0]+i0[0]/m0*4.5,a[1]+i0[1]/m0*4.5],B=[b[0]+i1[0]/m1*4.5,b[1]+i1[1]/m1*4.5],o=[N[0],N[2]],h=q=>gnd(...q)
   if(list.rope!==false){let e=(q,d,y)=>[q[0]+o[0]*d,h(q)+y,q[1]+o[1]*d];face(t,[e(A,.16,.02),e(B,.16,.02),e(B,0,.2),e(A,0,.2)],k%2?0xf2f2ee:0xb3262b,[o[0],.6,o[1]],13);face(t,[e(A,-.16,.02),e(B,-.16,.02),e(B,0,.2),e(A,0,.2)],0xf2f2ee,[-o[0],.6,-o[1]],13)}})
- own(p,n,u,null,{map:boards()})}
+ own(p,n,u,null,{map:boards(),side:T.FrontSide})}
 // white cloth over the seats behind the bowler's arm, and the screen above it
 function sightScreen(){
  let B=BOWLS[1],s=store('trim',...SOUTH.at(SCREEN,8)),y=r=>.75+r*B.rise+.75,P=(i,r)=>place(SOUTH,i,r*DEEP,y(r))
@@ -328,7 +330,8 @@ function arches(){
  let {R,i0,i1}=PAVILIONS.south,s=store('shell',...R.at((i0+i1)/2,37))
  for(let i=i0;i<i1;i++){let a=R.at(i+.5,37.04),o=R.out(i+.5),g=gnd(...R.at(i+.5,38))-Y,b=[o[0],0,o[1]],w=1.15,p=[[-w,0],[w,0]];for(let k=0;k<=8;k++){let t=k/8*Math.PI;p.push([w*Math.cos(t),1.9+w*Math.sin(t)])}
   face(s,p.map(([u,h])=>[a[0]+u*o[1],Y+g+h,a[1]-u*o[0]]),i%2?0x23302b:0x2f3436,b,13)
-  let P=(k,d,y)=>place(R,k,d,y);face(s,[P(i,37,g+4.6),P(i+1,37,g+4.6),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],ROOF2,up,12);face(s,[P(i,37,g+3.7),P(i+1,37,g+3.7),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],0xcfcdc4,down)}}
+  let P=(k,d,y)=>place(R,k,d,y);face(s,[P(i,37,g+4.6),P(i+1,37,g+4.6),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],ROOF2,up,12);face(s,[P(i,37,g+3.7),P(i+1,37,g+3.7),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],0xcfcdc4,down)
+  for(let k of [i,i+1])face(s,[P(k,37,g+3.7),P(k,38.5,g+3.8),P(k,37,g+4.6)],0xcfcdc4,null)}}
 const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:39)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
 CITY.cricket={Y,MASTS,PITCH,EDGE,BOWLS,GATES,OAKS,PAVILIONS,SOUTH,EAST,CORNER,NORTH,PRECINCT}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
