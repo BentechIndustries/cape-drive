@@ -155,6 +155,5 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   let most=free-.4+Math.max(0,far-n.w-(w||6)/2)*1.2+2.2*hash(x,z);return h<=most?[t]:most<2.5?[]:[[x,z,k,most,Math.min(w||6,most*.8,2*far-1)]]})
  for(let [x,z,k,h,w] of beds)if(mine(x,z,i,j))data.trees.push([x,z,k,h,w])
  for(let [x,z,r,fn] of PIECES)if(mine(x,z,i,j))(data.local??=[]).push([x,z,r,fn])})
-atlasPins.push([4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'])
 CITY.boomslang=walk // for tools that check it
 })()

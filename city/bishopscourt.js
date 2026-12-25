@@ -4,7 +4,7 @@
 // Where things stand and how wide they are was read by eye off aerial pictures, what they look like off Street View; heights
 // are estimates. Streets, kerbs, lawns, lines and garden walls come from tools/city.py. Loaded after city/kirstenbosch-garden.js.
 ;(()=>{
-const {grid,at3,ahead,face,box_,turned,bar,words,level}=CITY.mason,up=[0,1,0]
+const {grid,at3,ahead,face,box_,turned,bar,words,flag,level}=CITY.mason,up=[0,1,0]
 const STONE=0x9a9284,CONCRETE=0xb9b5aa,EDGE=0xdedcd3,TAR=0x5d5d5f,RAILS=0x9fb4bd,STEEL=0xa9b0b2,BROWN=0x5b4030
 const PIECES=[],add=(x,z,r,fn)=>PIECES.push([x,z,r,()=>{level(0);fn()}])
 const mix=(a,b,t)=>a+(b-a)*t
@@ -92,7 +92,7 @@ for(let [a,b] of EDGES)add((a[0]+b[0])/2,(a[1]+b[1])/2,18,()=>{let l=measured([a
 const sign=(x,z,u,v,text,w,h,y)=>add(x,z,3,()=>{let f=grid(x,z,u,v),g=gnd(x,z);level(g);for(let a of [-w/2+.12,w/2-.12]){box_('trim',f,a,.06,-.4,.1,y+h+.4,.1,0x3d3027);let [X,Z]=f.at(a,.06);furniture.push([X,Z,X,Z,.08,false])}
  box_('trim',f,0,0,y,w,h,.06,BROWN);words(text,f,0,y+h/2,w*.86,h*.62,'#f1ead8')})
 sign(4677.6,7968.6,-.57,-.82,'Kirstenbosch',2.4,.62,1.05);sign(4555.3,8386.5,-.79,.62,'Kirstenbosch  Gate 2',1.9,.42,.8)
-for(let [x,z,k] of [[4626.2,7941.5,.2],[4625,7934.5,.5]])add(x,z,4,()=>{CITY.flagAt(x,z,gnd(x,z),8.5,k);furniture.push([x,z,x,z,.12,false])})
+for(let [x,z,k] of [[4626.2,7941.5,.2],[4625,7934.5,.5]])add(x,z,4,()=>{flag(x,z,gnd(x,z),8.5,k);furniture.push([x,z,x,z,.12,false])})
 // the raised crossing on the way in
 add(4631,7929.6,6,()=>{for(let i=-3;i<=3;i++)paintLine(4630.9+i*.9,7929.6,0,1.2,.5,PAINT)})
 
@@ -104,6 +104,5 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.trees??=[];for(let [x,z,h,w] of TREES)if(mine(x,z,i,j))data.trees.push([x,z,0,h,w])
  if(i<11)for(let t of hedges())if(mine(t[0],t[1],i,j)&&!data.B.some(b=>hypot(b[2][0][0]-t[0],b[2][0][1]-t[1])<60&&(inside(t[0],t[1],b[2])||b[2].some(([x,z])=>hypot(x-t[0],z-t[1])<3))))data.trees.push(t)
  for(let [x,z,r,fn] of PIECES)if(mine(x,z,i,j))(data.local??=[]).push([x,z,r,fn])})
-atlasPins.push([6530,8595,'Edinburgh Drive footbridge'])
 CITY.edinburghBridge=deck // for tools that check it
 })()
