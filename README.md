@@ -340,8 +340,9 @@ The eight of them are invented. `CREW` has their names, looks and own words, `SA
 Now and then somebody on a bad trip wanders about nearby, in fits and starts. He leaves you alone unless you stare at him or hit him. Look straight at him for a second and a half from within 10 m and he stares back, shouts and attacks. Look away in time and he calms down.
 
 * He runs at 7.7 m/s, a little faster than a sprint, and climbs at 3.5 m/s, but two blows floor him. Running away is no use. Hit him, knock him off a wall, or stay out of his sight for five seconds.
-* There is never more than one. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
+* About the city there is never more than one at a time. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
 * Any of the men's bodies may be his, dark or fair.
+* **Strand Street:** under the two bridges over the station end of Strand Street there are always several, up to 14 (`MANY`, and `THERE` for the places). Each keeps to his own few metres. Only one at a time is set off by a look, and after a fight the others put up with looks for ten seconds (`TRUCE`), but whoever is hit hits back. For one who has been knocked out the next comes after 20 to 45 seconds, out of the player's sight, or at once if nobody is left standing.
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
 ## Armed response
