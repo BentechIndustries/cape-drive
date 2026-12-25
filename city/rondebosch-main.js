@@ -6,7 +6,7 @@
 // A place is given as s, metres along the road from Rosebank southwards, and d, metres from the middle of the road: above
 // zero on the mountain side, below it on the side of the river. The fields of a front are those of city/fronts.js. Shops
 // are named from north to south on the river side and from south to north on the other, as one sees them from the road.
-// screen, blue, dormers, bands, arcade, stalls, bricks, pergola, pillars, title: see extras() below.
+// screen, dormers, bands, stalls, bricks, pergola, pillars, title: see extras() below. Riverside Mall is in city/riverside-mall.js.
 {
 const {PI,cos,sin,hypot,round}=Math
 const ROAD=CITY.areas.find(a=>a.name==='south')?.R.find(r=>r[0]==='Main Road'&&r[2].some(p=>hypot(p[0]-8042.8,p[1]-4188.9)<1)&&r[2].some(p=>hypot(p[0]-7558.8,p[1]-5654)<1))
@@ -19,7 +19,6 @@ CITY.rondebosch={ROAD,P,spot,along} // for city/rondebosch-road.js
 const old={look:'main',brick:false,flat:true,rails:false,cover:1,dark:0},late={look:'late',brick:false,flat:true,rails:false,cover:1,dark:1},plain={look:'flats',brick:false,flat:true,rails:false,cover:1,dark:0}
 const home={look:'house',brick:false,flat:false,rails:false,shops:false,bare:true},homes_={...plain,flat:false,shops:false}
 const WHITE=0xf1efe9,BLUE=0x4a6fb8,TIMBER=0x6b4630,BROWN=0x6b4a3a,CHARCOAL=0x3b3e42
-const MALL={...late,high:4.3,wall:0xf0efeb,trim:0xe4e3de,kind:3,bay:4.6,frac:.94,sill:1,head:3.1,top:.8,board:0x2d2f32,slab:0xf0efeb}
 const REZ={...late,floors:5,high:3.1,wall:0xe2e2e0,trim:0x4b4f57,kind:1,bay:3,frac:.5,sill:.9,head:2.5,top:.7,board:0x2f3236,slab:0x55585d}
 const CENTRE={...late,floors:2,high:4.3,wall:0x9b9d9f,trim:0x8c8f93,kind:3,bay:4.4,frac:.96,sill:.5,head:3.2,top:.3,board:0x2b2d30,slab:0x8f9194}
 
@@ -50,11 +49,6 @@ const ROWS=[
   [828.5,834,{...REZ,wall:0xa0583f,brick:true,bay:2.6,shops:["Roman's Pizza"]}],
   [834,843,{...REZ,shops:['Vodacom']}],
   [843,1e4,{...REZ,wall:0xe2e2e0,title:['FOUNTAIN REZ',true,WHITE],bricks:0xa0583f,shops:['Burger King']}]]}],
- [960,-40,{cut:[ // Riverside Mall
-  [-1e4,917,{...late,floors:3,high:3.9,wall:CHARCOAL,trim:0x2f3236,kind:3,bay:3,frac:.92,sill:.6,head:3.3,top:.9,blue:true,board:0x26282b,slab:0x34373b,shops:['Debonairs Pizza']}],
-  [917,941,{...MALL,floors:2,wall:0x5a5d61,arcade:0x3b3e42,shops:['Steers','Debonairs Pizza','Phone Fix','Postnet']}],
-  [941,1e4,{...MALL,floors:2,arcade:0xf0efeb,shops:['The Dairy Den','The Dairy Den','Pharmacy','Postnet','Book Exchange','Coffee Bar','Florist','FNB','FNB']}]],
-  over:[[928,990,-34,-62,3,{...late,high:4.1,wall:0xeceae5,trim:0xdcdad4,kind:3,bay:4,frac:.94,sill:1,head:2.6,shops:false}]]}],
  [1034,-28,{...homes_,floors:3,wall:0xf2f0ea,trim:WHITE,bay:3.6,frac:.6,rails:'solid',whole:true,roof:0x94604a}],
  [1181,-15,{...home,floors:1,wall:0xd9c9b0,trim:WHITE,roof:0xb4392e}],
  [1210,-18,{...home,floors:1,wall:0xe9e9e6,trim:WHITE,roof:0x2a5fc8}],
@@ -73,11 +67,11 @@ const ROWS=[
  [797,53,{...homes_,floors:3,wall:0xeae2cf,trim:WHITE,bay:3.2,frac:.5,rails:'rail',whole:true,roof:0xc9c4b8}]]
 
 // Garden walls and fences along the pavement: s from, s to, d, height of the wall, its colour, and above it 'bars', 'pales' or nothing
-const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1203,1222,-8.6,.25,0xd6d6d2,'pales'],[1226,1264,-8.6,.9,0x7a5040,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars'],[1426,1470,-9.6,.4,0xbdb6a6,'bars'],[1028.4,1074,-10.4,.3,0xb9b4a6,'bars']]
+const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1203,1222,-8.6,.25,0xd6d6d2,'pales'],[1226,1264,-8.6,.9,0x7a5040,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars'],[1426,1470,-9.6,.4,0xbdb6a6,'bars']]
 // and where one of them ends it turns and runs back to the building behind it: the corners, then the number of the fence above
 const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],[[[7927,4707.5],[7918.4,4706.6]],2],[[[7923.6,4738.5],[7915.6,4737.6],[7916.6,4718.2]],2],
- [[[7713.8,5288.3],[7715.2,5291.6]],3],[[[7694,5338.5],[7702.4,5334.7]],5],[[[7604.4,5565.5],[7612.8,5567.6]],7],[[[7774.4,5217.5],[7792,5219.2]],8]]
-const HEDGES=[[1428,1469,-10.6,2.1],[1030,1073,-11.4,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
+ [[[7713.8,5288.3],[7715.2,5291.6]],3],[[[7694,5338.5],[7702.4,5334.7]],5],[[[7604.4,5565.5],[7612.8,5567.6]],7]]
+const HEDGES=[[1428,1469,-10.6,2.1],[1344,1375,-10.6,1.5]] // s from, s to, d, height
 const BOLLARDS=[[697,741,8.6,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
 
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
@@ -114,9 +108,6 @@ function extras(f,e,m){
   let a=(i+.5)*w-l/2,px=x+a*tx,pz=z+a*tz,g=Math.max(gnd(px+nx,pz+nz),gnd(px+tx*w*.4+nx,pz+tz*w*.4+nz),gnd(px-tx*w*.4+nx,pz-tz*w*.4+nz))
   part(a,.01,g-1.2,1.25,w,.12,0x8f8c86);panel(trim,px+nx*.09,pz+nz*.09,g+.05,g+2.8,w,nx,nz,C3(0xcfc8ba),[w,.93,.12,2.69],[5,.3,1,.6],2.75);part(a,.01,g+2.8,.92,w-.02,.2,0x232426);part(a,.2,g+2.72,.14,w,2.1,0x2f3134)
   shopSign(px+nx*.23,g+3.3,pz+nz*.23,5.6,.74,nx,nz,signOf(f.stalls[i%f.stalls.length]))}
- if(f.arcade!==undefined&&l>5){ // a deep white edge over the pavement on square columns
-  let out=e.cover||2,y=m.ground-.35;part(0,out-.2,y,1.15,l,.3,f.arcade);part(0,.03,y+1.05,.12,l,out,f.arcade)
-  each_(6.2,k=>{let a=k*(l-.6),px=x+a*tx+nx*(out-.3),pz=z+a*tz+nz*(out-.3),g=gnd(px,pz)-.1;block(trim,px,pz,g,y-g+.02,.55,.55,nx,nz,seen(f.arcade),8,.3,false);furniture.push([px,pz,px,pz,.32,false])})}
  if(f.bricks&&l>7){part(l*.3,.02,m.ground+.3,m.top-m.ground-.4,l*.34,.1,f.bricks,6);for(let y=m.ground;y<m.top-1;y+=m.fh)part(l*.3,.1,y+.9,1.5,1.5,.05,0x24292e)}
  if(f.title&&l>7){let [text,upright,ink]=f.title,a=l*.02,h=Math.min(11,(m.top-m.ground)*.86);part(a,.02,m.ground+.2,m.top-m.ground-.2,1.5,.06,0x6d7178);lettering(text,x+a*tx+nx*.12,m.ground+.3+h/2+.3,z+a*tz+nz*.12,1.05,h,nx,nz,ink,upright)}
  if(f.pergola){for(let k of [-.27,.27]){for(let i=0;i<=4;i++)part(k*l+(i/4-.5)*l*.36,-3.4,m.top+.5,2.3,.12,.12,f.pergola);for(let i=0;i<2;i++)part(k*l,-3.4+i*2.9,m.top+2.75,.16,l*.4,.14,f.pergola);for(let i=0;i<9;i++)part(k*l+(i/8-.5)*l*.38,-3.5,m.top+2.9,.1,.08,3.4,f.pergola)}
@@ -124,20 +115,10 @@ function extras(f,e,m){
  if(f.pillars){part(0,0,m.top-.5,.45,l,1.5,0xefece4);let n=Math.max(3,round(l/2.6));for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.7),px=x+a*tx+nx*1.15,pz=z+a*tz+nz*1.15,g=gnd(px,pz)-.1,c=seen(f.pillars[i%f.pillars.length]),y1=m.top-.48
   for(let j=0;j<8;j++){let t=j*PI/4,u=t+PI/4,v=t+PI/8,q=(o,y)=>[px+.26*cos(o),y,pz+.26*sin(o)];quad(trim,[q(u,g),q(t,g),q(t,y1),q(u,y1)],[cos(v),0,sin(v)],c,[[0,0],[.2,0],[.2,3],[0,3]],NOWIN,[13,.3,0,0])}furniture.push([px,pz,px,pz,.28,false])}}
 }
-// The corner of the mall: tall folds of blue glass in a charcoal frame, on both sides that look at the fountain
-function mallCorner(f,e,m){
- let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,[s]=along(x,z);if(e.joined||l<6||s>918)return
- let trim=store('trim',x,z),part=(a,out,y,h,w,deep,col)=>block(trim,x+a*tx+nx*(out+deep/2),z+a*tz+nz*(out+deep/2),y,h,w,deep,nx,nz,seen(col),13,.3)
- let y=m.ground+.25,h=m.top-y-.1,w=Math.min(l-.4,15),[u,v]=spot(908,-6),k=(u-x)*tx+(v-z)*tz>0?1:-1,a0=l>w+1?k*(l-w)/2:0 // towards the corner
- part(a0,.02,y,h,w,.12,0x14235c)
- for(let n=round(w/1.7),i=0;i<n;i++){let a=a0+((i+.5)/n-.5)*(w-.3),b=(w-.3)/n/2,A=(q,o,y)=>[x+(a+q)*tx+o*nx,y,z+(a+q)*tz+o*nz]
-  for(let [q0,o0,q1,o1,c] of [[-b,.16,0,.62,0x2450b4],[0,.62,b,.16,0x17327f]]){let g=hypot(q1-q0,o1-o0),n0=(o0-o1)/g,n1=(q1-q0)/g;quad(trim,[A(q0,o0,y),A(q1,o1,y),A(q1,o1,y+h),A(q0,o0,y+h)],[n0*tx+n1*nx,0,n0*tz+n1*nz],seen(c),[[0,y],[g,y],[g,y+h],[0,y+h]],NOWIN,[13,.3,0,0])}}
- part(a0,.02,y+h,1.35,w+.9,1.5,CHARCOAL);for(let q of [-1,1])part(a0+q*(w/2+.2),.02,m.ground+.2,h+.2,.5,1.4,CHARCOAL)
- if(w>7&&Math.abs(nx)<.95&&nz<-.3&&nx<-.2||w>12&&nx<-.9)lettering('RIVERSIDE MALL',x+a0*tx+nx*.72,y+h*.42,z+a0*tz+nz*.72,Math.min(w-1.4,8.5),1.05,nx,nz,0xf4f4f2)}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 function dress(rows){
- let wear=(b,p,f,floors)=>{let q=[...b];q.length=Math.min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;let own=q.front={...f,on:['Main Road']};own.porch=f.blue?(e,m)=>mallCorner(f,e,m):(e,m)=>extras(f,e,m);q.wall=q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;return q}
+ let wear=(b,p,f,floors)=>{let q=[...b];q.length=Math.min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;let own=q.front={...f,on:['Main Road']};own.porch=(e,m)=>extras(f,e,m);q.wall=q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;return q}
  for(let [s,d,front] of ROWS){
   let [x,z]=spot(s,d),i=rows.findIndex(b=>!b.draw&&!b.front&&b[5]!=='roof'&&inside(x,z,b[2]));if(i<0)continue
   let b=rows[i],p=(front.outline?front.outline.map(q=>spot(...q)):b[2]).slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop()
@@ -170,7 +151,7 @@ if(P.length){
  cut(HEDGES,hedge,8)
  for(let [s0,s1,d,gap,c] of BOLLARDS)for(let s=s0;s<=s1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>bollard(x,z,c)])}}
 const FIG=[860,-13.1] // the old fig tree on the corner of Belmont Road
-const TREES=[[661,8.6,8,7,2],[667.5,8.3,8.5,7.5,2],[674,9,8,7,2],...Array.from({length:10},(_,i)=>[922+i*8.4,-8.1,5.6+(i*7%5)*.22,4.6+(i*3%4)*.25])] // s, d, height, width, kind
+const TREES=[[661,8.6,8,7,2],[667.5,8.3,8.5,7.5,2],[674,9,8,7,2]] // s, d, height, width, kind
 const OPEN=[[675,693,1],[850,872,-1]] // no garden walls here: s from, s to, side
 
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
