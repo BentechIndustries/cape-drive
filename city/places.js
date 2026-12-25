@@ -47,7 +47,7 @@ for(let p of [
 CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]
 // More landmarks, right where they stand
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium']]
-CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
+CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"]] // names of whole mountains
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
 // The whole city is in sight at about .07 pixels a metre in a window and .035 on a phone, and one street fills it at 3.

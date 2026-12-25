@@ -120,6 +120,48 @@ def bench(h, ways):
     return h + (level - h) * t, t
 
 
+def slabs(area):
+    """The bare rock on top, as triangles that lie on the triangles of the ground: x and z in decimetres from the corner of the grid."""
+    rock = shapely.union_all([p.buffer(0) for r in rows('land', 'base') if r['class'] == 'bare_rock' for p in gp.polys(r['g'].intersection(area)) if p.centroid.x > X0 + 300])
+    rock = rock.buffer(.4).buffer(-.4).simplify(.35); shapely.prepare(rock); x0, z0, x1, z1 = rock.bounds; out = []
+    for i in range(int((x0 - X0) // STEP), int((x1 - X0) // STEP) + 1):
+        for j in range(int((z0 - Z0) // STEP), int((z1 - Z0) // STEP) + 1):
+            a, b, c, d = [(X0 + STEP * (i + u), Z0 + STEP * (j + v)) for u, v in ((0, 0), (1, 0), (0, 1), (1, 1))]
+            for t in ((a, b, c), (b, d, c)):
+                for p in gp.polys(rock.intersection(shapely.Polygon(t))):
+                    if p.area < .15: continue
+                    for q in shapely.constrained_delaunay_triangles(p).geoms if hasattr(shapely, 'constrained_delaunay_triangles') else shapely.delaunay_triangles(p).geoms:
+                        if p.buffer(.01).contains(q.centroid): out += [round(v * 10) for x, z in q.exterior.coords[:3] for v in (x - X0, z - Z0)]
+    return out
+
+
+def barriers(area, houses, ways):
+    """Low walls and railings round the upper station. One that stops in the open is carried on to what it would meet, within 4 m, or
+    ends against a rock, where the map has bare rock. The rest is left out. Where a path goes
+    through there is a gate: [kind, line, rock at the start, rock at the end]."""
+    rock = shapely.union_all([r['g'].buffer(0) for r in rows('land', 'base') if r['class'] == 'bare_rock' and r['g'].intersects(area)])
+    all_ = [(k, l) for r in rows('infrastructure', 'base') if r['class'] in ('wall', 'fence') for k in [r['class']] for l in gp.lines(r['g']) if l.within(area)]
+    out = []
+    for n, (k, l) in enumerate(all_):
+        others = shapely.union_all([houses, *[m for i, (_, m) in enumerate(all_) if i != n]]); c = list(l.coords); ends = []
+        if c[0] == c[-1]: out.append([k[0], gp.pts(c), 0, 0]); continue
+        for e in (0, -1):
+            p = shapely.Point(c[e]); q = shapely.shortest_line(p, others)
+            if q.length < .15: ends.append(0)
+            elif q.length < 4 and shapely.LineString(q).crosses(l) is False: ends.append(0); c.insert(0, q.coords[1]) if e == 0 else c.append(q.coords[1])
+            elif rock.distance(p) < 1.5: ends.append(1)
+            else: ends.append(None)
+        if None in ends or l.length < 2.5 and 1 in ends: continue
+        out.append([k[0], gp.pts(c), *ends])
+    cut = []; trod = shapely.union_all([l for *_, l in ways if l.intersects(area)])
+    for k, c, a, b in out:
+        l = LineString(c); at = l.intersection(trod); parts = gp.lines(l.difference(at.buffer(1.5))) if not at.is_empty else [l]
+        for i, q in enumerate(parts):
+            if q.length > 1.6: cut.append([k, gp.pts(q.coords), a if i == 0 else 0, b if i == len(parts) - 1 else 0])
+    out = cut
+    print('barriers', len(out), 'of', len(all_)); return out
+
+
 def squeezed(q):
     """As in tools/island.py: a byte for each point, how far it is off the plane through three neighbours, 0 before a larger step of two bytes, 255 before a run of none."""
     p = np.zeros((q.shape[0] + 1, q.shape[1] + 1), np.int64); p[1:, 1:] = q
@@ -141,10 +183,16 @@ def main():
     lines = [LineString(g.coords) for r in rows('land', 'base') if r['class'] == 'cliff' for g in gp.lines(r['g'].intersection(area.buffer(-60)))]
     h, d, side = sharpen(L, lines); base = fine(L)
     away = np.clip((230 - d) / 80, 0, 1); h = base + (h - base) * away
+    # the model puts the edge of the cliff 30 m north of the upper station, which in truth stands right on it: free way for the cabins
+    X, Z = np.meshgrid(X0 + STEP * np.arange(W), Z0 + STEP * np.arange(N)); out = np.maximum(0, np.abs(X - 1660) - 9)
+    h = np.where((Z < 4571) & (Z > 4500), np.minimum(h, 1060.3 - 7 - 1.25 * (4571 - Z) + out * 2.2), h)
     ways = paths(area.buffer(-16)); h, trod = bench(h, ways)
     q = np.round((h - base) / UNIT)  # elsewhere the game's own ground stays.astype(np.int64); q[np.abs(q) < 2] = 0
     if os.environ.get('TABLE_TEST'): np.savez(os.environ['TABLE_TEST'], h=h, base=base, d=d, side=side)
     data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[[k, n, gp.pts(l.simplify(.4).coords)] for k, n, l in ways])
+    top = box(1560, 4540, 1960, 4840); houses = shapely.union_all([r['g'].buffer(0) for r in rows('building', 'buildings') if r['g'].intersects(top)]); spots = [r for r in rows('infrastructure', 'base') if r['g'].within(area)]
+    data.update(slabs=slabs(top), walls=barriers(top, houses, ways),
+                spots=[[{'bench': 'b', 'viewpoint': 'v', 'information': 'i', 'waste_basket': 'w'}[r['class']], *gp.pts(r['g'].coords)[0]] for r in spots if r['class'] in ('bench', 'viewpoint', 'information', 'waste_basket') and r['g'].geom_type == 'Point'])
     path = os.path.join(OUT, 'table-data.js')
     open(path, 'w').write('// The top of Table Mountain. Made by tools/table_mountain.py from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.\nCITY.table=' + json.dumps(data, separators=(',', ':')) + '\n')
     print(len(ways), 'paths,', round(sum(l.length for *_, l in ways)), 'm,', len(lines), 'cliffs, highest', round(h.max() + 5.9, 1), 'm,', os.path.getsize(path) // 1000, 'kB')
