@@ -884,19 +884,65 @@ for(let path of curbs)each(path,(x,z,l,r)=>{if(l<.21)return
  let n=Math.ceil(l/9);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+t*sin(r),.028,z+t*cos(r),.2,.13,l/n+.004,0,r)}})
 let segments=[]
 for(let [n,w,p] of R)each(p,(x,z,l,r,X,Z,u,v)=>segments.push([X,Z,u,v,w,n]))
-const lines={v:[],c:[]}
-function paintLine(x,z,r,len,wid,color,y=.014){
+// m: where a corner is on its line, sideways and along, and half the line's width and length; r: the line's heading
+const lines={v:[],c:[],m:[],r:[]}
+function paintLine(x,z,r,len,wid,color,y=.014,soft=Math.min(len,wid)<=1.2){
  let c=new T.Color(color),n=Math.max(1,Math.ceil(len/6)),dx=sin(r),dz=cos(r)
  for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len,q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
-  for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b)}}}
+  for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b);lines.m.push((k===1||k===2?1:-1)*wid/2,k>1?b:a,soft?wid/2:0,len/2);lines.r.push(r)}}}
+// Paint lies in the ground. Two things would make it come and go: the ground covering it where the two are cut into
+// different triangles, and lines thinner than a pixel. So it is tested for depth 3 cm and 1.5% nearer to the camera, at the same
+// place on the screen, and lines are widened by the size of a pixel, with each pixel painted as far as the line covers it.
+const NEARER='\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(.985-.03/max(-mvPosition.z,.6)),1.);',PIXEL={value:.002}
+function inGround(m){
+ m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+NEARER)}
+ return m}
+function roadPaint(opacity){
+ let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
+ m.onBeforeRender=r=>{PIXEL.value=2/(r.getRenderTarget()?.height||r.domElement.height)}
+ m.onBeforeCompile=s=>{
+  s.uniforms.pixel=PIXEL
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 mark;attribute float lie;varying vec4 vMark;uniform float pixel;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+vMark=mark;
+if(mark.z>0.){
+ vec2 along=vec2(sin(lie),cos(lie)),side=vec2(along.y,-along.x);
+ vec3 to=vec3(position.x,gnd(position.xz),position.z)-cameraPosition;
+ float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
+ vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
+ if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
+ pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;}`)
+   .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+if(vMark.z>0.){vec2 w=max(fwidth(vMark.xy),vec2(1e-4)),part=clamp((min(vMark.zw,vMark.xy+.5*w)-max(-vMark.zw,vMark.xy-.5*w))/w,0.,1.);diffuseColor.a*=part.x*part.y;}`)}
+ return m}
+// STOP painted on the road. Sizes from the South African Road Traffic Signs Manual, volume 4, chapter 12: letters 2.5 m
+// long on streets for 60 km/h or less, always .3 m apart, and the word starts 1 m before the stop line. r: the heading of
+// the drivers who read it. The word is a texture without hard edges, so it fades with distance and doesn't break up.
+const STOP={w:2.7,h:2.5,before:2.4}
+let stopMat=null
+function stopWord(x,z,r){
+ if(!stopMat){
+  let W=.45,cv=document.createElement('canvas'),g=cv.getContext('2d'),k=1024/3;cv.width=cv.height=1024;g.fillRect(0,0,1024,1024) // 3 m square
+  g.strokeStyle='#fff';g.lineWidth=.12;let tall=2.2,H=STOP.h/tall,t=.06,L=t,R=W-t,m=W/2,q=R-m,at=0
+  // strokes across the road are drawn 2.2 times as thick as those along it, as the real letters are
+  let letter=fn=>{g.setTransform(k,0,0,k*tall,(.15+at++*(W+.3))*k,.25*k);g.beginPath();fn();g.stroke()}
+  letter(()=>{g.moveTo(R,.3);g.lineTo(R,t+q);g.arc(m,t+q,q,0,Math.PI,true);g.lineTo(L,H*.33);g.bezierCurveTo(L,H*.5,R,H*.5,R,H*.67);g.lineTo(R,H-t-q);g.arc(m,H-t-q,q,0,Math.PI);g.lineTo(L,H-.3)})
+  letter(()=>{g.moveTo(0,t);g.lineTo(W,t);g.moveTo(m,t);g.lineTo(m,H)})
+  letter(()=>{g.moveTo(L,H/2);g.lineTo(L,t+q);g.arc(m,t+q,q,Math.PI,0);g.lineTo(R,H-t-q);g.arc(m,H-t-q,q,0,Math.PI);g.closePath()})
+  letter(()=>{g.moveTo(L,H);g.lineTo(L,t);g.lineTo(m,t);g.arc(m,t+q,q,-Math.PI/2,0);g.lineTo(R,H*.52-q);g.arc(m,H*.52-q,q,0,Math.PI/2);g.lineTo(L,H*.52)})
+  let map=new T.CanvasTexture(cv);map.anisotropy=16
+  stopMat=onLand(inGround(new T.MeshStandardMaterial({color:PAINT,alphaMap:map,opacity:.9,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})))}
+ let g=new T.PlaneGeometry(3,3,3,3).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),o=new T.Mesh(g,stopMat)
+ g.computeBoundingSphere();g.boundingSphere.center.y+=gnd(x,z);o.receiveShadow=true;o.userData.still=true;plaques.add(o)}
 const PAINT=0xe4e0d4,YELLOW=0xe0ab2e
 // one mesh for everything painted so far; courts go down first, without depth, so lines never flicker on them
-function paintLayer(order,opacity,depthWrite){
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.computeVertexNormals()
- let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite,envMapIntensity:.55})
- let o=new T.Mesh(g,m);o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);lines.v=[];lines.c=[]}
+function paintLayer(order,opacity){
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals()
+ let o=new T.Mesh(g,roadPaint(opacity));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);for(let k in lines)lines[k]=[]}
 for(let [x,z,r,l,w,c] of GP.pads)for(let s of [-1,1])paintLine(x+s*w/4*cos(r),z-s*w/4*sin(r),r,l,w/2,c,.01)
-paintLayer(-1,.93,false)
+paintLayer(-1,.93)
 for(let [x,z,r,l,w,c] of GP.marks)paintLine(x,z,r,l,w,c,.012)
 // a surface laid over the ground that was there: flat is x, z of its triangles
 function overlay(flat,ground,order=1){
@@ -924,7 +970,7 @@ function overlay(flat,ground,order=1){
    let [x,z]=MAIN.spot(a+1,k*(half+.1)),[X,Z]=MAIN.spot(a,0),[u,v]=MAIN.spot(a+2,0)
    box(a%4?0x98948a:0x8f8b80,x,.028,z,.2,.13,2.01,0,Math.atan2(u-X,v-Z))}}
  overlay(tar,{...GROUND[0],gain:2.5});overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
- for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.25){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.62,PAINT)}
+ for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.2){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.6,PAINT)}
 }
 const approaches=[]
 R.forEach(([name,w,p],id)=>{
@@ -946,7 +992,7 @@ R.forEach(([name,w,p],id)=>{
   let clear=!state[clamp(i-7,0,pts.length-1)]&&!state[clamp(i+7,0,pts.length-1)]&&!state[i]
   if(!clear)continue
   if(w===10||w===2*MAIN.half){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)
-   if(w>10&&i%8===0)paintLine(x+3.3*cos(r),z-3.3*sin(r),r,2.6,.11,PAINT)}
+   if(w>10&&i%9<5&&i%9%5===0)paintLine(x+3.3*cos(r),z-3.3*sin(r),r,1.5,.11,PAINT)}
   else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
   if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
   if((w===10||w===2*MAIN.half)&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
@@ -955,8 +1001,8 @@ for(let a of approaches){
  let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
  if(a.w>=10&&a.other.w<10)continue
  let [x,z,r]=at(5),wide=a.w-1
- paintLine(x,z,r+PI/2,wide,.32,PAINT)
- if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.15)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.58,PAINT,.015)}}
+ paintLine(x,z,r+PI/2,wide,.3,PAINT)
+ if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.2)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.6,PAINT,.015)}}
 // Main Road and Somerset Road have a narrow paved island down the middle, with white dashes along its kerbs, as aerial
 // photos show. Where the two halves of the road lie more than a road's width apart, the ground table already leaves one.
 const islands=[]
@@ -1025,7 +1071,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
    beam(0xf4f4f0,ax,1.02,az,bx,1.02,bz,.07);for(let h of [.25,.5,.75])beam(0x3a4245,ax,h,az,bx,h,bz,.02)}}
 }
 </script><script>CITY.loaded(23)
-paintLayer(0,.86,true)
+paintLayer(0,.86)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86){
  if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
@@ -1140,7 +1186,9 @@ void facade(inout vec4 diffuse_){
   // weather: runs from the parapet, splash at the foot
   paint*=1.-.13*smoothstep(.45,.9,vn(vec2(f.x*1.7+vH.y*70.,f.y*.09)));
   paint*=mix(vec3(.74,.70,.64),vec3(1.),smoothstep(-.1,.75+.4*vn(vec2(f.x*.8,3.)),f.y));}
- if(type>=1&&type<=5)paint=windowed(paint,f,px,v,type);
+ // Windows a pixel or two wide only shimmer, so a wall far away is one plain tone, that of the boxes on the horizon.
+ float plain=smoothstep(.45,1.1,far);
+ if(type>=1&&type<=5){vec3 tone=paint*.86;if(plain<1.)paint=windowed(paint,f,px,v,type);paint=mix(paint,tone,plain);fGlass=mix(fGlass,.3,plain);fRough=mix(fRough,.4,plain);}
  else if(type==6){ // garage and roller doors
   float line=bars(f.y,.12,.012,px.y);paint*=1.-.35*line*grain;fRough=.5;}
  else if(type==7){ // front door
@@ -1170,6 +1218,7 @@ void facade(inout vec4 diffuse_){
   vec3 pane=paint*(.72+.5*vn(vec2(f.x*.05,f.y*.03)+vH.y*20.))*(.86+.28*r*grain+.07);pane=mix(pane,vec3(.42,.42,.4)*(.5+paint),drop*.5);
   paint=mix(pane,edge,b);fGlass=1.-b;fRough=mix(.8,.07,fGlass);fGlassN=vec3((vec2(r,h21(id.yx+vH.y*7.))-.5)*.022*fGlass,0.);}
  else paint*=.95+.1*vn(f*2.);
+ fGlassN*=1.-plain;
  diffuse_.rgb=paint;}
 `
 function facadeMaterial(cut){
@@ -1372,10 +1421,11 @@ function raise(item){ // one building, from its row in the table
   let shop=e.shopStreet&&look!=='house'&&!church
   let under=kind&&!church&&!shed&&!shop?Math.max(0,Math.floor((y0-.4-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))))/fh)):0,low=y0-under*fh
   if(under)panel(shell,x,z,low,y0,l,nx,nz,paint,W,[kind,seed,darkFrame,brk],fh)
-  if(foot<low&&!shop)panel(shell,x,z,foot,low,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
   // and what is left below them, when it is high enough, gets low windows instead of a blank wall
-  let base=low-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l)))
-  if(kind&&!church&&!shed&&!shop&&base>1.55)panel(shell,x,z,low-base,low,l,nx,nz,paint,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
+  let base=low-Math.max(...[-.5,0,.5].map(a=>gnd(x+tx*a*l,z+tz*a*l))),lit=kind&&!church&&!shed&&!shop&&base>1.55
+  let plain=lit?low-base:low // the blank part ends where the low windows begin: two walls in one place flicker
+  if(foot<plain&&!shop)panel(shell,x,z,foot,plain,l,nx,nz,paint.clone().multiplyScalar(.82),NOWIN,[8,seed,0,brk],3,0,l,foot-2)
+  if(lit)panel(shell,x,z,low-base,low,l,nx,nz,paint,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
   let ground=y0+fh
   if(shop){
    let units=Math.max(1,Math.round(l/6.2)),uw=l/units,rows=[];shopfronts.push([x,z,units])
@@ -1404,10 +1454,13 @@ function raise(item){ // one building, from its row in the table
      if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6),name?.74:.5,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
-     block(trim,X+nx*out/2,Z+nz*out/2,head+.02,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
+     // a balcony or a cornice at the same height would fight with it
+     let under=head+.02;for(let y of [ground-.2,ground-.13,ground-.1,ground-.09,top-.12,top-.05])if(Math.abs(under-y)<.012)under=y+.025
+     if(bal&&Math.abs(out-reach)<.012)out-=.03
+     block(trim,X+nx*out/2,Z+nz*out/2,under,.15,w,out,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
      if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,head+.04-gnd(X,Z),.09,.09,nx,nz,C3(0x33463f),13,0,false)}}}
   }else if(shed&&e===door&&l>2.4){
-   panel(shell,x,z,y0,y0+h,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
+   panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
   }else panel(shell,x,z,y0,ground,l,nx,nz,paint,W,[shed?0:kind,seed,darkFrame,brk],fh)
   if(floors>1){
@@ -1415,9 +1468,9 @@ function raise(item){ // one building, from its row in the table
    panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground)}
   if(known.fins!==undefined&&isFront&&l>8)for(let n=Math.round(l/5.4),i=0;i<=n;i++){let a=(i/n-.5)*(l-.9);block(trim,x+a*tx+nx*.14,z+a*tz+nz*.14,shop?ground:y0,(shop?h-fh:h)+.5,.9,.3,nx,nz,seen(known.fins),1,seed,false)}
   if(e.joined||shed)continue
-  if(look==='main'&&isFront&&l>4){ // cornice and a raised name panel
-   block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.06,z+nz*.06,ground-.1,.16,l,.2,nx,nz,pale,13)
-   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet,.75,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
+  if(look==='main'&&isFront&&l>4){ // cornice, a little behind the face of the shop signs, and a raised name panel
+   block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.05,z+nz*.05,ground-.1,.16,l,.18,nx,nz,pale,13)
+   if(rnd()<.6)block(trim,x-nx*.1,z-nz*.1,top+parapet+.03,.72,Math.min(l*.45,5),.26,nx,nz,paint,8,seed)}
   if(look==='deco'&&l>3){ // speed lines
    for(let f=1;f<=floors;f++)block(trim,x+nx*.05,z+nz*.05,y0+f*fh-.42,.1,l+.08,.14,nx,nz,pale,13)
    if(isFront&&l>8&&!bal)for(let i=-1;i<=1;i++)block(trim,x+i*.55*tx+nx*.14,z+i*.55*tz+nz*.14,y0+fh,h-fh+parapet+.9-.35*Math.abs(i),.26,.3,nx,nz,paint,8,seed)}
@@ -1436,7 +1489,7 @@ function raise(item){ // one building, from its row in the table
      panel(rail,FX,FZ,Y+.02,Y+1.05,w,nx,nz,col,NOWIN,k,1.03)
      for(let [b,s] of sides)panel(rail,x+b*tx+nx*reach/2,z+b*tz+nz*reach/2,Y+.02,Y+1.05,reach,s*tx,s*tz,col,NOWIN,k,1.03)}
     }
-   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.2,h-fh+.45,.16,reach-.1,nx,nz,paint,8,seed)}}
+   if(whole&&l>9){let n=Math.round(l/7.5);for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3);block(trim,x+a*tx+nx*(reach*.5-.05),z+a*tz+nz*(reach*.5-.05),y0+fh-.17,h-fh+.42,.16,reach-.1,nx,nz,paint,8,seed)}}
    block(trim,x+nx*reach/2,z+nz*reach/2,top-.02,.2,l-.1,reach+.1,nx,nz,look==='late'?accent:pale,13,seed)}
   else if(floors>2&&!isFront&&l>6&&rnd()<.6){ // condensers and a downpipe on the plain sides
    for(let i=0;i<3;i++){let a=(rnd()-.5)*(l-2),f=1+Math.floor(rnd()*(floors-1));block(trim,x+a*tx+nx*.2,z+a*tz+nz*.2,y0+f*fh+.12,.6,.85,.34,nx,nz,C3(0xd9d8d2),13)}
@@ -1467,7 +1520,7 @@ function raise(item){ // one building, from its row in the table
  // roof
  let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)])
  if(!pitched){
-  let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02
+  let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02+.1*hash(mz,mx) // houses that overlap on the map don't share a level
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()
    quad(shell,q.map(([a,b])=>[a,y,b]),[0,1,0],flat,q.map(([a,b])=>[a,b]),NOWIN,[10,seed,0,0])}
   // All equipment shares the roof axes. Reserve the full footprint, including
@@ -1526,13 +1579,18 @@ function raise(item){ // one building, from its row in the table
   let along=(A,E,fn)=>{ // the pieces of a wall between folds in the roof
    let at=[0,1];for(let i=0;i<slopes.length;i++)for(let j=0;j<i;j++){let m=lift(slopes[i],A)-lift(slopes[j],A),n=lift(slopes[i],E)-lift(slopes[j],E);if(m*n<0)at.push(m/(m-n))}
    at.sort((a,b)=>a-b);for(let i=1;i<at.length;i++)if(at[i]-at[i-1]>1e-4)fn(...[at[i-1],at[i]].map(k=>[A[0]+(E[0]-A[0])*k,A[1]+(E[1]-A[1])*k]),at[i-1],at[i])}
+  // The wall above the storeys starts a little inside the one below, and without eaves it stops under the edge of
+  // the roof. Where two of them lay in one plane, the gable flickered.
   edges.forEach((e,i)=>{
    let turn=sin(e.r)*e.nz-cos(e.r)*e.nx<0,n=[e.nx,0,e.nz],from=ring[(i+edges.length-1)%edges.length],to=ring[i]
    let A=plan(e.x-sin(e.r)*e.l/2,e.z-cos(e.r)*e.l/2),E=plan(e.x+sin(e.r)*e.l/2,e.z+cos(e.r)*e.l/2);if(turn){[A,E]=[E,A];[from,to]=[to,from]}
-   along(A,E,(m,o,g,h)=>{let M=high(m)-.1,O=high(o)-.1;if(Math.max(M,O)<.02)return
-    quad(shell,[P(...m,top-.02),P(...o,top-.02),P(...o,y+O),P(...m,y+M)],n,paint,[[g*e.l,3,e.l,3],[h*e.l,3,e.l,3],[h*e.l,3+O,e.l,3],[g*e.l,3+M,e.l,3]],NOWIN,[8,seed,0,brick?1:0])})
+   let under=e.joined||!e.eave?.14:.1,low=q=>{let [X,Y,Z]=P(...q,top-.02);return [X-e.nx*.01,Y,Z-e.nz*.01]}
+   along(A,E,(m,o,g,h)=>{let M=high(m)-under,O=high(o)-under;if(Math.max(M,O)<.02)return
+    quad(shell,[low(m),low(o),P(...o,y+O),P(...m,y+M)],n,paint,[[g*e.l,3,e.l,3],[h*e.l,3,e.l,3],[h*e.l,3+O,e.l,3],[g*e.l,3+M,e.l,3]],NOWIN,[8,seed,0,brick?1:0])})
    if((to[0]-from[0])*(E[0]-A[0])+(to[1]-from[1])*(E[1]-A[1])<0)[from,to]=[to,from] // a wall shorter than its eaves folds back
-   along(from,to,(m,o)=>quad(shell,[P(...m,y+high(m)-.14),P(...o,y+high(o)-.14),P(...o,y+high(o)),P(...m,y+high(m))],n,pale,[[0,5],[1,5],[1,5.1],[0,5.1]],NOWIN,[13,0,0,0]))})
+   let least=e.eave&&!e.joined?-1e9:top // without eaves the edge of the roof is in the plane of the wall below
+   along(from,to,(m,o)=>{let [a,b]=[m,o].map(q=>Math.max(least,y+high(q)-.14)),[c,d]=[m,o].map(q=>Math.max(least,y+high(q)));if(c-a+d-b<.004)return
+    quad(shell,[P(...m,a),P(...o,b),P(...o,d),P(...m,c)],n,pale,[[0,5],[1,5],[1,5.1],[0,5.1]],NOWIN,[13,0,0,0])})})
   if(look==='house'&&rnd()<.6){let s=(rnd()-.5)*w*.6,[X,,Z]=P(s,d*.16,0);if([-.5,.5].every(k=>inside(X+k,Z+k,p)&&inside(X+k,Z-k,p))){block(trim,X,Z,y+rise*.4,rise*.6+1,.75,.6,dx,dz,paint,8,seed);block(trim,X,Z,Y+.9,.12,.95,.8,dx,dz,pale,13)}}
   if(church){let [X,,Z]=P((roadAt(...P(w/2+1.2,0,0).filter((_,i)=>i!==1))[0]<2.6?-1:1)*(w/2+1.2),0,0);block(shell,X,Z,foot,top-foot+rise*.9+3,3.4,3.4,dx,dz,paint,8,seed)
    for(let s=0;s<4;s++){let k=s*PI/2,c=(q,m)=>[X+q*(dx*cos(k)+dz*sin(k))+m*(-dx*sin(k)+dz*cos(k)),0,Z+q*(dz*cos(k)-dx*sin(k))+m*(-dz*sin(k)-dx*cos(k))],A=c(1.9,-1.9),E=c(1.9,1.9),H=top+rise*.9+3
@@ -1587,6 +1645,9 @@ let h=t[0][1],slope=Math.max(...t.map(q=>q[1]))-Math.min(...t.map(q=>q[1]))
 let col=new T.Color(built_?0x86806f:slope>27?0x7a6d5f:h>170?0x545c34:h>60?0x565b33:0x5d5c40).multiplyScalar(.78+rand()*.22)
 for(let v of t){terrain.push(...v);tint.push(...col.toArray())}}}
 let hills=mesh(terrain,tint);hills.castShadow=hills.receiveShadow=hills.userData.solid=false
+// It lies some 6 m under the real ground. From 2 km away the depth buffer can't tell the two apart and whole hillsides
+// flickered, so it is pushed back by a few of the buffer's own steps: nothing up close, tens of metres far away.
+Object.assign(hills.material,{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:8})
 hills.material.onBeforeCompile=s=>{s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV);s.fragmentShader=PIN+NOISE+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat sc=fbm(vAt.xz*.03);diffuseColor.rgb*=.62+.75*fbm(vAt.xz*.011);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.045,.02),smoothstep(.5,.68,sc)*.6);')}
 </script><script>CITY.loaded(41)
 // ---------------------------------------------------------------- Lion's Head, drawn from the table above
@@ -5211,6 +5272,12 @@ vec3 curve(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.
 void main(){
  float d=texture2D(depth,uv_).r;vec3 c=texture2D(hdr,uv_).rgb;
  vec3 v=vec3((uv_*2.-1.)*tanF,-1.);float z=near*far/(far-d*(far-near));vec3 ray=(view*vec4(normalize(v),0.)).xyz;
+ // Without antialiasing, roofs and edges far away are smaller than a pixel and sparkle as you move: take the four around
+ // it as well, leaving out whatever stands in front.
+ float soft=smoothstep(200.,600.,z);
+ if(soft>0.&&d<1.){vec2 e=1./vec2(textureSize(hdr,0));vec4 sum=vec4(min(c,vec3(9.)),1.);
+  for(int i=0;i<4;i++){vec2 o=uv_+e*(i==0?vec2(.9,.35):i==1?vec2(-.35,.9):i==2?vec2(-.9,-.35):vec2(.35,-.9));if(dist(o)>z*.5)sum+=vec4(min(texture2D(hdr,o).rgb,vec3(9.)),1.);}
+  c=mix(c,sum.rgb/sum.a,soft);}
  float s=max(dot(ray,sun),0.);
  vec3 haze=mix(vec3(.50,.63,.78),vec3(1.,.86,.66),pow(s,5.)*.62);
  haze*=.032+.968*sunlight9; if(d<1.){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
@@ -5259,6 +5326,14 @@ for(let o of S.children.slice())o.traverse(o=>{
 for(let [o] of sectors){let s=o.boundingSphere;s.center.y+=gnd(s.center.x,s.center.z);s.radius+=14}
 car.traverse(o=>o.frustumCulled=false)
 for(let o of S.children)if(o.isMesh&&!o.isInstancedMesh&&!o.userData.still&&!o.userData.tile)o.frustumCulled=false
+// Moves the middle of a light's shadow map to the nearest whole texel, seen from the light. Otherwise every edge of
+// every shadow crawls while the player moves. The grid is counted from where the map last was when the light turned.
+function onTexels(light,p){
+ let {left,right,top,bottom}=light.shadow.camera,{x:w,y:h}=light.shadow.mapSize,grid=light.userData.grid??={from:p.clone(),sun:sunDir.clone(),last:p.clone(),u:new T.Vector3(),v:new T.Vector3(),d:new T.Vector3()},{from,u,v,d}=grid
+ if(!grid.sun.equals(sunDir)){from.copy(grid.last);grid.sun.copy(sunDir)}
+ u.set(sunDir.z,0,-sunDir.x).normalize();v.crossVectors(sunDir,u);d.subVectors(p,from)
+ for(let [axis,step] of [[u,(right-left)/w],[v,(top-bottom)/h]]){let k=d.dot(axis);p.addScaledVector(axis,Math.round(k/step)*step-k)}
+ grid.last.copy(p);return p}
 // The wide shadow map covers about 2.3 km, so it is drawn again when the player crosses into the other half.
 let wideHalf=0,wideDirection=sunDir.clone()
 function wideFollows(x,z){
@@ -5268,12 +5343,10 @@ function wideFollows(x,z){
   wideHalf=-1;return}
  let half=x>(wideHalf===1?1240:1380)?1:0;if(half===wideHalf&&!turned)return
  wideDirection.copy(sunDir)
- wideHalf=half;wideSun.target.position.set(half?2130:500,0,half?-1060:-330);wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true}
+ wideHalf=half;onTexels(wideSun,wideSun.target.position.set(half?2130:500,0,half?-1060:-330));wideSun.position.copy(wideSun.target.position).addScaledVector(sunDir,2400);wideSun.target.updateMatrixWorld();wideSun.shadow.needsUpdate=true}
 function sunFollows(x,z,ahead=0){
  wideFollows(x,z)
- // keep the shadow map on whole texels so edges do not crawl
- let t=sun.target.position.set(x,footing(x,z),z),step=170/sun.shadow.mapSize.x*4
- t.x=Math.round(t.x/step)*step;t.z=Math.round(t.z/step)*step;sun.position.copy(t).addScaledVector(sunDir,150)}
+ let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
  LEVELS[quality].post&&film?film.render():renderer.render(mall?.on?mall.scene:S,cam)}

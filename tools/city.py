@@ -499,10 +499,10 @@ def build(name):
                     h = Q if enters else Q + math.pi; a, b = X + (w / 2 + .55) * math.cos(h), Z - (w / 2 + .55) * math.sin(h)
                     if road_gap(a, b) > .3 and clear(a, b, .3): add('signals', a, b, round(h, 3))
                 if L > 14 and w >= 7 and o[1] >= w and (not way or enters):
-                    if way: add('marks', X, Z, round(Q + math.pi / 2, 3), w - 1, .32, 0)
+                    if way: add('marks', X, Z, round(Q + math.pi / 2, 3), w - 1, .3, 0)
                     else:  # keep left: the stop line covers the half that arrives
                         e = (1 if enters else -1) * w / 4
-                        add('marks', X + e * math.cos(Q), Z - e * math.sin(Q), round(Q + math.pi / 2, 3), w / 2 - .6, .32, 0)
+                        add('marks', X + e * math.cos(Q), Z - e * math.sin(Q), round(Q + math.pi / 2, 3), w / 2 - .6, .3, 0)
                 if n and all(m != n or math.hypot(X - a, Z - b) > 40 for m, a, b in signs):
                     signs.append((n, X, Z))
                     for e in (1, -1):
@@ -511,8 +511,8 @@ def build(name):
             open_ = all(j < 0 for j in J[max(0, k - 7):k + 8])
             if open_ and w >= 7:
                 if way and w >= 10:
-                    if k % 9 == 0:
-                        for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 3, .11, 0)
+                    if k % 9 in (0, 5):  # lane lines: 1.5 m with gaps of 3 m
+                        for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
                 elif not way:
                     if w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
@@ -566,7 +566,7 @@ def build(name):
             (a, b), (u, v) = segs[q].coords; r = math.atan2(u - a, v - b); w, way = R[own[q]][1], R[own[q]][3]; s, co = math.sin(r), math.cos(r)
             if w >= 5 and x['tags'].get('crossing') != 'unmarked':
                 if x['tags'].get('crossing:markings') == 'zebra' or x['tags'].get('crossing') in ('zebra', 'uncontrolled', 'marked') and x['tags'].get('crossing:markings') in (None, 'yes', 'zebra'):
-                    for e in np.arange(-w / 2 + .5, w / 2 - .2, 1.1): add('marks', p.x + e * co, p.y - e * s, round(r, 3), 2.6, .55, 0)
+                    for e in np.arange(-w / 2 + .5, w / 2 - .2, 1.2): add('marks', p.x + e * co, p.y - e * s, round(r, 3), 2.6, .6, 0)
                 else:
                     for e in (-1.3, 1.3): add('marks', p.x + e * s, p.y + e * co, round(r + math.pi / 2, 3), w - .4, .12, 0)
         elif x['class'] in ('bench', 'bus_stop', 'waste_basket') and clear(p.x, p.y, .3):

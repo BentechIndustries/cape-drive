@@ -168,7 +168,7 @@ function footbridge(){
  let f=BREAKWATER,b0=-47.3,b1=-.2,w=1.9,n=20,top=b=>DECK+.02+1.1*(1-((b-(b0+b1)/2)/((b1-b0)/2))**2),low=b=>top(b)-1.35,at=i=>b0+(b1-b0)*i/n
  for(let i=0;i<n;i++){let p=at(i),q=at(i+1),y=(b,d)=>top(b)-d
   face('trim',[at3(f,-w,p,y(p,0)),at3(f,w,p,y(p,0)),at3(f,w,q,y(q,0)),at3(f,-w,q,y(q,0))],[0,1,0],0x8b8780);face('trim',[at3(f,-w,p,y(p,.22)),at3(f,w,p,y(p,.22)),at3(f,w,q,y(q,.22)),at3(f,-w,q,y(q,.22))],[0,-1,0],0x9a9c9b)
-  for(let s of [-1,1]){face('trim',[at3(f,s*w,p,y(p,.3)),at3(f,s*w,q,y(q,.3)),at3(f,s*w,q,y(q,-.08)),at3(f,s*w,p,y(p,-.08))],aside(f,s),WHITE);railing(f,s*w,p,s*w,q,(top(p)+top(q))/2)
+  for(let s of [-1,1]){face('trim',[at3(f,s*w,p,y(p,.3)),at3(f,s*w,q,y(q,.3)),at3(f,s*w,q,y(q,-.08)),at3(f,s*w,p,y(p,-.08))],aside(f,s),WHITE);railing(f,s*(w-.03),p,s*(w-.03),q,(top(p)+top(q))/2)
    beam('trim',at3(f,s*w*.6,p,low(p)),at3(f,s*w*.6,q,low(q)),.2);beam('trim',at3(f,s*w*(i%2?1:.6),p,i%2?y(p,.2):low(p)),at3(f,s*w*(i%2?.6:1),q,i%2?low(q):y(q,.2)),.11)}
   beam('trim',at3(f,-w*.6,p,low(p)),at3(f,w*.6,p,low(p)),.1)}
  for(let b of [-41.6,-15.6])for(let s of [-1,1]){let [x,z]=f.at(s*1.9,b),g=gnd(x,z)-Y
