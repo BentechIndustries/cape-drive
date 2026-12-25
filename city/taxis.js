@@ -49,7 +49,8 @@
    for(let again=true;again;){
     again=false
     for(let r of roads)if(r.taxi&&!r.out.some(l=>l.last&&l.taxi)){r.taxi=undefined;again=true;for(let l of links)if(l.to===r||l.from===r)l.taxi=false}}}}
- // Minibuses that have pulled over to pick people up, on the left of the busy routes in the city squares.
+ // Places at the kerb on the left of the busy routes in the city squares. Most are taken by ordinary cars, and
+ // some by a minibus that has pulled over to pick people up.
  let lanes=null
  const inTraffic=(x,z)=>{ // clear of the lanes that moving traffic uses
   if(!lanes){lanes=bucket(20);for(let r of [...roads9,...links9])for(let p of r.lane)lanes.add(p.x-3,p.z-3,p.x+3,p.z+3,p)}
@@ -72,5 +73,5 @@
       if(rank?hash(px,pz)<.3:!(busy<(much==='main'?.6:.15)&&(here===0||here===1&&much==='main'&&busy<.25)))continue
       if([-6,0,6].some(e=>roadAt(px+e*sin(r),pz+e*cos(r),id)[0]<2.5)||route(px,pz)!==much||inTraffic(px,pz))continue
       if(cars.some(c=>hypot(c[0]-px,c[1]-pz)<6.2)||(data.signals||[]).some(s=>hypot(s[0]-px,s[1]-pz)<14))continue
-      px=+px.toFixed(1);pz=+pz.toFixed(1);stops.set(spot(px,pz),1);cars.push([px,pz,r+(side<0?Math.PI:0)+(hash(px,3)-.5)*.04])}}})})}
+      px=+px.toFixed(1);pz=+pz.toFixed(1);if(hash(px+6,pz)<.15)stops.set(spot(px,pz),1);cars.push([px,pz,r+(side<0?Math.PI:0)+(hash(px,3)-.5)*.04])}}})})}
  CITY.local=(CITY.local||[]);CITY.local.push(pullOver)}
