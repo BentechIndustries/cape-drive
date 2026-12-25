@@ -130,6 +130,10 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Point, so the map is one loop: over Kloof Nek and back along the sea. There are 1,853 buildings and 26 km of streets here, from the same sources. `SEAM` in `tools/city.py` is the line where these squares meet the first Sea Point tables, and `python tools/city.py join` cuts the older tables along it.
 
+## Signal Hill Drive
+
+The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
+
 ## Woodstock, Salt River and Observatory
 
 The map goes on east from the city centre through Walmer Estate, University Estate, Woodstock and Salt River to Observatory and Groote Schuur Hospital. There are 8,027 buildings and 131 km of streets, from the same sources as the City Bowl. Of the buildings, 7,611 have a recorded number of storeys, and the rest are measured or estimated in the same way. Shopfronts follow Main Road, Victoria Road, Albert Road and Lower Main Road. The bridges of the N2 and the M3 are scenery.

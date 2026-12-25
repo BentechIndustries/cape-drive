@@ -60,6 +60,13 @@ AREAS = {
                   (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
                   (6680, 2800), (6400, 2720), (6000, 2760), (5700, 2600), (5450, 2520), (5200, 2570), (4950, 2470), (5010, 2200), (5085, 1935), (5050, 1800), (4900, 1720),
                   (4720, 1570), (4540, 1330), (4470, 1180)],
+    # Signal Hill Drive, from Kloof Nek past the kramat to the lookout: a strip of open mountain on both sides of the road
+    'signal': [(818, 2846), (823, 2910), (847, 2935), (881, 2935), (911, 2896), (909, 2857), (935, 2715), (935, 2463), (965, 2272), (991, 2195), (984, 2089),
+               (929, 1923), (929, 1862), (943, 1783), (916, 1558), (924, 1482), (1029, 1354), (1062, 1289), (1152, 1160), (1168, 1059), (1166, 959), (1244, 866),
+               (1287, 791), (1288, 595), (1368, 497), (1476, 408), (1583, 364), (1655, 346), (1769, 269), (1859, 136), (1871, 102), (1860, 43), (1815, 3), (1778, -3),
+               (1747, 3), (1659, 63), (1612, 126), (1588, 135), (1560, 163), (1550, 200), (1572, 255), (1567, 273), (1420, 338), (1305, 434), (1214, 543),
+               (1195, 599), (1198, 771), (1082, 927), (1073, 967), (1079, 1048), (1069, 1126), (986, 1240), (955, 1302), (861, 1413), (839, 1453), (825, 1554),
+               (853, 1784), (839, 1853), (839, 1932), (896, 2109), (901, 2182), (877, 2255), (846, 2453), (846, 2711)],
 }
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
@@ -77,13 +84,16 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'signal': 0}
+WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 WINDOW = box(-1500, -2400, 9200, 5450)
 GP_LIMIT = None
 
 
 def ring_of(name):
-    return max(polys(Polygon(AREAS[name]).buffer(0)), key=lambda p: p.area)
+    ring = Polygon(AREAS[name]).buffer(0)
+    if name in WILD: ring = ring.difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS if k not in WILD]))  # the town goes first
+    return max(polys(ring), key=lambda p: p.area)
 
 
 def closed(g, r):
@@ -144,7 +154,7 @@ def streets(rows, zone, walls, name):
         if x['subtype'] != 'road' or x['w'].geom_type != 'LineString' or not x['w'].intersects(near): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         c, n = x['class'], x['name']
-        if c in DRIVE or c == 'service' and STREETY.search(n):
+        if c in DRIVE or c == 'service' and (STREETY.search(n) or name in WILD):
             for g, up in bridges(x):
                 if g.length > .5: (decks if up else kept).append(dict(g=g, n=n, c=c, way=one_way(x), link=x.get('subclass') == 'link'))
         elif x.get('subclass') in ('sidewalk', 'crosswalk'): continue
@@ -174,6 +184,7 @@ def streets(rows, zone, walls, name):
         if c in ('tertiary', 'residential', 'unclassified') and re.match(r'(Long|Loop|Bree|Kloof|Adderley|Burg|St Georges|Wale|Strand|Plein|Corporation|Buitenkant|Darling|Hertzog|Heerengracht|Riebeek|Waterkant|Hans Strijdom|Prestwich|Somerset|Orange|Roeland|Longmarket|Shortmarket|Hout|Castle|Church)\b', n) and old.contains(k['g'].centroid): w = 10
         if c == 'secondary' and not k['way']: w = 10
         if n == 'High Level Road': w = 8
+        if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
         if d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
@@ -270,7 +281,7 @@ def square(ij):
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12): greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
-    curbs = [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
+    curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
     return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(13)], curbs=curbs, G=greens)]
 
@@ -280,8 +291,8 @@ def build(name):
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
     ring, rows = ring_of(name), load()
-    others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green, OLD])
-    scene = ring.buffer(MARGIN).difference(others)
+    others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green, *([] if name in WILD else [OLD])])
+    scene = ring.buffer(45 if name in WILD else MARGIN).difference(others)
     for k in AREAS:  # an earlier area already owns the scenery round it
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
@@ -341,13 +352,17 @@ def build(name):
     cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
+    if name in WILD:  # the lanes of a car park run round and beside its bays: all of it is tar
+        bays = [x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x) and x['w'].intersects(scene)]
+        lots = [g for g in polys(closed(shapely.union_all([flat(p, 6, 0) for n, w, p, *_ in R if not n] + bays), 3)) if g.area > 250]
+        cover += [(14, Polygon(g.exterior)) for g in lots]
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
-    pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
+    pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20))
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
-    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q], verge=[k for k, q in zip(kerbs, leafy) if q], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q in zip(kerbs, leafy) if q], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -388,6 +403,7 @@ def build(name):
         J = [junction(*s) for s in S]
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
+        if name in WILD: lamp = -1e9
         for k, (x, z, r) in enumerate(S):
             s, co = math.sin(r), math.cos(r)
             if k and (J[k] < 0) != (J[k - 1] < 0):  # edge of a crossing: stop line, name plate
@@ -444,6 +460,17 @@ def build(name):
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
                     if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
                     add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
+    if name in WILD:  # some of the bays in the car parks are taken
+        lanes = shapely.union_all([flat(p, w, 2.6) for n, w, p, *_ in R if n])
+        for x in rows['infrastructure']:
+            if x['class'] != 'parking' or not poly(x) or not scene.contains(x['w']): continue
+            c = list(x['w'].minimum_rotated_rectangle.exterior.coords); a, b, d = c[0], c[1], c[2]
+            if math.dist(a, b) < math.dist(b, d): a, b, d = c[1], c[2], c[3]
+            L, D = math.dist(a, b), math.dist(b, d); u, v = np.subtract(b, a) / L, np.subtract(d, b) / D
+            for o in ([D / 2] if D < 9 else [2.6, D - 2.6]):
+                for t in np.arange(1.6, L - 1.2, 2.7):
+                    p = np.array(a) + u * t + v * o
+                    if x['w'].buffer(.5).contains(Point(p)) and not lanes.contains(Point(p)) and rnd(*p) < .55: add('cars', *p, round(math.atan2(*v) + (math.pi if rnd(p[1], 2) < .5 else 0), 3))
     for x in rows['infrastructure']:
         if x['w'].geom_type != 'Point' or not scene.contains(x['w']): continue
         p = x['w']
@@ -650,6 +677,7 @@ def join():
     far = np.clip((away(scene.simplify(5)) - 350) / 250, 0, 1)
     lion = (X > -990) & (X < 1810) & (Z < 3230)  # Lion's Head has a finer shape of its own
     share *= np.where(((X > 3650) | (Z > 1560)) & ~lion, 1, 1 - far); share *= np.where((Z > 1300) & (X < 900) & (Z < 1500) & ~wet, np.clip(1 - away(scene) / 60, 0, 1), 1)
+    for k in WILD: t = np.clip(1.4 - away(ring_of(k)) / 100, 0, 1); share = np.maximum(share, t * t * (3 - 2 * t))  # a road over the hill lies on its own cut ground
     share[shapely.contains(OLD, pt) & (d < 70) & (X < 0)] = 0  # the promenade stays level
     i0 = 0
     h16, s8 = np.round((H[:, i0:] + 20) * 20).clip(0, 65535).astype('<u2'), np.round(share[:, i0:] * 255).astype('u1')
