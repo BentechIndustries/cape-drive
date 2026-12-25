@@ -127,8 +127,7 @@ const ROWS=[
  [414,-25,{hand:'homeValue',floors:3,wall:0x8f959d}],[430,-24,{hand:'kfc',floors:1,wall:0x9b7c55}],
  [478,-40,{hand:'werdmuller',floors:3,wall:0x9a9a90}],
  [531,-20,{hand:'threeBuildings',floors:1,wall:0xdcc9ab}],[553,-15,{hand:'butchery',floors:1,wall:0xa4adb9}],[570,-20,{hand:'frydays',floors:1,wall:0xc9c5bc}],[596,-18,{hand:'capeTown',floors:2,wall:0xb9bfc4}],
- [640,-35,{...late,floors:6,high:3.4,wall:TAUPE,trim:0x8d8476,kind:1,bay:3.4,frac:.5,sill:.7,head:2.5,rails:'solid',whole:false,reach:1.5,top:.9,roof:undefined,board:0x202225,slab:0x202225,cover:0,shops:['Mazda','Mazda','Mazda','MG','MG','MG'], // flats over the car showrooms
-  more(k){k.slab(604,640,k.first+.1,.5,.4,BLACK);k.slab(640,676,k.first+.1,.5,.4,RED);k.all(k.top+.6,.3,1.4,0x7e7c78)},sides:true}],
+ [640,-35,{hand:'mazda',floors:7,wall:0xb9b3a9}],
  [718,-30,{cut:[ // three white showrooms, and the round glass corner at Stanhope Road
   [-1e4,703,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:1,bay:3.6,frac:.62,sill:.7,head:2.9,top:.8,shops:false,cover:0,
    more(k){k.words('CHERY',690,k.first+4.2,1.3,4.4,WHITE,{back:BLACK});k.all(-.2,1.5,.2,0xe2e1dc);k.words('PARKING',690,k.first+2.3,.6,3,WHITE,{back:BLACK})},sides:true}],
