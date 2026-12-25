@@ -14,7 +14,7 @@ let job=null // {o, side, phase, t, T, ...}
 const closing=new Set() // doors that fall shut by themselves: {o, doors}
 
 const strip=new T.Mesh(block3(.022,LONG,.003,.001),new T.MeshStandardMaterial({color:0xaab0b4,metalness:.75,roughness:.32,envMap:env}))
-strip.visible=false;strip.frustumCulled=false;strip.userData.still=true;strip.userData.solid=false;S.add(strip)
+strip.visible=strip.frustumCulled=strip.userData.solid=false;strip.userData.still=strip.userData.moves=true;S.add(strip)
 
 // ---------------------------------------------------------------- places at the car, in its own space: to the right, up and back
 const world=(o,[x,y,z],to)=>{let e=o.matrix;return to.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}
@@ -37,16 +37,16 @@ function start(o){
  if(job)return
  let near=own(o)[0]<0?1:-1,w=way(o,near)||way(o,-near)
  if(!w){let p=CITY.doors.plan(o.kind,near);w={side:near,plan:p,lock:p.slide?p.z0+.14:p.z1-.14,list:[],long:0}} // hemmed in: from where they are
- job={o,...w,phase:'walk',t:0,T:LOCK[0]+Math.random()*(LOCK[1]-LOCK[0]),health:fight.state().health,down:new Set(LETS_GO.filter(k=>keys[k])),click:0,yaw,pitch}
- hero.held=true;vx=vz=0;CITY.doors.ready(o,w.side)}
+ job={o,...w,phase:'walk',t:0,T:LOCK[0]+Math.random()*(LOCK[1]-LOCK[0]),health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0,yaw,pitch}
+ hero.held=true;CITY.doors.ready(o,w.side)}
 function stop(){
  if(!job)return
  let {o}=job;if(o.open)shut(o)
- job=null;hero.held=false;strip.visible=false}
+ job=hero.lead=null;hero.held=false;strip.visible=false}
 const shut=o=>{if(o.open)closing.add({o,doors:o.open})}
 function given_up(){
  let {o,phase,down}=job
- if(!walk||mall?.on||!standing.includes(o)||o.active===false||!fight.free()||hero.dodge||!hero.grounded)return true
+ if(!walk||mall?.on||hypot(person.x-o.x,person.z-o.z)>9||!standing.includes(o)||o.active===false||!fight.free()||hero.dodge||!hero.grounded)return true
  let {health}=fight.state();if(health<job.health-.005)return true;job.health=health
  if(phase==='open'||phase==='in')return false
  for(let k of LETS_GO)if(!keys[k])down.delete(k);else if(!down.has(k))return true // a key that was already down has to be let go first
@@ -59,16 +59,23 @@ function lookAt(p,dt,k=9){
 function depth(t,T){
  let tries=t-.5,fish=clamp(tries*4,0,1)*(.035*sin(tries*7.3)+.02*sin(tries*17.1)*(sin(tries*2.1)>0?1:.2))
  return .03+(DEEP-.03)*smooth(t/.5)+fish*(1-smooth((t-T+.5)/.2))-.12*smooth((t-T+.16)/.14)}
+// a step on the way to a place, at up to so many metres a second. Returns how far it was
+function towards([x,z],pace,dt){
+ let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz),go=Math.min(pace,d/dt);hero.lead=d>.01?[dx/d*go,dz/d*go]:null;return d}
 function step(dt){
  for(let c of closing){let done=true;for(let q of c.doors){q.k=Math.max(0,q.k-dt/.35);if(q.k)done=false}
   if(done){if(c.o.open===c.doors){c.o.open=null;knock(.5,380,.12)}closing.delete(c)}}
  if(!job)return
  if(!dt)return
  if(given_up())return stop()
- let q=job,{o,side,plan}=q;q.t+=dt;vx=vz=0;hero.held=true
+ let q=job,{o,side,plan}=q;q.t+=dt;hero.held=true;hero.lead=null
  world(o,plan.on([q.lock,plan.belt+.04]),mark)
  if(q.phase==='walk'){
-  let go=PACE*dt;while(q.list.length&&go>0){let [x,z]=q.list[0],d=hypot(x-person.x,z-person.z);if(d<=go){person.x=x;person.z=z;q.list.shift();go-=d}else{person.x+=(x-person.x)/d*go;person.z+=(z-person.z)/d*go;go=0}}
+  let far=0,from=[person.x,person.z];for(let p of q.list){far+=hypot(p[0]-from[0],p[1]-from[1]);from=p}
+  if(far<q.least-.04){q.least=far;q.caught=0}else if((q.caught+=dt)>.5){ // caught on something. Close to the door that will do
+   if(far>.7){CITY.garage.say('Something is in the way of the door');return stop()}
+   q.list.length=0}
+  if(q.list.length&&towards(q.list[0],PACE,dt)<(q.list.length>1?.2:.05)){q.list.shift();if(!q.list.length)hero.lead=null}
   lookAt(mark,dt,7);if(!q.list.length&&q.t>.25){q.phase='lock';q.t=0;scrape()}
   return}
  if(q.phase==='lock'){
@@ -76,14 +83,14 @@ function step(dt){
   if(q.t>.55&&q.t<q.T-.3&&(q.click-=dt)<=0){q.click=.16+Math.random()*.38;if(Math.random()<.25)scrape();else knock(.12+Math.random()*.14,2300+Math.random()*1700,.03)}
   if(q.t>=q.T){q.phase='open';q.t=0;strip.visible=false;knock(.7,900,.05);knock(.5,240,.1);hero.jolt=.7;o.open=[{side,k:0}]
    // a step back, out of the way of the door
-   q.from=[person.x,person.z];let [x,z]=own(o),to=spot(o,x-side*.1,z+(plan.slide?0:.42));q.back=clearPath(...q.from,...to,.16)===1?to:q.from}
+   let [x,z]=own(o),to=spot(o,x-side*.1,z+(plan.slide?0:.42));q.back=clearPath(person.x,person.z,...to,.16)===1&&to}
   return}
  if(q.phase==='open'){
-  let k=smooth(q.t/OPEN);o.open[0].k=clamp((q.t-.08)/(OPEN-.1),0,1);person.x=q.from[0]+(q.back[0]-q.from[0])*k;person.z=q.from[1]+(q.back[1]-q.from[1])*k
-  if(q.t>=OPEN){q.phase='in';q.t=0;q.yaw=yaw;q.pitch=pitch;impactSound('run',3,person)}
+  o.open[0].k=clamp((q.t-.08)/(OPEN-.1),0,1);if(q.back)towards(q.back,1.3,dt)
+  if(q.t>=OPEN){q.phase='in';q.t=0;q.yaw=yaw;q.pitch=pitch}
   return}
  let e=o.matrix,k=smooth(q.t/IN);yaw=q.yaw+angle(q.yaw,Math.atan2(e[8],e[10]))*k;pitch=q.pitch*(1-k)
- if(q.t>=IN){let doors=o.open;job=null;hero.held=false
+ if(q.t>=IN){let doors=o.open;job=hero.lead=null;hero.held=false
   if(CITY.garage.take(o,true)){o.open=null;let {mine}=CITY.garage;mine.open=doors;shut(mine)}else shut(o)}}
 
 // ---------------------------------------------------------------- what the player sees: the strip, the hands, and the way into the seat
@@ -124,4 +131,4 @@ function noise(volume,hz,long,sharp,at=0){
 const knock=(volume,hz,long)=>noise(volume,hz,long*2,true)
 function scrape(){noise(.1,3400,.16,false);noise(.07,4300,.12,false,.13)}
 
-return {start,stop,step,camera,arm,strip,get on(){return !!job},get share(){return !job||job.phase==='walk'?0:job.phase==='lock'?clamp(job.t/job.T,0,1):1},state:()=>job&&{phase:job.phase,t:job.t,T:job.T,side:job.side,o:job.o}}})()
+return {start,stop,step,camera,arm,strip,get on(){return !!job},get share(){return !job||job.phase==='walk'?0:job.phase==='lock'?clamp(job.t/job.T,0,1):1},state:()=>job&&{phase:job.phase,t:job.t,T:job.T,side:job.side,ways:job.list.length,o:job.o}}})()

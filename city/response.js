@@ -189,8 +189,8 @@ function drive(dt,stopAt){
  if(go)o.r+=angle(o.r,Math.atan2(b.x-a.x,b.z-a.z))*(1-Math.exp(-go/1.9))
  if(go&&near.some(q=>touches(o.x,o.z,o.r,q,0)&&!touches(...before,q,0))){[o.x,o.z,o.r]=before;path.at=at;o.speed=go=0} // somebody turned in just in front
  blocked=o.speed<.3&&free>2?blocked+dt:0;held=blocked?held+dt:Math.max(0,held-go/4)
- // A car that stays where it is has to be driven round. Others get a little longer, or the time of a red light.
- if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(rush()?1.5:o.by.half?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
+ // A car that stays where it is has to be driven round, such as one the player left there, which is on no street (on). Others get a little longer, or the time of a red light.
+ if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(rush()?1.5:o.by.half||!o.by.on?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
  o.run[0]=(o.run[0]-go/FLEET.bakkie.wheel)%(2*PI);o.run[1]=target<o.speed-.2||!o.speed?1.8:.05+.8*night}
 // Room to turn out comes first, as far as there is any behind. Then a new line past whatever stands there, or on another
 // way when leaving; if there is none, it waits and tries again later.

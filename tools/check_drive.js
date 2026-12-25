@@ -13,8 +13,9 @@ const {chromium}=require('playwright'),path=require('path')
  for(let i=0;i<60;i++){const ready=await page.evaluate(()=>{for(let i=0;i<2;i++)draw();return CITY.ready?.(pos.x,pos.z)!==false});if(ready&&i>8)break;await page.waitForTimeout(100)}
  const results=await page.evaluate(()=>{
   const X=178.2,Z=-60,R=2.904+Math.PI,s=sin(R),c=cos(R),out=[],{hero}=onfoot,{garage,passenger}=CITY
-  // no traffic, so that nothing gets in the way
-  const go=n=>{for(let i=0;i<n;i++){for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
+  // no traffic, and nobody who saw the last theft and comes to stop the next, so that nothing gets in the way. Those from a taxi stay
+  const go=n=>{for(let i=0;i<n;i++){for(const h of [...CITY.combat.brawlers])if(!h.stop)CITY.combat.release(h);for(const h of [...people])if(!h.stop&&!h.seat&&Math.hypot(h.x-X,h.z-Z)<30)moveAway(h);for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
+  CITY.response.hit=()=>{} // and no armed response, whose bakkie would stop right there
   const e=n=>{onkeydown({key:'e',preventDefault(){},repeat:false});go(n);onkeyup({key:'e',preventDefault(){}});go(2)}
   const stand=(x,z)=>{person.set(x,0,z);hero.y=footing(x,z);hero.grounded=true;go(12)}
   const parked=(kind,load=0)=>{const o={kind,x:X,z:Z,r:R,paint:[.8,.2,.1],tag:1,edges:[],run:[0,0,0,load]};standFleet(o);standing.push(o);if(load)CITY.taxis.waiting.push(o);stand(X-(FLEET[kind].half[0]+.7)*c,Z+(FLEET[kind].half[0]+.7)*s);return o}
