@@ -477,7 +477,7 @@ function hitByStone(k){
  let l=hypot(k.v.x,k.v.z)||1,again=clock-stoned<5;stoned=clock
  bruise(chance(.08,.13));hero.roll+=(Math.random()-.5)*.16;if(hero.mode==='foot'){vx+=k.v.x/l*1.3;vz+=k.v.z/l*1.3}
  k.v.multiplyScalar(-.15);k.v.y=1
- if(!out&&(again||Math.random()<.35))knockOff()}
+ if(!out&&Math.random()<(again?.65:.3))knockOff()}
 // The grip goes, and the player drops
 function knockOff(){
  if(!holdsOn())return
