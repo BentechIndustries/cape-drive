@@ -3,7 +3,7 @@
 // thin wings under each road, on a single row of double columns, and low walls with a slot through them.
 // city/city.js calls CITY.freeway.deck() for every raised road that index.html marks as freeway.
 CITY.freeway=(()=>{
-const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x47474a,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92
+const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x47474a,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],minus=(a,b)=>a.map((v,i)=>v-b[i]),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),up=(p,y)=>[p[0],p[1]+y,p[2]]
 // a face that looks towards m, whichever way round its corners are given
 function face(q,m,col,uv,kind=8,into='trim'){
@@ -20,11 +20,19 @@ const joined=(s,x,z,y,only)=>deckCells.at(x,z).some(o=>{if(o.n===s.n||only&&!onl
 
 function deck(pieces,{part,alone}){
  let n=pieces.length,row=CITY.land.decks[pieces[0].n],[start,end]=row[2],raw=unfinished(pieces[0]),bare=raw&&!surfaced(pieces),top=bare?BARE:TAR,run=0,post=6
+ // a point on piece s at its joint e, o metres to the left of the middle
+ let corner=(s,e,o)=>{let k=1/Math.max(.7,e?s.bx*s.dz-s.bz*s.dx:s.ax*s.dz-s.az*s.dx),X=(e?s.u:s.x)+(e?s.bx:s.ax)*k*o,Z=(e?s.v:s.z)+(e?s.bz:s.az)*k*o;return [X,deckTop(s,e,X,Z),Z]}
+ // The edge of piece i on side e: its outer line from A to B, its inner one from C to D, and in steps of a metre or so
+ // where it has a wall (shut) and where another road joins (gaps), so that no wall stands across a lane.
+ let known=new Map(),edge=(i,e)=>{let key=2*i+(e>0);if(known.has(key))return known.get(key)
+  let s=pieces[i],p=(j,d)=>corner(s,j,e*((j?s.w1:s.w0)/2-d)),A=p(0,0),B=p(1,0),h=[A,B].map(p=>p[1]-gnd(p[0],p[2])),cuts=Math.max(1,Math.round(s.l)),shut=[],gaps=[]
+  if(h[0]+h[1]>=.9)for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts),f=o=>[x+s.dz*e*o,z-s.dx*e*o],list=[0,.5].some(o=>joined(s,...f(o),y))?gaps:shut;list.at(-1)?.[1]===j?list.at(-1)[1]=j+1:list.push([j,j+1])}
+  let o={A,B,C:p(0,EDGE),D:p(1,EDGE),h,cuts,shut,gaps};known.set(key,o);return o}
+ // does the wall on side e carry on past the joint after piece i, or before it?
+ let after=(i,e)=>i<n-1&&edge(i+1,e).shut[0]?.[0]===0,before=(i,e)=>i>0&&edge(i-1,e).shut.at(-1)?.[1]===edge(i-1,e).cuts
  pieces.forEach((s,i)=>{
-  let parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),from=run,to=run+s.l
-  let joints=[[s.x,s.z,s.ax*k,s.az*k,0,s.w0],[s.u,s.v,s.bx*m,s.bz*m,1,s.w1]]
-  // a point on the road at one of its two joints, o metres to the left of the middle; left and right as you drive
-  let at=(e,o)=>{let [x,z,a,b,t]=joints[e],X=x+a*o,Z=z+b*o;return [X,deckTop(s,t,X,Z),Z]},W=e=>joints[e][5]
+  let parts=part((s.x+s.u)/2,(s.z+s.v)/2),from=run,to=run+s.l
+  let at=(e,o)=>corner(s,e,o),W=e=>e?s.w1:s.w0
   let spot=(t,f)=>mix(at(0,f(W(0))),at(1,f(W(1))),t) // t of the way along the piece
   let foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]]
   let map=(a,b,c,d)=>[[a,5+c],[b,5+c],[b,5+d],[a,5+d]]
@@ -43,23 +51,32 @@ function deck(pieces,{part,alone}){
     else for(let k of [-1,1])for(let j=0;j<UNDER.length;j++){let [a,c]=j?UNDER[j-1]:[0,GIRDER.deep],[b,q]=UNDER[j];if(b<a)continue
      face([at(e,k*a*w),at(e,k*b*w),low(e,k*b*w,q),low(e,k*a*w,c)],look,CONCRETE,map(a*w,b*w,2,0))}}
    for(let e of [-1,1]){
-    let A=at(0,e*W(0)/2),B=at(1,e*W(1)/2),C=at(0,e*(W(0)/2-EDGE)),D=at(1,e*(W(1)/2-EDGE)),h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
-    face(s.fill?[foot(A),foot(B),B,A]:[up(A,-.24),up(B,-.24),B,A],out(e),CONCRETE,map(from,to,s.fill?0:3,s.fill?2:3.24))
-    if(h[0]+h[1]<.9)continue
-    // the wall stops where another road joins, checked every metre or so, so that none stands across a lane
-    let cuts=Math.max(1,Math.round(s.l)),shut=[],gaps=[]
-    for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts),f=o=>[x+out(e)[0]*o,z+out(e)[2]*o],list=[0,.5].some(o=>joined(s,...f(o),y))?gaps:shut;list.at(-1)?.[1]===j?list.at(-1)[1]=j+1:list.push([j,j+1])}
-    for(let [a,b] of shut)wall(mix(A,B,a/cuts),mix(A,B,b/cuts),mix(C,D,a/cuts),mix(C,D,b/cuts),out(e),from+s.l*a/cuts)
+    let {A,B,C,D,h,cuts,shut,gaps}=edge(i,e);if(Math.max(...h)<.12)continue
+    let bank=(a,b)=>{let p=mix(A,B,a),q=mix(A,B,b);face(s.fill?[foot(p),foot(q),q,p]:[up(p,-.24),up(q,-.24),q,p],out(e),CONCRETE,map(from+s.l*a,from+s.l*b,s.fill?0:3,s.fill?2:3.24))}
+    if(!shut.length)bank(0,1);else for(let [a,b] of gaps)bank(a/cuts,b/cuts)
+    // A wall that begins or stops near the ground slopes down to the road there. High up it stops at a blunt end, where
+    // another road joins.
+    for(let [a,b] of shut){let t0=a/cuts,t1=b/cuts,low=t=>h[0]+(h[1]-h[0])*t<1.3,first=low(t0)&&!(a?0:before(i,e)),last=low(t1)&&!(b<cuts?0:after(i,e)),k=Math.min(TAPER/s.l,(t1-t0)/(first&&last?2:1))
+     let part=(draw,a,b,...more)=>b-a>.01&&draw(mix(A,B,a),mix(A,B,b),mix(C,D,a),mix(C,D,b),out(e),from+s.l*a,...more)
+     if(first)part(terminal,t0,t0+k,.08,RAIL);if(last)part(terminal,t1-k,t1,RAIL,.08);part(wall,first?t0+k:t0,last?t1-k:t1)}
     // black and white blocks between a finished road and a strip that was never opened
     if(!raw)for(let [a,b] of gaps){let N=Math.max(1,Math.round(s.l*(b-a)/cuts/1.1));for(let j=0;j<N;j++){let t=(a+(b-a)*j/N)/cuts,u=(a+(b-a)*(j+1)/N)/cuts,[x,y,z]=mix(A,B,(t+u)/2)
      if(joined(s,x+out(e)[0]*.5,z+out(e)[2]*.5,y,unfinished))strip(t,u,w=>e*(w/2-.32),w=>e*(w/2),.05,Math.round(from+s.l*t)%2?0x2a2a2b:WHITE)}}}
+   // the outside of a wall and of the road under it, in one face down to the ground or to the wing of the girder
+   function side(A,B,out,run,y0,y1){let l=Math.hypot(B[0]-A[0],B[2]-A[2]);face([s.fill?foot(A):up(A,-.24),s.fill?foot(B):up(B,-.24),up(B,y1),up(A,y0)],out,CONCRETE,map(run,run+l,s.fill?0:3,s.fill?2.4:3.6))}
+   function stop(A,B,C,D){solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,EDGE/2,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+RAIL)}
+   // the sloped end of a wall, solid concrete from y0 high at A to y1 at B
+   function terminal(A,B,C,D,out,run,y0,y1){
+    let l=Math.hypot(B[0]-A[0],B[2]-A[2]),a=up(A,y0),b=up(B,y1),c=up(C,y0),d=up(D,y1),L=[s.dx,0,s.dz]
+    side(A,B,out,run,y0,y1);face([C,D,d,c],out.map(v=>-v),CONCRETE,map(run,run+l,0,RAIL));face([a,b,d,c],[0,1,0],CONCRETE,map(run,run+l,0,EDGE))
+    face([A,C,c,a],L.map(v=>-v),CONCRETE,map(0,EDGE,0,y0));face([B,D,d,b],L,CONCRETE,map(0,EDGE,0,y1));stop(A,B,C,D)}
    function wall(A,B,C,D,out,run){
     let l=Math.hypot(B[0]-A[0],B[2]-A[2]),inn=out.map(v=>-v),uv=(a,b)=>map(run,run+l,a,b),L=[s.dx,0,s.dz],bar=(y0,y1,below)=>{let q=[A,B,C,D].map(p=>up(p,y0)),r=[A,B,C,D].map(p=>up(p,y1))
-     face([q[0],q[1],r[1],r[0]],out,CONCRETE,uv(y0,y1));face([q[2],q[3],r[3],r[2]],inn,CONCRETE,uv(y0,y1));face([r[0],r[1],r[3],r[2]],[0,1,0],CONCRETE,uv(0,EDGE));if(below)face([q[0],q[1],q[3],q[2]],[0,-1,0],CONCRETE,uv(0,EDGE))
+     if(below)face([q[0],q[1],r[1],r[0]],out,CONCRETE,uv(y0,y1));else side(A,B,out,run,y1,y1);face([q[2],q[3],r[3],r[2]],inn,CONCRETE,uv(y0,y1));face([r[0],r[1],r[3],r[2]],[0,1,0],CONCRETE,uv(0,EDGE));if(below)face([q[0],q[1],q[3],q[2]],[0,-1,0],CONCRETE,uv(0,EDGE))
      face([q[0],q[2],r[2],r[0]],L.map(v=>-v),CONCRETE,map(0,EDGE,y0,y1));face([q[1],q[3],r[3],r[1]],L,CONCRETE,map(0,EDGE,y0,y1))}
     bar(0,KERB);bar(SLOT,RAIL,true)
     let N=Math.max(1,Math.round(l/2.9));for(let j=0;j<N;j++){let t=(j+.5)/N,p=mix(mix(A,B,t),mix(C,D,t),.5);block(store('trim',0,0),p[0],p[2],p[1]+KERB,SLOT-KERB,.5,EDGE-.03,out[0],out[2],C3(CONCRETE),8,.3,false)}
-    solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,EDGE/2,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+RAIL)}
+    stop(A,B,C,D)}
    // paint: a yellow line on the left edge, a white one on the right, dashes between the lanes
    if(!bare&&s.h0+s.h1>.6){
     let side=.75,lanes=Math.max(1,Math.round((s.w-2*side)/3.6)),clear=(t,f)=>{let [x,y,z]=spot(t,f);return !deckCells.at(x,z).some(o=>{if(o.n>=s.n)return false;let q=along(o,x,z);return q===q&&Math.abs(deckTop(o,clamp(q,0,1),x,z)-y)<1.1})}
@@ -166,7 +183,7 @@ const free=(x,z,h=4,r=2)=>roadAt(x,z)[0]>r&&!houseAt(x,z)&&fitsUnder(x,z,h,r)
 function vehicle(x,z,r,L,W,f){
  let d=[Math.sin(r),Math.cos(r)],e=[d[1],-d[0]],st=store('trim',x,z),g=gnd(x,z),b=(a,o,y,l,w,h,col,type=13)=>block(st,x+d[0]*a+e[0]*o,z+d[1]*a+e[1]*o,g+y,h,w,l,...d,C3(col),type,.3)
  f(b);furniture.push([x-d[0]*(L/2-W/2),z-d[1]*(L/2-W/2),x+d[0]*(L/2-W/2),z+d[1]*(L/2-W/2),W/2,false])}
-const wheels=(b,list,W)=>{for(let a of list)b(a,0,.02,.95,W-.06,.9,0x1c1c1d)}
+const wheels=(b,list,W)=>{for(let a of list)b(a,0,-.4,.95,W-.06,1.32,0x1c1c1d)}
 const BODY=[0xe9e6dc,0xe4e0d2,0xdfe3e2],STRIPE=[0x2f6b52,0xb98a2c,0x2c5f86]
 const bus=(x,z,r)=>vehicle(x,z,r,11.8,2.5,b=>{let k=hash(x,z),c=BODY[Math.floor(k*3)];wheels(b,[-3.4,3.1],2.5);b(0,0,.38,11.8,2.46,1,c);b(0,0,1.38,11.5,2.42,.95,0x23292c);b(0,0,2.33,11.8,2.46,.55,c);b(0,0,.95,11.84,2.5,.22,STRIPE[Math.floor(hash(z,x)*3)]);b(-1.5,0,2.88,2.6,1.5,.22,0xc9cbc8)})
 const BOX=[0xa04a35,0x35618a,0x8a8d8c,0x4c7a5a,0xb7702f,0xd9d6cb],CAB=[0xe8e6df,0xe8e6df,0xb23a2c,0x2f5f8f,0xd8d6cc]
