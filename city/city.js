@@ -9,6 +9,7 @@ cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
 // Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
 for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&(o===hills||o.material.userData?.kind!==undefined)){
  o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
+renderer.prepareSheet?.() // the 2D fallback reads the static batches before they are released
 batches.clear();lines.v.length=lines.c.length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
 
 // ---------------------------------------------------------------- geometry helpers
@@ -75,11 +76,20 @@ function untangle(B){
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
+ // Filter before building meshes or collision lists. Hand-surveyed streets
+ // then add their own trees from street-level references.
+ if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
  sq.data=data;sq.state='ready'
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
- for(let q of sq.quarters){q.B=[];q.things={}}
- for(let b of data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);quarter((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2).B.push(b);addHouse(b[2],b)}
+ // A building belongs to one quarter, but its far walls may be several quarters away.
+ sq.reach=HALF
+ for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
+ for(let b of data.B){
+  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+  let q=quarter((x0+x1)/2,(z0+z1)/2)
+  for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
+  q.B.push(b);addHouse(b[2],b)}
  for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  // a long building, such as the mall, reaches far out of the quarter that owns it
@@ -157,6 +167,7 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
   return c}
  let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';g.imageSmoothingQuality='high'
  g.drawImage(one('#800000',1.6),0,0,n,n);g.drawImage(one('#7f0000',13,true),0,0,n,n)
+ plantingBeds(g,box_.x,box_.y,n/span,sq.data.trees||[])
  let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1}
  return [t,box_]}
 function* realGround(sq){
@@ -181,7 +192,11 @@ function* shellOf(q){
  let parts=collector('shell'),got=[]
  for(let b of q.B){
   let keep=b[6],made;b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>made=capture(parts,()=>raise(b)));if(keep===undefined)b.length=6;else b[6]=keep
-  clearSigns();batches.clear();got.push(...made.blocks);made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
+  clearSigns();batches.clear()
+  // Some hand-modelled facades stand back from their mapped footprint.
+  if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
+  else got.push(...made.blocks)
+  made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
  q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;shadowsStale=true}
@@ -198,7 +213,9 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
  shape(gumTrunk,0xb8a894,x,h*.32,z,t*1.15,h*.64,t*1.15,0,k*6);furniture.push([x,z,x,z,t/2,false])
- shape(shrub,new T.Color().setHSL(.23+.05*k,.16,.78+.16*hash(x,z)),x,h*.66,z,w,h*.74,w,0,k*20)}
+ // Match the wider olive and taller plane silhouettes even in distant gardens.
+ let low=h<8
+ shape(shrub,new T.Color().setHSL(low?.26:.22,.13,.68+.2*hash(x,z)),x,h*(low?.63:.7),z,w*1.08,h*(low?.62:.79),w*.94,0,k*20)}
 function gardenWall(x,z,r,side,k,leafy){ // plots on the leafy streets are walled in
  if(!fitsUnder(x,z,2.2,1.2))return
  let kinds=leafy?[[1.9,8],[2.1,8],[1.7,18],[1.5,17],[1.6,8]]:[[1.15,8],[1.75,8],[.75,8],[1.5,17],[1.3,18]],[h,type]=kinds[Math.floor(k*4.999)],dx=sin(r),dz=cos(r),nx=-side*dz,nz=side*dx
@@ -231,7 +248,7 @@ function* closeOf(q){
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):broadleaf(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
@@ -314,11 +331,12 @@ CITY.hurry=()=>{urgent=3;think=0}
 // true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
- return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,HALF)>90||s.data&&s.ground&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,HALF/2)>90))}
+ return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,s.reach||HALF)>90||
+  s.data&&(s.ground||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))}
 // how much of that is done, from 0 to 1, for the bar on the loading screen
 CITY.ready.share=(x,z)=>{
  let done=0,all=0
- for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,HALF/2)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
+ for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
  return all?done/all:1}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
@@ -337,7 +355,7 @@ function plan(x,z){
   if(d>near[1]&&sq.ground)dropGround(sq)
   want(d+300,sq,'flat',()=>flatGround(sq));if(d<near[0])want(d,sq,'ground',()=>realGround(sq))
   for(let q of sq.quarters){
-   let e=away(x,z,q.x,q.z,HALF/2),running=job?.owner===q
+   let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
    if(e>close[1]&&q.close&&!running)dropClose(q)
    if(!q.B.length&&!Object.keys(q.things).length)continue
