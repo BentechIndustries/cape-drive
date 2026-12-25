@@ -1328,9 +1328,9 @@ void facade(inout vec4 diffuse_){
  float far=max(px.x,px.y),grain=1.-smoothstep(.02,.12,far);
  if(type<=9){
   bool brick=vH.w>.85;
-  if(brick&&type<=4){float row=floor(f.y/.075);vec2 b=vec2(f.x/.23+mod(row,2.)*.5,f.y/.075);
-   float t=h21(floor(b)+vH.y);paint*=mix(1.,.76+.44*t,grain);
-   float mortar=max(1.-cov(.05,.95,fract(b.x),px.x/.23),1.-cov(.12,.9,fract(b.y),px.y/.075));paint=mix(paint,vec3(.46,.42,.37),mortar*.6*grain+.14*(1.-grain));}
+  if(brick&&(type<=4||type==8)){float row=floor(f.y/.075);vec2 b=vec2(f.x/.23+mod(row,2.)*.5,f.y/.075);
+   float t=h21(floor(b)+vH.y);paint*=mix(.98,.76+.44*t,grain);
+   float mortar=max(1.-cov(.05,.95,fract(b.x),px.x/.23),1.-cov(.12,.9,fract(b.y),px.y/.075));paint=mix(paint,vec3(.46,.42,.37),mix(.18,mortar*.6,grain));}
   else paint*=.955+.09*vn(f*.7+vH.y*50.)+.05*(vn(f*9.)-.5)*grain;
   // weather: runs from the parapet, splash at the foot
   paint*=1.-.13*smoothstep(.45,.9,vn(vec2(f.x*1.7+vH.y*70.,f.y*.09)));
@@ -1748,7 +1748,7 @@ function raise(item){ // one building, from its row in the table
    if(look==='late')for(let f=blank+1;f<floors;f++)block(trim,X+nx*.04,Z+nz*.04,y0+f*fh-.17,.3,w,.1,nx,nz,accent,13)
   }else if(floors>1){
    let w=bal?[Math.max(3.1,bay),.8,.06,2.36]:W
-   panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground)}
+   panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground-fh)} // measured from a storey below: rain splashes the foot of a wall, not every floor
   if(known.fins!==undefined&&isFront&&l>8)for(let n=Math.round(l/5.4),i=0;i<=n;i++){let a=(i/n-.5)*(l-.9);block(trim,x+a*tx+nx*.16,z+a*tz+nz*.16,shop?ground:y0,(shop?h-fh:h)+.5,.9,.3,nx,nz,seen(known.fins),1,seed,false)}
   if(!far)known.porch?.(e,{y0,fh,top,ground}) // verandas and gables, see city/bowl-fronts.js
   if(e.joined||shed)continue
