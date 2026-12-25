@@ -31,6 +31,8 @@ WORKS = [
 ]
 # Ends that are carried on by hand: from here to a wall of the station, or to the end of another piece
 JOINS = [((3903.6, 924.1), Point(3893.8, 916)), ((4198.3, 914.2), Point(4180.2, 898.6)), ((8206.8, 3473.2), (8209.5, 3478))]
+# Where city/spencer-road.js has the fences: Foundry Road, its car park and the way into Salt River station
+BY_HAND = LineString([(7384.5, 1290), (7385.4, 1294.6), (7383.1, 1302), (7383.3, 1305.2), (7406.7, 1316.1), (7429, 1325.1), (7498.2, 1351.2), (7517.9, 1362.1), (7539.4, 1377), (7552.5, 1388.1), (7566.9, 1402.5)]).buffer(3)
 NORTH = 481  # the harbour's side of the yards, where the map of the tracks is cut off: the fence closes them there
 # [part of the map, kind, look]: the first that holds the middle of a piece counts
 LOOKS = [
@@ -112,7 +114,7 @@ def main():
             kept.append((d, w))
         gaps = shapely.union_all([substring(rim, max(0, d - w / 2), min(rim.length, d + w / 2)).buffer(.02) for d, w in kept]) if kept else Point(-1e6, 0)
         ways += [rim.interpolate(d) for d, _ in kept]
-        line = rim.difference(trains).difference(solid).difference(gaps).intersection(zone)
+        line = rim.difference(trains).difference(solid).difference(gaps).difference(BY_HAND).intersection(zone)
         line = linemerge(line) if line.geom_type == 'MultiLineString' else line
         for l in lines(line):
             if l.length < SHORT: continue

@@ -519,6 +519,7 @@ def build(name):
     def add(kind, x, z, *more):
         if at(x, z) in tiles: put[at(x, z)][kind].append([r1(x), r1(z), *more])
     houses = [Polygon(b[2]).buffer(0) for b in B]; ht = STRtree(houses)
+    railway = shapely.union_all(rails(rows)); shapely.prepare(railway)
     segs, own = [], []
     for i, (n, w, p, *_) in enumerate(R):
         for a, b in zip(p, p[1:]): segs.append(LineString([a, b])); own.append(i)
@@ -606,6 +607,7 @@ def build(name):
                     if not back and leafy[i]: back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
                     if not back: continue
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
+                    if shapely.shortest_line(Point(x, z), houses[h]).intersects(railway): continue  # the back of a house across the line
                     if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
                     add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
     if name in WILD:  # some of the bays in the car parks are taken

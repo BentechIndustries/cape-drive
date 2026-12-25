@@ -621,6 +621,14 @@ The railway land between the city centre and Salt River is part of the map, from
 
 What they look like was judged from Street View (2022 to 2026): grey steel palisade 2.1 m high most of the way, dark railings along Newmarket Street, wire netting in Rondebosch, a wall behind the rugby ground, and a hedge along Claremont Boulevard. Beside White Road there is no real fence, only a row of agaves with old posts, so plants stand there. The exact line and the ways in are estimates. Trains are left a gap where they leave the map. `LOOKS`, `WORKS` and `JOINS` at the top of the tool hold what was set by hand.
 
+Salt River station has its fences in `city/spencer-road.js` instead: the railings along Foundry Road, the way in beside the station building, and the railway's concrete palings between the car park and the tracks. `BY_HAND` in the tool leaves that stretch out.
+
+### What stands beside it
+
+Outlines on the map are up to two metres out, so some buildings beside the line stood on the rails and trains ran through their walls. `tools/rail_buildings.py` compares every building with the tracks and writes `city/rail-buildings-data.js`: the new outlines of 16 buildings that lose a strip, two sheds at the Newlands brewery where the siding stops at the wall, and the garden walls that stood on the railway's side of a street although their house is across the line. `city/rail-buildings.js` puts that into the squares as they load. It also ends a garden wall at the railway's fence where it would run on over the rails, and builds **Harfield Road Station** by hand: one platform between the two tracks with the station's low white buildings in a row on it. Their lengths and order are the map's, the looks are from Street View (2025), and which door is where is a guess.
+
+`node tools/check_rails.js` goes along every line and names what stands on it. With `--at x,z,radius` it also looks at fences and walls that a file draws by hand. After a new area or a change beside the line, run `tools/rails.py`, `tools/rail_buildings.py`, `tools/rail_fences.py` and then this check.
+
 ## Woodstock, Salt River and Observatory
 
 The map goes on east from the city centre through Walmer Estate, University Estate, Woodstock and Salt River to Observatory and Groote Schuur Hospital. There are 8,027 buildings and 131 km of streets, from the same sources as the City Bowl. Of the buildings, 7,611 have a recorded number of storeys, and the rest are measured or estimated in the same way. Shopfronts follow Main Road, Victoria Road, Albert Road and Lower Main Road. The bridges of the N2 and the M3 are scenery.
