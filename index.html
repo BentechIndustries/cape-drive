@@ -167,6 +167,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/port.js"></script>
 <script src="city/woodstock.js"></script>
 <script src="city/south.js"></script>
+<script src="city/rhodes.js"></script>
 <script src="city/railway.js"></script>
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
@@ -362,6 +363,7 @@ function cutLine(p){ // the pieces of a line on the Sea Point side
  swap(posts,posts.filter(([x,z])=>!inGP(x,z)).concat(GP.lamps))
  swap(locations,locations.filter(([,x,z])=>!inGP(x,z)).concat(GP.things))
  beaches.push(...GP.beaches);L[0]=GP.L;swap(C,GP.C)
+ for(let edit of CITY.edits)edit()
  GP.inland=CITY.land.edge // one line round Green Point and every city area
 }
 // The elevation table reads tree tops and stands as ground on the flat common, so there the ground is
