@@ -152,7 +152,7 @@ function land(h,dx,dz,kind,fist){
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0){
   let k=push+.25*go+1.6;b.out=true;b.wait=chance(14,22);b.t=0;b.act='down';b.guard=0;b.rise=b.lay=null
-  fling(h,dx*k,dz*k,null,'punch');b.rag=h.rag;h.hit=null;h.tossed=false;slow=.32;weight(kind==='toss'||kind==='slam'?1.5:3,h)
+  topple(h,dx*k,dz*k);b.rag=h.rag;h.hit=null;h.tossed=false;slow=.32;weight(kind==='toss'||kind==='slam'?1.5:3,h)
  }else if(kind==='toss')layDown(h)
  else if(swing)weight(.6,h)
  else if(b.lay){b.lay.t=Math.min(b.lay.t,.5);weight(1,h)} // still on the ground

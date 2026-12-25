@@ -4187,9 +4187,18 @@ function fling(h,dx,dz,at,soundKind='car'){
  let vel=h.q.map((p,i)=>{
  if(low){let near=Math.exp(-((p.distanceTo(at)/.5)**2)),gain=.38+.42*near+.08*rand();return new V(dx*gain+dx*(p.y-mid)*.6,Math.min(4.5,k*(.07+.13*near)+.3*rand()),dz*gain+dz*(p.y-mid)*.6)}
  let gain=.58+.17*rand()
- let speedY=.22*k+Math.min(1.7,k*.19)+spin*(p.x-h.x)
+ let speedY=(.22*k+Math.min(1.7,k*.19))*Math.min(1,k*k/49)+spin*(p.x-h.x)*Math.min(1,k/7) // a gentle shove throws nobody into the air
  return new V(dx*gain+(p.y-1)*spin,Math.min(13,speedY),dz*gain+(rand()-.5)*.18*k)})
  impactSound(soundKind,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
+// Knocked out on their feet: they go over from where they stand. The feet stay down and the head goes first, one knee
+// gives way before the other, and the strength leaves the body over half a second instead of all at once.
+const GIVING=[[0,2,.6],[1,3,.6],[1,6,.6],[9,3,.55],[12,6,.55],[1,4,.45],[1,7,.45],[9,11,.16],[12,14,.16]]
+function topple(h,dx,dz,soundKind='punch'){
+ let k=hypot(dx,dz)||1,{q}=h,lift=clamp((k-6)/6,0,.7),go=clamp(.8+.2*k,1.2,3.4),hip=q[0].y||.9,first=rand()<.5?0:1
+ let vel=q.map(p=>{let g=lift+(1-lift)*p.y/hip;return new V(dx/k*go*g,k*.16*lift,dz/k*go*g)})
+ impactSound(soundKind,k,h)
+ h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,q[i].distanceTo(q[j])]),impact:k,grip:lift?0:.5,
+  giving:[...GIVING,[3,5,.5,first?.1:.26],[6,8,.5,first?.26:.1]].map(([a,b,t,fold=0])=>[a,b,q[a].distanceTo(q[b]),t,fold])}}
 // ---- a limp body is solid: limbs lie on the trunk and on each other, and knees and hips only bend as far as they go
 // Every part is a capsule between two joints. How thick it is comes from the mesh of that person.
 const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[4,5],[6,7],[7,8]] // spine, two flanks, head, arms, legs
@@ -4291,6 +4300,8 @@ function integrateRag(h,dt){
  for(let [a,b,d] of rag.links){
  temp.subVectors(q[a],q[b]);let l=temp.length()
  if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
+ if(rag.giving)for(let [a,b,d,t,fold] of rag.giving){let u=rag.age/t;if(u<1){d*=1-fold*u;temp.subVectors(q[a],q[b]);let l=temp.length();if(l>.0001){temp.multiplyScalar(.3*(1-u*u)*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}}
+ if(rag.age<rag.grip)for(let j of [5,8])if(prev[j].y<.14&&hypot(q[j].x-q[0].x,q[j].z-q[0].z)<.62){let g=1-(rag.age/rag.grip)**2;q[j].x+=(prev[j].x-q[j].x)*g;q[j].z+=(prev[j].z-q[j].z)*g}
  solidRag(h,dt,!m)
  for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
  // no joint moves faster than the fastest did, so that limbs coming apart don't lash out
@@ -4301,7 +4312,7 @@ function integrateRag(h,dt){
  if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
  v.subVectors(p,prev[j]).multiplyScalar(1/dt)
  if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
- if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}
+ if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*(rag.giving?.06:.18):0}
  if(rag.landed&&!rag.pushed&&v.lengthSq()<.16)v.multiplyScalar(Math.exp(-dt*7))} // and comes to rest
  if(!rag.landed&&rag.age>.1&&q[0].y<.166){
  rag.landed=true;impactSound('land',rag.impact*.74,h)}
