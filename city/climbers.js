@@ -104,7 +104,7 @@ function links(n){
    if(far===1&&onFoot(n,m)){flat=true;out.push({to:m,cost:d+dy*.5});continue}
    if(di&&dj||far>1&&dy<.3&&across(n,m,n.y)&&clearDown(m,n.y))continue
    let h=over(n,m,dy>4?1.6:3.2);if(h!==null)out.push({to:m,over:h,cost:d+effort(h-n.y,h-m.y)})}}
- for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw)continue
+ for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw||o.ladder?.lean)continue
   let w=Math.abs(o.x-n.x)+Math.abs(o.z-n.z)<5&&pipeWay(o);if(!w)continue
   if(w.base===n)out.push({to:w.top,over:w.over,way:w,cost:1+effort(w.over-n.y,w.over-w.top.y,true)})
   if(w.top===n)out.push({to:w.base,over:w.over,way:w,down:true,cost:1+effort(w.over-n.y,w.over-w.base.y,true)})}

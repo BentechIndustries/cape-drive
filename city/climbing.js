@@ -19,11 +19,13 @@ const into=n=>V(-n.nx,0,-n.nz),across=n=>V(n.nz,0,-n.nx)
 const ANKLE=.093,SIDE=.14 // the ankle above the sole; a foot from the middle
 // Where a foot is and how it lies there. A place is {on, y, side} with the hold n that it belongs to.
 // edge: the ball of the foot on the edge, the heel over the drop. wall: the toes against the wall, at a height. loose: it hangs
-// from the hip, back by so much. Each gives the ankle, the turn of the shoe and the way the knee points.
+// from the hip, back by so much. floor: flat on it, at a point. as: just as it was. Each gives the ankle, the turn of the shoe and the way the knee points.
 function lies(q,i,hips){
  let s=i?1:-1,n=q.n,W=into(n),S_=across(n),U=V(0,1,0),turn=new T.Quaternion(),mix=(...p)=>{let o=V();for(let k=0;k<p.length;k+=2)o.addScaledVector(p[k],p[k+1]);return o}
  if(q.on==='edge')return{at:V(n.x,n.y+ANKLE+.01,n.z).addScaledVector(S_,q.side??s*SIDE).addScaledVector(W,-.06),turn:R.face(turn,mix(W,1,S_,s*.35),U),knee:mix(W,.5,S_,s*.8,U,.2)}
  if(q.on==='wall')return{at:V(q.x,q.y,q.z).addScaledVector(W,-.155),turn:R.face(turn,mix(W,.62,U,.78,S_,s*.25),mix(W,-.78,U,.62)),knee:mix(S_,s*.9,U,.75,W,.35)}
+ if(q.on==='floor')return{at:V(q.x,q.y+ANKLE,q.z),turn:R.face(turn,mix(W,1,S_,s*.14),U),knee:mix(W,1,S_,s*.25,U,.3)}
+ if(q.on==='as')return{at:q.at.clone(),turn:q.turn.clone(),knee:q.knee.clone()}
  let back=q.back||0;return{at:mix(hips,1,U,-.77+.03*i+(q.up||0),W,-back,S_,s*.09),turn:R.face(turn,mix(U,-.86,W,.5-back),mix(W,.8,U,.5)),knee:mix(W,1,S_,s*.1)}}
 // A foot against the wall at height y, or hanging where there is no wall
 function against(n,i,y,side=SIDE){
@@ -126,4 +128,4 @@ function ledged(dx,dz){
   let found=pipeBeside({x:person.x,y:hero.y,z:person.z,nx:q[1],nz:q[2]},dx,dz,0,true);if(found)return found}
  return null}
 
-return {mount,leap,near,go(side,way){let q=pipeFor(side,way);return !!q&&cross(q)},curve,bump}})()
+return {into,across,smooth,begin,footOf,mount,leap,near,go(side,way){let q=pipeFor(side,way);return !!q&&cross(q)},curve,bump}})()

@@ -225,5 +225,10 @@ function sound(made,part,loud,at){
   s.buffer=b;s.playbackRate.value=speed*same;g.gain.value=.75*much*loud*far*set;if(k==='steel')g.gain.setTargetAtTime(0,motorCtx.currentTime+.3,.5);s.connect(g).connect(out9);playing9++;s.onended=()=>{playing9--;g.disconnect()};s.start(0,from)}}
 
 add(knockables.splice(0))
-CITY.knock={KINDS,add,remove,at,fell,frame,down,near(x,z,r){let l=[];around(x,z,r,p=>l.push(p));return l}}
+// one recording on its own, for the player's own hands and feet: a shoe on a rung. It rings on for so many seconds
+function tap(k,speed,loud,rings=9){
+ if(!out9&&motorCtx)listen();let list=takes9[k];if(!list||muted||paused||motorCtx.state!=='running'||playing9>=VOICES)return
+ let [b,from]=list[Math.floor(Math.random()*list.length)],s=motorCtx.createBufferSource(),g=motorCtx.createGain(),now=motorCtx.currentTime
+ s.buffer=b;s.playbackRate.value=speed*between(.95,1.05);g.gain.value=loud*between(.85,1.15);g.gain.setTargetAtTime(0,now+rings,.025);s.connect(g).connect(out9);playing9++;s.onended=()=>{playing9--;g.disconnect()};s.start(0,from,rings+.25)}
+CITY.knock={KINDS,add,remove,at,fell,frame,down,tap,near(x,z,r){let l=[];around(x,z,r,p=>l.push(p));return l}}
 }

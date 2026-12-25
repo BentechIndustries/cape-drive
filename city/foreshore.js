@@ -339,7 +339,7 @@ site('bowl',3627,493,g=>{
   sign(g,-23.2,V1+.1,112.1,6.4,6.4,[0,1],'CBD','#ffffff','#a52a2a')
   for(let y of [109.7,113.1]){S_(-18.95,-18.25,V1,V1+.26,y-.1,.1,0x55595a,13);S_(-18.8,-18.4,V1+.02,V1+.12,y+.25,.3,0xe9e6d8,13)}
   for(let u of [-16.42,-15.98])S_(u-.02,u+.02,V1+.1,V1+.15,113.4,3.6,0xc9ccca,13);for(let y=113.6;y<117;y+=.3)S_(-16.4,-16,V1+.11,V1+.14,y,.03,0xc9ccca,13)
-  upright(-16.2,V1,0,1,113.4,117,{drawn:true,off:.13})
+  upright(-16.2,V1,0,1,113.4,117,{drawn:true,off:.13,ladder:{y:113.615,step:.3,n:12,w:.22}})
   // the other sign, towards the Waterfront
   S_(U0-.2,U0,4.8,11.2,108.9,6.4,0x5a201e,13);sign(g,U0-.22,8,112.1,6.4,6.4,[-1,0],'CBD','#ffffff','#a52a2a')
   // the coil of rope and the eye it is tied to
