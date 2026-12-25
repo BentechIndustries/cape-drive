@@ -23,7 +23,7 @@ function smokeKit(){
  part(.0044,0,.024,new T.MeshStandardMaterial({color:0xc98a4b,roughness:.9}));part(.0042,.024,.076,new T.MeshStandardMaterial({color:0xf4f1ea,roughness:.9}))
  let ember=part(.0043,.076,.081,new T.MeshBasicMaterial({color:0xff5a1c})).material
  let puffs=Array.from({length:26},()=>{let o=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,opacity:0}));o.visible=false;o.userData={age:1,life:1,go:new T.Vector3()};cloud.add(o);return o})
- S.add(cigarette,cloud);handheld.push(cigarette,cloud)
+ cigarette.visible=cloud.visible=false;S.add(cigarette,cloud);handheld.push(cigarette,cloud)
  return {cigarette,cloud,ember,puffs,tip:new T.Vector3(),mouth:new T.Vector3(),ahead:new T.Vector3(),wisp:0,breath:0}}
 function puff(from,go,life,size,grow,thick){let o=smoke.puffs.find(o=>!o.visible);if(!o)return;o.position.copy(from);o.userData={age:0,life,size,grow,thick,go:go.clone()};o.material.rotation=Math.random()*6;o.visible=true}
 function drift(dt){
@@ -35,7 +35,7 @@ const MOUTH=[0,-.134,.114],GRIP=[.036,-.068,.12] // from the head joint, and fro
 const smoking={
  pose(h,dt){
   if(!h.body||h.hit){if(h.wrist)h.wrist.w=0;return}
-  smoke||=smokeKit();h.wrist||={turn:new T.Quaternion(),w:0}
+  h.wrist||={turn:new T.Quaternion(),w:0}
   h.puffing=((h.puffing||0)+dt)%ROUND
   let {q,scale:k,body:B,yaw,wrist}=h,t=h.puffing,up=ease(t,.4,1.7)*(1-ease(t,3.3,4.4)),drag=ease(t,1.7,2)*(1-ease(t,2.9,3.2))
   let s=sin(yaw),c=cos(yaw),turned=(a,y,f)=>new T.Vector3(c*a+s*f,y,c*f-s*a) // to his left, up, forward
@@ -103,10 +103,11 @@ const strolling={
 // circleHit so that it stays clear of trees, lamps and walls. Search again if those move.
 const RUGBY=[[2075.8,3152.1],[2141.7,3181.2],[2142.6,3181.6],[2145.5,3182.4],[2148.1,3184.0],[2194.2,3204.4],[2215.3,3217.1],[2216.2,3217.5],[2218.8,3219.0],[2219.6,3219.6],[2237.5,3230.6],[2239.4,3231.4],[2240.2,3232.0],[2242.7,3233.6],[2245.1,3235.6],[2273.1,3252.7],[2274.1,3253.2],[2275.9,3254.3],[2276.9,3254.6],[2287.7,3259.5],[2292.0,3260.8],[2298.0,3262.0],[2303.3,3262.2],[2311.4,3262.3],[2312.4,3262.4],[2313.4,3262.3],[2320.4,3262.3],[2321.4,3262.2],[2325.4,3262.2],[2339.4,3263.4],[2357.5,3268.6],[2379.9,3273.3],[2405.2,3276.5],[2406.5,3276.8],[2408.1,3277.5],[2412.7,3281.7],[2414.7,3284.1],[2415.5,3284.6],[2425.9,3294.0],[2426.8,3294.5],[2428.3,3295.9],[2429.1,3296.4],[2441.0,3307.0],[2446.8,3310.4],[2450.8,3312.3],[2455.1,3313.4],[2457.9,3314.7],[2460.9,3315.0],[2473.5,3318.3],[2476.3,3319.5],[2479.3,3319.8],[2517,3329.8],[2521.0,3330.3],[2524.7,3331.9],[2546,3337.5]]
 
-folk.loaded?.then(()=>{
- folk[12]=heavier(folk[5])
+folkLoading?.then(()=>{
+ if(!folk.ready)return
+ folk[12]=heavier(folk[5]);smoke=smokeKit() // now, so that prepare() makes their materials ready too
  person_(7413.42,1437.6,-1.909,{look:2,idle:true,scale:1.02,manner:smoking,dye:[0xffffff,0x36404f,0x5a6b7e,0x6a5a50,col(0xe6ca8c,1.45),0xffffff,0x23262c]})
  let n=Math.floor(RUGBY.length/2),[a,b]=[RUGBY[n],RUGBY[n+1]]
  person_(...a,Math.atan2(b[0]-a[0],b[1]-a[1]),{look:12,speed:1.15,gait:.92,manner:strolling,path:RUGBY,leg:n,homeLeg:n,along:0,dye:[0xffffff,0x4a7393,0x434f60,0xf0ece4,0x4b433d,0xffffff,0x23262c]})
-},()=>{})
+})
 }

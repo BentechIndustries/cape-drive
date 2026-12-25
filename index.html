@@ -3308,8 +3308,7 @@ function drawWalker(h){
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
-folk.loaded=isGL?loadFolk():null
-const folkLoading=folk.loaded?.catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
+const folkLoading=!isGL?null:loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
 </script><script>CITY.loaded(57)
 function spawnWalker(x,z,r,span){
  if(circleHit(x,z,.27)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
