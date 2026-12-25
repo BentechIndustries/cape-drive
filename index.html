@@ -198,6 +198,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rondebosch.js"></script>
 <script src="city/rondebosch-main.js"></script>
 <script src="city/claremont-main.js"></script>
+<script src="city/vineyard-road.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1813,7 +1814,7 @@ function raise(item){ // one building, from its row in the table
   // The front door takes the place of one window, or half of a wall with room for one only. It is settled before the walls
   // are drawn, so that they leave its place open. wall() draws a storey around it.
   let gate=null
-  if(e===door&&!shop&&!church&&!shed){
+  if(e===door&&!shop&&!church&&!shed&&!known.doorless){
    let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,i=Math.min(n-1,Math.floor(hash(z,x+5)*n)),at=i=>gnd(x+((i+.5)*bw-l/2)*tx,z+((i+.5)*bw-l/2)*tz),one=n===1&&l>=3.4,big=floors>2&&!known.terrace
    if(at(i)>y0+.3)for(let k=0;k<n;k++)if(at(k)<at(i))i=k // where the ground swells between the corners, a door there would reach into the next storey
    let half=Math.max(Math.min(bw*frac/2,.56)+.17,kind===4?0:bw*frac/2+.1),most=one?1.5:Math.min(l-.2,n>1?2*(bw-half)-.12:l) // up to the window beside it
