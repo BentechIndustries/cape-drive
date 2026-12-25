@@ -122,8 +122,9 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
   if(how!==2&&l>.6)solid(x,z,u,v,.13,false,false,Math.min(A,B)-.3,Math.max(A,B)+(how?.95:.85))}
  for(let o of cells.values())o.done(true)}
 // Cars stay out of a channel between walls, because they could never leave it again. Grass banks can be driven.
+// Where a street runs over the channel, bridge or not, nothing may stand in the roadway.
 for(let {kind,list} of courses)if(kind)for(let i=1;i<list.length;i++)for(let e of [1,-1]){
- let a=list[i-1],b=list[i],P=q=>[q.x+e*q.nx*(e>0?q.l:q.r),q.z+e*q.nz*(e>0?q.l:q.r)],[x,z]=P(a),[u,v]=P(b),y=[a,b].map(q=>e>0?q.yl:q.yr);if(!CITY.onBridge((x+u)/2,(z+v)/2))solid(x,z,u,v,.12,false,false,Math.min(a.bed,b.bed),Math.max(...y)+.4)}
+ let a=list[i-1],b=list[i],P=q=>[q.x+e*q.nx*(e>0?q.l:q.r),q.z+e*q.nz*(e>0?q.l:q.r)],[x,z]=P(a),[u,v]=P(b),y=[a,b].map(q=>e>0?q.yl:q.yr);if(!CITY.onBridge((x+u)/2,(z+v)/2)&&![0,.5,1].some(t=>roadAt(x+(u-x)*t,z+(v-z)*t)[0]<.2))solid(x,z,u,v,.12,false,false,Math.min(a.bed,b.bed),Math.max(...y)+.4)}
 
 const part=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:false,part:[from,to]},x,z,r],before=CITY.solidSources
 CITY.solidSources=(x,z)=>{let out=before(x,z)
