@@ -221,13 +221,22 @@ The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Sk
 
 Step in front of a car to make it stop, go to the driver's door, on the right, and press E. The driver is pulled out, and about half of them fight while the rest run away. Those who ran come back for the car once you have left it. It doesn't work from the other side. The driver waits about nine seconds for someone who stands next to the car, then drives on. `city/riders.js` does this, on top of `CITY.combat`.
 
-* **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out to fight, one after the other. They attack in turns, like any other group. Minibuses that have pulled over at the kerb have people in them too.
+* **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out, one after the other. The driver fights, and so do up to three passengers, nearly all of them men. Most of the others run, and some stand a few metres off and look on (`joins()` and `aside()`). Those who fight attack in turns, like any other group. Minibuses that have pulled over at the kerb have people in them too.
 * Pulling somebody out counts as an attack for the armed response. Those who climb out by themselves count once you hit them.
 * The car stays where it is, with its doors open. When the fight is over, or you are gone, they get back in and it drives on.
 * An open door is the car's own door. `city/doors.js` cuts it out of the nearest model together with its window, mirror, handle and markings, gives it a thickness and an inner panel, and lines the hole and the cabin behind it. The two shapes are made when the player first stands at a door of that kind of car and are kept after that, so ordinary cars cost nothing extra. `o.open` of a car lists its open doors.
 * It doesn't work on raised roads, on the armed response bakkie or on empty parked cars.
 * Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
-* The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town.
+* The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town, and nearly all passengers are Black and Coloured commuters. `tone()` has the shares, and the shader in `fleetPaint` has the same ones.
+
+### Punching a car
+
+A punch at a car, beside it or from its roof, shakes it. On the side it leaves a small dent. The driver hoots and shouts, and the words show above the car. `city/tempers.js` does this, and `MOODS` holds the chances.
+
+* **On the roof:** the driver brakes hard, swerves or speeds off to throw the player down, or stops and gets out to fight or to run.
+* **Beside the car:** they speed off, only shout, or get out. Taxi drivers mostly fight, and passengers join in.
+* After six punches any driver has had enough and gets out. Bus drivers stay in their seat and only brake and hoot.
+* The armed response guards stop and get out at once.
 
 ## Carjackers
 
@@ -276,6 +285,8 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 * The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They go home after getting out three times without coming near the player.
+* **Provoked:** a punch at the bakkie, or at a guard who has given up, sets both off again at once, whether they were walking back, getting in, sitting inside or driving off (`provoke()`). One who had been knocked out takes four more blows (`AGAIN`).
+* **Traffic waits** for the bakkie when it has to back away from a car that came towards it (`yields` in `city/traffic.js`).
 * **No traffic rules:** as long as they are after the player the bakkie goes fast and takes the shortest way, against one-way streets too, turns round in the road and overtakes on the other side. It still stops for people and never drives through walls or cars. On the way home it keeps to the rules (`rush` in the file, and `free` in `city/gps.js`).
 * **Chase:** when the player drives off, the two run back to the bakkie and come after the car, round slower traffic and with a new way every second. When the car stops they get out, bang on the door and pull the player out. The player shakes them off by staying out of their sight for 20 seconds (`LOSE`) or by getting 400 m ahead (`CLEAR`).
 * **Climbing:** the two come after a player who climbs, up to 40 m high (`HIGH`): over walls, up drainpipes and onto roofs. A wall without a pipe is hard work above 3.6 m, so they go a long way round to a pipe first. When the player hangs on a wall or a lamp, one climbs up underneath and hits at the legs until the grip goes. They climb down again to get back to the bakkie. `city/climbers.js` finds the way from the solid shapes in the scene, a few milliseconds per frame, so new buildings work without further tables. The skollies of the warehouse mission use the same climbing, but find their way on their own map. To let someone else in the city climb, set `h.move`, as `city/response.js` does for the guards.

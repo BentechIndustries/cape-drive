@@ -3604,7 +3604,7 @@ function fleetPaint(m,wheel,sill){
  vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:look.w>3.2&&look.w<3.5?vec2(uv.x,1.-(${SIGNS}.+56.*(floor(tag)+1.-uv.y))/${PLATES}.):vec2(uv.x,1.-113.*(floor(tag)+1.-uv.y)/${PLATES}.);vFade=1.-fract(tag)/.99;
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
-  t=seat>11.5?(id<.55?.05:.35):t<.4?.05:t<.75?.35:.9;
+  t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.4?.05:t<.75?.35:.9;
   if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.)rollBy(objectNormal,run.x);else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -3640,7 +3640,8 @@ function fleetLevel(shapes,materials,room,shadow){
  return {made,body,far:[]}}
 function standFleet(o){
  let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,high=o.up>.3?gnd(o.x,o.z)+o.up:0,Y=(x,z)=>{let X=o.x+x*c+z*s,Z=o.z-x*s+z*c;return high?deckAt(X,Z,high+.6)?.y??high:as(o.level??GROUNDED,()=>footing(X,Z))}
- let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2,k=1/Math.sqrt(1+u*u+v*v)
+ let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2;if(o.shaking){u+=o.shaking.roll;v+=o.shaking.nose} // punched, city/tempers.js
+ let k=1/Math.sqrt(1+u*u+v*v)
  // right, up and back of a car lying on the plane y = u x + v z
  let up=[-u*k,k,-v*k],h=hypot(1,u),R=[1/h,u/h,0],B=cross(R,up),e=(o.matrix??=new Float32Array(16)),w=q=>[q[0]*c+q[2]*s,q[1],q[2]*c-q[0]*s]
  e.set(w(R),0);e.set(w(up),4);e.set(w(B),8);e[12]=o.x;e[13]=y;e[14]=o.z;e[15]=1}
@@ -6004,7 +6005,7 @@ function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
   if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
- else if(wall){o.stop=.45;hero.jolt=.7}}
+ else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7}}}
 let gesture={kind:'',t:0,T:1,power:0}
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
 function freeHands(){for(let o of hands)o.pin=null}
@@ -6460,7 +6461,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -7152,6 +7153,7 @@ addEventListener('load',async()=>{
 <script src="city/crash.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
+<script src="city/tempers.js"></script>
 <script src="city/mugging.js"></script>
 <script src="city/chasers.js"></script>
 <script src="city/mall.js"></script>
