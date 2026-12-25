@@ -26,12 +26,12 @@ const ENTRANCE=9 // an opening up to this wide between two ends that face each o
 // what looks like a fence and is not one, by the code that draws it
 const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
- ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs']]
+ ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open at the front']]
 // the same for code without a name: a line that holds this
 const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 
 // and single spots where an end is right: [x, z, radius, why]
-const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in']]
+const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[6812.8,6660.7,1.5,'where a solid fence takes over from the wall'],[6412,6567.2,1.5,'the gate across the drive at the end of Finsbury Avenue']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){
@@ -139,8 +139,8 @@ function prepare(){
    if(hit.length*s.L/n>.6)tell('in the road',s,...hit[hit.length>>1])}
   // on the pavement: along the street within a metre of the kerb. Askew: it runs with its street, but comes nearer to the kerb
   // or falls back from it by more than a metre, on ground where the street itself goes straight on
-  const askew=new Map()
-  for(const s of bars){if(size.get(s.g)<4||s.L<1.2||PLACED.some(k=>k.test(s.from))||CITY.siteFence?.((s.x+s.u)/2,(s.z+s.v)/2,1.2))continue
+  const askew=new Map(),tracks=(x,z)=>(CITY.railFences||[]).some(([,l])=>l.some((q,i)=>{if(!i)return false;const p=l[i-1],u=q[0]-p[0],v=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*u+(z-p[1])*v)/(u*u+v*v||1)));return Math.hypot(p[0]+u*t-x,p[1]+v*t-z)<1.2})) // a railway fence follows the tracks
+  for(const s of bars){if(size.get(s.g)<4||s.L<1.2||PLACED.some(k=>k.test(s.from))||CITY.siteFence?.((s.x+s.u)/2,(s.z+s.v)/2,1.2)||tracks((s.x+s.u)/2,(s.z+s.v)/2))continue
    const at=t=>roadAt(s.x+(s.u-s.x)*t,s.z+(s.v-s.z)*t),[a,b,c]=[at(0),at(.5),at(1)],lean=(c[0]-a[0])/s.L;if(Math.max(a[0],c[0])>9||!a[1]||!c[1]||a[1].id!==c[1].id||b[1]?.id!==a[1].id)continue
    if(Math.abs(lean)<.35&&Math.min(a[0],b[0],c[0])>-.5&&Math.max(a[0],b[0],c[0])<KERB&&s.L>2)tell('on the pavement',s,(s.x+s.u)/2,(s.z+s.v)/2,+b[0].toFixed(2))
    if(Math.abs(lean)<.05||Math.abs(lean)>.21||Math.abs(b[0]-(a[0]+c[0])/2)>.3)continue
