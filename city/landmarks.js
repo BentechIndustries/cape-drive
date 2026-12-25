@@ -424,6 +424,42 @@ function nelsonGate(){let f=grid(2610.8,1694.5,.754,.657),W=0xf2f0ea;Y=gnd(2610.
  let c=document.createElement('canvas');c.width=1024;c.height=128;let g=c.getContext('2d');g.fillStyle='#4a4640';g.textAlign='center';g.textBaseline='middle';g.font='600 82px Georgia, serif';g.fillText('MOUNT NELSON HOTEL',512,66,980)
  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(0,-.23),o=new T.Mesh(new T.PlaneGeometry(8,1),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7}));o.position.set(x,Y+7.05,z);o.rotation.y=Math.atan2(f.uz,-f.ux);plaques.add(o)}
 
+// ================================================================ the shops across Breakwater Boulevard, and the parking garage behind them
+// SHOPS shares its grid with the mall, so that the footbridge of city/victoria-wharf.js lands on the balcony at a = 0.
+const SHOPS=grid(3175,-1407.1,.807,-.5906),CHARCOAL=0x666c70,PODIUM=0xecebe6,CAPTION=0x2e3a63
+function boulevardShops(p){
+ let f=SHOPS;Y=gnd(...f.at(0,-49));let POD=8.2,TOP=19.2,LOBBY=13.4,land=5.12+Math.max(...CITY.wharfDoors.map(d=>gnd(d[0],d[1])))+.04-Y
+ let [ax,az]=f.at(-11.2,-43.6),[bx,bz]=f.at(-124.4,-36.8),L=Math.hypot(ax-bx,az-bz),g=grid(ax,az,(bx-ax)/L,(bz-az)/L) // along the shop fronts, from the footbridge; b runs into the building
+ let bay=(a,b)=>a>-13.6&&b>-51.2
+ // two storeys of shops: glass below, a white band with long windows above
+ around(p,(x,z,l,nx,nz)=>{let [a,b]=f.back(x,z);if(bay(a,b))return
+  strip('shell',x,z,l,nx,nz,-4,POD,PODIUM);ledge(x,z,l,nx,nz,POD-.3,.35,.25,0xf6f5f1);if(l<5)return
+  if(b>-46){bays({x,z,l,nx,nz},Math.round(l/8.7),(X,Z)=>{opening(X,Z,.2,7.4,3.5,nx,nz,0x2b2d2f,{round:false,nxw:4,nyw:1,bar:0x33363a,rim:.18});opening(X,Z,5.3,7,1.7,nx,nz,0x7d8488,{round:false,nxw:4,nyw:1,bar:0x8d9498,rim:.12})})}
+  else for(let y of [1,4.8])strip('trim',x+nx*.05,z+nz*.05,l*.9,nx,nz,y,y+1.9,0x7d8488,19,[Math.round(l/2.4),1,.05,.3])})
+ flat(p.filter(q=>!bay(...f.back(...q))||f.back(...q)[0]<-11),POD-.2,0x9a9c9a)
+ // the canopy over the pavement, hung from the wall
+ box_('trim',g,L/2,-1.7,4.15,L-1,.35,3.4,0xf1f0ec);for(let i=0;i<14;i++){let a=4+i*(L-8)/13;face('trim',[at3(g,a,-.05,6.3),at3(g,a+.14,-.05,6.3),at3(g,a+.14,-3,4.5),at3(g,a,-3,4.5)],up,PODIUM)}
+ // three storeys of the hotel above: dark panels between tall strips of glass; the end towards Dock Road has open balconies
+ let hotel=(k,a0,a1,b0,b1,glass)=>{let w=mass(k,a0,a1,b0,b1,POD-.3,TOP,CHARCOAL,{top:0xa7aaa9});for(let [i,v] of w.entries()){cornice(v,TOP-.35,.45,.45,0xf3f2ee);cornice(v,POD+.2,.25,.2,0xd9d9d4);if(!glass.includes(i))continue
+   bays(v,Math.max(1,Math.round(v.l/11)),(x,z,j,t)=>{if(i===glass[0]&&k===g&&t>L*.24){for(let e=0;e<3;e++){let y=POD+.6+e*3.4;opening(x,z,y,9.6,2.9,v.nx,v.nz,0xe8e7e2,{round:false,glass:false,dark:0x25282b,rim:.2});block(store('trim',x,z),x+v.nx*.55,z+v.nz*.55,Y+y-.15,.18,9.8,1.2,v.nx,v.nz,C3(0xe8e7e2),8,.3);strip('rail',x+v.nx*1.1,z+v.nz*1.1,9.8,v.nx,v.nz,y,y+1.1,0xe8e7e2,17)}}
+    else{strip('shell',x+v.nx*.35,z+v.nz*.35,5,v.nx,v.nz,POD+.7,TOP-.8,0xe3e4e2,19,[4,6,.07,.3]);for(let s of [-1,1])block(store('trim',x,z),x-s*2.5*v.nz+v.nx*.18,z+s*2.5*v.nx+v.nz*.18,Y+POD+.6,TOP-POD-1.3,.16,.4,v.nx,v.nz,C3(0xe3e4e2),8,.3)}})}}
+ hotel(g,2,L-2,3,15.5,[0,1]);hotel(f,-134.4,-120.8,-92,-58,[2]);hotel(f,-74.4,-60,-92,-60,[3])
+ for(let i=0;i<9;i++)box_('trim',g,12+i*8.4,9.5,TOP+.25,6.6,.12,6,0x26303f) // solar panels
+ // ---- the glass hall where the footbridge lands
+ mass(f,-13.4,10,-64,-51,-1,LOBBY,CHARCOAL,{top:0x9a9da0});{let [x,z]=f.at(-1,-50.97),nx=-f.uz,nz=f.ux
+  strip('shell',x,z,17,nx,nz,.1,LOBBY-.8,0xd9dcdb,19,[9,7,.05,.3]);box_('trim',f,0,-50.7,3.35,10,.7,.3,CAPTION);box_('trim',f,0,-50.7,land-.35,17.4,.35,.6,PODIUM)
+  for(let a of [-2.2,2.2])opening(...f.at(a,-50.9),land,2.6,2.7,nx,nz,0xf1f0ec,{round:false,nxw:2,nyw:1,bar:0x9fa6a8,rim:.12})}
+ box_('shell',f,-.3,-49,land-.3,13.2,.3,4.2,0xb9b4aa);for(let [a,w] of [[-4.5,4.9],[4.1,4.3]]){let [x,z]=f.at(a,-46.95);strip('rail',x,z,w,-f.uz,f.ux,land,land+1.1,0xf1f0ec,17)}for(let a of [-6.9,6.3]){let [x,z]=f.at(a,-48.9);strip('rail',x,z,4,f.ux*Math.sign(a),f.uz*Math.sign(a),land,land+1.1,0xf1f0ec,17)}
+ for(let a of [-6.3,5.7])column(f,a,-47.4,-.3,11.6,.36,0xf1f0ec,12);box_('trim',f,-.3,-48.4,11.6,15.4,.4,7,0xdfe3e3);box_('trim',f,-.3,-48.4,12,15.8,.15,7.4,0x3f7d7c)
+ {let [x,z]=f.at(-2,-57.5);turned('shell',x,z,[[3.6,LOBBY],[3.6,LOBBY+2.2],[.1,LOBBY+3]],20,[0x9a9da0,0xe4e7e6],8)}
+ box_('shell',f,11.2,-57,-1,2,LOBBY+2.6,13,CHARCOAL);{let q=look(f,12.2,-57,3),n=[q.uz,-q.ux];face('trim',[at3(q,-5,-.08,7),at3(q,5,-.08,7),at3(q,5,-.08,12.4),at3(q,-5,-.08,12.4)],[n[0],0,n[1]],0x3c4246);face('trim',[at3(q,-4.7,-.12,7.3),at3(q,4.7,-.12,7.3),at3(q,4.7,-.12,12.1),at3(q,-4.7,-.12,12.1)],[n[0],0,n[1]],0x7fa79a)}}
+// the garage: two decks behind louvres, cars on the roof, and saw-tooth roofs over the market hall
+function boulevardGarage(p){
+ let f=SHOPS;Y=gnd(...f.at(-60,-110));let H=7.8
+ around(p,(x,z,l,nx,nz)=>{strip('shell',x,z,l,nx,nz,-4,H+1,0xd8d6cf);ledge(x,z,l,nx,nz,H+.8,.3,.25,0xf1f0ec);if(l<5)return;let [,b]=f.back(x+nx*2,z+nz*2);if(b>-90&&!inside(x+nx*2,z+nz*2,p)&&b>-70)return
+  for(let y of [1.2,4.9])strip('trim',x+nx*.05,z+nz*.05,l*.94,nx,nz,y,y+2.1,0x9ba09f,19,[Math.round(l/2.2),7,.12,.3])})
+ flat(p,H,0x8f8f8b);for(let i=0;i<6;i++){let a=-112+i*9.6;for(let [b0,b1] of [[-136,-118],[-115,-97]])hip(f,a,a+9.2,b0,b1,H,3.4,0x4c5257,21,0,0,PODIUM)}}
+
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(typeof name==='function'?name:b=>b[3]===name);if(!b||b.draw)return null;b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2]);return b}
@@ -432,5 +468,5 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   // the map has the gateway of the hotel as three small blocks
   for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)
   let c=data.B.find(b=>b[3]==='Castle of Good Hope');if(c&&!c.draw){let q=openGate(c[2]);if(q){c[2]=q.ring;c[0]=2;c.paint=0x94826b;c.draw=()=>castle(c[2],q)}}}
- if(area==='waterfront')mark('Table Bay Hotel',5,HOTELWALL,tableBay)})
+ if(area==='waterfront'){mark('Table Bay Hotel',5,HOTELWALL,tableBay);mark(b=>b[1]===4032&&hypot(b[2][0][0]-3153.7,b[2][0][1]+1454.7)<9,5,CHARCOAL,boulevardShops);mark('Breakwater Parking',2,0xd8d6cf,boulevardGarage)}})
 })()
