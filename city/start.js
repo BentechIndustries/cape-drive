@@ -62,7 +62,9 @@ const CITY={areas:[],land:null,
 {
  const held=['keydown','keyup','mousedown','mouseup','mousemove','pointermove','click','wheel','focus','blur','resize'],hold=e=>e.stopImmediatePropagation()
  for(let k of held)addEventListener(k,hold,true)
- CITY.loaded=percent=>{load9.setAttribute('aria-valuenow',Math.round(percent));load9.firstElementChild.style.width=percent+'%'}
+ const times={}
+ CITY.pace=()=>times[41]-times[25] // how long the buildings of Sea Point and Green Point took, in milliseconds
+ CITY.loaded=percent=>{times[percent]??=performance.now();load9.setAttribute('aria-valuenow',Math.round(percent));load9.firstElementChild.style.width=percent+'%'}
  CITY.built=new Promise(done=>CITY.finished=done) // every script has run
  CITY.playable=new Promise(done=>CITY.start=()=>{ // the first picture is there
   for(let k of held)removeEventListener(k,hold,true)
