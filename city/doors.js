@@ -6,7 +6,7 @@
 CITY.doors=(()=>{
 const V3=T.Vector3,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const NAMES=['position','normal','color','uv','look','hub'],SIZES=[3,3,3,2,4,1],STRIDE=16
-const STAYS=/^(cloth|shirt|skin|hair|tyre|alloy|head|tail|plate|lens)/ // finishes that are never part of a door
+const STAYS=/^(cloth|dash|helm|shirt|skin|hair|tyre|alloy|head|tail|plate|lens)/ // finishes that are never part of a door
 const THICK=.075,FRAME=.035 // how deep a door is, and the frame of its window
 const plans=new Map(),kept=new Map()
 const line=(a,b,n)=>span(0,1,n).map(t=>mixed(a,b,t))
@@ -143,7 +143,7 @@ function cut(kind,sides){
   if(!kept.has('door'+kind+side))kept.set('door'+kind+side,model(kind,geometry(doors.at(-2),doorTrim(p)),geometry(doors.at(-1)),12))}
  // the seats and the dash are lighter than behind glass, so that they show in the daylight that falls in
  let {parts,index,data}=shapes[0],C=data[2],lit=new Set(),sill=plan(kind,sides[0]).sill,back=FLEET[kind].cab||9
- for(let [name,start,count] of parts)if(name==='cloth')for(let i=start;i<start+count;i++)lit.add(index[i])
+ for(let [name,start,count] of parts)if(name==='cloth'||name==='dash')for(let i=start;i<start+count;i++)lit.add(index[i])
  for(let i of lit)if(C[i*3]>.0055&&data[0][i*3+1]>sill+.05&&data[0][i*3+2]<back)for(let j=0;j<3;j++)C[i*3+j]*=2.6
  let g=geometry(shapes[0],inside(kind,sides)),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
 const swing=new T.Matrix4(),turn=new T.Matrix4(),base=new T.Matrix4()

@@ -441,7 +441,7 @@ PARTS.push([GUTTER.u,24,8,()=>{
  CITY.plates={heard:0,step(){
   if(paused||launching)return
   if(!walk){let s=Math.sin(heading_()),c=Math.cos(heading_());if(Math.abs(back(pos.x,pos.z)[0]-GUTTER.u)>12)return last.clear()
-   for(let f of [-1.2,1.2])for(let a of [-.7,.7])if(over(f+','+a,pos.x-s*f+c*a,pos.z-c*f-s*a,measured)&&measured>.4&&performance.now()>next){next=performance.now()+45;clatter(Math.min(1,.45+measured*.07),1.05-Math.min(.15,measured*.01))}}
+   for(let f of ours.axles)for(let a of [-ours.track,ours.track])if(over(f+','+a,pos.x-s*f+c*a,pos.z-c*f-s*a,measured)&&measured>.4&&performance.now()>next){next=performance.now()+45;clatter(Math.min(1,.45+measured*.07),1.05-Math.min(.15,measured*.01))}}
   else if(onfoot.hero.y<.3&&over('foot',person.x,person.z,0))clatter(Math.min(.3,.08+Math.hypot(vx,vz)*.03),1.12)}}
  const heading_=()=>travel
 }

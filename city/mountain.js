@@ -5,7 +5,7 @@
 // Loaded before city/city.js. It changes the squares as they load, so tools/city.py can make them again without losing it.
 // Gardens, streets and parks get fewer trees and more of the kinds that are common here: see commonKind().
 {
-const {PINE,OPEN,SLIM,BUSH}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_}=CITY.leaves
+const {PINE,OPEN,SLIM,BUSH,BENT}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_}=CITY.leaves
 // Outlines in metres. `kind` is what stands there, `gum` says where bluegums stand instead.
 const never=()=>false
 const WOODS=[
@@ -21,6 +21,10 @@ const within=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(
 // pines and bluegums, going by aerial pictures.
 const GROVE=[[3870,1945],[4065,1945],[4065,2165],[3930,2165],[3870,2075]] // between the drive and Crassula Avenue
 const DRIVE={kind:PINE,room:.5,gum:(x,z,h)=>h>12&&hash(x,z)<.4},BESIDE=75
+// Victoria Road under the Twelve Apostles, after Street View (September 2026): close bush by the road, milkwoods where the
+// canopy is higher, and thin gums in the plantations the map names above Llandudno and at Suikerbossie.
+const SLOPE={kind:BENT,room:.4},PLANTED={kind:SLIM,gum:(x,z)=>hash(x,z)<.35,room:.34}
+const planted=(x,z)=>x>-3810&&x<-3200&&z>8860&&z<10280||x>-3645&&x<-3495&&z>8680&&z<8840||x>-3195&&x<-2360&&z>10320&&z<10650
 const LOW=6.5 // what the canopy map measures below this on the slopes is tall bush, not a tree
 const GARDEN=14 // metres round a building where trees stay as they are
 
@@ -39,6 +43,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   if(belt.includes(t)){keep.push([x,z,SLIM,11+6*hash(x,z),7+2.5*hash(z,x)]);continue}
   if(k===1){keep.push(t);continue}
   if(area==='signal'){if(h)wild.push([t,SIGNAL]);continue}
+  if(area==='victoria'&&!garden(x,z)){let grove=planted(x,z);if(h||grove)wild.push([[x,z,k,h||9+5*hash(x,z),w||4+2*hash(z,x)],grove?PLANTED:SLOPE]);continue}
   if(h>LOW&&belt.some(b=>hypot(b[0]-x,b[1]-z)<30)){wild.push([t,{kind:SLIM}]);continue}
   let wood=WOODS.find(o=>within(x,z,o.p))||(beside(x,z,'Philip Kgosana Drive',BESIDE)||within(x,z,GROVE))&&DRIVE
   if(!wood||garden(x,z))keep.push(t);else wild.push([[x,z,k,h||9+5*hash(x,z),w||7+3*hash(z,x)],wood])}
@@ -47,7 +52,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  wild.sort((a,b)=>b[0][3]*b[0][4]-a[0][3]*a[0][4])
  for(let [[x,z,,h,w],{kind,gum=never,room:apart=.46}] of wild){
   let k=h<LOW?BUSH:gum(x,z,h)?2:kind,wide=k===BUSH?clamp(w,2.4,4.5):k===2||k===SLIM?clamp(w,5,h*.55):clamp(w*1.2,Math.min(7,h*.8),Math.min(14,h*.85)),room=k===BUSH?.62:apart
-  if(k===BUSH&&hash(x+3,z)>.25)continue // the slopes looked crowded with all of them
+  if(k===BUSH&&hash(x+3,z)>(area==='victoria'?.8:.25))continue // the slopes looked crowded with all of them
   if(stood.some(s=>hypot(s[0]-x,s[1]-z)<room*(s[2]+wide)))continue
   stood.push([x,z,wide]);keep.push([x,z,k,h,Math.round(wide*10)/10])}
  // It does the same in the streets.

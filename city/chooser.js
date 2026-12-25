@@ -4,7 +4,7 @@
 // computers, and a close-up of each suburb that is fetched when it is about to be picked.
 // The suburbs are those of CITY.starts in city/places.js.
 CITY.chooser=(()=>{
-const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,7400] // the picture and the part with the suburbs, in game metres
+const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,8000] // the picture and the part with the suburbs, in game metres
 const SHARP=[-2400,-3300,9600,8300],NEAR=700 // the sharper picture, and half the width of a close-up
 const CREDIT='Contains modified Copernicus Sentinel data 2026 and Satellogic EarthView (CC BY 4.0), © OpenStreetMap contributors' // in sight wherever the picture is, as the licences ask
 const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
