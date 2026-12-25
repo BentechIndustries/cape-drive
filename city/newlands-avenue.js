@@ -103,7 +103,7 @@ function gateway(K,d0,d1,o,name){
  near(K,(d0+d1)/2,o,(d1-d0)/2+4,()=>{
   for(let d of [d0,d1]){let g=K.level(d,o),[x,z]=K.at(d,o),n=K.toWorld(0,-1);slab(K,'trim',d,o,g-.4,3.1,1.5,.8,WHITE);slab(K,'trim',d,o,g+2.55,.16,1.75,1,WHITE,13);let f=M.grid(...K.at(d,o),...K.toWorld(1,0));M.level(g);gable(f,1.5,2.71,.55,-.5,.5,WHITE)
    furniture.push([...K.at(d-.75,o),...K.at(d+.75,o),.4,false]);let e=d===d0?1:-1;K.strip([d+e*.8,o+.3],[d+e*.95,o+4.2],.08,1.9,.01,C3(0x1d2022),17,{kind:'rail'});furniture.push([...K.at(d+e*.8,o+.3),...K.at(d+e*.95,o+4.2),.05,false])
-   if(name&&d===d0)M.words(name,f,-.45,1.5,1.1,.3,'#22324f')}})}
+   if(name&&d===d0)M.words(name,M.grid(...K.at(d,o-.28),...K.toWorld(1,0)),0,1.5,1.1,.3,'#22324f')}})}
 
 // ================================================================ Imhoff Sports Complex: the hockey pitch
 {

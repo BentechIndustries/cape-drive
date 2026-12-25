@@ -616,7 +616,11 @@ CITY.ready.share=(x,z)=>{
  let done=0,all=0
  for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
  return all?done/all:1}
-CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
+CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0),asked:[...squares.values()].filter(s=>s.state==='asked').length})
+// true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built.
+// A place where that never comes true is a fault in itself
+CITY.settled=(x,z)=>{let {jobs,asked}=CITY.status();return CITY.ready(x,z)&&jobs<=1&&!asked}
+CITY.mustBeReady=(x,z)=>{if(!CITY.ready(x,z))throw Error(`the streets at ${Math.round(x)}, ${Math.round(z)} did not load in time`)}
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
  sq.state='asked';let s=document.createElement('script');s.src=`city/${sq.area}/${sq.i}_${sq.j}.js`
@@ -642,8 +646,12 @@ function plan(x,z){
    want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0]&&settled(q))want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e*.35-40,q,'woods',()=>woodsOf(q))}}
  for(let j of jobs.filter(j=>j.fetch).sort((a,b)=>a.d-b.d))if(asked++<6)fetchSquare(j.fetch)
  jobs=jobs.filter(j=>!j.fetch).sort((a,b)=>b.d-a.d)}
+// true once the last step was for another place. Who loads the streets round a start stops then: two at once, as with a tool in
+// tools/ that walks through the city behind the start screen, would keep throwing each other's streets away.
+let stepAt=null
+CITY.elsewhere=(x,z)=>!!stepAt&&hypot(stepAt.x-x,stepAt.z-z)>1
 CITY.step=(x,z,dt)=>{
- think-=dt;urgent=Math.max(0,urgent-dt)
+ stepAt={x,z};think-=dt;urgent=Math.max(0,urgent-dt)
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
  // more time per frame while something right beside the player is still missing
  let limit=performance.now()+(urgent?45:job&&job.d<130?11:4.5)

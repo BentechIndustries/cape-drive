@@ -50,7 +50,8 @@ function watch(){
  // poles, beams and boxes that are drawn many times: gather() reads them back from the lists of the game, this only notes the code
  for(const [k,n] of [['shape',0],['beam',8]]){const form=window[k];window[k]=function(...a){const r=form.apply(this,a),g=a[n]||tube;if(W.on)(W.names.get(g)||W.names.set(g,[]).get(g))[batches.get(g).length-1]=where();return r}}
  const sign=shopSign;window.shopSign=function(x,y,z,w,h,nx,nz,k){const r=sign(x,y,z,w,h,nx,nz,k)
-  if(W.on){const u=signQuads.u.slice(-12).filter((_,i)=>i%2===0),Y=signQuads.p.slice(-18).filter((_,i)=>i%3===1);W.signs.push({x,y,z,w,h:Math.max(...Y)-Math.min(...Y),nx,nz,k,shown:(Math.max(...u)-Math.min(...u))*2048,from:where()})} // the letters come last
+  if(W.on){const {u,e,p}=signQuads,U=u.slice(-12).filter((_,i)=>i%2===0),Y=p.slice(-18).filter((_,i)=>i%3===1),wide=e?2*e.at(-2):w // the letters come last. `e` holds half the size of a board, `u` then the scale of its letters
+   W.signs.push({x,y,z,w:wide,h:Math.max(...Y)-Math.min(...Y),nx,nz,k,shown:(e?wide*u.at(-2):Math.max(...U)-Math.min(...U))*2048,from:where()})}
   return r}}
 
 // ---- runs in the page once it has loaded
@@ -59,11 +60,13 @@ function prepare(){
  const tables=[],tile=CITY.tile;CITY.step=()=>{}
  CITY.tile=(area,i,j,data)=>{if(tables.some(t=>t[0]===area&&t[1]===i&&t[2]===j))return;tile(area,i,j,data);tables.push([area,i,j,data])}
  window.fetchTables=async(at,only)=>{
-  for(const a of CITY.areas)if(!only.length||only.includes(a.name))await Promise.all(a.tiles.filter(([i,j])=>!at||hyp(max(0,abs((i+.5)*500-at[0])-250),max(0,abs((j+.5)*500-at[1])-250))<at[2]+30).map(([i,j])=>new Promise(ok=>{const s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
-  if(!only.length||only.includes('sea-point')){const own=new Map();for(const b of B){const [x,z]=b[2][0],k=floor(x/500)+','+floor(z/500);own.has(k)?own.get(k).push(b):own.set(k,[b])}for(const [k,B] of own)tables.push(['sea-point',...k.split(',').map(Number),{B}])}
-  if(only.length)for(let i=tables.length;i--;)if(!only.includes(tables[i][0]))tables.splice(i,1)
-  tables.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]||a[2]-b[2])
-  return tables.map(t=>t.slice(0,3))}
+  const asked=name=>!only.length||only.includes(name),near=([i,j])=>!at||hyp(max(0,abs((i+.5)*500-at[0])-250),max(0,abs((j+.5)*500-at[1])-250))<at[2]+30
+  // the squares round an area come along: what stands there may hold something up here
+  const own=new Set(CITY.areas.filter(a=>asked(a.name)).flatMap(a=>a.tiles.map(String))),beside=([i,j])=>[-1,0,1].some(u=>[-1,0,1].some(v=>own.has(i+u+','+(j+v))))
+  for(const a of CITY.areas)await Promise.all(a.tiles.filter(q=>near(q)&&(asked(a.name)||beside(q))).map(([i,j])=>new Promise(ok=>{const s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
+  const sea=new Map();for(const b of B){const [x,z]=b[2][0],k=floor(x/500)+','+floor(z/500);sea.has(k)?sea.get(k).push(b):sea.set(k,[b])}for(const [k,B] of sea)tables.push(['sea-point',...k.split(',').map(Number),{B}])
+  tables.sort((a,b)=>asked(b[0])-asked(a[0])||(a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]||a[2]-b[2]))
+  return tables.filter(t=>asked(t[0])).map(t=>t.slice(0,3))}
  // how many dots wide the letters of each shop's name are on the sheet of signs
  const ink=new Map();for(const l of lettersDrawn)if(l.canvas===signAtlas)ink.set(floor(l.x/512)+floor(l.y/40)*4,[l.w,l.text])
 
@@ -79,23 +82,30 @@ function prepare(){
   // the ground lifts every corner of these when they are drawn, so their height is above it. The limbs of trees come without a name
   const shapes=()=>{for(const [g,list] of batches){if(foliageSet.has(g)||g===palmBlade)continue;if(!g.boundingBox)g.computeBoundingBox();const {min:lo,max:hi}=g.boundingBox,k=g===cube||g===airCube?1:.85
    list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a tree';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z),V.z]})})}})}W.names.clear()}
-  const gather=label=>{shapes()
+  const gather=(label,guest)=>{shapes()
    const up=[],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},spot=new Map,list=W.quads
    list.forEach((e,i)=>{up.push(i);for(const p of e.q){const k=Math.round(p[0]*200)+','+Math.round(p[1]*200)+','+Math.round(p[2]*200),j=spot.get(k);if(j===undefined)spot.set(k,i);else up[top(i)]=top(j)}})
    const made=new Map;list.forEach((e,i)=>{const k=top(i);let o=made.get(k);if(!o)made.set(k,o={quads:[],from:e.from,kind:e.kind,label,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9});o.quads.push(e);e.o=o;for(const [x,y,z] of e.q){o.x0=min(o.x0,x);o.x1=max(o.x1,x);o.y0=min(o.y0,y);o.y1=max(o.y1,y);o.z0=min(o.z0,z);o.z1=max(o.z1,z)}})
-   for(const o of made.values())pieces.push(o);W.quads=[]
+   for(const o of made.values()){o.guest=guest;pieces.push(o)}W.quads=[]
+   if(guest)W.signs=[]
    for(const s of W.signs){const i=ink.get(s.k);signs.push({...s,text:i?.[1]||'?',ink:i?.[0]||0,sheet:true})}W.signs=[]
-   for(const o of plaques.children)if(o.geometry?.type==='PlaneGeometry'&&!o.rotation.x&&!o.rotation.z){const {width:w,height:h}=o.geometry.parameters,c=o.material.map?.image,l=c&&lettersDrawn.filter(l=>l.canvas===c);if(l?.length)signs.push({x:o.position.x,y:o.position.y,z:o.position.z,w,h,nx:sin(o.rotation.y),nz:cos(o.rotation.y),text:l.map(q=>q.text).join(l[0].text.length>1?' ':''),over:max(...l.map(q=>q.over/q.wide)),from:'a board'})}
+   if(!guest)for(const o of plaques.children)if(o.geometry?.type==='PlaneGeometry'&&!o.rotation.x&&!o.rotation.z){const {width:w,height:h}=o.geometry.parameters,c=o.material.map?.image,l=c&&lettersDrawn.filter(l=>l.canvas===c);if(l?.length)signs.push({x:o.position.x,y:o.position.y,z:o.position.z,w,h,nx:sin(o.rotation.y),nz:cos(o.rotation.y),text:l.map(q=>q.text).join(l[0].text.length>1?' ':''),over:max(...l.map(q=>q.over/q.wide)),from:'a board'})}
    // what a landmark adds as a mesh of its own is only there to hold other things
-   for(const o of plaques.children)if(o.isMesh&&o.geometry?.type!=='PlaneGeometry'&&o.geometry?.attributes.position?.array){o.updateMatrixWorld();const P=o.geometry.attributes.position,I=o.geometry.index?.array,N=min(I?I.length:P.count,60000),v=new T.Vector3,at=i=>{v.fromBufferAttribute(P,I?I[i]:i).applyMatrix4(o.matrixWorld);return [v.x,v.y,v.z]},p={quads:[],from:'a mesh',kind:'mesh',label,held:true,x0:0,x1:0,y0:0,y1:0,z0:0,z1:0}
+   for(const o of plaques.children)if(o.isMesh&&o.geometry?.type!=='PlaneGeometry'&&o.geometry?.attributes.position?.array){o.updateMatrixWorld();const P=o.geometry.attributes.position,I=o.geometry.index?.array,N=min(I?I.length:P.count,60000),v=new T.Vector3,at=i=>{v.fromBufferAttribute(P,I?I[i]:i).applyMatrix4(o.matrixWorld);return [v.x,v.y,v.z]},p={quads:[],from:'a mesh',kind:'mesh',label,guest,held:true,x0:0,x1:0,y0:0,y1:0,z0:0,z1:0}
     for(let i=0;i+2<N;i+=3){const q=[at(i),at(i+1),at(i+2)],a=q[1].map((v,k)=>v-q[0][k]),b=q[2].map((v,k)=>v-q[0][k]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=hyp(...n);if(l>1e-6)p.quads.push({q,n:n.map(v=>v/l),kind:'mesh',from:'a mesh',o:p})}pieces.push(p)}
    plaques.clear?.();empty()}
+  const grid=new Map,cellsOf=(x0,z0,x1,z1,fn)=>{for(let i=floor(x0/CELL);i<=floor(x1/CELL);i++)for(let j=floor(z0/CELL);j<=floor(z1/CELL);j++)fn(i*65536+j)}
+  const draw=({B,local},touches)=>{const guest=!!touches
+   for(const b of B)if(b[2].some(p=>inReach(...p,40))&&(!guest||touches(b[2]))){bins=new Map;plaques=new T.Group;holds=null;W.quads=[];W.signs=[];try{raise(b)}catch(e){if(!guest)faults.push({kind:'error',x:b[2][0][0],z:b[2][0][1],from:e.message})}gather(b[3]||'',guest)}
+   for(const [x,z,r,fn] of local||[])if(inReach(x,z,r+30)&&(!guest||touches([[x-r,z-r],[x+r,z+r]]))){bins=new Map;plaques=new T.Group;W.quads=[];W.signs=[];try{fn()}catch(e){if(!guest)faults.push({kind:'error',x,z,from:e.message})}gather('',guest)}}
   W.on=true
   try{
-   for(const b of data.B)if(b[2].some(p=>inReach(...p,40))){bins=new Map;plaques=new T.Group;holds=null;W.quads=[];W.signs=[];try{raise(b)}catch(e){faults.push({kind:'error',x:b[2][0][0],z:b[2][0][1],from:e.message})}gather(b[3]||'')}
-   for(const [x,z,r,fn] of data.local||[])if(inReach(x,z,r+30)){bins=new Map;plaques=new T.Group;W.quads=[];W.signs=[];try{fn()}catch(e){faults.push({kind:'error',x,z,from:e.message})}gather('')}
+   draw(data)
+   // what is drawn with a square next door and stands against something here is a guest: it holds things up, but is looked at in its own square
+   const mine=new Set;for(const o of pieces)for(const {q} of o.quads)cellsOf(min(...q.map(p=>p[0]))-1,min(...q.map(p=>p[2]))-1,max(...q.map(p=>p[0]))+1,max(...q.map(p=>p[2]))+1,k=>mine.add(k))
+   const touches=l=>{let hit=false;cellsOf(min(...l.map(p=>p[0])),min(...l.map(p=>p[1])),max(...l.map(p=>p[0])),max(...l.map(p=>p[1])),k=>hit||=mine.has(k));return hit}
+   for(const t of tables)if(t!==tables[n]&&abs(t[1]-tables[n][1])<2&&abs(t[2]-tables[n][2])<2)draw(t[3],touches)
   }finally{W.on=false;[bins,plaques,holds]=was}
-  const grid=new Map,cellsOf=(x0,z0,x1,z1,fn)=>{for(let i=floor(x0/CELL);i<=floor(x1/CELL);i++)for(let j=floor(z0/CELL);j<=floor(z1/CELL);j++)fn(i*65536+j)}
   const quads=[];for(const o of pieces)for(const e of o.quads){e.x0=min(...e.q.map(p=>p[0]));e.x1=max(...e.q.map(p=>p[0]));e.z0=min(...e.q.map(p=>p[2]));e.z1=max(...e.q.map(p=>p[2]));e.y0=min(...e.q.map(p=>p[1]));e.y1=max(...e.q.map(p=>p[1]));e.d=dot(e.n,e.q[0]);quads.push(e);cellsOf(e.x0-.2,e.z0-.2,e.x1+.2,e.z1+.2,k=>grid.has(k)?grid.get(k).push(e):grid.set(k,[e]))}
   const at_=(x,z)=>grid.get(floor(x/CELL)*65536+floor(z/CELL))||[]
   // is the point over or under this flat piece, and how high is that piece there?
@@ -121,13 +131,13 @@ function prepare(){
    // a spire is wider than the tower that stands up into it, and the two faces of a thin board have no edges to join them
    for(const o of pieces)if(!o.held){const flat_=o.quads.every(e=>abs(dot(e.n,o.quads[0].n))>.999&&abs(e.q.reduce((s,p)=>max(s,abs(dot(p,o.quads[0].n)-o.quads[0].d)),0))<.02),tall=o.y1-o.y0>.5,by=new Set;cellsOf(o.x0-.3,o.z0-.3,o.x1+.3,o.z1+.3,k=>{for(const f of grid.get(k)||[])if(f.o.held)by.add(f)})
     if([...by].some(f=>flat_&&f.from===o.from&&abs(dot(f.n,o.quads[0].n))>.999&&abs(dot(f.q[0],o.quads[0].n)-o.quads[0].d)<.35&&f.x0<o.x1+.3&&f.x1>o.x0-.3&&f.z0<o.z1+.3&&f.z1>o.z0-.3&&f.y0<o.y1&&f.y1>o.y0||tall&&f.q.some(p=>p[0]>o.x0&&p[0]<o.x1&&p[2]>o.z0&&p[2]<o.z1&&p[1]>o.y0-.12&&p[1]<o.y1)))for(const l=[o];l.length;){const c=l.pop();if(c.held)continue;c.held=true;l.push(...holds_.get(c)||[])}}
-   for(const o of pieces)if(!o.held&&max(o.x1-o.x0,o.y1-o.y0,o.z1-o.z0)>.25){const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;tell('floats',o,x,o.y0,z,`${r2(o.y0-gnd(x,z))} m up, ${[o.x1-o.x0,o.y1-o.y0,o.z1-o.z0].map(r2).join(' x ')} m, touches nothing that stands on the ground`)}}
+   for(const o of pieces)if(!o.held&&!o.guest&&max(o.x1-o.x0,o.y1-o.y0,o.z1-o.z0)>.25){const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;tell('floats',o,x,o.y0,z,`${r2(o.y0-gnd(x,z))} m up, ${[o.x1-o.x0,o.y1-o.y0,o.z1-o.z0].map(r2).join(' x ')} m, touches nothing that stands on the ground`)}}
 
   // ---- in the road. A deck or a bridge at the same height belongs there
   // from where to where an upright piece reaches at one place: a wire that comes down to a house is high up over the street
   const column=(e,x,z)=>{const l=hyp(e.n[0],e.n[2]),tx=e.n[2]/l,tz=-e.n[0]/l,s=x*tx+z*tz;let lo=e.y1,hi=e.y0;e.q.forEach((p,i)=>{const q=e.q[(i+1)%e.q.length],u=p[0]*tx+p[2]*tz,v=q[0]*tx+q[2]*tz;if(s<min(u,v)-.01||s>max(u,v)+.01)return;for(const y of abs(u-v)<.02?[p[1],q[1]]:[p[1]+(q[1]-p[1])*max(0,min(1,(s-u)/(v-u)))]){lo=min(lo,y);hi=max(hi,y)}});return [lo,hi]}
   for(const o of pieces){
-   if(o.kind==='mesh')continue
+   if(o.kind==='mesh'||o.guest)continue
    const cx=(o.x0+o.x1)/2,cz=(o.z0+o.z1)/2,R_=hyp(o.x1-o.x0,o.z1-o.z0)/2;if(roadAt(cx,cz)[0]>R_-.2)continue
    let worst=null
    for(const e of o.quads){const L=e.q.length;for(let i=0;i<L;i++){const a=e.q[i],b=e.q[(i+1)%L],k=max(1,Math.ceil(hyp(b[0]-a[0],b[2]-a[2])))
@@ -137,7 +147,7 @@ function prepare(){
    if(worst&&(worst.h<2.2||o.from!=='a tree'))tell(worst.h<2.2?'stands in the road':'hangs over the road',o,worst.x,worst.y,worst.z,`${r2(-worst.d)} m inside the kerb${worst.h<2.2?'':`, ${r2(worst.h)} m up`}${worst.road?' of '+worst.road:''}`)}
 
   // ---- posts and columns that stop short of what is above them
-  const posts=pieces.filter(o=>o.kind!=='mesh'&&o.x1-o.x0<1.5&&o.z1-o.z0<1.5&&o.y1-o.y0>1.9)
+  const posts=pieces.filter(o=>o.kind!=='mesh'&&!o.guest&&o.x1-o.x0<1.5&&o.z1-o.z0<1.5&&o.y1-o.y0>1.9)
   for(const o of posts){
    const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2,g=gnd(x,z),up=o.quads.filter(e=>abs(e.n[1])<.5);if(o.y0-g>.8||!up.length)continue
    const wide=(a,b)=>{const k=up.flatMap(e=>e.q.map(p=>p[0]*a+p[2]*b));return max(...k)-min(...k)},n=up[0].n,l=hyp(n[0],n[2]),A=wide(n[0]/l,n[2]/l),D=wide(n[2]/l,-n[0]/l);if(min(A,D)<max(A,D)*.3)continue // a door or a flat board is no post
@@ -149,7 +159,7 @@ function prepare(){
 
   // ---- awnings, canopies and balconies: joined to a wall, or carried by posts, all along
   for(const o of pieces){
-   if(o.kind==='shape'||o.kind==='mesh'||o.y1-o.y0>1.6||hyp(o.x1-o.x0,o.z1-o.z0)<1.3)continue
+   if(o.kind==='shape'||o.kind==='mesh'||o.guest||o.y1-o.y0>1.6||hyp(o.x1-o.x0,o.z1-o.z0)<1.3)continue
    const lids=o.quads.filter(e=>abs(e.n[1])>.35);if(!lids.length)continue
    let big=null,area=0;for(const e of lids){let s=0;for(let i=0;i<e.q.length;i++){const a=e.q[i],b=e.q[(i+1)%e.q.length];s+=a[0]*b[2]-b[0]*a[2]}if(abs(s)/2>area){area=abs(s)/2;big=e}}
    if(area<.6)continue
@@ -180,7 +190,7 @@ function prepare(){
 
   // ---- trees and street furniture that the tables put in the road
   for(const [name,list] of [['tree',data.trees],['traffic light',data.signals]])for(const [x,z] of list||[]){const [d,s]=roadAt(x,z);if(d<-.5&&!deckAt(x,z))tell('stands in the road',{label:'',from:`${name} in city/${tables[n][0]}/${tables[n][1]}_${tables[n][2]}.js`},x,gnd(x,z),z,`${r2(-d)} m inside the kerb${s?.n?' of '+s.n:''}`)}
-  return {faults,pieces:pieces.length,signs:signs.length}}}
+  return {faults,pieces:pieces.filter(o=>!o.guest).length,signs:signs.length}}}
 
 const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','error']
 module.exports={letters,watch,prepare,KINDS}

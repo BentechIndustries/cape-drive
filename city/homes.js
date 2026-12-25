@@ -25,7 +25,13 @@ const made=new Map() // blocks that reach into several squares are prepared once
 const kept=(x,z,room=.12)=>roadAt(x,z)[0]<room&&CITY.offRoad(x,z,room,1.6)||[x,z]
 function prepare(b){
  let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[]
- b.lines=b.lines.map(l=>l.map(([d,o,...more])=>[...K.back(...kept(...at(d,o))),...more]))
+ // the end of a wall goes back along the longest piece that meets there, so that others still end against it
+ let meet=new Map(),key=q=>q[0].toFixed(1)+','+q[1].toFixed(1),step=q=>{
+  let p=at(...q),e=kept(...p),way=Math.hypot(e[0]-p[0],e[1]-p[1]);if(!way)return q
+  for(let [l,u,w] of meet.get(key(q)).sort((a,c)=>c[0]-a[0]))for(let s=.1;s<Math.min(l,way*2.2+.1);s+=.05){let r=[q[0]+u*s,q[1]+w*s];if(roadAt(...at(...r))[0]>=.12)return r}
+  return K.back(...e)}
+ for(let l of b.lines)l.forEach((q,i)=>{for(let r of [l[i-1],l[i+1]])if(r){let k=key(q),L=Math.hypot(r[0]-q[0],r[1]-q[1])||1;meet.has(k)||meet.set(k,[]);meet.get(k).push([L,(r[0]-q[0])/L,(r[1]-q[1])/L])}})
+ b.lines=b.lines.map(l=>l.map(([d,o,...more])=>[...step([d,o]),...more]))
  b.poles=b.poles.map(([x,z,h,timber,lamp,r,to])=>[...kept(x,z,.25),h,timber,lamp,r,to.map(([u,w,g,house])=>[...(house===0?[u,w]:kept(u,w,.25)),g,house])])
  for(let h of b.houses)for(let w of h.wings)if(!w.y){let k=CITY.kit(h.O,h.U)
   for(let i=0;i<4;i++){let p=k.at(w.r[i&1],w.r[2+(i>>1)]),q=kept(...p,.25),[d0,o0]=k.back(...p),[d1,o1]=k.back(...q);w.r=[w.r[0]+d1-d0,w.r[1]+d1-d0,w.r[2]+o1-o0,w.r[3]+o1-o0]}}

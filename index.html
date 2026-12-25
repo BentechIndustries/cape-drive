@@ -7412,7 +7412,7 @@ function beginSomewhere(){
 // The streets around the start come before anything else of the wider city, a little at a time so that the page answers.
 async function surroundings(){
  let {x,z}=pos,last=performance.now(),end=last+2e4
- while(CITY.ready&&!CITY.ready(x,z)&&last<end){
+ while(CITY.ready&&!CITY.ready(x,z)&&!CITY.elsewhere(x,z)&&last<end){
   if(!CITY.status().jobs)CITY.hurry() // look for more to do at once
   let now=performance.now();CITY.step(x,z,(now-last)/1e3);last=now
   CITY.loaded(71+3*CITY.ready.share(x,z));await new Promise(r=>setTimeout(r))}}
