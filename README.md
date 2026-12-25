@@ -53,7 +53,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
-On a touch screen there are buttons for driving. On foot they make way for a stick to walk with and buttons for Jump, Punch, Crouch, Dodge, Grab and Use (E). Push the stick to its edge to run, and drag anywhere else to look around. They press the keys above, so a new key needs only a line in `city/touch.js`. They are on by default on phones, and **Touch controls** in the settings switches them.
+On a touch screen, two thumbs drive: the left one steers, and the right one slides between the pedals. Holding Nitro accelerates too. **Get out** is above them. On foot they make way for a stick to walk with and buttons for Jump, Punch, Crouch, Dodge, Grab and Use (E). Push the stick to its edge to run, and drag anywhere else to look around. They press the keys above, so a new key needs only a line in `city/touch.js`. They are on by default on phones, and **Touch controls** in the settings switches them. While playing, the page takes every touch away from the browser, or Safari selects text and zooms. A tap is then passed on as a click by hand, so buttons need nothing special.
 
 The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
 
@@ -250,6 +250,26 @@ Very rarely somebody on the street walks straight up to the player and attacks. 
 * Hitting them does not count towards the armed response, and people nearby run instead of joining in.
 * It only happens on foot, near a street and with no other fight or armed response going on. Never in the mall or in a mission.
 
+## Who climbs after you
+
+`city/chasers.js` decides who comes up a drainpipe, over a wall or onto a roof after the player. `climbs()` has the rule, `RATE` how fast each climbs. The way is found by `city/climbers.js`, as for the armed response.
+
+* **Muggers and carjackers** always do.
+* **Minibus drivers** do unless they are fat. They come in five builds, from slim to fat (`h.girth` in `city/riders.js`). Two of the five are too heavy (`FAT`). Drawing a build costs nothing extra: `folkFat` in `index.html` shapes the trunk of the same body.
+* **The armed response** has its own rules, below.
+* **Everybody else** stays on the ground, throws stones, and gives up in the end.
+* Someone who finds no way up twice in a row, or gets no nearer for nine seconds, stops trying until the player is somewhere else. They climb down again the way they came.
+* **Knocking them off:** hit them on the wall or at the edge of a roof. While you hang on a wall or a pipe, F kicks whoever comes up right underneath. If they get to you first, they pull at your ankles until your grip goes.
+
+## The tikkop
+
+Now and then somebody on a bad trip wanders about nearby, in fits and starts. He leaves you alone unless you stare at him or hit him. Look straight at him for a second and a half from within 10 m and he stares back, shouts and attacks. Look away in time and he calms down.
+
+* He runs at 7.7 m/s, a little faster than a sprint, and climbs at 3.5 m/s, but two blows floor him. Running away is no use. Hit him, knock him off a wall, or stay out of his sight for five seconds.
+* There is never more than one. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
+* Any of the men's bodies may be his, dark or fair.
+* To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
@@ -445,7 +465,7 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 `city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.
 
-The Civic Centre carries two portraits, Desmond Tutu on the left and Nelson Mandela on the right, on the side that faces Nelson Mandela Boulevard, as in real life. The real ones, by Linsey Levendall and Dreamfuel Media, cover the windows of twelve storeys. `city/murals.js` draws its own simplified portraits in code; nothing is copied from the artwork or from photographs. Both are one mesh with one picture and can be seen from as far as the tower can. `CITY.murals.flag(...)` in the same file puts a South African flag on a wall. It is meant for the flats at the start of Kloof Street, which had one in 2017. The wall has been plain white since 2024.
+The Civic Centre carries two portraits, Desmond Tutu on the left and Nelson Mandela on the right, on the side that faces Nelson Mandela Boulevard, as in real life. The real ones, by Linsey Levendall and Dreamfuel Media, cover the windows of twelve storeys. `city/murals.js` draws its own simplified portraits in code, with both heads turned to the left as in the real pair; nothing is copied from the artwork or from photographs. Both are one mesh with one picture and can be seen from as far as the tower can. `CITY.murals.flag(...)` in the same file puts a South African flag on a wall. It is meant for the flats at the start of Kloof Street, which had one in 2017. The wall has been plain white since 2024.
 
 A new row of `SITES` replaces an outline with any number of parts. A row of `LOOKS` keeps the outline and gives it a height and a front. Facade type 22 in `index.html` is glass in a frame, used for nearly all towers. In `tools/city.py`, `REST` sets the ground between streets and buildings.
 
