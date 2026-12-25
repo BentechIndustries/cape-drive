@@ -15,7 +15,7 @@ Sources, all readable without a key:
 World axes are metres east and south of 18.385 E, 33.916 S. Nothing is invented: a plot without a mapped
 building stays empty. Lamps, parked cars, garden walls and road paint are placed by rule along real streets.
 """
-import base64, collections, json, math, multiprocessing, os, re, sys, time, urllib.parse, urllib.request
+import base64, collections, json, math, multiprocessing, os, re, sys, time
 import numpy as np, shapely
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
@@ -500,6 +500,8 @@ def join():
     P_ = shapely.points(X, Z); wet = shapely.contains(sea, P_); d = shapely.distance(P_, sea.boundary)
     west = (X < 900) & (Z > 1300)  # the open coast runs down below the water, the harbour side ends at the quays
     H = np.where(wet, np.where(west, np.maximum(-20, -d / 10), 2), np.where(west, H * np.clip(d / 40, 0, 1), np.maximum(H, 2)))
+    quay = shapely.distance(P_, shapely.union_all([sea, *[WATER[k]() for k in WATER]]))  # the quays are level
+    H = np.where(west, H, np.minimum(H, 5.9 + np.maximum(0, H - 5.9) * np.clip((quay - 40) / 80, 0, 1)))
     # The sea in the game lies 3.6 m below the promenade, so the lowest ground on the open coast is squeezed to meet it
     H = np.where(west, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9))
     H = benches(H, [r for a in areas for r in a['R']], X, Z)
@@ -515,10 +517,13 @@ def join():
     b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
-    whole = closed(shapely.union_all([green, *limit.values()]), 14)
+    # with the open slopes of Signal Hill and Lion's Head, from Sea Point's own edge to the far side given in index.html
+    hills = json.loads(re.search(r'^const HILLS=(.*)$', html, re.M).group(1))
+    slopes = Polygon([(-185, 604), (565, 604), (592, 330), (665, 180), (800, -30), (1010, -335), (1140, -512), *[q for q in gp.INLAND[::-1] if q[0] < 2061], *hills]).buffer(0)
+    whole = closed(shapely.union_all([green, *limit.values(), slopes]), 14)
     whole = Polygon(max(polys(whole), key=lambda p: p.area).exterior).simplify(.8)
     c = [list(q) for q in whole.exterior.coords[:-1]]; n = len(c)
-    a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], gp.INLAND[-1]))
+    a, b = (min(range(n), key=lambda k: math.dist(c[k], q)) for q in (gp.INLAND[0], (-185, 604)))
     ways = [[c[(a + s * k) % n] for k in range((s * (b - a)) % n + 1)] for s in (1, -1)]
     edge = max(ways, key=lambda w: LineString(w).distance(Point(1770, -1820)))
     # the waterline south of Sea Point, moved a little inland so that the sea meets the sloping ground

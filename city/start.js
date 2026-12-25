@@ -13,13 +13,20 @@ const CITY={areas:[],land:null,
  raiseLand(land,W){
   let {i0,w,n,h,s}=this.land,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),H=new Uint16Array(bytes(h).buffer),A=bytes(s);this.land.h=this.land.s=null
   this.share=new Uint8Array(land.length)
-  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
+  for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;if(j>284)t=1;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
   let i=Math.round((x+1420)/14),j=Math.round((z+2500)/14)
   return i>=0&&j>=0&&i<this.width&&j*this.width+i<this.share.length&&this.share[j*this.width+i]===255?false:null},
+ shareAt(x,z){let i=Math.round((x+1420)/14),j=Math.round((z+2500)/14);return (this.share[j*this.width+i]||0)/255},
+ // the same answer as has(), kept in a grid of 14 m cells for the ground height, which is asked for all the time
+ quick(x,z){
+  let W=this.width,at=(i,j)=>{let k=j*W+i,m=this.cells9[k];if(!m)m=this.cells9[k]=this.has(i*14-1420,j*14-2500)?2:1;return m}
+  this.cells9??=new Uint8Array(this.share.length)
+  let i=Math.floor((x+1420)/14),j=Math.floor((z+2500)/14);if(i<1||j<1||i>W-3||j>this.share.length/W-3)return this.has(x,z)
+  let n=at(i,j)+at(i+1,j)+at(i,j+1)+at(i+1,j+1);return n===8||n!==4&&this.has(x,z)},
  // spots offered in the menu and pinned on the map: put on the left of the named street, nearest the point
  places:[],
  place(id,name,street,x,z,turn=0){
