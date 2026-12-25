@@ -1,5 +1,5 @@
 'use strict'
-// The hiking paths on Lion's Head and what stands along them: steps, staples, chains, a ladder, signs, benches, two
+// The hiking paths on Lion's Head and what stands along them: steps, chains, a ladder, signs, benches, two
 // stone pines, hikers, and the paved top with its beacon. The lines are in city/trail.js, made by tools/trail.py, and
 // the shape of the rock comes from tools/hills.py. What things look like follows photographs on Wikimedia Commons and
 // aerial pictures. The number and place of posts, stones and hikers are made up.
@@ -135,15 +135,22 @@ for(let {kind,rows} of trails)rows.forEach((q,k)=>{
  many(cube,new T.MeshLambertMaterial({color:0x17191b}),[[X,y+2.42,Z,.05,.56,.05],[X,y+2.78,Z,.62,.18,.03],[X,y+2.78,Z,.03,.18,.62]])}
 for(let list of stones.values())many(lump,stoneMat,list,.7)
 
-// ---------------------------------------------------------------- steel: staples, a ladder and chains
+// ---------------------------------------------------------------- steel: a ladder, and chains on posts
 {
  let steel=new T.MeshStandardMaterial({color:0x8b9092,metalness:.5,roughness:.45,envMap:env,envMapIntensity:.6}),bars=[],bar=(a,b,w)=>{let d=new V3().subVectors(b,a),l=d.length(),q=new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize()),e=new T.Euler().setFromQuaternion(q);bars.push([(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,w,l,w,e.x,e.y,e.z])}
  let on=(q,o,up)=>{let [x,z]=q.side(o);return new V3(x,Math.max(footing(x,z),gnd(x,z))+up,z)}
- let chain=(rows,side,every=3)=>{let was=null;for(let k=0;k<rows.length;k+=every){let q=rows[k],top=on(q,side,.95);bar(on(q,side,-.2),top,.045);if(was){let mid=was.clone().lerp(top,.5);mid.y-=.22;bar(was,mid,.024);bar(mid,top,.024)}was=top}}
+ // Railings stand beside the way. None stands on a tread, its own round a bend or another where paths meet.
+ let onWay=(x,z)=>[[0,0],[.05,0],[-.05,0],[0,.05],[0,-.05]].some(([a,b])=>!isNaN(trailTop(x+a,z+b)))
+ let crosses=(a,b)=>{let n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/.2);for(let i=0;i<=n;i++)if(onWay(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return true;return false}
+ let chain=(rows,side,every=3)=>{
+  let posts=[];for(let k=0;k<rows.length;k+=every){let [x,z]=rows[k].side(side);posts.push(onWay(x,z)?null:{foot:on(rows[k],side,-.2),top:on(rows[k],side,.95)})}
+  let joined=posts.map((p,i)=>!!(p&&posts[i+1]&&!crosses(p.top,posts[i+1].top)))
+  posts.forEach((p,i)=>{
+   if(!joined[i]&&!joined[i-1])return // a post on its own holds nothing
+   bar(p.foot,p.top,.045)
+   if(joined[i]){let next=posts[i+1].top,mid=p.top.clone().lerp(next,.5);mid.y-=.22;bar(p.top,mid,.024);bar(mid,next,.024)}})}
  let near=(x,z,kind)=>{let best=null,d=1e9;for(let t of trails)if(!kind||t.kind===kind)t.rows.forEach((q,k)=>{let e=hypot(q.x-x,q.z-z);if(e<d){d=e;best=[t.rows,k]}});return best}
- for(let t of trails)if(t.kind==='steps'){ // the direct way up the rock band: two rows of staples and a chain
-  for(let q of t.rows)for(let i of [0,.5]){let s=i?-.28:.28,a=on(q,s-.2,0),b=on(q,s+.2,0),up=new V3(-q.dx*.02,.15,-q.dz*.02);bar(a,a.clone().add(up),.03);bar(b,b.clone().add(up),.03);bar(a.clone().add(up),b.clone().add(up),.03)}
-  chain(t.rows,HALF.steps+.2)}
+ for(let t of trails)if(t.kind==='steps')chain(t.rows,HALF.steps+.2) // the direct way up the rock band
  let [top,k]=near(434,2244,'path'),part=top.slice(Math.max(0,k-9),k+22);chain(part,HALF.path+.25)
  // the ladder on the summit ridge, laid against the steps of the path
  let [rows,m]=near(400,2168,'path'),a=rows[Math.max(0,m-2)],b=rows[Math.min(rows.length-1,m+2)]
@@ -159,7 +166,7 @@ for(let list of stones.values())many(lump,stoneMat,list,.7)
   let map=picture(512,Math.round(512*h/w),(g,W,H)=>{g.fillStyle='#2f4a35';g.fillRect(0,0,W,H);g.strokeStyle='#d8cfa9';g.lineWidth=8;g.strokeRect(12,12,W-24,H-24);g.fillStyle='#f4ecd0';g.textAlign='center';g.textBaseline='middle';lines.forEach((t,i)=>{let size=i?H*.13:H*.2;g.font='bold '+size+'px Arial';while(g.measureText(t).width>W-60)g.font='bold '+(size-=2)+'px Arial';g.fillText(t,W/2,H*(i+.8)/(lines.length+.6))})})
   still(new T.BoxGeometry(w,h,.06).rotateY(face).translate(x+s*.08,y+up+h/2,z+c*.08),[wood,wood,wood,wood,new T.MeshLambertMaterial({map}),wood],.4)}
  board(903.5,2323,1.2,["LION'S HEAD",'Summit 669 m','Table Mountain National Park'],1.9,1)
- board(499.5,2217.5,.6,['TO THE SUMMIT','Left: recommended route','Right: staples and chains'],1.3,.75)
+ board(499.5,2217.5,.6,['TO THE SUMMIT','Left: recommended route','Right: steep steps'],1.3,.75)
  // benches where the map has them
  for(let [x,z,face] of [[655.5,2636.6,.6],[623.8,2660.1,.2],[283.9,1971.8,3.1]]){let y=footing(x,z),c=cos(face),s=sin(face),at=(a,b)=>[x+a*c+b*s,z-a*s+b*c]
   for(let b of [-.2,0,.2]){let [X,Z]=at(0,b);planks.push([X,y+.46,Z,1.7,.05,.16,0,face,0])}

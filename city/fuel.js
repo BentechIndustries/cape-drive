@@ -59,9 +59,9 @@ function hang(){ // everything lettered so far, as one mesh
 
 // ---------------------------------------------------------------- the ground: brick or tarmac over what was there
 const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9]}
-function pave(polys,kind,y=.055){ // y: higher where the land is steep and the old ground's big triangles bulge through
+function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
- for(let p of polys){let v=drape(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])),4,true)
+ for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
   for(let i=0;i<v.length;i+=6)for(let j of (v[i+2]-v[i])*(v[i+5]-v[i+1])-(v[i+4]-v[i])*(v[i+3]-v[i+1])>0?[0,4,2]:[0,2,4]){pos.push(v[i+j],y,v[i+j+1]);uv.push(v[i+j]/k,v[i+j+1]/k)}}
  let g=new T.BufferGeometry(),map=textures[tex].clone();map.needsUpdate=true
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3))

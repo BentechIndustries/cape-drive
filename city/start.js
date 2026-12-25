@@ -2,6 +2,8 @@
 // CITY.area() with its streets, and city/land.js sets the ground heights. All three kinds of file are made
 // by tools/city.py. city/city.js loads the buildings near the player once the game is running.
 const CITY={areas:[],land:null,
+ edits:[], // changes to the tables, made before the page reads them
+ heights:[], // ground heights set by hand, [x,z,height] on the points of the grid
  area(a){this.areas.push(a);a.firstStreet=this.streetCount;this.streetCount+=a.R.length},streetCount:0,
  // every street with a number of its own, clear of the numbers of the older street table
  streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
@@ -32,6 +34,7 @@ const CITY={areas:[],land:null,
   let {i0,w,n,h,s}=this.land,bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),H=new Uint16Array(bytes(h).buffer),A=bytes(s);this.land.h=this.land.s=null
   this.share=new Uint8Array(land.length)
   for(let j=0;j<n;j++)for(let i=0;i<w;i++){let k=j*w+i,o=j*W+i+i0,t=A[k]/255;if(j>284)t=1;land[o]=land[o]*(1-t)+(H[k]/20-20)*t;this.share[o]=A[k]}
+  for(let [x,z,y] of this.heights)land[Math.round((z+2500)/14)*W+Math.round((x+1420)/14)]=y
   this.width=W},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){

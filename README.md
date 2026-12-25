@@ -36,21 +36,27 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | Key | Driving | Walking |
 | --- | --- | --- |
 | WASD | Drive | Move |
-| Shift | Nitro | Run |
+| Shift | Nitro | Run. Pressed in mid-air, a slide kick |
 | Space | Handbrake | Jump |
 | E | Exit | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
-| C | Change camera | Crouch, or slide while sprinting. Change the view while flying |
+| C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. Change the view while flying |
 | F or click | | Punch or kick |
 | Q | | Dodge |
 | R or right click | | Catch a punch and throw, or pull someone down from behind |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
+The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
+
+A mission can keep the player in first person: `CITY.camera.lock()` puts them in the driver's seat and switches C and the button off, and `CITY.camera.unlock()` gives back the view they had. On foot the game is always in first person. The lock is not saved, so set it again when a page is reloaded during a mission.
+
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
 
 The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.
+
+Each new game begins in another suburb, picked at random, and none comes up again before all 27 have had a turn. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
@@ -69,20 +75,28 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
 * **Ride on a car:** W + Space beside a car, also one that drives past. You stay on it as it turns and brakes, and can walk about, crouch, jump and climb on it. When you jump off you keep its speed. A car with you on it stops before the edge of the map.
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
-* **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
+* **Climb:** a bare wall gives the hands nothing. W + Space at it is good for two or three quick steps, enough to reach a low sill or the top of a high wall. Beyond that you need something to hold:
+  * **Drainpipes and lampposts:** W + Space, then W and S for up and down, with Shift to slide down faster. Pipes lead on to the roof. Landmarks have them too, among them the stadium, the lighthouse, the Clock Tower and Zeitz MOCAA.
+  * **Window sills and ledges:** a jump catches them. You hang by your hands with your legs dangling. W pulls you up to stand on the sill, and Space springs from there to the next one. A and D move along.
+  * **From one to the other:** A or D + Space leaps sideways to the next pipe or sill. Space alone, looking away from the wall, leaps off.
+* **Hang from an edge:** hold C and walk off a roof. You turn round and hang from it, or take the pipe if one comes up there. W pulls you up, S lets go.
+* **Balance:** lamp arms, beams, rails and wall tops up to 0.36 m wide with a drop on both sides are walked with the arms out. You tip to one side while you move, more on a thin beam and when you run. A and D lean against it, and standing still steadies you. If you tip over while walking you catch the edge with your hands. If you were running, you fall. C hangs from it, or climbs down the post of a lamp.
+* **Falling:** a drop of up to 5 m does no harm. From there it costs health, and about 13 m kills. Press Space just before landing to roll, which takes off more than a third of the fall. After a deadly fall the picture goes dark and you wake up on the same spot.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
 * **Crouch:** hold C to creep under anything down to about 1 m high. You stay down until there is room to stand. When a slide ends with C still held, you are crouching.
-* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
+* **Slide:** C during a sprint. In mid-air, a new press of Shift starts the same slide from the air (let go first if you were sprinting): hold it and it carries on when you land. Right beside a tall wall Shift runs along the wall instead. The slide from the air keeps the speed of the jump and floats a little, so it carries slightly further than a plain running jump, with both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick. Hold A or D and it sends them that way.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
 * **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing. A baton can't be caught, so the armed response guards can't be thrown.
-* **Pull down:** R close behind someone. You take them by the shoulders and pull them over backwards, to lie at your feet. It counts as three hits. ADT guards can't be pulled down.
+* **Pull down:** R behind anyone on foot, in a fight or not, from up to 2.5 m. The green prompt shows when someone is in reach. You take them by the shoulders and pull them over backwards, to lie at your feet. It counts as three hits. ADT guards can't be pulled down.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
 Collision on foot reads the triangles that are drawn. Every mesh in the scene is solid, so new buildings and landmarks can be climbed without extra work. Left out are leaves, ground, paint, lights, and whatever has `userData.solid=false` on itself or on a group round it. Set that on things that move. To make a moving thing solid, add it to `onfoot.movers`, as the cabins of the Cape Wheel do. Traffic is in `nearbyCars` and carries the player by itself: `onfoot.carrier` is the car being ridden, or null, and `goAlong` moves the body with it once a frame. The code sits in its own scope, `onfoot`. The car still collides with flat outlines, so a new landmark also needs `solid(...)` or `furniture` lines round its foot.
+
+What hands can hold comes from two places. Ledges are found by shape in the same triangles (`lipAt`). Pipes and window sills are records: `raise` adds them to `holds` while it builds a facade, `panel` adds the painted windows, `layLandmarks` adds pipes to buildings modelled by hand, and lamps come from `lights9`. Only those near the player are drawn, as three instanced meshes that are filled again every 5 m (`fittings`). A scene of its own, like the mall, can bring its own pipes: give it `holds: holdSet()` and fill that with `addHold`. `sillsAt` has to do the same sums as `windowed()` in the facade shader, or sills and windows drift apart. `SAFE`, `DEADLY` and `ROLLED` next to `fallHurt` set the fall damage.
 
 `node tools/check_solid.js` looks for walls that people or the car go through, at every landmark and in every fourth square of the city. Run it after adding to the map. `node tools/check_solid.js "Clock Tower"` checks one place. It needs Playwright with Chromium.
 
@@ -95,7 +109,8 @@ Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which
 There are two launches on Lion's Head and one on Signal Hill, each with a green mat and a windsock. Fast travel goes to the upper one on Lion's Head and to the one on Signal Hill.
 
 * **Take off:** press E at the mat and wait for the wing to come up. Then run down the slope with Shift + W.
-* **Fly:** A and D steer, W goes faster, S brakes. C shows the wing from behind.
+* **Fly:** A and D steer, W goes faster, S brakes. C shows you and the wing from behind.
+* **Let go:** press E in the air. You fall, and the empty wing blows away.
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
@@ -129,9 +144,21 @@ Step in front of a car to make it stop, go to the door and press E. The driver i
 * **Minibus taxis** carry the driver and 4 to 9 passengers. On the right you get the driver, on the left a passenger, and either way everybody comes out to fight, one after the other. They attack in turns, like any other group. Minibuses that have pulled over at the kerb have people in them too.
 * Pulling somebody out counts as an attack for the armed response. Those who climb out by themselves count once you hit them.
 * The car stays where it is, with its doors open. When the fight is over, or you are gone, they get back in and it drives on.
+* An open door is the car's own door. `city/doors.js` cuts it out of the nearest model together with its window, mirror, handle and markings, gives it a thickness and an inner panel, and lines the hole and the cabin behind it. The two shapes are made when the player first stands at a door of that kind of car and are kept after that, so ordinary cars cost nothing extra. `o.open` of a car lists its open doors.
 * It doesn't work on raised roads, on the armed response bakkie or on empty parked cars.
 * Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
 * The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town.
+
+## Carjackers
+
+Very rarely somebody runs up to the Golf while it stands still, drags you out and races off in it. The chance is 1% for every 20 minutes at the wheel, about once in 33 hours of driving. `CHANCE` and `EVERY` at the top of `city/carjack.js` set it. To see one at once, type `CITY.carjack.now()` in the browser's console and stop the car on a street.
+
+* Drive off while they pull at the door, and they are thrown off. Or get out with E and fight.
+* Once you are on the ground there is about a second to hit them before they are in the seat.
+* E pulls them out again whenever the Golf is held up beside you.
+* Otherwise they drive 450 m or more, down the middle of the road, the wrong way up one-way streets and past red lights, and leave the car there. It is the red dot on the map. The **Drive** button at the top brings you straight back to it, as always.
+
+They can look like anyone on the street. Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
 
 ## Armed response
 
@@ -141,7 +168,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
 * The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
-* The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
+* The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach. The bakkie never drives through another car. If one stays in its way, it pulls out past it, after reversing if it has to, or takes another way when leaving, and waits if there is no room for either.
 * Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
 
 ## Residents
@@ -170,12 +197,14 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 ### What is far away
 
+Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
+
 `city/distance.js` keeps the number of things drawn down.
 
 * Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Poles of the city squares change to a simpler shape at 70, 100 and 160 m, and trees there or up to 60 m further on (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
 * Trees show from 900 m on Low, 1,200 m on Standard and 1,800 m on High (`WOODS`). Out there each is one simple crown on a trunk, one mesh for each quarter of a square. Between 110 and 150 m (165 to 225, 270 to 355) they change one by one into trees with branches (`SIMPLE`). That has to end before `CLOSE` begins, where a quarter gets its details, or trees pop in on the road ahead. A tree that a hand-made street plants itself goes in `data.woods` too. The older trees round Sea Point show from 900 m.
 * Things that are always there, such as landmarks, signs and street furniture round Sea Point, are drawn up to 400 times their radius away (`FEW`). A mesh can bring its own limit in metres in `userData.within`.
-* The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it.
+* The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it. Meshes with nothing within 140 m are in `CITY.onlyWideShadow` and cost the sharp one no draw calls.
 * The shrubs and stones that move along with the player on the hills are set in `plantScrub`, the bushes that stay in place in `city/mountain.js`.
 
 ## Map accuracy
@@ -250,6 +279,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Storeys:** 75 buildings have a recorded count. For most of the rest it is worked out from the 2023 height in Google Open Buildings 2.5D Temporal, which reads high here, so it is divided by 6.5 m a storey and capped at eight. Six named buildings are set by hand.
 * **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
 * **Victoria Wharf** is modelled by hand in `city/victoria-wharf.js`: the gabled sheds, glass galleries, arched ends, quay terraces, the footbridge over Breakwater Boulevard, which lands on the shops drawn in `city/landmarks.js`, and the amphitheatre. Roofs were traced from satellite pictures, and heights were measured from Street View of August 2025, to within about a metre. Bays without a street picture, mainly on the service side, are estimated. The file changes the square as it loads, through `CITY.local`, so the tables can be built again. `CITY.wharfDoors` lists the entrances.
+* **The rest of the V&A Waterfront** is in `city/quays.js`: the Victoria & Alfred Hotel, Union Castle, African Trading Port, Quay Four, Time Out Market, The Pavilion, the time ball tower, the Clock Tower Centre, the Nedbank building, the Robben Island gateway, No 1 Silo, the Cape Grace, the One&Only and the marina flats. Each stands on its own OpenStreetMap outline. Heights, colours and window counts are estimates made by looking at the real buildings; no pictures are copied. Fine trim is drawn only close up.
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
 * **Landmarks:** `city/landmarks.js` holds Cape Town City Hall, the Castle of Good Hope, the Table Bay Hotel, St George's Cathedral with its bell tower, the South African Museum with the planetarium, Mutual Heights, the Slave Lodge, the Groote Kerk and the Mount Nelson Hotel with its gateway on Orange Street. At the Waterfront it holds the Watershed with its footbridge over Dock Road, the Two Oceans Aquarium, the MyCiTi station, No 5 Silo, the Radisson Red, and the shops, hotel and garage across Breakwater Boulevard. Outlines come from the map, roofs from satellite pictures and fronts from photographs; heights are estimates. One can walk through the gate of the Castle into its courtyards. Buildings drawn this way are solid and can be climbed without more work.
@@ -322,7 +352,10 @@ The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, R
 * The canopy map supplies tree candidates. The aerial and surface checks below decide which ones appear. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
 * **Finsbury Avenue** is built plot by plot in `city/finsbury.js`: every house with its own roof, the walls, fences and gates as unbroken lines round each plot, garages, drives, pools, the small graveyard at Ravensberg Avenue, the stop signs, the poles with their wires and the street trees. It was traced by hand from aerial pictures and checked against Street View of September 2026. Windows, and what no picture shows, are estimated. The parts are drawn by the kit in `city/plots.js`, which explains how to list a street. A house takes `front` for its front doors, and a wall takes `zap` for an electric fence, given only to the plots that have one. Beds and shrubs keep off everything paved and off the way to gates and doors. `node tools/check_walls.js` checks that no wall on such a street ends in mid-air and that the road is clear.
 * **Garden walls on ordinary streets** are laid out by rule in `city/walls.js`: neighbours join, corners close, a wall that stops goes back towards the house, and each opening gets a gate with a drive through it. There are no hedges as boundaries. Nothing grows in front of a gate or front door, and a porch roof is left off where it would cut through a wall. The same check runs for these in six suburbs.
-* `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights, and the statues at the memorial, are estimates.
+* **Barmbeck Avenue** is the model of an ordinary leafy street, built by `tools/homes.py`: what the data shows is used as it is, and only the holes in it are filled by rule. Known are the street, the outlines of the buildings, the height of each one (Google Open Buildings 2.5D Temporal, CC BY 4.0: one or two storeys, how steep the roof is), and the place, height and width of the trees along the street (canopy map). No open source shows the walls, hedges, gates, drives, front doors, roof shapes, colours, poles and wires there, so those are made up. Close neighbours don't get the same look while there is another to choose, and nobody is given an electric fence. `python3 tools/homes.py` writes `city/homes-data.js`, `city/homes.js` draws it, and `node tools/check_walls.js` checks it. To build another street, add it to `STREETS`; to give a suburb its own look, add its manner to `MANNERS`. This is for ordinary streets of homes only: places of note, such as the shopping streets of the City Bowl and the Waterfront, are modelled on the real ones.
+* `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights are estimates.
+* `city/rhodes.js` has Rhodes Memorial: the temple with its 28 columns, the 49 steps in five flights, the terrace, eight lions, the horseman and the bust, with the way up from the M3 and the car parks. The memorial can be reached by car and on foot. The link roads under the M3, the lane through the car park and the outlines of the temple, terrace and walls are from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL). Where the columns, flights and lions stand was read from aerial pictures, and the look of the stone and the inscriptions from photographs. Heights, the height of each step, the ground beside the steps (`GROUND`), the parked cars and the shrubs are estimates. Tall trees on the slope below the terrace are left out, to keep the view open.
+* The bronzes there are sculpted by `tools/rhodes.py`, after what photographs show, into `city/rhodes-data.js` (run `python tools/rhodes.py`; it needs numpy, scikit-image and fast-simplification). The file is only fetched when the memorial comes into view, and all ten bronzes are one draw call. No photograph is copied into the game.
 * No pictures from Google or Esri are in the game.
 * The trains still leave the map at Observatory. A few side streets are narrowed or closed where the ramp of a bridge runs beside them, such as Durban Weg in Mowbray.
 
@@ -344,6 +377,7 @@ The photo check is automatic and imperfect. Shadows, shrubs and overhanging crow
 * **Kinds elsewhere:** palms stand only where they are mapped as palms. Bluegums on Signal Hill, Main Road and Helen Suzman Boulevard, the big street trees of Glengariff Road and the dark evergreens around the common follow street pictures of those places. Generic street trees use London plane and wild olive forms. Distant gardens use simpler silhouettes.
 * **Estimates:** the species of the dark evergreens and street trees, the height of palms, and single trees inside a dense grove.
 
+* **What grows where:** the canopy map gives a place, a height and a width, but no kind. Of two crowns that grow into each other only the larger stays (`APART` in `city/trees.js`), and 55% to 85% of the trees without a mapped kind, by area (`SHARE`), become stone pines, bluegums, or low wild olives and milkwoods that lean away from the south-easter. Which tree becomes what is an estimate. Newlands, Finsbury, Barmbeck and Government Avenue keep their own trees (`OWN`). In Sea Point and Green Point this changes only the generic street and garden trees. The palms, the bluegums, the dark evergreens, the rows on Main Road and the trees of Glengariff Road (`GLENGARIFF` in `index.html`) stay as they were checked. Along Philip Kgosana Drive and in the wood beside Crassula Avenue stand tall pines and bluegums, going by aerial pictures.
 * **The mountain:** `city/mountain.js` changes the trees on the open slopes as the squares load, so the squares can be built again. Signal Hill Drive and Kloof Road follow Street View (September 2026 and August 2022): tall pines with bare trunks and flat tops, bluegums where the Lion's Head path starts, and low bushes where the canopy map measures less than 6.5 m. The belts behind Fresnaye and Clifton are close rows of bluegums, going by aerial pictures. At Kloof Nek, above Bo-Kaap, in Van Riebeeck Park and below Rhodes Memorial the pines are partly a guess. Crowns that the canopy map splits are joined into one, which leaves about 8,600 fewer trees, and some trees that stood on open ground on Signal Hill are gone. Outlines are in `WOODS`. Trees within 14 m of a building stay as they are.
 
 To rebuild the Sea Point and Green Point candidates, run `python tools/trees.py` with the same packages as Green Point. After rebuilding candidates or city squares, run `python tools/tree_sites.py /path/to/aerial-tiles` with NumPy, SciPy, Pillow and Shapely 2. Supply local Web Mercator RGB tiles at zoom 17 named `17_X_Y.jpg`, 256 pixels square. Add `--only port waterfront` to check just those districts and leave the rest of the list as it is. The game does not download or include the aerial images.
