@@ -2,7 +2,12 @@
 // Outlines come from HARBOUR (tools/waterfront.py). Streets and ordinary buildings come with the city tiles.
 // Everything here stands at its own height, so nothing passes through onLand().
 (()=>{
-const H=HARBOUR,LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
+const H=HARBOUR
+// The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Black River, on
+// this line, with rocks under the edge.
+const off=([x,z])=>110*(z+960)-155*(x-7990),cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
+H.quays=H.quays.map(([kind,line])=>[kind,line.filter(q=>off(q)>0)]).filter(q=>q[1].length>1);H.quays.push([1,[[8096,-812],[8026,-910]]])
+const LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
 // quay level: the land, and flat ground once the working port begins
 const top=(x,z)=>{let k=clamp((x-PORT_X)/160,0,1);return k<1?gnd(x,z)*(1-k)+PORT_Y*k:PORT_Y}
 const inSea=(x,z)=>H.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))
@@ -44,13 +49,10 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
  m.customProgramCacheKey=()=>'harbour water'
  wet.push([m,1.15]) // darkens at night like the open sea
- still(new T.Mesh(g,m),false).userData.solid=false
- // the distant hills are drawn from a coarse grid that does not know the basins: push it under the water
- let q=hills.geometry.attributes.position,[x0,x1,z0,z1]=[2700,PORT_X+3400,-2700,900]
- for(let i=0;i<q.count;i++){let x=q.getX(i),z=q.getZ(i);if(x>x0&&x<x1&&z>z0&&z<z1&&(inside(x,z,H.zone)||x>PORT_X-40&&z<640))q.setY(i,LEVEL-9)}
- q.needsUpdate=true}
+ still(new T.Mesh(g,m),false).userData.solid=false}
 const flat=(flatIx,mat,lift,y=top)=>{let [v,ix]=flatIx,p=[],n=[],u=[]
  for(let i=0;i<ix.length;i+=3){let t=[ix[i],ix[i+1],ix[i+2]].map(k=>[v[2*k]/10,v[2*k+1]/10]);if((t[1][1]-t[0][1])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][1]-t[0][1])<0)t.reverse()
+  if(t.some(q=>off(q)<0))t=cutOff(t).flatMap((q,i,a)=>i>1?[a[0],a[i-1],q]:[])
   for(let [x,z] of t){p.push(x,(typeof y==='function'?y(x,z):y)+lift,z);n.push(0,1,0);u.push(x/6,z/6)}}
  let g=new T.BufferGeometry();g.setAttribute('position',list(p,3));g.setAttribute('normal',list(n,3));g.setAttribute('uv',list(u,2));return still(new T.Mesh(g,mat),false)}
 const paved=picture(256,256,(g,w)=>{g.fillStyle='#8d8b85';g.fillRect(0,0,w,w);for(let i=0;i<2600;i++){let k=120+rand()*50;g.fillStyle=`rgba(${k},${k},${k-6},.35)`;g.fillRect(rand()*w,rand()*w,1+rand()*4,1+rand()*4)}g.strokeStyle='#74726c';g.lineWidth=1.5;g.strokeRect(0,0,w,w)},true)
