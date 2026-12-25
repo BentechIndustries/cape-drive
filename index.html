@@ -91,7 +91,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Suburb, for fast travel</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Fast travel</span><span><u style="background:#a8500f;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -2773,8 +2773,10 @@ for(let i=Math.floor((x-r)/12);i<=Math.floor((x+r)/12);i++)
 for(let j=Math.floor((z-r)/12);j<=Math.floor((z+r)/12);j++){
 let list=grid.get(keyFor(i,j));if(list&&list.some(test))return true}
 return false}
+let atHeight=null // city/climbers.js: what is in the way of somebody up on a roof, while that person is being moved
 function circleHit(x,z,r,camOnly=false){
 if(mall?.on)return mall.blocked(x,z,r)
+if(atHeight)return atHeight(x,z,r)
 return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
@@ -2824,7 +2826,7 @@ for(let [g,a] of batches){
  entries.forEach(([m,c],i)=>{obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
  obj.castShadow=obj.receiveShadow=true
  if(foliage)obj.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:obj.material.map,alphaTest:.38,side:T.DoubleSide})
- obj.computeBoundingSphere();S.add(obj);sectors.push([obj,foliage?1.05:1,foliage||g===gumTrunk||g===stem||g===fanTrunk?[g,CITY.plainShape?.(g)||g]:null])}}
+ obj.computeBoundingSphere();S.add(obj);sectors.push([obj,foliage?1.05:1,foliage||g===gumTrunk||g===stem||g===fanTrunk])}}
 // The wide shadow map is drawn once and kept, so it is drawn with everything in place, off screen.
 // The picture itself is not wanted: an empty view and one plain material keep it from preparing every real one.
 const spare=new T.WebGLRenderTarget(1,1),blind=new T.PerspectiveCamera(1,1,.1,.2),blank=new T.MeshBasicMaterial();blind.position.y=9e4
@@ -2841,7 +2843,8 @@ function cullSectors(x,z){
  for(let [o,d,tree] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
  o.visible=dist<(tree?Math.max(900,reachOf()):d*reachOf());o.castShadow=dist<170
- if(tree&&o.geometry!==tree[dist<170?0:1])o.geometry=tree[dist<170?0:1]} // trees are seen from far down the road, in a plainer shape
+ let far=o.userData.far;if(far){ // trees are seen from far down the road, in a plainer shape, which city/city.js makes
+  let [from,to]=CITY.treeRing();far.visible=o.visible&&dist+2*radius>from;o.visible=o.visible&&dist<to;far.castShadow=dist<170&&!o.visible}}
  for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}}
 const reachOf=()=>LEVELS[quality].view
 
@@ -3809,7 +3812,7 @@ function drawWalker(h){
  folkBones(h,row);h.manner?.hold?.(h)
  let up=(h.up||0)+(h.lift||0) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
- dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();contacts.setMatrixAt(shadowCount++,dummy.matrix)}
+ dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix)} // none at the feet of someone up a wall
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
@@ -4161,7 +4164,7 @@ function crowdStep(dt){
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
  if(h.rag&&h.tough)CITY.combat.involve(h,true) // run over: he gets up again
- if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
+ if(h.brawl){(h.move||CITY.combat.live)(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
  for(let i=0;i<n;i++)integrateRag(h,dt/n)
@@ -4223,6 +4226,7 @@ function rideOn(dt){
 let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
+const reversing={on:false,held:0,idle:0,swing:false} // see lookBack
 function stopHorn(){horn.pause();horn.currentTime=0}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
@@ -4365,7 +4369,7 @@ shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNu
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
-pos.set(home.x,0,home.z);a=travel=followYaw=home.r;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
+pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
 function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
@@ -4428,12 +4432,13 @@ return [best,title]}
 // A north-up street map drawn from the same tables as the world, so new streets, buildings and a
 // wider perimeter show up here without further work. The game waits while it is open.
 let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},atlasFit=1,atlasQueued=false
-// x, z, name, where visit() goes, a spot picked by hand, a suburb. Suburbs are the places to travel to, with one point each.
-// Everything else is a landmark: a smaller dot that shows up when zoomed in, for directions only. See city/places.js.
+// x, z, name, where visit() goes, a spot picked by hand, a place to travel to. Those are the suburbs, with one point each,
+// Lion's Head and the paragliding launches. Everything else is a landmark, for directions only.
+// How far in the map has to be before a name shows up is in city/places.js.
 const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Point','',false,true],[1338,-1555,'Mouille Point','',false,true],[905,2322,"Lion's Head",'lion',false,true],
  ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
- [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park']]
+ [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
@@ -4452,6 +4457,8 @@ function atlasPaths(){
 function alongRoute({p,run},d){
  let i=1;while(i<run.length-1&&run[i]<d)i++
  let t=(d-run[i-1])/(run[i]-run[i-1]||1);return [p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]}
+// a place to travel to is bold with a round dot, a landmark plain with a diamond, and a small suburb only a name
+const atlasFont=pin=>(pin[5]&&!CITY.mapPlain(pin)?'bold ':'')+(CITY.mapPlain(pin)?12.5:13)+'px Arial'
 function paintAtlas(){
  atlasQueued=false
  if(!atlasOpen)return
@@ -4480,20 +4487,23 @@ function paintAtlas(){
   let row=[];for(let d=-w/2;d<=w/2+.01;d+=Math.max(1,w/Math.ceil(w/r)))row.push([u+d*cos(angle),v+d*sin(angle),r])
   if(row.some(([a,b,r])=>taken.some(([c,d,q])=>hypot(a-c,b-d)<r+q)))return false
   taken.push(...row);return true}
- let me=walk?person:pos,mx=sx(me.x),my=sy(me.z);taken.push([mx,my,17])
- if(walk)taken.push([sx(pos.x),sy(pos.z),11])
- for(let [u,v] of closed)taken.push([sx(u),sy(v),7])
- let pins=[]
- g.font='bold 13px Arial'
- for(let pin of atlasPins){
-  let [u,v,name,,,suburb]=pin
-  if(!suburb&&k<.45&&pin!==atlasPick)continue
-  g.font=suburb?'bold 13px Arial':'12px Arial'
-  let a=sx(u),b=sy(v),w=g.measureText(name).width
-  // right, left, above or below the dot, wherever there is room
-  let at=[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18]].find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8))
-  taken.push([a,b,9]);pins.push([a,b,name,at,w,pin])}
+ let me=walk?person:pos,mx=sx(me.x),my=sy(me.z);taken.push([mx,my,17,true])
+ if(walk)taken.push([sx(pos.x),sy(pos.z),11,true])
+ let shut=k>=CITY.mapFrom.closed?closed:[];for(let [u,v] of shut)taken.push([sx(u),sy(v),7])
+ atlasShut.hidden=!shut.length
+ let pins=[],ranks=new Map(atlasPins.map(p=>[p,p===atlasPick?-1:CITY.mapFrom(p)]))
+ // the best known first, because a place without room for its name is left out until the map is closer
+ for(let pin of atlasPins.filter(p=>ranks.get(p)<=k).sort((p,q)=>ranks.get(p)-ranks.get(q)||CITY.fame(p)-CITY.fame(q))){
+  let [u,v,name]=pin,a=sx(u),b=sy(v),picked=pin===atlasPick
+  if(!picked&&(a<-200||b<-40||a>W+200||b>H+40||taken.some(([c,d,q,you])=>!you&&hypot(a-c,b-d)<q+7)))continue
+  g.font=atlasFont(pin);let w=g.measureText(name).width,plain=!picked&&CITY.mapPlain(pin)
+  // right, left, above or below the dot, wherever there is room, and further out when the arrow is on it
+  let at=(plain?[[a,b]]:[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18],[a+w/2+28,b],[a-w/2-28,b]]).find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8))
+  if(!at&&!picked)continue
+  taken.push([a,b,9]);pins.push([a,b,name,at,w,pin,plain])}
  atlasSpots=pins;placeAtlasGo(sx,sy)
+ // mountains that nobody can go up are named only
+ g.font='italic 14px Arial';let peaks=CITY.peaks.map(([u,v,name])=>[name,sx(u),sy(v)]).filter(([name,a,b])=>claim(a,b,g.measureText(name).width,9))
  let written=new Map()
  for(let o of A.names){
   let size=o.w>7?13:k>1.6?12.5:11.5;g.font=(o.w>7?'bold ':'')+size+'px Arial'
@@ -4510,13 +4520,19 @@ function paintAtlas(){
    if(same.some(([q,r])=>hypot(q-u,r-v)<300)||!claim(u,v,w,size*.62,angle))continue
    same.push([u,v]);written.set(o.name,same)
    g.save();g.translate(u,v);g.rotate(angle);text(o.name,0,0,o.name==='Sea Point Promenade'?'#0b6c64':'#3b3a36',3.5);g.restore()}}
- for(let [u,v] of closed){
+ for(let [u,v] of shut){
   g.beginPath();g.arc(sx(u),sy(v),6,0,7);g.fillStyle='#d3221f';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(sx(u)-3.5,sy(v)-1.2,7,2.4)}
- g.font='bold 13px Arial'
- for(let [a,b,name,at,,pin] of pins){
-  let on=pin===atlasPick||pin===atlasOver,big=pin[5];g.font=big?'bold 13px Arial':'12px Arial'
-  g.beginPath();g.arc(a,b,(on?3:0)+(big?7:4.5),0,7);g.fillStyle=pin===atlasPick?'#007749':big?'#6d3f9c':'#8d7a9e';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
-  if(at)text(name,...at,big?'#55297f':'#6b5a7b')}
+ g.font='italic 14px Arial';for(let q of peaks)text(...q,'#6a6455')
+ for(let [a,b,name,at,,pin,plain] of pins){
+  let on=pin===atlasPick||pin===atlasOver,big=on?3:0,go=pin[5],glide=/^fly/.test(pin[3])
+  g.font=atlasFont(pin);g.lineWidth=2.5;g.strokeStyle='#fff';g.fillStyle=pin===atlasPick?'#007749':go?'#6d3f9c':'#a8500f'
+  if(!plain){
+   g.beginPath()
+   if(glide){let r=8+big;g.arc(a,b+r*.35,r,PI*1.08,PI*1.92);g.lineTo(a,b+r*.9);g.closePath()} // a wing with someone under it
+   else if(go)g.arc(a,b,7+big,0,7)
+   else{let r=7+big;g.moveTo(a,b-r);g.lineTo(a+r,b);g.lineTo(a,b+r);g.lineTo(a-r,b);g.closePath()}
+   g.stroke();g.fill()}
+  if(at)text(name,...at,pin===atlasOver?'#007749':go?'#55297f':'#7d3808')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
@@ -6137,22 +6153,35 @@ hull.rotation.order="YXZ";hull.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)-hu
 hull.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)-hull.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
 lamps.forEach(o=>o.material.emissive.setHex(brake||stopping?0xff1805:0))}
+// In reverse the view swings round to show where the car is going. It waits until the player means it: S held and
+// the car rolling backwards for a moment. Braking, a handbrake turn or bouncing off a wall leave it alone. It comes back
+// on driving forward, or after standing still with S let go. The mouse still looks anywhere, and then the view returns.
+function lookBack(dt){
+ let back=keys.s||keys.arrowdown,on=reversing.on
+ reversing.held=back&&!keys[' ']&&v<-1?reversing.held+dt:0;reversing.idle=!back&&Math.abs(v)<.3?reversing.idle+dt:0
+ if(walk||v>.3||keys.w||keys.arrowup||reversing.idle>1.2)reversing.on=false;else if(reversing.held>.35)reversing.on=true
+ if(reversing.on!==on)reversing.swing=true}
 function cameraFrame(dt,x,z){
+ lookBack(dt)
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
  if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
  lookHold-=dt
- if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
+ // from the driver's seat it is a look over the left shoulder
+ let rest=reversing.on?view===3?2.8:PI:0
+ if(lookHold<0&&(measured>1.5||reversing.swing)){
+  let off=orbit-rest;if(view!==3||!reversing.on)off=Math.atan2(sin(off),cos(off))
+  off*=view===2&&reversing.swing?0:Math.exp(-dt*(reversing.swing?5:3.8));orbit=rest+off;pitch*=Math.exp(-dt*3.5);if(Math.abs(off)<.03)reversing.swing=false}
  if(view===3){CITY.camera.look(dt);return}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
  let angle=followYaw+orbit,u=sin(angle),b=cos(angle)
- if(view===2){cam.position.set(0,1.57,-1.12).applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
+ if(view===2){if(reversing.on&&cos(orbit)<0)cam.position.set(0,1.45,1.72);else cam.position.set(0,1.57,-1.12);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
  let length=boom*cos(elevation),limit=clearPath(x,z,x+length*u,z+length*b,.36,2)
  zoom=Math.min(limit,zoom+dt*2.68)
  let anchor=.984,shake=boost*(.012+.018*pace)*sin(trackTime*59)
  cam.position.set(x+u*length*zoom,anchor+boom*sin(elevation)+shake+(1-zoom)*1.9,z+b*length*zoom)
- let ahead=2.59+pace*2.4
+ let ahead=2.59+pace*2.4+(reversing.on?(1-zoom)*7:0) // with a wall at the nose it looks over the roof
  aimCam(x-ahead*u,1.078+pitch*2.2,z-ahead*b,dt)}
 // Both ends of the view follow the ground through a short lag, so bumps do not shake the picture, and the
 // eye is lifted over any rise between it and the car.
@@ -6170,7 +6199,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -6846,6 +6875,7 @@ addEventListener('load',async()=>{
 <script src="city/cockpit.js"></script>
 <script src="city/car-sounds.js"></script>
 <script src="city/combat.js"></script>
+<script src="city/climbers.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
@@ -6854,6 +6884,7 @@ addEventListener('load',async()=>{
 <script src="city/crash.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
+<script src="city/mugging.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
 <script src="city/chooser.js"></script>
