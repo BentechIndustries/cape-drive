@@ -73,7 +73,8 @@ if(require.main===module)(async()=>{
  list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]) // neighbours one after the other, so that little has to be built twice
  let run=Math.ceil(list.length/WORKERS)
  await Promise.all(pages.map(async(p,n)=>{for(let [i,j] of list.slice(n*run,n*run+run)){
-  let o=await p.evaluate(async([i,j])=>{await build(i*500+250,j*500+250);return invisible(i*500,j*500,i*500+500,j*500+500)},[i,j]);steps+=o.seen;finds.push(...o.out);if(json)for(let f of o.out)console.log(JSON.stringify(f));else process.stderr.write(`\r${++done} of ${list.length}`)}}))
+  // a quarter at a time: walls and trees are only drawn close by
+  let o=await p.evaluate(async([i,j])=>{let all={seen:0,out:[]};for(let [a,b] of [[0,0],[1,0],[1,1],[0,1]]){let x=i*500+a*250,z=j*500+b*250;await build(x+125,z+125);let o=invisible(x,z,x+250,z+250);all.seen+=o.seen;all.out.push(...o.out)}return all},[i,j]);steps+=o.seen;finds.push(...o.out);if(json)for(let f of o.out)console.log(JSON.stringify(f));else process.stderr.write(`\r${++done} of ${list.length}`)}}))
  if(at)finds=finds.filter(f=>Math.hypot(f.at[0]-at[0],f.at[1]-at[1])<(at[2]||150))
  finds.sort((a,b)=>a.road-b.road)
  if(!json)for(let f of finds)console.log(`${f.kind}: nothing drawn from x ${f.from[0]}, z ${f.from[1]} to x ${f.to[0]}, z ${f.to[1]}${f.road<0?', in the road':''}`)

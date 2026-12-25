@@ -103,52 +103,59 @@ function untangle(B){
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths and water, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7, 8 and 12 are grass, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
-const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,paved=new WeakMap
-const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
-function pavedCells({ground}){
- let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);t.pond=POND.has(layer);intoCells(cells,t)}})
- return cells}
+const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,cellAt=(x,z)=>Math.floor(x/PAVED)*65536+Math.floor(z/PAVED)
+const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x*65536+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
+// the triangles of some of the layers, for each square
+function sorted(takes){
+ let made=new WeakMap,of=data=>{let cells=made.get(data);if(cells)return cells;made.set(data,cells=new Map)
+  data.ground.forEach(([v,index],layer)=>{if(takes(layer))for(let i=0;i<index.length;i+=3)intoCells(cells,[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]))});return cells}
+ of.again=data=>made.delete(data);return of}
+const pavedCells=sorted(k=>!SOFT.has(k)),wetCells=sorted(k=>WET.has(k)),pondCells=sorted(k=>POND.has(k)),parkCells=sorted(k=>k===7||k===12)
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
+const covers=(cells,x,z)=>{let l=cells.get(cellAt(x,z));if(l)for(let t of l)if(onTriangle(x,z,t))return true;return false}
 // a place, or a circle of `m` metres round it
-const touches=(cells,x,z,m,wet)=>{for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>(t.wet||!wet)&&onTriangle(X,Z,t)))return true}return false}
-function pavedIn(data,x,z,m,wet){let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return touches(cells,x,z,m,wet)}
-const groundAt=(x,z,m,wet)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m,wet)})
-CITY.paved=(x,z,m=1)=>groundAt(x,z,m,false)
+function touches(cells,x,z,m){
+ if(!cells.size)return false
+ if(m){let any=false;for(let i=Math.floor((x-m)/PAVED);i<=Math.floor((x+m)/PAVED);i++)for(let j=Math.floor((z-m)/PAVED);j<=Math.floor((z+m)/PAVED);j++)any||=cells.has(i*65536+j)
+  if(!any)return false
+  for(let i=0;i<8;i++)if(covers(cells,x+m*cos(i*PI/4),z+m*sin(i*PI/4)))return true}
+ return covers(cells,x,z)}
+// The tables that know the ground at a place, looked up by number: garden walls ask thousands of times
+const tables=new Map,NONE=[],tablesAt=(x,z)=>tables.get(Math.floor(x/SIZE)*65536+Math.floor(z/SIZE))||NONE
+function setTable(sq,data){let k=sq.i*65536+sq.j,l=(tables.get(k)||NONE).filter(d=>d!==sq.data);if(data)l.push(data);tables.set(k,l);sq.data=data}
+const groundAt=(x,z,m,cells)=>{if(CITY.river?.(x,z,0)<0)return true;for(let d of tablesAt(x,z))if(touches(cells(d),x,z,m))return true;return false}
+CITY.paved=(x,z,m=1)=>groundAt(x,z,m,pavedCells)
 // Water, or a court: from the map, the older middle of the map, and the pools of streets modelled by hand or by rule,
 // which put their outlines into CITY.basins as soon as they are known.
 const basins=new Map;let known=0
 const handed=new Set // the blocks of made-up homes whose pools are in there
-function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=t.pond=true;intoCells(basins,t)}}return basins}
+function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++)intoCells(basins,[...ring[0],...ring[i-1],...ring[i]])}return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
-CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m,true)||pavedIn(GP,x,z,m,true)||groundAt(x,z,m,true)
+CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m)||touches(wetCells(GP),x,z,m)||groundAt(x,z,m,wetCells)
 // open water and nothing else: a pond or a swimming pool, no courts. For city/splash.js
-CITY.pond=(x,z)=>{
- let k=Math.floor(x/PAVED)+','+Math.floor(z/PAVED),on=cells=>!!cells?.get(k)?.some(t=>t.pond&&onTriangle(x,z,t)),of=data=>{let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return cells}
- return on(basinCells())||on(of(GP))||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&on(of(data))})}
+CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x,z).some(d=>covers(pondCells(d),x,z))
 // A park, a green or a sports field: layers 7 and 12. Layer 8 is the grass under everything else, gardens too. The wall of
 // a garden neither stands before a park nor goes through one.
-const greens=new WeakMap,greenIn=(data,x,z)=>{let cells=greens.get(data)
- if(!cells){greens.set(data,cells=new Map);for(let k of [7,12]){let [v,index]=data.ground[k]||[[],[]];for(let i=0;i<index.length;i+=3)intoCells(cells,[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]))}}
- return !!cells.get(Math.floor(x/PAVED)+','+Math.floor(z/PAVED))?.some(t=>onTriangle(x,z,t))}
-CITY.park=(x,z)=>CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&greenIn(data,x,z)})
+CITY.park=(x,z)=>{for(let d of tablesAt(x,z))if(covers(parkCells(d),x,z))return true;return false}
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
- if(data.walls)data.walls=data.walls.filter(([x,z,r])=>![-1,0,1].some(k=>pavedIn(data,x+k*sin(r),z+k*cos(r),.2,true))) // no garden wall through a pool
- if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>!greenIn(data,x+4*side*cos(r),z-4*side*sin(r)))
+ let green=parkCells(data) // before a garden that is laid out by hand puts its lawn into the same layer
+ if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>![-1,0,1].some(k=>touches(wetCells(data),x+k*sin(r),z+k*cos(r),.2))&&!covers(green,x+4*side*cos(r),z-4*side*sin(r))) // no garden wall through a pool
  for(let b of data.homes||[])if(!handed.has(area+b.id)){handed.add(area+b.id);CITY.kit(b.O,b.U).basins(b.pools)}
  // Filter before building meshes or collision lists. Hand-surveyed streets
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
   let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>{let e=CITY.kerbside('bus_stop',r[0],r[1])||{x:r[0],z:r[1]};return [e.x,e.z,.4]}),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
- if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
- sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
+ if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!touches(pavedCells(data),x,z,w*.4)) // low bushes of the slopes
+ setTable(sq,data);sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF
@@ -172,7 +179,7 @@ function forget(sq){ // the square is far behind: give everything back
  dropGround(sq);dropMesh(sq.flat);sq.flat=null
  for(let b of sq.data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1])
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
- sq.data=sq.paths=sq.walls=null;sq.state='none'}
+ setTable(sq,null);sq.paths=sq.walls=null;sq.state='none'}
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropWoods(q){CITY.onlyWideShadow.delete(q.woods);dropMesh(q.woods);q.woods=null}

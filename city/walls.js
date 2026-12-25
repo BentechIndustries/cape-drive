@@ -14,10 +14,10 @@ const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
 const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
 // a wall may not stand in a road, in a house, on another level, in a park or across a path that is kept open (CITY.wayThrough)
-const free=(a,b)=>samples(a,b,(x,z)=>CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4)||CITY.wet?.(x,z,.2))<0
+const free=(a,b)=>samples(a,b,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.5||CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||CITY.wet?.(x,z,.2)||!fitsUnder(x,z,2.2,.4))<0
 // the way from the end p of a wall to a house, so that it closes the plot: straight back, or back beside the house and
 // then in towards it. d is the way the wall was going
-const barred=(x,z)=>!!houseAt(x,z)||CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||CITY.wet?.(x,z,.3)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)
+const barred=(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||CITY.wayThrough?.(x,z)||CITY.park?.(x,z)||CITY.wet?.(x,z,.3)||!fitsUnder(x,z,2.2,.4)
 // Beside a street the way back runs along that street, as far from the kerb all the way, and not square to the wall's own
 const beside=(p,dir)=>{let best=9.5,to=null
  for(let s of roadCells.at(...p)){let u=s.u-s.X,w=s.v-s.Z,l=u*u+w*w;if(!l)continue
@@ -39,16 +39,18 @@ function home(p,out,d){
  // past the front corner of the house, so that the wall meets its side
  for(let l=1.5;l<=deep;l+=.75){let way=at(l);if(way)return at(Math.min(deep,l+.5))||way}
  return null}
+// `yield` every few milliseconds: a square has hundreds of stretches, and the game goes on in between
+const GO=3
 function* join(list,mine=()=>true){
+ let began=performance.now(),due=()=>performance.now()-began>GO,again=()=>{began=performance.now()}
  let runs=[],ends=new Map(),cell=(x,z)=>cellOf(x,z,OPENING)
  for(let [x,z,r,side,k,leafy] of list){
   let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:!!leafy,out,posts:0} // out: away from the road
   w.a=add([x,z],d,-HALF_);w.b=add([x,z],d,HALF_);w.ends=[{w,at:'a',d:[-d[0],-d[1]]},{w,at:'b',d}];runs.push(w)
   for(let e of w.ends){let p=w[e.at],c=cell(...p);if(!ends.has(c))ends.set(c,[]);ends.get(c).push(e)}}
- yield
+ yield;again()
  // what each end would like to meet: the next stretch along the street, or the one round the corner
- let count=0
- for(let w of runs){if(++count%250===0)yield
+ for(let w of runs){if(due()){yield;again()}
   for(let e of w.ends){let p=w[e.at],best=1e9
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let f of ends.get(cell(p[0]+i*OPENING,p[1]+j*OPENING))||[]){
    if(f.w===w)continue
@@ -63,7 +65,7 @@ function* join(list,mine=()=>true){
     // only where the garden lies inside the corner
     if(dot(w.out,f.d)>-.3||dot(f.w.out,e.d)>-.3)continue
     let size=Math.max(0,s)+Math.max(0,t)+1;if(size<best){best=size;e.to=f;e.meet=add(p,e.d,s)}}}}}
- yield
+ yield;again()
  // by: the stretches a piece belongs to. It goes when one of them does
  let lost=[],more=[],ways=[],piece=(a,b,w,posts=0,gate=false,by=[w])=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate,out:w.out,by})}
  // the end of a wall that meets no other
@@ -79,8 +81,7 @@ function* join(list,mine=()=>true){
   if(way.length>1)more.push({a:way.at(-2),b:way.at(-2),k:w.k,leafy:w.leafy,posts:1,out:w.out,by:[w]})
   ways.push({w,line:[w[e.at],...way],pieces:more.slice(first)})
   return true}
- count=0
- for(let w of runs){if(++count%120===0)yield
+ for(let w of runs){if(due()){yield;again()}
   for(let e of w.ends){
   if(e.done)continue
   let f=e.to,p=w[e.at],bit=e.at==='a'?1:2
@@ -101,23 +102,23 @@ function* join(list,mine=()=>true){
   e.done=true
   if(!finish(e))lost.push(e)}}
  // with no way to a house the stretch goes, and the next one along finds its own end
- for(let e of lost){if(e.w.gone)continue;e.w.gone=true
+ for(let e of lost){if(due()){yield;again()}if(e.w.gone)continue;e.w.gone=true
   for(let {mate} of e.w.ends)if(mate&&!mate.w.gone&&!finish(mate))lost.push(mate)}
  // where the ways back of two walls cross, one of them ends at the other
  let crossing=(a,b,c,d)=>{let p=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],D=p[0]*q[1]-p[1]*q[0];if(Math.abs(D)<.01)return null
   let t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/D,u=((c[0]-a[0])*p[1]-(c[1]-a[1])*p[0])/D;return t>.02&&t<.98&&u>.02&&u<.98?t:null}
  let near=new Map();ways=ways.filter(y=>!y.w.gone);for(let y of ways){let c=cellOf(...y.line[0],32);if(!near.has(c))near.set(c,[]);near.get(c).push(y)}
- for(let y of ways)for(let i=-1;i<=1&&!y.cut;i++)for(let j=-1;j<=1&&!y.cut;j++)for(let o of near.get(cellOf(y.line[0][0]+i*32,y.line[0][1]+j*32,32))||[]){
+ for(let y of ways){if(due()){yield;again()}for(let i=-1;i<=1&&!y.cut;i++)for(let j=-1;j<=1&&!y.cut;j++)for(let o of near.get(cellOf(y.line[0][0]+i*32,y.line[0][1]+j*32,32))||[]){
   let [a,b]=[y,o].map(v=>v.line[0]);if(o===y||o.cut||a[0]<b[0]||a[0]===b[0]&&a[1]<=b[1])continue // from either side the same one gives way
   let legs=y.pieces.filter(m=>gap(m.a,m.b)>.05),k=-1,t=null;for(let m of legs){k++;for(let v=1;v<o.line.length;v++){let c=crossing(m.a,m.b,o.line[v-1],o.line[v]);if(c!==null&&(t===null||c<t))t=c}if(t!==null)break}
   if(t===null)continue
-  y.cut=true;let m=legs[k];m.b=[m.a[0]+(m.b[0]-m.a[0])*t,m.a[1]+(m.b[1]-m.a[1])*t];for(let r of y.pieces)if(legs.indexOf(r)>k||gap(r.a,r.b)<=.05&&legs.length>1&&k<1)r.gone=true;break}
- yield
+  y.cut=true;let m=legs[k];m.b=[m.a[0]+(m.b[0]-m.a[0])*t,m.a[1]+(m.b[1]-m.a[1])*t];for(let r of y.pieces)if(legs.indexOf(r)>k||gap(r.a,r.b)<=.05&&legs.length>1&&k<1)r.gone=true;break}}
+ yield;again()
  // one long run instead of many short ones, as far as they lie in a line
  let whole=[...runs,...more].filter(w=>!w.gone&&!w.by?.some(o=>o.gone)&&(w.posts||gap(w.a,w.b)>.05)),gates=whole.filter(w=>w.gate)
  let all=whole.filter(w=>mine((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2)),starts=new Map(),name=p=>Math.round(p[0]*20)*4194304+Math.round(p[1]*20)
  for(let w of all)if(!w.gate&&gap(w.a,w.b)>.05)for(let q of [w.a,w.b]){let n=name(q);if(!starts.has(n))starts.set(n,[]);starts.get(n).push(w)}
- for(let w of all){if(w.gone||w.gate||gap(w.a,w.b)<.05)continue
+ for(let w of all){if(due()){yield;again()}if(w.gone||w.gate||gap(w.a,w.b)<.05)continue
   for(let e of ['a','b'])for(;;){let p=w[e],l=starts.get(name(p));if(!l||l.length!==2||w.posts&(e==='a'?1:2))break
    let o=l[0]===w?l[1]:l[0];if(o===w||o.gone||o.k!==w.k||o.leafy!==w.leafy)break
    let near=gap(o.a,p)<.08?'a':'b',end=near==='a'?'b':'a',L=gap(w.a,w.b),M=gap(o.a,o.b);if(o.posts&(near==='a'?1:2)||L+M>RUN+.1)break
