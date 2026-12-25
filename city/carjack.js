@@ -59,7 +59,7 @@ function giveUp(){Object.assign(h.brawl,{act:'leave',t:0,fights:false});over()}
 function over(){if(h){h.seated=false;loose.add(h)}h=null;phase='idle';still=t=0;goal=path=null;hero.held=false}
 function vanish(o){if(o.brawl){o.homeX=o.x;o.homeZ=o.z;fight.release(o)}moveAway(o);loose.delete(o)}
 // everything back to normal at once: a new start, fast travel or the button that leads back to the car
-function cancel(){if(busy())halt();if(h){let o=h;over();vanish(o)}parked=null}
+function cancel(){if(busy())halt();if(phase==='haul')over();if(h){let o=h;over();vanish(o)}parked=null}
 
 // ---------------------------------------------------------------- at the door, and out of it
 function atDoor(){
@@ -72,22 +72,31 @@ function atDoor(){
  ;[h.x,h.z]=door(1.32);h.r=a+side*PI/2 // facing the car
  if(t<GRAB)return
  let p=landing();if(!p)return giveUp()
- // the player leaves the car as in enter()
+ pulled(p);phase='drag';t=0}
+// The player is dragged out onto p, and leaves the car as in enter()
+function pulled(p){
  stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
  seat=new V3(.34,1.2,.2).applyQuaternion(ride.q).add(new V3(pos.x,ride.h,pos.z))
  onfoot.clearCheckpoint();hero.y=ride.y;person.set(p[0],0,p[1]);walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0;steeringVelocity=steer=orbit=0;intro=0
- hero.held=true;hero.jolt=-3;impactSound('punch',7,person);phase='drag';t=0}
+ hero.held=true;hero.jolt=-3;impactSound('punch',7,person)}
+// lying beside the car
+function fall(){let k=smooth(t/DRAG);hero.dip=.95*k;hero.roll=.35*k*side;yaw=a+angle(a,Math.atan2(person.x-pos.x,person.z-pos.z))*k;pitch=.16*k-.26*smooth((t-DRAG)/(FREE-DRAG));vx=vz=0}
+// The guards of city/response.js pull the player out too, but nobody drives off. False if there is no room beside the car.
+function haul(s){
+ if(walk||phase!=='idle')return false
+ side=s;let p=landing();if(!p){side=-s;p=landing()}if(!p)return false
+ pulled(p);phase='haul';t=0;return true}
 function dragged(){
  if(!walk)return cancel()
  if(fight.state().out)hero.held=false
  let b=h.brawl
- if(t<FREE){let k=smooth(t/DRAG);hero.dip=.95*k;hero.roll=.35*k*side;yaw=a+angle(a,Math.atan2(person.x-pos.x,person.z-pos.z))*k;pitch=.16*k-.26*smooth((t-DRAG)/(FREE-DRAG));vx=vz=0}
+ if(t<FREE)fall()
  else hero.held=false
  if(b.act!=='jack')return over() // the player got to them in time
  if(t>=BOARD){phase='board';h.seated=true}}
 // the first part of the way the eye is still in the car
 function camera(){
- if(phase!=='drag'||t>=DRAG)return
+ if(phase!=='drag'&&phase!=='haul'||t>=DRAG)return
  let k=smooth(t/DRAG);cam.position.lerpVectors(seat,cam.position,k)}
 
 // ---------------------------------------------------------------- their way through the streets
@@ -173,6 +182,7 @@ const reachable=()=>busy()&&walk&&Math.abs(v)<SLOW&&fight.free()&&canEnter()
 // called first thing in enter(). True if that is all there is to do
 function enter(back){
  if(back){if(phase!=='idle')cancel();return false}
+ if(phase==='haul')return true
  if(!busy()||!walk)return false
  if(!reachable())return true
  let o=h,b=o.brawl,[right]=own(person.x,person.z);side=right<0?-1:1;if(fight.blocked(...door(1.45)))side=-side
@@ -209,6 +219,7 @@ function carry(o,dt){
 function step(dt){
  for(let o of loose){if(o.brawl){o.homeX=o.x;o.homeZ=o.z}else vanish(o)}
  if(!dt)return
+ if(phase==='haul'){t+=dt;if(!walk||t>=FREE||fight.state().out)over();else fall();return}
  if(h&&!h.brawl)return cancel() // released: the player was knocked out, or is far away
  if(phase==='idle'){
   if(walk){still=0;return}
@@ -224,7 +235,7 @@ function step(dt){
   if(!walk)return cancel()
   if(t>=AWAY){if(!setOff())return leaveCar(false);phase='drive';t=0;last=parked=null}}
  else drive(dt)}
-const api={step,carry,camera,enter,someone,advance:advanceCar,halt,solid,speed:0, // the middle three also for city/bailout.js
+const api={step,carry,camera,enter,haul,someone,advance:advanceCar,halt,solid,speed:0, // the middle three also for city/bailout.js
  now(){due=true;tried=0},get driving(){return phase==='drive'},state:()=>({phase,due,t,h,path,goal,loose:loose.size}),
  get hint(){return !busy()?'':reachable()?'E　Pull them out of your Golf':'Your Golf　'+Math.round(person.distanceTo(pos))+' m　 ·　Shift　Run'}}
 return api})()
