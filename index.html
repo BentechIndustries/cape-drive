@@ -2759,8 +2759,10 @@ for(let i=Math.floor((x-r)/12);i<=Math.floor((x+r)/12);i++)
 for(let j=Math.floor((z-r)/12);j<=Math.floor((z+r)/12);j++){
 let list=grid.get(keyFor(i,j));if(list&&list.some(test))return true}
 return false}
+let atHeight=null // city/climbers.js: what is in the way of somebody up on a roof, while that person is being moved
 function circleHit(x,z,r,camOnly=false){
 if(mall?.on)return mall.blocked(x,z,r)
+if(atHeight)return atHeight(x,z,r)
 return local(x,z,r,o=>{
 if(camOnly&&!o.wall&&!(camOnly===2&&o.tall))return false
 let dx=o.u-o.x,dz=o.v-o.z,t=T.MathUtils.clamp(((x-o.x)*dx+(z-o.z)*dz)/(dx*dx+dz*dz||1),0,1)
@@ -3795,7 +3797,7 @@ function drawWalker(h){
  folkBones(h,row);h.manner?.hold?.(h)
  let up=(h.up||0)+(h.lift||0) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
- dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();contacts.setMatrixAt(shadowCount++,dummy.matrix)}
+ dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix)} // none at the feet of someone up a wall
 function crowdEnd(){
  contacts.count=shadowCount;contacts.instanceMatrix.needsUpdate=true;folkTex.needsUpdate=true
  for(let b of folk)if(b)for(let m of b.lods){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.geometry.attributes.row.needsUpdate=true}}}
@@ -4147,7 +4149,7 @@ function crowdStep(dt){
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
  if(h.rag&&h.tough)CITY.combat.involve(h,true) // run over: he gets up again
- if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
+ if(h.brawl){(h.move||CITY.combat.live)(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
  for(let i=0;i<n;i++)integrateRag(h,dt/n)
@@ -6754,6 +6756,7 @@ addEventListener('load',async()=>{
 <script src="city/cockpit.js"></script>
 <script src="city/car-sounds.js"></script>
 <script src="city/combat.js"></script>
+<script src="city/climbers.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
