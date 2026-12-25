@@ -82,5 +82,5 @@ function gap(o,dt){
  let side=mine&&want.left<14?.5:0,was=o.kerb||0;if(was||side)o.kerb=was+(side-was)*(1-Math.exp(-o.speed*dt/5));if(!side&&Math.abs(o.kerb)<.01)o.kerb=0
  return mine?Math.max(0,want.left):1e3}
 const holds=o=>on===o // the driver doesn't wait for somebody who is in the taxi
-return {ride,hail,coming,ask,sit,step,gap,holds,get on(){return on},get phase(){return phase},
+return {get entering(){return phase==='in'},ride,hail,coming,ask,sit,step,gap,holds,get on(){return on},get phase(){return phase},
  get hint(){return !on?'':phase==='ride'?'E　Ask the driver to stop　 ·　Look around with the mouse':phase==='ask'?'The driver stops at the next safe place':''}}})()

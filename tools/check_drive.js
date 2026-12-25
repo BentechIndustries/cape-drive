@@ -1,5 +1,6 @@
 // Gets into every kind of car that stands at the kerb, drives it, brakes and gets out, stands on its roof, and holds and
-// taps E at a minibus taxi with people in it. Takes about a minute. Needs Playwright.
+// taps E at a minibus taxi with people in it. Then it gets the player's own car back: with H in another car and on foot, and
+// by fast travel. Takes about a minute. Needs Playwright.
 //   node tools/check_drive.js
 const {chromium}=require('playwright'),path=require('path')
 ;(async()=>{
@@ -15,7 +16,7 @@ const {chromium}=require('playwright'),path=require('path')
   const X=178.2,Z=-60,R=2.904+Math.PI,s=sin(R),c=cos(R),out=[],{hero}=onfoot,{garage,passenger}=CITY
   // no traffic, so that nothing gets in the way
   const go=n=>{for(let i=0;i<n;i++){for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
-  const e=n=>{onkeydown({key:'e',preventDefault(){},repeat:false});go(n);onkeyup({key:'e',preventDefault(){}});go(2)}
+  const press=(key,n)=>{onkeydown({key,preventDefault(){},repeat:false});go(n);onkeyup({key,preventDefault(){}});go(2)},e=n=>press('e',n)
   const stand=(x,z)=>{person.set(x,0,z);hero.y=footing(x,z);hero.grounded=true;go(12)}
   const parked=(kind,load=0)=>{const o={kind,x:X,z:Z,r:R,paint:[.8,.2,.1],tag:1,edges:[],run:[0,0,0,load]};standFleet(o);standing.push(o);if(load)CITY.taxis.waiting.push(o);stand(X-(FLEET[kind].half[0]+.7)*c,Z+(FLEET[kind].half[0]+.7)*s);return o}
   // the Golf waits some way behind, out of the way
@@ -32,6 +33,14 @@ const {chromium}=require('playwright'),path=require('path')
   parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
   walk=false;go(2);again() // back in the Golf, which ends the ride
   parked('taxi',.9);e(20);go(100);out.push(['holding E at a taxi',{inside:+!walk,seats:garage.mine?.run[3]??0,near:hypot(person.x-X,person.z-Z)},ours.kind==='taxi'&&!walk])
+  // the player's own car
+  const from=(x,z)=>hypot(pos.x-x,pos.z-z)
+  again();parked('hatch');e(1);press('h',2)
+  {const o=garage.left[0];out.push(['H in another car',{moved:from(X,Z),other:o?from(o.x,o.z):-1,'from the edge of the road':o?roadAt(o.x,o.z)[0]:9},ours.kind==='golf'&&!walk&&from(X,Z)<1&&o?.kind==='hatch'&&from(o.x,o.z)>4.4&&from(o.x,o.z)<40&&roadAt(o.x,o.z)[0]<0])}
+  again();parked('hatch');e(1);e(1);stand(X+70*s,Z+70*c);press('h',2)
+  out.push(['H on foot, 70 m away',{away:from(person.x,person.z),'from the edge of the road':roadAt(pos.x,pos.z)[0]},ours.kind==='golf'&&walk&&from(person.x,person.z)<25&&roadAt(pos.x,pos.z)[0]<0&&!carHit(pos.x,pos.z,a)&&garage.left.length===1])
+  again();parked('sedan');e(1);const there=CITY.places.find(p=>p.suburb&&hypot(p.x-X,p.z-Z)>2000);visit(there.id);go(2)
+  out.push(['fast travel from another car',{away:from(there.x,there.z),left:garage.left.length},ours.kind==='golf'&&!walk&&from(there.x,there.z)<1&&garage.left.length===1])
   return out})
  for(const [name,q,good] of results)console.log(good?'ok  ':'FAIL',name,Object.entries(q).map(([k,n])=>k+' '+(typeof n==='number'?n.toFixed(2):n)).join(', '))
  for(const m of errors)console.log('FAIL',m)
