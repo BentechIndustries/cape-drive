@@ -342,6 +342,7 @@ class Street:
                     rest_ = seg.difference(walls)
                     pieces += [(*g.coords, style) for g in getattr(rest_, 'geoms', [rest_]) if g.length > .3]
             for a, b, style in pieces:
+                style = [style[0], {**style[1], 'face': f.side}] if style[0] == 'hedge' or style[1].get('ivy') else style
                 a, b = ([round(p[0], 2), round(p[1] * f.side, 2)] for p in (a, b))
                 if chain and chain[-1] == a:
                     chain[-1] = [*a, *style]
@@ -355,9 +356,9 @@ class Street:
             right = edge(backs[n], 1) if n == len(fronts) - 1 else d1
             left, right = (left if left is not None else d0), (right if right is not None else d1)
             if n == 0:
-                run([(ends[0][1], F + 2.6), (left, backs[n])], made['style'])
+                run([(ends[0][1], F + 2.6), (left, backs[n])], [made['style'][0], {**made['style'][1], 'face': -f.side}])
             if n == len(fronts) - 1:
-                run([(ends[1][1], F + 2.6), (right, backs[n])], made['style'])
+                run([(ends[1][1], F + 2.6), (right, backs[n])], [made['style'][0], {**made['style'][1], 'face': f.side}])
             else:
                 run([(d1, F), (d1, max(backs[n], backs[n + 1]))], sides)
             run([(left, backs[n]), (right, backs[n])], sides)
@@ -572,7 +573,7 @@ class Street:
                     block['balls'].append([round(d, 1), round((F - 1.1) * f.side, 2), round(r.uniform(.8, 1.3), 2)])
                 d += r.uniform(1.8, 3)
         if setback > 2.9 and b - a > 2:
-            t = min(setback - 1.9, r.uniform(1, 2.6))
+            t = min(setback - 1.9, r.uniform(.6, 1.1))
             size = round(r.uniform(.7, 1.25), 2)
             block['beds'].append(f.rect(a, b, F + .3 + size * .55, F + .6 + size * .55 + t) + [size, r.choice([0, 1, 2, 3])])
         if r.random() < .5:  # along the front of the house

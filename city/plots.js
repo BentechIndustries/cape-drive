@@ -12,7 +12,7 @@
 //  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
-//  zap:1 puts an electric fence on top.
+//  zap:1 puts an electric fence on top. face: 1 or -1 grows leaves on one side only, the side seen from the street.
 const cones={}
 CITY.kit=(O,U)=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
@@ -112,9 +112,10 @@ function stretch(a,b,kind,k={}){
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
   if(k.ivy)strip(p,q,-.1,typeof k.ivy==='number'?k.ivy:h-.05,(kind==='bars'&&k.foot?.22:t)+.26,C3(0x5f8336),18,s)
   if(k.top)strip(p,q,h-.25,h+k.top-.12,k.wide??.9,C3(k.leaf??0x55702f).multiplyScalar(1.12),18,s)}
- // leaves that break up the flat faces of anything clipped
- if(kind==='hedge'){tufts(a,b,h-.22,t*.9,LEAF,.75);for(let e of [-1,1]){let m=[(b[1]-a[1])/L*t*.42*e,-(b[0]-a[0])/L*t*.42*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),h*(.28+.42*r),.8,LEAF,.85,e+r*7,h*.2)}}
- if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;for(let e of [-1,1]){let m=[(b[1]-a[1])/L*.16*e,-(b[0]-a[0])/L*.16*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),y*(.3+.5*r),.66,LEAF,.8,e+r*7,y*.3)}}
+ // leaves that break up the flat faces of anything clipped, on both sides or on the one that is seen
+ let faces=k.face?[k.face]:[-1,1]
+ if(kind==='hedge'){tufts(a,b,h-.22,t*.9,LEAF,.75);for(let e of faces){let m=[(b[1]-a[1])/L*t*.42*e,-(b[0]-a[0])/L*t*.42*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),h*(.28+.42*r),.8,LEAF,.85,e+r*7,h*.2)}}
+ if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;for(let e of faces){let m=[(b[1]-a[1])/L*.16*e,-(b[0]-a[0])/L*.16*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),y*(.3+.5*r),.66,LEAF,.8,e+r*7,y*.3)}}
  if(k.top)tufts(a,b,h+k.top*.62,(k.wide??.9)*1.1,LEAF,.8)
  if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
@@ -135,7 +136,7 @@ function corner([d,o],sides){
 // a tree with limbs, for the ones that make the street: h and w its height and spread, low: where the leaves begin, bare: no
 // leaves, lean: how far the trunk leans over the road, thick: the trunk at the ground, leaf: the tints of its leaves
 // a round limb from p to q that gets thinner on the way
-const cone=k=>cones[k]??=new T.CylinderGeometry(k/20,.5,1,9)
+const cone=k=>cones[k]??=new T.CylinderGeometry(k/20,.5,1,7,1,true)
 function branch(col,p,q,t,end){
  let g=cone(Math.max(1,Math.min(10,Math.round(end/t*10)))),v=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length()
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
