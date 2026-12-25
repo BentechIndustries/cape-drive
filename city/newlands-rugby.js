@@ -127,7 +127,7 @@ function south(){
  let n=14;for(let k=0;k<n;k++){let t=a+k*(b-a)/n,q=a+(k+1)*(b-a)/n,s=shop(S,(t+q)/2,L),o=S.out
   for(let f=0;f<5;f++){let y=f*3.4;windows(s,S,t,q,L-1.8,f?y:-3,y+3.4,0x8f8d85,[2.9,.5,.9,2.5],3.4,o,f*.17);if(f){bar(s,S,t,q,L-1.8,L,y-.3,y,CONCRETE);wall(s,S,t,q,L,y,y+1,0xb5b2a8,null)}}
   bar(s,S,t,t+.6,L-1.8,L+.15,-3,17,0xb5b2a8)
-  let low=k<4||k>10?17:19.6;if(low>17){glass(s,S,t,q,L-1.8,17,low,o,2.2,DARK,333);flat(s,S,t,q,L-1.8,L,17,17,CONCRETE,null)}
+  let low=k<4||k>10?17:19.6;if(low>17){glass(s,S,t,q,L-1.8,17,low,o,2.2,DARK,333);flat(s,S,t,q,L-1.8,L,17,17,CONCRETE,null);for(let [i,e] of [[4,t],[10,q]])if(k===i)end(s,S,e,[[L-1.8,17],[L,17],[L,low],[L-1.8,low]],WHITE,null)}
   flat(s,S,t,q,L-1.8,L,low,low,GREY,down);wall(s,S,t,q,L,low,20.8,WHITE,o);windows(s,S,t,q,L,20.8,31.6,WHITE,[2.95,.36,1.1,2.5],3.6,o,.4)}
  for(let [p,q] of [[-7,-2],[33,38.5],[66,71]]){let s=shop(S,p,L),d=L+1.3;bar(s,S,p,q,L-1.8,d,-3,32.6,WHITE);for(let y=3;y<30;y+=3.6)wall(s,S,(p+q)/2-.6,(p+q)/2+.6,d+.03,y,y+1.3,0x39424a,S.out)}
  for(let [t,o] of [[a,S.less],[b,S.along]]){close(S,t,[[20.5,-3],[L,-3],[L,31.6],[40,32.8],[21.4,30.2]],o);if(t===b)close(S,t,[[7.7,-3],[20.5,-3],[20.5,12.5],[7.7,6]],o)}
