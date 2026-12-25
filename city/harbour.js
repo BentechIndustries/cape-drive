@@ -329,7 +329,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  let q0=[5512,-1030],q1=[6440,-75],l=hypot(q1[0]-q0[0],q1[1]-q0[1]),dx=(q1[0]-q0[0])/l,dz=(q1[1]-q0[1])/l,nx=dz,nz=-dx,turn=Math.atan2(-nx,-nz),B2=0x2f6da8,legs=[],line=Math.atan2(dx,dz)
  // Seen from the crane: x along the quay, z from the water to the land. Legs, the frame between them, the boom, and the
  // mast over it with the two stays that hold the boom up. The stays end on a cross beam.
- for(let a of [-8,8])for(let b of [0,24])legs.push([1.3,45,1.3,a,22.5,b,B2],[1.9,1.3,5.2,a,.9,b,0x39454c]);for(let b of [0,24])legs.push([17,1.4,1.4,0,44.3,b,B2],[17,1.2,1.2,0,12,b,B2])
+ for(let a of [-8,8])for(let b of [0,24])legs.push([1.3,45,1.3,a,22.5,b,B2],[1.9,1.65,5.2,a,.725,b,0x39454c]);for(let b of [0,24])legs.push([17,1.4,1.4,0,44.3,b,B2],[17,1.2,1.2,0,12,b,B2])
  for(let a of [-8,8])legs.push([1.1,1.3,24,a,44.3,12,B2],[1,1.1,24,a,12,12,B2]);for(let a of [-3,3])legs.push([1,1.9,104,a,42,-8,B2],[1.2,25,1.2,a,57,0,B2])
  for(let b of [43.4,-51])legs.push([5,1.9,1.2,0,42,b,B2]);legs.push([7,1.2,1.2,0,69,0,B2],[.34,.34,50.1,0,55.98,22,0xb9c3c8,.547],[.34,.34,56.7,0,55.98,-25.8,0xb9c3c8,-.477],[7,5,12,0,45.5,24,0xe9ebe8],[7,.3,2.6,0,45.1,31.2,B2])
  // the trolley with the driver's cabin, which runs along under the boom, and the frame that lifts the boxes
