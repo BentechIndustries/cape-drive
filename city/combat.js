@@ -1132,7 +1132,7 @@ let ringShown='',ringAt=null,ringOn=false
 function ring(h){
  let t=h?due(h):0,r=SPOT+(t-HIT)*CLOSING*1.35;if(h&&(r>88||t<=0))h=null
  if(ringOn!==!!h)ringBox.toggleAttribute('hidden',!(ringOn=!!h));if(!h){ringAt=null;return}
- let button=document.body.classList.contains('afoot')&&document.querySelector('#touch [data-key=r]'),place=button?.offsetParent?'button':''
+ let button=document.body.classList.contains('afoot')&&document.querySelector('#touch [data-does=r]'),place=button?.offsetParent?'button':''
  if(place&&!ringAt){let b=button.getBoundingClientRect();ringAt=true;ringBox.style.transform=`translate(${b.x+b.width/2-90}px,${b.y+b.height/2-90}px)`}else if(!place)ringBox.style.transform=''
  let how=(timing(h)==='perfect'?'now ':t<HIT-.06?'late ':'')+place;if(how!==ringShown)ringBox.setAttribute('class',ringShown=how)
  edge.setAttribute('r',Math.max(4,r).toFixed(1))}
