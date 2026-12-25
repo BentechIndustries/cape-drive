@@ -85,7 +85,7 @@ function buildCells(x,z){ // the nearest missing one each time, so no frame has 
  return !!best}
 
 // ---------------------------------------------------------------- platforms, the station deck and the footbridges
-function fixed(o,mat=plain,shadow=true){let m=build(o,mat,shadow);if(m)S.add(m);return m}
+function fixed(o,mat=plain,shadow=true){let m=build(o,mat,shadow);if(m){m.userData.within=2500;S.add(m)}return m}
 const cover=(o,p,h,c,up=1)=>{ // a level sheet over an outline
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(q[0],q[1])),[])){let q=t.map(i=>[p[i][0],h(...p[i]),p[i][1]]);face(o,[...q,q[2]],[0,up,0],c)}}
 const spread=p=>p.flatMap(([a,b],i)=>{let [c,d]=p[(i+1)%p.length],n=Math.max(1,Math.ceil(hypot(c-a,d-b)/15));return Array.from({length:n},(_,k)=>[a+(c-a)*k/n,b+(d-b)*k/n])})
