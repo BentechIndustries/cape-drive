@@ -158,4 +158,4 @@ function show(o,put){ // called by showFleet for a car with open doors
 const ahead=[]
 function ready(o,side){ahead.push([o.kind,[side]]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1]])}
 function step(){let next=ahead.shift();if(next)cut(...next)}
-return {show,cut,ready,step}})()
+return {show,cut,ready,step,plan}})()

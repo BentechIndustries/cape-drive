@@ -32,7 +32,7 @@ const gone=o=>o.gone||o.active===false||(o.parked?!standing.includes(o):!traffic
 // ---------------------------------------------------------------- who can be pulled out
 // Minibuses are left to city/garage.js, unless it asks for the driver of one (only)
 function candidate(only){
- if(!walk||haul||!fight.free()||!hero.grounded)return null
+ if(!walk||haul||hero.held||!fight.free()||!hero.grounded)return null
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,found=null,near=9
  for(let list of [nearbyCars,CITY.taxis.waiting])for(let o of list){
   if(o.kind==='bus'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.response?.cars.includes(o))continue
@@ -90,12 +90,12 @@ function aside(h){
 // Everybody in it gets out by themselves, to fight or, if timid, to run. city/tempers.js calls this for a car that stands.
 function storm(o,timid){
  if(o.kind==='bus'||o.stop||gone(o)||!(o.run?.[3]>0))return false
- let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;return true}
+ let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;o.unlocked=true;return true}
 
 // E: the driver comes out. Of a minibus (only) everybody follows, unless the player drives off with them.
 function use(only){
  let c=candidate(only);if(!c)return false
- let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
+ let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0;o.unlocked=true
  let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
  let b=fight.involve(h,joins(st,h));b.act='hauled';b.wait=0;h.tossed=true

@@ -1134,7 +1134,7 @@ function arm(i,P,F,N){
    let palm=[-side,-.1,-.25],l=palm[0]*s2.x+palm[1]*s2.y+palm[2]*s2.z;palm=[palm[0]-s2.x*l,palm[1]-s2.y*l,palm[2]-s2.z*l]
    let f=[0,.55,-1],m=f[0]*s2.x+f[1]*s2.y+f[2]*s2.z;f=[f[0]-s2.x*m*.7,f[1]-s2.y*m*.7,f[2]-s2.z*m*.7]
    mix(s1.x-palm[0]*.045-f[0]*.07,s1.y-palm[1]*.045-f[1]*.07,s1.z-palm[2]*.045-f[2]*.07,f,palm,[.95,1.15,.7],on)}}
- CITY.riders?.arm(i,mix)
+ CITY.riders?.arm(i,mix);CITY.breakin?.arm(i,mix)
  return P}
 const eyeTurn=new T.Quaternion()
 

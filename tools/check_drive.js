@@ -1,4 +1,4 @@
-// Gets into every kind of car that stands at the kerb, drives it, brakes and gets out, stands on its roof, and holds and
+// Breaks into every kind of car that stands at the kerb, which takes some seconds, drives it, brakes and gets out, stands on its roof, and holds and
 // taps E at a minibus taxi with people in it. Takes about a minute. Needs Playwright.
 //   node tools/check_drive.js
 const {chromium}=require('playwright'),path=require('path')
@@ -23,12 +23,13 @@ const {chromium}=require('playwright'),path=require('path')
   v=0;go(3);e(1);again()
   for(const kind of Object.keys(FLEET)){
    if(kind==='bus')continue
-   parked(kind);e(1);const sat=!walk&&ours.kind===kind,x=pos.x,z=pos.z
+   parked(kind);e(1);let wait=1;const locked=walk;while(walk&&wait<300){go(1);wait++}const sat=locked&&wait>90&&!walk&&ours.kind===kind,x=pos.x,z=pos.z
    keys.w=true;go(75);const speed=v*3.6,far=hypot(pos.x-x,pos.z-z);keys.w=false;keys.s=true;let n=0;while(v>.3&&n<200){go(1);n++}keys.s=false;v=0;go(2)
-   e(1);const left=walk;go(4)
+   e(1);let left=walk;e(1);left&&=!walk;e(1);left&&=walk;go(4) // out, in again at once because it is open now, and out
    const roof=onfoot.floor(pos.x,pos.z,50);person.x=pos.x;person.z=pos.z;go(1);hero.y=hero.top=hero.took=roof+.5;hero.grounded=false;go(30)
-   out.push([kind,{speed,far,brakes:n/30,roof:hero.y-ride.y},sat&&left&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
+   out.push([kind,{'broken into':wait/30,speed,far,brakes:n/30,roof:hero.y-ride.y},sat&&left&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
    garage.golfAgain();go(3);if(ours.kind!=='golf'||garage.left.length!==1)out.push(['back to the Golf from it',{left:garage.left.length},false]);again()}
+  parked('sedan');e(1);go(45);const at=CITY.breakin.state()?.phase;keys.w=true;go(1);keys.w=false;go(2);out.push(['walking away from the lock',{phase:at,on:CITY.breakin.on},at==='lock'&&!CITY.breakin.on&&walk&&!hero.held]);standing.pop();again()
   parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
   walk=false;go(2);again() // back in the Golf, which ends the ride
   parked('taxi',.9);e(20);go(100);out.push(['holding E at a taxi',{inside:+!walk,seats:garage.mine?.run[3]??0,near:hypot(person.x-X,person.z-Z)},ours.kind==='taxi'&&!walk])

@@ -6750,7 +6750,7 @@ function cameraFrame(dt,x,z){
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
- if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
+ if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();CITY.breakin?.camera();return}
  lookHold-=dt
  let rest=restingView()
  if(lookHold<0&&(measured>1.5||reversing.swing)){
@@ -7491,6 +7491,7 @@ addEventListener('load',async()=>{
 <script src="city/crash.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
+<script src="city/breakin.js"></script>
 <script src="city/garage.js"></script>
 <script src="city/seated.js"></script>
 <script src="city/passenger.js"></script>

@@ -180,10 +180,11 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 
 ## Driving any car
 
-Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. All of these are estimates. Only the Golf has nitro.
+Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. If it isn't yours you break into it first. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. All of these are estimates. Only the Golf has nitro.
 
 * **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
 * **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map, and **Drive** at the top puts you back in it. The last eight other cars are kept (`KEPT`). Reset brings you back to the Golf and clears them away. After a page refresh you are still in the car you had.
+* **Breaking in takes four to six seconds,** and longer from the far side of the car. `city/breakin.js` walks the player to the nearer front door, works a flat strip of steel down beside the glass until the lock gives, opens the door and climbs in. `LOCK` in it sets how long the lock holds. E, any step away or a blow lets go, and the next try starts again. The Golf, cars you have already driven, and cars whose driver was pulled out are open. So is the bakkie of the guards when nobody is in it.
 * **People notice.** Breaking into a parked car can set off its alarm, and those who see it shout and can bring the armed response. If you take the bakkie of the guards, they stay behind and a second one comes after you.
 
 ### Minibus taxis: ride along or hijack
