@@ -112,7 +112,7 @@ lay(H,7,rect(-77,101,-60,32.6));lay(MAP,7,[[6690,6993],[6728,7026],[6771,7061],[
 { // the wing along the garden: bay windows between slanted fins, dark roof with a darker ridge
  const w={h:9.9,f:3,roof:'hip',pitch:.34,col:SLATE,wall:WHITE,win:[5.1,.3,.6,2.6]}
  build(H,[{...w,r:[26,74,-24.4,-4]}],y=>{
-  for(let i=0;i<9;i++){let d=26+48*(i+.5)/9;for(let [o,s] of [[-24.4,-1],[-4,1]]){slab(H,'shell',d,o+s*.45,y-1.5,11.2,2.9,.9,WHITE);for(let k=0;k<3;k++)glaze(H,[d-1.2,o+s*.9],[d+1.2,o+s*.9],[0,s],k*3.3+.25,k*3.3+2.75,3,1,0x4a3428)}
+  for(let i=0;i<9;i++){let d=26+48*(i+.5)/9;for(let [o,s] of [[-24.4,-1],[-4,1]]){slab(H,'shell',d,o+s*.45,y-1.5,11.2,2.9,.9,WHITE);solid(H,[d-1.35,o+s*.8],[d+1.35,o+s*.8],.08);for(let k=0;k<3;k++)glaze(H,[d-1.2,o+s*.9],[d+1.2,o+s*.9],[0,s],k*3.3+.25,k*3.3+2.75,3,1,0x4a3428)}
    if(i)slab(H,'trim',26+48*i/9,-25,y-.6,10.2,.16,1.5,WHITE,8)}
   slab(H,'shell',50,-14.2,y+13,.5,27,2.6,0x33383d,10)})
  bare(H,25,75,-31,-24);lay(H,3,rect(26,74,-29.6,-24.4));for(let i=0;i<9;i++){let d=26+48*(i+.5)/9;if(i%2)umbrella(H,d+1.1,-27.6,1.3);table(H,d-.9,-27.7);if(i)lines_(H,[[26+48*i/9,-25.6,'hedge',{h:1.1,t:.6}],[26+48*i/9,-29.4]])}
