@@ -70,7 +70,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
-* **Slide:** press Shift while in the air and hold it. It throws you forward, about 40% further than a plain running jump, with one leg out in front that kicks whoever it meets. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Slide:** press Shift while in the air and hold it. It throws you forward, about 40% further than a plain running jump, with one leg out in front that kicks whoever it meets. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.

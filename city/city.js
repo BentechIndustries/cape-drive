@@ -44,6 +44,20 @@ const unpack=([v,index],from=0,to=index.length)=>{let out=[];for(let i=from;i<to
 
 // ---------------------------------------------------------------- squares and quarters
 const squares=new Map(),key=(area,i,j)=>area+i+'_'+j
+// Read only loaded tiles under the player. Packed ground coordinates are decimetres.
+CITY.softSurface=(x,z)=>{
+ for(let sq of squares.values()){
+  if(!sq.data||Math.abs(sq.x-x)>HALF||Math.abs(sq.z-z)>HALF)continue
+  for(let k in softLayers){
+   let layer=sq.data.ground[k];if(!layer)continue
+   let [v,index]=layer
+   for(let i=0;i<index.length;i+=3){
+    let a=index[i]*2,b=index[i+1]*2,c=index[i+2]*2
+    if(groundTriangleAt(x*10,z*10,v[a],v[a+1],v[b],v[b+1],v[c],v[c+1]))return softLayers[k]
+   }
+  }
+ }
+}
 for(let a of CITY.areas)for(let [i,j] of a.tiles){
  let sq={area:a.name,i,j,x:(i+.5)*SIZE,z:(j+.5)*SIZE,state:'none',data:null,ground:null,groundJob:false,flat:null,quarters:[]}
  for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,busy:false,solids:[],closeSolids:[]})
