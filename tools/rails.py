@@ -275,10 +275,16 @@ def footbridges(rows, zone, plat, bed, others):
                     (u, v), (x_, z_) = p.coords[-2][:2], e[:2]; k = short / math.dist((u, v), (x_, z_))
                     p = LineString([*p.coords[:-1], (x_ + (x_ - u) * k, z_ + (z_ - v) * k)]); low = ground(*p.coords[-1][:2])
                 level = min(p.intersection(whole.buffer(1.5)).length, p.length - 1)  # it falls from the edge of the bridge
-                far = sorted({round(d, 3) for d in [p.project(Point(v)) for v in p.coords] + [level]}); fall = p.length - level
+                # a level landing at each sharp turn, as wide as the drop leaves room for, or the next flight would start with a high step
+                c = p.coords; along = [math.fsum(math.dist(c[i], c[i + 1]) for i in range(k)) for k in range(len(c))]
+                way = lambda i: math.atan2(c[i + 1][1] - c[i][1], c[i + 1][0] - c[i][0])
+                bends = [along[i] for i in range(1, len(c) - 1) if along[i] > level and abs(math.remainder(way(i) - way(i - 1), 2 * math.pi)) > .6]
+                pad = min(1, max(0, p.length - level - (top - low) / .85) / (2 * len(bends))) if bends else 0
+                flat = shapely.union_all([box(max(level, d - pad), 0, d + pad, 1) for d in bends if pad > .2])
+                far = sorted({min(round(d, 3), p.length) for d in along + [level] + [v for q in polys(flat) for v in q.bounds[::2]]}); fall = p.length - level - flat.area
                 if steps or p.length < 24 and (top - low) / fall > .2: kind = 1
                 else: kind = 0
-                out.append([2.6, [[r(v.x), r(v.y), r(top + (low - top) * max(0, d - level) / fall)] for d in far for v in [p.interpolate(d)]], kind])
+                out.append([2.6, [[r(v.x), r(v.y), r(top + (low - top) * max(0, d - level - flat.intersection(box(0, 0, d, 1)).area) / fall)] for d in far for v in [p.interpolate(d)]], kind])
     return out
 
 
