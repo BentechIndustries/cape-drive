@@ -2837,14 +2837,15 @@ const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
  let g=o.geometry,a=g.attributes.position.array,ix=g.index?.array,n=ix?ix.length:a.length/3,at=i=>ix?ix[i]*3:i*3
  let [from,to]=o.part||[0,o.isInstancedMesh?o.count:n] // the wider city offers its big meshes a few buildings at a time
- if(o.userData.still){for(let i=from;i<to;i+=3){let [u,v,w]=[at(i),at(i+1),at(i+2)];addSolid(a[u],a[u+1],a[u+2],a[v],a[v+1],a[v+2],a[w],a[w+1],a[w+2])}return}
+ let still=o.userData.still // stands at its own height already
+ if(still&&!o.isInstancedMesh){for(let i=from;i<to;i+=3){let [u,v,w]=[at(i),at(i+1),at(i+2)];addSolid(a[u],a[u+1],a[u+2],a[v],a[v+1],a[v+2],a[w],a[w+1],a[w+2])}return}
  // everything else is lifted by the land, vertex by vertex, just as the shader does it
  let e=new T.Matrix4().elements,m=new T.Matrix4(),t=new Float32Array(a.length)
  for(let k=o.isInstancedMesh?from:0;k<(o.isInstancedMesh?to:1);k++){
   if(o.isInstancedMesh){o.getMatrixAt(k,m);e=m.elements}
   // an instance is lowered as one piece by the spot it stands on, the reef has its depth built in
   let low=o.material.userData?.shore==='baked'?0:o.isInstancedMesh?sunkAt(e[12],e[14]):null
-  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+gnd(X,Z)-(low??sunkAt(X,Z));t[i+2]=Z}
+  for(let i=0;i<a.length;i+=3){let x=a[i],y=a[i+1],z=a[i+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];t[i]=X;t[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]+(still?0:gnd(X,Z)-(low??sunkAt(X,Z)));t[i+2]=Z}
   for(let i=0;i<n;i+=3){let u=at(i),v=at(i+1),w=at(i+2);addSolid(t[u],t[u+1],t[u+2],t[v],t[v+1],t[v+2],t[w],t[w+1],t[w+2])}}}
 // all: everything within reach now. Otherwise one source per frame, further ahead.
 function harden(x,z,all){
@@ -3266,7 +3267,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5),yaw,roll-h.roll*-1,'YXZ')}
-return{hero,step:onFoot,camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
+return{hero,edge:edgeOfMap,step:onFoot,camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  let C=cos(a),S=sin(a)
