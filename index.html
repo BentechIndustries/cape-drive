@@ -187,6 +187,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
 <script src="city/island.js"></script>
+<script src="city/ground.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/rivers.js"></script>
 <script src="city/places.js"></script>
@@ -902,8 +903,32 @@ vec3 stoneAt(vec3 p,vec3 veld,float far){
   vec2 face=vec2(a,p.y)*.2,fx=dFdx(face),fy=dFdy(face);if(far<150.)stone*=mix(1.,dot(textureGrad(stoneMap,face,fx,fy).rgb,vec3(.33))*4.6+.3,exp(-far*.016)*smoothstep(150.,90.,far)*.7);
   return stone;}
 `
+// Open ground anywhere on the island. The colours come from a satellite picture (city/ground.js) with one point for each
+// point of the ground grid. Grain, bushes, sand and bare rock are added here. p is the spot, nu the way the ground faces.
+const OPEN=`uniform sampler2D groundPhoto;
+float rockAt(vec3 p,vec3 nu){return smoothstep(.86,.68,nu.y+.22*(fbm(p.xz*.23+5.)-.5))*smoothstep(50.,130.,p.y+60.*(fbm(p.xz*.05)-.5));}
+vec3 openGround(vec3 p,vec3 nu,float far,float rock){
+ vec3 seen=texture2D(groundPhoto,(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.)).rgb;
+ float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
+ float sand=smoothstep(.0,-2.2,p.y+1.2*(rough_-.5));
+ float steep=smoothstep(.86,.68,nu.y+.22*(fineN-.5));
+ vec3 veld=mix(vec3(.085,.095,.045),seen,mix(.72,1.,sand))*mix(vec3(.84,1.,.74),vec3(1.02,1.,.92),rough_)*(.72+.5*fbm(p.xz*.016+2.));
+ float bush=smoothstep(.45,.62,fbm(p.xz*.085)+.3*(fineN-.5));
+ veld=mix(veld,veld*vec3(.46,.56,.42),bush*.65*smoothstep(.5,.2,grey)*(1.-sand)*close);
+ veld*=1.+(.44*vn(p.xz*.6)-.2)*close;
+ // single plants, from some 300 m on
+ float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
+ veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(1.-sand));
+ // flat grey rock between the plants on top of the mountains
+ float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
+ veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
+ float beach=sand*smoothstep(.12,.22,seen.r);
+ veld=mix(veld*underfoot(p.xz),vec3(.62,.55,.43)*(.86+.22*rough_)*(.94+.12*vn(p.xz*2.3)*close)*mix(vec3(.62,.58,.54),vec3(1.),smoothstep(-3.6,-3.,p.y+.3*(rough_-.5))),beach);
+ return mix(veld,stoneAt(p,veld,far),rock);}
+`
 </script><script>CITY.loaded(16)
 const peakPhoto=loader.load(PEAK.c);peakPhoto.colorSpace=T.SRGBColorSpace;peakPhoto.anisotropy=4;peakPhoto.flipY=false
+const groundPhoto={value:loader.load(CITY.groundPhoto)};CITY.groundPhoto=null;Object.assign(groundPhoto.value,{colorSpace:T.SRGBColorSpace,flipY:false,anisotropy:4})
 const GROUND=[
  {tex:'asphalt_02',k:5.8,tint:0x9a999b,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.2,tint:0xe8dccb,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.5,tint:0xf0a88c,gain:3.6,kind:1},
  {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xb9b1a4,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
@@ -917,8 +942,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,townUniform,city,LU,{paveMap:{value:textures.brick_pavement_02},tarMap:{value:textures.asphalt_02}})
   s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV)
-  if(g.kind===4){s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)}
-  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE:'')+'uniform sampler2D paveMap,tarMap;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  if(g.kind===4){s.uniforms.peakPhoto={value:peakPhoto};s.uniforms.groundPhoto=groundPhoto;Object.assign(s.uniforms,NEARBY)}
+  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #define KIND ${g.kind}
   #define CITY ${city&&!wild?1:0}
   if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;
@@ -971,6 +996,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    veld=mix(veld,vec3(.27,.245,.215),smoothstep(.66,.75,fbm(w*.031+11.))*.7);
    #if CITY==1
     // the City Bowl is built up to 200 m and more: only open ground away from any building is wild
+    if(tm.r<.13){vec3 at=vec3(w.x,up,w.y),nu=normalize(vec3(gnd(w-vec2(7.,0.))-gnd(w+vec2(7.,0.)),14.,gnd(w-vec2(0.,7.))-gnd(w+vec2(0.,7.))));
+     veld=openGround(at,nu,far,rockAt(at,nu));}
     diffuseColor.rgb=mix(mix(veld,lawn*diffuse,smoothstep(.015,.10,tm.r+.03*(big-.5))),yard,urban);
    #else
     veld=mix(veld*underfoot(w),hillside(w,1.),smoothstep(560.,900.,w.y));
@@ -7069,7 +7096,6 @@ addEventListener('load',async()=>{
  CITY.start()})
 </script>
 <script src="city/distance.js"></script>
-<script src="city/ground.js"></script>
 <script src="city/terrain.js"></script>
 <script src="city/mountain.js"></script>
 <script src="city/skyline.js"></script>

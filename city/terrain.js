@@ -52,35 +52,16 @@ function build(level,I,J){
  return {o,used:0}}
 
 // ---------------------------------------------------------------- what it looks like
-// The colours come from a satellite picture (city/ground.js) with one point for each point of the grid. Grain, bushes and bare rock are
-// added in the shader.
-const photo=loader.load(CITY.groundPhoto);CITY.groundPhoto=null;photo.colorSpace=T.SRGBColorSpace;photo.flipY=false;photo.anisotropy=4
 const material=new T.MeshLambertMaterial({color:0xffffff})
 // from 2 km away the depth buffer can't tell this from the ground of the squares above it: see polygonOffsetUnits
 Object.assign(material,{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:8})
 material.onBeforeCompile=s=>{
- s.uniforms.groundPhoto={value:photo};s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)
+ s.uniforms.groundPhoto=groundPhoto;s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)
  s.vertexShader='varying vec3 vUp;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+'vUp=normal;')
- s.fragmentShader='uniform sampler2D groundPhoto;varying vec3 vUp;\n'+PIN+NOISE+HILLSIDE+ROCK+s.fragmentShader.replace('#include <color_fragment>',`
+ s.fragmentShader='varying vec3 vUp;\n'+PIN+NOISE+HILLSIDE+ROCK+OPEN+s.fragmentShader.replace('#include <color_fragment>',`
   vec3 p=vAt,nu=normalize(vUp);float far=length(cameraPosition-p);
-  vec3 seen=texture2D(groundPhoto,(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.)).rgb;
-  float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
-  float sand=smoothstep(.0,-2.2,p.y+1.2*(rough_-.5));
-  float steep=smoothstep(.86,.68,nu.y+.22*(fineN-.5));
-  float rock=steep*smoothstep(50.,130.,p.y+60.*(rough_-.5));
-  vec3 veld=mix(vec3(.085,.095,.045),seen,mix(.72,1.,sand))*mix(vec3(.84,1.,.74),vec3(1.02,1.,.92),rough_)*(.72+.5*fbm(p.xz*.016+2.));
-  float bush=smoothstep(.45,.62,fbm(p.xz*.085)+.3*(fineN-.5));
-  veld=mix(veld,veld*vec3(.46,.56,.42),bush*.65*smoothstep(.5,.2,grey)*(1.-sand)*close);
-  veld*=1.+(.44*vn(p.xz*.6)-.2)*close;
-  // single plants, from some 300 m on
-  float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
-  veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(1.-sand));
-  // flat grey rock between the plants on top of the mountains
-  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
-  veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
-  float beach=sand*smoothstep(.12,.22,seen.r);
-  veld=mix(veld*underfoot(p.xz),vec3(.62,.55,.43)*(.86+.22*rough_)*(.94+.12*vn(p.xz*2.3)*close)*mix(vec3(.62,.58,.54),vec3(1.),smoothstep(-3.6,-3.,p.y+.3*(rough_-.5))),beach);
-  diffuseColor.rgb=mix(veld,stoneAt(p,veld,far),rock);`)
+  float rock=rockAt(p,nu);
+  diffuseColor.rgb=openGround(p,nu,far,rock);`)
  .replace('#include <normal_fragment_maps>',`
   if(far<2600.){float e=max(1.6,far*.003),tiny=smoothstep(700.,150.,far),h0=relief(vAt,rock,tiny);
   vec3 dn=vec3(relief(vAt+vec3(e,0.,0.),rock,tiny)-h0,(relief(vAt+vec3(0.,e,0.),rock,tiny)-h0)*rock,relief(vAt+vec3(0.,0.,e),rock,tiny)-h0)/e;
