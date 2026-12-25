@@ -176,7 +176,7 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 
 * **Take off:** press E at the mat and wait for the wing to come up. Then run down the slope with Shift + W.
 * **Fly:** A and D steer, W goes faster, S brakes. C shows you and the wing from behind.
-* **Let go:** press E in the air. You fall, and the empty wing blows away.
+* **Exit paraglider:** press E in the air. You fall, and the empty paraglider blows away.
 * **Stay up:** keep close to a slope that faces the sea, where the wind goes up.
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 

@@ -45,7 +45,7 @@ const KEYS={
   ['R or Right_click','From behind, pull someone down','Grab'],
   ['Shift','In mid-air, slide kick',['run + Jump then Crouch','Slide kick']]],
  Flying:[
-  ['E','At a launch, take out a paraglider. In the air, let go','Use'],
+  ['E','At a launch, take out a paraglider. In the air, exit it','Use'],
   ['Shift + W','Run down the slope to take off',['Stick to its edge','Run down the slope to take off']],
   ['A D','Steer',['Stick left or right','Steer']],
   ['W','Faster',['Stick up','Faster']],

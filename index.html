@@ -24,7 +24,7 @@ footer{left:auto;right:3%;transform:none;font-size:11px}
 nav{border:1px solid #ffffff30;background:linear-gradient(130deg,#14252aee,#111a20ed);box-shadow:0 4px 14px #0c18292b;backdrop-filter:blur(14px);border-radius:13px}
 nav{padding:4px;gap:3px}nav button,#exitCar,#touch button{display:flex;align-items:center;justify-content:center;border:0;box-shadow:none;gap:9px;border-radius:9px;height:38px;width:40px;background:transparent;color:#fffcf4}
 svg{width:19px;height:19px;flex:none;display:block;pointer-events:none}
-#exitCar{width:92px;background:#ffffff14;font:600 13px Arial}
+#exitCar{width:auto;min-width:92px;padding:0 9px;white-space:nowrap;background:#ffffff14;font:600 13px Arial}
 nav button[hidden]{display:none}nav button:hover,#exitCar:hover,#touch button.active{background:#ffffff24}
 button:focus-visible{outline:2px solid #2cb67d}
 nav button:active,nav button[aria-pressed=true]{color:#5fd3a0}
@@ -41,7 +41,7 @@ nav button+button{position:relative}
 #roadCall small{display:block;color:#fff;font:700 10px Arial;letter-spacing:2.5px;margin-bottom:4px}
 #street{background:#112028cd;padding:6px 10px;border-radius:5px}
 #touch button{background:#101d22df;width:51px;height:54px;border:1px solid #ffffff36}
-@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:12vw;max-width:54px}#credit{font-size:8px}}
+@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar{min-width:0;padding:0}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:12vw;max-width:54px}#credit{font-size:8px}}
 @media(max-height:480px){#roadCall{top:61px}#touch button{height:44px}}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 @media(min-width:681px) and (max-height:480px){}
@@ -4730,7 +4730,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.flying?'Let go':'Fly':walk?'Drive':'Get out')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
