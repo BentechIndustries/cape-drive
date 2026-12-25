@@ -73,9 +73,9 @@ const bush=foliage([...ring(5,.24,.34,.62,1.9).map(q=>[...q.slice(0,5),1.1]),...
 
 CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush}
 Object.assign(CITY.plants,{
- [OPEN](x,z,h,w){let a=hash(x,z)*6.28;shape(openTrunk,new T.Color().setScalar(.85+.3*hash(z,x)),x,0,z,w,h,w,0,a);shape(ragged,tone(x,z),x,0,z,w,h,w,0,a);furniture.push([x,z,x,z,w*.029,false])},
+ [OPEN](x,z,h,w){let a=hash(x,z)*6.28;shape(openTrunk,new T.Color().setScalar(.85+.3*hash(z,x)),x,0,z,w,h,w,0,a);shape(ragged,tone(x,z),x,0,z,w,h,w,0,a);treeFoot(x,z,w*.029,[[x,0,z,w*.033],...[[-.04,.4,.02,.025],[.03,.72,0,.018]].map(([u,y,v,r])=>[x+w*(u*cos(a)+v*sin(a)),h*y,z+w*(v*cos(a)-u*sin(a)),w*r])])},
  [SLIM](x,z,h,w){ // a gum in a close row: one stem and two clumps
-  let k=hash(x,z),c=tone(x,z);shape(gumTrunk,new T.Color().setScalar(.72+.36*k),x,h*.4,z,.42,h*.8,.42,0,k*6);furniture.push([x,z,x,z,.2,false])
+  let k=hash(x,z),c=tone(x,z);shape(gumTrunk,new T.Color().setScalar(.72+.36*k),x,h*.4,z,.42,h*.8,.42,0,k*6);treeFoot(x,z,.2,[[x,0,z,.21],[x,h*.7,z,.14]])
   shape(gumLeaf,c,x,h*.82,z,w*.85,h*.36,w*.85,0,k*6);shape(gumLeaf,c,x+w*.12*cos(k*9),h*.56,z+w*.12*sin(k*9),w,h*.36,w,0,k*12)},
  [BUSH](x,z,h,w){shape(bush,tone(x,z,.2),x,0,z,w*1.15,h*.62,w*1.15,0,hash(x,z)*6.28)}})
 // the bushes that move along with the player use the same shape, sunk a little because their middle is what gets placed
