@@ -4,7 +4,15 @@
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code follows the `city` tables, in about thirty script blocks.
+
+## Loading
+
+The world is built in short blocks, so that the page never stops answering. `CITY.loaded(percent)` at the top of each one moves the bar on the start screen. All blocks share their names, but while the page loads a function can only be called by its own block and later ones, so a helper that is needed early has to stand early. A step that takes more than about a tenth of a second on a fast computer should get a block of its own.
+
+After the last block, `prepare()` has the graphics card make its programs in the background, and `rehearse()` draws everything in view a few things at a time behind the start screen. Only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
+
+Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
 
 ## Name and look
 
@@ -64,7 +72,9 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
-Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+Collision on foot reads the triangles that are drawn. Every mesh in the scene is solid, so new buildings and landmarks can be climbed without extra work. Left out are leaves, ground, paint, lights, and whatever has `userData.solid=false` on itself or on a group round it. Set that on things that move. To make a moving thing solid, add it to `onfoot.movers`, as the cabins of the Cape Wheel do. The code sits in its own scope, `onfoot`. The car still collides with flat outlines, so a new landmark also needs `solid(...)` or `furniture` lines round its foot.
+
+`node tools/check_solid.js` looks for walls that people or the car go through, at every landmark and in every fourth square of the city. Run it after adding to the map. `node tools/check_solid.js "Clock Tower"` checks one place. It needs Playwright with Chromium.
 
 ## Fighting
 
@@ -75,17 +85,21 @@ Collision on foot reads the triangles of the building cells and instanced batche
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
+## Residents
+
+`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. Hit or run over, they return to their place like everybody else. To give someone else a habit, set `h.manner`, which that file explains.
+
 ## Living city
 
-Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, and yield to approaching vehicles. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, and yield to approaching vehicles. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars. At night parked cars thin out by what stands around them: office streets empty after work, streets with shops and restaurants later in the evening, car parks in between, and streets of homes stay full. The hours are estimates, and a car only comes or goes out of sight, unless you pick a new time in the settings.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
 ## Graphics
 
-The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. On a slow machine the game steps down one level by itself, unless you have picked a level.
+The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve. **High** adds sharper shadows, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
 ## Map accuracy
 
@@ -109,6 +123,8 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Storeys without a record, façades, balconies, colours and roofs follow from footprint size, building tag, and distance to the sea or a shopping street.
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
+* Shopfronts stand only where the places in [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (Meta, Microsoft, Foursquare and others) show shops, restaurants or salons, or where a building on a shopping street is mapped as retail. `tools/shops.py` works out those stretches and writes `city/shops.js`; run it again when a street table changes. Outside the centre about half of the shops are missing from that source, so gaps of up to 110 m between two are filled, and the edges of a shopping stretch are approximate. No names or addresses are kept.
+* Each shopfront stands on the pavement in front of it, with a door at the higher end, and signs and canopies step down with the street. Space left under the first floor becomes a taller shop, low windows or whole storeys.
 * Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
@@ -140,6 +156,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
 * The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 24 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. Bridges clear railway tracks by 6.5 m. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet. `join` cuts away the parts of buildings that would stick up through a raised road (`clear_decks` in `tools/city.py`), and lamps, signs, trees and parked cars that don't fit under one are left out (`fitsUnder` in `index.html`).
+* Roads with few or no homes and shops along them, such as the hillside part of Military Road, have hardly any parked cars. The rule follows aerial pictures and is in `tools/quiet_roads.py`, which can also thin out the cars without rebuilding a district.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
@@ -154,7 +171,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Statues and fountain:** Luthuli, Tutu, De Klerk and Mandela on Nobel Square, and Jan van Riebeeck and Maria de la Quellerie on granite pedestals on the Heerengracht. `tools/statues.py` sculpts them after what pictures of the bronzes show and writes `city/statues-data.js` (run `python tools/statues.py`; it needs numpy, scikit-image and fast-simplification). `city/statues.js` places them, and builds the Adderley Street Fountain with its moving water. Its pools follow the map; statue sizes, rim heights and the height of the jets are estimates. The data is fetched only when a statue comes into view.
 * **Landmarks:** `city/landmarks.js` holds Cape Town City Hall, the Castle of Good Hope, the Table Bay Hotel, St George's Cathedral with its bell tower, the South African Museum with the planetarium, Mutual Heights, the Slave Lodge, the Groote Kerk and the Mount Nelson Hotel with its gateway on Orange Street. Outlines come from the map, roofs from satellite pictures and fronts from photographs; heights are estimates. One can walk through the gate of the Castle into its courtyards. Buildings drawn this way are solid and can be climbed without more work.
-* **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
+* **The working harbour** can be driven and walked to the water's edge, from the Cruise Terminal along Duncan Dock to the container terminal: the quays, the Royal Cape Yacht Club with its jetties, the Sturrock Dry Dock, the tank farm, cranes, container stacks and ships. Quays, roads and buildings are the mapped ones (`port` in `tools/city.py`). The jetties and the dry dock were traced from aerial pictures. Which ships and containers are there is made up. The map stops at x = 6,960 m, past the end of the container terminal.
 
 ### Inside Victoria Wharf
 
@@ -167,11 +184,17 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **Placed by rule:** everything inside the shops, kiosks, benches, plants, tables and shoppers. A shop with no space behind it has a window only.
 * **Left out:** the lower ground level, toilets and service passages.
 
-To rebuild the Waterfront outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`.
 
 ## Clifton, Camps Bay and Bakoven
 
 From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the sea. There are 2,114 buildings and 44 km of streets from the same sources as the City Bowl, and the same rules fill in the rest. The beaches slope into the water. Palms are drawn only where the map records them.
+
+## Foreshore
+
+`city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.
+
+A new row of `SITES` replaces an outline with any number of parts. A row of `LOOKS` keeps the outline and gives it a height and a front. Facade type 22 in `index.html` is glass in a frame, used for nearly all towers. In `tools/city.py`, `REST` sets the ground between streets and buildings.
 
 ## Queens Beach, Fresnaye and Bantry Bay
 
@@ -183,9 +206,9 @@ The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat t
 
 ## The railway
 
-The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory. There are 184 km of tracks, 29 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
+The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.
 
-`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. The Simon's Town line stops short of the N2 for now.
+`city/trains.js` draws it all and runs the trains. Trains on the Simon's Town, Northern and Central lines leave Cape Town every five minutes from 5:00 to 20:30, stop at each station on the way and leave the map at its edge. This is a timetable made for the game, not Metrorail's. The trains are drawn after the blue X'Trapolis Mega sets. They do not brake for anyone: they sound the horn and push a person or a car aside. South of Observatory the line has heights of its own, because it runs level where the ground does not: `tools/rails.py` finds the lowest smooth line above the ground that clears the N2 at Mowbray by 5.4 m. The N2 lies in a cutting there, which the height model is too coarse to show. `cuttings()` in `tools/city.py` lowers the ground along it by up to about 5 m, from heights judged by eye from aerial pictures, so the railway and Strubens Road cross over it nearly level with the streets around them. The end of Selborne Road stands on a wall beside it.
 
 ## Woodstock, Salt River and Observatory
 

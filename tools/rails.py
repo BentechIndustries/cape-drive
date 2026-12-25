@@ -7,7 +7,7 @@ files as tools/city.py. The portals that hold up the wires are not mapped, so th
 of tracks. Run it after `tools/city.py join`, because it reads the areas and the raised roads.
 """
 import base64, collections, heapq, json, math, os
-import numpy as np, shapely, shapely.ops
+import numpy as np, scipy.optimize, shapely, shapely.ops
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge
 from shapely.strtree import STRtree
@@ -19,10 +19,15 @@ SPAN, WIDEST = 55, 34
 PLATFORM, FOOT = 1.07, 6.7  # a platform above the rails' bed, a footbridge above the ground
 # the trains' ways: name, where they start, places they pass, where they leave the map, then how to spot the platforms they call at
 LINES = [
-    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467)], (8166, 3118)),
+    ("Simon's Town line", (3770, 745), [(5600, 1040), (7340, 1262), (8000, 2467), (8214, 3400), (8144, 4300), (8070, 5120), (7620, 6511)], (7579, 6930)),
     ('Northern line', (3795, 725), [(5600, 1028), (7420, 1240)], (8440, 1110)),
     ('Central line', (3840, 670), [(5590, 861.1, 1), (7575, 718.3, 1)], (8335, 509), [(5590, 845.1, 1), (7575, 702.1, 1)]),
 ]
+
+
+# where the railway crosses a road that the map has on the ground: the two edges of the bridge
+OVER = [((8167, 3127), (8176, 3169))]
+OVER_ROAD, SLOPE, BANK = 5.4, .022, 14  # from the road up to the rails' bed, and the steepest the line may climb, and how far from the line its bed reaches
 
 
 def load():
@@ -85,8 +90,8 @@ def main():
     rows = load()
     index = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.AREAS]
     land = json.loads(open(f'{city.OUT}/land.js', encoding='utf8').read()[10:-1])
-    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'woodstock', 'railway') for p in a['scene']]).buffer(.5)
-    zone = zone.intersection(box(3400, 480, ZONE_EAST, 3128)); shapely.prepare(zone)
+    zone = shapely.union_all([Polygon(p).buffer(0) for a in index if a['name'] in ('bowl', 'port', 'woodstock', 'railway', 'south') for p in a['scene']]).buffer(.5)
+    zone = zone.intersection(box(3400, 480, ZONE_EAST, 6936)); shapely.prepare(zone)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2 + 2) for w, p, *_ in land['decks']]
     station = next(x['w'].buffer(0) for x in rows['building'] if x['name'] == 'Cape Town Station')
     halls = shapely.union_all(city.station_halls(station, rows))
@@ -149,7 +154,32 @@ def main():
         q = wall.interpolate(t)
         if every.geometries[every.nearest(q)].distance(q) > 2.4 and not road.contains(q): posts.append(np.array([q.x, q.y]))
 
-    foot = footbridges(rows, zone, plat, land, shapely.union_all([roof, *[d.buffer(3) for d in decks]]))
+    # the height of the line over the hills south of Observatory: smooth, and never below the ground
+    south = max((l for name, _, l in ways if name == LINES[0][0]), key=lambda l: l.length).intersection(zone)
+    south = max(lines(south), key=lambda l: l.length); a = south.project(Point(8060, 2700)); south = shapely.ops.substring(south, a, south.length if south.interpolate(a + 50).y > 2700 else 0)
+    ground = surface(land); D = np.linspace(0, south.length, round(south.length / 8) + 1); Q = [south.interpolate(d) for d in D]
+    low = [max(ground(q.x + dx, q.y) for dx in (-3, 0, 3)) for q in Q]
+    for p, q in OVER:
+        s, e = sorted(south.project(Point(v)) for v in (p, q))
+        for i, d in enumerate(D):
+            if s - 8 < d < e + 8: low[i] = max(low[i], max(ground(*south.interpolate(t).coords[0]) for t in np.linspace(s, e, 12)) + OVER_ROAD)
+    n = len(D); keep = shapely.union_all(decks)
+    M, b = [], []; row = lambda *t: M.append([dict(t).get(i, 0) for i in range(2 * n)])
+    for i in range(n - 1):
+        for s in (1, -1): row((i, s), (i + 1, -s)); b.append(SLOPE * (D[i + 1] - D[i]))
+    for i in range(1, n - 1):  # n + i is how sharply the slope changes there
+        for s in (1, -1): row((i - 1, s), (i, -2 * s), (i + 1, s), (n + i, -1)); b.append(0)
+    cost = [25 if keep.contains(q) else 1 for q in Q] + [30] * n
+    best = scipy.optimize.linprog(cost, A_ub=np.array(M), b_ub=b, bounds=[*zip(low, [None] * n), *[(0, None)] * n], method='highs')
+    if best.x is None: raise SystemExit('rails: ' + best.message)
+    line = [[round(float(v), 2) for v in (q.x, q.y, y)] for q, y in zip(Q, best.x[:n])]
+    print('highest bank', max((round(v[2] - g, 1), v[0], v[1]) for v, g in zip(line, low)), 'over the ground', round(max(v[2] - ground(*v[:2]) for v in line), 1))
+    line_ = LineString([v[:2] for v in line]); far = np.cumsum([0] + [math.dist(p[:2], q[:2]) for p, q in zip(line, line[1:])])
+    def bed(x, z):  # as bedAt in city/trains.js
+        q = Point(x, z); d = line_.project(q)
+        return max(ground(x, z), float(np.interp(d, far, [v[2] for v in line]))) if q.distance(line_) < BANK else ground(x, z)
+
+    foot = footbridges(rows, zone, plat, bed, shapely.union_all([roof, *[d.buffer(3) for d in decks]]))
     print(len(foot), 'parts of footbridges')
 
     # portals over the tracks
@@ -195,17 +225,24 @@ def main():
             if keep and a < keep[-1][1]: keep[-1] = (min(a, keep[-1][0]), max(b, keep[-1][1]))
             else: keep.append((a, b))
         out.append([name, back, pts(l.coords), [[round(a), round(b)] for a, b in keep]]); print(name, back, round(l.length), out[-1][3])
-    data = dict(tracks=[[old, pts(l.coords)] for old, l in tracks], platforms=[pts(p.exterior.coords)[:-1] for p in plat], roof=pts(roof.exterior.coords)[:-1], posts=[[round(float(v), 1) for v in q] for q in posts], portals=portals, foot=foot, ways=out)
+    data = dict(tracks=[[old, pts(l.coords)] for old, l in tracks], platforms=[pts(p.exterior.coords)[:-1] for p in plat], roof=pts(roof.exterior.coords)[:-1], posts=[[round(float(v), 1) for v in q] for q in posts], portals=portals, foot=foot, ways=out, bed=line, over=OVER)
     body = 'CITY.rails=' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{city.OUT}/rails.js', 'w', encoding='utf8').write(body); print(len(body) // 1000, 'kB')
 
 
-def footbridges(rows, zone, plat, land, others):
-    """The footbridges over the tracks with their stairs: rows of [width, [[x, z, height]...], is it a stair]."""
+def surface(land):
+    """The height of the game's ground at a place."""
     H = np.frombuffer(base64.b64decode(land['h']), '<u2').reshape(land['n'], land['w']) / 20 - 20
-    def ground(x, z, plain=False):
+    def at(x, z):
         u, v = (x - city.HX) / city.HC, (z - city.HZ) / city.HC; a, b = int(u), int(v); f, g = u - a, v - b
-        y = float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
+        return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
+    return at
+
+
+def footbridges(rows, zone, plat, bed, others):
+    """The footbridges over the tracks with their stairs: rows of [width, [[x, z, height]...], is it a stair]."""
+    def ground(x, z, plain=False):
+        y = bed(x, z)
         return y + (PLATFORM if not plain and any(p.distance(Point(x, z)) < .8 for p in plat) else 0)
     up, down = [], []
     for x in rows['segment']:
@@ -233,11 +270,21 @@ def footbridges(rows, zone, plat, land, others):
                 if any(p.intersection(o).length > .6 * p.length for o in used): continue  # one stair between two bridges belongs to the first
                 used.append(p.buffer(1)); e = p.coords[-1]; low = ground(*e[:2])
                 if p.length < .8 * (top - low): continue  # only a stub is mapped, far too steep to be the stair
+                short = 1.3 * (top - low) - (p.length - 1.5)
+                if short > 0 and p.length < 24:  # too steep to walk up on this ground: carry on straight a little further
+                    (u, v), (x_, z_) = p.coords[-2][:2], e[:2]; k = short / math.dist((u, v), (x_, z_))
+                    p = LineString([*p.coords[:-1], (x_ + (x_ - u) * k, z_ + (z_ - v) * k)]); low = ground(*p.coords[-1][:2])
                 level = min(p.intersection(whole.buffer(1.5)).length, p.length - 1)  # it falls from the edge of the bridge
-                far = sorted({round(d, 3) for d in [p.project(Point(v)) for v in p.coords] + [level]}); fall = p.length - level
+                # a level landing at each sharp turn, as wide as the drop leaves room for, or the next flight would start with a high step
+                c = p.coords; along = [math.fsum(math.dist(c[i], c[i + 1]) for i in range(k)) for k in range(len(c))]
+                way = lambda i: math.atan2(c[i + 1][1] - c[i][1], c[i + 1][0] - c[i][0])
+                bends = [along[i] for i in range(1, len(c) - 1) if along[i] > level and abs(math.remainder(way(i) - way(i - 1), 2 * math.pi)) > .6]
+                pad = min(1, max(0, p.length - level - (top - low) / .85) / (2 * len(bends))) if bends else 0
+                flat = shapely.union_all([box(max(level, d - pad), 0, d + pad, 1) for d in bends if pad > .2])
+                far = sorted({min(round(d, 3), p.length) for d in along + [level] + [v for q in polys(flat) for v in q.bounds[::2]]}); fall = p.length - level - flat.area
                 if steps or p.length < 24 and (top - low) / fall > .2: kind = 1
                 else: kind = 0
-                out.append([2.6, [[r(v.x), r(v.y), r(top + (low - top) * max(0, d - level) / fall)] for d in far for v in [p.interpolate(d)]], kind])
+                out.append([2.6, [[r(v.x), r(v.y), r(top + (low - top) * max(0, d - level - flat.intersection(box(0, 0, d, 1)).area) / fall)] for d in far for v in [p.interpolate(d)]], kind])
     return out
 
 
