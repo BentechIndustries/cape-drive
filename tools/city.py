@@ -168,6 +168,7 @@ ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
 PAST = {'houtbay': box(-1400, 16433, -1100, 16700)}  # streets are left out in here: beyond the turning circle on Chapman's Peak Drive
 MOUNTAIN = {'houtbay': shapely.MultiPolygon([box(-2100, 14950, -1000, 16240), box(-1400, 16355, -1000, 16700)])}  # roads without pavements, kerbs or lamps
+SMOOTH = {'houtbay': box(-4500, 9500, 2500, 17000), 'llandudno': box(-3500, 10260, -3300, 10450)}  # in here the main streets get soft bends instead of corners
 HUDDLED = {'houtbay': [  # homes that stand wall to wall: no garden walls
     [(-2590, 12440), (-2480, 12330), (-2340, 12375), (-2225, 12290), (-2205, 12130), (-2010, 12070), (-1680, 12360), (-1680, 12470), (-2000, 12810), (-2060, 12650), (-2270, 12650), (-2280, 12790), (-2510, 12800), (-2620, 12640)],
     [(-4640, 15260), (-4270, 15290), (-4000, 15300), (-3980, 15390), (-3800, 15410), (-3700, 15400), (-3625, 15440), (-3600, 15740), (-3720, 15860), (-3900, 15860), (-4420, 15530), (-4640, 15420)]]}
@@ -340,10 +341,11 @@ def streets(rows, zone, walls, name):
     R = []
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
+        soft = SMOOTH.get(name) if w >= 7 and c not in ('residential', 'living_street', 'service') else None
         for l in lines(m):
-            for u in lines(l.intersection(zone)):
-                for q in unfolded(u.simplify(.12)):
-                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n) or name in MORE_SHOPS and MORE_SHOPS[name].match(n)) and old.buffer(SHOPS_REACH.get(name, 250)).contains(q.centroid)), c])
+            for u in lines((bent(l, soft) if soft else l).intersection(zone)):
+                for q in unfolded(u if soft else u.simplify(.12)):
+                    if q.length > 2.5: R.append([n, w, fine(q, l) if soft else pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n) or name in MORE_SHOPS and MORE_SHOPS[name].match(n)) and old.buffer(SHOPS_REACH.get(name, 250)).contains(q.centroid)), c])
     P = []
     for (n, w), g in sorted(walks.items()):
         for l in lines(linemerge(g) if len(g) > 1 else g[0]):
@@ -351,6 +353,38 @@ def streets(rows, zone, walls, name):
                 if q.length > 2.5: P.append([n, w, pts(q.simplify(.12).coords)])
     D = [[7.5 if d['link'] else 10.5, pts(q.simplify(.3).coords)] for d in decks for q in lines(d['g'].intersection(zone)) if q.length > 4]
     return R, P, D
+
+
+def bent(l, where):
+    """The same line with soft bends: a curve through all its points, where the map goes from one straight piece to the next. Only
+    inside `where`. Corners sharper than 50 degrees stay corners, and so do the ends."""
+    c = [np.array(q[:2]) for q in l.simplify(.12).coords]
+    turn = lambda a, b, d: abs(math.remainder(math.atan2(*(d - b)) - math.atan2(*(b - a)), 2 * math.pi))
+    soft = {i for i in range(1, len(c) - 1) if .02 < turn(*c[i - 1:i + 2]) < .87 and where.contains(Point(c[i]))}
+    if not soft: return l.simplify(.12)
+    p, bends = [], []  # on a long straight piece only the last 9 m bend
+    for i, q in enumerate(c):
+        if i and math.dist(q, c[i - 1]) > 27:
+            u = (q - c[i - 1]) / math.dist(q, c[i - 1])
+            p += [c[i - 1] + 9 * u, q - 9 * u]; bends += [False, False]
+        p.append(q); bends.append(i in soft)
+    out = [p[0]]
+    for i in range(1, len(p)):
+        a, b = p[i - 1], p[i]; L = math.dist(a, b); d = (b - a) / L
+        def along(k, straight):  # the direction in which the line passes a point, as on a circle through it and its neighbours
+            if not bends[k]: return straight
+            m, n = math.dist(p[k], p[k - 1]), math.dist(p[k], p[k + 1]); v = (p[k] - p[k - 1]) / m * n + (p[k + 1] - p[k]) / n * m
+            return v / np.hypot(*v)
+        s, e = along(i - 1, d), along(i, d); n = min(int(L / 2), math.ceil((turn(a - s, a, a + d) + turn(b - d, b, b + e)) / .04))
+        for t in np.arange(1, n) / max(n, 1): out.append((2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * L * s + (3 * t ** 2 - 2 * t ** 3) * b + (t ** 3 - t ** 2) * L * e)
+        out.append(b)
+    return LineString(out)
+
+
+def fine(q, l):
+    """Points of a street with soft bends. Those of the map stay on their 10 cm, where other streets meet them."""
+    known = {c[:2] for c in l.coords} | {q.coords[0][:2], q.coords[-1][:2]}
+    return [[r1(x), r1(z)] if (x, z) in known else [round(x, 2), round(z, 2)] for x, z, *_ in q.coords]
 
 
 def unfolded(l):
@@ -527,8 +561,10 @@ def build(name):
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
+    # a street that goes on in the next area is cut at the seam: without the rest of it the kerb would run round its end
+    beyond = [(w, LineString(p)) for k in AREAS if k != name and os.path.exists(f'{OUT}/{k}.js') for n, w, p, *_ in json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2])['R'] if LineString(p).distance(scene) < 20]
     if name in MOUNTAIN: kerbs = [k.difference(MOUNTAIN[name]) for k in kerbs]
-    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R] + [flat(l, w, 0) for w, l in beyond], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [flat(l, w, pave(w), 'flat') for w, l in beyond if w >= 10], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
