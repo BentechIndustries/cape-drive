@@ -208,7 +208,7 @@ const EXTRA={
   put(-3,0,2.3,1.3,.14,0x24282a);put(-3,.95,.8,.7,.2,0x0f7c78);put(-3,2.3,.35,1.5,.2,0x0f7c78);put(1.6,0,1.9,2.6,.6,0x2456a6);for(let i=0;i<4;i++)put(.7+i*.62,.15,1.6,.5,.63,0x3a6fc0)
   // beds with aloes against the shop and a hedge towards the houses
   for(let i=0;i<9;i++){let k=(i+.5)/9,x=6472.6+k*9,z=6170.4-k*9;shape(shrub,new T.Color(0x9fb878).multiplyScalar(1.2),x,.4,z,1.5,1.2,1.5,0,i)}
-  lowWall([[6467.6,6137.2],[6471,6145.4],[6489.4,6156.2]],1.7,0xf0eee7,8,.24)}}
+  lowWall([[6473.4,6130],[6467.6,6137.2],[6471,6145.4],[6489.4,6156.2]],1.7,0xf0eee7,8,.24)}}
 function arrow(x,z,r){let at=(a,b)=>[x+a*Math.sin(r)+b*Math.cos(r),z+a*Math.cos(r)-b*Math.sin(r)],line=(p,q)=>{let [a,b]=at(...p),[c,d]=at(...q);paintLine((a+c)/2,(b+d)/2,Math.atan2(c-a,d-b),hypot(c-a,d-b),.16,YELLOW,.09)};line([-1.1,0],[1.1,0]);line([1.15,0],[.5,.5]);line([1.15,0],[.5,-.5])}
 function store_(shop,f){ // glass towards the pumps under a steep band of slate that goes right round
  if(!shop)return

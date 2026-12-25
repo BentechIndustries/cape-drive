@@ -51,7 +51,7 @@ function* join(list,mine=()=>true){
     let size=Math.max(0,s)+Math.max(0,t)+1;if(size<best){best=size;e.to=f;e.meet=add(p,e.d,s)}}}}}
  yield
  // by: the stretches a piece belongs to. It goes when one of them does
- let lost=[],more=[],piece=(a,b,w,posts=0,gate=false,by=[w])=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate,out:w.out,by})}
+ let lost=[],more=[],ways=[],piece=(a,b,w,posts=0,gate=false,by=[w])=>{if(gap(a,b)>.05)more.push({a,b,k:w.k,leafy:w.leafy,posts,gate,out:w.out,by})}
  // the end of a wall that meets no other
  let finish=e=>{let w=e.w,p=w[e.at],bit=e.at==='a'?1:2
   // carry on to the house if it is just ahead, or else go back along the side of the plot
@@ -61,8 +61,9 @@ function* join(list,mine=()=>true){
   // a stretch only stands where a house is behind it, so from its middle there is a way when there is none from its end
   if(!way){let m=add(p,e.d,-HALF_),other=w[e.at==='a'?'b':'a'];if(gap(m,other)>.3&&dot([m[0]-other[0],m[1]-other[1]],e.d)>0&&(way=home(m,w.out,e.d)))w[e.at]=m}
   if(!way)return false
-  w.posts|=bit;let from=w[e.at];for(let q of way){piece(from,q,w);if(gap(from,q)>.05)more.at(-1).back=true;from=q}
+  w.posts|=bit;let from=w[e.at],first=more.length;for(let q of way){piece(from,q,w);if(gap(from,q)>.05)more.at(-1).back=true;from=q}
   if(way.length>1)more.push({a:way[0],b:way[0],k:w.k,leafy:w.leafy,posts:1,out:w.out,by:[w]})
+  ways.push({w,line:[w[e.at],...way],pieces:more.slice(first)})
   return true}
  count=0
  for(let w of runs){if(++count%120===0)yield
@@ -88,6 +89,15 @@ function* join(list,mine=()=>true){
  // with no way to a house the stretch goes, and the next one along finds its own end
  for(let e of lost){if(e.w.gone)continue;e.w.gone=true
   for(let {mate} of e.w.ends)if(mate&&!mate.w.gone&&!finish(mate))lost.push(mate)}
+ // where the ways back of two walls cross, one of them ends at the other
+ let crossing=(a,b,c,d)=>{let p=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],D=p[0]*q[1]-p[1]*q[0];if(Math.abs(D)<.01)return null
+  let t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/D,u=((c[0]-a[0])*p[1]-(c[1]-a[1])*p[0])/D;return t>.02&&t<.98&&u>.02&&u<.98?t:null}
+ let near=new Map();ways=ways.filter(y=>!y.w.gone);for(let y of ways){let c=cellOf(...y.line[0],32);if(!near.has(c))near.set(c,[]);near.get(c).push(y)}
+ for(let y of ways)for(let i=-1;i<=1&&!y.cut;i++)for(let j=-1;j<=1&&!y.cut;j++)for(let o of near.get(cellOf(y.line[0][0]+i*32,y.line[0][1]+j*32,32))||[]){
+  let [a,b]=[y,o].map(v=>v.line[0]);if(o===y||o.cut||a[0]<b[0]||a[0]===b[0]&&a[1]<=b[1])continue // from either side the same one gives way
+  let legs=y.pieces.filter(m=>gap(m.a,m.b)>.05),k=-1,t=null;for(let m of legs){k++;for(let v=1;v<o.line.length;v++){let c=crossing(m.a,m.b,o.line[v-1],o.line[v]);if(c!==null&&(t===null||c<t))t=c}if(t!==null)break}
+  if(t===null)continue
+  y.cut=true;let m=legs[k];m.b=[m.a[0]+(m.b[0]-m.a[0])*t,m.a[1]+(m.b[1]-m.a[1])*t];for(let r of y.pieces)if(legs.indexOf(r)>k||gap(r.a,r.b)<=.05&&legs.length>1&&k<1)r.gone=true;break}
  yield
  // one long run instead of many short ones, as far as they lie in a line
  let whole=[...runs,...more].filter(w=>!w.gone&&!w.by?.some(o=>o.gone)&&(w.posts||gap(w.a,w.b)>.05)),gates=whole.filter(w=>w.gate)

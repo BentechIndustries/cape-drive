@@ -22,12 +22,15 @@ const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road l
  ['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
  ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs']]
 // the same for code without a name: a line that holds this
-const LINES=[['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame']]
+const LINES=[['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
+
+// and single spots where an end is right: [x, z, radius, why]
+const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){
  Error.stackTraceLimit=14
- const helpers=/^(quad|panel|block|slab|strip|side|face|box|box_|boxes|shape|pole|beam|stretch|run|run_|line|lines|kit|corner|pillar|work|piece|each|capture|window|at3|run|steps|fn|panels|solid|rail|bar)$/
+ const helpers=/^(quad|panel|block|slab|strip|side|face|box|box_|boxes|shape|pole|beam|stretch|run|run_|line|lines|kit|corner|pillar|work|piece|each|capture|window|at3|run|steps|fn|panels|solid|rail|bar|lined|lowWall|column|turned|lines_|parts)$/
  const where=()=>{const l=new Error().stack.split('\n').slice(3).map(l=>[/at (?:[\w.]+\.)?([\w$]+) \(/.exec(l)?.[1]||'',/([\w.-]+:\d+):\d+\)?$/.exec(l)?.[1]||'']).filter(q=>q[1]&&!q[1].startsWith('check_')&&!helpers.test(q[0]));return (l[0]||['','?']).join(' ').trim()}
  const W=window.fenceWatch={sheets:[],tops:[],on:true}
  const real=quad;window.quad=function(s,q,n,col,uv,win,kind){
@@ -160,7 +163,7 @@ if(require.main===module)(async()=>{
  await Promise.all(Array.from({length:spot?1:WORKERS},async()=>{
   const page=await open_();squares=await page.evaluate(at=>load(at),spot)
   fields??=[...new Set([...squares,[0,-1],[1,-1],[2,-2],[3,-2],[0,0],[1,0]].map(([i,j])=>Math.floor(i/2)+','+Math.floor(j/2)))].map(k=>k.split(',').map(v=>(+v+.5)*1000)).map(([x,z])=>[x,z,500,500,0])
-  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,leave]);out.faults.push(...o.faults);out.passed.push(...o.passed);out.runs+=o.runs
+  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,leave]);out.faults.push(...o.faults.filter(f=>!SPOTS.some(q=>Math.hypot(f.x-q[0],f.z-q[1])<q[2])));out.passed.push(...o.passed);out.runs+=o.runs
    if(process.env.TIMES)console.error(f[0],f[1],Date.now()-t,o.faults.length)}}))
  if(json)console.log(JSON.stringify(out))
  else{
