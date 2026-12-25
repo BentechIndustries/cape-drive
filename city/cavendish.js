@@ -34,6 +34,7 @@ function box(kind,e0,e1,s0,s1,y0,y1,colour,type=8){
  for(let [y,o] of [[y0,-1],[y1,1]])face(kind,[P(e0,s0,y),P(e1,s0,y),P(e1,s1,y),P(e0,s1,y)],[0,0,o],colour,type)}
 const post=(e,s,y0,y1,r,colour)=>{for(let i=0,n=10;i<n;i++){let a=i*2*PI/n,b=a+2*PI/n,m=(a+b)/2;face('trim',[P(e+r*cos(a),s+r*sin(a),y0),P(e+r*cos(b),s+r*sin(b),y0),P(e+r*cos(b),s+r*sin(b),y1),P(e+r*cos(a),s+r*sin(a),y1)],[cos(m),sin(m)],colour)}}
 const block_=(e,s,r)=>{let [x,z]=at(e,s);furniture.push([x,z,x,z,r,false])}
+const blockLine=(a,b,r)=>furniture.push([...at(...a),...at(...b),r,false])
 function flat(kind,ring,holes,y,colour,up=1,type=10){
  let v=q=>q.map(p=>new T.Vector2(p[0],p[1])),all=[ring,...holes].flat();for(let t of T.ShapeUtils.triangulateShape(v(ring),holes.map(v)))face(kind,t.map(i=>P(...all[i],y)),[0,0,up],colour,type)}
 // plain letters on a board, or with no board
@@ -196,6 +197,7 @@ function cover(s0,s1){
  for(let [e,y2] of [[e0,y],[e1,y],[m,tip]])beam('trim',P(e,s0,y2),P(e,s1,y2),.22,STEEL)}
 // market stalls of dark timber with an open front, goods on the counter and a lean-to roof
 function stall(e,s,w,k,c){
+ {let a=e+k*.08,b=e+k*2.1;blockLine([a,s-w/2+.08],[a,s+w/2-.08],.1);for(let t of [s-w/2+.06,s+w/2-.06])blockLine([a,t],[b,t],.08);blockLine([b-k*.1,s-w/2],[b-k*.1,s+w/2],.3)}
  let d=2.3,g=ground(e,s),x=k>0?[e,e+d]:[e-d,e],f=k>0?e+d:e-d;box('trim',...x,s-w/2,s+w/2,g-.6,g+.12,0x4a4038);box('trim',...(k>0?[e,e+.12]:[e-.12,e]),s-w/2,s+w/2,g,g+2.5,0x3a2f28)
  for(let t of [s-w/2,s+w/2-.1])box('trim',...x,t,t+.1,g,g+2.5,0x3a2f28);box('trim',Math.min(f,f-k*.6),Math.max(f,f-k*.6),s-w/2+.1,s+w/2-.1,g+.1,g+.95,0x5b4a3b)
  let y=g+2.5;for(let v of [1,-1])face('trim',[P(e-k*.2,s-w/2-.2,y+.5+v*.05),P(e-k*.2,s+w/2+.2,y+.5+v*.05),P(f+k*.7,s+w/2+.2,y-.05+v*.05),P(f+k*.7,s-w/2-.2,y-.05+v*.05)],[0,0,v],0x26282a)
