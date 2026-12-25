@@ -49,8 +49,8 @@ const SLOT=[[7060.6,7067.1],[7063,7061.6],[7086.6,7059.4],[7088.4,7064.8]]
 const evenly=(x0,x1,d0,d1)=>{let out=[];for(let x=x0;x<x1;x+=4){let e=min(x+4,x1);out.push([spot(x,d0(x)),spot(e,d0(e)),spot(e,d1(e)),spot(x,d1(x))])}return out}
 const south=x=>kerb(x,1),north=x=>-kerb(x,-1),far=d=>()=>d
 const LAID=[...evenly(7134,7388,far(-17),north).map(p=>[p,BRICK]),...evenly(7134,7278,south,far(9.5)).map(p=>[p,WALK]),...evenly(7278,7388,south,far(11)).map(p=>[p,BRICK]),
- [[[7062,7074],[7116,7071],[7119,7087],[7069,7100]],BRICK],[[[7084,7021],[7097,7021],[7126,7050],[7122,7060],[7116,7055]],BRICK],[[[7072,7037],[7077.3,7033],[7107,7063.2],[7058,7068],[7043,7064]],BRICK,[1,3,4,5]],[[[7064,7058],[7063,7050],[7073,7040],[7075,7058]],BRICK],[[[7086,7058],[7089,7051],[7101,7062],[7088,7064]],BRICK],
- ...evenly(7066,7110,south,far(8)).map(p=>[p,BRICK,[TAR,...SOFT]]),...evenly(7131,7388,north,south).map(p=>[p,TAR]),[SLOT,TAR]]
+ [[[7062,7073],[7112,7068],[7123,7079],[7127,7092],[7069,7100]],BRICK],[[[7084,7021],[7097,7021],[7126,7050],[7122,7060],[7116,7055]],BRICK],[[[7072,7037],[7077.3,7033],[7107,7063.2],[7058,7068],[7043,7064]],BRICK,[1,3,4,5]],[[[7064,7058],[7063,7050],[7073,7040],[7075,7058]],BRICK],[[[7086,7058],[7089,7051],[7101,7062],[7088,7064]],BRICK],
+ ...evenly(7066,7110,south,far(8)).map(p=>[p,BRICK,[TAR,...SOFT]]),[[spot(7110,2.45),spot(7112.6,3.05),spot(7112.6,3.7),spot(7110,3.9)],BRICK,[TAR,...SOFT]],...evenly(7131,7388,north,south).map(p=>[p,TAR]),[SLOT,TAR]]
 function reshape(data){
  for(let [p,to,from] of LAID)lay(data,p,to,from)
  let step=c=>c.flatMap((q,i)=>{if(!i)return [q];let a=c[i-1],n=Math.ceil(hypot(q[0]-a[0],q[1]-a[1])/4);return Array.from({length:n},(_,k)=>[a[0]+(q[0]-a[0])*(k+1)/n,a[1]+(q[1]-a[1])*(k+1)/n])})
@@ -170,7 +170,7 @@ function centre(k){
 function cage(k){
  let F=k.first,Y=F*4.1
  if(!k.road){if(faces(k,-1,0,.7)){k.all(-.4,k.top+.6,.06,0xd9dbdb);for(let n=round(k.l/.6),i=0;i<n;i++)k.part(((i+.5)/n-.5)*k.l,.06,Y-3,k.top-Y+3,.3,.06,0xeceded)}return}
- let W=7343.4,E=7373.2
+ let W=7343.4,E=7374.6
  k.slab(W-.2,W+1.6,-.6,k.top-2.7,.25,0x4a5058);k.slab(W+1.6,W+2.6,-.6,k.top-5.7,.08,0x3a4650)
  k.slab(W+2.6,E,-2,F+2,.08,0x1c1e21);k.slab(W+3,W+6.2,-.5,3.5,.14,0x5c686c);k.slab(W+6.4,W+8.6,-1,4.2,.5,0x26282b);k.words('8',W+7.5,2.3,.6,.4,WHITE,{out:.6});k.slab(W+3,W+8.6,3.3,.8,.62,0x9a2438)
  k.slab(W+9,W+15,-1.2,4.3,.1,0x0f1012);k.slab(W+9,W+14.6,.55,.1,.6,0xe9e7e2);k.slab(W+9,W+9.4,-1.2,1.9,.62,0xd8b02c);k.slab(W+9,W+15,3.1,.5,.4,0x9a2438);k.slab(W+15.6,E-.4,-2,5.2,.16,0x34424a);k.posts(W+15.6,E-.4,2.2,-2,5.2,.12,.24,BLACK);k.posts(W+15.6,E-.2,4.2,-2,F+1.9,.22,1.2,BLACK)
@@ -231,12 +231,12 @@ function carpets(k){
  veranda(k,2.3,{glass:CARPET})
  for(let [o,w] of [[-4,3.1],[4,3.1]]){k.part(o*s,.02,.55,2.1,w,.05,0x3a4347);k.part(o*s,.02,.4,.12,w+.3,.12,WHITE);for(let j=0;j<4;j++)k.part(o*s-w*.35+j*w*.23,.08,1,1.4,w*.16,.03,[0x8a4a3a,0xb58a5a,0x5a3a34,0x9c6a4a][j])}
  k.part(0,.02,.05,2.5,2.5,.05,0x2e2a27);iron(k,0,.05,2.4,2.5,.1,0x5a463a,22);say(k,'PERSIAN RUGS',0,2.78,.34,2.7,0x2d3a56,.12)}
-function lacework(k){
- let N=k.road&&k.l>8,E=faces(k,1,0,.8)&&k.l>8;if(!N&&!E)return
- veranda(k,N?2.2:1.5,{posts:4})
- k.all(.1,.45,.05,0xd9cfb8);if(N)for(let [q,w,c] of [[-4,2.1,0x2b2d30],[-1,1.2,0xe9e6de],[1.6,2.4,0x2b2d30],[4.6,1.5,0xb93a2e]])k.part(q,.02,.7,1.9,w,.06,c)
- else for(let q of [-4,0,4]){k.part(q,.02,.75,1.7,1.5,.06,0x3a4347);k.part(q,.02,.62,.12,1.8,.14,WHITE)}
- k.part(0,.02,k.first+.5,1.9,k.l*.55,.06,0xd6d9d6);if(N){k.part(4.6,.02,2.72,.4,1.9,.12,0xb93a2e);say(k,'FACTORY OUTLET',1.2,2.95,.32,3.2,CHARCOAL,.1)}}
+function lacework(k){ // its veranda goes round the corner of Cavendish Street
+ let N=k.road&&k.l>8,E=faces(k,1,0,.8)&&k.l>8;if(!N&&!E&&!(k.l<7&&k.e.nx>.3&&k.e.nz<0))return
+ veranda(k,N?2:1.5,{posts:N||E?4:3})
+ k.all(.1,.45,.05,0xd9cfb8);if(N)for(let [q,w,c] of [[-3.1,1.5,0x2b2d30],[-.9,1.1,0xe9e6de],[1.5,2.2,0x2b2d30],[3.6,1.2,0xb93a2e]])k.part(q,.02,.7,1.9,w,.06,c)
+ else for(let q of E?[-3,0,3]:[-1.4,1.4]){k.part(q,.02,.75,1.7,1.5,.06,0x3a4347);k.part(q,.02,.62,.12,1.8,.14,WHITE)}
+ k.part(0,.02,k.first+.5,1.9,k.l*.55,.06,0xd6d9d6);if(N){k.part(3.4,.02,2.72,.4,1.7,.12,0xb93a2e);say(k,'FACTORY OUTLET',.6,2.95,.32,3.2,CHARCOAL,.1)}}
 // Number 39: raw concrete and brick, with a rounded balcony over the glass at the corner and a roof held out on rust-red steel
 function bow(k,q,w,out,y0,y1,c){let {x,z,nx,nz}=k.e,n=8,h=seen(c).getHex(),V=(i,y,s=1)=>{let t=PI*i/n,u=q+w*cos(t)*s,o=.03+out*sin(t)*s;return [x+u*nz+nx*o,k.y0+y,z-u*nx+nz*o]}
  for(let i=0;i<n;i++){let t=PI*(i+.5)/n,N=[cos(t)*nz*out+sin(t)*nx*w,0,-cos(t)*nx*out+sin(t)*nz*w];face('trim',[V(i,y0),V(i+1,y0),V(i+1,y1),V(i,y1)],N,h,8);face('trim',[V(i,y1),V(i+1,y1),V(i+1,y1,.9),V(i,y1,.9)],[0,1,0],h,8)}
@@ -274,7 +274,7 @@ const ROWS=[
  [0,0,{...late,floors:2,high:4.55,wall:CREAM,trim:0xeae5d8,top:.3,plan:0xe2e1dc,more:connects,rides:[7345,7078],foot:foot(7299).map(()=>spot(7299.5,6.6)),outline:[[7293.6,7059.4],[7298.8,7052.8],[7340.6,7048.6],[7342,7062],[7295,7069.5]],fresh:true}],
  [7079,7085,{...late,floors:2,high:3.5,wall:0x9a7566,trim:RAW,top:.6,plan:0xc6cac9,more:concrete}],
  [7097,7080,{...old,floors:2,high:3.35,wall:0xf0eee8,trim:WHITE,top:.5,plan:0x77828c,more:carpets}],
- [7110,7080,{...old,floors:2,high:3.35,wall:0xe6dcc6,trim:WHITE,top:.5,plan:0x55585b,more:lacework}],
+ [7110,7080,{...old,floors:2,high:3.35,wall:0xe6dcc6,trim:WHITE,top:.5,plan:0x55585b,more:lacework,outline:[[7102.4,7074.1],[7111.3,7072.95],[7115.9,7076.8],[7117.2,7085.8],[7104.1,7087.4]]}],
  [7081,7052,{...late,floors:1,high:2.7,wall:0xb9b2a0,trim:0xa9a292,flat:false,roof:GREEN,dark:0}], // the substation on the island
  [7050,7083,{...base,look:'house',floors:1,high:3.3,wall:0xf3f1ea,trim:WHITE,flat:false,roof:0x54483b,dark:0,kind:4,outline:[[7055.8,7079.9],[7036.6,7081.1],[7037,7087.3],[7056.2,7086.1]]}], // the thatched cottage
  [7048,7098,{...base,look:'house',floors:1,high:2.9,wall:0xf3f1ea,trim:WHITE,flat:false,roof:0x54483b,dark:0,kind:4}]]
