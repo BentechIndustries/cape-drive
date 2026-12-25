@@ -4220,9 +4220,18 @@ function fling(h,dx,dz,at,soundKind='car'){
  let vel=h.q.map((p,i)=>{
  if(low){let near=Math.exp(-((p.distanceTo(at)/.5)**2)),gain=.38+.42*near+.08*rand();return new V(dx*gain+dx*(p.y-mid)*.6,Math.min(4.5,k*(.07+.13*near)+.3*rand()),dz*gain+dz*(p.y-mid)*.6)}
  let gain=.58+.17*rand()
- let speedY=.22*k+Math.min(1.7,k*.19)+spin*(p.x-h.x)
+ let speedY=(.22*k+Math.min(1.7,k*.19))*Math.min(1,k*k/49)+spin*(p.x-h.x)*Math.min(1,k/7) // a gentle shove throws nobody into the air
  return new V(dx*gain+(p.y-1)*spin,Math.min(13,speedY),dz*gain+(rand()-.5)*.18*k)})
  impactSound(soundKind,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
+// Knocked out on their feet: they go over from where they stand. The feet stay down and the head goes first, one knee
+// gives way before the other, and the strength leaves the body over half a second instead of all at once.
+const GIVING=[[0,2,.6],[1,3,.6],[1,6,.6],[9,3,.55],[12,6,.55],[1,4,.45],[1,7,.45],[9,11,.16],[12,14,.16]]
+function topple(h,dx,dz,soundKind='punch'){
+ let k=hypot(dx,dz)||1,{q}=h,lift=clamp((k-6)/6,0,.7),go=clamp(.8+.2*k,1.2,3.4),hip=q[0].y||.9,first=rand()<.5?0:1
+ let vel=q.map(p=>{let g=lift+(1-lift)*p.y/hip;return new V(dx/k*go*g,k*.16*lift,dz/k*go*g)})
+ impactSound(soundKind,k,h)
+ h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,q[i].distanceTo(q[j])]),impact:k,grip:lift?0:.5,
+  giving:[...GIVING,[3,5,.5,first?.1:.26],[6,8,.5,first?.26:.1]].map(([a,b,t,fold=0])=>[a,b,q[a].distanceTo(q[b]),t,fold])}}
 // ---- a limp body is solid: limbs lie on the trunk and on each other, and knees and hips only bend as far as they go
 // Every part is a capsule between two joints. How thick it is comes from the mesh of that person.
 const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[4,5],[6,7],[7,8]] // spine, two flanks, head, arms, legs
@@ -4324,6 +4333,8 @@ function integrateRag(h,dt){
  for(let [a,b,d] of rag.links){
  temp.subVectors(q[a],q[b]);let l=temp.length()
  if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
+ if(rag.giving)for(let [a,b,d,t,fold] of rag.giving){let u=rag.age/t;if(u<1){d*=1-fold*u;temp.subVectors(q[a],q[b]);let l=temp.length();if(l>.0001){temp.multiplyScalar(.3*(1-u*u)*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}}
+ if(rag.age<rag.grip)for(let j of [5,8])if(prev[j].y<.14&&hypot(q[j].x-q[0].x,q[j].z-q[0].z)<.62){let g=1-(rag.age/rag.grip)**2;q[j].x+=(prev[j].x-q[j].x)*g;q[j].z+=(prev[j].z-q[j].z)*g}
  solidRag(h,dt,!m)
  for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
  // no joint moves faster than the fastest did, so that limbs coming apart don't lash out
@@ -4334,7 +4345,7 @@ function integrateRag(h,dt){
  if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
  v.subVectors(p,prev[j]).multiplyScalar(1/dt)
  if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
- if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*.18:0}
+ if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*(rag.giving?.06:.18):0}
  if(rag.landed&&!rag.pushed&&v.lengthSq()<.16)v.multiplyScalar(Math.exp(-dt*7))} // and comes to rest
  if(!rag.landed&&rag.age>.1&&q[0].y<.166){
  rag.landed=true;impactSound('land',rag.impact*.74,h)}
@@ -5982,16 +5993,16 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
  let fore=tubeOf([[.05,.036,.036,...cloth_],[.052,.052,.0505,...cloth_],[.056,.0545,.053,...cloth_],[.088,.0545,.052,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
  for(let i of [0,1]){
   let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
-  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
+  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,T:.36,kind:'jab',elbow:0,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
   for(let m of [o.hand,o.fore]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=m.userData.solid=false;S.add(m)}
   hands.push(o)}}
-// Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
-const PUNCH=.36,REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
-let punchHand=1
+// city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
+const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 function punch(){
+ if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
  if(CITY.chasers?.stamp()||CITY.combat?.move())return
- if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<PUNCH*.62))return
- punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
+ if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<o.T*.62))return
+ CITY.combat?.punch()}
 // The nearest person in front, no further than reach, with nothing solid between
 function personAhead(reach,cone=.76,rise=1.1,skip){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=reach
@@ -6003,7 +6014,7 @@ function personAhead(reach,cone=.76,rise=1.1,skip){
 function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
-  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
+  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch',o.kind);else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
  else if(wall){o.stop=.45;hero.jolt=.7}}
 let gesture={kind:'',t:0,T:1,power:0}
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
@@ -6238,7 +6249,7 @@ function drawHands(dt){
  if(!show){body.fresh=true;for(let o of hands)o.fresh=true;for(let m of [body.root,...hands.flatMap(o=>[o.hand,o.fore])])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position);return}
  if(h.mode==='climb')climbHands()
  if(h.mode==='perch')perchHands()
- poseBody(dt)
+ poseBody(dt);CITY.combat?.shoulders(body.q)
  gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
  let falling=airy*clamp(-vy/9,0,1)
  for(let o of hands){
@@ -6263,13 +6274,11 @@ function drawHands(dt){
   if(CITY.glide)[x,y,z,curl,bind]=CITY.glide.arm(o.i,[x,y,z,curl,bind],F,N) // on the brake handles
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
-  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
-  if(o.blow<PUNCH+.25){
-   o.blow+=dt;let t=o.blow/PUNCH,out=t<.32?ease(t/.32):1-ease((t-.42)/.75),grip=t<1?ease(t*9):1-ease((t-1)*3)
-   if(!o.struck&&t>=.28){o.struck=true;blowLands(o)}
-   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4));bind=Math.max(bind,raise)
-   x+=(side*(.20-.13*far)-x)*raise;y+=(-.25+.12*far-y)*raise;z+=(-.30-.31*far-z)*raise
-   F.lerp(new T.Vector3(-side*.10,.10,-1),raise);N.lerp(new T.Vector3(-side*(1-.75*far),-.25-.75*far,0),raise);curl=curl.map((c,k)=>c+(FIST[k]-c)*grip)}
+  if(ward&&o.blow>o.T){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
+  if(o.blow<o.T+.25&&CITY.combat){
+   o.blow+=dt;let {at,f,n,on}=CITY.combat.blow(o);if(!o.struck&&o.blow>=o.lands){o.struck=true;blowLands(o)}
+   bind=Math.max(bind,on);x+=(at[0]-x)*on;y+=(at[1]-y)*on;z+=(at[2]-z)*on
+   F.lerp(f,on);N.lerp(n,on);curl=curl.map((c,k)=>c+(FIST[k]-c)*on)}else o.elbow=0
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
   let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
   o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
@@ -6296,13 +6305,13 @@ function drawHands(dt){
   if(d>most){o.at.copy(sh).addScaledVector(to,most/d);to.copy(o.at).sub(sh);d=most} // too far to hold on
   if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
   to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
-  let out=hv().set(side*(.75+1.6*body.low),-1,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
+  let out=hv().set(side*(.75+1.6*body.low+.6*o.elbow),-1+1.15*o.elbow,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
   let elbow=hv().copy(sh).addScaledVector(to,along).addScaledVector(out,off)
   let put=(m,from,till,back)=>{let z=hB.copy(till).sub(from).normalize(),x=hC.crossVectors(back,z).normalize(),y=hA.crossVectors(z,x);hM.makeBasis(x,y,z);m.quaternion.setFromRotationMatrix(hM);m.position.copy(from)}
   let back=hv().set(0,1,0).applyQuaternion(o.turn)
   body.q[o.i?10:13].copy(elbow);body.q[o.i?11:14].copy(o.at);put(o.fore,elbow,o.at,back)
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
-  for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
+  for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<o.T?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
   let c=(o.curl[0]+o.curl[1])*.5,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
