@@ -23,7 +23,9 @@ const KEYS={
   ['Mouse','Look around',['drag','Look around']],
   ['C','Crouch, and stand up again','Crouch'],
   ['Shift + C','Slide',['run + Crouch','Slide']],
-  ['E','Get in the Golf, or pull someone out of another car','Use'],
+  ['E','Get in a car, or pull someone out of theirs. Get on a bus, or ride in a minibus taxi','Use'],
+  ['hold E','Hijack a minibus taxi','hold Use'],
+  ['T','Tip a car guard','Tip'],
   ['M','Map and fast travel',['tap the round map','Map and fast travel']]],
  Climbing:[
   ['W + Space','Vault, pull up, or climb a pipe, pole or tree',['Stick + Jump','Vault, pull up, or climb a pipe, pole or tree']],
