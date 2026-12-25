@@ -181,7 +181,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/island.js"></script><script src="city/edge.js"></script><script src="city/map-view.js"></script>
 <script src="city/bakoven-land.js"></script><script src="city/llandudno-land.js"></script><script src="city/victoria-land.js"></script>
 <script src="city/ground.js"></script>
-<script src="city/rails.js"></script>
+<script src="city/rails.js"></script><script src="city/newlands-rugby.js"></script>
 <script src="city/station.js"></script>
 <script src="city/parade.js"></script>
 <script src="city/rivers.js"></script><script src="city/ponds-data.js"></script>
@@ -4647,8 +4647,13 @@ function kerbside(x,z){
  let spots=[]
  for(let [name,w,p] of [...R,...CITY.allStreets()])if(name&&w>=5)each(p,(X,Z,l,r)=>{
   for(let t=-l/2+3;t<l/2-3;t+=4){let u=X+t*sin(r)+w/4*cos(r),v=Z+t*cos(r)-w/4*sin(r),d=hypot(u-x,v-z);if(d<400)spots.push([d,u,v,r+PI])}})
- let at=spots.sort((p,q)=>p[0]-q[0]).find(([,u,v,r])=>inside(u,v,perimeter)&&!carHit(u,v,r))
+ let at=spots.sort((p,q)=>p[0]-q[0]).find(([,u,v,r])=>roomAt(u,v,r)&&!carHit(u,v,r))
  return at&&{x:at[1],z:at[2],r:at[3]}}
+// Can one get out here and walk away? A street can go on beyond the edge of the map, where nobody can stand.
+const roomAt=(x,z,r)=>[-9,0,9].every(t=>onfoot.inBounds(x+t*sin(r),z+t*cos(r),1))&&[1.75,-1.75].some(o=>{
+ let u=x+o*cos(r),v=z-o*sin(r);return onfoot.inBounds(u,v)&&!circleHit(u,v,.32)&&clearPath(x,z,u,v,.16)===1})
+// A place for the car from the table of places, or the nearest spot with room
+const withRoom=at=>at&&(roomAt(at.x,at.z,at.r)?at:kerbside(at.x,at.z))
 // The loading screen stays up after a jump until the streets around the new spot are there.
 let arriving=0
 function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
@@ -4660,7 +4665,7 @@ function uncoverJump(dt,x,z){
 // with the car on Signal Hill Drive behind.
 function visit(id,pin){
  restart(true);onfoot.clearCheckpoint()
- let place=id==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===id)||pin&&!pin[3]&&kerbside(pin[0],pin[1])
+ let place=id==='start'?SEA_POINT_START:withRoom(CITY.places.find(p=>p.id===id))||pin&&!pin[3]&&kerbside(pin[0],pin[1])
  coverJump(pin?.[2]||place?.name||'')
  if(place){pos.set(place.x,0,place.z);a=car.rotation.y=travel=followYaw=place.r;intro=0;clearStart()}
  if(id==='lion'){
@@ -4785,7 +4790,7 @@ let home=SEA_POINT_START
 function startIn(name){
  if(name===home.name)return home
  let pin=atlasPins.find(p=>p[5]&&p[2]===name);if(!pin)return
- let at=pin[3]==='start'?SEA_POINT_START:CITY.places.find(p=>p.id===pin[3])||!pin[3]&&kerbside(pin[0],pin[1])
+ let at=pin[3]==='start'?SEA_POINT_START:withRoom(CITY.places.find(p=>p.id===pin[3]))||!pin[3]&&kerbside(pin[0],pin[1])
  return at?{name,x:at.x,z:at.z,r:at.r}:undefined}
 // Capturing the mouse. A browser refuses for about a second after Escape let it go, so a refused try is repeated for a while.
 // After that the next click or key tries again.
@@ -6418,7 +6423,7 @@ function tread(l,other,x,y,z,s,ax,az,dt,ahead=.6){
  p.y=y;return p.t<1?.075*sin(PI*p.t):0}
 function poseBody(dt){
  let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
- let mode=CITY.glide?.flying?'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let mode=CITY.glide?.flying?CITY.glide.riding?'air':'glide':h.mode==='climb'||h.mode==='hang'||h.mode==='perch'?h.mode:h.mode==='sit'?'seat':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
  // while the hands hold on the shoulders face the wall and come round only part of the way (body.twist, from the view)
  let grip=heldOn(),face=yaw
  if(grip){let o=lookedOff(grip),a=Math.abs(o),to=yaw-o+Math.sign(o)*(.25*a+.6*Math.max(0,a-NECK));body.twist=angleOff(yaw,to+angleOff(to,body.face)*(fresh?0:Math.exp(-dt*12)))}
@@ -7308,7 +7313,7 @@ toMenu.onclick=()=>{
  let {combat,response,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
  response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
-// from the start screen into the city, by way of the satellite picture in city/chooser.js. The plain renderer only knows Sea Point.
+// from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
 function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 startDrive.onclick=driveOff9
@@ -7371,7 +7376,7 @@ onfoot.sampleGolf()
 const wasPaused9=resume9()
 // ---------------------------------------------------------------- where a new game begins
 // In a random one of CITY.starts in city/places.js, and in none again before all have had their turn. Another one can be
-// picked on the satellite picture.
+// picked on the picture from above.
 if(launching)beginSomewhere()
 function beginAt(at){home=at;restart()}
 function beginSomewhere(){
@@ -7495,6 +7500,7 @@ addEventListener('load',async()=>{
 <script src="city/climbers.js"></script>
 <script src="city/bodies.js"></script>
 <script src="city/paragliding.js"></script>
+<script src="city/banner-plane.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/doors.js"></script>
@@ -7514,6 +7520,6 @@ addEventListener('load',async()=>{
 <script src="city/car-guards.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
-<script src="city/chooser.js"></script>
+<script src="city/aerial.js"></script><script src="city/chooser.js"></script>
 <script src="city/touch.js"></script>
 <script src="city/pause.js"></script>
