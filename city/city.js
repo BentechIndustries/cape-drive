@@ -404,6 +404,7 @@ function* closeOf(q){
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
+   if(kind==='bus_stop'&&CITY.buses.isStop(x,z))return
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}

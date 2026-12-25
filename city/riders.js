@@ -32,7 +32,7 @@ function candidate(){
  if(!walk||haul||!fight.free()||!hero.grounded)return null
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,found=null,near=9
  for(let list of [nearbyCars,CITY.taxis.waiting])for(let o of list){
-  if(Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.response?.cars.includes(o))continue
+  if(o.kind==='bus'||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.response?.cars.includes(o))continue
   if(!o.matrix||Math.abs(hero.y-o.matrix[13])>1.2)continue
   let [left,on]=own(o,x,z),side=left<0?-1:1,W=FLEET[o.kind].half[0],off=Math.abs(left)-W,door=doorAt(o,side)
   if(side>0&&!(slides(o,side)&&load(o).n))continue // the driver sits on the right, and comes out only there
