@@ -48,7 +48,8 @@ function gather(late){
   for(let c of o.children)look(c)
   let g=o.geometry;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||[o.material].flat()[0].isShaderMaterial)return
   if(o.userData.tile){tiles.push({o,fine:g,coarse:null});return}
-  // without a name for its shape and always drawn, it may be a shape that is filled in during play, such as tyre marks
+  // without a name for its shape and always drawn, it may be a shape that is filled in during play. One with
+  // polygonOffset, such as the tyre marks, has to say so itself with userData.moves
   let m=[o.material].flat()[0],kind=m.userData.kind!==undefined
   if(!o.frustumCulled&&g.type==='BufferGeometry'&&!m.polygonOffset)return
   if(!g.boundingSphere){if(!g.attributes.position?.array)return;g.computeBoundingSphere()}

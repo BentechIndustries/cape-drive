@@ -6,20 +6,20 @@
 {
 // least: how fast the car has to go, in m/s, or it is stopped as by a wall. mass in kg. snap: the speed in m/s it takes to
 // break it off. loud: how much of a crash it is for the car, 1 is a wall. light: thrown and pushed along, or else it tips
-// over from its foot. tone: the pitch of its clang in Hz, 0 for a dull thud
+// over from its foot. made: what it sounds like, see MADE
 // lift: how much higher than the rest it is thrown, and then it scatters too. air: how fast the wind of its flight stops it
 const KINDS={
- umbrella:{least:.8,mass:7,snap:0,loud:.04,light:true,tone:0,lift:2.1,air:.9},
- chair:{least:.8,mass:5,snap:0,loud:.04,light:true,tone:0,lift:2},
- lounger:{least:.8,mass:11,snap:0,loud:.06,light:true,tone:0,lift:1.6},
- table:{least:1,mass:18,snap:0,loud:.15,light:true,tone:0,lift:1.5},
- bin:{least:1,mass:22,snap:0,loud:.3,light:true,tone:310},
- bench:{least:2.5,mass:55,snap:.2,loud:.45,light:true,tone:0},
- sign:{least:1.8,mass:16,snap:.1,loud:.35,tone:620},
- stop:{least:2.2,mass:35,snap:.2,loud:.4,tone:480},
- signal:{least:4,mass:80,snap:.6,loud:.6,tone:270},
- lamp:{least:5.5,mass:110,snap:1,loud:.75,tone:205},
- mast:{least:10,mass:260,snap:3,loud:1,tone:0}}
+ umbrella:{least:.8,mass:7,snap:0,loud:.04,light:true,made:'shade',lift:2.1,air:.9},
+ chair:{least:.8,mass:5,snap:0,loud:.04,light:true,made:'chair',lift:2},
+ lounger:{least:.8,mass:11,snap:0,loud:.06,light:true,made:'chair',lift:1.6},
+ table:{least:1,mass:18,snap:0,loud:.15,light:true,made:'table',lift:1.5},
+ bin:{least:1,mass:22,snap:0,loud:.3,light:true,made:'drum'},
+ bench:{least:2.5,mass:55,snap:.2,loud:.45,light:true,made:'bench'},
+ sign:{least:1.8,mass:16,snap:.1,loud:.35,made:'post'},
+ stop:{least:2.2,mass:35,snap:.2,loud:.4,made:'post'},
+ signal:{least:4,mass:80,snap:.6,loud:.6,made:'pole'},
+ lamp:{least:5.5,mass:110,snap:1,loud:.75,made:'pole'},
+ mast:{least:10,mass:260,snap:3,loud:1,made:'timber'}}
 const MOST=72,AGAIN=300 // so many lie about at once at most, and one stands again once the player is this far away
 const G=9.81,GRIP=.62,SAME=.35 // things drawn within SAME metres of each other stand on one foot, like a lamp on a telephone pole
 const V3=T.Vector3,cells9=new Map(),down=[],cellOf=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8)
@@ -91,7 +91,7 @@ const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,envMapInt
 {let c=document.createElement('canvas');c.width=c.height=4;letters.map=new T.CanvasTexture(c);letters.map.colorSpace=T.SRGBColorSpace}
 for(let m of [paint,letters]){ // never seen: prepare() finds them and makes their programs, so that the first crash doesn't stutter
  let g=new T.BufferGeometry(),o=new T.Mesh(g,m);for(let [k,n] of [['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(3*n),n));o.visible=o.userData.solid=false;o.userData.still=o.castShadow=o.receiveShadow=true;S.add(o)}
-const lettered=new Map(),onMap=map=>{if(!lettered.has(map)){let m=letters.clone();m.map=map;lettered.set(map,m)}return lettered.get(map)}
+const lettered=new Map(),onMap=map=>{if(!lettered.has(map)){let m=letters.clone();m.map=map;m.alphaTest=map.userData.cut||0;lettered.set(map,m)}return lettered.get(map)}
 function build(props,x,y,z,mid){ // round the middle of its weight
  let P=[],N=[],C=[],group=new T.Group(),v=new V3(),n=new V3(),turn=new T.Matrix3()
  for(let p of props)for(let [g,[m,c]] of p.parts){
@@ -114,7 +114,7 @@ function corners(P,light){
  let list=[];for(let k of out){let v=new V3(P[k],P[k+1],P[k+2]);if(!list.some(q=>q.distanceTo(v)<.04))list.push(v)}return list}
 // dx, dz: the way the car goes, at `speed`
 function fell(hit,dx,dz,speed){
- let {props,light,mass,tone,loud,lift=0,air=0}=hit,{x,z}=props.find(p=>p.kind===hit.kind)||props[0],y=groundAt(x,z),undo=[],top=0,reach=[1e9,-1e9,1e9,-1e9]
+ let {props,light,mass,made,loud,lift=0,air=0}=hit,{x,z}=props.find(p=>p.kind===hit.kind)||props[0],y=groundAt(x,z),undo=[],top=0,reach=[1e9,-1e9,1e9,-1e9]
  for(let p of props)for(let [g,[m]] of p.parts){let a=g.attributes.position,v=new V3();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m);top=Math.max(top,v.y);reach=[Math.min(reach[0],v.x),Math.max(reach[1],v.x),Math.min(reach[2],v.z),Math.max(reach[3],v.z)]}}
  let pull=light?1:.2,mid=new V3(((reach[0]+reach[1])/2-x)*pull,top*(light?.45:.47),((reach[2]+reach[3])/2-z)*pull),{group,P}=build(props,x,y,z,mid)
  // out of the picture where it stood, off the collision grid, and its light out
@@ -129,12 +129,12 @@ function fell(hit,dx,dz,speed){
  let long=top>1.5?top:0,way=Math.atan2(dx,dz),free=t=>[.55,.8,1].every(k=>!houseAt(x+sin(t)*long*k,z+cos(t)*long*k)),side=hash(x,z)<.5?1:-1
  way+=(long?[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2].find(t=>free(way+t*side))??0:0)*side
  let ux=sin(way),uz=cos(way),size=[reach[1]-reach[0],top,reach[3]-reach[2]].map(k=>Math.max(k,.2))
- let b={props,solid9,lights,undo,group,light,mass,tone,loud,lift,air,x,z,r:Math.max(size[0],size[2])/2,pts:corners(P,light),p:new V3(x+mid.x,y+mid.y+.01,z+mid.z),q:new T.Quaternion(),v:new V3(),w:new V3(),
+ let b={props,solid9,lights,undo,group,light,mass,made,loud,lift,air,x,z,r:Math.max(size[0],size[2])/2,pts:corners(P,light),p:new V3(x+mid.x,y+mid.y+.01,z+mid.z),q:new T.Quaternion(),v:new V3(),w:new V3(),
   inv:new V3(12/(size[1]**2+size[2]**2),12/(size[0]**2+size[2]**2),12/(size[0]**2+size[1]**2)).divideScalar(mass),t:0,calm:0,awake:true,thuds:0}
  let go=Math.min(speed,30)
  if(light){let k=between(.95,1.2)*(mass>40?.75:1),t=lift?between(-.65,.65):0;b.v.set((dx*cos(t)+dz*sin(t))*go*k,.6+go*between(.1,.2)*(lift||1),(dz*cos(t)-dx*sin(t))*go*k);b.w.set(dz,0,-dx).multiplyScalar(go*between(.35,.8)).addScaledVector(UP,between(-3,3))}
  else{let spin9=clamp(go*.8/Math.sqrt(top),.7,6)/Math.sqrt(top/2);b.w.set(uz,0,-ux).multiplyScalar(spin9);let slide=go*(top<3?.5:.22);b.v.set(ux*(slide+spin9*mid.y*.8),go*.02,uz*(slide+spin9*mid.y*.8))}
- group.position.copy(b.p);S.add(group);clang(tone,clamp(speed/16,.25,1),b.p);if(lift)impactSound('land',clamp(speed,4,13),b.p,.8)
+ group.position.copy(b.p);S.add(group);sound(made,'hit',clamp(.3+speed/20,.4,1),b.p)
  if(down.length>=MOST){let far=down.reduce((k,o,i)=>hypot(o.p.x-x,o.p.z-z)>hypot(down[k].p.x-x,down[k].p.z-z)?i:k,0);raise(down[far],far)}
  down.push(b);return b}
 const between=(a,b)=>a+Math.random()*(b-a)
@@ -172,9 +172,10 @@ function move(b,dt){
  return touch}
 function thud(b,fall){
  if(b.t<(b.last??-1)+.12||b.thuds>7)return
- b.last=b.t;b.thuds++;let k=clamp(fall*Math.sqrt(b.mass)/60,.08,1);impactSound('land',2+k*14,b.p,.5+.5*k);clang(b.tone,k*.7,b.p)}
+ b.last=b.t;b.thuds++;let k=clamp(fall*Math.sqrt(b.mass)/60,.08,1);sound(b.made,'fall',.15+.85*k,b.p)}
 // once a frame while the city is shown
 function frame(dt){
+ if(!out9&&motorCtx)listen()
  if(!down.length)return
  for(let i=down.length;i--;){
   let b=down[i],{x,z}=walk?person:pos
@@ -193,15 +194,35 @@ function shove(b){
  let side=X*c-Z*s,long=X*s+Z*c,r=Math.min(b.r,.4);if(Math.abs(side)>ours.half[0]+r||Math.abs(long)>ours.half[1]+r)return
  let go=hypot(carVX,carVZ);if(b.v.x*carVX+b.v.z*carVZ>go*go*.9)return
  let off=Math.sign(side||1)*(b.lift?between(.35,.8):between(.12,.4))*go
- b.v.set(carVX*1.05+c*off,Math.min(b.lift?6:3,.3+go*(b.lift?between(.1,.35):.1)),carVZ*1.05-s*off);b.w.set(carVZ,0,-carVX).multiplyScalar(between(.5,1.2));if(!b.awake||b.t>1){b.thuds=0;clang(b.tone,clamp(go/20,.1,.6),b.p)}b.t=Math.min(b.t,1);b.calm=0;b.awake=true}
+ b.v.set(carVX*1.05+c*off,Math.min(b.lift?6:3,.3+go*(b.lift?between(.1,.35):.1)),carVZ*1.05-s*off);b.w.set(carVZ,0,-carVX).multiplyScalar(between(.5,1.2));if(!b.awake||b.t>1){b.thuds=0;sound(b.made,'hit',clamp(go/22,.15,.6),b.p)}b.t=Math.min(b.t,1);b.calm=0;b.awake=true}
 
 // ---------------------------------------------------------------- sound
-// A hollow pipe or drum: a few tones that don't fit together and die away, the high ones first.
-let rung=0
-function clang(tone,loud,at){
- let set=motor9.value/65;if(!tone||muted||paused||!set||!motorCtx||motorCtx.state!=='running'||performance.now()-rung<60)return
- rung=performance.now();let t=motorCtx.currentTime,ear=walk?person:pos,out=motorCtx.createGain();out.gain.value=.2*loud*set/(1+.06*hypot(ear.x-at.x,ear.z-at.z));out.connect(motorCtx.destination);tone*=between(.94,1.06)
- ;[[1,1,.5],[2.76,.7,.32],[5.4,.45,.18],[8.9,.25,.1]].forEach(([k,v,long],i)=>{let o=motorCtx.createOscillator(),g=motorCtx.createGain();o.frequency.value=tone*k;long*=.6+loud;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+long);o.connect(g);g.connect(out);o.start(t);o.stop(t+long);if(!i)o.onended=()=>out.disconnect()})}
+// Recordings from city/knock-data.js: [material, speed, loudness]. Played slower, a thing sounds bigger and longer. Steel is
+// damped after a moment, because a post in the ground or on tar doesn't ring on like a bell. hit is
+// the car running into it, fall is what comes down on the ground.
+const MADE={
+ pole:{hit:[['steel',.72,1],['low',.8,.8]],fall:[['steel',.86,.8],['sheet',.75,.4],['low',.95,.6]]}, // tall, thick and hollow
+ post:{hit:[['steel',1.3,.5],['sheet',1,.6]],fall:[['steel',1.5,.35],['sheet',1.15,.6]]},
+ drum:{hit:[['tin',.72,.9],['low',1.15,.5]],fall:[['tin',.85,.7],['sheet',.9,.3]]},
+ bench:{hit:[['wood',.85,1],['crack',.9,.35]],fall:[['wood',1,.9],['knock',.7,.4]]},
+ timber:{hit:[['crack',.55,1],['wood',.6,.9]],fall:[['wood',.55,1],['low',.7,.7],['crack',.7,.3]]},
+ table:{hit:[['knock',.7,.8],['wood',1.1,.6]],fall:[['knock',.8,.8],['wood',1.2,.4]]},
+ chair:{hit:[['knock',1,.8]],fall:[['knock',1.15,.7]]},
+ shade:{hit:[['cloth',.9,.9],['knock',1.35,.5]],fall:[['cloth',1,.6],['knock',1.5,.35]]}}
+const takes9={},VOICES=18
+let out9=null,playing9=0,rung={}
+function listen(){ // once there is a sound card to play on, which is after the first key press
+ out9=motorCtx.createDynamicsCompressor();out9.threshold.value=-12;out9.ratio.value=6;out9.attack.value=.002;out9.release.value=.16;out9.connect(motorCtx.destination)
+ for(let k in CITY.knocks)for(let text of CITY.knocks[k])motorCtx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(b=>{
+  let d=b.getChannelData(0),from=d.findIndex(v=>Math.abs(v)>.02);(takes9[k]??=[]).push([b,Math.max(0,from/b.sampleRate-.002)]) // MP3 begins with a little silence
+ }).catch(()=>console.warn('Could not load the sound of '+k))}
+function sound(made,part,loud,at){
+ let set=motor9.value/65,now=performance.now();if(!out9||muted||paused||!set||motorCtx.state!=='running'||now-(rung[made]||0)<45)return
+ rung[made]=now;let ear=walk?person:pos,far=1/(1+.06*hypot(ear.x-at.x,ear.z-at.z)),same=between(.93,1.07)
+ for(let [k,speed,much] of MADE[made][part]){
+  let list=takes9[k];if(!list||playing9>=VOICES)continue
+  let [b,from]=list[Math.floor(Math.random()*list.length)],s=motorCtx.createBufferSource(),g=motorCtx.createGain()
+  s.buffer=b;s.playbackRate.value=speed*same;g.gain.value=.75*much*loud*far*set;if(k==='steel')g.gain.setTargetAtTime(0,motorCtx.currentTime+.3,.5);s.connect(g).connect(out9);playing9++;s.onended=()=>{playing9--;g.disconnect()};s.start(0,from)}}
 
 add(knockables.splice(0))
 CITY.knock={KINDS,add,remove,at,fell,frame,down,near(x,z,r){let l=[];around(x,z,r,p=>l.push(p));return l}}
