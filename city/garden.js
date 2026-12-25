@@ -288,5 +288,4 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.trees=(data.trees||[]).filter(t=>{let [x,z]=t;if(inTheWay(x,z))return false;if(!within(x,z))return true;let wood=kindAt(x,z)===8;if(!wood||[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]].some(([u,v])=>kindAt(x+u,z+v)!==8)||PIECES.some(p=>hypot(p[0]-x,p[1]-z)<Math.min(p[2],3)))return false;if(!clear(x,z,8.2))return false;kept.push(t);return true})
  for(let t of rows)if(mine(t[0],t[1]))data.trees.push([...t])
  for(let [x,z,r,fn] of PIECES)if(mine(x,z))(data.local??=[]).push([x,z,r,fn])})
-atlasPins.push([...G.at(-120,-50),"Company's Garden"])
 })()
