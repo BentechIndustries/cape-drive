@@ -6648,7 +6648,7 @@ function drawHands(dt){
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<o.T?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
+  let bent=(o.curl[0]+o.curl[1])*.5,c=CITY.breakin?.thumb(o.i,bent)??bent,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}
 function footCamera(x,z){
@@ -6835,7 +6835,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:CITY.breakin?.hint?CITY.breakin.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}

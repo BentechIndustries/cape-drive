@@ -30,6 +30,8 @@ const {chromium}=require('playwright'),path=require('path')
    const roof=onfoot.floor(pos.x,pos.z,50);person.x=pos.x;person.z=pos.z;go(1);hero.y=hero.top=hero.took=roof+.5;hero.grounded=false;go(30)
    out.push([kind,{'broken into':wait/30,speed,far,brakes:n/30,roof:hero.y-ride.y},sat&&left&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
    garage.golfAgain();go(3);if(ours.kind!=='golf'||garage.left.length!==1)out.push(['back to the Golf from it',{left:garage.left.length},false]);again()}
+  // a car whose people got out by themselves has its key in it still, so it takes less time, but some
+  {const o=parked('sedan');o.run[3]=.5/16;o.parked=true;CITY.riders.storm(o,true);go(75);const how=garage.guard(o);e(1);let n=1;while(walk&&n<300){go(1);n++}out.push(['a car with the key in it',{'has the':how,seconds:n/30},how==='key'&&n>60&&n<150&&!walk&&ours.kind==='sedan']);again()}
   parked('sedan');e(1);go(45);const at=CITY.breakin.state()?.phase;keys.w=true;go(1);keys.w=false;go(2);out.push(['walking away from the lock',{phase:at,on:CITY.breakin.on},at==='lock'&&!CITY.breakin.on&&walk&&!hero.held]);standing.pop();again()
   parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
   walk=false;go(2);again() // back in the Golf, which ends the ride

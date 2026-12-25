@@ -186,7 +186,9 @@ Every car in the game can be driven: parked or in traffic, minibus taxis, bakkie
 
 * **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
 * **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map, and **Drive** at the top puts you back in it. The last eight other cars are kept (`KEPT`). Reset brings you back to the Golf and clears them away. After a page refresh you are still in the car you had.
-* **Breaking in takes four to six seconds,** and longer from the far side of the car. `city/breakin.js` walks the player to the nearer front door, works a flat strip of steel down beside the glass until the lock gives, opens the door and climbs in. `LOCK` in it sets how long the lock holds. E, any step away or a blow lets go, and the next try starts again. The Golf, cars you have already driven, and cars whose driver was pulled out are open. So is the bakkie of the guards when nobody is in it.
+* **Taking a car that isn't yours takes about five seconds,** and longer from the far side of it. `city/breakin.js` walks the player to the nearer front door, works a flat strip of steel down beside the glass until the lock gives, opens the door, climbs in and turns a screwdriver in the ignition until the engine catches. `LOCK` and `START` in it set how long that takes. E, any step away from the door or a blow lets go, and the next try starts again.
+* **With the key still in it, it takes about three.** That goes for the bakkie of the guards, and for any car whose people got out by themselves: open the door, climb in, turn the key. The guards come for you as soon as you open theirs. Your own car, cars you have already driven, and cars whose driver you pulled out go at once. `guard()` in `city/garage.js` says which car is which.
+* **A new kind of car needs nothing more for this** than its rows in `FLEET` and `DRIVES`. The doors come from `CITY.doors.plan`, and the ignition sits next to the steering wheel, whose place `spec()` in `city/garage.js` works out.
 * **People notice.** Breaking into a parked car can set off its alarm, and those who see it shout and can bring the armed response. If you take the bakkie of the guards, they stay behind and a second one comes after you.
 
 ### Minibus taxis: ride along or hijack
@@ -201,7 +203,7 @@ On a touch screen the button **Ride** does the same with a tap and a hold. `HOLD
 
 Within a few metres the simple figures in cars are replaced by the same full bodies that walk the streets, sitting in the same clothes. When they get out, it is the same person. `city/seated.js` does this, and `LIMITS` there sets how far and how many for each graphics quality, so that phones draw only a few. The nearest car always has them.
 
-`node tools/check_drive.js` gets into every kind of car, drives and brakes it, stands on its roof, and tests both ways into a taxi. It takes about a minute.
+`node tools/check_drive.js` breaks into every kind of car, drives and brakes it and stands on its roof. It also takes a car with the key in it, walks away from a lock halfway, and tests both ways into a taxi. It takes about a minute.
 
 ## Crashes
 

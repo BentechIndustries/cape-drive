@@ -232,7 +232,7 @@ function show(){
  if(told>0&&!press9&&!CITY.breakin.on&&(first||!best))return
  told=0
  let {doing,share}=CITY.breakin,q=press9?.how==='taxi'?press9:best,text=doing||(!q?'':q.how==='drive'?nameOf(q.o):q.how),E=showTouch.checked?'':' E',one=E?'E　':'',verb=q?.how==='drive'?VERB[guard(q.o)]:'' // a finger has no E
- if(verb+text+E!==shown){shown=verb+text+E;box.hidden=!text;if(text)box.innerHTML=doing?`<span><i></i><b>${doing}${E?'　 ·　E　Stop':''}</b></span>`:text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb+text}</b></span>`}
+ if(verb+text+E!==shown){shown=verb+text+E;box.hidden=!text;if(text)box.innerHTML=doing?`<span><i></i><b>${E?CITY.breakin.hint:doing}</b></span>`:text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb+text}</b></span>`}
  if(doing)box.querySelector('i').style.transform=`scaleX(${share})`
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
@@ -247,7 +247,6 @@ return {say,guard,press,release,step,away,pose,reset,note,resume,golfAgain,take,
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
-  if(CITY.breakin.on)return CITY.breakin.doing+'　 ·　E　Stop'
   if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　'+VERB[guard(best.o)]+nameOf(best.o)
   return ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):'Golf　'+far(golf)},
  // the word on the button of the touch screen, and what it does, see city/touch.js
