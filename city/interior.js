@@ -63,7 +63,7 @@ const globe=(x,y,z,r)=>{for(let j=0;j<5;j++){let a=PI*j/5,b=PI*(j+1)/5;for(let i
 
 // ---------------------------------------------------------------- pictures, drawn here
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
-function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 const slats=()=>art(64,64,(g,w)=>{g.fillStyle='#9a9fa3';g.fillRect(0,0,w,w);for(let i=0;i<4;i++){g.fillStyle='#6d7276';g.fillRect(0,i*16,w,3);g.fillStyle='#b7bcbf';g.fillRect(0,i*16+3,w,3)}})
 const sky=()=>art(512,512,(g,w)=>{let q=g.createLinearGradient(0,0,0,w);q.addColorStop(0,'#bcd9f0');q.addColorStop(1,'#e9f4fb');g.fillStyle=q;g.fillRect(0,0,w,w);for(let i=0;i<60;i++){let x=rnd()*w,y=rnd()*w,r=20+rnd()*60,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(255,255,255,.35)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;for(let u of [-w,0,w])for(let v of [-w,0,w]){g.setTransform(1,0,0,1,u,v);g.fillRect(x-r,y-r,2*r,2*r)}g.setTransform(1,0,0,1,0,0)}})
 // shop names: 4 across and 42 down on one sheet
@@ -196,11 +196,12 @@ function build(){
  for(let e of place.escalators)escalator(e)
  for(let [x,z,y] of PLANTS)plant(x,z,y)
  for(let q of TABLES)table(...q)
- let basic=(map,o={})=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:map||null,...o})
+ // each picture goes to the graphics card right away, so that no two of them are held in the page at the same time
+ let basic=(map=null,o={})=>{if(map)renderer.initTexture(map);return new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map,...o})}
  mats={paint:basic(),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  for(let k in place.mats)mats[k]=basic(place.mats[k][0]())
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
- for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.userData.part=name;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
+ for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),put=(q,list,n)=>g.setAttribute(q,CITY.sentOnce(new T.Float32BufferAttribute(list,n)));put('position',b.p,3);put('color',b.c,3);if(mats[k].map)put('uv',b.u,2);g.setIndex(CITY.sentOnce(new T.BufferAttribute(new (b.p.length>196605?Uint32Array:Uint16Array)(b.i),1)));let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.userData.part=name;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
  let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
  g.setAttribute('color',new T.Float32BufferAttribute(shade,3))

@@ -67,7 +67,7 @@ function lettering(text,x,y,z,w,h,nx,nz,c,upright){
  let cv=document.createElement('canvas'),n=text.length;[cv.width,cv.height]=upright?[64,n*52]:[n*44,64]
  let g=cv.getContext('2d');g.fillStyle=ink(c);g.font='bold 52px Arial';g.textAlign='center';g.textBaseline='middle'
  if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,cv.width/2,34,cv.width-8)
- let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ let map=CITY.drawnOnce(new T.CanvasTexture(cv));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o)}
 
 Object.assign(CITY.claremont??={},{spot,along,kit,lettering})

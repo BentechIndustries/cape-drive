@@ -45,22 +45,24 @@ const block_=(e,s,r)=>{let [x,z]=at(e,s);furniture.push([x,z,x,z,r,false])}
 const blockLine=(a,b,r)=>furniture.push([...at(...a),...at(...b),r,false])
 function flat(kind,ring,holes,y,colour,up=1,type=10){
  let v=q=>q.map(p=>new T.Vector2(p[0],p[1])),all=[ring,...holes].flat();for(let t of T.ShapeUtils.triangulateShape(v(ring),holes.map(v)))face(kind,t.map(i=>P(...all[i],y)),[0,0,up],colour,type)}
+// Hangs something up that nobody can bump into: a board, letters, cloth
+const hang=o=>{o.userData.still=true;o.geometry.userData.air=true;plaques.add(o)}
+// a picture w by h metres, drawn no finer than anybody gets to see it. clear: the wall shows between the letters
+function picture(p,out,w,h,clear,draw){
+ if(store('trim',0,0)===store('rail',0,0))return // only the shapes that are seen from afar are wanted
+ let c=document.createElement('canvas');c.width=Math.min(1024,Math.round(w*(CITY.small?100:180)));c.height=Math.round(c.width*h/w);draw(c.getContext('2d'),c.width,c.height)
+ let map=CITY.drawnOnce(new T.CanvasTexture(c)),d=way(...out);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,transparent:clear,alphaTest:clear?.3:0,roughness:.6}));o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);hang(o)}
 // plain letters on a board, or with no board
-function sign(words,p,out,w,h,ink='#ffffff',board=null,font='600 88px Arial'){
- let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(board){g.fillStyle=board;g.fillRect(0,0,c.width,c.height)}
- words=[words].flat();let size=c.height/words.length*.72;g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=font.replace(/\d+px/,Math.round(size)+'px');words.forEach((t,i)=>g.fillText(t,512,c.height*(i+.54)/words.length,960))
- let tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tx,transparent:!board,alphaTest:board?0:.3,roughness:.6})),d=way(...out);o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);plaques.add(o)}
-
+const sign=(words,p,out,w,h,ink='#ffffff',board=null,font='600 88px Arial')=>picture(p,out,w,h,!board,(g,W,H)=>{
+ if(board){g.fillStyle=board;g.fillRect(0,0,W,H)}
+ words=[words].flat();g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=font.replace(/\d+px/,Math.round(H/words.length*.72)+'px');words.forEach((t,i)=>g.fillText(t,W/2,H*(i+.54)/words.length,W*.94))})
 // the name of the mall as it stands on its boards: the first letters break through a square frame. More words can follow
-function brand(p,out,w,h,{ink='#f2f2ee',board='#2c3239',lines=['CAVENDISH','SQUARE'],more=null}={}){
- let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d'),H=c.height,one=lines.length===1;g.fillStyle=board;g.fillRect(0,0,1024,H)
- let q=H*.74,x=one?H*.2:H*.16,size=one?H*.34:H*.25,from=x+q*(one?.3:.16);g.strokeStyle=ink;g.lineWidth=H*.055;g.strokeRect(x,H*.13,q,q)
- g.font=`600 ${size}px Arial`;g.textBaseline='middle';let room=(more?1024*.42:1000)-from,wide=Math.min(room,Math.max(...lines.map(t=>g.measureText(t).width)))
+const brand=(p,out,w,h,{ink='#f2f2ee',board='#2c3239',lines=['CAVENDISH','SQUARE'],more=null}={})=>picture(p,out,w,h,false,(g,W,H)=>{
+ let one=lines.length===1,q=H*.74,x=one?H*.2:H*.16,size=one?H*.34:H*.25,from=x+q*(one?.3:.16);g.fillStyle=board;g.fillRect(0,0,W,H);g.strokeStyle=ink;g.lineWidth=H*.055;g.strokeRect(x,H*.13,q,q)
+ g.font=`600 ${size}px Arial`;g.textBaseline='middle';let room=W*(more?.42:.98)-from,wide=Math.min(room,Math.max(...lines.map(t=>g.measureText(t).width)))
  g.fillStyle=board;g.fillRect(from-size*.12,H*.5-size*lines.length*.6,wide+size*.24,size*lines.length*1.2);g.fillStyle=ink;lines.forEach((t,i)=>g.fillText(t,from,H*.5+(i-(lines.length-1)/2)*size*1.12,room))
- if(more){let big=H/more.length*.62;g.font=`700 ${big}px Arial`;g.textAlign='center';more.forEach((t,i)=>g.fillText(t,1024*.72,H*(i+.54)/more.length,1024*.5))}
- let tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tx,roughness:.6})),d=way(...out);o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);plaques.add(o)}
+ if(more){let big=H/more.length*.62;g.font=`700 ${big}px Arial`;g.textAlign='center';more.forEach((t,i)=>g.fillText(t,W*.72,H*(i+.54)/more.length,W*.5))}})
 // a block of any outline
 function prism(kind,ring,y0,y1,colour,top=colour){
  let area=ring.reduce((n,p,i)=>{let q=ring[(i+1)%ring.length];return n+p[0]*q[1]-q[0]*p[1]},0),k=Math.sign(area);ring.forEach((p,i)=>{let q=ring[(i+1)%ring.length];face(kind,[P(...p,y0),P(...q,y0),P(...q,y1),P(...p,y1)],[k*(q[1]-p[1]),-k*(q[0]-p[0])],colour)})
@@ -410,11 +412,13 @@ const BOLLARDS=[[37.7,31.3],[39.4,30.2],[41.4,29],[41.5,26.9],[42.3,25],[44.1,23
 // The open end towards Warwick Street: tar for deliveries, and a pavement of bricks along the shops. Each row: s, the kerb in the
 // west, the one in the east and the walls behind it
 const PLAZA=[[24.2,0,51.9,52.2],[25.6,0,50.4,52.2],[27.6,0,47.7,55],[29.2,0,45.9,53.4],[31.9,0,45.2,50.9],[34.4,0,45.2,51.4],[37.5,0,45.6,52],[42,0,47,52.8],[47,0,48.3,53.7],[52,0,49.1,54.6],[56,0,49.7,55.3],[59.7,0,50.4,56],[61.5,39,50.9,56.3],[63,41,51.3,56.6],[66,44,52.2,57.1],[69,45.3,53.3,60],[71.6,45.9,54.8,64],[74,46.3,57,64]]
+const TAR=0x605f5d,MOUTH=[[57,74],[57.15,75],[57.7,76],[58.6,76.7],[59.6,77]] // the kerb in the east goes on in a bend to that of Warwick Street
 function plaza(){
  let lay=(s,t,a,b,c,d,colour,type=8,h=.03)=>{let q=[[a,s],[b,s],[d,t],[c,t]];if(b-a<.01)q=[q[2],q[3],q[0]];else if(d-c<.01)q.pop();if(d-c>.01||b-a>.01)face('trim',q.map(([e,z])=>P(e,z,ground(e,z)+h)),[0,0,1],colour,type)}
  PLAZA.slice(1).forEach(([t,w1,k1,b1],i)=>{let [s,w0,k0,b0]=PLAZA[i],a=w0||westAt(s)+.05,c=w1||westAt(t)+.05
-  for(let j=0;j<3;j++)lay(s,t,a+(k0-a)*j/3,a+(k0-a)*(j+1)/3,c+(k1-c)*j/3,c+(k1-c)*(j+1)/3,0x605f5d)
+  for(let j=0;j<3;j++)lay(s,t,a+(k0-a)*j/3,a+(k0-a)*(j+1)/3,c+(k1-c)*j/3,c+(k1-c)*(j+1)/3,TAR)
   lay(s,t,k0,k0+.18,k1,k1+.18,0xb9b5aa,8,.05);let m0=Math.max(k0+.18,b0-2.7),m1=Math.max(k1+.18,b1-2.7);lay(s,t,k0+.18,m0,k1+.18,m1,0x88857d,20);lay(s,t,m0,b0,m1,b1,BRICK,20)})
+ MOUTH.slice(1).forEach((b,i)=>{let a=MOUTH[i],k=([e,z])=>[e+.14,z-.12];face('trim',[a,b,k(b),k(a)].map(q=>P(...q,ground(...q)+.05)),[0,0,1],0xb9b5aa)})
  // the line where drivers stop, the two arms across, and the box beside them
  lay(73,73.4,51,56,50.9,55.9,0xe3e1d8,8,.05)
  {let A=[47.1,75.7],B=[56.3,73.2],m=[51.7,74.45],y=Math.max(ground(...A),ground(...B));for(let q of [A,B]){beam('trim',P(...q,ground(...q)-.3),P(...q,y+1.2),.3,0xe0b72e);block_(...q,.2)}
@@ -427,16 +431,20 @@ function lamp2(e,s){let y=ground(e,s);post(e,s,y-.3,y+1,.12,0x7d868a);post(e,s,y
 function planter(e,s,w=2.4){let g=ground(e,s);box('trim',e-.55,e+.55,s-w/2,s+w/2,g-.4,g+.55,0x7a5b41);for(let i=0;i<w*3;i++)leaves(e-.35+.7*hash(i,e),s-w/2+.2+i*.3,g+.5,.35+.4*hash(s,i),i);block_(e,s,.8)}
 // a tuft of long leaves
 function leaves(e,s,y,h,k){for(let j=0;j<5;j++){let a=j*1.257+k,u=cos(a),v=sin(a),q=(r,w,t)=>P(e+u*r-v*w,s+v*r+u*w,y+t);both('trim',[q(.02,-.05,0),q(.02,.05,0),q(h*.5,.07,h),q(h*.5,-.07,h)],[-u,-v,.6],[0x4d6b36,0x6a8d49,0x3f5a30][(j+k)%3])}}
-function umbrella(e,s,c){let g=ground(e,s),n=8;beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);for(let i=0;i<n;i++){let q=k=>P(e+1.5*cos(k*PI/4),s+1.5*sin(k*PI/4),g+2.15);both('trim',[q(i),q(i+1),P(e,s,g+2.75)],[0,0,1],c)}box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
+// the cloth over the tables, all of it in one piece. It is not solid: whoever jumps onto a table has their head in it
+function cloths(list){
+ let v=[],k=[];for(let [e,s,c] of list){let g=ground(e,s),q=i=>P(e+1.5*cos(i*PI/4),s+1.5*sin(i*PI/4),g+2.15),{r,g:n,b}=C3(c);for(let i=0;i<8;i++){v.push(...q(i+1),...q(i),...P(e,s,g+2.75));for(let j=0;j<3;j++)k.push(r,n,b)}}
+ let g=new T.BufferGeometry(),o=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9}));g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));g.computeVertexNormals();o.castShadow=o.receiveShadow=true;hang(o)}
+function table(e,s){let g=ground(e,s);beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
 // red brick round the corners and along Cavendish Street, from the walls to the kerb, and the pavers of Dreyer Street out to the
-// strip of brick along Vineyard Road
+// strip of brick along Vineyard Road. At the other end its tar runs out to Warwick Street
 function paving(){
- for(let [ring,n,colour=BRICK,gap=.35] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
+ for(let [ring,n,colour=BRICK,gap=.35,type=20] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[46.3,74],...MOUTH,[60,82],[46.3,88],[46,86],[46.5,80]],1.1,TAR,-.1,8],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
   let lo=k=>Math.floor(Math.min(...ring.map(p=>p[k]))),hi=k=>Math.max(...ring.map(p=>p[k])),clear=(e,s)=>roadAt(...at(e,s))[0]>gap
   let ok=q=>(CITY.in(...q,[ring])||CITY.in(...q,[BODY]))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
    let c=[[e,s],[e+n,s],[e+n,s+n],[e,s+n]],cut=[];if(c.every(q=>CITY.in(...q,[BODY])))return
    c.forEach((a,i)=>{let b=c[(i+1)%4],A=ok(a),B=ok(b);if(A)cut.push(a);if(A!==B){let [p,q]=A?[a,b]:[b,a];for(let k=0;k<7;k++){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(ok(m))p=m;else q=m}cut.push(p)}})
-   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,20)}
+   for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,type)}
   for(let e=lo(0);e<hi(0);e+=n)for(let s=lo(1);s<hi(1);s+=n)lay(e,s)}}
 // the old fig trees along Cavendish Street: thick pale trunks that part low down, with no limb low over the road. Their crowns are among the trees of the map
 const FIGS=[[-98,-91],[-96,-72.5],[-93.1,-52],[-91.6,-42],[-90.3,-33],[-85.6,-4],[-82.6,12.5],[-66.5,71]]
@@ -460,7 +468,7 @@ function street(){
  // stalls back to back down the middle
  for(let [i,s] of [-49.6,-44.8,-40,-35.2,-12.6,.8].entries())for(let k of [-1,1])stall(46.9+k*.03,s,4.2,k,[0x9c4a34,0x2d6f7a,0xb98a3a][(i+(k>0))%3])
  for(let [e,s] of [[49,-84.6],[49,-81.4],[49,-78.2],[46,-71],[45.8,-31.2]])planter(e,s)
- for(let [e,s,c] of [[51.2,-83.4,0x2f86b5],[51.2,-79.8,0x2f86b5],[42.2,-70.6,0x2f86b5],[42.4,-57.5,0xd8d3c4],[42.4,-48,0xd8d3c4],[42.2,-38,0x2f86b5],[42.2,-19.5,0xd8d3c4]])umbrella(e,s,c)
+ {let list=[[51.2,-83.4,0x2f86b5],[51.2,-79.8,0x2f86b5],[42.2,-70.6,0x2f86b5],[42.4,-57.5,0xd8d3c4],[42.4,-48,0xd8d3c4],[42.2,-38,0x2f86b5],[42.2,-19.5,0xd8d3c4]];for(let [e,s] of list)table(e,s);cloths(list)}
  for(let i=0;i<5;i++){let e=41.4+i*2.6;post(e,-88.6,ground(e,-88.6)-.3,ground(e,-88.6)+.95,.13,0xc9c5ba);block_(e,-88.6,.15)}
  lamp2(50.1,-94.7);lamp2(42.5,-95.1)
  // the bridge for cars to the parking across the street
