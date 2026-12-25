@@ -92,7 +92,7 @@ const tip=document.createElement('button');tip.id='tip9';document.body.append(ti
 let tipped=''
 
 // ---------------------------------------------------------------- the buttons on foot
-let use,hit,leap // use says Get in beside the car, hit says Kick for a climber, leap says Pipe beside one
+let use,hit,leap // use says Get in beside the car, hit says Kick for a climber, leap says To pipe beside one and Climb at a ladder
 for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Catch a punch and throw, or pull someone down'],['q','dodge','Dodge','Dodge'],
  ['c','crouch','Crouch','Crouch, slide while running, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
  let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.does=k;moves.append(b);if(k==='e')use=b;if(k==='f')hit=b;if(k===' ')leap=b
@@ -133,7 +133,7 @@ return {
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')
    let kick=CITY.climbers.holding();buttonFace(hit,kick?'stamp':'fist',kick?'Kick down':'Punch or kick',kick?'Kick':'Punch')
-   let pipe=!!CITY.climbing.near();buttonFace(leap,pipe?'hand2':'up',pipe?'Reach across to the pipe':'Jump, climb or pull up',pipe?'To pipe':'Jump');leap.classList.toggle('hot',pipe)}
+   let pipe=!!CITY.climbing.near(),ladder=!pipe&&CITY.ladders.ahead()==='Up';buttonFace(leap,pipe||ladder?'hand2':'up',pipe?'Reach across to the pipe':ladder?'Climb the ladder':'Jump, climb or pull up',pipe?'To pipe':ladder?'Climb':'Jump');leap.classList.toggle('hot',pipe||ladder)}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying

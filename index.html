@@ -2484,11 +2484,12 @@ function parkBench(x,z,r,c=0x9a6f45){ // r is the way it faces
  let s=spotAt(x,z,r);for(let b of [-.17,0,.17])s.box(c,0,.45,b,1.7,.05,.14);for(let y of [.66,.84])s.box(c,0,y,-.3-(y-.66)*.2,1.7,.13,.05)
  for(let a of [-.68,.68]){s.box(0x55402c,a,.22,0,.1,.44,.42);s.box(0x55402c,a,.64,-.27,.1,.5,.06)}
  s.wall(-.8,-.05,.8,-.05,.26)}
-function deck(s,a,b,w,d,y,top,c=TIMBER,rails=''){
+function deck(s,a,b,w,d,y,top,c=TIMBER,rails='',gate=[]){ // gate: [side, metres] of the opening in the rail for a ladder
  for(let i of [-1,1])for(let j of [-1,1])s.post(c,a+i*w/2,b+j*d/2,top)
  for(let i=0,n=Math.round(w/.2);i<n;i++)s.box(new T.Color(c).multiplyScalar(1.15),a+(i+.5)*w/n-w/2,y,b,w/n-.02,.06,d)
- for(let k of [...rails].map(Number)){let [i,j]=[[0,-1],[1,0],[0,1],[-1,0]][k]
-  for(let h of [y+.38,y+.78])j?s.bar(c,a-w/2,b+j*d/2,h,a+w/2,b+j*d/2,h,.075):s.bar(c,a+i*w/2,b-d/2,h,a+i*w/2,b+d/2,h,.075)}}
+ for(let k of [...rails].map(Number)){let [i,j]=[[0,-1],[1,0],[0,1],[-1,0]][k],l=(j?w:d)/2,g=k===gate[0]?gate[1]/2:0,at=t=>[a+i*w/2+(j?t:0),b+j*d/2+(i?t:0)]
+  for(let [t,u] of g?[[-l,-g],[g,l]]:[[-l,l]])for(let h of [y+.38,y+.78])s.bar(c,...at(t),h,...at(u),h,.075)
+  if(g)for(let t of [-g,g])s.bar(c,...at(t),y,...at(t),y+.88,.09)}}
 function chute(s,a,b,y,A,B,c,w=.5){ // slide: a trough with raised lips and a flat run-out
  let l=hypot(A-a,B-b),ua=(A-a)/l,ub=(B-b)/l,ka=A-ua*.45,kb=B-ub*.45
  s.plank(c,a,b,y,ka,kb,.34,w);s.plank(c,ka,kb,.34,A,B,.27,w)
@@ -2525,7 +2526,7 @@ if(nearSpot(199,-192)){
  s.box(0x7b6248,-2.05,1.05,0,.09,1.5,1.35);for(let i=0;i<9;i++)rock(0xb3a288,...(([x,z])=>[x,.55+(i%3)*.45,z])(s.at(-2.12,-.45+Math.floor(i/3)*.45+(i%2)*.08)),.14,.11,.14)
  s.bar(TIMBER,-2.1,.75,1.2,-2.9,1.35,.05,.13);s.wall(-2.05,-.7,-2.05,.7,.1)
  s.plank(TIMBER,1.6,.8,1.15,1.95,4.4,1.05,.34,.12);s.bar(TIMBER,1.35,.8,2,1.6,4.4,1.95,.08);s.bar(TIMBER,2,.8,2,2.25,4.4,1.95,.08)
- deck(s,1.7,5.1,1.3,1.4,1.1,2.3,TIMBER,'12');ladder(s,2.4,5.1,1.1,3.2,5.1,.05,TIMBER,.6)
+ deck(s,1.7,5.1,1.3,1.4,1.1,2.3,TIMBER,'12',[1,.84]);ladder(s,2.4,5.1,1.1,3.2,5.1,.05,TIMBER,.6)
  chute(s,1,5.6,1.12,-1.2,6.6,0xdedad2)
  deck(s,.1,3.4,1.1,1.1,1.1,2.3,TIMBER,'0');s.plank(TIMBER,.65,3.9,1.1,1.1,4.6,1.1,.6,.07)
  for(let a of [-2.4,-.4])s.post(TIMBER,a,9.6,.85);s.bar(TIMBER,-2.4,9.6,.62,-.4,9.6,.62,.13)
@@ -2607,7 +2608,7 @@ if(nearSpot(-168,311)){
  pad([[-170.2,313.2],[-166.9,311.8],[-165.2,318.3],[-169.1,320]],0xbfa680,.026)
  pad([[-166,310.7],[-159.1,309.6],[-158.4,317.4],[-164.6,318.4]],0x2f3336,.034)
  let s=spotAt(-162.1,313.7,.12)
- for(let [a,b,h] of [[-1.7,-1.6,3.1],[1.6,-1.4,3.1],[0,1.5,3.7]]){let up=a?0:.42;deck(s,a,b,1.2,1.2,1.3,2.5+up,TARRED,'0123'.replace(a<0?'1':a?'3':/[13]/g,''));for(let e of [-1,1])s.plank(0x7a5b3c,a+e*.75,b,2.45+up,a,b,h,1.5,.05)} // the one with the ladder has room to stand
+ for(let [a,b,h] of [[-1.7,-1.6,3.1],[1.6,-1.4,3.1],[0,1.5,3.9]]){let up=a?0:.72;deck(s,a,b,1.2,1.2,1.3,2.5+up,TARRED,'0123'.replace(a<0?'1':a?'3':/[13]/g,''));for(let e of [-1,1])s.plank(0x7a5b3c,a+e*.75,b,2.45+up,a,b,h,1.5,.05)} // the one with the ladder has room to stand
  s.plank(TARRED,-1.1,-1.5,1.3,1,-1.4,1.3,.7,.07);s.plank(TARRED,1.4,-.8,1.3,.4,.9,1.3,.7,.07);chute(s,-2.3,-1.6,1.3,-4.4,-1.9,0x2f8f63);ladder(s,.6,1.5,1.3,1.5,1.7,.05,TARRED,.6)
  swingSet(s,1.9,3,1.6,2.3,1,TIMBER,TIMBER,2,.12)
  let hut=(x,z,r,w,d)=>{let k=spotAt(x,z,r);for(let a of [-w/2+.2,w/2-.2])for(let b of [-d/2+.2,d/2-.2])k.post(TARRED,a,b,2.3,.15);for(let e of [-1,1])k.plank(0x5a4a3a,0,e*(d/2+.25),2.2,0,0,3,w+.5,.08)}
@@ -2629,8 +2630,8 @@ if(nearSpot(1280,-1590)){
  for(let [a,b,A,B] of [[-1.2,-1.2,1.2,-1.2],[1.2,-1.2,1.2,1.2],[1.2,1.2,-1.2,1.2],[-1.2,1.2,-1.2,-1.2]]){for(let y of [4.4,4.9])s.bar(TARRED,a,b,y,A,B,y,.08);for(let i=1;i<7;i++){let k=i/7;s.bar(TARRED,a+(A-a)*k,b+(B-b)*k,4,a+(A-a)*k,b+(B-b)*k,4.9,.05)}}
  for(let i=0;i<8;i++){let a=i*PI/4,p=[1.75*cos(a),1.75*sin(a)],q=[1.75*cos(a+PI/4),1.75*sin(a+PI/4)];s.bar(TARRED,...p,5.55,...q,5.55,.08);s.plank(0x5b4636,(p[0]+q[0])/2,(p[1]+q[1])/2,5.5,0,0,6.3,.95,.05)}
  s.bar(TARRED,0,0,6.2,0,0,8.6,.08);ladder(s,.7,.9,D,.7,.2,4,TARRED,.6)
- for(let [a,b,rails] of [[0,-8.2,'013'],[8.4,.2,'012'],[-8.6,.2,'023'],[0,9.8,'123']]){
-  deck(s,a,b,2.6,2.6,D,3,TARRED,rails);let l=hypot(a,b),ua=a/l,ub=b/l,far=l-1.3
+ for(let [a,b,rails,gate] of [[0,-8.2,'013'],[8.4,.2,'012',[2,1.24]],[-8.6,.2,'023',[2,1.24]],[0,9.8,'123']]){
+  deck(s,a,b,2.6,2.6,D,3,TARRED,rails,gate);let l=hypot(a,b),ua=a/l,ub=b/l,far=l-1.3
   s.plank(0x55402f,ua*1.2,ub*1.2,D,ua*far,ub*far,D,1.2,.08)
   for(let e of [-.62,.62])for(let y of [D+.45,D+.95])s.bar(TARRED,ua*1.2+e*ub,ub*1.2-e*ua,y,ua*far+e*ub,ub*far-e*ua,y,.08)
   for(let t=2.6;t<far;t+=1.9)for(let e of [-.62,.62])s.post(TARRED,ua*t+e*ub,ub*t-e*ua,D+1,.12)}
@@ -5047,7 +5048,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={ladderUp:'Space　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderDown:'W　Down the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　F　Punch',ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -6189,10 +6190,11 @@ function onFoot(dt,up,down,jump){
   if(h.reach>0){h.reach-=dt;busy=!h.tuck&&grabOverhead()}
   // Space in a fall takes hold of a pole on any side
   if(h.snatch>0){h.snatch-=dt;if(!busy&&!h.grounded&&(!h.cool&&!h.tuck||h.tuck?.loose)&&!h.run)busy=catchPole()}
+  let steps=!busy&&!h.cool&&!h.tuck&&!h.run&&(h.grounded?press&&stand:f>0&&(vy<3.2||jump)&&vy>-6&&h.air>.08)&&CITY.ladders.near(X,Z,Y,dx,dz,h.grounded?.95:.75)
+  if(steps)busy=grabPipe(steps)
   if(!busy&&f>0&&!h.cool&&!h.tuck&&(h.grounded?press&&stand:vy<3.2||jump)){
-   let steps=!h.run&&vy>-6&&(h.grounded||h.air>.08)&&CITY.ladders.near(X,Z,Y,dx,dz,h.grounded?.95:.75),ledge=steps?null:h.grounded?findLedge(dx,dz,.62+go*.09,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)
-   if(steps&&grabPipe(steps))busy=true
-   else if(ledge&&(h.grounded||h.air>.08)){takeLedge(ledge,dx,dz);busy=true}
+   let ledge=h.grounded?findLedge(dx,dz,.62+go*.09,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)
+   if(ledge&&(h.grounded||h.air>.08)){takeLedge(ledge,dx,dz);busy=true}
    else if(jump&&grabCar(dx,dz))busy=true
    else if((h.grounded||h.air>.1&&!h.run)&&vy>-10.5){
     let o=pipeAt(X,Z,Y,dx,dz,h.grounded?.95:.75),low=h.grounded,lip=null
@@ -6227,7 +6229,7 @@ function onFoot(dt,up,down,jump){
     if(floor<h.y-.06)for(let i=0;i<6;i++)floor=Math.max(floor,floorAt(person.x+.2*cos(i*PI/3),person.z+.2*sin(i*PI/3),h.y+.12))
     // under something low the ground can rise only as far as there is room
     if(h.tall<TALL&&floor>Y+.01&&!roomFor(person.x,person.z,floor+STEP,floor+LOW)&&roomFor(X,Z,Y+STEP,Y+LOW)){person.x=X;person.z=Z;vx=vz=0;floor=floorAt(X,Z,Y+.02)}
-    if(floor<h.y-.3&&!h.slide&&go>.2&&go<3&&CITY.ladders.down(vx/go,vz/go)){}
+    if((floor<h.y-.12||hypot(person.x-X,person.z-Z)<go*dt*.3)&&!h.slide&&go>.2&&go<3&&CITY.ladders.down(vx/go,vz/go)){} // where a ladder starts
     else if(floor<h.y-.3&&low&&!h.slide&&go>.2&&overTheEdge(vx/go,vz/go)){h.lowered=true}
     // nothing to hold on to: in a crouch the feet stop for a moment before a deep drop
     else if(floor<h.y-DEEP&&low&&!h.slide&&!holdBack(dt,2*NUDGE)){person.x=X;person.z=Z;vx=vz=0}
@@ -6704,7 +6706,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  // for city/climbing.js
- reach:{begin,onCar,pin:pinHand,edge:gripHands,pole:gripPole,take:holdPole,side:sideOf,hangAt:hangFrom,standAt:standOn,clear:clearTo,face:faceTo,deep:deepIn,aside:springAside,overhead:grabOverhead,leap:leapOff,offTop:offTheTop,letGo,arm:ARM,cut:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
+ reach:{begin,onCar,pin:pinHand,edge:gripHands,pole:gripPole,take:holdPole,side:sideOf,hangAt:hangFrom,standAt:standOn,clear:clearTo,face:faceTo,deep:deepIn,aside:springAside,leap:leapOff,along:leapAlong,offTop:offTheTop,letGo,arm:ARM,cut:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
@@ -6875,7 +6877,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}

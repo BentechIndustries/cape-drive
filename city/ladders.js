@@ -98,9 +98,9 @@ function step(dt,{f,s,press,dive,lx,lz}){
  h.top=h.y;h.turn=0
  if(h.saved){vy=Math.min(rate,vy+h.brake*dt);if(vy>=rate||vy>-1)h.saved=false}else vy+=(rate-vy)*(1-Math.exp(-dt*(slip&&vy<=0&&vy>rate?6:12)))
  h.slip=(slip||h.saved)&&vy<-2
- if(press&&h.clock-h.caught<.4)press=false
- if(press&&way&&R.aside(way,h.y+1.93))return
- if(press){if(lx*o.nx+lz*o.nz>.1||!R.overhead())R.leap(o,lx,lz);return}
+ if(press&&(h.clock-h.caught<.4||f>0&&lx*o.nx+lz*o.nz<.1))press=false // still the tap that caught it, or W + Space once more
+ if(press&&way)return void(R.aside(way,h.y+1.93)||R.along(o,way,lx,lz))
+ if(press)return R.leap(o,lx,lz)
  if(dive)return R.letGo()
  // --- the body: lifted by each step, and over the foot that stands
  let y=h.y+vy*(h.slip?1:1-.28*cos(2*PI*(h.y-q.y-LOW)/q.step))*dt,most=L.top?1e9:rung(q,q.n-1-L.reach)-LOW
@@ -156,6 +156,12 @@ function below(dx,dz){
   let u=t.x-x,v=t.z-z,far=-(u*t.dx+v*t.dz);if(far<-.6||far>.8||Math.abs(u*t.dz-v*t.dx)>.5||-(dx*t.dx+dz*t.dz)<.5)continue
   return{o,t}}
  return null}
+// Is there a ladder to go up or down just ahead? Asked a few times a second, for the hint and the phone's buttons
+let asked=-9,seen=''
+function ahead(){
+ let h=hero;if(!h.grounded||h.mode!=='foot'||h.tuck||h.slide||h.beam)return''
+ if(Math.abs(h.clock-asked)<.2)return seen
+ asked=h.clock;let dx=-sin(yaw),dz=-cos(yaw);return seen=near(person.x,person.z,h.y,dx,dz)?'Up':below(dx,dz)?'Down':''}
 // Down on to it: they turn round on the edge, a foot feels for a rung, the hands take the edge, and the other foot follows
 function down(dx,dz){
  let q=below(dx,dz);if(!q)return false
@@ -169,4 +175,4 @@ function down(dx,dz){
  for(let l of arms)l.pin=null
  return CITY.climbing.begin(m,feet,[[.3,hand(b)],[.46,()=>ring(L.feet[1-a])],[.5,hand(a)],[.9,()=>ring(L.feet[a])]],()=>{R.take(o);L.over=true;vy=0})}
 
-return {step,foot,hands,grasp,spot,near,below,down,get lean(){return slant(hero.pipe)?.1+.3*slant(hero.pipe):-.2},get at(){return L},get roll(){return L?.roll||0}}})()
+return {step,foot,hands,grasp,spot,near,below,ahead,down,get lean(){return slant(hero.pipe)?.1+.3*slant(hero.pipe):-.2},get at(){return L},get roll(){return L?.roll||0}}})()
