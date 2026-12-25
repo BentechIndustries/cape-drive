@@ -1,4 +1,5 @@
-// Finds buildings and garden walls that stand on the railway, so that trains run through them.
+// Finds buildings and garden walls that stand on the railway, so that trains run through them, tracks that lie across a
+// street, and footbridges and raised roads where somebody could touch the live wires from above.
 //
 //   node tools/check_rails.js                    every line on the map, about a minute
 //   node tools/check_rails.js --at x,z,radius    only what is near one spot, in game metres; this also looks at the
@@ -7,7 +8,10 @@
 // Needs Playwright with Chromium. It opens the game, loads the squares of the map with everything that city/*.js changes in
 // them, and goes along every line a metre at a time, as wide as a train where trains run and as wide as the sleepers along
 // other tracks. A siding that ends in a shed is as it should be, and so are roofs over the line. It ends with exit code 1
-// if something stands on a line. After a new area, run it, then tools/rail_buildings.py, which mends most of what it finds.
+// if it finds something. After a new area, run it, then tools/rail_buildings.py, which mends most of what it finds.
+//
+// A track across a street is usually a siding that was lifted long ago and is still on the map. Look at pictures of the place:
+// take it out in segments() of tools/city.py, or, where rails do lie in the tar, add the place to LEVEL in tools/rails.py.
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),{LAUNCH}=require('./check_solid.js')
 const args=process.argv.slice(2),at=args[0]==='--at'?args[1].split(',').map(Number):null
 // buildings that the line runs underneath, by where their middle is: Cape Town Station, the Grandstand of Newlands Stadium
@@ -38,6 +42,22 @@ async function look([at,UNDER]){
  for(const {a,b} of r.value.runs){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L*2);let hit=0,first
   for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n,c=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)c.push(...cells.get(key(x+i*10,z+j*10))||[]);const q=c.find(q=>Math.hypot(q[0]-x,q[1]-z)<.7);if(q){hit++;first??=[x,z,q]}}
   if(first)say(`garden wall of ${L.toFixed(0)} m`,first[0],first[1],hit,first[2][2],first[2][3])}
+ // tracks in the tar of a street, other than the real crossings and the bridges of the line
+ const streets=new Map(),level=CITY.rails.level||[],part=(a,b,x,z)=>{const u=b[0]-a[0],v=b[1]-a[1],t=((x-a[0])*u+(z-a[1])*v)/(u*u+v*v||1),k=Math.max(0,Math.min(1,t));return [Math.hypot(a[0]+k*u-x,a[1]+k*v-z),t]}
+ for(const r of [...R,...CITY.areas.flatMap(a=>a.R)])for(let i=1;i<r[2].length;i++){const [a,b]=[r[2][i-1],r[2][i]],m=r[1]/2;for(let x=Math.floor((Math.min(a[0],b[0])-m)/50);x<=(Math.max(a[0],b[0])+m)/50;x++)for(let z=Math.floor((Math.min(a[1],b[1])-m)/50);z<=(Math.max(a[1],b[1])+m)/50;z++){const c=x+','+z;if(!streets.has(c))streets.set(c,[]);streets.get(c).push([r,i])}}
+ const across=new Map();for(const q of [...cells.values()].flat()){const [x,z,kind,name]=q
+  if(level.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||(CITY.rails.over||[]).some(([a,b])=>part(a,b,x,z)[0]<16))continue
+  for(const [r,i] of streets.get(Math.floor(x/50)+','+Math.floor(z/50))||[]){const [d,t]=part(r[2][i-1],r[2][i],x,z);if(d>r[1]/2-.3||t<0&&i===1||t>1&&i===r[2].length-1)continue
+   const k=(r[0]||'street')+kind+Math.round(x/40)+','+Math.round(z/40);if(!across.has(k))across.set(k,{what:r[0]||'a street without a name',x:+x.toFixed(1),z:+z.toFixed(1),hit:0,kind,name,street:true});across.get(k).hit++;break}}
+ out.push(...across.values())
+ // the wires under footbridges and raised roads: nobody who stands on one may reach them
+ const shocks=[],touch=(x,z,y,what)=>{if(at&&Math.hypot(x-at[0],z-at[1])>at[2]+20||shocks.some(q=>q.what===what&&Math.hypot(q.x-x,q.z-z)<6)||!CITY.liveWire(x,z,y,y+1.72,.3))return
+  shocks.push({what,x:+x.toFixed(1),z:+z.toFixed(1),shock:true})}
+ for(const [w,p] of CITY.rails.foot)for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)continue
+  for(let t=0;t<=l;t+=.3)for(let k=-1;k<=1;k+=.25){const o=k*(w/2-.35);touch(a[0]+((b[0]-a[0])*t-(b[1]-a[1])*o)/l,a[1]+((b[1]-a[1])*t+(b[0]-a[0])*o)/l,a[2]+(b[2]-a[2])*t/l,'footbridge')}}
+ for(const [old,p] of CITY.rails.tracks)if(!old)for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1
+  for(let t=0;t<l;t+=.5){const x=a[0]+(b[0]-a[0])*t/l,z=a[1]+(b[1]-a[1])*t/l,d=deckAt(x,z,1e9);if(d&&!d.s.fill&&d.h>4)touch(x,z,d.y,d.s.name||'raised road')}}
+ out.push(...shocks)
  return {out,squares:seen.length,metres}}
 
 // fences and walls as they are drawn near a spot: none may cross a line that trains run on. Bridges are higher up
@@ -60,5 +80,5 @@ if(require.main===module)(async()=>{
   await two.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(index,'utf8').replace('\nfunction panel(','\nwatchFences();function panel(')}))
   await two.goto('file://'+index);await two.evaluate(prepare);out.push(...await two.evaluate(`(async()=>{const at=${JSON.stringify([at[0],at[1],at[2]||150])};await load([at[0],at[1],at[2],at[2],0]);return (${drawn})(at)})()`))}
  await browser.close()
- for(const f of out)console.log(`${f.what} at ${f.x}, ${f.z}: ${f.kind==='train'?'trains of the '+f.name+' run through it':'stands on '+f.name} (${f.hit} points)`)
- console.log(`${squares} squares, ${(metres/1000).toFixed(1)} km of line, ${out.length?out.length+' on the rails':'nothing on the rails'}`);process.exitCode=out.length?1:0})()
+ for(const f of out)console.log(f.shock?`${f.what} at ${f.x}, ${f.z}: the live wires are within reach`:`${f.what} at ${f.x}, ${f.z}: ${f.street?`${f.kind==='train'?'the '+f.name:f.name} lies across it`:f.kind==='train'?'trains of the '+f.name+' run through it':'stands on '+f.name} (${f.hit} points)`)
+ console.log(`${squares} squares, ${(metres/1000).toFixed(1)} km of line, ${out.length?out.length+' to look at':'nothing on the rails, no track across a street, no wire within reach'}`);process.exitCode=out.length?1:0})()

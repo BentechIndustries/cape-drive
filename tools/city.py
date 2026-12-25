@@ -192,9 +192,12 @@ def green_point_limit(html):
 # ------------------------------------------------------------------ source rows
 def segments():
     """Every street and railway on the map. The new eastbound side of Imam Haron Road is still being built: its lane over the
-    railway ends in the air beside the bridge of Stanhope Road. Until the map shows how they meet, it leaves that bridge at its east end."""
+    railway ends in the air beside the bridge of Stanhope Road. Until the map shows how they meet, it leaves that bridge at its east end.
+    The siding from the yard at Woodstock across Newmarket Street and Sir Lowry Road to Chapel Street was lifted long ago and tarred
+    over, so it ends in the yard."""
     rows = gp.fetch('transportation', 'segment')
     for x in rows:
+        if x['id'] == '15f59e26-101c-49bd-b0a2-f48aa2ba2f54' and len(x['g']['coordinates']) == 9: del x['g']['coordinates'][0]
         if x['id'] == 'f79b81c2-bb14-4938-8639-d98f39616fce':
             x['g']['coordinates'][:2] = [[18.385 + 7653.8 / 92400, -33.916 - 7458.2 / 110920]]; x['level_rules'] = x['road_flags'] = None
     return rows
