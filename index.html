@@ -717,7 +717,7 @@ function snug(p){ // smallest rectangle along one of the walls
 // The map's outlines are cut back to 30 cm behind the tar, which leaves nowhere to walk where houses line a street. The
 // walls along a street step back to the far side of a pavement. The wall between two houses moves with both, so a row stays
 // a row. Lanes and mews really are built up to the edge, and nameless ways are yards and car parks. What is modelled by
-// hand stays as it is.
+// hand or matched to street pictures (`draw`, `front`) stays where it is; only the painted rows of Bo-Kaap move along.
 const PAVEMENT=1.4,LANE=/\b(Lane|Mews|Alley|Steps|Walk|Cobbles|Cottages)\b/
 function kerbGap(x,z){ // to the kerb of the nearest named street, and the direction away from it
  let best=[1e6,0,0]
@@ -742,7 +742,7 @@ function stepBack(p){
  // a shed too shallow for that would be left as a sliver
  let was=area2(p),now=area2(ring),size=snug(ring);return was*now>0&&now/was>.5&&size?.w>1.8&&size.d>1.8?ring:null}
 function offPavement(b){ // false for a building that has no room there at all
- if(b.draw||b[5]==='roof'||b[2].length<3)return true
+ if(b.draw||b.front&&!b.front.terrace||b[5]==='roof'||b[2].length<3)return true
  let p=stepBack(b[2]);if(p&&p!==b[2]){b.corner=b[2][0];b[2]=p} // its colours and windows are picked by the corner on the map
  return !!p}
 B.splice(0,B.length,...B.filter(offPavement))
