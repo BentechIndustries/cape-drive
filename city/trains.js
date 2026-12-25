@@ -3,10 +3,17 @@
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
 'use strict' // keeps the names below out of the other files
 if(CITY.rails){
-const {tracks,platforms,portals,foot,roof,posts,ways}=CITY.rails
+const {tracks,platforms,portals,foot,roof,posts,ways,bed:line9,over}=CITY.rails
 const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.35+RAIL,BEAM=7.1 // heights above the ground
 const V3=T.Vector3,shade=(c,k=1)=>new T.Color(c).multiplyScalar(k)
 const reach=()=>({low:[450,240],standard:[750,380],high:[1200,600]})[quality] // beds and masts, rails and wires
+
+// South of Observatory the line runs level where the ground does not: its height there is given along its middle
+const far9=[0];for(let i=1;i<line9.length;i++)far9.push(far9[i-1]+hypot(line9[i][0]-line9[i-1][0],line9[i][1]-line9[i-1][1]))
+const bedAt=(x,z)=>{let g=gnd(x,z);if(z<line9[0][1]-20||x<7000)return g
+ let best=14*14,y=g;for(let i=1;i<line9.length;i++){let [a,b,h]=line9[i-1],[c,d,k]=line9[i];if(Math.min(b,d)-14>z||Math.max(b,d)+14<z)continue
+  let t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1),q=(a+t*(c-a)-x)**2+(b+t*(d-b)-z)**2;if(q<best){best=q;y=h+t*(k-h)}}
+ return Math.max(g,y)}
 
 // ---------------------------------------------------------------- building shapes
 const sheetOf=()=>({p:[],n:[],c:[],t:[]})
@@ -37,14 +44,26 @@ const wireMat=new T.LineBasicMaterial({color:0x23211f,transparent:true,opacity:.
 const cells=new Map(),cellAt=(x,z)=>{let i=Math.floor(x/CELL),j=Math.floor(z/CELL),k=i+','+j;if(!cells.has(k))cells.set(k,{x:(i+.5)*CELL,z:(j+.5)*CELL,parts:[],portals:[],far:null,near:null});return cells.get(k)}
 const joints=(p,most=12)=>{ // points along a line, no more than so far apart, with the direction across each
  let q=[];for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[c,d]=p[i],n=Math.max(1,Math.ceil(hypot(c-a,d-b)/most));for(let k=i>1?1:0;k<=n;k++)q.push([a+(c-a)*k/n,b+(d-b)*k/n])}
- let s=0;return q.map(([x,z],i)=>{let a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;if(i)s+=hypot(x-q[i-1][0],z-q[i-1][1]);return {x,z,y:gnd(x,z),s,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l}})}
+ let s=0;return q.map(([x,z],i)=>{let a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;if(i)s+=hypot(x-q[i-1][0],z-q[i-1][1]);return {x,z,y:bedAt(x,z),s,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l}})}
 for(let [old,p] of tracks){let q=joints(p);for(let i=1;i<q.length;i++)cellAt((q[i-1].x+q[i].x)/2,(q[i-1].z+q[i].z)/2).parts.push([old,q[i-1],q[i]])}
 for(let p of portals)cellAt(p[0],p[1]).portals.push(p)
+// the canopy map shows crowns hanging over the line: trees keep clear of tracks and platforms
+const railBy=(x,z)=>{let m=1e9;for(let i of [-1,0,1])for(let j of [-1,0,1]){let c=cells.get(Math.floor((x+i*30)/CELL)+','+Math.floor((z+j*30)/CELL));if(c)for(let [,a,b] of c.parts){
+ let dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);m=Math.min(m,(a.x+t*dx-x)**2+(a.z+t*dz-z)**2)}}return Math.sqrt(m)}
+CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
+ if(![...cells.values()].some(c=>c.parts.length&&Math.abs(c.x-(i+.5)*500)<400&&Math.abs(c.z-(j+.5)*500)<400))return
+ let near=platforms.filter(p=>p.some(q=>Math.abs(q[0]-(i+.5)*500)<300&&Math.abs(q[1]-(j+.5)*500)<300))
+ data.trees=(data.trees||[]).filter(r=>railBy(r[0],r[1])>Math.min(6,2+(r[4]||6)*.4)&&!near.some(p=>CITY.in(r[0],r[1],[p])))
+ // the map has some footbridges as buildings standing on the line that the trains take
+ data.B=data.B.filter(b=>{if(b[1]>350)return true
+  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+  return !ways.some(([,,p])=>p.some(([u,v],k)=>{if(!k)return false;let [e,f]=p[k-1];if(Math.min(e,u)>x1||Math.max(e,u)<x0||Math.min(f,v)>z1||Math.max(f,v)<z0)return false
+   let n=Math.ceil(hypot(u-e,v-f)/2);for(let t=0;t<=n;t++)if(CITY.in(e+(u-e)*t/n,f+(v-f)*t/n,[b[2]]))return true;return false}))})})
 const off=(a,o,h)=>[a.x+a.nx*o,a.y+h,a.z+a.nz*o]
 function farOf(c){
  let sleepers=sheetOf(),masts=sheetOf(),grey=shade(0x8d918f),white=shade(0xffffff)
  for(let [old,a,b] of c.parts)face(sleepers,[off(a,-1.35,BED),off(b,-1.35,BED),off(b,1.35,BED),off(a,1.35,BED)],[0,1,0],old?shade(0xb09a80):white,[[0,a.s/1.4],[0,b.s/1.4],[1,b.s/1.4],[1,a.s/1.4]])
- for(let [x,z,r,u,v] of c.portals){let dx=cos(r),dz=-sin(r),A=[x+u*dx,0,z+u*dz],B=[x+v*dx,0,z+v*dz],y=gnd(x,z);A[1]=B[1]=y
+ for(let [x,z,r,u,v] of c.portals){let dx=cos(r),dz=-sin(r),A=[x+u*dx,0,z+u*dz],B=[x+v*dx,0,z+v*dz],y=bedAt(x,z);A[1]=B[1]=y
   for(let q of [A,B])pole(masts,q[0],q[2],gnd(q[0],q[2])-.3,y+BEAM+.5,.26,grey)
   beam(masts,A,B,.2,BEAM,BEAM+.1,grey);beam(masts,A,B,.2,BEAM+.42,BEAM+.5,grey);let n=Math.max(1,Math.round((v-u)/1.6));for(let i=0;i<n;i++){let k=i/n,m=(i+1)/n,at=t=>[A[0]+(B[0]-A[0])*t,y,A[2]+(B[2]-A[2])*t],h=i%2?[BEAM+.05,BEAM+.45]:[BEAM+.45,BEAM+.05],p=at(k),q=at(m);p[1]+=h[0];q[1]+=h[1];beam(masts,p,q,.07,-.03,.03,grey,false)}}
  let g=new T.Group(),o=build(sleepers,bed),m=build(masts,plain,true);if(o)g.add(o);if(m)g.add(m);return g}
@@ -72,11 +91,11 @@ const cover=(o,p,h,c,up=1)=>{ // a level sheet over an outline
  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(q[0],q[1])),[])){let q=t.map(i=>[p[i][0],h(...p[i]),p[i][1]]);face(o,[...q,q[2]],[0,up,0],c)}}
 const spread=p=>p.flatMap(([a,b],i)=>{let [c,d]=p[(i+1)%p.length],n=Math.max(1,Math.ceil(hypot(c-a,d-b)/15));return Array.from({length:n},(_,k)=>[a+(c-a)*k/n,b+(d-b)*k/n])})
 for(let p of platforms){
- let o=sheetOf(),q=spread(p),h=(x,z)=>gnd(x,z)+TOP,c=shade(0x9a958b),turn=area2(q)>0?1:-1,edge=shade(0xd9b23c),side=shade(0x7d7870);cover(o,q,h,c)
+ let o=sheetOf(),q=spread(p),h=(x,z)=>bedAt(x,z)+TOP,c=shade(0x9a958b),turn=area2(q)>0?1:-1,edge=shade(0xd9b23c),side=shade(0x7d7870);cover(o,q,h,c)
  q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l<.01)return;let nx=(v-z)/l*turn,nz=-(u-x)/l*turn,y=h(x,z),w=h(u,v)
-  face(o,[[x,y-TOP-.4,z],[u,w-TOP-.4,v],[u,w,v],[x,y,z]],[nx,0,nz],side)
+  face(o,[[x,gnd(x,z)-.4,z],[u,gnd(u,v)-.4,v],[u,w,v],[x,y,z]],[nx,0,nz],side)
   if(l>7)face(o,[[x-nx*.7,y+.012,z-nz*.7],[u-nx*.7,w+.012,v-nz*.7],[u-nx*.82,w+.012,v-nz*.82],[x-nx*.82,y+.012,z-nz*.82]],[0,1,0],edge)
-  solid(x-nx*.12,z-nz*.12,u-nx*.12,v-nz*.12,.1,false,false,Math.min(y,w)-TOP,Math.min(y,w)-.25)})
+  solid(x-nx*.12,z-nz*.12,u-nx*.12,v-nz*.12,.1,false,false,Math.min(gnd(x,z),gnd(u,v)),Math.min(y,w)-.25)})
  // shelters and lamps down the middle, clear of the station deck
  let s=snug(p),long=Math.max(s.w,s.d),thin=Math.min(s.w,s.d),[ux,uz]=s.w>s.d?[s.dx,s.dz]:[s.dz,-s.dx],grey=shade(0x5c6467),sheet=shade(0xb9bcb8)
  for(let t=-long/2+12;t<long/2-8;t+=24){let x=s.x+ux*t,z=s.z+uz*t;if(!inside(x,z,p)||inside(x,z,roof)||foot.some(f=>f[1].some(q=>hypot(q[0]-x,q[1]-z)<9)))continue
@@ -84,6 +103,21 @@ for(let p of platforms){
   if(cov){let a=[x-ux*5,y,z-uz*5],b=[x+ux*5,y,z+uz*5],w=Math.min(4.2,thin-1.2);beam(o,a,b,w,2.75,2.9,sheet);for(let k of [-3.6,3.6]){pole(o,x+ux*k,z+uz*k,y,y+2.75,.14,grey);solid(x+ux*k,z+uz*k,x+ux*k,z+uz*k,.1,false)}beam(o,[x-ux*2,y,z-uz*2],[x+ux*2,y,z+uz*2],.45,.38,.46,shade(0x6f5338))}
   else{pole(o,x,z,y,y+4.6,.11,grey);beam(o,[x-ux*.6,y,z-uz*.6],[x+ux*.6,y,z+uz*.6],.22,4.55,4.66,sheet)}}
  fixed(o)}
+{ // banks where the line is above the ground, and the bridge over the N2
+ let sheets=new Map(),earth=shade(0x7b7263),wall=shade(0x9a958c),W=2.2,on=q=>over.some(([a,b])=>((q.x-a[0])*(b[0]-a[0])+(q.z-a[1])*(b[1]-a[1]))*((q.x-b[0])*(b[0]-a[0])+(q.z-b[1])*(b[1]-a[1]))<0&&hypot(q.x-a[0],q.z-a[1])<70)
+ for(let [old,p] of tracks){if(!p.some(q=>q[1]>line9[0][1]))continue
+  let q=joints(p,6);for(let i=1;i<q.length;i++){let [a,b]=[q[i-1],q[i]],g=gnd(a.x,a.z),h=gnd(b.x,b.z),up=Math.max(a.y-g,b.y-h);if(up<.12)continue
+   let key=Math.floor(a.x/CELL)+','+Math.floor(a.z/CELL);if(!sheets.has(key))sheets.set(key,sheetOf())
+   let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
+   face(o,[P(a,-1,a.y+top),P(b,-1,b.y+top),P(b,1,b.y+top),P(a,1,a.y+top)],[0,1,0],earth)
+   for(let s of [-1,1]){face(o,[P(a,s,open?a.y-.75:g-.5),P(b,s,open?b.y-.75:h-.5),P(b,s,b.y+top),P(a,s,a.y+top)],[a.nx*s,0,a.nz*s],c)
+    if(!open&&up>.45){let [u,,v]=P(a,s*.95,0),[e,,f]=P(b,s*.95,0);solid(u,v,e,f,.1,false,false,Math.min(g,h)-1,Math.min(a.y,b.y)-.2)}}
+   if(open)face(o,[P(a,-1,a.y-.75),P(b,-1,b.y-.75),P(b,1,b.y-.75),P(a,1,a.y-.75)],[0,-1,0],shade(0x6f6d69))
+   let was=i>1&&on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2}) // the walls that the bridge rests on
+   if(i>1&&was!==open){face(o,[P(a,-1,g-.5),P(a,1,g-.5),P(a,1,a.y),P(a,-1,a.y)],[(open?1:-1)*(b.x-a.x),0,(open?1:-1)*(b.z-a.z)],wall);let [u,,v]=P(a,-1,0),[e,,f]=P(a,1,0);solid(u,v,e,f,.15,false,false,g-1,a.y-.2)}}
+  for(let [a,b] of over){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,n=q.reduce((m,o)=>hypot(o.x-x,o.z-z)<hypot(m.x-x,m.z-z)?o:m);if(hypot(n.x-x,n.z-z)>9)continue
+   let key='pier';if(!sheets.has(key))sheets.set(key,sheetOf());for(let s of [-1.2,1.2]){let u=n.x+n.nx*s,v=n.z+n.nz*s;pole(sheets.get(key),u,v,gnd(u,v)-.3,n.y-.7,.7,wall);solid(u,v,u,v,.4,true)}}}
+ for(let o of sheets.values())fixed(o)}
 { // Cape Town Station: a deck on posts over the platforms
  let o=sheetOf(),q=spread(roof),y=7.2,c=shade(0x8f8c86),turn=area2(q)>0?1:-1;cover(o,q,()=>y+1,c);cover(o,q,()=>y,shade(0x6f6d69),-1)
  q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l>.01)face(o,[[x,y,z],[u,y,v],[u,y+1.9,v],[x,y+1.9,z]],[(v-z)/l*turn,0,-(u-x)/l*turn],shade(0xb3aea4))})
@@ -182,14 +216,14 @@ CITY.trains=carsNow
 // a point against a car of a train: how far it is inside, and which way is out
 function within9(o,x,z,r){let dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),across=dx*c-dz*s,on=dx*s+dz*c,ex=WIDE/2+r-Math.abs(across),ez=LONG/2+r-Math.abs(on);return ex>0&&ez>0?{ex,ez,nx:Math.sign(across||1)*c,nz:-Math.sign(across||1)*s}:null}
 CITY.trainHit=(x,z,angle)=>{if(aloft!==GROUNDED&&aloft>gnd(x,z)+3.9)return false
- for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.8))return true
+ let low=aloft!==GROUNDED?aloft:gnd(x,z);for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14&&o.y-low<2.6)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.8))return true
  return false}
 let blown=0
 function shove(dt){
- for(let o of carsNow){if(Math.abs(o.x-pos.x)<14&&Math.abs(o.z-pos.z)<14&&!(ride.y>o.y+3.6)){
+ for(let o of carsNow){if(Math.abs(o.x-pos.x)<14&&Math.abs(o.z-pos.z)<14&&!(ride.y>o.y+3.6)&&o.y-ride.y<2.6){
    for(let k of [-1.1,1.1]){let q=within9(o,pos.x+k*sin(a),pos.z+k*cos(a),.84);if(!q)continue
     pos.x+=q.nx*Math.min(q.ex,6*dt+.02)+sin(o.r)*o.v*dt;pos.z+=q.nz*Math.min(q.ex,6*dt+.02)+cos(o.r)*o.v*dt;if(o.v>1){a+=(k>0?1:-1)*dt*1.2;if(blown<=0){impactSound('land',Math.min(16,o.v),pos);blown=.7}}}}
-  if(walk&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.4){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
+  if(walk&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.4&&o.y-onfoot.hero.y<2.6){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
  blown-=dt}
 // ---------------------------------------------------------------- sound: a rumble that grows with the speed, and the horn for someone on the line
 let rumble=null,hoot=0
