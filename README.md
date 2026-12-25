@@ -229,6 +229,16 @@ Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Poi
 
 The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat to the lookout above Sea Point. Its line, the buildings, the paths, the paragliding launch and the car parks are the mapped ones. The width, the centre line and the missing pavements follow aerial pictures. Which bays are taken is made up. The strip of mountain beside the road is the area `signal` in `tools/city.py`. An area listed in `WILD` there has no pavements, lamps or garden walls, and its car parks can be driven.
 
+## Rivers
+
+The Liesbeek and the smaller streams run in open channels below the ground, with grass banks or concrete walls and a bridge wherever a street or path crosses. You can drive through the ones with grass banks. Concrete channels have a low kerb that stops cars, and on foot you can climb in and out.
+
+* **From records:** the courses and the places where they run underground, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL).
+* **Judged from pictures:** how wide and deep each stretch is and what its banks are made of. The 30 m height model is too coarse to show a small river, so `tools/rivers.py` also lets the ground along each course fall steadily downstream.
+* **Paradise Park** in Newlands (`city/paradise-park.js`) is set out from street and aerial pictures: the gate, the fence, the weirs, the footbridge and the lawns. The positions of the playground pieces and benches are estimates.
+
+After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
+
 ## The railway
 
 The railway land between the city centre and Salt River is part of the map, from the platforms of Cape Town Station past Woodstock and Esplanade to Salt River and Observatory, and on to Mowbray, Rosebank, Rondebosch and Newlands. There are 193 km of tracks, 37 platforms and the footbridges with their stairs, from Overture and OpenStreetMap. `tools/rails.py` works out the rest and writes `city/rails.js`: the masts and beams for the overhead wires, the station deck, the heights of the footbridges and the route of each line. Run it after `tools/city.py join`.

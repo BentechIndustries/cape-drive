@@ -179,6 +179,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/tree-sites.js"></script>
 <script src="city/land.js"></script>
 <script src="city/rails.js"></script>
+<script src="city/rivers.js"></script>
 <script src="city/places.js"></script>
 <script src="city/suburbs.js"></script>
 <script src="city/shops.js"></script>
@@ -507,7 +508,7 @@ function fitsUnder(x,z,h,r=0){
   for(let s of deckCells?.at(X,Z)||[]){let t=along(s,X,Z);if(t!==t)continue
    if(s.fill||deckTop(s,clamp(t,0,1),X,Z)-.8<gnd(x,z)+h)return false}}
  return true}
-const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z);return d&&d.y>g?d.y:g}
+const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z);if(CITY.river)g=CITY.river(x,z,g);return d&&d.y>g?d.y:g}
 let seaMask
 const seaTex=(()=>{
  let c=document.createElement('canvas'),k=1.35,w=c.width=Math.round((seaBox[2]-seaBox[0])*k),h=c.height=Math.round((seaBox[3]-seaBox[1])*k),g=c.getContext('2d',{willReadFrequently:true})
@@ -5910,6 +5911,8 @@ addEventListener('load',async()=>{
 <script src="city/skyline.js"></script>
 <script src="city/city.js"></script>
 <script src="city/trains.js"></script>
+<script src="city/water.js"></script>
+<script src="city/paradise-park.js"></script>
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>

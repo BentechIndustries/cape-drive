@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, green_point as gp, quiet_roads, trees as canopy, waterfront
+import flyovers as flyover, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -863,6 +863,7 @@ def join():
     H = np.where(west, H - 5.9 + 1.9 * np.clip(1 - H / 12, 0, 1), np.maximum(0, H - 5.9))
     H = benches(H, [r for a in areas for r in a['R']], X, Z)
     H, walls = cuttings(H, [r for a in areas for r in a['R']], X, Z)
+    H = rivers.valley(H, rivers.courses(gp, world, shape), X, Z, _sample, scene)
     # share of the new heights in each grid point: none in the older districts, all of it 150 m into the new
     pt = shapely.points(X, Z)
     older = shapely.union_all([green, OLD, Polygon([(-1000, -1300), (1300, -1300), (1300, 700), (-1000, 700)]).difference(ring_of('bantry'))])
