@@ -18,6 +18,7 @@ HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, 
 OX = 430                                           # the first column that city/land.js has
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
+HALLS = {'east': 1800}  # square metres from which a building on this flat ground shows in the height model as a hill
 
 
 def table(name, start):
@@ -58,6 +59,22 @@ def streets(rows, near):
     return [(k[0], l) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
 
 
+def without_halls(H, X, Z, rows, ring, least):
+    """The ground without the malls and sheds that the height model takes for hills, some of them 8 m high. Round each group
+    of them a plane is laid through the lower ground, and nothing there stays more than a little above it."""
+    big = shapely.union_all([x['w'].buffer(10) for x in rows['building'] if x['w'].area > least and x['w'].intersects(ring)])
+    P, out = shapely.points(X, Z), H.copy()
+    for g in polys(big):
+        d = shapely.distance(P, g); near = (d > 5) & (d < 90)
+        if near.sum() < 12: continue
+        x, z, h = X[near], Z[near], H[near]; A = np.c_[np.ones(len(x)), (x - x.mean()) / 100, (z - z.mean()) / 100]; w = np.ones(len(x))
+        for _ in range(40):  # the plane that a quarter of the points lie below
+            c = np.linalg.solve((A * w[:, None]).T @ A + np.diag([0, .5, .5]), (A * w[:, None]).T @ h); r = h - A @ c; w = np.where(r > 0, .25, .75) / np.maximum(np.abs(r), .05)
+        plane = c[0] + c[1] * (X - x.mean()) / 100 + c[2] * (Z - z.mean()) / 100
+        out = np.where(d < 90, np.minimum(out, plane + .3 + d * .03), out)
+    return out
+
+
 def squeezed(D):
     """A byte for each point, as in tools/island.py, from steps of 5 cm."""
     p = np.zeros((D.shape[0] + 1, D.shape[1] + 1), np.int64); p[1:, 1:] = D
@@ -81,7 +98,8 @@ def build(name, base):
     i0, j0, i1, j1 = max(0, int((a - HX) // HC)), max(0, int((b - HZ) // HC)), min(HW, int((c - HX) // HC) + 2), min(HN, int((d - HZ) // HC) + 2)
     X, Z = np.meshgrid(HX + HC * np.arange(i0, i1), HZ + HC * np.arange(j0, j1)); was = base[j0:j1, i0:i1]; origin = HX + HC * i0, HZ + HC * j0
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
-    H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
+    level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
+    H = city.benches(level, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
     D = np.where(shapely.contains(mine, shapely.points(X, Z)), np.round((H - was) * 20), 0).astype(np.int64)
