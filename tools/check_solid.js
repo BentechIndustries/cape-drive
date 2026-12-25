@@ -63,7 +63,7 @@ function prepare(){
 
 async function open_(b){
  let p=await b.newPage({viewport:{width:320,height:200}}),errors=[];p.on('pageerror',e=>errors.push(e.message))
- await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1})
+ await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true})
  await p.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  await p.evaluate(prepare);p.errors=errors;return p}
 module.exports={open_,chromium,LAUNCH:{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}}

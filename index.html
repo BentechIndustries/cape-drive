@@ -7454,6 +7454,7 @@ async function rehearse(looks,post,playing,bar){
  finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
+ if(window.looking){draw();return} // a check: it goes round the map by itself, and the start screen would keep loading another place
  if(launching)await surroundings() // not a word yet about where that is: the suburb is only picked on the start screen
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()

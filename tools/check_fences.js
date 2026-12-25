@@ -176,7 +176,7 @@ if(require.main===module)(async()=>{
  const open_=async()=>{
   const page=await browser.newPage({viewport:{width:64,height:48}});page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(0)
   await page.addInitScript(`window.watchFences=${watch}`)
-  await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1}) // nothing is drawn
+  await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
   await page.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:text.replace('\n'+MARK,'\nwatchFences();'+MARK)}))
   await page.goto('file://'+index,{waitUntil:'load',timeout:180000});await page.evaluate(prepare);return page}
  // a square kilometre at a time, or the memory of the page does not hold it

@@ -15,7 +15,7 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
  const list=process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number),mine=(_,i)=>i%parts===part-1
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
  const page=await browser.newPage({viewport:{width:64,height:48}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
- await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1}) // nothing is drawn
+ await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  // electric fences: from every end of one another has to go on, and a wall has only one. A fence may end at a home, but
  // where it meets a garage or a shed on both sides it has to go over it. CITY.wired holds all that are drawn

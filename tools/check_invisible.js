@@ -24,7 +24,9 @@ function prepare(){
   P.forEach((a,i)=>{let b=P[(i+1)%P.length],dx=b[0]-a[0],dz=b[2]-a[2],t=clamp(((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz||1),0,1),c=dx*(z-a[2])-dz*(x-a[0]);best=Math.min(best,hypot(a[0]+t*dx-x,a[2]+t*dz-z));if(side*c<0||!c)all=false;side=side||c})
   return all?0:best}
  // where the ground ends at a channel or at water can be seen as well
- const brink=(x,z,g)=>gnd(x,z)<g-.4||HARBOUR.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))||CITY.wet(x,z)||GP.ponds.some(p=>inside(x,z,p))
+ const beds=new Map(),bed=(x,z)=>Math.floor(x/9)+','+Math.floor(z/9);for(let {kind,list} of CITY.courses||[])if(kind)for(let q of list){let k=bed(q.x,q.z);beds.has(k)?beds.get(k).push(q):beds.set(k,[q])}
+ const channel=(x,z)=>[-9,0,9].some(a=>[-9,0,9].some(b=>beds.get(bed(x+a,z+b))?.some(q=>{let u=x-q.x,v=z-q.z,s=u*q.nx+v*q.nz;return s<q.l&&s>-q.r&&Math.abs(v*q.nx-u*q.nz)<2})))
+ const brink=(x,z,g)=>gnd(x,z)<g-.4||channel(x,z)||HARBOUR.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))||CITY.wet(x,z)||GP.ponds.some(p=>inside(x,z,p))
  window.invisible=(x0,z0,x1,z1)=>{
   let spots=[],cells=new Map(),seen=new Set()
   for(let list of grid.values())for(let o of list){
@@ -33,7 +35,7 @@ function prepare(){
    let l=hypot(o.u-o.x,o.v-o.z),n=Math.max(1,Math.round(l/STEP))
    for(let i=l?0:n;i<=n;i++){
     let t=i/n,x=o.x+(o.u-o.x)*t,z=o.z+(o.v-o.z)*t;if(x<x0||x>=x1||z<z0||z>=z1)continue
-    let g=gnd(x,z)-(o.hi===undefined?sinkAt(x,z):0),lo=Math.max(o.lo??-1e9,g+LOW),hi=Math.min(o.hi??1e9,Math.max(o.lo??-1e9,g)+HIGH);if(hi<lo)continue // under the ground, in nobody's way
+    let g=gnd(x,z)-(o.hi===undefined&&seaMask(x,z)?sinkAt(x,z):0),lo=Math.max(o.lo??-1e9,g+LOW),hi=Math.min(o.hi??1e9,Math.max(o.lo??-1e9,g)+HIGH);if(hi<lo)continue // under the ground, in nobody's way
     spots.push({o,x,z,reach:o.r+NEAR,lo,hi,drawn:!!houseAt(x,z)||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>brink(x+a*1.2,z+b*1.2,g))})}}
   for(let s of spots)if(!s.drawn)for(let i=Math.floor(s.x-s.reach);i<=Math.floor(s.x+s.reach);i++)for(let j=Math.floor(s.z-s.reach);j<=Math.floor(s.z+s.reach);j++){let k=i*1e5+j;cells.has(k)?cells.get(k).push(s):cells.set(k,[s])}
   let big=new T.Box3(new T.Vector3(x0-3,-1e3,z0-3),new T.Vector3(x1+3,1e4,z1+3)),box=new T.Box3()
