@@ -1104,9 +1104,8 @@ function raise(item){ // one building, from its row in the table
  let edges=[],hiG=-1e9,loG=1e9,mainFront=false
  for(let [x,z] of p){let g=gnd(x,z);hiG=Math.max(hiG,g);loG=Math.min(loG,g)}
  each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>{
-  let nx=cos(r)*-sign,nz=-sin(r)*-sign
-  if(houseAt(x+nx*.4,z+nz*.4,item)===undefined&&inside(x+nx*.05,z+nz*.05,p)){nx=-nx;nz=-nz}
-  let joined=!!houseAt(x+nx*.7,z+nz*.7,item),gap=26,road=null
+  let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
+  let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&(road.shop??road.w===10)&&gap<13&&l>3
   if(shopStreet)mainFront=true
