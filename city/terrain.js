@@ -24,7 +24,7 @@ function yard(x,z){ // the paving behind the quays
  if(!paved){let [v,ix]=HARBOUR.yard;paved=[];for(let i=0;i<ix.length;i+=3){let t=[0,1,2].map(k=>[v[ix[i+k]*2]/10,v[ix[i+k]*2+1]/10]);if(t.some(q=>q[0]>6900))paved.push([t,Math.min(...t.map(q=>q[0])),Math.max(...t.map(q=>q[0])),Math.min(...t.map(q=>q[1])),Math.max(...t.map(q=>q[1]))])}}
  for(let [t,a,b,c,d] of paved)if(x>=a&&x<=b&&z>=c&&z<=d&&inside(x,z,t))return true
  return false}
-const kindAt=(x,z)=>CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:0 // 3: sea, where the heights mean nothing
+const kindAt=(x,z)=>CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:x>2300&&x<=2560&&z<-1860&&!inside(x,z,L[0])?3:0 // 3: sea, where the heights mean nothing, also off Granger Bay in the corner between the older ground and the harbour
 
 // ---------------------------------------------------------------- one piece
 const index=(()=>{let a=[],W=N+1,quad=(a,b,c,d,out)=>out.push(a,c,b,b,c,d)
