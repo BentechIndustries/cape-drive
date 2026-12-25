@@ -183,6 +183,8 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 ### What is far away
 
+Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
+
 `city/distance.js` keeps the number of things drawn down.
 
 * Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Poles of the city squares change to a simpler shape at 70, 100 and 160 m, and trees there or up to 60 m further on (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
