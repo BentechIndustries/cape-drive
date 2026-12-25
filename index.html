@@ -6721,7 +6721,7 @@ for(let o of S.children.slice())o.traverse(o=>{
  if(!o.material)return
  let still=o.userData.still||o===water||o===hills
  for(let m of [o.material].flat())onLand(m,!still)
- if(o.customDepthMaterial)onLand(o.customDepthMaterial)
+ if(o.customDepthMaterial)onLand(o.customDepthMaterial,!still) // the shadow stands as high as the thing itself
  else if(!still&&o.isMesh)o.customDepthMaterial=o.material.userData?.shore==='baked'?rockDepth:landDepth})
 for(let [o] of sectors){let s=o.boundingSphere;s.center.y+=gnd(s.center.x,s.center.z);s.radius+=14}
 car.traverse(o=>o.frustumCulled=false)
