@@ -13,12 +13,13 @@ const PROFILES=new Map([
  ...['Nelson Mandela Boulevard','F.W. de Klerk Boulevard','Settlers Way','Hospital Bend','Rhodes Drive','Union Avenue','Edinburgh Drive','Black River Parkway'].map(n=>[n,[19,17]]),['Philip Kgosana Drive',[13,17]]])
 // the other streets go by their width: ten metres is a main road, seven a side street, six a lane
 const profile=(name,w,way,shop)=>PROFILES.get(name)||(w>=9?[way?65:75,way?13:11]:w>=8||shop?[110,9]:w>=7?[240,7]:[420,6])
-const MOST=95 // cars at once
+// cars at once: on a phone that has little memory (CITY.small, every iPhone), on low graphics, and otherwise
+const most=()=>CITY.small?30:quality==='low'?60:95
 const NARROW=5 // metres: two cars can't pass each other in a street narrower than this, so none drive there
 // Quiet places get every car their streets ask for. Beyond the first 25, fewer than half of them come, so that the busiest
 // parts of the city don't cost much more to draw than the rest.
 const MOTORWAY=30 // roads with cars closer together than this are always busy, so nearly all of theirs come
-const crowd=want=>Math.min(MOST,want<25?want:25+(want-25)*.44)
+const crowd=want=>{let calm=CITY.small?12:25;return Math.min(most(),want<calm?want:calm+(want-calm)*.44)}
 const turnBy=(a,b)=>Math.atan2(sin(b-a),cos(b-a))
 let seed=7;const rand9=()=>{seed=(seed*16807)%2147483647;return seed/2147483647} // rand() places things in the world, so it is left alone
 
@@ -145,7 +146,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   // The two pieces of a road may stop a few metres short of each other, as at the foot of a ramp. And where one half of a
   // road ends, as at a bank that blocks it, cars cross over to the half that comes back.
   let led=new Set(lanes.flatMap(l=>l.next.map(n=>n.to))),blind=lanes.filter(l=>!l.next.length&&!l.end.gate),begin=lanes.filter(l=>!led.has(l)&&!l.start.gate)
-  const gap=(l,m)=>{let a=ends9(l,true),b=ends9(m,false),d=hypot(b.x-a.x,b.z-a.z);return l.e===m.e||d>20||Math.abs(a.up-b.up)>1.5||cos(a.r-b.r)<-.1||d>3&&(b.x-a.x)*sin(a.r)+(b.z-a.z)*cos(a.r)<.2*d?1e3:d}
+  const gap=(l,m)=>{if(Math.abs(l.end.x-m.start.x)>21||Math.abs(l.end.z-m.start.z)>21)return 1e3;let a=ends9(l,true),b=ends9(m,false),d=hypot(b.x-a.x,b.z-a.z);return l.e===m.e||d>20||Math.abs(a.up-b.up)>1.5||cos(a.r-b.r)<-.1||d>3&&(b.x-a.x)*sin(a.r)+(b.z-a.z)*cos(a.r)<.2*d?1e3:d}
   const best=(list,cost)=>{let most=1e3,to=null;for(let m of list){let d=cost(m);if(d<most){most=d;to=m}}return to}
   for(let l of blind){let to=best(lanes,m=>gap(l,m));if(to)l.next.push({to,path:[l.end]})}
   for(let m of begin){let from=best(lanes,l=>gap(l,m));if(from&&!from.next.some(n=>n.to===m))from.next.push({to:m,path:[from.end]})}
@@ -180,8 +181,9 @@ const shut=(x,z)=>step(x,z)>FOOT
   c.in.push(...d.in);c.out.push(...d.out);d.in=[];d.out=[]}
  for(let c of joins.values()){c.in=c.in.filter(l=>l.on);c.out=c.out.filter(l=>l.on);if(c.in.length||c.out.length)spots.add(c.x,c.z,c.x,c.z,c)}
  // Halfway along the coast road the next junction can be half a kilometre off, so a long stretch brings its own two along.
- for(let e of new Set(lanes.map(l=>l.e)))if(e.length>130){
-  let l=lanes.find(l=>l.e===e),ends=[l.tail,l.head]
+ let first=new Map();for(let l of lanes)if(!first.has(l.e))first.set(l.e,l)
+ for(let [e,l] of first)if(e.length>130){
+  let ends=[l.tail,l.head]
   for(let i=1;i<e.p.length;i++){let a=e.p[i-1],b=e.p[i];longs.add(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),{a,b,ends})}}
  CITY.taxis.plan(lanes);CITY.buses.plan(lanes)
 }
@@ -426,7 +428,7 @@ function balance(x,z,all){
  for(let l of ready){if(l.measured!==scanned)measure9(l,x,z);want+=l.want=demand(l)*l.near/l.spacing}
  let share=crowd(want)/(want||1);
  want=0;for(let l of ready)want+=l.want*=l.spacing<MOTORWAY?Math.max(share,.85):share
- if(want>MOST){let k=MOST/want;want=0;for(let l of ready)want+=l.want*=k}
+ if(want>most()){let k=most()/want;want=0;for(let l of ready)want+=l.want*=k}
  let spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
  if(all){for(let l of ready){let n=l.want+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
  for(let o of [...vehicles])if(!o.seen&&hypot(o.x-x,o.z-z)>far+220)remove(o) // far down a long road
