@@ -2958,7 +2958,7 @@ function poseCar(dt){
   let follow=(o,k,to,rate)=>{o.rotation[k]+=(to-o.rotation[k])*(1-Math.exp(-dt*rate))}
   follow(head,'y',clamp(steer*1.8,-.65,.65),8);follow(trunk,'y',clamp(steer*.9,-.26,.26),7);follow(trunk,'z',clamp(steer*.55,-.17,.17),5);follow(head,'z',-trunk.rotation.z*.5,5)
   steerArms(dt,moved)}
- for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk?0:v)*dt/WHEEL)%(PI*2)}}
+ for(let {pivot,roll,front} of wheels){if(front)pivot.rotation.y=steer;if(front||!keys[' ']||walk)roll.rotation.x=(roll.rotation.x-(walk&&!CITY.carjack?.driving?0:v)*dt/WHEEL)%(PI*2)}}
 
 </script><script>CITY.loaded(52)
 // level 2 is for cars beside you, 1 for the rest of the street, 0 for the distance and for climbing on
@@ -3910,6 +3910,7 @@ restart();intro=0
 function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
+if(CITY.carjack?.enter(returnToGolf))return
 if(returnToGolf)mall?.leave();else if(mall?.use())return
 if(walk&&!returnToGolf&&!canEnter())return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
@@ -4932,7 +4933,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
+return{hero,movers,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
@@ -4943,7 +4944,7 @@ function pedestrianContact(omega){
  if(ride.y-gnd(pos.x,pos.z)>2.2)return // on a flyover, over their heads
  let C=cos(a),S=sin(a)
  for(let h of people){
- if(h.rag)continue
+ if(h.rag||h.seated)continue
  let x=h.x-pos.x,z=h.z-pos.z
  if(x*x+z*z>(h.rest?11:6.25))continue
  if(h.rest){restContact(h,omega);continue}
@@ -5028,7 +5029,7 @@ function cameraFrame(dt,x,z){
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
- if(walk){onfoot.camera(x,z);return}
+ if(walk){onfoot.camera(x,z);CITY.carjack?.camera();return}
  lookHold-=dt
  if(lookHold<0&&measured>1.5){orbit=Math.atan2(sin(orbit),cos(orbit))*Math.exp(-dt*3.8);pitch*=Math.exp(-dt*3.5)}
  followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
@@ -5056,7 +5057,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);crowdStep(dt)
@@ -5071,9 +5072,10 @@ function draw(){
 
 let gain=ambient9.value/100
 if(motorNode){
+ let thief=!!CITY.carjack?.driving,pace=thief?CITY.carjack.speed:measured
  let throttle=!walk&&(keys.w||keys.arrowup||((keys.s||keys.arrowdown)&&v<0))
- let rpm=.52+Math.min(1.23,measured/[1,8,15,23,34][gearNum])+(burn()?.12:0)
- let load=walk?.34/(1+dist*.25):shiftTime>0?.46:throttle?.93:.47
+ let rpm=.52+Math.min(1.23,pace/[1,8,15,23,34][gearNum])+(burn()?.12:0)
+ let load=thief?.95/(1+dist*.05):walk?.34/(1+dist*.25):shiftTime>0?.46:throttle?.93:.47
  motorGain.gain.setTargetAtTime(motor9.value/100*load,motorCtx.currentTime,.075)
  motorNode.playbackRate.setTargetAtTime(rpm,motorCtx.currentTime,.105)
 }
@@ -5085,7 +5087,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -5682,4 +5684,5 @@ addEventListener('load',async()=>{
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/riders.js"></script>
+<script src="city/carjack.js"></script>
 <script src="city/mall.js"></script>

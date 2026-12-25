@@ -24,7 +24,7 @@ const seen=new WeakMap(),cars=[]
 // ---------------------------------------------------------------- how much trouble
 // combat.js calls this for every blow of the player that lands
 function hit(h){
- quiet=0;if(h.crew)return
+ quiet=0;if(h.crew||h.jacker)return // hitting a carjacker is self-defence
  let last=seen.get(h);seen.set(h,clock);if(clock-last<SAME)return
  let n=heat=Math.min(MOST,heat+1);if(Math.random()>=CHANCE*n)return
  if(!mall?.on)wanted=true;else if(!wild){wild=true;met=false;lost=0}}
@@ -65,14 +65,14 @@ function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null i
  return lane.length>1&&lane.at(-1).s>.05?{lane,total:lane.at(-1).s,R}:null}
 // Turns a route of city/gps.js into a line to drive: on the left, round parked cars, with corners rounded off and a
 // speed for every metre. `from` is where the bakkie stands now.
-function lay(way,from){
+function lay(way,from,middle){ // middle: down the middle of the road, as a carjacker drives
  let q=[],mean=(a,n)=>a.map((_,i)=>{let m=Math.min(n,i,a.length-1-i),x=0,z=0;for(let k=-m;k<=m;k++){x+=a[i+k].x;z+=a[i+k].z}return {...a[i],x:x/(2*m+1),z:z/(2*m+1)}})
  way.line.forEach(([x,z],i)=>{if(!i)return;let [X,Z]=way.line[i-1],l=hypot(x-X,z-Z),n=Math.max(1,Math.round(l));for(let k=i>1?1:0;k<=n;k++)q.push({x:X+(x-X)*k/n,z:Z+(z-Z)*k/n,e:way.runs[i-1]})})
  if(q.length<4)return null
  let turn=a=>a.forEach((p,i)=>{let b=a[Math.max(0,i-1)],c=a[Math.min(a.length-1,i+1)];p.r=hypot(c.x-b.x,c.z-b.z)>.01?Math.atan2(c.x-b.x,c.z-b.z):a[i-1]?.r??0})
  q=mean(mean(q,3),3);turn(q)
  // how far left of the middle: the lane where that is free, otherwise the nearest track past what stands there
- let lane=p=>p.e.single?p.e.w>=9?1:0:clamp(p.e.w/4-.1,.8,1.6),at=(p,o)=>[p.x+o*cos(p.r),p.z-o*sin(p.r)]
+ let lane=p=>middle?0:p.e.single?p.e.w>=9?1:0:clamp(p.e.w/4-.1,.8,1.6),at=(p,o)=>[p.x+o*cos(p.r),p.z-o*sin(p.r)]
  let bad=q.map(p=>tight(...at(p,lane(p)),p.r)),tracks=[];for(let k=-8;k<=8;k++)tracks.push(k*OUT)
  let cost=[],back=[]
  q.forEach((p,i)=>{
@@ -309,4 +309,4 @@ const note=document.getElementById('called9');let hide=0
 function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
 // on the small round map
 function mini(m){if(!car||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
-return {step,hit,mini,corner,inside:inside_,cars,crew,state:()=>({heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()
+return {step,hit,mini,corner,lay,tell,inside:inside_,cars,crew,state:()=>({heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()
