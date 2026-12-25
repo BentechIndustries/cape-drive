@@ -95,12 +95,10 @@ nav button+button{position:relative}
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
-body.loading #splash{display:grid}body.loading :is(#splash button,#startAt,#back9){display:none}
+body.loading #splash{display:grid}body.loading :is(#splash button,#back9){display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
 #splash #startDrive{background:#007749;color:#fff9ea}
-#startAt{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:normal 16px Arial;color:#e5eff2}#startAt[hidden]{display:none}
-#startPlace{height:44px;max-width:60vw;padding:0 12px;font:bold 16px Arial;color:#fffcf4;background:#213b42;border:1px solid #ffffff40;border-radius:9px;cursor:pointer}#startPlace:focus-visible{outline:2px solid #2cb67d}
 #splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
 #help{z-index:20}#prefs label{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:5px 0}
@@ -113,7 +111,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small><span id="startName">SEA POINT</span>　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><label id="startAt" hidden>Start in<select id="startPlace" autocomplete="off"><option value="">Random suburb</option></select></label><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small><span id="startName">SEA POINT</span>　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -4361,7 +4359,7 @@ exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
 if(arriving)return
 if(e.repeat)return
-if(launching){if(k==='enter')driveOff9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
+if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')driveOff9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
@@ -5979,7 +5977,7 @@ function aimCam(x,y,z,dt=0){
  p.y=Math.min(p.y,deckOver(p.x,p.z,aloft)-.3)
  cam.lookAt(x,y+steadyB,z)}
 function draw(){
- let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
+ let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
   keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
@@ -6490,9 +6488,10 @@ toMenu.onclick=()=>{
  // nobody goes on fighting or looking for the player, who is well again
  let {combat,response,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
- response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();startPlace.onchange()}
-// from the start screen into the city, behind the loading screen if a suburb picked just now is not there yet
-function driveOff9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
+ response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
+// from the start screen into the city, by way of the satellite picture in city/chooser.js. The plain renderer only knows Sea Point.
+function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
+function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 startDrive.onclick=driveOff9
 configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true}
 time9.onchange=()=>{hour=+time9.value}
@@ -6550,18 +6549,9 @@ setQuality(quality,false)
 onfoot.sampleGolf()
 const wasPaused9=resume9()
 // ---------------------------------------------------------------- where a new game begins
-// In the suburb picked on the start screen. Until one is picked it is a random one of CITY.starts in city/places.js, and
-// none comes up again before all have had their turn.
+// In a random one of CITY.starts in city/places.js, and in none again before all have had their turn. Another one can be
+// picked on the satellite picture.
 if(launching)beginSomewhere()
-if(isGL&&CITY.starts.length>1){
- for(let n of [...CITY.starts].sort((p,q)=>p.localeCompare(q)))startPlace.add(new Option(n,n))
- startAt.hidden=false}
-// The streets there load behind the start screen while the player makes up their mind.
-startPlace.onchange=()=>{
- let at=startPlace.value&&startIn(startPlace.value);paused=false
- if(at)beginAt(at);else{startPlace.value='';beginSomewhere()}
- CITY.hurry?.()}
-startPlace.onkeydown=e=>e.stopPropagation() // Enter and Space open the list
 function beginAt(at){home=at;startName.textContent=at.name.toUpperCase();restart()}
 function beginSomewhere(){
  const KEY='cape-drive-starts'
@@ -6676,3 +6666,4 @@ addEventListener('load',async()=>{
 <script src="city/bailout.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
+<script src="city/chooser.js"></script>
