@@ -11,7 +11,9 @@ const HIDDEN=-4 // land lower than this lies under the sea
 
 // ---------------------------------------------------------------- heights
 const place=(k,n)=>k<0?0:k>n-1?n-1:k
+const top=CITY.table,TI=(top.x-HX)/FINE,TJ=(top.z-HZ)/FINE
 function height(u,v){ // at a point of the finest grid
+ if(u>=TI&&v>=TJ&&u<TI+top.w&&v<TJ+top.n)return top.h[(v-TJ)*top.w+u-TI]/50-20
  let i=u>>2,j=v>>2,f=(u&3)/4,g=(v&3)/4,a=place(i,HW),b=place(i+1,HW),c=place(j,HN)*HW,d=place(j+1,HN)*HW
  return (land[c+a]*(1-f)+land[c+b]*f)*(1-g)+(land[d+a]*(1-f)+land[d+b]*f)*g}
 // does something else draw the ground here?
@@ -45,7 +47,9 @@ function build(level,I,J){
   else if(cover[k]){let inner=cover[k-1]&&cover[k+1]&&cover[k-W-2]&&cover[k+W+2]&&cover[k-W-3]&&cover[k-W-1]&&cover[k+W+1]&&cover[k+W+3];y-=inner?deep:edge}
   p[o*3]=HX+(u0+i*s)*FINE;p[o*3+1]=y;p[o*3+2]=HZ+(v0+j*s)*FINE
   let a=(Y[k-1]-Y[k+1])/2,b=(Y[k-W-2]-Y[k+W+2])/2,l=127/hypot(a,step,b);n[o*4]=a*l;n[o*4+1]=step*l;n[o*4+2]=b*l}
- index.rim.forEach((k,i)=>{let o=W*W+i;p[o*3]=p[k*3];p[o*3+1]=p[k*3+1]-Math.max(1.5,step*.45);p[o*3+2]=p[k*3+2];for(let c=0;c<3;c++)n[o*4+c]=n[k*4+c]})
+ // beside a cliff the piece next door can lie much lower
+ let drop=k=>{let q=(Math.floor(k/W)+1)*(W+2)+k%W+1,y=Y[q],m=0;for(let d of [1,W+1,W+2,W+3])m=Math.max(m,Math.abs(Y[q-d]-y),Math.abs(Y[q+d]-y));return m*1.1}
+ index.rim.forEach((k,i)=>{let o=W*W+i;p[o*3]=p[k*3];p[o*3+1]=p[k*3+1]-Math.max(1.5,step*.45,drop(k));p[o*3+2]=p[k*3+2];for(let c=0;c<3;c++)n[o*4+c]=n[k*4+c]})
  let g=new T.BufferGeometry();g.setAttribute('position',CITY.sentOnce(new T.BufferAttribute(p,3)));g.setAttribute('normal',CITY.sentOnce(new T.BufferAttribute(n,4,true)));g.setIndex(index.ix)
  let half=N*step/2;g.boundingSphere=new T.Sphere(new T.Vector3(p[0]+half,(low+high)/2,p[2]+half),hypot(half,(high-low)/2+deep+step,half))
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.castShadow=false;o.userData.solid=false;o.userData.still=true;o.visible=false;o.matrixAutoUpdate=false;hills.add(o)

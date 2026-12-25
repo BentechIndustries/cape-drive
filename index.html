@@ -186,7 +186,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/tree-sites.js"></script>
 <script src="city/trail.js"></script>
 <script src="city/land.js"></script>
-<script src="city/island.js"></script>
+<script src="city/island.js"></script><script src="city/table-data.js"></script>
 <script src="city/ground.js"></script>
 <script src="city/rails.js"></script>
 <script src="city/station.js"></script>
@@ -459,7 +459,9 @@ const land=new Float32Array(HW*HN)
  for(let k=0;k<land.length;k++)land[k]=Math.max(0,land[k]-.9)
  CITY.raiseLand(land,HW) // the wider city brings measured heights and blends them in
 }
+const TABLE=CITY.table,TX=TABLE.x+(TABLE.w-1)*3.5,TZ=TABLE.z+(TABLE.n-1)*3.5
 function townGnd(x,z){
+ if(z>=TABLE.z&&x>=TABLE.x&&x<=TX&&z<=TZ)return CITY.tableAt(x,z)
  let u=clamp((x-HX)/HC,0,HW-1.001),v=clamp((z-HZ)/HC,0,HN-1.001),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,k=j*HW+i
  return (land[k]*(1-f)+land[k+1]*f)*(1-g)+(land[k+HW]*(1-f)+land[k+HW+1]*f)*g}
 // ---------------------------------------------------------------- Lion's Head
@@ -899,14 +901,14 @@ float bedAt(vec3 p){return p.y+26.*fbm(p.xz*.011)+p.x*.03;}
 // height of the rock face above its mean: beds, open joints and rubble. fine: 0 leaves out what is too small to see from afar
 float relief(vec3 p,float rock,float fine){
  float b=bedAt(p),a=(p.x+p.z)*.7;
- float bed=vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*.004))*.7+vn(vec2(b*1.1,a*.03))*.35*fine;
+ float bed=vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*.03))*.55+vn(vec2(b*1.1,a*.09))*.4*fine+fbm(vec2(a*.13,b*.17))*1.1;
  float joint=smoothstep(.0,.16,abs(vn(vec2(a*.06,b*.018))-.5));
- return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*3.4+joint*3.+vn(vec2(a*.4,b*.5))*.7*fine,rock);}
+ return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*1.7+joint*2.4+vn(vec2(a*.4,b*.5))*.8*fine,rock);}
 // level grey beds, rust stains, dark seams, plants on the ledges
 vec3 stoneAt(vec3 p,vec3 veld,float far){
   float b=bedAt(p),a=(p.x+p.z)*.7;
-  float tone=vn(vec2(b*.11,a*.012))*.45+vn(vec2(b*.38,9.+a*.03))*.25+fbm(vec2(a*.09,b*.14))*.45;
-  vec3 stone=mix(vec3(.062,.058,.053),vec3(.285,.262,.23),smoothstep(.32,.78,tone));
+  float tone=vn(vec2(b*.11,a*.016))*.36+vn(vec2(b*.38,9.+a*.05))*.2+fbm(vec2(a*.10,b*.12))*.6;
+  vec3 stone=mix(vec3(.105,.099,.09),vec3(.27,.25,.222),smoothstep(.26,.84,tone));
   stone=mix(stone,vec3(.25,.165,.10),smoothstep(.55,.78,fbm(vec2(a*.03,b*.045)))*.45);
   stone*=.42+.58*smoothstep(0.,.10,abs(vn(vec2(a*.06,b*.018))-.5));
   stone=mix(stone,veld*.8,smoothstep(.50,.64,vn(vec2(b*.13,40.+a*.01))+.5*(vn(vec2(a*.06,b*.05))-.5))*.75);
@@ -932,6 +934,10 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  // flat grey rock between the plants on top of the mountains
  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
  veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
+ // the very top of Table Mountain: low grey-green heath between flat slabs, paler where the rock lies bare
+ float summit=smoothstep(960.,1015.,p.y)*(1.-steep);
+ veld=mix(veld,mix(vec3(.105,.118,.062),vec3(.185,.17,.10),rough_)*(.62+.8*fineN),summit*.62);
+ veld=mix(veld,vec3(.30,.288,.262)*(.55+.75*vn(p.xz*1.1)),summit*.85*smoothstep(.60,.70,fbm(p.xz*.19+11.)+.12*(vn(p.xz*2.1)-.5)));
  float beach=sand*smoothstep(.12,.22,seen.r);
  veld=mix(veld*underfoot(p.xz),vec3(.62,.55,.43)*(.86+.22*rough_)*(.94+.12*vn(p.xz*2.3)*close)*mix(vec3(.62,.58,.54),vec3(1.),smoothstep(-3.6,-3.,p.y+.3*(rough_-.5))),beach);
  return mix(veld,stoneAt(p,veld,far),rock);}

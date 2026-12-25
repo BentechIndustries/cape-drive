@@ -47,7 +47,41 @@ const CITY={areas:[],land:null,
     if(u<0||u>=w||j>=n||j>=740&&!this.share[o]){land[o]=y;this.share[o]=255}else if(j<740&&y<land[o]){land[o]=y;this.share[o]=255}}}
   for(let [k,y] of this.island.own){land[k]=y;this.share[k]=255} // beside the island's streets, within the reach of city/land.js
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
+  this.raiseTable(land,W)
   this.width=W},
+ // The top of Table Mountain has a grid of its own, 3.5 m apart, because its cliffs fall between two points of the other one.
+ // tools/table_mountain.py packs how far it lies above or below that one, as in tools/island.py, in steps of 4 cm. The beds of
+ // the rock are added here: on steep ground the height is drawn together into ledges, with a face between one and the next.
+ // t.h holds the heights in steps of 2 cm. The points that both grids have are the same in both.
+ raiseTable(land,W){
+  let t=this.table;if(!t)return
+  let {w,n,x,z}=t,b=Uint8Array.from(atob(t.h),c=>c.charCodeAt(0)),row=new Int32Array(w+1),H=new Float32Array(w*n),k=0,run=0,I=(x-this.grid.x)/14,J=(z-this.grid.z)/14
+  for(let j=0,o=0;j<n;j++){let left=0,over=0,g=(j&3)/4,q=(J+(j>>2))*W+I,down=j<n-1?W:0
+   for(let i=1;i<=w;i++,o++){let d=0,up=row[i]
+    if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
+    left=row[i]=left+up-over+d;over=up
+    let c=q+(i-1>>2),f=(i-1&3)/4,r=i<w?1:0
+    H[o]=(land[c]*(1-f)+land[c+r]*f)*(1-g)+(land[c+down]*(1-f)+land[c+down+r]*f)*g+left*.04}}
+  const soft=v=>v<=0?0:v>=1?1:v*v*(3-2*v),bed=(y,p)=>{let n=Math.floor(y/p),f=y/p-n;return p*(n+soft((f-.22)/.56))}
+  t.h=new Uint16Array(w*n)
+  for(let j=0,o=0;j<n;j++)for(let i=0;i<w;i++,o++){
+   let y=H[o],rim=Math.min(i,j,w-1-i,n-1-j)
+   if(rim>4&&y>330){
+    let y0=H[o],near=(a,b)=>Math.min(Math.abs(H[o+a]-y0),Math.abs(H[o+b]-y0)),steep=Math.hypot(near(2,-2),near(2*w,-2*w))/7,s=soft((steep-.7)/.6)*Math.min(1,(rim-4)/16)*soft((y-330)/120)
+    if(s>0){ // level ground right behind an edge stays level
+     let X=x+i*3.5,Z=z+j*3.5,m=7*Math.sin(X*.011+Z*.006)+5*Math.sin(Z*.017-X*.009+2)+2.5*Math.sin(X*.05+Z*.043),v=y+m
+     y+=s*(.75*(bed(v,37)-v)+.7*(bed(v+4,12)-v-4))}}
+   t.h[o]=Math.round((y+20)*50)}
+  // a face runs across the squares in steps: taking the edge off them makes it one face
+  for(let r=0;r<2;r++){H.set(t.h);for(let j=2;j<n-2;j++)for(let i=2,o=j*w+2;i<w-2;i++,o++){
+   let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o];if(Math.max(Math.abs(a-y),Math.abs(b-y),Math.abs(c-y),Math.abs(d-y))<90)continue
+   t.h[o]=(4*y+2*(a+b+c+d)+H[o-w-1]+H[o-w+1]+H[o+w-1]+H[o+w+1])/16}}
+  for(let j=0;j<n;j+=4)for(let i=0;i<w;i+=4)land[(J+j/4)*W+I+i/4]=t.h[j*w+i]/50-20},
+ // its height at a point, on the very triangles that city/terrain.js draws
+ tableAt(x,z){
+  let t=this.table,u=(x-t.x)/3.5,v=(z-t.z)/3.5,i=Math.floor(u),j=Math.floor(v);if(i>t.w-2)i=t.w-2;if(j>t.n-2)j=t.n-2
+  let f=u-i,g=v-j,k=j*t.w+i,h=t.h,a=h[k+1],b=h[k+t.w]
+  return (f+g<1?h[k]*(1-f-g)+a*f+b*g:h[k+t.w+1]*(f+g-1)+b*(1-f)+a*(1-g))/50-20},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
