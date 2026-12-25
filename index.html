@@ -3837,6 +3837,7 @@ const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[
 const RAG_SPAN=[[0,1],[0,.95],[0,.95],[.9,1.5],[.45,1],[0,1.35],[.45,1],[0,1.35],[.5,1],[0,1],[.5,1],[0,1]] // the stretch that counts: not the armpit, but the hand as well
 const RAG_MASS=[.3,.3,.45,.35,1,1,.35,1,1,.4,1,1,.4,1,1]
 const RAG_PAIRS=[[4,0],[6,0],[4,1],[6,2],[4,2],[6,1],[5,0],[5,1],[5,2],[7,0],[7,1],[7,2],[5,3],[7,3],[5,7],[5,6],[7,4],[5,8],[5,9],[5,10],[5,11],[7,8],[7,9],[7,10],[7,11],[8,10],[8,0],[10,0],[9,11],[9,10],[11,8],[9,0],[9,1],[9,2],[11,0],[11,1],[11,2],[9,3],[11,3]]
+const BESIDE={'4,1':.4,'6,2':.4,'4,0':.6,'6,0':.6,'5,1':.75,'7,2':.75} // an arm can hang close against its own side, or it would be pushed up like a wing
 const GIRTH=[.1,.085,.085,.1,.045,.038,.045,.038,.07,.05,.07,.05]
 function girthOf(body){ // for each part, how far most of its skin is from the line between its joints
  if(!body)return GIRTH;if(body.girth)return body.girth
@@ -3868,9 +3869,9 @@ function solidRag(h,dt,first){
 function pushApart(h,dt,first){
  let {q,rag}=h,k=h.scale||1,girth=rag.girth||=girthOf(h.body).map(r=>r*k)
  // parts that already overlap when someone goes limp come apart gently
- if(!rag.gap)rag.gap=RAG_PAIRS.map(([i,j])=>Math.min(girth[i]+girth[j],closestParts(q,i,j)))
+ if(!rag.gap)rag.gap=RAG_PAIRS.map(([i,j])=>Math.min((girth[i]+girth[j])*(BESIDE[i+','+j]||1),closestParts(q,i,j)))
  RAG_PAIRS.forEach(([i,j],n)=>{
-  let full=girth[i]+girth[j];if(first&&rag.gap[n]<full)rag.gap[n]=Math.min(full,rag.gap[n]+dt*.5)
+  let full=(girth[i]+girth[j])*(BESIDE[i+','+j]||1);if(first&&rag.gap[n]<full)rag.gap[n]=Math.min(full,rag.gap[n]+dt*.5)
   let l=closestParts(q,i,j),deep=rag.gap[n]-l;if(deep<=0||l<1e-5)return
   let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],s=clamp(near9[0],0,1),t=clamp(near9[1],0,1),w=[1-s,s,1-t,t],m=[RAG_MASS[a],RAG_MASS[b],RAG_MASS[c],RAG_MASS[d]]
   let sum=0;for(let e=0;e<4;e++)sum+=w[e]*w[e]*m[e]
@@ -3888,11 +3889,41 @@ function pushApart(h,dt,first){
   rN.crossVectors(rA.multiplyScalar(1/L),rX);let square=rN.length();if(square<.35)continue
   rN.multiplyScalar(1/square);let over=rB.dot(rN)-.04*S;if(over>0)push(knee,foot,rN,over) // a knee never bends forwards
   let aside=rB.dot(rX);if(Math.abs(aside)>.35*S&&square>.8)push(knee,foot,rN.copy(rX).multiplyScalar(Math.sign(aside)),Math.abs(aside)-.35*S)}
- for(let [a,b,c] of [[9,10,11],[12,13,14]])apart(c,a,.4*(q[a].distanceTo(q[b])+q[b].distanceTo(q[c])))}
+ // arms: the same three directions, but of the shoulders
+ rX.subVectors(q[12],q[9]).normalize();rZ.crossVectors(rX,rY).normalize()
+ let slack=.01,bend=(joint,root,n,by)=>{by=Math.min(by-slack,rag.landed?.006:.02);if(by<=0)return;q[joint].addScaledVector(n,by*.3);q[root].addScaledVector(n,-by*.06)}
+ for(let [a,b,c,side] of [[9,10,11,-1],[12,13,14,1]]){
+  let L=rA.subVectors(q[b],q[a]).length()||1,S=rB.subVectors(q[c],q[b]).length()||1
+  apart(c,a,.42*(L+S)) // an elbow folds to about 145 degrees
+  let front=rA.dot(rZ)/L,out=rA.dot(rX)*side/L,up=rA.dot(rY)/L
+  // An arm reaches less far back the higher it is lifted, and not across behind the back; in front it reaches as far as the other shoulder
+  let least=-.62+.45*clamp(up+.8,0,1);if(front<least)bend(b,a,rZ,(least-front)*L)
+  let across=front>.25?-.68:-.12-.56*clamp(front/.25,0,1);if(out<across)bend(b,a,rN.copy(rX).multiplyScalar(side),(across-out)*L)
+  // An elbow is a hinge. It opens to straight and no further, and closes towards the front of the arm: forwards when
+  // the arm hangs or is held out, up when it points ahead, behind the head when it is raised
+  rA.multiplyScalar(1/L);rN.crossVectors(rA,rX).addScaledVector(rZ,out*out).addScaledVector(rA,-rZ.dot(rA)*out*out)
+  let square=rN.length();if(square<.35)continue
+  let wrong=-.12*S-rB.dot(rN.multiplyScalar(1/square));if(wrong>0)bend(c,b,rN,wrong)}}
+// Joints are not oiled: a limp arm or leg swings a little and is soon carried along with the trunk
+const ragSpin=new V(),ragHeart=new V(),ragDrift=new V()
+function stiffen({landed,age,vel},q,dt){
+ let T6=[0,1,3,6,9,12],arms=landed?14:9
+ // while they fall the arms are heavy: they sink to the sides instead of flying up
+ if(!landed&&age<1.5){rY.subVectors(q[1],q[0]).normalize()
+  for(let [a,b,c] of [[9,10,11],[12,13,14]]){let e=dt*11*clamp(1+rA.subVectors(q[b],q[a]).normalize().dot(rY),0,1.6),w=dt*11*clamp(1+rA.subVectors(q[c],q[b]).normalize().dot(rY),0,1.6);vel[b].addScaledVector(rY,-e);vel[c].addScaledVector(rY,-e-w);for(let i of T6)vel[i].addScaledVector(rY,(2*e+w)/6)}}
+ ragHeart.set(0,0,0);ragDrift.set(0,0,0);for(let i of T6){ragHeart.add(q[i]);ragDrift.add(vel[i])}
+ ragHeart.multiplyScalar(1/6);ragDrift.multiplyScalar(1/6);ragSpin.set(0,0,0)
+ let xx=1e-4,yy=1e-4,zz=1e-4,xy=0,xz=0,yz=0
+ for(let i of T6){let {x,y,z}=rA.subVectors(q[i],ragHeart);ragSpin.add(rB.crossVectors(rA,rD.subVectors(vel[i],ragDrift)));xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
+ ragSpin.applyMatrix3(ragI.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert())
+ for(let [i,j,k] of [[9,10,arms],[10,11,arms],[12,13,arms],[13,14,arms],[3,4,3],[4,5,3],[6,7,3],[7,8,3]]){
+  // how fast j goes, beyond being carried round with the trunk
+  rA.subVectors(vel[j],vel[i]).sub(rB.crossVectors(ragSpin,rD.subVectors(q[j],q[i]))).multiplyScalar(1-Math.exp(-dt*k))
+  vel[j].addScaledVector(rA,-.85);vel[i].addScaledVector(rA,.15)}}
 function integrateRag(h,dt){
  let {q,rag}=h
  let prev=q.map(p=>p.clone()),temp=new V(),fast=rag.vel.map(v=>v.length()+9.81*dt)
- rag.pushed=false
+ rag.pushed=false;stiffen(rag,q,dt)
  for(let j=0;j<q.length;j++){
  let v=rag.vel[j];v.y-=9.81*dt;v.multiplyScalar(Math.exp(-dt*.18))
  q[j].addScaledVector(v,dt)}
@@ -5232,6 +5263,7 @@ function footCamera(x,z){
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
 return{hero,movers,goAlong,get carrier(){return carrier?.o||null},edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
+ solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  solids:{make:solidStore,add:addSolid,floor:floorAt,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
