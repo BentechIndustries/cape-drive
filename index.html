@@ -476,8 +476,10 @@ function peakAt(x,z){
  let o=peakH[k],a=peakH[k+1],b=peakH[k+PW],c=peakH[k+PW+1]
  if(Math.abs(o-c)<Math.abs(a-b))return f>g?o+(a-o)*f+(c-a)*g:o+(b-o)*g+(c-b)*f
  return f+g<1?o+(a-o)*f+(b-o)*g:c+(b-c)*(1-f)+(a-c)*(1-g)}
-// Height of the ground anywhere: the town grid, then the mountain's own table.
+// Height of the ground anywhere: the town grid, then the mountain's own table. CITY.dug is a place where the ground was cut
+// away in front of a wall, finer than the grid can show: a box round it and at(x,z), its height or NaN outside it.
 function gnd(x,z){
+ let dug=CITY.dug;if(dug&&x>dug.x0&&x<dug.x1&&z>dug.z0&&z<dug.z1){let y=dug.at(x,z);if(y===y)return y}
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
 // ---------------------------------------------------------------- sea wall
@@ -1104,7 +1106,9 @@ if(mark.z>0.){
  float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
  vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
  if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
- pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;}`)
+ pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;
+ if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);} // on ground cut away (CITY.dug), which is lower than the grid
+`)
    .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
    .replace('#include <color_fragment>',`#include <color_fragment>
