@@ -123,6 +123,8 @@ function lychgate(){
 // the edge of the churchyard along the pavement
 const EDGE=[[7843,5000.4],[7842.4,5010],[7839.6,5031],[7839.1,5035.2],[7838.4,5043],[7836.1,5066],[7834.4,5079],[7832.4,5091],[7829.5,5102]]
 const along=[];for(let i=1;i<EDGE.length;i++){let [x,z]=EDGE[i-1],[u,v]=EDGE[i],l=hypot(u-x,v-z),n=Math.ceil(l/3);if(i!==3)for(let k=0;k<n;k++)along.push([x+(u-x)*k/n,z+(v-z)*k/n,x+(u-x)*(k+1)/n,z+(v-z)*(k+1)/n,i>3])}
+// and round the back of it to the church
+for(let line of [[[7843,5000.4],[7822.8,5001],[7811,5040],[7810.5,5058.2]],[[7829.5,5102],[7812.4,5096.4]]])line.slice(1).forEach(([u,v],k)=>{let [x,z]=line[k],n=Math.ceil(hypot(u-x,v-z)/3);for(let i=0;i<n;i++)along.push([x+(u-x)*i/n,z+(v-z)*i/n,x+(u-x)*(i+1)/n,z+(v-z)*(i+1)/n,z>5060])})
 function railing([x,z,u,v,south]){
  let l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,m=[(x+u)/2,(z+v)/2],base=Math.min(gnd(x,z),gnd(u,v)),low=south?.75:.3
  if(nx<0){nx=-nx;nz=-nz}
