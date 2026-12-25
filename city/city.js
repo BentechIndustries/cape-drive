@@ -185,7 +185,7 @@ const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&sq.area==='signal'?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno')?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
  let o=flatMesh(pos,0,flatMat);attribute(o.geometry,'color',new Uint8Array(col),4,true);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
@@ -258,12 +258,12 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
  let one=(color,blur,wide)=>{let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.setTransform(n/span,0,0,n/span,-box_.x*n/span,-box_.y*n/span);g.fillStyle=g.strokeStyle=color;g.lineWidth=9
   g.beginPath();for(let b of list){let p=b[2];if(p[0][0]<box_.x-60||p[0][0]>box_.x+span+60||p[0][1]<box_.y-60||p[0][1]>box_.y+span+60)continue;let q=area2(p)<0?[...p].reverse():p;q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath()}
   g.fill();if(wide)g.stroke()
-  for(let k=1;k<blur;k*=2){let d=document.createElement('canvas');d.width=d.height=c.width/2;let q=d.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,0,0,d.width,d.width);c=d}
+  for(let k=1;k<blur;k*=2){let d=document.createElement('canvas');d.width=d.height=c.width/2;let q=d.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,0,0,d.width,d.width);c.width=c.height=1;c=d}
   return c}
  let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';g.imageSmoothingQuality='high'
- g.drawImage(one('#800000',1.6),0,0,n,n);g.drawImage(one('#7f0000',13,true),0,0,n,n)
+ for(let o of [one('#800000',1.6),one('#7f0000',13,true)]){g.drawImage(o,0,0,n,n);o.width=o.height=1} // browsers are slow to give up canvases
  plantingBeds(g,box_.x,box_.y,n/span,sq.data.trees||[])
- let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1}
+ let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;renderer.initTexture(CITY.drawnOnce(t)) // now, not when somebody looks that way
  return [t,box_]}
 function* realGround(sq){
  let [town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
@@ -348,7 +348,7 @@ function* wallsOf(sq){
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
- let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
+ let tx=CITY.drawnOnce(new T.CanvasTexture(cv));tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
  for(let [x,z,r,name] of list){
   shape(mastPole,0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
   let k=names.indexOf(name),U=k%2/2,Y=1-(k>>1)/rows
@@ -389,6 +389,7 @@ function crownOf(x,z,kind,h,w){
  if(kind===5)return [h*.8,h*.3,w*.76,CITY.plantLeaves[kind],wild()]
  if(kind===6)return [h*.69,h*.6,w*.95,gumLeaf,wild()]
  if(kind===8){let far=x>5800&&z>3300?.08:.27,b=.78+.5*(k-.5),lee=h*far+w*.1;return [h*.78,h*.4,w,domeLeaf,c.setHSL(.21+.05*k,.09,.86+.16*q),-lee*cos(b),-lee*sin(b)]}
+ if(kind===9)return [h*.7,h*.62,w*.98,canopy,c.setHSL(.2,.3,.78+.18*k)]
  if(kind===7)return [h*.25,h*.45,w,CITY.plantLeaves[kind],wild(.2)]
  if(z<0&&x<3000&&h<7)return [h*.66,h*.76,clamp(w,h*.8,h*1.5)*1.07,domeLeaf,c.setHSL(.25+.05*k,.12,.82+.16*q)]
  let plane=h>9||h>6&&k>.52
@@ -591,6 +592,8 @@ CITY.buildingsNear=(x,z,r)=>{
  let out=[]
  for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.core?undefined:s.area])
  return out}
+// places for a parked car that parked() left free, as [x, z, r, in a car park], in the quarters shown close up (city/car-guards.js)
+CITY.freeBays=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).flatMap(q=>q.things.cars.filter(c=>hypot(c[0]-x,c[1]-z)<r&&hash(c[0]+5.3,c[1]-2.9)>=PARKED).map(([x,z,r])=>[x,z,r,q.sq.area==='signal']))
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
 // bus stops, benches, bins, street signs and traffic lights as they stand: {kind, x, z, from: where the map has them}

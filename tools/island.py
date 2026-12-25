@@ -93,7 +93,7 @@ def ground():
     reach = lambda ls: shapely.STRtree([shapely.LineString(q) for l in ls for q in zip(l.coords, l.coords[1:])]).query_nearest(P.ravel(), return_distance=True, all_matches=False)[1].reshape(X.shape)
     main, isles = outline(); land = shapely.union_all([main, *isles]); shapely.prepare(land); dry = shapely.contains(land, P)
     cut = shapely.LineString(shore()); d = reach([p.exterior for p in polys(land)]); c = reach([cut])
-    H = np.maximum(.3, bare(X, Z)) * np.clip(d / 40, 0, 1)
+    H = np.maximum(.3, bare(X, Z)) * np.clip(d / 20, 0, 1)
     limit = 1 + .05 * c + (c / 60) ** 2  # the ground runs down to the new shore: gently at first, and a mountain ends in a steep flank
     game = lambda h: h - 5.9 + 1.9 * np.clip(1 - h / 12, 0, 1)  # the sea of the game lies 3.6 m below the promenade
     H = np.where(dry, game(np.minimum(H, limit)), game(np.maximum(-20, -d / 10)))

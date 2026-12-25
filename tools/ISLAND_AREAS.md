@@ -3,7 +3,8 @@
 For whoever adds an area outside the older city: Hout Bay, Constantia, Kenilworth to Diep River, Table Mountain.
 World axes are metres east (x) and south (z) of 18.385 E, 33.916 S: `x = (lon - 18.385) * 92400`, `z = -(lat + 33.916) * 110920`.
 
-Start from `claude/victoria-road-179822308025247`, or from main once it is in there. It holds the island (PR 201) and the tools below.
+The island itself is in main. The tools below are on `claude/victoria-road-179822308025247` (PR 223): start from that branch, merge main into it, and
+move to main once PR 223 is in there.
 
 ## Who has what
 
@@ -15,7 +16,7 @@ line with it and tell that thread.
 | Bakoven's south end, Victoria Road, Llandudno | `bakoven`, `victoria`, `llandudno` | coast thread |
 | The M5 north of z 8130 and the streets west of it | `east` | coast thread |
 | Hout Bay, harbour, Heights, Imizamo Yethu, Chapman's Peak Drive | `houtbay` | Hout Bay thread |
-| Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `constantia` | Constantia thread |
+| Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `kirstenbosch`, `constantia` | Constantia thread |
 | Kenilworth, Wynberg, Plumstead and Diep River, the M5 and Prince George Drive south of z 8130 | `kenilworth`, `wynberg`, `plumstead` | Wynberg thread |
 | Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | add `tafelberg` for the road | Table Mountain thread |
 | Ground heights, sea, beaches, outline, Twelve Apostles and Constantiaberg as open ground | `tools/island.py`, `city/terrain.js` | coast thread |
@@ -46,11 +47,13 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
 
 ## Storing and loading
 
-`tools/city.py <area>` writes two things.
+`tools/city.py <area>` writes the first two of these, `tools/area_land.py <area>` the third.
 
 * `city/<area>.js`: streets, paths and the ring. The page loads it at the start, so it must stay small.
 * `city/<area>/<i>_<j>.js`: squares of 500 m with buildings, trees, lamps, walls and paint. `city/city.js` loads the squares round the player
   and drops them again. **Everything heavy belongs in there.** An iPhone runs out of memory otherwise.
+* `city/<area>-land.js`: the 14 m grid points that are levelled along its streets, its bridges, and the outline that can be driven. The outlines
+  of all areas join by themselves when the page loads (`growEdge` in `city/start.js`), so no two areas write the same file.
 
 Things made by hand go in a file of their own, one per area, such as `city/houtbay-harbour.js`. Change what a square holds with a function in
 `CITY.local` (see `city/mountain.js`). For meshes that are always there set `userData.within`, the distance in metres beyond which they are not
@@ -64,17 +67,17 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     tar xzf island-sources.tgz -C /tmp           # gives /tmp/island
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
     python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
-    python tools/island.py                       # levels the ground along streets and lets the player go there
+    python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
     node tools/skyline.js                        # the far view, at the end
 
-Then add `<script src="city/houtbay.js"></script>` to `index.html` after `city/victoria.js`. It has to come after `city/rhodes.js`, which takes the last
+Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
 area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
 
 Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
 
 ## Shared files
 
-* `city/island.js` is made from every area that exists. Never merge it by hand: take either side, then run `tools/island.py` again.
+* `city/island.js` holds the bare ground and the outline of the island, and depends on no area. You need not make it again.
 * `city/tree-sites.js` has a line for each square. After a conflict run `tools/tree_sites.py --only <your areas>` again.
 * `index.html`: only your script lines. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
 * `tools/city.py`: add your names to `COAST`, `WILD` or `LATE` and special cases to the tables at the top, not to the code further down.
