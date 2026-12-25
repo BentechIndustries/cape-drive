@@ -47,7 +47,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | --- | --- | --- |
 | WASD | Drive | Move |
 | Shift | Nitro | Run. Pressed in mid-air, a slide kick |
-| Space | Handbrake | Jump |
+| Space | Handbrake | Jump. In the wingsuit, spread your arms, then open the parachute |
 | E | Exit. At speed, jump out | Drive the car next to you, or pull its driver out first. Hold E to do both at once. At a minibus taxi, tap to ride along and hold to hijack it. Also wave a taxi down, sit down in a bus or stand up, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
@@ -205,6 +205,17 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * **Land:** hold S just above the ground. The landing fields are on the lawn of the Sea Point promenade and the oval at Camps Bay, but any open ground or flat roof will do. Coming down in the sea takes you back to the launch.
 
 There is an Easter egg up there, which the game itself never mentions: `city/banner-plane.js`, a small plane that tows a banner. It comes only while the player is under the paraglider, by day, 14 to 40 seconds after take-off on about one flight in three, and on the third at the latest. It passes the player, goes to and fro along the seafront between Three Anchor Bay and Camps Bay, and turns back for whoever it leaves behind. Within 8 m of the banner, E takes hold of it, also in a fall. The plane then tows the player along the coast about 60 m up, and E lets go and opens the wing again. The plane and the banner are modelled by eye on a picture of the real one over Sea Point: a white tail-wheel plane, and a dark cloth with MAVERICKS in wide white letters, two gold stars above them and white strips at its end. All of it is drawn in code. The word is `word` in that file. To see it at once, take off and enter `CITY.banner.come()` in the console.
+
+### The wingsuit
+
+This is an Easter egg too, so the game says nothing about it until you stand next to it. Someone left a wingsuit in a bag on the roof of Cape Town Stadium. It lies in the gutter behind the steel ring, on the side of Signal Hill and about 100 m round from the western hatch. A strip of orange cloth flies over the spot. Press E to put it on. The browser remembers that it is yours. `CITY.suit.give()` in the console gives it to you at once, `CITY.suit.forget()` takes it back, and `SPOT` in `city/wingsuit.js` says where it lies.
+
+* **Take off:** run off anything high and press Space in the air. It only works with enough air below for the first steep seconds, about 30 m off a building. The roof of the stadium, the harbour cranes, tall buildings and the steep sides of Lion's Head are high enough. Signal Hill is not steep enough, but you can fly there by letting go of the paraglider and pressing Space.
+* **Fly:** W dives and gains speed, S pulls up and turns the speed into height, A and D steer. C shows you from behind. It loses 1 m for every 3 m it goes, at about 125 km/h. A dive reaches 200 km/h.
+* **Land:** press Space for the parachute. Hold S just above the ground to land softly, or press E to let go of it and fly on. Below about 15 m it is too late for the parachute. Pull up with S until you are slow and land on your feet, or press Space to roll.
+* **Crash:** landing fast without a roll throws you along the ground, and hitting a wall at speed knocks you out. Coming down in the sea takes you back to where you jumped. Past the edge of the map the suit turns back by itself.
+
+`city/wingsuit.js` stands in front of `city/paragliding.js` as `CITY.glide`, and passes on everything that is not about the suit. `CITY.glide.flying` is true for both, `CITY.glide.paragliding` only for the paraglider. `air()` holds how it flies. The glide is that of real suits, the rest is made up for fun. The suit, the picture of Table Mountain on its wings, the parachute and all its sounds are made in code.
 
 ## Driving any car
 

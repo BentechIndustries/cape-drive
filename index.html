@@ -5017,7 +5017,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
@@ -7158,7 +7158,7 @@ let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))
 passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.min(1,dt*6)
-let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,vz)*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
+let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.glide?.speed??hypot(vx,vz))*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
 roadLabel(x,z,dt)
 paintControls()
 
@@ -7836,6 +7836,7 @@ addEventListener('load',async()=>{
 <script src="city/bodies.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/banner-plane.js"></script>
+<script src="city/wingsuit.js"></script>
 <script src="city/residents.js"></script>
 <script src="city/response.js"></script>
 <script src="city/doors.js"></script>
