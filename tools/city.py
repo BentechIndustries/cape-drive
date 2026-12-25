@@ -639,8 +639,9 @@ def cut_older(html, scene):
 
 def flyovers(areas, older, H):
     """The raised roads of every area with their heights, and the freeway stubs that were never finished."""
-    levels, stubs, names = [], [], []
+    levels, stubs, names, tracks = [], [], [], []
     for x in gp.fetch('transportation', 'segment'):
+        if x['subtype'] == 'rail': tracks.append({**x, 'w': world(shape(x['g']))})
         if x['subtype'] == 'road' and x['g']['type'] == 'LineString':
             if (x.get('names') or {}).get('primary'): names.append((world(shape(x['g'])), x['names']['primary']))
             for v in x.get('level_rules') or []: levels.append((substring(world(shape(x['g'])), *(v['between'] or [0, 1]), normalized=True), v['value']))
@@ -657,7 +658,7 @@ def flyovers(areas, older, H):
     def ground(x, z):
         i, j = min(max((x - HX) / HC, 0), HW - 1.001), min(max((z - HZ) / HC, 0), HN - 1.001); a, b = int(i), int(j); f, g = i - a, j - b
         return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
-    out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level)
+    out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level, rails({'segment': tracks}))
     index = STRtree([g for g, _ in names])
     for row in out:  # its name, where the map has one at its middle
         x, z = row[1][len(row[1]) // 2][:2]; i = index.query_nearest(Point(x, z), max_distance=2, all_matches=False)
