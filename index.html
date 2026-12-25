@@ -42,7 +42,7 @@ nav button+button{position:relative}
 #street{background:#112028cd;padding:6px 10px;border-radius:5px}
 #touch button{background:#101d22df;width:51px;height:54px;border:1px solid #ffffff36}
 #resume{display:inline-flex;vertical-align:middle;background:#007749;color:#fff9ea}
-@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:14vw;max-width:54px}#credit{font-size:8px}}
+@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:12vw;max-width:54px}#credit{font-size:8px}}
 @media(max-height:480px){#roadCall{top:61px}#touch button{height:44px}}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 @media(min-width:681px) and (max-height:480px){}
@@ -53,7 +53,7 @@ nav button+button{position:relative}
 <header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="camera9">◉</button><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
-<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="b">Behind</button><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
 #help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}#help #toMenu{display:block;width:auto;height:40px;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2><button id="toMenu">Main menu</button>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf, or jump out while it drives. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf, or jump out while it drives. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>Hold B</dt><dd>Look behind while driving</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -4231,7 +4231,7 @@ function rideOn(dt){
 let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
-const reversing={on:false,held:0,idle:0,swing:false} // see lookBack
+const reversing={on:false,auto:false,peek:false,held:0,idle:0,swing:false} // see lookBack
 function stopHorn(){horn.pause();horn.currentTime=0}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
@@ -4291,6 +4291,7 @@ pause:'M8 5v14M16 5v14',play:'M6 4v16l13-8z',
 down:'M5 9l7 7 7-7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',up:'M5 15l7-7 7 7',
 brake:'M5 5q-6 7 0 14M19 5q6 7 0 14M12 8v5m0 3v.2M12 5a7 7 0 1 0 .001 0',
 bolt:'M14 2L4 14h7l-1 8 10-12h-7z',
+behind:'M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3',
 close:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',locate:'M12 2v4m0 12v4M2 12h4m12 0h4M12 6a6 6 0 1 0 .001 0'}
 function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?3.8:1.85)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[k]+'"/></svg>'}
 function buttonFace(el,k,title,label=''){
@@ -4302,7 +4303,7 @@ buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
 let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?CITY.glide.flying?'Let go':'Fly':walk?'Drive':'Walk')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro'})[k])})
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt',b:'behind'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro',b:'Look behind'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
 function roadLabel(x,z,dt){
 let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
@@ -4374,7 +4375,7 @@ shiftTime=delay=carVX=carVZ=vx=vz=vy=stride=gait=measured=lookHold=0;zoom=gearNu
 car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
-pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
+pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.auto=reversing.peek=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
 function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
@@ -6181,11 +6182,16 @@ lamps.forEach(o=>o.material.emissive.setHex(brake||stopping?0xff1805:0))}
 // In reverse the view swings round to show where the car is going. It waits until the player means it: S held and
 // the car rolling backwards for a moment. Braking, a handbrake turn or bouncing off a wall leave it alone. It comes back
 // on driving forward, or after standing still with S let go. The mouse still looks anywhere, and then the view returns.
+// Holding B looks behind at once and letting go looks forward again, like a glance in the mirror: no swing in between.
 function lookBack(dt){
- let back=keys.s||keys.arrowdown,on=reversing.on
+ let peek=!walk&&!!keys.b,back=keys.s||keys.arrowdown,on=reversing.on
  reversing.held=back&&!keys[' ']&&v<-1?reversing.held+dt:0;reversing.idle=!back&&Math.abs(v)<.3?reversing.idle+dt:0
- if(walk||v>.3||keys.w||keys.arrowup||reversing.idle>1.2)reversing.on=false;else if(reversing.held>.35)reversing.on=true
- if(reversing.on!==on)reversing.swing=true}
+ if(walk||v>.3||keys.w||keys.arrowup||reversing.idle>1.2)reversing.auto=false;else if(reversing.held>.35)reversing.auto=true
+ reversing.on=reversing.auto||peek
+ if(peek!==reversing.peek){reversing.peek=peek;reversing.swing=false;if(!walk){orbit=restingView();pitch=lookHold=0;followYaw=a;zoom=1;steadyA=null}}
+ else if(reversing.on!==on)reversing.swing=true}
+// from the driver's seat it is a look over the left shoulder
+const restingView=()=>reversing.on?view===3?2.8:PI:0
 function cameraFrame(dt,x,z){
  lookBack(dt)
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85,11.5,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
@@ -6193,8 +6199,7 @@ function cameraFrame(dt,x,z){
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
  if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
  lookHold-=dt
- // from the driver's seat it is a look over the left shoulder
- let rest=reversing.on?view===3?2.8:PI:0
+ let rest=restingView()
  if(lookHold<0&&(measured>1.5||reversing.swing)){
   let off=orbit-rest;if(view!==3||!reversing.on)off=Math.atan2(sin(off),cos(off))
   off*=view===2&&reversing.swing?0:Math.exp(-dt*(reversing.swing?5:3.8));orbit=rest+off;pitch*=Math.exp(-dt*3.5);if(Math.abs(off)<.03)reversing.swing=false}
@@ -6255,7 +6260,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)

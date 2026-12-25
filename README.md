@@ -41,6 +41,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | E | Exit. At speed, jump out | Enter the nearby Golf, pull someone out of another car, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
+| B, held | Look behind | |
 | C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. Change the view while flying |
 | F or click | | Punch or kick |
 | Q | | Dodge |
@@ -53,6 +54,8 @@ The game starts behind the car. **C**, or the camera button at the top, goes to 
 A mission can keep the player in first person: `CITY.camera.lock()` puts them in the driver's seat and switches C and the button off, and `CITY.camera.unlock()` gives back the view they had. On foot the game is always in first person. The lock is not saved, so set it again when a page is reloaded during a mission.
 
 Hold S until the car rolls backwards and the view swings round to show what is behind, in every view. It comes back when you drive forward, or a moment after you let go and the car stands still. `lookBack` in `index.html` sets when.
+
+Hold B to look behind at any speed, in every view. The car keeps going where you steer it, and the view faces forward again as soon as you let go. On a touch screen it is the button with the arrow that turns back.
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Purple dots are for fast travel: click one, then **Fast travel here**. Each suburb has one such point. Brown diamonds are landmarks, for directions. The whole city shows only the best known of both. Small suburbs come as plain names when you zoom in, and can be picked for fast travel too, then more landmarks, the paragliding launches and the signs where roads are closed. A place without room for its name waits until you are closer. The lists, and how close is close enough, are in `city/places.js`. A few minor places are never drawn, but the search finds them.
 
