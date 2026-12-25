@@ -1,6 +1,6 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Landmarks of the southern suburbs, modelled by hand from aerial pictures: the cricket ground and the rugby stadium in
-// Newlands, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill.
+// Newlands, the Sarah Baartman Hall with its steps, and Mostert's Mill.
 // Loaded after city/south.js. The mapped outlines of the stands and the mill are replaced when their squares arrive, so
 // the tables can be made again by tools/city.py without losing anything here.
 {
@@ -107,40 +107,6 @@ function portico(){
  for(let i=0;i<6;i++){let q=HALL(4.2,(i-2.5)*3.5);furniture.push([...q,...q,.6,false])}
  furniture.push([...HALL(5.6,-11),...HALL(5.6,11),.2,false])}
 
-// Rhodes Memorial: a colonnaded temple of granite on the slope of Devil's Peak, its steps with four lions on each side
-// and the rider at the foot of them
-const TEMPLE=frame([6836,4033],[.9964,.085]),TX=.9964,TZ=.085
-function temple(carWalls){
- let s=store('shell',...TEMPLE(0,0)),y=gnd(...TEMPLE(4,0))+.4,low=Math.min(gnd(...TEMPLE(10,14)),gnd(...TEMPLE(10,-14)),gnd(...TEMPLE(10,0)))-3
- let slab=(a0,a1,b0,b1,h0,h1,col=GRANITE,type)=>{let [x,z]=TEMPLE((a0+a1)/2,(b0+b1)/2);block(s,x,z,h0,h1-h0,b1-b0,a1-a0,TX,TZ,C3(col),type,.4)
-  // The west end of the plinth is buried in the slope. Follow only the
-  // exposed parts of the stonework, keeping the spaces between columns.
-  if(h1-h0<.6||h0>y+8)return
-  let ring=[TEMPLE(a0,b0),TEMPLE(a1,b0),TEMPLE(a1,b1),TEMPLE(a0,b1)]
-  each([...ring,ring[0]],(_,__,l,r,X,Z,u,v)=>{
-   let n=Math.ceil(l/1.5),at=i=>[X+(u-X)*i/n,Z+(v-Z)*i/n]
-   for(let i=0;i<n;i++){
-    let g=gnd(...at(i+.5))
-    if(g+.55<h1&&g+1.35>h0)carWalls.push([at(i),at(i+1)])}})}
- slab(-9.5,10,-14.5,14.5,low,y)
- slab(-9,-3.6,-14,14,y+9.2,y+10.9);slab(-9,-3.6,-6,6,y+10.9,y+12.4);slab(-9,-8,-14,14,y,y+9.2);slab(-6,-5.5,-13,13,y,y+9.2,0x8f887b)
- for(let k of [-1,1]){let [a,b]=k<0?[-14,-8.6]:[8.6,14];slab(-3.6,9.4,a,b,y+9.2,y+10.9);slab(-3.6,5,k<0?-13:10.6,k<0?-10.6:13,y,y+9.2,0x8f887b)
-  for(let i=0;i<5;i++)for(let e of [9.1,13.5])column(s,...TEMPLE(-1.6+i*2.6,k*e),y,9.2,.55,GRANITE)}
- for(let i=0;i<7;i++)column(s,...TEMPLE(-4.1,(i-3)*2.4),y,9.2,.55,GRANITE)
- slab(-5.4,-4.9,-1.3,1.3,y+1.4,y+5.4,0x3c4038);slab(-5,-3.2,-1.1,1.1,y,y+1.6)
- // steps
- let foot=TEMPLE(46,0),b=gnd(...foot),n=Math.max(12,Math.round((y-b)/.2)),L=36/n
- for(let i=0;i<n;i++)slab(10+i*L,10+(i+1)*L+.02,-7.5,7.5,gnd(...TEMPLE(10+i*L,0))-3,y-(i+1)*(y-b)/(n+1),i%2?0xaaa292:0xb2aa9a)
- for(let k of [-1,1])for(let i=0;i<4;i++){ // lions lying on their blocks
-  let e=14+i*9.4,h=y-(e-10)/36*(y-b)+1.7,m=k*9;slab(e-2.6,e+2.6,m-1.3,m+1.3,gnd(...TEMPLE(e,m))-2,h)
-  let B=0x46503f;slab(e-2.1,e+1.2,m-.55,m+.55,h,h+1);slab(e+.5,e+1.5,m-.5,m+.5,h+.6,h+1.6,B);slab(e+.9,e+2.1,m-.42,m+.42,h+1.1,h+1.95,B);slab(e+1,e+2.4,m-.55,m-.2,h,h+.35,B);slab(e+1,e+2.4,m+.2,m+.55,h,h+.35,B);slab(e-2,e-.8,m-.72,m+.72,h,h+.8,B);slab(e-2.1,e+1.2,m-.5,m+.5,h+.9,h+1.05,B)}
- // the terrace, and the horse and rider on their plinth
- let r=21,c=TEMPLE(47,0),N=20;for(let i=0;i<N;i++){let p=a=>{let t=(a/N-.5)*Math.PI;return TEMPLE(47+r*Math.cos(t),r*Math.sin(t))},u=p(i),v=p(i+1),q=[(u[0]+v[0])/2-c[0],0,(u[1]+v[1])/2-c[1]]
-  face(s,[[c[0],b+.05,c[1]],[u[0],b+.05,u[1]],[v[0],b+.05,v[1]]],0xb3a081,[0,1,0]);let d=Math.min(gnd(...u),gnd(...v))-1;if(d<b)face(s,[[u[0],d,u[1]],[v[0],d,v[1]],[v[0],b+.6,v[1]],[u[0],b+.6,u[1]]],GRANITE,q),face(s,[[u[0],b,u[1]],[v[0],b,v[1]],[v[0],b+.6,v[1]],[u[0],b+.6,u[1]]],GRANITE,q.map(w=>-w))}
- {let e=51,h=b+3.6,B=0x3f4a3d;slab(e-3.2,e+3.2,-1.5,1.5,b-1,h);slab(e-1.7,e+1.5,-.55,.55,h+1.7,h+2.9,B);slab(e+1.1,e+1.9,-.35,.35,h+2.4,h+4,B);slab(e+1.5,e+2.7,-.28,.28,h+3.5,h+4.1,B);slab(e-2.2,e-1.6,-.18,.18,h+1.2,h+2.8,B)
-  for(let [u,v] of [[-1.4,-.35],[-1.2,.35],[1.1,-.35],[1.5,.35]])slab(e+u-.17,e+u+.17,v-.17,v+.17,h,h+1.8,B)
-  slab(e-.4,e+.3,-.35,.35,h+2.9,h+4.2,B);slab(e-.25,e+.2,-.2,.2,h+4.2,h+4.75,B);slab(e-.2,e+.2,.3,1.1,h+3.8,h+4.05,B);for(let k of [-1,1])slab(e-.1,e+.35,k*.62-.13,k*.62+.13,h+1.6,h+3,B)}}
-
 // Mostert's Mill: a white tapering tower under a thatched cap, its sails to the south-east
 const CAMPUS=[[6830,4340],[7180,4300],[7150,4560],[7110,4790],[7030,4960],[6890,4940],[6820,4760],[6900,4480]]
 const MILL=[7501.5,4007]
@@ -176,11 +142,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
    let base=Array.from({length:20},(_,i)=>[MILL[0]+4*cos(i*PI/10),MILL[1]+4*sin(i*PI/10)])
    b.carWalls=base.map((q,i)=>[q,base[(i+1)%20]])}
   clear((x,z)=>Math.hypot(x-MILL[0],z-MILL[1])<13);local(...MILL,9,sails)}
- if(near(...TEMPLE(20,0),90)){
-  let inside=(x,z)=>{let u=x-6836,v=z-4033,a=u*TX+v*TZ,b=v*TX-u*TZ;return a>-13&&a<50&&Math.abs(b)<17||Math.hypot(a-47,b)<23}
-  clear(inside);data.B=data.B.filter(b=>!inside(...middle(b[2])))
-  if(mine(6836,4033)){let q=(a,b)=>TEMPLE(a,b).map(v=>Math.round(v*10)/10);let memorial=row(3,GRANITE,'Rhodes Memorial',[q(-9.5,-14.5),q(10,-14.5),q(10,-8.5),q(-3.6,-8.5),q(-3.6,8.5),q(10,8.5),q(10,14.5),q(-9.5,14.5)],()=>temple(memorial.carWalls=[]))
-   data.B.push(memorial)}}
  // the upper campus is built of sand-coloured plaster under red tiles, four storeys at most along the avenue
  if(near(7010,4620,420))for(let b of data.B){let [x,z]=middle(b[2]);if(CITY.in(x,z,[CAMPUS])&&b[1]>90){b[0]=Math.min(b[0],b[1]>1500?5:4);b.paint=b.wall=[0xddd2bd,0xd3c6ae,0xe2d9c7][Math.round(x+z)%3];if(b[1]<1800)b.roof=0xb5573d}}
  let hall=data.B.find(b=>b[3]==='Sarah Baartman Hall')
