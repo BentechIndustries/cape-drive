@@ -25,7 +25,7 @@ import green_point as gp, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
-gp.BBOX = (18.362, -33.966, 18.448, -33.892)
+gp.BBOX = (18.362, -33.966, 18.492, -33.892)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'city')
 TILE, MARGIN = 500, 140
@@ -53,6 +53,11 @@ AREAS = {
     'bantry': SEAM + [(800, 525), (790, 700), (760, 900), (700, 1050), (560, 1250), (440, 1420), (200, 1500), (-20, 1560), (-230, 1760), (-320, 2100),
                       (-400, 1800), (-560, 1740), (-880, 1740), (-1000, 1740), (-1050, 1400), (-900, 1250), (-850, 650), (-620, 480)],
     'waterfront': waterfront.RING,
+    # Woodstock, Salt River and Observatory: from the railway up to Philip Kgosana Drive, and east to the Liesbeek
+    'woodstock': [(4452, 1090), (4900, 1062), (5400, 1062), (5900, 1085), (6500, 1125), (6900, 1190), (7120, 1235), (7480, 1240), (7700, 1470), (7830, 1590), (8080, 1600),
+                  (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
+                  (6680, 2800), (6400, 2720), (6000, 2760), (5700, 2600), (5450, 2520), (5200, 2570), (4950, 2470), (5010, 2200), (5085, 1935), (5050, 1800), (4900, 1720),
+                  (4720, 1570), (4540, 1330), (4470, 1180)],
 }
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
@@ -67,10 +72,11 @@ REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 47
 # streets lined with shops lie in here
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
             'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)],
+            'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0}
-WINDOW = box(-1500, -2400, 5700, 5450)
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0}
+WINDOW = box(-1500, -2400, 9200, 5450)
 GP_LIMIT = None
 
 
@@ -462,12 +468,12 @@ def bare_ground(more=()):
     path = f'{CACHE}/dem.npz'
     if not os.path.exists(path):
         with rasterio.open('/vsicurl/' + DEM) as d:
-            win = d.window(18.355, -33.985, 18.46, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
+            win = d.window(18.355, -33.985, 18.5, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
     f = np.load(path); a, t = f['a'].astype(float), f['t']
     x0, z0, g = -1500, -2600, 7
     homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
              for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2] + list(more)
-    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1080), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
+    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1560), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
     j, i = np.mgrid[:a.shape[0], :a.shape[1]]
     x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
     spread = lambda s: map_coordinates(gaussian_filter(roofs, s), [(z - z0) / g - .5, (x - x0) / g - .5], order=1)
@@ -477,7 +483,7 @@ def bare_ground(more=()):
     return lambda x, z: map_coordinates(a, [(-33.916 - z / 110920 - t[5]) / t[4] - .5, (18.385 + x / 92400 - t[2]) / t[0] - .5], order=1, mode='nearest')
 
 
-HX, HZ, HC, HW, HN = -1420, -2500, 14, 510, 570  # the same grid as in index.html
+HX, HZ, HC, HW, HN = -1420, -2500, 14, 760, 570  # the same grid as in index.html
 
 
 def benches(H, R, X, Z):
