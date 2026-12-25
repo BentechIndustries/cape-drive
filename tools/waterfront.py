@@ -157,10 +157,12 @@ def main():
     tall = gp.heights(base['building'])
     inland = Polygon([(4480, 230), (4640, 330), (5108, 590), (6214, 575), (6873, 560), (7473, 480), (7100, 105), (7413, -190), (7793, -590), (8036, -790), (8400, -1300), (8400, -2700), (4480, -2700)]).buffer(0).intersection(SCENERY)
     far = inland.difference(sea)
+    from city import AREAS  # these draw their own buildings
+    drawn = shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in ('port', 'railway')])
     blocks = []
     for x in base['building']:
         g = x['w'].buffer(0)
-        if not far.contains(g.centroid) or g.area < 60: continue
+        if not far.contains(g.centroid) or g.area < 60 or drawn.contains(g.representative_point()): continue
         h = max(4, (tall.get(x['id'], 0) or 0) * .77 - 1)
         for p in gp.polys(g): blocks.append([r1(h), pts(p.simplify(.6).exterior.coords)[:-1]])
     lanes = shapely.union_all([x['w'].buffer(4 if x['class'] in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified') else 2.6, quad_segs=2) for x in base['segment'] if x['subtype'] == 'road' and x['class'] not in ('footway', 'path', 'steps', 'cycleway') and x['w'].intersects(far)] or [Polygon()]).intersection(far)

@@ -153,6 +153,8 @@ COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria')  # areas that sl
 SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)')}
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
+SHOULDER = 1.8  # metres of tar beside the lanes of a freeway
+FREEWAYS = ('east',)  # where class motorway gets a tar shoulder with a yellow and a white line, and no pavement, kerb or name plate
 WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
 CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
@@ -414,7 +416,7 @@ def square(ij):
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
-             for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
+             for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1)).difference(W['fast'])) if l.length > 1]
     return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(15)], curbs=curbs, G=greens)]
 
 
@@ -464,6 +466,7 @@ def build(name):
     for x in homes:
         g = x['w'].buffer(0); c = g.representative_point()
         if not scene.contains(c) or x['name'] in SKIP.get(name, ()): continue
+        if name in coast_ends.TURNS and c.x > coast_ends.EAST_OF(c.y) and not keep.buffer(1).contains(g): continue  # it would stand in the surf
         for p in polys(g.difference(tarmac) if g.intersects(tarmac) and x['class'] != 'roof' else g):
             if p.area < 9 or p.area < .12 * g.area: continue
             p = Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > 14]).simplify(.18)
@@ -510,8 +513,9 @@ def build(name):
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
-    kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
-    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    fast = [name in FREEWAYS and r[5] == 'motorway' for r in R]
+    kerbs = [Polygon() if f else flat(p, w, pave(w), 'flat') for (n, w, p, *_), f in zip(R, fast)]
+    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, SHOULDER if f else 0) for (n, w, p, *_), f in zip(R, fast)], fast=shapely.union_all([flat(p, w, SHOULDER + .3) for (n, w, p, *_), f in zip(R, fast) if f]), kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -568,7 +572,7 @@ def build(name):
                     else:  # keep left: the stop line covers the half that arrives
                         e = (1 if enters else -1) * w / 4
                         add('marks', X + e * math.cos(Q), Z - e * math.sin(Q), round(Q + math.pi / 2, 3), w / 2 - .6, .3, 0)
-                if n and all(m != n or math.hypot(X - a, Z - b) > 40 for m, a, b in signs):
+                if n and not fast[i] and all(m != n or math.hypot(X - a, Z - b) > 40 for m, a, b in signs):
                     signs.append((n, X, Z))
                     for e in (1, -1):
                         a, b = X + e * (w / 2 + 1) * math.cos(Q), Z - e * (w / 2 + 1) * math.sin(Q)
@@ -585,10 +589,12 @@ def build(name):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             if name == 'victoria' and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
+            if fast[i] and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # keep left: yellow along the left edge, white along the middle
+                for e, colour in ((w / 2 - .1, 1), (.1 - w / 2, 0)): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .14, colour)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
                 for e in (side, -side):
-                    a, b = x + e * (w / 2 + .65) * co, z - e * (w / 2 + .65) * s
+                    a, b = (x + e * (w / 2 + (SHOULDER if fast[i] else 0) + .65) * co, z - e * (w / 2 + (SHOULDER if fast[i] else 0) + .65) * s)
                     if road_gap(a, b) > .4 and clear(a, b, .5): add('lamps', a, b, round(r - e * math.pi / 2, 3)); lamp = 0; break
             if w >= 7 and c in ('residential', 'tertiary', 'unclassified', 'living_street') and cars >= 6 and 10 < k < len(S) - 10 and abs(math.remainder(S[k + 8][2] - S[k - 8][2], 2 * math.pi)) < .3:  # not on a bend
                 cars = 0
