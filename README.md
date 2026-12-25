@@ -203,7 +203,7 @@ They can look like anyone on the street. Hitting one does not count towards the 
 
 ## Muggers
 
-Now and then somebody on the street walks straight up to the player and attacks. It happens about once an hour on foot, and one and a half times as often at night. `EVERY` at the top of `city/mugging.js` sets it, in minutes. To see one at once, get out of the car and type `CITY.mugging.now()` in the browser's console.
+Very rarely somebody on the street walks straight up to the player and attacks. The chance is 1% for every 20 minutes on foot, the same as for carjackers at the wheel, or about once in 33 hours. `CHANCE` and `EVERY` at the top of `city/mugging.js` set it. To see one at once, get out of the car and type `CITY.mugging.now()` in the browser's console.
 
 * A line at the top warns of them from 13 m away. They go for the player from 5 m.
 * Run with Shift, get in the car, or fight. From there on it is an ordinary fight, so all the moves work and some of them give up when badly hurt.

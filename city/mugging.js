@@ -1,17 +1,15 @@
 // Muggers. Once in a while somebody on the street walks straight up to the player and starts a fight. The player sees
 // them come and can run, hit first or fight. From the first blow on it is a fight like any other, in city/combat.js.
 //
-// EVERY is the one number to change: how many minutes on foot pass between two of them, on average. To see one without
-// the wait, open the browser's console, get out of the car and type CITY.mugging.now().
+// CHANCE is how likely it is in every EVERY seconds on foot, the same as for the carjackers at the wheel. To see one
+// without the wait, open the browser's console, get out of the car and type CITY.mugging.now().
 CITY.mugging=(()=>{
-const EVERY=60
-const NIGHT=1.5 // so many times as likely when it is dark
-const REST=5 // and never within so many minutes of the last one
+const CHANCE=.01,EVERY=20*60
 const WARN=13,START=5 // metres away: a warning, and the moment they go for the player
 const NEAR=9,FAR=32 // how far off somebody may be when they make up their mind
 const {hero}=onfoot,fight=CITY.combat,chance=(a,b)=>a+Math.random()*(b-a),look=new T.Vector3()
 const past=new Map() // those it is over for, and whether they came for this only
-let due=false,phase='idle',h=null,fresh=false,t=0,tried=0,looked=0,rest=0,warned=false
+let due=false,phase='idle',h=null,fresh=false,t=0,tried=0,looked=0,warned=false
 
 const far=o=>hypot(o.x-person.x,o.z-person.z)
 const reachable=(x,z)=>!deckAt(x,z,1e9)&&Math.abs(gnd(x,z)-hero.y)<3&&clearPath(x,z,person.x,person.z,.3)===1
@@ -60,7 +58,7 @@ function fighting(){
  let b=h.brawl
  if(b.act==='strike'&&!h.struck){h.struck=true;fight.alarm(h.x,h.z,true)} // people nearby see it
  if(!b.fights||b.out||b.act==='leave')over()}
-function over(){if(h)past.set(h,fresh);h=null;phase='idle';rest=REST*60}
+function over(){if(h)past.set(h,fresh);h=null;phase='idle'}
 // A passer-by goes back to their route. Someone who came for this only is gone once out of sight.
 function tidy(){
  for(let [o,extra] of past){
@@ -74,7 +72,6 @@ function step(dt){
  if(phase==='coming')return coming(dt)
  if(phase==='fight')return fighting()
  if(!walk)return
- rest-=dt
- if(!due&&rest<=0&&Math.random()<dt/(EVERY*60)*(1+(NIGHT-1)*night))due=true
+ if(!due&&Math.random()<1-(1-CHANCE)**(dt/EVERY))due=true
  if(due&&(tried-=dt)<=0){tried=.5;if(calm()){begin();if(h)due=false}}}
-return {step,now(){due=true;tried=rest=0},state:()=>({phase,due,h,fresh,t,past:past.size})}})()
+return {step,now(){due=true;tried=0},state:()=>({phase,due,h,fresh,t,past:past.size})}})()
