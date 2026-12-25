@@ -374,6 +374,7 @@ function comeIn(){
  let [x,z]=at(chart.u[i],chart.v[i])
  Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,shoved:false,counted:false,careful:Math.random()<.2,style:null})
  people.push(h);let b=CITY.combat.involve(h,true);b.wait=0;b.act='still';b.pace=paceFor(round);h.pose_=0;return true}
+const {climb,limb,onWall,falling,ground}=CITY.climbers // shared with the armed response
 let probe=null // whose height `blocked` is asked for
 // The razor wire on the straight way from one spot to another, for someone whose feet are at y: how far along, and its top
 function wireOn(u,v,U,V,y){
@@ -383,7 +384,6 @@ function wireOn(u,v,U,V,y){
   let k=((a[0]-u)*ev-(a[1]-v)*eu)/n,m=((a[0]-u)*dv-(a[1]-v)*du)/n
   if(k>=0&&k<=1&&m>=0&&m<=1&&(!hit||top>hit.top))hit={k,top}}
  return hit}
-const SLIP=.03 // how often one falls off a wall by himself
 const JUMP=3.9,PULL=13 // how high above their feet the wire may end for a leap without climbing first, and how fast they come down
 function leap(h,k,y){ // over the wire in one go, to a spot a little further along the way. y is where the feet leave from
  let [u,v]=back(h.x,h.z),end=-1,wire=null,first=-1,grab=false
@@ -405,49 +405,18 @@ function goOver(h,i,k,over){ // up the wall, over the edge and down the other si
  if(wire){c.edge=Math.max(0,wire.k*hypot(x-h.x,z-h.z)-.18);if(h.careful)c.wire=wire.k;else{c.leap=true;if(wire.top-h.up<JUMP){let l=leap(h,k,h.up);if(l&&open_(l))h.climb=l}if(h.climb===c&&c.stage==='across')c.wire=wire.k}}
  h.r=Math.atan2(x-h.x,z-h.z)}
 function climbing(h,dt){
- let c=h.climb,rate=climbFor(round),d=hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])||1,ux=(c.to[0]-c.from[0])/d,uz=(c.to[2]-c.from[2])/d
- h.run=false;h.r=Math.atan2(ux,uz)
- if(c.stage==='leap'){
-  if(!c.t)impactSound('climb',5,h)
-  c.t+=dt;[h.x,h.up,h.z]=leapAt(c,c.t);if(c.t>=c.T&&c.grab){[h.x,,h.z]=c.to;h.up=c.low;c.stage='down';c.t=0;c.in=d;c.slip=-1e9;impactSound('climb',6,h)}
-  else if(c.t>=c.T){h.up=c.low;h.climb=null;h.drop=0;impactSound('land',5,h)}}
- else if(c.stage==='up'){
-  let was=h.up;h.up=Math.min(c.over,h.up+rate*dt);h.pose_+=(h.up-was)*4.6;c.t+=h.up-was;if(c.t>1.1){c.t=0;impactSound('climb',3,h)}
-  // as close to the wall as it lets them
-  let near=a=>onfoot.solids.free(c.from[0]+ux*a,c.from[2]+uz*a,h.up,.22);c.in??=0;if(!near(c.in))c.in=Math.max(0,c.in-dt*4);else if(c.in<Math.min(d-.3,c.edge??9)&&near(c.in+.05))c.in=Math.min(c.in+Math.min(.05,dt*2),c.edge??9)
-  h.x=c.from[0]+ux*c.in;h.z=c.from[2]+uz*c.in
-  if(h.up>=c.over-1e-3){let l=c.leap&&leap(h,c.node,h.up);if(l)h.climb=l;else{if(c.edge!==undefined)c.wire??=(c.edge+.18)/d;c.stage='across';c.s=c.in||0}}}
- else if(c.stage==='across'){let slow=c.wire!==undefined&&Math.abs((c.s||0)-c.wire*d)<.5
-  c.wading=slow;if(slow){let was=h.pose_;h.pose_+=dt*3.2;if(Math.floor(h.pose_/PI)!==Math.floor(was/PI))impactSound('climb',2,h)}
-  c.s=(c.s||0)+dt*(slow?.3*(.5+Math.abs(sin(h.pose_))*.8):Math.max(2,rate));let k=Math.min(1,c.s/d);h.x=c.from[0]+ux*d*k;h.z=c.from[2]+uz*d*k;h.up=Math.max(h.up,c.over-.02);if(k>=1){
-   [h.x,,h.z]=c.to // to the hair, because some spots are right at an edge
-   // down a high wall hand under hand. Now and then a grip slips
-   if(h.up-c.to[1]>2.3&&Math.random()>SLIP){c.stage='down';c.in=d;c.slip=Math.random()<SLIP?c.to[1]+1+Math.random()*2:-1e9}else{h.climb=null;h.drop=0}}}
- else{ // facing the wall, and as close to it as they can get
-  h.r=Math.atan2(-ux,-uz);let was=h.up;h.up-=Math.max(3.2,rate*1.5)*dt;h.pose_+=(was-h.up)*4.6;c.t+=was-h.up;if(c.t>1.1){c.t=0;impactSound('climb',3,h)}
-  if(h.up<c.to[1]+1.3)c.in=Math.min(d,c.in+dt*2) // and off it again at the foot, where the way goes on
-  let a=c.in-Math.min(.05,dt*2),X=c.from[0]+ux*a,Z=c.from[2]+uz*a;if(h.up>=c.to[1]+1.3&&a>0&&onfoot.solids.free(X,Z,h.up,.22)&&Math.abs(onfoot.solids.floor(X,Z,was+.3)-c.to[1])<.6)c.in=a
-  h.x=c.from[0]+ux*c.in;h.z=c.from[2]+uz*c.in
-  let f=onfoot.solids.floor(h.x,h.z,was+.3);if(h.up<=f){h.up=f;h.climb=null;h.drop=0}else if(h.up<c.slip){h.climb=null;h.drop=0}}}
-// Joints on the wall: hands reach up in turn, knees come up on the other side
-const l1=new T.Vector3(),l2=new T.Vector3(),l3=new T.Vector3()
-function limb(q,j,to,pole,A,E){
- l1.subVectors(to,q[j]);let d=clamp(l1.length(),.1,A+E-.008);l1.normalize();let a=(A*A-E*E+d*d)/(2*d),o=Math.sqrt(Math.max(0,A*A-a*a))
- l2.copy(pole).addScaledVector(l1,-pole.dot(l1)).normalize();q[j+1].copy(q[j]).addScaledVector(l1,a).addScaledVector(l2,o);q[j+2].copy(q[j]).addScaledVector(l1,d)}
-function onWall(h){
- let {q,scale:k,body:B}=h;if(!B)return
- let s=sin(h.yaw),c=cos(h.yaw),turn=(a,y,f)=>l3.set(c*a+s*f,y,c*f-s*a).clone(),p=h.pose_
- for(let n of [0,1]){let side=n?1:-1,w=sin(p+n*PI)
-  limb(q,n?12:9,q[n?12:9].clone().add(turn(side*.06,.36+.2*w,.26)),turn(side,-.5,-.3),B.upper*k,B.fore*k)
-  limb(q,n?6:3,q[n?6:3].clone().add(turn(side*.1,-.6+.2*w,.2)),turn(side*.7,.1,.8),B.thigh*k,B.shin*k)}
- h.fists=.35}
+ let c=h.climb;if(c.stage!=='leap'){climb(h,dt,climbFor(round),c.leap&&(()=>leap(h,c.node,h.up)));return}
+ h.run=false;h.r=Math.atan2(c.to[0]-c.from[0],c.to[2]-c.from[2])
+ if(!c.t)impactSound('climb',5,h)
+ c.t+=dt;[h.x,h.up,h.z]=leapAt(c,c.t);if(c.t>=c.T&&c.grab){[h.x,,h.z]=c.to;h.up=c.low;c.stage='down';c.t=0;c.in=hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])||1;c.slip=-1e9;impactSound('climb',6,h)}
+ else if(c.t>=c.T){h.up=c.low;h.climb=null;h.drop=0;impactSound('land',5,h)}}
+const l3=new T.Vector3()
 function inWire(h,leaping){ // knees high and arms up: tucked in for a leap, or one careful step after another through the wire
  let {q,scale:k,body:B}=h;if(!B)return
  let s=sin(h.yaw),c=cos(h.yaw),turn=(a,y,f)=>l3.set(c*a+s*f,y,c*f-s*a).clone(),tuck=leaping?sin(PI*clamp(h.climb.t/h.climb.T,0,1)):0
  for(let n of [0,1]){let side=n?1:-1,w=Math.max(0,sin(h.pose_+n*PI))
   limb(q,n?12:9,q[n?12:9].clone().add(leaping?turn(side*.32,.1+.3*tuck,.28):turn(side*.42,.02+.16*w,.24)),turn(side*.4,-1,-.3),B.upper*k,B.fore*k)
   limb(q,n?6:3,q[n?6:3].clone().add(leaping?turn(side*.12,-.82+.42*tuck,.14+(n?.16:-.1)*tuck):turn(side*.1,-.84+.4*w,.06+.26*w)),turn(side*.3,.1,1),B.thigh*k,B.shin*k)}}
-function falling(h){let {q,scale:k,body:B}=h;if(!B)return;let s=sin(h.yaw),c=cos(h.yaw);for(let n of [0,1]){let side=n?1:-1;limb(q,n?12:9,q[n?12:9].clone().add(l3.set(c*side*.4+s*.1,.25,c*.1-s*side*.4)),l1.clone().set(0,-1,0),B.upper*k,B.fore*k)}}
 function walkOn(h,dt){ // along the way to the player
  let b=h.brawl,[u,v]=back(h.x,h.z),i=nodeAt(u,v,h.up)
  if(i<0)i=nodeAt(u,v,h.up,3)
@@ -488,15 +457,6 @@ const pushed=h=>!!h.brawl?.push
 function blocked(x,z,r=.28){
  let y=probe?probe.up:onfoot.hero.y;if(!onfoot.solids.free(x,z,y,Math.min(r,.28)))return true
  return !!probe&&!pushed(probe)&&!probe.rag&&onfoot.solids.floor(x,z,y+.45)<y-1.1} // nobody steps off a roof by himself, but he can be sent over the edge
-function ground(h,dt){ // down to whatever is under them, and whether they are still in the air. A body falls in one piece
- let x=h.rag?h.q[0].x:h.x,z=h.rag?h.q[0].z:h.z,f=onfoot.solids.floor(x,z,h.up+.5)
- if(h.up<f+.35&&!(h.drop>1)){h.up=f;h.drop=0;h.from=undefined;h.shoved=false;return false}
- h.from??=h.up;h.drop=(h.drop||0)+11*dt;h.up-=h.drop*dt
- if(h.up<=f){
-  let fell=h.from-f;h.up=f;h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
-  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'slam')}
-  h.shoved=false;return false}
- return true}
 let hitters=1
 const FIGHTING=new Set(['wind','strike','recover','fake','block','slip','back','stone']) // what city/combat.js is in the middle of
 function skollie(h,dt){
@@ -637,7 +597,7 @@ const arena={
    let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n)
    rounds(dt);if(!arena.on)return
    CITY.combat.step(dt);CITY.plates.step();follow(dt);crowdBegin()
-   for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else{let n=shadowCount;drawWalker(h);if(h.climb||h.drop>1)shadowCount=n}} // no shadow at the feet of someone up a wall
+   for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else drawWalker(h)}
    crowdEnd()
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt)
