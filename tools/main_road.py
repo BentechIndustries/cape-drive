@@ -17,13 +17,14 @@ from green_point import lines, polys
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city')
 # the middle of the road, as in city/claremont-main.js
-P = [(7369,6775),(7366,6787),(7367,6797),(7371,6836),(7377,6897),(7387,6986),(7393,7035),(7399,7091),(7406,7149),(7411,7199),(7414,7221),(7421,7286),(7429,7354),(7435,7405),(7449,7447)]
+P = [(7369,6775),(7366,6787),(7367,6797),(7371,6836),(7377,6897),(7387,6986),(7393,7035),(7399,7091),(7406,7149),(7411,7199),(7414,7221),(7421,7286),(7429,7354),(7435,7405),(7449,7447),
+     (7463,7539),(7467,7586),(7476,7659),(7489,7724),(7507,7810),(7520,7875),(7534,7974),(7540,8032),(7545,8080),(7556,8140)]
 FROM, TO, WIDE = 13, 636, 12
-TAR, BRICK, WILD, GREY, RED_BRICK = 0, 1, 8, 19, 20
+TAR, BRICK, REDDISH, PALE, PAVEMENT, LAWN, WILD, GREY, RED_BRICK, TAN, GRAVEL = 0, 1, 2, 3, 4, 7, 8, 19, 20, 21, 22
 # Both kerbs as s, metres along the road from Protea Road, and d, metres from the middle: above zero on the side of the
 # mountain. They turn into every side street, and run round every parking bay
 MOUNTAIN = [(13,20),(16.5,20),(16.6,16),(18.5,13),(23,11.4),(45,10.9),(66,10.4),(70,9.2),(75,8.1),(80,7.1),(85,6.8),(100,6.4),(120,6.2),(150,6),(195,5.8),(204,5.8),(206,8.9),(226,8.9),(228,5.6),(249,5.4),(252,6.4),(254,8.4),(255,11),(256.5,20),(264.6,20),(264.4,15),(265.4,11),(268,8.4),(272,7),(277,6.5),(290,6.1),(345,6.1),(375,5.9),(412,5.7),(417,6.6),(420.5,9.2),(422,13),(423,20),(430.3,20),(431,14),(432.2,10.5),(434.4,8),(438,6.4),(453,6.2),(456,9.7),(521,9.7),(525,6.2),(529,6.3),(531,7.6),(532.2,10.5),(534.5,20),(541.3,20),(540.4,11),(542,7.8),(545,6.5),(548.5,6.4),(551,9),(560.5,9),(563.5,6.5),(600,6.8),(630,6.9),(636,7.6)]
-RAILWAY = [(13,-9.4),(33,-9.4),(35,-8.3),(45,-7.9),(55,-7.2),(63,-6.7),(66,-9.4),(84,-9),(88,-5.9),(114,-5.6),(117.5,-6.6),(119.4,-9),(120,-12),(119.8,-20),(126.4,-20),(126.6,-12),(127.2,-9),(128.8,-7),(131.5,-6.1),(180,-6),(200,-6.4),(209,-7.4),(214,-9.2),(218,-12.4),(220,-16),(220.6,-20),(226.8,-20),(225.6,-13),(224.4,-9.6),(225.6,-8.5),(240,-8.6),(252,-9),(255.4,-10.6),(257.5,-14),(258.4,-20),(271.2,-20),(271.8,-14),(273.8,-10.8),(277.5,-8.4),(285,-7.3),(292,-6.6),(301,-6),(312,-5.8),(314.2,-6.8),(315.3,-9.2),(315.7,-13),(315.9,-20),(321.3,-20),(321.3,-13),(322,-9.4),(324,-6.9),(327.5,-5.9),(343,-5.8),(346,-8),(385,-8.2),(389,-5.5),(436,-5.4),(439.6,-6.6),(440.8,-9.5),(441,-20),(446,-20),(446,-13),(447.4,-9.5),(450.2,-7),(454.5,-6),(459,-5.9),(461,-8.2),(493,-8.2),(496.5,-6.2),(500,-5),(504.5,-5),(508,-6.8),(510.6,-9.8),(511.6,-13),(512,-20),(517,-20),(516.8,-10),(517.8,-6.9),(520.6,-5.9),(571,-5.6),(575,-6.3),(577.8,-8.6),(579,-12),(579.2,-20),(585,-20),(585.2,-11),(586.6,-7.4),(589,-5.8),(592,-5.4),(594,-9.2),(634,-9),(636,-6)]
+RAILWAY = [(13,-9.4),(33,-9.4),(35,-8.3),(45,-7.9),(55,-7.2),(63,-6.7),(66,-9.4),(84,-9),(88,-5.9),(114,-5.6),(117.5,-6.6),(119.4,-9),(120,-12),(119.8,-20),(126.4,-20),(126.6,-12),(127.2,-9),(128.8,-7),(131.5,-6.1),(180,-6),(200,-6.4),(209,-7.4),(214,-9.2),(218,-12.4),(220,-16),(220.6,-20),(226.8,-20),(225.6,-13),(224.4,-9.6),(225.6,-8.5),(240,-8.6),(252,-9),(255.4,-10.6),(257.5,-14),(258.4,-20),(271.2,-20),(271.8,-14),(273.8,-10.8),(277.5,-8.4),(285,-7.3),(292,-6.6),(301,-6),(312,-5.8),(314.2,-6.8),(315.3,-9.2),(315.7,-13),(315.9,-20),(321.3,-20),(321.3,-13),(322,-9.4),(324,-6.9),(327.5,-5.9),(343,-5.8),(346,-8),(385,-8.2),(389,-5.5),(436,-5.4),(439.6,-6.6),(440.8,-9.5),(441,-20),(446,-20),(446,-13),(447.4,-9.5),(450.2,-7),(454.5,-6),(459,-5.9),(461,-8.2),(493,-8.2),(496.5,-6.2),(500,-5),(504.5,-5),(508,-6.8),(510.6,-9.8),(511.6,-13),(512,-20),(517,-20),(516.8,-10),(517.8,-6.9),(520.6,-5.9),(571,-5.6),(575,-6.3),(577.8,-8.6),(579,-12),(579.2,-20),(585,-20),(585.2,-11),(586.6,-7.4),(589,-5.8),(592,-5.4),(610,-5.5),(625,-5.8),(636,-6)]
 LANE = [(318.6, -20), (318.9, -46)]  # Roscommon Street beside the Blue Whistle, which the map doesn't know as a street
 # Lines of paint as s, d. The middle, the lines between lanes that are whole, and those that are broken
 WHOLE = [[(23,-1.2),(45,-1.2),(52,-1),(58,-.5),(65,.4),(69,.9),(78,.9),(95,.6),(118,.3)],[(127,.2),(150,0),(200,0),(248.6,.1)],[(275.4,-2),(288,-1),(298,-.1),(315,0)],[(324,0),(350,0),(414,-.1)],[(453.4,.5),(500,.4),(574,.5)],[(587,.5),(610,.1),(634,-.5)],
@@ -37,7 +38,25 @@ WALK = [(18.5,14,-8),(249.8,5.2,-8.6),(253.2,7,-9),(271.8,6.6,-10.6),(274,6.4,-9
 # arrows: s, d, which way it points (1 south), left -1, straight 0, right 1 as the driver sees it, yellow or not
 ARROWS = [(26,9.2,-1,-1,1),(27,5.6,-1,0,1),(27,2.9,-1,0,1),(27,.2,-1,1,1),(50,9,-1,-1,0),(50,5.5,-1,0,0),(50,2.6,-1,0,0),(201,-2.7,1,1,0),(238,-7.2,1,-1,1),(238,-4.5,1,0,1),(238,-1.5,1,1,1),(221.5,1.3,-1,0,1),(242,1.3,-1,0,1),(287,5.3,-1,-1,1),(287,2.6,-1,0,1),(287,-.2,-1,1,1),(316,4.5,-1,-1,0),(316,1.6,-1,1,0)]
 BOXES = [(577.5,585.5,.4,-5.2),(262.8,266.5,-13.6,-19.5)]  # a cross in a frame: keep clear
-GREY_SIDE = [(213, 594, -32, -4)]  # s from, to, d from, to: pavers in grey. Everywhere else the bricks are red or brown
+GREY_SIDE = [(213, 405, -32, -4)]  # s from, to, d from, to: pavers in grey. Everywhere else the bricks are red or brown
+def slab(s0, s1, d0, d1): return [(s0, d0), (s1, d0), (s1, d1), (s0, d1)]
+
+
+def plaza(*px): return [(896 + x / 20, 2 - y / 20) for x, y in px]  # a place on the aerial picture of the square, 20 dots to the metre
+
+
+def bands(s0, s1, d0, d1, gap, wide, layer): return [(layer, slab(s, s + wide, d0, d1)) for s in np.arange(s0, s1 - wide, gap)]
+
+
+# What the pavements are made of where it is neither grey pavers nor red brick, one laid over the other: the layer, then the corners as s, d. Tar stays what it is.
+# Last comes the paving round the square of the library in Wilderness Road, whose bands run at a slant like the streets beside it, and the way into Arderne Gardens
+SURFACES = [(PAVEMENT, slab(405, 574, -20, -4)), (PALE, slab(527, 531, -7.6, -5.2)), (BRICK, slab(574, 592, -20, -4)), (RED_BRICK, slab(592, 640, -20, -4)), (PAVEMENT, slab(592, 640, -9, -4)),
+            (TAN, slab(434, 494, 5, 20)), *bands(436, 494, 5, 20, 3.3, .5, GREY), (PAVEMENT, slab(494, 534, 5, 30)), (REDDISH, slab(533, 561, 5, 20)), (PAVEMENT, slab(561, 589, 5, 20)), (GREY, slab(589, 595, 5, 20)), (TAN, slab(595, 640, 5, 20)),
+            *bands(597, 640, 5, 20, 4.4, .25, GREY), *[(GREY, slab(s - .9, s + .9, 8.4, 10.2)) for s in (601.6, 607.1, 612.7, 618.2, 623.8, 628.6)]]
+SQUARE = [(TAN, plaza((60, 60), (1060, 60), (1250, 200), (1400, 600), (1400, 840), (230, 840), (40, 240))),
+          *[(BRICK, plaza(*q)) for q in (((300, 90), (372, 90), (479, 380), (407, 380)), ((250, 600), (480, 500), (560, 640), (330, 740)), ((580, 90), (665, 90), (945, 765), (850, 800)), ((480, 455), (555, 455), (700, 820), (610, 820)))],
+          *[(GREY, plaza((a - 6, b), (a + 7, b), (c + 7, d), (c - 6, d))) for a, b, c, d in ((290, 90, 336, 218), (377, 90, 470, 340), (571, 90, 636, 280), (672, 90, 722, 215), (690, 395, 850, 800), (776, 350, 945, 765), (555, 455, 700, 820))]]
+GARDENS = [(GRAVEL, [(1077, 13), (1091, 13), (1089, 20), (1086, 24), (1085.4, 29), (1088, 36), (1088, 41), (1083, 41), (1082, 34), (1081, 28), (1080.8, 24), (1078.6, 20)]), (LAWN, [(998.6, 18.8), (1031, 18), (1031, 30.4), (998, 30.4)]), (PAVEMENT, slab(1031.4, 1036.2, 15, 44))]
 PAVED = [(FROM, 640, -75, 95)]     # between the shops, where the map knows nothing and lets grass grow
 
 
@@ -85,6 +104,9 @@ def knit(layers):
     return {k: shapely.MultiPolygon([Polygon(ring(p.exterior), [ring(h) for h in p.interiors]) for p in polys(g)]).buffer(0) if not g.is_empty else g for k, g in layers.items()}
 
 
+def solid(g): return shapely.union_all([p for p in polys(g) if p.area > .02])  # without the lines and points that cutting leaves behind
+
+
 def paint():
     marks, r3 = [], lambda v: round(float(v), 3)
     def stroke(x, z, u, v, wide, colour):
@@ -122,23 +144,24 @@ def main():
     lane = LineString([spot(*q) for q in LANE]).buffer(2.7, cap_style='flat')
     tar = shapely.union_all([Polygon(smooth(MOUNTAIN) + smooth(RAILWAY)[::-1]).buffer(0), lane])
     zone = shapely.union_all([band(FROM, TO, -20, 20), lane.buffer(1.6)])
-    grey = shapely.union_all([band(*q) for q in GREY_SIDE] + [lane.buffer(1.6)]); red = band(FROM, 594, 3, 20)
+    grey = shapely.union_all([band(*q) for q in GREY_SIDE] + [lane.buffer(1.6)]); red = band(FROM, 434, 3, 20)
     region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint(); reach = zone.buffer(.3); changed = 0
+    laid = [(k, Polygon([spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
     edge = shapely.union_all([box(i * 500, j * 500, i * 500 + 500, j * 500 + 500).boundary for i in (14, 15) for j in (13, 14, 15)]).buffer(.3)
     loose = lambda layer: [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
     for name, tiles in (('claremont', area['tiles']), ('south', south[1]['tiles'])):
         for i, j in tiles:
             cell = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500); path = f'{OUT}/{name}/{i}_{j}.js'
-            if not cell.intersects(region): continue
+            if not cell.intersects(region) and not cell.intersects(ground): continue
             h, data, t = read(path); g = data['ground']; mine = cell
             tri = {k: shapely.polygons(np.array(loose(l)).reshape(-1, 3, 2)) if l[1] else np.array([]) for k, l in enumerate(g)}
             here = shapely.union_all([p for q in tri.values() for p in q], grid_size=.1).buffer(.01) # two areas share some squares: each has its own part
-            while len(g) <= RED_BRICK: g.append([[], []])
-            Z, T_, R_ = (q.intersection(here).intersection(mine) for q in (zone, tar, region))
+            while len(g) <= GRAVEL: g.append([[], []])
+            Z, T_, R_, S_ = (q.intersection(here).intersection(mine) for q in (zone, tar, region, ground))
             keep, whole = {}, {}
             for k, layer in enumerate(g):
                 if not layer[1]: whole[k] = Polygon(); keep[k] = []; continue
-                hit = shapely.intersects(tri[k], Z if k != WILD else R_.union(Z)); flat = np.array(loose(layer)).reshape(-1, 6)
+                hit = shapely.intersects(tri[k], (Z if k != WILD else R_.union(Z)).union(S_)); flat = np.array(loose(layer)).reshape(-1, 6)
                 keep[k] = [round(float(v), 1) for q in flat[~hit] for v in q]; whole[k] = shapely.union_all(tri[k][hit], grid_size=.1) if hit.any() else Polygon()
             old = whole[TAR].intersection(Z); walk = Z.difference(T_); yard = whole[WILD].intersection(R_).difference(Z)
             for k in whole: whole[k] = whole[k].difference(Z, grid_size=.1)
@@ -147,6 +170,12 @@ def main():
             whole[GREY] = shapely.union_all([whole[GREY], walk.intersection(grey)], grid_size=.1)
             whole[RED_BRICK] = shapely.union_all([whole[RED_BRICK], walk.difference(grey).intersection(red)], grid_size=.1)
             whole[BRICK] = shapely.union_all([whole[BRICK], walk.difference(grey).difference(red), yard], grid_size=.1)
+            for k, p, hold in laid:
+                p = solid(p.intersection(here).intersection(mine))
+                for q in (TAR, *hold): p = solid(p.difference(solid(whole[q]), grid_size=.1))
+                if p.is_empty: continue
+                for q in whole: whole[q] = solid(solid(whole[q]).difference(p, grid_size=.1))
+                whole[k] = solid(shapely.union_all([whole[k], p], grid_size=.1))
             whole = knit({k: gp.snap(p) for k, p in whole.items()})
             for k in range(len(g)): g[k][:] = gp.packed(keep[k] + gp.tris(whole[k]))
             kerbs = [l for c in data['curbs'] for l in lines(LineString([q[:2] for q in c]).difference(reach)) if l.length > .5]
