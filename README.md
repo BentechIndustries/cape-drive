@@ -4,7 +4,13 @@
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
-Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code follows the `city` tables, in about thirty script blocks.
+
+## Loading
+
+The world is built in short blocks, so that the page never stops answering. `CITY.loaded(percent)` at the top of each one moves the bar on the start screen. All blocks share their names, but while the page loads a function can only be called by its own block and later ones, so a helper that is needed early has to stand early. A step that takes more than about a tenth of a second on a fast computer should get a block of its own.
+
+After the last block, `prepare()` has the graphics card make its programs in the background, and only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
 
 ## Name and look
 
