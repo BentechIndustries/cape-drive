@@ -61,7 +61,7 @@ function hang(){ // everything lettered so far, as one mesh
  let o=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:.45,roughness:.55,envMapIntensity:.4}));o.userData.still=true;o.userData.solid=false;plaques.add(o)}
 
 // ---------------------------------------------------------------- the ground: brick or tarmac over what was there
-const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa9a6a0,1.9],tan:['brick_pavement_02',3.2,0xc3a184,2.7],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
+const FLOORS={grey:['brick_pavement_02',3.2,0xd8d2c8,2.9],red:['brick_pavement_02',3.2,0xd98e76,3.1],tar:['asphalt_02',5,0xa3a7ab,2.7],tan:['brick_pavement_02',3.2,0xc3a184,2.7],slab:['brick_pavement_02',4.6,0xdedcd6,3]}
 function pave(polys,kind,y=.055){
  let [tex,k,tint,gain]=FLOORS[kind],pos=[],uv=[]
  for(let p of polys){let v=drapeOnGrid(T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]).flatMap(t=>t.flatMap(i=>p[i])))
