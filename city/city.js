@@ -315,6 +315,11 @@ CITY.hurry=()=>{urgent=3;think=0}
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
  return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,HALF)>90||s.data&&s.ground&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,HALF/2)>90))}
+// how much of that is done, from 0 to 1, for the bar on the loading screen
+CITY.ready.share=(x,z)=>{
+ let done=0,all=0
+ for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,HALF/2)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
+ return all?done/all:1}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
