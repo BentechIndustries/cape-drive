@@ -198,7 +198,7 @@ function posts({g,L},s){
  let [x,z]=g.at(s*L,0),r=Math.atan2(-g.uz,g.ux);for(let k of [-1,1]){let [u,v]=g.at(s*L,k*2.8);pole(0xf4f4f0,u,5.5,v,.13,11,.13);pole(0x2f6fb0,u,1,v,.5,2,.5);furniture.push([u,v,u,v,.25,false])}
  box(0xf4f4f0,x,3.05,z,.1,.12,5.6,0,r)}
 function mast([x,z]){let d=gnd(x,z)-townGnd(x,z) // where the bank is cut away
- pole(0x3f4744,x,8+d,z,.28,16,.28);let east=x>7200?-1:1,r=Math.atan2(east,0);box(0x3f4744,x,15.2+d,z,2.6,.12,.12,0,r);for(let y of [14.7,15.8])for(let t of [-.8,0,.8])box(0xe9e8dc,x+east*.25,y+d,z+t,.62,.5,.25,0,r);furniture.push([x,z,x,z,.2,false])}
+ pole(0x3f4744,x,8+d,z,.28,16,.28);let east=x>7200?-1:1,r=Math.atan2(east,0);box(0x3f4744,x,15.2+d,z,2.6,.12,.12,0,r);for(let y of [14.9,15.5])for(let t of [-.8,0,.8])box(0xe9e8dc,x+east*.25,y+d,z+t,.62,.5,.25,0,r);furniture.push([x,z,x,z,.2,false])}
 // ---------------------------------------------------------------- between Rugby Road and the fields
 const CONCRETE=0xbda982,COPING=0xc9c0aa,SAND=[0xb98c55,0xa97d4b,0xc49a63]
 // a wall that keeps the bank back along a line: from below the field up to `over` above the ground behind it. The field is on

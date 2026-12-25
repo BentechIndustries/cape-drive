@@ -1104,7 +1104,9 @@ if(mark.z>0.){
  float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
  vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
  if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
- pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;}`)
+ pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;
+ if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);} // on ground cut away (CITY.dug), which is lower than the grid
+`)
    .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
    .replace('#include <color_fragment>',`#include <color_fragment>
