@@ -2559,7 +2559,7 @@ for(let [g,a] of batches){
  entries.forEach(([m,c],i)=>{obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
  obj.castShadow=obj.receiveShadow=true
  if(foliage)obj.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:obj.material.map,alphaTest:.38,side:T.DoubleSide})
- obj.computeBoundingSphere();S.add(obj);sectors.push([obj,foliage?1.05:1])}}
+ obj.computeBoundingSphere();S.add(obj);sectors.push([obj,foliage?1.05:1,foliage||g===gumTrunk||g===stem||g===fanTrunk?[g,CITY.plainShape?.(g)||g]:null])}}
 // The wide shadow map is drawn once and kept, so it is drawn with everything in place, off screen.
 // The picture itself is not wanted: an empty view and one plain material keep it from preparing every real one.
 const spare=new T.WebGLRenderTarget(1,1),blind=new T.PerspectiveCamera(1,1,.1,.2),blank=new T.MeshBasicMaterial();blind.position.y=9e4
@@ -2571,9 +2571,10 @@ function cullSectors(x,z){
   S.overrideMaterial=blank;sun.shadow.autoUpdate=false;renderer.setRenderTarget(spare);renderer.render(S,blind);renderer.setRenderTarget(null);sun.shadow.autoUpdate=true;S.overrideMaterial=null
   for(let o of skip)o.castShadow=true}
  CITY.distance?.(x,z)
- for(let [o,d] of sectors){
+ for(let [o,d,tree] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
- o.visible=dist<d*reachOf();o.castShadow=dist<170}
+ o.visible=dist<(tree?Math.max(900,reachOf()):d*reachOf());o.castShadow=dist<170
+ if(tree&&o.geometry!==tree[dist<170?0:1])o.geometry=tree[dist<170?0:1]} // trees are seen from far down the road, in a plainer shape
  for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}}
 const reachOf=()=>LEVELS[quality].view
 

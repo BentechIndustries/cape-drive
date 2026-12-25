@@ -87,6 +87,7 @@ const openTrunk=wood([[6,[[0,-.03,0,.033],[-.04,.4,.02,.025],[.03,.72,0,.018],[0
 // low mountain bush, for the slopes and for what the canopy map measures as tall bush
 const bush=foliage([...ring(5,.24,.34,.62,1.9).map(q=>[...q.slice(0,5),1.1]),...ring(3,.12,.6,.6,1.5,.5).map(q=>[...q.slice(0,5),.9])],.1,tufts(['#4f6231','#5f7439','#6f8343','#7f8a52','#475a30','#8d8a5c'],190,10,8,3.8,11))
 
+CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush}
 const tone=(x,z,dull=.14)=>new T.Color().setHSL(.2+.06*hash(x,z),dull,.82+.2*hash(z,x))
 CITY.plants={
  [PINE](x,z,h,w){let a=hash(x,z)*6.28;shape(pineTrunk,new T.Color().setScalar(.85+.3*hash(z,x)),x,0,z,w,h,w,0,a);shape(umbrella,tone(x,z),x,0,z,w,h,w,0,a);furniture.push([x,z,x,z,w*.026,false])},

@@ -124,7 +124,8 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 `city/distance.js` keeps the number of things drawn down.
 
-* Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Trees and poles of the city squares change to a simpler shape at 60, 90 and 160 m (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
+* Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Poles of the city squares change to a simpler shape at 70, 100 and 160 m, and trees there or up to 60 m further on (`DETAIL` in `city/city.js`). The open slopes get larger triangles from 1,400 m.
+* Trees show from 900 m on Low, 1,200 m on Standard and 1,800 m on High (`WOODS`). Out there each is one simple crown on a trunk, one mesh for each quarter of a square. Between 110 and 150 m (165 to 225, 270 to 355) they change one by one into trees with branches (`SIMPLE`). That has to end before `CLOSE` begins, where a quarter gets its details, or trees pop in on the road ahead. A tree that a hand-made street plants itself goes in `data.woods` too. The older trees round Sea Point show from 900 m.
 * Things that are always there, such as landmarks, signs and street furniture round Sea Point, are drawn up to 400 times their radius away (`FEW`). A mesh can bring its own limit in metres in `userData.within`.
 * The sharp shadow map covers 85 m each way. Only trees and poles within 140 m are drawn into it. The wide one leaves out everything in `CITY.noWideShadow`, such as balconies, poles and signs. It is drawn again after 420 m, or when something new stands on it.
 * The shrubs and stones that move along with the player on the hills are set in `plantScrub`, the bushes that stay in place in `city/mountain.js`.

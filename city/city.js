@@ -46,7 +46,7 @@ const unpack=([v,index],from=0,to=index.length)=>{let out=[];for(let i=from;i<to
 const squares=new Map(),key=(area,i,j)=>area+i+'_'+j
 for(let a of CITY.areas)for(let [i,j] of a.tiles){
  let sq={area:a.name,i,j,x:(i+.5)*SIZE,z:(j+.5)*SIZE,state:'none',data:null,ground:null,groundJob:false,flat:null,quarters:[]}
- for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,busy:false,solids:[],closeSolids:[]})
+ for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,woods:null,busy:false,solids:[],closeSolids:[]})
  squares.set(key(a.name,i,j),sq)}
 const away=(x,z,cx,cz,h)=>hypot(Math.max(0,Math.abs(x-cx)-h),Math.max(0,Math.abs(z-cz)-h))
 // The map sometimes has one building inside another: a tower and the car park under it, or a station drawn twice.
@@ -90,7 +90,7 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b);addHouse(b[2],b)}
- for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local','woods'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -99,7 +99,7 @@ CITY.tile=(area,i,j,data)=>{
   sq.over=Math.max(sq.over,q.over)}
  sq.paths=null}
 function forget(sq){ // the square is far behind: give everything back
- for(let q of sq.quarters){dropClose(q);dropShell(q);dropMesh(q.blocks);q.blocks=null;q.B=[];q.things={}}
+ for(let q of sq.quarters){dropClose(q);dropMesh(q.woods);q.woods=null;dropShell(q);dropMesh(q.blocks);q.blocks=null;q.B=[];q.things={}}
  dropGround(sq);dropMesh(sq.flat);sq.flat=null
  for(let b of sq.data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1])
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
@@ -108,7 +108,7 @@ function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMes
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
 function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children)CITY.noWideShadow.delete(o);dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
- for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null}
+ for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.woods)fill(q.woods)}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
@@ -260,21 +260,80 @@ function namePlates(list){ // the post stops at the bottom edge of the board, or
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
  let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,onLand(new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4})));o.userData.own=true;return o}
+// ---------------------------------------------------------------- trees further out
+// Well before a quarter is near enough for closeOf(), its trees stand there as one simple crown on a trunk each, in one
+// mesh for the whole quarter. Close by, arrange() trades them for the real ones tree by tree, not a whole street at once.
+const WOODS=()=>({low:[900,1050],standard:[1200,1400],high:[1800,2100]})[quality]
+const sizeOf=(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x));return [h,wide||h*(.75+.3*hash(x,z))]}
+// the middle colour of the leaves on a card, to give another species its own with the same card
+const middles=new Map(),middle=g=>{
+ let {map}=materials.get(g);if(!middles.has(map)){
+  let cv=document.createElement('canvas'),c=new T.Color(),sum=[0,0,0,1e-6];cv.width=cv.height=32;let b=cv.getContext('2d',{willReadFrequently:true});b.drawImage(map.image,0,0,32,32)
+  let d=b.getImageData(0,0,32,32).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>100){c.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,T.SRGBColorSpace);sum[0]+=c.r;sum[1]+=c.g;sum[2]+=c.b;sum[3]++}
+  middles.set(map,sum.slice(0,3).map(v=>v/sum[3]))}
+ return middles.get(map)}
+let simple=null // the crown and its trunk: two crossed strips that end below the ground
+function simpleTree(){
+ if(simple)return simple
+ let g=CITY.plainShape(shrub),leaf=middle(shrub),bark=C3(0x8d8070).toArray(),strips=[]
+ for(let [x,z] of [[.04,0],[0,.04]])for(let [s,y] of [[-1,-5],[1,-5],[1,0],[-1,-5],[1,0],[-1,0]])strips.push([s*x,y,s*z])
+ simple=new T.BufferGeometry()
+ for(let [name,add] of [['position',p=>p],['normal',()=>[0,.6,0]],['uv',()=>[.5,.5]],['color',()=>bark.map((v,k)=>v/leaf[k]/.8)]]){let a=g.attributes[name];simple.setAttribute(name,new T.BufferAttribute(new Float32Array([...a.array,...strips.flatMap(add)]),a.itemSize))}
+ foliageSet.add(simple);return simple}
+// middle, height and width of the one crown that covers about the same as the real tree, with its leaves and their tint
+function crownOf(x,z,kind,h,w){
+ let c=new T.Color(),k=hash(x,z),q=hash(z,x),wild=(dull=.14)=>c.setHSL(.2+.06*k,dull,.82+.2*q)
+ if(kind===1)return [h,1.9,3.9,palmBlade,c.setScalar(.8)]
+ if(kind===2)return [h*.78,h*.4,clamp(w,2.6,h*.62)*.95,gumLeaf,c.setHSL(.205,.14,.84)]
+ if(kind===3){let low=h<8;return [h*(low?.63:.7),h*(low?.62:.79),clamp(w,h*.5,h*1.1)*1.02,shrub,c.setHSL(low?.26:.22,.13,.68+.2*k)]}
+ if(kind===4)return [h*.87,h*.2,w*.8,CITY.plantLeaves[kind],wild()]
+ if(kind===5)return [h*.8,h*.3,w*.76,CITY.plantLeaves[kind],wild()]
+ if(kind===6)return [h*.69,h*.6,w*.95,gumLeaf,wild()]
+ if(kind===7)return [h*.25,h*.45,w,CITY.plantLeaves[kind],wild(.2)]
+ if(z<0&&x<3000&&h<7)return [h*.66,h*.76,clamp(w,h*.8,h*1.5)*1.07,domeLeaf,c.setHSL(.25+.05*k,.12,.82+.16*q)]
+ let plane=h>9||h>6&&k>.52
+ return [h*(plane?.69:.62),h*(plane?.66:.59),clamp(w,.48*h,(plane?1.03:1.27)*h)*.97,plane?canopy:domeLeaf,c.setHSL(plane?.22:.26,.13,.75+.16*k)]}
+const shadeOf=g=>{let m=materials.get(g);if(!leafDepth.has(g))leafDepth.set(g,onLand(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:.38,side:T.DoubleSide})));return leafDepth.get(g)}
+function* woodsOf(q){
+ let trees=q.things.trees||[],more=q.things.woods||[],n=trees.length+more.length;if(!n){q.woods=new T.Group();return}
+ let at=new Float32Array(n*16),tint=new Float32Array(n*3),of=new Int32Array(n),got=0,own=middle(shrub),d=new T.Object3D()
+ for(let i=0;i<n;i++){
+  let [x,z,kind,high,wide]=i<trees.length?trees[i]:more[i-trees.length],[h,w]=sizeOf(x,z,kind,high,wide)
+  if(!fitsUnder(x,z,h,w*.45))continue
+  let [y,H,W,leaf,c]=crownOf(x,z,kind,h,w),m=middle(leaf)
+  d.position.set(x,y,z);d.scale.set(W,H,W);d.rotation.y=hash(x,z)*20;d.updateMatrix();d.matrix.toArray(at,got*16)
+  tint.set([c.r*m[0]/own[0],c.g*m[1]/own[1],c.b*m[2]/own[2]],got*3);of[got++]=i<trees.length?i:-1
+  if(i%80===79)yield}
+ let o=new T.InstancedMesh(simpleTree(),onLand(materials.get(shrub)),n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
+ o.userData={solid:false,plain:true,all:{at,tint,of,n:got}};o.customDepthMaterial=shadeOf(shrub);o.castShadow=o.receiveShadow=true;o.casting=0;onlyNear(o)
+ o.boundingSphere=lifted(null,q.x,q.z,HALF/2+30);fill(o);q.woods=o;q.arranged=null;S.add(o)
+ if(away(pos.x,pos.z,q.x,q.z,HALF/2)<600)shadowsRough=true}
+const upload=m=>{m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}
+function fill(o,wanted){ // all of them, or those that `wanted` picks by their place in the list of trees
+ let {at,tint,of,n}=o.userData.all||{n:0},k=0;if(!n)return
+ for(let i=0;i<n;i++)if(!wanted||of[i]>=0&&wanted[of[i]]){o.instanceMatrix.array.set(at.subarray(i*16,i*16+16),k*16);o.instanceColor.array.set(tint.subarray(i*3,i*3+3),k++*3)}
+ o.count=k;upload(o)}
+
 // Trees, poles and kerbs of a quarter are drawn in two lots: the full shape near the player and a plain one further out.
 // In both, those that can throw a shadow into the sharp shadow map come first, and only they are drawn into it.
-const CAST=140,DETAIL={low:60,standard:90,high:160}
+// The first number is where the first trees change and the second how much further on the last do. SIMPLE is where they
+// become a single crown, which has to end before CLOSE() begins.
+const CAST=140,DETAIL={low:[70,30],standard:[100,45],high:[160,60]},SIMPLE={low:[110,40],standard:[165,60],high:[270,85]}
 const onlyNear=o=>{o.onBeforeShadow=(r,_,c,light)=>{if(light===sun.shadow.camera){o.shown=o.count;o.count=o.casting}};o.onAfterShadow=(r,_,c,light)=>{if(light===sun.shadow.camera)o.count=o.shown}}
 function byDistance(o,far){o.far=far;o.casting=o.count;onlyNear(o);if(far){far.casting=0;onlyNear(far)}}
 function arrange(q,x,z){
- let near=DETAIL[quality];q.arranged=[x,z,quality]
+ let [near,more]=DETAIL[quality],[single,last]=SIMPLE[quality],trees=q.things.trees||[],gone=new Uint8Array(trees.length),away_=new Float32Array(trees.length),wait=new Float32Array(trees.length)
+ q.arranged=[x,z,quality]
+ trees.forEach(([u,v],i)=>{let k=hash(u,v);away_[i]=hypot(u-x,v-z);wait[i]=near+more*k;gone[i]=q.woods&&away_[i]>single+last*k?1:0})
+ if(q.woods)fill(q.woods,gone)
  for(let o of q.close.children){
   let all=o.userData.all;if(!all)continue
-  let far=o.far,n=all.n,lots=[0,0,0,0],lot=new Uint8Array(n)
-  for(let i=0;i<n;i++){let d=hypot(all.at[i*16+12]-x,all.at[i*16+14]-z);lots[lot[i]=(far&&d>near?2:0)+(d>CAST?1:0)]++}
+  let far=o.far,n=all.n,lots=[0,0,0,0,0],lot=new Uint8Array(n)
+  for(let i=0;i<n;i++){let t=all.of[i],d=t<0?hypot(all.at[i*16+12]-x,all.at[i*16+14]-z):away_[t];lots[lot[i]=t>=0&&gone[t]?4:(far&&d>(t<0?near:wait[t])?2:0)+(d>CAST?1:0)]++}
   let next=[0,lots[0],0,lots[2]]
-  for(let i=0;i<n;i++){let to=lot[i]>1?far:o,k=next[lot[i]]++;to.instanceMatrix.array.set(all.at.subarray(i*16,i*16+16),k*16);to.instanceColor.array.set(all.tint.subarray(i*3,i*3+3),k*3)}
+  for(let i=0;i<n;i++){if(lot[i]>3)continue;let to=lot[i]>1?far:o,k=next[lot[i]]++;to.instanceMatrix.array.set(all.at.subarray(i*16,i*16+16),k*16);to.instanceColor.array.set(all.tint.subarray(i*3,i*3+3),k*3)}
   o.casting=lots[0];o.count=lots[0]+lots[1];if(far){far.casting=lots[2];far.count=lots[2]+lots[3]}
-  for(let m of [o,far])if(m){m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}}}
+  upload(o);if(far)upload(far)}}
 // one quarter a frame, once the player has gone a few metres
 CITY.arrange=(x,z)=>{
  let most=0,next=null
@@ -292,11 +351,14 @@ function* closeOf(q){
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
+ let nth=0 // which tree of the quarter a trunk or a crown belongs to
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...(t.walls||[]).reduce((l,w,i)=>(i%12?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l),()=>work(()=>{for(let w of l)gardenWall(...w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
-  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let h=high||(kind===1?6.5+3.5*hash(z,x):4.6+3.4*hash(z,x)),w=wide||h*(.75+.3*hash(x,z));kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
+  ...steps(t.trees,12,(x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
+   for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth
+   nth++}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
@@ -312,11 +374,10 @@ function* closeOf(q){
  yield
  for(let [g,list] of pile){
   let o=new T.InstancedMesh(g,materials.get(g)||mat,list.length),leaf=foliageSet.has(g)||g===palmBlade;list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)})
-  if(leaf&&!leafDepth.has(g))leafDepth.set(g,onLand(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:o.material.map,alphaTest:.38,side:T.DoubleSide})))
-  onLand(o.material);o.customDepthMaterial=leaf?leafDepth.get(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
+  onLand(o.material);o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
   let plain=CITY.plainShape(g),far=null
   if(plain){far=new T.InstancedMesh(plain,o.material,list.length);far.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);far.customDepthMaterial=o.customDepthMaterial;far.castShadow=far.receiveShadow=true;far.boundingSphere=mid;far.count=0;far.userData.plain=true;group.add(far)}
-  o.userData.all={at:o.instanceMatrix.array.slice(),tint:o.instanceColor.array.slice(),n:list.length};byDistance(o,far)
+  o.userData.all={at:o.instanceMatrix.array.slice(),tint:o.instanceColor.array.slice(),of:Int32Array.from(list,e=>e[2]??-1),n:list.length};byDistance(o,far)
   if(!leaf){CITY.noWideShadow.add(o);if(far)CITY.noWideShadow.add(far)}
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
   group.add(o);yield}
@@ -385,7 +446,8 @@ CITY.hurry=()=>{urgent=3;think=0}
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
  return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,s.reach||HALF)>90||
-  s.data&&(s.ground||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))}
+  s.data&&(s.ground||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))&&
+ [...squares.values()].every(s=>!s.data||s.quarters.every(q=>q.woods||!q.things.trees||away(x,z,q.x,q.z,HALF/2)>300))}
 // how much of that is done, from 0 to 1, for the bar on the loading screen
 CITY.ready.share=(x,z)=>{
  let done=0,all=0
@@ -397,7 +459,7 @@ function fetchSquare(sq){
  sq.state='asked';let s=document.createElement('script');s.src=`city/${sq.area}/${sq.i}_${sq.j}.js`
  s.onload=()=>s.remove();s.onerror=()=>{s.remove();sq.state='failed';setTimeout(()=>sq.state='none',5000)};document.head.append(s)}
 function plan(x,z){
- jobs=[];let near=near_(),close=CLOSE(),want=(d,owner,flag,make)=>{if(!owner[flag])jobs.push({d,owner,flag,make})}
+ jobs=[];let near=near_(),close=CLOSE(),woods=WOODS(),want=(d,owner,flag,make)=>{if(!owner[flag])jobs.push({d,owner,flag,make})}
  let asked=0
  for(let sq of squares.values()){
   let d=away(x,z,sq.x,sq.z,HALF);if(sq.state==='asked')asked++
@@ -411,8 +473,9 @@ function plan(x,z){
    let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
    if(e>close[1]&&q.close&&!running)dropClose(q)
+   if(e>woods[1]&&q.woods&&!running){dropMesh(q.woods);q.woods=null}
    if(!q.B.length&&!Object.keys(q.things).length)continue
-   want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0])want(e+40,q,'close',()=>closeOf(q))}}
+   want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0])want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e+60,q,'woods',()=>woodsOf(q))}}
  for(let j of jobs.filter(j=>j.fetch).sort((a,b)=>a.d-b.d))if(asked++<6)fetchSquare(j.fetch)
  jobs=jobs.filter(j=>!j.fetch).sort((a,b)=>b.d-a.d)}
 CITY.step=(x,z,dt)=>{
