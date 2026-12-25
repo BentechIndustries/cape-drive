@@ -454,7 +454,7 @@ CITY.local.push((area,i,j,data)=>{
  if(first&&!(area==='claremont'&&j===13)){
   for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d).map(v=>round(v*10)/10),own=GROWN[kind];if(!mine(x,z))continue
    if(own)CITY.growing(x,z,(X,Z)=>{let K=CITY.kit([X,Z],[1,0]);K.tree(0,0,{...own,h,w})});(data.trees??=[]).push([x,z,own?9:kind,h,w])}
-  for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),1])}
+  for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),'tall'])}
   for(let [a,b,d] of PARKING)for(let s=a+3;s<b-2;s+=6){let [x,z]=spot(s,d),[u,v]=spot(s+(d<0?1:-1),d);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z)])}}
  if(first&&i===14&&(j===15||j===16))grove(data,mine)
 })

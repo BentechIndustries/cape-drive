@@ -207,7 +207,7 @@ const drawOld=()=>{for(let row of CITY.myciti)if(!CITY.has(row[0],row[1])&&insid
 // ---------------------------------------------------------------- the bus
 // An Optare Solo SR, the 9 m bus of these routes: 8.9 m long, 2.507 m wide and 2.775 m high, with the front wheels right at
 // the nose, 0.815 m behind it, and the doors behind them, on both sides. Colours and lettering are kept plain.
-const shape={half:[1.26,4.47],axles:[-3.635,2.138],wheel:.44,ball:5}
+const shape={half:[1.26,4.47],axles:[-3.635,2.138],wheel:.44,ball:5,lamp:[[.78,.67],[1.22,.67],[1.22,.81],[.78,.81]],rear:[[3.35,.75],[4.15,.75],[4.15,.95],[3.35,.95]]}
 const signs=(g,Y,H)=>{ // a row of the sheet for each route, then the name on the side
  ROUTES.forEach(([s],i)=>{let y=Y+i*56;g.fillStyle='#0b0c0d';g.fillRect(0,y,512,56);g.fillStyle='#ffab1a';g.textAlign='center';g.font='bold 40px Arial';g.fillText(s,256,y+38,496)})
  let y=Y+8*56;g.fillStyle='#f0f0ec';g.fillRect(0,y,512,H);g.fillStyle='#1d4f91';g.font='bold 118px Arial';g.fillText('MyCiTi',256,y+106,470)}
@@ -231,15 +231,15 @@ function interior(k,{wall,sideAt,normal,skin,at,DOORS,BELT,HIGH,TOP}){
  let N=(s,y)=>normal(s,y).map(v=>-v)
  for(let v of [-1,1]){at(v);let [a,b]=DOORS[v].map(z=>sideAt(z))
   // above the wheels it starts at the lid of the box
-  let F=sideAt(front+.52),[p,q]=[back-.52,back+.52].map(z=>sideAt(z));for(let [from,to,low] of [[1.2,F,.98],[F,a,FLOOR-.02],[b,p,FLOOR-.02],[p,q,.98],[q,3,FLOOR-.02]])if(to>from)skin('cloth',LINING,(s,y)=>wall(s,y,-.035),span(from,to,5),span(low,BELT+.01,3),{N,inward:true})
-  skin('cloth',LINING,(s,y)=>wall(s,y,-.035),span(sideAt(3.5),5,10),span(FLOOR,HIGH+.04,5),{N,inward:true})
-  skin('cloth',DARK,(s,y)=>wall(s,y,-.045),span(4.12,5,4),[1.5,2.2],{N,inward:true})
-  skin('cloth',LINING,(s,y)=>wall(s,y,-.03),span(1.9,3,10),[HIGH-.02,TOP-.04],{N,inward:true})}
+  let F=sideAt(front+.52),[p,q]=[back-.52,back+.52].map(z=>sideAt(z));for(let [from,to,low] of [[1.2,F,.98],[F,a,FLOOR-.02],[b,p,FLOOR-.02],[p,q,.98],[q,3,FLOOR-.02]])if(to>from)skin('lining',LINING,(s,y)=>wall(s,y,-.035),span(from,to,5),span(low,BELT+.01,3),{N,inward:true})
+  skin('lining',LINING,(s,y)=>wall(s,y,-.035),span(sideAt(3.5),5,10),span(FLOOR,HIGH+.04,5),{N,inward:true})
+  skin('lining',DARK,(s,y)=>wall(s,y,-.045),span(4.12,5,4),[1.5,2.2],{N,inward:true})
+  skin('lining',LINING,(s,y)=>wall(s,y,-.03),span(1.9,3,10),[HIGH-.02,TOP-.04],{N,inward:true})}
  at(0)
  k.skin('cloth',0xdfe2e3,(x,z)=>[x,TOP-.05,z],span(-1.1,1.1,4),span(-3.75,4.25,14),{both:false,N:()=>[0,-1,0],from:[0,9,0]})
  k.skin('lamp',0xffffff,(x,z)=>[x,TOP-.056,z],[.42,.56],span(-2.7,3.7,10),{N:()=>[0,-1,0],from:[0,9,0]})
  // the driver's place, with a screen behind it
- block(0x2a2d30,0,.8,-3.98,2.2,.75,.42);block(DARK,.62,1.2,-3.76,1.05,.12,.2);k.solid('trim',DARK,new T.TorusGeometry(.23,.018,6,20),DRIVER[0],1.24,-3.5,-.7)
+ block(0x2a2d30,0,1.078,-3.98,2.2,.195,.42);block(0x2a2d30,0,.71,-3.98,1.5,.57,.42);block(DARK,.62,1.2,-3.76,1.05,.12,.2);k.solid('trim',DARK,new T.TorusGeometry(.23,.018,6,20),DRIVER[0],1.24,-3.5,-.7)
  block(LINING,.68,.86,-2.46,1.04,1,.05);k.solid('cloth',DARK,new T.BoxGeometry(1.04,.05,.05),.68,1.98,-2.46);block(LINING,.16,.74,-3.05,.04,.75,1.2)
  k.rod('trim',DARK,[[.16,1.36,-2.46],[.16,2.45,-2.46]],.02,false,6);k.rod('trim',DARK,[[1.17,1.36,-2.46],[1.15,2.2,-2.46]],.02,false,6)
  block(0x2f3438,-.02,1.05,-3.25,.2,.3,.16);k.solid('cloth',0x2d6fc4,new T.BoxGeometry(.16,.14,.02),-.02,1.24,-3.17,-.5) // where cards are tapped
@@ -405,8 +405,8 @@ function build(level){
  k.solid('trim',0xe2e4e4,new T.BoxGeometry(1.5,.16,1.7),0,TOP+.22,-1.2);if(level)k.solid('trim',GREY,new T.BoxGeometry(1.1,.05,1.2),0,TOP+.32,-1.2)
  // wheel arches, floor and wheels
  for(let c of axles){
-  k.skin('cloth',0x08090a,(t,x)=>[x,r+(arch-.004)*sin(t),c-(arch-.004)*cos(t)],span(-.3,PI+.3,n(18,8,4)),[.8,1.2],{N:t=>[0,-sin(t),cos(t)],from:[1,r,c],inward:true});k.solid('cloth',0x08090a,new T.CircleGeometry(arch+.02,n(18,10,6)),.8,r,c,0,PI/2,0,true)}
- k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.6,.06,8.4),0,low+.04,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2.36,.05,axles[1]-axles[0]-2*arch),0,low+.04,(axles[0]+axles[1])/2)
+  k.skin('cloth',0x08090a,(t,x)=>[x,r+(arch-.004)*sin(t),c-(arch-.004)*cos(t)],span(-.3,PI+.3,n(18,8,4)),[.8,1.2],{N:t=>[0,-sin(t),cos(t)],from:[1,r,c],inward:true});k.solid('cloth',0x08090a,wellEnd(arch+.02,n(18,10,6),low+.02-r),.8,r,c,0,PI/2,0,true)}
+ k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.6,.06,8.4),0,low+.04,0);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(2.36,.05,axles[1]-axles[0]-2*arch,1,1,n(32,16,1)),0,low+.04,(axles[0]+axles[1])/2)
  for(let c of axles)for(let s of [-1,1]){
   let was=Object.fromEntries(Object.entries(k.bins).map(([name,b])=>[name,b.p.length/3])),x=s*1.08,rim=(name,color,pts)=>k.solid(name,color,new T.LatheGeometry(pts.map(q=>new T.Vector2(...q)),n(28,14,8)),x,r,c,0,s<0?PI:0,-PI/2)
   rim('tyre',0x151515,[[r*.6,-.12],[r*.96,-.12],[r,-.08],[r,.08],[r*.96,.12],[r*.6,.1]]);rim('alloy',0xb4b8bb,[[r*.62,.1],[r*.56,.06],[r*.3,.05],[r*.26,.12],[0,.13]])
@@ -434,6 +434,6 @@ function build(level){
  if(fine)interior(k,{wall,sideAt,normal,skin,at:v=>{side=v},DOORS,BELT,HIGH,TOP})
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
- return {bins:k.bins}}
+ return {bins:k.bins,wall}}
 CITY.buses={solid,busAt,aboard,look,within:()=>riding,get button(){let o=aboard(),word=o&&does(o);return word?[word,'On the bus']:null},use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }
