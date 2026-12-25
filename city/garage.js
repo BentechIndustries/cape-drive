@@ -102,12 +102,14 @@ function drop(o){lift(o);if(o.kit)S.remove(o.kit);onfoot.soften(o);o.left=false;
 const moversEntry={x:0,z:0,r:3,solids:()=>mine?onfoot.solidOf(mine):[]}
 // a parked car that is there no longer
 function away(o){o.active=false;o.taken=true;for(let e of o.edges)offGrid(e);onfoot.soften(o);taken.push(o);let i=CITY.taxis.waiting.indexOf(o);if(i>=0)CITY.taxis.waiting.splice(i,1)}
-// A parked car that nobody has opened yet. Those the player has driven, or pulled the driver out of, are open
-const locked=o=>!o.golf&&!o.left&&!o.unlocked&&!o.run?.[3]&&standing.includes(o)
-// The player gets into a car that nobody sits at the wheel of. A locked one has to be broken into first, city/breakin.js
-function take(o,opened){
+// What a car without a driver has against being taken, see city/breakin.js. A parked one is locked ('lock'). Where the people got out
+// by themselves, such as armed response, the key is still in it ('key'), but it takes a moment to get in and start it. The player's own
+// cars, and one they pulled the driver out of, go at once ('')
+const guard=o=>o.golf||o.left||o.run?.[3]>0?'':CITY.response?.cars.includes(o)||o.stop&&!o.stop.hauled?'key':!o.stop&&!o.run?.[3]&&o.active!==false&&standing.includes(o)?'lock':''
+// The player gets into a car that nobody sits at the wheel of. ready: they are in the seat, and its engine is running
+function take(o,ready){
  if(!walk||mall?.on)return false
- let fresh=locked(o);if(fresh&&!opened){CITY.breakin.start(o);return true}
+ let how=guard(o);if(how&&!ready){CITY.breakin.start(o,how);return true}
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
  let y=o.matrix[13],r=o.r,police=CITY.response?.cars.includes(o),was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],guards:police||o.guards,kit:police?CITY.response.livery():o.kit}
  let stop=o.stop
@@ -119,7 +121,7 @@ function take(o,opened){
  mine=was;dress();CITY.seated?.move(o,mine);put(was.x,was.z,r+PI,y)
  if(stop)CITY.riders.stolen(stop,mine);else if(was.run[3]<0)CITY.riders.stolen(null,mine)
  pose()
- if(fresh)broken(mine)
+ if(how==='lock')broken(mine)
  return getIn()}
 // `mine` becomes the car that everything in index.html drives
 function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);onfoot.movers.push(moversEntry);roll=0}
@@ -181,7 +183,7 @@ function near(){
 let press9=null // {o, how, t}: E is down
 function press(){
  if(CITY.passenger?.on){CITY.passenger.ask();return true}
- if(CITY.breakin.on){let {phase}=CITY.breakin.state();if(phase==='walk'||phase==='lock')CITY.breakin.stop();return true}
+ if(CITY.breakin.on){CITY.breakin.stop();return true}
  if(busy()||press9)return !!press9
  best=near()
  if(!best){
@@ -203,7 +205,7 @@ function held(dt){
 function hijack(o){
  if(CITY.riders.use(o)){press9={o,how:'pull',t:0,sure:true};return} // the bar was full, so letting go now changes nothing
  let h=CITY.riders.shove(o);if(!h)return
- CITY.response?.hit(h);fight.alarm(h.x,h.z);if(take(o))yell()}
+ CITY.response?.hit(h);fight.alarm(h.x,h.z);if(take(o,true))yell()}
 function yell(){if(mine?.run[3])CITY.tempers?.shout(mine,'stolen')}
 
 // ---------------------------------------------------------------- those who see it, and the alarm of the car
@@ -221,15 +223,17 @@ function wail(dt){
 // ---------------------------------------------------------------- the prompt
 document.head.insertAdjacentHTML('beforeend','<style>#take9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;gap:8px;font:bold 15px Arial;color:#fff9ea;white-space:nowrap}#take9[hidden]{display:none}#take9 b{color:inherit}#take9 span{position:relative;overflow:hidden;background:#007749;border-radius:8px;padding:7px 13px}#take9 span+span{background:#8c1f22}#take9 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ffffff55;transform-origin:left;transform:scaleX(0)}#take9 b{position:relative}</style>')
 document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
-const box=document.getElementById('take9');let shown='',told=0
-function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
+const box=document.getElementById('take9');let shown='',told=0,first=false
+// for a moment, instead of the prompt. Unless it comes first, it goes as soon as there is something else to do
+function say(s,over=false){told=over?2.2:3.5;first=over;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s}
 const nameOf=o=>o.golf?'the Golf':'the '+(o.guards||CITY.response?.cars.includes(o)?'armed response bakkie':DRIVES[o.kind].name)
+const VERB={lock:'Break into ',key:'Steal ','':'Drive '}
 function show(){
- if(told>0&&!press9&&!best)return
+ if(told>0&&!press9&&!CITY.breakin.on&&(first||!best))return
  told=0
- let {on,share}=CITY.breakin,q=press9?.how==='taxi'?press9:best,text=on?share<1?'break':'':!q?'':q.how==='drive'?nameOf(q.o):q.how,E=showTouch.checked?'':' E',one=E?'E　':'',verb=q?.how==='drive'&&locked(q.o)?'Break into ':'Drive ' // a finger has no E
- if(verb+text+E!==shown){shown=verb+text+E;box.hidden=!text;if(text)box.innerHTML=text==='break'?`<span><i></i><b>Breaking in${E?'　 ·　E　Stop':''}</b></span>`:text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb+text}</b></span>`}
- if(text==='break')box.querySelector('i').style.transform=`scaleX(${share})`
+ let {doing,share}=CITY.breakin,q=press9?.how==='taxi'?press9:best,text=doing||(!q?'':q.how==='drive'?nameOf(q.o):q.how),E=showTouch.checked?'':' E',one=E?'E　':'',verb=q?.how==='drive'?VERB[guard(q.o)]:'' // a finger has no E
+ if(verb+text+E!==shown){shown=verb+text+E;box.hidden=!text;if(text)box.innerHTML=doing?`<span><i></i><b>${doing}${E?'　 ·　E　Stop':''}</b></span>`:text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb+text}</b></span>`}
+ if(doing)box.querySelector('i').style.transform=`scaleX(${share})`
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
  lastDt=dt;told-=dt;wail(dt)
@@ -238,16 +242,16 @@ function step(dt){
  CITY.breakin.step(dt)
  best=press9?null:near();show()}
 const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
-return {say,locked,press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
+return {say,guard,press,release,step,away,pose,reset,note,resume,golfAgain,take,near,cars,left,spec,hijack,
  moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
-  if(CITY.breakin.on)return 'Breaking in　 ·　E　Stop'
-  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':(locked(best.o)?'E　Break into ':'E　Drive ')+nameOf(best.o)
+  if(CITY.breakin.on)return CITY.breakin.doing+'　 ·　E　Stop'
+  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　'+VERB[guard(best.o)]+nameOf(best.o)
   return ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):'Golf　'+far(golf)},
  // the word on the button of the touch screen, and what it does, see city/touch.js
- button(){let q=CITY.passenger?.on?'stop':CITY.breakin.on?'leave':best?.how==='drive'&&locked(best.o)?'break':best?.how;return q&&{leave:['Stop','Stop breaking in'],break:['Break in','Break into the car'],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
+ button(){let q=CITY.passenger?.on?'stop':CITY.breakin.on?'leave':best?.how==='drive'&&guard(best.o)||best?.how;return q&&{leave:['Stop','Let go of the car'],lock:['Break in','Break into the car'],key:['Steal','Steal the car'],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
  // what stands in the way of traffic: the Golf, and cars left in the road
  get blocks(){let list=golf?[golf]:[];for(let o of left)list.push(Object.assign(o,{y:o.matrix[13]}));return list},
  get golf(){return golf},get mine(){return mine},get boarding(){return boarding},get held(){return press9},inside(){}}})()

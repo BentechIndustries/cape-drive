@@ -1,28 +1,50 @@
-// Breaking into a parked car. A car that isn't the player's is locked: they walk up to a front door, push a flat strip of
-// steel down beside the glass and fish for the lock until it gives, open the door and climb in. city/garage.js decides
-// which cars are locked and takes over once the player is inside. The Golf, a car they have already driven and one whose
-// driver was pulled out are open. Moving away, fighting back or E lets go of it, and the next try starts again.
+// Taking a car that isn't the player's, which is never done in a moment. A parked car is locked: the player walks up to a front
+// door, pushes a flat strip of steel down beside the glass and fishes for the lock until it gives, opens the door, climbs in,
+// and turns a screwdriver in the ignition until the engine catches. Where the people have only just got out, such as armed
+// response, the key is still there, which saves the lock but not the rest. city/garage.js knows which car is which (guard)
+// and takes over once the engine runs. Moving away from the door, fighting back, a blow or E lets go of the car, and the
+// next try starts again.
 CITY.breakin=(()=>{
 const {hero}=onfoot,fight=CITY.combat,V3=T.Vector3
-const LOCK=[3.2,4.6] // seconds at the lock: from, to
-const OPEN=.5,IN=.45 // and then for the door, and to climb in
+// seconds: at the lock, for the door, to climb in, and until the engine runs. From, to
+const LOCK=[2.2,3.4],OPEN=.5,IN=.45,START={lock:[1.2,1.6],key:[1.7,2.3]}
+const REACHED=.3,CATCH=.38 // when the hand has the key, and how long before the end the engine catches
 const PACE=2.4,OUT=.62 // how fast they walk to the door, and how far from the bodywork they stand
+const BACK=.42 // a step towards the back of the car, clear of the door as it opens
 const LONG=.52,DEEP=.27 // the strip, and how far down it goes
-const LETS_GO=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','f','q','r']
-const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
-let job=null // {o, side, phase, t, T, ...}
+const LETS_GO=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ']
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),some=([a,b])=>a+Math.random()*(b-a)
+let job=null // {o, how, side, phase, t, times, ...}
+let left=null // {at, t}: out of the seat again, without the car
 const closing=new Set() // doors that fall shut by themselves: {o, doors}
+const ring=(...q)=>CITY.knock.sound(...q) // see MADE in city/knock.js
 
-const strip=new T.Mesh(block3(.022,LONG,.003,.001),new T.MeshStandardMaterial({color:0xaab0b4,metalness:.75,roughness:.32,envMap:env}))
-strip.visible=strip.frustumCulled=strip.userData.solid=false;strip.userData.still=strip.userData.moves=true;S.add(strip)
+// ---------------------------------------------------------------- what they work with
+const metal=new T.MeshStandardMaterial({color:0xaab0b4,metalness:.75,roughness:.32,envMap:env}),tint=(color,roughness=.5)=>new T.MeshStandardMaterial({color,roughness})
+const plain=o=>{o.traverse(q=>{q.frustumCulled=q.userData.solid=false;q.userData.still=q.userData.moves=true});o.visible=false;S.add(o);return o}
+const strip=plain(new T.Mesh(block3(.022,LONG,.003,.001),metal))
+// The ignition, on the dashboard to the right of the steering wheel, with its front towards z. In it is the key with its tag, or a screwdriver
+const ignition=new T.Group(),key=new T.Group(),tag=new T.Group(),screwdriver=new T.Group()
+{
+ let part=(to,g,m,x,y,z,flat)=>{let o=new T.Mesh(flat?g.rotateX(PI/2):g,m);o.position.set(x,y,z);to.add(o)},dark=tint(0x101214),tube=(a,b,l)=>new T.CylinderGeometry(a,b,l,18)
+ part(ignition,tube(.022,.025,.014),dark,0,0,.004,true);part(ignition,tube(.014,.014,.006),metal,0,0,.011,true)
+ part(key,block3(.009,.012,.02,.002),metal,0,0,.02);part(key,block3(.026,.032,.007,.003),dark,0,0,.04)
+ part(tag,new T.TorusGeometry(.011,.0013,6,18),metal,0,-.009,0);part(tag,block3(.027,.046,.004,.0015),tint(0x16356e),0,-.041,0);part(tag,block3(.0272,.008,.0044,.001),tint(0xf2a81d),0,-.052,0);tag.position.set(0,-.014,.056);key.add(tag)
+ part(screwdriver,tube(.0032,.0032,.06),metal,0,0,.035,true);part(screwdriver,tube(.011,.013,.082),tint(0xb3231c,.35),0,0,.1,true);part(screwdriver,tube(.0085,.0115,.012),dark,0,0,.06,true)
+ ignition.add(key,screwdriver);ignition.matrixAutoUpdate=false;plain(ignition)}
 
 // ---------------------------------------------------------------- places at the car, in its own space: to the right, up and back
 const world=(o,[x,y,z],to)=>{let e=o.matrix;return to.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}
 const spot=(o,x,z)=>{let e=o.matrix;return [e[0]*x+e[8]*z+e[12],e[2]*x+e[10]*z+e[14]]}
 const own=o=>{let e=o.matrix,dx=person.x-e[12],dz=person.z-e[14];return [dx*e[0]+dz*e[2],dx*e[8]+dz*e[10]]}
+const heading=o=>Math.atan2(o.matrix[8],o.matrix[10])
+const doorOf=(o,side)=>o.open?.find(q=>q.side===side)
+// the steering wheel and the ignition, as fleetCar in index.html places the wheel and the dashboard
+const wheelAt=o=>{let d=FLEET[o.kind];return [Math.max(...d.side.map(q=>q[1]))*.42,d.belt+.02,d.cowl+.7]}
+const lockAt=o=>{let [x,y,z]=wheelAt(o);return [x+.245,y-.09,z-.085]}
 // Where the player stands at the door on one side, and the way there round the corners of the car. Null if there is no room
 function way(o,side){
- let [W,L]=FLEET[o.kind].half,p=CITY.doors.plan(o.kind,side),[x,z]=own(o),s=-side,X=s*(W+OUT),lock=p.slide?p.z0+.14:p.z1-.14,Z=lock+(p.slide?-.05:.1),list=[]
+ let [W,L]=FLEET[o.kind].half,p=CITY.doors.plan(o.kind,side),[x,z]=own(o),s=-side,X=s*(W+OUT),lock=p.slide?p.z0+.14:p.z1-.14,Z=lock+(p.slide?-.05:doorOf(o,side)?.k>.5?.1+BACK:.1),list=[]
  if(x*s<W+.2){
   let end=(z<0?-1:1)*(L+.5);if(Math.abs(z)<L+.2)list.push([x,end]) // on the other side: first to the end of it
   list.push([X,end])}
@@ -32,29 +54,29 @@ function way(o,side){
  for(let q of list){if(clearPath(...from,...q,.16)<1)return null;long+=hypot(q[0]-from[0],q[1]-from[1]);from=q}
  return {side,plan:p,lock,list,long}}
 
-// ---------------------------------------------------------------- from E to the driver's seat
-function start(o){
+// ---------------------------------------------------------------- from E to the engine running
+function start(o,how='lock'){
  if(job)return
  let near=own(o)[0]<0?1:-1,w=way(o,near)||way(o,-near)
  if(!w){let p=CITY.doors.plan(o.kind,near);w={side:near,plan:p,lock:p.slide?p.z0+.14:p.z1-.14,list:[],long:0}} // hemmed in: from where they are
- job={o,...w,phase:'walk',t:0,T:LOCK[0]+Math.random()*(LOCK[1]-LOCK[0]),health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0,yaw,pitch}
+ left=null;job={o,how,...w,phase:'walk',t:0,times:{lock:how==='lock'?some(LOCK):0,open:OPEN,in:IN,start:some(START[how])},health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0}
  hero.held=true;CITY.doors.ready(o,w.side)}
+function over(){job=hero.lead=null;hero.held=!!fight.state().toss?.hit;strip.visible=ignition.visible=false} // a hold on somebody keeps them where they are
 function stop(){
  if(!job)return
- let {o}=job;if(o.open)shut(o)
- job=hero.lead=null;hero.held=false;strip.visible=false}
-const shut=o=>{if(o.open)closing.add({o,doors:o.open})}
+ let {o,phase}=job;if(phase==='in'||phase==='start')left={at:cam.position.clone(),t:0}
+ hush(.05);shut(o);over()}
+const shut=o=>{if(o.open&&!o.stop)closing.add({o,doors:o.open})} // city/riders.js shuts those that people got out of
 function given_up(){
- let {o,phase,down}=job
- if(!walk||mall?.on||hypot(person.x-o.x,person.z-o.z)>9||!standing.includes(o)||o.active===false||!fight.free()||hero.dodge||!hero.grounded)return true
+ let {o,how,phase,down}=job
+ if(!walk||mall?.on||hypot(person.x-o.x,person.z-o.z)>9||CITY.garage.guard(o)!==how||!fight.free()||hero.dodge||!hero.grounded)return true
  let {health}=fight.state();if(health<job.health-.005)return true;job.health=health
- if(phase==='open'||phase==='in')return false
+ if(phase!=='walk'&&phase!=='lock')return false // W is already meant for the car
  for(let k of LETS_GO)if(!keys[k])down.delete(k);else if(!down.has(k))return true // a key that was already down has to be let go first
  return false}
 const mark=new V3(),low=new V3(),high=new V3(),eye=new V3(),turn=new T.Quaternion()
-function lookAt(p,dt,k=9){
- let dx=p.x-person.x,dz=p.z-person.z,y=p.y-(hero.y+1.62),e=1-Math.exp(-dt*k)
- yaw+=angle(yaw,Math.atan2(-dx,-dz))*e;pitch+=(clamp(Math.atan2(y,hypot(dx,dz)),-1.1,.5)-pitch)*e}
+const look=(to,up,dt,k=9)=>{let e=1-Math.exp(-dt*k);yaw+=angle(yaw,to)*e;pitch+=(clamp(up,-1.1,.5)-pitch)*e}
+const lookAt=(p,dt,k)=>{let dx=p.x-person.x,dz=p.z-person.z;look(Math.atan2(-dx,-dz),Math.atan2(p.y-(hero.y+1.62),hypot(dx,dz)),dt,k)}
 // how far down the strip is: pushed in, then up and down in short tries, and pulled up when it has caught
 function depth(t,T){
  let tries=t-.5,fish=clamp(tries*4,0,1)*(.035*sin(tries*7.3)+.02*sin(tries*17.1)*(sin(tries*2.1)>0?1:.2))
@@ -62,73 +84,117 @@ function depth(t,T){
 // a step on the way to a place, at up to so many metres a second. Returns how far it was
 function towards([x,z],pace,dt){
  let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz),go=Math.min(pace,d/dt);hero.lead=d>.01?[dx/d*go,dz/d*go]:null;return d}
+const next=phase=>{job.phase=phase;job.t=0}
+function open(){
+ let {o,side,plan}=job,list=o.stop?.doors||o.open||[];o.open=list;for(let c of closing)if(c.o===o)closing.delete(c) // it may still be falling shut after the last try
+ if(!doorOf(o,side))list.push({side,k:0})
+ if(CITY.response?.cars.includes(o))CITY.response.provoke() // they see it, even if they had given up
+ if(doorOf(o,side).k>.9){job.times.open=0;return climb()}
+ next('open');ring('door','opens',.5,o);hero.jolt=.7
+ let [x,z]=own(o),to=spot(o,x-side*.1,z+(plan.slide?0:BACK));job.back=clearPath(person.x,person.z,...to,.16)===1&&to}
+function climb(){next('in');job.yaw=yaw;job.pitch=pitch}
 function step(dt){
  for(let c of closing){let done=true;for(let q of c.doors){q.k=Math.max(0,q.k-dt/.35);if(q.k)done=false}
-  if(done){if(c.o.open===c.doors){c.o.open=null;knock(.5,380,.12)}closing.delete(c)}}
- if(!job)return
- if(!dt)return
+  if(done){closing.delete(c);if(c.o.open===c.doors){c.o.open=null;ring('door','shuts',.7,c.o)}}
+  if(c.o.kit)CITY.response.swing(c.o.kit,c.o.open)}
+ if(left&&(left.t+=dt)>.25)left=null
+ if(!job||!dt)return
  if(given_up())return stop()
- let q=job,{o,side,plan}=q;q.t+=dt;hero.held=true;hero.lead=null
+ let q=job,{o,side,plan,times}=q;q.t+=dt;hero.held=true;hero.lead=null
  world(o,plan.on([q.lock,plan.belt+.04]),mark)
  if(q.phase==='walk'){
   let far=0,from=[person.x,person.z];for(let p of q.list){far+=hypot(p[0]-from[0],p[1]-from[1]);from=p}
   if(far<q.least-.04){q.least=far;q.caught=0}else if((q.caught+=dt)>.5){ // caught on something. Close to the door that will do
-   if(far>.7){CITY.garage.say('Something is in the way of the door');return stop()}
+   if(far>.7){CITY.garage.say('Something is in the way of the door',true);return stop()}
    q.list.length=0}
   if(q.list.length&&towards(q.list[0],PACE,dt)<(q.list.length>1?.2:.05)){q.list.shift();if(!q.list.length)hero.lead=null}
-  lookAt(mark,dt,7);if(!q.list.length&&q.t>.25){q.phase='lock';q.t=0;scrape()}
-  return}
- if(q.phase==='lock'){
+  lookAt(mark,dt,7);if(q.list.length||q.t<=.25)return
+  if(q.how==='key')open();else{next('lock');ring('lock','slide',.4,o)}
+ }else if(q.phase==='lock'){
   lookAt(mark,dt)
-  if(q.t>.55&&q.t<q.T-.3&&(q.click-=dt)<=0){q.click=.16+Math.random()*.38;if(Math.random()<.25)scrape();else knock(.12+Math.random()*.14,2300+Math.random()*1700,.03)}
-  if(q.t>=q.T){q.phase='open';q.t=0;strip.visible=false;knock(.7,900,.05);knock(.5,240,.1);hero.jolt=.7;o.open=[{side,k:0}]
-   // a step back, out of the way of the door
-   let [x,z]=own(o),to=spot(o,x-side*.1,z+(plan.slide?0:.42));q.back=clearPath(person.x,person.z,...to,.16)===1&&to}
-  return}
- if(q.phase==='open'){
-  o.open[0].k=clamp((q.t-.08)/(OPEN-.1),0,1);if(q.back)towards(q.back,1.3,dt)
-  if(q.t>=OPEN){q.phase='in';q.t=0;q.yaw=yaw;q.pitch=pitch}
-  return}
- let e=o.matrix,k=smooth(q.t/IN);yaw=q.yaw+angle(q.yaw,Math.atan2(e[8],e[10]))*k;pitch=q.pitch*(1-k)
- if(q.t>=IN){let doors=o.open;job=hero.lead=null;hero.held=false
-  if(CITY.garage.take(o,true)){o.open=null;let {mine}=CITY.garage;mine.open=doors;shut(mine)}else shut(o)}}
+  if(q.t>.55&&q.t<times.lock-.3&&(q.click-=dt)<=0){q.click=.16+Math.random()*.38;ring('lock',Math.random()<.25?'slide':'pick',.3+Math.random()*.2,o)}
+  if(q.t>=times.lock){strip.visible=false;ring('lock','gives',.6,o);open()}
+ }else if(q.phase==='open'){
+  doorOf(o,side).k=clamp((q.t-.08)/(OPEN-.1),0,1);if(q.back)towards(q.back,1.3,dt)
+  if(q.t>=OPEN)climb()
+ }else if(q.phase==='in'){
+  let k=smooth(q.t/IN);yaw=q.yaw+angle(q.yaw,heading(o)-.16)*k;pitch=q.pitch+(-.42-q.pitch)*k
+  if(q.t>=IN)next('start')
+ }else{
+  let runs=q.t>times.start-CATCH;if(runs)look(heading(o),-.05,dt,12);else look(heading(o)-.16,-.42,dt)
+  if(!q.turned&&q.t>REACHED){q.turned=true;ring('lock','pick',.4,o);crank(times.start-CATCH-REACHED,o.kind)}
+  if(runs&&!q.runs){q.runs=true;fire(o.kind)}
+  if(q.t<times.start)return
+  let doors=o.open,mine=(over(),CITY.garage.take(o,true)&&CITY.garage.mine);hush(.35)
+  if(!mine)shut(o);else if(!mine.stop){o.open=null;mine.open=doors;shut(mine)}}}
 
-// ---------------------------------------------------------------- what the player sees: the strip, the hands, and the way into the seat
+// ---------------------------------------------------------------- what the player sees: the way into the seat, the strip and the ignition
+const place=new T.Matrix4(),tilt=new T.Matrix4()
+const near=q=>q.how==='key'?0:.16*(1-smooth(q.t/REACHED)) // how far the screwdriver, which comes with the hand, is still from the ignition
 function camera(){
+ if(left)cam.position.lerp(left.at,1-smooth(left.t/.25))
  if(!job)return
- let q=job,{o,plan}=q
- if(q.phase==='in'){world(o,CITY.garage.spec(o.kind).seat.toArray(),eye);cam.position.lerp(eye,smooth(q.t/IN));return}
+ let q=job,{o,plan,times}=q
+ if(q.phase==='in'||q.phase==='start'){
+  world(o,CITY.garage.spec(o.kind).seat.toArray(),eye);if(q.phase==='in'){cam.position.lerp(eye,smooth(q.t/IN));return}
+  // the car trembles as the starter turns the engine over, and gives a jerk when it catches
+  let on=q.t-times.start+CATCH,shake=q.turned?on>0?.006*Math.exp(-on*7)*sin(on*70):.0016*sin(q.t*52):0;cam.position.copy(eye);cam.position.y+=shake
+  let twist=smooth((q.t-REACHED)/.12)*(on>0?1-.4*smooth(on/.12):1),tool=q.how==='key'?key:screwdriver
+  key.visible=tool===key;screwdriver.visible=!key.visible;tool.rotation.z=-1.1*twist;tag.rotation.z=1.1*twist+.12*sin(q.t*9)*Math.exp(-q.t);tool.position.z=near(q);ignition.visible=true
+  ignition.matrix.fromArray(o.matrix).multiply(place.makeTranslation(...lockAt(o))).multiply(tilt.makeRotationX(-.3));ignition.matrixWorldNeedsUpdate=true;return}
  strip.visible=q.phase==='lock';if(!strip.visible)return
- let y=depth(q.t,q.T),up=high;world(o,plan.on([q.lock,plan.belt]),low);world(o,plan.on([q.lock,plan.belt+.25]),up);up.sub(low).normalize()
- let e=o.matrix,s=-q.side // it lies flat on the glass and rocks a little
+ let y=depth(q.t,times.lock),up=high;world(o,plan.on([q.lock,plan.belt]),low);world(o,plan.on([q.lock,plan.belt+.25]),up);up.sub(low).normalize()
+ let e=o.matrix,s=-q.side // it lies flat on the glass
  strip.position.copy(low).addScaledVector(up,LONG/2-y);strip.position.x+=e[0]*s*.006;strip.position.z+=e[2]*s*.006
- strip.quaternion.setFromUnitVectors(V3.prototype.set.call(eye,0,1,0),up)
- turn.setFromAxisAngle(up,Math.atan2(e[0],e[2]));strip.quaternion.premultiply(turn)
+ strip.quaternion.setFromUnitVectors(eye.set(0,1,0),up);turn.setFromAxisAngle(up,Math.atan2(e[0],e[2]));strip.quaternion.premultiply(turn)
  q.grip=(q.grip||new V3()).copy(low).addScaledVector(up,LONG-y-.05)}
 const to=new V3(),back=new T.Quaternion()
 const seen=p=>to.copy(p).sub(cam.position).applyQuaternion(back.copy(cam.quaternion).invert())
 function hand(p,f,n,curl,k,mix){ // the wrist lies behind what the hand holds
  let F=hypot(...f),N=hypot(...n);seen(p);to.x-=f[0]/F*.07+n[0]/N*.045;to.y-=f[1]/F*.07+n[1]/N*.045;to.z-=f[2]/F*.07+n[2]/N*.045
  mix(to.x,to.y,to.z,f,n,curl,k)}
-function arm(i,mix){ // city/combat.js calls this for each hand: the right one works, the left one leans on the car
+function arm(i,mix){ // city/combat.js calls this for each hand: the right one works, the left one leans on the car or holds the wheel
  if(!job)return
- let q=job,{o,plan,side}=q
+ let q=job,{o,plan,side,times}=q
  if(q.phase==='lock'){
   let k=smooth(q.t/.22)
   if(i){if(q.grip)hand(q.grip,[-.45,.3,-1],[-1,-.15,.25],[1.05,1.2,.8],k,mix)}
   else hand(world(o,plan.on([q.lock-side*.3,plan.belt+.06]),mark),[.2,1,-.35],[.1,-.3,-1],[.14,.22,.18],k,mix)
- }else if(q.phase==='open'&&i){ // on the edge of the door as it swings
-  let z=plan.slide?plan.z0:plan.z1,p=plan.on([z,plan.belt-.08]),[hx,hz]=plan.hinge,a=plan.slide?0:-side*1.2*smooth(o.open[0].k),x=p[0]-hx,w=p[2]-hz
-  if(plan.slide)p[2]+=1.05*smooth(o.open[0].k);else{p[0]=hx+x*cos(a)+w*sin(a);p[2]=hz-x*sin(a)+w*cos(a)}
-  hand(world(o,p,mark),[-.2,.35,-1],[-.2,-1,-.2],[.8,1,.7],1-smooth((q.t-OPEN+.15)/.15),mix)}}
+ }else if(q.phase==='open'){ // on the edge of the door as it swings
+  if(!i)return
+  let k=doorOf(o,side)?.k||0;mark.set(...plan.on([plan.slide?plan.z0:plan.z1,plan.belt-.08])).applyMatrix4(CITY.doors.moved(o.kind,side,k,place))
+  hand(world(o,mark.toArray(),mark),[-.2,.35,-1],[-.2,-1,-.2],[.8,1,.7],1-smooth((q.t-OPEN+.15)/.15),mix)
+ }else if(q.phase==='start'){
+  if(!i){let [x,y,z]=wheelAt(o);hand(world(o,[x-.142,y+.055,z-.03],mark),[.35,.75,-.75],[.75,-.35,-.6],[1.25,1.5,1],smooth(q.t/.2),mix);return}
+  let on=q.t-times.start+CATCH,t=.5*smooth((q.t-REACHED)/.12)*(1-.4*smooth(on/.12)),[x,y,z]=lockAt(o),out=near(q)+(q.how==='key'?.042:.1)
+  hand(world(o,[x,y+out*.3,z+out],mark),[-.18,.12,-1],[-cos(t),sin(t)-.12,.05],q.how==='key'?[1.1,.9,.35]:[1.35,1.6,.9],smooth(q.t/REACHED)*(1-smooth((on-.12)/.2)),mix)}}
 
-// ---------------------------------------------------------------- small sounds: metal on metal
-function noise(volume,hz,long,sharp,at=0){
- let c=motorCtx;if(!c||muted||paused||c.state!=='running')return
- let n=Math.ceil(long*c.sampleRate),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(sharp?Math.exp(-5*i/n):sin(PI*i/n))
- let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=hz;f.Q.value=sharp?3:1.4;g.gain.value=volume
- s.connect(f).connect(g).connect(c.destination);s.start(c.currentTime+at)}
-const knock=(volume,hz,long)=>noise(volume,hz,long*2,true)
-function scrape(){noise(.1,3400,.16,false);noise(.07,4300,.12,false,.13)}
+// ---------------------------------------------------------------- the starter motor, and the engine as it catches
+const voices=new Set(),STROKES=8.2 // compression strokes a second
+function voice(buffer,volume){
+ let c=motorCtx,set=motor9.value/65;if(!buffer||!c||muted||paused||!set||c.state!=='running')return null
+ let src=c.createBufferSource(),gain=c.createGain(),o={src,gain};src.buffer=buffer;gain.gain.value=volume*set;src.connect(gain).connect(c.destination)
+ src.onended=()=>{voices.delete(o);gain.disconnect()};voices.add(o);src.start();return o}
+function hush(time){let t=motorCtx?.currentTime;for(let {src,gain} of voices){gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,time/3);src.stop(t+time*1.5)}}
+// the whine of its gears, which every stroke of the engine slows down, with a thump and a little rattle
+function crank(long,kind){
+ if(!motorCtx||long<=0)return
+ let {tone,loud}=CITY.garage.spec(kind),rate=24000,n=Math.ceil(long*rate),b=motorCtx.createBuffer(1,n,rate),d=b.getChannelData(0),beat=0,turned=0,grit=0
+ for(let i=0;i<n;i++){
+  let t=i/rate,up=1-Math.exp(-t*16);beat+=STROKES*up/rate;let s=beat%1,hard=sin(PI*s)**2
+  turned+=2*PI*(330+190*tone)*up*(1-.24*hard)/rate;grit+=(Math.random()*2-1-grit)*.35
+  d[i]=((.42*sin(turned)+.3*sin(2*turned)+.2*sin(3*turned)+.1*sin(5*turned))*(.45+.55*hard)+.5*sin(turned/7)*hard+.55*sin(2*PI*68*t)*Math.exp(-s*7)+.35*grit*(.4+.6*hard))*Math.min(1,t/.02,(long-t)/.03)*.5}
+ voice(b,.42*loud)}
+// the recording that every car drives with, from slow to a short burst and down to idling
+function fire(kind){
+ let {tone,loud}=CITY.garage.spec(kind),o=voice(motorNode?.buffer,0);if(!o)return
+ let t=motorCtx.currentTime,p=o.src.playbackRate,g=o.gain.gain,set=motor9.value/65*loud;o.src.loop=true
+ p.setValueAtTime(.34*tone,t);p.linearRampToValueAtTime(1.02*tone,t+.24);p.setTargetAtTime(.56*tone,t+.27,.13)
+ g.setValueAtTime(0,t);g.linearRampToValueAtTime(.55*set,t+.09);g.setTargetAtTime(.32*set,t+.27,.15)}
 
-return {start,stop,step,camera,arm,strip,get on(){return !!job},get share(){return !job||job.phase==='walk'?0:job.phase==='lock'?clamp(job.t/job.T,0,1):1},state:()=>job&&{phase:job.phase,t:job.t,T:job.T,side:job.side,ways:job.list.length,o:job.o}}})()
+const ORDER=['lock','open','in','start'],sum=(l,times)=>l.reduce((a,k)=>a+times[k],0)
+return {start,stop,step,camera,arm,strip,ignition,get on(){return !!job},
+ // for the prompt: what they are doing, and how much of it is done
+ get doing(){return !job?'':job.phase==='start'?'Starting the engine':job.how==='lock'&&(job.phase==='walk'||job.phase==='lock')?'Breaking in':'Getting in'},
+ get share(){return !job||job.phase==='walk'?0:clamp((sum(ORDER.slice(0,ORDER.indexOf(job.phase)),job.times)+job.t)/sum(ORDER,job.times),0,1)},
+ state:()=>job&&{phase:job.phase,how:job.how,t:job.t,times:job.times,side:job.side,ways:job.list.length,o:job.o}}})()

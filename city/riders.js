@@ -90,12 +90,12 @@ function aside(h){
 // Everybody in it gets out by themselves, to fight or, if timid, to run. city/tempers.js calls this for a car that stands.
 function storm(o,timid){
  if(o.kind==='bus'||o.stop||gone(o)||!(o.run?.[3]>0))return false
- let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;o.unlocked=true;return true}
+ let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;return true}
 
 // E: the driver comes out. Of a minibus (only) everybody follows, unless the player drives off with them.
 function use(only){
  let c=candidate(only);if(!c)return false
- let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0;o.unlocked=true
+ let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,hauled:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
  let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
  let b=fight.involve(h,joins(st,h));b.act='hauled';b.wait=0;h.tossed=true

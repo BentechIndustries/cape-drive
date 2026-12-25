@@ -6318,6 +6318,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 // city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
 const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 function punch(){
+ CITY.breakin?.stop() // both hands are needed
  if(carrier&&CITY.buses.aboard())return
  if(CITY.chasers?.stamp())return
  if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
