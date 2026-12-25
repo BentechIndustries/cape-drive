@@ -698,7 +698,7 @@ function live(h,dt){
   h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}
- if(b.rise){getUp(h,dt);armsOut(h);return}
+ if(b.rise){getUp(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
