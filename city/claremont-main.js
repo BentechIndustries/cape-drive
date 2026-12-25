@@ -355,7 +355,10 @@ const CONNECT_TOP=()=>{let p=[[7294,7058],[7384,7046],[7393,7128],[7302,7139]];r
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
 const FENCES=[[655,703,17.4,.65,0x8d7a5e,'green'],[709,718,17.4,.65,0x8d7a5e,'green'],[449,509,-11.6,2.4,0x34373c],[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],
- [966,988,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1112,1149,-9.4,1,0xeceae4,'bars']]
+ [966,985,17.8,.5,0xc9c2b4,'bars'],[1003,1041,17.8,.75,0xefeee9,'bars'],[1045,1060.6,17.4,.9,0xb7cbd6,'bars'],[1067.4,1180,15.6,.12,0x8f8c84,'green'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1114.2,1149,-9.4,1,0xeceae4,'bars']]
+// where a wall turns away from the road, corner by corner until it meets a house: the corners as s and d, or in game metres, then as above. The churchyard's is an estimate past the bend of the side street
+const TURNS=[[[[7424.9,7430.3],[7354,7455.5],[7304,7481.5],[7311,7543],[7354.5,7540.5]],.65,0x8d7a5e,'green'],[[[985,17.8],[985,21.6]],.5,0xc9c2b4,'bars'],[[[449,-11.6],[449,-16.6],[454.8,-16.6]],2.4,0x34373c],[[[718,17.4],[718,26.4],[723.8,26.4]],.65,0x8d7a5e,'green'],[[[1003,17.8],[1003,26.8],[1005.8,26.8]],.75,0xefeee9,'bars'],[[[1224,-10.6],[1224,-17.6],[1231.8,-17.6]],1.7,0xeceae4],
+ [[[1268,-9.6],[1268,-17.6],[1259.2,-17.6]],1.9,0xeceae4],[[[1286,-9.8],[1286,-14.4]],1,0xf0efeb],[[[1296,-9.8],[1296,-14.4]],1,0xf0efeb],[[[1180,15.6],[1180,24.6],[1184.8,24.6]],.12,0x8f8c84,'green']]
 const HEDGES=[[902,918,-12.5,1],[930,952,-13,1.1],[679,702,18.8,1.9],[1184,1206,12.2,1.8],[1222,1300,11.2,2]] // s from, s to, d, height
 const BOLLARDS=[[321,337,-7.4,2.6,0x34373b],[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa],[437,447,7.2,2.6,0x55585c]] // s from, s to, d, metres apart, colour
 const PILLARS=[[1003,1041,17.8,6.3]] // white piers with little roofs, in the wall of the church
@@ -382,8 +385,9 @@ const size=p=>abs(p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*
 // the part of an outline on one side of the straight line across the road at s
 const slice=(p,s,way)=>{let out=[],[x,z]=spot(s,0),[u,v]=spot(s,-10),side=p.map(q=>way*((q[0]-x)*(z-v)+(q[1]-z)*(u-x))/10);p.forEach((q,i)=>{let k=(i+1)%p.length,a=side[i],b=side[k];if(a>=0)out.push(q);if(a*b<0){let t=a/(a-b);out.push([q[0]+t*(p[k][0]-q[0]),q[1]+t*(p[k][1]-q[1])])}});return out}
 
-function fence([s0,s1,d,h,colour,top]){return [s0,s1,d,()=>{
- let [x,z]=spot(s0,d),[u,v]=spot(s1,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=min(gnd(x,z),gnd(u,v)),hi=max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
+const point=(s,d)=>d>2e3?[s,d]:spot(s,d) // a place given along the road or in game metres
+function fence([s0,s1,d,h,colour,top,to=d]){return [s0,s1,d,()=>{ // `to`: how far to the side it ends
+ let [x,z]=point(s0,d),[u,v]=point(s1,to),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=min(gnd(x,z),gnd(u,v)),hi=max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
  block(t,mx,mz,lo-.4,hi-lo+.4+h,l+.02,top==='green'&&h>.3?.4:.26,nx,nz,seen(colour),h===.65?20:8,.3,false);if(h<2)block(t,mx,mz,hi+h,.06,l+.03,.36,nx,nz,seen(0xcfccc2),13)
  if(top){let c=top==='green'?0x25392f:0x1f2225;panel(store('rail',mx,mz),mx,mz,hi+h+.06,hi+h+1.35,l,nx,nz,seen(c),NOWIN,[17,.3,0,0],1.28);block(t,x,z,lo-.2,hi-lo+h+1.65,.08,.08,nx,nz,seen(c),13)}
  furniture.push([x,z,u,v,.16,false])}]}
@@ -411,7 +415,8 @@ function tub(x,z){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.05,1.05,1.3,
 
 const PIECES=[[...MOSQUE.at(0,4),12,mosque],[...LYCH.at(0,1.4),5,lychgate],[...ARDERNE.at(0,0),4,arderne],[...PYRAMID,30,pyramid]]
 {let cut=(list,make,step)=>{for(let r of list){let n=max(1,Math.ceil((r[1]-r[0])/step));for(let i=0;i<n;i++){let q=[...r];q[0]=r[0]+(r[1]-r[0])*i/n;q[1]=r[0]+(r[1]-r[0])*(i+1)/n;let [s0,s1,d,fn]=make(q);PIECES.push([...spot((s0+s1)/2,d),(s1-s0)/2+1,fn])}}}
- cut(FENCES,fence,3.6);cut(HEDGES,hedge,8);PIECES.splice(PIECES.findIndex(p=>p[3]===mosque),1) // the mosque is drawn in the place of its building
+ cut(FENCES,fence,3.6);for(let [c,...f] of TURNS)for(let i=1;i<c.length;i++){let [s,d]=c[i-1],[u,v]=c[i],n=Math.ceil(hypot(u-s,v-d)/3.6);for(let k=0;k<n;k++){let a=s+(u-s)*k/n,b=s+(u-s)*(k+1)/n,o=d+(v-d)*k/n,e=d+(v-d)*(k+1)/n;PIECES.push([...point((a+b)/2,(o+e)/2),2,fence([a,b,o,...f,...f.length<3?[undefined]:[],e])[3]])}}
+ cut(HEDGES,hedge,8);PIECES.splice(PIECES.findIndex(p=>p[3]===mosque),1) // the mosque is drawn in the place of its building
  for(let [s0,s1,d,gap,c] of BOLLARDS)for(let s=s0;s<=s1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>bollard(x,z,c)])}
  for(let [s0,s1,d,gap] of PILLARS)for(let s=s0;s<=s1+.1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>pillar(x,z)])}
  for(let s of [383,389.5,396,402.5]){let [x,z]=spot(s,-7.9);PIECES.push([x,z,1,()=>tub(x,z)])}}

@@ -92,7 +92,8 @@ function shed(f,a0,a1,b0,b1,look0,look1,lights,eave=EAVE,ridge=RIDGE){
     face('trim',[at(t,b-6*s,-.12),at(t,o1,-.12),at(0,o1,-.12),at(0,b-6*s,-.12)],[0,-1,0],0xe9eae6)}}}}
 
 // ---------------------------------------------------------------- a gallery: white slopes with a glass lantern along the ridge
-function gallery(f,a0,a1,b0,b1,eave,ridge,half,vents){
+// ends: which of its two ends stand open to the sky and get a gable, -1 for b0 and 1 for b1. The others run into an archEnd or a roof.
+function gallery(f,a0,a1,b0,b1,eave,ridge,half,vents,ends=[]){
  let m=(a0+a1)/2,w=(a1-a0)/2,step=ridge-(ridge-eave)*half/w,n=Math.round((b1-b0)/1.5)
  for(let s of [-1,1]){let S=(a,b,y)=>at3(f,m+s*a,b,y),up=[f.ux*s*.5,1,f.uz*s*.5]
   face('shell',[S(w+.3,b0,eave-.12),S(w+.3,b1,eave-.12),S(half,b1,step),S(half,b0,step)],up,ROOF,21)
@@ -102,6 +103,8 @@ function gallery(f,a0,a1,b0,b1,eave,ridge,half,vents){
   // tall arched windows under the eaves, and small green vents on the slope
   for(let b=b0+7;b<b1-5;b+=5.6){let [x,z]=f.at(m+s*w,b);if(eave-TOP>3)archWindow(x,z,TOP+.6,3,eave-TOP-1.3,f.ux*s,f.uz*s)}
   if(vents)for(let b=b0+12;b<b1-6;b+=9.5){let t=.68,y=eave+(ridge-eave)*(1-t);boxAt('trim',f,m+s*w*t,b,y+.05,.75,.45,1.9,0x2c8a5e)}}
+ for(let s of ends){let b=s<0?b0:b1,piece=(p,y,q,Y)=>face('shell',[at3(f,m-p,b,y),at3(f,m+p,b,y),at3(f,m+q,b,Y),at3(f,m-q,b,Y)],ahead(f,s),WHITE)
+  piece(w,TOP-.6,w,eave);piece(w,eave,half,step);piece(half,step,half,step+1);piece(half+.2,step+1,.02,ridge+1.6)}
  beam('shell',at3(f,m,b0,ridge+1.65),at3(f,m,b1,ridge+1.65),.3)}
 // the open arched end of a gallery: a white lattice arch in front of a wall of glass
 function archEnd(f,a0,a1,b,s,eave,ridge,half,deep,words){
@@ -191,24 +194,24 @@ function wharf(line){
  gallery(f,-9.6,9.6,4.2,135.7,14,18,2.9,true);archEnd(f,-9.6,9.6,0,-1,14,18,2.9,4.2,['VICTORIA','WHARF']);archEnd(f,-9.6,9.6,141.5,1,14,18,2.9,5.8,['VICTORIA','WHARF'])
  for(let s of [-1,1])for(let [p,q] of [[0,4.2],[135.7,141.5]]){let S=(a,b,y)=>at3(f,s*a,b,y),st=18-4*2.9/9.6,up=[f.ux*s*.5,1,f.uz*s*.5];face('shell',[S(9.9,p,13.9),S(9.9,q,13.9),S(2.9,q,st),S(2.9,p,st)],up,ROOF,21);glazed('shell',[S(3.1,p,st+1),S(3.1,q,st+1),S(0,q,19.6),S(0,p,19.6)],up,3,2,0xaab2b3,.06);face('shell',[S(9.62,p,DECK),S(9.62,q,DECK),S(9.62,q,14),S(9.62,p,14)],aside(f,s),WHITE)}
  pyramid(f,0,92,4.6,17,19.4,22.4)
- gallery(turned(f),92.3,99.3,-132,-9.6,10.8,12.6,1.6)
+ gallery(turned(f),92.3,99.3,-132,-9.6,10.8,12.6,1.6,false,[-1,1])
  // the long roof behind the shops on Breakwater Boulevard, and the round-topped one
  shed(turned(f),26,39.5,-184,-11.5,0,0,0,10.2,13.4)
  {let P=(i,b)=>at3(f,78.5+4.6*cos(PI*i/10),b,9.4+4.4*sin(PI*i/10));for(let i=0;i<10;i++)face('shell',[P(i,45),P(i,86),P(i+1,86),P(i+1,45)],[f.ux*cos(PI*(i+.5)/10),sin(PI*(i+.5)/10),f.uz*cos(PI*(i+.5)/10)],ROOF,21);for(let [b,s] of [[45,-1],[86,1]])face('shell',Array.from({length:11},(_,i)=>P(i,b)),ahead(f,s),WHITE)}
  // the glass vault by the hotel
- gallery(f,199,211.6,6.8,32,11.4,14.6,2.2);archEnd(f,199,211.6,6.8,-1,11.4,14.6,2.2,.3)
+ gallery(f,199,211.6,6.8,32,11.4,14.6,2.2,false,[1]);archEnd(f,199,211.6,6.8,-1,11.4,14.6,2.2,.3)
  // east wing: the wide gallery to Quay 5, the pyramid with its lantern, the glazed spine and the round room
- gallery(g,-24.4,-7,69,122.7,13.6,17.6,3.4);archEnd(g,-24.4,-7,128.4,1,13.6,17.6,3.4,5.7,['VICTORIA','WHARF'])
+ gallery(g,-24.4,-7,69,122.7,13.6,17.6,3.4,false,[-1]);archEnd(g,-24.4,-7,128.4,1,13.6,17.6,3.4,5.7,['VICTORIA','WHARF'])
  for(let s of [-1,1]){let S=(a,b,y)=>at3(g,-15.7+s*a,b,y),st=17.6-4*3.4/8.7,up=[g.ux*s*.5,1,g.uz*s*.5];face('shell',[S(9,122.7,13.5),S(9,128.4,13.5),S(3.4,128.4,st),S(3.4,122.7,st)],up,ROOF,21);glazed('shell',[S(3.6,122.7,st+1),S(3.6,128.4,st+1),S(0,128.4,19.2),S(0,122.7,19.2)],up,4,2,0xaab2b3,.06)}
  pyramid(g,-15.5,55.5,13.2,TOP-.5,12.2,19,true)
- gallery(g,-20.2,-9.2,-22,42.3,10.4,12.6,2.4);for(let b of [-1,24])pyramid(g,-14.7,b,4.8,TOP,12.4,15.6)
+ gallery(g,-20.2,-9.2,-22,42.3,10.4,12.6,2.4,false,[-1,1]);for(let b of [-1,24])pyramid(g,-14.7,b,4.8,TOP,12.4,15.6)
  {let n=16,R=13.4,P=(i,r,y)=>at3(g,-16+r*cos(i*PI/8),-34+r*sin(i*PI/8),y);for(let i=0;i<n;i++){let m=(i+.5)*PI/8,o=[g.ux*cos(m)-g.uz*sin(m),0,g.uz*cos(m)+g.ux*sin(m)],up=[o[0],2,o[2]]
   face('shell',[P(i,R,TOP-.5),P(i+1,R,TOP-.5),P(i+1,R,11.4),P(i,R,11.4)],o,WHITE);face('shell',[P(i,R+.4,11.3),P(i+1,R+.4,11.3),P(i+1,3.6,14.6),P(i,3.6,14.6)],up,0xa3a7a5,21);glazed('shell',[P(i,3.6,14.5),P(i+1,3.6,14.5),P(i+1,3.6,16),P(i,3.6,16)],o,2,2,WHITE,.06);glazed('shell',[P(i,3.8,16),P(i+1,3.8,16),P(i+1,.3,17.8),P(i,.3,17.8)],up,2,3,WHITE,.06)}}
  // the cinemas: three tall sheds, two of them longer than the third
  for(let [a,b,e] of [[.3,17,65],[17,33.4,65],[33.4,50,65]])shed(c,a,b,-.8,e,1,0,0,13,16.8)
  for(let [a,b] of [[.3,17],[17,33.4]])shed(c,a,b,65,93,0,1,0,12,15.6)
  for(let b=5;b<90;b+=5.4){let [x,z]=c.at(.3,b);archWindow(x,z,TOP+.9,2.3,1.6,-c.ux,-c.uz)}
- gallery(c,50.1,54.7,20,110.8,10.6,12.2,1.2)
+ gallery(c,50.1,54.7,20,110.8,10.6,12.2,1.2,false,[-1,1])
  {let h=turned(c);shed(h,13,28,-70,-54.8,0,0,0,10.4,13);shed(h,45,62,-82,-54.8,0,0,0,10.4,13.4)}
  footbridge()
  pergola(f,11,24,147,9);pergola(f,25,52,161.4,8.5);pergola(f,54,68,162.6,8)}

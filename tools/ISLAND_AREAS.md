@@ -3,7 +3,8 @@
 For whoever adds an area outside the older city: Hout Bay, Constantia, Kenilworth to Diep River, Table Mountain.
 World axes are metres east (x) and south (z) of 18.385 E, 33.916 S: `x = (lon - 18.385) * 92400`, `z = -(lat + 33.916) * 110920`.
 
-Start from `claude/victoria-road-179822308025247`, or from main once it is in there. It holds the island (PR 201) and the tools below.
+The island itself is in main. The tools below are on `claude/victoria-road-179822308025247` (PR 223): start from that branch, merge main into it, and
+move to main once PR 223 is in there.
 
 ## Who has what
 

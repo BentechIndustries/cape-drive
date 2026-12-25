@@ -106,10 +106,9 @@ const mapped=CITY.myciti.map(q=>[q[0],q[1]])
 const isStop=(x,z)=>mapped.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
 
 // the sign, and both halves of the shelter behind it, each with the room it takes, for CITY.clearPosts: no tree grows there
-CITY.stopPosts=near=>CITY.myciti.filter(near).flatMap(([x,z,,shelter])=>{
- let [d,road]=roadAt(x,z);if(!road)return []
- let r=road.r;if((x-road.X)*cos(r)-(z-road.Z)*sin(r)<0)r+=PI
- let to=(a,b,room)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r),room],set=Math.max(0,.5-d)
+CITY.stopPosts=near=>CITY.myciti.filter((q,n)=>near(mapped[n])).flatMap(q=>{
+ let e=CITY.kerbside('myciti',q[0],q[1],{shelter:!!q[3]});if(!e)return []
+ let {x,z,r,shelter}=e,to=(a,b,room)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r),room],set=Math.max(0,.5-roadAt(x,z)[0])
  return [to(0,set+.3,.4),...(shelter?[to(-1.2,set+1.65,.9),to(-3.2,set+1.65,.9)]:[])]})
 // at: where CITY.kerbside has put it, with r along the road and the kerb on the left. row: its entry in CITY.myciti
 function drawStop({x,z,r,shelter},row){
