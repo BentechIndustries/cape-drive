@@ -29,7 +29,7 @@ function* partMesh(s){
  let P=new Float32Array(s.p);g.setAttribute('position',new T.BufferAttribute(P,3));g.computeBoundingSphere() // kept: on foot these are solid
  attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true);attribute(g,'fa',new Float32Array(s.a),4);attribute(g,'fb',B,4,false,true);attribute(g,'fc',H,4,false,true)
  let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);g.setIndex(index)
- let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';o.userData.still=true;o.userData.pieces=s.pieces||[]
+ let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';if(s.kind==='rail')o.renderOrder=2;o.userData.still=true;o.userData.pieces=s.pieces||[]
  return o}
 const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds have to know
  let lo=1e9,hi=0;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25){let h=gnd(x+i*r,z+j*r);lo=Math.min(lo,h);hi=Math.max(hi,h)}
