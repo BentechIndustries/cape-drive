@@ -2443,7 +2443,6 @@ function broadleaf(x,z,h,w,tone){ // tone: hue, saturation and lightness of the 
   bough(gumTrunk,bark,fx,fork-t*.38,fz,X,Y,Z,t*(.46+.19*hash(x,i)))
   shape(leaf,c,X,Y,Z,w*.62,h*(plane?.64:.55),w*.58,0,a)}
  shape(leaf,c,fx,h*(plane?.82:.7),fz,w*.68,h*.48,w*.64,0,angle)}
-for(let [x,z,k,t] of yardPlants)shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 
 </script>
 <script src="city/trees.js"></script>
@@ -2462,15 +2461,17 @@ function plantingBeds(g,x,z,scale,sites){
  for(let [u,v] of sites){g.beginPath();g.arc(u,v,1.75,0,2*PI);g.fill()}
  g.restore()}
 const coreSite=treeFilter('core'),coreBeds=[]
+const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
 const GLENGARIFF=[[1130,-880],[1190,-890],[1275,-610],[1215,-600]] // its big street trees follow pictures
 for(let k in plant){
  let list=[];for(let i=0,l=TREES[k];i<l.length;i+=4){let [x,z,h,w]=l.slice(i,i+4).map(v=>v/10);if(coreSite([x,z])&&!houseAt(x,z)&&!CITY.has(x,z))list.push([x,z,0,h,w])}
  // the palms, the bluegums and the dark evergreens were checked against pictures, the rest have only a place and a size
  if(k==='b'){let own=list.filter(([x,z])=>inside(x,z,GLENGARIFF));list=[...own,...CITY.common('coast',list.filter(t=>!own.includes(t)))]}
- for(let [x,z,kind,h,w] of list){plant[k](x,z,h,w,kind);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
+ for(let [x,z,kind,h,w] of list){plant[k](x,z,h,w,kind);leaves.set(leavesAt(x,z),(leaves.get(leavesAt(x,z))||0)+PI*w*w/4);coreBeds.push([x,z]);if(lotAt(x,z))trunkCells.add(x-3,z-3,x+3,z+3,[x,z])}} // some Sea Point houses are guessed, so a real tree can fall inside one
 plantingBeds(townCanvas.getContext('2d'),TM.x,TM.z,TM.n/TM.s,coreBeds)
 coreBeds.length=0
+for(let [x,z,k,t] of yardPlants)if(CITY.bushStays(x,z,(leaves.get(leavesAt(x,z))||0)/62500))shape(t>.86?bloom:shrub,new T.Color().setScalar(.8+.3*t),x,k*.42,z,k*1.25,k,k*1.25,0,t*6)
 const clearOfRoads=(x,z,m)=>!roadCells.at(x,z).some(o=>{let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-o.X-t*dx,z-o.Z-t*dz)<o.w/2+m})
 const pavementTrees=[]
 for(let [k,s0,s1,step,h] of MAIN.trees)for(let s=s0+step/2;s<s1;s+=step){ // rows along the kerb of Main Road
@@ -2710,8 +2711,8 @@ let steps=Math.ceil(Math.hypot(u-x,v-z)/r)
 for(let i=1;i<=steps;i++)if(circleHit(x+(u-x)*i/steps,z+(v-z)*i/steps,r,camOnly))return (i-1)/steps
 return 1}
 function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=4&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
-// Shrubs and stones on the open slopes. Some 250 stand around the player and move along with them. The share of the
-// grid that has one is .288, and .036 has a stone, or .12 where it is steep.
+// Shrubs and stones on the open slopes. Some 130 stand around the player and move along with them. The share of the
+// grid that has one is .15, and .018 has a stone, or .06 where it is steep.
 const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),620],[new T.IcosahedronGeometry(.5,1),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
  let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
 const openHill=(x,z)=>(z>1470||gnd(x,z)>85)&&roadAt(x,z)[0]>7&&!houseAt(x,z)&&!CITY.clearing?.(x,z)
@@ -2719,8 +2720,8 @@ function plantScrub(x,z){
  let q=scrub,i0=Math.round(x/q.size),j0=Math.round(z/q.size),key=i0+','+j0;if(key===q.cell)return
  q.cell=key;let [bush,stone]=q.sets,n=[0,0],R_=Math.floor(q.reach/q.size),c=new T.Color()
  if(gnd(x,z)>45)for(let i=i0-R_;i<=i0+R_;i++)for(let j=j0-R_;j<=j0+R_;j++){
-  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.288||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
-  let y=gnd(X,Z),steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.12:.036),o=rocky?stone:bush,m=rocky?1:0
+  let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.15||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
+  let y=gnd(X,Z),steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.06:.018),o=rocky?stone:bush,m=rocky?1:0
   if(n[m]>=o.instanceMatrix.count||!rocky&&steep>1.1)continue
   dummy.position.set(X,y+(rocky?.02:.3)*s*edge,Z);dummy.rotation.set(rocky?k*20:0,k*50,0);dummy.scale.set(s*edge*(rocky?.9:1.35),s*edge*(rocky?.55:.85),s*edge*(rocky?.8:1.35));dummy.updateMatrix()
   o.setMatrixAt(n[m],dummy.matrix);o.setColorAt(n[m]++,rocky?c.setRGB(1.5,1.75,2.2).multiplyScalar(1+k):c.setScalar(.6+.5*hash(j,i)))}
