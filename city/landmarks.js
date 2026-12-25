@@ -649,7 +649,7 @@ function radisson(p){
  let e=grid(p[2][0]*.5+p[3][0]*.5,p[2][1]*.5+p[3][1]*.5,-(p[2][0]-p[3][0]),-(p[2][1]-p[3][1]));words('RADISSON RED',e,0,H+.3,6.5,.9,'#ffffff')}
 
 // the same tools for other files, such as city/quays.js, city/garden.js and city/parliament.js; level() sets the ground that heights count from
-CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,triangles,flat,around,strip,ledge,look,wallsOf,mass,bays,cornice,gable,rose,bar,words,level:y=>Y=y}
+CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,triangles,flat,around,strip,ledge,look,wallsOf,mass,bays,cornice,gable,rose,bar,words,stones,hood,tracery,cross:cross_,level:y=>Y=y}
 
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
