@@ -706,6 +706,46 @@ const lotCells=bucket(60)
 for(let [p] of PARKING){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);for(let c of [lotCells,greenCells])c.add(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),p)}
 const lotAt=(x,z)=>lotCells.at(x,z).some(p=>inside(x,z,p))
 const hash=(x,z=0)=>{let s=sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
+const area2=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
+function snug(p){ // smallest rectangle along one of the walls
+ let best=null
+ each([...p,p[0]],(x,z,l,r)=>{if(l<1.2)return
+  let dx=sin(r),dz=cos(r),a0=1e9,a1=-1e9,b0=1e9,b1=-1e9
+  for(let [u,v] of p){let a=u*dx+v*dz,b=u*dz-v*dx;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
+  let s=(a1-a0)*(b1-b0);if(!best||s<best.s){let a=(a0+a1)/2,b=(b0+b1)/2;best={s,dx,dz,w:a1-a0,d:b1-b0,x:a*dx+b*dz,z:a*dz-b*dx}}})
+ return best}
+// The map's outlines are cut back to 30 cm behind the tar, which leaves nowhere to walk where houses line a street. The
+// walls along a street step back to the far side of a pavement. The wall between two houses moves with both, so a row stays
+// a row. Lanes and mews really are built up to the edge, and nameless ways are yards and car parks. What is modelled by
+// hand stays as it is.
+const PAVEMENT=1.4,LANE=/\b(Lane|Mews|Alley|Steps|Walk|Cobbles|Cottages)\b/
+function kerbGap(x,z){ // to the kerb of the nearest named street, and the direction away from it
+ let best=[1e6,0,0]
+ for(let s of roadCells.at(x,z)){if(!s.n||LANE.test(s.n))continue
+  let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=x-s.X-t*dx,b=z-s.Z-t*dz,l=hypot(a,b)
+  if(l>.01&&l-s.w/2<best[0])best=[l-s.w/2,a/l,b/l]}
+ return best}
+function folds(p){ // does the outline cross itself?
+ let side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),n=p.length
+ for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){let a=p[i],b=p[i+1],c=p[j],d=p[(j+1)%n];if(d!==a&&side(a,b,c)*side(a,b,d)<-1e-6&&side(c,d,a)*side(c,d,b)<-1e-6)return true}
+ return false}
+function stepBack(p){
+ let ring=[]
+ p.forEach(([x,z],i)=>{ // where only the middle of a long wall comes near, at a bend, it gets a corner there
+  let [u,v]=p[(i+1)%p.length],l=hypot(u-x,v-z),n=Math.floor(l/2),low=Math.min(kerbGap(x,z)[0],kerbGap(u,v)[0],PAVEMENT)-.15,at=0
+  ring.push([x,z]);for(let k=1;k<n;k++){let [d]=kerbGap(x+(u-x)*k/n,z+(v-z)*k/n);if(d<low){low=d;at=k}}
+  if(at)ring.push([x+(u-x)*at/n,z+(v-z)*at/n])})
+ let moved=false
+ ring=ring.map(([x,z])=>{for(let k=0;k<3;k++){let [d,a,b]=kerbGap(x,z);if(d>PAVEMENT-.02)break;x+=a*(PAVEMENT-d);z+=b*(PAVEMENT-d);moved=true}return [x,z]})
+ if(!moved)return p
+ if(folds(ring)&&!folds(p))return p
+ // a shed too shallow for that would be left as a sliver
+ let was=area2(p),now=area2(ring),size=snug(ring);return was*now>0&&now/was>.5&&size?.w>1.8&&size.d>1.8?ring:null}
+function offPavement(b){ // false for a building that has no room there at all
+ if(b.draw||b[5]==='roof'||b[2].length<3)return true
+ let p=stepBack(b[2]);if(p&&p!==b[2]){b.corner=b[2][0];b[2]=p} // its colours and windows are picked by the corner on the map
+ return !!p}
+B.splice(0,B.length,...B.filter(offPavement))
 B.forEach(b=>addHouse(b[2],b))
 
 // Blocks between Main Road and High Level Road have streets on the map but no footprints.
@@ -1655,14 +1695,6 @@ for(let k of CITY.shops){let [x,z,u,v]=k;shopCells.add(Math.min(x,u)-16,Math.min
 const shopsAt=(x,z)=>shopCells.at(x,z).some(([X,Z,u,v])=>{
  let l=hypot(u-X,v-Z)||1,dx=(u-X)/l,dz=(v-Z)/l,t=(x-X)*dx+(z-Z)*dz,d=(z-Z)*dx-(x-X)*dz
  return t>-1&&t<l+1&&d>-2&&d<15})
-const area2=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
-function snug(p){ // smallest rectangle along one of the walls
- let best=null
- each([...p,p[0]],(x,z,l,r)=>{if(l<1.2)return
-  let dx=sin(r),dz=cos(r),a0=1e9,a1=-1e9,b0=1e9,b1=-1e9
-  for(let [u,v] of p){let a=u*dx+v*dz,b=u*dz-v*dx;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
-  let s=(a1-a0)*(b1-b0);if(!best||s<best.s){let a=(a0+a1)/2,b=(b0+b1)/2;best={s,dx,dz,w:a1-a0,d:b1-b0,x:a*dx+b*dz,z:a*dz-b*dx}}})
- return best}
 function roofSlope(s,q,col,type,seed,thick=0){ // q: eave start, eave end, ridge end, ridge start; thick closes it from below and at the edges
  let a=new T.Vector3(...q[0]),b=new T.Vector3(...q[1]),c=new T.Vector3(...(q[2]))
  let n=new T.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();if(n.y<0){q=[...q].reverse();a.set(...q[0]);n.negate()}
