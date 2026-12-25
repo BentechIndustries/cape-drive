@@ -195,7 +195,7 @@ const CARS=[[[4332,196],2.18,26],[[4338,187],2.18,18],[[4392,224],2.18,8]].flatM
 // low scrub and a few small trees on the dry ground
 const VELD=cut.filter(c=>c.to===DRY)
 function scrubs(box){let out=[];for(let c of VELD)for(let x=Math.ceil(c.box[0]/9)*9;x<c.box[2];x+=9)for(let z=Math.ceil(c.box[1]/9)*9;z<c.box[3];z+=9){
- let X=x+(hash(x,z)-.5)*8,Z=z+(hash(z,x)-.5)*8,k=hash(x*3,z*5);if(k>.3||X<box[0]||X>=box[2]||Z<box[1]||Z>=box[3]||!within(X,Z,c.p)||!free(X,Z,3.5,2.4))continue
+ let X=x+(hash(x,z)-.5)*8,Z=z+(hash(z,x)-.5)*8,k=hash(x*3,z*5);if(k>.3||X<box[0]||X>=box[2]||Z<box[1]||Z>=box[3]||!within(X,Z,c.p)||cut.some(o=>o.to===YARD&&within(X,Z,o.p))||!free(X,Z,3.5,2.4))continue
  out.push(k<.07?[X,Z,3,3+k*12,3+k*10]:[X,Z,7,.9+k*2,1.6+k*7])}return out}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(data.freeway||i<5||i>9||j<-2||j>2||!data.ground)return;data.freeway=true // the square can be asked for again
