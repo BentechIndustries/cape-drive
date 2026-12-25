@@ -5504,13 +5504,13 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,lead:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=lastClear=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0})
+ Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,lead:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -6389,7 +6389,8 @@ function onFoot(dt,up,down,jump){
    // grass and paving drag, a downhill carries on, an uphill soon stops it; A and D lean into a curve
    go=Math.min(10,go-(3.1+(slope>0?24:9.8)*slope)*dt);let turn=s*dt*1.1;vx=go*(ux*cos(turn)-uz*sin(turn));vz=go*(uz*cos(turn)+ux*sin(turn))
    if(!low||go<1.5)endSlide()
-  }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
+  }else if(h.lead)[vx,vz]=h.lead // metres a second, from city/breakin.js
+  else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
   if(h.slide||h.tuck||low)h.tall=LOW
   else if(h.tall<TALL){
    if(roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
@@ -6557,6 +6558,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 // city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
 const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 function punch(){
+ CITY.breakin?.stop() // both hands are needed
  if(carrier&&CITY.buses.aboard())return
  if(CITY.chasers?.stamp())return
  if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
@@ -6891,7 +6893,7 @@ function drawHands(dt){
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<o.T?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
+  let bent=(o.curl[0]+o.curl[1])*.5,c=CITY.breakin?.thumb(o.i,bent)??bent,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}
 function footCamera(x,z){
@@ -7014,7 +7016,7 @@ function cameraFrame(dt,x,z){
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
  let rise=72*(intro/2.35)**2
  if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
- if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();return}
+ if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();CITY.breakin?.camera();return}
  lookHold-=dt
  let rest=restingView()
  if(lookHold<0&&(measured>1.5||reversing.swing)){
@@ -7080,7 +7082,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:CITY.breakin?.hint?CITY.breakin.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
@@ -7761,6 +7763,7 @@ addEventListener('load',async()=>{
 <script src="city/crash.js"></script>
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
+<script src="city/breakin.js"></script>
 <script src="city/garage.js"></script>
 <script src="city/seated.js"></script>
 <script src="city/passenger.js"></script>

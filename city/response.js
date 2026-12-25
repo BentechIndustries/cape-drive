@@ -189,8 +189,8 @@ function drive(dt,stopAt){
  if(go)o.r+=angle(o.r,Math.atan2(b.x-a.x,b.z-a.z))*(1-Math.exp(-go/1.9))
  if(go&&near.some(q=>touches(o.x,o.z,o.r,q,0)&&!touches(...before,q,0))){[o.x,o.z,o.r]=before;path.at=at;o.speed=go=0} // somebody turned in just in front
  blocked=o.speed<.3&&free>2?blocked+dt:0;held=blocked?held+dt:Math.max(0,held-go/4)
- // A car that stays where it is has to be driven round. Others get a little longer, or the time of a red light.
- if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(rush()?1.5:o.by.half?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
+ // A car that stays where it is has to be driven round, such as one the player left there, which is on no street (on). Others get a little longer, or the time of a red light.
+ if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(rush()?1.5:o.by.half||!o.by.on?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
  o.run[0]=(o.run[0]-go/FLEET.bakkie.wheel)%(2*PI);o.run[1]=target<o.speed-.2||!o.speed?1.8:.05+.8*night}
 // Room to turn out comes first, as far as there is any behind. Then a new line past whatever stands there, or on another
 // way when leaving; if there is none, it waits and tries again later.
@@ -384,9 +384,9 @@ const lamps_=[0,1].map(()=>new T.MeshBasicMaterial({color:0xff9a1a})),glows=[]
 const NAVY='#16356e',AMBER='#f2a81d'
 function text(g,s,x,y,size,wide,color){g.fillStyle=color;g.font=`900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,wide)}
 const decal=(w,h,paint)=>new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
-// a sheet bent over the body: at(u,v) with u to the reader's right and v up
-function sheet_(at,n,m,material){
- let p=[],t=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p.push(...at(i/n,j/m));t.push(i/n,j/m);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}
+// a sheet bent over the body: at(u,v) with u to the reader's right and v up. from and to: only this part of it
+function sheet_(at,n,m,material,from=0,to=1){
+ let p=[],t=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){let u=from+(to-from)*i/n;p.push(...at(u,j/m));t.push(u,j/m);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals()
  let o=new T.Mesh(g,material);o.receiveShadow=true;kit.add(o);return o}
 {
@@ -395,7 +395,10 @@ function sheet_(at,n,m,material){
   g.fillStyle=NAVY;g.beginPath();g.moveTo(60,14);g.lineTo(1024,14);g.lineTo(964,196);g.lineTo(0,196);g.fill()
   g.fillStyle=AMBER;g.beginPath();g.moveTo(-4,208);g.lineTo(960,208);g.lineTo(948,240);g.lineTo(-14,240);g.fill()
   text(g,COMPANY,300,108,150,420,'#fff');text(g,SERVICE,722,108,60,390,'#fff')})
- for(let s of [1,-1])sheet_((u,v)=>{let y=.55+.47*v,z=s>0?.94-2.2*u:-1.26+2.2*u;return [s*(wide(y)*(1-(z<0?.06:.045)*Math.abs(z/L)**3)+.008),y,z]},32,8,doors)
+ // on each side in three parts, because the front door can open: ahead of it, on it and behind it, see plan() in city/doors.js
+ for(let s of [1,-1]){
+  let at=(u,v)=>{let y=.55+.47*v,z=s>0?.94-2.2*u:-1.26+2.2*u;return [s*(wide(y)*(1-(z<0?.06:.045)*Math.abs(z/L)**3)+.008),y,z]},[a,b]=[d.cowl+.2,d.posts[0][0]].map(z=>s>0?(.94-z)/2.2:(z+1.26)/2.2).sort((a,b)=>a-b)
+  sheet_(at,12,8,doors,0,a);sheet_(at,12,8,doors,b,1);let o=sheet_(at,14,8,doors,a,b);o.userData.door=-s;o.matrixAutoUpdate=false}
  let sign=decal(512,128,g=>text(g,COMPANY,256,70,122,480,NAVY)),small=decal(1024,128,g=>text(g,`${COMPANY} ${SERVICE}`,512,68,92,1000,NAVY))
  sheet_((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.056,z]},18,6,sign)
  sheet_((u,v)=>{let y=.88+.13*v,x=-.46+.92*u;return [x,y,rear(y)+d.bow[1]+.007]},14,3,small)
@@ -405,10 +408,12 @@ function sheet_(at,n,m,material){
   let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'#ffb347');f.addColorStop(.3,'#ff9a1a55');f.addColorStop(1,'#ff9a1a00');g.fillStyle=f;g.fillRect(0,0,64,64)
   let o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));o.position.set(s*.33,1.89,-.02);kit.add(o);glows.push(o)}
  S.add(kit)}
+// what is lettered on the front doors swings with them. open: as in o.open of a car
+function swing(kit,open){for(let o of kit.children){let side=o.userData.door;if(side){CITY.doors.moved('bakkie',side,open?.find(q=>q.side===side)?.k||0,o.matrix);o.matrixWorldNeedsUpdate=true}}}
 function dress(d){
  kit.visible=d<reachOf()*.8;if(!kit.visible)return
  CITY.crash?.follow(kit,car.kind,car.dents) // the lettering goes in with the doors
- kit.matrix.fromArray(car.matrix);kit.matrixWorldNeedsUpdate=true
+ kit.matrix.fromArray(car.matrix);kit.matrixWorldNeedsUpdate=true;swing(kit,car.open)
  let going=phase!=='leaving';for(let i of [0,1]){let t=(clock*1.7+i*.5)%1,on=going&&(t<.12||t>.2&&t<.32)?1:0;lamps_[i].color.setHex(0xff9a1a).multiplyScalar(on?5:.28);glows[i].visible=!!on;glows[i].scale.setScalar(1.1+1.5*night)}}
 
 // ---------------------------------------------------------------- the uniform
@@ -460,7 +465,7 @@ const note=document.getElementById('called9');let hide=0
 function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
 // on the small round map
 function mini(m){if(!car||car.lost||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
-return {step,hit,mini,corner,lay,tell,inside:inside_,provoke,steal,cars,crew,
+return {step,hit,mini,corner,lay,tell,inside:inside_,provoke,steal,swing,cars,crew,
  // the lettering and lamps, once more, for the bakkie that the player has taken
  livery(){let o=kit.clone();o.traverse(q=>{if(q.isSprite)q.visible=false;else if(q.isMesh)q.geometry=q.geometry.clone()});o.visible=true;S.add(o);return o},
  state:()=>({chase,unseen,halted,heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()

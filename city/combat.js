@@ -1178,7 +1178,7 @@ function arm(i,P,F,N){
   let on=since<0?smooth(1-(hypot(h.x-person.x,h.z-person.z)-PAST.meet)/1.3):1-smooth((since-.14)/.2)
   if(since<.05){s1.copy(h.q[away(9)<away(12)?9:12]);s1.y+=up;s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());s1.clampLength(0,.66);k.met=s1.toArray()}
   let [x,y,z]=k.met,push=smooth(since/.1);mix(x+side*.1*push,y-.04*push,Math.min(z,-.3)+.07,[-side*.25,1,-.4],[-side*.1,-.35,-1],[.15,.2,.25],on)}
- CITY.riders?.arm(i,mix)
+ CITY.riders?.arm(i,mix);CITY.breakin?.arm(i,mix)
  return P}
 const eyeTurn=new T.Quaternion()
 

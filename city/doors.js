@@ -171,8 +171,8 @@ function moved(kind,side,k,to,out=OUT){
 function show(o,put){ // called by showFleet for a car with open doors
  let dented=!!o.dents;put(cut(o.kind,o.open.map(q=>q.side).sort().join()==='-1,1'?[1,-1]:[o.open[0].side],dented),o)
  for(let q of o.open){
-  let slide=dented&&plan(o.kind,q.side).slide,k=smooth(smooth(q.k)*4);base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing,dented?BENT:OUT))
-  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=slide?eased(o.dents,k):o.dents;put(kept.get(doorOf(o.kind,q.side,dented)),q.car)}}
+  let {slide}=plan(o.kind,q.side);base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing,dented?BENT:OUT))
+  q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=slide&&dented?eased(o.dents,smooth(smooth(q.k)*4)):o.dents;put(kept.get(doorOf(o.kind,q.side,dented)),q.car)}}
 // Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
 const ahead=[]
 function ready(o,side){let dented=!!o.dents;ahead.push([o.kind,[side],dented]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1],dented])}
