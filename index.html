@@ -4499,7 +4499,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　C　Slide down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Let go',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Hang down',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　Shift + S　Slide down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Let go',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Hang down',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -5086,7 +5086,7 @@ function grabPipe(o){
  if(o.tree)alongTree(o,clamp(hero.y,o.g,Math.max(o.g,o.y1-1.6)))
  let p={x:o.x+o.nx*(o.off+.34),y:clamp(hero.y,o.y0-.9,Math.max(o.y0-.9,o.y1-1.6)),z:o.z+o.nz*(o.off+.34)};if(o.tree){p.y=Math.max(p.y,o.g+.02);if(offMap(p.x,p.z))return false}else{p.y=Math.max(p.y,floorAt(p.x,p.z,p.y+STEP)+.02);if(!clearTo(p,.16))return false}
  holdOn(null)
- goTo(p,-o.nx,-o.nz,()=>{hero.mode='climb';hero.pipe=o;hero.slip=hero.sled=false;hero.wall={nx:o.nx,nz:o.nz,d:o.off+.34};hero.tired=false;hero.gone=0;hero.burst=.5;vx=vy=vz=0},.12+hypot(p.x-person.x,p.z-person.z)*.15)
+ goTo(p,-o.nx,-o.nz,()=>{hero.mode='climb';hero.pipe=o;hero.slip=false;hero.wall={nx:o.nx,nz:o.nz,d:o.off+.34};hero.tired=false;hero.gone=0;hero.burst=.5;vx=vy=vz=0},.12+hypot(p.x-person.x,p.z-person.z)*.15)
  for(let i of [0,1])gripPole(o,i,p.y+(i?1.74:1.3))
  impactSound('climb',4,person);return true}
 // Ledges: from low down straight up and over, from arm's length a hang first. W held on carries on up.
@@ -5118,7 +5118,7 @@ function springAside(way,y){
 function leapOff(n,lx,lz){
  let away=lx*n.nx+lz*n.nz,ax=away>.1?lx:n.nx,az=away>.1?lz:n.nz;letGo(.35);vx=ax*4.4+n.nx*.8;vz=az*4.4+n.nz*.8;vy=4.5;impactSound('jump',4,person)}
 const SLIDE=6.5 // metres a second down a pole
-function letGo(cool=.4){let h=hero;h.mode='foot';h.pipe=h.wall=h.grip=null;h.slip=h.sled=h.grounded=false;h.air=.1;h.top=h.took=h.y;h.cool=cool;h.leap=false;vx=vy=vz=0;freeHands()}
+function letGo(cool=.4){let h=hero;h.mode='foot';h.pipe=h.wall=h.grip=null;h.slip=h.grounded=false;h.air=.1;h.top=h.took=h.y;h.cool=cool;h.leap=false;vx=vy=vz=0;freeHands()}
 // The top of a pipe: over the parapet or the gutter, or on to whatever roof lies behind it
 function offTheTop(o){
  if(o.post||o.tree)return standBeam(o.post||o.perch,.5,.9)
@@ -5284,16 +5284,14 @@ function onFoot(dt,up,down,jump){
   if(h.mode!=='move')h.top=h.y
  }else if(h.mode==='climb'&&h.pipe){
   let o=h.pipe,ix=-o.nx,iz=-o.nz,way=s*Math.sign(lx*ix+lz*iz||1)
-  let drop=dive&&vy>-.1&&h.y<o.y0-1 // the pipe ends above the ground, and C at its foot lets go
-  if(dive)h.sled=true;else if(!keys.c)h.sled=false
-  let slip=h.sled||f<0&&!!keys.shift // C: down it in one long slide, the hands loose round it
+  let slip=f<0&&!!keys.shift // Shift + S: down it in one long slide, the hands loose round it
   h.burst=Math.max(0,h.burst-dt);h.top=h.y;let rate=slip?-SLIDE:f>0?2+h.burst:f<0?-2.4:0;if(o.tree)rate*=o.up;vy+=(rate-vy)*(1-Math.exp(-dt*(slip&&vy<=0?5:12)));h.slip=slip&&vy<-2.6
   if(press&&way&&springAside(way,h.y+HANG)){}
   else if(press){if(lx*o.nx+lz*o.nz>.1||!grabOverhead())leapOff(o,lx,lz)}
-  else if(drop)letGo()
+  else if(dive)letGo()
   else{
    let y=h.y+vy*dt,floor=o.tree?o.g:floorAt(person.x,person.z,h.y+.1)
-   if(f>0&&!slip&&y+1.5>o.y1&&offTheTop(o)){}
+   if(f>0&&y+1.5>o.y1&&offTheTop(o)){}
    else if(vy>0&&(y+1.5>o.y1||!o.tree&&!roomFor(person.x,person.z,y+1.3,y+TALL+.06,.16))){vy=0;if(y+1.5<=o.y1)grabOverhead()}
    else if(vy<0&&y<=floor+.02){let v=-vy;h.y=floor;letGo(.3);h.grounded=true;if(v>3){h.dip=Math.max(h.dip,.14);impactSound('land',v,person)}}
    else if(vy<0&&y<o.y0-1.2)vy=0
