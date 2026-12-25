@@ -217,7 +217,7 @@ def footbridges(rows, zone, plat, land, others):
             elif len(parts) > 1: down.append((g, 0))
     tracks = STRtree([x['w'] for x in rows['segment'] if x['subtype'] == 'rail' and x['w'].geom_type == 'LineString'])
     groups = [g for g in polys(shapely.union_all([g.buffer(1) for g in up])) if len(tracks.query(g, predicate='intersects')) > 1 and g.intersection(others).area < .5 * g.area]
-    out = []
+    out, used = [], []
     for g in groups:
         c = g.centroid; top = ground(c.x, c.y, True) + FOOT; mine = [l for l in up if g.distance(l) < .1]
         if not zone.contains(c): continue
@@ -230,10 +230,13 @@ def footbridges(rows, zone, plat, land, others):
             at = l.project(shapely.ops.nearest_points(whole, l)[1]); n = l.length
             for p in ([shapely.ops.substring(l, at, 0)] if at > 3 else []) + ([shapely.ops.substring(l, at, n)] if n - at > 3 else []):
                 if p.length > 30: p = shapely.ops.substring(p, 0, 30)
-                e = p.coords[-1]; low = ground(*e[:2]); far = [p.project(Point(v)) for v in p.coords]
-                if steps or p.length < 24 and (top - low) / p.length > .2: kind = 1
+                if any(p.intersection(o).length > .6 * p.length for o in used): continue  # one stair between two bridges belongs to the first
+                used.append(p.buffer(1)); e = p.coords[-1]; low = ground(*e[:2])
+                level = min(p.intersection(whole.buffer(1.5)).length, p.length - 1)  # it falls from the edge of the bridge
+                far = sorted({round(d, 3) for d in [p.project(Point(v)) for v in p.coords] + [level]}); fall = p.length - level
+                if steps or p.length < 24 and (top - low) / fall > .2: kind = 1
                 else: kind = 0
-                out.append([2.6, [[r(v[0]), r(v[1]), r(top + (low - top) * d / p.length)] for v, d in zip(p.coords, far)], kind])
+                out.append([2.6, [[r(v.x), r(v.y), r(top + (low - top) * max(0, d - level) / fall)] for d in far for v in [p.interpolate(d)]], kind])
     return out
 
 

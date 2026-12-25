@@ -1,6 +1,7 @@
 // The railway: tracks, overhead wires, platforms, footbridges and the trains. Loaded last, after city/city.js.
 // city/rails.js holds where everything is; tools/rails.py makes it from the map. Tracks and wires are built in 250 m
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
+'use strict' // keeps the names below out of the other files
 if(CITY.rails){
 const {tracks,platforms,portals,foot,roof,posts,ways}=CITY.rails
 const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.35+RAIL,BEAM=7.1 // heights above the ground
@@ -87,7 +88,12 @@ for(let p of platforms){
  let o=sheetOf(),q=spread(roof),y=7.2,c=shade(0x8f8c86),turn=area2(q)>0?1:-1;cover(o,q,()=>y+1,c);cover(o,q,()=>y,shade(0x6f6d69),-1)
  q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l>.01)face(o,[[x,y,z],[u,y,v],[u,y+1.9,v],[x,y+1.9,z]],[(v-z)/l*turn,0,-(u-x)/l*turn],shade(0xb3aea4))})
  for(let [x,z] of posts){pole(o,x,z,gnd(x,z),y,.55,c);solid(x,z,x,z,.32,true)}
- fixed(o)}
+ fixed(o)
+ let tubes=sheetOf();for(let [x,z] of posts)if(inside(x+4,z+3,roof))beam(tubes,[x-1.6,y,z+2.1],[x+1.6,y,z-2.1],.22,-.16,-.06,shade(0xfff3d6))
+ S.add(build(tubes,new T.MeshBasicMaterial({vertexColors:true,color:0xd8d2c4})))}
+// is this point on another stretch of footbridge or stairs than the one from a to b?
+const crosses=([x,y,z],a,b)=>foot.some(([w,p])=>p.some(([u,v,h],i)=>{if(!i)return false;let [e,f,g]=p[i-1];if(e===a[0]&&f===a[2]&&u===b[0]&&v===b[2])return false
+ let L=(u-e)**2+(v-f)**2;if(L<.01)return false;let k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<w/2-.12&&Math.abs(g+k*(h-g)-y)<1.2}))
 for(let [w,p,stair] of foot){
  let o=sheetOf(),c=shade(0x9c9a94),dark=shade(0x4d5a60)
  for(let i=1;i<p.length;i++){let [a,b]=[p[i-1],p[i]].map(([x,z,y])=>[x,y,z]),l=hypot(b[0]-a[0],b[2]-a[2]);if(l<.05)continue
@@ -95,8 +101,10 @@ for(let [w,p,stair] of foot){
   if(stair){let n=Math.max(1,Math.round(Math.abs(a[1]-b[1])/.17));for(let k=0;k<n;k++){let m=t=>[0,1,2].map(j=>a[j]+(b[j]-a[j])*t),q=m(k/n),r=m((k+1)/n);q[1]=r[1]=Math.max(q[1],r[1]);beam(o,q,r,w,-.22,0,c)}}
   else beam(o,a,b,w,-.45,0,c)
   for(let s of [-w/2+.05,w/2-.05]){ // railings: solid enough not to fall through, open to look at
-   if(p.length===2&&!stair&&foot.some(f=>f[2]&&hypot(f[1][0][0]-(a[0]+b[0])/2,f[1][0][1]-(a[2]+b[2])/2)<1))continue
-   beam(o,P(a,s,0),P(b,s,0),.06,1.02,1.1,dark);beam(o,P(a,s,0),P(b,s,0),.05,.5,.55,dark);for(let t=0;t<=l;t+=1.6){let q=P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t/l),s,0);pole(o,q[0],q[2],q[1]-.1,q[1]+1.05,.05,dark)}}
+   let at=t=>P([0,1,2].map(j=>a[j]+(b[j]-a[j])*t),s,0),n=Math.max(1,Math.round(l/.5)),from=null
+   for(let k=0;k<=n;k++){let open=k===n||crosses(at((k+.5)/n),a,b) // a gap where another walkway joins
+    if(!open&&from===null)from=k
+    if(open&&from!==null){let q=at(from/n),r=at(k/n);beam(o,q,r,.06,1.02,1.1,dark);beam(o,q,r,.05,.5,.55,dark);for(let t=from;t<k+3;t+=3){let u=at(Math.min(t,k)/n);pole(o,u[0],u[2],u[1]-.1,u[1]+1.05,.05,dark)}from=null}}}
   if(!stair&&l>4)for(let t=6;t<l-3;t+=22){let x=a[0]+(b[0]-a[0])*t/l,z=a[2]+(b[2]-a[2])*t/l,y=a[1]+(b[1]-a[1])*t/l-.4,g=gnd(x,z);if(y-g<2.5||tracks.some(([,q])=>q.some(([u,v],i)=>{if(!i)return false;let [e,f]=q[i-1],L=(u-e)**2+(v-f)**2||1,k=clamp(((x-e)*(u-e)+(z-f)*(v-f))/L,0,1);return hypot(e+k*(u-e)-x,f+k*(v-f)-z)<2.2}))||roadAt(x,z)[0]<.8)continue;pole(o,x,z,g-.3,y,.45,c);solid(x,z,x,z,.25,true)}}
  fixed(o)}
 {let older=CITY.solidSources;CITY.solidSources=(x,z)=>[...older(x,z),...stands.filter(s=>hypot(s[1]-x,s[2]-z)-s[3]<62)]}
@@ -138,7 +146,7 @@ function plan(line,stops,total,from,to){
  return {time:t,at:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u=clamp(u-l.t,0,l.run);let a=l.v/PULL,back=l.run-u;return l.s+(u<a?.5*PULL*u*u:back<a?l.d-.5*PULL*back*back:.5*PULL*a*a+l.v*(u-a))},
   speed:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u-=l.t;return u<0||u>l.run?0:Math.min(l.v,PULL*u,PULL*(l.run-u))}}}
 const lines_=ways.map(([name,home,p,calls])=>{
- let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>FULL+60&&s<total-60) // the middle of the train stops at the middle of the platform
+ let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home?FULL+60:FULL+250)&&s<total-(home?250:60)) // the middle of the train stops at the middle of the platform
  let w={name,home,q,total};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
 function along9(w,s){let q=w.q;if(s<=0)return q[0];let a=0,b=q.length-1;while(b-a>1){let m=(a+b)>>1;q[m].s<=s?a=m:b=m}let A=q[a],B=q[b],t=clamp((s-A.s)/(B.s-A.s||1),0,1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t,y:A.y+(B.y-A.y)*t}}
 // a set comes home, waits at its platform and leaves again; the three lines are set a third of the time apart
@@ -174,7 +182,7 @@ CITY.trains=carsNow
 // a point against a car of a train: how far it is inside, and which way is out
 function within9(o,x,z,r){let dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),across=dx*c-dz*s,on=dx*s+dz*c,ex=WIDE/2+r-Math.abs(across),ez=LONG/2+r-Math.abs(on);return ex>0&&ez>0?{ex,ez,nx:Math.sign(across||1)*c,nz:-Math.sign(across||1)*s}:null}
 CITY.trainHit=(x,z,angle)=>{if(aloft!==GROUNDED&&aloft>gnd(x,z)+3.9)return false
- for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.85))return true
+ for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.8))return true
  return false}
 let blown=0
 function shove(dt){
