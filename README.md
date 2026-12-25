@@ -193,6 +193,17 @@ Spencer Road in Salt River is modelled by hand in `city/spencer-road.js`, from S
 
 The far mountains in `D` reach further east for this, from Terrain Tiles. Raise `HW` in both `tools/city.py` and `index.html` before going further.
 
+## Mowbray, Rondebosch and Newlands
+
+The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, Rondebosch and Newlands down to the edge of Claremont, between the mountain and the Black River, with the University of Cape Town and the road up to Rhodes Memorial. There are about 11,500 buildings and 169 km of streets in the area `south` of `tools/city.py`.
+
+* Overture has few of the houses in Newlands. The gaps are filled with footprints from [Google Open Buildings, version 3](https://sites.research.google/gr/open-buildings/) (CC BY 4.0), where Google is at least 65% sure (`UNMAPPED`, `SURE`). Everything else comes from the same sources as the City Bowl.
+* Trees are the ones the canopy map shows, about 100,000 of them. In the leafy part of Newlands there is grass between the kerb and the garden walls (`LAWNS`).
+* **Finsbury Avenue** is matched by hand in `city/finsbury.js` to Street View of August 2025 and September 2026 and to an aerial picture: its width and line, walls, hedges, beds, garages and gates, the stop signs and paint, the poles with their wires, and the colours of walls and roofs. What stands behind the walls is estimated.
+* `city/south-landmarks.js` has the Newlands cricket ground and rugby stadium, Rhodes Memorial, the Sarah Baartman Hall with its steps, and Mostert's Mill. Their outlines follow aerial pictures. Heights, and the statues at the memorial, are estimates.
+* No pictures from Google or Esri are in the game.
+* The trains still leave the map at Observatory. A few side streets are narrowed or closed where the ramp of a bridge runs beside them, such as Durban Weg in Mowbray.
+
 ## People
 
 Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground.
