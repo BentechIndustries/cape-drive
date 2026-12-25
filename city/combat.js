@@ -45,7 +45,7 @@ SWING.step={...SWING.jab,long:[.3,.44],hurt:.8,lunge:6.5,reach:1.6}
 const front=new Set(),APART=[.16,.6],CHARGES=[7,13] // CHARGES: seconds between two charges, whoever makes them
 const together=()=>{let n=fighting().filter(h=>!h.crew).length;return n<2?1:n<4?2:3}
 // blows: hits they count for, push, and whether they send someone reeling. Only a knockout makes a body go limp.
-const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],smash:[2.5,1.6,true],fall:[1,1]} // slam: driven into a wall by a kick. smash: by the player's own hands. fall: off a roof
+const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],stamp:[1,2.6,true],smash:[2.5,1.6,true],fall:[1,1]} // slam: driven into a wall by a kick. stamp: a foot from above. smash: by the player's own hands. fall: off a roof
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 // The one rule for who hits back and who runs: about half, never more than MOST at once. Others who start on somebody, such as
@@ -161,7 +161,7 @@ function land(h,dx,dz,kind,fist){
  else{
   b.reel=floors?{T:Math.min(1.25,.62+.1*push),x:dx,z:dz,deep:Math.min(1,.5+.09*push),met:new Set()}:null
   let k=floors?Math.min(9,push*1.9+.3*go):3.1
-  h.hit=null;b.act='stun';b.t=0;b.push=[dx*k,dz*k];rock(h,dx,dz,kind==='punch'?pitch<-.5&&fist!=='upper'?'body':fist:floors?'kick':'shove',(1+.35*Math.min(3,more))*(p?.heavy?1.15:1));weight(kind==='slam'?1.5:floors?1.8+.5*more:air?.6:p?.heavy?1.4:1,h)
+  h.hit=null;b.act='stun';b.t=0;b.push=[dx*k,dz*k];rock(h,dx,dz,kind==='punch'?pitch<-.5&&fist!=='upper'?'body':fist:ROCK[kind]?kind:floors?'kick':'shove',(1+.35*Math.min(3,more))*(p?.heavy?1.15:1));weight(kind==='slam'?1.5:floors?1.8+.5*more:air?.6:p?.heavy?1.4:1,h)
   if(b.fights&&!h.guard&&b.hp<=1&&Math.random()<.35)b.fights=false}} // had enough
 
 // ---------------------------------------------------------------- what the player can do
@@ -312,6 +312,11 @@ function flingOff(h,k){
  for(let v of h.rag.vel){v.x+=D.x*more;v.z+=D.z*more;v.y+=clamp(rise,-1,1)-rise}
  Object.assign(b,{rag:h.rag,act:'down',t:0,wait:1e9,out:false,arm:0,guard:0,reel:null,rock:null,lay:null});h.hit=null;h.tossed=false;front.delete(h)
  CITY.response?.hit(h);alarm(h.x,h.z,h.jacker)}
+// Off a wall by a foot from above, city/chasers.js: limp, away from it by (dx,dz) and down, the head first
+function kickOff(h,dx,dz){
+ let l=hypot(dx,dz)||1,D=V3(dx/l,0,dz/l);if(!h.brawl)involve(h,willFight(h))
+ h.climb=null;flingOff(h,{D,gone:{y:h.up}});for(let i of [1,2,9,12])h.rag.vel[i].addScaledVector(D,i===2?2.2:1.2)
+ weight(2.2,h)}
 function plunge(h,dt){
  let b=h.brawl,o=b.flung,was=h.drop||0;if(!o){h.move=null;return live(h,dt)}
  if(h.rag&&!o.down)for(let v of h.rag.vel)v.y+=11*dt // the body and the place it is measured from fall together
@@ -839,7 +844,7 @@ function live(h,dt){
 // first. Each is a rotation in the world, as an axis times an angle.
 // back: how fast the head tips the way of the blow. turn: how fast it turns to the side. chest: the same for the chest. up: the chin and heels lift.
 const ROCK={jab:{back:9,turn:3,chest:.8},cross:{back:12,turn:8,chest:2.4,twist:4},left:{back:6,turn:17,chest:1.5,twist:5,roll:5},right:{back:6,turn:17,chest:1.5,twist:5,roll:5},upper:{back:19,turn:2,chest:3,up:1},
- body:{back:-5,turn:1,chest:-9,sink:1},kick:{back:-7,turn:1,chest:-3},shove:{back:5,turn:4,chest:3,twist:3}}
+ body:{back:-5,turn:1,chest:-9,sink:1},kick:{back:-7,turn:1,chest:-3},stamp:{back:14,turn:5,chest:4,sink:1},shove:{back:5,turn:4,chest:3,twist:3}}
 function rock(h,x,z,kind,much=1){
  let r=ROCK[kind]||ROCK.jab,b=h.brawl,k=much*chance(.8,1.2),lean=chance(-.25,.25),l=hypot(x,z)||1,u=(x-z*lean)/l,w=(z+x*lean)/l
  let way=kind==='left'?-1:kind==='right'?1:kind==='cross'?1:Math.random()<.5?-1:1 // which way the face is turned
@@ -1195,7 +1200,7 @@ function step(dt){
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
  let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·　R　Counter　 ·　Three hits, then F　Kick　 ·　Shift　Run`:''}
+ api.hint=near&&walk&&!holdsOn()?`F　Hit　 ·　Q　Dodge　 ·　R　Counter　 ·　Three hits, then F　Kick　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
 // moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){eased=stop>0||slow>0;if(stop>0){stop-=elapsed;return .04}if(slow<=0)return 1;slow-=elapsed;return .3}
@@ -1223,7 +1228,7 @@ function ring(h){
 let shownHurt=0,shownDark=0
 const sideBoxes=[...document.getElementById('side9').children],shownSide=[0,0]
 function draw(dt,elapsed){
- aimLegs(dt)
+ aimLegs(dt);CITY.chasers?.kicks(dt)
  flash*=Math.exp(-dt*5)
  // a glow at the edge of the picture for a blow that comes from out of sight there
  let from=[0,0];if(walk&&!out)for(let h of brawlers){let b=h.brawl;if(!b||h.rag||b.act!=='wind'&&b.act!=='strike'&&!(b.act==='stone'&&b.t>.45&&!b.thrown)||!offScreen(h))continue;let i=(h.x-person.x)*cos(yaw)-(h.z-person.z)*sin(yaw)>0?1:0;from[i]=Math.max(from[i],smooth(b.act==='strike'?1:b.act==='stone'?(b.t-.45)*3:b.t/b.long*1.3))}
@@ -1236,5 +1241,5 @@ function draw(dt,elapsed){
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},shoulders,dodge,grab,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const api={COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,kickOff,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},shoulders,dodge,grab,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 return api})()

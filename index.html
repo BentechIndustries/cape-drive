@@ -5040,7 +5040,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Let go',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -5271,13 +5271,13 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,shaken:0,kicks:false,stamp:0,pull:1}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=lastClear=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0})
+ Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0,shaken:0,kicks:false,stamp:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -5706,6 +5706,9 @@ function rimAt(x,z,dx,dz,y,far=1.4){
 const hangFrom=l=>({x:l.x+l.nx*OFF,y:l.y-HANG,z:l.z+l.nz*OFF}),standOn=l=>({x:l.x+l.nx*PERCH,y:l.y,z:l.z+l.nz*PERCH})
 // The air a body moves through on its way to a spot
 const clearTo=(p,r=.2)=>!offMap(p.x,p.z)&&roomFor(p.x,p.z,p.y+.25,p.y+1.78,r)
+// A move of city/climbing.js, which works out the way itself
+function begin(m){
+ let h=hero;endSlide();h.mode='move';h.grounded=h.leap=false;h.run=h.reach=0;h.wall=h.pipe=h.grip=null;h.move=Object.assign(m,{kind:'own',t:0,turn:true});m.from=m.to=[person.x,h.y,person.z]}
 function goTo(p,dx,dz,then,T){ // carries the player there in one swing, the hands first
  let {x,z}=person,y=hero.y;endSlide();hero.reach=0
  hero.mode='move';hero.grounded=false;hero.run=0;hero.leap=false;hero.wall=hero.pipe=hero.grip=null
@@ -5727,6 +5730,7 @@ function holdView(dt,busy){
  let h=hero,l=heldOn();if(!l||h.held){h.loose=-1;h.hung=0;return}
  let o=lookedOff(l),far=Math.abs(o),soon=h.mode==='hang'?LOOSE-.7:LOOSE,ease=1-Math.exp(-dt*7);h.hung+=dt;h.both=!!busy||h.hung<.35||h.mode==='climb'&&!h.pipe||h.slip||h.saved
  if(h.both||far<soon-.25)h.loose=-1;else if(far>soon)h.loose=o>0?0:1
+ if(h.loose<0&&h.stamp&&h.pipe)h.loose=h.stamp>0?1:0 // a foot that kicks down takes the hand on its side along, which keeps the arm out of the way of the eye
  if(h.loose>=0)hands[h.loose].pin=null
  yaw-=Math.sign(o)*Math.max(0,far-(h.both?SIDE:BEHIND))*ease
  let over=Math.abs(pitch)-nodMost(o,pitch>0);if(over>0)pitch-=Math.sign(pitch)*over*ease}
@@ -5835,14 +5839,14 @@ function climbUp(l){
  let ix=-l.nx,iz=-l.nz,ledge=null;for(let a of [0,.25,-.25,.45,-.45])ledge??=findLedge(ix,iz,.8,1.3,2.45,{x:person.x-iz*a,z:person.z+ix*a}) // at a corner, a little to one side
  if(ledge){pullUp(ledge,ix,iz);return true}
  if(l.rim){let x=l.x+ix*.45,z=l.z+iz*.45,g=floorAt(x,z,l.y+.4);if(g>l.y-.4&&roomFor(x,z,g+STEP,g+1.5)){pullUp({x,z,s:OFF,top:l.y,feet:g,nx:l.nx,nz:l.nz},ix,iz);return true}return false}
- if(perch(l))return true
+ if(CITY.climbing.mount(l))return true
  let next=lipAt(person.x,person.z,ix,iz,.9,l.y+.25,l.y+1.1,l.y+.7);return !!next&&hang(next)}
 // A spring up from a sill, to an edge as far above as a jump carries
 function springUp(l,up){
  let ix=-l.nx,iz=-l.nz,ledge=findLedge(ix,iz,1,1,up)
  if(ledge&&ledge.top>hero.y+1.6&&hang({x:person.x+ix*ledge.s,y:ledge.top,z:person.z+iz*ledge.s,nx:ledge.nx,nz:ledge.nz}))return true
  if(ledge&&ledge.top<=hero.y+1.6){pullUp(ledge,ix,iz);return true}
- for(let top=hero.y+up;top>hero.y+1.35;){let next=lipAt(person.x,person.z,ix,iz,1,hero.y+1.35,top);if(!next)break;if(next.y>l.y+.2&&hang(next))return true;top=next.y-.1}
+ for(let top=hero.y+up;top>hero.y+1.35;){let next=lipAt(person.x,person.z,ix,iz,1,hero.y+1.35,top);if(!next)break;if(next.y>l.y+.2&&(CITY.climbing.leap(next,l)||hang(next)))return true;top=next.y-.1}
  return grabOverhead()}
 // Sideways along a wall to the next sill or pipe. way: 1 is to the right, as the player sees the wall
 function springAside(way,y){
@@ -6037,7 +6041,7 @@ function boundedStep(dt,up,down,jump){
 }
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
- let h=hero,beam=null;h.beam_=h.beam;h.beam=null;if(h.held)up=down=jump=false // both hands are full
+ let h=hero,beam=null;h.beam_=h.beam;h.beam=null;if(h.held)up=down=jump=false;else if(h.kicks&&!h.slip)up=down=false // both hands are full, or one foot is busy
  let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt;if(carrier&&h.mode==='foot'&&CITY.buses.aboard())press=false
  // C: down into a crouch, and with the next press up again. In a sprint it is a slide, on a wall or a pole it lets go
  let dive=(h.tapped||!!keys.c&&!diveLatch)&&!h.held&&!CITY.glide?.flying;diveLatch=!!keys.c;h.tapped=false
@@ -6046,7 +6050,7 @@ function onFoot(dt,up,down,jump){
  else if(h.sneak&&keys.shift&&up&&h.grounded&&!h.slide)h.sneak=false // running gets them up
  let shoot=!!keys.shift&&!shootLatch&&!h.held;shootLatch=!!keys.shift // Shift pressed anew: in the air, the slide begins there
  turnView(((!!keys.arrowleft)-(!!keys.arrowright))*dt*2,0);holdView(dt,press||up||down||keys.a||keys.d)
- let f=(!!up)-(!!down),s=h.held?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s)),tilt=h.mode==='foot'&&!h.held&&CITY.thumbs?.tilt
+ let f=(!!up)-(!!down),s=h.held||h.kicks?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s)),tilt=h.mode==='foot'&&!h.held&&!h.kicks&&CITY.thumbs?.tilt
  if(tilt){n=hypot(...tilt);[s,f]=tilt.map(q=>Math.abs(q)<.2*n?0:q)} // the stick on a touch screen goes in any direction
  if(!h.nudged)h.nudge=Math.max(0,h.nudge-dt*2);h.nudged=false
  // on top of a barrier with a deep drop behind it, a W still held from the climb stops for a moment
@@ -6056,7 +6060,8 @@ function onFoot(dt,up,down,jump){
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
  if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
  else if(h.mode==='move'){
-  let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
+  let m=h.move;m.t+=dt;if(m.path)m.from=m.to=m.path(m.t) // city/climbing.js knows the way
+  let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   // what the hands hold comes into view
   let round=Math.atan2(sin(Math.atan2(-m.dx,-m.dz)-yaw),cos(Math.atan2(-m.dx,-m.dz)-yaw));let aim=m.square?.05:.45;if((m.pull||m.turn||m.kind==='pull')&&Math.abs(round)>aim+.05)yaw+=(round-Math.sign(round)*aim)*(1-Math.exp(-dt*9))
   person.x=m.from[0]+(m.to[0]-m.from[0])*over;person.z=m.from[2]+(m.to[2]-m.from[2])*over;h.y=m.from[1]+(m.to[1]-m.from[1])*rise
@@ -6111,6 +6116,7 @@ function onFoot(dt,up,down,jump){
  }else if(h.mode==='hang'||h.mode==='perch'){
   let l=h.grip,ix=-l.nx,iz=-l.nz,low=h.mode==='hang',facing=lx*ix+lz*iz,way=s*Math.sign(facing||1);h.held_+=dt;h.top=h.y;vx=vy=vz=0
   if(l.corner)goCorner(l,low,dt)
+  else if(press&&f<=0&&CITY.climbing.go(way)){} // a drainpipe right beside it
   else if(press&&way&&springAside(way,l.y)){}
   else if(press&&(facing<-.1||l.beam?.mast))leapOff(l,lx,lz)
   else if(l.beam?.mast&&f<0&&!dive&&h.held_>.25){if(!grabPipe(poleOf(l.beam.mast,X,Z)))letGo()} // back to the pole
@@ -6182,6 +6188,7 @@ function onFoot(dt,up,down,jump){
      if(past){if(past!=='none'){takeLedge(past,dx,dz);busy=true}}
      else if(lip&&(low?perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])&&!carAt(X-hit[1]*hit[0],Y+1,Z-hit[2]*hit[0],GRIP)?.climb){startClimb(hit);busy=true}}}}}
+  if(!busy&&press&&h.grounded&&!h.tuck&&stand)busy=CITY.climbing.go(0,f||s?[wx,wz]:null) // from a ledge to the pipe next to it
   if(!busy){
    if(press&&h.run&&(o=>o&&grabPipe(o))(pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5))){} // a pipe on the wall one runs along
    else if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
@@ -6222,15 +6229,15 @@ function onFoot(dt,up,down,jump){
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
  let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.mode==='sit'?.44:h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
- h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
+ h.duck+=((h.mode==='move'&&m.kind!=='swing'&&!m.path?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?.wild?h.tuck.spin:h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
- h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):h.tuck?.topple?h.tuck.tip:h.nudged?-.05:h.rock&&carrier?.2*h.rock*cos(carrier.o.r-yaw):0)-h.tilt)*(1-Math.exp(-dt*12))
+ h.tilt+=((h.mode==='move'?m.path?m.nod||0:m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):h.tuck?.topple?h.tuck.tip:h.nudged?-.05:h.rock&&carrier?.2*h.rock*cos(carrier.o.r-yaw):0)-h.tilt)*(1-Math.exp(-dt*12))
  let ease_=1-Math.exp(-dt*10),car=h.rock&&carrier?carrier.o.r:0,view=h.tuck?.flail?2.2*sin(h.clock*15):h.beam?h.sway*(cos(yaw)*-h.beam.az-sin(yaw)*h.beam.ax):h.rock*sin(car-yaw);h.poise+=((h.beam&&!h.beam.tree||h.brink||h.tuck?.flail?1:clamp(Math.abs(h.rock)*3,0,1))-h.poise)*ease_;h.tip+=(view-h.tip)*ease_
  // on a pipe the body leans out at arm's length, as far as there is room behind it
  {let w=h.pipe&&h.mode==='climb'?h.away=h.wall:h.away,to=h.pipe&&h.mode==='climb'?.26:0;if(to&&!h.pipe.tree&&!roomFor(person.x+w.nx*to,person.z+w.nz*to,h.y+1.45,h.y+1.85,.14))to=.04;h.back+=(to-h.back)*(1-Math.exp(-dt*(to<h.back?25:8)))}
  // how fast a hanging body goes sideways, and how far it has gone
  {let l=h.mode==='hang'?h.grip:null,u=l&&h.edge?((l.x-h.edge.x)*-l.nz+(l.z-h.edge.z)*l.nx):0,v=dt?clamp(u/dt/.85,-1,1):0;h.edge=l&&{x:l.x,z:l.z};h.along+=Math.abs(u)<.1?Math.abs(u):0;h.shimmy+=(v-h.shimmy)*(1-Math.exp(-dt*7))}
- h.roll+=((h.tuck?.wild?h.tuck.lean:h.beam||h.rock?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.tuck?.wild?h.tuck.lean:h.beam||h.rock?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.path?m.roll||0:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
  running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running,pace,h.tall<TALL)
@@ -6375,7 +6382,8 @@ function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector
 // (see folkBones). They hang from the eye, the feet find the ground, and the arms above are joined to them at the
 // elbow. The head, forearms and hands are left out of the picture but not out of the shadow.
 // Another move can place a foot: legs[i].aim={x,y,z,w,toe}, i 0 left and 1 right, the ball of the sole in the world,
-// w from 0 to 1 and toe a direction from heel to toe. The hips come along when it is out of reach. null lets go.
+// w from 0 to 1 and toe a direction from heel to toe. sole is the way the sole faces, knee where the knee points: to the
+// right, up and ahead. The hips come along when the place is out of reach. null lets go.
 const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0}))
 const body={parts:null,root:new T.Group(),yaw:0,face:0,twist:0,going:0,turning:false,seen:0,rest:0,low:0,mode:'',lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
 const TOP=3,BOTTOM=0 // the pullover of one, the jeans and trainers of the other
@@ -6446,10 +6454,10 @@ function poseBody(dt){
  off=turnTo(body.yaw,face);{let most=1.1-.85*low_;if(Math.abs(off)>most)body.yaw=face-Math.sign(off)*most}
  let step=body.turning&&!moving?clamp(Math.abs(off)*2,0,1):0
  // --- neck and hips. The eye is carried in front of the neck, further when looking down.
- let down=clamp(-pit/1.3,0,1),eye=cam.position,neck=mix(eye,1,U,-.285,F,-(.09+.23*down)*Math.max(0,cos(body.twist))),long=folk[TOP].q[1].y-folk[TOP].q[0].y
+ let down=clamp(-pit/1.3,0,1),eye=cam.position,neck=mix(eye,1,U,-.285,F,-(.09+.23*down)*Math.max(0,cos(body.twist)),R,-.2*h.stamp),long=folk[TOP].q[1].y-folk[TOP].q[0].y
  let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
  if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
- if(mode==='climb')lean=.16;if(mode==='hang')lean=.02;if(mode==='perch')lean=.05;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='climb')lean=.16;if(mode==='hang')lean=.02;if(h.stamp&&(mode==='climb'||mode==='hang'))lean+=.3*Math.abs(h.stamp);if(mode==='perch')lean=.05;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='own')lean=m.lean;if(mode==='vault')lean=.45-.3*down
  if(mode==='seat')lean=-.06
  if(mode==='glide')lean=-.42 // sitting back in the harness
  if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.115)/long,.1,.95))
@@ -6530,6 +6538,7 @@ function poseBody(dt){
    at=mix(hips,1,W,-.30+.72*q+(n?.1:0),S_,s*.09+.26*o,U,-.72+.30*o);at.y=Math.max(at.y,floor+ANKLE)
    faceTo(turn,mix(W,.9,U,-.5+.7*q,S_,.3*o),mix(U,1,W,.4-.6*q));knee=mix(W,1,U,.5,S_,s*.2)
   }
+  if(mode==='own')({at,turn,knee}=m.foot(n,hips))
   if(mode==='swing'){at=mix(hips,1,F,(n?.16:-.1)+.2*sin(PI*clamp(m.t/m.T,0,1)),R,s*.1,U,-.76);turn.setFromAxisAngle(upVector,yaw+PI).multiply(hQ.setFromAxisAngle(xAxis,.6))}
   // --- a change of movement starts from where the foot is and lets the difference die away
   let rel=at.clone().sub(eye)
@@ -6540,9 +6549,9 @@ function poseBody(dt){
   at.copy(l.foot).add(eye);turn.copy(l.turn)
   if(mode==='ground')at.y=Math.max(at.y,l.ground+.05)
   if(l.aim){
-   let w=clamp(l.aim.w??1,0,1),toe=l.aim.toe,q=turn.clone()
-   if(toe){let z=hv().set(toe.x,toe.y,toe.z).normalize(),y=mix(U,1,F,-.6);if(Math.abs(z.dot(y))>.98)y=mix(F,-1);faceTo(q,z,y)}else q.setFromAxisAngle(upVector,by+PI)
-   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);let k=l.aim.knee||[0,.6];knee.lerp(mix(F,1,U,k[1],R,k[0]),w).normalize()}
+   let {toe,sole}=l.aim,w=clamp(l.aim.w??1,0,1),q=turn.clone()
+   if(toe){let z=hv().set(toe.x,toe.y,toe.z).normalize(),y=sole?hv().set(-sole.x,-sole.y,-sole.z):mix(U,1,F,-.6);if(Math.abs(z.dot(y))>.98)y=mix(F,-1);faceTo(q,z,y)}else q.setFromAxisAngle(upVector,by+PI)
+   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);let k=l.aim.knee||[0,.6];knee.lerp(mix(F,k[2]??1,U,k[1],R,k[0]),w).normalize()}
   return{at,turn,knee:knee.normalize()}})
  // --- hips, knees. A foot out of reach pulls the hips along, hanging from the neck.
  let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
@@ -6611,7 +6620,7 @@ function drawHands(dt){
   if(o.blow<o.T+.25&&CITY.combat){
    o.blow+=dt;let {at,f,n,on}=CITY.combat.blow(o);if(!o.struck&&o.blow>=o.lands){o.struck=true;blowLands(o)}
    bind=Math.max(bind,on);x+=(at[0]-x)*on;y+=(at[1]-y)*on;z+=(at[2]-z)*on
-   F.lerp(f,on);N.lerp(n,on);curl=curl.map((c,k)=>c+(FIST[k]-c)*on)}else o.elbow=0
+   F.lerp(f,on);N.lerp(n,on);curl=curl.map((c,k)=>c+(FIST[k]-c)*on)}else o.elbow=h.mode==='move'&&h.move.elbow||0
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
   let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
   o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
@@ -6663,6 +6672,8 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  solids:{sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
+ // for city/climbing.js
+ reach:{begin,onCar,pin:pinHand,edge:gripHands,pole:gripPole,take:holdPole,side:sideOf,hangAt:hangFrom,standAt:standOn,clear:clearTo,face:faceTo,deep:deepIn,cut:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
@@ -6833,7 +6844,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
@@ -7498,6 +7509,7 @@ addEventListener('load',async()=>{
 <script src="city/footsteps.js"></script>
 <script src="city/combat.js"></script>
 <script src="city/climbers.js"></script>
+<script src="city/climbing.js"></script>
 <script src="city/bodies.js"></script>
 <script src="city/paragliding.js"></script>
 <script src="city/banner-plane.js"></script>
