@@ -19,8 +19,8 @@ function board(d,o,y,w,h,turn,paint){
  let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.7,envMapIntensity:.4}))
  m.position.set(x,g+y,z)
  m.rotation.y=turn+Math.PI // faces the driver
- m.userData.still=true;plaques.add(m)
- let b=new T.Mesh(new T.CircleGeometry(w*.52,8,Math.PI/8),new T.MeshStandardMaterial({color:0x8f9392,roughness:.6}));b.position.set(x+Math.sin(turn)*.01,g+y,z+Math.cos(turn)*.01);b.rotation.y=turn;b.userData.still=true;plaques.add(b)} // its grey back
+ m.userData.still=true;m.geometry.userData.air=y>2;plaques.add(m)
+ let b=new T.Mesh(new T.CircleGeometry(w*.52,8,Math.PI/8),new T.MeshStandardMaterial({color:0x8f9392,roughness:.6}));b.position.set(x+Math.sin(turn)*.01,g+y,z+Math.cos(turn)*.01);b.rotation.y=turn;b.userData.still=true;b.geometry.userData.air=y>2;plaques.add(b)} // its grey back
 const about=(g,w,h)=>{g.fillStyle='#e9eaea';g.fillRect(0,0,w,h);g.fillStyle='#33404c';g.textAlign='center';g.font=`bold ${h*.085}px Arial`;g.fillText('HELPERUS RITZEMA VAN LIER',w/2,h*.13,w*.86);g.font=`${h*.06}px Arial`;g.fillText('(1764 - 1793)',w/2,h*.21);g.fillStyle='#8d959b';for(let c of [0,1])for(let i=0;i<13;i++)g.fillRect(w*(.07+c*.45),h*(.29+i*.05),w*(i%5===4?.24:.4),h*.014)} // its columns of small print
 const octagon=(g,w)=>{let ring=(r,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++)g.lineTo(w/2+r*Math.cos((i+.5)*Math.PI/4),w/2+r*Math.sin((i+.5)*Math.PI/4));g.fill()};ring(w*.53,'#f2f0ea');ring(w*.49,'#b8251f');g.fillStyle='#f4f2ec';g.font=`bold ${w*.3}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',w/2,w*.52,w*.8)}
 // line and lettering on the left half of the road, and the sign on the left kerb. way 1 is up the street, -1 down it
@@ -155,7 +155,7 @@ const POLES=[[29.6,-5.8],[58.5,-5.7],[100,-5.8],[118.6,-5.9],[143.5,-5.8],[168.4
 const ACROSS=[[25,1.7,0,7.4],[42,1.9,1,7],[69,1.7,0,7.4],[87.3,1.7,0,7.6,1],[107.2,1.7,1,6.6],[235.8,1.9,0,7.6],[273,2.1,1,4.4],[349.2,3.5,1,7],[67.3,-5.9,1,7.4],[313.2,-7.6,1,7]],SPANS=[[0,1],[1,2],[2,3],[3,4]],OVER=[[0,0],[2,4],[7,5],[12,7]] // which of them carry wires to each other, and which to the poles opposite
 function wires(a,b,{top=7,n=4,gap=.28}={}){
  let [x,z]=at(...a),[u,v]=at(...b),m=[(x+u)/2,(z+v)/2],mid=(gnd(x,z)+gnd(u,v))/2-gnd(...m)
- for(let i=0;i<n;i++){let y=top+i*gap;beam(BLACK,x,y,z,m[0],y-.35+mid,m[1],.022);beam(BLACK,m[0],y-.35+mid,m[1],u,y,v,.022)}}
+ for(let i=0;i<n;i++){let y=top+i*gap;beam(BLACK,x,y,z,m[0],y-.35+mid,m[1],.022,airTube);beam(BLACK,m[0],y-.35+mid,m[1],u,y,v,.022,airTube)}}
 // the trees that make the street, each with its own shape. The others in the gardens come from the canopy map
 const PLANE={bark:0xb3aa9b,low:.45},DARK={leaf:[0x9cc070,0x88ac60],round:.95,low:.22,bark:0x7a6a5a},BARE={bare:1,bark:0xa89e92,low:.3},GRAVE={leaf:[0xa4c470,0x8cb062,0xb4cc7c],low:.24,bark:0x8d8274,limbs:6}
 const TREES9=[[46,-9.8,{h:10,w:9,...PLANE}],[56.4,-8.8,{h:6.5,w:6.5,low:.3,leaf:[0xfff39a,0xf0e884]}],[107.6,-10.8,{h:13,w:9,...DARK}],[111,-13.6,{h:12,w:10,...GRAVE}],[117.6,-14.4,{h:9,w:8,...GRAVE}],[121.6,-20,{h:14,w:11,...GRAVE}],[108.6,-29.4,{h:14,w:12,...GRAVE}],[115.6,-33.6,{h:13,w:11,...GRAVE}],[121.4,-34,{h:12,w:10,...GRAVE}],[107.4,-37,{h:12,w:9,...DARK}],
@@ -168,8 +168,8 @@ const PALMS=[[236,-9.8,1,7.5],[246,-9.8,1,8.5],[310,-12.4,1,9],[202,16,1,8],[202
 const ZONES=[[.1,125,-50.3,-5.4],[139,168.4,-54.2,-5.4],[168,314,-49.6,-5.4],[313,342.4,-55.4,-5.4],[353.6,386.6,-50,-5.4],[386,425.4,-39.4,-5.4],[404.6,425.4,-39.4,26.8],[.1,29.4,1.6,26.6],[29,86,1.6,49.4],[85,122.8,1.6,31],[137,196,1.6,27],[207.8,303.6,1.6,32.4],[315.2,348.4,1.6,41],[347.8,380.8,1.6,27],[392.2,425.4,1.6,26.8]]
 const zone=(d,o,m=0)=>ZONES.some(r=>K.inRect(d,o,r,m)),homes=Object.values(HOUSES),rows=homes.flatMap(h=>K.rows(h)),solidWings=homes.flatMap(h=>h.wings.filter(w=>!w.y))
 const PARTS=[...TREES9.map(([d,o,k])=>[[d,o],k.w/2,()=>K.tree(d,o,k)]),...LINES.flatMap(l=>K.parts(l)),...VERGE.map(([d,r,fn])=>[[d,MID],r,fn]),...POOLS.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],6,()=>pool(p)]),...PAVED.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],8,()=>pave(...p)]),
- ...POLES.map((p,i)=>[p,3,()=>{let [x,z]=at(...p);lampPost(x,z,Math.atan2(-U[1],U[0]),6.6,1.6);pole(0xb4b5b0,x,4.05,z,.2,8.1,.2);box(0x6f6a60,x,7.5,z,.1,1.1,.1);if(i)wires(POLES[i-1],p);for(let [j,k] of OVER)if(j===i)wires(p,ACROSS[k],{top:6.2,n:2,gap:.12})}]),
- ...ACROSS.map(([d,o,timber,h,lamp],i)=>[[d,o],3,()=>{let [x,z]=at(d,o);if(lamp)lampPost(x,z,Math.atan2(U[1],-U[0]),6.6,1.6);pole(timber?0x5b4a3a:0xaeb2b1,x,h/2,z,timber?.22:.15,h,timber?.22:.15);if(h>6)box(timber?0x4a3e33:0x33383a,x,h-.5,z,.12,.5,.12);furniture.push([x,z,x,z,.12,false]);for(let [j,k] of SPANS)if(k===i)wires(ACROSS[j],[d,o],{top:6.2,n:3,gap:.14})}])]
+ ...POLES.map((p,i)=>[p,3,()=>{let [x,z]=at(...p);let r=Math.atan2(-U[1],U[0]);lampPost(x,z,r,6.6,1.6,true);shape(mastPole,0xb4b5b0,x,4.05,z,.2,8.1,.2);telephonePole(x,z,.1,8.1,{y:7.5,l:.55,ax:0,az:1},[Math.sin(r),Math.cos(r)]);shape(airCube,0x6f6a60,x,7.5,z,.1,1.1,.1);if(i)wires(POLES[i-1],p);for(let [j,k] of OVER)if(j===i)wires(p,ACROSS[k],{top:6.2,n:2,gap:.12})}]),
+ ...ACROSS.map(([d,o,timber,h,lamp],i)=>[[d,o],3,()=>{let [x,z]=at(d,o);let r=Math.atan2(U[1],-U[0]);if(lamp)lampPost(x,z,r,6.6,1.6,true);shape(mastPole,timber?0x5b4a3a:0xaeb2b1,x,h/2,z,timber?.22:.15,h,timber?.22:.15);if(h>6)shape(airCube,timber?0x4a3e33:0x33383a,x,h-.5,z,.12,.5,.12);telephonePole(x,z,timber?.11:.075,h,null,lamp?[Math.sin(r),Math.cos(r)]:null);for(let [j,k] of SPANS)if(k===i)wires(ACROSS[j],[d,o],{top:6.2,n:3,gap:.14})}])]
 K.keepOpen(...PAVED,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
 for(let q of PARTS.slice(-POLES.length-ACROSS.length)){let draw=q[2];q[2]=()=>toppling('mast',...at(...q[0]),draw)} // the poles come last
 CITY.plotted??={}
