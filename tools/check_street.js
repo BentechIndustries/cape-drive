@@ -134,6 +134,8 @@ function prepare(){
    const wide=(a,b)=>{const k=up.flatMap(e=>e.q.map(p=>p[0]*a+p[2]*b));return max(...k)-min(...k)},n=up[0].n,l=hyp(n[0],n[2]),A=wide(n[0]/l,n[2]/l),D=wide(n[2]/l,-n[0]/l);if(min(A,D)<max(A,D)*.3)continue // a door or a flat board is no post
    if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>wallBy(x+a*((o.x1-o.x0)/2+.05),(o.y0+o.y1)/2,z+b*((o.z1-o.z0)/2+.05),.2,o)))continue // a pilaster on a wall
    let lid=1e9,of=null;for(const e of at_(x,z)){if(e.o===o||abs(e.n[1])<.4)continue;const y=over(e,x,z);if(!(y>o.y0+1.5))continue;if(y<o.y1+.12){lid=0;break}if(y-o.y1<lid){lid=y-o.y1;of=e.o}}
+   // the padding round a goal post, or the foot of a taller post, goes on in the piece that stands in it
+   if(lid>0&&at_(x,z).some(e=>e.o!==o&&abs(e.n[1])<.5&&e.y0<o.y1+.12&&e.y1>o.y1+lid-.2&&x>e.x0-.3&&x<e.x1+.3&&z>e.z0-.3&&z<e.z1+.3))continue
    if(lid>0&&lid<2.4)tell('stops short',o,x,o.y1,z,`the post ends ${r2(lid)} m below what it should carry (${of.from})`)}
 
   // ---- awnings, canopies and balconies: joined to a wall, or carried by posts, all along
