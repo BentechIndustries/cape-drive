@@ -41,9 +41,11 @@ function wing(w,all,base,foot){
  let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
  for(let [name,ends,n] of SIDES){
   let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name),front=w.y?[]:(w.front||[]).filter(k=>k[0]===name)
+  // a door of another wing in the same line needs its room in this wall too
+  let face={'o-':2,'o+':3,'d-':0,'d+':1}[name],near=all.filter(v=>!v.y&&!w.y&&Math.abs(v.r[face]-w.r[face])<.45),wide=near.flatMap(v=>v.doors||[]).filter(k=>k[0]===name),slim=near.flatMap(v=>v.front||[]).filter(k=>k[0]===name)
   let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?w.base?C3(w.base):paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:under&&w.base?18:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
-  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||front.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
+  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(wide.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||slim.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
   for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
   for(let [,m,col] of front)door(name[0]==='o'?[m,p[1]]:[p[0],m],n,y0,col,seed)}
