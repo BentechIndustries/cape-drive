@@ -139,6 +139,7 @@ The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Sk
 * **Speed:** like the mall, `city/warehouse.js` is a separate scene and takes the place of `mall` while the mission runs. The city is neither drawn nor moved. From the roof the player sees simple boxes for the neighbourhood, and the real mountains.
 * **How they find the player:** on the first visit the file works out every spot where someone can stand, on all levels, and the ways between them by walking or climbing. Anything added to `put()` is taken into account by itself. The numbers that set the difficulty are at the top of the file.
 * **Different routes:** each skollie gets one of the four `MINDS`: straight at the player, over the roofs, by doors and stairs, or a way that changes each round. They also use a different spot to come in than the last few did.
+* **Day cycle:** it runs by default in the mission, an hour a minute, and is off by default in the rest of the game. **Day cycles** in the pause menu switches it for wherever the player is, and each remembers its own setting. The time in the city stays as it was.
 * **Razor wire:** `wire()` keeps a list of it. Most skollies leap over it, one in five (`careful`) picks his way through. High walls are climbed down; `SLIP` sets how often one falls off by himself.
 * **Lost skollies:** one who gets nowhere for seven seconds starts again from another wall, but only while the player can't see it.
 * **Looks:** `FACES` and `crew()` set skin, hair, clothes and build. They are Cape Coloured men, darker and lighter skinned.
