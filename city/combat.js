@@ -16,14 +16,15 @@ let clock=0,health=1,hurtAt=-99,flash=0,slow=0,out=null,combo=0,comboAt=-9,kick=
 // Hits to knock someone out. It differs from person to person, and the two ranges overlap.
 const isWoman=h=>h.look>=6&&h.look<12 // the order of tools/people/cast.py, then the men of city/residents.js
 const gritOf=h=>h.grit??=isWoman(h)?2+Math.floor(Math.random()*4):3+Math.floor(Math.random()*5)
-const FIGHTS=.5,JOINS=.12,RUNS=.7,MOST=4 // chance to hit back, for a bystander to step in or run, and most fighters at once
+const FIGHTS=.5,JOINS=.12,RUNS=.7,MOST=4,FAR=30 // chance to hit back, for a bystander to step in or run, most fighters at once, and how far to run from a man with h.tough
 // blows: hits they count for, push, and whether they take someone off their feet
 const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[2,5.4,true],drop:[2,4,true],wall:[3,6.6,true],toss:[3,1,true]}
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 function involve(h,fights){
  if(h.brawl)return h.brawl
- if(h.guard)fights=true // security, in city/mall.js
+ if(h.guard||h.tough)fights=true // security, in city/mall.js, and the men of city/residents.js
+ if(h.tough){h.homeX=h.x;h.homeZ=h.z;h.homeLeg=h.leg;h.homeAlong=h.along} // he comes back to where he was
  h.brawl={fights,act:fights?'square':'flee',t:0,wait:chance(.12,.5),hp:gritOf(h),cool:chance(.4,1.1),side:Math.random()<.5?-1:1,arm:0,rag:null,out:false,push:null,away:0,rise:null,look:0,hand:0,
   was:{run:h.run,speed:h.speed,idle:h.idle,r:h.r,dir:h.dir}}
  h.idle=false;h.dir=1;if(was_back(h))h.r+=PI
@@ -33,12 +34,12 @@ const was_back=h=>h.brawl.was.dir<0
 function release(h){
  if(toss?.h===h)endToss()
  let b=h.brawl;brawlers.delete(h);if(turn===h)turn=null;if(!b)return
- h.brawl=null;h.fists=0;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined});if(h.path)h.leg=h.homeLeg
+ h.brawl=null;h.fists=0;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.path)h.leg=h.homeLeg
  pose(h)}
 // Those nearby who see it: most run, a few step in, the rest carry on
 function alarm(x,z){
  for(let h of people){
-  if(h.brawl||h.rag||h.rest||h.shrug>clock)continue
+  if(h.brawl||h.rag||h.rest||h.tough||h.shrug>clock)continue
   let d=hypot(h.x-x,h.z-z);if(d>16||d>5&&clearPath(x,z,h.x,h.z,.5,true)<1)continue
   let p=Math.random()
   if(p<JOINS&&fighting().length<MOST-1)involve(h,true).wait=chance(.5,1.4)
@@ -55,7 +56,7 @@ function land(h,dx,dz,kind){
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0||floors){
   b.out=b.hp<=0
-  let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):chance(.9,1.9);b.t=0;b.act='down';b.guard=0
+  let k=push+.25*go+(b.out?.8:0);b.wait=b.out?chance(14,22):h.tough?chance(.3,.6):chance(.9,1.9);b.t=0;b.act='down';b.guard=0
   fling(h,dx*k,dz*k,null,'punch');b.rag=h.rag;h.hit=null
   if(b.out)slow=.32
  }else{
@@ -193,7 +194,7 @@ function live(h,dt){
  let b=h.brawl,p=walk?person:pos,dx=p.x-h.x,dz=p.z-h.z,d=hypot(dx,dz)||1e-3
  b.t+=dt
  if(h.rag){
-  if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';if(turn===h)turn=null} // the car
+  if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';if(turn===h)turn=null;if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}} // the car
   let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n)
   h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
@@ -210,14 +211,15 @@ function live(h,dt){
    if(d>42||b.t>16&&d>14){b.act='leave';b.t=0}}}
  else if(b.act==='leave'){
   if(b.fights&&walk&&d<6&&b.t>2&&flash>.2){b.act='square'}
-  let r=go(h,-dx,-dz,1.4,dt);if(r!==false)face(h,r,dt,6)
+  let hx=h.homeX-h.x,hz=h.homeZ-h.z;if(h.tough&&hypot(hx,hz)<.35){b.back=true;release(h);return}
+  let r=h.tough?go(h,hx,hz,1.4,dt):go(h,-dx,-dz,1.4,dt);if(r!==false)face(h,r,dt,6)
   b.look3=(b.look3||0)-dt
   if(b.look3<0){b.look3=1;if(unseen(h.x,h.z)&&unseen(h.homeX,h.homeZ)){release(h);return}}}
  else if(b.wait>0){b.wait-=dt;h.speed=1;face(h,Math.atan2(dx,dz),dt)}
  else{ // squaring up
   let to=Math.atan2(dx,dz);face(h,to,dt,12);b.cool-=dt
   // give up on someone who has got in the car, climbed out of reach or outrun them
-  b.away=!walk||away>2||d>22?b.away+dt:Math.max(0,b.away-dt*2);if(b.away>(walk?6:1)){b.act='leave';b.t=0}
+  b.away=(h.tough?d>FAR:!walk||away>2||d>22)?b.away+dt:Math.max(0,b.away-dt*2);if(b.away>(h.tough?1.5:walk?6:1)){b.act='leave';b.t=0}
   if(b.act==='square'){
    if(!turn||!turn.brawl||turn.brawl.out)turn=h
    let mine=turn===h,ring=mine?b.cool<.35?1.18:1.5:2.6

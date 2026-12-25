@@ -92,7 +92,7 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 
 ## Residents
 
-`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. Hit or run over, they return to their place like everybody else. To give someone else a habit, set `h.manner`, which that file explains.
+`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair and long trousers walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. They leave the player alone, but start on one, or run him over, and he always fights back. Neither can be knocked out. The only way out is to run more than 30 m away (`FAR` in `city/combat.js`). Then he walks back to where he was. To give someone else a habit, set `h.manner`, which that file explains.
 
 ## Living city
 

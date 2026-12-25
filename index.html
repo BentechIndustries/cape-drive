@@ -3639,6 +3639,7 @@ function crowdStep(dt){
  for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h]);else h.manner?.away?.(h,dt,player)}
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
+ if(h.rag&&h.tough)CITY.combat.involve(h,true) // run over: he gets up again
  if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
