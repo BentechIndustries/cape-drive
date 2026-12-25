@@ -5,6 +5,9 @@
 {
 // Meshes left out of the wide shadow map, whose points are a metre across: balconies, poles, kerbs, signs.
 CITY.noWideShadow=new Set()
+// Meshes with nothing near enough for the sharp one, such as whole rows of distant trees. They cast only while the wide
+// one is drawn, because each would cost a draw call in every frame even with nothing in it.
+CITY.onlyWideShadow=new Set()
 // ---------------------------------------------------------------- plain shapes
 // A shape for trees and poles from some 90 m on: about a third of the leaf cards, each larger, or a post with four sides.
 const plainShapes=new Map()
