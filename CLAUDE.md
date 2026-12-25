@@ -12,3 +12,4 @@ The README explains how the game is put together. Three rules are easy to miss:
   * `node tools/check_ground.js --at x,z,radius` for cracks, pale patches and broken kerbs in the ground
   * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea
+  * `node tools/check_memory.js` for the memory an iPhone needs (about five minutes): a change over the limit may not go in. Let a big landmark wait until somebody is near, with `CITY.part` in `index.html`
