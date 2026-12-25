@@ -4804,13 +4804,13 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,snatch:0,brake:9}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,snatch:0,brake:9,sure:false,brink:false}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=lastClear=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0})
+ Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -4908,6 +4908,7 @@ function pullUp(l,dx,dz){
  if(!fast&&l.over&&floorAt(l.x,l.z,l.top)<l.top-DEEP){ // a thin wall with a deep drop behind it: stop on top of it
   let d=l.s+wallTop(person.x+dx*l.s,person.z+dz*l.s,dx,dz,l.top)/2
   Object.assign(hero.move,{to:[person.x+dx*d,l.top+.015,person.z+dz*d],then(){letGo(.35);hero.grounded=true;hero.y=l.top}})}
+ else if(!fast)hero.move.brink=[.3,.6,.9].some(d=>floorAt(l.x+dx*d,l.z+dz*d,l.feet+.3)<l.feet-DEEP)
  holdEdge(l,dx,dz,fast)}
 // Both hands go to the edge itself. The edge may be slanted, so each hand finds its own piece of it.
 function holdEdge(l,dx,dz,fast,{x,z}=person){
@@ -5266,7 +5267,7 @@ function takeLedge(l,dx,dz){
 function climbUp(l){
  if(l.beam?.mast)return false // nobody stands on that
  if(l.beam)return standBeam(l.beam,alongBeam(l.beam,l.x,l.z),.9)
- let ix=-l.nx,iz=-l.nz,ledge=findLedge(ix,iz,.8,1.3,2.45)
+ let ix=-l.nx,iz=-l.nz,ledge=null;for(let a of [0,.25,-.25,.45,-.45])ledge??=findLedge(ix,iz,.8,1.3,2.45,{x:person.x-iz*a,z:person.z+ix*a}) // at a corner, a little to one side
  if(ledge){pullUp(ledge,ix,iz);return true}
  if(perch(l))return true
  let next=lipAt(person.x,person.z,ix,iz,.9,l.y+.25,l.y+1.1,l.y+.7);return !!next&&hang(next)}
@@ -5452,6 +5453,7 @@ function onFoot(dt,up,down,jump){
  let shoot=!!keys.shift&&!shootLatch&&!h.held;shootLatch=!!keys.shift // Shift pressed anew: in the air, the slide begins there
  yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
  let f=(!!up)-(!!down),s=h.held?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
+ if(h.brink){if(f<=0||jump||h.mode!=='foot'&&h.mode!=='move')h.brink=false;else f=0} // on top of a barrier with a deep drop behind it, a W still held from the climb goes no further
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
@@ -5465,7 +5467,7 @@ function onFoot(dt,up,down,jump){
    if(l)pullUp(l,m.dx,m.dz)
    else if(m.then)m.then()
    else if(m.pull){h.mode='foot';h.top=h.took=h.y;vx=vy=vz=0;h.cool=.3;freeHands()}
-   else{h.mode='foot';let go=f>0?m.out:.8;vx=m.dx*go;vz=m.dz*go;vy=0;h.top=h.took=h.y;h.cool=.12;let floor=floorAt(person.x,person.z,h.y+.1);h.grounded=h.y-floor<.12;if(h.grounded)h.y=floor
+   else{h.mode='foot';let go=m.brink?0:f>0?m.out:.8;h.brink=!!m.brink;vx=m.dx*go;vz=m.dz*go;vy=0;h.top=h.took=h.y;h.cool=.12;let floor=floorAt(person.x,person.z,h.y+.1);h.grounded=h.y-floor<.12;if(h.grounded)h.y=floor
     freeHands()}}
   if(h.mode!=='move')h.top=h.y
  }else if(h.mode==='climb'&&h.pipe){
@@ -5526,9 +5528,11 @@ function onFoot(dt,up,down,jump){
     if(clearTo(p,low?.18:.08)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}}
   if(h.mode==='hang'){let l=h.grip;for(let i of [0,1]){let p=hands[i].pin,side=(i?1:-1)*.19,at=p&&(p.x-l.x)*l.nz-(p.z-l.z)*l.nx;if(!p||Math.abs(at-side)>(way*(i?1:-1)>0?.1:.16)&&(hands[1-i].pin?.age??1)>.14)gripHand(i,l,side+way*.09)}}
  }else if(h.grounded&&!press&&!h.slide&&!h.tuck&&!h.dodge&&!h.held&&(beam=h.beam_?.lamp?h.beam_:beamUnder()||h.beam_&&h.clock-h.beam_.seen<.25&&h.beam_)&&(beam.lamp||!keys.c||f<=0||Math.abs(lz*beam.ax-lx*beam.az)<.7)){
-  if(!h.beam_)h.sway=h.swing=0
-  let over=lz*beam.ax-lx*beam.az // looking off to one side of it, W steps down. With C held it goes over the edge: overTheEdge(), or here from a lamp
-  if(f>0&&!keys.c&&Math.abs(over)>.85&&floorAt(X-Math.sign(over)*beam.az*.5,Z+Math.sign(over)*beam.ax*.5,Y)>Y-DEEP){let g=Math.sign(over)*1.6;vx=-beam.az*g;vz=beam.ax*g;vy=0;h.grounded=false;h.took=h.top=Y;h.air=0;h.cool=.3;shift(X+vx*.16,Z+vz*.16);beam=null}
+  if(!h.beam_){h.sway=h.swing=0;h.sure=false}
+  if(!f)h.sure=true // W or S pressed anew, not still held from the climb up here
+  let over=lz*beam.ax-lx*beam.az // looking off to one side of it, W steps down and S back. A deep drop takes a new press. With C held it goes over the edge: overTheEdge(), or here from a lamp
+  let off=f&&!keys.c&&Math.abs(over)>.75?Math.sign(over)*f:0
+  if(off&&(h.sure&&!beam.lamp||f>0&&floorAt(X-off*beam.az*.5,Z+off*beam.ax*.5,Y)>Y-DEEP)){let g=off*1.6;vx=-beam.az*g;vz=beam.ax*g;vy=0;h.grounded=false;h.took=h.top=Y;h.air=0;h.cool=.3;shift(X+vx*.16,Z+vz*.16);beam=null}
   else if(h.beam_&&(dive||keys.c&&f>0&&Math.abs(over)>.85)){let t=alongBeam(beam,X,Z),side=Math.abs(over)>.5?Math.sign(over):h.sway<0?-1:1;if(beam.tree?grabPipe(trunkOf(beam.tree,X-beam.az*side,Z+beam.ax*side,Y-1.7)):beam.lamp&&t<.75?grabPipe(postOf(beam,X-beam.az*side,Z+beam.ax*side)):hangBeam(beam,side)||hangBeam(beam,-side))beam=null}
   if(beam)walkBeam(beam,dt,wx,wz,s,lx,lz)
  }else{
@@ -5572,7 +5576,10 @@ function onFoot(dt,up,down,jump){
     if(o&&(vy<-6?catchPole(.75):grabPipe(o)))busy=true
     else{
      lip=lipAt(X,Z,dx,dz,low?.95:.7+go*.03,Y+(low?.5:1.3),Y+(low?1.45:2.2),Y+(low?1:1.95))
-     if(lip&&(low?perch(lip):hang(lip)))busy=true
+     // a sill has a wall behind it. The top of a barrier is there to stand on
+     let past=lip&&low&&(findLedge(dx,dz,1.05,STEP+.03,2.2)||[.4,1.1].every(h=>!firstAt(slice(lip.x,lip.z,dx,dz,.6),lip.y+h))&&'none')
+     if(past){if(past!=='none'){takeLedge(past,dx,dz);busy=true}}
+     else if(lip&&(low?perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])){startClimb(hit);busy=true}}}}}
   if(!busy){
    if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
