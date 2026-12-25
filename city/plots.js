@@ -163,8 +163,7 @@ const cone=k=>cones[k]??=new T.CylinderGeometry(k/20,.5,1,7,1,true)
 function branch(col,p,q,t,end){
  let g=cone(Math.max(1,Math.min(10,Math.round(end/t*10)))),v=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length()
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
- if(!batches.has(g))batches.set(g,[])
- batches.get(g).push([dummy.matrix.clone(),new T.Color(col).multiplyScalar(.5)])}
+ inBatch(g,new T.Color(col).multiplyScalar(.5))}
 function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3}={}){
  let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean),fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
