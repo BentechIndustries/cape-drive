@@ -38,8 +38,22 @@ function worst(x,z,angle){
   let away=Number(!!(keys.a||keys.arrowleft))-Number(!!(keys.d||keys.arrowright)) // 1 to the left
   if(ox<(away&&-away===out?CLIP_AWAY:CLIP)){best.n=[out*.8,Math.sign(best.n[1])*.6];best.depth=Math.min(ox/.8,best.oz/.6);best.clip=true}}
  return best}
+// Bins, signs, poles and the like give way when they are hit hard enough: city/knock.js has them fall, and here the car
+// loses the speed that takes. What it is too slow for stays in its way like a wall.
+function plough(x,z,angle){
+ let c=cos(angle),s=sin(angle),struck=[]
+ local(x,z,2.6,o=>{let q=overlap(o,x,z,c,s);if(q&&q.depth>.0005)struck.push([o,q]);return false})
+ for(let [o,q] of struck){
+  let thing=CITY.knock.at(o);if(!thing)continue
+  let Vx=-s*v+c*sideways,Vz=-c*v-s*sideways,speed=hypot(Vx,Vz),nx=q.n[0]*c+q.n[1]*s,nz=-q.n[0]*s+q.n[1]*c,into=-(Vx*nx+Vz*nz)
+  if(q.at[1]*v<0&&Math.abs(q.at[1])>HALF[1]-.4)into=Math.max(into,Math.abs(v)*.95) // the end that goes first, even if it is a corner
+  if(into<thing.least)continue
+  let {mass,snap,loud}=thing,left=Math.max(0,1-(into*1.2*mass/(mass+900)+snap)/speed)
+  CITY.knock.fell(thing,Vx/speed,Vz/speed,speed);v*=left;sideways*=left;spin+=clamp(q.at[0]*Math.sign(q.at[1])*mass*into*.0004,-.5,.5)
+  if(quiet<=0&&into*loud>1)crash(into*loud,{x:x+q.at[0]*c+q.at[1]*s,z:z-q.at[0]*s+q.at[1]*c,nx,nz,at:q.at,n:q.n})}}
 // Moves the car to x, z as far as it can go. Returns false when there is no way out, and then nothing has changed.
 function slide(x,z,angle){
+ if(CITY.knock)plough(x,z,angle)
  let Vx=-sin(angle)*v+cos(angle)*sideways,Vz=-cos(angle)*v-sin(angle)*sideways,w=spin,hard=0,hit=null,clip=false,was=v
  for(let i=0;i<8;i++){
   let q=worst(x,z,angle);if(!q)break

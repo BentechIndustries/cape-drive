@@ -134,7 +134,20 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 
 * **Glancing hits scrape past.** Only the speed into the obstacle is lost, and the car turns along it. If no more than 0.85 m of the car's width catches the corner of something, it slips off to the side. Steer away and it does so up to 1.3 m (`CLIP`, `CLIP_AWAY`). A square hit stops the car and throws it back a little.
 * **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.32 m deep (`DEEP`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
-* What you hit stays as it is: other cars, gates and fences don't dent or break.
+* Other cars, gates and fences stay as they are. They don't dent or break.
+
+### Things that fall over
+
+Bins, benches, street names, bus stop signs, traffic lights, lampposts and telephone poles go down when the Golf hits them hard enough. `city/knock.js` does this, and `KINDS` at its top sets for each kind how fast that is, how heavy it is and how much speed it costs. A bin needs a walking pace, a lamppost about 20 km/h and a telephone pole about 36 km/h. Any slower and they stop the car like a wall.
+
+* Light things fly off and can be pushed along. Tall ones tip over from their foot, away from the car and past any house in the way.
+* What has fallen can't be climbed, and its lamp goes out. The wires of a telephone pole come down with it.
+* It stands again once you are 300 m away (`AGAIN`). At most 36 things lie about at once (`MOST`).
+* While it stands, a thing costs nothing extra. It gets a mesh and a weight of its own only when it falls, and is not worked out any more once it lies still.
+* To make something new fall over, draw it inside `toppling(kind, x, z, () => {...})`. That works for what goes through `box`, `pole`, `rock`, `beam` and `shape`, not for `block` and `panel`, which are part of the big meshes of buildings.
+* The concrete benches on the promenade, bollards, bus shelters, trees, petrol station flags and the timber poles in Spencer Road stay put.
+
+`node tools/check_knock.js` drives into one of each kind, too slowly and then fast enough.
 
 `node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them.
 
