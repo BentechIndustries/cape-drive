@@ -4706,7 +4706,11 @@ function pushOut(x,z,y0,y1,r,test=false){
    for(let i=0;i<n;i++){let j=(i+1)%n,dx=cutX[j]-cutX[i],dz=cutZ[j]-cutZ[i],l=dx*dx+dz*dz,ex=spot.x-cutX[i],ez=spot.z-cutZ[i],t=l?clamp((ex*dx+ez*dz)/l,0,1):0,X=cutX[i]+t*dx,Z=cutZ[i]+t*dz,d=(spot.x-X)**2+(spot.z-Z)**2
     if(l>1e-10){let c=dx*ez-dz*ex;if(c>1e-9)pos_=true;else if(c<-1e-9)neg=true}
     if(d<best){best=d;qx=X;qz=Z}}
-   best=Math.sqrt(best);let within=n>2&&pos_!==neg&&best>1e-6,depth=within?best+r:r-best
+   best=Math.sqrt(best)
+   // Where only the tip of a triangle reaches the body's height, the cut is a speck, and which side of its edges the
+   // body is on can come out wrong. Nobody is inside a speck: the cut has to reach round the body on both sides.
+   let round=(q,v)=>{let lo=false,hi=false;for(let i=0;i<n;i++)if(q[i]<v)lo=true;else hi=true;return lo&&hi}
+   let within=n>2&&pos_!==neg&&best>1e-6&&round(cutX,spot.x)&&round(cutZ,spot.z),depth=within?best+r:r-best
    if(depth<=.0005)return
    worst=Math.max(worst,depth);if(test)return
    let s=(within?-1:1)*(depth+.0005)/(best||1);if(best<1e-6)return

@@ -1,6 +1,6 @@
-// People in cars. Everyone at the wheel can be pulled out of a car that stands or crawls, and then fights. That works only
-// at the driver's door, which is on the right. From the left of a minibus the player gets hold of a passenger, and
-// whichever way it starts, everybody in it comes out to fight.
+// People in cars. Everyone at the wheel can be pulled out of a car that stands or crawls. Some then fight and others run. That
+// works only at the driver's door, which is on the right. From the left of a minibus the player gets hold of a passenger,
+// and whichever way it starts, everybody in it comes out to fight.
 // city/combat.js does the fighting; this file gets people out of the car and, when it is over, back in.
 //
 // Seated people are part of the car's own mesh (fleetCar in index.html) and cost no draw call. run[3] of a car says who
@@ -24,6 +24,8 @@ const seatOf=d=>-(d.cowl+(d.stripe||d.cab&&!d.posts.length?1:1.18)) // how far f
 // where the door on one side is: the front one, or the sliding door on the left of a minibus
 const slides=(o,side)=>o.kind==='taxi'&&side>0
 const doorAt=(o,side)=>{let d=FLEET[o.kind];return slides(o,side)?-(d.posts[0][0]+d.posts[1][0])/2:seatOf(d)}
+// Everybody in a minibus fights. Alone in a car it depends, by the rule that city/combat.js has for people in the street
+const wouldFight=h=>fight.willFight?.(h)??Math.random()<.5
 const load=o=>{let w=Math.abs(o.run?.[3]||0)*16;return {n:o.kind==='taxi'?Math.floor(w+.001):0,id:part(w)}}
 const gone=o=>o.gone||o.active===false||(o.parked?!standing.includes(o):!traffic9.checked)
 
@@ -74,7 +76,7 @@ function use(){
  let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
  let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
- let b=fight.involve(h,true);b.act='hauled';b.wait=0;h.tossed=true
+ let b=fight.involve(h,st.all||wouldFight(h));b.act='hauled';b.wait=0;h.tossed=true
  // towards the back of the car, clear of the open door, or to the side where the player is not
  haul={h,o,side,on,t:0,go:slides(o,side)?along>on?-1:1:along>on?-1:0,yaw,pitch};hero.held=true;hero.jolt=1.2
  // a step back, to make room for them
@@ -118,13 +120,16 @@ function tend(h,dt){
   h.t+=dt/GAP;let k=smooth(h.t);[h.x,h.z]=spot(o,h.place,h.back?1.5-.95*k:.55+.95*k);h.r=o.r+h.place.side*(h.back?-PI/2:PI/2)
   if(h.t>=1){if(h.back)aboard(h);else{b.act='square';b.t=0;b.wait=.1}}
   return}
- if(b.act==='leave'){send(h);return}
+ if(b.act==='flee')h.scared=true
+ // whoever ran away comes back for the car once the player has left it
+ if(b.act==='leave'){if(!h.scared||hypot(x-o.x,z-o.z)>18)send(h);return}
  if(b.act==='go'){
+  if(h.scared&&hypot(x-h.x,z-h.z)<8){b.act='flee';b.t=0;h.detour=false;return}
+  // somebody who can't find the way in, however close, is let in after a while
+  if(!b.fights){h.waited=(h.waited||0)+dt;h.near=hypot(o.x-h.x,o.z-h.z)<5?(h.near||0)+dt:0;if(h.near>9||h.waited>(h.scared?50:25)){aboard(h);return}}
   if(h.detour){if(b.t>4||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;if(b.fights){b.act='square';b.t=0}else b.goal=spot(o,h.place,1.5)}return}
   let round=CITY.response?.corner(o,h,...b.goal);if(round){h.detour=true;b.goal=round;b.t=0;return}
-  h.waited=(h.waited||0)+dt
   if(hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.5){b.act='still';h.back=true;h.t=0}
-  else if(h.waited>25)aboard(h)
   return}
  h.waited=0
  if(b.act==='square'&&hypot(x-h.x,z-h.z)>2.2){let round=CITY.response?.corner(o,h,x,z);if(round){h.detour=true;b.act='go';b.t=0;b.goal=round}}}
