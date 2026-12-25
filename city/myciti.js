@@ -77,13 +77,16 @@ function moving(kind,l,n){
  if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
+// The end of its route that a bus in this street is facing: the one it would not have to turn round for.
+function faces(tag,l){
+ let back=l?.head.out.find(m=>m.e===l.e),detour=[0,1].map(end=>{let far=l?.way?.[tag]?.[end]??1e9;return far-(back?.way?.[tag]?.[end]??far)})
+ return detour[1]<detour[0]?1:0}
 // Which street a bus turns into next: the shortest way to the end of its route that it is making for, and there it turns
 // round. A bus that somebody is waiting for goes by their stop first.
 function ways(o,links){
  let way=o.due&&links.filter(k=>o.due.has(k.to));if(way?.length)return way
  let left=(k,end=o.goal)=>k.to.way?.[o.tag]?.[end]??1e9,near=(...end)=>Math.min(...links.map(k=>left(k,...end)))
- if(o.goal===undefined||o.due){ // a new bus makes for the end that it is facing: the one it would not have to turn round for
-  let l=links[0]?.to,back=l?.head.out.find(m=>m.e===l.e),detour=[0,1].map(g=>{let far=l?.way?.[o.tag]?.[g]??1e9;return far-(back?.way?.[o.tag]?.[g]??far)});o.goal=detour[0]===detour[1]?+(Math.random()<.5):+(detour[1]<detour[0]);o.due=null}
+ if(o.goal===undefined||o.due){o.goal=faces(o.tag,links[0]?.to);o.due=null}
  if(near()<1)o.turn=true;else if(o.turn){o.turn=false;o.goal=1-o.goal}
  let least=near();if(least<1e9)return links.filter(k=>left(k)===least)
  let any=links.filter(k=>k.to.bus);return any.length?any:links}
@@ -100,9 +103,16 @@ function halts(l){
   for(let d=0;d<30&&busy(s);d+=2)s=clamp(s-2,5,l.total-5)
   if(l.total>14&&!busy(s)&&!out.some(q=>Math.abs(q-s)<(l.calls[q][2]===stop[2]?12:40))){out.push(s);l.calls[s]=stop}}
  return out.sort((a,b)=>a-b)}
+// The Golf stands in the way of the bus that the player is on, where it was left: it goes to the side of the street.
+function clearGolf(o){
+ let dx=pos.x-o.x,dz=pos.z-o.z,on=dx*sin(o.r)+dz*cos(o.r),off=dx*cos(o.r)-dz*sin(o.r);if(on<0||on>13||Math.abs(off)>3.2)return
+ let [,road]=roadAt(pos.x,pos.z);if(!road)return
+ let x=cos(road.r),z=-sin(road.r),side=(pos.x-road.X)*x+(pos.z-road.Z)*z;if(Math.abs(side)<.3)side=x*cos(o.r)-z*sin(o.r);if(side<0){x=-x;z=-z} // out of the middle to the left
+ for(let k=0;k<16;k+=.25){let u=pos.x+x*k,v=pos.z+z*k;if(roadAt(u,v)[0]<1.1)continue;if(!houseAt(u,v)&&onfoot.inBounds(u,v)){pos.x=u;pos.z=v;onfoot.parkGolf()}return}}
 // how far a bus may go before its next stop; it also opens and shuts the door
 function call(o,dt){
  let gap=1e3,off=-o.s,wish=boarding(o),last=onfoot.carrier===o&&o.edge&&o.speed<.3 // where the map ends, everybody gets off
+ if(onfoot.carrier===o&&o.wait>12)clearGolf(o)
  o.held=wish?(o.held||0)+dt:0;if(wish===2||wish&&o.held<15)o.dwell=Math.min(o.dwell,o.stay-1.7)
  o.run[3]=clamp(o.run[3]+(last||o.dwell>.6&&o.dwell<o.stay-1.6?dt:-dt)/1.1,0,1);o.next=null
  for(let l of o.path){
@@ -222,7 +232,7 @@ function solid(o){ // [nine numbers, steepness] of every piece, set down where t
  solids.set(o,{open,x:e[12],y:e[13],z:e[14],u:e[8],list});return list}
 
 // ---------------------------------------------------------------- getting on, sitting down and getting off
-const title=o=>{let name=ROUTES[o.tag][0],[,n,...ends]=name.match(/^(\S+)\s+(.+) – (.+)$/);return n+(o.goal===undefined?'　'+ends.join(' – '):' to '+ends[o.goal])}
+const title=o=>{let name=ROUTES[o.tag][0],[,n,...ends]=name.match(/^(\S+)\s+(.+) – (.+)$/);return n+' to '+ends[o.goal??faces(o.tag,o.path?.at(-1))]}
 const own=(o,x,y,z)=>{let e=o.matrix,a=x-e[12],b=y-e[13],c=z-e[14];return [e[0]*a+e[1]*b+e[2]*c,e[4]*a+e[5]*b+e[6]*c,e[8]*a+e[9]*b+e[10]*c]}
 const world=(o,x,y,z)=>{let e=o.matrix;return [e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]]}
 // the bus on whose floor somebody at this point is
