@@ -6363,7 +6363,7 @@ function blowLands(o){
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
   if(CITY.combat)CITY.combat.land(best,dx,dz,'punch',o.kind);else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
  else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7}}}
-let gesture={kind:'',t:0,T:1,power:0}
+let gesture={kind:'',t:0,T:1,power:0},aloft=0,falling=0 // how far the arms are up for a jump, and wider for a fall. They come down again without haste
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
 function freeHands(){for(let o of hands)o.pin=null}
 // kind ledge: palm over the edge. kind wall: palm flat, fingers up. (dx,dz) points into the wall
@@ -6398,7 +6398,7 @@ function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector
 // elbow. The head, forearms and hands are left out of the picture but not out of the shadow.
 // Another move can place a foot: legs[i].aim={x,y,z,w,toe}, i 0 left and 1 right, the ball of the sole in the world,
 // w from 0 to 1 and toe a direction from heel to toe. The hips come along when it is out of reach. null lets go.
-const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0}))
+const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0,up:0}))
 const body={parts:null,root:new T.Group(),yaw:0,face:0,twist:0,going:0,turning:false,seen:0,rest:0,low:0,mode:'',lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
 const TOP=3,BOTTOM=0 // the pullover of one, the jeans and trainers of the other
 function buildBody(){
@@ -6497,7 +6497,7 @@ function poseBody(dt){
  let airy=clamp(-vy/6+.15,0,1),wing=gait%2<1?1:0
  let changed=mode!==body.mode;body.mode=mode
  let goals=legs.map((l,n)=>{
-  let s=n?1:-1,p=paces[n],at,turn=new T.Quaternion(),knee=mix(D,1-low_,U,low_,F,.2*low_,L,s*(.12-.24*low_)),other=legs[1-n]
+  let s=n?1:-1,p=paces[n],at,fold=null,turn=new T.Quaternion(),knee=mix(D,1-low_,U,low_,F,.2*low_,L,s*(.12-.24*low_)),other=legs[1-n]
   if(mode!=='climb'&&mode!=='pull')l.wallY=null
   if(!aside&&mode!=='perch')l.tread=null
   if(aside){ // facing across something narrow: the feet side by side on it
@@ -6513,9 +6513,7 @@ function poseBody(dt){
   }else if(mode!=='ground')l.ground=null
   if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
    let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
-   at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy
-   // never through the ground, so the legs fold as it comes up
-   let g=Math.max(footing(at.x,at.z),floorAt(at.x,at.z,floor+.3));at.y=Math.max(at.y,g+sole(tip))
+   at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy;fold=sole(tip)
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
   if(mode==='glide'){at=mix(hips,1,F,.60,R,s*.12,U,-.34-.02*sin(now*1.7+n));faceTo(turn,mix(F,1,U,.35),mix(U,1,F,-.35));knee=mix(U,1,F,.4,R,s*.15)}
@@ -6564,6 +6562,9 @@ function poseBody(dt){
   if(fresh){l.slack.set(0,0,0);l.slackTurn.identity()}
   l.slack.multiplyScalar(Math.exp(-dt*15));l.slackTurn.slerp(hQ.identity(),1-Math.exp(-dt*15))
   l.foot.copy(rel).add(l.slack);l.turn.copy(turn).premultiply(l.slackTurn)
+  // never through the ground or the top of a wall: the legs fold as it comes up, and stretch again behind it
+  if(fold===null)l.up=0
+  else{let x=l.foot.x+eye.x,z=l.foot.z+eye.z,g=Math.max(footing(x,z),floorAt(x,z,floor+.3))+fold;l.up=Math.max(0,g-l.foot.y-eye.y,l.up*Math.exp(-dt*12));l.foot.y+=l.up}
   at.copy(l.foot).add(eye);turn.copy(l.turn)
   if(mode==='ground')at.y=Math.max(at.y,l.ground+.05)
   if(l.aim){
@@ -6610,8 +6611,8 @@ function drawHands(dt){
  if(h.mode==='climb')climbHands()
  if(h.mode==='perch')perchHands()
  poseBody(dt);CITY.combat?.shoulders(body.q)
- gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
- let falling=airy*clamp(-vy/9,0,1)
+ gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=Math.max(h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),gesture.kind==='jump'?g:0),pace=clamp(hypot(vx,vz)/7,0,1)*stride
+ aloft=Math.max(airy,aloft*Math.exp(-dt*9));falling+=(airy*clamp(-vy/9,0,1)-falling)*(1-Math.exp(-dt*12))
  for(let o of hands){
   let side=o.i?1:-1,swing=Math.sin(gait*PI+(o.i?0:PI)),mark=o.pin
   // loose pose, seen from the eye: x right, y up, z back
@@ -6619,7 +6620,7 @@ function drawHands(dt){
   let F=hD.set(-side*(.12+.13*run),-1+1.4*run,-.55-.15*stride*swing*(1-run)-.45*run),N=new T.Vector3(-side*1,-.25*run,.15*(1-run)),curl=[.35+.7*run,.4+.85*run,.25+.5*run]
   // crouching: the knees come up between the arms, so the arms go round them
   x+=side*.09*body.low;F.x-=side*.12*body.low
-  let lift=Math.max(airy,gesture.kind==='jump'?g:0)
+  let lift=aloft
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
   // balancing: both arms out, the one on the high side raised
