@@ -89,7 +89,7 @@ const ROWS=[
    let S=[99.1,102.8,106.5,110.2];k.windows(S,1.2,1.4,2.7,{sill:true});k.windows(S,5.9,1.2,2,{sill:true,arch:false});for(let s of S)k.shape([[s-.95,8.05],[s+.95,8.05],[s+.6,8.5],[s,8.65],[s-.6,8.5]],WHITE,.16)
    k.shape([[101.6,9.3],[107.6,9.3],[104.6,10.6]],WHITE,.3);k.shape([[102.5,9.4],[106.7,9.4],[104.6,10.3]],0x54575d,.34)},
   over:[[[[7389,6866.6],[7391,6885.3],[7428,6880.2],[7426,6861.5]],11,{...late,high:3.5,wall:0x3f6fae,trim:0x2a4a78,kind:3,bay:1.6,frac:.98,sill:.15,head:3.3,top:.6,shops:false,more(k){k.all(.1,.5,.1,BLACK);for(let i=3;i<11;i++)for(let n=round(k.l/4.8),j=0;j<n;j++)if((i+j)%3)k.part(((j+.5)/n-.5)*k.l,.03,i*3.5+.3,2.9,k.l/n-.4,.03,(i+j)%2?0x3a63a8:0x5b86c0)},sides:true}]]}],
- [173,-45,{...late,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
+ [173,-45,{...late,pipes:false,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
   more(k){k.slab(126,150,4.7,.4,2.4,0x8f9498);k.slab(158.8,216,4.7,.4,2.4,0x8f9498);k.awning(127,134,3.6,.5,2.2,0xb8443c)
    k.posts(126,216,6.2,0,4.6,.8,.3,0x3d4043,20);k.columns(150.6,158,7,3,5.7,.32,0x4a4d50,{square:true});k.slab(150,158.6,5.6,.6,3.6,0xb7bbbd);for(let i=0;i<4;i++)k.slab(151.5,157.5,-.1,.16+i*.17,2.2-i*.5,0x5a5d60);k.words('THE CLAREMONT',154.3,5.9,.4,4.5,CHARCOAL,{out:3.7})
    for(let [s0,s1] of [[126,150],[159,214]]){k.posts(s0,s1,2.4,k.top+1,1,.05,.05,0x55595c,13,-.2);k.slab(s0,s1,k.top+1.95,.06,.08,0x55595c)}},
@@ -371,6 +371,7 @@ const TREES=[...[153,164,176,188,199,210].map(s=>[s,7.9,...PLANE,0]),...[139,150
  [1048,26,17,7,0],[1057,21,8,6.5,0],[1072,20,8,6.4,0],[1076,24,24,6.5,6],[1084,28,27,7,6],[1052,30,25,6.5,6],[1097,20,12,5,1],[1110,23,9,7,0],[1128,21,11,9,0],[1143,20,12,5,1],[1150,20,11,5,1],[1165,21,10,8,0],[1216,-10.8,11,6,1],[1240,-8.6,9,6,0],[1252,-8.4,9.5,6.4,0]]
 // Arderne Gardens: old trees from all over the world stand close together round a few lawns. The outline and the lawns
 // (each a middle, half its length, half its width) are rough, and each tree is an estimate.
+const CHURCHYARD=[[7426,7428],[7300,7476],[7306,7560],[7404,7552],[7425,7545],[7452,7480]] // round St Saviour's, where nobody has a garden wall
 const GARDEN=[[7349,7793],[7414,7812],[7451,7817],[7480,7809],[7502,7878],[7512,7930],[7446,7955],[7424,7963],[7414,7997],[7379,8012],[7339,8005],[7265,7960],[7241,7938],[7245,7918],[7297,7849],[7327,7817]]
 const LAWNS=[[7342,7911,23,23],[7384,7928,12,20],[7459,7861,15,12],[7409,7856,14,10],[7391,7997,11,9],[7323,7961,10,7]]
 const corners=([V,I])=>{let out=[];for(let i=0;i<I.length;i+=3)out.push([0,1,2].map(k=>[V[2*I[i+k]]/10,V[2*I[i+k]+1]/10]));return out} // the triangles of the ground, in metres
@@ -442,7 +443,11 @@ function dress(rows,mine){
   for(let [q,n,f] of front.over||[]){ // a block that stands back above the shops
    let t=wear(b,q,f,n,pavement(p)),mx=q.reduce((a,v)=>a+v[0],0)/q.length,mz=q.reduce((a,v)=>a+v[1],0)/q.length;t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}
 
-CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
+CITY.local=CITY.local||[]
+// The last garden of Heatherton Road was laid out when the map ended there, and its corner lies in Leslie Road. It comes
+// back to the pavement. This has to happen before city/homes.js draws the garden
+CITY.local.unshift((area,i,j,data)=>{if(area==='south')for(let b of data.homes||[])if(b.street==='Heatherton Road')for(let l of b.lines||[]){let k=l.findIndex(p=>p[0]===67.93&&p[1]===8.4);if(k<0)continue;if(k)l.splice(k-1,2,[57,5.8]);else l[0]=[57,5.8,...l[0].slice(2)]}})
+CITY.local.push((area,i,j,data)=>{
  if(area!=='claremont'&&area!=='south'||data.claremontMain)return
  data.claremontMain=true
  if(area==='south'&&j>=13)for(let b of data.B)if(b[6]===1&&b[2].some(q=>q[1]>6760&&q[1]<7400))b.length=6 // these stood at the edge of the map; now the streets go on
@@ -460,7 +465,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(first&&!(area==='claremont'&&j===13))for(let [x,z,r,fn] of PIECES)if(mine(x,z))(data.local??=[]).push([x,z,r,fn])
  let near=(x,z)=>{let [s,d]=along(x,z);return [s,d,abs(d)<(d>0&&s>650&&s<1060?28:24)&&s>1&&s<1330]}
  // the walls that the map makes up for gardens give way along the road
- if(data.walls)data.walls=data.walls.filter(w=>{let [s,d,on]=near(w[0],w[1]);return !(on||s>1&&s<640&&abs(d)<95)||s>1186&&d>14})
+ if(data.walls)data.walls=data.walls.filter(w=>{if(inside(w[0],w[1],CHURCHYARD))return false;let [s,d,on]=near(w[0],w[1]);return !(on||s>1&&s<640&&abs(d)<95)||s>1186&&d>14})
  let clear=(x,z)=>data.B.some(b=>b.front&&inside(x,z,b[2]))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>17&&s<1185||s>1186&&abs(d)>12})
  if(first&&!(area==='claremont'&&j===13))for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d);if(mine(x,z))(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}

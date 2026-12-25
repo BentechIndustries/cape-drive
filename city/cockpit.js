@@ -119,13 +119,13 @@ const TONES=[[carMats.lining,.6],[carMats.paint,.4],[carMats.cloth,.5],[carMats.
 let lit=false,revving=0,heave=0,side=0,was=0,rate=0
 const toward=(from,to,dt,k)=>from+(to-from)*(1-Math.exp(-dt*k))
 function pose(dt){
- let on=view===INSIDE&&!walk
- room.visible=hub.visible=on;head.visible=!on;plainDash.visible=!on
+ let on=view===INSIDE&&!walk,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
+ room.visible=on&&golf;hub.visible=on;head.visible=!on;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
  for(let o of own)o.visible=on;for(let o of plainArms)o.visible=!on
  if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=on?here*(.14+.86*skyU.day.value):there
  if(on!==lit){lit=on;carMats.lining.color.setHex(on?0x54575b:0x17181a)}
  if(!on)return
- let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]),gas=keys.w||keys.arrowup
+ let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]/ours.geared),gas=keys.w||keys.arrowup
  revving=toward(revving,850+(shiftTime>0?.75:1)*5300*share+(gas?250:0),dt,9)
  speedo.rotation.z=SWEEP-2*SWEEP*clamp(measured*3.6/TOP,0,1);revs.rotation.z=SWEEP-2*SWEEP*clamp(revving/1000/REVS,0,1)
  hours.rotation.z=-hour/12*2*PI;minutes.rotation.z=-(hour%1)*2*PI
@@ -138,15 +138,15 @@ function look(dt){
  heave=toward(heave,rate*.0028,dt,7);side=toward(side,clamp(steer*measured*.006,-.035,.035),dt,5)
  // looking back, you lean towards the middle to see past the headrest
  let back=clamp((Math.abs(orbit)-1.2)/.9,0,1);back*=back*(3-2*back)
- hull.updateWorldMatrix(true,false)
- cam.position.set(EYE.x+side-.2*back,EYE.y-.01*Math.abs(side)/.035,EYE.z+heave-.06*back).applyMatrix4(hull.matrixWorld)
- turnQ.setFromRotationMatrix(hull.matrixWorld);spin.set(pitch-.1,orbit+clamp(steer,-.5,.5)*.16,0)
+ let {body,seat}=ours,E=seat||EYE;body.updateWorldMatrix(true,false)
+ cam.position.set(E.x+side-.2*back,E.y-.01*Math.abs(side)/.035,E.z+heave-.06*back).applyMatrix4(body.matrixWorld)
+ turnQ.setFromRotationMatrix(body.matrixWorld);spin.set(pitch-.1,orbit+clamp(steer,-.5,.5)*.16,0)
  cam.quaternion.setFromEuler(spin).premultiply(turnQ)}
 
 // ---- choosing and locking the view
 let before=null
 const straight=()=>{orbit=pitch=lookHold=0;followYaw=a;zoom=1}
-CITY.camera={INSIDE,pose,look,
+CITY.camera={INSIDE,pose,look,EYE,room,moving:[board,lever], // moving: what city/garage.js takes along into another car
  get inside(){return view===INSIDE},
  get locked(){return before!==null},
  // the view to go back to, which is also the one to remember when the page is reloaded
