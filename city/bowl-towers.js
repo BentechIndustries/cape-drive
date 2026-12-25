@@ -90,8 +90,8 @@ function pepperclub(){
   for(let [d,c,m0,m1] of [['l',END,6.2,14.4],['k',14.4,END,-36.5]]){let w=side(f,d,c,m0,m1);on('shell',w,(m0+m1)/2,-.14,y,w.l,1.05,.28,PALE)}}
  // --- the lower wings behind, with blue-grey roofs and one more pool
  let LOWER=21,wing=(a0,a1,b0,b1,top)=>{for(let w of [side(f,'f',b0,a0,a1),side(f,'r',a1,b0,b1),side(f,'k',b1,a0,a1),side(f,'l',a0,b0,b1)]){strip('shell',w.x,w.z,w.l,w.nx,w.nz,-7,top,0xc3c2bc,3,[w.l/Math.max(1,Math.round(w.l/3.4)),.62,.7,2.5],.2,3.4);on('shell',w,(w.m0+w.m1)/2,-.14,top-.05,w.l,.8,.28,0xc9c8c2)}}
- wing(-66.3,-24.5,31.6,46.1,LOWER);wing(-66.4,-42.8,46.2,62.6,LOWER+3.4)
- flat(rect(f,-66.3,-42,31.6,46.1),LOWER,0x8fa2ab,21);flat(rect(f,-42,-24.5,31.6,46.1),LOWER,PAVING);flat(rect(f,-66.4,-42.8,46.2,62.6),LOWER+3.4,0x9aabb2,21)
+ wing(-66.3,-24.5,31.6,46.1,LOWER)
+ flat(rect(f,-66.3,-42,31.6,46.1),LOWER,0x8fa2ab,21);flat(rect(f,-42,-24.5,31.6,46.1),LOWER,PAVING);
  pool(f,-38,-28.5,33.6,36.8,LOWER,.4,0x1f8f97,PAVING);for(let i=0;i<5;i++)lounger(f,-37+i*2,39.6,LOWER)
  // --- at the street: the canopy over the drive, striped awnings at the corner, the name
  box_('shell',f,-16,-1.6,4.3,17,.95,3.4,STONE);box_('trim',f,-16,-3.2,4.15,17.3,.2,.4,MARBLE)
@@ -164,7 +164,6 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let mark=(least,x,z,floors,paint,draw)=>{let b=data.B.find(b=>!b[3]&&b[1]>=least&&b[2].some(q=>Math.hypot(q[0]-x,q[1]-z)<1));if(!b||b.draw)return;b[0]=floors;b.paint=paint;delete b.front;b.draw=()=>draw(b[2]);return b}
  mark(600,2613.3,1282.8,8,GREY,kloofCorner);mark(480,2642.8,1320.8,9,WHITE,orangeFlats)
  let hotel=mark(2000,2863.6,991.8,17,STONE,pepperclub);if(hotel)hotel[2]=hotel[2].filter(q=>HOTEL.back(...q)[1]>-1) // the map counts the canopy over the drive as house
- mark(300,2823.5,1045.6,7,0xc3c2bc,()=>{}) // the hotel's wing in Bloem Street, drawn with it
  let mine=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j,near=(x,z)=>{let [a,b]=HOTEL.back(x,z);return a>-52&&a<8&&b>-8&&b<44}
  if(data.trees)data.trees=data.trees.filter(([x,z])=>!near(x,z))
  for(let [a,b,...t] of TREES){let q=HOTEL.at(a,b);if(mine(...q))(data.trees??=[]).push([...q,...t])}
