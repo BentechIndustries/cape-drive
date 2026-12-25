@@ -1100,9 +1100,16 @@ for(let item of B){
    let a=l/2-.5;block(trim,x+a*tx+nx*.07,z+a*tz+nz*.07,y0,h,.1,.1,nx,nz,pale,13,0,false)}
   if(e===door&&!shop&&!church){ // the way in, facing the street
    let a=clamp((rnd()-.5)*(l-3),-l/2+.9,l/2-.9),X=x+a*tx,Z=z+a*tz,big=floors>2
-   panel(trim,X+nx*.05,Z+nz*.05,y0+.02,y0+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
-   if(big)block(trim,X+nx*.95,Z+nz*.95,y0+2.72,.18,3.4,1.9,nx,nz,accent,13)
-   let drop=y0-gnd(X+nx,Z+nz),n=Math.min(9,Math.ceil(drop/.18));for(let i=0;i<n;i++)block(trim,X+nx*(.2+.28*(n-i)/2),Z+nz*(.2+.28*(n-i)/2),y0-drop-.3,(i+1)*drop/n+.3-.02,big?3:1.5,.28*(n-i),nx,nz,C3(0xbdb5a6),8)}
+   // Reserve a clear walking strip at the kerb, even on steep cross-slopes.
+   let width=big?2.2:1.35,room=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
+   let ground=gnd(X,Z),n=clamp(Math.ceil((y0-ground)/.18),0,clamp(Math.floor(room/.28),0,9))
+   let landing=clamp(y0,ground,ground+.18*n)
+   panel(trim,X+nx*.05,Z+nz*.05,landing+.02,landing+(big?2.5:2.12),big?1.9:.98,nx,nz,C3(big?0x2f3a3c:[0x6d2b20,0x274a45,0x2e3e58,0x6b4a2e,0xd8d3c6][Math.floor(rnd()*5)]),NOWIN,[7,seed,0,0],2.2)
+   if(big)block(trim,X+nx*.95,Z+nz*.95,landing+2.72,.18,3.4,1.9,nx,nz,accent,13)
+   // Individual treads avoid coincident faces between stacked boxes.
+   for(let i=0;i<n;i++){
+    let d=.28*(n-i-.5),px=X+nx*d,pz=Z+nz*d,base=Math.min(ground,gnd(px,pz))-.4
+    block(trim,px,pz,base,landing-base-(n-i-1)*(landing-ground)/n-.02,width,.28,nx,nz,C3(0xbdb5a6),8,0,false)}}
   if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
    let d=1.9,Y=y0+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(!houseAt(x+nx*2.4,z+nz*2.4,item)){
@@ -1761,7 +1768,9 @@ let dx=(o.u-o.x)/2,dz=(o.v-o.z)/2,X=o.x+dx-x,Z=o.z+dz-z
 let px=X*c-Z*s,pz=X*s+Z*c,ux=dx*c-dz*s,uz=dx*s+dz*c
 let w=.89+o.r,h=1.96+o.r
 return Math.abs(px)<=w+Math.abs(ux)&&Math.abs(pz)<=h+Math.abs(uz)&&Math.abs(px*uz-pz*ux)<=w*Math.abs(uz)+h*Math.abs(ux)})}
-function freeWalk(x,z){if(trafficHit(x,z,0))return false
+function freeWalk(x,z){
+ if(traffic9.checked&&nearbyCars.some(o=>Math.abs((x-o.x)*cos(o.r)-(z-o.z)*sin(o.r))<1.21&&
+  Math.abs((x-o.x)*sin(o.r)+(z-o.z)*cos(o.r))<2.37))return false
 let dx=x-pos.x,dz=z-pos.z,c=Math.cos(a),s=Math.sin(a)
 return (Math.abs(dx*c-dz*s)>1.26||Math.abs(dx*s+dz*c)>2.34)&&!circleHit(x,z,.32)}
 function clearPath(x,z,u,v,r,camOnly=false){
@@ -2594,7 +2603,7 @@ function visit(id){
  for(let i=0;i<40&&!spot;i++){
   let l=i<10?3.4:5.3+i/4,ang=heading+i*2.4
   let X=x+sin(ang)*l,Z=z+cos(ang)*l
-  if(!carHit(X,Z,heading)&&inside(X,Z,perimeter)&&!pools.some(p=>inside(X,Z,p))&&!blocks.some(([a,b,c,d,p])=>a<X&&X<b&&c<Z&&Z<d&&inside(X,Z,p))&&clearPath(x,z,X,Z,.18)===1){spot=true;pos.set(X,0,Z)}}
+  if(!fixedCarHit(X,Z,heading)&&(!traffic9.checked||!vehicles.some(o=>o.active&&carClearance(X,Z,heading,o)<.3))&&inside(X,Z,perimeter)&&!pools.some(p=>inside(X,Z,p))&&!blocks.some(([a,b,c,d,p])=>a<X&&X<b&&c<Z&&Z<d&&inside(X,Z,p))&&clearPath(x,z,X,Z,.18)===1){spot=true;pos.set(X,0,Z)}}
  a=car.rotation.y=travel=followYaw=heading
  person.set(x,0,z);yaw=heading;pitch=tilt;walk=true;view=0}
  if(paused)toggle()}
@@ -3665,11 +3674,15 @@ for(let [id,[name,w,path]] of R.entries()){
     lane.push({x:a,z:b,s:total,r})}})
   finish()
   for(let {lane,total} of runs){
+ // Face along the wheelbase instead of snapping to each short map segment.
+ for(let i=0;i<lane.length;i++){
+  let a=lane[Math.max(0,i-2)],b=lane[Math.min(lane.length-1,i+2)]
+  lane[i].r=Math.atan2(b.x-a.x,b.z-a.z)}
  let stops=!coastal?[]:robots.map(([x,z],i)=>{
  let q=lane.reduce((a,b)=>hypot(a.x-x,a.z-z)<hypot(b.x-x,b.z-z)?a:b)
  let px=q.x+2.95*cos(q.r),pz=q.z-2.95*sin(q.r),y=gnd(px,pz)
  let post=new T.Mesh(cyl,new T.MeshLambertMaterial({color:0xe3a827}))
- post.scale.set(.105,3.5,.105);post.position.set(px,y+1.75,pz);S.add(post)
+ post.scale.set(.105,3.5,.105);post.position.set(px,y+1.75,pz);S.add(post);solid(px,pz,px,pz,.053,false,true)
  let head=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x172126}))
  head.scale.set(.49,1.28,.31);head.position.set(px,y+3.24,pz);head.rotation.y=q.r;S.add(head)
  let lamps=signalColors.map((c,j)=>bulb(px-.18*sin(q.r),y+2.86+j*.38,pz-.18*cos(q.r),c,.151))
@@ -3705,7 +3718,17 @@ function locate9(route,s,out={}){
  let p=route.lane,i=0,j=p.length-1
  while(j-i>1){let k=(i+j)>>1;if(p[k].s<s)i=k;else j=k}
  let a=p[i],b=p[j],f=clamp((s-a.s)/(b.s-a.s||1),0,1)
- out.x=a.x+(b.x-a.x)*f;out.z=a.z+(b.z-a.z)*f;out.r=Math.atan2(b.x-a.x,b.z-a.z);return out}
+ out.x=a.x+(b.x-a.x)*f;out.z=a.z+(b.z-a.z)*f;let dr=b.r-a.r
+ out.r=a.r+f*(dr>PI?dr-2*PI:dr< -PI?dr+2*PI:dr);return out}
+// Signed clearance between oriented vehicle footprints. Positive on a separating axis.
+function carClearance(x,z,r,o){
+ let dx=x-o.x,dz=z-o.z
+ if(dx*dx+dz*dz>21)return 1
+ let c=Math.abs(cos(r-o.r)),s=Math.abs(sin(r-o.r)),w=.88*(1+c)+2.04*s,l=2.04*(1+c)+.88*s
+ return Math.max(Math.abs(dx*cos(r)-dz*sin(r))-w,Math.abs(dx*sin(r)+dz*cos(r))-l,
+  Math.abs(dx*cos(o.r)-dz*sin(o.r))-w,Math.abs(dx*sin(o.r)+dz*cos(o.r))-l)}
+const nextCar={},golfBox={}
+
 const trafficPaint=new T.Color(),trafficGrid=bucket(36)
 let robotTime=0,passing=0
 function driveCity(dt,x,z){
@@ -3717,10 +3740,12 @@ function driveCity(dt,x,z){
  nearbyCars.length=0
  if(!traffic9.checked)return
  let grid=trafficGrid;grid.clear()
+ golfBox.x=pos.x;golfBox.z=pos.z;golfBox.r=a
  for(let route of roads9){
   let flow=demand(route)
   for(let o of route.cars){
    // Only add or remove cars out of sight or at the end of a route.
+   if(o.waiting)continue
    if(o.active===undefined||o.wrapped||hypot(o.x-x,o.z-z)>265)o.active=o.rank<flow
    o.wrapped=false
    if(o.active)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)
@@ -3730,6 +3755,12 @@ function driveCity(dt,x,z){
     locate9(route,o.s,o)}
   }}
  for(let route of roads9){
+ // Let a car rejoin only after the entry clears. Never spawn on the Golf or walker.
+ for(let o of route.cars)if(o.waiting){
+  if(hypot(o.x-x,o.z-z)<32||carClearance(o.x,o.z,o.r,golfBox)<.1||
+    grid.at(o.x,o.z).some(p=>p.active&&hypot(o.x-p.x,o.z-p.z)<6))continue
+  o.waiting=false;o.active=o.rank<demand(route);o.wrapped=false
+  if(o.active)grid.add(o.x-24,o.z-24,o.x+24,o.z+24,o)}
  let cars=route.activeCars??=[]
  cars.length=0
  for(let o of route.cars)if(o.active)cars.push(o)
@@ -3744,7 +3775,7 @@ function driveCity(dt,x,z){
  avoid(pos.x,pos.z,2.05);if(walk)avoid(person.x,person.z,1.26)
  // Yield to cross traffic predicted to reach the same junction first.
  for(let other of grid.at(q.x,q.z)){
-  if(other===o)continue
+  if(other===o||!other.active)continue
   let dx=other.x-q.x,dz=other.z-q.z,ax=sin(other.r),az=cos(other.r),cross=u*az-b*ax
   if(Math.abs(cross)<.35){
    if(u*ax+b*az>0&&Math.abs(dx*b-dz*u)<1.8&&dx*u+dz*b>0)gap=Math.min(gap,dx*u+dz*b-6)
@@ -3756,10 +3787,21 @@ function driveCity(dt,x,z){
  }
  let target=Math.min(o.top,Math.sqrt(Math.max(0,gap)*6))
  o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
- o.s+=Math.min(o.speed*dt,Math.max(0,gap))
- if(o.s>=route.total){o.s%=route.total;o.wrapped=true}
+ let advance=Math.min(o.speed*dt,Math.max(0,gap)),next=o.s+advance
+ if(next>=route.total){
+  o.s=0;o.waiting=true;o.active=false;locate9(route,0,o);continue}
  if(gap<.05)o.speed=0
- locate9(route,o.s,o)
+ if(advance>0){
+  let n=locate9(route,next,nextCar)
+  let separation=carClearance(n.x,n.z,n.r,golfBox)
+  let blocked=(separation<.025&&!(carClearance(o.x,o.z,o.r,golfBox)<.025&&
+    hypot(n.x-pos.x,n.z-pos.z)>hypot(o.x-pos.x,o.z-pos.z)))||
+    (walk&&Math.abs((person.x-n.x)*cos(n.r)-(person.z-n.z)*sin(n.r))<1.2&&
+           Math.abs((person.x-n.x)*sin(n.r)+(person.z-n.z)*cos(n.r))<2.38)
+  if(!blocked)for(let p of grid.at(o.x,o.z)){
+   if(p!==o&&p.active&&carClearance(n.x,n.z,n.r,p)<.025){blocked=true;break}}
+  if(blocked)o.speed=0
+  else{o.s=next;o.x=n.x;o.z=n.z;o.r=n.r}}
  let distance=hypot(o.x-x,o.z-z)
  if(distance>240)continue
  if(distance<30)nearbyCars.push(o)
@@ -3783,14 +3825,15 @@ function driveCity(dt,x,z){
   // Only the visible prefix of the traffic buffer has been written.
   attr.clearUpdateRanges?.();attr.addUpdateRange?.(0,count*attr.itemSize)
   attr.needsUpdate=true}}
-function trafficHit(x,z,a){
+function trafficHit(x,z,r){
  if(!traffic9.checked)return false
  return nearbyCars.some(o=>{
- let dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>20)return false
- for(let t of [-1.08,0,1.08]){
- let X=dx+t*sin(a),Z=dz+t*cos(a)
- if(Math.abs(X*cos(o.r)-Z*sin(o.r))<1.73&&Math.abs(X*sin(o.r)+Z*cos(o.r))<2.84)return true}
- return false})}
+  let d=carClearance(x,z,r,o)
+  // If an external reposition put us inside a car, allow motion out of it.
+  if(d>=0)return false
+  let old=carClearance(pos.x,pos.z,a,o)
+  if(old>=0)return true
+  return d<=old&&hypot(x-o.x,z-o.z)<=hypot(pos.x-o.x,pos.z-o.z)})}
 
 const skyTex=env.clone();skyTex.mapping=T.UVMapping
 // Longitude wraps from 1 to 0. Avoid sampling a dark, coarse mip across that discontinuity.
