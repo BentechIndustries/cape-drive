@@ -69,7 +69,9 @@ The suburb name in the corner and in the search follows the suburb boundaries in
 
 The start screen lies on a satellite picture of the city, also after **Main menu** in the pause menu. **Start driving** opens it with its 28 starting suburbs. Click one and the picture closes in on it, and the camera comes down from the sky to the car. A key pressed on the way down skips the rest. On a touch screen, tap a suburb and then the button that names it. **Random suburb** picks another one for each new game, and none comes up again before all have had a turn. It is all in `city/chooser.js`. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
 
-**Main menu** in the pause menu ends the drive and goes back to the start screen, to pick another suburb or a mission. 
+**Main menu** in the pause menu ends the drive and goes back to the start screen, to pick another suburb or a mission.
+
+The pause menu (P) is a list over the game: Resume, Map, Settings, Controls, Credits and Main menu. The up and down arrow keys and Enter work in it too. Settings, Controls and Credits open beside the list, or in its place on a narrow screen. Its markup is `#help` in `index.html`, the rest is in `city/pause.js`. **Controls** shows the keys in groups, starting with what the player is doing, and names the buttons on the screen instead when Touch controls are on. When a key is added or changed, change its line in `KEYS` there.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
