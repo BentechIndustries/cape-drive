@@ -93,7 +93,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Ride on a car:** W + Space beside a car, also one that drives past. You stay on it as it turns and brakes, and can walk about, crouch, jump and climb on it. When you jump off you keep its speed. Standing up on a moving car takes balance: braking tips you forward, speeding up tips you back, and you sway more the faster it goes. Step the other way, with W and S if you look along the car, or you fall off. In a crouch you are steady, and so you are on a parked car. A car with you on it stops before the edge of the map.
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb:** a bare wall gives the hands nothing. W + Space at it is good for two or three quick steps, enough to reach a low sill or the top of a high wall. Beyond that you need something to hold:
-  * **Drainpipes and lampposts:** W + Space, then W and S for up and down. A and D take you round it, until a wall, a sign or an awning is in the way. Hold Shift + S to slide down in one go, with a safe landing. C lets go. After a jump on to one your hands slip down a little first, further the faster you come in. Pipes lead on to the roof. They keep clear of windows, doors, gates and garden walls, and a corner of a house has only one. Landmarks have them too, among them the stadium, the lighthouse, the Clock Tower and Zeitz MOCAA.
+  * **Drainpipes and lampposts:** W + Space, then W and S for up and down. A and D take you round it, until a wall, a sign or an awning is in the way. Hold Shift + S to slide down in one go, with a safe landing. C lets go. After a jump on to one your hands slip down a little first, further the faster you come in. Pipes lead on to the roof. They keep clear of windows, doors, gates and garden walls, and a corner of a house has only one. Landmarks have them too, among them the lighthouse, the Clock Tower and Zeitz MOCAA.
   * **Trees:** the same keys, up the trunk and one of the limbs, until you stand among the branches. C climbs back down. Bushes, trees under about 2 m and trunks thicker than 50 cm at chest height can't be climbed.
   * **Catch one in a fall:** press Space as you fall past a pole, a pipe or a thin tree, within about a metre. You brake on it for a few metres, so catch it well above the ground. Faster than 25 m/s, a fall of about 30 m, it is torn out of your hands.
   * **Telephone poles:** climbed like a lamppost. At the top you hang from the crossbar: A and D move along it, S goes back to the pole, Space leaps off. Nobody can stand on them, or on their wires. Signposts and other thin poles can't be climbed at all.
@@ -351,10 +351,23 @@ Everything past Three Anchor Bay comes from the `GP` table in `index.html`, made
 * Sports courts and the athletics track were checked against [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). Where the photos are newer than the map, the courts are placed by hand from them (`PHOTO` in `tools/green_point.py`), and ten outlines the photos show to be paving or running track are left out.
 * Storeys: 88 buildings have a recorded count. For 1,572 more, the count is worked out from the 2023 height in [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (CC BY 4.0). Against buildings with a recorded count, that is within one storey about 60% of the time, so treat single buildings as approximate. The other 220 are estimated by rule, as in Sea Point.
 * Façades, colours, roofs, shop names, parked cars and lamps are placed by rule, as in Sea Point.
-* Cape Town Stadium and Green Point Lighthouse stand on their mapped outlines. Their shapes are modelled by hand from general knowledge, not from plans.
+* Green Point Lighthouse stands on its mapped outline. Its shape is modelled by hand from general knowledge, not from plans. Cape Town Stadium has a section of its own below.
 * The ground on the common, between the shore and Main Road, is a smooth surface like the lower part of Sea Point. Exact heights are estimates.
 
 To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `python tools/green_point.py`. It also needs Node.
+
+### Inside Cape Town Stadium
+
+`city/stadium.js` builds the stadium with the raised square around it. It is part of the city, so there is no loading at the door.
+
+**The way up:** climb one of the three flights of steps to the square and go through a gate. Six long stairs run up between the wall and the skin to levels 4 and 6. From level 6 an opening leads into the top tier. In the middle of each long side, behind the last row, a yellow sign says "Roof access". There a ladder (W + Space) goes through the membrane into the hollow roof. Follow the walkway to the second ladder, which comes out of a hatch on the glass. Outside, only the fence and the parapets can be climbed.
+
+* **From records:** the outline, the flights of steps and the edge of the square ([Overture Maps](https://overturemaps.org/), OpenStreetMap). Length, width, height, 72 bays, three tiers, a skin 26 to 38 m high, the walkway 25 m up and the inner 16 m of clear glass come from the [engineers](https://www.sbp.de/en/project/cape-town-stadium/), [Dezeen](https://www.dezeen.com/2010/06/08/green-point-stadium-by-gmp-architekten/) and the [fact sheet](https://www.stormers.co.za/wp-content/uploads/2021/11/DHL-Stadium-Fast-Facts-03-Oct-2021-2.pdf).
+* **By eye:** the edge of the square, the size of the opening and the steel ring round the roof from aerial photos; the seats, cables, columns, screens and stairs from photographs on Wikimedia Commons. No photos are copied in, and the sponsor's logos are left out.
+* **Guessed:** heights between the levels, the number of rows, level 4, the places of stairs and gates, the stalls, and everything about the way onto the roof. No public plan shows how the staff get up there.
+* **Left out:** the car park under the square, the suites and the changing rooms.
+
+Rows, stairs and walkways are drawn within about 230 m, in eight parts. From further away the bowl is three plain slopes. `CITY.stadiumPlan` has the heights and places. `CITY.rests` is a list of spots `[x, y, z]` where a climber can rest. Nothing reads it yet; it is there so that a climb can start again from the last one.
 
 ## City Bowl
 
