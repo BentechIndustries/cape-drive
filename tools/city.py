@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
+import flyovers as flyover, foreshore_decks, green_point as gp, quiet_roads, rivers, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -800,6 +800,7 @@ def flyovers(areas, older, H):
     for row in out:  # its name, where the map has one at its middle
         x, z = row[1][len(row[1]) // 2][:2]; i = index.query_nearest(Point(x, z), max_distance=2, all_matches=False)
         row.append('Unfinished flyover' if 2 in row[2][:2] else names[i[0]][1] if len(i) else '')
+    foreshore_decks.shape(out)
     print('flyovers', len(out), round(sum(LineString([q[:2] for q in p]).length for _, p, *_ in out) / 1000, 1), 'km, highest', max(q[3] for _, p, *_ in out for q in p), 'm above the ground')
     return out
 
