@@ -842,6 +842,10 @@ R.forEach(([name,w,p],id)=>{
  let busy=(x,z,r)=>{for(let s of roadCells.at(x,z)){if(s.id===id)continue
   if(Math.abs(sin(s.r-r))<.35)continue
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);if(hypot(x-s.X-t*dx,z-s.Z-t*dz)<s.w/2+1)return s}return null}
+ // side s faces the other half of a divided road, so it is the middle of the street and not a kerb to park at
+ let middle=(x,z,r,s)=>{for(let o of roadCells.at(x,z)){if(o.id===id||Math.abs(sin(o.r-r))>.35)continue
+  let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=o.X+t*dx-x,b=o.Z+t*dz-z,off=s*(a*cos(r)-b*sin(r))
+  if(off>2&&off<(w+o.w)/2+3&&Math.abs(a*sin(r)+b*cos(r))<2)return true}return false}
  let was=null,first=true,pts=[]
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){pts.push([X+t*sin(r),Z+t*cos(r),r])}})
  let state=pts.map(q=>busy(...q))
@@ -854,7 +858,7 @@ R.forEach(([name,w,p],id)=>{
   if(w===10){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)}
   else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
   if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
-  if(w===10&&i%6===0)for(let s of [-1,1]){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
+  if(w===10&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
  }})
 for(let a of approaches){
  let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
