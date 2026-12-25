@@ -14,7 +14,7 @@
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
 //  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots).
 // face: 1 or -1 grows leaves on one side only, the side seen from the street.
-// sparse: 1 gives electric fences fewer wires and posts, where many streets of this kind stand together.
+// sparse: 1 makes long bushes longer, gives electric fences fewer wires and posts and leaves out twigs hidden by leaves, where many streets of this kind stand together.
 const cones={}
 CITY.kit=(O,U,{sparse=0}={})=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
@@ -92,7 +92,7 @@ function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false}={}){
 const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
 const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
 // the same as long bushes, w across: along the ground or the top of a hedge, or over the side of a wall from y0 to y1
-const LONG=3.3,tint=(cols,k)=>sunlit(cols[Math.floor(k*cols.length)])
+const LONG=sparse?4.8:3.3,tint=(cols,k)=>sunlit(cols[Math.floor(k*cols.length)])
 function lie(d,o,y,turn,cols,wide,high,len){ // on its back: its x is up, and half of them lie the other way round
  let [x,z]=at(d,o),k=hash(x,z);shape(longBush,tint(cols,k),x,y,z,1,1,1)
  let u=Math.sin(turn+(k>.5?Math.PI:0)),v=Math.cos(turn+(k>.5?Math.PI:0)),W=wide/1.9,H=high*(.9+.2*hash(z,x)),l=len/4;batches.get(longBush).at(-1)[0].set(0,-v*W,u*l,x,H,0,0,y,0,u*W,v*l,z,0,0,0,1)}
@@ -173,7 +173,7 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
   let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
   limb([top[0],fork-.15,top[2]],mid,thick*.68,i+3);limb(mid,end,thick*.46,i+4)
   for(let j=3-twigs;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
-   limb(from,tip,thick*.26,j+i)
+   if(bare||!sparse)limb(from,tip,thick*.26,j+i)
    if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
    else leaves(tip,w*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
