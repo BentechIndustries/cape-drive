@@ -1,6 +1,6 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// Landmarks of the southern suburbs, modelled by hand from aerial pictures: the rugby stadium in Newlands
-// and Mostert's Mill. The cricket ground is in city/newlands-cricket.js. The university's upper campus is in city/uct.js.
+// Landmarks of the southern suburbs, modelled by hand from aerial pictures: Mostert's Mill,
+// and the ground of the university's upper campus. Newlands' stadiums are in city/newlands-cricket.js and city/newlands-rugby.js. The university's upper campus is in city/uct.js.
 // Loaded after city/south.js. The mapped outlines of the stands and the mill are replaced when their squares arrive, so
 // the tables can be made again by tools/city.py without losing anything here.
 {
@@ -16,63 +16,6 @@ function face(s,q,col,out,type){
  quad(s,q,n,c,uv,NOWIN,solidKind(type))
  if(!out)quad(s,[...q].reverse(),n.map(v=>-v),c,[...uv].reverse(),NOWIN,solidKind(type))}
 
-// ---------------------------------------------------------------- stands
-// at(t, d) is the place a share t along the front of the stand and d metres back from it. tiers: [from, to, height at the
-// front, height at the back]. roof: [from, to, height at the front, height at the back]. Heights are above the field.
-function stand({at,n,field,depth,tiers,roof,seat,roofCol,wall=CREAMWALL}){
- let mid=at(.5,depth/2),s=store('shell',...mid),P=(t,d,y)=>{let [x,z]=at(t,d);return [x,field+y,z]},low=-3
- let away=t=>{let a=at(t,0),b=at(t,1);return [b[0]-a[0],0,b[1]-a[1]]},end=k=>{let a=at(k,0),b=at(k?.99:.01,0);return [a[0]-b[0],0,a[1]-b[1]]}
- // The terrain under a stand is sloped, even where the field is flat.
- // Keep the first riser above it and take the base down to solid ground.
- let lip=1
- for(let i=0;i<=n;i++){
-  let front=gnd(...at(i/n,0))-field,back=gnd(...at(i/n,depth))-field
-  lip=Math.max(lip,front+.8);low=Math.min(low,front-1,back-1)}
- for(let [d0,d1,y0,y1] of tiers){
-  if(!d0)y0=Math.min(lip,y1-.5)
-  let rows=Math.max(2,Math.round((d1-d0)/1.6)),D=(d1-d0)/rows,H=(y1-y0)/rows
-  for(let i=0;i<n;i++){
-   let a=i/n,b=(i+1)/n,out=away((a+b)/2),front=out.map(v=>-v),aisle=(a*.88+b*.12)
-   face(s,[P(a,d0,d0?y0-1.2:low),P(b,d0,d0?y0-1.2:low),P(b,d0,y0),P(a,d0,y0)],CONCRETE,front)
-   for(let k=0;k<rows;k++){
-    let d=d0+k*D,y=y0+k*H
-    face(s,[P(a,d,y),P(b,d,y),P(b,d+D,y),P(a,d+D,y)],CONCRETE,[0,1,0])
-    face(s,[P(a,d+D,y),P(aisle,d+D,y),P(aisle,d+D,y+H),P(a,d+D,y+H)],CONCRETE,front)
-    face(s,[P(aisle,d+D,y),P(b,d+D,y),P(b,d+D,y+H),P(aisle,d+D,y+H)],seat,front)}
-   if(d0)face(s,[P(a,d0,y0-1.2),P(b,d0,y0-1.2),P(b,d1,y1-1.2),P(a,d1,y1-1.2)],0x8d8a82,[0,-1,0])}
-  for(let k of [0,1])face(s,d0?[P(k,d0,y0-1.2),P(k,d1,y1-1.2),P(k,d1,y1),P(k,d0,y0)]:[P(k,d0,low),P(k,d1,low),P(k,d1,y1),P(k,d0,y0)],CONCRETE,end(k))}
- // Close the ends below the upper tier. The lower bank only reaches
- // part of the way to the rear wall.
- let lower=tiers[0]
- if(depth>lower[1])for(let k of [0,1]){
-  let d=lower[1],h=lower[3]
-  face(s,[P(k,d,low),P(k,depth,low),P(k,depth,h),P(k,d,h)],wall,end(k))}
- let last=tiers.at(-1),top=roof?roof[3]-.2:last[3]+1.1,back=Math.max(depth,last[1])
- for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,out=away((a+b)/2)
-  face(s,[P(a,back,low),P(b,back,low),P(b,back,top),P(a,back,top)],wall,out)
-  face(s,[P(a,back-.3,last[3]),P(b,back-.3,last[3]),P(b,back-.3,top),P(a,back-.3,top)],wall,out.map(v=>-v))
-  if(!roof){face(s,[P(a,back-.3,top),P(b,back-.3,top),P(b,back,top),P(a,back,top)],wall,[0,1,0]);continue}
-  // bands on the outside show the floors behind it
-  for(let y=4;y<top-3;y+=4.2)face(s,[P(a+.1/n,back+.05,y),P(b-.1/n,back+.05,y),P(b-.1/n,back+.05,y+1.3),P(a+.1/n,back+.05,y+1.3)],0x4a5357,out,13)
-  let [r0,r1,h0,h1]=roof
-  face(s,[P(a,r0,h0),P(b,r0,h0),P(b,r1,h1),P(a,r1,h1)],roofCol,[0,1,0],9);face(s,[P(a,r0,h0-.5),P(b,r0,h0-.5),P(b,r1,h1-.5),P(a,r1,h1-.5)],0xb9b4a8,[0,-1,0],13)
-  face(s,[P(a,r0,h0-.7),P(b,r0,h0-.7),P(b,r0,h0),P(a,r0,h0)],0xe9e6dc,out.map(v=>-v),13);face(s,[P(a,r1,h1-.7),P(b,r1,h1-.7),P(b,r1,h1),P(a,r1,h1)],0xe9e6dc,out,13)
-  if(i%2){let d=(r0+r1)/2,[x,z]=at(a,d),y=h0+(h1-h0)*.5,o=away(a),k=tiers.find(q=>d>=q[0]&&d<=q[1])||last,g=k[2]+(k[3]-k[2])*Math.max(0,Math.min(1,(d-k[0])/(k[1]-k[0])));block(s,x,z,field+g-.5,y-g,.35,.5,o[0],o[2],C3(0xdedbd2),13,.3,false)}}
- if(roof)for(let k of [0,1]){let [r0,r1,h0,h1]=roof;face(s,[P(k,r0,h0-.7),P(k,r1,h1-.7),P(k,r1,h1),P(k,r0,h0)],0xe9e6dc,end(k),13)}}
-// the outline of a stand on the ground, for the map and for whatever runs into it
-const outline=(at,n,depth)=>[...Array.from({length:n+1},(_,i)=>at(i/n,0)),...Array.from({length:n+1},(_,i)=>at(1-i/n,depth))].map(q=>q.map(v=>Math.round(v*10)/10))
-const row=(floors,paint,name,ring,draw)=>{let a=0;ring.forEach((q,i)=>{let r=ring[(i+1)%ring.length];a+=q[0]*r[1]-r[0]*q[1]});let b=[floors,Math.round(Math.abs(a/2)),ring,name,999,'local'];b.paint=paint;b.draw=draw;return b}
-
-// the rugby stadium: a field with a stand on each side; u runs north along the field, v east across it
-const RUGBY=(u,v)=>[7661+.402*u+.916*v,6080-.916*u+.402*v],side=(a,b,out)=>(t,d)=>RUGBY(a[0]+(b[0]-a[0])*t+out[0]*d,a[1]+(b[1]-a[1])*t+out[1]*d)
-const STADIUM=[
- {name:'Railway Stand',at:side([-8,-3],[121,1],[0,-1]),depth:36,tiers:[[0,16,1,7.5],[17,35.5,12,25]],roof:[13,37.5,32,29],roofCol:0xcdb5a6},
- {name:'South Stand',at:side([-10,82],[-9,-4],[-1,0]),depth:42,tiers:[[0,18,1,8],[19,41,13,27]],roof:[3,44,33,30],roofCol:0xd0b6a8},
- {name:'East Stand',at:side([122,81],[-10,76],[0,1]),depth:42,tiers:[[0,18,1,8],[19,41,13,27]],roof:[2,44,33,31],roofCol:0xdedac6},
- {name:'North Stand',at:side([123,0],[121,82],[1,0]),depth:33,tiers:[[0,14,1,7],[15,32,12,24]],roof:[3,35,31,28],roofCol:0xc9bd9b}]
-const floor=(x,z)=>gnd(x,z)
-function stands(){
- return STADIUM.map(c=>row(9,CREAMWALL,'Newlands Stadium',outline(c.at,1,c.depth),()=>stand({...c,n:18,field:floor(...RUGBY(56,39)),seat:0x8d7f74})))}
 // Mostert's Mill: a white tapering tower under a thatched cap, its sails to the south-east
 const MILL=[7501.5,4007]
 function mill(){
@@ -89,8 +32,10 @@ function sails(){
 
 // The measured ground of the university's upper campus is one smooth slope. These points, [z,x,height...] every 14 m to the
 // east, level the avenue in front of the hall and the rugby fields, and keep the slope below the steps that city/uct.js draws.
+// The fields lie about 5 m below Rugby Road, as measured on a photograph. The grid is too coarse for the wall between the
+// two, so city/uct.js cuts the bank away in front of it (CITY.dug).
 // They stand here because the ground is made before that file is loaded.
-const GROUND=[[4458,7190,73.1,73.1,73.1,73.1,73.1,73.1],[4472,7190,73,73,73,73,73,73],[4486,7190,73,73,73,73,73,73],[4500,7190,73,73,73,73,73,73],[4514,7190,73,73,73,73,73,73],[4528,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4542,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4556,7190,72.9,72.9,72.9,72.9,72.9,72.9],[4570,7190,72.8,72.8,72.8,72.8,72.8],[4584,6994,102.9,97.5],[4584,7190,72.8,72.8,72.8,72.8,72.8],[4598,6994,101.8,95.9,95.6,92.9,92.9,92.9],[4598,7176,72.8,72.8,72.8,72.8,72.8,72.8],[4612,6994,100.9,95.1,94.6,92.9,92.9],[4612,7120,82.7,80.5],[4612,7176,72.8,72.8,72.8,72.8,72.8,72.8],[4626,6994,99.8,94.7,91.9,92.9,92.9],[4626,7078,85],[4626,7120,82.2],[4626,7176,72.7,72.7,72.7],[4626,7232,72.7,72.7],[4640,6994,96.1,93.5,93,92.9,92.9],[4640,7078,85],[4640,7120,81.8],[4640,7176,72.7,72.7,72.7,72.7,72.7,72.7],[4654,6994,97,94.9],[4654,7036,92.9,92.9],[4654,7078,85.1],[4654,7120,81.4],[4654,7176,72.7,72.7,72.7,72.7,72.7],[4668,7022,92.9,92.9,92.9],[4668,7120,80.9],[4668,7176,72.6,72.6,72.6,72.6,72.6],[4682,7106,82.7,80.5],[4682,7162,72.6,72.6,72.6,72.6,72.6,72.6],[4696,7162,72.6,72.6,72.6,72.6,72.6,72.6],[4710,7162,72.6,72.6,72.6,72.6,72.6],[4724,7162,72.5,72.5,72.5,72.5,72.5],[4738,7162,72.5,72.5,72.5,72.5,72.5],[4752,7162,72.5,72.5,72.5,72.5,72.5],[4766,7148,72.4,72.4,72.4,72.4,72.4],[4780,7148,72.4,72.4,72.4,72.4,72.4],[4794,7148,72.4,72.4,72.4,72.4,72.4],[4808,7148,72.4,72.4,72.4,72.4]]
+const GROUND=[[4458,7190,70,70,70,70,70,70],[4472,7190,70,70,70,70,70,70],[4486,7190,70,70,70,70,70,70],[4500,7190,70,70,70,70,70,70],[4514,7190,70,70,70,70,70,70],[4528,7190,70,70,70,70,70,70],[4542,7190,70,70,70,70,70,70],[4556,7190,70,70,70,70,70,70],[4570,7190,70,70,70,70,70],[4584,6994,102.9,97.5],[4584,7190,70,70,70,70,70],[4598,6994,101.8,95.9,95.6,92.9,92.9,92.9],[4598,7176,70,70,70,70,70,70],[4612,6994,100.9,95.1,94.6,92.9,92.9],[4612,7120,82.7,80.5],[4612,7176,70,70,70,70,70,70],[4626,6994,99.8,94.7,91.9,92.9,92.9],[4626,7078,85],[4626,7120,82.2],[4626,7176,70,70,70],[4626,7232,70,70],[4640,6994,96.1,93.5,93,92.9,92.9],[4640,7078,85],[4640,7120,81.8],[4640,7176,70,70,70,70,70,70],[4654,6994,97,94.9],[4654,7036,92.9,92.9],[4654,7078,85.1],[4654,7120,81.4],[4654,7176,70,70,70,70,70],[4668,7022,92.9,92.9,92.9],[4668,7120,80.9],[4668,7176,70,70,70,70,70],[4682,7106,82.7,80.5],[4682,7162,70,70,70,70,70,70],[4696,7162,70.4,70.4,70.4,70.4,70.4,70.4],[4710,7162,70.9,70.9,70.9,70.9,70.9],[4724,7162,71.2,71.2,71.2,71.2,71.2],[4738,7162,71.2,71.2,71.2,71.2,71.2],[4752,7162,71.2,71.2,71.2,71.2,71.2],[4766,7148,71.2,71.2,71.2,71.2,71.2],[4780,7148,71.2,71.2,71.2,71.2,71.2],[4794,7148,71.2,71.2,71.2,71.2,71.2],[4808,7148,71.2,71.2,71.2,71.2],[4822,7134,71.2,71.2,71.2,71.2,71.2],[4836,7134,71.2,71.2,71.2,71.2,71.2]]
 CITY.heights.push(...GROUND.flatMap(([z,x,...h])=>h.map((y,i)=>[x+14*i,z,y])))
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
@@ -101,11 +46,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let clear=inside=>{for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!inside(r[0],r[1]))}
  let local=(x,z,r,fn)=>{if(mine(x,z))(data.local??=[]).push([x,z,r,fn])}
  let near=(x,z,r)=>x>i*500-r&&x<i*500+500+r&&z>j*500-r&&z<j*500+500+r
- if(near(7721,6049,150)){
-  let all=stands(),rings=all.map(b=>b[2]),sites=[[7721,6049]]
-  data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !(b[1]>1000&&sites.some(q=>Math.hypot(q[0]-x,q[1]-z)<4))&&!(b[1]<1000&&rings.some(r=>CITY.in(x,z,[r])))})
-  clear((x,z)=>rings.some(r=>CITY.in(x,z,[r])))
-  for(let b of all)if(mine(...middle(b[2])))data.B.push(b)}
  if(near(...MILL,30)){
   let b=data.B.find(b=>b[3]==="Mostert's Mill");if(b){
    b.draw=mill

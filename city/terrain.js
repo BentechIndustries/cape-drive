@@ -43,8 +43,8 @@ function patch(x,z){
  let own=at(i,j);if(own!==2)return own===4
  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(at(i+a,j+b)===1||at(i+a,j+b)===4)return true
  return false}
-// 3: sea, where the heights mean nothing. 4: a gap between two grounds
-const kindAt=(x,z)=>CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:patch(x,z)?4:0
+// 3: sea, where the heights mean nothing, also off Granger Bay in the corner between the older ground and the harbour. 4: a gap between two grounds
+const kindAt=(x,z)=>CITY.sealLanding?.near(x,z)?3:CITY.quick(x,z)||inPeak(x,z)||yard(x,z)?1:port(x,z)?3:older(x,z)?inside(x,z,L[0])?2:3:x>2300&&x<=2560&&z<-1860&&!inside(x,z,L[0])?3:patch(x,z)?4:0
 
 // ---------------------------------------------------------------- one piece
 const index=(()=>{let a=[],W=N+1,quad=(a,b,c,d,out)=>out.push(a,c,b,b,c,d)

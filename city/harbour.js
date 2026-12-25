@@ -3,13 +3,14 @@
 // Everything here stands at its own height, so nothing passes through onLand().
 (()=>{
 const H=HARBOUR
+CITY.sealLanding.before(H)
 // The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Black River, on
 // this line, with rocks under the edge.
 const off=([x,z])=>110*(z+960)-155*(x-7990),cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
 H.quays=H.quays.map(([kind,line])=>[kind,line.filter(q=>off(q)>0)]).filter(q=>q[1].length>1);H.quays.push([1,[[8096,-812],[8026,-910]]])
 const LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
 // quay level: the land, and flat ground once the working port begins
-const top=(x,z)=>{let k=clamp((x-PORT_X)/160,0,1);return k<1?gnd(x,z)*(1-k)+PORT_Y*k:PORT_Y}
+const top=(x,z)=>{let k=clamp((x-PORT_X)/160,0,1);return k<1?townGnd(x,z)*(1-k)+PORT_Y*k:PORT_Y}
 const inSea=(x,z)=>H.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))
 const list=(v,n)=>new T.Float32BufferAttribute(v,n)
 const still=(o,cast=true)=>{o.userData.still=true;o.castShadow=cast;o.receiveShadow=true;S.add(o);return o}
@@ -43,7 +44,9 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
 {
  let [v,ix]=H.water,p=new Float32Array(v.length/2*3);for(let i=0;i<v.length/2;i++){p[i*3]=v[i*2]/10;p[i*3+1]=LEVEL;p[i*3+2]=v[i*2+1]/10}
  let index=[];for(let i=0;i<ix.length;i+=3){let [a,b,c]=[ix[i],ix[i+1],ix[i+2]],up=(v[2*b+1]-v[2*a+1])*(v[2*c]-v[2*a])-(v[2*b]-v[2*a])*(v[2*c+1]-v[2*a+1])>0;index.push(a,up?b:c,up?c:b)}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',list(Float32Array.from(p,(_,i)=>i%3===1?1:0),3));g.setIndex(index)
+ // the mapped water has a round corner and ends short of the open sea to the north and west: three strips close the gap
+ let P=[...p];for(let [x,z,u,w] of [[2559.5,-2700.5,6900,-2459],[2559.5,-2460,2705,-1788],[2559.5,-1788.5,2645,-1695]]){let n=P.length/3;P.push(x,LEVEL,z,x,LEVEL,w,u,LEVEL,w,u,LEVEL,z);index.push(n,n+1,n+2,n,n+2,n+3)}
+ let g=new T.BufferGeometry();g.setAttribute('position',list(P,3));g.setAttribute('normal',list(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(index)
  // sheltered water inside the breakwaters: no white caps and a flatter surface
  let m=water.material.clone(),run=water.material.onBeforeCompile
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
@@ -128,6 +131,7 @@ const boatMat=painted({roughness:.32,side:T.DoubleSide,envMapIntensity:.8})
 // working boats lie where the fishing and tug berths are
 {
  let work=merged([[.17,.12,.2,0,.17,.12,0xf1efe8],[.176,.035,.17,0,.205,.13,0x182026],[.13,.05,.12,0,.255,.1,0xf1efe8],['c',.007,.005,.42,0,.4,.08,0xd8d4c6],['c',.022,.026,.12,0,.28,.0,0x23282b],[.2,.012,.012,0,.3,-.4,0xd9a627],[.012,.24,.012,-.095,.18,-.4,0xd9a627],[.012,.24,.012,.095,.18,-.4,0xd9a627],[.1,.05,.12,0,.11,-.2,0x6b4a35],['c',.006,.005,.36,0,.2,-.1,0xd9a627,1.0]])
+ H.superstructure=work
  let spots=[]
  // berth(from, to, side, length): boats end to end along a quay face
  let berth=(ax,az,bx,bz,l,skip=.2)=>{let d=hypot(bx-ax,bz-az),ux=(bx-ax)/d,uz=(bz-az)/d,s=inSea((ax+bx)/2+uz*4,(az+bz)/2-ux*4)?1:-1,w=l*.13+1
@@ -147,16 +151,20 @@ function deck(x,z,u,v,w,colour,rail=true){
  for(let s of [-1,1])solid(x+s*dz*(w/2),z-s*dx*(w/2),u+s*dz*(w/2),v-s*dx*(w/2),.08,false)
  return {x:mx,z:mz,dx,dz,l,y}}
 const rod=(x,y,z,u,h,v,w,c)=>{let a=new T.Vector3(u-x,h-y,v-z),m=new T.Mesh(tube,new T.MeshStandardMaterial({color:c,metalness:.3,roughness:.45,envMapIntensity:.7}));m.position.set((x+u)/2,(y+h)/2,(z+v)/2);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().normalize());m.scale.set(w,a.length(),w);return still(m)}
+// many such rods in one go: [x, y, z, u, h, v, width, colour]
+function bundle(list){
+ let o=new T.InstancedMesh(tube,new T.MeshStandardMaterial({metalness:.2,roughness:.6,envMapIntensity:.6}),list.length),up=new T.Vector3(0,1,0)
+ list.forEach(([x,y,z,u,h,v,w,c],i)=>{let a=new T.Vector3(u-x,h-y,v-z);dummy.position.set((x+u)/2,(y+h)/2,(z+v)/2);dummy.quaternion.setFromUnitVectors(up,a.clone().normalize());dummy.scale.set(w,a.length(),w);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,C3(c))})
+ o.computeBoundingSphere();sectors.push([still(o),1]);return o}
 for(let [name,w,p] of H.foot){
  let [x,z]=p[0],[u,v]=p.at(-1)
- if(name==='Swing Bridge'){ // 2019: cable-stayed, a spine beam down the middle, four stays from a pylon that leans back over the pivot
+ if(name==='Swing Bridge'){ // 2019: cable-stayed, a spine beam down the middle, four stays from two slender masts. They stand on the Pierhead, over the pivot, and lean back and apart
   let b=deck(x,z,u,v,4,0x8f7a5c),P=(t,s=0)=>[b.x+b.dx*t+b.dz*s,b.z+b.dz*t-b.dx*s],e=b.l/2,W=0xe9ecec
   block(bin('trim',b.x,b.z),b.x,b.z,b.y+.08,.5,.42,b.l,b.dx,b.dz,C3(W),13)
-  let [fx,fz]=P(e-7),[tx,tz]=P(e+1.5),Y=b.y+15
-  rod(fx,b.y,fz,tx,Y,tz,.62,W)
-  for(let i=0;i<4;i++){let [a,c]=P(e-13-i*6.4),k=.62+.12*i;rod(a,b.y+.5,c,fx+(tx-fx)*k,b.y+15*k,fz+(tz-fz)*k,.07,0xd5dadb)}
-  let q=new T.Mesh(new T.CylinderGeometry(1.9,2.3,LEVEL-b.y>-1?2:b.y-LEVEL+1,18),concreteMatPlain);q.position.set(fx,(b.y-.3+LEVEL-1)/2,fz);still(q)
-  solid(...P(-e+1),...P(e-8),.24,false);continue}
+  let [fx,fz]=P(-e+.4),Y=b.y+15
+  for(let s of [-1,1]){let [tx,tz]=P(-e-7,s*4.2);rod(fx,b.y,fz,tx,Y,tz,.46,W)
+   for(let i of [0,1]){let [a,c]=P(-e+12+(i*2+(s>0))*6.6),k=.64+.3*i+(s>0?.06:0);rod(a,b.y+.5,c,fx+(tx-fx)*k,b.y+15*k,fz+(tz-fz)*k,.07,0xd5dadb)}}
+  solid(...P(-e+.4),...P(e-1),.24,false);continue}
  if(/Bascule/.test(name)){ // a lifting footbridge: two frames at one end carry the balance beams
   let b=deck(x,z,u,v,name==='Bascule'?2.6:3.4,0x7d6a50),W=0xf0efe9,h=6.2,w=name==='Bascule'?1.35:1.75
   for(let s of [-1,1]){let X=x+b.dx*1.2+s*b.dz*w,Z=z+b.dz*1.2-s*b.dx*w
@@ -165,24 +173,75 @@ for(let [name,w,p] of H.foot){
   block(bin('trim',x,z),x-b.dx*3.4,z-b.dz*3.4,b.y+h+.55,.8,w*2+.3,1.1,b.dx,b.dz,C3(0x49545a),13);continue}
  for(let i=1;i<p.length;i++)deck(...p[i-1],...p[i],w,0x8a7759)}
 
+let capstan=null;const capMat=new T.MeshStandardMaterial({color:0xb9862f,roughness:.7,envMapIntensity:.4})
 // ---------------------------------------------------------------- Robinson Dry Dock, 1882
+// a runs from the mouth to the round head, b across, both from the middle. Six altars, as the steps of a dry dock are
+// called, lead down to the floor. They are too high to walk, so a flight of stairs on each side goes all the way.
 {
- let p=H.dock,cx=p.reduce((a,q)=>a+q[0],0)/p.length,cz=p.reduce((a,q)=>a+q[1],0)/p.length,y1=top(cx,cz),floor=y1-7.6,steps=6,ring=k=>{let q=p.map(([x,z])=>{let dx=x-cx,dz=z-cz,a=dx*-.884+dz*.465,b=dx*.465+dz*.884;b*=1-k*.36;a*=1-k*.05;return [cx+a*-.884+b*.465,cz+a*.465+b*.884]});return q}
+ let spars=[],spar=(...q)=>spars.push(q),p=H.dock,cx=p.reduce((a,q)=>a+q[0],0)/p.length,cz=p.reduce((a,q)=>a+q[1],0)/p.length,DEEP=7.6,floor=-DEEP,steps=6,DX=-.884,DZ=.465
+ let at=(a,b)=>[cx+a*DX+b*DZ,cz+a*DZ-b*DX],back=(x,z)=>[(x-cx)*DX+(z-cz)*DZ,(x-cx)*DZ-(z-cz)*DX]
+ let ring=k=>p.map(([x,z])=>{let [a,b]=back(x,z);return at(a*(1-k*.05),b*(1-k*.36))})
+ let box=(kind,a,b,y,la,h,lb,c,type=13)=>{let [x,z]=at(a,b);block(bin(kind,x,z),x,z,y,h,lb,la,DX,DZ,C3(c),type)}
  let s={p:[],n:[],u:[],c:[]},c=[[1.1,1.06,.96],[1.1,1.06,.96],[1.1,1.06,.96],[1.1,1.06,.96]]
- for(let j=0;j<steps;j++){let a=ring(j/steps),b=ring((j+1)/steps),ya=y1+(floor-y1)*j/steps,yb=y1+(floor-y1)*(j+1)/steps
-  for(let i=0;i<p.length-1;i++){let [x,z]=a[i],[u,v]=a[i+1],[m,o]=b[i],[q,r]=b[i+1],l=hypot(u-x,v-z),nx=cx-(x+u)/2,nz=cz-(z+v)/2,d=hypot(nx,nz)
+ for(let j=0;j<steps;j++){let A=ring(j/steps),B=ring((j+1)/steps),ya=floor*j/steps,yb=floor*(j+1)/steps
+  for(let i=0;i<p.length-1;i++){let [x,z]=A[i],[u,v]=A[i+1],[m,o]=B[i],[q,r]=B[i+1],l=hypot(u-x,v-z),nx=cx-(x+u)/2,nz=cz-(z+v)/2,d=hypot(nx,nz)
    face(s,[[x,yb,z],[u,yb,v],[u,ya+(j?0:.12),v],[x,ya+(j?0:.12),z]],[nx/d,0,nz/d],[[0,yb/3.2],[l/6.4,yb/3.2],[l/6.4,ya/3.2],[0,ya/3.2]],c)
    face(s,[[x,yb,z],[u,yb,v],[q,yb,r],[m,yb,o]],[0,1,0],[[0,0],[l/6.4,0],[l/6.4,.25],[0,.25]],c)}}
  let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,wallMatQ))
  let o=horizontal(ring(1),0x6f6a60,floor);o.userData.still=true;o.material.roughness=.7
  // the caisson that keeps the basin out stands under the footbridge
- let [bx,bz]=[(3192+3202)/2,(-1007-988)/2];block(bin('trim',bx,bz),bx,bz,floor,y1-floor-.5,21.4,2.2,-.884,.465,C3(0x5b3a30),13)
- for(let i=1;i<p.length;i++){let [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z);if(hypot((x+u)/2-bx,(z+v)/2-bz)<4)continue;let nx=(v-z)/l,nz=-(u-x)/l;panel(bin('rail',x,z),(x+u)/2,(z+v)/2,top(x,z)+.05,top(x,z)+1.1,l,nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.05)}
- let boat=[[cx+8,floor+3.6,cz-4.2,Math.atan2(-.884,.465)+PI,34,34,34,0x3f6f9b]];scatter(hull(.25,.19,.07,.8,0xffffff,0x7c2f26),boatMat,boat,2)
- for(let i=-4;i<=4;i++)block(bin('trim',cx,cz),cx+8-.884*i*3,cz-4.2+.465*i*3,floor,1.1,2.4,.7,-.884,.465,C3(0x6a5238),13)}
+ let [bx,bz]=[(3192+3202)/2,(-1007-988)/2],mouth=back(bx,bz)[0];block(bin('trim',bx,bz),bx,bz,floor,DEEP-.5,21.4,2.2,DX,DZ,C3(0x5b3a30),13)
+ for(let i=-4;i<=4;i++)box('trim',mouth+1.25,i*2.3,floor,.3,DEEP-.7,.35,0x4c3029);for(let y of [1.6,3.6,5.6])box('trim',mouth+1.25,0,floor+y,.34,.3,20,0x4c3029)
+ // the stairs: a landing of stone at the edge, then down along the foot of the altars
+ let STAIRS=[[-34,1],[38,-1]],W=1.5,EDGE=13,FOOT=8.1,N=40,RUN=.3
+ for(let [a0,k] of STAIRS){
+  box('trim',a0,k*(FOOT-W+EDGE)/2,floor,1.9,DEEP+.03,EDGE-FOOT+W,0x9b9484,18)
+  for(let i=1;i<N;i++)box('trim',a0+k*(.95+(i-.5)*RUN),k*(FOOT-W/2),floor,RUN+.01,DEEP*(1-i/N),W,i%2?0xa39c8c:0x979080)
+  // a rail along the open side and round the landing
+  let end=.95+(N-1)*RUN,rail=(a,b,A,B,y,Y)=>{let P=at(a,b),E=at(A,B);for(let h of [.55,1.05])spar(P[0],y+h,P[1],E[0],Y+h,E[1],.05,0x3a4345);let n=Math.max(1,Math.round(hypot(A-a,B-b)/1.8));for(let i=0;i<=n;i++){let t=i/n,x=P[0]+(E[0]-P[0])*t,z=P[1]+(E[1]-P[1])*t,h=y+(Y-y)*t;spar(x,h,z,x,h+1.07,z,.06,0x3a4345)}}
+  let b=k*(FOOT-W+.08),far=a0-k*.9;rail(a0+k*.95,b,a0+k*end,b,.05,floor+.15);rail(a0+k*.95,b,far,b,.08,.08);rail(far,b,far,k*(EDGE-.05),.08,.08);rail(a0+k*.95,k*(FOOT+.1),a0+k*.95,k*(EDGE-.05),.08,.08)}
+ // the railing round the edge, open at the stairs. The car stops there all the same
+ for(let i=1;i<p.length;i++){let [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z);if(hypot((x+u)/2-bx,(z+v)/2-bz)<4)continue
+  let nx=(v-z)/l,nz=-(u-x)/l,cuts=[[0,l]],A=back(x,z),E=back(u,v)
+  if(l>30)for(let [a0,k] of STAIRS)if(k*A[1]>0){let t=(a0-A[0])/(E[0]-A[0])*l;cuts=[[0,t-.95],[t+.95,l]]}
+  for(let [q,r] of cuts){let m=(q+r)/2/l;panel(bin('rail',x,z),x+(u-x)*m,z+(v-z)*m,.05,1.1,r-q,nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.05)}}
+ for(let [a0,k] of STAIRS){let [x,z]=at(a0-1,k*13.1),[u,v]=at(a0+1,k*13.1);solid(x,z,u,v,.1,false)}
+ // two trawlers in for repair, one behind the other, on keel blocks and held upright by shores
+ let ships=[[27,34,0x3f6f9b,0x7c2f26],[-26,40,0x2f5b47,0x8a3a2a]]
+ for(let [a,l,paint,below] of ships){let [x,z]=at(a,0),q=[[x,floor+1.1+l*.0855,z,Math.atan2(DX,DZ)+PI,l,l,l,paint]]
+  scatter(hull(.23,.19,.07,.8,0xffffff,below),boatMat,q,2);scatter(H.superstructure,boatMat,[[...q[0].slice(0,7)]],2)
+  for(let i=-5;i<=5;i++)box('trim',a+i*l*.075,0,floor,.8,1.15,1.9,0x6a5238)
+  for(let i=-2;i<=2;i++)for(let e of [-1,1]){let [X,Z]=at(a+i*l*.16,e*l*.105),A=a+i*l*.16,clear=STAIRS.some(([a0,k])=>k===e&&k*(A-a0)>-1.5&&k*(A-a0)<14),[U,V]=at(A,e*(clear?6.2:8.3));spar(X,floor+1.1+l*.12,Z,U,clear?floor:floor*2/3,V,.2,0x7a6040)}} // beside the stairs they stand on the floor
+ for(let i=0;i<46;i++){let a=mouth+8+i*3.1;if(ships.every(([m,l])=>Math.abs(a-m)>l*.42)&&a<62)box('trim',a,0,floor,.9,1,1.8,0x5f4a34)}
+ // what lies about on the quay: capstans, timber, drums and a container for tools
+ for(let [a,b] of [[-58,15.2],[-20,15.2],[20,15.2],[58,15.2],[-58,-15.2],[-20,-15.2],[20,-15.2]]){let [x,z]=at(a,b);still(new T.Mesh(capstan??=new T.CylinderGeometry(.42,.6,1.1,12),capMat)).position.set(x,.55,z);solid(x,z,x,z,.6,false)}
+ for(let [a,b,la,h,lb,c] of [[8,17.4,6.1,2.6,2.44,0xc4502f],[-6,17.6,7,.7,1.6,0x6a5238],[-44,17.3,5,.6,1.5,0x745c40],[52,17.4,6.1,2.6,2.44,0x3d6b78]]){box('trim',a,b,0,la,h,lb,c);let [x,z]=at(a-la/2,b),[u,v]=at(a+la/2,b);solid(x,z,u,v,lb/2,false)}
+ // on foot the floor of the dock is the ground
+ let hole=ring(.012),xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);CITY.shelves.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>inside(x,z,hole)?floor:NaN])
+ bundle(spars);H.dockAt=at}
+
+// ---------------------------------------------------------------- the repair yard beside South Arm Road: slipways with
+// their cradles, winch houses, timber working floors, and boats laid up ashore. Places from aerial pictures.
+{
+ let spars=[],spar=(...q)=>spars.push(q),U=.457,V=.889,line=(x,z,u,v,w,y,h,c)=>{let l=hypot(u-x,v-z);block(bin('trim',(x+u)/2,(z+v)/2),(x+u)/2,(z+v)/2,y,h,w,l,(u-x)/l,(v-z)/l,C3(c),13)}
+ // timber floors, a plank and a half to a piece
+ for(let [x,z,u,v,L] of [[3433.8,-719,3402,-706.5,48],[3393.6,-705.3,3383.4,-701,48.5]]){let w=hypot(u-x,v-z),n=Math.round(L/1.5);for(let i=0;i<n;i++){let k=(i+.5)*L/n,X=(x+u)/2+U*k,Z=(z+v)/2+V*k;block(bin('trim',X,Z),X,Z,-.2,.42+(i%3)*.012,w,L/n-.09,U,V,C3([0x7d6a52,0x86735a,0x74624c,0x8a7a63][i*7%4]),13)}}
+ // rails and the timber beds under them
+ for(let [x,z,L,gauge] of [[3369.6,-761.8,55,5],[3407,-758.8,45,5.6],[3398,-707.6,52,3.2]])for(let e of [-1,1]){let X=x-V*e*gauge/2,Z=z+U*e*gauge/2;line(X,Z,X+U*L,Z+V*L,.9,-.1,.17,0x6f6253);line(X,Z,X+U*L,Z+V*L,.12,.07,.11,0x5a4033)}
+ // cradles on the slips
+ for(let [x,z,g,n] of [[3388,-727,5,5],[3416,-741,5.6,8]])for(let i=0;i<n;i++){let X=x+U*i*2.6,Z=z+V*i*2.6;line(X-V*g*.7,Z+U*g*.7,X+V*g*.7,Z-U*g*.7,.4,.2,.45,0x4a3428);for(let e of [-1,1])block(bin('trim',X,Z),X+V*e*g*.6,Z-U*e*g*.6,.6,1.3,.35,.35,U,V,C3(0x5c3d2c),13)}
+ // winch houses in two rows
+ for(let [x,z,u,v,n] of [[3379.2,-764.8,3404.4,-721,9],[3360,-758.2,3384.6,-713.8,9]])for(let i=0;i<n;i++){let X=x+(u-x)*i/(n-1),Z=z+(v-z)*i/(n-1);block(bin('trim',X,Z),X,Z,-.1,1.55,2,3.2,-V,U,C3(0xd7d6cd),13);block(bin('trim',X,Z),X,Z,1.45,.12,2.3,3.5,-V,U,C3(0xb9b8ae),13);solid(X-V*.7,Z+U*.7,X+V*.7,Z-U*.7,1,false)}
+ // boats ashore on blocks
+ let laid=[[3435.6,-656.7,15,0xc8512e],[3445.5,-664,17,0x3f7a57],[3425.4,-645.5,24,0x4a5358],[3455,-644.5,23,0x2c5f96]].map(([x,z,l,c],i)=>[x,.9+l*.0855,z,Math.atan2(U,V)+(i%2?PI:0),l,l,l,c])
+ scatter(hull(.25,.19,.07,.8,0xffffff,0x7c2f26),boatMat,laid,2);scatter(H.superstructure,boatMat,laid.map(q=>q.slice(0,7)),2)
+ for(let [x,,z,,l] of laid){for(let i=-2;i<=2;i++){let X=x+U*i*l*.16,Z=z+V*i*l*.16;block(bin('trim',X,Z),X,Z,0,.95,1.5,.7,U,V,C3(0x6a5238),13);for(let e of [-1,1])spar(X+V*e*l*.17,0,Z-U*e*l*.17,X+V*e*l*.1,.9+l*.1,Z-U*e*l*.1,.16,0x7a6040)}let k=l*.4;solid(x-U*k,z-V*k,x+U*k,z+V*k,l*.12,false)}
+ // sheds, containers and scrap along the road side
+ for(let [x,z,w,l,h,c,roof] of [[3427.8,-773.7,4.6,16,3,0xc9c2b2,0x8a5a40],[3436,-749.5,5,4.6,2.8,0xd2ccbd,0xa06a45],[3417.5,-771,2.44,6.1,2.6,0x9c3f2c],[3422,-764,2.44,6.1,2.6,0x5b6b72],[3429,-749,2.44,4,1.5,0xb55335],[3446,-704,2.4,5.4,1.6,0xd07a2a],[3464,-683,2.4,4.6,1.2,0xd9d6cc]]){
+  let q=l/2-w/2;block(bin('trim',x,z),x,z,-.1,h,w,l,U,V,C3(c),13);if(roof)block(bin('trim',x,z),x,z,h-.1,.25,w+.5,l+.5,U,V,C3(roof),13);solid(x-U*q,z-V*q,x+U*q,z+V*q,w/2,false)}
+ bundle(spars)}
 
 // ---------------------------------------------------------------- Clock Tower, 1882
-const landmarks=H.landmarks=[]
 function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own picture
  let g=[...Array(8)].map(()=>({p:[],n:[],u:[]}));for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,m=(a+b)/2,q=[[x+r*sin(a),y0,z+r*cos(a)],[x+r*sin(b),y0,z+r*cos(b)],[x+r1*sin(b),y1,z+r1*cos(b)],[x+r1*sin(a),y1,z+r1*cos(a)]]
   let G=new T.BufferGeometry(),P=[],N=[],U=[];for(let k of [0,1,2,0,2,3]){P.push(...q[k]);N.push(sin(m),(r-r1)/(y1-y0),cos(m));U.push([0,1,1,0][k],[0,0,1,1][k])}
@@ -205,53 +264,9 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  octagon(x,z,R+.28,y-.3,y+.9,plain(0x77706a));octagon(x,z,R,y+.9,y+14.2,m);octagon(x,z,R+.32,y+14.2,y+14.75,plain(0xf0e7d3));octagon(x,z,R+.32,y+14.75,y+14.76,plain(0xf0e7d3),.1)
  octagon(x,z,R+.1,y+14.7,y+19.4,plain(0x59626a),.35);octagon(x,z,.5,y+19.2,y+20.1,plain(0xf0e7d3));octagon(x,z,.62,y+20.1,y+21,plain(0x59626a),.05);rod(x,y+20.8,z,x,y+22.8,z,.07,0x2b2f31)
  for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,r=R+.28
-  solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}
- landmarks.push([x,z,'Clock Tower',14])}
+  solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}}
 
-// ---------------------------------------------------------------- Zeitz MOCAA: the 1924 grain silo
-{
- let [ox,oz]=[3479.1,-856.4],ux=.9949,uz=-.1011,at=(a,b)=>[ox+a*ux-b*uz*1,oz+a*uz+b*ux],y=top(3510,-842),L=61.3,D0=34.6,TW=20.6,TH=57,SH=33
- let raw=new T.MeshStandardMaterial({roughness:.93,envMapIntensity:.45,side:T.DoubleSide,map:picture(512,512,(g,w)=>{g.fillStyle='#b3a894';g.fillRect(0,0,w,w)
-  for(let i=0;i<5200;i++){let k=120+rand()*95;g.fillStyle=`rgba(${k},${k*.94},${k*.82},.16)`;g.fillRect(rand()*w,rand()*w,2+rand()*9,1+rand()*6)}for(let i=0;i<8;i++){g.fillStyle='rgba(70,62,50,.22)';g.fillRect(0,i*64,w,2)}
-  for(let i=0;i<40;i++){g.fillStyle='rgba(60,54,46,.07)';g.fillRect(rand()*w,rand()*w,3+rand()*8,90+rand()*260)}},true)})
- let s={p:[],n:[],u:[]},add=(q,n)=>{for(let k of [0,1,2,0,2,3]){s.p.push(...q[k]);s.n.push(...n)}},uv=(...v)=>{for(let k of [0,1,2,0,2,3])s.u.push(...v[k])}
- let wall=(a,b,c,d,y0,y1)=>{let [x,z]=at(a,b),[u,v]=at(c,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l
-  if(y0<=y)solid(x,z,u,v)
-  add([[x,y0,z],[u,y0,v],[u,y1,v],[x,y1,z]],[nx,0,nz]);uv([0,y0/12],[l/12,y0/12],[l/12,y1/12],[0,y1/12])}
- let lid=(a,b,c,d,h)=>{let q=[at(a,b),at(c,b),at(c,d),at(a,d)];add(q.map(([x,z])=>[x,h,z]),[0,1,0]);uv([0,0],[(c-a)/12,0],[(c-a)/12,(d-b)/12],[0,(d-b)/12])}
- // the block of 42 round silos, 7 by 6: the outer ones show as half cylinders
- let n=[7,6],pa=(L-TW)/n[0],pb=D0/n[1],tubeWall=(c0,d0,r,from,to,y0,y1)=>{let m=10;for(let i=0;i<m;i++){let a=from+(to-from)*i/m,b=from+(to-from)*(i+1)/m,q=t=>at(c0+r*cos(t),d0+r*sin(t)),[x,z]=q(a),[u,v]=q(b),nm=(a+b)/2,N=[cos(nm)*ux-sin(nm)*uz,0,cos(nm)*uz+sin(nm)*ux]
-   add([[x,y0,z],[u,y0,v],[u,y1,v],[x,y1,z]],N);uv([i*.09,y0/12],[i*.09+.09,y0/12],[i*.09+.09,y1/12],[i*.09,y1/12])}}
- for(let i=0;i<n[0];i++)for(let e of [0,1])tubeWall(TW+(i+.5)*pa,e?D0-pb/2:pb/2,pa/2,e?0:PI,e?PI:2*PI,y+5.2,y+SH)
- for(let j=0;j<n[1];j++)tubeWall(L-pa/2,(j+.5)*pb,pb/2,-PI/2,PI/2,y+5.2,y+SH)
- // open base on columns, the slab over the tubes and the glazed top floor
- for(let [a,b,c,d] of [[TW,.6,L-.6,.6],[L-.6,.6,L-.6,D0-.6],[L-.6,D0-.6,TW,D0-.6]])wall(a,b,c,d,y-1,y+5.3)
- for(let [a,b,c,d] of [[TW,-.2,L+.2,-.2],[L+.2,-.2,L+.2,D0+.2],[L+.2,D0+.2,TW,D0+.2]])wall(a,b,c,d,y+SH-.1,y+SH+4.4)
- lid(TW,-.2,L+.2,D0+.2,y+SH+3.6);lid(TW,.4,L-.4,D0-.4,y+5.25) // the second closes the tubes from below
- // grading tower: concrete frame, ten metres of blank wall, then the pillowed windows
- let bays=[3,5],glassP=[],glassN=[],frameW=.9
- let side=(a,b,c,d,m)=>{let [x,z]=at(a,b),[u,v]=at(c,d),l=hypot(u-x,v-z),tx=(u-x)/l,tz=(v-z)/l,nx=-tz*-1,nz=tx*-1;nx=-(v-z)/l;nz=(u-x)/l
-  wall(a,b,c,d,y-1,y+27)
-  let rows=5,rh=(TH-27)/rows,w=l/m
-  for(let j=0;j<rows;j++)for(let i=0;i<m;i++){let x0=x+tx*i*w,z0=z+tz*i*w,y0=y+27+j*rh
-   // frame round the opening
-   for(let [p0,p1,q0,q1] of [[0,frameW/2,0,rh],[w-frameW/2,w,0,rh],[frameW/2,w-frameW/2,0,frameW/2],[frameW/2,w-frameW/2,rh-frameW/2,rh]]){add([[x0+tx*p0,y0+q0,z0+tz*p0],[x0+tx*p1,y0+q0,z0+tz*p1],[x0+tx*p1,y0+q1,z0+tz*p1],[x0+tx*p0,y0+q1,z0+tz*p0]],[nx,0,nz]);uv([0,0],[.1,0],[.1,.1],[0,.1])}
-   // faceted glass bulging out of the frame like a cushion
-   let k=6,W=w-frameW,HH=rh-frameW,pt=(s_,t)=>{let q=Math.pow(Math.sin(PI*s_)*Math.sin(PI*t),.6)*.95+(hash(s_*7+i,t*5+j)-.5)*.1*(s_>0&&s_<1&&t>0&&t<1?1:0),o=frameW/2+s_*W;return [x0+tx*o+nx*q,y0+frameW/2+t*HH,z0+tz*o+nz*q]}
-   for(let f=0;f<k;f++)for(let e=0;e<k;e++){let A=pt(f/k,e/k),B_=pt((f+1)/k,e/k),C_=pt((f+1)/k,(e+1)/k),E=pt(f/k,(e+1)/k)
-    for(let t of [[A,B_,C_],[A,C_,E]]){let N=new T.Vector3(...t[1]).sub(new T.Vector3(...t[0])).cross(new T.Vector3(...t[2]).sub(new T.Vector3(...t[0]))).normalize();if(N.x*nx+N.z*nz<0){t.reverse();N.negate()}for(let q of t){glassP.push(...q);glassN.push(N.x,N.y,N.z)}}}}}
- side(TW,-.8,0,-.8,bays[0]);side(0,-.8,0,D0+.8,bays[1]);side(0,D0+.8,TW,D0+.8,bays[0]);side(TW,D0+.8,TW,-.8,bays[1])
- lid(0,-.8,TW,D0+.8,y+TH);for(let [a,b,c,d] of [[TW,-.8,0,-.8],[0,-.8,0,D0+.8],[0,D0+.8,TW,D0+.8],[TW,D0+.8,TW,-.8]])wall(a,b,c,d,y+TH-.02,y+TH+1)
- let g=new T.BufferGeometry();for(let [k,v,m] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2]])g.setAttribute(k,list(v,m))
- // walls are laid in either direction: turn the normals that look inwards
- {let P=g.attributes.position,N=g.attributes.normal,[tx,tz]=at(TW/2,D0/2),[sx,sz]=at((TW+L)/2,D0/2);for(let i=0;i<P.count;i++){if(N.getY(i)>.5)continue;let a=(P.getX(i)-ox)*ux+(P.getZ(i)-oz)*uz,[cx,cz]=a<TW+.05?[tx,tz]:[sx,sz];if((P.getX(i)-cx)*N.getX(i)+(P.getZ(i)-cz)*N.getZ(i)<0)N.setXYZ(i,-N.getX(i),0,-N.getZ(i))}}
- still(new T.Mesh(g,raw))
- let G=new T.BufferGeometry();G.setAttribute('position',list(glassP,3));G.setAttribute('normal',list(glassN,3));still(new T.Mesh(G,new T.MeshStandardMaterial({color:0x59676d,metalness:.45,roughness:.12,envMap:env,envMapIntensity:1.0,side:T.DoubleSide})))
- // glazed top floor over the silos and the entrance
- let [mx,mz]=at((TW+L)/2,D0/2);block(bin('trim',mx,mz),mx,mz,y+SH+3.6,3.4,30,22,-uz,ux,C3(0x2c3a40),14);block(bin('trim',mx,mz),mx,mz,y+SH+7,.35,32,24,-uz,ux,C3(0xd6d2c8),13)
- let [ex,ez]=at((TW+L)/2,D0-.45);panel(bin('trim',ex,ez),ex,ez,y,y+4.6,14,-uz,ux,C3(0x20282c),NOWIN,[14,0,0,0],4.6)
- solid(ex-7*ux,ez-7*uz,ex+7*ux,ez+7*uz)
- landmarks.push([mx,mz,'Zeitz MOCAA',45])}
+// The Zeitz MOCAA, the grain silo of 1924, is in city/silo.js.
 
 // ---------------------------------------------------------------- Cape Wheel: 40 m high, 30 closed cabins
 {
@@ -285,8 +300,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  for(let s of [-1,1])for(let k of [-1,1]){let [a,b]=P(k*8.6,s*3.6),[c,d]=P(0,s*1.9);rod(a,y,b,c,hub,d,.55,W);solid(a,b,a,b,.5,false)}
  for(let s of [-1,1]){let [a,b]=P(-8.6,s*3.6),[c,d]=P(8.6,s*3.6);rod(a,y+.4,b,c,y+.4,d,.4,W)}
  block(bin('trim',x,z),x,z,y-.2,1.25,9,5,sin(turn),cos(turn),C3(0xd8dad6),13)
- let q=[P(-9.5,-4.6),P(9.5,-4.6),P(9.5,4.6),P(-9.5,4.6),P(-9.5,-4.6)];for(let i=1;i<5;i++){let [a,b]=q[i-1],[c,d]=q[i],l=hypot(c-a,d-b);panel(bin('rail',x,z),(a+c)/2,(b+d)/2,y,y+1.1,l,(d-b)/l,-(c-a)/l,C3(0xdfe3e2),NOWIN,[17,0,0,0],1.1);solid(a,b,c,d,.08,false)}
- landmarks.push([x,z,'The Cape Wheel',30])}
+ let q=[P(-9.5,-4.6),P(9.5,-4.6),P(9.5,4.6),P(-9.5,4.6),P(-9.5,-4.6)];for(let i=1;i<5;i++){let [a,b]=q[i-1],[c,d]=q[i],l=hypot(c-a,d-b);panel(bin('rail',x,z),(a+c)/2,(b+d)/2,y,y+1.1,l,(d-b)/l,-(c-a)/l,C3(0xdfe3e2),NOWIN,[17,0,0,0],1.1);solid(a,b,c,d,.08,false)}}
 
 // ---------------------------------------------------------------- small things that are on the map
 { // the giant letters: thin cut-outs stacked into solid ones
@@ -294,12 +308,11 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  Object.entries(at).forEach(([s,[x,z]],i)=>{let m=new T.MeshStandardMaterial({alphaTest:.5,side:T.DoubleSide,roughness:.5,envMapIntensity:.5,map:picture(256,256,(g)=>{g.fillStyle=shades[i];g.font='900 330px Arial';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(s,128,247,236)})})
   for(let k=0;k<9;k++){let o=new T.Mesh(new T.PlaneGeometry(2.2,2.4),m);o.position.set(x+.05*k,top(x,z)+1.2,z);o.rotation.y=-PI/2;still(o,k%4===0)}solid(x+.2,z-1,x+.2,z+1,.25,false)})}
 { // yellow frame that holds Table Mountain
- let [x,z]=[3328,-1099],y=top(x,z),c=C3(0xf5c518),s=bin('trim',x,z);block(s,x,z,y,.9,4.6,.7,0,1,c,13);block(s,x,z,y+3.7,.5,4.6,.5,0,1,c,13);for(let k of [-1,1])block(s,x+k*2.05,z,y,4.2,.5,.5,0,1,c,13);solid(x-2.3,z,x+2.3,z,.35,false);landmarks.push([x,z,'Table Mountain frame',6])}
+ let [x,z]=[3328,-1099],y=top(x,z),c=C3(0xf5c518),s=bin('trim',x,z);block(s,x,z,y,.9,4.6,.7,0,1,c,13);block(s,x,z,y+3.7,.5,4.6,.5,0,1,c,13);for(let k of [-1,1])block(s,x+k*2.05,z,y,4.2,.5,.5,0,1,c,13);solid(x-2.3,z,x+2.3,z,.35,false)}
 { // Time Ball Tower on Portswood Ridge, 1894
  let [x,z]=[3206,-1187],y=top(x,z)-.3,s=bin('shell',x,z);block(s,x,z,y,9.6,3.8,3.8,.5,.866,C3(0xe9e3d4),8,.3);block(s,x,z,y+9.6,.4,4.4,4.4,.5,.866,C3(0xf4f0e6),13);rod(x,y+10,z,x,y+16,z,.16,0xe6e2d8);let o=new T.Mesh(new T.SphereGeometry(.75,18,12),new T.MeshStandardMaterial({color:0x22282b,roughness:.4}));o.position.set(x,y+13.6,z);still(o)
  let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+1.9*(a*.866+b*.5),z+1.9*(b*.866-a*.5)])
- for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])
- landmarks.push([x,z,'Time Ball Tower',7])}
+ for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])}
 
 // ---------------------------------------------------------------- the working port, seen across the water
 {
@@ -443,16 +456,15 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   // two ships in for repair, resting on their blocks
   for(let [a,L1,c] of [[74,92,0x3f6a58],[268,118,0xc8742f]]){let [x,z]=P(a,0),r=Math.atan2(ux,uz);scatter(hull(.16,.12,.02,.9,0xffffff,0x7a2c24),boatMat,[[x,floor+1.2+L1*.054,z,r,L1,L1,L1,c]],20);let y=floor+1.2+L1*.118,[hx,hz]=P(a-L1*.28,0);block(bin('shell',hx,hz),hx,hz,y,L1*.1,L1*.12,L1*.16,ux,uz,C3(0xf0eee6),1,.3);let [mx,mz]=P(a+L1*.1,0);rod(mx,y,mz,mx,y+L1*.2,mz,.6,0xe6dfcf)}
   // tower cranes on rails along both sides
-  for(let [a,b,r] of [[60,-29,1.2],[190,29,4],[300,-29,2]]){let [x,z]=P(a,b),Y=0xd7b23a;for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])rod(x+i,0,z+j,x+i*.35,17,z+j*.35,.42,Y);block(bin('trim',x,z),x,z,17,3,3.6,4.6,ux,uz,C3(0xe6e2d6),13);rod(x-9*sin(r),19.5,z-9*cos(r),x+26*sin(r),27,z+26*cos(r),.7,Y);rod(x,20,z,x,26,z,.5,Y);rod(x+25*sin(r),26.6,z+25*cos(r),x+25*sin(r),9,z+25*cos(r),.08,0x2a2d30);solid(x-2,z,x+2,z,2.6,false)}
-  landmarks.push([5626,296,'Sturrock Dry Dock',12])}
+  for(let [a,b,r] of [[60,-29,1.2],[190,29,4],[300,-29,2]]){let [x,z]=P(a,b),Y=0xd7b23a;for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])rod(x+i,0,z+j,x+i*.35,17,z+j*.35,.42,Y);block(bin('trim',x,z),x,z,17,3,3.6,4.6,ux,uz,C3(0xe6e2d6),13);rod(x-9*sin(r),19.5,z-9*cos(r),x+26*sin(r),27,z+26*cos(r),.7,Y);rod(x,20,z,x,26,z,.5,Y);rod(x+25*sin(r),26.6,z+25*cos(r),x+25*sin(r),9,z+25*cos(r),.08,0x2a2d30);for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])solid(x+i,z+j,x+i,z+j,.3,false)}}
  // harbour lights at the ends of the breakwaters: red to port, green to starboard
  for(let [x,z,c] of [[4498,-2020,0x2d8a4e],[4532,-1183,0xc23b2c]]){let y=top(x,z);let o=new T.Mesh(new T.CylinderGeometry(1,1.4,8,14),new T.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(x,y+4,z);still(o)}}
-// ---------------------------------------------------------------- names and maps
-for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05)onfoot.edge.push([X,Z,u,v,.21])}) // the quay edge also stops anyone climbing
+CITY.sealLanding.build({T,still,face,merged,painted,wallMat:wallMatQ,floorMat:concreteMat,LEVEL,solid,picture})
+// The names of these places on the map are in city/places.js, its water is in city/harbour-map.js.
+{let near=(x,z)=>{let best=1e9;each(H.dock,(_,__,l,r,X,Z,u,v)=>{let t=clamp(((x-X)*(u-X)+(z-Z)*(v-Z))/(l*l||1),0,1);best=Math.min(best,hypot(X+(u-X)*t-x,Z+(v-Z)*t-z))});return best<.6}
+// one may climb down into the dry dock, but not into the harbour at its mouth
+for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05&&!(near(x,z)&&!inSea(x+cos(r),z-sin(r))&&!inSea(x-cos(r),z+sin(r))))onfoot.edge.push([X,Z,u,v,.21])})} // the quay edge also stops anyone climbing
 CITY.inHarbour=(x,z)=>inside(x,z,H.zone)&&inSea(x,z)
-CITY.water=[H.dock,H.sturrock,...H.chart] // the street maps paint these as water. Not in pools, because footbridges cross them
-for(let [x,z,name] of landmarks)atlasPins.push([x,z,name])
-{let city=CITY.district;CITY.district=(x,z)=>inside(x,z,H.zone)?(x>3690?'Port of Cape Town':'V&A Waterfront'):city?.(x,z)}
 finishParts()
 {let s=wideSun.shadow;s.needsUpdate=true}
 })()
