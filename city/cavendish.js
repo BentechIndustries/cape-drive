@@ -126,9 +126,11 @@ function entrance(d,{words=null,deep=2.2,pier=0x55595c,canopy=true,back=0}={}){
  cube(-h-1.2,h+1.2,0,deep,3.7,4.05,0xd8d6cf);cube(-h-1.2,h+1.2,deep-.12,deep,4.05,4.75,0x3a3c3f)
  for(let a=-h+.8;a<h;a+=2)face('trim',[Q(a-.12,deep/2-.12,3.69),Q(a+.12,deep/2-.12,3.69),Q(a+.12,deep/2+.12,3.69),Q(a-.12,deep/2+.12,3.69)],[0,0,-1],0xfff2cf)
  if(words)sign(words,Q(0,deep+.03,4.4),[ne,ns],Math.min(w+1.6,7),.62)}
+// what lies over a ceiling, filled in layers too close for anyone to fit between them: a jump would take a head through it
+const filled=(o,a,c,b,d,y0,y1)=>{for(let y=y0;y<y1;y+=.55)face('trim',[o.pt(a,b,y),o.pt(c,b,y),o.pt(c,d,y),o.pt(a,d,y)],[0,0,1],0x3a3b3b)}
 // a way in for cars: a deep opening with lights in its ceiling, under a board with the name of the mall
 function garage(o,a,c,more,{h=3.2,deep=6,high=1.7,board=[a-.4,c+.4]}={}){
- let g=o.g((a+c)/2),q=(x,b,y)=>o.pt(x,b,g+y);wall(o,a,c,g-.3,g+h,0x26292b,-deep);face('shell',[q(a,0,h),q(c,0,h),q(c,-deep,h),q(a,-deep,h)],[0,0,-1],0x8d8c84);face('shell',[q(a,.1,.03),q(c,.1,.03),q(c,-deep,.03),q(a,-deep,.03)],[0,0,1],0x5b5b59)
+ let g=o.g((a+c)/2),q=(x,b,y)=>o.pt(x,b,g+y);wall(o,a,c,g-.3,g+h,0x26292b,-deep);face('shell',[q(a,0,h),q(c,0,h),q(c,-deep,h),q(a,-deep,h)],[0,0,-1],0x8d8c84);filled(o,a-.2,c+.2,-.05,-deep-.3,g+h+.35,g+h+2.8);face('shell',[q(a,.1,.03),q(c,.1,.03),q(c,-deep,.03),q(a,-deep,.03)],[0,0,1],0x5b5b59)
  for(let [x,k] of [[a,1],[c,-1]]){face('shell',[q(x,0,-.6),q(x,-deep,-.6),q(x,-deep,h),q(x,0,h)],o.u.map(v=>v*k),0x9a998f);box_(o,x+k*.02,x+k*.3,-.4,.12,g-.6,g+1,0xd9b12f)}
  for(let x=a+1.2;x<c-.6;x+=2.4)face('trim',[q(x,-1,h-.03),q(x+.16,-1,h-.03),q(x+.16,-deep+1,h-.03),q(x,-deep+1,h-.03)],[0,0,-1],0xfffbe8)
  for(let n=Math.round((c-a-.6)/.8),i=0;i<n;i++){let x=i=>a+.3+(c-a-.6)*i/n;beam('trim',q(x(i),.12,h-.35),q(x(i+1),.12,h-.35),.11,i%2?0x26292b:0xe0b72e)};for(let x of [a+.8,c-.8])beam('trim',q(x,.12,h-.32),q(x,.12,h+.05),.04,0x8b8f90)
@@ -302,8 +304,8 @@ function hall(){
  side(a0,1);side(a1,-1);for(let i=0;i<6;i++){let a=a0+(a1-a0)*i/6,c=a0+(a1-a0)*(i+1)/6;face('shell',[q(a,back,floor),q(c,back,floor),q(c,back,top),q(a,back,top)],o.n,0xa3a096);face('trim',[q(a,back-.02,floor),q(c,back-.02,floor),q(c,back-.02,floor+.9),q(a,back-.02,floor+.9)],o.n,0x4f6b57)}
  // the walls go on up behind the floors above, so that nobody can climb over them under the ceiling
  for(let [a,b,c,d,n] of [[a0-.06,1.95,a0-.06,back+.06,o.u],[a1+.06,1.95,a1+.06,back+.06,o.u],[a0-.06,back+.06,a1+.06,back+.06,o.n]])both('shell',[q(a,b,top-.4),q(c,d,top-.4),q(c,d,EAVE-.1),q(a,b,EAVE-.1)],n,0x3a3b3b)
- // and what lies between the ceiling and the roof is filled in layers too close for anyone to fit between them
- for(let y=top+.35,i=0;y<EAVE-.2;y+=.55,i++)up(a0-.05,a1+.05,i<2?.03:DEEP+.08,back+.05,y,0x3a3b3b)
+ // and what lies between the ceiling and the roof is filled
+ filled(o,a0-.05,a1+.05,-.03,-back-.05,top+.35,top+1);filled(o,a0-.05,a1+.05,-DEEP-.08,-back-.05,top+1.45,EAVE-.2)
  // the low wall along the street, open where the ramp comes in, and the edge of the floor above
  let rail=(a,c)=>{slab(o,a,c,-.2,0,DECK,DECK+1.1,PLASTER,'shell');wall({...o,n:in_},a,c,floor,DECK+1.1,LOWER,-.2);beam('trim',o.pt(a,-.1,DECK+1.42),o.pt(c,-.1,DECK+1.42),.05,0xc9cccd)};rail(gate,a1);wall(o,0,gate,DECK,floor,PLASTER);wall(o,0,a1,top,DECK+STOREY,PLASTER);wall(o,0,a0,floor,top,PLASTER)
  // beams and lamps under the ceiling, and a red pipe along the aisles
