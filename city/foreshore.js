@@ -65,6 +65,7 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
   if(gap>17)continue
   let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
+  if(look.type===5)panel(s,e.m[0]+e.n[0]*.02,e.m[1]+e.n[1]*.02,0,h-.75,Math.min(e.l,5.6),...e.n,C3(look.c),NOWIN,[8,.3,0,0],3) // plain wall round the entrance, so that its doors don't cut through a shop
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
   if(shops)for(let i of [-1,1])if(e.l>22){let a=i*e.l*.36,x=e.m[0]+e.t[0]*a,z=e.m[1]+e.t[1]*a;shopSign(x+e.n[0]*.12,h-.6,z+e.n[1]*.12,4.6,.62,...e.n,Math.floor(hash(x,z)*SHOPS.length))}}}
 // an ordinary tower: lobby, storeys, roof
