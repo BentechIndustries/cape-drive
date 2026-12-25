@@ -1,6 +1,7 @@
 // The railway: tracks, overhead wires, platforms, footbridges and the trains. Loaded last, after city/city.js.
 // city/rails.js holds where everything is; tools/rails.py makes it from the map. Tracks and wires are built in 250 m
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
+'use strict' // keeps the names below out of the other files
 if(CITY.rails){
 const {tracks,platforms,portals,foot,roof,posts,ways}=CITY.rails
 const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.35+RAIL,BEAM=7.1 // heights above the ground
@@ -87,7 +88,9 @@ for(let p of platforms){
  let o=sheetOf(),q=spread(roof),y=7.2,c=shade(0x8f8c86),turn=area2(q)>0?1:-1;cover(o,q,()=>y+1,c);cover(o,q,()=>y,shade(0x6f6d69),-1)
  q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l>.01)face(o,[[x,y,z],[u,y,v],[u,y+1.9,v],[x,y+1.9,z]],[(v-z)/l*turn,0,-(u-x)/l*turn],shade(0xb3aea4))})
  for(let [x,z] of posts){pole(o,x,z,gnd(x,z),y,.55,c);solid(x,z,x,z,.32,true)}
- fixed(o)}
+ fixed(o)
+ let tubes=sheetOf();for(let [x,z] of posts)if(inside(x+4,z+3,roof))beam(tubes,[x-1.6,y,z+2.1],[x+1.6,y,z-2.1],.22,-.16,-.06,shade(0xfff3d6))
+ S.add(build(tubes,new T.MeshBasicMaterial({vertexColors:true,color:0xd8d2c4})))}
 for(let [w,p,stair] of foot){
  let o=sheetOf(),c=shade(0x9c9a94),dark=shade(0x4d5a60)
  for(let i=1;i<p.length;i++){let [a,b]=[p[i-1],p[i]].map(([x,z,y])=>[x,y,z]),l=hypot(b[0]-a[0],b[2]-a[2]);if(l<.05)continue
@@ -138,7 +141,7 @@ function plan(line,stops,total,from,to){
  return {time:t,at:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u=clamp(u-l.t,0,l.run);let a=l.v/PULL,back=l.run-u;return l.s+(u<a?.5*PULL*u*u:back<a?l.d-.5*PULL*back*back:.5*PULL*a*a+l.v*(u-a))},
   speed:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u-=l.t;return u<0||u>l.run?0:Math.min(l.v,PULL*u,PULL*(l.run-u))}}}
 const lines_=ways.map(([name,home,p,calls])=>{
- let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>FULL+60&&s<total-60) // the middle of the train stops at the middle of the platform
+ let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home?FULL+60:FULL+250)&&s<total-(home?250:60)) // the middle of the train stops at the middle of the platform
  let w={name,home,q,total};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
 function along9(w,s){let q=w.q;if(s<=0)return q[0];let a=0,b=q.length-1;while(b-a>1){let m=(a+b)>>1;q[m].s<=s?a=m:b=m}let A=q[a],B=q[b],t=clamp((s-A.s)/(B.s-A.s||1),0,1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t,y:A.y+(B.y-A.y)*t}}
 // a set comes home, waits at its platform and leaves again; the three lines are set a third of the time apart

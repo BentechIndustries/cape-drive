@@ -712,7 +712,7 @@ const GROUND=[
  {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xb9b1a4,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
  {tex:'coast_sand_01',k:6.5,tint:0xfff0d6,gain:1.9,kind:2},{tex:'grass_ground',k:7.5,tint:0xbfe0a0,gain:1.5,kind:3},{tex:'grass_ground',k:8.6,tint:0xc2dea2,gain:1.4,kind:4},
  {tex:'asphalt_02',k:5,tint:0x47705e,gain:.33,kind:5},{tex:'asphalt_02',k:5,tint:0x2a4cc0,gain:.42,kind:5},{tex:'asphalt_02',k:5,tint:0x16343a,gain:.62,kind:6},{tex:'grass_ground',k:6.5,tint:0xa6e07e,gain:1.62,kind:3},
- {tex:'rocky_terrain',k:3.4,tint:0xcfc4b8,gain:1.5,kind:2}] // the last one is the ballast of the railway
+ {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0}] // the last one is the ballast of the railway
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
