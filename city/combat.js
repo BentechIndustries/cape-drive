@@ -734,8 +734,6 @@ function live(h,dt){
     let at=Math.atan2(-dx,-dz),off=b.slot?Math.atan2(sin(b.slot.at-at),cos(b.slot.at-at)):0,out_=ring-d,round=Math.abs(off)<.12?0:clamp(off*2,-1,1)*(.75+.75*style.lively)*(mine&&b.cool<.4?.35:1)
     out_=Math.abs(out_)<.1?0:clamp(out_*2.4,-2.6,1.7)
     if(out_||round)go(h,(-dx*out_-dz*round)/d,(-dz*out_+dx*round)/d,Math.min(2.6,hypot(out_,round)),dt);else h.speed=1}
-   // nobody stands inside anybody else
-   for(let o of brawlers)if(o!==h&&!o.rag){let u=h.x-o.x,w=h.z-o.z,l=hypot(u,w);if(l<.8&&l>1e-3){let X=h.x+u/l*dt*1.4,Z=h.z+w/l*dt*1.4;if(!blocked(X,Z)){h.x=X;h.z=Z}}}
    let free_=clock-lastSwing>(h.crew?.12:gap)&&(h.crew||swinging()<together())
    // out of turn too, when the player is looking elsewhere
    if(!mine&&b.cool<=0&&free_&&d<3.2&&level&&!out&&offScreen(h)&&Math.random()<dt*(.35+style.flank))front.add(h)
