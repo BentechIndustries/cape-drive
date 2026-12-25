@@ -17,7 +17,8 @@ const along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b
 
 // ---------------------------------------------------------------- the tools for `more`: one wall e of a building, m its heights as raise() in index.html has them
 const ink=c=>'#'+c.toString(16).padStart(6,'0')
-function kit(e,m){
+const MAIN={spot,along}
+function kit(e,m,{spot,along}=MAIN){ // the last one: another street, with places along it counted in its own way
  let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,trim=store('trim',x,z),rail=store('rail',x,z),y0=max(...[-.45,0,.45].map(k=>gnd(x+k*l*tx+nx*.4,z+k*l*tz+nz*.4)))
  // metres along the wall from its middle, of a place s along the road
  let [here,off]=along(x,z),[RX,RZ]=spot(here,0),road=((RX-x)*nx+(RZ-z)*nz)/(hypot(RX-x,RZ-z)||1)>.5
@@ -453,6 +454,7 @@ function dress(rows,mine){
   for(let [q,n,f] of front.over||[]){ // a block that stands back above the shops
    let t=wear(b,q,f,n,pavement(p)),mx=q.reduce((a,v)=>a+v[0],0)/q.length,mz=q.reduce((a,v)=>a+v[1],0)/q.length;t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}
 
+CITY.streetKit={kit,lettering,straight} // for city/vineyard-road.js
 CITY.local=CITY.local||[]
 // The last garden of Heatherton Road was laid out when the map ended there, and its corner lies in Leslie Road. It comes
 // back to the pavement. This has to happen before city/homes.js draws the garden
