@@ -267,6 +267,19 @@ function place(l,s){ // a new car, unless there is no room
 function remove(o){for(let h of o.holds||[])h.zone.in=h.zone.in.filter(k=>k.o!==o);let c=o.on.cars,i=c.indexOf(o);if(i>=0)c.splice(i,1);i=vehicles.indexOf(o);if(i>=0)vehicles.splice(i,1);o.gone=true}
 // clear of the player's car, which gets a start with nobody close behind or up to 120 m ahead in its lane
 const crowds=(p)=>{let dx=p.x-pos.x,dz=p.z-pos.z,on=dx*sin(p.r)+dz*cos(p.r);return hypot(dx,dz)<14||on<120&&on>-25&&Math.abs(dx*cos(p.r)-dz*sin(p.r))<3}
+// Where a road is blocked, by the player's car or anything else, a short queue stands and nobody joins it who has
+// another way: jammed holds the lanes and turns with a car that hasn't moved for 20 s, longer than a red light, and
+// the lanes that lead nowhere else. No new cars start there. It is all open again once the first car drives on.
+let jammed=new Set()
+function findJams(){
+ jammed=new Set();let look=[]
+ const shut=l=>{if(!jammed.has(l)){jammed.add(l);look.push(l)}}
+ for(let o of vehicles)if(o.wait>20&&o.speed<.3)shut(o.on)
+ for(let l of look)for(let k of l.from?[l]:l.tail.in.flatMap(q=>q.links||[]).filter(k=>k.to===l)){
+  jammed.add(k);if(k.from.links.every(q=>jammed.has(q)))shut(k.from)}
+ if(!jammed.size)return
+ for(let o of vehicles)for(let i=1,d=o.on.total-o.s;i<o.path.length;d+=o.path[i++].total) // think again, while there is time to
+  if(o.path[i].from&&d>25&&jammed.has(o.path[i])&&!o.holds?.some(h=>h.on===o.path[i])){o.path.length=i;break}}
 let balanced=0
 function balance(x,z,all){
  let want=0,far=unseen(),d=l=>demand(l)*l.total/l.spacing;for(let l of ready)want+=d(l)
@@ -275,7 +288,7 @@ function balance(x,z,all){
  want*=share
  if(vehicles.length>want*1.12){let o=vehicles.find(o=>!o.seen&&hypot(o.x-x,o.z-z)>far);if(o)remove(o)}
  for(let i=0;i<12&&vehicles.length<want*.97;i++){
-  let l=ready[Math.floor(rand9()*ready.length)];if(rand9()*l.total/l.spacing>1)continue
+  let l=ready[Math.floor(rand9()*ready.length)];if(jammed.has(l)||rand9()*l.total/l.spacing>1)continue
   if(rand9()>Math.min(1,l.total/l.spacing*3))continue
   if(l.start.gate){place(l,0);continue}
   let s=8+rand9()*(l.total-16),p=locate9(l,s);if(hypot(p.x-x,p.z-z)>far)place(l,s)}}
@@ -284,8 +297,8 @@ function clearStart(){scanned=null}
 
 // ---------------------------------------------------------------- driving
 function choose(o,l){
- let best=null,sum=0,taxi=o.kind==='taxi'&&l.links.some(k=>k.to.taxi)
- for(let k of l.links){if(taxi&&!k.to.taxi)continue
+ let best=null,sum=0,open=l.links.some(k=>!jammed.has(k)),taxi=o.kind==='taxi'&&l.links.some(k=>k.to.taxi&&!(open&&jammed.has(k)))
+ for(let k of l.links){if(taxi&&!k.to.taxi||open&&jammed.has(k))continue
   let w=1/k.to.spacing*(k.turn<.5?3:k.turn>2.6?.04:1)*Math.max(.03,1-1.6*(k.to.cars.length*9+4)/(k.to.total+9));sum+=w
   if(rand9()*sum<w)best=k}
  return best}
@@ -349,7 +362,7 @@ function driveCity(dt,x,z){
   if(!job){let c=queue.pop();if(fresh&&c.d>unseen()+40){queue.push(c);break}job=build(c)}
   if(job.next().done)job=null}
  if(fresh){fresh=false;balance(x,z,true)}
- else if((balanced+=dt)>.2){balanced=0;balance(x,z)}
+ else if((balanced+=dt)>.2){balanced=0;findJams();balance(x,z)}
  let stuck=vehicles.find(o=>o.wait>20&&!o.seen&&hypot(o.x-x,o.z-z)>60);if(stuck)remove(stuck)
  let gone=[]
  for(let o of [...vehicles]){
@@ -363,11 +376,17 @@ function driveCity(dt,x,z){
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
  gap=Math.min(gap,holdZones(o,room,cars[at-1]))
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
- let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13]
+ let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
+ // with the player on it, it stops short of the edge of the map and of where cars leave it
+ if(ridden){
+  for(let i=0,d=-o.s;i<o.path.length&&d<75;d+=o.path[i++].total)if(o.path[i].gate)gap=Math.min(gap,Math.max(0,d+o.path[i].total-35))
+  for(let d=0;d<o.speed*o.speed/6+8;d+=2){let p=ahead9(o,d);if(!onfoot.inBounds(p.x,p.z)){gap=Math.min(gap,Math.max(0,d-5));break}}}
+ // nor does it brake for someone who is coming down on it from above
+ let {hero}=onfoot,over=ridden||walk&&hero.y-y>.6&&Math.abs((person.x-q.x)*u+(person.z-q.z)*b)<L+.3&&Math.abs((person.x-q.x)*b-(person.z-q.z)*u)<FLEET[o.kind].half[0]+.3
  function avoid(px,pz,limit){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
- if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!(Math.abs(onfoot.hero.y-y)>2.2))avoid(person.x,person.z,1.26)
+ if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  // Whatever the rules above say, never drive into a car that is in the way.
