@@ -223,7 +223,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   pedestal(131.4,-8.4,77.8,79.5,3.4,3);pedestal(120.5,-1.5,80,80.75,1,7) // the plinth has been empty since the statue of Rhodes was taken away in 2015
   hedge(127,-14,127,-11.4,16,2.2);hedge(127,8.6,127,11.6,16,2.2)})
  for(let [a,b,h] of CYPRESS)put(a,b,2,()=>cypress(...at(a,b),h))
- for(let [a0,b0,a1,b1] of [[72.5,-34,72.5,-9.5],[72.5,11.3,72.5,34],[36.8,-26,36.8,-8.8],[36.8,10.6,36.8,26]])put((a0+a1)/2,(b0+b1)/2,14,()=>hedge(a0,b0,a1,b1,1.1,1.2))
+ for(let [a0,b0,a1,b1] of [[72.5,-35.4,72.5,-9.5],[72.5,11.3,72.5,34.4],[73,34.4,70.4,34.4],[36.8,-31.8,36.8,-8.8],[36.8,10.6,36.8,32.2],[36.3,-31.8,44.4,-31.8],[36.3,32.2,44.8,32.2]])put((a0+a1)/2,(b0+b1)/2,14,()=>hedge(a0,b0,a1,b1,1.1,1.2))
  // the round bed in the plaza
  put(33,-13.5,4,()=>{let [x,z]=at(33,-13.5);level(gnd(x,z));turned('trim',x,z,[[2.6,-.3],[2.6,.45],[2.2,.45],[2.2,.3],[.01,.3]],16,TREAD);shape(shrub,new T.Color(1,1,1),x,.9,z,2.6,1.5,2.6,0,1);furniture.push([x,z,x,z,2.6,false])})
  for(let q of LAMPS)local(...q,1,()=>lamp(q))
