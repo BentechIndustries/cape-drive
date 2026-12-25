@@ -24,21 +24,47 @@ const lounger=(f,a,b,y)=>{box_('trim',f,a,b,y+.22,.7,.12,1.9,0xf0ece2);box_('tri
 // ================================================================ the Pepperclub Hotel: a runs along Loop Street and ends at 0 in
 // Pepper Street, b goes from Loop Street towards Long Street
 const HOTEL=grid(2832.5,963.8,.6743,-.7385)
-const STONE=0xb8ad99,PALE=0xc6bdab,MARBLE=0x93735c,DARK=0x33383a,PAVING=0xd8b79c,STEEL=0x7d8482
+const STONE=0xb8ad99,PALE=0xc6bdab,MARBLE=0x9c8574,DARK=0x33383a,PAVING=0xd8b79c,STEEL=0x7d8482
 // the storeys of the street fronts: foot, height, and how the windows sit in them
 const TALL=6.9,ROWS=11.2,HIGH=3.2,LOGGIA=20.8,T1=31.5,T2=37.5,T3=43.5,T4=47,DECK=56,PLANT=59.4
+// The ground floor in Pepper Street: a cafe at the corner, then five wide bays of curtained windows set back between
+// piers of brown stone. The floor inside is level, so the plain wall below the windows grows as the street falls away.
+function pepperFoot(f,end,Y){
+ const w=side(f,'r',0,0,end),SILL=.55,HEAD=3.7,BROWN=0x4a3a30,WALL=0xd3c9b5,PIERS=[.5,6.8,13.8,20.8,27.8,34.8,end-.5]
+ let foot=t=>gnd(...f.at(.6,t))-Y,mid=(w.m0+w.m1)/2
+ on('shell',w,mid,-.25,-7,w.l,7+SILL,.5,WALL);on('shell',w,mid,-.08,HEAD,w.l,1.3,.92,MARBLE);on('trim',w,mid,.39,HEAD+.63,w.l,.03,.02,0x7d6151)
+ for(let t of PIERS){on('shell',w,t,-.06,-7,1,HEAD+7,.92,MARBLE);for(let y=foot(t)+1.1;y<HEAD-.3;y+=1.1)on('trim',w,t,.405,y,1.01,.025,.02,0x7d6151)}
+ // the cafe: a green wall under a long counter, open above it
+ {let g=side(f,'r',-.5,1,6.3);strip('shell',g.x,g.z,g.l,g.nx,g.nz,SILL,HEAD,0x2b2521,8)
+  on('trim',w,3.65,.1,foot(6)-.4,5.3,1.02-foot(6)+.4,.3,0x4d6343);on('trim',w,3.65,.08,1.02,5.3,.08,.5,0xb98d5c)
+  for(let i=0;i<5;i++){on('trim',w,1.6+i*1.05,-.3,2.55,.24,.22,.24,0xf2d9a0)}
+  on('trim',w,3.65,-.44,1.35,4.9,.9,.08,0x5b4433);for(let t of [2.3,4.95])on('trim',w,t,.02,1.1,.09,HEAD-1.1,.09,BROWN)
+  let look=grid(...f.at(.42,.5),-f.uz,f.ux);box_('trim',look,0,-.03,1.95,.94,.5,.05,0x17191a);words("RUBY'S",grid(...f.at(.49,.5),f.uz,-f.ux),0,2.2,.8,.24,'#f0ece2')}
+ for(let k=1;k<6;k++){let a=PIERS[k]+.5,b=PIERS[k+1]-.5,l=b-a,g=side(f,'r',-.42,a,b),n=6
+  strip('shell',g.x,g.z,g.l,g.nx,g.nz,SILL,HEAD,BROWN,3,[l/n,.97,.06,3.06],k*.17,99)
+  for(let i=0;i<=n;i++)on('trim',w,a+.05+i*(l-.1)/n,-.36,SILL,i%3?.09:.16,HEAD-SILL,.14,BROWN);on('trim',w,(a+b)/2,-.36,HEAD-.22,l,.22,.14,BROWN)
+  on('trim',w,(a+b)/2,.02,SILL-.12,l,.14,.34,0xaaa594) // the ledge, and a railing of thin bars on it
+  for(let y of [.12,.3,.48,.66])on('trim',w,(a+b)/2,.08,SILL+y,l,.03,.03,0x5b4a40);on('trim',w,(a+b)/2,.08,SILL+.86,l,.06,.07,0x6d5b4f)
+  for(let i=0;i<=4;i++)on('trim',w,a+.04+i*(l-.08)/4,.08,SILL,.05,.88,.05,0x5b4a40)}
+ // in the wall below: a meter box and vents, glass doors, the way into the garage with its kiosk, a louvred door
+ let y=foot(8.4);on('trim',w,8.4,.24,y-.2,.95,1.35,.44,0x7c8486);on('trim',w,18.9,.02,foot(18.9)+.45,.6,.35,.05,0x8b8779)
+ y=foot(26.2);on('trim',w,26.2,.02,y-.1,2,2.3,.08,BROWN);for(let s of [-.47,.47])on('trim',w,26.2+s,.05,y,.84,2.08,.08,0x5f8a80);on('trim',w,25.1,.03,y+2.25,.34,.2,.05,0x2f9a56)
+ y=foot(31.4);on('trim',w,31.3,.02,y-.6,6,3.3,.06,0x2a2725);on('trim',w,31.3,.12,y+2.7,6,.22,.3,0xe8e2d2);on('trim',w,31.3,.29,y+2.76,3,.1,.04,0xd9a520)
+ for(let i=0;i<13;i++)on('trim',w,32.5,.08,y-.45+i*.24,3.5,.13,.08,0x7c7063);on('trim',w,29.6,.14,y-.6,1.9,1.5,.24,0x8a7868);on('trim',w,29.6,.1,y+.9,1.9,1.4,.14,0x5d5563);for(let s of [-1,0,1])on('trim',w,29.6+s*.92,.16,y+.9,.07,1.5,.12,BROWN)
+ y=foot(39.4);on('trim',w,39.5,.02,y-.2,1.9,2.6,.08,BROWN);for(let i=0;i<9;i++)on('trim',w,39.5,.07,y+.05+i*.26,1.7,.12,.06,0x65503f)
+ on('trim',w,36.9,.02,y+.45,2.3,1.6,.05,0x35352f);for(let i=0;i<10;i++)on('trim',w,35.95+i*.21,.06,y+.45,.08,1.6,.06,0x8d8a7d)}
 function pepperclub(){
  let f=HOTEL,Y=gnd(...f.at(-8,-1));level(Y)
  const END=-50.7,LOW=-37.8,FAR=41.8 // the south-west end, where the front steps down, and the end in Pepper Street
  // --- the fronts up to the first terrace
- let front=(w,n,top,rows)=>{let bw=w.l/n
-  strip('shell',w.x,w.z,w.l,w.nx,w.nz,-6,4.7,DARK,3,[bw,.8,.4,8],.4,99)
+ let front=(w,n,top,rows)=>{let bw=w.l/n,shops=w.d==='f' // Pepper Street has a ground floor of its own, see pepperFoot()
+  if(shops)strip('shell',w.x,w.z,w.l,w.nx,w.nz,-6,4.7,DARK,3,[bw,.8,.4,8],.4,99)
   strip('shell',w.x,w.z,w.l,w.nx,w.nz,4.7,TALL,STONE,8);for(let k=0;k<n;k++){let t=w.m0+(k+.5)*bw;on('trim',w,t,.02,5.1,bw*.78,1.35,.1,0x2b2c2b,17)}
   strip('shell',w.x,w.z,w.l,w.nx,w.nz,TALL,ROWS,STONE,3,[bw,.8,.45,4],.4,4.3)
   strip('shell',w.x,w.z,w.l,w.nx,w.nz,ROWS,LOGGIA,STONE,3,[bw,.8,.55,2.75],.4,HIGH)
   // piers from the pavement to the terrace, sills between them, brown stone below
-  for(let k=0;k<=n;k++){let t=w.m0+k*bw,e=k===0?.32:k===n?-.32:0;on('shell',w,t+e,.1,4.7,.66,top-4.7,.36,STONE);on('trim',w,t+e,.12,-6,.9,10.7,.5,MARBLE,20)}
-  on('trim',w,(w.m0+w.m1)/2,.08,4.2,w.l,.9,.5,MARBLE,20)
+  for(let k=0;k<=n;k++){let t=w.m0+k*bw,e=k===0?.32:k===n?-.32:0;on('shell',w,t+e,.1,4.7,.66,top-4.7,.36,STONE);if(shops)on('trim',w,t+e,.12,-6,.9,10.7,.5,MARBLE)}
+  if(shops)on('trim',w,(w.m0+w.m1)/2,.08,4.2,w.l,.9,.5,MARBLE)
   for(let y of [TALL-.35,ROWS-.3,ROWS+HIGH-.3,ROWS+2*HIGH-.3,LOGGIA-.3])on('trim',w,(w.m0+w.m1)/2,.08,y,w.l,.42,.26,STONE)
   // the open loggias of the upper storeys
   let back=side(f,w.d,w.c+('fl'.includes(w.d)?1:-1)*1.7,w.m0,w.m1);strip('shell',back.x,back.z,back.l,back.nx,back.nz,LOGGIA,top-1.1,0x9c9484,3,[bw,.8,.12,2.45],.6,HIGH)
@@ -46,7 +72,7 @@ function pepperclub(){
   for(let k=1;k<n;k++)on('trim',w,w.m0+k*bw,-.85,LOGGIA,.22,rows*HIGH,1.6,0xada28e)
   on('shell',w,(w.m0+w.m1)/2,-.12,top-1.1,w.l,1.1,.36,STONE)}
  let step=LOGGIA+2*HIGH+1.1
- front(side(f,'f',0,LOW,0),9,T1,3);front(side(f,'f',0,END,LOW),3,step,2);front(side(f,'r',0,0,FAR),10,T1,3)
+ front(side(f,'f',0,LOW,0),9,T1,3);front(side(f,'f',0,END,LOW),3,step,2);front(side(f,'r',0,0,FAR),13,T1,3);pepperFoot(f,FAR,Y)
  // --- the walls that nobody looks at from the street
  let bare=(d,c,m0,m1,y0,y1,colour=STONE,win)=>{let w=side(f,d,c,m0,m1);strip('shell',w.x,w.z,w.l,w.nx,w.nz,y0,y1,colour,win?3:8,win,.4,win?HIGH:y1-y0);return w}
  bare('l',END,0,14.4,-7,step-1.1);bare('l',LOW,0,3.4,step-.2,T1)
@@ -97,13 +123,13 @@ function pepperclub(){
  box_('shell',f,-16,-1.6,4.3,17,.95,3.4,STONE);box_('trim',f,-16,-3.2,4.15,17.3,.2,.4,MARBLE)
  for(let a of [-23.6,-8.4]){box_('shell',f,a,-2.7,-1,.9,5.4,.9,MARBLE,20);let [x,z]=f.at(a,-2.7);furniture.push([x,z,x,z,.55,false])}
  words('PEPPERCLUB',f,-16,4.8,7,.75,'#3b2f28');{let o=grid(...f.at(-16,-3.18),f.ux,f.uz);words('PEPPERCLUB',o,0,4.8,7,.75,'#3b2f28')}
- let awning=(w,m0,m1)=>{let n=Math.round((m1-m0)/.62),along=w.d==='f',P=(t,out,y)=>along?at3(f,t,-out,y):at3(f,out,t,y);for(let k=0;k<n;k++){let a=m0+k*(m1-m0)/n,b=m0+(k+1)*(m1-m0)/n;face('trim',[P(a,.3,4.1),P(b,.3,4.1),P(b,2.1,2.95),P(a,2.1,2.95)],[0,1,0],k%2?0x2f3130:0xf2efe6);face('trim',[P(a,.3,4.08),P(b,.3,4.08),P(b,2.1,2.93),P(a,2.1,2.93)],[0,-1,0],k%2?0x2f3130:0xf2efe6);face('trim',[P(a,2.1,2.95),P(b,2.1,2.95),P(b,2.1,2.7),P(a,2.1,2.7)],along?ahead(f,-1):aside(f,1),k%2?0x2f3130:0xf2efe6)}}
- awning(side(f,'f',0,-6.8,-.4),-6.8,-.4);awning(side(f,'r',0,.6,16),.6,16)
+ let awning=(w,m0,m1)=>{let n=Math.round((m1-m0)/.62),along=w.d==='f',P=(t,out,y)=>along?at3(f,t,-out,y):at3(f,out,t,y);for(let k=0;k<n;k++){let a=m0+k*(m1-m0)/n,b=m0+(k+1)*(m1-m0)/n;face('trim',[P(a,.3,4.1),P(b,.3,4.1),P(b,2.1,2.95),P(a,2.1,2.95)],[0,1,0],k%2?0x2f3130:0xf2efe6);face('trim',[P(a,.3,4.08),P(b,.3,4.08),P(b,2.1,2.93),P(a,2.1,2.93)],[0,-1,0],k%2?0x2f3130:0xf2efe6);for(let q of [1,-1])face('trim',[P(a,2.09+q*.01,2.95),P(b,2.09+q*.01,2.95),P(b,2.09+q*.01,2.7),P(a,2.09+q*.01,2.7)],along?ahead(f,-q):aside(f,q),k%2?0x2f3130:0xf2efe6)}}
+ awning(side(f,'f',0,-6.8,-.4),-6.8,-.4);awning(side(f,'r',0,.6,6.6),.6,6.6)
  // --- the way up: a drainpipe from the pavement to the first terrace, and one from every terrace to the next
  let up=(d,c,t,y0,y1)=>pipe(side(f,d,c,t-1,t+1),t,y0,y1,0xa9a498,Y)
  up('r',.4,FAR-.32,-5,T1);up('f',-.4,-27.0,-1,T1);up('r',-3.18,24.2,T1-1.1,T2+.3);up('f',3.18,-18.4,T1-1.1,T2+.3);up('r',-6.8,24.2,T2,T3+.3);up('f',6,-31,T2,T3+.3);up('r',-10.3,24.8,T3,T4+.3);up('f',9.2,-23.4,T3,T4+.3);up('r',-13.78,22,T4,DECK+1);up('f',12.28,-29,T4,DECK+1)}
 // two date palms and small trees along Loop Street, and trees in Pepper Street
-const TREES=[[-13.5,-6.6,1,9],[-20.5,-6.6,1,9.5],[-2,-5,-1,6,5.5],[-30,-4.6,-1,6,4.6],[-37.5,-4.6,-1,7,6],[-45,-4.6,-1,6.5,5.5],[4.6,3,-1,6.5,6],[4.6,21,-1,5,4.4],[4.6,33,-1,6,5.5]]
+const TREES=[[-13.5,-6.6,1,9],[-20.5,-6.6,1,9.5],[-2,-5,-1,6,5.5],[-30,-4.6,-1,6,4.6],[-37.5,-4.6,-1,7,6],[-45,-4.6,-1,6.5,5.5],[4.6,2,-1,6.5,6],[4.6,9,-1,5.6,4.8],[4.6,28.6,-1,5,4.4],[4.6,37.5,-1,6,5.5]]
 
 // ================================================================ the blocks at the start of Kloof Street
 const SALMON=0xd99a7c,GREY=0xc9c4ba,WHITE=0xf1f0ec,TILES=0x35363a,FLOOR=2.95,FOOT=4.2
@@ -125,8 +151,6 @@ const downpipe=(e,t,y1,colour)=>holds&&addHold({pipe:true,x:e.x-t*e.nz,z:e.z+t*e
 function shops(e,t0,t1,n,lintel,back=TILES){
  let f=e.f,w=(t1-t0)/n;face('shell',[at3(f,t0,-.05,-3),at3(f,t1,-.05,-3),at3(f,t1,-.05,FOOT-.3),at3(f,t0,-.05,FOOT-.3)],[e.nx,0,e.nz],back,20)
  for(let i=0;i<n;i++){let t=t0+(i+.5)*w;glazed('shell',[at3(f,t-w*.42,-.09,.15),at3(f,t+w*.42,-.09,.15),at3(f,t+w*.42,-.09,2.75),at3(f,t-w*.42,-.09,2.75)],[e.nx,0,e.nz],3,1,0x4a5255);box_('trim',f,t,-.14,2.75,w*.86,.3,.16,lintel)}}
-function golden(f,a,y,h){ // an M of two plain arches, as lettering
- for(let s of [-1,1]){let P=[];for(let i=0;i<=6;i++){let t=PI*i/6;P.push([s*h*.29+Math.cos(t)*h*.27,(.25+.75*Math.sin(t))*h])}P[0][1]=P[6][1]=0;for(let i=1;i<P.length;i++)bar(at3(f,a+P[i-1][0],-.2,y+P[i-1][1]),at3(f,a+P[i][0],-.2,y+P[i][1]),h*.13,0xf5c431)}}
 function kloofCorner(p){
  let Y=gnd(2634,1266);level(base=Y)
  let [k0,k1]=[[2631.5,1261.9],[2613.3,1282.8]],m0=[2632.2,1262],m1=[2643.1,1271.3],n0=[2641,1273.8],n1=[2650.5,1282],o1=[2652,1296.6],top=FOOT+7*FLOOR+1.05
@@ -137,7 +161,7 @@ function kloofCorner(p){
     for(let [kind,w] of [['w',3.6],['b',3],['w',3.2],['b',3],['w',3],['b',3],['w',3],['b',3],['w',2.9]]){let t=way*(at-w/2);at-=w
      if(kind==='w')panes(e,t,1.7,1.45,.95,7);else for(let i=0;i<7;i++)balcony('b',...e.f.at(t,0),FOOT+i*FLOOR,w-.35,e.nx,e.nz,SALMON,(i*3+Math.round(at))%2)}
     shops(e,way>0?-e.l/2+5.5:-e.l/2+.1,way>0?e.l/2-.1:e.l/2-5.5,6,0xa92b22);let u=way*(-e.l/2+2.9);shops(e,u-2.6,u+2.6,2,0xd98aa8,0xe3a3bb)
-    canopy(e,way>0?-e.l/2+6:-e.l/2-1.6,way>0?e.l/2+1.6:e.l/2-6);let s=way*(e.l/2-7);shopSign(...e.f.at(s,-2.78).toSpliced(1,0,Y+3.76),5.2,.74,e.nx,e.nz,signOf("McDonald's"));golden(e.f,way*(e.l/2-2.2),FOOT+.1,1.5)
+    canopy(e,way>0?-e.l/2+6:-e.l/2-1.6,way>0?e.l/2+1.6:e.l/2-6);let s=way*(e.l/2-7);shopSign(...e.f.at(s,-2.78).toSpliced(1,0,Y+3.76),5.2,.74,e.nx,e.nz,signOf("McDonald's"))
     downpipe(e,way*(-e.l/2+.35),top,0xb5b1a8)}},
   {a:m0,b:m1,wall:WHITE,draw(e){ // the wall that carries the flag: three columns of small windows, no signs over the shop
     let holes=[];for(let u of [.22,.47,.78]){let right=(u-.5)*e.l;panes(e,-right,1.2,1.3,.95,7);for(let i=0;i<7;i++)holes.push([right,FOOT+i*FLOOR+.95,1.2,1.3])}
