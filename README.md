@@ -58,6 +58,8 @@ The suburb name in the corner and in the search follows the suburb boundaries in
 
 **Start in** on the start screen picks the suburb where the game begins. It says **Random suburb** at first: then each new game begins in another one, and none comes up again before all 27 have had a turn. The list is `CITY.starts` at the end of `city/places.js`. Take a name out to skip that suburb, or leave one name to begin there every time. The streets around the start are built behind the loading screen, before the rest of the wider city. **Reset** puts the car back where the game began.
 
+**Main menu** in the pause menu ends the drive and goes back to the start screen, to pick another suburb or a mission. The car then stands at the suburb picked last, or at a new random one.
+
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
 ## Directions
@@ -131,7 +133,7 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 
 ### 6 Spencer Road
 
-The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Skollies climb in over the walls and have to be fought off by hand. Each round brings more of them, and they get faster, tougher and quicker to climb; from round 3 more than one attacks at a time. The mission ends when the player is knocked out. The best round is kept in the browser. **P** opens the pause menu, which has **Leave mission**.
+The player is shut in the old clothing factory at 6 Spencer Road, Salt River. Skollies climb in over the walls and have to be fought off by hand. Each round brings more of them, and they get faster, tougher and quicker to climb; from round 3 more than one attacks at a time. The mission ends when the player is knocked out. The best round is kept in the browser. **P** opens the pause menu, where **Main menu** leaves the mission.
 
 * **Place:** the hall, its gallery, the yard with a shed, and the roof, reached by the stairs and the fire escape. Razor wire marks the edge. The player can't get down to the street.
 * **Building:** `CITY.spencer.draw()` in `city/spencer-road.js` draws the building, the yard and the neighbours for the city and for the mission, so a detail added there shows in both. `CUT` in `city/warehouse.js` lists the windows and doors that are open in the mission. The inside, the fire escape, the razor wire and the things in the yard are made up, because no picture shows them.

@@ -56,7 +56,7 @@ nav button+button{position:relative}
 <div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
-#help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}
+#help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}#help #toMenu{display:block;width:auto;height:40px;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
 #help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
-<div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
+<div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2><button id="toMenu">Main menu</button>
 <small>CONTROLS</small>
 <dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide</dd><dt>Shift in mid-air</dt><dd>Slide in the air, legs out, to kick whoever you land on. Hold it to slide on after landing</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf. Beside another car, pull someone out</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car, also to first person from inside it</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
@@ -6417,6 +6417,18 @@ function monitor9(dt){
  stats9.textContent=Math.round(fps)+' FPS · P95 '+Math.round(1000*ordered[Math.floor(.95*ordered.length)])+' ms · '+quality}
 function start9(){
  launching=false;document.body.classList.remove('launching');splash.hidden=true;help.hidden=true;paused=false;clock.getDelta();audioStart();paintControls()}
+// back to the start screen, from wherever the player was. A page that opens after this starts there too.
+function titleScreen(){
+ silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false
+ try{localStorage.removeItem('cape-drive-place')}catch{}}
+// Main menu in the pause menu ends the drive, or the mission. From the settings on the start screen it only closes them.
+toMenu.onclick=()=>{
+ if(launching)return titleScreen()
+ if(mall?.mission)return CITY.warehouse.leave()
+ // nobody goes on fighting or looking for the player, who is well again
+ let {combat,response,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
+ for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
+ response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();startPlace.onchange()}
 // from the start screen into the city, behind the loading screen if a suburb picked just now is not there yet
 function driveOff9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 startDrive.onclick=driveOff9
