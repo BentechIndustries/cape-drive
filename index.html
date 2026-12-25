@@ -1373,6 +1373,13 @@ function sillsAt(o,a0,a1,y0,y1,f){
    if(o.type===1){let q=i*.618+o.seed*7;if(q-Math.floor(q)<.24){half=Math.min(half,.42);y=Math.max(y,1.35)}}
    let at=(i+.5)*bw-o.u0-o.w/2,Y=o.base+l*o.fh+y;half=Math.min(half+.1,o.w/2-Math.abs(at));if(half<.25||Y<y0||Y>y1)continue
    f(at,half,Y)}}
+// Would a pipe at this point of a wall run over a painted window? a pipe is some 6 cm to either side
+function onWindow(x,z,nx,nz,y0,y1){
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of holds.cells.get((Math.floor(x/HOLD)+i)+','+(Math.floor(z/HOLD)+j))||[]){
+  if(q.pipe||q.nx*nx+q.nz*nz<.9)continue
+  let u=x-q.x,v=z-q.z,a=u*q.nz-v*q.nx,hit=false;if(Math.abs(u*q.nx+v*q.nz)>.5||Math.abs(a)>q.w/2+.1)continue
+  sillsAt(q,a-3,a+3,y0,y1,(at,half)=>{if(Math.abs(a-at)<half-.02)hit=true});if(hit)return true}
+ return false}
 // upright panel; (x,z) is its middle, n the way it faces
 function panel(s,x,z,y0,y1,w,nx,nz,col,win,kind,fh=3,u0=0,full=w,base=y0){
  if(holds&&s!==unseen&&(kind[0]===1||kind[0]===3||kind[0]===4)&&win[2]>=.3&&w>.6)addHold({pipe:false,x,z,nx,nz,w,y0,y1,base,fh,u0,full,type:kind[0],seed:kind[1],bay:win[0],frac:win[1],sill:win[2],col})
@@ -1582,7 +1589,7 @@ function raise(item){ // one building, from its row in the table
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(own??known.board??[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
      if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6),name?.74:.5,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
     // covered pavement on posts, or a canopy hung from the wall
-    if(out>1.1&&l>4){e.onto=Math.max(e.onto??-1e9,head+.17)
+    if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it
      let under=head+.02;for(let y of [ground-.2,ground-.13,ground-.1,ground-.09,top-.12,top-.05])if(Math.abs(under-y)<.012)under=y+.025
      if(bal&&Math.abs(out-reach)<.012)out-=.03
@@ -1660,15 +1667,22 @@ function raise(item){ // one building, from its row in the table
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false)}}}
  }
- // Drainpipes, at one end of a wall and every 16 m or so along a long one, between the windows. They stand on the canopy
- // where there is one. None of this may call rnd(), which would change the rest of the building.
+ // Drainpipes, at one end of a wall and every 16 m or so along a long one, between the windows. They go
+ // down to the ground, through the canopy where there is one, and between two shops. None of this may call rnd(), which would change the rest of the building.
  if(holds&&!shed)for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,bal=e.bal;if(e.joined||l<2||bal==='whole')continue
   let shop=e.shopStreet&&look!=='house'&&!church,n=e===door||bal?1:Math.max(1,Math.round(l/16)),end=hash(z,x)<.5?-1:1,bw=l/Math.max(1,Math.floor(l/bay+.5)),list=[]
   if(e.way!==undefined)end=e.way>0?-1:1 // the end away from the front door
   if(n===1)list.push(end*(l/2-.28));else for(let i=0;i<n;i++)list.push(clamp(Math.round(i/(n-1)*l/bw)*bw-l/2,.28-l/2,l/2-.28))
-  for(let a of list){
-   let off=shop?.25:.17,X=x+a*tx,Z=z+a*tz,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z)),low=e.onto??g-.2,high=top-(look==='main'&&isFrontOf(e)?.14:pitched?.12:.04)
+  let units=Math.max(1,Math.round(l/6.2)),uw=l/units,side=shop?.12:.28,taken=[]
+  let free=a=>{ // not over a window, a shopfront or the front door
+   if(shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!shop&&Math.abs(a-e.way)<1.05)return false
+   let X=x+a*tx,Z=z+a*tz;return !onWindow(X,Z,nx,nz,gnd(X,Z),top)}
+  for(let want of list){
+   let a=null;want=clamp(want,side-l/2,l/2-side)
+   for(let d=0;a===null&&d<(n>1?l/n/2:l);d+=.1)for(let b of [want+d,want-d])if(a===null&&Math.abs(b)<=l/2-side+.001&&free(b)&&!taken.some(t=>Math.abs(t-b)<3))a=b
+   if(a===null)continue;taken.push(a)
+   let off=shop?.25:.17,X=x+a*tx,Z=z+a*tz,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z)),low=g-.2,high=top-(look==='main'&&isFrontOf(e)?.14:pitched?.12:.04)
    if(high-Math.max(low,g)<2.4||[-.35,0,.35].some(k=>houseAt(X+nx*.62+k*tx,Z+nz*.62+k*tz))||roadAt(X+nx*.4,Z+nz*.4)[0]<.1)continue
    addHold({pipe:true,x:X,z:Z,nx,nz,y0:low,y1:high,off,col:accent})}}
  function isFrontOf(e){return fronts.includes(e)}
@@ -4952,13 +4966,15 @@ function layPipes(rays,to,most=3){
  let found=[]
  for(let [x,z,dx,dz,far] of rays){
   if(offMap(x,z)||!roomFor(x,z,footing(x,z)+.5,footing(x,z)+1.7,.3)||roadAt(x,z)[0]<-.4)continue
-  let cut=slice(x,z,dx,dz,far),g=footing(x,z),list=[],run=null,tall=0
+  let cut=slice(x,z,dx,dz,far),g=footing(x,z),list=[],run=null,tall=0,under=null // the stretch below: a pipe on a roof goes on over the roof to it
   let end=y=>{
    if(run){
     let o={pipe:true,x:x+dx*run.s,z:z+dz*run.s,nx:run.nx,nz:run.nz,y0:run.y0,y1:y,off:.17+run.s-run.near,col:C3(0x8d8f8c)},X=o.x+o.nx*(o.off+.34),Z=o.z+o.nz*(o.off+.34)
     for(let h=o.y0+.6;h<y-.1;h+=.3)if(!roomFor(X,Z,h,h+.3,.18)){y=o.y1=h;break} // as far as there is room for the climber
     let roof=false;for(let d=.3;d<3&&!roof;d+=.3)roof=floorAt(x+dx*(run.near+d),z+dz*(run.near+d),y+.9)>y-DEEP // it has to lead somewhere
-    if(y-o.y0>2.6&&roof){list.push(o);tall+=y-o.y0}}
+    let last=run.loose?null:under,first=!run.loose&&!last&&run.first;under=null // a loose one would begin in the air
+    if(last){let X1=last.x+last.nx*last.off,Z1=last.z+last.nz*last.off,y=o.y0+.12,low=last.held?last.y1-.1:last.y0;if(hypot(X1-o.x,Z1-o.z)>9)last=null;else o.link={x:X1,z:Z1,y,low:low<y?low:null}}
+    if(first||last){under=o;if(y-o.y0>2.6&&roof){o.held=true;list.push(o);tall+=y-o.y0}else if(!first)under=null}}
    run=null}
   let high=g;for(let c of cut)high=Math.max(high,c[1],c[3])
   for(let y=g+.25;y<high+.3;y+=.25){
@@ -4970,7 +4986,7 @@ function layPipes(rays,to,most=3){
     let k=y;for(;k<y+1.6;k+=.25){let p=firstAt(cut,k);if(!p||p[0]>q[0]+.3){break}}
     if(k>=y+1.6)break
     y=k-.25;continue}
-   run={s:q[0],near:q[0],y0:list.length?floorAt(x+dx*(q[0]-.4),z+dz*(q[0]-.4),y+.5):g-.1,nx:q[1],nz:q[2]};if(run.y0<y-1.6)run.y0=y}
+   run={s:q[0],near:q[0],first:!was&&!list.length,y0:list.length||under?floorAt(x+dx*(q[0]-.4),z+dz*(q[0]-.4),y+.5):g-.1,nx:q[1],nz:q[2]};run.loose=run.y0<y-1.6}
   if(list.length)found.push({list,tall,x,z})}
  found.sort((a,b)=>b.tall-a.tall);let used=[]
  for(let o of found){if(used.length>=most)break;if(o.tall<found[0].tall*.55||used.some(u=>hypot(u.x-o.x,u.z-o.z)<9))continue;used.push(o);for(let p of o.list)addHold(p,to)}
@@ -5007,6 +5023,10 @@ const fitting=(g,n)=>{let o=new T.InstancedMesh(g,new T.MeshLambertMaterial(),n)
 const sillMesh=fitting(new T.BoxGeometry(1,1,1),2600),pipeMesh=fitting(new T.CylinderGeometry(1,1,1,8,1,true),1400),clipMesh=fitting(new T.BoxGeometry(1,1,1),1600)
 const putBox=(o,x,y,z,w,h,d,nx,nz,c)=>{let i=o.count;if(i>=o.instanceMatrix.count)return;o.count=i+1;o.instanceMatrix.array.set([w*nz,0,-w*nx,0,0,h,0,0,d*nx,0,d*nz,0,x,y,z,1],i*16);o.instanceColor.array.set([c.r,c.g,c.b],i*3)}
 const PIPE=.055,dull=new T.Color()
+const rodUp=new T.Vector3(0,1,0),rodTo=new T.Vector3(),rodAt=new T.Vector3(),rodTurn=new T.Quaternion(),rod=new T.Matrix4(),rodSize=new T.Vector3()
+function putRod(x,y,z,u,v,w){ // a stretch of pipe from one point to another
+ let i=pipeMesh.count,l=hypot(u-x,v-y,w-z);if(i>=pipeMesh.instanceMatrix.count||l<.02)return;pipeMesh.count=i+1
+ rod.compose(rodAt.set((x+u)/2,(y+v)/2,(z+w)/2),rodTurn.setFromUnitVectors(rodUp,rodTo.set((u-x)/l,(v-y)/l,(w-z)/l)),rodSize.set(PIPE,l+PIPE,PIPE)).toArray(pipeMesh.instanceMatrix.array,i*16);pipeMesh.instanceColor.array.set([dull.r,dull.g,dull.b],i*3)}
 function fittings(x,z){
  if(mall?.on){sillMesh.count=pipeMesh.count=clipMesh.count=0;fitted.x=NaN;return}
  let y=walk?hero.y:ride.y
@@ -5018,6 +5038,8 @@ function fittings(x,z){
   let d=hypot(o.x-x,o.z-z);if(d>FIT.pipe)continue
   dull.copy(o.col).multiplyScalar(.78);let X=o.x+o.nx*o.off,Z=o.z+o.nz*o.off
   putBox(pipeMesh,X,(o.y0+o.y1)/2,Z,PIPE,o.y1-o.y0,PIPE,o.nx,o.nz,dull)
+  if(o.link){ // flat over the roof below, to the pipe that goes on from there or down that wall by itself
+   let {x:u,z:v,y:h,low}=o.link;putRod(X,h,Z,u,h,v);if(low!==null)putRod(u,h+.05,v,u,low,v)}
   if(d<FIT.clip)for(let h=o.y0+.7;h<o.y1;h+=1.9)if(Math.abs(h-y)<30)putBox(clipMesh,o.x+o.nx*o.off/2,h,o.z+o.nz*o.off/2,.15,.05,o.off+.09,o.nx,o.nz,dull)
   if(d<FIT.clip)putBox(clipMesh,X-o.nx*.03,o.y1-.12,Z-o.nz*.03,.24,.24,.2,o.nx,o.nz,dull)} // the hopper at the top
  if(walk)for(let o of holdsNear(x,z,FIT.sill)){if(o.pipe)continue
