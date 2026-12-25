@@ -175,7 +175,7 @@ function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x86888a]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
@@ -316,7 +316,7 @@ function laneLines(marks){
 const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensity:.5});onLand(signMat,false)
-const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
+const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa23a2c]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
  if(!fitsUnder(x,z,4))return
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);shape(airCube,0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
