@@ -3231,21 +3231,24 @@ function fadeRubber(dt){
 // pos stays flat for the map and the collisions. ride holds the car's height, its fall and its tilt, and standCar
 // puts the rig there. All heights come from gnd().
 let steadyA=null,steadyB=null
-const ride={h:0,y:0,vy:0,nose:0,lean:0,air:0,q:new T.Quaternion(),up:new T.Vector3(0,1,0)}
+const ride={h:0,y:0,vy:0,floor:0,nose:0,lean:0,air:0,top:0,q:new T.Quaternion(),up:new T.Vector3(0,1,0)}
 function footing4(x,z,angle){
  let s=sin(angle),c=cos(angle),at=(side,long)=>footing(x+side*c+long*s,z-side*s+long*c),fl=at(-.7,-1.19),fr=at(.7,-1.19),bl=at(-.7,1.21),br=at(.7,1.21)
  return {y:(fl+fr+bl+br)/4,nose:Math.atan((fl+fr-bl-br)/4.8),lean:Math.atan((fr+br-fl-bl)/2.8)}}
-function setDown(){let g=footing4(pos.x,pos.z,a);ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.air=0;ride.up.set(0,0,0);steadyA=steadyB=null}
+function setDown(){let g=footing4(pos.x,pos.z,a);ride.y=g.y;ride.vy=0;ride.nose=g.nose;ride.lean=g.lean;ride.floor=g.y;ride.air=ride.top=0;ride.up.set(0,0,0);steadyA=steadyB=null}
 // rock too steep to climb, looking the way a body moves
 const tooSteep=(x,z,dx,dz,from,to)=>footing(x+dx*to,z+dz*to)-footing(x+dx*from,z+dz*from)>1.5*(to-from)
 const sameWay=(p,q)=>p*q>0
 function rideOn(dt){
  let g=footing4(pos.x,pos.z,a),free=ride.vy-9.81*dt,y=ride.y+free*dt
- if(y>g.y){ride.y=y;ride.vy=free;ride.air=y-g.y}
+ if(y>g.y){ride.y=y;ride.vy=free;ride.air=y-g.y;ride.top=Math.max(ride.top,ride.air)}
  else{
   let rise=(g.y-ride.y)/dt
-  if(free-rise<-9){v*=.72;if(ride.air>.4)impactSound('car',Math.min(20,rise-free),pos)}
-  ride.vy=clamp(rise,-40,14)*.94;ride.y=g.y;ride.air=0}
+  // how fast the car meets the ground, which may itself be rising under it
+  let hit=(g.y-ride.floor)/dt-free
+  if(hit>9){v*=.72;if(ride.top>.4)impactSound('car',Math.min(20,hit),pos)}
+  ride.vy=clamp(rise,-40,14)*.94;ride.y=g.y;ride.air=ride.top=0}
+ ride.floor=g.y
  // in the air the nose follows the flight, on the ground it follows the slope
  let up=ride.air>.25,k=1-Math.exp(-dt*(up?1.6:22))
  ride.nose+=((up?Math.atan2(ride.vy,Math.max(6,Math.abs(v)))*Math.sign(v||1):g.nose)-ride.nose)*k;ride.lean+=((up?0:g.lean)-ride.lean)*k}
