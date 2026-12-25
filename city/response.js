@@ -51,6 +51,14 @@ function provoke(){
   if(h.in){h.in=false;h.step_=1-h.step_} // back out of the door
   else if(h.scaling==='go')h.scaling='square'
   else if(b.act==='go'&&!h.pull||b.act==='leave'){b.act='square';b.t=0;b.pace=Math.max(b.pace,4.7);h.detour=false}}}
+// The player drives off in the bakkie, see city/garage.js. From then on `car` is only the place where it stood (lost). The
+// two of them go after the player on foot, and once they are left behind another bakkie comes.
+function steal(){
+ cars.length=0;car={...car,matrix:Float32Array.from(car.matrix),run:[0,0,0,0],speed:0,lost:true};kit.visible=false
+ provoke();heat=MOST;tell(`You have stolen the bakkie of ${COMPANY}`)}
+function another(){
+ let {x,z}=me();remove();if(!wanted)return
+ phase='called';scene=[x,z];vain=0;timer=5;reach=360;tries=[];tell(`${COMPANY} is sending another bakkie`)}
 function forget(dt){clock+=dt;if((quiet+=dt)>QUIET)heat=Math.max(0,heat-dt/FORGET)}
 // Inside the mall its own guards deal with it, and nobody calls the bakkie. city/mall.js asks here in every frame
 // whether they should, and says if one of them is near enough to come. Going in also sends home a bakkie that is on
@@ -78,7 +86,7 @@ const LONG=2.62,OUT=.3 // half the length of the bakkie, and the step between th
 // overtaking on the other side. On the way home they drive like anybody else.
 const rush=()=>phase!=='leaving'
 const sight=()=>Math.max(60,car.speed*car.speed/9+20)
-const others=()=>[...vehicles.filter(q=>traffic9.checked&&Math.abs(q.x-car.x)<sight()&&Math.abs(q.z-car.z)<sight()&&Math.abs((q.matrix?.[13]??0)-(car.level??0))<2.5),{x:pos.x,z:pos.z,r:a,half:[.9,2.1]}]
+const others=()=>[...vehicles.filter(q=>traffic9.checked&&Math.abs(q.x-car.x)<sight()&&Math.abs(q.z-car.z)<sight()&&Math.abs((q.matrix?.[13]??0)-(car.level??0))<2.5),{x:pos.x,z:pos.z,r:a,half:[ours.half[0]+.01,ours.half[1]+.14]},...CITY.garage?.blocks||[]]
 const touches=(x,z,r,q,room)=>{let dx=q.x-x,dz=q.z-z,[w,l]=FLEET.bakkie.half,[W,L]=q.half||FLEET[q.kind].half;return dx*dx+dz*dz<40&&boxes9(dx,dz,sin(r),cos(r),w,l,sin(q.r),cos(q.r),W,L,room)}
 const tight=(x,z,r)=>[-.75,.75].some(t=>fixedCarHit(x+t*sin(r),z+t*cos(r),r))||inWay.some(q=>touches(x,z,r,q,.35))
 function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null if it is too tight
@@ -222,7 +230,7 @@ function outOf(h){ // the driver on the right, the other on the left
 function aboard(h){
  h.on=false;climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
  h.rag=h.hit=null;let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
-function send(h){let b=h.brawl;h.pull=0;b.act='go';h.way=null;if(h.scaling){h.scaling='go';b.act='still'}b.t=0;b.fights=false;b.wait=0;h.detour=false
+function send(h){let b=h.brawl;h.pull=0;if(car.lost){h.stuck=0;if(hidden(h.x,h.z,40))aboard(h);else if(!wanted&&!h.scaling)b.act='leave';return}b.act='go';h.way=null;if(h.scaling){h.scaling='go';b.act='still'}b.t=0;b.fights=false;b.wait=0;h.detour=false
  // to the nearer side of the bakkie, one behind the other if both come from there
  h.side=(h.x-car.x)*-cos(car.r)+(h.z-car.z)*sin(car.r)<0?-1:1;h.back=crew.some(o=>o!==h&&o.on&&o.brawl?.act==='go'&&o.side===h.side)?1:0
  b.goal=door(h.side,1.45,h.back);b.pace=h.down?1.9:walk?3.4:6.2}
@@ -242,7 +250,7 @@ function climbTo(h,act){
 // corner to go round it by, or null. city/riders.js uses this too
 function corner(car,h,x,z){
  let u=sin(car.r),w=cos(car.r),own=(x,z)=>{x-=car.x;z-=car.z;return [x*w-z*u,x*u+z*w]},[a,l]=own(h.x,h.z),[A,L]=own(x,z) // to its left, and forward
- if(a*A>0||Math.abs(a-A)<.1)return null
+ if(car.lost||a*A>0||Math.abs(a-A)<.1)return null
  let at=l+(L-l)*a/(a-A);let long=FLEET[car.kind].half[1];if(Math.abs(at)>long-.3||Math.abs(l)>long+.2)return null
  let end=(at>0?1:-1)*(long+.55),side=Math.sign(a)*1.6;return [car.x+side*w+end*u,car.z-side*u+end*w]}
 // The player sits in the car. When it stands still they go up to its door, bang on it and pull the player out. Once it
@@ -251,6 +259,7 @@ const golf=(right,back)=>[pos.x+right*cos(a)+back*sin(a),pos.z-right*sin(a)+back
 function sitting(h,d,dt){
  let b=h.brawl,home=b.act==='go'&&!h.pull&&!h.detour
  b.away=0;if(b.act==='leave'){b.act='square';b.t=0}
+ if(car.lost&&(measured>2.5||d>35)){if(d>20&&hidden(h.x,h.z,40)||d>90)aboard(h);return} // running after their own bakkie
  if(home||measured>2.5||d>35){
   if(!home)send(h)
   if(d>FAR_OUT||measured>2.5)pursue()
@@ -262,10 +271,10 @@ function sitting(h,d,dt){
  if(!h.pull){h.near=99;h.stuck=0;h.bang=0;h.pull=side*at}
  h.detour=false;b.wait=0
  side=Math.sign(h.pull);at=Math.abs(h.pull)
- let place=golf(side*1.4,at===1?.15:1.3),left=hypot(place[0]-h.x,place[1]-h.z)
+ let place=golf(side*(ours.half[0]+.51),at===1?.15:1.3),left=hypot(place[0]-h.x,place[1]-h.z)
  if(left<h.near-.4){h.near=left;h.stuck=0}else h.stuck+=dt
  if(h.stuck>7){send(h);return}
- if(left>(b.act==='go'?.4:.9)){if(b.act!=='go'){b.act='go';b.t=0}b.pace=5;b.goal=right*side<1.2?golf(side*1.9,Math.abs(back)>2?Math.sign(back)*2.9:back):place;return}
+ if(left>(b.act==='go'?.4:.9)){if(b.act!=='go'){b.act='go';b.t=0}b.pace=5;b.goal=right*side<ours.half[0]+.31?golf(side*(ours.half[0]+1.01),Math.abs(back)>ours.half[1]?Math.sign(back)*(ours.half[1]+.94):back):place;return}
  h.stuck=0;vain=0
  if(b.act==='go'){b.act='square';b.t=0}
  if(at===2||halted<.5||b.t<.35){b.wait=.2;return} // turning to the car
@@ -325,7 +334,7 @@ function step(dt){
   if(!tries.length){tries=corners(90,reach);if(!tries.length){timer=2;reach=Math.min(900,reach*1.4);return}}
   if(appear()){phase='coming';timer=0}else if(!tries.length)reach=Math.min(900,reach*1.4)
   return}
- if(hypot(car.x-x,car.z-z)>900)return remove()
+ if(hypot(car.x-x,car.z-z)>900)return car.lost?another():remove()
  if(angry&&phase!=='out'){
   back=0;if(path&&car.speed>.3)drive(dt,path.at)
   else{angry=false;car.speed=0;getOut();tell(`You hit the wrong bakkie: ${COMPANY} is after you`)}
@@ -346,6 +355,7 @@ function step(dt){
   car.speed=0;car.run[1]=.05+.8*night
   for(let h of crew)if(h.on)tend(h,dt)
   let on=crew.filter(h=>h.on)
+  if(!on.length&&car.lost)return another()
   if(!on.length){
    car.run[3]=.6
    if(crew.every(h=>h.down)||!chase&&(hypot(car.x-x,car.z-z)>FAR_OUT||++vain>=VAIN)){heat=0;wanted=false}
@@ -354,7 +364,7 @@ function step(dt){
   if(path)drive(dt,path.total)
   if(hidden(car.x,car.z))return remove()
   if(!path||path.at>=path.total-1)leave()}
- if(!car)return
+ if(!car||car.lost)return
  standFleet(car);car.level=car.matrix[13]
  car.run[2]=.6+11*night
  let d=hypot(car.x-x,car.z-z);if(d<30)nearbyCars.push(car)
@@ -455,5 +465,8 @@ document.body.insertAdjacentHTML('beforeend','<div id="called9" role="status"></
 const note=document.getElementById('called9');let hide=0
 function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
 // on the small round map
-function mini(m){if(!car||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
-return {step,hit,mini,corner,lay,tell,inside:inside_,provoke,cars,crew,state:()=>({chase,unseen,halted,heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()
+function mini(m){if(!car||car.lost||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
+return {step,hit,mini,corner,lay,tell,inside:inside_,provoke,steal,cars,crew,
+ // the lettering and lamps, once more, for the bakkie that the player has taken
+ livery(){let o=kit.clone();o.traverse(q=>{if(q.isSprite)q.visible=false});o.visible=true;S.add(o);return o},
+ state:()=>({chase,unseen,halted,heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()

@@ -18,8 +18,9 @@ let due=false,phase='idle',h=null,side=1,t=0,still=0,tried=0,goal=null,path=null
 const at=(right,back)=>[pos.x+right*cos(a)+back*sin(a),pos.z-right*sin(a)+back*cos(a)]
 const own=(x,z)=>[(x-pos.x)*cos(a)-(z-pos.z)*sin(a),(x-pos.x)*sin(a)+(z-pos.z)*cos(a)]
 const door=out=>at(side*out,.15)
+const beside=()=>ours.half[0]-.89
 const standable=(x,z)=>as(ride.y,()=>onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)===1)
-const landing=()=>[[2.1,1.1],[2.1,.2],[1.75,1],[1.75,0]].map(([r,b])=>at(side*r,b)).find(p=>standable(...p))
+const landing=()=>[[2.1,1.1],[2.1,.2],[1.75,1],[1.75,0]].map(([r,b])=>at(side*(r+beside()),b)).find(p=>standable(...p))
 const busy=()=>phase==='board'||phase==='drive'
 
 // ---------------------------------------------------------------- somebody comes
@@ -76,7 +77,7 @@ function atDoor(){
 // The player is dragged out onto p, and leaves the car as in enter()
 function pulled(p){
  stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
- seat=new V3(.34,1.2,.2).applyQuaternion(ride.q).add(new V3(pos.x,ride.h,pos.z))
+ seat=(ours.seat?ours.seat.clone():new V3(.34,1.2,.2)).applyQuaternion(ride.q).add(new V3(pos.x,ride.h,pos.z))
  onfoot.clearCheckpoint();hero.y=ride.y;person.set(p[0],0,p[1]);walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0;steeringVelocity=steer=orbit=0;intro=0
  hero.held=true;hero.jolt=-3;impactSound('punch',7,person)}
 // lying beside the car
@@ -222,10 +223,10 @@ function step(dt){
  if(phase==='haul'){t+=dt;if(!walk||t>=FREE||fight.state().out)over();else fall();return}
  if(h&&!h.brawl)return cancel() // released: the player was knocked out, or is far away
  if(phase==='idle'){
-  if(walk){still=0;return}
+  if(walk||ours!==GOLF){still=0;return} // only the Golf is worth it to them
   if(!due&&Math.random()<1-(1-CHANCE)**(dt/EVERY))due=true
   still=measured<1.2?still+dt:0
-  if(due&&still>.8&&(tried-=dt)<=0&&!intro&&!arriving&&Math.abs(ride.y-gnd(pos.x,pos.z))<1){tried=.3;appear()}
+  if(due&&still>.8&&(tried-=dt)<=0&&!intro&&!arriving&&Math.abs(ride.y-gnd(pos.x,pos.z))<1&&!CITY.guards?.safe(pos.x,pos.z)){tried=.3;appear()}
   return}
  if(phase==='coming')return coming(dt)
  t+=dt
@@ -235,7 +236,9 @@ function step(dt){
   if(!walk)return cancel()
   if(t>=AWAY){if(!setOff())return leaveCar(false);phase='drive';t=0;last=parked=null}}
  else drive(dt)}
-const api={step,carry,camera,enter,haul,someone,advance:advanceCar,halt,solid,speed:0, // the middle three also for city/bailout.js
+const api={step,carry,camera,enter,haul,cancel,
+ // the player takes another car while somebody races off in the Golf: it stops where it is
+ giveUp(){if(busy())leaveCar(true);else if(phase!=='idle')cancel()},someone,advance:advanceCar,halt,solid,speed:0, // the middle three also for city/bailout.js
  now(){due=true;tried=0},get driving(){return phase==='drive'},state:()=>({phase,due,t,h,path,goal,loose:loose.size}),
  get hint(){return !busy()?'':reachable()?'E　Pull them out of your Golf':'Your Golf　'+Math.round(person.distanceTo(pos))+' m　 ·　Shift　Run'}}
 return api})()

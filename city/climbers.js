@@ -203,7 +203,8 @@ const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0
 // combat.js; it isn't asked for in the middle of a climb.
 let who=null
 const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.push&&floor(x,z,who.up+.45)<who.up-1.1 // nobody steps off a roof by himself
-function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=mall?.on?0:-gnd(h.x,h.z)} // a floor indoors is not on the town's height grid
+const lift=(x,z)=>mall?.on?0:shoreDrop(x,z)-gnd(x,z) // people are drawn on the town's own ground, which on a beach is the sand below the wall
+function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=lift(h.x,h.z)}
 const land=h=>{if(mall?.on){h.up=Math.max(h.up||0,0);h.lift=0}else h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}
 const RATE=2.7 // metres of wall a second, unless h.rate says otherwise
@@ -213,6 +214,7 @@ function move(h,dt,goal,pace){
  if(busy){
   h.scaling=null;if(h.up===undefined){live(h,dt);return}
   h.climb=h.way=null;if(b.act!=='down')h.shoved=true // a fall that the player caused does harm
+  if(b.act==='tossed'&&CITY.combat.carried(h)){live(h,dt);return} // in the player's hands, on the way over an edge
   let air=ground(h,dt);live(h,dt);if(air&&!h.rag&&!b.lay)falling(h);return}
  if(h.climb){
   let c=h.climb
@@ -222,7 +224,7 @@ function move(h,dt,goal,pace){
   live(h,dt);if(up){onWall(h);if(h.climb.hold)swing(h,dt)}
   return}
  let act=h.scaling||b.act,to=goal(h,act)
- if(!to){if(h.scaling){b.act=h.scaling;b.t=0;h.scaling=null}h.way=null;if(h.up!==undefined&&!ground(h,dt)&&h.up<footing(h.x,h.z)+.1)land(h);live(h,dt);return}
+ if(!to){if(h.scaling){b.act=h.scaling;b.t=0;h.scaling=null}h.way=null;if(h.up!==undefined&&!ground(h,dt)&&h.up<footing(h.x,h.z)+.1&&Math.abs(h.up-gnd(h.x,h.z))<.3)land(h);live(h,dt);return}
  h.up??=footing(h.x,h.z)
  let air=ground(h,dt),level=Math.abs(h.up-to[1])<1,d=hypot(to[0]-h.x,to[2]-h.z)
  let taken=to.hold&&people.some(o=>o!==h&&o.climb?.hold),low=to.hold&&hero.y-to[1]<=REACH+.35 // only one at a time goes up, and only if the legs are out of reach from below
@@ -249,4 +251,4 @@ function move(h,dt,goal,pace){
  live(h,dt);if(air)falling(h)}
 // they have gone on while the way was being looked for
 function nearest(h){let {list}=h.way,best=0,near=1e9;for(let i=0;i<list.length;i++){let d=hypot(list[i].x-h.x,list[i].z-h.z)+Math.abs(list[i].y-h.up);if(d<near&&(!i||straight(h,list[i]))){near=d;best=i}if(list[i].climb)break}return best}
-return {live,climb,limb,onWall,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()
+return {live,lift,climb,limb,onWall,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()

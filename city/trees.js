@@ -10,7 +10,7 @@ CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
 // pine or a bluegum if it is tall, and otherwise a wild olive or milkwood that the south-easter has pushed over.
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
-const SHARE={coast:.8,south:.55,claremont:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,railway:.8,port:.8,waterfront:.7}
+const SHARE={coast:.8,south:.55,claremont:.55,kirstenbosch:.4,constantia:.4,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
 const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading
@@ -108,6 +108,7 @@ CITY.plants={
   treeFoot(x,z,.2,[[x,0,z,t*.5]],limbs)
   let c=new T.Color().setHSL(.21+.05*k,.09,.86+.16*hash(z,x))
   shape(domeLeaf,c,u,h*.76,v,w*1.05,h*.46,w*.9,0,a)
-  shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)}}
+  shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)},
+ 9:(x,z)=>CITY.limbed(x,z)} // the trees of the streets in city/homes.js
 CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near}
 }
