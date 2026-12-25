@@ -187,6 +187,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/shops.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
+<script src="city/bowl-fronts.js"></script>
 <script src="city/fuel.js"></script>
 <script src="city/taxis.js"></script>
 <script>
@@ -1221,6 +1222,11 @@ void facade(inout vec4 diffuse_){
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
  else if(type==17){float r=max(bars(f.x,.125,.011,px.x),1.-cov(.06,vS.y-.055,f.y,px.y));fAlpha=r;fRough=.5;}
  else if(type==18){float n=vn(f*3.)*.3+vn(f*11.)*.3+mix(.5,vn(f*vec2(34.,26.)),1.-smoothstep(.02,.07,far))*.4;paint*=.12+1.7*n*n+.35*n;}
+ else if(type==23){ // cast iron: rings and scrolls between two bars, or turned balusters
+  float h=vS.y,m=vH.w>.5?.2:.44,x=(fract(f.x/m)-.5)*m,y=f.y-h*.5,a=max(px.x,px.y),r;
+  if(vH.w>.5){float t=f.y/h;r=bar(x,.03+.035*exp(-30.*(t-.36)*(t-.36)),px.x);}
+  else{float R=min(m,h)*.3,d=length(vec2(x,y));vec2 c=vec2(abs(x)-m*.5,abs(y)-h*.27);r=max(bar(d-R,.013,a),max(bar(d-R*.45,.012,a),bar(length(c)-h*.17,.013,a)));r=max(r,bar(abs(x)-m*.5,.012,px.x));}
+  fAlpha=max(r,1.-cov(.045,h-.05,f.y,px.y));fRough=.5;}
  else if(type==22){float r=max(bars(f.x+f.y,.085,.004,px.x+px.y),bars(f.x-f.y,.085,.004,px.x+px.y));fAlpha=max(r,1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.6;} // wire mesh
  else if(type==19){ // steel window: x and y panes, half the width of a bar, share of panes with something behind them
   vec2 cell=vS/vG.xy,id=floor(f/cell);float r=h21(id+vH.y*91.),b=max(max(bars(f.x,cell.x,vG.z,px.x),bars(f.y,cell.y,vG.z,px.y)),1.-cov(.045,vS.x-.045,f.x,px.x)*cov(.045,vS.y-.045,f.y,px.y));
@@ -1284,16 +1290,16 @@ const C3=h=>new T.Color(h)
 const seen=h=>{let c=C3(h),g=c.r*.3+c.g*.59+c.b*.11;for(let k of 'rgb')c[k]=Math.pow(c[k]*.72+g*.28,.8);return c}
 const PLASTER=[0xf1ede3,0xe6dcc6,0xf4f1ea,0xdfd6c4,0xcfc6b6,0xe4d3b2,0xecd9b8,0xdcdcd6,0xc2beb5,0xb9a68c],DECO=[0xf0d3b0,0xe3c4a4,0xf0dfa8,0xc9dbc0,0xecc0ae,0xf3ecd9,0xc4d6de],LATE=[0xf0eee9,0xc9c7c2,0x8d8c89,0x5b5b5b,0xe5e1d8,0xb7aea1],BRICK=[0x9a5a42,0xa9694b,0x8a4f3b,0xb58a66],COTTAGE=[0xf3efe4,0xeee3cb,0xe6cdb2,0xd9d9cf,0xc9d5d6,0xe8c9b4,0xf2e6b8,0xb9c4b1,0xdfb39c,0xf5f3ee]
 const SHOPS=['Kelp & Co','Tidal Coffee','Atlantic Bread','Gull Grocer','Signal Books','The Copper Pan','Moja Barbers','Rooibos Room','Spaza on Main','Blue Crane Deli','Harbour Hardware','Lekker Laundry','Protea Pharmacy','Lion & Lime','Kabeljou Grill','Sunset Optical','Fynbos Florist','Granadilla Gelato','Milkwood Vet','Penny Whistle','Southeaster Surf','Bo Peep Shoes','Salt River Records','Naartjie Kids','Promenade Cycles','Galjoen Fish Bar','Tamarind Kitchen','Ocean View Keys','Karoo Butchery','Little Lagos','Dassie Pets','Table for Two']
-const INVENTED=SHOPS.length;for(let n of CITY.shopNames)if(!SHOPS.includes(n)&&SHOPS.length<168)SHOPS.push(n)
+const INVENTED=SHOPS.length;for(let n of CITY.shopNames)if(!SHOPS.includes(n)&&SHOPS.length<204)SHOPS.push(n)
 const signOf=n=>Math.max(0,SHOPS.indexOf(n))
 const signAtlas=document.createElement('canvas');signAtlas.width=signAtlas.height=2048
 {let g=signAtlas.getContext('2d'),bg=['#1f3d3a','#f2ece0','#8e2f23','#20324a','#e0a63b','#2b2b2b','#f7f5ef','#3f6b57'],fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
- SHOPS.forEach((s,i)=>{let x=i%4*512,y=(i>>2)*48,own=CITY.signColours?.[s],b=own?.[0]||bg[(i*5+(i>>3))%8];g.fillStyle=b;g.fillRect(x,y,512,48);g.fillStyle=own?.[1]||(['#f2ece0','#f7f5ef','#e0a63b'].includes(b)?['#28323a','#7c2a1e','#1f3d3a'][i%3]:'#f8efdc');g.font=own?'bold 34px Arial':fonts[i%4];g.textAlign='center';g.textBaseline='middle';g.fillText(own||i%3?s:s.toUpperCase(),x+256,y+26,470)})}
+ SHOPS.forEach((s,i)=>{let x=i%4*512,y=(i>>2)*40,own=CITY.signColours?.[s],b=own?.[0]||bg[(i*5+(i>>3))%8];g.fillStyle=b;g.fillRect(x,y,512,40);g.fillStyle=own?.[1]||(['#f2ece0','#f7f5ef','#e0a63b'].includes(b)?['#28323a','#7c2a1e','#1f3d3a'][i%3]:'#f8efdc');g.font=own?'bold 34px Arial':fonts[i%4];g.textAlign='center';g.textBaseline='middle';g.fillText(own||i%3?s:s.toUpperCase(),x+256,y+21,470)})}
 const signTex=new T.CanvasTexture(signAtlas);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=8
 const signQuads={p:[],n:[],u:[]}
 function shopSign(x,y,z,w,h,nx,nz,k){
- let tx=nz,tz=-nx,u=k%4/4,v=1-(k>>2)*48/2048,mid=.125,span=Math.min(.124,w/h*46/4096)
- for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*w/2*tx,y+b*h/2,z+a*w/2*tz);signQuads.n.push(nx,0,nz);signQuads.u.push(u+mid+a*span,v-24/2048+b*23/2048)}}
+ let tx=nz,tz=-nx,u=k%4/4,v=1-(k>>2)*40/2048,mid=.125,span=Math.min(.124,w/h*38/4096)
+ for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*w/2*tx,y+b*h/2,z+a*w/2*tz);signQuads.n.push(nx,0,nz);signQuads.u.push(u+mid+a*span,v-20/2048+b*19/2048)}}
 
 </script><script>CITY.loaded(25)
 const shopfronts=[] // x, z and number of shops, for working out how busy a street is
@@ -1381,7 +1387,7 @@ function raise(item){ // one building, from its row in the table
   for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&(road.shop??road.w>=10)&&gap<13&&l>3&&!/school|university|hospital/.test(type)
   if(shopStreet&&!/retail|supermarket/.test(type))shopStreet=[-.3,0,.3].filter(k=>shopsAt(x+k*l*sin(r),z+k*l*cos(r))).length>1
-  if(known.shops!==undefined)shopStreet=!!known.shops&&road?.n==='Main Road'&&!joined&&l>3
+  if(known.shops!==undefined)shopStreet=!!known.shops&&(known.on||['Main Road']).includes(road?.n)&&!joined&&l>3
   if(shopStreet){mainFront=true
    for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
   edges.push({x,z,l,r,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road})})
@@ -1488,7 +1494,8 @@ function raise(item){ // one building, from its row in the table
   if(floors>1){
    let w=bal?[Math.max(3.1,bay),.8,.06,2.36]:W
    panel(shell,x,z,ground,top,l,nx,nz,paint,w,[bal&&kind?2:kind,seed+.37,darkFrame,brk],fh,0,l,ground)}
-  if(known.fins!==undefined&&isFront&&l>8)for(let n=Math.round(l/5.4),i=0;i<=n;i++){let a=(i/n-.5)*(l-.9);block(trim,x+a*tx+nx*.14,z+a*tz+nz*.14,shop?ground:y0,(shop?h-fh:h)+.5,.9,.3,nx,nz,seen(known.fins),1,seed,false)}
+  if(known.fins!==undefined&&isFront&&l>8)for(let n=Math.round(l/5.4),i=0;i<=n;i++){let a=(i/n-.5)*(l-.9);block(trim,x+a*tx+nx*.16,z+a*tz+nz*.16,shop?ground:y0,(shop?h-fh:h)+.5,.9,.3,nx,nz,seen(known.fins),1,seed,false)}
+  if(!far)known.porch?.(e,{y0,fh,top,ground}) // verandas and gables, see city/bowl-fronts.js
   if(e.joined||shed)continue
   if(look==='main'&&isFront&&l>4){ // cornice, a little behind the face of the shop signs, and a raised name panel
    block(trim,x+nx*.12,z+nz*.12,top-.12,.22,l+.1,.4,nx,nz,pale,13);block(trim,x+nx*.05,z+nz*.05,ground-.1,.16,l,.18,nx,nz,pale,13)
