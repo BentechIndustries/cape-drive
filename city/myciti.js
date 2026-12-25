@@ -86,6 +86,11 @@ function call(o,dt){
 const mapped=CITY.myciti.map(q=>[q[0],q[1]])
 const isStop=(x,z)=>mapped.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
 
+// the sign, and both halves of the shelter behind it, each with the room it takes, for CITY.clearPosts: no tree grows there
+CITY.stopPosts=near=>CITY.myciti.filter((q,n)=>near(mapped[n])).flatMap(q=>{
+ let e=CITY.kerbside('myciti',q[0],q[1],{shelter:!!q[3]});if(!e)return []
+ let {x,z,r,shelter}=e,to=(a,b,room)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r),room],set=Math.max(0,.5-roadAt(x,z)[0])
+ return [to(0,set+.3,.4),...(shelter?[to(-1.2,set+1.65,.9),to(-3.2,set+1.65,.9)]:[])]})
 // at: where CITY.kerbside has put it, with r along the road and the kerb on the left. row: its entry in CITY.myciti
 function drawStop({x,z,r,shelter},row){
  if(row){row[0]=x;row[1]=z} // the buses call where it stands
@@ -93,9 +98,9 @@ function drawStop({x,z,r,shelter},row){
  let to=(a,b)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r)],block=(c,a,b,y,w,h,l)=>{let [X,Z]=to(a,b);box(c,X,y,Z,w,h,l,0,r)}
  let set=Math.max(0,.5-d) // stops drawn on the road itself move on to the pavement
  // the sign: a white board between two leaning red posts
- {let [X,Z]=to(0,set+.3),at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
+ {let [X,Z]=to(0,set+.3);toppling('stop',X,Z,()=>{let at=(c,b,y,w,h,l,tilt=0)=>{let [u,v]=to(0,set+.3+b);box(c,u,y,v,w,h,l,0,r,tilt)}
   at(RED,-.24,1.62,.09,3.25,.09,.05);at(RED,.24,1.55,.09,3.1,.09,-.03);at(0xeeeeea,0,2.1,.36,1.9,.05);at(BLUE,0,2.72,.26,.44,.06);at(0xeeeeea,0,2.76,.17,.16,.07);at(BLUE,0,1.85,.1,.8,.06)
-  furniture.push([X,Z,X,Z,.25,false])}
+  furniture.push([X,Z,X,Z,.25,false])})}
  if(!shelter)return
  let b0=set+1.05,free=[-3.9,-2,0].every(a=>{let [u,v]=to(a,b0+1.3);return !houseAt(u,v)&&roadAt(u,v)[0]>.6});if(!free)return
  for(let a of [-3.8,-.6])for(let b of [b0,b0+1.2])block(0x34393d,a,b,1.2,.08,2.4,.08)
