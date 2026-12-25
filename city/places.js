@@ -7,3 +7,5 @@ for(let p of [['cbd','Adderley Street','Adderley Street',3557,610],['long','Long
 for(let p of [['portswood','Portswood Road','Portswood Road',3080,-1215],['breakwater','V&A Waterfront','Breakwater Lane',3150,-1300],['mocaa','Silo District','South Arm Road',3560,-880],['canal','Yacht basin','West Quay Road',3290,-700]])CITY.place(...p)
 // and east along the old Main Road
 for(let p of [['woodstock','Woodstock','Albert Road',5750,1160],['saltriver','Salt River','Victoria Road',6500,1720],['observatory','Observatory','Lower Main Road',7600,2200]])CITY.place(...p)
+// and at the end of the road over Signal Hill
+CITY.place('lookout','Signal Hill lookout','Signal Hill Drive',1660,133)
