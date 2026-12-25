@@ -267,7 +267,14 @@ const kit=new T.Group();kit.matrixAutoUpdate=false;kit.visible=false;kit.userDat
 const lamps_=[0,1].map(()=>new T.MeshBasicMaterial({color:0xff9a1a})),glows=[]
 const NAVY='#16356e',AMBER='#f2a81d'
 function text(g,s,x,y,size,wide,color){g.fillStyle=color;g.font=`900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,wide)}
-const decal=(w,h,paint)=>new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+// the lettering takes the dents of the bodywork under it
+const hits_={dentA:{value:new T.Vector4()},dentB:{value:new T.Vector4()},sill:{value:FLEET.bakkie.belt}}
+const decal=(w,h,paint)=>{
+ let m=new T.MeshStandardMaterial({map:picture(w,h,paint),transparent:true,roughness:.35,envMap:env,envMapIntensity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,hits_);s.vertexShader='uniform vec4 dentA,dentB;\n'+DENTS_V+s.vertexShader
+  .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.xz+=dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB);')}
+ return m}
 // a sheet bent over the body: at(u,v) with u to the reader's right and v up
 function sheet_(at,n,m,material){
  let p=[],t=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p.push(...at(i/n,j/m));t.push(i/n,j/m);if(i<n&&j<m){let k=j*(n+1)+i;ix.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}}
@@ -291,6 +298,7 @@ function sheet_(at,n,m,material){
  S.add(kit)}
 function dress(d){
  kit.visible=d<reachOf()*.8;if(!kit.visible)return
+ for(let [i,k] of ['dentA','dentB'].entries())hits_[k].value.fromArray(car.dents?.[i]||[0,0,0,0])
  kit.matrix.fromArray(car.matrix);kit.matrixWorldNeedsUpdate=true
  let going=phase!=='leaving';for(let i of [0,1]){let t=(clock*1.7+i*.5)%1,on=going&&(t<.12||t>.2&&t<.32)?1:0;lamps_[i].color.setHex(0xff9a1a).multiplyScalar(on?5:.28);glows[i].visible=!!on;glows[i].scale.setScalar(1.1+1.5*night)}}
 
