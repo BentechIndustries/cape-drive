@@ -142,7 +142,7 @@ function step(dt,up,down,jump){
    if(press&&airborne())want=hero.clock+.1;else if(want&&!airborne())want=0
    if(want&&hero.clock>=want){want=0;if(canSpread())spread()}}
   if(!on){let took=glide.step(dt,up,down,jump);if(glide.flying)hero.tapped=false;return took}}
- if(!walk||person.x!==hero.x||person.z!==hero.z){if(on.chute)canopy.visible=false;stop();return false} // taken elsewhere by the map
+ if(!walk||person.x!==hero.x||person.z!==hero.z){if(on.chute)canopy.visible=false;stop();rest=null;return false} // taken elsewhere by the map
  let o=on,{x,z}=person,tilt=CITY.thumbs?.tilt,turn=Number(!!(keys.a||keys.arrowleft))-Number(!!(keys.d||keys.arrowright)),c=Number(!!up)-Number(!!down)
  if(tilt){turn=Math.abs(tilt[0])<.15?0:-tilt[0];c=Math.abs(tilt[1])<.2?0:tilt[1]}
  o.t+=dt;hero.clock+=dt;hero.tapped=false;if(press)openOrRoll()
@@ -393,7 +393,7 @@ let seenYaw=0,seenPitch=0,wide=0,trail=null
 function camera(x,z){
  if(!on){trail=null;return glide.camera(x,z)}
  let o=on,up=o.chute?.full||0,eyed=eyes_(o),away=o.chute?ease(o.chute.t/1.1):0,eye=hero.y+EYE+hero.eye-hero.dip-hero.duck,fast=clamp((o.V-14)/40,0,1)*(1-up),f=1-up
- wide=near(wide,(13*o.open*f+11*fast),4,frameT);cam.fov=65+wide;cam.updateProjectionMatrix()
+ wide=near(wide,(13*o.open*f+11*fast),4,frameT);cam.fov+=wide;cam.updateProjectionMatrix()
  let t=hero.clock,low=height(),rush=clamp(1-low/26,0,1)*clamp((o.V-15)/20,0,1)*f,s=(.0012+.0045*fast*fast+.006*rush+.03*o.shake)*(o.open||0),jx=s*(sin(t*61)+.7*sin(t*97+1)),jy=s*(sin(t*71+2)+.6*sin(t*113))
  o.rush=rush
  if(far){
@@ -406,9 +406,10 @@ function camera(x,z){
  let back=.34*k,over=.15*k
  cam.position.set(x+sin(h)*(back*cp+over*sp),eye-back*sp+over*cp,z+cos(h)*(back*cp+over*sp));o.tilt=nod-pitch;o.tip=o.bank*.5*f+o.lean*.4*up;cam.rotation.set(nod+jy,yaw+jx,o.tip+.006*sin(t*2.1)*o.open,'YXZ');return true}
 function level(dt){ // after a landing the wide and tilted view becomes the usual one in a moment, not at once
- wide=near(wide,0,6,dt);if(wide>.05&&walk&&!glide.flying){cam.fov=65+wide;cam.updateProjectionMatrix()}
+ wide=near(wide,0,6,dt);if(wide>.05&&walk&&!glide.flying){cam.fov+=wide;cam.updateProjectionMatrix()}
  if(!rest)return
- rest.t+=dt;let k=Math.exp(-rest.t*7);cam.rotateX(rest.tilt*k);cam.rotateZ(rest.roll*k);if(rest.t>.8||!walk||glide.flying)rest=null}
+ rest.t+=dt;if(rest.t>.8||!walk||glide.flying){rest=null;return}
+ let k=Math.exp(-rest.t*7);cam.rotateX(rest.tilt*k);cam.rotateZ(rest.roll*k)}
 function eyes(dt){ // the look ahead comes back by itself
  let o=on;if(!o)return
  let off=angle(yaw-o.heading);if(Math.abs(off-seenYaw)+Math.abs(pitch-seenPitch)>.0015)o.still=0;else o.still+=dt
