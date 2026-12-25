@@ -78,12 +78,14 @@ function weight(power,h){
  let hand=arms.findIndex(o=>o.blow<.3);hero.roll+=(hand<0?(Math.random()<.5?-1:1):hand?-1:1)*Math.min(.09,.03*power)
  impactSound('punch',Math.min(13,6+3*power),h);if(power>1.5)impactSound('land',Math.min(12,4*power),h)}
 // Speed decides: how fast the player comes in, along the blow, is worth up to so many hits more
-const FAST=[4,6.2],MORE={punch:1,slide:1,front:1,fly:2,drop:2,wall:1}
+const FAST=[4,6.2],MORE={punch:1,slide:1,front:1,wall:1}
+// and a kick from the air is all speed: next to nothing from a standing jump, four hits from a sprint
+const airborne=into=>.25+3.75*clamp((into-2)/4.7,0,1)**2
 // A blow reaches someone. (dx,dz) is the way it pushes them.
 function land(h,dx,dz,kind){
  let [hits,push,floors]=BLOW[kind],l=hypot(dx,dz)||1,go=hypot(vx,vz);dx/=l;dz/=l
- let into=kind in MORE?Math.max(0,vx*dx+vz*dz)+(kind==='drop'||kind==='fly'?.3*Math.max(0,-vy):0):0,more=Math.min(MORE[kind]||0,FAST.filter(v=>into>v).length)
- hits+=more;push+=.22*into;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
+ let air=kind==='drop'||kind==='fly',into=air||kind in MORE?Math.max(0,vx*dx+vz*dz):0,more=air?airborne(into)-1:Math.min(MORE[kind]||0,FAST.filter(v=>into>v).length)
+ hits+=more;push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
  let b=h.brawl||involve(h,willFight(h));alarm(h.x,h.z,h.jacker)
  if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='toss'){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
@@ -109,8 +111,8 @@ function land(h,dx,dz,kind){
  else{
   b.reel=floors?{T:Math.min(1.25,.62+.1*push),x:dx,z:dz,deep:Math.min(1,.5+.09*push),met:new Set()}:null
   let k=floors?Math.min(9,push*1.9+.3*go):3.1
-  h.hit=floors?null:{t:0,x:dx,z:dz};b.act='stun';b.t=0;b.push=[dx*k,dz*k];b.look=Math.random()<.5?-1:1;weight(kind==='slam'?1.5:floors?1.8+.5*more:1,h)
-  if(b.fights&&!h.guard&&b.hp===1&&Math.random()<.35)b.fights=false}} // had enough
+  h.hit=floors?null:{t:0,x:dx,z:dz};b.act='stun';b.t=0;b.push=[dx*k,dz*k];b.look=Math.random()<.5?-1:1;weight(kind==='slam'?1.5:floors?1.8+.5*more:air?.6:1,h)
+  if(b.fights&&!h.guard&&b.hp<=1&&Math.random()<.35)b.fights=false}} // had enough
 
 // ---------------------------------------------------------------- what the player can do
 const looking=()=>[-sin(yaw),-cos(yaw)]
