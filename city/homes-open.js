@@ -22,7 +22,7 @@ const FIX=[
  // beside the bend of the road, not in it
  ['Wodin Road',7150.2,6949.1,b=>{let l=line(b,82.91,5.4),m=line(b,72.95,35.27);if(l&&m){l.splice(1,1,[82.91,24,...l[0].slice(2)],[79.9,35.2]);m[1]=[79.9,35.2]}}],
  // off the pavement at the crossing
- ['Kildare Road',6810.2,6664.9,b=>{for(let l of b.lines)for(let q of l)if(q[0]===37.25&&q[1]===4.9)q[0]=36.2}],
+ ['Kildare Road',6810.2,6664.9,b=>{for(let l of b.lines)for(let q of l)if(q[0]===37.25&&q[1]===4.9)q[0]=33}],
  // back to where the wall between the next two gardens begins
  ['Evergreen Avenue',6444.1,6859.2,b=>{for(let l of b.lines)if(l.length===3&&l[1][1]===-37.74)l.splice(1,1)}],
  // gardens on a corner with an electric fence in front and behind: along the other street as well
