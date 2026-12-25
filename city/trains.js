@@ -192,10 +192,8 @@ function carShape(kind){ // 0: a cab with its nose towards +z, 1: a car with the
  let z1=cab?L-2.05:L,z0=-L,[y0,y1]=SIDE,[ein,ey]=EAVE
  for(let s of [-1,1]){ // the picture reads from left to right on both sides
   let u=z=>(s>0?L-z:z+L)/(2*L)*PX;pic([[s*W,y0,z0],[s*W,y0,z1],[s*W,y1,z1],[s*W,y1,z0]],[s,0,0],[[u(z0),SIDE_H-1],[u(z1),SIDE_H-1],[u(z1),1],[u(z0),1]])
-  face(o,[[s*W,y1,z0],[s*W,y1,z1],[s*(W+.03),y1+.05,z1],[s*(W+.03),y1+.05,z0]],[s,-.4,0],dark)
-  face(o,[[s*(W+.03),y1+.05,z0],[s*(W+.03),y1+.05,z1],[s*(W-ein),ey,z1],[s*(W-ein),ey,z0]],[s*.86,.5,0],pale)
+  face(o,[[s*W,y1,z0],[s*W,y1,z1],[s*(W-ein),ey,z1],[s*(W-ein),ey,z0]],[s*.86,.5,0],pale)
   face(o,[[s*(W-ein),ey,z0],[s*(W-ein),ey,z1],[s*.95,ROOF,z1],[s*.95,ROOF,z0]],[s*.45,.89,0],grey)
-  for(let d of DOORS)beam(o,[s*(W+.04),0,d-.62],[s*(W+.04),0,d+.62],.2,.86,.92,shade(0x8f8a84))
   for(let [a,b,h] of [[-4.6,-2.2,.38],[-1.7,.6,.5],[1.2,4.4,.42]])beam(o,[s*.98,0,a],[s*.98,0,b],.5,h,.93,brown)}
  face(o,[[-.95,ROOF,z0],[.95,ROOF,z0],[.95,ROOF,z1],[-.95,ROOF,z1]],[0,1,0],grey);face(o,[[-W,y0,z0],[W,y0,z0],[W,y0,z1],[-W,y0,z1]],[0,-1,0],dark)
  for(let z=z0+.5;z<z1;z+=1.06)face(o,[[-.95,ROOF+.006,z],[.95,ROOF+.006,z],[.95,ROOF+.006,z+.05],[-.95,ROOF+.006,z+.05]],[0,1,0],shade(0x62686a)) // the seams of the roof
@@ -254,8 +252,9 @@ const hulls=[0,1,2].map(kind=>{
  for(let [a,b,w] of units(kind))crate(w,a,b,ROOF,ROOF+UNIT)
  return out})
 const shapeOf=(o,add)=>{let e=o.matrix;for(let t of hulls[o.sort]){let q=[];for(let i=0;i<9;i+=3){let [x,y,z]=[t[i],t[i+1],t[i+2]];q.push(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}add(...q)}}
-// for the climb in index.html: the window ledge, the door step to stand on, the edge of the roof and where one lands on it
-const CLIMB={ledge:1.93,step:.95,eave:EAVE[1],inset:EAVE[0],roof:ROOF,flat:.72}
+// for the climb in index.html: how high the feet must be to reach, the edge of the roof and where one lands on it. The sides
+// are smooth, so it takes a platform.
+const CLIMB={from:.6,eave:EAVE[1],inset:EAVE[0],roof:ROOF,flat:.72}
 
 // ---------------------------------------------------------------- the timetable
 const EVERY=300,REST=100,DWELL=24,FAST=17,PULL=.8 // seconds between trains, at the terminus and at a stop; metres a second and its gain
@@ -331,11 +330,33 @@ CITY.trainHit=(x,z,angle)=>{if(aloft!==GROUNDED&&aloft>gnd(x,z)+3.9)return false
  let low=aloft!==GROUNDED?aloft:gnd(x,z);for(let o of carsNow)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14&&o.y-low<2.6)for(let k of [-1.1,0,1.1])if(within9(o,x+k*sin(angle),z+k*cos(angle),.8))return true
  return false}
 let blown=0
+const HARD=2.5 // m/s: slower than this a train only pushes
+// Where somebody comes round whom a train knocked out: the nearest free spot beside the track. As hero.y counts, with x and z.
+function beside9(x,z){
+ for(let r=2.4;r<16;r+=.8)for(let i=0;i<16;i++){let X=x+r*cos(i*PI/8),Z=z+r*sin(i*PI/8);if(!onfoot.inBounds(X,Z)||wireBy(X,Z,2.3))continue
+  let y=onfoot.floor(X,Z,gnd(X,Z)+1.6);if(onfoot.room(X,Z,y+.45,y+1.75,.4))return [X,y,Z]}
+ return null}
+// Somebody on foot in the way of a car of a train. The front of a moving one knocks them out, carries them along for a
+// moment and throws them aside. Its side sends them flying. Whoever goes as fast as the train, off its roof, is spared.
+function ram(o,dt){
+ let h=onfoot.hero,q=within9(o,person.x,person.z,.3);if(!q)return
+ let way=o.speed<0?-1:1,fx=sin(o.r)*way,fz=cos(o.r)*way,on=(person.x-o.x)*fx+(person.z-o.z)*fz,out=CITY.combat.state().out
+ let fast=o.v-(vx*fx+vz*fz),front=o.first&&on>LONG/2-1-o.v*dt&&(q.ex>.12||out)
+ if(o.v>HARD&&fast>HARD&&!out){
+  impactSound('car',o.v,person);blown=.7
+  if(front){CITY.combat.hurt(2,{wake:beside9(person.x,person.z)});h.jolt-=5;vx=fx*o.v*.5;vz=fz*o.v*.5}
+  else{CITY.combat.hurt(.3+.02*fast,{wake:beside9(person.x,person.z)});CITY.bail.thrown(q.nx,q.nz,q.nx*4+fx*o.v*.35,1.8,q.nz*4+fz*o.v*.35);h.jolt-=3}}
+ if(front&&o.v>HARD){person.x+=fx*(q.ez+.01)+q.nx*5*dt;person.z+=fz*(q.ez+.01)+q.nz*5*dt}
+ else{person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>1&&blown<=0&&!out){impactSound('land',5,person);blown=.7}}
+ onfoot.settle()}
+// the head of a rider against a bridge. They lie flat on the roof until the picture is dark and wake up beside the track
+CITY.trainBump=()=>{if(CITY.combat.state().out)return
+ impactSound('car',onfoot.carrier.v,person);CITY.combat.hurt(2,{wake:beside9(person.x,person.z)});onfoot.hero.sneak=true;onfoot.hero.jolt-=5}
 function shove(dt){
  for(let o of carsNow){if(Math.abs(o.x-pos.x)<14&&Math.abs(o.z-pos.z)<14&&!(ride.y>o.y+3.6)&&o.y-ride.y<2.6){
    for(let k of [.86-ours.half[1],ours.half[1]-.86]){let q=within9(o,pos.x+k*sin(a),pos.z+k*cos(a),.84);if(!q)continue
     pos.x+=q.nx*Math.min(q.ex,6*dt+.02)+sin(o.r)*o.speed*dt;pos.z+=q.nz*Math.min(q.ex,6*dt+.02)+cos(o.r)*o.speed*dt;if(o.v>1){a+=(k>0?1:-1)*dt*1.2;if(blown<=0){impactSound('land',Math.min(16,o.v),pos);blown=.7}}}}
-  if(walk&&!onfoot.carrier?.train&&onfoot.hero.mode==='foot'&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.1&&o.y-onfoot.hero.y<2.6){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
+  if(walk&&!onfoot.carrier?.train&&onfoot.hero.mode==='foot'&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.1&&o.y-onfoot.hero.y<2.6)ram(o,dt)}
  blown-=dt}
 // ---------------------------------------------------------------- live: 3000 volts in the wires and in the arms that reach up to them
 // Is a body, r wide and from height lo to hi, in touch? index.html asks for the player and for hands that hold on to something.
@@ -357,9 +378,16 @@ function wireBy(x,z,r){
   let dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/l,0,1),X=a.x+t*dx,Z=a.z+t*dz,d=hypot(X-x,Z-z);if(d>r)continue
   r=d;let y=a.y+t*(b.y-a.y),[e,f]=wires9(a),[g,h]=wires9(b),k=Math.sqrt(l);best={x:X,z:Z,low:y+e+t*(g-e),high:y+f+t*(h-f),nx:dz/k,nz:-dx/k}}
  return best}
-CITY.wireOver=(x,z)=>wireBy(x,z,1.6)?.low // how high the live wire hangs over the track here
+// Is a bridge, a station roof or the wire under it too low for a rider to stand, within the next three seconds?
+let looked=-9,isLow=false
+function lowAhead(o){
+ if(Math.abs(clock9-looked)<.15)return isLow
+ looked=clock9;isLow=false;let t=trains9.find(t=>t.id===o.train);if(!t)return false
+ let way=o.back>FULL/2?-1:1,from=t.s-o.back+((person.x-o.x)*sin(o.r)+(person.z-o.z)*cos(o.r))*way,up=onfoot.hero.y-o.y+RAIL
+ for(let d=-2;d<Math.max(12,t.v*3)&&!isLow;d+=4){let q=along9(t.w,from+d),y=q.y+up;isLow=wireBy(q.x,q.z,1.6)?.low<y+1.77||!onfoot.room(q.x,q.z,y+.55,y+1.82,.2)}
+ return isLow}
 CITY.trainHint=()=>{
- let o=onfoot.carrier;if(o?.train)return o.held?'Last stop on the map　 ·　The train waits until you get off':'The wire above is live: don\'t jump into it, and go round the arms that touch it　 ·　C　Crouch　 ·　Shift　Run'
+ let o=onfoot.carrier;if(o?.train)return onfoot.hero.tall>1&&lowAhead(o)?'<b>Low bridge ahead!</b>　 ·　C　Crouch':o.held?'Last stop on the map　 ·　The train waits until you get off':'The wire above is live: don\'t jump into it, and go round the arms that touch it　 ·　C　Crouch　 ·　Shift　Run'
  return onfoot.trainBeside()?'W + Space　Climb on to the train':''}
 // ---------------------------------------------------------------- sound: a rumble that grows with the speed, and the horn for someone on the line
 let rumble=null,hoot=0
