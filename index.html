@@ -172,6 +172,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/strathmore.js"></script>
 <script src="city/homes-data.js"></script>
 <script src="city/homes.js"></script>
+<script src="city/homes-open.js"></script>
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
 <script src="city/foreshore.js"></script>
@@ -7694,6 +7695,7 @@ async function rehearse(looks,post,playing,bar){
  finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
+ if(window.looking){draw();return} // a check: it goes round the map by itself, and the start screen would keep loading another place
  if(launching)await surroundings() // not a word yet about where that is: the suburb is only picked on the start screen
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()
@@ -7722,6 +7724,7 @@ addEventListener('load',async()=>{
 <script src="city/harbour-map.js"></script>
 <script>CITY.part('harbour seals',2560,-2700,8200,660)</script>
 <script>CITY.part('silo',3400,-960,3580,-750)</script>
+<script src="city/map-edge.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
 <script src="city/cockpit.js"></script>
