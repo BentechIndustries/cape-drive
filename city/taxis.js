@@ -32,6 +32,13 @@
  const other=(x,z)=>['hatch','sedan','suv','city','hatch','bakkie'][Math.floor(hash(z+1,x+4)*6)]
  const stops=new Map(),spot=(x,z)=>x.toFixed(1)+' '+z.toFixed(1)
  CITY.taxis={route,stops,
+  waiting:[], // parked minibuses with people in them
+  // who is in a car: 4 to 9 passengers in a minibus, only the driver in any other. city/riders.js explains the number
+  load:(kind,t)=>kind==='taxi'?(4+Math.floor(t*6)+.05+.9*(t*97%1))/16:(.05+.9*t)/16,
+  // a minibus that has pulled over has its driver and passengers in it
+  board(o){
+   if(!stops.has(spot(o.x,o.z)))return
+   o.run=[0,.05,0,CITY.taxis.load('taxi',hash(o.x+8,o.z))];o.speed=0;o.parked=true;CITY.taxis.waiting=CITY.taxis.waiting.filter(q=>standing.includes(q));CITY.taxis.waiting.push(o)},
   // the kind of a parked car: `kind` as drawn from the usual mix, unless the place says otherwise
   parked(kind,x,z){
    if(stops.has(spot(x,z)))return 'taxi'
