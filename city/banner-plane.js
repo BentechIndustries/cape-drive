@@ -2,7 +2,8 @@
 // An Easter egg: a small plane with a long banner behind it. It only comes while the player is under the paraglider, by
 // day, on some flights and never on the first moment of one. It passes close by, then goes to and fro along the seafront
 // between Three Anchor Bay and Camps Bay, waits for whoever chases it, and can be caught by the banner (E). Nothing in
-// the game says so before the player is within reach. The plane, its colours and the name on the banner are made up.
+// the game says so before the player is within reach. The plane, its
+// colours and the look of the banner are made up: only the word is that of the banner known from the real seafront.
 //
 // city/paragliding.js calls frame() in every frame and carry() while the player hangs from the banner.
 // To look at it: take off, then CITY.banner.come() in the console.
@@ -70,7 +71,7 @@ const print=(()=>{
  g.fillStyle='#c2185b';g.fillRect(0,0,2048,H);g.fillStyle='#ffd166';g.fillRect(0,0,2048,16);g.fillRect(0,H-16,2048,16)
  let moon=(x,s)=>{g.fillStyle='#ffd166';g.beginPath();g.arc(x,H/2,80,0,7);g.fill();g.fillStyle='#c2185b';g.beginPath();g.arc(x+s*38,H/2-14,68,0,7);g.fill()} // a crescent
  moon(120,1);moon(2048-120,-1)
- let word='MISBEHAVERICKS';g.font='900 230px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic'
+ let word='MAVERICKS';g.font='900 230px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic'
  let m=g.measureText(word),tall=m.actualBoundingBoxAscent||165;g.translate(1024,H/2);g.scale(1610/m.width,205/tall);g.fillStyle='#fff8e7';g.fillText(word,0,tall/2)
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})()
 const cloth=(()=>{
