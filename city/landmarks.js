@@ -167,7 +167,7 @@ function castle(p,parts_){
  if(deep<0)f=grid(gx,gz,(iz-gz)/l,-(ix-gx)/l)
  let IRON=0x64757f,BRICK_=0x8f7c5c
  // vault over the passage, and an arch at each end
- box_('shell',f,0,l/2,4.9,6.2,PARAPET-4.9,l,0x70503f,20)
+ box_('shell',f,0,l/2,4.9,6.2,PARAPET-4.92,l,0x70503f,20)
  for(let [b,s,c] of [[0,-1,BRICK_],[l,1,OCHRE]]){for(let t of [-1,1])box_('shell',f,t*2.35,b-s*.5,-.5,1.3,5.6,1.1,c)
   let n=10,r=1.7,h=3;for(let i=0;i<n;i++){let u=PI*i/n,v=PI*(i+1)/n;face('trim',[at3(f,r*cos(u),b+.06*s,h+r*sin(u)),at3(f,r*cos(v),b+.06*s,h+r*sin(v)),at3(f,2.9*cos(v)*(1+.01),b+.06*s,5.1),at3(f,2.9*cos(u)*(1+.01),b+.06*s,5.1)],ahead(f,s),c);face('trim',[at3(f,r*cos(u),b+.06*s,h+r*sin(u)),at3(f,r*cos(v),b+.06*s,h+r*sin(v)),at3(f,r*cos(v),b-1*s,h+r*sin(v)),at3(f,r*cos(u),b-1*s,h+r*sin(u))],[-f.ux*cos((u+v)/2),-sin((u+v)/2),-f.uz*cos((u+v)/2)],c)}}
  for(let t of [-1,1])furniture.push([...f.at(t*2.4,.5),...f.at(t*2.4,l-.5),.65,false])
@@ -284,7 +284,7 @@ function museum(p){
  let f=MUSEUM;Y=gnd(...f.at(0,3));let EAVES=11.6,MID=5.9
  // the plain parts follow the map
  around(p,(x,z,l,nx,nz)=>{let [a,b]=f.back(x,z);if(b<4.4&&a>-24.6&&a<25||a>24.4&&b<17)return
-  let old=a>23&&b<50,h=old?8.6:9;strip('shell',x,z,l,nx,nz,-4,h,old?BUTTER:a<-30?CONCRETE:0xd9d4c8);ledge(x,z,l,nx,nz,h-.4,.45,.3,old?WHITE:a<-30?CONCRETE:0xe5e1d6)
+  let old=a>23&&b<50,h=old?8.6:9;strip('shell',x,z,l,nx,nz,-4,h,old?BUTTER:a<-30?CONCRETE:0xd9d4c8);ledge(x,z,l,nx,nz,h-.4,.45,.33,old?WHITE:a<-30?CONCRETE:0xe5e1d6)
   if(old&&l>4)bays({x,z,l,nx,nz},Math.round(l/4.6),(X,Z)=>opening(X,Z,2.2,1.9,4.4,nx,nz,WHITE,{bar:0x5b2f2a}))
   else if(l>6)for(let y of [1.5,5.3])strip('trim',x+nx*.05,z+nz*.05,l*.86,nx,nz,y,y+1.9,CONCRETE,19,[Math.round(l/1.4),2,.06,.3])})
  flat(p.filter(q=>{let [a,b]=f.back(...q);return b>4||a<-23||a>25}),8.4,0x8d8c88)
@@ -440,7 +440,7 @@ function boulevardShops(p){
  let bay=(a,b)=>a>-13.6&&b>-51.2
  // two storeys of shops: glass below, a white band with long windows above
  around(p,(x,z,l,nx,nz)=>{let [a,b]=f.back(x,z);if(bay(a,b))return
-  strip('shell',x,z,l,nx,nz,-4,POD,PODIUM);ledge(x,z,l,nx,nz,POD-.3,.35,.25,0xf6f5f1);if(l<5)return
+  strip('shell',x,z,l,nx,nz,-4,POD,PODIUM);ledge(x,z,l,nx,nz,POD-.3,.35,.28,0xf6f5f1);if(l<5)return
   if(b>-46){bays({x,z,l,nx,nz},Math.round(l/8.7),(X,Z)=>{opening(X,Z,.2,7.4,3.5,nx,nz,0x2b2d2f,{round:false,nxw:4,nyw:1,bar:0x33363a,rim:.18});opening(X,Z,5.3,7,1.7,nx,nz,0x7d8488,{round:false,nxw:4,nyw:1,bar:0x8d9498,rim:.12})})}
   else for(let y of [1,4.8])strip('trim',x+nx*.05,z+nz*.05,l*.9,nx,nz,y,y+1.9,0x7d8488,19,[Math.round(l/2.4),1,.05,.3])})
  flat(p.filter(q=>!bay(...f.back(...q))||f.back(...q)[0]<-11),POD-.2,0x9a9c9a)
@@ -454,7 +454,7 @@ function boulevardShops(p){
  for(let i=0;i<9;i++)box_('trim',g,12+i*8.4,9.5,TOP+.25,6.6,.12,6,0x26303f) // solar panels
  // ---- the glass hall where the footbridge lands
  mass(f,-13.4,10,-64,-51,-1,LOBBY,CHARCOAL,{top:0x9a9da0});{let [x,z]=f.at(-1,-50.97),nx=-f.uz,nz=f.ux
-  strip('shell',x,z,17,nx,nz,.1,LOBBY-.8,0xd9dcdb,19,[9,7,.05,.3]);box_('trim',f,0,-50.7,3.35,10,.7,.3,CAPTION);box_('trim',f,0,-50.7,land-.35,17.4,.35,.6,PODIUM)
+  strip('shell',x,z,17,nx,nz,.1,LOBBY-.8,0xd9dcdb,19,[9,7,.05,.3]);box_('trim',f,0,-50.7,3.35,10,.7,.3,CAPTION);box_('trim',f,0,-50.7,land-.35,17.4,.33,.6,PODIUM)
   for(let a of [-2.2,2.2])opening(...f.at(a,-50.9),land,2.6,2.7,nx,nz,0xf1f0ec,{round:false,nxw:2,nyw:1,bar:0x9fa6a8,rim:.12})}
  box_('shell',f,-.3,-49,land-.3,13.2,.3,4.2,0xb9b4aa);for(let [a,w] of [[-4.5,4.9],[4.1,4.3]]){let [x,z]=f.at(a,-46.95);strip('rail',x,z,w,-f.uz,f.ux,land,land+1.1,0xf1f0ec,17)}for(let a of [-6.9,6.3]){let [x,z]=f.at(a,-48.9);strip('rail',x,z,4,f.ux*Math.sign(a),f.uz*Math.sign(a),land,land+1.1,0xf1f0ec,17)}
  for(let a of [-6.3,5.7])column(f,a,-47.4,-.3,11.6,.36,0xf1f0ec,12);box_('trim',f,-.3,-48.4,11.6,15.4,.4,7,0xdfe3e3);box_('trim',f,-.3,-48.4,12,15.8,.15,7.4,0x3f7d7c)
