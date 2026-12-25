@@ -55,6 +55,8 @@ AREAS = {
     'bantry': SEAM + [(800, 525), (790, 700), (760, 900), (700, 1050), (560, 1250), (440, 1420), (200, 1500), (-20, 1560), (-230, 1760), (-320, 2100),
                       (-400, 1800), (-560, 1740), (-880, 1740), (-1000, 1740), (-1050, 1400), (-900, 1250), (-850, 650), (-620, 480)],
     'waterfront': waterfront.RING,
+    # The working harbour from Duncan Dock to the container terminal, with the N1 behind it
+    'port': waterfront.PORT,
     # Woodstock, Salt River and Observatory: from the railway up to Philip Kgosana Drive, and east to the Liesbeek
     'woodstock': [(4452, 1090), (4900, 1062), (5400, 1062), (5900, 1085), (6500, 1125), (6900, 1190), (7120, 1235), (7480, 1240), (7700, 1470), (7830, 1590), (8080, 1600),
                   (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
@@ -74,20 +76,20 @@ AREAS = {
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
 SKIP = {'bowl': ('Cape Town Station',), 'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
-WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
+WATER = {'waterfront': waterfront.water_area, 'port': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
 # The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
 # not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
-STOREY = {'waterfront': 6.5}
+STOREY = {'waterfront': 6.5, 'port': 6.5}
 FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 & No2 Silo': 6, 'Two Oceans Aquarium': 3, 'Watershed': 2}}
-# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and tar in the port
-REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
+# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and concrete in the port
+REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (15, box(3690, -2400, 4700, 500))], 'port': [(15, box(4400, -2400, 7100, 490))]}
 # streets lined with shops lie in here
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
             'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)],
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'port': 0}
 LATE = ('railway', 'signal')  # these rings take what the others leave
 WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 WINDOW = box(-1500, -2400, 9200, 5450)
@@ -292,14 +294,14 @@ def square(ij):
     order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
-        k = 4 if k == 14 else k
+        k = {14: 4, 15: 14}.get(k, k)
         g = snap(snap(g.intersection(zone)).difference(taken, grid_size=.1))
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12): greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
-    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(14)], curbs=curbs, G=greens)]
+    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(15)], curbs=curbs, G=greens)]
 
 
 def build(name):
@@ -327,7 +329,7 @@ def build(name):
     open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name == 'railway' else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -366,7 +368,7 @@ def build(name):
     turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))]
     pools = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] == 'swimming_pool'] + [x['w'].buffer(2.2, quad_segs=2) for x in rows['water'] if x['w'].geom_type == 'Point' and x['class'] == 'swimming_pool']
     ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name'] and x['tags'].get('covered') != 'yes']  # lawns lie over the covered ones
-    cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5)] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
+    cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5) and name != 'port'] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
     cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
@@ -378,6 +380,7 @@ def build(name):
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20))
+    if name == 'port': seen = [q for q in seen if q[1] > 470 or q[0] < 4800 and q[1] > 200]  # on the quays the canopy map mistakes cranes and containers for trees
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
     kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
