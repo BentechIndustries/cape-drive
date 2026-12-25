@@ -750,6 +750,59 @@ def clear_decks(raised, H):
     print('buildings cut back from raised roads', cut)
 
 
+THIN = 1.5, 5  # metres: a tall building or wing narrower than this is a fault of the outline
+
+
+def slivers(p, width, around):
+    """The parts of outline p narrower than width where they stand free: next to a building as tall they do not show."""
+    whole = around.buffer(.3, join_style='mitre')
+    thick = whole.buffer(-width / 2 - .3, join_style='mitre').buffer(width / 2 + .4, join_style='mitre')
+    return [q for q in polys(p.difference(thick)) if q.area > .8 and max(sides(q)) > 1.2]
+
+
+def sides(p):
+    c = p.minimum_rotated_rectangle.exterior.coords
+    return math.dist(c[0], c[1]), math.dist(c[1], c[2])
+
+
+def no_slivers(dry=False):
+    """Cut thin strips off tall buildings, and lower free-standing ones that are far too tall for their width."""
+    files, rows = {}, []
+    for area in AREAS:
+        folder = f'{OUT}/{area}'
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            text = open(f'{folder}/{f}', encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at)
+            files[f'{folder}/{f}'] = [text, at, end, data, False]
+            rows += [(f'{folder}/{f}', b, Polygon(b[2]).buffer(0)) for b in data['B']]
+    html = open(gp.GAME, encoding='utf8').read(); town, more, _ = (v for *_, v in older_tables(html))
+    rows += [(None, b, Polygon(b[2]).buffer(0)) for b in town['B'] + more['buildings'] + table(html, 'GP')['B'] if len(b[2]) > 2]
+    tree = STRtree([p for *_, p in rows]); cut = lowered = 0; before = html
+    for f, b, p in rows:
+        if (b[0] or 0) < 4 or p.is_empty: continue
+        width = min(max(b[0] * .32, THIN[0]), THIN[1])
+        near = [rows[i][2] for i in tree.query(p, predicate='dwithin', distance=.6) if (rows[i][1][0] or 0) >= b[0] * .7]
+        thin = slivers(p, width, shapely.union_all(near)); side = min(sides(p))
+        slim = len(near) == 1 and side < 8 and b[0] * 3.3 > side * 2.6
+        if not thin and not slim: continue
+        rest = p if slim else max(polys(p.difference(shapely.union_all(thin).buffer(.05, join_style='mitre'))), key=lambda q: q.area, default=Polygon()).simplify(.1)
+        if not slim and rest.area > p.area * .6:
+            ring = pts(rest.exterior.coords)[:-1]; k = min(range(len(ring)), key=lambda i: math.dist(ring[i], b[2][0]))  # the first corner decides its colour
+            new = [b[0], b[1] - round(p.area - rest.area), ring[k:] + ring[:k], *b[3:]]; cut += 1
+        else:
+            new = [max(1, min(b[0], int(side * .8))), *b[1:]]; lowered += new[0] < b[0]
+        if dry: print(f[len(OUT) + 1:] if f else 'index.html', b[0], '->', new[0], b[1], '->', new[1], [round(q) for q in b[2][0]], [round(q.area, 1) for q in thin], b[3][:1] if len(b) > 3 and isinstance(b[3], list) else '')
+        if f: files[f][4] = True
+        else:
+            was, now = (json.dumps(r, separators=(',', ':'), ensure_ascii=False) for r in (b, new))
+            if html.count(was) != 1: print('not found in index.html', b[:2], b[2][0]); continue
+            html = html.replace(was, now)
+        b[:] = new
+    if html != before and not dry: open(gp.GAME, 'w', encoding='utf8').write(html)
+    for f, (text, at, end, data, changed) in files.items():
+        if changed and not dry: open(f, 'w', encoding='utf8').write(text[:at] + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + text[end:])
+    print('thin strips cut off', cut, 'thin buildings lowered', lowered)
+
+
 def join():
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
@@ -789,6 +842,7 @@ def join():
     raised = flyovers(areas, table(html, 'GP')['R'], H)
 
     clear_decks(raised, H)
+    no_slivers()
 
     # drivable edge: one line round Green Point and every area, from Granger Bay back to High Level Road
     # with the open slopes of Signal Hill and Lion's Head, from Sea Point's own edge to the far side given in index.html
