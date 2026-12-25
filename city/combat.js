@@ -23,6 +23,7 @@ const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl
 
 function involve(h,fights){
  if(h.brawl)return h.brawl
+ if(h.guard)fights=true // security, in city/mall.js
  h.brawl={fights,act:fights?'square':'flee',t:0,wait:chance(.12,.5),hp:gritOf(h),cool:chance(.4,1.1),side:Math.random()<.5?-1:1,arm:0,rag:null,out:false,push:null,away:0,rise:null,look:0,hand:0,
   was:{run:h.run,speed:h.speed,idle:h.idle,r:h.r,dir:h.dir}}
  h.idle=false;h.dir=1;if(was_back(h))h.r+=PI
@@ -58,7 +59,7 @@ function land(h,dx,dz,kind){
   if(b.out)slow=.32
  }else{
   h.hit={t:0,x:dx,z:dz};b.act='stun';b.t=0;b.push=[dx*2.4,dz*2.4];b.look=Math.random()<.5?-1:1;impactSound('punch',6,h)
-  if(b.fights&&b.hp===1&&Math.random()<.35)b.fights=false}} // had enough
+  if(b.fights&&!h.guard&&b.hp===1&&Math.random()<.35)b.fights=false}} // had enough
 
 // ---------------------------------------------------------------- what the player can do
 const looking=()=>[-sin(yaw),-cos(yaw)]

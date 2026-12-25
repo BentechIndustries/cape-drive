@@ -76,11 +76,18 @@ nav button+button{position:relative}
 #atlasSheet.over{cursor:pointer}
 #atlasGo{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;width:200px;padding:12px;border-radius:12px;background:#14252aee;color:#fffcf4;font:bold 15px Arial;text-align:center}#atlasGo[hidden]{display:none}
 #atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#007749;color:#fff9ea;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#008a56}
-#journey{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#14252a;color:#fffcf4;font:italic 900 34px Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#journey.on{opacity:1;pointer-events:auto;transition:none}
+/* the loading screen: at the start, after fast travel and at the doors of the mall. What is behind the logo is in CITY.pictures */
+#waiting{position:fixed;inset:0;z-index:16;display:grid;align-content:center;justify-items:center;gap:26px;padding:7vw;box-sizing:border-box;background:#0b4a33;color:#fff9ea;font-family:Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#waiting.on{opacity:1;pointer-events:auto;transition:none}
+#waiting>*{position:relative;opacity:0;transition:opacity 0s .45s}#waiting.on>*{opacity:1;transition:opacity .25s .3s}#waiting.first>*{transition:none!important} /* a short wait is only a moment of green */
+#waiting .logo{width:min(86vw,700px);--ridge:#2cb67d}
+#journey{font:italic 900 clamp(20px,3vw,32px) Arial;min-height:1.2em}
+#load9{width:min(86vw,360px);height:5px;border-radius:3px;background:#ffffff2e;overflow:hidden}#load9 i{display:block;height:100%;background:#5fd3a0;transform:scaleX(0);transform-origin:0 0}
+#waiting #art9{position:absolute;inset:0;background:center/cover no-repeat}#waiting #art9:not(.there){opacity:0}#art9:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#062419f2,#06241999 24%,transparent 45%)}
+#waiting.art{align-content:end;justify-items:start;gap:14px;padding:5vh 5vw;text-align:left}#waiting.art .logo{width:min(70vw,420px)}#waiting.art #load9{width:100%}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
 </style>
-<div id="journey" role="status"></div>
+<div id="waiting" class="on first"><div id="art9"></div><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg><div id="journey" class="on" role="status">Loading the city…</div><div id="load9" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
@@ -88,8 +95,7 @@ nav button+button{position:relative}
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
-#load9{display:none;width:min(86vw,360px);height:4px;border-radius:2px;background:#ffffff26;margin:0 0 14px;overflow:hidden}#load9 i{display:block;height:100%;width:0;background:#2cb67d;transition:width .2s}
-body.loading #splash{display:grid;background-color:#1c3644}body.loading #splash button,body.loading #back9{display:none}body.loading #load9{display:block}#loading9{margin:0}body:not(.loading) #loading9{display:none}
+body.loading #splash{display:grid}body.loading #splash button,body.loading #back9{display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
 #splash #startDrive{background:#007749;color:#fff9ea}
@@ -105,7 +111,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><div id="load9" role="progressbar" aria-label="Loading the city" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="loading9">Loading the city…</p><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -175,6 +181,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/shops.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
+<script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
 // them. All blocks share their names, but a function can only be called by its own block and later ones while the
@@ -2311,7 +2318,7 @@ const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.flo
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
 function parked(x,z,r,lot=false){
  if(!fitsUnder(x,z,1.7,2))return
- let kind=fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
+ let kind=CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  let o={kind,x,z,r,lot,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];e.car=o;furniture.push(e)})}
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.
@@ -3657,12 +3664,13 @@ function kerbside(x,z){
   for(let t=-l/2+3;t<l/2-3;t+=4){let u=X+t*sin(r)+w/4*cos(r),v=Z+t*cos(r)-w/4*sin(r),d=hypot(u-x,v-z);if(d<400)spots.push([d,u,v,r+PI])}})
  let at=spots.sort((p,q)=>p[0]-q[0]).find(([,u,v,r])=>inside(u,v,perimeter)&&!carHit(u,v,r))
  return at&&{x:at[1],z:at[2],r:at[3]}}
-// The screen stays covered after a jump until the streets around the new spot are there.
+// The loading screen stays up after a jump until the streets around the new spot are there.
 let arriving=0
 function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
 function uncoverJump(dt,x,z){
- arriving+=dt
- if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>8){arriving=0;journey.classList.remove('on')}}
+ if(arriving<.01)arriving=CITY.ready?.(x,z)?.35:.01 // nothing to load: only a moment of green
+ arriving+=dt;CITY.arrived?.(CITY.ready?.share(x,z)??1,dt)
+ if(arriving>.5&&(!CITY.ready||CITY.ready(x,z))||arriving>20){arriving=0;journey.classList.remove('on')}}
 // Fast travel to a suburb. The car stands in the street, but nothing drives up Lion's Head, so that one starts on foot.
 function visit(id,pin){
  restart();onfoot.clearCheckpoint()
@@ -3789,7 +3797,7 @@ aloft=GROUNDED;if(!safe)return
 onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;v=boost=slip=sideways=0;lastTrack=null;yaw=a;pitch=0}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
-onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(atlasOpen){atlasKey(k,e);return}
+onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
 if(arriving)return
 if(e.repeat)return
 if(launching){if(k==='enter')start9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
@@ -3949,6 +3957,7 @@ function zoomAtlas(f,u=innerWidth/2,v=innerHeight/2){
 function fitAtlas(){let [l,t,r,b]=atlasBox();atlasFit=Math.min(innerWidth/(r-l),innerHeight/(b-t))*.92}
 function showAtlas(on){
  if(on===atlasOpen||on&&paused)return
+ if(on&&mall?.openMap())return // inside the mall its own map comes first
  atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
   atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
@@ -4734,7 +4743,7 @@ function drawHands(dt){
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5;shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
+  let c=(o.curl[0]+o.curl[1])*.5,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}
 function footCamera(x,z){
@@ -5337,11 +5346,13 @@ const laneClear=(lane,edge)=>lane.every(p=>roadAt(p.x,p.z)[0]<=edge&&(p.r===unde
   for(let i=n;i--;){let r=roads9[i];if(!r.out.some(l=>l.last)||!links9.some(l=>l.to===r))roads9.splice(i,1)}
   drop(l=>roads9.includes(l.from)&&roads9.includes(l.to))}
 }
+CITY.taxis.plan(roads9,links9)
 for(let route of roads9){
  let {id,dir,total,speed}=route
  for(let j=0;j<route.limit;j++){
   let key=hash(id+dir*.2,j),s=Math.min(total-14,(j+.25+key*.5)*total/route.limit)
   let i=vehicles.length,kind=['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][i*5%12]
+  kind=CITY.taxis.moving(kind,route,j)
   let o={s,speed:speed*.7,top:speed*(.9+.2*key),rank:(j*.618033989+hash(id,dir))%1,
    kind,paint:paintOf(kind,hash(i,3)),tag:i%8,run:[0,0,0,.05+.95*hash(i,9)]}
   Object.assign(o,locate9(route,s))
@@ -5378,13 +5389,13 @@ function wanting(route){
 // Side streets on the way are taken when they are short of cars. At the end the emptiest road wins, and
 // turning back is the last choice.
 function chooseTurn(o,route){
- for(let l of route.out)if(!l.last&&l.s>=o.s&&l.s-o.s<30&&o.passed!==l){
+ for(let l of route.out)if(!l.last&&(o.kind!=='taxi'||l.taxi)&&l.s>=o.s&&l.s-o.s<30&&o.passed!==l){
   // worth it if the side street has room, and so does the road it comes out on
   o.passed=l;let here=wanting(route),room=Math.max(...l.to.out.map(q=>q.last?wanting(q.to):-9))
   if(wanting(l.to)>here+.1+.25/l.to.limit&&room>here){o.turn=l;return}}
  if(o.s<route.total-45)return
  let best=-1e9
- for(let l of route.out)if(l.last&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
+ for(let l of route.out)if(l.last&&(o.kind!=='taxi'||l.taxi)&&l.s>=o.s-1e-6){let k=wanting(l.to)-(l.back?.5:0)+.15*rand9();if(k>best){best=k;o.turn=l}}}
 </script><script>CITY.loaded(70)
 let seed9=7;const rand9=()=>{seed9=(seed9*16807)%2147483647;return seed9/2147483647} // rand() places things in the world, so it is left alone
 function driveCity(dt,x,z){
