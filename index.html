@@ -100,6 +100,8 @@ body.loading #splash{display:grid;background-color:#1c3644}body.loading #splash 
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
+/* no clock while the time of day stands still, and the frame monitor takes its place */
+body:has(#cycle9 option[value="0"]:checked) #hour9{display:none}body:has(#cycle9 option[value="0"]:checked) #stats9{transform:translateY(-35px)}
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
