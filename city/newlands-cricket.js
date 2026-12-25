@@ -20,7 +20,7 @@ function run(points,step=3.2,smooth=true){
  let L=l.at(-1),n=Math.round(L/step),on=s=>{let i=1;while(i<l.length-1&&l[i]<s)i++;return mix(p[i-1],p[i],(s-l[i-1])/(l[i]-l[i-1]||1))}
  let F=Array.from({length:n+1},(_,i)=>on(L*i/n))
  let N=F.map((q,i)=>{let [a,b]=V(F[Math.max(0,i-2)],F[Math.min(n,i+2)]),m=Math.hypot(a,b),o=[b/m,-a/m],c=V(MIDDLE,q);return o[0]*c[0]+o[1]*c[1]<0?[-o[0],-o[1]]:o})
- let at=(i,d)=>{let k=Math.min(n-1,Math.max(0,Math.floor(i))),t=i-k,f=mix(F[k],F[k+1],t),o=mix(N[k],N[k+1],t),m=Math.hypot(...o);return [f[0]+o[0]/m*d,f[1]+o[1]/m*d]}
+ let at=(i,d)=>{let k=Math.min(n-1,Math.max(0,Math.floor(i))),e=j=>[F[j][0]+N[j][0]*d,F[j][1]+N[j][1]*d];return mix(e(k),e(k+1),i-k)} // straight from one point to the next, so that pieces meet without a gap
  let out=i=>{let k=Math.min(n,Math.round(i));return N[k]}
  return {n,L,at,out,F,near:q=>{let b=1e9,j=0;F.forEach((f,i)=>{let d=len(f,q);if(d<b){b=d;j=i}});return j}}}
 // the west side and the south, in one line from the big screen to the oaks
@@ -296,7 +296,7 @@ function dugout(i){let R=SOUTH,s=store('trim',...R.at(i,-.5)),o=R.out(i),l=4.6,a
  for(let k=0;k<4;k++){let A=k*.42,B=(k+1)*.42,P=(a,t)=>{let [x,z]=at(a,.2-1.9*Math.sin(t));return [x,Y+.9+1.35*Math.cos(t),z]};face(s,[P(-l/2,A),P(l/2,A),P(l/2,B),P(-l/2,B)],0xe3e7e8,null,13)}
  for(let a of [-l/2,l/2])block(s,...at(a,.1),Y-.2,2.3,.08,.08,o[0],o[1],C3(STEEL),8,.3,false)}
 // along Campground Road: a green steel fence on a low wall, solid boards along one stretch
-const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4]]
+const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4],SOUTH.at(SOUTH.n,18.2)]
 function streetFence(){
  let kit=CITY.kit([0,0],[1,0]);STREET.slice(1).forEach((b,i)=>kit.stretch(STREET[i],b,i===1||i===2?'panel':'bars',i===1||i===2?{h:2.1,col:0x1f4a36,cap:0x1f4a36}:{h:2.1,foot:.5,piers:3.6,wall:0x8d8577,col:0x1f4a36}))}
 
