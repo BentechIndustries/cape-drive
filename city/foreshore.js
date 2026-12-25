@@ -94,6 +94,8 @@ function sign(g,u,v,y,w,h,[nu,nv],text,fg,bg,font='bold'){
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=g.at(u,v)
  o.position.set(x,y,z);o.rotation.y=Math.atan2(nu*E[0]+nv*F[0],nu*E[1]+nv*F[1]);o.userData.still=true;plaques.add(o)}
 
+CITY.gridKit={E,F,grid,box4,shapeOf,round,edges,inset,middle,size,code,glass,windows,plain,SHOP,walls,lid,rim,mass,slab,ribs,bands,plant,vault,gable,hip,drum,post,sign} // city/station.js builds with these too
+
 // ---------------------------------------------------------------- what stands where
 // Each entry: the middle of the outline in the tables, the area it is in, and the parts that take its place.
 // A part is [outline, height, colour from far away, how to draw it, true when people and cars can pass underneath, true when
@@ -176,7 +178,7 @@ site('bowl',4063,586,g=>{let grey=glass(0x2c3234,0xb6ad9d,{w:2.4,m:.34,l:.1,soli
  for(let i=0;i<28;i+=1){let a=i/28*2*Math.PI,[x,z]=g.at(-19+19*Math.cos(a),4+19*Math.sin(a)),[X,Z]=g.at(-19+4.2*Math.cos(a),4+4.2*Math.sin(a));beam(0xc6bead,x,24.1,z,X,27.6,Z,.35)}
  for(let u=-78;u<28;u+=13)slab(g,u-.6,u+.6,-57.2,-56,0,21,0xbdb4a3,8,'shell')
  // the start of the climb: an air duct that comes down on to the sunshade, with a pipe on it
- let h=grid(4104,603);slab(h,-112.7,-111.3,54.7,55.95,7.05,16.15,0x9a9d9c,21,'shell');for(let y of [10,13.5,17,20.5])slab(h,-112.76,-111.24,54.7,56,y,.1,0x7f8583,13);uprights(h)(-112,55.95,0,1,8.5,23.2)},false,true]]})
+ let h=grid(4104,603);slab(h,-112.7,-111.3,54.7,55.95,7.05,16.15,0x9a9d9c,21,'shell');for(let y of [10,13.5,17,20.5])slab(h,-112.76,-111.24,54.7,55.9,y,.1,0x7f8583,13);uprights(h)(-112,55.95,0,1,8.5,23.2)},false,true]]})
 // where its bays of windows begin along v, and how wide they are, measured on the side that faces the freeway
 const CIVIC={bays:[-42.5,-20.3,20.9,43.3,65.8,87.8],wide:17.3}
 {let g=grid(4104,603);CITY.civic={at:v=>g.at(10.7,v),out:E,left:[CIVIC.bays[2],CIVIC.bays[4]],wide:CIVIC.wide,y0:48,y1:87.5}}

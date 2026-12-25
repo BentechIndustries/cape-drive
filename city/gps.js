@@ -13,7 +13,7 @@ const onto=(x,z,a,b,c,d)=>{let l=(c-a)**2+(d-b)**2,t=l?clamp(((x-a)*(c-a)+(z-b)*
 let net=null
 function build(){
  let streets=[...R.map(([name,w,p])=>({name,w,p,old:true})),...CITY.allStreets().map(([name,w,p,way])=>({name,w,p,way})),
-  ...(CITY.land.decks||[]).map(([w,p,flags,name])=>({name:name||'',w,p:p.map(q=>[q[0],q[1]]),way:BOTH_WAYS.has(name)?0:1,raised:true,flags}))]
+  ...(CITY.land.decks||[]).filter(d=>!d[4]?.own).map(([w,p,flags,name])=>({name:name||'',w,p:p.map(q=>[q[0],q[1]]),way:BOTH_WAYS.has(name)?0:1,raised:true,flags}))]
  let segments=bucket(40),nodes=[],spots=new Map(),cuts=streets.map(()=>[])
  streets.forEach((s,i)=>{let run=0;s.at=[0];each(s.p,(x,z,l,r,X,Z,u,v)=>{
   segments.add(Math.min(X,u)-8,Math.min(Z,v)-8,Math.max(X,u)+8,Math.max(Z,v)+8,{i,X,Z,u,v,l,run,id:segments.n=(segments.n||0)+1});run+=l;s.at.push(run)})})
@@ -78,7 +78,7 @@ function findRings(){
 
 // ---------------------------------------------------------------- finding the way
 // the nearest street to a point, and how far along it. A heading prefers the side of the road that runs that way.
-function snap(x,z,heading=null){
+function snap(x,z,heading=null,free=false){
  let best=null,score=1e9,seen=new Set()
  for(let ring=0;ring<22;ring++){
   if(best&&score<(ring-1)*60)break
@@ -86,7 +86,7 @@ function snap(x,z,heading=null){
    for(let id of net.cells.at(x+i*60,z+j*60)){
     if(seen.has(id)||!net.main(id))continue;seen.add(id)
     let e=net.edges[id],A=net.nodes[e.a],B=net.nodes[e.b],[d,t]=onto(x,z,A.x,A.z,B.x,B.z),s=Math.max(0,d-e.w/2)+d*.05
-    if(heading!==null&&d<30)s+=(e.single?1-cos((e.open?e.r:e.r+PI)-heading):1-Math.abs(cos(e.r-heading)))*5
+    if(heading!==null&&d<30)s+=(e.single&&!free?1-cos((e.open?e.r:e.r+PI)-heading):1-Math.abs(cos(e.r-heading)))*5
     if(s<score){score=s;best={id,t,d,x:A.x+t*(B.x-A.x),z:A.z+t*(B.z-A.z)}}}}}
  return best}
 // A place on a divided street counts as reached from either side of it.
@@ -98,8 +98,9 @@ function ends(x,z){
   let A=net.nodes[o.a],B=net.nodes[o.b],[d,t]=onto(best.x,best.z,A.x,A.z,B.x,B.z);if(d<18&&t>0&&t<1&&cos((o.open?o.r:o.r+PI)-(e.open?e.r:e.r+PI))<-.7)list.push({id,t,d,x:A.x+t*(B.x-A.x),z:A.z+t*(B.z-A.z)})}
  return list}
 // Shortest way over directed edges, so turns can cost something. strict keeps to one-way streets.
-function search(from,to,heading,strict){
- let {nodes,edges}=net,open=e=>!strict||edges[e].open,price=e=>edges[e].cost*(edges[e].open?1:12),goal=to[0],ends=new Map(),est=k=>Math.max(0,hypot(nodes[k].x-goal.x,nodes[k].z-goal.z)-20)/1.35
+// free: either way along any street, and turning round in the road, for those who don't care about the rules
+function search(from,to,heading,strict,free){
+ let {nodes,edges}=net,open=e=>!strict||edges[e].open,price=e=>edges[e].cost*(edges[e].open||free?1:12),goal=to[0],ends=new Map(),est=k=>Math.max(0,hypot(nodes[k].x-goal.x,nodes[k].z-goal.z)-20)/1.35
  for(let {id,t} of to){if(open(id))ends.set(id,t);if(open(edges[id].back))ends.set(edges[id].back,1-t)}
  let G=new Map(),via=new Map(),heap=[]
  let push=(f,e)=>{let i=heap.push([f,e])-1;while(i){let p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}}
@@ -107,7 +108,7 @@ function search(from,to,heading,strict){
  let done=null,doneAt=1e12
  for(let [id,left] of [[from.id,1-from.t],[edges[from.id].back,from.t]]){
   if(!open(id))continue
-  let turnBack=heading!==null&&cos(edges[id].r-heading)<-.2?150:0
+  let turnBack=heading!==null&&cos(edges[id].r-heading)<-.2?free?25:150:0
   if(ends.has(id)&&ends.get(id)>=1-left){let g=turnBack+price(id)*(ends.get(id)-1+left);if(g<doneAt){doneAt=g;done=[id]}}
   let g=turnBack+price(id)*left;G.set(id,g);push(g+est(edges[id].b),id)}
  while(heap.length){
@@ -121,10 +122,10 @@ function search(from,to,heading,strict){
  if(!done)return null
  let path=[done[0]];if(done[1]!==undefined)for(let e=done[1];e!==undefined;e=via.get(e))path.unshift(e)
  return path}
-function route(x,z,heading,to,foot){
+function route(x,z,heading,to,foot,free){
  if(!net)build()
- let from=snap(x,z,heading),goals=ends(to.x,to.z);if(!from||!goals.length)return null
- let path=!foot&&search(from,goals,heading,true)||search(from,goals,foot?null:heading,false);if(!path)return null
+ let from=snap(x,z,heading,free),goals=ends(to.x,to.z);if(!from||!goals.length)return null
+ let path=free?search(from,goals,heading,false,true):!foot&&search(from,goals,heading,true)||search(from,goals,foot?null:heading,false);if(!path)return null
  let {nodes,edges}=net,end=goals.find(g=>g.id===path.at(-1)||edges[g.id].back===path.at(-1)),line=[[from.x,from.z]],s=[0],runs=[]
  path.forEach((id,i)=>{let e=edges[id],q=i===path.length-1?[end.x,end.z]:[nodes[e.b].x,nodes[e.b].z];s.push(s.at(-1)+hypot(q[0]-line.at(-1)[0],q[1]-line.at(-1)[1]));line.push(q);runs.push(e)})
  let way={line,s,runs,total:s.at(-1),join:from.d,off:hypot(end.x-to.x,end.z-to.z),foot}

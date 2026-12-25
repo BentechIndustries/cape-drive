@@ -27,7 +27,7 @@ const lanes=[],spots=bucket(60),longs=bucket(60) // junctions by place, and the 
 // Is the way shut for a car at street level, by the ramp of a raised road or a bridge that is too low?
 const shut=(x,z)=>{
  for(let s of deckCells.at(x,z)){let t=along(s,x,z);if(t!==t)continue
-  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h<4.3))return true}
+  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h-thick(s,x,z)<3.58))return true}
  return false}
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
@@ -40,7 +40,8 @@ const shut=(x,z)=>{
    let [X,Z]=r.a,dx=r.b[0]-X,dz=r.b[1]-Z,t=clamp(((q[0]-X)*dx+(q[1]-Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(q[0]-X-t*dx,q[1]-Z-t*dz);if(d<best[0])best=[d,r.o,r.i,t,r]}
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
- CITY.land.decks.forEach(([w,p,,name],i)=>rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ // Nobody drives on to the unfinished ones, which end in the air.
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
  const pieces=bucket(40),around=q=>pieces.at(...q)
  for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}
  const corner=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10)+(q[3]>1.5?.5:0),uses=new Map(),nodes=new Map()

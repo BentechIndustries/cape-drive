@@ -15,6 +15,7 @@ const CHANCE=.25,MOST=5,QUIET=15,FORGET=30,SAME=60
 const FAR_OUT=75 // how far from the bakkie the guards go after someone, in metres
 const AWAY=300 // and this far from where it was called to, the player has got away
 const VAIN=3 // times they get out without coming near the player, who must be shut off from them
+const LATE=45 // seconds they keep looking for a car that they have not caught sight of yet
 const LOSE=20,CLEAR=400 // seconds out of their sight, or metres of lead, that shake off the bakkie when it chases the player's car
 const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
@@ -23,7 +24,7 @@ const GRIT=7,STEADY=.7,PAUSE=.7
 const HIGH=40 // how far up a wall or a roof they come after the player, in metres
 const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),chance=(a,b)=>a+Math.random()*(b-a),me=()=>walk?person:pos
-let heat=0,wanted=false,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,held=0,back=0,inWay=[],was=null,clock=0,scene=null,vain=0,met=false,lost=0,chase=false,unseen=0,halted=0
+let heat=0,wanted=false,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,held=0,back=0,inWay=[],was=null,clock=0,scene=null,vain=0,met=false,lost=0,chase=false,close=false,unseen=0,halted=0
 const seen=new WeakMap(),cars=[]
 
 // ---------------------------------------------------------------- how much trouble
@@ -56,6 +57,9 @@ function corners(near,far){
  return list}
 const LONG=2.62,OUT=.3 // half the length of the bakkie, and the step between the tracks it can choose from
 // Other cars: those of the traffic and the player's own. Would the bakkie touch one, standing at x, z?
+// As long as they are after the player no traffic rule counts: against one-way streets, turning round in the road and
+// overtaking on the other side. On the way home they drive like anybody else.
+const rush=()=>phase!=='leaving'
 const sight=()=>Math.max(60,car.speed*car.speed/9+20)
 const others=()=>[...vehicles.filter(q=>traffic9.checked&&Math.abs(q.x-car.x)<sight()&&Math.abs(q.z-car.z)<sight()&&Math.abs((q.matrix?.[13]??0)-(car.level??0))<2.5),{x:pos.x,z:pos.z,r:a,half:[.9,2.1]}]
 const touches=(x,z,r,q,room)=>{let dx=q.x-x,dz=q.z-z,[w,l]=FLEET.bakkie.half,[W,L]=q.half||FLEET[q.kind].half;return dx*dx+dz*dz<40&&boxes9(dx,dz,sin(r),cos(r),w,l,sin(q.r),cos(q.r),W,L,room)}
@@ -74,7 +78,7 @@ function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null i
  return lane.length>1&&lane.at(-1).s>.05?{lane,total:lane.at(-1).s,R}:null}
 // Turns a route of city/gps.js into a line to drive: on the left, round parked cars, with corners rounded off and a
 // speed for every metre. `from` is where the bakkie stands now.
-function lay(way,from,middle,fast){ // middle: down the middle of the road, as a carjacker drives. fast: for a chase
+function lay(way,from,middle,fast){ // middle: down the middle of the road, as a carjacker drives. fast: after the player
  let q=[],mean=(a,n)=>a.map((_,i)=>{let m=Math.min(n,i,a.length-1-i),x=0,z=0;for(let k=-m;k<=m;k++){x+=a[i+k].x;z+=a[i+k].z}return {...a[i],x:x/(2*m+1),z:z/(2*m+1)}})
  way.line.forEach(([x,z],i)=>{if(!i)return;let [X,Z]=way.line[i-1],l=hypot(x-X,z-Z),n=Math.max(1,Math.round(l));for(let k=i>1?1:0;k<=n;k++)q.push({x:X+(x-X)*k/n,z:Z+(z-Z)*k/n,e:way.runs[i-1]})})
  if(q.length<4)return null
@@ -101,14 +105,14 @@ function lay(way,from,middle,fast){ // middle: down the middle of the road, as a
  q.forEach((p,i)=>{let b=q[Math.max(0,i-2)],c=q[Math.min(q.length-1,i+2)];p.v=clamp(Math.sqrt((fast?8:4.4)*(c.s-b.s)/(Math.abs(angle(b.r,c.r))||.001)),3,p.e.w>=9?fast?38:17:p.e.w>=6?fast?28:14:fast?15:10)})
  for(let i=q.length-1;i--;)q[i].v=Math.min(q[i].v,Math.sqrt(q[i+1].v**2+(fast?14:8)*(q[i+1].s-q[i].s)))
  return {lane:q,total:s,at:0}}
-// In a chase the other cars are driven round without waiting: each stands where the bakkie will meet it
+// In a hurry other cars and people are driven round without waiting: each car stands where the bakkie will meet it
 function ahead(){
- let u=sin(car.r),w=cos(car.r);return others().filter(q=>!q.half).flatMap(q=>{
+ let u=sin(car.r),w=cos(car.r);return people.filter(h=>hypot(h.x-car.x,h.z-car.z)<sight()).map(h=>({x:h.x,z:h.z,r:0,half:[.5,.5]})).concat(others().filter(q=>!q.half).flatMap(q=>{
   let d=(q.x-car.x)*u+(q.z-car.z)*w,s=q.speed||0,on=s*cos(q.r-car.r),t=Math.max(0,d)/(Math.max(car.speed,10,on+6)-on);if(d<-7||t>6)return []
-  return (s<.3?[0]:[-1,-.5,0,.5,1]).map(k=>Math.max(0,t+k)).map(t=>({...q,x:q.x+sin(q.r)*s*t,z:q.z+cos(q.r)*s*t}))})}
+  return (s<.3?[0]:[-1,-.5,0,.5,1]).map(k=>Math.max(0,t+k)).map(t=>({...q,x:q.x+sin(q.r)*s*t,z:q.z+cos(q.r)*s*t}))}))}
 function sendTo(x,z,from){
- let way=CITY.gps.route(from.x,from.z,from.r??null,{x,z},false);if(!way||way.total<2)return false
- let p=lay(way,from.r===undefined?null:from,false,chase);if(!p)return false
+ let way=CITY.gps.route(from.x,from.z,from.r??null,{x,z},false,rush());if(!way||way.total<2)return false
+ let p=lay(way,from.r===undefined?null:from,false,rush());if(!p)return false
  path=p;goal={x,z};blocked=back=0;return true}
 
 // ---------------------------------------------------------------- the bakkie
@@ -116,14 +120,14 @@ function appear(){
  let {x,z}=me()
  for(let n=0;n<3&&tries.length;n++){
   let c=tries.pop();if(!hidden(c.x,c.z)||deckAt(c.x,c.z,1e9)||!inside(c.x,c.z,perimeter))continue
-  let way=CITY.gps.route(c.x,c.z,null,{x,z},false);if(!way||way.total>reach||way.off>FAR_OUT)continue
+  let way=CITY.gps.route(c.x,c.z,null,{x,z},false,true);if(!way||way.total>reach||way.off>FAR_OUT)continue
   if(!sendTo(x,z,{x:c.x,z:c.z}))continue
   let p=path.lane[0];if(!hidden(p.x,p.z)||vehicles.some(o=>hypot(o.x-p.x,o.z-p.z)<9))continue
   car={kind:'bakkie',x:p.x,z:p.z,r:p.r,paint:[.92,.93,.94],tag:3,run:[0,0,0,.6],speed:8,s:0};cars.push(car);standFleet(car);return true}
  return false}
 function remove(){
  for(let h of crew)aboard(h)
- cars.length=0;car=path=goal=scene=null;phase='idle';timer=blocked=held=back=0;chase=false;kit.visible=false}
+ cars.length=0;car=path=goal=scene=null;phase='idle';timer=blocked=held=back=0;chase=close=false;kit.visible=false}
 function drive(dt,stopAt){
  let o=car,{lane}=path,i=path.i||0;while(i<lane.length-2&&lane[i+1].s<path.at)i++;path.i=i
  let slow=Math.min(lane[i].v,lane[i+1]?.v??0),brake=d=>Math.sqrt(9*Math.max(0,d)),gap=stopAt-path.at,u=sin(o.r),w=cos(o.r),free=gap
@@ -141,12 +145,18 @@ function drive(dt,stopAt){
    let a=lane[j],b=lane[j+1],f=clamp((path.at+d-a.s)/(b.s-a.s||1),0,1)
    let x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,r=a.r+angle(a.r,b.r)*f,later=q.speed>.3&&!after?q.speed*Math.min(1.8,d/Math.max(o.speed,2)):0
    // and where that car will be by then, so that two on the move don't meet
-   let soon=chase&&q.speed>.3&&d>1.5?q.speed*d/Math.max(o.speed,4):0 // in a chase it counts where that car will be when the bakkie gets there
+   let soon=rush()&&q.speed>.3&&d>1.5?q.speed*d/Math.max(o.speed,4):0 // in a hurry it counts where that car will be when the bakkie gets there
    if(soon?touches(x,z,r,{...q,x:q.x+sin(q.r)*soon,z:q.z+cos(q.r)*soon},.2):touches(x,z,r,q,.2)||later&&(touches(x,z,r,{...q,x:q.x+sin(q.r)*later,z:q.z+cos(q.r)*later},.3)||touches(x,z,r,{...q,x:q.x+sin(q.r)*later/2,z:q.z+cos(q.r)*later/2},.3))){if(q.half&&lead){most=Math.min(most,Math.sqrt(9*Math.max(0,d-keep)+lead*lead));if(d<keep)most=Math.min(most,lead*.9)}else if(d-keep<gap){gap=d-keep;o.by=q;o.room=d}break}}}
  if(walk&&onfoot.carrier!==o)stop(person.x,person.z,1.4,1.6)
- for(let h of people)if(Math.abs(h.x-o.x)<20&&Math.abs(h.z-o.z)<20)stop(h.x,h.z,1.15,1.2)
+ // nor into people: anyone on the line ahead, or about to step onto it, as far as it needs to stop
+ let brakes=o.speed*o.speed/16+12
+ for(let h of people){
+  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>brakes+6||dx*u+dz*w<-LONG)continue
+  if(d<28)stop(h.x,h.z,1.15,1.2)
+  let go=!h.rag&&!h.idle?1.2*clamp(d/Math.max(o.speed,4),0,1.5):0,X=h.x+sin(h.r)*go,Z=h.z+cos(h.r)*go
+  for(let j=i;j<lane.length&&lane[j].s<path.at+brakes;j+=2){let p=lane[j];if(hypot(p.x-h.x,p.z-h.z)<1.4||go&&hypot(p.x-X,p.z-Z)<1.4){let room=p.s-path.at-LONG-1.4;if(room<gap){gap=room;o.by={x:h.x,z:h.z,r:0,half:[.4,.4]};o.room=room}break}}}
  let target=Math.min(slow,brake(gap),most);if(gap<.1)target=0
- o.speed+=clamp(target-o.speed,-9*dt,(chase?hypot(o.x-me().x,o.z-me().z)>70?8:6:3.4)*dt);if(o.speed<.05&&!target)o.speed=0
+ o.speed+=clamp(target-o.speed,-9*dt,(rush()?hypot(o.x-me().x,o.z-me().z)>70?8:6:3.4)*dt);if(o.speed<.05&&!target)o.speed=0
  let go=Math.min(o.speed*dt,Math.max(0,path.total-path.at)),at=path.at,before=[o.x,o.z,o.r];path.at+=go;o.s+=go
  while(i<lane.length-2&&lane[i+1].s<path.at)i++
  let a=lane[i],b=lane[i+1],f=clamp((path.at-a.s)/(b.s-a.s||1),0,1);o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f
@@ -154,12 +164,12 @@ function drive(dt,stopAt){
  if(go&&near.some(q=>touches(o.x,o.z,o.r,q,0)&&!touches(...before,q,0))){[o.x,o.z,o.r]=before;path.at=at;o.speed=go=0} // somebody turned in just in front
  blocked=o.speed<.3&&free>2?blocked+dt:0;held=blocked?held+dt:Math.max(0,held-go/4)
  // A car that stays where it is has to be driven round. Others get a little longer, or the time of a red light.
- if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(chase?1.5:o.by.half?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
+ if(o.by&&!(chase&&!walk&&o.by.half)&&blocked>(rush()?1.5:o.by.half?4:o.by.on.stops?.length?16:8)){back=Math.max(.01,7-o.room+3*(o.again||0));path.back=0}
  o.run[0]=(o.run[0]-go/FLEET.bakkie.wheel)%(2*PI);o.run[1]=target<o.speed-.2||!o.speed?1.8:.05+.8*night}
 // Room to turn out comes first, as far as there is any behind. Then a new line past whatever stands there, or on another
 // way when leaving; if there is none, it waits and tries again later.
 function backwards(dt,near){
- let o=car,u=sin(o.r),w=cos(o.r),go=Math.min(back,1.6*dt),x=o.x-u*go,z=o.z-w*go,behind=q=>{let dx=q.x-o.x,dz=q.z-o.z,d=-(dx*u+dz*w);return d>0&&d<LONG+1&&Math.abs(dx*w-dz*u)<1.3}
+ let o=car,u=sin(o.r),w=cos(o.r),go=Math.min(back,(rush()?4:1.6)*dt),x=o.x-u*go,z=o.z-w*go,behind=q=>{let dx=q.x-o.x,dz=q.z-o.z,d=-(dx*u+dz*w);return d>0&&d<LONG+1&&Math.abs(dx*w-dz*u)<1.3}
  o.run[1]=.05+.8*night
  if(!near.some(q=>touches(x-u*.3,z-w*.3,o.r,q,.1)&&!touches(o.x,o.z,o.r,q,0))&&!fixedCarHit(x-u*.4,z-w*.4,o.r)&&!(walk&&behind(person))&&!people.some(behind)){
   o.x=x;o.z=z;o.speed=0;o.run[0]=(o.run[0]+go/FLEET.bakkie.wheel)%(2*PI);path.back+=go;if((back-=go)>.001)return}
@@ -295,12 +305,13 @@ function step(dt){
  if(phase==='coming'){
   if(!wanted){leave();return}
   let far=hypot(car.x-x,car.z-z)
-  if(!chase&&!walk&&far<60)pursue()
+  if(!chase&&!walk)pursue()
+  if(far<60)close=true
   if(chase){
    unseen=far<60||far<200&&clearPath(car.x,car.z,x,z,.5,true)===1?0:unseen+dt
-   if(unseen>LOSE||far>CLEAR){heat=0;wanted=false;tell(`You have shaken off ${COMPANY}`);leave();return}}
+   if(unseen>(close?LOSE:LATE)||far>CLEAR){heat=0;wanted=false;tell(`You have shaken off ${COMPANY}`);leave();return}}
   let end=halt();drive(dt,end)
-  if(goal&&(goal.wait=(goal.wait||0)+dt)>(chase?1:2.5)&&!back&&hypot(goal.x-x,goal.z-z)>14){let kept=goal;let stood=blocked;if(chase)inWay=ahead();if(!sendTo(x,z,car))kept.wait=0;inWay=[];if(chase)blocked=stood}
+  if(goal&&(goal.wait=(goal.wait||0)+dt)>1&&!back&&(car.by||hypot(goal.x-x,goal.z-z)>14)){let kept=goal,stood=blocked;inWay=ahead();if(!sendTo(x,z,car))kept.wait=0;inWay=[];blocked=stood}
   if(car.speed<.3&&timer<=0){
    if(level()&&!out&&(path.at>=halt()-1.5||blocked>3||held>15)){if(path.at>=path.total-2||held>15||hypot(car.x-x,car.z-z)<45){getOut();tell(`${COMPANY} ${SERVICE.toLowerCase()} is here`)}}
    else if(held>20&&hidden(car.x,car.z)){let at=scene;remove();scene=at;phase='called';timer=1;tries=[]}} // held up out of sight: another one comes
