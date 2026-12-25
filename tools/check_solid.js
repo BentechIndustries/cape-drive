@@ -21,6 +21,10 @@ function prepare(){
   do{CITY.hurry?.();CITY.step(x,z,.5);await wait(5)}while((!CITY.ready(x,z)||CITY.status().jobs>0)&&performance.now()-t<25000)
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z)
   S.updateMatrixWorld(true)}
+ // the same mesh without its normals and colours, which the page throws away once the graphics card has them
+ const bares=new WeakMap(),bare=o=>{
+  let g=bares.get(o.geometry);if(!g){g=new T.BufferGeometry();g.setAttribute('position',o.geometry.attributes.position);g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bares.set(o.geometry,g)}
+  return Object.create(o,{geometry:{value:g}})}
  // everything drawn near a point that stands at its own height, leaves and flat things on the ground left out
  window.drawnNear=(x,z,r)=>{
   let out=[],look=o=>{
@@ -30,7 +34,7 @@ function prepare(){
    if(!o.isMesh||o.isSkinnedMesh||!o.userData.still||!g.attributes.position?.array||m.isMeshBasicMaterial||m.polygonOffset||m.isShaderMaterial||foliageSet.has(g)||g===palmBlade)return
    if(o.isInstancedMesh&&!o.frustumCulled)return // crowds, cars and trains
    if(!o.isInstancedMesh){if(!g.boundingSphere)g.computeBoundingSphere();let s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(hypot(s.center.x-x,s.center.z-z)-s.radius>r)return}
-   out.push(o)}
+   out.push(bare(o))}
   for(let o of S.children)look(o)
   return out}
  window.covered=(x,z,things=drawnNear(x,z,3))=>{if(houseAt(x,z))return true;ray.set(from.set(x,gnd(x,z)+1,z),way.set(0,1,0));ray.far=200;return ray.intersectObjects(things,false).length>0}
