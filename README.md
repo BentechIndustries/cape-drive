@@ -102,7 +102,8 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 
 * **Vault or pull up:** run at something and press Space. Your hands take hold of its real edge.
 * **Ride on a car:** W + Space beside a car, also one that drives past. You stay on it as it turns and brakes, and can walk about, crouch, jump and climb on it. When you jump off you keep its speed. Standing up on a moving car takes balance: braking tips you forward, speeding up tips you back, and you sway more the faster it goes. Step the other way, with W and S if you look along the car, or you fall off. In a crouch you are steady, and so you are on a parked car. A car with you on it stops before the edge of the map.
-* **Ride on a train:** W + Space beside a train, from a platform or from the ground, at a stop or at full speed. You climb up in one go and stay on it through stops and curves, and can walk along all six cars. You duck by yourself under low bridges and the station roof. At the last station on the map the train waits until you get off.
+* **Ride on a train:** W + Space beside a train from a platform, or drop on to it from a bridge. From the ground beside the track it is too high. You climb up in one go and stay on it through stops and curves, and can walk along all six cars. A line at the bottom warns you of a low bridge: crouch with C, or it knocks you out. At the last station on the map the train waits until you get off.
+* **In front of a train:** it knocks you out, and you wake up beside the track. Its side throws you off your feet. Only one that crawls just pushes you away.
 * **Train wires:** they carry 3000 volts, and so do the two arms on each train that reach up to them. You can stand under the wire, but a jump into it or a step into an arm costs 85% of your health and throws you off. The same goes for the wires over the tracks.
 * **Grab an awning:** jump, then press Space again. You take hold of its edge, from beside it or from underneath, and pull yourself up. It works up to about 3.6 m above the ground, and on any other edge at that height. From a wall you are climbing, Space does the same if there is an edge to hold.
 * **Climb:** a bare wall gives the hands nothing. W + Space at it is good for two or three quick steps, enough to reach a low sill or the top of a high wall. Beyond that you need something to hold:
@@ -339,8 +340,9 @@ The eight of them are invented. `CREW` has their names, looks and own words, `SA
 Now and then somebody on a bad trip wanders about nearby, in fits and starts. He leaves you alone unless you stare at him or hit him. Look straight at him for a second and a half from within 10 m and he stares back, shouts and attacks. Look away in time and he calms down.
 
 * He runs at 7.7 m/s, a little faster than a sprint, and climbs at 3.5 m/s, but two blows floor him. Running away is no use. Hit him, knock him off a wall, or stay out of his sight for five seconds.
-* There is never more than one. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
+* About the city there is never more than one at a time. The first comes after 1.5 to 4 minutes on foot, the next 5 to 11 minutes after the last has gone, and none during another fight. `FIRST`, `AGAIN`, `STARE`, `CLOSE` and `RUN` at the top of his part of `city/chasers.js` set all this.
 * Any of the men's bodies may be his, dark or fair.
+* **Strand Street:** under the two bridges over the station end of Strand Street there are always several, up to 14 (`MANY`, and `THERE` for the places). Each keeps to his own few metres. Only one at a time is set off by a look, and after a fight the others put up with looks for ten seconds (`TRUCE`), but whoever is hit hits back. For one who has been knocked out the next comes after 20 to 45 seconds, out of the player's sight, or at once if nobody is left standing.
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
 ## Armed response
@@ -565,6 +567,19 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 * `city/camps-beach.js` has the granite at both ends, the tidal pool with its walls, and the terrace above the sand.
 * **Estimated:** heights in metres and the depth of balconies, everything behind the first row of buildings, the hotel seen from inside its garden, the heights of the beach and the depth of the pool, and the single rocks, which follow the outline and the grain of the real ones but not each stone. Restaurant names are the ones on the fronts in September 2026, in plain lettering; shops there change often.
 
+**Strathmore Road** is the model of a residential street in Camps Bay. It is built plot by plot in `city/strathmore.js`, with the kit in `city/plots.js`, from Sedgemoor Road up to the turning place: garages and walls right on the pavement with the houses stepping up behind them on the mountain side, houses level with the street that fall away towards the sea on the other, balconies, stone and plastered walls, gates, drives, pools, palms and street trees. The road is narrower above Berkley Road, as the real one is. It was laid out by eye from aerial pictures and Street View of September 2026, which were looked at only, on the open building outlines of the map.
+
+* **Estimated:** heights in metres, windows, everything behind the front of a house, the side and back walls, and plants in the gardens. The house of 88 to 118 m up the street is newer than the aerial pictures and follows Street View alone.
+* A house on a slope has `stand`, the spot whose ground its floors are counted from. `decks`, `skins`, `stone` and `rail` are balconies, things lying against a wall, rubble walls and roof terraces.
+* The streets round it still follow the general rules, but the houses above it have at most three storeys. Large blocks keep theirs.
+
+**Stop streets** are everywhere by rule, in `city/stops.js`. Where a smaller street meets a bigger one without traffic lights or a circle, it gets a stop line, STOP on the road and a sign on its left kerb that the car can knock over. The street that goes straight on, is wider or is longer has right of way.
+
+* About 3,650 stops of the wider city are mapped in OpenStreetMap. `tools/stops.py` writes them to `city/stops-data.js`, with the traffic lights and give way signs. At a crossing that has mapped stops they decide, and the rule only adds the street opposite. Everywhere else the rule guesses. Compared with the crossings that are mapped, it finds about 7 of 10 real stops, and 8 of 10 it places are real. It goes wrong mostly where two alike streets cross.
+* An area that is added to the tables has its stops without further work.
+* A street modelled by hand with its own stops lists them in `CITY.ownStops`, and nothing is drawn twice.
+* `CITY.stopAt(x, z, heading)` gives the line that a driver is coming to, for the traffic.
+
 ## Foreshore
 
 `city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.
@@ -660,7 +675,7 @@ The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, R
 
 The map goes on from Newlands to the edge of Kenilworth: 41 km of streets and about 4,000 buildings in the area `claremont` of `tools/city.py`, from the same sources as the rest. `BESIDE` keeps its streets and buildings apart from those of the area `south`, which it touches.
 
-* **Main Road** is built front by front in `city/claremont-main.js`, from Protea Road to the edge of the map: about 60 fronts, among them Montclare Place, Draper on Main, Cavendish Connect with its glass pyramid, the Werdmuller Centre and Stor-Age, the mosque of 1854, the Congregational church, St Saviour's with its lychgate, and the gate of Arderne Gardens. Storeys, colours, balconies, canopies and shop names follow Street View by eye, on both sides of the road. No pictures are copied in. Heights and depths are estimates, and shops change.
+* **Main Road** is built front by front in `city/claremont-main.js`, from Protea Road to the edge of the map: about 60 fronts, among them Montclare Place, Draper on Main, Cavendish Connect with its glass pyramid, the Werdmuller Centre and Stor-Age, the mosque of 1854, the Congregational church, St Saviour's with its lychgate, and the gate of Arderne Gardens. Storeys, colours, balconies, canopies and shop names follow Street View by eye, on both sides of the road. Buildings that need more than a front are drawn piece by piece in `city/claremont-blocks.js`, like the Blue Whistle with its veranda. Columns, canopies, awnings and signs measure the pavement and stay inside the kerb, and a column reaches up to what it carries. No pictures are copied in. Heights and depths are estimates, and shops change.
 * Places on the road are given as metres south of Protea Road and metres to the side, west being positive (`P`, `spot`, `along`). `ROWS` has the fronts. The tables in `city/claremont` can be built again without losing any of this.
 * **Arderne Gardens** has its paths and pond from the map. Its trees stand by rule round the lawns that aerial pictures show (`grove`), so each of them is an estimate.
 * Cavendish Square is not in this file.
