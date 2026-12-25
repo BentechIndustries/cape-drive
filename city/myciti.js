@@ -83,12 +83,13 @@ function call(o,dt){
  o.dwell=0;return o.run[3]>.02?0:gap}
 
 // ---------------------------------------------------------------- the stops
-const isStop=(x,z)=>CITY.myciti.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
+const mapped=CITY.myciti.map(q=>[q[0],q[1]])
+const isStop=(x,z)=>mapped.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
 
-function drawStop(x,z,shelter){
+// at: where CITY.kerbside has put it, with r along the road and the kerb on the left. row: its entry in CITY.myciti
+function drawStop({x,z,r,shelter},row){
+ if(row){row[0]=x;row[1]=z} // the buses call where it stands
  let [d,road]=roadAt(x,z);if(!road)return
- // r: along the road with the kerb on the left; out: away from the road
- let r=road.r;if((x-road.X)*cos(r)-(z-road.Z)*sin(r)<0)r+=PI
  let to=(a,b)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r)],block=(c,a,b,y,w,h,l)=>{let [X,Z]=to(a,b);box(c,X,y,Z,w,h,l,0,r)}
  let set=Math.max(0,.5-d) // stops drawn on the road itself move on to the pavement
  // the sign: a white board between two leaning red posts
@@ -104,8 +105,8 @@ function drawStop(x,z,shelter){
  block(0x3c4448,-2.2,b0+.95,.46,.36,.06,2.4);for(let a of [-3,-1.4])block(0x3c4448,a,b0+.95,.22,.08,.44,.08)
  let [A,B]=to(-3.8,b0+1.2),[U,V]=to(-.6,b0+1.2);furniture.push([A,B,U,V,.1,false])}
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
- for(let [x,z,,shelter] of CITY.myciti)if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,5,()=>drawStop(x,z,shelter)])})
-const drawOld=()=>{for(let [x,z,,shelter] of CITY.myciti)if(!CITY.has(x,z)&&inside(x,z,perimeter))drawStop(x,z,shelter)}
+ CITY.myciti.forEach((row,n)=>{let [x,z]=mapped[n];if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.things??=[]).push([x,z,0,'myciti',row])})})
+const drawOld=()=>{for(let row of CITY.myciti)if(!CITY.has(row[0],row[1])&&inside(row[0],row[1],perimeter)){let e=CITY.kerbside('myciti',row[0],row[1],{solids:furniture,shelter:!!row[3]});if(e)drawStop(e,row)}}
 
 // ---------------------------------------------------------------- the bus
 // An Optare Solo SR, the 9 m bus of these routes: 8.9 m long, 2.507 m wide and 2.775 m high, with the front wheels right at
@@ -204,5 +205,5 @@ function build(level){
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
  return {bins:k.bins}}
-CITY.buses={plan,moving,routeOf,ways,halts,call,isStop,drawOld,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
+CITY.buses={plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }

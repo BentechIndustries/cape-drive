@@ -114,6 +114,8 @@ What hands can hold comes from three places. Ledges are found by shape in the sa
 
 `node tools/check_solid.js` looks for walls that people or the car go through, at every landmark and in every fourth square of the city. Run it after adding to the map. `node tools/check_solid.js "Clock Tower"` checks one place. It needs Playwright with Chromium.
 
+`node tools/check_pavements.js` looks for bus stops, benches, bins, lampposts, street signs and traffic lights inside garden walls, in houses or in the road, and for people on the strip between the two halves of a divided road. The map data puts some stops a few metres out, so `city/pavement.js` moves those to the nearest pavement when the game loads. Run it after changing walls or streets. Four at once, `1/4` to `4/4`, take about four minutes.
+
 `node tools/check_overlap.js` looks for walls, ledges and roofs drawn twice in one plane, which flicker, in every building on the map. It takes about two minutes and names the lines of code that drew them. Give it a spot, such as `3700,200`, to check one 500 m square.
 
 Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
@@ -292,7 +294,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
-* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
+* People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. Nobody walks on the strip between the two halves of a divided road. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
 * The paved island down the middle of Main Road and Somerset Road follows aerial photos (Esri World Imagery) for its look and where it runs. Its openings at junctions are placed by rule.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 

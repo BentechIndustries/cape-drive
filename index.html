@@ -173,6 +173,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/spencer-road.js"></script>
 <script src="city/plots.js"></script>
 <script src="city/walls.js"></script>
+<script src="city/pavement.js"></script>
 <script src="city/finsbury.js"></script>
 <script src="city/homes-data.js"></script>
 <script src="city/homes.js"></script>
@@ -1882,6 +1883,13 @@ function tree(x,z,h){ // feather palm: a thick trunk under a round head of archi
   let m=batches.get(palmBlade).at(-1)[0]
   dummy.rotation.set(rand()*.44-.22,a,1.99*t-.91,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}}
 CITY.buses.drawOld()
+{ // things that the map has in a garden, in a house or between two halves of a road go to the nearest pavement
+ let placed=[],kept=locations.filter(q=>{
+  let [kind,x,z]=q;if(kind==='tree'||kind==='median'||CITY.has(x,z)||kind==='bus_stop'&&CITY.buses.isStop(x,z))return true
+  let e=CITY.kerbside(kind,x,z,{solids:furniture,placed});if(!e)return false
+  if(e.moved){q[1]=e.x;q[2]=e.z;q[3]=e.r}
+  placed.push(e);return true})
+ locations.splice(0,locations.length,...kept)}
 for(let [kind,x,z,r] of locations){
  if(kind==='tree'||kind==='median')continue // they stand in TREES
  if(kind==='bus_stop'){
@@ -3828,11 +3836,12 @@ function footfall(x,z,way,w){
 const offRoad=(x,z)=>roadAt(x,z)[0]>.75
 const openGround=(x,z)=>!circleHit(x,z,.3)&&inside(x,z,perimeter)&&!houseAt(x,z)&&!pools.some(p=>inside(x,z,p))
 // The walkable stretch either side of `from` along a line, `off` metres to one side of its centre. It may
-// cross a side street, never ends on one, and stops at anything solid.
+// cross a side street, never ends on one, and stops at anything solid. The strip between the two halves of a road
+// counts as part of the crossing.
 function stretch(line,from,off,reach){
  let spot=i=>[line[i][0]+off*cos(line[i][2]),line[i][1]-off*sin(line[i][2])]
  let home=spot(from),out=[home],base=0
- if(!openGround(...home)||!offRoad(...home))return null
+ if(!openGround(...home)||!offRoad(...home)||CITY.median(...home))return null
  for(let way of [1,-1]){
   let found=[],kept=0,last=home,crossing=0
   for(let i=from+way;i>=0&&i<line.length&&Math.abs(i-from)<=reach;i+=way){
@@ -3840,7 +3849,7 @@ function stretch(line,from,off,reach){
    if(gap<.45)continue // the inside of a bend
    if(gap>3||!openGround(...q))break
    found.push(q);last=q
-   if(offRoad(...q)){crossing=0;kept=found.length}else if(++crossing>13)break}
+   if(!offRoad(...q)){if(++crossing>13)break}else if(!CITY.median(...q)){crossing=0;kept=found.length}}
   found.length=kept
   if(way>0)out.push(...found);else{out.unshift(...found.reverse());base=kept}}
  return out.length<9?null:{path:out,base}}
