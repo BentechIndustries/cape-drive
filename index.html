@@ -3668,6 +3668,11 @@ vec4 folkCell(float i){return texelFetch(folkTex,ivec2(int(i+.5),int(row+.5)),0)
 mat4 folkBone(){vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);
  for(int i=0;i<4;i++){float w=boneBy[i],k=boneAt[i]*3.;if(w<=0.)continue;a+=w*folkCell(k);b+=w*folkCell(k+1.);c+=w*folkCell(k+2.);}
  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
+// h.girth: a rounder trunk and a belly, with the arms a little further out
+vec3 folkFat(vec3 p){float g=folkCell(${FOLK_BONES}.*3.+1.).a;if(g==0.)return p;
+ float trunk=0.,arm=0.;for(int i=0;i<4;i++){if(boneAt[i]<1.5||boneAt[i]>8.5)trunk+=boneBy[i];else if(boneAt[i]>2.5)arm+=boneBy[i];}
+ float y=p.y,belly=exp(-pow((y-1.09)/.17,2.)),round=smoothstep(.72,1.,y)*(1.-smoothstep(1.22,1.5,y))*trunk;
+ p.x*=1.+.55*g*round;p.z*=1.+.45*g*round;p.z+=.2*g*trunk*belly*smoothstep(-.03,.09,p.z);p.x+=sign(p.x)*.09*g*arm;return p;}
 `
 function folkMaterial(map){
  let m=new T.MeshStandardMaterial({map,roughness:.82,side:T.DoubleSide,alphaTest:.4,envMapIntensity:.8})
@@ -3675,7 +3680,7 @@ function folkMaterial(map){
   s.uniforms.folkTex={value:folkTex}
   s.vertexShader=FOLK_SKIN+'varying vec3 vDye;varying float vPart;\n'+s.vertexShader
    .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*(normal+fistTurn*folkCell('+FOLK_BONES*3+'.).a));vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
-   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
+   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(folkFat(position)+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
   s.fragmentShader='varying vec3 vDye;varying float vPart;\n'+s.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vDye;')
    .replace('#include <roughnessmap_fragment>','bool isSkin=vPart<.5,isHair=vPart>3.5&&vPart<4.5;float roughnessFactor=isSkin?.56:isHair?.6:vPart>4.5&&vPart<5.5?.18:roughness;')
@@ -3686,7 +3691,7 @@ function folkMaterial(map){
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
- m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
+ m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(folkFat(position)+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
  return onLand(m)}
 // The bodies have no finger joints, so the closed hand is worked out once for each body. For each vertex of a
 // hand, 'fist' holds the way it moves when the fingers close and 'fistTurn' how its normal changes. Row data
@@ -3769,6 +3774,7 @@ function folkRest(flat){
  return{q,inv:rot.map(r=>r.clone().invert()),dir:FOLK_LIMBS.map(([b,i,j])=>new V().subVectors(q[j],q[i]).normalize()),
   thigh:len(3,4),shin:len(4,5),upper:len(9,10),fore:len(10,11),ankle:(q[5].y+q[8].y)/2}}
 const fRot=Array.from({length:FOLK_BONES},()=>new T.Quaternion()),fDir=new V(),fInv=new T.Quaternion(),fE=new T.Matrix4()
+const FOLK_GIRTH=[0,0,.12,.35,.2,0,.35,.2,0,.4,.25,0,.4,.25,0] // how much of h.girth goes to each bone
 function folkBones(h,row){
  let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4
  folkTorso(q,fRot);for(let i=0;i<3;i++)fRot[i].multiply(rest.inv[i])
@@ -3781,12 +3787,12 @@ function folkBones(h,row){
  if(h.rag||h.tossed||h.rest){fRot[11].copy(fRot[10]);fRot[14].copy(fRot[13]);if(h.rest==='front')for(let i of[11,14])fRot[i].multiply(fPitch.setFromAxisAngle(xAxis,1.05))}else{fRot[11].copy(h.feet2[0]);fRot[14].copy(h.feet2[1])}
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
-  let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12
+  let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12,wide=k*(1+((h.girth||1)-1)*FOLK_GIRTH[b]) // the trunk is done in folkFat
   for(let i=0;i<3;i++){
-   let X=e[i]*k,Y=e[4+i]*k,Z=e[8+i]*k
+   let X=e[i]*wide,Y=e[4+i]*k,Z=e[8+i]*wide
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
    folkData[c+i*4+3]=(i===0?p.x-h.x:i===1?p.y:p.z-h.z)-X*r.x-Y*r.y-Z*r.z}}
- let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
+ let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;folkData[c+7]=(h.girth||1)-1;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
 // ---- gait: hip, knee and ankle bend in degrees through one stride, from heel strike to the next
 const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60,50,18],ankle:[0,-5,3,7,10,6,-16,-10,0,1],stride:1.62},
  run:{hip:[30,27,18,6,-5,-8,4,22,36,36],knee:[14,34,38,26,16,24,55,88,88,45],ankle:[4,14,20,12,-14,-22,-8,0,2,4],stride:2.6}}
@@ -5874,7 +5880,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 const PUNCH=.36,REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 let punchHand=1
 function punch(){
- if(CITY.combat?.move())return
+ if(CITY.chasers?.stamp()||CITY.combat?.move())return
  if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<PUNCH*.62))return
  punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
 // The nearest person in front, no further than reach, with nothing solid between
@@ -6344,7 +6350,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.mugging?.step(dt);CITY.chasers?.step(dt);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -7035,6 +7041,7 @@ addEventListener('load',async()=>{
 <script src="city/carjack.js"></script>
 <script src="city/bailout.js"></script>
 <script src="city/mugging.js"></script>
+<script src="city/chasers.js"></script>
 <script src="city/mall.js"></script>
 <script src="city/warehouse.js"></script>
 <script src="city/chooser.js"></script>
