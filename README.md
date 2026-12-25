@@ -233,7 +233,7 @@ Choose Settings & controls before starting or press P during play. The time of d
 
 ### Skids and nitro
 
-`city/car-sounds.js` makes everything the Golf does besides its engine: tyres that squeal in fast bends and under the handbrake, hard braking, nitro catching, burning and shutting off, landings, tar at speed, and gravel and grass under the wheels. The screech of the tyres is a real recording, in `city/skid-data.js`. The other sounds are worked out in the browser after the first key press, one at a time. `LOUD` at the top of the file sets how loud each one is, and the **Car** slider sets them all together with the engine.
+`city/car-sounds.js` makes everything the Golf does besides its engine: tyres that squeal in fast bends and under the handbrake, hard braking, nitro catching, burning and shutting off, landings, tar at speed, and gravel and grass under the wheels. The screech of the tyres comes from recorded sounds, in `city/skid-data.js`. The other sounds are worked out in the browser after the first key press, one at a time. `LOUD` at the top of the file sets how loud each one is, and the **Car** slider sets them all together with the engine.
 
 `advance` in `index.html` passes on what the tyres do (`feel`), `rideOn` passes on landings (`land`), and `draw` calls `step` once a frame. When someone else drives the Golf, it is heard from where the player stands.
 
@@ -476,7 +476,7 @@ To rebuild the Sea Point and Green Point candidates, run `python tools/trees.py`
 
 ## Credits
 
-[Three.js](https://threejs.org/) renders the scene. The tyre screech is cut from CC0 recordings on [Freesound](https://freesound.org), through the [FSD50K](https://zenodo.org/records/4060432) dataset and the [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) package. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
+[Three.js](https://threejs.org/) renders the scene. The tyre screech is cut from three sounds on Freesound, each marked Creative Commons 0 on its own page: [car park skiding corner.wav](https://freesound.org/s/178889/) by martian for fast bends, and [car screech](https://freesound.org/s/233557/) and [car screech 2](https://freesound.org/s/233558/) by waveplaySFX for the handbrake and hard braking. [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
 
 One-way street directions, used for moving traffic and parked cars, come from OpenStreetMap through `tools/one_way.py`.
 
