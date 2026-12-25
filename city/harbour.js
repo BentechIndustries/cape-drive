@@ -44,7 +44,9 @@ function picture(w,h,fn,repeat){let c=document.createElement('canvas');c.width=w
 {
  let [v,ix]=H.water,p=new Float32Array(v.length/2*3);for(let i=0;i<v.length/2;i++){p[i*3]=v[i*2]/10;p[i*3+1]=LEVEL;p[i*3+2]=v[i*2+1]/10}
  let index=[];for(let i=0;i<ix.length;i+=3){let [a,b,c]=[ix[i],ix[i+1],ix[i+2]],up=(v[2*b+1]-v[2*a+1])*(v[2*c]-v[2*a])-(v[2*b]-v[2*a])*(v[2*c+1]-v[2*a+1])>0;index.push(a,up?b:c,up?c:b)}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',list(Float32Array.from(p,(_,i)=>i%3===1?1:0),3));g.setIndex(index)
+ // the mapped water has a round corner and ends short of the open sea to the north and west: three strips close the gap
+ let P=[...p];for(let [x,z,u,w] of [[2559.5,-2700.5,6900,-2459],[2559.5,-2460,2705,-1788],[2559.5,-1788.5,2645,-1695]]){let n=P.length/3;P.push(x,LEVEL,z,x,LEVEL,w,u,LEVEL,w,u,LEVEL,z);index.push(n,n+1,n+2,n,n+2,n+3)}
+ let g=new T.BufferGeometry();g.setAttribute('position',list(P,3));g.setAttribute('normal',list(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(index)
  // sheltered water inside the breakwaters: no white caps and a flatter surface
  let m=water.material.clone(),run=water.material.onBeforeCompile
  m.onBeforeCompile=(s,r)=>{run.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('float caps=','float open_=smoothstep(-20.,60.,(w.x<3560.?-1500.:-1500.-(w.x-3560.)*.46)-w.y);\n  float caps=open_*').replace('float e=.35,calm=','float e=.35,calm=(.35+.65*open_)*')}
