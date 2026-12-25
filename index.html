@@ -112,8 +112,8 @@ body.launching #hour9{display:none}#stats9{top:117px}
 <dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it comes</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
-<label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
-<label>Day length<select id="cycle9"><option value="24">24 minutes (1 min/sec)</option><option value="0">Freeze time</option></select></label>
+<label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
+<label>Clock<select id="cycle9" autocomplete="off"><option value="0" selected>Stands still</option><option value="24">Moves (a day lasts 24 minutes)</option></select></label>
 <label>Engine<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label>
 <label>City traffic<input id="traffic9" type="checkbox" checked></label>
@@ -3627,7 +3627,7 @@ car.rotation.set(0,0,0);trackIndex=0;rubber.setDrawRange(0,0)
 steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(178.2,0,-60);a=travel=followYaw=2.904;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+2,3.1,pos.z-8);document.exitPointerLock?.();if(cityReady)clearStart();setDown()}
 restart();intro=0
-function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
+function toggle(){if(launching){start9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused)showHour9();paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(returnToGolf)mall?.leave();else if(mall?.use())return
@@ -5370,9 +5370,11 @@ function start9(){
 startDrive.onclick=start9
 configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true}
 time9.onchange=()=>{hour=+time9.value}
+// The clock may have moved on from the time picked. Then the menu shows the hour it is, so any time can be picked again.
+function showHour9(){if(time9.value&&Math.abs(hour-time9.value)<1/60)return;now9.textContent='Now '+hour9.textContent;time9.value=''}
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
- if(el===cycle9&&v!=='0')v='24'
+ if(el===cycle9&&v!==null&&v!=='0')v='24' // the clock stands still unless the player set it moving
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
@@ -5390,7 +5392,7 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view,hour,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view,hour,still:!+cycle9.value,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
@@ -5401,7 +5403,9 @@ const resume9=(()=>{
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
   if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
    let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}else view=p.view%3||0
-  hour=p.hour;muted=!!p.muted
+  // an hour the moving clock had reached is not one to stand still at
+  if(+cycle9.value||p.still)hour=p.hour
+  muted=!!p.muted
   start9();note();window.focus()
   back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
   back9.lastElementChild.hidden=document.hasFocus();back9.hidden=false
