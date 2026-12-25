@@ -170,7 +170,7 @@ GP_LIMIT = None
 def ring_of(name):
     ring = Polygon(AREAS[name]).buffer(0)
     if name in LATE: ring = ring.difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS if k not in LATE]))
-    return max(polys(ring), key=lambda p: p.area)
+    return max(polys(coast_ends.land(name, ring)), key=lambda p: p.area)
 
 
 def closed(g, r):
