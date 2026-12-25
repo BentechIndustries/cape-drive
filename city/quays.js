@@ -116,17 +116,25 @@ function clockCentre(p){ // sand-coloured shops behind white steel verandas, wit
  {let [x,z]=f.at(-45,-3);turned('shell',x,z,[[6.4,0],[6.4,4.2]],20,0xb8c6c4,19);turned('shell',x,z,[[6.4,4.2],[6.4,12.6]],20,0x86a3ac,19);turned('trim',x,z,[[7,12.6],[7,13],[.1,13.4]],20,WHITE)}
  box_('shell',f,24,2,H,20,2.4,26,0x9ea1a0);for(let i=0;i<4;i++)box_('trim',f,40,-8+i*8,H+.3,8,.12,6.4,0x26303f)}
 function nedbank(p){ // honey sandstone, five floors of deep windows under a broad flat eave, and a glass drum above the square
- let f=open(p),H=21.4,STONE=0xc2b397;walls(p,[[0,4.6,0xb7a37f,18],[4.6,H-3.4,STONE,1,[4.2,.4,.9,2.75],3.35],[H-3.4,H,0x5d6266,3,[4.2,.9,.3,2.9],3.4]])
- trims(p,[[4.4,.4,.35,0xddcdab],[H-3.5,.45,.7,0xddcdab],[H,.55,1.7,0xd6c4a0]]);flat(p,H+.45,0xc9a883)
- around(p,(x,z,l,nx,nz)=>{if(l>9)bays({x,z,l,nx,nz},Math.round(l/8.4),(X,Z)=>{opening(X,Z,.1,4.6,3.6,nx,nz,STONE,{round:false,glass:false,dark:0x25292c})})})
+ // It stands on the slope: the square to the south lies R above the quay, so on that side the doors do too.
+ let f=open(p),R=3,H=21.4+R,STONE=0xc2b397,B=4.6+R;walls(p,[[0,B,0xb7a37f,18],[B,H-3.4,STONE,1,[4.2,.4,.9,2.75],3.35],[H-3.4,H,0x5d6266,3,[4.2,.9,.3,2.9],3.4]])
+ trims(p,[[B-.2,.4,.35,0xddcdab],[H-3.5,.45,.7,0xddcdab],[H,.55,1.7,0xd6c4a0]]);flat(p,H+.45,0xc9a883)
+ around(p,(x,z,l,nx,nz)=>{if(l>9)bays({x,z,l,nx,nz},Math.round(l/8.4),(X,Z)=>{let y=Math.max(...[-2.6,0,2.6].map(t=>gnd(X+nx*.6+t*nz,Z+nz*.6-t*nx)));opening(X,Z,y+.1,4.6,B-1-y,nx,nz,STONE,{round:false,glass:y>1,nxw:4,nyw:2,bar:0x3a3d3e,dark:0x25292c})})})
+ // the rounded front over the terrace: a tall opening between every two piers
+ around(p,(x,z,l,nx,nz)=>{if(nz>.5&&l>1.8&&l<9)opening(x,z,R+.12,l-.75,4,nx,nz,STONE,{round:false,nxw:1,nyw:3,bar:0x3a3d3e,rim:.2})})
  for(let [a,b,w,d] of [[-20,-8,16,12],[14,2,22,14],[44,8,12,8]]){box_('shell',f,a,b,H+.45,w,2.6,d,0xd9d6cc);box_('trim',f,a,b,H+3,w+.8,.25,d+.8,0xc2bfb6)}
  {let [x,z]=f.at(-52,-10);turned('shell',x,z,[[7,H-7],[7,H+3.6]],20,0x7d939b,19);turned('trim',x,z,[[8.4,H+3.6],[8.4,H+4.1],[.1,H+4.4]],20,0xd6c4a0)}}
+// the dust house of the grain elevator: a bare concrete tower with a glazed porch at its foot
+function dustHouse(p){
+ let f=open(p),H=15,RAW=0x9d9382;walls(p,[[0,H,RAW,8]]);flat(p,H,0x6b665c);trims(p,[[H-.1,.35,.12,0xaba18f],[5,.08,.05,0x857c6c],[10,.08,.05,0x857c6c]])
+ around(p,(x,z,l,nx,nz)=>{let g=grid(x,z,-nz,nx);for(let s of [-1,1])box_('trim',g,s*(l/2-.35),-.08,0,.7,H,.3,0xa69c8a);if(nz<-.8){box_('trim',g,0,-.75,0,3.2,2.9,1.5,0x2b2f31,19);box_('trim',g,0,-.75,2.9,3.6,.2,1.8,0x1d2022);opening(...g.at(0,-1.52),.05,1.7,2.4,nx,nz,0x1d2022,{round:false,nxw:2,nyw:1,bar:0x1d2022,rim:.06});let [a,b]=g.at(-1.4,-.7),[c,d]=g.at(1.4,-.7);solid(a,b,c,d,.75,false)}})
+ box_('trim',f,0,0,H,1.6,1.1,1.4,0x57534b)}
 const deckShops=(H,sign)=>p=>{let f=open(p);walls(p,[[0,H,0xdfe5e4,19,[8,2,.05,.3]]]);trims(p,[[H-.1,.35,2.6,WHITE],[H/2-.1,.3,.5,WHITE]]);flat(p,H+.1,0xe4e4df);around(p,(x,z,l,nx,nz)=>{if(l>8){let g=grid(x,z,-nz,nx);for(let i=0;i<=4;i++)box_('trim',g,(i/4-.5)*(l-.6),-2.4,-.2,.22,H+.1,.22,WHITE);if(sign&&l>15)caption(sign,g,0,-.05,-1,H-1.1,9,.7,'#2f6a73')}})}
 function gateway(p){ // the Nelson Mandela Gateway: dark grey, with tall glass
  let f=open(p),H=9;walls(p,[[0,H-1.6,0x7f8e93,19,[12,3,.05,.3]],[H-1.6,H+.4,0x565c60,8]]);trims(p,[[H+.2,.3,.6,0x6b7175],[-.2,.5,.3,0x565c60]]);flat(p,H,0x74797b);piers(p,6,0,H-1.6,.5,.35,0x565c60);around(p,(x,z,l,nx,nz)=>{if(l>20)caption('NELSON MANDELA GATEWAY',grid(x,z,-nz,nx),0,-.1,-1,H-.7,13,.75,'#eceae4')})}
 function siloOne(p){ // dark glass between pale stone ends, with a garden on the roof
  let f=open(p),H=22;walls(p,[[0,4,0x4d565b,19,[10,1,.05,.3]],[4,H,0x5c7480,19,[12,5,.04,.3]]]);trims(p,[[3.8,.4,.4,0xd8d3c6],[H-.2,.8,.4,0xd8d3c6]]);flat(p,H,0x8a9b6b)
- around(p,(x,z,l,nx,nz)=>{if(l>15&&l<22)strip('shell',x+nx*.12,z+nz*.12,l,nx,nz,4,H,0xd8d3c6)});box_('shell',f,22,-8,H,26,3,30,0x3d454b);for(let i=0;i<5;i++)box_('trim',f,12+i*5,-8,H+3.1,4.4,.14,27,0x26303f)}
+ around(p,(x,z,l,nx,nz)=>{if(l>15&&l<22)strip('shell',x+nx*.12,z+nz*.12,l,nx,nz,4,H,0xc9c8c0,3,[3.1,.62,.5,3.05],.3,3.6)});box_('shell',f,22,-8,H,26,3,30,0x3d454b);for(let i=0;i<5;i++)box_('trim',f,12+i*5,-8,H+3.1,4.4,.14,27,0x26303f)}
 
 // ---------------------------------------------------------------- the marina
 function capeGrace(p){ // brick between cream ends and a cream ground floor of arches, under a slate mansard with dormers; a round terrace towards the bridge
@@ -165,14 +173,40 @@ const MODELS=[ // the middle of the outline as the map has it, storeys and colou
  [3149,-1044,2,0x8d765f,stoneShed(7.4,()=>[[-19,-2.7,-14.5,17.5,5],[-2.7,24.4,-17.5,17.5,6]])],[3172,-1216,2,0x8d765f,stoneShed(4.8)],[3149,-1214,1,0xc6b69a,narrowShed],[3148,-1271,2,0xa9382d,redShed],[3134,-1295,2,0xa9382d,redShed],
  [3055,-1271,3,0xe9e8e3,pavilion],[3123,-1188,2,0x8c8478,lawnGarage],[3081,-1063,2,WHITE,solarShed],
  ...[[3066,-1146],[3088,-1183],[3107,-1157],[3055,-1118],[3095,-1117],[3102,-1124],[3140,-1121],[3121,-1093],[3141,-1094],[3157,-1104]].map(([x,z])=>[x,z,2,0xefede5,ridge()]),
- [3468,-992,3,0xd6b673,clockCentre],[3419,-933,6,0xcbb68f,nedbank],[3463,-1058,3,0x565c60,gateway],[3417,-1021,2,0xe4e4df,deckShops(5)],[3422,-1002,2,0xe4e4df,deckShops(8,'CLOCK TOWER')],[3504,-909,7,0x5c7480,siloOne],
+ [3468,-992,3,0xd6b673,clockCentre],[3419,-933,6,0xcbb68f,nedbank],[3487,-865,5,0x9d9382,dustHouse],[3463,-1058,3,0x565c60,gateway],[3417,-1021,2,0xe4e4df,deckShops(5)],[3422,-1002,2,0xe4e4df,deckShops(8,'CLOCK TOWER')],[3504,-909,7,0x5c7480,siloOne],
  [3265,-836,5,0xb9603f,capeGrace],[3367,-901,2,0xb4c2c9,wharfShed(0xb4c2c9,0xa9bcc6,6)],[3395,-866,2,0xd8d6ce,wharfShed(0xd8d6ce,0x4a4550,6,8)],[3208,-937,2,0xcfc3ab,ridge(0xcfc3ab)]]
+
+// ---------------------------------------------------------------- the terrace between Nedbank and the Silo District
+// The Clock Tower side lies about 3 m above the square of the Silo Hotel. Curved steps in three flights join them, and the
+// passage beside Nedbank slopes down to the quay at its far end. Lines from aerial pictures, the height counted in steps
+// in a street picture. city/silo.js draws it; the heights stand here because the squares near it need them first.
+{
+ const TOP=3.1,C=[3499,-855.6],R=34,WEST=3449.8,SOUTH=-861.7,FLIGHT=1.8,REST=2.45,DEPTH=3*FLIGHT+2*REST,END=[[3474.6,-892.6],[3480.3,-884]]
+ const outline=[[3427.2,-883.9],[3430.2,-884.1],[3432.2,-882.5],[3434.4,-881.6],[3436.8,-881.5],[3439.4,-882.3],[3441.3,-883.6],[3442.6,-885.3],[3444.9,-885.5],[3441.1,-926],[3440.2,-938],[3454.8,-938],[3455.8,-936],[3463.7,-940.3],[3465.6,-937.9],[3482,-946.5],[3482,-934.5],[3463.6,-924.5],[3463.9,-923.9],[3455.6,-919.5],[3462.2,-906.1],[3458,-906.1],[3459.1,-891.2],[3476.4,-900.7],[3483.3,-888.8],END[1]]
+ // the front edge of a step, d back from the foot of the stairs: straight beside the wall, then round the square
+ const front=(d,n=14)=>{let z=SOUTH-d,r=R+d,x=C[0]-Math.sqrt(r*r-(z-C[1])**2),a=Math.atan2(z-C[1],x-C[0]),e=Math.atan2(END[0][1]-C[1],END[0][0]-C[0]);return [[WEST,z],...Array.from({length:n+1},(_,i)=>{let t=a+(e-a)*i/n;return [C[0]+r*Math.cos(t),C[1]+r*Math.sin(t)]})]}
+ outline.push(...front(DEPTH).reverse(),[WEST,-861],[3440.2,-861])
+ const level=(x,z)=>TOP*clamp((z+938)/44,0,1)*(x>3464&&z<-901?clamp((3482-x)/18,0,1):1)
+ const height=(x,z)=>{
+  let s=(END[1][0]-END[0][0])*(z-END[0][1])-(END[1][1]-END[0][1])*(x-END[0][0])
+  if(x>=WEST&&z<=SOUTH&&s>0){let d=Math.min(hypot(x-C[0],z-C[1])-R,SOUTH-z);if(d<0)return NaN
+   if(d<DEPTH){let k=Math.floor(d/(FLIGHT+REST)),e=d-k*(FLIGHT+REST);return TOP/3*k+(e<FLIGHT?e/FLIGHT*TOP/3*5/6:TOP/3)}}
+  return inside(x,z,outline)?level(x,z):NaN}
+ (CITY.shelves??=[]).push([3427,3483.4,-946.6,-860.9,height]);CITY.siloSteps={TOP,C,R,WEST,SOUTH,FLIGHT,REST,DEPTH,END,outline,front,level}}
+// [x, z, kind, height, width] and [x, z, turn, height, length of the arm]. The lamps stand where their shadows begin in aerial pictures
+CITY.siloTrees=[[3507.5,-884.5,5,5],[3514.7,-884.5,5,5.4],[3521,-883.3,5,5],[3526.8,-881.4,5,5.3],[3532,-878.3,5,5],[3537,-874.7,5,5.2],[3548.6,-867.5,5,6],[3556,-866.5,5,5.6],[3555.4,-858.6,5,6],[3553,-834,5,6],[3538,-824,5,6.4],[3546,-828,5,5.6],[3521,-820,5,5.8],[3511,-816,5,5.4],[3531,-816.5,5,6],[3408,-835,5,5],[3414,-829,5,5.4],[3419,-824,5,5],[3423,-818,5,5.4],[3450.5,-780,5,7]]
+CITY.siloLamps=[[3470.1,-864.8,-2.2],[3473.5,-871.9,-2.2],[3479.1,-878.3,-2.2],[3460.8,-852.5,1.67],[3461.8,-842.2,1.67],[3463.5,-831.1,1.67],[3464.3,-821,1.67],[3489.3,-812.7,-2.8],[3531.5,-815.7,-2.8],[3547.6,-823.2,-2.5],[3555.8,-831.3,-2.2]].map(q=>[...q,4.6,1])
 
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='waterfront')return
  let near=(x,z)=>{let best=null,far=7;for(let b of data.B){if(b[5]==='roof'||b.draw)continue;let n=b[2].length,d=hypot(b[2].reduce((s,q)=>s+q[0],0)/n-x,b[2].reduce((s,q)=>s+q[1],0)/n-z);if(d<far){far=d;best=b}}return best}
  for(let [x,z,floors,paint,draw] of MODELS){let b=near(x,z);if(b&&!b.front){b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2])}}
  for(let [x,z,front] of DRESS){let b=near(x,z);if(!b)continue;b.front=front;b[0]=front.floors;b.wall=front.wall;b.paint=front.wall;if(front.roof!==undefined)b.roof=front.roof}
+ // the trees of the terrace beside Nedbank stand on it, not on the flat ground below. The Silo District gets the trees of its square
+ if(data.trees){let up=data.trees.filter(([x,z])=>gnd(x,z)>.3&&x>3435&&x<3485&&z<-855&&z>-945);if(up.length){data.trees=data.trees.filter(q=>!up.includes(q));(data.local??=[]).push([3447,-905,40,()=>{
+  for(let [x,z,kind,h=6,w=4] of up){let had=new Map([...batches].map(([g,a])=>[g,a.length]));streetTree(x,z,h||6,w||4);for(let [g,a] of batches)for(let k=had.get(g)||0;k<a.length;k++)a[k][0].elements[13]+=gnd(x,z)}}])}}
+ for(let q of CITY.siloTrees)if(Math.floor(q[0]/500)===i&&Math.floor(q[1]/500)===j)(data.trees??=[]).push(q)
+ for(let q of CITY.siloLamps)if(Math.floor(q[0]/500)===i&&Math.floor(q[1]/500)===j)(data.lamps??=[]).push(q)
  // palms in front of the hotel
  let f=grid(3258.3,-1086.7,.883,-.469);for(let k=0;k<6;k++){let [x,z]=f.at(-6+k*9.6,-24);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.trees??=[]).push([Math.round(x*10)/10,Math.round(z*10)/10,1,9])}
  // the red brick tower with the time ball on Portswood Ridge
