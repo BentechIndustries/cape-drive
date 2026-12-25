@@ -9,7 +9,7 @@
 // sees them from the road. `more` draws what a front has besides, with the tools of kit() below, on the walls that face the
 // road. Heights there are metres above the pavement.
 {
-const {PI,cos,sin,hypot,round,min,max,abs}=Math
+const {PI,cos,sin,atan2,hypot,round,min,max,abs}=Math
 const {grid,at3,ahead,aside,up,face,glazed,box_,turned,opening,look,mass,gable,bar,stones,cross,level,hip}=CITY.mason
 const P=[[7369,6775],[7366,6787],[7367,6797],[7371,6836],[7377,6897],[7387,6986],[7393,7035],[7399,7091],[7406,7149],[7411,7199],[7414,7221],[7421,7286],[7429,7354],[7435,7405],[7449,7447],[7463,7539],[7467,7586],[7476,7659],[7489,7724],[7507,7810],[7520,7875],[7534,7974],[7540,8032],[7545,8080],[7556,8140]]
 const spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
@@ -23,9 +23,13 @@ function kit(e,m){
  let [here,off]=along(x,z),[RX,RZ]=spot(here,0),road=((RX-x)*nx+(RZ-z)*nz)/(hypot(RX-x,RZ-z)||1)>.5
  let a=s=>{let [,d]=[0,off],[X,Z]=spot(s,d);return (X-x)*tx+(Z-z)*tz}
  let run=(s0,s1)=>{if(s1-s0>=2e4)return [0,l];if(!road)return null;let p=a(s0),q=a(s1);if(p>q)[p,q]=[q,p];p=max(p,-l/2);q=min(q,l/2);return q-p>.15?[(p+q)/2,q-p]:null}
+ // Nothing reaches further than the pavement does: what would hang over the road, or stand in it, moves back to just inside the kerb
+ let kerb=1e9;for(let i=0;i<=8;i++){let k=(i/8-.5)*(l-.4);for(let d=.2;d<min(kerb,6);d+=.1)if(roadAt(x+k*tx+nx*d,z+k*tz+nz*d)[0]<.05){kerb=d;break}}
+ let edge=max(.5,kerb-.3),within=(from,to)=>to<=edge||to<.6?[from,to]:from>.6?[max(.02,edge-to+from),edge]:[from,edge]
+ let shafts=[] // columns wait until everything else is there, and then reach up to what they carry
  // Two pieces that cross never end in quite the same plane, or they would flicker there: the later one is made a few millimetres larger until it doesn't. The first is the band between the storeys that index.html draws
  let made=[[-l/2,l/2,-1e9,1e9,.09,-.01]],shift=abs(round(x*7+z*3))%3*.006,near=(p,q)=>abs(p-q)<.005
- let part=(k,out,y,h,w,deep,c,type=13)=>{let j=shift,q
+ let part=(k,out,y,h,w,deep,c,type=13)=>{let j=shift,q,to;[out,to]=within(out,out+deep);deep=to-out
   do{q=[k-w/2+j,k+w/2-j,y-j,y+h+j,out+deep+j];j+=.006}while(j<.09&&made.some(p=>p[0]<q[1]+.01&&q[0]<p[1]+.01&&p[2]<q[3]+.01&&q[2]<p[3]+.01&&q.some((v,i)=>near(v,p[i]))))
   let [a,b,lo,hi,front]=q,over=made.filter(p=>p[0]<b&&a<p[1]&&p[2]<hi&&lo<p[3]).map(p=>p[5])
   out=[0,1,-1,2,-2,3,-3,4,-4,5,6,7,8,9].map(i=>out+i*.0055).find(v=>v<front-.008&&!over.some(p=>near(p,v)))??out;made.push([...q,out]);block(trim,x+k*tx+nx*(out+front)/2,z+k*tz+nz*(out+front)/2,y0+lo,hi-lo,b-a,front-out,nx,nz,seen(c),type,.3)}
@@ -36,8 +40,10 @@ function kit(e,m){
   // upright pieces, a certain distance apart
   posts(s0,s1,gap,y,h,w,out,c,type,from=.02){let r=run(s0,s1);if(!r)return;let n=max(1,round((r[1]-w)/gap));for(let i=0;i<=n;i++)part(r[0]+(i/n-.5)*(r[1]-w),from,y,h,w,out,c,type)},
   // columns on the pavement, round (r) or square, each with a foot of another colour
-  columns(s0,s1,gap,out,y1,r,c,{foot,footHigh=1.1,square=false}={}){let q=run(s0,s1);if(!q)return;let n=max(1,round((q[1]-r*2-.2)/gap));for(let i=0;i<=n;i++){
-   let k=q[0]+(i/n-.5)*(q[1]-r*2-.2),X=x+k*tx+nx*out,Z=z+k*tz+nz*out,g=gnd(X,Z)-.15;furniture.push([X,Z,X,Z,r,false])
+  columns(...o){shafts.push(o)},
+  finish(){for(let o of shafts)k.shafts(...o)},
+  shafts(s0,s1,gap,out,y1,r,c,{foot,footHigh=1.1,square=false}={}){let q=run(s0,s1);out=min(out,kerb-r-.3);if(!q||out<r+.75)return;let n=max(1,round((q[1]-r*2-.2)/gap));for(let i=0;i<=n;i++){
+   let k=q[0]+(i/n-.5)*(q[1]-r*2-.2),X=x+k*tx+nx*out,Z=z+k*tz+nz*out,g=gnd(X,Z)-.15,over=made.filter(p=>p[2]>2&&p[2]<9&&p[0]<=k+.05&&p[1]>=k-.05&&p[5]<out+r&&p[4]>out-r).map(p=>p[2]).sort((a,b)=>abs(a-y1)-abs(b-y1))[0];if(over!==undefined)y1=over+.02;furniture.push([X,Z,X,Z,r,false])
    if(square)block(trim,X,Z,g,y0+y1-g,r*2,r*2,nx,nz,seen(c),8,.3,false);else{level(0);turned('trim',X,Z,[[r,g],[r,y0+y1]],12,seen(c).getHex())}
    if(foot!==undefined){if(square)block(trim,X,Z,g,footHigh+.15,r*2+.06,r*2+.06,nx,nz,seen(foot),13,.3,false);else turned('trim',X,Z,[[r+.03,g],[r+.03,g+footHigh+.15],[r-.02,g+footHigh+.16]],12,seen(foot).getHex())}}},
   // glass in a coloured frame: the strip windows of an office, or a whole wall of glass
@@ -48,12 +54,12 @@ function kit(e,m){
    if(arch){let [X,Z]=[x+q*tx,z+q*tz];level(y0);opening(X,Z,y,w,h,nx,nz,seen(frame).getHex(),{round:true,nxw:4,nyw:3,bar:0x4a4d50,rim});continue}
    part(q,from+.02,y-rim,h+rim*2,w+rim*2,.05,frame);part(q,from+.07,y,h,w,.02,glass);if(bars){part(q,from+.09,y,h,.05,.03,frame);part(q,from+.09,y+h*.62,.05,w,.03,frame)}if(sill)part(q,from+.02,y-rim-.12,.13,w+.5,.2,frame)}},
   // a flat shape on the wall or above it: corners as s and height
-  shape(p,c,out=.1,type=13){if(!road||!p.every(q=>abs(a(q[0]))<l/2+1.7))return;let q=p.map(([s,y])=>[a(s),y]),V=([k,y],o)=>[x+k*tx+nx*(out+o),y0+y,z+k*tz+nz*(out+o)]
+  shape(p,c,out=.1,type=13){if(!road||!p.every(q=>abs(a(q[0]))<l/2+1.7))return;out=within(out,out)[0];let q=p.map(([s,y])=>[a(s),y]),V=([k,y],o)=>[x+k*tx+nx*(out+o),y0+y,z+k*tz+nz*(out+o)]
    for(let t of T.ShapeUtils.triangulateShape(q.map(v=>new T.Vector2(...v)),[]))for(let [o,v] of [[0,1],[-.24,-1]])face('trim',t.map(i=>V(q[i],o)),[nx*v,0,nz*v],seen(c).getHex(),type)},
   // cloth or tin that slopes away from the wall
-  awning(s0,s1,y,fall,out,c,type=13){let r=run(s0,s1);if(!r)return;let [q,w]=r,V=(k,o,h)=>[x+k*tx+nx*o,y0+h,z+k*tz+nz*o],A=V(q-w/2,.03,y),B=V(q+w/2,.03,y),C=V(q+w/2,out,y-fall),D=V(q-w/2,out,y-fall),h=seen(c).getHex()
+  awning(s0,s1,y,fall,out,c,type=13){let r=run(s0,s1);if(!r)return;out=min(out,edge);let [q,w]=r,V=(k,o,h)=>[x+k*tx+nx*o,y0+h,z+k*tz+nz*o],A=V(q-w/2,.03,y),B=V(q+w/2,.03,y),C=V(q+w/2,out,y-fall),D=V(q-w/2,out,y-fall),h=seen(c).getHex()
    face('trim',[A,B,C,D],[nx*fall,out,nz*fall],h,type);face('trim',[A,B,C,D].map(v=>[v[0],v[1]-.03,v[2]]),[-nx*fall,-out,-nz*fall],h,type);for(let [u,v,o] of [[A,D,-1],[B,C,1],[A,D,1],[B,C,-1]])face('trim',[u,v,[v[0],v[1]-.2,v[2]],[u[0],v[1]-.2,u[2]]],[tx*o,0,tz*o],h,type)},
-  words(text,s,y,h,w,c,{upright=false,back,out=.14}={}){let q=a(s);if(!road||abs(q)>l/2-.4)return;if(back!==undefined)part(q,.02,y-h*.7,h*1.4,w+.5,out-.03,back);lettering(text,x+q*tx+nx*out,y0+y,z+q*tz+nz*out,w,h,nx,nz,c,upright)}}
+  words(text,s,y,h,w,c,{upright=false,back,out=.14}={}){let q=a(s);if(!road||abs(q)>l/2-.4)return;if(out>edge)out=edge+.12;if(back!==undefined)part(q,.02,y-h*.7,h*1.4,w+.5,out-.03,back);lettering(text,x+q*tx+nx*out,y0+y,z+q*tz+nz*out,w,h,nx,nz,c,upright)}}
  return k}
 // Letters on a wall, w wide and h high in all, across or one below the other
 function lettering(text,x,y,z,w,h,nx,nz,c,upright){
@@ -62,6 +68,8 @@ function lettering(text,x,y,z,w,h,nx,nz,c,upright){
  if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,cv.width/2,34,cv.width-8)
  let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o)}
+
+Object.assign(CITY.claremont??={},{spot,along,kit,lettering})
 
 // ---------------------------------------------------------------- the fronts
 const base={brick:false,flat:true,rails:false,cover:1},old={...base,look:'main',dark:0},late={...base,look:'late',dark:1},flats={...base,look:'flats',dark:0},cottage={...base,look:'house',flat:false,shops:false,bare:true,dark:0}
@@ -102,10 +110,9 @@ const ROWS=[
   [243,1e4,{...late,floors:4,high:3.5,wall:0x8f9396,trim:0x55595d,kind:3,bay:2.4,frac:.96,sill:.9,head:2.6,rails:'rail',whole:true,reach:1.1,top:.7,board:BLACK,slab:0xd99b80,shops:['Esports Arena','Liquor','My Diner'],
    more(k){k.slab(243,262,k.first-.1,1.3,2.5,0xd99b80);k.posts(243,262,3.2,k.first+1.2,10,.18,1.3,0x55595d)}}]]}],
  [294,-30,{cut:[ // Stadium on Main, then a black old house with columns on the pavement
-  [-1e4,303,{...late,floors:2,high:4.6,wall:0x9a9fa2,trim:0x7b6248,kind:0,top:.7,board:0x2b2d30,slab:0x4c4f52,shops:['African Bank','African Bank','Ignite','Fitness','To Let'],
+  [-1e4,300.7,{outline:[[277,-13],[300.7,-13],[300.7,-36],[272,-36],[272,-17.5]],...late,floors:2,high:4.6,wall:0x9a9fa2,trim:0x7b6248,kind:0,top:.7,board:0x2b2d30,slab:0x4c4f52,shops:['African Bank','African Bank','Ignite','Fitness','To Let'],
    more(k){k.glass(272,302,k.first+1.1,1.9,0x3d5f86,{bay:1.9});k.slab(272,303,k.first+3.1,1.5,.14,0x8a6a4a,21);k.slab(272,303,k.first+.2,.8,.14,0x8a6a4a,21);k.slab(264,272,k.first+.2,5.1,.12,0xaeb2b4,21);k.words('S.O.M',268.3,k.first+3.4,1.6,4.6,WHITE,{back:0x2a5f9e});k.words('STADIUM ON MAIN',287,k.first+3.9,.8,11,WHITE,{out:.2})}}],
-  [303,1e4,{...old,floors:2,high:4.2,wall:0x33353a,trim:0x4b4e53,bay:2.6,frac:.44,kind:4,top:1.1,board:0x1f2023,slab:0x2a2c30,shops:['Slots','Blue Whistle'],
-   more(k){k.columns(303,316,3.2,2.3,3.4,.13,0x4b4e53);k.posts(303,316,.42,k.first+.1,.85,.12,.12,0x55585d,13,2.2);k.slab(303,316,k.first+.95,.1,2.4,0x55585d)}}]],
+  [300.7,1e4,{floors:2,wall:0x3a3c40,hand:'blueWhistle'}]],
   over:[[[[7443,7049],[7500,7041.5],[7502.5,7068],[7447.5,7076]],7,{...late,high:3.6,wall:0xe6e6e2,trim:0xc9cbca,kind:3,bay:3,frac:.92,sill:.9,head:2.5,top:.8,shops:false}]]}],
  [330,-20,{...late,floors:2,high:4.4,wall:0x34373b,trim:0x26282b,kind:3,bay:4.4,frac:.92,sill:.5,head:3.6,top:1,board:0x26282b,slab:0x34373b,cover:0,shops:['Vault','Vault'],
    more(k){k.slab(320,336.5,k.first-.05,1.05,1.1,0x26282b);for(let i=0;i<12;i++){let s=323+i*1.1;k.shape([[s,k.first+.1],[s+.55,k.first+.8],[s+1.1,k.first+.1]],0x8f9296,1.16)}k.slab(335.4,339.4,k.first+.6,5.8,.25,0xc9b09a);k.words('VAULT',329,k.top+.5,.7,3.4,WHITE)}}],
@@ -398,7 +405,7 @@ function pave(ground){
  let grass=ground[8],stone=ground[1];if(!grass?.[1].length||!stone)return
  let quads=PAVED.flatMap(([s0,s1,d0,d1])=>{let out=[];for(let s=s0;s<s1;s+=80){let e=min(s+80,s1);out.push([spot(s,d0),spot(e,d0),spot(e,d1),spot(s,d1)].map(q=>[q[0]*10,q[1]*10]))}return out})
  let [V,I]=grass,tris=[];for(let i=0;i<I.length;i+=3)tris.push([0,1,2].map(k=>[V[2*I[i+k]],V[2*I[i+k]+1]]))
- let add=([v,ix],p)=>{let n=v.length/2;for(let q of p)v.push(round(q[0]),round(q[1]));for(let i=2;i<p.length;i++)ix.push(n,n+i-1,n+i)},left=[[],[]]
+ let add=([v,ix],p)=>{let n=v.length/2;for(let q of p)v.push(round(q[0]*100)/100,round(q[1]*100)/100);for(let i=2;i<p.length;i++)ix.push(n,n+i-1,n+i)},left=[[],[]]
  for(let q of quads){let turn=0;q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%4];turn+=x*v-u*z});if(turn<0)q.reverse()
   tris=tris.flatMap(t=>{let rest=[],p=t;for(let i=0;i<4&&p.length>2;i++){let [a,b]=q[i],[u,v]=q[(i+1)%4],side=p.map(([x,z])=>(u-a)*(z-b)-(v-b)*(x-a)),into=[],out=[]
     p.forEach((o,k)=>{let n=(k+1)%p.length,f=side[k],g=side[n];(f>=0?into:out).push(o);if(f*g<0){let m=f/(f-g),w=[o[0]+(p[n][0]-o[0])*m,o[1]+(p[n][1]-o[1])*m];into.push(w);out.push(w)}})
@@ -427,10 +434,13 @@ const PIECES=[[...MOSQUE.at(0,4),12,mosque],[...LYCH.at(0,1.4),5,lychgate],[...A
 const straight=p=>{p=p.slice();for(let again=true;again&&p.length>4;){again=false;let best=[.9,-1];p.forEach(([x,z],i)=>{let [a,b]=p.at(i-1),[u,v]=p[(i+1)%p.length],l=hypot(u-a,v-b)||1,d=abs((x-a)*(v-b)-(z-b)*(u-a))/l;if(d<best[0])best=[d,i]});if(best[1]>=0){p.splice(best[1],1);again=true}}return p}
 // the pavement in front of an outline, every few metres
 const pavement=p=>{let all=[];p.forEach(([x,z],i)=>{let [u,v]=p[(i+1)%p.length],n=Math.ceil(hypot(u-x,v-z)/4);for(let k=0;k<n;k++)all.push([x+(u-x)*k/n,z+(v-z)*k/n])});let far=all.map(q=>abs(along(...q)[1])),near=min(...far);return all.filter((_,i)=>far[i]<near+1.6)}
+// a building that city/claremont-blocks.js draws piece by piece, with its own outline
+const byHand=(b,f)=>{let {draw,plan}=CITY.claremont.blocks[f.hand],q=b.slice(0,6);q.length=6;if(q[5]==='roof')q[5]='yes';q[2]=plan.map(([s,d])=>spot(s,d));if(size2(q[2])*size2(b[2])<0)q[2].reverse();q[0]=f.floors;q[1]=round(size(q[2]));q[3]='';q.wall=q.paint=f.wall;q.draw=draw;return q}
+const size2=p=>p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0)
 function dress(rows,mine){
  let wear=(b,p,f,floors,foot=pavement(p))=>{let q=[...b];q.length=min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;if(q[5]==='roof')q[5]='yes'
-  let {more,sides,plan,cut,over,outline,fresh,...front}=f,own=q.front={on:['Main Road'],foot,...front};if(front.roof===undefined)delete own.roof
-  own.porch=more&&((e,m)=>{if(e.joined||e.l<2.4)return;let [s,d]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;more(kit(e,m))})
+  let {more,sides,plan,cut,over,outline,fresh,hand,...front}=f,own=q.front={on:['Main Road'],foot,...front};if(front.roof===undefined)delete own.roof
+  own.porch=more&&((e,m)=>{if(e.joined||e.l<2.4)return;let [s,d]=along(e.x,e.z),[X,Z]=spot(s,0),l=hypot(X-e.x,Z-e.z)||1;if(!sides&&((X-e.x)*e.nx+(Z-e.z)*e.nz)/l<.55)return;let k=kit(e,m);more(k);k.finish()})
   q.wall=q.paint=f.wall;q.length=max(q.length,6);if(f.roof!==undefined)q.roof=f.roof;if(plan!==undefined)q.plan=plan;return q}
  for(let [s,d] of GONE){let [x,z]=spot(s,d),i=rows.findIndex(b=>inside(x,z,b[2]));if(i>=0)rows.splice(i,1)}
  for(let [s,d,front] of ROWS){
@@ -438,7 +448,7 @@ function dress(rows,mine){
   if(front.fresh){if(!mine(x,z))continue;b=[1,500,[],'',999,'yes'];i=rows.length}else if(i<0)continue
   let p=(front.outline?front.outline.map(q=>q[1]>1e3?q:spot(...q)):b[2]).slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();if(!front.outline)p=straight(p)
   let out=[]
-  for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){let q=p;if(s0>-1e4)q=slice(q,s0,1);if(s1<1e4)q=slice(q,s1,-1);if(q.length>2&&size(q)>12)out.push(wear(b,q,f))}
+  for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){let q=f.outline?f.outline.map(o=>spot(...o)):p;if(s0>-1e4)q=slice(q,s0,1);if(s1<1e4)q=slice(q,s1,-1);if(f.hand)out.push(byHand(b,f));else if(q.length>2&&size(q)>12)out.push(wear(b,q,f))}
   rows.splice(i,1,...out)
   for(let [q,n,f] of front.over||[]){ // a block that stands back above the shops
    let t=wear(b,q,f,n,pavement(p)),mx=q.reduce((a,v)=>a+v[0],0)/q.length,mz=q.reduce((a,v)=>a+v[1],0)/q.length;t[3]='';t.podium=out.find(o=>inside(mx,mz,o[2]));rows.push(t)}}}

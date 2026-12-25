@@ -30,7 +30,7 @@ function prepare(){
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,col===YELLOW,area)
-   try{for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was;paintLine=real}
+   try{for(let q of data.stops||[])CITY.stopLine(q[2]);for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was;paintLine=real}
    blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=0;batches.clear();for(let k in signQuads)signQuads[k].length=0}
   for(let a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>!at||at[0]>i*500-reach&&at[0]<i*500+500+reach&&at[1]>j*500-reach&&at[1]<j*500+500+reach).map(([i,j])=>new Promise(ok=>{let s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
   CITY.tile=tile

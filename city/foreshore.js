@@ -32,6 +32,8 @@ const WHITE=0xeceae4,CONCRETE=0xb9b2a4,GREY=0x8f9496,PLANT=0xa3a5a3
 // ---------------------------------------------------------------- building kit
 // Upright walls round an outline. curved: the windows carry on round the bends instead of starting again on each side.
 function walls(p,y0,y1,look,{curved=false,base=y0,skip,kind='shell'}={}){
+ // shops, doors and storeys are counted from the pavement, over a plain foot that reaches down into the ground
+ if(y0<0&&y1>0&&base===y0&&look.win!==NOWIN){walls(p,y0,0,plain(look.frame),{skip,kind});y0=base=0}
  let list=edges(p),whole=list.reduce((s,e)=>s+e.l,0),from=0,k=seed()
  for(let e of list){let small=!curved&&e.l<1.5,at=from;from+=e.l;if(e.l<.03||skip?.(e))continue
   let l=small?plain(look.frame):look
@@ -63,6 +65,7 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
   if(gap>17)continue
   let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
+  if(look.type===5)panel(s,e.m[0]+e.n[0]*.02,e.m[1]+e.n[1]*.02,0,h-.75,Math.min(e.l,5.6),...e.n,C3(look.c),NOWIN,[8,.3,0,0],3) // plain wall round the entrance, so that its doors don't cut through a shop
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
   if(shops)for(let i of [-1,1])if(e.l>22){let wide=Math.min(4.6,(e.l-w)/2-.5),a=i*Math.max(e.l*.36,(w+wide)/2+.2),x=e.m[0]+e.t[0]*a,z=e.m[1]+e.t[1]*a;shopSign(x+e.n[0]*.12,h-.65,z+e.n[1]*.12,wide,.62*wide/4.6,...e.n,Math.floor(hash(x,z)*SHOPS.length))}}}
 // an ordinary tower: lobby, storeys, roof

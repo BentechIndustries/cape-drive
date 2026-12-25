@@ -5,6 +5,7 @@
 // street that go on into each other are one line, and streets know who lies beside them.
 //
 //   CITY.lanes.tile(area, i, j, data)   puts new lines into data.marks, in place of those in the file
+//   CITY.lanes.clear(data)              once everything else is on the road: cuts the lines at crossings and stop lines
 //   CITY.lanes.core(paint, painted)     calls paint(x, z, r, length, width, colour) for Sea Point and Green Point, where
 //                                       painted lists the crossings and stop lines that are there
 //
@@ -140,9 +141,11 @@ function lay(c){
   let mine=k=>{let q=mids[k];return q&&q.o.id>c.id&&sides[sign(q.v||-1)][k]&&(max(c.w,q.o.w)>=WIDE||c.forks||c.w===7.4)}
   for(let k=0;k<=n;k++){if(!mine(k))continue
    let from=k,line=[];for(;k<=n&&mine(k)&&(k===from||abs(mids[k].m-mids[k-1].m)<.7*step+.1);k++){let {x,z,r}=at[k],m=mids[k].m;line.push([x+m*cos(r),z-m*sin(r)])}
-   k--;if((k-from)*step<(c.forks?5:12))continue
-   if(islanded(c)&&abs(mids[(from+k)>>1].v)>6)continue // there is a paved island
+   for(let e of [0,1]){let p=n=>line.at(e?-1-n:n);while(line.length>7&&abs(turn(head(p(0),p(2)),head(p(2),p(6))))>.2){if(e)line.pop();else{line.shift();from++}}} // no hook where a half turns away at its end
+   k--;if((line.length-1)*step<(c.forks?5:12))continue
+   if(islanded(c)&&abs(mids[from+(line.length>>1)].v)>6)continue // there is a paved island
    let size=line.length,smooth=line.map((_,i)=>{let w=min(5,i,size-1-i),x=0,z=0;for(let j=-w;j<=w;j++){x+=line[i+j][0];z+=line[i+j][1]}return [x/(2*w+1),z/(2*w+1)]})
+   for(let f of c.forks||[])for(let i of [0,size-1])if(hypot(f[0]-smooth[i][0],f[1]-smooth[i][1])<1.5)smooth[i]=f // on from the line of the street that forks
    let bend=[0];while(bend.at(-1)<size-1){let i=bend.at(-1),j=i+1 // as few pieces as keep within 2 cm of it
     while(j<size-1&&(j+1-i)*step<=PIECE){let a=smooth[i],b=smooth[j+1],h=head(a,b);if(!smooth.slice(i+1,j+1).every(p=>abs((p[0]-a[0])*cos(h)-(p[1]-a[1])*sin(h))<.02))break;j++}
     put(smooth[i],smooth[j],SOLID,0,7,(from+(i+j)/2)*step);bend.push(j)}}}
@@ -190,10 +193,14 @@ CITY.lanes={
     let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q)continue
     let n=c.rows.indexOf(q),kind=l[6],on=k=>painted(q,k)||[n-1,n+1].some(m=>painted(c.rows[m],k)&&q.to-q.from<60)
     if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right'))lines.push(l.slice(0,6))}}
-  let bars=data.marks.filter(across)
+  data.marks=[...data.marks.filter(m=>!ours(m)),...lines]},
+ clear(data){
+  if(!data.marks)return
+  let lane=m=>m[4]===.11&&!m[5]||m[5]===1&&m[4]<=.12,lines=data.marks.filter(lane),rest=data.marks.filter(m=>!lane(m))
+  let bars=[...rest.filter(across),...(data.stops||[]).map(([x,z,q])=>{let mid=q.way?0:q.w/4;return [x+mid*cos(q.r),z-mid*sin(q.r),q.r+PI/2,(q.way?q.w:q.w/2)-.35,.3,0]})]
   for(let b of [...bars])if(b[4]===.12&&!bars.some(o=>o!==b&&o[4]===.12&&hypot(o[0]-b[0],o[1]-b[1])<3.5))for(let k of [-2.6,2.6])bars.push([b[0]+k*cos(b[2]),b[1]-k*sin(b[2]),...b.slice(2)]) // the other line of this crossing is in the next square
   for(let b of bars)lines=lines.flatMap(l=>hypot(l[0]-b[0],l[1]-b[1])<(l[3]+max(b[3],b[4]))/2+1?trim(l,b):[l])
-  data.marks=[...data.marks.filter(m=>!ours(m)),...lines]},
+  data.marks=[...rest,...lines]},
  core(paint,painted){
   if(!rows)network()
   let bars=bucket(12);for(let b of painted)if(b[4]>.25&&b[4]<.7){let m=max(b[3],b[4])/2+4;bars.add(b[0]-m,b[1]-m,b[0]+m,b[1]+m,b)}
