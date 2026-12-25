@@ -216,6 +216,20 @@ function put(){
  for(let [u,v] of [[62.2,3],[79.4,8.2]]){box('wood',u-1.6,u+1.6,v-.6,v+.6,.84,.9,0xc9b48e);for(let a of [-1.5,1.5])for(let b of [-.5,.5])bar('steel',[u+a,v+b,0],[u+a,v+b,.85],.06,0x4a4f52);for(let i=0;i<3;i++)bar('cloth',[u-1.1+i*.1,v-.3+i*.24,.98],[u+.6+i*.2,v-.3+i*.24,.98],.17,[0x8a3b4a,0x3d5a78,0xc7a24a][i])}
  letters('6',[69.6,v0+.24],[71.2,v0+.24],5.05,1.5,-.02,'#e8e4d8');letters('CUTTING ROOM',[74.2,v1-.24],[69.2,v1-.24],3.1,.5,-.02,'#e9e6da','#2d4a63')
  letters('ROOF',[76.8,v1],[78.4,v1],DECK+2.45,.4,-.02,'#fff','#007749')}
+// The upper edges of everything drawn on the real walls, see city/spencer-road.js: [x, z, height, width, depth, nx, nz]
+let rims=[]
+function sills(){ // each becomes a sill like those on the walls of the city, on every side where a body can hang
+ for(let [x,z,y,w,d,nx,nz] of rims)if(y>.9)for(let [ax,az,out,l] of [[nx,nz,d/2,w],[-nx,-nz,d/2,w],[nz,-nx,w/2,d],[-nz,nx,w/2,d]]){
+  if(l<.5)continue
+  // long ones run past ribs and pipes, so they are looked at in pieces and end where something is in the way
+  let n=Math.max(3,Math.round(l/.4)),e=l/n,X=x+ax*out,Z=z+az*out,from=null
+  let bare=k=>[[.08,.43],[-.1,.34]].every(([up,far])=>!onfoot.solids.first(X+az*k+ax*.4,Z-ax*k+az*.4,-ax,-az,far,y+up))
+  for(let i=0;i<=n;i++){
+   if(i<n&&bare((i+.5)*e-l/2)){from??=i;continue}
+   if(from===null)continue
+   let w=(i-from)*e,k=(from+i)/2*e-l/2;from=null
+   if(w>.5)addHold({pipe:false,x:X+az*k-ax*SILL_OUT,z:Z-ax*k-az*SILL_OUT,nx:ax,nz:az,w,y0:y-1,y1:y+1,base:y,fh:99,u0:0,full:w,type:3,seed:0,bay:w,frac:1,sill:0},arena.holds)}}
+ rims=[]}
 // Pipes up to the roof for the player too: [u, v] is on the wall, [nu, nv] points away from it
 const pipes=[]
 function climbPipe(u,v,nu,nv,top,seen=true){if(seen){bar('steel',[u+nu*.16,v+nv*.16,0],[u+nu*.16,v+nv*.16,top],.11,0xd9cba6);for(let y=.6;y<top;y+=2.2)bar('steel',[u,v,y],[u+nu*.2,v+nv*.2,y],.16,0xb9ad8c)}pipes.push([u,v,nu,nv,top])}
@@ -223,7 +237,7 @@ function build(){
  scene=new T.Scene();scene.environment=env;scene.environmentIntensity=.55
  put()
  // number 6 itself, its neighbours and the street, as in the city
- let real=CITY.apart(()=>CITY.spencer.draw(CUT,(u,v)=>u>-34&&u<152&&v>-62&&v<60));real.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});scene.add(real)
+ let real=CITY.apart(()=>CITY.spencer.draw(CUT,(u,v)=>u>-34&&u<152&&v>-62&&v<60,rims));real.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});scene.add(real)
  let look=(name,o={})=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:PICTURES[name]?picture(256,PICTURES[name]):null,...o})
  mats={};for(let k in bins)mats[k]=k==='lamp'||k==='glow'?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):k==='wire'?look(k,{transparent:false,alphaTest:.35}):look(k)
  for(let k in bins){
@@ -253,7 +267,7 @@ function build(){
  for(let [u,v,y,k] of [[56,5.7,6.8,1],[71,5.7,6.8,1],[74,20,8,0],[83.5,10.4,7.4,.8],[56.3,22.5,4.2,.6]]){let l=new T.PointLight(0xffd9a0,1,26,1.6);l.position.set(...P(u,v,y));l.userData.always=k;scene.add(l);lamps_.push(l)}
  store=onfoot.solids.make();onfoot.solids.within(store,()=>{for(let [a,b,c,d] of shapes){onfoot.solids.add(...a,...b,...c);if(d!==a)onfoot.solids.add(...a,...c,...d)}});shapes=[]
  onfoot.solids.within(store,charting)
- if(typeof holdSet==='function'){arena.holds=holdSet();for(let [u,v,nu,nv,top] of pipes){let [x,z]=at(u,v),[X,Z]=at(u+nu,v+nv);addHold({pipe:true,x,z,nx:X-x,nz:Z-z,y0:0,y1:top,off:.16},arena.holds)}}
+ if(typeof holdSet==='function'){arena.holds=holdSet();for(let [u,v,nu,nv,top] of pipes){let [x,z]=at(u,v),[X,Z]=at(u+nu,v+nv);addHold({pipe:true,x,z,nx:X-x,nz:Z-z,y0:0,y1:top,off:.16},arena.holds)}onfoot.solids.within(store,sills)}
  crew()}
 // The light follows the time of day picked in the settings
 let litAt=NaN,shiny=[] // the materials that reflect the sky, most of them the city's, and how strongly they do there
@@ -560,11 +574,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #board{position:fixed;inset:0;z-index:16;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:#071014e6;color:#fff9ea;font-family:Arial}#board p{margin:0;font:normal 17px Arial;color:#e5eff2}#board strong{font:italic 900 76px Arial;color:#5fd3a0}#board div{display:flex;gap:10px}
 #tally{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:4;display:none;gap:20px;background:#122027cc;border-radius:10px;padding:9px 18px;font:bold 15px Arial;color:#fff9ea;pointer-events:none;white-space:nowrap}#tally span{color:#b9ead2}
 #shout{position:absolute;left:0;right:0;top:24%;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;color:#fff9ea;text-shadow:0 2px 14px #000a}#shout b{display:block;font:italic 900 62px Arial}#shout i{font:normal 18px Arial}
-body.mission #tally{display:flex}body.mission #exitCar,body.mission #reset,body.mission #roadCall,body.mission #dial,body.mission #credit{display:none!important}#quitMission{display:none}body.mission #quitMission{display:block;width:auto;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
+body.mission #tally{display:flex}body.mission #exitCar,body.mission #reset,body.mission #roadCall,body.mission #dial,body.mission #credit{display:none!important}
 @media(max-width:700px){#shout b{font-size:40px}#tally{top:74px;font-size:13px}}</style>`)
 document.body.insertAdjacentHTML('beforeend',`<div id="tally" role="status"><b id="tallyRound"></b><span id="tallyLeft"></span><span id="tallyDown"></span></div><div id="shout" role="status"><b></b><i></i></div>
 <section id="missions" hidden><h2>Missions</h2><div class="missionCard"><em>SURVIVAL　 /　 SALT RIVER</em><b>6 Spencer Road</b><p>You are shut in an old clothing factory. Skollies climb over the walls to get at you, more of them each round. Fight them off with your hands and feet, use the stairs, the gallery and the roof, and see how many rounds you last.</p><p id="missionBest"></p><button class="go" id="goWarehouse">Start mission　→</button></div><button id="noMission">Back</button></section>
-<section id="board" hidden><h2>Knocked out</h2><strong id="boardRounds"></strong><p id="boardText"></p><p id="boardBest"></p><div><button class="go" id="again">Try again</button><button id="toStart">Start screen</button></div></section>`)
+<section id="board" hidden><h2>Knocked out</h2><strong id="boardRounds"></strong><p id="boardText"></p><p id="boardBest"></p><div><button class="go" id="again">Try again</button><button id="toStart">Main menu</button></div></section>`)
 const el=id=>document.getElementById(id),menu=el('missions'),board=el('board'),shouting=el('shout')
 let shoutTill=0
 const title=help.querySelector('h2'),plural=(n,w)=>n+' '+w+(n===1?'':'s')
@@ -616,8 +630,7 @@ function stop(){
  shine(false);lend(false);ownClock(false);onfoot.solids.use(null);onfoot.clearCheckpoint();arena.on=false;mall=wasWalking.mall;CITY.response=responding
  walk=wasWalking.walk;person.copy(wasWalking.person);yaw=wasWalking.yaw;pitch=wasWalking.pitch;onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;keys={};vx=vz=vy=0
  document.body.classList.remove('mission');title.textContent='Drive paused';board.hidden=true;shouting.style.opacity=0;currentStreet=''}
-function toTitle(){
- stop();silence();document.exitPointerLock?.();paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false}
+function toTitle(){stop();titleScreen()} // also Main menu in the pause menu
 let busy=false
 function choose(){
  if(busy)return;busy=true;menu.hidden=true;journey.textContent='6 Spencer Road';journey.classList.add('on')
@@ -652,7 +665,6 @@ el('pickMission').onclick=()=>{let b=best();el('missionBest').textContent=b.roun
 el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
 el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();renderer.domElement.requestPointerLock?.()?.catch(()=>{})};el('toStart').onclick=toTitle
-resume.insertAdjacentHTML('afterend','<button id="quitMission">Leave mission</button>');el('quitMission').onclick=toTitle
 // for tools and tests
 CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()
