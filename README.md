@@ -20,6 +20,8 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
 
+If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
+
 ## On foot
 
 Anything solid that is drawn can be stood on and climbed: cars, walls, fences, balconies, roofs and rocks.
@@ -37,7 +39,7 @@ Collision on foot reads the triangles of the building cells and instanced batche
 
 Choose Settings & controls before starting or press P during play. Set the starting hour or freeze time. One game minute passes each second, so a day lasts 24 minutes. Engine and ambience have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
 
-Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, yield to approaching vehicles and recycle at route ends. Smaller roads have fewer parked cars.
+Traffic follows mapped streets and keeps left. Density and speed are estimates by road and time of day, with commuter peaks around 08:00 and 17:00. Cars queue at three timed Beach Road intersections, and yield to approaching vehicles. At the end of a lane they turn into another street, carry on along the mapped road or turn round, and pick the road that is shortest of cars. They are only added or removed out of sight, and all cars fade in and out at the edge of the view. Smaller roads have fewer parked cars.
 
 For profiling, enable Frame monitor. Compare the same stretch of Beach Road with traffic on and off after shader warmup. The display shows FPS, 95th percentile frame time over up to 120 frames and active quality.
 
@@ -96,7 +98,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 20 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
