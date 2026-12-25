@@ -280,11 +280,17 @@ function fence(list){
   if(!inward)N=N.map(v=>-v)
   let front=dz*N[0]-dx*N[2]<0 // seen from the field; the back is plain
   for(let m of front?[0,1,2,0,2,3]:[0,2,1,0,3,2]){let [x,z,y]=q[m],s=m===1||m===2?1:0;p.push(x,y,z);n.push(...N);u.push(U+(rev?s:1-s)*.25,W+(m>1?.5:0))}
-  furniture.push([...a,...b,.08,true]);let t=store('trim',...a);face(t,q.map(([x,z,y])=>[x-N[0]*.03,y,z-N[2]*.03]),0xb9bdbb,N.map(v=>-v));block(t,...a,y0-.1,1.2,.08,.08,N[0],N[2],C3(0x9da3a4),8,.3,false)
-  // the rope, four metres in, on its white wedges
-  let i0=V(a,MIDDLE),m0=Math.hypot(...i0),i1=V(b,MIDDLE),m1=Math.hypot(...i1),A=[a[0]+i0[0]/m0*4.5,a[1]+i0[1]/m0*4.5],B=[b[0]+i1[0]/m1*4.5,b[1]+i1[1]/m1*4.5],o=[N[0],N[2]],h=q=>gnd(...q)
-  if(list.rope!==false){let e=(q,d,y)=>[q[0]+o[0]*d,h(q)+y,q[1]+o[1]*d];face(t,[e(A,.16,.02),e(B,.16,.02),e(B,0,.2),e(A,0,.2)],k%2?0xf2f2ee:0xb3262b,[o[0],.6,o[1]],13);face(t,[e(A,-.16,.02),e(B,-.16,.02),e(B,0,.2),e(A,0,.2)],0xf2f2ee,[-o[0],.6,-o[1]],13)}})
+  furniture.push([...a,...b,.08,true]);let t=store('trim',...a);face(t,q.map(([x,z,y])=>[x-N[0]*.03,y,z-N[2]*.03]),0xb9bdbb,N.map(v=>-v));block(t,...a,y0-.1,1.2,.08,.08,N[0],N[2],C3(0x9da3a4),8,.3,false)})
  own(p,n,u,null,{map:boards(),side:T.FrontSide})}
+// The rope: four and a half metres in from the boards, on wedges of cloth, in one line right round the field. The corners of the
+// edge are rounded off, so that it runs in a curve
+const ROPE=(()=>{let p=run([...EDGE,EDGE[0]],3,false).F.slice(0,-1),n=p.length,at=i=>p[(i+n)%n]
+ p=p.map((q,i)=>{let [a,b]=V(at(i-2),at(i+2)),m=Math.hypot(a,b),o=[b/m,-a/m],c=V(q,MIDDLE);if(o[0]*c[0]+o[1]*c[1]<0)o=[-o[0],-o[1]];return [q[0]+o[0]*4.5,q[1]+o[1]*4.5]})
+ for(let k=0;k<14;k++)p=p.map((q,i)=>mix(q,mix(at(i-1),at(i+1),.5),.5))
+ return p})()
+function rope(k,m){
+ for(let i=k;i<m;i++){let n=ROPE.length,a=ROPE[i],b=ROPE[(i+1)%n],s=store('trim',...a),out=j=>{let [x,z]=V(ROPE[(j+n-1)%n],ROPE[(j+1)%n]),l=Math.hypot(x,z);return [z/l,-x/l]},o=out(i),u=out((i+1)%n),e=(q,w,d,y)=>[q[0]+w[0]*d,gnd(...q)+y,q[1]+w[1]*d]
+  for(let d of [.17,-.17])face(s,[e(a,o,d,.01),e(b,u,d,.01),e(b,u,0,.26),e(a,o,0,.26)],i%4?0xf2f2ee:0xb3262b,[o[0]*d,.1,o[1]*d],13)}}
 // white cloth over the seats behind the bowler's arm, and the screen above it
 function sightScreen(){
  let B=BOWLS[1],s=store('trim',...SOUTH.at(SCREEN,8)),y=r=>.75+r*B.rise+.75,P=(i,r)=>place(SOUTH,i,r*DEEP,y(r))
@@ -293,10 +299,13 @@ function sightScreen(){
 function stepsUp(){for(let [R,i] of UP){let [x,z]=R.at(i,-.4),o=R.out(i),q=R.at(i+(AISLE/2+.05)/len(R.F[i],R.F[i+1]),-.4);block(store('trim',x,z),...q,Y-.4,.78,AISLE,.8,o[0],o[1],C3(0x97968f))}}
 function wicket(){
  for(let e of [-1,1])for(let k of [-1,0,1]){let x=PITCH.x+e*10.06*PITCH.u[0]+k*.11*PITCH.v[0],z=PITCH.z+e*10.06*PITCH.u[1]+k*.11*PITCH.v[1];pole(0xe8c33a,x,.36,z,.045,.72,.045)}}
-// glass-and-steel shelters for the players at the edge of the field
-function dugout(i){let R=SOUTH,s=store('trim',...R.at(i,-.5)),o=R.out(i),l=4.6,at=(a,b)=>{let [x,z]=R.at(i,b);return [x+a*o[1],z-a*o[0]]}
- for(let k=0;k<4;k++){let A=k*.42,B=(k+1)*.42,P=(a,t)=>{let [x,z]=at(a,.2-1.9*Math.sin(t));return [x,Y+.9+1.35*Math.cos(t),z]};face(s,[P(-l/2,A),P(l/2,A),P(l/2,B),P(-l/2,B)],0xe3e7e8,null,13)}
- for(let a of [-l/2,l/2])block(s,...at(a,.1),Y-.2,2.3,.08,.08,o[0],o[1],C3(STEEL),8,.3,false)}
+// shelters for the players in front of the boards, open to the field: a white roof that curves down behind the bench, and glass at the ends
+function dugout(i){let R=SOUTH,s=store('trim',...R.at(i,-2)),o=R.out(i),l=4.6,y0=gnd(...R.at(i,-2.4)),at=(a,b)=>{let [x,z]=R.at(i,b);return [x+a*o[1],z-a*o[0]]},P=(a,[b,y])=>{let [x,z]=at(a,b);return [x,y0+y,z]}
+ let arc=[[-3.3,2.3],[-2.8,2.24],[-2.3,2.04],[-1.95,1.7],[-1.8,1.2],[-1.8,0]],inside=arc.map(([b,y])=>[b-.05,y-.05])
+ for(let k=1;k<arc.length;k++){let [b,y]=arc[k-1],[c,z]=arc[k],n=[y-z,c-b],N=w=>[o[0]*n[0]*w,n[1]*w,o[1]*n[0]*w];for(let [p,w,c] of [[arc,1,0xe3e7e8],[inside,-1,0xcfd4d5]])face(s,[P(-l/2,p[k-1]),P(l/2,p[k-1]),P(l/2,p[k]),P(-l/2,p[k])],c,N(w))}
+ for(let e of [-l/2,l/2]){let w=Math.sign(e);for(let k of [1,-1])face(s,[[-3.3,0],...arc.slice().reverse()].map(q=>P(e+k*.02,q)),0x9fb0b6,[o[1]*w*k,0,-o[0]*w*k]);block(s,...at(e,-3.3),y0-.1,2.4,.08,.08,o[0],o[1],C3(STEEL),8,.3,false);furniture.push([...at(e,-3.3),...at(e,-1.8),.06,true])}
+ block(s,...at(0,-2.15),y0+.4,.06,l-.2,.42,o[0],o[1],C3(0x2f3a44),8,.3,false);for(let a of [-1.8,0,1.8])block(s,...at(a,-2.15),y0-.1,.5,.08,.36,o[0],o[1],C3(STEEL),8,.3,false)
+ furniture.push([...at(-l/2,-1.8),...at(l/2,-1.8),.06,true])}
 // along Campground Road: a green steel fence on a low wall, solid boards along one stretch
 const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4],SOUTH.at(SOUTH.n,18.2)]
 function streetFence(){
@@ -333,6 +342,7 @@ function arches(){
   let P=(k,d,y)=>place(R,k,d,y);face(s,[P(i,37,g+4.6),P(i+1,37,g+4.6),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],ROOF2,up,12);face(s,[P(i,37,g+3.7),P(i+1,37,g+3.7),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],0xcfcdc4,down)
   for(let k of [i,i+1])face(s,[P(k,37,g+3.7),P(k,38.5,g+3.8),P(k,37,g+4.6)],0xcfcdc4,null)}}
 const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:39)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
+CITY.standKit={face,own,picture,seatTexture,kind,up,down} // city/newlands-rugby.js draws with these too
 CITY.cricket={Y,MASTS,PITCH,EDGE,BOWLS,GATES,OAKS,PAVILIONS,SOUTH,EAST,CORNER,NORTH,PRECINCT}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||data.cricket)return
@@ -351,6 +361,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  local(PITCH.x,PITCH.z,90,()=>{grass();wicket();stepsUp()})
  let marked=BOARDS.map((b,k)=>[...b,k]);for(let k=0;k<marked.length;k+=22){let part=marked.slice(k,k+22);local(...part[part.length>>1][0],50,()=>fence(part))}
  local(BIG.x,BIG.z,14,()=>sheet(BIG,scores(),true));local(MANUAL.x,MANUAL.z,7,()=>sheet(MANUAL,scoresByHand()))
+ for(let k=0;k<ROPE.length;k+=30){let m=Math.min(ROPE.length,k+30);local(...ROPE[(k+m)>>1],50,()=>rope(k,m))}
  local(...SOUTH.at(SCREEN,8),16,sightScreen);local(...SOUTH.at(S0-2,0),6,()=>dugout(S0-2));local(...SOUTH.at(S1-1,0),6,()=>dugout(S1-1))
  local(7821,6447,34,streetFence)
  for(let [x,z] of MASTS)local(x,z,2,()=>furniture.push([x,z,x,z,.7,false]))})

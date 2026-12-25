@@ -37,12 +37,13 @@ const FIX=[
 // [x, z] of the corner and how far from the middle of the road.
 const CORNERS=[[6521.7,6915.6,-6.87],[6445.2,6848.9,-6.07],[6504.3,6778.8,-5.91]]
 const turned=l=>l.map((q,i)=>{let a=l.at(-1-i),b=l.at(-2-i)||[];return [a[0],a[1],...b.slice(2)]}) // what a point carries belongs to the piece after it
-function unfold(l,own){
+function unfold(l,own,cut){
  if(l.length<3)return l
  let s=Math.sign(l[1][0]-l[0][0]),far=l[0][0],k=1;while(k<l.length-1&&(l[k+1][0]-l[k][0])*s>0)k++
  if(k>l.length-2||Math.abs(l[k][0]-far)<10||(l[k+1][0]-l[k][0])*s>=0||Math.abs(l[k][1]-l[0][1])>4)return l
  let m=l.findIndex((q,i)=>i>k&&(far-q[0])*s>.01);if(m<0)return l
  let p=l[m-1],q=l[m],look=p[2]==='gate'?l[0].slice(2):p.slice(2)
+ cut(l[k][0],far,l[0][1])
  return [[far,own(l[k])??l[0][1],...look],[far,p[1]+(q[1]-p[1])*(far-p[0])/(q[0]-p[0]),...look],...l.slice(m)]}
 // An electric fence goes all the way round. Where a piece of one went, the rest of that round goes as well, up to where
 // another one joins it.
@@ -58,7 +59,11 @@ CITY.local=CITY.local||[];CITY.local.unshift((area,i,j,data)=>{for(let b of data
  let own=([d,o])=>CORNERS.find(([x,z])=>hypot(b.O[0]+d*b.U[0]-o*b.U[1]-x,b.O[1]+d*b.U[1]+o*b.U[0]-z)<.3)?.[2]
  b.open=1;let was=b.lines.map(l=>JSON.stringify(l)),wires=l=>l.filter((q,i)=>live(q)||i&&live(l[i-1]))
  for(let [street,x,z,fix] of FIX)if(b.street===street&&hypot(b.O[0]-x,b.O[1]-z)<.1)fix(b)
- b.lines=b.lines.map(l=>turned(unfold(turned(unfold(l,own)),own)))
+ // the drive to a gate that went goes too, and the plants along the wall
+ let cut=(corner,far,o)=>{let lo=Math.min(corner,far),hi=Math.max(corner,far),there=r=>r[1]>lo&&r[0]<hi&&(o<0?r[2]<0:r[3]>0)
+  b.paved=b.paved.filter(p=>!(there(p)&&p[0]>lo&&p[1]<hi))
+  b.beds=b.beds.flatMap(r=>!there(r)||Math.abs(r[2]+r[3])>18?[r]:corner<far?r[1]-far>1?[[far+.4,...r.slice(1)]]:[]:far-r[0]>1?[[r[0],far-.4,...r.slice(2)]]:[])}
+ b.lines=b.lines.map(l=>turned(unfold(turned(unfold(l,own,cut)),own,cut)))
  let now=b.lines.map(l=>JSON.stringify(l)),kept=b.lines.filter((l,i)=>!was.includes(now[i])).flatMap(wires)
  let lost=was.filter(s=>!now.includes(s)).flatMap(s=>wires(JSON.parse(s))).filter(p=>!kept.some(q=>hypot(q[0]-p[0],q[1]-p[1])<.05));if(lost.length)unplug(b,lost)}})
 }

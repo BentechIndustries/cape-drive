@@ -59,21 +59,26 @@ function waiting(){
  let q=walk&&CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<14)||null
  if(q!==wait.stop)wait={stop:q,since:robotTime}
  return q&&robotTime-wait.since>PATIENCE?q:null}
-const callsAt=(l,q)=>l.lane&&l.live&&(l.halts??=halts(l)).some(s=>{let p=l.lane.reduce((a,b)=>Math.abs(b.s-s-nose)<Math.abs(a.s-s-nose)?b:a);return hypot(p.x-q[0],p.z-q[1])<14})
-function wayTo(l,q){ // {tag, lanes} from this lane to the stop, over one route
+// Where on which lanes a bus stands at this stop: on its own side of the road, unless no bus has come there for a while
+function berths(q){
+ let all=[];for(let l of CITY.traffic.lanes)if(l.bus&&l.live&&l.lane.some(p=>hypot(p.x-q[0],p.z-q[1])<16))for(let s of l.halts??=halts(l)){let p=CITY.traffic.locate(l,s+nose);if(l.calls[s]===q||hypot(p.x-q[0],p.z-q[1])<14)all.push([l,s])}
+ let own=all.filter(([l,s])=>l.calls[s]===q);return new Map(own.length&&robotTime-wait.since<PATIENCE+60?own:all)}
+function wayTo(l,q,s){ // {tag, lanes, far} from s metres along this lane to the stop, over one route
+ let at=berths(q);if(!at.size)return null
  for(let tag=0;tag<ROUTES.length;tag++)if(l.bus&2**tag){
-  let from=new Map([[l,null]]),row=[l]
+  if(at.get(l)>s)return {tag,lanes:new Set([l]),far:at.get(l)-s}
+  let from=new Map([[l,null]]),far=new Map([[l,l.total-s]]),row=[l]
   for(let hops=0;hops<24&&row.length;hops++){let next=[]
-   for(let a of row)for(let {to:b} of a.next)if(b.bus&2**tag&&!from.has(b)){from.set(b,a);next.push(b)
-    if(callsAt(b,q)){let lanes=new Set();for(let c=b;c;c=from.get(c))lanes.add(c);return {tag,lanes}}}
+   for(let a of row)for(let {to:b} of a.next)if(b.bus&2**tag&&!from.has(b)){from.set(b,a);far.set(b,far.get(a)+b.e.length);next.push(b)
+    if(at.has(b)){let lanes=new Set();for(let c=b;c;c=from.get(c))lanes.add(c);return {tag,lanes,far:far.get(a)+at.get(b)}}}
    row=next}}
  return null}
 // the kind of a moving car, or a bus where one is due
-function moving(kind,l,n){
+function moving(kind,l,n,s){
  sent=null;if(!l.line)return kind
- let q=waiting(),far=0;if(q&&(sent=wayTo(l,q)))for(let k of sent.lanes)far+=k.e.length
+ let q=waiting();if(q)sent=wayTo(l,q,s)
  // one that is on its way there already, rather than one that would have to turn round first, unless none of them turns up
- if(sent&&far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
+ if(sent?.far>800&&robotTime-wait.since<PATIENCE+40)sent=null;if(sent){wait.since=robotTime+AGAIN;return 'bus'}
  if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
 const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
@@ -103,25 +108,66 @@ function halts(l){
   for(let d=0;d<30&&busy(s);d+=2)s=clamp(s-2,5,l.total-5)
   if(l.total>14&&!busy(s)&&!out.some(q=>Math.abs(q-s)<(l.calls[q][2]===stop[2]?12:40))){out.push(s);l.calls[s]=stop}}
  return out.sort((a,b)=>a-b)}
-// The Golf stands in the way of the bus that the player is on, where it was left: it goes to the side of the street.
-function clearGolf(o){
- let dx=pos.x-o.x,dz=pos.z-o.z,on=dx*sin(o.r)+dz*cos(o.r),off=dx*cos(o.r)-dz*sin(o.r);if(on<0||on>13||Math.abs(off)>3.2)return
- let [,road]=roadAt(pos.x,pos.z);if(!road)return
- let x=cos(road.r),z=-sin(road.r),side=(pos.x-road.X)*x+(pos.z-road.Z)*z;if(Math.abs(side)<.3)side=x*cos(o.r)-z*sin(o.r);if(side<0){x=-x;z=-z} // out of the middle to the left
- for(let k=0;k<16;k+=.25){let u=pos.x+x*k,v=pos.z+z*k;if(roadAt(u,v)[0]<1.1)continue;if(!houseAt(u,v)&&onfoot.inBounds(u,v)){pos.x=u;pos.z=v;onfoot.parkGolf()}return}}
+// ---------------------------------------------------------------- with the player on board
+// The bus the player is in, looked up once a frame before the traffic moves. To everybody else on the road they are not
+// there: city/traffic.js, city/riders.js and city/response.js.
+let riding=null
+const parting=[] // cars that fade away because they held it up
+function look(dt){
+ let was=riding;riding=aboard()||(walk&&!mall?.on?busAt(person.x,onfoot.hero.y,person.z):null);if(was&&was!==riding)was.wasOn=robotTime
+ for(let i=parting.length;i--;){let c=parting[i];c.going-=dt/.7;if(c.gone||c.going<=0){parting.splice(i,1);if(!c.gone)CITY.traffic.remove(c)}}
+ return riding}
+// It never stands still for good. After so many seconds what the player left in the road is put beside it, then the cars that
+// hold it up go, then it drives on past whatever is left (o.push, for city/traffic.js), and in the end it opens the door.
+const HOLDUP=[4,10,16,23]
+function unstick(o,dt){
+ if(o.push>0)o.push-=dt
+ if(o.speed>2)o.stuck=0
+ if(o.speed>.3||o.dwell>0||o.let>0||o.edge)return
+ let red=false,d=-o.s;for(let l of o.path){if(d>60)break;for(let q of l.stops||[])if(q.light.phase&&d+q.s>0&&d+q.s<60)red=true;d+=l.total}
+ let was=o.stuck||0,now=o.stuck=was+(red?dt/5:dt),at=t=>was<t&&now>=t,[own_,others,past,open]=HOLDUP // a red light is no reason to worry
+ if(at(own_)||at(others))clearRoad(o)
+ if(at(others)||at(past)){
+  let u=sin(o.r),w=cos(o.r),same=new Set(o.holds.flatMap(z=>z.zone.in.map(h=>h.o)))
+  for(let c of vehicles){if(c===o||c.going)continue
+   let dx=c.x-o.x,dz=c.z-o.z,on=dx*u+dz*w,off=Math.abs(dx*w-dz*u);if((on>0&&on<24&&off<7||same.has(c)&&hypot(dx,dz)<40)&&(c.speed<.5||at(past))){c.going=1;parting.push(c)}}}
+ if(at(past))o.push=6
+ if(at(open)){o.let=LETS;o.stuck=0}}
+// The cars the player left in the way go to the nearest place where nobody has to pass, if possible with nothing in between
+function clearRoad(o){
+ let way=[],d=-o.s,u=sin(o.r),w=cos(o.r);for(let l of o.path){for(let p of l.lane)if(d+p.s>0&&d+p.s<50)way.push(p);d+=l.total}
+ let mine={x:pos.x,z:pos.z,y:ride.y},all=[...CITY.garage.blocks,...CITY.carjack.state().phase==='idle'?[mine]:[]]
+ for(let q of all){
+  let dx=q.x-o.x,dz=q.z-o.z,on=dx*u+dz*w;if(Math.abs(q.y-o.matrix[13])>3||!(on>0&&on<13&&Math.abs(dx*w-dz*u)<2.6)&&!way.some(p=>hypot(p.x-q.x,p.z-q.z)<3))continue
+  as(q.y,()=>CITY.garage.shift(q===mine?null:q,()=>roomBeside(q,all)))}}
+function roomBeside(q,all){
+ let near=[],best=1e9,h=0,add=l=>{for(let p of l.lane||[]){let d=hypot(p.x-q.x,p.z-q.z);if(d<45)near.push(p);if(d<best){best=d;h=p.h}}}
+ for(let l of CITY.traffic.lanes)if(l.live){add(l);for(let k of l.links||[])add(k)}
+ for(let width of [.9,.25,0])for(let r=1.5;r<40;r+=.75)for(let i=0;i<20;i++){
+  let t=h+PI/2+(i%2?-1:1)*Math.ceil(i/2)*PI/10,x=q.x+r*sin(t),z=q.z+r*cos(t) // to the left first
+  if(near.some(p=>hypot(p.x-x,p.z-z)<2.75)||!onfoot.inBounds(x,z)||houseAt(x,z)||all.some(b=>b!==q&&hypot(b.x-x,b.z-z)<4.5))continue
+  if(Math.abs(footing(x,z)-q.y)<2.5&&!fixedCarHit(x,z,h+PI)&&!trafficHit(x,z,h+PI)&&(!width||clearPath(q.x,q.z,x,z,width)===1))return [x,z,h]}
+ return null}
 // how far a bus may go before its next stop; it also opens and shuts the door
+// Seconds: how long it waits for somebody who stays in the doorway, how long for people at one stop in all, and how long
+// it lets the player off between two stops
+const DOORWAY=2.5,KEEPS=15,LETS=9
 function call(o,dt){
- let gap=1e3,off=-o.s,wish=boarding(o),last=onfoot.carrier===o&&o.edge&&o.speed<.3 // where the map ends, everybody gets off
- if(onfoot.carrier===o&&o.wait>12)clearGolf(o)
- o.held=wish?(o.held||0)+dt:0;if(wish===2||wish&&o.held<15)o.dwell=Math.min(o.dwell,o.stay-1.7)
- o.run[3]=clamp(o.run[3]+(last||o.dwell>.6&&o.dwell<o.stay-1.6?dt:-dt)/1.1,0,1);o.next=null
+ let gap=1e3,off=-o.s,wish=boarding(o),still=o.speed<.3
+ if(riding===o)unstick(o,dt);else{o.stuck=0;if(o.let>2.4)o.let=2.4}
+ o.blocked=wish===2?(o.blocked||0)+dt:0
+ if(wish&&o.blocked<DOORWAY&&o.kept<KEEPS&&o.dwell>o.stay-1.7){o.dwell=o.stay-1.7;o.kept+=dt}
+ let open=still&&(o.let>1.2||o.dwell>.6&&o.dwell<o.stay-1.6||riding===o&&o.edge) // where the map ends, everybody gets off
+ if(wish===2&&!open&&o.run[3]>0)makeWay(o,dt)
+ o.run[3]=clamp(o.run[3]+(open?dt:-dt)/1.1,0,1);o.next=null
+ if(o.let>0){o.let-=dt;return 0}
  for(let l of o.path){
   if(off>70)break
   if(l.bus&&l.live)for(let s of l.halts??=halts(l)){
    let d=off+s,stop=l.calls[s],name=stop[2],key=l.id+' '+l.dir+' '+Math.round(s);if(d<-1||o.served===key||d>70||d<1&&o.calling!==key&&o.speed>2||
      // of two signs of one stop it takes the one where somebody waits, or else the first
      o.calling!==key&&(o.last?.[0]===name&&hypot(o.last[1]-o.x,o.last[2]-o.z)<60||wait.stop!==stop&&wait.stop?.[2]===name&&l.halts.some(q=>l.calls[q]===wait.stop)))continue
-   if(!(o.calling===key&&o.dwell>o.stay-1.6))o.next??=name;if(o.calling!==key){if(d<o.speed*o.speed/6)continue;o.calling=key;o.dwell=0;o.stay=DWELL[0]+(DWELL[1]-DWELL[0])*Math.random()}
+   if(!(o.calling===key&&o.dwell>o.stay-1.6))o.next??=name;if(o.calling!==key){if(d<o.speed*o.speed/6)continue;o.calling=key;o.dwell=o.kept=0;o.stay=DWELL[0]+(DWELL[1]-DWELL[0])*Math.random()}
    if(d<.6&&o.speed<.3){o.dwell+=dt;o.wait=0;if(o.dwell>o.stay){o.served=key;o.last=[name,o.x,o.z];o.dwell=0;continue}}
    return Math.max(0,d)}
   off+=l.total}
@@ -237,21 +283,38 @@ const world=(o,x,y,z)=>{let e=o.matrix;return [e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x
 // the bus on whose floor somebody at this point is
 const busAt=(x,y,z)=>nearbyCars.find(o=>{if(o.kind!=='bus'||!o.matrix||hypot(o.x-x,o.z-z)>5)return false;let [a,b,c]=own(o,x,y,z);return Math.abs(a)<1.3&&Math.abs(c)<4.45&&b>.05&&b<1.4})||null
 const aboard=()=>{let o=walk&&onfoot.carrier;return o&&o.kind==='bus'&&(onfoot.hero.mode==='sit'||busAt(person.x,onfoot.hero.y,person.z)===o)?o:null}
-// 2 while the player stands in the doorway, 1 while they are on their way to it from outside
+// 2 while the player stands in the doorway, 1 while they are on their way to it, from outside or inside
 function boarding(o){
  if(!walk||!o.matrix||onfoot.hero.mode!=='foot'||hypot(o.x-person.x,o.z-person.z)>7)return 0
  let [a,b,c]=own(o,person.x,onfoot.hero.y,person.z);if(b<-1||b>1.4)return 0
  if(c>-3.2&&c<-1.3&&a<-.7&&a>-1.75)return 2
- return a<=-1.75&&a>-5&&c>-5.5&&c<1.5?1:0}
+ if(riding===o){let e=o.matrix,x=-1.2-a,z=-2.24-c;return (vx*e[0]+vz*e[2])*x+(vx*e[8]+vz*e[10])*z>.6*hypot(x,z)?1:0}
+ return a<=-1.75&&a>-5&&c>-5.5&&c<1.5&&!(robotTime-o.wasOn<20)?1:0} // not if they have only just got off
+// The door is about to shut on them: a little further in, or out if they are nearly there
+function makeWay(o,dt){
+ let [a]=own(o,person.x,onfoot.hero.y,person.z),to=a>-1.25?-.82:-1.66,k=clamp(to-a,-1.3*dt,1.3*dt),e=o.matrix;if(to>-1?a>to:a<to)return
+ person.x+=e[0]*k;person.z+=e[2]*k}
 const seatFree=(o,i)=>!o.folk?.some(h=>h.place===i)
 function nearSeat(o){
  let [a,,c]=own(o,person.x,onfoot.hero.y,person.z),best=null,near=1.25,lx=-sin(yaw),lz=-cos(yaw),e=o.matrix,u=e[0]*lx+e[2]*lz,w=e[8]*lx+e[10]*lz
  SEATS.forEach(([x,z],i)=>{let dx=x-a,dz=z-c,d=hypot(dx,dz),k=d-.45*(dx*u+dz*w)/(d||1);if(d<1.25&&k<near&&seatFree(o,i)){near=k;best=i}})
  return best}
 let seat=null // the one the player sits on
+// By the front door of a bus that stands still, and not turned to the seats: the player can always get off
+function atDoor(o){
+ if(o.speed>.3||onfoot.hero.mode!=='foot')return false
+ let c=own(o,person.x,onfoot.hero.y,person.z)[2],e=o.matrix,lx=-sin(yaw),lz=-cos(yaw);return c<-1.5&&e[0]*lx+e[2]*lz<.5&&e[8]*lx+e[10]*lz<.3}
+// Out through the open door at once, for when something stands in front of it: to the nearest place with room for them
+function stepOff(o){
+ let h=onfoot.hero,top=o.matrix[13]+.7
+ for(let [a,c] of [[-1.8,-2.24],[-1.8,-1.5],[-1.8,-3],[-2.5,-2.24],[-1.8,-.4],[-1.8,1],[-2.5,-.6],[-1.8,-4.2],[-1.2,-5.1],[.3,-5.1],[-1.8,2.6],[-3.3,-2.24],[-1.8,4.2],[-.6,5.1],[.6,5.1],[1.8,0],[1.8,-3],[1.8,3]]){
+  let [x,,z]=world(o,a,0,c);if(!onfoot.inBounds(x,z)||houseAt(x,z)||as(top,()=>circleHit(x,z,.34)||trafficHit(x,z,o.r,[.3,.9])))continue
+  onfoot.alight();person.x=x;person.z=z;h.y=h.top=h.took=as(top,()=>footing(x,z));h.grounded=true;vx=vy=vz=0;onfoot.settle();return true}
+ return false}
 function use(){ // E. True when it was meant for the bus
  let o=aboard(),h=onfoot.hero;if(!o)return false
  if(h.mode==='sit'){stand();return true}
+ if(atDoor(o)){if(o.run[3]>.9)stepOff(o);else o.let=LETS;return true}
  let i=h.grounded?nearSeat(o):null;if(i!==null){seat=i;h.mode='sit';h.grounded=true;h.slide=0;h.tuck=h.dodge=null;vx=vz=vy=0;let e=o.matrix;h.settle=0;h.from=own(o,person.x,h.y,person.z);yaw=Math.atan2(e[8],e[10])}
  return true}
 function stand(){
@@ -280,8 +343,11 @@ function hint(){
  if(!o){let q=CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<6),b=nearbyCars.find(b=>b.kind==='bus'&&b.run[3]>.5&&boarding(b))
   return b?'MyCiTi '+title(b)+'　 ·　Walk in through the open door':q?'MyCiTi stop '+q[2]+'　 ·　'+(wait.stop===q&&wait.since>robotTime?'A bus is on its way':'Wait here for a bus'):''}
  let where=o.edge&&o.speed<.3?'Last stop, everyone off':o.run[3]>.5?'Doors open'+(o.next?' at '+o.next:''):o.next?'Next stop '+o.next:''
- let act=onfoot.hero.mode==='sit'?'E　Stand up':nearSeat(o)!==null?'E　Sit down':''
- return [line,where,act].filter(Boolean).join('　 ·　')}
+ let act=does(o),key=act&&act!=='Wait'?'E　'+{Stand:'Stand up',Sit:'Sit down',Open:'Open the door','Get off':'Get off'}[act]:''
+ if(o.wait>6&&o.run[3]<.5&&act!=='Open')where='You can get off at the front'
+ return [line,where,key].filter(Boolean).join('　 ·　')}
+// what E does, which is also the word on the button of the touch screen
+const does=o=>onfoot.hero.mode==='sit'?'Stand':atDoor(o)?o.run[3]>.9?'Get off':o.let>0?'Wait':'Open':nearSeat(o)!==null?'Sit':''
 function build(level){
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],{axles,wheel:r}=shape,low=.27,arch=r+.07,TOP=2.6,lift=[.03,.012,.006][level],DARK=0x101214
  let wide=through([[.27,1.2],[.5,1.248],[.9,1.2535],[1.5,1.24],[2.1,1.19],[2.6,1.08]]),front=through([[.27,-4.38],[.5,-4.44],[.9,-4.45],[1.3,-4.39],[2,-4.17],[2.6,-3.92]]),rear=through([[.27,4.38],[.5,4.45],[1.4,4.45],[2.2,4.38],[2.6,4.28]])
@@ -369,5 +435,5 @@ function build(level){
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
  return {bins:k.bins}}
-CITY.buses={solid,busAt,aboard,use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
+CITY.buses={solid,busAt,aboard,look,within:()=>riding,get button(){let o=aboard(),word=o&&does(o);return word?[word,'On the bus']:null},use,sit,folk,seats:SEATS,get hint(){return hint()},due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }

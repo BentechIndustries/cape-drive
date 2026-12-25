@@ -49,7 +49,7 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
    // the ends of the streets that meet it or run past it
    for(let d=-12;d<length+12;d++)for(let o=-45;o<45;o++){const [u,v]=at(d,o),[off,s]=roadAt(u,v);if(!s||off>-1.6||lanes.some(l=>Math.abs(l-o)<3))continue;points++;if(fixedCarHit(u,v,Math.atan2(s[2]-s[0],s[3]-s[1]))&&!edge(u,v)&&!standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8))hits.push([d,o])}
    const {gaps,twice}=fenceFaults(at,length)
-   return {loose:loose(),hits,points,gaps,twice}},name)
+   return {loose:loose().filter(([d,o])=>!CITY.siteFence(...at(d,o),.8)),hits,points,gaps,twice}},name) // a wall may also end at the fence of a school
   console.log(`${name}: ${loose.length} loose wall ends, ${hits.length} of ${points} places on the road blocked, ${gaps.length} gaps in electric fences, ${twice.length} walls with two of them`)
   for(const e of loose)console.log('  loose',e.join(', '));for(const e of hits)console.log('  blocked',e.join(', '))
   for(const e of gaps)console.log('  gap',e.join(', '));for(const e of twice)console.log('  two fences',e.join(', '))
