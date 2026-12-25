@@ -91,9 +91,12 @@ ISLAND = {
     'victoria': [(-1000, 5500), (-900, 6500), (-1500, 7100), (-2100, 7700), (-2700, 8100), (-3300, 8300), (-3400, 9400), (-3180, 9700), (-3180, 10500), (-3100, 10860), (-3330, 10860),
                  (-3500, 10300), (-3700, 10000), (-4100, 9400), (-3900, 8300), (-3500, 7800), (-1500, 6200), (-1400, 5500)],
     # Hout Bay with the harbour, the Heights, Imizamo Yethu and Chapman's Peak Drive to where the island ends
-    'houtbay': [(-3330, 10860), (-3100, 10860), (-2300, 10700), (-600, 10500), (300, 10450), (1000, 10400), (1790, 10480), (1790, 10760), (760, 11200), (60, 11800), (-1140, 12400),
-                (-1650, 13000), (-1350, 13600), (-1350, 14300), (-1500, 14800), (-1400, 15500), (-1000, 16000), (-950, 16380), (-1200, 16460), (-1420, 16300), (-1900, 15800),
-                (-2250, 14950), (-2900, 15450), (-3800, 15400), (-4300, 14700), (-4250, 13600), (-4200, 13000), (-3900, 12000), (-3700, 11200)],
+    'houtbay': [(-3530, 10560), (-3390, 10420), (-3350, 10180), (-3220, 10180), (-3170, 10440), (-3000, 10440), (-2600, 10430), (-2000, 10390), (-1300, 10390), (-700, 10300), (-250, 9950), (200, 10150), (450, 10390),
+                (650, 10370), (1000, 10400), (1790, 10480), (1790, 10760), (1150, 10800), (760, 11200), (350, 11500), (150, 11650), (0, 12150), (-250, 12150), (-600, 12000), (-1000, 12200),
+                (-1600, 12500), (-1900, 12800), (-1950, 13200), (-1700, 13600), (-1000, 13730), (-950, 13950), (-1300, 14050), (-1700, 14500), (-1950, 14750), (-1930, 14950), (-1750, 15400),
+                (-1550, 15720), (-1150, 15740), (-1080, 16250), (-1080, 16460), (-1300, 16460), (-1450, 16100), (-1850, 15900), (-2250, 14950), (-2900, 15450), (-3300, 15960), (-3800, 16010),
+                (-4200, 15790), (-4720, 15520), (-4720, 14900), (-4100, 14850), (-4300, 14600), (-4250, 13600), (-3800, 13500), (-3850, 13000), (-3950, 12560), (-4350, 12200), (-4350, 12000),
+                (-4000, 11730), (-3700, 11600), (-3560, 11000)],
     # Kirstenbosch, Bishopscourt, Constantia Nek and Constantia, up to 250 m on the mountain, with the whole M3 from Edinburgh Drive south
     'constantia': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6540, 8500), (6370, 8900), (6070, 9300),
                    (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700),
@@ -137,9 +140,11 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'south': [(7690, 3150), (7900, 3150), (8120, 3560), (8260, 3600), (8260, 3760), (8100, 3780), (8120, 4900), (8250, 4900), (8250, 5080), (8000, 5090), (7750, 5300), (7560, 5700),
                       (7480, 6100), (7440, 6780), (7300, 6780), (7330, 6200), (7080, 6160), (7080, 6000), (7440, 6000), (7700, 5150), (7800, 4950), (7960, 4000)],
-            'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
-COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'port': 0}
+            'bantry': [(-420, 480), (-380, 520), (-420, 560)],
+            # Victoria Avenue between Oxford Street and the beach, Main Road from the Beach Crescent to Mainstream
+            'houtbay': [(-3260, 13540), (-3110, 13540), (-3060, 14240), (-3260, 14260)]}
+COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria', 'houtbay')  # areas that slope into the open sea
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'port': 0, 'houtbay': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)')}
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
@@ -149,6 +154,12 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
+# Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
+ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.sin(a), 16424 - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)])]}
+# Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
+GROUNDS = {'houtbay': [[(-3440, 14540), (-3380, 14480), (-3300, 14500), (-3330, 14590), (-3290, 14700), (-3250, 14800), (-3270, 14970), (-3310, 14972), (-3310, 14900), (-3560, 14990), (-3560, 15260), (-3420, 15300), (-3330, 15180),
+                        (-3230, 15040), (-3180, 14990), (-3170, 15030), (-3270, 15110), (-3370, 15300), (-3420, 15440), (-3740, 15300), (-3760, 14960), (-3700, 14800)],
+                       [(-3330, 14560), (-3150, 14460), (-2850, 14420), (-2560, 14480), (-2250, 14690), (-2230, 14600), (-2450, 14400), (-2900, 14360), (-3300, 14430), (-3420, 14500)]]}
 PLAIN = {'south': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
@@ -269,6 +280,7 @@ def streets(rows, zone, walls, name):
         elif c in ('service', 'track'): walks[n, 4].append(x['w'])
         elif c in ('pedestrian', 'cycleway'): walks[n, 5 if c == 'pedestrian' else 2].append(x['w'])
         elif c in ('footway', 'path', 'steps'): walks[n, 2].append(x['w'])
+    kept += [dict(g=LineString(p), n=n, c=c, way=0, link=False) for n, c, p in ADDED.get(name, [])]
     # a bridge that no street or railway passes under is just part of the street,
     below = [k['g'] for k in kept] + rails(rows); under = STRtree(below)
     over = [d for d in decks if any(d['g'].crosses(below[i]) and below[i].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g']))]
@@ -426,6 +438,7 @@ def build(name):
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
     limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    if name in GROUNDS: limit = max(polys(shapely.union_all([limit, *[Polygon(p).buffer(0).difference(sea) for p in GROUNDS[name]]])), key=lambda p: p.area)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
