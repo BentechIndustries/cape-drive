@@ -94,7 +94,7 @@ const angledSpot=(d,o)=>{let [a,b]=[d-414.6,o-15.4];return [a*A2[0]+b*A2[1],b*A2
 // ---------------------------------------------------------------- walls, fences, hedges and gates: every plot is closed all round
 const w=(h=1.9,more={})=>['wall',{h,...more}],rock=(h,col=TAN,more={})=>['wall',{h,stone:1,col,cap:col,t:.4,...more}],side=['wall',{h:1.8}],slats=(col=0xb9bdbd,h=1.9)=>['gate',{h,col,type:6,pier:WHITE}],leaf=(h=1.8,t=1)=>['hedge',{h,t}]
 const B=-38.6 // where the plots of the mountain side end
-const ELECTRIC=[[212.4,226.8,B,-6.4]] // the plot with an electric fence, which runs right round it
+const ELECTRIC=[[212.4,226.8,B,-6.4],[261.95,285.4,-69.2,B]] // the two plots with an electric fence, which runs right round them
 const LINES=[
  // the corner of Sedgemoor Road, and up to Berkley Road
  [[-15.4,-38.2,...rock(1.9,SAND)],[-28.6,-19.6,...rock(1.9,SAND)],[-31.6,-13.2,...rock(1.9,SAND)],[-30.8,-9.8,...rock(1.9,SAND)],[-27.4,-7.9,...rock(1.9,SAND)],[-12,-7.7,'house'],[-8.4,-7.7,...w(2.1)],[-6.9,-7.7,...w(2.1,{col:0x6f6c68,cap:0x55534f})],[-5.8,-8.4]],
@@ -113,7 +113,7 @@ const LINES=[
  [[236.6,-7,...w(1.9)],[238.2,-6.8,'wall',{h:.9,stone:1,col:SAND,cap:SAND,t:.4,top:.9,wide:.8}],[242.4,-6.8,...w(1.9,{col:CREAM})],[243.2,-6.8]],[[242.4,B,...side],[242.4,-6.8]],[[247.2,-6.8,...w(2.2,{col:CREAM})],[249.4,-6.8]],
  [[281.4,-8.4,...w(2)],[283,-9.5]],[[259.4,B,...side],[259.4,-30]],
  // the lane up to Sedgemoor Road between its two walls. Further down, beside the steps, these are in lane()
- [[261.95,B,...w(2.2,{zap:1})],[261.95,-69.2,...w(2.2,{zap:1})],[263.1,-69.2,'gate',{h:2.2,col:0x66706c,type:6,pier:WHITE}],[264.2,-69.2,...w(2.2,{zap:1})],[274,-69.2,...w(2.4,{zap:1})],[285.4,-69.2,...w(2.4)],[285.4,B]],[[259.4,B,...w(1.6,{col:0xb4afa5,cap:0xc4bfb4})],[259.4,-69.8,...w(1.6,{col:0xb4afa5,cap:0xc4bfb4})],[258.6,-69.8]],[[282.4,B,...side],[282.4,-9.4]],
+ [[261.95,B,...w(2.2)],[261.95,-69.2,...w(2.2)],[263.1,-69.2,'gate',{h:2.2,col:0x66706c,type:6,pier:WHITE}],[264.2,-69.2,...w(2.2)],[274,-69.2,...w(2.4)],[285.4,-69.2,...w(2.4)],[285.4,B]],[[259.4,B,...w(1.6,{col:0xb4afa5,cap:0xc4bfb4})],[259.4,-69.8,...w(1.6,{col:0xb4afa5,cap:0xc4bfb4})],[258.6,-69.8]],[[282.4,B,...side],[282.4,-9.1]],
  [[131.6,B,...side],[259.4,B]],[[261.95,B,...side],[282.4,B]],
  // the stone walls, and on to the turning place
  [[297,-6.4,...rock(2.2,ASHLAR)],[303.8,-6.3,...rock(2.4,SAND)],[320.4,-6,...w(2.5)],[321.4,-6,...slats(0xf0efea)],[324.6,-6,...w(2.2)],[325.2,-6.6]],[[290.4,-26,...side],[291,-26]],[[303.8,B,...side],[303.8,-6.3]],
@@ -123,15 +123,15 @@ const LINES=[
  [[452.6,-5.4,...w(2.2)],[454.6,-5.2]],[[453.6,B,...side],[453.6,-5.3]],[[472,-5.2,...w(2.1)],[473,-5.2,'gate',{h:2.1,col:0xa9784a,type:21,pier:WHITE}],[475,-5.2,...w(2.1)],[477.6,-5.2]],[[475.6,B,...side],[475.6,-5.2]],
  [[490.6,-5.4,...w(2)],[493.4,-5.4,...w(1.9)],[493.4,B]],[[282.4,B,...side],[493.4,B]],
  // the sea side: number 2 above Victoria Road, and the houses down to the lane
- [[-74.6,10.6,...w(1.9)],[-73.4,6,...w(1.9)],[-65.4,2.2,...w(1.9,{piers:4})],[-56,5,...w(1.9,{piers:4.7})],[-46.8,5.1]],[[-74.6,10.6,...w(1.9)],[-68.4,18.8,...w(1.9)],[-61.6,28,...w(1.9)],[-55.8,35.6,...w(1.9)],[-49.6,30,...w(1.9)],[-31,24.6,...side],[-20.6,24.6,...side],[-10.2,24.6]],
+ [[-75.5,6.4,...w(1.9)],[-73.4,6,...w(1.9)],[-65.4,2.2,...w(1.9,{piers:4})],[-56,5,...w(1.9,{piers:4.7})],[-46.8,5.1]],[[-75.5,6.4,...w(1.9)],[-70.9,15.9,...w(1.9)],[-64.3,25.9,...w(1.9)],[-57.4,34.5,...w(1.9)],[-49.6,30,...w(1.9)],[-31,24.6,...side],[-20.6,24.6,...side],[-10.2,24.6]],
  [[-31,24.6,...side],[-31,9.6,...side],[-29.4,9.6]],[[-20.6,24.6,...side],[-20.6,9.4]],
  [[-3.6,8,...w(1)],[-3.6,5.8,...w(1)],[-2.2,8.4,...w(1.9)],[1.6,20.6,'gate',{h:1.8,type:17,col:WHITE,pier:WHITE}],[2.6,23.8,...w(1.9)],[3,26.8,...w(1.9)],[-.4,26.9]],
  // the lane to Berkley Road
- [[7.4,7,...w(2.4)],[9.4,5.5,...w(2.5)],[22.4,5.5,'gate',{h:2.3,col:0xb58a5c,type:7,pier:WHITE}],[23.6,5.5,...w(2.5)],[32.2,5.5,...w(2)],[33,6.9]],[[7.4,7,...w(2)],[11.6,20,...w(2)],[18.6,28.6,...w(2)],[25,23,...w(2)],[32.2,16.6,...side],[32.2,5.5]],
- [[45.6,6.7,'fence',{h:2,col:DARKWOOD,type:21}],[50.2,5.6,'gate',{h:2,col:0x6b4a32,type:21,post:DARKWOOD}],[55,5.6,'fence',{h:2,col:DARKWOOD,type:21}],[58,5.6,...w(2)],[59.4,7.1]],[[47,42.4,...side],[47,6.3]],[[47,42.4,...side],[60.6,42.4,...side],[60.6,16.6]],[[18.6,28.6,...side],[24.5,33,...side],[29,35.4,...side],[39,40.2,...side],[47,42.4]],
+ [[7.4,7,...w(2.4)],[9.4,5.5,...w(2.5)],[22.4,5.5,'gate',{h:2.3,col:0xb58a5c,type:7,pier:WHITE}],[23.6,5.5,...w(2.5)],[32.2,5.5,...w(2)],[33,6.9]],[[7.4,7,...w(2)],[11.6,20,...w(2)],[18.6,28.7,...w(2)],[25,23,...w(2)],[32.2,16.6,...side],[32.2,5.5]],
+ [[45.6,6.7,'fence',{h:2,col:DARKWOOD,type:21}],[50.2,5.6,'gate',{h:2,col:0x6b4a32,type:21,post:DARKWOOD}],[55,5.6,'fence',{h:2,col:DARKWOOD,type:21}],[58,5.6,...w(2)],[59.4,7.1]],[[47,42.8,...side],[47,6.3]],[[47,42.8,...side],[51.1,43.2,...side],[60.6,43,...side],[60.6,16.6]],[[18.6,28.7,...side],[23.2,32.8,...side],[27.8,35.9,...side],[33.6,38.9,...side],[38.5,41.2,...side],[44.3,42.5,...side],[47,42.8]],
  [[69.8,7.2,...w(1.6)],[69.8,5.6,...w(1.6)],[73.4,5.6,'gate',{h:1.6,col:0x3c4144,type:7,pier:WHITE}],[74.6,5.6,...w(1.6)],[76.4,5.6,...w(1.6)],[76.4,9]],[[81,9.4,...w(2)],[82,5.6,...w(2.1)],[88.2,5.6,...w(1,{top:.7,wide:.6})],[95,5.6,...w(1)],[95,9]],
- [[88.2,40,...side],[88.2,5.6]],[[82,40,...side],[88.2,40,...side],[119.2,40]],[[60.6,42.4,...side],[82,42.4,...side],[82,15.6,...side],[81,15.6]],[[102,9,...w(1)],[102,5.6,...w(1,{top:.7,wide:.6})],[104.2,5.6,...w(1)],[104.2,9]],[[103.1,40,...side],[103.1,23.6,...side],[102.6,23.6]],[[103.1,23.6,...side],[103.6,23.6]],
- [[111.2,9,...w(1)],[111.2,5.6,'wall',{h:.9}],[117.6,5.6,...w(1.7)],[119.2,7.4,...w(1.7)],[119.2,40]],
+ [[88.2,41.5,...side],[88.2,5.6]],[[82,41.8,...side],[114.4,40,...side],[115.8,39.4,...side],[119.2,35.8]],[[60.6,43,...side],[82,41.8,...side],[82,15.6,...side],[81,15.6]],[[102,9,...w(1)],[102,5.6,...w(1,{top:.7,wide:.6})],[104.2,5.6,...w(1)],[104.2,9]],[[103.1,40.6,...side],[103.1,23.6,...side],[102.6,23.6]],[[103.1,23.6,...side],[103.6,23.6]],
+ [[111.2,9,...w(1)],[111.2,5.6,'wall',{h:.9}],[117.6,5.6,...w(1.7)],[119.2,7.4,...w(1.7)],[119.2,35.8]],
  // the three red roofs behind one long wall
  [[132.6,29,...w(1.8)],[132.6,8,...w(1.8)],[134.2,6.2,...w(1.8)],[189,6.2,...w(1.8)],[189,29.4,...w(1.8)],[164,29.2,'gate',{h:1.8,type:17,col:BLACK,pier:WHITE}],[160,29.2]],[[160,29.2,...w(1.8)],[132.6,29]],[[151.8,6.2,...side],[151.8,29.1]],[[169.6,6.2,...side],[169.6,29.2]],
  // a hedge as high as the house behind it, two white houses with grey roofs, and the lane down to the sea
@@ -274,6 +274,12 @@ CITY.edits.push(()=>{
  berkley[cross(berkley)]=corner;R.push([road[0],2*HALFWAY(200),[corner,...[134,300,480.7].map(d=>at(d,mid(d)))],...road.slice(3)]);road[2].splice(i,99,corner)
  find('Lincoln Road').splice(1,9,at(195.3,33),at(195.4,25.5));find('Park Avenue').splice(-1,1,at(265.05,35))})
 
+// Park Avenue comes up to its closed end at a slightly other angle than the map has it. The garden walls beside it turn with it
+function parkWall(w){
+ let [x,z,r,...more]=w,[d,o]=back(x,z);if(o<30||o>92||Math.abs(d-267.4+.1*(93.5-o))>8||Math.abs(Math.sin(r)*.556-Math.cos(r)*.831)<.97)return w
+ let end=k=>{let [d,o]=back(x+k*Math.sin(r),z+k*Math.cos(r));return at(d+.0604*(93.5-o),o)},[a,b]=end(-1),[u,v]=end(1)
+ return [(a+u)/2,(b+v)/2,Math.atan2(u-a,v-b),...more]}
+
 // ---------------------------------------------------------------- putting it into the squares of the map
 const ZONES=[[-60,-30.4,3.4,29],[-31,.6,3.4,25],[-33,120,-39,-4.8],[-6.9,119.6,-39,-4.8],[7,33,3.4,31],[30,47.4,3.4,37.4],[47,82.6,3.4,43],[82,119.6,3.4,40.4],[131,260,-39,-4.4],[259,494,-39,-4],[132,189.4,3.6,30],[189,241,3.4,32.4],[241,270,3.4,32.4],[270,336.8,3.4,28.8],[336,358.8,3.4,31],[358,405.6,3.6,31],[405,453.8,3.8,43.2],[453,492,3.8,20]]
 for(let h of Object.values(HOUSES))for(let v of h.wings)if(v.win===WIDE)v.dark=1 // big panes have thin dark frames
@@ -287,8 +293,10 @@ const DRIVEWAYS=[...DRIVES.flatMap(p=>mineOf(...p)),...homes.flatMap(h=>h.wings.
 const PARTS=[...POOLS.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],6,()=>pool(p)]),...LINES.flatMap(l=>K.parts(l)),...FOOTPATHS,...VERGES.map(([d,r,fn])=>[[d,mid(d)],r,fn]),...TREES9.map(([d,o,k])=>[[d,o],k.w/2,()=>K.tree(d,o,k)]),
  ...LAMPS.map(([d,o])=>[[d,o],3,()=>{let [x,z]=at(d,o);lampPost(x,z,Math.atan2(-U[1],U[0]),7.4,1.5)}])]
 K.keepOpen(...DRIVEWAYS,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
+// what else a wall may end at: those beside the lane, the garden wall at its upper end, and the kerb of the long steps
+const BESIDE=[[259.4,259.8,-30,-7.4],[261.6,261.9,B,-19.3],[258.2,258.6,-70,-69.6],[264.1,267.1,7.6,30]].map(r=>({r}))
 CITY.plotted??={}
-CITY.plotted['Strathmore Road']={loose:()=>K.loose(LINES,homes.map(h=>h.wings.filter(w=>!w.y))),at:(d,o)=>at(d,o+mid(d)),lanes:[-1.6,1.6],length:480} // for tools/check_walls.js
+CITY.plotted['Strathmore Road']={loose:()=>K.loose(LINES,[...homes.map(h=>h.wings.filter(w=>!w.y)),BESIDE]),at:(d,o)=>at(d,o+mid(d)),lanes:[-1.6,1.6],length:480} // for tools/check_walls.js
 
 // every edge that the map draws along the road, 3.5 m from its middle there, moves to where the kerb is
 const NARROW=[-21,481]
@@ -309,7 +317,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.strathmore=true
  data.B=data.B.filter(b=>!zone(...middle(b[2])))
  for(let b of rows){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);if(mine((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw}))}
- data.walls=(data.walls||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !zone(d,o,2.5)&&!(d>258.8&&d<286&&Math.abs(o+67.1)<.8)&&!(d>267&&d<269.6&&o>30&&o<42)}) // nor across the lane, or in Park Avenue
+ data.walls=(data.walls||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !zone(d,o,2.5)&&!(d>258.8&&d<286&&Math.abs(o+67.1)<.8)}).map(parkWall) // nor across the lane
  narrow(data);grass(data);CITY.lay(data,GROUNDS,[x0,z0,x0+500,z0+500])
  let near=(r,m)=>{let [d,o]=back(r[0],r[1]);return d>-34&&d<490&&Math.abs(o-mid(d))<m&&!(d>119.5&&d<131)}
  data.local=[...(data.local||[]),...Object.values(steps()).flatMap(w=>w.local).filter(r=>mine(r[0],r[1]))]

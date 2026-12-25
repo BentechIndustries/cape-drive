@@ -96,7 +96,7 @@ const part=(a0,a1,b0,b1,top,sides)=>{let w=mass(DECO,min(a0,a1),max(a0,a1),b0,b1
 // a bay with round corners, w wide and d deep, on the wall g; its windows go round with it
 function bow(g,a,w,d,top,doorway){
  let r=min(d*.85,w/2-.35,1.5),q=[[a-w/2,0],[a-w/2,r-d]];for(let i=1;i<=4;i++)q.push([a-w/2+r-r*cos(i*PI/8),r-d-r*sin(i*PI/8)]);for(let i=0;i<=4;i++)q.push([a+w/2-r+r*sin(i*PI/8),r-d-r*cos(i*PI/8)]);q.push([a+w/2,0])
- let line=q.map(e=>g.at(...e)),inner=g.at(a,0);upto('shell',line,inner,-3,top,CREAM);flat(line,top,0xe9e8e3)
+ let line=q.map(e=>g.at(...e)),inner=g.at(a,0);upto('shell',line,inner,-3,top,CREAM);flat(line,top,0xe9e8e3);for(let i=1;i<line.length;i++)furniture.push([...line[i-1],...line[i],.05,false])
  along(line,inner,(x,z,l,u,v,i)=>{banded(x,z,l,u,v,top);if(i<3||i>line.length-3)return;let flatpart=i===6,k=flatpart?min(l-.2,2.6):l+.01
   if(flatpart&&l>4)for(let s of [-1,1]){let b=[x-s*(l/2-1.3)*v,z+s*(l/2-1.3)*u];for(let [y,h] of [[.95,1.45],[4.15,1.4]])strip('trim',b[0]+u*.05,b[1]+v*.05,2.6,u,v,y,y+h,SASH,19,[3,2,.05,.3])}
   else for(let [y,h] of [[.95,1.45],[4.15,1.4]]){strip('trim',x+u*.05,z+v*.05,k,u,v,y,y+h,SASH,19,[max(1,round(k/.8)),2,.05,.3]);ledge(x,z,k,u,v,y-.12,.12,.12,PLASTER);ledge(x,z,k,u,v,y+h,.09,.09,SASH)}
@@ -119,7 +119,7 @@ function decoRange(){
  for(let s of [-1,1])bow(W,s*10.3,9.2,2.4,6.8)
  pylon(W,0,[[11,8,.15],[9,8.6,.3],[7,9.2,.45],[4,9.8,.6]],10.7)
  let o=grid(...W.at(0,-.3),W.ux,W.uz),c=grid(...W.at(0,-.6),W.ux,W.uz);for(let s of [-1,1])for(let y of [.95,4.15])win(o,s*3.95,y,.9,1.35,1)
- win(c,0,4.15,1.6,1.35,3);box_('trim',c,0,-.06,-.2,2.7,3.1,.2,BAND);box_('trim',c,0,-.14,-.1,1.6,2.45,.1,0x3a2019,24);box_('trim',c,0,-.7,2.75,3.2,.2,1.5,PLASTER);for(let s of [-1,1])box_('trim',c,s*1.35,-.7,-.4,.24,3.2,.24,PLASTER)
+ win(c,0,4.15,1.6,1.35,3);box_('trim',c,0,-.06,-.2,2.7,3.1,.2,BAND);box_('trim',c,0,-.14,-.1,1.6,2.45,.1,0x3a2019,24);box_('trim',c,0,-.7,2.75,3.2,.2,1.5,PLASTER);for(let s of [-1,1]){box_('trim',c,s*1.35,-.7,-.4,.24,3.2,.24,PLASTER);stands(c,s*1.35,-.7,s*1.35,-.7,.12)}
  let back=look(F,0,26.6,1);for(let i=0;i<8;i++)for(let y of [.95,4.15])win(back,(i-3.5)*4.6,y,1.6,1.35)}
 
 // ---------------------------------------------------------------- the flats with the round corner on Camps Bay Drive, and the theatre
@@ -141,7 +141,7 @@ function theatre(p){
  for(let [a,b,s] of [[6.35,2.25,.7],[2.25,-2.25,.9],[-2.25,-6.35,.7]])drape(a,b,s);for(let a of [-6.35,-2.25,2.25,6.35])for(let i=0;i<3;i++)box_('trim',f,m+a+(i-1)*.17,-.5,3.6-i%2*.25,.15,2.8,.16,i%2?GOLD:0xcaa24a)
  box_('trim',f,m,-.2,10.1,4.6,1.15,.14,0xf4f3ee);for(let [t,y] of [['THEATRE',10.95],['ON THE BAY',10.42]])caption(t,f,m,-.24,y,4.3,.52,'#2b2d2f','#f4f3ee')
  for(let y of [3.4,6.2])pane(f,-w/2+1.75,-.05,y,2.2,2.1,2,1,0x1c2022);box_('trim',f,-w/2+1.75,-.05,1.1,2.5,1.4,.08,0xb9c0c2)
- let s=look(f,-w/2,10,2);for(let k=0;k<4;k++)for(let y of [3.4,6.4])pane(s,(k-1.5)*4.4,-.05,y,1.8,1.6,2,1,0x3a4043)}
+ for(let [s,n,l] of [[front(p[1],p[2]),2,4.4],[front(p[2],p[3]),4,5.4]])for(let k=0;k<n;k++)for(let y of [3.4,6.4])pane(s,(k-(n-1)/2)*l,-.05,y,1.8,1.6,2,1,0x3a4043)}
 
 // ---------------------------------------------------------------- the police station: one floor under pink tiles
 function police(p){
@@ -155,7 +155,7 @@ function police(p){
  {let foot=9.6,top=3.4,end=-.2,b=-1.3,P=(a,b,y)=>at3(f,a,b,y),low=a=>{let q=P(a,b,0);return gnd(q[0],q[2])-here},y0=min(.02,low(foot)+.03),grey=0xb9b4aa,sand=0xc9a86c
   face('trim',[P(end,0,.08),P(top,0,.08),P(top,b,.08),P(end,b,.08)],[0,1,0],grey);face('trim',[P(top,0,.08),P(foot,0,y0),P(foot,b,y0),P(top,b,.08)],[0,1,0],grey)
   face('trim',[P(end,b,-2),P(top,b,-2),P(top,b,.08),P(end,b,.08)],[f.uz,0,-f.ux],sand,25);face('trim',[P(top,b,-2.6),P(foot,b,-2.6),P(foot,b,y0),P(top,b,.08)],[f.uz,0,-f.ux],sand,25)
-  for(let i=0;i<3;i++)box_('trim',f,end-.2-i*.3,b/2,-2,.34,2.08-.17*(i+1),1.3,grey)
+  for(let i=0;i<3;i++)box_('trim',f,end-.2-i*.3,b/2,-2,.34,2.08-.17*(i+1),1.3,grey);stands(f,end,b+.06,foot,b+.06)
   let H=[end+.05,1.6,top,6.4,foot],high=a=>a<=top?.08:.08+(y0-.08)*(a-top)/(foot-top);H.forEach((a,i)=>{bar(P(a,b+.06,high(a)-.1),P(a,b+.06,high(a)+.95),.05,0x3a4043);if(i)for(let h of [.5,.95])bar(P(H[i-1],b+.06,high(H[i-1])+h),P(a,b+.06,high(a)+h),.045,0x3a4043)})}
  for(let a of [-2.1,-4.1])for(let i=0;i<5;i++)box_('trim',f,a,-.07,.15+i*.44,.34+i%2*.2,.38,.08,0xc9a067)
  for(let a of [9.4,-5.3,-10.4]){box_('trim',f,a,-.25,2,.85,.6,.4,0xe4e4df)}
@@ -178,7 +178,7 @@ const gate=(col,h=1.95)=>['gate',{type:17,col,post:col,h}]
 const LINES=[
  line('bars',rails,[800.8,-12.6,...gate(BLACK,2.1)],[803.6,-9.2],[808.4,-9.5],[812.4,-11.3],[815.2,-12.8],[816.4,-14.6,...gate(PALISADE)],[820.4,-16.8],[822,-16.1],[829.8,-20],[836,-23],[842.2,-26.3],[850.2,-30.4],[859.2,-34.7,...gate(PALISADE)],[864.9,-37.2]),
  line('gate',{type:17,col:BLACK,h:2.1},[781.6,-9.9],[782.9,-13.2]),
- line('bars',brick,[766.1,-26.5],[769,-29.9],[772.7,-34.3],[776.2,-40.2],[779.6,-45,...gate(PALISADE)],[783.2,-50.2],[784.4,-53],[803,-78.6],[807.1,-74.9]),
+ line('bars',brick,[766.1,-26.5],[769.4,-29.6],[773,-34],[776.8,-39.8],[779.6,-45,...gate(PALISADE)],[783.2,-50.2],[784.4,-53],[803,-78.6],[807.1,-74.9]),
  line('wall',{h:1.8},[817.2,-70.4],[820,-76],[846.3,-77.6],[850.2,-69.4]),
  line('mesh',mesh,[950.2,-7.6],[922.2,-6.8,'gate',{type:22,col:BLACK,post:BLACK,h:1.25}],[919.6,-6.8],[896.8,-6.8],[896.8,-37.5],[916.5,-42.3],[931,-44.4],[939.5,-44.1],[944.3,-42.1],[949,-39.4],[949.9,-17.2]),
  ...[[846.5,863.5],[870.5,879.4]].map(([a,b])=>line('wall',rubble,[a,-7.1],[b,-7.1],[b,-11.5],[a,-11.5],[a,-7.1]))]
@@ -208,7 +208,7 @@ const GROUNDS=()=>[
  piece([[728.1,-15],[735.31,-19.96],[733.2,-23.5],[728.1,-20]],PAVERS),...over(KERB.slice(0,3),[[733.2,-23.5],[740.6,-29.2],[747.8,-35]],PAVERS),...over(KERB.slice(2,6),[[747.8,-35],[740.4,-43.4],[731.6,-50.7],EDGE[1]],PAVERS),piece([[747.8,-35],EDGE[0],[740.4,-43.4]],PAVERS),
  piece([[728.1,-20],[733.2,-23.5],[737,-26.4],[729.8,-31.6],[728.1,-29.6]],PAVERS),...over(LOT,FAR,COBBLES),piece([[729.8,-31.6],[728.1,-29.6],[720.1,-29.6],[720.1,-35]],COBBLES),piece([[720.1,-35],[713.6,-34.8],[713.6,-39.6]],COBBLES),
  piece([EDGE[1],[726.46,-59.64],[719.87,-64.99],[717.8,-62.2]],COBBLES),piece([[717.8,-62.2],[719.87,-64.99],[711.5,-71.2],[708.4,-67.7]],PAVERS),
- ...over([[766.1,-26.5],[769,-29.9],[772.7,-34.3],[776.2,-40.2],[779.6,-45],[783.2,-50.2],[784.4,-53],[803,-78.6]],[[781.6,-9.3],[784,-14],[790,-30],[797,-36],[801,-40],[801,-47],[803,-52],[812,-73]],PAVERS),
+ ...over([[766.1,-26.5],[769.4,-29.6],[773,-34],[776.8,-39.8],[779.6,-45],[783.2,-50.2],[784.4,-53],[803,-78.6]],[[781.6,-9.3],[784,-14],[790,-30],[797,-36],[801,-40],[801,-47],[803,-52],[812,-73]],PAVERS),
  ...over([[817.4,-70.3],[820,-76],[846.3,-77.6],[850,-69.3]],[[806,-49],[812,-52],[836,-62],[850,-60]],LAWN),
  ...over([[800.9,-12.6],[803.6,-9.2],[808.4,-9.5],[812.4,-11.3],[815.2,-12.8],[820.4,-16.8],[829.8,-20],[836,-23],[842.2,-26.3],[850.2,-30.4],[859.2,-34.7],[864.9,-37.2]],[[797,-30],[799,-36],[802,-44],[806,-49],[812,-52],[820,-55],[828,-59],[836,-62],[842,-62],[850,-60],[854,-58],[858,-52]],PAVERS),
  ...over([[804.4,-9.7],[808.4,-9.9],[812.2,-11.7],[814.8,-13.2]],[[803.6,-14.6],[806.6,-16.4],[809.6,-17.9],[812,-18.6]],LAWN),

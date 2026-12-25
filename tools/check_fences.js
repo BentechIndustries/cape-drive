@@ -26,13 +26,14 @@ const ENTRANCE=9 // an opening up to this wide between two ends that face each o
 // what looks like a fence and is not one, by the code that draws it
 const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
- ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field']]
+ ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field'],['stairs\\.js:','kerbs and handrails of steps, which end where the steps do']]
 // the same for code without a name: a line that holds this
 const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 
 // and single spots where an end is right: [x, z, radius, why]
 const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[3450,-872.1,2,'the wall beside the curved steps of the Silo District, which ends on the top step, level with the terrace'],
  [6858,7118,6,'cricket nets again, beside the oval opposite the Vineyard Hotel'],
+ [-727.3,4207.5,1.5,'the wall beside the brick steps to the parking area behind the shopping centre in Camps Bay, which ends on the top step'],
  [6812.8,6660.7,1.5,'where a solid fence takes over from the wall'],[6412,6567.2,1.5,'the gate across the drive at the end of Finsbury Avenue']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well

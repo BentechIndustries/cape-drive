@@ -26,7 +26,8 @@ CITY.heights.push(...LAND.flatMap(([z,x,...h])=>h.map((y,i)=>[x+14*i,z,y]).filte
 const middle=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]
 // bands: [from, to, colour, type, window, storey height]; window is [bay, share of it, sill, head]
 const walls=(p,bands)=>around(p,(x,z,l,nx,nz)=>{strip('shell',x,z,l,nx,nz,-4,bands[0][0],0x9d968a);for(let [y0,y1,colour,type=8,win,fh=y1-y0] of bands)strip('shell',x,z,l,nx,nz,y0,y1,colour,win&&l>2?type:8,win&&l>2?win:undefined,.3,fh)})
-const trims=(p,list)=>around(p,(x,z,l,nx,nz)=>{for(let [y,h,d,c] of list)ledge(x,z,l,nx,nz,y,h,d,c)})
+const room=(x,z,l,nx,nz)=>Math.min(...[-.5,0,.5].map(k=>roadAt(x-nz*l*k,z+nx*l*k)[0]))-.1 // how far something on a wall may stand out before it hangs over a road
+const trims=(p,list)=>around(p,(x,z,l,nx,nz)=>{let most=Math.max(.08,room(x,z,l,nx,nz));for(let [y,h,d,c] of list)ledge(x,z,l,nx,nz,y,h,Math.min(d,most),c)})
 // a grid along a front from its north end to its south end: a runs along it from the middle, b below zero is towards the sea
 const along=([x,z],[u,v])=>({...grid((x+u)/2,(z+v)/2,x-u,z-v),l:Math.hypot(u-x,v-z)})
 const caption=(text,f,a,b,y,w,h,ink,back)=>{let [x,z]=f.at(a,b);words(text,grid(x,z,f.ux,f.uz),0,y,w,h,ink,back)}
@@ -53,8 +54,8 @@ function tables(f,w,b=-1.7){for(let i=0,k=Math.floor(w/2.3);i<k;i++){
  for(let s of [-1,1])light('chair',f,a+s*.78,b,.24,put=>{put(WHITE,-s*.04,.445,0,.42,.05,.42);put(WHITE,s*.16,.44,0,.05,.88,.42);for(let e of [-.18,.18])put(WHITE,-s*.22,.21,e,.04,.42,.04)})}}
 // a restaurant on the street: folding glass, tables, an awning on posts, and a name board
 function dine(f,w,cloth,board,ink,name,y=3.1){
- glass(f,0,w-.3,0,y-.1,-.16);tables(f,w-1);if(cloth){awning(f,0,w-.3,y,f.reach,cloth,-.2);for(let s of [-1,1]){post(f,s*(w/2-.3),-f.reach,-.2,y-.8,STEEL,.08);stands(f,s*(w/2-.3),-f.reach)}}
- if(name){box_('trim',f,0,-.24,y,w-.3,.62,.16,board);caption(name,f,0,-.34,y+.31,Math.min(w-.6,name.length*.5+.6),.6,ink,hex(board))}}
+ glass(f,0,w-.3,0,y-.24,-.16);tables(f,w-1);if(cloth){awning(f,0,w-.3,y,f.reach,cloth,-.2);for(let s of [-1,1]){post(f,s*(w/2-.3),-f.reach,-.2,y-.8,STEEL,.08);stands(f,s*(w/2-.3),-f.reach)}}
+ if(name){box_('trim',f,0,-.24,y-.2,w-.3,.6,.16,board);caption(name,f,0,-.34,y+.1,Math.min(w-.6,name.length*.5+.6),.56,ink,hex(board))}}
 // a white upper floor behind a bay window under a gable
 function gabled(f,w,{name,board=0x25292b,ink='#ffffff',colour=WHITE,open=false,high=7,deep=6,roof=OLIVE}={}){
  mass(f,-w/2,w/2,0,deep,-3,high,colour);mass(f,-w/2+.35,w/2-.35,-1.2,0,3.55,high,colour,{sides:[0,2,3]});hip(f,-w/2,w/2,-1.3,deep,high,w*.27,roof,21,0,0,colour)
@@ -74,13 +75,13 @@ const parasol=(x,z,c,h=2.2,r=1.3)=>toppling('umbrella',x,z,()=>{pole(WHITE,x,h/2
 function bayHotel(p){ // white, three floors, under a row of grey gables; the pools lie in front, behind the palms
  level(gnd(...middle(p)));let H=9.9
  walls(p,[[0,3.3,WHITE,3,[4.2,.78,.2,2.7],3.3],[3.3,H,WHITE,2,[4.2,.6,.1,2.4],3.3]]);trims(p,[[3.2,.25,.7,WHITE],[6.5,.25,.7,WHITE],[H-.2,.35,.45,WHITE]]);flat(p,H-.02,SHEET)
- around(p,(x,z,l,nx,nz)=>{if(l>9)for(let y of [3.45,6.75])strip('rail',x+nx*.66,z+nz*.66,l-.6,nx,nz,y,y+1,0xdfe6e6,17)})
+ around(p,(x,z,l,nx,nz)=>{let d=Math.min(.7,room(x,z,l,nx,nz))-.04;if(l>9&&d>.2)for(let y of [3.45,6.75])strip('rail',x+nx*d,z+nz*d,l-.6,nx,nz,y,y+1,0xdfe6e6,17)})
  let south=grid(-652.8,4082.4,45.9,21.5),north=grid(-619,4062,20.4,42.5)
  for(let i=0;i<4;i++){let a=0+i*6.8;hip(south,a-3.3,a+3.3,-10.3,10,H,2.9,0x93a097,21,0,0,WHITE)}
  for(let i=0;i<5;i++){let a=-20+i*8;hip(north,a-3.8,a+3.8,-9.6,9.6,H,3.1,0x93a097,21,0,0,WHITE)}
  {let f=along([-671.4,4062.3],[-680.3,4081.1]),w=f.l;for(let y of [.1,3.4,6.7]){for(let i=0;i<4;i++)box_('trim',f,(i-1.5)*5,-.09,y,3.4,2.6,.06,0x8fa0a0,19);box_('trim',f,0,-.8,y-.25,w,.22,1.6,WHITE);let [x,z]=f.at(0,-1.55);strip('rail',x,z,w,f.uz,-f.ux,y,y+1,0xcfe0dd,14)}
-  for(let i=0;i<=4;i++)box_('trim',f,(i-2)*5,-.8,-.4,.35,H+.4,1.6,WHITE);for(let a of [-7.5,-2.5,2.5,7.5])for(let b of [.4,5.5])post(f,a,b,H,H+2.4,TIMBER,.16);for(let i=0;i<10;i++)box_('trim',f,0,.1+i*.62,H+2.4,w-1.5,.13,.1,TIMBER)}
- caption('THE BAY HOTEL',along([-671.4,4062.3],[-680.3,4081.1]),0,-1.72,9.3,8,.75,'#3f4a4d',hex(WHITE))}
+  for(let i=0;i<=4;i++)box_('trim',f,(i-2)*5,-.8,-.4,.35,H+.4,1.6,WHITE);for(let a of [-7.5,-2.5,2.5,7.5]){for(let b of [.4,5.5])post(f,a,b,H,H+2.4,TIMBER,.16);box_('trim',f,a,2.95,H+2.27,.14,.16,5.8,TIMBER)}for(let i=0;i<10;i++)box_('trim',f,0,.1+i*.62,H+2.4,w-1.5,.13,.1,TIMBER)}
+ {let f=along([-671.4,4062.3],[-680.3,4081.1]);box_('trim',f,0,-1.6,8.85,f.l,.95,.2,WHITE);caption('THE BAY HOTEL',f,0,-1.72,9.3,8,.75,'#3f4a4d')}}
 function rotunda(p){ // the round hall with its green cone, once a dance hall
  let [x,z]=[-589.8,4060.8];level(gnd(x,z));turned('shell',x,z,[[13.6,-3],[13.6,6.4]],28,WHITE);turned('trim',x,z,[[13.9,6.1],[14.6,6.3],[14.6,6.7],[13.6,6.7]],28,WHITE)
  for(let i=0;i<14;i++){let r=i/14*2*PI,f=grid(x+13.7*cos(r),z+13.7*sin(r),-sin(r),cos(r));box_('trim',f,0,0,.2,2.6,4,.14,0x6f8186,19);for(let s of [-1,1])box_('trim',f,s*1.7,.05,0,.45,6.1,.35,CREAM)}
@@ -125,7 +126,7 @@ function promenade(p){ // one long centre, but a row of separate fronts on the s
  {let f=along(p[0],p[1]);for(let [a0,a1,b0,b1,h,...ends] of [[26.6,40.2,6.2,16.5,1.1,0,0],[-6.6,13.9,6.2,21.5,2.6],[-23.1,-12.6,6.2,22.6,1.9,0,0],[-39.6,-27.6,6.2,26.5,2.2,0,0],[-49,-41,5.2,20,2,0,0]])hip(f,a0,a1,b0,b1,7.2,h,OLIVE,21,...ends.length?ends:[undefined,undefined],WHITE)}
  units(p[0],p[1],[
   [8.6,(f,w)=>{openDeck(f,w);dine(f,w,0,0,0,'');for(let s of [-1,0,1]){let [x,z]=f.at(s*2.8+1.4,-.3);turned('trim',x,z,[[.22,0],[.26,1.5],[.2,2.9]],6,0x5a7440)}caption('zenzero',f,0,-.3,3.35,4.4,.66,'#2f2c28',hex(WHITE));for(let s of [-1,1])box_('trim',f,s*(w/2-.3),-.25,-.3,.6,3.4,.4,0xa3957f,18);roofDeck(f,w)}],
-  [8.2,(f,w)=>{openDeck(f,w);dine(f,w,0xf4f1e8,0x2b2d2f,'#ffffff','Promenade Mall');caption('BILBOA',f,0,-.5,6.85,4.6,.62,'#25292b',hex(WHITE));roofDeck(f,w);caption('chinchilla',f,2,-.2,9.9,4,.7,'#2b2320',hex(0xa58d6d))}],
+  [8.2,(f,w)=>{openDeck(f,w);dine(f,w,0xf4f1e8,0x2b2d2f,'#ffffff','Promenade Mall');caption('BILBOA',f,0,-.5,6.85,4.6,.62,'#25292b',hex(WHITE));roofDeck(f,w);box_('trim',f,1.6,-.9,9.4,4.4,.8,.12,0xa58d6d);caption('chinchilla',f,1.6,-.98,9.8,4,.62,'#2b2320',hex(0xa58d6d))}],
   [8.8,(f,w)=>{mass(f,-w/2,w/2,0,6,-3,7,WHITE);glass(f,0,w-1.4,4,6.2,-.06,1.6);railing(f,0,w-1,-.8,3.7,0xe9ecea);box_('trim',f,0,-.45,3.5,w-.6,.2,.9,WHITE);box_('trim',f,0,-.3,6.3,w,.25,.8,WHITE);dine(f,w,0x274a86,0xf4f3ee,'#3d3a34','HARBOUR HOUSE')}],
   [7.2,(f,w)=>{gabled(f,w,{open:true});dine(f,w,0,0x33291f,'#d8443a','Hard Rock Cafe');sunshades(f)}],
   [7.2,(f,w)=>{gabled(f,w,{open:true});dine(f,w,0,0x33291f,'#d8443a','ROCK SHOP');sunshades(f);guitar(f,w/2)}],
@@ -148,26 +149,26 @@ function southEnd(p){
  for(let m of [h,-h]){face('shell',[at3(f,m-h,0,6.5),at3(f,m+h,0,6.5),at3(f,m,0,8.8)],out,WHITE)
   for(let s of [-1,1]){face('shell',[at3(f,m+s*(h+.2),-.25,6.42),at3(f,m,-.25,8.92),at3(f,m,10,8.92),at3(f,m+s*(h+.2),13.5,6.42)],[s*f.ux*2.5,h,s*f.uz*2.5],OLIVE,21);bar(at3(f,m+s*(h+.22),-.24,6.44),at3(f,m,-.24,8.95),.16,WHITE)}
   face('shell',[at3(f,m-h-.2,13.5,6.42),at3(f,m+h+.2,13.5,6.42),at3(f,m,10,8.92)],[-f.uz*2.5,3.5,f.ux*2.5],OLIVE,21)}
- caption('Promenade',f,h,-.04,7.45,2.8,.55,'#34393c');board(f,h,6.05,4.8,.78,'WOOLWORTHS FOOD',.42);['WINE','PHARMACY','SALON','BAKERY','ATM','DELI','SEEFF','FLOWERS','BOOKS','DENTIST','GYM','PRESS'].forEach((t,i)=>board(f,h+(1.5-i%4)*1.21,5.32-Math.floor(i/4)*.7,1.12,.6,t,.2))
+ caption('Promenade',f,h,-.04,7.45,2.8,.55,'#34393c');board(f,h,6.05,4.8,.78,'WOOLWORTHS FOOD',.42);['WINE','PHARMACY','SALON','BAKERY','ATM','DELI','SEEFF','FLOWERS','BOOKS','DENTIST','GYM','PRESS'].forEach((t,i)=>board(f,h+(1.5-i%4)*1.21,5.47-Math.floor(i/4)*.56,1.12,.5,t,.2))
  {let q=Array.from({length:18},(_,i)=>at3(f,-h+cos(i*PI/9),-.06,7.1+sin(i*PI/9)));face('trim',q,out,0x1f2c4a);caption('PETS',f,-h,-.1,7.1,1.3,.5,'#ffffff')}
  let g=along(p[6],p[7]);glass(g,.4,2.9,3.9,6,-.06,1.5,0xcfd4d3);caption('Promenade',g,.4,-.04,6.24,2.2,.42,'#34393c');for(let a of [-3.15,-1.1,1.1,3.15])box_('trim',g,a,-.08,-.4,.36,2.75,.18,WHITE)
  for(let s of [-1,1])['SURF','SPA','HAIR'].forEach((t,k)=>board(g,.4+s*2.05,3.95+k*.7,.84,.6,t,.2));for(let i=0;i<8;i++)board(g,.4+(1.5-i%4)*1.25,2.45+Math.floor(i/4)*.66,1.16,.58)
  // the lean-to by the beach road
  let k=along(p[4],p[5]),l=k.l;mass(k,-l/2,l/2,0,3,-3,3.7,WHITE,{top:null});face('shell',[at3(k,-l/2-.2,-.35,3.6),at3(k,l/2,-.35,3.6),at3(k,l/2,3,5.7),at3(k,-l/2-.2,3,5.7)],[k.uz*2.1,3.3,-k.ux*2.1],GREEN,21);face('shell',[at3(k,-l/2,0,3.7),at3(k,-l/2,3,3.7),at3(k,-l/2,3,5.65)],[-k.ux,0,-k.uz],WHITE)
  // the one by the steps to the parking area: one side runs along the pavement, the other has louvred doors under a gable of its own
- let P=[[4.4,0],[1.4,-4.9],[-1.9,-4.9],[-1.9,0]].map(q=>f.at(...q)),e=along(P[0],P[1]),n=along(P[2],P[3]);around(P,(x,z,l,nx,nz)=>strip('shell',x,z,l,nx,nz,-3,3.05,WHITE))
+ let P=[[4.4,0],[1.4,-4.9],[-1.9,-4.9],[-1.9,0]].map(q=>f.at(...q)),e=along(P[0],P[1]),n=along(P[2],P[3]);around(P,(x,z,l,nx,nz)=>strip('shell',x,z,l,nx,nz,-3,3.05,WHITE));P.forEach((q,i)=>furniture.push([...q,...P[(i+1)%4],.05,false]))
  for(let [g,s] of [[e,1],[n,-1]])face('shell',[at3(g,-s*g.l/2,0,3.05),at3(g,s*g.l/2,0,3.05),at3(g,s*g.l/2,0,4.25)],[g.uz,0,-g.ux],WHITE);face('shell',[at3(f,4.75,0,4.3),at3(f,1.55,-5.2,3),at3(f,-2.1,-5.2,3),at3(f,-2.1,0,4.3)],[f.uz*1.3,5.2,-f.ux*1.3],GREEN,21)
  for(let s of [1,-1])face('shell',[at3(f,-1.9,-4.92,3),at3(f,1.4,-4.92,3),at3(f,-.25,-4.92,4.35)],out.map(v=>v*s),WHITE);box_('trim',f,-.25,-4.95,.75,2.8,2.15,.06,0x24382e,21)
  glass(e,.3,1.2,1.1,2.2,-.06,.3,0xf0f0ec);box_('trim',e,-2.3,-.05,1.2,.42,1.1,.06,0xb3372c)}
 const sunshades=f=>{for(let a of [-1.8,1.8]){let [x,z]=f.at(a,-2.7);parasol(x,z,0xf4f1e8,2.7,1.5)}}
 const arcade=(f,w)=>{for(let s of [-1,1])arch(f,s*w/4,0,w/2-.9,2.7,WHITE);columns(f,2,w-.5,-1,-.1,3.5,.2)} // under the bay
-function roofDeck(f,w){railing(f,0,w,.1,7.05,0xe9ecea);for(let s of [-1,0,1])for(let b of [.4,5.4])post(f,s*(w/2-.2),b,7,9.5,TIMBER,.18);for(let i=0;i<9;i++)box_('trim',f,0,-.6+i*.78,9.5+i*.05,w+.3,.12,.4,0xa58d6d)}
+function roofDeck(f,w){railing(f,0,w,.1,7.05,0xe9ecea);for(let s of [-1,-.33,.33,1]){for(let b of [.4,5.4])post(f,s*(w/2-.2),b,7,9.4,TIMBER,.18);box_('trim',f,s*(w/2-.2),2.6,9.38,.16,.16,6.9,TIMBER)}for(let i=0;i<9;i++)box_('trim',f,0,-.6+i*.78,9.54,w+.3,.12,.4,0xa58d6d)}
 function guitar(f,a){let P=(r,y,b)=>{let [x,z]=f.at(a,b);return Array.from({length:14},(_,i)=>at3(f,a+r*cos(i*PI/7),b,y+r*sin(i*PI/7)))};for(let [r,y] of [[1.25,4.7],[.95,6.1]])face('trim',P(r,y,-1.75),[f.uz,0,-f.ux],0xd9d6cc);face('trim',P(.62,5,-1.8),[f.uz,0,-f.ux],0x6b3f26);box_('trim',f,a,-1.8,6,.28,4,.1,0xc9c4b6);box_('trim',f,a,-1.8,9.9,.5,.8,.12,0xd9d6cc)}
 function paranga(p){ // one floor in brown timber below The Marly, with a terrace on its roof
- units(p[0],p[1],[[1,(f,w)=>{mass(f,-w/2,w/2,0,12,-2,3.5,0xf1eee6);for(let s of [-1,1]){box_('trim',f,s*w*.32,-.1,-.3,w*.32,1.1,.2,WHITE);glass(f,s*w*.32,w*.3,.85,2.9,-.14,1.5,0xf1eee6);box_('trim',f,s*w*.32,-1.1,.35,2.6,.12,.8,0x8f8468)}
+ units(p[0],p[1],[[1,(f,w)=>{mass(f,-w/2,w/2,0,12,-2,3.5,0xf1eee6);for(let s of [-1,1]){box_('trim',f,s*w*.32,-.1,-.3,w*.32,1.1,.2,WHITE);glass(f,s*w*.32,w*.3,.85,2.9,-.14,1.5,0xf1eee6);box_('trim',f,s*w*.32,-1.1,-.3,2.6,.77,.8,0x8f8468)}
   box_('trim',f,0,-.05,.3,w*.3,2.6,.08,0x2a211b);for(let i=0;i<3;i++)box_('trim',f,0,-.4-i*.35,-.4,w*.34,.75-i*.2,.36,0xc9b79c);for(let a of [-.5,-.17,.17,.5])post(f,a*(w-.4),-.35,-.3,3.1,TIMBER,.34)
   face('shell',[at3(f,-w/2-.4,-1,3.05),at3(f,w/2+.4,-1,3.05),at3(f,w/2+.4,.3,3.75),at3(f,-w/2-.4,.3,3.75)],[f.uz,1.2,-f.ux],TILE,11);box_('trim',f,0,-.9,2.95,w+.8,.14,.16,TIMBER)
-  box_('trim',f,0,-.42,3.72,5.6,.09,.09,TIMBER);caption('PARANGA',f,0,-.45,4.15,5.2,.8,'#ffffff',hex(0x3a3029));railing(f,0,w,.5,3.6,0x8a6b4f)
+  caption('PARANGA',f,0,-.45,4.15,5.2,.8,'#ffffff');railing(f,0,w,.5,3.6,0x8a6b4f)
   for(let s of [-1,-.33,.33,1])for(let b of [.7,6.5])post(f,s*(w/2-.3),b,3.4,6.1,TIMBER,.18);for(let i=0;i<9;i++)box_('trim',f,0,.4+i*.85,6.1,w+.6,.14,.16,TIMBER);box_('trim',f,0,4.5,6.26,w,.05,7,0xcbbfa8);for(let a of [-4,0,4])for(let b of [2,4.4]){box_('trim',f,a,b,4.2,1.4,.06,.8,WOOD);post(f,a,b,3.5,4.2,STEEL,.1)}}]])
  // the way down to the parking garage, and its name over it
  let f=along([-701,4095],[-706.4,4097.6]);f=grid(...f.at(0,2.6),f.ux,f.uz);level(gnd(...f.at(0,0)));box_('trim',f,0,0,3.1,8,.9,.4,WHITE);caption('PROMENADE',f,0,-.26,3.6,6.4,.62,'#4a4f50',hex(WHITE));box_('trim',f,0,.2,2.62,7.4,.44,.2,0x232527);caption('PARKING    EXIT',f,0,.06,2.84,5.4,.34,'#ffffff','#232527');for(let s of [-1,1]){box_('trim',f,s*3.9,0,-.3,.35,3.5,.4,WHITE);stands(f,s*3.9,0,s*3.9,0,.2)}}
@@ -175,8 +176,8 @@ function paranga(p){ // one floor in brown timber below The Marly, with a terrac
 function balconies(p,from,to,floors,h,{wall=WHITE,rail=0xdfe6e6,reach=1.6,dark=false,shift=0}={}){let f=along(from,to),w=f.l;level(gnd(...f.at(0,-1))+shift);walls(p,[[0,floors*h,wall,3,[4.2,.8,.15,2.5],h]]);flat(p,floors*h,SHEET);trims(p,[[floors*h-.1,.4,.3,wall]])
  for(let i=1;i<floors;i++){box_('trim',f,0,-reach/2,i*h-.1,w,.22,reach,wall);railing(f,0,w,-reach+.05,i*h+.1,rail)}if(dark){awning(f,0,w,3,2.4,0x3a3e40);glass(f,0,w-.4,0,2.8,-.12)}}
 function bikes(p){units(p[0],p[1],[[1,(f,w)=>{mass(f,-w/2,w/2,0,4.4,-2,2.9,WHITE);glass(f,.4,w-1.6,0,2.3,-.07,.9,0xf4f4f0);box_('trim',f,0,-.2,2.75,w+.3,.2,.6,WHITE);box_('trim',f,1,.4,2.95,1.6,.5,.1,0xd98a45)}]])}
-function marly(p){balconies(p,p[0],p[1],4,3.2,{rail:0xe9ecea});let f=along(p[0],p[1]);for(let i=0;i<=5;i++)for(let b of [.2,4])post(f,(i/5-.5)*(f.l-.4),b,12.8,15,WHITE,.16);for(let b of [.2,1.4,2.7,4])box_('trim',f,0,b,15,f.l,.16,.14,WHITE)
- for(let k=0;k<4;k++)for(let i=0;i<4;i++)box_('trim',f,(i-1.5)*5+1.6,-.08,k*3.2+.2,.9,2.3,.06,0x3f4c48);caption('The Marly',f,-2,-.3,14.2,5,1,'#25292b',hex(WHITE))}
+function marly(p){balconies(p,p[0],p[1],4,3.2,{rail:0xe9ecea});let f=along(p[0],p[1]);for(let i=0;i<=5;i++)for(let b of [.2,4])post(f,(i/5-.5)*(f.l-.4),b,12.8,15,WHITE,.16);for(let i=0;i<=5;i++)box_('trim',f,(i/5-.5)*(f.l-.4),2.1,14.86,.14,.14,4,WHITE);for(let b of [.2,1.4,2.7,4])box_('trim',f,0,b,15,f.l,.16,.14,WHITE);box_('trim',f,-2,.05,13.65,5.4,1.1,.14,WHITE)
+ for(let k=0;k<4;k++)for(let i=0;i<4;i++)box_('trim',f,(i-1.5)*5+1.6,-.08,k*3.2+.2,.9,2.3,.06,0x3f4c48);caption('The Marly',f,-2,-.04,14.2,5,1,'#25292b',hex(WHITE))}
 function brickFlats(p){ // seven floors of red brick with stacks of white balconies between the piers
  level(gnd(...middle(p)));walls(p,[[-2,.6,0x6d3426,20],[.6,21.6,0x7a3d2d,1,[3,.42,.8,2.4],3]]);flat(p,21.6,SHEET);trims(p,[[21.4,.35,.25,WHITE]])
  around(p,(x,z,l,nx,nz)=>{if(l<24)return;let f=grid(x,z,-nz,nx),n=Math.floor(l/9);for(let i=0;i<n;i++){let a=((i+.5)/n-.5)*l;box_('shell',f,a,-.06,.4,4.6,21,.1,0xe9e6de);for(let k=0;k<7;k++){box_('trim',f,a,-.6,.5+k*3,4.6,1,1.1,WHITE);box_('trim',f,a,-.13,1.5+k*3,4,1.7,.04,0x4c565a)}}})}
@@ -197,7 +198,7 @@ function gate(){ // the way in to the hotel: a white portico; murals on the wall
 function lifeguards(p){ // the hut on stilts at the back of the sand
  let [x,z]=middle(p),f=grid(x,z,-.5,.87);level(gnd(x,z));for(let a of [-3,0,3])for(let b of [-1.9,1.9])box_('trim',f,a,b,-1,.2,2.6,.2,WOOD)
  box_('shell',f,0,0,1.5,7.6,.18,5,WOOD);box_('shell',f,.4,.3,1.68,5.4,2.4,3,0xf2efe6);box_('trim',f,.4,-1.22,2.3,4.6,1.2,.08,0x6f8186,19);box_('shell',f,.2,-.1,4.08,7.2,.16,4.8,0xc0392b)
- for(let b of [-2.4,2.4])box_('trim',f,0,b,2.6,7.5,.08,.08,WHITE);for(let a of [-3.7,-1.2,1.2,3.7])box_('trim',f,a,-2.4,1.6,.08,1,.08,WHITE)
+ for(let b of [-2.4,2.4])box_('trim',f,0,b,2.6,7.5,.08,.08,WHITE);for(let a of [-3.7,-1.2,1.2,3.7])for(let b of [-2.4,2.4])box_('trim',f,a,b,1.6,.08,1,.08,WHITE)
  for(let i=0;i<6;i++)box_('trim',f,-4+-.3*i,1.4,1.4-i*.27,.32,.1,1.2,WOOD);caption('LIFEGUARDS',f,.4,-2.47,3.75,4,.5,'#ffffff','#c0392b')}
 function pavilion(p){let f=grid(...middle(p),17,-.6);level(gnd(...f.at(0,0)));walls(p,[[0,3,0xd9d3c5,3,[4,.4,1.2,2.4],3]]);hip(f,-9.4,9.4,-5.4,5.4,3,2.1,0x4a4d4e,11)} // changing rooms beside the tidal pool
 function kiosk(p){let f=along(p[0],p.at(-1));f=grid(...middle(p),f.ux,f.uz);level(gnd(...f.at(0,0)));walls(p,[[0,2.8,CREAM,8]]);let r=Math.sqrt(area2(p)*area2(p))**.5/2+.5;hip(f,-r,r,-r,r,2.8,1.3,0x6b6660,11)}
