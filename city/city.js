@@ -137,7 +137,20 @@ CITY.tile=(area,i,j,data)=>{
  // Filter before building meshes or collision lists. Hand-surveyed streets
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
+ // and those that stand in the pavement or on a middle strip (tools/street_trees.py). They keep their kind: a 1 at the end says so
+ let row=CITY.streetTrees?.[area+'/'+i+'_'+j];if(row){data.trees??=[];for(let k=0;k<row.length;k+=4)data.trees.push([row[k]/10,row[k+1]/10,0,row[k+2]/10,row[k+3]/10,1])}
+ let mapped=new Set(data.trees),ruled=new Set(data.walls)
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ // a street with trees planted by hand has all of its own: none from the map between them
+ let own=(data.trees||[]).filter(t=>!mapped.has(t)&&t[2]!==CITY.kinds.BUSH);if(own.length&&row)data.trees=data.trees.filter(t=>!t[5]||!own.some(o=>hypot(o[0]-t[0],o[1]-t[1])<13))
+ // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand
+ let uses=CITY.uses?.at[area+'/'+i+'_'+j]
+ if(uses){let of=new Map;for(let k=0;k<uses.length;k+=3)of.set(uses[k]*131072+uses[k+1],CITY.uses.kinds[uses[k+2]])
+  for(let b of data.B)if(b[5]==='yes'&&!b.front&&!b.draw&&b.wall===undefined){let [x,z]=b.corner||b[2][0];b[5]=of.get(Math.round(x*10)*131072+Math.round(z*10))||'yes'}} // corner: where the map has it, if it has been moved since
+ // a shop or an office has no garden: the walls made up along the street stay with the homes
+ if(ruled.size){let shut=data.B.filter(b=>/^(retail|commercial|supermarket|office)$/.test(b[5])&&!(b[5]==='office'&&b[0]<3&&b[1]<330)).map(b=>[extent(b[2]),b[2]])
+  let faces=([x,z,r,e])=>shut.some(([[X,Z,R],p])=>hypot(X-x,Z-z)<R+13&&[1,3,5,7,9,11].some(d=>inside(x+e*d*cos(r),z-e*d*sin(r),p)))
+  if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  CITY.layStops(area,i,j,data)
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
