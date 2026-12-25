@@ -53,7 +53,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
-On a touch screen there are buttons for driving. On foot they make way for a stick to walk with and buttons for Jump, Punch, Crouch, Dodge, Grab and Use (E). Push the stick to its edge to run, and drag anywhere else to look around. They press the keys above, so a new key needs only a line in `city/touch.js`. They are on by default on phones, and **Touch controls** in the settings switches them.
+On a touch screen, two thumbs drive: the left one steers, and the right one slides between the pedals. Holding Nitro accelerates too. **Get out** is above them. On foot they make way for a stick to walk with and buttons for Jump, Punch, Crouch, Dodge, Grab and Use (E). Push the stick to its edge to run, and drag anywhere else to look around. They press the keys above, so a new key needs only a line in `city/touch.js`. They are on by default on phones, and **Touch controls** in the settings switches them. While playing, the page takes every touch away from the browser, or Safari selects text and zooms. A tap is then passed on as a click by hand, so buttons need nothing special.
 
 The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
 
