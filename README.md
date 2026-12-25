@@ -71,7 +71,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Climb a wall:** W + Space at the wall, then W and S for up and down, A and D for sideways. Space leaps off. Balconies and canopies in the way are climbed round.
 * **Run along a wall:** sprint beside it, then jump. Space leaps off. The wall has to reach up to your hand, about 1.5 m, so garden walls do not count.
 * **Crouch:** hold C to creep under anything down to about 1 m high. You stay down until there is room to stand. When a slide ends with C still held, you are crouching.
-* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
+* **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
