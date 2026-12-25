@@ -574,7 +574,7 @@ function guard(dt){
   h.look3=.2
   let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>(wild?CALLED:SEES)||Math.abs(floor-h.up)>1.6||on>3)continue
   let r=h.yaw??h.r,ahead=(dx*sin(r)+dz*cos(r))/(d||1),noise=hypot(vx,vz)>4.2
-  if(!wild&&!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8))continue
+  if(!wild&&(!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8)))continue
   if(h.brawl){h.brawl.act='square';h.brawl.t=0}else CITY.combat.involve(h,true).wait=.7
   if(!on)say('Security! Stop right there!',3);on++}}
 // The beam of each guard's torch, as a cone of light and a pool on the floor
