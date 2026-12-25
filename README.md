@@ -126,7 +126,7 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 * **Weight:** `weight()` gives each blow a moment in which everything stands still, a jerk of the view and a sound to match.
 * Only a knockout, or a car, makes a body go limp. Before that a kick doubles someone over and sends them stumbling back. Into a wall, that costs them one more hit; into somebody else, both stumble. Someone who is thrown lies on their back for a second or two and gets up. In `index.html`, `stiffen()` gives the joints of a limp body their friction and keeps the arms from bending the wrong way.
 * **From other code:** `CITY.combat.involve(h, true, 'boxer')` starts a fight in a given style, and `CITY.combat.stone(h)` lets somebody whom other code moves throw a stone.
-* Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
+* Your own health shows as red at the edges and comes back after four seconds. Slow motion doesn't count towards that. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS`, `RUNS` and `AT_ONCE`.
 
 ## Missions
