@@ -52,7 +52,7 @@ function trim(d,W){
  for(let i=0;i<5;i++){let z=cowl+.3+(i+.5)*(end-cowl-.3)/5,l=(end-cowl-.3)/5+.02,x=wide(belt-.2)*bend(z)-.075
   slab(k,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,true);slab(k,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,true)}
  {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(k,BLACK,.07,.045,.42,.02,x,belt-.22,z,0,true);k.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3,0,0,0,true)}
- let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false});return g}
+ let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false;if(o.isMesh)o.geometry=finer(o.geometry,()=>.08,belt)});return g} // fine enough to bend with the doors
 // Under the dials, the pedals and the gear lever's gaiter. Placed as in the Golf.
 {let k=kit();slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
  slab(k,BLACK,.4,.03,.1,.013,.34,.755,-.415);k.rod('trim',BLACK,[[.34,.86,-.1],[.34,.79,-.4]],.03)
@@ -132,7 +132,7 @@ function take(o){
  if(fresh)broken(mine)
  return getIn()}
 // `mine` becomes the car that everything in index.html drives
-function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);onfoot.movers.push(moversEntry);roll=0}
+function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);onfoot.movers.push(moversEntry);roll=0}
 function getIn(){boarding=true;enter();boarding=false;best=null;show();return !walk}
 // The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
 // puts the player's car back. The Golf waits where it stood.
