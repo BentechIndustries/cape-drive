@@ -17,7 +17,7 @@ let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,combo
 const isWoman=h=>h.look>=6&&h.look<12 // the order of tools/people/cast.py, then the men of city/residents.js
 const gritOf=h=>{if(h.grit===undefined){h.grit=isWoman(h)?2+Math.floor(Math.random()*4):3+Math.floor(Math.random()*5);h.rolled=true}return h.grit} // set h.grit first to choose it
 const STAND=2 // hits more for someone who fights back than for someone who runs, unless h.grit was chosen
-const FIGHTS=.5,JOINS=.1,RUNS=.85,SEEN=30,MOST=4,FAR=30 // chance to hit back, for a bystander to step in or run, most fighters at once, and how far to run from a man with h.tough
+const FIGHTS=.5,MOST=4,FAR=30 // chance to hit back, most fighters at once, and how far to run from a man with h.tough
 // ---------------------------------------------------------------- how people fight
 // Everyone has a way of fighting, kept in h.style. Set h.style (or pass it to involve) to choose one.
 // guard, slip: chance to block a punch or lean out of it. feint, double: chance that a punch is one of these. A double is a one-two or a one-two-three; h.combos (.55 for most people) makes that chance smaller or greater.
@@ -52,6 +52,7 @@ const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl
 // city/riders.js, ask it too.
 const willFight=h=>!h.peaceful&&(!!(h.guard||h.tough)||Math.random()<FIGHTS&&fighting().length<MOST)
 function involve(h,fights,style){
+ if(h.brawl?.act==='watch')CITY.bystanders.end(h) // they were only looking on
  if(style)h.style=style
  if(h.brawl)return h.brawl
  if(h.guard||h.tough)fights=true // security, in city/mall.js, and the men of city/residents.js
@@ -68,15 +69,11 @@ function release(h){
  if(b.flung)caught(h)
  h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.path)h.leg=h.homeLeg
  pose(h)}
-// Those nearby who see it: most run, a few step in, the rest carry on
-function alarm(x,z,defence){ // nobody steps in for a carjacker
- for(let h of people){
-  if(h.brawl||h.rag||h.rest||h.tough||h.shrug>clock)continue
-  let d=hypot(h.x-x,h.z-z);if(d>SEEN||d>5&&clearPath(x,z,h.x,h.z,.5,true)<1)continue
-  let p=Math.random()
-  if(!defence&&!h.peaceful&&d<16&&p<JOINS&&fighting().length<MOST-1)involve(h,true).wait=chance(.5,1.4)
-  else if(p<JOINS+RUNS||d<7)involve(h,false).wait=chance(.1,.4)+d*.03 // the nearest are off first
-  else h.shrug=clock+15}}
+// Those who only look on (act 'watch') go back to their walk from where they stand, or into something worse
+function unwatch(h){let b=h.brawl;brawlers.delete(h);h.brawl=null;Object.assign(h,b.was)}
+function resume(h){let y=h.yaw;unwatch(h);h.yaw=y;h.px=h.x;h.pz=h.z}
+// Others see it or hear it: city/bystanders.js. defence: it hit somebody who had started it. level: 0 a blow, 1 somebody knocked out or thrown, 2 thrown off a ledge
+const alarm=(x,z,defence,level)=>CITY.bystanders.see(x,z,defence,level)
 
 // What makes a blow heavy: the instant everything stands still, the jerk of the view and the sound. power 1 is a punch.
 function weight(power,h){
@@ -135,7 +132,7 @@ function land(h,dx,dz,kind,fist){
  if(to){let [lx,lz]=looking();dx+=-lz*to*1.3;dz+=lx*to*1.3;l=hypot(dx,dz);dx/=l;dz/=l}
  hits+=more;push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
  if(kind!=='toss'&&holds(h))return 'missed' // on their way down already
- let b=h.brawl||involve(h,willFight(h));alarm(h.x,h.z,h.jacker)
+ let b=h.brawl&&h.brawl.act!=='watch'?h.brawl:involve(h,willFight(h));if(kind!=='fall')alarm(h.x,h.z,h.jacker,!b.out&&(kind==='toss'||kind==='smash'||b.hp<=hits)?1:0)
  if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='toss'){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
  if(h.rest){b.rise={t:0,T:.75,from:h.q.map(p=>p.clone())};h.rest=null;h.yaw=h.r} // up from the bench or the towel
@@ -311,7 +308,7 @@ function flingOff(h,k){
  let go=h.rag.vel.reduce((n,v)=>n+v.x*D.x+v.z*D.z,0)/15,rise=h.rag.vel.reduce((n,v)=>n+v.y,0)/15,more=clamp(go,2.4,3.6)-go
  for(let v of h.rag.vel){v.x+=D.x*more;v.z+=D.z*more;v.y+=clamp(rise,-1,1)-rise}
  Object.assign(b,{rag:h.rag,act:'down',t:0,wait:1e9,out:false,arm:0,guard:0,reel:null,rock:null,lay:null});h.hit=null;h.tossed=false;front.delete(h)
- CITY.response?.hit(h);alarm(h.x,h.z,h.jacker)}
+ CITY.response?.hit(h);alarm(h.x,h.z,h.jacker,2)}
 function plunge(h,dt){
  let b=h.brawl,o=b.flung,was=h.drop||0;if(!o){h.move=null;return live(h,dt)}
  if(h.rag&&!o.down)for(let v of h.rag.vel)v.y+=11*dt // the body and the place it is measured from fall together
@@ -811,6 +808,7 @@ function live(h,dt){
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}
  if(b.rise){getUp(h,dt);return}
+ if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
@@ -1202,6 +1200,7 @@ function footMeets(k){
 
 // ---------------------------------------------------------------- every frame
 function step(dt){
+ CITY.bystanders?.step(dt)
  clock+=dt
  if(out){ // knocked out: the picture goes, and comes back with the street quiet again
   out.t+=dt;keys={};vx*=Math.exp(-dt*6);vz*=Math.exp(-dt*6);hero.dip=Math.min(.62,out.t*1.6);hero.roll=Math.min(.5,out.t*.9)
@@ -1283,5 +1282,5 @@ function draw(dt,elapsed){
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const api={MOST,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 return api})()
