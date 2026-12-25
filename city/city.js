@@ -727,10 +727,12 @@ CITY.district=(x,z)=>{
   if(hypot(x-clamp(x,b[0],b[2]),z-clamp(z,b[1],b[3]))>=best)continue
   p.forEach(([u,v],i)=>{let [e,f]=p.at(i-1),t=clamp(((x-e)*(u-e)+(z-f)*(v-f))/((u-e)**2+(v-f)**2||1),0,1),d=hypot(e+t*(u-e)-x,f+t*(v-f)-z);if(d<best){best=d;name=n}})}
  return name}
+// strictly inside one, for the map on M
+CITY.suburbAt=(x,z)=>CITY.suburbs.find(([,list])=>list.some(({p,b})=>x>=b[0]&&z>=b[1]&&x<=b[2]&&z<=b[3]&&CITY.ring(x,z,p)))?.[0]
 const outlines=list=>{let o=new Path2D();for(let q of list){(area2(q)<0?[...q].reverse():q).forEach((c,i)=>i?o.lineTo(...c):o.moveTo(...c));o.closePath()}return o}
 // CITY.footprints: outlines of buildings drawn by hand that the map data leaves out (SKIP in tools/city.py), for both maps
 let byHand=null
-CITY.houses=()=>[...[...squares.values()].filter(s=>s.data&&!s.core).map(s=>s.paths??=outlines(s.data.B.map(b=>b[2]))),byHand??=outlines(CITY.footprints||[])]
+CITY.houses=which=>[...[...squares.values()].filter(s=>s.data&&!s.core&&(!which||which(s))).map(s=>s.paths??=outlines(s.data.B.map(b=>b[2]))),...(which?[]:[byHand??=outlines(CITY.footprints||[])])] // which: only the squares it is true of
 const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
