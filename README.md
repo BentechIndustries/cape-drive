@@ -12,6 +12,8 @@ The world is built in short blocks, so that the page never stops answering. `CIT
 
 After the last block, `prepare()` has the graphics card make its programs in the background, and only then is the first picture drawn. `CITY.built` resolves when every script has run and `CITY.playable` when the player can start. Until then keys and clicks are held back. Long outlines, such as the coast, are tested with `inside()`, which sorts them into strips the first time.
 
+Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. Run `node tools/skyline.js` after any square changes: it opens the game in a hidden browser, so it needs `playwright`.
+
 ## Name and look
 
 The game was called Cape Drive before. The repository, its links and the saved settings in the browser (`cape-drive-…`) keep that name, so nothing breaks for people who already play.
