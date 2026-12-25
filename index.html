@@ -198,6 +198,8 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rondebosch.js"></script>
 <script src="city/rondebosch-main.js"></script>
 <script src="city/claremont-main.js"></script>
+<script src="city/street-kit.js"></script>
+<script src="city/wynberg-main.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1861,7 +1863,7 @@ function raise(item){ // one building, from its row in the table
    for(let row of rows){
     let n=row.shops.length,w=n*uw,a=(row.from+n/2)*uw-l/2,X=x+a*tx,Z=z+a*tz
     // what is left up to the first floor: whole storeys, then a taller shop, then a low window or plain wall
-    let spare=Math.max(0,ground-row.hi-(known.shops?3.6:3.3)),more=Math.floor(spare/fh),tall=Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
+    let spare=Math.max(0,ground-row.hi-(known.shops?3.6:3.3)),more=Math.floor(spare/fh),tall=known.glass?Math.min(known.glass-2.68,Math.max(0,ground-row.hi-3.6)):Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
     let most=known.shops?.92:.62,deep=Math.min(most,Math.max(.36,ground-lid-row.hi-2.1)),sign=Math.min(row.hi+2.68+tall,ground-lid-deep),head=sign+deep,mid=ground-more*fh,low=band>1.55&&known.kind!==0
     if(more)panel(shell,X,Z,mid,ground,w,nx,nz,paint,W,[kind,seed+.19,darkFrame,brk],fh,0,w,mid)
     if(mid-head>.01)panel(shell,X,Z,head,mid,w,nx,nz,paint,low?[bay,frac,.4,band-.45]:NOWIN,[low?4:8,seed+.61,darkFrame,brk],low?band:3,0,w,low?head:head-2)
@@ -1871,7 +1873,7 @@ function raise(item){ // one building, from its row in the table
      let name=known.shops?.length?known.shops[named++%known.shops.length]:null,own=CITY.signColours[name]?.[0]
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(own??known.board??[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(rnd()*4)]),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
-     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
+     if(uw>2.6&&name!==' ')shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,name?signOf(name):Math.floor(rnd()*INVENTED))}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it

@@ -108,7 +108,7 @@ ISLAND = {
     'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
     'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600), (9540, 9700),
-                   (6080, 9700), (6070, 9300), (6370, 8900), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
+                   (6080, 9700), (6070, 9300), (6370, 8900), (6530, 8770), (6560, 8640), (6540, 8500), (6330, 8100), (6260, 7700), (6330, 7480)],
     'wynberg': [(6080, 9700), (9540, 9700), (9460, 9780), (9280, 9980), (9205, 10200), (9235, 10600), (9265, 10980), (6390, 10980), (6410, 10900), (6340, 10500), (6225, 10100)],
     'plumstead': [(6390, 10980), (9265, 10980), (9335, 11350), (9430, 11650), (9640, 12200), (9830, 12750), (9930, 13050), (9940, 13300), (9880, 13550), (9620, 13610), (9440, 13770),
                   (9320, 13970), (8960, 14220), (8560, 14380), (8340, 14290), (7880, 14260), (7480, 14110), (6900, 14000), (6380, 13870), (6120, 13890), (5820, 13970), (5560, 14080),
@@ -166,7 +166,7 @@ LOW = {'kirstenbosch': 2, 'constantia': 2}
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('wynberg', 'Main Road'): [(9600, 9778, 10), (9778, 9846, 9), (9846, 10036, 10), (10036, 11000, 12)]}  # or a width for each stretch, from z to z
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -379,7 +379,8 @@ def streets(rows, zone, walls, name):
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
         g = k['g'] if k['way'] >= 0 else k['g'].reverse()
-        groups[n, w, abs(k['way']), c].append(g)
+        for part, u in [(g, w)] if not isinstance(w, list) else [(q, u) for z0, z1, u in w for q in lines(g.intersection(box(-1e5, z0, 1e5, z1)))]:
+            groups[n, u, abs(k['way']), c].append(part)
     R = []
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
