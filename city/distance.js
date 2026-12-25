@@ -5,6 +5,9 @@
 {
 // Meshes left out of the wide shadow map, whose points are a metre across: balconies, poles, kerbs, signs.
 CITY.noWideShadow=new Set()
+// Meshes with nothing near enough for the sharp one, such as whole rows of distant trees. They cast only while the wide
+// one is drawn, because each would cost a draw call in every frame even with nothing in it.
+CITY.onlyWideShadow=new Set()
 // ---------------------------------------------------------------- plain shapes
 // A shape for trees and poles from some 90 m on: about a third of the leaf cards, each larger, or a post with four sides.
 const plainShapes=new Map()
@@ -21,7 +24,7 @@ function make(g){
   for(let j=0;j<=H;j++)for(let i=0;i<=n;i++)for(let k of ['position','normal','uv']){let from=g.attributes[k],to=o.attributes[k],a=j*(W+1)+Math.round(i*W/n),b=j*(n+1)+i;for(let c=0;c<to.itemSize;c++)to.array[b*to.itemSize+c]=from.array[a*from.itemSize+c]}
   return o}
  let cards=p.count/6;if(g.index||cards%1||cards<9)return null
- let step=3,o=new T.BufferGeometry(),take=[];for(let i=Math.floor(step/2);i<cards;i+=step)take.push(i)
+ let step=g===longBush?2:3,o=new T.BufferGeometry(),take=[];for(let i=Math.floor(step/2);i<cards;i+=step)take.push(i)
  let grow=Math.sqrt(cards/take.length)*.92
  for(let [name,a] of Object.entries(g.attributes)){
   let s=a.itemSize,to=new Float32Array(take.length*6*s)

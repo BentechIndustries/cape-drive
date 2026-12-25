@@ -20,12 +20,22 @@ const within=(u,v,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(
 }
 
 // ---------------------------------------------------------------- building kit
-const GREY=0x666d77,CREAM=0xe2d8ba,TAN=0xb99c66,PINK=0xd59d8a,STEEL=0x33373b,SHEET=0x8f8a7e
+const GREY=0x666d77,CREAM=0xe0cd9f,TAN=0xb99c66,PINK=0xd59d8a,STEEL=0x33373b,SHEET=0x68635b
 const up=(u,v,y)=>{let [x,z]=at(u,v);return [x,y,z]}
 const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
+// Openings for the mission in city/warehouse.js, each [u0, u1, v0, v1, y0, y1]. A wall that runs through one gets a hole
+// there, in place of any window it touches. The city itself has none.
+let openings=[]
+function opened(a,b,y0,y1,holes){
+ let L=len(a,b);for(let [u0,u1,v0,v1,l,h] of openings){
+  let t=[0,1];for(let [p,d,lo,hi] of [[a[0],b[0]-a[0],u0,u1],[a[1],b[1]-a[1],v0,v1]]){if(Math.abs(d)<1e-6){if(p<lo||p>hi)t[1]=-1}else{let q=[(lo-p)/d,(hi-p)/d].sort((m,n)=>m-n);t=[Math.max(t[0],q[0]),Math.min(t[1],q[1])]}}
+  let s=[t[0]*L,t[1]*L],y=[Math.max(l,y0),Math.min(h,y1)];if(s[1]-s[0]<.5||y[1]-y[0]<.2)continue
+  holes=[...holes.filter(q=>q.s[1]<=s[0]||q.s[0]>=s[1]||q.y[1]<=y[0]||q.y[0]>=y[1]),{s,y,fill:'open'}]}
+ return holes}
 // A wall from a to b with openings cut into it. Seen from outside, a is on the left.
 // holes: {s:[from,to] along the wall, y:[from,to], ...}; what fills them is set by `fill`.
 function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
+ if(openings.length)holes=opened(a,b,y0,y1,holes)
  let L=len(a,b),t=[(b[0]-a[0])/L,(b[1]-a[1])/L],[ax,az]=at(...a),[bx,bz]=at(...b),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,mid=at((a[0]+b[0])/2,(a[1]+b[1])/2)
  let shell=store('shell',...mid),trim=store('trim',...mid),paint=C3(col),K=[brick?0:kind,seed,0,brick?1:0]
  let P=(s,y,d=0)=>[ax+s*tx-d*nx,y,az+s*tz-d*nz]
@@ -98,10 +108,11 @@ const front=(u0,u1,y0,y1,col,holes,look)=>wall([u1,0],[u0,0],y0,y1,col,holes.map
 const pipe=(u,top=EAVE)=>slab3(u,-.09,0,top,.13,.13,0x5f6670)
 const tall=(list,w=1.35,y=[6.7,9.1],cols=4)=>list.map(u=>hole(u,w,...y,{cols,rows:5}))
 const ledge=(u0,u1,y,h,d,col=0x6f7680)=>slab3((u0+u1)/2,-d/2,y,h,u1-u0,d,col,8)
-function yardSide(a,b,more={}){ // cream, three rows of wide windows between piers
+function yardSide(a,b,more={},change=h=>h){ // cream: three rows of windows between ribs, small ones on the ground floor and the tallest at the top
  let L=len(a,b),n=Math.max(1,Math.round(L/3.6)),p=L/n,holes=[]
- for(let i=0;i<n;i++)for(let y of [[1.1,2.5],[4.2,5.7],[7.3,8.8]])holes.push({s:[(i+.5)*p-p*.37,(i+.5)*p+p*.37],y,cols:6,rows:2,bar:.02,sill:0xcfc5a6,...more})
- wall(a,b,-1,EAVE,CREAM,holes)}
+ for(let i=0;i<n;i++)for(let [y,w,rows] of [[[1.3,2.4],.24,2],[[4,5.5],.37,2],[[6.8,9],.37,4]])holes.push({s:[(i+.5)*p-p*w,(i+.5)*p+p*w],y,cols:w<.3?4:6,rows,bar:.02,sill:0xcfc5a6,...more})
+ for(let i=0;i<=n;i++){let u=a[0]+(b[0]-a[0])*Math.min(L-.2,Math.max(.2,i*p))/L;slab3(u,a[1]+.08,0,EAVE-.3,.34,.2,0xdac693,8)}for(let y of [3.35,6.2])slab3((a[0]+b[0])/2,a[1]+.05,y,.22,L,.12,0xdac693,8)
+ wall(a,b,-1,EAVE,CREAM,change(holes,L))}
 const S1=[[0,0],[42.6,0],[42.6,13.6],[5.1,13.6]],N1=[[47,0],[102.8,0],[102.8,13.5],[87.1,13.5],[87.1,11.4],[47,11.4]]
 function southRange(){
  // Albert Road end up to the driveway
@@ -157,17 +168,40 @@ function northRange(){
  ledge(95.8,102.8,3.72,.3,.35);for(let u of [47.1,69.6,94.1])pipe(u)
  wall([102.8,13.5],[102.8,0],-1,EAVE,CREAM);wall([102.8,13.5],[102.8,13.5+1e-3],0,1,CREAM)
  wall([47,0],[47,11.4],-1,4.95,GREY,[{s:[3.4,4.6],y:[.1,2.4],fill:'plain',col:0x1d2125},{s:[3.2,4.8],y:[2.9,3.9],cols:5,rows:2}])
- yardSide([47,11.4],[87.1,11.4])
+ yardSide([47,11.4],[87.1,11.4],{},(h,L)=>[...h.filter(q=>q.s[1]<L-3.7),...[[4,5.4],[7,8.8]].map(y=>hole(L-1.02,1,...y,{cols:3,rows:4,sill:0xcfc5a6})),hole(L-1.02,1.1,.72,3,{fill:'plain',col:0x3a3833,deep:.5,sill:false})])
  let N=[[42.6,0],[93,0],[93,11.4],[42.6,11.4]],{A,B}=ridged(N,EAVE,PITCH,SHEET,{ends:CREAM,gables:[0,0]})
  for(let u of [44.7,59.5,69,75.1,82.2,88.3])patch(N[3],N[2],A,B,EAVE,PITCH,u-42.6-.45,u-42.6+.45,.3,.68,0xcfd2c4,13)
  for(let u of [47.4,59.4,71.7,84.9])vent(u,5.6)
- ridged([[92.2,0],[102.8,0],[102.8,13.5],[92.2,13.5]],EAVE,PITCH+.35,0x86816f,{ends:CREAM,over:.5})
+ ridged([[92.2,0],[102.8,0],[102.8,13.5],[92.2,13.5]],EAVE,PITCH+.35,0x6e695f,{ends:CREAM,over:.5})
  // lift house on the yard slope
- let lift=[[46.6,7.6],[55.4,7.6],[55.4,11.42],[46.6,11.42]];walls(lift,EAVE,13,CREAM,(i,L)=>L>5?[]:[{s:[1.5,2.3],y:[10.6,11.8],cols:2,rows:2}]);slab(lift,13,0x6f6b62)}
+ let lift=[[46.6,7.6],[55.4,7.6],[55.4,11.42],[46.6,11.42]];walls(lift,EAVE,13,CREAM,(i,L)=>L>5?[]:[{s:[1.5,2.3],y:[10.6,11.8],cols:2,rows:2}]);slab(lift,13,0x524e48)}
 function northWing(){
  let p=[[87.1,11.4],[100.3,11.4],[100.8,31.6],[88.6,32]]
- walls(p,-1,EAVE,CREAM,(i,L,a,b)=>a[1]<12&&b[1]<12?null:rowOf(L,3.6,L>15?2.9:1.2,[[1.1,2.5],[4.2,5.7],[7.3,8.8]],{cols:6,rows:2,sill:0xcfc5a6}))
- ridged([[87.1,9],[88.6,32],[100.8,31.6],[100.3,9]],EAVE,PITCH+.2,0x7c786b,{ends:CREAM,gables:[null,1]});slab([[87,11.3],[93,11.3],[93,13.6],[87,13.6]],EAVE,0x7c786b,21)}
+ walls(p,-1,EAVE,CREAM,(i,L,a,b)=>{
+  if(a[1]<12&&b[1]<12)return null
+  let rows=rowOf(L,3.6,L>15?2.9:1.2,[[1.1,2.5],[4.2,5.7],[7.3,8.8]],{cols:6,rows:2,sill:0xcfc5a6});if(Math.max(a[0],b[0])>90)return rows
+  // the yard corner as in the picture: one wide window high up, behind bars
+  let s=v=>Math.abs(v-a[1])/Math.abs(b[1]-a[1])*L,w=[s(15.2),s(18.8)].sort((p,q)=>p-q)
+  return [...rows.filter(h=>h.y[0]>2||h.s[1]<Math.min(s(14),s(27.3))||h.s[0]>Math.max(s(14),s(27.3))),{s:w,y:[1.95,3.55],cols:8,rows:3,bar:.03,cloth:0},{s:[s(24),s(27)].sort((p,q)=>p-q),y:[0,3.1],fill:'roller',deep:.3,col:0x9a9d9c}]})
+ ridged([[87.1,9],[88.6,32],[100.8,31.6],[100.3,9]],EAVE,PITCH+.2,0x5e5a54,{ends:CREAM,gables:[null,1]});slab([[87,11.3],[93,11.3],[93,13.6],[87,13.6]],EAVE,0x5e5a54,21)
+ // the head of the stairs in the corner stands out of the roof
+ let top=[[87.3,14.2],[91,14.2],[91,17.6],[87.55,17.6]];walls(top,EAVE-.4,11.9,CREAM);slab(top,11.92,0x57534d,21);yardCorner()}
+// The corner of the yard where the north wing meets the hall, after a photograph taken there: concrete steps up to a door
+// with a barred gate and stairs behind it, the barred window, pipes, a horn speaker and patched plaster
+function yardCorner(){
+ let on=(v,d=0)=>[87.1+(v-11.4)*.0728-d,v],grey=0x7c828a,white=0xe9e9e4,cream=0xe6d7b0,stone=0x9b968a
+ let rod=(c,a,b,w)=>bar(c,a,b,w),lay=(v0,v1,y0,y1,c)=>{let m=on((v0+v1)/2,.01),[x,z]=at(...m);block(store('trim',x,z),x,z,y0,y1-y0,v1-v0,.02,-U[0],-U[1],C3(c),8,.3)}
+ slab3(86.15,12.05,0,.72,1.75,1.3,stone,8);for(let i=0;i<3;i++)slab3(86.42,12.87+.34*i,0,.54-.18*i,1.2,.34,stone,8);slab3(86.1,14.1,0,.07,1.1,.6,0x8b8c7c,8)
+ for(let [a,b] of [[[85.32,11.5,.72],[85.32,12.66,.72]],[[85.32,12.66,.72],[85.84,12.66,.72]],[[85.84,12.7,.72],[85.84,13.75,.1]]]){for(let h of [.45,.92])rod(grey,[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h],.045);for(let p of [a,b])rod(grey,p,[p[0],p[1],p[2]+.92],.045)}
+ // the gate stands open against the wall of the wing
+ {let a=[86.66,11.5],b=[86.98,12.55],p=(k,y)=>[...mix(a,b,k),y];for(let y of [.8,1.34,1.88,2.42,2.95])rod(0x6f655c,p(0,y),p(1,y),.035);for(let k of [0,.25,.5,.75,1])rod(0x6f655c,p(k,.8),p(k,2.95),k%1?.025:.045)}
+ for(let i=0;i<=19;i++){let v=15.05+i*.205;rod(white,[...on(v,.13),1.8],[...on(v,.13),3.72],.022);rod(white,[...on(v,.13),3.72],[...on(v+.05,.22),3.82],.022)}for(let y of [1.95,2.75,3.5])rod(white,[...on(14.9,.12),y],[...on(19.1,.12),y],.03)
+ rod(cream,[...on(14.5,.07),4],[...on(31,.07),4.15],.08);rod(cream,[...on(14.5,.07),4],[...on(14.5,.07),4.35],.08);rod(cream,[...on(14.2,.05),0],[...on(14.2,.05),3.35],.05)
+ rod(cream,[...on(19.7,.1),.1],[...on(19.7,.1),EAVE],.13);for(let d of [-.22,.22])rod(grey,[...on(19.7+d,.24),0],[...on(19.7+d,.24),1.5],.05);for(let y of [.5,1,1.5])rod(grey,[...on(19.48,.24),y],[...on(19.92,.24),y],.05)
+ rod(cream,[84.75,11.5,0],[84.75,11.5,EAVE],.12) // down the wall of the hall
+ rod(0x1d1d1f,[...on(14,.05),8.6],[...on(13.95,.05),4.9],.035);rod(0x1d1d1f,[...on(13.95,.05),4.9],[...on(14,.05),4.5],.07);rod(0x1d1d1f,[...on(14,.05),4.5],[...on(14.1,.05),3.55],.03);rod(0x1d1d1f,[...on(14,.05),8.6],[86.2,11.46,8.9],.03)
+ {let [x,z]=at(...on(14.85,.16));rock(0xcdbd98,x,3.8,z,.22,.22,.22);rod(0x4a3a2c,[...on(14.85,.2),3.8],[...on(14.85,.29),3.78],.16)}
+ lay(12.35,13.2,2.55,3.75,0xefe6cc);lay(13.3,13.8,2.6,3.45,0xece2c6);lay(12.1,12.3,2.9,3.8,0xd3ab7c);lay(14.42,14.75,3.45,3.75,0xa9a69f);lay(16,17.1,3.98,4.02,0xf1ecdd)}
 function rearRanges(){
  let two=[[1.2,2.6],[4.6,5.9]],win=(L)=>L>4?rowOf(L,3.3,2,two,{cols:4,rows:2,sill:0xcfc5a6}):[]
  let W=[[5.1,13.6],[15.4,13.6],[20.3,26],[10.3,26.8]],M=[[31.3,13.6],[41.4,13.6],[41,22.9],[31.2,22.9]],R=[[10.3,26.8],[20.3,26],[31.2,22.9],[41,22.9],[40.5,29.4],[15.2,39.7]]
@@ -281,7 +315,7 @@ function warehouse(){let p=[[23.3,51.8],[168.3,45.6],[170.5,76.3],[24.2,80.7]];w
 const HOMES=[
  [S1,3,GREY,southRange],[N1,3,GREY,northRange],[[[87.1,11.4],[100.3,13.5],[100.8,31.6],[88.6,32]],3,CREAM,northWing],
  [[[5.1,13.6],[15.4,13.6],[20.3,26],[31.2,22.9],[31.3,13.6],[41.4,13.6],[41,22.9],[40.5,29.4],[15.2,39.7]],2,CREAM,rearRanges],
- [long(49,63.7,14,31),2,CREAM,shed(long(49,63.7,14,31),long(49,63.7,14,31),4.6,2.5,CREAM,0x6b675e,{},some(5.5,3.4,[[1.2,2.8]],{cols:5,rows:2}))],
+ [long(49,63.7,14,31),2,CREAM,shed(long(49,63.7,14,31),long(49,63.7,14,31),4.6,2.5,CREAM,0x514b45,{},some(5.5,3.4,[[1.2,2.8]],{cols:5,rows:2}))],
  [long(45.2,61,31.1,37.2),1,CREAM,flat(long(45.2,61,31.1,37.2),4,CREAM,0x8d979c)],
  [long(45.8,60.6,38,47.3),2,0xb9bdbd,shed(long(45.8,60.6,38,47.3),long(45.8,60.6,38,47.3),6,1.6,0xb9bdbd,0xa7adb0,{kind:21})],
  [long(60.6,99.9,37,46),2,CREAM,shed(long(60.6,99.9,37,46),long(60.6,99.9,37,46),5.4,1.7,CREAM,0xe2e4e4)],
@@ -361,12 +395,43 @@ const PARTS=[ // [u, v, reach, draw]
  ...[[76.2,-40],[79,-25.7],[72,-14.5]].map(([u,v])=>[u,v,2,()=>{let [x,z]=at(u,v);box(0xd9dad4,x,.45,z,.45,.07,1.7,0,ACROSS);box(0xd9dad4,...(([a,b])=>[a,.8,b])(at(u-.25,v)),.06,.35,1.7,0,ACROSS);stop([u,v-.7],[u,v+.7],.2)}]),
  // bus shelter on the red paving
  [-3.5,-10.7,4,()=>{for(let u of [-5.4,-1.6]){post(0x9da3a5,u,-11.3,2.4,.1);post(0x9da3a5,u,-10.2,2.4,.1);stop([u,-11.3],[u,-10.2],.06)}slab3(-3.5,-10.75,2.4,.14,4.5,1.6,0x9da3a5);{let [x,z]=at(-3.5,-11.35);panel(store('rail',x,z),x,z,.35,2.2,3.7,-U[1],U[0],C3(0xffffff),NOWIN,[14,.2,0,0],1.85)}slab3(-3.5,-11,.42,.07,2.6,.4,0xa33a30);bar(0xa33a30,[-1.6,-10.1,.1],[-1.6,-11.2,2.4],.12);stop([-5.4,-11.35],[-1.6,-11.35],.06)}],
+ // the yard of number 6: marked bays along the hall, the wing and the white shed, and the two vents on the roof of the shed
+ [76,22,16,()=>{for(let i=0;i<9;i++)line(65+i*2.45,11.9,65+i*2.45,16.2,.1,PAINT);for(let i=0;i<4;i++)line(83.6,18.4+i*2.6,87.4,18.4+i*2.6,.1,PAINT);for(let i=0;i<6;i++)line(72.6+i*2.5,31.6,72.6+i*2.5,36,.1,PAINT)}],
+ [53,20,9,()=>{line(48.6,12.3,48.6,13.8,.1,PAINT);for(let u of [52.7,59.8]){let [x,z]=at(u,20.4);furnitureTank2(x,6.3,z,.34,.5,0x3f3932,8);furnitureTank2(x,6.8,z,.5,.16,0x4a433b,8)}}],
  // paint
  [20,-5,30,()=>{for(let [a,b] of [[16.5,18],[22.8,24.3],[37.8,39.3],[47.6,49]])bracket(a,b,-1.75,-.65);bracket(12.2,19.7,-9.5,.6);bracket(38.4,41.8,-9.5,.6);bracket(-12,2,-8,2.4);bracket(-23.3,-14.6,-9.4,2);line(4,-2,-18,-2,.1);arrow(8.6,-5.6)
   for(let i=0;i<8;i++)line(20.9+i*2.5,-16.6,20.9+i*2.5,-12.8,.1,PAINT);line(38.7,-17,38.7,-10,.12,PAINT);line(-26.8,-9.5,-23,-1.6,.25,PAINT)}],
  [85,-5,30,()=>{for(let [a,b] of [[63,64],[69.3,71],[91.4,94]])bracket(a,b,-1.75,-.65);bracket(107,112.8,-1.75,-.65);arrow(88.4,-5.6);line(97,-7.55,110.5,-7.55,.08,0xb5483c);line(115.3,-7.55,144.8,-7.55,.08,0xb5483c);line(119.7,-1.8,144.8,-1.8,.08,0xb5483c)
   line(90.7,-9.9,93.8,-9.7,.3,PAINT);line(90.6,-10,88.9,-18.5,.12,PAINT);stopWord(...at(92,-12.2),heading(.1,1));line(82.5,-9.5,85.2,-10.2,.1);line(85.2,-10.2,86.2,-13,.1);line(94.3,-10,98,-8,.1);arrow(144,-4.6)}],
  ...GROWN.map(([u,v,h,w])=>[u,v,w/2,()=>broadleaf(...at(u,v),h,w)])]
+// Loose steel plates over the gutter across the yard of number 6. They clatter under wheels, and a little under feet
+const GUTTER={u:72.45,v:[17.4,30.4],wide:.56}
+PARTS.push([GUTTER.u,24,8,()=>{
+ slab3(GUTTER.u,23.9,0,.012,GUTTER.wide+.16,13.2,0x2a2825);let v=GUTTER.v[0]
+ for(let i=0;v<GUTTER.v[1]-.4;i++){let l=.95+.5*hash(i,4),[x,z]=at(GUTTER.u+.04*(hash(i,1)-.5),v+l/2),s=.045*(hash(i,2)-.5),c=[0x6e4a34,0x7d5238,0x5f4436,0x85593c][Math.floor(hash(i,7)*4)]
+  let d=[U[0]*Math.cos(s)-U[1]*Math.sin(s),U[1]*Math.cos(s)+U[0]*Math.sin(s)];block(store('trim',x,z),x,z,.012,.018+.012*hash(i,3),GUTTER.wide,l-.03,-d[1],d[0],C3(c),13,.3);v+=l}}])
+{
+ let takes_=null,last=new Map(),next=0
+ // A steel plate has many tones that don't fit together. Each blow is followed by the plate bouncing back into its frame
+ function make(ctx,seed){
+  let R=ctx.sampleRate,n=Math.floor(R*1.1),b=ctx.createBuffer(1,n,R),d=b.getChannelData(0),tones=[187,274,421,563,798,1130,1571,2240,3010,4175].map((f,i)=>[f*(.93+.14*hash(seed,i)),Math.exp(-i*.17),5+i*2.4])
+  let hits=[[0,1]],t=0,gap=.085+.03*hash(seed,20);for(let k=1;k<7;k++){t+=gap;gap*=.74+.1*hash(seed,k);hits.push([t,.72*.72**k*(1+.5*hash(k,seed))])}
+  for(let [t0,a] of hits){let from=Math.floor(t0*R),shift=1+.02*(hash(t0,seed)-.5);for(let i=from;i<n;i++){let s=(i-from)/R,x=0;if(s>.75)break;for(let [f,g,q] of tones)x+=g*Math.sin(6.28319*f*shift*s)*Math.exp(-q*s);d[i]+=a*(.26*x+.9*(Math.random()*2-1)*Math.exp(-s*95)+.5*Math.sin(6.28319*78*s)*Math.exp(-s*24))}}
+  let top=0;for(let v of d)top=Math.max(top,Math.abs(v));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/top*1.7)*.95*Math.min(1,(n-i)/2000);return b}
+ function clatter(loud,rate=1){
+  let c=motorCtx;if(!c||muted||c.state!=='running')return
+  takes_??=[1,2,3].map(s=>make(c,s));let s=c.createBufferSource(),g=c.createGain();s.buffer=takes_[Math.floor(Math.random()*3)];s.playbackRate.value=rate*(.93+.14*Math.random());g.gain.value=loud;s.connect(g).connect(c.destination);s.start();CITY.plates.heard++}
+ const over=(key,x,z,pace,foot)=>{ // true when this wheel or foot has just come onto the plates
+  let [u,v]=back(x,z),on=Math.abs(u-GUTTER.u)<GUTTER.wide/2+pace*.02&&v>GUTTER.v[0]&&v<GUTTER.v[1],was=last.get(key);last.set(key,[u,on])
+  if(!was||Math.abs(was[0]-u)>4)return false
+  return !was[1]&&(on||v>GUTTER.v[0]&&v<GUTTER.v[1]&&(was[0]-GUTTER.u)*(u-GUTTER.u)<0)}
+ CITY.plates={heard:0,step(){
+  if(paused||launching)return
+  if(!walk){let s=Math.sin(heading_()),c=Math.cos(heading_());if(Math.abs(back(pos.x,pos.z)[0]-GUTTER.u)>12)return last.clear()
+   for(let f of [-1.2,1.2])for(let a of [-.7,.7])if(over(f+','+a,pos.x-s*f+c*a,pos.z-c*f-s*a,measured)&&measured>.4&&performance.now()>next){next=performance.now()+45;clatter(Math.min(1,.45+measured*.07),1.05-Math.min(.15,measured*.01))}}
+  else if(onfoot.hero.y<.3&&over('foot',person.x,person.z,0))clatter(Math.min(.3,.08+Math.hypot(vx,vz)*.03),1.25)}}
+ const heading_=()=>travel
+}
 const CARS=[[8.4,-2.5],[13.6,-2.5],[31.5,-2.5],[52.5,-2.6],[59,-2.6],[74.6,-2.6],[80.6,-2.6],[86,-2.6],[106.5,-2.4],[97,-11.1],...[22.2,24.7,29.7,32.2,37.2].map(u=>[u,-14.5,1]),[44.5,-14,0],[70.9,14.4,1],[80.9,14.2,1],[75.3,28.6,1],[80.2,28.6,1],[68.8,34,1],[84.9,33,1],[25,19.5,1],[89.3,-41,2]]
 
 // ---------------------------------------------------------------- ground
@@ -381,13 +446,13 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-function carve(ground,box){ // cuts each piece out of every surface and lays it in its own
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own
  let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
  let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
  let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
  let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]]
- for(let [layer,corners] of LAID){
-  let p=corners.map(q=>at(...q));if(size(p)<0)p.reverse()
+ for(let [layer,corners] of laid){
+  let p=[...corners];if(size(p)<0)p.reverse()
   for(let i=0;i<4&&p.length>2;i++)p=cut(p,edges[i],edges[(i+1)%4],1)
   if(p.length<3||size(p)<.01)continue
   let X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z)
@@ -400,6 +465,11 @@ function carve(ground,box){ // cuts each piece out of every surface and lays it 
    if(hit){flat[k]=next;touched.add(k)}})
   for(let i=2;i<p.length;i++)flat[layer].push([p[0],p[i-1],p[i]]);touched.add(layer)}
  for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
+
+// For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
+CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach){
+ openings=cut;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[]}
+ for(let [u,v,,fn] of PARTS)if(reach(u,v))fn()}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
@@ -422,6 +492,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  for(let [u,v,h,w] of GROWN){let q=at(u,v);if(mine(...q))(data.woods??=[]).push([...q,0,h,w])} // how they look from further off
  {let q=put(165.6,-3.4);if(mine(...q))data.trees.push([...q,1,6.2])} // the palm behind the gatehouse
  data.local=PARTS.map(([u,v,r,fn])=>[...at(u,v),r,fn]).filter(r=>mine(r[0],r[1]))
- carve(data.ground,box)})
+ CITY.carve(data.ground,box,LAID.map(([layer,p])=>[layer,p.map(q=>at(...q))]))})
 function near_(a,b){let [u,v]=back(...a),[w,q]=back(...b);return Math.max(u,w)>-40&&Math.min(u,w)<170&&Math.max(v,q)>-130&&Math.min(v,q)<60}
 }

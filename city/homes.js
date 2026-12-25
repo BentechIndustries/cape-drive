@@ -1,0 +1,73 @@
+'use strict'
+// Ordinary streets whose homes are made up by rule where the data has holes. tools/homes.py decides everything that stands
+// on them and puts it into the tables of the map squares (homes: [block, ...]); this file only draws it, with the kit in
+// city/plots.js, the way city/finsbury.js draws its own street. A block is one straight piece of a street with places
+// [d, o] of its own; a house may stand at an angle and has its own too. Nothing is worked out before a square arrives.
+{
+const GREENS=[[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],[0xa2c468,0x8cb05a],[0xc8de80,0xb0cc70,0xfffdf0],[0x9cc070,0x88ac60,0xc87fa0]]
+const TREES={plane:{bark:0xada088,low:.42},broad:{low:.36,bark:0x9a8c78},young:{low:.3,limbs:4,twigs:1}}
+const middle=p=>{let A=0,x=0,z=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length],k=a*d-c*b;A+=k;x+=(a+c)*k;z+=(b+d)*k}return [x/3/A,z/3/A]} // the centre of a ring, as shapely gives it
+// a wire that sags between two places in the air
+function wire(x,y,z,u,v,w,sag,t){let m=[(x+u)/2,(z+w)/2],my=(y+v)/2-sag,b=(a,c,d,e,f,g)=>beam(0x23282a,a,c-gnd(a,d),d,e,f-gnd(e,g),g,t);b(x,y,z,m[0],my,m[1]);b(m[0],my,m[1],u,v,w)}
+// poles with a crossbar, and the wires that hang between them and go over to the houses
+function mast([x,z,h,timber,lamp,r,to]){
+ let Y=gnd(x,z)+h,c=[Math.cos(r),-Math.sin(r)]
+ pole(timber?0x5b4a3a:0xb4b5b0,x,h/2,z,.2,h,.2);box(timber?0x4a3e33:0x6f6a60,x,h-.55,z,1.1,.1,.1,0,r);furniture.push([x,z,x,z,.12,false]);if(lamp)lampPost(x,z,r,6.4,1.6)
+ for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
+const made=new Map() // blocks that reach into several squares are prepared once
+function prepare(b){
+ let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[],add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
+ let kits=b.houses.map(h=>[CITY.kit(h.O,h.U),h]),solid=kits.flatMap(([k,h])=>h.wings.filter(w=>!w.y).map(w=>[k,w])),inside=(x,z,m)=>solid.some(([k,w])=>K.inRect(...k.back(x,z),w.r,m))
+ for(let [k,h] of kits){rows.push(...k.rows(h))
+  if(h.wings.every(w=>w.post))for(let w of h.wings)parts.push([...k.at((w.r[0]+w.r[1])/2,(w.r[2]+w.r[3])/2),6,()=>k.shelter(w)])} // a roof on posts alone is no building
+ for(let l of b.lines)for(let [p,r,fn] of K.parts(l))add(p[0],p[1],r,fn)
+ for(let g of b.gravel)over(g,0,()=>pave(...g))
+ for(let p of b.paved)over(p,0,()=>pave(...p.slice(0,5),.02))
+ for(let p of b.pools)over(p,1,()=>K.pool(p))
+ for(let [d0,d1,o0,o1,size,k] of b.beds)for(let n=Math.ceil((d1-d0)/14),i=0;i<n;i++){let a=d0+(d1-d0)*i/n,c=d0+(d1-d0)*(i+1)/n;add((a+c)/2,(o0+o1)/2,8,()=>K.bed(a,c,o0,o1,size,GREENS[k]))}
+ for(let [d,o,w] of b.balls)add(d,o,1,()=>{let [x,z]=at(d,o);shape(shrub,new T.Color(0xc4dc84),x,w*.42,z,w*1.1,w*.95,w*1.1,0,d)})
+ for(let [d,o,kind,h,w,lean] of b.trees)add(d,o,w/2,()=>K.tree(d,o,{twigs:2,...TREES[kind],h,w,lean,thick:Math.min(.8,h*.046)}))
+ for(let p of b.poles)parts.push([p[0],p[1],4,()=>mast(p)])
+ K.keepOpen(...b.paved,...b.lines.flatMap(l=>K.gateways(l)))
+ return {b,K,parts,rows,solid,inside}}
+CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
+ if(!data.homes||data.housed)return
+ data.housed=true
+ let x0=i*500,z0=j*500,mine=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
+ let blocks=data.homes.map(b=>{let k=area+b.id;if(!made.has(k))made.set(k,prepare(b));return made.get(k)})
+ let find=(x,z,test)=>blocks.some(({b,K})=>{let [d,o]=K.back(x,z);return d>-20&&d<b.length+20&&Math.abs(o)<60&&test(d,o,b,K)}),zone=(x,z,m=0)=>find(x,z,(d,o,b,K)=>b.zones.some(r=>K.inRect(d,o,r,m)))
+ let gone=blocks.flatMap(k=>k.b.gone)
+ data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !gone.some(p=>Math.abs(p[0]-x)<.4&&Math.abs(p[1]-z)<.4)})
+ for(let {rows} of blocks)for(let b of rows){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);if(mine((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw}))}
+ data.walls=(data.walls||[]).filter(r=>!zone(r[0],r[1],2.5))
+ // bare earth in the gardens is lawn here
+ let [v,t]=data.ground[8],[w,u]=data.ground[7],keep=[]
+ for(let i=0;i<t.length;i+=3){let p=[0,1,2].map(k=>[v[2*t[i+k]],v[2*t[i+k]+1]]);if(zone((p[0][0]+p[1][0]+p[2][0])/30,(p[0][1]+p[1][1]+p[2][1])/30,6))for(let q of p){u.push(w.length/2);w.push(...q)}else keep.push(t[i],t[i+1],t[i+2])}
+ data.ground[8]=[v,keep]
+ let along=(d,b)=>b.zones.some(z=>d>z[0]&&d<z[1])
+ data.lamps=(data.lamps||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>along(d,b)&&Math.abs(o)<7))
+ data.cars=(data.cars||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>b.paved.some(p=>p[1]-p[0]>2&&Math.min(Math.abs(p[2]),Math.abs(p[3]))<4&&(p[2]+p[3])*o>0&&Math.abs(o)<7&&d>p[0]-2.6&&d<p[1]+2.6))) // nobody parks across a drive
+ let left=data.cars.map(r=>blocks.map(({b,K})=>[b,...K.back(r[0],r[1])]).filter(([b,d,o])=>d>0&&d<b.length&&o<0&&o>-7))
+ data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>o>0&&o<7&&left.some(l=>l.some(q=>q[0]===b&&Math.abs(q[1]-d)<7)))) // or opposite another car, where nobody could pass
+ // The trees along the street are ours. Those in the gardens stay, and one that would stand in a house, a drive or a pool
+ // moves to the nearest place that is free, so that a leafy suburb stays as leafy as it is.
+ let street=(x,z)=>find(x,z,(d,o,b)=>b.zones.some(z=>d>z[0]&&d<z[1]&&(z[2]+z[3])*o>0&&Math.abs(o)<Math.min(Math.abs(z[2]),Math.abs(z[3]))+3.2))
+ let taken=(x,z)=>find(x,z,(d,o,b,K)=>b.zones.some(q=>K.inRect(d,o,q,1))&&!K.clearOf(d,o,.6)||b.pools.some(p=>K.inRect(d,o,p,1.2)))||blocks.some(k=>k.inside(x,z,1.6))
+ data.trees=(data.trees||[]).flatMap(r=>{
+  if(street(r[0],r[1]))return []
+  if(!taken(r[0],r[1]))return [r]
+  for(let far=1;far<=7;far++)for(let n=0;n<12;n++){let a=n*Math.PI/6+r[0],x=r[0]+far*Math.cos(a),z=r[1]+far*Math.sin(a);if(zone(x,z)&&!street(x,z)&&!taken(x,z)&&!houseAt(x,z))return [[x,z,...r.slice(2)]]}
+  return []})
+ data.local=[...(data.local||[]),...blocks.flatMap(k=>k.parts).filter(r=>mine(r[0],r[1]))]})
+
+// for tools/check_walls.js: one entry for each block
+CITY.plotted??={}
+let seen={}
+for(let [area,name,id,x,z,ux,uz,length,width] of CITY.homes){
+ let n=seen[name]=(seen[name]||0)+1,at=(d,o)=>[x+d*ux-o*uz,z+d*uz+o*ux]
+ CITY.plotted[name+(n>1?' '+n:'')]={at,lanes:[1.8-width/2,.2],length:Math.floor(length),loose:()=>{
+  let {b,K}=made.get(area+id),near=[...made.values()].filter(k=>k.b!==b&&Math.hypot(k.b.O[0]-b.O[0],k.b.O[1]-b.O[1])<400)
+  let walls=near.flatMap(k=>k.b.lines.flatMap(l=>l.slice(1).map((q,i)=>[k.K.at(l[i][0],l[i][1]),k.K.at(q[0],q[1])])))
+  let far=([px,pz],[[a,c],[e,f]])=>{let l=(e-a)**2+(f-c)**2||1,t=Math.max(0,Math.min(1,((px-a)*(e-a)+(pz-c)*(f-c))/l));return Math.hypot(px-a-t*(e-a),pz-c-t*(f-c))}
+  return K.loose(b.lines,[]).filter(([d,o,open])=>{let p=at(d,o);return open||!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
+}

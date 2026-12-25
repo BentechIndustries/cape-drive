@@ -230,9 +230,25 @@ function gable(g,w,y0,y1,rise,t,colour,type,cope){
  for(let s of [-1,1]){let k=h+.25,P=(x,b,y)=>at3(g,s*x,b,y),b0=-.22,b1=t+.2;face('shell',[P(k,b0,y1+.1),P(k,b1,y1+.1),P(0,b1,y1+rise+.35),P(0,b0,y1+rise+.35)],[g.ux*s*rise,h,g.uz*s*rise],cope)
   for(let [b,d] of [[b0,-1],[b1,1]])face('trim',[P(k,b,y1+.1),P(0,b,y1+rise+.35),P(0,b,y1+rise-.15),P(k,b,y1-.35)],ahead(g,d),cope)}}
 
+// single stones of other tones in a wall of blocks, for close up: `n` to a square metre, between y0 and y1
+function stones(w,y0,y1,n,tones,skip=()=>false){
+ let k=Math.round(w.l*(y1-y0)*n);for(let i=0;i<k;i++){let u=hash(i*1.7+w.x,w.z),v=hash(w.z+i,w.x*1.3+i),t=(u-.5)*(w.l-.9),y=y0+Math.floor(v*(y1-y0)/.42)*.42;if(skip(t,y))continue
+  let b=.45+.5*hash(i,u),o=.015+.02*hash(v,i),x=w.x-t*w.nz+w.nx*o,z=w.z+t*w.nx+w.nz*o,P=(s,h)=>[x-s*w.nz,Y+h,z+s*w.nx];face('trim',[P(-b/2,y),P(b/2,y),P(b/2,y+.38),P(-b/2,y+.38)],[w.nx,0,w.nz],tones[Math.floor(hash(u*9,i)*tones.length)])}}
+// a thin moulding that follows the head of an opening: round, or pointed
+function hood(x,z,y,w,h,nx,nz,colour,pointed=false,d=.2){
+ let r=w/2+.22,P=(u,v,o)=>[x+u*nz+o*nx,Y+y+v,z-u*nx+o*nz],n=8,at=i=>{if(!pointed){let t=PI*i/n;return [r*cos(t),h-w/2+r*sin(t)]}let q=w+.22,s=h-w*.866,e=Math.acos(w/2/q),j=i<=n/2?i:n-i,t=e*j/(n/2),u=q*cos(t)-w/2;return [i<=n/2?u:-u,s+q*sin(t)]}
+ for(let i=0;i<n;i++){let [a,b]=[at(i),at(i+1)],m=[(a[0]+b[0])/2,(a[1]+b[1])/2-(h-w*.6)],l=hypot(...m)||1,o=[m[0]/l,m[1]/l],e=[.17*o[0],.17*o[1]]
+  face('trim',[P(...a,d),P(...b,d),P(b[0]+e[0],b[1]+e[1],d),P(a[0]+e[0],a[1]+e[1],d)],[nx,0,nz],colour);face('trim',[P(a[0]+e[0],a[1]+e[1],0),P(b[0]+e[0],b[1]+e[1],0),P(b[0]+e[0],b[1]+e[1],d),P(a[0]+e[0],a[1]+e[1],d)],[o[0]*nz,o[1],-o[0]*nx],colour)}}
+// stone bars in a pointed window: uprights, and round lights in its head
+function tracery(x,z,y,w,h,nx,nz,colour,n=3,o=.16){
+ let g=grid(x,z,-nz,nx),s=h-w*.866,P=(u,v)=>at3(g,u,-o,y+v);for(let i=1;i<n;i++){let u=(i/n-.5)*w;bar(P(u,0),P(u,s+w*.18),.13,colour)}
+ for(let i=0;i<n;i++){let c=((i+.5)/n-.5)*w,r=w/n/2;for(let k=0;k<4;k++){let a=k*PI/4,b=a+PI/4;bar(P(c+r*cos(a),s-r*.2+r*sin(a)),P(c+r*cos(b),s-r*.2+r*sin(b)),.11,colour)}}
+ let R=w*.17;for(let k=0;k<8;k++){let a=k*PI/4,b=a+PI/4;bar(P(R*cos(a),s+w*.42+R*sin(a)),P(R*cos(b),s+w*.42+R*sin(b)),.11,colour)}}
+const cross_=(f,a,b,y,h,colour)=>{box_('trim',f,a,b,y,.17,h,.17,colour);box_('trim',f,a,b,y+h*.62,h*.6,.17,.17,colour)}
+
 // ================================================================ St George's Cathedral, designed by Herbert Baker, 1901 on: sandstone of Table Mountain under red tiles
 // a runs along the nave towards the choir; the transept with the great window faces Wale Street
-const CATH=grid(3182.9,986.6,.757,.653),SAND=0xb8a380,DRESSED=0xc9bb9e,TILES=0x8a5548
+const CATH=grid(3182.9,986.6,.757,.653),SAND=0xa88f6a,DRESSED=0xb9a583,TILES=0x7d5243,ROUGH=[0x8f7552,0x7a6148,0xc0a678,0x9c8a6e,0xb58f5e,0x85705a]
 function cathedral(p){
  let f=CATH;Y=gnd(...f.at(0,0))
  let AISLE=7.6,EAVES=14.6,m=-1,r=5.7,rise=6.3,ta=-1.9
@@ -240,12 +256,15 @@ function cathedral(p){
  let porch=(a,b)=>b<-15.1&&a>-7.95&&a<4.3
  around(p,(x,z,l,nx,nz)=>{if(porch(...f.back(x,z)))return
   strip('shell',x,z,l,nx,nz,-4,AISLE,SAND,20);ledge(x,z,l,nx,nz,AISLE-.35,.4,.25,DRESSED);ledge(x,z,l,nx,nz,.6,.3,.18,DRESSED)
-  if(l<2.6)return;let w={x,z,l,nx,nz},n=Math.max(1,Math.round(l/4.2))
+  if(l<2.6)return;let w={x,z,l,nx,nz},n=Math.max(1,Math.round(l/4.2)),lights=(t,y)=>{let k=((t/l+.5)*n%1-.5)*l/n;return Math.abs(k)<1&&y>1.8&&y<5.8}
+  stones(w,-.2,AISLE-.8,.75,ROUGH,lights);bays(w,n,(X,Z)=>{hood(X,Z,2.6,.75,2.7,nx,nz,DRESSED,true,.17);block(store('trim',X,Z),X+nx*.1,Z+nz*.1,Y+2.38,.2,1.25,.3,nx,nz,C3(DRESSED),8,.3)})
+  // the pierced parapet along the roof of the aisle
+  strip('rail',x-nx*.12,z-nz*.12,l,nx,nz,AISLE+.05,AISLE+.85,DRESSED,17);ledge(x,z,l,nx,nz,AISLE+.82,.18,.14,DRESSED)
   bays(w,n,(X,Z)=>opening(X,Z,2.6,.75,2.7,nx,nz,DRESSED,{round:'point',nxw:1,nyw:4,bar:0x3b3a38,rim:.2}))
   for(let i=1;i<n;i++){let t=(i/n-.5)*l;butt(x+t*nz,z-t*nx,nx,nz,-.5,AISLE-.6)}})
  flat(p.filter(q=>!porch(...f.back(...q))),AISLE-.3,0x7b746b)
  // the high walls, and windows with tracery between shallow buttresses
- let high=(w,n)=>{cornice(w,EAVES-.4,.4,.3,DRESSED);bays(w,n,(x,z)=>opening(x,z,AISLE+1.3,2.5,4.7,w.nx,w.nz,DRESSED,{round:'point',nxw:3,nyw:4,bar:0xb3a180,rim:.4}));for(let i=0;i<=n;i++){let t=(i/n-.5)*(w.l-1);butt(w.x-t*w.nz,w.z+t*w.nx,w.nx,w.nz,AISLE-.4,EAVES-.5,.9,.7)}}
+ let high=(w,n)=>{cornice(w,EAVES-.4,.4,.3,DRESSED);stones(w,AISLE+.9,EAVES-.7,.6,ROUGH,t=>Math.abs((t/w.l+.5)*n%1-.5)*w.l/n<1.75);bays(w,n,(x,z)=>{opening(x,z,AISLE+1.3,2.5,4.7,w.nx,w.nz,DRESSED,{round:'point',nxw:6,nyw:9,bar:0x4a4640,rim:.4});tracery(x,z,AISLE+1.3,2.5,4.7,w.nx,w.nz,DRESSED,3);hood(x,z,AISLE+1.3,2.9,5.05,w.nx,w.nz,DRESSED,true,.2)});strip('rail',w.x+w.nx*.1,w.z+w.nz*.1,w.l,w.nx,w.nz,EAVES,EAVES+.75,DRESSED,17);cornice(w,EAVES+.72,.16,.22,DRESSED);for(let i=0;i<=n;i++){let t=(i/n-.5)*(w.l-1);butt(w.x-t*w.nz,w.z+t*w.nx,w.nx,w.nz,AISLE-.4,EAVES-.5,.9,.7)}}
  for(let [a0,a1,n] of [[-27.4,ta-r,4],[ta+r,27,5]]){let w=mass(f,a0,a1,m-r,m+r,AISLE-.5,EAVES,SAND,{type:20,top:null,sides:[0,1]});high(w[0],n);high(w[1],n)}
  for(let [b0,b1,n] of [[-15.1,m-r,2],[m+r,13.8,2]]){let w=mass(f,ta-r,ta+r,b0,b1,AISLE-.5,EAVES,SAND,{type:20,top:null,sides:[2,3]});high(w[2],n);high(w[3],n)}
  hip(f,-27.3,27,m-r-.3,m+r+.3,EAVES,rise,TILES,11,0,0);hip(f,ta-r-.3,ta+r+.3,-15,13.7,EAVES,rise,TILES,11,0,0)
@@ -258,17 +277,23 @@ function cathedral(p){
  {let g=look(f,ta,-15.5,0),n=[g.uz,-g.ux],q=(a,b=0)=>g.at(a,b)
   gable(g,9.8,-1,EAVES+1,8,1.4,SAND,20,DRESSED)
   for(let s of [-1,1]){box_('shell',g,s*5.7,.7,-1,2.3,17.5,3.2,SAND,20);box_('trim',g,s*5.7,-1.2,-1,1.5,12.5,1,SAND,20);hip(g,s*5.7-1.25,s*5.7+1.25,-1,2.4,16.5,1.9,DRESSED,8)}
-  opening(...q(0),7.7,6.1,9.4,...n,0x8d7550,{round:'point',glass:false,dark:0x3a3128,rim:.55});{let [x,z]=q(0,-.08);opening(x,z,8.1,5.1,8.5,...n,DRESSED,{round:'point',nxw:5,nyw:5,bar:0xb8a684,rim:.15})}
+  opening(...q(0),7.7,6.1,9.4,...n,0x8d7550,{round:'point',glass:false,dark:0x3a3128,rim:.55});{let [x,z]=q(0,-.08);opening(x,z,8.1,5.1,8.5,...n,DRESSED,{round:'point',nxw:15,nyw:16,bar:0x39352f,rim:.15});tracery(x,z,8.1,5.1,8.5,...n,DRESSED,5,.2);hood(...q(0),7.7,6.9,10.1,...n,DRESSED,true,.32)}
+  {let W={x:g.at(0,0)[0],z:g.at(0,0)[1],l:9.8,nx:n[0],nz:n[1]};stones(W,.4,EAVES+.6,.7,ROUGH,(t,y)=>Math.abs(t)<3.6&&y>7||Math.abs(t)<5.1&&y<7.6||Math.abs(t)>4.4);for(let s of [-1,1])for(let [b,y1] of [[-.92,17],[-1.72,11.8]]){let [x,z]=g.at(s*5.7,b);stones({x,z,l:b<-1?1.5:2.3,nx:n[0],nz:n[1]},.2,y1-.6,1.1,ROUGH)}}
+  for(let s of [-1,1]){for(let y of [4.6,8.4,12.2])box_('trim',g,s*5.7,-.55,y,2.6,.28,2.4,DRESSED);turned('trim',...q(s*5.7,.6),[[.5,18.2],[.4,18.8],[.5,18.9],[.03,20.6]],8,DRESSED);for(let y of [9,13.4])opening(...q(s*5.7,-.92),y,.34,1.9,...n,DRESSED,{round:'point',glass:false,dark:0x201a14,rim:.14})}
+  cross_(g,0,.4,EAVES+9.2,1.9,DRESSED);for(let i=0;i<7;i++)for(let s of [-1,1])box_('trim',g,s*(4.5-i*.62),-.3,EAVES+1.6+i*1,.34,.34,.34,DRESSED) // small knobs up the edge of the gable
   rose(...q(0),EAVES+4.6,.75,n,DRESSED,6)
   // the round porch, two doors under a pierced parapet, and its steps
   let c=[[-5.2,0],[-5.1,-1.5],[-3.5,-3.3],[0,-4.1],[3.5,-3.3],[5.1,-1.5],[5.2,0]].map(v=>g.at(...v))
   around(c,(x,z,l,nx,nz)=>{if(nx*n[0]+nz*n[1]<-.5)return;strip('shell',x,z,l,nx,nz,-4,6.3,SAND,20);ledge(x,z,l,nx,nz,5.9,.35,.3,DRESSED);ledge(x,z,l,nx,nz,7.35,.25,.2,DRESSED);let k=Math.round(l/.55);for(let i=0;i<k;i++){let t=((i+.5)/k-.5)*l;block(store('trim',x,z),x+t*nz-nx*.1,z-t*nx-nz*.1,Y+6.2,1.2,.22,.22,nx,nz,C3(DRESSED),8,.3,false)}
-   if(l>3.3)opening(x,z,.5,2.3,4.7,nx,nz,DRESSED,{round:'point',glass:false,dark:0x1d1712,rim:.35})})
-  flat(c,6.3,0x7b746b);for(let i=0;i<4;i++)box_('trim',g,0,-3.3-i*.18,-.5,7.6+i*.7,.95-i*.2,2+i*.6,0x9b8a6c)}
+   if(l>3.3)opening(x,z,.5,2.3,4.7,nx,nz,DRESSED,{round:'point',glass:false,dark:0x1d1712,rim:.35});if(l>3.3){hood(x,z,.5,3,5.05,nx,nz,DRESSED,true,.24);let h=grid(x,z,-nz,nx);for(let s of [-1,1]){box_('trim',h,s*.56,-.14,.5,1.06,3.3,.08,0x4a3120);for(let y of [1.1,2.9])box_('trim',h,s*.56,-.2,y,.95,.09,.05,0x1d1b19);for(let e of [1.25,1.5])column(h,s*e,-.22-(e-1.25)*.6,.4,3.6,.09,DRESSED,8)}}stones({x,z,l,nx,nz},.2,5.7,1,ROUGH,t=>Math.abs(t)<1.7&&l>3.3)})
+  flat(c,6.3,0x7b746b);for(let i=0;i<4;i++)box_('trim',g,0,-3.3-i*.18,-.5,7.6+i*.7,.95-i*.2,2+i*.6,0x9b8a6c)
+  // lanterns by the doors, and the notice board
+  for(let s of [-1,1]){let [x,z]=g.at(s*2.6,-4.3);turned('trim',x,z,[[.06,3],[.2,3.1],[.24,3.7],[.05,4]],6,0x24211d)}
+  box_('trim',g,8.6,-3.4,-.3,.1,2.3,.1,0x2a2622);box_('trim',g,10.8,-3.4,-.3,.1,2.3,.1,0x2a2622);box_('trim',g,9.7,-3.4,.9,2.3,1.3,.12,0x3b2c22);box_('trim',g,9.7,-3.47,1,2,1.1,.05,0xe8e2d2)}
  // ---- the transept towards the garden, with the rose window
- {let g=look(f,ta,14.1,1),n=[g.uz,-g.ux];gable(g,11,AISLE-1,EAVES+.8,7.4,1,SAND,20,DRESSED);rose(...g.at(0,0),EAVES-.6,2.4,n,DRESSED,16);for(let a of [-2.2,0,2.2])opening(...g.at(a,0),AISLE+.6,.8,2.4,...n,DRESSED,{round:'point',nxw:1,nyw:3})}
+ {let g=look(f,ta,14.1,1),n=[g.uz,-g.ux];gable(g,11,AISLE-1,EAVES+.8,7.4,1,SAND,20,DRESSED);rose(...g.at(0,0),EAVES-.6,2.4,n,DRESSED,16);stones({x:g.at(0,0)[0],z:g.at(0,0)[1],l:11,nx:n[0],nz:n[1]},AISLE,EAVES+.8,.7,ROUGH,(t,y)=>Math.abs(t)<3.1);cross_(g,0,.5,EAVES+8.3,1.7,DRESSED);for(let a of [-2.2,0,2.2])opening(...g.at(a,0),AISLE+.6,.8,2.4,...n,DRESSED,{round:'point',nxw:1,nyw:3})}
  // ---- the end of the nave
- {let g=look(f,-27.7,m,2),n=[g.uz,-g.ux];gable(g,10.6,AISLE-1,EAVES+.8,7.4,1,SAND,20,DRESSED);for(let [a,w,h] of [[-2.7,1.6,5],[0,2,6.2],[2.7,1.6,5]])opening(...g.at(a,0),AISLE+.6,w,h,...n,DRESSED,{round:'point',nxw:2,nyw:5,bar:0xb3a180});for(let s of [-1,1]){box_('shell',g,s*5.5,.6,-1,1.7,17,2.2,SAND,20);hip(g,s*5.5-.9,s*5.5+.9,-.6,1.8,16,1.5,DRESSED,8)}}
+ {let g=look(f,-27.7,m,2),n=[g.uz,-g.ux];gable(g,10.6,AISLE-1,EAVES+.8,7.4,1,SAND,20,DRESSED);for(let [a,w,h] of [[-2.7,1.6,5],[0,2,6.2],[2.7,1.6,5]])opening(...g.at(a,0),AISLE+.6,w,h,...n,DRESSED,{round:'point',nxw:w>1.8?6:4,nyw:12,bar:0x4a4640});for(let [a,w,h] of [[-2.7,1.6,5],[0,2,6.2],[2.7,1.6,5]]){tracery(...g.at(a,0),AISLE+.6,w,h,...n,DRESSED,2);hood(...g.at(a,0),AISLE+.6,w+.3,h+.3,...n,DRESSED,true)}stones({x:g.at(0,0)[0],z:g.at(0,0)[1],l:10.6,nx:n[0],nz:n[1]},AISLE,EAVES+.8,.7,ROUGH,t=>Math.abs(t)<3.9);cross_(g,0,.5,EAVES+8.3,1.7,DRESSED);for(let s of [-1,1]){box_('shell',g,s*5.5,.6,-1,1.7,17,2.2,SAND,20);hip(g,s*5.5-.9,s*5.5+.9,-.6,1.8,16,1.5,DRESSED,8)}}
 }
 // a wheel of stained glass
 function rose(x,z,y,r,n,stone,petals){let P=(q,t,o)=>[x-q*cos(t)*n[1]+n[0]*o,Y+y+q*sin(t),z+q*cos(t)*n[0]+n[1]*o],disc=(q,o,c)=>face('trim',Array.from({length:20},(_,i)=>P(q,i*PI/10,o)),[n[0],0,n[1]],c)
@@ -276,7 +301,7 @@ function rose(x,z,y,r,n,stone,petals){let P=(q,t,o)=>[x-q*cos(t)*n[1]+n[0]*o,Y+y
 // the bell tower that stands by itself, tapering towards the open top
 function bellTower(p){let [x,z]=p.reduce(([a,b],q)=>[a+q[0]/p.length,b+q[1]/p.length],[0,0]);Y=gnd(x,z);let turn=Math.atan2(CATH.uz,CATH.ux)+PI/8,cos8=.924
  turned('shell',x,z,[[4.35,-4],[4.2,1],[3.45,19.5]],8,SAND,20,turn);turned('shell',x,z,[[3.45,19.5],[4.2,20],[4.2,20.7],[3.7,20.8],[.05,22.2]],8,[0x4c4138,0x4c4138,0x6d665c,0xb9b4a6],8,turn)
- for(let i=0;i<8;i++){let u=turn+PI/8+i*PI/4,n=[cos(u),sin(u)];for(let y of [5,10.5,15.4]){let r=(4.2-.75*(y+1)/18.5)*cos8;opening(x+r*n[0],z+r*n[1],y,.5,2.6,...n,DRESSED,{round:'point',glass:false,rim:.16})}let e=turn+i*PI/4;block(store('trim',x,z),x+3.9*cos(e),z+3.9*sin(e),Y-.5,9,.9,.8,cos(e),sin(e),C3(SAND),20,.3)}}
+ for(let i=0;i<8;i++){let u=turn+PI/8+i*PI/4,n=[cos(u),sin(u)];for(let y of [5,10.5,15.4]){let r=(4.2-.75*(y+1)/18.5)*cos8;opening(x+r*n[0],z+r*n[1],y,.5,2.6,...n,DRESSED,{round:'point',glass:false,rim:.16})}{let r=3.98*cos8,m={x:x+r*n[0],z:z+r*n[1],l:2.9,nx:n[0],nz:n[1]};stones(m,.4,4.6,1,ROUGH)}for(let y of [9.4,14.4,18.9])block(store('trim',x,z),x+(4.24-.75*(y+1)/18.5)*cos8*n[0],z+(4.24-.75*(y+1)/18.5)*cos8*n[1],Y+y,.25,3,.3,...n,C3(DRESSED),8,.3);let e=turn+i*PI/4;block(store('trim',x,z),x+3.9*cos(e),z+3.9*sin(e),Y-.5,9,.9,.8,cos(e),sin(e),C3(SAND),20,.3)}}
 
 // ================================================================ the South African Museum, 1897, with the planetarium and the whale hall behind it
 const MUSEUM=grid(2802,1403,.747,.665),BUTTER=0xe4d096,WHITE=0xf1ede0,CONCRETE=0xb8ad97,GREY=0x5e6670
@@ -291,9 +316,15 @@ function museum(p){
  // ---- the old front: yellow plaster with white dressings under slate
  let white=(x,z,nx,nz,y0,y1,w=.6,d=.3)=>block(store('trim',x,z),x+nx*d/2,z+nz*d/2,Y+y0,y1-y0,w,d,nx,nz,C3(WHITE),8,.3)
  let lines=w=>{cornice(w,-.5,1.3,.16,WHITE);cornice(w,MID-.3,.5,.3,WHITE);cornice(w,EAVES-1.5,.25,.2,WHITE);cornice(w,EAVES-.7,.3,.4,WHITE);cornice(w,EAVES-.4,.45,.75,WHITE)}
- let bay=(x,z,nx,nz)=>{opening(x,z,1.3,1.8,3,nx,nz,WHITE,{round:false,bar:0x4b2a26,nyw:3});opening(x,z,MID+.8,1.9,3.5,nx,nz,WHITE,{bar:0x4b2a26,nyw:3});block(store('trim',x,z),x+nx*.16,z+nz*.16,Y+MID+4.2,.55,.4,.32,nx,nz,C3(WHITE),8,.3)}
- for(let [a0,a1,sides] of [[-24,-5.4,[0,2]],[5.4,24.7,[0,3]]]){let w=mass(f,a0,a1,3.8,17.5,-4,EAVES,BUTTER,{top:null});for(let i of sides){lines(w[i]);let n=i?3:4;bays(w[i],n,(x,z)=>bay(x,z,w[i].nx,w[i].nz));for(let j=0;j<=n;j++)for(let e of [-.45,.45]){let t=(j/n-.5)*(w[i].l-1.6)+e;for(let [y0,y1] of [[.8,MID-.3],[MID+.2,EAVES-1.5]])white(w[i].x-t*w[i].nz,w[i].z+t*w[i].nx,w[i].nx,w[i].nz,y0,y1,.5)}}lines(w[1])}
+ // below three narrow lights side by side with a small one over each, above a tall round-headed window over a panel
+ let bay=(x,z,nx,nz)=>{let g=grid(x,z,-nz,nx),W=0x4b2a26;box_('trim',g,0,-.06,1.1,2.9,3.4,.12,WHITE);for(let e of [-.88,0,.88]){let q=g.at(e,-.12);opening(...q,1.35,.66,1.85,nx,nz,WHITE,{round:false,bar:W,nxw:1,nyw:2,rim:0});opening(...q,3.4,.66,.8,nx,nz,WHITE,{round:false,bar:W,nxw:1,nyw:1,rim:0})}box_('trim',g,0,-.16,.95,3.1,.2,.34,WHITE);box_('trim',g,0,-.16,4.45,3.1,.2,.34,WHITE)
+  opening(x,z,MID+1.05,1.9,3.35,nx,nz,WHITE,{bar:W,nxw:4,nyw:6});hood(x,z,MID+1.05,2.2,3.5,nx,nz,WHITE);box_('trim',g,0,-.18,MID+.8,2.6,.2,.36,WHITE);for(let e of [-.8,-.4,0,.4,.8])box_('trim',g,e,-.1,MID+.2,.16,.6,.16,WHITE)
+  block(store('trim',x,z),x+nx*.16,z+nz*.16,Y+MID+4.2,.55,.4,.32,nx,nz,C3(WHITE),8,.3)}
+ for(let [a0,a1,sides] of [[-24,-5.4,[0,2]],[5.4,24.7,[0,3]]]){let w=mass(f,a0,a1,3.8,17.5,-4,EAVES,BUTTER,{top:null});for(let i of sides){lines(w[i]);let n=i?3:4;bays(w[i],n,(x,z)=>bay(x,z,w[i].nx,w[i].nz));for(let j=0;j<=n;j++)for(let e of [-.45,.45]){let t=(j/n-.5)*(w[i].l-1.6)+e;for(let [y0,y1] of [[.8,MID-.3],[MID+.2,EAVES-1.5]])white(w[i].x-t*w[i].nz,w[i].z+t*w[i].nx,w[i].nx,w[i].nz,y0,y1,.5)}for(let y of [1.4,2.2,3,3.8,4.6])cornice(w[i],y,.09,.07,WHITE);let m=Math.round(w[i].l/.55);for(let j=0;j<m;j++){let t=((j+.5)/m-.5)*w[i].l;block(store('trim',w[i].x,w[i].z),w[i].x-t*w[i].nz+w[i].nx*.3,w[i].z+t*w[i].nx+w[i].nz*.3,Y+EAVES-.98,.27,.24,.5,w[i].nx,w[i].nz,C3(WHITE),8,.3)}for(let j=0;j<=n;j++)for(let e of [-.45,.45]){let t=(j/n-.5)*(w[i].l-1.6)+e;for(let y of [MID-.55,EAVES-1.8])block(store('trim',w[i].x,w[i].z),w[i].x-t*w[i].nz+w[i].nx*.2,w[i].z+t*w[i].nx+w[i].nz*.2,Y+y,.3,.68,.46,w[i].nx,w[i].nz,C3(WHITE),8,.3)}}lines(w[1])}
  hip(f,-24.6,25.3,3.3,18,EAVES,5.4,GREY);mass(f,-5,5,17,38.5,-4,EAVES,BUTTER,{top:null});hip(f,-5.6,5.6,10,39,EAVES,5.2,GREY,11,0,5.6)
+ // ventilators and an iron cresting on the ridge
+ for(let a of [-20.5,-15,15.5,21]){let [x,z]=f.at(a,10.65);turned('trim',x,z,[[.35,EAVES+4.6],[.3,EAVES+6],[.62,EAVES+6.1],[.05,EAVES+6.8]],8,WHITE)}
+ for(let s of [-1,1]){let [x,z]=f.at(s*13.6,10.65);strip('rail',x,z,15,f.uz,-f.ux,EAVES+5.35,EAVES+6.1,0x2d3236,17)}
  // long skylights along the ridges
  for(let [a0,a1,b0,b1,y] of [[-17,-6,9.1,12.2,4.4],[6,18,9.1,12.2,4.4],[-1.5,1.5,19,33,3.95]])hip(f,a0,a1,b0,b1,EAVES+y,1.25,0xd9c48e,21,.1,.1)
  // the middle: three arches below, three tall windows above, a steep roof cut off flat with an iron railing on top
@@ -302,10 +333,16 @@ function museum(p){
   for(let a of [-5.1,-4.55,-1.55,1.55,4.55,5.1])for(let [y0,y1] of [[.8,MID-.3],[MID+.2,EAVES-1.5]])white(...q(a),nx,nz,y0,y1,.5,.4)
   let y0=EAVES+.3,y1=EAVES+7.4,A=[[-6,-.4],[6,-.4],[6,11.6],[-6,11.6]],B=[[-2.6,3],[2.6,3],[2.6,8.2],[-2.6,8.2]],o=[ahead(f,-1),aside(f,1),ahead(f,1),aside(f,-1)];for(let i=0;i<4;i++){let j=(i+1)%4;face('shell',[at3(f,...A[i],y0),at3(f,...A[j],y0),at3(f,...B[j],y1),at3(f,...B[i],y1)],[o[i][0],.5,o[i][2]],GREY,11)}
   box_('shell',f,0,5.6,y1,5.8,.3,5.8,WHITE);for(let r of wallsOf(f,-2.7,2.7,2.9,8.3)){strip('rail',r.x,r.z,r.l,r.nx,r.nz,y1+.3,y1+1.4,WHITE,17);}for(let [a,b] of B)turned('trim',...f.at(a,b),[[.14,y1+.3],[.12,y1+1.9],[.2,y1+2],[.02,y1+2.9]],6,WHITE)
+  for(let a of [-3.1,0,3.1]){hood(...q(a),.4,2.5,4.85,nx,nz,WHITE,false,.26);let g=look(f,a,.1,0);box_('trim',g,0,-.22,5.05,.42,.7,.44,WHITE);for(let e of [-1.35,1.35])column(g,e,-.3,.3,3.7,.14,WHITE,8);for(let e of [-.95,-.32,.32,.95])box_('trim',g,e,-.14,MID+.2,.18,.55,.18,WHITE)}
+  for(let a of [-5.4,5.4])for(let [r,y] of [[.62,EAVES+.75]])turned('trim',...f.at(a,-.2),[[.3,y],[.16,y+.3],[r*.7,y+.9],[r*.5,y+1.3],[.04,y+1.9]],8,WHITE)
+  // iron flowers on the corners of the flat top, and flag poles on the front
+  for(let [a,b] of B){let [x,z]=f.at(a,b);turned('trim',x,z,[[.05,y1+2.8],[.04,y1+4]],5,0x2d3236);for(let u of [0,PI/2])bar([x-.32*cos(u),Y+y1+3.5,z-.32*sin(u)],[x+.32*cos(u),Y+y1+3.5,z+.32*sin(u)],.05,0x2d3236)}
   // the scrolled dormer in the middle of the roof
   let g=look(f,0,.1,0);box_('shell',g,0,1.1,EAVES+.2,5.4,.9,2.4,WHITE);box_('shell',g,0,1.2,EAVES+1.1,3.6,3,2.2,WHITE);for(let a of [-1,0,1])opening(...g.at(a,.1),EAVES+1.5,.62,2,nx,nz,WHITE,{nxw:1,nyw:2,rim:.1});box_('trim',g,0,1.1,EAVES+4.1,4.2,.35,2.6,WHITE);gable(look(g,0,.1,0),3.4,0,EAVES+4.45,1.3,2,WHITE,8,WHITE)
   for(let s of [-1,1]){face('trim',[at3(g,s*1.8,.15,EAVES+1.1),at3(g,s*2.7,.15,EAVES+1.1),at3(g,s*2.5,.15,EAVES+1.9),at3(g,s*2,.15,EAVES+2.4),at3(g,s*1.8,.15,EAVES+3.4)],ahead(g,-1),WHITE)}}
  for(let i=0;i<5;i++)box_('trim',f,0,-.5-i*.38,-.6,10.5+i*.8,.95-i*.18,.8,0xc9c0ae)
+ // white pillars with lanterns on both sides of the walk to the steps
+ for(let a of [-9.5,9.5]){let [x,z]=f.at(a,-7);box_('trim',f,a,-7,-.4,.85,2.4,.85,WHITE);box_('trim',f,a,-7,2,1.1,.2,1.1,WHITE);turned('trim',x,z,[[.07,2.2],[.07,3],[.2,3.05],[.3,3.7],[.34,3.75],[.05,4.15]],6,0x24302c);furniture.push([x,z,x,z,.5,false])}
  // ---- the planetarium: a drum of concrete under a dome of dark ribs
  {let [x,z]=f.at(-36.7,11.6);turned('shell',x,z,[[8.6,-4],[8.6,5],[9.6,5.1],[9.6,8.8],[8.5,8.9]],36,CONCRETE,8);let R=8.4,prof=Array.from({length:8},(_,i)=>[Math.max(.02,R*cos(i*PI/14)),8.8+R*.84*sin(i*PI/14)]);turned('shell',x,z,prof,36,0x4e4540,8)
   for(let i=0;i<36;i++){let u=i*PI/18;for(let k=1;k<7;k++){let [r0,y0]=prof[k-1],[r1,y1]=prof[k],P=(r,y,o,s)=>[x+(r+o)*cos(u)-s*.05*sin(u),Y+y+o*.6,z+(r+o)*sin(u)+s*.05*cos(u)];face('trim',[P(r0,y0,.12,-1),P(r0,y0,.12,1),P(r1,y1,.12,1),P(r1,y1,.12,-1)],[cos(u),.6,sin(u)],0x6b605a)}}
@@ -346,12 +383,16 @@ function mutual(p){
   for(let a of [-5.2,5.2]){let [x,z]=g.at(a,-1.6);turned('trim',x,z,[[.07,16.5],[.05,26],[.16,26.1],[.02,26.4]],6,0xd9d9d4)}}}
 
 // ================================================================ the Slave Lodge: built for the enslaved people of the Company in 1679, given this front by Thibault about 1811
-const LODGE=grid(3263.1,995.15,26.4,-30.3),LIME=0xeae0c6,SHUTTER=0x2c3a34
+const LODGE=grid(3263.1,995.15,26.4,-30.3),LIME=0xeee9dc,SHUTTER=0x4f3a26
 function lodge(p){
  let f=LODGE;Y=gnd(...f.at(0,30));let H=8.7,A=20.1,B=60.7
- let shutters=(x,z,nx,nz,y,h=2.35)=>{opening(x,z,y,1.25,h,nx,nz,0xf6f1e2,{round:false,glass:false,dark:SHUTTER,rim:.1});for(let s of [-1,1])block(store('trim',x,z),x-s*.32*nz+nx*.12,z+s*.32*nx+nz*.12,Y+y+.08,h-.16,.52,.06,nx,nz,C3(0x3d4f46),8,.3,false)}
+ // brown shutters with slats, a hood and a sill
+ let shutters=(x,z,nx,nz,y,h=2.35)=>{let g=grid(x,z,-nz,nx),C=0xf6f1e2;opening(x,z,y,1.3,h,nx,nz,C,{round:false,glass:false,dark:SHUTTER,rim:.1});box_('trim',g,0,-.16,y-.18,1.7,.16,.34,C);box_('trim',g,0,-.13,y+h+.1,1.6,.14,.28,C)
+  for(let s of [-1,1]){box_('trim',g,s*.33,-.12,y+.04,.6,h-.08,.07,0x7d6040);let n=Math.round(h/.16);for(let i=1;i<n;i++)if(i!==n>>1)face('trim',[at3(g,s*.33-.23,-.16,y+i*h/n-.03),at3(g,s*.33+.23,-.16,y+i*h/n-.03),at3(g,s*.33+.23,-.165,y+i*h/n+.03),at3(g,s*.33-.23,-.165,y+i*h/n+.03)],[nx,0,nz],0x59422a)}}
+ // boards of plaster: long shallow lines across the walls
+ let courses=w=>{for(let y=.9;y<H-1.1;y+=.62)cornice(w,y,.045,.03,0xd8d2c3)}
  let w=mass(f,-A,A,0,B,-4,H,LIME,{top:null})
- for(let [i,v] of w.entries()){cornice(v,H-1,.28,.3,0xf6f1e2);cornice(v,H-.15,.2,.18,0xf6f1e2);cornice(v,-.5,1.1,.08,0xcfc6b2);let n=[12,12,19,19][i];bays(v,n,(x,z,k,t)=>{if(i<2&&Math.abs(t)<6.6)return;for(let y of [1.1,5])shutters(x,z,v.nx,v.nz,y)},.8)
+ for(let [i,v] of w.entries()){cornice(v,H-1,.28,.3,0xf6f1e2);cornice(v,H-.15,.2,.18,0xf6f1e2);cornice(v,-.5,1.1,.08,0xcfc6b2);courses(v);let n=[12,12,19,19][i];bays(v,n,(x,z,k,t)=>{if(i<2&&Math.abs(t)<6.6)return;for(let y of [1.1,5])shutters(x,z,v.nx,v.nz,y)},.8)
   strip('shell',v.x-v.nx*.45,v.z-v.nz*.45,v.l-.9,-v.nx,-v.nz,H-1.4,H,LIME);let q=v.l/2;face('shell',[[q,0],[-q,0],[-q+.45,.45],[q-.45,.45]].map(([t,o])=>[v.x-t*v.nz-o*v.nx,Y+H,v.z+t*v.nx-o*v.nz]),up,LIME)}
  // the yard and what stands in it
  around(p,(x,z,l,nx,nz)=>{let [a,b]=f.back(x,z);if(a<-19||b<.5||b>60||a>19.9&&l>1||l<.6)return;if(a>13.7&&b>13&&b<13.5)return
@@ -361,10 +402,17 @@ function lodge(p){
  mass(f,-6.8,9.8,37,51,H-1.4,H+.9,LIME,{top:0x8a7a66})
  // Wale Street: pilasters and an attic with a rounded head
  {let g=look(f,0,-.5,0),n=[g.uz,-g.ux],T=9.8,C=0xf6f1e2;box_('shell',g,0,1.5,-4,12.4,T+4,3,LIME);box_('trim',g,0,1.4,T-1.1,12.9,.35,3.4,C);box_('trim',g,0,1.4,T,13.2,.4,3.8,C)
-  for(let a of [-5.6,-3.1,3.1,5.6]){box_('trim',g,a,-.15,.3,.95,T-1.6,.35,C);box_('trim',g,a,-.2,T-1.7,1.2,.5,.5,C)}for(let a of [-4.35,4.35])for(let y of [1.1,5.2])shutters(...g.at(a,0),...n,y)
-  opening(...g.at(0,0),.2,2.2,4,...n,C,{round:false,glass:false,dark:0x1b1a18,rim:.35});opening(...g.at(0,0),5.3,1.7,2.9,...n,C,{glass:false,dark:SHUTTER,rim:.3})
+  // pilasters in two tiers, fluted, with a base and a head each
+  for(let a of [-5.6,-3.1,3.1,5.6])for(let [y0,y1] of [[.35,4.35],[4.9,T-1.75]]){box_('trim',g,a,-.16,y0,.95,y1-y0,.34,C);box_('trim',g,a,-.2,y0-.05,1.15,.4,.46,C);box_('trim',g,a,-.2,y1-.1,1.15,.24,.46,C);box_('trim',g,a,-.22,y1+.14,1.3,.14,.54,C);for(let e of [-.3,-.1,.1,.3])box_('trim',g,a+e,-.34,y0+.42,.07,y1-y0-.65,.05,0xcfc8b6)}
+  for(let i=0;i<30;i++)box_('trim',g,-6.1+i*12.2/29,-.3,T-.22,.2,.2,.3,C);box_('trim',g,0,-.02,4.45,12.6,.2,.3,C)
+  for(let a of [-4.35,4.35])for(let y of [1.1,5.3])shutters(...g.at(a,0),...n,y)
+  // the door under its own small pediment, and the fan light above
+  box_('trim',g,0,-.1,.1,2.9,3.9,.22,C);opening(...g.at(0,-.2),.15,1.9,3.3,...n,C,{round:false,glass:false,dark:0x1b1a18,rim:.12});opening(...g.at(0,-.24),2.65,1.7,.7,...n,C,{round:false,nxw:3,nyw:1,rim:.05});for(let e of [-1.25,1.25]){box_('trim',g,e,-.26,.1,.34,3.5,.24,C);box_('trim',g,e,-.36,3.5,.4,.42,.42,C)}box_('trim',g,0,-.36,3.9,3.4,.2,.72,C);face('trim',[at3(g,-1.6,-.6,4.1),at3(g,1.6,-.6,4.1),at3(g,0,-.6,4.9)],ahead(g,-1),C);for(let s of [-1,1])face('trim',[at3(g,s*1.75,-.72,4.08),at3(g,s*1.75,0,4.08),at3(g,0,0,5),at3(g,0,-.72,5)],[g.ux*s*.5,1,g.uz*s*.5],C)
+  {let R=1.3,y=5.35,P=(r,u,o)=>at3(g,r*cos(u),-o,y+r*sin(u)),m=10;face('trim',[...Array.from({length:m+1},(_,i)=>P(R+.32,i*PI/m,.1))],ahead(g,-1),C);face('trim',[...Array.from({length:m+1},(_,i)=>P(R,i*PI/m,.13))],ahead(g,-1),0x2f3437);for(let i=1;i<m;i++)bar(P(.26,i*PI/m,.16),P(R,i*PI/m,.16),.045,C);for(let r of [.26,.8])for(let i=0;i<m;i++)bar(P(r,i*PI/m,.16),P(r,(i+1)*PI/m,.16),.045,C);box_('trim',g,0,-.14,y-.16,3.4,.18,.3,C)}
+  // the banners that hang on both sides
+  for(let [a,c,d] of [[-9.6,0x1f3f7d,0x3f79b5],[9.6,0x3d7f79,0x9bb6bd]]){box_('trim',g,a,-.7,3.2,1.25,5,.04,c);box_('trim',g,a,-.73,6.6,1.25,1.4,.02,d);for(let k of [.9,1.3,1.7])box_('trim',g,a,-.73,3.2+k*1.5,.9,.16,.02,0xe9ede9);for(let y of [3.15,8.2])box_('trim',g,a,-.36,y,1.35,.05,.72,0x3a3a38)}
   box_('shell',g,0,1.2,T+.4,9.6,1,2.2,LIME);let k=12,R=3,y=T+1.4,arc=b=>Array.from({length:k+1},(_,i)=>at3(g,R*cos(i*PI/k),b,y+R*.95*sin(i*PI/k)));face('shell',arc(.2),ahead(g,-1),LIME);face('shell',arc(2.2),ahead(g,1),LIME);let a0=arc(-.05),a1=arc(2.4);for(let i=0;i<k;i++){let u=(i+.5)*PI/k;face('shell',[a0[i],a0[i+1],a1[i+1],a1[i]],[g.ux*cos(u),sin(u),g.uz*cos(u)],C)}
-  for(let s of [-1,1]){box_('trim',g,s*4.1,1.2,T+1.4,.9,.8,1.6,C);turned('trim',...g.at(s*4.1,1.2),[[.2,T+2.2],[.5,T+2.9],[.32,T+3.5],[.05,T+3.9]],8,C)}{let [x,z]=g.at(0,.16),m=y+1.2;face('trim',Array.from({length:12},(_,i)=>[x+1*cos(i*PI/6)*g.ux,Y+m+1*sin(i*PI/6),z+1*cos(i*PI/6)*g.uz]),ahead(g,-1),0xd8c79a)}}
+  for(let s of [-1,1]){box_('trim',g,s*4.1,1.2,T+1.4,.9,.8,1.6,C);turned('trim',...g.at(s*4.1,1.2),[[.2,T+2.2],[.5,T+2.9],[.32,T+3.5],[.05,T+3.9]],8,C)}{let [x,z]=g.at(0,.16),m=y+1.2;face('trim',Array.from({length:12},(_,i)=>[x+1*cos(i*PI/6)*g.ux,Y+m+1*sin(i*PI/6),z+1*cos(i*PI/6)*g.uz]),ahead(g,-1),0xd9d3c4);for(let i=0;i<14;i++){let u=i*PI/7,v=u+PI/7,P=u=>at3(g,1.12*cos(u),.02,m+1.12*sin(u));bar(P(u),P(v),.16,C)}bar(at3(g,0,1.2,y+2.8),at3(g,0,1.2,y+5.6),.07,0xd9d9d4)}}
  // the side to Parliament: a pediment with the lion and the unicorn, here as plain shapes
  {let g=look(f,0,B+.5,1),n=[g.uz,-g.ux],T=9.4,C=0xf3e3bb,W=0xe3cb95;box_('shell',g,0,1.5,-4,13.4,T+4,3,W);box_('trim',g,0,1.4,T-.9,13.9,.3,3.4,C);box_('trim',g,0,1.4,T-.05,14.3,.35,3.9,C);gable(look(g,0,.1,0),13.4,0,T+.3,2.9,2.6,W,8,C)
   for(let a of [-6,-3.4,3.4,6]){let [x,z]=g.at(a,-.25);box_('trim',g,a,-.2,-.5,1,1.1,.7,C);turned('trim',x,z,[[.42,.6],[.4,7.6],[.55,8],[.55,8.5]],10,C)}for(let a of [-4.7,-1.6,1.6,4.7])for(let y of [1.1,5])if(y>3||Math.abs(a)>2)shutters(...g.at(a,0),...n,y);opening(...g.at(0,0),.2,1.9,3.6,...n,C,{glass:false,dark:0x1b1a18})
@@ -587,6 +635,9 @@ function radisson(p){
  for(let [a,b,w,h,d] of [[22,3,16,2.6,5],[42,-2,9,3,7]])box_('shell',f,a,b,H,w,h,d,0x6d7274);for(let i=0;i<12;i++)panels(f,10+i*3.6,-5,H+.3,3,3)
  box_('shell',f,71,0,H,16,.5,9,0xb99a74);box_('trim',f,71,1,H+.5,9,.06,3,0x3fa9b8);for(let [a,b] of [[65,-3],[69,-3.2],[74,-3],[78,2]]){let [x,z]=f.at(a,b);turned('trim',x,z,[[.05,H+.5],[.05,H+2.9]],6,0xd9d9d4);turned('trim',x,z,[[1.4,H+2.7],[.03,H+3.4]],8,0xf2f0ea)}
  let e=grid(p[2][0]*.5+p[3][0]*.5,p[2][1]*.5+p[3][1]*.5,-(p[2][0]-p[3][0]),-(p[2][1]-p[3][1]));words('RADISSON RED',e,0,H+.3,6.5,.9,'#ffffff')}
+
+// the same tools for other files, such as city/quays.js, city/garden.js and city/parliament.js; level() sets the ground that heights count from
+CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,triangles,flat,around,strip,ledge,look,wallsOf,mass,bays,cornice,gable,rose,bar,words,level:y=>Y=y}
 
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
