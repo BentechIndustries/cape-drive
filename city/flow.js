@@ -23,7 +23,7 @@ function beyond(m,ux,uz,more){
  for(;more>.08;more-=.12)if([.5,1].every(k=>{let X=x+ux*more*k,Z=z+uz*more*k;return onfoot.inBounds(X,Z)&&onfoot.solids.free(X,Z,y,.24)&&onfoot.floor(X,Z,y+.45)<y+.1}))return more
  return 0}
 // How high a wall can be, above the feet, and still be taken in one go: a sprint clears a higher one than a jog
-const clears=v=>1.35+clamp((v-5)*.11,0,.24)
+const clears=v=>1.35+clamp((v-4.8)*.15,0,.26)
 // Plans a vault or a pull-up when it begins. It starts with the speed the body has and ends with the one it leaves with (m.out).
 //   way: metres towards the far end. high: metres up. view: how far the eye goes up, which is less, because the knees come up
 //   side: the speed past the edge, which fades out. hand: 0 left or 1 right, for a vault with only this hand on the wall
