@@ -40,7 +40,11 @@ function pitched(u0,u1,v0,v1,y,rise,col,type=13){
 // a barrel roof with its axis along u
 function barrel(u0,u1,v0,v1,y,rise,col,n=7){
  let w=v1-v0,h=t=>y+rise*Math.sin(Math.PI*t),st=store('shell',...g.at((u0+u1)/2,(v0+v1)/2))
- for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n;roofSlope(st,[at3(u0,v0+a*w,h(a)),at3(u1,v0+a*w,h(a)),at3(u1,v0+b*w,h(b)),at3(u0,v0+b*w,h(b))],C3(col),13,.3,.05)}}
+ // the strips share their edges, so only the outside of the whole roof gets edges, or they would show through the joints
+ for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n,p=v0+a*w,q=v0+b*w,d=.05,dull=C3(col).multiplyScalar(.8).getHex();roofSlope(st,[at3(u0,p,h(a)),at3(u1,p,h(a)),at3(u1,q,h(b)),at3(u0,q,h(b))],C3(col),13,.3)
+  sheet('shell',[[u0,p,h(a)-d],[u1,p,h(a)-d],[u1,q,h(b)-d],[u0,q,h(b)-d]],[0,0,-1],dull,13)
+  for(let [u,k] of [[u0,-1],[u1,1]])sheet('shell',[[u,p,h(a)-d],[u,q,h(b)-d],[u,q,h(b)],[u,p,h(a)]],[k,0,0],dull,13)}
+ for(let [v,k] of [[v0,-1],[v1,1]])sheet('shell',[[u0,v,y-.05],[u1,v,y-.05],[u1,v,y],[u0,v,y]],[0,k,0],C3(col).multiplyScalar(.8).getHex(),13)}
 
 // ---------------------------------------------------------------- the parts
 // [outline, height, colour from far away, how to draw it, {open: people and cars can pass, walls: where cars can't}]
