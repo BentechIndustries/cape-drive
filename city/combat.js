@@ -759,20 +759,74 @@ const tip=new T.Quaternion()
 // ---------------------------------------------------------------- people: back on their feet
 function standUp(h){
  let b=h.brawl,{q}=h
- b.rise={t:0,T:b.out?1.9:1.05,from:q.map(p=>p.clone())};h.rag=b.rag=null;h.hit=null
- h.x=q[0].x;h.z=q[0].z
- if(blocked(h.x,h.z))search:for(let r=.3;r<3;r+=.3)for(let i=0;i<10;i++){let X=q[0].x+r*cos(i*.628),Z=q[0].z+r*sin(i*.628);if(!blocked(X,Z)){h.x=X;h.z=Z;break search}}
- let up=s1.subVectors(q[1],q[0]);h.r=Math.atan2(up.x,up.z);h.yaw=h.r;h.px=undefined;h.go=0
+ let plan=risePlan(h,q),to=RISE[plan.kind].to*(h.scale||1),[X,Z]=plan.at,spot=null,ok=(x,z)=>!blocked(x,z)&&clearPath(X,Z,x,z,.1,true)===1
+ b.rise={t:0,T:b.out?2.5:h.tough?1.3:1.6,from:q.map(p=>p.clone()),plan};h.rag=b.rag=null;h.hit=null
+ // they stand up over the foot they put down. Against a wall they turn away from it, and nobody comes up on its other side
+ for(let a of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,PI]){let r=plan.r+a,x=X+sin(r)*to,z=Z+cos(r)*to;if(ok(x,z)){plan.r=r;spot=[x,z];break}}
+ for(let l=.3;l<3&&!spot;l+=.3)for(let i=0;i<10&&!spot;i++){let x=X+l*cos(i*.628),z=Z+l*sin(i*.628);if(ok(x,z))spot=[x,z]}
+ [h.x,h.z]=spot??=[X,Z];plan.slide=[spot[0]-X-sin(plan.r)*to,spot[1]-Z-cos(plan.r)*to]
+ h.r=h.yaw=plan.r;h.px=undefined;h.go=0
  b.act=b.out||!b.fights?'flee':'square'
  if(b.out){b.fights=false;b.hp=1;b.pace=2.4;b.out=false;b.act='leave'}
  b.wait=0;b.t=0;b.cool=chance(.5,1.2)}
+// Getting up. A pose is read as the trunk, where hands and feet are, and which way elbows and knees point. The limbs are
+// solved from that, so no bone ever changes its length. It goes from the way they really lie, through the keys below, to standing.
+// Keys: time, then metres and degrees. ahead, high: the hips. tip: the trunk, -90 on the back and 90 on the front. lean: to the side of the hand they push up with.
+// Hands and feet: ahead, to their own side, high. near: the side they push up with.
+const RISE={
+ back:{to:.36,ahead:[[0,0],[.3,0],[.55,.08],[.78,.26],[1,.36]],high:[[0,.12],[.28,.15],[.52,.34],[.76,.62],[1,.88]],tip:[[0,-88],[.28,-36],[.52,16],[.74,36],[1,6]],lean:[[0,0],[.28,20],[.52,24],[.78,6],[1,0]],
+  hand:{near:[[0,-.1,.5,.05],[.18,-.24,.36,.04],[.55,-.22,.36,.04],[.78,.36,.24,.7],[1,.36,.25,.8]],far:[[0,0,.4,.1],[.28,.34,.2,.46],[.54,.42,.16,.56],[.78,.44,.2,.78],[1,.36,.25,.8]]},
+  foot:{near:[[0,.7,.12,.08],[.28,.34,.2,.09],[.52,-.2,.18,.1],[.62,-.18,.17,.1],[.82,.26,.13,.16],[1,.36,.1,.08]],far:[[0,.7,.12,.08],[.26,.38,.12,.08],[1,.38,.12,.08]]}},
+ front:{to:.46,ahead:[[0,0],[.28,-.06],[.55,.05],[.78,.32],[1,.46]],high:[[0,.12],[.28,.22],[.54,.44],[.78,.66],[1,.88]],tip:[[0,90],[.28,70],[.54,58],[.78,38],[1,6]],lean:[[0,0],[.54,7],[.78,4],[1,0]],
+  hand:{near:[[0,.4,.3,.05],[.16,.42,.25,.04],[.58,.42,.25,.04],[.8,.5,.22,.74],[1,.46,.25,.8]],far:[[0,.4,.3,.05],[.16,.42,.25,.04],[.46,.42,.25,.04],[.66,.52,.16,.55],[1,.46,.25,.8]]},
+  foot:{near:[[0,-.8,.12,.08],[.28,-.55,.14,.09],[.58,-.38,.14,.1],[.82,.34,.13,.17],[1,.46,.1,.08]],far:[[0,-.8,.12,.08],[.26,-.5,.14,.1],[.4,0,.16,.2],[.52,.46,.12,.08],[1,.46,.12,.08]]}}}
+const TRUNK=[1,2,3,6,9,12],ENDS=[3,6,9,12],bA=V3(),bU=V3(),bG=V3(),bM=new T.Matrix4(),bQ=new T.Quaternion()
+function basis(U,F,out){bA.crossVectors(U,F).normalize();bG.crossVectors(bA,U);bM.makeBasis(bA,U,bG);return out.setFromRotationMatrix(bM)}
+function readPose(q){
+ bU.subVectors(q[1],q[0]).normalize();bA.subVectors(q[12],q[9]);let F=V3().crossVectors(bA,bU).normalize(),turn=basis(bU,F,new T.Quaternion()),back=turn.clone().invert()
+ return{hips:q[0].clone(),turn,trunk:TRUNK.map(i=>q[i].clone().sub(q[0]).applyQuaternion(back)),ends:ENDS.map(j=>q[j+2].clone()),
+  poles:ENDS.map(j=>{let v=q[j+2].clone().sub(q[j]),m=q[j+1].clone().sub(q[j]);m.addScaledVector(v,-m.dot(v)/(v.lengthSq()||1));return m.length()>.02?m.normalize():F.clone().multiplyScalar(j<9?1:-1)})}}
+function mixPose(a,b,w){
+ if(w<=0)return a;if(w>=1)return b
+ let v=(p,q)=>p.clone().lerp(q,w);return{hips:v(a.hips,b.hips),turn:a.turn.clone().slerp(b.turn,w),trunk:a.trunk.map((p,i)=>v(p,b.trunk[i])),ends:a.ends.map((p,i)=>v(p,b.ends[i])),poles:a.poles.map((p,i)=>v(p,b.poles[i]))}}
+// How they lie: on the back or the front, which way they will face, and the side they push up with
+function risePlan(h,q){
+ let lie_=readPose(q),up=V3(0,1,0).applyQuaternion(lie_.turn),on=V3(0,0,1).applyQuaternion(lie_.turn),back=on.y>=0,head=hypot(up.x,up.z)>.2?Math.atan2(up.x,up.z):Math.atan2(on.x,on.z)*(back?-1:1)
+ let left=V3(1,0,0).applyQuaternion(lie_.turn).y,near=Math.abs(left)>.15?(left<0?1:-1):Math.random()<.5?1:-1 // the lower side, if they lie on one
+ return{from:lie_,kind:back?'back':'front',r:back?head+PI:head,near,at:[q[0].x,q[0].z]}}
 function getUp(h,dt){
  let b=h.brawl,r=b.rise,{q}=h;r.t+=dt;h.speed=1
  pose(h);let t=r.t/r.T;if(t>=1){b.rise=null;b.t=0;return}
- let links=bones.map(([i,j])=>[i,j,q[i].distanceTo(q[j])])
- // knees and feet gather under the body first, then the trunk comes up
- for(let i=0;i<15;i++){let leg=i>=3&&i<=8,m=leg?smooth(t*1.7):i===0||i===1||i===2?smooth((t-.12)/.88):smooth((t-.05)/.95);q[i].lerpVectors(r.from[i],q[i],m)}
- for(let n=0;n<8;n++){for(let [i,j,l] of links){s1.subVectors(q[i],q[j]);let d=s1.length();if(d>1e-4){s1.multiplyScalar(.5*(l-d)/d);q[i].add(s1);q[j].sub(s1)}}for(let p of q)p.y=Math.max(p.y,.07)}}
+ if(!r.plan){ // from a bench or a towel
+  let links=bones.map(([i,j])=>[i,j,q[i].distanceTo(q[j])])
+  for(let i=0;i<15;i++){let leg=i>=3&&i<=8,m=leg?smooth(t*1.7):i===0||i===1||i===2?smooth((t-.12)/.88):smooth((t-.05)/.95);q[i].lerpVectors(r.from[i],q[i],m)}
+  for(let n=0;n<8;n++){for(let [i,j,l] of links){s1.subVectors(q[i],q[j]);let d=s1.length();if(d>1e-4){s1.multiplyScalar(.5*(l-d)/d);q[i].add(s1);q[j].sub(s1)}}for(let p of q)p.y=Math.max(p.y,.07)}
+  return}
+ let {plan}=r,K=RISE[plan.kind],k=h.scale||1,s=sin(plan.r),c=cos(plan.r),B=h.body,stand=readPose(q),n=plan.near
+ let sized=ENDS.map(j=>[q[j].distanceTo(q[j+1]),q[j+1].distanceTo(q[j+2])]),gone=smooth(t/.5),X=plan.at[0]+plan.slide[0]*gone,Z=plan.at[1]+plan.slide[1]*gone,at=(f,a,y)=>V3(X+(s*f+c*a)*k,y*k,Z+(c*f-s*a)*k),key=l=>through(l,t)
+ let tip_=key(K.tip)*PI/180,lean=key(K.lean)*PI/180*n
+ let U=V3(s*sin(tip_),cos(tip_),c*sin(tip_)),F=V3(s*cos(tip_),-sin(tip_),c*cos(tip_)),A=V3(c,0,-s);U.multiplyScalar(cos(lean)).addScaledVector(A,sin(lean))
+ let near_=j=>(j===6||j===12?1:-1)===n
+ let limb=(j)=>{let side=j===6||j===12?1:-1,list=K[j<9?'foot':'hand'][side===n?'near':'far'],v=[1,2,3].map(i=>key(list.map(o=>[o[0],o[i]])));return at(v[0],v[1]*side,v[2])}
+ let pole=j=>{let side=j===6||j===12?1:-1,near=side===n;if(j>=9)return V3(c*side*.6-s*.8,-.1,-s*side*.6-c*.8)
+  let down=plan.kind==='front'?(near?1:1-smooth((t-.3)/.12)):near?smooth((t-.34)/.14):0;down*=1-smooth((t-.62)/.14) // that knee is on the ground
+  return V3(s*(.35+.65*down)+c*side*.25,.9*(1-down)-.35*down,c*(.35+.65*down)-s*side*.25)}
+ let keyed={hips:at(key(K.ahead),.05*n*smooth(t/.3)*(1-smooth((t-.6)/.3)),key(K.high)),turn:basis(U,F,new T.Quaternion()),trunk:stand.trunk,ends:ENDS.map(limb),poles:ENDS.map(pole)}
+ let g=mixPose(mixPose(plan.from,keyed,smooth(t/.27)),stand,smooth((t-.72)/.28)),sizes=r.sizes??=ENDS.map(j=>[r.from[j].distanceTo(r.from[j+1]),r.from[j+1].distanceTo(r.from[j+2])]),grow=smooth(t/.3)
+ // an elbow or a knee swings round at a natural speed, however far it has to go
+ let bend=(from,to,want,m)=>{
+  let along=V3().subVectors(to,from).normalize(),flat=v=>v.addScaledVector(along,-v.dot(along)).normalize(),d=flat(want.clone()),was=(r.bends??=[])[m];if(d.lengthSq()<.5)d=was||want
+  if(was){let w=flat(was.clone()),by=Math.atan2(along.dot(bG.crossVectors(w,d)),w.dot(d)),most=dt*8;if(w.lengthSq()>.5&&Math.abs(by)>most)d=w.applyAxisAngle(along,Math.sign(by)*most)}
+  return r.bends[m]=d}
+ q[0].copy(g.hips);TRUNK.forEach((i,m)=>q[i].copy(g.trunk[m]).applyQuaternion(g.turn).add(g.hips))
+ let low=Math.min(...[0,...TRUNK].map(i=>q[i].y));if(low<.09)for(let i of [0,...TRUNK])q[i].y+=.09-low
+ ENDS.forEach((j,m)=>{let [a,e]=[0,1].map(i=>sizes[m][i]+(sized[m][i]-sizes[m][i])*grow);g.ends[m].y=Math.max(.05,g.ends[m].y);reach(q,j,g.ends[m],bend(q[j],g.ends[m],g.poles[m],m),a,e);q[j+1].y=Math.max(.05,q[j+1].y)})
+ h.fists=0
+ // the head goes with the trunk until they look up, and each foot with its shin until it stands flat
+ h.face.slerp(g.turn,1-smooth((t-.45)/.45))
+ for(let m of [0,1]){
+  let j=m?6:3,off=1-(near_(j)?smooth((t-.68)/.14):smooth((t-(plan.kind==='back'?.12:.36))/.14));if(off<=0)continue
+  h.feet2[m].slerp(basis(bU.subVectors(q[j+1],q[j+2]).normalize(),bF.set(0,0,1).applyQuaternion(g.turn),bQ),off)}}
 
 // ---------------------------------------------------------------- the player's legs
 // onfoot.legs belongs to the body. A kick only says where the ball of the foot goes, and which way the toes point.
