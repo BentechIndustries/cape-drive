@@ -23,8 +23,8 @@ function kit(e,m){
  let [here,off]=along(x,z),[RX,RZ]=spot(here,0),road=((RX-x)*nx+(RZ-z)*nz)/(hypot(RX-x,RZ-z)||1)>.5
  let a=s=>{let [,d]=[0,off],[X,Z]=spot(s,d);return (X-x)*tx+(Z-z)*tz}
  let run=(s0,s1)=>{if(s1-s0>=2e4)return [0,l];if(!road)return null;let p=a(s0),q=a(s1);if(p>q)[p,q]=[q,p];p=max(p,-l/2);q=min(q,l/2);return q-p>.15?[(p+q)/2,q-p]:null}
- // Two pieces that cross never end in quite the same plane, or they would flicker there: the later one is made a few millimetres larger until it doesn't
- let made=[],shift=abs(round(x*7+z*3))%3*.006,near=(p,q)=>abs(p-q)<.005
+ // Two pieces that cross never end in quite the same plane, or they would flicker there: the later one is made a few millimetres larger until it doesn't. The first is the band between the storeys that index.html draws
+ let made=[[-l/2,l/2,-1e9,1e9,.09,-.01]],shift=abs(round(x*7+z*3))%3*.006,near=(p,q)=>abs(p-q)<.005
  let part=(k,out,y,h,w,deep,c,type=13)=>{let j=shift,q
   do{q=[k-w/2+j,k+w/2-j,y-j,y+h+j,out+deep+j];j+=.006}while(j<.09&&made.some(p=>p[0]<q[1]+.01&&q[0]<p[1]+.01&&p[2]<q[3]+.01&&q[2]<p[3]+.01&&q.some((v,i)=>near(v,p[i]))))
   let [a,b,lo,hi,front]=q,over=made.filter(p=>p[0]<b&&a<p[1]&&p[2]<hi&&lo<p[3]).map(p=>p[5])
