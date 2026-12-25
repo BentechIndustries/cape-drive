@@ -10,9 +10,10 @@
 // if something stands on a line. After a new area, run it, then tools/rail_buildings.py, which mends most of what it finds.
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),{LAUNCH}=require('./check_solid.js')
 const args=process.argv.slice(2),at=args[0]==='--at'?args[1].split(',').map(Number):null
-const HALL=[3600,4210,560,960] // Cape Town Station stands over the tracks
+// buildings that the line runs underneath, by where their middle is: Cape Town Station, the Grandstand of Newlands Stadium
+const UNDER=[[3600,4210,560,960],[7755,7785,6065,6095]]
 
-async function look([at,HALL]){
+async function look([at,UNDER]){
  const tile=CITY.tile,seen=[],HALF={train:1.5,track:1.35},END=4,near=(x,z,r=0)=>!at||Math.hypot(x-at[0],z-at[1])<(at[2]||150)+r
  CITY.step=()=>{};CITY.tile=(area,i,j,data)=>{tile(area,i,j,data);seen.push([area,data])}
  for(const a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>near((i+.5)*500,(j+.5)*500,360)).map(([i,j])=>new Promise(ok=>{const s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
@@ -28,7 +29,7 @@ async function look([at,HALL]){
  const out=[],told=new Set(),say=(what,x,z,hit,kind,name)=>{const k=what+Math.round(x)+Math.round(z);if(!told.has(k)){told.add(k);out.push({what,x:+x.toFixed(1),z:+z.toFixed(1),hit,kind,name})}}
  for(const [,data] of seen){
   for(const b of data.B||[]){if(b[5]==='roof'||b[5]==='grandstand')continue
-   const xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x=xs.reduce((a,v)=>a+v)/xs.length,z=zs.reduce((a,v)=>a+v)/zs.length;if(x>HALL[0]&&x<HALL[1]&&z>HALL[2]&&z<HALL[3])continue
+   const xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x=xs.reduce((a,v)=>a+v)/xs.length,z=zs.reduce((a,v)=>a+v)/zs.length;if(UNDER.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))continue
    const hits=[];for(let i=Math.floor(Math.min(...xs)/10);i<=Math.max(...xs)/10;i++)for(let j=Math.floor(Math.min(...zs)/10);j<=Math.max(...zs)/10;j++)for(const q of cells.get(i+','+j)||[])if(CITY.in(q[0],q[1],[b[2]]))hits.push(q)
    const run=hits.find(q=>q[2]==='train');if(run||hits.length>2)say('building '+(b[3]||b[5]||''),x,z,hits.length,...(run||hits[0]).slice(2))}
  }
@@ -53,7 +54,7 @@ if(require.main===module)(async()=>{
  const browser=await chromium.launch(LAUNCH),page=await browser.newPage({viewport:{width:64,height:48}});page.setDefaultTimeout(0);page.on('pageerror',e=>console.error(e.message))
  await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1})
  await page.goto('file://'+path.resolve(__dirname,'../index.html'))
- const {out,squares,metres}=await page.evaluate(look,[at,HALL])
+ const {out,squares,metres}=await page.evaluate(look,[at,UNDER])
  if(at){const {watch,prepare}=require('./check_fences.js'),index=path.resolve(__dirname,'../index.html'),two=await browser.newPage({viewport:{width:64,height:48}});two.setDefaultTimeout(0)
   await two.addInitScript(`window.watchFences=${watch}`);await two.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1})
   await two.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(index,'utf8').replace('\nfunction panel(','\nwatchFences();function panel(')}))
