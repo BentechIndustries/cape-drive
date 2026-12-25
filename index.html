@@ -3766,6 +3766,14 @@ function solidSources(){
  for(let [o] of sectors){let g=o.geometry;if(g===palmBlade||foliageSet.has(g))continue;let s=o.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  for(let o of S.children)if(o.isMesh&&(o.material===rust||o.material===wallMat||o.userData.stadium)){o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;list.push([o,s.center.x,s.center.z,s.radius])}
  return list}
+// Hand-built structures added after the first frame use world-space vertices.
+function registerStructure(o){
+ solids.waiting??=solidSources()
+ if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+ let {center,radius}=o.geometry.boundingSphere
+ o.userData.structure=true
+ solids.waiting.push([o,center.x,center.z,radius])
+ return o}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
@@ -3788,8 +3796,10 @@ function harden(x,z,all){
  if(solids.n>6e5){solids.n=0;solids.cells.clear();solids.done.clear();all=true} // a long walk: start again from what is here
  let next=null,best=all?14:60
  for(let s of [...solids.waiting,...(CITY.solidSources?.(x,z)||[])]){if(solids.done.has(s[0]))continue
-  let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
-  if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
+  let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>(all?14:60))continue
+  // Finish nearby walls together even when their faces use separate materials.
+  if(all||d<5&&s[0].userData?.structure){solids.done.add(s[0]);hardenSource(s[0])}
+  else if(d<=best){best=d;next=s[0]}}
  if(next){solids.done.add(next);hardenSource(next)}}
 // The Golf moves, so its shape is sampled from above once and set down wherever it is parked.
 const golfShape={top:null,tris:[],x:0,z:0}
@@ -4273,7 +4283,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
+return{hero,edge:edgeOfMap,registerStructure,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
  if(ride.y-gnd(pos.x,pos.z)>2.2)return // on a flyover, over their heads

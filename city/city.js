@@ -78,8 +78,14 @@ CITY.tile=(area,i,j,data)=>{
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
  sq.data=data;sq.state='ready'
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
- for(let q of sq.quarters){q.B=[];q.things={}}
- for(let b of data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);quarter((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2).B.push(b);addHouse(b[2],b)}
+ // A building belongs to one quarter, but its far walls may be several quarters away.
+ sq.reach=HALF
+ for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
+ for(let b of data.B){
+  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+  let q=quarter((x0+x1)/2,(z0+z1)/2)
+  for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
+  q.B.push(b);addHouse(b[2],b)}
  for(let kind of ['lamps','cars','trees','marks','signs','walls','signals','things','local'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  sq.paths=null}
@@ -271,7 +277,8 @@ CITY.hurry=()=>{urgent=3;think=0}
 // true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
- return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,HALF)>90||s.data&&s.ground&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,HALF/2)>90))}
+ return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,s.reach||HALF)>90||
+  s.data&&(s.ground||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
@@ -288,7 +295,7 @@ function plan(x,z){
   if(d>near[1]&&sq.ground)dropGround(sq)
   want(d+300,sq,'flat',()=>flatGround(sq));if(d<near[0])want(d,sq,'ground',()=>realGround(sq))
   for(let q of sq.quarters){
-   let e=away(x,z,q.x,q.z,HALF/2),running=job?.owner===q
+   let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
    if(e>close[1]&&q.close&&!running)dropClose(q)
    if(!q.B.length&&!Object.keys(q.things).length)continue
@@ -317,8 +324,8 @@ const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userDa
 CITY.solidSources=(x,z)=>{
  let out=[]
  for(let o of deckMeshes)if(hypot(o.geometry.boundingSphere.center.x-x,o.geometry.boundingSphere.center.z-z)-o.geometry.boundingSphere.radius<62)for(let s of o.userData.solids??=o.userData.pieces.map(p=>partOf(o,...p)))if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)
- for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70)continue
-  for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70)continue
+ for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,sq.reach)>70)continue
+  for(let q of sq.quarters){if(away(x,z,q.x,q.z,q.reach)>70)continue
    for(let o of q.cars||[])if(hypot(o.x-x,o.z-z)<62)out.push([o,o.x,o.z,2.7])
    for(let o of [q.shell,...(q.close?.children||[])])if(o?.isMesh&&!foliageSet.has(o.geometry)&&o.geometry!==palmBlade){
     let u=o.userData;if(!o.isInstancedMesh&&!u.pieces)continue

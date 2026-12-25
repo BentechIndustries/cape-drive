@@ -9,6 +9,8 @@ const inSea=(x,z)=>H.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,
 const list=(v,n)=>new T.Float32BufferAttribute(v,n)
 const still=(o,cast=true)=>{o.userData.still=true;o.castShadow=cast;o.receiveShadow=true;S.add(o);return o}
 
+const structure=(o,cast)=>onfoot.registerStructure(still(o,cast))
+
 // ---- facade geometry in 150 m cells, with the game's own wall shader
 const parts=new Map()
 function bin(kind,x,z){let k=kind+Math.floor(x/150)+','+Math.floor(z/150);if(!parts.has(k))parts.set(k,{kind,p:[],n:[],c:[],a:[],b:[],t:[],i:[]});return parts.get(k)}
@@ -16,7 +18,7 @@ function finishParts(){
  for(let {kind,p,n,c,a,b,t,i} of parts.values()){
   let g=new T.BufferGeometry();for(let [k,v,s] of [['position',p,3],['normal',n,3],['color',c,3],['fa',a,4],['fb',b,4],['fc',t,4]])g.setAttribute(k,list(v,s))
   g.setIndex(i);g.computeBoundingSphere()
-  cells.meshes.push([still(new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):cells.mat),kind!=='rail'),kind])}}
+  cells.meshes.push([structure(new T.Mesh(g,kind==='rail'?(cells.railMat??=facadeMaterial(true)):cells.mat),kind!=='rail'),kind])}}
 const col=(x,z,y0,h,w,c,type=13)=>block(bin('trim',x,z),x,z,y0,h,w,w,0,1,C3(c),type,0,false)
 
 // ---- repeated things: one instanced mesh per 260 m square, dropped when far away
@@ -185,7 +187,7 @@ const landmarks=H.landmarks=[]
 function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own picture
  let g=[...Array(8)].map(()=>({p:[],n:[],u:[]}));for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,m=(a+b)/2,q=[[x+r*sin(a),y0,z+r*cos(a)],[x+r*sin(b),y0,z+r*cos(b)],[x+r1*sin(b),y1,z+r1*cos(b)],[x+r1*sin(a),y1,z+r1*cos(a)]]
   let G=new T.BufferGeometry(),P=[],N=[],U=[];for(let k of [0,1,2,0,2,3]){P.push(...q[k]);N.push(sin(m),(r-r1)/(y1-y0),cos(m));U.push([0,1,1,0][k],[0,0,1,1][k])}
-  G.setAttribute('position',list(P,3));G.setAttribute('normal',list(N,3));G.setAttribute('uv',list(U,2));still(new T.Mesh(G,maps[i%maps.length]))}}
+  G.setAttribute('position',list(P,3));G.setAttribute('normal',list(N,3));G.setAttribute('uv',list(U,2));structure(new T.Mesh(G,maps[i%maps.length]))}}
 {
  let x=3433.8,z=-1056,y=top(x,z),R=4.55,RED='#a8372b',CREAM='#f0e7d3'
  let gothic=(g,cx,base,w,h,glass)=>{let arch=(o)=>{g.beginPath();g.moveTo(cx-w/2-o,base+o);g.lineTo(cx-w/2-o,base-h*.62);g.quadraticCurveTo(cx-w/2-o,base-h*.86-o*.4,cx,base-h-o*1.4);g.quadraticCurveTo(cx+w/2+o,base-h*.86-o*.4,cx+w/2+o,base-h*.62);g.lineTo(cx+w/2+o,base+o);g.closePath()}
@@ -203,7 +205,8 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  let m=[wall(0),wall(2),wall(1),wall(2),wall(1),wall(2),wall(1),wall(2)],plain=c=>[new T.MeshStandardMaterial({color:c,roughness:.75,envMapIntensity:.5,side:T.DoubleSide})]
  octagon(x,z,R+.28,y-.3,y+.9,plain(0x77706a));octagon(x,z,R,y+.9,y+14.2,m);octagon(x,z,R+.32,y+14.2,y+14.75,plain(0xf0e7d3));octagon(x,z,R+.32,y+14.75,y+14.76,plain(0xf0e7d3),.1)
  octagon(x,z,R+.1,y+14.7,y+19.4,plain(0x59626a),.35);octagon(x,z,.5,y+19.2,y+20.1,plain(0xf0e7d3));octagon(x,z,.62,y+20.1,y+21,plain(0x59626a),.05);rod(x,y+20.8,z,x,y+22.8,z,.07,0x2b2f31)
- let q=[];for(let i=0;i<=8;i++){let a=i*PI/4+PI/8+.1;q.push([x+R*sin(a),z+R*cos(a)])}for(let i=1;i<q.length;i++)solid(...q[i-1],...q[i],.2)
+ for(let i=0;i<8;i++){let a=i*PI/4+PI/8+.1,b=a+PI/4,r=R+.28
+  solid(x+r*sin(a),z+r*cos(a),x+r*sin(b),z+r*cos(b))}
  landmarks.push([x,z,'Clock Tower',14])}
 
 // ---------------------------------------------------------------- Zeitz MOCAA: the 1924 grain silo
@@ -213,7 +216,9 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   for(let i=0;i<5200;i++){let k=120+rand()*95;g.fillStyle=`rgba(${k},${k*.94},${k*.82},.16)`;g.fillRect(rand()*w,rand()*w,2+rand()*9,1+rand()*6)}for(let i=0;i<8;i++){g.fillStyle='rgba(70,62,50,.22)';g.fillRect(0,i*64,w,2)}
   for(let i=0;i<40;i++){g.fillStyle='rgba(60,54,46,.07)';g.fillRect(rand()*w,rand()*w,3+rand()*8,90+rand()*260)}},true)})
  let s={p:[],n:[],u:[]},add=(q,n)=>{for(let k of [0,1,2,0,2,3]){s.p.push(...q[k]);s.n.push(...n)}},uv=(...v)=>{for(let k of [0,1,2,0,2,3])s.u.push(...v[k])}
- let wall=(a,b,c,d,y0,y1)=>{let [x,z]=at(a,b),[u,v]=at(c,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l;add([[x,y0,z],[u,y0,v],[u,y1,v],[x,y1,z]],[nx,0,nz]);uv([0,y0/12],[l/12,y0/12],[l/12,y1/12],[0,y1/12])}
+ let wall=(a,b,c,d,y0,y1)=>{let [x,z]=at(a,b),[u,v]=at(c,d),l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l
+  if(y0<=y)solid(x,z,u,v)
+  add([[x,y0,z],[u,y0,v],[u,y1,v],[x,y1,z]],[nx,0,nz]);uv([0,y0/12],[l/12,y0/12],[l/12,y1/12],[0,y1/12])}
  let lid=(a,b,c,d,h)=>{let q=[at(a,b),at(c,b),at(c,d),at(a,d)];add(q.map(([x,z])=>[x,h,z]),[0,1,0]);uv([0,0],[(c-a)/12,0],[(c-a)/12,(d-b)/12],[0,(d-b)/12])}
  // the block of 42 round silos, 7 by 6: the outer ones show as half cylinders
  let n=[7,6],pa=(L-TW)/n[0],pb=D0/n[1],tubeWall=(c0,d0,r,from,to,y0,y1)=>{let m=10;for(let i=0;i<m;i++){let a=from+(to-from)*i/m,b=from+(to-from)*(i+1)/m,q=t=>at(c0+r*cos(t),d0+r*sin(t)),[x,z]=q(a),[u,v]=q(b),nm=(a+b)/2,N=[cos(nm)*ux-sin(nm)*uz,0,cos(nm)*uz+sin(nm)*ux]
@@ -241,12 +246,12 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  let g=new T.BufferGeometry();for(let [k,v,m] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2]])g.setAttribute(k,list(v,m))
  // walls are laid in either direction: turn the normals that look inwards
  {let P=g.attributes.position,N=g.attributes.normal,[tx,tz]=at(TW/2,D0/2),[sx,sz]=at((TW+L)/2,D0/2);for(let i=0;i<P.count;i++){if(N.getY(i)>.5)continue;let a=(P.getX(i)-ox)*ux+(P.getZ(i)-oz)*uz,[cx,cz]=a<TW+.05?[tx,tz]:[sx,sz];if((P.getX(i)-cx)*N.getX(i)+(P.getZ(i)-cz)*N.getZ(i)<0)N.setXYZ(i,-N.getX(i),0,-N.getZ(i))}}
- still(new T.Mesh(g,raw))
- let G=new T.BufferGeometry();G.setAttribute('position',list(glassP,3));G.setAttribute('normal',list(glassN,3));still(new T.Mesh(G,new T.MeshStandardMaterial({color:0x59676d,metalness:.45,roughness:.12,envMap:env,envMapIntensity:1.0,side:T.DoubleSide})))
+ structure(new T.Mesh(g,raw))
+ let G=new T.BufferGeometry();G.setAttribute('position',list(glassP,3));G.setAttribute('normal',list(glassN,3));structure(new T.Mesh(G,new T.MeshStandardMaterial({color:0x59676d,metalness:.45,roughness:.12,envMap:env,envMapIntensity:1.0,side:T.DoubleSide})))
  // glazed top floor over the silos and the entrance
  let [mx,mz]=at((TW+L)/2,D0/2);block(bin('trim',mx,mz),mx,mz,y+SH+3.6,3.4,30,22,-uz,ux,C3(0x2c3a40),14);block(bin('trim',mx,mz),mx,mz,y+SH+7,.35,32,24,-uz,ux,C3(0xd6d2c8),13)
  let [ex,ez]=at((TW+L)/2,D0-.45);panel(bin('trim',ex,ez),ex,ez,y,y+4.6,14,-uz,ux,C3(0x20282c),NOWIN,[14,0,0,0],4.6)
- let ringP=[at(0,-.8),at(L,-.2),at(L,D0),at(0,D0+.8)];ringP.push(ringP[0]);for(let i=1;i<5;i++)solid(...ringP[i-1],...ringP[i],.3)
+ solid(ex-7*ux,ez-7*uz,ex+7*ux,ez+7*uz)
  landmarks.push([mx,mz,'Zeitz MOCAA',45])}
 
 // ---------------------------------------------------------------- Cape Wheel: 40 m high, 30 closed cabins
@@ -281,7 +286,9 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  block(bin('trim',3206,-1049),3205.9,-1049,top(3206,-1049),.3,8.4,2.6,.35,.94,C3(0xb9b2a4),13);landmarks.push([3206,-1049,'Nobel Square',9])}
 { // Time Ball Tower on Portswood Ridge, 1894
  let [x,z]=[3206,-1187],y=top(x,z)-.3,s=bin('shell',x,z);block(s,x,z,y,9.6,3.8,3.8,.5,.866,C3(0xe9e3d4),8,.3);block(s,x,z,y+9.6,.4,4.4,4.4,.5,.866,C3(0xf4f0e6),13);rod(x,y+10,z,x,y+16,z,.16,0xe6e2d8);let o=new T.Mesh(new T.SphereGeometry(.75,18,12),new T.MeshStandardMaterial({color:0x22282b,roughness:.4}));o.position.set(x,y+13.6,z);still(o)
- solid(x-1.9,z,x+1.9,z,1.9);landmarks.push([x,z,'Time Ball Tower',7])}
+ let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+1.9*(a*.866+b*.5),z+1.9*(b*.866-a*.5)])
+ for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])
+ landmarks.push([x,z,'Time Ball Tower',7])}
 
 // ---------------------------------------------------------------- the working port, seen across the water
 {
