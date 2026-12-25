@@ -5,7 +5,7 @@
 // CITY.camera switches views. The numbers in `view`: 0 behind the car, 1 further back, 2 on the bonnet, 3 inside.
 {
 const INSIDE=3,ORDER=[0,INSIDE,1,2],EYE=new T.Vector3(.34,1.165,.25)
-const room=new T.Group();room.visible=false;hull.add(room)
+const room=new T.Group();room.name='cabin';room.visible=false;hull.add(room)
 const BLACK=0x1c1e21,SOFT=0x2c2e32,GREY=0x43464b,CHROME=0xb9bdc0
 // where the dials sit: seen through the upper half of the steering wheel, square to the eye
 const FACE=[.34,.838,-.372],BACK=-Math.atan2(EYE.y-FACE[1],EYE.z-FACE[2])
@@ -133,7 +133,7 @@ function pose(dt){
  card.emissiveIntensity=.04+.75*night;red.emissiveIntensity=.35+.6*night;white.emissiveIntensity=.1+.6*night}
 // The head is fixed to the car, apart from a little give when it speeds up, brakes and turns.
 function look(dt){
- orbit=clamp(Math.atan2(sin(orbit),cos(orbit)),-2.5,2.5);pitch=clamp(pitch,-1.1,.6);followYaw=a
+ orbit=clamp(Math.atan2(sin(orbit),cos(orbit)),-2.5,reversing.on?2.8:2.5);pitch=clamp(pitch,-1.1,.6);followYaw=a
  if(dt){rate=toward(rate,clamp((v-was)/dt,-12,12),dt,10);was=v}
  heave=toward(heave,rate*.0028,dt,7);side=toward(side,clamp(steer*measured*.006,-.035,.035),dt,5)
  // looking back, you lean towards the middle to see past the headrest

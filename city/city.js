@@ -87,27 +87,40 @@ function untangle(B){
   o.b.podium=h.b}
  for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
  return B.filter(b=>!gone.has(b))}
-// Is there tar, paving, a path or water within `m` metres? Shrubs and stones stay off it. The surfaces are the layers of
-// `data.ground`: 6 is sand, and 7, 8 and 12 are grass. A square's triangles are sorted into cells the first time it is asked.
-const SOFT=new Set([6,7,8,12]),PAVED=10,paved=new WeakMap
+// What is the ground at a place? Shrubs and stones stay off tar, paving, paths and water, and nothing at all is planted or
+// built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7, 8 and 12 are grass, 9 swimming pools and
+// hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
+const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),PAVED=10,paved=new WeakMap
+const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
 function pavedCells({ground}){
- let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){
-  let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]),[a,b,c,d,e,f]=t
-  for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}})
+ let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);intoCells(cells,t)}})
  return cells}
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
-function pavedIn(data,x,z,m){
- let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data))
- for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>onTriangle(X,Z,t)))return true}
- return false}
-CITY.paved=(x,z,m=1)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m)})
+// a place, or a circle of `m` metres round it
+const touches=(cells,x,z,m,wet)=>{for(let i=m?0:8;i<9;i++){let X=x+(i<8?m*cos(i*PI/4):0),Z=z+(i<8?m*sin(i*PI/4):0);if(cells.get(Math.floor(X/PAVED)+','+Math.floor(Z/PAVED))?.some(t=>(t.wet||!wet)&&onTriangle(X,Z,t)))return true}return false}
+function pavedIn(data,x,z,m,wet){let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return touches(cells,x,z,m,wet)}
+const groundAt=(x,z,m,wet)=>CITY.river?.(x,z,0)<0||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&pavedIn(data,x,z,m,wet)})
+CITY.paved=(x,z,m=1)=>groundAt(x,z,m,false)
+// Water, or a court: from the map, the older middle of the map, and the pools of streets modelled by hand or by rule,
+// which put their outlines into CITY.basins as soon as they are known.
+const basins=new Map;let known=0
+const handed=new Set // the blocks of made-up homes whose pools are in there
+function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=true;intoCells(basins,t)}}return basins}
+// is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
+CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
+CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m,true)||pavedIn(GP,x,z,m,true)||groundAt(x,z,m,true)
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
+ if(data.walls)data.walls=data.walls.filter(([x,z,r])=>![-1,0,1].some(k=>pavedIn(data,x+k*sin(r),z+k*cos(r),.2,true))) // no garden wall through a pool
+ for(let b of data.homes||[])if(!handed.has(area+b.id)){handed.add(area+b.id);CITY.kit(b.O,b.U).basins(b.pools)}
  // Filter before building meshes or collision lists. Hand-surveyed streets
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
+  let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>[r[0],r[1],.4]),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
+  data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
  if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
  sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
@@ -139,11 +152,11 @@ function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropWoods(q){CITY.onlyWideShadow.delete(q.woods);dropMesh(q.woods);q.woods=null}
 function dropShell(q){holdSets.delete(q.holds);q.holds=null;dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
 function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children){CITY.noWideShadow.delete(o);CITY.onlyWideShadow.delete(o)}dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
- for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.woods)fill(q.woods)}
+ for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.loose)CITY.knock.remove(q.loose);q.loose=null;if(q.woods)fill(q.woods)}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a]
+const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],col=[]
@@ -233,12 +246,13 @@ function* realGround(sq){
   for(let i=0;i<layer[1].length;i+=900){for(let q of drapeOnGrid(unpack(layer,i,Math.min(i+900,layer[1].length))))flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
  group.userData.solid=false;sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
+toppling.boards=()=>plaques===S?[]:plaques.children
 // run something that writes into the shared lists of index.html, and hand back only what it added
 function capture(parts,fn){
- let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,plates=new T.Group(),old=plaques
+ let was=bins,f=furniture.length,b=blocks.length,y=yardPlants.length,l=lights9.length,k=knockables.length,plates=new T.Group(),old=plaques
  bins=parts;plaques=plates
  try{fn()}finally{bins=was;plaques=old;shopfronts.length=0}
- return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l)}}
+ return {plates,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l),knockables:knockables.splice(k)}}
 // Draws the same parts for a scene of its own, such as a mission: fn writes into the shared lists, and all of it comes
 // back as one group of finished meshes. Nothing of it is added to the city.
 CITY.apart=fn=>{
@@ -286,7 +300,7 @@ const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.5,envMapIntensi
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
  if(!fitsUnder(x,z,4))return
- let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);box(0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
+ let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);shape(airCube,0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
  for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
@@ -311,10 +325,10 @@ function namePlates(list){ // the post stops at the bottom edge of the board, or
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;let v=[],u=[],n=[]
  for(let [x,z,r,name] of list){
-  pole(0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
+  shape(mastPole,0x6c716f,x,1.1875,z,.06,2.375,.06);furniture.push([x,z,x,z,.05,false])
   let k=names.indexOf(name),U=k%2/2,Y=1-(k>>1)/rows
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.push(x+f*i*.72*sin(r)+f*-.02*-cos(r),2.5+j*.125,z+f*i*.72*cos(r)+f*-.02*sin(r));n.push(f*-cos(r),0,f*sin(r));u.push(U+(1-i)/4,Y-(1-j)/2/rows)}}
- let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
+ let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,onLand(new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4})));o.userData.own=true;return o}
 // ---------------------------------------------------------------- trees further out
 // Well before a quarter is near enough for closeOf(), its trees stand there as one simple crown on a trunk each, in one
@@ -328,19 +342,23 @@ const middles=new Map(),middle=g=>{
   let d=b.getImageData(0,0,32,32).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>100){c.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,T.SRGBColorSpace);sum[0]+=c.r;sum[1]+=c.g;sum[2]+=c.b;sum[3]++}
   middles.set(map,sum.slice(0,3).map(v=>v/sum[3]))}
  return middles.get(map)}
-let simple=null // the crown and its trunk: two crossed strips that end below the ground
+const SHADE=.6 // the many leaves of a real crown shade each other, those of the simple one do not
+let simple=null // the crown, as leaf cards that face outwards all round, and its trunk: two crossed strips that end below the ground
 function simpleTree(){
  if(simple)return simple
- let g=CITY.plainShape(shrub),leaf=middle(shrub),bark=C3(0x8d8070).toArray(),strips=[]
- for(let [x,z] of [[.04,0],[0,.04]])for(let [s,y] of [[-1,-5],[1,-5],[1,0],[-1,-5],[1,0],[-1,0]])strips.push([s*x,y,s*z])
- simple=new T.BufferGeometry()
- for(let [name,add] of [['position',p=>p],['normal',()=>[0,.6,0]],['uv',()=>[.5,.5]],['color',()=>bark.map((v,k)=>v/leaf[k]/.8)]]){let a=g.attributes[name];simple.setAttribute(name,new T.BufferAttribute(new Float32Array([...a.array,...strips.flatMap(add)]),a.itemSize))}
+ const CARDS=10,leaf=middle(shrub),bark=C3(0x8d8070).toArray(),p=[],n=[],u=[],c=[],o=new T.Object3D(),v=new T.Vector3()
+ for(let i=0;i<CARDS;i++){
+  let y=1-2*(i+.5)/CARDS,a=i*2.39996,w=Math.sqrt(1-y*y),far=.7+.65*hash(i+2,5);o.position.set(w*cos(a)*.3*far,y*.28*far,w*sin(a)*.3*far);o.lookAt(o.position.x*2,o.position.y*2,o.position.z*2);o.rotateZ(hash(i,7)*6);o.rotateX(1.5*(hash(i+4,1)-.5));o.rotateY(1.5*(hash(i,9)-.5));o.scale.setScalar(.56+.34*hash(i,1));o.updateMatrix()
+  for(let [s,t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   v.set(s-.5,t-.5,0).applyMatrix4(o.matrix);p.push(v.x,v.y,v.z);u.push(s,t);let k=SHADE*(.62+.5*clamp(v.y+.5,0,1));c.push(k,k,k);v.y+=.12;v.normalize();n.push(v.x,v.y,v.z)}}
+ for(let [x,z] of [[.018,0],[0,.018]])for(let [s,y] of [[-1,-5],[1,-5],[1,0],[-1,-5],[1,0],[-1,0]]){p.push(s*x,y,s*z);n.push(0,.6,0);u.push(.5,.5);c.push(...bark.map((v,k)=>v/leaf[k]/.8))}
+ simple=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])simple.setAttribute(k,new T.Float32BufferAttribute(a,s))
  foliageSet.add(simple);return simple}
 // middle, height and width of the one crown that covers about the same as the real tree, with its leaves and their tint
 function crownOf(x,z,kind,h,w){
  let c=new T.Color(),k=hash(x,z),q=hash(z,x),wild=(dull=.14)=>c.setHSL(.2+.06*k,dull,.82+.2*q)
  if(kind===1)return [h,1.9,3.9,palmBlade,c.setScalar(.8)]
- if(kind===2)return [h*.78,h*.4,clamp(w,2.6,h*.62)*.95,gumLeaf,c.setHSL(.205,.14,.84)]
+ if(kind===2)return [h*.75,h*.52,clamp(w,2.6,h*.62)*.95,gumLeaf,c.setHSL(.205,.14,.84)]
  if(kind===3){let low=h<8;return [h*(low?.63:.7),h*(low?.62:.79),clamp(w,h*.5,h*1.1)*1.02,shrub,c.setHSL(low?.26:.22,.13,.68+.2*k)]}
  if(kind===4)return [h*.87,h*.2,w*.8,CITY.plantLeaves[kind],wild()]
  if(kind===5)return [h*.8,h*.3,w*.76,CITY.plantLeaves[kind],wild()]
@@ -350,7 +368,7 @@ function crownOf(x,z,kind,h,w){
  if(kind===7)return [h*.25,h*.45,w,CITY.plantLeaves[kind],wild(.2)]
  if(z<0&&x<3000&&h<7)return [h*.66,h*.76,clamp(w,h*.8,h*1.5)*1.07,domeLeaf,c.setHSL(.25+.05*k,.12,.82+.16*q)]
  let plane=h>9||h>6&&k>.52
- return [h*(plane?.69:.62),h*(plane?.66:.59),clamp(w,.48*h,(plane?1.03:1.27)*h)*.97,plane?canopy:domeLeaf,c.setHSL(plane?.22:.26,.13,.75+.16*k)]}
+ return [h*(plane?.67:.62),h*(plane?.76:.64),clamp(w,.48*h,(plane?1.03:1.27)*h)*.97,plane?canopy:domeLeaf,c.setHSL(plane?.22:.26,.13,(.75+.16*k)*.88)]}
 const shadeOf=g=>{let m=materials.get(g);if(!leafDepth.has(g))leafDepth.set(g,onLand(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:.38,side:T.DoubleSide})));return leafDepth.get(g)}
 function* woodsOf(q){
  let trees=q.things.trees||[],more=q.things.woods||[],n=trees.length+more.length;if(!n){q.woods=new T.Group();return}
@@ -362,7 +380,7 @@ function* woodsOf(q){
   d.position.set(x+dx,y,z+dz);d.scale.set(W,H,W);d.rotation.y=hash(x,z)*20;d.updateMatrix();d.matrix.toArray(at,got*16)
   tint.set([c.r*m[0]/own[0],c.g*m[1]/own[1],c.b*m[2]/own[2]],got*3);of[got++]=i<trees.length?i:-1
   if(i%80===79)yield}
- let o=new T.InstancedMesh(simpleTree(),onLand(materials.get(shrub)),n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
+ let o=new T.InstancedMesh(simpleTree(),fading(materials.get(shrub),'whole'),n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
  o.userData={solid:false,plain:true,all:{at,tint,of,n:got}};o.customDepthMaterial=shadeOf(shrub);o.castShadow=o.receiveShadow=true;o.casting=0;onlyNear(o)
  o.boundingSphere=lifted(null,q.x,q.z,HALF/2+30);fill(o);q.woods=o;q.arranged=null;S.add(o)
  if(away(pos.x,pos.z,q.x,q.z,HALF/2)<600)shadowsRough=true}
@@ -370,31 +388,66 @@ const casts=m=>{m.castShadow=m.casting>0;if(m.casting||CITY.noWideShadow.has(m))
 const upload=m=>{casts(m);m.visible=m.count>0;for(let b of [m.instanceMatrix,m.instanceColor]){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}
 function fill(o,wanted){ // all of them, or those that `wanted` picks by their place in the list of trees
  let {at,tint,of,n}=o.userData.all||{n:0},k=0;if(!n)return
+ o.material=fading(materials.get(shrub),wanted?'crown':'whole')
  for(let i=0;i<n;i++)if(!wanted||of[i]>=0&&wanted[of[i]]){o.instanceMatrix.array.set(at.subarray(i*16,i*16+16),k*16);o.instanceColor.array.set(tint.subarray(i*3,i*3+3),k++*3)}
  o.count=k;upload(o)}
 
 // Trees, poles and kerbs of a quarter are drawn in two lots: the full shape near the player and a plain one further out.
 // In both, those that can throw a shadow into the sharp shadow map come first, and only they are drawn into it.
-// The first number is where the first trees change and the second how much further on the last do. SIMPLE is where they
-// become a single crown, which has to end before CLOSE() begins.
-const CAST=140,DETAIL={low:[70,30],standard:[100,45],high:[160,60]},SIMPLE={low:[110,40],standard:[165,60],high:[270,85]}
+// Trees further out still are a single crown each. One shape turns into the next grain by grain, between the two distances
+// given here, so that nothing jumps while driving. SIMPLE has to end before CLOSE() begins.
+const CAST=140,DETAIL={low:[64,84],standard:[92,116],high:[150,185]},SIMPLE={low:[98,122],standard:[148,180],high:[255,300]}
+const SPARE=15 // both shapes are there this many metres before and after, because arrange() comes round only now and then
+const RINGS={detail:{value:new T.Vector2()},simple:{value:new T.Vector2()}}
+// near: goes where the plain shape comes. far: comes there and goes where the single crown comes. only: a near shape that
+// has no plain one. crown: the single crown. A negative red in the instance's colour says that no crown takes over from it.
+const ROLES={near:['0.','detail_'],last:['detail_','0.'],far:['detail_','simple_*own'],only:['0.','simple_*own'],crown:['simple_','0.'],whole:null},faded=new Map()
+function fading(m,role){
+ onLand(m);if(!ROLES[role])return m
+ if(!faded.has(m))faded.set(m,{});let made=faded.get(m);if(made[role])return made[role]
+ let [comes,goes]=ROLES[role],o=made[role]=m.clone(),base=m.onBeforeCompile
+ o.onBeforeCompile=(s,r)=>{
+  base.call(m,s,r);s.uniforms.ringD=RINGS.detail;s.uniforms.ringS=RINGS.simple
+  s.vertexShader='uniform vec2 ringD,ringS;varying vec2 vGrain;\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+ {float own=1.;
+#ifdef USE_INSTANCING_COLOR
+ own=step(0.,instanceColor.r);vColor.r=abs(vColor.r);
+#endif
+ float d=distance(cameraPosition.xz,instanceMatrix[3].xz),detail_=smoothstep(ringD.x,ringD.y,d),simple_=smoothstep(ringS.x,ringS.y,d);vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
+  s.fragmentShader='varying vec2 vGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ {float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(grain>=vGrain.x&&vGrain.x<1.||grain<vGrain.y)discard;}`)}
+ o.customProgramCacheKey=()=>m.customProgramCacheKey()+role
+ return o}
 const onlyNear=o=>{o.onBeforeShadow=(r,_,c,light)=>{if(light===sun.shadow.camera){o.shown=o.count;o.count=o.casting}};o.onAfterShadow=(r,_,c,light)=>{if(light===sun.shadow.camera)o.count=o.shown}}
 function byDistance(o,far){o.far=far;o.casting=o.count;onlyNear(o);if(far){far.casting=0;onlyNear(far)}}
 function arrange(q,x,z){
- let [near,more]=DETAIL[quality],[single,last]=SIMPLE[quality],trees=q.things.trees||[],gone=new Uint8Array(trees.length),away_=new Float32Array(trees.length),wait=new Float32Array(trees.length)
+ let [n0,n1]=DETAIL[quality],[s0,s1]=SIMPLE[quality],middle=(n0+n1)/2,trees=q.things.trees||[],own=new Uint8Array(trees.length),away_=new Float32Array(trees.length)
  q.arranged=[x,z,quality]
- trees.forEach(([u,v],i)=>{let k=hash(u,v);away_[i]=hypot(u-x,v-z);wait[i]=near+more*k;gone[i]=q.woods&&away_[i]>single+last*k&&!q.sq.gateway?.(u,v,.3)?1:0})
- if(q.woods)fill(q.woods,gone)
+ trees.forEach(([u,v],i)=>{away_[i]=hypot(u-x,v-z);own[i]=q.woods&&!q.sq.gateway?.(u,v,.3)?1:0}) // own: a single crown takes over
+ if(q.woods)fill(q.woods,own.map((v,i)=>v&&away_[i]>s0-SPARE?1:0))
  for(let o of q.close.children){
   let all=o.userData.all;if(!all)continue
-  let far=o.far,n=all.n,lots=[0,0,0,0,0],lot=new Uint8Array(n)
-  for(let i=0;i<n;i++){let t=all.of[i],d=t<0?hypot(all.at[i*16+12]-x,all.at[i*16+14]-z):away_[t];lots[lot[i]=t>=0&&gone[t]?4:(far&&d>(t<0?near:wait[t])?2:0)+(d>CAST?1:0)]++}
-  let next=[0,lots[0],0,lots[2]]
-  for(let i=0;i<n;i++){if(lot[i]>3)continue;let to=lot[i]>1?far:o,k=next[lot[i]]++;to.instanceMatrix.array.set(all.at.subarray(i*16,i*16+16),k*16);to.instanceColor.array.set(all.tint.subarray(i*3,i*3+3),k*3)}
-  o.casting=lots[0];o.count=lots[0]+lots[1];if(far){far.casting=lots[2];far.count=lots[2]+lots[3]}
+  let far=o.far,n=all.n,counts=[0,0,0,0],lot=new Uint8Array(n) // bits: near, near and casting, far, far and casting
+  for(let i=0;i<n;i++){
+   let t=all.of[i],d=t<0?hypot(all.at[i*16+12]-x,all.at[i*16+14]-z):away_[t],b=0
+   if(!(t>=0&&own[t]&&d>s1+SPARE)){
+    if(!far||d<n1+SPARE)b|=d>CAST||far&&d>=middle?1:2
+    if(far&&d>n0-SPARE)b|=d>CAST||d<middle?4:8}
+   lot[i]=b;if(b&1)counts[0]++;if(b&2)counts[1]++;if(b&4)counts[2]++;if(b&8)counts[3]++}
+  let next=[counts[1],0,counts[3],0]
+  let put=(to,k,i)=>{let red=all.tint[i*3],t=all.of[i];to.instanceMatrix.array.set(all.at.subarray(i*16,i*16+16),k*16);to.instanceColor.array.set(all.tint.subarray(i*3,i*3+3),k*3);if(t<0||!own[t])to.instanceColor.array[k*3]=-(red||1e-4)}
+  for(let i=0;i<n;i++){let b=lot[i];if(b&1)put(o,next[0]++,i);if(b&2)put(o,next[1]++,i);if(b&4)put(far,next[2]++,i);if(b&8)put(far,next[3]++,i)}
+  o.casting=counts[1];o.count=counts[0]+counts[1];if(far){far.casting=counts[3];far.count=counts[2]+counts[3]}
   upload(o);if(far)upload(far)}}
+// The older trees round Sea Point stand in cells of their own and change from full to plain in the same way.
+CITY.treeRing=()=>[DETAIL[quality][0]-SPARE,DETAIL[quality][1]+SPARE]
+for(let [o,,tree] of sectors){
+ let plain=tree&&CITY.plainShape(o.geometry);if(!plain)continue
+ let far=o.userData.far=new T.InstancedMesh(plain,fading(o.material,'last'),o.count);far.instanceMatrix=o.instanceMatrix;far.instanceColor=o.instanceColor;far.boundingSphere=o.boundingSphere
+ far.customDepthMaterial=o.customDepthMaterial;far.receiveShadow=true;far.visible=false;far.userData.plain=true;if(!foliageSet.has(o.geometry)&&o.geometry!==palmBlade)CITY.noWideShadow.add(far);S.add(far);o.material=fading(o.material,'near')}
 // one quarter a frame, once the player has gone a few metres
 CITY.arrange=(x,z)=>{
+ RINGS.detail.value.set(...DETAIL[quality]);RINGS.simple.value.set(...SIMPLE[quality])
  let most=0,next=null
  for(let sq of squares.values())if(sq.data)for(let q of sq.quarters)if(q.close?.children.length){
   let a=q.arranged,d=!a||a[2]!==quality?1e9:hypot(a[0]-x,a[1]-z)
@@ -403,17 +456,17 @@ CITY.arrange=(x,z)=>{
 function* closeOf(q){
  let parts=collector('trim','rail'),group=new T.Group(),solids=[],pile=new Map(),plants=[],t=q.things,mid=lifted(null,q.x,q.z,HALF/2+30)
  clearSigns();for(let k in lines)lines[k].length=0
- let signs={p:[],n:[],u:[]},paint={v:[],c:[],m:[],r:[]},glow=[]
+ let signs={p:[],n:[],u:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[]
  // each step borrows the shared lists and empties them again before giving the frame back
  let work=fn=>{
-  let got=capture(parts,fn);for(let e of got.lights)glow.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
+  let got=capture(parts,fn);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  if(!q.sq.walls||q.sq.laid!==laid(q.sq))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,signal),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
@@ -421,22 +474,22 @@ function* closeOf(q){
   ...steps(t.things,10,(x,z,r,kind)=>{
    if(!fitsUnder(x,z,2.9))return
    if(kind==='bus_stop'&&CITY.buses.isStop(x,z))return
+   toppling({bus_stop:'stop',waste_basket:'bin'}[kind]||'bench',x,z,()=>{
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
-   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})]){run();yield}
+   else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
- if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o)});yield
+ if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
- work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
+ work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
  if(signs.p.length){let g=new T.BufferGeometry();attribute(g,'position',new Float32Array(signs.p),3);g.computeBoundingSphere();attribute(g,'normal',new Float32Array(signs.n),3);attribute(g,'uv',new Float32Array(signs.u),2);let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
  yield
  for(let [g,list] of pile){
   let o=new T.InstancedMesh(g,materials.get(g)||mat,list.length),leaf=foliageSet.has(g)||g===palmBlade;list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)})
-  onLand(o.material);o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
-  let plain=CITY.plainShape(g),far=null
-  if(plain){far=new T.InstancedMesh(plain,o.material,list.length);far.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);far.customDepthMaterial=o.customDepthMaterial;far.castShadow=far.receiveShadow=true;far.boundingSphere=mid;far.count=0;far.userData.plain=true;group.add(far)}
+  let plain=CITY.plainShape(g),far=null,look=o.material;o.material=fading(look,plain?'near':'only');o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;o.boundingSphere=mid
+  if(plain){far=new T.InstancedMesh(plain,fading(look,'far'),list.length);far.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3);far.customDepthMaterial=o.customDepthMaterial;far.castShadow=far.receiveShadow=true;far.boundingSphere=mid;far.count=0;far.userData.plain=true;group.add(far)}
   o.userData.all={at:o.instanceMatrix.array.slice(),tint:o.instanceColor.array.slice(),of:Int32Array.from(list,e=>e[2]??-1),n:list.length};byDistance(o,far)
   if(!leaf){CITY.noWideShadow.add(o);if(far)CITY.noWideShadow.add(far)}
   if(g===cyl)for(let [m] of list){let e=m.elements;if(e[13]-e[5]/2<1)solids.push([e[12],e[14],e[12],e[14],e[0]/2,false])}
@@ -452,7 +505,7 @@ function* closeOf(q){
    if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
  for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
- q.lights=glow;lights9.push(...glow)
+ q.lights=glow;lights9.push(...glow);q.loose=loose;CITY.knock.add(loose,q)
  group.userData.solid=false;q.close=group;S.add(group)}
 
 // ---------------------------------------------------------------- raised roads
@@ -545,7 +598,8 @@ function plan(x,z){
    if(e>close[1]&&q.close&&!running)dropClose(q)
    if(e>woods[1]&&q.woods&&!running)dropWoods(q)
    if(!q.B.length&&!Object.keys(q.things).length)continue
-   want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0]&&settled(q))want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e+60,q,'woods',()=>woodsOf(q))}}
+   // the far trees go before most else: they are quick to make, and one that turns up late on the road ahead is the first thing one sees
+   want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0]&&settled(q))want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e*.35-40,q,'woods',()=>woodsOf(q))}}
  for(let j of jobs.filter(j=>j.fetch).sort((a,b)=>a.d-b.d))if(asked++<6)fetchSquare(j.fetch)
  jobs=jobs.filter(j=>!j.fetch).sort((a,b)=>b.d-a.d)}
 CITY.step=(x,z,dt)=>{
