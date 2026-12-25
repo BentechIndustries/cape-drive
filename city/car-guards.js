@@ -317,7 +317,7 @@ function scan(x,z){
   arrive(p)}}
 function within(){ // the guard to tip
  let me=walk?person:pos,best=null,most=TIP[walk?0:1]
- if(walk?Math.abs(onfoot.hero.y-gnd(person.x,person.z))>1||CITY.glide?.flying||CITY.combat.brawlers.size:measured>2)return null
+ if(walk?Math.abs(onfoot.hero.y-gnd(person.x,person.z))>1||CITY.glide?.flying||CITY.chasers.trouble():measured>2)return null
  for(let p of on){let d=off(me,p.h.x,p.h.z);if(d<most&&able(p)&&clock_-p.thanked>45&&!(visit?.p===p&&visit.tipped)){most=d;best=p}}
  return best}
 let near=null
