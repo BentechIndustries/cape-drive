@@ -228,7 +228,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let rows=all(),clear=[...rows.map(b=>b[2]),ringOf([[-21,-36],[-12,-36],[-12,8],[LONG+2,-2],[LONG+2,WIDE+2],[-2,WIDE+2],[-21,8]])],inside=(x,z)=>clear.some(r=>CITY.in(x,z,[r]))
  data.B=data.B.filter(b=>{let m=middle(b[2]);return !(b[1]>9000&&Math.hypot(m[0]-7721,m[1]-6049)<6)&&!(b[1]<1000&&inside(...m))})
  // the row of trees behind the Grandstand: far enough out that no crown reaches into the railway passage
- for(let t of data.trees||[])if(within(t[0],t[1],[-16,142,WIDE+30,WIDE+45.6+t[4]/2])){let v=(t[0]-7654.6)*F[0]+(t[1]-6086.2)*F[1],m=Math.max(0,WIDE+45.8+t[4]/2-v);t[0]+=m*F[0];t[1]+=m*F[1]}
+ for(let t of data.trees||[])if(within(t[0],t[1],[-16,142,WIDE+30,WIDE+48+t[4]/2])){let v=(t[0]-7654.6)*F[0]+(t[1]-6086.2)*F[1],m=Math.max(0,WIDE+48+t[4]/2-v);t[0]+=m*F[0];t[1]+=m*F[1]}
  for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!inside(r[0],r[1]))
  // no garden wall round the corner by the footbridge: it would cross the railway
  data.walls=data.walls.filter(([x,z])=>!within(x,z,[140,184.5,70,121]))
