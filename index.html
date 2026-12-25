@@ -167,6 +167,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/port.js"></script>
 <script src="city/woodstock.js"></script>
 <script src="city/south.js"></script>
+<script src="city/claremont.js"></script>
 <script src="city/rhodes.js"></script><script src="city/newlands-ground.js"></script>
 <script src="city/railway.js"></script>
 <script src="city/signal.js"></script>
@@ -204,6 +205,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/camps-bay.js"></script>
 <script src="city/rondebosch.js"></script>
 <script src="city/rondebosch-main.js"></script>
+<script src="city/claremont-main.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1696,6 +1698,7 @@ function raise(item){ // one building, from its row in the table
   if(shopStreet){mainFront=true
    for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
   edges.push({x,z,l,r,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road||shopStreet})})
+ if(known.foot)hiG=Math.max(...known.foot.map(q=>gnd(...q))) // a deep building on a slope: its storeys are counted from the pavement at these points
  let guess=type==='guess',seaside=dist<78&&!guess,hotel=name==='The Winchester',church=type==='church'||/Church|Congregation|St James/.test(name),shed=/garage|grandstand/.test(type)||area<26,kiosk=type==='amenities'
  let rect=snug(p),fill=(twin?Math.abs(area2(p)):area)/Math.max(1,rect.s),long=Math.max(rect.w,rect.d),thin=Math.min(rect.w,rect.d)
  // storeys
@@ -1889,7 +1892,7 @@ function raise(item){ // one building, from its row in the table
    if(a===null)continue;taken.push(a);setPipe(on,a)}}
  function isFrontOf(e){return fronts.includes(e)}
  // roof
- let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)])
+ let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)]);if(item.plan!==undefined)flat=seen(item.plan)
  if(!pitched){
   let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02+.1*hash(mz,mx) // houses that overlap on the map don't share a level
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()
