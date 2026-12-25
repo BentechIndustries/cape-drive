@@ -483,7 +483,11 @@ function peakAt(x,z){
  if(Math.abs(o-c)<Math.abs(a-b))return f>g?o+(a-o)*f+(c-a)*g:o+(b-o)*g+(c-b)*f
  return f+g<1?o+(a-o)*f+(b-o)*g:c+(b-c)*(1-f)+(a-c)*(1-g)}
 // Height of the ground anywhere: the town grid, then the mountain's own table.
+// Terraces and pits with upright sides, which the grid of 14 m can't hold: [x0, x1, z0, z1, height at x, z or NaN beside it].
+// The ground that is drawn stays as it is, so whoever adds one draws its surface too.
+CITY.shelves??=[]
 function gnd(x,z){
+ for(let s of CITY.shelves)if(x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]){let h=s[4](x,z);if(h===h)return h}
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
 // ---------------------------------------------------------------- sea wall
@@ -7161,7 +7165,7 @@ addEventListener('load',async()=>{
 <script src="city/uct.js"></script>
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
-<script src="city/harbour.js"></script>
+<script src="city/harbour.js"></script><script src="city/silo.js"></script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
 <script src="city/garden-statues.js"></script>
