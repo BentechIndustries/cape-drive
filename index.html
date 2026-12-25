@@ -192,6 +192,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/fronts.js"></script>
 <script src="city/bowl-fronts.js"></script>
 <script src="city/fuel.js"></script>
+<script src="city/stadium.js"></script>
 <script src="city/quays.js"></script>
 <script src="city/bokaap.js"></script>
 <script src="city/camps-bay.js"></script>
@@ -1024,6 +1025,8 @@ const PAINT=0xe4e0d4,YELLOW=0xe0ab2e
 function paintLayer(order,opacity){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals()
  let o=new T.Mesh(g,roadPaint(opacity));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);for(let k in lines)lines[k]=[]}
+// the pitch in the stadium lies higher than the ground and has lines of its own, see city/stadium.js
+for(let k of ['pads','marks'])GP[k]=GP[k].filter(([x,z])=>hypot(x-GP.stadium[0],z-GP.stadium[1])>90)
 for(let [x,z,r,l,w,c] of GP.pads)for(let s of [-1,1])paintLine(x+s*w/4*cos(r),z-s*w/4*sin(r),r,l,w/2,c,.01)
 paintLayer(-1,.93)
 for(let [x,z,r,l,w,c] of GP.marks)paintLine(x,z,r,l,w,c,.012)
@@ -2306,33 +2309,9 @@ if(rubberMat.v.length){
  let o=mesh(rubberMat.v,rubberMat.c,uv,crumb);Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});o.castShadow=false;o.receiveShadow=true}
 return{swings,spinners,playSites}})()
 </script><script>CITY.loaded(45)
+CITY.stadium()
+</script><script>CITY.loaded(45)
 // ---------------------------------------------------------------- Green Point landmarks
-{ // Cape Town Stadium: woven skin in pale bands under a saddle-shaped roof with an oval opening
- let [cx,cz,turn,A,E]=GP.stadium,n=112,ring=(k,i,y)=>{let t=i/n*2*PI,a=A*k*cos(t),b=E*k*sin(t);return[cx+a*sin(turn)+b*cos(turn),y,cz+a*cos(turn)-b*sin(turn)]}
- let base=1e9,edge=[]
- for(let i=0;i<=n;i++){
-  let q=ring(.985,i,0);base=Math.min(base,gnd(q[0],q[2]))
-  let [x,,z]=ring(.86,i,0);edge.push([x,z])}
- let top=i=>44+4.5*cos(4*PI*i/n),v=[],c=[],nr=[],skin=(k0,y0,k1,y1,col,flip,ny=0)=>{for(let i=0;i<n;i++){let at=(k,y,i)=>ring(k,i,base+(typeof y==='function'?y(i):y)),q=[at(k0,y0,i),at(k0,y0,i+1),at(k1,y1,i+1),at(k1,y1,i)],h=typeof col==='function'?col(i):col
-  for(let j of flip?[0,2,1,0,3,2]:[0,1,2,0,2,3]){v.push(...q[j]);c.push(h.r,h.g,h.b);let N=new T.Vector3(q[j][0]-cx,0,q[j][2]-cz).normalize().multiplyScalar(flip?-1:1);N.y=flip?.7:ny;N.normalize();nr.push(N.x,N.y,N.z)}}}
- let pale=C3(0xeef1f0),seam=C3(0xa3acb0),deep=C3(0x3a4043),stand=C3(0x7d8488),bulge=t=>.93+.07*sin(PI*Math.min(1,t*1.25)*.62)
- skin(.86,-4,.86,7,i=>i%4?deep:seam)
- skin(.86,6.9,bulge(0),7,seam)
- for(let j=0;j<12;j++){let t=j/12,u=(j+1)/12,y=t=>i=>7+(top(i)-7)*t;skin(bulge(t),y(t),bulge(u-.012),y(u-.012),pale,false,t*.7-.3);skin(bulge(u-.012),y(u-.012),bulge(u),y(u),seam)}
- let lip=i=>top(i)-5.5
- for(let j=0;j<6;j++){let t=j/6,u=(j+1)/6,k=t=>bulge(1)+(.6-bulge(1))*t,y=t=>i=>top(i)+(lip(i)-top(i))*t;skin(k(t),y(t),k(u-.02),y(u-.02),C3(0xdfe4e5),false,4);skin(k(u-.02),y(u-.02),k(u),y(u),seam)}
- skin(.6,lip,.6,i=>lip(i)-3,seam);skin(.6,i=>lip(i)-3,.9,i=>top(i)-9,deep)
- for(let [a,y,b,h] of [[.48,1.5,.62,10],[.62,13,.74,22],[.72,24,.86,33]]){for(let j=0;j<8;j++){let t=j/8,u=(j+1)/8;skin(a+(b-a)*t,y+(h-y)*t,a+(b-a)*u,y+(h-y)*u,j%2?stand:C3(0x8d9498),true)}skin(b,h,b,h+3,deep)}
- skin(.48,-4,.48,1.5,deep)
- // round columns carry the lower edge of the skin. On foot they are also the way up to it
- for(let i=1;i<n;i+=2){
-  let [x,,z]=ring(.93,i,0),d=hypot(x-cx,z-cz),r=.45,X=x-(x-cx)/d*.4,Z=z-(z-cz)/d*.4,y0=Math.min(base,gnd(X,Z))-1
-  for(let k=0;k<8;k++){let [a,b]=[k,k+1].map(q=>q*PI/4),q=[[a,y0],[b,y0],[b,base+7],[a,base+7]];for(let j of [0,1,2,0,2,3]){let [t,y]=q[j];v.push(X+r*sin(t),y,Z+r*cos(t));c.push(pale.r,pale.g,pale.b);nr.push(sin(a+PI/8),0,cos(a+PI/8))}}
-  furniture.push([X,Z,X,Z,r,false])}
- let o=mesh(v,c);o.geometry.setAttribute('normal',new T.Float32BufferAttribute(nr,3));o.material.emissive=C3(0x20262a);o.userData.still=true
- // The Golf meets the base wall. On foot the actual triangles support ledges and stands.
- o.userData.stadium=true
- for(let i=0;i<n;i++)furniture.push([...edge[i],...edge[i+1],.02,true])}
 { // Green Point Lighthouse, 1824: square tower with slanting red and white bands
  let [x,z,r]=GP.lighthouse,nx=sin(r),nz=cos(r),y=gnd(x,z)-.4,s=store('shell',x,z),cv=document.createElement('canvas');cv.width=cv.height=256
  block(s,x,z,y,4.4,14,10,nx,nz,C3(0xf1eee6),8,.3)
@@ -3794,7 +3773,7 @@ function crowdEnd(){
 const folkLoading=!isGL?null:loadFolk().catch(e=>{console.warn('People could not be loaded',e);people.length=indoors.length=0})
 </script><script>CITY.loaded(57)
 function spawnWalker(x,z,r,span){
- if(circleHit(x,z,.27)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
+ if(circleHit(x,z,.27)||inside(x,z,CITY.stadiumPlan.square)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||blocks.some(([a,b,c,d,p])=>a<x&&b>x&&c<z&&d>z&&inside(x,z,p)))return
  if(people.some(h=>hypot(h.x-x,h.z-z)<2.4))return
  let run=rand()<.22
  let h={x,z,r,homeX:x,homeZ:z,span,dir:rand()<.5?-1:1,step:rand()*6,speed:run?2.95:1.12+rand()*.45,run,scale:.93+rand()*.14,
@@ -4953,24 +4932,16 @@ function layLandmarks(x,z){
   if(Math.min(...o.p.map(q=>hypot(q[0]-x,q[1]-z)))>42)continue
   let rays=[],s=area2(o.p)>0?1:-1;each([...o.p,o.p[0]],(X,Z,l,r)=>{let nx=cos(r)*s,nz=-sin(r)*s;if(l>2)for(let k of l>12?[-.44,-.2,.03,.27,.44]:[-.38,.38])rays.push([X+k*l*sin(r)+nx*1.6,Z+k*l*cos(r)+nz*1.6,-nx,-nz,14])})
   lay.add(o);layPipes(rays,laid);fitted.x=NaN}
- for(let [X,Z,r,leans] of standAlone()){ // on four sides, or eight of the stadium
+ for(let [X,Z,r] of standAlone()){ // on four sides
   if(hypot(X-x,Z-z)>r+45)continue
-  for(let e=0;e<8;e+=leans?1:2){
+  for(let e=0;e<8;e+=2){
    let k=X+','+Z+','+e,m=(e+.5)*PI/4;if(lay.has(k)||hypot(X+r*sin(m)-x,Z+r*cos(m)-z)>Math.max(40,r*.45))continue
    lay.add(k);let rays=[]
-   if(leans){harden(X+r*.9*sin(m),Z+r*.9*cos(m),true);if(mast([X+r*sin(m),Z+r*cos(m),-sin(m),-cos(m),r*.6],laid))fitted.x=NaN;continue}
    for(let i=0;i<8;i++){let a=(e+i/8)*PI/4,u=-sin(a),v=-cos(a),X0=X-u*r,Z0=Z-v*r,q=firstAt(slice(X0,Z0,u,v,r),footing(X0,Z0)+1.4),d=q?Math.max(0,q[0]-1.6):0;rays.push([X0+u*d,Z0+v*d,u,v,r-d+2])}
    if(layPipes(rays,laid,1))fitted.x=NaN}}}
-// Buildings that are not in the tables, with the radius that takes them in. The stadium leans out all the way up, so
-// its pipes stand free of it until they meet the rim.
+// Buildings that are not in the tables, with the radius that takes them in. The stadium has a way up of its own.
 let standAlone_=null
-const standAlone=()=>standAlone_??=[[...GP.stadium.slice(0,2),150,true],[...GP.lighthouse.slice(0,2),14],...atlasPins.filter(p=>/^(Clock Tower|Zeitz MOCAA|Time Ball Tower)$/.test(p[2])).map(p=>[p[0],p[1],p[2]==='Zeitz MOCAA'?45:14])]
-function mast([x,z,dx,dz,far],to){
- let cut=slice(x,z,dx,dz,far),g=footing(x,z),near=far,top=0
- for(let h=2;h<70;h+=.5){let q=firstAt(cut,g+h);if(q&&q[0]<near+4){near=Math.min(near,q[0]);top=h}}
- if(top<8||near>far-2)return
- let X=x+dx*near,Z=z+dz*near;if(roadAt(X,Z)[0]<.3||!roomFor(X-dx*.55,Z-dz*.55,footing(X,Z)+.5,g+top-1,.2))return
- addHold({pipe:true,x:X,z:Z,nx:-dx,nz:-dz,y0:footing(X,Z)-.2,y1:g+top+.2,off:.2,col:C3(0xb9bcbc)},to);return true}
+const standAlone=()=>standAlone_??=[[...GP.lighthouse.slice(0,2),14],...atlasPins.filter(p=>/^(Clock Tower|Zeitz MOCAA|Time Ball Tower)$/.test(p[2])).map(p=>[p[0],p[1],p[2]==='Zeitz MOCAA'?45:14])]
 // Sills, pipes and brackets are drawn near the player only: one mesh each, filled again every few metres.
 const fitted={x:NaN,z:NaN,y:0,n:-1,walk:false},FIT={sill:34,pipe:110,clip:42}
 const fitting=(g,n)=>{let o=new T.InstancedMesh(g,new T.MeshLambertMaterial(),n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);o.count=0;o.receiveShadow=true;o.frustumCulled=false;o.userData.still=true;o.userData.solid=false;S.add(o);return o}
@@ -4984,7 +4955,7 @@ function fittings(x,z){
  let n=0;for(let q of holdSets)n+=q.cells.size
  if(hypot(x-fitted.x,z-fitted.z)<5&&Math.abs(y-fitted.y)<6&&n===fitted.n&&walk===fitted.walk)return
  Object.assign(fitted,{x,z,y,n,walk});sillMesh.count=pipeMesh.count=clipMesh.count=0
- for(let o of holdsNear(x,z,FIT.pipe)){if(!o.pipe||o.raw)continue
+ for(let o of holdsNear(x,z,FIT.pipe)){if(!o.pipe||o.raw||o.bare)continue // bare: drawn by whoever put it there
   let d=hypot(o.x-x,o.z-z);if(d>FIT.pipe)continue
   dull.copy(o.col).multiplyScalar(.78);let X=o.x+o.nx*o.off,Z=o.z+o.nz*o.off
   putBox(pipeMesh,X,(o.y0+o.y1)/2,Z,PIPE,o.y1-o.y0,PIPE,o.nx,o.nz,dull)
