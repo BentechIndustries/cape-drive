@@ -3244,7 +3244,7 @@ function rideOn(dt){
  if(y>g.y){ride.y=y;ride.vy=free;ride.air=y-g.y}
  else{
   let rise=(g.y-ride.y)/dt
-  if(free-rise<-9){v*=.72;if(ride.air>.4)impactSound(0,Math.min(20,rise-free),pos)}
+  if(free-rise<-9){v*=.72;if(ride.air>.4)impactSound('car',Math.min(20,rise-free),pos)}
   ride.vy=clamp(rise,-40,14)*.94;ride.y=g.y;ride.air=0}
  // in the air the nose follows the flight, on the ground it follows the slope
  let up=ride.air>.25,k=1-Math.exp(-dt*(up?1.6:22))
@@ -4308,7 +4308,7 @@ if(typeof restPerson==='function'){
  for(let [kind,x,z,r] of locations)if(kind==='bench'&&hush(x,z)<.27&&inside(x,z,perimeter)){
   let away=[-cos(r),sin(r)],h=restPerson(x+away[0]*.75,z+away[1]*.75,Math.atan2(...away),'seat');if(h){h.x=h.homeX=x+away[0]*.03;h.z=h.homeZ=z+away[1]*.03;pose(h)}}}
 // ---- knocks
-function thud(power,at){if(power>1.5)impactSound(2,Math.min(9,power*.45),at)}
+function thud(power,at){if(power>1.5)impactSound('land',Math.min(9,power*.45),at)}
 function knock(t,vx,vz,nx,nz,power){
  t.awake=true;t.away=0
  if(t.flat){t.v.set(vx*.35,0,vz*.35);t.w.set(0,(Math.random()-.5)*power*.25,0);return}
@@ -4350,7 +4350,7 @@ function step(dt){
  let player=walk?person:pos,close=(x,z)=>hypot(x-player.x,z-player.z)<REACH
  // a hard stop against a frame shakes what hangs from it
  let speed=hypot(carVX,carVZ),jolt=!walk&&was-speed>3.5&&was>4?was:0;was=speed
- if(jolt&&playSites.some(([x,z,r])=>hypot(pos.x-x,pos.z-z)<r+3)){impactSound(nextHit++%2,jolt*.7,pos);for(let s of swings)if(hypot(s.x-pos.x,s.z-pos.z)<7)s.vel+=jolt*.22*(Math.random()<.5?-1:1)}
+ if(jolt&&playSites.some(([x,z,r])=>hypot(pos.x-x,pos.z-z)<r+3)){impactSound('car',jolt*.7,pos);for(let s of swings)if(hypot(s.x-pos.x,s.z-pos.z)<7)s.vel+=jolt*.22*(Math.random()<.5?-1:1)}
  if((look-=dt)<0){look=.4;let here=new Set(people);for(let g of groups)g.out=g.people.some(h=>here.has(h))}
  for(let t of things)if(t.group&&!t.group.out){if(t.awake)tidy(t)}else if(close(t.p.x,t.p.z)||t.awake&&close(t.home[0],t.home[2])){
   let left=dt;while(left>1e-5){let h=Math.min(left,.02);moveThing(t,h,player);left-=h}
