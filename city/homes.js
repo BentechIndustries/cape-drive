@@ -81,5 +81,5 @@ for(let [area,name,id,x,z,ux,uz,length,width] of CITY.homes){
   let {b,K}=made.get(area+id),near=[...made.values()].filter(k=>k.b!==b&&Math.hypot(k.b.O[0]-b.O[0],k.b.O[1]-b.O[1])<400)
   let walls=near.flatMap(k=>k.b.lines.flatMap(l=>l.slice(1).map((q,i)=>[k.K.at(l[i][0],l[i][1]),k.K.at(q[0],q[1])])))
   let far=([px,pz],[[a,c],[e,f]])=>{let l=(e-a)**2+(f-c)**2||1,t=Math.max(0,Math.min(1,((px-a)*(e-a)+(pz-c)*(f-c))/l));return Math.hypot(px-a-t*(e-a),pz-c-t*(f-c))}
-  return K.loose(b.lines.filter(l=>l[0][2]!=='house'),[]).filter(([d,o,open])=>{let p=at(d,o);return open||!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
+  return K.loose(b.lines.filter(l=>l[0][2]!=='house'),[]).filter(([d,o,open])=>{let p=at(d,o);return open||b.lines.flat().filter(q=>Math.hypot(q[0]-d,q[1]-o)<.05).length<2&&!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
 }
