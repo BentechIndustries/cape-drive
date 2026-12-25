@@ -152,7 +152,7 @@ function castle(p,parts_){
    let e=.04,P=(q,y)=>[q[0]+nx*e,Y+y,q[1]+nz*e];for(let [q,y,u] of [[A,-3,0],[B,-3,l],[B,WALL,l],[A,-3,0],[B,WALL,l],[A,WALL,0]]){pos.push(...P(q,y));nor.push(nx,0,nz);uv.push((run+u)/7,y/7)}run+=l;return}
   // the buildings around the courtyards: two storeys in ochre with white frames
   let small=l<3.2;strip('shell',x,z,l,nx,nz,-4,WALL+.9,OCHRE,small?8:4,small?NOWIN:[3.6,.36,1.15,2.95],hash(x,z),4.1);ledge(x,z,l,nx,nz,WALL+.55,.4,.28,CREAM);ledge(x,z,l,nx,nz,-.3,.75,.06,0x6f665a)
-  strip('shell',x-nx*.4,z-nz*.4,l,-nx,-nz,WALL,WALL+.9,OCHRE)
+  strip('shell',x-nx*.4,z-nz*.4,l,-nx,-nz,WALL,WALL+.95,OCHRE);face('shell',[A,B,[B[0]-nx*.4,B[1]-nz*.4],[A[0]-nx*.4,A[1]-nz*.4]].map(([a,b])=>[a,Y+WALL+.95,b]),up,CREAM)
   if(l>16)for(let t=-l/2+6;t<l/2-4;t+=13){let X=x+t*nz-nx*3,Z=z-t*nx-nz*3;if(!inside(X,Z,ring))continue;block(store('trim',X,Z),X,Z,Y+WALL,3.4,1.1,.9,nx,nz,C3(0x8f4f3e),20,.3);block(store('trim',X,Z),X,Z,Y+WALL+3.4,.3,1.4,1.2,nx,nz,C3(0x7a4436),20,.3)}
   if(l>9){let X=x,Z=z;opening(X+nx*.03,Z+nz*.03,0,1.5,2.9,nx,nz,CREAM,{glass:false,dark:0x2f4a3a})}})
  let g=new T.BufferGeometry();for(let [k,v,s] of [['position',pos,3],['normal',nor,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(v,s))
