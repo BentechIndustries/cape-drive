@@ -147,6 +147,8 @@ const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.
 const sizeOf9=q=>q.big?FLEET.bus.half:[W9,L9] // on the way of a bus, room for that
 const tracks=bucket(30)
 for(let [,,p] of CITY.rails?.ways||[])for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[u,v]=p[i];tracks.add(Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v),[a,b,u,v])}
+const beside=(o,q)=>Math.abs((o.aside||0)-(q.aside||0))>FLEET[o.kind].half[0]+FLEET[q.kind].half[0]+.15 // room to pass each other in one lane
+const moved9=(p,aside)=>{if(aside){p.x+=aside*cos(p.r);p.z-=aside*sin(p.r)}return p} // so far to the left of the line
 function locate9(route,s){
  let p=route.lane,i=0,j=p.length-1
  while(j-i>1){let k=(i+j)>>1;if(p[k].s<s)i=k;else j=k}
@@ -350,7 +352,7 @@ const follows=(h,o)=>{let i=h.path.indexOf(o.on);return i>0||i===0&&h.s<o.s}
 const around9=new Set() // the cars on shared stretches just ahead of the car being moved
 // The shared stretches a car holds. It takes all that follow close on each other in one go, but no more than some 30 m of them, or waits in front of the
 // first, so that nobody stops inside one to wait for the next. Returns how far it may go.
-function holdZones(o,room,behind){
+function holdZones(o,room,behind,pushy){
  around9.clear()
  let list=[],off=0,brake=o.speed*o.speed/6+5,far=o.s+brake+45,path=o.path
  for(let r of path){if(off>far)break;for(let z of r.zones){if(z.zone.wide&&o.kind!=='bus'&&!z.zone.in.some(h=>h.o.kind==='bus')&&z.zone.asked[1-z.side]<robotTime-.3)continue;let a=off+Math.max(z.a,0),b=off+Math.min(z.b,r.total);if(b>=o.s&&a<far)list.push({z,r,a,b})}off+=r.total}
@@ -371,7 +373,7 @@ function holdZones(o,room,behind){
   // If two have waited for each other for half a minute, one goes ahead; it still stops short of touching the other.
   if(end-o.s<room&&group.every(({z:{zone,side,of,mate},r})=>
    !(r.from&&of.from===r.from&&(r.from.cars.some(q=>q.path[1]===of&&(o.on!==r.from||q.s>o.s)&&o.on!==r)||of.cars.some(q=>q.s<mate.b&&(o.on!==r||q.s>o.s))))&&
-   !zone.in.some(h=>h.o!==o&&h.side!==side&&!(wait>30&&h.o.wait>10)&&!(zone.along&&lead(h.o,mate)>9)&&!follows(h.o,o))&&!(zone.wide&&o.kind==='bus'&&of.cars.some(q=>q.s>mate.a&&q.s<mate.b))&&(first||zone.asked[1-side]<robotTime-.3||zone.wait[1-side]<=wait))){group.forEach(take);i=j-1;continue}
+   !zone.in.some(h=>h.o!==o&&h.side!==side&&!(wait>30&&h.o.wait>10)&&!(zone.along&&lead(h.o,mate)>9)&&!follows(h.o,o))&&!(zone.wide&&o.kind==='bus'&&of.cars.some(q=>q.s>mate.a&&q.s<mate.b))&&(first||pushy||zone.asked[1-side]<robotTime-.3||zone.wait[1-side]<=wait))){group.forEach(take);i=j-1;continue}
   if(wait>1.5&&end-o.s<room)for(let {z:{zone,side}} of group)if(zone.asked[side]<robotTime-.3||zone.wait[side]<=wait){zone.asked[side]=robotTime;zone.wait[side]=wait}
   return Math.max(0,q.a-.4-o.s)}
  return 1e3}
@@ -380,11 +382,12 @@ function touch9(o,p,q,room){let [w,l]=FLEET[o.kind].half,[W,L]=FLEET[q.kind].hal
 // where a car will be d metres further on
 function ahead9(o,d){
  let s=o.s+d,i=0;while(i<o.path.length-1&&s>=o.path[i].total)s-=o.path[i++].total
- let p=locate9(o.path[i],Math.min(s,o.path[i].total));p.r=p.h;return p}
+ let p=locate9(o.path[i],Math.min(s,o.path[i].total));p.r=p.h;return moved9(p,o.aside)}
 function driveCity(dt,x,z){
  robotTime+=dt;passing=0
  for(let l of signals){
  let t=(robotTime+9*l.i)%32;l.phase=t<17?0:t<20?1:2
+ l.since=t-20 // seconds since it turned red
  l.lamps.forEach((o,j)=>o.material.color.setHex(j===l.phase?signalColors[j]:0x272929).multiplyScalar(j===l.phase?3:1))}
  nearbyCars.length=0
  if(!traffic9.checked){clearStart();return}
@@ -397,18 +400,20 @@ function driveCity(dt,x,z){
  if(fresh){fresh=false;balance(x,z,true)}
  else if((balanced+=dt)>.2){balanced=0;findJams();balance(x,z)}
  let stuck=vehicles.find(o=>o.wait>20&&!o.seen&&hypot(o.x-x,o.z-z)>60);if(stuck)remove(stuck)
- let gone=[]
+ let gone=[],{hustle}=CITY;hustle?.begin(dt)
  for(let o of [...vehicles]){
- let route=o.on,cars=route.cars,at=cars.indexOf(o),L=FLEET[o.kind].half[1],q=locate9(route,o.s),gap=1e3,room=1e3,slow=Math.min(q.v,route.speed)*o.pace
+ let route=o.on,cars=route.cars,at=cars.indexOf(o),L=FLEET[o.kind].half[1],q=moved9(locate9(route,o.s),o.aside),gap=1e3,room=1e3,slow=Math.min(q.v,route.speed)*o.pace,taxi=o.kind==='taxi'&&hustle
  lookAhead(o)
  let follow=(other,d)=>{let l=FLEET[other.kind].half[1];if(other.speed<2)room=d-2-L-l;gap=d-2.6-L-l}
- if(cars[at+1])follow(cars[at+1],cars[at+1].s-o.s)
+ let next=at+1;while(cars[next]&&beside(o,cars[next]))next++ // whoever has pulled over, or is being overtaken, is not in the way
+ if(cars[next])follow(cars[next],cars[next].s-o.s)
  for(let i=1,d=route.total-o.s;i<o.path.length&&d<75;d+=o.path[i++].total){
-  let r=o.path[i];slow=Math.min(slow,Math.sqrt((r.lane[0].v*o.pace)**2+4*Math.max(0,d)));if(gap>900&&r.cars.length)follow(r.cars[0],d+r.cars[0].s)}
- for(let l of route.stops||[])if(l.light.phase&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
+  let r=o.path[i];slow=Math.min(slow,Math.sqrt((r.lane[0].v*o.pace)**2+4*Math.max(0,d)));if(gap>900){let c=r.cars.find(c=>!beside(o,c));if(c)follow(c,d+c.s)}}
+ if(taxi){let most=slow;gap=Math.min(gap,hustle.plan(o,dt,most));slow*=q.v>route.speed*.95||o.hustle.rush<1?o.hustle.rush:1}
+ for(let l of route.stops||[])if((taxi?hustle.waits(o,l.light):l.light.phase)&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
  if(route.rails&&route.rails-6-L>o.s-1&&CITY.trains?.some(t=>{let p=locate9(route,route.rails);return hypot(t.x-p.x,t.z-p.z)<(t.v>1?120:16)}))gap=Math.min(gap,Math.max(0,route.rails-6-L-o.s))
  if(o.kind==='bus')gap=Math.min(gap,CITY.buses.call(o,dt))
- gap=Math.min(gap,holdZones(o,room,cars[at-1]))
+ gap=Math.min(gap,holdZones(o,room,cars[at-1],taxi&&o.wait>.6))
  for(let z of o.holds)if(z.zone.along){let mine=lead(o,z);for(let h of z.zone.in)if(h.side!==z.side){let d=lead(h.o,z.mate)-mine;if(d>0&&d<900)gap=Math.min(gap,Math.max(0,d-2.6-L-FLEET[h.o.kind].half[1]))}}
  let u=sin(q.r),b=cos(q.r),y=o.matrix?.[13],ridden=onfoot.carrier===o
  // with the player on it, it stops short of the edge of the map and of where cars leave it
@@ -422,8 +427,11 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);if(walk&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
+ if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27)avoid(h.x,h.z,1.15)
  for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  for(let c of CITY.response?.cars||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
+ for(let t of hustle?.loose||[])if(Math.abs(t.x-q.x)<50&&Math.abs(t.z-q.z)<50)around9.add(t)
+ if(taxi&&Math.abs(o.aside)>.25)for(let c of vehicles)if(Math.abs(c.x-q.x)<50&&Math.abs(c.z-q.z)<50)around9.add(c)
  // Whatever the rules above say, never drive into a car that is in the way.
  let far=Math.min(gap,o.speed*o.speed/6+2),turning=route.from||route
  for(let l of turning.links||[])if(l!==route)for(let c of l.cars)if(c.s<26)around9.add(c) // those just turning off
@@ -437,10 +445,12 @@ function driveCity(dt,x,z){
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
  if(gap<.05)o.speed=0
  o.wait=o.speed<.3?o.wait+dt:Math.max(0,o.wait-4*dt)
+ for(let i=cars.indexOf(o);cars[i+1]&&cars[i+1].s<o.s;i++){cars[i]=cars[i+1];cars[i+1]=o} // past somebody
  while(o.s>=o.on.total){ // on to the next route
   let r=o.on,next=o.path[1];if(!next){gone.push(o);o.s=r.total;break}
   o.s-=r.total;o.path.shift();o.last=r;r.cars.splice(r.cars.indexOf(o),1);next.cars.unshift(o);o.on=next}
- let p=locate9(o.on,o.s),went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
+ let p=locate9(o.on,o.s),step=o.speed*dt,turn=taxi?hustle.move(o,dt,step):0;moved9(p,o.aside);p.r+=turn
+ let went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
  // the line is made of short straight pieces, so the nose follows it over a car's length
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map
@@ -449,9 +459,10 @@ function driveCity(dt,x,z){
  if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
  standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(slow,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}
- for(let o of gone)remove(o)}
+ for(let o of gone)remove(o)
+ hustle?.step(dt)}
 Object.assign(globalThis,{driveCity,clearStart})
-CITY.traffic={lanes,build,
+CITY.traffic={lanes,build,locate:locate9,beside,offset,
  // would a parked car stand on one of the lines that cars follow?
  crosses(x,z,r,w,l){
   let u=sin(r),v=cos(r),K=cellOf(x,z)

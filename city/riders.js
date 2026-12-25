@@ -174,4 +174,4 @@ function arm(i,mix){ // combat.js draws them: one hand in the collar, one on the
 document.body.insertAdjacentHTML('beforeend','<div id="pull9" hidden>E　Pull out</div>')
 document.head.insertAdjacentHTML('beforeend','<style>#pull9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#007749;color:#fff9ea;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#pull9[hidden]{display:none}</style>')
 const box=document.getElementById('pull9')
-return {use,step,stays,carry,arm,riders,stops,candidate,get hint(){return best?'E　Pull '+(slides(best.o,best.side)?'a passenger':'the driver')+' out':''}}})()
+return {use,step,stays,someone,carry,arm,riders,stops,candidate,get hint(){return best?'E　Pull '+(slides(best.o,best.side)?'a passenger':'the driver')+' out':''}}})()
