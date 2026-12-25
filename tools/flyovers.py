@@ -56,11 +56,18 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
     streets = [r for r in streets if len(r[2]) > 1]
     tree = STRtree([LineString(r[2]) for r in streets]); rail = STRtree(list(tracks))
     ends = [q for _, p in decks for q in (p[0], p[-1])]
+    tips = [(n, k, p[-k], heading(p[-2 if k else 1], p[-k])) for n, (_, p) in enumerate(decks) for k in (0, 1)]
+
+    def leads(n, k):
+        """Do all bridges that meet here come from the same side, like the two halves of a wide road? Then the widest takes the ramp."""
+        q, way = tips[2 * n + k][2:]; met = [t for t in tips if math.dist(t[2], q) < 2]
+        return max(met, key=lambda t: decks[t[0]][0])[:2] == (n, k) and all(t[3][0] * way[0] + t[3][1] * way[1] > .85 for t in met)
+
     roads = []
-    for w, p in decks:
+    for n, (w, p) in enumerate(decks):
         parts, taken, loose = [LineString(p)], set(), []
         for k, (q, inner) in enumerate(((p[0], p[1]), (p[-1], p[-2]))):
-            if sum(math.dist(q, e) < 2 for e in ends) > 1: loose.append(None); continue
+            if sum(math.dist(q, e) < 2 for e in ends) > 1 and not leads(n, k): loose.append(None); continue
             ramp, used = walk(tuple(q), heading(inner, q), streets, tree)
             taken |= used; loose.append(ramp)
         roads.append(dict(w=w, line=parts[0], ramps=loose, used=taken, stub=False))
@@ -120,6 +127,14 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
                 for f in (0, -1):
                     j = roads[b]['at'][f]
                     if math.dist(X[i], X[j]) < 2: equal([(i, 1), (j, -1)], 0, 1000)
+    # and so do bridges that share one ramp, where it begins
+    for a, r in enumerate(roads):
+        for k, ramp in enumerate(r['ramps']):
+            if not ramp or (a, k) in joined: continue
+            q = r['line'].coords[-k]; f = r['full'].project(Point(q)) / r['full'].length * (len(r['at']) - 1); j = min(int(f), len(r['at']) - 2); f -= j
+            for b, o in enumerate(roads):
+                for e in (0, -1):
+                    if b != a and o['ramps'][e] is None and not o['stub'] and math.dist(o['line'].coords[e], q) < 2: equal([(o['at'][e], 1), (r['at'][j], f - 1), (r['at'][j + 1], -f)], 0, 1000)
     lines = STRtree([r['full'] for r in roads])
     way = lambda r, d: heading(*[tuple(r['full'].interpolate(min(max(d + k, 0), r['full'].length)).coords[0]) for k in (-3, 3)])
     lone = collections.defaultdict(list)

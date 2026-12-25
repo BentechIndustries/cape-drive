@@ -1,0 +1,157 @@
+'use strict'
+// Streets built plot by plot. A street file gives this kit a line to measure from and lists what stands on every plot:
+// the wings of the house with their roofs, and the walls, fences and gates as unbroken lines from corner to corner.
+// city/finsbury.js is the first street made with it. Load this file before the streets that use it.
+//
+// Places are [d, o] in metres: d runs along the street, o is the distance to the right of it. Heights are above the ground.
+//
+// House: a list of wings, each a rectangle {r:[d0,d1,o0,o1], h: height of the eaves, f: storeys, roof: 'hip' | 'gable' |
+//  'flat' | 'lean', col: roof colour, wall: wall colour}. Wings may overlap: that is how L and T shapes and valleys are made.
+//  Also: y lifts a wing off the ground (dormers, rooms over a drive), run:'d'|'o' the way the ridge goes, pitch, tile: roof
+//  pattern, win:[bay, share, sill, head] or 0, dark: window frames, doors:[[side, place, width, height, colour]] with side
+//  'd-','d+','o-','o+', on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
+// Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
+//  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
+CITY.kit=(O,U)=>{
+const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
+const along=Math.atan2(U[0],U[1]),toWorld=(a,b)=>[a*U[0]-b*U[1],a*U[1]+b*U[0]] // a direction in [d, o] as one in the world
+const level=(d,o)=>gnd(...at(d,o)),span=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
+const PALE=0xf1eee6
+
+// ---------------------------------------------------------------- houses
+const SIDES=[['o-',r=>[[r[1],r[2]],[r[0],r[2]]],[0,-1]],['o+',r=>[[r[0],r[3]],[r[1],r[3]]],[0,1]],['d-',r=>[[r[0],r[2]],[r[0],r[3]]],[-1,0]],['d+',r=>[[r[1],r[3]],[r[1],r[2]]],[1,0]]]
+const floorOf=h=>{let g=[];for(let w of h)if(!w.y)for(let d of [w.r[0],w.r[1]])for(let o of [w.r[2],w.r[3]])g.push(level(d,o));g.sort((a,b)=>a-b);return [g[Math.floor(g.length*.7)]+.12,g[0]-1]}
+// how high the roof of a wing is over a point, counted from its eaves
+function rise(w,d,o){
+ let [a,b,c,e]=w.r,p=w.pitch??.62,x=Math.min(d-a,b-d),y=Math.min(o-c,e-o),ridge=w.run||(b-a>=e-c?'d':'o')
+ return w.roof==='hip'?p*Math.min(x,y):w.roof==='gable'?p*(ridge==='d'?y:x):0}
+function wing(w,all,base,foot){
+ // a garage stands on the drive in front of its doors, whatever the floor of the house is
+ if(!w.y&&w.doors){let [n]=w.doors[0],q=n[0]==='o'?[0,.5,1].map(k=>[w.r[0]+(w.r[1]-w.r[0])*k,w.r[n==='o+'?3:2]]):[0,.5,1].map(k=>[w.r[n==='d+'?1:0],w.r[2]+(w.r[3]-w.r[2])*k]);base=Math.max(...q.map(p=>level(...p)))+.04}
+ let [a,b,c,e]=w.r,y0=base+(w.y||0),top=y0+w.h,f=w.f??Math.max(1,Math.round(w.h/3)),fh=w.h/f,seed=hash(a,c),paint=C3(w.wall??PALE).multiplyScalar(.92),s=store('shell',...at((a+b)/2,(c+e)/2)),win=w.win===undefined?[3.1,.5,.9,2.2]:w.win,type=w.dark?1:4
+ // a stretch of wall is bare where another wing stands against it
+ let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
+ for(let [name,ends,n] of SIDES){
+  let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name)
+  let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x,z,l,h,len,...N,under?paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
+  if(!w.y)put(0,steps,foot,y0,false,true)
+  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5))}
+   for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
+  for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}}
+ let up=(d,o,y)=>{let [x,z]=at(d,o);return [x,y,z]},col=C3(w.col??0x6a6864)
+ if(w.roof==='flat'){ // the walls go up past the roof and are capped
+  let ring=[[a,c],[b,c],[b,e],[a,e]].map(q=>at(...q)),k=area2(ring)>0?1:-1
+  if(w.rim!==0)parapetRing(s,store('trim',...ring[0]),ring,k,top,w.rim??.35,paint,C3(w.cap??PALE),seed);else block(s,...at((a+b)/2,(c+e)/2),top-.06,.16,b-a+.5,e-c+.5,...toWorld(0,1),col,10,seed)
+  if(w.rim!==0)block(s,...at((a+b)/2,(c+e)/2),top-.2,.22,b-a-.1,e-c-.1,...toWorld(0,1),col,10,seed,false)}
+ else{
+  let v=w.over??.45,p=w.pitch??.62,tile=w.tile??11,A=[a-v,b+v,c-v,e+v],low=top-p*v,ridge=w.run||(b-a>=e-c?'d':'o'),half=(ridge==='d'?A[3]-A[2]:A[1]-A[0])/2,Y=low+p*half,H=w.roof==='hip'?half:0,quads,caps
+  if(w.roof==='lean'){let [n]=w.to||['o+'],hi=low+p*((n[0]==='o'?e-c:b-a)+2*v),t=(d,o)=>up(d,o,(n==='o+'?o>e:n==='o-'?o<c:n==='d+'?d>b:d<a)?hi:low);quads=[[t(A[0],A[2]),t(A[1],A[2]),t(A[1],A[3]),t(A[0],A[3])]];caps=[]}
+  else if(ridge==='d'){let m=(c+e)/2,P=[A[0]+H,m],Q=[A[1]-H,m];quads=[[[A[0],A[2]],[A[1],A[2]],Q,P],[[A[0],A[3]],[A[1],A[3]],Q,P]];if(H)quads.push([[A[0],A[2]],[A[0],A[3]],P],[[A[1],A[2]],[A[1],A[3]],Q]);caps=[P,Q]}
+  else{let m=(a+b)/2,P=[m,A[2]+H],Q=[m,A[3]-H];quads=[[[A[0],A[2]],[A[0],A[3]],Q,P],[[A[1],A[2]],[A[1],A[3]],Q,P]];if(H)quads.push([[A[0],A[2]],[A[1],A[2]],P],[[A[0],A[3]],[A[1],A[3]],Q]);caps=[P,Q]}
+  for(let q of quads)roofSlope(s,w.roof==='lean'?q:q.map((r,i)=>up(...r,i<2?low:Y)),col,tile,seed,.1)
+  if(caps.length){let t=col.clone().multiplyScalar(.82),line=(p,y,q,Y)=>{let [x,z]=at(...p),[u,v]=at(...q);beam(t.getHex(),x,y+.03-gnd(x,z),z,u,Y+.03-gnd(u,v),v,.2)},[P,Q]=caps
+   if(span(P,Q)>.4)line(P,Y,Q,Y);if(H)for(let [d,o] of [[A[0],A[2]],[A[1],A[2]],[A[0],A[3]],[A[1],A[3]]])line([d,o],low,Math.hypot(P[0]-d,P[1]-o)<Math.hypot(Q[0]-d,Q[1]-o)?P:Q,Y)}
+  if(w.roof==='gable')for(let g of [0,1]){let n=toWorld(...(ridge==='d'?[g?1:-1,0]:[0,g?1:-1])),q=ridge==='d'?[[w.r[g],g?e:c],[w.r[g],g?c:e],[w.r[g],(c+e)/2]]:[[g?a:b,w.r[2+g]],[g?b:a,w.r[2+g]],[(a+b)/2,w.r[2+g]]],l=span(q[0],q[1]),r=p*l/2
+   let t=w.shingle?C3(w.shingle):paint,fill=(k0,k1,col,type)=>side(s,k1===1?[up(...mix(q[0],q[2],k0),top+r*k0),up(...mix(q[1],q[2],k0),top+r*k0),up(...q[2],top+r)]:[up(...mix(q[0],q[2],k0),top+r*k0),up(...mix(q[1],q[2],k0),top+r*k0),up(...mix(q[1],q[2],k1),top+r*k1),up(...mix(q[0],q[2],k1),top+r*k1)],[n[0],0,n[1]],col,k1===1?[[l*k0/2,3+r*k0],[l-l*k0/2,3+r*k0],[l/2,3+r]]:[[l*k0/2,3+r*k0],[l-l*k0/2,3+r*k0],[l-l*k1/2,3+r*k1],[l*k1/2,3+r*k1]],NOWIN,[type,seed,0,0])
+   if(w.shingle){fill(0,.45,paint,8);fill(.45,1,t,11)}else fill(0,1,paint,8)
+   if(w.barge!==undefined){let x=ridge==='d'?(g?b+v:a-v):0;for(let i of [0,1]){let P=ridge==='d'?[x,i?A[3]:A[2]]:[i?A[1]:A[0],g?e+v:c-v],Q=ridge==='d'?[x,(c+e)/2]:[(a+b)/2,g?e+v:c-v],[X,Z]=at(...P),[X2,Z2]=at(...Q);beam(w.barge,X,low-.05-gnd(X,Z),Z,X2,Y-.05-gnd(X2,Z2),Z2,.2)}}}
+  for(let [d0,d1,o0,o1,what] of w.on||[]){let P=(d,o)=>up(d,o,top+rise(w,d,o)+(what==='solar'?.16:.1));roofSlope(store('trim',...at(d0,o0)),[P(d0,o0),P(d1,o0),P(d1,o1),P(d0,o1)],C3(what==='solar'?0x20283a:0x55646c),what==='solar'?15:13,seed,.05)}}
+ if(w.roof==='flat')for(let [d0,d1,o0,o1,what] of w.on||[]){let y=top+.12,q=[[d0,o0],[d1,o0],[d1,o1],[d0,o1]].map(p=>up(...p,y+(what==='solar'&&p[1]===o0?.35:.1)));roofSlope(store('trim',...at(d0,o0)),q,C3(what==='solar'?0x20283a:0x55646c),what==='solar'?15:13,seed,.05)}}
+function chimney([d,o,h,col=PALE,w=.8,l=.8],base){let [x,z]=at(d,o),s=store('shell',x,z),n=toWorld(0,1);block(s,x,z,base-.5,h+.5,w,l,...n,C3(col).multiplyScalar(.92),8,.4);block(s,x,z,base+h,.14,w+.2,l+.2,...n,C3(col),13);for(let k of [-.18,.18]){let [u,v]=at(d+k,o);block(s,u,v,base+h+.14,.3,.22,.22,...n,C3(0x9a5a42),13)}}
+// a roof on posts: carports and pergolas
+function posts(w,base){let [a,b,c,e]=w.r,n=toWorld(0,1),s=store('trim',...at((a+b)/2,(c+e)/2)),col=C3(w.col??PALE)
+ if(w.slats)for(let d=a;d<=b;d+=.55)block(s,...at(d,(c+e)/2),base+w.h,.16,.1,e-c,...n,col,13);else block(s,...at((a+b)/2,(c+e)/2),base+w.h,.2,b-a,e-c,...n,col,13)
+ for(let o of [c+.15,e-.15])block(s,...at((a+b)/2,o),base+w.h-.18,.2,b-a,.12,...n,col,13)
+ for(let d of [a+.2,b-.2])for(let o of [c+.2,e-.2]){let [x,z]=at(d,o);block(s,x,z,gnd(x,z)-.2,base+w.h-gnd(x,z)+.2,.22,.22,...n,C3(PALE),13);furniture.push([x,z,x,z,.14,false])}}
+
+// ---------------------------------------------------------------- walls, fences and gates
+function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its corners run the wrong way for its normal
+ let a=[0,1,2].map(i=>q[1][i]-q[0][i]),b=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+ if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){q=[...q].reverse();uv=[...uv].reverse()}quad(s,q,n,col,uv,win,kind)}
+// a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
+function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false}={}){
+ let L=span(a,b);if(L<.02)return
+ let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,g[e]+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:0],T9=[L+u,y1-y0]
+ let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
+ for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
+ if(t>.03){side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
+  if(ends)for(let e of [0,1]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
+const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
+const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
+const sunlit=(c,k=1.45)=>new T.Color(c).multiplyScalar(k) // leaves let light through, which the game's plain shading does not know
+const LEAF=[0xd9ec92,0xbfd87e,0xe6f0a4,0xacc874]
+const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
+function stretch(a,b,kind,k={}){
+ let L=span(a,b),n=Math.max(1,Math.ceil(L/2.5)),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
+ for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed}
+  if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.brick?20:8,s);strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
+  else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
+  else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
+  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
+  else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
+  else if(kind==='fence')strip(p,q,.04,h,t,paint,k.type??21,s)
+  else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
+  if(k.ivy)strip(p,q,-.1,typeof k.ivy==='number'?k.ivy:h-.05,(kind==='bars'&&k.foot?.22:t)+.26,C3(0x5f8336),18,s)
+  if(k.top)strip(p,q,h-.25,h+k.top-.12,k.wide??.9,C3(k.leaf??0x55702f).multiplyScalar(1.12),18,s)}
+ // leaves that break up the flat faces of anything clipped
+ if(kind==='hedge'){tufts(a,b,h-.22,t*.9,LEAF,.75);for(let e of [-1,1]){let m=[(b[1]-a[1])/L*t*.42*e,-(b[0]-a[0])/L*t*.42*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),h*(.28+.42*r),.8,LEAF,.85,e+r*7,h*.2)}}
+ if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;for(let e of [-1,1]){let m=[(b[1]-a[1])/L*.16*e,-(b[0]-a[0])/L*.16*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),y*(.3+.5*r),.66,LEAF,.8,e+r*7,y*.3)}}
+ if(k.top)tufts(a,b,h+k.top*.62,(k.wide??.9)*1.1,LEAF,.8)
+ // posts along the way
+ let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
+ if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot)pillar(...p,h+.18,k.col??k.wall,.42,k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(0x8b7d68,x,h/2+.05,z,.11,h+.1,.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,.07,h+.06,.07,0,along)}}}
+ furniture.push([...at(...a),...at(...b),Math.max(t,.1)/2,false])}
+// every corner gets a post as thick as what meets there, so no two runs can come apart
+function corner([d,o],sides){
+ let p=[d,o]
+ let list=sides.filter(s=>s&&s[0]!=='open'&&s[0]!=='house');if(!list.length)return
+ let high=Math.max(...list.map(([kind,k={}])=>k.h??HIGH[kind])),gate=list.find(s=>s[0]==='gate'),solid=list.find(s=>s[0]==='wall'||s[0]==='bars'&&s[1]?.foot),k=solid?.[1]||{}
+ if(gate?.[1]?.pier!==undefined||solid){let g=gate?.[1]?.pier,col=typeof g==='number'?g:solid?(solid[0]==='bars'?k.wall:k.col):undefined;pillar(...p,gate?Math.max(high,2)+.12:high+.07,col,gate?.46:.34,gate?.[1]?.brick||k.brick?20:8,gate||solid[0]==='bars'?PALE:null)}
+ else if(gate){let [x,z]=at(...p);box(gate[1]?.post??0x3a3f40,x,high/2+.05,z,.12,high+.1,.12,0,along)}
+ else if(list[0][0]==='hedge'){let [x,z]=at(...p),t=Math.max(...list.map(s=>s[1]?.t??.8));block(store('trim',x,z),x,z,gnd(x,z)-.2,high+.05,t,t,...toWorld(0,1),C3(0x55702f).multiplyScalar(1.15),18,.3)}
+ else{let [x,z]=at(...p),mesh=list[0][0]==='mesh';mesh?pole(0x8b7d68,x,high/2+.1,z,.14,high+.2,.14):list[0][0]==='panel'?block(store('trim',x,z),x,z,gnd(x,z)-.3,high+.36,.16,.16,...toWorld(0,1),C3(PALE).multiplyScalar(.9),8,.4):box(list[0][1]?.post??list[0][1]?.col??0x23282a,x,high/2+.04,z,.1,high+.08,.1,0,along)}}
+
+// ---------------------------------------------------------------- planting and paving
+// a tree with limbs, for the ones that make the street: h and w its height and spread, low: where the leaves begin, bare: no
+// leaves, lean: how far the trunk leans over the road, thick: the trunk at the ground, leaf: the tints of its leaves
+function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8}={}){
+ let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean),fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
+ let limb=(p,q,t,i)=>beam(tint(i),p[0],p[1],p[2],q[0],q[1],q[2],t),top=[x+lx*fork/h,fork,z+lz*fork/h]
+ limb([x,-.3,z],[x+(top[0]-x)*.5,fork*.5,z+(top[2]-z)*.5],thick*1.08,1);limb([x+(top[0]-x)*.45,fork*.45,z+(top[2]-z)*.45],top,thick*.98,2)
+ let leaves=(p,s,i)=>{let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
+ for(let i=0;i<limbs;i++){
+  let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
+  limb([top[0],fork-.15,top[2]],mid,thick*.68,i+3);limb(mid,end,thick*.46,i+4)
+  for(let j=0;j<3;j++){let b=a+(j-1)*.85+hash(i,j)*.4,l=w*(.13+.08*hash(j,i)),from=j===1?end:[(mid[0]+end[0])/2,(mid[1]+end[1])/2,(mid[2]+end[2])/2],tip=[from[0]+l*Math.cos(b),from[1]+h*(.09+.09*hash(i+j,k)),from[2]+l*Math.sin(b)]
+   limb(from,tip,thick*.26,j+i)
+   if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
+   else leaves(tip,w*(.25+.13*hash(j,i+k)),i*3+j)}
+  if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
+ furniture.push([x,z,x,z,thick*.6,false])}
+function bed(d0,d1,o0,o1,size,cols){
+ let step=size*.95,rows=Math.max(1,Math.round(Math.abs(o1-o0)/step))
+ for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
+// laid in small pieces, so that it follows the ground instead of cutting through it
+const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y)}}
+function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b)}}
+const pool=([d0,d1,o0,o1,round])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+.5,(o1-o0)/2+.5,0xb9a689);oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2,(o1-o0)/2,0x4fa9b4,.03)}else{pave(d0-.5,d1+.5,o0-.5,o1+.5,0xcfc4b0);pave(d0,d1,o0,o1,0x4fa9b4,.03)}}
+
+// ---------------------------------------------------------------- putting a street together
+const rect=(r,m=0)=>[[r[0]-m,r[2]-m],[r[1]+m,r[2]-m],[r[1]+m,r[3]+m],[r[0]-m,r[3]+m]],inRect=(d,o,r,m=0)=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m
+// ends of lines that stop in mid-air: every end has to touch another line, or a house
+function loose(lines_,houses){
+ let segs=lines_.flatMap((l,i)=>l.slice(1).map((q,j)=>[l[j],q,i])),far=(p,[a,b])=>{let L=span(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L/L));return span(p,mix(a,b,t))},out=[]
+ lines_.forEach((l,i)=>{for(let p of [l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(...p,w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
+ return out}
+return {tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,loose,inRect,rect,
+ // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself
+ rows(house){
+  let {wings,stacks=[]}=house,main=wings.filter(w=>!w.y&&!w.post),out=[]
+  main.forEach((w,i)=>{let ring=rect(w.r).map(q=>at(...q).map(v=>Math.round(v*100)/100)),b=[w.f??Math.max(1,Math.round(w.h/3)),Math.round((w.r[1]-w.r[0])*(w.r[3]-w.r[2])),ring,'',999,'local'];b.paint=w.wall??PALE
+   b.draw=()=>{let [base,foot]=floorOf(main);wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base)}};out.push(b)})
+  return out},
+ // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
+ parts(line){
+  let out=[];line.forEach((p,i)=>{let q=line[i+1],before=line[i-1]
+   out.push([p,1,()=>corner(p,[before&&[before[2],before[3]],q&&[p[2],p[3]]])]);if(q&&p[2]!=='open'&&p[2]!=='house')out.push([mix(p,q,.5),span(p,q)/2,()=>stretch(p,q,p[2],p[3])])});return out}}
+}
