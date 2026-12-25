@@ -101,7 +101,7 @@ body.loading #splash{display:grid;background-color:#1c3644}body.loading #splash 
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
 /* no clock while the time of day stands still, and the frame monitor takes its place */
-body:has(#cycle9 option[value="0"]:checked) #hour9{display:none}body:has(#cycle9 option[value="0"]:checked) #stats9{transform:translateY(-35px)}
+body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checked)) #stats9{transform:translateY(-35px)}
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
@@ -115,7 +115,7 @@ body:has(#cycle9 option[value="0"]:checked) #hour9{display:none}body:has(#cycle9
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
-<label>Clock<select id="cycle9" autocomplete="off"><option value="0" selected>Stands still</option><option value="24">Moves (a day lasts 24 minutes)</option></select></label>
+<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label>
 <label>Engine<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label>
 <label>City traffic<input id="traffic9" type="checkbox" checked></label>
@@ -5427,7 +5427,7 @@ for(let mesh of [lampDots,pools9]){mesh.frustumCulled=false;S.add(mesh)}
 let nearLights=Array.from({length:3},()=>{let l=new T.PointLight(0xffc47b,0,17,2);S.add(l);return l})
 const skyU=sky9.material.uniforms
 function daylight(dt,x,z){
- if(+cycle9.value)hour=(hour+dt/60)%24
+ if(cycle9.checked)hour=(hour+dt/60)%24
  let minute=Math.floor(hour*60+1e-7)%1440
  hour9.textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
  let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29)
@@ -5465,10 +5465,10 @@ startDrive.onclick=start9
 configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true}
 time9.onchange=()=>{hour=+time9.value}
 // The clock may have moved on from the time picked. Then the menu shows the hour it is, so any time can be picked again.
-function showHour9(){if(time9.value&&Math.abs(hour-time9.value)<1/60)return;now9.textContent='Now '+hour9.textContent;time9.value=''}
+function showHour9(){if(time9.value&&Math.abs(hour-time9.value)<1/60)return;let m=Math.floor(hour*60+1e-7)%1440;now9.textContent='Now '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');time9.value=''}
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
- if(el===cycle9&&v!==null&&v!=='0')v='24' // the clock stands still unless the player set it moving
+ if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
@@ -5486,7 +5486,7 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view,hour,still:!+cycle9.value,muted,paused}))}catch{}}
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],foot,shop,view,hour,still:!cycle9.checked,muted,paused}))}catch{}}
  function back(){
   let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
@@ -5498,7 +5498,7 @@ const resume9=(()=>{
   if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
    let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}else view=p.view%3||0
   // an hour the moving clock had reached is not one to stand still at
-  if(+cycle9.value||p.still)hour=p.hour
+  if(cycle9.checked||p.still)hour=p.hour
   muted=!!p.muted
   start9();note();window.focus()
   back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
