@@ -82,12 +82,22 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 
 ## Fighting
 
-`city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
+`city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
 * A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick or a caught punch counts as two, a wall run kick as three.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
+
+## Armed response
+
+Beat up three people in quick succession and somebody calls it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
+
+* A knockout counts as one, and someone hurt but not knocked out as about a third. After 15 seconds without a blow, one is forgotten every 30 seconds. The numbers are at the top of the file.
+* The guards give up when the player gets into the car, climbs out of reach or outruns them, and go home once it has been quiet for about a minute. They also leave when both have been knocked out, or the player has.
+* The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
+* The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
+* Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, and a bakkie already on its way turns back.
 
 ## Residents
 
@@ -185,7 +195,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 **M** opens a map of the mall, drawn from the same tables as the rooms. It has both floors, the shops, escalators and exits. **City map and fast travel** on it opens the map of the city.
 
-The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. A player who is knocked out wakes up outside. `CITY.combat` does the fighting.
+The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until three people have been beaten up. A player who is knocked out by them wakes up outside. `CITY.combat` does the fighting.
 
 * **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
 * **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.

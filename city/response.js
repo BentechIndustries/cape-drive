@@ -85,7 +85,7 @@ function appear(){
   let way=CITY.gps.route(c.x,c.z,null,{x,z},false);if(!way||way.total>reach||way.off>FAR_OUT)continue
   if(!sendTo(x,z,{x:c.x,z:c.z}))continue
   let p=path.lane[0];if(!hidden(p.x,p.z)||vehicles.some(o=>o.active&&hypot(o.x-p.x,o.z-p.z)<9))continue
-  car={kind:'bakkie',x:p.x,z:p.z,r:p.r,paint:[.92,.93,.94],tag:3,run:[0,0,0,.42],speed:8,s:0};cars.push(car);standFleet(car);return true}
+  car={kind:'bakkie',x:p.x,z:p.z,r:p.r,paint:[.92,.93,.94],tag:3,run:[0,0,0,.6],speed:8,s:0};cars.push(car);standFleet(car);return true}
  return false}
 function remove(){
  for(let h of crew)aboard(h)
@@ -117,14 +117,23 @@ const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,st
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
 function getOut(){
- phase='out';timer=0;beaten=false
+ phase='out';timer=0;beaten=false;car.run[3]=0 // nobody at the wheel
  for(let h of crew){
-  let [x,z]=door(h.side,.5);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:5+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,stuck:0,near:99,down:false,on:true})
+  let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:5+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true})
   people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}}
 function aboard(h){
  h.on=false;if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
  h.rag=h.hit=null;let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
-function send(h){let b=h.brawl;b.act='go';b.t=0;b.fights=false;b.wait=0;b.goal=door(h.side,1.45);b.pace=h.down?1.9:3.4}
+function send(h){let b=h.brawl;b.act='go';b.t=0;b.fights=false;b.wait=0;h.detour=false
+ // to the nearer side of the bakkie, one behind the other if both come from there
+ h.side=(h.x-car.x)*-cos(car.r)+(h.z-car.z)*sin(car.r)<0?-1:1;h.back=crew.some(o=>o!==h&&o.on&&o.brawl?.act==='go'&&o.side===h.side)?1:0
+ b.goal=door(h.side,1.45,h.back);b.pace=h.down?1.9:3.4}
+// The bakkie itself may stand between a guard and the player: the corner to go round it by, or null
+function corner(h,x,z){
+ let u=sin(car.r),w=cos(car.r),own=(x,z)=>{x-=car.x;z-=car.z;return [x*w-z*u,x*u+z*w]},[a,l]=own(h.x,h.z),[A,L]=own(x,z) // to its left, and forward
+ if(a*A>0||Math.abs(a-A)<.1)return null
+ let at=l+(L-l)*a/(a-A);if(Math.abs(at)>2.4||Math.abs(l)>2.9)return null
+ let end=(at>0?1:-1)*3.25,side=Math.sign(a)*1.6;return [car.x+side*w+end*u,car.z-side*u+end*w]}
 function tend(h,dt){
  let b=h.brawl;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
  let {x,z}=me(),d=hypot(x-h.x,z-h.z)
@@ -132,13 +141,15 @@ function tend(h,dt){
  if(h.rag||b.rise)return
  if(b.act==='still'){ // out of the door, or back in
   if(h.late>0){h.late-=dt;return}
-  h.step_+=dt/.5;let t=ease(h.step_),k=h.in?1.45-.9*t:.5+.95*t;[h.x,h.z]=door(h.side,k)
+  h.step_+=dt/.5;let t=ease(h.step_),k=h.in?1.45-.5*t:.95+.5*t;[h.x,h.z]=door(h.side,k,h.back)
   if(h.step_>=1){if(h.in){h.in=false;aboard(h)}else{b.act='square';b.t=0;b.wait=.25}}
   return}
  if(b.act==='leave'){send(h);return}
+ if(b.act==='go'&&h.detour){if(b.t>4||!corner(h,x,z)||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;b.act='square';b.t=0}return}
+ if(b.act==='square'&&d>3){let to=corner(h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
  if(b.act==='go'){
-  b.goal=door(h.side,1.45);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
-  if(left<.55){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
+  b.goal=door(h.side,1.45,h.back);let left=hypot(b.goal[0]-h.x,b.goal[1]-h.z)
+  if(left<.55||left<1.6&&b.t>12){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
   else if(b.t>45||b.t>15&&hidden(h.x,h.z,40)&&hidden(car.x,car.z,40))aboard(h)
   return}
  quiet=d<25?0:quiet
@@ -178,6 +189,7 @@ function step(dt){
   for(let h of crew)if(h.on)tend(h,dt)
   let on=crew.filter(h=>h.on)
   if(!on.length){
+   car.run[3]=.6
    beaten=crew.every(h=>h.down);if(beaten)heat=0
    if(heat>=GIVE_UP){phase='coming';timer=6;if(!sendTo(x,z,car)){path=null;leave()}}else leave()}
  }else if(phase==='leaving'){
@@ -216,8 +228,8 @@ function sheet_(at,n,m,material){
   text(g,COMPANY,300,108,150,420,'#fff');text(g,SERVICE,722,108,60,390,'#fff')})
  for(let s of [1,-1])sheet_((u,v)=>{let y=.55+.47*v,z=s>0?.94-2.2*u:-1.26+2.2*u;return [s*(wide(y)*(1-(z<0?.06:.045)*Math.abs(z/L)**3)+.008),y,z]},24,8,doors)
  let sign=decal(512,128,g=>text(g,COMPANY,256,70,122,480,NAVY)),small=decal(1024,128,g=>text(g,`${COMPANY} ${SERVICE}`,512,68,92,1000,NAVY))
- sheet_((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.046,z]},10,4,sign)
- sheet_((u,v)=>{let y=.88+.13*v,x=-.62+1.24*u;return [x,y,rear(y)+d.bow[1]+.007]},6,2,small)
+ sheet_((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.056,z]},10,4,sign)
+ sheet_((u,v)=>{let y=.88+.13*v,x=-.46+.92*u;return [x,y,rear(y)+d.bow[1]+.007]},6,2,small)
  // amber lights on the roof, as private security has
  let dark_=new T.MeshStandardMaterial({color:0x17191c,roughness:.5}),part=(m,w,h,l,x,y,z)=>{let o=new T.Mesh(new T.BoxGeometry(w,h,l),m);o.position.set(x,y,z);o.castShadow=true;kit.add(o);return o}
  part(dark_,1.12,.035,.27,0,1.815,-.02);part(dark_,.2,.09,.25,0,1.87,-.02);for(let s of [-1,1]){part(lamps_[s>0?1:0],.44,.085,.24,s*.33,1.872,-.02);part(dark_,.05,.06,.2,s*.44,1.775,-.02)
@@ -247,7 +259,7 @@ function uniform(from){
   let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
   let mesh=new T.InstancedMesh(g,m.material,FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})
  // the name lies on the back of the vest
- let P=lods[0].geometry.attributes.position,D=lods[0].geometry.attributes.part,behind=(x,y)=>{let z=0;for(let i=0;i<P.count;i++)if(D.getX(i)===6&&P.getY(i)<1.54&&hypot(P.getX(i)-x,P.getY(i)-y)<.045)z=Math.min(z,P.getZ(i));return z-.006}
+ let P=lods[0].geometry.attributes.position,D=lods[0].geometry.attributes.part,behind=(x,y)=>{let z=0;for(let i=0;i<P.count;i++)if(D.getX(i)===6&&P.getY(i)<1.54&&hypot(P.getX(i)-x,P.getY(i)-y)<.07)z=Math.min(z,P.getZ(i));return z-.012}
  let material=decal(512,256,g=>{text(g,COMPANY,256,96,150,460,'#fff');text(g,SERVICE,256,204,52,470,AMBER)})
  for(let i of [0,1]){
   let o=sheet_((u,v)=>{let x=.135-.27*u,y=1.255+.15*v;return [x,y,behind(x,y)]},8,4,material);kit.remove(o);o.frustumCulled=false
@@ -263,7 +275,7 @@ crew.forEach((h,i)=>h.manner={
   let lift=gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
   o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
   let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
-  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
+  if(h.rag||b?.rise||b?.act==='tossed')dirV.copy(fore) // still tied to the wrist
   else{ // up by the shoulder on guard, back over it to wind up, then down across
    let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
    dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
