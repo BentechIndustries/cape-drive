@@ -411,7 +411,8 @@ for(let j=0;j<PN&&PZ[j]<1700;j++)for(let i=0;i<PW;i++){let x=PX[i],z=PZ[j],e=dem
 // beside the city it takes the city's ground, and it passes under the city squares. The summit block keeps its own
 // heights: the city's grid of 14 m would cut the top 60 m off it.
 const peakCity=new Uint8Array(PW*PN)
-for(let j=0;j<PN;j++)for(let i=0;i<PW;i++){let x=PX[i],z=PZ[j],k=j*PW+i;peakCity[k]=CITY.has(x,z)?1:0;if(z>1455){let t=peakCity[k]?1:CITY.shareAt(x,z)*T.MathUtils.smoothstep(hypot((x-360)/200,(z-2205)/285),1.1,1.6);peakH[k]+=(townGnd(x,z)-peakH[k])*t}}
+for(let j=0;j<PN;j++)for(let i=0;i<PW;i++){let x=PX[i],z=PZ[j],k=j*PW+i;peakCity[k]=CITY.has(x,z)?1:0;if(z>1455){let t=peakCity[k]?1:CITY.shareAt(x,z)*T.MathUtils.smoothstep(hypot((x-360)/200,(z-2205)/285),1.1,1.6);peakH[k]+=(townGnd(x,z)-peakH[k])*t}
+ else peakH[k]=Math.min(peakH[k],townGnd(x,z))} // gnd() is the city's here, and the mountain lay over Head Road
 function peakAt(x,z){
  let at=(a,v)=>{let l=0,h=a.length-1;while(h-l>1){let m=(l+h)>>1;a[m]>v?h=m:l=m}return l}
  let i=at(PX,x),j=at(PZ,z),f=(x-PX[i])/(PX[i+1]-PX[i]),g=(z-PZ[j])/(PZ[j+1]-PZ[j]),k=j*PW+i
@@ -750,6 +751,46 @@ function drape(points,fine=11,even=false,hills=false){
   else{let x=(cx+ax)/2,z=(cz+az)/2;cut(ax,az,bx,bz,x,z,deep+1);cut(x,z,bx,bz,cx,cz,deep+1)}}
  for(let i=0;i<points.length;i+=6)cut(...points.slice(i,i+6),0)
  return out}
+// The same for ground one drives on. The land is a grid of heights, blended inside each cell, so it bends along the lines
+// of the grid and is a little twisted between them. Edges of a fixed length bridged those bends, and on a hillside the
+// drawn street lay up to a metre above the wheels, which go by gnd(). Cut along the grid, and cut a twisted cell finer,
+// the street stays within 2 or 3 cm of it.
+const cutsOf=new Uint8Array(HW*HN)
+function cellCuts(i,j){ // into how many strips a cell is cut each way. Away from the streets 8 cm will do
+ let k=clamp(j,0,HN-2)*HW+clamp(i,0,HW-2);if(cutsOf[k])return cutsOf[k]
+ let twist=Math.abs(land[k]+land[k+HW+1]-land[k+1]-land[k+HW]),n=1,most=roadAt(HX+(i+.5)*HC,HZ+(j+.5)*HC)[0]<HC*.75?.1:.32
+ while(n<8&&twist>most*n*n)n*=2
+ return cutsOf[k]=n}
+function drapeOnGrid(points){
+ let out=[]
+ // cut a convex shape into the strips between lines `step` apart, across x (k = 0) or z (k = 1)
+ let strips=(p,k,from,step,done)=>{
+  let lo=1e9,hi=-1e9;for(let q of p){lo=Math.min(lo,q[k]);hi=Math.max(hi,q[k])}
+  let n=Math.floor((lo-from)/step+1e-6)
+  for(let at;(at=from+(n+1)*step)<hi-1e-6;n++){
+   let low=[],high=[]
+   p.forEach((a,i)=>{let b=p[(i+1)%p.length],d=a[k]-at,e=b[k]-at
+    if(d<=0)low.push(a);if(d>=0)high.push(a)
+    if(d*e<0){let t=d/(d-e),q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];q[k]=at;low.push(q);high.push(q)}})
+   if(low.length>2)done(low,n);p=high}
+  if(p.length>2)done(p,n)}
+ // where the next cell is cut finer, the shared side takes its corners too, so that no gap opens between the two
+ let meet=(p,i,j,n)=>{
+  let x=HX+i*HC,z=HZ+j*HC,sides=[[0,x,cellCuts(i-1,j)],[0,x+HC,cellCuts(i+1,j)],[1,z,cellCuts(i,j-1)],[1,z+HC,cellCuts(i,j+1)]].filter(s=>s[2]>n)
+  if(!sides.length)return null
+  let q=[]
+  p.forEach((a,m)=>{let b=p[(m+1)%p.length];q.push(a)
+   for(let [k,at,cuts] of sides){if(Math.abs(a[k]-at)>1e-6||Math.abs(b[k]-at)>1e-6)continue
+    let o=1-k,from=k?HX:HZ,step=HC/cuts,u=(a[o]-from)/step,v=(b[o]-from)/step,way=Math.sign(v-u)
+    for(let t=way>0?Math.floor(u+1e-6)+1:Math.ceil(u-1e-6)-1;(v-t)*way>1e-6;t+=way){let c=[];c[k]=at;c[o]=from+t*step;q.push(c)}}})
+  return q.length>p.length?q:null}
+ let put=(a,b,c)=>out.push(a[0],a[1],b[0],b[1],c[0],c[1])
+ for(let t=0;t<points.length;t+=6)strips([[points[t],points[t+1]],[points[t+2],points[t+3]],[points[t+4],points[t+5]]],0,HX,HC,(p,i)=>strips(p,1,HZ,HC,(p,j)=>{
+  let n=cellCuts(i,j),fan=p=>{
+   let q=meet(p,i,j,n);if(!q){for(let k=2;k<p.length;k++)put(p[0],p[k-1],p[k]);return}
+   let mid=[0,1].map(k=>p.reduce((s,a)=>s+a[k],0)/p.length);q.forEach((a,k)=>put(mid,a,q[(k+1)%q.length]))}
+  n===1?fan(p):strips(p,0,HX,HC/n,p=>strips(p,1,HZ,HC/n,fan))}))
+ return out}
 // How the open slopes of Lion's Head and Signal Hill look from the air, with shrubs and stones worked in close up.
 const NEARBY={turf:{value:textures.grass_ground},stoneMap:{value:textures.rocky_terrain}}
 const HILLSIDE=`uniform sampler2D peakPhoto,turf,stoneMap;
@@ -869,7 +910,7 @@ function groundLayer(points){
   let a=points[i],b=points[i+1],c=points[i+2],d=points[i+3],e=points[i+4],f=points[i+5]
   softGround.add(Math.min(a,c,e),Math.min(b,d,f),Math.max(a,c,e),Math.max(b,d,f),{surface,a,b,c,d,e,f})
  }
- let g=GROUND[layerId++],flat=drape(points,11,false,layerId===9),v=new Float32Array(flat.length/2*3),uv=new Float32Array(flat.length),n=new Float32Array(v.length)
+ let g=GROUND[layerId++],flat=layerId===9?drape(points,11,false,true):drapeOnGrid(points),v=new Float32Array(flat.length/2*3),uv=new Float32Array(flat.length),n=new Float32Array(v.length)
  for(let i=0,j=0;i<flat.length;i+=2,j+=3){v[j]=flat[i];v[j+2]=flat[i+1];n[j+1]=1;uv[i]=flat[i]/g.k;uv[i+1]=flat[i+1]/g.k}
  // the source triangles wind both ways: turn them all to face up
  for(let j=0;j<v.length;j+=9)if((v[j+3]-v[j])*(v[j+8]-v[j+2])-(v[j+6]-v[j])*(v[j+5]-v[j+2])>0)for(let [a,k,s] of [[v,j,3],[uv,j/3*2,2]])for(let q=0;q<s;q++){let t=a[k+s+q];a[k+s+q]=a[k+2*s+q];a[k+2*s+q]=t}
@@ -964,7 +1005,7 @@ paintLayer(-1,.93)
 for(let [x,z,r,l,w,c] of GP.marks)paintLine(x,z,r,l,w,c,.012)
 // a surface laid over the ground that was there: flat is x, z of its triangles
 function overlay(flat,ground,order=1){
- let v=drape(flat),pos=[],uv=[]
+ let v=drapeOnGrid(flat),pos=[],uv=[]
  for(let i=0;i<v.length;i+=6)for(let k of (v[i+2]-v[i])*(v[i+5]-v[i+1])-(v[i+4]-v[i])*(v[i+3]-v[i+1])>0?[0,4,2]:[0,2,4]){pos.push(v[i+k],0,v[i+k+1]);uv.push(v[i+k]/ground.k,v[i+k+1]/ground.k)}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3))
  let o=new T.Mesh(g,Object.assign(groundMaterial(ground),{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o)}
@@ -1050,7 +1091,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{ // the city squares
 const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.45,2.5281,31.7,18.8,0],['basketball',705.96,-658.09,-0.5966,26.1,15.2,3.5],['netball',759.48,-554.46,-2.1667,30.4,15.3,1.5],['netball',769.33,-568.88,-2.1667,30.4,15.3,1.5],['yard',1197.73,-844.26,1.6785,35,13.1,0],['tennis',444.76,572.57,1.0443,38.5,19.2,0]]
 {
  const surface=(points,color,offset,lawn)=>{
-  let v=drape(points),pos=[],uv=[];for(let i=0;i<v.length;i+=6){let t=[0,2,4];if((v[i+2]-v[i])*(v[i+5]-v[i+1])-(v[i+4]-v[i])*(v[i+3]-v[i+1])>0)t=[0,4,2];for(let k of t){pos.push(v[i+k],0,v[i+k+1]);uv.push(v[i+k]/7.5,v[i+k+1]/7.5)}}
+  let v=drapeOnGrid(points),pos=[],uv=[];for(let i=0;i<v.length;i+=6){let t=[0,2,4];if((v[i+2]-v[i])*(v[i+5]-v[i+1])-(v[i+4]-v[i])*(v[i+3]-v[i+1])>0)t=[0,4,2];for(let k of t){pos.push(v[i+k],0,v[i+k+1]);uv.push(v[i+k]/7.5,v[i+k+1]/7.5)}}
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3))
   let m=lawn?groundMaterial(GROUND[7]):new T.MeshStandardMaterial({color,roughness:.92,envMapIntensity:.5})
   Object.assign(m,{polygonOffset:true,polygonOffsetFactor:offset,polygonOffsetUnits:offset*2})
@@ -1981,7 +2022,7 @@ const smooth=p=>new T.CatmullRomCurve3(p.map(([x,z])=>new V3(x,0,z)),true).getPo
 function pad(p,color,y=.03){
  let c=new T.Color(color),v=[],q=p.map(([x,z])=>new T.Vector2(x,-z)),flip=T.ShapeUtils.isClockWise(q)
  for(let t of T.ShapeUtils.triangulateShape(q,[]))for(let i of flip?[t[0],t[2],t[1]]:t)v.push(p[i][0],p[i][1])
- v=drape(v,6);for(let i=0;i<v.length;i+=2){rubberMat.v.push(v[i],y,v[i+1]);rubberMat.c.push(c.r,c.g,c.b)}}
+ v=drapeOnGrid(v);for(let i=0;i<v.length;i+=2){rubberMat.v.push(v[i],y,v[i+1]);rubberMat.c.push(c.r,c.g,c.b)}}
 // the part of a surface between two parallel lines
 function band(p,nx,nz,lo,hi){
  for(let [s,k] of [[1,-lo],[-1,hi]]){let out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],a=s*(q[0]*nx+q[1]*nz)+k,b=s*(o[0]*nx+o[1]*nz)+k;if(a>=0)out.push(q);if(a*b<0){let t=a/(a-b);out.push([q[0]+t*(o[0]-q[0]),q[1]+t*(o[1]-q[1])])}});p=out}

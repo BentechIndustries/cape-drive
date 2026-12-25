@@ -214,7 +214,7 @@ function townMap(sq){ // as in index.html: how close the nearest building is, fo
 function* realGround(sq){
  let [town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
-  for(let i=0;i<layer[1].length;i+=900){for(let q of drape(unpack(layer,i,Math.min(i+900,layer[1].length)),15,true))flat.push(q);yield}
+  for(let i=0;i<layer[1].length;i+=900){for(let q of drapeOnGrid(unpack(layer,i,Math.min(i+900,layer[1].length))))flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=flatMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
  group.userData.solid=false;sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
 // run something that writes into the shared lists of index.html, and hand back only what it added
