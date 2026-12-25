@@ -186,6 +186,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/shops.js"></script>
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
+<script src="city/fuel.js"></script>
 <script src="city/taxis.js"></script>
 <script>
 // The game is built in short blocks, so that the browser can answer the player and draw the progress bar between
@@ -302,7 +303,7 @@ const SEA_POINT={"buildings":[[9,3636,[[353.7,-352.9],[350.6,-355.1],[351.4,-356
  D.forEach((r,k)=>{for(let m=1;m<=240;m++)r.push(Math.round(at(k,m)))})}
 // storeys measured from above where nobody recorded them, then the real fronts of Main Road
 ;[B,SEA_POINT.buildings].forEach((list,t)=>list.forEach((b,i)=>{b[0]||=parseInt(CITY.storeys[t][i],36)||0}))
-B.push(...SEA_POINT.buildings);G.push(...SEA_POINT.parks);CITY.dress(B)
+B.push(...SEA_POINT.buildings);G.push(...SEA_POINT.parks);CITY.dress(B);CITY.fuel(B)
 // Main Road in Sea Point is 14 m from kerb to kerb. Its old kerbs, lamps and stops move out to the new edge.
 const MAIN=CITY.mainRoad,onMain=(x,z,d)=>{let [s,e]=MAIN.along(x,z);return s>=0&&s<=MAIN.length&&Math.abs(e)<d}
 for(let q of R)if(q[0]==='Main Road'&&q[2].every(([x,z])=>onMain(x,z,3)))q[1]=2*MAIN.half
@@ -1359,7 +1360,7 @@ function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
 function raise(item){ // one building, from its row in the table
  // the last field is either 1, a building too far away to need balconies, or the first corner of the courtyard block this piece was cut from
  let [levels,area,p,name,dist,type,extra]=item,far=extra===1,twin=Array.isArray(extra)&&extra,known=item.front||{} // what street pictures show of it, see city/fronts.js
- if(type==='roof'){canopyRoof(p,area);return}
+ if(type==='roof'&&!item.draw){canopyRoof(p,area);return}
  if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
@@ -1620,7 +1621,7 @@ function raise(item){ // one building, from its row in the table
  // greenery along garden fronts
  if(name!=='Westerford High School')for(let e of edges)if(!e.joined&&!e.shopStreet&&e.l>3.5&&floors<9&&type!=='office')for(let t=-e.l/2+.8;t<e.l/2-.6;t+=1.9){if(rnd()<.6)continue
   let X=e.x+t*e.nz+e.nx*(1+rnd()*.8),Z=e.z-t*e.nx+e.nz*(1+rnd()*.8);if(e===door&&rnd()<.5)continue
-  if(!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
+  if(!known.bare&&!houseAt(X,Z)&&roadAt(X,Z)[0]>2.6)yardPlants.push([X,Z,.7+rnd()*1.1,rnd()])}
 }
 function furnitureTank(x,y,z,c){
  let s=store('trim',x,z),col=C3(c),n=9,r=.72,h=1.9
