@@ -100,23 +100,43 @@ def level(y, m=10):
     return full
 
 
-def flare(rows, main, most=36):
-    """A ramp that leaves a wider road, or runs into it, starts with the outer edge of that road, so that the wall runs on without a jog."""
+def flare(rows, main, most=40):
+    """A ramp that leaves a wider road, or runs into it, starts as wide as that road is. From there its outer edge runs straight
+    to where the ramp itself comes as far out, so that the wall on it has no jog. The inner edge lies on the road beside it."""
     for n in main:
-        p = rows[n][1]
-        if rows[n][0] > 9 or any(len(q) > 4 for q in p): continue
+        p, w = rows[n][1], rows[n][0]
+        if w > 9 or any(len(q) > 4 for q in p): continue
         for e in (0, -1):
-            here = [m for m in main if m != n and rows[m][0] > 9 for f in (0, -1) if math.dist(rows[m][1][f][:2], p[e][:2]) < 2.5]
-            arm = [m for m in here if math.dist(rows[m][1][e][:2], p[e][:2]) < 2.5]  # the other road of the fork
-            if len(here) < 2 or not arm: continue
-            q = p if e == 0 else p[::-1]; s = run(q); over = min(most, s[-1] * .98); o = rows[arm[0]][1]; edge = (o[e][4] if len(o[e]) > 4 else rows[arm[0]][0]) / 2 - rows[n][0] / 2
-            far = next(i for i, d in enumerate(s) if d > over); x, z = q[far][:2]; near = min(o, key=lambda k: math.dist(k[:2], (x, z)))
-            old = [k[:2] for k in q]
-            for i, d in enumerate(s):
-                if d >= over: break
-                dx, dz = way(old, i); side = 1 if (near[0] - x) * dz - (near[1] - z) * dx < 0 else -1; more = edge * (1 - d / over)
-                if i: q[i][0] = round(old[i][0] + side * more / 2 * dz, 2); q[i][1] = round(old[i][1] - side * more / 2 * dx, 2)
-                q[i][4:] = [round(rows[n][0] + (more if i else 2 * edge), 2)]
+            here = [(m, f) for m in main if m != n and rows[m][0] > 9 for f in (0, -1) if math.dist(rows[m][1][f][:2], p[e][:2]) < 2.5]
+            arm = [m for m, f in here if f == e]; trunk = [(m, f) for m, f in here if f != e]
+            if not arm or not trunk: continue
+            q = p if e == 0 else p[::-1]; m, f = trunk[0]; o = rows[m][1]; a, b = o[f], o[1 if f == 0 else -2]; h = (a[4] if len(a) > 4 else rows[m][0]) / 2
+            dx, dz = a[0] - b[0], a[1] - b[1]; l = math.hypot(dx, dz); dx /= l; dz /= l
+            see = lambda x, z: ((x - a[0]) * dx + (z - a[1]) * dz, (x - a[0]) * dz - (z - a[1]) * dx)  # how far from the joint, and how far to the left
+            far = [see(*k[:2]) for k in q]; o = rows[arm[0]][1]; k = min(len(q), len(o), 9) - 1; side = 1 if far[k][1] > see(*(o if e == 0 else o[::-1])[k][:2])[1] else -1
+            steep = [(side * v + w / 2 - h) / d for d, v in far[1:] if d < most]; last = 1 + int(np.argmax(steep)); wide = [w] * len(q); wide[0] = 2 * h
+            for _ in range(40):
+                for i in range(1, last):
+                    u, v = way([k[:2] for k in q], i); c = u * (q[i + 1][0] - q[i][0]) + v * (q[i + 1][1] - q[i][1]); c /= math.dist(q[i + 1][:2], q[i][:2])
+                    d, out = see(q[i][0] + side * wide[i] / 2 / c * v, q[i][1] - side * wide[i] / 2 / c * u); more = h + max(steep) * d - side * out
+                    wide[i] += more; q[i][0] += side * more / 2 * v; q[i][1] -= side * more / 2 * u
+            for i in range(last): q[i][:2] = [round(c, 2) for c in q[i][:2]]; q[i][4:] = [round(wide[i], 2)]
+
+
+def tuck(rows, main, stub):
+    """Smoothing leaves up to a metre between a strip and the road it runs beside. It gets wider on that side until it reaches under the road."""
+    for n in stub:
+        p = rows[n][1]; old = [k[:2] for k in p]
+        for i, q in enumerate(p):
+            w = q[4] if len(q) > 4 else rows[n][0]; best = (1.2,)
+            for m in main:
+                for a, b in zip(rows[m][1], rows[m][1][1:]):
+                    ux, uz = b[0] - a[0], b[1] - a[1]; t = min(max(((q[0] - a[0]) * ux + (q[1] - a[1]) * uz) / (ux * ux + uz * uz or 1), 0), 1); x, z = a[0] + t * ux, a[1] + t * uz
+                    half = [(k[4] if len(k) > 4 else rows[m][0]) / 2 for k in (a, b)]; gap = math.dist((x, z), q[:2]) - half[0] - t * (half[1] - half[0]) - w / 2
+                    if abs(gap) < abs(best[0]) and abs(a[2] + t * (b[2] - a[2]) - q[2]) < 1.1: best = (gap, x, z)
+            if len(best) < 2 or best[0] < -KERB: continue
+            dx, dz = way(old, i); more = best[0] + KERB; side = 1 if (best[1] - q[0]) * dz - (best[2] - q[1]) * dx > 0 else -1
+            q[0] = round(q[0] + side * more / 2 * dz, 2); q[1] = round(q[1] - side * more / 2 * dx, 2); q[4:] = [round(w + more, 2)]
 
 
 def shape(rows):
@@ -130,11 +150,11 @@ def shape(rows):
     for n in mine:
         p = rows[n][1]; ground = [q[2] - q[3] for q in p]; y = level([g + q[3] * LIFT for g, q in zip(ground, p)])
         for q, g, v in zip(p, ground, y): q[2] = round(float(v), 2); q[3] = round(float(v - g), 2)
-    # The map has a gap of two metres in Nelson Mandela Boulevard, where flyovers.py would put up a barrier on each side.
+    # The map has gaps of up to two metres in Nelson Mandela Boulevard. Where they are widest flyovers.py would put up a barrier on each side.
     for n in main:
         for m in main:
             a, b = rows[n][1][-1], rows[m][1][0]
-            if n != m and rows[n][2][1] == rows[m][2][0] == 1 and math.dist(a[:2], b[:2]) < 4: a[:4] = b[:4]; rows[n][2][1] = rows[m][2][0] = 0
+            if n != m and rows[n][2][1] == rows[m][2][0] < 2 and math.dist(a[:2], b[:2]) < 4: a[:4] = b[:4]; rows[n][2][1] = rows[m][2][0] = 0
     # where a road forks, both arms start as wide as it was
     for n in main:
         w, p = rows[n][:2]; s = run(p)
@@ -197,6 +217,7 @@ def shape(rows):
     if {0, 1, 2, 3} <= set(found):
         r = pick(2); strip(r, [q[:2] for q in r[1]][::-1], road(0), road(1), 5.6)
         r = pick(3); strip(r, [q[:2] for q in r[1]], road(0, 1, 2), [])
+    tuck(rows, main, stub)
     return rows
 
 

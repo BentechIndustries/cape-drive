@@ -18,6 +18,14 @@ const UNDER=[[GIRDER.half-.02,GIRDER.deep],[GIRDER.half,GIRDER.wing+.05],[.385,.
 // Between roads in opposite directions there is always a wall.
 const joined=(s,x,z,y,only)=>deckCells.at(x,z).some(o=>{if(o.n===s.n||only&&!only(o)||o.dx*s.dx+o.dz*s.dz<.2)return false;let t=along(o,x,z);return t===t&&Math.abs(deckTop(o,clamp(t,0,1),x,z)-y)<1.1})
 
+// Is there another road beside the edge e of a road, or right under it, so that a wall there would stand in its lanes? One that
+// this road runs into or comes from doesn't count: the wall goes on along it. Of two edges that lie on each other one keeps
+// its wall. A finished road and a strip that was never opened have blocks on the kerb between them, and no wall.
+const lapped=(s,e,x,z,y)=>[0,.5].some(d=>{let X=x+s.dz*e*d,Z=z-s.dx*e*d
+ return joined(s,X,Z,y,o=>{if(follows(o.n,s.n))return false
+  let more=(o.w0+(o.w1-o.w0)*clamp(along(o,X,Z),0,1))/2-e*((x-o.x)*o.dz-(z-o.z)*o.dx) // how far it reaches beyond the edge
+  return more>(unfinished(o)!==unfinished(s)?-.5:o.n<s.n?-.06:.06)})})
+
 function deck(pieces,{part,alone}){
  let n=pieces.length,row=CITY.land.decks[pieces[0].n],[start,end]=row[2],raw=unfinished(pieces[0]),bare=raw&&!surfaced(pieces),top=bare?BARE:TAR,run=0,post=6
  // a point on piece s at its joint e, o metres to the left of the middle
@@ -26,7 +34,7 @@ function deck(pieces,{part,alone}){
  // where it has a wall (shut) and where another road joins (gaps), so that no wall stands across a lane.
  let known=new Map(),edge=(i,e)=>{let key=2*i+(e>0);if(known.has(key))return known.get(key)
   let s=pieces[i],p=(j,d)=>corner(s,j,e*((j?s.w1:s.w0)/2-d)),A=p(0,0),B=p(1,0),h=[A,B].map(p=>p[1]-gnd(p[0],p[2])),cuts=Math.max(1,Math.round(s.l)),shut=[],gaps=[]
-  if(h[0]+h[1]>=.9)for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts),f=o=>[x+s.dz*e*o,z-s.dx*e*o],list=[0,.5].some(o=>joined(s,...f(o),y))?gaps:shut;list.at(-1)?.[1]===j?list.at(-1)[1]=j+1:list.push([j,j+1])}
+  if(h[0]+h[1]>=.9)for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts),list=lapped(s,e,x,z,y)?gaps:shut;list.at(-1)?.[1]===j?list.at(-1)[1]=j+1:list.push([j,j+1])}
   let o={A,B,C:p(0,EDGE),D:p(1,EDGE),h,cuts,shut,gaps};known.set(key,o);return o}
  // does the wall on side e carry on past the joint after piece i, or before it?
  let after=(i,e)=>i<n-1&&edge(i+1,e).shut[0]?.[0]===0,before=(i,e)=>i>0&&edge(i-1,e).shut.at(-1)?.[1]===edge(i-1,e).cuts
@@ -101,7 +109,7 @@ const lanesOf=w=>Math.max(1,Math.round((w-1.5)/3.6)),SHOULDER=.75
 const layouts=new Map()
 function layout(pieces){
  let n=pieces[0].n;if(layouts.has(n))return layouts.get(n)
- let a=pieces[0].w0,b=pieces.at(-1).w1,[A,B]=[lanesOf(a),lanesOf(b)],o={from:1,twin:null,lanes:Math.max(A,B)},broad=a>b?0:1;layouts.set(n,o)
+ let a=pieces[0].w0,b=pieces.at(-1).w1,[A,B]=[lanesOf(a),lanesOf(b)],o={from:1,twin:null,lanes:Math.max(A,B)},broad=a>b+.3?0:1;layouts.set(n,o)
  let one=(a-2*SHOULDER)/A,two=(b-2*SHOULDER)/B;o.lane=w=>A===B?(w-2*SHOULDER)/A:one+(two-one)*clamp((w-a)/(b-a),0,1)
  let E=ends(pieces)
  for(let q of deckPieces){if(q===pieces||!q[0].freeway||unfinished(q[0]))continue
@@ -168,7 +176,7 @@ function paint(pieces,part){
   for(let k of [1,-1]){let edge=w=>k*(w/2-SHOULDER)
    // between two roads that run together the edge lines stop where the roads begin to overlap
    solidLine(edge,.15,k>0?SIDE:LINE,(r,f)=>{if(!shown(r,f))return false
-    let l=beside(r,k)[1];if(twin!==null&&k!==e){let i=find(r),[x,,z]=spot(i,r,k*wide(i,r)/2),q=fromEdge(twin,x,z);return !q||q.w-q.d<1.2}
+    let l=beside(r,k)[1];if(twin!==null&&k!==e){let i=find(r),[x,,z]=spot(i,r,k*(wide(i,r)/2-1.2));return !fromEdge(twin,x,z)}
     return !l.length})}
   for(let k of [1,-1])if(twin===null||k===e)dashes(w=>k*(w/2-.1),4,2,.2,(r,f)=>{let [s,l]=beside(r,k);return l.length>0&&!l.some(o=>before(o,s))&&shown(r,f)})
  }else{ // lanes change in number with the width of the road

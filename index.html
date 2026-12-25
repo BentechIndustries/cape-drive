@@ -687,6 +687,14 @@ const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name],n)=>{
  list.forEach((s,i)=>{let across=(a,b)=>{let x=a.dz+b.dz,z=-a.dx-b.dx,l=hypot(x,z)||1;return [x/l,z/l]};[s.ax,s.az]=across(list[i-1]||s,s);[s.bx,s.bz]=across(s,list[i+1]||s)
   let r=Math.max(s.w0,s.w1)/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})
  return list})
+// Raised roads that run into each other share that line too, so that no gap opens up between them. Where a road forks, or two
+// become one, it lies square across the road that is alone on its side. d is the direction away from the joint.
+{let tips=deckPieces.flatMap(l=>[l[0],l.at(-1)].map((s,e)=>({s,e,x:e?s.u:s.x,z:e?s.v:s.z,y:e?s.y1:s.y0,d:e?[-s.dx,-s.dz]:[s.dx,s.dz]})))
+ while(tips.length){
+  let a=tips.pop(),all=[a,...tips.filter(b=>hypot(a.x-b.x,a.z-b.z)<.1&&Math.abs(a.y-b.y)<.2)];tips=tips.filter(b=>!all.includes(b))
+  let one=all.length>1&&all.find(q=>all.every(o=>o===q||o.d[0]*q.d[0]+o.d[1]*q.d[1]<-.8));if(!one)continue
+  let fork=all.length>2,o=all.find(o=>o!==one),x=one.d[0]-(fork?0:o.d[0]),z=one.d[1]-(fork?0:o.d[1]),l=hypot(x,z)
+  for(let {s,e} of all){let c=(x*s.dx+z*s.dz)/l,k=Math.sign(c)/l;s[e?'bx':'ax']=z*k;s[e?'bz':'az']=-x*k;if(fork){s[e?'w1':'w0']*=Math.abs(c);s.w=(s.w0+s.w1)/2}}}}
 // distance to the edge of the nearest road within 26 m
 function roadAt(x,z,skip=-1){
  let best=1e6,seg=null
