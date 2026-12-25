@@ -6,8 +6,8 @@ const SIZE=500,HALF=250
 const DATA=CITY.small?[1000,1300]:[2700,3300],near_=()=>({low:CITY.small?[350,500]:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
 // The older districts keep the number lists their meshes were made from. Nothing reads them again.
 cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
-// Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
-for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&(o===hills||o.material.userData?.kind!==undefined)){
+// Their ground and streets were drawn even when behind the player: give them bounds, so they are skipped there.
+for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&o.material.userData?.kind!==undefined){
  o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
 renderer.prepareSheet?.() // the 2D fallback reads the static batches before they are released
 batches.clear();batches.plain=true;for(let k in lines)lines[k].length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
@@ -103,10 +103,10 @@ function untangle(B){
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths and water, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7, 8 and 12 are grass, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
-const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),PAVED=10,paved=new WeakMap
+const SOFT=new Set([6,7,8,12]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,paved=new WeakMap
 const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x+','+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
 function pavedCells({ground}){
- let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);intoCells(cells,t)}})
+ let cells=new Map();ground.forEach(([v,index],layer)=>{if(!SOFT.has(layer))for(let i=0;i<index.length;i+=3){let t=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]);t.wet=WET.has(layer);t.pond=POND.has(layer);intoCells(cells,t)}})
  return cells}
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
 // a place, or a circle of `m` metres round it
@@ -118,10 +118,14 @@ CITY.paved=(x,z,m=1)=>groundAt(x,z,m,false)
 // which put their outlines into CITY.basins as soon as they are known.
 const basins=new Map;let known=0
 const handed=new Set // the blocks of made-up homes whose pools are in there
-function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=true;intoCells(basins,t)}}return basins}
+function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++){let t=[...ring[0],...ring[i-1],...ring[i]];t.wet=t.pond=true;intoCells(basins,t)}}return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
 CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m,true)||pavedIn(GP,x,z,m,true)||groundAt(x,z,m,true)
+// open water and nothing else: a pond or a swimming pool, no courts. For city/splash.js
+CITY.pond=(x,z)=>{
+ let k=Math.floor(x/PAVED)+','+Math.floor(z/PAVED),on=cells=>!!cells?.get(k)?.some(t=>t.pond&&onTriangle(x,z,t)),of=data=>{let cells=paved.get(data);if(!cells)paved.set(data,cells=pavedCells(data));return cells}
+ return on(basinCells())||on(of(GP))||CITY.areas.some(a=>{let data=squares.get(key(a.name,Math.floor(x/SIZE),Math.floor(z/SIZE)))?.data;return !!data&&on(of(data))})}
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  data.B=untangle(data.B)
@@ -134,7 +138,7 @@ CITY.tile=(area,i,j,data)=>{
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
-  let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>[r[0],r[1],.4]),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
+  let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>{let e=CITY.kerbside('bus_stop',r[0],r[1])||{x:r[0],z:r[1]};return [e.x,e.z,.4]}),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
  if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
  sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
