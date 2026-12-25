@@ -190,9 +190,11 @@ function prepare(){
 
   // ---- trees and street furniture that the tables put in the road
   for(const [name,list] of [['tree',data.trees],['traffic light',data.signals]])for(const [x,z] of list||[]){const [d,s]=roadAt(x,z);if(d<-.5&&!deckAt(x,z))tell('stands in the road',{label:'',from:`${name} in city/${tables[n][0]}/${tables[n][1]}_${tables[n][2]}.js`},x,gnd(x,z),z,`${r2(-d)} m inside the kerb${s?.n?' of '+s.n:''}`)}
+  // ---- buildings that were put down far from the streets they belong to, as when a place mixes up its own metres and those of the map
+  const [area,I,J]=tables[n];if(area!=='sea-point')for(const b of data.B){const off=min(...b[2].map(([x,z])=>hyp(max(0,abs(x-(I+.5)*500)-250),max(0,abs(z-(J+.5)*500)-250))));if(off>100)faults.push({kind:'in the wrong place',x:r2(b[2][0][0]),z:r2(b[2][0][1]),from:b.front?.on?.[0]||b[3]||'a building',more:`${Math.round(off)} m away from city/${area}/${I}_${J}.js, which it comes with`})}
   return {faults,pieces:pieces.filter(o=>!o.guest).length,signs:signs.length}}}
 
-const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','error']
+const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','error']
 module.exports={letters,watch,prepare,KINDS}
 if(require.main===module)(async()=>{
  const at=near&&[near[0],near[1],near[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='const shopfronts=['
