@@ -16,6 +16,8 @@
 //   brick(o), counter(o)  shopfronts between brick piers, or open food counters
 //   build(), crowd(), posts(post)  the rooms, the paths of the shoppers and the rounds of the guards
 //   mats                  pictures for materials of its own: {tile: [picture, by daylight only]}
+//   partOf(level, x, z), shows(part, x, z, level)  for a large place: which part a shop belongs to, and what is in sight
+//   fronts, food          colours of a shop's front by name, and what else is somewhere to eat
 //   label(x, z, level)    what this part is called
 //   areas(level), holes(level), tags(level), kiosks  outlines for the map
 //   opens, shuts, guardsNote
@@ -29,7 +31,9 @@ const levels=()=>place.levels,heightOf=l=>place.levels[l]
 // A straight mall has a frame: s along it, t to its right, both in metres from its start
 function frame(x,z,dx,dz){let l=hypot(dx,dz);dx/=l;dz/=l;return {x,z,dx,dz,at:(s,t)=>[x+dx*s-dz*t,z+dz*s+dx*t],to:(X,Z)=>[(X-x)*dx+(Z-z)*dz,-(X-x)*dz+(Z-z)*dx]}}
 // ---------------------------------------------------------------- geometry, collected by material
-const bins={},fresh=()=>({p:[],c:[],u:[],i:[]}),bin=k=>bins[k]??=fresh()
+const bins={},fresh=()=>({p:[],c:[],u:[],i:[]}),bin=k=>bins[k+(k==='shutter'?'':part)]??=fresh()
+// a large place is drawn in parts, so that what is out of sight can be left out: whatever is built goes to the part named last
+let part='';const inPart=(name,fn)=>{let was=part;part=name&&'|'+name;try{return fn()}finally{part=was}}
 let solidQuads=[],shutters=[]
 const tones=new Map(),tone=c=>{if(!tones.has(c)){let q=new T.Color(c);tones.set(c,[q.r,q.g,q.b])}return tones.get(c)}
 // The light in here is worked into the colours: k is how bright a face is, one number or one for each corner
@@ -63,9 +67,9 @@ function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=
 const slats=()=>art(64,64,(g,w)=>{g.fillStyle='#9a9fa3';g.fillRect(0,0,w,w);for(let i=0;i<4;i++){g.fillStyle='#6d7276';g.fillRect(0,i*16,w,3);g.fillStyle='#b7bcbf';g.fillRect(0,i*16+3,w,3)}})
 const sky=()=>art(512,512,(g,w)=>{let q=g.createLinearGradient(0,0,0,w);q.addColorStop(0,'#bcd9f0');q.addColorStop(1,'#e9f4fb');g.fillStyle=q;g.fillRect(0,0,w,w);for(let i=0;i<60;i++){let x=rnd()*w,y=rnd()*w,r=20+rnd()*60,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(255,255,255,.35)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;for(let u of [-w,0,w])for(let v of [-w,0,w]){g.setTransform(1,0,0,1,u,v);g.fillRect(x-r,y-r,2*r,2*r)}g.setTransform(1,0,0,1,0,0)}})
 // shop names: 4 across and 42 down on one sheet
-const signs=[],signAt=new Map(),SIGN_W=4,SIGN_H=42
+const signs=[],signAt=new Map(),SIGN_W=4,SIGN_H=place.signRows||42
 function signCell(name){let k=name.toUpperCase();if(!signAt.has(k)){signAt.set(k,signs.length);signs.push(name)}let n=signAt.get(k);if(n>=SIGN_W*SIGN_H)return null;let i=n%SIGN_W,j=Math.floor(n/SIGN_W);return [i/SIGN_W,1-(j+1)/SIGN_H,(i+1)/SIGN_W,1-j/SIGN_H]}
-const signSheet=()=>art(2048,2016,(g,w,h)=>{let W=w/SIGN_W,H=h/SIGN_H;g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff'
+const signSheet=()=>art(2048,SIGN_H*48,(g,w,h)=>{let W=w/SIGN_W,H=h/SIGN_H;g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff'
  signs.forEach((s,n)=>{let f=['bold 32px Arial','32px Georgia','bold 32px Georgia','32px Arial','bold 30px "Trebuchet MS",Arial'][n*7%5];g.font=f;let t=n%3?s.toUpperCase():s,k=Math.min(1,(W-24)/g.measureText(t).width);g.save();g.translate((n%SIGN_W+.5)*W,(Math.floor(n/SIGN_W)+.52)*H);g.scale(k,1);g.fillText(t,0,0);g.restore()})},false)
 // letters facing +-t of a frame, centred on s
 function lettering(name,f,s,t,y,h,side,w=99,colour=0xffffff,k=1.15){
@@ -74,7 +78,7 @@ function lettering(name,f,s,t,y,h,side,w=99,colour=0xffffff,k=1.15){
 
 // ---------------------------------------------------------------- escalators. foot and top are places along the mall
 const stepsOf=[]
-function escalator({f,t,foot,top,from=0}){
+function escalator({f,t,foot,top,from=0,slung=false}){
  let low=heightOf(from),UP=heightOf(from+1)-low
  let run=top-foot,dir=Math.sign(run),l=Math.abs(run),P=(q,u,y)=>P3(f,foot+dir*q,t+u,y),flat=1.3,rise=q=>low+UP*clamp((q-flat)/(l-2*flat),0,1)
  for(let m of [-1,1]){let mid=m*.58
@@ -85,6 +89,9 @@ function escalator({f,t,foot,top,from=0}){
   for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l]]){
    quad('glass',[P(a,u,rise(a)+.1),P(b,u,rise(b)+.1),P(b,u,rise(b)+.95),P(a,u,rise(a)+.95)],0xcfe0e2,1,null,true)
    bar(P(a,u,rise(a)+.98),P(b,u,rise(b)+.98),.09,0x1c1e20);for(let e of [-w,w])bar(P(a,u+e,rise(a)+.09),P(b,u+e,rise(b)+.09),.16,0xb9bdbf)}}
+ if(slung){ // hung between two floors over an opening, clad in steel on its sides and underneath
+  let deep=.62,lip=[[0,low],[flat,low],[l-flat,low+UP],[l,low+UP]]
+  for(let i=0;i<3;i++){let [a,p]=lip[i],[b,q]=lip[i+1];for(let u of [-1.15,1.15])quad('paint',[P(a,u,p-deep),P(b,u,q-deep),P(b,u,q+.1),P(a,u,p+.1)],0xb4b9bc,[.7,.7,.92,.92]);quad('paint',[P(a,-1.15,p-deep),P(b,-1.15,q-deep),P(b,1.15,q-deep),P(a,1.15,p-deep)],0xa9aeb1,.72)}return}
  for(let u of [-1.14,1.14])quad('paint',[P(flat,u,low),P(l,u,low),P(l,u,rise(l)),P(flat,u,rise(flat))],0xd9d6cf,.72)
  quad('paint',[P(flat,-1.14,low-.02),P(l,-1.14,low+UP-.5),P(l,1.14,low+UP-.5),P(flat,1.14,low-.02)],0xe4e1da,.6)}
 
@@ -93,8 +100,10 @@ const rooms=[],roomsOn=l=>rooms[l]??=[] // corners of every room so far, so that
 const overlap=(p,q)=>{for(let [a,b] of [[p,q],[q,p]])for(let i=0;i<a.length;i++){let [x,z]=a[i],[u,v]=a[(i+1)%a.length],nx=v-z,nz=x-u,lo=(r)=>Math.min(...r.map(c=>c[0]*nx+c[1]*nz)),hi=(r)=>Math.max(...r.map(c=>c[0]*nx+c[1]*nz));if(hi(a)<=lo(b)+.02||hi(b)<=lo(a)+.02)return false}return true}
 const corners=(f,s0,s1,t0,t1)=>[f.at(s0,t0),f.at(s1,t0),f.at(s1,t1),f.at(s0,t1)]
 const LOOKS=[{wall:0xf2eee6,floor:0xb58a5f,goods:[0x2b2d30,0xe9e4da,0x7b8a94,0xa88a5c]},{wall:0x34363a,floor:0x9d978d,goods:[0xe8e6e0,0xb5423a,0x31465e,0xd9a94a]},{wall:0xe6ddcf,floor:0xcfc6b8,goods:[0xc58a7c,0xf4f0e8,0x55757a,0x8a6a4c]},{wall:0xfaf9f6,floor:0xe2ded6,goods:[0x1f2226,0xc9b8a0,0xffffff,0x5a6b7e]},{wall:0x5b4433,floor:0x7a5a40,goods:[0xd8c29a,0x2c3a30,0xefe6d4,0x9c4a34]}]
-function shop(o,side,level,a,b,name,depth){
- let {f}=o,t=side>0?o.t1:o.t0,y=heightOf(level),w=b-a,food=FOODISH.test(name),counter=!!place.counter?.(o)
+const foodish=name=>FOODISH.test(name)||!!place.food?.test(name)
+const shop=(o,side,level,a,b,name,depth)=>inPart(place.partOf?.(level,...o.f.at((a+b)/2,0))||'',()=>shop_(o,side,level,a,b,name,depth))
+function shop_(o,side,level,a,b,name,depth){
+ let {f}=o,t=side>0?o.t1:o.t0,y=heightOf(level),w=b-a,food=foodish(name),counter=!!place.counter?.(o)
  let d=Math.max(depth,2),hit=()=>{let c=corners(f,a+.05,b-.05,Math.min(t+side*.05,t+side*d),Math.max(t+side*.05,t+side*d));return place.taken(c,level,o)||roomsOn(level).some(r=>overlap(c,r))}
  while(d>2.4&&hit())d-=.6
  // a wide shop that is partly in the way of another keeps a room behind the rest of its front
@@ -105,11 +114,13 @@ function shop(o,side,level,a,b,name,depth){
  for(let s of [a,b])box(pier,f,s-.28,s+.28,Math.min(t,t-side*.14),Math.max(t,t-side*.14),y,top,pc,{under:false,top:false,k:.92})
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
  band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
- let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<2,fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7
- band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,dark?0xffffff:0x1c1e20,dark?1.35:1)
+ let own=[...name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7),look=LOOKS[own%LOOKS.length],dark=nave||own%5<(o.dark||2),fas=dark?[0x1e2023,0x2c3138,0x40291c,0x5b1f1c,0x203a34][(own>>3)%5]:0xfbfaf7,ink=dark?0xffffff:0x1c1e20
+ if(place.fronts?.[name])[fas,ink]=place.fronts[name]
+ band(y+2.8,y+3.5,fas,1);lettering(name,f,(a+b)/2,t-side*.06,y+3.15,.62,side,w-1.3,ink,ink===0x1c1e20?1:1.35)
  if(d<=2.4||hit()){ // no room behind: a lit window with goods in it
   band(y,y+2.8,0x2b2d30,.95);for(let s=a+.6;s<b-1.3;s+=1.3){quad('glow',[P3(f,s,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+.35),P3(f,s+1.1,t-side*.02,y+2.6),P3(f,s,t-side*.02,y+2.6)],[0xf0e4ca,0xe4d6bd,0xefe9dd][Math.floor(hash(s,a)*3)],.72,null,false);if(hash(s,7)<.6)dummyFigure(P3(f,s+.55,t-side*.03,y+.3),look.goods[Math.floor(hash(s,b)*4)])}return}
  roomsOn(level).push(Object.assign(corners(f,a,b,Math.min(t,t+side*d),Math.max(t,t+side*d)),{shop:name,mid:f.at((a+b)/2,t+side*d/2),w,d,turn:Math.atan2(f.dz,f.dx)}))
+ if(place.partOf)part='|g'+part.slice(2) // what is inside the shop is drawn from less far away
  a+=.12;b-=.12
  let e=t+side*d,X=(s,u,h)=>P3(f,s,t+side*u,h),k0=1.02
  // the room itself, evenly lit
@@ -183,7 +194,7 @@ function build(){
  mats={paint:basic(),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  for(let k in place.mats)mats[k]=basic(place.mats[k][0]())
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
- for(let k in bins){let b=bins[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[k]}
+ for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.userData.part=name;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
  let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
  g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
@@ -293,6 +304,7 @@ const site={
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
+   if(place.shows)for(let o of scene.children)if(o.userData.part)o.visible=place.shows(o.userData.part,person.x,person.z,levelOf())
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
@@ -414,8 +426,8 @@ function open(){
  // People arrive from the pack a moment after the start: those that come while the player is inside join them there
  let ready=()=>folk.ready&&onfoot.body.parts;if(!ready()){let t=setInterval(()=>{if(!ready())return;clearInterval(t);if(site.on)lend(true)},200)}
  if(resumeMall&&(resumeMall.mall||0)===n){let d=place.doors[resumeMall.door]||place.doors[0];try{start(d,resumeMall.at)}catch(e){console.error('mall',e);if(site.on)stop()}}}
-Object.assign(site,{levelOf,roomsOn,isShut,hush:stop})
-return {site,open,frame,quad,P3,box,bar,drum,globe,art,rnd,signCell,lettering,escalator,overlap,corners,shop,rooms:roomsOn,TABLES,PLANTS,SEATS,dummyFigure,kiosk,plant,table,bench,doorway,solid:q=>solidQuads.push(q),tone,heightOf}}
+Object.assign(site,{foodish,levelOf,roomsOn,isShut,hush:stop})
+return {site,open,frame,quad,P3,box,bar,drum,globe,art,rnd,signCell,lettering,escalator,overlap,corners,shop,rooms:roomsOn,TABLES,PLANTS,SEATS,dummyFigure,kiosk,plant,table,bench,doorway,solid:(...q)=>solidQuads.push(...q),inPart,tone,heightOf}}
 
 // ---------------------------------------------------------------- the map of the mall, on M, one for all of them
 ;(()=>{
@@ -438,13 +450,13 @@ function zoom(f,cx=sheet.clientWidth/2,cy=sheet.clientHeight/2){let k=clamp(look
 function pan(dx,dy){let [a,b,c,d]=insideNow.place.bounds;look_.x=clamp(look_.x-dx/look_.k,a+10,c-10);look_.z=clamp(look_.z-dy/look_.k,b+5,d-5);redraw()}
 const findMe=()=>{mapFloor=insideNow.levelOf();look_={x:person.x,z:person.z,k:Math.max(look_.k,7)};pan(0,0)}
 function drawPlan(){
- let W=sheet.clientWidth,H=sheet.clientHeight,ratio=Math.min(2,devicePixelRatio||1),{k}=look_,l=mapFloor,g=pen,{place,roomsOn,levelOf}=insideNow
+ let W=sheet.clientWidth,H=sheet.clientHeight,ratio=Math.min(2,devicePixelRatio||1),{k}=look_,l=mapFloor,g=pen,{place,roomsOn,levelOf,foodish}=insideNow
  if(sheet.width!==Math.round(W*ratio)||sheet.height!==Math.round(H*ratio)){sheet.width=Math.round(W*ratio);sheet.height=Math.round(H*ratio)}
  let path=p=>{g.beginPath();for(let q of p)g.lineTo(...q);g.closePath()},base=()=>g.setTransform(ratio*k,0,0,ratio*k,ratio*(W/2-look_.x*k),ratio*(H/2-look_.z*k)),at=(x,z)=>[(x-look_.x)*k+W/2,(z-look_.z)*k+H/2]
  g.setTransform(1,0,0,1,0,0);g.fillStyle='#9cc8d8';g.fillRect(0,0,sheet.width,sheet.height);base()
  // the other parts of the building show faintly under this floor
  g.lineJoin='round';g.strokeStyle='#e6e0cf';g.fillStyle='#e6e0cf';g.lineWidth=7;for(let lv of place.levels.keys())for(let r of [...roomsOn(lv),...place.areas(lv)]){path(r);g.fill();g.stroke()}
- for(let r of roomsOn(l)){path(r);g.fillStyle=FOODISH.test(r.shop)?'#f3cfa0':'#cfd8c6';g.fill();g.strokeStyle='#8c9486';g.lineWidth=Math.max(.12,1/k);g.stroke()}
+ for(let r of roomsOn(l)){path(r);g.fillStyle=foodish(r.shop)?'#f3cfa0':'#cfd8c6';g.fill();g.strokeStyle='#8c9486';g.lineWidth=Math.max(.12,1/k);g.stroke()}
  g.fillStyle='#fffdf6';for(let p of place.areas(l)){path(p);g.fill()}
  g.fillStyle='#d3dcdd';for(let p of place.holes(l)){path(p);g.fill()}
  g.fillStyle='#b9c2c6';for(let [p,lv] of place.stands)if(lv===l){path(p);g.fill()}
