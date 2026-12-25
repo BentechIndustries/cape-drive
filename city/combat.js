@@ -326,10 +326,11 @@ function pullStep(dt){
  if(t>=PULL.free)letGo()}
 // The hands let go: the player is free, and the rest of the fall goes on without them
 function letGo(){
- let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,t:k.t};toss=null;hero.held=false;loose=k;falling.push(k)
+ let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,since:0};toss=null;hero.held=false;loose=k;falling.push(k)
  k.h.brawl.wait=0}
 function fall(dt){
- if(loose&&(loose.t-loose.gone.t>.16||toss))loose=null
+ // The hands count for themselves: the fall can be over early, when somebody hits the one who is falling
+ if(loose&&((loose.gone.since+=dt)>.16||toss||!walk||hero.mode!=='foot'))loose=null
  for(let k of [...falling]){
   let h=k.h,b=h.brawl,end=k.back?PULL.slam:TOSS.slam;k.t+=dt
   if(h.rag||b?.act!=='tossed'){falling.splice(falling.indexOf(k),1);if(!b?.lay)h.tossed=false;continue}
@@ -1036,7 +1037,7 @@ function arm(i,P,F,N){
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
 
  if(parry&&(parry.side>0)===!!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(k.side*(.02+.4*b),(k.low?-.5:-.12)-.05*b,-.5+.06*b,[-k.side*.25,k.low?-.5:1,-.45],[k.side*.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
- let held=toss||(kick||parry?null:loose),off=held?.gone?1-smooth((held.t-held.gone.t)/.14):1 // after letting go the hands drop away
+ let held=toss||(kick||parry?null:loose),off=held?.gone?1-smooth(held.gone.since/.14):1 // after letting go the hands drop away
  if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
  else if(held?.back){ // a hand on each shoulder
   let k=held,on=smooth(k.t/.08)*off,h=k.h
