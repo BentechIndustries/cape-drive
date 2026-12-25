@@ -170,6 +170,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/railway.js"></script>
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
+<script src="city/plots.js"></script>
 <script src="city/finsbury.js"></script>
 <script src="city/south-landmarks.js"></script>
 <script src="city/victoria-wharf.js"></script>
@@ -1144,7 +1145,8 @@ void facade(inout vec4 diffuse_){
  else if(type==14){fRough=.05;fGlass=.8;fAlpha=max(.30,1.-cov(.05,vS.y-.05,f.y,px.y));paint=mix(vec3(.10,.17,.18),vec3(.5),1.-cov(.05,vS.y-.05,f.y,px.y));}
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
  else if(type==17){float r=max(bars(f.x,.125,.011,px.x),1.-cov(.06,vS.y-.055,f.y,px.y));fAlpha=r;fRough=.5;}
- else if(type==18){float n=vn(f*3.)*.5+vn(f*9.)*.5;paint*=.45+1.1*n;}
+ else if(type==18){float n=vn(f*3.)*.3+vn(f*11.)*.3+mix(.5,vn(f*vec2(34.,26.)),1.-smoothstep(.02,.07,far))*.4;paint*=.12+1.7*n*n+.35*n;}
+ else if(type==22){float r=max(bars(f.x+f.y,.085,.004,px.x+px.y),bars(f.x-f.y,.085,.004,px.x+px.y));fAlpha=max(r,1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.6;} // wire mesh
  else if(type==19){ // steel window: x and y panes, half the width of a bar, share of panes with something behind them
   vec2 cell=vS/vG.xy,id=floor(f/cell);float r=h21(id+vH.y*91.),b=max(max(bars(f.x,cell.x,vG.z,px.x),bars(f.y,cell.y,vG.z,px.y)),1.-cov(.045,vS.x-.045,f.x,px.x)*cov(.045,vS.y-.045,f.y,px.y));
   vec3 room=mix(vec3(.035,.042,.05),vec3(.10,.115,.125),vn(f*.9+vH.y*40.));room=mix(room,vec3(.25,.26,.25)*(.75+.25*vn(f*vec2(9.,.7))),step(h21(vec2(floor(id.x*.5),vH.y*13.)),vG.w)*.55);
