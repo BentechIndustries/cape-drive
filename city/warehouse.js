@@ -338,7 +338,7 @@ function nodeAt(u,v,y,reach=1.2){ // the spot someone is standing on
 let seek=null,sought=[],seekAgain=0,turnOf=0
 function* spread(from,mind){
  let {next,over,cost}=chart.new,{links,y,u,v}=chart,taste=chart.taste[mind],up=MINDS[mind].climb,U=u[from],V=v[from],Y=y[from]
- cost.fill(1e9);next.fill(-1);cost[from]=0
+ cost.fill(1e9);next.fill(-1);cost[from]=0;chart.new.to=from
  let heap=[[0,from]],n=0
  let push=(c,i)=>{let k=heap.length;heap.push([c,i]);while(k){let p=(k-1)>>1;if(heap[p][0]<=c)break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}}
  let pop=()=>{let t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let k=0;for(;;){let a=2*k+1,b=a+1,s=k;if(a<heap.length&&heap[a][0]<heap[s][0])s=a;if(b<heap.length&&heap[b][0]<heap[s][0])s=b;if(s===k)break;[heap[s],heap[k]]=[heap[k],heap[s]];k=s}}return t}
@@ -386,7 +386,7 @@ function comeIn(){
  let h=gang.find(h=>!people.includes(h));if(!h)return false
  h.mind=Math.floor(Math.random()*MINDS.length);thinkAs(h.mind);let i=gate();if(i<0)return false
  let [x,z]=at(chart.u[i],chart.v[i])
- Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,shoved:false,counted:false,careful:Math.random()<.2,style:null})
+ Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,post:null,below:0,shoved:false,counted:false,careful:Math.random()<.2,style:null})
  people.push(h);let b=CITY.combat.involve(h,true);b.wait=0;b.act='still';b.pace=paceFor(round);h.pose_=0;return true}
 let probe=null // whose height `blocked` is asked for
 // The razor wire on the straight way from one spot to another, for someone whose feet are at y: how far along, and its top
@@ -492,6 +492,33 @@ function walkOn(h,dt){ // along the way to the player
  h.x=x;h.z=z
  let step=chart.y[k]-h.up;if(step>.05&&step<.55){let [X,Z]=at(chart.u[k],chart.v[k]);if(hypot(X-x,Z-z)<.36)h.up=chart.y[k]} // up onto the next step, not under it
  for(let o of people)if(o!==h&&!o.rag&&!o.climb&&Math.abs(o.up-h.up)<1){let a=h.x-o.x,c=h.z-o.z,l=hypot(a,c);if(l<.7&&l>1e-3){let X=h.x+a/l*dt*2,Z=h.z+c/l*dt*2;if(!blocked(X,Z)){h.x=X;h.z=Z}}}}
+// Does a stone thrown from here get to the player? In steps too small to miss a wall
+function canHit(x,z,up){
+ let y=up+1.75,d=hypot(person.x-x,person.z-z),n=Math.ceil(hypot(d,onfoot.hero.y+1-y)/.13)
+ for(let q=1;q<n;q++){let f=q/n;if(d*(1-f)<.5)break;if(onfoot.solidAt(x+(person.x-x)*f,z+(person.z-z)*f,y+(onfoot.hero.y+1-y)*f+.1*d*f*(1-f)))return false}
+ return true}
+function throwing(h,dt){
+ let b=h.brawl;if(!CITY.combat.stone||b.act==='stone')return !!CITY.combat.stone?.(h)
+ if(onfoot.hero.y-h.up<1.1||(h.sighted=(h.sighted||0)-dt)>0)return false
+ h.sighted=.25+Math.random()*.15;return hypot(h.x-person.x,h.z-person.z)<17&&canHit(h.x,h.z,h.up)&&CITY.combat.stone(h)}
+// The player hangs on a wall or stands on a sill where no way leads: whoever has come close steps back to a spot of his
+// own from where he can hit him with a stone, see CITY.combat.stone
+function standOff(h,dt){
+ let p=onfoot.hero,b=h.brawl,to=chart.ways[h.mind].to,[u,v]=back(h.x,h.z),i=nodeAt(u,v,h.up)
+ if(!CITY.combat.stone||!(p.y-h.up>1.1)||i<0||to===undefined||Math.abs(p.y-chart.y[to])<1.1||p.mode==='foot'&&!p.grounded||chart.cost[i]>(h.post?16:8)){h.post=null;h.below=0;return false}
+ if((h.below=(h.below||0)+dt)<.6)return false // he may be on his way down again
+ b.stones=Math.max(b.stones??9,1) // there are always more in the yard
+ if(!h.post||h.post.wait>5||hypot(h.post.x-person.x,h.post.z-person.z)>2.5){ // the nearest of some spots nobody else has taken
+  let best=-1,near=1e9
+  for(let n=0;n<8;n++){
+   let a=Math.random()*2*PI,r=3+Math.random()*6,[U,V]=back(person.x+sin(a)*r,person.z+cos(a)*r),k=nodeAt(U,V,h.up,.9);if(k<0||Math.abs(chart.y[k]-h.up)>.6)continue
+   let d=hypot(chart.u[k]-u,chart.v[k]-v);if(d<near&&!people.some(o=>o!==h&&o.post&&hypot(chart.u[o.post.k]-chart.u[k],chart.v[o.post.k]-chart.v[k])<1.3)&&straight(i,k)&&canHit(...at(chart.u[k],chart.v[k]),chart.y[k])){near=d;best=k}}
+  if(best<0){h.post=null;h.below=.2;return false}
+  h.post={k:best,x:person.x,z:person.z,wait:0}}
+ let [X,Z]=at(chart.u[h.post.k],chart.v[h.post.k]),l=hypot(X-h.x,Z-h.z),go=Math.min(l,b.pace*.8*dt)
+ if(l>.2&&h.post.wait<1){h.run=true;h.speed=b.pace*.8;h.r=Math.atan2(X-h.x,Z-h.z);let x=h.x+(X-h.x)/l*go,z=h.z+(Z-h.z)/l*go;if(blocked(x,z))h.post.wait=9;else{h.x=x;h.z=z}}
+ else{h.run=false;h.speed=1;h.r=Math.atan2(person.x-h.x,person.z-h.z);h.post.wait=Math.max(1,h.post.wait)+dt}
+ h.stuck=0;return true}
 const inView=new T.Frustum(),viewM=new T.Matrix4(),bodyBall=new T.Sphere(new T.Vector3(),1.3)
 function seen(x,y,z){bodyBall.center.set(x,y+.9,z);
  if(!inView.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(bodyBall))return false
@@ -532,7 +559,7 @@ function skollie(h,dt){
   b.away=0
   if(swinging){}
   else if(close){if(b.act==='still'){b.act='square';b.t=0;b.cool=Math.min(b.cool,.35+Math.random()*.5)}}
-  else{b.act='still';b.arm=0;if(!air&&!CITY.combat.stone?.(h))walkOn(h,dt)
+  else{b.act='still';b.arm=0;if(!air&&!throwing(h,dt)&&!standOff(h,dt))walkOn(h,dt);if(b.act==='stone'&&h.post)h.post.wait=1
    // one who gets no nearer for a while goes back out and tries another wall, so that a round can always be finished
    // It has to be one who stands still or runs in circles while the player stays put, and nobody may see him go
    let p=onfoot.hero,i=nodeAt(...back(h.x,h.z),h.up),c=i<0?1e9:chart.cost[i],m=h.mark
