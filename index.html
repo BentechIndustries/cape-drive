@@ -634,6 +634,12 @@ const depthFor=shore=>{let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPa
  return onLand(m)}
 const landDepth=depthFor(''),rockDepth=depthFor('baked'),groundDepth=depthFor('top')
 
+// Glass, cars and shop fronts mirror a photographed midday sky. In the city that mirror darkens with the evening, in every material
+// at once: they all share this one value, which daylight() sets. Indoors has a scene and a light of its own, and keeps the full mirror.
+const skyShine=Object.assign(new T.Vector2(1,1),{clone(){return this},city:1})
+for(let k of ['standard','physical'])T.ShaderLib[k].uniforms.skyShine={value:skyShine}
+T.ShaderChunk.envmap_physical_pars_fragment=T.ShaderChunk.envmap_physical_pars_fragment.replace('vec3 getIBLRadiance(','uniform vec2 skyShine;\n\tvec3 getIBLRadiance(').replace('return envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY','return envMapColor.rgb * envMapIntensity * skyShine.x;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY')
+S.onBeforeRender=()=>{skyShine.x=skyShine.city};S.onAfterRender=()=>{skyShine.x=1}
 // Light: the sun as it stands over Sea Point at about quarter past five on a December afternoon.
 // One soft shadow map follows the player. A second covers the whole district and is drawn once.
 T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS > 0 \)[\s\S]*?#pragma unroll_loop_end\s*#endif/,`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
@@ -7256,7 +7262,7 @@ function daylight(dt,x,z){
  skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
  sky9.position.copy(cam.position);skyTex.image=env.image
  if(env.image?.width&&!skyTex.userData.ready){skyTex.needsUpdate=true;skyTex.userData.ready=true}
- S.backgroundIntensity=.035+day;for(let [m,strength] of wet)m.envMapIntensity=strength*(.03+.97*day)
+ S.backgroundIntensity=.035+day;skyShine.city=.05+.95*day;for(let [m,strength] of wet)m.envMapIntensity=strength*(.03+.97*day)
  sunDir.set(cos(angle),Math.max(.19,y),-.12).normalize()
  sun.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun.intensity=3.7*day
  ambientLight.intensity=.18+.85*day;ambientLight.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
