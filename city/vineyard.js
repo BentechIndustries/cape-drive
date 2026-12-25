@@ -229,13 +229,13 @@ const entrance=(K,d,o,s,y)=>{M.level(y);glaze(K,[d-1.7,o],[d+1.7,o],[0,s],.05,2*
  build(F,[wing(A),cover(A),porch(-15.5,-7.9,-6.3),porch(7.6,-7.9,-6.3),wing(B),cover(B),porch(39,-7.9,-6.3),porch(62.4,-7.9,-6.3),wing([71.5,77.6,-17,-11.2],{h:11.6}),cover([71.5,77.6,-17,-11.2],11.6,{pitch:.8}),{...wing([23.6,30.6,-17,-10.2],{h:5.2,f:1,win:[3.2,.44,1,3.4],rim:.4}),y:5}],y=>{
   trimmed(F,A,y,'o-d-');trimmed(F,B,y,'o-');for(let r of [A,B])lantern(F,(r[0]+r[1])/2,-13.65,y+3*STOREY+2.9)
   for(let d of [-15.5,7.6,39,62.4])entrance(F,d,-6.3,1,y);M.level(y);for(let d of [-16.55,7.3,39.31,61.33])glaze(F,[d-1.2,-19.5],[d+1.2,-19.5],[0,-1],.4,3*STOREY-.3,3,7)
-  slab(F,'trim',27.1,-13.6,y+4.86,.2,6.8,6.7,0xe3dfd2,13)
+  slab(F,'shell',27.1,-13.6,y+4.86,.2,6.8,6.7,0xe3dfd2,13)
   // the wide arch under the bridge
   for(let [o,s] of [[-17,-1],[-10.2,1]]){let g=wallAt(F,[27.1,o],[0,s]),n=10,P=i=>{let x=-3.5+7*i/n;return [x,3.6+1.15*Math.sqrt(Math.max(0,1-(x/3.6)**2))]};for(let i=0;i<n;i++){let [a,b]=[P(i),P(i+1)];for(let t of [-1,1])M.face('trim',[M.at3(g,a[0],-.03,a[1]),M.at3(g,b[0],-.03,b[1]),M.at3(g,b[0],-.03,5.15),M.at3(g,a[0],-.03,5.15)],M.ahead(g,t),WHITE)}}})
  lines_(F,[[23.7,-16.6,'gate',{h:2.3,type:17,col:DARK}],[30.5,-16.6]])
  const annex=[.6,18.4,23.9,40.6]
  build(F,[wing(C),cover(C),wing(annex,{h:3*STOREY-.6,win:[4.4,.5,.3,2.6],col:0xe6e5df}),wing([1.2,7.4,40.5,47],{h:11.4}),cover([1.2,7.4,40.5,47],11.4,{pitch:.8}),wing([31.9,38.2,13.5,17],{h:7,f:2}),wing([38,44.2,11.2,17.6],{h:11.4}),cover([38,44.2,11.2,17.6],11.4,{pitch:.8}),{...wing([-8.4,.1,15,23],{h:5.6,f:1,win:[3.2,.44,1,3.4],rim:.4}),y:4.9}],y=>{
-  slab(F,'trim',-4.2,19,y+4.76,.2,8.4,7.9,0xe3dfd2,13);trimmed(F,C,y,'o-');lantern(F,16,18,y+3*STOREY+2.9);entrance(F,16,12,-1,y);for(let i=0;i<4;i++)for(let k=1;k<3;k++){let o=26+i*4.2,h=y+k*3.3;slab(F,'trim',19,o,h-.1,.16,1.5,3.2,WHITE,13);railing(F,[19.7,o-1.6],[19.7,o+1.6],h+.05);for(let s of [-1.6,1.6])railing(F,[18.4,o+s],[19.7,o+s],h+.05);M.level(y)}})
+  slab(F,'shell',-4.2,19,y+4.76,.2,8.4,7.9,0xe3dfd2,13);trimmed(F,C,y,'o-');lantern(F,16,18,y+3*STOREY+2.9);entrance(F,16,12,-1,y);for(let i=0;i<4;i++)for(let k=1;k<3;k++){let o=26+i*4.2,h=y+k*3.3;slab(F,'trim',19,o,h-.1,.16,1.5,3.2,WHITE,13);railing(F,[19.7,o-1.6],[19.7,o+1.6],h+.05);for(let s of [-1.6,1.6])railing(F,[18.4,o+s],[19.7,o+s],h+.05);M.level(y)}})
 }
 // a block between two bent lines of points, a and b, with a hipped roof along the middle
 function bent(a,b,floors){
