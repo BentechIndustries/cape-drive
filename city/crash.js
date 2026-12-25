@@ -214,7 +214,7 @@ function jag(){
   for(let i=0;i<w.ring/2;i++){let t=hash((i%n)*7.3+w.s,w.z[0]);t=t>.72?.1+.7*(t-.72):.13*t;for(let k=0;k<3;k++)P[3*(w.from+2*i+1)+k]=P[at(i)+k]+(mid[k]-P[at(i)+k])*t}
   for(let r=1;r<5;r++)for(let i=0;i<w.ring;i++)for(let k=0;k<3;k++)P[3*(w.from+r*2*w.ring+i)+k]=P[at(0)+k]
   glazing.p.needsUpdate=true}}
-function rub(pace,h,dt){
+function scuff(pace,h,dt){
  let s=Math.sign(h.at[0]),[z0,z1]=h.sides;if(pace>.3&&z0<MIRROR[2]&&z1>MIRROR[2])snap(s,h)
  for(let [q,list] of flanks[s>0?0:1]){
   let P=q.p.array,H=q.home?.p||P,W=q.wear.array,any=false
@@ -280,7 +280,7 @@ function frame(dt){
  seen=[pos.x,pos.z,ours]
  if(walk)scrape=0
  grind();if(scrape>.2&&rubbed&&Math.random()<dt*70*scrape)strike(3,rubbed)
- if(ours===GOLF&&scrape>.2&&rubbed?.sides)rub(scrape,rubbed,dt)
+ if(ours===GOLF&&scrape>.2&&rubbed?.sides)scuff(scrape,rubbed,dt)
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)
  if(kickT<.8){kickT+=dt
   if(!walk){let k=kick*Math.exp(-kickT*6.5);cam.position.y+=k*.8*sin(kickT*47);cam.position.x+=k*.5*sin(kickT*39);cam.position.z+=k*.5*cos(kickT*35);cam.rotateZ(kickRoll*k*.16*cos(kickT*24))}}}
