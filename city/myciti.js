@@ -85,6 +85,12 @@ function call(o,dt){
 // ---------------------------------------------------------------- the stops
 const isStop=(x,z)=>CITY.myciti.some(q=>hypot(q[0]-x,q[1]-z)<3) // these take the place of the plain sign there
 
+// the sign, and both halves of the shelter behind it, each with the room it takes, for CITY.clearPosts: no tree grows there
+CITY.stopPosts=near=>CITY.myciti.filter(near).flatMap(([x,z,,shelter])=>{
+ let [d,road]=roadAt(x,z);if(!road)return []
+ let r=road.r;if((x-road.X)*cos(r)-(z-road.Z)*sin(r)<0)r+=PI
+ let to=(a,b,room)=>[x+a*sin(r)+b*cos(r),z+a*cos(r)-b*sin(r),room],set=Math.max(0,.5-d)
+ return [to(0,set+.3,.4),...(shelter?[to(-1.2,set+1.65,.9),to(-3.2,set+1.65,.9)]:[])]})
 function drawStop(x,z,shelter){
  let [d,road]=roadAt(x,z);if(!road)return
  // r: along the road with the kerb on the left; out: away from the road

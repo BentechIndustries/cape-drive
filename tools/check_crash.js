@@ -1,5 +1,5 @@
 // Drives the Golf into walls, posts and the corner of a car, and checks that it never ends up inside them, that
-// glancing hits go on and square ones stop. Takes about a minute. Needs Playwright with Chromium.
+// glancing hits go on and square ones stop. Also that the number plates and badges stay on the dented body, and that other cars are dented too. Takes about a minute. Needs Playwright with Chromium.
 //   node tools/check_crash.js
 const {chromium}=require('playwright'),path=require('path')
 ;(async()=>{
@@ -27,7 +27,22 @@ const {chromium}=require('playwright'),path=require('path')
   for(const o of [.2,.5,.8])run('corner of a car, '+o+' m of it',box(.89-o),0,12,2.5,gas,q=>q.ahead>20)
   run('more than half of a car',box(-.4),0,12,2,gas,q=>q.ahead<10.3)
   run('back away from a wall',wall,0,12,4,[['w',0],['s',1.5]].slice(1),q=>q.ahead<8)
-  cars.forEach(c=>nearbyCars.push(c));CITY.crash.repair();return out})
- for(const [name,q,ok] of results)console.log(ok?'ok  ':'BAD ',name.padEnd(36),`ahead ${q.ahead.toFixed(1)} m, ${q.speed.toFixed(0)} km/h, dented ${q.dented}, ${(q.deep*100).toFixed(1)} cm inside`)
+  // plates and badges: how far they are from the body behind them. One point in ten may be more than 10 cm off, where the bumper is torn away behind it
+  const parts=hull.children.filter(o=>o.isMesh),plates=parts.filter(o=>o.geometry.type==='PlaneGeometry'),body=parts.filter(o=>!plates.includes(o)),ray=new T.Raycaster(),from=new T.Vector3(),into=new T.Vector3()
+  const sum=()=>parts.reduce((n,o)=>o.geometry.attributes.position.array.reduce((m,k,i)=>m+k*(i%13),n),0)
+  CITY.crash.repair();const whole=sum()
+  for(const [name,hit] of [['tail',{at:[0,1.94],n:[0,-1],flat:true}],['corner of the tail',{at:[.6,1.94],n:[-.4,-.9]}],['nose',{at:[0,-1.94],n:[0,1],flat:true}],['corner of the nose',{at:[.6,-1.94],n:[-.4,.9]}]]){
+   CITY.crash.repair();for(let i=0;i<3;i++)CITY.crash.dent(14,hit);S.updateMatrixWorld(true);for(const o of body){o.geometry.computeBoundingSphere();o.geometry.computeBoundingBox()}
+   let gaps=[];for(const o of plates){into.set(0,0,-1).transformDirection(o.matrixWorld);const p=o.geometry.attributes.position
+    for(let i=0;i<p.count;i+=5){from.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).addScaledVector(into,-.5);ray.set(from,into);const gap=(ray.intersectObjects(body,false)[0]?.distance??9)-.5;gaps.push(gap)}}
+   gaps.sort((p,q)=>p-q);const near=gaps[0],far=gaps[Math.floor(gaps.length*.9)]
+   out.push(['plates after hitting the '+name,{near,far},near>-.003&&far<.1])}
+  CITY.crash.repair();const left=Math.abs(sum()-whole);out.push(['repaired',{near:left,far:left},left<.001])
+  // driving into the tail of another car, one of each kind, dents it there and nowhere else
+  for(const kind in FLEET){
+   const [x,z]=at(0,14+FLEET[kind].half[1]),o={kind,x,z,r:A,paint:[1,1,1],tag:0,edges:[]};standFleet(o);nearbyCars.push(o)
+   run('into the back of a '+kind,[],0,14,1.5,gas,q=>{const [hit,other]=o.dents||[[],[]];q.other=o.dents&&`pushed in ${Math.abs(hit[3]*100).toFixed(0)} cm`;return q.dented&&Math.abs(hit[1])>FLEET[kind].half[1]*.8&&Math.abs(hit[3])>.05&&hit[1]*hit[3]<0&&!other[2]&&!other[3]});nearbyCars.length=0}
+  cars.forEach(c=>nearbyCars.push(c));return out})
+ for(const [name,q,ok] of results)console.log(ok?'ok  ':'BAD ',name.padEnd(42),q.far!==undefined?`${(q.near*100).toFixed(1)} to ${(q.far*100).toFixed(1)} cm off`:`ahead ${q.ahead.toFixed(1)} m, ${q.speed.toFixed(0)} km/h, dented ${q.dented}, ${(q.deep*100).toFixed(1)} cm inside${q.other?', other car '+q.other:''}`)
  for(const e of errors)console.log('BAD  error on the page:',e)
  await browser.close();process.exit(errors.length||results.some(q=>!q[2])?1:0)})()
