@@ -1,6 +1,7 @@
 // Finds fences, railings, garden walls and hedges that are not finished: a run that stops in the open, a single piece that
 // closes off nothing, a run that hangs above the ground or sinks
-// into it where the ground slopes, and one that stands in a road.
+// into it where the ground slopes, and one that stands in a road. Also places that have a fence in real life and none here:
+// the schools, hospitals, military sites, depots and substations in city/site-fences-data.js.
 //
 //   node tools/check_fences.js                      the whole map, a few minutes
 //   node tools/check_fences.js --at 3040,2210,150   within 150 m of a spot, in game metres; the radius may be left out
@@ -15,6 +16,7 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
 const args=process.argv.slice(2),all=args.includes('--all'),json=args.includes('--json'),at=args.includes('--at')?args[args.indexOf('--at')+1].split(',').map(Number):null
 const WORKERS=+process.env.WORKERS||3
+const FENCED=.7 // of the edge of a place that has a fence in real life
 const ENTRANCE=9 // an opening up to this wide between two ends that face each other is a way in
 
 // what looks like a fence and is not one, by the code that draws it
@@ -22,7 +24,7 @@ const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road l
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
  ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs']]
 // the same for code without a name: a line that holds this
-const LINES=[['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
+const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 
 // and single spots where an end is right: [x, z, radius, why]
 const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in']]
@@ -123,8 +125,10 @@ function prepare(){
    for(const [x,z,k] of [[s.x,s.z,-1],[s.u,s.v,1]]){const e=[d[0]*k,d[1]*k];if(home(x,z)||goesOn(s,x,z,e))continue;open.push([s,x,z,e])}}
   for(const [,x,z] of open)raiseNear(x,z)
   for(const s of W.sheets)if(s.house&&ready(s))put(s)
+  // the gates of schools, depots and the like, which may stand at a corner
+  const gates=(CITY.sites||[]).flatMap(s=>s[3].flatMap(g=>[[g[0],g[1]],[g[2],g[3]]])).filter(g=>Math.abs(g[0]-at[0])<at[2]+5&&Math.abs(g[1]-at[1])<at[3]+5)
   for(const [s,x,z,e] of open){if(goesOn(s,x,z,e))continue
-   const t=across(s,x,z,e);tell(t?'ok entrance':edge(x,z,e)?'ok edge':sand(x,z)?'ok beach':'open end',s,x,z,t||undefined)}
+   const t=gates.some(g=>Math.hypot(g[0]-x,g[1]-z)<1.3)||across(s,x,z,e);tell(t?'ok entrance':edge(x,z,e)?'ok edge':sand(x,z)?'ok beach':'open end',s,x,z,t||undefined)}
   // across a road or along the middle of one: half a metre inside the kerb or more. A bridge over it does not count
   for(const s of bars){if(size.get(s.g)<2.4||s.L<.3)continue
    const n=Math.max(2,Math.ceil(s.L/.6)),hit=[];for(let i=0;i<=n;i++){const x=s.x+(s.u-s.x)*i/n,z=s.z+(s.v-s.z)*i/n;if(roadAt(x,z)[0]<-.5&&fitsUnder(x,z,2.2,.1))hit.push([x,z])}
@@ -144,13 +148,17 @@ function prepare(){
   // a run with nothing but open ends is a stray piece
   const by=new Map();for(const f of faults)if(f.kind==='open end'){if(!by.has(f.g))by.set(f.g,[]);by.get(f.g).push(f)}
   for(const [g,l] of by)if(l.length>1&&size.get(g)<40&&!passed.some(p=>p.g===g))for(const f of l)f.kind='stray piece'
-  return {faults,passed,runs:new Set(bars.filter(s=>size.get(s.g)>=2.4).map(s=>s.g)).size}}}
+  // the places that ought to have a fence: how much of the edge of each has one, or a building, within reach
+  const sites=(CITY.sites||[]).map(([,name,lines,,edge])=>{let has=0,all=0;edge.forEach((a,i)=>{const b=edge[(i+1)%edge.length],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/4))
+   for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;if(at[4]?Math.hypot(x-at[0],z-at[1])>at[4]:x<at[0]-at[2]||x>=at[0]+at[2]||z<at[1]-at[3]||z>=at[1]+at[3])continue
+    all++;if(home(x,z)||round(x,z,10).some(s=>s.house||s.tall||s.leaf||barrier(s)))has++}});return [has,all,name,...lines[0][0]]})
+  return {faults,passed,sites,runs:new Set(bars.filter(s=>size.get(s.g)>=2.4).map(s=>s.g)).size}}}
 
 module.exports={watch,prepare}
 if(require.main===module)(async()=>{
  const spot=at&&[at[0],at[1],at[2]||80,at[2]||80,at[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='function panel('
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
- const errors=[],out={faults:[],passed:[],runs:0},text=fs.readFileSync(index,'utf8');if(!text.includes('\n'+MARK))throw Error('index.html no longer has "'+MARK+'"')
+ const errors=[],out={faults:[],passed:[],runs:0},places=[],text=fs.readFileSync(index,'utf8');if(!text.includes('\n'+MARK))throw Error('index.html no longer has "'+MARK+'"')
  const leave=[...LEAVE.map(([k])=>k),...[index,...fs.readdirSync(path.join(__dirname,'../city')).filter(f=>f.endsWith('.js')).map(f=>path.join(__dirname,'../city',f))].flatMap(f=>fs.readFileSync(f,'utf8').split('\n').flatMap((l,i)=>LINES.some(([k])=>l.includes(k))?[path.basename(f).replace('.','\\.')+`:${i+1}$`]:[]))]
  const open_=async()=>{
   const page=await browser.newPage({viewport:{width:64,height:48}});page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(0)
@@ -163,8 +171,9 @@ if(require.main===module)(async()=>{
  await Promise.all(Array.from({length:spot?1:WORKERS},async()=>{
   const page=await open_();squares=await page.evaluate(at=>load(at),spot)
   fields??=[...new Set([...squares,[0,-1],[1,-1],[2,-2],[3,-2],[0,0],[1,0]].map(([i,j])=>Math.floor(i/2)+','+Math.floor(j/2)))].map(k=>k.split(',').map(v=>(+v+.5)*1000)).map(([x,z])=>[x,z,500,500,0])
-  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,leave]);out.faults.push(...o.faults.filter(f=>!SPOTS.some(q=>Math.hypot(f.x-q[0],f.z-q[1])<q[2])));out.passed.push(...o.passed);out.runs+=o.runs
+  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,leave]);out.faults.push(...o.faults.filter(f=>!SPOTS.some(q=>Math.hypot(f.x-q[0],f.z-q[1])<q[2])));out.passed.push(...o.passed);out.runs+=o.runs;o.sites.forEach(([has,all,...of],i)=>{places[i]??=[0,0,...of];places[i][0]+=has;places[i][1]+=all})
    if(process.env.TIMES)console.error(f[0],f[1],Date.now()-t,o.faults.length)}}))
+ for(const [has,all,name,x,z] of places)if(all>8&&has<all*FENCED)out.faults.push({kind:'no fence round',x,z,run:(all-has)*4,from:(name||'a place without a name')+', fence missing on so many metres of its edge'})
  if(json)console.log(JSON.stringify(out))
  else{
   const kinds={};for(const f of out.faults)kinds[f.kind]=(kinds[f.kind]||0)+1

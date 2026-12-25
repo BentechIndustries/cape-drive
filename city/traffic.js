@@ -70,11 +70,16 @@ const shut=(x,z)=>step(x,z)>FOOT
   let at=near||[r.a[0]+t*(r.b[0]-r.a[0]),r.a[1]+t*(r.b[1]-r.a[1]),0,on.deck?r.a[3]+t*(r.b[3]-r.a[3]):0]
   if(!near)(on.cuts??=[]).push([i+t,at])
   o.p=o.p.slice();o.p[e]=o.deck?[at[0],at[1],0,near||on.deck?at[3]||0:0]:at;use(at,2.5)}
+ // An area draws its streets a little past its border, and the edge of the map runs behind their ends (tools/map_edge.py).
+ // There the road goes on in real life, so cars leave and arrive.
+ const brink=new Set()
+ for(let o of rows)if(o.id>=1e5)for(let e of [0,o.p.length-1]){
+  let q=o.p[e],r=heading(o.p[e?e-1:1],q);if(uses.get(corner(q))<2&&!CITY.has(q[0],q[1])&&[40,60,80].some(d=>!onMap(q[0]+d*sin(r),q[1]+d*cos(r))))brink.add(corner(q))}
  // Pieces of one street often end together on another that runs straight on there, or a few metres short of it.
  // reach: how far to look, from an end that nothing else meets
  for(let o of rows)for(let e of [o.p.length-1,0]){
   let q=o.p[e],k=corner(q),lone=uses.get(k)<2,way=o.way?.[e?e-1:0]||0,m=o.p[e?e-1:1],r=heading(m,q),up=o.deck?q[3]:0,reach=lone?(o.deck||way?16:5):1.2,best=[reach]
-  if(o.deck&&!lone)continue
+  if(o.deck&&!lone||brink.has(k))continue
   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let c of pieces.at(q[0]+i*reach,q[1]+j*reach)){
    if(c.o===o||!o.deck&&c.o.deck||c.o.p.some(n=>corner(n)===k))continue
    let [X,Z]=c.a,dx=c.b[0]-X,dz=c.b[1]-Z,t=clamp(((q[0]-X)*dx+(q[1]-Z)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.abs((c.o.deck?c.a[3]+t*(c.b[3]-c.a[3]):0)-up)>3)continue
@@ -97,7 +102,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   for(let e of [0,1]){let q=e?o.p.at(-1):o.p[0],r=e?heading(o.p.at(-2),q):heading(q,o.p[1])
    for(let [s,i] of ends.get(corner(q)))if(s!==o&&s.way)for(let j of [i-1,i])if(s.p[j]&&s.p[j+1]){let c=cos(heading(s.p[j],s.p[j+1])-r);if(Math.abs(c)>.8){let k=!o.name&&s.deck?3:1;known+=k;votes+=k*s.way[j]*Math.sign(c)}}}
   if(known)o.way=o.p.slice(1).fill(Math.abs(votes)>known*(o.name?.4:.2)?Math.sign(votes):0)}
- const node=q=>{let k=corner(q),n=nodes.get(k);if(!n)nodes.set(k,n={x:q[0],z:q[1],ends:[]});return n}
+ const node=q=>{let k=corner(q),n=nodes.get(k);if(!n)nodes.set(k,n={x:q[0],z:q[1],ends:[],gate:brink.has(k)});return n}
  const edges=[]
  for(let o of rows){
   let p=o.p,line=null,length=0,way=0,free=9
@@ -588,6 +593,7 @@ function driveCity(dt,x,z){
  let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
  if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
+ let before=o.speed
  o.speed+=clamp(target-o.speed,(mood==='brake'?-11:-7)*dt,(mood==='bolt'?5:mood==='swerve'?4:2.5)*dt)
  if(o.back>0)backUp(o,dt)
  else o.s+=Math.min(o.speed*dt,Math.max(0,gap))
@@ -606,6 +612,7 @@ function driveCity(dt,x,z){
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map
  let distance=hypot(o.x-x,o.z-z)
+ if(distance<120)skidOther(o,before-o.speed,dt)
  if(o.matrix&&distance>reachOf()+20)continue
  if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
