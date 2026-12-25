@@ -942,9 +942,10 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
 </script><script>CITY.loaded(16)
 const peakPhoto=loader.load(PEAK.c);peakPhoto.colorSpace=T.SRGBColorSpace;peakPhoto.anisotropy=4;peakPhoto.flipY=false
 const groundPhoto={value:loader.load(CITY.groundPhoto)};CITY.groundPhoto=null;Object.assign(groundPhoto.value,{colorSpace:T.SRGBColorSpace,flipY:false,anisotropy:4})
+// grey: how far the light on a surface loses its colour, so that tar stays grey both in the yellow sun and in the blue shade
 const GROUND=[
- {tex:'asphalt_02',k:5.8,tint:0x9a999b,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.2,tint:0xe8dccb,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.5,tint:0xf0a88c,gain:3.6,kind:1},
- {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xb9b1a4,gain:1.75,kind:0},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
+ {tex:'asphalt_02',k:5.8,tint:0x98a0ad,gain:2.9,kind:0,grey:.5},{tex:'brick_pavement_02',k:3.2,tint:0xe8dccb,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.5,tint:0xf0a88c,gain:3.6,kind:1},
+ {tex:'brick_pavement_02',k:3.15,tint:0xe9e4da,gain:3.7,kind:1},{tex:'asphalt_02',k:5,tint:0xadaaaa,gain:2.9,kind:0,grey:.5},{tex:'brick_pavement_02',k:3.1,tint:0xeadfcf,gain:2.9,kind:1},
  {tex:'coast_sand_01',k:6.5,tint:0xfff0d6,gain:1.9,kind:2},{tex:'grass_ground',k:7.5,tint:0xbfe0a0,gain:1.5,kind:3},{tex:'grass_ground',k:8.6,tint:0xc2dea2,gain:1.4,kind:4},
  {tex:'asphalt_02',k:5,tint:0x47705e,gain:.33,kind:5},{tex:'asphalt_02',k:5,tint:0x2a4cc0,gain:.42,kind:5},{tex:'asphalt_02',k:5,tint:0x16343a,gain:.62,kind:6},{tex:'grass_ground',k:6.5,tint:0xa6e07e,gain:1.62,kind:3},
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
@@ -953,10 +954,10 @@ const GROUND=[
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,townUniform,city,LU,{paveMap:{value:textures.brick_pavement_02},tarMap:{value:textures.asphalt_02}})
+  Object.assign(s.uniforms,townUniform,city,LU,{paveMap:{value:textures.brick_pavement_02},tarMap:{value:textures.asphalt_02},grey:{value:g.grey||0}})
   s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV)
   if(g.kind===4){s.uniforms.peakPhoto={value:peakPhoto};s.uniforms.groundPhoto=groundPhoto;Object.assign(s.uniforms,NEARBY)}
-  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;uniform float grey;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #define KIND ${g.kind}
   #define CITY ${city&&!wild?1:0}
   if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;
@@ -996,7 +997,7 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    float up=gnd(w);
    vec3 lawn=mix(a,b,smoothstep(.35,.65,mid))*mix(vec3(1.12,1.,.8),vec3(.84,1.,.74),smoothstep(.35,.6,big));
    vec2 cell=floor(w/17.);float pick=h21(cell+3.);
-   vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.55,1.5,1.45),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
+   vec3 pave=texture2D(paveMap,w/3.6).rgb*vec3(1.75,1.62,1.45),tar=texture2D(tarMap,w/5.).rgb*vec3(1.9,1.95,2.05),slab=vec3(.40,.375,.335)*(.86+.2*fineN);
    slab*=1.-.25*max(smoothstep(.97,1.,fract(w.x/2.4)),smoothstep(.97,1.,fract(w.y/2.4)))*exp(-far*.03);
    vec3 yard=pick<.34?pave:pick<.62?slab:pick<.8?tar:mix(slab,lawn,.75);
    // Unmapped yards can be paved procedurally. Leave soil around trunks.
@@ -1019,6 +1020,7 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    #endif
   #endif
    diffuseColor.rgb*=1.-.42*smoothstep(.62,1.,tm.r);`)
+  .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),grey);\n#include <opaque_fragment>')
   .replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
    normal=normalize((viewMatrix*vec4(gn,0.)).xyz);`)}
  m.userData.kind=g.kind;m.userData.shore=shore
@@ -1177,7 +1179,7 @@ function overlay(flat,ground,order=1){
    strip(brick[k<0?0:1],a,a+2,k*half,k*Math.min(end+.6,half+(end<half+6?6:4.2)))
    let [x,z]=MAIN.spot(a+1,k*(half+.1)),[X,Z]=MAIN.spot(a,0),[u,v]=MAIN.spot(a+2,0)
    box(a%4?0x98948a:0x8f8b80,x,.028,z,.2,.13,2.01,0,Math.atan2(u-X,v-Z))}}
- overlay(tar,{...GROUND[0],gain:2.5});overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
+ overlay(tar,GROUND[0]);overlay(brick[0],GROUND[5]);overlay(brick[1],GROUND[2])
  for(let s of MAIN.zebras)for(let d=-half+.9;d<half-.4;d+=1.2){let [x,z]=MAIN.spot(s,d),[X,Z]=MAIN.spot(s-1,0),[u,v]=MAIN.spot(s+1,0);paintLine(x,z,Math.atan2(u-X,v-Z),3,.6,PAINT)}
 }
 // One-way streets as lines in the direction of travel, from OpenStreetMap by way of tools/one_way.py.

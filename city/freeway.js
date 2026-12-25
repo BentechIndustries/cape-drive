@@ -3,7 +3,7 @@
 // thin wings under each road, on a single row of double columns, and low walls with a slot through them.
 // city/city.js calls CITY.freeway.deck() for every raised road that index.html marks as freeway.
 CITY.freeway=(()=>{
-const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x47474a,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
+const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x54575c,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],minus=(a,b)=>a.map((v,i)=>v-b[i]),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),up=(p,y)=>[p[0],p[1]+y,p[2]]
 // a face that looks towards m, whichever way round its corners are given
 function face(q,m,col,uv,kind=8,into='trim'){
