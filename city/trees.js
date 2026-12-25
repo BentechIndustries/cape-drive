@@ -100,11 +100,12 @@ CITY.plants={
   let a=hash(x,z)*6.28,t=.12+h*.03,c=new T.Color(0x86705f).multiplyScalar(.85+.3*hash(z,x)),u=x+w*.03*cos(a),v=z+w*.03*sin(a)
   bough(gumTrunk,c,x,-.3,z,u,h*.86,v,t)
   for(let [k,r,y] of [[0,.3,.58],[2.2,.3,.64],[4.2,.27,.69]])bough(gumTrunk,c,x+(u-x)*y,h*y,z+(v-z)*y,x+w*r*cos(a+k),h*.86,z+w*r*sin(a+k),t*.42)
-  shape(umbrella,tone(x,z),x,0,z,w,h,w,0,a);furniture.push([x,z,x,z,w*.026,false])},
+  shape(umbrella,tone(x,z),x,0,z,w,h,w,0,a);treeFoot(x,z,w*.026,[[x,0,z,t*.5],upLimb([x,0,z,t*.5],[u,h*.86,v,t*.3],.9)])},
  [BENT](x,z,h,w){ // wild olive or milkwood: crooked stems and a flat crown, leaning away from the south-easter
   let k=hash(x,z),a=k*6.28,lean=x>5800&&z>3300?.08:.2+.14*hash(z,x),b=.78+.5*(k-.5),u=x-h*lean*cos(b),v=z-h*lean*sin(b) // less of it in the shelter of the mountain
-  for(let i=0;i<(h>5?2:1);i++)bough(gumTrunk,0x85786a,x,-.2,z,u+w*.16*cos(a+i*3),h*.62,v+w*.16*sin(a+i*3),.14+.022*h)
-  furniture.push([x,z,x,z,.2,false])
+  let t=.14+.022*h,limbs=[]
+  for(let i=0;i<(h>5?2:1);i++){let X=u+w*.16*cos(a+i*3),Z=v+w*.16*sin(a+i*3);bough(gumTrunk,0x85786a,x,-.2,z,X,h*.62,Z,t);limbs.push([upLimb([x,0,z,t*.5],[X,h*.62,Z,t*.3],.95)])}
+  treeFoot(x,z,.2,[[x,0,z,t*.5]],limbs)
   let c=new T.Color().setHSL(.21+.05*k,.09,.86+.16*hash(z,x))
   shape(domeLeaf,c,u,h*.76,v,w*1.05,h*.46,w*.9,0,a)
   shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)}}
