@@ -196,6 +196,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/quays.js"></script>
 <script src="city/bokaap.js"></script>
 <script src="city/camps-bay.js"></script>
+<script src="city/claremont-main.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1398,16 +1399,16 @@ const C3=h=>new T.Color(h)
 const seen=h=>{let c=C3(h),g=c.r*.3+c.g*.59+c.b*.11;for(let k of 'rgb')c[k]=Math.pow(c[k]*.72+g*.28,.8);return c}
 const PLASTER=[0xf1ede3,0xe6dcc6,0xf4f1ea,0xdfd6c4,0xcfc6b6,0xe4d3b2,0xecd9b8,0xdcdcd6,0xc2beb5,0xb9a68c],DECO=[0xf0d3b0,0xe3c4a4,0xf0dfa8,0xc9dbc0,0xecc0ae,0xf3ecd9,0xc4d6de],LATE=[0xf0eee9,0xc9c7c2,0x8d8c89,0x5b5b5b,0xe5e1d8,0xb7aea1],BRICK=[0x9a5a42,0xa9694b,0x8a4f3b,0xb58a66],COTTAGE=[0xf3efe4,0xeee3cb,0xe6cdb2,0xd9d9cf,0xc9d5d6,0xe8c9b4,0xf2e6b8,0xb9c4b1,0xdfb39c,0xf5f3ee]
 const SHOPS=['Kelp & Co','Tidal Coffee','Atlantic Bread','Gull Grocer','Signal Books','The Copper Pan','Moja Barbers','Rooibos Room','Spaza on Main','Blue Crane Deli','Harbour Hardware','Lekker Laundry','Protea Pharmacy','Lion & Lime','Kabeljou Grill','Sunset Optical','Fynbos Florist','Granadilla Gelato','Milkwood Vet','Penny Whistle','Southeaster Surf','Bo Peep Shoes','Salt River Records','Naartjie Kids','Promenade Cycles','Galjoen Fish Bar','Tamarind Kitchen','Ocean View Keys','Karoo Butchery','Little Lagos','Dassie Pets','Table for Two']
-const INVENTED=SHOPS.length;for(let n of CITY.shopNames)if(!SHOPS.includes(n)&&SHOPS.length<204)SHOPS.push(n)
+const INVENTED=SHOPS.length;for(let n of CITY.shopNames)if(!SHOPS.includes(n))SHOPS.push(n)
 const signOf=n=>Math.max(0,SHOPS.indexOf(n))
-const signAtlas=document.createElement('canvas');signAtlas.width=signAtlas.height=2048
+const signAtlas=document.createElement('canvas');signAtlas.width=2048;signAtlas.height=Math.ceil(SHOPS.length/4)*40 // four names in a row
 {let g=signAtlas.getContext('2d'),bg=['#1f3d3a','#f2ece0','#8e2f23','#20324a','#e0a63b','#2b2b2b','#f7f5ef','#3f6b57'],fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
  SHOPS.forEach((s,i)=>{let x=i%4*512,y=(i>>2)*40,own=CITY.signColours?.[s],b=own?.[0]||bg[(i*5+(i>>3))%8];g.fillStyle=b;g.fillRect(x,y,512,40);g.fillStyle=own?.[1]||(['#f2ece0','#f7f5ef','#e0a63b'].includes(b)?['#28323a','#7c2a1e','#1f3d3a'][i%3]:'#f8efdc');g.font=own?'bold 34px Arial':fonts[i%4];g.textAlign='center';g.textBaseline='middle';g.fillText(own||i%3?s:s.toUpperCase(),x+256,y+21,470)})}
 const signTex=new T.CanvasTexture(signAtlas);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=8
 const signQuads={p:[],n:[],u:[]}
 function shopSign(x,y,z,w,h,nx,nz,k){
- let tx=nz,tz=-nx,u=k%4/4,v=1-(k>>2)*40/2048,mid=.125,span=Math.min(.124,w/h*38/4096)
- for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*w/2*tx,y+b*h/2,z+a*w/2*tz);signQuads.n.push(nx,0,nz);signQuads.u.push(u+mid+a*span,v-20/2048+b*19/2048)}}
+ let tx=nz,tz=-nx,u=k%4/4,v=1-(k>>2)*40/signAtlas.height,mid=.125,span=Math.min(.124,w/h*38/4096)
+ for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){signQuads.p.push(x+a*w/2*tx,y+b*h/2,z+a*w/2*tz);signQuads.n.push(nx,0,nz);signQuads.u.push(u+mid+a*span,v-(20-b*19)/signAtlas.height)}}
 
 </script><script>CITY.loaded(25)
 const shopfronts=[] // x, z and number of shops, for working out how busy a street is
@@ -1499,6 +1500,7 @@ function raise(item){ // one building, from its row in the table
   if(shopStreet){mainFront=true
    for(let k=-l/2;k<l/2;k+=3)hiG=Math.max(hiG,gnd(x+k*sin(r)+nx*.3,z+k*cos(r)+nz*.3))} // a long front may rise between its corners
   edges.push({x,z,l,r,nx,nz,ends:[[X,Z],[u,v]],joined,gap,road,shopStreet,front:!!road})})
+ if(known.foot)hiG=Math.max(...known.foot.map(q=>gnd(...q))) // a deep building on a slope: its storeys are counted from the pavement at these points
  let guess=type==='guess',seaside=dist<78&&!guess,hotel=name==='The Winchester',church=type==='church'||/Church|Congregation|St James/.test(name),shed=/garage|grandstand/.test(type)||area<26,kiosk=type==='amenities'
  let rect=snug(p),fill=(twin?Math.abs(area2(p)):area)/Math.max(1,rect.s),long=Math.max(rect.w,rect.d),thin=Math.min(rect.w,rect.d)
  // storeys
@@ -1688,7 +1690,7 @@ function raise(item){ // one building, from its row in the table
    addHold({pipe:true,x:X,z:Z,nx,nz,y0:low,y1:high,off,col:accent})}}
  function isFrontOf(e){return fronts.includes(e)}
  // roof
- let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)])
+ let flat=C3([0xa9a59c,0x8e8b85,0xc3beb3,0x77756f,0x9b6a55][Math.floor(rnd()*5)]);if(item.plan!==undefined)flat=seen(item.plan)
  if(!pitched){
   let tri=T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]),y=top+.02+.1*hash(mz,mx) // houses that overlap on the map don't share a level
   for(let t of tri){let q=t.map(j=>p[j]),up=(q[1][1]-q[0][1])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][1]-q[0][1])>0;if(!up)q.reverse()

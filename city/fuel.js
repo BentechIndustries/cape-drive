@@ -27,6 +27,7 @@ const STATIONS=[
  ['bp',3098,-85],['astron',3100,60],['plain',3098,2378,{shopWall:0xb07a50,rise:.14}],['shell',3176,1867],['astron',3515,-500],['engen',3691,1788],['astron',4446,1286],['astron',4622,1334,{shop:'Shop'}],
  ['total',5974,1220],['plain',6460,6152,{pump:0x0c8a3e,shop:'Pick n Pay'}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
+ ['bp',7456,7710,{front:[7480,7705],long:1}],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.

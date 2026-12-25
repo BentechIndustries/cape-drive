@@ -2,7 +2,7 @@
 // picture closes in on it, and then the camera comes down from the sky to the car. The picture is made by tools/satellite.py.
 // The suburbs are those of CITY.starts in city/places.js.
 CITY.chooser=(()=>{
-const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,7400] // the picture and the part with the suburbs, in game metres
+const BOX=[-7500,-8000,14500,13000],SPOTS=[-1500,-2100,8700,8000] // the picture and the part with the suburbs, in game metres
 const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
 document.head.insertAdjacentHTML('beforeend',`<style>
 #chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#0a1c33;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
