@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #dots9 button{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;box-shadow:none;border-radius:50%;font:bold 13px Arial;color:inherit}
 #dots9 i{position:absolute;left:7px;top:7px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #007749;box-shadow:0 0 0 1px #0008;transition:transform .12s}
 #dots9 span{position:absolute;white-space:nowrap;line-height:18px;padding:0 5px;border-radius:5px;background:#07161fb3;pointer-events:none}
-#dots9 .bare span{visibility:hidden}#dots9 .near{z-index:2}#dots9 .near i{transform:scale(1.6)}#dots9 .near span{visibility:visible;background:#007749}
+#dots9 .bare span{visibility:hidden}#dots9 .small i{transform:scale(.62);opacity:.8}#dots9 .near{z-index:2}#dots9 .near i{transform:scale(1.6);opacity:1}#dots9 .near span{visibility:visible;background:#007749}
 #dots9 button:focus-visible{outline:2px solid #fff}
 .edge9{position:absolute;z-index:3;left:0;right:0;transition:opacity .3s}#ask9{top:0;padding:22px 70px 0 24px;pointer-events:none}#ask9 h2{margin:0;font-size:24px}#ask9 p{margin:5px 0 0;font-size:14px;color:#dbe7e4}
 #go9{bottom:0;padding:0 24px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#go9 button,#back7{width:auto;height:44px;padding:0 20px;border:0;border-radius:9px;font:bold 15px Arial;color:#fff9ea}
@@ -28,9 +28,9 @@ document.body.insertAdjacentHTML('beforeend',`<section id="chooser" role="dialog
 const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),photo=sky.firstElementChild,dots=el('dots9'),lucky=el('lucky9'),there=el('there9')
 buttonFace(el('shut9'),'close','Back to the main menu')
 let on=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
-const spots=CITY.starts.flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1]}]:[]})
+const spots=CITY.starts.flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1],small:CITY.mapPlain(pin),fame:CITY.fame(pin)}]:[]}).sort((p,q)=>p.fame-q.fame) // the best known get their names first
 for(let s of [...spots].sort((p,q)=>p.x-q.x)){ // the Tab key goes from west to east
- let b=s.button=document.createElement('button');b.setAttribute('aria-label','Start in '+s.name);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=s.name
+ let b=s.button=document.createElement('button');b.setAttribute('aria-label','Start in '+s.name);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=s.name;b.classList.toggle('small',s.small)
  b.onfocus=()=>mark(s);b.onclick=e=>{if(!e.detail){e.stopPropagation();go(s)}};dots.append(b)} // a real click counts for the nearest dot, below
 const load=()=>{if(!photo.src)photo.src='city/satellite.webp'}
 CITY.playable.then(()=>setTimeout(load,1500)) // once the start screen is up, so that it is there when asked for
@@ -43,12 +43,12 @@ function lay(){
  let W=(X1-X0)*k,H=(Z1-Z0)*k,hold=(at,size,room)=>size<room?(room-size)/2:Math.min(0,Math.max(room-size,at))
  left=hold(w/2-((x0+x1)/2-X0)*k,W,w);top=hold(head+(h-head-foot)/2-((z0+z1)/2-Z0)*k,H,h)
  photo.style.maskImage=W<w-1?'linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)':'none';sky.style.width=W+'px';sky.style.height=H+'px';sky.style.transform=`translate(${left}px,${top}px)`
- // names go on whichever side of the dot has room. One without room shows when the dot is pointed at
+ // names go on whichever side of the dot has room. One without room, or of a small suburb, shows when the dot is pointed at
  let taken=[...document.querySelectorAll('#ask9 h2,#ask9 p,#go9 button:not([hidden]),#go9 small,#shut9')].map(q=>{let c=document.createRange();c.selectNodeContents(q);c=c.getBoundingClientRect();return [c.left,c.top,c.right,c.bottom]})
  for(let s of spots){s.u=left+(s.x-X0)*k;s.v=top+(s.z-Z0)*k;s.button.style.left=s.u+'px';s.button.style.top=s.v+'px';s.button.classList.remove('bare');taken.push([s.u-8,s.v-8,s.u+8,s.v+8,s])}
  for(let s of spots){
   let label=s.button.lastChild,n=label.offsetWidth,m=18,sides=[[10,-m/2],[-n-10,-m/2],[-n/2,11],[-n/2,-m-11],[8,6],[-n-8,6],[8,-m-6],[-n-8,-m-6]],free=null
-  for(let [a,b] of sides){let r=[s.u+a,s.v+b,s.u+a+n,s.v+b+m];if(r[0]>4&&r[2]<w-4&&!taken.some(t=>t[4]!==s&&r[0]<t[2]+1&&r[2]>t[0]-1&&r[1]<t[3]+1&&r[3]>t[1]-1)){free=[a,b];taken.push(r);break}}
+  for(let [a,b] of sides){let r=[s.u+a,s.v+b,s.u+a+n,s.v+b+m];if(!s.small&&r[0]>4&&r[2]<w-4&&!taken.some(t=>t[4]!==s&&r[0]<t[2]+1&&r[2]>t[0]-1&&r[1]<t[3]+1&&r[3]>t[1]-1)){free=[a,b];taken.push(r);break}}
   s.button.classList.toggle('bare',!free)
   let [a,b]=free||[clamp(-n/2,4-s.u,w-4-s.u-n),-m-14];label.style.left=13+a+'px';label.style.top=13+b+'px'}}
 const nearest_=(u,v)=>spots.reduce((p,q)=>hypot(q.u-u,q.v-v)<hypot(p.u-u,p.v-v)?q:p)
