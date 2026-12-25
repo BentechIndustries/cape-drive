@@ -2,8 +2,8 @@
 // car park beside it, the sheds on the north side of the tracks, and the paving of the station forecourt. Laid out like
 // city/station.js, on the same grid and with the same parts: places are [u, v], u along the tracks and v away from the Parade.
 (()=>{
-const K=CITY.gridKit,{E,F,edges,plain,glass,windows,SHOP,walls,lid,rim,slab,ribs,sign,drum,gable}=K
-const {g,part,stalls,sheet,screen,taper,stop,bar,goods}=CITY.station,R=(...q)=>K.box4(g,...q)
+const K=CITY.gridKit,{E,F,edges,plain,glass,windows,SHOP,lid,rim,slab,ribs,sign,drum,gable}=K
+const {walls,g,part,stalls,sheet,screen,taper,stop,bar,goods}=CITY.station,R=(...q)=>K.box4(g,...q)
 const hash=(x,z=0)=>{let s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 const CREAM=0xeae5cf,GRANITE=0x9d9a93,PALE=0xd8d5cc,STEEL=0x767b7d
 
@@ -26,7 +26,7 @@ for(let i=0;i<8;i++)part(R(130,143.4,-143.6-i*3.35,-140.8-i*3.35),3.1,CREAM,()=>
 for(let [u,v,k] of [[61,-183.6,0],[74.5,-182.4,2],[92,-182.4,2],[108.5,-182.6,0],[106.5,-190,2],[122.5,-190.4,1],[136,-190.4,0]])part(R(u-6.2,u+6.2,v-1.4,v+1.4),3.1,CREAM,()=>coach(u,v,false,...GOLD[k]))
 part(R(22,112,-199,-193.4),3,CREAM,()=>{for(let u=22;u<110;u+=15.2){slab(g,u,u+13.4,-198.4,-194.4,2.75,.18,CREAM,13,'shell');slab(g,u+.2,u+13.2,-198.2,-198.1,.5,1.7,0x9fb3b8,13);for(let k of [.5,6.7,12.9]){slab(g,u+k-.06,u+k+.06,-198.1,-197.95,0,2.75,0x3f6f58,13);stop(u+k,-198,.08)}slab(g,u+1,u+12,-197.4,-197,.45,.08,0x8a7355,13);bar([u+.2,-198.1],[u+13.2,-198.1],.06,-1,3)}})
 // the car park over the shops: open storeys behind low walls, with a concrete frame on the roof
-part(R(-37,27,-173.5,-134),20,0xb9b4a8,p=>{let H=17.6;walls(p,-1,4.8,SHOP(0xb4aea1,4.8));for(let k=0;k<4;k++){let y=4.8+k*3.2;walls(K.inset(p,.8),y,y+3.2,plain(0x24282b));walls(p,y,y+1.25,plain(0xc1bcb0));lid(p,y+1.25,0xa8a49a)}walls(p,H,H+.9,plain(0xc1bcb0));lid(p,H,0x8d8a83);for(let e of edges(p))for(let s=1;s<e.l;s+=7.7){let x=e.a[0]+e.t[0]*s,z=e.a[1]+e.t[1]*s;block(store('shell',x,z),x,z,4.8,H-4.8,.8,.5,...e.n,C3(0xb5b0a4),8,.3,false)}
+part(R(-37,27,-173.5,-134),20,0xb9b4a8,p=>{let H=17.6;walls(p,-1,4.8,SHOP(0xb4aea1,4.8));for(let k=0;k<4;k++){let y=4.8+k*3.2;walls(K.inset(p,.8),y,y+3.2,plain(0x24282b));walls(p,y,y+1.25,plain(0xc1bcb0));lid(p,y+1.25,0xa8a49a);lid(p,y,0x8d8a83,13,'shell',true)}lid(p,H,0x8d8a83,13,'shell',true);walls(p,H,H+.9,plain(0xc1bcb0));lid(p,H,0x8d8a83);for(let e of edges(p))for(let s=1;s<e.l;s+=7.7){let x=e.a[0]+e.t[0]*s,z=e.a[1]+e.t[1]*s;block(store('shell',x,z),x,z,4.8,H-4.8,.8,.5,...e.n,C3(0xb5b0a4),8,.3,false)}
  for(let u=-36;u<=26.5;u+=5.2)slab(g,u-.18,u+.18,-172.5,-150,H+2.9,.4,PALE,8,'shell');for(let v=-172;v<=-149.5;v+=5.5)slab(g,-36.5,26.5,v-.18,v+.18,H+2.6,.32,PALE,8,'shell');for(let u=-36;u<=26.5;u+=10.4)for(let v of [-172,-155.5,-150])slab(g,u-.2,u+.2,v-.2,v+.2,H,2.7,PALE,8,'shell')},{open:false})
 
 // ---------------------------------------------------------------- the Grand Parade
@@ -34,7 +34,7 @@ const TENTS=[0x2b4f93,0x31455f,0xe7e5de,0x2f6b52,0xb9402f,0x3c6fae]
 for(let [u,v,w,d,c] of [[9.5,-211.5,5,4,2],[17,-214,6,7,0],[33.5,-216,6,6,1],[42.5,-218,8,7,0],[55,-219,9,6,0],[12.5,-230,4.6,8,4],[31.5,-227,6,4.6,2],[67.5,-219.5,5,4.5,2],[33,-236,10,7,1],[43.5,-229.5,4,4,3],[17,-248,7,12,0],[44,-247,11,8,1],[27,-255,5,9,2],[55.5,-237,5,4,1],[68,-232,7,6,2],[6,-262,5,8,3],[16,-268,8,6,0],[30,-271,6,6,2],[8,-281,6,6,4],[21,-283,8,6,1],[40,-266,7,5,5],[3,-246,4,7,1],[34,-287,6,5,2]])stalls(u-w/2,u+w/2,v-d/2,v+d/2,{y:0,col:TENTS[c]})
 const KING=[75.6,-283.5]
 part(R(KING[0]-6,KING[0]+6,KING[1]-6,KING[1]+6),9.6,GRANITE,()=>{ // Edward VII in his robes, white marble on a stepped plinth
- let [u,v]=KING,S=(r,q,y,h,c=GRANITE,type=8)=>slab(g,u-r,u+r,v-q,v+q,y,h,c,type,'shell'),M=0xf0ede4
+ let [u,v]=KING,S=(r,q,y,h,c=GRANITE,type=8)=>slab(g,u-r,u+r,v-q,v+q,y,h,c,type,'shell'),M=0xd6d1c4
  S(5.6,5.6,-.3,.48);S(4.6,4.6,.18,.18);S(3.7,3.7,.36,.18);S(1.9,1.9,.54,.8);taper(u,v,1.34,4.6,[1.45,1.45],[1.25,1.25],0xa9a59c);S(1.6,1.6,4.6,.35);S(1.15,1.15,4.95,.25,M);bar([u,v],[u,v],2,-1,6)
  for(let k of [-1,1])sheet('trim',[[u+k*1.42,v-.8,2.4],[u+k*1.42,v+.8,2.4],[u+k*1.36,v+.8,3.6],[u+k*1.36,v-.8,3.6]],[k,0,0],0x5d564a,13)
  // robe, body, arms, sceptre and head
@@ -81,12 +81,12 @@ function relay(data,[u0,u1,v0,v1],from,to){
   data.ground[L]=[v,keep]}
  data.ground[to]=[V,add]}
 const TAR=0,BRICK=1,GREY=3,LOT=4
-const LAY=[[[-180,232,-34,170],[2,5],GREY],[[-118,232,-90,-34],[2,5,8],GREY],[[-118,190,-99,-90],[8,5],BRICK],[[-42,232,-318,-192],[2],BRICK],[[-118,146,-192,-130],[8],LOT],[[27,126,-181,-138],[1,4,5],TAR],[[222,390,163,200],[3,4,8],LOT]]
+const LAY=[[[-180,232,-34,170],[2,5],GREY],[[-118,232,-90,-34],[2,5,8],GREY],[[-118,190,-101,-90],[2,5,8],BRICK],[[-42,232,-318,-192],[2],BRICK],[[-118,146,-192,-130],[8],LOT],[[27,126,-181,-138],[1,4,5],TAR],[[222,390,163,200],[3,4,8],LOT]]
 const closed=CITY.station.PARTS.filter(o=>o.h>1.5).map(o=>{let b=o.p.map(q=>g.back(...q));return [Math.min(...b.map(q=>q[0])),Math.max(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[1]))]})
 CITY.station.open=(data,own)=>{
  for(let l of LAY)relay(data,...l)
  let under=(x,z,m=0)=>{let [u,v]=g.back(x,z);return closed.some(([a,b,c,d])=>u>a-m&&u<b+m&&v>c-m&&v<d+m)}
- if(data.lamps)data.lamps=data.lamps.filter(([x,z])=>!under(x,z,.4))
+ if(data.lamps)data.lamps=data.lamps.filter(([x,z])=>!under(x,z,2.6))
  if(data.things)data.things=data.things.filter(([x,z])=>!under(x,z))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>!under(x,z,1.2)).map(t=>{let [u,v]=g.back(t[0],t[1]);return u>-172&&u<112&&v>-117&&v<-108?[t[0],t[1],1,9+3*hash(u,v)]:t}) // palms down the middle of Strand Street
  let at=(u,v)=>g.at(u,v).map(q=>Math.round(q*10)/10),put=(kind,u,v,...more)=>{let q=at(u,v);if(own(q))(data[kind]??=[]).push([...q,...more])},along=Math.atan2(...E)

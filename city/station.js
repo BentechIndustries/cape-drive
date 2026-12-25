@@ -6,12 +6,13 @@
 // Places are [u, v] in metres on the grid of the Foreshore: u runs south-east along the tracks, away from Adderley Street,
 // and v north-east, away from Strand Street. Loaded after city/foreshore.js, whose building kit it uses, and city/rails.js.
 (()=>{
-const K=CITY.gridKit,{E,F,edges,plain,glass,windows,SHOP,walls,lid,rim,mass,slab,ribs,bands,plant,post,sign}=K
+const K=CITY.gridKit,{E,F,edges,plain,glass,windows,SHOP,lid,rim,mass,slab,ribs,bands,plant,post,sign}=K
 const g=K.grid(3760,720),R=(...q)=>K.box4(g,...q),shape_=p=>K.shapeOf(g,p)
 const hash=(x,z=0)=>{let s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)} // the same as in index.html, which loads later
 const TOP=8.2,LOW=7.2 // the deck and its underside: the wires over the tracks need 6.2 m
 const CONCRETE=0xa09c93,SLAB=0x5f5d5a,PALE=0xd8d5cc,MARBLE=0xeceae2,BROWN=0x6b4233,BLUE=0x4f84bb,WHITE=0xf1f0ec
 // ---------------------------------------------------------------- small shapes
+const walls=(p,y0,y1,look,more)=>K.walls(p,y0,y1,look,{base:Math.max(0,y0),...more}) // storeys count from the street, not from the foot of the wall
 const at3=(u,v,y)=>{let [x,z]=g.at(u,v);return [x,y,z]}
 const out=(u,v)=>[u*E[0]+v*F[0],u*E[1]+v*F[1]]
 // four corners [u, v, y], seen from the side that `way` points to, or from both
@@ -28,6 +29,8 @@ function screen(a,b,y0,y1,look,kind='shell'){
 function taper(u,v,y0,y1,[a,b],[c,d],col,kind='shell'){
  let P=(k,m,y)=>y===y0?[u+k*a,v+m*b,y]:[u+k*c,v+m*d,y]
  for(let [k,m,q] of [[1,0,[[1,-1],[1,1]]],[-1,0,[[-1,1],[-1,-1]]],[0,1,[[1,1],[-1,1]]],[0,-1,[[-1,-1],[1,-1]]]])sheet(kind,[P(...q[0],y0),P(...q[1],y0),P(...q[1],y1),P(...q[0],y1)],[k,m,0],col,13)}
+// posts that keep cars off a way for people
+const bollards=(a,b)=>{let l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/1.5);for(let i=0;i<=n;i++){let u=a[0]+(b[0]-a[0])*i/n,v=a[1]+(b[1]-a[1])*i/n;slab(g,u-.09,u+.09,v-.09,v+.09,TOP,.9,0xd9b23c,13);stop(u,v,.1,TOP-1,TOP+1)}}
 const stop=(u,v,r=.3,lo,hi)=>{let [x,z]=g.at(u,v);furniture.push([x,z,x,z,r,false,false,lo,hi])}
 const bar=(a,b,r,lo,hi)=>furniture.push([...g.at(...a),...g.at(...b),r,false,false,lo,hi])
 // a roof in two slopes over a stall or a row of them, with its ridge along the longer side
@@ -53,7 +56,7 @@ const DECK=[
  [80,90,-62,78.6],[90,140,-51,78.6],[140,147,-62,78.6],[90,140,-62,-58],
  [-18,40,78.6,105],[40,96,78.6,105],[96,152,78.6,105],...cut(0,0,105,112,BAYS),[-18,40,112,127],[40,96,112,127],[96,152,112,127],...cut(0,0,127,135,BAYS),
  [-18,40,135,163],[40,96,135,163],[96,152,135,163],[152,187,112,127],[152,187,135,163],[152,187,86,105],[187,206,86,163],
- [412,436,77,150],[376,412,145,150]]
+ [412,436,77,144.6]]
 // the road that comes up from Oswald Pirow Street along the north side of the tracks: middle line and width
 const WAY=[[206,157.2],[262,156.9],[320,156.6],[380,156],[405,153.4],[427.5,150.6]],WAYW=11
 // concrete roofs over the platforms: between them the tracks lie open to the sky
@@ -61,7 +64,8 @@ const ROOFS=[[57.9,71],[41.2,50.7],[25,34.2],[8.7,17.7],[-8.2,1.2],[-25,-15.4],[
 const EAST=[[88.4,102],[112.6,125.8],[133.2,139.5]]
 const HOOD=[ // stairs from the concourse up to the market, under a small roof
  [-49,-39,37,44.5],[-49,-39,-47.5,-38]]
-const OPENINGS=[[-40,-37,40.5,44.5],[-40,-37,-42.6,-38],[-44,-33,-92,-88],[131,137,-92,-88],[-53,-48,14,22],[425,430,146,156]]
+const OPENINGS=[[-40,-37,40.5,44.5],[-40,-37,-42.6,-38],[-44,-33,-92,-88],[131,137,-92,-88],[425,430,146,156]]
+const MOUTHS=[[-43,-35.4],[131.6,136.4]] // where the two bridges over Strand Street leave the edge of the deck
 const within=(u,v,list)=>list.some(([a,b,c,d])=>u>=a&&u<=b&&v>=c&&v<=d)
 const onWay=(u,v)=>{for(let i=1;i<WAY.length;i++){let [a,b]=WAY[i-1],[c,d]=WAY[i];if(u>=a&&u<=c)return Math.abs(v-b-(d-b)*(u-a)/(c-a))<=WAYW/2}return false}
 const decked=(u,v)=>within(u,v,DECK)||onWay(u,v)
@@ -94,7 +98,7 @@ for(let u=-4;u<372;u+=9)for(let [v] of middles(u+4.5))if(u<147||v>80)LAMPS.push(
 function belly(u0,u1,v0,v1,y=LOW,step=4.5){
  let m=(v0+v1)/2;slab(g,u0,u1,m-.45,m+.45,y-.62,.64,CONCRETE,8)
  for(let u=u0+step/2;u<u1;u+=step)for(let e of [v0+.15,v1-.15]){let w=.14;for(let k of [-1,1])sheet('trim',[[u+k*w,m,y-.55],[u+k*w,e,y-.12],[u+k*w,e,y],[u+k*w,m,y]],[k,0,0],CONCRETE,13);sheet('trim',[[u-w,m,y-.55],[u+w,m,y-.55],[u+w,e,y-.12],[u-w,e,y-.12]],[0,0,-1],0x9b968b,13)}}
-const plate=(u0,u1,v0,v1,col=SLAB)=>{lid(R(u0,u1,v0,v1),TOP,col,10);lid(R(u0,u1,v0,v1),LOW,0xa7a298,8,'shell',true);walls(R(u0,u1,v0,v1),LOW,TOP,plain(CONCRETE))}
+const plate=(u0,u1,v0,v1,col=SLAB)=>{let q=y=>[[u0,v0,y],[u1,v0,y],[u1,v1,y],[u0,v1,y]];sheet('shell',q(TOP),[0,0,1],col,col===SLAB?13:10);sheet('shell',q(LOW),[0,0,-1],0xa7a298,8);walls(R(u0,u1,v0,v1),LOW,TOP,plain(CONCRETE))}
 
 for(let q of DECK){let [a,b,c,d]=q,runs=edgeRuns([[[a,c],[b,c],0,-1],[[a,d],[b,d],0,1],[[a,c],[a,d],-1,0],[[b,c],[b,d],1,0]])
  part(R(...q),TOP,SLAB,()=>{plate(...q);if(d-c>14&&b-a>8)for(let v=c+3;v<d;v+=8)if(!nearTrack((a+b)/2,v))slab(g,a+.1,b-.1,v-.25,v+.25,LOW-.45,.46,0x9b968b,8);columns(a,b,c,d);for(let r of runs)parapet(r)})}
@@ -165,27 +169,27 @@ row(85.5,-50,0,6.4,20,1,.6);row(143.5,-46,0,6.4,24,1,.45);row(-10,84,0,6.6,9,1,.
 
 // ---------------------------------------------------------------- the concourse under the market, level with the street and rising to the platforms
 part(R(-49,-5,-76,152),6,0x9a968c,()=>{
- lid(R(-49,-26,-74,76),.05,0xc9c3b5,13);sheet('shell',[[-26,-74,.05],[-26,76,.05],[-10.2,76,FLOOR+.01],[-10.2,-74,FLOOR+.01]],[0,0,1],0xbdb7a9,13)
- sheet('shell',[[-18,79,.05],[-18,152,.05],[-10.2,152,FLOOR+.01],[-10.2,79,FLOOR+.01]],[0,0,1],0xbdb7a9,13)
- for(let [c,d] of [[-74,76],[79,152]]){lid(R(-10.2,-6.8,c,d),FLOOR+.01,0xbdb7a9,13);sheet('shell',[[-6.8,c,-.3],[-6.8,d,-.3],[-6.8,d,FLOOR],[-6.8,c,FLOOR]],[1,0,0],0x8d8a83,8);sheet('shell',[[-26,c,0],[-10.2,c,FLOOR],[-6.8,c,FLOOR],[-6.8,c,0]],[0,-1,0],0x8d8a83,8);sheet('shell',[[-26,d,0],[-10.2,d,FLOOR],[-6.8,d,FLOOR],[-6.8,d,0]],[0,1,0],0x8d8a83,8)}
+ sheet('shell',[[-49,-74,.05],[-26,-74,.05],[-26,76,.05],[-49,76,.05]],[0,0,1],0xa9a294,13);sheet('shell',[[-26,-74,.05],[-26,76,.05],[-10.2,76,FLOOR+.01],[-10.2,-74,FLOOR+.01]],[0,0,1],0xa39c8e,13)
+ sheet('shell',[[-18,79,.05],[-18,152,.05],[-10.2,152,FLOOR+.01],[-10.2,79,FLOOR+.01]],[0,0,1],0xa39c8e,13)
+ for(let [c,d] of [[-74,76],[79,152]]){lid(R(-10.2,-6.8,c,d),FLOOR+.01,0xa39c8e,13);sheet('shell',[[-6.8,c,-.3],[-6.8,d,-.3],[-6.8,d,FLOOR],[-6.8,c,FLOOR]],[1,0,0],0x8d8a83,8);sheet('shell',[[-26,c,0],[-10.2,c,FLOOR],[-6.8,c,FLOOR],[-6.8,c,0]],[0,-1,0],0x8d8a83,8);sheet('shell',[[-26,d,0],[-10.2,d,FLOOR],[-6.8,d,FLOOR],[-6.8,d,0]],[0,1,0],0x8d8a83,8)}
  // ticket gates across the way to the platforms
  for(let v=-70;v<72;v+=1.5)if(v<-3||v>3){let y=FLOOR*(-15+26)/15.8;slab(g,-16,-14.2,v-.13,v+.13,y-.25,1.2,0xb9bec0,13);slab(g,-15.4,-14.8,v-.15,v+.15,y+.95,.06,BLUE,13)}
  bar([-15,-70],[-15,72],.3,-1,3)
- for(let v=-66;v<74;v+=11){taper(-28,v,0,LOW,[.3,.3],[.42,.6],CONCRETE);stop(-28,v,.4,-1,7);sign(g,-13,v+5.5,5.4,6,1,[-1,0],['Platform '+(1+Math.round((v+66)/5.5)).toString()+' - '+(2+Math.round((v+66)/5.5)),'Trains'],'#ffffff','#1c4f9c')}
+ for(let v=-66;v<74;v+=11){taper(-28,v,0,LOW,[.3,.3],[.42,.6],CONCRETE);stop(-28,v,.4,-1,7);slab(g,-12.95,-12.85,v+2.5,v+8.5,4.9,1,0x1c4f9c,13);for(let s of [3,8])slab(g,-12.93,-12.87,v+s-.04,v+s+.04,5.9,1.3,0x55595c,13);sign(g,-12.8,v+5.5,5.4,6,1,[1,0],['Way out','Station Deck'],'#ffffff','#1c4f9c');sign(g,-13,v+5.5,5.4,6,1,[-1,0],['Platform '+(1+Math.round((v+66)/5.5)).toString()+' - '+(2+Math.round((v+66)/5.5)),'Trains'],'#ffffff','#1c4f9c')}
  // small shops between the columns
  for(let [v,c] of [[-60,0xb5402f],[-20,0x2f5f9a],[20,0xd9a13a],[56,0x3f7f52]]){let p=R(-35,-30,v,v+8);walls(p,.05,3.2,SHOP(0xd9d4c6,3.2));lid(p,3.2,0xb9b5aa);slab(g,-35.3,-29.7,v-.3,v+8.3,2.7,.6,c,13);bar([-32.5,v+2],[-32.5,v+6],2.4,-1,3)}})
 for(let [a,b,c,d] of HOOD)part(R(a,b,c,d),TOP+3.4,0x8f9394,()=>{ // two flights with a landing between them
  let n=24,rise=TOP/2/n,run=7/n,w=(d-c-.5)/2,step=(u,v0,v1,y)=>slab(g,u,u+run+.02,v0,v1,y-.36,.36,0xa7a298,13,'shell')
  for(let i=0;i<n;i++){step(-40-(i+1)*run,c+.15,c+.15+w,(i+1)*rise);step(-47+i*run,d-.15-w,d-.15,TOP/2+(i+1)*rise)}
- slab(g,-49,-47,c,d,TOP/2-.3,.3,0xa7a298,13,'shell');screen([-49,c],[-49,d],0,TOP+2.6,plain(0xc9c5b8));screen([-49,c],[-40,c],LOW-3,TOP+1.05,plain(0xc9c5b8));screen([-49,d],[-40,d],LOW-3,TOP+1.05,plain(0xc9c5b8));screen([-47,(c+d)/2],[-39.6,(c+d)/2],2.2,TOP+1.05,plain(0xc9c5b8))
+ slab(g,-49,-47,c,d,TOP/2-.3,.3,0xa7a298,13,'shell');slab(g,-40.02,-38.9,(c+d)/2,d,TOP-.36,.36,0xa7a298,13,'shell');screen([-49,c],[-49,d],0,TOP+2.6,plain(0xc9c5b8));screen([-49,c],[-40,c],LOW-3,TOP+1.05,plain(0xc9c5b8));screen([-49,d],[-40,d],LOW-3,TOP+1.05,plain(0xc9c5b8));screen([-47,(c+d)/2],[-39.6,(c+d)/2],2.2,TOP+1.05,plain(0xc9c5b8))
  for(let [u,v] of [[-39.2,c+.1],[-39.2,d-.1]])slab(g,u-.12,u+.12,v-.12,v+.12,TOP,2.6,0x5c6467,13,'shell');slab(g,-49.4,-38.6,c-.3,d+.3,TOP+2.6,.3,0x8f9394,21,'shell')
- for(let q of [[[-49,c],[-39,c]],[[-49,d],[-39,d]],[[-39,c],[-39,(c+d)/2]]])bar(...q,.12,TOP-1,TOP+1.2)})
+ for(let q of [[[-49,c],[-39,c]],[[-49,d],[-39,d]]])bar(...q,.12,TOP-1,TOP+1.2);slab(g,-39.15,-38.95,c,(c+d)/2,TOP,1.05,0xc9c5b8,8,'shell');bollards([-38.6,c],[-38.6,d])})
 
 // ---------------------------------------------------------------- the main hall
 const HU=-78,HV=-49,HC=-75,HD=54 // its walls
 part(R(HU,HV,HC,HD),12.4,0xb9b8b0,()=>{
  let roofAt=u=>13.2-(u-HU)/(HV-HU)*2.7,bay=5.16,n=25,dark=glass(0x2b363c,0x7d6a5b,{w:1.72,m:.05,l:.06,fh:4.6}),upper=glass(0x2c383e,0x837a70,{w:1.29,m:.05,l:.05,fh:2.5})
- lid(R(HU,HV,HC,HD),.06,0xcfc8ba,13)
+ sheet('shell',[[HU,HC,.06],[HV,HC,.06],[HV,HD,.06],[HU,HD,.06]],[0,0,1],0xb3ac9d,13);for(let i=1;i<n;i++)slab(g,HU,HV,HC+i*bay-.12,HC+i*bay+.12,.03,.045,0x7d7468,13)
  // the front: glass below, white marble and windows by turns above it, the ends of the roof beams on top
  for(let i=0;i<n;i++){let a=HC+i*bay,b=a+bay
   if(i%4!==2)screen([HU,a],[HU,b],0,4.6,dark);else{screen([HU,a],[HU,a+1.3],0,4.6,dark);screen([HU,b-1.3],[HU,b],0,4.6,dark);screen([HU,a+1.3],[HU,b-1.3],2.5,4.6,dark)}
@@ -215,7 +219,7 @@ part(R(HU,HV,HC,HD),12.4,0xb9b8b0,()=>{
 },{walls:[[[HU,HC],[HU,HD]],[[HV,HC],[HV,HD]],[[HU,HC],[HV,HC]],[[HU,HD],[HV,HD]]],name:'Cape Town Station'})
 // the canopy along its front, white ribs on slim columns
 part(R(-88,HU-.4,-46,54),5,WHITE,()=>{let a=-88,b=HU-.4;slab(g,a,b,-46,54,4.75,.22,WHITE,13,'shell');slab(g,a-.12,a+.05,-46,54,4.35,.8,WHITE,13,'shell');for(let v=-45.4;v<54;v+=2.58)slab(g,a,b,v-.08,v+.08,4.42,.34,0xe6e4dc,13);for(let v=-44;v<54;v+=7.74){slab(g,a+.35,a+.65,v-.15,v+.15,0,4.6,0xe6e4dc,13,'shell');stop(a+.5,v,.2)}
- sign(g,a-.14,-8,5.55,17,1.5,[-1,0],'Cape Town Station','#ffffff','#5a4038')})
+ slab(g,a-.1,a,-16.5,.5,4.8,1.5,0x5a4038,13);sign(g,a-.14,-8,5.55,17,1.5,[-1,0],'Cape Town Station','#ffffff','#5a4038')})
 // a trellis beside it
 part(R(-94.5,-90,-33,-1),3.4,PALE,()=>{for(let v=-32.5;v<0;v+=2.6)slab(g,-94.6,-89.9,v-.08,v+.08,3.1,.2,PALE,13);for(let u of [-94,-90.4]){slab(g,u-.09,u+.09,-33,-.6,2.92,.2,PALE,13);for(let v=-32.2;v<0;v+=5.2){slab(g,u-.12,u+.12,v-.12,v+.12,0,2.95,PALE,8);stop(u,v,.15)}}})
 // the covered way from Adderley Street: a white roof with three raised strips
@@ -256,7 +260,7 @@ for(let a=-49;a<176;a+=25)part(R(a,Math.min(176,a+25),-89.4,-75),7,0x9a958a,()=>
  for(let u=a+.4;u<b;u+=6.15){slab(g,u-.45,u+.45,-89.2,-88.2,-.2,LOW+.2,0x8a8478,18,'shell');stop(u,-88.7,.6)}
  slab(g,a,b,-87.6,-86.6,3.9,.75,[0x2f5f9a,0xb5402f,0xe4e0d4,0x3f7f52,0x2b2f38][k%5],13,'shell')
  // upright fins over the shops, as a screen in front of the deck
- for(let u=a+.4;u<b;u+=1.23)slab(g,u-.05,u+.05,-90.35,-90.05,LOW-1,2.3,0xc9c5b8,13);slab(g,a,b,-90.4,-90,LOW-1.1,.16,0xc9c5b8,13,'shell');slab(g,a,b,-90.4,-90,TOP+.95,.16,0xc9c5b8,13,'shell')
+ for(let u=a+.4;u<b;u+=1.23)slab(g,u-.05,u+.05,-90.35,-90.05,LOW-1,MOUTHS.some(([c,d])=>u>c-.1&&u<d+.1)?.9:2.3,0xc9c5b8,13);slab(g,a,b,-90.4,-90,LOW-1.1,.16,0xc9c5b8,13,'shell');{let from=a;for(let [c,d] of [...MOUTHS,[b,b]])if(c>=from&&c<=b){if(c-from>.05)slab(g,from,c,-90.4,-90,TOP+.95,.16,0xc9c5b8,13,'shell');from=d}}
  if(k===1)sign(g,(a+b)/2,-90.5,TOP+.1,18,1.6,[0,-1],'Cape Town Station','#f7f5ee','#4a4d4c');if(k===3||k===6)sign(g,(a+b)/2,-90.5,TOP+.1,5,1.6,[0,-1],'metro','#1b1b1b','#f2c21a')
  bar([a,-86.4],[b,-86.4],.2,-1,6)})
 
@@ -264,23 +268,27 @@ for(let a=-49;a<176;a+=25)part(R(a,Math.min(176,a+25),-89.4,-75),7,0x9a958a,()=>
 {const A=[-38.5,-90],B=[-88.3,-132.4],L=Math.hypot(B[0]-A[0],B[1]-A[1]),t=[(B[0]-A[0])/L,(B[1]-A[1])/L],n=[-t[1],t[0]],W=2.1,P=(s,o)=>[A[0]+t[0]*s+n[0]*o,A[1]+t[1]*s+n[1]*o],y=TOP
  part(shape_([P(-1.6,-W),P(L,-W),P(L,W),P(-1.6,W)]),12,0xe9e8e3,()=>{ // closed, with a white zigzag in front of the glass, into the Golden Acre
   let flat=(o0,o1,h,way,col,kind='shell',type=13)=>sheet(kind,[[...P(-1.6,o0),h],[...P(L,o0),h],[...P(L,o1),h],[...P(-1.6,o1),h]],[0,0,way],col,type)
-  flat(-W,W,y,1,0x8b877d);flat(-W,W,y-.6,-1,0xb3aea3);flat(-W-.3,W+.3,y+3.35,1,WHITE);flat(-W-.3,W+.3,y+3.05,-1,0xd9d7cf)
+  flat(-W,W,y,1,0x8b877d);flat(-W,W,y-.6,-1,0xb3aea3);flat(-W-.3,W+.3,y+3.35,1,WHITE);flat(-W-.3,W+.3,y+3.05,-1,0xd9d7cf);bollards([-44.2,-89.6],[-32.8,-89.6])
   for(let k of [-1,1]){let o=k*W,f=(o,a,b,c,type=13)=>sheet('shell',[[...P(-1.6,o),a],[...P(L,o),a],[...P(L,o),b],[...P(-1.6,o),b]],[n[0]*k,n[1]*k,0],c,type,true);f(o,y-.6,y+.75,0xdcdad2);f(o,y+2.7,y+3.05,0xdcdad2);f(k*(W+.3),y+3.05,y+3.35,WHITE);screen(P(0,o),P(L,o),y+.75,y+2.7,glass(0x55646b,0x8d9698,{w:1.6,m:.04,fh:1.95}))
    let m=Math.round(L/2.6);for(let i=0;i<m;i++){let a=P(L*i/m,o+k*.08),b=P(L*(i+1)/m,o+k*.08),[p,q]=i%2?[y+.7,y+2.75]:[y+2.75,y+.7],[x,z]=g.at(...a),[X,Z]=g.at(...b);beam(0xf1f0ec,x,p,z,X,q,Z,.16)}
    bar(P(-1.6,o),P(L,o),.1,y-.5,y+3)}
   for(let s of [18,41]){let [u,v]=P(s,0);if(roadAt(...g.at(u,v))[0]>.9){taper(u,v,-.3,y-.6,[.4,.4],[.5,1],CONCRETE);stop(u,v,.5,-1,7)}}})}
 part(R(131.6,136.4,-134.5,-90),TOP+1.1,CONCRETE,()=>{ // open, with stairs down to the bus station
  let a=131.6,b=136.4;slab(g,a,b,-134.5,-90,TOP-.7,.7,CONCRETE,8,'shell');for(let u of [a+.1,b-.1]){let far=u>b-1?-131.4:-134.5;slab(g,u-.1,u+.1,far,-90,TOP,.95,CONCRETE,8,'shell');bar([u,far],[u,-90],.1,TOP-.6,TOP+1)}slab(g,a,b,-134.6,-134.4,TOP,.95,CONCRETE,8,'shell');bar([a,-134.5],[b,-134.5],.1,TOP-.6,TOP+1)
- let n=48;for(let i=0;i<n;i++)slab(g,b+i*.29,b+i*.29+.31,-134.4,-131.6,TOP-(i+1)*TOP/n-.35,.35,0xa7a298,13,'shell')
+ bollards([a,-89.6],[b,-89.6]);let n=48;for(let i=0;i<n;i++)slab(g,b+i*.29,b+i*.29+.31,-134.4,-131.6,TOP-(i+1)*TOP/n-.35,.35,0xa7a298,13,'shell')
  for(let v of [-134.4,-131.6])sheet('shell',[[b,v,TOP-.7],[b+n*.29,v,-.2],[b+n*.29,v,1],[b,v,TOP+1]],[0,v<-133?-1:1,0],CONCRETE,8,true)
  bar([b+8,-133],[b+13.9,-133],1.2,-1,3);for(let v of [-133,-113.6]){let [x,z]=g.at(134,v);if(roadAt(x,z)[0]<.8)continue;taper(134,v,-.3,TOP-.7,[.5,.5],[1.6,.6],CONCRETE);stop(134,v,.6,-1,7)}})
-CITY.station={g,PARTS,VANS,LAMPS,DECK,WAY,WAYW,TOP,decked,part,stalls,sheet,screen,pitched,taper,stop,bar,goods}
+CITY.station={walls,g,PARTS,VANS,LAMPS,DECK,WAY,WAYW,TOP,decked,part,stalls,sheet,screen,pitched,taper,stop,bar,goods}
 
 // ---------------------------------------------------------------- driving on the deck: rows for the table of raised roads that are drawn here
 {const own=(w,p,more=[1,1,0,0])=>CITY.land.decks.push([w,p.map(([u,v,y=TOP])=>{let [x,z]=g.at(u,v);return [x,z,y,y]}),more,'Station Deck',{own:true}])
  for(let [a,b,c,d] of DECK)b-a>d-c?own(d-c,[[a,(c+d)/2],[b,(c+d)/2]]):own(b-a,[[(a+b)/2,c],[(a+b)/2,d]])
  own(WAYW,WAY.map(([u,v])=>[u,v,u<=380?TOP:TOP-(TOP-6.5)*(u-380)/47.5]))
  let end=CITY.land.decks.find(d=>d[3]==='Old Marine Drive'&&Math.hypot(d[1][0][0]-4183,d[1][0][1]-881.9)<3);if(end)end[2][0]=0} // the barrier at its end goes: it leads on to the deck
+
+// The measured heights lie on the deck and the trains there, up to 2 m above the tracks: put the ground back to the level
+// of the streets round it, on the 14 m grid of the ground.
+for(let x=3640;x<4180;x+=14)for(let z=430;z<1100;z+=14){let X=-1420+14*Math.round((x+1420)/14),Z=-2500+14*Math.round((z+2500)/14),[u,v]=g.back(X,Z);if(u>-125&&u<250&&v>-115&&v<175)CITY.heights.push([X,Z,0])}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 const OUT=[[3719,621],[3762,687],[3655,660],[3662,662],[3652,653],[3648,649],[3652,648],[3666,764],[3614,767],[4092,805], // and round it, for city/parade.js
