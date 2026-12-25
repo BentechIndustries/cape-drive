@@ -464,20 +464,24 @@ function* closeOf(q){
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(!b[6]){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
  if(!q.sq.walls||q.sq.laid!==laid(q.sq))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
+ let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]);q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r)=>lampPost(x,z,r,7.2,1.5)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?tree(x,z,h):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
   ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
-  ...steps(t.things,10,(x,z,r,kind)=>{
-   if(!fitsUnder(x,z,2.9))return
-   if(kind==='bus_stop'&&CITY.buses.isStop(x,z))return
+  ...steps(t.things,10,(x,z,r,kind,row)=>{
+   if(kind==='bus_stop'&&CITY.buses.isStop(x,z)||!fitsUnder(x,z,2.9))return
+   let e=CITY.kerbside(kind,x,z,{walls:edges,solids,gateway,placed:q.placed,shelter:!!row?.[3]});if(!e)return
+   q.placed.push({kind,...e,from:[x,z]});if(kind==='myciti'){CITY.buses.drawStop(e,row);return}
+   if(e.moved){x=e.x;z=e.z;r=e.r-PI/2}
    toppling({bus_stop:'stop',waste_basket:'bin'}[kind]||'bench',x,z,()=>{
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x,.8,z,1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
- let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7))
+ let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7)).flatMap(row=>{let [x,z,...more]=row;if(roadAt(x,z)[0]>=0)return [row];let e=CITY.kerbside('street sign',x,z,{walls:edges,solids,gateway,placed:q.placed});return e?[[e.x,e.z,...more]]:[]})
+ for(let [kind,l] of [['street sign',plates],['traffic light',t.signals||[]]])for(let [x,z] of l)q.placed.push({kind,x,z,from:[x,z]})
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
@@ -558,6 +562,8 @@ CITY.buildingsNear=(x,z,r)=>{
  return out}
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
+// bus stops, benches, bins, street signs and traffic lights as they stand: {kind, x, z, from: where the map has them}
+CITY.thingsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.placed||[]).filter(e=>hypot(e.x-x,e.z-z)<r)
 CITY.plantsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.grown||[]).filter(p=>hypot(p[0]-x,p[1]-z)<r)
 // does a garden wall stand within d of a house front? Then there is no room for a stoep
 CITY.wallBefore=(x,z,nx,nz,l,d)=>{
