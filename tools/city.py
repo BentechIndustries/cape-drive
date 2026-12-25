@@ -91,7 +91,7 @@ NEK_LINE = [(1790, 10760), (1950, 10740), (1986, 10664), (2024, 10589), (2068, 1
 # Areas on the rest of the island. tools/island.py joins them: their ground heights, raised roads and drivable edge.
 ISLAND = {
     # the south end of Bakoven
-    'bakoven': [(-1280, 5300), (-1060, 5345), (20, 5345), (-100, 5560), (-640, 5760), (-960, 5720), (-1030, 5690), (-1200, 5720), (-1300, 5500)],
+    'bakoven': [(-1280, 5300), (-1060, 5345), (20, 5345), (-60, 5620), (-250, 5790), (-480, 5900), (-700, 5860), (-960, 5720), (-1030, 5690), (-1200, 5720), (-1300, 5500)],
     'llandudno': [(-3370, 9900), (-3350, 10180), (-3390, 10420), (-3530, 10560), (-3900, 10640), (-4420, 10930), (-4700, 10950), (-4850, 10700), (-4600, 10350), (-4150, 10250),
                   (-4200, 9950), (-4400, 9750), (-4000, 9750), (-3830, 9950)],
     # Victoria Road along the Twelve Apostles, from Bakoven to the top at Suikerbossie: a strip of open ground on both sides
@@ -359,11 +359,13 @@ def unfolded(l):
 SHOPS = re.compile(r'(Long|Loop|Bree|Kloof|Adderley|Burg|St Georges|Wale|Strand|Plein|Corporation|Buitenkant|Darling|Riebeek|Waterkant|Hans Strijdom|Prestwich|Somerset|Orange|Roeland|Longmarket|Shortmarket|Hout|Castle|Church|Greenmarket|Queen Victoria|Buitengracht|Harrington|Barrack|Commercial|Spin|Parliament|Mill|Hatfield|Regent|Main|Victoria|Sir Lowry|Albert|Napier|Jarvis|Hudson|Dixon|Rose|Chiappini|Heerengracht)\b (?!Nek)')
 
 
-def limits(R, ring, touching, sand, sea):
-    """The drivable edge: a line round the backs of the plots along every street, joined to its neighbours."""
+def limits(R, ring, touching, sand, sea, pieces=False):
+    """The drivable edge: a line round the backs of the plots along every street, joined to its neighbours. With `pieces` every
+    part counts, for a road that passes through another area on its way."""
     g = shapely.union_all([LineString(p).buffer(30, quad_segs=3) for n, w, p, *_ in R])
     g = filled(closed(shapely.union_all([g, touching, sand]), 45)).intersection(ring).difference(sea)
-    return max(polys(g.buffer(-3).buffer(3)), key=lambda p: p.area).simplify(1.5)
+    parts = sorted(polys(g.buffer(-3).buffer(3).simplify(1.5)), key=lambda p: -p.area)
+    return shapely.MultiPolygon([p for p in parts if p is parts[0] or p.area > 3000]) if pieces else parts[0]
 
 
 # ------------------------------------------------------------------ trees and leafy streets
@@ -459,7 +461,7 @@ def build(name):
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else OPEN.get(name, none)]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ + there for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name in ('railway', 'port') else OPEN.get(name, none)]), sand.intersection(ring) if coast else none, sea if coast else none, name in ISLAND)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -683,7 +685,7 @@ def build(name):
         t.update(B=where.get((i, j), []), **{k: v for k, v in put[i, j].items()})
         body = f'CITY.tile({dump(name)},{i},{j},{dump(t)})\n'; size += len(body)
         open(os.path.join(folder, f'{i}_{j}.js'), 'w', encoding='utf8').write(body)
-    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:5] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(limit.exterior.coords), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
+    index = dict(name=name, tiles=sorted([list(k) for k in tiles]), R=[r[:5] for r in R], P=P, G=greens, decks=decks, box=[round(v) for v in scene.bounds], limit=pts(polys(limit)[0].exterior.coords), **(dict(more=[pts(p.exterior.coords) for p in polys(limit)[1:]]) if len(polys(limit)) > 1 else {}), scene=[pts(p.exterior.coords) for p in polys(scene.simplify(1))])
     open(os.path.join(OUT, name + '.js'), 'w', encoding='utf8').write(f'CITY.area({dump(index)})\n')
     say('written', round(size / 1e6, 2), 'MB in', len(tiles), 'squares; streets file', round(os.path.getsize(os.path.join(OUT, name + '.js')) / 1e6, 2), 'MB')
 
