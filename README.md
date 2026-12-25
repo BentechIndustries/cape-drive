@@ -126,6 +126,17 @@ Step in front of a car to make it stop, go to the door and press E. The driver i
 * Seated people are part of the car's mesh and show only at the closest level of detail, so they cost no draw calls. `run[3]` of a car says who is in it, and the file explains the number. `load` in `city/taxis.js` sets how many there are.
 * The bodies are the twelve of `PEOPLE_PACK`. Clothes and skin match the figure that was in the seat. Taxi drivers are Black and Coloured men, as most are in Cape Town.
 
+## Carjackers
+
+Very rarely somebody runs up to the Golf while it stands still, drags you out and races off in it. The chance is 1% for every 20 minutes at the wheel, about once in 33 hours of driving. `CHANCE` and `EVERY` at the top of `city/carjack.js` set it. To see one at once, type `CITY.carjack.now()` in the browser's console and stop the car on a street.
+
+* Drive off while they pull at the door, and they are thrown off. Or get out with E and fight.
+* Once you are on the ground there is about a second to hit them before they are in the seat.
+* E pulls them out again whenever the Golf is held up beside you.
+* Otherwise they drive 450 m or more, down the middle of the road, the wrong way up one-way streets and past red lights, and leave the car there. It is the red dot on the map. The **Drive** button at the top brings you straight back to it, as always.
+
+They can look like anyone on the street. Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
