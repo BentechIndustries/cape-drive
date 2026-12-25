@@ -137,6 +137,8 @@ const boatMat=painted({roughness:.32,side:T.DoubleSide,envMapIntensity:.8})
  berth(3690,-1626,3850,-1455,30,.4);berth(3330,-860,3411,-794,20,.3)
  scatter(hull(.25,.19,.07,.8,0xffffff,0x7c2f26),boatMat,spots,2);scatter(work,boatMat,spots.map(q=>[...q.slice(0,7)]),2)}
 
+CITY.wharf={hull,merged,scatter,picture,boatMat,paved} // for the harbour of Hout Bay
+
 // ---------------------------------------------------------------- bridges
 // deck from quay to quay with a rail on both sides; returns the middle and direction
 function deck(x,z,u,v,w,colour,rail=true){

@@ -542,6 +542,8 @@ The valley of Hout Bay runs from Suikerbossie in the north to the mountain above
 * `city/chapmans-peak.js` has the end of Chapman's Peak Drive: the stone walls on the sea side and the toll plaza. The four lanes, booths, boom gates and the control building are where the map has them. The canopy and the traffic islands are set out from aerial pictures, and all heights are estimates. Where exactly the real wall has gaps is not known: here it stands wherever the ground falls away beside the road.
 * In reality the road goes on to Noordhoek. Here it ends in a turning circle 100 m past the toll plaza (`ADDED` in `tools/city.py`).
 * `GROUNDS` in `tools/city.py` lets the player go on the beach and round the harbour, where no street runs.
+* `city/houtbay-harbour.js` draws the quays, piers, breakwaters, pontoons and boats. Every edge and pontoon comes from OpenStreetMap through `tools/houtbay_harbour.py`, which also lowers the basin and raises the beach: the open height data has most of the sand under water. How high the quays are, and which boat lies where, is made up.
+* `city/houtbay-places.js` has Mariner's Wharf, the teal-roofed buildings by the fishing pier and the bronze leopard on its rock. The outlines are real; the red roof, the teal roofs and the walks follow aerial pictures; windows, doors, heights and the shape of the rock are estimates.
 
 ## Foreshore
 
