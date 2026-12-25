@@ -94,6 +94,8 @@ function sign(g,u,v,y,w,h,[nu,nv],text,fg,bg,font='bold'){
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=g.at(u,v)
  o.position.set(x,y,z);o.rotation.y=Math.atan2(nu*E[0]+nv*F[0],nu*E[1]+nv*F[1]);o.userData.still=true;plaques.add(o)}
 
+CITY.gridKit={E,F,grid,box4,shapeOf,round,edges,inset,middle,size,code,glass,windows,plain,SHOP,walls,lid,rim,mass,slab,ribs,bands,plant,vault,gable,hip,drum,post,sign} // city/station.js builds with these too
+
 // ---------------------------------------------------------------- what stands where
 // Each entry: the middle of the outline in the tables, the area it is in, and the parts that take its place.
 // A part is [outline, height, colour from far away, how to draw it, true when people and cars can pass underneath, true when

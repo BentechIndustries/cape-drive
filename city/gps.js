@@ -13,7 +13,7 @@ const onto=(x,z,a,b,c,d)=>{let l=(c-a)**2+(d-b)**2,t=l?clamp(((x-a)*(c-a)+(z-b)*
 let net=null
 function build(){
  let streets=[...R.map(([name,w,p])=>({name,w,p,old:true})),...CITY.allStreets().map(([name,w,p,way])=>({name,w,p,way})),
-  ...(CITY.land.decks||[]).map(([w,p,flags,name])=>({name:name||'',w,p:p.map(q=>[q[0],q[1]]),way:BOTH_WAYS.has(name)?0:1,raised:true,flags}))]
+  ...(CITY.land.decks||[]).filter(d=>!d[4]?.own).map(([w,p,flags,name])=>({name:name||'',w,p:p.map(q=>[q[0],q[1]]),way:BOTH_WAYS.has(name)?0:1,raised:true,flags}))]
  let segments=bucket(40),nodes=[],spots=new Map(),cuts=streets.map(()=>[])
  streets.forEach((s,i)=>{let run=0;s.at=[0];each(s.p,(x,z,l,r,X,Z,u,v)=>{
   segments.add(Math.min(X,u)-8,Math.min(Z,v)-8,Math.max(X,u)+8,Math.max(Z,v)+8,{i,X,Z,u,v,l,run,id:segments.n=(segments.n||0)+1});run+=l;s.at.push(run)})})
