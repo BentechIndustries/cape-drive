@@ -537,8 +537,8 @@ function* closeOf(q){
 // Drawn from the same pieces that deckAt() in index.html drives on, gathered into one mesh per 250 m.
 const deckMeshes=[]
 {
- let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0x4b4b4d),white=C3(0xd9d6cc),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
- let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim','shell'));return cells9.get(k)}
+ let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0xffffff),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
+ let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim','shell','road'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
  let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
  // no lower deck that a pillar would come down on
@@ -548,17 +548,20 @@ const deckMeshes=[]
   let t=clamp(((x-a)*(u-a)+(z-b)*(v-b))/((u-a)**2+(v-b)**2||1),0,1);return hypot(a+t*(u-a)-x,b+t*(v-b)-z)<3}))
  for(let pieces of deckPieces)if(pieces[0].freeway)CITY.freeway.deck(pieces,{part,alone:(x,z,y)=>alone(x,z,y)&&clear(x,z)})
  CITY.freeway.furnish(part)
+ for(let pieces of deckPieces)CITY.freeway.paint(pieces,part)
  for(let pieces of deckPieces)if(!pieces[0].freeway&&!CITY.land.decks[pieces[0].n][4]?.own){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
-   let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K)=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store('trim',0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
+   let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K,into='trim')=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store(into,0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
    let move=(p,y)=>[p[0],p[1]+y,p[2]],foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]],under=p=>s.fill?foot(p):move(p,-.7)
-   piece(parts,['trim'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
-    let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0])}
+   piece(parts,['trim','road'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
+    let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0],'road')}
     if(!s.fill){let a=-w/2,b=w/2;face([at(0,a),at(1,a),at(1,b),at(0,b)].map(p=>move(p,-.7)),[0,-1,0])}
     for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d])}
     for(let e of [-1,1]){
      let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
-     face([under(A),under(B),B,A],out)
+     // beside another deck the face ends a little lower, or it would show through the road there as a line of dots
+     let low=[0,.5,1].some(t=>open(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,A[1]+(B[1]-A[1])*t,s.n))?-.05:0
+     face([under(A),under(B),move(B,low),move(A,low)],out)
      if(h[0]+h[1]<.9)continue
      // the wall stops where another deck joins, checked every metre or so, so that none stands across a lane
      let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
@@ -569,12 +572,14 @@ const deckMeshes=[]
      solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}}
     run+=s.l;let g=gnd(s.u,s.v),y=at(1,0)[1]
     if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&[-.3,-.15,0,.15,.3].every(o=>alone(s.u+w*o*s.bx,s.v+w*o*s.bz,y))&&[-.17,-.08,0,.08,.17].every(o=>clear(s.u+w*o*s.bx,s.v+w*o*s.bz))){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
-   // lane lines
-   let lanes=Math.round(w/3.5);if(i%2&&s.h0+s.h1>.6)capture(parts,()=>{for(let j=1;j<lanes;j++){let o=w*(j/lanes-.5);face([at(0,o-.06),at(1,o-.06),at(1,o+.06),at(0,o+.06)].map(p=>move(p,.03)),[0,1,0],white)}})
    for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
     let a=at(e,-w/2),b=at(e,w/2),d=hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
- // The surface of the freeway is a mesh of its own that casts no shadow: the girder under it does, and its own fell on it in stripes.
- for(let parts of cells9.values())for(let k of ['trim','shell']){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;if(k==='shell')r.value.castShadow=false;S.add(r.value);deckMeshes.push(r.value)}}}
+ // The surfaces are meshes of their own that cast no shadow: the girder under them does, and their own fell on them in stripes.
+ // The road itself has the tarmac of the streets it joins, and their paint.
+ let tarmac=onLand(groundMaterial(GROUND[0],'deck'),false),paintOn=onLand(roadPaint(.92,true),false)
+ for(let parts of cells9.values()){
+  for(let k of ['trim','shell','road']){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;if(k!=='trim')r.value.castShadow=false;if(k==='road')r.value.material=tarmac;S.add(r.value);deckMeshes.push(r.value)}}
+  if(parts.paint){let o=paintMesh(parts.paint);o.material=paintOn;o.userData.solid=false;S.add(o)}}}
 
 // ---------------------------------------------------------------- the loop
 const shadowed=q=>hypot(q.x-shadowAt[0],q.z-shadowAt[1])<1400 // is it on the wide shadow map?

@@ -3,7 +3,7 @@
 // thin wings under each road, on a single row of double columns, and low walls with a slot through them.
 // city/city.js calls CITY.freeway.deck() for every raised road that index.html marks as freeway.
 CITY.freeway=(()=>{
-const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0x47474a,WHITE=0xd9d6cc,YELLOW=0xd9a92f,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
+const CONCRETE=0x918b7f,BARE=0x8a8478,TAR=0xffffff,WHITE=0xd9d6cc,EDGE=.28,KERB=.36,SLOT=.58,RAIL=.92,TAPER=3.2
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],minus=(a,b)=>a.map((v,i)=>v-b[i]),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),up=(p,y)=>[p[0],p[1]+y,p[2]]
 // a face that looks towards m, whichever way round its corners are given
 function face(q,m,col,uv,kind=8,into='trim'){
@@ -37,9 +37,9 @@ function deck(pieces,{part,alone}){
   let foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]]
   let map=(a,b,c,d)=>[[a,5+c],[b,5+c],[b,5+d],[a,5+d]]
   // a strip along the piece between two lines f and g, drawn y above the road
-  let strip=(t0,t1,f,g,y,col,kind=13)=>face([spot(t0,f),spot(t1,f),spot(t1,g),spot(t0,g)].map(p=>up(p,y)),[0,1,0],col,map(from+s.l*t0,from+s.l*t1,f(s.w),g(s.w)),kind,'shell')
-  piece(parts,['trim','shell'],(s.x+s.u)/2,(s.z+s.v)/2,Math.hypot(s.l,Math.max(s.w0,s.w1))/2+2,()=>capture(parts,()=>{
-   let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++)strip(0,1,w=>w*(j/strips-.5),w=>w*((j+1)/strips-.5),0,top,bare?8:13)
+  let strip=(t0,t1,f,g,y,col,kind=13,into='shell')=>face([spot(t0,f),spot(t1,f),spot(t1,g),spot(t0,g)].map(p=>up(p,y)),[0,1,0],col,map(from+s.l*t0,from+s.l*t1,f(s.w),g(s.w)),kind,into)
+  piece(parts,['trim','shell','road'],(s.x+s.u)/2,(s.z+s.v)/2,Math.hypot(s.l,Math.max(s.w0,s.w1))/2+2,()=>capture(parts,()=>{
+   let strips=Math.min(s.h0,s.h1)<3?4:1;for(let j=0;j<strips;j++)strip(0,1,w=>w*(j/strips-.5),w=>w*((j+1)/strips-.5),0,top,bare?8:13,bare?'shell':'road')
    let out=e=>[s.dz*e,0,-s.dx*e],low=(e,o,d)=>up(at(e,o),-d)
    if(!s.fill){
     let [box]=UNDER;face([low(0,-box[0]*W(0),box[1]),low(1,-box[0]*W(1),box[1]),low(1,box[0]*W(1),box[1]),low(0,box[0]*W(0),box[1])],[0,-1,0],CONCRETE,map(from,to,0,2*box[0]*s.w))
@@ -77,16 +77,49 @@ function deck(pieces,{part,alone}){
     bar(0,KERB);bar(SLOT,RAIL,true)
     let N=Math.max(1,Math.round(l/2.9));for(let j=0;j<N;j++){let t=(j+.5)/N,p=mix(mix(A,B,t),mix(C,D,t),.5);block(store('trim',0,0),p[0],p[2],p[1]+KERB,SLOT-KERB,.5,EDGE-.03,out[0],out[2],C3(CONCRETE),8,.3,false)}
     stop(A,B,C,D)}
-   // paint: a yellow line on the left edge, a white one on the right, dashes between the lanes
-   if(!bare&&s.h0+s.h1>.6){
-    let side=.75,lanes=Math.max(1,Math.round((s.w-2*side)/3.6)),clear=(t,f)=>{let [x,y,z]=spot(t,f);return !deckCells.at(x,z).some(o=>{if(o.n>=s.n)return false;let q=along(o,x,z);return q===q&&Math.abs(deckTop(o,clamp(q,0,1),x,z)-y)<1.1})}
-    for(let e of [1,-1])for(let j=0;j<3;j++){let f=w=>e*(w/2-side),t=(j+.5)/3,[x,y,z]=spot(t,w=>e*(w/2-.1));if(!joined(s,x,z,y,o=>!unfinished(o))&&!joined(s,x+out(e)[0]*.5,z+out(e)[2]*.5,y,o=>!unfinished(o))&&clear(t,f))strip(j/3,(j+1)/3,w=>f(w)-.07,w=>f(w)+.07,.03,e>0?YELLOW:WHITE)}
-    if(i%2)for(let j=1;j<lanes;j++){let f=w=>(w-2*side)*(j/lanes-.5);if(clear(.5,f)&&s.w>6)strip(.2,.8,w=>f(w)-.06,w=>f(w)+.06,.03,WHITE)}}
    if(raw)for(let [e,tip] of [[0,!i&&start===2],[1,i===n-1&&end===2]])if(tip)stump(o=>at(e,o),e?[s.dx,s.dz]:[-s.dx,-s.dz],W(e))
    let g=gnd(s.u,s.v),y=at(1,0)[1];run+=s.l
    if(!s.fill&&i<n-1&&y-g>4.2&&run-post>29&&s.w1>4&&roadAt(s.u,s.v)[0]>2.6&&[-.2,-.1,0,.1,.2].every(o=>alone(s.u+s.w1*o*s.bx,s.v+s.w1*o*s.bz,y))){post=run;column(s.u,s.v,g,y-GIRDER.deep+.1,s,Math.min(.9,s.w1*.068))}}))
   for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
    let a=at(e,-W(e)/2),b=at(e,W(e)/2),d=Math.hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
+
+// ---------------------------------------------------------------- paint
+// The rows of CITY.land.decks carry no driving direction. These bridges are two-way in OpenStreetMap (Overture
+// release 2026-12-16.0). The other raised roads are one-way, in the order of their points.
+const bothWays=new Set(['Strubens Road','Melbourne Road','Station Road','Old Marine Drive'])
+const LINE=0xe4e0d4,SIDE=0xe0ab2e
+// Where two roads run together the wider one keeps its lines, or else the first of them.
+const before=(o,s)=>Math.abs(o.w-s.w)>.6?o.w>s.w:o.n<s.n
+const others=(s,x,z,y)=>deckCells.at(x,z).filter(o=>{if(o.n===s.n||unfinished(o))return false;let t=along(o,x,z);return t===t&&Math.abs(deckTop(o,clamp(t,0,1),x,z)-y)<1.1})
+// Lines between the lanes of every raised road, broken ones along the edge of a road where another one joins it, and solid
+// ones between two directions. The freeway also has a yellow line on its left edge and a white one on its right.
+function paint(pieces,part){
+ let [first]=pieces;if(CITY.land.decks[first.n][4]?.own||unfinished(first)&&!surfaced(pieces))return
+ let at=[0];for(let s of pieces)at.push(at.at(-1)+s.l)
+ let long=at.at(-1),find=r=>{let i=0;while(i<pieces.length-1&&at[i+1]<=r)i++;return i}
+ // a point r metres along the road and o to the left of its middle, on piece i
+ let spot=(i,r,o)=>{let s=pieces[i],t=clamp((r-at[i])/s.l,0,1),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),x=s.x+s.ax*k*o+(s.u+s.bx*m*o-s.x-s.ax*k*o)*t,z=s.z+s.az*k*o+(s.v+s.bz*m*o-s.z-s.az*k*o)*t;return [x,deckTop(s,t,x,z),z]}
+ let wide=(i,r)=>{let s=pieces[i];return s.w0+(s.w1-s.w0)*clamp((r-at[i])/s.l,0,1)}
+ let stroke=(a,b,f,w,col)=>{let c=C3(col),mid=(a+b)/2
+  for(let i=find(a);i<pieces.length&&at[i]<b-.01;i++){let p=Math.max(a,at[i]),q=Math.min(b,at[i+1]),s=pieces[i];if(q-p<.01)continue
+   let to=(part((s.x+s.u)/2,(s.z+s.v)/2).paint??={v:[],c:[],m:[],r:[]}),F=[f(wide(i,p)),f(wide(i,q))],Q=[[p,-1,0],[p,1,0],[q,1,1],[q,-1,1]].map(([r,e,k])=>{let v=spot(i,r,F[k]+e*w/2);v[1]+=.03;return v})
+   for(let k of [0,2,1,0,3,2]){to.v.push(...Q[k]);to.c.push(c.r,c.g,c.b);to.m.push((k===1||k===2?1:-1)*w/2,(k>1?q:p)-mid,w/2,(b-a)/2);to.r.push(Math.atan2(s.dx,s.dz))}}}
+ // is the line f at r on the top of the road, and not on another road that goes over it?
+ let shown=(r,f)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,f(wide(i,r)));return s.h0+s.h1>.1&&!others(s,x,z,y).some(o=>before(o,s))}
+ let dashes=(f,on,off,w,test=shown)=>{for(let r=off/2;r+on<=long;r+=on+off)if(test(r+on/2,f))stroke(r,r+on,f,w,LINE)}
+ let solidLine=(f,w,col,test=shown)=>{let n=Math.max(1,Math.round(long/2)),from=-1;for(let k=0;k<=n;k++){let ok=k<n&&test((k+.5)*long/n,f);if(ok&&from<0)from=k;if(!ok&&from>=0){stroke(from*long/n,k*long/n,f,w,col);from=-1}}}
+ // what runs beside the road at r on side e: another road that goes the same way, or the other way?
+ let beside=(r,e,way=1)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,e*(wide(i,r)/2+.5));return [s,others(s,x,z,y).filter(o=>(o.dx*s.dx+o.dz*s.dz)*way>.2)]}
+ let most=Math.max(...pieces.map(s=>s.w)),fw=first.freeway
+ if(bothWays.has(first.name))solidLine(()=>0,.13,LINE)
+ else{ // lanes change in number with the width of the road
+  let lanes=w=>Math.max(1,fw?Math.round((w-1.5)/3.6):Math.round(w/3.5)),room=w=>fw?w-1.5:w
+  for(let n=2;n<=lanes(most);n++)for(let j=1;j<n;j++)dashes(w=>room(w)*(j/n-.5),...fw?[4,5,.16]:[1.5,3,.13],(r,f)=>lanes(wide(find(r),r))===n&&shown(r,f))}
+ for(let e of [1,-1]){
+  if(fw)solidLine(w=>e*(w/2-.75),.15,e>0?SIDE:LINE,(r,f)=>!beside(r,e)[1].length&&shown(r,f))
+  let line=way=>(r,f)=>{let [s,l]=beside(r,e,way);return l.length>0&&!l.some(o=>before(o,s))&&shown(r,f)}
+  dashes(w=>e*(w/2-.1),fw?4:1.5,fw?2:1.5,.2,line(1))
+  if(!fw)solidLine(w=>e*(w/2-.1),.16,LINE,line(-1))}} // the freeway has a wall there
 
 // two fluted shafts side by side with a deep groove between them, r: half the width of one
 function column(x,z,g,top,s,r){
@@ -222,4 +255,4 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  for(let t of THINGS)if(here(t))(data.local??=[]).push(t)
  for(let c of CARS)if(here(c)&&free(c[0],c[1],2,1.6))data.cars.push(c)
  data.trees=(data.trees||[]).concat(scrubs(box))})
-return {deck,furnish,unfinished}})()
+return {deck,paint,bothWays,furnish,unfinished}})()
