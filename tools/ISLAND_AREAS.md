@@ -68,6 +68,7 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
     python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
+    python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
     node tools/skyline.js                        # the far view, at the end
 
 Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
@@ -86,6 +87,7 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 ## Before it is ready
 
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
+* Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
 * Compare the time to load and the slowest frame with main.
 * Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
