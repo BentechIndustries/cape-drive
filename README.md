@@ -171,6 +171,16 @@ Very rarely somebody runs up to the Golf while it stands still, drags you out an
 
 They can look like anyone on the street. Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
 
+## Muggers
+
+Now and then somebody on the street walks straight up to the player and attacks. It happens about once an hour on foot, and one and a half times as often at night. `EVERY` at the top of `city/mugging.js` sets it, in minutes. To see one at once, get out of the car and type `CITY.mugging.now()` in the browser's console.
+
+* A line at the top warns of them from 13 m away. They go for the player from 5 m.
+* Run with Shift, get in the car, or fight. From there on it is an ordinary fight, so all the moves work and some of them give up when badly hurt.
+* It can be any passer-by in view. If there is nobody, as at night, someone comes from out of sight, and is gone again afterwards.
+* Hitting them does not count towards the armed response, and people nearby run instead of joining in.
+* It only happens on foot, near a street and with no other fight or armed response going on. Never in the mall or in a mission.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.

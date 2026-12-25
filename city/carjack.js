@@ -224,6 +224,6 @@ function step(dt){
   if(!walk)return cancel()
   if(t>=AWAY){if(!setOff())return leaveCar(false);phase='drive';t=0;last=parked=null}}
  else drive(dt)}
-const api={step,carry,camera,enter,speed:0,now(){due=true;tried=0},get driving(){return phase==='drive'},state:()=>({phase,due,t,h,path,goal,loose:loose.size}),
+const api={step,carry,camera,enter,someone,speed:0,now(){due=true;tried=0},get driving(){return phase==='drive'},state:()=>({phase,due,t,h,path,goal,loose:loose.size}),
  get hint(){return !busy()?'':reachable()?'E　Pull them out of your Golf':'Your Golf　'+Math.round(person.distanceTo(pos))+' m　 ·　Shift　Run'}}
 return api})()
