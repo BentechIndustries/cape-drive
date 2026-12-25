@@ -44,10 +44,13 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | C | Change camera | |
 | F or click | | Punch or kick |
 | Q | | Dodge |
+| R or right click | | Catch a punch and throw |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
 On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a suburb and then **Fast travel here** to go straight there. Each suburb has one such point. Landmarks show up as smaller dots when you zoom in, for directions. Both lists are in `city/places.js`.
+
+The suburb name in the corner and in the search follows the suburb boundaries in OpenStreetMap, taken from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 under the ODbL. `tools/suburbs.py` fetches them and writes `city/suburbs.js`. A few well-known areas have no boundary there: Higgovale, Glen Beach, Bakoven and the inner Foreshore. They are cut out of the suburb they lie in, and their edges are estimates, as are the edges of Signal Hill, Lion's Head and Table Mountain.
 
 If the page reloads while you play, because you refreshed it, a new version was published or the browser stopped it, the game goes on from the same spot and hour. This works for ten minutes after the page closed. After three unexpected stops in a row it starts from the title screen instead.
 
@@ -72,6 +75,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -84,7 +88,7 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 `city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
-* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a wall run kick as three.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a shoulder throw as three, a wall run kick as three.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
@@ -100,7 +104,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 ## Residents
 
-`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. Hit or run over, they return to their place like everybody else. To give someone else a habit, set `h.manner`, which that file explains.
+`city/residents.js` holds two invented people with a place of their own. A fair-haired man smokes outside 6 Spencer Road in Salt River, beside the planter with the 6. A heavyset man with black hair and long trousers walks up and down the pavement of Rugby Road in Oranjezicht. They are there at any hour. They leave the player alone, but start on one, or run him over, and he always fights back. Neither can be knocked out. The only way out is to run more than 30 m away (`FAR` in `city/combat.js`). Then he walks back to where he was. To give someone else a habit, set `h.manner`, which that file explains.
 
 ## Living city
 
