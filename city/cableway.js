@@ -1,16 +1,23 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // The Table Mountain Aerial Cableway: both stations, the buildings beside them, the ropes and the two round cabins, which can
 // be ridden. Outlines and the line are from the map (OpenStreetMap through Overture). It has two cabins on double ropes and no
-// masts, and the floor of a cabin turns round once on the way. The stations are stone buildings of 1929, renewed in 1997. Their
-// heights, doors and windows are by eye. The real ride takes four to five minutes, this one two and a half.
+// masts, and the floor of a cabin turns round once on the way. The front of the lower station, the queue shelters, the kiosk and
+// the old stone tea room follow Street View of 2015 to 2022, looked at only: nothing is copied from it. The upper station, the
+// backs, the insides and the cabins are by eye. The real ride takes four to five minutes, this one two and a half.
 {
-const {sheet,quad4,upward,wall,crate,mesh,add,masonry,steel,plain,rod}=CITY.table.kit
+const {sheet,quad4,upward,wall,crate,mesh,add,masonry,timber,steel,plain,stuff,rod}=CITY.table.kit
 const V=T.Vector3,FAR=9000
 // The line of the floors of the cabins: from the dock of the lower station to that of the upper one. The ropes hang through.
 const LOW={x:1673.5,z:3588.4,y:337},TOP={x:1660,z:4571,y:1060.3},SPAN=TOP.z-LOW.z,SAG=35,TRACK=4,R=2.15,TALL_=2.45,HANG=6.4
 const lineAt=(t,side)=>({x:LOW.x+(TOP.x-LOW.x)*t+side*TRACK,y:LOW.y+(TOP.y-LOW.y)*t-4*SAG*t*(1-t),z:LOW.z+SPAN*t})
 const TRIP=150,STAY=28,TURN=TRIP+STAY,ROCK=[1,.98,.94],ROOF=[.34,.34,.32],TIMBER=[.2,.13,.08],PANE=[.045,.065,.075],FLOOR=[.8,.8,.78]
 const seeThrough=new T.MeshStandardMaterial({color:0x9fb6bd,roughness:.08,metalness:.1,transparent:true,opacity:.28,side:T.DoubleSide,envMapIntensity:1.2,depthWrite:false})
+
+// small pictures drawn here: roughcast, ivy, and roofs of slates or tiles in rows
+const picture=(n,draw)=>{let cv=document.createElement('canvas');cv.width=cv.height=n;let k=0;draw(cv.getContext('2d'),()=>hash(k++,73),n);let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+const roughcast=stuff(picture(128,(g,R,n)=>{g.fillStyle='#a9a59b';g.fillRect(0,0,n,n);for(let i=0;i<5200;i++){g.fillStyle=R()<.5?'rgba(70,67,60,.13)':'rgba(232,228,216,.13)';g.fillRect(R()*n,R()*n,1+R()*1.6,1+R()*1.6)}}),1)
+const ivy=stuff(picture(256,(g,R,n)=>{g.fillStyle='#24361a';g.fillRect(0,0,n,n);for(let i=0;i<2300;i++){let x=R()*n,y=R()*n,w=5+R()*7,a=R()*6.3;g.fillStyle=`hsl(${74+R()*24},${42+R()*22}%,${19+R()*R()*30+i/2300*9}%)`;for(let u of [0,-n,n])for(let v of [0,-n,n]){g.beginPath();g.ellipse(x+u,y+v,w*.6,w*.45,a,0,7);g.fill()}}}),1)
+const slates=stuff(picture(128,(g,R,n)=>{g.fillStyle='#4e4a48';g.fillRect(0,0,n,n);for(let j=0;j<8;j++)for(let i=-1;i<8;i++){g.fillStyle=`hsl(${8+R()*30},${3+R()*6}%,${38+R()*16}%)`;g.fillRect(i*16+(j%2)*8+.6,j*16,14.8,14.6);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(i*16+(j%2)*8,j*16+13,16,2.4)}}),1)
 
 // ---------------------------------------------------------------- walls with openings, floors and roofs
 // a wall from a to b between two heights. Holes are [from, to, foot, top, what], the first two along the wall and the others in
@@ -36,39 +43,120 @@ function house(o,p,y,floors,colour,s=o.rock,rise=3.2){
   for(let k=0;k<n;k++){let m=l*(k+.5)/n;for(let f=0;f<floors;f++){let Y=y+f*rise;if(Y+1<high+.4)continue;holes.push(i===door&&k===n>>1&&Math.abs(high-Y)<1?[m-.95,m+.95,high,Y+2.5,'door']:[m-.85,m+.85,Y+1,Y+2.4,'pane'])}}
   front(o,a,b,ground-1,top+.45,holes,s,colour)})
  slab(o.plain,p,top,.3,ROOF)}
-// a flight of real steps from one point up to another, with a wall on its open side
-function flight(o,a,b,y0,y1,wide,side){
- let n=Math.ceil((y1-y0)/.178),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n;for(let i=0;i<n;i++)wall(o.rock,[a[0]+dx*i,a[1]+dz*i],[b[0],b[1]],[y0+(y1-y0)*i/n-(i?0:.6),y0+(y1-y0)*i/n-(i?0:.6)],[y0+(y1-y0)*(i+1)/n,y0+(y1-y0)*(i+1)/n],wide,FLOOR)
- let l=hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l*side*(wide/2+.12),nz=(b[0]-a[0])/l*side*(wide/2+.12);wall(o.rock,[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[y0-.8,y0-.8],[y0+1.05,y1+1.05],.24,ROCK)}
 
 // ---------------------------------------------------------------- the upper station
+// A tall block of grey-brown roughcast right on the edge, with a ledge at every floor and few windows. It steps down in tiers
+// towards the summit, and one more floor shows below on the side of the cliff.
+const EARTHY=[.84,.75,.64],LEDGE=[.95,.86,.75]
 function upper(o){
- let y=TOP.y,h=y+9,foot=y-6,p=[[1651.6,4575.5],[1667.8,4575.8],[1667.3,4600],[1662.5,4601.3],[1659.3,4604.8],[1651.2,4597.3]],bay=side=>TOP.x+side*TRACK-1651.6
- front(o,p[0],p[1],foot,h,[...[-1,1].map(s=>[bay(s)-1.1,bay(s)+1.1,y,y+2.6,'open']),...[-1,1].map(s=>[bay(s)-1.1,bay(s)+1.1,y+3.2,y+5.4,'glass']),[bay(0)-1.6,bay(0)+1.6,y+1,y+5.4,'glass']])
- front(o,p[1],p[2],foot,h,[...[2.5,7.5,13,18].map(k=>[k,k+3,y+1,y+4,'glass'])]);front(o,p[2],p[3],y-1,h);front(o,p[3],p[4],y-1,h,[[1.2,3.4,y,y+2.6,'open']]);front(o,p[4],p[5],y-2,h,[[2,5,y+1,y+4,'glass'],[6.5,9.5,y+1,y+4,'glass']]);front(o,p[5],p[0],foot,h,[2,7,12,17].map(k=>[k,k+3,y+1,y+4,'glass']))
- slab(o.rock,p,y,.5,FLOOR);slab(o.plain,p,h-.5,.4,ROOF)
- slab(o.rock,[[1652,4573.2],[1668,4573.2],[1668,4575.6],[1652,4575.6]],y,.45,FLOOR) // the landing, and railings between the docks
+ let y=TOP.y,h=y+8.9,foot=y-9,g=o.render,A=[1651.6,4575.5],B=[1667.8,4575.8],C=[1667.45,4592],D=[1651.4,4592],p=[C,[1667.3,4600],[1662.5,4601.3],[1659.3,4604.8],[1651.2,4597.3],D],bay=side=>TOP.x+side*TRACK-A[0]
+ let ledge=(pts,Y,tall=.3,out=.55)=>pts.slice(1).forEach((b,i)=>{let a=pts[i],l=hypot(b[0]-a[0],b[1]-a[1]),k=.2/l;wall(g,[a[0]-(b[0]-a[0])*k,a[1]-(b[1]-a[1])*k],[b[0]+(b[0]-a[0])*k,b[1]+(b[1]-a[1])*k],[Y,Y],[Y+tall,Y+tall],out,LEDGE)})
+ // ---- the block with the docks: two tall dark bays towards the city, where the ropes come in
+ front(o,A,B,foot,h,[-1,1].flatMap(s=>[[bay(s)-1.1,bay(s)+1.1,y,y+2.6,'open'],[bay(s)-1.9,bay(s)+1.9,y+3,y+7.4,'pane']]),g,EARTHY)
+ front(o,B,C,foot,h,[[2,3.3,y-4.3,y-2.4,'pane'],[5.6,6.9,y-4.3,y-2.4,'pane'],[9.4,10.7,y-4.3,y-2.4,'pane'],[1.6,4.2,y+1.2,y+2,'glass'],[6,7.4,y+.1,y+2.5,'glass'],[8.6,9.7,y+1,y+2.3,'glass'],[11.2,15.2,y+1.3,y+2,'glass'],[3,4.2,y+4.3,y+5.6,'glass'],[7.2,8.8,y+4,y+6,'glass'],[12.4,13.6,y+4.3,y+5.6,'glass']],g,EARTHY)
+ front(o,D,A,foot,h,[[2,3.2,y+1.1,y+2.3,'glass'],[5,8.6,y+1.3,y+2.1,'glass'],[11,12.2,y+1.1,y+2.3,'glass'],[3.6,4.8,y+4.3,y+5.6,'glass'],[9.8,11,y+4.3,y+5.6,'glass'],[6,7.2,y-4,y-2.4,'pane']],g,EARTHY)
+ front(o,C,D,y+3.6,h,[],g,EARTHY)
+ slab(o.plain,[A,B,C,D],y+8.6,.4,ROOF)
+ for(let [Y,t] of [[y-.75,.4],[y+3.05,.28],[y+6.9,.28]])ledge([D,A,B,C],Y,t);ledge([A,B,C,D,A],h,.22,.62)
+ {let q=[[1652.2,4582.6],[1666.9,4582.6],[1666.7,4591.4],[1652,4591.4]];q.forEach((a,i)=>front(o,a,q[(i+1)%4],y+8.6,y+10.6,i===1?[[3,4.4,y+9.2,y+10,'pane']]:[],g,EARTHY));slab(o.plain,q,y+10.4,.3,ROOF);ledge([...q,q[0]],y+10.6,.2,.6)}
+ // ---- the tiers towards the summit, with the way out
+ front(o,p[0],p[1],foot,y+4.3,[[1.6,2.9,y+1,y+2.3,'glass'],[4.6,5.9,y+1,y+2.3,'glass']],g,EARTHY);front(o,p[1],p[2],y-2,y+4.3,[[1.4,3.2,y+.9,y+2.3,'pane']],g,EARTHY);front(o,p[2],p[3],y-1,y+4.3,[[1.2,3.4,y,y+2.6,'open']],g,EARTHY)
+ front(o,p[3],p[4],y-3,y+4.3,[[2,4.4,y+1,y+2.4,'glass'],[6.4,8.8,y+1,y+2.4,'glass']],g,EARTHY);front(o,p[4],p[5],foot,y+4.3,[[1.6,3.4,y+1,y+2.4,'glass']],g,EARTHY)
+ slab(o.plain,p,y+4,.35,ROOF);ledge(p,y+4.3,.22,.6);ledge(p,y+2.95,.26)
+ {let q=[[1666.3,4592.2],[1666.2,4596.4],[1653,4596.4],[1653,4592.2]];front(o,q[0],q[1],y+4,y+6.9,[[1.2,2.8,y+4.9,y+6.1,'pane']],g,EARTHY);front(o,q[1],q[2],y+4,y+6.9,[[3,4.6,y+4.9,y+6.1,'pane'],[8.4,10,y+4.9,y+6.1,'pane']],g,EARTHY);front(o,q[2],q[3],y+4,y+6.9,[],g,EARTHY);slab(o.plain,q,y+6.7,.3,ROOF);ledge(q,y+6.9,.2,.6)}
+ // ---- the floor of the hall, the landing, and railings between the docks
+ slab(g,[A,B,...p],y,.5,CONCRETE)
+ slab(g,[[1652,4573.2],[1668,4573.2],[1668,4575.6],[1652,4575.6]],y,.45,CONCRETE)
  for(let [a,b] of [[1652.1,1654.9],[1657.1,1662.9],[1665.1,1667.9]])o.rail([[a,4573.3],[b,4573.3]],y);for(let x of [1652.1,1667.9])o.rail([[x,4573.3],[x,4575.5]],y)
- slab(o.plain,[[1652.2,4567],[1667.8,4567],[1667.8,4576],[1652.2,4576]],h-.6,.4,ROOF)} // the roof reaches out over the cabins
+ for(let s of [-1,1])for(let e of [-.45,.45])wall(o.plain,[TOP.x+s*TRACK+e,4569.6],[TOP.x+s*TRACK+e,4575.6],[y+HANG+.45,y+HANG+.45],[y+HANG+.75,y+HANG+.75],.22,[.3,.31,.32]) // steel arms over the docks, that the ropes hang from
+ o.rail([[1668.4,4581.9],[1668.4,4583.3]],y,.17) // the shallow balcony before the door on the side of the cliff
+ // ---- masts and boxes on the roof
+ for(let [x,z,t] of [[1653,4577,3.2],[1655.5,4579,2.1],[1660,4577.4,3.8],[1664,4578,2.4],[1667.1,4576.5,2.9],[1667.2,4579.4,1.9],[1654,4584,3.4],[1658.6,4588.8,4.4],[1663.5,4585,2.7],[1665.6,4590,3.6]]){let Y=z<4582.6?h:y+10.6;o.bars.push([x,Y-.4,z,x,Y+t,z,.05])}
+ for(let [x,z,w,t,d] of [[1657.6,4579.6,1.8,1,1.3],[1662,4579.8,1.1,1.3,1.1]])crate(o.plain,x,h-.3,z,w,t,d,0,[.42,.42,.4])}
 const CAFE=[[1687.3,4655.7],[1681.7,4654.2],[1683.3,4661.4],[1688,4662.9],[1689.1,4666.9],[1698.5,4671.1],[1695.2,4675.1],[1696.5,4677.5],[1692.1,4681.1],[1693.6,4683.5],[1694.1,4686.8],[1693.1,4691],[1702.9,4694.1],[1707.4,4698.7],[1709.2,4690.7],[1708.4,4686.4],[1708.8,4682.6],[1705.8,4675],[1710.6,4672.2],[1708.4,4668.3],[1704.6,4664.4],[1695.5,4659.4],[1696.2,4658]]
 const SHOP=[[1677.8,4666.1],[1675.4,4674.4],[1686.4,4677.4],[1688.7,4669.3]],TERRACE=[[1693.1,4691],[1690.6,4695.1],[1698.2,4702.3],[1700.3,4693.1]]
 
+// a pitched roof of tiles or slates over four corners. The ridge runs from the middle of the side b-c to that of d-a. Its ends are gables.
+const TILE=[.46,.33,.25],SLATE=[.68,.72,.78]
+function tiled(o,a,b,c,d,y,rise,colour,over=.45,ends=true){
+ let mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],e=mid(d,a),f=mid(b,c),l=hypot(f[0]-e[0],f[1]-e[1]),u=[(f[0]-e[0])/l,(f[1]-e[1])/l],P=(q,t)=>[q[0]+u[0]*t,q[1]+u[1]*t],ridge=y+rise
+ for(let [p,q] of [[a,b],[d,c]]){let w=hypot(p[0]-e[0],p[1]-e[1]),out=[(p[0]-e[0])/w*over,(p[1]-e[1])/w*over],low=y-rise*over/w,k=ends?over:0,A=P(p,-k),B=P(q,k),E=P(e,-k),G=P(f,k)
+  let v=[[A[0]+out[0],low,A[1]+out[1]],[B[0]+out[0],low,B[1]+out[1]],[G[0],ridge,G[1]],[E[0],ridge,E[1]]],L=hypot(w,rise)
+  for(let [w_,shade] of [[[0,1,2,3],1],[[1,0,3,2],.5]]){let z=w_.map(i=>v[i]),t=[[0,0],[l,0],[l,L],[0,L]];for(let i of [0,1,2,0,2,3]){o.slate.p.push(...z[i]);o.slate.u.push(t[w_[i]][0]*.42,t[w_[i]][1]*.42);o.slate.c.push(...colour.map(v=>v*shade))}}}
+ if(ends)for(let [p,q] of [[a,d],[b,c]]){let m=mid(p,q);both(o.plain,[p[0],y-.1,p[1]],[q[0],y-.1,q[1]],[m[0],ridge-.05,m[1]],[m[0],ridge-.05,m[1]],[.7,.69,.65])}}
+// The old tea room of 1930, now the shop: rubble walls, a steep slate roof between two stone gables, a tall chimney on the
+// gable towards the sea and a small round bay under a pointed roof beside it
+function tearoom(o){
+ let [a,b,c,d]=SHOP,y=1060.9,eaves=y+2.7,rise=5.1,mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],w=mid(a,b),e=mid(d,c),OAK=[.33,.17,.06]
+ front(o,a,d,y-2,eaves,[[3.6,5,y+.9,y+2.1,'pane'],[6.4,7.8,y+.9,y+2.1,'pane'],[9.2,10.3,y,y+2.15,'door']]);front(o,b,c,y-2,eaves,[[1.4,3.4,y+.9,y+2.2,'pane'],[4.7,6.7,y+.2,y+2.3,'door'],[8,10,y+.9,y+2.2,'pane']])
+ for(let [p,q,m] of [[a,b,w],[d,c,e]]){front(o,p,q,y-2,eaves);for(let [s,t] of [[p,m],[m,q]])wall(o.rock,s,t,[eaves,eaves],s===m?[eaves+rise+.45,eaves+.45]:[eaves+.45,eaves+rise+.45],.5,ROCK)}
+ tiled(o,a,d,c,b,eaves,rise,SLATE,.35,false)
+ let u=[(w[0]-e[0])/hypot(w[0]-e[0],w[1]-e[1]),(w[1]-e[1])/hypot(w[0]-e[0],w[1]-e[1])],x=w[0]+u[0]*.45,z=w[1]+u[1]*.45,turn=Math.atan2(u[0],u[1]);crate(o.rock,x,y-1.5,z,1.9,8.4,1.3,turn,ROCK);crate(o.rock,x,y+6.9,z,1.35,4,1,turn,ROCK);crate(o.plain,x,y+10.9,z,1.6,.18,1.25,turn,[.3,.29,.26]);crate(o.plain,x,y+11.08,z,.4,.45,.4,turn,[.2,.1,.06])
+ let bx=a[0]+.5,bz=a[1]-.7,n=8,P=(i,r)=>[bx+r*cos((i+.5)*PI/4),bz+r*sin((i+.5)*PI/4)];for(let i=0;i<n;i++){let p=P(i,1.7),q=P(i+1,1.7);front(o,p,q,y-2,y+2.3,[[.2,1.1,y+.95,y+2.05,'pane']]);let [s,t]=[P(i,2.1),P(i+1,2.1)];both(o.slate,[s[0],y+2.2,s[1]],[t[0],y+2.2,t[1]],[bx,y+3.9,bz],[bx,y+3.9,bz],SLATE,.42)}}
+
 // ---------------------------------------------------------------- the lower station
+// Two towers of grey roughcast with tall pairs of windows, and between them balconies under a pergola. In front lies a terrace
+// with parasols on a round wall full of ivy. The way in is a doorway in that wall: through it, up to the level of the terrace
+// and up again to the hall, where the cabins stand.
 const TICKETS=[[1667.9,3580.7],[1635.6,3558.3],[1633.1,3555.9],[1630.7,3561.2],[1616.6,3549.5],[1614.3,3552.7],[1622.7,3561.6],[1634.9,3568.5],[1634,3572],[1653.4,3585.4],[1655.3,3582.6],[1663,3587.9]]
+const GREY=[.98,.97,.94],CONCRETE=[1.2,1.17,1.1],WHITE=[.78,.77,.73],DARK=[.05,.055,.06],TAN=[.56,.4,.2],LEAF=[1,1,1],RED=[.5,.03,.03]
+// solid steps from one point up to another
+function stairs(o,a,b,y0,y1,wide,s=o.render,colour=CONCRETE){let n=Math.ceil((y1-y0)/.178),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n;for(let i=0;i<n;i++)wall(s,[a[0]+dx*i,a[1]+dz*i],b,[i?y0+(y1-y0)*i/n:y0-.7,i?y0+(y1-y0)*i/n:y0-.7],[y0+(y1-y0)*(i+1)/n,y0+(y1-y0)*(i+1)/n],wide,colour)}
+// a four-sided roof piece seen from both sides
+const both=(s,a,b,c,d,colour,size)=>{quad4(s,a,b,c,d,colour,size);quad4(s,b,a,d,c,colour.map(v=>v*.55),size)}
 function lower(o){
- let y=LOW.y,h=y+9,W=[1664.3,3581],E=[1693.8,3581],bay=s=>LOW.x+s*TRACK,X=1677.2
- let row=(Y,from=0,to=9)=>Array.from({length:9},(_,i)=>i).filter(i=>i>=from&&i<=to).map(i=>[1+i*3.15,3+i*3.15,Y,Y+1.7,'pane'])
- front(o,W,E,327,h,[...row(329.9,5),...row(333.4,5),[X-1.4-W[0],X+1.4-W[0],y,y+2.9,'open'],...[0,1,2,5,6,7,8].map(i=>[1+i*3.15,3+i*3.15,y+1,y+4.4,'glass'])]) // to the road
- front(o,E,[1693.8,3591],327,h,[[1.4,4,y+1,y+4.4,'glass'],[6,8.6,y+1,y+4.4,'glass']])
- front(o,W,[1664.3,3591],327,h,[[1.4,4,y+1,y+4.4,'glass']])
- // the cabins leave between two walls, under the open sky
- for(let x of [1664.3,1693.8])wall(o.rock,[x,3591],[x,3604],[327,327],[y+6,y+8],.4,ROCK)
- slab(o.rock,[W,E,[1693.8,3586.2],[1664.3,3586.2]],y,.6,FLOOR);front(o,[1664.3,3586],[1693.8,3586],328,y-.6) // the hall ends at the docks, which are open to the mountain
- slab(o.plain,[W,E,[1693.8,3591],[1664.3,3591]],h-.5,.4,ROOF)
- for(let [a,b] of [[1664.6,bay(-1)-1.1],[bay(-1)+1.1,bay(1)-1.1],[bay(1)+1.1,1693.5]])o.rail([[a,3586.05],[b,3586.05]],y)
- for(let x of [1684,1689])wall(o.rock,[x,3590.4],[x+.6,3590.4],[330,330],[h-.9,h-.9],.6,ROCK)
- let g=gnd(1694.4,3578.6);flight(o,[1694.4,3578.9],[1679.4,3578.9],g,y,2.6,1);slab(o.rock,[[1674.2,3577.6],[1679.45,3577.6],[1679.45,3580.9],[1674.2,3580.9]],y,.5,FLOOR);front(o,[1674.4,3577.7],[1679.4,3577.7],327,y+1.05,[],o.rock,ROCK,.24);front(o,[1674.3,3577.6],[1674.3,3580.9],327,y+1.05,[],o.rock,ROCK,.24)
- let q=TICKETS;q.forEach((a,i)=>{let b=q[(i+1)%q.length],l=hypot(b[0]-a[0],b[1]-a[1]),lo=Math.min(gnd(...a),gnd(...b)),hi=Math.max(gnd(...a),gnd(...b)),n=Math.floor(l/3.4),holes=[];for(let k=0;k<n;k++){let m=l*(k+.5)/n,Y=lo+(hi-lo)*(i<6?.5:1);holes.push(i<6&&k%3===1?[m-1,m+1,Y+.05,Y+2.4,'door']:[m-1.05,m+1.05,Y+1,Y+2.4,'pane'])}front(o,a,b,lo-1,336.6,holes)});slab(o.plain,q,336.2,.3,ROOF)}
+ let y=LOW.y,T_=333.4,h=y+11,R_=344.6,TOPS=347.3,bay=s=>LOW.x+s*TRACK,g=o.render,F=330.9 // the terrace, the back, the roof between the towers, the towers, the passage
+ // ---- the towers, with lighter edges, a ledge and the little window at the top
+ for(let [x0,x1,door] of [[1667.9,1673.4,0],[1684.9,1690.4,1]]){
+  front(o,[x0,3581],[x1,3581],327.5,TOPS,[...[[1,2.2],[3.3,4.5]].map(([p,q])=>[p,q,339.2,343.9,'glass']),[2.1,3.4,345.4,346.4,'pane'],...(door?[[2.2,4,T_,T_+2.4,'open']]:[[1.4,4,T_+.9,T_+2.5,'pane']])],g,GREY)
+  for(let x of [x0+.2,x1-.2])wall(g,[x-.32,3580.78],[x+.32,3580.78],[327.5,327.5],[344.6,344.6],.3,CONCRETE)
+  wall(g,[x0-.1,3580.76],[x1+.1,3580.76],[338.3,338.3],[338.75,338.75],.36,CONCRETE)
+  for(let [p,q] of [[1,2.2],[3.3,4.5]])for(let k=1;k<8;k++)wall(o.plain,[x0+p,3581],[x0+q,3581],[339.2+k*.59,339.2+k*.59],[339.24+k*.59,339.24+k*.59],.1,DARK) // the bars of the steel windows
+  slab(o.plain,[[x0,3581],[x1,3581],[x1,3586],[x0,3586]],TOPS-.4,.3,ROOF)}
+ for(let [x,z0] of [[1667.9,3581],[1690.4,3581]])front(o,[x,z0],[x,3586],327.5,TOPS,[[1.2,1.9,341.4,342.3,'pane'],[3,3.7,341.4,342.3,'pane'],[3,3.7,335.2,336.1,'pane']],g,GREY)
+ for(let x of [1673.4,1684.9]){front(o,[x,3581],[x,3582.3],327.5,TOPS,[],g,GREY);front(o,[x,3582.3],[x,3586],R_-.4,TOPS,[],g,GREY)}
+ // ---- between them: white walls, doors to two balconies, and the pergola
+ front(o,[1673.4,3582.1],[1684.9,3582.1],327.5,R_+.3,[[5.6,8.6,F-.5,333,'open'],[.7,4.9,T_+.05,T_+2.5,'pane'],[9,10.8,T_+.05,T_+2.5,'pane'],[1,4.6,y+.9,y+2.7,'glass'],[4.9,6.2,y,y+2.5,'open'],[6.5,10.4,y+.9,y+2.7,'glass'],[1.6,9.9,y+3.7,y+6.1,'pane']],o.plain,WHITE)
+ for(let [Y,wide] of [[y,0],[y+3.4,1]]){
+  let P=[[1675.4,3579.6],[1682.5,3579.6],[1682.5,3582],[1675.4,3582]];slab(o.plain,P,Y,.28,WHITE);wall(o.plain,[1675.9,3580.9],[1682,3580.9],[Y-.62,Y-.62],[Y-.28,Y-.28],2,WHITE)
+  o.rail([P[3],P[0],P[1],P[2]],Y,.17);wall(o.plain,[1675.4,3579.6],[1682.5,3579.6],[Y+1.04,Y+1.04],[Y+1.12,Y+1.12],.12,TIMBER)
+  if(wide)for(let [a,b] of [[1673.6,1675.3],[1682.6,1684.7]]){slab(o.plain,[[a,3581],[b,3581],[b,3582],[a,3582]],Y+.5,.12,DARK);o.rail([[a,3581.05],[b,3581.05]],Y+.5)}}
+ wall(o.plain,[1673.6,3579.5],[1684.7,3579.5],[344,344],[344.3,344.3],.2,DARK);for(let x of [1673.75,1684.55])wall(o.plain,[x,3579.5],[x,3581],[344,344],[344.3,344.3],.16,DARK)
+ for(let x=1674.4;x<1684.4;x+=.95){wall(o.plain,[x,3578.9],[x,3582],[344.3,344.3],[344.42,344.62],.1,DARK);upward(o.plain,[x+.12,344.48,3579.2],[x+.75,344.48,3579.2],[x+.75,344.66,3581.8],[x+.12,344.66,3581.8],[.7,.7,.66]);quad4(o.plain,[x+.12,344.46,3579.2],[x+.75,344.46,3579.2],[x+.75,344.64,3581.8],[x+.12,344.64,3581.8],[.5,.5,.47])}
+ slab(o.plain,[[1673.4,3582.1],[1684.9,3582.1],[1684.9,3586],[1673.4,3586]],R_,.3,ROOF)
+ // ---- the terrace on its wall of ivy, with the doorway and the passage behind it
+ let W=[[1667.7,3580.6],[1669.3,3577.2],[1672.8,3575.4],[1677.9,3574.6],[1682.7,3574.7],[1687.1,3576],[1690.6,3578.5],[1692.8,3582],[1692.9,3586]]
+ W.slice(1).forEach((b,i)=>{let a=W[i],l=hypot(b[0]-a[0],b[1]-a[1]);front(o,a,b,327.5,T_+.95,i===3?[[1,4,327.5,332,'open']]:[],o.ivy,LEAF,.55)})
+ slab(o.plain,[...W,[1690.4,3586],[1690.4,3581.1],[1684.9,3581.1],[1684.9,3582.1],[1673.4,3582.1],[1673.4,3581.1],[1667.9,3581.1]],T_,.3,[.42,.36,.29])
+ for(let x of [1678.8,1682])wall(o.plain,[x,3573.9],[x,3582],[327.5,327.5],[T_-.3,T_-.3],.24,WHITE)
+ for(let x of [1678.75,1682.05])wall(o.ivy,[x-.3,3573.9],[x+.3,3573.9],[328,328],[332.05,332.05],.5,LEAF);wall(o.ivy,[1678.3,3573.9],[1682.5,3573.9],[332,332],[332.9,332.9],.95,LEAF)
+ let foot=gnd(1680.4,3575.5);slab(g,[[1679,3573.4],[1681.9,3573.4],[1681.9,3576],[1679,3576]],foot+.06,.4,CONCRETE);stairs(o,[1680.4,3576],[1680.4,3579.2],foot+.06,F,2.8);slab(g,[[1679,3579.1],[1681.9,3579.1],[1681.9,3586],[1679,3586]],F,.5,CONCRETE)
+ // ---- up to the terrace, and round to the hall
+ wall(g,[1678.9,3582.2],[1678.9,3586],[327.5,327.5],[y-.3,y-.3],.24,GREY)
+ stairs(o,[1681.9,3583.2],[1686.8,3583.2],F,T_,1.8);slab(g,[[1686.7,3581.1],[1690.3,3581.1],[1690.3,3586],[1686.7,3586]],T_,.4,CONCRETE)
+ stairs(o,[1686.8,3585.1],[1680.9,3585.1],T_,y,1.6);wall(g,[1681.9,3584.2],[1686.6,3584.2],[F-.5,F-.5],[y+1,T_+1],.2,GREY)
+ slab(g,[[1668,3581.1],[1673.4,3581.1],[1673.4,3582.2],[1680.95,3582.2],[1680.95,3586.2],[1664.4,3586.2],[1664.4,3586],[1668,3586]],y,.4,CONCRETE);o.rail([[1680.9,3582.3],[1680.9,3584.2]],y)
+ // ---- the docks behind, open to the mountain
+ front(o,[1664.3,3586],[1693.8,3586],327,y-.4,[[14.7,17.5,F-.6,F+2.6,'pane']],g,GREY);front(o,[1664.3,3586],[1668,3586],y-.4,h,[],g,GREY);front(o,[1680.9,3586],[1693.8,3586],y-.4,h,[[.8,5,y+1,y+4.5,'glass'],[5.4,9,y+1,y+4.5,'glass']],g,GREY);front(o,[1668,3586],[1680.9,3586],R_-.4,h,[],g,GREY)
+ front(o,[1693.8,3586],[1693.8,3591],327,h,[[1,1.7,y+4.3,y+5.2,'pane'],[3,3.7,y+4.3,y+5.2,'pane']],g,GREY);front(o,[1664.3,3586],[1664.3,3591],327,h,[[1,1.7,y+4.3,y+5.2,'pane'],[3,3.7,y+4.3,y+5.2,'pane']],g,GREY)
+ for(let x of [1664.3,1693.8])wall(g,[x,3591],[x,3604],[327,327],[y+6,y+8],.4,GREY) // the cabins leave between two walls, under the open sky
+ slab(o.plain,[[1664.3,3586],[1693.8,3586],[1693.8,3591],[1664.3,3591]],h-.4,.4,ROOF);for(let x of [1683.5,1689])wall(g,[x,3590.4],[x+.6,3590.4],[330,330],[h-.8,h-.8],.6,GREY)
+ for(let [a,b] of [[1664.6,bay(-1)-1.1],[bay(-1)+1.1,bay(1)-1.1],[bay(1)+1.1,1680.8]])o.rail([[a,3586.05],[b,3586.05]],y)
+ // ---- parasols and tables
+ for(let x=1671.4,k=0;k<5;k++,x+=3.9){let z=3578.6-(k===0||k===4?-.6:.7),t=T_+2.9,e=T_+2.25,q=1.55;wall(o.plain,[x-.03,z],[x+.03,z],[T_,T_],[t,t],.06,TIMBER);let c=[[x-q,e,z-q],[x+q,e,z-q],[x+q,e,z+q],[x-q,e,z+q]];c.forEach((a,i)=>both(o.plain,a,c[(i+1)%4],[x,t,z],[x,t,z],TAN.map(v=>v*(1+.12*(i%2)))))
+  crate(o.plain,x,T_+.7,z,1,.05,1,0,TIMBER);for(let [u,v] of [[-.95,0],[.95,0]])crate(o.plain,x+u,T_,z+v,.42,.45,.42,0,TIMBER)}
+ // ---- the kiosk, made from an old cable car: white, with a red roof
+ {let x=1672.2,z=3572.9,G=gnd(x,z);crate(o.plain,x,G-.2,z,3,1.35,1.9,-.18,[.85,.85,.83]);crate(o.plain,x,G+1.1,z,2.9,.95,1.8,-.18,PANE);for(let [u,v] of [[-1.42,-.87],[1.42,-.87],[1.42,.87],[-1.42,.87],[0,-.87]])crate(o.plain,x+u*cos(-.18)+v*sin(-.18),G+1.1,z-u*sin(-.18)+v*cos(-.18),.16,1,.16,-.18,[.85,.85,.83]);crate(o.plain,x,G+2.05,z,3.2,.22,2.1,-.18,RED);crate(o.plain,x,G+2.27,z,2.7,.12,1.6,-.18,[.8,.8,.78])}
+ for(let [x,z] of [[1675.6,3573],[1677.6,3573.1],[1683.6,3573.6],[1685.6,3574.1],[1687.5,3574.8]]){let G=gnd(x,z);crate(o.plain,x,G-.2,z,.34,.85,.34,.3,[.42,.41,.37]);crate(o.plain,x,G+.65,z,.24,.12,.24,.3,[.42,.41,.37])}
+ // ---- the ticket office and shop beside it: white walls under tiled roofs
+ let q=TICKETS;q.forEach((a,i)=>{let b=q[(i+1)%q.length],l=hypot(b[0]-a[0],b[1]-a[1]),lo=Math.min(gnd(...a),gnd(...b)),hi=Math.max(gnd(...a),gnd(...b)),n=Math.floor(l/3.4),holes=[];for(let k=0;k<n;k++){let m=l*(k+.5)/n,Y=lo+(hi-lo)*(i<6?.5:1);if(Y+2.5>335.4)continue;holes.push(i<6&&k%3===1?[m-1,m+1,Y+.05,Y+2.4,'door']:[m-1.05,m+1.05,Y+1,Y+2.4,'pane'])}front(o,a,b,lo-1,335.6,holes,o.plain,WHITE)})
+ slab(o.plain,q,335.5,.25,ROOF);for(let [a,b,c,d] of [[[1667.2,3580.2],[1635.4,3558.2],[1630.6,3565.6],[1662.4,3587.6]],[[1631.4,3561.6],[1616.8,3549.4],[1614.2,3552.8],[1622.8,3561.9]]])tiled(o,a,b,c,d,335.55,2.3,TILE)
+ // ---- where people queue: dark timber with a roof of corrugated sheets, open towards the city above a rail
+ SHELTERS.forEach((p,i)=>{
+  let far=[0,1,2,3].map(i=>[p[i],p[(i+1)%4]]).filter(([a,b])=>hypot(b[0]-a[0],b[1]-a[1])>3.5).sort((a,b)=>a[0][1]+a[1][1]-b[0][1]-b[1][1]),G=Math.max(...p.map(q=>gnd(...q))),[A,B]=far[0]
+  for(let q of p)wall(o.plain,[q[0]-.07,q[1]],[q[0]+.07,q[1]],[gnd(...q)-.3,gnd(...q)-.3],[G+2.75,G+2.75],.14,DARK)
+  slab(o.plain,p,G+2.85,.1,[.16,.14,.12]);for(let [Y,H] of [[.5,.1],[.98,.12],[2.12,.1],[2.3,.1],[2.48,.1]])wall(o.plain,A,B,[G+Y,G+Y],[G+Y+H,G+Y+H],.07,Y>2?TIMBER:DARK)})}
+const SHELTERS=[[[1666.6,3560.9],[1671.2,3562.4],[1672,3559.9],[1667.3,3558.5]],[[1671.7,3562.5],[1676.5,3563.7],[1677.1,3561.3],[1672.3,3560.1]],[[1683.2,3562.8],[1677.3,3561.3],[1676.7,3563.7],[1682.5,3565.3]],[[1667,3558.1],[1662.5,3556.1],[1661.4,3558.4],[1665.9,3560.4]],[[1655.9,3554.8],[1661,3557.8],[1662.3,3555.7],[1657.1,3552.7]],[[1656.8,3552.3],[1652.2,3548.6],[1650.6,3550.5],[1655.3,3554.2]]]
 
 // ---------------------------------------------------------------- a cabin: a round room with a floor that turns
 const SIDES=20,ringAt=(i,r)=>[r*sin((i+.5)*2*PI/SIDES),r*cos((i+.5)*2*PI/SIDES)]
@@ -95,11 +183,11 @@ const cabins=[-1,1].map(side=>({side,half:[R+.4,R+.4],tall:TALL_+.6,matrix:new F
 const gates=[]
 function build(){
  shapes=cabinShape();built=[]
- let o={rock:sheet(),glass:sheet(),plain:sheet(),bars:[],rail(p,y){for(let i=1;i<p.length;i++)for(let r of [.35,.7,1.05])this.bars.push([p[i-1][0],y+r,p[i-1][1],p[i][0],y+r,p[i][1],r>1?.06:.03]);for(let i=1;i<p.length;i++){let l=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]),n=Math.max(1,Math.round(l/1.5));for(let k=0;k<=n;k++){let x=p[i-1][0]+(p[i][0]-p[i-1][0])*k/n,z=p[i-1][1]+(p[i][1]-p[i-1][1])*k/n;this.bars.push([x,y,z,x,y+1.05,z,.05])}}}}
- let finish=()=>{let list=[mesh(o.rock,masonry,true,true,FAR),mesh(o.plain,plain,true,true,FAR),mesh(o.glass,seeThrough,true,false,700)]
+ let o={rock:sheet(),glass:sheet(),plain:sheet(),render:sheet(),ivy:sheet(),slate:sheet(),bars:[],rail(p,y,pales=0){if(pales)for(let i=1;i<p.length;i++){let l=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);for(let d=pales;d<l;d+=pales){let x=p[i-1][0]+(p[i][0]-p[i-1][0])*d/l,z=p[i-1][1]+(p[i][1]-p[i-1][1])*d/l;this.bars.push([x,y+.05,z,x,y+1.05,z,.02])}}for(let i=1;i<p.length;i++)for(let r of [.35,.7,1.05])this.bars.push([p[i-1][0],y+r,p[i-1][1],p[i][0],y+r,p[i][1],r>1?.06:.03]);for(let i=1;i<p.length;i++){let l=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]),n=Math.max(1,Math.round(l/1.5));for(let k=0;k<=n;k++){let x=p[i-1][0]+(p[i][0]-p[i-1][0])*k/n,z=p[i-1][1]+(p[i][1]-p[i-1][1])*k/n;this.bars.push([x,y,z,x,y+1.05,z,.05])}}}}
+ let finish=()=>{let list=[mesh(o.rock,masonry,true,true,FAR),mesh(o.render,roughcast,true,true,FAR),mesh(o.ivy,ivy,true,true,FAR),mesh(o.slate,slates,true,true,FAR),mesh(o.plain,plain,true,true,FAR),mesh(o.glass,seeThrough,true,false,700)]
   let q=new T.InstancedMesh(rod,steel,o.bars.length),a=new V,b=new V,up=new V(0,1,0);o.bars.forEach(([x,y,z,u,v,w,t],i)=>{a.set(x,y,z);b.set(u,v,w).sub(a);let l=b.length();dummy.position.copy(a).addScaledVector(b,.5);dummy.quaternion.setFromUnitVectors(up,b.divideScalar(l));dummy.scale.set(t,l,t);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix)});q.computeBoundingSphere();list.push(add(q,true,true,300))
-  built.push(...list.filter(Boolean));o.rock=sheet();o.glass=sheet();o.plain=sheet();o.bars=[]}
- upper(o);house(o,CAFE,1060.9,1,ROCK,o.rock,3.6);house(o,SHOP,1060.8,1,ROCK);house(o,TERRACE,1060.4,1,ROCK,o.rock,2.8);finish();lower(o);finish()
+  built.push(...list.filter(Boolean));for(let k of ['rock','glass','plain','render','ivy','slate'])o[k]=sheet();o.bars=[]}
+ upper(o);house(o,CAFE,1061,1,ROCK,o.rock,2.65);tearoom(o);house(o,TERRACE,1060.4,1,ROCK,o.rock,2.8);finish();lower(o);finish()
  // the ropes: two to run on and one that pulls, for each cabin
  let n=48,p=[];line=new T.LineBasicMaterial({color:0x33383a,transparent:true,opacity:.75})
  for(let side of [-1,1])for(let [e,h] of [[-.45,HANG-.12],[.45,HANG-.12],[0,HANG-.4]])for(let i=0;i<n;i++)for(let k of [i,i+1]){let t=-.012+1.017*k/n,q=lineAt(t,side);p.push(q.x+e,q.y+h,q.z)}
@@ -132,6 +220,6 @@ const HOUSES=[[1614,3549,1703,3606],[1650,4574,1711,4703]]
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='tafelberg')return
  let mid=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length],inside=([x,z],m=0)=>HOUSES.some(b=>x>b[0]-m&&z>b[1]-m&&x<b[2]+m&&z<b[3]+m)
- data.B=data.B.filter(b=>!(b[1]>50&&inside(mid(b[2]))));if(data.trees)data.trees=data.trees.filter(t=>!inside(t,4)&&!(Math.abs(t[0]-1671)<9&&t[1]>3580&&t[1]<3700))})
+ data.B=data.B.filter(b=>{let [x,z]=mid(b[2]);return !(inside([x,z])&&(b[1]>50||x>1649&&z<3568))});if(data.trees)data.trees=data.trees.filter(t=>!inside(t,4)&&!(Math.abs(t[0]-1671)<9&&t[1]>3580&&t[1]<3700))})
 {let clear=CITY.clearing;CITY.clearing=(x,z)=>HOUSES.some(b=>x>b[0]-2&&z>b[1]-2&&x<b[2]+2&&z<b[3]+2)||clear?.(x,z)}
 }

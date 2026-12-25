@@ -54,21 +54,23 @@ const stuff=(map,keep,more)=>{let m=new T.MeshStandardMaterial({map,vertexColors
 // weathered sandstone: pale grey, worn into shallow basins, with dark lichen, rusty stains and few cracks. Drawn here.
 const sandstone=(()=>{
  let n=CITY.small?256:512,cv=document.createElement('canvas');cv.width=cv.height=n;let g=cv.getContext('2d'),k=0,R=()=>hash(k++,17),blot=(x,y,r,c)=>{for(let u of [-n,0,n])for(let v of [-n,0,n])if(x+u>-r&&x+u<n+r&&y+v>-r&&y+v<n+r){let f=g.createRadialGradient(x+u,y+v,0,x+u,y+v,r);f.addColorStop(0,c+')');f.addColorStop(.6,c+')');f.addColorStop(1,c.replace(/[\d.]+$/,'0)'));g.fillStyle=f;g.fillRect(x+u-r,y+v-r,2*r,2*r)}}
- g.fillStyle='#8d8a80';g.fillRect(0,0,n,n)
+ g.fillStyle='#8b8982';g.fillRect(0,0,n,n)
  for(let i=0;i<90;i++)blot(R()*n,R()*n,n*(.05+R()*.13),['rgba(198,193,180,.16','rgba(120,117,108,.16','rgba(170,150,118,.13'][i%3])
- for(let i=0;i<420;i++)blot(R()*n,R()*n,n*(.004+R()*R()*.03),['rgba(66,66,60,.42','rgba(88,86,76,.36','rgba(214,210,198,.32','rgba(136,120,84,.26'][i%4])
- for(let i=0;i<5200;i++){g.fillStyle=R()<.55?'rgba(60,58,52,.2)':'rgba(235,230,216,.2)';let w=n/512*(1+R()*2);g.fillRect(R()*n,R()*n,w,w)}
+ for(let i=0;i<620;i++)blot(R()*n,R()*n,n*(.003+R()*R()*.022),['rgba(38,38,36,.5','rgba(58,57,52,.42','rgba(206,204,194,.34','rgba(150,112,82,.2','rgba(44,44,42,.45'][i%5])
+ for(let i=0;i<9000;i++){g.fillStyle=R()<.68?'rgba(30,30,28,.34)':'rgba(235,230,216,.2)';let w=n/512*(1+R()*2);g.fillRect(R()*n,R()*n,w,w)}
  for(let i=0;i<9;i++){let x=R()*n,y=R()*n,a=R()*6.28,p=[[x,y]];for(let j=0;j<14;j++){a+=(R()-.5)*.9;x+=n*.035*cos(a);y+=n*.035*sin(a);p.push([x,y])}
   for(let [w,c] of [[n/130,'rgba(205,200,186,.3)'],[n/300,'rgba(42,40,36,.75)']]){g.lineWidth=w;g.strokeStyle=c;for(let u of [-n,0,n])for(let v of [-n,0,n]){g.beginPath();p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x+u,y+v));g.stroke()}}}
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
-// dressed sandstone in courses, for the low walls and the stations: 2 m of wall across the picture
+// rubble: rough grey and buff stones of all sizes with dark joints, as in the walls of the old tea room and the low walls round it. 2 m of wall across the picture
 const courses=(()=>{
- let n=256,cv=document.createElement('canvas');cv.width=cv.height=n;let g=cv.getContext('2d'),k=0,R=()=>hash(k++,41);g.fillStyle='#77705f';g.fillRect(0,0,n,n)
- for(let j=0;j<8;j++){let x=R()*40-40,first=x;while(x<n+first){let w=Math.min(34+R()*46,n+first-x);if(n+first-x-w<24)w=n+first-x;let l=60+R()*13,c=`hsl(${34+R()*9},${11+R()*10}%,${l}%)`;for(let u of [0,n,-n]){g.fillStyle=c;g.fillRect(x+u+1,j*32+1,w-2,30);g.fillStyle='rgba(255,250,235,.16)';g.fillRect(x+u+1,j*32+1,w-2,2);g.fillStyle='rgba(40,34,24,.16)';g.fillRect(x+u+1,j*32+28,w-2,3)}x+=w}}
- for(let i=0;i<2600;i++){g.fillStyle=R()<.5?'rgba(60,52,40,.13)':'rgba(255,248,230,.13)';g.fillRect(R()*n,R()*n,1+R()*3,1+R()*2)}
+ let n=256,cv=document.createElement('canvas');cv.width=cv.height=n;let g=cv.getContext('2d'),k=0,R=()=>hash(k++,41);g.fillStyle='#4a463d';g.fillRect(0,0,n,n)
+ for(let y=0,rows=[22,30,18,34,24,28,20,36,16,28],j=0;j<rows.length;y+=rows[j++]){let h=rows[j],first=-R()*40,x=first;while(x<n+first){let w=Math.min(18+R()*R()*70+h*.4,n+first-x);if(n+first-x-w<16)w=n+first-x
+   let c=`hsl(${32+R()*14},${6+R()*15}%,${43+R()*25}%)`,e=()=>1+R()*3.2,q=[[e(),e()],[w/2,e()*.7],[w-e(),e()],[w-e()*.7,h/2],[w-e(),h-e()],[w/2,h-e()*.7],[e(),h-e()],[e()*.7,h/2]]
+   for(let u of [0,n]){g.fillStyle=c;g.beginPath();q.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+u+a,y+b));g.fill();g.fillStyle='rgba(255,250,235,.13)';g.fillRect(x+u+4,y+3,w-8,3);g.fillStyle='rgba(30,26,18,.2)';g.fillRect(x+u+4,y+h-6,w-8,3)}x+=w}}
+ for(let i=0;i<3200;i++){g.fillStyle=R()<.55?'rgba(40,38,30,.16)':'rgba(240,236,220,.14)';g.fillRect(R()*n,R()*n,1+R()*3,1+R()*3)}
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t})()
 const masonry=stuff(courses,1)
-const earth=stuff(textures.coast_sand_01,.5),stone=stuff(textures.rocky_terrain,.16),steel=new T.MeshStandardMaterial({color:0x6f7672,roughness:.5,metalness:.5,envMapIntensity:.6}),plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.4})
+const earth=stuff(textures.coast_sand_01,.5),stone=stuff(textures.rocky_terrain,.16),steel=new T.MeshStandardMaterial({color:0x6f7672,roughness:.5,metalness:.5,envMapIntensity:.6}),timber=new T.MeshStandardMaterial({color:0x8a8172,roughness:.95,envMapIntensity:.5}),plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.4})
 const SAND=[1.25,1.02,.74],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88],WALL=[.94,.92,.88]
 // corners in lists, three to a triangle
 const sheet=()=>({p:[],u:[],c:[]})
@@ -88,7 +90,11 @@ function crate(s,x,y,z,w,h,d,turn,colour){ // a box on its foot
  let c=cos(turn),n=sin(turn),a=[x-w/2*c,z+w/2*n],b=[x+w/2*c,z-w/2*n];wall(s,a,b,[y,y],[y+h,y+h],d,colour)
  let u=n*d/2,v=c*d/2;quad4(s,[a[0]-u,y,a[1]-v],[b[0]-u,y,b[1]-v],[b[0]+u,y,b[1]+v],[a[0]+u,y,a[1]+v],colour)}
 // a piece of rock, in many places
-const lump=new T.IcosahedronGeometry(.5,1);{let a=lump.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=.8+.36*hash(Math.round(x*99)+Math.round(y*77),Math.round(z*88));a.setXYZ(i,x*k,y*k,z*k)}lump.computeVertexNormals()}
+const lump=new T.IcosahedronGeometry(.5,2);{ // worn round by the weather, so it is shaded round too
+ let a=lump.attributes.position,n=lump.attributes.normal,sum=new Map,key=i=>[a.getX(i),a.getY(i),a.getZ(i)].map(v=>Math.round(v*999)).join(),keys=[...Array(a.count).keys()].map(key)
+ for(let i=0;i<a.count;i++){let x=a.getX(i)*2,y=a.getY(i)*2,z=a.getZ(i)*2,k=.93+.1*sin(x*3.1+y*2.3+1)*cos(z*2.9-x)+.07*sin(y*5.3+z*4.1)+.05*cos(x*7+z*6);a.setXYZ(i,x*k/2,y*k/2,z*k/2)}
+ lump.computeVertexNormals();for(let i=0;i<a.count;i++){let v=sum.get(keys[i])||sum.set(keys[i],[0,0,0]).get(keys[i]);v[0]+=n.getX(i);v[1]+=n.getY(i);v[2]+=n.getZ(i)}
+ for(let i=0;i<a.count;i++){let v=sum.get(keys[i]),l=hypot(...v)||1;n.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}
 const boulders=stuff(sandstone,.8,{vertexColors:false}),bare=stuff(sandstone,.8)
 
 // ---------------------------------------------------------------- one square of 140 m
@@ -115,8 +121,9 @@ for(let [kind,p,from,to] of M.walls){
   let y=line.map(q=>stand(...q)),h=kind==='w'?.72:1.08
   for(let i=1;i<line.length;i++){
    if(kind==='w'){wall(o.rock,line[i-1],line[i],[y[i-1]-.5,y[i]-.5],[y[i-1]+h,y[i]+h],.46,WALL.map(v=>v*(.88+.22*hash(i,p[0][0]))));continue}
-   for(let r of [.36,.72,1.06])o.bars.push([line[i-1][0],y[i-1]+r,line[i-1][1],line[i][0],y[i]+r,line[i][1],r>1?.05:.028])}
-  if(kind==='f')line.forEach((q,i)=>o.bars.push([q[0],y[i]-.3,q[1],q[0],y[i]+1.08,q[1],.05]))
+   for(let r of [.3,.88])o.poles.push([line[i-1][0],y[i-1]+r,line[i-1][1],line[i][0],y[i]+r,line[i][1],.07])
+   for(let k=1,m=Math.round(hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1])/.24);k<m;k++){let t=k/m,x=line[i-1][0]+(line[i][0]-line[i-1][0])*t,z=line[i-1][1]+(line[i][1]-line[i-1][1])*t,Y=y[i-1]+(y[i]-y[i-1])*t;o.poles.push([x,Y+.06,z,x,Y+1.02+.1*hash(k,i+x),z,.06])}}
+  if(kind==='f')line.forEach((q,i)=>o.poles.push([q[0],y[i]-.3,q[1],q[0],y[i]+1.16,q[1],.11]))
   for(let [is,q] of [[from,line[0]],[to,line.at(-1)]])if(is)o.rocks.push([q[0],stand(...q)+.3,q[1],1.5,1.5,1.3,hash(...q)*6])})}
 // low stone seats, a sign on a slanted top, a bin
 for(let [kind,x,z] of M.spots)if(kind!=='v')later(x,z,o=>{
@@ -128,9 +135,11 @@ for(let [kind,x,z] of M.spots)if(kind!=='v')later(x,z,o=>{
 // The bare rock. Its triangles lie on those of the ground, a little higher.
 for(let i=0,t=M.slabs;i<t.length;i+=6){let p=[0,2,4].map(k=>[M.x+t[i+k]/10,M.z+t[i+k+1]/10]);later(...p[0],o=>{
  let [a,b,c]=p.map(([x,z])=>[x,gnd(x,z)+.035,z]),up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0
- if(Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1])>3.2)return // a cliff has its own rock
- for(let q of up?[a,b,c]:[a,c,b]){let g=.86+.24*hash(Math.floor(q[0]/4),Math.floor(q[2]/4));o.flat.p.push(...q);o.flat.u.push(q[0]*.17,q[2]*.17);o.flat.c.push(g*.86,g*.85,g*.8)}})}
+ {let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];if(hypot(y*w-z*v,x*v-y*u)>.9*Math.abs(z*u-x*w))return} // a cliff has its own rock
+ for(let q of up?[a,b,c]:[a,c,b]){let g=.86+.24*hash(Math.floor(q[0]/4),Math.floor(q[2]/4));o.flat.p.push(...q);o.flat.u.push(q[0]*.17,q[2]*.17);o.flat.c.push(g*.6,g*.62,g*.63)}})}
 M.slabs=null
+// the pile of big grey boulders between the upper station and the viewpoint over the city, by eye
+for(let [x,z,w,h,d] of [[1671.4,4602,2.6,1.9,2.2],[1674.4,4603.1,3.6,2.7,3],[1677.7,4604.7,3.4,2.2,2.7],[1681,4607.4,3.2,1.9,2.5],[1678.6,4601.2,2.6,1.5,2.2],[1684.4,4606.5,2.4,1.3,2],[1680.6,4617.4,3.4,2.1,2.8],[1684.2,4618.9,2.8,1.6,2.3],[1678.9,4619.4,2.3,1.4,2]])later(x,z,o=>o.rocks.push([x,gnd(x,z)+h*.22,z,w,h,d,hash(x,z)*6]))
 // Maclear's Beacon on the highest point, 1,085 m: stones packed into a cone 5 m high in 1844, for measuring the size of the Earth
 later(...BEACON,o=>{
  let [x,z]=BEACON,y=gnd(x,z)-.3
@@ -147,12 +156,12 @@ function mesh(s,m,solid,cast,within){
  return add(new T.Mesh(g,m),solid,cast,within)}
 function add(o,solid,cast,within){Object.assign(o.userData,{still:true,within});if(!solid)o.userData.solid=false;o.castShadow=cast;o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o);return o}
 function make(c){
- let o={ground:sheet(),tread:sheet(),rock:sheet(),flat:sheet(),solid:sheet(),bars:[],rocks:[]}
+ let o={ground:sheet(),tread:sheet(),rock:sheet(),flat:sheet(),solid:sheet(),bars:[],poles:[],rocks:[]}
  if(squares.has(c))drawPaths(squares.get(c),o.ground,o.tread)
  for(let fn of pieces.get(c)||[])fn(o)
  let out=[mesh(o.ground,earth,false,false,REACH),mesh(o.tread,stone,false,false,REACH),mesh(o.flat,bare,false,false,REACH),mesh(o.rock,masonry,true,true,REACH),mesh(o.solid,plain,true,true,220)]
- if(o.bars.length){let q=new T.InstancedMesh(rod,steel,o.bars.length),a=new T.Vector3,b=new T.Vector3;o.bars.forEach(([x,y,z,u,v,w,t],i)=>{a.set(x,y,z);b.set(u,v,w).sub(a);let l=b.length();dummy.position.set(x,y,z).addScaledVector(b,.5);dummy.quaternion.setFromUnitVectors(axis,b.divideScalar(l||1));dummy.scale.set(t,l,t);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix)});q.computeBoundingSphere();out.push(add(q,true,true,200))}
- if(o.rocks.length){let q=new T.InstancedMesh(lump,boulders,o.rocks.length),k=new T.Color;o.rocks.forEach(([x,y,z,w,h,d,turn,tone=1],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,turn,0);dummy.scale.set(w,h,d);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix);q.setColorAt(i,k.setRGB(tone,.98*tone,.94*tone))});q.computeBoundingSphere();out.push(add(q,true,true,REACH))}
+ for(let [bars,m] of [[o.bars,steel],[o.poles,timber]])if(bars.length){let q=new T.InstancedMesh(rod,m,bars.length),a=new T.Vector3,b=new T.Vector3;bars.forEach(([x,y,z,u,v,w,t],i)=>{a.set(x,y,z);b.set(u,v,w).sub(a);let l=b.length();dummy.position.set(x,y,z).addScaledVector(b,.5);dummy.quaternion.setFromUnitVectors(axis,b.divideScalar(l||1));dummy.scale.set(t,l,t);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix)});q.computeBoundingSphere();out.push(add(q,true,true,200))}
+ if(o.rocks.length){let q=new T.InstancedMesh(lump,boulders,o.rocks.length),k=new T.Color;o.rocks.forEach(([x,y,z,w,h,d,turn,tone=1],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,turn,0);dummy.scale.set(w,h,d);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix);q.setColorAt(i,k.setRGB(.82*tone,.83*tone,.83*tone))});q.computeBoundingSphere();out.push(add(q,true,true,REACH))}
  return out.filter(Boolean)}
 const drop=list=>{for(let o of list){S.remove(o);if(o.geometry!==rod&&o.geometry!==lump)o.geometry.dispose();o.dispose?.()}}
 let stood=[1e9,1e9]
@@ -172,6 +181,6 @@ let distance=CITY.distance;CITY.distance=(x,z)=>{follow(x,z);distance(x,z)}
 // fast travel, on foot: the car waits on Tafelberg Road, at the stop for the place
 const STARTS={tablemountain:[1677,4634,.62,[1700,3545]],lowerstation:[1655,3569,PI,[1700,3545]],platteklip:[2843,4352,PI,[2850,4335]]}
 M.start=id=>{let s=STARTS[id];return s&&{x:s[0],z:s[1],yaw:s[2],car:s[3]}}
-M.kit={sheet,quad4,upward,wall,crate,mesh,add,stone,steel,plain,boulders,sandstone,masonry,stuff,rod} // for city/cableway.js
+M.kit={sheet,quad4,upward,wall,crate,mesh,add,stone,steel,plain,boulders,sandstone,masonry,timber,stuff,rod} // for city/cableway.js
 CITY.table.state=()=>({squares:made.size,triangles:[...made.values()].flat().reduce((s,o)=>s+o.geometry.attributes.position.count/3*(o.count||1),0),paths:ways?.length})
 }

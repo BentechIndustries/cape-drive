@@ -186,11 +186,17 @@ def main():
     # the model puts the edge of the cliff 30 m north of the upper station, which in truth stands right on it: free way for the cabins
     X, Z = np.meshgrid(X0 + STEP * np.arange(W), Z0 + STEP * np.arange(N)); out = np.maximum(0, np.abs(X - 1660) - 9)
     h = np.where((Z < 4571) & (Z > 4500), np.minimum(h, 1060.3 - 7 - 1.25 * (4571 - Z) + out * 2.2), h)
+    # nor does it know the shoulders of rock under the walls and viewpoints at the edge. raiseTable() wears the edge off, 7 m wide.
+    top = box(1560, 4540, 1960, 4840)
+    for r in rows('infrastructure', 'base'):
+        if r['class'] not in ('wall', 'viewpoint') or not r['g'].within(top): continue
+        near = shapely.distance(r['g'], shapely.points(X, Z)); under = h[near < 3.6]
+        if np.ptp(h[near < 9]) > 5: h = np.maximum(h, np.median(under[under > under.max() - 4]) - np.maximum(0, near - 9) * 5)
     ways = paths(area.buffer(-16)); h, trod = bench(h, ways)
     q = np.round((h - base) / UNIT)  # elsewhere the game's own ground stays.astype(np.int64); q[np.abs(q) < 2] = 0
     if os.environ.get('TABLE_TEST'): np.savez(os.environ['TABLE_TEST'], h=h, base=base, d=d, side=side)
     data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[[k, n, gp.pts(l.simplify(.4).coords)] for k, n, l in ways])
-    top = box(1560, 4540, 1960, 4840); houses = shapely.union_all([r['g'].buffer(0) for r in rows('building', 'buildings') if r['g'].intersects(top)]); spots = [r for r in rows('infrastructure', 'base') if r['g'].within(area)]
+    houses = shapely.union_all([r['g'].buffer(0) for r in rows('building', 'buildings') if r['g'].intersects(top)]); spots = [r for r in rows('infrastructure', 'base') if r['g'].within(area)]
     data.update(slabs=slabs(top), walls=barriers(top, houses, ways),
                 spots=[[{'bench': 'b', 'viewpoint': 'v', 'information': 'i', 'waste_basket': 'w'}[r['class']], *gp.pts(r['g'].coords)[0]] for r in spots if r['class'] in ('bench', 'viewpoint', 'information', 'waste_basket') and r['g'].geom_type == 'Point'])
     path = os.path.join(OUT, 'table-data.js')
