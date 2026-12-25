@@ -10,7 +10,7 @@ CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
 // pine or a bluegum if it is tall, and otherwise a wild olive or milkwood that the south-easter has pushed over.
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
-const SHARE={coast:.8,south:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,railway:.8,port:.8,waterfront:.7}
+const SHARE={coast:.8,south:.55,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
 const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading

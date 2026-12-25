@@ -93,7 +93,7 @@ def ground():
     reach = lambda ls: shapely.STRtree([shapely.LineString(q) for l in ls for q in zip(l.coords, l.coords[1:])]).query_nearest(P.ravel(), return_distance=True, all_matches=False)[1].reshape(X.shape)
     main, isles = outline(); land = shapely.union_all([main, *isles]); shapely.prepare(land); dry = shapely.contains(land, P)
     cut = shapely.LineString(shore()); d = reach([p.exterior for p in polys(land)]); c = reach([cut])
-    H = np.maximum(.3, bare(X, Z)) * np.clip(d / 40, 0, 1)
+    H = np.maximum(.3, bare(X, Z)) * np.clip(d / 20, 0, 1)
     limit = 1 + .05 * c + (c / 60) ** 2  # the ground runs down to the new shore: gently at first, and a mountain ends in a steep flank
     game = lambda h: h - 5.9 + 1.9 * np.clip(1 - h / 12, 0, 1)  # the sea of the game lies 3.6 m below the promenade
     H = np.where(dry, game(np.minimum(H, limit)), game(np.maximum(-20, -d / 10)))
@@ -101,6 +101,31 @@ def ground():
     old = (slice(0, ON), slice(OX, OX + OW))
     H[old] = np.where(out, H, np.where(c < 900, game(limit), TOP))[old]
     return H
+
+
+def joined(H):
+    """What the areas of ISLAND in tools/city.py need: level streets across the slopes, and the drivable edge round them.
+    Returns the heights, the points inside the window of city/land.js that differ from it, and the changed part of its edge."""
+    land = json.loads(open(os.path.join(city.OUT, 'land.js')).read()[len('CITY.land='):])
+    areas = [json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in city.ISLAND if os.path.exists(f'{city.OUT}/{k}.js')]
+    X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); n = land['n']; old = (slice(0, n), slice(OX, OX + land['w']))
+    known = np.frombuffer(base64.b64decode(land['h']), '<u2').reshape(n, land['w']) / 20 - 20; share = np.frombuffer(base64.b64decode(land['s']), 'u1').reshape(known.shape)
+    real = H.copy(); real[old] = np.minimum(real[old], known); before = real.copy()
+    real = city.benches(real, [r for a in areas for r in a['R'] if r[1] < 9], X, Z, 3, (HX, HZ))
+    real = city.benches(real, [r for a in areas for r in a['R'] if r[1] >= 9], X, Z, 10, (HX, HZ))  # main roads climb evenly
+    out = np.ones(H.shape, bool); out[old] = False; H = np.where(out, real, H)
+    j, i = np.nonzero(~out & (np.abs(real - before) > .02)); own = [[int(b * HW + a), round(float(real[b, a]), 2)] for a, b in zip(i, j) if share[b, a - OX] == 255]
+    # the edge: the older line and the chord between its ends make a ring, which grows by the new areas
+    e = [tuple(p) for p in land['edge']]
+    whole = city.closed(shapely.union_all([Polygon(e).buffer(0), *[Polygon(a['limit']).buffer(0) for a in areas]]), 14)
+    c = list(Polygon(max(polys(whole), key=lambda p: p.area).exterior).exterior.coords[:-1]); grown = shapely.union_all([Polygon(a['limit']) for a in areas] or [Polygon()])
+    same = [grown.distance(shapely.Point(p)) > 40 for p in e]
+    if all(same): return H, own, None
+    a = same.index(False) - 1
+    b = len(same) - same[::-1].index(False); at = lambda p: min(range(len(c)), key=lambda k: (c[k][0] - p[0]) ** 2 + (c[k][1] - p[1]) ** 2)
+    i, j = at(e[a]), at(e[b]); ways = [[c[(i + s * k) % len(c)] for k in range((s * (j - i)) % len(c) + 1)] for s in (1, -1)]
+    line = max(ways, key=lambda w: shapely.LineString(w).distance(shapely.Point(e[0])))
+    return H, own, [[round(x, 1), round(z, 1)] for x, z in shapely.LineString(line).simplify(.8).coords]
 
 
 def squeezed(H):
@@ -134,9 +159,9 @@ def dry(main):
 
 
 if __name__ == '__main__':
-    main, isles = outline(); H = ground(); b = squeezed(H)
+    main, isles = outline(); (H, own, edge) = joined(ground()); b = squeezed(H)
     ring = lambda p, t: [[round(x, 1), round(z, 1)] for x, z in p.simplify(t).exterior.coords[:-1]]
-    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15))
+    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15), own=own, edge=edge)
     path = os.path.join(city.OUT, 'island.js')
     open(path, 'w').write('CITY.island=' + json.dumps(data, separators=(',', ':')) + '\n')
     print('island', round(main.area / 1e6, 1), 'square km, coast', round(main.length / 1000, 1), 'km, highest', round(H[H < 1100].max()), 'm, city/island.js', os.path.getsize(path) // 1000, 'kB')
