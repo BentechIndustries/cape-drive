@@ -16,6 +16,10 @@ const args=process.argv.slice(2),all=args.includes('--all'),json=args.includes('
 const WORKERS=+process.env.WORKERS||3
 const ENTRANCE=9 // an opening up to this wide between two ends that face each other is a way in
 
+// what looks like a fence and is not one, by the code that draws it
+const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
+ ['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:(91|179)$','rails of bridges and quays, which end where the quay does']]
+
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){
  Error.stackTraceLimit=14
@@ -33,7 +37,11 @@ function watch(){
  const form=shape;window.shape=function(g,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   if(W.on&&g===cube&&!rx&&!rz&&Math.max(w,d)>.9&&y-h/2<.35&&y+h/2>.5){const along=w>d?[Math.cos(ry),-Math.sin(ry)]:[Math.sin(ry),Math.cos(ry)],l=Math.max(w,d)/2
    W.sheets.push({x:x-along[0]*l,z:z-along[1]*l,u:x+along[0]*l,v:z+along[1]*l,low:y-h/2,high:y+h/2,thin:Math.min(w,d)<.95,n:[along[1],-along[0]],from:where()})}
-  return form(g,c,x,y,z,w,h,d,rx,ry,rz)}}
+  return form(g,c,x,y,z,w,h,d,rx,ry,rz)}
+ // a rail between posts
+ const rod=beam;window.beam=function(c,x,y,z,u,h,v,w){
+  if(W.on&&Math.hypot(u-x,v-z)>.9&&Math.abs(h-y)<.3&&y>.3&&y<2.2){const l=Math.hypot(u-x,v-z);W.sheets.push({x,z,u,v,low:.1,high:Math.max(y,h),thin:true,n:[(v-z)/l,-(u-x)/l],from:where()})}
+  return rod(c,x,y,z,u,h,v,w)}}
 
 // ---- runs in the page once it has loaded
 function prepare(){
@@ -57,7 +65,7 @@ function prepare(){
  // the buildings near a place, drawn for the walls and floors that a fence may end at
  const drawn=new Set();const raiseNear=(x,z)=>{for(const [,,,data] of tables)for(const b of data.B)if(!drawn.has(b)&&b[2].some(p=>Math.hypot(p[0]-x,p[1]-z)<45)){drawn.add(b);const from=W.sheets.length,was=[bins,plaques];bins=new Map();plaques=new T.Group();try{raise(b)}catch{}[bins,plaques]=was;for(const s of W.sheets.slice(from))s.house=true}empty()}
 
- window.judge=(at,ENTRANCE)=>{
+ window.judge=(at,ENTRANCE,leave)=>{const LEAVE=leave.map(k=>new RegExp(k))
   const CELL=4,grid=new Map(),name=(i,j)=>i*1e6+j,floor=Math.floor
   const reach=(s,x,z)=>{const p=s.u-s.x,q=s.v-s.z,l=p*p+q*q,t=l?Math.max(0,Math.min(1,((x-s.x)*p+(z-s.z)*q)/l)):0;return [Math.hypot(x-s.x-t*p,z-s.z-t*q),t]}
   const put=s=>{s.L=Math.hypot(s.u-s.x,s.v-s.z);const x0=floor(Math.min(s.x,s.u)/CELL),x1=floor(Math.max(s.x,s.u)/CELL),z0=floor(Math.min(s.z,s.v)/CELL),z1=floor(Math.max(s.z,s.v)/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=name(i,j);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(s)}}
@@ -69,12 +77,13 @@ function prepare(){
    s.tall=Math.max(s.ha,s.hb)>3.6;return true}
   let list=W.sheets.filter(ready);for(const s of list)put(s)
   // what stops a person or a car but was drawn some other way: posts and beams
-  for(const [x,z,u,v,r] of solids){const s={x,z,u,v,la:0,lb:0,ha:1,hb:1,solid:true,r,from:'solid'};put(s);if(s.L>.9)list.push(s)}
+  for(const [x,z,u,v,r] of solids){const s={x,z,u,v,la:0,lb:0,ha:1,hb:1,solid:true,r,from:'solid'};put(s)}
   // a barrier is thin: one sheet to look through, or two faces back to back
   const barrier=s=>{
    if(s.bar!==undefined)return s.bar
-   if(s.tall||s.house||s.L<.9||Math.max(s.ha,s.hb)<.55)return s.bar=false
-   if(s.solid||s.rail||s.thin)return s.bar=true
+   if(s.solid||s.leaf||s.tall||s.house||s.L<.9||Math.max(s.ha,s.hb)<.55)return s.bar=false
+   if(LEAVE.some(k=>k.test(s.from)))return s.bar=false
+  if(s.rail||s.thin)return s.bar=true
    const mx=(s.x+s.u)/2,mz=(s.z+s.v)/2
    return s.bar=round(mx-s.n[0]*.4,mz-s.n[1]*.4,.62).some(o=>o!==s&&o.n&&o.n[0]*s.n[0]+o.n[1]*s.n[1]<-.95&&Math.abs(o.L-s.L)<1&&(mx-o.x)*s.n[0]+(mz-o.z)*s.n[1]>.02)}
   const mine=s=>{const x=(s.x+s.u)/2,z=(s.z+s.v)/2;return at[4]?reach(s,at[0],at[1])[0]<at[4]:x>=at[0]-at[2]&&x<at[0]+at[2]&&z>=at[1]-at[3]&&z<at[1]+at[3]}
@@ -98,7 +107,7 @@ function prepare(){
    return 0}
   const edge=(x,z,d)=>{const X=x+d[0]*1.6,Z=z+d[1]*1.6;return !inside(X,Z,perimeter)||Math.abs(gnd(X,Z)-gnd(x,z))>1.1}
   const faults=[],passed=[],told=[]
-  const tell=(kind,s,x,z,more)=>{const to=kind.startsWith('ok')?passed:faults;if(told.some(t=>t[0]===kind&&Math.hypot(t[1]-x,t[2]-z)<1.6))return;told.push([kind,x,z]);to.push({kind,x:+x.toFixed(1),z:+z.toFixed(1),run:+size.get(s.g).toFixed(1),from:s.from==='solid'?(round(x,z,1.5).find(o=>o.from!=='solid')||s).from:s.from,g:s.g,more})}
+  const tell=(kind,s,x,z,more)=>{const to=kind.startsWith('ok')?passed:faults;if(told.some(t=>t[0]===kind&&Math.hypot(t[1]-x,t[2]-z)<1.6))return;told.push([kind,x,z]);to.push({kind,x:+x.toFixed(1),z:+z.toFixed(1),run:+size.get(s.g).toFixed(1),from:s.from,g:s.g,more})}
   const open=[]
   for(const s of bars){if(s.L<.9||size.get(s.g)<2.4)continue
    const d=[(s.u-s.x)/s.L,(s.v-s.z)/s.L]
@@ -111,7 +120,7 @@ function prepare(){
   const tops=new Map();for(const q of W.tops){const xs=q.map(p=>p[0]),zs=q.map(p=>p[1]);if(Math.max(...xs)-Math.min(...xs)>60||Math.max(...zs)-Math.min(...zs)>60)continue
    for(let i=floor(Math.min(...xs)/CELL);i<=floor(Math.max(...xs)/CELL);i++)for(let j=floor(Math.min(...zs)/CELL);j<=floor(Math.max(...zs)/CELL);j++){const k=name(i,j);if(!tops.has(k))tops.set(k,[]);tops.get(k).push(q)}}
   const floorAt=(x,z,y)=>(tops.get(name(floor(x/CELL),floor(z/CELL)))||[]).some(q=>Math.max(...q.map(p=>p[2]))>y-.25&&Math.min(...q.map(p=>p[2]))<y+.3&&inside(x,z,q))
-  for(const s of list){if(s.solid||s.low!==undefined||s.house||s.tall||s.L<1||!s.leaf&&!(s.bar&&size.get(s.g)>=2.4)||!mine(s))continue
+  for(const s of list){if(s.solid||s.low!==undefined||s.house||s.tall||s.L<1||!s.leaf&&!(s.bar&&size.get(s.g)>=2.4)||!mine(s)||home((s.x+s.u)/2,(s.z+s.v)/2)||LEAVE.some(k=>k.test(s.from)))continue
    const n=Math.max(2,Math.ceil(s.L/.5));let hang=0,deep=0,sunk=0,worst=null
    for(let i=0;i<=n;i++){const t=i/n,x=s.x+(s.u-s.x)*t,z=s.z+(s.v-s.z)*t,g=gnd(x,z),y0=s.a0+(s.b0-s.a0)*t,y1=s.a1+(s.b1-s.a1)*t
     if(y0-g>.14&&!floorAt(x-s.n[0]*.03,z-s.n[1]*.03,y0)&&!round(x,z,.6).some(o=>{if(o===s||o.solid)return false;const k=reach(o,x,z)[1],l=o.la+(o.lb-o.la)*k,h=o.ha+(o.hb-o.ha)*k;return l<.14&&h>y0-g-.15})){hang+=s.L/n;if(y0-g>deep){deep=y0-g;worst=[x,z]}}
@@ -139,7 +148,7 @@ if(require.main===module)(async()=>{
  await Promise.all(Array.from({length:spot?1:WORKERS},async()=>{
   const page=await open_();squares=await page.evaluate(at=>load(at),spot)
   fields??=[...new Set([...squares,[0,-1],[1,-1],[2,-2],[3,-2],[0,0],[1,0]].map(([i,j])=>Math.floor(i/2)+','+Math.floor(j/2)))].map(k=>k.split(',').map(v=>(+v+.5)*1000)).map(([x,z])=>[x,z,500,500,0])
-  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e])=>judge(at,e),[f,ENTRANCE]);out.faults.push(...o.faults);out.passed.push(...o.passed);out.runs+=o.runs
+  for(let f;f=fields.shift();){const t=Date.now();await page.evaluate(at=>build(at),f);const o=await page.evaluate(([at,e,l])=>judge(at,e,l),[f,ENTRANCE,LEAVE.map(([k])=>k)]);out.faults.push(...o.faults);out.passed.push(...o.passed);out.runs+=o.runs
    if(process.env.TIMES)console.error(f[0],f[1],Date.now()-t,o.faults.length)}}))
  if(json)console.log(JSON.stringify(out))
  else{
