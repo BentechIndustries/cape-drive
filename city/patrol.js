@@ -372,15 +372,9 @@ function swing(kit,open){for(let o of kit.children){let side=o.userData.door;if(
 let halo=null
 function livery(kind,art=[]){ // art: the pictures, to be shared by those of more than one car
  const group=new T.Group(),D=FLEET[kind];Object.assign(group,{matrixAutoUpdate:false,visible:false,userData:{solid:false,kind}});S.add(group)
- let drawn=0;const hits={dentA:{value:new T.Vector4()},dentB:{value:new T.Vector4()},sill:{value:D.belt||1}},glows=[]
+ let drawn=0
  return {group,
-  // the lettering takes the dents of the bodywork under it
-  decal(w,h,paint){
-   let m=plain(w,h,paint,art[drawn]);art[drawn++]=m.map
-   m.onBeforeCompile=s=>{Object.assign(s.uniforms,hits);s.vertexShader='uniform vec4 dentA,dentB;\n'+DENTS_V+s.vertexShader
-    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.xz+=dentA.zw*pushed(position,dentA)+dentB.zw*pushed(position,dentB);')}
-   return m},
+  decal(w,h,paint){let m=plain(w,h,paint,art[drawn]);art[drawn++]=m.map;return m},
   sheet(...q){let o=sheet(...q);group.add(o);return o},
   // along both sides, from z=front to z=back and from y=low to y=high. In three parts, because the front door can open: ahead of
   // it, on it and behind it, see plan() in city/doors.js
@@ -396,15 +390,15 @@ function livery(kind,art=[]){ // art: the pictures, to be shared by those of mor
   lamp(colour,w,h,l,x,y,z){
    let m=new T.MeshBasicMaterial({color:colour}),o=this.part(m,w,h,l,x,y,z)
    if(!halo){let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'#ffff');f.addColorStop(.3,'#fff5');f.addColorStop(1,'#fff0');g.fillStyle=f;g.fillRect(0,0,64,64);halo=new T.CanvasTexture(c)}
-   let glow=new T.Sprite(new T.SpriteMaterial({map:halo,color:colour,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.position.set(x,y+.018,z);group.add(glow);glows.push(glow)
+   let glow=new T.Sprite(new T.SpriteMaterial({map:halo,color:colour,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.position.set(x,y+.018,z);group.add(glow)
    return {o,on(k){m.color.setHex(colour).multiplyScalar(k?5:.28);glow.visible=!!k;glow.scale.setScalar(1.1+1.5*night)}}},
   // once a frame: with the car, or out of sight
   place(car,d){
    group.visible=!!car&&d<reachOf()*.8;if(!group.visible)return false
-   for(let [i,k] of ['dentA','dentB'].entries())hits[k].value.fromArray(car.dents?.[i]||[0,0,0,0])
+   CITY.crash?.follow(group,kind,car.dents) // the lettering goes in with the doors
    group.matrix.fromArray(car.matrix);group.matrixWorldNeedsUpdate=true;swing(group,car.open);return true},
   // the lettering and lamps, once more, for the car that the player has taken
-  copy(){let o=group.clone();o.traverse(q=>{if(q.isSprite)q.visible=false});o.visible=true;S.add(o);return o}}}
+  copy(){let o=group.clone();o.traverse(q=>{if(q.isSprite)q.visible=false;else if(q.isMesh)q.geometry=q.geometry.clone()});o.visible=true;S.add(o);return o}}}
 
 // ---------------------------------------------------------------- the uniform
 // One of the twelve bodies again, with a vest: the front and back of the shirt stand out a little and take the

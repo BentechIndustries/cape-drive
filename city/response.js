@@ -103,8 +103,8 @@ const NAVY='#16356e',AMBER='#f2a81d',{text}=CITY.patrol,kit=CITY.patrol.livery('
   text(g,COMPANY,300,108,150,420,'#fff');text(g,SERVICE,722,108,60,390,'#fff')})
  kit.sides(.94,-1.26,.55,1.02,doors)
  let sign=kit.decal(512,128,g=>text(g,COMPANY,256,70,122,480,NAVY)),small=kit.decal(1024,128,g=>text(g,`${COMPANY} ${SERVICE}`,512,68,92,1000,NAVY))
- kit.sheet((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.056,z]},10,4,sign)
- kit.sheet((u,v)=>{let y=.88+.13*v,x=-.46+.92*u;return [x,y,rear(y)+d.bow[1]+.007]},6,2,small)
+ kit.sheet((u,v)=>{let z=-2.12+.4*v;return [.62-1.24*u,waist(z)+.056,z]},18,6,sign)
+ kit.sheet((u,v)=>{let y=.88+.13*v,x=-.46+.92*u;return [x,y,rear(y)+d.bow[1]+.007]},14,3,small)
  // amber lights on the roof, as private security has
  let dark_=new T.MeshStandardMaterial({color:0x17191c,roughness:.5})
  kit.part(dark_,1.12,.035,.27,0,1.815,-.02);kit.part(dark_,.2,.09,.25,0,1.87,-.02)

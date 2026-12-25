@@ -277,8 +277,8 @@ function markings(p){
   text(g,'POLICE',512,113,132,640,'#fff')})
  kit.sides(.84,-.96,.44,.85,doors)
  let sign=kit.decal(512,128,g=>text(g,'POLICE',256,70,112,490,BLUE))
- kit.sheet((u,v)=>{let z=-1.92+.36*v;return [.58-1.16*u,waist(z)+.05,z]},10,4,sign)
- kit.sheet((u,v)=>{let y=.885+.085*v,x=-.42+.84*u;return [x,y,rear(y)+d.bow[1]+.008]},6,2,sign)
+ kit.sheet((u,v)=>{let z=-1.92+.36*v;return [.58-1.16*u,waist(z)+.05,z]},18,6,sign)
+ kit.sheet((u,v)=>{let y=.885+.085*v,x=-.42+.84*u;return [x,y,rear(y)+d.bow[1]+.008]},14,3,sign)
  // the blue lights on the roof
  let dark=new T.MeshStandardMaterial({color:0x17191c,roughness:.5});kit.part(dark,1.14,.035,.27,0,1.462,.2);kit.part(dark,.17,.085,.24,0,1.51,.2)
  for(let s of [-1,1]){lamps.push(kit.lamp(0x2458ff,.47,.085,.24,s*.33,1.512,.2));kit.part(dark,.05,.07,.2,s*.42,1.42,.2)}
