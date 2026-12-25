@@ -19,7 +19,7 @@
 // Heights there are metres above the pavement. On a wall that does not face the road, a place is metres from its middle.
 {
 const {PI,cos,sin,hypot,round,min,max,abs,ceil,floor}=Math
-const ink=c=>'#'+c.toString(16).padStart(6,'0')
+const BLACK_=0x1d1f22
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 const turn=p=>p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0),size=p=>abs(turn(p)/2)
 
@@ -57,6 +57,22 @@ function bricks(x,z,y,h,w,d,nx,nz,colour){
  for(let s of [-1,1])piece([P(s,-1,y),P(s,1,y),P(s,1,t),P(s,-1,t)],[tx*s,0,tz*s],colour,8,true)
  for(let [v,s] of [[y,-1],[t,1]])piece([P(-1,-1,v),P(1,-1,v),P(1,1,v),P(-1,1,v)],[0,s,0],colour,8)}
 const solidAt=(x,z,r)=>furniture.push([x,z,x,z,r,false])
+
+// ---------------------------------------------------------------- the trees along such a street, as kinds of tree of their own: [s,d,height,width,kind]
+// YOUNG: a street tree in fresh leaf, light green, with a bare stem and sky between its leaves. DENSE: a big dark evergreen
+// whose leaves hang down to a man's height. PLANE: an old plane tree
+const YOUNG=40,DENSE=41,PLANE=42
+const grow=()=>CITY.plants[YOUNG]||Object.assign(CITY.plants,{ // when the first square with such a street loads: the leaves are made after this file is read
+ [YOUNG](x,z,h,w){let k=hash(x,z),a=k*6.28,t=.1+h*.012,low=h<3.6?.2:.34,limbs=[],c=new T.Color(1.06+.12*k,1.36+.14*hash(z,x),.66)
+  bough(gumTrunk,0x9d8f7d,x,-.2,z,x,h*(low+.12),z,t);let foot=[x,h*(low+.1),z,t*.4]
+  for(let i=0;i<4;i++){let b=a+i*1.57+.5*hash(i,x),q=w*(.17+.08*hash(z,i)),X=x+q*cos(b),Z=z+q*sin(b),Y=h*(low+.3+.09*(i%3));bough(gumTrunk,0x9d8f7d,x,h*(low+.08),z,X,Y,Z,t*.5);limbs.push([upLimb(foot,[X,Y,Z,t*.2],.9)]);shape(gumLeaf,c,X,Y,Z,w*.66,h*(1-low)*.5,w*.66,0,b)}
+  shape(gumLeaf,c,x,h*.82,z,w*.6,h*(1-low)*.44,w*.6,0,a);shape(gumLeaf,c,x,h*(low+.42),z,w*.72,h*(1-low)*.62,w*.72,0,a+2);treeFoot(x,z,t*.6,[[x,0,z,t*.5],foot],limbs)},
+ [DENSE](x,z,h,w){let k=hash(x,z),a=k*6.28,t=.16+h*.035,limbs=[],c=new T.Color(.82+.2*hash(z,x),.98+.16*k,.78),fork=h*.24;bough(gumTrunk,0x7b6a5a,x,-.2,z,x,fork,z,t);let foot=[x,fork,z,t*.4]
+  for(let i=0;i<4;i++){let b=a+i*1.57+.4*hash(i,x),q=w*(.2+.07*hash(z,i)),X=x+q*cos(b),Z=z+q*sin(b),Y=h*(.42+.12*(i%2));bough(gumTrunk,0x7b6a5a,x,fork-.1,z,X,Y,Z,t*.5);limbs.push([upLimb(foot,[X,Y,Z,t*.18],.9)]);shape(domeLeaf,c,X,Y,Z,w*.62,h*.56,w*.6,0,b)}
+  shape(domeLeaf,c,x,h*.74,z,w*.74,h*.5,w*.72,0,a);treeFoot(x,z,t*.5,[[x,0,z,t*.5],foot],limbs)},
+ [PLANE](x,z,h,w){let k=hash(z,x),a=k*6.28,t=clamp(.09+h*.029,.18,.72),fork=h*.34,limbs=[],c=new T.Color().setHSL(.22,.13,.8+.16*hash(x,z));bough(gumTrunk,0xc6c2af,x,-.22,z,x,fork,z,t);let foot=[x,fork,z,t*.3]
+  for(let i=0;i<3;i++){let b=a+i*2.094+.26*hash(i,x),q=w*(.18+.1*hash(z,i)),X=x+q*cos(b),Z=z+q*sin(b),Y=h*(.62+.11*hash(i,z));bough(gumTrunk,0xc6c2af,x,fork-t*.38,z,X,Y,Z,t*.55);limbs.push([upLimb(foot,[X,Y,Z,t*.16],.94)]);shape(canopy,c,X,Y,Z,w*.62,h*.64,w*.58,0,b)}
+  shape(canopy,c,x,h*.82,z,w*.68,h*.48,w*.64,0,a);treeFoot(x,z,t*.5,[[x,0,z,t*.5],foot],limbs)}})
 
 CITY.streetKit=(P,from=0)=>{
 const {level,turned,opening}=CITY.mason
@@ -127,9 +143,14 @@ function kit(e,m,ring){
   awning(s0,s1,y,fall,out,c,type=13,hem=.2,from=.03){let r=run(s0,s1);if(!r)return;out=min(out,edge);let [q,w]=r,A=V(q-w/2,y,from),B=V(q+w/2,y,from),D=V(q+w/2,y-fall,out),E=V(q-w/2,y-fall,out),C=seen(c),low=v=>[v[0],v[1]-.03,v[2]],down=v=>[v[0],v[1]-hem,v[2]]
    piece([A,B,D,E],[nx*fall,out-from,nz*fall],C,type);piece([A,B,D,E].map(low),[-nx*fall,from-out,-nz*fall],C,type);for(let o of [1,-1])piece([E,D,down(D),down(E)],[nx*o,0,nz*o],C,type);for(let [u,v] of [[A,E],[B,D]])for(let o of [-1,1])piece([u,v,down(v)],[tx*o,0,tz*o],C,13)},
   // a tin canopy that bends down at the kerb
-  bullnose(s0,s1,y,out,c,{fall=.35,r=.55,type=12}={}){let q=run(s0,s1);if(!q)return;out=min(out,edge);let [m,w]=q,C=seen(c),line=[[.03,y]];for(let i=0;i<=5;i++){let t=PI/2*i/5;line.push([out-r+r*sin(t),y-fall-r*(1-cos(t))])}
-   for(let i=1;i<line.length;i++){let [o0,h0]=line[i-1],[o1,h1]=line[i],n=[h0-h1,o1-o0];for(let v of [1,-1])piece([V(m-w/2,h0-(v<0?.03:0),o0),V(m+w/2,h0-(v<0?.03:0),o0),V(m+w/2,h1-(v<0?.03:0),o1),V(m-w/2,h1-(v<0?.03:0),o1)],[nx*n[0]*v,n[1]*v,nz*n[0]*v],C,type)}
+  // `ribs`: metres between the ribs that stand on it, and then it is painted iron; `under`: the colour below
+  bullnose(s0,s1,y,out,c,{fall=.35,r=.55,type=12,ribs=0,under=c}={}){let q=run(s0,s1);if(!q)return;out=min(out,edge);let [m,w]=q,C=seen(c),U=seen(under),line=[[.03,y]];for(let i=0;i<=5;i++){let t=PI/2*i/5;line.push([out-r+r*sin(t),y-fall-r*(1-cos(t))])}
+   for(let e of [-1,1])piece([...line,[.03,line.at(-1)[1]]].map(([o,h])=>V(m+e*w/2,h,o)),[tx*e,0,tz*e],C,13)
+   if(ribs){type=13;for(let n=max(1,round(w/ribs)),j=0;j<=n;j++){let k=m+(j/n-.5)*(w-.06),D=seen(new T.Color(c).multiplyScalar(j%2?1.5:.62).getHex());for(let i=1;i<line.length;i++){let [o0,h0]=line[i-1],[o1,h1]=line[i],l=hypot(h0-h1,o1-o0),a=(h0-h1)/l*.03,b=(o1-o0)/l*.03;piece([V(k-.03,h0+b,o0+a),V(k+.03,h0+b,o0+a),V(k+.03,h1+b,o1+a),V(k-.03,h1+b,o1+a)],[nx*a,b,nz*a],D,13)}}}
+   for(let i=1;i<line.length;i++){let [o0,h0]=line[i-1],[o1,h1]=line[i],n=[h0-h1,o1-o0];for(let v of [1,-1])piece([V(m-w/2,h0-(v<0?.03:0),o0),V(m+w/2,h0-(v<0?.03:0),o0),V(m+w/2,h1-(v<0?.03:0),o1),V(m-w/2,h1-(v<0?.03:0),o1)],[nx*n[0]*v,n[1]*v,nz*n[0]*v],v<0?U:C,type)}
    made.push([m-w/2,m+w/2,y-fall-r,y,out,.02])},
+  // the tools for a wall that the building does not have, from place a to place b, facing `out`: the front of a floor that stands over the pavement
+  facing(a,b,out,fn){let [p,q,o]=[a,b,out].map(v=>spot(...v)),L=hypot(q[0]-p[0],q[1]-p[1]),n=[(q[1]-p[1])/L,-(q[0]-p[0])/L],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];if((o[0]-mid[0])*n[0]+(o[1]-mid[1])*n[1]<0)n=[-n[0],-n[1]];let w=kit({x:mid[0],z:mid[1],l:L,nx:n[0],nz:n[1]},m,null);fn(w);w.finish()},
   // a flat roof or canopy of any plan, corners as [s,d], from height y, h thick
   wing(corners,y,h,c,type=13){let p=corners.map(q=>spot(...q)),C=seen(c),at=(q,v)=>[q[0],y0+v,q[1]],spin=turn(p)>0?1:-1;for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))for(let [v,n] of [[y+h,1],[y,-1]])piece(t.map(i=>at(p[i],v)),[0,n,0],C,13)
    p.forEach((a,i)=>{let b=p[(i+1)%p.length];piece([at(a,y),at(b,y),at(b,y+h),at(a,y+h)],[(b[1]-a[1])*spin,0,-(b[0]-a[0])*spin],C,type)})},
@@ -217,6 +238,10 @@ const placed=(s,d,r,fn)=>{let [x,z]=spot(s,d),[ux,uz]=way(s);return [x,z,r,()=>f
 const things={
  bollard:(s,d,c=0xe9e7e0,h=1,r=.1)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[r,-.1],[r,h-.12],[r*.7,h-.03],[.01,h]],8,seen(c).getHex());solidAt(x,z,r+.03)}),
  post:(s,d,h,c=0x9aa0a4,r=.05)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[r,-.1],[r,h],[.01,h+.02]],6,seen(c).getHex());solidAt(x,z,r)}),
+ // a round road sign on a pole, seen by those who come along the road the way `to` says: 'nostop' or 'noright'
+ sign:(s,d,to=1,kind='nostop',h=2.75)=>placed(s,d,1,({x,z,g,ux,uz})=>{level(g);turned('trim',x,z,[[.035,-.1],[.035,h+.3],[.01,h+.31]],6,seen(0x9aa0a4).getHex());solidAt(x,z,.05);let n=[-ux*to,-uz*to],t=[n[1],-n[0]],disc=(q,o,c,side=1,m=14)=>piece(Array.from({length:m},(_,i)=>{let a=i*2*PI/m;return [x+t[0]*q*cos(a)+n[0]*o,g+h+q*sin(a),z+t[1]*q*cos(a)+n[1]*o]}),[n[0]*side,0,n[1]*side],seen(c),13)
+  disc(.32,.045,0xc4252c);disc(.25,.052,0xf2f2ee);disc(.32,.038,0x8a8f93,-1);let bar=(a,l,w,o,c)=>{let u=cos(a),v=sin(a);piece([[-l,-w],[l,-w],[l,w],[-l,w]].map(([p,q])=>{let e=p*u-q*v,y=p*v+q*u;return [x+t[0]*e+n[0]*o,g+h+y,z+t[1]*e+n[1]*o]}),[n[0],0,n[1]],seen(c),13)}
+  let ink=scribe();if(kind==='nostop')write(ink,'S',[x+n[0]*.058,g+h,z+n[1]*.058],[t[0],0,t[1]],[0,1,0],[n[0],0,n[1]],.24,.34,BLACK_);else{bar(PI/2,.1,.03,.056,BLACK_);bar(0,.1,.03,.056,BLACK_)}bar(-PI/4,.27,.028,.064,0xc4252c);hang(ink)}),
  bin:(s,d,c=0x2f7a4d)=>placed(s,d,1,({x,z,g,ux,uz})=>{level(g);turned('trim',x,z,[[.24,0],[.29,.85],[.31,.86],[.31,.95],[.16,1.08],[.01,1.09]],10,seen(c).getHex());solidAt(x,z,.3)}),
  pot:(s,d,c=0xecebe6)=>placed(s,d,1,({x,z,g})=>{level(g);turned('trim',x,z,[[.3,-.05],[.46,1.12],[.5,1.13],[.5,1.2],[.42,1.2],[.4,1.12],[.01,1.12]],12,seen(c).getHex());for(let i=0;i<9;i++){let t=i*2.4+x,r=.12+i%3*.12;piece([[x+r*cos(t)-.05*sin(t),g+1.1,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+1.1,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.78-i%3*.16,z+(r+.34)*sin(t)]],[cos(t)*.5,-.8,sin(t)*.5],seen(0x5d7a52),13);piece([[x+r*cos(t)-.05*sin(t),g+1.1,z+r*sin(t)+.05*cos(t)],[x+r*cos(t)+.05*sin(t),g+1.1,z+r*sin(t)-.05*cos(t)],[x+(r+.34)*cos(t),g+1.78-i%3*.16,z+(r+.34)*sin(t)]],[-cos(t)*.5,.8,-sin(t)*.5],seen(0x6d8a5e),13)}solidAt(x,z,.55)}),
  // steel palings from corner to corner, in short pieces that follow the ground. corners as [s,d] or in game metres
@@ -250,7 +275,7 @@ function build({areas,rows,gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[]
  let ss=rows.map(r=>spot(r[0],r[1])).concat(paved.flatMap(([a,b])=>[spot(a),spot(b)])),box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
  CITY.local.push((area,i,j,data)=>{
   if(!areas.includes(area)||data[mark]||(i+1)*500<box[0]||i*500>box[1]||(j+1)*500<box[2]||j*500>box[3])return
-  data[mark]=true
+  data[mark]=true;grow()
   let mine=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
   dress(data.B,rows,gone,(x,z)=>areas[0]===area&&mine(x,z))
   pave(data.ground,paved)
@@ -267,9 +292,8 @@ function build({areas,rows,gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[]
    for(let [s,d] of lamps){let [x,z]=spot(s,d),[X,Z]=spot(s,0);if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])}}
   // parked cars: [s, d, heading: 1 the way s grows, -1 against it]
   for(let [s,d,to=1,kind] of cars){let [x,z]=spot(s,d).map(v=>+v.toFixed(1)),[ux,uz]=way(s);if(!mine(x,z))continue;(data.cars??=[]).push([x,z,Math.atan2(ux*to,uz*to)]);if(kind==='taxi')CITY.taxis?.stops.set(x.toFixed(1)+' '+z.toFixed(1),1)}
-  // the game draws a tree of 6 to 9 m as a plane or not by its place, so a street tree moves a hand's breadth until it is one
-  for(let [s,d,h,w,kind=0] of trees){let [x,z]=spot(s,d).map(v=>round(v*10)/10);for(let i=0;h>6&&h<=9&&hash(z,x)<.53&&i<12;i++)z=round((z+.1)*10)/10;if(mine(x,z))(data.trees??=[]).push([x,z,kind,h,w])}})
+  for(let [s,d,h,w,kind=PLANE] of trees){let [x,z]=spot(s,d).map(v=>round(v*10)/10);if(mine(x,z))(data.trees??=[]).push([x,z,kind,h,w])}})
  let all=rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2]),...(f.over||[]).map(q=>q[2])]).flatMap(f=>f.shops||[])
  CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...all])];Object.assign(CITY.signColours??={},colours)}
-return {spot,along,way,kit,things,placed,build,box}}
+return {spot,along,way,kit,things,placed,build,box,YOUNG,DENSE,PLANE}}
 }

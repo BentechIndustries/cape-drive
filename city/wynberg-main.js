@@ -6,7 +6,7 @@
 {
 const {PI,cos,sin,max,min,round,floor,abs}=Math
 const road=CITY.streetKit([[7763.3,9550.7],[7771,9576],[7772.8,9582.4],[7775.6,9593.9],[7783.6,9633.5],[7787.1,9666.4],[7787.7,9689.8],[7787.6,9700],[7787.4,9716.4],[7783.8,9816.2],[7783,9847.6],[7780.1,9922.7],[7776.3,10034.2],[7774.6,10078.9],[7773.8,10090.9],[7772.7,10101.2],[7772.3,10106.7]],9547.4)
-const {spot,things:T_}=road
+const {spot,things:T_,YOUNG,DENSE,PLANE}=road
 const base={bare:true,brick:false,flat:true,rails:false,cover:0,kind:0,pipes:false,glass:2.75},old={...base,look:'main',dark:0},late={...base,look:'late',dark:1},flats={...base,look:'flats',dark:0}
 const WHITE=0xf1f0ec,CREAM=0xe4dfd0,CHARCOAL=0x3b3f44,BLACK=0x202225,RED=0xc22f2b,BRICK=0x9c5a44,GREY=0x9aa0a6,BLUE=0x2b5fa8,YELLOW=0xe8b52c,GREEN=0x2f8a4a,GLASS=0x2a333b,PANEL=0xb9bfc4,MALL=0x8d949c,BEIGE=0x9f8d79,FRAME=0x3f6a55,TIN=0x8d959c
 const seq=(a,b,gap)=>Array.from({length:floor((b-a)/gap+.001)+1},(_,i)=>a+i*gap)
@@ -34,7 +34,7 @@ const ROWS=[
     k.slab(9629.2,9662,k.top-1.55,1.9,.56,GREY)
     let s0=9629.3,n=4,w=8.19,S=seq(s0+w/2,9662,w)
     k.arcade(9629.2,9662,0,k.top-1.5,.5,S.map(s=>[s-w/2+.55,s+w/2-.55,0,5.7,1]),BRICK,{brick:true})
-    for(let s of S){k.windows([s-2.2,s,s+2.2],4,1.8,1.95,{glass:0x20282c,frame:FRAME,rim:.05,panes:[2,3]});k.rail(s-w/2+.55,s+w/2-.55,.05,1.15,.34,0x2b2e32);k.shape([[s-.4,6.6],[s+.4,6.6],[s+.5,7.25],[s-.5,7.25]],0x7d858c,.58)}
+    for(let s of S){k.windows([s-2.2,s,s+2.2],4,1.8,1.95,{glass:0x20282c,frame:FRAME,rim:.05,panes:[2,3]});k.slab(s-w/2+.5,s+w/2-.5,0,3.9,.04,0x5d3529,'brick');k.rail(s-w/2+.55,s+w/2-.55,.05,1.15,.34,0x2b2e32);k.shape([[s-.26,6.62],[s+.26,6.62],[s+.32,7.1],[s-.32,7.1]],0x9aa0a4,.58)}
     for(let i=0;i<=n;i++)for(let j=0;j<5;j++)k.slab(s0+i*w-.54,s0+i*w+.54,3.9+j*.38,.2,.54,0x93a1ae)
     // the lower part, with a row of windows, coloured panels above and a painted arch below
     k.windows([9664.3,9665.8,9668,9670.2,9672.4,9674.6],4.3,1.3,2.3,{glass:0x20282c,frame:FRAME,rim:.05,panes:[2,4]});for(let s of [9665,9666.9,9669.1,9671.3,9673.5,9675.7])for(let j=0;j<6;j++)k.slab(s-.28,s+.28,4.3+j*.38,.24,.12,0xa3adb8)
@@ -46,17 +46,17 @@ const ROWS=[
   [9676.4,9714.4,{...base,floors:2,high:5,look:'late',brick:true,wall:BRICK,trim:0x8b9196,top:.45,shops:false,
    more(k){if(!k.road)return
     let n=5,w=38/n,S=seq(9676.4+w/2,9714,w);k.slab(9676.4,9714.4,8.9,1.6,.5,GREY);k.slab(9676.4,9714.4,10.35,.2,.62,0x7d858c)
-    for(let s of S)k.slab(s-w/2+.4,s+w/2-.4,0,4,.05,0x5a342a,'brick');k.arcade(9676.4,9714.4,0,8.95,.42,[...S.map(s=>[s-w/2+.55,s+w/2-.55,0,2.75,1.15]),...S.flatMap(s=>[-2.15,0,2.15].map(q=>[s+q-.85,s+q+.85,6,8,0]))],BRICK,{brick:true})
+    for(let s of S)k.slab(s-w/2+.4,s+w/2-.4,0,4,.05,0x3b221b,'brick');k.arcade(9676.4,9714.4,0,8.95,.42,[...S.map(s=>[s-w/2+.55,s+w/2-.55,0,2.75,1.15]),...S.flatMap(s=>[-2.15,0,2.15].map(q=>[s+q-.85,s+q+.85,6,8,0]))],BRICK,{brick:true})
     for(let y of [4.95,5.5,8.15])k.slab(9676.4,9714.4,y,.3,.46,0x8494a3);for(let s of S)for(let q of [-1.08,1.08])for(let j=0;j<3;j++)k.slab(s+q-.22,s+q+.22,6.1+j*.62,.32,.46,0x8494a3)
-    for(let s of S){k.windows([s-2.15,s,s+2.15],6,1.7,2,{glass:0x20282c,frame:FRAME,rim:0,panes:[3,4],from:.1});k.shape([[s-.3,3.75],[s+.3,3.75],[s+.4,4.35],[s-.4,4.35]],0x7d858c,.5)}
+    for(let s of S){k.windows([s-2.15,s,s+2.15],6,1.7,2,{glass:0x20282c,frame:FRAME,rim:0,panes:[3,4],from:.1});k.shape([[s-.2,3.72],[s+.2,3.72],[s+.24,4.12],[s-.24,4.12]],0x9aa0a4,.5)}
     for(let [t,s,w,c,b] of [['JUMBO',9680.5,3.6,WHITE,RED],['SANLAM',9701.6,3.4,0x2b5a9a,WHITE],['NEDBANK',9709.3,5,WHITE,0x1e7a4c]])k.words(t,s,9.6,.72,w,c,{out:.66,back:b})}}],
   // a covered way along the shops, behind flat arches on brick piers, with the upper floor over it
-  [9714.4,1e5,{...late,floors:2,high:4.6,wall:0x9da5ac,trim:TIN,top:.25,board:0x3a3d40,shops:['PEP','PEP','Markham','Refinery','Sportscene','Hungry Lion','Vodacom'],
+  [9714.4,1e5,{...late,floors:2,high:4.6,wall:0x9da5ac,trim:TIN,top:.25,shops:false,
    more(k){if(!k.road)return
     let w=7.55,p=i=>9714.6+i*w,A=(i,j)=>Array.from({length:j-i},(_,k)=>[p(i+k)+.75,p(i+k+1)-.75,0,3.05,.75])
-    k.slab(9714.5,9767.5,4.85,.45,4,BEIGE);for(let [a,b] of [[9714.5,9737.6],[9749,9767.5]]){k.slab(a,b,5.3,3.9,2.8,0x9da5ac);k.slab(a+.5,b-.4,7.5,.85,2.9,0x2b333a,12);k.glass(a+.5,b-.4,6,1.35,0x8f9aa1,{bay:1.5,frame:0xaab1b7,from:2.8,out:.06})}
+    k.slab(9714.5,9767.5,0,4.85,.06,0x8a4a36,'brick');k.slab(9714.5,9767.5,3.75,1.55,4,0xcfc8ba,13,.06);for(let [a,b] of [[9714.5,9737.6],[9749,9767.5]]){k.slab(a,b,5.3,3.9,2.8,0x9da5ac);k.slab(a+.5,b-.4,7.5,.85,2.9,0x2b333a,12);k.glass(a+.5,b-.4,6,1.35,0x8f9aa1,{bay:1.5,frame:0xaab1b7,from:2.8,out:.06})}
     k.arcade(p(0),p(3),0,5.35,4.6,A(0,3),BEIGE,{from:4});k.arcade(p(3),p(7),0,6.05,4.6,A(3,7),BEIGE,{from:4});k.slab(p(0),p(3),5.2,.2,4.75,0xae9c86,13,3.95);k.slab(p(3),p(7),5.9,.2,4.75,0xae9c86,13,3.95)
-    for(let i=0;i<=7;i++)k.slab(max(9714.6,p(i)-.75),min(9767.4,p(i)+.75),0,3.05,4.68,BRICK,'brick',3.92)
+    for(let i=0;i<=7;i++){k.slab(max(9714.6,p(i)-.75),min(9767.4,p(i)+.75),0,3.05,4.68,BRICK,'brick',3.92);if(i<7)k.slab(p(i)+w/2-.22,p(i)+w/2+.22,3.5,.36,4.72,0xd6d2c6,13,4.6)}
     for(let [t,i,wd,c,b,y] of [['PEP',.4,3,WHITE,0x2566b8,4.55],['MARKHAM',1.5,3.8,WHITE,BLACK,4.55],['REFINERY',2.6,4.4,WHITE,BLACK,4.55],['sportscene',3.55,4,WHITE,BLACK,5.3],['HUNGRY LION',4.6,4.4,0xf2c23a,RED,5.3],['VODACOM',6.4,4,WHITE,0xc9252c,5.3]])k.words(t,p(i)+w/2-3.7,y,.52,wd,c,{out:4.74,back:b})}}]],
   over:[
    [[[9618,-13.8],[9624.2,-8.4],[9629.4,-14.1],[9623.2,-19.5]],1,{...late,high:13.9,wall:0xb9bfc4,trim:TIN,top:.2,shops:false,sides:true,more(k){if(k.l<7.9&&!k.road)return
@@ -133,8 +133,8 @@ const ROWS=[
    let c=9678.8,y=5.1,g=[[c-2.3,y],[c-2.3,y+.35],[c-1.4,y+.5],[c-1.2,y+.95],[c,y+1.2],[c+1.2,y+.95],[c+1.4,y+.5],[c+2.3,y+.35],[c+2.3,y]];k.shape(g,W,.12);k.line(g.slice(1,-1),.14,0xd3cfc5,.16);k.slab(c-.5,c+.5,y+.1,.75,.16,0xd9c9c4)
    k.shape([[9688.8,4.4],[9688.8,5.5],[9691.3,6.15],[9693.8,5.5],[9693.8,4.4]],YELLOW,.24);k.words('MUKKIES',9691.3,5.6,.36,2.4,RED,{out:.27});k.words('SPICE',9691.3,5.2,.5,2.2,0x27407c,{out:.27});k.words('& PACKAGING',9691.3,4.7,.42,4.4,0x27407c,{out:.27});k.words('MUKKIES SPICE & PACKAGING',9691.5,3.85,.42,4.2,0x27407c,{back:WHITE,out:.26});k.words('AAIRAH SUPERETTE',9687,3.3,.8,3.9,WHITE,{back:RED,out:.26})},
   over:[[[[9673.2,12],[9680.8,12],[9681,40],[9673,40]],2,{...late,high:4.2,brick:true,wall:0x7e7a72,trim:0x6b675f,top:.1,shops:false}],[[[9681,13.4],[9689.8,13.4],[9689.8,40],[9681,40]],2,{...late,high:3,brick:true,wall:0x7e7a72,trim:0x6b675f,top:.1,shops:false,sides:true,more(k){if(k.road){k.slab(9681,9689.8,7.4,.3,.2,0x3f5f86);k.slab(9681,9689.8,6.3,.2,.2,0x3f5f86)}}}],[[[9689.8,12],[9699.2,12],[9701.6,31.5],[9701.6,40],[9690,40]],2,{...late,high:4.2,brick:true,wall:0x7e7a72,trim:0x6b675f,top:.1,shops:false}]]}],
- [9704,14,{outline:[[9699.6,10.6],[9708.8,9.2],[9708.8,20],[9699.6,20]],...late,floors:1,high:4.6,wall:0x2a2c2f,trim:0x3a3d40,top:.1,board:0x26282b,shops:[' '],more(k){if(!k.road)return
-   let plan=o=>[[9699.6,10.6],[9699.6,8+o],[9709.2,5.5+o],[9709.2,9.2]];k.wing(plan(0),3.35,.5,0xdedcd6);k.wing(plan(-.1),3.85,.12,0xc9c7c1);k.board([9700.2,8.05],[9708.9,5.85],4,2.15,0x1c1e20,[['DEBONAIRS',.03,.5,.75,4.75,0xd5d8dc],['PIZZA',.56,.41,1.15,5,0xf08a2c]])}}],
+ [9704,14,{outline:[[9699.6,10.3],[9708.8,6.85],[9708.8,20],[9699.6,20]],...late,floors:1,high:4.7,wall:0x2a2c2f,trim:0x3a3d40,top:.1,board:0x26282b,shops:[' '],more(k){if(!k.road)return
+   let plan=o=>[[9699.6,10.3],[9699.6,8.2+o],[9709.5,5.1+o],[9709.5,6.7]];k.wing(plan(0),4.38,.46,0xdedcd6);k.wing(plan(-.12),4.84,.12,0xc9c7c1);k.wing(plan(-.05),4.3,.08,0xb9b6ad);k.board([9702.2,7.3],[9709.5,4.98],4.9,1.36,0x1c1e20,[['DEBONAIRS',.1,.46,.92,5.36,0xd5d8dc],['PIZZA',.6,.32,1.12,5.5,0xf08a2c]])}}],
  [9722,30,{set:11.2,ends:[9708.8,9738.6],...late,floors:1,high:6.9,wall:0xb9b7b0,trim:0xa9a7a0,top:.15,board:0x2b2d30,glass:2.6,shops:[' ',' ',' ',' ',' '], // low shops under one long slab, with boards and lamps on the parapet
   more(k){k.slab(9708.8,9738.6,3.45,.65,3.1,0xc7c4bc);k.slab(9708.8,9738.6,3.6,3.3,.03,0xb9b7b0);k.posts(9708.8,9738.6,1.2,4.2,2.7,.02,.06,0x9f9d96)
    k.words('KISMET SPICE',9710.9,6.1,.9,3.8,0x6cc04a,{back:0x1c2430});k.words('SPICE & HERBS WHOLESALE',9710.9,5.1,.36,3.8,WHITE,{back:RED});k.words('PARKING',9715.2,6.35,.4,2.6,WHITE,{back:0x2b2d30});k.words('INSTALLATIONS PAYMENTS SALES',9717.1,5.4,.5,4.2,WHITE,{back:0x2566b8});k.words('FASHION',9724,6.95,.5,3.4,WHITE,{back:BLACK});k.words('FUSION',9724,6.1,1.05,5.2,0xe2572b,{back:BLACK});k.words("DOCTOR'S SURGERY",9731.2,6.35,.5,3.4,0x2f7a3d,{back:0xe4d34a});k.words('MEDICAL PRACTITIONER',9731.2,5.6,.36,3.4,0x27407c,{back:0xe4d34a})
@@ -182,21 +182,31 @@ const ROWS=[
     k.slab(9899.6,9909.4,5.75,.1,3.4,0xa9c4c2);k.posts(9900.4,9908.6,2.7,5.5,.25,.09,3.3,0x8f999c)
     k.slab(9909.8,9916,3.55,.62,5.3,PANEL);k.slab(9909.8,9916,4.17,.62,5.05,0xc6cbcf)}}],
   // the south end: dark plaster, one strip of windows, and the pink way in
-  [9916,1e5,{...late,floors:3,high:4,wall:0x707173,trim:0x66676a,glass:2.9,top:.3,board:0x6d7276,shops:[' ',' ',' ',' ',' ',' '],more(k){if(!k.road)return;let PINK=0xd63f7c
-    k.slab(9916,9955.6,-.1,.5,.12,0x55575a);for(let [a,b] of [[9916,9932.6],[9940.4,9956.3]]){k.slab(a,b,3.55,.62,4.3,PANEL);k.slab(a,b,4.17,.62,4.05,0xc6cbcf);k.posts(a,b,1.6,3.57,1.2,.03,4.33,0x9aa1a6,13,4.2)}
+  [9916,1e5,{...late,floors:3,high:4,wall:0x606165,trim:0x57585c,glass:2.9,top:.3,board:0x6d7276,shops:[' ',' ',' ',' ',' ',' '],more(k){if(!k.road)return;let PINK=0xd63f7c
+    k.slab(9916,9955.6,-.1,.5,.12,0x55575a);for(let [a,b,c,d] of [[9916,9930.9,9932.6,1],[9956.3,9942.1,9940.4,1]]){for(let [y,o,C] of [[3.55,0,PANEL],[4.17,.25,0xc6cbcf]])k.wing([[a,13.2],[a,8.9+o],[b,8.9+o],[c,12.2+o/2],[c,13.2]],y,.62,C);}
     for(let [a,b] of [[9919,9932.2],[9941.2,9952.6]])k.glass(a,b,7.4,1.25,0x26354a,{bay:2.6,frame:0x3a4048,out:.04});k.slab(9953.4,9955.6,7.2,1.7,.08,0x8a6a66,12)
     for(let s of [9918.4,9932.4,9940.6,9955.9]){k.slab(s-.12,s+.12,4.7,6.9,.3,0x5d6266);k.slab(s-.28,s+.28,11.2,.5,.45,0x6b7074)}
     k.glass(9934,9939,.05,3.3,0x2f363b,{bay:1.7,frame:0xb5bcc0});k.arcade(9932.7,9940.2,0,9.3,.8,[[9934,9939,0,3.35,0]],PINK)
-    for(let [a,b,y,h] of [[9932.6,9933.3,0,9.4],[9939.6,9940.3,0,9.4],[9932.6,9940.3,8.75,.65]])k.slab(a,b,y,h,.98,0xe0528a);k.words('hc',9935.9,6,1.3,1.9,0x33343a,{out:.84})}}]],
+    for(let [a,b,y,h] of [[9932.6,9933.3,0,9.4],[9939.6,9940.3,0,9.4],[9932.6,9940.3,8.75,.65]])k.slab(a,b,y,h,.98,0xe0528a);k.words('hc',9935.6,6.75,1.75,1.75,0x33343a,{out:.84});k.line([[9938.05,6.95],[9937.75,7.2],[9937.35,6.95],[9936.95,7.2],[9936.7,6.95],[9937.4,6.3],[9938.05,6.95]],.17,WHITE,.88,.1)}}]],
   over:[[[[9866.5,14.4],[9863.8,18.6],[9866,62],[9894.5,62],[9894.5,14.4]],7,{...late,high:3.62,wall:0xacaaa5,trim:0x9b9995,kind:3,bay:2.6,frac:.97,sill:1.1,head:2.35,top:.1,shops:false,sides:true,more(k){k.band(k.top+.05,.3,1.9,0xd3d6d8,13,1.2);k.band(k.top-.25,.3,.12,0x3a4048)}}]]}],
- [9958,20,{fresh:true,outline:[[9950.4,7.6],[9963.6,7.6],[9966.7,10.8],[9966.6,43],[9950.8,43]],...old,floors:2,high:4.9,wall:0x5a75a3,trim:0x5a75a3,top:1.5,cornice:.05,shops:false,sides:true, // 110 on Main: a bank of the 1920s
-  more(k){if(k.north)return;k.stone(-.1,1.1,.13);k.all(1,.14,.2,WHITE);k.all(k.top-.4,.4,.55,WHITE);k.all(k.top+1.42,.16,.2,WHITE);k.all(5.2,.16,.18,WHITE)
-   for(let q of [-1,1])for(let i=0;i<13;i++)k.part(q*(k.l/2-.38),.02,1.16+i*.63,.5,.66,.1,WHITE)
-   if(k.l<6){let s=k.road?k.s:0;k.part(0,.02,0,3.4,2.4,.22,WHITE);k.part(0,.1,.1,3,1.7,.16,0x3a3f44);k.words('SPARROW',s,4,.62,2.7,WHITE,{back:0x2a8f96});k.words('110',s,k.top+.95,.5,1.1,WHITE,{out:.12});k.words('on Main',s,k.top+.5,.32,1.3,WHITE,{out:.12,face:1});k.windows([s],6,1.35,2,{panes:[4,4],rim:.12});k.part(0,.05,5.36,.2,2.8,.6,WHITE);return}
-   let S=k.road?[9953.4,9955.2,9959.2,9961]:inWall(k,3.6);k.windows(S,1.5,1.1,2.7,{arch:true,panes:[2,4],rim:.16,bar:0x2b2f33});k.windows(S,6,1.05,2,{panes:[3,4],rim:.12})}}],
- [9985,20,{set:8.5,ends:[9976.4,9994],...late,floors:2,high:5.1,wall:0x56678f,trim:0x4d5d83,top:.6,board:0xd9a62c,on:['Main Road','Millbank Road'],glass:2.5,shops:[' '],sides:true,
-  more(k){if(k.south)return;k.all(k.top+.4,.2,.14,YELLOW);k.bullnose(-1e5,1e5,4.9,2.4,0x34404f,{fall:.25,r:1});k.all(2.6,.75,1.9,0xe0a82a)
-   if(k.road){k.words('CASH CONVERTERS',9985,2.98,.5,6.4,0x7a2a1e,{out:2});for(let s of [9980.2,9986,9991.4]){k.slab(s-1.1,s+1.1,5.9,2.1,.05,0x44527a);k.slab(s-1.2,s+1.2,8,.14,.14,YELLOW)}k.posts(9976.6,9993.8,4.2,0,2.6,.35,.12,YELLOW);k.flag('cash converters',9977,5.1,5.2,1,0x7a2a1e,0xe8b52c,{size:.55})}}}],
+ [9958,20,{fresh:true,outline:[[9955.8,8.9],[9959.8,8.9],[9963.6,12.6],[9963.9,43],[9956.2,43]],...old,floors:2,high:5.6,wall:0x4f6ba0,trim:0x4f6ba0,top:2,cornice:.05,shops:false,sides:true, // 110 on Main: a bank of the 1920s, with a hall as high as two storeys
+  more(k){if(k.north)return;k.stone(-.1,1.8,.13);k.all(1.72,.14,.2,WHITE);k.band(7.2,.18,.22,WHITE,13,1.1);k.band(k.top-.35,.42,.6,WHITE,13,1.1);k.band(k.top+1.86,.18,.24,WHITE,13,1.1)
+   for(let i=0;i<9;i++)k.all(2.35+i*.55,.045,.04,WHITE)
+   if(k.l>4.6&&k.l<7){let P=p=>p.map(([q,y])=>[k.at(q),y]);k.part(0,.02,0,3.9,2.7,.24,WHITE);k.part(0,.1,.1,3.55,1.9,.18,0x23272b);for(let q=-.8;q<.9;q+=.16)k.part(q,.2,.1,3.5,.03,.03,0x55595d)
+    let p=Array.from({length:13},(_,i)=>[1.95*cos(PI*i/12),4.35+2.3*sin(PI*i/12)]);k.shape(P(p),0x1d2126,.09,13,.07);for(let i=1;i<12;i++){let a=PI*i/12;k.line(P([[2*cos(a),4.4+2.35*sin(a)],[2.7*cos(a),4.4+2.75*sin(a)]]),.06,WHITE,.08,.04)}k.shape(P([[-.22,6],[.22,6],[.3,7.1],[-.3,7.1]]),WHITE,.2)
+    k.words('SPARROW',k.at(.2),5.1,.6,2.9,WHITE,{back:0x2a9a98,out:.3});k.words('110',k.at(0),k.top+1.35,.62,1.4,WHITE,{out:.12});k.words('On Main',k.at(0),k.top+.72,.42,1.8,WHITE,{out:.12,face:1});k.windows([k.at(0)],7.65,1.7,2.35,{panes:[4,5],rim:.16});return}
+   if(k.road){k.part(0,.02,1.9,4.9,2.7,.12,WHITE);k.windows([k.at(0)],2.3,1.7,4.1,{panes:[3,5],rim:.1,bar:0x2b2f33,from:.12});k.part(0,.02,6.95,.3,3.4,.5,WHITE);let c=k.at(0),q=Array.from({length:9},(_,i)=>[c-1.7*cos(PI*i/8),7.25+1.05*sin(PI*i/8)]);k.shape(q,0x4f6ba0,.3);k.line(q,.18,WHITE,.5,.4);k.windows([c],8.75,1,1.5,{panes:[3,3],rim:.14});return}
+   let S=inWall(k,3.9);k.windows(S,2.5,1.15,3.5,{arch:true,panes:[2,4],rim:.18,bar:0x2b2f33});k.rail(-1e5,1e5,2,.8,.3,0x1f2326);k.windows(S,7.75,1.15,1.95,{panes:[3,4],rim:.13})}}],
+ [9985,20,{outline:[[9975.4,12.2],[9978.8,8.6],[9994,8.4],[9994,32],[9975.6,32]],...late,floors:1,high:4.6,wall:0x44527a,trim:0x44527a,top:.05,board:0xe9a81e,on:['Main Road','Millbank Road'],glass:2.45,shops:[' '],sides:true, // Cash Converters: the way in is cut out of the corner, and the floor above stands over it
+  more(k){let Y=0xffb21c,B=0x17304f,W=0x4b66a4;if(k.south)return
+   if(!k.road&&k.l<7){k.posts(-1e5,1e5,.17,.1,2.35,.045,.12,Y);k.all(2.4,.12,.14,Y);return}
+   if(!k.road)return
+   for(let s of [9979.1,9982.7,9987,9990.6,9993.8])k.slab(s-.11,s+.11,.1,2.5,.14,Y)
+   k.wing([[9975.4,8.1],[9978.8,8.7],[9975.5,12.1]],.02,.03,0xe6e6e2);k.wing([[9975.2,8],[9994,8],[9994,31.9],[9975.7,31.9]],4.55,5.75,W,8)
+   k.facing([9975.2,8],[9994,8],[9985,0],u=>{u.all(8.7,.2,.12,Y);u.all(10.12,.2,.18,Y);u.bullnose(-1e5,1e5,5.5,2.5,B,{fall:.28,r:1.5,ribs:.42,under:0x6b5526});u.all(2.5,.95,.5,Y)
+    for(let s of [9977.55,9983.5,9989.5]){u.slab(s-.7,s+.7,6.05,1.2,.05,0x3f5690);u.slab(s-.8,s+.8,7.25,.1,.14,Y)}
+    u.words('cash',9979.4,2.96,.62,1.5,0x8a2a1c,{out:.56});u.words('converters',9977.1,2.94,.5,2.7,WHITE,{out:.56});u.words('cash converters',9988.4,2.96,.55,4.4,0x8a2a1c,{out:.56});u.flag('cash converters',9975.35,6.1,4.9,1.35,0x8a2a1c,Y,{size:.62})})
+   k.facing([9975.2,8],[9975.7,31.9],[9970,20],u=>{u.all(8.7,.2,.12,Y);u.all(10.12,.2,.18,Y);u.bullnose(-1e5,1e5,5.5,1.6,B,{fall:.28,r:1,ribs:.42,under:0x6b5526});u.all(2.5,.95,.5,Y);for(let q of [-8,-2.5,3,8.5]){u.slab(q-.7,q+.7,6.05,1.2,.05,0x3f5690);u.slab(q-.8,q+.8,7.25,.1,.14,Y)}})}}],
  [9997,20,{set:8.3,ends:[9994,10002],...old,floors:1,high:5,wall:0x2f6a45,trim:0x2f6a45,top:.5,cornice:.05,board:0x23563a,shops:[' '],more(k){k.slab(9994.1,10001.9,3.4,.3,2.3,WHITE);k.slab(9994.1,10001.9,3.7,.12,2.36,0xe0782a);k.slab(9994.2,10001.8,4.05,1.25,.2,0x23563a);k.words('KEKKEL EN KRAAI',9998,4.65,.7,6.2,WHITE,{out:.26})}}],
  [10010,20,{set:8.4,ends:[10002,10032.4],cut:[
   [-1e5,10013,{...late,floors:2,high:4.2,wall:0x6a6e72,trim:0x5a5e62,top:.3,board:BLACK,shops:['Going Under'],more(k){for(let i=0;i<13;i++)k.slab(10002.2,10012.8,4.5+i*.32,.16,.18,0x9fa3a6);k.slab(10002.1,10013,3.4,.45,2.2,BLACK);k.words('GOING UNDER',10007.5,4,.6,5,RED,{out:2.26,back:BLACK})}}],
@@ -215,6 +225,7 @@ const GONE=[[10004,-7],[9750,15]]
 const kerb=s=>s<9625?-4.2:s<9680?-4.55:-5.05
 const PIECES=[
  ...seq(9598.5,9764,4.9).map(s=>T_.bollard(s,kerb(s)-.5,0xe9e7e0,.95,.1)),
+ T_.post(9975.45,8.25,4.6,0x44527a,.17),T_.sign(9696.6,-5.5,-1),T_.sign(9708.4,4.6),T_.sign(9983,5.2),T_.sign(9998.5,-5,-1),T_.sign(10036,-7.4,-1),
  T_.bin(9895.2,5.4),T_.bin(9915.5,-4.4),T_.bin(9806,-5.2),...[[9876.5,6.6],[9894.7,6.9],[9902.3,7.2],[9932.8,6.5],[9938.7,6.2],[9947.6,6.2]].map(q=>T_.pot(...q)),
  // the little pointed roof on the round corner of the mall
  road.placed(9603,-21,14,({x,z,g})=>{let {level,turned}=CITY.mason;level(g);turned('trim',x,z,[[2.5,6.8],[2.5,8.7],[2.85,8.75],[2.85,8.95],[.05,13.4]],14,0x8b949c)}),
@@ -226,9 +237,9 @@ const PIECES=[
  // the overgrown plot north of the old factory, behind steel palings, with its gate in the driveway
  ...T_.palisade([[9635.4,49],[9634.2,7],[9664.5,7],[9665.5,60],[9636,62],[9635.7,53]]),...T_.palisade([[9635.4,49],[9635.7,53]],0x7d868c,1.8),
  ...[[9869.3,7.1],[9880.2,7.3],[9888.1,6.6],[9897.5,6.4],[9912.7,8.2],[9923.5,7],[9930.4,6.6],[9941.8,6.5],[9952.5,6.9]].map(q=>T_.guard(...q))]
-const TREES=[[9861.5,7,9.5,6.6],[9869.3,7.1,8.4,6.2],[9880.2,7.3,8.2,6.2],[9888.1,6.6,8,6],[9897.5,6.4,7.6,5.6],[9912.7,8.2,7.6,6],[9923.5,7,7,5.2],[9930.4,6.6,6.2,4],[9941.8,6.5,6.2,3.9],[9952.5,6.9,7.2,5.4],[10053,-9,5.6,4],
- [9610,-6.8,3.2,3.4],...[[9590,11,10,10],[9597,9.3,11,11],[9604,11.5,12,12],[9611,9.5,12,11],[9619,11.5,11,10],[9626,11,10,10],[9594,17,10,10],[9602,18,10,10],[9610,17,11,10],[9618,18,10,10]],...seq(9618,9630,2).map(s=>[s,7.3,1.9,1.9]),
- ...[[9638,10,9,8],[9645,12,8,7.5],[9653,10.5,9.5,8.5],[9661,12,8,7],[9640,22,8,8],[9650,26,7,7],[9659,24,8,8],[9643,38,9,9],[9656,40,8,8],[9640,52,9,9],[9654,54,9,8]]]
+const TREES=[...[[9861.5,7,9.5,6.6],[9869.3,7.1,8.4,6],[9880.2,7.3,8.2,6],[9888.1,6.6,8,5.6],[9897.5,6.4,7.6,5.2],[9912.7,8.2,7.6,5.4],[9923.5,7,7,4.6],[9930.4,6.6,5.6,3.8],[9942,6.9,3.1,2.7],[9952.3,7.3,8.6,5],[10053,-9,5.6,4]].map(t=>[...t,YOUNG]),
+ [9610,-6.8,3.2,3.4,DENSE],...[[9588,10.5,9,8],[9594.5,9,11,9],[9601,11,12,10],[9608,9.2,11,9],[9615,11,12,9.5],[9622.5,10.5,10,8.5],[9592,18,10,9],[9601,19,11,10],[9611,18,10,9],[9621,18.5,10,9]].map(t=>[...t,DENSE]),...seq(9618,9630,2).map(s=>[s,7.3,1.9,1.9,DENSE]),
+ ...[[9638,10,9,8],[9645,12,8,7.5],[9653,10.5,9.5,8.5],[9661,12,8,7],[9640,22,8,8],[9650,26,7,7],[9659,24,8,8],[9643,38,9,9],[9656,40,8,8],[9640,52,9,9],[9654,54,9,8]].map(t=>[...t,DENSE])]
 const LAMPS=[[9602.3,6.9],[9644.5,5.6],[9690,8],[9733,7],[9766.4,-5.9],[9818.3,-4.95],[9860,-4.95],[9899,-4.95],[9944.5,5.35],[9997.4,-5.1],[10034,-7.3],[10050.8,5.3],[10088,5.3]]
 // minibus taxis wait in the lay-bys, two and a half metres deep, across from the mall
 const CARS=[[9676,6,-1,'taxi'],[9682.5,6,-1],[9689,6,-1,'taxi'],[9718.5,5.25,-1,'taxi'],[9725,5.25,-1,'taxi'],[9731.5,5.25,-1,'taxi'],[9738,5.25,-1]]
