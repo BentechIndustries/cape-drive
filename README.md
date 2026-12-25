@@ -327,7 +327,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
 * Shopfronts stand only where the places in [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (Meta, Microsoft, Foursquare and others) show shops, restaurants or salons, or where a building on a shopping street is mapped as retail. `tools/shops.py` works out those stretches and writes `city/shops.js`; run it again when a street table changes. Outside the centre about half of the shops are missing from that source, so gaps of up to 110 m between two are filled, and the edges of a shopping stretch are approximate. No names or addresses are kept.
 * Each shopfront stands on the pavement in front of it, with a door at the higher end, and signs and canopies step down with the street. Space left under the first floor becomes a taller shop, low windows or whole storeys.
-* Shop names are invented, except inside Victoria Wharf. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
+* Shop names are invented, except inside Victoria Wharf and Cavendish Square. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
@@ -393,6 +393,16 @@ The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing 
 * **Left out:** the lower ground level, toilets and service passages.
 
 To rebuild the Waterfront and the harbour outside, run `python tools/waterfront.py`, then `python tools/city.py waterfront port bowl railway join` and `python tools/rails.py`.
+
+### Cavendish Square
+
+Two malls can be entered, and both insides are made with the kit in `city/interior.js`: rooms, shopfronts, floors, escalators, the map on **M**, opening hours, shoppers and guards. `city/mall.js` and `city/cavendish-inside.js` hold only the tables and the special pieces of each. Every mall adds itself to `CITY.malls`.
+
+`city/cavendish.js` draws the outside and Dreyer Street and changes the square as it loads, through `CITY.local`. `CITY.cavendishAt(e, s)` turns metres on the building's own grid into game metres, and `CITY.cavendishDoors` lists the five ways in: two on Dreyer Street, Cavendish Street, Warwick Street and the parking level. The mall is open from 9:00 to 19:00, and 12 guards are on patrol after that.
+
+* **From records:** the outline of the building and the streets, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL). Shop names are those of the mall's own directory, in plain lettering, not logos.
+* **Judged by eye from aerial, street and indoor pictures, which were only looked at:** the white struts and fins, the open parking decks, the green roof, the round ramp, the red stair towers, the glass roof and bridges of Dreyer Street, the shape of the court, the floors, columns, railings and ceilings. No picture or floor plan is copied into the game.
+* **Estimated:** heights (5.2 m a floor, 20 m to the eaves), the exact width and order of the shops, the inside of the parking deck, the place of the lifts, the market stalls, and the shop names on the far side of Dreyer Street. Only one of the parking levels can be entered, and cars can't drive up the ramps.
 
 ## Clifton, Camps Bay and Bakoven
 
