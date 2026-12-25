@@ -171,14 +171,15 @@ function beside(o,x,z){let best=[1e9,0,0];for(let i=1;i<o.p.length;i++){let [a,b
 const ours=m=>m[4]===.11&&m[5]===0||m[5]===1&&(m[4]===.12&&m[3]===4.05||m[4]===.1&&m[3]===1.15)
 // paint across the road: zebras, the two lines of a crossing, stop lines
 const across=m=>m[5]===0&&(m[4]===.3||m[4]===.32||m[4]===.12&&m[3]>2||m[4]>.4&&m[4]<.7)
-// How much of a stop line lies on one side of the solid line down the middle, from where to where along it. null if it doesn't get to that line
+// How much of a stop line lies on the left of the solid line down the middle, from where to where along it. Its rotation is the heading
+// of those who stop and a quarter turn. null if it doesn't get to that line
 function half(b,lines){
  let lo=-b[3]/2,hi=b[3]/2,S=sin(b[2]),C=cos(b[2])
  for(let l of lines){
   if(l[4]!==SOLID||l[5]||l[3]===1.5||l[3]===3||hypot(l[0]-b[0],l[1]-b[1])>(l[3]+b[3])/2+1)continue
   let s=sin(l[2]),c=cos(l[2]),q=S*c-C*s,dx=l[0]-b[0],dz=l[1]-b[1];if(abs(q)<.5)continue
-  let t=(dx*c-dz*s)/q;if(abs((dx*C-dz*S)/q)>l[3]/2+.6||abs(t)<.8)continue
-  if(t>0)hi=min(hi,t-.05);else lo=max(lo,t+.05)}
+  let t=(dx*c-dz*s)/q;if(abs((dx*C-dz*S)/q)>l[3]/2+.6)continue
+  if(t<b[3]/2-1.5)lo=max(lo,t+.05);else hi=min(hi,t-.05)}
  return hi-lo<b[3]-.1?[lo,hi]:null}
 // what is left of a line, [x, z, r, length, …], outside a painted shape and a little room round it
 function trim(l,m){

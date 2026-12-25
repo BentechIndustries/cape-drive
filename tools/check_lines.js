@@ -1,6 +1,7 @@
 // Finds lines on the road that can't be right. Lane lines, centre lines and edge lines that cross each other or a zebra or
-// a stop line, lie on top of each other or closer together than a lane is wide, jump sideways, or stop for no reason. And
-// stop lines on the road that is crossed, on the crossing itself, or two behind each other.
+// a stop line, lie on top of each other or closer together than a lane is wide, jump sideways, or stop for no reason. Stop
+// lines on the road that is crossed, on the crossing itself, across or behind each other, or with no junction or crossing
+// ahead. And zebra stripes on top of each other.
 //
 //   node tools/check_lines.js                       every street on the map, about a minute
 //   node tools/check_lines.js --at 5943,6682,150    only what lies within 150 m of a spot, in game metres; 60 m if no radius is given
@@ -83,12 +84,18 @@ function prepare(){
     if(!crossing&&!ended&&!paint&&!kerb&&!narrower&&!taken)tell('stops',l,x,z)}}
   // stop lines: not on the road that is crossed, not two behind each other, and not on the crossing itself
   const stopping=b=>b.wid>.28&&b.wid<.35&&b.len>1.5
-  for(let b of bars){if(!stopping(b))continue
+  const onto=(a,b)=>[a.r,a.r+PI/2,b.r,b.r+PI/2].every(u=>abs((b.x-a.x)*sin(u)+(b.z-a.z)*cos(u))<(a.len*abs(cos(u-a.r))+a.wid*abs(sin(u-a.r))+b.len*abs(cos(u-b.r))+b.wid*abs(sin(u-b.r)))/2-.08)
+  for(let b of bars){
+   if(b.wid>.5){if(around(barGrid,b.x,b.z).some(o=>o.wid>.5&&(o.x<b.x||o.x===b.x&&o.z<b.z)&&onto(b,o)))tell('two crossings on top of each other',b,b.x,b.z);continue}
+   if(!stopping(b))continue
+   let to=[2,5,8,11,14,17,20].flatMap(d=>[d,-d]).map(d=>[b.x+d*b.c,b.z-d*b.s])
+   if(!to.some(([x,z])=>CITY.lightsAt(x,z,12)||roadCells.at(x,z).some(s=>s.w>=5&&toRoad(s,x,z)<s.w/2+1&&!b.roads.some(o=>o.id===s.id)&&abs(cos(s.r-b.r))>.25)||around(barGrid,x,z).some(o=>!stopping(o)&&hypot(o.x-x,o.z-z)<3)))tell('stop line with nothing ahead',b,b.x,b.z)
    let own=b.roads.filter(s=>abs(cos(s.r-b.r))<.5);if(!own.length)continue
    if(b.roads.some(s=>s.w>=5&&!own.some(o=>o.id===s.id||o.n&&o.n===s.n)&&abs(cos(s.r-b.r))>.5&&toRoad(s,b.x,b.z)<s.w/2-.5))tell('stop line on the road that is crossed',b,b.x,b.z)
    for(let o of around(barGrid,b.x,b.z)){if(o===b)continue
     let dx=o.x-b.x,dz=o.z-b.z,v=abs(dx*b.s+dz*b.c),u=abs(dx*b.c-dz*b.s) // across the road and along it
-    if(stopping(o)){if((o.x<b.x||o.x===b.x&&o.z<b.z)&&u<5&&v<1.5&&abs(sin(o.r-b.r))<.35&&o.roads.some(s=>own.includes(s)))tell('two stop lines in a row',b,b.x,b.z,u.toFixed(1)+' m apart')}
+    if(stopping(o)){if((o.x<b.x||o.x===b.x&&o.z<b.z)&&u<5&&v<1.5&&abs(sin(o.r-b.r))<.35&&o.roads.some(s=>own.includes(s)))tell('two stop lines in a row',b,b.x,b.z,u.toFixed(1)+' m apart')
+     else if((o.x<b.x||o.x===b.x&&o.z<b.z)&&onto(b,o)&&abs(sin(o.r-b.r))>.1&&own.some(s=>o.roads.includes(s))&&[b,o].every((l,i)=>{let m=meet(l,i?b:o);return m&&abs(m[0])<l.len/2-.5}))tell('stop lines across each other',b,b.x,b.z)}
     else if(v<(b.len+(o.wid>.35?o.wid:o.len))/2-(o.wid>.35?.3:1.2)&&u<(o.wid>.35&&abs(cos(o.r-b.r))<.5?o.len/2:.25)-.05)tell('stop line on a crossing',b,b.x,b.z)}}
   let out=[];for(let q of found){let o=out.find(o=>o.what===q.what&&hypot(o.x-q.x,o.z-q.z)<25);if(o)o.times++;else out.push({...q,times:1,x:+q.x.toFixed(1),z:+q.z.toFixed(1),street:roadCells.at(q.x,q.z).map(s=>[toRoad(s,q.x,q.z),s.n]).sort((a,b)=>a[0]-b[0])[0]?.[1]||''})}
   return {lines:lane.length,out}}
