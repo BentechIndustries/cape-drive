@@ -56,6 +56,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * Sports courts use recorded positions and sizes. Their colours and markings follow aerial photos.
 * 79 of the first 961 footprints have a stored storey count. Stored counts include manually assigned values. Several footprints may belong to one building.
 * [Cape Town's 2019 ground level contours](https://www.arcgis.com/home/item.html?id=bbd5614ce9154e649265dae5e9d26018) supplement [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) around Signal Hill.
+* The play areas at Milton Road, Rocklands and the Pavilion's Rotary park, the Perceiving Freedom glasses and the Mouille Point adventure playground stand where Google's 2026 satellite pictures show them. Their equipment follows Street View from March 2026 (Milton Road, Rocklands and the glasses) and September 2026 (part of Mouille Point). The Rotary park and the Mouille Point fort only had older ground pictures, from 2009 and 2015, checked against the satellite pictures. No photos are copied into the game.
 * Lion's Head stands at its [published position and height](https://en.wikipedia.org/wiki/Lion%27s_Head_(Cape_Town)), 669 m. Its flanks follow the [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/) and its slopes take their colour from [Sentinel-2 satellite pictures](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 * The accelerated sky follows an approximate east-to-west arc with sunset over the Atlantic at 18:00 game time.
 
@@ -67,6 +68,8 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * 8 buildings on blocks with mapped streets but no footprints are invented. They carry the type `guess` in the `B` table. None are placed in parks, school grounds or building sites.
 * The sea wall follows the mapped promenade edge. Its stone face, capping edge, posts and steps copy [photographs of the real wall](https://www.theheritageportal.co.za/article/meandering-along-sea-point-promenade). Its height of 3.2 m is judged from those photographs, three of the four flights of steps are placed by eye, and the sand slope by the Pavilion is a guess that lets the car reach the beach.
 * Shop names are invented. Garden walls, parked cars, garden shrubs, side street lamps, road markings and crossings are placed by rule.
+* The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
+* Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 

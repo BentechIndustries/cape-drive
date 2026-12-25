@@ -1519,6 +1519,227 @@ for(let vertical of [false,true]){
 beam(0x392a22,ring.position.x,0,ring.position.z,ring.position.x,1.547,ring.position.z,.045)
 box(0x888074,...[ring.position.x,.06,ring.position.z],.76,.142,.44,0,rhinoYaw)
 furniture.push([ring.position.x,ring.position.z,ring.position.x,ring.position.z,.07,false])
+// ---------------------------------------------------------------- the promenade lawns
+// Play areas and sculpture. Pads, equipment and positions are traced from satellite pictures and checked
+// against dated street-level pictures (README, Map accuracy). Sizes follow the pictures, by eye.
+const lawns=(()=>{
+const V3=T.Vector3,log=new T.CylinderGeometry(.5,.5,1,9),tyre=new T.TorusGeometry(.29,.095,7,16),hoop=new T.TorusGeometry(1,.018,5,28),dome=new T.SphereGeometry(1,22,7,0,2*PI,0,PI/2)
+const TIMBER=0x6f5439,TARRED=0x3d2c22,RUBBER=0x1d1f21,swings=[],spinners=[],playSites=[]
+// a bar from one point to another; w runs level across it, d the other way
+function strut(g,c,x,y,z,u,h,v,w,d=w){
+ let a=new V3(u-x,h-y,v-z),r=Math.atan2(u-x,v-z)
+ dummy.position.set((x+u)/2,(y+h)/2,(z+v)/2)
+ dummy.quaternion.setFromUnitVectors(new V3(0,1,0),a.clone().normalize()).multiply(new T.Quaternion().setFromAxisAngle(new V3(0,1,0),r))
+ dummy.scale.set(w,a.length()+.01,d);dummy.updateMatrix()
+ if(!batches.has(g))batches.set(g,[])
+ batches.get(g).push([dummy.matrix.clone(),new T.Color(c)])}
+// a place with its own axes: b points along heading r, a to the side of it
+function spotAt(x,z,r=0){
+ let at=(a,b)=>[x+a*cos(r)+b*sin(r),z-a*sin(r)+b*cos(r)]
+ let o={r,at,
+  box(c,a,y,b,w,h,d,turn=0){let [X,Z]=at(a,b);box(c,X,y,Z,w,h,d,0,r+turn)},
+  bar(c,a,b,y,A,B,Y,w=.09){let [X,Z]=at(a,b),[U,V]=at(A,B);strut(log,c,X,y,Z,U,Y,V,w)},
+  plank(c,a,b,y,A,B,Y,w,d=.05){let [X,Z]=at(a,b),[U,V]=at(A,B);strut(cube,c,X,y,Z,U,Y,V,w,d)},
+  post(c,a,b,h,w=.14){let [X,Z]=at(a,b);strut(log,c,X,0,Z,X,h,Z,w);furniture.push([X,Z,X,Z,w/2,false])},
+  ring(g,c,a,y,b,k,turn=0,flat=false){let [X,Z]=at(a,b);shape(g,c,X,y,Z,k,k,k,flat?PI/2:0,flat?0:r+turn,0)},
+  wall(a,b,A,B,k=.1){furniture.push([...at(a,b),...at(A,B),k,false])}}
+ return o}
+// ---- rubber surfaces
+const rubberMat={v:[],c:[]}
+const smooth=p=>new T.CatmullRomCurve3(p.map(([x,z])=>new V3(x,0,z)),true).getPoints(p.length*4).slice(0,-1).map(q=>[q.x,q.z])
+function pad(p,color,y=.03){
+ let c=new T.Color(color),v=[],q=p.map(([x,z])=>new T.Vector2(x,-z)),flip=T.ShapeUtils.isClockWise(q)
+ for(let t of T.ShapeUtils.triangulateShape(q,[]))for(let i of flip?[t[0],t[2],t[1]]:t)v.push(p[i][0],p[i][1])
+ v=drape(v,6);for(let i=0;i<v.length;i+=2){rubberMat.v.push(v[i],y,v[i+1]);rubberMat.c.push(c.r,c.g,c.b)}}
+// the part of a surface between two parallel lines
+function band(p,nx,nz,lo,hi){
+ for(let [s,k] of [[1,-lo],[-1,hi]]){let out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],a=s*(q[0]*nx+q[1]*nz)+k,b=s*(o[0]*nx+o[1]*nz)+k;if(a>=0)out.push(q);if(a*b<0){let t=a/(a-b);out.push([q[0]+t*(o[0]-q[0]),q[1]+t*(o[1]-q[1])])}});p=out}
+ return p}
+function stripes(p,angle,list,y=.036){let nx=cos(angle),nz=sin(angle),d=p.map(q=>q[0]*nx+q[1]*nz),lo=Math.min(...d),k=Math.max(...d)-lo;for(let [a,b,c] of list){let q=band(p,nx,nz,lo+a*k,lo+b*k);if(q.length>2)pad(q,c,y)}}
+const disc=(x,z,r,n=20)=>Array.from({length:n},(_,i)=>[x+r*cos(i/n*2*PI),z+r*sin(i/n*2*PI)])
+const kerbed=(p,c=0x8d877b)=>each([...p,p[0]],(x,z,l,r)=>box(c,x,.022,z,.13,.05,l+.03,0,r))
+// ---- equipment
+function parkBench(x,z,r,c=0x9a6f45){ // r is the way it faces
+ let s=spotAt(x,z,r);for(let b of [-.17,0,.17])s.box(c,0,.45,b,1.7,.05,.14);for(let y of [.66,.84])s.box(c,0,y,-.3-(y-.66)*.2,1.7,.13,.05)
+ for(let a of [-.68,.68]){s.box(0x55402c,a,.22,0,.1,.44,.42);s.box(0x55402c,a,.64,-.27,.1,.5,.06)}
+ s.wall(-.8,-.05,.8,-.05,.26)}
+function deck(s,a,b,w,d,y,top,c=TIMBER,rails=''){
+ for(let i of [-1,1])for(let j of [-1,1])s.post(c,a+i*w/2,b+j*d/2,top)
+ for(let i=0,n=Math.round(w/.2);i<n;i++)s.box(new T.Color(c).multiplyScalar(1.15),a+(i+.5)*w/n-w/2,y,b,w/n-.02,.06,d)
+ for(let k of [...rails].map(Number)){let [i,j]=[[0,-1],[1,0],[0,1],[-1,0]][k]
+  for(let h of [y+.38,y+.78])j?s.bar(c,a-w/2,b+j*d/2,h,a+w/2,b+j*d/2,h,.075):s.bar(c,a+i*w/2,b-d/2,h,a+i*w/2,b+d/2,h,.075)}}
+function chute(s,a,b,y,A,B,c,w=.5){ // slide: a trough with raised lips and a flat run-out
+ let l=hypot(A-a,B-b),ua=(A-a)/l,ub=(B-b)/l,ka=A-ua*.45,kb=B-ub*.45
+ s.plank(c,a,b,y,ka,kb,.34,w);s.plank(c,ka,kb,.34,A,B,.27,w)
+ for(let e of [-w/2,w/2]){let x=e*ub,z=-e*ua;s.plank(c,a+x,b+z,y+.08,ka+x,kb+z,.42,.05,.2);s.plank(c,ka+x,kb+z,.42,A+x,B+z,.35,.05,.2)}
+ s.bar(0x777d80,ka,kb,0,ka,kb,.32,.06);s.wall(a,b,A,B,.22)}
+function ladder(s,a,b,y,A,B,Y,c,w=.55,step=.3,t=.06){
+ let l=hypot(A-a,Y-y,B-b),h=hypot(A-a,B-b)||1,x=(B-b)/h*w/2,z=-(A-a)/h*w/2;if(A===a&&B===b){x=w/2;z=0}
+ for(let e of [-1,1])s.bar(c,a+e*x,b+e*z,y,A+e*x,B+e*z,Y,t)
+ for(let q=step;q<l-.05;q+=step){let k=q/l,m=a+(A-a)*k,n=b+(B-b)*k,h=y+(Y-y)*k;s.bar(c,m-x,n-z,h,m+x,n+z,h,t*.75)}}
+// top bar along a, seats hang from it and move: see lawnStep
+function swingSet(s,a,b,w,h,seats,legs,top=legs,frames=2,t=.1,seat='tyre'){
+ for(let i=0;i<frames;i++){let x=a-w/2+w*i/(frames-1);for(let e of [-1,1]){s.bar(legs,x,b+e*.95,0,x,b,h,t);s.wall(x,b+e*.95,x,b+e*.95,.08)}}
+ s.bar(top,a-w/2,b,h,a+w/2,b,h,t)
+ for(let i=0;i<seats;i++){let [x,z]=s.at(a-w/2+w*(i+.5)/seats,b);swings.push({x,z,y:h-.06,r:s.r,len:h-.62,seat,ang:0,vel:0,t:rand()*9})}}
+function tyreRow(s,a,b,A,B,n,y,c=TIMBER){s.bar(c,a,b,y+.36,A,B,y+.36,.11);s.bar(c,a,b,y-.34,A,B,y-.34,.09);let turn=Math.atan2(A-a,B-b);for(let i=0;i<n;i++){let k=(i+.5)/n;s.ring(tyre,RUBBER,a+(A-a)*k,y,b+(B-b)*k,1.02,turn)}s.wall(a,b,A,B,.14)}
+function nearSpot(x,z){return inside(x,z,perimeter)}
+
+// ---- Milton Road, two timber play areas on painted rubber (Street View, March 2026)
+if(nearSpot(199,-192)){
+ playSites.push([192.8,-178.5,13],[206.5,-205.5,13])
+ let south=smooth([[190.1,-185.2],[195.1,-187.1],[198,-185.8],[199.8,-182.7],[200,-179.2],[198.3,-175.5],[195.7,-172],[192.8,-170.3],[189.7,-169.8],[186.6,-170.7],[185.3,-173],[185.9,-176],[188,-177.8],[189.5,-180],[189.6,-182.7]])
+ let north=smooth([[208,-213.4],[211.1,-213.2],[212.6,-209.9],[212.3,-206.5],[210,-202.2],[207.3,-199.5],[204.6,-197.6],[201.1,-197.8],[199.8,-199.5],[200.7,-202.2],[203.4,-203.9],[204.9,-206.9],[205.3,-210.3],[206.5,-212.6]])
+ for(let p of [south,north]){pad(p,0x34393c);kerbed(p)}
+ stripes(south,1.05,[[.04,.13,0x9c4844],[.13,.3,0x4d86ad],[.36,.47,0x9c4844],[.6,.72,0x4d86ad],[.8,.87,0x5b93b8]])
+ stripes(north,1.05,[[.1,.24,0x4d86ad],[.46,.55,0x4f8a6c],[.62,.78,0x4d86ad],[.8,.9,0x9c4844]])
+ for(let [i,c] of [0xe6c84b,0xd9633c,0x8fc26a,0xe6c84b,0xd9633c].entries())pad(disc(206.1+i*.62,-207.6-i*.75,.24,10),c,.042)
+ let s=spotAt(194.7,-182.4,-.26)
+ deck(s,-1.3,0,1.2,1.3,1.25,2.35,TIMBER,'0');deck(s,1.5,.1,1.2,1.3,1.25,2.35,TIMBER,'01')
+ for(let z of [-.4,.4])s.bar(TIMBER,-.7,z,2.2,.9,z,2.2,.09);for(let i=0;i<6;i++)s.bar(TIMBER,-.6+i*.29,-.4,2.2,-.6+i*.29,.4,2.2,.055)
+ // climbing panel with stone holds, facing the sea
+ s.box(0x7b6248,-2.05,1.05,0,.09,1.5,1.35);for(let i=0;i<9;i++)rock(0xb3a288,...(([x,z])=>[x,.55+(i%3)*.45,z])(s.at(-2.12,-.45+Math.floor(i/3)*.45+(i%2)*.08)),.14,.11,.14)
+ s.bar(TIMBER,-2.1,.75,1.2,-2.9,1.35,.05,.13);s.wall(-2.05,-.7,-2.05,.7,.1)
+ s.plank(TIMBER,1.6,.8,1.15,1.95,4.4,1.05,.34,.12);s.bar(TIMBER,1.35,.8,2,1.6,4.4,1.95,.08);s.bar(TIMBER,2,.8,2,2.25,4.4,1.95,.08)
+ deck(s,1.7,5.1,1.3,1.4,1.1,2.3,TIMBER,'12');ladder(s,2.4,5.1,1.1,3.2,5.1,.05,TIMBER,.6)
+ chute(s,1,5.6,1.12,-1.2,6.6,0xdedad2)
+ deck(s,.1,3.4,1.1,1.1,1.1,2.3,TIMBER,'0');s.plank(TIMBER,.65,3.9,1.1,1.1,4.6,1.1,.6,.07)
+ for(let a of [-2.4,-.4])s.post(TIMBER,a,9.6,.85);s.bar(TIMBER,-2.4,9.6,.62,-.4,9.6,.62,.13)
+ s=spotAt(208.6,-206.4,-.42)
+ swingSet(s,-.6,-3.3,2.2,2.35,1,TIMBER,TIMBER,2,.12,'basket')
+ tyreRow(s,-.2,-1.9,-.2,.9,4,.82);s.post(TIMBER,-.2,-1.9,1.5,.13);s.post(TIMBER,-.2,.9,1.5,.13);s.bar(TIMBER,-.2,-1.9,1.42,-.2,.9,1.42,.09)
+ deck(s,-.2,1.7,1.3,1.4,1.05,2.1,TIMBER,'1');s.plank(TIMBER,-.2,2.4,1.05,-.2,3.3,1.05,.8,.08);deck(s,-.2,3.9,1.3,1.3,1.05,2.1,TIMBER,'1')
+ chute(s,-.9,1.7,1.08,-3.3,1,0xd9dcdf,.55);s.plank(0x64503a,-.85,3.9,1.05,-2.1,3.9,.06,1,.09);s.wall(-.85,3.9,-2,3.9,.45)
+ swingSet(s,-.2,6.6,2.2,2.35,1,TIMBER,TIMBER,2,.12,'basket')
+ parkBench(197.6,-186.9,2.6);parkBench(186.7,-169.9,2.7,0x9d4a35);parkBench(189.4,-169.3,3,0x9d4a35);parkBench(201.3,-196.7,2.9,0x9d4a35);parkBench(203.7,-196.4,3.2,0x9d4a35)}
+
+// ---- Rocklands (Street View, March 2026)
+if(nearSpot(677,-775)){
+ playSites.push([665,-766,20],[694,-783,20],[712,-789,12])
+ let lawn=[[709.1,-779.6],[730.4,-788.9],[726.7,-791.6],[721.9,-796],[718.3,-800.3],[712.4,-792.2],[708.6,-787.4],[704.9,-784.7],[701.4,-784.5],[697.8,-785.2],[691.1,-787.6],[685.6,-787.6],[680.9,-786.3],[675.6,-783],[670.2,-776],[667.7,-773.5],[664.4,-771.7],[659.2,-770.8],[653.8,-770.8],[653,-759.3],[649.7,-757.7],[652.5,-750.4],[653.9,-751],[666.4,-756.2],[674.2,-760.3],[679.2,-766.5],[681.1,-770.3],[683.7,-773.8],[687.1,-776.1],[691.7,-777.6],[697,-778.7],[703.1,-778.4]]
+ pad(lawn,0xa3a354,.028);each([...lawn.slice(4),...lawn.slice(0,2)],(x,z,l,r)=>box(0x8d877b,x,.022,z,.13,.05,l+.03,0,r))
+ let west=[[654.7,-770.6],[661.6,-770.9],[664.1,-764.6],[670.2,-767.5],[676.1,-774],[679.4,-771.9],[675.5,-765.9],[670.6,-761.7],[664.5,-759.2],[653.9,-759.8]]
+ pad(west,0x5b8cb2,.034);stripes(west,0,[[0,.13,0x9a4a42],[.52,.63,0x9a4a42],[.86,1,0x9a4a42]],.04)
+ let east=[[703.2,-784.2],[706.9,-786.2],[711.6,-791.9],[718.6,-800.6],[726.2,-792.2],[703.5,-781.3]]
+ pad(east,0x4b7a69,.034);stripes(east,.905,[[0,.2,0x4a80c0],[.2,.34,0x984640],[.52,.7,0x4f86b8],[.7,.88,0x984640],[.88,1,0x303338]],.04)
+ let s=spotAt(658.3,-768.6,.12);swingSet(s,0,0,5.6,2.5,4,0x2f5f86,0x2c5d63,3,.08)
+ s=spotAt(657.6,-762.7,.1);swingSet(s,0,0,3.4,2.6,2,0x2d4f86,0x9c3a33,2,.09)
+ // tarred timber trail
+ let T0=[[661.8,-762.3],[664.5,-762.4],[667.2,-763],[669.7,-764.2],[671.9,-765.6],[674,-767.4],[675.8,-769.4]]
+ T0.forEach(([x,z],i)=>{let q=T0[Math.min(i+1,6)],p=T0[Math.max(i-1,0)],r=Math.atan2(q[0]-p[0],q[1]-p[1]),k=spotAt(x,z,r),n=T0[i+1],y=[.95,.85,1,1.05,1.05,1,1.15][i]
+  for(let a of [-.55,.55]){k.post(TARRED,a,0,2.05,.17);k.box(0x9e3d30,a,.09,0,.19,.18,.19)}
+  if(!n)return
+  let l=hypot(n[0]-x,n[1]-z),e=spotAt(x,z,Math.atan2(n[0]-x,n[1]-z))
+  for(let a of [-.55,.55])e.bar(TARRED,a,0,1.8,a,l,1.8,.1)
+  if(i===1){for(let j=1;j<7;j++)e.ring(tyre,RUBBER,0,.62,j*l/7,.9,PI/2);e.bar(TARRED,-.5,l/2,.9,.5,l/2,.9,.07)}
+  else if(i%2)for(let j=0;j<8;j++)e.box(0x5b4330,0,y+(j%2)*.03-.12*sin(j/7*PI),(j+.5)*l/8,.98,.05,l/8-.05)
+  else e.plank(0x5b4330,0,0,y,0,l,y,1,.07)})
+ s=spotAt(675.8,-769.4,.5);ladder(s,1.2,-.4,1,2.1,-.7,.05,TARRED,.6);chute(s,-.1,-.4,1.18,.2,-3.1,0xb8392f)
+ s=spotAt(666.2,-767.9,-2.28);ladder(s,0,-.9,0,0,0,2.1,0x2f5a4c,.6,.28,.055);for(let a of [-.32,.32]){s.bar(0x2f5a4c,a,0,0,a,0,3,.055);s.bar(0x2f5a4c,a,-.9,2.1,a,0,3,.045);s.wall(a,0,a,0,.06)}
+ s.box(0x2f5a4c,0,2.1,.25,.6,.05,.5);chute(s,0,.5,2.1,0,3.8,0x3f6c57,.52)
+ // hoop tunnel on a ladder arch
+ s=spotAt(676.4,-777.6,2.15);let steel=0xd8dcd9
+ for(let i=0;i<7;i++)s.ring(hoop,steel,0,1.42,-1.5+i*.5,1.36);for(let i=0;i<8;i++){let a=i*PI/4+.2;s.bar(steel,1.36*cos(a),-1.5,1.42+1.36*sin(a),1.36*cos(a),1.5,1.42+1.36*sin(a),.035)}
+ s.wall(-1.3,-1.5,1.3,-1.5,.06);s.wall(-1.3,1.5,1.3,1.5,.06)
+ for(let i=0,p=null;i<=8;i++){let t=i/8,q=[1.8+5.4*t,1.5*sin(PI*t)];if(p)for(let e of [-.35,.35]){s.bar(steel,e,p[0],p[1],e,q[0],q[1],.05)}if(i&&i<8)s.bar(steel,-.35,q[0],q[1],.35,q[0],q[1],.04);p=q}
+ s.wall(0,1.9,0,2.6,.35);s.wall(0,6.4,0,7.1,.35)
+ // the herd: tubular steel seats with horns, white and yellow
+ for(let [i,[x,z]] of [[688.8,-786.2],[691.2,-785.5],[693.7,-784.5],[695.8,-783.7],[698.2,-784.1],[700.3,-783.2],[698,-782.8],[695.9,-782.5],[693.6,-783.5],[691.4,-782.4],[689.2,-782.9],[689.2,-781.4]].entries()){
+  let c=[0,3,6,10].includes(i)?0xe2b13a:0xeceae2,k=spotAt(x,z,-.5+hash(x,z)*1.1)
+  k.box(c,0,.74,0,.3,.05,.62);k.plank(c,0,-.31,.72,0,-.4,.5,.3,.04)
+  for(let a of [-1,1]){k.bar(c,a*.13,.26,.73,a*.24,.36,.04,.05);k.bar(c,a*.13,-.26,.73,a*.24,-.36,.04,.05);k.bar(c,a*.24,-.42,.045,a*.24,.42,.045,.05);k.bar(c,a*.05,.44,1.1,a*.2,.42,1.24,.04);k.bar(c,a*.2,.42,1.24,a*.17,.44,1.42,.032)}
+  k.bar(c,0,.28,.74,0,.42,1.08,.06);k.plank(c,0,.38,1.12,0,.66,.98,.13,.1);k.wall(0,-.3,0,.35,.2)}
+ // blue climbing rail on red posts, winding down to two rubber mounds
+ let W=[[704.9,-782.2],[706.9,-784],[709.6,-785.4],[711.2,-788],[713.9,-789.2],[716,-791.4]],way=new T.CatmullRomCurve3(W.map(([x,z],i)=>new V3(x,2.25+.2*sin(i*2.1),z))).getPoints(34)
+ for(let i=0;i<way.length-1;i++){let p=way[i],q=way[i+1],l=hypot(q.x-p.x,q.z-p.z),nx=(q.z-p.z)/l*.42,nz=-(q.x-p.x)/l*.42
+  for(let e of [-1,1])strut(log,0x2f63b0,p.x+e*nx,p.y,p.z+e*nz,q.x+e*nx,q.y,q.z+e*nz,.06);strut(log,0x2f63b0,p.x-nx,p.y,p.z-nz,p.x+nx,p.y,p.z+nz,.045)
+  if(i%6===0)for(let e of [-1,1]){strut(log,0xc4492f,p.x+e*nx,0,p.z+e*nz,p.x+e*nx,p.y,p.z+e*nz,.085);furniture.push([p.x+e*nx,p.z+e*nz,p.x+e*nx,p.z+e*nz,.05,false])}}
+ shape(dome,0x4f97c4,718.6,.02,-793.6,2.2,.72,2.2);furniture.push([718.6,-793.6,718.6,-793.6,1.3,false]);shape(dome,0xd2694a,719.5,.02,-797,1.1,.28,1.1);furniture.push([719.5,-797,719.5,-797,.5,false])
+ for(let [x,z,r] of [[657.3,-772.6,0],[661.2,-772.7,0],[652.2,-757.9,1.5],[664.9,-755.9,2.8],[680.8,-769.8,-2.2],[709.4,-780.4,-2.9]])parkBench(x,z,r)
+ for(let [x,z,w,r] of [[664.2,-774.1,3,.3],[651.3,-756.6,3,1.2],[722.4,-784.6,3.4,-2.75]]){let k=spotAt(x,z,r);k.box(0x6b655c,0,.24,-.35,w,.46,.42);k.box(0x9c978c,0,.5,-.35,w+.08,.08,.5);k.wall(-w/2,-.35,w/2,-.35,.22)}
+ // ship's mast with three hooped tops
+ s=spotAt(700.8,-810);s.post(0x94744d,0,0,9.4,.2)
+ for(let [y,k] of [[4.1,1.75],[6.7,1.15],[8.5,.55]]){s.ring(hoop,0x3a3d3f,0,y,0,k,0,true);for(let i=0;i<3;i++){let a=i*PI/3,x=k*cos(a),z=k*sin(a);s.bar(0x3a3d3f,-x,-z,y,x,z,y,.03)}}
+ for(let i=0;i<4;i++){let a=i*PI/2+.4;s.bar(0x44484a,1.7*cos(a),1.7*sin(a),4.1,.05*cos(a),.05*sin(a),8.9,.018);s.bar(0x44484a,1.1*cos(a),1.1*sin(a),0,1.7*cos(a),1.7*sin(a),4.1,.018)}}
+
+// ---- Perceiving Freedom by Michael Elion, 2014: giant spectacles looking out to Robben Island. The lenses are gone.
+if(nearSpot(983.6,-1038)){
+ let s=spotAt(983.6,-1038.2,.3+PI),c=0xb5b6b2
+ let rim=e=>{let p=[[.42,1.95],[.62,2.3],[1.4,2.5],[2.6,2.52],[3.3,2.38],[3.36,1.9],[3.1,.95],[2.55,.32],[1.75,.14],[1.05,.38],[.62,1.05]].map(([x,y])=>new V3(e*x,y,0));return new T.CatmullRomCurve3(p,true,'centripetal').getPoints(30)}
+ for(let e of [-1,1]){let p=rim(e);for(let i=0;i<30;i++){let q=p[i],o=p[i+1];s.plank(new T.Color(c).multiplyScalar(.94+.1*hash(i,e)),q.x,0,q.y,o.x,0,o.y,.13,i>1&&i<11?.32:.24)}
+  s.plank(c,e*3.35,.02,2.3,e*3.5,-.25,2.3,.36,.12)
+  s.plank(c,e*3.48,-.1,2.3,e*3.4,-4.9,1.75,.09,.3);s.plank(c,e*3.4,-4.85,1.8,e*3.32,-6.7,.12,.09,.32)
+  s.wall(e*1,0,e*2.7,0,.12);s.wall(e*3.3,-6.2,e*3.32,-6.7,.12)}
+ s.plank(c,-.5,0,2.08,.5,0,2.08,.14,.34)}
+
+// ---- Pavilion Rotary Park: tricycle loop, timber castle and shade shelter behind a green fence
+if(nearSpot(-168,311)){
+ playSites.push([-164,311,16])
+ let line=smooth([[-180.9,311.8],[-179.5,309.7],[-176,307.8],[-172.2,305.9],[-166.8,302.5],[-163.7,299.8],[-160.6,298.9],[-157.7,299.8],[-156.3,302.8],[-155.8,305.8],[-157.4,308.5],[-160.2,308.8],[-163.3,308.5],[-166.8,309.5],[-169.5,311.4],[-172,313.9],[-174.5,315.2],[-177.6,314.7],[-179.9,313.5]])
+ pad(line.slice(),0xc3ab86,.026)
+ let side=k=>line.map(([x,z],i)=>{let a=line.at(i-1),b=line[(i+1)%line.length],l=hypot(b[0]-a[0],b[1]-a[1]);return[x+(b[1]-a[1])/l*k,z-(b[0]-a[0])/l*k]})
+ let ribbon=(a,b,c,y)=>{let p=side(a),q=side(b);p.forEach((v,i)=>{let j=(i+1)%p.length;pad([v,p[j],q[j],q[i]],c,y)})}
+ ribbon(-.75,.75,0x2f7f64,.032);ribbon(-.75,-.63,0xe9e6dc,.036);ribbon(.63,.75,0xe9e6dc,.036)
+ pad([[-170.2,313.2],[-166.9,311.8],[-165.2,318.3],[-169.1,320]],0xbfa680,.026)
+ pad([[-166,310.7],[-159.1,309.6],[-158.4,317.4],[-164.6,318.4]],0x2f3336,.034)
+ let s=spotAt(-162.1,313.7,.12)
+ for(let [a,b,h] of [[-1.7,-1.6,3.1],[1.6,-1.4,3.1],[0,1.5,3.3]]){deck(s,a,b,1.2,1.2,1.3,2.5,TARRED,'0123'.replace(a<0?'1':'3',''));for(let e of [-1,1])s.plank(0x7a5b3c,a+e*.75,b,2.45,a,b,h,1.5,.05)}
+ s.plank(TARRED,-1.1,-1.5,1.3,1,-1.4,1.3,.7,.07);s.plank(TARRED,1.4,-.8,1.3,.4,.9,1.3,.7,.07);chute(s,-2.3,-1.6,1.3,-4.4,-1.9,0x2f8f63);ladder(s,.6,1.5,1.3,1.5,1.7,.05,TARRED,.6)
+ swingSet(s,1.9,3,1.6,2.3,1,TIMBER,TIMBER,2,.12)
+ let hut=(x,z,r,w,d)=>{let k=spotAt(x,z,r);for(let a of [-w/2+.2,w/2-.2])for(let b of [-d/2+.2,d/2-.2])k.post(TARRED,a,b,2.3,.15);for(let e of [-1,1])k.plank(0x5a4a3a,0,e*(d/2+.25),2.2,0,0,3,w+.5,.08)}
+ hut(-164.8,305.5,.52,4.4,3.4);hut(-175,320.6,-.38,2.6,1.6)
+ parkBench(-172.2,303.8,.5);parkBench(-181.4,315.7,1.6)
+ let fence=(X,Z,U,V,gap)=>each([[X,Z],[U,V]],(x,z,l,r)=>{let k=spotAt(X,Z,r),runs=gap?[[0,gap-.9],[gap+.9,l]]:[[0,l]]
+  for(let [a,b] of runs){k.box(0x8a5a44,0,.28,(a+b)/2,.24,.56,b-a);for(let y of [.85,1.85])k.box(0x24523f,0,y,(a+b)/2,.04,.05,b-a);for(let t=a+.07;t<b;t+=.16)k.box(0x24523f,0,1.28,t,.025,1.42,.025);for(let t=a;t<b+.1;t+=Math.min(2.6,b-a))k.box(0x24523f,0,1,Math.min(t,b),.08,2,.08);k.wall(0,a,0,b,.12)}})
+ fence(-184.6,318.1,-157.8,329.2,10.2);fence(-157.8,329.2,-155,327.3);fence(-155,327.3,-148.8,313.5)}
+
+// ---- Mouille Point Adventure Playground, once the map reaches that far (satellite 2026, Street View September 2026)
+if(nearSpot(1280,-1590)){
+ playSites.push([1270,-1581,20],[1300,-1598,14],[1298,-1575,12])
+ let fort=[[1263.8,-1597.2],[1285.2,-1586.8],[1276.1,-1565.7],[1253.8,-1574.1]]
+ pad(fort,0x2c3f4b);pad([[1265,-1586.1],[1274.2,-1588.6],[1278.3,-1576.4],[1268.4,-1573.4]],0x98453f,.036);kerbed(fort,0xb0714f)
+ let s=spotAt(1270.4,-1581.4,.21),D=1.7
+ deck(s,0,0,2.4,2.4,D,5.6,TARRED);for(let i=0;i<12;i++)s.box(TARRED,-1.1+i*.2,4,0,.18,.07,2.4)
+ for(let [a,b,A,B] of [[-1.2,-1.2,1.2,-1.2],[1.2,-1.2,1.2,1.2],[1.2,1.2,-1.2,1.2],[-1.2,1.2,-1.2,-1.2]]){for(let y of [4.4,4.9])s.bar(TARRED,a,b,y,A,B,y,.08);for(let i=1;i<7;i++){let k=i/7;s.bar(TARRED,a+(A-a)*k,b+(B-b)*k,4,a+(A-a)*k,b+(B-b)*k,4.9,.05)}}
+ for(let i=0;i<8;i++){let a=i*PI/4,p=[1.75*cos(a),1.75*sin(a)],q=[1.75*cos(a+PI/4),1.75*sin(a+PI/4)];s.bar(TARRED,...p,5.55,...q,5.55,.08);s.plank(0x5b4636,(p[0]+q[0])/2,(p[1]+q[1])/2,5.5,0,0,6.3,.95,.05)}
+ s.bar(TARRED,0,0,6.2,0,0,8.6,.08);ladder(s,.7,.9,D,.7,.2,4,TARRED,.6)
+ for(let [a,b,rails] of [[0,-8.2,'013'],[8.4,.2,'012'],[-8.6,.2,'023'],[0,9.8,'123']]){
+  deck(s,a,b,2.6,2.6,D,3,TARRED,rails);let l=hypot(a,b),ua=a/l,ub=b/l,far=l-1.3
+  s.plank(0x55402f,ua*1.2,ub*1.2,D,ua*far,ub*far,D,1.2,.08)
+  for(let e of [-.62,.62])for(let y of [D+.45,D+.95])s.bar(TARRED,ua*1.2+e*ub,ub*1.2-e*ua,y,ua*far+e*ub,ub*far-e*ua,y,.08)
+  for(let t=2.6;t<far;t+=1.9)for(let e of [-.62,.62])s.post(TARRED,ua*t+e*ub,ub*t-e*ua,D+1,.12)}
+ for(let e of [-1,1])s.plank(0x4a4f55,0,9.8+e*1.7,3.1,0,9.8,3.9,3.2,.06)
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++)s.ring(tyre,RUBBER,-9.93,.42+j*.62,-.8+i*.62,1.02,PI/2)
+ s.wall(-9.93,-1,-9.93,1.3,.12);ladder(s,-8.6,1.5,D,-8.6,2.7,.05,TARRED,1.1);ladder(s,8.4,1.5,D,8.4,2.7,.05,TARRED,1.1)
+ s.box(0x6a4a34,0,1.4,-9.6,2.8,2.7,.14);s.wall(-1.4,-9.6,1.4,-9.6,.12);chute(s,-1.2,.6,D,-2.6,4.6,0x2f8f7c);chute(s,1.2,9.8,D,4.6,9.4,0x3b6fb3)
+ let round=smooth([[1289.2,-1601.5],[1292.3,-1604.6],[1297.7,-1605.9],[1303.9,-1604.9],[1308.5,-1601.9],[1310,-1597.6],[1308.5,-1593.4],[1304.6,-1590.7],[1299.3,-1590.5],[1294.3,-1592.6],[1290,-1596.1],[1288.1,-1599.2]])
+ let low=smooth([[1288.9,-1578.8],[1290.2,-1582.2],[1293.5,-1583.8],[1300,-1583.4],[1307,-1582.5],[1307,-1579.1],[1305,-1573.7],[1302,-1568.7],[1298.9,-1568],[1295.4,-1569.9],[1292.7,-1572.6],[1289.6,-1576.1]])
+ pad(round,0x4c6f8a);stripes(round,.3,[[.1,.28,0x3b4247],[.55,.66,0x4d7a6c]]);kerbed(round);pad(low,0x39434a);stripes(low,.9,[[.2,.36,0x98453f],[.7,.82,0x4c7fa6]]);kerbed(low)
+ pad(disc(1289.8,-1571.2,2.5),0x7fa45e);kerbed(disc(1289.8,-1571.2,2.5))
+ // arched swing: six bowed legs to a ring
+ s=spotAt(1303.7,-1597.8)
+ for(let i=0;i<6;i++){let a=i*PI/3+.3,c=[0x2f4f93,0xe0b23a,0x2f6a55][i%3],u=[cos(a),sin(a)];for(let e of [-.22,.22]){let q=k=>[k*u[0]-e*u[1],k*u[1]+e*u[0]];let p=[[3.9,0],[3.3,1.35],[2.4,2.3],[1.6,2.65]];for(let j=1;j<4;j++)s.bar(c,...q(p[j-1][0]),p[j-1][1],...q(p[j][0]),p[j][1],.07)}
+  for(let [k,y] of [[3.6,.7],[3.3,1.35],[2.85,1.85]])s.bar(c,k*u[0]+.22*u[1],k*u[1]-.22*u[0],y,k*u[0]-.22*u[1],k*u[1]+.22*u[0],y,.05);s.wall(3.9*u[0],3.9*u[1],3.9*u[0],3.9*u[1],.2)
+  let [x,z]=s.at(1.6*cos(a+PI/6),1.6*sin(a+PI/6));if(i%2)swings.push({x,z,y:2.6,r:PI/2-a-PI/6,len:2,seat:'tyre',ang:0,vel:0,t:rand()*9})}
+ for(let k of [0,.12])s.ring(hoop,0x2f6a55,0,2.62+k,0,1.6,0,true)
+ // seesaw resting on half-buried tyres
+ s=spotAt(1297.9,-1602.2,2.2);for(let e of [-1,1]){s.bar(0xb23a2e,e*.3,-.3,0,0,0,.8,.06);s.bar(0xb23a2e,e*.3,.3,0,0,0,.8,.06)}s.bar(0x2f6a55,0,-2.2,.45,0,0,.85,.16);s.bar(0x2d57a0,0,0,.85,0,2.2,1.25,.16)
+ for(let [b,y] of [[-1.9,.6],[-1.5,.68],[1.5,1.22],[1.9,1.3]]){s.bar(0x2a3338,-.26,b,y+.12,.26,b,y+.12,.045);s.bar(0x2a3338,0,b,y-.1,0,b,y+.12,.045)}for(let b of [-2.1,2.1])s.ring(tyre,RUBBER,0,.02,b,1);s.wall(0,-2.2,0,2.2,.2)
+ s=spotAt(1291.7,-1600.7,-.5);ladder(s,0,-1.7,0,0,-.9,1.9,0x2f5a4c,.6);s.box(0x2f5a4c,0,1.9,-.65,.6,.05,.5);chute(s,0,-.4,1.9,0,2.6,0x2d57a0)
+ // red and blue ship
+ s=spotAt(1294.6,-1578.6,1.35);for(let [b,w] of [[-2,1.6],[1.7,1.8]]){deck(s,0,b,w,1.5,1.2,2.5,0x7b4030,'');for(let e of [-1,1])s.box(0x2d57a0,e*w/2,1.65,b,.06,.7,1.4)}
+ s.plank(0x7b4030,0,-1.3,1.2,0,1,1.2,.8,.08);for(let e of [-.4,.4])s.bar(0x7b4030,e,-1.3,1.9,e,1,1.9,.07);chute(s,0,2.5,1.2,0,5,0xc23a30);chute(s,0,-2.8,1.2,0,-5,0xc23a30);s.post(0x7b4030,0,.9,5.2,.12);s.plank(0xe9e6dc,0,.9,4.6,0,1.7,2.7,.03,.7)
+ for(let [i,[x,z]] of [[1302.7,-1579.5],[1302.7,-1577],[1301,-1574.3]].entries()){let k=spotAt(x,z,i*1.3),c=[0x2f7f8f,0x3f8a63,0x2f7f8f][i];for(let j=0;j<5;j++)k.ring(hoop,0x33383a,0,.06+j*.07,0,.15,0,true);k.box(c,0,.55,0,.26,.34,.8);k.box(c,0,.85,.38,.2,.4,.26);k.bar(0x2a2d2f,-.24,.28,.88,.24,.28,.88,.04);k.wall(0,-.3,0,.4,.17)}
+ // the red roundabout: drawn and spun in lawnStep
+ spinners.push({x:1298,z:-1571.3,rad:1.7,ang:0,vel:0});furniture.push([1298,-1571.3,1298,-1571.3,1.62,false])}
+if(rubberMat.v.length){
+ // pressed rubber crumb in metre tiles
+ let cv=document.createElement('canvas');cv.width=cv.height=256;let g=cv.getContext('2d'),px=g.createImageData(256,256)
+ for(let i=0;i<65536;i++){let n=hash(i%256*.37,Math.floor(i/256)*.73),joint=i%128<1||Math.floor(i/256)%128<1,k=(joint?150:178)+44*n-(n>.93?40:0);px.data.set([k,k,k,255],i*4)}
+ g.putImageData(px,0,0);let crumb=new T.CanvasTexture(cv);crumb.wrapS=crumb.wrapT=T.RepeatWrapping;crumb.colorSpace=T.SRGBColorSpace;crumb.anisotropy=8;crumb.generateMipmaps=true
+ let uv=[];for(let i=0;i<rubberMat.v.length;i+=3)uv.push(rubberMat.v[i]/2,rubberMat.v[i+2]/2)
+ let o=mesh(rubberMat.v,rubberMat.c,uv,crumb);Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});o.castShadow=false;o.receiveShadow=true}
+return{swings,spinners,playSites}})()
 // ---------------------------------------------------------------- Green Point landmarks
 { // Cape Town Stadium: woven skin in pale bands under a saddle-shaped roof with an oval opening
  let [cx,cz,turn,A,E]=GP.stadium,n=112,ring=(k,i,y)=>{let t=i/n*2*PI,a=A*k*cos(t),b=E*k*sin(t);return[cx+a*sin(turn)+b*cos(turn),y,cz+a*cos(turn)-b*sin(turn)]}
@@ -3625,6 +3846,7 @@ function draw(){
   for(let i=0;i<count;i++)physics(dt/count)
   crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
+  lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   cameraFrame(dt,x,z);if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
@@ -3664,6 +3886,145 @@ path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();m.restore();m.save
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 if(isGL){cullSectors(x,z);if(!launching)watchSpeed(elapsed);composeFrame()}else renderer.render(S,cam)}
 requestAnimationFrame(draw)}
+// ---------------------------------------------------------------- life on the lawns
+// Picnics, and everything out there that moves: swings, the roundabout, balls, baskets and umbrellas.
+// Heights are above the ground, as elsewhere; the shader adds the land.
+const lawnStep=(()=>{
+const V=T.Vector3,Q=T.Quaternion,up=new V(0,1,0),{swings,spinners,playSites}=lawns
+// ---- small pieces drawn from one list per shape, refilled each frame with what is near
+const cloth=document.createElement('canvas');cloth.width=cloth.height=128
+{let g=cloth.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='rgba(20,18,30,.3)';for(let i=0;i<4;i++){g.fillRect(i*32,0,14,128);g.fillRect(0,i*32,128,14)}g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<4;i++){g.fillRect(i*32+22,0,2,128);g.fillRect(0,i*32+22,128,2)}}
+const tartan=new T.CanvasTexture(cloth);tartan.colorSpace=T.SRGBColorSpace;tartan.anisotropy=4
+const rug=new T.PlaneGeometry(1,1,10,10);rug.rotateX(-PI/2);{let p=rug.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i),edge=Math.max(Math.abs(x),Math.abs(z))>.49;p.setXYZ(i,x+(edge?.012*sin(z*23):0),edge?0:.35+.3*sin(x*17+z*9)+.3*sin(z*21-x*6),z+(edge?.012*sin(x*19):0))}rug.computeVertexNormals()}
+const shade8=new T.ConeGeometry(1,.42,8,1,true),plain=new T.MeshStandardMaterial({roughness:.75,side:T.DoubleSide,envMapIntensity:.6})
+const kinds={cube:[cube,plain,900],can:[cyl,plain,500],ball:[new T.SphereGeometry(.5,14,10),plain,200],rug:[rug,new T.MeshStandardMaterial({map:tartan,roughness:.95,side:T.DoubleSide,envMapIntensity:.4}),90],cone:[shade8,plain,40],tyre:[new T.TorusGeometry(.29,.095,7,16),plain,40]}
+for(let k in kinds){let [g,m,n]=kinds[k],o=new T.InstancedMesh(g,m,n);o.castShadow=k!=='rug';o.receiveShadow=true;o.frustumCulled=false;o.count=0;o.setColorAt(0,new T.Color());S.add(o);kinds[k]={o,n,i:0}}
+const M=new T.Matrix4(),N=new T.Matrix4(),K=new Map(),tone=c=>{if(!K.has(c))K.set(c,new T.Color(c));return K.get(c)}
+function put(kind,m,c){let k=kinds[kind];if(k.i<k.n){k.o.setMatrixAt(k.i,m);k.o.setColorAt(k.i++,tone(c))}}
+// piece: shape, colour, middle x y z, size x y z, turn about x y z
+const piece=(kind,c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>({kind,c,m:new T.Matrix4().compose(new V(x,y,z),new Q().setFromEuler(new T.Euler(rx,ry,rz)),new V(w,h,d))})
+// group: the picnic being laid out; its things are only there while some of its people are
+const things=[],groups=[];let group=null
+// tall: how far the middle stands above the ground; grip: how fast it stops; lift: how readily it flies
+function thing(x,z,r,pieces,o){
+ let t={x,z,r,pieces,rad:.25,mid:.15,grip:5,lift:.3,air:.1,roll:false,...o};t.home=[x,t.mid,z];t.p=new V(x,t.mid,z);t.q=new Q().setFromAxisAngle(up,r);t.v=new V();t.w=new V();t.awake=false;t.away=0;t.group=group;things.push(t);return t}
+const COOL=[0x2f6fa8,0xb8382f,0x2f7d6b],WARM=[0xc4473a,0x3f6f9e,0xd9a13c,0x4c8a5f,0x7a4f86,0xe0dccf,0x2f4a63]
+const MAKE={
+ rug:(x,z,r,w,d,c)=>thing(x,z,r,[piece('rug',c,0,0,0,w,.03,d)],{flat:true,rad:Math.min(w,d)*.36,mid:.035}),
+ basket:(x,z,r)=>thing(x,z,r,[piece('cube',0xa9783f,0,-.02,0,.46,.24,.3),piece('cube',0xc39355,0,.115,0,.48,.03,.32),piece('cube',0x8a5e30,0,.2,-.0,.03,.03,.02),piece('cube',0x8a5e30,-.17,.16,0,.025,.13,.03),piece('cube',0x8a5e30,.17,.16,0,.025,.13,.03),piece('cube',0x8a5e30,0,.225,0,.36,.025,.03)],{mid:.15}),
+ cooler:(x,z,r,c)=>thing(x,z,r,[piece('cube',c,0,-.03,0,.56,.28,.34),piece('cube',0xeeece4,0,.14,0,.58,.07,.36),piece('cube',0xd5d3cc,0,.19,0,.3,.03,.04)],{mid:.18,lift:.22}),
+ bag:(x,z,r,c)=>thing(x,z,r,[piece('cube',c,0,-.02,0,.36,.26,.2),piece('cube',c,0,.13,0,.3,.06,.05)],{mid:.16}),
+ bottle:(x,z,c)=>thing(x,z,0,[piece('can',c,0,-.03,0,.075,.2,.075),piece('can',c,0,.11,0,.03,.09,.03)],{rad:.05,mid:.14,lift:.5}),
+ bowl:(x,z,c)=>thing(x,z,0,[piece('can',c,0,0,0,.26,.06,.26),piece('ball',0xc9a24f,0,.035,0,.2,.08,.2)],{rad:.13,mid:.07,lift:.5}),
+ ball:(x,z,c)=>thing(x,z,0,[piece('ball',c,0,0,0,.24,.24,.24),piece('cube',0x25282a,0,0,.105,.09,.09,.03),piece('cube',0x25282a,.105,0,0,.03,.09,.09),piece('cube',0x25282a,0,.105,0,.09,.03,.09),piece('cube',0x25282a,-.105,0,0,.03,.09,.09),piece('cube',0x25282a,0,0,-.105,.09,.09,.03)],{rad:.12,mid:.12,grip:.5,lift:.45,roll:true}),
+ frisbee:(x,z,c)=>thing(x,z,0,[piece('can',c,0,0,0,.27,.025,.27)],{rad:.13,mid:.05,lift:.8,air:.5}),
+ book:(x,z,r,c)=>thing(x,z,r,[piece('cube',c,0,0,0,.2,.03,.28)],{rad:.12,mid:.055,lift:.6}),
+ umbrella:(x,z,r,c)=>{let ps=[piece('can',0xe8e6df,0,0,0,.035,2.1,.035),piece('cone',c,0,.98,0,1.15,1,1.15),piece('cone',0xf3efe4,0,1.1,0,.55,.62,.55)];return thing(x,z,r,ps,{rad:.12,mid:1.05,lift:.55,air:.9,tall:true,tilt:.13})}}
+// ---- where people sit: open grass by the promenade, clear of paths, play areas, trees and each other
+const taken=[],hush=(x,z)=>hash(x*1.7+3,z*.9-5)
+const pathGap=(x,z)=>{let d=1e9;for(let [n,w,p] of P)each(p,(_,__,l,r,X,Z,u,v)=>{let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,hypot(x-X-t*dx,z-Z-t*dz)-w/2)});return d}
+function openLawn(x,z){
+ if(!G.some(p=>inside(x,z,p))||!inside(x,z,perimeter)||[...gyms,...beaches,poolGround].some(p=>inside(x,z,p)))return false
+ if(playSites.some(([X,Z,r])=>hypot(x-X,z-Z)<r)||hypot(x-983.6,z+1035)<9||circleHit(x,z,2.3)||houseAt(x,z))return false
+ let shore=nearest(x,z,promenadeEdges)[0];return shore>1.5&&shore<62&&roadAt(x,z)[0]>6&&pathGap(x,z)>2.6&&!taken.some(([X,Z])=>hypot(x-X,z-Z)<15)}
+const sea=(x,z)=>{let best=1e9,to=0;for(let [X,Z,u,v] of promenadeEdges){let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1),a=X+t*dx,b=Z+t*dz,d=hypot(x-a,z-b);if(d<best){best=d;to=Math.atan2(a-x,b-z)}}return to}
+function party(x,z,style){
+ let r=sea(x,z)+(hush(z,x)-.5)*.7,pick=(a,k)=>a[Math.floor(hash(x+k*7.3,z-k*3.1)*a.length)],c=pick(WARM,1),at=(a,b)=>[x+a*cos(r)+b*sin(r),z-a*sin(r)+b*cos(r)]
+ let sit=(a,b,turn,kind)=>{let h=restPerson(...at(a,b),r+turn,kind);if(h)group.people.push(h)},face=(a,b)=>Math.atan2(-a,-b)
+ taken.push([x,z]);groups.push(group={people:[],out:true})
+ if(style===0){ // two people side by side
+  MAKE.rug(x,z,r,2.3,2,c);sit(-.55,-.15,.12,'lean');sit(.6,-.1,-.15,pick(['sit','lean'],2));MAKE.basket(...at(0,-1.2),r+.4);MAKE.bottle(...at(.02,.55),0x3d6b45)
+ }else if(style===1){ // friends in a ring
+  MAKE.rug(x,z,r,2.7,2.7,c);let n=3+Math.floor(hush(x+9,z)*2);for(let i=0;i<n;i++){let t=i/n*2*PI+.5,a=1.02*sin(t),b=1.02*cos(t);sit(a,b,face(a,b),'sit')}
+  MAKE.bowl(...at(-.12,.05),0xe9e4d6);MAKE.bottle(...at(.2,.12),0x6d2f38);MAKE.cooler(...at(2,.2),r+.2,pick(COOL,3));if(hush(z,x+4)<.6)MAKE.ball(...at(-2.7,1.8),0xf2f0ea)
+ }else if(style===2){ // family under an umbrella
+  MAKE.rug(...at(-1,0),r,1.9,2.2,c);MAKE.rug(...at(1.05,.1),r+.08,1.9,2.2,pick(WARM,4));sit(-1,-.35,.1,'lean');sit(-1.05,.75,face(-1,.8)+.2,'sit');sit(1.1,-.3,-.2,'lean');sit(1.05,.8,2.4,'sit')
+  MAKE.umbrella(...at(0,-.75),r,pick([0xd8513f,0x3f7fb5,0xe0b13d,0x3f8f7a],5));MAKE.cooler(...at(2.4,-.8),r,pick(COOL,6));MAKE.basket(...at(-2.3,-.7),r+.3);MAKE.bowl(...at(0,.45),0xd9e3e6);MAKE.frisbee(...at(2.8,1.9),0xe0572f)
+ }else if(style===3){ // one person lying in the sun
+  MAKE.rug(x,z,r,.95,2.1,pick(WARM,7));sit(0,0,PI*(hush(x,z+2)<.5),pick(['lie','front'],8));MAKE.bag(...at(.85,-.5),r+.5,pick(WARM,9));MAKE.bottle(...at(.75,.1),0x7fb4c9)
+ }else{ // a reader
+  MAKE.rug(x,z,r,1.5,1.7,c);sit(0,-.1,0,pick(['lean','sit'],2));MAKE.bag(...at(-.95,-.45),r,pick(WARM,3));MAKE.book(...at(.6,.5),r+.6,pick(WARM,8))}
+ group=null}
+if(typeof restPerson==='function'){
+ let spots=[]
+ for(let [X,Z,u,v] of promenadeEdges){let l=hypot(u-X,v-Z);for(let t=4;t<l;t+=8)for(let side of [-1,1])for(let d=9;d<58;d+=7){
+  let x=X+(u-X)*t/l+side*(v-Z)/l*d,z=Z+(v-Z)*t/l-side*(u-X)/l*d;x+=(hush(x,z)-.5)*5;z+=(hush(z,x)-.5)*5;spots.push([hush(x+2,z+7)+d*.004,x,z])}}
+ spots.sort((a,b)=>a[0]-b[0]);let n=0
+ for(let [,x,z] of spots){if(n>=44)break;if(openLawn(x,z))party(x,z,[0,3,1,4,0,2,3,1,4,2][n++%10])}
+ // someone on about one bench in four, looking the way the bench faces
+ for(let [kind,x,z,r] of locations)if(kind==='bench'&&hush(x,z)<.27&&inside(x,z,perimeter)){
+  let away=[-cos(r),sin(r)],h=restPerson(x+away[0]*.75,z+away[1]*.75,Math.atan2(...away),'seat');if(h){h.x=h.homeX=x+away[0]*.03;h.z=h.homeZ=z+away[1]*.03;pose(h)}}}
+// ---- knocks
+function thud(power,at){if(power>1.5)impactSound(2,Math.min(9,power*.45),at)}
+function knock(t,vx,vz,nx,nz,power){
+ t.awake=true;t.away=0
+ if(t.flat){t.v.set(vx*.35,0,vz*.35);t.w.set(0,(Math.random()-.5)*power*.25,0);return}
+ t.v.set(vx*(.8+Math.random()*.35)+nx*power*.18,1+power*t.lift*(.6+Math.random()*.6),vz*(.8+Math.random()*.35)+nz*power*.18)
+ t.w.set(vz,(Math.random()-.5)*power,-vx).multiplyScalar(t.tall?.35:.9)}
+const spin=new Q(),axis=new V()
+function tidy(t){t.p.set(...t.home);t.q.setFromAxisAngle(up,t.r);t.v.set(0,0,0);t.w.set(0,0,0);t.awake=false}
+function moveThing(t,dt,player){
+ // the Golf, as a box; then a walker, who only nudges
+ let dx=t.p.x-pos.x,dz=t.p.z-pos.z,moving=hypot(carVX,carVZ)
+ if(dx*dx+dz*dz<9&&t.p.y-t.mid<1&&!walk){
+  let C=cos(a),S_=sin(a),s=dx*C-dz*S_,l=dx*S_+dz*C,ex=.87+t.rad-Math.abs(s),ez=1.95+t.rad-Math.abs(l)
+  if(ex>0&&ez>0&&moving>.4){
+   let n=ex<ez?[Math.sign(s)*C,-Math.sign(s)*S_]:[Math.sign(l)*S_,Math.sign(l)*C]
+   if(t.flat){if(moving>3&&t.v.lengthSq()<1)knock(t,carVX,carVZ,0,0,moving)}
+   else if(t.v.x*carVX+t.v.z*carVZ<moving*moving*.6){knock(t,carVX,carVZ,...n,moving);thud(moving,t.p)}
+   else{let d=Math.min(ex,ez);t.p.x+=n[0]*d;t.p.z+=n[1]*d}}}
+ if(walk&&!t.flat&&!t.tall){let X=t.p.x-person.x,Z=t.p.z-person.z,d=hypot(X,Z),pace=hypot(vx,vz)
+  if(d<t.rad+.3&&d>.01&&t.p.y<.6&&pace>.5&&person.y<.4){let k=t.roll?1.7:.75;t.awake=true;t.away=0;t.v.set(X/d*pace*k,t.roll&&pace>3?1.6:.35,Z/d*pace*k);t.w.set(t.v.z,0,-t.v.x).multiplyScalar(t.roll?8:2)}}
+ if(!t.awake)return
+ t.away+=dt
+ let v=t.v,p=t.p,drag=Math.exp(-dt*t.air);v.x*=drag;v.z*=drag;if(!t.flat)v.y-=9.81*dt
+ let X=p.x+v.x*dt,Z=p.z+v.z*dt
+ if(circleHit(X,Z,Math.min(.2,t.rad))&&!t.flat){v.x*=-.35;v.z*=-.35;thud(hypot(v.x,v.z),p)}else{p.x=X;p.z=Z}
+ p.y+=v.y*dt
+ // resting height depends on which way up it has come down
+ let rest=t.flat?t.mid:t.tall?.12+.93*Math.abs(axis.set(0,1,0).applyQuaternion(t.q).y):t.mid,down=p.y<=rest
+ if(down){p.y=rest;let hard=-v.y;v.y=hard>1.2?hard*(t.roll?.62:.28):0;if(hard>2)thud(hard,p);let k=Math.exp(-dt*t.grip*(t.flat?.9:1));v.x*=k;v.z*=k
+  if(t.roll)t.w.set(v.z/t.rad,0,-v.x/t.rad);else t.w.multiplyScalar(Math.exp(-dt*7))}
+ let turn=t.w.length();if(turn>.01)t.q.premultiply(spin.setFromAxisAngle(axis.copy(t.w).multiplyScalar(1/turn),turn*dt))
+ if(down&&hypot(v.x,v.z)<.06&&Math.abs(v.y)<.1&&turn<.2){v.set(0,0,0);t.w.set(0,0,0)
+  // tidied up once nobody is there to see it, like the people
+  if(t.away>12&&hypot(p.x-player.x,p.z-player.z)>60&&hypot(t.home[0]-player.x,t.home[2]-player.z)>60)tidy(t)}}
+const O=new V(),U=new V(),one=new V(1,1,1),tiltQ=new Q()
+let was=0,look=0
+const REACH=135
+function step(dt){
+ for(let k in kinds)kinds[k].i=0
+ let player=walk?person:pos,close=(x,z)=>hypot(x-player.x,z-player.z)<REACH
+ // a hard stop against a frame shakes what hangs from it
+ let speed=hypot(carVX,carVZ),jolt=!walk&&was-speed>3.5&&was>4?was:0;was=speed
+ if(jolt&&playSites.some(([x,z,r])=>hypot(pos.x-x,pos.z-z)<r+3)){impactSound(nextHit++%2,jolt*.7,pos);for(let s of swings)if(hypot(s.x-pos.x,s.z-pos.z)<7)s.vel+=jolt*.22*(Math.random()<.5?-1:1)}
+ if((look-=dt)<0){look=.4;let here=new Set(people);for(let g of groups)g.out=g.people.some(h=>here.has(h))}
+ for(let t of things)if(t.group&&!t.group.out){if(t.awake)tidy(t)}else if(close(t.p.x,t.p.z)||t.awake&&close(t.home[0],t.home[2])){
+  let left=dt;while(left>1e-5){let h=Math.min(left,.02);moveThing(t,h,player);left-=h}
+  M.compose(t.p,t.tilt&&!t.awake?tiltQ.setFromAxisAngle(axis.set(cos(t.r),0,-sin(t.r)),t.tilt).multiply(t.q):t.q,one);for(let k of t.pieces)put(k.kind,N.multiplyMatrices(M,k.m),k.c)}else if(t.awake)tidy(t)
+ for(let s of swings){if(!close(s.x,s.z))continue
+  let fx=sin(s.r),fz=cos(s.r),hit=(x,z,vX,vZ,reach)=>{let out=sin(s.ang)*s.len,dx=s.x+fx*out-x,dz=s.z+fz*out-z;if(hypot(dx,dz)<reach){let push=(vX*fx+vZ*fz)/s.len;if(Math.abs(push)>Math.abs(s.vel)&&Math.abs(push)>.2)s.vel=clamp(push,-6,6)}}
+  if(!walk)for(let k of [-1.4,0,1.4])hit(pos.x-sin(a)*k,pos.z-cos(a)*k,carVX,carVZ,1);else hit(person.x,person.z,vx,vz,.6)
+  let left=dt;while(left>1e-5){let h=Math.min(left,.02);s.t+=h;s.vel+=(-9.81/s.len*sin(s.ang)-s.vel*.32+.09*sin(s.t*.7)*sin(s.t*2.1))*h;s.ang+=s.vel*h;left-=h}
+  if(Math.abs(s.ang)>1.5){s.ang=clamp(s.ang,-1.5,1.5);s.vel*=-.3}
+  let sx=cos(s.r),sz=-sin(s.r),out=sin(s.ang),low=cos(s.ang)
+  tiltQ.setFromAxisAngle(up,s.r).multiply(spin.setFromAxisAngle(axis.set(1,0,0),-s.ang))
+  for(let e of [-.22,.22])put('can',M.compose(O.set(s.x+sx*e+fx*out*s.len/2,s.y-low*s.len/2,s.z+sz*e+fz*out*s.len/2),tiltQ,U.set(.022,s.len,.022)),0x8d9294)
+  O.set(s.x+fx*out*s.len,s.y-low*s.len,s.z+fz*out*s.len)
+  if(s.seat==='basket'){put('ball',M.compose(O,tiltQ,U.set(.5,.2,.44)),0x1b1d1f);O.y+=.16;put('cube',M.compose(O,tiltQ,U.set(.48,.05,.42)),0x26292b)}
+  else put('tyre',M.compose(O,tiltQ.multiply(spin.setFromAxisAngle(axis.set(1,0,0),PI/2-.25)),U.set(.8,.8,.9)),0x1b1d1f)}
+ for(let s of spinners){if(!close(s.x,s.z))continue
+  let shove=(x,z,vX,vZ,reach)=>{let dx=x-s.x,dz=z-s.z,d=hypot(dx,dz);if(d<reach&&d>.1){let rim=(dz*vX-dx*vZ)/d/s.rad;if(Math.abs(rim)>.15)s.vel+=(clamp(rim*1.6,-7,7)-s.vel)*Math.min(1,dt*6)}}
+  if(walk)shove(person.x,person.z,vx,vz,s.rad+.75);else{for(let k of [-1.7,0,1.7])shove(pos.x-sin(a)*k,pos.z-cos(a)*k,carVX,carVZ,s.rad+1.25);if(jolt&&hypot(pos.x-s.x,pos.z-s.z)<6)s.vel+=jolt*.4*Math.sign(s.vel||1)}
+  s.vel*=Math.exp(-dt*.22);s.ang+=s.vel*dt
+  let q=tiltQ.setFromAxisAngle(up,s.ang);put('can',M.compose(O.set(s.x,.3,s.z),q,U.set(s.rad*2,.07,s.rad*2)),0xb8342b);put('can',M.compose(O.set(s.x,.55,s.z),q,U.set(.14,1.1,.14)),0x8f2a24)
+  for(let i=0;i<8;i++){let t=s.ang+i*PI/4,x=cos(t),z=-sin(t);spin.setFromAxisAngle(up,t)
+   put('cube',M.compose(O.set(s.x+x*s.rad*.5,.345,s.z+z*s.rad*.5),spin,U.set(s.rad,.03,.06)),0xe5c8b8);put('can',M.compose(O.set(s.x+x*s.rad*.92,.68,s.z+z*s.rad*.92),spin,U.set(.045,.72,.045)),0xd9d6cc)
+   if(i%2===0)put('cube',M.compose(O.set(s.x+x*s.rad*.5,1.04,s.z+z*s.rad*.5),spin,U.set(s.rad*.95,.045,.045)),0xd9d6cc)}}
+ for(let k in kinds){let {o,i}=kinds[k];o.count=i;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}}
+return Object.assign(step,{things,swings,spinners,taken})})()
+for(let [x,z,name] of [[199,-192,'Milton Road playground'],[688,-778,'Rocklands playground'],[984,-1038,'Perceiving Freedom'],[1282,-1588,'Adventure Playground']])if(inside(x,z,perimeter))atlasPins.push([x,z,name])
+
 // ---------------------------------------------------------------- finishing the picture
 // The scene is drawn in high range with its depth, then shaded: contact shade between things that
 // stand close, sea haze that thickens with distance and glows towards the sun, bloom and a film curve.
