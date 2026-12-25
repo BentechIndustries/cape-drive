@@ -98,10 +98,12 @@ nav button+button{position:relative}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
+#back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{font-size:60px;margin:12px 0}}
 </style>
 <section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1>CAPE<br><em>DRIVE</em></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
+<div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
@@ -4990,11 +4992,45 @@ for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
+// ---------------------------------------------------------------- carrying on after a refresh
+// The page can be reloaded under the player: by them, by a new version of the game, or by a browser that ran out
+// of memory. The spot is noted every second, and a page that opens soon afterwards goes on from there.
+const resume9=(()=>{
+ const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now()
+ let foot=null,fails=0
+ function note(left=false){
+  if(launching)return
+  // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
+  if(!walk)foot=null
+  else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch]
+  if(Date.now()-born>6e4)fails=0
+  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a],foot,view,hour,muted,paused}))}catch{}}
+ function back(){
+  let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length!==3)return
+  // left is only set when the page was closed or reloaded in the normal way
+  fails=p.left?0:(p.fails||0)+1
+  if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
+  pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown()
+  cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
+  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];walk=true}else view=p.view%3||0
+  hour=p.hour;muted=!!p.muted
+  start9();note();window.focus()
+  back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
+  back9.lastElementChild.hidden=document.hasFocus();back9.hidden=false
+  // it stays until the game has the keyboard again, and for six seconds at least
+  let hide=()=>{if(!document.hasFocus())return setTimeout(hide,500);back9.lastElementChild.hidden=true;setTimeout(()=>back9.hidden=true,6e3)}
+  addEventListener('load',()=>{CITY.hurry?.();hide()})
+  return p.paused}
+ setInterval(note,1000);addEventListener('pagehide',()=>note(true))
+ return back})()
 
 
 setQuality(quality,false)
 onfoot.sampleGolf()
+const wasPaused9=resume9()
 draw()
+if(wasPaused9)toggle()
 </script>
 <script src="city/city.js"></script>
 <script src="city/harbour-data.js"></script>
