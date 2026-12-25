@@ -29,7 +29,7 @@ function* partMesh(s){
  let P=new Float32Array(s.p);g.setAttribute('position',new T.BufferAttribute(P,3));g.computeBoundingSphere() // kept: on foot these are solid
  attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true);attribute(g,'fa',new Float32Array(s.a),4);attribute(g,'fb',B,4,false,true);attribute(g,'fc',H,4,false,true)
  let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);g.setIndex(index)
- let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';o.userData.still=true;o.userData.pieces=s.pieces||[]
+ let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';if(s.kind==='rail')o.renderOrder=2;o.userData.still=true;o.userData.pieces=s.pieces||[]
  return o}
 const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds have to know
  let lo=1e9,hi=0;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25){let h=gnd(x+i*r,z+j*r);lo=Math.min(lo,h);hi=Math.max(hi,h)}
@@ -135,7 +135,8 @@ function* blocksOf(q){
   let roof=C3(far.tiled?TILED:FLAT)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
   if(++n%12===0)yield}
- let o=yield* partMesh(s);if(o){o.userData.solid=false;q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()}
+ let o=yield* partMesh(s);if(o){o.userData.solid=false;q.blocks=o;S.add(o);if(q.shell)o.visible=false}else q.blocks=new T.Group()
+ standIns(q.sq)}
 
 // ---------------------------------------------------------------- the horizon: squares that are not loaded
 // From a hill or a roof the rest of the city shows as plain boxes, one mesh a square, until its blocks are there.
@@ -155,6 +156,18 @@ if(CITY.skyline){
    o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
   g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;S.add(o);sq.far=o}
  CITY.skyline=null}
+// Each quarter's boxes go as soon as its own blocks or facades are there. Left up until the whole square is done, they
+// stick out of the finished buildings. They come back when the square is given up.
+function standIns(sq){
+ let o=sq.far;if(!o)return
+ let done=0;if(sq.data)sq.quarters.forEach((q,k)=>{if(!q.B.length||q.blocks||q.shell)done|=1<<k})
+ o.visible=done<15;if(done===(sq.done||0))return
+ sq.done=done;let to=o.instanceMatrix.array,all=sq.boxes??=to.slice(),n=o.count,side=null
+ if(done){ // the boxes are in the order of the table; if skyline.js is older than the square, go by where they stand
+  side=[];for(let b of sq.data.B)if(CITY.farBlock(b))side.push(sq.quarters.findIndex(q=>q.B.includes(b)))
+  if(side.length!==n)side=Array.from({length:n},(_,i)=>(all[i*16+12]>=sq.x?1:0)+(all[i*16+14]>=sq.z?2:0))}
+ to.set(all);if(side)for(let i=0;i<n;i++)if(done>>side[i]&1)to.fill(0,i*16,i*16+12)
+ o.instanceMatrix.needsUpdate=true}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
 function townMap(sq){ // as in index.html: how close the nearest building is, for one square
@@ -199,7 +212,7 @@ function* shellOf(q){
   made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
- q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;shadowsStale=true}
+ q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;standIns(q.sq);shadowsStale=true}
 
 // ---------------------------------------------------------------- close by: everything you can touch
 const paintMat=onLand(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity:.86,envMapIntensity:.55}))
@@ -348,7 +361,7 @@ function plan(x,z){
  let asked=0
  for(let sq of squares.values()){
   let d=away(x,z,sq.x,sq.z,HALF);if(sq.state==='asked')asked++
-  if(sq.far)sq.far.visible=!sq.data||sq.quarters.some(q=>q.B.length&&!q.blocks)
+  standIns(sq)
   if(sq.state==='none'&&d<DATA[0])jobs.push({d:d-1e4,fetch:sq})
   if(sq.data&&d>DATA[1]&&job?.sq!==sq){forget(sq);continue}
   if(!sq.data)continue

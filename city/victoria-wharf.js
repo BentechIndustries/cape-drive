@@ -162,13 +162,19 @@ function walls(line){
   if(l>4)for(let i=0;i<n;i++){let u=((i+.5)/n-.5)*(l-.8);archWindow(x+u*nz,z-u*nx,DECK+1.25,Math.min(2.5,l/n*.45),1.7,nx,nz)}
   block(t,x+nx*.12,z+nz*.12,Y+TOP-.35,.5,l+.3,.6,nx,nz,C3(WHITE),8,k)})}
 
-// the footbridge from the car park over Breakwater Boulevard: a white steel truss
+// The footbridge over Breakwater Boulevard, from the terrace of the mall to the shops across the road: a white steel
+// truss with a slight arch. It stands on two pairs of concrete feet, one on each pavement, clear of both roads.
 function footbridge(){
- let f=BREAKWATER,b0=-38.4,b1=-.2,y=DECK,w=1.9,n=16
- boxAt('trim',f,0,(b0+b1)/2,y-.3,w*2,.32,b1-b0,0x8b8780);railing(f,-w,b0,-w,b1,y+.02);railing(f,w,b0,w,b1,y+.02)
- for(let s of [-1,1]){beam('trim',at3(f,s*w,b0,y-.15),at3(f,s*w,b1,y-.15),.3);beam('trim',at3(f,s*w*.6,b0,y-1.1),at3(f,s*w*.6,b1,y-1.1),.2)
-  for(let i=0;i<n;i++){let p=b0+(b1-b0)*i/n,q=b0+(b1-b0)*(i+1)/n;beam('trim',at3(f,s*w*(i%2?1:.6),p,i%2?y-.15:y-1.1),at3(f,s*w*(i%2?.6:1),q,i%2?y-1.1:y-.15),.11)}
-  for(let b of [-31,-6.5]){let [x,z]=f.at(s*.9,b);beam('trim',[x,gnd(x,z)-.3,z],at3(f,s*w*.6,b,y-1.1),.5);furniture.push([x,z,x,z,.3,false])}}}
+ let f=BREAKWATER,b0=-47.3,b1=-.2,w=1.9,n=20,top=b=>DECK+.02+1.1*(1-((b-(b0+b1)/2)/((b1-b0)/2))**2),low=b=>top(b)-1.35,at=i=>b0+(b1-b0)*i/n
+ for(let i=0;i<n;i++){let p=at(i),q=at(i+1),y=(b,d)=>top(b)-d
+  face('trim',[at3(f,-w,p,y(p,0)),at3(f,w,p,y(p,0)),at3(f,w,q,y(q,0)),at3(f,-w,q,y(q,0))],[0,1,0],0x8b8780);face('trim',[at3(f,-w,p,y(p,.22)),at3(f,w,p,y(p,.22)),at3(f,w,q,y(q,.22)),at3(f,-w,q,y(q,.22))],[0,-1,0],0x9a9c9b)
+  for(let s of [-1,1]){face('trim',[at3(f,s*w,p,y(p,.3)),at3(f,s*w,q,y(q,.3)),at3(f,s*w,q,y(q,-.08)),at3(f,s*w,p,y(p,-.08))],aside(f,s),WHITE);railing(f,s*w,p,s*w,q,(top(p)+top(q))/2)
+   beam('trim',at3(f,s*w*.6,p,low(p)),at3(f,s*w*.6,q,low(q)),.2);beam('trim',at3(f,s*w*(i%2?1:.6),p,i%2?y(p,.2):low(p)),at3(f,s*w*(i%2?.6:1),q,i%2?low(q):y(q,.2)),.11)}
+  beam('trim',at3(f,-w*.6,p,low(p)),at3(f,w*.6,p,low(p)),.1)}
+ for(let b of [-41.6,-15.6])for(let s of [-1,1]){let [x,z]=f.at(s*1.9,b),g=gnd(x,z)-Y
+  boxAt('trim',f,s*1.9,b,g-.3,1,1.4,1.7,WHITE);boxAt('trim',f,s*1.8,b,g+1.1,.8,1.1,1.3,WHITE);furniture.push([x,z,x,z,.75,false])
+  for(let d of [-5,-1.7,1.7,5]){let e=Math.max(b0+.3,b+d);beam('trim',at3(f,s*1.75,b,g+2.1),at3(f,s*w*(Math.abs(d)>2?.6:1),e,Math.abs(d)>2?low(e):top(e)-.2),.2)}
+  if(s>0){beam('trim',at3(f,-1.75,b,g+2.15),at3(f,1.75,b,g+2.15),.18);beam('trim',at3(f,-1.75,b,g+2.2),at3(f,w*.6,b,low(b)),.13);beam('trim',at3(f,1.75,b,g+2.2),at3(f,-w*.6,b,low(b)),.13)}}}
 // glass houses of the restaurants along the quay side
 function pergola(f,a0,a1,b,deep){
  let h=3.5,n=Math.round((a1-a0)/4);boxAt('trim',f,(a0+a1)/2,b+deep/2,h-.1,a1-a0,.3,deep,WHITE)
