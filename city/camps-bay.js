@@ -39,7 +39,16 @@ const railing=(f,a,w,b,y,colour=0xdfe6e6)=>{let [x,z]=f.at(a,b);strip('rail',x,z
 const post=(f,a,b,y0,y1,colour,s=.14)=>box_('trim',f,a,b,y0,s,y1-y0,s,colour)
 const stands=(f,a,b,u=a,v=b,r=.08)=>furniture.push([...f.at(a,b),...f.at(u,v),r,false]) // nobody walks or drives through this
 function awning(f,a,w,y,reach,cloth,b=-.1){let n=[f.uz,-f.ux],P=(s,q,h)=>at3(f,a+s*w/2,q,h);for(let [s,o] of [[1,0],[-1,-.05]])face('shell',[P(-1,b,y+o),P(1,b,y+o),P(1,b-reach,y-.8+o),P(-1,b-reach,y-.8+o)],[s*n[0]*.2,s,s*n[1]*.2],cloth,8);box_('trim',f,a,b-reach,y-1.02,w,.24,.05,cloth)}
-function tables(f,w,b=-1.7){for(let i=0,k=Math.floor(w/2.3);i<k;i++){let a=(i+.5)/k*w-w/2;stands(f,a-.9,b,a+.9,b,.3);box_('trim',f,a,b,.7,.75,.05,.75,WOOD);box_('trim',f,a,b,0,.08,.7,.08,STEEL);for(let s of [-1,1]){box_('trim',f,a+s*.72,b,.42,.42,.05,.42,WHITE);box_('trim',f,a+s*.92,b,0,.05,.88,.42,WHITE)}}}
+// Light things that go flying when the Golf hits them, see city/knock.js: draw(put) sets boxes round their foot at a, b,
+// u, v beside it and y above the ground there. Each bars the way with a circle of r, drawn out by `long` both ways.
+let cone=null // made when it is first drawn, because this file is read before three.js is there
+function light(kind,f,a,b,r,draw,long=0){
+ let [x,z]=f.at(a,b),turn=Math.atan2(-f.uz,f.ux)
+ toppling(kind,x,z,()=>{draw((c,u,y,v,w,h,d,tilt=0)=>{let [X,Z]=f.at(a+u,b+v);box(c,X,y,Z,w,h,d,0,turn,tilt)});furniture.push([...f.at(a,b-long),...f.at(a,b+long),r,false])})}
+function tables(f,w,b=-1.7){for(let i=0,k=Math.floor(w/2.3);i<k;i++){
+ let a=(i+.5)/k*w-w/2
+ light('table',f,a,b,.38,put=>{put(WOOD,0,.725,0,.75,.05,.75);put(STEEL,0,.35,0,.08,.7,.08);put(STEEL,0,.02,0,.42,.04,.42)})
+ for(let s of [-1,1])light('chair',f,a+s*.78,b,.24,put=>{put(WHITE,-s*.04,.445,0,.42,.05,.42);put(WHITE,s*.16,.44,0,.05,.88,.42);for(let e of [-.18,.18])put(WHITE,-s*.22,.21,e,.04,.42,.04)})}}
 // a restaurant on the street: folding glass, tables, an awning on posts, and a name board
 function dine(f,w,cloth,board,ink,name,y=3.1){
  glass(f,0,w-.3,0,y-.1,-.16);tables(f,w-1);if(cloth){awning(f,0,w-.3,y,3,cloth,-.2);for(let s of [-1,1]){post(f,s*(w/2-.3),-3,-.2,y-.8,STEEL,.08);stands(f,s*(w/2-.3),-3)}}
@@ -57,7 +66,7 @@ function openDeck(f,w,{colour=WHITE,deep=6,high=7,rail=0xeef0ee,dark=0x33393b}={
 
 // a pool set in a paved deck
 const pool=(f,a,b,w,d)=>{box_('trim',f,a,b,-.2,w+1.6,.3,d+1.6,0xd9d3c6);box_('trim',f,a,b,.06,w,.08,d,0x4fb3c4)}
-const parasol=(x,z,c,h=2.2,r=1.3)=>{turned('trim',x,z,[[.03,0],[.03,h]],5,WHITE);turned('trim',x,z,[[r,h-.45],[.04,h]],8,c)}
+const parasol=(x,z,c,h=2.2,r=1.3)=>toppling('umbrella',x,z,()=>{pole(WHITE,x,h/2-.05,z,.06,h+.1,.06);shape(cone??=new T.ConeGeometry(.5,1,8),c,x,h-.225,z,r*2,.45,r*2);furniture.push([x,z,x,z,.06,false])})
 
 // ---------------------------------------------------------------- the buildings
 function bayHotel(p){ // white, three floors, under a row of grey gables; the pools lie in front, behind the palms
@@ -189,7 +198,9 @@ const SEAWARD=-1.95 // facing the water
 function shade(x,z,c){ // a sunshade with two towels
  level(gnd(x,z));let f=grid(x,z,sin(SEAWARD+PI/2),cos(SEAWARD+PI/2));parasol(x,z,c,2.1,1.25);for(let s of [-1,1])box_('trim',f,s*.8,-.3,.01,.8,.03,1.8,CLOTHS[Math.floor(hash(x,z+s)*6)])}
 function lounge(x,z,n){ // rows of loungers to hire
- let f=grid(x,z,.42,-.907);level(gnd(x,z));for(let i=0;i<n;i++){let a=(i-(n-1)/2)*2.7;for(let s of [-.45,.45]){box_('trim',f,a+s*1.3,0,.28,.62,.07,1.35,WHITE);box_('trim',f,a+s*1.3,.95,.3,.62,.5,.1,WHITE);for(let e of [-.55,.55])box_('trim',f,a+s*1.3,e,0,.56,.28,.06,WHITE)}let [u,v]=f.at(a,.3);parasol(u,v,0xf4f1e8,2.3,1.4)}}
+ let f=grid(x,z,.42,-.907);for(let i=0;i<n;i++){let a=(i-(n-1)/2)*2.7
+  for(let s of [-.585,.585])light('lounger',f,a+s,0,.31,put=>{put(WHITE,0,.315,0,.62,.07,1.35);put(WHITE,0,.55,.95,.62,.5,.1);for(let e of [-.55,.55])put(WHITE,0,.14,e,.56,.28,.06)},.5)
+  parasol(...f.at(a,.3),0xf4f1e8,2.3,1.4)}}
 function volleyball(x,z){let f=grid(x,z,.45,.893);level(gnd(x,z));for(let s of [-1,1])box_('trim',f,s*4.7,0,-.3,.1,2.8,.1,0xd9b13a);strip('rail',x,z,9.2,-f.uz,f.ux,1.45,2.43,0x30353a,17);for(let y of [1.45,2.4])box_('trim',f,0,0,y,9.4,.06,.04,WHITE);for(let s of [-1,1]){box_('trim',f,s*4,0,.01,.05,.02,16,0x2f77b5);box_('trim',f,0,s*8,.01,8,.02,.05,0x2f77b5)}}
 const shower=(x,z)=>{level(gnd(x,z));let f=grid(x,z,1,0);box_('trim',f,0,0,-.05,1.8,.1,1.8,0xb9b4a8);box_('trim',f,0,0,0,.12,2.3,.12,STEEL);box_('trim',f,.25,0,2.2,.5,.06,.06,STEEL)}
 const here=(i,j)=>([x,z])=>Math.floor(x/500)===i&&Math.floor(z/500)===j
