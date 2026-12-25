@@ -685,7 +685,7 @@ Object.assign(mall,{
  map(on){
   if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}
   if(on){locked=!!document.pointerLockElement;document.exitPointerLock?.();silence();mapFloor=levelOf();look_={x:person.x,z:person.z,k:Math.max(7,fitAll())};el('mallHours').textContent='Open 9:00 to 21:00'+(isShut()?'. Closed now':'');pan(0,0)}
-  else if(!toCity){audioStart();if(locked)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}},
+  else if(!toCity){audioStart();if(locked)takeMouse()}},
  openMap(){if(!mall.on||toCity)return false;if(!pending)mall.map(true);return true},
  mapKey(k,e){
   if(!mapOn)return false

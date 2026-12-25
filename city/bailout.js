@@ -64,6 +64,9 @@ function fall(ux,uz,vx_=ux*1.5,vz_=uz*1.5){
  let l=hypot(ux,uz)||1;ux/=l;uz/=l
  hero.tuck={wild:true,topple:true,phase:'totter',t:0,T:9,ux,uz,vx:vx_,vz:vz_,go:0,spin:0,duck:0,lean:0,tip:0,rough:0,side:ux*cos(yaw)-uz*sin(yaw)<0?-1:1,k:1,rush:1,hits:0,shoves:0,vy:0}
  vx=vz=0;impactSound('run',4,person)}
+// Knocked off their feet by something heavy: the same, but at once and into the air
+function thrown(ux,uz,vx_,vy_,vz_){
+ fall(ux,uz,vx_,vz_);let q=hero.tuck;q.phase='air';q.vy=vy_;vx=vx_;vy=vy_;vz=vz_;hero.grounded=false;hero.took=hero.top=hero.y;hero.air=0}
 function overBalance(q,dt){
  hero.cool=.2;q.t+=dt
  let across=q.ux*cos(yaw)-q.uz*sin(yaw),on=-q.ux*sin(yaw)-q.uz*cos(yaw) // to the right, and forward
@@ -127,5 +130,5 @@ function step(dt){
  if(Math.abs(was)>3&&v*was<=0)impactSound('car',Math.abs(was),pos)
  let still=Math.abs(v)<.15;if(still)CITY.carjack.halt();else CITY.carjack.solid()
  if(still)done()}
-const api={out,fall,tumble,camera,coast,step,speed:0,stop(){if(rolling){rolling=null;api.speed=0;CITY.carjack.halt()}},get rolling(){return !!rolling}}
+const api={out,fall,thrown,tumble,camera,coast,step,speed:0,stop(){if(rolling){rolling=null;api.speed=0;CITY.carjack.halt()}},get rolling(){return !!rolling}}
 return api})()
