@@ -446,6 +446,7 @@ function driveCity(dt,x,z){
  let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
  if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
+ let before=o.speed
  o.speed+=clamp(target-o.speed,(mood==='brake'?-11:-7)*dt,(mood==='bolt'?5:mood==='swerve'?4:2.5)*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
  if(gap<.05)o.speed=0
@@ -460,6 +461,7 @@ function driveCity(dt,x,z){
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map
  let distance=hypot(o.x-x,o.z-z)
+ if(distance<120)skidOther(o,before-o.speed,dt)
  if(o.matrix&&distance>reachOf()+20)continue
  if(distance<30)nearbyCars.push(o)
  passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
