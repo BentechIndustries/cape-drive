@@ -7070,6 +7070,7 @@ sideways=clamp((sideways+v*turn*(.16+.84*slip))*Math.exp(-dt*grip*(13-11*slip)),
 a+=turn
 let ox=pos.x,oz=pos.z,flat=air?1:along,x=ox+(-sin(a)*v*flat+cos(a)*sideways)*dt,z=oz-(cos(a)*v*flat+sin(a)*sideways)*dt,way=Math.sign(v)
 if(!air&&way&&tooSteep(ox,oz,-sin(a)*way,-cos(a)*way,ours.half[1]-.76,ours.half[1]+.64)){sideways=0;v*=-.16}
+else if(CITY.bodies?.bars(x,z,a)){a-=turn;v=sideways=0} // somebody who doesn't step aside for a slow car
 else if(!carHit(x,z,a))pos.set(x,0,z)
 else if(!CITY.crash?.slide(x,z,a)){ // city/crash.js. Where there is no way out the car stops
  a-=turn;sideways=0
