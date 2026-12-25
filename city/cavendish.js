@@ -76,8 +76,8 @@ function plain(o,a,c,top,{struts=true,hoods=true}={}){
 // open parking decks one above the other: a low wall, and a dark gap set back behind it
 function decks(o,a,c,from=DECK,frame=0){
  let count=Math.round((EAVE-from)/STOREY),n=Math.max(1,Math.round((c-a)/BAY))
- for(let i=0;i<count;i++){let y=from+i*STOREY,h=y+1.35,t=y+STOREY-.25
-  wall(o,a,c,y-(i?.25:0),h,PLASTER);face('shell',[o.pt(a,0,h),o.pt(c,0,h),o.pt(c,-1.6,h),o.pt(a,-1.6,h)],[0,0,1],0xaaa597)
+ for(let i=0;i<count;i++){let y=from+i*STOREY,h=y+1.1,t=y+STOREY-.2
+  wall(o,a,c,y-(i?.2:0),h,PLASTER);face('shell',[o.pt(a,0,h),o.pt(c,0,h),o.pt(c,-1.6,h),o.pt(a,-1.6,h)],[0,0,1],0xaaa597)
   wall(o,a,c,h,t,DARK,-1.6);face('shell',[o.pt(a,0,t),o.pt(c,0,t),o.pt(c,-1.6,t),o.pt(a,-1.6,t)],[0,0,-1],0x77736a)
   for(let j=0;j<=n;j++){let x=clamp(a+(c-a)*j/n,a+.25,c-.25);wall(o,x-.25,x+.25,h,t,PLASTER,-.05);for(let m of [-1,1])face('shell',[o.pt(x+m*.25,-.05,h),o.pt(x+m*.25,-1.6,h),o.pt(x+m*.25,-1.6,t),o.pt(x+m*.25,-.05,t)],o.u.map(v=>v*m),0x9d978a)}
   if(frame)beam('trim',o.pt(a,.35,h+.1),o.pt(c,.35,h+.1),.16)}
@@ -109,7 +109,7 @@ function walls(){
   for(let y of [HEAD+.4,12.4])for(let k=0;k<5;k++){let b=.3+k*.42;beam('trim',o.pt(-.1,b,y+k*.08),o.pt(o.l+.1,b,y+k*.08),.26,WHITE,.06)}for(let y of [HEAD+.4,12.4])for(let a of [.1,o.l-.1]){beam('trim',o.pt(a,0,y-.1),o.pt(a,2.2,y+.3),.1);beam('trim',o.pt(a,0,y+1.5),o.pt(a,2,y+.35),.06)}}
  // Dreyer Street: shop windows and the two ways in
  for(let i of [6,7]){let o=E[i],cut=DOORS.slice(0,2).map(d=>(d.s-o.p[1])/(o.q[1]-o.p[1])*o.l).filter(a=>a>-1&&a<o.l+6).map(a=>[a-4.9,a+4.9]),from=0
-  for(let [a,c] of [...cut,[o.l,o.l]]){a=clamp(a,0,o.l);if(a>from+.2)windows(o,from,a,{h:3.2});if(c>from&&c<=o.l+6&&a<o.l)wall(o,a,Math.min(c,o.l),x=>o.g(x)-1.6,HEAD,0x8f8c86);from=Math.min(Math.max(from,c),o.l)}
+  for(let [a,c] of [...cut,[o.l,o.l]]){a=clamp(a,0,o.l);if(a>from+.2)windows(o,from,a,{h:3.2});if(c>from&&a<o.l)wall(o,a,Math.min(c,o.l),x=>o.g(x)-1.6,HEAD,0x8f8c86);from=Math.min(Math.max(from,c),o.l)}
   wall(o,0,o.l,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,o.l,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<o.l;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0x918b7d,.02,8,'trim')}
  o=E[8];windows(o,0,16,{h:3.2});wall(o,0,16,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,16,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<16;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0x918b7d,.02,8,'trim');plain(o,16,o.l,DECK,{hoods:false})
  // the arched shopfront at the corner of Warwick Street
@@ -187,16 +187,17 @@ function across(){
  for(let y of [5.4,7.4])wall(o,0,o.l,y-.02,y+.02,0xb7ae9a,.02,8,'trim')
  for(let [a,name] of [[4.4,'PLANET FITNESS'],[13.1,'TELKOM'],[30.7,'CLICKS'],[39.4,'OLD MUTUAL'],[48.2,'CHECKERS'],[65.8,'VODACOM'],[74.5,'COFFEE']]){let g=o.g(a);slab(o,a-3.6,a+3.6,0,.25,g+3.62,g+4.5,0x26282b);sign(name,o.pt(a,.28,g+4.06),o.n,Math.min(6,1+name.length*.42),.6)}}
 const EAST=52.6 // just short of the wall of Cavendish Connect
+const before=s=>DOORS.some(d=>d.ne>.9&&Math.abs(d.s-s)<d.w/2+1) // no post stands in front of a door
 // a glazed bridge at the height of the first floor, in black steel
 function bridge(s0,s1){
  let e0=37.4,e1=EAST+1,y=5.2,h=3.7;box('trim',e0,e1,s0,s1,y-.55,y,0x4b4e50);box('trim',e0,e1,s0-.2,s1+.2,y+h,y+h+.3,STEEL)
  for(let [s,k] of [[s0,-1],[s1,1]]){face('rail',[P(e0,s,y),P(e1,s,y),P(e1,s,y+h),P(e0,s,y+h)],[0,k],0x9db4b4,14);for(let i=1;i<9;i++)beam('trim',P(e0+(e1-e0)*i/9,s,y),P(e0+(e1-e0)*i/9,s,y+h),.07,STEEL);beam('trim',P(e0,s,y+1.1),P(e1,s,y+1.1),.07,STEEL);for(let y2 of [y-.3,y+h])beam('trim',P(e0,s,y2),P(e1,s,y2),.3,STEEL)
   for(let i=0;i<6;i++){let a=e0+(e1-e0)*i/6,b=e0+(e1-e0)*(i+1)/6;beam('trim',P(a,s+k*.1,i%2?y+h:y),P(b,s+k*.1,i%2?y:y+h),.1,STEEL)}}
- for(let e of [40.6,EAST-1.2])for(let s of [s0+.4,s1-.4]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y-.5),.3,STEEL);block_(e,s,.25)}}
+ for(let e of [40.6,EAST-1.2])for(let s of [s0+.4,s1-.4]){if(e<45&&before(s))continue;beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y-.5),.3,STEEL);block_(e,s,.25)}}
 // the glass roof over the street: black frames with a low pitch
 function cover(s0,s1){
  let e0=39.4,e1=EAST-.2,m=(e0+e1)/2,y=9.7,tip=11.2,n=Math.round((s1-s0)/7.5)
- for(let i=0;i<=n;i++){let s=s0+(s1-s0)*i/n;for(let e of [e0+.5,e1-.5]){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y),.24,STEEL);block_(e,s,.22);beam('trim',P(e,s,y-2),P(e+(e<m?1.7:-1.7),s,y+.25),.12,STEEL)}
+ for(let i=0;i<=n;i++){let s=s0+(s1-s0)*i/n;for(let e of [e0+.5,e1-.5]){if(!(e<m&&before(s))){beam('trim',P(e,s,ground(e,s)-.5),P(e,s,y),.24,STEEL);block_(e,s,.22)}beam('trim',P(e,s,y-2),P(e+(e<m?1.7:-1.7),s,y+.25),.12,STEEL)}
   beam('trim',P(e0,s,y),P(m,s,tip),.2,STEEL,.32);beam('trim',P(e1,s,y),P(m,s,tip),.2,STEEL,.32);beam('trim',P(e0+.5,s,y),P(e1-.5,s,y),.12,STEEL)
   if(i===n)continue;let t=s0+(s1-s0)*(i+1)/n
   for(let [a,k] of [[e0-.3,-1],[e1+.3,1]]){let q=(u,v)=>P(a+(m-a)*v,s+(t-s)*u,y+.06+(tip-y)*v);face('rail',[q(0,0),q(1,0),q(1,1),q(0,1)],[k*.2,0,1],0x9db4b4,14)

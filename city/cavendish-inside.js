@@ -152,6 +152,7 @@ function floors(l){
  // the ceiling
  if(l<3)sheet('paint',outer,[...islands,...over],top,[0xf6e6c4,0xf5e2ba,0xf3e8dc][l],(e,s)=>.88+.10*(bright(l,e,s)-.8)/.18,null)
  else sheet('paint',outer,[ringOf(11)],top,0xd9d8d2,.72,null,9)
+ if(l<3)firm(outer,[...islands,...over],top);else for(let h of [0,1])firm(outer,[ringOf(11)],top+h) // nobody climbs through it
  // a lower edge over the shopfronts, with light spilling out from behind it
  if(l<3)for(let p of loops(l)){let low=top-.55,lamp=l===2?0xffeedd:0xffd88c
   strip(p,0,.95,(a,b,c,d)=>{quad('paint',[a,b,c,d].map(q=>L(...q,low)),l===2?0xf4eae0:0xf8e7c6,[.86,.86,.97,.97],null,false);quad('paint',[L(...d,low),L(...c,low),L(...c,low+.16),L(...d,low+.16)],l===2?0xf8f0ea:0xffeccb,.98,null,false)})
@@ -161,6 +162,7 @@ const BAND=[0xf0e2c4,0xf0e0bd,0xf1e8df,0xd6d5cf]
 function wall(l,p,q,spec,food){
  let [x,z]=at(...p),[u,v]=at(...q),f=frame(x,z,u-x,v-z),len=hypot(u-x,v-z),y=Y[l],top=l<3?Y[l+1]-SLAB:DECK,P=(s,t,h)=>{let [a,b]=f.at(s,t);return [a,h,b]}
  let face=(a,b,y0,y1,c,k=.88,kind='paint',t=0,hard=true)=>quad(kind,[P(a,t,y0),P(b,t,y0),P(b,t,y1),P(a,t,y1)],c,k,kind==='paint'?null:[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]],hard)
+ if(Array.isArray(spec)||!spec.includes('/')||l===3){let up=l<3?Y[l+1]-.02:y+9;solid([P(0,0,top-.6),P(len,0,top-.6),P(len,0,up),P(0,0,up)]);if(spec==='slot')solid([P(0,0,y),P(len,0,y),P(len,0,top),P(0,0,top)])} // nobody gets over the top
  if(Array.isArray(spec)){let d=spec[0],[a,b]=[(p[0]+q[0])/2,(p[1]+q[1])/2],g=frame(...at(a,b),d.nx,d.nz),half=Math.min(d.w,len)/2-.1;doorway(g,0,half,-1,2.9,'day',y)
   if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+3,0x6e2f2a,.8,'granite')
   face(0,len,y+2.9,top,BAND[l],.86);let [ie,is]=[a-d.ne*4.4,b-d.ns*4.4];d.in=at(ie,is);return}
@@ -363,7 +365,7 @@ const quarter=(x,z)=>{let [e,s]=F.to(x,z);return (e>-10?1:0)+(s>12?2:s>-40?0:4)}
 // what is in sight: everything on the player's own floor, and the other floors from near an opening
 const HOLES=[...Object.values(WELLS)]
 let seen={x:NaN},sight=0
-Object.assign(square,{name:'Cavendish Square',area:'Claremont',levels:Y,slab:SLAB,floors:['Lower ground','Ground floor','First floor','Parking and cinema'],doors:DOORS,escalators:ESCALATORS,
+Object.assign(square,{name:'Cavendish Square',lobby:/^Nu Metro/,area:'Claremont',levels:Y,slab:SLAB,floors:['Lower ground','Ground floor','First floor','Parking and cinema'],doors:DOORS,escalators:ESCALATORS,
  bounds:[7135,7042,7325,7272],opens:9,shuts:19,signRows:48,
  food:/mozambik|mykonos|cock|cacchio|vida|seattle|motherland|burger|debonairs|fishaways|gourmet|milky|lane|coffee|donut|ucook|frozen|café|osumo/i,
  fronts:{Fabiani:[0xb99a56,0x1c1e20],'H&M':[0xf6f6f4,0xc22a2a],Clicks:[0x1f6fae,0xffffff],Checkers:[0x1d8f93,0xffffff],'Pick n Pay':[0xf6f6f4,0x1f4e9c],'Pick n Pay Clothing':[0x1f4e9c,0xffffff],Woolworths:[0x1b1c1e,0xffffff],'Woolworths Café':[0x1b1c1e,0xffffff],Truworths:[0x1b1c1e,0xffffff],'McDonald’s':[0x2b2523,0xf2c13a],Nedbank:[0x0d5a3c,0xffffff],'Standard Bank':[0x1c55a8,0xffffff],ABSA:[0x9b1c2f,0xffffff],Capitec:[0xf6f6f4,0x1f5f8f],Vodacom:[0xd3202a,0xffffff],MTN:[0xf2c22e,0x1c1e20],'Cell C':[0x23262a,0xffffff],'Incredible Connection':[0xe4572a,0xffffff],'Mr Price':[0xc62a2f,0xffffff],'Mr Price Home':[0xc62a2f,0xffffff],'Mr Price Sport':[0xc62a2f,0xffffff],Totalsports:[0xb8242b,0xffffff],'Cape Union Mart':[0x23402f,0xffffff],'Exclusive Books':[0x33251d,0xffffff],Starbucks:[0x1f5a43,0xffffff],'Mugg & Bean':[0x4a2f1f,0xf0e2c4],'Nando’s':[0x1c1c1c,0xffffff],KFC:[0xb3202a,0xffffff],'Burger King':[0x5a2c17,0xffffff],Steers:[0x9c1c20,0xffffff],Spur:[0x6a2018,0xf2d9a6],'Nu Metro Cinemas':[0x15171b,0xffffff],'Toys R Us & Babies R Us':[0x1f63b5,0xffffff]},
