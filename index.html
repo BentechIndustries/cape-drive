@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Shift in mid-air</dt><dd>Leap further, one leg out to kick whoever you land on, then slide. Hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Hold C</dt><dd>Crouch. While sprinting, slide. In mid-air, leap further with your legs out to kick whoever you land on, then slide</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera in the car</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -4263,7 +4263,7 @@ function offMap(x,z,r=.3){
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
 const hero={mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
-let shiftLatch=false
+let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
  Object.assign(hero,{mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
@@ -4358,10 +4358,10 @@ function touchDown(floor){
  if(hero.run)freeHands()
  let hard=-vy,fell=hero.top-floor;hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
  if(fell>2.4&&hero.clock-hero.brace<.5){startRoll();hero.top=floor;return}
- if(hero.skid&&startSlide()){hero.top=floor;return}
+ if((hero.skid||keys.c&&hypot(vx,vz)>4.2)&&startSlide()){hero.top=floor;return}
  if(hard>3)impactSound(hard>7?'land':'run',hard,person);hero.dip=Math.min(.62,Math.max(hero.dip,(hard-2.5)*.055));hero.hold=0
  if(hard>7||floor>hero.took+.35||fell>2)landHands(clamp(hard/14,.35,1));hero.top=floor}
-// Shift pressed in mid-air: go to the ground on landing and keep sliding while it is held
+// C pressed in mid-air: go to the ground on landing and keep sliding while it is held
 function startSlide(){
  let go=hypot(vx,vz);hero.skid=false;if(go<1.6)return false
  let k=clamp(go*1.12,5.6,8.6)/go;vx*=k;vz*=k;hero.slide=1;hero.tall=LOW;freeHands();return true}
@@ -4399,7 +4399,7 @@ function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
  let h=hero;if(h.held)up=down=jump=false // both hands are full
  let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
- let dive=!!keys.shift&&!shiftLatch&&!h.held;shiftLatch=!!keys.shift
+ let dive=!!keys.c&&!diveLatch&&!h.held;diveLatch=!!keys.c // C: crouch, slide, or the slide begun in the air
  yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
  let f=(!!up)-(!!down),s=h.held?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
@@ -4439,18 +4439,20 @@ function onFoot(dt,up,down,jump){
  }else{
   h.rush=clamp(h.rush+(keys.shift&&f>0&&hypot(vx,vz)>3?dt*.7:-dt*2.5),0,1)
   let d=keys.shift?5.3+1.9*h.rush:1.85,k=1-Math.exp(-dt*(h.grounded?13:h.skid&&h.lunge?.25:n&&(f||s)?2.6:.25))
-  if(!keys.shift||h.run)h.skid=false
+  if(!keys.c||h.run)h.skid=false
   if(h.grounded||h.run)h.lunge=false
   if(!h.grounded){if(dive){h.skid=true;if(!h.lunge&&!h.run&&h.air>.05)lunge()}if(press&&vy<0)h.brace=h.clock}
+  let low=!!keys.c&&h.grounded&&!h.held // crouch, or a slide out of a sprint
+  if(low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide())h.dip=Math.max(h.dip,.1)
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
   else if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
   else if(h.slide&&h.grounded){
    let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
    // grass and paving drag, a downhill carries on; A and D lean into a curve
    go=Math.min(10,go-(3.1+9.8*slope)*dt);let turn=s*dt*1.1;vx=go*(ux*cos(turn)-uz*sin(turn));vz=go*(uz*cos(turn)+ux*sin(turn))
-   if(!keys.shift||go<1.5)endSlide()
+   if(!low||go<1.5)endSlide()
   }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
-  if(h.slide||h.tuck)h.tall=LOW
+  if(h.slide||h.tuck||low)h.tall=LOW
   else if(h.tall<TALL&&roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
   let stand=h.tall===TALL||roomFor(X,Z,Y+STEP,Y+TALL)
   let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
@@ -4492,7 +4494,7 @@ function onFoot(dt,up,down,jump){
  }
  h.eye*=Math.exp(-dt*13);h.dip*=Math.exp(-dt*5.5);h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?.9:legsOut?.22:0
+ let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
@@ -4715,8 +4717,8 @@ function poseBody(dt){
    turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
   }
   if(mode==='slide'){
-   let f=n?.80:.55;at=mix(hips,1,F,f,R,s*(n?.09:.13));at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.075:.1)+.006*sin(now*37+n)
-   faceTo(turn,mix(F,n?.5:.93,U,n?.86:.3,R,s*.12),mix(U,1,F,-.8));knee=mix(U,1,R,s*(n?.1:.45),F,.2)
+   let f=n?.90:.66;at=mix(hips,1,F,f,R,n?.03:-.06);at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.075:.1)+.006*sin(now*37+n)
+   faceTo(turn,mix(F,n?.5:.85,U,n?.8:.4,R,n?-.3:-.5),mix(U,1,F,-.8));knee=mix(U,1,R,n?-.25:-.95,F,.2)
   }
   if(mode==='tuck'){at=mix(hips,1,F,.30,R,s*.09,U,-.20);faceTo(turn,mix(F,.8,U,-.6),mix(U,.8,F,.6));knee=mix(F,.75,U,.8,R,s*.2)}
   if(mode==='wall'){
@@ -4754,17 +4756,19 @@ function poseBody(dt){
   if(l.aim){
    let w=clamp(l.aim.w??1,0,1),toe=l.aim.toe,q=turn.clone()
    if(toe){let z=hv().set(toe.x,toe.y,toe.z).normalize(),y=mix(U,1,F,-.6);if(Math.abs(z.dot(y))>.98)y=mix(F,-1);faceTo(q,z,y)}else q.setFromAxisAngle(upVector,by+PI)
-   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);knee.lerp(mix(F,1,U,.6),w).normalize()}
+   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);let k=l.aim.knee||[0,.6];knee.lerp(mix(F,1,U,k[1],R,k[0]),w).normalize()}
   return{at,turn,knee:knee.normalize()}})
  // --- hips, knees. A foot out of reach pulls the hips along, hanging from the neck.
  let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
- let hipYaw=yaw+turnTo(yaw,body.yaw)*.6,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R)
+ // a slide is not sat out square: the body lies a little on its left side, the right hip and shoulder forward and up
+ let side=mode==='slide'||mode==='air'?h.lean:0
+ let hipYaw=yaw+turnTo(yaw,body.yaw)*.6+.5*side,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R);if(side)H.addScaledVector(U,.42*side).normalize()
  for(let k=0;k<3;k++)for(let n of [0,1]){
   let w=legs[n].aim?clamp(legs[n].aim.w??1,0,1):mode==='ground'?0:.5;if(!w)continue
   let hip=mix(hips,1,H,(n?1:-1)*half),d=mix(goals[n].at,1,hip,-1),l=d.length();if(l<=most)continue
   hips.addScaledVector(d,(l-most)/l*w);let v=mix(hips,1,neck,-1);hips.copy(neck).addScaledVector(v.normalize(),long)}
  let q=body.q;q[0].copy(hips);q[1].copy(neck);q[2].copy(neck).addScaledVector(U,.25).addScaledVector(F,.03)
- let trunk=mix(neck,1,hips,-1).normalize(),swing=moving?-sin(gait*PI)*(running?.16:.08)*stride:0,C=mix(R,cos(swing),F,-sin(swing)),wide=folk[TOP].q[12].x
+ let trunk=mix(neck,1,hips,-1).normalize(),swing=moving?-sin(gait*PI)*(running?.16:.08)*stride:0,C=mix(R,cos(swing),F,-sin(swing)),wide=folk[TOP].q[12].x;if(side)C.addScaledVector(F,.42*side).addScaledVector(U,.3*side).normalize()
  legs.forEach((l,n)=>{
   let s=n?1:-1,g=goals[n],j=n?3:6,hip=q[j].copy(hips).addScaledVector(H,s*half),to=mix(g.at,1,hip,-1),d=to.length()
   if(d>most){g.at.copy(hip).addScaledVector(to,most/d);d=most}else if(d<.16){d=.16}
@@ -4803,7 +4807,7 @@ function drawHands(dt){
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
   // sliding: one hand trails along the ground, the other is out in front for balance
   if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
-   else{x+=(-.33-x)*q;y+=(-.27+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
+   else{x+=(-.42-x)*q;y+=(-.31+b-y)*q;z+=(-.34-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
   if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
   // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
   let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
@@ -5010,7 +5014,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)

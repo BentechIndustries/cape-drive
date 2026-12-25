@@ -300,10 +300,10 @@ function aimLegs(dt){
  let k=kick,t=k?k.t:0,legs=onfoot.legs;if(!legs)return
  turnLegsE.set(clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'||k?.kind==='drop'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
  for(let i of [0,1]){
-  let want=null,toe=[.05,1,-.22]
+  let want=null,knee=null,toe=[.05,1,-.22]
   // seen from the eye: x right, y up, z back. The right foot kicks, the left is drawn up in a leap.
   if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
-  else if(k?.kind==='drop'){want=i?[.1,-.36,-1]:[-.1,-.92,-.26];toe=i?[.05,.95,-.35]:[-.1,-.7,-.7]} // one leg reaches ahead, the other is folded under and behind it
+  else if(k?.kind==='drop'){want=i?[.06,-.4,-1.28]:[-.1,-.62,-1.1];toe=i?[-.3,.9,-.35]:[-.55,.7,-.5];knee=i?[-.2,.7]:[-.95,.8]} // both legs out ahead, one straight, the other shorter with the knee a little bent
   else if(k){
    let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),up=k.kind==='front'?smooth(t/.09):1
    if(i)want=[.09-.05*q,-.68+.44*q+.05*up,-.41-.52*q]
@@ -313,7 +313,7 @@ function aimLegs(dt){
   if(want){s1.set(...want);if(footW[i]<.2)footAt[i].copy(s1);else footAt[i].lerp(s1,1-Math.exp(-dt*38));footAt[i].toe=toe}
   if(footW[i]<.02||!walk){footW[i]=0;legs[i].aim=null;continue}
   let p=s2.copy(footAt[i]).applyQuaternion(turnLegs).add(cam.position),d=s3.set(...footAt[i].toe||toe).normalize().applyQuaternion(turnLegs)
-  legs[i].aim={x:p.x,y:p.y,z:p.z,w:footW[i],toe:{x:d.x,y:d.y,z:d.z}}}}
+  legs[i].aim={x:p.x,y:p.y,z:p.z,w:footW[i],toe:{x:d.x,y:d.y,z:d.z},knee}}}
 // Loose arms, called by drawHands for each hand: [x, y, z, curl, bind] seen from the eye, F
 // fingers, N palm. bind 1 follows the view, 0 hangs from the body
 const aF=V3(),aN=V3()
@@ -349,7 +349,7 @@ function step(dt){
  if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);if(turn===h)turn=null;let b=h.brawl;h.brawl=null;h.fists=0;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
  if(!walk){kick=null;combo=0}
  if(toss)throwStep(dt)
- // Shift in mid-air: a leg out in front until the ground, where the slide takes over
+ // C in mid-air: a leg out in front until the ground, where the slide takes over
  if(!kick&&walk&&hero.skid&&!hero.grounded&&!hero.run&&!hero.tuck&&hero.mode==='foot'&&hero.air>.05){kick={kind:'drop',t:0,T:9,hit:new Set()};impactSound('jump',2,person)}
  if(kick){
   let k=kick;k.t+=dt
