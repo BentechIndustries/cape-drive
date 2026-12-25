@@ -48,9 +48,9 @@ function alarm(x,z){
 function land(h,dx,dz,kind){
  let [hits,push,floors]=BLOW[kind],l=hypot(dx,dz)||1,go=hypot(vx,vz);dx/=l;dz/=l
  if(kind==='drop'){let speed=hypot(go,vy);if(speed>7)hits++;push+=.2*speed} // the faster, the harder
- if(h.rest){fling(h,dx*push*1.3,dz*push*1.3,null,'punch');alarm(h.x,h.z);return}
+ if(h.rest){CITY.response?.hit(h);fling(h,dx*push*1.3,dz*push*1.3,null,'punch');alarm(h.x,h.z);return}
  let b=h.brawl||involve(h,Math.random()<FIGHTS&&fighting().length<MOST);alarm(h.x,h.z)
- if(!b.out)CITY.response?.hit(h,b.hp<=hits) // city/response.js keeps count
+ if(!b.out)CITY.response?.hit(h) // city/response.js keeps count
  b.hp-=hits;b.wait=0;b.arm=0;if(turn===h)turn=null
  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0||floors){

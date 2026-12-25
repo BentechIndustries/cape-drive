@@ -90,13 +90,13 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 
 ## Armed response
 
-Beat up three people in quick succession and somebody calls it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
+Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`.
 
-* A knockout counts as one, and someone hurt but not knocked out as about a third. After 15 seconds without a blow, one is forgotten every 30 seconds. The numbers are at the top of the file.
-* The guards give up when the player gets into the car, climbs out of reach or outruns them, and go home once it has been quiet for about a minute. They also leave when both have been knocked out, or the player has.
+* The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
+* Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
-* Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, and a bakkie already on its way turns back.
+* Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
 
 ## Residents
 
@@ -196,7 +196,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 
 **M** opens a map of the mall, drawn from the same tables as the rooms. It has both floors, the shops, escalators and exits. **City map and fast travel** on it opens the map of the city.
 
-The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until three people have been beaten up. A player who is knocked out by them wakes up outside. `CITY.combat` does the fighting.
+The mall is open from 9:00 to 21:00. Crowds thin out from 18:00, and at closing time the shoppers go, the lights go down and shutters close the shops. The doors still open. From then on 13 guards on patrol attack anyone they notice: within 15 m in front of them, within 7 m if the player runs, or right next to them. Someone still inside at closing time gets a minute to leave first. By day they leave the player alone until somebody has complained about an attack, by the same chances as for the armed response below. A player who is knocked out by them wakes up outside. `CITY.combat` does the fighting.
 
 * **Measured:** the lines, lengths and widths of the malls, the two courts, the round hall and the food court, read off the public indoor map and laid over the building's mapped outline.
 * **From the mall's directory:** shop names and, for most of them, the level and the mall they are on. They are plain lettering, not logos.

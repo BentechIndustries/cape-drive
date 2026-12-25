@@ -6,29 +6,37 @@
 // stands in COMPANY and nowhere else.
 CITY.response=(()=>{
 const COMPANY='ADT',SERVICE='ARMED RESPONSE'
-// Everyone the player hurts counts for HURT, and for 1 once knocked out. CALLED is how many it takes. After QUIET
-// seconds without a blow one of them is forgotten every FORGET seconds, and below GIVE_UP the guards go home.
-const HURT=.35,CALLED=3,MOST=5,QUIET=15,FORGET=30,GIVE_UP=1.5
+// Each person the player attacks may be the one that gets somebody to call. The chance is CHANCE for the first, twice
+// that for the second in quick succession and so on, so the fourth makes it certain. After QUIET seconds without a
+// blow one of them is forgotten every FORGET seconds; hitting the same person again within SAME seconds is no new one.
+// Once the call has been made it stands: the guards keep at it until the player is knocked out, has knocked out both
+// of them, or has got away.
+const CHANCE=.25,MOST=5,QUIET=15,FORGET=30,SAME=60
 const FAR_OUT=75 // how far from the bakkie the guards go after someone, in metres
+const AWAY=300 // and this far from where it was called to, the player has got away
+const VAIN=3 // times they get out without coming near the player, who must be shut off from them
+const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
 const V3=T.Vector3,fight=CITY.combat
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),chance=(a,b)=>a+Math.random()*(b-a),me=()=>walk?person:pos
-let heat=0,indoors_=0,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,ghost=0,beaten=false,was=null,clock=0
-const hurtOnes=new WeakSet(),cars=[]
+let heat=0,wanted=false,wild=false,entered=false,quiet=0,phase='idle',timer=0,car=null,path=null,goal=null,tries=[],reach=360,blocked=0,ghost=0,was=null,clock=0,scene=null,vain=0,met=false,lost=0
+const seen=new WeakMap(),cars=[]
 
 // ---------------------------------------------------------------- how much trouble
 // combat.js calls this for every blow of the player that lands
-function hit(h,out){
+function hit(h){
  quiet=0;if(h.crew)return
- let n=out?(hurtOnes.has(h)?1-HURT:1):hurtOnes.has(h)?0:HURT
- if(out)hurtOnes.delete(h);else hurtOnes.add(h)
- if(mall?.on)indoors_=Math.min(MOST,indoors_+n);else heat=Math.min(MOST,heat+n)}
+ let last=seen.get(h);seen.set(h,clock);if(clock-last<SAME)return
+ let n=heat=Math.min(MOST,heat+1);if(Math.random()>=CHANCE*n)return
+ if(!mall?.on)wanted=true;else if(!wild){wild=true;met=false;lost=0}}
+function forget(dt){clock+=dt;if((quiet+=dt)>QUIET)heat=Math.max(0,heat-dt/FORGET)}
 // Inside the mall its own guards deal with it, and nobody calls the bakkie. city/mall.js asks here in every frame
-// whether they should. Going in also sends home a bakkie that is on its way.
-function inside_(dt){
- heat=0;if(phase!=='idle')remove();entered=true
- if((quiet+=dt)>QUIET)indoors_=Math.max(0,indoors_-dt/FORGET)
- if(fight.state().out)return wild
- return wild=indoors_>=(wild?GIVE_UP:CALLED)}
+// whether they should, and says if one of them is near enough to come. Going in also sends home a bakkie that is on
+// its way.
+function inside_(dt,near){
+ if(!entered){entered=true;heat=0;wanted=wild=false;if(phase!=='idle')remove()}
+ forget(dt)
+ if(wild&&!fight.state().out){if(near){met=true;lost=0}else if(met&&(lost+=dt)>LOST){wild=false;heat=0}} // hidden from all of them, or none left standing
+ return wild}
 
 // ---------------------------------------------------------------- finding a way
 const hidden=(x,z,far=110)=>{
@@ -89,7 +97,7 @@ function appear(){
  return false}
 function remove(){
  for(let h of crew)aboard(h)
- cars.length=0;car=path=goal=null;phase='idle';timer=0;kit.visible=false}
+ cars.length=0;car=path=goal=scene=null;phase='idle';timer=0;kit.visible=false}
 function drive(dt,stopAt){
  let o=car,{lane}=path,i=path.i||0;while(i<lane.length-2&&lane[i+1].s<path.at)i++;path.i=i
  let slow=Math.min(lane[i].v,lane[i+1]?.v??0),brake=d=>Math.sqrt(9*Math.max(0,d)),gap=stopAt-path.at,u=sin(o.r),w=cos(o.r),free=gap
@@ -117,7 +125,7 @@ const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,st
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
 function getOut(){
- phase='out';timer=0;beaten=false;car.run[3]=0 // nobody at the wheel
+ phase='out';timer=0;car.run[3]=0 // nobody at the wheel
  for(let h of crew){
   let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:5+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,side:h===crew[0]?1:-1,back:0,stuck:0,near:99,down:false,detour:false,on:true})
   people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}}
@@ -152,25 +160,24 @@ function tend(h,dt){
   if(left<.55||left<1.6&&b.t>12){b.act='still';h.in=true;h.step_=0;h.r=car.r+h.side*PI/2}
   else if(b.t>45||b.t>15&&hidden(h.x,h.z,40)&&hidden(car.x,car.z,40))aboard(h)
   return}
- quiet=d<25?0:quiet
+ if(d<2.5)vain=0
  // called back when they can't get at the player, or are led too far from the bakkie
  if(d<3||d<h.near-1){h.near=Math.max(d,2.5);h.stuck=0}else h.stuck+=dt
  if(d>h.near+6)h.near=d // the player ran on: a new start
- if(h.stuck>9||hypot(h.x-car.x,h.z-car.z)>FAR_OUT)send(h)}
+ if(h.stuck>9||d>6&&hypot(h.x-car.x,h.z-car.z)>FAR_OUT)send(h)}
 
 // ---------------------------------------------------------------- every frame, before anything else moves
 const level=()=>walk&&hypot(person.x-car.x,person.z-car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-gnd(person.x,person.z))<2.2
 function step(dt){
- clock+=dt;let {x,z}=me()
- if(entered){entered=wild=false;indoors_=0;for(let h of crew)aboard(h)} // back out of the mall, whose people are kept apart
- if(was&&hypot(x-was[0],z-was[1])>150){heat=0;if(phase!=='idle')remove()} // fast travel
+ forget(dt);let {x,z}=me()
+ if(entered){entered=wild=false;heat=0;for(let h of crew)aboard(h)} // back out of the mall, whose people are kept apart
+ if(was&&hypot(x-was[0],z-was[1])>150){heat=0;wanted=false;if(phase!=='idle')remove()} // fast travel
  was=[x,z]
- if((quiet+=dt)>QUIET)heat=Math.max(0,heat-dt/FORGET)
- let out=fight.state().out;if(out)heat=0 // that settles it
- if(phase==='idle'){if(heat>=CALLED&&!out&&folk[CREW]){phase='called';timer=2.5;reach=360;tries=[];tell(`Someone has called ${COMPANY}`)}return}
+ let out=fight.state().out;if(out||scene&&hypot(x-scene[0],z-scene[1])>AWAY){heat=0;wanted=false} // that settles it
+ if(phase==='idle'){if(wanted&&!out&&folk[CREW]){phase='called';scene=[x,z];vain=0;timer=2.5;reach=360;tries=[];tell(`Someone has called ${COMPANY}`)}return}
  timer-=dt
  if(phase==='called'){
-  if(heat<GIVE_UP){phase='idle';return}
+  if(!wanted){phase='idle';scene=null;return}
   if(timer>0)return
   // from near by if there is a street out of sight, otherwise from further and further off
   if(!tries.length){tries=corners(90,reach);if(!tries.length){timer=2;reach=Math.min(900,reach*1.4);return}}
@@ -178,7 +185,7 @@ function step(dt){
   return}
  if(hypot(car.x-x,car.z-z)>900)return remove()
  if(phase==='coming'){
-  if(heat<GIVE_UP){leave();return}
+  if(!wanted){leave();return}
   let end=halt();drive(dt,end)
   if(goal&&(goal.wait=(goal.wait||0)+dt)>2.5&&hypot(goal.x-x,goal.z-z)>14){let kept=goal;if(!sendTo(x,z,car))kept.wait=0}
   if(car.speed<.3&&timer<=0){
@@ -190,8 +197,8 @@ function step(dt){
   let on=crew.filter(h=>h.on)
   if(!on.length){
    car.run[3]=.6
-   beaten=crew.every(h=>h.down);if(beaten)heat=0
-   if(heat>=GIVE_UP){phase='coming';timer=6;if(!sendTo(x,z,car)){path=null;leave()}}else leave()}
+   if(crew.every(h=>h.down)||hypot(car.x-x,car.z-z)>FAR_OUT||++vain>=VAIN){heat=0;wanted=false}
+   if(wanted){phase='coming';timer=2;sendTo(x,z,car)}else leave()}
  }else if(phase==='leaving'){
   if(path)drive(dt,path.total)
   if(blocked>6){ghost=4;blocked=0}
@@ -205,7 +212,7 @@ function step(dt){
  dress(d)}
 // off to somewhere out of sight; the way is looked for a few corners at a time
 function leave(){
- phase='leaving';path=null
+ phase='leaving';path=scene=null
  if(!tries.length)tries=corners(200,480)
  for(let n=0;n<3&&tries.length;n++){let c=tries.pop();if(sendTo(c.x,c.z,car)&&path.total<900)return;path=null}}
 
@@ -289,4 +296,4 @@ const note=document.getElementById('called9');let hide=0
 function tell(s){note.textContent=s;note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
 // on the small round map
 function mini(m){if(!car||phase==='leaving')return;m.fillStyle=clock%.6<.3?'#f2a81d':'#fff9ea';m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}
-return {step,hit,mini,inside:inside_,cars,crew,state:()=>({heat,indoors:indoors_,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;quiet=0}}})()
+return {step,hit,mini,inside:inside_,cars,crew,state:()=>({heat,wanted,wild,phase,quiet,blocked,at:path?.at,total:path?.total,speed:car?.speed,car}),stir:n=>{heat=n;wanted=n>0;quiet=0}}})()

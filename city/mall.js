@@ -562,11 +562,13 @@ function guardsIn(){
  post(FC,4,C2.s1,-3.7,0,.15);post(FC,4,C2.s1,3.7,0,.85);post(FC,4,56,4,UP,.5);post(FC,93,C2.s1,-3.8,UP,.5)
  post(FD,D.s0+1,D.s1+3,3.4,0,.4);post(FD,D.s0+1,D.s1-2,-3.5,UP,.7);post(frame(...FD.at(84.6,0),-FD.dz,FD.dx),-57,28,0,0,.3);post(FE,E_.s0+1,E_.s1-1,1.2,UP,.5)}
 // Do they notice the player? In front of them in the light of the torch, or running or fighting close by
-// By day they leave everyone be, until the player has beaten up too many people (city/response.js keeps count). Then,
-// at any hour, those on the same floor come from further off.
+// By day they leave everyone be, until somebody has complained about the player attacking people (city/response.js keeps count). Then,
+// at any hour, those on the same floor come from further off, and keep at it until the player is knocked out or has
+// got away from all of them.
 let wild=false
 function guard(dt){
- wild=!!CITY.response?.inside(dt)
+ let near=h=>!h.rag&&!(h.brawl&&!h.brawl.fights)&&Math.abs(onfoot.hero.y-h.up)<1.6&&hypot(person.x-h.x,person.z-h.z)<CALLED
+ wild=!!CITY.response?.inside(dt,guards.some(near))
  if(!wild&&(!isShut()||grace>0)||CITY.combat?.state().out)return
  let on=guards.filter(h=>h.brawl?.fights&&!h.brawl.out&&h.brawl.act!=='leave').length,floor=onfoot.hero.y
  for(let h of guards){
