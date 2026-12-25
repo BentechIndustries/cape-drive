@@ -9,9 +9,10 @@
 //  'flat' | 'lean', col: roof colour, wall: wall colour}. Wings may overlap: that is how L and T shapes and valleys are made.
 //  Also: y lifts a wing off the ground (dormers, rooms over a drive), run:'d'|'o' the way the ridge goes, pitch, tile: roof
 //  pattern, win:[bay, share, sill, head] or 0, dark: window frames, doors:[[side, place, width, height, colour]] with side
-//  'd-','d+','o-','o+', on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
+//  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
+//  zap:1 puts an electric fence on top.
 CITY.kit=(O,U)=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const along=Math.atan2(U[0],U[1]),toWorld=(a,b)=>[a*U[0]-b*U[1],a*U[1]+b*U[0]] // a direction in [d, o] as one in the world
@@ -33,12 +34,13 @@ function wing(w,all,base,foot){
  // a stretch of wall is bare where another wing stands against it
  let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
  for(let [name,ends,n] of SIDES){
-  let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name)
+  let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name),front=w.y?[]:(w.front||[]).filter(k=>k[0]===name)
   let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
-  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5))}
+  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||front.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
-  for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}}
+  for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
+  for(let [,m,col] of front)door(name[0]==='o'?[m,p[1]]:[p[0],m],n,y0,col,seed)}
  let up=(d,o,y)=>{let [x,z]=at(d,o);return [x,y,z]},col=C3(w.col??0x6a6864)
  if(w.roof==='flat'){ // the walls go up past the roof and are capped
   let ring=[[a,c],[b,c],[b,e],[a,e]].map(q=>at(...q)),k=area2(ring)>0?1:-1
@@ -58,6 +60,13 @@ function wing(w,all,base,foot){
    if(w.barge!==undefined){let x=ridge==='d'?(g?b+v:a-v):0;for(let i of [0,1]){let P=ridge==='d'?[x,i?A[3]:A[2]]:[i?A[1]:A[0],g?e+v:c-v],Q=ridge==='d'?[x,(c+e)/2]:[(a+b)/2,g?e+v:c-v],[X,Z]=at(...P),[X2,Z2]=at(...Q);beam(w.barge,X,low-.05-gnd(X,Z),Z,X2,Y-.05-gnd(X2,Z2),Z2,.2)}}}
   for(let [d0,d1,o0,o1,what] of w.on||[]){let P=(d,o)=>up(d,o,top+rise(w,d,o)+(what==='solar'?.16:.1));roofSlope(store('trim',...at(d0,o0)),[P(d0,o0),P(d1,o0),P(d1,o1),P(d0,o1)],C3(what==='solar'?0x20283a:0x55646c),what==='solar'?15:13,seed,.05)}}
  if(w.roof==='flat')for(let [d0,d1,o0,o1,what] of w.on||[]){let y=top+.12,q=[[d0,o0],[d1,o0],[d1,o1],[d0,o1]].map(p=>up(...p,y+(what==='solar'&&p[1]===o0?.35:.1)));roofSlope(store('trim',...at(d0,o0)),q,C3(what==='solar'?0x20283a:0x55646c),what==='solar'?15:13,seed,.05)}}
+// a front door in its frame, with a lamp, a small roof over it and steps down to the garden
+const DOORS=[0x5a3a28,0x2f4a44,0x3a3f45,0x7a2f2a,0x6b4a30,0x2d4560]
+function door(p,n,y0,col,seed){
+ let [x,z]=at(...p),N=toWorld(...n),s=store('trim',x,z),out=k=>[x+N[0]*k,z+N[1]*k],low=level(p[0]+n[0]*.9,p[1]+n[1]*.9),y=Math.max(y0,low+.05),slab=(k,y,h,w,d,c,t=13)=>block(s,...out(k),y,h,w,d,...N,C3(c),t)
+ slab(.02,y-.1,2.4,1.34,.12,PALE);panel(s,...out(.1),y,y+2.12,1,...N,C3(col??DOORS[Math.floor(hash(seed,x)*DOORS.length)]),NOWIN,[7,seed,0,0],2.12)
+ slab(.5,y+2.42,.12,1.9,1,PALE);let t=toWorld(n[1],n[0]);block(s,x+N[0]*.1+t[0]*.84,z+N[1]*.1+t[1]*.84,y+1.75,.26,.13,.16,...N,C3(0x24282a),13)
+ let steps=Math.min(7,Math.max(1,Math.ceil((y-low)/.17)));for(let i=0;i<steps;i++)slab(.55+i*.3,Math.min(low,y-.17*(i+1))-.4,y-.17*i-.02-Math.min(low,y-.17*(i+1))+.4,1.7,i?.32:1.1,0xb9b2a5,8)}
 function chimney([d,o,h,col=PALE,w=.8,l=.8],base){let [x,z]=at(d,o),s=store('shell',x,z),n=toWorld(0,1);block(s,x,z,base-.5,h+.5,w,l,...n,C3(col).multiplyScalar(.92),8,.4);block(s,x,z,base+h,.14,w+.2,l+.2,...n,C3(col),13);for(let k of [-.18,.18]){let [u,v]=at(d+k,o);block(s,u,v,base+h+.14,.3,.22,.22,...n,C3(0x9a5a42),13)}}
 // a roof on posts: carports and pergolas
 function posts(w,base){let [a,b,c,e]=w.r,n=toWorld(0,1),s=store('trim',...at((a+b)/2,(c+e)/2)),col=C3(w.col??PALE)
@@ -81,6 +90,12 @@ const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,
 const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
 const sunlit=(c,k=1.45)=>new T.Color(c).multiplyScalar(k) // leaves let light through, which the game's plain shading does not know
 const LEAF=[0xd9ec92,0xbfd87e,0xe6f0a4,0xacc874]
+// an electric fence: thin wires on black posts along the top of a wall. y is where it starts above the ground
+function wires(a,b,y,{rows=5,gap=.11,every=2.8,lean=0}={}){
+ let L=span(a,b),n=Math.max(1,Math.round(L/every)),o=[(b[1]-a[1])/L*lean,-(b[0]-a[0])/L*lean]
+ for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035)
+  if(i<n){let q=mix(a,b,(i+1)/n);for(let k=1;k<=rows;k++){let f=k/rows,P=at(p[0]+o[0]*f,p[1]+o[1]*f),Q=at(q[0]+o[0]*f,q[1]+o[1]*f);beam(0x8b9092,P[0],y+k*gap,P[1],Q[0],y+k*gap,Q[1],.016)}
+   if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
  let L=span(a,b),n=Math.max(1,Math.ceil(L/2.5)),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
@@ -98,6 +113,7 @@ function stretch(a,b,kind,k={}){
  if(kind==='hedge'){tufts(a,b,h-.22,t*.9,LEAF,.75);for(let e of [-1,1]){let m=[(b[1]-a[1])/L*t*.42*e,-(b[0]-a[0])/L*t*.42*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),h*(.28+.42*r),.8,LEAF,.85,e+r*7,h*.2)}}
  if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;for(let e of [-1,1]){let m=[(b[1]-a[1])/L*.16*e,-(b[0]-a[0])/L*.16*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),y*(.3+.5*r),.66,LEAF,.8,e+r*7,y*.3)}}
  if(k.top)tufts(a,b,h+k.top*.62,(k.wide??.9)*1.1,LEAF,.8)
+ if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
  let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
  if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot)pillar(...p,h+.18,k.col??k.wall,.42,k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(0x8b7d68,x,h/2+.05,z,.11,h+.1,.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,.07,h+.06,.07,0,along)}}}
@@ -129,9 +145,13 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
    else leaves(tip,w*(.25+.13*hash(j,i+k)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
  furniture.push([x,z,x,z,thick*.6,false])}
+// places that have to stay open: drives, and the ground on both sides of a gate or a door. Nothing planted here stands in them
+const open=[],keepOpen=(...rects)=>open.push(...rects),clearOf=(d,o,m=0)=>!open.some(r=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m)
+const gateways=line=>line.flatMap((p,i)=>{let q=line[i+1];if(!q||p[2]!=='gate')return [];let a=Math.abs(q[0]-p[0])>=Math.abs(q[1]-p[1])?[0,2.6]:[2.6,0];return [[Math.min(p[0],q[0])-a[0],Math.max(p[0],q[0])+a[0],Math.min(p[1],q[1])-a[1],Math.max(p[1],q[1])+a[1]]]})
+const doorways=house=>house.wings.flatMap(w=>w.y?[]:[...(w.doors||[]).map(k=>[k[0],k[1],k[2]/2,3.5]),...(w.front||[]).map(k=>[k[0],k[1],.7,2])].map(([n,m,h,l])=>n==='o+'?[m-h,m+h,w.r[3],w.r[3]+l]:n==='o-'?[m-h,m+h,w.r[2]-l,w.r[2]]:n==='d+'?[w.r[1],w.r[1]+l,m-h,m+h]:[w.r[0]-l,w.r[0],m-h,m+h]))
 function bed(d0,d1,o0,o1,size,cols){
  let step=size*.95,rows=Math.max(1,Math.round(Math.abs(o1-o0)/step))
- for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
+ for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);if(!clearOf(...back(x,z),w*.6))continue;shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
 // laid in small pieces, so that it follows the ground instead of cutting through it
 const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y,n*a<.6||m*b<.6)}}
 function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
@@ -144,7 +164,7 @@ function loose(lines_,houses){
  let segs=lines_.flatMap((l,i)=>l.slice(1).map((q,j)=>[l[j],q,i])),far=(p,[a,b])=>{let L=span(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L/L));return span(p,mix(a,b,t))},out=[]
  lines_.forEach((l,i)=>{for(let p of [l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(...p,w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
  return out}
-return {tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,loose,inRect,rect,
+return {wires,keepOpen,clearOf,gateways,doorways,open,tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,loose,inRect,rect,
  // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself
  rows(house){
   let {wings,stacks=[]}=house,main=wings.filter(w=>!w.y&&!w.post),out=[]
