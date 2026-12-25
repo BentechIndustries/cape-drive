@@ -159,6 +159,8 @@ BARE = {'kirstenbosch': ('Rhodes Drive',)}
 FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on the island
 # Suburbs of houses under tall trees, which the height raster takes for more storeys: the most a home can have
 LOW = {'kirstenbosch': 2, 'constantia': 2}
+# Paths on a structure that is modelled by hand: only the part inside the outline is on the ground
+RAISED = {'Centenary Tree Canopy Walkway': box(4060, 8170, 4091, 8210)}  # city/kirstenbosch-garden.js
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
@@ -294,6 +296,7 @@ def streets(rows, zone, walls, name):
         elif x.get('subclass') in ('sidewalk', 'crosswalk'): continue
         elif c in ('service', 'track'): walks[n, 4].append(x['w'])
         elif c in ('pedestrian', 'cycleway'): walks[n, 5 if c == 'pedestrian' else 2].append(x['w'])
+        elif n in RAISED: walks[n, 2].append(x['w'].intersection(RAISED[n]))
         elif c in ('footway', 'path', 'steps'): walks[n, 2].append(x['w'])
     # a bridge that no street or railway passes under is just part of the street,
     below = [k['g'] for k in kept] + rails(rows); under = STRtree(below)

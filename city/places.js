@@ -27,7 +27,10 @@ for(let p of [
  ['rondebosch','Rondebosch','Main Road',7900,5150],
  ['newlands','Newlands','Main Road',7345,6320],
  ['claremont','Claremont','Main Road',7399,7088],
- ['harfield','Harfield Village','2nd Avenue',8010,7620]])CITY.suburb(...p)
+ ['harfield','Harfield Village','2nd Avenue',8010,7620],
+ ['kirstenbosch','Kirstenbosch','Rhodes Avenue',4635,8130],
+ ['bishopscourt','Bishopscourt','Canterbury Drive',4899,8671],
+ ['constantianek','Constantia Nek','Rhodes Drive',2010,10560]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],

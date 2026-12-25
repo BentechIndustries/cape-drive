@@ -74,6 +74,25 @@ def squeezed(D):
     return bytes(out)
 
 
+# Terraces that the open heights are too coarse for: an outline and its height
+TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190), (4517, 8215)]), 114.2)]}  # the conservatory
+
+
+def still(H, ponds, terraces, X, Z):
+    """Water lies level: the ground under a pond, and one step of the grid round it, goes down to its lower shore."""
+    H = H.copy(); P = shapely.points(X, Z)
+    for p in ponds:
+        if not 150 < p.area < 60000: continue
+        far = shapely.distance(p, P); near = far < 40
+        if (far < HC).sum() < 3: continue
+        level = np.percentile(H[far < HC / 2] if (far < HC / 2).any() else H[far < HC], 25)
+        H[near] = level + (H[near] - level) * np.clip((far[near] - HC) / 20, 0, 1)
+    for p, level in terraces:
+        far = shapely.distance(p, P); near = far < 30
+        H[near] = level + (H[near] - level) * np.clip((far[near] - 10) / 16, 0, 1)
+    return H
+
+
 def build(name, base):
     gp.CACHE = city.CACHE = city.ISLAND_CACHE; gp.BBOX = city.ISLAND_BBOX
     area = json.loads(open(f'{city.OUT}/{name}.js', encoding='utf8').read()[10:-2]); ring = city.ring_of(name); rows = city.load()
@@ -83,6 +102,7 @@ def build(name, base):
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
     D = np.where(shapely.contains(mine, shapely.points(X, Z)), np.round((H - was) * 20), 0).astype(np.int64)
     # raised roads, on the ground as it is now
