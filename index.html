@@ -5369,13 +5369,13 @@ function roomNear(x,z,tall,far){
 // A fall hurts by the speed of the landing, so a glide or a slide down does not count as one. Given as the drop in
 // metres it is the same as: up to SAFE nothing, from DEADLY on it kills, and a roll takes the edge off.
 const SAFE=5,DEADLY=13,ROLLED=.62
-// Resting places on the way up something high: [x, y, z], y as hero.y. Whoever stood on one and then falls to their
+// Resting places on the way up something high: [x, y, z, a function to call the first time], y as hero.y. Whoever stood on one and then falls to their
 // death wakes up there, not at the foot. It is forgotten when they stand on the ground again.
 const rests=CITY.rests??=[]
 let rested=null
 function noteRest(){
  if(!hero.grounded||mall?.on||CITY.combat?.state().out)return
- let {x,z}=person;for(let q of rests)if(Math.abs(q[0]-x)<3&&Math.abs(q[2]-z)<3&&Math.abs(q[1]-hero.y)<.8)rested=q
+ let {x,z}=person;for(let q of rests)if(Math.abs(q[0]-x)<3&&Math.abs(q[2]-z)<3&&Math.abs(q[1]-hero.y)<.8){rested=q;let then=q[3];q[3]=null;then?.()}
  if(rested&&hero.y-footing(x,z)<1.5)rested=null}
 function backToRest(q){ // called by city/combat.js while the picture is dark
  person.set(q[0],q[1]-footing(q[0],q[2]),q[2]);arrive()}
@@ -5602,7 +5602,8 @@ function onFoot(dt,up,down,jump){
      if(lip&&(low?perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])){startClimb(hit);busy=true}}}}}
   if(!busy){
-   if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
+   if(press&&h.run&&(o=>o&&grabPipe(o))(pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5))){} // a pipe on the wall one runs along
+   else if(press&&h.run){let w=h.wall;vx+=w.nx*4;vz+=w.nz*4;vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=null;freeHands()}
    else if(press&&h.grounded&&!h.tuck&&stand){endSlide();h.tall=TALL;vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;impactSound('jump',4,person);jumpHands()}
    // running along a wall
    if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.shot&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){

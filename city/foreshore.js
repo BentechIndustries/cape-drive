@@ -211,6 +211,7 @@ style(3986,279,()=>({h:37,shape:[[3990,242],[3947,292],[3981,321],[4024,272]],lo
 //  3 round that storey, under a duct or hanging past a cage, to the rope below the window cleaners' cradle on the far side
 //  4 vent sills and a cable pipe from the cradle to the platform with the aircons, and a jump to the next pipe
 //  5 the walkway under the sign, the sign's own frame, the floodlights, and the upper half of a ladder
+// Whoever stands on the roof finds a rope there that then hangs down the Adderley Street end (dropRope), as the way down.
 // Sills stand at the floor lines, FH apart, just within the reach of a spring (3.55 m).
 site('bowl',3627,493,g=>{
  const FH=3.4,at=k=>14+k*FH,[U0,U1,V0,V1]=[-37,19,0,16],ROOF=115.6,TOP=117,OPEN=at(5),CRADLE=58.9,AC=88.3,WALK=106
@@ -221,7 +222,7 @@ site('bowl',3627,493,g=>{
  const S_=(...q)=>slab(g,...q,'shell') // u0,u1,v0,v1,y,h,colour,type
  // a louvred vent with a sill, on the terrace side (-1) or the harbour side (1)
  const vent=(u,k,side)=>{let v=side<0?V0:V1,y=at(k),a=side<0?v-.26:v,b=side<0?v:v+.26
-  S_(u-.75,u+.75,a,b,y-.1,.1,0x6f675f,13);S_(u-.62,u+.62,side<0?v-.03:v,side<0?v:v+.03,y+.12,.95,0x45403c,13);for(let i=0;i<5;i++)S_(u-.6,u+.6,side<0?v-.045:v,side<0?v:v+.045,y+.2+i*.18,.05,0x7b736b,13)}
+  S_(u-.75,u+.75,a,b,y-.1,.1,0x6f675f,13);S_(u-.62,u+.62,side<0?v-.03:v,side<0?v:v+.03,y+.12,.95,0x45403c,13);for(let i=0;i<5;i++)slab(g,u-.6,u+.6,side<0?v-.045:v,side<0?v:v+.045,y+.2+i*.18,.05,0x7b736b)}
  const inside_=(p,y0,y1,col)=>{for(let e of edges(p))panel(store('shell',...e.m),...e.m,y0,y1,e.l,-e.n[0],-e.n[1],C3(col),NOWIN,[8,.3,0,0],3)}
  const parapet=(p,y0,y1,col)=>{let q=turned(p),i=inset(p,.2);walls(p,y0,y1,plain(col));inside_(i,y0,y1,col)
   q.forEach((a,k)=>{let b=q[(k+1)%q.length],c=i[(k+1)%q.length],d=i[k],Q=[a,b,c,d],s=store('shell',...a);if((b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1])<0)Q.reverse();quad(s,Q.map(([x,z])=>[x,y1,z]),[0,1,0],C3(col),Q.map(([x,z])=>[x,z]),NOWIN,[8,.3,0,0])})}
@@ -241,12 +242,12 @@ site('bowl',3627,493,g=>{
   drum(g,-29,-13.5,4,13.8,16.2,plain(0xb9b2a4),{n:16,roof:0xa9a59b})},false,true],
  [T_,TOP,0x2a2827,p=>{
   let look=glass(0x2a2420,BRONZE,{w:1.4,m:.1,l:.07,solid:.4,fh:FH}),core=inset(p,1.5)
-  walls(p,-2,OPEN,look,{base:14-5*FH});walls(p,at(6),at(29),look,{base:at(6)});walls(p,at(29),TOP,plain(0x24211f,13))
+  walls(p,-2,OPEN,look,{base:14-5*FH});walls(p,at(6),at(29),look,{base:at(6)});walls(p,at(29),ROOF-.1,plain(0x24211f,13))
   // the open storey
   lid(p,OPEN,0x8a8883,8);walls(core,OPEN,at(6),{...plain(0x4a4540,21)});lid(p,at(6),0x3a3633,8,'shell',true)
   for(let u=U0+.15;u<=U1;u+=7.96)for(let v of [V0+.15,V1-.15])S_(Math.min(u-.15,U1-.3),Math.min(u+.15,U1),v-.15,v+.15,OPEN,FH,0x37322f,8)
   S_(-31,-29.8,V0+.02,V0+1.5,OPEN+.98,FH-.98,0xa3a5a3,21) // the duct
-  S_(6,8.4,V0,V0+1.5,OPEN,FH,0x5b6063,21);for(let i=0;i<9;i++)S_(6.1+i*.27,6.16+i*.27,V0-.03,V0,OPEN+.1,FH-.2,0xb5b8b6,13) // the cage
+  S_(6,8.4,V0+.36,V0+1.5,OPEN,FH,0x5b6063,21);for(let i=0;i<9;i++)S_(6.1+i*.27,6.16+i*.27,V0+.32,V0+.36,OPEN+.1,FH-.2,0xb5b8b6,13) // the cage
   for(let [u,v] of [[-24,V1],[-10,V1],[-6,V0]])S_(u-1,u+1,v===V0?V0+.95:V1-1.5,v===V0?V0+1.5:V1-.95,OPEN,1.5,0x9da3a2,21)
   // roof: pale, a grid of raised beams, four cooling fans at the end, a lift room and the mast in the middle
   lid(p,ROOF,0xd0cec6,8);parapet(p,ROOF-.1,TOP,0x2b2826)
@@ -263,7 +264,7 @@ site('bowl',3627,493,g=>{
   let c0=2.2,c1=5.2,va=V1+.3,vb=V1+1.15
   S_(c0,c1,va,vb,CRADLE-.1,.1,0xb7bab8,21);S_(c0,c1,vb-.05,vb,CRADLE,1.1,0xd2a13a,13);S_(c0,c1,va,va+.05,CRADLE,.5,0xd2a13a,13);for(let u of [c0,c1-.05])S_(u,u+.05,va,vb,CRADLE,1.1,0xd2a13a,13)
   S_(c0+.15,c0+.45,vb-.4,vb-.1,CRADLE,.32,0x3f6f9a,13)
-  for(let u of [c0+.3,c1-.3]){let [x,z]=g.at(u,V1+.7);S_(u-.08,u+.08,V1-2.6,V1+.85,TOP+.5,.16,0xd2a13a,13);beam(CABLE,x,CRADLE+1.1,z,x,TOP+.5,z,.03)}
+  for(let u of [c0+.05,c1-.05]){let [x,z]=g.at(u,V1+1.1);S_(u-.08,u+.08,V1-2.6,V1+1.2,TOP+.5,.16,0xd2a13a,13);beam(CABLE,x,CRADLE+1.1,z,x,TOP+.5,z,.03)}
   S_(c0-.2,c1+.2,V1-3.6,V1-2.3,ROOF+.2,1.75,0xd2a13a,21)
   upright(c1+.42,V1+.55,1,0,OPEN-.8,CRADLE+1.25,{off:0,free:true,rope:true,col:C3(0xc96a2b)})
   for(let [u,k] of [[3.7,14],[3.7,15],[3.7,16],[1.1,15],[1.1,16],[-3.9,20],[-3.9,21],[-11.2,27],[7,19],[9.6,19],[9.6,20]])vent(u,k,1)
@@ -271,15 +272,18 @@ site('bowl',3627,493,g=>{
   // the platform with the aircons
   S_(-6.4,-2.2,V1,V1+1.3,AC-.12,.12,0x7f8583,21);for(let u of [-6.2,-2.5])S_(u-.05,u+.05,V1,V1+1.2,AC-.24,.12,0x55595a,13);for(let u of [-3.1,-4.3])S_(u-.45,u+.45,V1+.08,V1+.45,AC,.85,0xdfe0dc,13)
   // the walkway, the sign, two floodlights and half a ladder
-  S_(-28.6,-13.4,V1,V1+.95,WALK-.1,.1,0x7f8583,21);for(let u=-28.55;u<-16;u+=2.5)S_(u-.03,u+.03,V1+.88,V1+.94,WALK,1.05,0x9ea3a4,13);S_(-28.6,-16,V1+.88,V1+.94,WALK+1.05,.05,0x9ea3a4,13)
-  S_(-26.4,-20,V1,V1+.2,108.9,6.4,0x5a201e,13);S_(-26.5,-19.9,V1,V1+.38,108.8,.1,0x8f9496,13)
-  sign(g,-23.2,V1+.22,112.1,6.4,6.4,[0,1],'CBD','#ffffff','#a52a2a')
-  for(let y of [109.7,113.1]){S_(-18.95,-18.25,V1,V1+.3,y-.1,.1,0x55595a,13);S_(-18.8,-18.4,V1+.02,V1+.12,y+.25,.3,0xe9e6d8,13)}
+  S_(-28.6,-12.9,V1,V1+.95,WALK-.1,.1,0x7f8583,21);for(let u=-28.55;u<-16;u+=2.5)S_(u-.03,u+.03,V1+.88,V1+.94,WALK,1.05,0x9ea3a4,13);S_(-28.6,-16,V1+.88,V1+.94,WALK+1.05,.05,0x9ea3a4,13)
+  S_(-26.4,-20,V1,V1+.08,108.9,6.4,0x5a201e,13);S_(-26.5,-19.9,V1,V1+.26,108.8,.1,0x8f9496,13)
+  sign(g,-23.2,V1+.1,112.1,6.4,6.4,[0,1],'CBD','#ffffff','#a52a2a')
+  for(let y of [109.7,113.1]){S_(-18.95,-18.25,V1,V1+.26,y-.1,.1,0x55595a,13);S_(-18.8,-18.4,V1+.02,V1+.12,y+.25,.3,0xe9e6d8,13)}
   for(let u of [-16.42,-15.98])S_(u-.02,u+.02,V1+.1,V1+.15,113.4,3.6,0xc9ccca,13);for(let y=113.6;y<117;y+=.3)S_(-16.4,-16,V1+.11,V1+.14,y,.03,0xc9ccca,13)
   upright(-16.2,V1,0,1,113.4,117,{drawn:true,off:.13})
   // the other sign, towards the Waterfront
   S_(U0-.2,U0,4.8,11.2,108.9,6.4,0x5a201e,13);sign(g,U0-.22,8,112.1,6.4,6.4,[-1,0],'CBD','#ffffff','#a52a2a')
-  if(!site.absa){site.absa=true;for(let [u,v,y] of [[-9,-3,13.9],[-17,V0+.6,OPEN],[-9,V1-.6,OPEN],[c1-1.5,V1+.72,CRADLE],[-5.6,V1+.7,AC],[-15,V1+.5,WALK],[-16,V1-1.5,ROOF]]){let [x,z]=g.at(u,v);(CITY.rests??=[]).push([x,y,z])}}},false,true]]})
+  // the coil of rope and the eye it is tied to
+  drum(g,U1-1.1,9.2,.42,ROOF,ROOF+.3,plain(0xc96a2b),{n:12,roof:0xa9551f});S_(U1-.35,U1-.05,7.9,8.1,TOP,.35,0x9ea3a4,13)
+  if(!site.absa){site.absa=true;let dropRope=()=>{let ways=holdSet(),[x,z]=g.at(U1+.2,8),[nx,nz]=dir(1,0);holdSets.add(ways);addHold({pipe:true,x,z,nx,nz,y0:4.9,y1:TOP+1.2,off:0,free:true,rope:true,col:C3(0xc96a2b)},ways)}
+   for(let [u,v,y,then] of [[-9,-3,13.9],[-17,V0+.6,OPEN],[-9,V1-.6,OPEN],[c1-1.5,V1+.72,CRADLE],[-5.6,V1+.7,AC],[-15,V1+.5,WALK],[-16,V1-1.5,ROOF,dropRope]]){let [x,z]=g.at(u,v);(CITY.rests??=[]).push([x,y,z,then])}}},false,true]]})
 style(3554,326,()=>({h:110,look:glass(0x2a2724,0x7d6a52,{w:1.7,m:.07,l:.06,solid:.42,fh:3.45}),foot:7,curved:true,roof:0xc3c5c4,rimCol:0x8a765c,plantK:0,ledge:{every:3.45,h:.8,out:.7,col:0x8a765c},draw(p,g){
  let q=[[-7,-7],[7,-7],[7,7],[-7,7]].map(([a,b])=>g.at(a*.707-b*.707,a*.707+b*.707));mass(q,110,121,plain(0x9a8768),{roof:0x9a8c74,edge:.8});for(let [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1]])sign(g,a*5.05,b*5.05,115.8,6,6,[a*.707,b*.707],'1','#ffffff','#2b4a8a')}}))
 site('bowl',3514,272,g=>[[null,15,0xe2e0d8,p=>{walls(p,-2,4.8,SHOP(0xd9d6cc,4.8));mass(p,4.8,14.5,glass(0x394247,0xdedbd1,{w:3,m:.5,l:.1,solid:.38,fh:3.2}),{roof:0xe0ded6})}],
