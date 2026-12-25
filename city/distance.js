@@ -24,7 +24,7 @@ function make(g){
   for(let j=0;j<=H;j++)for(let i=0;i<=n;i++)for(let k of ['position','normal','uv']){let from=g.attributes[k],to=o.attributes[k],a=j*(W+1)+Math.round(i*W/n),b=j*(n+1)+i;for(let c=0;c<to.itemSize;c++)to.array[b*to.itemSize+c]=from.array[a*from.itemSize+c]}
   return o}
  let cards=p.count/6;if(g.index||cards%1||cards<9)return null
- let step=3,o=new T.BufferGeometry(),take=[];for(let i=Math.floor(step/2);i<cards;i+=step)take.push(i)
+ let step=g===longBush?2:3,o=new T.BufferGeometry(),take=[];for(let i=Math.floor(step/2);i<cards;i+=step)take.push(i)
  let grow=Math.sqrt(cards/take.length)*.92
  for(let [name,a] of Object.entries(g.attributes)){
   let s=a.itemSize,to=new Float32Array(take.length*6*s)
