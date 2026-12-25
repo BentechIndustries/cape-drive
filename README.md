@@ -98,7 +98,7 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 * Building heights are recorded, or measured by Google Open Buildings 2.5D Temporal. For 498 buildings there is neither, and the game estimates them by rule.
 * Ground heights come from the open [Copernicus 30 m elevation model](https://registry.opendata.aws/copernicus-dem/), with the height of the buildings taken off again. Streets are drawn level from side to side. Most points are within 2 m of a more exact survey. Among the towers in the city centre they can be 5 m out.
 * Façades, colours, roofs, shop names, lamps, parked cars, garden walls and people are placed by rule.
-* The flyovers of Helen Suzman Boulevard, the N1 and the N2 are scenery. Their ramps are closed.
+* The raised roads can be driven: Helen Suzman Boulevard, Nelson Mandela Boulevard, their ramps and the other bridges, about 20 km in all. The four unfinished Foreshore flyovers can be driven up to where they stop in the air, with nothing across the end. Overture gives the line of each bridge and what passes under it, but no heights. `tools/flyovers.py` works those out so that each bridge clears the street below by 5.7 m, joins its neighbours and comes down on a ramp of up to 13%. A few side streets that meet a ramp part of the way up end at its wall. Traffic does not use the bridges yet.
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 

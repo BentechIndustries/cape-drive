@@ -225,24 +225,36 @@ function* closeOf(q){
  q.lights=glow;lights9.push(...glow)
  q.close=group;S.add(group)}
 
-// ---------------------------------------------------------------- raised roads, as scenery
+// ---------------------------------------------------------------- raised roads
+// Drawn from the same pieces that deckAt() in index.html drives on, gathered into one mesh per 250 m.
+const deckMeshes=[]
 {
- let parts=collector('trim'),col=C3(0xa7a39a),tar=C3(0x4b4b4d),decks=CITY.areas.flatMap(a=>a.decks) // one can run on from area to area
- for(let [w,p] of decks){
-  let meets=(x,z)=>decks.some(([,q])=>q!==p&&[q[0],q.at(-1)].some(([u,v])=>hypot(u-x,v-z)<2)),ends=[meets(...p[0]),meets(...p.at(-1))],length=q=>{let t=0;each(q,(x,z,l)=>t+=l);return t}
-  // a short bridge gets its ramps beyond its ends, or they would come down on the street below
-  let total=length(p),ramp=Math.min(70,total*.45)
-  if(total<60){ramp=34;let on=([x,z],[u,v])=>{let l=hypot(x-u,z-v)||1;return [x+(x-u)/l*32,z+(z-v)/l*32]};p=[...(ends[0]?[]:[on(p[0],p[1])]),...p,...(ends[1]?[]:[on(p.at(-1),p.at(-2))])];total=length(p)}
-  let h=d=>Math.min(ends[0]?1:T.MathUtils.smoothstep(d,0,ramp),ends[1]?1:T.MathUtils.smoothstep(total-d,0,ramp))*6.4,run=0,post=0
-  capture(parts,()=>each(p,(x,z,l,r,X,Z)=>{let n=Math.ceil(l/8);for(let i=0;i<n;i++){
-   let d=(i+.5)*l/n,cx=X+d*sin(r),cz=Z+d*cos(r),dx=sin(r),dz=cos(r),half=l/n/2,[y0,y1]=[-half,half].map(e=>gnd(cx+e*dx,cz+e*dz)+h(run+d+e)),y=(y0+y1)/2,s=store('trim',cx,cz),first=s.p.length
-   block(s,cx,cz,y-.7,.72,w,l/n+.25,dx,dz,col,8,.3);block(s,cx,cz,y+.02,.03,w-.5,l/n+.25,dx,dz,tar,13,0,false)
-   for(let e of [-1,1]){block(s,cx+e*(w/2-.15)*dz,cz-e*(w/2-.15)*dx,y,.85,.3,l/n+.25,dx,dz,col,8,.3,false);if(h(run+d)<3)solid(cx+e*w/2*dz-l/n/2*dx,cz-e*w/2*dx-l/n/2*dz,cx+e*w/2*dz+l/n/2*dx,cz-e*w/2*dx+l/n/2*dz,.2,false)}
-   for(let i=first;i<s.p.length;i+=3)s.p[i+1]+=(y1-y0)/(2*half)*((s.p[i]-cx)*dx+(s.p[i+2]-cz)*dz) // sloped to meet the next piece
-   if(h(run+d)>4&&run+d-post>28&&roadAt(cx,cz)[0]>w*.17+.8){post=run+d;let g=gnd(cx,cz);block(s,cx,cz,g-1,y-g+.4,w*.35,1.3,dx,dz,col,8,.3,false);solid(cx-w*.17*dz,cz+w*.17*dx,cx+w*.17*dz,cz-w*.17*dx,.6)}}
-   run+=l}))
-  for(let [k,[x,z]] of [p[0],p.at(-1)].entries())if(!ends[k]){let [u,v]=k?p.at(-2):p[1],l=hypot(u-x,v-z)||1,dx=(u-x)/l,dz=(v-z)/l;x+=8*dx;z+=8*dz;solid(x-w/2*dz,z+w/2*dx,x+w/2*dz,z-w/2*dx,.2,false)}}
- let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value)S.add(r.value)}
+ let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0x4b4b4d),white=C3(0xd9d6cc),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
+ let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim'));return cells9.get(k)}
+ // is there another deck beside this point that a car could drive on to?
+ let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
+ for(let pieces of deckPieces){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
+  pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
+   let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K)=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store('trim',0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
+   let move=(p,y)=>[p[0],p[1]+y,p[2]],foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]],under=p=>s.fill?foot(p):move(p,-.7)
+   piece(parts,['trim'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
+    let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0])}
+    if(!s.fill){let a=-w/2,b=w/2;face([at(0,a),at(1,a),at(1,b),at(0,b)].map(p=>move(p,-.7)),[0,-1,0])}
+    for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d])}
+    for(let e of [-1,1]){
+     let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
+     face([under(A),under(B),B,A],out)
+     let clear=[.15,.5,.85].filter(t=>open(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,A[1]+(B[1]-A[1])*t,s.n)).length
+     if(h[0]+h[1]<.9||clear>1)continue
+     let C=at(0,o-e*.28),D=at(1,o-e*.28),[u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
+     solid((A[0]+C[0])/2,(A[2]+C[2])/2,(B[0]+D[0])/2,(B[2]+D[2])/2,.14,s.fill,false,s.fill?Math.min(A[1],B[1])-20:Math.min(A[1],B[1])-.7,Math.max(A[1],B[1])+.85)}
+    run+=s.l;let g=gnd(s.u,s.v),y=at(1,0)[1]
+    if(!s.fill&&i<n-1&&y-g>3.6&&run-post>26&&roadAt(s.u,s.v)[0]>w*.17+.8&&deckOver(s.u,s.v,GROUNDED)>=y-.8){post=run;let x=s.bx,z=s.bz;block(store('trim',0,0),s.u,s.v,g-1,y-g+.35,w*.35,1.3,s.dx,s.dz,col,8,.3,false);solid(s.u-w*.17*x,s.v-w*.17*z,s.u+w*.17*x,s.v+w*.17*z,.6,true,false,g-1,y-.75)}}))
+   // lane lines
+   let lanes=Math.round(w/3.5);if(i%2&&s.h0+s.h1>.6)capture(parts,()=>{for(let j=1;j<lanes;j++){let o=w*(j/lanes-.5);face([at(0,o-.06),at(1,o-.06),at(1,o+.06),at(0,o+.06)].map(p=>move(p,.03)),[0,1,0],white)}})
+   for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
+    let a=at(e,-w/2),b=at(e,w/2),d=hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
+ for(let parts of cells9.values()){let it=partMesh(parts.made.trim),r;while(!(r=it.next()).done);if(r.value){S.add(r.value);deckMeshes.push(r.value)}}}
 
 // ---------------------------------------------------------------- the loop
 let job=null,jobs=[],shadowsStale=false,shadowAt=[1e9,1e9],shadowTime=0,urgent=0,think=0
@@ -297,6 +309,7 @@ CITY.wideShadow=(x,z)=>{
 const partOf=(o,x,z,r,from,to)=>[{geometry:o.geometry,material:o.material,userData:o.userData,isInstancedMesh:o.isInstancedMesh,getMatrixAt:(k,m)=>o.getMatrixAt(k,m),count:o.count,part:[from,to]},x,z,r]
 CITY.solidSources=(x,z)=>{
  let out=[]
+ for(let o of deckMeshes)if(hypot(o.geometry.boundingSphere.center.x-x,o.geometry.boundingSphere.center.z-z)-o.geometry.boundingSphere.radius<62)for(let s of o.userData.solids??=o.userData.pieces.map(p=>partOf(o,...p)))if(hypot(s[1]-x,s[2]-z)-s[3]<62)out.push(s)
  for(let sq of squares.values()){if(!sq.data||away(x,z,sq.x,sq.z,HALF)>70)continue
   for(let q of sq.quarters){if(away(x,z,q.x,q.z,HALF/2)>70)continue
    for(let o of q.cars||[])if(hypot(o.x-x,o.z-z)<62)out.push([o,o.x,o.z,2.7])
@@ -313,7 +326,7 @@ CITY.solidSources=(x,z)=>{
 const SUBURBS=[['City Centre',3250,700],['Bo-Kaap',2600,620],['De Waterkant',2920,60],['Tamboerskloof',1680,1560],['Gardens',2550,1700],['Oranjezicht',2380,2750],['Higgovale',1450,2620],['Vredehoek',3450,2750],['District Six',4300,1600],['Foreshore',4000,250],["Devil's Peak",4000,2350],['Zonnebloem',4750,1850],['Walmer Estate',5100,2100],['Woodstock',5700,1550],['University Estate',5700,2350],['Salt River',6850,1550],['Observatory',7750,2350],['Queens Beach',-520,640],['Fresnaye',250,900],['Bantry Bay',-650,1350],['Clifton',-620,2250],['Glen Beach',-560,3400],['Camps Bay',-250,3900],['Bakoven',-950,5000]]
 CITY.district=(x,z)=>CITY.has(x,z)?SUBURBS.reduce((a,b)=>hypot(b[1]-x,b[2]-z)<hypot(a[1]-x,a[2]-z)?b:a)[0]:null
 CITY.houses=()=>[...squares.values()].filter(s=>s.data).map(s=>{if(!s.paths){s.paths=new Path2D();for(let b of s.data.B){let p=area2(b[2])<0?[...b[2]].reverse():b[2];p.forEach((q,i)=>i?s.paths.lineTo(...q):s.paths.moveTo(...q));s.paths.closePath()}}return s.paths})
-const streetList=CITY.allStreets().map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
+const streetList=[...CITY.allStreets(),...CITY.land.decks.map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
  m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
