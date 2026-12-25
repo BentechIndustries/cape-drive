@@ -3,6 +3,7 @@
 // Everything here stands at its own height, so nothing passes through onLand().
 (()=>{
 const H=HARBOUR
+CITY.sealLanding.before(H)
 // The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Black River, on
 // this line, with rocks under the edge.
 const off=([x,z])=>110*(z+960)-155*(x-7990),cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
@@ -157,14 +158,13 @@ function bundle(list){
  o.computeBoundingSphere();sectors.push([still(o),1]);return o}
 for(let [name,w,p] of H.foot){
  let [x,z]=p[0],[u,v]=p.at(-1)
- if(name==='Swing Bridge'){ // 2019: cable-stayed, a spine beam down the middle, four stays from a pylon that leans back over the pivot
+ if(name==='Swing Bridge'){ // 2019: cable-stayed, a spine beam down the middle, four stays from two slender masts. They stand on the Pierhead, over the pivot, and lean back and apart
   let b=deck(x,z,u,v,4,0x8f7a5c),P=(t,s=0)=>[b.x+b.dx*t+b.dz*s,b.z+b.dz*t-b.dx*s],e=b.l/2,W=0xe9ecec
   block(bin('trim',b.x,b.z),b.x,b.z,b.y+.08,.5,.42,b.l,b.dx,b.dz,C3(W),13)
-  let [fx,fz]=P(e-7),[tx,tz]=P(e+1.5),Y=b.y+15
-  rod(fx,b.y,fz,tx,Y,tz,.62,W)
-  for(let i=0;i<4;i++){let [a,c]=P(e-13-i*6.4),k=.62+.12*i;rod(a,b.y+.5,c,fx+(tx-fx)*k,b.y+15*k,fz+(tz-fz)*k,.07,0xd5dadb)}
-  let q=new T.Mesh(new T.CylinderGeometry(1.9,2.3,LEVEL-b.y>-1?2:b.y-LEVEL+1,18),concreteMatPlain);q.position.set(fx,(b.y-.3+LEVEL-1)/2,fz);still(q)
-  solid(...P(-e+1),...P(e-8),.24,false);continue}
+  let [fx,fz]=P(-e+.4),Y=b.y+15
+  for(let s of [-1,1]){let [tx,tz]=P(-e-7,s*4.2);rod(fx,b.y,fz,tx,Y,tz,.46,W)
+   for(let i of [0,1]){let [a,c]=P(-e+12+(i*2+(s>0))*6.6),k=.64+.3*i+(s>0?.06:0);rod(a,b.y+.5,c,fx+(tx-fx)*k,b.y+15*k,fz+(tz-fz)*k,.07,0xd5dadb)}}
+  solid(...P(-e+.4),...P(e-1),.24,false);continue}
  if(/Bascule/.test(name)){ // a lifting footbridge: two frames at one end carry the balance beams
   let b=deck(x,z,u,v,name==='Bascule'?2.6:3.4,0x7d6a50),W=0xf0efe9,h=6.2,w=name==='Bascule'?1.35:1.75
   for(let s of [-1,1]){let X=x+b.dx*1.2+s*b.dz*w,Z=z+b.dz*1.2-s*b.dx*w
@@ -459,6 +459,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   for(let [a,b,r] of [[60,-29,1.2],[190,29,4],[300,-29,2]]){let [x,z]=P(a,b),Y=0xd7b23a;for(let i of [-2.6,2.6])for(let j of [-2.6,2.6])rod(x+i,0,z+j,x+i*.35,17,z+j*.35,.42,Y);block(bin('trim',x,z),x,z,17,3,3.6,4.6,ux,uz,C3(0xe6e2d6),13);rod(x-9*sin(r),19.5,z-9*cos(r),x+26*sin(r),27,z+26*cos(r),.7,Y);rod(x,20,z,x,26,z,.5,Y);rod(x+25*sin(r),26.6,z+25*cos(r),x+25*sin(r),9,z+25*cos(r),.08,0x2a2d30);solid(x-2,z,x+2,z,2.6,false)}}
  // harbour lights at the ends of the breakwaters: red to port, green to starboard
  for(let [x,z,c] of [[4498,-2020,0x2d8a4e],[4532,-1183,0xc23b2c]]){let y=top(x,z);let o=new T.Mesh(new T.CylinderGeometry(1,1.4,8,14),new T.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(x,y+4,z);still(o)}}
+CITY.sealLanding.build({T,still,face,merged,painted,wallMat:wallMatQ,floorMat:concreteMat,LEVEL,solid,picture})
 // The names of these places on the map are in city/places.js, its water is in city/harbour-map.js.
 {let near=(x,z)=>{let best=1e9;each(H.dock,(_,__,l,r,X,Z,u,v)=>{let t=clamp(((x-X)*(u-X)+(z-Z)*(v-Z))/(l*l||1),0,1);best=Math.min(best,hypot(X+(u-X)*t-x,Z+(v-Z)*t-z))});return best<.6}
 // one may climb down into the dry dock, but not into the harbour at its mouth

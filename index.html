@@ -154,6 +154,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/camps.js"></script>
 <script src="city/bantry.js"></script>
 <script src="city/waterfront.js"></script>
+<script src="city/seal-landing.js"></script>
 <script src="city/port.js"></script>
 <script src="city/woodstock.js"></script>
 <script src="city/south.js"></script>
@@ -1060,6 +1061,7 @@ function slideSurface(h,{x,z}=person){
  return CITY.softSurface?.(x,z) || (openHill(x,z)?steep(x,z)?'grit':'grass':'paving')
 }
 function groundLayer(points){
+ if(layerId===8)points=CITY.sealLanding.clear(points)
  let surface=softLayers[layerId]
  if(surface)for(let i=0;i<points.length;i+=6){
   let a=points[i],b=points[i+1],c=points[i+2],d=points[i+3],e=points[i+4],f=points[i+5]
@@ -7664,7 +7666,7 @@ addEventListener('load',async()=>{
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour-map.js"></script>
-<script>CITY.part('harbour silo',2560,-2700,8200,660)</script>
+<script>CITY.part('harbour silo seals',2560,-2700,8200,660)</script>
 <script src="city/statues.js"></script>
 <script src="city/murals.js"></script>
 <script src="city/cockpit.js"></script>
