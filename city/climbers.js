@@ -232,6 +232,8 @@ function move(h,dt,goal,pace){
    if(d>.1){let l=Math.min(1,dt*2.5/d);h.x+=(p.x-h.x)*l;h.z+=(p.z-h.z)*l;if(d>.3){live(h,dt);return}} // the last bit, close to the wall
    h.scaling??=b.act;b.act='still';h.way=null
    h.climb={hold:true,near:.05,at:[p.x,p.z],foot:h.up,t:0,stage:'up',over:hero.y-REACH,from:[h.x,h.up,h.z],to:[h.x-p.nx*1.2,h.up,h.z-p.nz*1.2]};live(h,dt);return}}
+ if(there&&!air&&taken&&!low){ // waits below for the one who is up there
+  if(!h.scaling){h.scaling=act;h.stuck=0}b.act='still';b.away=0;h.way=null;h.run=false;let r=Math.atan2(to[0]-h.x,to[2]-h.z);if(d>.3)h.r+=Math.atan2(sin(r-h.r),cos(r-h.r))*(1-Math.exp(-dt*8));live(h,dt);h.speed=1;return}
  who=h;atHeight=blocked;let open=!air&&!to.hold&&level&&act!=='go'&&d<(h.scaling?3:4.2)&&(d<1||clearPath(h.x,h.z,to[0],to[2],.2)>1-.5/d);who=atHeight=null
  if(open||there&&!air){b.away=0;h.way=null;if(h.scaling){b.act=h.scaling;b.t=0;h.scaling=null}live(h,dt);return} // the rest is a fight like any other
  if(act!=='square'&&act!=='go'){live(h,dt);return} // in the middle of a blow
