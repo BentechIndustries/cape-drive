@@ -719,7 +719,7 @@ function step(dt){
  clock+=dt
  if(out){ // knocked out: the picture goes, and comes back with the street quiet again
   out.t+=dt;keys={};vx*=Math.exp(-dt*6);vz*=Math.exp(-dt*6);hero.dip=Math.min(.62,out.t*1.6);hero.roll=Math.min(.5,out.t*.9)
-  if(out.t>1.1&&!out.done){out.done=true;for(let h of [...brawlers])if(!h.seated)release(h);health=.7;pitch=0}
+  if(out.t>1.1&&!out.done){out.done=true;for(let h of [...brawlers])if(!h.seated)release(h);health=.7;pitch=0;if(out.rest)onfoot.backToRest(out.rest)}
   if(out.t>2.1){out=null;hero.roll=0}}
  if(eased){hurtAt+=dt;eased=false} // no healing in slow motion, and the wait for it stands still too
  else if(clock-hurtAt>4)health=Math.min(1,health+dt*.12)
@@ -777,6 +777,6 @@ function draw(dt,elapsed){
  let soon=walk&&!out&&!toss&&!kick&&canGrab()&&(catchable()?'R　Throw':turned()?'R　Pull down':'');if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
-const fell=n=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut()}
+const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut();if(out&&how==='fall')out.rest=onfoot.rested}
 const api={hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,dodge,grab,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},ready,slow})}
 return api})()
