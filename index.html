@@ -4704,10 +4704,10 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null}
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
- carrier=null
+ carrier=lastClear=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
  Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
@@ -5109,13 +5109,22 @@ function runWall(dx,dz,far,up=HAND_UP){
  return[up+.06,up+.2].some(y=>{let q=firstAt(cut,hero.y+y);return q&&q[0]<hit[0]+.25})?hit:null}
 function shift(x,z){ // move and slide along whatever is there
  let ox=person.x,oz=person.z
- for(let [X,Z] of [[x,z],[x,oz],[ox,z]]){
+ for(let wide of [BODY,.24])for(let [X,Z] of [[x,z],[x,oz],[ox,z]]){ // sideways through a gap where the shoulders don't fit
   if(offMap(X,Z))continue
-  pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+hero.tall,BODY)
-  if(hypot(spot.x-ox,spot.z-oz)>.35||offMap(spot.x,spot.z))continue
-  person.x=spot.x;person.z=spot.z;return}
- // wedged between shapes: take the way out even if it is a long one
- if(!roomFor(ox,oz,hero.y+STEP,hero.y+hero.tall,.12)&&!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}}
+  pushOut(X,Z,hero.y+(hero.grounded?STEP:.2),hero.y+hero.tall,wide)
+  let {x:u,z:v}=spot;if(hypot(u-ox,v-oz)>.35||!clearAt(u,v,hero.tall))continue
+  person.x=u;person.z=v;lastClear={x:u,z:v};return}
+ // Caught inside something, such as a car that drove up or a mirror over the kerb: back to where there was room,
+ // or else to the nearest place that has some, for standing if possible: the inside of a car is no way out
+ if(clearAt(ox,oz,hero.tall))return
+ let to=lastClear&&hypot(lastClear.x-ox,lastClear.z-oz)<1.5&&clearAt(lastClear.x,lastClear.z,hero.tall)?lastClear:roomNear(ox,oz,TALL,3.2)||roomNear(ox,oz,hero.tall,1.6);if(!to)return
+ let dx=to.x-ox,dz=to.z-oz,k=Math.min(1,.03/(hypot(dx,dz)||1));if(!offMap(ox+dx*k,oz+dz*k)){person.x=ox+dx*k;person.z=oz+dz*k}}
+let lastClear=null // where the body last had room
+const clearAt=(x,z,tall)=>!offMap(x,z)&&roomFor(x,z,hero.y+STEP,hero.y+tall)
+// the nearest place within far metres with room for a body so tall
+function roomNear(x,z,tall,far){
+ for(let d=.08;d<=far;d+=d<.5?.08:.2)for(let i=0;i<12;i++){let X=x+d*sin(i*PI/6),Z=z+d*cos(i*PI/6);if(clearAt(X,Z,tall)&&floorAt(X,Z,hero.y+STEP)>hero.y-1)return{x:X,z:Z}}
+ return null}
 // A fall hurts by the speed of the landing, so a glide or a slide down does not count as one. Given as the drop in
 // metres it is the same as: up to SAFE nothing, from DEADLY on it kills, and a roll takes the edge off.
 const SAFE=5,DEADLY=13,ROLLED=.62
@@ -5301,7 +5310,11 @@ function onFoot(dt,up,down,jump){
    if(!low||go<1.5)endSlide()
   }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
   if(h.slide||h.tuck||low)h.tall=LOW
-  else if(h.tall<TALL&&roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
+  else if(h.tall<TALL){
+   if(roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
+   else if(h.grounded){ // under a car's mirror, a sill or a branch: a small step aside on the way up
+    if(!(h.clock<h.seek)){h.seek=h.clock+.12;h.aside=roomNear(X,Z,TALL,.5)}
+    if(h.aside){let x=h.aside.x-X,z=h.aside.z-Z,l=hypot(x,z)||1,go=Math.min(1.6,l/dt);if(!(f||s)||vx*x+vz*z>0){vx=x/l*go;vz=z/l*go}}}}
   let stand=h.tall===TALL||roomFor(X,Z,Y+STEP,Y+TALL)
   let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
   let busy=false
@@ -5337,6 +5350,8 @@ function onFoot(dt,up,down,jump){
    if(h.grounded){
     let floor=floorAt(person.x,person.z,h.y+STEP)
     if(floor<h.y-.06)for(let i=0;i<6;i++)floor=Math.max(floor,floorAt(person.x+.2*cos(i*PI/3),person.z+.2*sin(i*PI/3),h.y+.12))
+    // under something low the ground can rise only as far as there is room
+    if(h.tall<TALL&&floor>Y+.01&&!roomFor(person.x,person.z,floor+STEP,floor+LOW)&&roomFor(X,Z,Y+STEP,Y+LOW)){person.x=X;person.z=Z;vx=vz=0;floor=floorAt(X,Z,Y+.02)}
     if(floor<h.y-.3&&low&&!h.slide&&go>.2&&overTheEdge(vx/go,vz/go)){}
     else if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vy=0;if(h.slide){let shot=h.shot;endSlide();h.skid=true;h.shot=shot}}
     else{h.eye+=h.y-floor;h.y=floor;h.top=floor;vy=0}
