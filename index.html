@@ -117,7 +117,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Shift in mid-air</dt><dd>Leap further, one leg out to kick whoever you land on, then slide. Hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>Space twice</dt><dd>Grab an awning or edge overhead and pull up</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it lands and throw them over your shoulder</dd><dt>Shift + jump at a wall</dt><dd>Run along it, if it is tall</dd><dt>Shift in mid-air</dt><dd>Leap further, one leg out to kick whoever you land on, then slide. Hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9" autocomplete="off"><option id="now9" value="" hidden disabled></option><option value="15" selected>Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -3238,13 +3238,13 @@ const fRot=Array.from({length:FOLK_BONES},()=>new T.Quaternion()),fDir=new V(),f
 function folkBones(h,row){
  let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4
  folkTorso(q,fRot);for(let i=0;i<3;i++)fRot[i].multiply(rest.inv[i])
- if(!h.rag&&h.face&&!h.flat)fRot[2].copy(h.face)
+ if(!h.rag&&!h.tossed&&h.face&&!h.flat)fRot[2].copy(h.face)
  FOLK_LIMBS.forEach(([b,i,j,p],n)=>{
   // turn the parent's frame only as far as the limb needs, so nothing twists
   fDir.subVectors(q[j],q[i]).normalize().applyQuaternion(fInv.copy(fRot[p]).invert())
   fRot[b].setFromUnitVectors(rest.dir[n],fDir).premultiply(fRot[p])})
  fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);h.manner?.bones?.(h,rest)
- if(h.rag||h.rest){fRot[11].copy(fRot[10]);fRot[14].copy(fRot[13]);if(h.rest==='front')for(let i of[11,14])fRot[i].multiply(fPitch.setFromAxisAngle(xAxis,1.05))}else{fRot[11].copy(h.feet2[0]);fRot[14].copy(h.feet2[1])}
+ if(h.rag||h.tossed||h.rest){fRot[11].copy(fRot[10]);fRot[14].copy(fRot[13]);if(h.rest==='front')for(let i of[11,14])fRot[i].multiply(fPitch.setFromAxisAngle(xAxis,1.05))}else{fRot[11].copy(h.feet2[0]);fRot[14].copy(h.feet2[1])}
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
   let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12
@@ -3784,11 +3784,11 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'&&!walk)view=(view+1)%3
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='e')enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e')enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
-renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch()}
+renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=()=>{audioStart();if(!paused)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
@@ -4319,10 +4319,11 @@ function boundedStep(dt,up,down,jump){
 }
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
- let h=hero,press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
- let dive=!!keys.shift&&!shiftLatch;shiftLatch=!!keys.shift
+ let h=hero;if(h.held)up=down=jump=false // both hands are full
+ let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt
+ let dive=!!keys.shift&&!shiftLatch&&!h.held;shiftLatch=!!keys.shift
  yaw+=((!!keys.arrowleft)-(!!keys.arrowright))*dt*2
- let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
+ let f=(!!up)-(!!down),s=h.held?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
@@ -4728,7 +4729,7 @@ function drawHands(dt){
   if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
   // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
   let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
-  if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a kick, a dodge
+  if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a kick, a dodge, a throw
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
   if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}

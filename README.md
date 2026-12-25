@@ -44,6 +44,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | C | Change camera | |
 | F or click | | Punch or kick |
 | Q | | Dodge |
+| R or right click | | Catch a punch and throw |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -72,6 +73,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -84,7 +86,7 @@ Collision on foot reads the triangles that are drawn. Every mesh in the scene is
 `city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
-* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a wall run kick as three.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a shoulder throw as three, a wall run kick as three.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
