@@ -15,10 +15,10 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera | |
-| M | Map | Map |
-| P | Pause and visit landmarks | Pause and visit landmarks |
+| M | Map and fast travel | Map and fast travel |
+| P | Pause and settings | Pause and settings |
 
-On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too.
+On the map, drag to move and scroll or pinch to zoom. The game waits while it is open. Clicking the small round map opens it too. Click a landmark and then **Fast travel here** to go straight there.
 
 ## On foot
 
@@ -118,7 +118,7 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 ## Queens Beach, Fresnaye and Bantry Bay
 
-Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Point, so the map is one loop: over Kloof Nek and back along the sea. There are 1,847 buildings and 26 km of streets here, from the same sources. `SEAM` in `tools/city.py` is the line where these squares meet the first Sea Point tables, and `python tools/city.py join` cuts the older tables along it.
+Victoria Road runs on round the coast from Clifton through Bantry Bay to Sea Point, so the map is one loop: over Kloof Nek and back along the sea. There are 1,853 buildings and 26 km of streets here, from the same sources. `SEAM` in `tools/city.py` is the line where these squares meet the first Sea Point tables, and `python tools/city.py join` cuts the older tables along it.
 
 ## Woodstock, Salt River and Observatory
 
