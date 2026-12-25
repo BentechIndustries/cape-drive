@@ -1,5 +1,6 @@
 // Landmarks of the city modelled by hand: City Hall, the Castle of Good Hope, the Table Bay Hotel, St George's Cathedral,
-// the South African Museum, Mutual Heights, the Slave Lodge, the Groote Kerk and the Mount Nelson Hotel.
+// the South African Museum, Mutual Heights, the Slave Lodge, the Groote Kerk, the Mount Nelson Hotel, and at the Waterfront the Watershed,
+// the Two Oceans Aquarium, the MyCiTi station, No 5 Silo, the Radisson Red and the shops across Breakwater Boulevard.
 // Outlines come from the map; roofs were traced from satellite pictures, and fronts and proportions follow photographs.
 // Heights are estimates unless a comment says otherwise. None of the pictures are in the game.
 // Loaded after city/victoria-wharf.js and applied when the square of a building arrives, like that file.
@@ -460,6 +461,127 @@ function boulevardGarage(p){
   for(let y of [1.2,4.9])strip('trim',x+nx*.05,z+nz*.05,l*.94,nx,nz,y,y+2.1,0x9ba09f,19,[Math.round(l/2.2),7,.12,.3])})
  flat(p,H,0x8f8f8b);for(let i=0;i<6;i++){let a=-112+i*9.6;for(let [b0,b1] of [[-136,-118],[-115,-97]])hip(f,a,a+9.2,b0,b1,H,3.4,0x4c5257,21,0,0,PODIUM)}}
 
+// words on a wall: `f` stands on the wall with b into the building
+function words(text,f,a,y,w,h,colour='#f4f4f0',back=null){
+ let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(back){g.fillStyle=back;g.fillRect(0,0,c.width,c.height)}
+ g.fillStyle=colour;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${c.height*(back?.55:.8)}px Arial`;g.fillText(text,512,c.height*.53,back?940:1010)
+ let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
+// a straight bar between two points
+function bar(p,q,w,colour){let d=unit(p.map((v,i)=>q[i]-v)),s=unit(cross(d,Math.abs(d[1])>.95?[1,0,0]:up)),t=cross(s,d),o=(e,i,j)=>e.map((v,k)=>v+(s[k]*i+t[k]*j)*w/2)
+ for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face('trim',[o(p,i,j),o(q,i,j),o(q,k,l),o(p,k,l)],s.map((v,m)=>v*(i+k)+t[m]*(j+l)),colour)}
+// solar panels lying on a roof
+const panels=(f,a,b,y,w,d)=>box_('trim',f,a,b,y+.1,w,.1,d,0x26303f)
+
+// ================================================================ the MyCiTi station between the two sides of Breakwater Boulevard
+const STATION=grid(3282.8,-1532.3,.7575,-.6528)
+function station(){
+ let f=STATION,L=29.7,W=1.55,FLOOR=.9,STEEL=0x5b6266,BRICK=0x9c4c39;Y=gnd(...f.at(L/2,0))
+ box_('shell',f,L/2,0,-1,L+3,1+FLOOR,W*2,0xb5b2aa)
+ // brick ramps at both ends, between low walls
+ for(let [a,b] of [[-1.5,-11],[L+1.5,L+11]]){let y0=gnd(...f.at(b,0))-Y+.04,y=(q)=>q===a?FLOOR:y0;face('shell',[at3(f,a,-1.1,FLOOR),at3(f,b,-1.1,y0),at3(f,b,1.1,y0),at3(f,a,1.1,FLOOR)],up,BRICK,16)
+  for(let s of [-1,1]){face('shell',[at3(f,a,s*W,-1),at3(f,b,s*W,-1),at3(f,b,s*W,y0+.15),at3(f,a,s*W,FLOOR+.15)],ahead(f,s),0xb5b2aa);face('shell',[at3(f,a,s*W,FLOOR+.15),at3(f,b,s*W,y0+.15),at3(f,b,s*1.1,y0+.15),at3(f,a,s*1.1,FLOOR+.15)],up,0xc4c1b9)
+   for(let y of [.55,.95])bar(at3(f,a,s*1.3,FLOOR+y),at3(f,b,s*1.3,y0+y),.05,STEEL);for(let i=0;i<=5;i++){let q=a+(b-a)*i/5,h=FLOOR+(y0-FLOOR)*i/5;box_('trim',f,q,s*1.3,h,.06,1,.06,STEEL)}}}
+ // glass down both sides with sliding doors for the buses, and a gate at each end
+ for(let s of [-1,1])for(let i=0;i<9;i++){let w=L/9,[x,z]=f.at((i+.5)*w,s*1.38),door=i%3===1,nx=-f.uz*s,nz=f.ux*s
+  strip('trim',x,z,w-.12,nx,nz,FLOOR,3.75,door?0x2a5a92:STEEL,19,[door?2:3,door?1:2,door?.08:.05,.3])
+  strip('trim',x-nx*.02,z-nz*.02,w-.12,-nx,-nz,FLOOR,3.75,door?0x2a5a92:STEEL,19,[door?2:3,door?1:2,door?.08:.05,.3])}
+ for(let s of [-1,1])for(let i=0;i<=9;i++)box_('trim',f,i*L/9,s*1.4,FLOOR,.14,2.95,.14,STEEL)
+ for(let [a,s] of [[.3,-1],[L-.3,1]])for(let t of [-1,1])box_('trim',f,a,t*.95,FLOOR,.12,2.85,.75,0xd8402f)
+ box_('shell',f,L/2-3,0,3.8,L-4,.32,3.9,0xe9e9e4);box_('shell',f,L-2.6,0,3.55,7,.2,3.5,0xc9d2d2);box_('trim',f,L/2-3,0,4.12,L-6,.1,2.6,0xb9bab4)
+ for(let g of [look(f,8,-1.96,0),look(f,8,1.96,1)])words('Waterfront',g,0,3.97,3.6,.32,'#ffffff','#1d3f73')}
+
+// ================================================================ the Watershed: a long market shed beside the dry dock, and the footbridge to it over Dock Road
+const WATER=grid(3045.2,-950.2,.8812,-.4727),DECO=0x4f7f93 // a runs along the dry dock; b points to Dock Road
+WATER.at=(a,b)=>[3045.2+a*.8812-b*.4727,-950.2-a*.4727-b*.8812];WATER.back=(X,Z)=>[(X-3045.2)*.8812-(Z+950.2)*.4727,-(X-3045.2)*.4727-(Z+950.2)*.8812]
+function watershed(p){
+ let f=WATER,WHITE=0xe9e9e4,GREY=0x5d666b,E=7.2,ROOF=0xe4e6e4;Y=gnd(...f.at(50,20))
+ // the roof: a long gable over the main hall, a lower one over the part beside the road
+ let R=(a0,a1,b0,b1,e,h)=>{let m=(b0+b1)/2,P=(a,b)=>at3(f,a,b,b===m?h:e);for(let [b,s] of [[b0,-1],[b1,1]])face('shell',[P(a0,b),P(a1,b),P(a1,m),P(a0,m)],[-.4727*s*.3,1,-.8812*s*.3],ROOF,21)
+  for(let [a,s] of [[a0,-1],[a1,1]]){face('shell',[P(a,b0),P(a,b1),P(a,m)],[.8812*s,0,-.4727*s],WHITE,21)}}
+ around(p,(x,z,l,nx,nz)=>{let [a,b]=f.back(x,z),road=b>20
+  strip('shell',x,z,l,nx,nz,-4,3.4,road||l<30?GREY:0xcfccc2);strip('shell',x,z,l,nx,nz,3.4,E,WHITE,21);ledge(x,z,l,nx,nz,E-.1,.25,.3,0xf6f6f2);if(l<8)return
+  // the leaf pattern along the front, shop windows and the doors
+  if(road||l<30){strip('trim',x+nx*.06,z+nz*.06,l*.94,nx,nz,3.7,5.7,DECO);let n=Math.round(l*.94/1.1);for(let i=0;i<n*2;i++){let t=((Math.floor(i/2)+.5)/n-.5)*l*.92,y=i%2?4.2:5.2,X=x+(t+(i%2?.45:0))*nz+nx*.09,Z=z-(t+(i%2?.45:0))*nx+nz*.09,c=[0xe9e6da,0x23303a,0xc98b4a][(i*7+(i>>2))%3]
+    face('trim',[[X-.5*nz,Y+y,Z+.5*nx],[X,Y+y+.42,Z],[X+.5*nz,Y+y,Z-.5*nx],[X,Y+y-.42,Z]],[nx,0,nz],c)}}
+  bays({x,z,l,nx,nz},Math.max(1,Math.round(l/9)),(X,Z,i)=>opening(X,Z,.1,i%2?3:5.2,2.8,nx,nz,0x2f3639,{round:false,nxw:i%2?2:4,nyw:1,bar:0x2f3639,rim:.14}))})
+ flat(p,E-.2,ROOF,21);R(.3,122.4,.3,23.6,E,11.4);R(38.2,99.6,24,46.7,E,10)
+ for(let i=0;i<13;i++){let a=9+i*8.6;for(let b of [6,18]){let c=[[a-3.4,b-3],[a+3.4,b-3],[a+3.4,b+3],[a-3.4,b+3]].map(([u,v])=>at3(f,u,v,E+.14+4.2*(1-Math.abs(v-12)/11.7)));face('trim',c,up,0x26303f)}}
+ {let [x,z]=p.at(-1),[u,v]=p[0],l=hypot(u-x,v-z),q=grid((x+u)/2,(z+v)/2,(u-x)/l,(v-z)/l),n=[q.uz,-q.ux],mid=[(x+u)/2+n[0]*3,(z+v)/2+n[1]*3];if(inside(...mid,p))q=grid((x+u)/2,(z+v)/2,(x-u)/l,(z-v)/l);words('WATERSHED',q,0,6.5,7.5,1,'#2c3b44')}
+ dockBridge()}
+// a covered lattice bridge from the walkway of Ports Edge
+function dockBridge(){
+ let f=grid(3061.4,-1048.9,.5964,.8027),L=31.6,W=2.3,LOW=Math.max(gnd(...f.at(L*.35,0)),gnd(...f.at(L*.7,0)))-Y+5.4,H=3.3,STEEL=0xdcdedb,n=9
+ box_('trim',f,L/2,0,LOW-.35,L,.35,W*2,0xb9bab4);box_('shell',f,L/2,0,LOW+H,L+.6,.22,W*2+.9,0xf0f0ec)
+ for(let s of [-1,1]){for(let y of [LOW,LOW+H-.1])bar(at3(f,0,s*W,y),at3(f,L,s*W,y),.24,STEEL);bar(at3(f,0,s*W,LOW+1.1),at3(f,L,s*W,LOW+1.1),.07,0x8b9092)
+  let [x,z]=f.at(L/2,s*(W-.05));strip('rail',x,z,L,-f.uz*s,f.ux*s,LOW,LOW+1.1,STEEL,17)
+  for(let i=0;i<=n;i++){bar(at3(f,i*L/n,s*W,LOW),at3(f,i*L/n,s*W,LOW+H),.15,STEEL);if(i<n)bar(at3(f,i*L/n,s*W,i%2?LOW+H:LOW),at3(f,(i+1)*L/n,s*W,i%2?LOW:LOW+H),.13,STEEL)}
+  box_('trim',f,L/2,s*(W+.12),LOW+.1,9,.75,.08,0x1f3f66)}
+ for(let a of [1.2,L-3]){for(let s of [-1,1]){let [x,z]=f.at(a,s*1.7),g=gnd(x,z)-Y;box_('trim',f,a,s*1.7,g-.4,.7,LOW-g,.7,0x59666e);furniture.push([x,z,x,z,.4,false])}}
+ let g=look(f,L/2,-W-.12,0),h=look(f,L/2,W+.12,1);words('Two Oceans Aquarium   ·   Watershed',g,0,LOW+.47,8.6,.6,'#ffffff');words('Two Oceans Aquarium   ·   Watershed',h,0,LOW+.47,8.6,.6,'#ffffff')}
+
+// ================================================================ the Two Oceans Aquarium, 1995: red-brown plaster, green sheds, and blue canvas vaults over the tanks
+const AQUA=grid(3029,-934.4,.4793,.8777),AQUB=grid(2979.1,-842.3,-.627,-.779),ORANGE=0xa8765f,VERDI=0x8fb3a2,CANVAS=0x245c9e
+// a round-topped canvas roof; its axis runs along a
+function vault(f,a0,a1,b0,b1,y,h,colour,n=10){let m=(b0+b1)/2,w=(b1-b0)/2,P=(a,i)=>at3(f,a,m-w*cos(PI*i/n),y+h*sin(PI*i/n)),k=Math.round((a1-a0)/2.6)
+ for(let i=0;i<n;i++){let t=PI*(i+.5)/n;for(let j=0;j<k;j++){let p=a0+(a1-a0)*j/k,q=a0+(a1-a0)*(j+1)/k;face('shell',[P(p,i),P(q,i),P(q,i+1),P(p,i+1)],[f.uz*cos(t),sin(t)+.02,-f.ux*cos(t)],j%2?colour:0x2d6bb0)}}
+ for(let [a,s] of [[a0,-1],[a1,1]])for(let i=0;i<n;i++)face('shell',[P(a,i),P(a,i+1),at3(f,a,m,y)],aside(f,s),colour)}
+function aquarium(p){
+ let f=AQUA,g=AQUB,H=9.2;Y=gnd(3040,-900)
+ around(p,(x,z,l,nx,nz)=>{let a=f.back(x,z),drum=hypot(x-3018.5,z+911)<15.5
+  strip('shell',x,z,l,nx,nz,-4,H,drum?0xd9d4c6:ORANGE);ledge(x,z,l,nx,nz,H-.3,.4,.25,drum?0xf0ede2:0x8f5f4b);if(l<6||drum)return
+  let n=Math.max(1,Math.round(l/7.5));bays({x,z,l,nx,nz},n,(X,Z,i)=>{
+   for(let t of [-1.1,1.1]){let U=X+t*nz,V=Z-t*nx;opening(U,V,.8,1.7,1.8,nx,nz,0x51555a,{round:false,nxw:1,nyw:1,bar:0x40454a,rim:.1});opening(U,V,4.7,1.7,2.4,nx,nz,0x51555a,{round:false,nxw:1,nyw:2,bar:0x40454a,rim:.1})}
+   block(store('trim',X,Z),X+nx*.55,Z+nz*.55,Y+7.25,.1,4.8,1.1,nx,nz,C3(0x5c6468),8,.3);block(store('trim',X,Z),X+nx*.4,Z+nz*.4,Y+4.5,3,.1,.8,nx,nz,C3(0x5c6468),8,.3)})
+  for(let i=0;i<=n;i++){let t=(i/n-.5)*(l-.9);block(store('trim',x,z),x+t*nz+nx*.18,z-t*nx+nz*.18,Y-1,H+.7,.9,.45,nx,nz,C3(0xa06f59),8,.3)}})
+ flat(p,H-.15,0x8d918c)
+ // green sheds: three ridges over the big tanks, one along the quay side, a flat green wing in the middle
+ let sheds=[[27,64.5,17,28.6],[27,64.5,28.6,40.2],[27,64.5,40.2,51.4],[29,64.5,1,15.5]];for(let [a0,a1,b0,b1] of sheds)hip(f,a0,a1,b0,b1,H,3.4,VERDI,21,0,0,VERDI)
+ for(let [a0,a1,b0,b1] of sheds.slice(0,3)){let m=(b0+b1)/2;face('trim',[[a0+4,.8],[a1-6,.8],[a1-6,4.6],[a0+4,4.6]].map(([a,d])=>at3(f,a,m+d,H+3.55-3.4*d/5.8)),up,0x26303f)}
+ mass(f,4,26,34,58,H-.2,H+1.6,VERDI,{type:21,top:VERDI});mass(f,1,26,.6,5,H-.2,H+.9,VERDI,{type:21,top:VERDI})
+ mass(g,1.5,21,12,33,H-.2,H+2.2,0x4a4744,{top:0x3f4245});mass(g,40,62,3,27,H-.2,H+.8,0xd9d4c6,{top:0x707574});for(let i=0;i<5;i++)panels(g,44+i*4,15,H+.9,3.2,18)
+ // the canvas: a wide vault over the round tank, two smaller ones by the marina side
+ {let r=13,c=[3018.5,-911],q=grid(c[0],c[1],.877,.48);turned('shell',c[0],c[1],[[14.2,H-.3],[14.2,H+1.5],[13.6,H+1.5]],28,0xe9e6dc);vault(q,-r*.86,r*.86,-r*.82,r*.82,H+1.4,4.6,CANVAS,12)}
+ vault(g,24,42,10,25,H-.1,4.4,CANVAS);vault(g,2,19,1.5,11.5,H-.1,3.6,CANVAS)
+ // the way in, facing Dock Road
+ let d=grid(...f.at(13.5,-3.4),f.ux,f.uz)
+ box_('shell',f,13.5,-1.6,3.9,12,.4,3.6,0x245c9e);for(let a of [8.2,18.8])column(f,a,-3,-.4,3.9,.2,0xe9e6dc,10);words('TWO OCEANS AQUARIUM',d,0,4.9,13,1.25,'#ffffff','#245c9e')
+ let k=grid(...g.at(31,-1.2),g.ux,g.uz);words('TWO OCEANS AQUARIUM',k,0,6.4,13,1.25,'#ffffff','#245c9e')}
+
+// ================================================================ the Silo District: No 5 Silo, glass between concrete blades, and the Radisson Red hotel
+function siloFive(p){
+ let H=31,BASE=5.2,CONC=0xb9b8b0;Y=Math.min(...p.map(q=>gnd(...q)));let s=area2(p)>0?1:-1
+ around(p,(x,z,l,nx,nz,A,B)=>{
+  strip('shell',x,z,l,nx,nz,-4,BASE,0x77746c,18);ledge(x,z,l,nx,nz,BASE-.2,.45,.7,CONC)
+  // every storey has a clear band and a pale edge
+  strip('shell',x,z,l,nx,nz,BASE,H,0x59636a,19,[Math.max(1,Math.round(l/1.5)),14,.05,.3]);for(let y=BASE+3.7;y<H-1;y+=3.7)ledge(x,z,l,nx,nz,y-.12,.24,.12,0x8d979c)
+  ledge(x,z,l,nx,nz,H-.2,1.1,.5,CONC);if(l<12)return
+  bays({x,z,l,nx,nz},Math.round(l/9),(X,Z,i)=>opening(X,Z,.1,6,3.7,nx,nz,CONC,{round:false,nxw:4,nyw:1,bar:0x4c5357,rim:.2}))
+  // leaning blades at the ends of the long sides
+  for(let [q,t] of [[A,1],[B,-1]]){let P=(o,y,k)=>[q[0]+nx*o+(B[0]-A[0])/l*t*k,Y+y,q[1]+nz*o+(B[1]-A[1])/l*t*k];for(let k of [0,.5])face('shell',[P(0,BASE-1,k),P(.9,BASE-1,k),P(3.4,H+2.4,k),P(0,H+2.4,k)],[(B[0]-A[0])*t*(k?1:-1),0,(B[1]-A[1])*t*(k?1:-1)],CONC)
+   face('shell',[P(.9,BASE-1,0),P(.9,BASE-1,.5),P(3.4,H+2.4,.5),P(3.4,H+2.4,0)],[nx,.1,nz],0xcac9c2);face('shell',[P(0,H+2.4,0),P(3.4,H+2.4,0),P(3.4,H+2.4,.5),P(0,H+2.4,.5)],up,CONC)}})
+ flat(p,H,0xa9a79f);let m=p.reduce(([x,z],q)=>[x+q[0]/p.length,z+q[1]/p.length],[0,0]),f=grid(3536,-750,.985,-.17)
+ for(let [a,b,w,h,d] of [[-6,-2,18,3.4,13],[10,8,9,2.6,8],[-12,-20,7,2.6,8]])box_('shell',f,a,b,H,w,h,d,0x7d8283);for(let i=0;i<6;i++)panels(f,-13.5+i*3,-2,H+3.4,2.4,11)}
+function radisson(p){
+ let H=25.6,BASE=4,CONC=0xc7c2b4,DARK=0x23282e,RED=0xc4302b;Y=Math.min(...p.map(q=>gnd(...q)))
+ around(p,(x,z,l,nx,nz)=>{
+  let seed=1;const next=()=>(seed=(seed*16807)%2147483647)/2147483647
+  strip('shell',x,z,l,nx,nz,-4,BASE,0x4a4f52);strip('shell',x,z,l,nx,nz,BASE,H,l>40?CONC:DARK)
+  bays({x,z,l,nx,nz},Math.round(l/6),(X,Z)=>opening(X,Z,.1,4.8,3.2,nx,nz,0x33383b,{round:false,nxw:3,nyw:1,bar:0x33383b,rim:.14}))
+  ledge(x,z,l,nx,nz,BASE-.1,.35,.3,CONC);ledge(x,z,l,nx,nz,H-.3,1.2,.3,l>40?CONC:RED);let n=6,fh=(H-BASE-.6)/n
+  if(l>40){ // rooms: deep dark openings, six floors of them
+   for(let k=0;k<n;k++)bays({x,z,l,nx,nz},Math.round((l-4)/4.1),(X,Z,i)=>{let y=BASE+.45+k*fh;opening(X,Z,y,3.3,fh-.55,nx,nz,0xa9a598,{round:false,nxw:2,nyw:1,bar:DARK,rim:.12});let c=next();if(c>.82){let t=1.2;block(store('trim',X,Z),X+t*nz+nx*.16,Z-t*nx+nz*.16,Y+y,fh-.55,.8,.12,nx,nz,C3(c>.92?RED:0xe6e3da),8,.3,false)}},2)}
+  else{ // the ends: dark glass with patterned red and white panels
+   strip('trim',x+nx*.06,z+nz*.06,l-1,nx,nz,BASE+.4,H-.5,0x2c3238,19,[8,n,.06,.3])
+   for(let k=0;k<n;k++)for(let i=0;i<8;i++){let c=next();if(c<.45)continue;let t=((i+.5)/8-.5)*(l-1)+(c>.7?.4:-.4),y=BASE+.6+k*fh;block(store('trim',x,z),x+t*nz+nx*.14,z-t*nx+nz*.14,Y+y,fh-.35,.85,.12,nx,nz,C3(c>.8?RED:c>.62?0xe6e3da:0xb86f66),8,.3,false)
+    if(c>.8)block(store('trim',x,z),x+t*nz+nx*.18,z-t*nx+nz*.18,Y+y+fh*.3,fh*.2,.85,.1,nx,nz,C3(0xe6e3da),8,.3,false)}}})
+ flat(p,H,0x9b9b96)
+ // the roof: louvres in red at the town end, plant and panels, and the pool terrace towards the water
+ let f=grid(3487,-702,-.121,-.9926) // a runs north along the building
+ for(let i=0;i<5;i++)box_('trim',f,.8+i*1.1,0,H+3.3,.25,.5,15,RED);for(let b of [-7,7])for(let a of [.8,5.2])box_('trim',f,a,b,H,.3,3.4,.3,RED)
+ for(let [a,b,w,h,d] of [[22,3,16,2.6,5],[42,-2,9,3,7]])box_('shell',f,a,b,H,w,h,d,0x6d7274);for(let i=0;i<12;i++)panels(f,10+i*3.6,-5,H+.3,3,3)
+ box_('shell',f,71,0,H,16,.5,9,0xb99a74);box_('trim',f,71,1,H+.5,9,.06,3,0x3fa9b8);for(let [a,b] of [[65,-3],[69,-3.2],[74,-3],[78,2]]){let [x,z]=f.at(a,b);turned('trim',x,z,[[.05,H+.5],[.05,H+2.9]],6,0xd9d9d4);turned('trim',x,z,[[1.4,H+2.7],[.03,H+3.4]],8,0xf2f0ea)}
+ let e=grid(p[2][0]*.5+p[3][0]*.5,p[2][1]*.5+p[3][1]*.5,-(p[2][0]-p[3][0]),-(p[2][1]-p[3][1]));words('RADISSON RED',e,0,H+.3,6.5,.9,'#ffffff')}
+
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(typeof name==='function'?name:b=>b[3]===name);if(!b||b.draw)return null;b[0]=floors;b.paint=paint;b.draw=()=>draw(b[2]);return b}
@@ -468,5 +590,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   // the map has the gateway of the hotel as three small blocks
   for(let [x,z,draw] of [[2605,1693.3,nelsonGate],[2616.4,1696,()=>{}],[2602.5,1691.1,()=>{}]])mark(b=>!b[3]&&b[2].length===4&&hypot(b[2][0][0]-x,b[2][0][1]-z)<.2,2,0xf2f0ea,draw)
   let c=data.B.find(b=>b[3]==='Castle of Good Hope');if(c&&!c.draw){let q=openGate(c[2]);if(q){c[2]=q.ring;c[0]=2;c.paint=0x94826b;c.draw=()=>castle(c[2],q)}}}
- if(area==='waterfront'){mark('Table Bay Hotel',5,HOTELWALL,tableBay);mark(b=>b[1]===4032&&hypot(b[2][0][0]-3153.7,b[2][0][1]+1454.7)<9,5,CHARCOAL,boulevardShops);mark('Breakwater Parking',2,0xd8d6cf,boulevardGarage)}})
+ if(area==='waterfront'){mark('Table Bay Hotel',5,HOTELWALL,tableBay);mark(b=>b[1]===4032&&hypot(b[2][0][0]-3153.7,b[2][0][1]+1454.7)<9,5,CHARCOAL,boulevardShops);mark('Breakwater Parking',2,0xd8d6cf,boulevardGarage)
+  mark(b=>b[3]==='Waterfront'&&b[1]===66,1,0xe9e9e4,station);mark('Watershed',2,0xe9e9e4,watershed);mark('Two Oceans Aquarium',3,ORANGE,aquarium);mark('No5 Silo',9,0xb9b8b0,siloFive);mark('Radisson Red Hotel',7,0xc7c2b4,radisson)}})
 })()
