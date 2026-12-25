@@ -232,6 +232,7 @@ def footbridges(rows, zone, plat, land, others):
                 if p.length > 30: p = shapely.ops.substring(p, 0, 30)
                 if any(p.intersection(o).length > .6 * p.length for o in used): continue  # one stair between two bridges belongs to the first
                 used.append(p.buffer(1)); e = p.coords[-1]; low = ground(*e[:2])
+                if p.length < .8 * (top - low): continue  # only a stub is mapped, far too steep to be the stair
                 level = min(p.intersection(whole.buffer(1.5)).length, p.length - 1)  # it falls from the edge of the bridge
                 far = sorted({round(d, 3) for d in [p.project(Point(v)) for v in p.coords] + [level]}); fall = p.length - level
                 if steps or p.length < 24 and (top - low) / fall > .2: kind = 1
