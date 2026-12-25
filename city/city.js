@@ -34,11 +34,8 @@ function* partMesh(s){
 const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds have to know
  let lo=1e9,hi=0;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25){let h=gnd(x+i*r,z+j*r);lo=Math.min(lo,h);hi=Math.max(hi,h)}
  return new T.Sphere(new V(x,(lo+hi)/2,z),hypot(r*1.42,(hi-lo)/2+12))}
-function flatMesh(points,uvScale,material){ // triangles turned to face up
- let n=points.length/2,v=new Float32Array(n*3),N=new Int8Array(n*4),uv=uvScale?new Float32Array(n*2):null
- for(let i=0;i<n;i+=3){let q=6*i/3,[a,b,c,d,e,f]=points.slice(q,q+6);if((c-a)*(f-b)-(e-a)*(d-b)>0)[c,d,e,f]=[e,f,c,d]
-  ;[a,b,c,d,e,f].forEach((w,k)=>{v[3*i+(k>>1)*3+(k&1)*2]=w;if(uv)uv[2*i+k]=w/uvScale});for(let k=0;k<3;k++)N[4*(i+k)+1]=127}
- let g=new T.BufferGeometry();attribute(g,'position',v,3);attribute(g,'normal',N,4,true);if(uv)attribute(g,'uv',uv,2)
+function flatMesh(points,uvScale,material,tones){
+ let g=CITY.flatShape(CITY.weld(points,tones),uvScale)
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.customDepthMaterial=landDepth;return o}
 const unpack=([v,index],from=0,to=index.length)=>{let out=[];for(let i=from;i<to;i++)out.push(v[2*index[i]]/10,v[2*index[i]+1]/10);return out}
 
@@ -178,9 +175,9 @@ function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq
 const LAYER=[0x5b5b5c,0x9c9184,0xa88a7a,0x9c9184,0x777069,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
- let pos=[],col=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno')?0x50513a:LAYER[k]);for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)col.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),255);yield}}
- let o=flatMesh(pos,0,flatMat);attribute(o.geometry,'color',new Uint8Array(col),4,true);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
+ let pos=[],tones=[]
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
+ let o=flatMesh(pos,0,flatMat,tones);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
 CITY.farBlock=b=>{
@@ -616,6 +613,7 @@ CITY.ready.share=(x,z)=>{
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
+ if(!CITY.partsHere(sq.x,sq.z,HALF*1.5))return CITY.callParts(sq.x,sq.z,HALF*1.5) // the landmarks on it come first, because they change it
  sq.state='asked';let s=document.createElement('script');s.src=`city/${sq.area}/${sq.i}_${sq.j}.js`
  s.onload=()=>s.remove();s.onerror=()=>{s.remove();sq.state='failed';setTimeout(()=>sq.state='none',5000)};document.head.append(s)}
 function plan(x,z){
@@ -624,7 +622,7 @@ function plan(x,z){
  for(let sq of squares.values()){
   let d=away(x,z,sq.x,sq.z,HALF);if(sq.state==='asked')asked++
   standIns(sq)
-  if(sq.state==='none'&&d<DATA[0])jobs.push({d:d-1e4,fetch:sq})
+  if(sq.state==='none'&&d<(CITY.small&&!CITY.playing?250:DATA[0]))jobs.push({d:d-1e4,fetch:sq})
   if(sq.data&&d>DATA[1]&&job?.sq!==sq&&!sq.core){forget(sq);continue}
   if(!sq.data)continue
   if(d>near[1]&&sq.ground)dropGround(sq)
@@ -639,6 +637,9 @@ function plan(x,z){
    want(e+280,q,'blocks',()=>blocksOf(q));if(e<near[0])want(e-20,q,'shell',()=>shellOf(q));if(e<close[0]&&settled(q))want(e+40,q,'close',()=>closeOf(q));if(e<woods[0])want(e*.35-40,q,'woods',()=>woodsOf(q))}}
  for(let j of jobs.filter(j=>j.fetch).sort((a,b)=>a.d-b.d))if(asked++<6)fetchSquare(j.fetch)
  jobs=jobs.filter(j=>!j.fetch).sort((a,b)=>b.d-a.d)}
+CITY.scene=()=>S
+// what a landmark that came later has put into the scene
+CITY.partCame=late=>{CITY.gatherLate?.(late);shadowsStale=true}
 CITY.step=(x,z,dt)=>{
  think-=dt;urgent=Math.max(0,urgent-dt)
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
