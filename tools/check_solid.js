@@ -26,10 +26,11 @@ function prepare(){
  const bares=new WeakMap(),bare=o=>{
   let g=bares.get(o.geometry);if(!g){g=new T.BufferGeometry();g.setAttribute('position',o.geometry.attributes.position);g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bares.set(o.geometry,g)}
   return Object.create(o,{geometry:{value:g}})}
- // everything drawn near a point that stands at its own height, leaves and flat things on the ground left out
+ // everything drawn near a point that stands at its own height, leaves and flat things on the ground left out, and the fence
+ // round the map, which is no use to climb: the edge itself stops everybody
  window.drawnNear=(x,z,r)=>{
   let out=[],look=o=>{
-   if(o===rig||o===onfoot.body.root||o.visible===false&&o.userData.solid===false)return
+   if(o===rig||o===onfoot.body.root||CITY.edgeFence?.includes(o)||o.visible===false&&o.userData.solid===false)return
    for(let c of o.children)look(c)
    let m=[o.material].flat()[0],g=o.geometry
    if(!o.isMesh||o.isSkinnedMesh||!o.userData.still||!g.attributes.position?.array||m.isMeshBasicMaterial||m.polygonOffset||m.isShaderMaterial||foliageSet.has(g)||g===palmBlade)return
@@ -63,7 +64,7 @@ function prepare(){
 
 async function open_(b){
  let p=await b.newPage({viewport:{width:320,height:200}}),errors=[];p.on('pageerror',e=>errors.push(e.message))
- await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1})
+ await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true})
  await p.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  await p.evaluate(prepare);p.errors=errors;return p}
 module.exports={open_,chromium,LAUNCH:{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}}

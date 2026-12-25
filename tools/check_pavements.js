@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  const list=process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
  const page=await browser.newPage({viewport:{width:64,height:48}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
- await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1}) // nothing is drawn
+ await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  // the middles of the 250 m quarters that have mapped things or divided roads in them
  const city=path.resolve(__dirname,'../city'),mapped=fs.readdirSync(city).filter(d=>fs.statSync(path.join(city,d)).isDirectory()).flatMap(d=>fs.readdirSync(path.join(city,d)).flatMap(f=>[...fs.readFileSync(path.join(city,d,f),'utf8').matchAll(/\[(-?[\d.]+), ?(-?[\d.]+), ?-?[\d.]+, ?"(?:bus_stop|bench|waste_basket)"/g)].map(m=>[+m[1],+m[2]])))
