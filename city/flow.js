@@ -6,9 +6,10 @@
 {
 const {hero}=onfoot,EYE=1.68 // the eye above the feet, as in index.html
 const OVER=.66 // on the way over a wall the body lies low, and the eye passes this far above it
-const TOP=7.2,START=5 // metres a second: a full sprint, and what the first few steps reach
-const BUILD=3.4 // seconds of sprinting from one to the other
+const TOP=7.2,START=5.3 // metres a second: a full sprint, and what the first few steps reach
+const BUILD=3.2 // seconds of sprinting from one to the other
 const WIDE=65,WIDER=5 // degrees of view on foot, and how many more at a sprint
+let dipped=0 // hero.dip as this file left it
 
 // ---- the way through a move
 // a smooth curve through points [time, place, speed]: the place and the speed at time t
@@ -29,7 +30,7 @@ const clears=v=>1.35+clamp((v-5)*.11,0,.24)
 function plan(m){
  let D=hypot(m.to[0]-m.from[0],m.to[2]-m.from[2]),ux=D>.01?(m.to[0]-m.from[0])/D:m.dx,uz=D>.01?(m.to[2]-m.from[2])/D:m.dz
  let come=Math.max(0,vx*ux+vz*uz),out=m.then||m.brink?0:m.out,rise=m.to[1]-m.from[1],h=hero,T
- let eye=h.eye-h.dip-h.duck,lift=clamp(vy,-2.5,5),nod=lift-h.dipping-h.ducking;h.eye=h.rising=h.dip=h.dipping=0
+ let eye=h.eye-h.dip-h.duck,lift=clamp(vy,-2.5,5),nod=lift-h.dipping-h.ducking;dipped=h.eye=h.rising=h.dip=h.dipping=0
  if(m.kind==='vault'){
   let mean=(come+out)/2||1,least=.12+.1*Math.max(0,rise),more=beyond(m,ux,uz,clamp(mean*least-D,0,.6));D+=more;m.to[0]+=ux*more;m.to[2]+=uz*more
   T=Math.max(D/mean,least);let at=T*clamp((m.far-.1)/D,.4,.85),wall=T*clamp((m.far+.1)/D,.45,.88),low=Math.max(.03,rise+OVER-EYE)
@@ -71,14 +72,16 @@ function stagger(fell){let k=clamp(1-(fell-2.6)*.16,.4,1);if(k<1){vx*=k;vz*=k;he
 const ease=(at,by,to,w,dt)=>{let h=hero;h[by]+=(w*w*(to-h[at])-2*w*h[by])*dt;h[at]+=h[by]*dt}
 let give=12.5 // how stiff the knees are: softer the harder the landing
 const land=hard=>{give=clamp(15-.42*hard,8.5,13);hero.dipping+=hard} // the eye goes on down as fast as it came, and the knees stop it
+const sink=far=>{dipped=hero.dip-=far} // how far the body still was above the ground in the step in which it lands: the knees take over from there
 const push=up=>{give=28;hero.dipping+=up} // off the ground: the legs stretch before the head goes up
-let was=[0,0],jolted=0,fov=WIDE,soft=0,dipped=0
+let was=[0,0],jolted=0,fov=WIDE,soft=0
 // Once in every step of onFoot(). duck: how far down the body wants the eye, w how fast
 function settle(dt,duck,w){
  let h=hero,planned=h.mode==='move'&&(h.move.way||h.move.path) // path: a move of its own, which sets duck itself
- if(h.dip-dipped>.08){h.dipping+=(h.dip-dipped)*2.7*give;h.dip=dipped} // set at a stroke by something else, a dodge or a slide: as far down, but smoothly
+ // something else has moved the eye: a throw leads it all the way, a dodge or a slide sets it at a stroke, which becomes a push as far down
+ if(h.dip-dipped>.08){h.dipping+=(h.dip-dipped)*2.7*give;h.dip=dipped}else if(h.dip!==dipped)h.dipping=0
  ease('dip','dipping',0,give,dt);dipped=h.dip;ease('eye','rising',0,20,dt)
- if(planned)soft=.45;else{soft=Math.max(0,soft-dt);ease('duck','ducking',duck,soft&&duck<.1?10:w,dt)}
+ if(planned)soft=.45;else{soft=Math.max(0,soft-dt);ease('duck','ducking',duck,soft&&duck<.1?10:duck<h.duck?w*.6:w,dt)} // down fast, up again without haste
  // into a turn, by the pull to the side
  let go=[vx,vz],pull=dt&&h.mode==='foot'&&h.grounded?((go[0]-was[0])*cos(yaw)-(go[1]-was[1])*sin(yaw))/dt:0;was=go
  h.bank+=(clamp(-pull*.0022,-.035,.035)-h.bank)*(1-Math.exp(-dt*6))
@@ -93,5 +96,5 @@ function look(dt){
 // steadier of the two: the clock also has in it how long the work for a frame had to wait, which makes even movement stutter
 let shown=NaN
 function tick(by,now=NaN){let gone=(now-shown)/1000;shown=now;return Math.abs(gone-by)<.02?gone:by}
-CITY.flow={plan,carry,reach,clears,along,sprint,build,grip,stagger,land,push,settle,look,tick,get jolt(){return jolted}}
+CITY.flow={plan,carry,reach,clears,along,sprint,build,grip,stagger,land,sink,push,settle,look,tick,get jolt(){return jolted}}
 }

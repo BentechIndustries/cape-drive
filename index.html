@@ -5275,7 +5275,7 @@ const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0
 // what city/flow.js moves: how fast the eye goes down (dipping, ducking) and up (rising), the lean into a turn, and when Space was last
 // pressed (want), the feet last left an edge (left) and a hand a wall (beside). head: a way off for the eye, right, up and forward
 const STEADY={dipping:0,ducking:0,rising:0,bank:0,want:-9,left:-9,beside:null,pace:0};Object.assign(hero,STEADY,{head:[0,0,0]})
-const EARLY=.16,LATE=.13 // seconds that Space still counts, pressed before the feet are down or after they ran off an edge
+const EARLY=.16,LATE=.15 // seconds that Space still counts, pressed before the feet are down or after they ran off an edge
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  carrier=lastClear=null
@@ -6079,7 +6079,7 @@ function onFoot(dt,up,down,jump){
    if(l){vx=vz=vy=0;pullUp(l,m.dx,m.dz)}
    else if(m.then)m.then()
    else if(m.pull){h.mode='foot';h.top=h.took=h.y;vx=vy=vz=0;h.cool=.3;freeHands()}
-   else{h.mode='foot';let go=m.brink?0:f>0||m.kind==='vault'?m.out:Math.min(m.out,1.2);h.brink=!!m.brink;vx=m.dx*go;vz=m.dz*go;vy=0;h.top=h.took=h.y;h.cool=.12;h.air=0;h.left=h.clock;let floor=floorAt(person.x,person.z,h.y+.1);h.grounded=h.y-floor<.12;if(h.grounded)h.y=floor;else CITY.flow.reach(m)
+   else{h.mode='foot';let go=m.brink?0:f>0||m.kind==='vault'?m.out:Math.min(m.out,1.2);h.brink=!!m.brink;vx=m.dx*go;vz=m.dz*go;vy=0;h.top=h.took=h.y;h.cool=.12;h.air=0;h.left=h.clock;let floor=floorAt(person.x,person.z,h.y+.1);h.grounded=h.y-floor<.12;if(h.grounded){h.eye+=h.y-floor;h.y=floor}else CITY.flow.reach(m)
     freeHands()}}
   if(h.mode!=='move')h.top=h.y
  }else if(h.mode==='climb'&&h.pipe){
@@ -6233,7 +6233,7 @@ function onFoot(dt,up,down,jump){
     h.top=Math.max(h.top,y)
     let arm=vy<=0&&!h.cool&&armUnder(person.x,person.z,h.y,y)
     if(arm){let p=beamAt(arm,alongBeam(arm,person.x,person.z));person.x=p.x;person.z=p.z;touchDown(p.y);if(h.mode==='foot'){h.beam=arm;h.sway=h.swing=0;vx*=.4;vz*=.4}}
-    else if(vy<=0&&y<=floor){h.dip-=h.y-floor;touchDown(floor)}else h.y=y}} // the knees take over within this step, so the eye goes on as it came
+    else if(vy<=0&&y<=floor){CITY.flow.sink(h.y-floor);touchDown(floor)}else h.y=y}} // the knees take over within this step, so the eye goes on as it came
  }
  h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
