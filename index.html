@@ -3668,7 +3668,7 @@ const slope=new T.Vector3(),tilt=new T.Matrix4(),lean=new T.Quaternion()
 function standCar(dt){as(ride.y,()=>stand(dt))}
 function stand(dt){
  let {x,z}=car.position,h=car.rotation.y,c=cos(h),s=sin(h)
- let under=(ours.points||wheels.map(w=>w.pivot.position)).map(q=>{let X=q.x*c+q.z*s,Z=q.z*c-q.x*s;return [X,footing(x+X,z+Z),Z]})
+ let under=(ours.points||wheels.map(w=>w.pivot.position)).map((q,i)=>{let X=q.x*c+q.z*s,Z=q.z*c-q.x*s;return [X,footing(x+X,z+Z)+(CITY.knock?.lifts[i]||0),Z]})
  let [fl,fr,rl,rr]=under,across=[0,1,2].map(i=>fr[i]+rr[i]-fl[i]-rl[i]),along=[0,1,2].map(i=>rl[i]+rr[i]-fl[i]-fr[i])
  slope.set(...unit(cross(along,across)))
  let mid=under.reduce((t,q)=>[t[0]+q[0]/4,t[1]+q[1]/4,t[2]+q[2]/4],[0,0,0]),y=mid[1]+(slope.x*mid[0]+slope.z*mid[2])/slope.y
