@@ -54,7 +54,7 @@ function look(o){
   let dx=h.x-o.x,dz=h.z-o.z;if(Math.abs(dx)>45||Math.abs(dz)>45)continue
   let on=dx*u+dz*w,left=dx*w-dz*u;if(on<4||on>42||left<1.6||left>8)continue
   if(m.saw!==h){m.saw=h;hoot(o,'here')}
-  if(m.rest>0||busy.size>=STOPS||l.from||on<least||!plain(h)||m.asked.has(h))continue
+  if(m.rest>0||busy.size>=STOPS||l.from||o.file||on<least||!plain(h)||m.asked.has(h))continue
   m.asked.add(h);if(m.asked.size>40)m.asked.clear()
   let want=Math.random(),n=seats(o),drop=want>1-DROP&&n>2;if(!drop&&(want>HAIL*(behind?1.5:1)||n>10))continue
   let s=o.s+on-DOOR;if(!clear(l,s-L-2,s+L+4)||s+13>l.total||s-o.s<least||(l.stops||[]).some(q=>Math.abs(q.s-s)<12)||h.hailed>robotTime-90)continue
@@ -128,7 +128,7 @@ function golf(o){
  for(let n=0;n<2;n++){s+=(pos.x-p.x)*sin(p.r)+(pos.z-p.z)*cos(p.r);p=CITY.traffic.locate(o.on,clamp(s,0,o.on.total))}u=sin(p.r);w=cos(p.r)
  return {on:s-o.s,left:(pos.x-p.x)*w-(pos.z-p.z)*u,speed:-(sin(a)*u+cos(a)*w)*v}} // the nose of the Golf points along -a
 function overtake(o,most){
- let m=o.hustle,l=o.on,b=ahead(o);if(l.from||l.e.o.deck||l.e.o.w<8||!b||b.d>32||b.v>most*HASTE*.92)return
+ let m=o.hustle,l=o.on,b=ahead(o);if(o.file||l.from||l.e.o.deck||l.e.o.w<8||!b||b.d>32||b.v>most*HASTE*.92)return
  if(b.c&&(b.c.hustle&&b.c.hustle.phase!=='cruise'||b.c.wait>1&&b.c.kind!=='bus'))return // a queue is waited out
  let opp=facing(l,l.dir),out=opp?2*CITY.traffic.offset(l.e,l.dir):l.e.o.w/2+CITY.traffic.offset(l.e,l.dir)-W-.4
  let need=W+b.half[0]+(b.golf?.55:.3)-b.left;if(need>out||need<1.2)return
@@ -210,7 +210,7 @@ function abandon(o){let m=o.hustle;if(o.open===m.leaf)o.open=null;m.door=0;dismi
 function move(o,dt,went){
  let m=o.hustle,was=o.aside||0
  if(m.phase==='in'||m.phase==='stand'||m.phase==='out')o.aside=curve(m,o.s)
- else{let want=m.phase==='pass'?m.want:0,most=Math.min(3.1*dt,went*.36);o.aside=was+clamp(want-was,-most,most)}
+ else{let want=m.phase==='pass'?m.want:(o.file||0)*CITY.traffic.spread(o.on,o.s),most=Math.min(3.1*dt,went*.36);o.aside=was+clamp(want-was,-most,most)}
  return went>.001?clamp(Math.atan2(o.aside-was,went),-.4,.4):0}
 // A light that has turned amber or has just turned red is no reason to stop. Later it stands for a moment and then goes when
 // nobody is coming; the places to give way still hold.
@@ -249,7 +249,7 @@ function speak(dt){
 // ---------------------------------------------------------------- every frame, before and after the cars have moved
 function begin(dt){
  quiet-=dt;loose.length=0
- for(let o of vehicles)if(Math.abs(o.aside||0)>.25)loose.push(o)
+ for(let o of vehicles)if(Math.abs(o.aside||0)>.25&&o.hustle&&o.hustle.phase!=='cruise')loose.push(o)
  for(let o of busy)if(o.gone||!vehicles.includes(o))abandon(o)}
 function step(dt){
  for(let o of busy){let m=o.hustle;if(m.g)place(o,m.g,m.phase==='stand'?smooth(m.down||0):0)
