@@ -20,7 +20,7 @@ import numpy as np, shapely
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import green_point as gp
+import green_point as gp, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -45,10 +45,17 @@ AREAS = {
               (-1050, 4300), (-1050, 4000), (-760, 3700), (-800, 3400), (-1050, 3300), (-1330, 3200), (-1330, 2650), (-900, 2600), (-820, 2300), (-780, 1960), (-880, 1740),
               (-560, 1740), (-400, 1800), (-320, 2100), (-290, 2380), (-460, 2440), (-480, 2660), (-490, 2800), (-490, 2960), (-400, 3000), (-250, 2950), (-100, 2920),
               (50, 2920), (200, 2990), (230, 2880), (400, 2880), (560, 2860), (660, 2770), (780, 2770)],
+    'waterfront': waterfront.RING,
 }
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
-SKIP = {}
-WATER = {}
+SKIP = {'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
+WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
+# The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
+# not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
+STOREY = {'waterfront': 6.5}
+FLOORS = {'waterfront': {'Cape Grace': 5, 'Nedbank': 6, 'One and Only': 7, 'No1 & No2 Silo': 6, 'Two Oceans Aquarium': 3, 'Watershed': 2}}
+# Ground that the map says nothing about: bare soil in the suburbs, paving on the quays and tar in the port
+REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 4700, 500))]}
 # streets lined with shops lie in here
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
             'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)]}
@@ -137,7 +144,7 @@ def streets(rows, zone, walls, name):
     for k in kept:
         for t in np.arange(4, k['g'].length, 8):
             p = k['g'].interpolate(t); i = tree.nearest(p); room[k['n'], k['c']].append(walls[i].distance(p))
-    old = Polygon(SHOPPING[name])
+    old = Polygon(SHOPPING.get(name, SHOPPING['bowl']))
     groups = collections.defaultdict(list)
     for k in kept:
         c, n = k['c'], k['n']
@@ -157,7 +164,7 @@ def streets(rows, zone, walls, name):
         for l in lines(m):
             for u in lines(l.intersection(zone)):
                 for q in unfolded(u.simplify(.12)):
-                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(SHOPS_REACH[name]).contains(q.centroid)), c])
+                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(SHOPS_REACH.get(name, 250)).contains(q.centroid)), c])
     P = []
     for (n, w), g in sorted(walks.items()):
         for l in lines(linemerge(g) if len(g) > 1 else g[0]):
@@ -205,7 +212,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + [(8, zone)]
+    order = [(0, road), (1, kerb)] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         k = 4 if k == 14 else k
@@ -238,9 +245,11 @@ def build(name):
     walls = [x['w'].buffer(0) for x in homes if x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls, name)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
+    open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in R for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)), sand.intersection(ring), sea)
-    scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if name in COAST else Polygon())  # the ground runs on a little under water
+    coast = name in COAST; none = Polygon()
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, green.intersection(ring.buffer(60)), sand.intersection(ring) if coast else none, sea if coast else none)
+    scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name in WATER: scene = scene.difference(WATER[name]())
     tarmac = shapely.union_all([flat(p, w, .3) for n, w, p, *_ in R])
     centre = Polygon([(2700, -300), (3500, -200), (4700, 300), (4500, 1100), (3700, 1100), (3000, 1450), (2600, 1250), (2800, 600)])
@@ -253,10 +262,12 @@ def build(name):
             if p.interiors: stat['courtyards'] += 1; p = gp.keyhole(p)
             q = pts(p.exterior.coords)[:-1]
             if len(q) < 3 or not Polygon(q).is_valid: q = pts(Polygon(p.exterior).buffer(0).convex_hull.exterior.coords)[:-1]
-            lv, src, h = x['num_floors'] or 0, 'recorded', x.get('height') or 0
+            lv, src, h = x['num_floors'] or FLOORS.get(name, {}).get(x['name']) or 0, 'recorded', x.get('height') or 0
             kind = x['class'] or 'yes'
             if not lv and h: lv, src = max(1, round(h / 3.4)), 'recorded height'
-            if not lv and tall.get(x['id'], 0) > 2: lv, src = max(1, round((tall[x['id']] - 3) / 3.9)), 'measured'
+            if not lv and tall.get(x['id'], 0) > 2:
+                h = tall[x['id']]; lv, src = max(1, round((h - 3) / 3.9)), 'measured'
+                if name in STOREY: lv = max(1, min(8, round(h / STOREY[name])))
             elif not lv: src = 'unknown'
             stat[src] += 1
             if kind in ('shelter', 'canopy'): kind = 'roof'
@@ -281,7 +292,7 @@ def build(name):
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
-    W.update(zone=scene, road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[flat(p, w, pave(w), 'flat') for n, w, p, *_ in R], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -362,7 +373,7 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        if name not in REST and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)
@@ -530,6 +541,8 @@ def join():
     print('edge', len(edge), 'corners', 'highest', H.max().round(), 'land.js', os.path.getsize(f'{OUT}/land.js') // 1000, 'kB')
 
     # Green Point gives up what the new squares draw
+    basins = shapely.union_all([WATER[k]().intersection(ring_of(k)) for k in WATER] or [Polygon()])  # the older ground ran straight across them
+    scene = shapely.union_all([scene, basins])
     G = table(html, 'GP'); keep = lambda p: not scene.contains(Point(p[:2]))
     G['B'] = [b for b in G['B'] if not scene.contains(Polygon(b[2]).representative_point())]
     for k in ('R', 'P'): G[k] = [[n, w, pts(l.coords)] for n, w, p in G[k] for l in lines(LineString(p).difference(scene)) if l.length > 2.5]
@@ -537,14 +550,15 @@ def join():
     G['G'] = [pts(q.exterior.coords) for p in G['G'] for q in polys(Polygon(p).buffer(0).difference(scene)) if q.area > 20]
     for k in ('lamps', 'trees', 'routes', 'marks'): G[k] = [p for p in G[k] if keep(p)]
     G['things'] = [p for p in G['things'] if keep(p[1:])]
+    under = scene.buffer(-.3)  # the older ground reaches a little under the new, so no crack shows along the joint
     for k, (v, index) in enumerate(G['ground']):
         T = np.array(v, float).reshape(-1, 2)[index].reshape(-1, 3, 2) / 10 if index else []
         if not len(T): continue
-        tri = shapely.polygons(T); hit = shapely.intersects(tri, scene)
+        tri = shapely.polygons(T); hit = shapely.intersects(tri, under)
         if not hit.any(): continue
-        rest = snap(shapely.union_all(tri[hit], grid_size=.1)).difference(scene, grid_size=.1)
+        rest = snap(shapely.union_all(tri[hit], grid_size=.1)).difference(under, grid_size=.1)
         G['ground'][k] = packed([r1(q) for t in T[~hit] for c in t for q in c] + gp.tris(rest))
-    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(-1500, -3000, 3600, 1500)), scene.difference(sea.intersection(box(-3000, 1300, 900, 7000)))]).buffer(.05)
+    land = shapely.union_all([Polygon(G['L']).buffer(0), WINDOW.difference(sea).difference(box(-1500, -3000, 3600, 1500)), scene.difference(sea.intersection(box(-3000, 1300, 900, 7000)))]).buffer(.05).difference(basins)
     G['L'] = pts(Polygon(max(polys(land), key=lambda p: p.area).exterior).simplify(.25).exterior.coords)[:-1]
     line = 'const GP=' + json.dumps(G, separators=(',', ':'), ensure_ascii=False)
     new, n = re.subn(r'^const GP=.*$', lambda m: line, html, flags=re.M)
