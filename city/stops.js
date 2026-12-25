@@ -30,7 +30,11 @@ function network(){
  let rows=[],pieces=bucket(40),corners=new Map(),nodes=new Map(),edges=[],long=new Map()
  const key=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10),hold=q=>{let k=key(q),l=corners.get(k);l?l.push(q):corners.set(k,[q]);return q},uses=q=>corners.get(key(q)).length
  R.forEach(([name,w,p])=>{if(w>=LEAST)rows.push({name,w,p,way:p.slice(1).map((q,i)=>oneWayAt((q[0]+p[i][0])/2,(q[1]+p[i][1])/2,head(p[i],q)))})})
- for(let a of CITY.areas)for(let [name,w,p,way] of a.R)if(w>=LEAST)rows.push({name,w,p,way:p.slice(1).fill(way?1:0),area:a.name})
+ let had=new Set()
+ for(let a of CITY.areas)for(let [name,w,p,way] of a.R)if(w>=LEAST){ // two areas can both hold a piece of street: it counts once
+  let part=[p[0]],put=()=>{if(part.length>1)rows.push({name,w,p:part,way:part.slice(1).fill(way?1:0),area:a.name})}
+  for(let i=1;i<p.length;i++){let k=[key(p[i-1]),key(p[i])].sort().join();if(had.has(k)){put();part=[p[i]]}else{had.add(k);part.push(p[i])}}
+  put()}
  // Streets often meet where one of them has no corner, or neither: they get one there.
  const cut=(s,t,q)=>(s.o.cuts??=[]).push([s.i+t,hold([...q])])
  for(let o of rows){

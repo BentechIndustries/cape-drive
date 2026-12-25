@@ -89,7 +89,7 @@ function prepare(){
    if(b.wid>.5){if(around(barGrid,b.x,b.z).some(o=>o.wid>.5&&(o.x<b.x||o.x===b.x&&o.z<b.z)&&onto(b,o)))tell('two crossings on top of each other',b,b.x,b.z);continue}
    if(!stopping(b))continue
    let to=[2,5,8,11,14,17,20].flatMap(d=>[d,-d]).map(d=>[b.x+d*b.c,b.z-d*b.s])
-   if(!to.some(([x,z])=>CITY.lightsAt(x,z,12)||roadCells.at(x,z).some(s=>s.w>=5&&toRoad(s,x,z)<s.w/2+1&&!b.roads.some(o=>o.id===s.id)&&abs(cos(s.r-b.r))>.25)||around(barGrid,x,z).some(o=>!stopping(o)&&hypot(o.x-x,o.z-z)<3)))tell('stop line with nothing ahead',b,b.x,b.z)
+   if(!CITY.stops().some(q=>q.mapped&&hypot(q.x-b.x,q.z-b.z)<6)&&!to.some(([x,z])=>CITY.lightsAt(x,z,12)||roadCells.at(x,z).some(s=>s.w>=5&&toRoad(s,x,z)<s.w/2+1&&!b.roads.some(o=>o.id===s.id)&&abs(cos(s.r-b.r))>.25)||around(barGrid,x,z).some(o=>!stopping(o)&&hypot(o.x-x,o.z-z)<3)))tell('stop line with nothing ahead',b,b.x,b.z)
    let own=b.roads.filter(s=>abs(cos(s.r-b.r))<.5);if(!own.length)continue
    if(b.roads.some(s=>s.w>=5&&!own.some(o=>o.id===s.id||o.n&&o.n===s.n)&&abs(cos(s.r-b.r))>.5&&toRoad(s,b.x,b.z)<s.w/2-.5))tell('stop line on the road that is crossed',b,b.x,b.z)
    for(let o of around(barGrid,b.x,b.z)){if(o===b)continue
