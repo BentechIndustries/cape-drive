@@ -147,6 +147,7 @@ CITY.tile=(area,i,j,data)=>{
   let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...data.stops.map(([,,q])=>[...CITY.stopPost(q),.3]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>{let e=CITY.kerbside('bus_stop',r[0],r[1])||{x:r[0],z:r[1]};return [e.x,e.z,.4]}),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
  if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!pavedIn(data,x,z,w*.4)) // low bushes of the slopes
+ data.ground=data.ground?.map(([v,index])=>[new Float32Array(v),new (v.length>131072?Uint32Array:Uint16Array)(index)]) // half the memory of lists
  sq.data=data;sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.

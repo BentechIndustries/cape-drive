@@ -676,8 +676,8 @@ function bucket(size){let m=new Map();return {
  at(x,z){return m.get(cellKey(Math.floor(x/size),Math.floor(z/size)))||[]}}}
 </script><script>CITY.loaded(13)
 const roadCells=bucket(30),houseCells=bucket(20),greenCells=bucket(60)
-R.forEach(([n,w,p],id)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r})}))
-CITY.streets((n,w,p,id,shop)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r,shop})}))
+R.forEach(([n,w,p],id)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r,chain:null,at:0})})) // chain, at: for city/lanes.js
+CITY.streets((n,w,p,id,shop)=>each(p,(x,z,l,r,X,Z,u,v)=>{let m=26;roadCells.add(Math.min(X,u)-m,Math.min(Z,v)-m,Math.max(X,u)+m,Math.max(Z,v)+m,{X,Z,u,v,w,n,id,r,shop,chain:null,at:0})}))
 deckCells=bucket(16)
 // The raised freeway of the Foreshore, which tools/foreshore_decks.py gives its real shape. Christiaan Barnard Street
 // crosses the railway on a bridge of its own.
@@ -1162,7 +1162,8 @@ function roadArrows(list){
 const PAINT=0xe4e0d4,YELLOW=0xe0ab2e
 // one mesh for everything painted so far; courts go down first, without depth, so lines never flicker on them
 function paintLayer(order,opacity){
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals()
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lines.v,3));g.setAttribute('color',new T.Float32BufferAttribute(lines.c,3));g.setAttribute('mark',new T.Float32BufferAttribute(lines.m,4));g.setAttribute('lie',new T.Float32BufferAttribute(lines.r,1));g.computeVertexNormals();g.computeBoundingSphere()
+ for(let k in g.attributes)CITY.sentOnce(g.attributes[k])
  let o=new T.Mesh(g,roadPaint(opacity));o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=order;S.add(o);for(let k in lines)lines[k]=[]}
 // the pitch in the stadium lies higher than the ground and has lines of its own, see city/stadium.js
 for(let k of ['pads','marks'])GP[k]=GP[k].filter(([x,z])=>hypot(x-GP.stadium[0],z-GP.stadium[1])>90)
