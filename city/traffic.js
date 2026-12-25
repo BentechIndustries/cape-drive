@@ -237,7 +237,8 @@ function add9(l){
    let q=o.q;if(q.from===l||l.from===q||q.to===l||l.to===q||q.from&&q.from===l.from&&(o.s<12||p.s<12))continue
    let pair=q.e&&q.e===l.e,near=pair?3:20;if(pair&&p.u*o.u+p.v*o.v<-.992)continue // side by side on one street
    let list=zones.get(q),z=list?.find(z=>o.s>z[1].a-near&&o.s<z[1].b+near&&p.s<z[0].b+near)
-   if(z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b||!meet9(l,q,p,o,dx,dz,pair))continue
+   let inside=z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b // it can't grow, but cars may meet here where so far only a bus did
+   if(inside&&!z[0].zone.wide||!meet9(l,q,p,o,dx,dz,pair))continue
    if(!list)zones.set(q,list=[])
    if(!z){let zone={in:[],asked:[-9,-9],wait:[0,0],wide:true};list.push(z=[{zone,side:0,a:p.s,b:p.s,of:q,on:l},{zone,side:1,a:o.s,b:o.s,of:l,on:q}])}
    if(z[0].zone.wide&&boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,pair?.12:.3))z[0].zone.wide=false
