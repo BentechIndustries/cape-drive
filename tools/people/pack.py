@@ -1,8 +1,9 @@
-# out/*.lod.npz + atlases -> people.bin (gzip) and webp atlases
-import numpy as np,json,sys,gzip,io,base64
+# out/*.lod.npz + atlases -> people-pack.js, the PEOPLE_PACK block of index.html. With the word rough: the people of
+# rough.py -> city/rough-data.js. A folder other than out may follow.
+import numpy as np,json,os,sys,gzip,io,base64
 from PIL import Image
-from cast import CAST
-OUT='out';names=[n for n in CAST if __import__('os').path.exists(f'{OUT}/{n}.lod.npz')]
+from cast import CAST,ROUGH
+a=sys.argv[1:];ALL=ROUGH if 'rough' in a else CAST;OUT=next((x for x in a if x!='rough'),'out');names=[n for n in ALL if os.path.exists(f'{OUT}/{n}.lod.npz')]
 blob=bytearray();meta=[]
 def put(a):
     o=len(blob); blob.extend(a.tobytes()); return o
@@ -12,7 +13,7 @@ def packed(a): # rows of integers: stored as steps from the neighbour, low bytes
     z=np.where(d>=32768,(65535-d.astype(int))*2+1,d.astype(int)*2).astype(np.uint16) # small steps either way stay small
     return np.concatenate([(z&255).astype(np.uint8),(z>>8).astype(np.uint8)])
 for n in names:
-    z=np.load(f'{OUT}/{n}.lod.npz'); m=dict(n=n,g=CAST[n]['g'][0],q=[round(float(x),4) for x in z['q'].ravel()],l=[]); m['tag']=CAST[n].get('tag','')
+    z=np.load(f'{OUT}/{n}.lod.npz'); m=dict(n=n,g=ALL[n]['g'][0],q=[round(float(x),4) for x in z['q'].ravel()],l=[]); m['tag']=ALL[n].get('tag','')
     for L in range(3):
         P=z[f'P{L}'];I=z[f'I{L}']
         lo=np.array([-1,-.1,-1]);pos=np.clip((P[:,:3]-lo)/2.2*65535,0,65535).astype(np.uint16)
@@ -26,5 +27,6 @@ gz=gzip.compress(bytes(blob),9); tex=[]
 for n in names:
     b=io.BytesIO(); Image.open(f'{OUT}/{n}.png').save(b,'WEBP',quality=76,alpha_quality=70,method=6); tex.append(b.getvalue())
 print('geo',len(blob),len(gz),'tex',[len(t)//1000 for t in tex],sum(map(len,tex)))
-js='const PEOPLE_PACK={meta:'+json.dumps(meta,separators=(',',':'))+',\ngeo:"'+base64.b64encode(gz).decode()+'",\ntex:['+',\n'.join('"data:image/webp;base64,'+base64.b64encode(t).decode()+'"' for t in tex)+']}\n'
-open('people-pack.js','w').write(js); print('js',len(js))
+head,to=('// Eight people who live rough, made by tools/people/rough.py. city/rough.js puts them into folk, from 30 on.\nCITY.roughPack=',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../city/rough-data.js')) if ALL is ROUGH else ('const PEOPLE_PACK=','people-pack.js')
+js=head+'{meta:'+json.dumps(meta,separators=(',',':'))+',\ngeo:"'+base64.b64encode(gz).decode()+'",\ntex:['+',\n'.join('"data:image/webp;base64,'+base64.b64encode(t).decode()+'"' for t in tex)+']}\n'
+open(to,'w').write(js); print('js',len(js))

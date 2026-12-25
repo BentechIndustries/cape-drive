@@ -2,11 +2,11 @@
 import bpy,sys,numpy as np
 from mathutils.kdtree import KDTree
 a=sys.argv[sys.argv.index('--')+1:]; OUT=a[0]
-BUD=[dict(clo=1850,shoe=420,body=9999,eye=140,brow=70,hair=1250,wrap=800),dict(clo=460,shoe=90,body=420,eye=28,brow=0,hair=300,wrap=190),dict(clo=130,shoe=24,body=110,eye=0,brow=0,hair=70,wrap=60)]
-KIND=['clo','shoe','body','eye','brow','hair','wrap']
+BUD=[dict(clo=1850,shoe=420,body=9999,eye=140,brow=70,hair=1250,wrap=800,beard=300,blanket=900),dict(clo=460,shoe=90,body=420,eye=28,brow=0,hair=300,wrap=190,beard=70,blanket=220),dict(clo=130,shoe=24,body=110,eye=0,brow=0,hair=70,wrap=60,beard=24,blanket=70)]
 for n in a[1:]:
     z=np.load(f'{OUT}/{n}.npz'); V,F,UV,PT,WT,PI,N=(z[k] for k in('V','F','UV','PT','WT','PI','N')); has=[0,1,2,3,4]
     np_=PI.max()+1; kinds=['clo','shoe','body','eye','brow']+(['hair','wrap'] if np_==7 else [('wrap' if (PT==6).any() else 'hair')] if np_==6 else [])
+    if 'KD' in z.files: kinds=[str(k) for k in z['KD']] # rough.py says itself what it made
     out={}
     for L,b in enumerate(BUD):
         P=[];I=[];off=0

@@ -47,9 +47,9 @@ def morph(c):
                     h=c.get('ht',0)
                     if h: tgt(v,f'macrodetails/height/{g}-{an}-{m}-{w}-'+('maxheight' if h>0 else 'minheight'),k*abs(h))
     for n,w in c.get('t',{}).items(): tgt(v,n,w)
-    sm=c.get('smile',.35)
+    units={'mouth-corner-puller':c.get('smile',.35),'mouth-elevation':.1,'eyebrows-left-inner-up':.55,'eyebrows-right-inner-up':.55,'eyebrows-left-extern-up':.12,'eyebrows-right-extern-up':.12,'eye-left-closure':.16,'eye-right-closure':.16,**c.get('face',{})}
     for r,rw in c['race'].items():
-        for n,w in(('mouth-corner-puller',sm),('mouth-elevation',.1),('eyebrows-left-inner-up',.55),('eyebrows-right-inner-up',.55),('eyebrows-left-extern-up',.12),('eyebrows-right-extern-up',.12),('eye-left-closure',.16),('eye-right-closure',.16)): tgt(v,f'expression/units/{r}/{n}',w*rw)
+        for n,w in units.items(): tgt(v,f'expression/units/{r}/{n}',w*rw)
     return v
 class Proxy:
     def __init__(s,path,ext='mhclo'):
