@@ -122,7 +122,7 @@ function forget(sq){ // the square is far behind: give everything back
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
 function dropWoods(q){CITY.onlyWideShadow.delete(q.woods);dropMesh(q.woods);q.woods=null}
-function dropShell(q){dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
+function dropShell(q){holdSets.delete(q.holds);q.holds=null;dropMesh(q.shell);q.shell=null;unsolid(q.solids)}
 function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s=>!gone.has(s));standing.length=0;for(let s of keep)standing.push(s);q.cars=null}if(q.close)for(let o of q.close.children){CITY.noWideShadow.delete(o);CITY.onlyWideShadow.delete(o)}dropMesh(q.close);q.close=null;q.arranged=null;unsolid(q.closeSolids);for(let h of q.people||[])moveAway(h);q.people=null
  for(let l of q.lights||[]){let i=lights9.indexOf(l);if(i>=0)lights9.splice(i,1)}q.lights=null;if(q.woods)fill(q.woods)}
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
@@ -231,9 +231,9 @@ function piece(parts,kinds,x,z,r,fn){
 const extent=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs);return [(a+b)/2,(c+d)/2,hypot(b-a,d-c)/2+3]}
 const clearSigns=()=>{for(let k in signQuads)signQuads[k].length=0}
 function* shellOf(q){
- let parts=collector('shell'),got=[]
+ let parts=collector('shell'),got=[],held=holdSet()
  for(let b of q.B){
-  let keep=b[6],made;b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>made=capture(parts,()=>raise(b)));if(keep===undefined)b.length=6;else b[6]=keep
+  let keep=b[6],made;b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>{holds=held;try{made=capture(parts,()=>raise(b))}finally{holds=null}});if(keep===undefined)b.length=6;else b[6]=keep
   clearSigns();batches.clear()
   // Some hand-modelled facades stand back from their mapped footprint.
   if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
@@ -241,6 +241,7 @@ function* shellOf(q){
   made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
+ q.holds=held;holdSets.add(held)
  q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;if(shadowed(q))if(q.blocks)shadowsRough=true;else shadowsStale=true;standIns(q.sq)}
 
 // ---------------------------------------------------------------- close by: everything you can touch
