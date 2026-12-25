@@ -127,6 +127,7 @@ const tick=()=>{let t=townUniform.clockT.value;if(t===last)return;if(last!==null
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.92,.93),foam*.75);`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize((viewMatrix*vec4(normalize(vec3(-slope.x,1.,-slope.y)),0.)).xyz);')}
  for(let [X,Z,r,h] of [POOL,LOWER,BASIN,BOWL]){let g=new T.CircleGeometry(r+.02,64);g.rotateX(-PI/2);g.translate(X,ground+h,Z);still(loose(g),sheet,false).onBeforeRender=tick}
+ CITY.fountains=[POOL,LOWER,BASIN].map(([X,Z,r,h])=>[X,Z,r,ground+h]) // for city/splash.js
  // the jets are thousands of drops, each on its own throw
  let P=[],V=[],K=[],drop=(x,y,z,vx,vy,vz,size,fall)=>{P.push(x,y,z);V.push(vx,vy,vz);K.push(rand(),size,(vy+Math.sqrt(vy*vy+2*9.81*fall))/9.81)}
  let round=()=>{let a=rand()*2*PI;return [sin(a),cos(a),Math.sqrt(rand())]}

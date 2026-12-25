@@ -1,0 +1,10 @@
+# Working on Cape Drive
+
+The README explains how the game is put together. Two rules are easy to miss:
+
+* **Finish every fence.** A fence, railing, garden wall or hedge goes all the way round what it encloses, or runs from one building to another, with a gate where people get in. Never leave one ending in the open, never put a single stray piece by a building, and keep fences out of the road. Each piece follows the ground along its whole length. If you can't tell how the real one goes on, leave it out.
+* **Run the checks after building or changing a place**, and fix what they find in it before opening a pull request:
+  * `node tools/check_fences.js --at x,z,radius` for fences, walls and hedges, and once without `--at` for the whole map (about two minutes)
+  * `node tools/check_walls.js` for electric fences on garden walls
+  * `node tools/check_solid.js` for walls that can be walked or driven through
+  * `node tools/check_overlap.js` for surfaces that flicker

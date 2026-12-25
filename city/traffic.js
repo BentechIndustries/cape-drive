@@ -27,7 +27,7 @@ const lanes=[],spots=bucket(60),longs=bucket(60) // junctions by place, and the 
 // Is the way shut for a car at street level, by the ramp of a raised road or a bridge that is too low?
 const shut=(x,z)=>{
  for(let s of deckCells.at(x,z)){let t=along(s,x,z);if(t!==t)continue
-  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h<4.3))return true}
+  let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);if(h>.25&&(s.fill||h-thick(s,x,z)<3.58))return true}
  return false}
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
@@ -40,7 +40,8 @@ const shut=(x,z)=>{
    let [X,Z]=r.a,dx=r.b[0]-X,dz=r.b[1]-Z,t=clamp(((q[0]-X)*dx+(q[1]-Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(q[0]-X-t*dx,q[1]-Z-t*dz);if(d<best[0])best=[d,r.o,r.i,t,r]}
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
- CITY.land.decks.forEach(([w,p,,name],i)=>rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ // Nobody drives on to the unfinished ones, which end in the air.
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
  const pieces=bucket(40),around=q=>pieces.at(...q)
  for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}
  const corner=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10)+(q[3]>1.5?.5:0),uses=new Map(),nodes=new Map()
@@ -430,16 +431,19 @@ function driveCity(dt,x,z){
   if(other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+L+3.5+(other.kind==='bus'?2:0))**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);break}}
- if(CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
- let target=Math.min(slow,Math.sqrt(Math.max(0,gap)*6))
- o.speed+=clamp(target-o.speed,-7*dt,2.5*dt)
+ if(o.yields>0){o.yields-=dt;gap=0} // to the bakkie of city/response.js
+ let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
+ if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
+ let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
+ o.speed+=clamp(target-o.speed,(mood==='brake'?-11:-7)*dt,(mood==='bolt'?5:mood==='swerve'?4:2.5)*dt)
  o.s+=Math.min(o.speed*dt,Math.max(0,gap))
  if(gap<.05)o.speed=0
  o.wait=o.speed<.3?o.wait+dt:Math.max(0,o.wait-4*dt)
  while(o.s>=o.on.total){ // on to the next route
   let r=o.on,next=o.path[1];if(!next){gone.push(o);o.s=r.total;break}
   o.s-=r.total;o.path.shift();o.last=r;r.cars.splice(r.cars.indexOf(o),1);next.cars.unshift(o);o.on=next}
- let p=locate9(o.on,o.s),went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
+ let p=locate9(o.on,o.s);if(o.sway){p.x+=o.sway*cos(p.r);p.z-=o.sway*sin(p.r)}
+ let went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
  // the line is made of short straight pieces, so the nose follows it over a car's length
  o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map

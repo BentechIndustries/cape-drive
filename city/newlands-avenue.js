@@ -75,7 +75,7 @@ function stand(K,d0,d1,o0,o1,seat,roof,step=.42,col=0xb9b6ad){
   if(roof){let y=g+n*step+3.1;slab(K,'shell',d1-k*.12,mid,low,y-low,.24,l,WHITE);slab(K,'shell',(d0+d1)/2-k*.6,mid,y,.22,deep+1.6,l+1,roof,9)
    for(let i=0,m=Math.round(l/6);i<=m;i++){let o=o0+.3+(l-.6)*i/m;slab(K,'trim',(d0+d1)/2-k*.6,o,y-.32,.34,deep+1.2,.16,0x2a2d30,13);slab(K,'trim',d0+k*deep*.45,o,g+n*step*.45,y-g-n*step*.45,.16,.16,0x2a2d30,13)}}})}
 // terraces of stone blocks above a pitch, going up in the direction of -o
-const terraces=(K,d0,d1,o,n,rise=.46,deep=1.35)=>{bare(K,d0-1,d1+1,o-n*deep,o);near(K,(d0+d1)/2,o-n*deep/2,(d1-d0)/2+2,()=>{let g=K.level((d0+d1)/2,o+.6);for(let i=0;i<n;i++)slab(K,'trim',(d0+d1)/2,o-(i+.5)*deep,g-.6,(i+1)*rise+.6,d1-d0,deep+.02,i%2?0xb29d7d:0xa8937a,18);furniture.push([...K.at(d0,o-.3),...K.at(d1,o-.3),.3,false])})}
+const terraces=(K,d0,d1,o,n,rise=.46,deep=1.35)=>{bare(K,d0-1,d1+1,o-n*deep,o);near(K,(d0+d1)/2,o-n*deep/2,(d1-d0)/2+2,()=>{let g=K.level((d0+d1)/2,o+.6),low=Math.min(g,...[d0,d1].flatMap(d=>[K.level(d,o),K.level(d,o-n*deep)]))-.6;for(let i=0;i<n;i++)slab(K,'trim',(d0+d1)/2,o-(i+.5)*deep,low,g-low+(i+1)*rise,d1-d0,deep+.02,i%2?0xb29d7d:0xa8937a,18);furniture.push([...K.at(d0,o-.3),...K.at(d1,o-.3),.3,false])})}
 const shelter=(K,d,o,w,to,col)=>near(K,d,o,w,()=>{let g=K.level(d,o);slab(K,'trim',d,o-to*.8,g-.2,2.4,w,.12,col,13);slab(K,'trim',d,o,g+2.2,.1,w+.3,1.9,col,9);for(let s of [-1,1])slab(K,'trim',d+s*w/2,o,g-.2,2.4,.1,1.6,col,13);slab(K,'trim',d,o-to*.4,g+.4,.08,w-.3,.42,0x9a7a52,13);furniture.push([...K.at(d-w/2,o-to*.8),...K.at(d+w/2,o-to*.8),.1,false])})
 const bench=(K,d,o)=>near(K,d,o,2,()=>{let g=K.level(d,o);slab(K,'trim',d,o,g+.42,.07,1.8,.42,0x7a5a3a,13);for(let s of [-.7,.7])slab(K,'trim',d+s,o,g-.1,.52,.1,.38,0x8d8a84,13);let [x,z]=K.at(d,o);furniture.push([x,z,x,z,.35,false])})
 const screen=(K,d,o,turn)=>{let P=sub(K,d,o,turn);near(P,0,0,5,()=>{let g=P.level(0,0);slab(P,'trim',0,0,g+.4,3.4,.12,6,WHITE,13);for(let s of [-2.4,2.4]){slab(P,'trim',0,s,g-.1,.6,1.6,.12,0x6d7274,13)}furniture.push([...P.at(0,-3),...P.at(0,3),.2,false])})}
@@ -118,16 +118,16 @@ function gateway(K,d0,d1,o,name){
  lay(sub(K,-83,-18,62),7,rect(-54,44,-21,24));lay(sub(K,-83,-18,62),15,rect(-46,36,-17,17));bare(sub(K,-83,-18,62),-47,38,-18,18);NOWALL.push([sub(K,-83,-18,62),-62,46,-20,30]);let courts=[[-97,-52,-28,0],[-90,-35,-28,0],[-71,-55,62,0],[-86,-17,-28,1],[-77,-1,-28,1],[-69,14,-28,0]]
  for(let [d,o,t] of courts){let C=sub(K,d,o,t);lay(C,15,rect(-16.4,16.4,-8.9,8.9))}
  for(let [d,o,t,n] of courts){let C=sub(K,d,o,t);lay(C,9,rect(-11.9,11.9,-5.5,5.5));near(C,0,0,19,()=>tennis(C,n));bare(C,-16,16,-9,9)}
- {let C=sub(K,-83,-18,62);lines_(C,[[36,17.4,'mesh',{h:2.4}],[-46.4,17.4,'mesh',{h:2.4}],[-46.4,-17.4,'mesh',{h:2.4}],[36,-17.4,'mesh',{h:2.4}],[36,-2]])}
+ {let C=sub(K,-83,-18,62);lines_(C,[[36,1.6,'mesh',{h:2.4}],[36,17.4,'mesh',{h:2.4}],[-46.4,17.4,'mesh',{h:2.4}],[-46.4,-17.4,'mesh',{h:2.4}],[36,-17.4,'mesh',{h:2.4}],[36,-2]])}
  // the caretaker's house and a white tank
  build(K,[{r:[2,14,-58.5,-45],h:3.1,f:1,roof:'hip',col:0x9c4a38,wall:0xefe9db,front:[['o+',8]]},{r:[-3,2,-56,-49],h:2.6,f:1,roof:'lean',to:['d+'],col:0x9c4a38,pitch:.2,wall:0xefe9db}])
  near(K,-17,-58,4,()=>{let [x,z]=K.at(-17,-58);pole(0xe9ebe8,x,1.3,z,3.4,2.8,3.4);furniture.push([x,z,x,z,1.7,false])})
  // the way in from Alcis Road, the car park and its bays
  lay(K,4,[[50,-62],[119,-83],[123,-99],[57,-80]],[[49,-71],[58,-80],[56,-56],[49,-58]],[[17,-57],[36,-58],[50,-58],[40,-40],[17,-40]]);path(K,4,5.6,[[133,-99],[112,-88],[70,-67],[52,-53],[41,-43],[21,-37.6],[-10,-41],[-34,-44.6],[-68,-76]])
  bare(K,17,125,-99,-40);bays(sub(K,54,-61.2,-16.9),0,66,0,-4.8);bays(sub(K,59,-80.2,-16.1),4,62,0,4.6)
- lines_(K,[[55,-55.5,'wall',{h:.55,col:0xd9d3c6}],[86,-65,'wall',{h:.55,col:0xd9d3c6}],[118,-75.5]])
+ lines_(K,[[55,-55.5,'wall',{h:.55,col:0xd9d3c6}],[86,-65,'wall',{h:.55,col:0xd9d3c6}],[118,-75.5,'bars',{h:.9,col:WHITE,post:WHITE}],[132,-68]])
  // the second field, with nets by the avenue
- bare(K,58,141,-74,24);cricket(K,104,-22,84);cage(K,58,8,0,3);lines_(K,[[62,-52,'bars',{h:.9,col:WHITE,post:WHITE}],[100,-64,'bars',{h:.9,col:WHITE,post:WHITE}],[132,-68]])
+ bare(K,58,141,-74,24);cricket(K,104,-22,84);cage(K,58,8,0,3);lines_(K,[[55,-55.5,'bars',{h:.9,col:WHITE,post:WHITE}],[62,-52,'bars',{h:.9,col:WHITE,post:WHITE}],[98,-63.4,'open'],[100,-64,'bars',{h:.9,col:WHITE,post:WHITE}],[132,-68]])
  bench(K,70,-48);bench(K,88,-54);bench(K,116,-61)
 }
 { // the main field, below Union Avenue, with the pavilion on its south side
@@ -144,13 +144,14 @@ function gateway(K,d0,d1,o,name){
   M.level(y);let R=(a,b,h)=>M.at3(g,a,b,h);for(let [k,e] of [[0,1],[.22,-1]].map(q=>[q[0]?0:.24,q[1]]))M.face('shell',[R(-8.9,-1.4,7+k),R(8.9,-1.4,7+k),R(8.9,14.8,6.1+k),R(-8.9,14.8,6.1+k)],[0,k?1:-1,0],0x474c50,9)
   slab(K,'trim',6.75,50.65,y+6.96,.3,17.8,.12,0x33373a,13)})
  build(K,[{r:[1.5,12.5,67.5,82],h:3.2,f:1,roof:'hip',col:0x9c4a38,wall:0xefe9db,front:[['d-',74]]}])
- lines_(K,[[-56,52.5,'bars',{h:1,col:WHITE,post:WHITE}],[-3,52.5]]);lines_(K,[[22,52.5,'bars',{h:1,col:WHITE,post:WHITE}],[56,50.5]])
+ let picket={h:1,col:WHITE,post:WHITE};lines_(K,[[-41.5,56,'bars',picket],[-41.5,52.5,'bars',picket],[-3,52.5]],[[22,52.5,'bars',picket],[56,50.5,'bars',picket],[56.6,61,'bars',picket],[22,62.5]])
  own(K,[-46,-38,54,58],1,WHITE,()=>{let y=floorOf(K,[-46,-38,54,58]);slab(K,'shell',-42,56,y-2.5,5.6,8,3.6,WHITE);slab(K,'shell',-42,55.8,y+3.1,.2,8.8,4.8,0x474c50,9);slab(K,'trim',-42,54.12,y+.7,1.9,6.6,.1,0x1d2a24,13)})
  screen(K,-50,-34,35);screen(K,39,34,35);shelter(K,-60,-36,6,1,0x3f7f86);bench(K,24,51.2);bench(K,34,50);bench(K,-20,51.2)
 }
 { // along the avenue: an old concrete wall under ivy, then a low one by the second field
  let north=shift(AVENUE,8.4),old={h:2.1,col:0xaaa391,cap:0x9d9684},run=(x0,x1,kind,k)=>{let l=between(north,x0,x1);lines_(MAP,l.map((q,i)=>i<l.length-1?[...q,kind,k]:q))}
- for(let [a,b,ivy] of [[6552,6578,1],[6578,6602,1],[6602,6612,0],[6612,6646,1],[6646,6656,0],[6656,6686,1]])run(a,b,'wall',ivy?{...old,ivy:2,face:-1}:old);run(6686,6764,'wall',{h:.75,col:0xd9d3c6})
+ for(let [a,b,ivy] of [[6570.5,6578,1],[6578,6602,1],[6602,6612,0],[6612,6646,1],[6646,6656,0],[6656,6686,1]])run(a,b,'wall',ivy?{...old,ivy:2,face:-1}:old);run(6686,6764,'wall',{h:.75,col:0xd9d3c6})
+ lines_(MAP,[[6567.6,6002.9,'wall',old],between(north,6570.5,6571)[0]])
 }
 
 // ================================================================ SACS, the high school
@@ -210,7 +211,7 @@ clear(S,92,240,-187,-97)
  terraces(S,128,143,-96.5,4,.4,1.1);bays(S,114,152,-105.4,-4.7);bays(S,248,220,-119.6,-4.7);{let P=sub(S,249.6,-121,-90);bays(P,4,46,0,-4.7);let Q=sub(S,221,-121,-90);bays(Q,6,46,0,4.7)}
  for(let d of [193,197,226,230])bench(S,d,-104.6);plant(S,3,11,11,[115,-150],[178,-147],[206.5,-147],[100,-103],[146,-99],[182,-98]);plant(S,6,9,3.2,[94,-108],[120,-104])
  // the gate on Dean Street
- let o=-185.4;gateway(S,80.2,90,o,'SACS');let k={h:1.7,foot:.7,wall:WHITE,piers:3.4};lines_(S,[[41,o,'bars',k],[79.4,o]],[[90.8,o,'bars',k],[140,o,'bars',k],[196,o-.5,'bars',k],[214,o-.8]])
+ let o=-185.4;gateway(S,80.2,90,o,'SACS');let k={h:1.7,foot:.7,wall:WHITE,piers:3.4};lines_(MAP,[[6824.2,5912.3,'bars',k],S.at(41,o)]);lines_(S,[[41,o,'bars',k],[79.4,o]],[[90.8,o,'bars',k],[140,o,'bars',k],[196,o-.5,'bars',k],[214,o-.8]])
 }
 { // courts, pools and the hockey pitch behind it
  clear(S,146,276,41,120);clear(S,138,242,122,204)
@@ -218,7 +219,7 @@ clear(S,92,240,-187,-97)
  let courts=[[189.6,51.5,0,16],[165.4,80,90,16],[181.5,80,90,16]] // then the third, a little shorter of room
  courts.push([161.5,52,0,null]);for(let [d,o,t,g] of courts){let C=sub(S,d,o,t);if(g)lay(C,g,rect(-11.9,11.9,-5.5,5.5));near(C,0,0,14,()=>tennis(C))}
  {let C=sub(S,194,80,90);lay(C,16,rect(-11.9,11.9,-5.5,5.5));near(C,0,0,14,()=>tennis(C))}
- lines_(S,[[173.4,43,'mesh',{h:2.6}],[206,43,'mesh',{h:2.6}],[206,60.4,'mesh',{h:2.6}],[201.6,61,'mesh',{h:2.6}],[201.6,99,'mesh',{h:2.6}],[153.4,99,'mesh',{h:2.6}],[153.4,61]]);cage(S,205.5,68,0,4,15,4.4)
+ lines_(S,[[173.4,43,'mesh',{h:2.6}],[206,43,'mesh',{h:2.6}],[206,60.4,'mesh',{h:2.6}],[201.6,61,'mesh',{h:2.6}],[201.6,99,'mesh',{h:2.6}],[153.4,99,'mesh',{h:2.6}],[153.4,43,'mesh',{h:2.6}],[170,43]]);cage(S,205.5,68,0,4,15,4.4)
  // two pools with pale decks, blue sails for shade and the changing rooms
  lay(S,4,rect(260.5,290,48,120));lay(S,3,rect(224,264,47,112));lay(S,18,rect(239,259,76,109),rect(240,259,60.5,70))
  near(S,249,92,20,()=>{for(let i=1;i<8;i++)bar(S,[239+2.5*i,76.3],.06,[239+2.5*i,108.7],.06,.08,i%2?0xd8dfe2:0x3f74b0);for(let i=0;i<8;i++){let d=240.25+2.5*i;slab(S,'trim',d,75.2,S.level(d,75.2)-.1,.7,.6,.6,WHITE,13);stroke(S,[d,78],[d,107],.22,0x1d3c5c)}})
@@ -233,7 +234,7 @@ clear(S,92,240,-187,-97)
 }
 { // the way in from Newlands Avenue, white walls on both sides of it
  let G=frame(6611,6012.6,-30.6);gateway(G,-5.4,5.4,.4,'SACS');bare(G,-7,7,-6,12)
- let south=shift(AVENUE,-8.2),k={h:1.9,col:WHITE,piers:7},left=between(south,6572,6604.9),right=between(south,6615.4,6734);left.push(G.at(-6.15,.4));right.unshift(G.at(6.15,.4))
+ let south=shift(AVENUE,-8.2),k={h:1.9,col:WHITE,piers:7},left=between(south,6572,6604.9),right=between(south,6615.4,6734);left.push(G.at(-6.15,.4));right.unshift(G.at(6.15,.4));left.unshift([6587.6,6042.4],[6577.3,6043.8]);right.push([6740.8,5938.8]) // and round the corner to the houses on both sides
  for(let l of [left,right])lines_(MAP,l.map((q,i)=>i<l.length-1?[...q,'wall',k]:q))
  plant(G,6,12,3.8,[-9,8],[9,8],[-9,15],[10,15])
 }

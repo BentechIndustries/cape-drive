@@ -44,6 +44,8 @@ function prepare(){
   tables.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]||a[2]-b[2]) // both pages have to agree on the order
   return tables.map(([area,i,j])=>[area,i,j])}
  window.checkTable=n=>{
+  // the game forgets squares far from the player, and a house is built differently where it doesn't know its neighbours
+  for(let [,i,j,near] of tables)if(Math.abs(i-tables[n][1])<2&&Math.abs(j-tables[n][2])<2)for(let b of near.B)if(!houseCells.at(...b[2][0]).some(h=>h.o===b))addHouse(b[2],b)
   let data=tables[n][3],was=[bins,plaques],out=[];walls=[];doors=[];signs=[];blocks_=[];bins=new Map();plaques=new T.Group()
   try{for(let b of data.B){inside_=!!b.podium;raise(b)}inside_=false;for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was}
   blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=0;batches.clear();for(let k in signQuads)signQuads[k].length=0;for(let k in lines)lines[k].length=0
