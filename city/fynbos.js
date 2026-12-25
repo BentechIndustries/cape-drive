@@ -12,12 +12,10 @@ const noise=(x,z,s)=>{x/=s;z/=s;let i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;
 // Bushes by the road, from the survey: metres along from and to, metres across from and to (minus: the side of the
 // mountain), how high they are and how close together, 0 to 1.
 const BUSHES=[
- [4036,4088,-25,-17,2,.6],[4090,4205,-34,-13,1.3,.3],[4206,4240,-19,-9.6,1.9,.85],[4240,4400,-11,-8.2,1.1,.35],[4404,4424,-16,-9.5,4.2,.8],[4424,4438,-15,-9,3,.7],
+ [4036,4088,-25,-17,2,.6],[4090,4205,-34,-13,1.3,.3],[4206,4240,-19,-9.6,1.9,.85],[4240,4368,-11,-8.2,1.1,.35],[4372,4402,-17,-10.4,2.9,.8],[4404,4424,-16,-9.5,4.2,.8],[4424,4438,-15,-9,3,.7],
  [4440,4492,-11.5,-8,1.6,.75],[4640,4674,-17,-9,3.8,.6],[4736,4745,-16,-10,2,.6],[4801,4819,-15,-9.5,1.9,.7],
  [3946,4012,18.5,29,2.8,.7],[4018,4066,9.5,17,2.6,.75],[4078,4110,10,18,2.1,.5],[4130,4196,10,20,1.9,.45],[4206,4246,9,16,2.7,.85],[4262,4330,10,20,1.8,.4],[4345,4395,11,20,2,.5],
  [4436,4506,10.5,19,2.3,.65],[4520,4600,13,24,1.7,.35],[4612,4628,12,18,4,.6],[4640,4660,12,19,4.4,.75],[4746,4800,11,17,1.5,.45],[4840,4905,11.5,19,2.2,.65],[4915,4968,11,19,1.8,.5]]
-// how wide the mown grass beside the tar is, on the side of the mountain and of the sea
-const VERGE=[[0,2.2,1.6],[3940,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4396,2,2],[4406,3.2,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[7404,2,2]]
 
 // ---------------------------------------------------------------- shapes
 const low=[mass(scrubLeaf,{sides:7,rings:3,cards:9,size:.55,lump:.2}),mass(scrubLeaf,{sides:7,rings:3,cards:9,size:.5,lump:.24})],lowFar=mass(scrubLeaf,{sides:6,rings:2,cards:2,size:.6,lump:.2})
@@ -25,8 +23,8 @@ const round=mass(bushLeaf,{sides:9,rings:4,cards:22,size:.36,lump:.2}),roundFar=
 // grass: thin blades, green at the foot and dry at the tip, on three crossed cards
 const blades=(()=>{
  let cv=document.createElement('canvas');cv.width=256;cv.height=128;let b=cv.getContext('2d')
- for(let i=0;i<420;i++){let x=16+224*next(),h=(38+86*next()**.8)*(1-.5*Math.abs(x/128-1)),lean=(next()-.5)*46,g=b.createLinearGradient(0,128,0,128-h);g.addColorStop(0,'#3f4220');g.addColorStop(.5,['#6c6d3c','#7b7746','#5f6634'][i%3]);g.addColorStop(1,['#a89c6b','#978d5c','#b8ab7d'][i%3]);b.fillStyle=g
-  b.beginPath();b.moveTo(x-1.3,128);b.quadraticCurveTo(x+lean*.2,128-h*.6,x+lean,128-h);b.quadraticCurveTo(x+lean*.2+1.7,128-h*.6,x+1.3,128);b.fill()}
+ for(let i=0;i<230;i++){let x=26+204*next(),h=(52+72*next())*(1-.55*(x/128-1)**2),lean=(next()-.5)*40+(x-128)*.16,g=b.createLinearGradient(0,128,0,128-h);g.addColorStop(0,'#3f4220');g.addColorStop(.5,['#6c6d3c','#7b7746','#5f6634'][i%3]);g.addColorStop(1,['#a89c6b','#978d5c','#b8ab7d'][i%3]);b.fillStyle=g
+  b.beginPath();b.moveTo(x-3.4,128);b.quadraticCurveTo(x+lean*.2,128-h*.6,x+lean,128-h);b.quadraticCurveTo(x+lean*.2+3.6,128-h*.6,x+3.4,128);b.fill()}
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
  let p=[],n=[],u=[],c=[];for(let k=0;k<3;k++){let a=k*PI/3,x=.5*cos(a),z=.5*sin(a);for(let [s,y] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){p.push(x*s,y-.04,z*s);n.push(0,1,0);u.push((s+1)/2,y);let q=.6+.4*y;c.push(q,q,q)}}
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));materials.set(g,lit(leafMat(t)));foliageSet.add(g);return g})()
@@ -41,13 +39,14 @@ function seen(x,z){
  return [smooth(-12,8,g-r),(r+g+b)/765]}
 const mine=(x,z)=>z>5420&&z<11150&&x<-1050&&x>-4800
 const ramp=road.ramp
-// what may stand at a place: null for nothing, or [what: 0 grass only, 1 anything; metres along the road, across it]
+// what may stand at a place: null for nothing, or [what: 0 grass only, 1 anything, 2 low scrub on a bank of earth; metres
+// along the road, across it]
 function allowed(x,z,y,n=near(x,z)){
  if(y<SEA+2.2)return null
  if(n){let [s,o]=n,side=o<0?1:2,off=Math.abs(o)-ramp(road.wide,s,side);if(off<.22)return null
-  let c=o<0&&cutting(s);if(c&&off>.75){let d=-o;if(c.flat>.5&&d<c.crest+.5||c.bank>.5&&d<c.edge+1.35)return null;if(d>c.foot-.2&&d<c.crest+.2&&c.high>c.rubble+1.2)return null}
+  let c=o<0&&cutting(s);if(c&&off>.75){let d=-o;if(c.flat>.5&&d<c.crest+.5||c.bank>.5&&d<c.edge+1.35)return null;if(d>c.foot-.2&&d<c.crest+.2&&c.high>c.rubble+1.2)return c.rock<.62?[2,s,o]:null}
   if(o>0&&road.laybys.some(([a,b,far])=>s>a&&s<b&&o<far+.5))return null
-  if(road.mine(s)&&off<ramp(VERGE,s,side))return [0,s,o]}
+  if(road.mine(s)&&off<ramp(road.verge,s,side))return road.open(s,o<0?-1:1)?null:[0,s,o]}
  if(roadAt(x,z)[0]<(n&&road.mine(n[0])?.6:1.6)||houseAt(x,z)||CITY.clearing?.(x,z)||CITY.paved?.(x,z,.6))return null
  return [1,n?n[0]:null,n?n[1]:0]}
 
@@ -62,16 +61,22 @@ function grow(i,j){
   // round bushes first, so that the scrub keeps out of them
   let stood=[]
   for(let a=0;a<8;a++)for(let b=0;b<8;b++){
-   let x=X+(a+.1+.8*hash(X+a,Z-b))*3,z=Z+(b+.1+.8*hash(Z+b,X-a))*3,y=gnd(x,z),ok=allowed(x,z,y);if(!ok||!ok[0]||!mine(x,z))continue
+   let x=X+(a+.1+.8*hash(X+a,Z-b))*3,z=Z+(b+.1+.8*hash(Z+b,X-a))*3,y=gnd(x,z),ok=allowed(x,z,y);if(!ok||ok[0]!==1||!mine(x,z))continue
    let band=ok[1]!==null&&BUSHES.find(q=>ok[1]>q[0]&&ok[1]<q[1]&&ok[2]>q[2]&&ok[2]<q[3]),k=hash(x,z),[green,light]=seen(x,z),tall
    if(band){if(k>band[5])continue;tall=band[4]*(.75+.5*hash(z,x))}
    else{if(ok[1]!==null&&ok[1]>3900&&ok[1]<4968&&Math.abs(ok[2])<30?k>.02:k>.03+.22*green*smooth(.4,.7,noise(x,z,30)))continue;tall=1+1.5*hash(z,x)*(.5+green)}
    let w=tall*(1.25+.4*hash(x+1,z)),t=.75+.45*hash(x,z+2),dry=hash(z+3,x);plant(bushes,x,y-.12*tall,z,w,tall*1.08,k*40,.25,t*mix(.92,1.25,dry),t*mix(1,1.05,dry),t*mix(.85,.95,dry));stood.push([x,z,w*.42])}
+  // the rubble at the foot of a cutting is grown over with it
+  let by=near(X+SIZE/2,Z+SIZE/2),D=CITY.small?.42:.24;if(by)for(let q=Math.ceil((by[0]-18)/D);q<(by[0]+18)/D;q++){
+   let s=q*D,c=road.mine(s)&&cutting(s);if(!c||c.flat>.2||c.bank>.2)continue
+   let from=c.edge+ramp(road.verge,s,1)*.9,o=-from-(c.foot+.6-from)*hash(q,7),[x,z]=road.at(s,o);if(x<X||z<Z||x>=X+SIZE||z>=Z+SIZE||hash(q,9)>.35+.8*noise(x,z,5)||stood.some(p=>hypot(p[0]-x,p[1]-z)<p[2]*.8))continue
+   let k=hash(q,11),w=.42+.6*k*k,t=.95+.5*hash(q,13),tint=k<.3?[1.22,1.12,.86]:k<.55?[1.12,1.2,1]:[1.02,1.2,.74];plant(scrub[q&1],x,gnd(x,z)-.05,z,w,w*(.5+.3*hash(q,15)),k*50,.6,t*tint[0],t*tint[1],t*tint[2])}
   for(let a=0;a<n;a++)for(let b=0;b<n;b++){
    let x=X+(a+hash(X+a*3,Z+b))*PITCH,z=Z+(b+hash(Z+b*3,X+a))*PITCH,y=gnd(x,z),k=hash(x,z);if(!mine(x,z))continue
-   let by=near(x,z),[green,light]=by&&Math.abs(by[1])<24?[.62,.3]:seen(x,z),patch=noise(x,z,11),cover=mix(.55,.92,smooth(.22,.55,patch+.25*green))*mix(1,.45,smooth(.36,.55,light));if(k>cover)continue // the picture has the tar and the cuttings in it
+   by=near(x,z);let [green,light]=by&&Math.abs(by[1])<24?[.62,.3]:seen(x,z),patch=noise(x,z,11),cover=mix(.55,.92,smooth(.22,.55,patch+.25*green))*mix(1,.45,smooth(.36,.55,light));if(k>cover)continue // the picture has the tar and the cuttings in it
    let ok=allowed(x,z,y,by);if(!ok||!ok[0]||stood.some(q=>hypot(q[0]-x,q[1]-z)<q[2]))continue
-   let salt=smooth(SEA+16,SEA+3,y),off=ok[1]===null?9:Math.abs(ok[2])-8,big=hash(z,x)**1.7*mix(1,.4,salt)*mix(.55,1,smooth(0,5,off)),w=PITCH/1.5*(.75+1.15*big)*(1+.25*green),h=w*(.42+.3*hash(x+2,z))
+   let bank=ok[0]===2;if(bank){if(k>.34*cover)continue;y+=road.face(ok[1],-ok[2])}
+   let salt=smooth(SEA+16,SEA+3,y),off=ok[1]===null?9:Math.abs(ok[2])-8,big=hash(z,x)**1.7*mix(1,.4,salt)*mix(.55,1,smooth(0,5,off)),w=PITCH/1.5*(.75+1.15*big)*(1+.25*green)*(bank?.7:1),h=w*(.42+.3*hash(x+2,z))
    let kind=hash(z+5,x),t=.72+.5*hash(x,z+7),tint=kind<.10+.08*(1-green)?[1.34,1.12,.92]:kind<.34?[1.14,1.24,1.12]:kind<.5+.45*green?[.78,1.12,.62]:[1.04,1.18,.8] // dry, grey, green and olive
    plant(scrub[k*1e4&1],x,y-.05*h,z,w,h,k*60,.8,t*tint[0],t*tint[1],t*tint[2])}}
  let made=[];for(let [list,g,far] of [[scrub[0],low[0],lowFar],[scrub[1],low[1],lowFar],[bushes,round,roundFar]])if(list.m.length){
@@ -80,17 +85,18 @@ function grow(i,j){
  return {x:X+SIZE/2,z:Z+SIZE/2,made,grass:null}}
 function turf(t){ // blades of grass, only right beside the player
  let list=batch(),X=t.x-SIZE/2,Z=t.z-SIZE/2,P=CITY.small?1.5:.95,n=Math.round(SIZE/P)
- // the verge: short, close together, and green
- let by=near(t.x,t.z);if(by)for(let q=Math.ceil((by[0]-19)*3);q<(by[0]+19)*3;q++)for(let side of [-1,1]){
-  let s=q/3;if(!road.mine(s))continue
-  let k=hash(q,side),o=side*(ramp(road.wide,s,side<0?1:2)+.3+k*(ramp(VERGE,s,side<0?1:2)-.1)),[x,z]=road.at(s,o);if(x<X||z<Z||x>=X+SIZE||z>=Z+SIZE||hash(side+q,3)>.45+.6*noise(x,z,5))continue
+ // longer grass where the mown verge ends
+ let by=near(t.x,t.z);if(by)for(let q=Math.ceil((by[0]-19)*2);q<(by[0]+19)*2;q++)for(let side of [-1,1]){
+  let s=q/2;if(!road.mine(s))continue
+  let k=hash(q,side),o=side*(ramp(road.wide,s,side<0?1:2)+ramp(road.verge,s,side<0?1:2)*(.75+.5*k)),[x,z]=road.at(s,o);if(x<X||z<Z||x>=X+SIZE||z>=Z+SIZE||hash(side+q,3)>.35+.8*noise(x,z,5))continue
   let y=gnd(x,z),ok=allowed(x,z,y,[s,o]);if(!ok)continue
-  let h=.07+.13*hash(q,side+5),w=.35+.4*hash(q,side+9),v=.95+.45*hash(q,side+2);plant(list,x,y,z,w,h,k*50,.7,v*.92,v*1.12,v*.72)}
+  let h=.14+.26*hash(q,side+5),w=.35+.35*hash(q,side+9),v=.9+.45*hash(q,side+2);plant(list,x,y,z,w,h,k*50,.7,v*.98,v*1.06,v*.78)}
  for(let a=0;a<n;a++)for(let b=0;b<n;b++){
   let x=X+(a+hash(X+a*7,Z+b*2))*P,z=Z+(b+hash(Z+b*7,X+a*2))*P;if(!mine(x,z))continue
   let y=gnd(x,z),ok=allowed(x,z,y);if(!ok||!ok[0])continue
-  let k=hash(x,z+11);if(k>.38*(.5+noise(x,z,7)))continue
-  let h=.24+.32*hash(z,x),w=.4+.5*hash(x+4,z),v=.85+.4*hash(z,x+6);plant(list,x,y,z,w,h,k*40,.6,v*1.06,v*1.04,v*.86)}
+  let k=hash(x,z+11);if(k>(ok[0]===2?.14:.34)*(.5+noise(x,z,7)))continue
+  if(ok[0]===2)y+=road.face(ok[1],-ok[2])
+  let h=.22+.3*hash(z,x),w=.34+.42*hash(x+4,z),v=.8+.4*hash(z,x+6);plant(list,x,y,z,w,h,k*40,.6,v,v*1.02,v*.88)}
  if(!list.m.length)return []
  let o=new T.InstancedMesh(blades,materials.get(blades),0);o.count=list.m.length/16;o.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(list.m),16);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.c),3);o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;o.computeBoundingSphere();S.add(o);return [o]}
 const drop=list=>{for(let o of list){S.remove(o);o.dispose()}}

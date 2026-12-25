@@ -947,11 +947,11 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
  float coast=smoothstep(-950.,-1150.,p.x)*smoothstep(5350.,5600.,p.z)*smoothstep(420.,300.,p.y)*(1.-sand);
  if(coast>.01){
   float away=smoothstep(${CITY.small?'42.,70.':'80.,122.'},far),fresh=smoothstep(-.016,.012,seen.g-seen.r),bare=smoothstep(.10,.19,grey);
-  vec3 earth=mix(vec3(.29,.205,.115),vec3(.155,.135,.06),smoothstep(.34,.62,fbm(p.xz*.29+2.)))*(.86+.28*vn(p.xz*1.6))*(.93+.14*vn(p.xz*5.));
+  vec3 earth=mix(vec3(.215,.158,.084),vec3(.112,.112,.046),smoothstep(.32,.56,fbm(p.xz*.29+2.)))*(.86+.28*vn(p.xz*1.6))*(.93+.14*vn(p.xz*5.));
   if(away>0.){
    vec2 q=nu.y>.965?p.xz:abs(nu.x)>abs(nu.z)?p.zy*vec2(1.,1.35):p.xy*vec2(1.,1.35);
    float n0=vn(q*.95+3.),n1=vn(q*.95+vec2(3.1,3.5)),n2=vn(q*2.1+7.),fade=exp(-far*.0022),dot_=mix(.72,smoothstep(.12,.52,.65*n0+.35*n2),fade);
-   vec3 plant=mix(vec3(.112,.112,.044),vec3(.062,.090,.026),clamp(fresh+.5*(fbm(p.xz*.045+3.)-.5),0.,1.))*(1.+(1.7*(n0-n1)+.6*(n2-.5))*fade)*(.80+.3*rough_);
+   vec3 plant=mix(vec3(.082,.084,.034),vec3(.044,.066,.020),clamp(fresh+.5*(fbm(p.xz*.045+3.)-.5),0.,1.))*(1.+(1.7*(n0-n1)+.6*(n2-.5))*fade)*(.80+.3*rough_);
    vec3 floor_=mix(earth,plant*.5,.72);
    earth=mix(earth,mix(floor_,plant,dot_*(1.-.45*bare)),away);}
   veld=mix(veld,earth,coast);}

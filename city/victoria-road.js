@@ -12,6 +12,14 @@ const WIDE=[[389,5,5],[430,5.8,5.8],[4660,5.8,5.8],[4725,7.5,5.4],[5040,7.5,5.4]
 // lay-bys of gravel on the side of the sea: from, to, how far out, how long they take to widen
 const LAYBYS=[[4668,4744,15,22]]
 
+// Where the road was cut into the slope: [metres along, foot of the rock, height of the rubble before it, height of the edge
+// above, how far that lies behind the foot, how much is firm rock and how much is loose earth, 1 to 0, how orange it is].
+// Distances are from the middle of the road. Between two rows it changes evenly.
+const CUTS=[
+ [[3962,9,.4,.6,2,0,.6],[3966,8.6,.8,1.6,3,0,.7],[3974,8.4,.9,3.6,5,.1,.8],[3992,8,.9,6.8,7.5,.1,1],[4010,7.9,.8,8.8,9.5,.15,1],[4024,8.2,.9,7.6,9,.1,1],[4034,10,.8,2.6,5,0,.9],[4042,13,.4,.5,3,0,.8]],
+ [[4104,9,.4,.6,2,.2,.6],[4116,9.5,1,3,4,.3,.6],[4128,9.5,1,3.2,4.5,.4,.5],[4146,9.4,.9,4.2,5,.4,.4],[4160,9,1,3.4,5,.3,.5],[4176,9,.9,4.8,5.5,.4,.4],[4192,8.9,.6,4.2,4.5,.4,.4],[4200,8.8,.4,3.4,2.2,.3,.4],[4204,8.7,.25,2.7,.3,.2,.4],[4222,8.7,.25,3,.3,.2,.4],[4240,8.7,.25,2.7,.3,.2,.4],[4244,8.9,.5,3,2.4,.3,.4],[4246,9.4,.9,3.6,4.5,.4,.4],[4262,9.6,1.2,4.4,5,.5,.4],[4284,9.4,1.2,5.4,5.5,.6,.4],[4302,9.6,1.4,4.4,5,.6,.3],[4320,9.6,1,5,4.5,.9,.1],[4334,9,.8,5.6,4,1,0],[4350,9.4,1.2,4.2,5,.5,.4],[4364,9.6,1.2,4.2,5,.4,.5],[4374,10.6,.9,1.8,4,.2,.5],[4384,11.2,.5,.8,3,0,.5]],
+ [[4462,10,.4,.8,2,.5,.3],[4478,10,1.2,3.6,4,.7,.3],[4494,10,1.8,5.6,5,.7,.4],[4512,10.4,2.1,6.4,5,.8,.3],[4530,10.2,2,8,5,.9,.2],[4548,9.8,1.8,8.8,5.5,.9,.2],[4570,9.6,1.9,9.4,5.5,1,.1],[4600,9.8,2.2,10.4,6,1,.1],[4622,9.8,2,10,6,1,.15],[4638,10.4,1.6,6,5,.7,.3],[4650,11.5,1.4,3.4,4,.4,.4],[4664,11.5,1.4,3.6,4,.4,.4],[4676,10.4,1.8,7.4,5,.8,.2],[4692,9.8,2.4,11,6,1,.15],[4712,10.6,2.6,11.6,6.4,1,.3],[4728,11.4,2.4,10.8,6.6,1,.3],[4738,12.6,1.6,6.4,6,.6,.6],[4748,12,2,9,6.4,.9,.4],[4766,11.6,2,9.4,6.4,.9,.3],[4784,11.4,2,9.8,6.6,1,.2],[4802,11.4,1.8,8.4,6,.9,.2],[4814,12,1.6,5.4,5,.6,.4],[4826,11.2,1.8,7.6,5.4,.8,.3],[4850,10.8,1.7,8.6,5.6,.9,.3],[4880,10.8,1.7,9.4,6,.9,.3],[4908,11,1.8,8.8,6,.8,.4],[4930,11.6,1.8,7.4,6,.6,.5],[4950,12,1.6,6.4,6,.5,.6],[4968,12,1,1,3,.4,.6]]]
+
 // ---------------------------------------------------------------- the line of the road
 const AREAS=['bakoven','victoria','llandudno'],STEP=2,CELL=40
 let path=[];{
@@ -40,17 +48,27 @@ const ramp=(rows,s,k=1)=>{if(s<=rows[0][0])return rows[0][k];for(let i=1;i<rows.
 // where this file draws the road. Bakoven, the junction at Llandudno and the last metres are built like other streets
 const MINE=[[392,6170],[6880,7360]],mine=s=>MINE.some(([a,b])=>s>a&&s<b)
 
+// how far out the road and what lies level with it reach at s, on one side: 1 the mountain's, 2 the sea's
+const reach=(s,side)=>{let w=ramp(WIDE,s,side);if(side===2)for(let [a,b,far,l] of LAYBYS)if(s>a&&s<b){let t=Math.min(1,(s-a)/l,(b-s)/l);w=Math.max(w,w+(far-w)*t*t*(3-2*t))}return w}
+
+// the row of a cutting at s and how far it goes on from there, or nothing: see CUTS
+const cutRow=s=>{let c=CUTS.find(c=>s>=c[0][0]&&s<=c.at(-1)[0]);return c&&[...[1,2,3,4].map(k=>ramp(c,s,k)),Math.min(s-c[0][0],c.at(-1)[0]-s)]}
+
 // The ground was levelled for a narrower road. Without this the outer edge of the tar and the barrier would dip into the
 // slope between two points of the grid.
 CITY.levels.push((land,W)=>{
  let {x:X0,z:Z0}=CITY.grid,C=14,ground=(x,z)=>{let u=(x-X0)/C,v=(z-Z0)/C,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,k=j*W+i;return (land[k]*(1-f)+land[k+1]*f)*(1-g)+(land[k+W]*(1-f)+land[k+W+1]*f)*g}
  let way=[],soft=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};for(let s=0;s<=LONG;s+=4){let y=0;for(let k=-3;k<4;k++)y+=ground(...at(Math.max(0,Math.min(LONG,s+k*4))));way.push(y/7)}
  let done=new Map
- for(let s=0;s<=LONG;s+=4)for(let o=-28;o<=28;o+=4){let [x,z]=at(s,o),i=Math.round((x-X0)/C),j=Math.round((z-Z0)/C),k=j*W+i;if(done.has(k))continue
+ for(let s=0;s<=LONG;s+=4)for(let o=-28;o<=36;o+=4){let [x,z]=at(s,o),i=Math.round((x-X0)/C),j=Math.round((z-Z0)/C),k=j*W+i;if(done.has(k))continue
   let n=near(X0+i*C,Z0+j*C);if(!n||!mine(n[0])){done.set(k,null);continue}
-  let side=n[1]<0?1:2,over=Math.abs(n[1])-ramp(WIDE,n[0],side),q=Math.max(0,Math.min(way.length-1.001,n[0]/4)),f=Math.floor(q),y=way[f]+(way[f+1]-way[f])*(q-f)-(side===2?Math.max(0,over-2)*.3:0)
+  let side=n[1]<0?1:2,over=Math.abs(n[1])-reach(n[0],side),q=Math.max(0,Math.min(way.length-1.001,n[0]/4)),f=Math.floor(q),y=way[f]+(way[f+1]-way[f])*(q-f)-(side===2?Math.max(0,over-2)*.3:0)
   let here=MINE.reduce((t,[a,b])=>Math.max(t,Math.min(soft(a,a+25,n[0]),soft(b,b-25,n[0]))),0)
-  done.set(k,mixed(land[k],y,(1-soft(4,11,over))*here))}
+  let lay=side===2&&LAYBYS.some(([a,b])=>n[0]>a&&n[0]<b)?6:0 // the edge of a lay-by is sharper than the grid can show, so the level ground goes on
+  let to=mixed(land[k],y,(1-soft(4+lay,11+lay,over))*here)
+  // Under a cutting the ground lies well below the face, which would dip into it otherwise
+  let c=side===1&&cutRow(n[0]);if(c){let [foot,rubble,high,run,more]=c,d=-n[1],face=d<foot?0:d<foot+run?rubble+(high-rubble)*(d-foot)/run:high+(d-foot-run)*.4;if(d>8&&d<foot+run+9)to=mixed(to,Math.min(to,Math.max(y-.1,y+face-2.2)),soft(9,24,more))}
+  done.set(k,to)}
  for(let [k,y] of done)if(y!==null)land[k]=y})
 const mixed=(a,b,t)=>a+(b-a)*t
 
@@ -81,5 +99,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.marks=(data.marks||[]).filter(m=>!old(m))
  if(area==='victoria')data.marks.push(...marks.get(i+'_'+j)||[])})
 
-CITY.victoriaRoad={at,near,heading,ramp,mine,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS}
+CITY.victoriaRoad={at,near,heading,ramp,mine,reach,cuts:CUTS,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS}
 })()

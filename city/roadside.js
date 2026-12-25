@@ -17,6 +17,8 @@ const WHITEWASH=[[3964,4036]]
 const CHEVRONS=[4006]
 // walls of stone: height, thickness, and the line as [metres along, across]
 const STONE=[[.62,.42,[[3946.4,6.1],[3947,8.6],[3951,10.1],[3979,14.9],[3989,17.3],[3997.5,16.1],[4006,12.4],[4011.4,6.9]]]]
+// how wide the mown grass between the kerb and the bush is, on the side of the mountain and of the sea
+const VERGE=[[0,2.2,1.6],[3940,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4364,2,2],[4378,4,2],[4406,3.4,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[7404,2,2]]
 const RETAIN=[[4204,4240]] // holds the slope: city/atlantic.js cuts the ground upright behind it
 
 // ---------------------------------------------------------------- building
@@ -77,6 +79,28 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
     (s,j)=>CONCRETE.map(v=>v*(.72+.4*noise(s*.7,side*3+j*.2))*(j===1?.8:1)),side)}
   from=open(s,side)?null:to}}
 
+// ---------------------------------------------------------------- the verges: rough grass that is mown now and then, with a ragged edge
+{
+ let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
+ let turf=Object.assign(groundMaterial({...GROUND[7],tint:0xe2d798,gain:1.42},'top',{townMap:{value:black},townBox:{value:new T.Vector3(0,0,1e6)}}),{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),was=turf.onBeforeCompile,key=turf.customProgramCacheKey()
+ turf.onBeforeCompile=s=>{was(s)
+  s.vertexShader='attribute float rim;varying float vRim;\n'+s.vertexShader.replace('void main() {','void main() {\nvRim=rim;')
+  s.fragmentShader='varying float vRim;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`
+   float bald=vn(vAt.xz*.55+11.)+.35*vn(vAt.xz*2.7);if(vRim+.5*(bald-.6)>.86)discard; // earth shows at the edge and in worn spots
+   diffuseColor.rgb*=mix(vec3(1.),vec3(1.16,.98,.72),smoothstep(.45,.9,bald))*(.84+.32*vn(vAt.xz*7.));`)}
+ turf.customProgramCacheKey=()=>key+' verge'
+ for(let side of [-1,1])for(let [a,b] of road.parts){
+  let shut=s=>open(s,side),from=null
+  for(let s=a+3;s<=b;s+=3){
+   if(from===null){if(!shut(s))from=s;continue}
+   let end=shut(s)||s+3>b;if(!end&&s-from<PART)continue
+   let to=shut(s)?s-3:s;if(to>from){
+    let list=stops(from,to,3),p=[],r=[],uv=[],i=[],ACROSS=[0,.3,.6,.85,1.15]
+    list.forEach((s,n)=>{let e=edge(s,side)+.17,w=ramp(VERGE,s,side<0?1:2);ACROSS.forEach((t,k)=>{let [x,z]=at(s,side*(e+w*t));p.push(x,gnd(x,z)+.03,z);r.push(t);uv.push(x/GROUND[7].k,z/GROUND[7].k);if(n&&k){let d=p.length/3-1,m=ACROSS.length,q=[d-m-1,d-m,d-1,d];side>0?i.push(q[0],q[2],q[1],q[1],q[2],q[3]):i.push(q[0],q[1],q[2],q[1],q[3],q[2])}})})
+    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rim',new T.Float32BufferAttribute(r,1));g.setIndex(i);g.computeVertexNormals();g.computeBoundingSphere()
+    let o=new T.Mesh(g,turf);Object.assign(o.userData,{within:1200,still:true,solid:false});o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
+   from=shut(s)?null:to}}}
+
 // ---------------------------------------------------------------- the steel barrier: a W-shaped beam on posts of dark timber
 {
  const SPAN=3.81,BEAM=[[0,.435],[.02,.45],[.083,.50],[.083,.53],[0,.585],[0,.615],[.083,.67],[.083,.70],[.02,.75],[0,.765]],BEHIND=.56
@@ -127,10 +151,11 @@ for(let [high,thick,line] of STONE){
 for(let [a,b] of RETAIN){
  let side=-1,shape=s=>road.cutting(s)
  loft('packed',a,stops(a,b,2),s=>{let c=shape(s),y=road.level(s);return ringAt(s,[[side*(c.foot-.34),y-.3],[side*(c.foot+.02),y+c.high+.12],[side*(c.foot+.42),y+c.high+.14],[side*(c.foot+.44),y+c.high-.4]])},(s,j)=>{let k=.95+.3*noise(s*.3,j);return [k,k*.98,k*.94]},side)
- loft('plain',a,stops(a,b,2),s=>{let c=shape(s),e=edge(s,side)+1.1,y=road.level(s);return ringAt(s,[[side*e,y+.02],[side*(e+.02),y+.3],[side*(c.foot-.2),y+.36],[side*(c.foot-.1),y]])},(s,j)=>CONCRETE.map(v=>v*(.85+.3*noise(s*.5,j))),side)}
+ loft('plain',a,stops(a,b,2),s=>{let c=shape(s),e=edge(s,side)+.17,y=road.level(s);{let g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(c.foot-.2),g(c.foot-.2)+.03],[side*(c.foot-.1),y]])}},(s,j)=>CONCRETE.map(v=>v*(.85+.3*noise(s*.5,j))),side)}
 
 for(let g of kits.values()){
  let b=new T.BufferGeometry();for(let [k,a,n] of [['position',g.p,3],['normal',g.n,3],['color',g.c,3],['uv',g.u,2]])b.setAttribute(k,new T.Float32BufferAttribute(a,n))
  b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true,solid:false});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
+Object.assign(road,{verge:VERGE,open}) // open: no kerb and no verge there
 CITY.roadside={triangles:[...kits.values()].reduce((n,g)=>n+g.i.length/3,0),steel:STEEL,rope:ROPE}
 }

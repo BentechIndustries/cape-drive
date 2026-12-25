@@ -109,7 +109,7 @@ function leafage(tones,{long=5,thin=2.2,clump=22,n=260}={}){ // tones: from the 
 // Light falls on the bush as a whole, whichever side of a leaf is seen
 const lit=m=>{let was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')};m.customProgramCacheKey=()=>'lit leaves';return m}
 // A bush as one mass: a lumpy dome 1 high and 1 across, and sprays that stand out of it. Light falls on it as on a round body.
-const DOME=[[0,.43],[.26,.5],[.56,.44],[.83,.27],[1,0]]
+const DOME=[[0,.42],[.22,.5],[.5,.46],[.74,.35],[.91,.2],[1,0]]
 function mass(leaves,{sides=8,rings=4,cards=12,size=.46,lump=.17,shade=.34,grain=.5}={}){
  let p=[],n=[],u=[],c=[],o=new T.Object3D(),v=new T.Vector3(),shift=[next()*9,next()*9]
  let out=(a,y)=>{let k=y*(DOME.length-1)*.999,i=0;while(DOME[i+1][0]<y&&i<DOME.length-2)i++;let [h,r]=DOME[i],[H,R]=DOME[i+1];return (r+(R-r)*(y-h)/(H-h))*(1+lump*(sin(a*2+shift[0])*.6+sin(a*3+shift[1]+y*4)*.6+.5*sin(a*5+shift[0]*3-y*5)))}
@@ -119,8 +119,8 @@ function mass(leaves,{sides=8,rings=4,cards=12,size=.46,lump=.17,shade=.34,grain
   let q=[at(i,j),at(i+1,j),at(i,j+1),at(i+1,j+1)],w=.5*grain,h=grain,s=.01+(.48-w)*next(),t=.01+(.98-h)*next(),m=[[s,t],[s+w,t],[s,t+h],[s+w,t+h]],faces=j===rings-1?[[0,2,1]]:j%2?[[0,2,1],[1,2,3]]:[[0,2,1],[1,2,3]]
   for(let f of faces)for(let k of f)add(...q[k],...m[k],.86)}
  for(let i=0;i<cards;i++){
-  let y=.12+.86*((i*.618+.3)%1),a=i*2.39996+shift[0],r=out(a,y)*(.86+.2*next());v.set(cos(a),(y-.25)*1.5,sin(a)).normalize()
-  o.position.set(r*cos(a),y*(.94+.1*next()),r*sin(a));o.lookAt(o.position.x+v.x+(next()-.5)*.9,o.position.y+v.y+(next()-.5)*.9,o.position.z+v.z+(next()-.5)*.9);o.rotateZ((next()-.5)*1.4);o.scale.setScalar(size*(.75+.5*next()));o.updateMatrix()
+  let y=.06+.82*((i*.618+.3)%1),a=i*2.39996+shift[0],r=out(a,y)*(.86+.2*next());v.set(cos(a),(y-.25)*1.5,sin(a)).normalize()
+  o.position.set(r*cos(a),y*(.94+.1*next()),r*sin(a));o.lookAt(o.position.x+v.x+(next()-.5)*.9,o.position.y+v.y+(next()-.5)*.9,o.position.z+v.z+(next()-.5)*.9);o.rotateZ((next()-.5)*1.4);o.scale.setScalar(size*(.75+.5*next())*(1.08-.42*y*y));o.updateMatrix()
   let q=[[0,0],[1,0],[1,1],[0,1]].map(([s,t])=>[new T.Vector3(s-.5,t-.5,0).applyMatrix4(o.matrix),.5+.5*s,t]);for(let k of [0,1,2,0,2,3])add(q[k][0].x,Math.max(q[k][0].y,-.05),q[k][0].z,q[k][1],q[k][2],1.08)}
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
  materials.set(g,leaves);foliageSet.add(g);return g}
