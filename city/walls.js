@@ -5,14 +5,15 @@
 //
 // CITY.joinWalls takes stretches [x, z, heading, side, house, leafy] and gives runs {a, b, k, leafy, gate, posts}: from
 // point a to point b, posts: 1 at a, 2 at b. It is asked for one square of the map at a time, with the stretches of the
-// neighbouring squares near its edge, and gives the same answer on both sides of the edge.
+// neighbouring squares near its edge, and keeps the runs whose middle is "mine". The two sides of an edge agree. It also
+// gives all the gates it found, those just over the edge as well.
 {
-const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,RUN=7.2
+const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=7.2
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
 const samples=(a,b,test)=>{let n=Math.max(1,Math.ceil(gap(a,b)/.6));for(let i=0;i<=n;i++)if(test(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return i/n;return -1}
 // a wall may not stand in a road, in a house or on another level
 const free=(a,b)=>samples(a,b,(x,z)=>roadAt(x,z)[0]<.5||!!houseAt(x,z)||!fitsUnder(x,z,2.2,.4))<0
-function* join(list){
+function* join(list,mine=()=>true){
  let runs=[],ends=new Map(),cell=(x,z)=>Math.floor(x/OPENING)+','+Math.floor(z/OPENING)
  for(let [x,z,r,side,k,leafy] of list){
   let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:!!leafy,out,posts:0} // out: away from the road
@@ -54,17 +55,20 @@ function* join(list){
    }else{let g=gap(p,q)
     if(g<1.7){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];w[e.at]=f.w[f.at]=m;if(w.k!==f.w.k)w.posts|=bit;e.done=f.done=e.joined=f.joined=true;continue}
     if(free(p,q)){ // an opening: the entrance, as wide as a car needs, with the wall made up on both sides of it
+     let w1=w,w2=f.w;if(p[0]>q[0]||p[0]===q[0]&&p[1]>q[1]){[p,q]=[q,p];[w1,w2]=[w2,w1]} // from either side the same
      let wide=g<4.4?g:3.4,d=[(q[0]-p[0])/g,(q[1]-p[1])/g],s=hash(Math.round(p[0]+q[0]),Math.round(p[1]+q[1])),from=(g-wide)*(.3+.4*s),A=add(p,d,from),B=add(A,d,wide)
-     piece(p,A,w);piece(A,B,w,3,true);piece(B,q,f.w);e.done=f.done=e.joined=f.joined=true;continue}}}
+     piece(p,A,w1);piece(A,B,w1,3,true);piece(B,q,w2);e.done=f.done=e.joined=f.joined=true;continue}}}
   e.done=true
   // nothing to meet: carry on to the house if it is just ahead, or else go back along the side of the plot
   let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
   if(hit>=0){let q=add(p,e.d,2.2*hit+.15);piece(p,q,w);e.joined=true;continue}
-  let far=add(p,w.out,BACK),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)),l=t<0?BACK:Math.max(0,t*(BACK-.3)+.35)
-  w.posts|=bit;e.back=l;if(l>.8)piece(p,add(p,w.out,l),w)}}
+  let far=add(p,w.out,FAR),t=samples(add(p,w.out,.3),far,(x,z)=>!!houseAt(x,z)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)),l=t<0?BACK:.3+t*(FAR-.3)
+  if(t>=0){let q=add(p,w.out,l);l=Math.max(0,houseAt(...q)?l+.05:l-.7)}
+  w.posts|=bit;if(l>.8){piece(p,add(p,w.out,l),w);more.at(-1).back=true}}}
  yield
  // one long run instead of many short ones, as far as they lie in a line
- let all=[...runs,...more].filter(w=>w.posts||gap(w.a,w.b)>.05),starts=new Map(),name=p=>Math.round(p[0]*20)+','+Math.round(p[1]*20)
+ let whole=[...runs,...more].filter(w=>w.posts||gap(w.a,w.b)>.05),gates=whole.filter(w=>w.gate)
+ let all=whole.filter(w=>mine((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2)),starts=new Map(),name=p=>Math.round(p[0]*20)+','+Math.round(p[1]*20)
  for(let w of all)if(!w.gate&&gap(w.a,w.b)>.05)for(let q of [w.a,w.b]){let n=name(q);if(!starts.has(n))starts.set(n,[]);starts.get(n).push(w)}
  for(let w of all){if(w.gone||w.gate||gap(w.a,w.b)<.05)continue
   for(let e of ['a','b'])for(;;){let p=w[e],l=starts.get(name(p));if(!l||l.length!==2||w.posts&(e==='a'?1:2))break
@@ -73,12 +77,18 @@ function* join(list){
    let from=w[e==='a'?'b':'a'],q=o[end];if(gap(from,q)<L+M-.004)break
    o.gone=true;w[e]=q;if(o.posts&(end==='a'?1:2))w.posts|=e==='a'?1:2
    let m=starts.get(name(q));if(m)m[m.indexOf(o)]=w}}
- return all.filter(w=>!w.gone)}
+ return {runs:all.filter(w=>!w.gone),gates}}
 CITY.joinWalls=join
 // is a place on the way through a gate, on the pavement in front of it or on the drive behind it? Nothing grows there
-CITY.gateways=runs=>{let cells=new Map(),name=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16)
+CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16)
  for(let w of runs)if(w.gate){let n=name((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!cells.has(n))cells.set(n,[]);cells.get(n).push(w)}
- return (x,z,r=.5)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b,out} of cells.get(name(x+i*16,z+j*16))||[]){
+ // for a shrub: does it stand in a wall?
+ let lines=new Map(),key=(x,z)=>Math.floor(x/9)+','+Math.floor(z/9)
+ for(let w of walls){let n=key((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2);if(!lines.has(n))lines.set(n,[]);lines.get(n).push(w)}
+ let inWall=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b} of lines.get(key(x+i*9,z+j*9))||[]){
+  let p=b[0]-a[0],q=b[1]-a[1],l=p*p+q*q,t=l?clamp(((x-a[0])*p+(z-a[1])*q)/l,0,1):0;if(Math.hypot(x-a[0]-t*p,z-a[1]-t*q)<r)return true}return false}
+ return (x,z,r=.5)=>{if(walls.length&&inWall(x,z,r))return true
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let {a,b,out} of cells.get(name(x+i*16,z+j*16))||[]){
   let L=gap(a,b),v=[x-(a[0]+b[0])/2,z-(a[1]+b[1])/2],s=v[0]*out[0]+v[1]*out[1]
   if(Math.abs(v[0]*(b[0]-a[0])+v[1]*(b[1]-a[1]))/L<L/2+r&&s>-7&&s<8)return true}return false}}
 
