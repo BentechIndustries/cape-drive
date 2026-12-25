@@ -3,7 +3,8 @@
 // day, on some flights and never on the first moment of one. It passes close by, then goes to and fro along the seafront
 // between Three Anchor Bay and Camps Bay, waits for whoever chases it, and can be caught by the banner (E). Nothing in
 // the game says so before the player is within reach. The plane and the banner are modelled by eye on a picture of
-// the real one over Sea Point: a white tail-wheel plane, a dark cloth, wide white letters. No logo or artwork is copied.
+// the real one over Sea Point: a white tail-wheel plane, a dark cloth, wide white letters and two gold stars
+// above them, all drawn here.
 //
 // city/paragliding.js calls frame() in every frame and carry() while the player hangs from the banner.
 // To look at it: take off, then CITY.banner.come() in the console.
@@ -68,13 +69,15 @@ const plane=scene(new T.Group()),prop=new T.Group()
 const COLS=CITY.small?28:44,ROWS=3
 const print=(()=>{
  let W=CITY.small?1024:2048,H=Math.round(W*HIGH/LONG),cv=document.createElement('canvas');cv.width=W;cv.height=H*2;let g=cv.getContext('2d')
- const word=[...'MAVERICKS'],END=.045,DARK='#414c59',tall=.5*H,wide=1.22 // the letters' height, and how much wider than usual they are
+ const word=[...'MAVERICKS'],END=.045,DARK='#414c59',tall=.46*H,wide=1.22 // the letters' height, and how much wider than usual they are
  g.font=`bold ${H}px Arial,Helvetica,sans-serif`;g.textBaseline='alphabetic';let k=tall/(g.measureText('E').actualBoundingBoxAscent||H*.72),sizes=word.map(c=>g.measureText(c).width*k*wide)
  for(let side of [0,1]){
   let from=side?END*W:0,room=W*(1-END),edge=.028*W,gap=(room-2*edge-sizes.reduce((a,b)=>a+b))/(word.length-1),x=from+edge
   g.fillStyle=DARK;g.fillRect(0,side*H,W,H);g.fillStyle='#f6f8f9'
-  word.forEach((c,i)=>{g.save();g.translate(x,side*H+H*.80);g.scale(k*wide,k);g.fillText(c,0,0);g.restore();x+=sizes[i]+gap})
-  let end=side?0:W-END*W;g.clearRect(end,side*H,END*W,H);for(let i=0;i<5;i++)g.fillRect(end,side*H+H*(i+.06)/5,END*W,H*.88/5)} // five loose strips
+  word.forEach((c,i)=>{g.save();g.translate(x,side*H+H*.92);g.scale(k*wide,k);g.fillText(c,0,0);g.restore();x+=sizes[i]+gap})
+  g.fillStyle='#d2a75f';for(let s of [-1,1]){ // two stars over the middle of the word
+   g.beginPath();for(let i=0;i<10;i++){let a=i*PI/5,r=H*(i%2?.075:.18);g.lineTo(from+room/2+s*.072*room+r*sin(a),side*H+H*.265-r*cos(a))}g.fill()}
+  g.fillStyle='#f6f8f9';let end=side?0:W-END*W;g.clearRect(end,side*H,END*W,H);for(let i=0;i<5;i++)g.fillRect(end,side*H+H*(i+.06)/5,END*W,H*.88/5)} // five loose strips
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})()
 const cloth=(()=>{
  let n=(COLS+1)*(ROWS+1),g=new T.BufferGeometry(),uv=[],ix=[]
