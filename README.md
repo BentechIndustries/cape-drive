@@ -103,6 +103,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 
 * The first person attacked has a 25% chance of bringing them, the second in quick succession 50%, the third 75%, and the fourth makes it certain. After 15 seconds without a blow, one person is forgotten every 30 seconds. The numbers are at the top of the file.
 * Once they have been called, it doesn't help to stop fighting. The guards keep at it until the player is knocked out, both of them are, or the player gets away: more than 75 m from the bakkie on foot once they have turned back to it, or 300 m from where it was called to. They wait for someone who sits in the car or climbs out of reach, and go home after getting out three times without coming near the player.
+* The two are harder to beat than other people. Each takes 7 to 9 hits, waits less between swings, and usually finishes a swing even when punched, so it pays to dodge. `GRIT`, `STEADY` and `PAUSE` at the top of the file set this.
 * The company's name is `COMPANY` in that file and stands nowhere else. The livery and uniforms are drawn there, in plain lettering, without the company's logo.
 * The way comes from `city/gps.js`, so it works wherever there are mapped streets. Places more than 75 m from one are out of reach.
 * Inside Victoria Wharf the bakkie never comes. The mall's own guards deal with it, by day as well, until the player is knocked out, leaves, or has had none of them on the same floor within 45 m for 20 seconds. A bakkie already on its way turns back.
