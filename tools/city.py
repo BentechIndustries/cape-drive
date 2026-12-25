@@ -11,6 +11,7 @@ Sources, all readable without a key:
   Overture Maps (OpenStreetMap contributors, ODbL)       streets, buildings, parks, trees, crossings
   Google Open Buildings 2.5D Temporal 2023 (CC BY 4.0)   height of buildings without a recorded one
   Meta and WRI canopy height, version 2 (CC BY 4.0)      every tree that is not on the map, with its height and width
+  Google Open Buildings, version 3 (CC BY 4.0)            footprints that Overture misses, in the areas of UNMAPPED
   Copernicus GLO-30 elevation model (free to use)        ground, less the height of the buildings
 
 World axes are metres east and south of 18.385 E, 33.916 S. Nothing is invented: a plot without a mapped
@@ -26,7 +27,7 @@ import flyovers as flyover, green_point as gp, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
-gp.BBOX = (18.362, -33.966, 18.492, -33.892)
+gp.BBOX = (18.362, -33.998, 18.512, -33.892)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'city')
 TILE, MARGIN = 500, 140
@@ -60,6 +61,13 @@ AREAS = {
                   (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
                   (6680, 2800), (6400, 2720), (6000, 2760), (5700, 2600), (5450, 2520), (5200, 2570), (4950, 2470), (5010, 2200), (5085, 1935), (5050, 1800), (4900, 1720),
                   (4720, 1570), (4540, 1330), (4470, 1180)],
+    # Mowbray, Rosebank, Rondebosch and Newlands: from Settlers Way south to Claremont, between the mountain and the M5
+    'south': [(6880, 3080), (7250, 3075), (7560, 3080), (7720, 3230), (7960, 3140), (8250, 3075), (8500, 3040), (8570, 2850), (8640, 2980), (8950, 3010), (9050, 3150),
+              (9180, 3340), (9225, 3490), (9330, 3800), (9400, 3960), (9400, 4300), (9350, 4830), (9420, 4960), (9330, 5080), (9240, 5330), (9100, 5480), (8760, 5610),
+              (8560, 5900), (8420, 6150), (8330, 6330), (8130, 6520), (7930, 6790), (7440, 6795), (7200, 6870), (7000, 6990), (6800, 7110), (6600, 7200), (6400, 7250),
+              (6200, 7330), (5900, 7440), (5600, 7480), (5400, 7330), (5330, 7060), (5420, 6850), (5480, 6640), (5780, 6540), (5740, 6350), (5820, 6190), (6050, 5990),
+              (6350, 5750), (6640, 5470), (6760, 5250), (6780, 5080), (6620, 4950), (6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930),
+              (7230, 3990), (7400, 3790), (7470, 3500), (7410, 3300), (7250, 3200), (6950, 3130)],
     # The railway beside Woodstock, from the freeway stubs to the Black River: the main line, the line past Esplanade and Paarden Eiland, the yards and the works
     'railway': [(4400, 1130), (4400, 690), (4700, 640), (5900, 640), (6400, 660), (6900, 640), (7400, 560), (7900, 440), (8330, 330), (8330, 1240), (8150, 1330),
                 (8100, 1620), (7830, 1700), (7300, 1330), (6900, 1300), (5400, 1160)],
@@ -85,12 +93,21 @@ REST = {'waterfront': [(3, box(2600, -2400, 3690, 200)), (4, box(3690, -2400, 47
 SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700, 1000), (3100, 1450), (2400, 1500), (2050, 1600)],
             'camps': [(-560, 3640), (-500, 3700), (-640, 4000), (-700, 4190), (-770, 4180), (-640, 3900)],
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
+            'south': [(7690, 3150), (7900, 3150), (8120, 3560), (8260, 3600), (8260, 3760), (8100, 3780), (8120, 4900), (8250, 4900), (8250, 5080), (8000, 5090), (7750, 5300), (7560, 5700),
+                      (7480, 6100), (7440, 6780), (7300, 6780), (7330, 6200), (7080, 6160), (7080, 6000), (7440, 6000), (7700, 5150), (7800, 4950), (7960, 4000)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0}
+MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)')}
 LATE = ('railway', 'signal')  # these rings take what the others leave
 WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
-WINDOW = box(-1500, -2400, 9200, 5450)
+# Grounds whose lanes count as streets, although the map calls them service roads
+CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
+# Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
+WIDTHS = {('south', 'Finsbury Avenue'): 6}
+MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
+LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
+WINDOW = box(-1500, -2400, 9600, 7800)
 GP_LIMIT = None
 
 
@@ -127,7 +144,35 @@ def load():
             x['w'] = world(shape(x['g']))
             x['name'] = (x.get('names') or {}).get('primary') or ''
             x['tags'] = dict(x.get('source_tags') or [])
+            if x['name'] in MOVED:
+                a, b = np.array(MOVED[x['name']]); u = (b - a) / np.hypot(*(b - a)); x['w'] = shapely.transform(x['w'], lambda q: a + ((q - a) @ u)[:, None] * u)
     return rows
+
+
+OPEN_BUILDINGS = 'https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/1dcd_buildings.csv.gz'
+UNMAPPED = ('south',)  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
+SURE = .65             # the least confidence taken
+
+
+def unmapped(rows, near):
+    """Google Open Buildings footprints, version 3, where Overture has no building, in the form of its rows."""
+    path = f'{CACHE}/open_buildings.json'
+    if not os.path.exists(path):
+        import csv, gzip, io, urllib.request
+        from shapely import wkt
+        a, b, c, d = gp.BBOX; got = []
+        with urllib.request.urlopen(OPEN_BUILDINGS) as f:
+            for lat, lon, area, sure, ring, code in csv.reader(io.TextIOWrapper(gzip.GzipFile(fileobj=f), 'utf8')):
+                if b < float(lat) < d and a < float(lon) < c: got.append([code, float(sure), shapely.geometry.mapping(wkt.loads(ring))])
+        json.dump(got, open(path, 'w'))
+    known = [x['w'].buffer(0) for x in rows['building']]; tree, out = STRtree(known), []
+    for code, sure, g in json.load(open(path)):
+        w = world(shape(g)).buffer(0)
+        x, z, *_ = w.bounds
+        if sure < SURE or w.area < 14 or not (near[0] - 60 < x < near[2] and near[1] - 60 < z < near[3]): continue
+        if sum(known[i].intersection(w).area for i in tree.query(w)) > .1 * w.area: continue
+        out.append(dict(id='google ' + code, g=g, w=w, name='', num_floors=None, height=None, tags={}, **{'class': None}))
+    return out
 
 
 def one_way(x):
@@ -170,7 +215,7 @@ def streets(rows, zone, walls, name):
         if x['subtype'] != 'road' or x['w'].geom_type != 'LineString' or not x['w'].intersects(near): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         c, n = x['class'], x['name']
-        if c in DRIVE or c == 'service' and (STREETY.search(n) or name in WILD):
+        if c in DRIVE or c == 'service' and (STREETY.search(n) or name in WILD or name in CAMPUS and x.get('subclass') is None and x['w'].length > 40 and CAMPUS[name].contains(x['w'])):
             for g, up in bridges(x):
                 if g.length > .5: (decks if up else kept).append(dict(g=g, n=n, c=c, way=one_way(x), link=x.get('subclass') == 'link'))
         elif x.get('subclass') in ('sidewalk', 'crosswalk'): continue
@@ -202,7 +247,8 @@ def streets(rows, zone, walls, name):
         if n == 'High Level Road': w = 8
         if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
-        if d:
+        if (name, n) in WIDTHS: w = WIDTHS[name, n]
+        elif d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
         g = k['g'] if k['way'] >= 0 else k['g'].reverse()
@@ -213,7 +259,7 @@ def streets(rows, zone, walls, name):
         for l in lines(m):
             for u in lines(l.intersection(zone)):
                 for q in unfolded(u.simplify(.12)):
-                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n)) and old.buffer(SHOPS_REACH.get(name, 250)).contains(q.centroid)), c])
+                    if q.length > 2.5: R.append([n, w, pts(q.coords), way, int(c != 'motorway' and w >= 6 and bool(SHOPS.match(n) or name in MORE_SHOPS and MORE_SHOPS[name].match(n)) and old.buffer(SHOPS_REACH.get(name, 250)).contains(q.centroid)), c])
     P = []
     for (n, w), g in sorted(walks.items()):
         for l in lines(linemerge(g) if len(g) > 1 else g[0]):
@@ -289,14 +335,14 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
+    order = [(0, road), (1, kerb), (15, U([a for a in pick('lawn')])), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
-        k = 4 if k == 14 else k
+        strip, k = k == 15, {14: 4, 15: 7}.get(k, k)
         g = snap(snap(g.intersection(zone)).difference(taken, grid_size=.1))
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
-        if k in (7, 9, 10, 12): greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
+        if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
     return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(14)], curbs=curbs, G=greens)]
@@ -316,6 +362,9 @@ def build(name):
 
     # buildings -----------------------------------------------------------
     tall, B, stat = gp.heights(rows['building']), [], collections.Counter()
+    if name in UNMAPPED:
+        found = unmapped(rows, scene.bounds); rows['building'] += found; tall = {**tall, **gp.heights(found, 'heights_unmapped')}
+        say('footprints added from Google Open Buildings', len(found))
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
     homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene)]
@@ -380,9 +429,10 @@ def build(name):
     seen, share = crowns(limit.buffer(20))
     leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
+    lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     kerbs = [flat(p, w, pave(w), 'flat') for n, w, p, *_ in R]
-    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q in zip(kerbs, leafy) if q], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
-    for k in ('road', 'kerb', 'verge'): W[k + '_t'] = STRtree(W[k])
+    W.update(zone=scene, wild=name in WILD, rest=REST.get(name, []), road=[flat(p, w, 0) for n, w, p, *_ in R], kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
     with multiprocessing.get_context('fork').Pool(4) as pool: tiles = {(t[0], t[1]): t[2] for t in pool.imap_unordered(square, todo) if t}
@@ -567,12 +617,12 @@ def bare_ground(more=()):
     path = f'{CACHE}/dem.npz'
     if not os.path.exists(path):
         with rasterio.open('/vsicurl/' + DEM) as d:
-            win = d.window(18.355, -33.985, 18.5, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
+            win = d.window(18.355, -33.996, 18.502, -33.88); np.savez(path, a=d.read(1, window=win), t=np.array(d.window_transform(win))[:6])
     f = np.load(path); a, t = f['a'].astype(float), f['t']
     x0, z0, g = -1500, -2600, 7
     homes = [(Polygon(b[2]).buffer(0), (b[0] or 1) * 3.4 + 1) for p in glob.glob(f'{OUT}/*/*.js') for q in [open(p, encoding='utf8').read()]
              for b in json.JSONDecoder().raw_decode(q[q.index('{'):])[0]['B'] if len(b[2]) > 2] + list(more)
-    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1200, 1560), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
+    roofs = rasterize([h for h in homes if not h[0].is_empty], out_shape=(1500, 1610), transform=rasterio.Affine(g, 0, x0, 0, g, z0)).astype(float)
     j, i = np.mgrid[:a.shape[0], :a.shape[1]]
     x, z = (t[2] + (i + .5) * t[0] - 18.385) * 92400, -(t[5] + (j + .5) * t[4] + 33.916) * 110920
     spread = lambda s: map_coordinates(gaussian_filter(roofs, s), [(z - z0) / g - .5, (x - x0) / g - .5], order=1)
@@ -582,7 +632,7 @@ def bare_ground(more=()):
     return lambda x, z: map_coordinates(a, [(-33.916 - z / 110920 - t[5]) / t[4] - .5, (18.385 + x / 92400 - t[2]) / t[0] - .5], order=1, mode='nearest')
 
 
-HX, HZ, HC, HW, HN = -1420, -2500, 14, 760, 570  # the same grid as in index.html
+HX, HZ, HC, HW, HN = -1420, -2500, 14, 790, 740  # the same grid as in index.html
 
 
 def benches(H, R, X, Z):
