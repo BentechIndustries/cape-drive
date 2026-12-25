@@ -226,7 +226,7 @@ function step(dt){
   if(walk||ours!==GOLF){still=0;return} // only the Golf is worth it to them
   if(!due&&Math.random()<1-(1-CHANCE)**(dt/EVERY))due=true
   still=measured<1.2?still+dt:0
-  if(due&&still>.8&&(tried-=dt)<=0&&!intro&&!arriving&&Math.abs(ride.y-gnd(pos.x,pos.z))<1){tried=.3;appear()}
+  if(due&&still>.8&&(tried-=dt)<=0&&!intro&&!arriving&&Math.abs(ride.y-gnd(pos.x,pos.z))<1&&!CITY.guards?.safe(pos.x,pos.z)){tried=.3;appear()}
   return}
  if(phase==='coming')return coming(dt)
  t+=dt
