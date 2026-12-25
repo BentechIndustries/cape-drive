@@ -4844,7 +4844,7 @@ function beamUnder(){
  if(lo===null||hi-lo>11)return null
  let mid=(lo+hi)*.015;x+=px*mid;z+=pz*mid
  for(let q of [.32,-.32])if(top(x+px*q,z+pz*q)>y-.7)return null
- return{x,z,ax,az,wide:(hi-lo+1)*.03}}
+ return{x,z,ax,az,wide:(hi-lo+1)*.03,seen:hero.clock}}
 // One step along it. The body tips to one side the faster it goes and the narrower the thing is, A and D lean against
 // that, and standing still brings it back upright. Whoever tips over while walking catches the edge; a runner falls.
 function walkBeam(b,dt,wx,wz,s,lx,lz){
@@ -5116,9 +5116,11 @@ function onFoot(dt,up,down,jump){
    else if(q){let n={...l,x:q.x+iz*reach,y:q.y,z:q.z-ix*reach,nx:q.nx,nz:q.nz},p=low?hangFrom(n):standOn(n)
     if(clearTo(p,low?.18:.08)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}}
   if(h.mode==='hang'){let l=h.grip;for(let i of [0,1]){let p=hands[i].pin,side=(i?1:-1)*.19,at=p&&(p.x-l.x)*l.nz-(p.z-l.z)*l.nx;if(!p||Math.abs(at-side)>(way*(i?1:-1)>0?.1:.16)&&(hands[1-i].pin?.age??1)>.14)gripHand(i,l,side+way*.09)}}
- }else if(h.grounded&&!press&&!h.slide&&!h.tuck&&!h.dodge&&!h.held&&(beam=h.beam_?.lamp?h.beam_:beamUnder())){
+ }else if(h.grounded&&!press&&!h.slide&&!h.tuck&&!h.dodge&&!h.held&&(beam=h.beam_?.lamp?h.beam_:beamUnder()||h.beam_&&h.clock-h.beam_.seen<.25&&h.beam_)&&(beam.lamp||!keys.c||f<=0||Math.abs(lz*beam.ax-lx*beam.az)<.7)){
   if(!h.beam_)h.sway=h.swing=0
-  if(h.beam_&&dive){let t=alongBeam(beam,X,Z),side=h.sway<0?-1:1;if(beam.lamp&&t<.75?grabPipe(postOf(beam,X-beam.az*side,Z+beam.ax*side)):hangBeam(beam,side)||hangBeam(beam,-side))beam=null}
+  let over=lz*beam.ax-lx*beam.az // looking off to one side of it, W steps down. With C held it goes over the edge: overTheEdge(), or here from a lamp
+  if(f>0&&!keys.c&&Math.abs(over)>.85&&floorAt(X-Math.sign(over)*beam.az*.5,Z+Math.sign(over)*beam.ax*.5,Y)>Y-DEEP){let g=Math.sign(over)*1.6;vx=-beam.az*g;vz=beam.ax*g;vy=0;h.grounded=false;h.took=h.top=Y;h.air=0;h.cool=.3;shift(X+vx*.16,Z+vz*.16);beam=null}
+  else if(h.beam_&&(dive||keys.c&&f>0&&Math.abs(over)>.85)){let t=alongBeam(beam,X,Z),side=Math.abs(over)>.5?Math.sign(over):h.sway<0?-1:1;if(beam.lamp&&t<.75?grabPipe(postOf(beam,X-beam.az*side,Z+beam.ax*side)):hangBeam(beam,side)||hangBeam(beam,-side))beam=null}
   if(beam)walkBeam(beam,dt,wx,wz,s,lx,lz)
  }else{
   h.rush=clamp(h.rush+(keys.shift&&f>0&&hypot(vx,vz)>3?dt*.7:-dt*2.5),0,1)
@@ -5520,7 +5522,7 @@ function drawHands(dt){
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
   // balancing: both arms out, the one on the high side raised
-  if(h.poise>.01){let q=h.poise;x+=(side*.44-x)*q;y+=(-.25-side*h.tip*.17+.012*sin(h.clock*3+o.i)-y)*q;z+=(-.52-z)*q;F.lerp(new T.Vector3(side*.55,.22-side*h.tip*.3,-1),q);N.lerp(new T.Vector3(0,-1,-.2),q);curl=curl.map((c,k)=>c+([.08,.14,.1][k]-c)*q)}
+  if(h.poise>.01){let q=h.poise;x+=(side*.5-x)*q;y+=(-.25-side*h.tip*.17+.012*sin(h.clock*3+o.i)-y)*q;z+=(-.46-z)*q;F.lerp(new T.Vector3(side*.7,.22-side*h.tip*.3,-1),q);N.lerp(new T.Vector3(0,-1,-.2),q);curl=curl.map((c,k)=>c+([.08,.14,.1][k]-c)*q)}
   // sliding: one hand trails along the ground, the other is out in front for balance
   if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
    else{x+=(-.42-x)*q;y+=(-.31+b-y)*q;z+=(-.34-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
