@@ -1692,7 +1692,7 @@ function raise(item){ // one building, from its row in the table
  if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();if(holds&&!item.route)addHold({pipe:true,raw:true,x:(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,z:(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2,nx:0,nz:0,p});return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
- let sign=area2(p)>0?1:-1,[xx,zz]=twin||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
+ let sign=area2(p)>0?1:-1,[xx,zz]=twin||item.corner||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
  for(let i=0;i<4;i++)rnd()
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2
  blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p])
@@ -1883,9 +1883,9 @@ function raise(item){ // one building, from its row in the table
    for(let i=0;i<n;i++){
     let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
-  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
-   let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
-   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
+  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof, shallower where its posts would stand on the pavement
+   let d=Math.min(1.9,space(2.6)-.6),Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
+   if(d>=1.2&&!houseAt(x+nx*2.4,z+nz*2.4,item)&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false);furniture.push([X,Z,X,Z,.055,false])}}}
  }

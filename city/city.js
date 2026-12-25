@@ -100,6 +100,34 @@ function untangle(B){
   o.b.podium=h.b}
  for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
  return B.filter(b=>!gone.has(b))}
+// The map's outlines are cut back to 30 cm behind the tar, which leaves nowhere to walk where houses line a street. The
+// walls along a street step back to the far side of a pavement. The wall between two houses moves with both, so a row stays
+// a row. Lanes and mews really are built up to the edge, and nameless ways are yards and car parks. What is modelled by
+// hand stays as it is.
+const PAVEMENT=1.4,LANE=/\b(Lane|Mews|Alley|Steps|Walk|Cobbles|Cottages)\b/
+function kerbGap(x,z){ // to the kerb of the nearest named street, and the direction away from it
+ let best=[1e6,0,0]
+ for(let s of roadCells.at(x,z)){if(!s.n||LANE.test(s.n))continue
+  let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=x-s.X-t*dx,b=z-s.Z-t*dz,l=hypot(a,b)
+  if(l>.01&&l-s.w/2<best[0])best=[l-s.w/2,a/l,b/l]}
+ return best}
+function folds(p){ // does the outline cross itself?
+ let side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),n=p.length
+ for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){let a=p[i],b=p[i+1],c=p[j],d=p[(j+1)%n];if(d!==a&&side(a,b,c)*side(a,b,d)<-1e-6&&side(c,d,a)*side(c,d,b)<-1e-6)return true}
+ return false}
+function stepBack(p){
+ let ring=[]
+ p.forEach(([x,z],i)=>{ // where only the middle of a long wall comes near, at a bend, it gets a corner there
+  let [u,v]=p[(i+1)%p.length],l=hypot(u-x,v-z),n=Math.floor(l/2),low=Math.min(kerbGap(x,z)[0],kerbGap(u,v)[0],PAVEMENT)-.15,at=0
+  ring.push([x,z]);for(let k=1;k<n;k++){let [d]=kerbGap(x+(u-x)*k/n,z+(v-z)*k/n);if(d<low){low=d;at=k}}
+  if(at)ring.push([x+(u-x)*at/n,z+(v-z)*at/n])})
+ let moved=false
+ ring=ring.map(([x,z])=>{for(let k=0;k<3;k++){let [d,a,b]=kerbGap(x,z);if(d>PAVEMENT-.02)break;x+=a*(PAVEMENT-d);z+=b*(PAVEMENT-d);moved=true}return [x,z]})
+ if(!moved)return p
+ if(folds(ring)&&!folds(p))return p
+ // a shed too shallow for that would be left as a sliver
+ let was=area2(p),now=area2(ring);return was*now>0&&now/was>.5&&snug(ring).w>1.8&&snug(ring).d>1.8?ring:null}
+CITY.stepBack=stepBack
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths and water, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7, 8 and 12 are grass, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
@@ -135,6 +163,10 @@ CITY.tile=(area,i,j,data)=>{
  // then add their own trees from street-level references.
  if(data.trees)data.trees=data.trees.filter(treeFilter(area+'/'+i+'_'+j))
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ data.B=data.B.filter(b=>{
+  if(b.draw||b[5]==='roof'||b[2].length<3)return true
+  let p=stepBack(b[2]);if(p&&p!==b[2]){b.corner=b[2][0];b[2]=p} // its colours and windows are picked by the corner on the map
+  return !!p})
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
@@ -185,7 +217,7 @@ function* flatGround(sq){
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
 CITY.farBlock=b=>{
  let [levels,area,p,,,type]=b;if(type==='roof'||area<30)return null
- let ground=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
+ let ground=gnd(...p[0]),k=hash(...(b.corner||p[0])),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
  let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
  return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
 const TILED=0x9a5a42,FLAT=0x9a968d
