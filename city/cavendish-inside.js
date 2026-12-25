@@ -19,8 +19,8 @@ const DOORS=[
  {name:'Dreyer Street',level:1,e:38.6,s:-6.6,ne:1,ns:0,w:8},
  {name:'Dreyer Street, by Vineyard Road',level:1,e:38.8,s:-64,ne:1,ns:0,w:8},
  {name:'Cavendish Street',level:1,e:-85.6,s:-20,ne:-1,ns:0,w:8.6},
- {name:'Warwick Street',level:0,e:25.6,s:83.9,ne:.24,ns:.97,w:6},
- {name:'Parking, Warwick Street',level:3,e:-9.2,s:93.4,ne:.26,ns:.965,w:8}]
+ {name:'Warwick Street',level:0,e:25.6,s:83.6,ne:.26,ns:.965,w:6},
+ {name:'Parking, Warwick Street',level:3,e:-9.2,s:92.9,ne:.26,ns:.965,w:4.4}]
 const door=n=>[DOORS[n]]
 const W_BLOCK=(s,e,n,d,w)=>[[-33.5,.6,s],[-15,.6,'pier'],[-13.5,-6.5,'pier'],[-9.7,-11.6,'pier'],[-5,-14.5,'pier'],[1,-15.5,e],[1,-54.5,n],[-27,-54.5,d],[-33.5,-48,w]]
 const PLAN=[
@@ -151,7 +151,7 @@ function floors(l){
  if(l===3)for(let p of [FOYER,LOBBY])up('slab',p,0xffffff,per(2.4),.012,p===FOYER?[WELLS.court]:[WELLS.north])
  // the ceiling
  if(l<3)sheet('paint',outer,[...islands,...over],top,[0xf6e6c4,0xf5e2ba,0xf3e8dc][l],(e,s)=>.88+.10*(bright(l,e,s)-.8)/.18,null)
- else sheet('paint',outer,[ringOf(12.4)],top,0xd9d8d2,.72,null,9)
+ else sheet('paint',outer,[ringOf(11)],top,0xd9d8d2,.72,null,9)
  // a lower edge over the shopfronts, with light spilling out from behind it
  if(l<3)for(let p of loops(l)){let low=top-.55,lamp=l===2?0xffeedd:0xffd88c
   strip(p,0,.95,(a,b,c,d)=>{quad('paint',[a,b,c,d].map(q=>L(...q,low)),l===2?0xf4eae0:0xf8e7c6,[.86,.86,.97,.97],null,false);quad('paint',[L(...d,low),L(...c,low),L(...c,low+.16),L(...d,low+.16)],l===2?0xf8f0ea:0xffeccb,.98,null,false)})
@@ -253,7 +253,7 @@ function parking(){
 // ---------------------------------------------------------------- the round court
 function court(){
  // the drum over the parking deck, with a band of windows, and the glass dome on it
- let n=32,R=12.4,p=(i,r,y)=>L(MID[0]+r*cos(i/n*2*PI),MID[1]+r*sin(i/n*2*PI),y),y1=22.4,dome=(j,i)=>{let a=j/6*PI/2;return p(i,R*cos(a),y1+4.6*sin(a))}
+ let n=32,R=11,p=(i,r,y)=>L(MID[0]+r*cos(i/n*2*PI),MID[1]+r*sin(i/n*2*PI),y),y1=22.4,dome=(j,i)=>{let a=j/6*PI/2;return p(i,R*cos(a),y1+4.6*sin(a))}
  for(let i=0;i<n;i++){let face=(a,b,c,k,kind='paint',r=R)=>quad(kind,[p(i,r,a),p(i+1,r,a),p(i+1,r,b),p(i,r,b)],c,k,[[i/12,a/14],[(i+1)/12,a/14],[(i+1)/12,b/14],[i/12,b/14]],false)
   face(DECK-.02,20,0xfaf7f0,[.86,.86,.95,.95]);face(20,21.6,0xffffff,1,'day');face(21.6,y1,0xfaf7f0,.97);bar(p(i,R-.05,20),p(i,R-.05,21.6),.12,0xffffff);bar(p(i,R-.02,20),p(i+1,R-.02,20),.14,0xffffff);bar(p(i,R-.02,21.6),p(i+1,R-.02,21.6),.14,0xffffff)
   quad('glow',[p(i,R-.35,DECK+.05),p(i+1,R-.35,DECK+.05),p(i+1,R-.2,DECK+.05),p(i,R-.2,DECK+.05)],0xffe3ae,1.2,null,false);bar(p(i,R-.3,DECK),p(i+1,R-.3,DECK),.2,0xfaf7f0)
