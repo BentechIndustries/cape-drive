@@ -5443,7 +5443,7 @@ async function prepare(level=quality,playing=false){
  let note=(list,o,m)=>{
   let id=[m.uuid,!!o.isInstancedMesh,!!o.instanceColor,o.geometry.attributes.color?.itemSize].join();if(seen.has(id))return;seen.add(id)
   list.push(m===o.material?o:Object.create(o,{material:{value:m}}))
-  for(let k in m)if(m[k]?.isTexture&&!m[k].isRenderTargetTexture)pictures.add(m[k])}
+  for(let t of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u.value)])if(t?.isTexture&&!t.isRenderTargetTexture&&!t.isDepthTexture)pictures.add(t)}
  S.traverse(o=>{if(!o.material)return
   for(let m of [o.material].flat())note(looks,o,m)
   let d=o.customDepthMaterial;if(d&&o.castShadow){d.side=[1,0,2][[o.material].flat()[0].side];note(shades,o,d)}})
@@ -5457,7 +5457,37 @@ async function prepare(level=quality,playing=false){
   await breathe()}
  let n=0,all=renderer.info.programs.slice()
  for(let p of all){if(!p.usedTimes)continue;await patience(()=>!p.usedTimes||p.isReady(),2e4);if(p.usedTimes)p.getUniforms();bar(80+14*++n/all.length);await breathe()}
- n=0;for(let t of pictures){if(t.image?.width||t.image?.data)renderer.initTexture(t);bar(94+5*++n/pictures.size);await breathe()}}
+ n=0;for(let t of pictures){if(t.image?.width||t.image?.data){renderer.initTexture(t);await settled()}bar(94+2*++n/pictures.size)}
+ await rehearse(looks,post,playing,bar)}
+// The card does more work the first time it draws something: it settles each program and takes in the shapes. All at
+// once that held the first picture back for seconds. So everything in view from the start is drawn a few at a
+// time behind the start screen, first one thing in each material, waiting for the card in between. For a change of
+// level during play one thing in each material is enough.
+async function settled(limit=3e3){ // until the card has done all it was given
+ let gl=renderer.getContext(),done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()
+ for(let end=performance.now()+limit;performance.now()<end;){await new Promise(r=>setTimeout(r,4));if(gl.getSyncParameter(done,gl.SYNC_STATUS)===gl.SIGNALED)break}
+ gl.deleteSync(done)}
+async function rehearse(looks,post,playing,bar){
+ if(playing&&!post)return // that would show on the screen
+ const ONLY=5,eye=cam.clone(),first=new Set(looks.map(o=>Object.hasOwn(o,'material')?o:Object.getPrototypeOf(o))),near=[],lights=[]
+ eye.layers.set(ONLY)
+ if(!playing){eye.position.y+=gnd(eye.position.x,eye.position.z);eye.lookAt(pos.x,gnd(pos.x,pos.z)+1,pos.z);sunFollows(pos.x,pos.z)}
+ eye.updateMatrixWorld()
+ if(!playing){for(let [o] of sectors)o.visible=o.castShadow=true;for(let [o] of cells.meshes)o.visible=true} // as cullSectors() will, for the wide shadow map
+ let view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+ S.traverseVisible(o=>{if(o.isLight){lights.push(o);o.layers.enable(ONLY)}else if(o.isMesh&&!first.has(o)&&!playing&&(o.castShadow||!o.frustumCulled||view.intersectsObject(o)))near.push(o)})
+ let some=[...first].filter(o=>o.isMesh&&(playing||!o.frustumCulled||view.intersectsObject(o))),groups=[];for(let i=0;i<some.length;i+=6)groups.push(some.slice(i,i+6));for(let i=0;i<near.length;i+=80)groups.push(near.slice(i,i+80))
+ let n=0
+ try{for(let group of groups){
+  let culled=group.map(o=>o.frustumCulled),{fog}=S,tone=renderer.toneMapping
+  for(let o of group){o.layers.enable(ONLY);if(first.has(o))o.frustumCulled=false}
+  S.fog=post?null:haze;renderer.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping
+  if(!playing)wideSun.shadow.needsUpdate=true
+  let size=renderer.getViewport(new T.Vector4());renderer.setViewport(0,0,16,16) // only the work counts, not the picture
+  try{renderer.setRenderTarget(post?film.target:null);renderer.render(S,eye)}
+  finally{renderer.setRenderTarget(null);renderer.setViewport(size);S.fog=fog;renderer.toneMapping=tone;group.forEach((o,i)=>{o.layers.disable(ONLY);o.frustumCulled=culled[i]})}
+  await settled();bar(96+4*++n/groups.length)}}
+ finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
 addEventListener('load',async()=>{
  CITY.finished()
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
