@@ -95,6 +95,18 @@ Past Green Point the map carries on through De Waterkant, Bo-Kaap, the city cent
 
 `tools/city.py` makes all of it, with the same packages as `tools/green_point.py` plus SciPy. `python tools/city.py bowl join` rebuilds the pieces and then joins them to Green Point. Run `join` again whenever the `GP` table changes.
 
+## Waterfront
+
+The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbour. Streets, buildings and ground come from `tools/city.py waterfront` as city squares. The water, quays and landmarks come from `tools/waterfront.py` (`city/harbour-data.js`) and are drawn by `city/harbour.js`.
+
+* **From records:** 13 km of streets, 424 buildings, the outlines of every basin, the canal, jetties, pontoons, footbridges and breakwaters, all from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. Ground heights are from the City of Cape Town's contours.
+* **Storeys:** 75 buildings have a recorded count. For most of the rest it is worked out from the 2023 height in Google Open Buildings 2.5D Temporal, which reads high here, so it is divided by 6.5 m a storey and capped at eight. Six named buildings are set by hand.
+* **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, Nobel Square, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
+* **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
+* **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
+
+To rebuild it, run `python tools/waterfront.py`, then `python tools/city.py waterfront bowl join`.
+
 ## People
 
 Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground.

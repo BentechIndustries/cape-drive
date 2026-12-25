@@ -145,6 +145,7 @@ def main():
     data = dict(sea=[[pts(p.exterior.coords), *[pts(r.coords) for r in p.interiors]] for p in gp.polys(sea)], water=gp.packed(gp.tris(sea.intersection(reach.buffer(60)))), quays=quays, stop=stop, dock=pts(dock.exterior.coords),
                 foot=foot, pontoons=gp.packed(gp.tris(decks)), pontoonEdges=[pts(r.coords) for p in gp.polys(decks.simplify(.1)) for r in (p.exterior, *p.interiors)], boats=boats,
                 armour=armour, tanks=tanks, rails=rails, yard=gp.packed(gp.tris(yard.simplify(.5))), lanes=gp.packed(gp.tris(lanes.simplify(.3))), blocks=blocks,
+                chart=[pts(gp.keyhole(p).exterior.coords)[:-1] for q in gp.polys(sea.simplify(1)) for p in [Polygon(q.exterior, [r for r in q.interiors if Polygon(r).area > 60])]],   # the water again, for the street maps
                 zone=[list(map(float, q)) for q in ZONE.exterior.coords[:-1]])
     text = 'const HARBOUR=' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
