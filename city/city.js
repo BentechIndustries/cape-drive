@@ -158,6 +158,7 @@ CITY.tile=(area,i,j,data)=>{
  let row=CITY.streetTrees?.[area+'/'+i+'_'+j];if(row){data.trees??=[];for(let k=0;k<row.length;k+=4)data.trees.push([row[k]/10,row[k+1]/10,0,row[k+2]/10,row[k+3]/10,1])}
  let mapped=new Set(data.trees),ruled=new Set(data.walls)
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ data.B=data.B.filter(offPavement)
  // a street with trees planted by hand has all of its own: none from the map between them
  let own=(data.trees||[]).filter(t=>!mapped.has(t)&&t[2]!==CITY.kinds.BUSH);if(own.length&&row)data.trees=data.trees.filter(t=>!t[5]||!own.some(o=>hypot(o[0]-t[0],o[1]-t[1])<13))
  // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand
@@ -220,7 +221,7 @@ function* flatGround(sq){
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
 CITY.farBlock=b=>{
  let [levels,area,p,,,type]=b;if(type==='roof'||area<30)return null
- let ground=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
+ let ground=gnd(...p[0]),k=hash(...(b.corner||p[0])),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
  let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
  return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
 const TILED=0x9a5a42,FLAT=0x9a968d

@@ -518,20 +518,21 @@ for(let p of beaches){
   let sea=reach(C,x,z),dry=inside(x,z,L[0]),inland=Math.min(...back.map(b=>reach(b,x,z)))
   if(dry&&inside(x,z,p))land[j*HW+i]=-SHORE*clamp(inland/(inland+sea),0,1)
   else if(!dry&&sea<30&&reach(ring,x,z)<30)land[j*HW+i]=-SHORE*clamp(inland/(inland+sea*.2),0,1)}}
-const wallLine=[],openRuns=[]
+const wallLine=[],seaRail=[...railing[0]] // seaRail: the railing on top of the wall, one line from the slipway to the last cove
 {
  // walk the railings in order and fill each gap with the stretch of coast between them
- let at=q=>{let best=0;C.forEach((c,i)=>{if(hypot(c[0]-q[0],c[1]-q[1])<hypot(C[best][0]-q[0],C[best][1]-q[1]))best=i});return best}
+ let at=q=>{let best=[1e9];for(let i=1;i<C.length;i++){let [a,b]=C[i-1],[u,v]=C[i],dx=u-a,dz=v-b,t=clamp(((q[0]-a)*dx+(q[1]-b)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(q[0]-a-t*dx,q[1]-b-t*dz);if(d<best[0])best=[d,i-1+t]}return best[1]}
  let rails=railing.map(p=>p.slice()),k=rails[0].findIndex(q=>q[1]<208)
  rails[0]=rails[0].slice(k)
- let run=(a,b)=>{let i=at(a),j=at(b),d=Math.sign(j-i),out=[];if(hypot(a[0]-b[0],a[1]-b[1])<9)return out
-  for(let n=i;d&&n!==j+d;n+=d){let q=C[n];if(hypot(q[0]-a[0],q[1]-a[1])>1.6&&hypot(q[0]-b[0],q[1]-b[1])>1.6)out.push(q)}return out}
+ let run=(a,b)=>{let i=at(a),j=at(b);if(hypot(a[0]-b[0],a[1]-b[1])<9)return []
+  let out=C.filter((q,n)=>n>Math.min(i,j)&&n<Math.max(i,j)&&hypot(q[0]-a[0],q[1]-a[1])>1.6&&hypot(q[0]-b[0],q[1]-b[1])>1.6);return i>j?out.reverse():out}
  rails.forEach((p,i)=>{
-  if(i){let from=rails[i-1].at(-1),gap=run(from,p[0]);openRuns.push(gap.length>1?shift(gap,-COPE):[from,p[0]]);wallLine.push(...gap)}
-  wallLine.push(...shift(p,COPE))})
+  let face=shift(p,COPE)
+  if(i){let gap=run(rails[i-1].at(-1),p[0]);seaRail.push(...shift([wallLine.at(-1),...gap,face[0]],-COPE).slice(1,-1),...p);wallLine.push(...gap)}
+  wallLine.push(...face)})
  // the railing stops short of the last cove, the wall does not
  let last=[[1207.2,-1086],[1214.9,-1111],[1216.1,-1120],[1214.5,-1127],[1212.6,-1130],[1203.8,-1140]]
- openRuns.push([railing.at(-1).at(-1),...shift(last,-COPE)]);wallLine.push(...last)
+ seaRail.push(...shift(last,-COPE));wallLine.push(...last)
 }
 // past the last cove the coast itself is the edge, until it leaves the box
 const beyond=[]
@@ -724,6 +725,46 @@ const lotCells=bucket(60)
 for(let [p] of PARKING){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);for(let c of [lotCells,greenCells])c.add(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),p)}
 const lotAt=(x,z)=>lotCells.at(x,z).some(p=>inside(x,z,p))
 const hash=(x,z=0)=>{let s=sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
+const area2=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
+function snug(p){ // smallest rectangle along one of the walls
+ let best=null
+ each([...p,p[0]],(x,z,l,r)=>{if(l<1.2)return
+  let dx=sin(r),dz=cos(r),a0=1e9,a1=-1e9,b0=1e9,b1=-1e9
+  for(let [u,v] of p){let a=u*dx+v*dz,b=u*dz-v*dx;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
+  let s=(a1-a0)*(b1-b0);if(!best||s<best.s){let a=(a0+a1)/2,b=(b0+b1)/2;best={s,dx,dz,w:a1-a0,d:b1-b0,x:a*dx+b*dz,z:a*dz-b*dx}}})
+ return best}
+// The map's outlines are cut back to 30 cm behind the tar, which leaves nowhere to walk where houses line a street. The
+// walls along a street step back to the far side of a pavement. The wall between two houses moves with both, so a row stays
+// a row. Lanes and mews really are built up to the edge, and nameless ways are yards and car parks. What is modelled by
+// hand or matched to street pictures (`draw`, `front`) stays where it is; only the painted rows of Bo-Kaap move along.
+const PAVEMENT=1.4,LANE=/\b(Lane|Mews|Alley|Steps|Walk|Cobbles|Cottages)\b/
+function kerbGap(x,z){ // to the kerb of the nearest named street, and the direction away from it
+ let best=[1e6,0,0]
+ for(let s of roadCells.at(x,z)){if(!s.n||LANE.test(s.n))continue
+  let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=x-s.X-t*dx,b=z-s.Z-t*dz,l=hypot(a,b)
+  if(l>.01&&l-s.w/2<best[0])best=[l-s.w/2,a/l,b/l]}
+ return best}
+function folds(p){ // does the outline cross itself?
+ let side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),n=p.length
+ for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){let a=p[i],b=p[i+1],c=p[j],d=p[(j+1)%n];if(d!==a&&side(a,b,c)*side(a,b,d)<-1e-6&&side(c,d,a)*side(c,d,b)<-1e-6)return true}
+ return false}
+function stepBack(p){
+ let ring=[]
+ p.forEach(([x,z],i)=>{ // where only the middle of a long wall comes near, at a bend, it gets a corner there
+  let [u,v]=p[(i+1)%p.length],l=hypot(u-x,v-z),n=Math.floor(l/2),low=Math.min(kerbGap(x,z)[0],kerbGap(u,v)[0],PAVEMENT)-.15,at=0
+  ring.push([x,z]);for(let k=1;k<n;k++){let [d]=kerbGap(x+(u-x)*k/n,z+(v-z)*k/n);if(d<low){low=d;at=k}}
+  if(at)ring.push([x+(u-x)*at/n,z+(v-z)*at/n])})
+ let moved=false
+ ring=ring.map(([x,z])=>{for(let k=0;k<3;k++){let [d,a,b]=kerbGap(x,z);if(d>PAVEMENT-.02)break;x+=a*(PAVEMENT-d);z+=b*(PAVEMENT-d);moved=true}return [x,z]})
+ if(!moved)return p
+ if(folds(ring)&&!folds(p))return p
+ // a shed too shallow for that would be left as a sliver
+ let was=area2(p),now=area2(ring),size=snug(ring);return was*now>0&&now/was>.5&&size?.w>1.8&&size.d>1.8?ring:null}
+function offPavement(b){ // false for a building that has no room there at all
+ if(b.draw||b.front&&!b.front.terrace||b[5]==='roof'||b[2].length<3)return true
+ let p=stepBack(b[2]);if(p&&p!==b[2]){b.corner=b[2][0];b[2]=p} // its colours and windows are picked by the corner on the map
+ return !!p}
+B.splice(0,B.length,...B.filter(offPavement))
 B.forEach(b=>addHouse(b[2],b))
 
 // Blocks between Main Road and High Level Road have streets on the map but no footprints.
@@ -1846,14 +1887,6 @@ for(let k of CITY.shops){let [x,z,u,v]=k;shopCells.add(Math.min(x,u)-16,Math.min
 const shopsAt=(x,z)=>shopCells.at(x,z).some(([X,Z,u,v])=>{
  let l=hypot(u-X,v-Z)||1,dx=(u-X)/l,dz=(v-Z)/l,t=(x-X)*dx+(z-Z)*dz,d=(z-Z)*dx-(x-X)*dz
  return t>-1&&t<l+1&&d>-2&&d<15})
-const area2=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
-function snug(p){ // smallest rectangle along one of the walls
- let best=null
- each([...p,p[0]],(x,z,l,r)=>{if(l<1.2)return
-  let dx=sin(r),dz=cos(r),a0=1e9,a1=-1e9,b0=1e9,b1=-1e9
-  for(let [u,v] of p){let a=u*dx+v*dz,b=u*dz-v*dx;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}
-  let s=(a1-a0)*(b1-b0);if(!best||s<best.s){let a=(a0+a1)/2,b=(b0+b1)/2;best={s,dx,dz,w:a1-a0,d:b1-b0,x:a*dx+b*dz,z:a*dz-b*dx}}})
- return best}
 function roofSlope(s,q,col,type,seed,thick=0){ // q: eave start, eave end, ridge end, ridge start; thick closes it from below and at the edges
  let a=new T.Vector3(...q[0]),b=new T.Vector3(...q[1]),c=new T.Vector3(...(q[2]))
  let n=new T.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();if(n.y<0){q=[...q].reverse();a.set(...q[0]);n.negate()}
@@ -1926,7 +1959,7 @@ function raise(item){ // one building, from its row in the table
  if(item.draw){if(!item.open)blocks.push([Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1])),p]);item.draw();if(holds&&!item.route)addHold({pipe:true,raw:true,x:(Math.min(...p.map(q=>q[0]))+Math.max(...p.map(q=>q[0])))/2,z:(Math.min(...p.map(q=>q[1]))+Math.max(...p.map(q=>q[1])))/2,nx:0,nz:0,p});return} // modelled by hand
  if(p.length>3&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
  if(p.length<3)return
- let sign=area2(p)>0?1:-1,[xx,zz]=twin||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
+ let sign=area2(p)>0?1:-1,[xx,zz]=twin||item.corner||p[0],seedN=Math.floor(hash(xx,zz)*1e6)+7,rnd=()=>(seedN=seedN*16807%2147483647)/2147483647
  for(let i=0;i<4;i++)rnd()
  let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2
  blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p])
@@ -1986,11 +2019,11 @@ function raise(item){ // one building, from its row in the table
  if(known.kind!==undefined)mode=known.kind
  let pitched=known.flat?false:item.roof!==undefined||(look==='house'||look==='church'||(look==='flats'&&floors<=3&&rnd()<.35))&&fill>.72&&thin<17&&thin>3.6
  let parapet=pitched?0:look==='house'?.45:look==='main'?1:shed||kiosk?.18:.85
- let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!firm&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',reach=look==='tower'?1.7:1.25+rnd()*.4
+ let balconied=!shed&&!kiosk&&!church&&look!=='house'&&look!=='manor'&&!firm&&!/^(school|university|college|hospital|clinic|library|public|civic|government|parking)$/.test(type)&&floors>=3,style=look==='deco'?'solid':look==='late'?'glass':rnd()<.45?'rail':rnd()<.6?'solid':'glass',jut=look==='tower'?1.7:1.25+rnd()*.4
  let whole=rnd()<.55
  if(known.rails!==undefined){balconied=!!known.rails;style=known.rails||style}
  if(known.whole!==undefined)whole=known.whole
- if(known.reach)reach=known.reach
+ if(known.reach)jut=known.reach
  if(known.top!==undefined)parapet=known.top
  let fronts=edges.filter(e=>!e.joined&&e.l>3.4&&(e.front||(seaside&&-e.nx-.55*e.nz>.55)))
  if(!fronts.length&&edges.some(e=>!e.joined&&e.l>4))fronts=[edges.filter(e=>!e.joined).sort((a,b)=>a.gap-b.gap||b.l-a.l)[0]]
@@ -1999,7 +2032,8 @@ function raise(item){ // one building, from its row in the table
  if(parapet)parapetRing(shell,store('trim',mx,mz),p,sign,top,parapet,paint,accent,seed)
  for(let e of edges){
   let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,W=[bay,frac,look==='church'?1:mode===3?.85:mode===4?.85:.95,look==='church'?3.4:mode===4?2.6:2.42],isFront=fronts.includes(e),bal=balconied&&isFront&&l>5.5,space=m=>Math.min(...[-.48,-.24,0,.24,.48].map(a=>room(x+tx*a*l,z+tz*a*l,nx,nz,m)))
-  if(bal&&space(reach)<reach)bal=false
+  if(bal&&space(jut)<jut)bal=false
+  let reach=bal&&!known.reach?Math.min(jut,space(jut+.6)-.6):jut // less far over a narrow pavement, clear of the lampposts and signs along the kerb
   if(bal){for(let a of [-.4,0,.4])if(houseAt(x+nx*(reach+.6)+tx*a*l,z+nz*(reach+.6)+tz*a*l,item))bal=false}
   // the front of a tower may lie just behind that of the block it stands on: nothing may reach out through that one
   let within=item.podium&&inside(x+nx*.2,z+nz*.2,item.podium[2])?rooflineOf(item.podium):-1e9
@@ -2147,16 +2181,16 @@ function raise(item){ // one building, from its row in the table
    rnd()
    let {X,Z,width,free,grade,steps:n,foot:base,landing,big}=gate
    doorway=[X,Z];entryHeight=landing;entrance(gate,rnd())
-   let hood=Math.min(1.9,free+1);for(let d=.5;d<3.8;d+=.3)if([-1.6,0,1.6].some(k=>houseAt(X+k*tx+d*nx,Z+k*tz+d*nz,item)))hood=Math.min(hood,d-2) // a building opposite may have a balcony
+   let hood=Math.min(1.9,free-.1);for(let d=.5;d<3.8;d+=.3)if([-1.6,0,1.6].some(k=>houseAt(X+k*tx+d*nx,Z+k*tz+d*nz,item)))hood=Math.min(hood,d-2) // a building opposite may have a balcony
    // no canopy where a balcony covers the door, and a narrow one where a wide one would run over the windows beside the door
    let covered=bal&&landing+2.9>y0+fh-.4&&(whole||floors>1),level=y=>{let k=((y-y0)%fh+fh)%fh;return k<W[3]+.28&&k>W[2]-.35}
    if(big&&hood>.5&&!covered)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,kind&&(level(landing+2.72)||level(landing+2.9))?Math.min(3.4,gate.wide+2*gate.edge+.1):Math.min(3.4,l-2*Math.abs(gate.a)),hood,nx,nz,accent,13)
    for(let i=0;i<n;i++){
     let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
-  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof
-   let d=1.9,Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
-   if(!houseAt(x+nx*2.4,z+nz*2.4,item)&&space(d)>=d&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
+  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof, shallower where its posts would stand on the pavement
+   let d=Math.min(1.9,space(2.6)-.6),Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
+   if(d>=1.2&&!houseAt(x+nx*2.4,z+nz*2.4,item)&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
     for(let i=0,n=Math.max(2,Math.round(l/2.6));i<=n;i++){let a=(i/n-.5)*(l-.2),X=x+a*tx+nx*(d-.1),Z=z+a*tz+nz*(d-.1);block(trim,X,Z,gnd(X,Z)-.1,Y-gnd(X,Z)+.1,.1,.1,nx,nz,pale,13,0,false);furniture.push([X,Z,X,Z,.055,false])}}}
  }
@@ -2506,13 +2540,14 @@ function slab(x,z,y0,y1,l,w,dx,dz,u=-2e4){
  for(let [x,y,z,u,h,v] of rails){let a=new T.Vector3(u-x,h-y,v-z),m=new T.Mesh(tube,new T.MeshStandardMaterial({color:0xaeb3b2,metalness:.48,roughness:.32,envMap:env,envMapIntensity:.65}));m.position.set((x+u)/2,(y+h)/2,(z+v)/2);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().normalize());m.scale.set(.05,a.length(),.05);m.castShadow=true;m.userData.still=true;S.add(m)}
 }
 // The coast that is not a beach or the promenade wall is railed too, just inside the edge of the drivable area.
-const fences=railing.concat(openRuns)
+const fences=[seaRail]
 {let i=0,cur=null;each(perimeter,(x,z,l,r,X,Z,u,v)=>{let flag=borderFlags[i++],by=k=>[x+k*cos(r),z-k*sin(r)],mid=inside(...by(.6),seaSide)&&inside(...by(-.6),seaSide)
  let onWall=wallLine.some((q,k)=>k&&(()=>{let [a,b]=wallLine[k-1],dx=q[0]-a,dz=q[1]-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-a-t*dx,z-b-t*dz)<1.2})())
  if(flag||mid||onWall||hypot(x-RAMP[0],z-RAMP[1])<RAMP[3]||beaches.some(p=>inside(...by(.6),p)||inside(...by(-.6),p))){cur=null;return}
  if(!cur){cur=[[X,Z]];fences.push(cur)}cur.push([u,v])})
- for(let k=railing.length+openRuns.length;k<fences.length;k++){let p=fences[k],[a,b]=p,n=[(b[1]-a[1]),-(b[0]-a[0])],l=hypot(...n)||1,dry=inside((a[0]+b[0])/2+n[0]/l*.6,(a[1]+b[1])/2+n[1]/l*.6,L[0]);fences[k]=shift(p,dry?COPE:-COPE)}
- for(let p of fences)if(hypot(p.at(-1)[0]-2711.8,p.at(-1)[1]+1679.7)<1)p.push([2711.8,-1669.8])} // in Granger Bay it turns in to the hotel
+ for(let k=1;k<fences.length;k++){let p=fences[k],[a,b]=p,n=[(b[1]-a[1]),-(b[0]-a[0])],l=hypot(...n)||1,dry=inside((a[0]+b[0])/2+n[0]/l*.6,(a[1]+b[1])/2+n[1]/l*.6,L[0]);fences[k]=shift(p,dry?COPE:-COPE)}
+ for(let p of fences)if(hypot(p.at(-1)[0]-2711.8,p.at(-1)[1]+1679.7)<1)p.push([2711.8,-1669.8]) // in Granger Bay it turns in to the hotel
+ for(let k=fences.length;--k;)if(hypot(fences[k][0][0]-seaRail.at(-1)[0],fences[k][0][1]-seaRail.at(-1)[1])<2)seaRail.push(...fences.splice(k,1)[0])}
 // leave the head of each flight of steps open
 for(let path of fences.flatMap(path=>{
  let out=[],cur=[path[0]]
@@ -2520,13 +2555,17 @@ for(let path of fences.flatMap(path=>{
   let s=stairs.find(s=>{let t=(s.x-X)*sin(r)+(s.z-Z)*cos(r);return t>=0&&t<l&&hypot(s.x-X-t*sin(r),s.z-Z-t*cos(r))<1&&Math.abs(s.dx-sin(r))<.1})
   if(s){let t=(s.x-X)*sin(r)+(s.z-Z)*cos(r),P=t=>[X+t*sin(r),Z+t*cos(r)];cur.push(P(t));out.push(cur);cur=[P(t+1.5)]}
   cur.push([u,v])})
- out.push(cur);return out}))each(path,(x,z,l,r,X,Z,u,v)=>{
- let n=Math.ceil(l/2.76)
- for(let i=0;i<n;i++){let px=X+(u-X)*i/n,pz=Z+(v-Z)*i/n
- box(0xa79f8c,px,.5,pz,.21,1.01,.21,0,r)
- rock(0xa79f8c,px,1,pz,.22,.208,.22,0,r)}
- for(let y of [.37,.86])beam(0xc0c5c4,X,y,Z,u,y,v,.053)
- furniture.push([X,Z,u,v,.086,false])})
+ out.push(cur);return out})){
+ each(path,(x,z,l,r,X,Z,u,v)=>{furniture.push([X,Z,u,v,.086,false])
+  let n=Math.ceil(l/2.76),at=i=>[X+(u-X)*i/n,Z+(v-Z)*i/n],h=[];for(let i=0;i<=n;i++)h.push(gnd(...at(i)))
+  for(let i=0;i<n;){let j=i+1;while(j<n&&h.slice(i+1,j+1).every((q,k)=>Math.abs(q-h[i]-(h[j+1]-h[i])*(k+1)/(j+1-i))<.02))j++ // one piece as far as the ground is even
+   let [a,b]=at(i),[c,d]=at(j);for(let y of [.37,.86])beam(0xc0c5c4,a,y,b,c,y,d,.053);i=j}})
+ // a post at both ends and at every corner, and between them one every 2.8 m, however short the pieces of the line are
+ let legs=[];each(path,(x,z,l,r,X,Z)=>{let to=legs.at(-1);if(to&&Math.abs(sin(r-to.parts.at(-1).r))<.3)to.parts.push({X,Z,l,r}),to.l+=l;else legs.push({parts:[{X,Z,l,r}],l})})
+ let post=({X,Z,r},t)=>{let x=X+t*sin(r),z=Z+t*cos(r);box(0xa79f8c,x,.5,z,.21,1.01,.21,0,r);rock(0xa79f8c,x,1,z,.22,.208,.22,0,r)}
+ for(let {parts,l} of legs){let n=Math.ceil(l/2.76)
+  for(let i=0;i<n;i++){let t=l*i/n,k=0;while(k<parts.length-1&&t>=parts[k].l)t-=parts[k++].l;post(parts[k],t)}}
+ let end=legs.at(-1).parts.at(-1);post(end,end.l)}
 for(let [n,w,p] of P)if(n==='Sea Point Promenade')each(p,(x,z,l,r,X,Z,u,v)=>{
  for(let i=6;i<l;i+=9.4)box(0x928d81,X+sin(r)*i,.007,Z+cos(r)*i,7.14,.012,.45,0,r)})
 
