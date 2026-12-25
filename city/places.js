@@ -52,7 +52,7 @@ CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>
 // draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
  [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
- [3433.8,-1056,'Clock Tower'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock']]
+ [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock']]
 CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
