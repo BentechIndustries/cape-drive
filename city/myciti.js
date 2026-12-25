@@ -22,7 +22,8 @@ const ROUTES=[
   bowl:['Kloof Street','Hans Strijdom Avenue','Adderley Street','Wale Street','Loop Street','Long Street','Lower Plein Street','Helen Suzman Boulevard','Darling Street','Strand Street','Bellevue Street','Constantia Road','Port Road']}],
  ['102  Salt River – Civic Centre',{bowl:['Hanover Street','Darling Street','Adderley Street','Hertzog Boulevard','Heerengracht Street'],
   woodstock:['Hanover Street','Roodebloem Road','Upper Roodebloem Road','Salt River Road','Albert Road','Foundry Road','Malta Road','Coronation Road','Rhodes Avenue','Upper Mountain Road','Victoria Road','Voortrekker Road']}]]
-const OFTEN=.08,APART=170 // share of the vehicles on a route's streets, and the least distance between two buses in metres
+const OFTEN=.04,APART=170 // share of the vehicles on a route's streets, and the least distance between two buses in metres
+const PATIENCE=12,AGAIN=90 // seconds until a bus sets out for somebody waiting at a stop, and until the one after it
 const DWELL=[6,10] // seconds at a stop
 const NARROW=7 // no buses on streets narrower than this
 
@@ -49,13 +50,31 @@ function plan(lanes){
     if(found)for(let k=from.get(found);k&&k!==l;k=from.get(k))k.bus|=bit
     else l.bus&=~bit
     again=true}}}}
-// the kind of a moving car, or a bus where one is due, which is sooner while there is none about
+// Whoever waits on foot beside a stop gets a bus soon: the next vehicle to set out on a street from which one of the
+// routes leads there is a bus, and it takes that way.
+let wait={stop:null,since:0},sent=null
+function waiting(){
+ let q=walk&&CITY.myciti.find(q=>hypot(q[0]-person.x,q[1]-person.z)<14)||null
+ if(q!==wait.stop)wait={stop:q,since:robotTime}
+ return q&&robotTime-wait.since>PATIENCE?q:null}
+const callsAt=(l,q)=>l.lane&&l.live&&(l.halts??=halts(l)).some(s=>{let p=l.lane.reduce((a,b)=>Math.abs(b.s-s-nose)<Math.abs(a.s-s-nose)?b:a);return hypot(p.x-q[0],p.z-q[1])<14})
+function wayTo(l,q){ // {tag, lanes} from this lane to the stop, over one route
+ for(let tag=0;tag<ROUTES.length;tag++)if(l.bus&2**tag){
+  let from=new Map([[l,null]]),row=[l]
+  for(let hops=0;hops<24&&row.length;hops++){let next=[]
+   for(let a of row)for(let {to:b} of a.next)if(b.bus&2**tag&&!from.has(b)){from.set(b,a);next.push(b)
+    if(callsAt(b,q)){let lanes=new Set();for(let c=b;c;c=from.get(c))lanes.add(c);return {tag,lanes}}}
+   row=next}}
+ return null}
+// the kind of a moving car, or a bus where one is due
 function moving(kind,l,n){
- if(!l.bus||(n*.618033989+hash(l.id,l.dir*5+1))%1>=(vehicles.some(o=>o.kind==='bus')?OFTEN:OFTEN*4))return kind
+ sent=null;if(!l.bus)return kind
+ let q=waiting();if(q&&(sent=wayTo(l,q))){wait.since=robotTime+AGAIN;return 'bus'}
+ if((n*.618033989+hash(l.id,l.dir*5+1))%1>=OFTEN)return kind
  let {x,z}=l.lane[l.lane.length>>1];return vehicles.some(o=>o.kind==='bus'&&hypot(o.x-x,o.z-z)<APART)?kind:'bus'}
-const routeOf=(l,n)=>{let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
+const routeOf=(l,n)=>{if(sent)return sent.tag;let all=ROUTES.map((_,i)=>i).filter(i=>l.bus&2**i);return all[n%all.length]}
 // what a bus may turn into next: its own route, or at worst another one
-function ways(o,links){let own=links.filter(k=>k.to.bus&2**o.tag&&k.turn<2.8);if(own.length)return own;let any=links.filter(k=>k.to.bus);return any.length?any:links}
+function ways(o,links){let way=o.due&&links.filter(k=>o.due.has(k.to));if(way?.length)return way;let own=links.filter(k=>k.to.bus&2**o.tag&&k.turn<2.8);if(own.length)return own;let any=links.filter(k=>k.to.bus);return any.length?any:links}
 
 // ---------------------------------------------------------------- calling at the stops
 const nose=2.35 // the middle of the open door is this far in front of the middle of the bus
@@ -210,5 +229,5 @@ function build(level){
  // the roof is highest over the door and falls away in one sweep towards the tail
  for(let b of Object.values(k.bins))for(let i=1;i<b.p.length;i+=3)b.p[i]-=.26*Math.max(0,b.p[i]-1.7)*ease((b.p[i+1]+1.6)/3.6)
  return {bins:k.bins}}
-CITY.buses={plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
+CITY.buses={due:()=>{let way=sent?.lanes;sent=null;return way},plan,moving,routeOf,ways,halts,call,isStop,drawOld,drawStop,shape,build,signs,name:[0,0,512,140],routes:ROUTES}
 }

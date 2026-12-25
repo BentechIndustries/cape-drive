@@ -1,5 +1,5 @@
 // Drives the Golf into walls, posts and the corner of a car, and checks that it never ends up inside them, that
-// glancing hits go on and square ones stop. Also that the number plates and badges stay on the dented body, and that other cars are dented too. Takes about a minute. Needs Playwright with Chromium.
+// glancing hits go on and square ones stop. Also that the number plates and badges stay on the dented body, that other cars are dented too, and that shadows lie under what throws them. Takes about a minute. Needs Playwright with Chromium.
 //   node tools/check_crash.js
 const {chromium}=require('playwright'),path=require('path')
 ;(async()=>{
@@ -42,7 +42,10 @@ const {chromium}=require('playwright'),path=require('path')
   for(const kind in FLEET){
    const [x,z]=at(0,14+FLEET[kind].half[1]),o={kind,x,z,r:A,paint:[1,1,1],tag:0,edges:[]};standFleet(o);nearbyCars.push(o)
    run('into the back of a '+kind,[],0,14,1.5,gas,q=>{const [hit,other]=o.dents||[[],[]];q.other=o.dents&&`pushed in ${Math.abs(hit[3]*100).toFixed(0)} cm`;return q.dented&&Math.abs(hit[1])>FLEET[kind].half[1]*.8&&Math.abs(hit[3])>.05&&hit[1]*hit[3]<0&&!other[2]&&!other[3]});nearbyCars.length=0}
+  // Some things are lifted onto the hills by the graphics card, others carry their own height. The shadow has to do as its owner does, or it lies metres away
+  const lifted=m=>!!m?.userData.onLand&&m.customProgramCacheKey()[0]==='L',loose=[];S.traverse(o=>{if(o.isMesh&&o.castShadow&&lifted([o.material].flat()[0])!==lifted(o.customDepthMaterial))loose.push(o)})
+  out.push(['shadows as high as what throws them',{loose:loose.length},!loose.length])
   cars.forEach(c=>nearbyCars.push(c));return out})
- for(const [name,q,ok] of results)console.log(ok?'ok  ':'BAD ',name.padEnd(42),q.far!==undefined?`${(q.near*100).toFixed(1)} to ${(q.far*100).toFixed(1)} cm off`:`ahead ${q.ahead.toFixed(1)} m, ${q.speed.toFixed(0)} km/h, dented ${q.dented}, ${(q.deep*100).toFixed(1)} cm inside${q.other?', other car '+q.other:''}`)
+ for(const [name,q,ok] of results)console.log(ok?'ok  ':'BAD ',name.padEnd(42),q.loose!==undefined?`${q.loose} that are not`:q.far!==undefined?`${(q.near*100).toFixed(1)} to ${(q.far*100).toFixed(1)} cm off`:`ahead ${q.ahead.toFixed(1)} m, ${q.speed.toFixed(0)} km/h, dented ${q.dented}, ${(q.deep*100).toFixed(1)} cm inside${q.other?', other car '+q.other:''}`)
  for(const e of errors)console.log('BAD  error on the page:',e)
  await browser.close();process.exit(errors.length||results.some(q=>!q[2])?1:0)})()
