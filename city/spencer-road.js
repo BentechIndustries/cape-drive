@@ -316,7 +316,7 @@ function bareTree(u,v){
 const line=(u,v,U2,V2,wid,c=YELLOW)=>{let l=len([u,v],[U2,V2]),[x,z]=at((u+U2)/2,(v+V2)/2),[X,Z]=at(U2,V2),[A,B]=at(u,v);paintLine(x,z,Math.atan2(X-A,Z-B),l,wid,c)}
 const bracket=(u0,u1,v,d)=>{line(u0,v,u0,v+d,.1);line(u0,v+d,u1,v+d,.1);line(u1,v,u1,v+d,.1)}
 const arrow=(u,v)=>sign(u,v,gnd(...at(u,v))+.03,1.3,3,[-1,0],(g,w,h)=>{g.fillStyle='#d9d8d2';g.fillRect(w*.4,h*.35,w*.2,h*.65);g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h*.4);g.lineTo(0,h*.4);g.fill()},1)
-const KERBS=[[[-18.6,3],[-19,.4],[-17.5,-1.5],[41,-1.5]],[[48.5,-1.5],[64.8,-1.5]],[[70,-1.5],[86.5,-1.5]],[[94.2,-1.5],[95.5,-1.5]],[[103,-1.5],[113.5,-1.5]],[[120,-1.5],[136,-1.5]],[[141.5,-1.5],[150.6,-1.5]],[[-24.5,-9.9],[-14,-9.7],[-12,-8.2],[1.9,-8.2],[3.6,-9.7],[83.6,-9.7],[85.4,-11],[86.3,-14.2]],[[92.3,-14.2],[93.3,-11.2],[95.4,-9.4],[98,-7.8],[145.6,-7.8],[147.5,-9.2],[147.6,-12.2],[137.1,-60],[123.6,-115]],[[155.2,-12.2],[144.3,-60],[130.8,-115]]]
+const KERBS=[[[-25.4,4.2],[-22.5,3],[-19.6,.6],[-17.5,-1.5],[41,-1.5]],[[48.5,-1.5],[64.8,-1.5]],[[70,-1.5],[86.5,-1.5]],[[94.2,-1.5],[95.5,-1.5]],[[103,-1.5],[113.5,-1.5]],[[120,-1.5],[136,-1.5]],[[141.5,-1.5],[150.6,-1.5]],[[-31.3,-10.4],[-24.5,-9.9],[-14,-9.7],[-12,-8.2],[1.9,-8.2],[3.6,-9.7],[83.6,-9.7],[85.4,-11],[86.3,-14.2]],[[92.3,-14.2],[93.3,-11.2],[95.4,-9.4],[98,-7.8],[145.6,-7.8],[147.5,-9.2],[147.6,-12.2],[137.1,-60],[123.6,-115]],[[155.2,-12.2],[144.3,-60],[130.8,-115]]]
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
@@ -347,7 +347,7 @@ const CARS=[[8.4,-2.5],[13.6,-2.5],[31.5,-2.5],[52.5,-2.6],[59,-2.6],[74.6,-2.6]
 
 // ---------------------------------------------------------------- ground
 // Convex pieces laid one over the other: [surface as in GROUND, corners]. 0 is tar, 2 red brick, 4 worn tar and concrete, 8 dry grass.
-const LAID=[[0,[[-22,-14],[152,-14],[152,.8],[-19.5,.8]]],[8,[[39.1,-17.3],[84.2,-13.2],[75.6,-60],[46,-60]]],[8,[[2.5,-34],[46,-34],[46,-60],[-8,-60]]],[0,[[-.8,-27],[5.4,-27],[10,-15.6],[10,-9.7],[3.4,-9.7]]],[4,[[4,0],[103,0],[103,37],[15,40.5]]],[4,[[103,0],[152,0],[152,40],[103,40]]],
+const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22.5,3],[-25.6,4.2]]],[0,[[-22,-14],[152,-14],[152,.8],[-19.5,.8]]],[8,[[39.1,-17.3],[84.2,-13.2],[75.6,-60],[46,-60]]],[8,[[2.5,-34],[46,-34],[46,-60],[-8,-60]]],[0,[[-.8,-27],[5.4,-27],[10,-15.6],[10,-9.7],[3.4,-9.7]]],[4,[[4,0],[103,0],[103,37],[15,40.5]]],[4,[[103,0],[152,0],[152,40],[103,40]]],
  [0,[[146.5,-60],[154,-12],[143,-12],[133,-60]]],[0,[[134,-116],[147,-60],[133,-60],[120,-116]]],
  [8,[[55,-17.4],[83.4,-17.4],[84.4,-11.4],[56,-11.4]]],[8,[[125,-9.4],[144.6,-9.4],[136.5,-50],[118.5,-50]]],
  [0,[[10,-17.1],[55,-17.1],[55,-9.6],[10,-9.6]]],
@@ -387,9 +387,11 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.B=data.B.filter(b=>{let [u,v]=middle(b[2]);return !HOMES.some(([p])=>within(u,v,p)||p.every(([a,c])=>b[2].length&&within(a,c,b[2].map(q=>back(...q)))))&&!(within(u,v,CLEAR)&&u<101&&v>0)})
  for(let [p,floors,paint,draw] of HOMES){let q=p.map(c=>put(...c)),x=q.reduce((s,c)=>s+c[0],0)/q.length,z=q.reduce((s,c)=>s+c[1],0)/q.length;if(!mine(x,z))continue
   let b=[floors,Math.round(Math.abs(p.reduce((s,[a,c],i)=>s+a*p[(i+1)%p.length][1]-p[(i+1)%p.length][0]*c,0)/2)),q,'',999,'local'];b.paint=paint;b.draw=()=>draw();data.B.push(b)}
+ // the street is wider here than on the map, which leaves its name plate and two poles out in the junction
+ for(let [k,spot] of [['signals',[-23.8,4.7]],['signs',[-16.4,-.7]],['lamps',[-32.4,-14.5]]])for(let r of data[k]||[]){let [u,v]=back(r[0],r[1]);if(u>-30&&u<-22&&v>-9&&v<-1.5){let [x,z]=put(...spot);r[0]=x;r[1]=z;r.kept=true}}
  let outside=r=>!within(...back(r[0],r[1]),CLEAR)
- for(let k of ['lamps','cars','trees','walls','things','marks','signs'])data[k]=(data[k]||[]).filter(r=>k==='signs'&&r[3]!=='Spencer Road'&&r[3]!=='Penryn Street'||outside(r))
- let runs=[];for(let c of data.curbs){let run=[];for(let q of c.flatMap((q,i)=>{if(!i)return [q];let a=c[i-1],n=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/2);return near_(a,q)?Array.from({length:n},(_,k)=>mix(a,q,(k+1)/n)):[q]})){let [u,v]=back(...q);if(within(u,v,CLEAR)||u>-27&&u<-17&&v>-13&&v<5){if(run.length>1)runs.push(run);run=[]}else run.push(q)}if(run.length>1)runs.push(run)}
+ for(let k of ['lamps','cars','trees','walls','things','marks','signs'])data[k]=(data[k]||[]).filter(r=>k==='signs'&&r[3]!=='Spencer Road'&&r[3]!=='Penryn Street'||r.kept||outside(r))
+ let runs=[];for(let c of data.curbs){let run=[];for(let q of c.flatMap((q,i)=>{if(!i)return [q];let a=c[i-1],n=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/2);return near_(a,q)?Array.from({length:n},(_,k)=>mix(a,q,(k+1)/n)):[q]})){let [u,v]=back(...q);if(within(u,v,CLEAR)||u>-34&&u<-17&&v>-10.6&&v<4.4||u>-24&&u<-17&&v>-13&&v<5){if(run.length>1)runs.push(run);run=[]}else run.push(q)}if(run.length>1)runs.push(run)}
  data.curbs=runs
  for(let [u,v,turn] of CARS){let q=put(u,v);if(mine(...q))data.cars.push([...q,turn===1?ACROSS+(hash(u,v)<.7?0:Math.PI):turn===2?heading(-.18,-1):ALONG])}
  data.local=PARTS.map(([u,v,r,fn])=>[...at(u,v),r,fn]).filter(r=>mine(r[0],r[1]))
