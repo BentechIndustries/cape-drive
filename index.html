@@ -5293,7 +5293,7 @@ function onFoot(dt,up,down,jump){
     else if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vy=0;if(h.slide){let shot=h.shot;endSlide();h.skid=true;h.shot=shot}}
     else{h.eye+=h.y-floor;h.y=floor;h.top=floor;vy=0}
    }else{
-    h.air+=dt;vy-=(h.run?3.1:h.skid&&h.lunge&&vy<0?7.6:11.2)*dt;let y=h.y+vy*dt
+    h.air+=dt;vy-=(h.run?3.1:h.skid&&vy<0?15:11.2)*dt;let y=h.y+vy*dt
     if(vy>0&&!roomFor(person.x,person.z,y+1.4,y+TALL+.05,.18)){vy=0;y=h.y}
     let floor=floorAt(person.x,person.z,Math.max(h.y,y)+.12)
     if(vy<=0&&y>floor+.02&&y<floor+.3||y>floor+.02&&vy<=0)for(let i=0;i<6;i++){let g=floorAt(person.x+.17*cos(i*PI/3),person.z+.17*sin(i*PI/3),h.y+.02);if(g>floor&&y<=g)floor=g}
@@ -5411,8 +5411,7 @@ function personAhead(reach,cone=.76,rise=1.1,skip){
 function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
-  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else fling(best,dx*k,dz*k,null,'punch')
-  hero.jolt=1}
+  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
  else if(wall){o.stop=.45;hero.jolt=.7}}
 let gesture={kind:'',t:0,T:1,power:0}
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
