@@ -2,7 +2,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='22'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%23007749' d='M0 0h100v100H0z'/%3E%3Cpath fill='%2300492d' d='M-6 82L10 69L19 55L25 53L35 34L44 45L54 51L59 38L67 36L106 36V106H-6Z'/%3E%3Cpath fill='%23fff9ea' d='M-8.4 79.1L7.2 66.5L16.6 51.9L22.4 49.9L34.3 27.2L46.5 42.1L52.1 45.5L56.2 34.8L66.5 32.2L106 32.2L106 39.8L67.5 39.8L61.8 41.2L55.9 56.5L41.5 47.9L35.7 40.8L27.6 56.1L21.4 58.1L12.8 71.5L-3.6 84.9Z'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Table's Edge, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
 <style>
-body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;touch-action:none}
+body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}header,footer,aside,nav,#dial,#touch{position:absolute;display:flex;align-items:center;gap:9px}
 header{top:22px;left:3%}.logo{display:block;width:auto;height:auto;aspect-ratio:1629/226;color:#fff9ea}header .logo{width:232px;filter:drop-shadow(0 1px 5px #0d2a1f99)}
 nav{right:3%;top:24px}button,aside,#dial,footer,#help{color:inherit;background:#102132e8;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #08223525}
@@ -53,7 +53,7 @@ nav button+button{position:relative}
 <header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="camera9">◉</button><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
-<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="b">Behind</button><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+<div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><div class="pads"><button data-key="a">◀</button><button data-key="d">▶</button></div><div class="pads"><button data-key="b">Behind</button><button data-key="g">Horn</button><button data-key="shift">Boost</button><button data-key=" ">Brake</button><button data-key="s">▼</button><button data-key="w">▲</button></div></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
 #help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}#help #toMenu{display:block;width:auto;height:40px;padding:0 18px;margin:12px 0;font:bold 14px Arial;background:#007749;border-radius:9px}
@@ -4458,6 +4458,7 @@ let X=pt.x+u*pt.c,Z=pt.z-u*pt.s;tracks.setXYZ(idx++,X,footing(X,Z)+.028,Z)}
 tracks.needsUpdate=true;rubber.setDrawRange(0,Math.min(trackIndex,3600)*12)}
 lastTrack=next}
 const glyphs={
+door:'M5 20v-8l5-7h9v15zM5 12h14M14 15.5h2.5',
 exit:'M14 21V4H4v17h10M10 12h11m-4-4 4 4-4 4',
 car:'M4 11l2-6h12l2 6m-16 0h16l1 2v5H3v-5zM6 14h2m8 0h2M5 18v2m14-2v2',
 audio:'M3 9v6h4l5 4V5L7 9zM16 9q3 3 0 6M19 5q6 7 0 14',
@@ -4478,10 +4479,9 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'exit',wing||(walk?'Return to parked Golf GTI':'Leave Golf (E)'),wing?CITY.glide.flying?'Let go':'Fly':walk?'Drive':'Walk')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Back into the Golf, wherever it is':'Get out (E)'),wing?CITY.glide.flying?'Let go':'Fly':walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf');buttonFace(resume,'play','Resume')
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;buttonFace(b,({w:'up',s:'down',a:'left',d:'right',' ':'brake',shift:'bolt',b:'behind'})[k],({w:'Accelerate',s:'Reverse',a:'Left',d:'Right',' ':'Handbrake',shift:'Nitro',b:'Look behind'})[k])})
 let currentStreet='',proposed='',elapsed=0,shown=0
 function roadLabel(x,z,dt){
 let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
@@ -4591,14 +4591,11 @@ onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
-renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.pointerType!=='touch')renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
+renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
 if(walk){yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch-dy*.003,-1.35,1.35)}
 else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
 onmousemove=e=>{if(document.pointerLockElement||!CITY.touch&&e.target===renderer.domElement)look(e.movementX||0,e.movementY||0)}
-document.querySelectorAll('[data-key]').forEach(b=>{
-b.onpointerdown=e=>{audioStart();intro=0;b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.classList.add('active')}
-b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')}})
 const promenade=P.find(([name])=>name==='Sea Point Promenade')[2]
 let promenadeEdges=[]
 const promenades=P.filter(([n,w])=>w===7.4)
