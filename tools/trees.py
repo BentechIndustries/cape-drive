@@ -104,9 +104,17 @@ def build(html):
     lines = STRtree([LineString(p) for _, w, p in R])
     ways = STRtree([LineString(p).buffer(w / 2 + .3, cap_style='flat') for _, w, p in [q for q in old['P'] if not east(*q[2][0])] + new['P'] if w >= 4])
     seafront = shapely.union_all([LineString(p) for n, _, p in R if n == 'Beach Road' and not east(*p[0])]).buffer(9)
+    # painted courts, and the bays of car parks: aisles and islands may keep their trees
+    def slab(x, z, r, along, across, off=0):
+        ux, uz, vx, vz = math.sin(r), math.cos(r), math.cos(r), -math.sin(r)
+        x, z = x - off * vx, z - off * vz
+        return Polygon([(x + a * along / 2 * ux + b * across / 2 * vx, z + a * along / 2 * uz + b * across / 2 * vz) for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))])
+    lots = json.loads(next(l for l in html.split('\n') if l.startswith('const PARKING='))[14:].rstrip(';'))
+    bays = [slab(x, z, r, d, n * w, (n - 1) / 2 * w) for lot in lots for x, z, r, n, w, d in lot[1]]
+    paved = STRtree(bays + [slab(*p[:5]) for p in new.get('pads', [])])
     grove = shapely.union_all([Polygon(g) for g in GROVES])
     land = shapely.union_all([Polygon(old['L'][0]).buffer(0), Polygon(new['L']).buffer(0)])
-    blocked = lambda x, z, d: len(walls.query(Point(x, z).buffer(d), 'intersects')) or len(streets.query(Point(x, z).buffer(.5), 'intersects'))
+    blocked = lambda x, z, d: len(paved.query(Point(x, z).buffer(.3), 'intersects')) or len(walls.query(Point(x, z).buffer(d), 'intersects')) or len(streets.query(Point(x, z).buffer(.5), 'intersects'))
     zones = [(k, h, Polygon(p)) for k, h, p in ZONES]
     zone = lambda x, z, h: next((k for k, least, p in zones if h >= least and p.contains(Point(x, z))), 'b')
 
@@ -142,13 +150,18 @@ def build(html):
             if not len(checks.query(p, 'dwithin', 2 if g.geom_type == 'Point' else 5 if row else 7)): mapped.append((p.x, p.y, 'w' if row else kind))
     for x, z, kind in mapped:
         if kind == '-' or not land.contains(Point(x, z)): continue
+        spot = x, z
+        if len(paved.query(Point(x, z).buffer(.3), 'intersects')):  # step off the bay or court, or leave the tree out
+            spot = next(((x + d * math.cos(q), z + d * math.sin(q)) for d in (1, 2, 3) for q in np.arange(0, 6.2, .785) if not blocked(x + d * math.cos(q), z + d * math.sin(q), .6)), None)
+            if not spot: stat['no room', 'mapped'] += 1; continue
         # palms checked on the narrow middle of Beach Road stand closer to the lanes than the rule allows
         if len(walls.query(Point(x, z).buffer(.6), 'intersects')) if kind == 'w' and len(checks.query(Point(x, z), 'dwithin', .1)) else blocked(x, z, .6): continue
         if not (len(lines.query(Point(x, z), 'dwithin', NEAR * 5))): continue
         m = measured(x, z)
+        if spot != (x, z): stat['moved', 'mapped'] += 1
         kind = kind or zone(x, z, m[2] if m else 5)
         h, w = size(kind, x, z, m)
-        put(kind, x, z, h, w, 'mapped')
+        put(kind, *spot, h, w, 'mapped')
     # 2. crowns nobody has mapped
     known = STRtree(taken)
     for x, z, h, w in seen:
