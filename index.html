@@ -2371,6 +2371,22 @@ const leafMat=(map)=>new T.MeshLambertMaterial({map,alphaTest:.42,side:T.DoubleS
 const canopy=crown(46,.72,.56),shrub=crown(18,.85,.72),bloom=crown(18,.8,.72)
 materials.set(canopy,leafMat(leafCard(['#56753a','#658743','#77974b','#8aa75a','#486330'])))
 materials.set(shrub,leafMat(leafCard(['#5f8040','#77984c','#93ab62','#4d6b33'])));materials.set(bloom,leafMat(leafCard(['#b32c6e','#c9438a','#5b7434','#a02460','#d86aa3'],true)))
+// A row of bushes drawn as one long bush. Bushes in a row stand in each other, and most of their leaves are never seen: here
+// the leaves inside a neighbour or on the side that is turned away (-x) are left out, and every lump has its own size and tint.
+// It is 4 long along z and two lumps high, each about 1 across. It hangs on a wall, or lies on its back as a bed of plants.
+const longBush=(()=>{
+ const r=i=>hash(i*1.37,5),lumps=[],p=[],n=[],u=[],c=[],o=new T.Object3D(),v=new T.Vector3();let at=0
+ for(let y of [-.45,.45])for(let i=0;i<4;i++)lumps.push([(r(at++)-.5)*.2,y+(r(at++)-.5)*.14,i-1.5+(r(at++)-.5)*.3,.98+.3*r(at++),.86+.28*r(at++)])
+ for(let l of lumps)for(let i=0;i<12;i++){
+  let y=1-2*(i+.5)/12,a=i*2.39996+l[3]*20,k=Math.sqrt(1-y*y),q=(.7+.3*r(at++))*l[3],x=[l[0]+k*Math.cos(a)*.5*q,l[1]+y*.42*q,l[2]+k*Math.sin(a)*.5*q]
+  let turn=[r(at++)*6,r(at++)*6,r(at++)*6],size=.9*(.85+.45*r(at++))
+  if(x[0]<-.06||lumps.some(m=>m!==l&&Math.hypot(x[0]-m[0],(x[1]-m[1])*1.15,x[2]-m[2])<.4*m[3]))continue
+  o.position.set(...x);o.rotation.set(...turn);o.scale.setScalar(size);o.updateMatrix()
+  for(let [e,f] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   v.set(e-.5,f-.5,0).applyMatrix4(o.matrix);p.push(v.x,v.y,v.z);v.x-=l[0];v.y-=l[1];v.z-=l[2]
+   let g=(.5+.5*clamp((v.x+.3)*.6+v.length()*.8,0,1))*l[4];v.x+=.12;v.normalize();n.push(v.x,v.y,v.z);u.push(e,f);c.push(g,g,g)}}
+ let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
+ materials.set(g,materials.get(shrub));return g})()
 // fan palm: pleated round leaves on a tall thin trunk, with a skirt of dead ones below
 const fan=(()=>{
  let cv=document.createElement('canvas');cv.width=cv.height=256;let b=cv.getContext('2d')
@@ -2420,7 +2436,7 @@ function coastTree(x,z,h,w){
  let c=new T.Color().setHSL(.25+.05*k,.12,.82+.16*hash(z,x))
  shape(domeLeaf,c,x,h*.68,z,w*1.05,h*.78,w*1.05,0,a)
  if(h>4.5)shape(domeLeaf,c,x+w*.22*cos(a),h*.6,z+w*.22*sin(a),w*.72,h*.55,w*.72,0,a*2)}
-const foliageSet=new Set([canopy,shrub,bloom,fan,gumLeaf,domeLeaf])
+const foliageSet=new Set([canopy,shrub,bloom,longBush,fan,gumLeaf,domeLeaf])
 // Cape Town street forms. Keep named palms, gums and coastal trees where
 // the references identify them. Elsewhere the species is an estimate.
 function streetTree(x,z,h,w){

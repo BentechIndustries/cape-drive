@@ -12,7 +12,7 @@
 //  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, and post:1 for a roof on posts.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
-//  zap:1 puts an electric fence on top. face: 1 or -1 grows leaves on one side only, the side seen from the street.
+//  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots). face: 1 or -1 grows leaves on one side only, the side seen from the street.
 const cones={}
 CITY.kit=(O,U)=>{
 const at=(d,o)=>[O[0]+d*U[0]-o*U[1],O[1]+d*U[1]+o*U[0]],back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
@@ -89,19 +89,33 @@ function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false}={}){
   if(ends)for(let e of [0,1]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
 const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
 const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
+// the same as long bushes, w across: along the ground or the top of a hedge, or over the side of a wall from y0 to y1
+const LONG=3.3,tint=(cols,k)=>sunlit(cols[Math.floor(k*cols.length)])
+function lie(d,o,y,turn,cols,wide,high,len){ // on its back: its x is up, and half of them lie the other way round
+ let [x,z]=at(d,o),k=hash(x,z);shape(longBush,tint(cols,k),x,y,z,1,1,1)
+ let u=Math.sin(turn+(k>.5?Math.PI:0)),v=Math.cos(turn+(k>.5?Math.PI:0)),W=wide/1.9,H=high*(.9+.2*hash(z,x)),l=len/4;batches.get(longBush).at(-1)[0].set(0,-v*W,u*l,x,H,0,0,y,0,u*W,v*l,z,0,0,0,1)}
+function ridge(a,b,y,w,cols,high=w*.9){
+ let L=span(a,b),n=Math.round(L/w/LONG);if(!n)return tufts(a,b,y,w/1.2,cols,w*.8)
+ let [u,v]=toWorld((b[0]-a[0])/L,(b[1]-a[1])/L),turn=Math.atan2(u,v)
+ for(let i=0;i<n;i++)lie(...mix(a,b,(i+.5)/n),y,turn,cols,w,high,L/n)}
+function drape(a,b,y0,y1,w,cols,e){
+ if(y1-y0>w*2.6){let m=(y0+y1)/2;drape(a,b,y0,m,w,cols,e);return drape(a,b,m,y1,w,cols,e)}
+ let L=span(a,b),n=Math.max(1,Math.round(L/w/LONG)),[u,v]=toWorld((b[1]-a[1])/L*e,-(b[0]-a[0])/L*e),turn=Math.atan2(-v,u) // which way it faces
+ for(let i=0;i<n;i++){let [x,z]=at(...mix(a,b,(i+.5)/n)),k=hash(x+e,z+y0);shape(longBush,tint(cols,k),x,(y0+y1)/2,z,w,(y1-y0)/1.85,L/n/4,0,turn)}}
 const sunlit=(c,k=1.45)=>new T.Color(c).multiplyScalar(k) // leaves let light through, which the game's plain shading does not know
 const LEAF=[0xd9ec92,0xbfd87e,0xe6f0a4,0xacc874]
+// where the ground runs straight, one long piece looks the same as several short ones
+function straight(a,b,n){let g=level(...a),e=level(...b);for(let i=1;i<n*2;i++)if(Math.abs(level(...mix(a,b,i/n/2))-g-(e-g)*i/n/2)>=.02)return false;return true}
 // an electric fence: thin wires on black posts along the top of a wall. y is where it starts above the ground
 function wires(a,b,y,{rows=5,gap=.11,every=2.8,lean=0}={}){
- let L=span(a,b),n=Math.max(1,Math.round(L/every)),o=[(b[1]-a[1])/L*lean,-(b[0]-a[0])/L*lean]
- for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035)
-  if(i<n){let q=mix(a,b,(i+1)/n);for(let k=1;k<=rows;k++){let f=k/rows,P=at(p[0]+o[0]*f,p[1]+o[1]*f),Q=at(q[0]+o[0]*f,q[1]+o[1]*f);beam(0x8b9092,P[0],y+k*gap,P[1],Q[0],y+k*gap,Q[1],.016)}
+ let L=span(a,b),n=Math.max(1,Math.round(L/every)),o=[(b[1]-a[1])/L*lean,-(b[0]-a[0])/L*lean],long=n>1&&straight(a,b,n)
+ for(let i=0;i<=n;i++){let p=mix(a,b,i/n),[x,z]=at(...p),[u,v]=at(p[0]+o[0],p[1]+o[1]);if(lean)beam(0x1d2022,x,y-.1,z,u,y+rows*gap+.04,v,.035);else block(store('trim',x,z),x,z,gnd(x,z)+y-.1,rows*gap+.14,.035,.035,...toWorld(0,1),C3(0x1d2022),13)
+  if(i<n){let q=mix(a,b,(i+1)/n);if(!long||!i)for(let k=1;k<=rows;k++){let f=k/rows,e=long?b:q;strip([p[0]+o[0]*f,p[1]+o[1]*f],[e[0]+o[0]*f,e[1]+o[1]*f],y+k*gap-.009,y+k*gap+.009,.031,C3(0x8b9092),13)}
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
  let L=span(a,b),n=Math.max(1,Math.ceil(L/2.5)),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
- // where the ground runs straight, one long piece looks the same as several short ones
- if(n>1){let g=level(...a),e=level(...b),straight=true;for(let i=1;i<n*2&&straight;i++)straight=Math.abs(level(...mix(a,b,i/n/2))-g-(e-g)*i/n/2)<.02;if(straight)n=1}
+ if(n>1&&straight(a,b,n))n=1
  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.brick?20:8,s);strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
@@ -112,11 +126,12 @@ function stretch(a,b,kind,k={}){
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
   if(k.ivy)strip(p,q,-.1,typeof k.ivy==='number'?k.ivy:h-.05,(kind==='bars'&&k.foot?.22:t)+.26,C3(0x5f8336),18,s)
   if(k.top)strip(p,q,h-.25,h+k.top-.12,k.wide??.9,C3(k.leaf??0x55702f).multiplyScalar(1.12),18,s)}
- // leaves that break up the flat faces of anything clipped, on both sides or on the one that is seen
+ // leaves that break up the flat faces of anything clipped
  let faces=k.face?[k.face]:[-1,1]
- if(kind==='hedge'){tufts(a,b,h-.22,t*.9,LEAF,.75);for(let e of faces){let m=[(b[1]-a[1])/L*t*.42*e,-(b[0]-a[0])/L*t*.42*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),h*(.28+.42*r),.8,LEAF,.85,e+r*7,h*.2)}}
- if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;for(let e of faces){let m=[(b[1]-a[1])/L*.16*e,-(b[0]-a[0])/L*.16*e],v=p=>[p[0]+m[0],p[1]+m[1]];for(let r of [0,1])tufts(v(a),v(b),y*(.3+.5*r),.66,LEAF,.8,e+r*7,y*.3)}}
- if(k.top)tufts(a,b,h+k.top*.62,(k.wide??.9)*1.1,LEAF,.8)
+ let sides=(y0,y1,off,w)=>{for(let e of faces){let m=[(b[1]-a[1])/L*off*e,-(b[0]-a[0])/L*off*e];drape([a[0]+m[0],a[1]+m[1]],[b[0]+m[0],b[1]+m[1]],y0,y1,w,LEAF,e)}}
+ if(kind==='hedge'){ridge(a,b,h-.2,t*1.15,LEAF);sides(.05,h-.05,t*.42,.9)}
+ if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;sides(y*.05,y*1.05,.16,.8)}
+ if(k.top){let w=k.wide??.9;ridge(a,b,h+k.top*.4,w*1.3,LEAF,.9);sides(h-.3,h+k.top,w*.42,.7)}
  if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
  let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
@@ -161,9 +176,17 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
 const open=[],keepOpen=(...rects)=>open.push(...rects),clearOf=(d,o,m=0)=>!open.some(r=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m)
 const gateways=line=>line.flatMap((p,i)=>{let q=line[i+1];if(!q||p[2]!=='gate')return [];let a=Math.abs(q[0]-p[0])>=Math.abs(q[1]-p[1])?[0,2.6]:[2.6,0];return [[Math.min(p[0],q[0])-a[0],Math.max(p[0],q[0])+a[0],Math.min(p[1],q[1])-a[1],Math.max(p[1],q[1])+a[1]]]})
 const doorways=house=>house.wings.flatMap(w=>w.y?[]:[...(w.doors||[]).map(k=>[k[0],k[1],k[2]/2,3.5]),...(w.front||[]).map(k=>[k[0],k[1],.7,2])].map(([n,m,h,l])=>n==='o+'?[m-h,m+h,w.r[3],w.r[3]+l]:n==='o-'?[m-h,m+h,w.r[2]-l,w.r[2]]:n==='d+'?[w.r[1],w.r[1]+l,m-h,m+h]:[w.r[0]-l,w.r[0],m-h,m+h]))
+// bushes in rows, as long ones two rows wide wherever there is room for them and single ones in the gaps
 function bed(d0,d1,o0,o1,size,cols){
- let step=size*.95,rows=Math.max(1,Math.round(Math.abs(o1-o0)/step))
- for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);if(!clearOf(...back(x,z),w*.6))continue;shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
+ let step=size*.95,wide=Math.abs(o1-o0),all=Math.max(1,Math.round(wide/step)),rows=Math.ceil(all/2),n=Math.max(1,Math.ceil((d1-d0)/step)),across=Math.max(size*1.2,wide/rows+size*.3)
+ for(let r=0;r<rows;r++){
+  let o=o0+(o1-o0)*(r+.5)/rows,free=i=>i<n&&clearOf(d0+(i+.5)*step,o,size*.45+across*.4)
+  for(let i=0;i<n;){
+   let m=0;while(m<4&&free(i+m))m++
+   if(m===4&&n-i===5&&free(i+4))m++
+   if(m>2){lie(d0+(i+m/2)*step,o+(hash(r,i)-.5)*step*.3,size*.12,along,cols,across,size*1.05,m*step);i+=m;continue}
+   for(let e=0;e<all;e+=rows){let [x,z]=at(d0+(i+.5+(hash(i,r+e)-.5)*.5)*step,o0+(o1-o0)*(r+e+.5)/all),k=hash(x,z),w=size*(.92+.55*k);if(clearOf(...back(x,z),w*.6))shape(shrub,tint(cols,k),x,w*.26,z,w,w*.74,w,0,k*6)}
+   i++}}}
 // laid in small pieces, so that it follows the ground instead of cutting through it
 const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y,n*a<.6||m*b<.6)}}
 function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
@@ -171,6 +194,14 @@ const pool=([d0,d1,o0,o1,round])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+
 
 // ---------------------------------------------------------------- putting a street together
 const rect=(r,m=0)=>[[r[0]-m,r[2]-m],[r[1]+m,r[2]-m],[r[1]+m,r[3]+m],[r[0]-m,r[3]+m]],inRect=(d,o,r,m=0)=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m
+// an electric fence goes right round a plot. plots: [d0, d1, o0, o1]. Lines are cut where they run on past the corner of one,
+// and every wall, fence and gate that stands along its edge gets the wires
+function electrify(line,plots){
+ let out=[],on=(p,q)=>plots.some(r=>inRect(p[0],p[1],r,.6)&&inRect(q[0],q[1],r,.6)),cuts=(a,b)=>[0,1].flatMap(i=>Math.abs(b[i]-a[i])<1||Math.abs(b[1-i]-a[1-i])>1?[]:plots.filter(r=>inRect(...mix(a,b,.5),[...(i?[r[0],r[1]]:[Math.min(a[0],b[0]),Math.max(a[0],b[0])]),...(i?[Math.min(a[1],b[1]),Math.max(a[1],b[1])]:[r[2],r[3]])],.6)).flatMap(r=>[r[i*2],r[i*2+1]]).map(v=>(v-a[i])/(b[i]-a[i]))).filter(k=>k*span(a,b)>1&&(1-k)*span(a,b)>1).sort((x,y)=>x-y)
+ line.forEach((p,i)=>{let q=line[i+1];if(!q)return out.push(p)
+  let at=[p,...cuts(p,q).filter((k,j,l)=>!j||(k-l[j-1])*span(p,q)>1).map(k=>[...mix(p,q,k),p[2],p[3]])]
+  at.forEach((a,j)=>out.push(on(a,at[j+1]||q)&&p[2]!=='house'?[a[0],a[1],a[2],{zap:1,...a[3]}]:a))})
+ return out}
 // ends of lines that stop in mid-air: every end has to touch another line, or a house
 function loose(lines_,houses){
  let segs=lines_.flatMap((l,i)=>l.slice(1).map((q,j)=>[l[j],q,i])),far=(p,[a,b])=>{let L=span(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L/L));return span(p,mix(a,b,t))},out=[]
@@ -186,5 +217,6 @@ return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,door
  // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
  parts(line){
   let out=[];line.forEach((p,i)=>{let q=line[i+1],before=line[i-1]
-   out.push([p,1,()=>corner(p,[before&&[before[2],before[3]],q&&[p[2],p[3]]])]);if(q&&p[2]!=='open'&&p[2]!=='house')out.push([mix(p,q,.5),span(p,q)/2,()=>stretch(p,q,p[2],p[3])])});return out}}
+   out.push([p,1,()=>corner(p,[before&&[before[2],before[3]],q&&[p[2],p[3]]])]);if(q&&p[2]!=='open'&&p[2]!=='house')out.push([mix(p,q,.5),span(p,q)/2,()=>stretch(p,q,p[2],p[3])]);if(q&&p[2]==='house'&&p[3]?.zap)out.push([mix(p,q,.5),span(p,q)/2,()=>wires(p,q,p[3].zap)])});return out},
+ electrify}
 }

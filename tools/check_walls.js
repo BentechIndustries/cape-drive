@@ -20,6 +20,8 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
     const [x,z]=at(from+30,0),start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
     while(calm<4&&performance.now()-start<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}
     for(let d=from+1;d<Math.min(from+60,length);d++)for(const o of lanes){const [u,v]=at(d,o),[p,q]=at(d+1,o);points++;if(fixedCarHit(u,v,Math.atan2(p-u,q-v)))hits.push([d,o])}}
+   // the ends of the streets that meet it or run past it
+   for(let d=-12;d<length+12;d++)for(let o=-45;o<45;o++){const [u,v]=at(d,o),[off,s]=roadAt(u,v);if(!s||off>-1.6||lanes.some(l=>Math.abs(l-o)<3))continue;points++;if(fixedCarHit(u,v,Math.atan2(s[2]-s[0],s[3]-s[1])))hits.push([d,o])}
    return {loose:loose(),hits,points}},name)
   console.log(`${name}: ${loose.length} loose wall ends, ${hits.length} of ${points} places on the road blocked`)
   for(const e of loose)console.log('  loose',e.join(', '));for(const e of hits)console.log('  blocked',e.join(', '))
