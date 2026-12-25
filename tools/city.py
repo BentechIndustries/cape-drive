@@ -60,6 +60,9 @@ AREAS = {
                   (8180, 1950), (8430, 2230), (8560, 2500), (8570, 2850), (8500, 3040), (8250, 3075), (7960, 3140), (7720, 3230), (7560, 3080), (7250, 3075), (6880, 3080),
                   (6680, 2800), (6400, 2720), (6000, 2760), (5700, 2600), (5450, 2520), (5200, 2570), (4950, 2470), (5010, 2200), (5085, 1935), (5050, 1800), (4900, 1720),
                   (4720, 1570), (4540, 1330), (4470, 1180)],
+    # The railway beside Woodstock, from the freeway stubs to the Black River: the main line, the line past Esplanade and Paarden Eiland, the yards and the works
+    'railway': [(4400, 1130), (4400, 690), (4700, 640), (5900, 640), (6400, 660), (6900, 640), (7400, 560), (7900, 440), (8330, 330), (8330, 1240), (8150, 1330),
+                (8100, 1620), (7830, 1700), (7300, 1330), (6900, 1300), (5400, 1160)],
     # Signal Hill Drive, from Kloof Nek past the kramat to the lookout: a strip of open mountain on both sides of the road
     'signal': [(818, 2846), (823, 2910), (847, 2935), (881, 2935), (911, 2896), (909, 2857), (935, 2715), (935, 2463), (965, 2272), (991, 2195), (984, 2089),
                (929, 1923), (929, 1862), (943, 1783), (916, 1558), (924, 1482), (1029, 1354), (1062, 1289), (1152, 1160), (1168, 1059), (1166, 959), (1244, 866),
@@ -70,7 +73,7 @@ AREAS = {
 }
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
 # Buildings modelled by hand, so left out of the tables, and water to cut from the ground
-SKIP = {'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
+SKIP = {'bowl': ('Cape Town Station',), 'waterfront': ('Clock Tower', 'Zeitz Museum of Contemporary Art Africa (MOCAA)')}
 WATER = {'waterfront': waterfront.water_area, 'bowl': waterfront.water_area}  # the bowl holds the end of the Roggebaai Canal
 # The 2023 height raster reads high at the harbour: buildings there with a recorded count fit 6.5 m of raster a storey,
 # not 3.9, and nothing without a record is known to pass eight. The named ones are counted from published descriptions.
@@ -84,7 +87,8 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
             'woodstock': [(4452, 1100), (6900, 1150), (6950, 1500), (7600, 1600), (7900, 2600), (7750, 3050), (7300, 2500), (6500, 1900), (4600, 1500)],
             'bantry': [(-420, 480), (-380, 520), (-420, 560)]}
 COAST = ('camps', 'bantry')  # areas that slope into the open sea
-SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'signal': 0}
+SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0}
+LATE = ('railway', 'signal')  # these rings take what the others leave
 WILD = ('signal',)  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 WINDOW = box(-1500, -2400, 9200, 5450)
 GP_LIMIT = None
@@ -92,7 +96,7 @@ GP_LIMIT = None
 
 def ring_of(name):
     ring = Polygon(AREAS[name]).buffer(0)
-    if name in WILD: ring = ring.difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS if k not in WILD]))  # the town goes first
+    if name in LATE: ring = ring.difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS if k not in LATE]))
     return max(polys(ring), key=lambda p: p.area)
 
 
@@ -135,6 +139,18 @@ def one_way(x):
     return 0
 
 
+def rails(rows):
+    """Every railway track that is still there."""
+    lost = lambda x: any('is_abandoned' in (f.get('values') or []) for f in x.get('rail_flags') or [])
+    return [x['w'] for x in rows['segment'] if x['subtype'] == 'rail' and x['class'] in ('standard_gauge', 'unknown') and x['w'].geom_type == 'LineString' and not lost(x)]
+
+
+def station_halls(whole, rows):
+    """The parts of Cape Town Station that are clear of the tracks and platforms."""
+    busy = shapely.union_all([x['w'].buffer(9) for x in rows['infrastructure'] if x['class'] == 'platform' and x['tags'].get('railway')] + [l.buffer(5) for l in rails(rows)])
+    return [p for p in polys(whole.buffer(0).difference(closed(busy, 12)).buffer(-4).buffer(4)) if p.area > 400]
+
+
 def bridges(x):
     """The line split into (piece, is it on a bridge)."""
     spans = [f.get('between') or [0, 1] for f in x.get('road_flags') or [] if 'is_bridge' in (f.get('values') or [])]
@@ -161,9 +177,9 @@ def streets(rows, zone, walls, name):
         elif c in ('service', 'track'): walks[n, 4].append(x['w'])
         elif c in ('pedestrian', 'cycleway'): walks[n, 5 if c == 'pedestrian' else 2].append(x['w'])
         elif c in ('footway', 'path', 'steps'): walks[n, 2].append(x['w'])
-    # a bridge that no street passes under is just part of the street,
-    under = STRtree([k['g'] for k in kept])
-    over = [d for d in decks if any(d['g'].crosses(kept[i]['g']) and kept[i]['g'].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g']))]
+    # a bridge that no street or railway passes under is just part of the street,
+    below = [k['g'] for k in kept] + rails(rows); under = STRtree(below)
+    over = [d for d in decks if any(d['g'].crosses(below[i]) and below[i].intersection(d['g'].buffer(3)).length > 5 for i in under.query(d['g']))]
     rest = [d for d in decks if d not in over]
     while True:  # nor is one that such a bridge runs on into
         tips = [Point(d['g'].coords[k]) for d in over for k in (0, -1)]
@@ -273,7 +289,7 @@ def square(ij):
     U = lambda l: shapely.union_all(l or [Polygon()])
     road = U([a for a in pick('road')])
     kerb = U([a for a in pick('kerb')])
-    order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 2, 7)] + W['rest'] + [(8, zone)]
+    order = [(0, road), (1, kerb), (4, U([a for a in pick('verge')]))] + [(k, U([g for q, g in zip(W['cover_k'], W['cover']) if q == k and g.intersects(reach)])) for k in (4, 5, 11, 9, 12, 10, 6, 14, 13, 2, 7)] + W['rest'] + [(8, zone)]
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         k = 4 if k == 14 else k
@@ -283,7 +299,7 @@ def square(ij):
         if k in (7, 9, 10, 12): greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
-    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(13)], curbs=curbs, G=greens)]
+    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(14)], curbs=curbs, G=greens)]
 
 
 def build(name):
@@ -303,13 +319,15 @@ def build(name):
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
     homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene)]
-    walls = [x['w'].buffer(0) for x in homes if x['class'] not in ('roof', 'shelter', 'parking')]
+    if name == 'bowl':  # the station covers its platforms with a deck, which tools/rails.py keeps. Only the halls round them stand on the ground
+        homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
+    walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls, name)
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
     open_ = R + (P if name in REST else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
     coast = name in COAST; none = Polygon()
-    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
+    limit = limits([[n, w, pts(l.coords)] for n, w, p, *_ in open_ for l in lines(LineString(p).intersection(ring))], ring, shapely.union_all([green.intersection(ring.buffer(60)), Point(SEAM[1]).buffer(25) if name == 'bantry' else ring if name == 'railway' else Polygon()]), sand.intersection(ring) if coast else none, sea if coast else none)
     scene = scene.intersection(limit.buffer(MARGIN)).difference(sea.buffer(-30) if coast else none)  # the ground runs on a little under water
     if name == 'bantry': scene = scene.difference(sea.intersection(Point(SEAM[1]).buffer(130)))  # beside the older shore, which stands on a wall
     if name in WATER: scene = scene.difference(WATER[name]())
@@ -351,6 +369,7 @@ def build(name):
     cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5)] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
     cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
+    cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
     if name in WILD:  # the lanes of a car park run round and beside its bays: all of it is tar
         bays = [x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x) and x['w'].intersects(scene)]
@@ -620,8 +639,9 @@ def cut_older(html, scene):
 
 def flyovers(areas, older, H):
     """The raised roads of every area with their heights, and the freeway stubs that were never finished."""
-    levels, stubs, names = [], [], []
+    levels, stubs, names, tracks = [], [], [], []
     for x in gp.fetch('transportation', 'segment'):
+        if x['subtype'] == 'rail': tracks.append({**x, 'w': world(shape(x['g']))})
         if x['subtype'] == 'road' and x['g']['type'] == 'LineString':
             if (x.get('names') or {}).get('primary'): names.append((world(shape(x['g'])), x['names']['primary']))
             for v in x.get('level_rules') or []: levels.append((substring(world(shape(x['g'])), *(v['between'] or [0, 1]), normalized=True), v['value']))
@@ -638,7 +658,7 @@ def flyovers(areas, older, H):
     def ground(x, z):
         i, j = min(max((x - HX) / HC, 0), HW - 1.001), min(max((z - HZ) / HC, 0), HN - 1.001); a, b = int(i), int(j); f, g = i - a, j - b
         return float((H[b, a] * (1 - f) + H[b, a + 1] * f) * (1 - g) + (H[b + 1, a] * (1 - f) + H[b + 1, a + 1] * f) * g)
-    out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level)
+    out = flyover.solve([d for a in areas for d in a['decks']], [pts(s.coords) for s in stubs if zone.contains(s)], [r for a in areas for r in a['R']] + older, ground, level, rails({'segment': tracks}))
     index = STRtree([g for g, _ in names])
     for row in out:  # its name, where the map has one at its middle
         x, z = row[1][len(row[1]) // 2][:2]; i = index.query_nearest(Point(x, z), max_distance=2, all_matches=False)
