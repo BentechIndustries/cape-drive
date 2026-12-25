@@ -257,6 +257,9 @@ def unmapped(rows, near):
         if sure < SURE or w.area < 14 or not (near[0] - 60 < x < near[2] and near[1] - 60 < z < near[3]): continue
         if sum(known[i].intersection(w).area for i in tree.query(w)) > .1 * w.area: continue
         if any(w.contains(Point(p)) for p in MISTAKEN): continue
+        touch = [known[i] for i in tree.query(w, predicate='intersects')]
+        if touch: w = max(polys(w.difference(shapely.union_all(touch).buffer(.05))), key=lambda p: p.area, default=Polygon())  # two roofs in one place would flicker
+        if w.area < 14: continue
         out.append(dict(id='google ' + code, g=g, w=w, name='', num_floors=None, height=None, tags={}, **{'class': None}))
     return out
 

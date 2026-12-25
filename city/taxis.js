@@ -14,7 +14,9 @@
   woodstock:{main:['Sir Lowry Road','Victoria Road','Main Road','Albert Road','Newmarket Street','Voortrekker Road'],some:['Lower Main Road']},
   railway:{main:['Voortrekker Road']},
   south:{main:['Main Road','Durban Road','Klipfontein Road']},
-  claremont:{main:['Main Road']}}
+  claremont:{main:['Main Road']},
+  kenilworth:{main:['Main Road'],some:['Rosmead Avenue','Wetton Road']},wynberg:{main:['Main Road','Maynard Road'],some:['Broad Road','Ottery Road','Rosmead Avenue']},
+  plumstead:{main:['Main Road'],some:['Victoria Road']}}
  // where many routes end: Mowbray station, the Grand Parade, Sea Point and Camps Bay
  const RANKS=[[8262,3560,90],[3540,955,80],[-541,590,35],[-736,4143,22]]
  let known=null

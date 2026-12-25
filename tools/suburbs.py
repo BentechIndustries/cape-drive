@@ -7,12 +7,12 @@ like the rest of the map (© OpenStreetMap contributors, ODbL). Where two overla
 goes before the City Centre. A few well-known areas have no boundary there. Those in LOCAL are cut out of the suburb they
 lie in, half way between the middles given, and MOUNTAIN names the slopes that belong to no suburb.
 """
-import json
+import json, os
 import shapely
 from shapely.geometry import MultiPoint, Point, box
 from city import AREAS, gp, polys, shape, world
 
-FRAME = box(-1500, -2600, 9100, 8600)
+FRAME = box(-1500, -2600, 10100, 14500)
 NAMES = {"Deuvil's Peak Estate": "Devil's Peak"}
 SKIP = ('Riebeek Square', 'Church Square', 'Grand Parade')
 # suburb: the areas inside it, with their middles
@@ -31,7 +31,7 @@ def split(g, middles):
 
 
 def main():
-    areas = [json.loads(open(f'city/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS]
+    areas = [json.loads(open(f'city/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS if os.path.exists(f'city/{k}.js')]
     seen = shapely.union_all([box(-1000, -1800, 2700, 600)] + [shapely.Polygon(a['limit']).buffer(0) for a in areas]).buffer(100)  # what the map shows
     campus = max((world(shape(x['g'])).buffer(0) for x in gp.fetch('base', 'land_use') if x['class'] == 'university' and 'Polygon' in x['g']['type']), key=lambda g: g.area)
     rows = [(x['names']['primary'], world(shape(x['g'])).buffer(0)) for x in gp.fetch('divisions', 'division_area')
