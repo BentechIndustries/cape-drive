@@ -198,6 +198,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rondebosch.js"></script>
 <script src="city/rondebosch-main.js"></script>
 <script src="city/claremont-main.js"></script>
+<script src="city/lanes.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1079,7 +1080,9 @@ let segments=[]
 for(let [n,w,p] of R)each(p,(x,z,l,r,X,Z,u,v)=>segments.push([X,Z,u,v,w,n]))
 // m: where a corner is on its line, sideways and along, and half the line's width and length; r: the line's heading
 const lines={v:[],c:[],m:[],r:[]}
+let painted=[] // what city/lanes.js has to keep clear of, until it has laid the lines of Sea Point and Green Point
 function paintLine(x,z,r,len,wid,color,y=.014,soft=Math.min(len,wid)<=1.2){
+ painted?.push([x,z,r,len,wid])
  let c=new T.Color(color),n=Math.max(1,Math.ceil(len/6)),dx=sin(r),dz=cos(r)
  for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len,q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
   for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b);lines.m.push((k===1||k===2?1:-1)*wid/2,k>1?b:a,soft?wid/2:0,len/2);lines.r.push(r)}}}
@@ -1186,10 +1189,6 @@ R.forEach(([name,w,p],id)=>{
   if(w<7)continue
   let clear=!state[clamp(i-7,0,pts.length-1)]&&!state[clamp(i+7,0,pts.length-1)]&&!state[i]
   if(!clear)continue
-  if(w===10||w===2*MAIN.half){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)
-   if(w>10&&i%9<5&&i%9%5===0)paintLine(x+3.3*cos(r),z-3.3*sin(r),r,1.5,.11,PAINT)}
-  else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
-  if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
   if((w===10||w===2*MAIN.half)&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
  }})
 for(let a of approaches){
@@ -2946,6 +2945,7 @@ function oneWayAt(x,z,r){
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(s.l*s.l||1),0,1),d=hypot(x-s.X-t*dx,z-s.Z-t*dz)
   if(d<best){best=d;way=Math.sign(c)}}
  return way}
+CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86) // the lines between the lanes of Sea Point and Green Point
 // Traffic keeps left. side is 1 for the kerb on the left of heading r and -1 for the right. Most cars
 // face the way their lane runs; some on quiet two-way streets were left on the wrong side.
 function parkedHeading(x,z,r,side,w){

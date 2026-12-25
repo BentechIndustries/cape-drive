@@ -452,10 +452,12 @@ OPEN.push([...HERTZOG.at(-17,-18),55,()=>{let g=HERTZOG,col=0xd6ccb6
  for(let v=-63;v<27;v+=1.75)slab(g,-42,v<-36?-18:9,v,v+.85,6.3+(Math.floor((v+63)/9)%2)*.25,.5,col,8)
  for(let u of [-41,-29,-19,-6,8])slab(g,u-.35,u+.35,u>-18?-36:-63,27,5.7,.65,0xc6bba4,8)
  for(let u of [-41,-19,8])for(let v=-60;v<=26;v+=8.5){if(u>-18&&v<-36)continue;let [x,z]=g.at(u,v);if(!free(x,z,1.6)||Math.abs(v-9.5)<4.6||Math.abs(v+32)<4.6)continue;block(store('trim',x,z),x,z,-.3,6.1,.9,.9,...F,C3(0xc6bba4),8,.3);furniture.push([x,z,x,z,.6,false])}}])
-// brick crossings on the Heerengracht and Hertzog Boulevard
+// brick crossings on the Heerengracht and Hertzog Boulevard, with no lane lines on them
+const BRICKED=[]
 {let at=([x,z],along,l=12)=>[Math.round(x),Math.round(z),8,()=>{let d=along?F:E;strip([[x-d[0]*l/2,z-d[1]*l/2],[x+d[0]*l/2,z+d[1]*l/2]],4.4,BRICK);for(let k=-l/2+1;k<l/2;k+=1.3){let q=[x+d[0]*k,z+d[1]*k],n=along?E:F;paintLine(...q,Math.atan2(...n),2.6,.55,PAINT,.02)}}]
- for(let q of [[3778,358.5],[3864,257],[3928,185],[3812,389.5],[3866,328],[3911,276],[3966,212]])OPEN.push(at(q,false,10))
- for(let q of [[3912,299],[4020,391.5],[3893,347],[3984,426.5]])OPEN.push(at(q,true,7))}
+ let laid=(q,along,l)=>{OPEN.push(at(q,along,l));BRICKED.push([...q,along?F:E,l/2])}
+ for(let q of [[3778,358.5],[3864,257],[3928,185],[3812,389.5],[3866,328],[3911,276],[3966,212]])laid(q,false,10)
+ for(let q of [[3912,299],[4020,391.5],[3893,347],[3984,426.5]])laid(q,true,7)}
 // rings of hedge and brick on the roundabout at the convention centre
 OPEN.push([3979,161,30,()=>{let g=grid(3979,161);for(let r of [11,16.5,22])for(let q=0;q<4;q++)for(let i=0;i<7;i++){let a=(q+.13+i*.106)*Math.PI/2,b=a+.106*Math.PI/2,[x,z]=g.at(r*Math.cos((a+b)/2),r*Math.sin((a+b)/2)),n=[Math.cos((a+b)/2),Math.sin((a+b)/2)],N=[n[0]*E[0]+n[1]*F[0],n[0]*E[1]+n[1]*F[1]];block(store('trim',x,z),x,z,-.1,.95,r*(b-a)+.1,1.1,...N,C3(0x476030),18,hash(x,z));furniture.push([x,z,x,z,.8,false])}
  for(let r of [5.5,13.7,19.2])for(let i=0;i<36;i++){let a=i*Math.PI/18,b=a+Math.PI/18;strip([g.at(r*Math.cos(a),r*Math.sin(a)),g.at(r*Math.cos(b),r*Math.sin(b))],1.7,BRICK)}
@@ -509,6 +511,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
    if(kind==='residential'||kind==='hotel'||(b[0]||0)>3)continue
    let p=b[2];gone.add(b);add.push(row(p,h,kind==='storage_tank'?0xdcdbd4:SHEDS[Math.floor(hash(...p[0])*SHEDS.length)],()=>kind==='storage_tank'?tank(p,h):shed(p,h,Math.abs(size(p)))))}}
  lots(area,i,j,data)
+ if(area==='bowl'&&data.marks)data.marks=data.marks.filter(([x,z,,l,w])=>w!==.11||!BRICKED.some(([X,Z,d,half])=>Math.abs((x-X)*d[0]+(z-Z)*d[1])<half&&Math.abs((x-X)*d[1]-(z-Z)*d[0])<2.4+l/2))
  if(area==='bowl')for(let o of OPEN)if(Math.floor(o[0]/500)===i&&Math.floor(o[1]/500)===j)(data.local??=[]).push(o)
  if(gone.size)data.B=data.B.filter(b=>!gone.has(b)).concat(add)})
 // from far away glass and frame blur into one colour
