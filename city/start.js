@@ -27,7 +27,7 @@ const CITY={areas:[],land:null,
   this.cells9??=new Uint8Array(this.share.length)
   let i=Math.floor((x+1420)/14),j=Math.floor((z+2500)/14);if(i<1||j<1||i>W-3||j>this.share.length/W-3)return this.has(x,z)
   let n=at(i,j)+at(i+1,j)+at(i,j+1)+at(i+1,j+1);return n===8||n!==4&&this.has(x,z)},
- // spots offered in the menu and pinned on the map: put on the left of the named street, nearest the point
+ // spots pinned on the map: put on the left of the named street, nearest the point
  places:[],
  place(id,name,street,x,z,turn=0){
   let best=1e9,at=null

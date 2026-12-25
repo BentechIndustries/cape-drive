@@ -291,5 +291,4 @@ const streetList=CITY.allStreets().map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.ma
 CITY.minimap=(m,x,z)=>{
  m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
  m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
-for(let {id,name} of CITY.places){let b=document.createElement('button');b.dataset.place=id;b.textContent=name;b.onclick=()=>visit(id);document.querySelector('#visits').append(b)}
 }
