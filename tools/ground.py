@@ -1,4 +1,4 @@
-"""How the ground of the island looks from above: city/ground.webp, which city/terrain.js lays over the open slopes.
+"""How the ground of the island looks from above: city/ground.js, which city/terrain.js lays over the open slopes.
 
     pip install rasterio numpy pillow shapely scipy
     python tools/ground.py
@@ -7,7 +7,7 @@ One Sentinel-2 scene as in tools/satellite.py, cut to the grid of the ground, on
 shore that tools/island.py draws through the suburbs, grass, sand and rock are painted over the houses that stand there.
 Contains modified Copernicus Sentinel data 2026.
 """
-import os
+import base64, io, os
 import numpy as np, rasterio, shapely
 from PIL import Image
 from rasterio.transform import Affine
@@ -16,7 +16,7 @@ from scipy.ndimage import gaussian_filter
 import city, island
 from satellite import SCENE
 
-OUT = os.path.join(city.OUT, 'ground.webp')
+OUT = os.path.join(city.OUT, 'ground.js')  # a page opened from a disk may not read a picture file into the graphics card, so it is packed in a script
 
 
 def picture():
@@ -37,5 +37,6 @@ if __name__ == '__main__':
     t = np.clip((125 - d) / 20, 0, 1)[..., None] * dry[..., None]; p = p * (1 - t) + grass * (1 + .12 * n[..., None]) * t
     t = np.clip((78 - d) / 16, 0, 1)[..., None]; p = p * (1 - t) + sand * (1 + .06 * n[..., None]) * t
     sea = ~dry & (d > 60); p[sea] = np.array([.05, .16, .19]) * .5 + p[sea] * .5
-    Image.fromarray((np.clip(p, 0, 1) * 255).astype('u1')).save(OUT, quality=80, method=6)
+    file = io.BytesIO(); Image.fromarray((np.clip(p, 0, 1) * 255).astype('u1')).save(file, 'WEBP', quality=80, method=6)
+    open(OUT, 'w').write('CITY.groundPhoto="data:image/webp;base64,' + base64.b64encode(file.getvalue()).decode() + '"\n')
     print(OUT, os.path.getsize(OUT) // 1000, 'KB')

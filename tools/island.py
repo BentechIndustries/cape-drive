@@ -8,7 +8,7 @@ World axes are metres east and south of 18.385 E, 33.916 S, as in tools/city.py.
 """
 import base64, json, os
 import numpy as np, shapely
-from shapely import Polygon, box
+from shapely import Polygon
 from shapely.geometry import shape
 import city, green_point as gp
 from green_point import polys, world
@@ -120,10 +120,23 @@ def squeezed(H):
     return bytes(out)
 
 
+def dry(main):
+    """The hole in the sheet of open sea. Along the older coasts and round the harbour, which has water of its own, it follows them
+    exactly. Elsewhere the sheet runs on 30 m under the beach, so that the waterline is where the ground rises out of it."""
+    table = lambda f, a: json.JSONDecoder().raw_decode((s := open(os.path.join(city.OUT, f)).read())[s.index(a) + len(a):])[0]
+    first = [tuple(p) for p in table('../index.html', '"C":') if p[0] < 2560]; coast = [tuple(p) for p in table('land.js', '"coast":')]
+    harbour = shapely.union_all([Polygon(p[0]).buffer(.05) for p in table('harbour-data.js', '"sea":')])
+    known = shapely.union_all([shapely.LineString(first + coast).buffer(60), shapely.box(2560, -2700, 8040, 508)])
+    town = Polygon([(2560, -1872), *first, *coast, (0, 5440), (2560, 5440)]).buffer(0)
+    fjord = main.difference(harbour.buffer(5))
+    hole = shapely.union_all([main.buffer(-30).difference(known), main.intersection(known.buffer(40)).difference(shapely.LineString(first + coast).buffer(61)), town, harbour, fjord.intersection(shapely.box(2560, -2700, 8040, 508))])
+    return Polygon(max(polys(hole.buffer(.6).buffer(-.6)), key=lambda p: p.area).exterior)
+
+
 if __name__ == '__main__':
     main, isles = outline(); H = ground(); b = squeezed(H)
     ring = lambda p, t: [[round(x, 1), round(z, 1)] for x, z in p.simplify(t).exterior.coords[:-1]]
-    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles])
+    data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15))
     path = os.path.join(city.OUT, 'island.js')
     open(path, 'w').write('CITY.island=' + json.dumps(data, separators=(',', ':')) + '\n')
     print('island', round(main.area / 1e6, 1), 'square km, coast', round(main.length / 1000, 1), 'km, highest', round(H[H < 1100].max()), 'm, city/island.js', os.path.getsize(path) // 1000, 'kB')

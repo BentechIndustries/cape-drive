@@ -6,8 +6,8 @@ const SIZE=500,HALF=250
 const DATA=[2700,3300],near_=()=>({low:[450,650],standard:[650,900],high:[1100,1400]})[quality],CLOSE=()=>({low:[150,230],standard:[230,330],high:[360,480]})[quality]
 // The older districts keep the number lists their meshes were made from. Nothing reads them again.
 cells.clear();terrain.length=tint.length=segments.length=shopfronts.length=0
-// Their ground, streets and hills were drawn even when behind the player: give them bounds, so they are skipped there.
-for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&(o===hills||o.material.userData?.kind!==undefined)){
+// Their ground and streets were drawn even when behind the player: give them bounds, so they are skipped there.
+for(let o of S.children)if(o.isMesh&&!o.frustumCulled&&o.material.userData?.kind!==undefined){
  o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;s.radius+=130;o.frustumCulled=true}
 renderer.prepareSheet?.() // the 2D fallback reads the static batches before they are released
 batches.clear();for(let k in lines)lines[k].length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
