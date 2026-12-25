@@ -6,7 +6,7 @@
 // sees of them from far away.
 if(isGL){
 const N=32,FINE=HC/4,TOP=6 // the coarsest size: TOP doublings of the finest
-const KEEP=260,BUDGET=3 // pieces kept, and milliseconds per frame for new ones
+const KEEP=CITY.small?150:260,BUDGET=3 // pieces kept, and milliseconds per frame for new ones
 const HIDDEN=-4 // land lower than this lies under the sea
 
 // ---------------------------------------------------------------- heights
@@ -46,7 +46,7 @@ function build(level,I,J){
   p[o*3]=HX+(u0+i*s)*FINE;p[o*3+1]=y;p[o*3+2]=HZ+(v0+j*s)*FINE
   let a=(Y[k-1]-Y[k+1])/2,b=(Y[k-W-2]-Y[k+W+2])/2,l=127/hypot(a,step,b);n[o*4]=a*l;n[o*4+1]=step*l;n[o*4+2]=b*l}
  index.rim.forEach((k,i)=>{let o=W*W+i;p[o*3]=p[k*3];p[o*3+1]=p[k*3+1]-Math.max(1.5,step*.45);p[o*3+2]=p[k*3+2];for(let c=0;c<3;c++)n[o*4+c]=n[k*4+c]})
- let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setIndex(index.ix)
+ let g=new T.BufferGeometry();g.setAttribute('position',CITY.sentOnce(new T.BufferAttribute(p,3)));g.setAttribute('normal',CITY.sentOnce(new T.BufferAttribute(n,4,true)));g.setIndex(index.ix)
  let half=N*step/2;g.boundingSphere=new T.Sphere(new T.Vector3(p[0]+half,(low+high)/2,p[2]+half),hypot(half,(high-low)/2+deep+step,half))
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.castShadow=false;o.userData.solid=false;o.userData.still=true;o.visible=false;o.matrixAutoUpdate=false;hills.add(o)
  return {o,used:0}}
@@ -89,7 +89,7 @@ material.onBeforeCompile=s=>{
 // ---------------------------------------------------------------- which pieces to show
 const pieces=new Map(),key=(l,i,j)=>(l*4096+i)*4096+j
 let turn=0,wanted=[],shown=[],showing=[]
-const reachOf=()=>({low:1.05,standard:1.35,high:1.7})[quality]||1.35
+const reachOf=()=>CITY.small?.85:({low:1.05,standard:1.35,high:1.7})[quality]||1.35
 function away(l,i,j,x,z){let size=N*FINE*(1<<l),a=HX+i*size,b=HZ+j*size;return hypot(Math.max(a-x,0,x-a-size),Math.max(b-z,0,z-b-size))}
 function choose(l,i,j,x,z,reach){
  let k=key(l,i,j),q=pieces.get(k);if(!q){wanted.push([l,i,j,k]);return false}

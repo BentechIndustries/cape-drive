@@ -107,6 +107,7 @@ for(let o of parts.values()){
  let g=new T.BufferGeometry();for(let [k,v,n] of [['position',o.p,3],['uv',o.u,2],['color',o.c,3],['lit',o.l,1]])g.setAttribute(k,new T.Float32BufferAttribute(v,n));g.computeVertexNormals()
  {let n=g.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<0)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i))} // up, whichever way the line runs
  still(g,o.m,.8,false).userData.solid=false}
+parts.clear() // or the numbers stay for as long as anything in this file does
 
 // ---------------------------------------------------------------- stones beside the path
 const stoneMat=new T.MeshLambertMaterial({map:slab}),lump=new T.IcosahedronGeometry(.5,1)
