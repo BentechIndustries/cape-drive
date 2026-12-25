@@ -137,10 +137,10 @@ There are two launches on Lion's Head and one on Signal Hill, each with a green 
 `city/crash.js` decides what happens when the Golf hits something.
 
 * **Glancing hits scrape past.** Only the speed into the obstacle is lost, and the car turns along it. If no more than 0.85 m of the car's width catches the corner of something, it slips off to the side. Steer away and it does so up to 1.3 m (`CLIP`, `CLIP_AWAY`). A square hit stops the car and throws it back a little.
-* **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.32 m deep (`DEEP`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
+* **You see and hear it.** Above 2.5 m/s into the obstacle (`BANG`) there is a crash with a jolt, bits, dust and sparks. The body dents where it was hit, at most 0.4 m deep (`DEEP`), and 0.12 m beside the cabin (`CABIN`), so that the door doesn't come through the dashboard. Number plates and badges bend with the body (`onTop()`). Dents don't change how the car drives. Reset and fast travel repair it. The sounds follow the slider for the car.
 * What you hit stays as it is: other cars, gates and fences don't dent or break.
 
-`node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them.
+`node tools/check_crash.js` drives into walls, posts and the corner of a car, and checks that the car never ends up inside them. It also checks that the plates stay on the dented body and that a repair puts everything back.
 
 ## Fighting
 
