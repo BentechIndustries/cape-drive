@@ -6,7 +6,7 @@
 // each step of the physics, rideOn() tells `land` how hard the car comes down, and draw() calls `step` once a frame.
 // LOUD holds the volume of each sound.
 {
-const LOUD={turn:.19,lock:.24,scrub:.25,grit:.33,grass:.5,jet:.2,road:.08,light:.55,release:.26,bump:.8}
+const LOUD={turn:.065,lock:.08,scrub:.08,grit:.2,grass:.3,jet:.2,road:.08,light:.55,release:.26,bump:.8}
 const RATE=32000,LOOPS=['scrub','jet','road']
 const clips={},loops={}
 let ctx,bus,tone,ready=false
