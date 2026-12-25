@@ -275,7 +275,7 @@ function nave(o){
  for(let m of [-1,1]){
   // brick over the shops with a white cornice under it, and an arched window in each bay
   let wall=(a,b,y0,y1,kind,c,k,off=0)=>quad(kind,[P(a,m*(h-off),y0),P(b,m*(h-off),y0),P(b,m*(h-off),y1),P(a,m*(h-off),y1)],c,k,[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]])
-  for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay,s=(a+b)/2,r=Math.min(1.75,(eave-HEAD-.75));wall(a,b,HEAD,eave,'brick',0xffffff,[.84,.84,.98,.98]);lunette(null,(u,y)=>P(u,m*(h-.03),y),s,HEAD+.85,r)
+  for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay,s=(a+b)/2,r=Math.min(1.75,(eave-HEAD-.75));wall(a,b,HEAD,eave,'brick',0xffffff,[.84,.84,.98,.98]);lunette(null,(u,y)=>P(u,m*(h-.07),y),s,HEAD+.85,r)
    box('paint',f,a-.22,a+.22,Math.min(m*h,m*(h-.8)),Math.max(m*h,m*(h-.8)),HEAD+.1,HEAD+.55,0xf6f3ec)}
   box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.35,HEAD+.45,0xf8f5ee,{hard:true})
   // boarded slope, then glass up to the ridge
