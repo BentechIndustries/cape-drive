@@ -39,7 +39,7 @@ const shut=(x,z)=>step(x,z)>FOOT
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
  R.forEach(([name,w,p],id)=>{if(w>=NARROW)rows.push({name,w,p,id,way:p.slice(1).map(([u,v],i)=>oneWayAt((u+p[i][0])/2,(v+p[i][1])/2,heading(p[i],[u,v])))})})
- for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
+ for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop,aside],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,aside,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
   strip:(v=>v-Math.floor(v)<.5?-1:1)(sin(i*127.1+3*311.7)*43758.5453)})}) // which side has the parked cars, as in tools/city.py
  // Where a point lies on a street, as [distance, street, number of the piece, how far along it]. up: its height on a raised road
  const onto=(q,most,o,up=0,street=false)=>{
@@ -281,7 +281,7 @@ function halves(e,dir){
  return !e.o.deck&&roadCells.at(x,z).some(s=>{
   if(s.id===e.o.id||s.w<6)return false
   let c=cos(s.r-r),d=Math.abs((x-s.X)*cos(s.r)-(z-s.Z)*sin(s.r)),t=(x-s.X)*sin(s.r)+(z-s.Z)*cos(s.r);return Math.abs(c)>.96&&d<4&&t>0&&t<hypot(s.u-s.X,s.v-s.Z)})?1.3:0}
-const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<6?1.15:e.o.w<7?1.36:e.o.w<9?1.15:e.o.w>10?1.75:1.48 // seven-metre streets have a parking strip on only one side
+const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<6?1.15:e.o.w<7?1.36:(e.o.w<9?1.15:e.o.w>10?1.75:1.48)-(e.o.aside||0)*dir // seven-metre streets have a parking strip on only one side; aside: how far to the right of the line the middle of the lanes lies, where a street has that in its row
 // how far short of a corner a lane ends, for room to turn
 function setBack(e,n){
  const away=(e,n)=>{let p=e.a===n?e.p:[...e.p].reverse();return Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1])}

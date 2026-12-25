@@ -496,7 +496,7 @@ for(let a of CITY.areas)if(a.name==='bowl')for(let st of STREETS){
  let [n,w,p,...more]=a.R[k],[[i0,q0],[i1,q1]]=st.cut
  let parts=[[w,[...p.slice(0,i0),q0]],[st.lane||st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.some(v=>Math.hypot(v[0]-q[0][0],v[1]-q[0][1])>1))
  a.R[k]=[n,...parts[1],...more];for(let v of [parts[0],parts[2]])if(v)a.R.push([n,...v,...more])}
-{let n=0;for(let a of CITY.areas){a.firstStreet=n;n+=a.R.length}CITY.streetCount=n} // the rows added above have shifted the numbers
+CITY.number()
 let named=STREETS.flatMap(st=>st.rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2])])).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[]])
 CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]
 Object.assign(CITY.signColours??={},{'Burger King':['#d9dad6','#b3322a'],'Grand Daddy':['#35343a','#ffffff'],'Tigers Milk':['#e9e6de','#c23a2e'],'Pan African Market':['#54221e','#f0c65a'],'Mali South':['#2446a0','#ffffff'],'Hot Ink':['#e6e8ea','#2c4fa3'],
