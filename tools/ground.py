@@ -3,7 +3,7 @@
     pip install rasterio numpy pillow shapely scipy
     python tools/ground.py
 
-One Sentinel-2 scene as in tools/satellite.py, cut to the grid of the ground, one pixel for each of its points. Along the
+One Sentinel-2 scene (https://registry.opendata.aws/sentinel-2-l2a-cogs/), cut to the grid of the ground, one pixel for each of its points. Along the
 shore that tools/island.py draws through the suburbs, grass, sand and rock are painted over the houses that stand there.
 Contains modified Copernicus Sentinel data 2026.
 """
@@ -14,8 +14,8 @@ from rasterio.transform import Affine
 from rasterio.warp import Resampling, reproject
 from scipy.ndimage import gaussian_filter
 import city, island
-from satellite import SCENE
 
+SCENE = '34/H/BH/2026/12/S2B_34HBH_20261225_0_L2A'  # 25 December 2026
 OUT = os.path.join(city.OUT, 'ground.js')  # a page opened from a disk may not read a picture file into the graphics card, so it is packed in a script
 
 
