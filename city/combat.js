@@ -98,7 +98,7 @@ function dodge(){
 const coming=h=>h.brawl.act==='wind'&&h.brawl.t>h.brawl.long-.3||h.brawl.act==='strike'&&!h.brawl.done
 const catchable=()=>{ // whose punch is it
  let [lx,lz]=looking(),best=null,near=2.35
- for(let h of fighting()){if(!coming(h)||h.rag)continue
+ for(let h of fighting()){if(!coming(h)||h.rag||h.baton)continue // a baton can't be caught
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<near&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-(h.up??gnd(h.x,h.z)))<1.1){near=d;best=h}}
  return best}
 const TOSS={hold:.14,turned:.5,slam:.98,T:1.42,miss:.5}
@@ -360,9 +360,9 @@ function step(dt){
     if(wide){let s=(h.x-person.x)*-uz+(h.z-person.z)*ux<0?-1:1;[ux,uz]=[ux-uz*s*.9,uz+ux*s*.9];vx*=.72;vz*=.72} // swept aside, so that the slide goes past
     land(h,ux,uz,k.kind);hero.jolt=1.6;if(drop){slow=Math.max(slow,.16);vx*=.8;vz*=.8}else if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
- let near=fighting().some(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
+ let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=near&&walk?'F　Hit　 ·　Q　Dodge　 ·　R　Catch and throw　 ·　Two hits, then F　Kick　 ·　Shift　Run':''}
+ api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·${close.every(h=>h.baton)?'':'　R　Catch and throw　 ·'}　Two hits, then F　Kick　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){if(slow<=0)return 1;slow-=elapsed;return .3}
 

@@ -75,7 +75,7 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
-* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing.
+* **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing. A baton can't be caught, so the armed response guards can't be thrown.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
