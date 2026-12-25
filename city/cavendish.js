@@ -27,7 +27,8 @@ const both=(kind,p,out,...more)=>{face(kind,p,out,...more);face(kind,p,out.map(v
 // a square bar between two points
 function beam(kind,p,q,w,colour=WHITE,h=w){
  let d=unit(p.map((v,i)=>q[i]-v)),a=unit(cross(d,Math.abs(d[1])>.95?[1,0,0]:[0,1,0])),b=cross(a,d),o=(e,i,j)=>e.map((v,k)=>v+a[k]*i*w/2+b[k]*j*h/2)
- for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face_(kind,[o(p,i,j),o(q,i,j),o(q,k,l),o(p,k,l)],a.map((v,m)=>(v*(i+k)+b[m]*(j+l))/2),colour,8,NOWIN)}
+ for(let [i,j,k,l] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])face_(kind,[o(p,i,j),o(q,i,j),o(q,k,l),o(p,k,l)],a.map((v,m)=>(v*(i+k)+b[m]*(j+l))/2),colour,8,NOWIN)
+ if(w>=.3)for(let [e,k] of [[p,-1],[q,1]]){let c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>o(e,i,j));face_(kind,k<0?c:c.reverse(),d.map(v=>v*k),colour,8,NOWIN)}}
 // a box in the grid
 function box(kind,e0,e1,s0,s1,y0,y1,colour,type=8){
  for(let [p,o] of [[[[e0,s0],[e1,s0]],[0,-1]],[[[e0,s1],[e1,s1]],[0,1]],[[[e0,s0],[e0,s1]],[-1,0]],[[[e1,s0],[e1,s1]],[1,0]]])face(kind,[P(...p[0],y0),P(...p[1],y0),P(...p[1],y1),P(...p[0],y1)],o,colour,type)
@@ -58,7 +59,7 @@ const BAY=8.4,HEAD=4.4
 // two white pipes on a stone bracket, with a curved white fin at the top
 function strut(o,a,top){
  let y=o.g(a)+HEAD,pt=(da,b,h)=>o.pt(a+da,b,h)
- for(let [w0,w1,b,y0,y1] of [[.62,.36,.5,y-.2,y+1.5]]){let c=[[-w1/2,y0-1.6,.16],[w1/2,y0-1.6,.16],[w0/2,y1,b],[-w0/2,y1,b]];face('trim',c.map(([d,h,k])=>pt(d,k,h)),o.n,0xbab4a5);for(let m of [-1,1])face('trim',[pt(m*w1/2,0,y0-1.6),pt(m*w1/2,.16,y0-1.6),pt(m*w0/2,b,y1),pt(m*w0/2,0,y1)],o.u.map(v=>v*m),0xa8a294);face('trim',[pt(-w0/2,0,y1),pt(w0/2,0,y1),pt(w0/2,b,y1),pt(-w0/2,b,y1)],[0,0,1],0xbab4a5)}
+ for(let [w0,w1,b,y0,y1] of [[.62,.36,.5,y-.2,y+1.5]]){let c=[[-w1/2,y0-1.6,.16],[w1/2,y0-1.6,.16],[w0/2,y1,b],[-w0/2,y1,b]];face('trim',c.map(([d,h,k])=>pt(d,k,h)),o.n,0xbab4a5);face('trim',[pt(-w1/2,0,y0-1.6),pt(w1/2,0,y0-1.6),pt(w1/2,.16,y0-1.6),pt(-w1/2,.16,y0-1.6)],[0,0,-1],0xa8a294);for(let m of [-1,1])face('trim',[pt(m*w1/2,0,y0-1.6),pt(m*w1/2,.16,y0-1.6),pt(m*w0/2,b,y1),pt(m*w0/2,0,y1)],o.u.map(v=>v*m),0xa8a294);face('trim',[pt(-w0/2,0,y1),pt(w0/2,0,y1),pt(w0/2,b,y1),pt(-w0/2,b,y1)],[0,0,1],0xbab4a5)}
  for(let m of [-1,1])beam('trim',pt(m*.2,.32,y+1.4),pt(m*.2,.32,top),.17);for(let h=y+3;h<top-.5;h+=2.6)beam('trim',pt(-.2,.32,h),pt(.2,.32,h),.13)
  // the fin: a blade that sweeps out and up
  let arc=k=>[.3+2.3*sin(k*1.35),top-.9+1.7*(1-cos(k*1.5))];for(let i=0;i<5;i++){let [b,h]=arc(i/5),[c,j]=arc((i+1)/5),w=k=>.75*(1-.55*k);both('trim',[pt(-w(i/5),b,h),pt(w(i/5),b,h),pt(w((i+1)/5),c,j),pt(-w((i+1)/5),c,j)],[...o.n.map(v=>-v*.5),1],WHITE)}
@@ -109,10 +110,10 @@ function walls(){
  // Dreyer Street: shop windows and the two ways in
  for(let i of [6,7]){let o=E[i],cut=DOORS.slice(0,2).map(d=>(d.s-o.p[1])/(o.q[1]-o.p[1])*o.l).filter(a=>a>-1&&a<o.l+6).map(a=>[a-4.9,a+4.9]),from=0
   for(let [a,c] of [...cut,[o.l,o.l]]){a=clamp(a,0,o.l);if(a>from+.2)windows(o,from,a,{h:3.2});if(c>from&&c<=o.l+6&&a<o.l)wall(o,a,Math.min(c,o.l),x=>o.g(x)-1.6,HEAD,0x8f8c86);from=Math.min(Math.max(from,c),o.l)}
-  wall(o,0,o.l,HEAD,DECK,PLASTER);slab(o,0,o.l,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<o.l;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0x918b7d,.02,8,'trim')}
- o=E[8];windows(o,0,16,{h:3.2});plain(o,16,o.l,DECK,{hoods:false})
+  wall(o,0,o.l,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,o.l,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<o.l;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0x918b7d,.02,8,'trim')}
+ o=E[8];windows(o,0,16,{h:3.2});wall(o,0,16,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER);slab(o,0,16,0,.16,HEAD,HEAD+.5,0x3b3d40);for(let a=4;a<16;a+=8.4)wall(o,a-.03,a+.03,HEAD,DECK,0x918b7d,.02,8,'trim');plain(o,16,o.l,DECK,{hoods:false})
  // the arched shopfront at the corner of Warwick Street
- for(let i of [9,10]){let o=E[i];windows(o,0,o.l,{h:3.6,fascia:0x1b1c1e,tint:0xd9b233});wall(o,0,o.l,HEAD,DECK,PLASTER)}
+ for(let i of [9,10]){let o=E[i];windows(o,0,o.l,{h:3.6,fascia:0x1b1c1e,tint:0xd9b233});wall(o,0,o.l,x=>Math.min(HEAD,o.g(x)+HEAD-.05),DECK,PLASTER)}
  {let o=E[9],m=o.l/2,R=5.2,g=o.g(m);for(let i=0;i<14;i++){let a=PI*i/14,b=PI*(i+1)/14,q=(t,r,k)=>o.pt(m-r*cos(t),k,g+HEAD-.4+r*.62*sin(t));face('trim',[q(a,R,.9),q(b,R,.9),q(b,R-.7,.9),q(a,R-.7,.9)],o.n,0xd2ccbd);face('trim',[q(a,R,0),q(b,R,0),q(b,R,.9),q(a,R,.9)],[0,0,1],0xc2bcad);face('trim',[q(a,R-.7,.5),q(b,R-.7,.5),o.pt(m,.5,g+HEAD-.4),o.pt(m,.5,g+HEAD-.4)],o.n,0xb9b3a4)}slab(o,m-R-.3,m+R+.3,0,1,g+HEAD-1,g+HEAD-.35,0x1b1c1e);sign('WOOLWORTHS',o.pt(m,1.04,g+HEAD-.68),o.n,6,.5);for(let k of [-1,1])slab(o,m+k*R-.4,m+k*R+.4,0,.9,g-1.5,g+HEAD-1,0xd2ccbd)}
  // Warwick Street, behind the ramp
  plain(E[11],0,E[11].l,DECK,{hoods:false})
@@ -140,7 +141,7 @@ function roof(){
  let over=1.5,grown=UPPER.map((p,i)=>{let a=UPPER[(i+UPPER.length-1)%UPPER.length],b=UPPER[(i+1)%UPPER.length],o=edge(a,p),q=edge(p,b),k=over/Math.max(.5,1+o.n[0]*q.n[0]+o.n[1]*q.n[1]);return [p[0]+(o.n[0]+q.n[0])*k,p[1]+(o.n[1]+q.n[1])*k]})
  flat('shell',grown,[WELL],EAVE+.8,ROOF,1,21);flat('shell',grown,[WELL],EAVE,0xb9b5a9,-1)
  grown.forEach((p,i)=>{let o=edge(p,grown[(i+1)%grown.length]);wall(o,0,o.l,EAVE,EAVE+.85,GREEN)})
- for(let i=0;i<4;i++){let a=WELL[i],b=WELL[(i+1)%4],m=[-(a[0]+b[0])/2+.8,-(a[1]+b[1])/2];face('shell',[P(...a,WELL_FLOOR),P(...b,WELL_FLOOR),P(...b,EAVE+.8),P(...a,EAVE+.8)],m,i===2?RED:PLASTER);let l=hypot(...m),r=([e,s])=>[e+m[0]/l*.04,s+m[1]/l*.04];face('shell',[P(...r(a),EAVE-.4),P(...r(b),EAVE-.4),P(...r(b),EAVE+.86),P(...r(a),EAVE+.86)],m,GREEN)}
+ for(let i=0;i<4;i++){let a=WELL[i],b=WELL[(i+1)%4],m=[-(a[0]+b[0])/2+.8,-(a[1]+b[1])/2];both('shell',[P(...a,WELL_FLOOR),P(...b,WELL_FLOOR),P(...b,EAVE+.8),P(...a,EAVE+.8)],m,i===2?RED:PLASTER);let l=hypot(...m),r=([e,s])=>[e+m[0]/l*.04,s+m[1]/l*.04];face('shell',[P(...r(a),EAVE-.4),P(...r(b),EAVE-.4),P(...r(b),EAVE+.86),P(...r(a),EAVE+.86)],m,GREEN)}
  // the dome in the well
  let [e,s,r]=DOME,n=24,ring=Array.from({length:n},(_,i)=>[e+r*cos(i*2*PI/n),s+r*sin(i*2*PI/n)]);flat('shell',WELL,[ring],WELL_FLOOR,0x9a968b)
  for(let i=0;i<n;i++){let p=ring[i],q=ring[(i+1)%n],m=[(p[0]+q[0])/2-e,(p[1]+q[1])/2-s],D=(j,k)=>{let a=j/5*PI/2,w=ring[(i+k)%n];return P(e+(w[0]-e)*cos(a),s+(w[1]-s)*cos(a),17.2+4.4*sin(a))}
@@ -176,9 +177,15 @@ function ramp(){
  for(let a of [16,26,36,46]){let h=y(a)-.75,f=o.g(a);if(h-f<2.2)continue;beam('trim',o.pt(a,3.7,f-.5),o.pt(a,2.9,h),.65,0xaaa69b,.65);beam('trim',o.pt(a,b0,h-.25),o.pt(a,b1,h-.25),.5,0xaaa69b,.6);block_(...o.spot(a,3.6),.5)}
  face('shell',[o.pt(a0,b0,DECK-.65),o.pt(a0,b1,DECK-.65),o.pt(a0,b1,DECK+1.1),o.pt(a0,b0,DECK+1.1)],o.u.map(v=>-v),0xbdb9ae)
  wall(o,a0,a0+7,DECK+.1,DECK+2.9,0x1d1f20,.03) // where it goes in
- {let a=a1-5,f=o.g(a);for(let b of [.2,4.9])beam('trim',o.pt(a,b,f-.4),o.pt(a,b,f+4.7),.25,0xd0b13a);slab(edge(o.spot(a,5.3),o.spot(a,-.1)),0,5.4,-.15,.15,f+3.9,f+4.9,0x1f2123);sign(['CAVENDISH SQUARE','PARKING ENTRANCE'],o.pt(a+.18,2.6,f+4.4),o.u,5,.9)}}
+ {let a=a1-5,f=o.g(a);for(let b of [.2,4.9])beam('trim',o.pt(a,b,f-.4),o.pt(a,b,f+4.7),.25,0xd0b13a);slab(edge(o.spot(a,5.3),o.spot(a,-.1)),0,5.4,-.15,.15,f+3.9,f+4.9,0x1f2123);wall(edge(o.spot(a,-.1),o.spot(a,5.3)),0,5.4,f+3.9,f+4.9,0x1f2123,.15,8,'trim');sign(['CAVENDISH SQUARE','PARKING ENTRANCE'],o.pt(a+.18,2.6,f+4.4),o.u,5,.9)}}
 
 // ---------------------------------------------------------------- Dreyer Street
+// the shops on the far side, on the plain back wall of Cavendish Connect
+function across(){
+ let o=edge([52.36,-9.5],[54.31,-88.5]),up=h=>x=>o.g(x)+h
+ windows(o,0,o.l,{h:3.2});slab(o,0,o.l,0,.9,up(3.35),up(3.6),STEEL);for(let a=0;a<=o.l;a+=8.77)slab(o,Math.max(0,a-.35),Math.min(o.l,a+.35),0,.35,up(-.4),up(3.35),0x8f8c86)
+ for(let y of [5.4,7.4])wall(o,0,o.l,y-.02,y+.02,0xb7ae9a,.02,8,'trim')
+ for(let [a,name] of [[4.4,'PLANET FITNESS'],[13.1,'TELKOM'],[30.7,'CLICKS'],[39.4,'OLD MUTUAL'],[48.2,'CHECKERS'],[65.8,'VODACOM'],[74.5,'COFFEE']]){let g=o.g(a);slab(o,a-3.6,a+3.6,0,.25,g+3.62,g+4.5,0x26282b);sign(name,o.pt(a,.28,g+4.06),o.n,Math.min(6,1+name.length*.42),.6)}}
 const EAST=52.6 // just short of the wall of Cavendish Connect
 // a glazed bridge at the height of the first floor, in black steel
 function bridge(s0,s1){
@@ -201,7 +208,7 @@ function stall(e,s,w,k,c){
  {let a=e+k*.08,b=e+k*2.1;blockLine([a,s-w/2+.08],[a,s+w/2-.08],.1);for(let t of [s-w/2+.06,s+w/2-.06])blockLine([a,t],[b,t],.08);blockLine([b-k*.1,s-w/2],[b-k*.1,s+w/2],.3)}
  let d=2.3,g=ground(e,s),x=k>0?[e,e+d]:[e-d,e],f=k>0?e+d:e-d;box('trim',...x,s-w/2,s+w/2,g-.6,g+.12,0x4a4038);box('trim',...(k>0?[e,e+.12]:[e-.12,e]),s-w/2,s+w/2,g,g+2.5,0x3a2f28)
  for(let t of [s-w/2,s+w/2-.1])box('trim',...x,t,t+.1,g,g+2.5,0x3a2f28);box('trim',Math.min(f,f-k*.6),Math.max(f,f-k*.6),s-w/2+.1,s+w/2-.1,g+.1,g+.95,0x5b4a3b)
- let y=g+2.5;for(let v of [1,-1])face('trim',[P(e-k*.2,s-w/2-.2,y+.5+v*.05),P(e-k*.2,s+w/2+.2,y+.5+v*.05),P(f+k*.7,s+w/2+.2,y-.05+v*.05),P(f+k*.7,s-w/2-.2,y-.05+v*.05)],[0,0,v],0x26282a)
+ let y=g+2.5;both('trim',[P(e-k*.2,s-w/2-.2,y+.5),P(e-k*.2,s+w/2+.2,y+.5),P(f+k*.7,s+w/2+.2,y-.05),P(f+k*.7,s-w/2-.2,y-.05)],[0,0,1],0x26282a)
  for(let i=0;i<Math.floor(w/.55);i++){let t=s-w/2+.3+i*.55,j=.14+.25*hash(i,s);box('trim',Math.min(f-k*.5,f-k*.12),Math.max(f-k*.5,f-k*.12),t,t+.4,g+.95,g+.95+j,[c,0xd9a94a,0x8d3f33,0xe6ddcb,0x55757a][Math.floor(hash(s,i)*5)])}
  for(let i=0;i<Math.floor(w/.5);i++)box('trim',e+k*.2-.05,e+k*.2+.35,s-w/2+.3+i*.5,s-w/2+.62+i*.5,g+1.2,g+2.1,[0xb5423a,0x2d6f7a,0xe2b04a,0x6a3f73,0xd8c8aa][Math.floor(hash(i,s+e)*5)])}
 function planter(e,s,w=2.4){let g=ground(e,s);box('trim',e-.55,e+.55,s-w/2,s+w/2,g-.4,g+.55,0x7a5b41);for(let i=0;i<w*3;i++)leaves(e-.35+.7*hash(i,e),s-w/2+.2+i*.3,g+.5,.35+.4*hash(s,i),i);block_(e,s,.8)}
@@ -227,7 +234,7 @@ function street(){
 
 function square(){
  Y=Math.max(ground0(DOORS[0]),ground0(DOORS[1]))+.02
- walls();roof();spiral();ramp()
+ walls();across();roof();spiral();ramp()
  tower(31,38.4,47,60.5,EAVE+2.2,[[38.4,53.5,1,0]]);tower(-50.5,-43.5,92,103.6,14.5,[[-47,103.6,0,1]])
  entrance(DOORS[0],{words:'CAVENDISH SQUARE'});entrance(DOORS[1],{words:'CAVENDISH SQUARE'});entrance(DOORS[2],{words:'CAVENDISH',deep:3.6});entrance(DOORS[3],{words:'CAVENDISH SQUARE',deep:1.6});entrance(DOORS[4],{words:'PARKING · CINEMA',deep:.8})}
 const ground0=d=>gnd(...at(d.e+d.ne*1.2,d.s+d.ns*1.2))
