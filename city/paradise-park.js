@@ -36,7 +36,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  data.trees=data.trees.filter(([x,z])=>hypot(x-GATE[0],z-GATE[1])>3&&hypot(x-6346,z-7109)>4.5&&hypot(x-6352,z-7101)>3.5)})
 // the two signs with lettering
 let board=(w,h,x,z,y,r,draw)=>{let c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);draw(c.getContext('2d'),c.width,c.height)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,side:T.DoubleSide}));o.position.set(x,gnd(x,z)+y,z);o.rotation.y=r;o.userData.solid=false;S.add(o)}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,side:T.DoubleSide}));o.position.set(x,gnd(x,z)+y,z);o.rotation.y=r;o.userData.solid=false;S.add(o)}
 board(2.62,.95,...GATE,2.95,Math.atan2(...out),(g,w,h)=>{ // an arched band with the name cut out of it
  g.strokeStyle='#1f4a3d';g.lineWidth=92;g.beginPath();g.arc(w/2,440,365,-2.36,-.78);g.stroke();g.globalCompositeOperation='destination-out';g.font='bold 58px Arial';g.textAlign='center';g.textBaseline='middle'
  let s='PARADISE PARK';[...s].forEach((c,i)=>{let a=(i-(s.length-1)/2)*.103;g.save();g.translate(w/2+365*Math.sin(a),440-365*Math.cos(a));g.rotate(a);g.fillText(c,0,0);g.restore()})})
