@@ -173,7 +173,7 @@ function cage(k){
  let W=7343.4,E=7374.6
  k.slab(W-.2,W+1.6,-.6,k.top-2.7,.25,0x4a5058);k.slab(W+1.6,W+2.6,-.6,k.top-5.7,.08,0x3a4650)
  k.slab(W+2.6,E,-2,F+2,.08,0x1c1e21);k.slab(W+3,W+6.2,-.5,3.5,.14,0x5c686c);k.slab(W+6.4,W+8.6,-1,4.2,.5,0x26282b);k.words('8',W+7.5,2.3,.6,.4,WHITE,{out:.6});k.slab(W+3,W+8.6,3.3,.8,.62,0x9a2438)
- k.slab(W+9,W+15,-1.2,4.3,.1,0x0f1012);k.slab(W+9,W+14.6,.55,.1,.6,0xe9e7e2);k.slab(W+9,W+9.4,-1.2,1.9,.62,0xd8b02c);k.slab(W+9,W+15,3.1,.5,.4,0x9a2438);k.slab(W+15.6,E-.4,-2,5.2,.16,0x34424a);k.posts(W+15.6,E-.4,2.2,-2,5.2,.12,.24,BLACK);k.posts(W+15.6,E-.2,4.2,-2,F+1.9,.22,1.2,BLACK)
+ k.slab(W+9,W+15,-1.2,4.3,.1,0x0f1012);k.slab(W+9,W+14.6,.55,.1,.6,0xe9e7e2);k.slab(W+9,W+9.4,-1.2,1.9,.62,0xd8b02c);k.slab(W+9,W+15,3.1,.5,.4,0x9a2438);k.slab(W+15.6,E-.4,-2,5.2,.16,0x34424a);k.posts(W+15.6,E-.4,2.2,-2,5.2,.12,.24,BLACK);k.posts(W+15.6,E-.2,4.2,-2,F+1.9,.22,.85,BLACK)
  // the decks: slabs, columns and cars seen dimly through the mesh
  k.slab(W+2.6,E,F-.1,Y-F+.4,.9,0x25272a);for(let i=1;i<4;i++){k.slab(W+7.6,E,F*i+.35,1.5,.96,0x3a3d40);k.slab(W+7.6,E,F*i+.35,.5,1,0x55585b);for(let j=0;j<4;j++){let x=W+9.4+j*4.7+(i%2)*1.2;k.slab(x,x+3,F*i+.86,.75,.99,[0xb9bcbe,0x6b2f35,0x8d9296,0x44566b][(i+j)%4])}}
  k.posts(W+7.6,E,2.9,F-.1,Y-F+.4,.07,1.1,0x101113);for(let y of [F-.1,Y+.2])k.slab(W+7.6,E,y,.12,1.12,0x101113)
