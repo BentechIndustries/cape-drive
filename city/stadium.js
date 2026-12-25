@@ -96,8 +96,8 @@ const panes=(i,u,j,U)=>{let m=u=>[i,j].map(k=>[k*2,u*24]);let [a,b]=m(u),[d,c]=m
  for(let k=0;k<4;k++)strip('clear',i=>uIn(i)+k*.05,i=>uIn(i)+(k+1)*.05,0xffffff)}
 // ---- the pale membrane under it, and the face of it round the opening
 {const lines=[i=>uIn(i)+.012,.2,.36,.5,.62,.74,.8-1.4/spoke(36).w,.8,.87,.93]
- for(let k=1;k<lines.length;k++){let u=lines[k-1],U=lines[k];round('belly',[u,i=>under(i,hv(u,i))],[U,i=>under(i,hv(U,i))],0xe2d6b8,k===7?HATCH.map(h=>[over(h.i,-.75,.8),over(h.i,.75,.8)]):null)}
- round('belly',[.93,i=>under(i,.93)],[.93,i=>top(i)-1.5],0xe2d6b8)
+ for(let k=1;k<lines.length;k++){let u=lines[k-1],U=lines[k];round('belly',[u,i=>under(i,hv(u,i))],[U,i=>under(i,hv(U,i))],0xd8d0bd,k===7?HATCH.map(h=>[over(h.i,-.75,.8),over(h.i,.75,.8)]):null)}
+ round('belly',[.93,i=>under(i,.93)],[.93,i=>top(i)-1.5],0xd8d0bd)
  round('shell',[i=>uIn(i)+.012,i=>under(i,uIn(i))],[uIn,i=>glassIn(i)-.9],0xe9e6da);round('shell',[uIn,i=>glassIn(i)-.9],[uIn,i=>glassIn(i)+.12],STEEL)}
 // ---- the bowl as three plain slopes, for whoever looks in from the hills. The rows take its place close by.
 for(let t of TIERS){round('far',[t.u0+.004,i=>t.y(i,0)-.5],[t.u1,i=>t.y(i,t.n-1)-.55],0xa4a8a8);if(t.u1<.7)round('far',[t.u1+.002,i=>t.y(i,t.n-1)-.6],[t.u1+.002,i=>t.y(i,t.n-1)+4],DARK)}
@@ -248,6 +248,9 @@ gates.forEach(([a,b],g)=>{let w=(b-a)*arc(a+.75,.86),n=Math.floor(w/1.45),i=a+.7
  bar('near',i,at(a,fenceU(i),D+3.1),at(b,fenceU(i),D+3.1),.3,.6,0x24445c)
  for(let s of [1,-1])SIGNS.push({at:at(i,fenceU(i)+s*.2/spoke(i).w,D+3.4),i,w:4.6,h:.5,text:'Gate '+(g+1),bg:'#24445c',out:s>0})})
 
+// ---- the cables under the membrane, one for each bay
+for(let i=1;i<N;i+=2)for(let k=0,n=6,u=k=>uIn(i)+.02+(.9-uIn(i))*k/n;k<n;k++){let p=k=>at(i,u(k),under(i,u(k))-.2);bar('near',i,p(k),p(k+1),.26,.24,0x5f5b50,false)}
+
 // ================================================================ the way onto the roof
 // ---- steel in the hollow of the roof: a truss on each of the 72 lines
 for(let i=1;i<N;i+=2){let lo=u=>at(i,u,under(i,u)+.12),hi=u=>at(i,u,glass(i,u)-.3),a=uIn(i)+.02,n=9,u=k=>a+(.9-a)*k/n
@@ -322,10 +325,11 @@ for(let {kind,v,c,t} of whole.values()){
  let o=new T.Mesh(g,looks[kind]);Object.assign(o.userData,{still:true,stadium:kind});if(CLOSE[kind])o.userData.within=CLOSE[kind]
  if(/seats|veil|far/.test(kind))o.userData.solid=false
  o.castShadow=!/seats|veil|clear|glow|turf|ground|far/.test(kind);o.receiveShadow=!/glow|glass|clear/.test(kind);S.add(o);(out[kind]??=[]).push(o)}
-// after dark the skin glows a little from the lamps inside
-{let day=new T.Color(0x20262a),lit=new T.Color(0x4a4a42);out.skin[0].onBeforeRender=(_,__,eye)=>{
- for(let o of out.far)o.visible=hypot(eye.position.x-cx,eye.position.z-cz)>175 // all the rows are there by then
- looks.skin.emissive.copy(day).lerp(lit,night)}}
+// by day light comes through the skin and the roof, after dark there are only the lamps inside
+{const by=Object.entries({skin:[0x20262a,0x2b2b28],belly:[0x6b6350,0x211e17],near:[0x1b1b1a,0x24231f],seats:[0x0c0c0c,0x181816],roof:[0x1c1c1a,0x2a2925]}).map(([k,c])=>[looks[k],...c.map(h=>new T.Color(h))])
+ out.skin[0].onBeforeRender=(_,__,eye)=>{
+  for(let o of out.far)o.visible=hypot(eye.position.x-cx,eye.position.z-cz)>175 // all the rows are there by then
+  for(let [m,day,dark] of by)m.emissive.copy(day).lerp(dark,night)}}
 // ---- signs, all from one picture
 {let cols=2,rows=Math.ceil(new Set(SIGNS.map(s=>s.text+s.bg)).size/cols),W=512,H=64,cell=new Map(),p=[],uv=[]
  let tex=canvas(W*cols,H*rows,g=>{g.textAlign='center';g.textBaseline='middle';for(let s of SIGNS){let k=s.text+s.bg;if(cell.has(k))continue;let n=cell.size,x=n%cols*W,y=Math.floor(n/cols)*H;cell.set(k,[n%cols,Math.floor(n/cols)])
