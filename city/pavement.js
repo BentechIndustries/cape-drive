@@ -12,15 +12,15 @@ const foot=(s,x,z)=>{let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(
 // from a place to the middle of a road: the direction, and the distance to its edge
 const toward=(s,x,z)=>{let [a,b]=foot(s,x,z),l=hypot(a-x,b-z)||1e-6;return [(a-x)/l,(b-z)/l,l-s.w/2]}
 CITY.median=(x,z)=>{
- let [d,s]=roadAt(x,z);if(!s||d<0||d>STRIP)return false
- let A=toward(s,x,z)
- for(let o of roadCells.at(x,z)){
-  if(o===s||Math.abs(sin(o.r-s.r))>.35)continue
-  let B=toward(o,x,z),wide=d+B[2];if(B[2]<0||wide>(s.n&&o.n===s.n?STRIP:ISLAND)||A[0]*B[0]+A[1]*B[1]>-.8)continue
-  // a street that bends back on itself has houses in between
-  let built=false;for(let t=1;t<B[2]&&!built;t+=2)built=!!houseAt(x+B[0]*t,z+B[1]*t)
-  for(let t=0;t<d&&!built;t+=2)built=!!houseAt(x+A[0]*t,z+A[1]*t)
-  if(!built)return true}
+ if(roadAt(x,z)[0]<0)return false
+ // every pair counts, not only the nearest road: at a junction the tip of the strip lies nearest to the street that crosses
+ let near=[];for(let s of roadCells.at(x,z)){let q=toward(s,x,z);if(q[2]<STRIP)near.push([s,q])}
+ // a street that bends back on itself has houses in between
+ let built=([a,b,l])=>{for(let t=0;t<l;t+=2)if(houseAt(x+a*t,z+b*t))return true;return false}
+ for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){
+  let [s,A]=near[i],[o,B]=near[j]
+  if(A[2]+B[2]>(s.n&&o.n===s.n?STRIP:ISLAND)||A[0]*B[0]+A[1]*B[1]>-.8||Math.abs(sin(o.r-s.r))>.35)continue
+  if(!built(A)&&!built(B))return true}
  return false}
 
 const side=(a,b,x,z)=>(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])
