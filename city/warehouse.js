@@ -386,7 +386,7 @@ function comeIn(){
  let h=gang.find(h=>!people.includes(h));if(!h)return false
  h.mind=Math.floor(Math.random()*MINDS.length);thinkAs(h.mind);let i=gate();if(i<0)return false
  let [x,z]=at(chart.u[i],chart.v[i])
- Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,post:null,below:0,shoved:false,counted:false,careful:Math.random()<.2,style:null})
+ Object.assign(h,{x,z,homeX:x,homeZ:z,r:Math.atan2(person.x-x,person.z-z),yaw:undefined,px:undefined,up:chart.y[i],combos:1.3,rag:null,hit:null,tossed:false,brawl:null,fists:0,run:true,rest:null,idle:false,crew:false,grit:gritFor(round),steady:Math.min(.6,.04*round),pause:Math.max(.45,1-.06*round),drop:0,climb:null,gone:0,stuck:0,nearest:1e9,mark:null,wasAt:null,leg:null,post:null,below:0,shoved:false,counted:false,careful:Math.random()<.2,style:null})
  people.push(h);let b=CITY.combat.involve(h,true);b.wait=0;b.act='still';b.pace=paceFor(round);h.pose_=0;return true}
 const {climb,limb,onWall,falling,ground}=CITY.climbers // shared with the armed response
 let probe=null // whose height `blocked` is asked for
