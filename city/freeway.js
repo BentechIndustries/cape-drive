@@ -117,7 +117,7 @@ function furnish(part){
    list.forEach((_,k)=>{let o=(list.length-1-2*k)*(W+.3)/2,A=X+left[0]*o+back[0]*.3,B=Z+left[1]*o+back[1]*.3;block(st,A,B,y+5.6,H+.3,W+.1,.1,...back,C3(0x7d8589),13)
     let u=nth++,t=[back[1],-back[0]],q=(a,b)=>{P.push(A+back[0]*.07+t[0]*a*W/2,y+5.75+H*(b+1)/2,B+back[1]*.07+t[1]*a*W/2);N.push(back[0],0,back[1]);U.push((a+1)/2,1-(u+(1-b)/2)/boards.length)};q(-1,-1);q(1,-1);q(1,1);q(-1,-1);q(1,1);q(-1,1)})}))}
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2))
- let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;let o=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,roughness:.6}));o.userData.solid=false;S.add(o)}
+ let tex=CITY.drawnOnce(new T.CanvasTexture(c));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;let o=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,roughness:.6}));o.userData.solid=false;S.add(o)}
 
 // ---------------------------------------------------------------- the ground underneath
 // What lies under and between the raised roads, laid out by hand after pictures: [ground layer, outline, bare].
