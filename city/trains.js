@@ -3,8 +3,8 @@
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
 'use strict' // keeps the names below out of the other files
 if(CITY.rails){
-const {tracks,platforms,portals,foot,roof,posts,ways,bed:line9,over}=CITY.rails
-const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.35+RAIL,BEAM=7.1 // heights above the ground
+const {tracks,platforms,portals,foot,roof,ways,bed:line9,over}=CITY.rails
+const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.88+RAIL,BEAM=7.1 // heights above the ground. Someone can stand on a train under the wire
 const V3=T.Vector3,shade=(c,k=1)=>new T.Color(c).multiplyScalar(k)
 const reach=()=>({low:[450,240],standard:[750,380],high:[1200,600]})[quality] // beds and masts, rails and wires
 
@@ -71,10 +71,12 @@ function nearOf(c){
  let rails=sheetOf(),wires=[],shine=shade(0xa7a5a0),rust=shade(0x6b4a35)
  for(let [old,a,b] of c.parts){
   for(let e of [-1,1]){let o=e*(GAUGE/2+.035);face(rails,[off(a,o-.035,RAIL),off(b,o-.035,RAIL),off(b,o+.035,RAIL),off(a,o+.035,RAIL)],[0,1,0],old?rust:shine);for(let s of [-1,1])face(rails,[off(a,o+s*.035,BED),off(b,o+s*.035,BED),off(b,o+s*.035,RAIL),off(a,o+s*.035,RAIL)],[s*a.nx,0,s*a.nz],rust)}
-  if(!old){let sag=q=>WIRE+.62+.5*(2*(q.s/55%1)-1)**2;wires.push(...off(a,0,WIRE),...off(b,0,WIRE),...off(a,0,sag(a)),...off(b,0,sag(b)),...off(b,0,WIRE),...off(b,0,sag(b)))}}
+  if(!old){let [e,f]=wires9(a),[g,h]=wires9(b);wires.push(...off(a,0,e),...off(b,0,g),...off(a,0,f),...off(b,0,h),...off(b,0,g),...off(b,0,h))}}
  let g=new T.Group(),o=build(rails,steel);g.userData.solid=false;if(o)g.add(o)
  if(wires.length){let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(wires,3));let l=new T.LineSegments(q,wireMat);l.userData.still=true;g.add(l)}
  return g}
+// The live wire and the one that carries it. Both come down under a bridge or the roof of the station that is too low for them
+const wires9=q=>q.wires??=(()=>{let roof9=Math.min(as(GROUNDED,()=>deckOver(q.x,q.z,q.y)),inside(q.x,q.z,roof)?7.2:1e9)-q.y;return [Math.min(WIRE,roof9-.08),Math.min(WIRE+.35+.45*(2*(q.s/55%1)-1)**2,roof9-.03)]})()
 const drop=g=>{S.remove(g);for(let o of g.children)o.geometry.dispose()}
 function buildCells(x,z){ // the nearest missing one each time, so no frame has much to do
  let [far,near]=reach(),best=null,bd=1e9
@@ -117,12 +119,8 @@ for(let p of platforms){
   for(let [a,b] of over){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,n=q.reduce((m,o)=>hypot(o.x-x,o.z-z)<hypot(m.x-x,m.z-z)?o:m);if(hypot(n.x-x,n.z-z)>9)continue
    let key='pier';if(!sheets.has(key))sheets.set(key,sheetOf());for(let s of [-1.2,1.2]){let u=n.x+n.nx*s,v=n.z+n.nz*s;pole(sheets.get(key),u,v,gnd(u,v)-.3,n.y-.7,.7,wall);solid(u,v,u,v,.4,true)}}}
  for(let o of sheets.values())fixed(o)}
-{ // Cape Town Station: a deck on posts over the platforms
- let o=sheetOf(),q=spread(roof),y=7.2,c=shade(0x8f8c86),turn=area2(q)>0?1:-1;cover(o,q,()=>y+1,c);cover(o,q,()=>y,shade(0x6f6d69),-1)
- q.forEach(([x,z],i)=>{let [u,v]=q[(i+1)%q.length],l=hypot(u-x,v-z);if(l>.01)face(o,[[x,y,z],[u,y,v],[u,y+1.9,v],[x,y+1.9,z]],[(v-z)/l*turn,0,-(u-x)/l*turn],shade(0xb3aea4))})
- for(let [x,z] of posts){pole(o,x,z,gnd(x,z),y,.55,c);solid(x,z,x,z,.32,true)}
- fixed(o)
- let tubes=sheetOf();for(let [x,z] of posts)if(inside(x+4,z+3,roof))beam(tubes,[x-1.6,y,z+2.1],[x+1.6,y,z-2.1],.22,-.16,-.06,shade(0xfff3d6))
+if(CITY.station){ // the lamps under the roofs of Cape Town Station, which city/station.js builds
+ let tubes=sheetOf(),[ux,uz]=[.762,.6476];for(let [x,z,y] of CITY.station.LAMPS)beam(tubes,[x-1.6*ux,y,z-1.6*uz],[x+1.6*ux,y,z+1.6*uz],.22,-.75,-.66,shade(0xfff3d6))
  S.add(build(tubes,new T.MeshBasicMaterial({vertexColors:true,color:0xd8d2c4})))}
 // is this point on another stretch of footbridge or stairs than the one from a to b?
 const crosses=([x,y,z],a,b)=>foot.some(([w,p])=>p.some(([u,v,h],i)=>{if(!i)return false;let [e,f,g]=p[i-1];if(e===a[0]&&f===a[2]&&u===b[0]&&v===b[2])return false
@@ -144,31 +142,120 @@ for(let [x,z,r,u,v] of portals)for(let k of [u,v])solid(x+k*cos(r),z-k*sin(r),x+
 
 // ---------------------------------------------------------------- the trains: X'Trapolis Mega sets of six cars
 const CARS=6,LONG=21.5,WIDE=2.75,PITCH=21.92,FULL=CARS*PITCH
-const BLUE=0x1d4f9e,PALE=0xd5dadd,GLASS=0x10151a
-function carShape(cab){ // nose towards +z when cab is 1, -z when -1
- let o=sheetOf(),W=WIDE/2,L=LONG/2-.15,blue=shade(BLUE),pale=shade(PALE),glass=shade(GLASS),dark=shade(0x2b2e31),grey=shade(0x9ea3a6),y0=.95,y1=3.72
- let z0=cab<0?-L+.9:-L,z1=cab>0?L-.9:L
- for(let s of [-1,1]){let P=(z,y,e=0)=>[s*(W+e),y,z],n=[s,0,0],strip=(a,b,l,h,c,e=0)=>face(o,[P(a,l,e),P(b,l,e),P(b,h,e),P(a,h,e)],n,c)
-  strip(z0,z1,y0,1.35,pale);strip(z0,z1,1.35,3.15,blue);face(o,[[s*W,3.15,z0],[s*W,3.15,z1],[s*(W-.42),y1,z1],[s*(W-.42),y1,z0]],[s*.8,.6,0],pale)
-  strip(z0+.5,z1-.5,2.0,2.85,glass,.012)
-  for(let d of [-6.6,0,6.6]){strip(d-.75,d+.75,1.08,3.05,pale,.03);strip(d-.62,d-.06,1.95,2.85,glass,.045);strip(d+.06,d+.62,1.95,2.85,glass,.045)}}
- face(o,[[-W+.42,y1,z0],[W-.42,y1,z0],[W-.42,y1,z1],[-W+.42,y1,z1]],[0,1,0],grey);face(o,[[-W,y0,z0],[W,y0,z0],[W,y0,z1],[-W,y0,z1]],[0,-1,0],dark)
- for(let z of [-4.5,4.5])beam(o,[0,0,z-2.6],[0,0,z+2.6],1.7,y1,y1+.26,grey)
- for(let e of [-1,1]){let z=e<0?z0:z1
-  if(e===cab){let N=z+e*.9,B=[[-W,y0,z],[W,y0,z],[W,3.15,z],[-W,3.15,z]],w=W-.25 // a raked cab: black windscreen over a pale bumper
-   face(o,[[-w,y0,N],[w,y0,N],[w,1.75,N],[-w,1.75,N]],[0,0,e],pale);face(o,[[-w,1.75,N],[w,1.75,N],[W-.42,3.35,z+e*.25],[-W+.42,3.35,z+e*.25]],[0,.3,e*.95],glass);face(o,[[-W+.42,3.35,z+e*.25],[W-.42,3.35,z+e*.25],[W-.42,y1,z],[-W+.42,y1,z]],[0,.6,e*.8],blue)
-   for(let s of [-1,1]){face(o,[[s*W,y0,z],[s*w,y0,N],[s*w,1.75,N],[s*W,1.75,z]],[s*.9,0,e*.4],blue);face(o,[[s*W,1.75,z],[s*w,1.75,N],[s*(W-.42),3.35,z+e*.25],[s*W,3.15,z]],[s*.9,.1,e*.4],blue);face(o,[[s*W,3.15,z],[s*(W-.42),3.35,z+e*.25],[s*(W-.42),y1,z],[s*(W-.42),y1,z]],[s*.6,.6,e*.4],blue)
-    face(o,[[s*.95-.17,1.3,N+e*.01],[s*.95+.17,1.3,N+e*.01],[s*.95+.17,1.52,N+e*.01],[s*.95-.17,1.52,N+e*.01]],[0,0,e],shade(0xfff6da,1.6))}
-   face(o,[[-w,.45,N-e*.1],[w,.45,N-e*.1],[w,y0,N],[-w,y0,N]],[0,0,e],dark)}
-  else{face(o,[[-W,y0,z],[W,y0,z],[W,3.15,z],[-W,3.15,z]],[0,0,e],dark);face(o,[[-W,3.15,z],[W,3.15,z],[W-.42,y1,z],[-W+.42,y1,z]],[0,0,e],dark);beam(o,[0,0,z],[0,0,z+e*.4],1.5,1.0,3.3,shade(0x1b1d1f),false)}}
- for(let z of [-7.2,7.2]){beam(o,[0,0,z-1.7],[0,0,z+1.7],2.1,.5,.85,dark);for(let k of [-1.15,1.15])for(let s of [-.56,.56])beam(o,[s,0,z+k-.42],[s,0,z+k+.42],.13,0,.84,dark)}
- beam(o,[0,0,-4.6],[0,0,4.6],2.3,.42,.95,dark)
- if(!cab)for(let s of [-1,1]){beam(o,[s*.55,y1+.1,-7.6],[s*.55,WIRE-RAIL-.45,-6.9],.05,0,.05,dark,false);beam(o,[s*.55,WIRE-RAIL-.45,-6.9],[s*.4,WIRE-RAIL-.02,-7.7],.05,-.05,0,dark,false)}
- if(!cab)beam(o,[-.8,0,-7.7],[.8,0,-7.7],.3,WIRE-RAIL-.05,WIRE-RAIL,dark)
- return build(o,plain,true)}
-const body=[carShape(1),carShape(0),carShape(-1)]
-const kinds=body.map((m,k)=>{let o=new T.InstancedMesh(m.geometry,trainMat(),k===1?200:50);o.count=0;o.castShadow=o.receiveShadow=true;o.frustumCulled=o.userData.solid=false;o.userData.still=true;S.add(o);return o})
-function trainMat(){let m=plain.clone();m.roughness=.45;m.envMapIntensity=.7;return m}
+const SKY=0x31aae4,PALE=0xb9bcbc,GLASS=0x10151a
+const SIDE=[.95,3.2],ROOF=3.72,EAVE=[.22,3.6],UNIT=.3 // the painted side, the roof, its edge and the boxes on it: metres above the rails
+const HALF=LONG/2-.15 // half the length of a body; the gap to the next one is bridged by a bellows
+const ARM=-8.6 // where the arm to the wire stands, along the car
+const DOORS=[-6.6,0,6.6]
+// One picture holds the side of a car and the front of a cab. Where it is not quite opaque, in the windows, it shines after
+// dark. The orange letters over the windscreen always do.
+const PX=2048,PY=544,SIDE_H=214,FRONT=[4,218,276,322],F0=.5,PLAIN=[1000/PX,1-400/PY]
+const sidePaint=(()=>{
+ let k=quality==='low'?.5:1,c=document.createElement('canvas');c.width=PX*k;c.height=PY*k;let g=c.getContext('2d'),seed=5;g.scale(k,k)
+ const r=()=>(seed=seed*16807%2147483647)/2147483647,lit=[],m=PX/(2*HALF),v=SIDE_H/(SIDE[1]-SIDE[0]),X=z=>(z+HALF)*m,Y=y=>(SIDE[1]-y)*v
+ const box=(z0,z1,y0,y1,col,round=0)=>{g.fillStyle=col;g.beginPath();g.roundRect(X(z0),Y(y1),(z1-z0)*m,(y1-y0)*v,round);g.fill()}
+ g.fillStyle='#fff';g.fillRect(0,0,PX,PY)
+ // bare steel, brushed lengthways, browner towards the bottom
+ let steel=g.createLinearGradient(0,0,0,SIDE_H);steel.addColorStop(0,'#a3a3a2');steel.addColorStop(.7,'#99958f');steel.addColorStop(1,'#857c73');g.fillStyle=steel;g.fillRect(0,0,PX,SIDE_H)
+ for(let i=0;i<700;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.05)':'rgba(40,32,26,.05)';g.fillRect(r()*PX,r()*SIDE_H,60+r()*260,1)}
+ for(let i=0;i<40;i++){g.fillStyle='rgba(92,68,48,.07)';g.fillRect(r()*PX,Y(1.4),8+r()*50,SIDE_H-Y(1.4))}
+ box(-HALF,HALF,1.74,2.92,'#30343b')
+ // three stripes in blues that change along the car
+ let blues=['#2c5cab','#2391c9','#27519c','#1f7fbd'];for(let j=0;j<3;j++)for(let z=-HALF-j*.7,i=j;z<HALF;i++){let w=1.6+r()*2.2,y=1.74-j*.115;g.fillStyle=blues[i%4];g.beginPath();g.moveTo(X(z)+4,Y(y));g.lineTo(X(z+w)+5,Y(y));g.lineTo(X(z+w),Y(y-.115));g.lineTo(X(z),Y(y-.115));g.fill();z+=w}
+ const pane=(z,w,y0,y1)=>{box(z-w/2-.05,z+w/2+.05,y0-.05,y1+.05,'#17191c',9);box(z-w/2,z+w/2,y0,y1,'#27343a',7);let q=g.createLinearGradient(X(z-w/2),0,X(z+w/2),SIDE_H);q.addColorStop(0,'rgba(170,205,210,.28)');q.addColorStop(.45,'rgba(120,150,158,.05)');q.addColorStop(1,'rgba(160,190,195,.2)');g.fillStyle=q;g.beginPath();g.roundRect(X(z-w/2),Y(y1),w*m,(y1-y0)*v,7);g.fill();lit.push([X(z-w/2),Y(y1),w*m,(y1-y0)*v])}
+ // half a flower with long petals, white on the steel, beside a door
+ const flower=(z,way)=>{g.save();g.beginPath();g.rect(way>0?X(z):X(z-1.15),0,1.15*m,Y(1.02));g.clip();g.fillStyle='#ebe9e4';let cx=X(z),cy=Y(2.12);for(let i=0;i<30;i++){let t=i/30*2*PI,a=.055,R=1.02*m;g.beginPath();g.moveTo(cx+34*cos(t-a),cy+34*sin(t-a));g.lineTo(cx+R*cos(t-a),cy+R*sin(t-a));g.lineTo(cx+R*1.06*cos(t),cy+R*1.06*sin(t));g.lineTo(cx+R*cos(t+a),cy+R*sin(t+a));g.lineTo(cx+34*cos(t+a),cy+34*sin(t+a));g.fill()}g.restore()}
+ for(let e of [-1,1]){flower(e*.72,e);for(let z of [2.72,4.6])pane(e*z,1.45,1.92,2.8);pane(e*8.45,1.45,1.92,2.8)}
+ for(let z of [-4.6,4.6])box(z-.5,z+.5,2.98,3.14,'#1c2024',3)
+ g.textBaseline='middle';for(let e of [-1,1]){g.fillStyle='#7fd0ef';g.font='bold 17px Arial';g.fillText('metrorail',X(e*3.7-1.4),Y(1.675));g.fillStyle='#fff';g.font='11px Arial';g.fillText("The People's Train",X(e*3.7-.2),Y(1.565));g.fillText('Isitimela sabantu',X(e*3.7-1.1),Y(1.45))}
+ for(let d of DOORS){box(d-.74,d+.74,.97,3.12,'#4b5259',4);for(let e of [-1,1]){let z=d+e*.345;box(z-.335,z+.335,.99,3.09,'#35aee8',4);pane(z,.33,1.72,2.86);box(z+e*.31-.01,z+e*.31+.01,1,3.08,'#1b7fb4')}box(d-.012,d+.012,.99,3.09,'#123a50')}
+ for(let z=-HALF+.03;z<HALF;z+=1.06){g.fillStyle='rgba(50,44,38,.35)';g.fillRect(X(z),Y(1.36),1,SIDE_H-Y(1.36))}
+ // the front
+ let [fx,fy,fw,fh]=FRONT,A=x=>fx+(x/WIDE+.5)*fw,B=y=>fy+(ROOF-y)/(ROOF-F0)*fh,shape=(p,col)=>{g.fillStyle=col;g.beginPath();p.forEach(([x,y])=>g.lineTo(A(x),B(y)));g.closePath();g.fill()},both=(p,col)=>{shape(p,col);shape(p.map(([x,y])=>[-x,y]),col)}
+ const wide=p=>[...p,...p.map(([x,y])=>[-x,y]).reverse()] // the other half of a shape
+ g.fillStyle='#35aee8';g.fillRect(fx-4,fy-2,fw+8,fh+6)
+ shape(wide([[0,3.74],[1.2,3.74],[1.27,3.3],[1.27,2.35],[.92,1.3],[0,1.26]]),'#eceae6')
+ shape(wide([[0,3.62],[.86,3.62],[.98,3.3],[1.1,2.62],[1.06,2.42],[.5,1.8],[0,1.77]]),'#111417')
+ let pane2=g.createLinearGradient(0,B(3),0,B(2));pane2.addColorStop(0,'#28343b');pane2.addColorStop(1,'#141b20');shape(wide([[0,2.98],[.9,2.98],[1,2.6],[.96,2.44],[.5,2.02],[0,2.02]]),pane2)
+ both([[.5,3.56],[.8,3.56],[.86,3.42],[.5,3.4]],'#3a3f42')
+ g.strokeStyle='#050607';g.lineWidth=3;g.beginPath();g.moveTo(A(.05),B(1.86));g.lineTo(A(-.62),B(2.6));g.stroke()
+ both([[.7,1.36],[1.06,1.3],[1.34,1.44],[1.375,2.02],[1.28,2.0],[1.02,1.72]],'#1b1f23');for(let e of [-1,1])for(let [x,y,q] of [[.98,1.46,6],[1.13,1.58,6],[1.24,1.76,5]]){g.fillStyle='#dfe6e8';g.beginPath();g.arc(A(e*x),B(y),q,0,7);g.fill()}
+ for(let e of [-1,1]){g.fillStyle='#f5f7ff';g.beginPath();g.arc(A(e*.17),B(3.48),8,0,7);g.fill()}
+ g.fillStyle='#1d62ab';g.font='bold 17px Arial';g.textAlign='center';g.fillText('088',A(0),B(1.53))
+ shape(wide([[0,1.14],[.66,1.14],[.7,.5],[0,.5]]),'#0b0c0d')
+ let sign=[A(-.82),B(3.3),A(.82)-A(-.82),B(3.02)-B(3.3)];g.fillStyle='#0a0808';g.fillRect(...sign);g.fillStyle='#ff6a24';g.font='bold 15px monospace';g.fillText('CAPE TOWN',A(0),B(3.16))
+ g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.4)';for(let q of lit)g.fillRect(...q)
+ let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})()
+function carShape(kind){ // 0: a cab with its nose towards +z, 1: a car with the arm that takes the power, 2: neither
+ let o=sheetOf(),W=WIDE/2,L=HALF,cab=kind===0,pale=shade(PALE),white=shade(0xffffff),dark=shade(0x2b2e31),grey=shade(0x868a8b),brown=shade(0x4a4038),deep=shade(0x1b1d1f),sky=shade(SKY)
+ let fill=()=>{while(o.t.length<o.p.length/3*2)o.t.push(...PLAIN)},pic=(q,n,t)=>{fill();face(o,q,n,white,t.map(([u,v])=>[u/PX,1-v/PY]))}
+ let z1=cab?L-2.05:L,z0=-L,[y0,y1]=SIDE,[ein,ey]=EAVE
+ for(let s of [-1,1]){ // the picture reads from left to right on both sides
+  let u=z=>(s>0?L-z:z+L)/(2*L)*PX;pic([[s*W,y0,z0],[s*W,y0,z1],[s*W,y1,z1],[s*W,y1,z0]],[s,0,0],[[u(z0),SIDE_H-1],[u(z1),SIDE_H-1],[u(z1),1],[u(z0),1]])
+  face(o,[[s*W,y1,z0],[s*W,y1,z1],[s*(W+.03),y1+.05,z1],[s*(W+.03),y1+.05,z0]],[s,-.4,0],dark)
+  face(o,[[s*(W+.03),y1+.05,z0],[s*(W+.03),y1+.05,z1],[s*(W-ein),ey,z1],[s*(W-ein),ey,z0]],[s*.86,.5,0],pale)
+  face(o,[[s*(W-ein),ey,z0],[s*(W-ein),ey,z1],[s*.95,ROOF,z1],[s*.95,ROOF,z0]],[s*.45,.89,0],grey)
+  for(let d of DOORS)beam(o,[s*(W+.04),0,d-.62],[s*(W+.04),0,d+.62],.2,.86,.92,shade(0x8f8a84))
+  for(let [a,b,h] of [[-4.6,-2.2,.38],[-1.7,.6,.5],[1.2,4.4,.42]])beam(o,[s*.98,0,a],[s*.98,0,b],.5,h,.93,brown)}
+ face(o,[[-.95,ROOF,z0],[.95,ROOF,z0],[.95,ROOF,z1],[-.95,ROOF,z1]],[0,1,0],grey);face(o,[[-W,y0,z0],[W,y0,z0],[W,y0,z1],[-W,y0,z1]],[0,-1,0],dark)
+ for(let z=z0+.5;z<z1;z+=1.06)face(o,[[-.95,ROOF+.006,z],[.95,ROOF+.006,z],[.95,ROOF+.006,z+.05],[-.95,ROOF+.006,z+.05]],[0,1,0],shade(0x62686a)) // the seams of the roof
+ // boxes on the roof, low enough to step on, with fans on top and slats down the sides
+ for(let [a,b,w] of units(kind)){beam(o,[0,0,a],[0,0,b],w,ROOF,ROOF+UNIT,shade(0x717677));beam(o,[0,0,a+.06],[0,0,b-.06],w-.12,ROOF+UNIT,ROOF+UNIT+.012,shade(0x979b9b),false,false)
+  for(let s of [-1,1])for(let z=a+.2;z<b-.5;z+=.62)face(o,[[s*(w/2+.006),ROOF+.07,z],[s*(w/2+.006),ROOF+.07,z+.44],[s*(w/2+.006),ROOF+.23,z+.44],[s*(w/2+.006),ROOF+.23,z]],[s,0,0],deep)
+  for(let z=a+.75;z<b-.5;z+=1.45)disc(o,[0,ROOF+UNIT+.018,z],.4,1,shade(0x33383a),10)}
+ if(kind===1){ // a single arm: base on four insulators, two rods with a knee, and the bow that slides along the wire
+  let top=WIRE-RAIL,z=ARM,rod=(a,b,w)=>beam(o,a,b,w,-w/2,w/2,dark)
+  for(let x of [-.34,.34])for(let k of [-.55,.55])pole(o,x,z+k,ROOF,ROOF+.2,.11,shade(0x7a3c2a));for(let x of [-.34,.34])beam(o,[x,0,z-.7],[x,0,z+.7],.07,ROOF+.2,ROOF+.27,dark);for(let k of [-.6,.6])beam(o,[-.37,0,z+k],[.37,0,z+k],.07,ROOF+.2,ROOF+.27,dark)
+  rod([0,ROOF+.3,z+.6],[0,4.95,z-.72],.09);rod([0,4.95,z-.72],[0,top-.12,z+.2],.06)
+  for(let k of [.08,.32]){beam(o,[-.55,0,z+k],[.55,0,z+k],.05,top-.06,top-.01,shade(0x6a5a4c));for(let s of [-1,1])beam(o,[s*.55,top-.035,z+k],[s*.86,top-.22,z+k],.04,-.02,.02,dark)}}
+ // the ends: a bellows to the next car
+ for(let e of cab?[-1]:[-1,1]){let z=e*L;face(o,[[-W,y0,z],[W,y0,z],[W,y1,z],[-W,y1,z]],[0,0,e],dark);face(o,[[-W,y1,z],[W,y1,z],[W-ein,ey,z],[ein-W,ey,z]],[0,0,e],dark);face(o,[[ein-W,ey,z],[W-ein,ey,z],[.95,ROOF,z],[-.95,ROOF,z]],[0,0,e],dark)
+  beam(o,[0,0,z],[0,0,z+e*.37],1.5,1,BELLOWS,deep,false)}
+ if(cab)cabShape(o,z1,pic)
+ for(let z of [-7.2,7.2]){beam(o,[0,0,z-1.7],[0,0,z+1.7],2.1,.5,.85,brown);for(let k of [-1.15,1.15])for(let s of [-1,1]){beam(o,[s*.56,0,z+k-.42],[s*.56,0,z+k+.42],.13,0,.84,dark);disc(o,[s*.64,.42,z+k],.42,0,shade(0x57504a),10,s)}}
+ beam(o,[0,0,-4.6],[0,0,4.6],1.4,.42,.95,dark)
+ fill();let m=build(o,plain,true);return m}
+const BELLOWS=3.42 // how high it reaches: a step down from the roof
+// Where the boxes stand on the roof, and how wide they are
+const units=kind=>kind===0?[[-7.9,-4.3,1.7],[-2.6,1,1.7],[2.9,6.6,1.7]]:kind===1?[[-5.6,-2.2,1.7],[-.6,3,1.7],[5,8.4,1.7]]:[[-8.2,-4.8,1.7],[4.8,8.2,1.7]]
+function disc(o,[x,y,z],r,flat,c,n,s=1){ // a round plate, lying down or on its side
+ let at=t=>flat?[x+r*cos(t),y,z+r*sin(t)]:[x,y+r*cos(t),z+r*sin(t)];for(let i=0;i<n;i+=2){let [a,b,d]=[i,i+1,i+2].map(k=>at(k/n*2*PI));face(o,[[x,y,z],a,b,d],flat?[0,1,0]:[s,0,0],c)}}
+// The cab: a curved front that carries the picture, light blue cheeks and a door with handrails
+const noseAt=(x,y)=>{let k=Math.abs(x)/(WIDE/2);return HALF-(y>1.3?(y-1.3)*.27+Math.max(0,y-3.35)**2*.9:(1.3-y)*.12)-.42*k**3}
+function cabShape(o,z1,pic){
+ let W=WIDE/2,sky=shade(SKY),dark=shade(GLASS),rows=[F0,.95,1.3,1.75,2.3,2.85,3.35,3.55,ROOF],wide=y=>y>3.2?W-(y>EAVE[1]?EAVE[0]+(y-EAVE[1])*1.7:(y-3.2)*.55):W,cols=[-1,-.85,-.6,0,.6,.85,1]
+ let P=(u,y)=>{let x=u*wide(y);return [x,y,noseAt(x,y)]},[fx,fy,fw,fh]=FRONT,uv=(u,y)=>[fx+(u*wide(y)/WIDE+.5)*fw,fy+(ROOF-y)/(ROOF-F0)*fh]
+ for(let j=1;j<rows.length;j++){let a=rows[j-1],b=rows[j]
+  for(let i=1;i<cols.length;i++){let u=cols[i-1],v=cols[i],p=P(u,a),q=P(v,a),r=P(u,b),mid=(u+v)/2,n=[(p[2]-q[2])/(q[0]-p[0]),(a-b?(p[2]-r[2])/(b-a):0),1],l=hypot(...n);pic([p,q,P(v,b),r],n.map(k=>k/l),[uv(u,a),uv(v,a),uv(v,b),uv(u,b)])}
+  for(let s of [-1,1]){let p=P(s,a),q=P(s,b);face(o,[[p[0],a,z1],p,q,[q[0],b,z1]],[s,b>3.2?.5:0,.1],sky)}}
+ let top=P(1,ROOF);face(o,[[-top[0],ROOF,z1],[top[0],ROOF,z1],top,[-top[0],ROOF,top[2]]],[0,1,0],sky)
+ beam(o,[0,0,z1-.1],[0,0,z1+.9],1.5,ROOF,ROOF+.16,shade(0x3a4044))
+ for(let s of [-1,1]){let X=s*(W+.012),side=(p,c)=>face(o,p.map(([z,y])=>[X,y,z]),[s,0,0],c)
+  side([[z1+.12,1],[z1+.8,1],[z1+.8,3.05],[z1+.12,3.05]],shade(0x2392cb));side([[z1+.26,2.05],[z1+.66,2.05],[z1+.66,2.85],[z1+.26,2.85]],dark)
+  side([[z1+.95,2.05],[noseAt(W,2.05)-.02,2.05],[noseAt(W,2.8)-.02,2.8],[z1+.95,2.95]],dark)
+  for(let z of [z1+.05,z1+.87])pole(o,s*(W+.06),z,1.1,2.9,.035,shade(0xd8dadb))}
+ // coupler and the plate that clears the track
+ beam(o,[0,0,HALF-.7],[0,0,HALF+.18],.34,.72,1,shade(0x8c8f90));beam(o,[0,0,HALF+.02],[0,0,HALF+.2],.56,.68,1.04,shade(0x6f7374))
+ beam(o,[-1.05,0,HALF-.42],[1.05,0,HALF-.42],.12,.16,.52,shade(0x3d3f41))}
+const trainMat=(()=>{let m=new T.MeshStandardMaterial({map:sidePaint,vertexColors:true,roughness:.42,metalness:.12,envMapIntensity:.75}),dusk={value:0}
+ m.onBeforeCompile=s=>{s.uniforms.dusk=dusk;s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float dusk;\nvoid main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ {float a=texture2D(map,vMapUv).a;totalEmissiveRadiance+=smoothstep(.3,.6,diffuseColor.r-diffuseColor.b)*diffuseColor.rgb*1.4+(1.-smoothstep(.62,.95,a))*dusk*vec3(.6,.55,.42);}`)}
+ m.dusk=dusk;return m})()
+const kinds=[0,1,2].map(k=>{let o=new T.InstancedMesh(carShape(k).geometry,trainMat,100);o.count=0;o.castShadow=o.receiveShadow=true;o.frustumCulled=o.userData.solid=false;o.userData.still=true;S.add(o);return o})
+// What feet, hands and shoulders meet: the same car in few and plain faces, as triangles in its own measures
+const hulls=[0,1,2].map(kind=>{
+ let out=[],W=WIDE/2,L=HALF,z1=kind?L:L-1.1,[ein,ey]=EAVE,quad=(a,b,c,d)=>out.push([...a,...b,...c],[...a,...c,...d])
+ let crate=(w,a,b,h0,h1)=>{w/=2;quad([-w,h1,a],[w,h1,a],[w,h1,b],[-w,h1,b]);for(let s of [-w,w])quad([s,h0,a],[s,h0,b],[s,h1,b],[s,h1,a]);for(let z of [a,b])quad([-w,h0,z],[w,h0,z],[w,h1,z],[-w,h1,z])}
+ for(let s of [-1,1]){quad([s*W,.42,-L],[s*W,.42,z1],[s*W,3.2,z1],[s*W,3.2,-L]);quad([s*W,3.2,-L],[s*W,3.2,z1],[s*(W-ein),ey,z1],[s*(W-ein),ey,-L]);quad([s*(W-ein),ey,-L],[s*(W-ein),ey,z1],[s*.95,ROOF,z1],[s*.95,ROOF,-L])}
+ quad([-.95,ROOF,-L],[.95,ROOF,-L],[.95,ROOF,z1],[-.95,ROOF,z1])
+ for(let e of kind?[-1,1]:[-1]){let z=e*L;quad([-W,.42,z],[W,.42,z],[W,3.2,z],[-W,3.2,z]);quad([-W,3.2,z],[W,3.2,z],[W-ein,ey,z],[ein-W,ey,z]);quad([ein-W,ey,z],[W-ein,ey,z],[.95,ROOF,z],[-.95,ROOF,z]);crate(1.5,...(e<0?[z-.37,z]:[z,z+.37]),1,BELLOWS)}
+ if(!kind){let y=[.42,1.3,ROOF],zs=[L-.1,L,noseAt(0,ROOF)];for(let i of [0,1]){quad([-1.1,y[i],zs[i]],[1.1,y[i],zs[i]],[1.1,y[i+1],zs[i+1]],[-1.1,y[i+1],zs[i+1]]);for(let s of [-1,1])quad([s*W,y[i],z1],[s*1.1,y[i],zs[i]],[s*1.1,y[i+1],zs[i+1]],[s*(i?1.1:W),y[i+1],z1])}
+  quad([-1.1,ROOF,z1],[1.1,ROOF,z1],[1.1,ROOF,zs[2]],[-1.1,ROOF,zs[2]])}
+ for(let [a,b,w] of units(kind))crate(w,a,b,ROOF,ROOF+UNIT)
+ return out})
+const shapeOf=(o,add)=>{let e=o.matrix;for(let t of hulls[o.sort]){let q=[];for(let i=0;i<9;i+=3){let [x,y,z]=[t[i],t[i+1],t[i+2]];q.push(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}add(...q)}}
+// for the climb in index.html: the window ledge, the door step to stand on, the edge of the roof and where one lands on it
+const CLIMB={ledge:1.93,step:.95,eave:EAVE[1],inset:EAVE[0],roof:ROOF,flat:.72}
 
 // ---------------------------------------------------------------- the timetable
 const EVERY=300,REST=100,DWELL=24,FAST=17,PULL=.8 // seconds between trains, at the terminus and at a stop; metres a second and its gain
@@ -179,34 +266,55 @@ function plan(line,stops,total,from,to){
   speed:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u-=l.t;return u<0||u>l.run?0:Math.min(l.v,PULL*u,PULL*(l.run-u))}}}
 const lines_=ways.map(([name,home,p,calls])=>{
  let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home?FULL+60:FULL+250)&&s<total-(home?250:60)) // the middle of the train stops at the middle of the platform
- let w={name,home,q,total};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
+ let w={name,home,q,total,last:mid.at(-1)};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
 function along9(w,s){let q=w.q;if(s<=0)return q[0];let a=0,b=q.length-1;while(b-a>1){let m=(a+b)>>1;q[m].s<=s?a=m:b=m}let A=q[a],B=q[b],t=clamp((s-A.s)/(B.s-A.s||1),0,1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t,y:A.y+(B.y-A.y)*t}}
 // a set comes home, waits at its platform and leaves again; the three lines are set a third of the time apart
 const turns=[0,2,4].map((i,k)=>({out:lines_[i],home:lines_[i+1],late:k*EVERY/3}))
+// A set that the player rides waits at the last station that is on the map, or short of the edge, until they are off it.
+// Whatever a set has lost that way is its lag, and the sets behind it wait too.
+const lags=new Map(),rates=new Map()
+const edgeOf=w=>w.edge??=(w.q.find(q=>q.s>w.last&&!onfoot.inBounds(q.x,q.z))?.s??w.total)
+function hold(dt){
+ let on=onfoot.carrier,mine=on?.train;if(!mine&&!lags.size&&!rates.size)return
+ for(let t of trains9){
+  let room=1e9;if(t.id===mine&&!t.w.home)room=t.s<t.w.last+2?t.w.last-t.s:edgeOf(t.w)-30-(t.s-on.back)
+  if(lags.size)for(let q of trains9)if(q!==t&&q.w===t.w&&q.s>t.s)room=Math.min(room,q.s-FULL-60-t.s)
+  let was=rates.get(t.id)??1,most=room<.02?0:t.v>.01?Math.min(1,Math.sqrt(2*PULL*room)/t.v):room<.5?0:1,k=Math.min(most,was+dt*.2)
+  if(k<1)rates.set(t.id,k);else rates.delete(t.id)
+  if(k<1)lags.set(t.id,(lags.get(t.id)||0)+dt*(1-k))
+  t.v*=k;t.held=!most}}
 let clock9=0;const running=h=>h>=5&&h<20.5 // the first and last trains of the day
 const trains9=[]
 function timetable(dt){
- clock9+=dt;trains9.length=0
- for(let {out,home,late} of turns){let whole=home.time+REST+out.time,first=Math.floor((clock9-late-whole)/EVERY)+1,last=Math.floor((clock9-late)/EVERY)
-  for(let n=first;n<=last;n++){let t=clock9-late-n*EVERY;if(t<0||t>whole)continue
+ hold(dt);clock9+=dt;trains9.length=0
+ let late9=Math.max(0,...lags.values()),seen=new Set()
+ for(let {out,home,late} of turns){let whole=home.time+REST+out.time,first=Math.floor((clock9-late-whole-late9)/EVERY)+1,last=Math.floor((clock9-late)/EVERY)
+  for(let n=first;n<=last;n++){let id=out.name+n,t=clock9-late-n*EVERY-(lags.get(id)||0);if(t<0||t>whole)continue
+   seen.add(id)
    let w=t<home.time+REST/2?home:out,u=w===home?Math.min(t,home.time):Math.max(0,t-home.time-REST)
-   trains9.push({id:out.name+n,w,s:w.at(u),v:w.speed(u)})}}}
+   trains9.push({id,w,s:w.at(u),v:w.speed(u)*(rates.get(id)??1)})}}
+ for(let id of lags.keys())if(!seen.has(id)){lags.delete(id);rates.delete(id)}}
 let shown=new Set(),began=false
-const m9=new T.Matrix4(),X9=new V3(),Y9=new V3(),Z9=new V3(),carsNow=[]
+const m9=new T.Matrix4(),X9=new V3(),Y9=new V3(),Z9=new V3(),carsNow=[],known9=new Map()
+const SORTS=[0,1,2,2,1,0] // which shape each of the six is. The last three are turned round
 function place(x,z){
- for(let k of kinds)k.count=0;carsNow.length=0
+ for(let k of kinds)k.count=0;carsNow.length=0;onfoot.trains.length=0;trainMat.dusk.value=night
  let out=running(hour),now=new Set()
  for(let t of trains9){ // outside the hours no new train sets out, but one on its way runs on
   if(!shown.has(t.id)&&began&&!out&&t.w.home&&t.s<FULL)continue;if(!shown.has(t.id)&&!out)continue
   now.add(t.id)
   for(let c=0;c<CARS;c++){let front=t.s-c*PITCH-.21;if(front<8||front-LONG>t.w.total-8)continue // still, or already, past the edge of the map
    let a=along9(t.w,front-3.5),b=along9(t.w,front-LONG+3.5),l=hypot(a.x-b.x,a.z-b.z);if(l<4)continue
-   let o={x:(a.x+b.x)/2,z:(a.z+b.z)/2,y:(a.y+b.y)/2+RAIL,r:Math.atan2(a.x-b.x,a.z-b.z),v:t.v,id:t.id,first:c===0}
-   carsNow.push(o);if(hypot(o.x-x,o.z-z)>reachOf()+400)continue
-   // the cab cars are at the ends, whichever way the set runs
-   let k=c===0?0:c===CARS-1?2:1,mesh=kinds[k];if(mesh.count>=mesh.instanceMatrix.count)continue
-   Z9.set(a.x-b.x,a.y-b.y,a.z-b.z).normalize();X9.set(Z9.z,0,-Z9.x).normalize();Y9.crossVectors(Z9,X9);m9.makeBasis(X9,Y9,Z9).setPosition(o.x,o.y,o.z);mesh.setMatrixAt(mesh.count++,m9)}}
+   // Each car of a set is the same object from one frame to the next, also when the set turns back at the terminus: its
+   // last car is the first then. r is the way its own shape points, and speed is below 0 when it runs the other way.
+   let id=t.id+(t.w.home?c:CARS-1-c),turned=c>=CARS/2,o=known9.get(id);if(!o)known9.set(id,o={matrix:new Float32Array(16),half:[WIDE/2,LONG/2],tall:ROOF+UNIT+.5,shape:shapeOf,climb:CLIMB,train:t.id})
+   Object.assign(o,{x:(a.x+b.x)/2,z:(a.z+b.z)/2,y:(a.y+b.y)/2+RAIL,r:Math.atan2(a.x-b.x,a.z-b.z)+(turned?PI:0),v:t.v,speed:turned?-t.v:t.v,first:c===0,sort:SORTS[c],s:t.w.name+t.w.home+t.s,held:t.held,back:c*PITCH+LONG/2})
+   if(turned)[a,b]=[b,a]
+   Z9.set(a.x-b.x,a.y-b.y,a.z-b.z).normalize();X9.set(Z9.z,0,-Z9.x).normalize();Y9.crossVectors(Z9,X9);m9.makeBasis(X9,Y9,Z9).setPosition(o.x,o.y,o.z);m9.toArray(o.matrix)
+   carsNow.push(o);let far=hypot(o.x-x,o.z-z);if(walk&&far<45)onfoot.trains.push(o);if(far>reachOf()+400)continue
+   let mesh=kinds[o.sort];if(mesh.count<mesh.instanceMatrix.count)mesh.setMatrixAt(mesh.count++,m9)}}
  for(let k of kinds)k.instanceMatrix.needsUpdate=true
+ for(let [id,o] of known9)if(!now.has(o.train)){o.gone=true;known9.delete(id)}
  shown=now;began=true}
 CITY.trains=carsNow
 
@@ -220,9 +328,33 @@ let blown=0
 function shove(dt){
  for(let o of carsNow){if(Math.abs(o.x-pos.x)<14&&Math.abs(o.z-pos.z)<14&&!(ride.y>o.y+3.6)&&o.y-ride.y<2.6){
    for(let k of [-1.1,1.1]){let q=within9(o,pos.x+k*sin(a),pos.z+k*cos(a),.84);if(!q)continue
-    pos.x+=q.nx*Math.min(q.ex,6*dt+.02)+sin(o.r)*o.v*dt;pos.z+=q.nz*Math.min(q.ex,6*dt+.02)+cos(o.r)*o.v*dt;if(o.v>1){a+=(k>0?1:-1)*dt*1.2;if(blown<=0){impactSound('land',Math.min(16,o.v),pos);blown=.7}}}}
-  if(walk&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.4&&o.y-onfoot.hero.y<2.6){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
+    pos.x+=q.nx*Math.min(q.ex,6*dt+.02)+sin(o.r)*o.speed*dt;pos.z+=q.nz*Math.min(q.ex,6*dt+.02)+cos(o.r)*o.speed*dt;if(o.v>1){a+=(k>0?1:-1)*dt*1.2;if(blown<=0){impactSound('land',Math.min(16,o.v),pos);blown=.7}}}}
+  if(walk&&!onfoot.carrier?.train&&onfoot.hero.mode==='foot'&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.1&&o.y-onfoot.hero.y<2.6){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
  blown-=dt}
+// ---------------------------------------------------------------- live: 3000 volts in the wires and in the arms that reach up to them
+// Is a body, r wide and from height lo to hi, in touch? index.html asks for the player and for hands that hold on to something.
+const JOLT={hurt:.85,push:6.5} // a garden fence takes .3
+CITY.liveWire=(x,z,lo,hi,r)=>{
+ for(let o of onfoot.trains){if(o.sort!==1)continue
+  let dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),across=dx*c-dz*s,on=dx*s+dz*c-ARM,y=o.matrix[13],side=Math.sign(across||1)
+  let near=Math.abs(on)<.85+r&&(Math.abs(across)<r+.08&&hi>y+ROOF+.2&&lo<y+WIRE||Math.abs(across)<r+.8&&Math.abs(on-.2)<r+.2&&hi>y+WIRE-RAIL-.2&&lo<y+WIRE)
+  if(near)return {x:x-side*c*Math.min(r,Math.abs(across)),y:Math.min(hi,y+WIRE-.3),z:z+side*s*Math.min(r,Math.abs(across)),nx:side*c,nz:-side*s,shock:JOLT}}
+ if(hi-gnd(x,z)<4.5)return null
+ let q=wireBy(x,z,r+.02);if(!q||hi<q.low||lo>q.high)return null
+ let side=(x-q.x)*q.nx+(z-q.z)*q.nz<0?-1:1
+ return {x:q.x,y:clamp((Math.max(lo,q.low)+Math.min(hi,q.high))/2,q.low,q.high),z:q.z,nx:q.nx*side,nz:q.nz*side,shock:JOLT}}
+// the nearest pair of wires no more than r to the side: the point under them and the heights of the live one and its carrier
+function wireBy(x,z,r){
+ let best=null,near=new Set()
+ for(let i of [-1,0,1])for(let j of [-1,0,1])near.add(cells.get(Math.floor((x+i*12)/CELL)+','+Math.floor((z+j*12)/CELL)))
+ for(let cell of near)if(cell)for(let [old,a,b] of cell.parts){if(old)continue
+  let dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/l,0,1),X=a.x+t*dx,Z=a.z+t*dz,d=hypot(X-x,Z-z);if(d>r)continue
+  r=d;let y=a.y+t*(b.y-a.y),[e,f]=wires9(a),[g,h]=wires9(b),k=Math.sqrt(l);best={x:X,z:Z,low:y+e+t*(g-e),high:y+f+t*(h-f),nx:dz/k,nz:-dx/k}}
+ return best}
+CITY.wireOver=(x,z)=>wireBy(x,z,1.6)?.low // how high the live wire hangs over the track here
+CITY.trainHint=()=>{
+ let o=onfoot.carrier;if(o?.train)return o.held?'Last stop on the map　 ·　The train waits until you get off':'The wire above is live: don\'t jump into it, and go round the arms that touch it　 ·　C　Crouch　 ·　Shift　Run'
+ return onfoot.trainBeside()?'W + Space　Climb on to the train':''}
 // ---------------------------------------------------------------- sound: a rumble that grows with the speed, and the horn for someone on the line
 let rumble=null,hoot=0
 function noise(x,z){
@@ -237,8 +369,10 @@ function noise(x,z){
 
 // ---------------------------------------------------------------- every frame
 {let older=CITY.step
- CITY.step=(x,z,dt)=>{let r=older(x,z,dt);let still=paused||launching
-  timetable(still?0:Math.min(dt,.1));place(x,z);if(!still){shove(Math.min(dt,.1))}noise(x,z)
+ let moved=false // the trains move together with the traffic, before whoever rides on them and before the camera
+ CITY.trainStep=(dt,x,z)=>{if(launching)return;dt=Math.min(dt,.12);timetable(dt);place(x,z);shove(dt);moved=true}
+ CITY.step=(x,z,dt)=>{let r=older(x,z,dt)
+  if(!moved){timetable(0);place(x,z)}moved=false;noise(x,z)
   let near=[...cells.values()].some(c=>hypot(c.x-x,c.z-z)<reach()[0]+300);if(near)for(let i=0;i<(launching?4:1);i++)if(!buildCells(x,z))break
   return r}}
 CITY.trainClock=t=>{clock9=t;timetable(0)} // for tests

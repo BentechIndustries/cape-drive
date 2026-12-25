@@ -94,6 +94,8 @@ function sign(g,u,v,y,w,h,[nu,nv],text,fg,bg,font='bold'){
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=g.at(u,v)
  o.position.set(x,y,z);o.rotation.y=Math.atan2(nu*E[0]+nv*F[0],nu*E[1]+nv*F[1]);o.userData.still=true;plaques.add(o)}
 
+CITY.gridKit={E,F,grid,box4,shapeOf,round,edges,inset,middle,size,code,glass,windows,plain,SHOP,walls,lid,rim,mass,slab,ribs,bands,plant,vault,gable,hip,drum,post,sign} // city/station.js builds with these too
+
 // ---------------------------------------------------------------- what stands where
 // Each entry: the middle of the outline in the tables, the area it is in, and the parts that take its place.
 // A part is [outline, height, colour from far away, how to draw it, true when people and cars can pass underneath, true when
@@ -344,7 +346,28 @@ site('bowl',3514,272,g=>[[null,15,0xe2e0d8,p=>{walls(p,-2,4.8,SHOP(0xd9d6cc,4.8)
  [box4(g,-24,14,-28,16),74,0xd5d3cb,p=>{mass(p,14.5,72,glass(0x323a3f,0xdedbd1,{w:2.7,m:.3,l:.1,solid:.36,fh:3.2}),{roof:0xe4e3dd,edge:1.2});ribs(p,14.5,73,5.4,.5,.6,0xdedbd1);slab(g,-12,2,-14,4,72,8,0xbfc6c8,8,'shell');slab(g,-12.2,-11.9,-9,-1,73,6,0x2f8f63,13)}]])
 site('bowl',3576,425,g=>[[null,9.5,0xe2e0da,p=>{walls(p,-2,4.4,SHOP(0xe0ddd5,4.4));mass(p,4.4,9.5,glass(0x363d40,0xe0ddd5,{w:4,m:.4,solid:.25,fh:5.1}),{roof:0xc9c7bf});ribs(p,0,9.5,8,.8,.6,0xe6e3db)}],
  [box4(g,-27,27,-22,8),66,0xdad7cf,p=>{let look=glass(0x39393b,0xe4e1d9,{w:2.7,m:.36,l:.1,solid:.38,fh:3.3});mass(p,9.5,64,look,{roof:0xdedcd4,rimCol:0x8d3a3c});ribs(p,60.8,65,5.4,2.4,.2,0x8d3a3c);slab(g,-14,12,-16,2,64,5,0xe4e1d9,8,'shell')}]])
-style(3510,475,()=>({h:104,look:glass(0x4a4033,0xc9ab78,{w:1.6,m:.16,l:.06,solid:.48,fh:3.5}),foot:6,ledge:{every:7,h:.9,out:.3,col:0xd1b584},plantK:.5,plantCol:0xc9ab78}))
+// The Box: 29 storeys of pale concrete, solid at the corners, with deep level ledges over dark strips of window between them
+style(3510,475,()=>({h:118,look:plain(0xb9aa8f),foot:0,rimCol:0xb9aa8f,plantK:.5,plantCol:0xb3a489,paint:0x9a8d77,draw(p,g){let STONE=0xbcad92,side=glass(0x1d2021,0x6d6455,{w:1.5,m:.05,l:.04,solid:.3,fh:3.4})
+ for(let e of edges(p)){let x=e.m[0]+e.n[0]*.06,z=e.m[1]+e.n[1]*.06,l=e.l-7.6,s=store('shell',x,z)
+  panel(s,x,z,17,112.6,l,...e.n,C3(side.c),side.win,[side.type,seed(),side.b,0],side.fh,0,l,17)
+  for(let y=17;y<113;y+=3.4)block(s,x+e.n[0]*.4,z+e.n[1]*.4,y,1.25,l,.95,...e.n,C3(STONE),8,.3)
+  let q=glass(0x15181a,0x3a3a38,{w:1.6,m:.09,fh:9});panel(s,x,z,.02,9,l,...e.n,C3(q.c),q.win,[q.type,seed(),q.b,0],9,0,l,0)
+  block(store('trim',x,z),x+e.n[0]*.8,z+e.n[1]*.8,4.4,.4,l,1.7,...e.n,C3(0x2e2f2f),13)}
+ sign(g,-.7,-19.8,13,17,3.2,[0,-1],'THE BOX','#ece6d8');sign(g,.4,20.2,13,17,3.2,[0,1],'THE BOX','#ece6d8')}}))
+// 5 Adderley Street fills its block from the Art Deco building to Waterkant Street; the tables have only the back of it. A cream
+// frame over pink walls, two pink storeys set back on top, and a pink tower beside the Art Deco block
+style(3552,552,()=>{let g=grid(3552,552),CREAM=0xe2d5b9,PINK=0xcf9d90,block=shapeOf(g,[[46.6,27.4],[-11.2,27.2],[-12.1,-16.2],[41,-17],[46.6,-11.5]]);return {h:36.6,shape:block,paint:0xd3b8a2,only(p){
+ let step=inset(p,1.3),shops=SHOP(0x4a4642,4.6)
+ lobby(p,4.6,shops);bands(p,4.4,4.4,9,.7,1.3,CREAM)
+ walls(p,4.6,11,windows(CREAM,{w:3.6,share:.5,sill:.5,head:2.7,fh:3.2}));bands(p,10.8,10.8,9,.6,.7,CREAM)
+ walls(p,11,28.4,windows(PINK,{type:2,w:3.6,share:.86,sill:1,head:2.65,fh:2.9}));ribs(p,11,28.4,3.6,1,.4,CREAM);bands(p,28,28,9,.8,.7,CREAM);lid(p,28.5,0xa9a79f)
+ mass(step,28.5,34,windows(PINK,{w:3.6,share:.6,sill:.8,head:2.3,fh:2.75}),{rimCol:PINK,roof:0x62806c})
+ mass(box4(g,26,47.2,15,27.6),4.6,36.6,windows(PINK,{w:3.7,share:.42,sill:.9,head:2.4,fh:3.2}),{rimCol:PINK});slab(g,45.6,47.9,14.2,15.8,4.6,33,CREAM,8,'shell')
+ for(let [a,b] of [[4,14],[20,30]])slab(g,a,b,-2,14,34,3,0xe3e3df,8,'shell');sign(g,45.6,3,36.4,15,3,[1,0],'5 ADDERLEY','#d9d9d4')}}})
+// The Art Deco block beside it: cream piers from the canopy to a stepped skyline, narrow windows in the grooves between them
+style(3592,533,()=>{let CREAM=0xece6d6;return {h:38,look:windows(CREAM,{w:2.1,share:.46,sill:.55,head:2.75,fh:3.3}),base:SHOP(0x6d6860),rib:{every:4.2,w:.95,d:.55,over:2.1,col:0xf2eddf},rimCol:CREAM,plantK:0,draw(p,g){let R=(...q)=>box4(g,...q)
+ for(let e of edges(p)){let n=e.l>40?4:2;for(let i=0;i<=n;i++){let s=Math.min(e.l-2.2,Math.max(2.2,e.l*i/n)),x=e.a[0]+e.t[0]*s,z=e.a[1]+e.t[1]*s;for(let [w,d,y] of [[4.2,.8,39.6],[2.6,1.05,41],[1.1,1.3,42.2]])block(store('shell',x,z),x+e.n[0]*(d/2-.3),z+e.n[1]*(d/2-.3),y>42?28:37,y-(y>42?28:37),w,d+.6,...e.n,C3(0xf2eddf),8,.3,false)}}
+ bands(p,4.3,4.3,9,.6,1.8,0xd9d3c4);mass(R(-22,22,-8,8),38,41,plain(CREAM));mass(R(12,20,-5,5),41,44,plain(0xd9d3c4),{edge:.4})}}})
 style(3519,376,()=>({h:36,look:glass(0x231f1d,0x6b5747,{w:2.6,m:.5,l:.12,solid:.42,fh:3.4}),roof:0x5e4c40,rimCol:0x6b5747,plantCol:0x6b5747}))
 style(3482,438,()=>({h:62,look:glass(0x2f2b2c,0xb58a74,{w:2.1,m:.36,l:.1,solid:.36,fh:3.4}),roof:0xa87f6b,plantCol:0xb58a74}))
 style(3634,265,()=>({h:62,look:glass(0x3b2e25,0xbfa47c,{w:1.7,m:.36,l:.08,solid:.34,fh:3.4}),foot:5,roof:0xcfd0cb,rimCol:0xc9a474,rib:{every:6.8,w:.8,d:.5,col:0xcaa576},plantCol:0xd9d9d4,draw(p,g){sign(g,0,18.5,58.6,11,2.6,[0,1],'REVENUE','#ffffff','#2a3f7a')}}))
@@ -358,7 +381,9 @@ style(3741,330,()=>({h:33,look:glass(0x3a4347,0x9fa3a2,{w:1.8,m:.12,solid:.38,fh
 style(3705,336,()=>({h:32,look:windows(0xc79f74,{w:2.2,share:.56,fh:3.1,brick:1}),base:SHOP(0xb9a68c),roof:0xb9b6ad}))
 style(3764,305,()=>({h:33,look:windows(0xd8cfbd,{w:2.7,share:.6,fh:3.1}),base:SHOP()}))
 style(3667,403,()=>({h:51,look:glass(0x3a3a36,0xc4b494,{w:2.1,m:.34,l:.1,solid:.36,fh:3.3}),foot:5,base:SHOP(0xbcae92,5),rib:{every:6.3,w:.7,d:.35,col:0xcdbe9f},plantCol:0xc4b494}))
-style(3664,447,()=>({h:43,look:glass(0x34383a,0xaaa79d,{w:2,m:.2,solid:.4,fh:3.4}),base:SHOP()}))
+// black glass along the sides, and stone ends with upright fins
+style(3664,447,()=>{let BLACK=0x2b2d2f,STONE=0xcbbc9f;return {h:39,look:glass(0x24292d,0x3a3b3c,{w:2,m:.1,l:.08,solid:.28,fh:3.4}),base:SHOP(0xbdb096),rib:{every:2,w:.28,d:.55,col:BLACK},rimCol:BLACK,draw(p,g){
+ for(let q of [box4(g,18,24.9,-12.5,6.1),box4(g,-35.4,-28,-12.5,7.3)]){walls(q,-2,4.6,SHOP(0xbdb096));mass(q,4.6,40,windows(STONE,{w:2.3,share:.5,sill:.35,head:2.8,fh:3.4}),{rimCol:STONE});ribs(q,4.6,36.4,2.3,.55,.5,0xd6c8ac);bands(q,4.4,4.4,9,.5,1.5,0xc2b59a)}}}})
 style(3889,166,()=>({h:36,look:glass(0x14181b,0x2a2f33,{w:1.5,m:.03,l:.06,solid:.2,fh:3.6}),foot:5,base:glass(0x23292c,0x8f2f2b,{w:3,m:.05,l:.3,fh:5}),roof:0x9c9c98,plantK:.8,plantH:3,plantCol:0x8b8f90,draw(p,g){let P=[[-14.6,30],[14.6,30],[14.6,34],[-14.6,34]].map(q=>g.at(...q));mass(P,0,41,plain(0xe9e9e5),{edge:.4});slab(g,-16.6,-15.6,-46,46,5,.7,0xb83730,13,'shell');slab(g,-15,15,-47.4,-46,5,28,0xe3e3df,8,'shell')}}))
 style(3826,127,()=>({h:38,look:glass(0x2c3337,0x8d9395,{w:3.1,m:.3,l:.14,solid:.24,fh:3.6}),foot:5,roof:0xdededa,rimCol:0xe3e3df,plantK:.62,plantH:3,plantCol:0x7b8184}))
 style(3776,87,()=>({h:31,look:glass(0x211f1e,0x5f544a,{w:3,m:.62,l:.2,solid:.4,fh:3.5}),foot:5,roof:0x7d838a,rimCol:0x5f544a}))
@@ -398,7 +423,7 @@ for(let [x,z,h,look] of [
  [4281,482,30,glass(0x39434a,0xb9bcb8,{w:1.8,m:.14,solid:.38,fh:3.4})],[4245,523,24,windows(0xd8d3c6,{type:3,w:6,share:.92,sill:1,head:2.5,fh:3.4})],[4316,523,24,windows(0xe3e0d6,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],
  [4312,446,28,glass(0x343d42,0xc6c7c2,{w:2.2,m:.2,solid:.36,fh:3.4})],[4380,447,28,glass(0x2d3a45,0xc9cbc7,{w:1.6,m:.05,solid:.4,fh:3.4})],[4425,561,34,glass(0x3a454c,0xd2d1c9,{w:2.4,m:.24,solid:.34,fh:3.4})],[4470,525,25,windows(0xcfc6b2,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],
  [4407,423,27,windows(0xbfb7a6,{type:3,w:5,share:.92,sill:1,head:2.5,fh:3.4})],[4370,641,31,glass(0x39424a,0xb8bcbc,{w:1.7,m:.08,solid:.36,fh:3.4})],[4347,621,21,windows(0xe0d9c9,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],[4324,601,18,glass(0x3d464b,0xcfc9ba,{w:2.4,m:.2,solid:.4,fh:3.4})],[4301,581,18,windows(0xd2ccbe,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],
- [3592,533,42,glass(0x3a3d3e,0xb9b3a6,{w:2,m:.2,solid:.4,fh:3.4})],[3552,552,35,glass(0x3a4850,0xc9cbc7,{w:1.8,m:.06,solid:.36,fh:3.4})],[3647,374,44,windows(0xd6cdbb,{w:2.5,share:.6,fh:3.2})],[3660,390,44,windows(0xc9c0ae,{w:2.5,share:.6,fh:3.2})],[3601,60,29,windows(0xe6dfcf,{w:3,share:.55,fh:3.1})],[3344,211,64,glass(0x33434c,0xb9c0c1,{w:1.6,m:.05,solid:.3,fh:3.5})],[3422,403,47,glass(0x37342f,0xb49d80,{w:2,m:.24,solid:.4,fh:3.4})],[3457,416,34,windows(0xd8cfbf,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],[3442,200,50,glass(0x3b464c,0xcfd2cf,{w:1.8,m:.08,solid:.36,fh:3.4})]
+ [3647,374,44,windows(0xd6cdbb,{w:2.5,share:.6,fh:3.2})],[3660,390,44,windows(0xc9c0ae,{w:2.5,share:.6,fh:3.2})],[3601,60,29,windows(0xe6dfcf,{w:3,share:.55,fh:3.1})],[3344,211,64,glass(0x33434c,0xb9c0c1,{w:1.6,m:.05,solid:.3,fh:3.5})],[3422,403,47,glass(0x37342f,0xb49d80,{w:2,m:.24,solid:.4,fh:3.4})],[3457,416,34,windows(0xd8cfbf,{type:3,w:5,share:.9,sill:1,head:2.5,fh:3.4})],[3442,200,50,glass(0x3b464c,0xcfd2cf,{w:1.8,m:.08,solid:.36,fh:3.4})]
  ])style(x,z,()=>({h,look,base:SHOP()}))
 // car parks: open storeys with low walls
 const decked=(p,h)=>{let n=Math.max(1,Math.round((h-1)/3));walls(p,-2,1.1,plain(0xb9b4a8));for(let k=0;k<n;k++){walls(inset(p,.9),1.1+k*3,3.1+k*3,plain(0x23272a));walls(p,3+k*3,4.1+k*3,plain(0xc1bcb0))}lid(p,n*3+.3,0x7b7b78);ribs(p,0,n*3,8,.6,.35,0xb5b0a4)}
