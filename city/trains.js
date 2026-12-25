@@ -333,7 +333,7 @@ CITY.trainHit=(x,z,angle)=>{if(aloft!==GROUNDED&&aloft>gnd(x,z)+3.9)return false
 let blown=0
 function shove(dt){
  for(let o of carsNow){if(Math.abs(o.x-pos.x)<14&&Math.abs(o.z-pos.z)<14&&!(ride.y>o.y+3.6)&&o.y-ride.y<2.6){
-   for(let k of [-1.1,1.1]){let q=within9(o,pos.x+k*sin(a),pos.z+k*cos(a),.84);if(!q)continue
+   for(let k of [.86-ours.half[1],ours.half[1]-.86]){let q=within9(o,pos.x+k*sin(a),pos.z+k*cos(a),.84);if(!q)continue
     pos.x+=q.nx*Math.min(q.ex,6*dt+.02)+sin(o.r)*o.speed*dt;pos.z+=q.nz*Math.min(q.ex,6*dt+.02)+cos(o.r)*o.speed*dt;if(o.v>1){a+=(k>0?1:-1)*dt*1.2;if(blown<=0){impactSound('land',Math.min(16,o.v),pos);blown=.7}}}}
   if(walk&&!onfoot.carrier?.train&&onfoot.hero.mode==='foot'&&Math.abs(o.x-person.x)<14&&Math.abs(o.z-person.z)<14&&onfoot.hero.y<o.y+3.1&&o.y-onfoot.hero.y<2.6){let q=within9(o,person.x,person.z,.3);if(q){person.x+=q.nx*(q.ex+.01);person.z+=q.nz*(q.ex+.01);if(o.v>2&&blown<=0){impactSound('land',9,person);blown=.7}}}}
  blown-=dt}

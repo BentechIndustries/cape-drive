@@ -189,8 +189,8 @@ function frame(dt){
   b.group.position.copy(b.p);b.group.quaternion.copy(b.q)}}
 // what lies in front of the car is pushed along again
 function shove(b){
- let c=cos(a),s=sin(a),X=b.p.x-pos.x,Z=b.p.z-pos.z;if(X*X+Z*Z>9||Math.abs(b.p.y-ride.y)>1.4)return
- let side=X*c-Z*s,long=X*s+Z*c,r=Math.min(b.r,.4);if(Math.abs(side)>.89+r||Math.abs(long)>1.96+r)return
+ let c=cos(a),s=sin(a),X=b.p.x-pos.x,Z=b.p.z-pos.z;if(X*X+Z*Z>ours.half[1]**2+5.2||Math.abs(b.p.y-ride.y)>1.4)return
+ let side=X*c-Z*s,long=X*s+Z*c,r=Math.min(b.r,.4);if(Math.abs(side)>ours.half[0]+r||Math.abs(long)>ours.half[1]+r)return
  let go=hypot(carVX,carVZ);if(b.v.x*carVX+b.v.z*carVZ>go*go*.9)return
  let off=Math.sign(side||1)*(b.lift?between(.35,.8):between(.12,.4))*go
  b.v.set(carVX*1.05+c*off,Math.min(b.lift?6:3,.3+go*(b.lift?between(.1,.35):.1)),carVZ*1.05-s*off);b.w.set(carVZ,0,-carVX).multiplyScalar(between(.5,1.2));if(!b.awake||b.t>1){b.thuds=0;clang(b.tone,clamp(go/20,.1,.6),b.p)}b.t=Math.min(b.t,1);b.calm=0;b.awake=true}
