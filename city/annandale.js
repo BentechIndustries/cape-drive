@@ -97,29 +97,24 @@ const PAVED=[...BED.slice(1).reverse(),BED[0],YARD.at(-1),...YARD.slice(1,-1).re
 // bays: middle, and the way a car points
 const FRONT=Array.from({length:8},(_,i)=>[...spot(19.8+i*2.65,15.6),ACROSS]),BACK=Array.from({length:8},(_,i)=>{let t=6.4+i*2.65;return [2754.5+.677*t-.736*3.4,1836.8+.736*t+.677*3.4,Math.atan2(.736,-.677)]})
 // ---------------------------------------------------------------- the street in front
-// tar on the pavement, red brick by the bus stop and down the middle strip, and what is painted on the road
+// red brick by the bus stop and down the middle strip, and what is painted on the road beside the station. The crossing and the other half of
+// the road: city/annandale-corner.js
 const STRIP=[] // the edges of the middle strip, [s, towards the church, towards the station], a little inside its kerbs
 function street(){
  let {pave}=CITY.forecourt,clear=(s,o)=>roadAt(...spot(s,o))[0]>.24
- for(let s=12;s<=94;s+=3){let m=[-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
+ for(let s=24.5;s<=94.5;s+=2.5){let m=[-5.9,-6.3,-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
  let band=(s0,s1)=>{let l=STRIP.filter(q=>q[0]>=s0&&q[0]<=s1);return l.slice(1).map(([s,a,b],i)=>[spot(l[i][0],l[i][1]),spot(s,a),spot(s,b),spot(l[i][0],l[i][2])])}
- for(let [s0,s1,kind] of [[12,60,'rust'],[60,69,'bed'],[69,81,'rust'],[81,84,'slab'],[84,94,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
+ for(let [s0,s1,kind] of [[24.5,59.5,'rust'],[59.5,69.5,'bed'],[69.5,82,'rust'],[82,84.5,'slab'],[84.5,94.5,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
  let kerb=s=>{let o=6.6;while(o>4&&clear(s,o-.05))o-=.05;return o},side=(s0,s1,kind)=>{let l=[];for(let s=s0;s<=s1;s+=(s1-s0)/6)l.push(s);pave([[...l.map(s=>spot(s,kerb(s))),spot(s1,7.75),spot(s0,7.75)]],kind)}
- side(14.8,53.2,'dark');side(53.2,69.4,'rust');side(69.4,87.6,'dark')
- const line=(s0,o0,s1,o1,w,c)=>{let [x,z]=spot(s0,o0),[u,v]=spot(s1,o1);paintLine((x+u)/2,(z+v)/2,Math.atan2(u-x,v-z),hypot(u-x,v-z),w,c)},YELLOW=0xd9a431
+ side(53.2,69.4,'rust')
+ const line=(s0,o0,s1,o1,w,c)=>CITY.brush.line(spot(s0,o0),spot(s1,o1),w,c),arrow=(s,o,c)=>CITY.brush.arrow(spot(s,o),spot(s+1,o),'a',c)
  // the bay of the bus stop, and the red line after it
  line(55.4,2.2,69.6,2.2,.12,YELLOW);line(55.4,2.2,54,4.7,.12,YELLOW);line(69.6,2.2,69.6,4.7,.12,YELLOW);line(71,4.65,86,4.65,.1,0xa8483f)
  for(let s of [58.6,66.4])for(let i=0;i<10;i++){let t=i*PI/5,r=.62,q=a=>[s+1.25*r*cos(a),3.4+r*sin(a)];line(...q(t),...q(t+PI/5),.12,YELLOW)}
- // arrows: d 1 towards the mountain, -1 towards town. turn: the way it bends, for the lane beside the strip
- const arrow=(s,o,d,c=PAINT,turn=0)=>{line(s-d*1.9,o,s+d*(turn?.6:1),o,.17,c);let tip=(a,b)=>turn?[s+d*(.6+b),o+turn*a]:[s+d*a,o+b];if(turn)line(s+d*.6,o,s+d*.6,o+turn*.5,.17,c)
-  let from=turn?.5:.9;for(let i=0;i<4;i++){let k=from+i*.24;line(...tip(k,-.5+i*.13),...tip(k,.5-i*.13),.26,c)}}
- for(let s of [47,60]){arrow(s,-11.5-.012*s,-1,PAINT,1);for(let o of [-14.2,-17.6])arrow(s,o-.012*s,-1)}
- for(let o of [-3.3,0])arrow(61,o,1)
- for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,1,YELLOW)
- // where people cross the other half, and the line the cars wait at
- for(let [s,w] of [[24.6,.12],[27.3,.12],[29.2,.3]])line(s,-10.4,s,-19.6,w,PAINT)
+ for(let o of [-3.3,0])arrow(61,o)
+ for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,YELLOW)
  // keep left: the round blue sign at the head of the strip
- {let [x,z]=spot(35.5,-7.6),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
+ {let [x,z]=spot(35.5,-5.9),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
   let at=(a,y,o)=>[x+a*.854-o*.519,g+y,z-a*.519-o*.854],disc=(r,o,c)=>face('trim',Array.from({length:18},(_,i)=>at(r*cos(i*PI/9),2.35+r*sin(i*PI/9),o)),[-.519,0,-.854],c,13)
   disc(.36,.06,WHITE);disc(.33,.07,0x1d55a8);face('trim',Array.from({length:18},(_,i)=>at(.36*cos(i*PI/9),2.35+.36*sin(i*PI/9),.05)),[.519,0,.854],0x8d9294,13)
   for(let q of [[[.03,-.05],[.26,.18],[.19,.25],[-.04,.02]],[[-.2,-.2],[.14,-.13],[-.13,.14]]])face('trim',q.map(([a,y])=>at(a,2.35+y,.08)),[-.519,0,-.854],WHITE,13)
@@ -200,7 +195,7 @@ function slats(line){let s=store('trim',...line[0]),white=C3(0xf1f0ec);CITY.fore
 function front(){let f=CROSS;slats([f.at(33.9,-3.9),f.at(33.7,-6.3),f.at(49,-6)]);slats([f.at(53.4,-5.9),f.at(72.4,-5.5),f.at(72.4,-2.9)])}
 
 // the strip between the two halves of the road: stones and a few dry plants, most of them in its beds of gravel
-const strip=s=>spot(s,-7.6-.02*Math.max(0,40-s))
+const strip=s=>spot(s,s<58?-5.9-.02*Math.max(0,s-36):-6.34-.087*Math.min(14,s-58))
 const bare=s=>[2730.1,1865.3,2747.7,1894.3,2724.6,1884.1,2741.7,1913.5].some((v,i,l)=>i%2===0&&hypot(strip(s)[0]-v,strip(s)[1]-l[i+1])<1.3)
 function planting(from,to){for(let s=from;s<to;s+=.8){
  let h=hash(s,4),[x,z]=strip(s),bed=s>59.5&&s<68.5||s>84.5;if(h>(bed?.75:.16)||bare(s)||roadAt(x,z)[0]<.9)continue
@@ -225,5 +220,5 @@ CITY.local.push((area,i,j,data)=>{
  for(let k of ['trees','cars','walls'])if(data[k])data[k]=data[k].filter(clear)
  data.trees.push([...spot(17.6,10.6),2,12,8],[...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,i%2*2,h,5.2])) // the gum at the corner, a milkwood on the strip, and the tree at the way out
  let taken=(l,free)=>l.filter((_,i)=>!free.includes(i));data.cars.push(...taken(FRONT,[5]),...taken(BACK,[0,4]))
- let local=data.local??=[];local.push([...strip(24),26,()=>planting(9,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(9,-3),14,garden],[...CROSS.at(53,-6),24,front])})
+ let local=data.local??=[];local.push([...strip(24),26,()=>planting(25,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(9,-3),14,garden],[...CROSS.at(53,-6),24,front])})
 }
