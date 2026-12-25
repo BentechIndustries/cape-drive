@@ -540,6 +540,13 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 * A house on a slope has `stand`, the spot whose ground its floors are counted from. `decks`, `skins`, `stone` and `rail` are balconies, things lying against a wall, rubble walls and roof terraces.
 * The streets round it still follow the general rules, but the houses above it have at most three storeys. Large blocks keep theirs.
 
+**Stop streets** are everywhere by rule, in `city/stops.js`. Where a smaller street meets a bigger one without traffic lights or a circle, it gets a stop line, STOP on the road and a sign on its left kerb that the car can knock over. The street that goes straight on, is wider or is longer has right of way.
+
+* About 3,650 stops of the wider city are mapped in OpenStreetMap. `tools/stops.py` writes them to `city/stops-data.js`, with the traffic lights and give way signs. At a crossing that has mapped stops they decide, and the rule only adds the street opposite. Everywhere else the rule guesses. Compared with the crossings that are mapped, it finds about 7 of 10 real stops, and 8 of 10 it places are real. It goes wrong mostly where two alike streets cross.
+* An area that is added to the tables has its stops without further work.
+* A street modelled by hand with its own stops lists them in `CITY.ownStops`, and nothing is drawn twice.
+* `CITY.stopAt(x, z, heading)` gives the line that a driver is coming to, for the traffic.
+
 ## Foreshore
 
 `city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.

@@ -91,7 +91,7 @@ const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,envMapInt
 {let c=document.createElement('canvas');c.width=c.height=4;letters.map=new T.CanvasTexture(c);letters.map.colorSpace=T.SRGBColorSpace}
 for(let m of [paint,letters]){ // never seen: prepare() finds them and makes their programs, so that the first crash doesn't stutter
  let g=new T.BufferGeometry(),o=new T.Mesh(g,m);for(let [k,n] of [['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(3*n),n));o.visible=o.userData.solid=false;o.userData.still=o.castShadow=o.receiveShadow=true;S.add(o)}
-const lettered=new Map(),onMap=map=>{if(!lettered.has(map)){let m=letters.clone();m.map=map;lettered.set(map,m)}return lettered.get(map)}
+const lettered=new Map(),onMap=map=>{if(!lettered.has(map)){let m=letters.clone();m.map=map;m.alphaTest=map.userData.cut||0;lettered.set(map,m)}return lettered.get(map)}
 function build(props,x,y,z,mid){ // round the middle of its weight
  let P=[],N=[],C=[],group=new T.Group(),v=new V3(),n=new V3(),turn=new T.Matrix3()
  for(let p of props)for(let [g,[m,c]] of p.parts){

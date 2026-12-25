@@ -159,6 +159,7 @@ function board(x,z,y,turn){ // the red octagon, facing the driver
  let cv=document.createElement('canvas');cv.width=128;cv.height=64;let g=cv.getContext('2d');g.fillStyle='#f4f2ec';g.font='bold 50px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',64,34,122)
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(.6,.3),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.7}));m.position.set(x-Math.sin(turn)*.064,gnd(x,z)+y,z-Math.cos(turn)*.064);m.rotation.y=turn+Math.PI;m.userData.still=true;m.geometry.userData.air=true;plaques.add(m)
  let b=new T.Mesh(new T.CircleGeometry(.39,8,Math.PI/8),new T.MeshStandardMaterial({color:0x8f9392,roughness:.6}));b.position.set(x-Math.sin(turn)*.04,gnd(x,z)+y,z-Math.cos(turn)*.04);b.rotation.y=turn;b.userData.still=true;b.geometry.userData.air=true;plaques.add(b)}
+CITY.ownStops=[...CITY.ownStops||[],at(119.4,mid(119.4)),at(132.6,mid(132.6))] // city/stops.js leaves these to us
 function halt(d,way){
  let turn=ALONG+(way>0?0:Math.PI),left=way>0?-1:1,half=HALFWAY(d),wide=half-.35
  paintLine(...at(d,mid(d)+left*(wide/2+.15)),turn+Math.PI/2,wide,.3,PAINT);stopWord(...at(d-way*STOP.before,mid(d)+left*(half/2-.1)),turn)
@@ -170,7 +171,7 @@ const pit=(d,o)=>{pave(d-.55,d+.55,o-.55,o+.55,0x5b4a38,.03)}
 // what is drawn at each stretch of the street: [d, reach, what]
 const VERGES=[
  [-60,18,()=>{bed(-54,-46,3.3,4.6,.5,DARK);bed(-64,-57.6,6.4,9,.8,LUSH);let [x,z]=at(-68,10);pole(0xb9c6c8,x,1.6,z,6.4,3.2,6.4);pole(WHITE,x,3.3,z,8,.35,8);furniture.push([x,z,x,z,3.2,false])}],
- [-22,16,()=>{bed(-26.6,-14,-10.4,-8.6,.8,LUSH);bed(-29.6,-27.4,-17,-10.6,.8,DARK);let q=at(-40.9,-9.6),way=K.toWorld(-.56,.83);stopWord(q[0]-way[0]*2.4,q[1]-way[1]*2.4,Math.atan2(...way))}],
+ [-22,16,()=>{bed(-26.6,-14,-10.4,-8.6,.8,LUSH);bed(-29.6,-27.4,-17,-10.6,.8,DARK);}],
  [6,12,()=>{bed(-5.4,-1,-7.6,-6.9,.45,LUSH);bed(12.6,18.4,6.2,6.9,.5,DARK)}],
  [36,14,()=>{bed(33.8,39,-10.2,-8.2,.7,LUSH);bed(28,39,-16.6,-11.4,1,DARK);bed(40.2,45,5.5,6.4,.6,LUSH);bed(33,39,-30,-20,1.4,DARK)}],
  [66,12,()=>{bed(66.8,73,-10.6,-8.2,.9,[...GREYLEAF,...LUSH]);bed(70.4,73,6.3,7.4,.6,LUSH);bed(74.8,76,6.2,8.4,.5,LUSH)}],
