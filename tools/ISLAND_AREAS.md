@@ -1,5 +1,7 @@
 # Building an area of the island
 
+**Read `/mnt/project-files/building-places/lessons.md` before you start**, and go through it again before you call a place ready: what goes wrong again and again, what keeps being left out, and how to compare a street with the real one.
+
 For whoever adds an area outside the older city: Hout Bay, Constantia, Kenilworth to Diep River, Table Mountain.
 World axes are metres east (x) and south (z) of 18.385 E, 33.916 S: `x = (lon - 18.385) * 92400`, `z = -(lat + 33.916) * 110920`.
 
