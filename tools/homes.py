@@ -367,6 +367,23 @@ class Builder:
                     l.append(q)
                 shapes[n] = world(b, l)
         print('walls that still end in mid-air:', left)
+        # a last piece that lies in another wall for all its length is that wall drawn twice
+        for n, (b, l) in enumerate(lines):
+            for end in (0, -1):
+                while len(l) > 1:
+                    e = l[:2] if end == 0 else l[-2:]
+                    f = Frame(b['O'], b['U'], 1)
+                    piece = LineString([f.out(*p[:2]) for p in e])
+                    if e[0][2] == 'gate' or not any(k != n and shapes[k].buffer(.12, cap_style=2).covers(piece) for k in range(len(lines)) if shapes[k].distance(piece) < .1):
+                        break
+                    if end == 0:
+                        l.pop(0)
+                    else:
+                        l.pop()
+                        l[-1] = l[-1][:2]
+                shapes[n] = world(b, l) if len(l) > 1 else LineString()
+        for b in self.blocks:
+            b['lines'] = [l for l in b['lines'] if len(l) > 1]
 
     def solids(self):
         """What stands there as a building: [outline, storeys, height of the walls]."""
