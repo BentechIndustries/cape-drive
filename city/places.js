@@ -3,7 +3,7 @@
 // Suburbs are where fast travel goes. A new area gets one line here for each suburb, and no more. Sea Point, Green Point,
 // Mouille Point and Lion's Head are in atlasPins in index.html.
 for(let p of [
- ['waterfront','V&A Waterfront','Breakwater Lane',3150,-1300],
+ ['waterfront','V&A Waterfront','Breakwater Boulevard',3150,-1300],
  ['waterkant','De Waterkant','Napier Street',2884,-36],
  ['bokaap','Bo-Kaap','Wale Street',2740,500],
  ['cbd','City Centre','Adderley Street',3557,610],
@@ -30,7 +30,7 @@ for(let p of [
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
  ['nek','Kloof Nek','Kloof Nek Road',1250,2380],
- ['mall','Victoria Wharf mall','Breakwater Lane',3166,-1416],
+ ['mall','Victoria Wharf mall','Breakwater Boulevard',3166,-1416],
  ['mocaa','Silo District','South Arm Road',3560,-880],
  ['canal','Yacht basin','West Quay Road',3290,-700],
  ['uct','University of Cape Town','University Avenue',7058,4550],

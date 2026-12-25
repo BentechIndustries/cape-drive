@@ -159,7 +159,7 @@ function halves(e,dir){
  return !e.o.deck&&roadCells.at(x,z).some(s=>{
   if(s.id===e.o.id||s.w<6)return false
   let c=cos(s.r-r),d=Math.abs((x-s.X)*cos(s.r)-(z-s.Z)*sin(s.r)),t=(x-s.X)*sin(s.r)+(z-s.Z)*cos(s.r);return Math.abs(c)>.96&&d<4&&t>0&&t<hypot(s.u-s.X,s.v-s.Z)})?1.3:0}
-const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<7?1.36:e.o.w<9?1.15:1.48 // seven-metre streets have a parking strip on only one side
+const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<7?1.36:e.o.w<9?1.15:e.o.w>10?1.75:1.48 // seven-metre streets have a parking strip on only one side
 // how far short of a corner a lane ends, for room to turn
 function setBack(e,n){
  const away=(e,n)=>{let p=e.a===n?e.p:[...e.p].reverse();return Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1])}
@@ -218,9 +218,9 @@ function add9(l){
   for(let o of close){
    let dx=o.x-p.x,dz=o.z-p.z;if(dx*dx+dz*dz>32||Math.abs(o.up-p.up)>2.5)continue
    let q=o.q;if(q.from===l||l.from===q||q.to===l||l.to===q||q.from&&q.from===l.from&&(o.s<12||p.s<12))continue
-   let pair=q.e&&q.e===l.e,near=pair?3:20;if(pair&&p.u*o.u+p.v*o.v<-.985)continue // side by side on one street
+   let pair=q.e&&q.e===l.e,near=pair?3:20;if(pair&&p.u*o.u+p.v*o.v<-.992)continue // side by side on one street
    let list=zones.get(q),z=list?.find(z=>o.s>z[1].a-near&&o.s<z[1].b+near&&p.s<z[0].b+near)
-   if(z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b||!boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,pair?0:.3))continue
+   if(z&&z[0].b===p.s&&o.s>=z[1].a&&o.s<=z[1].b||!boxes9(dx,dz,p.u,p.v,W9,L9,o.u,o.v,W9,L9,pair?.12:.3))continue
    if(!list)zones.set(q,list=[])
    if(!z){let zone={in:[],asked:[-9,-9],wait:[0,0]};list.push(z=[{zone,side:0,a:p.s,b:p.s,of:q,on:l},{zone,side:1,a:o.s,b:o.s,of:l,on:q}])}
    if(p.u*o.u+p.v*o.v<.9)z[0].zone.cross=true
@@ -260,7 +260,7 @@ function demand(route){
  return .18+day*(route.name==='Beach Road'?.62:.43)+peak*(route.name==='Beach Road'?.2:.39)}
 let made=0
 function place(l,s){ // a new car, unless there is no room
- if(s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
+ if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<13)||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
  let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,.05+.95*hash(n%997,9)],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  let i=l.cars.findIndex(q=>q.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
