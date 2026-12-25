@@ -1,8 +1,23 @@
-# Cape Drive
+<img src="brand/logo-on-light.svg" alt="Table's Edge" width="460">
+
+# Table's Edge
 
 [Play the Sea Point prototype](https://cape-drive-seapoint-playtest.frostyjoy65536.chatgpt.site)
 
 Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the game, Three.js, textures, audio effects and the first part of the map. The `city` folder next to it holds everything from the City Bowl on. No build, server or API keys are required. The main game code is in the second script block.
+
+## Name and look
+
+The game was called Cape Drive before. The repository, its links and the saved settings in the browser (`cape-drive-…`) keep that name, so nothing breaks for people who already play.
+
+The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table, which thins out before its western end. `brand` holds the logo for dark and light backgrounds and the icon. `python tools/logo.py` draws them, and `index.html` holds a copy. Letters: Archivo, SIL Open Font License.
+
+| Colour | Used for |
+| --- | --- |
+| `#007749` | The green of the South African flag. Buttons, the icon and the logo on light backgrounds |
+| `#2cb67d` | Lines on dark backgrounds, such as the mountain on the start screen |
+| `#5fd3a0` | Small text on dark backgrounds |
+| `#fff9ea` | Letters |
 
 ## Controls
 
@@ -15,6 +30,9 @@ Open `index.html` in a modern browser with WebGL enabled. `index.html` holds the
 | Mouse | Look around | Look around |
 | G | Horn | |
 | C | Change camera | |
+| F or click | | Punch or kick |
+| Q | | Dodge |
+| R or right click | | Catch a punch |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -39,9 +57,23 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Run along a wall:** sprint beside it, then jump. Space leaps off.
 * **Slide:** press Shift while in the air and hold it. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
-* **Punch:** F, or click once the mouse is captured.
+* **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
+* **Kick:** F during a slide, a jump or a wall run.
+* **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
+* **Catch a punch:** R or right click as it comes throws them over.
+
+Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
 Collision on foot reads the triangles of the building cells and instanced batches, so new buildings and objects placed that way are climbable without extra work. The code sits in its own scope, `onfoot`. The car still collides with the flat outlines.
+
+## Fighting
+
+`city/combat.js` has the moves and how people react. Nobody is armed, and all the people are adults.
+
+* Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick or a caught punch counts as two, a wall run kick as three.
+* Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
+* Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
 ## Living city
 
@@ -81,6 +113,7 @@ The map uses metres east and south of 18.385° E, 33.916° S. You can drive from
 * The red roundabout at Mouille Point is read from satellite pictures alone, so its size, rails and height are estimates. No roundabout stands on the Sea Point lawns today.
 * Picnics are placed by rule on open grass near the promenade, away from paths, trees and play areas. Sizes and colours of play equipment are judged by eye.
 * People are placed by rule. Numbers rise with shopfronts, homes, bus stops and the seafront, and fall as streets climb the hill. They are not pedestrian counts. People thin out through the evening, shopping streets last, and return in the morning, following estimated hourly shares.
+* The paved island down the middle of Main Road and Somerset Road follows aerial photos (Esri World Imagery) for its look and where it runs. Its openings at junctions are placed by rule.
 * The rhino installation uses a mapped location and estimated viewing geometry. The pieces, gym equipment and plantings are interpretations of references.
 
 **Next accuracy pass:** import building heights from Cape Town's open data, use elevation below 18 m, and compare each Beach Road block with dated street photos.
@@ -117,6 +150,7 @@ The V&A Waterfront runs from Granger Bay and Portswood Road to the working harbo
 * **From records:** 13 km of streets, 424 buildings, the outlines of every basin, the canal, jetties, pontoons, footbridges and breakwaters, all from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0, mostly OpenStreetMap, under the ODbL. Ground heights are from the Copernicus model, as in the City Bowl.
 * **Storeys:** 75 buildings have a recorded count. For most of the rest it is worked out from the 2023 height in Google Open Buildings 2.5D Temporal, which reads high here, so it is divided by 6.5 m a storey and capped at eight. Six named buildings are set by hand.
 * **Modelled by hand from general knowledge, not plans or photos:** the Clock Tower, Zeitz MOCAA, the Cape Wheel, the Swing Bridge and the bascule bridges, Nobel Square, the yellow Table Mountain frame, the Time Ball Tower and the Robinson Dry Dock. The dry dock's outline is missing from the map, so it uses its published length and an estimated width.
+* **Victoria Wharf** is modelled by hand in `city/victoria-wharf.js`: the gabled sheds, glass galleries, arched ends, quay terraces, the footbridge over Breakwater Boulevard and the amphitheatre. Roofs were traced from satellite pictures, and heights were measured from Street View of August 2025, to within about a metre. Bays without a street picture, mainly on the service side, are estimated. The file changes the square as it loads, through `CITY.local`, so the tables can be built again. `CITY.wharfDoors` lists the entrances.
 * **Placed by rule:** yachts on the mapped fingers, working boats, bollards, rocks, and paving where the map says nothing.
 * **Scenery only:** the container port east of the Waterfront, with its cranes, stacks and ship, cannot be entered.
 

@@ -307,7 +307,8 @@ function ceiling(o,y=o.top||HEAD){
    for(let k=0;k<=4;k++){let g=k/4,e=[p[0]+(q[0]-p[0])*g,p[1]+(q[1]-p[1])*g],z=[R[u][0]+(R[v][0]-R[u][0])*g,R[u][1]+(R[v][1]-R[u][1])*g];bar(P(...e,up),P(...z,tip),k%4?.05:.11,0xffffff)}
    bar(P((p[0]+R[u][0])/2,(p[1]+R[u][1])/2,(up+tip)/2),P((q[0]+R[v][0])/2,(q[1]+R[v][1])/2,(up+tip)/2),.05,0xffffff)}}
  // walls from the top of the openings to a higher ceiling
- if(y>HEAD+.1)for(let [a,b,c,d,l] of [[s0,s1,t0,t0,1],[s0,s1,t1,t1,1],[s0,s0,t0,t1,0],[s1,s1,t0,t1,0]]){quad('paint',[P3(f,a,c,HEAD),P3(f,b,d,HEAD),P3(f,b,d,y),P3(f,a,c,y)],0xf4f0e8,[.84,.84,.95,.95])
+ if(y>HEAD+.1)for(let [a,b,c,d,l] of [[s0,s1,t0,t0,1],[s0,s1,t1,t1,1],[s0,s0,t0,t1,0],[s1,s1,t0,t1,0]]){if(o===HUB&&l&&c===t0)continue // that side is the main gallery's own brick wall
+  quad('paint',[P3(f,a,c,HEAD),P3(f,b,d,HEAD),P3(f,b,d,y),P3(f,a,c,y)],0xf4f0e8,[.84,.84,.95,.95])
   let long=l?b-a:d-c,n=Math.floor(long/5),mid=[(s0+s1)/2,(t0+t1)/2];for(let i=0;i<n;i++){let q=(i+.5)*long/n,at=(u,h)=>l?P3(f,a+u,c+Math.sign(mid[1]-c)*.05,h):P3(f,a+Math.sign(mid[0]-a)*.05,c+u,h);lunette(null,at,q,HEAD+.8,Math.min(1.6,y-HEAD-1.4))}}}
 // a row of downlights in the ceiling over the walkways
 function lampsIn(o){let y=(o.top||HEAD)-.01;for(let s=o.s0+1.5;s<o.s1;s+=3)for(let t of [o.t0+1.5,o.t1-1.5])quad('glow',[P3(o.f,s-.15,t-.15,y),P3(o.f,s+.15,t-.15,y),P3(o.f,s+.15,t+.15,y),P3(o.f,s-.15,t+.15,y)],0xffe9c4,1.5,null,false)}
@@ -423,13 +424,13 @@ function crowd(){
 const busy=()=>hour<8?.04:hour<11?.04+.76*(hour-8)/3:hour<18?1:hour<21.5?1-.8*(hour-18)/3.5:.08
 
 // ---------------------------------------------------------------- going in and out
-// meshes that serve both scenes: hands and people
+// meshes that serve both scenes: the player's own body and the people
 function lend(on){
  for(let o of [...lentList()])(on?scene:S).add(o)
  LU.landOn.value=on?0:1}
-const lentList=()=>[...onfoot.handMeshes(),contacts,...folk.flatMap(b=>b?b.lods:[])]
+const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[])]
 function refresh(){let post=LEVELS[quality].post;if(scene&&scene.userData.post!==post){scene.userData.post=post;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
-function swapPeople(list){let was=people.splice(0);for(let h of list)people.push(h);return was}
+function swapPeople(list){for(let h of [...CITY.combat?.brawlers||[]])CITY.combat.release(h);let was=people.splice(0);for(let h of list)people.push(h);return was}
 function start(door,spot){
  if(!scene)build()
  mall.on=true;mall.door=door;town=swapPeople(shoppers);lend(true);refresh();onfoot.solids.use(store);onfoot.clearCheckpoint()
@@ -478,16 +479,17 @@ mall={
   if(!paused){
    hold=Math.max(0,hold-dt)
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt)}
-   moveSteps(dt);crowdBegin()
+   CITY.combat?.step(dt);moveSteps(dt);crowdBegin()
    let share=busy(),player=person
    for(let h of people){
+    if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
     if(h.rank>share&&!h.rag||hypot(h.x-person.x,h.z-person.z)>95)continue
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
     else{if(h.rest||h.idle||h.hit)h.step+=dt;else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
    cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
-   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();onfoot.hands(dt)
+   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
    if(+cycle9.value)hour=(hour+elapsed/60)%24
    clockFace();dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
@@ -512,7 +514,7 @@ function labels(){
  let {x,z}=person,l=levelOf(),part=inRing(x,z)?'Rotunda':inZone(FOOD,x,z)?'Food court':inZone(HUB,x,z)?'Centre court':inZone(COURT,x,z)?'East court':'Victoria Wharf',text=part+(l?' · upper level':'')
  if(text!==last){last=text;district.textContent='V&A WATERFRONT';street.textContent=text.toUpperCase();street.style.fontSize=text.length>17?'9px':'11px';roadName.textContent=text;shown=3.5}
  shown-=dt_();roadCall.className=shown>0?'show':''
- hint.innerHTML=(!l&&doorIn(x,z,-.5)?'E　Go outside　 ·　':'')+'Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map'}
+ hint.innerHTML=CITY.combat?.hint||(!l&&doorIn(x,z,-.5)?'E　Go outside　 ·　':'')+'Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map'}
 let then=0;const dt_=()=>{let now=performance.now(),d=Math.min(.1,(now-then)/1000);then=now;return d}
 // the small round map shows the floor you are on
 function plan(){
@@ -521,12 +523,12 @@ function plan(){
  m.fillStyle='#5a6460';m.strokeStyle='#2b3b37';m.lineWidth=.5;for(let r of rooms[l]){path(r);m.fill();m.stroke()}
  m.fillStyle='#f7ebd5';for(let o of zones)if(o.level.includes(l)){path(shape(o));m.fill()}path(ringShape);m.fill()
  if(l){m.fillStyle='#c9b897';for(let o of zones)for(let h of o.holes||[]){path(corners(o.f,...h));m.fill()}m.beginPath();m.arc(RING[0],RING[1],5.4,0,7);m.fill()}
- m.fillStyle='#ff8053';for(let e of ESCALATORS){path(corners(e.zone.f,Math.min(e.foot,e.top),Math.max(e.foot,e.top),e.t-1.1,e.t+1.1));m.fill()}
+ m.fillStyle='#ffc845';for(let e of ESCALATORS){path(corners(e.zone.f,Math.min(e.foot,e.top),Math.max(e.foot,e.top),e.t-1.1,e.t+1.1));m.fill()}
  if(!l)for(let d of DOORS){m.fillStyle='#38c878';m.beginPath();m.arc(d.in[0]+d.nx*4,d.in[1]+d.nz*4,3.2,0,7);m.fill()}
  m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()}
 
 // People arrive from the pack a moment after the start: those that come while the player is inside join them there
-{let was=folk.ready;if(!was){let t=setInterval(()=>{if(!folk.ready)return;clearInterval(t);if(mall.on)lend(true)},200)}}
+{let ready=()=>folk.ready&&onfoot.body.parts;if(!ready()){let t=setInterval(()=>{if(!ready())return;clearInterval(t);if(mall.on)lend(true)},200)}}
 // carry on inside after a reload
 if(resumeMall){let d=DOORS[resumeMall.door]||DOORS[0];try{start(d,resumeMall.at)}catch(e){console.error('mall',e);if(mall.on)stop()}}
 })()

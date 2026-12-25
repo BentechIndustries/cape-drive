@@ -1,24 +1,24 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Cape Drive • Sea Point to the Waterfront</title>
-<meta name="claude:search" content="Cape Drive, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Table's Edge • Sea Point to the Waterfront</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='22'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%23007749' d='M0 0h100v100H0z'/%3E%3Cpath fill='%2300492d' d='M-6 82L10 69L19 55L25 53L35 34L44 45L54 51L59 38L67 36L106 36V106H-6Z'/%3E%3Cpath fill='%23fff9ea' d='M-8.4 79.1L7.2 66.5L16.6 51.9L22.4 49.9L34.3 27.2L46.5 42.1L52.1 45.5L56.2 34.8L66.5 32.2L106 32.2L106 39.8L67.5 39.8L61.8 41.2L55.9 56.5L41.5 47.9L35.7 40.8L27.6 56.1L21.4 58.1L12.8 71.5L-3.6 84.9Z'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="Table's Edge, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
 <style>
 body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;touch-action:none}
 canvas{display:block}header,footer,aside,nav,#dial,#touch{position:absolute;display:flex;align-items:center;gap:9px}
-header{top:26px;left:3%;font:italic 1000 31px Arial;letter-spacing:-2px;text-shadow:0 2px 9px #19355155}
-i{background:repeating-linear-gradient(90deg,#ff602e 0 6px,transparent 6px 9px);width:25px;height:23px;transform:skew(-22deg)}
+header{top:22px;left:3%}.logo{display:block;width:auto;height:auto;aspect-ratio:1629/226;color:#fff9ea}header .logo{width:232px;filter:drop-shadow(0 1px 5px #0d2a1f99)}
 nav{right:3%;top:24px}button,aside,#dial,footer,#help{color:inherit;background:#102132e8;border:1px solid #ffffff40;border-radius:16px;box-shadow:0 5px 22px #08223525}
-button{font:bold 19px Arial;width:44px;height:44px;cursor:pointer;border-radius:50%}button:hover,button.active{background:#ed5725}
+button{font:bold 19px Arial;width:44px;height:44px;cursor:pointer;border-radius:50%}button:hover,button.active{background:#007749}
 aside,#dial{bottom:28px;padding:13px;flex-direction:column;gap:10px}aside{left:3%}#map{border-radius:9px}small{font:bold 11px Arial;letter-spacing:1.6px}#dial{right:3%;padding:17px 22px;align-items:stretch}
-strong{font:italic 1000 59px/1 Arial;letter-spacing:-4px}b{color:#ff7843}#bar{background:linear-gradient(90deg,#ff6632 var(--v),#ffffff33 0);height:5px;mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px)}
+strong{font:italic 1000 59px/1 Arial;letter-spacing:-4px}b{color:#5fd3a0}#bar{background:linear-gradient(90deg,#2cb67d var(--v),#ffffff33 0);height:5px;mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px)}
 footer{bottom:28px;left:50%;transform:translateX(-50%);padding:11px 16px;white-space:nowrap;font-size:12px}kbd{border:1px solid #ffffff60;padding:3px 6px;border-radius:5px}
 #help{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:26px;line-height:2;width:260px}body:not(:has(#showTouch:checked)) #touch{display:none}body:has(#showTouch:checked) #touch{display:flex;bottom:15px;width:94%;left:3%}
-@media(pointer:coarse),(max-width:760px){footer{display:none}#touch{display:flex;bottom:15px;width:94%;left:3%}#touch button{width:58px;height:58px}aside,#dial{bottom:83px;transform:scale(.74);transform-origin:bottom left}#dial{transform-origin:bottom right}header{font-size:22px}nav{top:16px}}
+@media(pointer:coarse),(max-width:760px){footer{display:none}#touch{display:flex;bottom:15px;width:94%;left:3%}#touch button{width:58px;height:58px}aside,#dial{bottom:83px;transform:scale(.74);transform-origin:bottom left}#dial{transform-origin:bottom right}header .logo{width:180px}nav{top:16px}}
 #pause{font-size:13px}aside,#dial{background:none;box-shadow:none;border:0;text-shadow:0 2px 5px black;padding:0}
 #map{border-radius:50%;width:148px;height:148px;border:2px solid #fff9;box-shadow:0 5px 15px #0005}
 #dial{left:calc(3% + 165px);right:auto;bottom:58px;flex-direction:row;align-items:baseline}strong{font-size:36px;letter-spacing:-1px}
 #credit{position:absolute;bottom:3px;right:6px;font:10px Arial;text-shadow:0 1px 3px black}
 #exitCar{width:60px;border-radius:24px;font-size:13px}button:disabled{opacity:.5}
 footer{left:auto;right:3%;transform:none;font-size:11px}
-@media(max-width:850px),(pointer:coarse){#dial{left:130px;bottom:110px}footer{display:none}header{font-size:18px}nav{gap:4px}button{width:35px;height:35px}}
+@media(max-width:850px),(pointer:coarse){#dial{left:130px;bottom:110px}footer{display:none}header .logo{width:150px}nav{gap:4px}button{width:35px;height:35px}}
 </style>
 <style>
 nav{border:1px solid #ffffff30;background:linear-gradient(130deg,#14252aee,#111a20ed);box-shadow:0 4px 14px #0c18292b;backdrop-filter:blur(14px);border-radius:13px}
@@ -26,42 +26,43 @@ nav{padding:4px;gap:3px}nav button,#exitCar,#touch button,#resume{display:flex;a
 svg{width:19px;height:19px;flex:none;display:block;pointer-events:none}
 #exitCar{width:92px;background:#ffffff14;font:600 13px Arial}
 nav button:hover,#exitCar:hover,#touch button.active,#resume:hover{background:#ffffff24}
-button:focus-visible{outline:2px solid coral}
-nav button:active,nav button[aria-pressed=true]{color:#ff9060}
+button:focus-visible{outline:2px solid #2cb67d}
+nav button:active,nav button[aria-pressed=true]{color:#5fd3a0}
 nav button+button{position:relative}
-#pause{background:#ff7743;color:#1f2227}
-#pause:hover{background:#ff9567}
+#pause{background:#007749;color:#fff9ea}
+#pause:hover{background:#008a56}
 
 
 
 
 #hint{background:#101d22bc;box-shadow:none;border:0;font-weight:500}
-#roadCall{position:absolute;left:3%;top:80px;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;color:#fff;text-shadow:0 2px 7px #13212799;font:italic 800 clamp(23px,2.3vw,38px) Arial;letter-spacing:-1px;background:linear-gradient(90deg,#121b21b0,transparent);padding:9px 46px 9px 15px;border-left:4px solid #ff7139}
+#roadCall{position:absolute;left:3%;top:80px;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;color:#fff;text-shadow:0 2px 7px #13212799;font:italic 800 clamp(23px,2.3vw,38px) Arial;letter-spacing:-1px;background:linear-gradient(90deg,#121b21b0,transparent);padding:9px 46px 9px 15px;border-left:4px solid #2cb67d}
 #roadCall.show{opacity:1;transform:none}
 #roadCall small{display:block;color:#fff;font:700 10px Arial;letter-spacing:2.5px;margin-bottom:4px}
 #street{background:#112028cd;padding:6px 10px;border-radius:5px}
 #touch button{background:#101d22df;width:51px;height:54px;border:1px solid #ffffff36}
-#resume{display:inline-flex;vertical-align:middle;background:#ff7743;color:#14252a}
-@media(max-width:680px){header{font-size:15px;letter-spacing:-.7px;gap:4px}i{height:13px;width:15px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:14vw;max-width:54px}#credit{font-size:8px}}
+#resume{display:inline-flex;vertical-align:middle;background:#007749;color:#fff9ea}
+@media(max-width:680px){header{top:15px}header .logo{width:128px}nav{gap:0;top:12px}nav button,#exitCar{width:33px;height:34px}#exitCar span{display:none}#roadCall{top:112px;font-size:21px}#touch{gap:4px}#touch button{width:14vw;max-width:54px}#credit{font-size:8px}}
 @media(max-height:480px){#roadCall{top:61px}#touch button{height:44px}}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 @media(min-width:681px) and (max-height:480px){}
 @media(max-width:680px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 </style>
 <div id="roadCall"  role="status"><small id="district">SEA POINT</small><span id="roadName"></span></div>
-<header><i></i>CAPE DRIVE</header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
+<svg hidden style="display:none"><symbol id="logo" viewBox="0 0 1629 226"><path fill="var(--ridge,currentColor)" d="M3.2 206.4L81.7 156.3L132.8 85.9L166.8 78.9L220.3 5.1L276.6 50.2L321.9 68.6L344.1 28L389.1 19L957.9 19L1628.6 28L1628.6 28L957.9 37L390.9 37L355.9 44L330.1 91.4L267.4 65.8L223.7 30.9L177.2 95.1L143.2 102.1L94.3 169.7L12.8 221.6Z"/><path fill="currentColor" d="M188.3 222 201.4 147.8H158L162.9 119.7H286.5L281.6 147.8H238.1L225.1 222ZM275.1 222 342.4 119.7H382.9L414.4 222H375.7L372 208.5H321.9L313.6 222ZM337.5 183H365.3L361.2 165.8Q360.9 164.6 360.5 162.6Q360.1 160.6 359.8 158.1Q359.4 155.5 358.9 153Q358.5 150.5 358.2 148.4H357.2Q355.8 150.9 354 154.2Q352.3 157.5 350.5 160.6Q348.8 163.7 347.6 165.8ZM428.7 222 446.7 119.7H532.1Q540.6 119.7 547.2 122.5Q553.8 125.2 557.7 130.2Q561.5 135.2 561.5 141.9Q561.5 150.3 558 155.8Q554.4 161.3 549.1 164.4Q543.8 167.4 538.3 168.6L538.2 169.2Q545.3 171.1 550.3 175.7Q555.3 180.2 555.3 189.4Q555.3 199 551 206.3Q546.7 213.7 538.9 217.8Q531.2 222 520.9 222ZM469.6 198.2H507.4Q510.2 198.2 512.7 197Q515.1 195.8 516.7 193.4Q518.3 190.9 518.3 187.2Q518.3 184.4 516.1 182.5Q513.9 180.7 510.5 180.7H472.8ZM476.5 159.6H511.9Q513.9 159.6 515.8 158.9Q517.7 158.2 519.3 156.9Q520.9 155.5 521.8 153.5Q522.7 151.5 522.7 148.8Q522.7 146 520.6 144.1Q518.4 142.2 515 142.2H479.6ZM569 222 587 119.7H623.7L610.7 193.9H677L672.1 222ZM687.9 222 705.9 119.7H815.2L810.7 145.1H738.3L735.9 158.4H798.4L794.2 182.4H731.8L729.2 196.6H802.8L798.4 222ZM832.8 165.2 829.2 143.9 833.4 119.7H863.7L859.5 143.9L848.5 165.2ZM928.9 223.8Q916 223.8 905 222.4Q894 221.1 885.7 218Q877.5 214.9 872.8 209.4Q868.2 203.9 868.2 195.4Q868.2 193.6 868.5 191.2Q868.7 188.8 869.3 187.4H905.1Q904.7 188.4 904.5 189.4Q904.4 190.5 904.4 191.2Q904.4 194.9 907.1 196.9Q909.9 199 914.9 199.6Q919.8 200.3 926.4 200.3Q929.8 200.3 933.8 200.1Q937.8 199.8 941.5 199.2Q945.1 198.5 947.4 197Q949.7 195.5 949.7 192.9Q949.7 190.3 946.3 188.9Q942.9 187.5 937.2 186.7Q931.4 185.9 924.4 185.1Q917.3 184.2 910.2 182.9Q903.8 181.7 897.8 179.7Q891.9 177.7 887.1 174.6Q882.4 171.4 879.6 166.8Q876.9 162.1 876.9 155.4Q876.9 145.1 881.9 138Q887 130.9 895.6 126.4Q904.2 121.9 915.2 119.9Q926.1 117.9 937.8 117.9Q949.1 117.9 959 119.4Q968.9 120.9 976.3 124Q983.8 127.1 988 132.2Q992.2 137.2 992.2 144.5Q992.2 145.7 992.1 147.2Q991.9 148.7 991.5 151.2H956Q956.1 150.5 956.1 150Q956.1 149.4 956.1 149.1Q956.1 145.3 952 142.7Q947.9 140.2 938.4 140.2Q930.7 140.2 925.7 141.3Q920.7 142.3 918.3 143.9Q915.8 145.6 915.8 147.5Q915.8 149.9 918.6 151.2Q921.3 152.6 926.1 153.4Q930.8 154.2 936.9 154.9Q942.9 155.5 949.3 156.4Q956.4 157.5 963.5 159.2Q970.5 160.9 976.3 163.9Q982 166.8 985.4 171.7Q988.8 176.5 988.8 183.8Q988.8 194.5 984 202.1Q979.2 209.7 970.8 214.5Q962.5 219.3 951.7 221.6Q940.9 223.8 928.9 223.8ZM1046.2 222 1064.2 119.7H1173.5L1169 145.1H1096.6L1094.2 158.4H1156.7L1152.5 182.4H1090.1L1087.5 196.6H1161.1L1156.7 222ZM1176.1 222 1194.1 119.7H1250.6Q1277.3 119.7 1292.2 130.6Q1307.1 141.4 1307.1 161.5Q1307.1 172.8 1303.9 182.3Q1300.7 191.8 1294.9 199.1Q1288.9 206.7 1280.3 211.7Q1271.7 216.8 1261.1 219.4Q1250.6 222 1238.5 222ZM1217.3 196.6H1237.8Q1243.7 196.6 1248.9 194.8Q1254 193 1258 189.8Q1262 186.6 1264.6 182.2Q1267.2 177.8 1268.1 172.5Q1268.6 169.8 1268.8 168.3Q1269 166.8 1269.1 165.9Q1269.2 164.9 1269.2 164.2Q1269.2 158.4 1266.6 154.1Q1264 149.9 1259 147.5Q1254 145.1 1246.9 145.1H1226.3ZM1377.5 223.8Q1348.9 223.8 1334.6 213.7Q1320.2 203.6 1320.2 183Q1320.2 169.8 1323.9 159Q1327.7 148.3 1334.5 140.4Q1341.2 132.8 1350.6 127.8Q1359.9 122.8 1371.8 120.4Q1383.7 117.9 1397.5 117.9Q1410.3 117.9 1421.3 120Q1432.2 122.1 1440.5 126.2Q1448.8 130.4 1453.4 136.6Q1458.1 142.7 1458.1 151.1Q1458.1 152.4 1457.9 153.8Q1457.8 155.2 1457.5 156.7H1421.8Q1421.8 156.4 1421.8 156Q1421.9 155.5 1421.9 155.2Q1421.9 152.4 1420.1 150.2Q1418.2 148 1414.9 146.5Q1411.5 145 1407.1 144.2Q1402.7 143.3 1397.7 143.3Q1389.2 143.3 1382.7 145.1Q1376.1 146.9 1371.4 150.2Q1366.6 153.5 1363.7 158.2Q1360.8 163 1359.5 169.1Q1359 171.3 1358.7 172.8Q1358.4 174.3 1358.4 175.4Q1358.3 176.5 1358.2 177.4Q1358.1 178.3 1358.1 179Q1358.1 185.7 1361.2 190Q1364.2 194.2 1370.4 196.3Q1376.6 198.4 1385.8 198.4Q1393.4 198.4 1400.1 197Q1406.9 195.7 1411.4 192.9Q1415.8 190.2 1416.4 186.3L1416.6 185.7H1385.5L1389.2 164.9H1456.3L1446.2 222H1425.3L1424 210.7Q1417.8 215 1410.5 218Q1403.3 221 1395.2 222.4Q1387 223.8 1377.5 223.8ZM1469.3 222 1487.3 119.7H1596.6L1592.1 145.1H1519.7L1517.3 158.4H1579.7L1575.6 182.4H1513.1L1510.6 196.6H1584.2L1579.7 222Z"/></symbol></svg>
+<header><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></header><nav><button id="exitCar">Walk</button><button id="sound" title="Toggle sound">🔊</button><button id="reset" title="Reset car">↻</button><button id="pause" title="Pause and controls (P)">❚❚</button></nav>
 <aside><canvas id="map" width="180" height="180" title="Open the map (M)"></canvas><small id="street">BEACH ROAD</small></aside>
 <footer id="hint"><kbd>W A S D</kbd> Drive　<kbd>Space</kbd> Handbrake　<kbd>C</kbd> Camera</footer>
 <div id="dial"><strong id="speed">0</strong><small>km/h</small></div><div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> · Google Open Buildings · Meta and WRI canopy height · AWS Terrain Tiles · Copernicus DEM and Sentinel-2 · Poly Haven</div><div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key=" ">Brake</button><span style="flex:1"></span><button data-key="shift">Boost</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 <style>
 #help{width:min(376px,90vw);max-height:88vh;overflow:auto;box-sizing:border-box;top:50%;z-index:10;border-radius:18px;background:#112126f5;padding:23px 24px;line-height:1.6;font-weight:400;box-shadow:0 18px 100px #0a142e59}
-#help h2{font-size:24px;margin:0}#help small{color:#ff9367;display:block;margin:14px 0 8px}#help #resume{float:right}
+#help h2{font-size:24px;margin:0}#help small{color:#5fd3a0;display:block;margin:14px 0 8px}#help #resume{float:right}
 #help dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0;font-size:13px}
 #help dt{font-weight:bold}#help dd{margin:0;color:#c5d4d8}
 #help p{font-size:12px;color:#bfcacb;margin:9px 0 0}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #levels button{border-radius:7px;color:white;background:#ffffff10;border-color:#ffffff17;font-size:12px;width:100%;height:34px}
-#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#ff7743;color:#14252a}
+#levels button:hover{background:#ffffff2b}#levels button[aria-pressed=true]{background:#007749;color:#fff9ea}
 #credit{opacity:.86}#credit a,#credits a{color:inherit}
 @media(max-width:680px){#credit{font-size:8px}#help{padding:15px}}
 </style>
@@ -71,10 +72,10 @@ nav button+button{position:relative}
 #atlasSheet{width:100%;height:100%;cursor:grab;touch-action:none}#atlasSheet:active{cursor:grabbing}
 #atlasTools{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:6px}
 #atlasTools button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4}#atlasTools button:hover{background:#2c4148}
-#atlasTools #atlasClose{background:#ff7743;color:#1f2227}#atlasTools #atlasClose:hover{background:#ff9567}
+#atlasTools #atlasClose{background:#007749;color:#fff9ea}#atlasTools #atlasClose:hover{background:#008a56}
 #atlasSheet.over{cursor:pointer}
 #atlasGo{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:9px;box-sizing:border-box;width:200px;padding:12px;border-radius:12px;background:#14252aee;color:#fffcf4;font:bold 15px Arial;text-align:center}#atlasGo[hidden]{display:none}
-#atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#ff7743;color:#1f2227;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#ff9567}
+#atlasGo button{width:100%;height:42px;border:0;border-radius:8px;background:#007749;color:#fff9ea;font:bold 14px Arial;cursor:pointer}#atlasGo button:hover{background:#008a56}
 #journey{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#14252a;color:#fffcf4;font:italic 900 34px Arial;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}#journey.on{opacity:1;pointer-events:auto;transition:none}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
@@ -87,27 +88,26 @@ nav button+button{position:relative}
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
-#splash h1{font:italic 1000 clamp(55px,10vw,148px)/.85 Arial;letter-spacing:-.075em;margin:25px 0 22px;color:#fff9ea}
-#splash h1 em{color:#ff7542}
+#splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
-#splash #startDrive{background:#ff7643;color:#10222a}
-#splash small{letter-spacing:3px;color:#ffd7b5}
+#splash #startDrive{background:#007749;color:#fff9ea}
+#splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
 #help{z-index:20}#prefs label{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:5px 0}
-#prefs select{background:#213b42;color:white;border-radius:5px;padding:5px;border:1px solid #ffffff33}#prefs input{accent-color:coral}
+#prefs select{background:#213b42;color:white;border-radius:5px;padding:5px;border:1px solid #ffffff33}#prefs input{accent-color:#2cb67d}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
 #hour9{position:absolute;right:3%;top:82px;background:#122027cc;border-radius:6px;padding:6px 10px;font:600 12px monospace}
 body.launching #hour9{display:none}#stats9{top:117px}
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
-@media(max-height:500px){#splash{padding:4vw}#splash h1{font-size:60px;margin:12px 0}}
+@media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1>CAPE<br><em>DRIVE</em></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>SEA POINT　 /　 CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching')</script>
 <div id="help" hidden><button id="resume">▶</button><h2>Drive paused</h2>
 <small>CONTROLS</small>
-<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
+<dl><dt>WASD or arrows</dt><dd>Drive or walk</dd><dt>Shift</dt><dd>Nitro or sprint</dd><dt>Space</dt><dd>Handbrake or jump</dd><dt>W + Space</dt><dd>Vault, pull up or climb</dd><dt>F or click</dt><dd>Punch, or kick from a slide, jump or wall run</dd><dt>Q</dt><dd>Dodge</dd><dt>R or right click</dt><dd>Catch a punch as it comes</dd><dt>Shift + jump at a wall</dt><dd>Run along it</dd><dt>Shift in mid-air</dt><dd>Slide, hold to keep going</dd><dt>Space before landing</dt><dd>Roll out of a big drop</dd><dt>E</dt><dd>Leave or enter Golf</dd><dt>Hold G</dt><dd>Horn</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map and fast travel</dd><dt>Mouse</dt><dd>Look around</dd></dl>
 <small>DRIVE SETTINGS</small>
 <div id="prefs">
 <label>Time of day<select id="time9"><option value="15">Afternoon</option><option value="17.8">Atlantic sunset</option><option value="23">Night</option><option value="6.3">Sunrise</option></select></label>
@@ -157,6 +157,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/woodstock.js"></script>
 <script src="city/signal.js"></script>
 <script src="city/spencer-road.js"></script>
+<script src="city/victoria-wharf.js"></script>
 <script src="city/land.js"></script>
 <script src="city/places.js"></script>
 <script>
@@ -843,6 +844,10 @@ R.forEach(([name,w,p],id)=>{
  let busy=(x,z,r)=>{for(let s of roadCells.at(x,z)){if(s.id===id)continue
   if(Math.abs(sin(s.r-r))<.35)continue
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);if(hypot(x-s.X-t*dx,z-s.Z-t*dz)<s.w/2+1)return s}return null}
+ // side s faces the other half of a divided road, so it is the middle of the street and not a kerb to park at
+ let middle=(x,z,r,s)=>{for(let o of roadCells.at(x,z)){if(o.id===id||Math.abs(sin(o.r-r))>.35)continue
+  let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1),a=o.X+t*dx-x,b=o.Z+t*dz-z,off=s*(a*cos(r)-b*sin(r))
+  if(off>2&&off<(w+o.w)/2+3&&Math.abs(a*sin(r)+b*cos(r))<2)return true}return false}
  let was=null,first=true,pts=[]
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){pts.push([X+t*sin(r),Z+t*cos(r),r])}})
  let state=pts.map(q=>busy(...q))
@@ -855,7 +860,7 @@ R.forEach(([name,w,p],id)=>{
   if(w===10){if(i%4===0)paintLine(x,z,r,4.05,.11,PAINT)}
   else if(i%9===0)paintLine(x,z,r,3,.11,PAINT)
   if(w===7.4&&i%4===0)for(let s of [-1,1])paintLine(x+s*(w/2-.28)*cos(r),z-s*(w/2-.28)*sin(r),r,4.05,.1,YELLOW)
-  if(w===10&&i%6===0)for(let s of [-1,1]){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
+  if(w===10&&i%6===0)for(let s of [-1,1])if(!middle(x,z,r,s)){let k=w/2-2.25;paintLine(x+s*(w/2-1.12)*cos(r),z-s*(w/2-1.12)*sin(r),r+PI/2,2.2,.09,PAINT);paintLine(x+s*k*cos(r),z-s*k*sin(r),r,.8,.09,PAINT)}
  }})
 for(let a of approaches){
  let at=k=>a.pts[clamp(a.i+a.dir*k,0,a.pts.length-1)]
@@ -863,6 +868,31 @@ for(let a of approaches){
  let [x,z,r]=at(5),wide=a.w-1
  paintLine(x,z,r+PI/2,wide,.32,PAINT)
  if(a.other.w>=7.4&&a.w<10){let [X,Z,q]=at(2);for(let t=-wide/2+.4;t<wide/2;t+=1.15)paintLine(X+t*cos(q),Z-t*sin(q),q,2.4,.58,PAINT,.015)}}
+// Main Road and Somerset Road have a narrow paved island down the middle, with white dashes along its kerbs, as aerial
+// photos show. Where the two halves of the road lie more than a road's width apart, the ground table already leaves one.
+const islands=[]
+{
+ let laid=bucket(20),onto=(o,x,z)=>{let dx=o.u-o.X,dz=o.v-o.Z,t=clamp(((x-o.X)*dx+(z-o.Z)*dz)/(dx*dx+dz*dz||1),0,1);return [o.X+t*dx-x,o.Z+t*dz-z]}
+ let lay=(n,w,p)=>{if(n!=='Main Road'&&n!=='Somerset Road')return
+  each(p,(x,z,l,r,X,Z)=>{let step=l/Math.max(1,Math.round(l/2));for(let t=step/2;t<l;t+=step){
+   let a=X+t*sin(r),b=Z+t*cos(r),best=null
+   for(let o of roadCells.at(a,b)){if(o.n!==n||Math.abs(sin(o.r-r))>.35)continue
+    let [dx,dz]=onto(o,a,b),d=hypot(dx,dz);if(d>6&&d<w+.1&&Math.abs(dx*sin(r)+dz*cos(r))<1&&!(best?.[2]<=d))best=[dx,dz,d]}
+   if(!best)continue
+   let x=a+best[0]/2,z=b+best[1]/2
+   if(laid.at(x,z).some(q=>hypot(q[0]-x,q[1]-z)<1.2))continue
+   if(roadCells.at(x,z).some(o=>o.w>=5&&Math.abs(sin(o.r-r))>.35&&hypot(...onto(o,x,z))<o.w/2+3))continue // open at junctions
+   let at=[x,z,r,Math.max(2.1,step+.15)];islands.push(at);laid.add(x-2,z-2,x+2,z+2,at)}})}
+ for(let [n,w,p] of R)lay(n,w,p)
+ CITY.streets((n,w,p)=>{if(n==='Somerset Road')lay(n,w,p)})}
+function island(x,z,r,long){
+ box(0x5e4c3e,x,.03,z,.72,.14,long,0,r)
+ for(let s of [-1,1])paintLine(x+s*.29*cos(r),z-s*.29*sin(r),r,1.15,.13,PAINT,.104)}
+for(let q of islands)if(!CITY.has(q[0],q[1]))island(...q)
+CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{ // the city squares bring theirs along when they load
+ if(area!=='bowl'||data.islands)return;data.islands=true
+ let mine=islands.filter(([x,z])=>x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500&&CITY.has(x,z)&&!(data.marks||[]).some(m=>(m[4]===.55||m[4]===.12)&&hypot(m[0]-x,m[1]-z)<3)) // not across a crossing
+ for(let k=0;k<mine.length;k+=12){let part=mine.slice(k,k+12);(data.local??=[]).push([part[0][0],part[0][1],30,()=>{for(let q of part)island(...q)}])}})
 // Sea Point parks and courts. Positions and sizes are recorded; colours and markings follow aerial photos.
 const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.45,2.5281,31.7,18.8,0],['basketball',705.96,-658.09,-0.5966,26.1,15.2,3.5],['netball',759.48,-554.46,-2.1667,30.4,15.3,1.5],['netball',769.33,-568.88,-2.1667,30.4,15.3,1.5],['yard',1197.73,-844.26,1.6785,35,13.1,0],['tennis',444.76,572.57,1.0443,38.5,19.2,0]]
 {
@@ -2910,7 +2940,7 @@ let shadowCount=0
 const FOLK_MAX=170,FOLK_BONES=15,FOLK_W=FOLK_BONES*3+7,FOLK_REST=['pelvis','chest','head']
 const folkData=new Float32Array(FOLK_W*FOLK_MAX*4),folkTex=new T.DataTexture(folkData,FOLK_W,FOLK_MAX,T.RGBAFormat,T.FloatType)
 const folk=[];let folkCount=0,folkClock=0
-const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute float part,row;
+const FOLK_SKIN=`uniform sampler2D folkTex;attribute vec4 boneAt,boneBy;attribute vec3 fist;attribute float part,row;
 vec4 folkCell(float i){return texelFetch(folkTex,ivec2(int(i+.5),int(row+.5)),0);}
 mat4 folkBone(){vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.);
  for(int i=0;i<4;i++){float w=boneBy[i],k=boneAt[i]*3.;if(w<=0.)continue;a+=w*folkCell(k);b+=w*folkCell(k+1.);c+=w*folkCell(k+2.);}
@@ -2922,7 +2952,7 @@ function folkMaterial(map){
   s.uniforms.folkTex={value:folkTex}
   s.vertexShader=FOLK_SKIN+'varying vec3 vDye;varying float vPart;\n'+s.vertexShader
    .replace('#include <beginnormal_vertex>','mat4 fb=folkBone();vec3 objectNormal=normalize(mat3(fb)*normal);vPart=part;vDye=folkCell('+FOLK_BONES*3+'.+part).rgb;')
-   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position,1.)).xyz;')
+   .replace('#include <begin_vertex>','vec3 transformed=(fb*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')
   s.fragmentShader='varying vec3 vDye;varying float vPart;\n'+s.fragmentShader
    .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vDye;')
    .replace('#include <roughnessmap_fragment>','bool isSkin=vPart<.5,isHair=vPart>3.5&&vPart<4.5;float roughnessFactor=isSkin?.56:isHair?.6:vPart>4.5&&vPart<5.5?.18:roughness;')
@@ -2933,8 +2963,30 @@ function folkMaterial(map){
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
- m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position,1.)).xyz;')}
+ m.onBeforeCompile=s=>{s.uniforms.folkTex={value:folkTex};s.vertexShader=FOLK_SKIN+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=(folkBone()*vec4(position+fist*folkCell('+FOLK_BONES*3+'.).a,1.)).xyz;')}
  return onLand(m)}
+// The hands have no finger joints. For each vertex of a hand, 'fist' holds the way it moves when the fingers
+// close. Row data scales it, so h.fists from 0 to 1 closes both hands.
+function makeFists(body){
+ // At rest the palms face the body with the fingers half bent. Seen from the wrist, in hand lengths:
+ // t along the back of the hand, u towards the thumb, m out of the palm.
+ let H=new V(0,-.8,.6),U=new V(0,.6,.8),smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)}
+ for(let [bone,joint] of [[5,11],[8,14]]){
+  let W=body.q[joint],N=new V(-Math.sign(W.x),0,0),far=Math.max(...handPoints(body.lods[0].geometry,bone,W).map(p=>p.length()))
+  for(let {geometry:g} of body.lods){
+   if(!g.attributes.fist)g.setAttribute('fist',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3))
+   handPoints(g,bone,W,(p,i,w)=>{
+    let t=p.dot(H)/far,u=p.dot(U)/far,m=p.dot(N)/far,a=t,b=u,c=m
+    if(t<.6&&(m>.22||u>.5)){let k=smooth(hypot(t-.2,u-.35,m-.1)/.62);a+=.14*k;b-=.46*k;c-=.06*k} // the thumb goes across the fingers
+    else{let r=1.5*smooth((Math.max(0,t-.62)+Math.max(0,m-.2))/.2),x=t-.62,y=m-.08;a=.62+x*cos(r)-y*sin(r);c=.08+x*sin(r)+y*cos(r)} // the fingers turn over at the knuckles
+    for(let k of [0,1,2]){let e='xyz'[k];g.attributes.fist.array[i*3+k]=w*far*((a-t)*H[e]+(b-u)*U[e]+(c-m)*N[e])}})
+   g.attributes.fist.needsUpdate=true}}}
+function handPoints(g,bone,W,f){
+ let {position:p,boneAt:at,boneBy:by}=g.attributes,list=[]
+ for(let i=0;i<p.count;i++){let w=0;for(let j=0;j<4;j++)if(at.getComponent(i,j)===bone)w+=by.getComponent(i,j)
+  if(w<.5)continue
+  let q=new V().fromBufferAttribute(p,i).sub(W);list.push(q);f?.(q,i,w)}
+ return list}
 const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function loadFolk(){
  let raw=new Uint8Array(await new Response(new Blob([bytesOf(PEOPLE_PACK.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
@@ -2953,7 +3005,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;S.add(mesh)
    return mesh})
-  folk[i]=rest}))
+  makeFists(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
@@ -2988,7 +3040,7 @@ function folkBones(h,row){
    let X=e[i]*k,Y=e[4+i]*k,Z=e[8+i]*k
    folkData[c+i*4]=X;folkData[c+i*4+1]=Y;folkData[c+i*4+2]=Z
    folkData[c+i*4+3]=(i===0?p.x-h.x:i===1?p.y:p.z-h.z)-X*r.x-Y*r.y-Z*r.z}}
- let c=o+FOLK_BONES*12;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
+ let c=o+FOLK_BONES*12;folkData[c+3]=h.fists||0;for(let d of h.dye){folkData[c]=d.r;folkData[c+1]=d.g;folkData[c+2]=d.b;c+=4}}
 // ---- gait: hip, knee and ankle bend in degrees through one stride, from heel strike to the next
 const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60,50,18],ankle:[0,-5,3,7,10,6,-16,-10,0,1],stride:1.62},
  run:{hip:[30,27,18,6,-5,-8,4,22,36,36],knee:[14,34,38,26,16,24,55,88,88,45],ankle:[4,14,20,12,-14,-22,-8,0,2,4],stride:2.6}}
@@ -3306,6 +3358,7 @@ function crowdStep(dt){
  for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h])}
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
  for(let [,h] of near){
+ if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
  for(let i=0;i<n;i++)integrateRag(h,dt/n)
@@ -3527,11 +3580,12 @@ if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 keys[k]=true;audioStart();intro=0
 if(k=='c'&&!walk)view=(view+1)%3
-if(k=='f')onfoot.punch();if(k=='e')enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='e')enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn()}
 onblur=()=>{keys={};silence()}
-renderer.domElement.onmousedown=e=>{if(e.button===0&&document.pointerLockElement)onfoot.punch()}
+renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
+renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=()=>{audioStart();if(!paused)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 function look(dx,dy){if(launching||paused)return
 if(walk){yaw-=dx*.003;pitch=T.MathUtils.clamp(pitch-dy*.003,-1.35,1.35)}
@@ -3645,7 +3699,7 @@ function paintAtlas(){
  g.font='bold 13px Arial'
  for(let [a,b,name,at,,pin] of pins){
   let on=pin===atlasPick||pin===atlasOver
-  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#ff7743':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
+  g.beginPath();g.arc(a,b,on?10:7,0,7);g.fillStyle=pin===atlasPick?'#007749':'#6d3f9c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()
   if(at)text(name,at,b,'#55297f')}
  if(walk){g.beginPath();g.arc(sx(pos.x),sy(pos.z),8,0,7);g.fillStyle='#e8481c';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.gps?.paintFlag(g,sx,sy)
@@ -3880,11 +3934,11 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0}
+const hero={mode:'foot',y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0}
 let shiftLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,spin:0})
+ Object.assign(hero,{mode:'foot',rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,move:null,run:0,grounded:true,tall:TALL,skid:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0})
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
 function settle(){person.y=hero.y-footing(person.x,person.z);if(Math.abs(person.y)<1e-6)person.y=0;hero.x=person.x;hero.z=person.z;hero.rel=person.y}
@@ -3904,7 +3958,7 @@ function pullUp(l,dx,dz){
  let rise=l.feet-hero.y,speed=Math.max(hypot(vx,vz),hero.pace),fast=speed>3.4&&rise<1.35,T_=fast?.34+rise*.1:.46+Math.max(0,rise)*.24
  let ex=person.x+dx*l.s,ez=person.z+dz*l.s,wide=.19
  hero.mode='move';hero.grounded=false;hero.wall=null;hero.run=0
- hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
+ hero.move={kind:fast?'vault':'pull',t:0,T:T_,from:[person.x,hero.y,person.z],to:[l.x,l.feet+.015,l.z],far:l.s,out:Math.max(fast?speed*.92:1.5,1.2),dx,dz,rise,over:l.over}
  // both hands go to the edge itself. The edge may be slanted, so each hand finds its own piece of it.
  for(let i of [0,1]){let side=(i?1:-1)*wide,px=person.x-dz*side,pz=person.z+dx*side,cut=slice(px,pz,dx,dz,l.s+.7),best=null
   for(let c of cut)for(let k of [0,2])if(Math.abs(c[k]-l.s)<.3&&Math.abs(c[k+1]-l.top)<.16&&(!best||c[k+1]>best[1]+.01||Math.abs(c[k+1]-best[1])<=.01&&c[k]<best[0]))best=[c[k],c[k+1]]
@@ -3984,7 +4038,7 @@ function onFoot(dt,up,down,jump){
  let f=(!!up)-(!!down),s=(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s))
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
- if(h.mode!=='foot'){h.tuck=null;endSlide();h.tall=TALL}
+ if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
  if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T,over=m.kind==='swing'?ease(t/.6):ease((t-(m.kind==='vault'?.2:.38))/(m.kind==='vault'?.8:.62)),rise=m.kind==='swing'?ease((t-.45)/.55):ease(t/(m.kind==='vault'?.55:.74))
   person.x=m.from[0]+(m.to[0]-m.from[0])*over;person.z=m.from[2]+(m.to[2]-m.from[2])*over;h.y=m.from[1]+(m.to[1]-m.from[1])*rise
@@ -4015,7 +4069,8 @@ function onFoot(dt,up,down,jump){
   let d=keys.shift?5.3+1.9*h.rush:1.85,k=1-Math.exp(-dt*(h.grounded?13:n&&(f||s)?2.6:.25))
   if(!keys.shift||h.run)h.skid=false
   if(!h.grounded){if(dive)h.skid=true;if(press&&vy<0)h.brace=h.clock}
-  if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
+  if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
+  else if(h.tuck){let q=h.tuck;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.tuck=null}
   else if(h.slide&&h.grounded){
    let go=hypot(vx,vz)||1,ux=vx/go,uz=vz/go,slope=clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
    // grass and paving drag, a downhill carries on; A and D lean into a curve
@@ -4066,7 +4121,7 @@ function onFoot(dt,up,down,jump){
  h.duck+=((h.mode==='move'&&m.kind!=='swing'?lean*(m.kind==='vault'?.5:.3):down_)-h.duck)*(1-Math.exp(-dt*(h.tuck?24:16)))
  h.lean+=((h.slide?1:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.kind==='swing'?.35*lean:-(m.kind==='vault'?.55:.42)*lean*clamp((pitch+1)/.8,0,1):0)-h.tilt)*(1-Math.exp(-dt*12))
- h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide?.075:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.run?h.side*.16:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
  running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running)
@@ -4134,34 +4189,42 @@ const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:t
 // Arms come closer to the eye than the near plane, which would slice them open. Depth inside the first
 // 20 cm is squeezed into the range in front of the eye instead, so they stay whole.
 armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)}
+ {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)
+ // The body's own shadow is far too coarse to fall on itself. Look for shade two metres up towards the sun instead.
+  .replace('#include <shadowmap_vertex>',T.ShaderChunk.shadowmap_vertex.replace(/shadowWorldPosition = worldPosition \+/g,'shadowWorldPosition = worldPosition + vec4(towardSun*2.,0.) +'))
+  .replace('void main() {','uniform vec3 towardSun;\nvoid main() {');s.uniforms.towardSun={value:sunDir}}
 {
  let tubeOf=(rows)=>{ // rings along +z: [z, half width, half height, r, g, b]
   let p=[],c=[],ix=[],m=22;rows.forEach(([z,w,h,...k],r)=>{for(let i=0;i<=m;i++){let t=i/m*2*PI;p.push(w*cos(t),h*sin(t),z);c.push(...k);if(r&&i<m){let q=r*(m+1)+i;ix.push(q-m-1,q-m,q,q-m,q+1,q)}}})
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
  let skin=tone(HERO.skin),tape=tone(HERO.wrap),dim=tape.map(v=>v*.62),cloth_=tone(HERO.top)
- // forearm from elbow (z=0) to wrist (z=.255) with a wrap over the seam; upper arm in a dark sleeve
- let fore=tubeOf([[-.032,.001,.001,...cloth_],[-.03,.012,.012,...cloth_],[-.015,.044,.044,...cloth_],[.02,.052,.050,...cloth_],[.07,.0515,.049,...cloth_],[.075,.0535,.051,...cloth_],[.088,.0535,.051,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
- let upper=tubeOf([[-.052,.001,.001,...cloth_],[-.04,.036,.036,...cloth_],[-.02,.055,.055,...cloth_],[0,.062,.062,...cloth_],[.12,.06,.058,...cloth_],[.25,.053,.052,...cloth_],[.3,.046,.046,...cloth_],[.32,.012,.012,...cloth_],[.322,.001,.001,...cloth_]])
+ // forearm from the cuff to the wrist (z=.255), the elbow is at z=0 with a wrap over the seam. The upper arm belongs to the body
+ let fore=tubeOf([[.05,.036,.036,...cloth_],[.052,.052,.0505,...cloth_],[.056,.0545,.053,...cloth_],[.088,.0545,.052,...cloth_],[.09,.0455,.043,...cloth_],[.092,.0445,.042,...skin],[.13,.0415,.038,...skin],[.17,.036,.031,...skin],[.198,.0325,.026,...skin],[.2,.0335,.0265,...dim],[.203,.0355,.0285,...tape],[.218,.0352,.028,...tape],[.22,.0342,.027,...dim],[.222,.0352,.0278,...tape],[.238,.0348,.027,...tape],[.24,.0338,.026,...dim],[.242,.0346,.0268,...tape],[.257,.034,.0258,...tape],[.26,.0318,.0238,...dim],[.261,.026,.019,...skin],[.262,.001,.001,...skin]])
  for(let i of [0,1]){
   let {g,bones}=handShape(i===1),hand=new T.SkinnedMesh(g,armLook);hand.add(bones[0]);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
-  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),upper:new T.Mesh(upper,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
-  for(let m of [o.hand,o.fore,o.upper]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
+  let o={i,hand,bones,fore:new T.Mesh(fore,armLook),pin:null,w:0,at:new T.Vector3(),turn:new T.Quaternion(),pinAt:new T.Vector3(),pinTurn:new T.Quaternion(),curl:[.3,.3,.3],blow:9,struck:true,stop:0,free:new T.Vector3(),freeTurn:new T.Quaternion(),fresh:true}
+  for(let m of [o.hand,o.fore]){m.userData.still=true;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;S.add(m)}
   hands.push(o)}}
 // Punches alternate, the right hand first. The blow lands a moment after the arm sets off.
 const PUNCH=.36,REACH=1.45
 let punchHand=1
 function punch(){
+ if(CITY.combat?.move())return
  if(!walk||paused||hero.mode!=='foot'||hero.run||hero.tuck||hands.some(o=>o.blow<PUNCH*.62))return
  punchHand=1-punchHand;let o=hands[1-punchHand];o.blow=0;o.struck=false;o.stop=0}
-function blowLands(o){
- let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=REACH
- for(let h of people){if(h.rag)continue
-  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:.76)||Math.abs(hero.y-(h.up??gnd(h.x,h.z)))>1.1)continue
+// The nearest person in front, no further than reach, with nothing solid between
+function personAhead(reach,cone=.76,rise=1.1,skip){
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=null,near=reach
+ for(let h of people){if(h.rag||h.brawl?.rise||skip?.has(h))continue
+  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d>near||(dx*lx+dz*lz)/(d||1)<(d<.6?.3:cone)||Math.abs(hero.y-(h.up??gnd(h.x,h.z)))>rise)continue
   if(slice(x,z,dx/(d||1),dz/(d||1),d).some(c=>c[1]<hero.y+1.3!==c[3]<hero.y+1.3))continue
   near=d;best=h}
- let wall=wallAhead(lx,lz,.78)
- if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;fling(best,(lx*.6+dx/d*.4)*k,(lz*.6+dz/d*.4)*k,null,'punch');hero.jolt=1}
+ return best}
+function blowLands(o){
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
+ if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
+  if(CITY.combat)CITY.combat.land(best,dx,dz,'punch');else fling(best,dx*k,dz*k,null,'punch')
+  hero.jolt=1}
  else if(wall){o.stop=.45;hero.jolt=.7}}
 let gesture={kind:'',t:0,T:1,power:0}
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
@@ -4181,20 +4244,183 @@ function climbHands(){ // hand over hand: the lower hand lets go and reaches pas
   o.pin={x:px+ix*hit[0],y:want,z:pz+iz*hit[0],dx:ix,dz:iz,kind:'wall',fx:0,fz:0,age:0}}}
 const hv=()=>new T.Vector3(),hA=hv(),hB=hv(),hC=hv(),hD=hv(),hM=new T.Matrix4(),hQ=new T.Quaternion(),hE=new T.Euler()
 function aimHand(q,F,N){let y=hA.copy(N).negate(),z=hB.copy(F);z.addScaledVector(y,-z.dot(y)).normalize();let x=hC.crossVectors(y,z);hM.makeBasis(x,y,z);return q.setFromRotationMatrix(hM)}
+// ---------------------------------------------------------------- body
+// Torso, sleeves, trousers and shoes come from two of the people in PEOPLE_PACK, posed by the same fifteen joints
+// (see folkBones). They hang from the eye, the feet find the ground, and the arms above are joined to them at the
+// elbow. The head, forearms and hands are left out of the picture but not out of the shadow.
+// Another move can place a foot: legs[i].aim={x,y,z,w,toe}, i 0 left and 1 right, the ball of the sole in the world,
+// w from 0 to 1 and toe a direction from heel to toe. The hips come along when it is out of reach. null lets go.
+const legs=[0,1].map(i=>({i,aim:null,foot:hv(),turn:new T.Quaternion(),slack:hv(),slackTurn:new T.Quaternion(),lies:null,ground:null,wallY:null,wallAt:0,rise:0}))
+const body={parts:null,root:new T.Group(),yaw:0,going:0,turning:false,mode:'',lean:0,q:Array.from({length:15},hv),turns:Array.from({length:15},()=>new T.Quaternion()),run:0,fresh:true}
+const TOP=3,BOTTOM=0 // the pullover of one, the jeans and trainers of the other
+function buildBody(){
+ let look=(i,keep,dye,ghost)=>{
+  let rest=folk[i],from=rest.lods[0].geometry,A=k=>from.attributes[k].array,at=A('position'),by=A('boneBy'),bone=A('boneAt'),part=A('part'),n=part.length,ix=from.index.array
+  let ok=new Uint8Array(n).fill(1);if(!ghost)for(let v=0;v<n;v++){let w=new Array(15).fill(0);for(let k=0;k<4;k++)w[bone[v*4+k]]+=by[v*4+k];ok[v]=keep(w,part[v])?1:0}
+  let list=[];for(let k=0;k<ix.length;k+=3)if(ok[ix[k]]&&ok[ix[k+1]]&&ok[ix[k+2]])list.push(ix[k],ix[k+1],ix[k+2])
+  let spot=Float32Array.from(at),weigh=Float32Array.from(by),joint=Uint16Array.from(bone)
+  for(let v=0;v<n;v++)for(let [b,i,j,up] of [[4,10,11,3],[7,13,14,6],[10,4,5,9],[13,7,8,12]]){ // how far down the forearm or shin
+   let own=0,over=0;for(let k=0;k<4;k++){let w=by[v*4+k];if(bone[v*4+k]===b||bone[v*4+k]===b+1&&up<9)own+=w;if(bone[v*4+k]===up)over+=w}
+   if(own+over<.9)continue
+   let e=rest.q[i],x=rest.q[j].x-e.x,y=rest.q[j].y-e.y,z=rest.q[j].z-e.z,l=hypot(x,y,z),X=at[v*3]-e.x,Y=at[v*3+1]-e.y,Z=at[v*3+2]-e.z,far=(X*x+Y*y+Z*z)/l
+   if(up===9||up===12){if(ghost)continue;let k=ease((far+.09)/.18);joint.set([up,b,0,0],v*4);weigh.set([1-k,k,0,0],v*4)} // knees bend round, not to a point
+   else if(far>.02&&!ghost){if(far>.078){joint.set([b,0,0,0],v*4);weigh.set([1,0,0,0],v*4)}
+    let r=hypot(X-x*far/l,Y-y*far/l,Z-z*far/l),k=Math.min(1,(.058-.0095*ease((far-.02)/.03))/r);for(let [c,o,d] of [[0,X,x],[1,Y,y],[2,Z,z]])spot[v*3+c]=e.getComponent(c)+d*Math.min(far,.078)/l+(o-d*far/l)*k} // sleeves slip into the cuff and end there
+   break}
+  let g=new T.BufferGeometry(),col=new Float32Array(n*3);for(let v=0;v<n;v++)col.set(dye[part[v]]||[1,1,1],v*3)
+  g.setAttribute('position',new T.BufferAttribute(spot,3));g.setAttribute('normal',from.attributes.normal);g.setAttribute('uv',from.attributes.uv)
+  g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('skinIndex',new T.BufferAttribute(joint,4));g.setAttribute('skinWeight',new T.BufferAttribute(weigh,4));g.setIndex(list)
+  let bones=Array.from({length:15},()=>{let b=new T.Bone();b.matrixAutoUpdate=false;return b}),still=BODY_AT.map(j=>new T.Matrix4().makeTranslation(-rest.q[j].x,-rest.q[j].y,-rest.q[j].z))
+  let m=new T.MeshStandardMaterial({map:rest.lods[0].material.map,vertexColors:true,roughness:.82,side:T.DoubleSide,envMap:env,envMapIntensity:.35})
+  if(ghost){m.colorWrite=false;m.depthWrite=false}else m.onBeforeCompile=armLook.onBeforeCompile
+  // the joints are given relative to the body, which keeps them exact far from the middle of the map
+  let o=new T.SkinnedMesh(g,m);o.bindMode='detached';o.bind(new T.Skeleton(bones,still),new T.Matrix4());o.frustumCulled=false;o.userData.still=true;o.receiveShadow=!ghost;o.castShadow=!!ghost;body.root.add(o)
+  return{o,bones,rest}}
+ let c=tone(HERO.top),shoe=tone(HERO.wrap),d=[[1,1,1],c.map(v=>v*2.6),tone(0x7f8896),shoe,[1,1,1],[1,1,1],[1,1,1]]
+ // the forearm's own cuff takes over from the sleeves below the elbow
+ let top=look(TOP,(w,p)=>p===1&&w[2]<.5,d)
+ let low=look(BOTTOM,(w,p)=>(p===2||p===3||p===0)&&w[9]+w[10]+w[11]+w[12]+w[13]+w[14]+w[0]>.6&&(p!==0||w[11]+w[14]>.3),d)
+ body.parts=[top,low,look(BOTTOM,null,d,true)];S.add(body.root)}
+const BODY_AT=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
+// turns foot or knee frames: z along the first direction, y as near as can be to the second
+function faceTo(q,z,y){let c=hC.copy(z).normalize(),b=hB.copy(y);b.addScaledVector(c,-b.dot(c)).normalize();let a=hA.crossVectors(b,c);hM.makeBasis(a,b,c);return q.setFromRotationMatrix(hM)}
+const ANKLE=.093,BALL=.115 // of the sole below and ahead of the ankle
+const across=hv(),ahead=hv(),upright=hv(),bodyQ=new T.Quaternion()
+function poseBody(dt){
+ let h=hero,m=h.move,now=h.clock,go=hypot(vx,vz),spin=h.spin,pit=cam.rotation.x+spin,fresh=body.fresh;body.fresh=false
+ let mode=h.mode==='climb'?'climb':h.mode==='move'?m.kind:h.tuck?'tuck':h.slide?'slide':h.run?'wall':h.grounded?'ground':'air'
+ let R=across.set(cos(yaw),0,-sin(yaw)),F=ahead.set(-sin(yaw),0,-cos(yaw)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
+ if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
+ let mix=(...p)=>{let o=hv();for(let i=0;i<p.length;i+=2)o.addScaledVector(p[i],p[i+1]);return o}
+ // --- which way the legs point. Standing still the feet stay put until the body has turned well away from them.
+ let turnTo=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),moving=h.grounded&&stride>.12&&go>.25,course=0,back=1
+ if(moving){course=turnTo(yaw,Math.atan2(-vx,-vz));if(Math.abs(course)>1.9){back=-1;course=turnTo(0,course+PI)}}
+ body.going+=turnTo(body.going,course)*(1-Math.exp(-dt*9))
+ let off=turnTo(body.yaw,yaw+body.going*.6);if(Math.abs(off)>.75)body.turning=true;else if(Math.abs(off)<.06)body.turning=false
+ if(fresh)body.yaw=yaw;else if(moving||mode!=='ground')body.yaw+=off*(1-Math.exp(-dt*12));else if(body.turning)body.yaw+=off*(1-Math.exp(-dt*7))
+ off=turnTo(body.yaw,yaw);if(Math.abs(off)>1.1)body.yaw=yaw-Math.sign(off)*1.1
+ let step=body.turning&&!moving?clamp(Math.abs(off)*2,0,1):0
+ // --- neck and hips. The eye is carried in front of the neck, further when looking down.
+ let down=clamp(-pit/1.3,0,1),eye=cam.position,neck=mix(eye,1,U,-.285,F,-(.09+.23*down)),long=folk[TOP].q[1].y-folk[TOP].q[0].y
+ let run=running?stride:0,lean=.03+.13*run*(1-down)-.06*down,floor=h.y
+ if(mode==='ground'||mode==='air'){let c=(neck.y-floor-.32)/long;if(c<cos(lean))lean=Math.acos(clamp(c,-.1,1))}
+ if(mode==='climb')lean=.16;if(mode==='pull'||mode==='swing')lean=.1;if(mode==='vault')lean=.45-.3*down
+ if(mode==='slide')lean=-Math.acos(clamp((neck.y-floor-.17)/long,.1,.95))
+ if(mode==='tuck'){lean=-.42;long*=.8}
+ body.lean+=(lean-body.lean)*(fresh?1:1-Math.exp(-dt*(mode==='tuck'||mode==='slide'?18:12)));lean=body.lean
+ let hips=mix(neck,1,U,-long*cos(lean),F,-long*sin(lean))
+ if(h.run&&h.wall)hips.x-=h.wall.nx*.08,hips.z-=h.wall.nz*.08
+ // --- one goal for each foot: where the ankle is and how the shoe lies
+ let L=mix(R,0),D=mix(R,0),by=body.yaw;L.set(cos(by),0,-sin(by));D.set(-sin(by),0,-cos(by));if(spin){L.copy(R);D.copy(F)}
+ let sweep=moving?hv().set(-sin(yaw+body.going),0,-cos(yaw+body.going)):D,t=gait/2*back,G=running?GAIT.run:GAIT.walk,span=running?.82:.9,thigh=folk[BOTTOM].thigh,shin=folk[BOTTOM].shin
+ let paces=legs.map(l=>{let u=t+(l.i?.25:.75),g=stride,a=curve(G.hip,u)*g*span,b=curve(G.knee,u)*g,e=curve(G.ankle,u)*g,A=a*RAD,K=(a-b)*RAD
+  return{ahead:sin(A)*thigh+sin(K)*shin,y:-cos(A)*thigh-cos(K)*shin,tip:(a-b+e)*RAD}})
+ // the ankle rides higher when the shoe stands on its heel or its toes
+ let sole=p=>ANKLE*cos(p)+(p<0?-sin(p)*.15:sin(p)*.055),low=Math.min(...paces.map(p=>p.y-sole(p.tip)))
+ let airy=clamp(-vy/6+.15,0,1),wing=gait%2<1?1:0
+ let changed=mode!==body.mode;body.mode=mode
+ let goals=legs.map((l,n)=>{
+  let s=n?1:-1,p=paces[n],at,turn=new T.Quaternion(),knee=mix(D,1,L,s*.12),other=legs[1-n]
+  if(mode!=='climb'&&mode!=='pull')l.wallY=null
+  if(mode==='ground'){
+   at=mix(base,1,D,-.03,L,s*(.115-.045*run),sweep,p.ahead*back)
+   let g=floorAt(at.x,at.z,floor+.36);if(g<floor-.36)g=floor
+   l.ground=l.ground===null||fresh?g:l.ground+(g-l.ground)*(1-Math.exp(-dt*22))
+   let lift=step*Math.max(0,sin(now*13+n*PI))*.07
+   at.y=l.ground+p.y-low+lift
+   turn.setFromAxisAngle(upVector,by+PI-s*.1).multiply(hQ.setFromAxisAngle(xAxis,-p.tip))
+  }else l.ground=null
+  if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
+   let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
+   at=mix(hips,1,D,f,L,s*.11,U,-d);let tip=(lead?-.15:-.95)*(1-airy)-.12*airy
+   // never through the ground, so the legs fold as it comes up
+   let g=Math.max(footing(at.x,at.z),floorAt(at.x,at.z,floor+.3));at.y=Math.max(at.y,g+sole(tip))
+   turn.setFromAxisAngle(upVector,by+PI-s*.06).multiply(hQ.setFromAxisAngle(xAxis,-tip))
+  }
+  if(mode==='slide'){
+   let f=n?.80:.55;at=mix(hips,1,F,f,R,s*(n?.09:.13));at.y=floor;let g=floorAt(at.x,at.z,floor+.5);at.y=g+(n?.075:.1)+.006*sin(now*37+n)
+   faceTo(turn,mix(F,n?.5:.93,U,n?.86:.3,R,s*.12),mix(U,1,F,-.8));knee=mix(U,1,R,s*(n?.1:.45),F,.2)
+  }
+  if(mode==='tuck'){at=mix(hips,1,F,.30,R,s*.09,U,-.20);faceTo(turn,mix(F,.8,U,-.6),mix(U,.8,F,.6));knee=mix(F,.75,U,.8,R,s*.2)}
+  if(mode==='wall'){
+   let w=h.wall,phase=-h.run*13/(2*PI)+n*.5,a=curve(GAIT.run.hip,phase)*RAD,b=curve(GAIT.run.knee,phase)*RAD,reach=sin(a)*thigh+sin(a-b)*shin,clear=.5*Math.max(0,sin(b-.5))
+   let tx=vx/(go||1),tz=vz/(go||1),W=hv().set(-w.nx,0,-w.nz),T_=hv().set(tx,0,tz)
+   at=mix(base,1,W,.42-ANKLE-clear*.3,T_,reach-.02);at.y=floor+.2+.1*n+.16*clear
+   faceTo(turn,mix(T_,1,U,.35-clear*.8),mix(W,-1,U,.45));knee=mix(T_,1,W,-.25,U,.2)
+  }
+  if(mode==='climb'||mode==='pull'){ // toes on the wall, one foot stepping past the other
+   let dx,dz,d,X=person.x,Z=person.z;if(mode==='climb'){dx=-h.wall.nx;dz=-h.wall.nz;d=h.wall.d}else{dx=m.dx;dz=m.dz;d=m.far;X=m.from[0];Z=m.from[2]}
+   let W=hv().set(dx,0,dz),S_=hv().set(-dz,0,dx)
+   if(l.wallY===null)l.wallY=floor+(n?.42:.16)
+   let rel=l.wallY-floor
+   if(l.rise<=0&&other.rise<.45){let to=rel<.12?.60:rel>.68?.14:null;if(to!==null){l.wallY=floor+to;l.rise=1}}
+   l.rise=Math.max(0,l.rise-dt/.2)
+   at=mix(hv().set(X,0,Z),1,W,d-.155-.10*sin(PI*l.rise),S_,s*.13);let y=l.wallAt=l.rise<1&&l.rise>0?l.wallAt+(l.wallY-l.wallAt)*(1-Math.exp(-dt*16)):l.rise?l.wallAt||l.wallY:l.wallY;at.y=y
+   faceTo(turn,mix(W,.62,U,.78,S_,s*.25),mix(W,-.78,U,.62));knee=mix(S_,s*.9,U,.75,W,.35)
+   if(mode==='pull'){ // then a knee comes over the edge and the legs follow
+    let q=ease((m.t/m.T-(n?.38:.52))/.3);if(q){let over=mix(hips,1,W,n?.26:.05,S_,s*.12,U,n?-.5:-.62);over.y=Math.max(over.y,Math.min(m.to[1],floor+.4)+ANKLE);at.lerp(over,q);turn.slerp(new T.Quaternion().setFromAxisAngle(upVector,Math.atan2(dx,dz)),q);knee.lerp(mix(W,1,U,.4,S_,s*.15),q)}}
+  }
+  if(mode==='vault'){ // both legs swing over beside the hands
+   let q=clamp(m.t/m.T,0,1),W=hv().set(m.dx,0,m.dz),S_=hv().set(-m.dz,0,m.dx),o=sin(PI*q)
+   at=mix(hips,1,W,-.30+.72*q+(n?.1:0),S_,s*.09+.26*o,U,-.72+.30*o);at.y=Math.max(at.y,floor+ANKLE)
+   faceTo(turn,mix(W,.9,U,-.5+.7*q,S_,.3*o),mix(U,1,W,.4-.6*q));knee=mix(W,1,U,.5,S_,s*.2)
+  }
+  if(mode==='swing'){at=mix(hips,1,F,(n?.16:-.1)+.2*sin(PI*clamp(m.t/m.T,0,1)),R,s*.1,U,-.76);turn.setFromAxisAngle(upVector,yaw+PI).multiply(hQ.setFromAxisAngle(xAxis,.6))}
+  // --- a change of movement starts from where the foot is and lets the difference die away
+  let rel=at.clone().sub(eye)
+  if(changed&&!fresh){l.slack.copy(l.foot).sub(rel);l.slackTurn.copy(turn).invert().premultiply(l.turn)}
+  if(fresh){l.slack.set(0,0,0);l.slackTurn.identity()}
+  l.slack.multiplyScalar(Math.exp(-dt*15));l.slackTurn.slerp(hQ.identity(),1-Math.exp(-dt*15))
+  l.foot.copy(rel).add(l.slack);l.turn.copy(turn).premultiply(l.slackTurn)
+  at.copy(l.foot).add(eye);turn.copy(l.turn)
+  if(mode==='ground')at.y=Math.max(at.y,l.ground+.05)
+  if(l.aim){
+   let w=clamp(l.aim.w??1,0,1),toe=l.aim.toe,q=turn.clone()
+   if(toe){let z=hv().set(toe.x,toe.y,toe.z).normalize(),y=mix(U,1,F,-.6);if(Math.abs(z.dot(y))>.98)y=mix(F,-1);faceTo(q,z,y)}else q.setFromAxisAngle(upVector,by+PI)
+   at.lerp(hv().set(0,ANKLE,-BALL).applyQuaternion(q).add(l.aim),w);turn.slerp(q,w);knee.lerp(mix(F,1,U,.6),w).normalize()}
+  return{at,turn,knee:knee.normalize()}})
+ // --- hips, knees. A foot out of reach pulls the hips along, hanging from the neck.
+ let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
+ let hipYaw=yaw+turnTo(yaw,body.yaw)*.6,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R)
+ for(let k=0;k<3;k++)for(let n of [0,1]){
+  let w=legs[n].aim?clamp(legs[n].aim.w??1,0,1):mode==='ground'?0:.5;if(!w)continue
+  let hip=mix(hips,1,H,(n?1:-1)*half),d=mix(goals[n].at,1,hip,-1),l=d.length();if(l<=most)continue
+  hips.addScaledVector(d,(l-most)/l*w);let v=mix(hips,1,neck,-1);hips.copy(neck).addScaledVector(v.normalize(),long)}
+ let q=body.q;q[0].copy(hips);q[1].copy(neck);q[2].copy(neck).addScaledVector(U,.25).addScaledVector(F,.03)
+ let trunk=mix(neck,1,hips,-1).normalize(),swing=moving?-sin(gait*PI)*(running?.16:.08)*stride:0,C=mix(R,cos(swing),F,-sin(swing)),wide=folk[TOP].q[12].x
+ legs.forEach((l,n)=>{
+  let s=n?1:-1,g=goals[n],j=n?3:6,hip=q[j].copy(hips).addScaledVector(H,s*half),to=mix(g.at,1,hip,-1),d=to.length()
+  if(d>most){g.at.copy(hip).addScaledVector(to,most/d);d=most}else if(d<.16){d=.16}
+  to.normalize();let along=(thigh*thigh-shin*shin+d*d)/(2*d),out=Math.sqrt(Math.max(0,thigh*thigh-along*along)),pole=g.knee.addScaledVector(to,-g.knee.dot(to)).normalize()
+  q[j+1].copy(hip).addScaledVector(to,along).addScaledVector(pole,out);q[j+2].copy(g.at);l.lies=g.turn
+  // the arm finds its shoulder here
+  q[n?9:12].copy(neck).addScaledVector(C,s*wide).addScaledVector(trunk,-.03+.003*sin(now*1.6))})}
+// Arms are solved after the torso, so the skin is set last.
+function wearBody(){
+ let q=body.q,o=body.root.position.copy(cam.position),e=hM,v=hv();body.root.updateMatrixWorld(true)
+ for(let {bones,rest} of body.parts){
+  folkTorso(q,fRot);for(let i=0;i<3;i++)fRot[i].multiply(rest.inv[i])
+  FOLK_LIMBS.forEach(([b,i,j,p],n)=>{fDir.subVectors(q[j],q[i]).normalize().applyQuaternion(fInv.copy(fRot[p]).invert());fRot[b].setFromUnitVectors(rest.dir[n],fDir).premultiply(fRot[p])})
+  fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);fRot[11].copy(legs[1].lies);fRot[14].copy(legs[0].lies)
+  bones.forEach((b,i)=>{b.matrixWorld.makeRotationFromQuaternion(fRot[i]).setPosition(v.copy(q[BODY_AT[i]]).sub(o))})}}
 function drawHands(dt){
- let show=walk&&!intro,h=hero
- for(let o of hands)for(let m of [o.hand,o.fore,o.upper])m.scale.setScalar(show?1:1e-3)
+ if(!folk.ready)return
+ if(!body.parts)buildBody()
+ let show=walk&&!intro,h=hero;body.run+=((running?1:0)-body.run)*(1-Math.exp(-dt*12))
+ for(let o of hands)for(let m of [o.hand,o.fore])m.scale.setScalar(show?1:1e-3)
+ body.root.scale.setScalar(show?1:1e-3)
  // while driving they are still drawn, as a speck behind the eye, so that nothing has to be prepared
  // by the graphics card at the moment of getting out
- if(!show){for(let o of hands){o.fresh=true;for(let m of [o.hand,o.fore,o.upper])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position)}return}
+ if(!show){body.fresh=true;for(let o of hands)o.fresh=true;for(let m of [body.root,...hands.flatMap(o=>[o.hand,o.fore])])m.position.set(0,0,2).applyQuaternion(cam.quaternion).add(cam.position);return}
  if(h.mode==='climb')climbHands()
+ poseBody(dt)
  gesture.t+=dt;let g=gesture.t<gesture.T?Math.sin(PI*Math.min(1,gesture.t/gesture.T))**.7:0,airy=h.grounded||h.mode!=='foot'?0:clamp((h.air-.12)*4,0,1),pace=clamp(hypot(vx,vz)/7,0,1)*stride
  let falling=airy*clamp(-vy/9,0,1)
  for(let o of hands){
   let side=o.i?1:-1,swing=Math.sin(gait*PI+(o.i?0:PI)),mark=o.pin
   // loose pose, seen from the eye: x right, y up, z back
-  let run=running?1:0,x=side*(.25-.05*run*Math.max(0,swing)),y=-.56+.23*run*pace+run*pace*.11*swing,z=-.30-.13*run*pace*swing-.08*run
-  let F=hD.set(-side*.25,-.35+.75*run,-1),N=new T.Vector3(-side*1,-.25,0),curl=run?[1.05,1.25,.75]:[.35,.4,.25]
+  let run=body.run,x=side*(.27-.02*run-.05*run*Math.max(0,swing)),y=-.68+.12*run+.23*run*pace+run*pace*.11*swing+.03*(1-run)*stride*Math.max(0,swing),z=-.16-.22*run*(1-.4*clamp(-cam.rotation.x-h.spin,0,1))-.13*run*pace*swing-.15*(1-run)*stride*swing
+  let F=hD.set(-side*(.12+.13*run),-1+1.4*run,-.55-.15*stride*swing*(1-run)-.45*run),N=new T.Vector3(-side*1,-.25*run,.15*(1-run)),curl=[.35+.7*run,.4+.85*run,.25+.5*run]
   let lift=Math.max(airy,gesture.kind==='jump'?g:0)
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
@@ -4202,17 +4428,21 @@ function drawHands(dt){
   if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
    else{x+=(-.33-x)*q;y+=(-.27+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
   if(h.tuck){let q=ease(h.tuck.t*9)*ease((h.tuck.T-h.tuck.t)*7),out=1-ease(h.tuck.t/h.tuck.T*3.2);x+=(side*(.13+.08*out)-x)*q;y+=(-.23-y)*q;z+=(-.31-.17*out-z)*q;F.lerp(new T.Vector3(-side*.5,.35-.2*out,-1),q);N.lerp(new T.Vector3(-side*.2,-1,-.3*out),q);curl=curl.map((c,k)=>c+([.5,.7,.45][k]-c)*q)}
+  // Loose arms hang from the body and stay there when you look down. Anything done with them follows the view.
+  let bind=Math.max(lift,gesture.kind==='land'?g:0,h.lean,h.tuck?1:0,h.mode==='foot'?0:1)
+  if(CITY.combat)[x,y,z,curl,bind]=CITY.combat.arm(o.i,[x,y,z,curl,bind],F,N) // city/combat.js: fists up, a grab, a dodge
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
-  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
+  if(ward&&o.blow>PUNCH){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+([1.35,1.5,.9][k]-c)*t)}
   if(o.blow<PUNCH+.25){
    o.blow+=dt;let t=o.blow/PUNCH,out=t<.32?ease(t/.32):1-ease((t-.42)/.75),grip=t<1?ease(t*9):1-ease((t-1)*3)
    if(!o.struck&&t>=.28){o.struck=true;blowLands(o)}
-   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4))
+   let far=out*(1-o.stop*(t>=.28?1:0)),raise=Math.max(out,grip*(t<1?1:.4));bind=Math.max(bind,raise)
    x+=(side*(.20-.13*far)-x)*raise;y+=(-.25+.12*far-y)*raise;z+=(-.30-.31*far-z)*raise
    F.lerp(new T.Vector3(-side*.10,.10,-1),raise);N.lerp(new T.Vector3(-side*(1-.75*far),-.25-.75*far,0),raise);curl=curl.map((c,k)=>c+([1.42,1.6,.95][k]-c)*grip)}
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
-  o.free.applyQuaternion(cam.quaternion).add(cam.position);o.freeTurn.premultiply(cam.quaternion)
+  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
+  o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
   let k=1-Math.exp(-dt*(mark?.age===0?30:22))
   if(mark){
    let bend=0,{dx,dz}=mark,ledge=mark.kind==='ledge',at=hv(),turn=new T.Quaternion()
@@ -4227,30 +4457,32 @@ function drawHands(dt){
   // on its way to a wall the hand stays on this side of it
   if(mark?.kind==='wall'){let deep=(o.at.x-mark.x)*mark.dx+(o.at.z-mark.z)*mark.dz+.03;if(deep>0){o.at.x-=mark.dx*deep;o.at.z-=mark.dz*deep}}
   o.turn.copy(o.freeTurn).slerp(o.pinTurn,o.w);o.fresh=false
-  // shoulder, elbow, wrist. The shoulder comes along when the reach is long.
+  // elbow and wrist from the body's shoulder, which comes along when the reach is long
   hE.set(clamp(cam.rotation.x+h.spin,-1.1,.7)*.75-h.spin,yaw,0,'YXZ');hQ.setFromEuler(hE)
-  let sh=hv().set(side*.185,-.235,.07).applyQuaternion(hQ).add(cam.position),to=hv().copy(o.at).sub(sh),d=to.length(),A=.29,E=.262
+  let sh=body.q[o.i?9:12],to=hv().copy(o.at).sub(sh),d=to.length(),A=folk[TOP].upper,E=.262,most=A+E+.28
+  if(d>most){o.at.copy(sh).addScaledVector(to,most/d);to.copy(o.at).sub(sh);d=most} // too far to hold on
   if(d>A+E-.012){sh.addScaledVector(to,(d-(A+E-.012))/d);d=A+E-.012}else if(d<.12)d=.12
   to.normalize();let along=(A*A-E*E+d*d)/(2*d),off=Math.sqrt(Math.max(0,A*A-along*along))
   let out=hv().set(side*.75,-1,.12).applyQuaternion(hQ);out.addScaledVector(to,-out.dot(to)).normalize()
   let elbow=hv().copy(sh).addScaledVector(to,along).addScaledVector(out,off)
   let put=(m,from,till,back)=>{let z=hB.copy(till).sub(from).normalize(),x=hC.crossVectors(back,z).normalize(),y=hA.crossVectors(z,x);hM.makeBasis(x,y,z);m.quaternion.setFromRotationMatrix(hM);m.position.copy(from)}
   let back=hv().set(0,1,0).applyQuaternion(o.turn)
-  put(o.fore,elbow,o.at,back);put(o.upper,sh,elbow,back)
+  body.q[o.i?10:13].copy(elbow);body.q[o.i?11:14].copy(o.at);put(o.fore,elbow,o.at,back)
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<PUNCH?40:16)))
   for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
-  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,-side*c*.35,0);o.bones[14].rotation.set(c*.1,-side*c*.5,0);o.bones[15].rotation.set(0,-side*c*.6,0)}}
+  let c=(o.curl[0]+o.curl[1])*.5;o.bones[13].rotation.set(c*.25,-side*c*.35,0);o.bones[14].rotation.set(c*.1,-side*c*.5,0);o.bones[15].rotation.set(0,-side*c*.6,0)}
+ wearBody()}
 function footCamera(x,z){
  let h=hero,roll=(running?.0042:.0026)*stride*sin(gait*PI),bob=-(running?.034:.019)*stride*(1-cos(gait*2*PI))*.5
  let eye=h.y+EYE+h.eye+bob-h.dip-h.duck
  // keep the view a little off a wall that is being climbed, and under anything low
  cam.position.set(x+roll*3*cos(yaw),eye,z-roll*3*sin(yaw))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,harden,punch,sampleGolf,
+return{hero,edge:edgeOfMap,step:boundedStep,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,hands:drawHands,legs,body,harden,punch,sampleGolf,arms:hands,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solids:{make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r)},
- handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore,o.upper]),
+ handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
 function pedestrianContact(omega){
@@ -4279,7 +4511,7 @@ function advance(dt){
 let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,brake=keys[' '],left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright
 if(walk){onfoot.step(dt,up,down,brake);return}
 let speedIn=Math.abs(v),f=Number(!!up)-Number(!!down),stopping=f*v<0
-// Adapted to Cape Drive's coordinate convention from vltansky/zp handling.ts.
+// Adapted to Table's Edge's coordinate convention from vltansky/zp handling.ts.
 // Golf Mk1 front drive, 2.40 m wheelbase, all longitudinal speeds in metres/second.
 let input=Number(!!left)-Number(!!right)
 let paved=nearest(pos.x,pos.z)[0]<1.86||nearest(pos.x,pos.z,promenadeEdges)[0]<.25
@@ -4367,18 +4599,18 @@ function aimCam(x,y,z,dt=0){
  p.y=Math.min(p.y,deckOver(p.x,p.z,aloft)-.3)
  cam.lookAt(x,y+steadyB,z)}
 function draw(){
- let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
+ let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&!help.hidden){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
   keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
-  crowdStep(dt)
+  CITY.combat?.step(dt);crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=(walk?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
   intro=Math.max(0,intro-dt);let near=walk?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));if(walk||measured<3)onfoot.harden(x,z);CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -4399,7 +4631,7 @@ speed.textContent=km;dial.hidden=walk;dial.style.display=walk?'none':'flex'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
+hint.innerHTML=walk&&CITY.combat?.hint?CITY.combat.hint:walk?onfoot.hero.mode==='climb'?'W　Climb　 ·　S　Down　 ·　A D　Sideways　 ·　Space　Leap off':(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m')+'　 ·　Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive　 ·　 Shift　Nitro　 ·　 E　Walk　 ·　 G　Horn　 ·　 M　Map and fast travel　 ·　 P　Pause'
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
 CITY.gps?.step(elapsed,x,z)
@@ -4916,6 +5148,7 @@ function driveCity(dt,x,z){
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit)gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(ride.y-o.matrix?.[13]>2.2){}else avoid(pos.x,pos.z,2.05);if(walk&&!(onfoot.hero.y-o.matrix?.[13]>2.2))avoid(person.x,person.z,1.26)
+ for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  let away=hypot(o.x-x,o.z-z)>150
  // Yield to cross traffic predicted to reach the same junction first.
  for(let other of grid.at(q.x,q.z)){
@@ -4996,7 +5229,7 @@ function keepHours(dt,x,z){
  cam.getWorldDirection(lookingAt)
  let hidden=(X,Z,far)=>{let u=X-x,w=Z-z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d}
  for(let [from,to,out] of [[people,indoors,true],[indoors,people,false]])for(let i=from.length-1;i>=0;i--){
-  let h=from[i];if(h.rag||h.hit||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
+  let h=from[i];if(h.rag||h.hit||h.brawl||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
   if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue
   from.splice(i,1);to.push(h);if(!out)pose(h)}}
 const lookingAt=new T.Vector3()
@@ -5114,4 +5347,5 @@ if(wasPaused9)toggle()
 <script src="city/gps.js"></script>
 <script src="city/harbour-data.js"></script>
 <script src="city/harbour.js"></script>
+<script src="city/combat.js"></script>
 <script src="city/mall.js"></script>
