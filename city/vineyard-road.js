@@ -59,6 +59,9 @@ function reshape(data){
   let runs=[[]];for(let q of step(c)){q=moved(...q)||q;if(inside(...q,[[7060,7070],[7062.5,7061],[7087,7059],[7089.5,7068]]))runs.at(-1).length&&runs.push([]);else runs.at(-1).push(q)}return runs.filter(r=>r.length>1)})
  for(let kind of ['lamps','signs','signals'])for(let r of data[kind]||[]){let q=moved(r[0],r[1]);if(q&&abs(along(r[0],r[1])[1])>2.9){[r[0],r[1]]=q}}}
 
+// city/stops.js puts lines and signs at the width of the map: here they go out to the real kerb, on the side of those who stop
+const stops=()=>{for(let q of CITY.stops())if(q.stop&&q.name==='Vineyard Road'&&q.x>7131&&q.x<7378){q.w=2*kerb(...along(q.x+cos(q.r),q.z-sin(q.r)));q.post=null}}
+
 // ---------------------------------------------------------------- the fronts
 const base={bare:true,doorless:true,pipes:false,brick:false,flat:true,rails:false,cover:0,kind:0,shops:false,on:['Vineyard Road']},late={...base,look:'late',dark:1},old={...base,look:'main',dark:0},flats={...base,look:'flats',dark:0}
 const WHITE=0xf1f0ec,BLACK=0x202225,IRON=0x17191b,CHARCOAL=0x3d4145,STONE=0xa39b8c,GREEN=0x5c7a55,LEAF=[0x4c6b34,0x5a7a3d,0x3f5c2e]
@@ -352,7 +355,7 @@ CITY.local=CITY.local||[]
 CITY.local.push((area,i,j,data)=>{
  if(area!=='claremont'&&area!=='south'||i!==14||j!==14||data.vineyardRoad)return
  data.vineyardRoad=true
- reshape(data);dress(data.B)
+ reshape(data);stops();dress(data.B)
  let open=(x,z)=>OPEN.some(p=>inside(x,z,p))
  if(data.walls)data.walls=data.walls.filter(w=>!open(w[0],w[1]))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let q=near(x,z);return !open(x,z)||q&&q[0]<7152&&q[1]>5&&q[0]>7128}) // the fig trees at the corner of the mall stay
