@@ -44,7 +44,7 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | C | Change camera | Crouch, or slide while sprinting |
 | F or click | | Punch or kick |
 | Q | | Dodge |
-| R or right click | | Catch a punch and throw |
+| R or right click | | Catch a punch and throw, or pull someone down from behind |
 | M | Map and fast travel | Map and fast travel |
 | P | Pause and settings | Pause and settings |
 
@@ -73,10 +73,11 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Crouch:** hold C to creep under anything down to about 1 m high. You stay down until there is room to stand. When a slide ends with C still held, you are crouching.
 * **Slide:** C during a sprint. In mid-air, C starts the same slide from the air: hold it and it carries on when you land. It throws you forward, about 40% further than a plain running jump, both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
-* **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick.
+* **Punch:** F, or click once the mouse is captured. After two that land, the third is a kick. Hold A or D and it sends them that way.
 * **Kick:** F during a slide, a jump or a wall run.
 * **Dodge:** Q steps back, or to the side with A or D. A punch on its way misses.
 * **Catch and throw:** R or right click just as a punch comes, when the green prompt shows. You pull the arm in, turn under it and throw them over your shoulder. Too early or too late and your hands close on nothing. A baton can't be caught, so the armed response guards can't be thrown.
+* **Pull down:** R close behind someone. You take them by the shoulders and pull them over backwards, to lie at your feet. It counts as three hits. ADT guards can't be pulled down.
 
 Look down and you see yourself: arms joined to a torso, legs and red trainers that step, tuck, slide and climb with you, and your own shadow on the ground. The clothes and shoes are those of two of the people on the street (`PEOPLE_PACK`). `poseBody` places hips and feet. To move a foot from other code, set `onfoot.legs[i].aim` to a point for the ball of the sole.
 
@@ -93,7 +94,8 @@ Paint on the road goes through `paintLine` and `stopWord` in `index.html`, which
 `city/combat.js` has the moves and how people react. Nobody carries a weapon except the armed response guards, who have batons, and all the people are adults.
 
 * Hit someone and about half fight back, while the rest run. Of those who see it, most run and a few step in. At most four fight at once, and they take turns.
-* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a shoulder throw as three, a wall run kick as three.
+* A knockout takes 3 to 7 hits for men and 2 to 5 for women, set per person. A flying kick counts as two, a shoulder throw as three, a wall run kick or a pull down as three.
+* Only a knockout, or a car, makes a body go limp. Before that a kick doubles someone over and sends them stumbling back. Into a wall, that costs them one more hit; into somebody else, both stumble. Someone who is thrown lies on their back for a second or two and gets up.
 * Your own health shows as red at the edges and comes back after four seconds. Run out and you wake up on the same spot with the street quiet.
 * Someone involved carries `h.brawl`, and `live()` moves them instead of `stroll()`. They return to their route once out of sight. The numbers are at the top of the file: `BLOW`, `gritOf`, `FIGHTS`, `JOINS` and `RUNS`.
 
@@ -287,7 +289,7 @@ The map goes on south from Observatory along the Main Road: Mowbray, Rosebank, R
 
 ## People
 
-Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground.
+Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. In a limp body the trunk, head, arms and legs have thickness (`RAG_PARTS`, measured from each mesh) and can't pass through each other, and knees and hips only bend as far as they go (`solidRag`).
 
 `tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it.
 
