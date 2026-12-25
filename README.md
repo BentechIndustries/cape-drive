@@ -469,6 +469,15 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 * `city/camps-beach.js` has the granite at both ends, the tidal pool with its walls, and the terrace above the sand.
 * **Estimated:** heights in metres and the depth of balconies, everything behind the first row of buildings, the hotel seen from inside its garden, the heights of the beach and the depth of the pool, and the single rocks, which follow the outline and the grain of the real ones but not each stone. Restaurant names are the ones on the fronts in September 2026, in plain lettering; shops there change often.
 
+## Hout Bay
+
+The valley of Hout Bay runs from Suikerbossie in the north to the mountain above the harbour, and east up to Constantia Nek. There are about 14,300 buildings and 136 km of streets, from the same sources as the rest of the city. A third of the buildings are footprints of Google Open Buildings, which fill the gaps in Overture (`UNMAPPED` in `tools/city.py`): without them half of Imizamo Yethu would be empty.
+
+* `city/houtbay-homes.js` gives the homes of Imizamo Yethu and Hangberg their look: iron, boards and brick, and the red-roofed council flats of Hangberg. Each outline is real. What a home is made of follows its size and place, after aerial pictures, and its colours are made up. `HUDDLED` in `tools/city.py` keeps garden walls out of these streets.
+* `city/chapmans-peak.js` has the end of Chapman's Peak Drive: the stone walls on the sea side and the toll plaza. The four lanes, booths, boom gates and the control building are where the map has them. The canopy and the traffic islands are set out from aerial pictures, and all heights are estimates. Where exactly the real wall has gaps is not known: here it stands wherever the ground falls away beside the road.
+* In reality the road goes on to Noordhoek. Here it ends in a turning circle 100 m past the toll plaza (`ADDED` in `tools/city.py`).
+* `GROUNDS` in `tools/city.py` lets the player go on the beach and round the harbour, where no street runs.
+
 ## Foreshore
 
 `city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside, the banks round Thibault Square and the hospital. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.

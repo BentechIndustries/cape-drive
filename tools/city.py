@@ -160,15 +160,18 @@ WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or 
 CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
+LANE = {('houtbay', "Chapman's Peak Drive"): 4}  # one lane of these streets where the map draws each lane by itself, as at a toll plaza
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 # Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
 ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.sin(a), 16424 - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)])]}
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
+HUDDLED = {'houtbay': [  # homes that stand wall to wall: no garden walls
+    [(-2590, 12440), (-2480, 12330), (-2340, 12375), (-2225, 12290), (-2205, 12130), (-2010, 12070), (-1680, 12360), (-1680, 12470), (-2000, 12810), (-2060, 12650), (-2270, 12650), (-2280, 12790), (-2510, 12800), (-2620, 12640)],
+    [(-4640, 15260), (-4270, 15290), (-4000, 15300), (-3980, 15390), (-3800, 15410), (-3700, 15400), (-3625, 15440), (-3600, 15740), (-3720, 15860), (-3900, 15860), (-4420, 15530), (-4640, 15420)]]}
 GROUNDS = {'houtbay': [[(-3440, 14540), (-3380, 14480), (-3300, 14500), (-3330, 14590), (-3290, 14700), (-3250, 14800), (-3270, 14970), (-3310, 14972), (-3310, 14900), (-3560, 14990), (-3560, 15260), (-3420, 15300), (-3330, 15180),
                         (-3230, 15040), (-3180, 14990), (-3170, 15030), (-3270, 15110), (-3370, 15300), (-3420, 15440), (-3740, 15300), (-3760, 14960), (-3700, 14800)],
                        [(-3330, 14560), (-3150, 14460), (-2850, 14420), (-2560, 14480), (-2250, 14690), (-2230, 14600), (-2450, 14400), (-2900, 14360), (-3300, 14430), (-3420, 14500)]]}
-PLAIN = {'south': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 PLAIN = {'south': 12, 'claremont': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
@@ -226,7 +229,7 @@ def load():
 
 
 OPEN_BUILDINGS = 'https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/1dcd_buildings.csv.gz'
-UNMAPPED = ('south', 'claremont')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
+UNMAPPED = ('south', 'claremont', 'houtbay')  # here Overture misses most houses, so the footprints that Google found on satellite pictures fill the gaps
 SURE = .65             # the least confidence taken
 
 
@@ -326,6 +329,7 @@ def streets(rows, zone, walls, name):
         if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
         if (name, n) in WIDTHS: w = WIDTHS[name, n]
+        elif k['way'] and (name, n) in LANE: w = LANE[name, n]
         elif d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
@@ -592,7 +596,7 @@ def build(name):
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
-            if name == 'victoria' and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
+            if (name == 'victoria' or name == 'houtbay' and n == 'Victoria Road') and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             lamp += 1; cars += 1
             if lamp > (33 if w >= 7 else 40):
@@ -608,7 +612,8 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        if name not in QUAYS and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
+        close_ = name in HUDDLED and any(Polygon(q).contains(l.centroid) for q in HUDDLED[name])
+        if name not in QUAYS and not close_ and 5 <= w < 10 and not centre.contains(l.centroid) and c != 'service':
             off = w / 2 + pave(w) + .9; back_ = 45 if leafy[i] else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
                 q = l.interpolate(t); a, b = l.interpolate(t - .5), l.interpolate(t + .5); r = math.atan2(b.x - a.x, b.y - a.y); s, co = math.sin(r), math.cos(r)

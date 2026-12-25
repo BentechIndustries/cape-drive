@@ -43,7 +43,10 @@ for(let p of [
  ['fountain','Rondebosch Fountain','Belmont Road',7872,5046],
  ['cricket','Newlands cricket ground','Campground Road',7850,6470],
  ['rugby','Newlands Stadium','Boundary Road',7600,6120],
- ['arderne','Arderne Gardens','Main Road',7514,7845]])CITY.place(...p)
+ ['arderne','Arderne Gardens','Main Road',7514,7845],
+ ['houtbay','Hout Bay','Main Road',-2365,13920],
+ ['houtbayharbour','Hout Bay Harbour','Harbour Road',-3440,14690],
+ ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
 CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]
@@ -56,8 +59,8 @@ CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
 // A place without room for its name is left out until there is room, so the order here is also the order of importance.
 {
  const always=["Lion's Head",'V&A Waterfront',"Company's Garden",'Sea Point','Camps Bay','Cape Town Stadium','Rhodes Memorial','University of Cape Town','Newlands Stadium','City Centre','Bo-Kaap','Castle of Good Hope',
-  'Green Point','Clifton','Woodstock','Rondebosch','Newlands','Claremont','Gardens',"St George's Cathedral",'City Hall','Camps Bay Beach','Newlands cricket ground']
- const nearer=['Zeitz MOCAA','Two Oceans Aquarium','Parliament','South African Museum','National Gallery','Green Point Lighthouse','Green Point Park','Sea Point Pavilion','Sea Point Promenade','The Cape Wheel','Kloof Nek']
+  'Green Point','Clifton','Woodstock','Rondebosch','Newlands','Claremont','Gardens',"St George's Cathedral",'City Hall','Camps Bay Beach','Hout Bay','Newlands cricket ground']
+ const nearer=['Hout Bay Harbour',"Chapman's Peak Drive",'Zeitz MOCAA','Two Oceans Aquarium','Parliament','South African Museum','National Gallery','Green Point Lighthouse','Green Point Park','Sea Point Pavilion','Sea Point Promenade','The Cape Wheel','Kloof Nek']
  // never drawn. The search still finds them, and shows the one that was picked
  const never=["Lion's Head summit",'The Rhinosaur','Outdoor Gym','Brokenbath Beach','Milton Road playground','Rocklands playground','Adventure Playground','Lower paragliding launch','Camps Bay landing field','Sea Point landing field','Sturrock Dry Dock','Silo District','Yacht basin']
  const rank=new Map([...always,...nearer].map((n,i)=>[n,i])),big=new Set(always),mid=new Set(nearer),off=new Set(never)
