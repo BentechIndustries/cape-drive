@@ -66,7 +66,7 @@ AREAS = {
               (9180, 3340), (9225, 3490), (9330, 3800), (9400, 3960), (9400, 4300), (9350, 4830), (9420, 4960), (9330, 5080), (9240, 5330), (9100, 5480), (8760, 5610),
               (8560, 5900), (8420, 6150), (8330, 6330), (8130, 6520), (7930, 6790), (7440, 6795), (7200, 6870), (7000, 6990), (6800, 7110), (6600, 7200), (6400, 7250),
               (6200, 7330), (5900, 7440), (5600, 7480), (5400, 7330), (5330, 7060), (5420, 6850), (5480, 6640), (5780, 6540), (5740, 6350), (5820, 6190), (6050, 5990),
-              (6350, 5750), (6640, 5470), (6760, 5250), (6780, 5080), (6620, 4950), (6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930),
+              (6350, 5750), (6640, 5470), (6700, 5300), (6500, 5220), (6340, 5070), (6350, 4980), (6460, 4760), (6590, 4600), (6730, 4320), (6720, 4120), (6700, 4020), (6760, 3930), (7000, 3930),
               (7230, 3990), (7400, 3790), (7470, 3500), (7410, 3300), (7250, 3200), (6950, 3130)],
     # The railway beside Woodstock, from the freeway stubs to the Black River: the main line, the line past Esplanade and Paarden Eiland, the yards and the works
     'railway': [(4400, 1130), (4400, 690), (4700, 640), (5900, 640), (6400, 660), (6900, 640), (7400, 560), (7900, 440), (8330, 330), (8330, 1240), (8150, 1330),
@@ -106,6 +106,7 @@ CAMPUS = {'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 410
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
 WIDTHS = {('south', 'Finsbury Avenue'): 6}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
+LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
 WINDOW = box(-1500, -2400, 9600, 7800)
 GP_LIMIT = None
@@ -215,7 +216,7 @@ def streets(rows, zone, walls, name):
         if x['subtype'] != 'road' or x['w'].geom_type != 'LineString' or not x['w'].intersects(near): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         c, n = x['class'], x['name']
-        if c in DRIVE or c == 'service' and (STREETY.search(n) or name in WILD or name in CAMPUS and x.get('subclass') is None and x['w'].length > 40 and CAMPUS[name].contains(x['w'])):
+        if c in DRIVE or c == 'service' and (STREETY.search(n) or name in WILD or n in LANES.get(name, ()) or name in CAMPUS and x.get('subclass') is None and x['w'].length > 40 and CAMPUS[name].contains(x['w'])):
             for g, up in bridges(x):
                 if g.length > .5: (decks if up else kept).append(dict(g=g, n=n, c=c, way=one_way(x), link=x.get('subclass') == 'link'))
         elif x.get('subclass') in ('sidewalk', 'crosswalk'): continue
