@@ -297,7 +297,7 @@ function capture(parts,fn){
 // back as one group of finished meshes. Nothing of it is added to the city.
 CITY.apart=fn=>{
  let parts=collector('shell','trim','rail'),group=new T.Group(),marks={}
- let got=capture(parts,fn);for(let o of [...got.plates.children])group.add(o)
+ let got=capture(parts,fn);if(got.plates.children.length)group.add(...got.plates.children)
  for(let k in parts.made){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value)group.add(r.value)}
  for(let [g,list] of batches){let leaf=foliageSet.has(g),o=new T.InstancedMesh(g,materials.get(g)||mat,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});onLand(o.material);o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;group.add(o)}
  batches.clear();clearSigns();for(let k in lines){marks[k]=lines[k].splice(0)}
