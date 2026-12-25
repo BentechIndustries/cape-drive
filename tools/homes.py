@@ -84,21 +84,23 @@ GATES = [('solid', 13), ('slats', 21), ('planks', 6), ('bars', 17)]
 GATECOL = {13: [0xd8d6cf, 0x4b5258, 0xeceae4], 21: [0x6b5a48, 0x41474d, 0x5b3a2c, 0xaaa294], 6: [0xe8e6df, 0x4a5560, 0x6b5a48], 17: [0x23282a, 0x23282a, 0xe4e2da]}
 
 
+SHARED = 1.7  # metres: walls closer than this stand on one boundary
 GREEN = ('ivy', 'hedge', 'topped', 'green bars', 'green', 'balls')  # what grows among the edges and the verges
 
 
 def load(area):
     s = open(f'{CITY}/{area}.js').read()
     roads = json.JSONDecoder().raw_decode(s[s.index('{'):])[0]['R']
-    rows, trees, pools = [], [], []
+    rows, trees, pools, posts = [], [], [], []
     for f in sorted(glob.glob(f'{CITY}/{area}/*.js')):
         t = open(f).read()
         d = json.loads(t[t.index('{'):t.rindex('}') + 1])
         rows += d.get('B', [])
+        posts += [Point(r[:2]) for k in ('signs', 'lamps', 'signals', 'things') for r in d.get(k, [])]
         trees += [r for r in d.get('trees', []) if len(r) > 4]
         v, k = d['ground'][9]  # pools and hard courts
         pools += [Polygon([(v[2 * q] / 10, v[2 * q + 1] / 10) for q in k[i:i + 3]]) for i in range(0, len(k), 3)]
-    return [(n, w, LineString(p)) for n, w, p, *_ in roads], rows, trees, pools
+    return [(n, w, LineString(p)) for n, w, p, *_ in roads], rows, trees, pools, posts
 
 
 def measure(name, polys):
@@ -209,13 +211,13 @@ def wings(poly, most=4):
     return out or [poly.bounds[0::2] + poly.bounds[1::2]]
 
 
-def by_hand():
-    """The blocks of Finsbury Avenue, which city/finsbury.js builds plot by plot."""
+def by_hand(what='ZONES'):
+    """The blocks of Finsbury Avenue, which city/finsbury.js builds plot by plot, or its plots with an electric fence."""
     t = open(f'{CITY}/finsbury.js').read()
     O, U = (json.loads(re.sub(r'(?<![0-9])\.', '0.', re.search(k + r'=(\[[^\]]*\])', t)[1])) for k in ('const O', ',U'))
-    zones = json.loads(re.sub(r'(?<![0-9])\.', '0.', re.search(r'const ZONES=(\[\[.*?\]\])', t)[1]))
     f = Frame(O, U, 1)
-    return [Polygon([f.out(a, c), f.out(b, c), f.out(b, e), f.out(a, e)]) for a, b, c, e in zones]
+    rects = json.loads(re.sub(r'(?<![0-9])\.', '0.', re.search('const ' + what + r'=(\[\[.*?\]\])', t)[1]))
+    return [Polygon([f.out(a, c), f.out(b, c), f.out(b, e), f.out(a, e)]) for a, b, c, e in rects]
 
 
 class Builder:
@@ -223,12 +225,14 @@ class Builder:
         names = self.names = [n for _, g in groups for n in g]
         self.manner = {n: MANNERS[m] for m, g in groups for n in g}
         self.m, self.rnd, self.area = MANNERS[groups[0][0]], random.Random(seed), area
-        self.roads, self.rows, self.trees, self.pools = load(area)
+        self.roads, self.rows, self.trees, self.pools, posts = load(area)
+        self.posts = STRtree(posts)  # signs, lights, lampposts and bus stops, which stay where they are
         self.polys = [Polygon(r[2]).buffer(0) for r in self.rows]
         self.used = []  # what was given to whom: (x, z, kind, value)
         self.blocks, self.taken = [], set()
         self.plots, self.fences = by_hand(), []  # what is closed off already, and the lines round it
         self.electric = []  # the plots with an electric fence
+        self.theirs = [LineString(e) for p in by_hand('ELECTRIC') for e in zip(p.exterior.coords, p.exterior.coords[1:])]  # fences that are there already
         self.segments = []  # every straight piece of these streets
         for name in names:
             for n, w, l in self.roads:
@@ -313,7 +317,17 @@ class Builder:
             self.ghosts = []
             self.blocks.append(block)
         self.mend()
-        self.electrify()
+        # no fence is better than one with a gap, such as where a street or a wall of Finsbury Avenue is the boundary
+        for _ in range(8):
+            self.electrify()
+            bad = self.audit()
+            if not bad:
+                open_ends = self.join_fences()
+                bad = {min(self.electric, key=lambda p: p.exterior.distance(q)) for q in open_ends}
+            if not bad:
+                break
+            self.electric = [p for p in self.electric if p not in bad]
+        self.clear_pools()
         for name in self.names:
             self.put_poles([b for b in self.blocks if b['street'] == name])
         return self.blocks
@@ -353,30 +367,278 @@ class Builder:
                     l.append(q)
                 shapes[n] = world(b, l)
         print('walls that still end in mid-air:', left)
+        # a last piece that lies in another wall for all its length is that wall drawn twice
+        for n, (b, l) in enumerate(lines):
+            for end in (0, -1):
+                while len(l) > 1:
+                    e = l[:2] if end == 0 else l[-2:]
+                    f = Frame(b['O'], b['U'], 1)
+                    piece = LineString([f.out(*p[:2]) for p in e])
+                    if e[0][2] == 'gate' or not any(k != n and shapes[k].buffer(.12, cap_style=2).covers(piece) for k in range(len(lines)) if shapes[k].distance(piece) < .1):
+                        break
+                    if end == 0:
+                        l.pop(0)
+                    else:
+                        l.pop()
+                        l[-1] = l[-1][:2]
+                shapes[n] = world(b, l) if len(l) > 1 else LineString()
+        for b in self.blocks:
+            b['lines'] = [l for l in b['lines'] if len(l) > 1]
+
+    def solids(self):
+        """What stands there as a building: [outline, storeys, height of the walls]."""
+        out = []
+        for b in self.blocks:
+            for h in b['houses']:
+                g = Frame(h['O'], h['U'], 1)
+                out += [(Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]), w.get('f', max(1, round(w['h'] / 3))), w['h']) for w in h['wings'] if not w.get('post') and not w.get('y')]
+        return out + [(self.polys[i], self.rows[i][0], 3.2) for i in self.home if i not in self.taken]
+
+    def join_fences(self):
+        """Every end of an electric fence goes on to the next one: over a garage or a shed, or across the step between two walls."""
+        solid = self.solids()
+        houses = STRtree([p for p, *_ in solid])
+        def wires():
+            for b in self.blocks:
+                f = Frame(b['O'], b['U'], 1)
+                for l in b['lines']:
+                    for p, q in zip(l, l[1:]):
+                        if len(p) > 3 and p[3].get('zap') and p[:2] != q[:2]:
+                            z = p[3]['zap']
+                            yield LineString((f.out(*p[:2]), f.out(*q[:2]))), z if p[2] == 'house' else p[3].get('h', 1.8) + (.06 if z == 1 else z), b
+        def link(b, a, c, y):
+            run = LineString((a, c))
+            way = lambda e: math.atan2(e.coords[1][1] - e.coords[0][1], e.coords[1][0] - e.coords[0][0])
+            if run.length > 2:  # not beside a fence that is there already
+                there = [w.buffer(1.3, cap_style=2) for w, *_ in wires() if w.distance(run) < 1.3 and abs(math.sin(way(w) - way(run))) < .25]
+                if there and unary_union(there).intersection(run).length > max(2, .4 * run.length):
+                    return False
+            f = Frame(b['O'], b['U'], 1)
+            a, c = ([round(v, 2) for v in f.to(*p)] for p in (a, c))
+            if a != c:
+                b['lines'].append([[*a, 'house', {'zap': round(y, 2)}], c])
+            return True
+        def ends():
+            made = list(wires())
+            made += [(t, 1.9, None) for t in self.theirs]
+            near = STRtree([w for w, *_ in made])
+            for n, (w, y, b) in enumerate(made[:-len(self.theirs)]):
+                for q in map(Point, w.coords):
+                    if not any(k != n for k in near.query(q, 'dwithin', .3)):
+                        yield n, q, w, y, b, made, near
+        # one that runs on past the corner of its plot is cut there
+        def cut():
+            made = [(LineString((f.out(*p[:2]), f.out(*q[:2]))), l, i) for b in self.blocks for f in [Frame(b['O'], b['U'], 1)] for l in b['lines'] for i, (p, q) in enumerate(zip(l, l[1:])) if len(p) > 3 and p[3].get('zap') and p[:2] != q[:2]]
+            near = STRtree([w for w, *_ in made])
+            for n, (w, l, i) in enumerate(made):
+                for back in (False, True):
+                    q = Point(w.coords[-1 if back else 0])
+                    if any(k != n for k in near.query(q, 'dwithin', .3)):
+                        continue
+                    way = lambda e: math.atan2(e.coords[1][1] - e.coords[0][1], e.coords[1][0] - e.coords[0][0])
+                    at = [w.project(nearest_points(w, made[k][0])[0]) for k in near.query(w, 'dwithin', .3) if k != n and abs(math.sin(way(w) - way(made[k][0]))) > .3]
+                    at = [t for t in at if (w.length - t if back else t) < 2.6]
+                    if not at:
+                        continue
+                    t = max(at) if back else min(at)
+                    p, bare = l[i], {k: v for k, v in l[i][3].items() if k != 'zap'}
+                    m = [round(p[k] + (l[i + 1][k] - p[k]) * t / w.length, 2) for k in (0, 1)]
+                    if p[2] == 'house' or t < .05 or w.length - t < .05:
+                        l[i] = [*p[:3], bare]
+                    elif back:
+                        l.insert(i + 1, [*m, p[2], bare])
+                    else:
+                        l[i] = [*p[:3], bare]
+                        l.insert(i + 1, [*m, p[2], p[3]])
+                    return True
+        for _ in range(3000):
+            if not cut():
+                break
+        over = steps = 0
+        for _ in range(3):  # what is joined in one round can leave an end at a garage for the next
+            left = []
+            # over everything low that has a fence on two sides
+            meets = collections.defaultdict(list)
+            for n, q, w, y, b, *_ in ends():
+                for k in houses.query(q, 'dwithin', .75):
+                    if solid[k][1] < 2 and solid[k][0].area < 60:
+                        meets[k].append((q.coords[0], b))
+            doors = [LineString((f.out(*p[:2]), f.out(*q[:2]))) for b in self.blocks for f in [Frame(b['O'], b['U'], 1)] for l in b['lines'] for p, q in zip(l, l[1:]) if p[2] == 'house' and p[3].get('zap')]
+            for k, m in meets.items():
+                m.sort(key=lambda e: e[0])
+                mine = [w for w in doors if w.intersection(solid[k][0].buffer(.3)).length > .7 * w.length]
+                if mine:  # its wires are there already
+                    for a, b in m:
+                        c = min((c for w in mine for c in w.coords), key=lambda c: math.dist(a, c))
+                        if .3 < math.dist(a, c) < 7:
+                            link(b, a, c, solid[k][2] + .35)
+                    continue
+                for (a, b), (c, _) in zip(m, m[1:]):
+                    if math.dist(a, c) > .3:
+                        link(b, a, c, solid[k][2] + .35)
+                        over += 1
+            # across the step from one wall to another
+            for n, q, w, y, b, made, near in list(ends()):
+                if len(houses.query(q, 'dwithin', .35)):
+                    continue
+                mine = {int(k) for k in near.query(w, 'dwithin', .3)}
+                ways = [(made[k][0].distance(q), made[k][0], made[k][1]) for k in near.query(q, 'dwithin', 4.5) if int(k) not in mine]
+                ways += [(solid[k][0].distance(q), solid[k][0], y) for k in houses.query(q, 'dwithin', 3)]
+                if ways:
+                    far, to, high = min(ways, key=lambda e: e[0])
+                    if link(b, q.coords[0], nearest_points(to, q)[0].coords[0], (y + high) / 2):
+                        steps += 1
+                    else:
+                        left.append(q)
+                else:
+                    left.append(q)
+        print('fences: taken over', over, 'garages and sheds and', steps, 'steps between walls; ends left open:', len(left))
+        return left
+
+    def audit(self):
+        """Where an electric fence has a gap, and where two run side by side on one boundary."""
+        wires, solid = [], [p for p, *_ in self.solids()]
+        for b in self.blocks:
+            f = Frame(b['O'], b['U'], 1)
+            wires += [LineString([f.out(*p[:2]), f.out(*q[:2])]) for l in b['lines'] for p, q in zip(l, l[1:]) if len(p) > 3 and p[3].get('zap')]
+        own = len(wires)
+        wires += self.theirs
+        near, houses = STRtree(wires), STRtree(solid)
+        gaps, twice, bad = [], 0, []
+        for p in self.electric:
+            n = max(4, round(p.exterior.length * 2))
+            bare = 0
+            for k in range(n + 1):
+                q = p.exterior.interpolate(k / n, normalized=True)
+                ok = k < n and (wires[near.nearest(q)].distance(q) < SHARED + .3 or solid[houses.nearest(q)].distance(q) < .6)
+                if not ok and k < n:
+                    bare += 1
+                elif bare:
+                    if bare > 3:
+                        bad.append(p)
+                        m = p.exterior.interpolate((k - bare / 2) / n, normalized=True)
+                        gaps.append((bare / 2, round(m.x), round(m.y), 'wall %.1f hand %.1f' % (min(LineString([Frame(b['O'], b['U'], 1).out(*q[:2]) for q in l]).distance(m) for b in self.blocks for l in b['lines']), min(z.distance(m) for z in by_hand()))))
+                    bare = 0
+        way = lambda l: math.atan2(l.coords[1][1] - l.coords[0][1], l.coords[1][0] - l.coords[0][0])
+        for n, l in enumerate(wires[:own]):
+            for k in near.query(l.buffer(1.6, cap_style=2)):
+                if k > n and abs(math.sin(way(l) - way(wires[k]))) < .2:
+                    side = l.buffer(1.6, cap_style=2).intersection(wires[k]).length
+                    if side > 1.2:
+                        twice += 1
+                        if twice < 12:
+                            print('  two fences', [round(v) for v in wires[k].centroid.coords[0]], round(side, 1), 'm')
+        print('gaps in electric fences:', len(gaps), sorted(gaps, reverse=True)[:14], 'double:', twice, 'plots:', len(self.electric))
+        return bad
 
     def electrify(self):
-        """Wires on every wall, fence and gate round a plot that has them, whichever neighbour the wall belongs to."""
-        around = unary_union([p.exterior.buffer(.9) for p in self.electric])
+        """Wires on every wall, fence and gate round a plot that has them, whichever neighbour the wall belongs to. Where two
+        walls stand side by side on one boundary only the first gets them."""
+        for b in self.blocks:
+            b['lines'] = [l for l in b['lines'] if l[0][2] != 'house' or 'top' in l[0][3]]  # what join_fences() put there
+            for l in b['lines']:
+                for p in l[:-1]:
+                    p[3] = {k: v for k, v in p[3].items() if k != 'zap'}
+        edges = [LineString(e) for p in self.electric for e in zip(p.exterior.coords, p.exterior.coords[1:]) if math.dist(*e) > .3]
+        near = STRtree(edges)
+        turn = lambda a, b: math.atan2(b[1] - a[1], b[0] - a[0])
+        ways = [turn(*e.coords) for e in edges]
+        def round_a_plot(q, way, short):  # along the edge of a plot, or a short piece that links two others there
+            return any(short and edges[k].distance(q) < .9 or abs(math.sin(ways[k] - way)) < .4 for k in near.query(q, 'dwithin', SHARED))
+        def tops(p):
+            if p[2] == 'house':
+                return p[3]['top']
+            return p[3].get('top') or (.1 if p[2] == 'hedge' else 1)
+        pieces = []  # what gets wires: [line, place in it, from, to, world line]
         for b in self.blocks:
             f = Frame(b['O'], b['U'], 1)
             for l in b['lines']:
-                out = []
-                for p, q in zip(l, l[1:]):
-                    if p[2] in ('open', 'house'):
-                        out.append(p)
+                for i, (p, q) in enumerate(zip(l, l[1:])):
+                    if p[2] == 'open' or p[2] == 'house' and 'top' not in p[3]:
                         continue
                     n = max(1, round(math.dist(p[:2], q[:2])))
-                    at = lambda k: (p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)
-                    on = [around.contains(Point(f.out(*at(k + .5)))) for k in range(n)]
-                    if p[2] == 'gate' or n < 4:
-                        on = [sum(on) * 2 > n] * n
+                    a, c = f.out(*p[:2]), f.out(*q[:2])
+                    at = lambda k: (a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n)
+                    on = [round_a_plot(Point(at(k + .5)), turn(a, c), n < 5) for k in range(n)]
+                    if p[2] in ('gate', 'house') or n < 5:
+                        on = [sum(on) * 2 >= n] * n
                     else:  # a metre more or less at a corner is no change
-                        on = [sum(on[max(0, k - 1):k + 2]) * 2 > len(on[max(0, k - 1):k + 2]) for k in range(n)]
-                    top = p[3].get('top')
-                    for k in range(n):
-                        if k == 0 or on[k] != on[k - 1]:
-                            out.append([*(round(v, 2) for v in at(k)), p[2], {**p[3], 'zap': top or (.1 if p[2] == 'hedge' else 1)} if on[k] else p[3]])
+                        on = [sum(on[max(0, k - 1):k + 2]) * 2 >= len(on[max(0, k - 1):k + 2]) for k in range(n)]
+                    start = None
+                    for k in range(n + 1):
+                        if k < n and on[k] and start is None:
+                            start = k
+                        if start is not None and (k == n or not on[k]):
+                            pieces.append([id(l), i, start / n, k / n, LineString((at(start), at(k)))])
+                            start = None
+        # the front of a plot comes first, then the longest
+        pieces.sort(key=lambda e: -e[4].length)
+        shown, kept = STRtree([e[4] for e in pieces]), {}
+        for n, (l, i, u, v, w) in enumerate(pieces):
+            way = turn(*w.coords)
+            beside = [pieces[k][4].buffer(SHARED, cap_style=2) for k in shown.query(w, 'dwithin', SHARED) if k < n and kept.get(k) and abs(math.sin(turn(*pieces[k][4].coords) - way)) < .3]
+            beside += [t.buffer(SHARED, cap_style=2) for t in self.theirs if t.distance(w) < SHARED and abs(math.sin(turn(*t.coords) - way)) < .3]
+            rest = w.difference(unary_union(beside)) if beside else w
+            kept[n] = [(u + (v - u) * w.project(Point(g.coords[0])) / w.length, u + (v - u) * w.project(Point(g.coords[-1])) / w.length) for g in getattr(rest, 'geoms', [rest]) if g.length > min(.9, w.length * .9)]
+        wired = collections.defaultdict(list)
+        for n, e in enumerate(pieces):
+            wired[e[0], e[1]] += kept[n]
+        for b in self.blocks:
+            for l in b['lines']:
+                out = []
+                for i, (p, q) in enumerate(zip(l, l[1:])):
+                    marks = sorted({0, 1, *(round(k, 4) for e in wired[id(l), i] for k in e)})
+                    marks = [k for m, k in enumerate(marks) if m == 0 or k == 1 or (k - marks[m - 1]) * math.dist(p[:2], q[:2]) > .05]
+                    for u, v in zip(marks, marks[1:]):
+                        on = any(e[0] - .001 <= (u + v) / 2 <= e[1] + .001 for e in wired[id(l), i])
+                        k = {**p[3], 'zap': tops(p)} if on else p[3]
+                        if out and u > 0 and out[-1][3] == k:
+                            continue
+                        out.append([*(round(p[t] + (q[t] - p[t]) * u, 2) for t in (0, 1)), p[2], k])
                 l[:] = [*out, l[-1]]
+
+    def clear_pools(self):
+        """No wall, house, drive or bush stands in a pool. A pool this file made up goes; one from the map goes too where the
+        garden around it was laid out differently (dry), since nothing in the data says which of the two is out of place."""
+        stands, plants, gone = [], [], 0
+        for b in self.blocks:
+            f = Frame(b['O'], b['U'], 1)
+            stands += [LineString([f.out(*p[:2]) for p in l]).buffer(.35) for l in b['lines']]
+            stands += [Polygon([f.out(*c) for c in ((q[0], q[2]), (q[1], q[2]), (q[1], q[3]), (q[0], q[3]))]) for q in b['paved']]
+            for h in b['houses']:
+                g = Frame(h['O'], h['U'], 1)
+                stands += [Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]).buffer(.2) for w in h['wings']]
+        stands += [self.polys[i].buffer(.3) for i in self.home if i not in self.taken]
+        near = STRtree(stands)
+        busy = lambda p: any(stands[k].distance(p) < .5 for k in near.query(p, 'dwithin', .5))
+        known = [p for p in self.pools if any(p.distance(LineString((b['O'], Frame(b['O'], b['U'], 1).out(b['length'], 0)))) < 70 for b in self.blocks)]
+        dry = [p for p in known if busy(p)]
+        water = [p for p in known if p not in dry]
+        for b in self.blocks:
+            f = Frame(b['O'], b['U'], 1)
+            shape = lambda q: Polygon([f.out(*c) for c in ((q[0], q[2]), (q[1], q[2]), (q[1], q[3]), (q[0], q[3]))])
+            fine = [q for q in b['pools'] if not busy(shape(q)) and not any(shape(q).buffer(.6).intersects(p) for p in water)]
+            gone += len(b['pools']) - len(fine)
+            b['pools'] = fine
+            water += [shape(q) for q in fine]
+            line = LineString((b['O'], f.out(b['length'], 0)))
+            b['dry'] = [[round(v, 1) for v in p.bounds] for p in dry if p.distance(line) < 70]
+        wet = unary_union([p.buffer(.5) for p in water])
+        for b in self.blocks:
+            f, beds = Frame(b['O'], b['U'], 1), []
+            for q in b['beds']:
+                n = max(1, round((q[1] - q[0]) / 1.5))
+                step = (q[1] - q[0]) / n
+                for i in range(n):
+                    u, v = q[0] + i * step, q[0] + (i + 1) * step
+                    if Polygon([f.out(*c) for c in ((u, q[2]), (v, q[2]), (v, q[3]), (u, q[3]))]).buffer(q[4] * .5).intersects(wet):
+                        plants.append(b['id'])
+                    elif beds and abs(beds[-1][1] - u) < .02 and beds[-1][2:] == q[2:]:
+                        beds[-1][1] = round(v, 2)
+                    else:
+                        beds.append([round(u, 2), round(v, 2), *q[2:]])
+            b['beds'] = beds
+        print('pools: from the map', len(known), 'of them given up', len(dry), 'made up', len(water) - len(known) + len(dry), 'dropped', gone, 'pieces of flower bed taken out', len(plants))
 
     def leave(self, i):
         """The outline gives way to what this file draws."""
@@ -510,7 +772,7 @@ class Builder:
             chain, pieces = [], []
             for a, b, style in made['front']:  # a house that stands on the street closes the plot itself
                 seg = LineString((a, b))
-                if style[0] == 'gate' or not seg.intersects(walls):
+                if style[0] in ('gate', 'house') or not seg.intersects(walls):
                     pieces.append((a, b, style))
                 else:
                     rest_ = seg.difference(walls)
@@ -541,7 +803,9 @@ class Builder:
             elif n < len(fronts) - 1:
                 run([(d1, F), (d1, max(backs[n], backs[n + 1]) + (1.2 if not closed.is_empty and closed.distance(Point(d1, max(backs[n], backs[n + 1]))) < 1.2 else 0))], sides)
             run([(left, backs[n]), (right, backs[n])], sides)
-            self.plots.append(Polygon([f.out(*p) for p in ((d0, F), (d1, F), (right, backs[n]), (left, backs[n]))]).buffer(0))
+            start = ((ends[0][1], F + 2.6), (d0 + 2.6, F)) if n == 0 and turns[0] else ((d0, F),)
+            stop = ((d1 - 2.6, F), (ends[1][1], F + 2.6)) if n == len(fronts) - 1 and turns[1] else ((d1, F),)
+            self.plots.append(Polygon([f.out(*p) for p in (*start, *stop, (right, backs[n]), (left, backs[n]))]).buffer(0))
             if r.random() < self.m['electric'] and fronts[n]['style'][1].get('h', 1.8) >= 1.7:
                 self.electric.append(self.plots[-1])
         block['zones'].append(f.rect(low - 3, high + 3, self.kerb + .3, max(backs) + 1.5))
@@ -551,7 +815,9 @@ class Builder:
             for a, b in shut:
                 if a - .8 < d < b + .8:
                     d = a - .8 if d < (a + b) / 2 else b + .8
-            if all(d <= a - .79 or d >= b + .79 for a, b in shut) and low < d < high and not any(s.distance(Point(d, self.stem)) < .8 for s in solids + rest):
+            room = 1 if h > 7.5 else max(1, w * .4)  # the leaves of a low tree hang lower than a sign
+            d = next((d + k * .5 * e for k in range(9) for e in (1, -1) if not len(self.posts.query(Point(f.out(d + k * .5 * e, self.stem)), 'dwithin', room))), None)
+            if d is not None and all(d <= a - .79 or d >= b + .79 for a, b in shut) and low < d < high and not any(s.distance(Point(d, self.stem)) < .8 for s in solids + rest):
                 kind = 'plane' if h > 11 else 'broad' if h > 7.5 else 'young'
                 block['trees'].append([round(d, 1), round(self.stem * f.side, 2), kind, round(h, 1), round(min(max(w, h * .55), h * 1.05), 1), round(-f.side * r.uniform(-.2, .5) * h / 10, 1)])
 
@@ -605,6 +871,7 @@ class Builder:
                 if c < F + 1.1:
                     c = max(self.kerb + 1.5, min(c, F))
                 garage = self.garage(block, f, a, b, c, max(e, c + 4.8), paint, roof)
+                made = len(block['houses']) - 1
                 solid.append(box(a, c, b, max(e, c + 4.8)))
             else:
                 if shed and p.bounds[1] < F + .2:  # it stands in the plot, not over the pavement
@@ -640,7 +907,7 @@ class Builder:
                 gates.append([a + .1, b - .1, 'drive'])
                 block['paved'].append(f.rect(a, b, self.kerb + .1, c) + [drive])
             else:
-                gates.append([a, b, 'garage', c])
+                gates.append([a, b, 'garage', c, made])
                 block['paved'].append(f.rect(a, b, self.kerb + .1, c) + [drive])
         else:
             # a new garage in the wall where there is room before the house, or a drive beside the house, or a yard in front
@@ -678,7 +945,7 @@ class Builder:
                 c = F + r.choice([0, 0, r.uniform(.3, .9)])
                 garage = self.garage(block, f, a, a + w, F, F + r.uniform(5.6, 6.2), paint, roof)
                 solid.append(box(a, F, a + w, F + 5.7))
-                gates.append([a, a + w, 'garage', F])
+                gates.append([a, a + w, 'garage', c, len(block['houses']) - 1])
                 block['paved'].append(f.rect(a, a + w, self.kerb + .1, F) + [drive])
             elif way == 'yard':
                 w = r.uniform(3.4, 4.4)
@@ -734,6 +1001,7 @@ class Builder:
             step = lambda p: run.append((now, p, style)) if math.dist(now, p) > .02 else None
             if what == 'garage':
                 step([a, F])
+                run.append(([a, deep[0] + .15], [b, deep[0] + .15], ['house', {'top': block['houses'][deep[1]]['wings'][0]['h'] + .4}]))
                 now = [b, F]
             else:
                 recess = 1.2 if what == 'drive' and setback > 6 and r.random() < .35 else 0

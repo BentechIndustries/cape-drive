@@ -294,7 +294,7 @@ for(let i of [0,72]){let u=.3,y=under(i,u)-6.2,B=bin('near',i);bar('shell',i,at(
 for(let s of [-50,50]){let p=(a,y)=>[cx+as_*s+ac*a,base+y,cz+ac*s-as_*a];for(let a of [-2.8,2.8])post(0,p(a,0),13,.16,0xf2f2ee);bar('near',0,p(-2.8,3),p(2.8,3),.12,.12,0xf2f2ee,false)}
 
 // ================================================================ meshes
-const canvas=(w,h,draw)=>{let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const canvas=(w,h,draw)=>{let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 const tile=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 const paneTex=tile(canvas(128,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.strokeStyle='#93a3a2';g.lineWidth=5;g.strokeRect(0,0,128,128)}))
 const clearTex=tile(canvas(128,128,g=>{g.fillStyle='rgba(205,228,228,.22)';g.fillRect(0,0,128,128);g.strokeStyle='#f2f4f2';g.lineWidth=12;g.strokeRect(0,0,128,128)}))
@@ -320,10 +320,13 @@ for(let {kind,v,c,t} of bins_.values()){
  let key=CLOSE[kind]?kind+whole.size:kind;if(!whole.has(key))whole.set(key,{kind,v:[],c:[],t:[]})
  let q=whole.get(key);for(let [a,b] of [[q.v,v],[q.c,c],[q.t,t]])for(let k=0;k<b.length;k++)a.push(b[k])}
 for(let {kind,v,c,t} of whole.values()){
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));if(t.length)g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.computeVertexNormals()
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));if(t.length)g.setAttribute('uv',CITY.sentOnce(new T.Float32BufferAttribute(t,2)));g.computeVertexNormals()
+ let paint=new Uint8Array(v.length/3*4).fill(255);for(let k=0;k<v.length;k++)paint[(k/3|0)*4+k%3]=Math.round(clamp(c[k],0,1)*255)
+ g.setAttribute('color',CITY.sentOnce(new T.BufferAttribute(paint,4,true)))
  if(kind==='skin'){let n=g.attributes.normal;for(let k=0;k<n.count;k++){let x=v[k*3]-cx,z=v[k*3+2]-cz,l=hypot(x,z),t=(v[k*3+1]-base-11)/32,y=t*.8-.35,m=hypot(1,y);n.setXYZ(k,x/l/m,y/m,z/l/m)}} // smooth
+ {let from=g.attributes.normal.array,to=new Int8Array(v.length/3*4);for(let k=0;k<v.length;k++)to[(k/3|0)*4+k%3]=Math.round(from[k]*127);g.setAttribute('normal',CITY.sentOnce(new T.BufferAttribute(to,4,true)))}
  let o=new T.Mesh(g,looks[kind]);Object.assign(o.userData,{still:true,stadium:kind});if(CLOSE[kind])o.userData.within=CLOSE[kind]
- if(/seats|veil|far/.test(kind))o.userData.solid=false
+ if(/seats|veil|far/.test(kind)){o.userData.solid=false;g.computeBoundingSphere();CITY.sentOnce(g.attributes.position)}
  o.castShadow=!/seats|veil|clear|glow|turf|ground|far/.test(kind);o.receiveShadow=!/glow|glass|clear/.test(kind);S.add(o);(out[kind]??=[]).push(o)}
 // by day light comes through the skin and the roof, after dark there are only the lamps inside
 {const by=Object.entries({skin:[0x20262a,0x2b2b28],belly:[0x6b6350,0x211e17],near:[0x1b1b1a,0x24231f],seats:[0x0c0c0c,0x181816],roof:[0x1c1c1a,0x2a2925]}).map(([k,c])=>[looks[k],...c.map(h=>new T.Color(h))])
@@ -338,5 +341,7 @@ for(let {kind,v,c,t} of whole.values()){
   for(let j of [0,1,2,0,2,3]){p.push(...P[j]);uv.push(...Q[j])}}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
  let o=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissive:0x111111}));Object.assign(o.userData,{still:true,solid:false,within:200,stadium:'signs'});o.receiveShadow=true;S.add(o)}
+// The functions above live on in the plan, and with them everything they can reach. The lists take 40 MB.
+bins_.clear();whole.clear();memo.clear()
 CITY.stadiumPlan={at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,spoke}
 }
