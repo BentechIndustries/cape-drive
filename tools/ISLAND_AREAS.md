@@ -68,6 +68,7 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
     python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
+    python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
     node tools/skyline.js                        # the far view, at the end
 
 Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
