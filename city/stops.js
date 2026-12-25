@@ -137,11 +137,11 @@ const post=q=>{
 const byHand=q=>(CITY.ownStops||[]).some(([x,z])=>hypot(x-q.x,z-q.z)<9)
 CITY.coreStops=()=>CITY.stops().filter(q=>q.stop&&!q.area&&!byHand(q)&&!CITY.has(q.x,q.z))
 CITY.stopPost=post
-// Is this line for those who come to the junction on this street, up to 34 m before it?
+// Is this line for those who come to the junction on this street, up to 34 m before it and no more than 7 m past the place to stop?
 const before=(q,[x,z,r])=>{
  for(let i=1,s=0;i<q.p.length&&s<34;i++){
   let a=q.p[i-1],b=q.p[i],l=hypot(b[0]-a[0],b[1]-a[1]),h=head(b,a),[d,t]=gap(x,z,a,b),left=(x-a[0])*cos(h)-(z-a[1])*sin(h),on=s+t*l
-  if(d<q.w/2&&on<min(34,q.len-(q.way?2:5))&&abs(cos(r-h))<.5&&(q.ring||left>-1.2&&left<1.2+(q.way?0:q.w/4)))return true
+  if(d<q.w/2&&on>q.far-7&&on<min(34,q.len-(q.way?2:5))&&abs(cos(r-h))<.5&&(q.ring||left>-1.2&&left<1.2+(q.way?0:q.w/4)))return true
   s+=l}
  return false}
 // Do people cross the road here, or up to 7 m behind the line? Then it belongs further back. len: how much of the road the line spans
