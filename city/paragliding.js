@@ -136,7 +136,7 @@ function blowAway(dt){
  if(g.t>60||g.flat>12)gone=null}
 function land(floor,ground){
  let hard=Math.max(0,-air.vy)+ground*.25,k=Math.min(1,4.2/(ground||1)),h=air.heading
- hero.y=hero.top=hero.took=floor;hero.grounded=true;hero.mode='foot';hero.air=0;hero.roll=0;hero.dip=clamp(hard*.07,.1,.5)
+ hero.y=hero.top=hero.took=floor;hero.grounded=true;hero.mode='foot';hero.air=0;hero.roll=0;CITY.flow.land(clamp(hard,3,12))
  vx=-sin(h)*ground*k;vz=-cos(h)*ground*k;vy=0;impactSound(hard>4?'land':'run',hard,person)
  fold=1.6;air=null;kit=null;far=false
  let on=CITY.landing(person.x,person.z)||hypot(FIELDS[1].x-person.x,FIELDS[1].z-person.z)<45;say(on?'A clean landing on the field':'Landed')}
