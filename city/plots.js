@@ -28,12 +28,13 @@ function rise(w,d,o){
 function wing(w,all,base,foot){
  // a garage stands on the drive in front of its doors, whatever the floor of the house is
  if(!w.y&&w.doors){let [n]=w.doors[0],q=n[0]==='o'?[0,.5,1].map(k=>[w.r[0]+(w.r[1]-w.r[0])*k,w.r[n==='o+'?3:2]]):[0,.5,1].map(k=>[w.r[n==='d+'?1:0],w.r[2]+(w.r[3]-w.r[2])*k]);base=Math.max(...q.map(p=>level(...p)))+.04}
- let [a,b,c,e]=w.r,y0=base+(w.y||0),top=y0+w.h,f=w.f??Math.max(1,Math.round(w.h/3)),fh=w.h/f,seed=hash(a,c),paint=C3(w.wall??PALE).multiplyScalar(.92),s=store('shell',...at((a+b)/2,(c+e)/2)),win=w.win===undefined?[3.1,.5,.9,2.2]:w.win,type=w.dark?1:4
+ let [a,b,c,e]=w.r,y0=base+(w.y||0),top=y0+w.h,f=w.f??Math.max(1,Math.round(w.h/3)),fh=w.h/f,seed=hash(a,c),paint=C3(w.wall??PALE).multiplyScalar(.92),proud=.007*(all.indexOf(w)+1),s=store('shell',...at((a+b)/2,(c+e)/2)),win=w.win===undefined?[3.1,.5,.9,2.2]:w.win,type=w.dark?1:4
+ // proud: where two wings are in one line, or a chimney is, each has its own plane
  // a stretch of wall is bare where another wing stands against it
  let buried=(d,o,y)=>all.some(v=>v!==w&&!v.post&&d>v.r[0]-.05&&d<v.r[1]+.05&&o>v.r[2]-.05&&o<v.r[3]+.05&&y<(v.y||0)+v.h-.3&&y>(v.y||0)-.1)
  for(let [name,ends,n] of SIDES){
   let [p,q]=ends(w.r),L=span(p,q),N=toWorld(...n),steps=Math.max(1,Math.round(L/.5)),doors=(w.doors||[]).filter(k=>k[0]===name)
-  let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x,z,l,h,len,...N,under?paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
+  let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?paint.clone().multiplyScalar(.84):paint,open?win:NOWIN,[open?type:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
   for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&doors.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!win&&v&&(j-i)/steps*L>1.5,false)}}
@@ -132,8 +133,8 @@ function bed(d0,d1,o0,o1,size,cols){
  let step=size*.95,rows=Math.max(1,Math.round(Math.abs(o1-o0)/step))
  for(let r=0;r<rows;r++)for(let d=d0;d<d1;d+=step){let o=o0+(o1-o0)*(r+.5)/rows,[x,z]=at(d+hash(d,r)*step*.6,o+(hash(r,d)-.5)*step*.5),k=hash(x,z),w=size*(.8+.5*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,w*.3,z,w*1.15,w*.85,w*1.15,0,k*6)}}
 // laid in small pieces, so that it follows the ground instead of cutting through it
-const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y)}}
-function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b)}}
+const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y,n*a<.6||m*b<.6)}}
+function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
 const pool=([d0,d1,o0,o1,round])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+.5,(o1-o0)/2+.5,0xb9a689);oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2,(o1-o0)/2,0x4fa9b4,.03)}else{pave(d0-.5,d1+.5,o0-.5,o1+.5,0xcfc4b0);pave(d0,d1,o0,o1,0x4fa9b4,.03)}}
 
 // ---------------------------------------------------------------- putting a street together
