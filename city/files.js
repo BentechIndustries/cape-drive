@@ -129,6 +129,7 @@ uses
 storeys
 heights
 levels
+hand-heights
 fronts
 bowl-fronts
 road-kit
@@ -375,6 +376,8 @@ mall
 cavendish-inside
 cavendish
 cavendish-west
+warwick-street
+corwen-west
 warehouse
 baboon-data
 baboon-body

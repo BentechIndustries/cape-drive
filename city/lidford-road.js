@@ -20,7 +20,7 @@ const HOMES=[],home=(s,d,turn,wings,more,stacks)=>{let F=P.frame(...K.at(s,d),DE
 const roof=(r,h,look)=>{let v=look.over??.4;return {r:[r[0]+v,r[1]-v,r[2]+v,r[3]-v],h,over:v,win:0,...look}}
 const hip=(r,h,pitch,look)=>roof(r,h,{roof:'hip',pitch,...look}),gable=(r,h,pitch,run,look)=>roof(r,h,{roof:'gable',pitch,run,...look})
 const lean=(r,y,to,look)=>roof(r,.12,{y,roof:'lean',to:[to],pitch:.2,over:.12,...look}) // the roof of a veranda alone
-const flat=(r,h,look)=>({r,h,roof:'flat',rim:.25,win:0,...look}),SIDES=[2.9,.42,.95,2.35] // windows of the walls that are not seen from the street
+const flat=(r,h,look)=>({r,h,roof:'flat',rim:.25,win:0,col:0xdcdcd6,...look}),SIDES=[2.9,.42,.95,2.35] // windows of the walls that are not seen from the street
 // a window on the wall at p, seen from the way n: w wide and h high, its foot y above the floor
 const pane=(F,p,n,y,w,h,{frame=WHITE,nx=2,ny=2,rim=.09,sill=true}={})=>{let g=P.wallAt(F,p,n);M.opening(...g.at(0,-.01),y,w,h,g.uz,-g.ux,frame,{round:false,nxw:nx,nyw:ny,bar:frame,rim});if(sill)M.box_('trim',g,0,-.08,y-.18,w+.25,.08,.2,frame,13)}
 const row=(F,ds,o,to,...rest)=>{for(let d of ds)pane(F,[d,o],[0,to],...rest)}
@@ -28,28 +28,31 @@ const row=(F,ds,o,to,...rest)=>{for(let d of ds)pane(F,[d,o],[0,to],...rest)}
 const plate=(F,d,o,to,y,w,h,col,type=13,out=.05)=>M.box_('trim',P.wallAt(F,[d,o],[0,to]),0,-out/2,y,w,h,out,col,type)
 const posts=(F,ds,o,y,col=WHITE,w=.16)=>{for(let d of ds)P.post(F,d,o,y,w,col)}
 
+// green stripes on a roof of clear sheets
+const stripes=(F,a,b,c,e,y)=>{for(let o=c+.5;o<e;o+=1.7)P.slab(F,'trim',(a+b)/2,o+.4,y,.06,b-a,.8,0x7fae90,IRON)}
+
 // ---------------------------------------------------------------- the north side, from the railway eastwards
-// H1: a cottage with rooms 3.6 m high under pale green iron, a gable to the street and a veranda. A canopy of green cloth over the cars
-home(33,-11.7,0,[hip([2,13,-14.6,-1.9],3.6,.6,{col:0x9db3a4,tile:IRON,wall:CREAM,win:SIDES,wins:{'o+':0}}),gable([8,13,-6,0],3.6,.72,'o',{col:0x9db3a4,tile:IRON,wall:CREAM,barge:WHITE}),
- lean([0,8,-2.4,0],3,'o-',{col:0xa9bfb0,tile:IRON}),lean([0,2.4,-9,-2.4],3,'d+',{col:0xa9bfb0,tile:IRON}),flat([13,17,-8,-1.2],3.4,{wall:CREAM})],
+// H1: a cottage with rooms 3.6 m high under green iron, a gable to the street and a veranda. A canopy of green cloth over the cars
+home(33,-11.7,0,[hip([2,13,-14.6,-1.9],3.6,.6,{col:0x7ba58b,tile:IRON,wall:CREAM,win:SIDES,wins:{'o+':0},on:[[6.4,7.4,-12.9,-11.7,'glass'],[7.6,8.6,-12.9,-11.7,'glass']]}),gable([8,13,-6,0],3.6,.72,'o',{col:0x7ba58b,tile:IRON,wall:CREAM,barge:WHITE}),
+ lean([0,8,-2.4,0],3,'o-',{col:0x94b597,tile:IRON}),lean([0,2.4,-9,-2.4],3,'d+',{col:0x94b597,tile:IRON}),{r:[13,17,-8,-1.2],h:2.95,roof:'lean',to:['d-'],pitch:.12,over:.2,win:0,col:0x7ba58b,tile:IRON,wall:CREAM}],
  (F,y)=>{row(F,[10.5],-.4,1,.9,1.5,1.7,{nx:3});row(F,[15.1],-1.2,1,1.9,1.5,.5,{nx:2,ny:1});row(F,[4],-2.3,1,.8,1.1,1.8);plate(F,6.2,-2.3,1,0,1,2.3,0x5a3a28,7);posts(F,[.25,2.8,5.3,7.8],-.25,y+3.1)
   posts(F,[.25],-8.7,y+3.1)},[[3.4,-6.4,6.2,CREAM,.6,.6]])
 // the canopy: four sloping sides on black posts
 {let F=K;P.near(K,45,-8.3,7,()=>{let y=K.level(45,-8.3),q=[[41.2,-10.8],[49,-10.8],[49,-5.9],[41.2,-5.9]],top=[[43.6,-8.3],[46.6,-8.3]],at=(p,h)=>{let [x,z]=K.at(...p);return [x,y+h,z]};M.level(0)
- for(let [i,j,...t] of [[0,1,1,0],[1,2,1],[2,3,0,1],[3,0,0]]){let p=[at(q[i],3),at(q[j],3),...t.map(k=>at(top[k],4.1))],m=[(q[i][0]+q[j][0])/2-45,(q[i][1]+q[j][1])/2+8.35],[u,v]=K.toWorld(Math.sign(Math.round(m[0]))*.4,Math.sign(Math.round(m[1]))*.45);for(let s of [1,-1])M.face('trim',p,[u*s,s,v*s],0x2f7a5c,13)
+ for(let [i,j,...t] of [[0,1,1,0],[1,2,1],[2,3,0,1],[3,0,0]]){let p=[at(q[i],3),at(q[j],3),...t.map(k=>at(top[k],4.1))],m=[(q[i][0]+q[j][0])/2-45,(q[i][1]+q[j][1])/2+8.35],[u,v]=K.toWorld(Math.sign(Math.round(m[0]))*.4,Math.sign(Math.round(m[1]))*.45);for(let s of [1,-1])M.face('trim',p,[u*s,s,v*s],0x3d918c,13)
   let e=[at(q[i],2.65),at(q[j],2.65),at(q[j],3),at(q[i],3)];for(let s of [1,-1])M.face('trim',e,[u*s,0,v*s],0x17382c,13)}
  for(let [d,o] of q)P.post(F,d,o,y+3,.1,BLACK)})}
 home(43,-36,0,[flat([0,11,0,6.6],3,{wall:0xe6e4dd,win:SIDES,on:[[3.4,9,.8,6,'solar']]})]);home(56.6,-35,0,[flat([0,8.4,0,6.8],3.1,{wall:0xeeeeea,win:SIDES})])
 // H2: green tiles, a wide gable to the street, a deep veranda on columns, a flat wing with a row of teeth under its parapet, and a narrow
 // garage under red tin that runs back from the garden wall
-home(64.5,-11.5,0,[hip([0,13.5,-16.8,-1.8],3.55,.5,{col:0x9dba92,tile:TILE,wall:CREAM,win:SIDES,wins:{'o+':0}}),gable([7.9,13.5,-6,0],3.55,.62,'o',{col:0x9dba92,tile:TILE,wall:CREAM,barge:WHITE}),
- lean([-.4,7.9,-2.6,.2],3,'o-',{col:0x9dba92,tile:TILE,pitch:.3}),flat([13.4,20,-12.3,-.6],3.8,{wall:CREAM,win:SIDES,wins:{'o+':0}})],
+home(64.5,-11.5,0,[hip([0,13.5,-16.8,-1.8],3.55,.5,{col:0x86a883,tile:TILE,wall:CREAM,win:SIDES,wins:{'o+':0}}),gable([7.9,13.5,-6,0],3.55,.62,'o',{col:0x86a883,tile:TILE,wall:CREAM,barge:WHITE}),
+ lean([-.4,7.9,-2.6,.2],3,'o-',{col:0x86a883,tile:TILE,pitch:.3}),flat([13.4,20,-12.3,-.6],3.8,{wall:CREAM,win:SIDES,wins:{'o+':0}}),flat([4.6,9.2,-20.4,-16.4],3.1,{wall:CREAM,win:SIDES,on:[[5,8.8,-19.8,-17.2,'solar']]})],
  (F,y)=>{row(F,[10.7],-.4,1,.95,1.7,1.4,{nx:3,frame:0xe9e4d2});row(F,[2.6,5.4],-2.2,1,.5,1.5,2,{nx:3});row(F,[14.3],-.6,1,1.6,1.1,1.3,{nx:5,ny:6,sill:false});plate(F,17.3,-.6,1,1.2,2.8,1.5,0xe8e6df,6,.12);posts(F,[0,2.6,5.2,7.6],-.1,y+3.05,WHITE,.3)
   for(let i=0;i<18;i++)plate(F,14.2+i*.32,-.6,1,3.15,.16,.3,WHITE,13,.1);plate(F,10.7,-.4,1,4.25,.7,.35,0x8a8e90,13)},[[3,-6.4,6.7,WHITE,.6,.6]])
 home(80.4,-6.35,15.3,[flat([0,3.2,-14.4,0],2.7,{wall:CREAM,cap:0xb4543f,rim:.12,col:0xb4543f,doors:[['o+',1.6,2.5,2.1,0xf2f0ea]]})])
 P.near(K,53.6,-16.3,5,()=>P.frame(...K.at(51.4,-12.6),DEG+15).shelter({r:[0,3.4,-7.4,0],h:2.5,col:WHITE}))
 // H3: terracotta tiles that come down low over a bay window
-home(86.3,-12,16.5,[hip([0,10.8,-19.1,0],3.65,.62,{col:0xb06a50,tile:TILE,wall:0xeee3c0,win:SIDES,dark:1,wins:{'o+':0}})],
+home(86.3,-12,16.5,[hip([0,10.8,-19.1,0],3.65,.62,{col:0xb06a50,tile:TILE,wall:0xeee3c0,win:SIDES,dark:1,wins:{'o+':0},on:[[2.6,3.4,-15,-13.8,'glass']]})],
  (F,y)=>{let f=0x5d3a2c;row(F,[8],-.4,1,.95,2.6,1.75,{nx:5,frame:f});plate(F,8,-.4,1,-.3,3.6,.75,0x9a4f3c,20,.35);row(F,[4.4],-.4,1,.95,1.2,1.6,{nx:3,frame:f});plate(F,1.9,-.4,1,-.1,2.6,2.7,0x3a322c,13);plate(F,8,-.4,1,2.8,3.2,.16,0x7a2f2a,13,.5)},[[2.6,-12.2,6.8,0x7a5038,.7,.6]])
 // H4: a garage under a low hipped roof, and a house of two full storeys, 6.6 m to the eaves, with a bay at either end
 {let g={col:0x7a7e84,tile:TILE,wall:0xccd1d9},b={col:0x666b72,tile:TILE,wall:0xccd1da,f:2}
@@ -58,7 +61,7 @@ home(110,-10.3,0,[hip([0,16.6,-12,-.9],6.6,.4,{...b,win:[3,.4,1,2.5]}),hip([0,6.
  F=>{row(F,[2.1,4.9],-.4,1,4.1,1.25,1.9,{ny:4});row(F,[2.3,4.6],-.4,1,.7,1.1,1.55,{ny:4});row(F,[12,14.6],-.4,1,4.1,1.25,1.9,{ny:4});row(F,[11.5,14.7],-.4,1,.7,1.1,1.55,{ny:4})
   row(F,[8.5],-1.3,1,3.7,2,1.9,{nx:3});plate(F,8.1,-1.3,1,0,2,2.4,0x39454f,7,.08);row(F,[9.8],-1.3,1,.8,.8,1.5);for(let [a,c,o] of [[0,6.9,-.4],[10.2,16.6,-.4]])plate(F,(a+c)/2,o,1,6.25,c-a-.8,.3,WHITE,13,.14)})}
 // H5: a double garage with a flat roof, and a villa of the 1890s, all in turquoise: a decorated gable and a veranda with white ironwork
-{let T_=0x8bcabb;home(131.3,-10.4,0,[flat([0,7.2,-7,0],3.65,{wall:T_,cap:WHITE,doors:[['o+',2,2.6,2.3,0x6d4a38],['o+',5.2,2.6,2.3,0x6d4a38]]})])
+{let T_=0x8bcabb;home(131.3,-10.4,0,[flat([0,7.2,-7,0],3.65,{wall:T_,cap:T_,doors:[['o+',2,2.6,2.3,0x6d4a38],['o+',5.2,2.6,2.3,0x6d4a38]]})])
 home(140.7,-12,0,[hip([0,14.6,-21.5,-2.6],4,.32,{col:0xd9dad6,tile:IRON,wall:T_,win:[3,.4,.9,2.7],wins:{'o+':0}}),gable([1.5,5.7,-7,.2],4.9,.85,'o',{col:0xd9dad6,tile:IRON,wall:T_,barge:WHITE}),lean([5.7,14.9,-3,-.2],3.4,'o-',{col:0xd3d5d1,tile:IRON,pitch:.16}),flat([11.6,17.6,-23.8,-16.4],3.3,{wall:0xeef0ee,win:SIDES})],
  (F,y)=>{row(F,[3.6],-.2,1,.85,1.5,2.4,{ny:2,rim:.16});for(let d of [2.15,5.05])plate(F,d,-.2,1,0,.28,4.6,WHITE,13,.08);for(let i=0;i<8;i++)for(let s of [-1,1])plate(F,3.6+s*(.25+i*.25),.05,1,6.45-i*.215-.34,.14,.3,WHITE,13,.05) // the fretwork under its edge
   row(F,[8.4,12.4],-3,1,.7,1.2,2.2);plate(F,10.4,-3,1,0,1.1,2.5,0x3a5a54,7);posts(F,[6.4,8.6,10.9,13,14.6],-.5,y+3.4,WHITE,.11);for(let [a,c] of [[6.4,8.6],[8.6,10.9],[10.9,13],[13,14.6]])P.railing(F,[a,-.5],[c,-.5],y+2.9,.5,WHITE,23)},[[1.6,-8.4,7.2,T_,.7,.7],[8.7,-10,7.4,T_,.8,.7]])}
@@ -69,45 +72,50 @@ home(166,-14,16.5,[hip([0,11.3,-16.8,0],3.75,.62,{col:0x8f7460,tile:TILE,wall:0x
 home(182.1,-15.2,16.5,[hip([0,12.6,-12,0],3.55,.56,{col:0x686c73,tile:TILE,wall:0x9fa5ab,win:[2.9,.5,.95,2.4]}),flat([.4,12.2,-15.6,-11.8],2.7,{wall:0xe2ddcc,win:SIDES})],null,[[6.6,-6.8,7.3,0x55585c,.6,.6]])
 // H8 and H9 behind their hedges on the other corner
 home(210.9,-13.8,16.5,[hip([0,9.2,-12.7,0],3.5,.55,{col:0x93ab97,tile:IRON,wall:CREAM,win:SIDES})])
-home(230.4,-14.8,2,[hip([0,11.2,-9.4,0],4,.62,{col:0x7f775a,tile:TILE,wall:0xe3ccb6,win:SIDES,wins:{'o+':0}}),hip([2.8,11.2,-14.6,-5],4,.55,{col:0x9c9580,tile:TILE,wall:0xe3ccb6,win:SIDES}),gable([-.4,3.4,-7,.9],3.9,.6,'o',{col:0x7f775a,tile:TILE,wall:0xe3ccb6,barge:WHITE})],
+home(230.4,-14.8,2,[hip([0,11.2,-9.4,0],4,.62,{col:0x8b8479,tile:TILE,wall:0xe3ccb6,win:SIDES,wins:{'o+':0}}),hip([2.8,11.2,-14.6,-5],4,.55,{col:0x98928a,tile:TILE,wall:0xe3ccb6,win:SIDES}),gable([-.4,3.4,-7,.9],3.9,.6,'o',{col:0x8b8479,tile:TILE,wall:0xe3ccb6,barge:WHITE})],
  F=>{row(F,[5.2,8.6],-.4,1,.9,1.6,1.7,{nx:3});row(F,[1.5],.5,1,.9,1.2,1.7);for(let d of [.75,2.25])plate(F,d,.5,1,.9,.4,1.7,0x53606c,21,.07);plate(F,7.4,-.4,1,2.9,7,.18,WHITE,13,.16)},[[10,-6,7.6,CREAM,.6,.6]])
 // H10 to H12: a low tiled house, a brick bungalow of the 1970s with its garage in front, and a new house with flat roofs
 home(258,-12.4,0,[hip([0,11.6,-12.5,0],3,.5,{col:0x86837c,tile:TILE,wall:0xe6e2d6,win:SIDES}),flat([11.3,13.9,-14.5,-8.4],2.6,{wall:0xe6e4de})])
-{let B=0xe2d5aa;home(273.3,-15.4,0,[gable([0,11.7,-12.3,0],2.9,.38,'d',{col:0x83594a,tile:TILE,wall:B,brick:1,win:SIDES,wins:{'o+':0}}),flat([7.6,13.6,-1,5.1],2.85,{wall:B,brick:1,cap:WHITE,rim:.3,doors:[['o+',10.6,4.7,2.25,0x4e2f28]]})],
+{let B=0xe2d5aa;home(273.3,-15.4,0,[gable([0,11.7,-12.3,0],2.9,.38,'d',{col:0x83594a,tile:TILE,wall:B,brick:1,win:SIDES,wins:{'o+':0}}),hip([7.2,14,-1.4,5.5],2.85,.28,{col:0x8b8884,tile:TILE,wall:B,brick:1,doors:[['o+',10.6,4.7,2.25,0x4e2f28]]})],
  F=>{row(F,[2.4],-.4,1,.9,2.2,1.4,{nx:3,frame:0x5d3f30});plate(F,5.6,-.4,1,0,1,2.2,0x4e2f28,7);plate(F,10.6,5.1,1,2.55,6.1,.55,WHITE,13,.25)})}
 home(288.2,-12.9,0,[flat([0,5.3,-14.4,0],4,{wall:0xd3d4d2,wins:{'o+':0},win:SIDES}),flat([5,11.8,-14.5,-3.2],4,{wall:0xd3d4d2,win:SIDES,on:[[5.4,10.4,-12.2,-7.4,'solar']]}),flat([8.8,14.6,-17.2,-9.6],3.4,{wall:0xdcddda,win:SIDES})],F=>{row(F,[2.6],0,1,.5,3.2,1.9,{nx:3,ny:1,frame:0x3a3f43});row(F,[8],-3.2,1,.1,3,2.3,{nx:3,ny:1,frame:0x3a3f43})})
-// H13: a long white house like a barn. The walls are 3.5 m high and the gable goes up to 7 m, with two small windows in it
-home(306.4,-13.4,15.8,[gable([0,11.4,-27,0],3.5,.63,'o',{col:0x9a4438,tile:IRON,wall:0xf0f0ed,barge:0x4a2c28,win:[3.4,.35,.9,2.2],wins:{'o+':0},on:[[8.6,9.4,-7,-6,'glass'],[8.6,9.4,-14,-13,'glass'],[8.6,9.4,-21,-20,'glass']]}),lean([11,13,-24,-.8],3,'d-',{col:0x9a4438,tile:IRON})],
- (F,y)=>{row(F,[4,7.5],-.4,1,5,.75,.8,{nx:1,ny:1,frame:0x3a3f43,sill:false});row(F,[5.3],-.4,1,.9,1.3,1.4,{nx:3,ny:3});row(F,[8.9],-.4,1,1.4,.7,.6,{nx:1,ny:1});plate(F,5.7,-.4,1,3.1,10,.1,0xdcdcd8,13,.08);posts(F,[12.8],-1,y+3.05);posts(F,[12.8],-8,y+3.05);posts(F,[12.8],-16,y+3.05);posts(F,[12.8],-23.6,y+3.05)})
+// H13: a long white house like a barn. The walls are 3.5 m high and the gable goes up to 7 m, with two small windows in it. Four
+// dormers look west out of the roof
+const DORMERS=[-23.4,-18.2,-12.8,-7.4]
+home(306.4,-13.4,15.8,[gable([0,11.4,-27,0],3.5,.63,'o',{col:0x9a4438,tile:IRON,wall:0xf0f0ed,barge:0x4a2c28,win:[3.4,.35,.9,2.2],wins:{'o+':0},on:[[8.6,9.4,-4.6,-3.6,'glass'],[8.2,9,-11.6,-10.4,'glass'],[8.2,9,-16.8,-15.6,'glass'],[8.2,9,-22,-20.8,'glass']]}),...DORMERS.map(o=>gable([.6,4.8,o-1.75,o+1.75],1.45,.7,'d',{y:3.4,f:1,over:.25,col:0x9a4438,tile:IRON,wall:0xf0f0ed})),lean([11,13,-24,-.8],3,'d-',{col:0x9a4438,tile:IRON})],
+ (F,y)=>{for(let o of DORMERS)pane(F,[.85,o],[-1,0],3.75,1.5,.95,{nx:2,ny:1,frame:0x4a4f54});row(F,[4,7.5],-.4,1,5,.75,.8,{nx:1,ny:1,frame:0x3a3f43,sill:false});row(F,[5.3],-.4,1,.9,1.3,1.4,{nx:3,ny:3});row(F,[8.9],-.4,1,1.4,.7,.6,{nx:1,ny:1});plate(F,5.7,-.4,1,3.1,10,.1,0xdcdcd8,13,.08);posts(F,[12.8],-1,y+3.05);posts(F,[12.8],-8,y+3.05);posts(F,[12.8],-16,y+3.05);posts(F,[12.8],-23.6,y+3.05)})
 // H14: a tall narrow gable, a garage with a loft over it, 5.3 m to the eaves and 8 m to the top. Beside it a flat garage, and then the
 // bungalow under rusty iron behind the trees
-{let W=0xeceae4;home(329.2,-12.8,16.5,[gable([0,5.2,-12.6,0],5.2,1.08,'o',{over:.25,col:0x707277,tile:TILE,wall:W,f:2,win:[3,.3,.9,2.1],wins:{'o+':0},doors:[['o+',2.5,2.5,2.25,0xf4f4f2]]}),gable([.3,4.9,-24,-12.4],3,.3,'o',{col:0x8c6f5e,tile:IRON,wall:W}),flat([5,12.9,-9,-.6],3.55,{wall:W,doors:[['o+',8.8,5.2,2.3,0xf4f4f2]]})],
- F=>{plate(F,2.5,-.25,1,3.5,1.05,2,0x8fa6d6,7,.07);pane(F,[2.5,-.25],[0,1],6.3,.6,.6,{nx:2,ny:2,frame:0x4a5058,sill:false});plate(F,2.5,-.25,1,5.6,1.7,.08,0xc9ccd0,13,.7);plate(F,2.5,-.25,1,2.9,4.6,.12,0xdcdad4,13,.1)})
+{let W=0xeceae4;home(329.2,-12.8,16.5,[gable([0,5.2,-12.6,0],5.2,1.08,'o',{over:.25,col:0x707277,tile:TILE,wall:W,f:2,win:[3,.3,.9,2.1],wins:{'o+':0},doors:[['o+',2.5,2.5,2.25,0xf4f4f2]]}),gable([.3,4.9,-24,-12.4],3,.3,'o',{col:0x8c6f5e,tile:IRON,wall:W}),flat([5,12.9,-9,-.6],3.55,{rim:0,wall:W,doors:[['o+',8.8,5.2,2.3,0xf4f4f2]]})],
+ (F,y)=>{stripes(F,5,12.9,-9,-.6,y+3.66);plate(F,2.5,-.25,1,3.5,1.05,2,0x8fa6d6,7,.07);pane(F,[2.5,-.25],[0,1],6.3,.6,.6,{nx:2,ny:2,frame:0x4a5058,sill:false});plate(F,2.5,-.25,1,5.6,1.7,.08,0xc9ccd0,13,.7);plate(F,2.5,-.25,1,2.9,4.6,.12,0xdcdad4,13,.1)})
 home(341.2,-16.4,16.5,[hip([0,11.3,-14,0],4,.6,{col:0x877066,tile:IRON,wall:0xcfcbc4,win:SIDES}),hip([7.2,16.6,-13.6,-3],4,.6,{col:0x877066,tile:IRON,wall:0xcfcbc4,win:SIDES}),lean([11.2,17,-3.4,-.8],3.3,'o-',{col:0x77736e,tile:IRON})],(F,y)=>{posts(F,[11.5,14.2,16.8],-1,y+3.3,WHITE,.11);for(let [a,c] of [[11.5,14.2],[14.2,16.8]])P.railing(F,[a,-1],[c,-1],y+2.75,.55,WHITE,23)},[[10.7,-7.4,8.9,0xb8a898,.8,.7],[13.4,-5,7.6,0xb8a898,.7,.7]])
-P.near(K,327.8,-18.5,5,()=>P.frame(...K.at(325.6,-15.2),DEG+16.5).shelter({r:[0,3.7,-6.4,0],h:2.5,col:0xdfe3dc}))}
+P.near(K,327.8,-18.5,5,()=>{let F=P.frame(...K.at(325.6,-15.2),DEG+16.5);stripes(F,0,3.7,-6.4,0,F.level(1.8,-3.2)+2.84);F.shelter({r:[0,3.7,-6.4,0],h:2.5,col:0xdfe3dc})})}
 
 // ---------------------------------------------------------------- the south side
 // S1: on the corner of Brampton Road, askew to both, under a wide hipped roof of tan tiles with panels for the sun
-home(10,9.4,33,[hip([0,17.9,0,16.2],3.3,.56,{col:0xb58a74,tile:TILE,wall:0xdfe0de,win:[2.9,.5,.9,2.3],on:[[3.4,11.6,2.9,4.5,'solar'],[5.6,10.2,5.2,6.6,'solar']]})]);home(22,12.6,14,[flat([0,3.7,0,5.2],2.8,{wall:WHITE,cap:0xa8483c,col:0xa8483c,rim:.1,doors:[['o-',1.85,2.6,2.15,0x3f7f7c]]})])
+home(10,9.4,33,[hip([0,17.9,0,16.2],3.3,.56,{col:0xb58a74,tile:TILE,wall:0xdfe0de,win:[2.9,.5,.9,2.3],on:[[4.7,12,2.9,4.3,'solar'],[6.8,10.8,5,6.2,'solar']]})]);home(22,12.6,14,[flat([0,3.7,0,5.2],2.8,{wall:WHITE,cap:0xa8483c,col:0xa8483c,rim:.1,doors:[['o-',1.85,2.6,2.15,0x3f7f7c]]})])
 // S2: two storeys, the upper one set back over the tiled roof of the lower one, with shutters and a tall chimney at its west end
-{let t={col:0x7d7774,tile:TILE,wall:0xe6e3d8};home(30,9.6,14.5,[hip([0,14.4,0,12.6],3.1,.42,{...t,win:[3,.5,.8,2.3]}),hip([-.3,11,4.4,12.4],6.35,.36,{...t,f:2,win:[3,.5,.9,2.3],wins:{'o-':0}}),flat([-1.4,6,12.4,16.8],3.1,{wall:t.wall,win:SIDES}),flat([6.4,11.4,12.4,21],2.9,{wall:0xd8cbc4,win:SIDES}),flat([12.2,17,10.8,21.5],2.8,{wall:0xd8cbc4,win:SIDES})],
+{let t={col:0x7d7774,tile:TILE,wall:0xe6e3d8};home(30,9.6,14.5,[hip([0,14.4,0,12.6],3.1,.42,{...t,win:[3,.5,.8,2.3]}),hip([-.3,11,4.4,12.4],6.35,.36,{...t,f:2,win:[3,.5,.9,2.3],wins:{'o-':0}}),flat([-1.4,6,12.4,16.8],3.1,{wall:t.wall,win:SIDES,on:[[-1,1.6,13,16.4,'solar']]}),flat([6.4,11.4,12.4,21],2.9,{wall:0xd8cbc4,win:SIDES,on:[[8.4,10.4,16.4,20.6,'solar']]}),flat([12.2,17,10.8,21.5],2.8,{wall:0xd8cbc4,win:SIDES})],
  F=>{for(let d of [1.9,5.3,8.8]){pane(F,[d,4.8],[0,-1],4.15,1.3,1.45,{nx:2});for(let s of [-1,1])plate(F,d+s*1.02,4.8,-1,4.1,.55,1.55,0xb9beb2,21,.07)}},[[-.7,7.6,8.1,0xe6e3d8,.9,.8]])}
+P.near(K,20,13.2,4,()=>K.shelter({r:[18.6,21.6,11.7,15],h:2.5,col:0xf2f0ea,slats:1}))
+P.near(K,39.4,-33,5,()=>K.shelter({r:[36.6,42.4,-36,-30.6],h:2.5,col:0xf2f0ea,slats:1}))
+P.near(K,286.5,-21.5,4,()=>K.shelter({r:[285.3,287.7,-24.4,-19],h:2.6,col:0x9fd2b2}))
 P.near(K,46,31.5,6,()=>P.frame(...K.at(42.6,27.8),DEG+14.5).shelter({r:[0,7,0,5.6],h:2.7,col:0xaab4ba}))
 // S3: a steep gable to the street, 6.6 m high over eaves at 2.9 m, with a room in the roof and a dark flat roof on posts before the door
-home(50.7,10.4,16.5,[gable([0,6.4,0,14.2],2.9,1.08,'o',{over:.3,col:0x9aa6b2,tile:IRON,wall:0xd6b684,win:SIDES,wins:{'o-':0},on:[[4.4,5.2,3,4,'glass'],[4.4,5.2,7,8,'glass']]}),flat([1.2,6,14,19.6],2.7,{wall:0xeeeeea,win:SIDES})],
+home(50.7,10.4,16.5,[gable([0,6.4,0,14.2],2.9,1.08,'o',{over:.3,col:0x9aa6b2,tile:IRON,wall:0xd6b684,win:SIDES,wins:{'o-':0},on:[2.4,5,8.6,11.2].map(o=>[1.5,2.2,o,o+.9,'glass'])}),flat([1.2,6,14,19.6],2.7,{wall:0xeeeeea,win:SIDES})],
  (F,y)=>{pane(F,[3.2,.3],[0,-1],4,1.2,.9,{nx:2,ny:1,frame:0x4a4138});row(F,[4.6],.3,-1,.7,1.5,1.5,{frame:0x4a4138});plate(F,2,.3,-1,0,1,2.1,0x3a2a22,7);P.slab(F,'trim',4.7,-1.1,y+2.55,.28,7,2.8,0x2b2e31,13);posts(F,[1.6,4.8,8],-2.3,y+2.55,0x2b2e31,.1);P.slab(F,'trim',0,-.05,y-.3,4.4,.14,.14,0x3a3f43,13)})
 // S4: two storeys and red tiles, far back in its garden
 home(60.3,19.8,0,[hip([0,14,0,11.2],6.25,.6,{col:0x97594a,tile:TILE,wall:0xeeece6,f:2,win:[3,.45,.95,2.4],wins:{'o-':0}}),flat([-.6,3.8,6.6,11.2],3,{wall:0xeeece6,win:SIDES})],F=>{row(F,[3.2,7,10.8],.4,-1,3.95,1.6,1.4,{nx:3,frame:0x6a4a3a});row(F,[3.2,10.8],.4,-1,.8,1.6,1.5,{nx:3,frame:0x6a4a3a});plate(F,7,.4,-1,0,1.1,2.2,0x5a3a28,7);plate(F,7,.4,-1,3.1,12.8,.16,WHITE,13,.2)},[[7,5.4,10.2,0xe0c9a2,.7,.7]])
 // S5: its garage, with orange tiles and green boards along the gable
 home(83.7,9.2,0,[gable([0,7.2,0,6.6],2.85,.7,'o',{col:0xbf6a42,tile:TILE,wall:0xf0efec,barge:0x2b5641,doors:[['o-',3.6,2.7,2.15,0xf4f4f2]]})],F=>plate(F,3.6,.4,-1,4,.35,.4,0x9a9d9c,13))
 // S6: low and white under dark tiles, its garage beside it
-home(96,11.2,0,[hip([0,15,0,12.8],2.85,.47,{col:0x5f636b,tile:TILE,wall:0xeeeeea,win:SIDES,wins:{'o-':0}}),hip([3,11.6,-.6,7],2.85,.47,{col:0x5f636b,tile:TILE,wall:0xeeeeea}),flat([-4.7,.5,2.7,14],2.95,{wall:0xf0f0ed,doors:[['o-',-2.3,2.6,2.2,0xd9cfae]]}),flat([9.6,14.8,12.4,18.4],2.5,{wall:0xe0ded6,col:0xa87058})],
+home(96,11.2,0,[hip([0,15,0,12.8],2.85,.47,{col:0x7d746b,tile:TILE,wall:0xeeeeea,win:SIDES,wins:{'o-':0}}),hip([3,11.6,-.6,7],2.85,.47,{col:0x7d746b,tile:TILE,wall:0xeeeeea}),flat([-4.7,.5,2.7,19],2.95,{wall:0xf0f0ed,doors:[['o-',-2.3,2.6,2.2,0xd9cfae]]}),flat([9.6,14.8,12.4,18.4],2.5,{wall:0xe0ded6,col:0xa87058})],
  F=>{row(F,[5,9.2],-.2,-1,.8,1.9,1.45,{nx:4});row(F,[1.7,13.3],.4,-1,.8,1.4,1.45,{nx:3});plate(F,7.1,-.2,-1,0,1,2.1,0x5a3a28,7)},[[14.4,4,5.2,WHITE,.8,.6]])
 // S7 behind its palings, with an open roof for a car, and the sheds beside it
 home(116.3,12.4,0,[hip([0,14.7,0,12],3,.44,{col:0x575d68,tile:TILE,wall:0xd9d5c8,win:SIDES,on:[[4.2,6.6,1.7,3.6,'solar']]}),hip([7.6,13.4,-1.4,6],3,.44,{col:0x575d68,tile:TILE,wall:0xd9d5c8,win:[2.6,.55,.9,2.2]})]);P.near(K,127.1,8,5,()=>K.shelter({r:[124.3,129.9,6.4,9.6],h:2.4,col:0xe3e6e6}))
 home(133.3,10,16,[flat([0,3.2,0,7.6],2.4,{wall:0x8c5a44,cap:0x8c4f3a,rim:.08,col:0x8c4f3a})]);P.near(K,136.6,7.6,5,()=>K.shelter({r:[133.3,139.9,5.7,9.4],h:2.85,col:0x5a4e40}))
 // S8 to S11: four houses of the 1980s under grey tiles, back from the road
-{let t={col:0x8b8885,tile:TILE,wall:0xdfdcd2,win:[2.9,.5,.9,2.2]}
+{let t={col:0x8b8885,tile:TILE,wall:0xdfdcd2,barge:WHITE,win:[2.9,.5,.9,2.2]}
 home(137.2,20.2,16.5,[gable([0,11.8,0,9.4],3,.38,'d',t),gable([3.8,9.2,-1.2,5],3,.4,'o',{...t,barge:WHITE})]);home(154,20.4,16.5,[gable([0,12,0,10.4],2.85,.36,'d',t)])
 home(174.2,17.6,16.5,[gable([0,7.4,0,12],3.1,.36,'d',{...t,wall:0xe6dfcc,wins:{'o-':0},doors:[['o-',3.7,3,2.2,0x5d3d2c]]}),gable([-4.2,.3,-1.2,9],3.1,.36,'d',{...t,wall:0xe6dfcc})])
 home(185.6,22.4,16.5,[gable([0,10.4,0,10],2.9,.36,'d',t),flat([.4,5.4,-3.6,.6],2.75,{wall:0xe6dfcc,doors:[['o-',2.9,2.7,2.1,0x4e3a30]]})])}
@@ -119,17 +127,18 @@ home(203,17.4,16.5,[{r:[.2,11.6,.2,4.4],h:3.3,roof:'lean',to:['o+'],pitch:.12,ov
  F=>{for(let [d,w,h] of [[7.6,2.7,2.3],[3.75,2.95,2.3]]){plate(F,d,0,-1,0,w+.16,h+.08,0x23272b,13,.03);plate(F,d,0,-1,.03,w,h,D,6,.05)}plate(F,1.3,0,-1,0,1.5,2.35,0x1b1e21,13,.03);plate(F,1.55,0,-1,.03,1,2.25,D,6,.05);plate(F,5.6,0,-1,2.7,.22,.14,0x23272b,13,.2);plate(F,12.4,0,-1,0,.8,2.05,0x6b4a36,7,.06);plate(F,14.25,0,-1,0,2.9,.3,WHITE,13,.06)})
 home(221.2,5.5,0,[flat([0,.75,0,.35],2.3,{wall:W,rim:.1})])}
 // S14: cream walls under tan tiles, and a flat garage at its west side
-home(244.4,12.1,16.5,[hip([0,15.7,0,11.8],2.95,.5,{col:0xb28f78,tile:TILE,wall:0xf0e4bc,win:SIDES,wins:{'o-':0}}),hip([1.8,8.6,-.5,6],2.95,.5,{col:0xb28f78,tile:TILE,wall:0xf0e4bc}),flat([-3.8,.3,.3,13],3.15,{wall:0xf4f1e6,doors:[['o-',-1.75,3,2.25,0x9a5436]]})],
+home(244.4,12.1,16.5,[hip([0,15.7,0,11.8],2.95,.5,{col:0xb28f78,tile:TILE,wall:0xf0e4bc,win:SIDES,wins:{'o-':0}}),hip([1.8,8.6,-.5,6],2.95,.5,{col:0xb28f78,tile:TILE,wall:0xf0e4bc}),flat([-3.8,.3,.3,13],3.15,{wall:0xf4f1e6,col:0xbd6c4c,doors:[['o-',-1.75,3,2.25,0x9a5436]]})],
  F=>{row(F,[5.2],-.1,-1,.85,2.4,1.45,{nx:4});row(F,[10.4,13.4],.4,-1,.85,1.7,1.45,{nx:3});plate(F,1.2,.4,-1,0,1,2.1,0x8a4a30,7);plate(F,9,.4,-1,0,1,2.1,0x8a4a30,7)},[[13.6,6,6.4,0x9a5644,.8,.6]])
 // S15: orange tiles, and a flat white room with columns in front of them
-home(269.8,22.6,0,[hip([0,16.4,0,12.6],3.4,.5,{col:0xbb6f4c,tile:TILE,wall:CREAM,win:[3,.45,.9,2.3]}),flat([0,6.9,-5.7,.6],2.9,{wall:0xefeee8,win:[2.2,.6,.6,2.3]})],null,[[8.4,5.6,7.2,CREAM,.6,.6]])
+home(269.8,22.6,0,[hip([0,16.4,0,12.6],3.4,.5,{col:0xbb6f4c,tile:TILE,wall:CREAM,win:[3,.45,.9,2.3],on:[[5.6,6.4,2.4,3.4,'glass']]}),flat([1.4,15,12.1,14.6],2.6,{wall:0xefeee8,win:SIDES}),flat([0,6.9,-5.7,.6],2.9,{wall:0xefeee8,win:[2.2,.6,.6,2.3]})],null,[[8.4,5.6,7.2,CREAM,.6,.6]])
 // S16: a white gable to the street before grey hipped roofs, with its garage beside it
-home(293.9,11,0,[gable([0,6.5,0,12.2],2.9,.58,'o',{col:0x686b70,tile:TILE,wall:0xdcdee0,barge:WHITE,win:SIDES,wins:{'o-':0}}),hip([4,14.6,3.3,11.6],2.9,.5,{col:0x686b70,tile:TILE,wall:0xdcdee0,win:SIDES,on:[[7.6,13.6,4.4,6.1,'solar']]}),hip([2.5,12,9,17.8],2.9,.5,{col:0x686b70,tile:TILE,wall:0xdcdee0,win:SIDES}),flat([-2.7,.4,1.2,8],2.75,{wall:0xe6e8e8,doors:[['o-',-1.15,2.4,2.1,0xf4f4f2]]})],
+home(293.9,11,0,[gable([0,6.5,0,12.2],2.9,.58,'o',{col:0x686b70,tile:TILE,wall:0xdcdee0,barge:WHITE,win:SIDES,wins:{'o-':0}}),hip([4,14.6,3.3,11.6],2.9,.5,{col:0x686b70,tile:TILE,wall:0xdcdee0,win:SIDES,on:[[7.4,11.4,4.4,6.1,'solar']]}),hip([2.5,12,9,17.8],2.9,.5,{col:0x686b70,tile:TILE,wall:0xdcdee0,win:SIDES}),flat([-2.7,.4,1.2,8],2.75,{wall:0xe6e8e8,doors:[['o-',-1.15,2.4,2.1,0xf4f4f2]]})],
  F=>{row(F,[3.5],.4,-1,.9,3.3,1.35,{nx:6});plate(F,1.1,.4,-1,.2,.5,.3,0x4a5a7a,13);row(F,[9,12.2],3.7,-1,.8,1.6,1.4,{nx:3})})
+home(291.4,24.6,0,[hip([0,4.4,0,7.8],2.7,.45,{col:0x77797c,tile:TILE,wall:0xdcdee0,win:SIDES})])
 P.near(K,302.6,12.6,4,()=>K.shelter({r:[300.6,304.6,11.2,14.2],h:2.55,col:0xe6e8e8}))
 // S17: on the corner of Honiton Road: a bay with three windows under green tiles, low flat rooms to the west with a shingled porch, and an
 // upper floor at the east end alone
-{let t={col:0x8fa886,tile:TILE,wall:0xeee3c3};home(334,10.6,16.5,[hip([-.2,13.4,0,9.4],3.9,.5,{...t,win:SIDES,wins:{'o-':0}}),hip([5.2,12.6,-3.3,5],3.9,.55,t),hip([12.6,18.8,-2.4,12.6],6.7,.4,{...t,f:2,win:[3,.45,.95,2.4]}),flat([-12.8,-8,6.6,13],3.4,{wall:t.wall,win:[2.4,.7,.5,2.2]}),flat([-8,.6,6,12.6],3.7,{wall:t.wall,col:0xa8483c}),flat([.2,12.8,9,12.8],3,{wall:t.wall})],
+{let t={col:0x949a80,tile:TILE,wall:0xeee3c3};home(334,10.6,16.5,[hip([-.2,13.4,0,9.4],3.9,.5,{...t,win:SIDES,wins:{'o-':0}}),hip([5.2,12.6,-3.3,5],3.9,.55,t),hip([12.6,18.8,-2.4,12.6],6.7,.4,{...t,col:0x7fa57e,f:2,win:[3,.45,.95,2.4]}),flat([-12.8,-8,6.6,13],3.4,{wall:t.wall,win:[2.4,.7,.5,2.2]}),flat([-8,.6,6,12.6],3.7,{wall:t.wall,col:0xa8483c}),flat([.2,12.8,9,12.8],3,{wall:t.wall})],
  (F,y)=>{row(F,[7,9.3],-2.9,-1,.75,1.8,1.55,{nx:4,frame:0x3a3f43,rim:.06});plate(F,11.5,-2.9,-1,0,1.1,2.2,0x3f4d58,7);row(F,[2.6],.4,-1,.85,2.4,1.45,{nx:5,frame:0x3a3f43,rim:.06});plate(F,8.9,-2.9,-1,3.35,6.4,.18,WHITE,13,.2)
   P.slab(F,'trim',-4.4,4.7,y+2.45,.3,7,2.8,0x6a5644,21);posts(F,[-7.6,-4.4,-1.2],3.6,y+2.45,0x5a4636,.14)})}
 P.near(K,352.6,26,5,()=>P.frame(...K.at(351,22.4),DEG+16.5).shelter({r:[0,4,0,7],h:2.6,col:0xa06a52}))
@@ -184,17 +193,17 @@ for(let s=9;s<362;s+=20)for(let [a,b] of [[-5.9,-2.6],[2.4,5.6]]){let e=Math.min
 pave(BRICK,box(49.8,64.4,-22.5,-5.5),box(93.2,96.6,5,11.4),box(102.4,103.6,5,10.6));pave(SETTS,box(100,107.4,-10.6,-5.5));pave(CLAY,box(130.6,140.6,-12,-5.5),box(144,145.3,-14,-5.5),box(249,254.8,-14,-5.5),box(273,281,-12,-5.5),box(271.8,274.6,5,17),box(291,300,5,11.4),box(207.4,212,11,17),box(224.6,229.4,5.6,16),box(209.2,232,3.4,5.6))
 pave(TAR,box(281,286.9,-10.6,-5.5),box(266.8,270.6,-22,-5.5),box(45.4,52.5,5,28,L),box(299.1,302.2,-15,-5.5));pave(SLAB,box(22,28,5,13.4,L),box(318.2,323.6,-31,-5.5,L),box(327.6,332.2,-13,-5.5),box(84.6,91.4,5,10),box(152,156.2,5,16,L),box(243.4,256,5,12.4),box(327.8,331.6,5,16,L),box(162.7,164.2,-12,-5.5,L),box(179.4,181,5,10));pave(PEBBLES,box(333.1,338.4,-12.6,-5.5),box(41,46,-11,-5.5));pave(EARTH,box(164.6,172,5,12,L),box(182.4,186.2,5,19),box(341.4,364,-16,-5.7),box(199.2,203,5,16))
 // pools: a pale rim and the water
-for(let r of [box(58.2,62.8,-21,-10.3),box(159.2,163.6,-30.6,-23.4),box(190.4,194.4,8,12.4),box(229.6,234.6,11,20.6,L),box(315.2,324.6,7.2,11.4)]){let m=r.reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]);pave(PEBBLES,r.map(q=>[q[0]+.6*Math.sign(q[0]-m[0]),q[1]+.6*Math.sign(q[1]-m[1])]));P.LAID.push([18,r.map(q=>K.at(...q))])}
+for(let r of [box(109.6,118.6,-29.4,-25.2),box(13.4,18,7.9,11),box(98.2,105.4,27.6,30.8),box(58.2,62.8,-21,-10.3),box(159.2,163.6,-30.6,-23.4),box(190.4,194.4,8,12.4),box(229.6,234.6,11,20.6,L),box(315.2,324.6,7.2,11.4)]){let m=r.reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]);pave(PEBBLES,r.map(q=>[q[0]+.6*Math.sign(q[0]-m[0]),q[1]+.6*Math.sign(q[1]-m[1])]));P.LAID.push([18,r.map(q=>K.at(...q))])}
 
 // ================================================================ trees
 const T_=(s,d,h,w,how)=>P.big(...K.at(s,d),h,w,how),DENSE=P.EVERGREEN,DUSTY={low:.3,leaf:[0xb9c08e,0xa3ac7a,0xc9cf9c],bark:0x7d7468,hang:4},FLAT={low:.52,round:.45,leaf:[0xb8cc7c,0xa4b86c,0xc9dc8c],bark:0x5a4a3e,limbs:7},PINE={low:.6,round:.6,leaf:[0x7f9a68,0x6f8a5a],bark:0x6b5d50,lean:.6},NAKED={bare:1,low:.22,limbs:7,bark:0x9a8f86}
 for(let [s,d,h,w,how] of [[14.4,-9.6,8,8,DENSE],[20.5,-12.5,9,8.5,DUSTY],[27.4,-11.5,9.5,8.5,DENSE],[26,-20,7.5,7,NAKED],[30.5,-27,7,7,DUSTY],[37.6,-8.6,4.4,4.4,P.LIGHT],[48,-7.4,3.8,3.4,DENSE],[88.6,-8.7,7.4,7.8,P.GLOSSY],[97.6,-7.2,10,5.6,PINE],[99.6,-9.2,9.5,5,PINE],[125.8,-7.5,12,9.5,{...PINE,lean:.3}],[129.6,-19.5,8.5,7,P.OLD],[133.6,-24.5,9,8.5,P.OLD],[155.6,-9.4,8.6,11.5,FLAT],[179.4,-13.4,3.6,3.2,P.GLOSSY],[185,-7.6,6.6,6.6,DUSTY],[200.4,-21.6,7,6,P.GLOSSY],
- [215,-9.3,13,14.5,{...P.PLANE,low:.24}],[225,-11.4,12,8.5,DENSE],[229.4,-8.4,10,7.6,DENSE],[226.2,-26,12.5,11,DENSE],[243,-9.8,8.4,7.6,DENSE],[252.8,-19.5,8,7,DUSTY],[256.8,-9,9,8,DENSE],[263.4,-8.6,8.6,7.6,P.GLOSSY],[271.2,-9.8,10,9,P.OLD],[276.4,-11,5,4.6,FLAT],[303.4,-10.6,11.5,11,P.OLD],[325.6,-9,6.6,5.2,P.GLOSSY],[343.4,-10.4,8.6,9.5,FLAT],[347.6,-8.2,7.4,5,DUSTY],[351.4,-8,9.4,7,P.LIGHT],[356,-8.4,11,9,P.OLD],[361,-10.6,11,9.5,P.OLD],[364,-19.5,12,11,P.OLD],[363,-28,10,9,DUSTY],
- [3.4,13.6,6,6,P.GLOSSY],[12.4,7.8,4.8,4.6,DENSE],[41,7.6,9.5,10.5,NAKED],[57.4,7.9,5.4,5.4,P.OLD],[66.4,8.6,5,5,DENSE],[69.4,13.6,5,4.6,DUSTY],[74.6,8.2,7,7.6,NAKED],[80.2,8.4,10,7.2,P.LIGHT],[78,19,6,5.6,DENSE],[114.4,16.4,7.4,6.4,DENSE],[114.6,25.4,7.4,6.4,DENSE],[133.6,7.4,9,8.4,P.PLANE],[140.4,12.6,5.6,5.4,P.GLOSSY],[147.4,8.4,4.2,3.6,P.LIGHT],[160,8.8,10,10.5,DENSE],[164,14.4,9.4,8.6,DENSE],[158.4,15,7.6,7,DUSTY],[174.2,8,4.6,4.4,P.GLOSSY],[178.4,7.6,14.5,10,{low:.5,leaf:[0xa8b88a,0x94a678],bark:0x6b5a4e,thick:.75}],
+ [215,-9.3,13,14.5,{...P.PLANE,low:.24}],[224.6,-12.4,13,12.5,DENSE],[229.4,-8.4,10,7.6,DENSE],[225.6,-28.6,14,19,DENSE],[243,-9.8,8.4,7.6,DENSE],[252.8,-19.5,8,7,DUSTY],[256.8,-9,9,8,DENSE],[263.4,-8.6,8.6,7.6,P.GLOSSY],[271.2,-9.8,10,9,P.OLD],[276.4,-11,5,4.6,FLAT],[303.4,-10.6,11.5,11,P.OLD],[325.6,-9,6.6,5.2,P.GLOSSY],[343.4,-10.4,8.6,9.5,FLAT],[347.6,-8.2,7.4,5,DUSTY],[351.4,-8,9.4,7,P.LIGHT],[356,-8.4,11,9,P.OLD],[361,-10.6,11,9.5,P.OLD],[364,-19.5,12,11,P.OLD],[363,-28,10,9,DUSTY],
+ [3.4,13.6,6,6,P.GLOSSY],[41,7.6,9.5,10.5,NAKED],[57.4,7.9,5.4,5.4,P.OLD],[66.4,8.6,5,5,DENSE],[69.4,13.6,5,4.6,DUSTY],[74.6,8.2,7,7.6,NAKED],[80.2,8.4,10,7.2,P.LIGHT],[78,19,6,5.6,DENSE],[114.4,16.4,7.4,6.4,DENSE],[114.6,25.4,7.4,6.4,DENSE],[133.6,7.4,9,8.4,P.PLANE],[140.4,12.6,5.6,5.4,P.GLOSSY],[147.4,8.4,4.2,3.6,P.LIGHT],[160,8.8,10,10.5,DENSE],[164,14.4,9.4,8.6,DENSE],[158.4,15,7.6,7,DUSTY],[174.2,8,4.6,4.4,P.GLOSSY],[178.4,7.6,14.5,10,{low:.5,leaf:[0xa8b88a,0x94a678],bark:0x6b5a4e,thick:.75}],
  [181,9.6,9,7.6,DUSTY],[188.4,7.8,10,9,P.LIGHT],[197,8.6,9,8,DENSE],[201.6,13.8,6,5,DENSE],[226,15.4,6,5,P.PLANE],[237.4,8.4,8,9,P.GLOSSY],[227,25.6,9,10,DENSE],[249.4,7.8,7.4,6.6,P.GLOSSY],[258,8,7.4,7.4,P.GLOSSY],[263,13.6,8,7.4,DENSE],[266.4,7.6,6.4,6,P.GLOSSY],[285.4,11.4,11,13.5,{...P.OLD,low:.26}],[292.2,8,5,4.6,P.LIGHT],[306.4,8.4,4.4,4.4,P.LIGHT],[313.2,13.4,6.6,6.4,DUSTY],[335,8,7.6,8,{low:.3,leaf:[0xb4bc98,0xa2ab86],bark:0x6b6055,hang:4}],[348,7.2,5,4.4,{low:.3,thin:1,leaf:[0xd6d88c,0xe0d47c]}],[355.2,9.4,11,11,P.OLD]])T_(s,d,h,w,how)
 P.datePalm(...K.at(53.4,-26),7);P.datePalm(...K.at(206.2,7.6),9);P.palm(...K.at(182,-34.5),6)
 // wild bananas and yuccas: fans of long leaves on bare stems
-for(let [s,d,stems] of [[17.6,7.8,[[0,0,4.2,1.7],[.7,.4,5.2,1.8],[-.6,.5,3.4,1.6],[1.4,-.2,2.8,1.5]]],[2.4,10.6,[[0,0,2,1.2],[.6,.3,2.8,1.2]]],[107,8.6,[[0,0,3.4,1.6],[.5,.4,2.6,1.4]]],[276.6,7.6,[[0,0,4,1.7],[.7,.3,3.2,1.6],[-.6,.4,2.6,1.5]]],[193.2,-9.4,[[0,0,4.2,1.7],[.8,.3,3.4,1.6]]],[12.2,-6.8,[[0,0,.7,1.1],[.7,.2,.6,1]]]])P.yucca(...K.at(s,d),stems)
+for(let [s,d,stems] of [[9.4,7.6,[[0,0,4.2,1.7],[.7,.4,5.2,1.8],[-.6,.5,3.4,1.6],[1.4,-.2,2.8,1.5]]],[2.4,10.6,[[0,0,2,1.2],[.6,.3,2.8,1.2]]],[107,8.6,[[0,0,3.4,1.6],[.5,.4,2.6,1.4]]],[276.6,7.6,[[0,0,4,1.7],[.7,.3,3.2,1.6],[-.6,.4,2.6,1.5]]],[193.2,-9.4,[[0,0,4.2,1.7],[.8,.3,3.4,1.6]]],[12.2,-6.8,[[0,0,.7,1.1],[.7,.2,.6,1]]]])P.yucca(...K.at(s,d),stems)
 // shrubs along the walls, clear of them by half their width, and the bed of lilies under the trees at the corner of Honiton Road: s from, s to, d, size, colours
 const BEDS=[[34,40,-6.6,1.7,[0xb8cc7c,0xc9d890]],[12.6,30,-6.8,1.5,[0x8fae66,0xa4b86c]],[341.8,349.4,-6.8,2.9,[0x7f9a5c,0x8aa860]],[349.6,363,-7.2,1,[0xa8c46c,0xd98a4c,0xb8d07c,0x9cb864]],[346,361,-11.6,1.4,[0x9cb864,0xa8c46c]],[164.8,170,-6.5,1,[0xa99cc8,0xc4c9b0,0xb4bc98]],[33,44,6.4,1.6,[0xd98a9a,0xa8c46c,0x9cb864]],[5.6,16,6.6,1.6,[0x8fae66,0x9cb864]],[97.4,101.8,6.4,1.2,[0x9cb864]],[104.4,112,6.4,1.3,[0x8fae66]],[119,128,7.2,1.6,[0xd9a0ac,0x9cb864]],[301.4,311,6.6,1.6,[0xa8c46c,0x9cb864]],[232.6,241,7.6,1.5,[0x8fae66,0xa8c46c]],[247,268,6.4,1,[0x9cb864]],[172.6,179,6.6,1.8,[0xc9606c,0x9cb864]],[66,83,7.4,1.5,[0x8fae66]],[256,266,-6.9,1.9,[0x8fae66,0x9cb864]],[289,297,-6.8,1.7,[0x9cb864]],[65,75,-7,1,[0xb8cc7c]],[208.6,214.6,-8,1.8,[0x8fae66]],[236,246,-7.4,1.8,[0x7f9a5c]]]
 for(let [a,b,edge,size,cols] of BEDS){let d=Math.sign(edge)*Math.max(Math.abs(edge),5.8+size*1.05);for(let s=a+size/2;s<b;s+=size*1.05){let j=hash(s,d),q=[s+(j-.5)*.4,d+bend(s)+(hash(d,s)-.5)*.5],[x,z]=K.at(...q);P.near(K,...q,2,()=>P.clump(x,z,size*.36,size*(1.1+.3*j),size*(.9+.35*j),cols[Math.floor(j*cols.length)]))}}
