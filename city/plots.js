@@ -9,7 +9,7 @@
 //  'flat' | 'lean', col: roof colour, wall: wall colour}. Wings may overlap: that is how L and T shapes and valleys are made.
 //  Also: y lifts a wing off the ground (dormers, rooms over a drive), run:'d'|'o' the way the ridge goes, pitch, tile: roof
 //  pattern, win:[bay, share, sill, head] or 0, dark: window frames, doors:[[side, place, width, height, colour]] with side
-//  'd-','d+','o-','o+', front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, post:1 for a roof on posts,
+//  'd-','d+','o-','o+', then its pattern and the colour of its frame if need be, front:[[side, place, colour]] the front door, on:[[d0,d1,o0,o1,'solar'|'glass']] things lying on the roof, post:1 for a roof on posts,
 //  and base: colour of the rough stone it stands on.
 //  For houses on a slope: a house with stand:[d,o] has every floor counted from the ground at that spot, stone: a wing of
 //  rubble in its wall colour, wins:{side: win} other windows on one side, skins:[[side, from, to, y0, y1, colour, facade type, window]]
@@ -19,6 +19,8 @@
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
 //  stone:1 makes a wall of rubble, in its own colour. plinth: a foot of rubble so high, or a plain one in the
 //  colour rock. terrace:1 lets a wall go up a slope in steps.
+//  leaves: a list of colours for the leaves of a hedge. rail:.3 puts a row of small columns with a beam over them on top of a
+//  panel, that much higher.
 //  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots).
 // face: 1 or -1 grows leaves on one side only, the side seen from the street.
 // slim: 1 gives bars on a low wall thin steel posts instead of pillars. post: the colour of the posts of bars, gates and mesh.
@@ -54,7 +56,7 @@ function wing(w,all,base,foot){
   if(!w.y)put(0,steps,foot,y0,false,true)
   for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(wide.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||slim.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!look&&v&&(j-i)/steps*L>1.5,false)}}
-  for(let [,m,wide,high,col,kind=6] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(PALE),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
+  for(let [,m,wide,high,col,kind=6,frame=PALE] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(frame),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
   let spot=(m,k)=>{let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m);return [x+N[0]*k,z+N[1]*k]}
   for(let [,m0,m1,l,h,col,kind=21,view=NOWIN] of (w.skins||[]).filter(k=>k[0]===name)){let c=spot((m0+m1)/2,.09);panel(store('trim',...c),...c,y0+l,y0+h,m1-m0,...N,C3(col),view,[kind,seed,0,0],h-l)}
   for(let [,m0,m1,y,out,kind,col] of (w.decks||[]).filter(k=>k[0]===name)){
@@ -108,7 +110,7 @@ function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its co
 // a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
 function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false,pales=0}={}){ // rise: its top is level, for a wall that goes up in steps
  let L=span(a,b);if(L<.02)return
- let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:-pales],T9=[L+u,y1-y0]
+ let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20||type===23?1:-pales],T9=[L+u,y1-y0]
  let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
  for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
  if(t>.03){if(top)side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
@@ -150,7 +152,7 @@ function stretch(a,b,kind,k={}){
  if(n>1&&straight(a,b,n)&&(!k.terrace||Math.abs(level(...a)-level(...b))<.1))n=1
  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed,...k.terrace&&{rise:true,ends:true}}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
-  else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
+  else if(kind==='panel'){strip(p,q,-.35,h,t,paint,k.type??8,s);if(k.rail){strip(p,q,h,h+k.rail-.05,.01,paint,23,{u,seed,kind:'rail'});strip(p,q,h+k.rail-.07,h+k.rail,t+.04,paint,13,s)}}
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
   else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.stone?25:k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail',pales:k.pales})}
   else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
@@ -160,37 +162,38 @@ function stretch(a,b,kind,k={}){
   if(k.ivy)strip(p,q,-.1,typeof k.ivy==='number'?k.ivy:h-.05,(kind==='bars'&&k.foot?.22:t)+.26,C3(0x5f8336),18,s)
   if(k.top)strip(p,q,h-.25,h+k.top-.12,k.wide??.9,C3(k.leaf??0x55702f).multiplyScalar(1.12),18,s)}
  // leaves that break up the flat faces of anything clipped
- let sides=(y0,y1,off,w)=>{for(let e of k.face?[k.face]:[-1,1]){let m=[(b[1]-a[1])/L*off*e,-(b[0]-a[0])/L*off*e];drape([a[0]+m[0],a[1]+m[1]],[b[0]+m[0],b[1]+m[1]],y0,y1,w,LEAF,e)}}
- if(kind==='hedge'){ridge(a,b,h-.2,t*1.15,LEAF);sides(.05,h-.05,t*.42,.9)}
+ let sides=(y0,y1,off,w)=>{for(let e of k.face?[k.face]:[-1,1]){let m=[(b[1]-a[1])/L*off*e,-(b[0]-a[0])/L*off*e];drape([a[0]+m[0],a[1]+m[1]],[b[0]+m[0],b[1]+m[1]],y0,y1,w,k.leaves??LEAF,e)}}
+ if(kind==='hedge'){ridge(a,b,h-.2,t*1.15,k.leaves??LEAF);sides(.05,h-.05,t*.42,.9)}
  if(k.ivy){let y=typeof k.ivy==='number'?k.ivy:h;sides(y*.05,y*1.05,.16,.8)}
  if(k.top){let w=k.wide??.9;ridge(a,b,h+k.top*.4,w*1.3,LEAF,.9);sides(h-.3,h+k.top,w*.42,.7)}
  if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
  let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
- if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot&&!k.slim)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(k.post??0x8b7d68,x,h/2+.05,z,k.post?.07:.11,h+.1,k.post?.07:.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,k.pales?.15:.07,h+.06,k.pales?.15:.07,0,along)}}}
+ if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot&&!k.slim)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36+(k.rail||0),.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(k.post??0x8b7d68,x,h/2+.05,z,k.post?.07:.11,h+.1,k.post?.07:.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,k.pales?.15:.07,h+.06,k.pales?.15:.07,0,along)}}}
  addWay(at(...a),at(...b),kind==='gate')
  furniture.push([...at(...a),...at(...b),Math.max(t,.1)/2,false])}
 // every corner gets a post as thick as what meets there, so no two runs can come apart
 function corner([d,o],sides){
  let p=[d,o]
  let list=sides.filter(s=>s&&s[0]!=='open'&&s[0]!=='house');if(!list.length)return
- let high=Math.max(...list.map(([kind,k={}])=>k.h??HIGH[kind])),gate=list.find(s=>s[0]==='gate'),solid=list.find(s=>s[0]==='wall'||s[0]==='bars'&&s[1]?.foot),k=solid?.[1]||{}
+ let high=Math.max(...list.map(([kind,k={}])=>(k.h??HIGH[kind])+(k.rail||0))),gate=list.find(s=>s[0]==='gate'),solid=list.find(s=>s[0]==='wall'||s[0]==='bars'&&s[1]?.foot),k=solid?.[1]||{}
  if(k.slim){let [x,z]=at(...p),t=gate?.12:.08;pillar(...p,k.foot+.02,k.wall,.26,k.brick?20:8,null);box((k.post??k.col)??0x23282a,x,high/2+.04,z,t,high+.08,t,0,along)}
  else if(gate?.[1]?.pier!==undefined||solid){let g=gate?.[1]?.pier,col=typeof g==='number'?g:solid?(solid[0]==='bars'?k.wall:k.col):undefined;pillar(...p,gate?Math.max(high,2)+.12:high+.07,col,gate?.46:.34,k.stone?25:gate?.[1]?.brick||k.brick?20:8,gate||solid[0]==='bars'?PALE:null)}
  else if(gate){let [x,z]=at(...p);box(gate[1]?.post??0x3a3f40,x,high/2+.05,z,.12,high+.1,.12,0,along)}
- else if(list[0][0]==='hedge'){let [x,z]=at(...p),t=Math.max(...list.map(s=>s[1]?.t??.8));block(store('trim',x,z),x,z,gnd(x,z)-.2,high+.05,t,t,...toWorld(0,1),C3(0x55702f).multiplyScalar(1.15),18,.3)}
- else{let [x,z]=at(...p),mesh=list[0][0]==='mesh';mesh?pole(list[0][1]?.post??0x8b7d68,x,high/2+.1,z,list[0][1]?.post?.09:.14,high+.2,list[0][1]?.post?.09:.14):list[0][0]==='panel'?block(store('trim',x,z),x,z,gnd(x,z)-.3,high+.36,.16,.16,...toWorld(0,1),C3(PALE).multiplyScalar(.9),8,.4):box(list[0][1]?.post??list[0][1]?.col??0x23282a,x,high/2+.04,z,.1,high+.08,.1,0,along)}}
+ else if(list[0][0]==='hedge'){let [x,z]=at(...p),t=Math.max(...list.map(s=>s[1]?.t??.8));block(store('trim',x,z),x,z,gnd(x,z)-.2,high+.05,t,t,...toWorld(0,1),C3(list[0][1]?.col??0x55702f).multiplyScalar(1.15),18,.3)}
+ else{let [x,z]=at(...p),mesh=list[0][0]==='mesh';mesh?pole(list[0][1]?.post??0x8b7d68,x,high/2+.1,z,list[0][1]?.post?.09:.14,high+.2,list[0][1]?.post?.09:.14):list[0][0]==='panel'?block(store('trim',x,z),x,z,gnd(x,z)-.3,high+.36,.16,.16,...toWorld(0,1),C3(list[0][1]?.post??PALE).multiplyScalar(.9),8,.4):box(list[0][1]?.post??list[0][1]?.col??0x23282a,x,high/2+.04,z,.1,high+.08,.1,0,along)}}
 
 // ---------------------------------------------------------------- planting and paving
 // a tree with limbs, for the ones that make the street: h and w its height and spread, low: where the leaves begin, bare: no
-// leaves, lean: how far the trunk leans over the road, thick: the trunk at the ground, leaf: the tints of its leaves, thin: 1 for few leaves with sky between them
+// leaves, lean: how far the trunk leans over the road, thick: the trunk at the ground, leaf: the tints of its leaves, thin: 1 for few leaves with sky between them,
+// hang: how many small bunches of leaves hang below its crown
 // a round limb from p to q that gets thinner on the way
 const cone=k=>cones[k]??=new T.CylinderGeometry(k/20,.5,1,7,1,true)
 function branch(col,p,q,t,end){
  let g=cone(Math.max(1,Math.min(10,Math.round(end/t*10)))),v=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length()
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
  inBatch(g,new T.Color(col).multiplyScalar(.5))}
-function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,tuft=1,thin=0}={}){ // tuft: how large the clumps of leaves are. thin: few leaves, so that the sky shows through the crown
+function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,tuft=1,thin=0,hang=0}={}){ // tuft: how large the clumps of leaves are. thin: few leaves, so that the sky shows through the crown. hang: leaves that hang below it
  let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean);if(roadAt(x,z)[0]<.1)[x,z]=CITY.offRoad(x,z,.5,4)||[x,z]
  let fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
@@ -206,6 +209,7 @@ function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,lea
    if(bare)for(let m=0;m<5;m++){let c=b+(m-2)*.55,e=w*(.07+.06*hash(m,i+j)),s=[from[0]+(tip[0]-from[0])*(.35+.16*m),from[1]+(tip[1]-from[1])*(.35+.16*m),from[2]+(tip[2]-from[2])*(.35+.16*m)];limb(s,[s[0]+e*Math.cos(c),s[1]+h*(.05+.06*hash(i,m+j)),s[2]+e*Math.sin(c)],thick*.12,m)}
    else leaves(tip,w*tuft*(.25+.13*hash(j,i+k))*(1+.22*(3-twigs)),i*3+j)}
   if(!bare&&low<.35)leaves([top[0]+out*1.1*Math.cos(a+.6),h*(low+.1),top[2]+out*1.1*Math.sin(a+.6)],w*.36,i+40)}
+ for(let i=0;i<hang;i++){let a=k*5+i*2.4,out=w*(.24+.22*hash(i,z)),s=w*(.15+.09*hash(x,i));leaves([top[0]+lx*.4+out*Math.cos(a),h*(low*.72+.24*hash(i,k)),top[2]+lz*.4+out*Math.sin(a)],s,i+60)}
  treeFoot(x,z,thick*.6,[[x,0,z,thick*.6],[...top,thick*.45]],ways)}
 // places that have to stay open: drives, and the ground on both sides of a gate or a door. Nothing planted here stands in them
 const open=[],keepOpen=(...rects)=>open.push(...rects),clearOf=(d,o,m=0)=>!open.some(r=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m)
