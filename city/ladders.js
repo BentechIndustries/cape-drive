@@ -38,6 +38,13 @@ function near(x,z,y,dx,dz,far=.95){
   let [u,v]=line(o,Math.max(o.ladder.y,y+(slant(o)?.3:.9))),d=hypot(u-x,v-z);if(d>far||!o.free&&(x-u)*o.nx+(z-v)*o.nz<0||d>.2&&((u-x)*dx+(v-z)*dz)/d<.5)continue
   best=o;far=d}
  return best}
+// The one somebody walks straight into, from further off the faster they go. One that starts higher up than that takes a
+// jump. The W that has brought them down a ladder does not take them up it again. f: above 0 while they walk forward
+let brought=false
+const atFeet=(o,y)=>!!o&&o.ladder.y-y<1
+function met(x,z,y,dx,dz,f,go){
+ if(!(f>0)){brought=false;return null}
+ let o=brought?null:near(x,z,y,dx,dz,.65+go*.05);return atFeet(o,y)&&dx*o.nx+dz*o.nz<-.8&&Math.abs((x-o.x)*o.nz-(z-o.z)*o.nx)<.3?o:null}
 // Where the body goes when the hands take hold of it, or null without room for it. See placeOn in index.html
 function spot(o){
  let low=o.y0-.9,g=groundOf(o),y=Math.max(clamp(hero.y,low,Math.max(low,o.y1-1.6)),(g??-1e9)+.02),[x,z]=body(o,y)
@@ -133,7 +140,7 @@ const flat=(n,t,i,d)=>{let S_=across(n),s=(i?1:-1)*.12,x=t.x+t.dx*d+S_.x*s,z=t.z
 function afoot(y,dx,dz,go){let h=hero;h.mode='foot';h.y=h.top=h.took=y;h.grounded=true;h.pipe=h.wall=null;h.slip=h.saved=false;h.cool=.12;vx=dx*go;vz=dz*go;vy=0;for(let a of arms)a.pin=null}
 // The feet are back on the ground. From one at a slant that takes a step back
 function ground(y,v){
- let h=hero,{o}=L,hard=v>2.4,sound=()=>impactSound(hard?'land':'run',hard?v:3,person)
+ let h=hero,{o}=L,hard=v>2.4,sound=()=>impactSound(hard?'land':'run',hard?v:3,person);brought=!!L.over
  if(!slant(o)){h.y=y;R.letGo(.3);h.grounded=true;if(v>SLIDE+2)onfoot.fallHurt(v,false);if(hard)h.dip=Math.max(h.dip,.14);sound();return}
  let {x}=person,z=person.z,Y=h.y,[u,v_]=line(o,o.ladder.y),X=u+o.nx*.5,Z=v_+o.nz*.5,T_=.36,n={x:u,y,z:v_,nx:o.nx,nz:o.nz},foot_=i=>{let s=(i?1:-1)*.11,S_=across(n);return{on:'floor',n,x:X+S_.x*s,y,z:Z+S_.z*s}}
  L.gone=true
@@ -161,7 +168,7 @@ let asked=-9,seen=''
 function ahead(){
  let h=hero;if(!h.grounded||h.mode!=='foot'||h.tuck||h.slide||h.beam)return''
  if(Math.abs(h.clock-asked)<.2)return seen
- asked=h.clock;let dx=-sin(yaw),dz=-cos(yaw);return seen=near(person.x,person.z,h.y,dx,dz)?'Up':below(dx,dz)?'Down':''}
+ asked=h.clock;let dx=-sin(yaw),dz=-cos(yaw),o=near(person.x,person.z,h.y,dx,dz);return seen=o?atFeet(o,h.y)?'Up':'High':below(dx,dz)?'Down':''}
 // Down on to it: they turn round on the edge, a foot feels for a rung, the hands take the edge, and the other foot follows
 function down(dx,dz){
  let q=below(dx,dz);if(!q)return false
@@ -175,4 +182,4 @@ function down(dx,dz){
  for(let l of arms)l.pin=null
  return CITY.climbing.begin(m,feet,[[.3,hand(b)],[.46,()=>ring(L.feet[1-a])],[.5,hand(a)],[.9,()=>ring(L.feet[a])]],()=>{R.take(o);L.over=true;vy=0})}
 
-return {step,foot,hands,grasp,spot,near,below,ahead,down,get lean(){return slant(hero.pipe)?.1+.3*slant(hero.pipe):-.2},get at(){return L},get roll(){return L?.roll||0}}})()
+return {step,foot,hands,grasp,spot,near,met,below,ahead,down,get lean(){return slant(hero.pipe)?.1+.3*slant(hero.pipe):-.2},get at(){return L},get roll(){return L?.roll||0}}})()

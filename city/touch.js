@@ -133,7 +133,7 @@ return {
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.batons?.button||CITY.garage?.button()||[];if(word===undefined&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')
    let kick=CITY.climbers.holding();buttonFace(hit,kick?'stamp':'fist',kick?'Kick down':'Punch or kick',kick?'Kick':'Punch')
-   let pipe=!!CITY.climbing.near(),ladder=!pipe&&CITY.ladders.ahead()==='Up';buttonFace(leap,pipe||ladder?'hand2':'up',pipe?'Reach across to the pipe':ladder?'Climb the ladder':'Jump, climb or pull up',pipe?'To pipe':ladder?'Climb':'Jump');leap.classList.toggle('hot',pipe||ladder)}
+   let pipe=!!CITY.climbing.near(),ladder=!pipe&&/Up|High/.test(CITY.ladders.ahead());buttonFace(leap,pipe||ladder?'hand2':'up',pipe?'Reach across to the pipe':ladder?'Climb the ladder':'Jump, climb or pull up',pipe?'To pipe':ladder?'Climb':'Jump');leap.classList.toggle('hot',pipe||ladder)}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying
