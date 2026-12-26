@@ -1,13 +1,13 @@
 'use strict'
 // The paths on every mountain that has finer ground (CITY.fine in city/start.js) except the top of Table Mountain, whose own are
 // in city/table.js, and those on ordinary ground in CITY.trails. A path is [kind, name, [[x, z], ...]]: 0 trodden, 1 paved,
-// 2 steps, 3 an old jeep track. Its surface lies on the ground, level from side to side, and carries whoever walks there.
+// 2 steps, 3 an old jeep track of bare earth, 4 one with grass between the two ruts. Its surface lies on the ground, level from side to side, and carries whoever walks there.
 // Nothing of it exists until the player is near: it is laid path by path and drawn square by square, and let go again behind.
 {
 const {sheet,quad4,upward,mesh,stone,stuff}=CITY.table.kit
 const CELL=140,NEAR=4,STRIDE=8,REACH=CITY.small?220:380,BACK=REACH+120,LAY=REACH+260
-const HALF=[.55,1.1,.9,1.45],earth=stuff(textures.coast_sand_01,.5)
-const SAND=[1.25,1.02,.74],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88]
+const HALF=[.55,1.1,.9,1.45,1.4],earth=stuff(textures.coast_sand_01,.5)
+const SAND=[1.25,1.02,.74],GRASS=[.62,.66,.34],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88]
 const cellKey=(i,j)=>i*4096+j,at=v=>Math.floor(v/CELL)
 const list=[...CITY.fine.filter(t=>t!==CITY.table).flatMap(t=>t.paths),...CITY.trails||[]]
 const ways=list.map(([kind,name,p])=>{let x=p.map(q=>q[0]),z=p.map(q=>q[1]);return {kind,name,p,half:HALF[kind],box:[Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],q:null}})
@@ -45,10 +45,13 @@ CITY.clearing=(x,z)=>{
 function make(c){
  let ground=sheet(),rock=sheet(),l=squares.get(c)
  for(let e=0;e<l.length;e+=2){
-  let w=ways[l[e]],k=l[e+1],q=w.q,A=(k-1)*STRIDE,B=k*STRIDE,h=w.half,steps=w.kind===2||w.kind!==3&&q[B+7]>.62,s=steps||w.kind===1?rock:ground,colour=w.kind===1?PAVING:steps?SLAB:SAND,tone=.88+.2*hash(k,l[e])
+  let w=ways[l[e]],k=l[e+1],q=w.q,A=(k-1)*STRIDE,B=k*STRIDE,h=w.half,steps=w.kind===2||w.kind<3&&q[B+7]>.62,s=steps||w.kind===1?rock:ground,colour=w.kind===1?PAVING:steps?SLAB:SAND,tone=.88+.2*hash(k,l[e])
   let P=(o,e,y)=>[q[o]-q[o+3]*e,y,q[o+1]+q[o+2]*e]
   let rise=q[B+5]-q[A+5],n=steps?Math.max(1,Math.round(Math.abs(rise)/.19)):1,mix=(t,e,y)=>{let a=P(A,e,0),b=P(B,e,0);return [a[0]+(b[0]-a[0])*t,y,a[2]+(b[2]-a[2])*t]}
-  if(!steps)for(let [a,b] of [[0,1],[1,2]])upward(s,P(A,(a-1)*h,q[A+4+a]),P(B,(a-1)*h,q[B+4+a]),P(B,(b-1)*h,q[B+4+b]),P(A,(b-1)*h,q[A+4+b]),colour.map(v=>v*tone),w.kind===1?.45:.3)
+  if(w.kind===4){ // rut, grass, rut
+   let Y=(o,e)=>e<0?q[o+4]+(q[o+5]-q[o+4])*(e+1):q[o+5]+(q[o+6]-q[o+5])*e
+   for(let [a,b,c] of [[-1,-.36,SAND],[-.36,0,GRASS],[0,.36,GRASS],[.36,1,SAND]])upward(s,P(A,a*h,Y(A,a)),P(B,a*h,Y(B,a)),P(B,b*h,Y(B,b)),P(A,b*h,Y(A,b)),c.map(v=>v*tone),.3)}
+  else if(!steps)for(let [a,b] of [[0,1],[1,2]])upward(s,P(A,(a-1)*h,q[A+4+a]),P(B,(a-1)*h,q[B+4+a]),P(B,(b-1)*h,q[B+4+b]),P(A,(b-1)*h,q[A+4+b]),colour.map(v=>v*tone),w.kind===1?.45:.3)
   else for(let i=0;i<n;i++){ // a flat, and the riser up to it
    let y=[0,1,2].map(j=>q[A+4+j]+(q[B+4+j]-q[A+4+j])*(i+.5)/n),t=i/n,u=(i+1)/n,shade=.84+.3*hash(k*7+i,l[e])
    for(let [a,b] of [[0,1],[1,2]])upward(s,mix(t,(a-1)*h,y[a]),mix(u,(a-1)*h,y[a]),mix(u,(b-1)*h,y[b]),mix(t,(b-1)*h,y[b]),colour.map(v=>v*shade),.45)
