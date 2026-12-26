@@ -177,7 +177,7 @@ function own(){if(ours!==GOLF){park();takeGolf()}else{CITY.carjack.cancel();CITY
 function bring(x,z,r,y){put(x,z,r,y);CITY.crash?.repair()}
 function comeTo(){let p=roadside(person.x,person.z,hero.y,GOLF.half,3.2);if(p)bring(p.x,p.z,p.r+PI,p.y);return p}
 function call(){
- if(paused||launching||mall?.mission)return
+ if(paused||launching||mall?.mission||walk&&CITY.danger?.without('nothing to call your car with'))return
  if(mall?.on)return say('Your own car can’t come in here')
  if(!walk){
   if(ours===GOLF)return say('This is your own car')

@@ -93,9 +93,10 @@ async function bodies(unpack){
  let pack=CITY.worn;if(!pack)return
  await unpack(pack,OWN);old=pack.meta.map((m,i)=>({look:OWN+i,woman:m.g==='f',...m}));CITY.worn=null
  for(let list of [people,indoors])for(let h of list)if(h.poor&&ours(h))wear(h,h)}
-// h becomes that person: body, skin, hair and clothes. Everything else about h stays as it is
+// h becomes that person: body, skin, hair and clothes. Everything else about h stays as it is. p.worn: in one of those bodies
+// for certain, as robbers and carjackers are, and otherwise four out of five poor people
 function wear(h,p){
- let {why,group,poor=false,woman=false}=p,own=poor&&Math.random()<.8?old.filter(b=>b.woman===woman&&(b.works?why==='works'&&group<2:b.group===group)):[]
+ let {why,group,poor=false,woman=false}=p,own=poor&&(p.worn||Math.random()<.8)?old.filter(b=>b.woman===woman&&(b.works?why==='works'&&group<2:b.group===group)):[]
  h.why=why;h.group=group;h.poor=poor;h.woman=woman;h.body=null
  let hair=()=>new T.Color(any(FAIR[h.look]||HAIR[group])),white=new T.Color(1,1,1)
  if(own.length){ // the cloth of these is worn already
@@ -121,5 +122,5 @@ function change(hidden,jump){
  turn+=40}
 // index.html sets out the first people before it knows this file
 function all(){for(let list of [people,indoors])for(let h of list)if(!h.why&&!h.tough&&!h.guard&&!h.crew&&!h.manner){dress(h);pose(h)}}
-return {numbers:{GROUPS,AREA,ELSE,POOR,NEED,WORK,OFFICE,OUT,WHY,WORN,WOMEN,DRIVE},at,person:person_,poor,robber:h=>wear(h,poor()),wear,dress,change,all,ours,bodies}})()
+return {numbers:{GROUPS,AREA,ELSE,POOR,NEED,WORK,OFFICE,OUT,WHY,WORN,WOMEN,DRIVE},at,person:person_,poor,robber:h=>wear(h,poor({worn:true})),wear,dress,change,all,ours,bodies}})()
 CITY.who.all()
