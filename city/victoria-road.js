@@ -129,7 +129,27 @@ CITY.levels.push((land,W)=>{
   // Under a cutting the ground lies well below the face, which would dip into it otherwise
   let c=side===1&&cutRow(n[0]);if(c){let [foot,rubble,high,run,more]=c,d=-n[1],face=d<foot?0:d<foot+run?rubble+(high-rubble)*(d-foot)/run:high+(d-foot-run)*.4;if(d>8&&d<foot+run+9)to=mixed(to,Math.min(to,Math.max(y-.1,y+face-2.2)),soft(9,24,more))}
   done.set(k,to)}
- for(let [k,y] of done)if(y!==null)land[k]=y})
+ for(let [k,y] of done)if(y!==null)land[k]=y
+ even(land,W,way)})
+// The road is narrower than the grid, so the slopes beside it still showed in the lanes as waves of up to 40 cm. Here the
+// points round it get the heights that together make the tar between them come out even, while each of them stays as near
+// as it can to where it was. This is least squares, solved with conjugate gradients.
+function even(land,W,way){
+ let {x:X0,z:Z0}=CITY.grid,C=14,ids=new Map,node=[],K=[],F=[],off=[],[a,b]=MINE[0],r=9
+ let flat=way.map((_,i)=>{let y=0,w=0;for(let k=-r;k<=r;k++){let j=i+k;if(j>=0&&j<way.length){let q=r+1-Math.abs(k);y+=way[j]*q;w+=q}}return y/w}),high=s=>{let q=Math.min(flat.length-1.001,s/4),i=Math.floor(q);return flat[i]+(flat[i+1]-flat[i])*(q-i)}
+ for(let s=a+8;s<b-8;s+=3){
+  let end=Math.min(1,(s-a)/40,(b-s)/40),from=-reach(s,1)-.2,to=reach(s,2)+.2,n=Math.ceil((to-from)/3)
+  for(let i=0;i<=n;i++){
+   let o=from+(to-from)*i/n,[x,z]=at(s,o),u=(x-X0)/C,v=(z-Z0)/C,p=Math.floor(u),q=Math.floor(v),f=u-p,g=v-q,k=q*W+p,w=end*(Math.abs(o)<4.5?1:.45),miss=high(s)
+   ;[[k,(1-f)*(1-g)],[k+1,f*(1-g)],[k+W,(1-f)*g],[k+W+1,f*g]].forEach(([k,m])=>{if(!ids.has(k)){ids.set(k,node.length);node.push(k)}miss-=land[k]*m;K.push(ids.get(k));F.push(m*w)});off.push(miss*w)}}
+ const HOLD=.03,N=node.length,dot=(p,q)=>{let y=0;for(let i=0;i<p.length;i++)y+=p[i]*q[i];return y}
+ let there=d=>off.map((_,i)=>{let y=0;for(let k=i*4;k<i*4+4;k++)y+=F[k]*d[K[k]];return y}),back=e=>{let y=new Float64Array(N);e.forEach((v,i)=>{for(let k=i*4;k<i*4+4;k++)y[K[k]]+=F[k]*v});return y}
+ let move=new Float64Array(N),left=back(off),dir=left.slice(),was=dot(left,left)
+ for(let n=0;n<120&&was>1e-6;n++){
+  let step=back(there(dir));for(let i=0;i<N;i++)step[i]+=HOLD*dir[i]
+  let t=was/dot(dir,step);for(let i=0;i<N;i++){move[i]+=t*dir[i];left[i]-=t*step[i]}
+  let now=dot(left,left),m=now/was;was=now;for(let i=0;i<N;i++)dir[i]=left[i]+m*dir[i]}
+ node.forEach((k,i)=>land[k]+=move[i])}
 const mixed=(a,b,t)=>a+(b-a)*t
 
 // ---------------------------------------------------------------- lines

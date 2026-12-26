@@ -95,12 +95,12 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
 // ---------------------------------------------------------------- the verges: rough grass that is mown now and then, with a ragged edge
 {
  let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
- let turf=Object.assign(groundMaterial({...GROUND[7],tint:0xe2d798,gain:1.42},'top',{townMap:{value:black},townBox:{value:new T.Vector3(0,0,1e6)}}),{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),was=turf.onBeforeCompile,key=turf.customProgramCacheKey()
+ let turf=Object.assign(groundMaterial({...GROUND[7],tint:0xcbd8a6,gain:1.42},'top',{townMap:{value:black},townBox:{value:new T.Vector3(0,0,1e6)}}),{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),was=turf.onBeforeCompile,key=turf.customProgramCacheKey()
  turf.onBeforeCompile=s=>{was(s)
   s.vertexShader='attribute float rim;varying float vRim;\n'+s.vertexShader.replace('void main() {','void main() {\nvRim=rim;')
   s.fragmentShader='varying float vRim;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`
    float bald=vn(vAt.xz*.55+11.)+.35*vn(vAt.xz*2.7);if(vRim+.5*(bald-.6)>.86)discard; // earth shows at the edge and in worn spots
-   diffuseColor.rgb*=mix(vec3(1.),vec3(1.16,.98,.72),smoothstep(.45,.9,bald))*(.84+.32*vn(vAt.xz*7.));`)}
+   diffuseColor.rgb*=mix(vec3(1.),vec3(1.2,1.04,.92),smoothstep(.45,.9,bald))*(.84+.32*vn(vAt.xz*7.));`)}
  turf.customProgramCacheKey=()=>key+' verge'
  for(let side of [-1,1])for(let [a,b] of road.parts){
   let shut=s=>road.open(s,side),from=null
@@ -109,7 +109,7 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
    let end=shut(s)||s+3>b;if(!end&&s-from<PART)continue
    let to=shut(s)?s-3:s;if(to>from){
     let list=stops(from,to,3),p=[],r=[],uv=[],i=[],ACROSS=[0,.3,.6,.85,1.15]
-    list.forEach((s,n)=>{let e=edge(s,side)+(road.kerbless(s,side)?-.03:.17),w=ramp(VERGE,s,side<0?1:2);ACROSS.forEach((t,k)=>{let [x,z]=at(s,side*(e+w*t));p.push(x,gnd(x,z)+.03,z);r.push(t);uv.push(x/GROUND[7].k,z/GROUND[7].k);if(n&&k){let d=p.length/3-1,m=ACROSS.length,q=[d-m-1,d-m,d-1,d];side>0?i.push(q[0],q[2],q[1],q[1],q[2],q[3]):i.push(q[0],q[1],q[2],q[1],q[3],q[2])}})})
+    list.forEach((s,n)=>{let e=edge(s,side)+(road.kerbless(s,side)?-.03:.17),w=ramp(VERGE,s,side<0?1:2);ACROSS.forEach((t,k)=>{let [x,z]=at(s,side*(e+w*t));p.push(x,gnd(x,z)+.03,z);r.push(t);uv.push(x/GROUND[7].k,z/GROUND[7].k);if(n&&k){let d=p.length/3-1,m=ACROSS.length,q=[d-m-1,d-m,d-1,d];side<0?i.push(q[0],q[2],q[1],q[1],q[2],q[3]):i.push(q[0],q[1],q[2],q[1],q[3],q[2])}})})
     let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rim',new T.Float32BufferAttribute(r,1));g.setIndex(i);g.computeVertexNormals();g.computeBoundingSphere()
     let o=new T.Mesh(g,turf);Object.assign(o.userData,{within:1200,still:true,solid:false});o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
    from=shut(s)?null:to}}}
