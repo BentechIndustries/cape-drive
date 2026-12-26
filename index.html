@@ -975,19 +975,20 @@ vec3 stoneAt(vec3 p,vec3 veld,float far){
 const OPEN=`uniform sampler2D groundPhoto;
 float rockAt(vec3 p,vec3 nu){float here=apostles(p.xz);return smoothstep(.86-.05*here,.68-.03*here,nu.y+.22*(fbm(p.xz*.23+5.)-.5))*smoothstep(50.,130.,p.y+60.*(fbm(p.xz*.05)-.5));}
 vec3 openGround(vec3 p,vec3 nu,float far,float rock){
- vec3 seen=texture2D(groundPhoto,(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.)).rgb;
+ vec2 at=(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.);vec3 seen=texture2D(groundPhoto,at).rgb;
  float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
  float sand=smoothstep(.0,-2.2,p.y+1.2*(rough_-.5));
  float steep=smoothstep(.86,.68,nu.y+.22*(fineN-.5));
  // roofs and streets in the picture, where a suburb is not built yet, become grass
- seen=mix(seen,vec3(.115,.125,.062)*(.8+.5*fineN),smoothstep(.13,.2,grey)*(1.-sand)*smoothstep(150.,90.,p.y));
+ float built=smoothstep(.13,.2,grey)*(1.-sand)*smoothstep(150.,90.,p.y);
+ seen=mix(seen,vec3(.115,.125,.062)*(.8+.5*fineN),built);
  vec3 veld=mix(vec3(.085,.095,.045),seen,mix(.72,1.,sand))*mix(vec3(.84,1.,.74),vec3(1.02,1.,.92),rough_)*(.72+.5*fbm(p.xz*.016+2.));
  float bush=smoothstep(.45,.62,fbm(p.xz*.085)+.3*(fineN-.5));
  veld=mix(veld,veld*vec3(.46,.56,.42),bush*.65*smoothstep(.5,.2,grey)*(1.-sand)*close);
  veld*=1.+(.44*vn(p.xz*.6)-.2)*close;
  // single plants, from some 300 m on
- float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
- veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand)); // real bushes stand near the player
+ if(far<1000.){float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
+ veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand));} // real bushes stand near the player
  // Under the Twelve Apostles the plants near the player are real ones (city/fynbos.js), and here is the earth between them.
  // Further off fewer, bigger ones stand for them, and this is what one sees of the slope between those.
  float coast=smoothstep(-950.,-1150.,p.x)*smoothstep(5350.,5600.,p.z)*smoothstep(420.,300.,p.y)*(1.-sand);
@@ -1003,14 +1004,25 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
   veld=mix(veld,earth,coast);}
  // flat grey rock between the plants on top of the mountains
  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
- veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
+ if(slab>0.)veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
  // the very top of Table Mountain: low grey-green heath between flat slabs, paler where the rock lies bare
  float summit=smoothstep(960.,1015.,p.y)*(1.-steep);
+ if(summit>0.){
  veld=mix(veld,mix(vec3(.105,.118,.062),vec3(.185,.17,.10),rough_)*(.62+.8*fineN),summit*.62);
- veld=mix(veld,vec3(.30,.288,.262)*(.55+.75*vn(p.xz*1.1)),summit*.85*smoothstep(.60,.70,fbm(p.xz*.19+11.)+.12*(vn(p.xz*2.1)-.5)));
+ veld=mix(veld,vec3(.30,.288,.262)*(.55+.75*vn(p.xz*1.1)),summit*.85*smoothstep(.60,.70,fbm(p.xz*.19+11.)+.12*(vn(p.xz*2.1)-.5)));}
+ // From afar all of that melts into one shade. What is left of a real slope there: greener and drier heath, thickets, and
+ // the gullies and bare spots of the satellite picture, which stand out from what lies round them. Roofs and roads in it are
+ // paler than any slope, so what is very pale is held back.
+ float off=smoothstep(250.,900.,far)*(1.-sand)*(1.-coast);
+ if(off>0.){
+  float heath=fbm(p.xz*.0085+4.),clump=vn(p.xz*.05+3.),tuft=mix(.5,vn(p.xz*.15+7.),exp(-far*.0002)),thick=smoothstep(.30,.66,.62*clump+.38*tuft+.35*(heath-.5));
+  float round_=dot(texture2D(groundPhoto,at,4.5).rgb,vec3(.333)),stands=clamp((grey+.012)/(round_+.012),.6,1.6);
+  vec3 slope=veld*mix(stands,1.,built)*min(1.,.15/(grey+.001)+.12)*mix(vec3(1.24,1.06,.84),vec3(.80,.96,.76),smoothstep(.36,.62,heath))*mix(1.28,.60,thick);
+  float stone=smoothstep(.60,.72,vn(p.xz*.041+9.)+.7*(tuft-.5)+.25*(stands-1.))*smoothstep(90.,170.,p.y)*(1.-thick*.7);
+  veld=mix(veld,mix(slope,vec3(.175,.165,.14)*(.6+.8*tuft),stone*.5),off);}
  float beach=sand*smoothstep(.12,.22,seen.r);
  veld=mix(veld*underfoot(p.xz),vec3(.62,.55,.43)*(.86+.22*rough_)*(.94+.12*vn(p.xz*2.3)*close)*mix(vec3(.62,.58,.54),vec3(1.),smoothstep(-3.6,-3.,p.y+.3*(rough_-.5))),beach);
- return mix(veld,stoneAt(p,veld,far),rock);}
+ return rock>0.||far<160.?mix(veld,stoneAt(p,veld,far),rock):veld;}
 `
 </script><script>CITY.loaded(16)
 const peakPhoto=loader.load(PEAK.c);peakPhoto.colorSpace=T.SRGBColorSpace;peakPhoto.anisotropy=4;peakPhoto.flipY=false
