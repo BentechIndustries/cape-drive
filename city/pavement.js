@@ -12,17 +12,19 @@ const KINDS={bus_stop:[.9,.4],waste_basket:[1,.32],bench:[1.35,.5],picnic_table:
 const foot=(s,x,z)=>{let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);return [s.X+t*dx,s.Z+t*dz]}
 // from a place to the middle of a road: the direction, and the distance to its edge
 const toward=(s,x,z)=>{let [a,b]=foot(s,x,z),l=hypot(a-x,b-z)||1e-6;return [(a-x)/l,(b-z)/l,l-s.w/2]}
-CITY.median=(x,z)=>{
- if(roadAt(x,z)[0]<0)return false
+// the two roads with such a strip between them, or null
+const strip=(x,z)=>{
+ if(roadAt(x,z)[0]<0)return null
  // every pair counts, not only the nearest road: at a junction the tip of the strip lies nearest to the street that crosses
- let near=[];for(let s of roadCells.at(x,z)){let q=toward(s,x,z);if(q[2]<STRIP)near.push([s,q])}
+ let near=[],best=null;for(let s of roadCells.at(x,z)){let q=toward(s,x,z);if(q[2]<STRIP)near.push([s,q])}
  // a street that bends back on itself has houses in between
  let built=([a,b,l])=>{for(let t=0;t<l;t+=2)if(houseAt(x+a*t,z+b*t))return true;return false}
  for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){
   let [s,A]=near[i],[o,B]=near[j]
-  if(A[2]+B[2]>(s.n&&o.n===s.n?STRIP:ISLAND)||A[0]*B[0]+A[1]*B[1]>-.8||Math.abs(sin(o.r-s.r))>.35)continue
-  if(!built(A)&&!built(B))return true}
- return false}
+  if(A[2]+B[2]>(s.n&&o.n===s.n?STRIP:ISLAND)||A[0]*B[0]+A[1]*B[1]>-.8||Math.abs(sin(o.r-s.r))>.35||best&&A[2]+B[2]>=best[0][2]+best[1][2])continue
+  if(!built(A)&&!built(B))best=[A,B]}
+ return best}
+CITY.median=(x,z)=>!!strip(x,z)
 
 const side=(a,b,x,z)=>(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])
 const crosses=(p,q,[x,z,u,v])=>side(p,q,x,z)*side(p,q,u,v)<0&&side([x,z],[u,v],...p)*side([x,z],[u,v],...q)<0
@@ -42,6 +44,7 @@ CITY.kerbside=(kind,x,z,{walls=[],solids=[],placed=[],gateway,shelter=false}={})
   if(p.some((q,i)=>cut(q,p[(i+1)%4]))||cut(p[0],p[2]))return false
   let [a,b]=to(-2,1.5);return ![...walls,...solids].some(e=>hypot(e[0]-a,e[1]-b)<1.2)&&[-4,-2,0].every(t=>roadAt(...to(t,1.9))[0]>.6)}
  if(!s||d>REACH)return {x,z,r:s?along(x,z,s):0,moved:false,shelter}
+ if(kind==='street sign'&&CITY.median(x,z)&&free(x,z))return {x,z,r:along(x,z,s),moved:false,shelter} // a stop sign where a street goes through a divider
  let [ex,ez]=toward(s,x,z),fair=d>=.35&&free(x,z)&&!cut([x,z],[x+ex*(d-.1),z+ez*(d-.1)])&&!CITY.median(x,z),good=fair&&(!stop||d<(shelter?.8:1.7))
  if(good&&(!shelter||roomy(x,z,along(x,z,s))))return {x,z,r:along(x,z,s),moved:false,shelter}
  let [a,b]=foot(s,x,z),dx=sin(s.r),dz=cos(s.r),own=(x-a)*dz-(z-b)*dx<0?-1:1,tries=[]
@@ -79,14 +82,31 @@ CITY.lampRoom=(lamp,lamps,posts=[])=>!lamps.some(l=>pair(l,lamp))&&!busy(lamp[0]
 CITY.aside=(x,z,posts)=>{
  let [d,s]=roadAt(x,z);if(!s||d<0||!busy(x,z,posts))return [x,z]
  let free=(X,Z,least,most)=>{let l=roadAt(X,Z)[0];return l>least&&l<most&&!houseAt(X,Z)&&!busy(X,Z,posts)}
- for(let t=.5;t<=9;t+=.5)for(let k of [1,-1]){let X=x+k*t*sin(s.r),Z=z+k*t*cos(s.r);if(free(X,Z,d-.3,d+.3))return [X,Z]}
+ // on a strip between two halves along the middle of it, elsewhere along the kerb
+ let isle=strip(x,z)?.[0],u=isle?isle[1]:sin(s.r),v=isle?-isle[0]:cos(s.r)
+ for(let t=.5;t<=9;t+=.5)for(let k of [1,-1]){let X=x+k*t*u,Z=z+k*t*v;if(isle?free(X,Z,.35,99)&&strip(X,Z):free(X,Z,d-.3,d+.3))return [X,Z]}
  for(let t=1;t<=6;t+=.5)for(let i=0;i<16;i++){let X=x+t*sin(i*PI/8),Z=z+t*cos(i*PI/8);if(free(X,Z,.4,d+.8))return [X,Z]}
  return null}
+// What stands on the strip between two halves of a road, or on an island in it, stands in the middle between its two kerbs. The
+// map gives it with one of the streets, close to that one's kerb. tar(x, z): is there tar? Gives back [x, z], or null where there is no such
+// strip, or a wider one than `most`. Something on the tar itself is taken off it first, away from the road.
+const ISLE=5 // the widest that counts between two streets that are not halves of one road
+const middle=(x,z,tar,most)=>{
+ let [d,s]=roadAt(x,z);if(!s||d>most)return null
+ let u,v,far=(k,want=true)=>{for(let t=.1;t<=most;t+=.1)if(tar(x+k*u*t,z+k*v*t)===want)return t;return null},moved=null
+ if(tar(x,z)){
+  [u,v]=toward(s,x,z);let t=far(-1,false);if(!t)return null
+  t+=[.45,.1].find(k=>!tar(x-u*(t+k),z-v*(t+k))&&!houseAt(x-u*(t+k),z-v*(t+k)))||0;x-=u*t;z-=v*t;moved=[x,z]}
+ let halves=strip(x,z);[u,v]=halves?halves[0]:toward(s,x,z)
+ let a=far(1),b=a&&far(-1);if(!b||a+b>most||!halves&&(a+b>ISLE||roadAt(x-u*(b+.6),z-v*(b+.6))[0]>0))return moved
+ return [x+u*(a-b)/2,z+v*(a-b)/2]}
 // A lamp is [x, z, r, height, reach, both]: r is the way its arm points, and `both` gives it another arm the other way.
 // near: the tables of the squares round this one. fixed: posts that stay where they are, {x, z, room}. Changes the lamps,
 // signs and traffic lights of `data` and leaves every post of the square in data.posts, as {x, z, kind}.
-CITY.spread=(data,near,fixed=[])=>{
+CITY.middle=middle
+CITY.spread=(data,near,fixed=[],tar=()=>false)=>{
  let poles=o=>(o.homes||[]).flatMap(b=>b.poles||[]),post=kind=>([x,z])=>({x,z,kind})
+ for(let kind of ['signs','signals','lamps'])data[kind]=(data[kind]||[]).map(q=>{let at=middle(q[0],q[1],tar,9);return at?[...at,...q.slice(2)]:q})
  // one that is part of a telephone pole counts as having two arms already, since nothing can be added to it
  let hung=o=>poles(o).filter(p=>p[4]).map(([x,z,,,,r])=>[x,z,r,,,true]),old=[...near.flatMap(o=>[...(o.lamps||[]),...hung(o)]),...hung(data)]
  let box=[1e9,1e9,-1e9,-1e9];for(let [x,z] of [...(data.lamps||[]),...(data.signs||[])])box=[Math.min(box[0],x),Math.min(box[1],z),Math.max(box[2],x),Math.max(box[3],z)]

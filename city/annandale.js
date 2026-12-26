@@ -116,12 +116,8 @@ function street(){
  for(let s of [47,60]){arrow(s,-11.5-.012*s,-1,PAINT,1);for(let o of [-14.2,-17.6])arrow(s,o-.012*s,-1)}
  for(let o of [-3.3,0])arrow(61,o,1)
  for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,1,YELLOW)
- // keep left: the round blue sign at the head of the strip
- {let [x,z]=spot(35.5,-7.6),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
-  let at=(a,y,o)=>[x+a*.854-o*.519,g+y,z-a*.519-o*.854],disc=(r,o,c)=>face('trim',Array.from({length:18},(_,i)=>at(r*cos(i*PI/9),2.35+r*sin(i*PI/9),o)),[-.519,0,-.854],c,13)
-  disc(.36,.06,WHITE);disc(.33,.07,0x1d55a8);face('trim',Array.from({length:18},(_,i)=>at(.36*cos(i*PI/9),2.35+.36*sin(i*PI/9),.05)),[.519,0,.854],0x8d9294,13)
-  for(let q of [[[.03,-.05],[.26,.18],[.19,.25],[-.04,.02]],[[-.2,-.2],[.14,-.13],[-.13,.14]]])face('trim',q.map(([a,y])=>at(a,2.35+y,.08)),[-.519,0,-.854],WHITE,13)
-  furniture.push([x,z,x,z,.06,false])}}
+ // keep left: the round blue sign at the head of the strip, in the middle between its kerbs
+ {let head=STRIP.find(q=>q[0]>=35);CITY.roadSign('keep left',...spot(head[0],(head[1]+head[2])/2),ALONG,{high:2.35,thick:.09,colour:0x6f5236})}}
 CITY.annandale=()=>{
  let {word,pave,arrow}=CITY.forecourt
  pave([PAVED],'grey');pave([BED],'gravel')

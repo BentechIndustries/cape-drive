@@ -41,6 +41,7 @@ flights
 public-steps
 walls
 pavement
+road-signs
 finsbury
 strathmore
 homes-data
