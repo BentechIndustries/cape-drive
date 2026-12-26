@@ -182,6 +182,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+kenilworth-centre
 paarden-places
 goods-yard-tracks
 street-kit
@@ -276,6 +277,7 @@ near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
 near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: vineyard feldhausen st-bernards
+near 8530 9110 8630 9205: cedar-house
 genadendal-plan
 near 7350 5270 7565 5710: genadendal
 bowl-tall
@@ -294,6 +296,7 @@ forest
 near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
+apostles-steps
 fynbos
 chapmans-peak
 houtbay-homes
@@ -303,8 +306,10 @@ near 6690 4990 6930 5200: zoo
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
 seafront-data
+muizenberg-huts
 seafront
 site-fences-data
+kenilworth-centre-fence
 site-fences
 gps
 harbour-data
@@ -397,6 +402,7 @@ cavendish
 cavendish-west
 warwick-street
 corwen-west
+clareinch
 warehouse
 baboon-data
 baboon-body

@@ -95,9 +95,25 @@ function* between([x0,z0,x1,z1],whole,mine){
  let long=new Map();left.forEach((w,i)=>{let r=top(i);long.set(r,(long.get(r)||0)+gap(w.a,w.b))})
  left=left.filter((w,i)=>long.get(top(i))>LEAST)
  yield;again()
+ // ---- one look from one corner where several walls meet to the next
+ let meet=new Map(),put=(w,e,p,o)=>{let n=key(p),L=gap(p,o);if(!meet.has(n))meet.set(n,[]);meet.get(n).push({w,e,way:[(o[0]-p[0])/L,(o[1]-p[1])/L]})}
+ for(let w of [...whole,...left])if(!w.gone&&gap(w.a,w.b)>.05){put(w,0,w.a,w.b);put(w,1,w.b,w.a)}
+ left.forEach((w,i)=>{w.i=i;root[i]=i});
+ // a wall that runs straight on where others come in from the side stays the same as well
+ for(let l of meet.values())for(let p of l)for(let q of l)if(p!==q&&p.w.i>=0&&q.w.i>=0&&(l.length===2||dot(p.way,q.way)<-.96))root[top(p.w.i)]=top(q.w.i)
+ let first=new Map();for(let w of left){let r=top(w.i),f=first.get(r);for(let p of [w.a,w.b])if(!f||p[0]<f[0]||p[0]===f[0]&&p[1]<f[1])f=p;first.set(r,f)}
+ for(let w of left)w.k=hash(...first.get(top(w.i)))
+ // ---- how each end is made: cut to fit the next wall where two of a kind meet, a post where they differ, and closed anywhere else
+ let look=w=>w.i>=0?LOOKS[Math.floor(w.k*LOOKS.length)]+' '+w.k:w.gate?'gate':w.leafy+' '+w.k
+ for(let w of [...whole,...left]){w.ends=[true,true];w.next=[null,null]}
+ for(let l of meet.values())if(l.length===2){let [p,q]=l,post=l.some(o=>o.w.posts&(o.e?2:1))
+  if(post||p.w.gate||q.w.gate)continue
+  if(look(p.w)!==look(q.w)){let o=p.w.i>=0?p:q;if(o.w.i>=0)o.w.posts=(o.w.posts||0)|(o.e?2:1);continue}
+  if(dot(p.way,q.way)>.75)continue // back almost the way it came
+  p.w.ends[p.e]=q.w.ends[q.e]=false;p.w.next[p.e]=q.way;q.w.next[q.e]=p.way}
  // ---- in pieces short enough for the squares, as city/walls.js has them
- let out=[];for(let {a,b,k} of left){let n=Math.ceil(gap(a,b)/LONGEST)
-  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n);if(mine((p[0]+q[0])/2,(p[1]+q[1])/2))out.push({a:p,b:q,k:k*7%1,leafy:LOOKS[Math.floor(k*LOOKS.length)],posts:0,out:[0,0],plot:true})}}
+ let out=[];for(let {a,b,k,ends,next,posts=0} of left){let n=Math.ceil(gap(a,b)/LONGEST)
+  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n);if(mine((p[0]+q[0])/2,(p[1]+q[1])/2))out.push({a:p,b:q,k:k*7%1,leafy:LOOKS[Math.floor(k*LOOKS.length)],posts:(i?0:posts&1)|(i<n-1?0:posts&2),out:[0,0],plot:true,ends:[!i&&ends[0],i===n-1&&ends[1]],next:[i?null:next[0],i<n-1?null:next[1]]})}}
  return out}
 
 const join=CITY.joinWalls
