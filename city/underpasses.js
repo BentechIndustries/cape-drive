@@ -23,6 +23,27 @@ const mesh=(o,mat,k,shadow=false)=>{let g=new T.BufferGeometry();g.setAttribute(
 const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.45}),tar=groundMaterial(GROUND[0]),pave=groundMaterial(GROUND[4])
 const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
 
+// Cuts a pit out of the ground: its name, its outline and the height of its floor at x, z. Whoever cuts it draws what is in it.
+CITY.cutPit=(name,ring,floor)=>{
+ let xs=ring.map(q=>q[0]),zs=ring.map(q=>q[1]),box=[min(...xs),max(...xs),min(...zs),max(...zs)]
+ dips.push([box,ring]);CITY.shelves.push([...box,(x,z)=>inside(x,z,ring)?floor(x,z):NaN])
+ // the squares of the map leave out their own ground there, with all that stands on it
+ let tris=T.ShapeUtils.triangulateShape(ring.map(q=>new T.Vector2(...q)),[]).map(t=>t.map(i=>ring[i]))
+ ;(CITY.local||=[]).push((area,i,j,data)=>{
+  let sq=[i*500,j*500,i*500+500,j*500+500];if(box[1]<sq[0]||box[0]>sq[2]||box[3]<sq[1]||box[2]>sq[3]||(data.dips??=new Set).has(name))return
+  data.dips.add(name);CITY.carve(data.ground,sq,tris.map(t=>[null,t]));let dry=([x,z])=>!inside(x,z,ring)
+  for(let k of ['lamps','cars','trees','woods','walls','things','marks','signs'])if(data[k])data[k]=data[k].filter(dry)
+  // a kerb may go round a whole block, so only the part of it in the pit goes
+  if(data.curbs)data.curbs=data.curbs.flatMap(c=>{
+   let out=[],run=[],end=()=>{if(run.length>1)out.push(run);run=[]}
+   c.forEach((q,k)=>{
+    if(k){let p=c[k-1],l=hypot(q[0]-p[0],q[1]-p[1]),m=Math.ceil(l*2),mix=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],was=dry(p)
+     if(q[0]>=box[0]-l&&q[0]<=box[1]+l&&q[1]>=box[2]-l&&q[1]<=box[3]+l)for(let i=1;i<m;i++){let e=mix(i/m),now=dry(e);if(now===was)continue;if(was){run.push(mix((i-1)/m));end()}else run=[e];was=now}
+     if(was&&!dry(q))end()}
+    if(dry(q))run.push(q)})
+   end();return out})})
+}
+CITY.pitKit={face,mesh,sheetOf,shade,plain} // for city/steurhof-subway.js
 for(let D of DIPS){
  // the line in steps of two metres, its corners rounded, with the direction across each point (to the right of the way east)
  let raw=[],p=D.line;for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[c,d]=p[i],n=ceil(hypot(c-a,d-b)/2);for(let k=0;k<n;k++)raw.push([a+(c-a)*k/n,b+(d-b)*k/n])}raw.push(p.at(-1))
@@ -36,24 +57,9 @@ for(let D of DIPS){
  let L=D.half+D.walk[0],R=D.half+D.walk[1],spotAt=(q,d)=>[q.x+q.nx*d,q.z+q.nz*d]
  // near both ends it follows the ground across its whole width as well
  let height=(s,x,z)=>{let t=min(1,s/6,(end-s)/6);return t<1?own(x,z)*(1-t)+soft(s)*t:soft(s)}
- let ring=[...Q.map(q=>spotAt(q,-L)),...Q.map(q=>spotAt(q,R)).reverse()],xs=ring.map(q=>q[0]),zs=ring.map(q=>q[1]),box=[min(...xs),max(...xs),min(...zs),max(...zs)]
+ let ring=[...Q.map(q=>spotAt(q,-L)),...Q.map(q=>spotAt(q,R)).reverse()]
  let where=(x,z)=>{let best=1e9,s=0,d=0;for(let i=1;i<=n;i++){let a=Q[i-1],b=Q[i],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz,t=min(1,max(0,((x-a.x)*dx+(z-a.z)*dz)/l)),X=x-a.x-t*dx,Z=z-a.z-t*dz,e=X*X+Z*Z;if(e<best){best=e;s=a.s+t*(b.s-a.s);d=X*b.nx+Z*b.nz}}return [s,d]}
- dips.push([box,ring]);CITY.shelves.push([box[0],box[1],box[2],box[3],(x,z)=>{if(!inside(x,z,ring))return NaN;return height(where(x,z)[0],x,z)}])
- // the squares of the map leave out their own ground there, with all that stands on it
- let tris=T.ShapeUtils.triangulateShape(ring.map(q=>new T.Vector2(...q)),[]).map(t=>t.map(i=>ring[i]))
- ;(CITY.local||=[]).push((area,i,j,data)=>{
-  let sq=[i*500,j*500,i*500+500,j*500+500];if(box[1]<sq[0]||box[0]>sq[2]||box[3]<sq[1]||box[2]>sq[3]||(data.dips??=new Set).has(D.name))return
-  data.dips.add(D.name);CITY.carve(data.ground,sq,tris.map(t=>[null,t]));let dry=([x,z])=>!inside(x,z,ring)
-  for(let k of ['lamps','cars','trees','woods','walls','things','marks','signs'])if(data[k])data[k]=data[k].filter(dry)
-  // a kerb may go round a whole block, so only the part of it in the pit goes
-  if(data.curbs)data.curbs=data.curbs.flatMap(c=>{
-   let out=[],run=[],end=()=>{if(run.length>1)out.push(run);run=[]}
-   c.forEach((q,k)=>{
-    if(k){let p=c[k-1],l=hypot(q[0]-p[0],q[1]-p[1]),m=Math.ceil(l*2),mix=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],was=dry(p)
-     if(q[0]>=box[0]-l&&q[0]<=box[1]+l&&q[1]>=box[2]-l&&q[1]<=box[3]+l)for(let i=1;i<m;i++){let e=mix(i/m),now=dry(e);if(now===was)continue;if(was){run.push(mix((i-1)/m));end()}else run=[e];was=now}
-     if(was&&!dry(q))end()}
-    if(dry(q))run.push(q)})
-   end();return out})})
+ CITY.cutPit(D.name,ring,(x,z)=>height(where(x,z)[0],x,z))
  let road=sheetOf(),walks=sheetOf(),stuff=sheetOf(),lines=sheetOf(),wall=shade(D.wall),stone=shade(D.wall,1.16),kerb=shade(0x98948a)
  let at=(i,d,up=0)=>{let q=Q[i],[x,z]=spotAt(q,d);return [x,height(q.s,x,z)+up,z]},ground=(i,d)=>{let [x,z]=spotAt(Q[i],d);return own(x,z)}
  for(let i=1;i<=n;i++){let u=i-1,strip=(o,a,b,up,c)=>face(o,[at(u,a,up),at(i,a,up),at(i,b,up),at(u,b,up)],[0,1,0],c)

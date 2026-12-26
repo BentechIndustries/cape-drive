@@ -1,7 +1,7 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Steurhof and Diep River, the last two stations on the line to the south. The platforms are as wide as in the pictures from
 // above, with their roofs on them and a palisade round each, open where people come in: at the stairs of the bridge and at the
-// zebra in Steurhof, and at the forecourt in Diep River. Read off Street View of October 2026 by eye, which was only looked
+// subway in Steurhof (city/steurhof-subway.js), and at the forecourt in Diep River. Read off Street View of October 2026 by eye, which was only looked
 // at. Heights are estimates and names are plain lettering. The tools are those of city/street-kit.js. Loaded before city/trains.js, which draws the platforms.
 if(CITY.rails){
 const {hypot,max,round}=Math,{looks,paint:{WHITE,NAVY}}=CITY.southMain,{house}=looks
@@ -31,18 +31,16 @@ const before=CITY.onPlatform;CITY.onPlatform=(x,z)=>before?.(x,z)||x>7500&&z>124
 const OFFICE={...house,on:['Cannon Street'],look:'late',bare:true,kind:0,cover:0,cornice:.1,high:3,flat:true,top:.3,wall:0xe6e2d6,trim:0x2f5f9f,sides:true,more(k){k.all(2.55,.3,.05,0x2f5f9f);if(k.l>3.4)k.words('TICKETS',k.at(0),2.7,.26,1.7,WHITE,{out:.08})}}
 // the white hut with a tiled roof on the west platform
 const TILED={...house,look:'late',bare:true,kind:0,cover:0,cornice:.14,high:4.2,wall:0xe3e4e4,trim:0xf0f0ee,roof:0x8a5a45,sides:true,fresh:true,outline:[[208,5.9],[214,5.9],[214,9.3],[208,9.3]],more(k){k.all(-.05,2.3,.03,0x8b95a6);if(k.l>5)k.part(0,.03,FLOOR,2.1,1,.05,0x3f74b8)}}
-// the blue rails of the subway to the other platform
-const SUBWAY=[[84.6,-11.6,84.6,-13.2],[84.6,-11.6,93,-11.6],[84.6,-13.2,93,-13.2]].flatMap(([a,b,c,d])=>[.55,1.05].map(y=>T_.box_(Math.min(a,c)-.03,Math.max(a,c)+.03,Math.min(b,d)-.03,Math.max(b,d)+.03,y,y+.06,0x3f82d0)).concat([[a,b],[c,d]].map(([s,q])=>T_.post(s,q,1.12,0x3f82d0,.04))))
 steurhof.build({areas:['plumstead'],
- gone:[[52.6,7.4],[54.6,-8.2],[21.6,8.9],[123.7,7.5],[141.7,7.4],[142.7,-8.7]],rows:[[224.4,-7.9,OFFICE],[211,7.6,TILED]],
+ gone:[[52.6,7.4],[54.6,-8.2],[21.6,8.9],[123.7,7.5],[141.7,7.4],[142.7,-8.7]],rows:[[224.4,-7.9,OFFICE],[211,7.6,TILED],[73.6,7.6,{...TILED,outline:[[71.6,6],[75.7,6],[75.7,9.3],[71.6,9.3]]}]],
  // tar at the ways in
- paved:[[79,94.4,-14.2,-10.6,4,1],[97.4,101.6,9.9,13.6,4,1]],
- fences:[[[5.3,3.9,'mesh',WIRE],[5.3,10.1,'mesh',WIRE],[98,10.1,'way',WIRE],[101,10.1,'mesh',WIRE],[219.9,10.1,'way',WIRE],[219.9,7,'mesh',WIRE],[219.9,4.2]],
-  [[4.9,-4.3,'mesh',WIRE],[4.9,-10.9,'mesh',WIRE],[80,-10.9,'way',WIRE],[83,-10.9,'mesh',WIRE],[220.2,-10.9,'mesh',WIRE],[220.2,-4.1]]],
+ paved:[[79,94.4,-14.2,-10.6,4,1],[76,88.4,9.7,13.6,4,1]],
+ fences:[[[5.3,3.9,'mesh',WIRE],[5.3,10.1,'mesh',WIRE],[76,10.1,'way',WIRE],[88.4,10.1,'mesh',WIRE],[219.9,10.1,'way',WIRE],[219.9,7,'mesh',WIRE],[219.9,4.2]],
+  [[4.9,-4.3,'mesh',WIRE],[4.9,-10.9,'mesh',WIRE],[78.8,-10.9,'way',WIRE],[85.6,-10.9,'mesh',WIRE],[220.2,-10.9,'mesh',WIRE],[220.2,-4.1]]],
  plain:[[0,224,3,12.5],[0,224,-13,-3]],
  // big stone pines on the verge of Prince Avenue, small trees along Cannon Street (kinds as in city/trees.js)
- trees:[...[[30,9,13],[58,10,14],[76,9,12],[88,10,14],[206,9,12]].map(([s,h,w])=>[s,11.9,h,w,4]),...[14,29,47,66,108,126,147,169,190].map((s,i)=>[s,-12.1,4.2+i%3*.5,4.6+i%2,40])],
- pieces:[...SUBWAY,...ROOFS.filter(r=>r[0]===steurhof).flatMap(r=>[canopy(r),...bench(r)]),...[35,110,175].flatMap(s=>[board(steurhof,'STEURHOF',s,9),board(steurhof,'STEURHOF',s,-9.8)])]})
+ trees:[...[[30,9,13],[58,10,14],[76,9,12],[91,10,14],[206,9,12]].map(([s,h,w])=>[s,11.9,h,w,4]),...[14,29,47,66,108,126,147,169,190].map((s,i)=>[s,-12.1,4.2+i%3*.5,4.6+i%2,40])],
+ pieces:[...ROOFS.filter(r=>r[0]===steurhof).flatMap(r=>[canopy(r),...bench(r)]),...[35,110,175].flatMap(s=>[board(steurhof,'STEURHOF',s,9),board(steurhof,'STEURHOF',s,-9.8)])]})
 
 // ---------------------------------------------------------------- Diep River: the station faces its forecourt, a long low building in two greys of blue under a sheet roof, with brick walls on either side
 const front=CITY.streetKit([[7580.6,13175],[7540.4,13333]])

@@ -76,6 +76,9 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+uct-junction-ground
+stanhope-crossing-ground
+slip-roads
 baxter-ground
 island
 table-data
@@ -152,6 +155,7 @@ rondebosch
 rondebosch-main
 rondebosch-road
 rondebosch-sides
+uct-junction
 riverside-mall
 rosendale-road
 claremont-blocks
@@ -219,6 +223,7 @@ worn-data
 who
 lions-head
 underpasses
+steurhof-subway
 near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
