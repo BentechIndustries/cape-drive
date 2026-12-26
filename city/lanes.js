@@ -335,7 +335,7 @@ const ours=m=>m[4]===.11&&m[5]===0||m[5]===1&&(m[4]===.12&&m[3]===4.05||m[4]===.
 // A freeway that tools/city.py measured lane by lane keeps the lines of its file: `two` in the table of its area has its name. Its slip
 // roads, which have none, belong to it. So do the halves of these, whose lines were measured one by one (tools/main_road.py): a square can't see the paint of the next one
 const MEASURED={claremont:['Main Road']},ARROWED={claremont:['Main Road','Stanhope Road']} // and these have all their arrows
-const ELSEWHERE=[[7091.7,7033.4]] // crossings that the neighbouring area has too, by hand: Cavendish Street at Main Road
+const ELSEWHERE=[[7091.7,7033.4,7089,7035.6,2.34,14.2,2.6]] // near which spot, and then the middle, heading, length and depth of crossings that the neighbouring area has too, by hand: Cavendish Street at Main Road
 const freeways=new Map()
 function measured(area){
  let set=freeways.get(area);if(set)return set
@@ -394,6 +394,13 @@ function onTheTar(lines,ground,x0,z0,broken=true){
   let [x,z,r,len]=l,n=parts(l),best=[0,0];if(broken&&(len===1.5||len===3))return []
   for(let k=0;k<=n;k++)if(!gone.has(k)){let a=k;while(k<n&&!gone.has(k+1))k++;if(k-a>best[1]-best[0])best=[a,k]}
   let [a,b]=best.map(k=>(k/n-.5)*len);return b-a<.6?[]:[[x+(a+b)/2*sin(r),z+(a+b)/2*cos(r),r,b-a,...l.slice(4)]]})}
+// Two solid lines of which one goes on from the other, a little to the side: both are turned until they meet in the middle
+function meetEnds(list,most){
+ for(let l of list)for(let o of list){if(o===l||hypot(o[0]-l[0],o[1]-l[1])>(l[3]+o[3])/2+1||cos(l[2]-o[2])**2<.92)continue
+  let end=(m,w)=>[m[0]+w*m[3]/2*sin(m[2]),m[1]+w*m[3]/2*cos(m[2])],w=(o[0]-l[0])*sin(l[2])+(o[1]-l[1])*cos(l[2])>0?1:-1,e=cos(l[2]-o[2])>0?-w:w,a=end(l,w),b=end(o,e),d=hypot(a[0]-b[0],a[1]-b[1])
+  if(d<.05||d>most)continue
+  let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+  for(let [m,v] of [[l,w],[o,e]]){let [x,z]=end(m,-v),dx=v*(mid[0]-x),dz=v*(mid[1]-z);m[0]=(x+mid[0])/2;m[1]=(z+mid[1])/2;m[2]=atan2(dx,dz);m[3]=hypot(dx,dz)}}}
 const laidHere=new WeakSet() // the lines that come from here, and not from a street modelled by hand
 // what a track (see arrange) has at s: how far to the left, how many lanes, how wide and from where
 function knot(l,s){let a=0,b=l.length/5-1;while(b-a>1){let m=(a+b)>>1;l[5*m]<=s?a=m:b=m}let t=b>a?max(0,min(1,(s-l[5*a])/(l[5*b]-l[5*a]||1))):0;return [l[5*a+1]+t*(l[5*b+1]-l[5*a+1]),l[5*a+2],l[5*a+3],l[5*a+4]]}
@@ -425,6 +432,7 @@ function joined(lines,marks){
 // does a line lie across the street it is on, and not along it?
 // One over both halves of a road has its middle on the island
 const athwart=m=>[0,-.3,.3].some(t=>{let x=m[0]+t*m[3]*sin(m[2]),z=m[1]+t*m[3]*cos(m[2]);return under(x,z,m[2]+PI/2)||under(x,z,m[2]-PI/2)})
+const away=(s,x,z)=>{let dx=s.u-s.X,dz=s.v-s.Z,t=max(0,min(1,((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1)));return hypot(s.X+t*dx-x,s.Z+t*dz-z)} // how far it is to a piece of a street
 // The other half of a road whose tar is one: how far to the left its middle lies, for somebody who looks along r, and its width. null if there is none, or an island between
 function otherHalf(x,z,r){
  let h=r,u=under(x,z,r);if(!u?.c.way){h=r+PI;u=under(x,z,h)}if(!u?.c.way)return null
@@ -463,6 +471,8 @@ function merged(data){
   let own=[...votes].sort((a,b)=>b[1]-a[1]||a[0].rank-b[0].rank)[0]?.[0];if(!own)continue
   for(let m of run)if(roadCells.at(m[0],m[1]).some(q=>{let o=q.chain;if(!o?.way||o===own||o.rank<own.rank)return false
    let a=piece(q),S=sin(a.r),C=cos(a.r),X=m[0]-a.a,Z=m[1]-a.b,t=X*S+Z*C;return cos(a.r-m[2])>.93&&t>=0&&t<=a.l&&abs(X*C-Z*S)<o.w/2-.3}))gone.add(m)}
+ // and where two runs come together, the first one's dashes stay
+ runs.forEach((run,k)=>{for(let m of run)if(!gone.has(m)&&runs.slice(0,k).some(l=>l.some(o=>{if(gone.has(o)||cos(o[2]-m[2])<.93)return false;let [u,v]=along(m,o);return abs(u)<(m[3]+o[3])/2-.3&&abs(v)<1.6})))gone.add(m)})
  if(gone.size)data.marks=data.marks.filter(m=>!gone.has(m))}
 CITY.lanes={
  crossings(data,i,j){
@@ -470,12 +480,13 @@ CITY.lanes={
   if(!rows)network()
   let bar=m=>!m[5]&&m[4]>=.12&&m[4]<=.2&&m[3]>3&&athwart(m),stripe=m=>!m[5]&&m[4]>=.5&&m[4]<=.65&&m[3]>1.5&&m[3]<5
   // the crossings: their middle, the heading of the road, from where to where they go to its left, and what they are painted with
-  let list=[],used=new Set()
+  let list=[],used=new Set(),alone=[] // alone: one line of a crossing without the other
   for(let hand of [true,false])for(let m of marks){if(used.has(m)||!!m[6]!==hand||!bar(m)&&!stripe(m))continue
    if(bar(m)){
     let o=marks.find(o=>o!==m&&!used.has(o)&&bar(o)&&!!o[6]===hand&&abs(sin(o[2]-m[2]))<.1&&abs(o[3]-m[3])<2&&(d=>d>1.8&&d<4.5)(abs((o[0]-m[0])*cos(m[2])-(o[1]-m[1])*sin(m[2])))&&abs((o[0]-m[0])*sin(m[2])+(o[1]-m[1])*cos(m[2]))<1.5)
     if(!o){ // its other line is in the next square
-     let k=hand?0:[2.6,-2.6].find(k=>floor((m[0]+k*cos(m[2]))/500)!==i||floor((m[1]-k*sin(m[2]))/500)!==j);if(!k)continue
+     let k=hand?0:[2.6,-2.6].find(k=>floor((m[0]+k*cos(m[2]))/500)!==i||floor((m[1]-k*sin(m[2]))/500)!==j)
+     if(!k){if(!hand&&m[4]===.12&&m[3]>4)alone.push(m);continue}
      o=[m[0]+k*cos(m[2]),m[1]-k*sin(m[2]),...m.slice(2)];(data.beyond??=[]).push(o);used.add(m)
      list.push({x:(m[0]+o[0])/2,z:(m[1]+o[1])/2,r:m[2]-PI/2,from:-m[3]/2,to:m[3]/2,deep:1.3,of:[m,o],hand,cut:true});continue} // cut: the next square has to come to the same end
     used.add(m);used.add(o);list.push({x:(m[0]+o[0])/2,z:(m[1]+o[1])/2,r:m[2]-PI/2,from:-m[3]/2,to:m[3]/2,deep:1.3,of:[m,o],hand});continue}
@@ -484,7 +495,8 @@ CITY.lanes={
    for(let o of all)used.add(o);if(all.length<3)continue
    let v=all.map(o=>at(o)[0]),mid=(min(...v)+max(...v))/2;list.push({x:m[0]+mid*C,z:m[1]-mid*S,r:m[2],from:min(...v)-mid-.3,to:max(...v)-mid+.3,deep:m[3]/2,of:all,hand})}
   // one in a place: those by hand stay, and of the others the first
-  let gone=new Set(),stay=[]
+  let gone=new Set(alone),stay=[]
+  for(let [x,z,X,Z,r,len] of ELSEWHERE)if(floor(x/500)===i&&floor(z/500)===j)for(let k of [-1.3,1.3])(data.beyond??=[]).push([X+k*cos(r),Z-k*sin(r),r,len,.12,0]) // for the stop line, which comes before it
   for(let q of list){
    let far=o=>{let dx=q.x-o.x,dz=q.z-o.z,v=dx*cos(o.r)-dz*sin(o.r),u=dx*sin(o.r)+dz*cos(o.r),half=(q.to-q.from)/2;return abs(sin(q.r-o.r))<.4&&abs(u)<q.deep+o.deep+.3&&min(v+half,o.to)-max(v-half,o.from)>.4*min(2*half,o.to-o.from)}
    let onto=o=>q.of.some(m=>bar(m)&&o.of.some(n=>{if(!bar(n))return false // two of them can lie across each other where streets meet at a slant
@@ -493,16 +505,16 @@ CITY.lanes={
    stay.push(q)}
   // They reach the kerb on both sides. Where the two halves of a road have one surface, people cross both
   let kerb=(x,z,s,c)=>{let best=1e9;for(let l of data.curbs||[])for(let i=1;i<l.length;i++){ // how far it is to the next one that way
-   let [a,b]=l[i-1],[u,v]=l[i];if(hypot(a-x,b-z)>30&&hypot(u-x,v-z)>30)continue
+   let [a,b]=l[i-1],[u,v]=l[i];if(min(a,u)>x+30||max(a,u)<x-30||min(b,v)>z+30||max(b,v)<z-30)continue
    let p=u-a,q=v-b,d=s*q-c*p;if(abs(d)<1e-6)continue
    let t=((a-x)*q-(b-z)*p)/d,k=((a-x)*c-(b-z)*s)/d;if(k>=0&&k<=1&&t>-1&&t<best)best=t}return best}
   let more=[]
   for(let q of stay){if(q.hand||gone.has(q.of[0]))continue
-   let S=sin(q.r),C=cos(q.r),half=q.cut?null:otherHalf(q.x,q.z,q.r),over=half?half.v+sign(half.v)*half.w/2:0,grown=[0,0] // over: where the other half ends
+   let S=sin(q.r),C=cos(q.r),half=otherHalf(q.x,q.z,q.r),over=half?half.v+sign(half.v)*half.w/2:0,grown=[0,0] // over: where the other half ends
    for(let side of [1,-1]){
-   let end=side>0?q.to:-q.from,most=over*side>0?abs(over)-end+1:8,near=kerb(q.x+side*end*C,q.z-side*end*S,side*C,-side*S),reach=near<=most?near-.2:over*side>0?abs(over)-.2-end:0,edge=side*(end+reach)
+   let end=side>0?q.to:-q.from,most=over*side>0?abs(over)-end+1:8,near=q.cut&&over*side>0?1e9:kerb(q.x+side*end*C,q.z-side*end*S,side*C,-side*S),reach=near<=most?near-.2:over*side>0?abs(over)-.2-end:0,edge=side*(end+reach)
    let X=q.x+side*(end+reach/2)*C,Z=q.z-side*(end+reach/2)*S
-   if(reach<.5||reach>2&&!(over*side>0&&near>most)&&roadCells.at(X,Z).some(s=>{let dx=s.u-s.X,dz=s.v-s.Z,t=max(0,min(1,((X-s.X)*dx+(Z-s.Z)*dz)/(dx*dx+dz*dz||1)));return s.w>=LEAST&&abs(sin(s.r-q.r))>.35&&hypot(s.X+t*dx-X,s.Z+t*dz-Z)<s.w/2}))continue // not into a side street
+   if(reach<.5||reach>3&&!(over*side>0&&near>most)&&roadCells.at(X,Z).some(s=>s.w>=LEAST&&abs(sin(s.r-q.r))>.35&&away(s,X,Z)<s.w/2))continue // not into a side street
    // with a crossing of its own on the other half, this one's stands in for it
    let a=side>0?q.to:edge,b=side>0?edge:q.from
    if(stay.some(p=>p!==q&&p.hand&&hypot(p.x-(q.x+(a+b)/2*C),p.z-(q.z-(a+b)/2*S))<7))continue
@@ -511,7 +523,15 @@ CITY.lanes={
    for(let p of stay)if(p!==q&&!p.hand&&!gone.has(p.of[0])){let dx=p.x-q.x,dz=p.z-q.z,v=dx*C-dz*S,u=dx*S+dz*C;if(abs(u)<q.deep+p.deep+2.5&&v>a-1&&v<b+1&&abs(sin(p.r-q.r))<.4)for(let m of p.of)gone.add(m)}
    grown[side>0?1:0]=reach
    if(stripe(q.of[0]))for(let v=side>0?q.to+.9:q.from-.9;side>0?v<edge-.1:v>edge+.1;v+=1.2*side)more.push([q.x+v*C,q.z-v*S,q.r,q.of[0][3],q.of[0][4],0])}
+   // one that would end in the middle of a wide junction, with tar and no kerb ahead, goes altogether
+   if(!q.cut&&bar(q.of[0])&&[1,-1].some(side=>{if(grown[side>0?1:0])return false
+    let v=(side>0?q.to:-q.from)+1.7,X=q.x+side*v*C,Z=q.z-side*v*S
+    return kerb(q.x+side*(v-1.7)*C,q.z-side*(v-1.7)*S,side*C,-side*S)>2&&roadCells.at(X,Z).some(s=>s.w>=LEAST&&abs(sin(s.r-q.r))<.35&&away(s,X,Z)<s.w/2)&&!stay.some(p=>p!==q&&!gone.has(p.of[0])&&abs(sin(p.r-q.r))<.4&&hypot(p.x-X,p.z-Z)<(p.to-p.from)/2+1)})){for(let m of q.of)gone.add(m);continue}
    let [a,b]=grown;if(a+b&&bar(q.of[0]))for(let m of q.of){gone.add(m);let k=cos(m[2]-q.r-PI/2)<0?-1:1,mid=k*(b-a)/2;let l=[m[0]+mid*sin(m[2]),m[1]+mid*cos(m[2]),m[2],m[3]+a+b,...m.slice(4)],n=data.beyond?.indexOf(m)??-1;if(n<0)more.push(l);else data.beyond[n]=l}}
+  // where a street is narrower than the map says, a crossing doesn't begin on the pavement
+  if(data.ground?.[0])for(let q of stay)if(!q.hand&&!q.cut&&bar(q.of[0])&&!q.of.some(m=>gone.has(m))){
+   let off=leaving(q.of,data.ground[0],i*500,j*500);if(!q.of.every(m=>(off.get(m)?.size||0)>.2*(parts(m)+1)))continue
+   for(let m of q.of)gone.add(m);more.push(...onTheTar(q.of,data.ground[0],i*500,j*500,false).filter(m=>m[3]>3))}
   if(!gone.size&&!more.length)return
   data.marks=[...marks.filter(m=>!gone.has(m)),...more]},
  tile(area,i,j,data){
@@ -542,6 +562,10 @@ CITY.lanes={
   for(let l of split){let from=-l[3]/2,to=l[3]/2,s=sin(l[2]),c=cos(l[2])
    for(let m of firm){let dx=m[0]-l[0],dz=m[1]-l[1],t=dx*s+dz*c,k=m[3]/2;if(abs(dx*c-dz*s)>.35||abs(sin(l[2]-m[2]))>.2||t-k>=to||t+k<=from)continue;if(t<(from+to)/2)from=max(from,t+k);else to=min(to,t-k)}
    if(to-from<l[3]-.01){let mid=(from+to)/2;if(to-from<.3)lines.splice(lines.indexOf(l),1);else{l[0]+=mid*s;l[1]+=mid*c;l[3]=to-from}}}
+  // no solid line right beside one of the median in the file
+  {let median=data.marks.filter(m=>m[4]===.14&&m[3]>3);if(median.length)lines=lines.filter(l=>l[5]||l[3]===1.5||l[3]===3||!median.some(m=>{let dx=m[0]-l[0],dz=m[1]-l[1],s=sin(l[2]),c=cos(l[2]);return abs(sin(m[2]-l[2]))<.15&&abs(dx*s+dz*c)<(m[3]+l[3])/2-.5&&abs(dx*c-dz*s)<1.4}))}
+  // where one street goes on in another, the solid middle lines of both end in the same place
+  meetEnds(firm,.7)
   data.marks=[...data.marks.filter(m=>m[6]||!ours(m)),...lines]
   if(!MEASURED[area])merged(data) // Main Road there has yellow lines along both kerbs
   // the arrows, each with the lines beside it
@@ -552,9 +576,10 @@ CITY.lanes={
    let {c,s,y,v}=u;if(!c.way&&v<0){y=1-y;v=-v}let q=c.track[y]&&knot(c.track[y],s);return !q||q[1]<(c.way?2:1)||v>q[3]+.6||v<q[3]-q[1]*q[2]-.6})},
  clear(data,i,j){
   if(!data.marks)return
-  let lane=m=>!m[6]&&(m[4]===.11&&!m[5]||m[4]===.12&&!m[5]&&m[3]===3||m[5]===1&&m[4]<=.12),lines=data.marks.filter(lane),rest=data.marks.filter(m=>!lane(m))
+  let lane=m=>!m[6]&&(m[4]===.11&&!m[5]||m[4]===.12&&!m[5]&&!across(m)||m[5]===1&&m[4]<=.12),lines=data.marks.filter(lane),rest=data.marks.filter(m=>!lane(m))
   // the streets modelled by hand have painted theirs by now
   {let there=byHand9(rest);lines=lines.filter(l=>!laidHere.has(l)||!there(l))}
+  meetEnds(lines.filter(l=>!laidHere.has(l)&&l[4]===.12&&!l[5]&&l[3]>1.6),.45)
   let left=new Set(lines);lines=[...lines,...joined(lines,rest)]
   if(data.ground?.[0])lines=[...lines.filter(l=>!laidHere.has(l)),...onTheTar(lines.filter(l=>laidHere.has(l)),data.ground[0],i*500,j*500)]
   // a stop line reaches to the middle line, wherever that is
@@ -567,14 +592,22 @@ CITY.lanes={
   if(data.ground?.[0]){let short=b=>!b[6]&&across(b)&&b[4]>.28&&b[4]<.35;rest=[...rest.filter(b=>!short(b)),...onTheTar(rest.filter(short),data.ground[0],i*500,j*500,false)]}
   let stop=([x,z,q])=>{let [mid,len]=CITY.stopSpan(q);return [x+mid*cos(q.r),z-mid*sin(q.r),q.r+PI/2,len,.3,0]}
   for(let o of data.stops||[]){let part=half(stop(o),lines),[mid]=CITY.stopSpan(o[2]);if(part)o[2].span=part.map(t=>mid+t)}
-  let bars=[...rest.filter(across),...(data.stops||[]).map(stop)]
+  // where the two halves of a road come to a junction at different angles, their stop lines end where they would cross
+  {let short=rest.filter(b=>!b[6]&&across(b)&&b[4]>.28&&b[4]<.35)
+   for(let a of short)for(let b of short){if(a===b||hypot(a[0]-b[0],a[1]-b[1])>9)continue
+    let q=sin(a[2])*cos(b[2])-cos(a[2])*sin(b[2]),dx=b[0]-a[0],dz=b[1]-a[1];if(abs(q)<.1)continue
+    let t=[(dx*cos(b[2])-dz*sin(b[2]))/q,(dx*cos(a[2])-dz*sin(a[2]))/q];if([a,b].some((l,k)=>abs(t[k])>l[3]/2-.3))continue
+    ;[a,b].forEach((l,k)=>{let w=t[k]>0?-1:1,len=abs(t[k])+l[3]/2-.25,m=t[k]+w*(.25+len/2);l[0]+=m*sin(l[2]);l[1]+=m*cos(l[2]);l[3]=len})}}
+  let bars=[...rest.filter(across),...(data.stops||[]).map(stop),...ELSEWHERE.filter(([x,z])=>floor(x/500)===i&&floor(z/500)===j).map(([,,...b])=>[...b,0])]
   for(let b of [...bars])if(b[4]===.12&&!bars.some(o=>o!==b&&o[4]===.12&&hypot(o[0]-b[0],o[1]-b[1])<3.5))for(let k of [-2.6,2.6])bars.push([b[0]+k*cos(b[2]),b[1]-k*sin(b[2]),...b.slice(2)]) // the other line of this crossing is in the next square
   // and none runs on between the two lines of a crossing
   for(let b of [...bars])if(b[4]===.12&&b[3]>3&&athwart(b)){let o=bars.find(o=>o!==b&&o[4]===.12&&abs(sin(o[2]-b[2]))<.1&&(d=>d>.8&&d<4.5)((o[0]-b[0])*cos(b[2])-(o[1]-b[1])*sin(b[2]))&&abs((o[0]-b[0])*sin(b[2])+(o[1]-b[1])*cos(b[2]))<1.5);if(o)bars.push([(b[0]+o[0])/2,(b[1]+o[1])/2,b[2],b[3],hypot(o[0]-b[0],o[1]-b[1]),0])}
   for(let b of bars)lines=lines.flatMap(l=>hypot(l[0]-b[0],l[1]-b[1])<(l[3]+max(b[3],b[4]))/2+1?trim(l,b):[l])
   // and those by hand end at a zebra and at a crossing from the map as well
   {let hand=m=>m[6]&&m[3]>1.4&&(m[4]<.13&&m[5]<2||m[5]===3)&&!across(m),stripes=bars.filter(b=>b[4]>.4&&b[4]<.7&&!b[5]||b[4]===.12&&!b[6])
-   if(stripes.length)rest=rest.flatMap(m=>{if(!hand(m))return [m];let l=[m];for(let b of stripes)if(hypot(m[0]-b[0],m[1]-b[1])<(m[3]+max(b[3],b[4]))/2+1)l=l.flatMap(q=>trim(q,b));return l})}
+   if(stripes.length)rest=rest.flatMap(m=>{if(!hand(m))return [m];let l=[m];for(let b of stripes)if(hypot(m[0]-b[0],m[1]-b[1])<(m[3]+max(b[3],b[4]))/2+1)l=l.flatMap(q=>trim(q,b));return l})
+   // nor does a dash run through a stop line
+   let stops=bars.filter(b=>b[4]>.28&&b[4]<.35&&!b[5]);if(stops.length)rest=rest.filter(m=>!(m[6]&&!m[5]&&m[3]>1.4&&m[3]<3.2&&m[4]<.13&&!across(m)&&stops.some(b=>trim(m,b)[0]!==m)))}
   // stop lines are as thick as each other everywhere, those by hand too
   data.marks=[...rest.map(b=>!b[5]&&b[4]>.2&&b[4]<.45&&b[3]>1.5?[...b.slice(0,4),.3,...b.slice(5)]:b),...lines]
   if(!data.arrows)return

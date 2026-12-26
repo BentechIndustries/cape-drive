@@ -29,5 +29,5 @@ wide('Feldhausen Avenue',5);wide('Selborne Road',6.4)
  let row=street('Protea Road'),p=row?.[2]||[],a=p.findIndex(q=>q[0]===6704.8),b=p.findIndex(q=>q[0]===6745.4)
  if(a>0&&b>a){let [name,w,,...more]=row,q=[6660.5,7177.3]
   south.R[south.R.indexOf(row)]=[name,8.2,[q,...p.slice(a,b+1)],...more];south.R.push([name,w,[...p.slice(0,a),q],...more],[name,w,p.slice(b),...more]);CITY.number()}}
-CITY.ownStops=[...CITY.ownStops||[],[6777.4,7075.9],[6769.2,7061.9]]
+CITY.ownStops=[...CITY.ownStops||[],[6777.4,7075.9],[6769.2,7061.9],[6703.9,7135.4]] // the last one is before the zebra in Protea Road
 }
