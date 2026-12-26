@@ -895,7 +895,7 @@ The valley of Hout Bay runs from Suikerbossie in the north to the mountain above
 
 * `city/houtbay-homes.js` gives the homes of Imizamo Yethu and Hangberg their look: iron, boards and brick, and the red-roofed council flats of Hangberg. Each outline is real. What a home is made of follows its size and place, after aerial pictures, and its colours are made up. `HUDDLED` in `tools/city.py` keeps garden walls out of these streets.
 * `city/chapmans-peak.js` has the end of Chapman's Peak Drive: the stone walls on the sea side and the toll plaza. The four lanes, booths, boom gates and the control building are where the map has them. The canopy and the traffic islands are set out from aerial pictures, and all heights are estimates. Where exactly the real wall has gaps is not known: here it stands wherever the ground falls away beside the road.
-* In reality the road goes on to Noordhoek. Here it ends in a turning circle 100 m past the toll plaza (`ADDED` in `tools/city.py`).
+* In reality the road goes on to Noordhoek. Here it winds down from the toll plaza to the beach road in the south: see [The southern beach road](#the-southern-beach-road).
 * `GROUNDS` in `tools/city.py` lets the player go on the beach and round the harbour, where no street runs.
 * `city/houtbay-ways.js` keeps every mapped footpath free of garden walls, trees and lamps, and stands the gates of the gated complexes where the map has them. All of them are open, so nobody ends up behind one. Baye du Bois has its white walls there. It also keeps parked cars out of the lanes of the through roads.
 * `eased()` in `tools/area_land.py` moves the ground under the streets of an area a little, until a car at 60 km/h rides over every bend of it without a jolt. Run `tools/houtbay_harbour.py` after it.
@@ -903,6 +903,17 @@ The valley of Hout Bay runs from Suikerbossie in the north to the mountain above
 * `city/houtbay-harbour.js` draws the quays, piers, breakwaters, pontoons and boats. Every edge and pontoon comes from OpenStreetMap through `tools/houtbay_harbour.py`, which also lowers the basin and raises the beach: the open height data has most of the sand under water. How high the quays are, and which boat lies where, is made up.
 * `city/houtbay-beach.js` draws Main Road from the filling station to the Chapman's Peak Hotel, as `city/houtbay-village.js` does from Kronendal to the bridge and Dorman Place: shops, walls, hedges and trees one by one, set out from Street View and aerial pictures that were only looked at. Heights and colours are estimates, and signs are plain lettering.
 * `city/houtbay-places.js` has Mariner's Wharf, the teal-roofed buildings by the fishing pier and the bronze leopard on its rock. The outlines are real; the red roof, the teal roofs and the walks follow aerial pictures; windows, doors, heights and the shape of the rock are estimates.
+
+## The southern beach road
+
+One road goes all the way round the edge of the map. Down the east side it is the M5. From its corner by Prince George Drive it goes on as Baden Powell Drive, 9.4 km along the south edge past Retreat, Bergvliet and Tokai, and then climbs 80 m in 3 km round the foot of Constantiaberg to the toll plaza of Chapman's Peak Drive. The real Baden Powell Drive runs along False Bay further south, and the land beyond this shore isn't in the game, so the line of the road, the beach and the climb are made up.
+
+* `tools/south_road.py` holds all of it: the line (`FLAT` and `CLIMB`), the streets that used to stop at the edge and now end on the road (`JOINS`), whose ground it is (`rings`), the flat ground at the foot of the mountain (`foot`) and the shelf, rock and cliff of the climb (`cliffs`).
+* It is two areas in `tools/city.py`: `beach`, which has pavements, lamps and a sea front, and `peak`, the climb, which is `WILD`. Their rings cut into the areas behind them, and `tools/hand_over.py beach peak` takes away what those still draw there.
+* Their ground lies on top of what the areas behind did to theirs. Run `python3 tools/area_land.py beach peak` again after a change to the ground of Constantiaberg, Hout Bay, Constantia or Plumstead.
+* `tools/seafront.py south` works out this sea front and leaves that of the M5 as it is.
+* To build the road again after moving its line: `seafront.py south`, `island.py`, `constantiaberg.py`, `area_land.py beach`, `city.py beach`, `city.py peak`, `area_land.py beach peak`, `hand_over.py beach peak`, `rivers.py beach`, `tree_sites.py --only beach`, `street_trees.py beach`, `map_edge.py`. `island.py` only moves the ground near where the shore has moved since the last `city/island.js`.
+* The stone walls of the climb come from `city/chapmans-peak.js`, as on the real part. The real road's half tunnel, canopy and catch fences are left out.
 
 ## Foreshore
 

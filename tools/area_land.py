@@ -306,6 +306,7 @@ def build(name, base):
     if name == 'peak': H = south_road.cliffs(was, X, Z)
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
     tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
+    if name == 'beach': H = city.benches(H, [row(LineString(south_road.FLAT))], X, Z, 10, origin)  # it runs evenly over what the streets and ponds beside it did to the ground
     if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
     H = dug(H, X, Z, name, tar)
     if name not in seafront.FRONTS: H = firm(H, X, Z, name)
@@ -321,6 +322,7 @@ def build(name, base):
             if fall is not None: H[a, b] = max(H[a, b], level - fall * d)
             if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
     H = eased(H, [(r[1], r[2]) for r in area['R']], origin, ring)
+    if name == 'beach': H = city.benches(H, [row(LineString(south_road.FLAT))], X, Z, 6, origin)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
     if name == 'peak': mine = shapely.union_all([mine, south_road.PLAZA])
     mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)

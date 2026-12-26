@@ -95,7 +95,7 @@ def rings(older):
 UPPER = [(-1213.3, 16346.4), (-1224.1, 16317.9)]  # on up the lanes of the toll plaza, where the older ground has a fault
 PLAZA = Polygon([(-1262, 16326), (-1190, 16305), (-1165, 16372), (-1235, 16400)])  # this ground is levelled again too
 TO, LEVEL = 81.3, .72  # how high the climb ends, and after what share of its length it is up. It begins on the ground as it lies
-SHELF, ROCK, FOOT = 12, 1.5, .22  # half the width of the level ground, how steeply the cliff falls below it, and the slope at the water
+SHELF, ROCK, FOOT = 16, 1.5, .22  # half the width of the level ground, how steeply the cliff falls below it, and the slope at the water
 
 
 
