@@ -1586,7 +1586,8 @@ void facade(inout vec4 diffuse_){
  else if(type==12){paint*=mix(1.,.74+.36*(.5+.5*sin(f.x*82.6)),1.-smoothstep(.015,.05,px.x));paint*=.84+.3*vn(f*vec2(.8,.3)+vH.y*9.);paint=mix(paint,vec3(.28,.13,.07),smoothstep(.72,.9,vn(f*vec2(1.7,.5)+3.))*.4);fRough=.5;fMetal=.25;}
  else if(type==14){fRough=.05;fGlass=.8;fAlpha=max(.30,1.-cov(.05,vS.y-.05,f.y,px.y));paint=mix(vec3(.10,.17,.18),vec3(.5),1.-cov(.05,vS.y-.05,f.y,px.y));}
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
- else if(type==17){float r=max(bars(f.x,.125,.011,px.x),1.-cov(.06,vS.y-.055,f.y,px.y));fAlpha=r;fRough=.5;}
+ else if(type==17){float pale=-vH.w; // iron bars between two rails, or pales of concrete, half as wide as this, with the rails behind them
+  fAlpha=pale>0.?max(bars(f.x,.17,pale,px.x),max(bar(f.y-.28,.05,px.y),bar(f.y-vS.y+.38,.05,px.y))):max(bars(f.x,.125,.011,px.x),1.-cov(.06,vS.y-.055,f.y,px.y));fRough=pale>0.?.9:.5;}
  else if(type==18){float n=vn(f*3.)*.3+vn(f*11.)*.3+mix(.5,vn(f*vec2(34.,26.)),1.-smoothstep(.02,.07,far))*.4;paint*=.12+1.7*n*n+.35*n;}
  else if(type==23){ // cast iron: rings and scrolls between two bars, or turned balusters
   float h=vS.y,m=vH.w>.5?.2:.44,x=(fract(f.x/m)-.5)*m,y=f.y-h*.5,a=max(px.x,px.y),r;
@@ -7717,6 +7718,7 @@ addEventListener('load',async()=>{
 <script src="city/bowl-towers.js"></script>
 <script src="city/camps-beach.js"></script><script src="city/atlantic.js"></script>
 <script src="city/uct.js"></script>
+<script src="city/observatory-pool.js"></script>
 <script src="city/site-fences-data.js"></script>
 <script src="city/site-fences.js"></script>
 <script src="city/gps.js"></script>
