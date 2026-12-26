@@ -22,4 +22,6 @@ const DRIVE=[front(16.8,3.4),front(16.8,-13),[7426.5,5650],[7428,5615],[7424,559
 const OTHERS=[[7366.5,7395.5,5412,5472.5],[7383,7389,5473.5,5479.5],[7367.8,7374.6,5472.7,5478.4]]
 // where cameras stand, and which way they look
 const CAMERAS=[[7415.2,5681.2,.6],[7431,5688,-.5],[7443.5,5640,-2],[7440,5575,-2.4],[7500,5512,2.6],[7546,5398,-1.7],[7536,5320,-2.4],[7470,5284.5,0],[7404.5,5288,.6],[7391,5342,.4],[7389,5388,2.1],[7365,5450,-.6],[7396,5520,1.3],[7431.5,5341,.9],[7431.5,5378,1.8],[7407,5660,.9]]
+// people out for a walk turn up beside every lamp. Not beside those in here
+;(CITY.keepOut??=[]).push(RING)
 return {FLOOR,TERRACE,HOUSE,DECK,STEPS,at,front,deg,GATE,WICKET,BOOTH,EAST,WEST,RING,DRIVE,OTHERS,CAMERAS}})()

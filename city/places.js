@@ -66,7 +66,7 @@ CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>
 // files that draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
  [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
- [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock'],
+ [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3172,-1112,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock'],
  [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge'],
  [3126,12767,'Groot Constantia'],[5490,11720,'Constantia Village'],[5555,12580,'Constantia Emporium'],[6035,10717,'Alphen'],
  [-4960,11910,'Sandy Bay Beach'],[-6064,12670,'Rocket House'],[-7079,13431,'Wreck of the BOS 400'],[-5950,13474,'Karbonkelberg radar station'],[-6700,12420,'Oudeschip'],[-7150,13640,'Duiker Point'],
