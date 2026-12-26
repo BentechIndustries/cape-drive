@@ -1,6 +1,6 @@
 'use strict'
-// An Easter egg: a wingsuit that somebody left on Signal Hill, beside the grass where the paragliders take off.
-// Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
+// A wingsuit that somebody left on Signal Hill, beside the grass where the paragliders take off. Until it is found it has
+// its own place on the map, a tall banner and a column of orange smoke. Whoever puts it on (E) keeps it, also the next time
 // they play. From then on Space in the air spreads the arms, wherever there is some air below: off a low roof for a
 // moment, off the stadium for a few seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
 // made up to be fun, with the glide of about 3 to 1 that real suits have.
@@ -493,16 +493,47 @@ const ribbon=(()=>{
  let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.castShadow=false
  let stick=new T.Mesh(new T.CylinderGeometry(.012,.016,2.05,6).translate(0,1,0),new T.MeshLambertMaterial({color:0xb9bdbd}));dress(stick);stick.position.set(0,0,0);m.add(stick);return m})()
 left.position.set(SPOT.x,SPOT.y,SPOT.z);left.quaternion.setFromUnitVectors(V(0,1,0),SPOT.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),SPOT.out+.35));ribbon.position.set(...SPOT.pole)
+let clock_=0
+// What shows it from far away until somebody has taken it: a banner on a pole, and orange smoke that rises above the hill
+const lettered=(w,h,px,draw)=>{let cv=document.createElement('canvas');cv.width=w*px;cv.height=h*px;draw(cv.getContext('2d'),cv.width,cv.height);let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25})}
+const flag=(()=>{
+ let g=new T.Group(),W=1.15,H=4.6,cloth_=lettered(W,H,128,(c,w,h)=>{
+  c.fillStyle='#ff5a0c';c.fillRect(0,0,w,h);c.fillStyle='#14181c';c.fillRect(0,h-w*.32,w,w*.32);c.translate(w/2,(h-w*.32)/2);c.rotate(-PI/2);c.fillStyle='#fff';c.font=`900 ${w*.72}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText('WINGSUIT',0,w*.04,h*.86)})
+ let pole=new T.Mesh(new T.CylinderGeometry(.03,.045,6.4,8).translate(0,3.2,0),new T.MeshLambertMaterial({color:0xb9bdbd}));g.add(pole)
+ for(let turn of [0,PI]){let m=new T.Mesh(new T.PlaneGeometry(W,H),cloth_);m.rotation.y=turn;m.position.set(W/2+.05,4,turn?-.012:.012);g.add(m)}
+ g.position.set(...SPOT.pole);g.position.x-=sin(SPOT.out)*1.2;g.position.z-=cos(SPOT.out)*1.2;g.rotation.y=SPOT.out;return scene(g)})()
+const PUFFS=CITY.small?36:64,RISE_=130,smoke=(()=>{
+ let cv=document.createElement('canvas');cv.width=cv.height=64;let c=cv.getContext('2d'),q=c.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(255,255,255,.75)');q.addColorStop(.5,'rgba(255,255,255,.35)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,64,64)
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(PUFFS*3),3).setUsage(T.DynamicDrawUsage))
+ let m=scene(new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(cv),color:0xff6a1a,size:11,transparent:true,opacity:.5,depthWrite:false,fog:false})));m.castShadow=false;m.position.set(SPOT.pole[0]+cos(SPOT.out)*10,SPOT.pole[1],SPOT.pole[2]-sin(SPOT.out)*10);return m})() // a few steps to the side, out of the player's face
+function drawSmoke(){
+ let a=smoke.geometry.attributes.position,w=glide.wind;for(let i=0;i<PUFFS;i++){let u=(i/PUFFS+clock_/30)%1,k=1+u*5;a.setXYZ(i,w.x*u*u*18+k*.8*sin(i*2.4+clock_*.5),.6+u*RISE_,w.z*u*u*18+k*.8*cos(i*1.7+clock_*.4))}a.needsUpdate=true}
+// The place on the map, and where fast travel to it puts the player: a few steps before the bag, with the car in the car park
+const PIN=[SPOT.x,SPOT.z,'Wingsuit','flysuit',false,true],START_={x:SPOT.x+sin(SPOT.out)*4.5,z:SPOT.z+cos(SPOT.out)*4.5,yaw:SPOT.out,car:glide.sites.find(s=>s.id==='flysignal').car}
+function mark(){let i=atlasPins.indexOf(PIN);if(owned&&i>=0)atlasPins.splice(i,1);else if(!owned&&i<0)atlasPins.push(PIN);if(owned&&atlasPick===PIN)pickAtlas(null)}
+mark()
+// It used to lie on the roof of the stadium. Whoever climbs up there for it finds a board that tells where it is now
+const BOARDS=CITY.stadiumPlan.HATCH.map(({sp,end,g})=>{
+ let W=1.5,H=.95,board=lettered(W,H,340,(c,w,h)=>{
+  c.fillStyle='#ff5a0c';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(w*.03,h*.045,w*.94,h*.91);c.textAlign='center';c.fillStyle='#14181c';c.font=`900 ${h*.17}px Arial`;c.fillText('WINGSUIT',w/2,h*.25);c.font=`700 ${h*.105}px Arial`;c.fillText('has moved to',w/2,h*.41)
+  c.fillStyle='#d8480a';c.font=`900 ${h*.19}px Arial`;c.fillText('SIGNAL HILL',w/2,h*.63);c.fillStyle='#14181c';c.font=`600 ${h*.082}px Arial`;c.fillText('Next to the paragliders. It is on the map.',w/2,h*.83,w*.88)})
+ let d=end-2.7,[x,y,z]=sp(d,0,g(d)),[u,,v]=sp(end+.5,0,0),o=new T.Group(),leg=new T.MeshLambertMaterial({color:0x4a4e50})
+ let face_=new T.Mesh(new T.PlaneGeometry(W,H),board),back=new T.Mesh(new T.BoxGeometry(W+.04,H+.04,.03),leg);face_.position.set(0,.95,.02);back.position.set(0,.95,0);o.add(face_,back)
+ for(let e of [-.55,.55]){let l=new T.Mesh(new T.BoxGeometry(.05,1.5,.05),leg);l.position.set(e,.6,-.04);o.add(l)}
+ o.position.set(x,y,z);o.rotation.y=Math.atan2(u-x,v-z);return scene(o)})
+const atBoard=()=>!owned&&walk&&hero.grounded&&BOARDS.some(o=>o.visible&&o.position.distanceTo(V(person.x,hero.y,person.z))<4)
+function mini(m){if(!owned){m.fillStyle='#ff5a0c';m.strokeStyle='#fff';m.lineWidth=2.5;m.beginPath();m.arc(SPOT.x,SPOT.z,8,0,7);m.fill();m.stroke()}}
 function drawSpot(x,z){
+ for(let o of BOARDS)o.visible=!owned&&hypot(x-o.position.x,z-o.position.z)<160
+ let away_=hypot(x-SPOT.x,z-SPOT.z);flag.visible=!owned&&away_<900;smoke.visible=!owned&&away_<3500;if(smoke.visible){smoke.material.size=11*Math.max(1,away_/450);smoke.material.opacity=Math.min(.8,.5+away_/5000);drawSmoke()} // thicker from far off, or nobody would see it from the city
  let d=hypot(x-SPOT.x,z-SPOT.z);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
  let a=ribbon.geometry.attributes.position,t=clock_,w=Math.atan2(glide.wind.x,glide.wind.z);for(let i=0;i<=12;i++){let u=i/12,s=u*1.5,sway=.16*u*sin(t*6.5-u*7)+.07*u*sin(t*11+u*5),X=sin(w)*s*.94+cos(w)*sway,Z=cos(w)*s*.94-sin(w)*sway,Y=1.98-.42*u*u+.05*u*sin(t*4.3-u*4);a.setXYZ(i*2,X,Y,Z);a.setXYZ(i*2+1,X,Y-.085,Z)}
  a.needsUpdate=true}
-let clock_=0
 // The picture goes dark for a moment
 const veil_=document.createElement('div');veil_.style.cssText='position:fixed;inset:0;z-index:3;background:#05080a;opacity:0;pointer-events:none;transition:opacity .28s';document.body.append(veil_)
 let veiled=null
 const veil=(long,then,hold)=>{veiled={t:0,long:.3+long,then,hold};veil_.style.opacity=1}
-function give(){owned=true;keep('wingsuit','1')}
+function give(){owned=true;keep('wingsuit','1');mark()}
 function take(){
  veil(.45,()=>{give();say(CITY.touch?'Wingsuit on. Run off the edge, then tap Jump in the air to spread your arms':'Wingsuit on. Run off the edge, then press Space in the air to spread your arms',14)});hero.dip=.45;setTimeout(zip,180)}
 
@@ -518,10 +549,11 @@ function hint(){
  if(ready&&airborne())return 'Space　Spread your arms'
  if(noteT>0)return note
  if(beside())return 'E　Put on the wingsuit'
+ if(atBoard())return `The wingsuit is on Signal Hill${gap}M　Map`
  if(ready&&flights<6)return `Run off the edge${gap}Space in the air　Spread your arms`
  return glide.hint()}
 function tips(){ // the same for a touch screen, which has no line of keys
- let t='';if(CITY.touch&&showTouch.checked&&walk)t=on?on.chute?on.chute.t<5&&flights<4?'Pull the stick down to slow down and land':'':height()<LOW+6&&on.t>2?'Pull down to slow down, tap Jump to roll':on.t<7&&flights<4?'Stick up dives, down pulls up. Jump opens the parachute':'':ready&&airborne()?'Tap Jump to spread your arms':noteT>0?note:beside()?'Tap Use to put on the wingsuit':ready&&flights<6?'Run off the edge, then tap Jump in the air':''
+ let t='';if(CITY.touch&&showTouch.checked&&walk)t=on?on.chute?on.chute.t<5&&flights<4?'Pull the stick down to slow down and land':'':height()<LOW+6&&on.t>2?'Pull down to slow down, tap Jump to roll':on.t<7&&flights<4?'Stick up dives, down pulls up. Jump opens the parachute':'':ready&&airborne()?'Tap Jump to spread your arms':noteT>0?note:beside()?'Tap Use to put on the wingsuit':atBoard()?'The wingsuit is on Signal Hill, see the map':ready&&flights<6?'Run off the edge, then tap Jump in the air':''
  if(tip.textContent!==t&&t)tip.textContent=t;tip.classList.toggle('on',!!t)}
 const button=()=>on?on.chute?'Let go of the parachute (E)':'Open the parachute (E)':beside()?'Put on the wingsuit (E)':glide.button()
 
@@ -539,7 +571,7 @@ function frame(dt,x,z){
  if(on||gone||canopy.visible)drawCanopy(dt)}
 
 const own=value=>({value,writable:true}),get=f=>({get:f})
-CITY.glide=Object.create(glide,{step:own(step),frame:own(frame),key:own(key),camera:own(camera),hint:own(hint),button:own(button),
+CITY.glide=Object.create(glide,{start:own(id=>id==='flysuit'?START_:glide.start(id)),step:own(step),frame:own(frame),key:own(key),camera:own(camera),hint:own(hint),button:own(button),
  view:own(()=>{if(on){far=!far;keep('wingsuit-view',far?'far':'near')}else glide.view()}),arm:own((i,loose,F,N)=>on?loose:glide.arm(i,loose,F,N)),
  short:get(()=>on?on.chute?'Let go':'Parachute':beside()?'Put on':''),flying:get(()=>!!on||glide.flying),paragliding:get(()=>glide.flying),speed:get(()=>on?on.V:undefined)})
 // More lines for Flying in the pause menu, in the form of KEYS in city/pause.js, once the suit has been found
@@ -547,4 +579,4 @@ const KEYS=[
  ['Space','With the wingsuit, spread your arms in the air. Press again for the parachute','Jump'],
  ['W S','Dive, and pull up. Pull up just before landing',['Stick up or down','Dive, and pull up. Pull up just before landing']],
  ['Space','Close to the ground, roll as you land','Jump']]
-return {get keys(){return owned?KEYS:[]},give,take,spread,spot:SPOT,left,me,pose,canJump,canSpread,forget(){owned=false;flights=0;keep('wingsuit','0');keep('wingsuit-flights',0)},get owned(){return owned},get on(){return !!on},get state(){return on},get home(){return home},get far(){return far},set far(v){far=v}}})()
+return {mini,get keys(){return owned?KEYS:[]},give,take,spread,spot:SPOT,left,me,pose,canJump,canSpread,forget(){owned=false;mark();flights=0;keep('wingsuit','0');keep('wingsuit-flights',0)},get owned(){return owned},get on(){return !!on},get state(){return on},get home(){return home},get far(){return far},set far(v){far=v}}})()
