@@ -527,13 +527,13 @@ function lie(h,dt){
  if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}
 function hurt(h){
  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1
- let up=legsAt(h);hero.roll+=h.brawl.hand?-.11:.11;if(!up){let push=h.brawl.swing?.push??2.2;vx+=dx/l*push;vz+=dz/l*push}
+ let up=legsAt(h);hero.roll+=h.brawl.hand?-.11:.11;if(!up){let push=h.brawl.swing?.push??2.2;if(!onfoot.knocked(dx,dz,push>4)){vx+=dx/l*push;vz+=dz/l*push}}
  bruise(chance(.13,.2)*(h.baton?1.25:1)*(h.brawl.swing?.hurt??1)*(up?.5:1));if(up)knockOff()} // pulled down by the legs
 function bruise(much){
  health-=much;hurtAt=clock;flash=1;hero.jolt=-3.8;combo=0;stop=Math.max(stop,.05)
  impactSound('punch',9,person);if(toss)loseGrip()
  knockedOut()}
-function knockedOut(){if(health<=0){health=0;out={t:0,done:false};kick=null;if(toss)endToss();keys={};knockOff()}}
+function knockedOut(){if(health<=0){health=0;out={t:0,done:false};kick=null;if(toss)endToss();keys={};if(!onfoot.knocked(0,0,true))knockOff()}}
 
 // ---------------------------------------------------------------- people: finding a way
 // Cars are not in circleHit, so they are looked at apart
@@ -790,8 +790,8 @@ function stones(dt){
   if(k.fly){k.o.rotation.x+=dt*(brick?4:9);k.o.rotation.z+=dt*(brick?5.5:7)}}}
 const zAxis=V3(0,0,1)
 function hitByStone(k){
- let l=hypot(k.v.x,k.v.z)||1,again=clock-stoned<5,{hurt:much,grip,knock}=THROWN[k.kind];stoned=clock
- bruise(chance(...much));if(k.kind==='brick'){hero.jolt=-5;impactSound('brick',9,person)}hero.roll+=(Math.random()-.5)*.16;if(hero.mode==='foot'){vx+=k.v.x/l*knock;vz+=k.v.z/l*knock}
+ let {x,z}=k.v,l=hypot(x,z)||1,again=clock-stoned<5,{hurt:much,grip,knock}=THROWN[k.kind];stoned=clock
+ bruise(chance(...much));if(k.kind==='brick'){hero.jolt=-5;impactSound('brick',9,person)}hero.roll+=(Math.random()-.5)*.16;if(!onfoot.knocked(x,z,k.kind==='brick'||!!out)&&hero.mode==='foot'){vx+=x/l*knock;vz+=z/l*knock}
  k.v.multiplyScalar(-.15);k.v.y=1
  if(!out&&Math.random()<grip[again?1:0])knockOff()}
 // The grip goes, and the player drops

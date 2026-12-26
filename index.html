@@ -5048,7 +5048,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={ladderUp:'Space　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderDown:'W　Down the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　F　Punch',ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={ladderUp:'Space　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderDown:'W　Down the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　F　Punch',ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',tipping:'Space　Grab the edge',shaken:'A D W S　Lean the other way',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -5605,13 +5605,13 @@ function gripPole(o,i,y){
 // The arm of a lamp a falling body comes down on, or the limb of a tree
 const armUnder=(x,z,y0,y1)=>[...lampsNear(x,z),...treesNear(x,z).flatMap(perchesOf)].find(b=>{let t=alongBeam(b,x,z);if(t<.1||t>b.l||Math.abs((x-b.x)*b.az-(z-b.z)*b.ax)>(b.tree?.34:.24))return false;let y=beamY(b,t);return y<=y0+.02&&y>=y1})
 // What the feet stand on, if it is so narrow that it takes balance: at most .36 m, with a drop to both sides
-const rim=Array.from({length:16},(_,i)=>[.3*cos(i*PI/8),.3*sin(i*PI/8),i*PI/4])
+const rim=Array.from({length:32},(_,i)=>[.3*cos(i*PI/16),.3*sin(i*PI/16),i*PI/8])
 function beamUnder(){
  let {x,z}=person,y=hero.y;if(mall?.on||carrier||y-footing(x,z)<.7)return null
  let arm=armUnder(x,z,y+.15,y-.15);if(arm)return arm
  let tris=[];nearSolids(x-.7,z-.7,x+.7,z+.7,(p,k,up)=>{if(up>=.55&&Math.max(p[k+1],p[k+4],p[k+7])>y-.7)tris.push(p,k)})
  let top=(X,Z)=>{let best=-1e9;for(let i=0;i<tris.length;i+=2){let h=heightOn(tris[i],tris[i+1],X,Z);if(h<=y+.3&&h>best)best=h}return best}
- let n=0,C=0,S_=0;for(let [u,v,w] of rim)if(top(x+u,z+v)>y-.25){n++;C+=cos(w);S_+=sin(w)}
+ let n=0,C=0,S_=0;for(let from of [0,1])if(!n)for(let i=from;i<32;i+=2){let [u,v,w]=rim[i];if(top(x+u,z+v)>y-.25){n++;C+=cos(w);S_+=sin(w)}} // a thin rail can lie between the first sixteen
  if(!n||n>9||hypot(C,S_)<n*.45)return null
  let r=Math.atan2(S_,C)/2,ax=cos(r),az=sin(r),px=-az,pz=ax,lo=null,hi=null
  for(let i=-10;i<=10;i++)if(top(x+px*i*.03,z+pz*i*.03)>y-.25){lo??=i;hi=i}
@@ -5628,11 +5628,13 @@ function walkBeam(b,dt,wx,wz,s,lx,lz){
  let want=wx*b.ax+wz*b.az;if(Math.abs(right)>.7&&Math.abs(want)<.75&&!(keys.w||keys.s||keys.arrowup||keys.arrowdown))want=0 // A and D are for balance here
  let top=low?.6:sidelong(b)?.95:keys.shift?2.7+3.5*(1-thin):1.2+.6*(1-thin),v=vx*b.ax+vz*b.az;v+=(want*top-v)*(1-Math.exp(-dt*9))
  let t=b.lamp?alongBeam(b,person.x,person.z):0,q=sidelong(b)?0:Math.min(1.7,Math.abs(v)/1.2*thin*(low?.6:1)),c=h.clock
- h.swing+=(h.sway*(q>.15?3*q:-7)+q*1.9*(sin(c*1.7)+.7*sin(c*2.9+1))+s*right*(q>.15?6.5:2.5)-h.swing*2.4)*dt
+ // Hit by something, see knocked(): nothing brings them back but leaning the other way, with the keys that go there
+ let hit=Math.sign(h.shaken);if(hit){h.shaken-=hit*Math.min(dt,Math.abs(h.shaken));if(h.swing*hit<0&&h.sway*hit<.2){h.shaken=hit=0;h.swing*=.4}}
+ h.swing+=(h.sway*(hit?Math.max(low?1.2:2.2,3*q):q>.15?3*q:-7)+q*1.9*(sin(c*1.7)+.7*sin(c*2.9+1))+(hit?(wx*px+wz*pz)*6.5:s*right*(q>.15?6.5:2.5))-h.swing*2.4)*dt
  h.sway+=h.swing*dt;h.beam=b;h.tall=low?LOW:TALL
  if(Math.abs(h.sway)>1){
   let side=Math.sign(h.sway);h.beam=null
-  CITY.bail.fall(px*side,pz*side,px*side*1.6+b.ax*v*.5,pz*side*1.6+b.az*v*.5);return}
+  CITY.bail.fall(px*side,pz*side,px*side*1.6+b.ax*v*.5,pz*side*1.6+b.az*v*.5);if(!b.tree)h.tuck.edge={y:h.y,beam:b.lamp?b:null,side,dx:-px*side,dz:-pz*side};return}
  let x=person.x,z=person.z,off=(b.x-x)*px+(b.z-z)*pz,in_=1-Math.exp(-dt*12)
  x+=px*off*in_;z+=pz*off*in_
  let on=Math.abs(want)>.3&&!low?Math.sign(want):0,off_=()=>{h.grounded=false;h.took=h.top=h.y;h.air=0;h.cool=.4;h.beam=null;vx=b.ax*on*1.7;vz=b.az*on*1.7;vy=0;shift(x+b.ax*on*.3,z+b.az*on*.3)}
@@ -5645,6 +5647,18 @@ function walkBeam(b,dt,wx,wz,s,lx,lz){
   if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;vx=b.ax*v;vz=b.az*v;vy=0;h.beam=null;return}
   h.eye+=h.y-floor;h.y=floor}
  vx=b.ax*v;vz=b.az*v;vy=0;h.top=h.y}
+// Hit by something, or by somebody, while it takes balance to stand. (dx,dz): the way it pushes. A stone tips them to
+// that side, with a moment to lean against it. After a brick, or a second hit in that moment, there is no holding it.
+// In a crouch they take one more. False where nothing takes balance.
+function knocked(dx,dz,hard){
+ let h=hero,b=h.beam,o=carrier?.o,l=hypot(dx,dz)||1;if(h.mode!=='foot'||!h.grounded)return false
+ if(b){
+  let across=(dz*b.ax-dx*b.az)/l,side=Math.abs(across)>.2?Math.sign(across):Math.sign(h.sway)||(Math.random()<.5?-1:1)
+  if(h.shaken||hard&&!h.sneak)h.sway=1.2*side;else{h.shaken=1.5*side;h.swing=side*(1.7+.5*Math.random())*(h.sneak?.7:1)}
+  return true}
+ if(!o||o.speed<3||h.tall<TALL||h.sneak||h.slide||h.tuck||h.dodge||!nearbyCars.includes(o)||CITY.buses.aboard()||CITY.passenger?.on)return false
+ let way=Math.sign(dx*sin(o.r)+dz*cos(o.r))||1;if(hard||Math.abs(h.rock)>.4)h.rock=1.2*way;else h.rocking+=2.5*way
+ return true}
 // Upright on top of a moving car: braking tips the body forward, speeding up tips it back, and it sways the more the
 // faster the car goes. A step the other way holds against it. In a crouch it is steady. h.rock is along the car, +1 is
 // over the front. Trains are not in nearbyCars and stay steady, and so does the floor of a bus. True when the player has gone over.
@@ -5667,6 +5681,17 @@ function hangBeam(b,side){
  if(b.lamp){let t=clamp(alongBeam(b,x,z),.5,2*b.k-.65),p=beamAt(b,t);l={x:p.x+nx*.03,y:p.y,z:p.z+nz*.03,nx,nz,beam:b}}
  else l=lipAt(x+nx*.55,z+nz*.55,-nx,-nz,.9,y-.25,y+.1,y)
  return !!l&&hang(l)}
+
+// Over the side of a wall or a lamp, and a hand on its edge again on the way past. e: the edge, see walkBeam()
+function catchEdge(e){
+ let h=hero,{x,z}=person,drop=e.y-h.y,a=Math.atan2(e.dx,e.dz),l=null,fell=vy;if(drop<.25||floorAt(x,z,h.y+.1)>e.y-HANG-.25)return false
+ if(e.beam){if(!hangBeam(e.beam,e.side))return false}
+ else{
+  for(let by of [0,.4,-.4]){let dx=sin(a+by),dz=cos(a+by);l??=lipAt(x,z,dx,dz,1.3,e.y-.2,e.y+.12,e.y)||rimAt(x,z,dx,dz,e.y,1.3)}
+  if(!l||!hang(l))return false}
+ // the fall goes on until the arms are stretched
+ let m=h.move,[X,Y,Z]=m.from,[U,V,W]=m.to;m.T=.5;m.path=q=>{let k=ease(q/.3),up=(Y-V+(fell+12*(Y-V))*q)*Math.exp(-12*q);return[X+(U-X)*k,V+up,Z+(W-Z)*k]}
+ h.tuck=null;h.snatch=0;h.jolt=1;impactSound('climb',6,person);return true}
 
 // The pipe in reach of a point, in front of it or beside it, that has some length at the height of the hands
 function pipeAt(x,z,y,dx,dz,far=.8,side=.3){
@@ -6054,7 +6079,7 @@ function boundedStep(dt,up,down,jump){
 }
 function onFoot(dt,up,down,jump){
  if(person.x!==hero.x||person.z!==hero.z||person.y!==hero.rel)arrive()
- let h=hero,beam=null;h.beam_=h.beam;h.beam=null;if(h.held)up=down=jump=false;else if(h.kicks&&!h.slip)up=down=false // both hands are full, or one foot is busy
+ let h=hero,beam=null;h.beam_=h.beam;h.beam=null;if(!h.beam_)h.shaken=0;if(h.held)up=down=jump=false;else if(h.kicks&&!h.slip)up=down=false // both hands are full, or one foot is busy
  let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt;if(carrier&&h.mode==='foot'&&CITY.buses.aboard())press=false
  // C: down into a crouch, and with the next press up again. In a sprint it is a slide, on a wall or a pole it lets go
  let dive=(h.tapped||!!keys.c&&!diveLatch)&&!h.held&&!CITY.glide?.flying;diveLatch=!!keys.c;h.tapped=false
@@ -6152,7 +6177,7 @@ function onFoot(dt,up,down,jump){
   if(!h.beam_){h.sway=h.swing=0;h.sure=false}
   if(!f&&!h.brink)h.sure=true // W or S pressed anew, not still held from the climb up here
   let over=lz*beam.ax-lx*beam.az // looking off to one side of it, W steps down and S back. At a deep drop the feet hold back first. In a crouch it goes over the edge: overTheEdge(), or here from a lamp
-  let off=f&&!h.sneak&&Math.abs(over)>.75?Math.sign(over)*f:0
+  let off=f&&!h.sneak&&!h.shaken&&Math.abs(over)>.75?Math.sign(over)*f:0
   if(off&&(floorAt(X-off*beam.az*.5,Z+off*beam.ax*.5,Y)>Y-DEEP||holdBack(dt,h.sure?NUDGE:2*NUDGE))){let g=off*1.6;vx=-beam.az*g;vz=beam.ax*g;vy=0;h.grounded=false;h.took=h.top=Y;h.air=0;h.cool=.3;shift(X+vx*.16,Z+vz*.16);beam=null}
   else if(h.beam_&&(dive||h.sneak&&f>0&&Math.abs(over)>.85)){let t=alongBeam(beam,X,Z),side=Math.abs(over)>.5?Math.sign(over):h.sway<0?-1:1;if(beam.tree?grabPipe(trunkOf(beam.tree,X-beam.az*side,Z+beam.ax*side,Y-1.7)):beam.lamp&&t<.75?grabPipe(postOf(beam,X-beam.az*side,Z+beam.ax*side)):hangBeam(beam,side)||hangBeam(beam,-side))beam=null}
   if(beam)walkBeam(beam,dt,wx,wz,s,lx,lz)
@@ -6166,6 +6191,7 @@ function onFoot(dt,up,down,jump){
   if(h.grounded||h.run)h.lunge=false
   if(h.grounded)h.tired=false
   if(!h.grounded){if(shoot&&!h.run&&!h.tuck&&!(f>0&&wallBeside())){h.skid=h.shot=true;if(!h.lunge&&h.air>.05)lunge()}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}
+  if(h.tuck?.edge){if(press)h.snatch=.8;if(h.y<h.tuck.edge.y-2.4)h.tuck.edge=null} // over the side of a wall: Space takes hold of its edge
   let low=!!(h.sneak||h.slide&&h.shot&&keys.shift)&&h.grounded&&!h.held // crouch, or a slide out of a sprint
   if(h.sneak&&low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide(true))h.dip=Math.max(h.dip,.1)
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
@@ -6189,7 +6215,7 @@ function onFoot(dt,up,down,jump){
   if(h.grounded||vy<-6)h.reach=0;else if(press&&h.leap&&h.air>.05)h.reach=.45 // the second tap. It may come early, on the way up.
   if(h.reach>0){h.reach-=dt;busy=!h.tuck&&grabOverhead()}
   // Space in a fall takes hold of a pole on any side
-  if(h.snatch>0){h.snatch-=dt;if(!busy&&!h.grounded&&(!h.cool&&!h.tuck||h.tuck?.loose)&&!h.run)busy=catchPole()}
+  if(h.snatch>0){h.snatch-=dt;if(!busy&&!h.grounded&&(!h.cool&&!h.tuck||h.tuck?.loose)&&!h.run)busy=h.tuck?.edge&&catchEdge(h.tuck.edge)||catchPole()}
   let steps=!busy&&!h.cool&&!h.tuck&&!h.run&&(h.grounded?press&&stand:f>0&&(vy<3.2||jump)&&vy>-6&&h.air>.08)&&CITY.ladders.near(X,Z,Y,dx,dz,h.grounded?.95:.75)
   if(steps)busy=grabPipe(steps)
   if(!busy&&f>0&&!h.cool&&!h.tuck&&(h.grounded?press&&stand:vy<3.2||jump)){
@@ -6256,7 +6282,7 @@ function onFoot(dt,up,down,jump){
  {let w=h.pipe&&h.mode==='climb'?h.away=h.wall:h.away,to=h.pipe&&h.mode==='climb'?h.pipe.ladder?h.pipe.ladder.lean?.05:.14:.26:0;if(to&&!h.pipe.tree&&!roomFor(person.x+w.nx*to,person.z+w.nz*to,h.y+1.45,h.y+1.85,.14))to=.04;h.back+=(to-h.back)*(1-Math.exp(-dt*(to<h.back?25:8)))}
  // how fast a hanging body goes sideways, and how far it has gone
  {let l=h.mode==='hang'?h.grip:null,u=l&&h.edge?((l.x-h.edge.x)*-l.nz+(l.z-h.edge.z)*l.nx):0,v=dt?clamp(u/dt/.85,-1,1):0;h.edge=l&&{x:l.x,z:l.z};h.along+=Math.abs(u)<.1?Math.abs(u):0;h.shimmy+=(v-h.shimmy)*(1-Math.exp(-dt*7))}
- h.roll+=((h.tuck?.wild?h.tuck.lean:h.beam||h.rock?-.2*h.tip:h.run?h.side*.16:h.mode==='move'&&m.path?m.roll||0:h.pipe?.ladder?CITY.ladders.roll:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
+ h.roll+=((h.tuck?.wild?h.tuck.lean:h.beam||h.rock?(h.shaken?-.34:-.2)*h.tip:h.run?h.side*.16:h.mode==='move'&&m.path?m.roll||0:h.pipe?.ladder?CITY.ladders.roll:h.mode==='move'&&m.kind==='vault'?.07*lean:h.slide||legsOut?.075:h.dodge?h.dodge.side*.09:0)-h.roll)*(1-Math.exp(-dt*9))
  let metres=hypot(person.x-X,person.z-Z),pace=metres/dt
  let slip=h.slide||h.tuck
  running=pace>2.65&&!slip;parkourSound(h,metres,h.y-Y,running,pace,h.tall<TALL)
@@ -6460,7 +6486,7 @@ function poseBody(dt){
  face=body.face=yaw+body.twist
  let R=across.set(cos(face),0,-sin(face)),F=ahead.set(-sin(face),0,-cos(face)),U=upright.set(0,1,0),base=hv().set(person.x,h.y,person.z)
  if(spin){U.applyAxisAngle(R,-spin);F.applyAxisAngle(R,-spin)}
- if(h.tuck?.topple){R.applyAxisAngle(F,-h.roll);U.applyAxisAngle(F,-h.roll)} // over on one side, as the view is
+ if(h.tuck?.topple||h.beam&&!h.beam.tree){R.applyAxisAngle(F,-h.roll);U.applyAxisAngle(F,-h.roll)} // over on one side, as the view is
  let mix=(...p)=>{let o=hv();for(let i=0;i<p.length;i+=2)o.addScaledVector(p[i],p[i+1]);return o}
  // how far down in a crouch, from 0 to 1. The feet and the arms below go by it too.
  let low_=mode==='ground'?clamp((EYE-.25-(cam.position.y-h.y))/.4,0,1):0;low_=body.low+=(low_-body.low)*(fresh?1:1-Math.exp(-dt*20))
@@ -6631,7 +6657,7 @@ function drawHands(dt){
   if(lift){x+=(side*(.30+.12*falling)-x)*lift;y+=(-.27+.1*falling+.02*sin(h.clock*9+o.i*2)*falling-y)*lift;z+=(-.50-z)*lift;F.lerp(new T.Vector3(-side*.12,.28+.25*falling,-1),lift);N.lerp(new T.Vector3(-side*.35,-1,-.25),lift);curl=curl.map((c,k)=>c+([.18,.25,.18][k]-c)*lift)}
   if(gesture.kind==='land'&&g){x+=(side*.24-x)*g;y+=(-.36-.02*gesture.power-y)*g;z+=(-.50-z)*g;F.lerp(new T.Vector3(-side*.3,.12,-1),g);N.lerp(new T.Vector3(-side*.1,-1,-.12),g);curl=curl.map((c,k)=>c+([.05,.12,.1][k]-c)*g)}
   // balancing: both arms out, the one on the high side raised
-  if(h.poise>.01){let q=h.poise;x+=(side*.5-x)*q;y+=(-.25-side*h.tip*.17+.012*sin(h.clock*3+o.i)-y)*q;z+=(-.46-z)*q;F.lerp(new T.Vector3(side*.7,.22-side*h.tip*.3,-1),q);N.lerp(new T.Vector3(0,-1,-.2),q);curl=curl.map((c,k)=>c+([.08,.14,.1][k]-c)*q)}
+  if(h.poise>.01){let q=h.poise,tip=h.beam&&h.shaken?h.tip+1.7*Math.min(1,Math.abs(h.shaken)*1.5)*sin(h.clock*14):h.tip;x+=(side*.5-x)*q;y+=(-.25-side*tip*.17+.012*sin(h.clock*3+o.i)-y)*q;z+=(-.46-z)*q;F.lerp(new T.Vector3(side*.7,.22-side*tip*.3,-1),q);N.lerp(new T.Vector3(0,-1,-.2),q);curl=curl.map((c,k)=>c+([.08,.14,.1][k]-c)*q)}
   // sliding: one hand trails along the ground, the other is out in front for balance
   if(h.lean>.01){let q=h.lean,b=.008*sin(h.clock*31+o.i);if(o.i){x+=(.27-x)*q;y+=(-.20+b-y)*q;z+=(-.50-z)*q;F.lerp(new T.Vector3(-.2,.35,-1),q);N.lerp(new T.Vector3(-.5,-1,-.3),q)}
    else{x+=(-.42-x)*q;y+=(-.31+b-y)*q;z+=(-.34-z)*q;F.lerp(new T.Vector3(-.45,-.1,-1),q);N.lerp(new T.Vector3(.05,-1,.1),q)}curl=curl.map((c,k)=>c+([.12,.2,.15][k]-c)*q)}
@@ -6698,7 +6724,7 @@ function footCamera(x,z){
  // keep the view a little off a wall that is being climbed, and under anything low
  let aside=roll*3+(h.tuck?.flail?0:h.tip*.13),w=h.back>.005&&h.away;cam.position.set(x+aside*cos(yaw)+(w?w.nx*h.back:0),eye,z-aside*sin(yaw)+(w?w.nz*h.back:0))
  cam.rotation.set(clamp(pitch+h.tilt-h.dip*.35+h.jolt*.022,-1.5,1.5)-h.spin,yaw,roll-h.roll*-1,'YXZ')}
-return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBeside(-sin(yaw),-cos(yaw)),goAlong,arrive,backToRest,get rested(){return rested},fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,turn:turnView,atEdge,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,solidOf:trafficSolid,arms:hands,fist:FIST,personAhead,
+return{hero,knocked,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.mode==='foot'&&!carrier&&trainBeside(-sin(yaw),-cos(yaw)),goAlong,arrive,backToRest,get rested(){return rested},fallHurt,get carrier(){return carrier?.o||null},fittings,pipeAt,lipAt,lampsNear,mastsNear,treesNear,trunkOf,perchesOf,edge:edgeOfMap,step:boundedStep,settle,floor:floorAt,inBounds:(x,z)=>!offMap(x,z),clearCheckpoint:()=>{safeFooting=null},camera:footCamera,turn:turnView,atEdge,hands:drawHands,legs,body,harden,soften,punch,sampleGolf,parkGolf:parkSolid,solidOf:trafficSolid,arms:hands,fist:FIST,personAhead,
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
@@ -6877,7 +6903,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round(hypot(vx,
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
