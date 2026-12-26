@@ -38,7 +38,7 @@ const PAINT={
 function picture(){
  let c=document.createElement('canvas');c.width=c.height=1024;let g=c.getContext('2d')
  TILE.forEach((k,i)=>{g.save();g.translate(i%4*256,Math.floor(i/4)*256);g.beginPath();g.rect(0,0,256,256);g.clip();PAINT[k](g);g.restore()})
- let t=CITY.drawnOnce(new T.CanvasTexture(CITY.halved(c)));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t}
+ let t=CITY.drawnOnce(new T.CanvasTexture(CITY.halved(c)));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.flipY=false;if(CITY.small)renderer.initTexture(t);return t}
 const cloth=new T.MeshStandardMaterial({map:picture(),vertexColors:true,roughness:.93,envMapIntensity:.45,side:T.DoubleSide,alphaTest:.5})
 
 // ---------------------------------------------------------------- shapes

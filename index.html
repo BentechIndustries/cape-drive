@@ -4316,7 +4316,7 @@ async function loadFolk(pack,first=0){
  folkTex.needsUpdate=true
  await Promise.all(pack.meta.map(async(c,i)=>{
   let image=new Image();image.src=pack.tex[i];await image.decode();image=CITY.halved(image)
-  let map=new T.Texture(image);map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;if(CITY.small)CITY.drawnOnce(map)
+  let map=new T.Texture(image);map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;if(CITY.small){CITY.drawnOnce(map);if(first)renderer.initTexture(map)} // whoever comes later may not be seen for a long time: off to the graphics card, so that the page need not keep it
   let mat=folkMaterial(map),depth=folkDepth(map),rest=folkRest(c.q)
   rest.lods=c.l.map(([at,n,m],level)=>{
    let g=new T.InstancedBufferGeometry(),o=at
