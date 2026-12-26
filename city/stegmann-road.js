@@ -218,7 +218,7 @@ CITY.local.push((area,i,j,data)=>{
  if(data.walls)data.walls=data.walls.filter(r=>{let [s,v]=back(r);return !(s>184&&s<345&&v>-14&&v<32||s>76&&s<143&&v>-36&&v<32||s>344&&s<364&&v<-10&&v>-34)})
  for(let kind of ['marks','signs'])if(data[kind])data[kind]=data[kind].filter(r=>free(r)||r[0]>7766)
  if(area!==owner(i,j))return // of the two scenes that share a square, only one brings what is new
- for(let [s,v,r,w,post,halt] of STOPS){let [x,z]=XZ(s,v),q=CITY.stops().find(q=>hypot(q.x-x,q.z-z)<11&&cos(q.r-r)>.7);if(q)Object.assign(q,{x,z,r,w,stop:halt,post:post?XZ(...post):null,fixed:true})}
+ for(let [s,v,r,w,post,halt] of STOPS){let [x,z]=XZ(s,v),q=CITY.stops().find(q=>hypot(q.x-x,q.z-z)<11&&cos(q.r-r)>.7);if(q)Object.assign(q,{x,z,r,w,stop:halt,post:post?XZ(...post):null,fixed:true,painted:halt})}
  data.curbs.push(...KERBS.filter(l=>here(l[0].map((v,k)=>(v+l[1][k])/2))))
  for(let [kind,list] of [['trees',TREES],['marks',MARKS],['cars',CARS],['lamps',LAMPS],['signs',SIGNS],['local',PIECES]])(data[kind]??=[]).push(...list.filter(here))})
 

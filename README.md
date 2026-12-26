@@ -221,7 +221,7 @@ Trees, masts, garden walls, front steps, bushes and low roofs that a rule or a t
 
 `node tools/check_invisible.js` looks for anything that stops a car or a person although nothing is drawn there. It walks along everything solid in steps of half a metre and asks the meshes what is there. `--at 6350,7130,120` looks at one place. One place takes about a minute. The whole map takes far longer, even with `WORKERS=4`, so look at the places you changed.
 
-`node tools/check_lines.js` reads the paint on every road and looks for lines that can't be right: lane lines that cross each other, a zebra or a stop line, lie on top of each other or too close together, jump sideways or stop for no reason; stop lines on the road that is crossed, on a zebra, two behind each other or with nothing ahead; and zebras on top of each other. It takes about a minute and exits with 1 when it finds a fault. `--at 5943,6682,150` looks at one place, with the radius last, and `--decks` adds the lines on bridges and flyovers.
+`node tools/check_lines.js` reads the paint on every road and looks for lines that can't be right: lane lines that cross each other, a zebra or a stop line, lie on top of each other or too close together, jump sideways or stop for no reason; stop lines on the road that is crossed, on a zebra, two behind each other or with nothing ahead; crossings on top of each other or over half the road only; and wide streets without a middle line. It takes about a minute and exits with 1 when it finds a fault. `--at 5943,6682,150` looks at one place, with the radius last, and `--decks` adds the lines on bridges and flyovers.
 
 `python3 tools/pack.py <copy of the game>` makes a copy with fewer files, for a published page that can hold no more than 512. It puts small squares of the city that lie together into one file each. Run it on a copy, never in the repository.
 
@@ -230,6 +230,8 @@ Trees, masts, garden walls, front steps, bushes and low roofs that a rule or a t
 Four rules keep those faults away, and new areas get them without extra work. Under every cell of the ground grid where surfaces meet lies a second floor 12 cm lower (`seams` in `index.html`), because the tables round corners to 10 cm. Beside a real hole, such as a stairwell or a dock, it is only a narrow strip under the crack itself, so that nothing sticks out over the edge. The shader for unmapped land draws paving fully or not at all, with a sharp edge. The map of how close the buildings are (`townMap` in `city/city.js`) takes in 70 m of the squares around, and is drawn again once those have loaded. A kerb is cut where it leaves its part of a square.
 
 Paint on the road goes through `paintLine`, `stopWord` and `roadArrows` in `index.html`, which keep it from breaking up in the distance. The sizes are those of the South African Road Traffic Signs Manual, volume 4, chapter 12.
+
+The rules for all lines are in `tools/ROAD_LINES.md`.
 
 **Lane lines** are worked out in `city/lanes.js` for the whole map, from the street tables. The lines in the squares' files only say which streets have any. The pieces of a street that go on into each other count as one, so a line runs on without a jump, and streets know who lies beside them.
 
