@@ -667,6 +667,8 @@ The pause menu has three levels. **Low** draws the scene directly, with the chea
 
 **What is in front of what** is told apart by `city/depth.js`, down to a millimetre at 1 km. Surfaces that lie close behind each other used to flicker from some 100 m away, such as a sign on a wall. Two that lie in exactly the same plane still do from everywhere, so put one of them at least 1 cm in front of the other, and let `node tools/check_overlap.js` look for them. It works in every level on iPhones, iPads and Macs with Apple's own chips, and elsewhere in Standard and High. Draw a scene with `CITY.depth.draw(scene, camera, target)` and not with `renderer.render()`. A shader that writes `gl_Position.z` or reads the depth of the picture has to know about it, see the top of that file.
 
+**Light after dark** is set in `daylight()` in `index.html`. The photographed sky lights standard materials, matt and shiny, and `skyShine` turns both down with the evening. Lambert materials get nothing from that photograph and depend on `ambientLight`. So if you make the night lighter or darker, change `skyShine.cityMatt` and `ambientLight.intensity` together. Otherwise houses glow beside black ground.
+
 **The finer points of light** are in `city/graphics.js`, which holds the pieces of shader that several materials share. They were tried out in the testing ground first. These are in every level, Low too. They are a few sums inside materials that are drawn anyway:
 
 * bumps in bricks, plaster, roof tiles and stone walls, fading out with distance, and smoother and rougher spots in them and in tar and paving. In `facade()` a wall gives its height in `fBump`
