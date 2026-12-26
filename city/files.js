@@ -75,6 +75,8 @@ trail
 land
 rondebosch-ground
 uct-junction-ground
+stanhope-crossing-ground
+slip-roads
 island
 table-data
 devils-peak-data
