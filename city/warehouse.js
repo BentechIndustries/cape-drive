@@ -640,7 +640,7 @@ const arena={
    for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else drawWalker(h)}
    crowdEnd()
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
-   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt)
+   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
    if(shoutTill>0&&(shoutTill-=elapsed)<=0)shouting.style.opacity=0
