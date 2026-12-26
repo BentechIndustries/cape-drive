@@ -141,6 +141,8 @@ skyline
 islands
 freeway
 city
+worn-data
+who
 lions-head
 near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
@@ -227,7 +229,8 @@ rank-life
 rank-people
 tempers
 bystanders
-mugging
+danger-data
+danger
 mall-guards
 interior
 stadium-guards

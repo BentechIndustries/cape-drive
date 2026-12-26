@@ -15,7 +15,7 @@ let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,kick=
 
 // ---------------------------------------------------------------- how much people can take
 // Hits to knock someone out. It differs from person to person, and the two ranges overlap.
-const isWoman=h=>h.look>=6&&h.look<12 // the order of tools/people/cast.py, then the men of city/residents.js
+const isWoman=h=>h.woman??(h.look>=6&&h.look<12) // city/who.js says so. Otherwise by the order of tools/people/cast.py, then the men of city/residents.js
 const gritOf=h=>{if(h.grit===undefined){h.grit=isWoman(h)?2+Math.floor(Math.random()*4):3+Math.floor(Math.random()*5);h.rolled=true}return h.grit} // set h.grit first to choose it
 const STAND=2 // hits more for someone who fights back than for someone who runs, unless h.grit was chosen
 const FIGHTS=.5,MOST=4,FAR=30 // chance to hit back, most fighters at once, and how far to run from a man with h.tough
