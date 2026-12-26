@@ -165,7 +165,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.curbs=trim(data.curbs||[],q=>{let [s,o]=back(...q);return s>START&&s<END&&o>-CUT(s)&&o<9})
  for(let l of KERBS){let now=[];for(let q of l.map(q=>spot(...q))){if(mine(q))now.push(q);else{if(now.length){now.push(q);data.curbs.push(now)}now=[q].filter(()=>false)}}if(now.length>1)data.curbs.push(now)}
  let old=(kind,test)=>data[kind]=(data[kind]||[]).filter(r=>{let [s,o]=back(r[0],r[1]);return !test(s,o,r)})
- old('marks',(s,o)=>s>START&&s<END&&o>-CUT(s)+2&&o<9);paint(m=>mine(m)&&data.marks.push(m))
+ old('marks',(s,o)=>s>START&&s<END&&o>-CUT(s)+2&&o<9);paint(m=>mine(m)&&data.marks.push([...m,1])) // the 1 says that a line was drawn by hand
  old('lamps',(s,o)=>s>START-2&&s<END&&o>-8.4&&o<9);for(let [s,o] of LAMPS){let q=spot(s,o);if(mine(q))data.lamps.push([...q,heading(s)+PI/2,8.8,2.6,1.3])}
  // people walk under the shop fronts too, where no lamps stand
  data.walks=[...data.walks||[]];for(let s=20;s<980;s+=34)if(!GAPS.some(([a,b])=>s>a-3&&s<b+3)){let q=spot(s,land(s)-1.5);if(mine(q))data.walks.push([...q,heading(s)-PI/2])}

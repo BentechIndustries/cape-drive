@@ -254,7 +254,7 @@ CITY.local.push((area,i,j,data)=>{
  let block=map([[781.6,-9.4],[803.6,-9.2],[815.2,-12.8],[836,-23],[859.2,-34.7],[881,-44],[877.6,-56],[846.3,-77.6],[820,-76],[803,-78.6],[784.4,-53],[766,-26.7],[748.3,-13.4],[750.3,-9.1]])
  let park=map([[728,-14],...KERB,[708.4,-67.7],[695,-44],[713.6,-39.6],[720.2,-29.6]]),turn=(s,o)=>{let [x,z]=spot(s,o),[u,v]=spot(s+.866,o-.5);return atan2(u-x,v-z)}
  data.curbs=trim(data.curbs,q=>inside(...q,map([[725.6,-57],[716.8,-64.2],[719.6,-68],[728.4,-60.8]]))) // cars go in here
- for(let [s,o,way] of cars){let r=turn(s,o)-(way?0:1.24),q=spot(s,o),k=hash(...q);if(k<.86)data.cars.push([...q,r+(k<.43?PI:0)]);if(way){let [x,z]=spot(s-1+way*AISLE*.866,o-.86-way*AISLE*.5);data.marks.push([x,z,r,.8,.1,0])}}
+ for(let [s,o,way] of cars){let r=turn(s,o)-(way?0:1.24),q=spot(s,o),k=hash(...q);if(k<.86)data.cars.push([...q,r+(k<.43?PI:0)]);if(way){let [x,z]=spot(s-1+way*AISLE*.866,o-.86-way*AISLE*.5);data.marks.push([x,z,r,.8,.1,0,1])}}
  data.walls=(data.walls||[]).filter(([x,z])=>!inside(x,z,block)&&!inside(x,z,park))
  data.trees=(data.trees||[]).filter(([x,z])=>!inside(x,z,block)&&!inside(x,z,park)&&!data.B.some(b=>b.front&&inside(x,z,b[2]))&&!steps().on(x,z,1.5)&&!inside(x,z,map([[880.5,-6],[896.6,-6],[896.6,-22],[880.5,-19]])))
  for(let [s,o,h] of PALMS)data.trees.push([...spot(s,o),1,h])
