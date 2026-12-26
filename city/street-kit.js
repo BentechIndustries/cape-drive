@@ -22,6 +22,7 @@
 // building on the map there gets that front wall, and one that several fronts share is cut up between them. Such a front may
 // have, besides all of the above,
 //   deep      a plain box that deep, where the map has no building or one of another shape
+//   rear      the corners behind the front wall as [s,d], from the end at s1 round to the one at s0, where the map has them wrong
 //   corner    [at s0, at s1]: metres cut off that corner, below zero when it is round
 //   wrap      'n', 's' or 'ns': bands and canopy go on round the corner, along the wall to the north or the south
 //   bands     [y, h, out, colour, type]: strips along the whole front
@@ -31,6 +32,7 @@
 //   strips    [s0, s1, y, h, colour, options]: long windows, or a whole wall of glass
 //   piers     [gap, w, out, colour, options]
 //   signs     [text, s, y, h, w, colour, back, out]
+//   posters   [[s, …], y, w, h, colour, accent, kind], pictures and offers in the windows: see poster() below
 // where a height below zero is counted from the top of the wall, and even(a,b,n) gives n places spread between a and b.
 {
 const {PI,cos,sin,hypot,round,min,max,abs,ceil,floor}=Math
@@ -116,14 +118,16 @@ function kit(e,m,ring){
   let X=x+(a+b)/2*tx+nx*(out+front)/2,Z=z+(a+b)/2*tz+nz*(out+front)/2
   if(type==='brick')bricks(X,Z,y0+lo,hi-lo,b-a,front-out,nx,nz,seen(c));else block(trim,X,Z,y0+lo,hi-lo,b-a,front-out,nx,nz,seen(c),type,.3)
   return front}
- let k={l,m,e,a,y0,part,V,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
+ // how far round each end of this wall a band goes: 1.1 round a square corner, .8 only where the wall bends. wrap: 'n', 's' or 'ns', the ends of the front it goes round
+ let ends=wrap=>[-1,1].map(q=>{if(road)return wrap.includes((a(here+1)>0)===(q>0)?'s':'n')?1.1:.8;let far=q=>abs(along(x+q*l/2*tx,z+q*l/2*tz)[1]);return far(q)<far(-q)?1.1:.8})
+ let k={l,m,e,a,y0,part,V,ends,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
   // the place to give for a point that many metres from the middle of this wall, whichever way it faces
   at:q=>road?here+q/(tx*ux+tz*uz||1):q,
   // a flat piece on the wall between two places, from height y, h high, standing out as far as `out`; `from`: only its outer part, from that distance on
   slab(s0,s1,y,h,out,c,type,from=.02){let r=run(s0,s1);if(r)part(r[0],from,y,h,r[1],from>.02?out-from:out,c,type)},
   all(y,h,out,c,type,from=.02){part(0,from,y,h,l-.02,from>.02?out-from:out,c,type)},
   // a band along the whole wall that meets the band of the next wall at the corner: a canopy, a fascia, a moulding. `sharp`: 1.1 to take it round a square corner too; `from`: where it begins, for one that stands away from the wall
-  band(y,h,out,c,type=13,sharp=.8,from=.02){let C=seen(c),o=min(out,road?edge:9),i_=min(from,o-.05),M=mitre.map(v=>v>sharp?0:v),A=(y,b)=>V(-l/2-b*M[0],y,b),B=(y,b)=>V(l/2+b*M[1],y,b),t=y+h
+  band(y,h,out,c,type=13,sharp=.8,from=.02){let C=seen(c),o=min(out,road?edge:9),i_=min(from,o-.05),M=mitre.map((v,i)=>v>(sharp[i]??sharp)?0:v),A=(y,b)=>V(-l/2-b*M[0],y,b),B=(y,b)=>V(l/2+b*M[1],y,b),t=y+h
    piece([A(y,o),B(y,o),B(t,o),A(t,o)],N,C,type==='brick'?8:type,type==='brick');piece([A(t,o),B(t,o),B(t,i_),A(t,i_)],[0,1,0],C,13);piece([A(y,o),B(y,o),B(y,i_),A(y,i_)],[0,-1,0],C,13)
    if(from>.1)piece([A(y,i_),B(y,i_),B(t,i_),A(t,i_)],[-nx,0,-nz],C,13) // it stands free, and has a back
    for(let [q,E,i] of [[-1,A,0],[1,B,1]])if(!M[i])piece([E(y,o),E(t,o),E(t,i_),E(y,i_)],[tx*q,0,tz*q],C,13)
@@ -190,12 +194,26 @@ function kit(e,m,ring){
    if(!k.on(s))return;let p=[...R.map(([a,h])=>[s-a,y+h]),...R.slice(0,-1).reverse().map(([a,h])=>[s+a,y+h])];k.shape([[s-half,y-.06],...p,[s+half,y-.06]],wall,out,8,.35);k.line(p,w,trim,out+.05,.42)},
   // A veranda of two storeys over the pavement, along the whole wall and round its corners: its floor at y with a parapet or a
   // railing on it, columns below, posts above, and a roof at `top`. rail: [colour, height, 'solid' | 'bars' | 'panels']
-  veranda({y=3.45,top=6.6,out=2.8,gap=4.6,c=0xe9e7e0,rail=[c,1.3,'solid'],post=[.16,c,{}],upper=[.2,c],roof=[c,.25,0]}){
-   let [rc,rh,kind]=rail,o=min(out,road?edge:9);k.band(y,.25,o,c,13,1.1)
-   if(kind==='solid'||kind==='panels')k.band(y+.25,rh,o-.02,rc,13,1.1,o-.2);else k.rail(-1e5,1e5,y+.25,rh,o-.1,rc)
-   if(kind==='panels')for(let n=max(1,round(l/gap)),i=0;i<n;i++){let q=((i+.5)/n-.5)*l;part(q,o-.05,y+.5,rh-.4,1.5,.06,0x55524c);for(let j=-2;j<3;j++)part(q+j*.3,o-.03,y+.5,rh-.4,.13,.08,rc)}
-   k.columns(-1e5,1e5,gap,o-post[0]-.12,y+.05,post[0],post[1],post[2]||{});k.posts(-1e5,1e5,gap,y+.25+rh,top-y-.25-rh,upper[0],o-.1,upper[1],13,o-.1-upper[0])
-   if(roof[2])k.awning(-1e5,1e5,top+roof[2]+.3,roof[2],o+.15,roof[0],12,roof[1]);else k.band(top,roof[1],o+.1,roof[0],13,1.1)},
+  veranda({y=3.45,top=6.6,out=2.8,gap=4.6,thick=.25,c=0xe9e7e0,rail=[c,1.3,'solid'],post=[.16,c,{}],upper=[.2,c],roof=[c,.25,0],wrap=''}){
+   let [rc,rh,kind]=rail,o=min(out,road?edge:9),round_=k.ends(wrap);k.band(y,thick,o,c,13,round_)
+   if(kind==='solid'||kind==='panels')k.band(y+thick,rh,o-.02,rc,13,round_,o-.2);else k.rail(-1e5,1e5,y+thick,rh,o-.1,rc)
+   if(kind==='panels')for(let n=max(1,round(l/gap)),i=0;i<n;i++){let q=((i+.5)/n-.5)*l;part(q,o-.05,y+thick+.25,rh-.4,1.5,.06,0x55524c);for(let j=-2;j<3;j++)part(q+j*.3,o-.03,y+thick+.25,rh-.4,.13,.08,rc)}
+   k.columns(-1e5,1e5,gap,o-post[0]-.12,y+.05,post[0],post[1],post[2]||{});k.posts(-1e5,1e5,gap,y+thick+(kind==='bars'?0:rh),top-y-thick-(kind==='bars'?0:rh),upper[0],o-.1,upper[1],13,o-.1-upper[0])
+   if(roof[2])k.awning(-1e5,1e5,top+roof[2]+.3,roof[2],o+.15,roof[0],12,roof[1]);else k.band(top,roof[1],o+.1,roof[0],13,round_)},
+  // A pitched roof that runs back from a gable on this wall: half its width, the height of its eaves, its rise, and how far back
+  saddle(s,half,y,rise,back,c,{type=11,over=.35,trim=0xecebe6}={}){if(!k.on(s))return;let q=a(s),C=seen(c),l_=hypot(half,rise),n=[rise/l_,half/l_],e=over/half,B=(d,h,o)=>V(q+d,h,o)
+   for(let o of [-1,1]){let n3=[tx*n[0]*o,n[1],tz*n[0]*o],low=y-rise*e,p=[B(o*(half+over),low,.3),B(0,y+rise,.3),B(0,y+rise,-back),B(o*(half+over),low,-back)]
+    piece(p,n3,C,type);piece(p.map(v=>[v[0],v[1]-.12,v[2]]),n3.map(v=>-v),C,13);let r=[p[0],p[1],[p[1][0],p[1][1]-.3,p[1][2]],[p[0][0],p[0][1]-.3,p[0][2]]];piece(r,N,seen(trim),13);piece([p[0],p[3],[p[3][0],p[3][1]-.14,p[3][2]],[p[0][0],p[0][1]-.14,p[0][2]]],[tx*o,0,tz*o],seen(trim),13)}},
+  // A poster on a wall or in a window, w wide and h high, its foot at y. kind: 'food', plates in rows under a heading, 'text', lines of
+  // writing, 'face', somebody who smiles, 'balls', the coloured balls of a lottery, 'plain'
+  poster(s,y,w,h,c,accent=0xf2f0e8,kind='food',out=.16){let q=a(s);if(abs(q)>l/2-w/2+.05)return;let f=part(q,out-.04,y,h,w,.04,c)+.012,P=(u,v)=>V(q+(u-.5)*w,y+v*h,f),flat=(u,v,m,e,col)=>piece([P(u,v),P(u+m,v),P(u+m,v+e),P(u,v+e)],N,seen(col),13),disc=(u,v,r,col,o=0)=>piece(Array.from({length:10},(_,i)=>{let t=i*PI/5;return V(q+(u-.5)*w+r*cos(t),y+v*h+r*sin(t),f+o)}),N,seen(col),13)
+   let mix=[0xd9a441,0xb5522b,0x7f9a3c,0xe3d3a5,0xc8402f,0x8a5a34],pick=i=>mix[floor(hash(x+q+i*1.7,z-i)*mix.length)%mix.length]
+   if(kind==='food'){flat(0,.8,1,.2,accent);let n=max(1,round(w/.75)),m=max(1,round(h*.72/.62)),r=min(w/n,h*.74/m)*.42;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let u=(i+.5)/n,v=.04+(j+.5)/m*.72;disc(u,v,r,0xf3f1ea);disc(u,v,r*.74,pick(i+j*5),.008)}}
+   else if(kind==='text'){let n=max(3,round(h/.26));for(let i=0;i<n;i++){let e=hash(x+i,z+q),v=.94-(i+1)*.88/n,b=i?.4/n:.72/n;flat(.08+(i?.06*e:0),v,i?.4+.42*e:.84,b,accent)}}
+   else if(kind==='face'){flat(0,0,1,.3,accent);let u=.4+.2*hash(x,q),r=min(w,h)*.2,v=.58;flat(u-r*1.1/w,.12,r*2.2/w,.3,pick(2));disc(u,v,r,0x8a5a40,.006);disc(u,v+r*.62/h,r*.7,0x2b211c,.01);flat(u-r*.35/w,v-r*.5/h,r*.7/w,r*.16/h,0xf4f2ee)}
+   else if(kind==='fruit'){disc(.5,.42,w*.36,0xd02f3a);flat(.36,.42+w*.28/h,.28,.06,0x4f9a45);flat(.1,.84,.7,.07,accent)}
+   else if(kind==='balls'){let n=max(2,round(w/.42)),m=max(3,round(h/.42)),col=[0xe23a34,0xf0c62e,0x3f8f4a,0x2f62c0,0xe9762c,0xf2f1ec,0x7a3f96];for(let i=0;i<n;i++)for(let j=0;j<m;j++)disc((i+.5)/n,(j+.5)/m,min(w/n,h/m)*.44,col[floor(hash(x+q+i*3.1,z+j*1.7)*7)%7])}
+   made.push([q-w/2,q+w/2,y,y+h,f+.014,f])},
   // small blocks in a row under a cornice
   dentils(s0,s1,y,size,out,c,gap=size*2){k.posts(s0,s1,gap,y,size,size,out,c)},
   // a moulding round the top of a wall: two steps
@@ -250,9 +268,10 @@ function above(rows,front,b,p,out){
 // ---------------------------------------------------------------- fronts told in fewer words: see the head of this file
 const even=(a,b,n)=>Array.from({length:n},(_,i)=>a+(i+.5)*(b-a)/n)
 // The outline of such a front: the one on the map, p, with the front wall at d and the ends of that wall at s0 and s1
-function plot(p,s0,s1,d,{deep,corner=[0,0]}){
+function plot(p,s0,s1,d,{deep,rear,corner=[0,0]}){
  let side=Math.sign(d),D=abs(d),A=[s0,D],B=[s1,D],rest=[[s1,D+(deep||12)],[s0,D+(deep||12)]]
- if(p&&!deep){
+ if(rear)rest=rear.map(([s,e])=>[s,abs(e)])
+ else if(p&&!deep){
   let q=straight(p).map(v=>{let [s,e]=along(...v);return [s,e*side]}),near=min(...q.map(v=>v[1]))
   // what stands further forward goes, such as a canopy that the outline took in; a front wall further back comes forward
   q=near<D-.05?q.flatMap((v,i)=>{let w=q[(i+1)%q.length],m=v[1]-D,n=w[1]-D;return [...(m>=0?[v]:[]),...(m*n<0?[[v[0]+(w[0]-v[0])*m/(m-n),D]]:[])]}):q.map(([s,e])=>[s,e<near+3.2?D:e])
@@ -267,15 +286,16 @@ function plot(p,s0,s1,d,{deep,corner=[0,0]}){
 const tell=o=>k=>{
  let Y=y=>y<0?k.top+y:y,wrap=o.wrap||'',c=o.canopy,{h:thick=.28,posts,from=-1e5,to=1e5,fall}=c?.[3]||{}
  if(k.road||k.north&&wrap.includes('n')||k.south&&wrap.includes('s')){
-  for(let [y,h,out,col,type] of o.bands||[])k.band(Y(y),h,out,col,type,1.1)
+  let round_=k.ends(wrap);for(let [y,h,out,col,type] of o.bands||[])k.band(Y(y),h,out,col,type,round_)
   if(c){let [y,out,col]=c
-   if(fall)k.awning(from,to,y+fall+thick,fall,out,col,13,thick);else if(from>-1e5||to<1e5)k.slab(from,to,y,thick,out,col);else k.band(y,thick,out,col,13,1.1)
+   if(fall)k.awning(from,to,y+fall+thick,fall,out,col,13,thick);else if(from>-1e5||to<1e5)k.slab(from,to,y,thick,out,col);else k.band(y,thick,out,col,13,round_)
    if(posts)k.columns(from,to,posts[0],out-.25-posts[1],y+.05,posts[1],posts[2],posts[3]||{})}}
  if(k.road){
   for(let [gap,w,out,col,opt] of o.piers?[o.piers]:[]){let [a,b]=o.ends_,n=max(1,round((b-a-w)/gap));for(let i=0;i<=n;i++)k.pilaster(a+w/2+(b-a-w)*i/n,0,k.top,w,out,col,opt)}
   for(let [S,y,w,h,opt] of o.panes||[])k.windows(S,Y(y),w,h,opt)
   for(let [a,b,y,h,col,opt] of o.strips||[])k.glass(a,b,Y(y),h,col,opt)
   for(let [kind,s,half,rise,wall,trim,y=k.top,opt] of o.gables||[])k.gable(kind,s,y,half,rise,wall,trim,opt)
+  for(let [S,y,w,h,col,accent,kind] of o.posters||[])for(let s of S)k.poster(s,y,w,h,col,accent,kind)
   for(let [text,s,y,h,w,col,back,out] of o.signs||[]){y=Y(y);let on=c&&out===undefined&&y>c[0]-.25&&y<c[0]+thick+1.2;out??=on?c[1]+.08:.14;k.words(text,s,y,h,w,col,{back,out,from:max(.02,out-.2)})}}
  o.draw?.(k)}
 function dressFronts(rows,list,mine){
@@ -290,7 +310,7 @@ function dressFronts(rows,list,mine){
    let all=use.get(b).filter(j=>!list[j][3].deep).sort((a,c)=>list[a][0]-list[c][0]),k=all.indexOf(i)
    if(k)p=slice(p,(list[all[k-1]][1]+s0)/2,1);if(k<all.length-1)p=slice(p,(list[all[k+1]][0]+s1)/2,-1)
    if(p.length<3)return}
-  let q=plot(p,s0,s1,d,f),{canopy,bands,gables,panes,strips,piers,signs,draw,corner,deep,wrap,at,...front}=f
+  let q=plot(p,s0,s1,d,f),{canopy,bands,gables,panes,strips,piers,signs,posters,draw,corner,deep,rear,wrap,at,...front}=f
   if(d>0&&front.shops)front.shops=[...front.shops].reverse() // they are listed the way s grows, and drawn from left to right
   if(canopy&&front.shops&&front.glass===undefined)front.glass=max(2.1,canopy[0]-.97) // the board of a shop ends below its canopy
   if(front.roof!==undefined&&!f.flat)front.flat=false
@@ -358,12 +378,26 @@ const things={
   let P=(s,d,v)=>{let [X,Z]=spot(s,d);return [X,g+v,Z]},top=[P(s0,d0,y+h),P(s1,d0,y+h),P(s1,d1,y+h-fall),P(s0,d1,y+h-fall)],low=top.map(v=>[v[0],v[1]-h,v[2]]),mid=[0,2].map(i=>(top[0][i]+top[2][i])/2),L=hypot(d1-d0,fall),q=[top[3][0]-top[0][0],top[3][2]-top[0][2]],l=hypot(...q),n=[q[0]/l*fall/L,abs(d1-d0)/L,q[1]/l*fall/L]
   piece(top,n,seen(c),type);piece(low,n.map(v=>-v),seen(under),13);top.forEach((a,i)=>{let b=top[(i+1)%4],e=[(a[0]+b[0])/2-mid[0],0,(a[2]+b[2])/2-mid[1]],t=[b[0]-a[0],b[2]-a[2]],m=[t[1],0,-t[0]];if(m[0]*e[0]+m[2]*e[2]<0)m=m.map(v=>-v);piece([a,b,low[(i+1)%4],low[i]],m,seen(c),13)})
   let [ux,uz]=way((s0+s1)/2);for(let i=0;i<posts[0];i++)for(let j=0;j<posts[1];j++){let u=posts[0]>1?i/(posts[0]-1):.5,v=posts[1]>1?j/(posts[1]-1):.5,[X,Z]=spot(s0+.25+(s1-s0-.5)*u,d0+(d1-d0)*(.06+.88*v)),e=gnd(X,Z);box(X,Z,e-.15,g+y-fall*(.06+.88*v)-e+.2,r*2,r*2,-uz,ux,post);solidAt(X,Z,r+.02)}}),
+ // a steel box of the electricity works or a meter box on the pavement
+ cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,({x,z,g,ux,uz,at})=>{let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
+ // a plain box, such as an office in a yard: s from, s to, d from, d to, and its two heights
+ box_:(s0,s1,d0,d1,y0,y1,c,type=8)=>placed((s0+s1)/2,(d0+d1)/2,hypot(s1-s0,d1-d0)/2+1,({x,z,g,ux,uz})=>{box(x,z,g+y0-(y0?0:.3),y1-y0+(y0?0:.3),s1-s0,abs(d1-d0),-uz,ux,c,type);let [a,b]=[spot(s0+.3,(d0+d1)/2),spot(s1-.3,(d0+d1)/2)];if(!y0)furniture.push([...a,...b,abs(d1-d0)/2,false])}),
+ // pointed shade nets over parked cars, n along the road and m deep, on posts
+ sails:(s0,s1,d0,d1,n,m,c=0xb9bcb8,{y=2.5,rise=1.1,post=0x8b9094}={})=>Array.from({length:n*m},(_,e)=>{let i=e%n,j=e/n|0,a=s0+(s1-s0)*i/n,b=s0+(s1-s0)*(i+1)/n,f=d0+(d1-d0)*j/m,g=d0+(d1-d0)*(j+1)/m;return placed((a+b)/2,(f+g)/2,4,({x,z,g:base})=>{
+  let P=(s,d,v)=>{let [X,Z]=spot(s,d);return [X,base+v,Z]},q=[P(a+.12,f,y),P(b-.12,f,y),P(b-.12,g,y),P(a+.12,g,y)],top=[x,base+y+rise,z],C=seen(c)
+  q.forEach((v,k)=>{let w=q[(k+1)%4],mx=(v[0]+w[0])/2-x,mz=(v[2]+w[2])/2-z,l=hypot(mx,mz),nrm=[mx/l*rise,l,mz/l*rise];piece([v,w,top],nrm,C,13);piece([v,w,top],nrm.map(t=>-t),C,13)})
+  for(let [k,o] of [[0,!j],[1,!j&&i===n-1],[2,i===n-1],[3,true]])if(o){let [X,,Z]=q[k],e=gnd(X,Z);box(X,Z,e-.1,base+y-e+.12,.08,.08,1,0,post);solidAt(X,Z,.07)}})}),
+ // a feather banner on a bent pole, as car dealers have them
+ banner:(s,d,c=0x8e2434,h=3.7)=>placed(s,d,1,({x,z,g,ux,uz})=>{level(g);turned('trim',x,z,[[.03,-.1],[.02,h],[.01,h+.02]],6,seen(0xd9dadb).getHex());turned('trim',x,z,[[.28,-.05],[.28,.08],[.01,.1]],10,seen(0x3a3d40).getHex())
+  let o=Math.sign(d)||1,P=(a,v)=>[x+ux*a*.8+uz*a*.5*o,g+v,z+uz*a*.8-ux*a*.5*o],q=[P(0,h*.24),P(.52,h*.3),P(.72,h*.72),P(.6,h*.92),P(.26,h),P(0,h*.96)],n=[-uz*.8+ux*.5*o,0,ux*.8+uz*.5*o];for(let v of [1,-1])piece(q,n.map(t=>t*v),seen(c),13);solidAt(x,z,.12)}),
+ // a timber pole with its crossarm, and the wires left out
+ pole:(s,d,h=9,c=0x6b5641)=>placed(s,d,1.5,({x,z,g,ux,uz})=>{level(g);turned('trim',x,z,[[.15,-.2],[.11,h],[.01,h+.02]],8,seen(c).getHex());box(x,z,g+h-.55,.12,1.9,.1,ux,uz,c);for(let e of [-.8,-.3,.3,.8])box(x-uz*e,z+ux*e,g+h-.43,.16,.07,.07,ux,uz,0x4a4d50);solidAt(x,z,.17)}),
  // the shelter at a bus stop: a roof on posts with a bench and a board behind it
  shelter:(s,d,{len=3.8,roof=0x2f5fae,post=0xe0b02a,back=0xa8adb0}={})=>placed(s,d,3,({x,z,g,ux,uz,at})=>{let o=Math.sign(d)||1,nx=-uz*o,nz=ux*o // away from the road
   let put=(a,b,y,h,w,t,c)=>{let [X,Z]=at(a,b*o);box(X,Z,g+y,h,w,t,nx,nz,c)};put(0,0,2.25,.12,len,1.5,roof);for(let a of [-1,1])for(let b of [-.55,.6])put(a*(len/2-.2),b,-.15,2.42,.09,.09,post);put(0,.6,.75,1.1,len-.6,.05,back);put(0,.35,.42,.07,len-.8,.36,0x8b7a5e);for(let a of [-1,0,1])put(a*(len/2-.6),.38,-.1,.52,.07,.07,post)
   let [a,b]=[at(-len/2+.2,.5*o),at(len/2-.2,.5*o)];furniture.push([...a,...b,.3,false])}),
  // piles side by side, such as crates in a yard: heights and colours change from one to the next
- stack:(s0,s1,d,h,colours,{deep=1.1,step=1.1}={})=>{let n=max(1,round((s1-s0)/step));return Array.from({length:n},(_,i)=>{let s=s0+(i+.5)*(s1-s0)/n;return placed(s,d,1,({x,z,g,ux,uz,at})=>{for(let j=0,y=-.05;j<3&&y<h*.92;j++){let v=hash(x+j*3.7,z+j*1.9),e=min(h-y,h*(.3+.45*v)),[X,Z]=at((v-.5)*.12,(hash(z,x+j)-.5)*.1);box(X,Z,g+y,e-.03,step*.92,deep,-uz,ux,colours[floor(hash(x+j,z-j)*colours.length)%colours.length],12);y+=e}solidAt(x,z,step*.55)})})},
+ stack:(s0,s1,d,h,colours,{deep=.8,step=.7,high=.42}={})=>{let n=max(1,round((s1-s0)/step));return Array.from({length:n},(_,i)=>{let s=s0+(i+.5)*(s1-s0)/n;return placed(s,d,1,({x,z,g,ux,uz,at})=>{let own=hash(z*1.3,x*2.1),top=h*(.45+.55*hash(x*1.9,z*.7)),same=1+floor(own*3);for(let j=0,y=-.05;y<top;j++){let v=hash(x+floor(j/same)*3.7,z+j*1.9),e=high*(j%same===same-1?1:same>1&&v>.3?2:1),[X,Z]=at((v-.5)*.09,(hash(z,x+j)-.5)*.08);box(X,Z,g+y,e-.03,step*.92,deep,-uz,ux,colours[floor(hash(x+floor(j/same),z-floor(j/same))*colours.length)%colours.length],12);y+=e}solidAt(x,z,step*.55)})})},
  // a trader's stall: goods on a table under an umbrella, a pointed tent or a sheet on poles
  stall:(s,d,kind='tent',c=0xb8332e,w=2.4,deep=1.7)=>placed(s,d,3,({x,z,g,ux,uz,at})=>{
   let nx=-uz,nz=ux,H=2.15,C=seen(c),pole=(a,b,h)=>{let [X,Z]=at(a,b);box(X,Z,gnd(X,Z)-.05,h+.05+g-gnd(X,Z),.05,.05,nx,nz,0xc9ccce)}
@@ -388,7 +422,8 @@ function fenced(line){
   if(p[2]==='way'){let look=p[3]||line[i-1]?.[3]||{},Q=own(q),d=[(Q[0]-P[0])/L,(Q[1]-P[1])/L],[X,Z]=spot((p[0]+q[0])/2,0),n=[-d[1],d[0]];if((X-P[0])*n[0]+(Z-P[1])*n[1]>0)n=[d[1],-d[0]];ways.push([(P[0]+Q[0])/2,(P[1]+Q[1])/2,L,function gateway(){
    let h=min(2.1,look.h||1.8),bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:look.foot||look.wall||look.solid?0x2b2f31:look.col??0x2b2f31,h:h-.1})
    if(L>3.6)bars([P[0]+n[0]*.45,P[1]+n[1]*.45],[P[0]+n[0]*.45-d[0]*L*.9,P[1]+n[1]*.45-d[1]*L*.9]);else bars(P,[P[0]+n[0]*(L-.1),P[1]+n[1]*(L-.1)])}])}})
- return [...K.parts(out).map(([p,r,fn])=>[p[0],p[1],r+1,fn]),...ways]}
+ let under=out.some(p=>p[3]?.low)?K.parts(out.map(p=>p[3]?.low&&p[2]!=='open'?[p[0],p[1],'wall',{h:p[3].low[0],col:p[3].low[1],cap:p[3].low[2]??p[3].low[1],t:.2}]:p[2]?[p[0],p[1],'house']:p)):[]
+ return [...K.parts(out),...under].map(([p,r,fn])=>[p[0],p[1],r+1,fn]).concat(ways)}
 // Places for parked cars, [s from, s to, d from, d to, width of one, how]: 'along' the road, nose in ('in' or 'out') or at an angle
 // ('slant'), with lines between them. Fewer than half are taken, as everywhere in the game
 function stalls([s0,s1,d0,d1,w,how='along',colour=0]){
