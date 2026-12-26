@@ -215,9 +215,11 @@ function pose(){
  mine.run[1]=!lit?0:ours.braking&&!walk?1.8:.05+.8*night;mine.run[2]=wail?9:lit?.6+11*night:0
  legs.visible=!walk;moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
 let lastDt=0
-// The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there
+// The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there.
+// Whoever sits at the wheel of another car then arrives in that one, and the Golf waits where it is
 function reset(travelled){
  lastDt=siren=wish=flash=0;press9=null;best=null
+ if(travelled&&mine&&!walk){CITY.carjack.cancel();CITY.bail?.stop();return}
  own();CITY.crash?.repair()
  if(travelled)return
  for(let o of [...left])drop(o)

@@ -49,7 +49,7 @@ for(let p of [
  ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
-CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb&&p.id!=='houtbay').map(p=>p.name)] // Hout Bay is not in the pictures of the start screen yet
+CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]
 // More landmarks, right where they stand. Those of the harbour and the Company's Garden are here and not in the files that
 // draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
