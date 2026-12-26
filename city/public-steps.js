@@ -2,23 +2,28 @@
 // The public flights of steps between the streets. city/flights.js has the lines from the map (tools/public_steps.py), and
 // CITY.stairs in city/stairs.js lays them on the ground: those of a square when it loads, after the streets modelled by hand
 // (CITY.tile in city/city.js), those of Sea Point and Green Point with the garden walls there (index.html). They stop short of
-// streets and of houses. Whatever a rule has put in the way makes room: trees and bushes, garden walls, lamps, signs and
-// parked cars here, gates and shrubs through CITY.wayThrough. tools/check_steps.js walks up every one of them.
+// streets and of houses. Whatever a rule has put in the way makes room, from the first step to the last and on to the kerb:
+// trees and bushes, garden walls, lamps, signs and parked cars here, gates and shrubs through CITY.wayThrough.
+// tools/check_steps.js walks up every one of them, and on to the street.
 {
-const {rows,at}=CITY.flights,made=CITY.flights.laid=[],cells=new Map(),squares=new Set(),CELL=16
+const {rows,links,at}=CITY.flights,made=CITY.flights.laid=[],cells=new Map(),squares=new Set(),CELL=16
 const TALL=1.4 // metres to climb from which a flight gets a handrail where the map says nothing about one
 const WOOD=[0x8d7658,0x6f5b45,0x7c674e,8],EARTH=[0x9d8c70,0x75593f,0x75593f,8],METAL=[0x73787a,0x5d6264,0x6b7072,8]
 // Along the Atlantic coast the public steps are concrete between low plastered walls, as at Florida Steps and Clifton Steps
 const COAST=['camps','bantry','bakoven','victoria','llandudno'],PLASTER=[0xb8b1a3,0x979084,0xd6cebd,8]
-const lines=rows.map(r=>{let l=[];for(let i=3;i<r.length;i+=2)l.push([r[i],r[i+1]]);return l})
+const pairs=(r,i=0)=>{let l=[];for(;i<r.length;i+=2)l.push([r[i],r[i+1]]);return l},lines=rows.map(r=>pairs(r,3))
+const AHEAD=1.6,LINK=.95 // metres kept free beyond the last step, which stops short of the pavement, and to each side of a link
+const longer=([a,b,...more])=>{let l=Math.hypot(a[0]-b[0],a[1]-b[1])||1;return [[a[0]+(a[0]-b[0])/l*AHEAD,a[1]+(a[1]-b[1])/l*AHEAD],a,b,...more]}
+const kept=[...lines.map(l=>longer(longer(l).reverse()).reverse()),...links.map(l=>pairs(l))],wide=k=>rows[k]?rows[k][0]/2:LINK
 const around=(l,m)=>{let xs=l.map(p=>p[0]),zs=l.map(p=>p[1]);return [Math.min(...xs)-m,Math.min(...zs)-m,Math.max(...xs)+m,Math.max(...zs)+m]}
 const boxes=lines.map((l,k)=>around(l,rows[k][0]/2+3)),meet=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]
 const cell=(x,z)=>Math.floor(x/CELL)*65536+Math.floor(z/CELL)
-boxes.forEach(([x0,z0,x1,z1],k)=>{for(let x=Math.floor(x0/CELL);x<=x1/CELL;x++)for(let z=Math.floor(z0/CELL);z<=z1/CELL;z++){let c=x*65536+z;if(!cells.has(c))cells.set(c,[]);cells.get(c).push(k)}})
+kept.map((l,k)=>around(l,wide(k)+2)).forEach(([x0,z0,x1,z1],k)=>{for(let x=Math.floor(x0/CELL);x<=x1/CELL;x++)for(let z=Math.floor(z0/CELL);z<=z1/CELL;z++){let c=x*65536+z;if(!cells.has(c))cells.set(c,[]);cells.get(c).push(k)}})
 for(let name of Object.keys(at))squares.add(name.slice(name.indexOf('/')+1))
+for(let l of kept)for(let [x,z] of l)squares.add(Math.floor(x/500)+'_'+Math.floor(z/500))
 const off=(l,x,z)=>{let best=1e9;for(let i=1;i<l.length;i++){let [a,b]=l[i-1],[c,d]=l[i],u=c-a,v=d-b,t=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));best=Math.min(best,Math.hypot(x-a-u*t,z-b-v*t))}return best}
-// is this on a flight of steps, or within m metres of one?
-const on=CITY.onSteps=(x,z,m=0)=>!!cells.get(cell(x,z))?.some(k=>off(lines[k],x,z)<=rows[k][0]/2+m)
+// is this on a flight of steps or on the way from there to the street, or within m metres of it?
+const on=CITY.onSteps=(x,z,m=0)=>!!cells.get(cell(x,z))?.some(k=>off(kept[k],x,z)<=wide(k)+m)
 CITY.wayThrough=(x,z)=>on(x,z,.35)
 // the stretches of a line that are clear of streets and houses, as far as the edge of the game, where nobody gets through
 function clearOf(line,half,houses){

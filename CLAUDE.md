@@ -13,7 +13,7 @@ The README explains how the game is put together. Four rules are easy to miss:
   * `node tools/check_overlap.js` for surfaces that flicker
   * `node tools/check_street.js <area>` or `--at x,z,radius` for awnings and balconies that float, posts and trees in the road, and signs that are cut off or covered
   * `node tools/check_invisible.js --at x,z,radius` for things that stop you although nothing is drawn there
-  * `node tools/check_steps.js --at x,z,radius` where there are public steps: nothing may stand on one
+  * `node tools/check_steps.js --at x,z,radius` where there are public steps: nothing may stand on one or shut it off from its street
   * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea
   * `node tools/check_memory.js` for the memory an iPhone needs (about five minutes): a change over the limit may not go in. Let a big landmark wait until somebody is near, with `CITY.part` in `index.html`

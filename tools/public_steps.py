@@ -10,9 +10,10 @@ about it: its width, its handrail, what it is made of. city/public-steps.js lays
 A line usually runs on to the middle of the street. Here it is cut back to the far side of the pavement, and to the space
 that there is between the buildings. Left out are flights inside buildings, in tunnels and on bridges, the stairs of the
 footbridges over the railway (tools/rails.py), those on to a station's platform, and those that are built by hand: name them
-in BY_HAND or put a box round them in PLACES.
+in BY_HAND or put a box round them in PLACES. Where the last step is not at a street yet, it looks for the footpath that goes
+on from there, as far as the kerb. That is written as well, so that no garden wall shuts the steps off from the street.
 """
-import collections, json, os, re, sys
+import collections, heapq, json, math, os, re, sys
 from pathlib import Path
 
 import numpy as np, shapely
@@ -25,6 +26,8 @@ gp.CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
 gp.BBOX = (18.362, -33.998, 18.512, -33.892)
 TILE, SHORTEST, NARROWEST, WIDEST = 500, 2, 1, 6  # metres
 PAVEMENT = 1.4  # kept free between the kerb and the first step, where there is room
+FARTHEST = 40  # metres from the last step to the street, along the paths of the map
+ON_FOOT = {'footway', 'path', 'pedestrian', 'service', 'track', 'cycleway', 'living_street'}
 # Built by hand: numbers of the ways in OpenStreetMap, and x, z, x, z round a place
 BY_HAND = {30057132, 225190635,  # Lincoln Road and Sedgemoor Road to Strathmore Road, city/strathmore.js
            697755752}  # Victoria Road down beside the Blinkwater stream: a house of city/camps-bay.js stands on it for now
@@ -56,6 +59,22 @@ def indoors(x):
     return bool(flags & {'is_tunnel', 'is_indoor', 'is_covered', 'is_bridge'}) or any(r.get('value') for r in x.get('level_rules') or [])
 
 
+def to_street(p, paths, kerbs, wide, tree):
+    """The way on from p, where a flight ends, to the nearest kerb: points along the footpaths of the map, or nothing."""
+    start = tuple(p); todo, done = [(0, start, [start])], set()
+    while todo:
+        far, at, way = heapq.heappop(todo)
+        if at in done: continue
+        done.add(at)
+        if len(way) > 1 and any(wide[i].contains(Point(at)) for i in tree.query(Point(at))):
+            line = LineString(way); hit = [i for i in tree.query(line, predicate='intersects')]
+            rest = line.difference(shapely.union_all([kerbs[i] for i in hit])) if hit else line
+            return min(gp.lines(rest), key=lambda l: l.distance(Point(start)), default=None)
+        for to in paths.get(at, ()):
+            step = math.dist(at, to)
+            if to not in done and far + step <= FARTHEST: heapq.heappush(todo, (far + step, to, way + [to]))
+
+
 def main():
     names = [p.stem for p in sorted(Path('city').glob('*.js')) if p.read_text()[:10] == 'CITY.area(']
     tables = {n: table(Path(f'city/{n}.js')) for n in names}
@@ -78,9 +97,12 @@ def main():
     rails = table(Path('city/rails.js')); bridges = [LineString([v[:2] for v in r[1]]).buffer(3) for r in rails['foot']]
     platforms = shapely.union_all([Polygon(p).buffer(0) for p in rails['platforms']]).buffer(2)  # a railway fence stands round them
     tags = Path(gp.CACHE, 'ways.json'); tags = json.loads(tags.read_text()) if tags.exists() else {}
-    counts, found = collections.Counter(), collections.defaultdict(list)
+    counts, found = collections.Counter(), collections.defaultdict(list); paths = collections.defaultdict(set)
     near = Point(*map(float, sys.argv[1].split(','))) if len(sys.argv) > 1 else None
     for x in gp.fetch('transportation', 'segment'):
+        if x.get('class') in ON_FOOT:  # a point every 2 m at least, or a long path would only be left at its next bend
+            q = [tuple(round(v, 1) for v in c[:2]) for c in gp.world(shape(x['g'])).segmentize(2).coords]
+            for a, b in zip(q, q[1:]): paths[a].add(b); paths[b].add(a)
         if x.get('class') != 'steps': continue
         way = next((int(m[1]) for s in x['sources'] for m in [re.match(r'w(\d+)@', s.get('record_id') or '')] if m), 0); t = tags.get(str(way), {})
         line = gp.world(shape(x['g'])); mid = line.interpolate(.5, normalized=True)
@@ -119,6 +141,14 @@ def main():
                     rest = max(gp.lines(line.difference(other.buffer(half + .1))), key=lambda l: l.length, default=line)
                     if rest.length >= SHORTEST: line = ways[k] = rest; counts['end at another flight'] += 1
         rows[k][3:] = [round(float(v), 1) for p in line.coords for v in p[:2]]
+    links = []
+    for line in ways:
+        for p in (line.coords[0], line.coords[-1]):
+            p = tuple(round(v, 1) for v in p[:2])
+            if any(wide[i].distance(Point(p)) < .3 for i in at_kerb.query(Point(p).buffer(PAVEMENT + 1))): continue  # at the street
+            on = to_street(p, paths, kerbs, wide, at_kerb)
+            if on is None: counts['ends without a street near them'] += 1; continue
+            links.append([round(float(v), 1) for c in on.simplify(.2).coords for v in c[:2]]); counts['ends with a path to the street'] += 1
     at = collections.defaultdict(list)
     for k, line in enumerate(ways):
         for d in np.arange(0, line.length + 1, 2):
@@ -130,7 +160,8 @@ def main():
     out.write_text('// Written by tools/public_steps.py from Overture Maps (OpenStreetMap contributors, ODbL): the public flights of steps, each with its\n'
                    '// width, what it is made of, its handrail (l, r: left or right along the line, m: in the middle, b: both, y: yes, n: none) and x, z.\n'
                    '// at: which of them lie in a square of the city. core: Sea Point and Green Point, which are there from the start.\n'
-                   'CITY.flights={rows:[\n' + ',\n'.join(map(dump, rows)) + '],\nat:' + dump(dict(sorted(at.items()))) + '}\n')
+                   '// links: the footpaths that go on from them to the street. Nothing is drawn there, only kept free.\n'
+                   'CITY.flights={rows:[\n' + ',\n'.join(map(dump, rows)) + '],\nlinks:' + dump(links) + ',\nat:' + dump(dict(sorted(at.items()))) + '}\n')
     print(dict(counts), len(at), 'squares', round(out.stat().st_size / 1e3), 'kB')
 
 
