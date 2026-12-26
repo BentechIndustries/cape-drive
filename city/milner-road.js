@@ -158,7 +158,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(data.walls)data.walls=data.walls.filter(([x,z])=>!STRAY.some(([a,b,r])=>hypot(x-a,z-b)<r))
  if(hand){
   let own=ROWS.map(r=>r[2].reduce((s,q)=>[s[0]+q[0]/r[2].length,s[1]+q[1]/r[2].length],[0,0]))
-  data.B=data.B.filter(b=>{let n=b[2].length,c=b[2].reduce((s,q)=>[s[0]+q[0]/n,s[1]+q[1]/n],[0,0]);return b[3]||b[1]>4000||free(...c,1)&&!own.some(q=>inside(b[2],...q))}) // the plain blocks of the map that these stand for
+  data.B=data.B.filter(b=>{let n=b[2].length,c=b[2].reduce((s,q)=>[s[0]+q[0]/n,s[1]+q[1]/n],[0,0]);return b[3]||b[1]>4000||!(b[1]<60&&inside(YARD,...c))&&free(...c,1)&&!own.some(q=>inside(b[2],...q))}) // the plain blocks of the map that these stand for, and the school buses it has as sheds
   for(let k of ['walls','cars','things'])if(data[k])data[k]=data[k].filter(([x,z])=>free(x,z,k==='walls'?6:0)&&!(k==='walls'&&inside(YARD,x,z)))
   if(data.trees)data.trees=data.trees.filter(([x,z])=>free(x,z,1)&&!inside(YARD,x,z))}
  if(hand===(area==='south'))deliver(data,i*500,j*500)
