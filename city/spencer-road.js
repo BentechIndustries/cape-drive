@@ -382,9 +382,9 @@ const netting=(a,b)=>{let L=len(a,b),[x,z]=at(...mix(a,b,.5)),[ax,az]=at(...a),[
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
- [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-.3,7,.2);stop([119.6,-.3],[119.6,-.3],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.9,-.68,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
+ [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-.3,7,.2);stop([119.6,-.3],[119.6,-.3],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.95,-.6,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
  [44.8,3,8,()=>{ // gates of the driveway at number 6
-  fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.9,.75,2.5,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
+  fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.74,1.78,2.1,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
  [48,-.7,2,()=>planter(47.6,-.75,1)],[40,-.7,2,()=>planter(39.6,-.75)],[25,-.7,2,()=>planter(24.5,-.75)],
  [112,2,12,()=>{ // undertaker's yard: rolling gate, low wall, shade sail and the dead tree
   fence([[119.9,-.1],[113.4,-.1]],2.2,0xa4a9ab,{posts:3.2});fence([[113.4,-.1],[109.6,-.1]],2.1,0x2c3032,{foot:1,plinth:0xd8cba6});fence([[109,-.1],[103,-.1]],2.1,0x2c3032,{posts:2});bareTree(112.4,1.1)
@@ -398,7 +398,7 @@ const PARTS=[ // [u, v, reach, draw]
  [5,-14.5,6,()=>fence([[3.6,-12.8],[9.2,-15.8]],2.1,0xb6babb)],
  [61,-29,6,()=>{for(let [a,b] of [[[59,-27.7],[65.5,-27.7]],[[62.3,-28.6],[62.3,-24.6]]]){for(let d of [-.5,.5])for(let y of [1.1,2.1]){let k=a[1]===b[1];bar(0x8a5a34,k?[a[0],a[1]+d,y]:[a[0]+d,a[1],y],k?[b[0],b[1]+d,y]:[b[0]+d,b[1],y],.1)}for(let p of [a,b,mix(a,b,.5)]){post(0x8a5a34,...p,2.3,.14);stop(p,p,.1)}}bar(0x3d7a45,[65.5,-27.7,1.5],[68.2,-27.7,.2],.5)}],
  [58,-34.5,3,()=>{for(let u of [56.6,60])for(let d of [-.9,.9])bar(0xc79a3a,[u,-34.5+d,0],[u,-34.5,2.3],.08);bar(0xc79a3a,[56.6,-34.5,2.3],[60,-34.5,2.3],.08);for(let u of [57.6,59]){for(let e of [-.2,.2])bar(0x4a4d50,[u+e,-34.5,2.3],[u+e,-34.5,.55],.02);let [x,z]=at(u,-34.5);box(0x2f3335,x,.52,z,.24,.05,.5,0,ALONG)}}],
- ...[[76.2,-40],[79,-25.7],[72,-14.5]].map(([u,v])=>[u,v,2,()=>{let [x,z]=at(u,v);box(0xd9dad4,x,.45,z,.45,.07,1.7,0,ACROSS);box(0xd9dad4,...(([a,b])=>[a,.8,b])(at(u-.25,v)),.06,.35,1.7,0,ACROSS);stop([u,v-.7],[u,v+.7],.2)}]),
+ ...[[76.2,-40],[79,-25.7],[72,-14.5]].map(([u,v])=>[u,v,2,()=>{let [x,z]=at(u,v);box(0xd9dad4,x,.45,z,.45,.07,1.7,0,ACROSS);box(0xd9dad4,...(([a,b])=>[a,.8,b])(at(u-.25,v)),.06,.35,1.7,0,ACROSS);for(let e of [-.65,.65]){let [a,b]=at(u,v+e),[c,d]=at(u-.25,v+e);box(0xb9bab4,a,.19,b,.4,.46,.06,0,ACROSS);box(0xb9bab4,c,.46,d,.05,1,.06,0,ACROSS)}stop([u,v-.7],[u,v+.7],.2)}]),
  // bus shelter on the red paving
  [-3.5,-10.7,4,()=>{for(let u of [-5.4,-1.6]){post(0x9da3a5,u,-11.3,2.4,.1);post(0x9da3a5,u,-10.2,2.4,.1);stop([u,-11.3],[u,-10.2],.06)}slab3(-3.5,-10.75,2.4,.14,4.5,1.6,0x9da3a5);{let [x,z]=at(-3.5,-11.35);panel(store('rail',x,z),x,z,.35,2.2,3.7,-U[1],U[0],C3(0xffffff),NOWIN,[14,.2,0,0],1.85)}slab3(-3.5,-11,.42,.07,2.6,.4,0xa33a30);bar(0xa33a30,[-1.6,-10.1,.1],[-1.6,-11.2,2.4],.12);stop([-5.4,-11.35],[-1.6,-11.35],.06)}],
  // the yard of number 6: marked bays along the hall, the wing and the white shed, and the two vents on the roof of the shed
@@ -461,26 +461,36 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own, or leaves a hole where that is null
- let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
- let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
- let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
- let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]]
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own, or leaves a hole where that is null. The pieces are convex, and later ones lie on top
+ let cut=(p,[a,b],[c,d],keep)=>{let out=[],o=p[p.length-1],m=((c-a)*(o[1]-b)-(d-b)*(o[0]-a))*keep;for(let q of p){let n=((c-a)*(q[1]-b)-(d-b)*(q[0]-a))*keep;if(m*n<0){let k=m/(m-n);out.push([o[0]+(q[0]-o[0])*k,o[1]+(q[1]-o[1])*k])}if(n>=0)out.push(q);o=q;m=n}return out}
+ let size=p=>{let s=0,o=p[p.length-1];for(let q of p){s+=o[0]*q[1]-q[0]*o[1];o=q}return s/2},some=p=>p.length>2&&Math.abs(size(p))>1e-4
+ let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],shapes=[],cells=new Map,CELL=30,whole=[1e9,-1e9,1e9,-1e9]
+ let round=p=>{let r=[1e9,-1e9,1e9,-1e9];for(let [x,z] of p){if(x<r[0])r[0]=x;if(x>r[1])r[1]=x;if(z<r[2])r[2]=z;if(z>r[3])r[3]=z}return r},apart=(a,b)=>a[0]>=b[1]||a[1]<=b[0]||a[2]>=b[3]||a[3]<=b[2]
+ let each=(r,fn)=>{for(let x=Math.floor(r[0]/CELL);x<=Math.floor(r[1]/CELL);x++)for(let z=Math.floor(r[2]/CELL);z<=Math.floor(r[3]/CELL);z++)fn(x*4096+z)}
  for(let [layer,corners] of laid){
   let p=[...corners];if(size(p)<0)p.reverse()
   for(let i=0;i<4&&p.length>2;i++)p=cut(p,edges[i],edges[(i+1)%4],1)
   if(p.length<3||size(p)<.01)continue
-  let X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z)
-  flat.forEach((list,k)=>{let next=[],hit=false
-   for(let t of list){
-    let [[a,b],[c,d],[e,f]]=t;if(a<=x0&&c<=x0&&e<=x0||a>=x1&&c>=x1&&e>=x1||b<=z0&&d<=z0&&f<=z0||b>=z1&&d>=z1&&f>=z1){next.push(t);continue}
-    let rest=t,parts=[];for(let i=0;i<p.length&&rest.length>2;i++){let a=p[i],b=p[(i+1)%p.length],o=cut(rest,a,b,-1);if(o.length>2&&Math.abs(size(o))>1e-4)parts.push(o);rest=cut(rest,a,b,1)}
-    if(rest.length<3||Math.abs(size(rest))<1e-4){next.push(t);continue}
-    hit=true;for(let o of parts)for(let i=2;i<o.length;i++)next.push([o[0],o[i-1],o[i]])}
-   if(hit){flat[k]=next;touched.add(k)}})
-  if(layer===null)continue
-  for(let i=2;i<p.length;i++)flat[layer].push([p[0],p[i-1],p[i]]);touched.add(layer)}
- for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
+  let r=round(p),n=shapes.push([layer,p,r])-1;whole=[Math.min(whole[0],r[0]),Math.max(whole[1],r[1]),Math.min(whole[2],r[2]),Math.max(whole[3],r[3])]
+  each(r,k=>cells.has(k)?cells.get(k).push(n):cells.set(k,[n]))}
+ // what the shapes from number `from` on leave of a convex shape, or nothing at all if none of them is over it
+ let left=(p,r,from)=>{
+  let over=new Set;each(r,k=>{for(let n of cells.get(k)||[])if(n>=from&&!apart(r,shapes[n][2]))over.add(n)});if(!over.size)return
+  let parts=[p],hit=false
+  for(let n of [...over].sort((a,b)=>a-b)){let [,q,s]=shapes[n],next=[]
+   for(let t of parts){if(apart(round(t),s)){next.push(t);continue}
+    let rest=t,off=[];for(let i=0;i<q.length&&rest.length>2;i++){let a=q[i],b=q[(i+1)%q.length],o=cut(rest,a,b,-1);if(some(o))off.push(o);rest=cut(rest,a,b,1)}
+    if(some(rest)){hit=true;next.push(...off)}else next.push(t)}
+   parts=next}
+  return hit?parts:undefined}
+ let made=ground.map(([v,index],k)=>{
+  let points=v,out=[],add=p=>{if(points===v)points=[...v];let n=points.length/2;for(let q of p)points.push(q[0]*10,q[1]*10);for(let i=2;i<p.length;i++)out.push(n,n+i-1,n+i)}
+  for(let i=0;i<index.length;i+=3){
+   let t=[index[i],index[i+1],index[i+2]],p=t.map(n=>[v[2*n]/10,v[2*n+1]/10]),r=round(p),parts=apart(r,whole)?undefined:left(p,r,0)
+   if(parts)parts.forEach(add);else out.push(...t)}
+  shapes.forEach(([layer,p,r],n)=>{if(layer===k)(left(p,r,n+1)||[p]).forEach(add)})
+  return points===v&&out.length===index.length?null:[points,out]})
+ made.forEach((m,k)=>{if(m)ground[k]=m})}
 
 // For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
 CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach,hold){

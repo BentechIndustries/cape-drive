@@ -61,6 +61,48 @@ CITY.kerbside=(kind,x,z,{walls=[],solids=[],placed=[],gateway,shelter=false}={})
  let stay={x,z,r:along(x,z,s),moved:false,shelter:false}
  return find(shelter)||shelter&&(good?stay:find(false))||(fair?stay:null)}
 
+// ---- a board on a post: a street name 2.4 to 2.6 m up, a stop sign 1.8 to 2.6 m up
+// What stands on the kerb already can reach out to where the board would be: the roof of a stoep, an awning, a gate pillar,
+// a street lamp, a tree. A board that would stick through it goes a little nearer to the road or along the kerb. Gives back
+// {x, z}, or null where there is no room for it.
+// turn: the way the board runs. half: half its width. low: its lower edge. facing: the way its readers drive, if they come from one side only.
+// drawn: the parts of buildings in this quarter, with the pieces that piece() in city/city.js notes. posts and leaves: [x, z, radius].
+// Leaves are avoided too, but a sign in the leaves is better than none.
+const TOP=2.66,DEEP=.1,NEAREST=.42
+const cut=(P,k,most,way)=>{let out=[];P.forEach((a,i)=>{let b=P[(i+1)%P.length],u=most-way*a[k],v=most-way*b[k];if(u>=0)out.push(a);if(u*v<0){let t=u/(u-v);out.push(a.map((q,j)=>q+(b[j]-q)*t))}});return out}
+CITY.boardSpot=(x,z,turn,half,low,{drawn=[],posts=[],leaves=[],solids=[],placed=[],others=[],gateway}={},facing=null)=>{
+ let U=sin(turn),W=cos(turn),[d,s]=roadAt(x,z),near=(l,r)=>l.filter(e=>hypot(e[0]-x,e[1]-z)<r)
+ let boards=[...placed,...others].filter(e=>hypot(e.x-x,e.z-z)<9),ends=(x,z,u,w,h)=>[x-u*h,z-w*h,x+u*h,z+w*h]
+ // the triangles within R metres that are as high as the board somewhere
+ let faces=R=>{let out=[],y=gnd(x,z),lo=y+low-1.5,hi=y+TOP+1.5
+  for(let m of drawn)for(let [a,b,r,from,to] of m?.pieces||[])if(hypot(a-x,b-z)<r+R)for(let p=m.p,i=from;i<to;i+=3){
+   let j=m.i[i]*3,k=m.i[i+1]*3,l=m.i[i+2]*3
+   if(p[j]>x+R&&p[k]>x+R&&p[l]>x+R||p[j]<x-R&&p[k]<x-R&&p[l]<x-R||p[j+2]>z+R&&p[k+2]>z+R&&p[l+2]>z+R||p[j+2]<z-R&&p[k+2]<z-R&&p[l+2]<z-R||p[j+1]>hi&&p[k+1]>hi&&p[l+1]>hi||p[j+1]<lo&&p[k+1]<lo&&p[l+1]<lo)continue
+   out.push([[p[j],p[j+1],p[j+2]],[p[k],p[k+1],p[k+2]],[p[l],p[l+1],p[l+2]]])}
+  return out}
+ let clear=(X,Z,faces,leaves)=>{
+  let e=ends(X,Z,U,W,half),y=gnd(X,Z);if([-1,0,1].some(k=>houseAt(X+U*half*k,Z+W*half*k)))return false
+  for(let [a,b,r] of posts)if(within(a,b,r+DEEP,e))return false
+  for(let [a,b,r] of leaves)if(within(a,b,r,e))return false
+  for(let o of boards){if(!o.half){if(within(o.x,o.z,.35,e))return false;continue}
+   let f=ends(o.x,o.z,sin(o.turn),cos(o.turn),o.half);if(crosses(e.slice(0,2),e.slice(2),f)||within(e[0],e[1],.2,f)||within(e[2],e[3],.2,f)||within(f[0],f[1],.2,e)||within(f[2],f[3],.2,e))return false}
+  return !faces.some(q=>{let P=q.map(([a,h,b])=>[(a-X)*U+(b-Z)*W,h-y,(a-X)*W-(b-Z)*U])
+   for(let [k,most,way] of [[0,half+.04,1],[0,half+.04,-1],[2,DEEP,1],[2,DEEP,-1],[1,TOP,1],[1,.03-low,-1]])if((P=cut(P,k,most,way)).length<2)return false
+   return true})}
+ posts=near(posts,9);leaves=near(leaves,12);if(clear(x,z,faces(half+DEEP),leaves))return {x,z}
+ if(!s)return null
+ let all=faces(7),[a,b]=foot(s,x,z),dx=sin(s.r),dz=cos(s.r),own=(x-a)*dz-(z-b)*dx<0?-1:1,tries=[];solids=near(solids,40)
+ for(let t=0;t<=6;t+=.4)for(let k of t?[-1,1]:[1])for(let e of [0,.3,.55])if(d-e>=NEAREST||!e)tries.push([t*k,e,t+e*1.2+(facing!==null&&t*k*cos(s.r-facing)>0?.8:0)])
+ tries.sort((p,q)=>p[2]-q[2])
+ for(let green of [leaves,[]]){
+  if(!green.length&&clear(x,z,all,green))return {x,z}
+  for(let [t,e] of tries){
+   let X=a+t*dx+own*(s.w/2+d-e)*dz,Z=b+t*dz-own*(s.w/2+d-e)*dx,o=roadAt(X,Z)[1],D=d-e;if(!o)continue
+   let [u,v]=foot(o,X,Z),l=hypot(X-u,Z-v)||1;X=u+(X-u)/l*(o.w/2+D);Z=v+(Z-v)/l*(o.w/2+D)
+   if(Math.abs(roadAt(X,Z)[0]-D)>.15||gateway?.(X,Z,.32)||!fitsUnder(X,Z,2.9)||CITY.median(X,Z)||solids.some(e=>within(X,Z,.12,e))||boards.some(e=>hypot(e.x-X,e.z-Z)<1)||!clear(X,Z,all,green))continue
+   return {x:X,z:Z}}
+  if(!green.length)break}
+ return null}
 // ---------------------------------------------------------------- no two posts side by side
 // The map tables give every street its own lamps, name signs and traffic lights, without a look at what the next street
 // has at the same corner or on the strip between the halves of a wide road. Every square goes through CITY.spread when it

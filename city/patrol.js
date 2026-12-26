@@ -9,6 +9,7 @@
 //   far, near, after    how far from the car they go, how close to the player it stops, in metres, and seconds before it sets out
 //   aim()               the place they drive to, if that is not where the player is
 //   ready()             are the uniforms there yet? grit(h): the blows it takes to beat one of them; again: once he was knocked out
+//   lose, clear, away   its own LOSE, CLEAR and AWAY, below. search: how long it then drives round there before it gives up, in seconds
 //   over()              it is all forgotten: the player was knocked out, has gone far away or has shaken them off
 //   shared              there may be more than one such patrol after the player, and that file knows when they have been lost
 //   level()             is it any use to get out here?
@@ -68,10 +69,11 @@ function laneBend(poses,minR){ // a smooth line through [x,z,r] poses, or null i
 function make(rules){
 const {kind,crew,far:FAR_OUT,words}=rules,D=FLEET[kind],LONG=D.half[1]
 // phase: idle, called, coming, out (of the car) or leaving. chase: it is after the player's car. halted: how long that has stood still.
-// scene: where it was called to. angry: the player has hit the car. vain: times they got out without coming near the player. clock: in seconds
-const p={rules,crew,cars:[],car:null,phase:'idle',wanted:false,angry:false,chase:false,scene:null,vain:0,halted:0,clock:0}
+// search: the street corner it drives to while it looks for the player. scene: where it was called to. angry: the player has hit the car. vain: times they got out without coming near the player. clock: in seconds
+const p={rules,crew,cars:[],car:null,phase:'idle',wanted:false,angry:false,chase:false,scene:null,vain:0,halted:0,clock:0,search:null}
 let timer=0,path=null,goal=null,tries=[],reach=360,blocked=0,held=0,back=0,inWay=[],was=null,close=false,unseen=0
-const target=()=>rules.aim?.()||me(),say=s=>{if(typeof s==='function')s=s();if(s)tell(s,rules.law)}
+const {lose=LOSE,clear=CLEAR,away=AWAY,search=0}=rules
+const target=()=>p.search||rules.aim?.()||me(),say=s=>{if(typeof s==='function')s=s();if(s)tell(s,rules.law)}
 // Other cars: those of the traffic, the player's own and the other patrol. Would this one touch one of them, standing at x, z?
 // As long as they are after the player no traffic rule counts: against one-way streets, turning round in the road and
 // overtaking on the other side. On the way home they drive like anybody else.
@@ -132,7 +134,7 @@ function appear(){
  return false}
 function remove(){
  for(let h of crew)aboard(h)
- p.cars.length=0;p.car=path=goal=p.scene=null;p.phase='idle';timer=blocked=held=back=0;p.chase=close=p.angry=false;rules.dress(1e9)}
+ p.cars.length=0;p.car=path=goal=p.scene=null;p.phase='idle';timer=blocked=held=back=0;p.chase=close=p.angry=false;p.search=null;rules.dress(1e9)}
 function drive(dt,stopAt){
  let o=p.car,{lane}=path,i=path.i||0;while(i<lane.length-2&&lane[i+1].s<path.at)i++;path.i=i
  let slow=Math.min(lane[i].v,lane[i+1]?.v??0),brake=d=>Math.sqrt(9*Math.max(0,d)),gap=stopAt-path.at,u=sin(o.r),w=cos(o.r),free=gap
@@ -156,7 +158,7 @@ function drive(dt,stopAt){
  // nor into people: anyone on the line ahead, or about to step onto it, as far as it needs to stop
  let brakes=o.speed*o.speed/16+12
  for(let h of people){
-  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>brakes+6||dx*u+dz*w<-LONG)continue
+  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>brakes+6||dx*u+dz*w<-LONG||h.up!==undefined&&Math.abs(h.up-(o.level??0))>3)continue
   if(d<28)stop(h.x,h.z,1.15,1.2)
   let go=!h.rag&&!h.idle?1.2*clamp(d/Math.max(o.speed,4),0,1.5):0,X=h.x+sin(h.r)*go,Z=h.z+cos(h.r)*go
   for(let j=i;j<lane.length&&lane[j].s<path.at+brakes;j+=2){let p=lane[j];if(hypot(p.x-h.x,p.z-h.z)<1.4||go&&hypot(p.x-X,p.z-Z)<1.4){let room=p.s-path.at-LONG-1.4;if(room<gap){gap=room;o.by={x:h.x,z:h.z,r:0,half:[.4,.4]};o.room=room}break}}}
@@ -200,7 +202,7 @@ function halt(){let {x,z}=target();for(let i=path.i||0;i<path.lane.length;i++){l
 // left, and 2 for the one who stands behind the other. h.detour: on the way round a car
 const door=(side,out,back=0)=>{let {car}=p,u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
 function getOut(){
- p.phase='out';timer=0;p.car.run[3]=0;p.chase=false;p.scene=[me().x,me().z];climbers.forget() // nobody at the wheel
+ p.phase='out';timer=0;p.car.run[3]=0;p.chase=false;p.search=null;p.scene=[me().x,me().z];climbers.forget() // nobody at the wheel
  for(let h of crew){h.down=false;outOf(h)}}
 function outOf(h){ // the driver on the right, the other on the left
  h.side=h===crew[0]?1:-1
@@ -282,6 +284,13 @@ function sitting(h,d,ready){
  if(at===2||p.halted<.5||b.t<.35){b.wait=.2;return} // turning to the car
  if(!ready(h))return
  if(CITY.carjack.haul(side,h)){h.pull=0;for(let o of crew)if(o!==h&&o.brawl)o.brawl.cool=Math.max(o.brawl.cool,4)}else h.bang=1}
+// Out of their sight for too long: they drive from corner to corner round the place where they lost the player
+let lost=null
+function look_(){
+ if(!p.search)lost={...me()}
+ let at=p.search
+ for(let c of corners(25,170,lost).slice(0,4))if((!at||hypot(c.x-at.x,c.z-at.z)>50)&&sendTo(c.x,c.z,p.car)){p.search={x:c.x,z:c.z,since:unseen};return}
+ p.search={x:at?.x??lost.x,z:at?.z??lost.z,since:unseen}} // no way to any of them just now
 function pursue(){if(!p.chase){p.chase=true;unseen=0;say(words.chase)}}
 
 // ---------------------------------------------------------------- every frame, before anything else moves
@@ -293,7 +302,7 @@ function step(dt){
  let {x,z}=me();lastDt=dt;p.clock+=dt
  if(was&&hypot(x-was[0],z-was[1])>150){rules.over();if(p.phase!=='idle')remove()} // fast travel
  was=[x,z];p.halted=walk||measured>1.5?0:p.halted+dt
- let out=fight.state().out;if(out||!rules.shared&&p.scene&&!p.chase&&hypot(x-p.scene[0],z-p.scene[1])>AWAY)rules.over() // that settles it
+ let out=fight.state().out;if(out||!rules.shared&&p.scene&&!p.chase&&hypot(x-p.scene[0],z-p.scene[1])>away)rules.over() // that settles it
  if(p.phase==='idle'){if(p.wanted&&!out&&rules.ready())call(words.called);return}
  timer-=dt
  if(p.phase==='called'){
@@ -316,10 +325,16 @@ function step(dt){
   if(rules.shared){if(far>CLEAR&&hypot(car.x-to.x,car.z-to.z)>CLEAR&&hidden(car.x,car.z)){remove();call('',1);return}} // left far behind: one that is nearer takes over
   else if(p.chase){
    unseen=far<60||far<200&&clearPath(car.x,car.z,x,z,.5,true)===1?0:unseen+dt
-   if(unseen>(close?LOSE:LATE)||far>CLEAR){rules.over();say(words.shaken);leave();return}}
+   let long=close?lose:LATE
+   if(unseen>long+search||far>clear){rules.over();say(words.shaken);leave();return}
+   if(!unseen){if(p.search){p.search=null;to=target();sendTo(to.x,to.z,car);say(words.chase)}}
+   else if(unseen>long){
+    if(!p.search){look_();say(words.search)}
+    else if(unseen-p.search.since>14||path.at>=halt()-2)look_()
+    to=target()}}
   let end=halt();drive(dt,end)
   if(goal&&(goal.wait=(goal.wait||0)+dt)>1&&!back&&(car.by||hypot(goal.x-to.x,goal.z-to.z)>14)){let kept=goal,stood=blocked;inWay=ahead();if(!sendTo(to.x,to.z,car))kept.wait=0;inWay=[];blocked=stood}
-  if(car.speed<.3&&timer<=0){
+  if(car.speed<.3&&timer<=0&&!p.search){
    if(rules.level()&&!out&&(path.at>=halt()-1.5||blocked>3||held>15)){if(path.at>=path.total-2||held>15||hypot(car.x-to.x,car.z-to.z)<45){getOut();say(words.here)}}
    else if(held>20&&hidden(car.x,car.z)){let at=p.scene;remove();call('',1);p.scene=at}} // held up out of sight: another one comes
  }else if(p.phase==='out'){
@@ -343,14 +358,14 @@ function step(dt){
  rules.dress(d)}
 // off to somewhere out of sight; the way is looked for a few corners at a time
 function leave(){
- p.phase='leaving';path=p.scene=null;p.chase=false
+ p.phase='leaving';path=p.scene=p.search=null;p.chase=false
  if(!tries.length)tries=corners(200,480)
  for(let n=0;n<3&&tries.length;n++){let c=tries.pop();if(sendTo(c.x,c.z,p.car)&&path.total<900)return;path=null}}
 // The player drives off in it, see city/garage.js. From then on `car` is only the place where it stood (lost). The two of them
 // go after the player on foot, and once they are left behind another one comes.
 function stolen(){p.cars.length=0;p.car={...p.car,matrix:Float32Array.from(p.car.matrix),run:[0,0,0,0],speed:0,lost:true};rules.dress(1e9)}
 patrols.push(Object.assign(p,{step,remove,leave,lay,outOf,aboard,send,goHome,rouse,through:through_,climbTo,climbing,sitting,pursue,stolen,
- state:()=>({phase:p.phase,wanted:p.wanted,chase:p.chase,unseen,halted:p.halted,blocked,at:path?.at,total:path?.total,speed:p.car?.speed,car:p.car}),
+ state:()=>({phase:p.phase,wanted:p.wanted,chase:p.chase,search:p.search,unseen,halted:p.halted,blocked,at:path?.at,total:path?.total,speed:p.car?.speed,car:p.car}),
  // on the small round map
  mini(m,colour,other){let {car}=p;if(!car||car.lost||p.phase==='leaving')return;m.fillStyle=p.clock%.6<.3?colour:other;m.strokeStyle='#14252a';m.lineWidth=3;m.beginPath();m.arc(car.x,car.z,8,0,7);m.stroke();m.fill()}}))
 return p}

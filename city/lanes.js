@@ -36,6 +36,7 @@ const SOLID=.11,PIECE=4.5,HELD=27 // HELD: the length of the solid lines before 
 const BEHIND=1.65 // from the stop line to the tip of an arrow
 const BAY=2.25 // the parking bays that index.html marks out along the streets of 10 m in Sea Point and Green Point
 const STRIP=2.04 // and the cars that tools/city.py parks along both sides of others
+const UNBROKEN=['Rhodes Avenue'] // narrower streets with a solid line down the middle, as in SOLID of tools/city.py
 const GAP=4 // two halves this far apart may still have one surface: the map leaves out narrow islands. The kerbs tell, see tile()
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),head=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
 let rows=null,chains=null,squares=null // squares: the areas that have a file for a square
@@ -290,7 +291,7 @@ function lay(c){
  if(!c.way)c.mid=rows?[0,n].map(k=>rows[k][0].e.at(-1)):[0,0]
  if(!c.way&&c.w>=7){
   let mid=rows?rows.map(([{e}])=>e.at(-1)):0,more=rows?.some(([a,b])=>a.ids.length+b.ids.length>2)
-  if(c.w>=WIDE||more)for(let [a,b] of stretches(n,k=>open[k]&&clear(k,mid?mid[k]:0),6/step))solid(mid,a*step,b*step,SOLID,0,1)
+  if(c.w>=WIDE||more||c.rows.some(({o})=>UNBROKEN.includes(o.name)))for(let [a,b] of stretches(n,k=>open[k]&&clear(k,mid?mid[k]:0),6/step))solid(mid,a*step,b*step,SOLID,0,c.w>=WIDE||more?1:0)
   else dashes(0,k=>open[k]&&clear(k,0),3,9,0)
   if(c.main)dashes(MAIN.along(...c.p[0])[0]<MAIN.along(...c.p.at(-1))[0]?3.3:-3.3,k=>open[k],1.5,4.5,1)} // Main Road in Sea Point has two lanes on one side
  if(c.way){
@@ -323,6 +324,14 @@ const islanded=c=>c.rows.some(({o})=>o.name==='Somerset Road'||o.area==='core'&&
 // how far a point is from a street, and on which side
 function beside(o,x,z){let best=[1e9,0,0];for(let i=1;i<o.p.length;i++){let [a,b]=o.p[i-1],[u,v]=o.p[i],l=hypot(u-a,v-b),r=atan2(u-a,v-b),t=max(0,min(l,(x-a)*sin(r)+(z-b)*cos(r))),X=x-a-t*sin(r),Z=z-b-t*cos(r),d=hypot(X,Z);if(d<best[0])best=[d,X*cos(r)-Z*sin(r),r]}return best}
 const ours=m=>m[4]===.11&&m[5]===0||m[5]===1&&(m[4]===.12&&m[3]===4.05||m[4]===.1&&m[3]===1.15)
+// A freeway that tools/city.py measured lane by lane keeps the lines of its file: `two` in the table of its area has its name. Its slip
+// roads, which have none, belong to it
+const freeways=new Map()
+function measured(area){
+ let set=freeways.get(area);if(set)return set
+ let two=CITY.areas.find(a=>a.name===area)?.two,list=two&&byArea.get(area)?.filter(Boolean)||[];freeways.set(area,set=list.filter(o=>o.way&&two[o.name]))
+ for(let s of set)for(let o of list)if(o.way&&!o.name&&!set.includes(o)&&[o.p[0],o.p.at(-1)].some(e=>s.p.some(q=>hypot(q[0]-e[0],q[1]-e[1])<1)))set.push(o)
+ return set}
 // paint across the road: zebras, the two lines of a crossing, stop lines
 const across=m=>m[5]===0&&(m[4]===.3||m[4]===.32||m[4]===.12&&m[3]>2||m[4]>.4&&m[4]<.7)
 // How much of a stop line lies on the left of the solid line down the middle, from where to where along it. Its rotation is the heading
@@ -383,7 +392,12 @@ CITY.lanes={
  tile(area,i,j,data){
   if(!data.marks)return
   if(!rows)network()
-  let list=byArea.get(area)?.filter(Boolean)||[],old=data.marks.filter(ours),has=new Map(),x0=i*500,z0=j*500,inside_=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
+  let list=byArea.get(area)?.filter(Boolean)||[],x0=i*500,z0=j*500,inside_=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
+  let kept=measured(area).filter(o=>o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0-9&&min(q[0],o.p[k-1][0])<x0+509&&max(q[1],o.p[k-1][1])>z0-9&&min(q[1],o.p[k-1][1])<z0+509))
+  if(kept.length)for(let m of data.marks)if(!across(m)&&kept.some(o=>{let [d,,r]=beside(o,m[0],m[1]);return d<o.w/2+2&&abs(sin(r-m[2]))<.35}))m[6]=1
+  // where the file itself has lines measured by hand, as on Main Road in Claremont (tools/main_road.py), none are added
+  let exact=data.marks.filter(m=>m[6]&&m[3]>1.4&&!across(m)),there=l=>exact.some(m=>{let dx=l[0]-m[0],dz=l[1]-m[1],s=sin(m[2]),c=cos(m[2]);return abs(dx*s+dz*c)<(l[3]+m[3])/2+10&&abs(dx*c-dz*s)<3.6&&abs(sin(l[2]-m[2]))<.35})
+  let old=data.marks.filter(m=>!m[6]&&ours(m)),has=new Map()
   let here=list.filter(o=>o.w>=7&&o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0&&min(q[0],o.p[k-1][0])<x0+500&&max(q[1],o.p[k-1][1])>z0&&min(q[1],o.p[k-1][1])<z0+500))
   let boxes=here.map(o=>[min(...o.p.map(q=>q[0])),min(...o.p.map(q=>q[1])),max(...o.p.map(q=>q[0])),max(...o.p.map(q=>q[1]))])
   for(let m of old){let best=null,least=.35 // which street a line in the file belongs to
@@ -396,10 +410,10 @@ CITY.lanes={
    c.lines??lay(c)
    let mine=c.rows.filter(q=>q.o.area===area),painted=(q,k)=>q&&has.get(q.o)?.has(k)
    for(let l of c.lines){if(!inside_(l[0],l[1]))continue
-    let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q)continue
+    let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q||kept.includes(q.o)||there(l))continue
     let n=c.rows.indexOf(q),kind=l[6],on=k=>painted(q,k)||[n-1,n+1].some(m=>painted(c.rows[m],k)&&q.to-q.from<60)
     if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right')){let m=l.slice(0,6);if(l[8])m.push(0,1);laidHere.add(m);lines.push(m)}}} // the eighth value: 1 for a solid line between two lanes that go the same way
-  data.marks=[...data.marks.filter(m=>!ours(m)),...lines]
+  data.marks=[...data.marks.filter(m=>m[6]||!ours(m)),...lines]
   // the arrows, each with the lines beside it
   data.arrows=[];for(let c of new Set(here.map(o=>o.chain)))for(let [x,z,r,way,yellow,s] of c.arrows||[])if(inside_(x,z)&&c.rows.some(q=>q.o.area===area&&s>=q.from-.01&&s<=q.to+.01))data.arrows.push([x,z,r,way,yellow,lines.filter(l=>hypot(l[0]-x,l[1]-z)<4.5)])
   // and no car is parked in a lane
