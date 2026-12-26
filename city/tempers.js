@@ -116,4 +116,6 @@ function step(dt){
     m.mood=null;m.t=0;m.hits=0}
    if(m.calm<=0&&!o.sway){o.temper=null}}
   if(o.gone||!o.shaking&&!o.temper){o.sway=0;moved.delete(o)}}}
-return {aim,struck,scare,wish,shout,speak,step}})()
+// Something thrown has met car o at p. False if it isn't one of these
+function pelted(o,p){if(!o.matrix||!FLEET[o.kind])return false;let [left,on]=own(o,p.x,p.z);struck({o,x:p.x,z:p.z,left,on},.5);return true}
+return {aim,struck,pelted,scare,wish,shout,speak,step}})()

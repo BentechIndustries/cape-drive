@@ -86,7 +86,7 @@ Object.assign(boxing.BODY,{
   hit:[    -.05, -.08,  .14, -.1,   .04, -.05, 1,     .85,  0],
   past:[   -.055,-.08,  .15, -.095, .08, -.04, 1.08,  .95,  0]}})
 const vA=V3(),mA=new T.Matrix4()
-weapons.kind('knife',{name:'knife',word:'Knife',use:'Cut',reach:.14,make,flat:V3(1,0,0),
+weapons.kind('knife',{name:'knife',word:'Knife',use:'Cut',reach:.14,make,flat:V3(1,0,0),hurls:['knife','cut'],
  ...weapons.swings({moves:CUTS,guard:HOLD,order:['cut','backcut','thrust'],long:.13,askew:ASKEW,drop:.9}),
  belt(o,q,k){o.position.copy(q[3]).addScaledVector(k,.09);o.position.y+=.05;mA.makeBasis(vA.set(k.x,0,k.z),V3(0,-1,0),V3(k.z,0,-k.x));o.quaternion.setFromRotationMatrix(mA)}})
 // The player's knife has met somebody: from land() in city/combat.js. down: it was the last they could take
