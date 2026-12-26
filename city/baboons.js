@@ -23,6 +23,7 @@ const HOMES=[
  ["Chapman's Peak Drive",-1868,15474,40,13],["Chapman's Peak Drive, further up",-1262,16120,42,1],['Hout Bay harbour',-3440,14700,45,1],
  ['Hout Bay, The Old Road',-1385,13880,42,9],['Hout Bay, above the village',-880,12020,42,1],['Hout Bay, under the Vlakkenberg',-190,12010,40,10],
  ['Suikerbossie',-3205,10828,40,11],['Victoria Road above Llandudno',-3532,9010,40,10],['Victoria Road under the Twelve Apostles',-2492,7610,38,1],
+ ['Karbonkelberg, Rocket Road',-5200,12600,45,10],['Karbonkelberg, the radar station',-5950,13474,42,1],
  ['Constantia Nek',1748,10622,42,12],["Devil's Peak, above Rhodes Memorial",6450,4930,42,8],
  ['Table Mountain, near the cableway',1800,4770,45,13],["Table Mountain, Maclear's Beacon",3735,5660,45,9],['Table Mountain, the back table',3300,7000,45,8],
  ['Cecilia Forest',3440,9330,45,10],['Constantia, De Hel',2860,11590,42,12],['Groot Constantia',3640,12290,42,1],['Klein Constantia',2560,13430,45,11],['Buitenverwachting',3050,13930,42,9]]

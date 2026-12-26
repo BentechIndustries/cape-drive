@@ -71,7 +71,7 @@ function sync(){let n=wanted?level():0;units.forEach((p,i)=>{let e=p.errand;if(e
 // Something else than the player that two of them are sent to, such as the baboons of city/baboons.js: at() is where it is, on() whether they
 // are still needed, mark(h) what he points his pistol at, and shot(what) is called for each shot. False if all of them are busy
 function errand(e){let p=!wanted&&units.findLast(p=>!p.lent&&!p.errand&&p.phase==='idle');if(p){p.errand=e;sync()}return !!p}
-function drop(){for(let p of units){p.errand=null;for(let h of p.crew){h.quarry=null;if(h.brawl)h.brawl.about=null}}} // the player comes first
+function drop(){for(let p of units){p.errand=null;for(let h of p.crew){h.quarry=h.stay=null;if(h.brawl)h.brawl.about=null}}} // the player comes first
 // Two officers for a place that has its own guards, see city/stadium-guards.js. Null while all of them are on the road
 function lend(){let p=units.findLast(p=>!p.lent&&!p.errand&&p.phase==='idle');if(p)p.lent=true;return p?.crew||null}
 const giveBack=()=>{for(let p of units)p.lent=false}
@@ -175,10 +175,11 @@ function chaseOff(h,dt){ // sent out for something else than the player, see err
  if(h.home&&b.act==='go'){p.goHome(h);return}
  if(!e.on()||b.act==='leave'){p.send(h);return}
  if(b.act!=='square'&&b.act!=='go')return
- let q=e.mark(h),{x,z}=q?.at||e.at(),d=hypot(x-h.x,z-h.z)
+ let old=h.stay,q=old&&old.wild&&old.mode!=='out'&&hypot(old.at.x-h.x,old.at.z-h.z)<45?old:e.mark(h),{x,z}=q?.at||e.at(),d=hypot(x-h.x,z-h.z)
  if(hypot(h.x-p.car.x,h.z-p.car.z)>FAR_OUT*1.5){p.send(h);return}
- if(!q||d>16||d>5&&clearPath(h.x,h.z,x,z,.2,true)<1){goTo(h,[x,z],4.9,false);return}
- hold(h);h.quarry=q;b.about=q.at;h.how='fire'}
+ // near enough and in sight, or held up by a fence: a shot over their heads is heard from there, too
+ if(!q||q!==old&&(d>28||d>5&&clearPath(h.x,h.z,x,z,.2,true)<1)&&!(d<45&&b.act==='go'&&b.t>2)){h.stay=null;goTo(h,[x,z],4.9,false);return}
+ hold(h);h.stay=h.quarry=q;b.about=q.at;h.how='fire'}
 function tend(h,dt){
  if(h.unit.errand){chaseOff(h,dt);return}
  let b=h.brawl,p=h.unit;h.how='low';if(!b){p.aboard(h);return} // released: the player was knocked out or arrested, or is far away
