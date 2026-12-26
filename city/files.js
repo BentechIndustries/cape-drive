@@ -26,6 +26,7 @@ newlands-ground
 bakoven
 llandudno
 victoria
+houtbay
 newlands-cricket
 railway
 signal
@@ -55,6 +56,8 @@ map-view
 bakoven-land
 llandudno-land
 victoria-land
+houtbay-land
+houtbay-harbour-data
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -108,6 +111,8 @@ near 6600 6800 7100 7160: vineyard
 bowl-towers
 camps-beach
 atlantic
+chapmans-peak
+houtbay-homes
 uct
 // fences, directions, the harbour, the edge of the map, statues and murals
 site-fences-data
@@ -115,9 +120,11 @@ site-fences
 gps
 harbour-data
 harbour-map
+wharf
 near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
 statues
 murals
 // the car and its sounds, and the player on foot
