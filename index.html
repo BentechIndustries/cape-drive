@@ -5041,8 +5041,10 @@ let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'doo
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
+// the name of high ground that belongs to no suburb
+const hillAt=(x,z)=>z<3050&&x<1700?"Lion's Head":x>4278&&z<5200?"Devil's Peak":z<10500?'Table Mountain':'Table Mountain National Park'
 function roadLabel(x,z,dt){
-let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
+let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?hillAt(x,z):gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
 area=CITY.district?.(x,z)||area;label=label[0]<.65?label[1]:distance<2&&n?n:area
 let road=label
 if(district.textContent!==area.toUpperCase())district.textContent=area.toUpperCase()
