@@ -1,5 +1,5 @@
 // Where to begin, picked on a picture of the game's own city from above. The picture is behind the start screen too, a little
-// closer, and Start driving opens it. A suburb picked there loads while the picture closes in on it, and then the camera comes
+// closer, and Start game opens it. A suburb picked there loads while the picture closes in on it, and then the camera comes
 // down from the sky to the car. The pictures are taken in the game by tools/aerial.js, which also writes city/aerial.js: the
 // whole island, a sharper one of the part with the suburbs for computers, and a close-up of each suburb, fetched when it is
 // about to be picked and only shown while closing in. The suburbs are those of CITY.starts in city/places.js.

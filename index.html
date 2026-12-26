@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Table's Edge • Cape Town</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='22'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%23007749' d='M0 0h100v100H0z'/%3E%3Cpath fill='%2300492d' d='M-6 82L10 69L19 55L25 53L35 34L44 45L54 51L59 38L67 36L106 36V106H-6Z'/%3E%3Cpath fill='%23fff9ea' d='M-8.4 79.1L7.2 66.5L16.6 51.9L22.4 49.9L34.3 27.2L46.5 42.1L52.1 45.5L56.2 34.8L66.5 32.2L106 32.2L106 39.8L67.5 39.8L61.8 41.2L55.9 56.5L41.5 47.9L35.7 40.8L27.6 56.1L21.4 58.1L12.8 71.5L-3.6 84.9Z'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="Table's Edge, a 3D browser driving game set in Cape Town. Drive a red Golf GTI, or get out and walk, run and climb, through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. Open-world driving simulator with day and night, traffic, people and a map.">
+<meta name="claude:search" content="Table's Edge, a 3D open-world browser game set in Cape Town. Walk, run, climb, fight and drive a red Golf GTI through Sea Point, Green Point, the harbour waterfront, the City Bowl, Woodstock, Observatory, Clifton and Camps Bay, built from real map data. With day and night, traffic, people and a map.">
 <style>
 body{margin:0;overflow:hidden;font: bold 14px Arial;color:#fffaf0;background:#85c6ee;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}header,footer,aside,nav,#dial,#touch{position:absolute;display:flex;align-items:center;gap:9px}
@@ -110,12 +110,12 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="continue9" hidden>Continue　→</button><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div><p id="unsaved9" hidden>This browser is not keeping your game. Allow cookies and site data for this page, or play in another browser, and it is saved by itself.</p></section>
+<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Free roam</p><div><button id="continue9" hidden>Continue　→</button><button id="startDrive">Start game　→</button><button id="configure9">Settings & controls</button></div><p id="unsaved9" hidden>This browser is not keeping your game. Allow cookies and site data for this page, or play in another browser, and it is saved by itself.</p></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
 <div id="help" role="dialog" aria-label="Pause menu" hidden>
-<div id="choices9"><div id="where9"></div><h2>Drive paused</h2>
+<div id="choices9"><div id="where9"></div><h2>Paused</h2>
 <button id="resume">Resume</button><button id="openMap9">Map</button><button id="bring9">Bring my car</button><button data-page="settings">Settings</button><button data-page="controls">Controls</button><button data-page="credits">Credits</button><button id="toMenu">Main menu</button></div>
 <div id="pages9" hidden><button id="up9">Back</button>
 <section data-page="settings" hidden><h3>Settings</h3><div id="prefs">
@@ -7932,8 +7932,8 @@ function titleScreen(){
  silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show();title9()}
 // With a saved game Continue comes first. The game already stands where it goes on, so the streets there load behind the start screen
 function title9(){
- continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start driving　→'
- splash.querySelector('p').textContent=goesOn?goesOn:'Golf GTI Mk1　 /　 Free drive';unsaved9.hidden=save9.works}
+ continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start game　→'
+ splash.querySelector('p').textContent=goesOn?goesOn:'Free roam';unsaved9.hidden=save9.works}
 // Main menu in the pause menu ends the drive, which Continue goes on with, or the mission. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
  if(launching)return titleScreen()
