@@ -74,6 +74,7 @@ rondebosch-ground
 island
 table-data
 devils-peak-data
+back-table-data
 karbonkelberg-data
 edge
 map-view
@@ -150,13 +151,14 @@ wynberg-main
 main-road
 main-road-wynberg
 wynberg-station
-kerbs
-lanes
 by-hand
 sunclare
 dreyer-houses
 corwen-street
 dreyer-street
+stegmann-houses
+stegmann-east
+stegmann-road
 protea-houses
 protea-road
 kingsbury
@@ -206,6 +208,7 @@ near 1780 10520 2000 10780: constantia-nek
 near 4600 10500 6250 12900: constantia-east-kit
 near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
+near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
@@ -214,6 +217,8 @@ table
 paths
 devils-peak
 newlands-forest
+back-table
+orangekloof-forest
 forest
 near -7400 10400 -3400 16300: karbonkelberg
 cableway
@@ -225,6 +230,8 @@ houtbay-ways
 uct
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
+seafront-data
+seafront
 site-fences-data
 site-fences
 gps
@@ -308,6 +315,10 @@ mall
 cavendish-inside
 cavendish
 warehouse
+baboon-data
+baboon-body
+baboon-moves
+baboons
 // the start screen, the buttons of a phone and the pause menu. These stay last
 aerial
 map-photo

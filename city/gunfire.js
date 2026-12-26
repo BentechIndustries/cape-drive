@@ -142,6 +142,7 @@ function fire(from,to,by=null,gun=null){
  let w=solids.meets(p.x,p.y,p.z,u.x,u.y,u.z,FAR);if(w)best={kind:w.on||parkedAt(w.k)?'car':'wall',d:w.d,n:w.n,on:w.on||parkedAt(w.k)}
  let g=meetsGround(p,u,best.d);if(g!==null)best={kind:'ground',d:g,n:null}
  if(!by)for(let h of people){if(h.seated)continue;let m=meetsPerson(h,p,u,best.d);if(m)best={kind:'person',d:m.d,part:m.part,h}} // those of the others are only meant for the player
+ if(!by&&CITY.baboons){let m=CITY.baboons.shot(p,u,best.d);if(m)best={kind:'baboon',d:m.d}}
  CITY.bystanders?.shots(p.x,p.z,by);if(!inside())CITY.tempers?.scare(p.x,p.z);let past=null
  if(by){ // at the player: whoever is on foot is as tall as they stand just now, and a driver sits behind steel
   if(walk){jA.set(person.x,hero.y+.12,person.z);jB.set(person.x,hero.y+Math.max(.5,(hero.slide?.9:hero.tall)-.2),person.z)}

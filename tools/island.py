@@ -10,7 +10,7 @@ import base64, json, os
 import numpy as np, shapely
 from shapely import Polygon
 from shapely.geometry import shape
-import city, green_point as gp
+import city, green_point as gp, seafront
 from green_point import polys, world
 
 CACHE = os.environ.get('ISLAND_CACHE', '/tmp/island')
@@ -39,14 +39,14 @@ def rows(kind, caches=(CACHE, '/tmp/city', '/tmp/city2', '/tmp/city3', '/tmp/cit
 
 
 def shore():
-    """CUT, broken up into coves and points."""
+    """CUT, broken up into coves and points. Where a coast road has a sea front, the shore of its beach takes the place of that."""
     line = shapely.LineString(CUT); l = line.length
     s = np.arange(0, l, 25); wave = sum(a * np.sin(s / w * 2 * np.pi + p) for a, w, p in ((20, 1130, 1), (13, 470, 4), (8, 210, 2), (4, 96, 5))) * np.clip(np.minimum(s, l - s) / 300, 0, 1)
     out = []
     for d, off in zip(s, wave):
         p, q = line.interpolate(d), line.interpolate(d + 1); u, v = q.x - p.x, q.y - p.y; k = np.hypot(u, v) or 1
         out.append((p.x - v / k * off, p.y + u / k * off))
-    return [*out, CUT[-1]]
+    return seafront.shore([*out, CUT[-1]])
 
 
 def outline():
@@ -103,6 +103,20 @@ def ground():
     return H
 
 
+def settled(H, main):
+    """Where the coast has moved since the last time, the new ground, and elsewhere the one that is there: the areas are built on that to the
+    centimetre, and only one with a sea front is built again after this."""
+    path = os.path.join(city.OUT, 'island.js')
+    if not os.path.exists(path): return H
+    import area_land
+    old = json.loads(open(path).read()[len('CITY.island='):]); X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); P = shapely.points(X, Z)
+    moved = Polygon(old['ring']).buffer(0).symmetric_difference(main).buffer(-3).buffer(300)
+    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in seafront.FRONTS])
+    new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P)
+    print('ground changed at', int((new & (np.abs(H - area_land.unsqueezed(old['h'])) > .05)).sum()), 'points of the grid')
+    return np.where(new, H, area_land.unsqueezed(old['h']))
+
+
 def squeezed(H):
     """A byte for each point: how far it is off the plane through three neighbours, in steps of 5 cm, plus 128. 0 is followed by
     the two bytes of a larger step, and 255 by the number of points that lie on the plane."""
@@ -134,7 +148,7 @@ def dry(main):
 
 
 if __name__ == '__main__':
-    main, isles = outline(); H = ground(); b = squeezed(H)
+    main, isles = outline(); H = settled(ground(), main); b = squeezed(H)
     ring = lambda p, t: [[round(x, 1), round(z, 1)] for x, z in p.simplify(t).exterior.coords[:-1]]
     data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15))
     path = os.path.join(city.OUT, 'island.js')
