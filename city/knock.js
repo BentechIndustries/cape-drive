@@ -34,7 +34,7 @@ function remove(list){ // the quarter is given back, with whatever lies there
 function around(x,z,r,f){for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++)for(let p of cells9.get(i*100003+j)||[])if(hypot(p.x-x,p.z-z)<=r)f(p)}
 // what a line of the collision grid belongs to, with its heaviest part deciding, or null
 function at(o){
- let x=(o.x+o.u)/2,z=(o.z+o.v)/2;if(hypot(o.u-o.x,o.v-o.z)>2.2)return null
+ let x=(o.x+o.u)/2,z=(o.z+o.v)/2;if(o.shore||hypot(o.u-o.x,o.v-o.z)>2.2)return null // the edge of a pond (city/ponds.js) stays
  let props=[];around(x,z,SAME,p=>{if(!p.down)props.push(p)});if(!props.length)return null
  return {props,...KINDS[props.map(p=>p.kind).sort((a,b)=>KINDS[b].mass-KINDS[a].mass)[0]]}}
 
@@ -119,7 +119,7 @@ function fell(hit,dx,dz,speed){
  let pull=light?1:.2,mid=new V3(((reach[0]+reach[1])/2-x)*pull,top*(light?.45:.47),((reach[2]+reach[3])/2-z)*pull),{group,P}=build(props,x,y,z,mid)
  // out of the picture where it stood, off the collision grid, and its light out
  let solid9=[],lights=[]
- for(let i=Math.floor((x-1.5)/12);i<=Math.floor((x+1.5)/12);i++)for(let j=Math.floor((z-1.5)/12);j<=Math.floor((z+1.5)/12);j++)for(let o of grid.get(keyFor(i,j))||[])if(!o.wall&&!o.car&&hypot((o.x+o.u)/2-x,(o.z+o.v)/2-z)<SAME&&hypot(o.u-o.x,o.v-o.z)<2.2&&!solid9.includes(o))solid9.push(o)
+ for(let i=Math.floor((x-1.5)/12);i<=Math.floor((x+1.5)/12);i++)for(let j=Math.floor((z-1.5)/12);j<=Math.floor((z+1.5)/12);j++)for(let o of grid.get(keyFor(i,j))||[])if(!o.wall&&!o.car&&!o.shore&&hypot((o.x+o.u)/2-x,(o.z+o.v)/2-z)<SAME&&hypot(o.u-o.x,o.v-o.z)<2.2&&!solid9.includes(o))solid9.push(o)
  solid9.forEach(offGrid)
  for(let i=lights9.length;i--;){let [X,Z,,p]=lights9[i];if(hypot((p?p.x:X)-x,(p?p.z:Z)-z)<SAME)lights.push(...lights9.splice(i,1))}
  for(let p of props){p.down=true;for(let part of p.parts){hollow(part);swap(p,part)}if(p.board)wipe(p.board);for(let s of p.plates||[])s.visible=false}

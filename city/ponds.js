@@ -35,12 +35,14 @@ function floor(t,water){t.water=water;beds.add(Math.min(t[0],t[3],t[6]),Math.min
 
 // ---------------------------------------------------------------- the hole in the ground
 const holes=[]
-// Nothing of the squares' ground is left inside the outline p, nothing grows or stands there, and cars stay out for good. A car
-// that came down on the water after a jump could never leave it, so the wall has no top. People may climb over it and wade.
+// A line that keeps cars out. It has no top, for a car that came down on the water after a jump could never leave it, and no
+// pole that is knocked over takes a piece of it along (city/knock.js). People may climb over the edge and wade.
+const shore=(a,b,r=.12)=>{solid(...a,...b,r,false,false,-1e9,1e9).shore=true}
+// Nothing of the squares' ground is left inside the outline p, and nothing grows or stands there. wall: cars stay out.
 // pave: the outline of a strip of paving round it. wet: the outline of the water, where that is not the whole hole.
 function hole(p,{wall=true,pave,wet=p}={}){
  let split=p=>flat(p).map(t=>t.map(i=>p[i])),[x0,z0,x1,z1]=box(pave||p),pieces=split(p);holes.push({p,pieces,laid:pave?split(pave):[],x0,z0,x1,z1});CITY.basins.push(...split(wet))
- if(wall)p.forEach((q,i)=>solid(...q,...p[(i+1)%p.length],.12,false))}
+ if(wall)p.forEach((q,i)=>shore(q,p[(i+1)%p.length]))}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  let square=[i*500,j*500,i*500+500,j*500+500],near=holes.filter(h=>h.x0<square[2]&&h.x1>square[0]&&h.z0<square[3]&&h.z1>square[1]);if(!near.length||data.dug)return
  data.dug=true // the square can be asked for again
@@ -93,6 +95,20 @@ function upright(o,p,y0,y1,c0,c1,inwards){
  let s=area2(p)>0?1:-1,h=(y,q)=>typeof y==='number'?y:y(...q)
  p.forEach((a,i)=>{let b=p[(i+1)%p.length],l=hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)return
   o.face([[a[0],h(y0,a),a[1]],[b[0],h(y0,b),b[1]],[b[0],h(y1,b),b[1]],[a[0],h(y1,a),a[1]]],[c0,c0,c1,c1],[-(b[1]-a[1])*s*(inwards?1:-1),0,(b[0]-a[0])*s*(inwards?1:-1)])})}
+// Steel ladders in the middle of the two longest walls round the water p, from below the water at height y up to the coping
+function ladders(p,y,head){
+ const STEEL=C3(0x8b9091),o=tray(),way=holdSet(),s=area2(p)>0?1:-1;holdSets.add(way)
+ let sides=p.map((a,i)=>[a,p[(i+1)%p.length]]).map(([a,b])=>[a,b,hypot(b[0]-a[0],b[1]-a[1])]).sort((q,r)=>r[2]-q[2]).slice(0,2)
+ for(let [a,b,l] of sides){
+  let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,d=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[-d[1]*s,d[0]*s] // along the wall, and out over the water
+  let bar=([t0,t1],[f0,f1],[y0,y1],P=(t,f,h)=>[x+d[0]*t+n[0]*f,h,z+d[1]*t+n[1]*f])=>{
+   for(let [f,e] of [[f1,1],[f0,-1]])o.face([P(t0,f,y0),P(t1,f,y0),P(t1,f,y1),P(t0,f,y1)],STEEL,[n[0]*e,0,n[1]*e])
+   for(let [t,e] of [[t1,1],[t0,-1]])o.face([P(t,f0,y0),P(t,f1,y0),P(t,f1,y1),P(t,f0,y1)],STEEL,[d[0]*e,0,d[1]*e])
+   for(let [h,e] of [[y1,1],[y0,-1]])o.face([P(t0,f0,h),P(t1,f0,h),P(t1,f1,h),P(t0,f1,h)],STEEL,[0,e,0])}
+  for(let e of [-1,1]){bar([e*.23-.025,e*.23+.025],[.12,.17],[y-1.7,head]);for(let h=y+.2;h<head;h+=1.4)bar([e*.23-.02,e*.23+.02],[0,.13],[h,h+.04])}
+  for(let h=y-1.5;h<head-.1;h+=.3)bar([-.23,.23],[.13,.16],[h,h+.03])
+  addHold({pipe:true,x,z,nx:n[0],nz:n[1],y0:y-1.7,y1:head,off:.15,drawn:true},way)}
+ o.done()}
 // ---------------------------------------------------------------- running tracks
 // The squares paint all that lies within a track in the blue of a stadium. One of fine gravel is a loop of path round a lawn.
 CITY.local.push((area,i,j,data)=>{
@@ -101,7 +117,7 @@ CITY.local.push((area,i,j,data)=>{
   data.loop=true;let rings=[outer,...inner],at=rings.flat(),blue=data.ground[10],lawn=data.ground[7],n=lawn[0].length/2
   data.ground[7]=[[...lawn[0],...blue[0]],[...lawn[1],...blue[1].map(k=>k+n)]];data.ground[10]=[[],[]]
   CITY.carve(data.ground,square,flat(...rings).map(t=>[13,t.map(k=>at[k])]))}})
-CITY.basin={hole,floor,lowest,sheet,place,still,hides,tinted,upright,finer,flat,facing,shade,planks,box}
+CITY.basin={hole,shore,floor,lowest,sheet,place,still,hides,tinted,upright,finer,flat,facing,shade,planks,box}
 
 // Outside the squares the open ground of city/terrain.js has a point every few metres. Those in a pond are pulled down, and with
 // them the land up to the next points round it. This strip lies over that, in the same colours.
@@ -139,7 +155,7 @@ function dig({kind,rim,pave,steps=[],inner=[],water:drop,deep,kerb=0,level,tone=
    w.band(w.ring(p,y,tinted(tone,deep-drop),hides(deep-drop)))}
   let [x0,z0,x1,z1]=box(rim);o.pieces.push([(x0+x1)/2,(z0+z1)/2,hypot(x1-x0,z1-z0)/2,0,o.p.length/3])
   let m=o.done(true);if(m&&far)m.userData.far=CITY.small?1300:far
-  if(kind==='quay')(CITY.quayWater??=[]).push(w.shape(still));else w.done(still,{far})}
+  if(kind==='quay'){(CITY.quayWater??=[]).push(w.shape(still));for(let p of inner)ladders(p,y,head)}else w.done(still,{far})}
  // footbridges of boards over the water, as wide as the path that leads to them
  for(let [wide,line] of decks){
   let o=tray(),h=top+.1,side=(i,e)=>{let q=line[i],a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;return [q[0]-e*(b[1]-a[1])/l*wide/2,q[1]+e*(b[0]-a[0])/l*wide/2]}

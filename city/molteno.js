@@ -5,7 +5,7 @@
 // aerial pictures and photographs, none of which are in the game, so heights and widths are estimates.
 // The basin is a set of closed lines round the water, all with the same corners, and the surfaces between them.
 {
-const {hole,floor,sheet,place,still,hides,tinted}=CITY.basin
+const {hole,shore,floor,sheet,place,still,hides,tinted}=CITY.basin
 const L=84.4,DEEP=3.3 // the height of the path and of the top of the bank, as in tools/ponds.py, and how far below it the water lies
 // the water's edge as four straight sides, going round: north, east, south, west. n: into how many pieces each is cut
 const SIDES=[[[2383.1,2445.8],[2646.2,2480.5],76],[[2653.5,2486.2],[2654.7,2561.7],22],[[2648.2,2564.6],[2353.8,2524.9],84],[[2351.6,2520.5],[2378.3,2448.8],22]].map(([a,b,n])=>{let l=hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/l,(b[1]-a[1])/l];return {a,b,n,d,out:[d[1],-d[0]]}}),BEND=6
@@ -78,7 +78,7 @@ strips(slab,[[STEP,L-1.65,CONCRETE],[SHELF,L-1.7,PALE],[WATER,L-DEEP,0x65635a],[
 { // the floor of the basin, and the water
  let o=sheet(),w=sheet(.95),tone=0x12343c,y=L-DEEP;o.band(o.ring(BED,y-2.35,C3(MUD)));o.floors(y);o.done(CITY.banks.earth,{far:3300,solid:true})
  let rings=[[UNDER,0],[WATER,.02],[SHALLOW,1.1],[BED,2.6]].map(([q,d])=>w.ring(q,y,tinted(tone,d),hides(d)));rings.forEach((r,i)=>rings[i+1]?w.band(r,rings[i+1]):w.band(r));w.done(still,{far:3300})}
-{let edge=between(EDGE,TOP,.2);edge.forEach((q,i)=>{if(i%2===0)solid(...q,...edge[(i+2)%COUNT],.14,false)})} // cars stay on the path
+{let edge=between(EDGE,TOP,.2);edge.forEach((q,i)=>{if(i%2===0)shore(q,edge[(i+2)%COUNT],.14)})} // cars stay on the path
 KERB.forEach((q,i)=>{let n=(i+1)%COUNT;if(wall[i]>.3&&wall[n]>.3)solid(...q,...KERB[n],.05,false)})
 
 
@@ -154,7 +154,7 @@ function breast(a,b,n,[f0,f1],over=.38,colour=SANDSTONE,type=25){
   face('shell',[P(s,0,low(s)),P(t,0,low(t)),P(t,0,Y),P(s,0,y)],[n[0],0,n[1]],colour,type);face('shell',[P(s,THICK,y-over-.5),P(t,THICK,Y-over-.5),P(t,THICK,Y),P(s,THICK,y)],[-n[0],0,-n[1]],colour,type,FLAT)
   face('shell',[P(s,-.04,y),P(t,-.04,Y),P(t,THICK+.04,Y),P(s,THICK+.04,y)],up,LICHEN,8,FLAT);face('trim',[P(s,-.04,y-.1),P(t,-.04,Y-.1),P(t,-.04,Y),P(s,-.04,y)],[n[0],0,n[1]],LICHEN,8,FLAT)}}
 const inward=(a,b,[x,z])=>{let l=hypot(b[0]-a[0],b[1]-a[1]),n=[(b[1]-a[1])/l,(a[0]-b[0])/l];return (x-a[0])*n[0]+(z-a[1])*n[1]<0?n.map(v=>-v):n} // which way is the point from the line
-const bar_=(a,b,n)=>solid(a[0]-n[0]*.18,a[1]-n[1]*.18,b[0]-n[0]*.18,b[1]-n[1]*.18,.18,false) // and cars stay on their side of it
+const bar_=(a,b,n)=>shore([a[0]-n[0]*.18,a[1]-n[1]*.18],[b[0]-n[0]*.18,b[1]-n[1]*.18],.18) // and cars stay on their side of it
 
 // ---------------------------------------------------------------- the spillway
 // Where the basin would run over, the water leaves by a sill in the east bank, under the path and down a channel of stone.
