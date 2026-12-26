@@ -5068,6 +5068,7 @@ const roomAt=(x,z,r)=>[-9,0,9].every(t=>onfoot.inBounds(x+t*sin(r),z+t*cos(r),1)
 const withRoom=at=>at&&(roomAt(at.x,at.z,at.r)?at:kerbside(at.x,at.z))
 // The loading screen stays up after a jump until the streets around the new spot are there.
 let arriving=0
+const stands=()=>walk?person:pos // where the player is, on foot or in the car
 function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
 function uncoverJump(dt,x,z){
  if(arriving<.01)arriving=CITY.ready?.(x,z)?.35:.01 // nothing to load: only a moment of green
@@ -7951,7 +7952,7 @@ toMenu.onclick=()=>{
  save9.note(false,true);launching=true;if(!save9.again())beginSomewhere();titleScreen();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else{if(goesOn)elsewhere9();leave9()}}
-function leave9(name=home.name){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(name)}
+function leave9(name=home.name){start9();let {x,z}=stands();if(CITY.ready&&!CITY.ready(x,z))coverJump(name)}
 startDrive.onclick=driveOff9
 continue9.onclick=()=>{let [name]=goesOn.split('　');goesOn='';leave9(name)}
 const play9=()=>goesOn?continue9.onclick():driveOff9()
@@ -8055,7 +8056,7 @@ function beginSomewhere(){
  beginAt(to)}
 // The streets around the start come before anything else of the wider city, a little at a time so that the page answers.
 async function surroundings(){
- let {x,z}=pos,last=performance.now(),end=last+2e4
+ let {x,z}=stands(),last=performance.now(),end=last+2e4
  while(CITY.ready&&!CITY.ready(x,z)&&!CITY.elsewhere(x,z)&&last<end){
   if(!CITY.status().jobs)CITY.hurry() // look for more to do at once
   let now=performance.now();CITY.step(x,z,(now-last)/1e3);last=now
@@ -8121,7 +8122,7 @@ async function rehearse(looks,post,playing,bar){
 addEventListener('load',async()=>{
  CITY.finished()
  if(window.looking){draw();return} // a check: it goes round the map by itself, and the start screen would keep loading another place
- if(launching)await surroundings() // not a word yet about where that is: the suburb is only picked on the start screen
+ if(!mall?.on)await surroundings() // behind the start screen, and where a reloaded game goes on. Not a word yet about where that is: the suburb is only picked on the start screen
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()
  CITY.start()})
