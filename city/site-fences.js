@@ -47,6 +47,7 @@ for(let site of CITY.sites){
    for(let k=0;k<=L;k+=2){let x=p[0]+(q[0]-p[0])*k/L,z=p[1]+(q[1]-p[1])*k/L,c=name(x,z);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x,z])}})
   for(let [p,r,fn] of K.parts(line))add(p[0],p[1],r,fn)}
  for(let [x,z,u,v,n,m] of gates){let L=Math.hypot(u-x,v-z),d=[(u-x)/L,(v-z)/L],[kind,k]=look(site,x,z),h=Math.min(2.1,k.h),solid=kind==='wall'||k.foot||k.pillars
+  for(let k=1;k<L;k++){let c=name(x+d[0]*k,z+d[1]*k);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x+d[0]*k,z+d[1]*k])} // no garden wall, tree or car in the gateway either
   add((x+u)/2,(z+v)/2,L,()=>{
    for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.pillars??k.wall??k.col,k.pillars?.84:.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
    let bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:kind==='bars'?k.col:BLACK,h:h-.1}) // the gate, one leaf
