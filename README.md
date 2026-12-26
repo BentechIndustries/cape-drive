@@ -1072,7 +1072,7 @@ Water used to be a colour on the sloping ground, and a car could drive right ove
 
 Outlines come from Overture Maps and OpenStreetMap. Shapes and colours follow photographs on Wikimedia Commons and aerial pictures, which were only looked at: no picture is in the game. Heights are estimates, and so are the sides no photograph shows. The height model has the deck and the trains in it, so `city/station.js` sets the ground under the station level with the streets.
 
-A deck that a file draws itself has `{own:true}` as the fifth entry of its row in `CITY.land.decks`: it can be driven and walked on, and the general code for raised roads leaves it out. `CITY.gridKit` has the building parts of `city/foreshore.js` for other files.
+`(CITY.deckGaps??=[]).push([x,z,r])` leaves the wall of a raised road out within `r` metres of a spot, for steps that lead up to it. A deck that a file draws itself has `{own:true}` as the fifth entry of its row in `CITY.land.decks`: it can be driven and walked on, and the general code for raised roads leaves it out. `CITY.gridKit` has the building parts of `city/foreshore.js` for other files.
 
 ## The railway
 
