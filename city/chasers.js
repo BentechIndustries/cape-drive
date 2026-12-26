@@ -56,13 +56,13 @@ function tend(h,dt){
  if(h.stuck>TIRED&&!h.climb){h.quit=clock+1e9;h.quitAt=[person.x,hero.y,person.z];h.stuck=0;if(up)h.stop?b.act='leave':down(h)}}
 function chase(dt){
  for(let h of fight.brawlers)if(!after.has(h)&&!h.move&&climbs(h)){
-  if(!after.size&&CITY.response.state().phase!=='out')climbers.forget()
+  if(!after.size&&!CITY.patrol.out())climbers.forget()
   after.add(h);h.move=move;h.rate=RATE[h.tikkop?'tikkop':h.jacker?'jacker':'driver'];h.quit=h.misses=h.stuck=0;h.near=1e9;h.descends=false}
  for(let h of after){
   if(!h.brawl||!people.includes(h)){after.delete(h);climbers.rest(h);h.move=null;h.climbs=h.descends=false;continue} // it is over
   if(h.local&&!h.angry&&!isUp(h)&&!h.climb&&!h.scaling){after.delete(h);climbers.rest(h);h.move=null;h.descends=false;continue} // calm again
   tend(h,dt)}
- if(after.size&&CITY.response.state().phase!=='out')climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
+ if(after.size&&!CITY.patrol.out())climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
 
 // ---------------------------------------------------------------- a kick downwards
 // F for a player who holds on to a wall, a pipe, a pole or an edge: the knee comes up and the foot goes down on whoever is
@@ -154,7 +154,7 @@ const eyeToEye=h=>sees(h.x,height(h)+1.6,h.z,cam.position.x,cam.position.y,cam.p
 function hidden(h){
  let dx=h.x-cam.position.x,dz=h.z-cam.position.z,d=hypot(dx,dz);cam.getWorldDirection(look)
  return d>90||d>12&&dx*look.x+dz*look.z<0||d>16&&!eyeToEye(h)}
-const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.response.state().phase==='idle'&&CITY.mugging.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.mugging.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
 // On the railway or right beside it, or on a platform
 const TRACK=9
