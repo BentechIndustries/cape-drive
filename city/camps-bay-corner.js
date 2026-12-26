@@ -1,8 +1,9 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Where Camps Bay Drive meets the beach road of Camps Bay, and on to the police station: the corner shops under a round
 // terrace, a restaurant with flats over it, the cream flats of the thirties round their forecourt, the theatre and the
-// green in front of it, and across the street the parking area behind the shopping centre with the steps up to it. Fronts, storeys and colours were read by eye from Street View of September 2026 and outlines from
-// aerial pictures, which were looked at only. Names are plain lettering, never logos. Backs are an estimate.
+// green in front of it, and across the street the parking area behind the shopping centre with the steps up to it.
+// Fronts, storeys and colours were read by eye from Street View of September 2026 and outlines from aerial pictures,
+// which were looked at only. Names are plain lettering, never logos. Backs are an estimate.
 //
 // Places are [s, o] as in city/camps-bay-road.js: metres along the beach road, and from its line, below zero towards the mountain.
 // Load this file after city/camps-bay.js, city/camps-bay-road.js and city/plots.js.
@@ -224,7 +225,7 @@ const bushes=(size,every,...l)=>shrubs(AXIS.LEAF,size,every,...l),shrubs=(leaf,s
 const PARTS=()=>[
  ...LINES.flatMap(l=>AXIS.parts(l)).map(([p,r,fn])=>[AXIS.at(...p),r+3,fn]),
  // hedges and beds behind the wall and in front of the flats
- ...bushes(1.5,1,[804.6,-10.4],[808.3,-10.6],[811.9,-12.3],[814.4,-13.8]),...bushes(1.3,1,[804,-13.8],[807,-15.4],[810.5,-17]),...bushes(1.2,1,[822.4,-17.4],[829.4,-21.2],[835.6,-24.2],[841.8,-27.5],[849.8,-31.6],[857.8,-35.4]),
+ ...bushes(1.5,1,[804.9,-11.2],[808.1,-11.4],[811.3,-13],[813.4,-14.3]),...bushes(1.3,1,[804,-13.8],[807,-15.4],[810.5,-17]),...bushes(1.2,1,[823.1,-19.3],[829.2,-21.6],[835.3,-24.6],[841.5,-27.9],[849.5,-32],[857.5,-35.8]),
  ...bushes(1.6,1.2,[815.4,-32],[821.6,-36.4],[823.6,-40.6]),...bushes(1.5,1.2,[827.5,-41.8],[832,-43],[836.6,-41.4]),...bushes(1.1,.9,[848,-9.3],[862,-9.3]),...bushes(1,.9,[872,-9.3],[878,-9.3]),
  ...shrubs(YELLOW,1.1,.7,[736.4,-27.8],[743.5,-33.3]),
  // old trees with bare forked trunks along The Drive, flagpoles, the board that says where the shops are, and a cabinet
