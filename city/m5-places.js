@@ -104,6 +104,7 @@ const GREY=0xa39d90
 function stretch(run,i,j){ // from point i to point j of one run
  for(let k=i;k<j;k++){
   let [x,z,lamp]=run[k],[u,v]=run[k+1],l=Math.hypot(u-x,v-z),nx=(v-z)/l,nz=-(u-x)/l,g=gnd(x,z),h=gnd(u,v),P=(e,o,y)=>[(e?u:x)+nx*o,(e?h:g)+y,(e?v:z)+nz*o]
+  if(roadAt(x,z)[0]<.6||roadAt(u,v)[0]<.6)continue // where a loop joins, the strip in the middle ends
   for(let s of [-1,1]){face('trim',[P(0,s*.32,-.4),P(1,s*.32,-.4),P(1,s*.32,.12),P(0,s*.32,.12)],[nx*s,0,nz*s],GREY);face('trim',[P(0,s*.32,.12),P(1,s*.32,.12),P(1,s*.14,.85),P(0,s*.14,.85)],[nx*s,.25,nz*s],GREY)}
   face('trim',[P(0,-.14,.85),P(1,-.14,.85),P(1,.14,.85),P(0,.14,.85)],[0,1,0],0xb7b1a4);furniture.push([x,z,u,v,.3,false])
   if(lamp){let H=11.5;block(store('trim',x,z),x,z,g+.8,H,.17,.17,nx,nz,C3(0x7f8486),8,.3,false)
