@@ -140,14 +140,14 @@ for(let p of platforms){
 { // banks where the line is above the ground, and the bridge over the N2
  let sheets=new Map(),earth=shade(0x7b7263),wall=shade(0x9a958c),W=2.2,on=q=>over.some(([a,b])=>((q.x-a[0])*(b[0]-a[0])+(q.z-a[1])*(b[1]-a[1]))*((q.x-b[0])*(b[0]-a[0])+(q.z-b[1])*(b[1]-a[1]))<0&&hypot(q.x-a[0],q.z-a[1])<70)
  for(let [old,p] of tracks){if(!p.some(q=>q[1]>line9[0][1]))continue
-  let q=joints(p,6);for(let i=1;i<q.length;i++){let [a,b]=[q[i-1],q[i]],g=gnd(a.x,a.z),h=gnd(b.x,b.z),up=Math.max(a.y-g,b.y-h);if(up<.12)continue
+  let q=joints(p,6),dip=(a,b)=>[a,b,{x:(a.x+b.x)/2,z:(a.z+b.z)/2}].some(v=>CITY.inDip?.(v.x,v.z));for(let i=1;i<q.length;i++){let [a,b]=[q[i-1],q[i]],g=gnd(a.x,a.z),h=gnd(b.x,b.z),up=Math.max(a.y-g,b.y-h);if(up<.12)continue
    let key=Math.floor(a.x/CELL)+','+Math.floor(a.z/CELL);if(!sheets.has(key))sheets.set(key,sheetOf())
-   let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
+   let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid)||dip(a,b),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
    face(o,[P(a,-1,a.y+top),P(b,-1,b.y+top),P(b,1,b.y+top),P(a,1,a.y+top)],[0,1,0],earth)
    for(let s of [-1,1]){face(o,[P(a,s,open?a.y-.75:g-.5),P(b,s,open?b.y-.75:h-.5),P(b,s,b.y+top),P(a,s,a.y+top)],[a.nx*s,0,a.nz*s],c)
     if(!open&&up>.45){let [u,,v]=P(a,s*.95,0),[e,,f]=P(b,s*.95,0);solid(u,v,e,f,.1,false,false,Math.min(g,h)-1,Math.min(a.y,b.y)-.2)}}
    if(open)face(o,[P(a,-1,a.y-.75),P(b,-1,b.y-.75),P(b,1,b.y-.75),P(a,1,a.y-.75)],[0,-1,0],shade(0x6f6d69))
-   let was=i>1&&on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2}) // the walls that the bridge rests on
+   let was=i>1&&(on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2})||dip(q[i-2],a)) // the walls that the bridge rests on
    if(i>1&&was!==open){face(o,[P(a,-1,g-.5),P(a,1,g-.5),P(a,1,a.y),P(a,-1,a.y)],[(open?1:-1)*(b.x-a.x),0,(open?1:-1)*(b.z-a.z)],wall);let [u,,v]=P(a,-1,0),[e,,f]=P(a,1,0);solid(u,v,e,f,.15,false,false,g-1,a.y-.2)}}
   for(let [a,b] of over){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,n=q.reduce((m,o)=>hypot(o.x-x,o.z-z)<hypot(m.x-x,m.z-z)?o:m);if(hypot(n.x-x,n.z-z)>9)continue
    let key='pier';if(!sheets.has(key))sheets.set(key,sheetOf());for(let s of [-1.2,1.2]){let u=n.x+n.nx*s,v=n.z+n.nz*s;pole(sheets.get(key),u,v,gnd(u,v)-.3,n.y-.7,.7,wall);solid(u,v,u,v,.4,true)}}}
