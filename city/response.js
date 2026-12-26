@@ -26,6 +26,9 @@ const GRIT=9,STEADY=.7,PAUSE=.7
 // without a blow and he starts, and RETRY seconds after the last blow once he was stopped
 const SOON=1.2,RETRY=6,OFF=9,BACKS=2.4
 const AGAIN=4 // the blows it takes to beat one who was already knocked out and is provoked once more
+// Mostly they run after the player, but every STONES.every seconds that one of them is some way off, he may stop and throw a stone
+// instead: chance says how often he does. From how far: PELT and THROWN in city/combat.js
+const STONES={every:[2,3.5],chance:.35}
 const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers,{tell,corner}=CITY.patrol
 const me=()=>walk?person:pos
 let heat=0,wild=false,entered=false,quiet=0,clock=0,met=false,lost=0
@@ -121,6 +124,7 @@ function tend(h,dt){
  if(!walk){p.sitting(h,d,()=>{if(h.bang>1)return true;h.bang++;Object.assign(b,{act:'wind',kind:'hook',t:0,long:.4,done:false,feint:false,more:0});h.thud=true});return}
  if(h.pull){h.pull=0;if(b.act==='go'){b.act='square';b.t=0;b.wait=0}} // the player is out of the car
  if(b.act==='leave'){send(h);return}
+ if(b.act==='square'&&d>5&&(h.stone=(h.stone??1)-dt)<0){h.stone=STONES.every[0]+Math.random()*(STONES.every[1]-STONES.every[0]);if(p.wanted&&b.fights&&Math.random()<STONES.chance&&!climbTo(h,'square')&&fight.pelt(h))return}
  if(b.act==='go'&&h.detour){if(b.t>4||!corner(car,h,x,z)||hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.6){h.detour=false;b.act='square';b.t=0}return}
  if(b.act==='square'&&d>3&&!climbTo(h,'square')){let to=corner(car,h,x,z);if(to){h.detour=true;b.act='go';b.t=0;b.goal=to;return}}
  if(b.act==='go'){goHome(h);return}
@@ -165,7 +169,7 @@ function uniform(from){
   let stick=fight.baton();stick.visible=stick.userData.solid=false;S.add(stick);handheld.push(stick)
   names.push(CITY.patrol.back(body,material));batons.push(stick)}
  return body}
-for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,climbTo,h=>h.brawl.pace)
+for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,(h,act)=>act==='stone'?null:climbTo(h,act),h=>h.brawl.pace)
 crew.forEach((h,i)=>h.manner={
  bones:fight.grip,
  hold(h){names[i](h);if(h.baton)fight.held(h,batons[i])}})
