@@ -6554,7 +6554,7 @@ function onFoot(dt,up,down,jump){
   if(rideBalance(dt,wx,wz))f=s=wx=wz=0
   if(!h.wall)h.run=0 // hands that let go, or a blow, take the wall away in the middle of a run along it
   CITY.flow.build(dt,keys.shift&&f>0&&hypot(vx,vz)>3)
-  let d=(keys.shift?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid?.25:n&&(f||s)?2.6:.25))
+  let d=(keys.shift&&!CITY.spray?.blinded?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid?.25:n&&(f||s)?2.6:.25))
   if(!h.sneak||h.run)h.skid=false
   if(h.grounded)h.tired=false
   else{if(dive&&!h.tuck){if(h.run)leaveWall();h.skid=true}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}

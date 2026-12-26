@@ -10,6 +10,7 @@
 //                             {kind: 'player' | 'person' | 'car' | 'wall' | 'ground' | '', d, at, h, part}
 //   inLine(from, at, by)      whether somebody else stands in the way of a bullet
 //   play(name, at, loud)      'click', 'load', 'cock', 'shell' ... without a shot
+//   learn(name, seconds, make) a sound of another file's, for play()
 //   step(dt)                  once a frame
 CITY.gunfire=(()=>{
 const {hero,arms,solids}=onfoot,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),chance=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.floor(Math.random()*a.length)]
@@ -22,6 +23,8 @@ const LAG=.024 // an MP3 begins with so many seconds of nothing
 const bank={};let ctx=null,out=null,rooms=null
 const noise=()=>Math.random()*2-1
 function make(seconds,f){let d=ctx.createBuffer(1,Math.round(seconds*32000),32000),a=d.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=f(i/32000)*Math.min(1,(a.length-i)/200);let top=.001;for(let v of a)top=Math.max(top,Math.abs(v));for(let i=0;i<a.length;i++)a[i]*=.95/top;return d}
+// Sounds of other files: learn(name, seconds, make) keeps make(noise, soft), which gives the wave as a function of time
+const lessons=[],learn=(name,seconds,f)=>{lessons.push([name,seconds,f]);if(ctx)taught()},taught=()=>{for(let [name,seconds,f] of lessons.splice(0))bank[name]=[make(seconds,f(noise,soft))]}
 const soft=()=>{let l=0;return(x,k)=>l+=(x-l)*k} // takes the high notes away
 // The street, and the inside of a mall: what comes back from the walls
 function room(long,first,dull){
@@ -34,7 +37,7 @@ function load(){
  out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=6;out.ratio.value=6;out.attack.value=.001;out.release.value=.18;out.connect(ctx.destination)
  rooms=[room(1.5,.05,.22),room(2.4,.012,.4)]
  for(let [name,list] of Object.entries(CITY.gunSounds||{})){bank[name]=[];for(let data of list)ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).then(b=>bank[name].push(b)).catch(()=>console.warn('Could not load the sound of a pistol',name))}
- CITY.gunSounds=null
+ CITY.gunSounds=null;taught()
  // past the ear: a snap, and the air that closes behind it
  bank.whip=[0,1,2].map(n=>{let s=soft(),h=soft();return make(.2,t=>{let k=.55*Math.exp(-t*(16+3*n))+.05,x=s(noise(),k);return (x-h(x,.1))*2.4*Math.exp(-t*(20+4*n))+(t<.0011?(1-t/.00055)*1.5:0)+.16*sin(2*PI*(3100-7000*t+260*n)*t)*Math.exp(-t*30)})})
  // into a wall: a smack, a thud, and crumbs that fall
@@ -179,4 +182,4 @@ function step(dt){
   if(c.p.y<low){c.p.y=low;if(!c.rang++)play('shell',c.p,.42,{room:.06});if(c.v.length()<1.1||c.rang>4){c.still=true;vA.set(0,1,0).applyQuaternion(c.q).setY(0);c.q.setFromUnitVectors(UP,vA.lengthSq()<.01?vA.set(1,0,0):vA.normalize())}else{c.v.set(c.v.x*.5,-c.v.y*.38,c.v.z*.5);c.spin*=.7}}
   cases.o.setMatrixAt(i,mA.compose(c.p,c.q,ONE))});if(moved)cases.o.instanceMatrix.needsUpdate=true
  for(let k of streaks){k.o.visible=k.s<k.d;if(!k.o.visible)continue;let l=Math.min(2.6,k.d-k.s);k.o.position.copy(k.from).lerp(k.to,Math.min(1,(k.s+l)/k.d));k.o.scale.set(.007,.007,l);k.s+=Math.max(2.2,260*dt)}}
-return {fire,inLine,play,step,load,puff,ready,get cases(){return cases},get holes(){return holes}}})()
+return {fire,inLine,play,learn,step,load,puff,ready,get cases(){return cases},get holes(){return holes}}})()

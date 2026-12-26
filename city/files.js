@@ -222,9 +222,12 @@ wingsuit
 residents
 patrol
 gunfire-data
+cough-data
 pistol
 gunfire
 firearm
+knives
+spray
 armed
 response
 witnesses

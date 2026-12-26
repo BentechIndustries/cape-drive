@@ -289,7 +289,7 @@ function held(dt){
 function hijack(o){
  if(CITY.riders.use(o)){press9={o,how:'pull',t:0,sure:true};return} // the bar was full, so letting go now changes nothing
  let h=CITY.riders.shove(o);if(!h)return
- CITY.response?.hit(h);fight.alarm(h.x,h.z);if(take(o,true))yell()}
+ CITY.response?.hit(h);fight.alarm(h.x,h.z,false,0,h);if(take(o,true))yell()}
 function yell(){if(mine?.run[3])CITY.tempers?.shout(mine,'stolen')}
 
 // ---------------------------------------------------------------- those who see it, and the alarm of the car

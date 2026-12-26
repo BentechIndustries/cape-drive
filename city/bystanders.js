@@ -3,7 +3,7 @@
 //   runner  gets away, or backs off if it is only a scuffle some way off
 //   loud    backs off to a few metres and shouts
 //   film    keeps a distance and holds up a phone
-//   helper  steps in, if not enough others have. Nearly always a man
+//   helper  steps in, if not enough others have. Mostly a man
 //   calm    stops and looks on, or doesn't care and walks on
 //
 // What each of them does also depends on how bad it is: fear() adds up what they see with what has happened in the last
@@ -12,8 +12,10 @@
 // A shot is another matter. Whatever their nature, everybody who hears it (shots) runs, or ducks (act 'duck') and runs later.
 CITY.bystanders=(()=>{
 const {hero}=onfoot,fight=CITY.combat,chance=(a,b)=>a+Math.random()*(b-a)
-const SHARE={runner:.36,loud:.19,film:.13,helper:.12,calm:.2} // out of all people
-const HELP={men:1,women:.12,near:15,most:2} // how many of the helpers dare to, from how near, and how many in one go
+const SHARE={men:{runner:.28,loud:.2,film:.14,helper:.16,calm:.22},women:{runner:.52,loud:.17,film:.11,helper:.07,calm:.13}} // out of all men, and of all women
+const HELP={near:15,most:2} // from how near helpers step in, and how many in one go
+// When it is a woman who is attacked, others join them: how many of the men of each nature, from further off, and more in one go. Of the women it is so many times less
+const FOR_HER={joins:{helper:1,loud:.55,film:.4,calm:.45,runner:.06},women:.3,near:26,most:4}
 const SIGHT=34,HEAR=[10,16,24] // metres. HEAR: a punch, somebody knocked out or thrown, somebody thrown off a ledge
 const BAD=[0,1,2],ADDS=[.3,.9,1.6],CALMS=.045 // how bad each of the three is, what it leaves behind, and how fast that goes away, per second
 const PANIC=2.6 // the fear from which most of those who looked on run as well
@@ -26,8 +28,8 @@ const feet=h=>h.up??(mall?.on?0:gnd(h.x,h.z))
 const any=a=>a[Math.floor(Math.random()*a.length)]
 function natureOf(h){
  if(h.nature)return h.nature
- let n=Math.random();for(let k in SHARE)if((n-=SHARE[k])<0){h.nature=k;break}
- h.nature??='calm';if(h.nature==='helper'&&(h.peaceful||Math.random()>(fight.isWoman(h)?HELP.women:HELP.men)))h.nature=Math.random()<.5?'loud':'runner'
+ let n=Math.random(),share=SHARE[fight.isWoman(h)?'women':'men'];for(let k in share)if((n-=share[k])<0){h.nature=k;break}
+ h.nature??='calm';if(h.nature==='helper'&&h.peaceful)h.nature=Math.random()<.5?'loud':'runner'
  return h.nature}
 
 // ---------------------------------------------------------------- they notice
@@ -37,17 +39,18 @@ function notices(h,x,z,level){
  let r=h.yaw??h.r,ahead=(x-h.x)*sin(r)+(z-h.z)*cos(r)>-.5*d,heard=d<HEAR[level]
  return d<3||(ahead||heard)&&clearPath(x,z,h.x,h.z,.5,true)===1?2:heard?1:0}
 // Something happened at x, z. defence: the player hit back at somebody who had started it. level: 0 a blow, 1 somebody is
-// knocked out or thrown, 2 thrown off a ledge
-function see(x,z,defence,level=0){
+// knocked out or thrown, 2 thrown off a ledge. her: the player has attacked a woman
+function see(x,z,defence,level=0,her=false){
  if(!defence)dread=Math.min(4,dread+ADDS[level])
  let fear=BAD[level]+.5*dread
  for(let h of people){
   if(h.rag||h.rest||h.tough||h.guard||h.crew||h.seated||h.tikkop||h.brawl&&h.brawl.act!=='watch')continue // guards have eyes and ears of their own
-  if(h.saw&&clock-h.saw.at<9&&fear<h.saw.fear+.7){if(h.brawl)h.brawl.until=Math.max(h.brawl.until,clock+chance(5,9));continue}
+  if(h.saw&&clock-h.saw.at<9&&fear<h.saw.fear+.7&&!(her&&!h.saw.her)){if(h.brawl)h.brawl.until=Math.max(h.brawl.until,clock+chance(5,9));continue}
   let how=notices(h,x,z,level);if(!how)continue
-  h.saw={at:clock,fear};react(h,hypot(h.x-x,h.z-z),fear,how,defence)}}
-function react(h,d,fear,how,defence){
+  h.saw={at:clock,fear,her};react(h,hypot(h.x-x,h.z-z),fear,how,defence,her)}}
+function react(h,d,fear,how,defence,her){
  let nature=natureOf(h),p=Math.random(),near=d<3.5
+ if(her&&!h.peaceful&&d<FOR_HER.near&&Math.random()<FOR_HER.joins[nature]*(fight.isWoman(h)?FOR_HER.women:1)&&mayHelp(FOR_HER.most))return help(h,true)
  if(how===1){if(nature==='runner'&&fear>1||fear>PANIC)run(h,d);else if(p<.6)look(h,nature==='film'?'calm':nature,fear,3);return} // round the corner: they stop and listen
  if(nature==='runner')return d>13&&fear<.8?look(h,'runner',fear):run(h,d)
  if(nature==='helper'&&!defence&&d<HELP.near&&mayHelp())return help(h)
@@ -87,9 +90,9 @@ function duck(h,dt){
  let fall=B?[B.thigh,B.shin]:[.4,.4];[3,6].forEach((j,n)=>fight.reach(q,j,feet[n],hand.set(s+c*(n?.35:-.35),.1,c-s*(n?.35:-.35)).clone(),fall[0]*k,fall[1]*k))
  for(let [j,side] of [[9,-1],[12,1]]){hand.copy(q[2]);hand.x+=c*side*.075*k-s*.05;hand.z-=s*side*.075*k+c*.05;hand.y+=.05*k;hand.lerp(q[j+2],1-w);fight.reach(q,j,hand.clone(),elbow.set(c*side*.9+s*.7,-.35,-s*side*.9+c*.7).clone(),B?B.upper*k:.28,B?B.fore*k:.25)}
  h.face.setFromAxisAngle(upVector,h.yaw).multiply(tip.setFromAxisAngle(xAxis,.95*w))}
-const mayHelp=()=>{helped=helped.filter(o=>o.h.brawl&&clock-o.at<30);return helped.length<HELP.most&&fight.fighting().length<fight.MOST-1}
-function help(h){
- end(h);let b=fight.involve(h,true);b.wait=chance(.5,1.5);helped.push({h,at:clock});say(h,'helping',true)}
+const mayHelp=(most=HELP.most)=>{helped=helped.filter(o=>o.h.brawl&&clock-o.at<30);return helped.length<most&&fight.fighting().length<fight.MOST-2+most/2}
+function help(h,her){
+ end(h);let b=fight.involve(h,true);b.wait=her?chance(.2,1):chance(.5,1.5);helped.push({h,at:clock});say(h,her?'her':'helping',true)}
 
 // ---------------------------------------------------------------- they look on
 function look(h,kind,fear,long){
