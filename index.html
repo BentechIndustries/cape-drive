@@ -439,6 +439,7 @@ function gnd(x,z){
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
 function shelfFloor(x,z){for(let s of CITY.shelves)if(s[5]&&x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]&&!isNaN(s[4](x,z)))return s[5]} // of a place where the ground is drawn at a height of its own
+const inCut=(x,z)=>!!shelfFloor(x,z)
 // ---------------------------------------------------------------- sea wall
 // The promenade stands on a retaining wall. Everything on its sea side (sand, rocks, water) lies SHORE metres
 // lower. The wall follows the promenade railing, and the mapped coast where the railing stops at the water.
@@ -1087,7 +1088,7 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
 // The tables give corners to 10 cm, so two surfaces that meet can leave a crack a few centimetres wide between them, with
 // the sky showing through: a dotted line along the edge of a pavement. Under every cell of the ground grid where surfaces
 // meet lies a second floor, SEAM metres lower. A cell where more than GAP square metres are missing has a real hole in it,
-// such as a stairwell, or lies on a quay, on the edge of a district or on that of a place cut away (CITY.dug). There the floor
+// such as a stairwell, or lies on a quay, on the edge of a district or on that of a place cut away (shelfFloor). There the floor
 // is only a strip along the outer edge of each surface, and only where more ground lies across the crack, ROOM metres away at
 // most, or up to the edge of what is cut away. So nothing sticks out over the edge of the hole.
 // add() takes triangles from drapeOnGrid(), which lie in one cell each. floor() works it out in short goes and returns the
