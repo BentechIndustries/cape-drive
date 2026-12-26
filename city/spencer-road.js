@@ -461,7 +461,7 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own, or leaves a hole where that is null
  let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
  let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
  let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
@@ -478,6 +478,7 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
     if(rest.length<3||Math.abs(size(rest))<1e-4){next.push(t);continue}
     hit=true;for(let o of parts)for(let i=2;i<o.length;i++)next.push([o[0],o[i-1],o[i]])}
    if(hit){flat[k]=next;touched.add(k)}})
+  if(layer===null)continue
   for(let i=2;i<p.length;i++)flat[layer].push([p[0],p[i-1],p[i]]);touched.add(layer)}
  for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
 
