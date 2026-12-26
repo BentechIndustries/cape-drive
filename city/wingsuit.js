@@ -380,7 +380,7 @@ function rods_(o,up){
   let s=side(i),j=J[i],fist=L_.copy(j.wr).add(a3.set(-s*.012,-.03,-.09)).applyQuaternion(me.quaternion),a=R_.set(s*.07,0,0).applyQuaternion(me.quaternion),top=trail_.set(s*.23,RISE+.1,.20).multiply(canopy.scale).applyQuaternion(canopy.quaternion).add(canopy.position).sub(me.position)
   rod(a1.copy(fist).sub(a),a2.copy(fist).add(a),.012,YELLOW);rod(fist,top,.004,CORD)}
  lines.instanceMatrix.needsUpdate=lines.instanceColor.needsUpdate=true}
-const punch=onfoot.punch;onfoot.punch=()=>{if(!on)punch.call(onfoot)} // no punches or kicks with the arms in the wings
+const punch=onfoot.punch;onfoot.punch=click=>{if(!on)punch.call(onfoot,click)} // no punches or kicks with the arms in the wings
 onfoot.hands=dt=>{
  if(on&&walk)return drawFlight(dt)
  if(me.visible){me.visible=lines.visible=false;if(CITY.heroLook)CITY.heroLook.covered=false}

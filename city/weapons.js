@@ -6,12 +6,12 @@
 // time, so picking up another drops the first. A tap of V drops it, too. Held down, V draws the arm back, and it flies when the key comes up.
 //
 // What each of them looks like and does is in a file of its own, such as city/batons.js, which signs up here with kind(id, {...}):
-//   name          for the hint: 'the baton'. use: what F does with it: 'Swing'
+//   name          for the hint: 'the baton'. use: what F does with it: 'Swing'. click: what a click does, if that is something else
 //   make()        one of them. long: the way it is longest, flat: the side that ends up on top on the ground, if it matters
 //   fit(o)        puts it into the right hand, whose own +x points to the thumb and whose +z points along the fingers
 //   belt(o,q,k)   its place on the body: q are the joints of the player's body, k points out from the right hip
 //   next(o)       F: the name of a blow in combat.moves, which has club: id. swing(o,p) says where the hand is during it, see blow() in city/combat.js
-//   press(o)      F, for things that don't swing. True if that was all
+//   press(o,click)   F or a click, for things that don't swing. True if that was all. click: it was not F
 //   pose(i,mix,ready,fingers)   the arms while nothing is going on, i is 0 for the left one. True if the fist stays closed
 //   hurls         what it is like to be hit by it when it is thrown, as kind and fist for land() in city/combat.js, if not like a stone
 //   step(dt,o), spent(o)        once a frame, and whether it is of no more use to anybody
@@ -135,7 +135,7 @@ const grip=()=>!!mine&&!mine.userData.belt
 // G: on the belt, or back into the hand
 function toggle(){if(!mine)return false;if(wind){wind=null;return true}put=!put;if(!put)away=0;stow(put||away>0);return true}
 // F. True if that was all, false if it is a blow or nothing: see punch() in index.html
-const press=()=>{if(wind){if(wind.off===undefined)wind=null;return true}return grip()&&!!of(mine).press?.(mine)} // F while the arm is drawn back: not after all
+const press=click=>{if(wind){if(wind.off===undefined)wind=null;return true}return grip()&&!!of(mine).press?.(mine,click)} // F while the arm is drawn back: not after all
 const next=()=>{if(!mine||put||!of(mine).next)return '';away=0;stow(false);return of(mine).next(mine)}
 const swing=(o,p)=>kinds[p.club].swing(o,p)
 // The arms between two blows, and the right one down for something on the ground. mix is from arm() in city/combat.js
@@ -156,16 +156,18 @@ function takeBack(h,key){let k=h[key];if(!k)return;h[key]=null;h.manner=k.own;k.
 // For a baton or a knife. moves: its blows by name, each with keys: when, where the hand is, seen from the eye (right, up, back), and
 // which way the thing points. guard: the last two between two blows. order: which follows which. long: from the hand to the part that
 // hits, which goes for the head of whoever stands in front, or so far below it as `at` of the blow says. askew: how far it leans forward in the fist,
-// in radians. drop: how far the hand is bent down from the forearm, for something that points forward
+// in radians. drop: how far the hand is bent down from the forearm, for something that points forward. grasp(B,F,N): the way the
+// fingers and the palm point round something that points along B, if it isn't held like a stick
 const sD=V3(),F=V3(),N=V3()
 const keyed=(keys,t)=>keys[0].slice(1).map((v,j)=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++
  let a=keys[Math.max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[Math.min(keys.length-1,i+2)],l=c[0]-b[0],u=clamp((t-b[0])/l,0,1),n=j+1
  let m0=c===a||c[0]===a[0]?0:(c[n]-a[n])/(c[0]-a[0])*l,m1=d[0]===b[0]?0:(d[n]-b[n])/(d[0]-b[0])*l,u2=u*u,u3=u2*u
  return (2*u3-3*u2+1)*b[n]+(u3-2*u2+u)*m0+(3*u2-2*u3)*c[n]+(u3-u2)*m1})
-function swings({moves,guard:GUARD,order,long:LONG,askew=0,drop=0}){
+function swings({moves,guard:GUARD,order,long:LONG,askew=0,drop=0,grasp}){
 const ASKEW=[Math.cos(askew),0,Math.sin(askew)];let turn=0,last=-9
 // The fist round something that points along B, on a forearm that comes from the elbow
 function fist(x,y,z,B){
+ if(grasp)return grasp(B,F,N)
  sD.set(x-.2,y+.3,z+.02).normalize();sD.y-=drop;let up=sD.addScaledVector(B,-sD.dot(B)).normalize()
  N.crossVectors(B,up);F.copy(up).multiplyScalar(ASKEW[0]).addScaledVector(B,ASKEW[2])}
 function aimed(o,p){
@@ -202,12 +204,12 @@ function step(dt){
  winding(dt);if(mine&&walk&&told>0&&!taking)told-=dt
  fresh=Math.max(0,fresh-dt)
  if(mine){away=busy()&&!(fresh&&walk)?.15:Math.max(0,away-dt);stow(put||away>0);of(mine).step?.(dt,mine)}
- let l=atHand(),k=l&&of(l.o);api.hint=[k&&`E　Pick up the ${k.name}`,mine&&put&&`G　Take out the ${of(mine).name}`,wind?.w?'Let go of V　Throw　 ·　F　Not after all':mine&&!put&&told>0&&'V　Drop it　 ·　Hold V　Throw it'].filter(Boolean).join('　 ·　');api.button=k?[k.word,`Pick up the ${k.name}`]:null}
+ let l=atHand(),k=l&&of(l.o);api.hint=[k&&`E　Pick up the ${k.name}`,mine&&put&&`G　Take out the ${of(mine).name}`,wind?.w?'Let go of V　Throw　 ·　F　Not after all':mine&&!put&&told>0&&(of(mine).click&&!combat.fight?`Click　${of(mine).click}　 ·　F　${of(mine).use}　 ·　`:'')+'V　Drop it　 ·　Hold V　Throw it'].filter(Boolean).join('　 ·　');api.button=k?[k.word,`Pick up the ${k.name}`]:null}
 // On the belt it hangs from the right hip. After the body is in its place
 function frame(){
  if(!mine?.userData.belt)return
  let q=onfoot.body.q,k=sA.subVectors(q[3],q[6]).setY(0).normalize();mine.visible=walk;of(mine).belt(mine,q,k)}
 const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,pick,toggle,windUp,letFly,press,next,swing,pose,step,frame,
  get held(){return mine?mine.userData.kind:''},get inHand(){return grip()?mine.userData.kind:''},get mine(){return mine},get lying(){return lying},get aiming(){return !!wind?.w},
- get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''}}
+ get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''},get click(){return mine&&!put&&of(mine).click||''}}
 return api})()
