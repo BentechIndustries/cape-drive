@@ -261,9 +261,13 @@ for(let X=WITHIN[0];X<WITHIN[2];X+=52)for(let Z=WITHIN[1];Z<WITHIN[3];Z+=52){
   let much=noise(x,z,38);if(y<SEA-1.4||y>SEA+4.2||sandy(x,z)||hash(x+3,z)>1.9*much-.28)continue
   let big=pseudo(x*.37+z)**1.8*smooth(.3,.75,much),wide=1.3+6.4*big,long=wide*(1.1+.6*hash(z,x));if(roadAt(x,z)[0]<long*.6+1.5)continue
   lay(x,z,long,wide,wide*(.32+.34*hash(x,z+4)),hash(x,z)*3.1,{lean:.35})}}
-for(let {size,n,list} of heap.values()){
- let group=(shape,from,to)=>{let o=new T.InstancedMesh(shape,worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();o.userData.range=[from,to];scene(o,to)}
- if(plain[size]){group(fine[size][n],0,NEAR_);group(plain[size][n],NEAR_,SEEN[size])}else group(fine[size][n],0,SEEN[size])}
+// The plainer shape is also the one that people on foot bump into and climb. They step over the small stones.
+// pile() makes the stones that were laid since the last time. city/karbonkelberg.js lays more of them, on the coast further south
+function pile(){for(let {size,n,list} of heap.values()){
+ let group=(shape,from,to)=>{let o=new T.InstancedMesh(shape,worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();o.userData.range=[from,to];return scene(o,to)}
+ if(plain[size]){group(fine[size][n],0,NEAR_);group(plain[size][n],NEAR_,SEEN[size]).userData.solid=true}else group(fine[size][n],0,SEEN[size])}
+ heap.clear()}
+pile()
 
 // Trees and bushes that the map has on the face of a cutting, or right at its edge, are left out, and so are all beside the
 // kilometre from Oudekraal: what grows there is in the table BUSHES of city/fynbos.js
@@ -272,5 +276,5 @@ CITY.local.push((area,i,j,data)=>{if(['victoria','llandudno','houtbay'].includes
  let [s,o]=n,far=Math.abs(o);if(s>3940&&s<4968&&o>-14&&o<30)return false
  if(far-road.reach(s,o<0?1:2)<(h>10?1.5:1.2+w*.45))return false // it would hang over the kerb
  let c=o<0&&shapeAt(s);return !c||far>c.crest+2.5||far<c.edge})})
-CITY.atlantic={stones} // how many there are, for a look from the console
+CITY.atlantic={get stones(){return stones},lay,pile} // stones: how many there are, for a look from the console
 }

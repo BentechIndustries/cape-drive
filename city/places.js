@@ -34,6 +34,7 @@ for(let p of [
  ['diepriver','Diep River','Main Road',7420,13330],
  ['kirstenbosch','Kirstenbosch','Rhodes Avenue',4635,8130],
  ['bishopscourt','Bishopscourt','Canterbury Drive',4899,8671],
+ ['constantia','Constantia','Constantia Main Road',5214,11638],
  ['houtbay','Hout Bay','Main Road',-2365,13920]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
@@ -59,15 +60,17 @@ for(let p of [
  ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
-// Kirstenbosch and Bishopscourt are not in the pictures of the start screen yet.
-CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb&&!['kirstenbosch','bishopscourt'].includes(p.id)).map(p=>p.name)]
+// Kirstenbosch, Bishopscourt and Constantia are not in the pictures of the start screen yet.
+CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb&&!['kirstenbosch','bishopscourt','constantia'].includes(p.id)).map(p=>p.name)]
 // More landmarks, right where they stand. Those of the harbour, the Company's Garden and Kirstenbosch are here and not in the
 // files that draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
  [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
  [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock'],
- [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge']]
-CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
+ [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge'],
+ [3126,12767,'Groot Constantia'],[5490,11720,'Constantia Village'],[5555,12580,'Constantia Emporium'],[6035,10717,'Alphen'],
+ [-4960,11910,'Sandy Bay Beach'],[-6064,12670,'Rocket House'],[-7079,13431,'Wreck of the BOS 400'],[-5950,13474,'Karbonkelberg radar station'],[-6700,12420,'Oudeschip'],[-7150,13640,'Duiker Point']]
+CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"],[-5303,13007,'Suther Peak'],[-5606,13757,'Karbonkelberg'],[-4358,15914,'The Sentinel'],[-3838,11179,"Little Lion's Head"]] // names of whole mountains
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
 // The whole city is in sight at about .07 pixels a metre in a window and .035 on a phone, and one street fills it at 3.

@@ -1,0 +1,151 @@
+'use strict'
+// ---------------------------------------------------------------- things to pick up and use
+// Whoever goes down, or has it twisted out of the hand, drops what they were holding. It lies on the ground and glows a little, and
+// E picks it up. From then on the player has it in the right hand and F uses it. It hangs from the belt while the hand is needed for
+// something else, and G puts it there and takes it out again. Whoever is knocked out has lost it. The player carries one thing at a
+// time, so picking up another drops the first.
+//
+// What each of them looks like and does is in a file of its own, such as city/batons.js, which signs up here with kind(id, {...}):
+//   name          for the hint: 'the baton'. use: what F does with it: 'Swing'
+//   make()        one of them. long: the way it is longest, flat: the side that ends up on top on the ground, if it matters
+//   fit(o)        puts it into the right hand, whose own +x points to the thumb and whose +z points along the fingers
+//   belt(o,q,k)   its place on the body: q are the joints of the player's body, k points out from the right hip
+//   next(o)       F: the name of a blow in combat.moves, which has club: id. swing(o,p) says where the hand is during it, see blow() in city/combat.js
+//   press(o)      F, for things that don't swing. True if that was all
+//   pose(i,mix,ready,fingers)   the arms while nothing is going on, i is 0 for the left one. True if the fist stays closed
+//   step(dt,o), spent(o)        once a frame, and whether it is of no more use to anybody
+CITY.weapons=(()=>{
+const {hero,arms}=onfoot,{combat}=CITY,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+const NEAR=1.25,MOST=10,RUSTS=25 // how far E reaches, how many lie about at most, and the seconds after which one that is no use is gone
+const kinds={}
+let mine=null,lying=[],taking=null,clock=0,moved=0,away=0,fresh=0,put=false // away: seconds that it stays on the belt. fresh: it has only just come into the hand. put: the player has put it there
+const sA=V3(),sB=V3(),sC=V3(),qA=new T.Quaternion(),eA=new T.Euler(),mA=new T.Matrix4(),mB=new T.Matrix4(),UP=V3(0,1,0)
+const of=o=>kinds[o.userData.kind],home=()=>arms[1].hand.parent,inside=()=>mall?.on?mall:null
+const kind=(id,k)=>{kinds[id]=k;if(k.moves)for(let n in k.moves)combat.moves[n]={hand:1,...k.moves[n],club:id}}
+function make(id,more){let o=kinds[id].make();Object.assign(o.userData,{kind:id,solid:false},more);return o}
+// On the ground it glows, so it needs a look of its own
+function glow(o,much){
+ let u=o.userData
+ if(much&&!u.lit){let own=new Map();o.traverse(m=>{if(!m.isMesh)return;let c=own.get(m.material);if(!c){c=m.material.clone();c.emissive.setHex(0xff4a1c);own.set(m.material,c)}m.material=c});u.lit=[...own.values()]}
+ for(let m of u.lit||[])m.emissiveIntensity=much}
+
+// ---------------------------------------------------------------- on the ground
+// Out of somebody's hand: where it is, how it is turned, how fast it goes, and whether it was thrown at somebody
+function loose(o,at,turn,v,thrown=false){
+ o.position.copy(at);o.quaternion.copy(turn);o.scale.setScalar(1);o.visible=true;home().add(o)
+ lying.push({o,v:V3(...v),still:false,place:inside(),spin:(thrown?14:6)+5*Math.random(),thrown,t:0});if(lying.length>MOST)gone(lying[0])}
+function gone(l){l.o.parent?.remove(l.o);for(let m of l.o.userData.lit||[])m.dispose();of(l.o).bin?.(l.o);lying=lying.filter(o=>o!==l)}
+function fly(l,dt){
+ let {o,v}=l,p=o.position;v.y-=9.81*dt
+ if(l.thrown)for(let h of people){if(h.rag||hypot(h.x-p.x,h.z-p.z)>.42)continue;let up=p.y-(h.up??(mall?.on?0:gnd(h.x,h.z)));if(up<.2||up>1.95*(h.scale||1))continue
+  l.thrown=false;combat.land(h,v.x,v.z,'thrown');v.multiplyScalar(-.15);v.y=1;break}
+ if(onfoot.solidAt(p.x+v.x*dt*2,p.z+v.z*dt*2,p.y)){v.x*=-.3;v.z*=-.3;if(l.thrown){l.thrown=false;impactSound('brick',7,p)}}
+ p.addScaledVector(v,dt);o.quaternion.premultiply(qA.setFromAxisAngle(sA.set(v.z,0,-v.x+1e-4).normalize(),dt*l.spin))
+ let floor=onfoot.floor(p.x,p.z,p.y+.15)+.02;if(p.y>floor)return
+ p.y=floor;l.thrown=false;impactSound('brick',Math.min(7,2+v.length()),p)
+ if(v.length()<3){l.still=true;lay(o)}
+ else v.set(v.x*.45,-v.y*.3,v.z*.45)}
+// Along the ground, with its flat side up or down
+function lay(o){
+ let {long=UP,flat}=of(o);sA.copy(long).applyQuaternion(o.quaternion).setY(0);if(sA.lengthSq()<.01)sA.set(1,0,0);sA.normalize()
+ if(!flat){o.quaternion.setFromUnitVectors(long,sA);return}
+ sB.copy(flat).applyQuaternion(o.quaternion);sB.set(0,sB.y<0?-1:1,0)
+ mA.makeBasis(sA,sB,sC.crossVectors(sA,sB));mB.makeBasis(long,flat,sC.crossVectors(long,flat)).transpose();o.quaternion.setFromRotationMatrix(mA.multiply(mB))}
+// The one E would pick up now: close by, and nothing in the way of bending down for it. A second one of the same kind is only worth it if there is more in it
+function atHand(){
+ if(taking||!lying.length||!combat.free()||!hero.grounded||hero.slide)return null
+ let best=null,near=NEAR
+ for(let l of lying){let p=l.o.position,d=hypot(p.x-person.x,p.z-person.z);if(!l.still||l.place!==inside()||d>near||Math.abs(p.y-hero.y)>1||of(l.o).spent?.(l.o)||mine&&of(l.o)===of(mine)&&!of(mine).better?.(l.o,mine))continue;near=d;best=l}
+ return best}
+// E. True when there was one.
+function pick(){let l=atHand();if(!l)return false;taking={t:0,l};return true}
+
+// ---------------------------------------------------------------- in the hand
+function take(o){if(mine)drop();glow(o,0);o.traverse(m=>m.frustumCulled=false);mine=o;put=false;fresh=.5;o.userData.belt=undefined;stow(false);of(o).taken?.(o)}
+function stow(on){
+ if(!mine||mine.userData.belt===on)return
+ let first=mine.userData.belt===undefined;mine.userData.belt=on;mine.scale.setScalar(1);if(on)home().add(mine);else{arms[1].hand.add(mine);mine.position.set(0,0,0);mine.quaternion.identity();of(mine).fit(mine)}
+ if(!first&&clock-moved>.4)impactSound('run',2,person);moved=clock}
+// Out of the hand, or off the belt, at so many metres a second
+function drop(v=[-sin(yaw)*.8+cos(yaw)*.5,.4,-cos(yaw)*.8-sin(yaw)*.5],thrown){
+ if(!mine)return;let o=mine;o.getWorldPosition(sB);o.getWorldQuaternion(qA);o.parent?.remove(o);mine=null;loose(o,sB.clone(),qA.clone(),v,thrown)}
+// Somebody who is knocked out loses it
+function lose(){taking=null;drop()}
+const grip=()=>!!mine&&!mine.userData.belt
+// G: on the belt, or back into the hand
+function toggle(){if(!mine)return false;put=!put;if(!put)away=0;stow(put||away>0);return true}
+// F. True if that was all, false if it is a blow or nothing: see punch() in index.html
+const press=()=>grip()&&!!of(mine).press?.(mine)
+const next=()=>{if(!mine||put||!of(mine).next)return '';away=0;stow(false);return of(mine).next(mine)}
+const swing=(o,p)=>kinds[p.club].swing(o,p)
+// The arms between two blows, and the right one down for something on the ground. mix is from arm() in city/combat.js
+function pose(i,mix,ready,fingers){
+ if(i&&taking){let {o}=taking.l,w=smooth(taking.t/.16)*(1-smooth((taking.t-.24)/.2));sB.copy(o.position).sub(cam.position).applyQuaternion(qA.setFromEuler(eA.set(cam.rotation.x,yaw,cam.rotation.z,'YXZ')).invert())
+  mix(clamp(sB.x,-.3,.45),Math.max(-.95,sB.y+.06),clamp(sB.z,-.8,-.25),[-.1,-.8,-.6],[-.3,-.6,.5],taking.t<.2?[.3,.4,.3]:fingers,w);return grip()}
+ return grip()&&!!of(mine).pose?.(i,mix,ready,fingers)}
+
+// ---------------------------------------------------------------- in somebody else's hand
+// In their right hand, and in h[key] as {o, own}, until takeBack(). city/combat.js moves the hand and puts it there (grip, held)
+function give(h,key,o){
+ let own=h.manner;o.userData.by=h;h[key]={o,own}
+ h.manner={...own,bones(h,rest){own?.bones?.(h,rest);combat.grip(h)},hold(h){own?.hold?.(h);if(h[key])combat.held(h,o)}}}
+function takeBack(h,key){let k=h[key];if(!k)return;h[key]=null;h.manner=k.own;k.o.userData.by=null;k.o.visible=false}
+
+// ---------------------------------------------------------------- what swings
+// For a baton or a knife. moves: its blows by name, each with keys: when, where the hand is, seen from the eye (right, up, back), and
+// which way the thing points. guard: the last two between two blows. order: which follows which. long: from the hand to the part that
+// hits, which goes for the head of whoever stands in front, or so far below it as `at` of the blow says. askew: how far it leans forward in the fist,
+// in radians. drop: how far the hand is bent down from the forearm, for something that points forward
+const sD=V3(),F=V3(),N=V3()
+const keyed=(keys,t)=>keys[0].slice(1).map((v,j)=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++
+ let a=keys[Math.max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[Math.min(keys.length-1,i+2)],l=c[0]-b[0],u=clamp((t-b[0])/l,0,1),n=j+1
+ let m0=c===a||c[0]===a[0]?0:(c[n]-a[n])/(c[0]-a[0])*l,m1=d[0]===b[0]?0:(d[n]-b[n])/(d[0]-b[0])*l,u2=u*u,u3=u2*u
+ return (2*u3-3*u2+1)*b[n]+(u3-2*u2+u)*m0+(3*u2-2*u3)*c[n]+(u3-u2)*m1})
+function swings({moves,guard:GUARD,order,long:LONG,askew=0,drop=0}){
+const ASKEW=[Math.cos(askew),0,Math.sin(askew)];let turn=0,last=-9
+// The fist round something that points along B, on a forearm that comes from the elbow
+function fist(x,y,z,B){
+ sD.set(x-.2,y+.3,z+.02).normalize();sD.y-=drop;let up=sD.addScaledVector(B,-sD.dot(B)).normalize()
+ N.crossVectors(B,up);F.copy(up).multiplyScalar(ASKEW[0]).addScaledVector(B,ASKEW[2])}
+function aimed(o,p){
+ let h=o.to,q=h?.q;if(o.struck||!q||h.rag)return o.off
+ let k=h.scale||1,[x,y,z,a,b,c]=keyed(p.keys,p.lands);sA.set(a,b,c).normalize();fist(x,y,z,sA) // the middle of the fist is a little way from the wrist
+ let hits=[x,y,z].map((v,i)=>v+LONG*sA.getComponent(i)+.082*F.getComponent(i)+.028*N.getComponent(i))
+ sB.set(q[2].x,q[2].y+(h.up??gnd(h.x,h.z))+(p.heavy?.16:.04-(p.at||0))*k,q[2].z).sub(cam.position).applyQuaternion(qA.setFromEuler(eA.set(cam.rotation.x,yaw,cam.rotation.z,'YXZ')).invert())
+ return o.off=hits.map((v,i)=>clamp(sB.getComponent(i)+(i>1?.08:0)-v,-[.12,.22,.16][i],[.12,.22,.16][i]))}
+function swing(o,p){
+ let t=Math.min(o.blow,p.T),v=keyed(p.keys,t),hit=p.lands,off=aimed(o,p),u=smooth((t-.05)/(hit-.05))*(1-smooth((t-hit-.05)/.2)),on=o.blow<p.T?smooth(o.blow/.05):1-smooth((o.blow-p.T)/.25)
+ let at=[0,1,2].map(j=>v[j]+off[j]*u),B=sC.set(v[3],v[4],v[5]).normalize();if(o.stop)B.lerp(sA.set(GUARD[3],GUARD[4],GUARD[5]),o.stop*smooth((t-hit)/.08)).normalize() // bounced off something hard
+ fist(at[0],at[1],at[2],B);o.elbow=p.out*on
+ let now={at,f:F,n:N,on}
+ if(o.from){let q=o.from,w=1-smooth(o.blow/.08);if(w<=0)o.from=null;else{now.at=at.map((a,j)=>a+(q.at[j]-a)*w);F.lerp(q.f,w);N.lerp(q.n,w);now.on=Math.max(on,q.on*w)}}
+ o.now={...now,f:F.clone(),n:N.clone()};return now}
+// On guard with it between two swings
+function pose(i,mix,ready,fingers){
+ if(!i)return false
+ if(ready>.02){sC.set(GUARD[3],GUARD[4],GUARD[5]).normalize();let b=.008*sin(clock*3);fist(GUARD[0],GUARD[1],GUARD[2],sC);mix(GUARD[0],GUARD[1]+b,GUARD[2],F.toArray(),N.toArray(),fingers,ready*.95)}
+ return true}
+return {moves,swing,pose,next(){if(clock-last>1.1)turn=0;last=clock;return order[turn++%order.length]},
+ fit(o){o.position.set(0,-.028,.082);mA.makeBasis(sB.set(0,-1,0),sA.set(...ASKEW),sC.set(-ASKEW[2],0,ASKEW[0]));o.quaternion.setFromRotationMatrix(mA)}}} // +y along it, and +z, an edge, away from the palm
+
+// ---------------------------------------------------------------- once a frame
+const busy=()=>hero.mode!=='foot'||!walk||arms[1].pin||hero.held||combat.state().toss||!!combat.state().parry||CITY.glide?.flying||CITY.breakin?.on
+function step(dt){
+ clock+=dt
+ for(let l of [...lying]){
+  l.t+=dt;if(l.place!==inside()||l.t>RUSTS&&of(l.o).spent?.(l.o)){gone(l);continue}
+  if(!l.still)fly(l,dt);else{let d=hypot(l.o.position.x-person.x,l.o.position.z-person.z);l.o.visible=d<90;glow(l.o,d<14&&!of(l.o).spent?.(l.o)?.5+.35*sin(clock*5):0)}}
+ if(taking){taking.t+=dt;hero.dip=Math.max(hero.dip,.42*smooth(taking.t/.16)*(1-smooth((taking.t-.24)/.26)))
+  if(taking.t>.2&&!taking.got){let {o}=taking.l;taking.got=true;taking.l={o:{position:o.position.clone()}};lying=lying.filter(l=>l.o!==o);o.parent?.remove(o);take(o);impactSound('brick',3,person)}
+  if(taking.t>.46)taking=null}
+ fresh=Math.max(0,fresh-dt)
+ if(mine){away=busy()&&!(fresh&&walk)?.15:Math.max(0,away-dt);stow(put||away>0);of(mine).step?.(dt,mine)}
+ let l=atHand(),k=l&&of(l.o);api.hint=[k&&`E　Pick up the ${k.name}`,mine&&put&&`G　Take out the ${of(mine).name}`].filter(Boolean).join('　 ·　');api.button=k?[k.word,`Pick up the ${k.name}`]:null}
+// On the belt it hangs from the right hip. After the body is in its place
+function frame(){
+ if(!mine?.userData.belt)return
+ let q=onfoot.body.q,k=sA.subVectors(q[3],q[6]).setY(0).normalize();mine.visible=walk;of(mine).belt(mine,q,k)}
+const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,pick,toggle,press,next,swing,pose,step,frame,
+ get held(){return mine?mine.userData.kind:''},get inHand(){return grip()?mine.userData.kind:''},get mine(){return mine},get lying(){return lying},
+ get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''}}
+return api})()
