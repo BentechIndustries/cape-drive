@@ -110,6 +110,7 @@ CITY.layStops=(area,i,j,data)=>{
  let x0=i*500,z0=j*500,marks=data.marks||[],crossings=marks.filter(m=>!m[5]&&(m[4]===.55||m[4]===.12)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&!m[5]),gone=new Set()
  for(let q of CITY.stops()){
   if(q.area!==area||q.x<x0-15||q.x>x0+515||q.z<z0-15||q.z>z0+515)continue
+  if(q.stop&&q.light&&(data.signals||[]).some(o=>hypot(o[0]-q.x,o[1]-q.z)<q.w/2+3&&cos(o[2]-q.r)>.7))q.stop=false // the traffic light at that very line counts
   if(q.stop||!q.light&&!q.yields)for(let m of lines){let dx=m[0]-q.x,dz=m[1]-q.z,on=dx*sin(q.r)+dz*cos(q.r);if(abs(cos(m[2]-q.r))<.5&&on>-9&&on<3&&abs(dx*cos(q.r)-dz*sin(q.r))<q.w/2)gone.add(m)}
   if(!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
   // where people cross in front of the junction, the line and the lettering come before that

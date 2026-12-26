@@ -2,7 +2,8 @@
 // Where things and people belong beside a road. The map tables give bus stops, benches and bins as points that are a few
 // metres out, which can put them inside a garden wall, in a house or on the strip between the two halves of a road.
 // CITY.kerbside moves such a thing to the nearest free piece of pavement. CITY.median tells that strip from a pavement, so
-// that nobody walks there. Things that stand well are left where the map has them.
+// that nobody walks there. Things that stand well are left where the map has them. CITY.spread sees to it that no lamp or
+// sign stands right next to another post.
 {
 const STRIP=24,ISLAND=7 // the widest strip between halves of one street, and between two streets with other names
 const REACH=14,ALONG=24 // things further from a road stand in a park or a square; how far along the kerb to look
@@ -32,7 +33,7 @@ CITY.kerbside=(kind,x,z,{walls=[],solids=[],placed=[],gateway,shelter=false}={})
  let [D,m]=KINDS[kind]||KINDS.waste_basket,stop=kind==='bus_stop'||kind==='myciti',[d,s]=roadAt(x,z)
  let near=l=>l.filter(e=>!e.car&&within(x,z,ALONG+REACH+6,e));walls=near(walls);solids=near(solids)
  let along=(x,z,s)=>{let [a,b]=foot(s,x,z);return (x-a)*cos(s.r)-(z-b)*sin(s.r)<0?s.r+PI:s.r}
- let free=(x,z)=>!houseAt(x,z)&&![...walls,...solids].some(e=>within(x,z,m,e))&&!placed.some(e=>hypot(e.x-x,e.z-z)<1.5)
+ let free=(x,z)=>!houseAt(x,z)&&![...walls,...solids].some(e=>within(x,z,m,e))&&!busy(x,z,placed)
  let cut=(p,q)=>{if(walls.some(e=>crosses(p,q,e))||stop&&solids.some(e=>crosses(p,q,e)))return true
   let l=hypot(q[0]-p[0],q[1]-p[1]);for(let t=0;t<l;t+=.7)if(houseAt(p[0]+(q[0]-p[0])*t/l,p[1]+(q[1]-p[1])*t/l))return true
   return false}
@@ -99,4 +100,53 @@ CITY.boardSpot=(x,z,turn,half,low,{drawn=[],posts=[],leaves=[],solids=[],placed=
    return {x:X,z:Z}}
   if(!green.length)break}
  return null}
+// ---------------------------------------------------------------- no two posts side by side
+// The map tables give every street its own lamps, name signs and traffic lights, without a look at what the next street
+// has at the same corner or on the strip between the halves of a wide road. Every square goes through CITY.spread when it
+// arrives, after the streets that are modelled by hand, so a new district needs nothing of its own. A lamp that stands in
+// a road is left out. Sea Point and Green Point, which are there from the start, ask CITY.lampRoom before they put up a
+// lamp and CITY.aside where to put a sign.
+const ROOM=1.5 // between two posts of any kind
+const ALONE=14,CORNER=9,ACROSS=8 // between lamps along one street, round a corner, and on both sides of a road
+const BACK=7 // on a strip this wide the lamps of both roads share one post with two arms
+// Two lamps, [x, z, r] with the arm along r. 0: both can stay. 1: one is too many. 2: they stand back to back.
+function pair(a,b){
+ let u=b[0]-a[0],v=b[1]-a[1],d=hypot(u,v);if(d>=ALONE)return 0
+ let same=cos(a[2]-b[2]),ahead=u*sin(a[2])+v*cos(a[2])
+ if(same<-.75&&ahead<=.3&&ahead>-BACK)return 2
+ return d<(Math.abs(same)<=.75?CORNER:same>0&&Math.abs(ahead)<5?ALONE:ACROSS)?1:0}
+const busy=(x,z,posts)=>posts.some(p=>hypot(p.x-x,p.z-z)<ROOM+(p.room||0))
+CITY.lampRoom=(lamp,lamps,posts=[])=>!lamps.some(l=>pair(l,lamp))&&!busy(lamp[0],lamp[1],posts)
+// The nearest place that is clear of all posts: along the kerb, or round the corner. null where there is no room.
+CITY.aside=(x,z,posts)=>{
+ let [d,s]=roadAt(x,z);if(!s||d<0||!busy(x,z,posts))return [x,z]
+ let free=(X,Z,least,most)=>{let l=roadAt(X,Z)[0];return l>least&&l<most&&!houseAt(X,Z)&&!busy(X,Z,posts)}
+ for(let t=.5;t<=9;t+=.5)for(let k of [1,-1]){let X=x+k*t*sin(s.r),Z=z+k*t*cos(s.r);if(free(X,Z,d-.3,d+.3))return [X,Z]}
+ for(let t=1;t<=6;t+=.5)for(let i=0;i<16;i++){let X=x+t*sin(i*PI/8),Z=z+t*cos(i*PI/8);if(free(X,Z,.4,d+.8))return [X,Z]}
+ return null}
+// A lamp is [x, z, r, height, reach, both]: r is the way its arm points, and `both` gives it another arm the other way.
+// near: the tables of the squares round this one. fixed: posts that stay where they are, {x, z, room}. Changes the lamps,
+// signs and traffic lights of `data` and leaves every post of the square in data.posts, as {x, z, kind}.
+CITY.spread=(data,near,fixed=[])=>{
+ let poles=o=>(o.homes||[]).flatMap(b=>b.poles||[]),post=kind=>([x,z])=>({x,z,kind})
+ // one that is part of a telephone pole counts as having two arms already, since nothing can be added to it
+ let hung=o=>poles(o).filter(p=>p[4]).map(([x,z,,,,r])=>[x,z,r,,,true]),old=[...near.flatMap(o=>[...(o.lamps||[]),...hung(o)]),...hung(data)]
+ let box=[1e9,1e9,-1e9,-1e9];for(let [x,z] of [...(data.lamps||[]),...(data.signs||[])])box=[Math.min(box[0],x),Math.min(box[1],z),Math.max(box[2],x),Math.max(box[3],z)]
+ let by=([x,z])=>x>box[0]-ALONE&&z>box[1]-ALONE&&x<box[2]+ALONE&&z<box[3]+ALONE;old=old.filter(by)
+ let lamps=[],first=l=>l[3]?99:roadAt(l[0],l[1])[1]?.w||0 // where two streets meet, the wider one keeps its lamp, but one of a kind of its own stays
+ for(let [l] of (data.lamps||[]).filter(l=>roadAt(l[0],l[1])[0]>=0).map(l=>[l,first(l)]).sort((a,b)=>b[1]-a[1])){
+  let clash=[...old,...lamps].map(o=>[o,pair(o,l)]).filter(q=>q[1]);if(!clash.length){lamps.push(l);continue}
+  let [o,how]=clash[0],i=lamps.indexOf(o);if(clash.length>1||how<2||o[5]||i<0)continue
+  let x=(o[0]+l[0])/2,z=(o[1]+l[1])/2;let at=roadAt(x,z)[0]>.3&&!houseAt(x,z)?[x,z]:o.slice(0,2);lamps[i]=[...at,o[2],o[3],o[4],true]}
+ let lights=[];for(let q of data.signals||[])if(!lights.some(o=>hypot(o[0]-q[0],o[1]-q[1])<3&&cos(o[2]-q[2])>.7))lights.push(q)
+ let posts=[...near.flatMap(o=>o.posts||[]).filter(p=>by([p.x,p.z])),...fixed],own=[]
+ let put=(kind,list)=>{let l=list.map(post(kind));posts.push(...l);own.push(...l)}
+ put('traffic light',lights);put('stop sign',(data.stops||[]).map(r=>CITY.stopPost(r[2])));put('pole',poles(data))
+ lamps=lamps.flatMap(([x,z,...more])=>{let at=CITY.aside(x,z,posts);return at?[[...at,...more]]:[]});put('lamp',lamps)
+ // a crossing where two districts meet can have its names from both
+ let known=near.flatMap(o=>o.signs||[]).filter(by),signs=[]
+ for(let [x,z,r,name,...more] of data.signs||[]){
+  if(known.some(o=>o[3]===name&&hypot(o[0]-x,o[1]-z)<25))continue
+  let q=[...CITY.aside(x,z,posts)||[x,z],r,name,...more];signs.push(q);put('street sign',[q])}
+ Object.assign(data,{lamps,signs,signals:lights,posts:own})}
 }
