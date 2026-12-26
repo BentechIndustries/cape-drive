@@ -274,7 +274,8 @@ OPEN = {'constantia': shapely.union_all([Polygon([(2700, 12250), (3250, 12230), 
         'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
 WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4, ('kirstenbosch', 'Upper Bebington Avenue'): 4,
-          **{('constantia', n): 8.4 for n in ('Constantia Main Road', 'Spaanschemat River Road', 'Ladies Mile Extension', 'Ladies Mile Road', 'Kendal Road', 'Firgrove Way')}, ('constantia', 'Groot Constantia Road'): 6.4, ('wynberg', 'Constantia Road'): 7.6}
+          **{('constantia', n): 8.4 for n in ('Constantia Main Road', 'Spaanschemat River Road', 'Ladies Mile Extension', 'Ladies Mile Road', 'Kendal Road', 'Firgrove Way')}, ('constantia', 'Groot Constantia Road'): 6.4, ('wynberg', 'Constantia Road'): 7.6,
+          ('wynberg', 'Wolfe Street'): 7.4, ('wynberg', 'Durban Road'): 6.8, ('wynberg', 'Church Street'): 11.5}
 # Or a width for each stretch, from z to z, and how far its middle lies west of the mapped line. Read off the kerbs in street
 # pictures and in pictures from above. '>' and '<' are the two halves of a divided road, the way south and the way north
 MAIN_ROAD = {'Main Road': [

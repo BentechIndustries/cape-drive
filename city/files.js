@@ -146,6 +146,7 @@ street-kit
 wynberg-main
 main-road
 main-road-wynberg
+wynberg-village
 wynberg-station
 by-hand
 sunclare
