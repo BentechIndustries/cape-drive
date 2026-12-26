@@ -3,6 +3,7 @@
 // Outlines are those of the map. Roofs were traced from aerial pictures, and fronts and proportions follow photographs and
 // Street View of September and October 2026. Heights are estimates. None of the pictures are in the game.
 // Loaded after city/landmarks.js, whose tools it uses, and applied when the squares arrive.
+// The wall, the railings and the trees of the churchyard are in city/rondebosch-road.js.
 {
 const {grid,at3,ahead,aside,up,face,glazed,box_,turned,opening,strip,ledge,look,mass,rose,bar,stones,hood,tracery,cross,level}=CITY.mason
 const {sin,cos,PI,hypot}=Math
@@ -107,7 +108,7 @@ function memorial(){
  turned('trim',x,z,[[1.05,0],[1.05,.6],[.98,.66],[.72,.66],[.72,1.36],[.66,1.44],[.36,1.44],[.36,1.56],[.24,1.72],[.19,4.5],[.27,4.6],[.27,4.72],[.12,4.95]],8,PALE,8,PI/8)
  let f=grid(x,z,-.12,.99);box_('trim',f,0,0,4.9,.15,1.05,.13,PALE);box_('trim',f,0,0,5.42,.68,.15,.13,PALE);furniture.push([x,z,x,z,1.1,false])}
 
-// ---------------------------------------------------------------- the lychgate of 1934 and the railings along Main Road
+// ---------------------------------------------------------------- the lychgate of 1934
 const GATE=grid(7839.1,5033.1,-.12,.993),WOOD=0x5e3b26,OAK=0x74492e
 function lychgate(){
  let f=GATE,W=1.45,D=2.9;level(gnd(...f.at(0,D/2)))
@@ -120,18 +121,6 @@ function lychgate(){
  for(let b of [.2,D-.2]){box_('trim',f,0,b,2.4,W*2+.6,.24,.2,WOOD);for(let a of [-1.1,-.55,0,.55,1.1])box_('trim',f,a,b,2.6,.1,1.62*(1-Math.abs(a)/2.07),.1,WOOD)}
  // stone steps up to the churchyard
  for(let i=0;i<9;i++){let b=D+.6+i*.62,h=gnd(...f.at(0,b))-gnd(...f.at(0,D/2));box_('trim',f,0,b,h-.5,2.2,.58,.6,i%2?0xa3967c:0xaea187)}}
-// the edge of the churchyard along the pavement
-const EDGE=[[7843,5000.4],[7842.4,5010],[7839.6,5031],[7839.1,5035.2],[7838.4,5043],[7836.1,5066],[7834.4,5079],[7832.4,5091],[7829.5,5102]]
-const along=[];for(let i=1;i<EDGE.length;i++){let [x,z]=EDGE[i-1],[u,v]=EDGE[i],l=hypot(u-x,v-z),n=Math.ceil(l/3);if(i!==3)for(let k=0;k<n;k++)along.push([x+(u-x)*k/n,z+(v-z)*k/n,x+(u-x)*(k+1)/n,z+(v-z)*(k+1)/n,i>3])}
-// and round the back of it to the church
-for(let line of [[[7843,5000.4],[7822.8,5001],[7811,5040],[7810.5,5058.2]],[[7829.5,5102],[7812.4,5096.4]]])line.slice(1).forEach(([u,v],k)=>{let [x,z]=line[k],n=Math.ceil(hypot(u-x,v-z)/3);for(let i=0;i<n;i++)along.push([x+(u-x)*i/n,z+(v-z)*i/n,x+(u-x)*(i+1)/n,z+(v-z)*(i+1)/n,z>5060])})
-function railing([x,z,u,v,south]){
- let l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,m=[(x+u)/2,(z+v)/2],base=Math.min(gnd(x,z),gnd(u,v)),low=south?.75:.3
- if(nx<0){nx=-nx;nz=-nz}
- level(base);let g=grid(...m,-nz,nx)
- box_('trim',g,0,0,-.6,l,.6+low,.36,0x9b917d,20);box_('trim',g,0,0,low,l+.02,.07,.44,0xb0a794)
- for(let s of [-1,1])strip('rail',m[0]+nx*.02*s,m[1]+nz*.02*s,l,nx*s,nz*s,low+.07,low+1.2,0x1d2022,17)
- box_('trim',g,-l/2,0,low,.07,1.35,.07,0x1d2022);furniture.push([x,z,u,v,.2,false])}
 
 // ================================================================ the Rondebosch Fountain: a trough on horses' legs round a lamp, cast in Glasgow in 1891, again in 2020
 const FOUNTAIN=[7860.4,5041.35],IRON=0x24272b
@@ -198,14 +187,8 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.rondebosch=true;build("St Paul's",3,STONE,stPaul)
  let put=(x,z,r,draw)=>(data.local??=[]).push([x,z,r,draw])
  put(...FOUNTAIN,3,fountain);put(...MEMORIAL,3,memorial);put(...GATE.at(0,4),7,lychgate)
- for(let r of along)put((r[0]+r[2])/2,(r[1]+r[3])/2,2,()=>railing(r))
- // the name of the road moves over for the fountain
- for(let s of data.signs||[])if(hypot(s[0]-FOUNTAIN[0],s[1]-FOUNTAIN[1])<2.5){s[0]=7867.5;s[1]=5042.4}
- // The map puts trunks where the crowns reach over the pavement. They grow behind the railings. The drive in front of the
- // porch, the way through the gate and the memorial stay clear.
- let rim=z=>{for(let k=1;k<EDGE.length;k++)if(z<=EDGE[k][1])return EDGE[k-1][0]+(EDGE[k][0]-EDGE[k-1][0])*(z-EDGE[k-1][1])/(EDGE[k][1]-EDGE[k-1][1]);return -1e9}
+ // The drive in front of the porch, the way through the gate and the memorial stay clear of trees
  data.trees=(data.trees||[]).filter(t=>{
-  let e=rim(t[1]);if(t[1]>=5000.4&&t[0]>e-1.6&&t[0]<e+4)t[0]=e-1.8
   let [a,b]=PAUL.back(t[0],t[1]),[c,d]=GATE.back(t[0],t[1])
   return !(a>-8.5&&a<8&&b>-13&&b<4||a>-13&&a<14.5&&b>=4&&b<44||Math.abs(c)<2.8&&d>-2&&d<12||hypot(t[0]-MEMORIAL[0],t[1]-MEMORIAL[1])<3.5)})})
 }

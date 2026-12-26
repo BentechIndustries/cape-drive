@@ -310,12 +310,12 @@ function dugout(i){let R=SOUTH,s=store('trim',...R.at(i,-2)),o=R.out(i),l=4.6,y0
  block(s,...at(0,-2.15),y0+.4,.06,l-.2,.42,o[0],o[1],C3(0x2f3a44),8,.3,false);for(let a of [-1.8,0,1.8])block(s,...at(a,-2.15),y0-.1,.5,.08,.36,o[0],o[1],C3(STEEL),8,.3,false)
  furniture.push([...at(-l/2,-1.8),...at(l/2,-1.8),.06,true])}
 // along Campground Road: a green steel fence on a low wall as far as the corner of the south stand, solid boards along some of it
-const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4],[7801.1,6475.9],[7798.8,6481.3],SOUTH.at(SOUTH.n,31.6)],CLOSED=[1,2,5]
+const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7808.8,6468.8],[7804.9,6476.2],[7802.2,6479.6],SOUTH.at(SOUTH.n,33.1)],CLOSED=[1,2,5]
 function streetFence(){
  let kit=CITY.kit([0,0],[1,0]);STREET.slice(1).forEach((b,i)=>kit.stretch(STREET[i],b,CLOSED.includes(i)?'panel':'bars',CLOSED.includes(i)?{h:2.1,col:0x1f4a36,cap:0x1f4a36}:{h:2.1,foot:.5,piers:3.6,wall:0x8d8577,col:0x1f4a36}))}
 
 // ---------------------------------------------------------------- trees: the oaks on the bank and those behind the south stands
-const OAKS=[[7832,6419,15,10],[7826.5,6423.4,15.5,10],[7834.4,6426,16,11],[7820.6,6432.6,15,10],[7828.6,6435.6,16.5,11],[7823,6442.4,17,11],[7806.4,6452.6,15,10],[7815.6,6452.8,16.5,11],[7808,6462,16,11],[7800.8,6458.8,14.5,10],[7801.4,6466.8,16,10],
+const OAKS=[[7832,6419,15,10],[7826.5,6423.4,15.5,10],[7834.4,6426,16,11],[7820.6,6432.6,15,10],[7828.6,6435.6,16.5,11],[7823,6442.4,17,11],[7806.4,6452.6,15,10],[7815.6,6452.8,16.5,11],[7808,6462,16,11],[7800.8,6458.8,14.5,10],[7801.4,6466.8,16,10],[7803.2,6473.6,16,11],
  [7722,6313.6,5.6,3.6],[7736,6311.4,5.4,3.6],[7751,6311.2,6,4],[7765,6314.2,5.4,3.6],
  [7677,6489,13,10],[7690,6493,14,11],[7702,6501,14,10],[7716,6507,15,11],[7728,6513,14,10],[7762,6516,14,10],[7776,6512,13,9]]
 
@@ -337,14 +337,36 @@ function buildings(){
   row(6,outline(GLASS,0,GLASS.n,0,19.4),()=>{glassHouse();mast(MASTS[2])},0x6f8583),
   row(4,square4(BIG,1),bigScreen,0x2b2f31),row(3,square4(MANUAL,.9),manual,0x1d2021),
   ...TOWERS.map(([q,h,w,c])=>row(Math.round(h/3.2),q,()=>tower(q,h,w,c),w))]}
-// the ground floor of the south stand to the road: arched gates under a narrow green roof
+// the ground floor of the south stand to the road: arched gates under a narrow green roof, and towards Campground Road an arcade
+// of its own that stands out from the wall, with a cornice and iron gates in wide arches
 function arches(){
  let {R,i0,i1,deep}=PAVILIONS.south,s=store('shell',...R.at((i0+i1)/2,37))
  for(let i=i0;i<i1;i++){let D=deep(i),E=deep(i+1),q=R.at(i,D),r=R.at(i+1,E),l=len(q,r),o=[(q[1]-r[1])/l,(r[0]-q[0])/l],a=mix(q,r,.5).map((v,k)=>v+o[k]*.04),g=gnd(...R.at(i+.5,D+1))-Y,b=[o[0],0,o[1]],w=1.15,p=[[-w,0],[w,0]];for(let k=0;k<=8;k++){let t=k/8*Math.PI;p.push([w*Math.cos(t),1.9+w*Math.sin(t)])}
+  if(i>=i1-5){arcade(s,R,i,D,E,b,g);continue}
   face(s,p.map(([u,h])=>[a[0]+u*o[1],Y+g+h,a[1]-u*o[0]]),i%2?0x23302b:0x2f3436,b,13)
   let P=(k,d,y)=>place(R,k,deep(k)+d,y);face(s,[P(i,0,g+4.6),P(i+1,0,g+4.6),P(i+1,1.5,g+3.8),P(i,1.5,g+3.8)],ROOF2,up,12);face(s,[P(i,0,g+3.7),P(i+1,0,g+3.7),P(i+1,1.5,g+3.8),P(i,1.5,g+3.8)],0xcfcdc4,down)
   for(let k of [i,i+1])face(s,[P(k,0,g+3.7),P(k,1.5,g+3.8),P(k,0,g+4.6)],0xcfcdc4,null)}}
-const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:i<S0?39:PAVILIONS.south.deep(i)+2)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
+function arcade(s,R,i,D,E,out,g){
+ let O=1.3,H=g+4.7,P=(k,d,y)=>place(R,i+k,D+(E-D)*k+d,y),L=len(R.at(i,D),R.at(i+1,E)),w=Math.min(1.35,L/2-.35)/L,h=w*L,arch=Array.from({length:9},(_,k)=>[.5-w*Math.cos(k/8*Math.PI),g+2.3+h*.8*Math.sin(k/8*Math.PI)])
+ let q=(a,b,y0,y1,d,col,o=out,type=8)=>face(s,[P(a,d,y0),P(b,d,y0),P(b,d,y1),P(a,d,y1)],col,o,type)
+ q(0,.5-w,-3,H,O,CREAM);q(.5+w,1,-3,H,O,CREAM);for(let k=1;k<9;k++){let [a,y]=arch[k-1],[b,z]=arch[k];face(s,[P(a,O,y),P(b,O,z),P(b,O,H),P(a,O,H)],CREAM,out);face(s,[P(a,O,y),P(b,O,z),P(b,O-.4,z),P(a,O-.4,y)],CREAM,down)}
+ q(.5-w,.5+w,-3,H,.1,0x2f3436);for(let e of [.5-w,.5+w])face(s,[P(e,O,-3),P(e,O-.4,-3),P(e,O-.4,g+2.3),P(e,O,g+2.3)],CREAM)
+ for(let [y0,y1,d] of [[H-.25,H,O+.22],[H-.6,H-.5,O+.1]]){q(0,1,y0,y1,d,WHITE);face(s,[P(0,0,y1),P(1,0,y1),P(1,d,y1),P(0,d,y1)],WHITE,up);face(s,[P(0,O,y0),P(1,O,y0),P(1,d,y0),P(0,d,y0)],WHITE,down)}
+ for(let k of [0,1])face(s,[P(k,0,-3),P(k,O,-3),P(k,O,H),P(k,0,H)],CREAM)}
+// the iron gates in its arches, drawn close by
+function ironGates(){
+ let {R,i1,deep}=PAVILIONS.south;for(let i=i1-5;i<i1;i++){let D=deep(i),E=deep(i+1),L=len(R.at(i,D),R.at(i+1,E)),w=Math.min(1.35,L/2-.35)/L,g=gnd(...R.at(i+.5,D+1))-Y,P=(k,y)=>place(R,i+k,D+(E-D)*k+1.1,y)
+  face(store('rail',...R.at(i+.5,D+1)),[P(.5-w,g+.05),P(.5+w,g+.05),P(.5+w,g+2.3+w*L*.6),P(.5-w,g+2.3+w*L*.6)],0x23282a,null,17)}}
+// behind the corner of the fence a room of glass stands up on one thick column. Its height is a guess
+const LOOKOUT=[[7792,6476.1],[7795.7,6474],[7798.7,6479.3],[7793.6,6482.2]]
+function lookout(){
+ let c=[7795,6477.9],s=store('trim',...c),g=gnd(...c)-Y,at=([x,z],y,k=1)=>[c[0]+(x-c[0])*k,Y+y,c[1]+(z-c[1])*k],B=g+4,H=g+7.3
+ LOOKOUT.forEach((a,i)=>{let b=LOOKOUT[(i+1)%4],l=len(a,b),o=[(b[1]-a[1])/l,0,(a[0]-b[0])/l];if((a[0]+b[0]-2*c[0])*o[0]+(a[1]+b[1]-2*c[1])*o[2]<0)o=o.map(v=>-v)
+  let q=(y0,y1,k,col)=>face(s,[at(a,y0,k),at(b,y0,k),at(b,y1,k),at(a,y1,k)],col,o);q(B,B+.8,1,CREAM);q(H-.4,H,1.08,WHITE)
+  face(s,[at(a,B+.8),at(b,B+.8),at(b,H-.4),at(a,H-.4)],0x2c3b46,o,22,[1.3,.04,.05,0],[[0,0],[l,0],[l,H-B-1.2],[0,H-B-1.2]].map(([u,v])=>[u,v,l,H-B-1.2]),[22,.3,555,0])
+  face(s,[at(a,B),at(b,B),at(b,B-1.1,.25),at(a,B-1.1,.25)],CREAM,[o[0]*.4,-1,o[2]*.4]);q(-3,B-1,.22,CREAM)})
+ for(let [y,o,k] of [[H,up,1.08],[H-.4,down,1.08]])face(s,LOOKOUT.map(p=>at(p,y,k)),y===H?ROOF2:WHITE,o)}
+const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:i<S0?39:PAVILIONS.south.deep(i)+2)),[7797,6487],[7804.5,6476.5],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
 CITY.standKit={face,own,picture,seatTexture,kind,up,down} // city/newlands-rugby.js draws with these too
 CITY.cricket={Y,MASTS,PITCH,EDGE,BOWLS,GATES,OAKS,PAVILIONS,SOUTH,EAST,CORNER,NORTH,PRECINCT}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
@@ -366,6 +388,6 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  local(BIG.x,BIG.z,14,()=>sheet(BIG,scores(),true));local(MANUAL.x,MANUAL.z,7,()=>sheet(MANUAL,scoresByHand()))
  for(let k=0;k<ROPE.length;k+=30){let m=Math.min(ROPE.length,k+30);local(...ROPE[(k+m)>>1],50,()=>rope(k,m))}
  local(...SOUTH.at(SCREEN,8),16,sightScreen);local(...SOUTH.at(S0-2,0),6,()=>dugout(S0-2));local(...SOUTH.at(S1-1,0),6,()=>dugout(S1-1))
- local(7821,6447,34,streetFence)
+ local(7821,6447,34,streetFence);local(7795,6477.9,30,lookout);local(...SOUTH.at(S1-2.5,35),18,ironGates)
  for(let [x,z] of MASTS)local(x,z,2,()=>furniture.push([x,z,x,z,.7,false]))})
 }

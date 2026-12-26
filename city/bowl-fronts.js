@@ -563,9 +563,9 @@ function bays(st,data,own){
  let clear=(s,r)=>!cross.some(c=>Math.abs(c-s)<r),turn=s=>{let [a,b]=st.spot(s-1,0),[u,v]=st.spot(s+1,0);return Math.atan2(u-a,v-b)},line=(s,d,r,l,w)=>{let [x,z]=st.spot(s,d);if(own(x,z))data.marks.push([x,z,r,l,w,0])}
  data.marks??=[];data.cars??=[]
  // what the map has along the kerbs gives way
- let mine=([x,z])=>{let [s,d]=st.along(x,z);return st.near?.(x,z)&&s>from&&s<to&&Math.abs(d)<st.kerb+.5};data.cars=data.cars.filter(q=>!mine(q));data.marks=data.marks.filter(q=>!mine(q)||!clear(st.along(q[0],q[1])[0],9))
+ let mine=([x,z],more=0)=>{let [s,d]=st.along(x,z);return st.near?.(x,z)&&s>from-more&&s<to+more&&Math.abs(d)<st.kerb+.5};data.cars=data.cars.filter(q=>!mine(q));data.marks=data.marks.filter(q=>q[4]===.11?!mine(q,8):!mine(q)||!clear(st.along(q[0],q[1])[0],9))
  for(let s=from,i=0;s<to;s+=L,i++){let r=turn(s)
-  if(clear(s,8)&&i%3!==2)for(let d of st.lines||[0])line(s,d,r,3,.12)
+  if(clear(s,9.6)&&i%3!==2)for(let d of st.lines||[0])line(s,d,r,3,.12)
   if(!clear(s,13))continue
   for(let k of st.sides||[-1,1]){line(s-L/2,k*(D-1.05),r,1.1,.1);line(s-L/2,k*(D-.75),r+Math.PI/2,.7,.1)
    let [x,z]=st.spot(s,k*D);if(own(x,z))data.cars.push([x,z,k>0||st.sides?r:r+Math.PI])}}}

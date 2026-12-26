@@ -47,12 +47,12 @@ function flat(kind,ring,holes,y,colour,up=1,type=10){
  let v=q=>q.map(p=>new T.Vector2(p[0],p[1])),all=[ring,...holes].flat();for(let t of T.ShapeUtils.triangulateShape(v(ring),holes.map(v)))face(kind,t.map(i=>P(...all[i],y)),[0,0,up],colour,type)}
 // Hangs something up that nobody can bump into: a board, letters, cloth
 const hang=o=>{o.userData.still=true;o.geometry.userData.air=true;plaques.add(o)}
-// a picture w by h metres, drawn no finer than anybody gets to see it. clear: the wall shows between the letters
-function picture(p,out,w,h,clear,draw){
+// a picture w by h metres, drawn no finer than anybody gets to see it. clear: the wall shows between the letters. lit: it has a light of its own
+function picture(p,out,w,h,clear,draw,lit=0){
  if(store('trim',0,0)===store('rail',0,0))return // only the shapes that are seen from afar are wanted
  let c=document.createElement('canvas');c.width=Math.min(1024,Math.round(w*(CITY.small?100:180)));c.height=Math.round(c.width*h/w);draw(c.getContext('2d'),c.width,c.height)
  let map=CITY.drawnOnce(new T.CanvasTexture(c)),d=way(...out);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,transparent:clear,alphaTest:clear?.3:0,roughness:.6}));o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);hang(o)}
+ let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,transparent:clear,alphaTest:clear?.3:0,roughness:.6,...lit&&{emissive:0xffffff,emissiveMap:map,emissiveIntensity:lit}}));o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);hang(o)}
 // plain letters on a board, or with no board
 const sign=(words,p,out,w,h,ink='#ffffff',board=null,font='600 88px Arial')=>picture(p,out,w,h,!board,(g,W,H)=>{
  if(board){g.fillStyle=board;g.fillRect(0,0,W,H)}
@@ -296,8 +296,17 @@ function ramp(){
  fence(a0+.1,0,a0+.1,b1,DECK-.6,DECK+1.1)}
 // The parking deck the ramp leads to: four rows of bays and one across the far end, with aisles all the way round. Its places
 // are lists of [along the wall, metres in from it, which way the row faces: 0 across the wall, 1 along it]
-const BAYS=[...[2.7,13.7,18.7,30.1].flatMap(b=>Array.from({length:15},(_,i)=>[11+i*2.6,b,0])),...Array.from({length:8},(_,i)=>[59.4,7.3+i*2.6,1])]
+const WAY_IN=22.7 // where along the back wall the door to the mall is, in place of two bays
+const BAYS=[...[2.7,13.7,18.7,30.1].flatMap(b=>Array.from({length:15},(_,i)=>[11+i*2.6,b,0])).filter(([a,b])=>b<30||Math.abs(a-WAY_IN)>2),...Array.from({length:8},(_,i)=>[59.4,7.3+i*2.6,1])]
 const PILLARS=[[5,.2],[16.2,0],[27.8,0]].flatMap(([b])=>Array.from({length:6},(_,i)=>[9.7+i*7.8,b]))
+// what shows through the glass of the door up there: a lane between parked cars with the light of the foyer at its end
+function lane(g,w,h){
+ let to=(x,y,k)=>[w/2+(x-.5)*w*k,h*.48+(y-.48)*h*k],poly=(c,...p)=>{g.fillStyle=c;g.beginPath();for(let q of p)g.lineTo(...q);g.fill()},slab=(c,x0,x1,y0,y1,k)=>poly(c,to(x0,y0,k),to(x1,y0,k),to(x1,y1,k),to(x0,y1,k))
+ slab('#cfcbbf',0,1,0,1,1.1);poly('#aeaa9f',to(-.6,1,1),to(-.6,1,.15),to(1.6,1,.15),to(1.6,1,1));poly('#e4e1d6',to(-.6,0,1),to(-.6,0,.15),to(1.6,0,.15),to(1.6,0,1))
+ slab('#fff2d6',.02,.98,.05,1,.15);slab('#2c5a86',.02,.98,.05,.24,.15);for(let x of [.02,.26,.5,.74,.98])slab('#8f979b',x-.02,x+.02,.05,1,.15);for(let k=1;k>.17;k*=.86)slab('rgba(246,244,236,.85)',.42,.58,.985,1,k)
+ for(let [i,k] of [.18,.22,.27,.34,.44,.6,.86,1.3].entries())for(let m of [0,1]){let x=u=>m?1-u:u,c=['#e8eaeb','#24272b','#8b1f22','#b9bec1','#23406b','#5d6468','#f4f4f2'][(i*3+m*2)%7];if((i+m)%4===3){slab('#bdb9ae',x(.02),x(.1),0,1,k);slab('#e9b52e',x(.02),x(.1),.8,.9,k);continue}
+  slab('#4b4944',x(-.6),x(.2),.97,1.01,k);slab(c,x(-.6),x(.2),.68,.94,k);poly('#1a2126',to(x(-.6),.68,k),to(x(-.5),.48,k),to(x(.08),.48,k),to(x(.15),.68,k));slab('#17191b',x(.02),x(.12),.88,1,k)}
+ for(let k of [.9,.62,.43,.3,.21])for(let x of [.36,.64])poly('#ffffff',to(x-.02,.01,k),to(x+.02,.01,k),to(x+.02,.01,k*.82),to(x-.02,.01,k*.82))}
 function hall(){
  let o=south(),{a0,a1,back,gate,floor,top}=HALL,q=(a,b,y)=>o.pt(a,-b,y),in_=o.n.map(v=>-v),up=(a,c,b,d,y,colour,kind='trim',type=8,k=1)=>face(kind,[q(a,b,y),q(c,b,y),q(c,d,y),q(a,d,y)],[0,0,k],colour,type)
  for(let i=0;i<6;i++)for(let j=0;j<3;j++){let a=a0+(a1-a0)*i/6,c=a0+(a1-a0)*(i+1)/6,b=back*j/3,d=back*(j+1)/3;up(a,c,b,d,floor,0x73736f,'shell',13);up(a,c,b,d,top,0xa5a298,'shell',13,-1)}
@@ -316,8 +325,14 @@ function hall(){
  for(let [a,b] of PILLARS){let w=.24;for(let [y0,y1,c] of [[floor,floor+.35,0x2a2b2c],[floor+.35,floor+.7,0xd9b32c],[floor+.7,floor+1.05,0x2a2b2c],[floor+1.05,top,0xb4b1a6]])for(let [m,n] of [[1,0],[-1,0],[0,1],[0,-1]]){let c0=[a+m*w-n*w,b+n*w-m*w],c1=[a+m*w+n*w,b+n*w+m*w];face(y1===top?'shell':'trim',[q(...c0,y0),q(...c1,y0),q(...c1,y1),q(...c0,y1)],o.u.map((v,i)=>v*m-o.n[i]*n),c)}}
  // the lines between the bays, arrows in the aisles
  let line=(a,c,b,d)=>up(a,c,b,d,floor+.015,0xe3e1d8),arrow=(a,b,u,v)=>{let r=(l,w)=>q(a+u*l-v*w,b+v*l+u*w,floor+.015);face('trim',[r(-1.3,-.09),r(.3,-.09),r(.3,.09),r(-1.3,.09)],[0,0,1],0xe3e1d8);face('trim',[r(.3,-.38),r(1.3,0),r(.3,.38)],[0,0,1],0xe3e1d8)}
- for(let [b,d] of [[.3,5.2],[11.2,21.2],[27.6,32.6]])for(let i=0;i<=15;i++)line(9.65+i*2.6,9.75+i*2.6,b,d);line(9.7,48.7,16.15,16.25);for(let i=0;i<=8;i++)line(56.9,61.9,5.95+i*2.6,6.05+i*2.6)
+ for(let [b,d] of [[.3,5.2],[11.2,21.2],[27.6,32.6]])for(let i=0;i<=15;i++)if(b<27||i!==5)line(9.65+i*2.6,9.75+i*2.6,b,d);line(9.7,48.7,16.15,16.25);for(let i=0;i<=8;i++)line(56.9,61.9,5.95+i*2.6,6.05+i*2.6)
  for(let a of [16,32,46])arrow(a,8.2,1,0);for(let a of [44,28,14])arrow(a,24.4,-1,0);arrow(52.8,16.4,0,1);arrow(4.6,20,0,-1);arrow(4.6,4.5,0,1)
+ // the way into the mall: glass doors with light behind them, in a frame under a board, and a crossing from the aisle
+ {let a=WAY_IN,b=back-.3,w=DOORS[5].w/2;picture(q(a,b+.1,floor+1.13),o.n,2*w,2.26,false,lane,.55)
+  for(let i=0;i<=4;i++)beam('trim',q(a-w+i*w/2,b+.06,floor),q(a-w+i*w/2,b+.06,floor+2.26),i===2?.12:.07,0x2b2f31);for(let y of [.06,1.05])beam('trim',q(a-w,b+.06,floor+y),q(a+w,b+.06,floor+y),y<1?.12:.05,0x2b2f31)
+  for(let m of [-1,1])slab(o,a+m*(w+.12)-.12,a+m*(w+.12)+.12,-back,-b+.1,floor,floor+2.3,0x2b2f31);slab(o,a-w-.24,a+w+.24,-back,-b+.2,floor+2.25,floor+2.86,0x2b2f31)
+  sign('CAVENDISH SQUARE',q(a,b-.22,floor+2.56),o.n,3.9,.42);for(let y of [b-1.1,b-2.3])beam('trim',q(a-1.6,y,top-.12),q(a+1.6,y,top-.12),.16,0xfffbe8,.1)
+  for(let i=0;i<7;i++)up(a-1.9,a+1.9,25.3+i,25.8+i,floor+.016,0xe3e1d8)}
  for(let i=0;i<8;i++)beam('trim',o.pt(.6+i*1.1,.02,top-.32),o.pt(1.7+i*1.1,.02,top-.32),.12,i%2?0x24262a:0xe0b72e) // how high a car may be
  sign('P1',q(a0+.03,16.5,floor+1.9),o.u,2.2,1.3,'#ffffff','#2c5a86');sign('P1',q(a1-.03,3,floor+1.9),o.u.map(v=>-v),2.2,1.3,'#ffffff','#2c5a86');sign('WAY OUT',q(6.5,back-.03,floor+2.2),o.n,2.8,.6,'#ffffff','#2a6e45')
  let fence=(a,b,c,d,lo=floor-.5,hi=top,r=.1)=>furniture.push([...at(...o.spot(a,-b)),...at(...o.spot(c,-d)),r,false,false,Y+lo,Y+hi])
@@ -325,7 +340,7 @@ function hall(){
 // The surfaces up there as wheels and feet find them (deckAt in index.html): the ramp, the deck and, for the camera, its ceiling
 let carried=false
 function carry(){
- if(carried)return;carried=true;let o=south(),y=climb(o),{flat,a1,b0,b1}=RAMP
+ if(carried)return;carried=true;DOORS[5].y=Y+HALL.floor;let o=south(),y=climb(o),{flat,a1,b0,b1}=RAMP
  let lay=(a,c,b,d,y0,y1,h0=9,h1=9,deep=0)=>{let [x,z]=at(...o.spot(a,(b+d)/2)),[u,v]=at(...o.spot(c,(b+d)/2)),l=hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l,w=Math.abs(d-b),r=w/2+2;deckCells.add(Math.min(x,u)-r,Math.min(z,v)-r,Math.max(x,u)+r,Math.max(z,v)+r,{x,z,u,v,dx,dz,l,w,w0:w,w1:w,y0:Y+y0,y1:Y+y1,h0,h1,n:-1,name:'',fill:false,a:0,b:0,ax:dz,az:-dx,bx:dz,bz:-dx,deep})}
  lay(HALL.a0,HALL.a1,0,-HALL.back,HALL.floor,HALL.floor);lay(HALL.a0,HALL.a1,0,-HALL.back,HALL.top+3,HALL.top+3,9,9,3.35);lay(RAMP.a0,flat,-.1,b1,HALL.floor,HALL.floor)
  for(let n=8,i=0;i<n;i++){let a=flat+(a1-flat)*i/n,c=flat+(a1-flat)*(i+1)/n;lay(a,c,b0,b1,y(a),y(c),Math.max(0,y(a)-o.g(a)),Math.max(0,y(c)-o.g(c)))}}
