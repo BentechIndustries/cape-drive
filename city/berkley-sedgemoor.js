@@ -29,7 +29,7 @@ const berkley={K:KB,name:'Berkley Road',from:50,length:128,zones:[[38,96,-37.6,-
   {tall:1.1,stand:[44,-11],wings:[{r:[39.4,45,-19.6,-11.6],h:5.8,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL,front:[[R,43.6,DARKWOOD]]},{r:[45,49.8,-19.6,-12.6],h:5.8,f:2,roof:'flat',rail:'glass',rim:.2,col:PALE,win:WIDE},{r:[39.8,49.6,-23.6,-19.6],h:5.8,f:2,roof:'lean',to:['o-'],pitch:.08,col:ZINC,win:SMALL}]},
   {stand:[43,-29],wings:[{r:[39.6,47.6,-35.4,-29.4],h:5.8,f:2,roof:'flat',rim:.25,col:ZINC,win:TALL}]},
   {tall:1.2,stand:[57,-11],wings:[{r:[51.8,57,-19.6,-11.4],h:5.6,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL,front:[[R,55.6,DARKWOOD]]},{r:[57,60.4,-19.6,-14],h:3,f:1,roof:'flat',rail:'bars',rim:.15,col:TERRA,win:WIDE},{r:[60.4,62.8,-19.6,-11.4],h:5.6,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL},{r:[52.4,62.6,-23.6,-19.6],h:5.8,f:2,roof:'lean',to:['o-'],pitch:.08,col:ZINC,win:SMALL}]},
-  {stand:[58,-31],wings:[{r:[54.8,60.4,-36.8,-32],h:5.8,f:2,roof:'flat',rim:.25,col:ZINC,win:TALL},{r:[60.4,63.8,-36.8,-30],h:5.8,f:2,roof:'flat',rim:.2,col:ZINC,win:SMALL}]},
+  {stand:[58,-31],wings:[{r:[54.8,60.4,-36.8,-32],h:3.4,f:1,roof:'flat',rim:.25,col:ZINC,win:TALL},{r:[60.4,63.8,-36.8,-30],h:3.4,f:1,roof:'flat',rim:.2,col:ZINC,win:SMALL}]},
   // two old houses under big hip roofs, a drive between them
   {tall:1.1,stand:[71,-9],wings:[{r:[65.8,76.6,-26,-9.6],h:3.1,f:1,roof:'hip',pitch:.4,over:.5,col:0x7b7176,win:TALL,front:[[R,71,DARKWOOD]]},{r:[76.6,79,-14.4,-10.4],h:2.7,f:1,roof:'flat',col:ZINC,win:SMALL}]},
   {stand:[80,-18],wings:[{r:[77.2,81.4,-23,-18.4],h:2.6,post:1,col:0xb4b8b9}]},
