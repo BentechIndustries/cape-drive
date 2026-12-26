@@ -618,19 +618,25 @@ const skyShine=Object.assign(new T.Vector2(1,1),{clone(){return this},city:1})
 for(let k of ['standard','physical'])T.ShaderLib[k].uniforms.skyShine={value:skyShine}
 T.ShaderChunk.envmap_physical_pars_fragment=T.ShaderChunk.envmap_physical_pars_fragment.replace('vec3 getIBLRadiance(','uniform vec2 skyShine;\n\tvec3 getIBLRadiance(').replace('return envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY','return envMapColor.rgb * envMapIntensity * skyShine.x;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY')
 S.onBeforeRender=()=>{skyShine.x=skyShine.city};S.onAfterRender=()=>{skyShine.x=1}
+T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(',CITY.look.FINE.trim()+'\n'+CITY.look.SOFT+'#endif\n\tfloat getShadow(')
 // Light: the sun as it stands over Sea Point at about quarter past five on a December afternoon.
 // One soft shadow map follows the player. A second covers the whole district and is drawn once.
-T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS > 0 \)[\s\S]*?#pragma unroll_loop_end\s*#endif/,`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS > 0 \)[\s\S]*?#pragma unroll_loop_end\s*#endif/,`float sunSeen9=1.; // how much of the sun gets here
+#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
  getDirectionalLightInfo(directionalLights[0],directLight);
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  if(receiveShadow){
   vec3 sc=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
   float rim=max(abs(sc.x-.5),abs(sc.y-.5)),shade=1.;
-  if(rim<.49&&sc.z<1.)shade=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+  if(rim<.49&&sc.z<1.)
+  #ifndef TONE_MAPPING
+   if(directionalLightShadows[0].shadowRadius>1.5)shade=softSun9(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,sc);else
+  #endif
+   shade=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
   #if NUM_DIR_LIGHT_SHADOWS > 1
   if(rim>.42){float wide=getShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,directionalLightShadows[1].shadowRadius,vDirectionalShadowCoord[1]);shade=mix(shade,wide,smoothstep(.42,.49,rim));}
   #endif
-  directLight.color*=shade;}
+  directLight.color*=shade;sunSeen9=shade;}
  #endif
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #endif`)
@@ -827,7 +833,7 @@ const wet=[[water.material,1.15]]
 water.material.onBeforeCompile=s=>{
  Object.assign(s.uniforms,townUniform,LU,{foamMap:{value:foamTex}})
  s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV)
- s.fragmentShader=PIN+TOWN+NOISE+LAND+'uniform sampler2D foamMap;\n'+s.fragmentShader
+ s.fragmentShader=PIN+TOWN+NOISE+LAND+CITY.look.CAUSTIC+'uniform sampler2D foamMap;\n'+s.fragmentShader
  .replace('#include <map_fragment>',`
   vec2 w=vAt.xz;float far=length(cameraPosition-vAt);
   float shore=(w.x>${TM.x}.&&w.y>${TM.z}.&&w.x<${TM.x+TM.s}.&&w.y<${TM.z+TM.s}.)?town(w).g:0.;
@@ -839,6 +845,8 @@ water.material.onBeforeCompile=s=>{
   diffuseColor.rgb=mix(vec3(.007,.052,.085),vec3(.016,.115,.135),swell);
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.010,.125,.145),vec3(.065,.31,.29),smoothstep(.3,.95,sandy)),smoothstep(.0,.45,sandy)*(.8+.2*swell));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.27,.27),smoothstep(.05,.75,shore)*.8);
+  // where it is shallow, the light on the floor
+  {float clear9=max(smoothstep(.25,.8,sandy),smoothstep(.3,.8,shore)*.7)*(1.-smoothstep(25.,110.,far));if(clear9>0.)diffuseColor.rgb*=1.+clear9*(1.5*caustic9(w*.55+.25*swell,clockT*.7)-.3);}
   float roll=sin(shore*17.-clockT*.75+fbm(w*.05)*7.)*.5+.5;
   float lace=fbm(w*.55+clockT*vec2(.13,.09));
   float foam=smoothstep(.40,.95,shore)*smoothstep(.42,.68,lace+roll*.22)+smoothstep(.12,.5,shore)*smoothstep(.62,.8,roll*.5+lace*.62)*.7;
@@ -850,7 +858,8 @@ water.material.onBeforeCompile=s=>{
   float e=.35,calm=1./(1.+far*.004);vec2 q=w*.33+clockT*vec2(.22,.13),q2=w*.93-clockT*vec2(.31,.2);
   float a0=vn(q)+.4*vn(q2),ax=vn(q+vec2(e,0.))+.4*vn(q2+vec2(e,0.)),az=vn(q+vec2(0.,e))+.4*vn(q2+vec2(0.,e));
   vec3 wn=normalize(vec3((a0-ax)*.55*calm,1.,(a0-az)*.55*calm));
-  normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)}
+  normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)
+ CITY.look.mirror(s,'1.-foam')}
 // ---------------------------------------------------------------- ground
 // Flat surfaces are cut into pieces small enough to follow the land. An edge is split on its own
 // length only, so neighbours always agree and no cracks open between surfaces.
@@ -1098,9 +1107,22 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
    #endif
   #endif
    diffuseColor.rgb*=1.-.42*smoothstep(.62,1.,tm.r);`)
+  // tar is worn smooth in patches, and paving on top of the bricks but not between them
+  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   #if KIND==0
+    roughnessFactor=clamp(.94-.2*patchy-.3*smoothstep(.45,.85,big)-.6*(dot(grain,vec3(.33))-.2),.5,1.);
+   #elif KIND==1
+    roughnessFactor=clamp(1.-.9*dot(a,vec3(.33))-.15*mid,.6,1.);
+   #endif`)
   .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),grey);\n#include <opaque_fragment>')
   if(shore==='deck')s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>\nvMapUv=position.xz/${g.k.toFixed(2)};`)
   else s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
+   #if KIND<2&&!defined(TONE_MAPPING)
+   // the grain of the picture stands up a little: lighter is higher
+   {vec2 px=dFdx(p),py=dFdy(p);float near9=1.-smoothstep(12.,42.,far);
+    if(near9>0.){const float e=1.5/1024.;const vec3 g=vec3(.33);float h=dot(a,g);
+     gn=normalize(gn-vec3(dot(textureGrad(map,p+vec2(e,0.),px,py).rgb,g)-h,0.,dot(textureGrad(map,p+vec2(0.,e),px,py).rgb,g)-h)*near9*(KIND==0?3.:4.));}}
+   #endif
    normal=normalize((viewMatrix*vec4(gn,0.)).xyz);`)}
  m.userData.kind=g.kind;m.userData.shore=shore
  let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'ground'+g.kind+shore+(city?wild?'wild':'city':'')})
@@ -1498,7 +1520,7 @@ let o=new T.Mesh(g,new T.MeshLambertMaterial({color:c?0xffffff:0xb2aaa1,side:T.D
 const facadeNight={value:0} // 1 in the dark, set by daylight()
 const FACADE=PIN+NOISE+`
 varying vec2 vF;flat varying vec4 vG,vH;flat varying vec2 vS;varying vec3 vN;
-uniform float uNight;vec3 fGlassN,fGlow;float fGlass,fRough,fAlpha,fMetal,fMirror,fRim; // fGlow: what shines out of a shop after dark
+uniform float uNight;vec3 fGlassN,fGlow;float fGlass,fRough,fAlpha,fMetal,fMirror,fRim,fBump; // fGlow: what shines out of a shop after dark. fBump: how far the surface stands out, in metres
 float cov(float a,float b,float p,float w){w=max(w,.0005);return clamp((min(p+w*.5,b)-max(p-w*.5,a))/w,0.,1.);}
 float bar(float p,float half_,float w){return cov(-half_,half_,p,w);}
 float bars(float p,float every,float half_,float w){return bar((fract(p/every+.5)-.5)*every,half_,w);}
@@ -1511,7 +1533,7 @@ vec3 windowed(vec3 paint,vec2 f,vec2 px,vec3 v,int type){
  if(type==1&&fract(id*.618+seed*7.)<.24){ // sillsAt() goes by this too
  hw=min(hw,.42);s0=max(s0,1.35);}
  if(type==4){hw=min(hw,.56);}
- float hole=cov(-hw,hw,x,px.x)*cov(s0,s1,y,px.y);
+ float hole=cov(-hw,hw,x,px.x)*cov(s0,s1,y,px.y);fBump*=1.-hole;
  vec3 trim=vH.z>.5?vec3(.055,.06,.065):vec3(.80,.79,.75);
  vec3 col=paint;
  // plaster band, sill and the shade under it
@@ -1686,7 +1708,7 @@ vec3 shopfront(vec3 paint,vec2 f,vec2 px,vec3 v){
 vec3 entrance(vec3 paint,vec2 f,vec2 px,vec3 v){
  float w=vS.x,h=vS.y,fr=vG.x,sash=h-fr-vG.y,near=1.-smoothstep(.04,.16,max(px.x,px.y)),code=floor(vH.z+.5);
  vec3 edge=vec3(floor(code/144.),mod(floor(code/12.),12.),mod(code,12.))/11.;edge*=edge*(.96+.08*vn(f*5.+vH.y*30.));
- float hole=cov(fr,w-fr,f.x,px.x)*step(f.y,h-fr);
+ float hole=cov(fr,w-fr,f.x,px.x)*step(f.y,h-fr);fBump*=1.-hole;
  vec2 q=f-v.xy/max(v.z,.22)*.15*near;
  float inside_=cov(fr,w-fr,q.x,px.x)*cov(.03,h-fr,q.y,px.y);
  vec3 reveal=edge*(q.y>h-fr?.36:q.y<.03?.8:.58);
@@ -1716,14 +1738,14 @@ vec3 entrance(vec3 paint,vec2 f,vec2 px,vec3 v){
 void facade(inout vec4 diffuse_){
  vec3 paint=diffuse_.rgb;int type=int(vH.x+.5);vec2 f=vF.xy,px=fwidth(f);
  vec3 N=normalize(vN),V=normalize(cameraPosition-vAt),tg=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.)),v=vec3(dot(V,tg),V.y,dot(V,N));
- fGlass=0.;fRough=.88;fAlpha=1.;fMetal=0.;fMirror=1.;fRim=1.;if(vH.x>18.5&&abs(vH.w-.25)<.05){fMirror=.16;fRim=.35;}fGlow=vec3(0.);fGlassN=vec3(0.);
+ fBump=0.;fGlass=0.;fRough=.88;fAlpha=1.;fMetal=0.;fMirror=1.;fRim=1.;if(vH.x>18.5&&abs(vH.w-.25)<.05){fMirror=.16;fRim=.35;}fGlow=vec3(0.);fGlassN=vec3(0.);
  float far=max(px.x,px.y),grain=1.-smoothstep(.02,.12,far);
  if(type<=9||type==30){
   bool brick=vH.w>.85;
   if(brick&&(type<=4||type==8)){float row=floor(f.y/.075);vec2 b=vec2(f.x/.23+mod(row,2.)*.5,f.y/.075);
    float t=h21(floor(b)+vH.y);paint*=mix(.98,.76+.44*t,grain);
-   float mortar=max(1.-cov(.05,.95,fract(b.x),px.x/.23),1.-cov(.12,.9,fract(b.y),px.y/.075));paint=mix(paint,vec3(.46,.42,.37),mix(.18,mortar*.6,grain));}
-  else paint*=.955+.09*vn(f*.7+vH.y*50.)+.05*(vn(f*9.)-.5)*grain;
+   float mortar=max(1.-cov(.05,.95,fract(b.x),px.x/.23),1.-cov(.12,.9,fract(b.y),px.y/.075));paint=mix(paint,vec3(.46,.42,.37),mix(.18,mortar*.6,grain));fBump=(.007*(1.-mortar)+.003*t)*grain;fRough=mix(.88,mix(.72+.2*t,.97,mortar),grain);}
+  else{float rub=vn(f*9.);fBump=(.004*rub+(FINER?.0016*vn(f*41.):0.))*grain;fRough=.8+.16*rub;paint*=.955+.09*vn(f*.7+vH.y*50.)+.05*(rub-.5)*grain;}
   // weather: runs from the parapet, splash at the foot
   paint*=1.-.13*smoothstep(.45,.9,vn(vec2(f.x*1.7+vH.y*70.,f.y*.09)));
   paint*=mix(vec3(.74,.70,.64),vec3(1.),smoothstep(-.1,.75+.4*vn(vec2(f.x*.8,3.)),f.y));}
@@ -1739,8 +1761,8 @@ void facade(inout vec4 diffuse_){
  else if(type==11){ // curved tiles, or flat slates where their width and height are given
   bool slate=vG.x<.95;vec2 z=slate?vG.xy:vec2(.24,.33);grain*=1.-smoothstep(.035,.105,far);float row=f.y/z.y,bend=fract(f.x/z.x+mod(floor(row),2.)*.5);
   float body=slate?(.84+.16*fract(row))*(1.-.38*max(1.-cov(.02,.98,bend,px.x/z.x),1.-cov(.07,1.,fract(row),px.y/z.y))):(.62+.5*sin(bend*3.14159))*(.70+.42*fract(row));
-  paint*=mix(.92,body,grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/z.x+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
- else if(type==12){paint*=mix(1.,.74+.36*(.5+.5*sin(f.x*82.6)),1.-smoothstep(.015,.05,px.x));paint*=.84+.3*vn(f*vec2(.8,.3)+vH.y*9.);paint=mix(paint,vec3(.28,.13,.07),smoothstep(.72,.9,vn(f*vec2(1.7,.5)+3.))*.4);fRough=.5;fMetal=.25;}
+  fBump=(slate?.012*fract(row):.035*sin(bend*3.14159)+.02*fract(row))*grain;paint*=mix(.92,body,grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/z.x+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
+ else if(type==12){fBump=.009*sin(f.x*82.6)*(1.-smoothstep(.015,.05,px.x));paint*=mix(1.,.74+.36*(.5+.5*sin(f.x*82.6)),1.-smoothstep(.015,.05,px.x));paint*=.84+.3*vn(f*vec2(.8,.3)+vH.y*9.);paint=mix(paint,vec3(.28,.13,.07),smoothstep(.72,.9,vn(f*vec2(1.7,.5)+3.))*.4);fRough=.5;fMetal=.25;}
  else if(type==14){fRough=.05;fGlass=.8;fAlpha=max(.30,1.-cov(.05,vS.y-.05,f.y,px.y));paint=mix(vec3(.10,.17,.18),vec3(.5),1.-cov(.05,vS.y-.05,f.y,px.y));}
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
  else if(type==17){float pale=-vH.w; // iron bars between two rails, or pales of concrete, half as wide as this, with the rails behind them
@@ -1759,8 +1781,8 @@ void facade(inout vec4 diffuse_){
   paint=mix(room*(.8+.4*r),paint,b);fGlass=1.-b;fRough=mix(fRough,.09,fGlass);fGlassN=vec3((vec2(r,h21(id.yx+vH.y*7.))-.5)*.05*fGlass,0.);}
  else if(type==20){ // painted brick; with vG.x at 2, glazed ones with pale joints
   float row=floor(f.y/.09);vec2 b=vec2(f.x/.27+mod(row,2.)*.5,f.y/.09);float m=max(1.-cov(.045,.955,fract(b.x),px.x/.27),1.-cov(.12,.9,fract(b.y),px.y/.09));
-  paint*=.95+.08*vn(f*.7)+.09*(h21(floor(b)+vH.y)-.5)*grain;if(vG.x>1.5){paint=mix(paint,vec3(.30,.29,.26),m*mix(.3,.8,grain));fRough=.35;}else paint*=mix(1.,.62,m*grain)*(1.-.1*(1.-grain));}
- else if(type==21){paint*=mix(1.,.78+.3*(.5+.5*sin(f.x*41.9)),1.-smoothstep(.03,.1,px.x));paint*=.82+.3*vn(f*vec2(.9,.22)+vH.y*9.);paint*=1.-.12*bars(f.y,2.4,.03,px.y)*grain;fRough=.8;}
+  fBump=.005*(1.-m)*grain;paint*=.95+.08*vn(f*.7)+.09*(h21(floor(b)+vH.y)-.5)*grain;if(vG.x>1.5){paint=mix(paint,vec3(.30,.29,.26),m*mix(.3,.8,grain));fRough=.35;}else paint*=mix(1.,.62,m*grain)*(1.-.1*(1.-grain));}
+ else if(type==21){fBump=.016*sin(f.x*41.9)*(1.-smoothstep(.03,.1,px.x));paint*=mix(1.,.78+.3*(.5+.5*sin(f.x*41.9)),1.-smoothstep(.03,.1,px.x));paint*=.82+.3*vn(f*vec2(.9,.22)+vH.y*9.);paint*=1.-.12*bars(f.y,2.4,.03,px.y)*grain;fRough=.8;}
  else if(type==22){ // glass between a frame: width of a pane, half a post, half a rail, share of a storey that is solid; the frame's colour is packed in vH.z
   float n=max(1.,floor(vS.x/vG.x+.5)),w=vS.x/n,fy=f.y/vS.y,code=floor(vH.z+.5);vec2 id=floor(vec2(f.x/w,fy));
   vec3 edge=pow(vec3(floor(code/100.),mod(floor(code/10.),10.),mod(code,10.))/9.,vec3(2.2))*(.93+.12*vn(f*.6+vH.y*30.))*(1.-.1*smoothstep(.45,.9,vn(vec2(f.x*1.3,f.y*.07))));
@@ -1782,7 +1804,7 @@ void facade(inout vec4 diffuse_){
  else if(type==25){ // rubble: stones of many sizes in mortar
   vec2 q=f/vec2(.36,.21)+(vec2(vn(f*2.1+vH.y*30.),vn(f*2.1+50.))-.5)*.8,c=floor(q);float a=9.,b=9.,id=0.;
   for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 o=c+vec2(i,j);vec2 d=o+.15+.7*vec2(h21(o),h21(o.yx+7.3))-q;float l=length(d);if(l<a){b=a;a=l;id=h21(o+31.7);}else b=min(b,l);}
-  grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
+  grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);fBump=.02*smoothstep(0.,.3,b-a)*grain;
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else if(type==26){float n=vn(f*.8)*.45+vn(f*3.7)*.3+mix(.5,vn(f*vec2(33.,28.)),1.-smoothstep(.02,.09,far))*.45;paint*=.5+.9*n;fRough=.95;} // mown grass on a bank
  else if(type==28){ // squared stones in courses: some two courses high, some of the others cut in two
@@ -1790,15 +1812,16 @@ void facade(inout vec4 diffuse_){
   if(q<l){r=l;c-=1.;l=c+.5*h21(vec2(c,R))-.25;}else if(q>r){l=r;c+=1.;r=c+.75+.5*h21(vec2(c+1.,R));}
   float v=fract(f.y/.42),one=step(.7,h21(vec2(c,R)+17.3)),lower=floor(v*2.)*(1.-one),k=h21(vec2(c*2.+lower,R)+5.1),u=(q-l)/(r-l),cut=.3+.4*fract(k*7.),two=(1.-one)*step(.45,k),right=two*step(cut,u);
   float dx=min(u-right*cut,mix(1.,cut,two*(1.-right))-u)*(r-l)*.62,w=mix(fract(v*2.),v,one),dy=min(w,1.-w)*mix(.21,.42,one),d=min(dx,dy)+(vn(f*11.)-.5)*.012,id=h21(vec2(c*2.+right,R*2.+lower)+31.7);
-  grain=1.-smoothstep(.04,.17,far);
+  grain=1.-smoothstep(.04,.17,far);fBump=(.014*smoothstep(0.,.03,d)+.006*vn(f*17.))*grain;
   paint*=mix(.95,.7+.46*id+.3*(vn(f*17.)-.5),grain);paint=mix(paint,paint*vec3(1.2,.92,.7),step(.8,fract(id*13.))*.6*grain);
   paint=mix(paint,paint*.45+vec3(.17,.16,.14),(1.-smoothstep(.006,.018+far*.5,d))*.8*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else if(type==30)paint*=mix(1.,vG.w,bars(f.y-vG.z,vG.x,vG.y,px.y)); // plaster with grooves all the way up: how far apart, half as wide, where they start, how much of the light they keep
  else if(type==31){ // the water of a swimming pool: the light that plays over its floor, and small waves that catch the sky
   vec2 q=f*1.5+vec2(vn(f*1.1+vH.y*20.),vn(f*1.1+30.))*1.6;float net=1.-smoothstep(0.,.2,abs(vn(q*1.7)-vn(q.yx*1.7+7.7)));
+  net=caustic9(f*.62+vH.y*20.+.3*vec2(vn(f*.9),vn(f*.9+9.)),clockT*.8)*1.5; // it moves
   paint*=.78+.34*vn(f*.45+vH.y*9.)+.42*net*(1.-smoothstep(.03,.2,far));fGlass=1.;fRough=.06;fMirror=.55;fGlassN=vec3(vec2(vn(f*2.3)-.5,vn(f*2.3+20.)-.5)*.07*grain,0.);}
  else if(type==32){ // paving: length and width of a stone, how far every other row is shifted, width of the joints
-  float row=floor(f.y/vG.y);vec2 b=vec2(f.x/vG.x+mod(row,2.)*vG.z,f.y/vG.y);float t=h21(floor(b)+vH.y*7.),m=max(1.-cov(vG.w/vG.x*.5,1.-vG.w/vG.x*.5,fract(b.x),px.x/vG.x),1.-cov(vG.w/vG.y*.5,1.-vG.w/vG.y*.5,fract(b.y),px.y/vG.y)),fine=1.-smoothstep(.25,.9,far/vG.y);
+  float row=floor(f.y/vG.y);vec2 b=vec2(f.x/vG.x+mod(row,2.)*vG.z,f.y/vG.y);float t=h21(floor(b)+vH.y*7.),m=max(1.-cov(vG.w/vG.x*.5,1.-vG.w/vG.x*.5,fract(b.x),px.x/vG.x),1.-cov(vG.w/vG.y*.5,1.-vG.w/vG.y*.5,fract(b.y),px.y/vG.y)),fine=1.-smoothstep(.25,.9,far/vG.y);fBump=(.004*(1.-m)+.001*t)*fine*grain;
   paint*=(.9+.16*vn(f*.6+vH.y*30.)+.05*(vn(f*8.)-.5)*grain)*mix(1.,.86+.28*t,fine);paint*=1.-.42*m;fRough=.86;}
  else if(type==33){ // a railing in panels, each with crossed bars and a ring where they meet
   float h=vS.y,n=max(1.,floor(vS.x/.95+.5)),w=vS.x/n,x=(fract(f.x/w)-.5)*w,y=f.y-h*.5,k=(h-.22)/w,l=sqrt(1.+k*k),a=max(px.x,px.y);
@@ -1817,14 +1840,14 @@ function facadeMaterial(cut){
  // and every railing was a solid board there. Without depth of their own, the contact shading does not smudge them.
  if(cut)Object.assign(m,{transparent:true,depthWrite:false,forceSinglePass:true})
  m.onBeforeCompile=s=>{
-  s.uniforms.uNight=facadeNight
+  s.uniforms.uNight=facadeNight;s.uniforms.clockT=townUniform.clockT
   s.vertexShader='attribute vec4 fa,fb,fc;varying vec2 vF;flat varying vec4 vG,vH;flat varying vec2 vS;varying vec3 vN;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+'vF=fa.xy;vS=fa.zw;vG=fb;vH=fc;vN=normal;')
-  s.fragmentShader='const bool SEE_THROUGH='+!!cut+';\n'+FACADE+s.fragmentShader
+  s.fragmentShader='const bool SEE_THROUGH='+!!cut+';\n#ifdef TONE_MAPPING\nconst bool FINER=false;\n#else\nconst bool FINER=true;\n#endif\nuniform float clockT;\n'+CITY.look.CAUSTIC+CITY.look.BUMP+FACADE+s.fragmentShader
    .replace('#include <color_fragment>','#include <color_fragment>\nfacade(diffuseColor);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fGlow;')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=fRough;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=fMetal;')
-   .replace('#include <normal_fragment_maps>','if(fGlass>0.){vec3 up=vec3(0.,1.,0.),tn=normalize(cross(up,vN)+vec3(1e-5,0.,0.));normal=normalize(normal+(viewMatrix*vec4(tn*fGlassN.x+up*fGlassN.y,0.)).xyz);}')
+   .replace('#include <normal_fragment_maps>','{float h=fBump*(1.-fGlass);normal=bump9(normal,-vViewPosition,vec2(dFdx(h),dFdy(h)));}if(fGlass>0.){vec3 up=vec3(0.,1.,0.),tn=normalize(cross(up,vN)+vec3(1e-5,0.,0.));normal=normalize(normal+(viewMatrix*vec4(tn*fGlassN.x+up*fGlassN.y,0.)).xyz);}')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.30,.32,.34)*fMirror,fGlass);material.specularF90=mix(1.,fRim,fGlass);')
    .replace('#include <opaque_fragment>',cut?'if(fAlpha<.02)discard;gl_FragColor=vec4(outgoingLight,fAlpha);':'#include <opaque_fragment>')}
  let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'facade'+!!cut})
@@ -2739,6 +2762,13 @@ for(let [n,w,p] of P)if(n==='Sea Point Promenade')each(p,(x,z,l,r,X,Z,u,v)=>{
 for(let [i,p] of pools.entries()){
  let pool=horizontal(p,[0x49c3df,0x126073,0x5dcfe1,0x90dddf][i],.037)
  pool.material.roughness=.24;pool.material.envMap=env;pool.material.envMapIntensity=.64;wet.push([pool.material,.64]);pool.material.metalness=.14
+ pool.material.onBeforeCompile=s=>{ // the light plays over the floor, and from Standard on there are small waves
+  s.uniforms.clockT=townUniform.clockT;s.vertexShader=PIN+s.vertexShader.replace('#include <begin_vertex>',PINV)
+  s.fragmentShader=PIN+NOISE+'uniform float clockT;\n'+CITY.look.CAUSTIC+s.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 w=vAt.xz;float close9=1.-smoothstep(20.,90.,length(cameraPosition-vAt));
+ diffuseColor.rgb*=1.+close9*(.75*caustic9(w*.5+.3*vec2(vn(w*.7),vn(w*.7+9.)),clockT*.7)-.12);`)
+   .replace('#include <normal_fragment_maps>',CITY.look.FINE+' {vec2 q=w*1.3+clockT*vec2(.4,.25);float n=vn(q);normal=normalize(normal+(viewMatrix*vec4(n-vn(q+vec2(.3,0.)),0.,n-vn(q+vec2(0.,.3)),0.)).xyz*.16*close9);}'+CITY.look.END)}
  each(p,(x,z,l,r,X,Z,u,v)=>{
  box(0xf3ebd4,x,.062,z,.64,.125,l+.2,0,r)
  furniture.push([X,Z,u,v,.21,false])
@@ -3118,7 +3148,7 @@ function crown(cards,flat,size){
   for(let [s,t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){v.set(s-.5,t-.5,0).applyMatrix4(o.matrix);p.push(v.x,v.y,v.z);let m=v.clone();m.y+=.12;m.normalize();n.push(m.x,m.y,m.z);u.push(s,t);let k=.5+.5*clamp((v.y/flat+.5)*.7+v.length()*.8,0,1);c.push(k,k,k)}}
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));return g}
 // Leaves right in front of the eye give way, so that someone up in a tree can see out
-const partLeaves=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(.8,2.4,length(vViewPosition));\n#include <alphatest_fragment>')};return m}
+const partLeaves=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(.8,2.4,length(vViewPosition));\n#include <alphatest_fragment>');CITY.look.leaf(s)};return m}
 const leafMat=(map)=>partLeaves(new T.MeshLambertMaterial({map,alphaTest:.42,side:T.DoubleSide,alphaToCoverage:true,vertexColors:true,emissive:0x10160a}))
 const canopy=crown(46,.72,.56),shrub=crown(18,.85,.72),bloom=crown(18,.8,.72)
 materials.set(canopy,leafMat(leafCard(['#56753a','#658743','#77974b','#8aa75a','#486330'])))
@@ -4360,7 +4390,7 @@ function exhaust(dt){
 boost+=((burn()?1:0)-boost)*(1-Math.exp(-dt*(burn()?9:3.5)))
 jet.visible=!walk&&boost>.04
 jet.scale.set(1,1,boost*(1+.14*Math.sin(performance.now()*.065)))
-for(let o of jet.children)o.material.opacity=boost
+for(let o of jet.children){o.material.opacity=boost;(o.userData.cool??=o.material.color.clone());o.material.color.copy(o.userData.cool).multiplyScalar(LEVELS[quality].post?3.4:1)} // brighter than white in the film, so that it glows
 }
 // Kinematic walkers transfer their pose and the car's measured velocity to
 // a particle skeleton on impact. Distances are in metres, gravity in m/s².
@@ -4405,7 +4435,8 @@ function folkMaterial(map){
    // hair cards are lit as one rounded mass, whichever side is showing
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(isHair)normal=normalize(vNormal);')
    // light bleeds a little past the shadow edge on skin
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(isSkin)reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.10,.035,.02);')}
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(isSkin)reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.10,.035,.02);')
+  CITY.look.flesh(s,'isSkin')}
  return onLand(m)}
 function folkDepth(map){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
@@ -7484,7 +7515,7 @@ for(let [x,z,name] of [[199,-192,'Milton Road playground'],[688,-778,'Rocklands 
 // ---------------------------------------------------------------- finishing the picture
 // The scene is drawn in high range with its depth, then shaded: contact shade between things that
 // stand close, sea haze that thickens with distance and glows towards the sun, bloom and a film curve.
-const LEVELS={low:{post:false,ratio:1,shadow:1024,view:300},standard:{post:true,ratio:1.1,shadow:1536,view:380},high:{post:true,ratio:2,shadow:4096,view:800}}
+const LEVELS={low:{post:false,ratio:1,shadow:1024,view:300},standard:{post:true,ratio:1.1,shadow:1536,view:380},high:{post:true,ratio:2,shadow:4096,view:800,soft:true,mirror:true}}
 // Without a choice from the menu the game picks: it starts on low, and goes up to standard only where that is sure
 // to run well. What it found out is remembered. See watchSpeed.
 const kept=k=>{try{return localStorage.getItem(k)}catch{return null}},keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}
@@ -7500,14 +7531,18 @@ function makeFilm(){
  let head=`varying vec2 uv_;uniform sampler2D hdr,ao,glow,src;uniform highp sampler2D depth;uniform vec2 step_,size,tanF;uniform float near,far,eyeY,seed,sunlight9;uniform mat4 view;uniform vec3 sun;
 float away(float d){return near*far/(${CITY.depth.film?'near+d':'far-d'}*(far-near));} // see city/depth.js
 bool sky(float d){return d==${CITY.depth.film?'0.':'1.'};}
-float dist(vec2 u){return away(texture2D(depth,u).r);}
+// Half the size, a point of the picture lies on the corner of four dots of the depth. Which of them the card then took changed
+// from row to row, and flat ground got dark bars. So one of the four is picked here, and its own place in the picture is used.
+ivec2 dot9(vec2 u){vec2 s=vec2(textureSize(depth,0));return ivec2(clamp(floor(u*s+.25),vec2(0.),s-1.));}
+float dist(vec2 u){return away(texelFetch(depth,dot9(u),0).r);}
 float rnd(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-vec3 at(vec2 u){float z=dist(u);return vec3((u*2.-1.)*tanF*z,-z);}
+vec3 at(vec2 u){float z=dist(u);return vec3(((vec2(dot9(u))+.5)/vec2(textureSize(depth,0))*2.-1.)*tanF*z,-z);}
 `
  let pass=f=>new T.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:'varying vec2 uv_;void main(){uv_=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:head+f})
  let shade=pass(`void main(){
   vec3 p=at(uv_);if(-p.z>420.){gl_FragColor=vec4(1.);return;}
-  vec2 e=1./size;vec3 r=at(uv_+vec2(e.x,0.))-p,l=p-at(uv_-vec2(e.x,0.)),t=at(uv_+vec2(0.,e.y))-p,b=p-at(uv_-vec2(0.,e.y));
+  vec2 e=1./vec2(textureSize(depth,0));vec3 r=at(uv_+vec2(e.x,0.))-p,l=p-at(uv_-vec2(e.x,0.)),t=at(uv_+vec2(0.,e.y))-p,b=p-at(uv_-vec2(0.,e.y));
+  if(uv_.x+e.x*1.5>1.)r.z=1e9;if(uv_.x<e.x*1.5)l.z=1e9;if(uv_.y+e.y*1.5>1.)t.z=1e9;if(uv_.y<e.y*1.5)b.z=1e9; // nothing beyond the edge of the picture
   vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
   float R=1.5+min(-p.z*.012,1.8),turn=rnd(gl_FragCoord.xy)*6.283,sum=0.;
   float reach=min(R/(-p.z*tanF.y)*.5,.16);
@@ -7562,6 +7597,7 @@ function setQuality(q,save=true){
  let l=LEVELS[q];renderer.setPixelRatio(Math.min(devicePixelRatio,l.ratio));renderer.setSize(innerWidth,innerHeight)
  renderer.toneMapping=l.post?T.NoToneMapping:T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25
  if(sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null}
+ sun.shadow.radius=l.soft?2:1 // softSun9 in city/graphics.js
  S.fog=l.post?null:haze
  if(finish!==l.post){finish=l.post;S.traverse(o=>{for(let m of [o.material].flat())if(m)m.needsUpdate=true})}
  if(l.post)film??=makeFilm()
@@ -7601,6 +7637,7 @@ function sunFollows(x,z,ahead=0){
  let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
+ CITY.look.reflect(LEVELS[quality].mirror&&!mall?.on)
  LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)}
 // Picking the level by itself, only while nothing is picked in the menu. Frames are judged eight seconds at a time.
 // Up to standard: the buildings went up fast while loading, and three times running nearly every frame was on time.

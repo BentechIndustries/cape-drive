@@ -149,11 +149,14 @@ function makePicture(renderer,scene,eye,sun){
  const U={...COMMON,hdr:uni(main.texture),depth:uni(main.depthTexture),ao:uni(shadeB.texture),mist:uni(mistB.texture),bloom:uni(glow[0].texture),src:uni(null),texel:uni(new T.Vector2),tan:uni(new T.Vector2),near:uni(eye.near),far:uni(eye.far),
   turn:uni(eye.matrixWorld),from:uni(eye.position),shadowMap9:uni(null),shadowAt:uni(sun.shadow.matrix),thick:uni(.03),aoOn:ON.ao,fogOn:ON.fog,bloomOn:ON.bloom,acesOn:ON.aces,wipe:uni(0)}
  const HEAD=`varying vec2 at;uniform sampler2D hdr,ao,mist,bloom,src,stains,shadowMap9;uniform highp sampler2D depth;uniform vec2 texel,tan;uniform float near,far,thick,time,aoOn,fogOn,bloomOn,acesOn;uniform mat4 turn,shadowAt;uniform vec3 from;
-${DOTS}float away(vec2 u){float d=texture2D(depth,u).r;return near*far/(far-d*(far-near));}vec3 place(vec2 u){float z=away(u);return vec3((u*2.-1.)*tan*z,-z);}
+${DOTS}// The passes at half size look at the depth exactly where four dots meet, and which of them they get is down to rounding. So the dot
+// is picked here, and a place is worked out from the middle of that dot. Otherwise flat ground gets dark bars across the picture.
+ivec2 dot9(vec2 u){vec2 s=vec2(textureSize(depth,0));return ivec2(clamp(floor(u*s+.25),vec2(0.),s-1.));}
+float away(vec2 u){float d=texelFetch(depth,dot9(u),0).r;return near*far/(far-d*(far-near));}vec3 place(vec2 u){float z=away(u);return vec3(((vec2(dot9(u))+.5)/vec2(textureSize(depth,0))*2.-1.)*tan*z,-z);}
 `
  const pass=f=>filter(U,HEAD+f)
  const shade=pass(`void main(){vec3 p=place(at);if(-p.z>90.){gl_FragColor=vec4(1.);return;}
- vec2 e=texel*.5;vec3 r=place(at+vec2(e.x,0.))-p,l=p-place(at-vec2(e.x,0.)),t=place(at+vec2(0.,e.y))-p,b=p-place(at-vec2(0.,e.y)),n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
+ vec2 e=1./vec2(textureSize(depth,0));vec3 r=place(at+vec2(e.x,0.))-p,l=p-place(at-vec2(e.x,0.)),t=place(at+vec2(0.,e.y))-p,b=p-place(at-vec2(0.,e.y));if(at.x+e.x>=1.-e.x)r.z=1e9;if(at.x<2.*e.x)l.z=1e9;if(at.y+e.y>=1.-e.y)t.z=1e9;if(at.y<2.*e.y)b.z=1e9;vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
  float R=.75,turn9=ign9(gl_FragCoord.xy)*6.283,sum=0.,reach=min(R/(-p.z*tan.y)*.5,.2);
  for(int i=0;i<14;i++){float k=(float(i)+.5)/14.,a=turn9+float(i)*2.39996;vec2 o=vec2(cos(a)*tan.y/tan.x,sin(a))*k*reach;vec3 d=place(at+o)-p;float q=length(d);sum+=max(0.,dot(n,d)/(q+.001)-.12)*smoothstep(R*1.5,R*.2,q);}
  gl_FragColor=vec4(mix(pow(clamp(1.-sum/14.*1.9,.12,1.),1.7),1.,smoothstep(50.,90.,-p.z)));}`)
