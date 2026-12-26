@@ -421,7 +421,7 @@ function clockFace(){let m=Math.floor(hour*60+1e-7)%1440;hour9.textContent=Strin
 const dusk=new T.Color(0x141d33),noon=new T.Color(1.28,1.32,1.36),moonlit=new T.Color(.62,.72,.95),dimmed=new T.Color(.62,.55,.47),full=new T.Color(1,1,1)
 const own=roof=>Object.keys(place.mats).filter(k=>!!place.mats[k][1]===roof) // those in the light of the roof only darken more at night
 function dayInside(){
- let y=sin((hour-6)*PI/12),day=T.MathUtils.smoothstep(y,-.17,.29),warm=Math.exp(-36*y*y);night=1-T.MathUtils.smoothstep(y,-.095,.115)
+ let {day,warm,night:dark}=sunAt(hour);night=dark
  mats.day.color.copy(dusk).lerp(noon,day);mats.day.color.g*=1-.25*warm;mats.day.color.b*=1-.45*warm
  let low=1-.82*shut
  for(let k of ['paint','shutter',...own(false)])mats[k].color.copy(dimmed).lerp(full,.35+.65*day).lerp(moonlit,shut).multiplyScalar(low)

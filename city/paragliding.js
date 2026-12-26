@@ -221,7 +221,7 @@ const a_=new V3(),b_=new V3(),place=(o,t,v)=>{
 let day=0
 function flyOthers(dt,x,z){
  day+=dt;let n=0
- if(hour>7.5&&hour<18.5)others.forEach((o,i)=>{
+ if(hour>7.5&&hour<SUN.set)others.forEach((o,i)=>{
   let T_=o.T+(o.line?25:0),t=(day+i*57)%T_;if(t>o.T)return // folding up, and on the way back
   place(o,t,a_);if(hypot(a_.x-x,a_.z-z)>4500)return
   place(o,t+.6,b_);let head=Math.atan2(a_.x-b_.x,a_.z-b_.z);if(o.line&&t>o.T-.7)head=o.head??head
