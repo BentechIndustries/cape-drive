@@ -25,6 +25,16 @@ CITY.limbed=(x,z)=>{let g=grown.get(x+','+z),best=9;if(!g)for(let q of grown.val
 const made=new Map() // blocks that reach into several squares are prepared once
 // The roads of the map are here and there wider than the plan a block was drawn on: walls, masts and garages step back to the kerb.
 const kept=(x,z,room=.12)=>roadAt(x,z)[0]<room&&CITY.offRoad(x,z,room,1.6)||[x,z]
+// A house or a garage goes back as a whole until people can walk past it, as every other building does (PAVEMENT in index.html).
+function clearKerb(h){
+ let O=h.O,[u,w]=h.U
+ for(let n=0;n<12;n++){let far=0,by=null
+  for(let {r:[a,b,c,e],y} of h.wings)if(!y)for(let t=0;t<1;t+=.25)for(let [d,o] of [[a+(b-a)*t,c],[b,c+(e-c)*t],[b+(a-b)*t,e],[a,e+(c-e)*t]]){
+   let x=O[0]+d*u-o*w,z=O[1]+d*w+o*u,[gap,i,j]=kerbGap(x,z),[X,Z]=kept(x,z,.25),way=hypot(X-x,Z-z)
+   if(PAVEMENT-gap>Math.max(far,way,.02)){far=PAVEMENT-gap;by=[i*far,j*far]}else if(way>far){far=way;by=[X-x,Z-z]}}
+  if(!by)return O
+  O=[O[0]+by[0],O[1]+by[1]];if(hypot(O[0]-h.O[0],O[1]-h.O[1])>3)return null}
+ return O}
 function prepare(b){
  let K=CITY.kit(b.O,b.U,{sparse:1}),{at,pave}=K,parts=[],rows=[]
  // the end of a wall goes back along the longest piece that meets there, so that others still end against it
@@ -35,8 +45,11 @@ function prepare(b){
  for(let l of b.lines)l.forEach((q,i)=>{for(let r of [l[i-1],l[i+1]])if(r){let k=key(q),L=Math.hypot(r[0]-q[0],r[1]-q[1])||1;meet.has(k)||meet.set(k,[]);meet.get(k).push([L,(r[0]-q[0])/L,(r[1]-q[1])/L])}})
  b.lines=b.lines.map(l=>l.map(([d,o,...more])=>[...step([d,o]),...more]))
  b.poles=b.poles.map(([x,z,h,timber,lamp,r,to])=>[...kept(x,z,.25),h,timber,lamp,r,to.map(([u,w,g,house])=>[...(house===0?[u,w]:kept(u,w,.25)),g,house])])
- for(let h of b.houses)for(let w of h.wings)if(!w.y){let k=CITY.kit(h.O,h.U)
-  for(let i=0;i<4;i++){let p=k.at(w.r[i&1],w.r[2+(i>>1)]),q=kept(...p,.25),[d0,o0]=k.back(...p),[d1,o1]=k.back(...q);w.r=[w.r[0]+d1-d0,w.r[1]+d1-d0,w.r[2]+o1-o0,w.r[3]+o1-o0]}}
+ // a wall that ended at a house which has gone back goes on to it
+ for(let h of b.houses){let was=CITY.kit(h.O,h.U),O=clearKerb(h)||h.O,by=[O[0]-h.O[0],O[1]-h.O[1]];h.O=O;if(hypot(...by)<.05)continue
+  let now=CITY.kit(O,h.U),on=(k,p)=>h.wings.some(w=>!w.y&&K.inRect(...k.back(...p),w.r,.28)),look=l=>l.find(q=>q[2]&&!['gate','house','open'].includes(q[2]))?.slice(2)
+  for(let l of b.lines)for(let q of [l[0],l.at(-1)]){let p=at(q[0],q[1]);if(!look(l)||!on(was,p)||on(now,p))continue
+   let to=K.back(p[0]+by[0],p[1]+by[1]);if(q===l[0])l.unshift([...to,...look(l)]);else l.splice(-1,1,[q[0],q[1],...look(l)],to)}}
  let add=(d,o,r,fn)=>parts.push([...at(d,o),r+3,fn]),over=(r,more,fn)=>add((r[0]+r[1])/2,(r[2]+r[3])/2,Math.hypot(r[1]-r[0],r[3]-r[2])/2+more,fn)
  let kits=b.houses.map(h=>[CITY.kit(h.O,h.U),h]),solid=kits.flatMap(([k,h])=>h.wings.filter(w=>!w.y).map(w=>[k,w])),inside=(x,z,m)=>solid.some(([k,w])=>K.inRect(...k.back(x,z),w.r,m))
  for(let [k,h] of kits){rows.push(...k.rows(h))

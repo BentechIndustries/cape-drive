@@ -1,6 +1,6 @@
 // Finds what looks wrong along a street: awnings and balconies that aren't joined to a wall, posts and columns that stand in
 // the road or stop short of what they carry, anything else that reaches over the kerb, and signs that are cut off, covered
-// or drawn over each other.
+// or drawn over each other. Also buildings that leave no room to walk between them and the kerb.
 //
 //   node tools/check_street.js                      the whole map, some minutes
 //   node tools/check_street.js claremont            the squares of one district, as the folders in city/ are named
@@ -28,6 +28,10 @@ const SPOTS=[
  [3306,-1555,10,'the platforms of the bus station at the Waterfront'],
  [3636,425,14,"glass roofs over Saint George's Mall, where nobody drives"],
  [3690,903,6,'buses parked in Castle Street'],[3704.5,914,6,'the same'],[3720,927.6,3,'the same'],[3745.5,956,5,'the same'],
+ [3282,-1532,14,'the MyCiTi station in the middle of Breakwater Boulevard'],
+ [3724,934,22,'the bus shelters of the Parade, along Castle Street'],
+ [3639.6,804.5,14,'Lower Plein Street runs under the building'],
+ [4014,129,4,'a pier of the footbridge'],
  [5950.4,784.1,2,'the fence of the railway ends under the road bridge'],
  [6412,6567,5,'the gate across the closed end of Finsbury Avenue'],
  [7418.9,7345.6,11,'the canopy of Denims in Main Road, Claremont, hangs from the wall over the whole pavement'],
@@ -195,13 +199,22 @@ function prepare(){
   signs.forEach((a,i)=>{if(a.half&&a.hidden<.99)for(const b of signs.slice(i+1)){if(!b.half||b.hidden>.99||a.nx*b.nx+a.nz*b.nz<.95||abs(a.y-b.y)>5||hyp(a.x-b.x,a.z-b.z)>14)continue
    const off=abs((b.x-a.x)*a.nx+(b.z-a.z)*a.nz),side=abs((b.x-a.x)*a.tx+(b.z-a.z)*a.tz);if(off<.6&&a.half+b.half-side>.12&&(a.h+b.h)*.42-abs(a.y-b.y)>.08)tell('on top of another',a,a.x,a.y,a.z,`"${a.text}" and "${b.text}"`)}})
 
+  // ---- walls that leave no room to walk between them and the kerb of a named street
+  {const rows=new Map;for(const o of pieces){if(o.guest||o.kind==='shape'||o.kind==='mesh')continue
+   for(const e of o.quads){if(e.kind==='rail'||abs(e.n[1])>.3||e.y1-e.y0<1.6)continue
+    const base=[...e.q].sort((a,b)=>a[1]-b[1]).slice(0,2),[a,b]=base,l=hyp(b[0]-a[0],b[2]-a[2]);if(l<.4)continue
+    for(let k=0,m=max(1,Math.ceil(l));k<m;k++){const x=a[0]+(b[0]-a[0])*(k+.5)/m,z=a[2]+(b[2]-a[2])*(k+.5)/m;if(min(a[1],b[1])-gnd(x,z)>.9)continue
+     const [d,s]=roadAt(x,z);if(!s?.n||d>.8||d<-6||LANE.test(s.n)||/\bMall\b/.test(s.n)||deckAt(x,z))continue
+     const key=s.n+Math.round(x/20)+','+Math.round(z/20),r=rows.get(key)||rows.set(key,{spots:new Set,low:9}).get(key);r.spots.add(Math.round(x)+','+Math.round(z));if(d<r.low)Object.assign(r,{low:d,x,z,o,n:s.n})}}}
+   for(const r of rows.values())if(r.spots.size>=5)tell('no pavement',r.o,r.x,gnd(r.x,r.z)+1,r.z,`${r2(r.low)} m from the kerb of ${r.n}, over about ${r.spots.size} m`)}
+
   // ---- trees and street furniture that the tables put in the road
   for(const [name,list] of [['tree',data.trees],['traffic light',data.signals]])for(const [x,z] of list||[]){const [d,s]=roadAt(x,z);if(d<-.5&&!deckAt(x,z))tell('stands in the road',{label:'',from:`${name} in city/${tables[n][0]}/${tables[n][1]}_${tables[n][2]}.js`},x,gnd(x,z),z,`${r2(-d)} m inside the kerb${s?.n?' of '+s.n:''}`)}
   // ---- buildings that were put down far from the streets they belong to, as when a place mixes up its own metres and those of the map
   const [area,I,J]=tables[n];if(area!=='sea-point')for(const b of data.B){const off=min(...b[2].map(([x,z])=>hyp(max(0,abs(x-(I+.5)*500)-250),max(0,abs(z-(J+.5)*500)-250))));if(off>100)faults.push({kind:'in the wrong place',x:r2(b[2][0][0]),z:r2(b[2][0][1]),from:b.front?.on?.[0]||b[3]||'a building',more:`${Math.round(off)} m away from city/${area}/${I}_${J}.js, which it comes with`})}
   return {faults,pieces:pieces.filter(o=>!o.guest).length,signs:signs.length}}}
 
-const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','error']
+const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','no pavement','error']
 module.exports={letters,watch,prepare,KINDS}
 if(require.main===module)(async()=>{
  const at=near&&[near[0],near[1],near[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='const shopfronts=['

@@ -114,7 +114,9 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
 // A street goes on over the channel as it lies. What a bridge adds is its underside, its two faces and the walls or rails on them.
 {let cells=new Map(),at=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells.has(k))cells.set(k,tray());return cells.get(k)}
  for(let [how,p] of lids){let o=at(...p[0]),y=(x,z)=>gnd(x,z)-(how?.16:.42),start=o.p.length/3
-  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>[p[i][0],y(...p[i]),p[i][1]]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}
+  let under=(a,b,c)=>{let [l,u,v,w]=[[a,b,c],[b,c,a],[c,a,b]].map(([u,v,w])=>[hypot(u[0]-v[0],u[1]-v[1]),u,v,w]).sort((p,q)=>q[0]-p[0])[0] // in pieces that follow the ground, or a long one comes up through the road
+   if(l>3){let m=[(u[0]+v[0])/2,(u[1]+v[1])/2];under(u,m,w);under(m,v,w)}else{let q=[a,b,c].map(([x,z])=>[x,y(x,z),z]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}}
+  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))under(...t.map(i=>p[i]))
   let e=p.map(q=>hypot(q[0]-p[0][0],q[1]-p[0][1]));o.pieces.push([...p[0],Math.max(...e)+1,start,o.p.length/3])}
  for(let [how,p] of sides)for(let i=1;i<p.length;i++){
   let [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z);if(l<.05)continue
