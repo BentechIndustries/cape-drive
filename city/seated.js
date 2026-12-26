@@ -49,7 +49,7 @@ function draw(dt){
  if(!folk.ready||mall?.on)return
  let [reach,most]=LIMITS[quality]||LIMITS.standard,{x,z}=cam.position;near.length=0
  for(let list of [nearbyCars,CITY.taxis.waiting,CITY.garage.cars])for(let o of list){
-  if(o.kind==='bus'||!o.matrix||!o.run?.[3]||o.active===false||o.gone)continue
+  if(o.kind==='bus'||o.kind==='sixty60'||!o.matrix||!o.run?.[3]||o.active===false||o.gone)continue
   let d=Math.max(0,hypot(o.x-x,o.z-z)-FLEET[o.kind].half[1]);if(d<reach+(o.seated?MORE:0)&&!near.some(q=>q[1]===o))near.push([d-(o.seated?1:0),o])}
  near.sort((p,q)=>p[0]-q[0]);let left=most,seen=new Set()
  for(let [,o] of near){
