@@ -1061,6 +1061,12 @@ One road goes all the way round the edge of the map. Down the east side it is th
 * To build the road again after moving its line: `seafront.py south`, `island.py`, `constantiaberg.py`, `area_land.py beach`, `city.py beach`, `city.py peak`, `area_land.py beach peak`, `hand_over.py beach peak`, `rivers.py beach`, `tree_sites.py --only beach`, `street_trees.py beach`, `map_edge.py`. `island.py` only moves the ground near where the shore has moved since the last `city/island.js`.
 * The stone walls of the climb come from `city/chapmans-peak.js`, as on the real part. The real road's half tunnel, canopy and catch fences are left out.
 
+**The beach huts of Muizenberg** (`city/muizenberg-huts.js`) stand on this beach for now: 36 painted huts in two rows and the lifeguards' block, at their real longitude but 7 km too far north, as far from the sea wall as in reality.
+
+* **From records:** where each hut stands in its row and whether it is single or double, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL). The order of the colours follows aerial pictures and photographs of 2026, which were only looked at.
+* **Estimated:** heights, steps, and the numbers on the doors of the second row.
+* **To move them home** once the map reaches Muizenberg, set `STANDS` in that file to `'real'` and `area` to the name of the new area. The real places are in it already. The eight huts that stood on the promenade at Surfers' Corner are left out, because the City took them down in 2026 and gives them a new place.
+
 ## Foreshore
 
 `city/foreshore.js` says what stands on the outlines of the Foreshore and the harbour, and is applied when their squares load. About 75 buildings are modelled by hand: the convention centre with its hotel and office slab, CTICC 2, Customs House, the Civic Centre and its bus station, Artscape, Media24, The Towers, Portside and the banks round Thibault Square. Colours, shapes and heights follow aerial and street pictures, used only to model from. Heights are estimates, good to about 5 m. Smaller office blocks have the right height and colour range but a simpler front. Harbour warehouses become steel sheds with roller doors, and mapped storage tanks become tanks.
