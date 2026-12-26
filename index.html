@@ -5935,7 +5935,7 @@ function hangBeam(b,side){
  let nx=-b.az*side,nz=b.ax*side,{x,z}=person,y=hero.y,l=null
  if(b.lamp){let t=clamp(alongBeam(b,x,z),.5,2*b.k-.65),p=beamAt(b,t);l={x:p.x+nx*.03,y:p.y,z:p.z+nz*.03,nx,nz,beam:b}}
  else l=lipAt(x+nx*.55,z+nz*.55,-nx,-nz,.9,y-.25,y+.1,y)
- return !!l&&hang(l)}
+ return !!l&&hang(l)&&(hero.move.square=true)} // facing it, with an arm on either side of the view
 
 // Over the side of a wall or a lamp, and a hand on its edge again on the way past. e: the edge, see walkBeam()
 function catchEdge(e){
@@ -5945,7 +5945,7 @@ function catchEdge(e){
   for(let by of [0,.4,-.4]){let dx=sin(a+by),dz=cos(a+by);l??=lipAt(x,z,dx,dz,1.3,e.y-.2,e.y+.12,e.y)||rimAt(x,z,dx,dz,e.y,1.3)}
   if(!l||!hang(l))return false}
  // the fall goes on until the arms are stretched
- let m=h.move,[X,Y,Z]=m.from,[U,V,W]=m.to;m.T=.5;m.path=q=>{let k=ease(q/.3),up=(Y-V+(fell+12*(Y-V))*q)*Math.exp(-12*q);return[X+(U-X)*k,V+up,Z+(W-Z)*k]}
+ let m=h.move,[X,Y,Z]=m.from,[U,V,W]=m.to;m.T=.5;m.square=true;m.path=q=>{let k=ease(q/.3),up=(Y-V+(fell+12*(Y-V))*q)*Math.exp(-12*q);return[X+(U-X)*k,V+up,Z+(W-Z)*k]}
  h.tuck=null;h.snatch=0;h.jolt=1;impactSound('climb',6,person);return true}
 
 // The pipe in reach of a point, in front of it or beside it, that has some length at the height of the hands
