@@ -96,7 +96,7 @@ function deck(pieces,{part,alone}){
 // ---------------------------------------------------------------- paint
 // The rows of CITY.land.decks carry no driving direction. These bridges are two-way in OpenStreetMap (Overture
 // release 2026-12-16.0). The other raised roads are one-way, in the order of their points.
-const bothWays=new Set(['Strubens Road','Melbourne Road','Station Road','Old Marine Drive'])
+const bothWays=new Set(['Strubens Road','Melbourne Road','Station Road','Old Marine Drive','Lower Church Street'])
 const LINE=0xe4e0d4,SIDE=0xe0ab2e
 // Where two roads run together the wider one keeps its lines, or else the first of them.
 const before=(o,s)=>Math.abs(o.w-s.w)>.6?o.w>s.w:o.n<s.n

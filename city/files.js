@@ -87,6 +87,7 @@ trail
 land
 rondebosch-ground
 uct-junction-ground
+lower-church-street-ground
 uct-footbridge-ground
 stanhope-crossing-ground
 slip-roads
