@@ -55,6 +55,8 @@ def streets(rows, near):
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         for g, up in city.bridges(x):
             if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link', x['name'], c), []).append(g)
+    for n, c, p in [q for k in city.ADDED for q in city.ADDED[k]]:
+        if LineString(p).intersects(near): out.setdefault((c in MAIN, n + ' added', c), []).append(LineString(p))
     return [(k[0], l) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
 
 
@@ -158,6 +160,15 @@ def build(name, base):
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     H = dipped(H, DIPS.get(name, []), [l for _, l in ways], X, Z)
+    # places that lie level with the street beside them, where the height model has a slope
+    for street, fall, rise, where in getattr(city.BY_HAND.get(name), 'LEVEL', []):
+        way = shapely.MultiLineString([r[2] for r in area['R'] if r[0] == street]); shapely.prepare(where); before = H.copy()
+        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))):
+            p = shapely.Point(X[a, b], Z[a, b]); q = way.interpolate(way.project(p)); d = p.distance(q)
+            u, v = (q.x - origin[0]) / HC, (q.y - origin[1]) / HC; i, j = int(u), int(v); f, g = u - i, v - j
+            level = (before[j, i] * (1 - f) + before[j, i + 1] * f) * (1 - g) + (before[j + 1, i] * (1 - f) + before[j + 1, i + 1] * f) * g
+            if fall is not None: H[a, b] = max(H[a, b], level - fall * d)
+            if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
     D = steps(H)
