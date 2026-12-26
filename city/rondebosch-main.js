@@ -105,7 +105,7 @@ function extras(f,e,m){
   if(f.screen===1){for(let k of [0,1])panel(rail,x+nx*out,z+nz*out,y+k*h/2,y+(k+1)*h/2,l-.02,nx,nz,seen(0xdfe2e5),NOWIN,[23,.3,0,0],h/2)
    part(0,out-.04,y-.08,.1,l,.16,0xf3f2ee);part(0,out-.04,y+h,.1,l,.16,0xf3f2ee);part(0,out-.02,y+h/2-.03,.06,l,.12,0xf3f2ee)
    each_(2.2,k=>{part(k*(l-.12),out-.02,y,h,.1,.12,0xf3f2ee)});each_(6,k=>part(k*(l-.3),.02,y+.2,.12,.12,out,0x8c8f93))}
-  else{part(0,0,m.top-.1,.35,l,2.2,0x3a3a3b);for(let i=0;i<7;i++)part(0,.3+i*.28,m.top-.55+i*.03,.1,l-.3,.12,0xa5653d);panel(rail,x+nx*2.1,z+nz*2.1,m.ground+.1,m.ground+1.15,l-.2,nx,nz,seen(0x2b2d30),NOWIN,[17,.3,0,0],1.05);part(0,.05,m.ground,.12,l,2.1,0x8f9194)}}
+  else{part(0,0,m.top-.1,.35,l,1.15,0x3a3a3b);for(let i=0;i<7;i++)part(0,.15+i*.14,m.top-.55+i*.03,.1,l-.3,.12,0xa5653d);panel(rail,x+nx*1.1,z+nz*1.1,m.ground+.1,m.ground+1.15,l-.2,nx,nz,seen(0x2b2d30),NOWIN,[17,.3,0,0],1.05);part(0,.05,m.ground,.12,l,1.1,0x8f9194)}}
  if(f.bands)for(let y=m.ground;y<m.top-1;y+=m.fh){part(0,.02,y-.16,.2,l-.2,1.25,0xf1eee6);part(0,1.13,y+.04,.95,l-.2,.14,f.bands,6)
   for(let k of [-1,1])part(k*(l/2-.17),.04,y+.04,.95,.14,1.1,f.bands,6)}
  if(f.stalls&&l>9)for(let n=round(l/6.4),w=l/n,i=0;i<n;i++){ // shops that stand too far from the road for raise() to give them
