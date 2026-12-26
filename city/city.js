@@ -159,6 +159,7 @@ CITY.tile=(area,i,j,data)=>{
  let mapped=new Set(data.trees),ruled=new Set(data.walls)
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
  data.B=data.B.filter(offPavement)
+ CITY.publicSteps?.(area,i,j,data) // the steps between them (city/public-steps.js), once every house stands where it stays
  // a street with trees planted by hand has all of its own: none from the map between them
  let own=(data.trees||[]).filter(t=>!mapped.has(t)&&t[2]!==CITY.kinds.BUSH);if(own.length&&row)data.trees=data.trees.filter(t=>!t[5]||!own.some(o=>hypot(o[0]-t[0],o[1]-t[1])<13))
  // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand

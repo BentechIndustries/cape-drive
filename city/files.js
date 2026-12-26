@@ -37,6 +37,8 @@ stairs
 slopes
 plants
 lay
+flights
+public-steps
 walls
 pavement
 finsbury

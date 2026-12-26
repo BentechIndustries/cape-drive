@@ -18,6 +18,7 @@
 //  path: the colour of the path where there are no steps. Left out, the ground stays as it is
 //  tread: how deep a step is, .3 m if left out. With .25 a flight climbs two metres in three
 //  deck: false leaves out the floor that carries wheels and people who are not the player
+//  open: (x, z) => true where another way joins this one from the side: neither kerb nor handrail stands there
 // CITY.stairs.face(corners, normal, colour, facade type, uv) and CITY.stairs.bar(from, to, thickness, colour) draw a single face or bar.
 CITY.stairs=(()=>{
 const RISE=.165,FLAT=1/12,PROUD=.03,STEP=.15,PIECE=12 // STEP: how closely the ground is read, PIECE: length of what is drawn at once
@@ -34,7 +35,7 @@ function bar(p,q,w,colour){
  d.divideScalar(l);let u=new T.Vector3(d.z,0,-d.x);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();let v=new T.Vector3().crossVectors(d,u),h=w/2
  for(let [a,b] of [[u,v],[v,u],[u.clone().negate(),v],[v.clone().negate(),u]]){let P=(o,s)=>[o[0]+a.x*h+b.x*h*s,o[1]+a.y*h+b.y*h*s,o[2]+a.z*h+b.z*h*s];face([P(p,-1),P(q,-1),P(q,1),P(p,1)],[a.x,a.y,a.z],colour,13,[[0,5],[l,5],[l,5+w],[0,5+w]])}}
 
-return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread=.3,deck=true}={})=>{
+return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread=.3,deck=true,open}={})=>{
  // ---- the line, from the bottom up, without points that lie on top of each other
  let line=points.filter((p,i)=>!i||hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.05).map(p=>[p[0],p[1],p[2]]),foot=([x,z,y])=>y??gnd(x,z)
  if(foot(line[0])>foot(line.at(-1)))line.reverse()
@@ -95,6 +96,11 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
  function between(edge){return q=>{let i=1;while(i<edge.length-1&&edge[i][0]<q)i++;let [a0,h0]=edge[i-1],[a1,h1]=edge[i];return h0+(h1-h0)*(q-a0)/(a1-a0)}}
  function risers(s,kind,y0,y1,foot){tops.push({riser:true,a:s,b:s,kind,y0:foot?y0-.4:y0,y:y1})}
 
+ // a stretch o to the right of the line, cut where another way joins: [from, to, open]
+ let openings=(a,b,o)=>{
+  if(!open)return [[a,b,false]]
+  let n=Math.max(1,Math.ceil((b-a)/.15)),out=[];for(let i=0;i<n;i++){let s=a+(b-a)*i/n,e=a+(b-a)*(i+1)/n,free=!!open(...P((s+e)/2,o));if(out.length&&out.at(-1)[2]===free)out.at(-1)[1]=e;else out.push([s,e,free])}
+  return out}
  // ---- drawing it, in pieces that are near the player together
  let [TREAD,RISER,KERB,type]=LOOKS[look]||look,made=[],put=(s,fn)=>made.push([s,fn])
  let lie=(q,s)=>q.y1===undefined?q.y:q.y+(q.y1-q.y)*(s-q.a)/(q.b-q.a),tone=(c,s,by=.06)=>C3(c).multiplyScalar(1-by+2*by*hash(Math.round(s*20),line[0][0]))
@@ -106,9 +112,10 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
   // the kerb: its top follows the edges of the treads, its outer side goes down into the ground
   let cuts=[...new Set([-.1,...edge.map(q=>q[0]).filter(q=>q>-.1),l])].sort((a,b)=>a-b)
   for(let e of [-1,1]){
-   let own=kerb&&sides.includes(e)?kerb:0,o0=e*half,o1=e*(half+(own?wide:0)),low=(s,o)=>gnd(...P(clamp(s,0,L),o))-.3
-   for(let i=1;i<cuts.length;i++)for(let [a,b] of spans(Math.max(0,Math.min(up(cuts[i-1]),up(cuts[i]))),Math.min(L,Math.max(up(cuts[i-1]),up(cuts[i]))),3)){
+   let kerbed=kerb&&sides.includes(e)?kerb:0,o0=e*half,low=(s,o)=>gnd(...P(clamp(s,0,L),o))-.3
+   for(let i=1;i<cuts.length;i++)for(let [a,b,free] of spans(Math.max(0,Math.min(up(cuts[i-1]),up(cuts[i]))),Math.min(L,Math.max(up(cuts[i-1]),up(cuts[i]))),3).flatMap(([a,b])=>kerbed?openings(a,b,e*(half+wide/2)):[[a,b,false]])){
     if(b-a<.01)continue
+    let own=free?0:kerbed,o1=e*(half+(own?wide:0))
     let Y=s=>slope(kind*(s-up(0)))+own,ya=Y(a),yb=Y(b),la=Math.min(low(a,o1),ya-.02),lb=Math.min(low(b,o1),yb-.02),h=heading((a+b)/2),out=[-cos(h)*e,0,sin(h)*e]
     if(!own){if(ya-la<.34&&yb-lb<.34)continue // no side to be seen
      put((a+b)/2,()=>{for(let q of tops)if(!q.riser&&q.b>a+.001&&q.a<b-.001){let c=Math.max(a,q.a),d=Math.min(b,q.b);face([P3(c,o1,low(c,o1)),P3(d,o1,low(d,o1)),P3(d,o1,lie(q,d)),P3(c,o1,lie(q,c))],out,tone(KERB,a,.03),type,[[c,5],[d,5],[d,6],[c,6]])}});continue}
@@ -116,14 +123,17 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
      let col=tone(KERB,a,.03),u=[[a,5],[b,5],[b,5+yb-lb],[a,5+ya-la]]
      face([P3(a,o1,la),P3(b,o1,lb),P3(b,o1,yb),P3(a,o1,ya)],out,col,type,u)
      face([P3(a,o0,ya-own-RISE*1.2),P3(b,o0,yb-own-RISE*1.2),P3(b,o0,yb),P3(a,o0,ya)],out.map(v=>-v),col,type,[[a,5],[b,5],[b,5.3],[a,5.3]])
-     face([P3(a,o0,ya),P3(b,o0,yb),P3(b,o1,yb),P3(a,o1,ya)],[0,1,0],col,type===25?13:type,[[a,5],[b,5],[b,5+wide],[a,5+wide]])})}
-   if(own)for(let [t,d] of [[-.1,-1],[l,1]]){let s=clamp(up(t),0,L),h=heading(s),y=slope(kind*(s-up(0)))+own;put(s,()=>face([P3(s,o0,low(s,o0)),P3(s,o1,low(s,o1)),P3(s,o1,y),P3(s,o0,y)],[sin(h)*d*kind,0,cos(h)*d*kind],tone(KERB,s,.03),type,[[0,5],[wide,5],[wide,5.6],[0,5.6]]))}}
-  // handrails: a bar at the height of the hand and one half way, on posts where the slope changes and every two metres
+     face([P3(a,o0,ya),P3(b,o0,yb),P3(b,o1,yb),P3(a,o1,ya)],[0,1,0],col,type===25?13:type,[[a,5],[b,5],[b,5+wide],[a,5+wide]])
+     // where it stops for a way that joins, its end is closed
+     if(open)for(let [s,y,d] of [[a,ya,-1],[b,yb,1]])if(open(...P(s+d*.12,o1))){let h=heading(s);face([P3(s,o0,low(s,o0)),P3(s,o1,low(s,o1)),P3(s,o1,y),P3(s,o0,y)],[sin(h)*d,0,cos(h)*d],col,type,[[0,5],[wide,5],[wide,5.6],[0,5.6]])}})}
+   if(kerbed)for(let [t,d] of [[-.1,-1],[l,1]]){let o1=e*(half+wide),s=clamp(up(t),0,L),h=heading(s),y=slope(kind*(s-up(0)))+kerbed;if(open?.(...P(s,e*(half+wide/2))))continue;put(s,()=>face([P3(s,o0,low(s,o0)),P3(s,o1,low(s,o1)),P3(s,o1,y),P3(s,o0,y)],[sin(h)*d*kind,0,cos(h)*d*kind],tone(KERB,s,.03),type,[[0,5],[wide,5],[wide,5.6],[0,5.6]]))}}
+  // handrails: a bar at the height of the hand and one half way, on posts where the slope or the line changes and every two metres
   for(let o of rail==='middle'?[0]:rail==='left'?[-1]:rail==='right'?[1]:rail==='both'?[-1,1]:[]){
-   let off=o*(half+(kerb?wide/2:-.1)),stops=[...new Set([0,...edge.map(q=>q[0]).filter(q=>q>.3&&q<end),Math.min(l,end+.25)])].sort((a,b)=>a-b).filter((q,i,a)=>!i||q-a[i-1]>.2)
+   let off=o*(half+(kerb?wide/2:-.1)),gap=t=>!!open?.(...P(clamp(up(t),0,L),off)),brinks=[];if(open)for(let t=.15,was=gap(0);t<end;t+=.15){let now=gap(t);if(now!==was)brinks.push(now?t-.15:t);was=now}
+   let stops=[...new Set([0,...[...edge.map(q=>q[0]),...turns.map(t=>kind*(t.s-up(0))),...brinks].filter(q=>q>.3&&q<end),Math.min(l,end+.25)])].sort((a,b)=>a-b).filter((q,i,a)=>!i||q-a[i-1]>.2)
    stops=stops.flatMap((q,i)=>{if(!i)return [q];let p=stops[i-1],m=Math.ceil((q-p)/2.1);return Array.from({length:m},(_,j)=>p+(q-p)*(j+1)/m)})
    let foot=stops.map(q=>P3(clamp(up(q),0,L),off,slope(q))),lift=(p,h)=>[p[0],p[1]+h,p[2]]
-   foot.forEach((p,i)=>{let q=foot[i+1],s=clamp(up(stops[i]),0,L);put(s,()=>{
+   foot.forEach((p,i)=>{if(gap(stops[i]))return;let q=foot[i+1],s=clamp(up(stops[i]),0,L);if(q&&(gap(stops[i+1])||gap((stops[i]+stops[i+1])/2)))q=undefined;put(s,()=>{
     bar(lift(p,-.2),lift(p,.95),.05,C3(STEEL));if(q)for(let h of [.5,.95])bar(lift(p,h),lift(q,h),.05,C3(STEEL))
     furniture.push([p[0],p[2],...(q?[q[0],q[2]]:[p[0],p[2]]),.03,false])})})}}
  let laid=runs.filter(r=>!r.kind&&!r.floor).map(r=>[r.a*ds,r.b*ds]).filter(([a,b])=>b-a>.3)
