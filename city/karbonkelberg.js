@@ -14,7 +14,7 @@ const BEACH=[[-4914,11780],[-5071,12034],[-5063,12046],[-5032,12044],[-4985,1200
 // blown sand behind the bay and over the saddle to Hout Bay. Bush grows on it in islands
 const DUNES=[[[-4454,12144],[-4332,12185],[-4246,12256],[-4189,12332],[-4101,12534],[-4144,12568],[-4124,12643],[-4083,12714],[-4031,12729],[-4016,12807],[-3941,12913],[-3937,13100],[-3924,13171],[-3872,13170],[-3797,13080],[-3787,12990],[-3886,12858],[-3928,12751],[-3885,12712],[-3897,12652],[-3850,12596],[-3858,12527],[-3938,12457],[-4021,12371],[-4123,12311],[-4230,12221],[-4321,12166],[-4395,12096],[-4465,12075],[-4489,12100]]]
 const HELIPAD=[[-5837,13502.5],[-5819.5,13502],[-5819,13510],[-5836.5,13510.5]]
-// corners, how high the walls are, how far their tops stand apart from a roof: roof or none
+// the corners of the buildings, from the map
 const RADAR=[[-5943.3,13472.8],[-5955.8,13469.1],[-5957.7,13475.3],[-5945.2,13479]],RUIN=[[-5805.2,13518.4],[-5808.1,13523.9],[-5790.5,13533.2],[-5787.6,13527.7]]
 const BUNKER=[[-6020.4,13512.2],[-6023.4,13517.4],[-6014.8,13522],[-6012,13516.4]],POWER=[[-6028.2,13518.2],[-6031.8,13516.1],[-6034,13519.4],[-6030.3,13521.9]],ROCKET=[[-6060.9,12671.5],[-6062.6,12666.4],[-6067.5,12668],[-6065.8,12673.1]]
 const PLACES=[HELIPAD,RADAR,RUIN,BUNKER,POWER,ROCKET].map(p=>{let x=p.reduce((s,q)=>s+q[0],0)/4,z=p.reduce((s,q)=>s+q[1],0)/4;return [x,z,Math.max(...p.map(q=>hypot(q[0]-x,q[1]-z)))+1.5]})
@@ -75,14 +75,15 @@ pile()
 
 // ---------------------------------------------------------------- concrete
 const GREY=[.27,.26,.23],PALE=[.36,.34,.30],DARK=[.035,.035,.032],WHITE=[.66,.65,.61]
-const solids=sheet()
+let solids=sheet()
+const done=()=>{mesh(solids,plain,true,true,1500);solids=sheet()} // what was built since the last time, as one piece that people can't walk through
 // Walls round four corners. gaps: [which side, from, to along it, 0 to 1, how high its sill and its top are], open for a door
-// or dark for a window that is closed off. A door reaches the ground only in the side it is in.
+// or dark for a window or door that is closed off. worn: how many metres the top of a wall without a roof has crumbled.
 function house(p,high,colour,{roof=true,gaps=[],thick=.35,worn=0}={}){
  let y=p.map(q=>gnd(...q)),low=Math.min(...y)-.6,floor=Math.max(...y),top=floor+high
  p.forEach((a,i)=>{
   let b=p[(i+1)%4],l=hypot(b[0]-a[0],b[1]-a[1]),at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],doors=gaps.filter(g=>g[0]===i&&g[5]).sort((a,b)=>a[1]-b[1]),from=0
-  let piece=(s,e,y0,y1)=>{let n=worn?Math.max(1,Math.round((e-s)*l/1.6)):1;for(let k=0;k<n;k++){let u=s+(e-s)*k/n,v=s+(e-s)*(k+1)/n,cut=worn*pseudo(p[0][0]+i*9+Math.round(u*l));wall(solids,at(u),at(v),[y0,y0],[y1-cut,y1-cut],thick,colour.map(c=>c*(.93+.12*pseudo(i*5+k))))}}
+  let piece=(s,e,y0,y1)=>{let n=worn?Math.max(1,Math.round((e-s)*l/1.6)):1;for(let k=0;k<n;k++){let u=s+(e-s)*k/n,v=s+(e-s)*(k+1)/n,cut=t=>worn*noise(p[0][0]+i*9+t*l,i,3.2);wall(solids,at(u),at(v),[y0,y0],[y1-cut(u),y1-cut(v)],thick,colour.map(c=>c*(.93+.12*pseudo(i*5+k))))}}
   for(let [,s,e,,h] of [...doors,[0,1,1,0,0]]){if(s>from){piece(from,s,low,top);let [x,z]=at(from),[u,v]=at(s);solid(x,z,u,v,thick/2,false)}
    if(h&&h<high){let was=worn;worn=0;piece(s,e,floor+h,top);worn=was}from=e}
   for(let [side,s,e,sill,h,open] of gaps)if(side===i&&!open){ // a dark board just in front of the wall, on both its faces when there is no roof
@@ -92,12 +93,15 @@ function house(p,high,colour,{roof=true,gaps=[],thick=.35,worn=0}={}){
  upward(solids,...out.map(q=>P(q,top+.24)),colour.map(c=>c*1.08));for(let i=0;i<4;i++)wall(solids,out[i],out[(i+1)%4],[top,top],[top+.239,top+.239],.06,colour)
  let q=out.map(v=>P(v,top)),up=(q[1][2]-q[0][2])*(q[3][0]-q[0][0])-(q[1][0]-q[0][0])*(q[3][2]-q[0][2])>0;quad4(solids,...(up?[q[0],q[3],q[2],q[1]]:q),colour.map(c=>c*.6))}
 house(RADAR,3.1,PALE,{gaps:[[0,.1,.2,1,2.2],[0,.3,.4,1,2.2],[0,.62,.70,0,2.1],[0,.8,.9,1,2.2],[2,.12,.24,1,2.2],[2,.4,.52,1,2.2],[2,.7,.82,1,2.2],[1,.4,.6,1,2.2]]})
-house(RUIN,2.7,PALE,{roof:false,worn:1.1,gaps:[[1,.18,.26,0,2.1,true],[1,.5,.6,1,2.1],[1,.74,.84,1,2.1],[3,.3,.4,1,2.1],[3,.6,.68,0,2.1,true],[0,.35,.6,1,2.1]]})
+house(RUIN,2.7,PALE,{roof:false,worn:.55,gaps:[[1,.18,.26,0,2.1,true],[1,.5,.6,1,2.1],[1,.74,.84,1,2.1],[3,.3,.4,1,2.1],[3,.6,.68,0,2.1,true],[0,.35,.6,1,2.1]]})
+done()
 house(BUNKER,2.2,GREY,{thick:.6,gaps:[[0,.1,.9,1.1,1.6],[2,.42,.58,0,1.95]]})
 house(POWER,2.3,GREY,{thick:.45,gaps:[[2,.35,.65,0,1.95],[0,.3,.7,1.4,1.8]]})
+done()
 house(ROCKET,2.5,[.33,.315,.28],{gaps:[[0,.38,.58,0,2],[1,.3,.7,1.1,1.9],[3,.3,.7,1.1,1.9]]})
+done()
 { // the helipad follows the ground
- let [a,b,c,d]=HELIPAD,mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],at=(s,t)=>{let q=mix(mix(a,b,s),mix(d,c,s),t);return [q[0],gnd(...q)+.07,q[1]]};for(let i=0;i<9;i++)for(let j=0;j<4;j++)upward(solids,at(i/9,j/4),at((i+1)/9,j/4),at((i+1)/9,(j+1)/4),at(i/9,(j+1)/4),PALE.map(v=>v*(1+.08*hash(i,j))))}
+ let [a,b,c,d]=HELIPAD,mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],at=(s,t)=>{let q=mix(mix(a,b,s),mix(d,c,s),t);return [q[0],gnd(...q)+.07,q[1]]};for(let i=0;i<9;i++)for(let j=0;j<4;j++)upward(solids,at(i/9,j/4),at((i+1)/9,j/4),at((i+1)/9,(j+1)/4),at(i/9,(j+1)/4),PALE.map(v=>v*(1+.08*hash(i,j))));done()}
 
 // ---------------------------------------------------------------- small things
 const rods=[],bar=(a,b,thick,colour)=>rods.push([a,b,thick,colour])
@@ -105,14 +109,14 @@ const rods=[],bar=(a,b,thick,colour)=>rods.push([a,b,thick,colour])
 for(let [x,z] of [[-6991.8,13601.3],[-6798.6,12390.3]]){
  let turn=0,best=1e9;for(let a=0;a<16;a++){let g=gnd(x+14*sin(a*PI/8),z+14*cos(a*PI/8));if(g<best){best=g;turn=a*PI/8}}
  let y=gnd(x,z);crate(solids,x,y+.4,z,1.7,.07,.44,turn,[.27,.18,.11]);for(let k of [-.62,.62])crate(solids,x+k*cos(turn),y-.25,z-k*sin(turn),.26,.65,.38,turn,GREY)
- solid(x-.8*cos(turn),z+.8*sin(turn),x+.8*cos(turn),z-.8*sin(turn),.22,false)}
+ solid(x-.8*cos(turn),z+.8*sin(turn),x+.8*cos(turn),z-.8*sin(turn),.22,false);done()}
 { // the beacon of the land survey on Suther Peak: a white pillar with black vanes
- let x=-5303,z=13009.5,y=gnd(x,z);crate(solids,x,y-.5,z,1.1,.75,1.1,.4,WHITE);bar([x,y,z],[x,y+1.55,z],.42,WHITE);crate(solids,x,y+1.5,z,.62,.55,.03,.4,DARK);crate(solids,x,y+1.5,z,.62,.55,.03,.4+PI/2,DARK);solid(x,z,x,z,.5,false)}
+ let x=-5303,z=13009.5,y=gnd(x,z);crate(solids,x,y-.5,z,1.1,.75,1.1,.4,WHITE);bar([x,y,z],[x,y+1.55,z],.42,WHITE);crate(solids,x,y+1.5,z,.62,.55,.03,.4,DARK);crate(solids,x,y+1.5,z,.62,.55,.03,.4+PI/2,DARK);solid(x,z,x,z,.5,false);done()}
 { // the boom over the radar road where the tar of Bayview Road ends. People walk round its end
  let X=-4562.7,Z=15099.4,best=[1e9,1,0];for(let list of near_.values())for(let [a,b,c,d] of list){let l=hypot((a+c)/2-X,(b+d)/2-Z);if(l<best[0])best=[l,(c-a)/(hypot(c-a,d-b)||1),(d-b)/(hypot(c-a,d-b)||1)]}
  let [,ux,uz]=best,P=o=>[X-uz*o,Z+ux*o],[a,b]=[P(-2.5),P(1.5)],y=gnd(...a),Y=gnd(...b);crate(solids,a[0],y-.4,a[1],.3,1.5,.3,0,WHITE)
  for(let i=0;i<8;i++){let t=i/8,u=(i+1)/8,at=t=>[a[0]+(b[0]-a[0])*t,y+.98+(Y-y)*t,a[1]+(b[1]-a[1])*t];bar(at(t),at(u),.1,i&1?WHITE:[.55,.05,.04])}
- bar([b[0],Y-.3,b[1]],[b[0],Y+1,b[1]],.09,WHITE);solid(...a,...b,.12,false)}
+ bar([b[0],Y-.3,b[1]],[b[0],Y+1,b[1]],.09,WHITE);solid(...a,...b,.12,false);done()}
 
 // ---------------------------------------------------------------- the wreck of BOS 400
 // A crane barge a hundred metres long that broke from its tow in a storm in June 1994. What the sea has left is the platform with the
@@ -133,7 +137,7 @@ const RUST=[.30,.145,.085],BROWN=[.22,.125,.085],PINK=[.42,.25,.18],hull=sheet()
  jib([-7109,SEA+3.2,13438],[-7092,SEA+7.4,13435],[1.6,1.6],[1.6,1.6],8,.16,WHITE)
  for(let x of [-7001.5,-6989.5]){let P=(t,z)=>[x+1.9*cos(t),SEA+6.4+1.9*sin(t),z];for(let i=0;i<12;i++)bar(P(i/12*6.283,13417.8),P((i+1)/12*6.283,13417.8),.3,BROWN)} // the wheels at its tip
 }
-mesh(solids,plain,false,true,1500);mesh(hull,plain,false,true,3000)
+mesh(hull,plain,true,true,3000)
 for(let [from,to,within] of [[1e9,-6980,3000],[-6980,1e9,900]]){
  let list=rods.filter(([a])=>from>to?a[0]<to:a[0]>=from);if(!list.length)continue
  let o=new T.InstancedMesh(rod,new T.MeshStandardMaterial({roughness:.85,envMapIntensity:.4}),list.length),axis=new T.Vector3(0,1,0),d=new T.Vector3,q=new T.Quaternion,m=new T.Matrix4,k=new T.Color

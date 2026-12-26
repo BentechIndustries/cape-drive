@@ -73,4 +73,7 @@ function follow(x,z){ // one a frame, or all of them after a jump across the map
   made.set(next,make(next));if(!jump)return}}
 let distance=CITY.distance;CITY.distance=(x,z)=>{follow(x,z);distance(x,z)}
 CITY.paths={ways,state:()=>({laid:ways.length-waiting.length,of:ways.length,squares:made.size})}
+// Fast travel to places on these paths, on foot like that to Table Mountain, with the car at the kerb nearest to the last two numbers
+const STARTS={sandybay:[-4320.5,12142.8,1.15,[-4209,12157]]},start=CITY.table.start
+CITY.table.start=id=>{let s=STARTS[id];return s?{x:s[0],z:s[1],yaw:s[2],car:s[3]}:start(id)}
 }
