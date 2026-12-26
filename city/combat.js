@@ -1789,7 +1789,7 @@ function draw(dt,elapsed){
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?out.word||'Knocked out':''}
  let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next);glint(next);drawFocus()
- let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'',gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6;if(gun)soon=bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
+ let gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6,soon=!gun?'':bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
  catchBox.classList.toggle('bold',bold);if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // Bitten, or hit by something that did not come from the player, along (dx, dz): nobody is angry with anybody for it, and the police don't come
