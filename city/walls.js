@@ -179,12 +179,12 @@ function drive(a,b,out,col){
   if(s<0&&samples(m,[x,z],(x,z)=>roadAt(x,z)[0]<.35)>=0)continue
   paintLine(x,z,r,wide,1.02,col,.016,false)}}
 let kit=null
-CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
+CITY.drawWall=({a,b,k,leafy,gate,posts,out,ends,next})=>{
  kit??=CITY.kit([0,0],[1,0])
  let m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!fitsUnder(...m,2.2,Math.min(1.2,gap(a,b)/2)))return
  let [kind,look]=leafy>2?CITY.wallLooks[leafy]:[TOWN,LEAFY,ROAD][+leafy][Math.min(4,Math.floor(k*5))],col=COTTAGE[Math.floor(k*97)%COTTAGE.length]
  if(gap(a,b)>.05){
   if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
-  else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look})}
+  else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look,ends,next})}
  for(let [bit,p] of [[1,a],[2,b]])if(posts&bit&&(gate||!look.gates))kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
 }

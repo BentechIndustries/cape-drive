@@ -275,6 +275,7 @@ near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
 near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: vineyard feldhausen st-bernards
+near 8530 9110 8630 9205: cedar-house
 genadendal-plan
 near 7350 5270 7565 5710: genadendal
 bowl-tall
@@ -396,6 +397,7 @@ cavendish
 cavendish-west
 warwick-street
 corwen-west
+clareinch
 warehouse
 baboon-data
 baboon-body
