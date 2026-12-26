@@ -41,7 +41,7 @@ for(let site of CITY.sites){
    for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.wall??k.col,.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
    let bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:kind==='bars'?k.col:BLACK,h:h-.1}) // the gate, one leaf
    // a wide gate slides open behind the fence, a small one is pushed open into the grounds
-   if(L>3.6)bars([x+n*.45,z+m*.45],[x+n*.45-d[0]*L*.9,z+m*.45-d[1]*L*.9]) // the gate, slid open
+   if(L>3.6){let [a,b,k]=roadAt(x-d[0]*L*.9,z-d[1]*L*.9)[0]>.2?[x,z,-.9]:[u,v,.9];bars([a+n*.45,b+m*.45],[a+n*.45+d[0]*L*k,b+m*.45+d[1]*L*k])} // the gate, slid open, away from a street at the corner
    else bars([x,z],[x+n*(L-.1),z+m*(L-.1)])})} // the gate, pushed open
  let xs=edge.map(p=>p[0]),zs=edge.map(p=>p[1]),yard=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),edge,new Set(houses)]
  for(let i=Math.floor((yard[0]-ROUND)/500);i<=Math.floor((yard[2]+ROUND)/500);i++)for(let j=Math.floor((yard[1]-ROUND)/500);j<=Math.floor((yard[3]+ROUND)/500);j++)square(i*500+1,j*500+1).yards.push(yard)}
