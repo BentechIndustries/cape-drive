@@ -85,17 +85,10 @@ CITY.later=null
 const away=(x,z,cx,cz,h)=>hypot(Math.max(0,Math.abs(x-cx)-h),Math.max(0,Math.abs(z-cz)-h))
 // The map sometimes has one building inside another: a tower and the car park under it, or a station drawn twice.
 // One that is no taller than the building round it can't be seen, so it goes. A taller one stands on the other as
-// its podium, set back a little so that their walls don't lie in the same place.
-const SETBACK=.35
-function setBack(p){
- if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p=p.slice(0,-1)
- let n=p.length,s=area2(p)>0?1:-1
- return p.map(([x,z],i)=>{
-  let [a,b]=p[(i+n-1)%n],[c,d]=p[(i+1)%n],u=hypot(x-a,z-b)||1,v=hypot(c-x,d-z)||1
-  let k=s*SETBACK/Math.max(.5,1+((x-a)*(c-x)+(z-b)*(d-z))/(u*v))
-  return [x+k*((b-z)/u+(z-d)/v),z+k*((x-a)/u+(c-x)/v)]})}
+// its podium, set back a little so that their walls don't lie in the same place
+// (CITY.setBack in city/levels.js).
 function untangle(B){
- let list=B.filter(b=>b[5]!=='roof').map(b=>{let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);return {b,floors:b[0]||1,size:Math.abs(area2(b[2])),x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)}})
+ let list=B.filter(b=>b[5]!=='roof').map(b=>{let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);return {b,high:b.tall||3.1*(b[0]||1),size:Math.abs(area2(b[2])),x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)}})
  let within=(o,h)=>{ // most of o's outline, pulled in a little, lies in h
   if(o.x0<h.x0-2||o.x1>h.x1+2||o.z0<h.z0-2||o.z1>h.z1+2||o.size>h.size*1.01)return false
   let all=0,hit=0,s=area2(o.b[2])>0?1:-1
@@ -103,9 +96,9 @@ function untangle(B){
   return hit>all*.8}
  let gone=new Set()
  for(let o of list.sort((a,b)=>a.size-b.size))for(let h of list)if(h!==o&&!gone.has(h.b)&&within(o,h)){
-  if(o.floors<=h.floors){gone.add(o.b);break}
+  if(o.high<=h.high+1.5){gone.add(o.b);break}
   o.b.podium=h.b}
- for(let {b} of list)if(b.podium)b[2]=setBack(b[2])
+ for(let {b} of list)if(b.podium)b[2]=CITY.setBack(b[2])
  return B.filter(b=>!gone.has(b))}
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths, water and sports fields, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7 and 8 are grass, 12 mown sports turf, 9 swimming pools and
@@ -150,7 +143,7 @@ CITY.park=(x,z)=>{for(let d of tablesAt(x,z))if(covers(parkCells(d),x,z))return 
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
  CITY.roundKerbs(area,i,j,data);CITY.lanes.tile(area,i,j,data)
- data.B=untangle(data.B)
+ CITY.measured(area+'/'+i+'_'+j,data.B);data.B=untangle(data.B)
  let green=parkCells(data) // before a garden that is laid out by hand puts its lawn into the same layer
  if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>![-1,0,1].some(k=>touches(wetCells(data),x+k*sin(r),z+k*cos(r),.2))&&!covers(green,x+4*side*cos(r),z-4*side*sin(r))) // no garden wall through a pool
  for(let b of data.homes||[])if(!handed.has(area+b.id)){handed.add(area+b.id);CITY.kit(b.O,b.U).basins(b.pools)}
@@ -174,6 +167,7 @@ CITY.tile=(area,i,j,data)=>{
   let faces=([x,z,r,e])=>shut.some(([[X,Z,R],p])=>hypot(X-x,Z-z)<R+13&&[1,3,5,7,9,11].some(d=>inside(x+e*d*cos(r),z-e*d*sin(r),p)))
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
+ data.B=CITY.onLevels(data.B) // their storeys, now that all of them have their place and their use (city/levels.js)
  let tar=tarOf(i,j,data);CITY.layStops(area,i,j,data,tar)
  CITY.lanes.clear(data,i,j)
  for(let b of data.B)addHouse(b[2],b)
