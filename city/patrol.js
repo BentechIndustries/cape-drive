@@ -320,7 +320,7 @@ function step(dt){
  }else if(p.phase==='coming'){
   if(!p.wanted){leave();return}
   let far=hypot(car.x-x,car.z-z),to=target()
-  if(!p.chase&&!walk)pursue()
+  if(!p.chase&&!walk&&!p.errand)pursue()
   if(far<60)close=true
   if(rules.shared){if(far>CLEAR&&hypot(car.x-to.x,car.z-to.z)>CLEAR&&hidden(car.x,car.z)){remove();call('',1);return}} // left far behind: one that is nearer takes over
   else if(p.chase){
