@@ -65,7 +65,7 @@ if(!listOnly)(async()=>{
  await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','standard');window.requestAnimationFrame=()=>1})
  await p.goto('file://'+path.join(ROOT,'index.html'),{waitUntil:'load',timeout:180000})
  for(let s of stops){
-  await p.evaluate(async([x,z])=>{walk=true;person.set(x,gnd(x,z),z);let calm=0,t=performance.now();while(calm<4&&performance.now()-t<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}cullSectors(x,z)},[s.x,s.z])
+  await p.evaluate(async([x,z])=>{walk=true;person.set(x,gnd(x,z),z);let calm=0,t=performance.now();while(calm<4&&performance.now()-t<180000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z);cullSectors(x,z)},[s.x,s.z])
   for(let [k,,f] of WAYS){let [dx,dz]=f(s),up=k==='l'||k==='r'?8:2 // the camera of Street View stands about 2.5 m above the road; 80 degrees across
    let url=await p.evaluate(([x,z,dx,dz,up])=>{let y=gnd(x,z)+2.5;cam.aspect=1.6;cam.fov=55.4;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(x+dx*20,y+20*Math.tan(up*Math.PI/180),z+dz*20);sky9.position.copy(cam.position);sunFollows(x+dx*15,z+dz*15);crowdStep(.001);showFleet();composeFrame();composeFrame();return renderer.domElement.toDataURL('image/jpeg',.85)},[s.x,s.z,dx,dz,up])
    fs.writeFileSync(path.join(out,s.id+k+'.jpg'),Buffer.from(url.split(',')[1],'base64'))}}

@@ -158,6 +158,7 @@ CITY.tile=(area,i,j,data)=>{
  let row=CITY.streetTrees?.[area+'/'+i+'_'+j];if(row){data.trees??=[];for(let k=0;k<row.length;k+=4)data.trees.push([row[k]/10,row[k+1]/10,0,row[k+2]/10,row[k+3]/10,1])}
  let mapped=new Set(data.trees),ruled=new Set(data.walls)
  for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ data.B=data.B.filter(offPavement)
  // a street with trees planted by hand has all of its own: none from the map between them
  let own=(data.trees||[]).filter(t=>!mapped.has(t)&&t[2]!==CITY.kinds.BUSH);if(own.length&&row)data.trees=data.trees.filter(t=>!t[5]||!own.some(o=>hypot(o[0]-t[0],o[1]-t[1])<13))
  // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand
@@ -174,6 +175,7 @@ CITY.tile=(area,i,j,data)=>{
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6
   let posts=[...(data.signs||[]).map(r=>[r[0],r[1],.3]),...(data.signals||[]).map(r=>[r[0],r[1],.4]),...data.stops.map(([,,q])=>[...CITY.stopPost(q),.3]),...(data.lamps||[]).map(r=>[r[0],r[1],.3]),...(data.things||[]).filter(r=>r[3]==='bus_stop').map(r=>{let e=CITY.kerbside('bus_stop',r[0],r[1])||{x:r[0],z:r[1]};return [e.x,e.z,.4]}),...CITY.stopPosts(near),...(data.homes||[]).flatMap(b=>b.poles||[]).filter(near).map(p=>[p[0],p[1],.3])]
+  data.trees=data.trees.flatMap(t=>{let p=roadAt(t[0],t[1])[0]>.1?t:CITY.offRoad(t[0],t[1],.4,4);return p===t?[t]:p?[[...p,...t.slice(2)]]:[]}) // none stands in a road
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
  if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!touches(pavedCells(data),x,z,w*.4)) // low bushes of the slopes
  setTable(sq,data);sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
@@ -200,6 +202,8 @@ function forget(sq){ // the square is far behind: give everything back
  dropGround(sq);dropMesh(sq.flat);sq.flat=null
  for(let b of sq.data.B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1])
   for(let x=Math.floor(Math.min(...xs)/20);x<=Math.floor(Math.max(...xs)/20);x++)for(let z=Math.floor(Math.min(...zs)/20);z<=Math.floor(Math.max(...zs)/20);z++){let l=houseCells.at(x*20+1,z*20+1),i=l.findIndex(h=>h.o===b);if(i>=0)l.splice(i,1)}}
+ // how far its buildings reach is not known again until it is back. Kept, one far wall would hold up CITY.ready everywhere
+ sq.reach=HALF;for(let q of sq.quarters)q.reach=HALF/2
  setTable(sq,null);sq.paths=sq.walls=null;sq.state='none'}
 function dropMesh(o){if(!o)return;S.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry){m.geometry.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}}})}
 function unsolid(list){for(let o of list)offGrid(o);list.length=0}
@@ -220,7 +224,7 @@ function* flatGround(sq){
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
 CITY.farBlock=b=>{
  let [levels,area,p,,,type]=b;if(type==='roof'||area<30)return null
- let ground=gnd(...p[0]),k=hash(...p[0]),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
+ let ground=gnd(...p[0]),k=hash(...(b.corner||p[0])),floors=levels||(area<150?1:2),fh=type==='office'?3.2:3,small=floors<3&&!b.draw
  let colour=b.paint!==undefined?C3(b.paint):C3(floors>4?LATE.concat(PLASTER)[Math.floor(k*16)]:COTTAGE.concat(PLASTER)[Math.floor(k*20)]).multiplyScalar(.9)
  return {ground,k,floors,fh,small,colour,top:ground+floors*fh+.6,tiled:small&&k>.4}}
 const TILED=0x9a5a42,FLAT=0x9a968d
@@ -652,6 +656,13 @@ CITY.ready.share=(x,z)=>{
  for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
  return all?done/all:1}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
+// true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built
+CITY.settled=(x,z)=>CITY.ready(x,z)&&![...jobs,job].some(j=>j?.owner&&away(x,z,j.owner.x,j.owner.z,j.owner.reach||HALF)<150)&&
+ ![...squares.values()].some(s=>(s.state==='none'||s.state==='asked')&&away(x,z,s.x,s.z,HALF)<400)
+CITY.mustBeReady=(x,z)=>{
+ if(CITY.ready(x,z))return
+ let left=[...squares.values()].filter(s=>away(x,z,s.x,s.z,s.reach||HALF)<300).map(s=>`${s.area}/${s.i}_${s.j} ${s.state}${s.data?`, ground ${!!(s.ground||s.core)}, walls ${s.quarters.filter(q=>q.shell||!q.B.length).length} and trees ${s.quarters.filter(q=>q.woods||!q.things.trees).length} of 4`:''}`)
+ throw Error(`the streets at ${Math.round(x)}, ${Math.round(z)} did not load in time: ${left.join('; ')}. ${JSON.stringify(CITY.status())}`)}
 const quarters=()=>[...squares.values()].flatMap(s=>s.quarters)
 function fetchSquare(sq){
  if(!CITY.partsHere(sq.x,sq.z,HALF*1.5))return CITY.callParts(sq.x,sq.z,HALF*1.5) // the landmarks on it come first, because they change it
@@ -681,8 +692,12 @@ function plan(x,z){
 CITY.scene=()=>S
 // what a landmark that came later has put into the scene
 CITY.partCame=late=>{CITY.gatherLate?.(late);shadowsStale=true}
+// true once the last step was for another place. Who loads the streets round a start stops then: two at once, as with a tool in
+// tools/ that walks through the city behind the start screen, would keep throwing each other's streets away.
+let stepAt=null
+CITY.elsewhere=(x,z)=>!!stepAt&&hypot(stepAt.x-x,stepAt.z-z)>1
 CITY.step=(x,z,dt)=>{
- think-=dt;urgent=Math.max(0,urgent-dt)
+ stepAt={x,z};think-=dt;urgent=Math.max(0,urgent-dt)
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
  // more time per frame while something right beside the player is still missing
  let limit=performance.now()+(urgent?45:job&&job.d<130?11:4.5)

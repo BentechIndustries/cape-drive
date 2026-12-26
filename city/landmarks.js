@@ -519,7 +519,7 @@ function dockBridge(){
   let [x,z]=f.at(L/2,s*(W-.05));strip('rail',x,z,L,-f.uz*s,f.ux*s,LOW,LOW+1.1,STEEL,17)
   for(let i=0;i<=n;i++){bar(at3(f,i*L/n,s*W,LOW),at3(f,i*L/n,s*W,LOW+H),.15,STEEL);if(i<n)bar(at3(f,i*L/n,s*W,i%2?LOW+H:LOW),at3(f,(i+1)*L/n,s*W,i%2?LOW:LOW+H),.13,STEEL)}
   box_('trim',f,L/2,s*(W+.12),LOW+.1,9,.75,.08,0x1f3f66)}
- for(let a of [1.2,L-3]){for(let s of [-1,1]){let [x,z]=f.at(a,s*1.7),g=gnd(x,z)-Y;box_('trim',f,a,s*1.7,g-.4,.7,LOW-g,.7,0x59666e);furniture.push([x,z,x,z,.4,false])}}
+ for(let a of [1.2,L-1.2]){for(let s of [-1,1]){let [x,z]=f.at(a,s*1.7),g=gnd(x,z)-Y;box_('trim',f,a,s*1.7,g-.4,.7,LOW-g,.7,0x59666e);furniture.push([x,z,x,z,.4,false])}}
  let g=look(f,L/2,-W-.12,0),h=look(f,L/2,W+.12,1);words('Two Oceans Aquarium   ·   Watershed',g,0,LOW+.47,8.6,.6,'#ffffff');words('Two Oceans Aquarium   ·   Watershed',h,0,LOW+.47,8.6,.6,'#ffffff')}
 
 // ================================================================ the Two Oceans Aquarium, 1995: red-brown plaster, green sheds, and blue canvas vaults over the tanks
