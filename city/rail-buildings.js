@@ -34,7 +34,8 @@ const middle=d=>{let [a,b]=across(d);return (a+b)/2}
 const home=([d,l,w,h,roof,col,doors])=>{let o=middle(d);return K.rows({wings:[{floor:bedAt(...K.at(d,o))+FLOOR,r:[d-l/2,d+l/2,o-w/2,o+w/2],h,f:1,roof,pitch:.34,over:.5,col,wall:WHITE,base:PLINTH,win:l>5?SLITS:null,rim:.15,doors:doors.length?doors.map(([s,m])=>[s,m,1,2.1,BLUE,7]):undefined}]})}
 const station=(x,z,r=0)=>{let [d,o]=K.back(x,z);if(d<END[0]-r||d>END[1]+r)return false;let [a,b]=across(clamp(d,END[0],END[1]));return o>a-r&&o<b+r}
 // city/trains.js puts shelters and lamps down the middle of a platform; not where a building stands
-CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)||BARE.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)}
+const places=CITY.onPlatform // what the files of the stations have added so far
+CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return places?.(x,z)||Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)||BARE.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)}
 // Plumstead has one wide platform between its tracks, which the map draws as two strips with grass between them. There and in
 // Wittebome the platforms are open to the sky but for what city/plumstead-stations.js puts on them
 const BARE=[[7831,11750,95],[7930,10880,95]],strip=(x,z)=>CITY.rails.platforms.findIndex(p=>Math.hypot(p.reduce((s,q)=>s+q[0],0)/p.length-x,p.reduce((s,q)=>s+q[1],0)/p.length-z)<6)
