@@ -170,10 +170,11 @@ CITY.solidSources=(x,z)=>{let out=before(x,z)
  return out}
 let last=0;const step=CITY.step
 CITY.step=(x,z,dt)=>{step(x,z,dt);if((last-=dt)>0)return;last=.5;let far=reachOf()*1.2
- for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<far}}
+ for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<(o.userData.far||far)}}
 CITY.courses=courses
 // the same rivers for the map on M and the small one: how wide the water is, and its line
 CITY.streams=[...courses.map(({list})=>[2*Math.max(...list.map(q=>q.half)),list.filter((q,i)=>i%2===0||i===list.length-1).map(q=>[q.x,q.z])]),...mouths.map(([half,line])=>[2*half+4,line])]
 const drawn=CITY.streams.map(([w,p])=>{let o=new Path2D(),xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);for(let q of p)o.lineTo(...q);return [w,o,Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}),small=CITY.minimap
 CITY.minimap=(m,x,z)=>{m.strokeStyle='#214a57';for(let [w,o,a,b,c,d] of drawn)if(x>a&&z>b&&x<c&&z<d){m.lineWidth=Math.max(w,2);m.stroke(o)}small?.(m,x,z)}
+CITY.banks={tray,meshes,earth,TURF,SOIL,STONES,CONCRETE,DAMP,COPE,TIMBER} // for city/ponds.js
 }
