@@ -196,6 +196,9 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/storeys.js"></script>
 <script src="city/fronts.js"></script>
 <script src="city/bowl-fronts.js"></script>
+<script src="city/road-kit.js"></script>
+<script src="city/kloof.js"></script>
+<script src="city/kloof-plots.js"></script>
 <script src="city/fuel.js"></script>
 <script src="city/annandale.js"></script>
 <script src="city/stadium.js"></script>
@@ -1840,7 +1843,7 @@ const seen=h=>{let c=C3(h),g=c.r*.3+c.g*.59+c.b*.11;for(let k of 'rgb')c[k]=Math
 const PLASTER=[0xf1ede3,0xe6dcc6,0xf4f1ea,0xdfd6c4,0xcfc6b6,0xe4d3b2,0xecd9b8,0xdcdcd6,0xc2beb5,0xb9a68c],DECO=[0xf0d3b0,0xe3c4a4,0xf0dfa8,0xc9dbc0,0xecc0ae,0xf3ecd9,0xc4d6de],LATE=[0xf0eee9,0xc9c7c2,0x8d8c89,0x5b5b5b,0xe5e1d8,0xb7aea1],BRICK=[0x9a5a42,0xa9694b,0x8a4f3b,0xb58a66],COTTAGE=[0xf3efe4,0xeee3cb,0xe6cdb2,0xd9d9cf,0xc9d5d6,0xe8c9b4,0xf2e6b8,0xb9c4b1,0xdfb39c,0xf5f3ee]
 const SHOPS=['Kelp & Co','Tidal Coffee','Atlantic Bread','Gull Grocer','Signal Books','The Copper Pan','Moja Barbers','Rooibos Room','Spaza on Main','Blue Crane Deli','Harbour Hardware','Lekker Laundry','Protea Pharmacy','Lion & Lime','Kabeljou Grill','Sunset Optical','Fynbos Florist','Granadilla Gelato','Milkwood Vet','Penny Whistle','Southeaster Surf','Bo Peep Shoes','Salt River Records','Naartjie Kids','Promenade Cycles','Galjoen Fish Bar','Tamarind Kitchen','Ocean View Keys','Karoo Butchery','Little Lagos','Dassie Pets','Table for Two']
 // what a shop sells, by its name, for what is behind its window: see shopfront() in the facade shader
-const TRADES=[ // the first line that fits counts
+const TRADES=[ // the first line that fits counts. What follows a | in a name is not written on the sign and only says what is sold: '|bar'
  [2,/charity|clothing|clothes|surf/i],
  [6,/motor|\bcars?\b|parking|dealer|showroom|tyre|\bmazda|\bmg\b|\bbmw|europcar|supa quick|\bauto\b/i],
  [4,/\bfoods\b|woolworths food|food lover|health food|wine shop|liquor|book exchange/i],
@@ -1857,7 +1860,7 @@ const letterInk=(board,i)=>(board>>16)*.3+(board>>8&255)*.59+(board&255)*.11>140
 const signLook=SHOPS.map((s,i)=>{let own=CITY.signColours?.[s],board=own?parseInt(own[0].slice(1),16):[0x1f3d3a,0xf2ece0,0x8e2f23,0x20324a,0xe0a63b,0x2b2b2b,0xf7f5ef,0x3f6b57][(i*5+(i>>3))%8];return {board,ink:own?parseInt(own[1].slice(1),16):letterInk(board,i),own:!!own,wide:0}}) // wide: how long the name is on the sheet
 {let g=signAtlas.getContext('2d'),fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
  g.fillStyle='#000';g.fillRect(0,0,2048,SIGN_SHEET);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle'
- SHOPS.forEach((s,i)=>{let {own}=signLook[i],name=own||i%3?s:s.toUpperCase();g.font=own?'bold 34px Arial':fonts[i%4];signLook[i].wide=Math.min(470,g.measureText(name).width);g.fillText(name,i%4*512+256,(i>>2)*40+21,470)})}
+ SHOPS.forEach((s,i)=>{let {own}=signLook[i],name=(own||i%3?s:s.toUpperCase()).split('|')[0];g.font=own?'bold 34px Arial':fonts[i%4];signLook[i].wide=Math.min(470,g.measureText(name).width);g.fillText(name,i%4*512+256,(i>>2)*40+21,470)})}
 const signTex=new T.CanvasTexture(CITY.lean(signAtlas));signTex.anisotropy=8;CITY.drawnOnce(signTex)
 const signQuads={p:[],n:[],u:[],e:[],c:[]},SIGN_PARTS=[['position','p',3],['normal','n',3],['place','u',4],['extent','e',4],['tint','c',2]]
 // Letters for a sign of w by h metres, smaller where the name would not fit. plate: [width, height, colour] of a board that is larger than that
@@ -1950,11 +1953,12 @@ function rooflineOf(o){
  let [floors,area,p,,,type]=o,known=o.front||{};if(type==='roof')return Math.max(...p.map(q=>gnd(...q)))+5.3
  floors=known.floors||floors||(area<240?3:0);if(!floors)return 1e9
  let fh=known.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2)
- return Math.max(...p.map(q=>gnd(...q)))-.25+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
+ return Math.max(...(known.foot||p).map(q=>gnd(...q)))-.25+(known.lift||0)+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
 // A wall against a neighbour is only blank as far up as that neighbour reaches. Gives the stretches of the storeys above
 // the ground floor as [from, to, storeys that stay blank], cut between two windows so that these stay in line with the
 // other walls. A stretch of fewer than CLEAR storeys stays blank altogether, as party walls often are. So does the end
-// wall of a tower, narrower than BROAD metres, unless the building would have no windows at all.
+// wall of a tower, narrower than BROAD metres, unless the building would have no windows at all. What street pictures show
+// of a building can say that fewer storeys are enough: front.clear.
 const CLEAR=3,BROAD=20
 function clearAbove(item,{x,z,l,nx,nz},bay,ground,fh,storeys){
  let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,runs=[]
@@ -1963,7 +1967,7 @@ function clearAbove(item,{x,z,l,nx,nz},bay,ground,fh,storeys){
   for(let k of [.1,.5,.9])for(let d of [.7,2.5]){
    let a=(i+k)*bw-l/2,X=x+a*nz+nx*d,Z=z-a*nx+nz*d
    for(let h of houseCells.at(X,Z))if(h.o!==item&&h.o!==item.podium&&inside(X,Z,h.p))crown=Math.max(crown,rooflineOf(h.o))}
-  let blank=clamp(Math.ceil((crown-ground)/fh),0,storeys);if(storeys-blank<CLEAR)blank=storeys
+  let blank=clamp(Math.ceil((crown-ground)/fh),0,storeys);if(storeys-blank<(item.front?.clear??CLEAR))blank=storeys
   if(runs.at(-1)?.[2]===blank)runs.at(-1)[1]=(i+1)*bw;else runs.push([i*bw,(i+1)*bw,blank])}
  return runs}
 function raise(item){ // one building, from its row in the table
@@ -2022,7 +2026,7 @@ function raise(item){ // one building, from its row in the table
  if(item.wall!==undefined)paint=item.front?seen(item.wall):C3(item.wall) // wall and roof colours read off pictures, set by a file in the city folder
  if(known.brick!==undefined)brick=known.brick
  paint.multiplyScalar(.9);let pale=C3(0xefeae0),accent=known.trim!==undefined?seen(known.trim):look==='late'?C3(0x494a4b):pale
- let seed=rnd(),y0=hiG-.25,h=floors*fh,top=y0+h,foot=loG-1.2,darkFrame=look==='late'||(look==='flats'&&rnd()<.4)||kiosk?1:0
+ let seed=rnd(),y0=hiG-.25+(known.lift||0),h=floors*fh,top=y0+h,foot=loG-1.2,darkFrame=look==='late'||(look==='flats'&&rnd()<.4)||kiosk?1:0
  if(known.dark!==undefined)darkFrame=known.dark
  let shell=store('shell',mx,mz),trim=far?unseen:store('trim',mx,mz),rail=far?unseen:store('rail',mx,mz)
  let bay=look==='main'||look==='manor'?2.3+rnd()*.5:look==='house'?2.7+rnd()*.9:look==='church'?3.4:2.7+rnd()*1.1
@@ -2063,11 +2067,11 @@ function raise(item){ // one building, from its row in the table
   // are drawn, so that they leave its place open. wall() draws a storey around it.
   let gate=null
   if(e===door&&!shop&&!church&&!shed&&!known.doorless){
-   let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,i=Math.min(n-1,Math.floor(hash(z,x+5)*n)),at=i=>gnd(x+((i+.5)*bw-l/2)*tx,z+((i+.5)*bw-l/2)*tz),one=n===1&&l>=3.4,big=floors>2&&!known.terrace
-   if(at(i)>y0+.3)for(let k=0;k<n;k++)if(at(k)<at(i))i=k // where the ground swells between the corners, a door there would reach into the next storey
+   let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,i=Math.min(n-1,Math.floor((known.way??hash(z,x+5))*n)),at=i=>gnd(x+((i+.5)*bw-l/2)*tx,z+((i+.5)*bw-l/2)*tz),one=n===1&&l>=3.4,big=floors>2&&!known.terrace
+   if(at(i)>y0+.3&&known.way===undefined)for(let k=0;k<n;k++)if(at(k)<at(i))i=k // where the ground swells between the corners, a door there would reach into the next storey
    let half=Math.max(Math.min(bw*frac/2,.56)+.17,kind===4?0:bw*frac/2+.1),most=one?1.5:Math.min(l-.2,n>1?2*(bw-half)-.12:l) // up to the window beside it
    let from=one?(hash(z,x)<.5?0:l-1.7):i*bw,to=one?from+1.7:from+bw,a=(from+to-l)/2,X=x+a*tx,Z=z+a*tz
-   let deep=known.terrace&&l>4?Math.min(1.7,space(2.6)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
+   let deep=known.terrace&&l>4?Math.min(known.terrace.deep||1.7,space((known.terrace.deep||1.7)+.9)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
    let stoep=deep>1&&y0-low_<2.4&&!CITY.wallBefore(x,z,nx,nz,l,deep+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,deep+.2)&&![-.4,0,.4].some(k=>houseAt(x+nx*deep+tx*k*l,z+nz*deep+tz*k*l,item))
    // y0 follows the uphill corner. The street entrance can be several storeys below it.
    let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
@@ -2136,7 +2140,7 @@ function raise(item){ // one building, from its row in the table
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
   }else wall(y0,ground,W,[shed?0:kind,seed,darkFrame,brk],fh)
-  let party=e.joined&&l>=1.5&&mode&&!church&&!shed&&!known.blind&&floors>CLEAR&&(l>=BROAD||!edges.some(o=>o.l>=(o.joined?BROAD:4)))?clearAbove(item,e,bay,ground,fh,floors-1):[]
+  let party=e.joined&&l>=1.5&&mode&&!church&&!shed&&!known.blind&&floors>(known.clear??CLEAR)&&(known.clear||l>=BROAD||!edges.some(o=>o.l>=(o.joined?BROAD:4)))?clearAbove(item,e,bay,ground,fh,floors-1):[]
   if(party.some(q=>q[2]<floors-1))for(let [a,b,blank] of party){
    let w=b-a,m=(a+b-l)/2,X=x+m*tx,Z=z+m*tz,from=ground+blank*fh
    if(blank)panel(shell,X,Z,ground,from,w,nx,nz,paint,W,[0,seed+.37,darkFrame,brk],fh,a,l,ground)
@@ -2190,7 +2194,9 @@ function raise(item){ // one building, from its row in the table
    let edge=[[-l/2,-.1],[l/2,-.1],[l/2,deep],[-l/2,deep]].map(([k,b])=>[x+k*tx+b*nx,z+k*tz+b*nz]),ex=edge.map(q=>q[0]),ez=edge.map(q=>q[1])
    blocks.push([Math.min(...ex),Math.max(...ex),Math.min(...ez),Math.max(...ez),edge]) // stops the car
    for(let [from,to] of [[-l/2,a-.65],[a+.65,l/2]]){
-    part(from,to,deep/2,deep,low_-.4,y0-low_+.4,C3(0x8f8474),18);part(from,to,deep-.09,.18,y0,.72,paint,8);part(from,to,deep-.09,.24,y0+.72,.07,accent,13)}
+    let {base,rail:bars}=known.terrace;part(from,to,deep/2,deep,low_-.4,y0-low_+.4,base===undefined?C3(0x8f8474):seen(base),base===undefined?18:8)
+    if(bars)for(let [k,b,w,u,v] of [[(from+to)/2,deep-.07,to-from,nx,nz],[from===-l/2?from+.07:to-.07,deep/2,deep,from===-l/2?-tx:tx,from===-l/2?-tz:tz]])panel(rail,x+k*tx+nx*b,z+k*tz+nz*b,y0,y0+.95,w,u,v,seen(bars),NOWIN,[17,seed,0,0],.95)
+    else{part(from,to,deep-.09,.18,y0,.72,paint,8);part(from,to,deep-.09,.24,y0+.72,.07,accent,13)}}
    for(let i=0;i<=n;i++)part(a-.65,a+.65,run*(i+.5),run,low_-.4,y0-low_+.4-i*(y0-step)/(n+1),C3(0xa8704f),8)
    entrance(gate,rnd())
   }else if(gate){
@@ -2268,7 +2274,7 @@ function raise(item){ // one building, from its row in the table
   let {dx,dz,w,d,x,z}=rect;if(d>w){[dx,dz]=[dz,-dx];[w,d]=[d,w]}
   let ex=.35,a=w/2+ex,b=d/2+ex,rise=church?d*.62:Math.min(4,d*(.3+rnd()*.12)),hip=!church&&rnd()<.55,zinc=!hip&&rnd()<.55,ty=zinc?12:11
   let col=C3(zinc?[0x8d9492,0x6d7a74,0x7c4435,0x4f5c60][Math.floor(rnd()*4)]:[0xa8593a,0x9a4c33,0x6a625c,0xb56b45,0x54504d][Math.floor(rnd()*5)])
-  if(item.roof!==undefined){col=C3(item.roof);hip=true;ty=11}
+  if(item.roof!==undefined){col=C3(item.roof);hip=!known.gable;ty=known.iron?12:11}
   let P=(s,t,y)=>[x+s*dx+t*dz,y,z+s*dz-t*dx],y=top-.05,r=hip?Math.max(.05,a-b):a,Y=y+rise
   // The slopes are laid over the bounding rectangle, then cut to the outline of the house, so an
   // L-shaped house has an L-shaped roof. Walls that end under a slope are carried up to meet it.
