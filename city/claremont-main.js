@@ -132,7 +132,7 @@ const ROWS=[
  [718,-30,{cut:[ // three white showrooms, and the round glass corner at Stanhope Road
   [-1e4,703,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:1,bay:3.6,frac:.62,sill:.7,head:2.9,top:.8,shops:false,cover:0,
    more(k){k.words('CHERY',690,k.first+4.2,1.3,4.4,WHITE,{back:BLACK});k.all(-.2,1.5,.2,0xe2e1dc);k.words('PARKING',690,k.first+2.3,.6,3,WHITE,{back:BLACK})},sides:true}],
-  [703,724,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:3,bay:4.6,frac:.72,sill:.7,head:2.9,top:.8,board:0x3aa53f,slab:WHITE,cover:0,shops:['Medical','Europcar','To Let','BMW'],
+  [703,724,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:3,bay:4.6,frac:.72,sill:.7,head:2.9,top:.8,board:0x3aa53f,slab:WHITE,cover:0,mute:['To Let'],shops:['Medical','Europcar','To Let','BMW'],
    more(k){k.glass(717,722,.2,12.6,0x4b5860,{bay:1.7,rows:4,frame:0xc9cccd});k.posts(716.4,722.6,6,0,14.4,.5,.6,WHITE);k.slab(716.4,722.6,13.6,1.4,.6,WHITE);k.words('TO LET',719.5,14.2,.7,3,BLACK,{out:.7})}}],
   [724,744,{...late,floors:3,high:3.7,wall:WHITE,trim:0xe4e3de,kind:3,bay:3.2,frac:.7,sill:1.3,head:2.6,top:.8,board:WHITE,slab:WHITE,cover:0,shops:['BMW','BMW Constantia','BMW Constantia']}],
   [744,1e4,{...late,floors:2,high:5,wall:0xe9e9e6,trim:0xc9cbcb,kind:3,bay:1.6,frac:.96,sill:.1,head:4.8,top:1.4,shops:false,cover:0,more(k){k.all(9.6,.35,1.8,0xb9bdc0);for(let n=round(k.l/1.2),i=0;i<n;i++)k.part(((i+.5)/n-.5)*k.l,.1,10,.1,.1,2.1,0x8d9296);if(k.on(752))k.words('TEST DRIVE',752,3.2,1,4.6,WHITE)},sides:true}]]}],
