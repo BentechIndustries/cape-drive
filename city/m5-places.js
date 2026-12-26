@@ -9,6 +9,8 @@
 const {grid,at3,face,box_,flat,around,strip,ledge,words,level,column,hip,opening,glazed,bar}=CITY.mason
 const inside=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,v]=p[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 const middle=p=>{let a=p.map(q=>q[0]),b=p.map(q=>q[1]);return [(Math.min(...a)+Math.max(...a))/2,(Math.min(...b)+Math.max(...b))/2]}
+let Y=0 // the level that the building in hand counts its heights from
+const ground=y=>{Y=y;level(y)}
 // n points evenly along a line of length l, no further than `gap` apart, as steps from its middle
 const spread=(l,gap,fn)=>{let n=Math.max(1,Math.round(l/gap));for(let i=0;i<=n;i++)fn((i/n-.5)*l,i,n)}
 

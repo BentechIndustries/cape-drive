@@ -5,6 +5,7 @@
 // (city/stops-data.js), those count, and the rule only fills in what it leaves open.
 //   CITY.stops()        every way into a junction: {x, z, r, w, name, on, stop, light, yields}. x, z is the middle of the
 //                       street where the line goes and r the heading of those who arrive there; stop is true or false
+//                       painted: the street was modelled by hand and has the line and the word already, but not the sign
 //   CITY.stopAt(x,z,r)  the stop line that a driver at x, z with heading r is coming to or stands at, or undefined
 {
 const {min,max,abs}=Math,head=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1]),turn=(a,b)=>Math.atan2(sin(b-a),cos(b-a))
@@ -154,7 +155,7 @@ const before=(q,[x,z,r])=>{
 // Do people cross the road here, or up to 7 m behind the line? Then it belongs further back. len: how much of the road the line spans
 const walked=(crossings,x,z,r,len)=>crossings.some(m=>{
  let dx=m[0]-x,dz=m[1]-z,on=dx*sin(r)+dz*cos(r),side=abs(dx*cos(r)-dz*sin(r));if(on<-7)return false
- return m[4]===.12?on<.8&&abs(cos(m[2]-r))<.5&&side<(m[3]+len)/2-1:on<1.9&&side<len/2})
+ return m[4]===.12?on<1.2&&abs(cos(m[2]-r))<.5&&side<(m[3]+len)/2-1:on<1.9&&side<len/2})
 // The plain lines that stay. Some lie on the road that is crossed or on a crossing: these go back, against the traffic. Of two
 // behind each other only the first that is met stays. kept: those with lights or a yield sign; the others are for people who cross.
 let placed=null // what is there already: neighbouring areas share some streets
@@ -188,7 +189,7 @@ CITY.stripes=()=>{
 // Marks with a seventh value of 1 were placed by hand and stay as they are.
 CITY.layStops=(area,i,j,data,tar)=>{
  if(data.stops)return;data.stops=[]
- let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set(),other=new Set()
+ let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=[...marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),...data.beyond||[]],lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set(),other=new Set()
  // Where the tar is narrower than the table says, the line lies further back, and where the street has none at all there is no line.
  let place=q=>{let s=[0,1,2,3,4,5,6].find(s=>CITY.lanes.tar(bar(q,s),data,i,j));if(s)back(q,s);return s!==undefined}
  for(let q of CITY.stops()){
@@ -225,7 +226,7 @@ CITY.drawStops=(list,near)=>{
   sheet=onLand(new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}))}
  for(let q of list){
   let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?CITY.stopSpan(q)[0]:min(w/4,w/2-STOP.w/2-.1)
-  for(let [e,wide] of q.lanes||[[mid,STOP.w+.3]])words.push([x-STOP.before*s+e*c,z-STOP.before*c-e*s,r,{k:min(1,(wide-.3)/STOP.w)}]) // in every lane
+  if(!q.painted)for(let [e,wide] of q.lanes||[[mid,STOP.w+.3]])words.push([x-STOP.before*s+e*c,z-STOP.before*c-e*s,r,{k:min(1,(wide-.3)/STOP.w)}]) // in every lane
   let [X,Z]=post(q),e=CITY.kerbside('street sign',X,Z,near);if(!q.fixed)e&&=CITY.boardSpot(e.x,e.z,r+PI/2,.375,1.82,near,r);let left=e&&(e.x-x)*c-(e.z-z)*s
   if(!e||hypot(e.x-X,e.z-Z)>6||left<w/2&&!q.fixed)continue // no room for it. fixed: where the real one stands
   X=e.x;Z=e.z;near.placed?.push({kind:'stop sign',x:X,z:Z,from:[X,Z],turn:r+PI/2,half:.375})

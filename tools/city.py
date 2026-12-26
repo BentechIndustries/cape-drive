@@ -320,7 +320,7 @@ MAIN = {'east': {'Kromboom Parkway': (10, 7.2), 'Black River Parkway': (10, 10.9
         'paarden': {'Marine Drive': (10, 10.4)}}
 # What lies between the two halves of a road: 15 is grass, 16 is concrete
 MIDDLE = {'east': {'Klipfontein Road': 15, 'Chichester Road': 15, 'Doncaster Road': 15, 'Koeberg Road': 15, 'Rosmead Avenue': 15, 'Voortrekker Road': 15, 'Berkley Road': 15, 'Imam Haron Road': 15,
-                   'Raapenberg Road': 16, 'Milner Road': 16, 'Belvedere Road': 16, 'Keurboom Road': 16, 'Black River Parkway': 16, 'Settlers Way': 16}, 'paarden': {'Marine Drive': 15}}
+                   'Raapenberg Road': 16, 'Milner Road': 15, 'Belvedere Road': 16, 'Keurboom Road': 16, 'Black River Parkway': 16, 'Settlers Way': 16}, 'paarden': {'Marine Drive': 15}}
 LANE = {('houtbay', "Chapman's Peak Drive"): 4}  # one lane of these streets where the map draws each lane by itself, as at a toll plaza
 NARROW = {'kirstenbosch': [(Point(1888.9, 10641.2).buffer(15), 7), (box(1830, 10600, 1940, 10670), 5.4)]}  # and in here every one-way piece is so wide
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
