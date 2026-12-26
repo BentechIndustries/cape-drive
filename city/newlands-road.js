@@ -8,6 +8,7 @@
 // zero towards the mountain and above zero towards Newlands Village.
 //   CITY.newlandsRoad.spot(s, o)   where that is on the map
 //   CITY.newlandsRoad.back(x, z)   the other way round, near the road
+//   CITY.newlandsRoad.meet(block)   brings the walls of the plots at Kildare Road up to those of this one
 // The grounds of SACS and the Imhoff Sports Complex are in city/newlands-avenue.js, the BP is in city/fuel.js.
 // Load this file after city/plots.js, city/lay.js and city/homes.js.
 {
@@ -55,32 +56,35 @@ const stations=(a,b,...lines)=>[...new Set([a,b,...lines.flatMap(f=>f.at||[]).fi
 const WHITE=0xf2efe6,CREAM=0xe9dfc4,GREY=0xa9a79f,BRICK={brick:1,col:0xa0573f,cap:0x8d4c38},BLACK=0x1f2224,STEEL=0x2c3033
 const w=(h,col,k)=>['wall',{h,col,cap:col,...k}],g=(col=BLACK,h=1.9,k)=>['gate',{h,col,type:6,...k}],bg=(col=BLACK,h=1.9)=>['gate',{h,col,type:17,pier:WHITE}],hd=(h,t=.9,k)=>['hedge',{h,t,...k}],OPEN=['open'],HOUSE=['house']
 const cream=w(1.9,CREAM),white=w(1.9,WHITE),grey=w(1.9,GREY,{ivy:1}),low=(col,h=.7)=>w(h,col),timber=['fence',{h:1.8,col:0x6d5038}],MAROON=['bars',{h:1.9,foot:.55,brick:1,wall:0x8b7663,col:0x6b2a2f,post:0x6b2a2f,piers:4.2}]
+const IRON=['bars',{h:1.7,col:0x2f5a44,post:0x2f5a44}]
 const RUNS=[
  [L,[[38.4,15],[40,15]],[[40,...w(1.7,0xa39882,{stone:1})],[50,...g(0xd9d5cb,2)],[54,...w(1.7,0xa39882,{stone:1})],[62,...w(1.3,0x8a6248,{brick:1,cap:0x7d583f})],[90,...timber],[111.6,...g(0x6d5038)],[116,...timber],[120.9]],[[121,17.2]]],
  [L,[[138.7,25],[133.9,25]],[[133.7,...w(1.9,0x5a5c5e)],[149,...bg()],[156,...w(1.9,0x5a5c5e)],[158,...bg()],[166,...w(1.9,0x5a5c5e)],[172,...hd(1.9)],[201]],[[201,20],[198.7,20]]],
  [L,[[216.3,16.4],[214.1,16.4]],[[214,...hd(3,1.3,{col:0x8a5a34})],[235,...timber],[246,...w(1.9,WHITE)],[247.5,...bg()],[252,...w(1.9,WHITE)],[253.5,...grey],[287]],[[287,20],[269.4,20]]],
  [L,[[317.6,28.4],[297,28.4]],[[297,...bg()],[301.6,...white],[318,...w(1.9,WHITE,{ivy:1.1})],[335,...white],[352,...['fence',{h:2,col:0x8e9a8a}]],[366,...w(1,0x9a5f45,{brick:1,cap:0x86503a})],[379,...g(BLACK,1.4)],[383,...g(0x6d5038,1.5)],[390,...low(WHITE,1)],[398,...hd(1.7)],[419.6]],[[419.7,23],[414.2,23]]],
  [L,[[435.8,20.2],[433,20.2]],[[432.8,...g(0x6a4a34)],[437.2,...cream],[461]],[[461,16.6],[458.2,16.6]]],
- [L,[[473.4,13.4]],[[473.4,...w(1,0x7d6a55,{top:.6})],[500,...w(1.8,CREAM,{piers:3.6})],[511,...g(0x3c4446)],[515,...w(1.8,CREAM,{piers:3.6})],[527,...hd(2.2)],[545,...white],[547,...g(0xdedbd2)],[551.5,...white],[553,...hd(2.6,1.2)],[575,...grey],[596,...g(0x49524e)],[600,...grey],[630,...['panel',{h:1.9,col:WHITE}]],[660,...bg()],[664.4,...['panel',{h:1.9,col:WHITE}]],[689.3]],[[689.5,12.1]]],
+ [L,[[506.4,28],[473.5,28]],[[473.4,...w(1,0x7d6a55,{top:.6})],[500,...w(1.8,CREAM,{piers:3.6})],[511,...g(0x3c4446)],[515,...w(1.8,CREAM,{piers:3.6})],[527,...hd(2.2)],[545,...white],[547,...g(0xdedbd2)],[551.5,...white],[553,...hd(2.6,1.2)],[575,...grey],[596,...g(0x49524e)],[600,...grey],[630,...['panel',{h:1.9,col:WHITE}]],[660,...bg()],[664.4,...['panel',{h:1.9,col:WHITE}]],[689.5]],[[689.8,15.6]]],
  [L,[[700.4,20.6]],[[700,...white],[711,...g(0xe4e1d8)],[715,...white],[734]],[[734,17.4],[732.6,17.4]]],
- [L,[[875.6,23],[868,23]],[[868,...low(WHITE,.9)],[883,...g(0x4a4038,1.3)],[886.4,...low(WHITE,.9)],[905,...bg()],[910,...low(WHITE,1)],[913,...bg()],[917,...low(WHITE,1)],[920]],[[917.6,19],[914.6,24.4],[898.2,24.4]]],
+ [L,[[875.6,23],[868,23]],[[868,...low(WHITE,.9)],[883,...g(0x4a4038,1.3)],[886.4,...low(WHITE,.9)],[905,...bg()],[910,...low(WHITE,1)],[913,...bg()],[917,...low(WHITE,1)],[920]],[[917.4,18.6],[912.2,22.4],[898.4,22.9]]],
  [L,[[928.7,19.9]],[[930.6,...cream],[946,...bg()],[950,...cream],[978,...w(1.2,0x8f8570,{ivy:1})],[993.4]],[[991.3,17],[988.4,25],[981.6,25.6]]],
  [L,[[1285.4,18],[1277.2,18]],[[1276.8,...hd(1.9,1.1)],[1290,...cream],[1327,...bg()],[1332,...HOUSE],[1339,...cream],[1352,...w(.8,0x8d8672,{ivy:1,top:1.1})],[1400,...hd(2.3,1.1)],[1422,...g(0x5a4a3a)],[1427,...hd(2,1)],[1440,...w(1.8,WHITE,{ivy:1})],[1457]],[[1455.4,24],[1445.2,24]]],
- [L,[[1469.7,12.2]],[[1470,...white],[1475,...bg()],[1479,...w(1.6,WHITE,{ivy:1})],[1500,...w(1.6,0x9a937f,{ivy:1})],[1512]],[[1522,11.8],[1531,12.9]]],
+ [L,[[1469.7,12.2]],[[1470,...white],[1475,...bg()],[1479,...w(1.6,WHITE,{ivy:1})],[1500,...w(1.6,0x9a937f,{ivy:1})],[1519]],[[1531,12.6]]],
  [R,[[95,17.4],[96.8,17.4]],[[96.8,...white],[117.6,...g(0x6a4a34)],[123,...white],[127,...hd(1.8,1,{})],[147,...w(1.8,0x8a5a44,{brick:1})],[148,...g(0x6a4a34)],[151.4,...w(1.8,0x8a5a44,{brick:1})],[162,...['bars',{h:1.7,foot:.7,wall:WHITE,col:WHITE,piers:2.6}]],[176,...g(0x3c4446)],[180,...['bars',{h:1.7,foot:.7,wall:WHITE,col:WHITE,piers:2.6}]],[194,...hd(1.9)],[207.4]],[[208.6,23.6],[203,23.6]]],
  [R,[[238.2,28.4],[222.3,28.4]],[[221.2,...hd(2,1.1)],[263.6,...bg(WHITE)],[267.4,...hd(1.7)],[291,...w(1.7,CREAM)],[313.5]],[[313.6,23],[305.2,23]]],
  [R,[[329,21],[326.4,21]],[[326.4,...cream],[340.6,...g(0x3a3530,2.2)],[344,...cream],[344.8,...g(0x3a3530,2.2)],[348.2,...cream],[352,...['fence',{h:1.9,col:0x4e4438}]],[376,...cream],[384,...g(0x6a4a34)],[388,...cream],[424,...g(BLACK)],[428,...hd(2.6,1.2)],[446,...w(2,WHITE)],[455,...g(0x7a5638,2.3)],[461,...w(2,WHITE)],[462.4,...g(0x7a5638,2.3)],[468,...w(1.9,WHITE)],[480,...w(1,CREAM,{top:.6})],[496.4]],[[496,22],[492,22]]],
  [R,[[543.4,20.6],[540.8,20.6]],[[540.8,...cream],[546,...g(0x2f5f94,2)],[547.4,...cream],[559.6]],[[559.4,20.4]]],
  [R,[[570.4,21.8]],[[570,...hd(1.9)],[582,...g(0x4a5a44)],[585.6,...cream],[597,...w(1.9,0x8d978a)],[606,...g(0x5f6a60)],[610,...w(1.9,0x8d978a)],[623.4]],[[623.2,22.4],[620.6,22.4]]],
- [R,[[632.3,18.4]],[[632.2,...['bars',{h:1.3,foot:.6,wall:WHITE,col:BLACK,piers:3}]],[643,...g(0x2f5a44,1.5)],[647,...['bars',{h:1.3,foot:.6,wall:WHITE,col:BLACK,piers:3}]],[658,...hd(1.7)],[684.6]],[[684.1,22.7]]],
- [R,[[696.2,28.9],[696.6,12]],[[697.4,...['bars',{h:1.7,col:0x2f5a44,post:0x2f5a44}]],[729.6,...HOUSE],[734.1,...w(1.9,0xa0573f,BRICK)],[739,...g(0x3a3530,2)],[743,...w(1.9,0xa0573f,BRICK)],[766,...low(WHITE,1.1)],[781]],[[782.9,22],[776.6,22]]],
+ [R,[[632.3,18.4]],[[632.2,...['bars',{h:1.3,foot:.6,wall:WHITE,col:BLACK,piers:3}]],[643,...g(0x2f5a44,1.5)],[647,...['bars',{h:1.3,foot:.6,wall:WHITE,col:BLACK,piers:3}]],[658,...hd(1.7)],[678.6]],[]],
+ [R,[],[[710.4,...IRON],[729.6,...HOUSE],[734.1,...w(1.9,0xa0573f,BRICK)],[739,...g(0x3a3530,2)],[743,...w(1.9,0xa0573f,BRICK)],[766,...low(WHITE,1.1)],[781]],[[783.8,21.6],[776.8,21.6]]],
  [R,[[797.6,9.4]],[[798.4,...low(0xb59a72,.9)],[803,...g(0x6a4a34,1.2)],[805,...low(0xb59a72,.9)],[812]],[[812,12.6]]],
  [R,[[859.6,13],[857.4,13]],[[857.4,...['panel',{h:1.9,col:WHITE}]],[877,...w(1.9,0xd9d2c4)],[890,...g(0x3c4446)],[894,...w(1.9,0xd9d2c4)],[905,...w(2,WHITE,{ivy:1})],[945,...w(2,WHITE,{piers:7})],[1039]],[[1040.2,8.7]]],
  [R,[[1052.3,8.7]],[[1053.5,...w(2,WHITE,{piers:4})],[1061,...MAROON],[1106,...['gate',{h:1.9,col:0x6b2a2f,type:17,pier:0x8b7663,brick:1}]],[1111,...MAROON],[1126,...['mesh',{h:1.9,post:0x33483a}]],[1175,...cream],[1203,...bg()],[1208.4,...cream],[1259.8]],[[1261.2,20],[1255,20]]],
  [R,[[1278.2,13],[1273.9,13]],[[1273.3,...white],[1284.8,...bg()],[1292,...white],[1317,...bg(WHITE)],[1322,...white],[1331,...hd(1.7)],[1339.4]],[[1341.8,16],[1342.8,20.4],[1330,20.4]]],
  [R,[[1360.4,17],[1357,16.2]],[[1353.4,...w(1.5,WHITE,{top:.6})],[1372,...bg()],[1376,...w(1.5,WHITE,{top:.6})],[1386,...white],[1403,...g(0x5a4a3a)],[1407,...white],[1453,...g(0xd9b23c,1.8)],[1454.4,...white],[1464,...timber],[1474,...hd(1.8)],[1486.4]],[[1486.6,23],[1482.4,23]]]]
 // from the parking places under the palms to the gardens behind them: low brick between the side streets
-const LOTS=[[[-1,746.4,26],[-1,768,26],[-1,790.8,26],[-1,789.6,34.8]],[[-1,801.4,45.6],[-1,804.8,26],[-1,836,26],[-1,868,26],[-1,868,23]]]
+const LOTS=[[[-1,746.3,28.8],[-1,746.5,26],[-1,768,26],[-1,790.8,26],[-1,789.6,34.8]],[[-1,801.4,45.6],[-1,804.8,26],[-1,836,26],[-1,868,26],[-1,868,23]],
+ // and the low wall of the Imhoff grounds, on round the corner of Alcis Road
+ [[-1,1244.6,8.5],[-1,1260.4,8.6],[-1,1263.4,15.6]]]
 const LINES=[]
 for(let [S,from,along,to] of RUNS){
  let out=[],o=S.side,first=along[0],last=along.at(-2),solid=k=>k[1]==='gate'||k[1]==='house'?['wall',{h:1.9,col:WHITE,cap:WHITE}]:k.slice(1)
@@ -89,7 +93,7 @@ for(let [S,from,along,to] of RUNS){
   let n=k[1]==='gate'||k[1]==='house'?1:max(1,ceil((next[0]-k[0])/12));for(let j=0;j<n;j++){let s=k[0]+(next[0]-k[0])*j/n;out.push([...spot(s,S.wall(s)*o),...k.slice(1)])}})
  for(let q of to)out.push([...spot(q[0],q[1]*o),...solid(last)])
  LINES.push(out.map((q,i)=>i<out.length-1?q:q.slice(0,2)))}
-for(let l of LOTS)LINES.push(l.map(([k,s,o],i)=>i<l.length-1?[...spot(s,k*o),...low(0x9a5f45,.75).map((v,n)=>n?{...v,brick:1}:v)]:spot(s,k*o)))
+for(let l of LOTS){let look=l===LOTS[2]?low(0xd9d3c6,.75):w(.75,0x9a5f45,{brick:1});LINES.push(l.map(([k,s,o],i)=>i<l.length-1?[...spot(s,k*o),...look]:spot(s,k*o)))}
 const GATES=RUNS.flatMap(([S,,along])=>along.flatMap((k,i)=>k[1]==='gate'?[[S,k[0],along[i+1][0]]]:[])),gateAt=(S,s,m)=>GATES.some(([T,a,b])=>T===S&&s>a-m&&s<b+m)
 // the map's walls along the side streets give way to these as far as the houses at the corners
 const DROP=[[L,121,16.4],[L,134,26.2],[L,201,21.2],[L,214,17.6],[R,208,25],[R,222,29.6],[R,314,24],[R,326,22.2],[L,420,24],[L,433,21.6],[L,461,17.8],[L,473,13],[R,560,21.4],[R,570,22.8],[L,689,11.9],[R,684,24],[L,700,21],[L,734,18.4],[L,746,27.2],[L,790,34],[L,806,45],[R,783,23.4],[L,991,27],[L,1006,20],[R,1261,21.6],[L,1277,19.6],[R,1274,14],[R,1342,22],[R,1357,18.2],[L,1456,25],[L,1470,12.2],[R,1486,24.2]]
@@ -106,8 +110,8 @@ function ground(){
   for(let [T,a,b,o,surface] of FORECOURTS)if(T===S)out.push(strip(S,a,b,S.kerb,o,surface))
   for(let [T,a,b] of GATES)if(T===S&&a>START&&b<END)out.push(strip(S,a-.2,b+.2,S.kerb,s=>S.wall(s)+2.4,hash(a,b)<.5?TAR:PAVED))}
  out.push(strip(L,770,774.6,3,9,TAR),strip(L,846,850.6,3,9,TAR)) // the ways into the parking places
- for(let q of STREETS)out.push(CITY.lay.strip(even(q.low,q.S),even(q.high,q.S),ROAD),strip(q.S,q.low[0][0],q.high[0][0],q.S.kerb(q.s)-.8,s=>q.S.kerb(s)+.02,ROAD))
- for(let S of [L,R])out.push(strip(S,START,END,0,S.kerb,ROAD))
+ for(let q of STREETS)out.push(CITY.lay.strip(even(q.low,q.S),even(q.high,q.S),ROAD),strip(q.S,q.low[0][0],q.high[0][0],q.S.kerb(q.s)-.8,s=>q.S.kerb(s)+.02,ROAD),strip(q.S,q.low[0][0]+1.3,q.high[0][0]-1.3,q.S.kerb(q.s)-.8,s=>q.S.kerb(s)+.25,ROAD))
+ for(let S of [L,R])out.push(strip(S,START,END,-.4,S.kerb,ROAD))
  return out.flat()}
 const KERBS=[];for(let S of [L,R]){let from=START,add=(a,b,head=[],tail=[])=>KERBS.push([...head,...stations(a,b,S.kerb).map(s=>[s,S.kerb(s)]),...tail].map(([s,o])=>[s,o*S.side])),head=[]
  for(let q of STREETS.filter(q=>q.S===S).sort((a,b)=>a.s-b.s)){add(from,q.low[0][0],head,q.low.slice(1));from=q.high[0][0];head=[...q.high.slice(1)].reverse()}add(from,END,head)}
@@ -199,5 +203,10 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.trees=(data.trees||[]).filter(r=>{let [s,o]=back(r[0],r[1]);return !(s>20&&s<END&&abs(o)<(s<START?o<0?10.6:0:sideOf(o).wall(s)+.8))&&!(o<0&&o>-26.6&&s>746&&s<868)&&!(o>0&&o<21&&s>505&&s<541)&&fromWall(r[0],r[1])>1.3})
  data.trees.push(...PLANTED.filter(mine).map(q=>[...q]));for(let [s,o,h] of PALMS){let q=spot(s,o);if(mine(q))data.trees.push([...q,1,h])}
  data.local=[...(data.local||[]),...PARTS.filter(mine)]})
-CITY.newlandsRoad={spot,back,heading,L,R}
+// The plots at the corners of Kildare Road are laid out with the houses of that street. Their walls come forward to this one's:
+// [from along, from across, to s, to o], the first two in the plan of those plots
+const MEET=[[-2.41,-7.5,697.4,R.wall(697.4)],[-3.01,-20.02,710.4,R.wall(710.4)],[-1.41,7.5,682.6,R.wall(682.6)],[.99,4.9,685,11.4],[-1.11,11.4,678.6,R.wall(678.6)]]
+const meet=b=>{for(let l of b.lines)for(let q of l){let to=MEET.find(m=>m[0]===q[0]&&m[1]===q[1]);if(!to)continue
+ let [x,z]=spot(to[2],to[3]),u=x-b.O[0],v=z-b.O[1];q[0]=u*b.U[0]+v*b.U[1];q[1]=v*b.U[0]-u*b.U[1];if(to[2]===697.4&&q[3]?.face)q.splice(2,2,...IRON)}}
+CITY.newlandsRoad={spot,back,heading,meet,L,R}
 }
