@@ -77,7 +77,9 @@ function ground(){return [
  // brick paths from it to the beach
  ...PATHS.flatMap(([l,w])=>path(l,w,BRICK)),
  // the crossing outside the shopping centre is raised and laid in brick; and pale gutters in front of the bays
- ...strip(614,620,land,sea,BRICK),...strip(754,806,shift(land,-.2),shift(land,.25),PALE),...strip(1006,1091,shift(land,-.2),shift(land,.25),PALE)]}
+ ...strip(614,620,land,sea,BRICK),...strip(754,806,shift(land,-.2),shift(land,.25),PALE),...strip(1006,1091,shift(land,-.2),shift(land,.25),PALE),
+ // the lawn at the tip of the island before Link Street, where a mapped path left a patch
+ [[[-771.7,4300.25],[-765.9,4300.25],[-762.5,4306.8],[-771.9,4306.8]],LAWN]]}
 const PATHS=[[[[181.5,7.6],[181.3,12],[179.5,16],[175,19.8],[168,21.8],[158,22.4],[146,22.2],[136,23]],3.4],[[[619.3,9],[619.4,15],[619.6,24]],3.2],[[[573,9.2],[573,17]],17]]
 function path(line,w,surface){let side=k=>line.map((q,i)=>{let a=line[max(0,i-1)],b=line[min(line.length-1,i+1)],u=b[0]-a[0],v=b[1]-a[1],l=hypot(u,v);return spot(q[0]-v/l*k*w/2,q[1]+u/l*k*w/2)});return CITY.lay.strip(side(1),side(-1),surface)}
 
@@ -108,7 +110,7 @@ function paint(add){
  for(let s of [684,704]){stroke([s,-2.8],[s+3.4,-2.8],.14);stroke([s+3.4,-2.75],[s+3.4,-3.9],.14);stroke([s+3.05,-3.5],[s+3.45,-4.05],.3)}
  // zebra crossings with their stop lines, and boxes that must stay clear
  for(let [a,b] of [[276,280],[391,394.2],[503,507],[614.7,619.3],[965,969]]){let m=(a+b)/2,l=land(m),e=sea(m);for(let o=l+.75;o<e-.3;o+=1.15)mark(m,o,0,b-a,.58);stroke([a-1.6,l+.3],[a-1.6,LINE(m)-.15],.3);stroke([b+1.6,LINE(m)+.15],[b+1.6,e-.3],.3)}
- box(248.4,255.3,-6,4.8,true);box(606.6,612.8,-5.9,6,true);box(970.4,977,-3.5,4.9,true)
+ box(248.4,255.3,-6,3.8,true);box(606.6,612.8,-5.9,6,true);box(970.4,977,-3.5,4.9,true)
  box(212.5,221,-4.6,-2.6);box(551,557,4,6);box(672.5,690,-4.1,-2);box(868.5,880,-3.4,-1.2);box(1117,1131,2.3,4.1)
  stroke([716,-4.1],[716,LINE(716)-.1],.32);stroke([745.4,LINE(745)+.1],[745.4,5.9],.32);for(let s of [718.3,748.6])for(let o=s<730?-4:-3.6;o<sea(s)-.6;o+=1.3)stroke([s,o],[s,o+.7],.13);for(let s of [721.2,751.4])for(let o=s<730?-3.6:-3.6;o<sea(s)-.6;o+=1.3)stroke([s,o],[s,o+.7],.13) // where people cross at the lights
  // the corners of the bays

@@ -9,11 +9,14 @@ const NAMES=['position','normal','color','uv','look','hub'],SIZES=[3,3,3,2,4,1],
 const STAYS=/^(cloth|dash|helm|shirt|skin|hair|tyre|alloy|head|tail|plate|lens)/ // finishes that are never part of a door
 const THICK=.075,FRAME=.035 // how deep a door is, and the frame of its window
 const plans=new Map(),kept=new Map()
+// a car with a model of its own that knows its doors, such as city/supercar.js: plan, moved and build with {open} or {door}
+const own=kind=>CITY[kind]?.moved&&CITY[kind]
 const line=(a,b,n)=>span(0,1,n).map(t=>mixed(a,b,t))
 
 // ---------------------------------------------------------------- where the door is. Points are [z, y] on the side of the car
 function plan(kind,side){
  let key=kind+side;if(plans.has(key))return plans.get(key)
+ if(own(kind)){let q=own(kind).plan(side);plans.set(key,q);return q}
  let d=FLEET[kind],{wall,sideAt,flank,ends,H,arch}=fleetCar(d,0),rail=through(d.rail),slide=kind==='taxi'&&side>0,sill=d.side[0][0]+.1,belt=d.belt,r=arch+.02
  let z0=slide?d.posts[0][0]:d.brow?d.cowl-.06:d.cowl+.2,rear=slide?d.posts[1]:d.posts[0],z1=rear?rear[0]:ends(0)[1]-.02
  let foot=z=>Math.max(sill,...d.axles.map(c=>Math.abs(z-c)<r?d.wheel+Math.sqrt(r*r-(z-c)**2):0))
@@ -143,6 +146,10 @@ function model(kind,main,glass,room){
 const doorOf=(kind,side,dented)=>'door'+kind+side+dented
 function cut(kind,sides,dented=false){ // a dented car has finer shapes, to which the new pieces are fitted
  let key=kind+sides+dented;if(kept.has(key))return kept.get(key)
+ if(own(kind)){
+  let made=how=>model(kind,...[false,true].map(clear=>{let g=fleetMesh(own(kind).build(2,how).bins,2,clear);return dented?bendy(g,kind,2):g}),FLEET[kind].only)
+  for(let side of sides){let name=doorOf(kind,side,dented);if(!kept.has(name))kept.set(name,made({door:side}))}
+  let body=made({open:sides});kept.set(key,body);return body}
  let near=dented?dentedModel(kind,2):fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null,fit=g=>dented?finer(g,part=>part==='new'?.09:9,q.belt):g
  for(let side of sides){let p=plan(kind,side),name=doorOf(kind,side,dented);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
   if(!kept.has(name))kept.set(name,model(kind,fit(geometry(doors.at(-2),doorTrim(p))),geometry(doors.at(-1)),12))}
@@ -157,6 +164,7 @@ const swing=new T.Matrix4(),turn=new T.Matrix4(),back=new T.Matrix4(),base=new T
 const OUT=.1,BENT=SHATTER+.002,eased=(dents,t)=>dents.map(([x,z,u,w])=>{let k=1-t*(1-Math.min(1,BENT/(hypot(u,w)||1)));return [x,z,u*k,w*k]})
 // how far a door has moved in the space of its car, for whatever goes along with it. k runs from 0 to 1
 function moved(kind,side,k,to,out=OUT){
+ if(own(kind))return own(kind).moved(side,smooth(k),to)
  let {hinge:[x,z],slide}=plan(kind,side);k=smooth(k)
  if(slide)return to.makeTranslation(-side*out*smooth(k*4),0,1.05*k) // out first, then back along the side
  return to.makeTranslation(x,0,z).multiply(turn.makeRotationY(-side*1.2*k)).multiply(back.makeTranslation(-x,0,-z))}
