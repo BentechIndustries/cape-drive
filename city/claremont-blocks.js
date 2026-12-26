@@ -181,7 +181,7 @@ blocks.roscommon={plan:[[339.2,-12.2],[363.9,-12.2],[372.9,-12],[372.9,-13.2],[3
  W.pane(364.2,2.4,1.3,2.3,{out:G,nx:1});W.box(365.1,370.6,2.4,4.85,G+.5,tone(0xb9b9b3),{from:G});on(363.4,365.6,.1,2.2,INK);word('CITIES',364.7,1.65,1.1,.32,0xf0f2f2);W.disc(363.9,1.4,.34,tone(0x9ac23a),G+.1,.6);W.box(368.9,370.3,0,2.1,G+.08,tone(0xb4b7b8),{from:G,type:13})
  for(let s of [339.9,342.2,347.5,352.7,358.2,363.4,369])W.lean(s,G+.55,-.3,-.4,s>363.9?4.9:FOOT,.42,CONCRETE)
  // the name over the way in, on dark slats
- for(let i=0;i<7;i++)W.box(358.9,364,4.95+i*.19,5.06+i*.19,.5,INK,{from:-.9});W.box(358.9,364,4.95,6.2,-.6,tone(0x3a4147),{from:-1});for(let [i,j] of [[0,0],[1,1],[0,2],[2,0],[1,2],[2,2]])W.box(359.05+i*.22,359.23+i*.22,5.25+j*.22,5.43+j*.22,.54,tone(0xbcd8ea),{from:.5,type:13});W.text('ROSCOMMON HOUSE',361.9,5.58,3.7,.56,0xdfe8f2,.55)
+ for(let i=0;i<7;i++)W.box(358.9,364,4.93+i*.19,5.04+i*.19,.5,INK,{from:-.9});W.box(358.9,364,4.95,6.2,-.6,tone(0x3a4147),{from:-1});for(let [i,j] of [[0,0],[1,1],[0,2],[2,0],[1,2],[2,2]])W.box(359.05+i*.22,359.23+i*.22,5.25+j*.22,5.43+j*.22,.54,tone(0xbcd8ea),{from:.5,type:13});W.text('ROSCOMMON HOUSE',361.9,5.58,3.7,.56,0xdfe8f2,.55)
  // the wall that looks north over Vault
  {let g=look(f,A(339.2),0,3),p=(q,c,o)=>{for(let t of T.ShapeUtils.triangulateShape(q.map(v=>new T.Vector2(...v)),[]))face('trim',t.map(i=>at3(g,q[i][0],-o,q[i][1])),[g.uz,0,-g.ux],c)};p([[.02,FOOT],[4,FOOT],[4,TOP],[.02,TOP]],LINE,.03);p([[4,FOOT],[9,FOOT],[9,13],[7.6,16],[6,16.4],[4.6,14.6],[4,12]],GREEN,.035);for(let y of rows)opening(...g.at(11.6,0),y,.9,1.85,g.uz,-g.ux,DARK,{round:false,nxw:2,nyw:1,bar:DARK,rim:.06})}
  W.body(345,349,TOP,TOP+1.6,10,PALE,{out:-6});W.body(366,371,25,26.4,11,STAIR,{out:-6})
@@ -195,7 +195,7 @@ blocks.harpers={plan:[[376.4,-12.9],[406.3,-13.3],[406.3,-46],[376.4,-46]],draw(
  // the pink walls, with a round corner on the left
  W.body(376.7+R,402.1,FOOT,26.05,33,PINK,{sides:[0,1,3],top:null});{let g=look(f,A(376.7),0,3),n=6;for(let i=0;i<n;i++){let P=t=>[A(376.7)-R+R*sin(t),R-R*cos(t)],[a,b]=P(i*PI/2/n),[u,v]=P((i+1)*PI/2/n);face('shell',[at3(f,a,b,FOOT),at3(f,u,v,FOOT),at3(f,u,v,26.05),at3(f,a,b,26.05)],[f.ux*(a-A(376.7)+R)-f.uz*(b-R),0,f.uz*(a-A(376.7)+R)+f.ux*(b-R)],PINK)}
   box_('shell',f,A(376.7)-.1,(R+33)/2,FOOT,.2,26.05-FOOT,33-R,PINK)}
- W.box(376.7,402.1,26,26.12,0,tone(0x9a8f8b),{from:-33,kind:'shell'});W.body(380.1,401.7,26.05,33,30,HIGH);W.body(384.5,389.4,FOOT,34.4,30,TOWER,{out:.35,type:20});W.box(376.4,402.1,25.75,26.25,.06,PINK,{from:-.2});W.box(380.1,401.7,32.75,33.1,.05,HIGH,{from:-.2})
+ W.box(376.72,402.1,26,26.12,0,tone(0x9a8f8b),{from:-33,kind:'shell'});W.body(380.1,401.7,26.05,33,30,HIGH);W.body(384.5,389.4,FOOT,34.4,30,TOWER,{out:.35,type:20});W.box(376.4,402.1,25.75,26.25,.06,PINK,{from:-.2});W.box(380.1,401.7,32.75,33.1,.05,HIGH,{from:-.2})
  // windows: grey steel with a pale rim on two sides
  let win=(s,y,w,h,o)=>{W.pane(s,y,w,h,{out:o,rim:.03});W.box(s-w/2-.08,s+w/2+.12,y-.14,y-.03,o+.14,RIM,{from:o});W.box(s+w/2+.02,s+w/2+.12,y-.05,y+h+.05,o+.14,RIM,{from:o})}
  for(let i=0;i<9;i++){let y=6.95+i*S,high=i>6;for(let s of [381.55,383.6])win(s,y,1.05,1.15,0);for(let s of [390.3,392.35,394.4,396.45,398.6,400.55])win(s,y,1.05,1.15,0);for(let s of [385.95,388])win(s,y+.05,1.15,1.25,.35)
@@ -221,7 +221,7 @@ blocks.stadium={plan:[[276.9,-13],[300.6,-13],[300.6,-36],[272,-36],[272,-17.5]]
  let W=wall(276.9,300.6,-13),{f,A}=W,PLASTER=tone(0xb9b9b7),WOOD=tone(0xb08d5e),SLATS=tone(0x85796f),GLASS=tone(0x3a4652),INK=tone(0x202326),PALE=tone(0xc3c6c8),BASE=tone(0x7f7b77)
  let [cx,cz]=C.spot(272,-17.5),[dx,dz]=C.spot(276.9,-13),l=hypot(dx-cx,dz-cz),c=grid((cx+dx)/2,(cz+dz)/2,(cx-dx)/l,(cz-dz)/l),end=f.back(cx,cz),back=23
  // boards: long thin shadows between them
- let boards=(g,a0,a1,y0,y1,o,colour)=>{box_('trim',g,(a0+a1)/2,-o/2,y0,a1-a0,y1-y0,o,colour,13);for(let y=y0+.24;y<y1-.05;y+=.24)box_('trim',g,(a0+a1)/2,-o/2-.004,y,a1-a0-.02,.025,o,tone(0x6d5a44),13)}
+ let boards=(g,a0,a1,y0,y1,o,colour)=>{box_('trim',g,(a0+a1)/2,-o/2,y0,a1-a0,y1-y0,o,colour,13);for(let y=y0+.24;y<y1-.05;y+=.24)box_('trim',g,(a0+a1)/2,-o/2-.009,y,a1-a0-.02,.025,o,tone(0x6d5a44),13)}
  let on=(a,b,y0,y1,o,colour)=>{let u=[A(a),A(b)].sort((p,q)=>p-q);boards(f,...u,y0,y1,o,colour)}
  // the walls: a front, a cut corner, and the long side in Hawthorne Road
  let ring=[[A(300.6),0],[A(276.9),0],end,[end[0],back],[A(300.6),back]];for(let [i,j] of [[0,1],[1,2],[2,3],[3,4],[4,0]]){let p=ring[i],q=ring[j],n=[-(q[1]-p[1]),q[0]-p[0]],o=[f.ux*-n[0]-f.uz*-n[1],0,f.uz*-n[0]+f.ux*-n[1]];face('shell',[at3(f,...p,-2.5),at3(f,...q,-2.5),at3(f,...q,12.1),at3(f,...p,12.1)],[-o[0],0,-o[2]],PLASTER)}
@@ -232,7 +232,7 @@ blocks.stadium={plan:[[276.9,-13],[300.6,-13],[300.6,-36],[272,-36],[272,-17.5]]
  for(let i=0;i<9;i++){let s=285.4+i*.29;for(let j=0;j<4;j++)W.shape([[s,.6+j*.7],[s+.145,.78+j*.7],[s+.29,.6+j*.7],[s+.29,.75+j*.7],[s+.145,.93+j*.7],[s,.75+j*.7]],tone(j%2?0x8fa4a8:0xb9c6c6),.13)}
  W.box(278.1,281,3.55,4.1,.14,tone(0x2a3668),{type:13});W.text('African Bank',279.6,3.83,2.5,.42,0xf2f4f8,.16)
  // the way in, dark, under a canopy
- W.box(291.3,296.1,0,3.75,.03,INK,{type:13});W.shop(292,295.4,.05,2.7,INK,{bay:1.7,door:0,out:.05});W.box(288.3,296.5,3.75,4.25,1.6,tone(0x54585c))
+ W.box(291.3,296.1,0,3.75,.03,INK,{type:13});W.shop(292,295.4,.05,2.7,INK,{bay:1.7,door:0,out:.06});W.box(288.3,296.5,3.75,4.25,1.6,tone(0x54585c))
  W.box(298.9,300.5,10.6,12.9,.3,INK,{type:13});W.text('S.O.M',299.7,12.2,1.35,.62,0xf2f2f0,.32);W.box(298.95,300.45,10.7,11.5,.33,tone(0xe6e4de),{type:13});W.text('STADIUM ON MAIN',299.7,11.1,1.4,.2,0x8a2f2a,.35)
  // the corner: brown slats over tall glass, with a red board
  {let p=(a,y,w,h,o,colour)=>box_('trim',c,a,-o/2,y,w,h,o,colour,13);boards(c,-l/2,l/2,3.9,13.1,.1,SLATS);opening(...c.at(0,0),.45,l-.3,3.35,c.uz,-c.ux,GLASS,{round:false,nxw:5,nyw:1,bar:GLASS,rim:.06});p(0,-.4,l,.82,.06,BASE);p(-.2,7,4.2,4.6,.2,tone(0xd8433c));p(-.2,8.2,3.2,.5,.23,tone(0xf0e9e4));p(-.6,9.4,2.2,.4,.23,tone(0xf0e9e4));p(-1.2,4.9,1.7,1.5,.2,tone(0xb9342e));p(-1.2,5.2,1.3,.9,.23,tone(0xeee6da));p(1.4,5.6,2,.5,.2,tone(0xe9e7e2));p(1.4,4.6,2,.5,.2,tone(0x3a76b0))}
@@ -264,11 +264,11 @@ C.cavendishFront=()=>{
  W.box(274.6,331.2,4.42,5,2.55,TIN);W.box(274.6,331.2,4.95,5.1,2.6,LEDGE);let sheet=(s,t,y0,y1,o)=>{for(let [q,k] of [[0,1],[-.07,-1]])face('trim',[[s,.05,y1],[t,.05,y1],[t,o,y0],[s,o,y0]].map(([a,b,y])=>at3(f,A(a),-b,y+q)),[0,k,0],k>0?TIN:tone(0x8d8a80));W.box(s,t,y0-.12,y0+.03,o+.04,FRAME,{from:o-.04})}
  for(let i=0;i<11;i++)if(i!==3)sheet(grid_[i]+.55,grid_[i+1]-.55,4.12,4.3,2.2);for(let i=11;i<15;i++)sheet(grid_[i]+.3,grid_[i+1]-.3,4.75,4.5,2.35)
  // two fat ducts that come out of the wall over the bare bay
- for(let i=0;i<3;i++){let s=291.9+i*1.35;for(let [y,b,w,h] of [[4.6,.75,1.15,.9],[4.05,.95,1.1,.62],[3.55,.72,1.05,.55]])box_('trim',f,A(s),-b,y-.4,w,h,h+.35,CREAM,8)}
+ for(let i=0;i<3;i++){let s=291.9+i*1.35;for(let [y,b,w,h] of [[4.6,.75,1.15,.9],[4.05,.95,1.1,.62],[3.55,.72,1.05,.55]])box_('trim',f,A(s),-b,y-.4,w,h+.02,h+.35,CREAM,8)}
  // the name, with the corner of a square in front of it
  W.sign('CAVENDISH SQUARE',315.2,7.45,16.4,1.4,0x3b3f47,.34);W.sign('CAVENDISH SQUARE',315.2,7.45,16.4,1.4,0x24272c,.2);for(let [a,b,y0,y1] of [[324,325.9,8.05,8.28],[325.65,325.9,6.7,8.28],[325.1,325.65,6.7,6.92],[324,324.22,7.75,8.05]])W.box(a,b,y0,y1,.34,tone(0x33373e),{from:.1})
  // the rounded house for the machines on the roof
- {let [x,z]=f.at(A(302),7);W.body(299.5,307.5,10.4,15.4,11,CREAM,{out:-3});turned('shell',...f.at(A(299.5),7),[[4,10.4],[4,14.9],[3.6,15.4],[.01,15.42]],18,CREAM)}}
+ {let [x,z]=f.at(A(302),7);W.body(299.5,307.5,8.8,15.4,11,CREAM,{out:-3});turned('shell',...f.at(A(299.5),7),[[4,8.8],[4,14.9],[3.6,15.4],[.01,15.42]],18,CREAM)}}
 // and the corner towards Vineyard Road, a big window in a blue frame, on the wall `e` of the building
 C.cavendishCorner=e=>{
  let g=grid(e.x,e.z,-e.nz,e.nx),l=e.l,BLUE=tone(0x2f5fd0),INK=tone(0x24272b);level(max(gnd(e.x+e.nx,e.z+e.nz),gnd(e.x,e.z)));let Y=max(gnd(e.x+e.nx,e.z+e.nz),gnd(e.x,e.z)),p=(a,y,w,h,o,c)=>box_('trim',g,a,-o/2,y,w,h,o,c,13),w=l-1.1,q=.15
@@ -283,7 +283,7 @@ blocks.galleria={plan:[[354,9.6],[376.2,9.4],[378.6,101.6],[354.5,101.7]],draw()
  W.body(358.6,376.2,-2.5,TOP,40,WALL,{top:null});W.body(354,358.6,-2.5,4.9,40,WALL,{out:-.4,top:0x9b9994,sides:[0,1,2,3]});W.body(354.4,376.2,-2.5,9.6,92,WALL,{out:-40});W.box(358.6,376.2,TOP-.8,TOP-.75,0,INK,{from:-39.8});for(let [a,b,o,k] of [[358.6,376.2,.06,-.24],[358.6,358.9,.06,-40],[375.9,376.2,.06,-40]])W.box(a,b,TOP-.1,TOP+.12,o,WALL,{from:k})
  // each window lies at the back of a deep square hole
  for(let y of [5.75,8.95])for(let i=0;i<6;i++){let s=360.75+i*2.92;W.box(s-1,s+1,y,y+2,.02,INK,{type:13});W.pane(s-.12,y+.12,1.5,1.35,{out:-.02,nx:2,rim:.04,frame:tone(0xb4bcc0)});for(let [a,b,y0,y1,c] of [[s-1,s-.88,y,y+2,0x8f9293],[s+.88,s+1,y,y+2,0xd3d5d5],[s-1,s+1,y,y+.1,0xd3d5d5],[s-1,s+1,y+1.55,y+2,0x54585b]])W.box(a,b,y0,y1,.12,tone(c),{type:13})}
- for(let y of [5.2,8.4,11.5])W.box(358.6,376.2,y,y+.03,.015,FRAME);for(let i=0;i<7;i++)W.box(359.28+i*2.92-.015,359.28+i*2.92+.015,3.9,TOP-.1,.015,tone(0xa2a5a5))
+ for(let y of [5.2,8.4,11.5])W.box(358.6,376.2,y,y+.03,.015,FRAME);for(let i=0;i<6;i++)W.box(359.28+i*2.92-.015,359.28+i*2.92+.015,3.9,TOP-.1,.015,tone(0xa2a5a5))
  // the canopy and the shop under it, papered over with pictures
  W.box(358.3,376,3.15,3.95,2.1,CANOPY);W.box(358.5,375.8,3.1,3.16,2,tone(0xe2e2de));W.box(358.6,376.2,-.2,3.15,.06,FRAME)
  W.box(362.2,374.4,.25,2.85,.1,GREEN,{type:13});let tri=(s,t,c,k)=>W.shape(k?[[s,2.85],[t,2.85],[(s+t)/2,.25]]:[[s,.25],[t,.25],[(s+t)/2,2.85]],c,.12);tri(366.4,369.4,tone(0x4a5a72),1);tri(364.95,367.9,tone(0xd8a860),0);tri(363.5,366.4,tone(0xc98a48),1);W.disc(367.9,1.75,.3,tone(0x7a5240),.13);W.shape([[367.45,1.45],[368.35,1.45],[368.05,.8],[367.75,.8]],INK,.13);for(let s of [366.2,366.65,364.6,365,365.4])W.shape([[s-.13,.6],[s+.13,.6],[s+.1,1.75],[s-.1,1.75]],INK,.135)
@@ -389,7 +389,7 @@ blocks.beares={plan:PLAN,draw(){
  bears(W,507.45,4.4,2.1,2.06);W.sign('BEARES',504.24,4.38,3.95,.8,0x6b1f1c,2.065);W.sign('BEARES',504.28,4.42,3.95,.8,0xb5322c,2.075)
  for(let s of [507.8,503.2]){W.box(s-2.25,s+2.25,2.42,3.36,.09,tone(0xcfc6a4),{type:13});bears(W,s+1.05,2.9,1.24,.1);W.sign('BEARES',s-.78,2.89,1.85,.42,0xb5322c,.105);for(let u of [2.02,-2])W.box(s+u-.2,s+u+.2,2.76,3,.1,tone(0x2f7a4b),{type:13})}
  W.box(494.5,500.72,3.62,5.08,2.02,CHAR,{from:1.52,type:13});W.box(494.5,500.72,3.62,3.68,2.04,ORANGE,{type:13,from:2});W.sign('ORANGE WEAVE',497.6,4.68,5.3,.5,0xd9a05c,2.035);W.sign('Hair and beauty in Claremont',497.4,4.18,3.6,.2,0xe9e6e0,2.035);for(let [s,c] of [[500.1,0xc2447a],[499.75,0x3b62a8],[499.4,0xd9d6d0]])W.disc(s,4.18,.11,tone(c),2.035)
- W.box(494.4,500.6,2.35,3.42,.07,ORANGE,{type:13});for(let s of [499.05,495.95]){W.box(s-1.3,s+1.3,2.66,3.24,.12,tone(0x7a2f22),{type:13});W.sign('ORANGE WEAVE',s,2.95,2.3,.3,0xe8dccc,.13)}
+ W.box(494.4,500.6,2.34,3.42,.07,ORANGE,{type:13});for(let s of [499.05,495.95]){W.box(s-1.3,s+1.3,2.66,3.24,.12,tone(0x7a2f22),{type:13});W.sign('ORANGE WEAVE',s,2.95,2.3,.3,0xe8dccc,.13)}
  W.box(513.1,515.6,2.7,3.24,.1,tone(0x2a8f9a),{type:13});W.disc(515.2,2.97,.17,tone(0xe08a2e),.105);W.sign('FNB',514.55,2.97,.7,.24,0xf2f4f4,.11)
  // the shops. The bank has an open lobby with white walls
  let PLINTH=tone(0x3c3a38);W.box(494.4,524.6,-1.2,.05,.06,PLINTH,{type:13});W.box(494.4,524.6,.02,2.36,.02,INK,{type:13})
@@ -516,7 +516,7 @@ blocks.storAge={plan:PLAN,draw(){
 
 // ---------------------------------------------------------------- the railway side, from Harpers to Stanhope Road
 // a flat rectangle on a wall, without sides, and rows of upright lines `pitch` apart: ribbed metal, slats, joints
-const rect=(W,a,b,y0,y1,out,c,type=8)=>face('trim',[[a,y0],[b,y0],[b,y1],[a,y1]].map(([s,y])=>at3(W.f,W.A(s),-out,y)),W.n,c,type)
+const rect=(W,a,b,y0,y1,out,c,type=8)=>face('trim',[[a,y0],[b,y0],[b,y1],[a,y1]].map(([s,y])=>at3(W.f,W.A(s),-out-.004,y)),W.n,c,type) // 4 mm further out than asked for, or it would flicker with the wall behind it
 const lines=(W,a,b,y0,y1,out,c,pitch,share=.5)=>{let n=max(1,round(abs(b-a)/pitch)),w=(b-a)/n;for(let i=0;i<n;i++)rect(W,a+(i+.5-share/2)*w,a+(i+.5+share/2)*w,y0,y1,out,c)}
 // a line drawn on a wall through places [s, y], w wide
 const stroke=(W,p,w,c,out)=>{for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[u,v]=p[i],l=hypot(u-a,v-b)||1,x=(v-b)/l*w/2,y=(u-a)/l*w/2;W.shape([[a-x,b+y],[u-x,v+y],[u+x,v-y],[a+x,b-y]],c,out+i*.0004)}}
@@ -535,7 +535,7 @@ blocks.homeValue={plan:PLAN,draw(){
  // the ground floor: glass between piers of concrete, under a wooden board that hangs from the canopy
  for(let [a,b] of [[406.85,407.25],[414.55,415.1]])W.box(a,b,-2,3.7,0,CONC,{from:D})
  W.box(407.25,414.55,-2,3.7,-.4,INK,{from:D,type:13});W.shop(407.25,414.55,.05,3.6,INK,{bay:2.43,out:-.36});W.box(407.25,414.55,-1,.12,-.3,tone(0x5d5a55),{from:-.4})
- W.box(409.75,411.85,3.08,3.66,1.2,tone(0xa06e50),{from:1.14});W.box(409.83,411.77,3.15,3.59,1.21,tone(0xb58463),{from:1.14});W.sign('HOME',410.4,3.37,.75,.2,0x33241c,1.22);W.sign('VALUE',411.25,3.37,.8,.2,0x7a2a26,1.22)
+ W.box(409.75,411.85,3.08,3.66,1.2,tone(0xa06e50),{from:1.14});W.box(409.83,411.77,3.15,3.59,1.21,tone(0xb58463),{from:1.17});W.sign('HOME',410.4,3.37,.75,.2,0x33241c,1.22);W.sign('VALUE',411.25,3.37,.8,.2,0x7a2a26,1.22)
  // the canopy, and the boards along its edge
  W.box(406.85,421.95,3.7,4.05,2.5,CONC,{from:D});W.box(406.85,421.95,3.68,3.7,2.5,tone(0x77746e),{from:0})
  W.box(406.85,414.93,3.73,4.97,2.6,RED,{from:2.5,type:13});rect(W,406.85,414.93,4.07,4.66,2.604,WHITE,13);rect(W,406.85,414.93,4.18,4.55,2.607,BLACK,13)
@@ -543,7 +543,7 @@ blocks.homeValue={plan:PLAN,draw(){
  W.sign('H',409.55,4.3,.3,.42,BLACK,2.64);W.sign('OME',410.22,4.24,.8,.27,BLACK,2.64);W.sign('V',411.2,4.33,.44,.5,0xc8363a,2.64);W.sign('ALUE',411.95,4.24,.95,.27,BLACK,2.64);W.sign('Store',412.35,3.94,.62,.16,0x6a5c60,2.64)
  W.shape([[409.1,4.5],[409.55,4.87],[410,4.5],[409.9,4.42],[409.55,4.71],[409.2,4.42]],RED,2.642)
  W.box(414.93,417.6,3.73,4.97,2.6,NAVY,{from:2.5,type:13});W.sign('COAT KING',416.26,4.56,2.35,.46,0xe6e6ea,2.62);W.sign('COATS FOR AFRICA',416.26,4,1.95,.19,0xd9dae2,2.62)
- W.box(417.6,421.95,3.73,4.97,2.6,RED,{from:2.5,type:13});W.box(421.86,421.95,3.73,4.97,2.5,RED,{type:13});cock(W,418.3,4.36,.5,2.61);W.sign('Pedros',420.25,4.45,2.5,.66,0xf0ebeb,2.62);W.sign('FLAME GRILLED CHICKEN',420.3,3.93,1.95,.12,0xe9dede,2.62)
+ W.box(417.6,421.97,3.73,4.97,2.6,RED,{from:2.5,type:13});W.box(421.86,421.97,3.73,4.97,2.5,RED,{type:13});cock(W,418.3,4.36,.5,2.61);W.sign('Pedros',420.25,4.45,2.5,.66,0xf0ebeb,2.62);W.sign('FLAME GRILLED CHICKEN',420.3,3.93,1.95,.12,0xe9dede,2.62)
  {let E=side([421.95,-10.7],[421.95,-13.3],IN,Y);cock(E,.5,4.36,.33,.02);E.sign('Pedros',1.6,4.42,1.35,.4,0xf0ebeb,.03);E.sign('FLAME GRILLED CHICKEN',1.6,4.08,1.1,.08,0xe9dede,.03)}
  // Home Value's first floor: a shop window with its goods, under a band of worn concrete
  W.box(407.1,414.95,4.05,6.95,-.12,0x24292c,{from:D,type:13});for(let i=0;i<=4;i++){let s=407.15+i*1.92;W.box(s-.05,s+.05,4.05,6.92,-.06,INK,{from:-.12})}W.box(407.1,414.9,6.8,6.92,-.06,INK,{from:-.12});W.box(406.85,407.12,4.05,6.95,0,CONC,{from:D});W.box(407.35,407.5,4.05,6.9,.1,tone(0xc3c1b8),{from:0})
@@ -553,16 +553,16 @@ blocks.homeValue={plan:PLAN,draw(){
  // the top floors: glass that stands back between fins, under a fascia of ribbed metal
  W.box(407.3,414.45,7.7,10.4,-.56,0x23272a,{from:D});W.pane(410.97,8.05,6.85,1.95,{nx:6,out:-.55,frame:INK});W.box(407.5,414.42,9.36,9.45,-.42,INK,{from:-.5})
  for(let [a,b] of [[406.85,407.3],[414.45,415.3],[417.5,418.1]])W.box(a,b,7.7,10.4,0,FIN,{from:D})
- for(let [a,b] of [[406.75,415.4],[417.42,421.97]]){W.box(a,b,10.35,11.1,.08,RIB,{from:D-1.2});lines(W,a,b,10.37,11.05,.084,GROOVE,.17,.4);W.box(a,b,11.05,11.12,.12,0x565b5c,{from:D-1.2})}
+ for(let [a,b] of [[406.75,415.4],[417.42,421.97]]){W.box(a,b,10.35,11.1,.08,RIB,{from:D-1.2});lines(W,a,b,10.37,11.05,.084,GROOVE,.17,.4);W.box(a,b,11.05,11.12,.12,0x565b5c,{from:D-1.22})}
  W.box(421.6,421.85,7.7,10.4,0,FIN,{from:-.7});W.box(421.6,421.85,7.7,10.4,-1.35,FIN,{from:D});W.box(421.6,421.85,7.7,8.7,-.7,FIN,{from:-1.35})
- W.box(418.1,421.6,7.7,10.4,-1.6,0x23272a,{from:D});W.pane(419.45,7.8,2.7,2.45,{nx:3,out:-1.58,frame:INK});W.box(418.1,420.8,9.35,9.43,-1.45,INK,{from:-1.55});W.box(418.25,419.65,8.2,8.95,-1.48,WHITE,{from:-1.52,type:13});W.sign('TO LET',418.95,8.7,1.15,.26,0xb8404a,-1.46);W.box(418.45,419.4,8.32,8.44,-1.47,tone(0x9a9ba4),{from:-1.5});W.box(420.8,421.6,7.7,10.4,-1.5,FIN,{from:D})
+ W.box(418.1,421.6,7.7,10.4,-1.6,0x23272a,{from:D});W.pane(419.45,7.8,2.7,2.45,{nx:3,out:-1.58,frame:INK});W.box(418.1,420.8,9.35,9.43,-1.45,INK,{from:-1.55});W.box(418.25,419.65,8.2,8.95,-1.43,WHITE,{from:-1.47,type:13});W.sign('TO LET',418.95,8.7,1.15,.26,0xb8404a,-1.41);W.box(418.45,419.4,8.32,8.44,-1.42,tone(0x9a9ba4),{from:-1.45});W.box(420.8,421.6,7.7,10.4,-1.5,FIN,{from:D})
  // a panel of rough concrete between the two
  W.box(414.95,417.6,4.05,5.5,-.3,0x24292c,{from:D,type:13});W.box(415.3,417.59,5.45,8.95,-.2,RAW,{from:D});W.box(415.3,417.5,8.95,9.06,-.12,PALER,{from:D})
  for(let i=0;i<15;i++){let s=415.38+i*.148,y=5.5;for(let j=0;j<4&&y<8.75;j++){let h=.35+1.25*hash(i*2.3,j*1.7),e=min(8.85,y+h);W.box(s,s+.085,y,e,-.13+.05*hash(j,i),hash(i,j*3)>.5?PALER:tone(0x969086),{from:-.2});y=e+.06+.3*hash(j*2.1,i)}}
  W.disc(417.05,9.8,.42,tone(0xc9cccd),-1);bar(at3(f,A(417.05),1.05,9.8),at3(f,A(417.05),1.65,9.4),.06,INK);bar(at3(f,A(417.05),1,9.45),at3(f,A(416.95),.6,9.75),.03,INK)
  // Pedros' first floor: windows that open in three rows, two tall ones between them, under a ribbed canopy
  W.box(417.6,421.85,4.05,7.12,-.12,0x24292c,{from:D,type:13});W.pane(419.86,4.95,1.8,2.15,{nx:2,out:-.05,frame:INK})
- for(let [a,b] of [[417.72,418.86],[420.86,421.74]]){W.box(a-.05,b+.05,4.9,7.15,-.05,INK,{from:-.12});for(let i=0;i<3;i++){let y=5+i*.72,o=hash(a,i)>.5?.32:.02;W.box(a,b,y,y+.6,o,0x8b979f,{from:o-.04,type:13});W.box(a+.06,b-.06,y+.07,y+.53,o+.006,0x55626c,{from:o-.03,type:13})}}
+ for(let [a,b] of [[417.72,418.86],[420.86,421.74]]){W.box(a-.05,b+.05,4.9,7.15,-.05,INK,{from:-.12});for(let i=0;i<3;i++){let y=5+i*.72;if(hash(a,i)<=.5){W.box(a,b,y,y+.6,.02,0x8b979f,{from:-.02,type:13});W.box(a+.06,b-.06,y+.07,y+.53,.028,0x55626c,{from:-.01,type:13});continue}let P=(s,v,o)=>at3(W.f,W.A(s),-.02-.3*(1-v)-o,y+.6*v);for(let [m,n,e,c,k] of [[0,0,0,0x8b979f,1],[.06,.12,.008,0x55626c,1],[0,0,0,0x8b979f,-1]])face('trim',[P(a+m,n,e),P(b-m,n,e),P(b-m,1-n,e),P(a+m,1-n,e)],[W.n[0]*k,.5*k,W.n[2]*k],c,13)}}
  W.box(418.62,419.34,6.28,7.05,0,WHITE,{from:-.04,type:13});W.box(419.96,420.7,6.28,7.05,0,WHITE,{from:-.04,type:13});W.box(419.34,419.83,6.28,7.05,0,WHITE,{from:-.04,type:13});W.sign('TO',419.22,6.82,.62,.26,0xb8404a,.02);W.sign('LET',420.33,6.82,.62,.26,0xb8404a,.02);for(let s of [419.22,420.33])for(let y of [6.38,6.5])W.box(s-.28,s+.28,y,y+.06,.006,tone(0xa9a2ac),{from:0})
  W.box(417,421.97,7.1,7.7,.75,RIB,{from:D});lines(W,417,421.97,7.13,7.66,.754,GROOVE,.17,.4);W.box(417.05,421.92,7.06,7.1,.7,tone(0xb9b7ae),{from:0});W.box(417,421.97,7.66,7.72,.78,0x565b5c,{from:D})
  // Coat King's way in, and the counter under Pedros' lower board
@@ -570,7 +570,7 @@ blocks.homeValue={plan:PLAN,draw(){
  W.box(416.35,417.95,-.3,2.72,-.7,NAVY,{from:-1.1,type:13});W.box(416.62,417.68,2.72,3.7,.1,NAVY,{from:-.1,type:13});W.sign('COAT KING',417.15,3.5,.85,.13,0xe3e4ea,.11);W.sign('COATS FOR',417.15,3.32,.75,.1,0xe3e4ea,.11);W.sign('AFRICA',417.15,3.17,.55,.1,0xe3e4ea,.11);W.shape([[417.05,3.08],[417.25,3.08],[417.25,2.93],[417.36,2.93],[417.15,2.77],[416.94,2.93],[417.05,2.93]],0xe3e4ea,.11)
  for(let [a,b,y0,y1] of [[416.12,416.6,.1,2.5],[417.92,418.3,1.3,3.6]]){W.box(a,b,y0,y1,.3,NAVY,{from:.24,type:13});W.sign('COAT KING',(a+b)/2,(y0+y1)/2,1.7,.24,0xe3e4ea,.31,true)}
  W.box(418.3,421.75,2.9,3.68,.12,RED,{from:-1.1,type:13});cock(W,418.75,3.29,.29,.125);W.sign('Pedros',420.15,3.35,1.75,.44,0xf0ebeb,.14);W.sign('FLAME GRILLED CHICKEN',420.2,3,1.35,.08,0xe9dede,.14)
- W.box(418.35,421.7,-1,2.9,-1.05,tone(0x6e4d37),{from:-1.1});lines(W,418.35,421.7,.05,2.85,-1.045,tone(0x553a29),.3,.12);W.box(418.5,419.5,.95,2.35,-1,tone(0x2f2a28),{from:-1.05,type:13});W.box(418.35,421.7,.95,1.05,-.8,tone(0x8a8278),{from:-1.05});W.disc(420.2,2.52,.3,tone(0xd9d6d2),-.02);W.disc(420.2,2.52,.24,0x201c1a,-.012);W.box(417.62,418.1,.1,.95,.35,tone(0x9c3a34),{from:.3,type:13});W.box(417.66,418.06,.55,.9,.356,WHITE,{from:.3,type:13})
+ W.box(418.35,421.7,-1,2.9,-1.05,tone(0x6e4d37),{from:-1.1});lines(W,418.35,421.7,.05,2.85,-1.045,tone(0x553a29),.3,.12);W.box(418.5,419.5,.95,2.35,-1,tone(0x2f2a28),{from:-1.05,type:13});W.box(418.35,421.7,.95,1.05,-.8,tone(0x8a8278),{from:-1.05});W.disc(420.2,2.52,.3,tone(0xd9d6d2),-.02);W.disc(420.2,2.52,.24,0x201c1a,-.012);W.box(417.62,418.1,-.3,.95,.35,tone(0x9c3a34),{from:.3,type:13});W.box(417.66,418.06,.55,.9,.356,WHITE,{from:.32,type:13})
  // the side that shows over the low roof of the shop next door, and the brick panels of the back part
  {let S=side([421.85,-13.3],[421.2,-36.6],IN,Y);S.box(1.7,S.l,10.18,10.36,.06,tone(0xb3b6b8));for(let t of [9,16])S.pane(t,7.4,1.6,1.2,{nx:2,frame:INK})
   let B=side([421.2,-36.6],[420.9,-47.6],IN,Y);for(let i of [0,1])for(let y of [1,5.1])B.bricks(.55+i*5.3,5.15+i*5.3,y,y+3.5,.02,0x9c5a48)}}}}
@@ -640,8 +640,8 @@ blocks.werdmuller={plan:PLAN,draw(){
  // the old wall swings out over the pavement; above its joint it curls back at the end
  {let foot=[[479.9,-12.68],[483,-12.45],[486,-12.05],[488.5,-11.6],[490,-11.2],[491.5,-10.8],[493,-10.45],[494.7,-10.4]],head=[[479.9,-12.68],[483,-12.45],[486,-12.05],[488.5,-11.62],[490.3,-11.42],[491.8,-11.5],[492.9,-12],[493.55,-12.8],[493.75,-14]]
   band(foot,IN,0,3.88,5.36,OLD,{from:-2.9,under:0x2c2e2b,top:0x5f6059});band(head,IN,0,5.36,8.6,OLD,{from:-.4,top:0x84847b})
-  let on=(line,i,fn)=>{let q=side(line[i],line[i+1],IN,Y);fn(q,q.l)};for(let i=0;i<7;i++)on(foot,i,(q,l)=>{rect(q,0,l,5.33,5.37,.006,0x4c4d47);for(let t=.2;t<l;t+=.88){rect(q,t,t+.025,3.9,5.33,.005,JOINT);q.disc(t+.1,5.2,.035,0x3f403b,.007);q.disc(t+.1,4.05,.035,0x3f403b,.007)}for(let j=0;j<4;j++){let t=l*hash(i,j+31);rect(q,t,min(l,t+.2+.3*hash(j,i)),3.92,5.3,.004,j%2?0x67675e:0x7f7e74)}})
-  for(let i=0;i<8;i++)on(head,i,(q,l)=>{for(let t=.2;t<l;t+=.88)rect(q,t,t+.025,5.4,8.55,.005,JOINT);for(let j=0;j<4;j++){let t=l*hash(i,j+41),h=.6+1.8*hash(j,i+5);rect(q,t,min(l,t+.12+.3*hash(j,i)),8.58-h,8.58,.004,j%2?0x5d5e55:0x828178)}})
+  let on=(line,i,fn)=>{let q=side(line[i],line[i+1],IN,Y);fn(q,q.l)};for(let i=0;i<7;i++)on(foot,i,(q,l)=>{rect(q,0,l,5.33,5.37,.006,0x4c4d47);for(let t=.2;t<l;t+=.88){rect(q,t,t+.025,3.9,5.33,.005,JOINT);q.disc(t+.1,5.2,.035,0x3f403b,.007);q.disc(t+.1,4.05,.035,0x3f403b,.007)}for(let j=0;j<4;j++){let t=l*hash(i,j+31);rect(q,t,min(l,t+.2+.3*hash(j,i)),3.92,5.3,.012,j%2?0x67675e:0x7f7e74)}})
+  for(let i=0;i<8;i++)on(head,i,(q,l)=>{for(let t=.2;t<l;t+=.88)rect(q,t,t+.025,5.4,8.55,.005,JOINT);for(let j=0;j<4;j++){let t=l*hash(i,j+41),h=.6+1.8*hash(j,i+5);rect(q,t,min(l,t+.12+.3*hash(j,i)),8.58-h,8.58,.012,j%2?0x5d5e55:0x828178)}})
   // where the letters of a shop were, and a hole that was mended
   on(foot,2,(q,l)=>rect(q,1.4,l,4.35,5.05,.008,0x8b897c));on(foot,3,(q,l)=>{rect(q,0,l,4.4,5,.008,0x858377);q.disc(.7,4.7,.42,0x98968a,.01);q.disc(.75,4.68,.26,0x6b6a60,.012)});for(let i of [4,5])on(foot,i,(q,l)=>rect(q,0,l,4.42,4.8,.008,0xa19e90));on(foot,6,(q,l)=>{rect(q,0,.12,4.42,4.8,.008,0xa19e90);q.shape([[.45,3.93],[1.35,3.95],[1.2,4.3],[.95,4.42],[.6,4.2]],0xb9b7ab,.009)})
   for(let i=0;i<26;i++){let s=490.2+3.2*hash(i,51),[x,z]=C.spot(s,-11-.5*hash(i,53)),r=.12+.2*hash(i,57),y=5.4+.55*hash(i,59);turned('trim',x,z,[[.02,y-.2],[r,y],[r*.9,y+r],[.02,y+r*1.5]],6,[0x4d5b33,0x5f6d3f,0x6d7448,0x46532e][i%4])}}
@@ -658,7 +658,7 @@ blocks.werdmuller={plan:PLAN,draw(){
  for(let s of [461.2,467.5,473.8,480.1,486.4])W.box(s-.22,s+.22,-1,4.1,-1.1,0x3f413d,{from:-1.55});for(let [a,b,c] of [[463.3,464.1,0x6f726e],[468.8,469.2,0x5a5d5a],[470.3,472.6,0x3c3f3e],[476,477.2,0x484b49]])W.box(a,b,2.4,3.9,-1.45,c,{from:-1.55});W.box(491,494.5,-1,3.9,-1.5,VOID,{from:-1.6});W.box(490.94,491.06,-1,3.8,-.2,0x4c4e4a,{from:-1.6});W.box(491.9,492.02,1,3.88,-.6,0x6d5a42,{from:-.72});W.box(492.4,493.5,0,1.25,-.5,0x9c3a30,{from:-1.1,type:13});W.box(492.45,493.45,.75,1.2,-.49,0x2a2523,{from:-.6,type:13})
  W.box(494.4,502.6,2.62,3.75,-.35,0x25282a,{from:-1.4,type:13});W.box(494.4,502.6,-1,2.65,-.5,INK,{from:-1.4,type:13});for(let [a,b,c] of [[494.4,494.62,0x4f5252],[495.85,496.05,0xb7babb],[497.1,497.2,0xb7babb],[498,498.14,0xb7babb],[498.6,498.72,0xb7babb],[502.2,502.6,0xa7aaa8]])W.box(a,b,-1,2.64,-.3,c,{from:-.5})
  W.box(496.05,497.1,0,2.4,-.44,0x9da2a4,{from:-.5});W.shop(494.65,495.85,.1,2.6,INK,{bay:1.2,out:-.47});W.shop(497.22,497.98,.02,2.6,INK,{bay:.76,door:0,out:-.47});W.shop(498.74,502.18,.1,2.6,INK,{bay:1.72,out:-.47})
- X.box(0,X.l,2.62,3.75,-.05,0x25282a,{from:-.3,type:13});X.box(0,X.l,-1,2.65,-.05,0xb4b9b6,{from:-.3});for(let t of [1.8,3.6])X.box(t-.03,t+.03,0,2.6,-.02,0x868c8a,{from:-.06})
+ X.box(0,X.l,2.65,3.75,-.05,0x25282a,{from:-.3,type:13});X.box(0,X.l,-1,2.65,-.05,0xb4b9b6,{from:-.3});for(let t of [1.8,3.6])X.box(t-.03,t+.03,0,2.6,-.02,0x868c8a,{from:-.06})
  // along Ralph Street: the parapet, a ribbon of windows and a broad band over the shops, which step down with the street
  {let l=R.l;R.box(0,l,3.7,5.8,.05,NEW,{from:-.6});R.box(0,l,7.1,8.8,-.05,0x87898a,{from:-1});R.box(0,l,6.62,7.12,-.5,0x72777a,{from:-1});R.box(0,l,5.78,6.62,-.66,0x37475c,{from:-1,type:13});for(let t=1.4;t<l;t+=1.65)R.box(t-.05,t+.05,5.8,6.62,-.6,0xc0c5c6,{from:-.66})
   for(let t=3.4;t<l;t+=3.35){rect(R,t,t+.03,3.72,5.78,.055,0x666e70);rect(R,t,t+.03,7.12,8.78,-.045,0x6f7172)}for(let i=0;i<90;i++){let t=l*hash(i,61),h=.4+1.2*hash(i,67);rect(R,t,t+.05+.14*hash(i,71),5.78-h,5.78,.053,i%2?0x687173:0x788183);rect(R,t+.7,t+.75+.14*hash(i,73),8.78-h,8.78,-.047,i%2?0x7f8182:0x8f9192)}
@@ -667,15 +667,15 @@ blocks.werdmuller={plan:PLAN,draw(){
   // clothes hang in front of the shops, on dolls and on rails
   g=low(R,11);R.box(8.2,14.3,g-.4,2.56,0,0x1f2123,{from:-.12,type:13});R.box(8.2,14.3,2.6,3.5,.06,0x17191c,{from:-.1,type:13});R.sign('ADMIT',10.2,3.12,1.9,.36,0x9aa6c0,.08);R.sign('FASHION',10.2,2.78,1.1,.14,0x9aa6c0,.08);R.sign('CHURCH STREET',13,3.05,1.5,.18,0x8d9296,.08);R.shop(8.5,11.2,g+.1,2.4,INK,{bay:1.35,out:.02});R.shop(11.9,14,g+.02,2.4,INK,{bay:1.05,door:0,out:.02})
   let DRESS=[0xa9a6ab,0x474d58,0xa8965e,0xa88a70,0x6c7890,0xc9c5be,0x86474a,0x5c7461,0x393b46,0x9c6a7c,0x6e5f7a,0xa97a55];for(let i=0;i<11;i++){let t=8.45+i*.52+.1*hash(i,2),c=DRESS[i*5%12],y=g+.28+.3*hash(i,4),o=.32+.14*hash(i,6),q=(p,k=0,e=c)=>R.shape(p.map(([u,v])=>[t+u*1.05,g+v]),e,o+k);q([[-.02,y-g],[.42,y-g],[.34,.75],[.28,1.12],[.12,1.12],[.06,.75]]);q([[.11,1.1],[.29,1.1],[.31,1.42],[.35,1.5],[.26,1.56],[.14,1.56],[.05,1.5],[.09,1.42]]);if(i%3)R.disc(t+.21,g+1.7,.075,0xb99a80,o,.1);R.box(t+.2,t+.22,g-.1,y,o-.02,0x3a3a3c,{from:o-.04})}
-  R.box(15,32,2.55,3.7,-.02,0x5b5f64,{from:-.12});g=low(R,17);for(let [a,b,c,t0] of [[14.6,17.8,0x2f4f3c,'IMAGE'],[18,22,0xd9d5d0,'DISCOUNT NEW IMAGE'],[22.2,26,0xcfc8be,'DISCOUNT NEW IMAGE']]){let h=low(R,(a+b)/2);R.box(a,b,h+1.5,h+3.95,.12,c,{from:0,type:13});R.box(a+.1,b-.1,h+3.5,h+3.88,.13,c===0x2f4f3c?0x274232:0xe4dfda,{from:0,type:13});R.sign(t0,(a+b)/2,h+3.7,(b-a)*.72,.22,c===0x2f4f3c?0xe4e4d8:0xb04a48,.14)
+  R.box(15,32,2.54,3.7,-.02,0x5b5f64,{from:-.12});g=low(R,17);for(let [a,b,c,t0] of [[14.6,17.8,0x2f4f3c,'IMAGE'],[18,22,0xd9d5d0,'DISCOUNT NEW IMAGE'],[22.2,26,0xcfc8be,'DISCOUNT NEW IMAGE']]){let h=low(R,(a+b)/2);R.box(a,b,h+1.5,h+3.95,.12,c,{from:0,type:13});R.box(a+.1,b-.1,h+3.5,h+3.88,.13,c===0x2f4f3c?0x274232:0xe4dfda,{from:0,type:13});R.sign(t0,(a+b)/2,h+3.7,(b-a)*.72,.22,c===0x2f4f3c?0xe4e4d8:0xb04a48,.14)
    let G=c===0x2f4f3c?[0xa89f5e,0x7f9468,0xa06a54,0x92a298]:[0x7686a0,0xa06c56,0x6d8460,0xa89468,0x7c6a84,0xa29e96];for(let i=0;i<48;i++){let u=a+.3+(b-a-.6)*((i%8+.5+.5*(hash(i,a)-.5))/8),v=h+1.68+1.6*((Math.floor(i/8)+.5+.4*(hash(a,i)-.5))/6),r=.07+.07*hash(i,i+3);(i%3?rect(R,u-r*1.4,u+r*1.4,v-r*.8,v+r*.8,.131+i*.0003,G[i%G.length],13):R.disc(u,v,r*1.1,G[i%G.length],.131+i*.0003,r*.8))}
    R.box(a,b,h-.5,h+1.5,0,0x2a2d31,{from:-.12,type:13});for(let i=0;i<Math.floor((b-a)/.26);i++){let t=a+.05+i*.26,q=.55+.35*hash(i,a+3);R.box(t,t+.22,h+1.42-q,h+1.42,.3,DRESS[(i*5+round(a))%12],{from:.26})}bar(at3(R.f,R.A(a),-.28,h+1.45),at3(R.f,R.A(b),-.28,h+1.45),.04,0x8d9194);for(let i=0;i<9;i++){let [x,z]=R.f.at(R.A(a+.25+i*(b-a-.5)/8),-.55),k=gnd(x,z)-Y;turned('trim',x,z,[[.15,k],[.17,k+.1],[.12,k+.24],[.02,k+.3]],8,DRESS[(i*7+3)%12])}}
   // grey panels behind a white grille, then bare concrete behind more corrugated iron
   g=low(R,29);R.box(26.2,31.4,g-.6,2.6,0,0x63666c,{from:-.12});for(let t of [28,29.7])rect(R,t,t+.03,g,2.6,.006,0x4a4d52);for(let t=26.4;t<31.3;t+=.16)R.box(t,t+.04,g+.05,g+1.85,.12,0xd6d8d8,{from:.09});for(let y of [.12,1.7])R.box(26.3,31.3,g+y,g+y+.06,.14,0xd6d8d8,{from:.08});R.box(27.6,29.7,g+2.05,g+2.75,.1,0xcfccc4,{from:0,type:13});R.sign('NEW CREATIONS',28.4,g+2.4,1.3,.2,0x35383c,.11);R.shape([[29.2,g+2.05],[29.7,g+2.05],[29.7,g+2.75],[29,g+2.75]],0xb8463c,.105)
-  R.box(31.4,l,-3.6,3.72,-.05,PALE,{from:-.6});for(let t=34;t<l;t+=3.35)rect(R,t,t+.03,-3,3.7,-.045,0x83827a);iron(R,31.6,l-.2,2.7,.14)}
+  R.box(31.4,l+.02,-3.6,3.73,-.05,PALE,{from:-.61});for(let t=34;t<l;t+=3.35)rect(R,t,t+.03,-3,3.7,-.045,0x83827a);iron(R,31.6,l-.2,2.7,.14)}
  // along Newry Street: fins of pale concrete with boarded windows deep between them, a parapet with upper windows behind it, and iron along the foot
- {let l=N.l;N.box(.1,l,5.6,6.95,0,CREAM,{from:-.35});N.box(.1,l,6.93,7.02,.05,0xa9ab97,{from:-.4});N.box(.1,l,8.5,9.5,0,CREAM,{from:-1.1});N.box(.1,l,9.44,9.52,.05,0xaba595,{from:-1.1});N.box(.1,l,6.9,8.55,-1.05,0xb9b3a4,{from:-1.3});N.box(.1,l,8.88,9.0,-1,0x8d8c86,{from:-3.2})
-  for(let i=0;i<110;i++){let t=l*hash(i,81),h=.25+.9*hash(i,83);rect(N,t,t+.05+.16*hash(i,87),6.92-h,6.92,.004,i%3?STAIN:0xc4bdad);rect(N,t+.9,t+.95+.14*hash(i,89),9.44-h*.8,9.44,.004,i%2?STAIN:0xc4bdad)}
+ {let l=N.l;N.box(.1,l,5.6,6.95,0,CREAM,{from:-.35});N.box(.1,l,6.93,7.02,.05,0xa9ab97,{from:-.4});N.box(.1,l,8.5,9.5,0,CREAM,{from:-1.1});N.box(.1,l,9.44,9.52,.05,0xaba595,{from:-1.13});N.box(.1,l,6.9,8.55,-1.05,0xb9b3a4,{from:-1.3});N.box(.1,l,8.88,9.0,-1,0x8d8c86,{from:-3.2})
+  for(let i=0;i<110;i++){let t=l*hash(i,81),h=.25+.9*hash(i,83);rect(N,t,min(l,t+.05+.16*hash(i,87)),6.92-h,6.92,.004,i%3?STAIN:0xc4bdad);if(t<l-1.1)rect(N,t+.9,t+.95+.14*hash(i,89),9.44-h*.8,9.44,.004,i%2?STAIN:0xc4bdad)}
   for(let i=0;i<12;i++){let a=5.7+(i-1)*8.17,b=a+8.17,q=max(.12,a),e=min(l,b);if(a>0)N.box(a,a+.32,-4,5.65,0,CREAM,{from:-2.6});if(e-q<2)continue
    // the soffit slopes down to the head of the window
    let S=(t,o,y)=>at3(N.f,N.A(t),o,y);face('trim',[S(q,.3,5.6),S(e,.3,5.6),S(e,2.6,4.15),S(q,2.6,4.15)],[-N.n[0]*1.45,-2.3,-N.n[2]*1.45],0x8a7f68)
@@ -848,7 +848,7 @@ blocks.mazda={plan:PLAN,draw(){
  W.box(4.7,20.08,2.8,3.98,.14,INK,{type:13});W.box(20.08,LONG+.03,2.8,3.98,.14,RED,{type:13});K.box(.9,6.55,2.79,3.95,.12,RED,{type:13});W.box(0,4.7,3.92,4,.06,PALE)
  {let ring=(Q,s,y,r,o)=>{Q.disc(s,y,r,SILVER,o,r*.86);Q.disc(s,y,r*.84,INK,o+.006,r*.7)};ring(W,6.4,3.42,.52,.15);for(let k of [-1,1]){W.shape([[6.4,3.3],[6.4+k*.12,3.36],[6.4+k*.44,3.6],[6.4+k*.36,3.62],[6.4,3.44]],SILVER,.165)}W.sign('mazda',8.4,3.42,2.5,.46,SILVER,.17);W.sign('Claremont',18.52,3.42,2.75,.42,0xd4d6d8,.17);W.sign('CLAREMONT',30.45,3.12,2.95,.34,0xe9e6e3,.17)
   for(let [Q,s,y,r,o] of [[W,21.35,3.32,.5,.15],[K,3.9,3.38,.42,.13]]){let eight=k=>Array.from({length:8},(_,i)=>[s+r*k*cos((i+.5)*PI/4),y+r*k*sin((i+.5)*PI/4)]);Q.shape(eight(1.02),SILVER,o);Q.shape(eight(.88),0x3a3c40,o+.005);Q.sign('MG',s,y,r*1.15,r*.8,SILVER,o+.02)}}
- {let car=(Q,s,y,w,c)=>{let h=w*.155,at=p=>p.map(([u,v])=>[s+u*w/2,y+v*h]);Q.shape(at([[-1,.55],[-.98,1.35],[-.62,1.65],[-.38,2.55],[.3,2.6],[.62,1.75],[.95,1.45],[1,.6],[.86,.4],[-.86,.4]]),c,.034);Q.shape(at([[-.5,1.7],[-.33,2.35],[-.06,2.42],[-.06,1.7]]),0x15181b,.038);Q.shape(at([[0,1.7],[0,2.42],[.27,2.4],[.48,1.75]]),0x15181b,.038);for(let u of [-.6,.62])Q.disc(s+u*w/2,y+.42*h,h*.48,0x0e1012,.042,h*.48)},show=(Q,a,b,y0)=>{Q.box(a,b,y0,2.78,.03,0x23282d,{type:13});rect(Q,a,b,y0,y0+.35,.032,0x3b3f42,13);for(let s=a+1.9,i=0;s+1.3<b;s+=3.6,i++)car(Q,s,y0+.06,3.3,[0x4b5157,0x3a4046,0x565c61][(i+round(a))%3]);for(let i=0;i<3;i++){let t=a+(b-a)*(.2+.3*i);Q.shape([[t-.5,2.76],[t+.1,2.76],[t-.5,y0+.3],[t-1,y0+.3]].map(([u,v])=>[min(b,max(a,u)),v]),0x30363c,.031)}},ledge=(Q,a,b,y)=>Q.box(a,b,y-.14,y,.12,PALE)
+ {let car=(Q,s,y,w,c)=>{let h=w*.155,at=p=>p.map(([u,v])=>[s+u*w/2,y+v*h]);Q.shape(at([[-1,.55],[-.98,1.35],[-.62,1.65],[-.38,2.55],[.3,2.6],[.62,1.75],[.95,1.45],[1,.6],[.86,.4],[-.86,.4]]),c,.043);Q.shape(at([[-.5,1.7],[-.33,2.35],[-.06,2.42],[-.06,1.7]]),0x15181b,.049);Q.shape(at([[0,1.7],[0,2.42],[.27,2.4],[.48,1.75]]),0x15181b,.049);for(let u of [-.6,.62])Q.disc(s+u*w/2,y+.42*h,h*.48,0x0e1012,.055,h*.48)},show=(Q,a,b,y0)=>{Q.box(a,b,y0,2.78,.03,0x23282d,{type:13});rect(Q,a,b,y0,y0+.35,.032,0x3b3f42,13);for(let s=a+1.9,i=0;s+1.3<b;s+=3.6,i++)car(Q,s,y0+.06,3.3,[0x4b5157,0x3a4046,0x565c61][(i+round(a))%3]);for(let i=0;i<3;i++){let t=a+(b-a)*(.2+.3*i);Q.shape([[t-.5,2.76],[t+.1,2.76],[t-.5,y0+.3],[t-1,y0+.3]].map(([u,v])=>[min(b,max(a,u)),v]),0x30363c,.0346)}},ledge=(Q,a,b,y)=>Q.box(a,b,y-.14,y,.12,PALE)
   for(let [a,b,y0] of [[.63,4.02,.6],[4.32,9.22,.52],[9.62,16.5,.03],[16.87,23.93,.45],[24.33,30.42,.44],[30.86,32.7,.46]]){show(W,a,b,y0);step(a,b,1.22,t=>W.box(max(a,t-.04),min(b,t+.04),y0,2.78,.08,FRAME));W.box(a,b,2.4,2.47,.075,FRAME);if(y0>.1)ledge(W,a-.05,b+.05,y0)}show(K,1.66,4.95,.46);step(1.66,4.95,1.1,t=>K.box(max(1.66,t-.04),min(4.95,t+.04),.46,2.78,.08,FRAME));K.box(1.66,4.95,2.4,2.47,.075,FRAME);ledge(K,1.6,5,.44)
   for(let s of [11.97,13.77]){W.disc(s-.55,2.28,.14,WHITE,.09,.12);W.disc(s-.55,2.28,.1,0x3c4348,.094,.085);W.sign('MAZDA',s+.2,2.29,.95,.16,WHITE,.1);W.sign('CLAREMONT',s,2.07,1.5,.15,WHITE,.1)}W.sign('Mekor Mazda',20.3,1.43,2.6,.3,WHITE,.1);for(let [t,s,w] of [['Demo',25.3,.95],['Clearance',26.75,1.45],['Sale',28,.6]])W.sign(t,s,2.2,w,.24,WHITE,.1);for(let i=0;i<4;i++)W.sign('We Buy Cars',25+i*1.55,2.62,.95,.11,0xd9dadb,.09)}
  // ---- the same along Old Stanhope Road, where the pavement falls: whatever stands on it goes down with it
@@ -935,7 +935,7 @@ const small=C.small={
  // a bus shelter of green steel: its roof reaches out over the pavement, there is a poster at the back
  shelter(){let W=wall(1065.3,1068.1,16.2),G=tone(0x3c9a58),D=tone(0x1e4a33),b=1065.3,e=1068.1
   for(let s of [b+.05,e-.05])for(let o of [.05,1.35])W.column(s,o,2.3,.045,G,{square:true})
-  W.box(b,e,.55,2.1,.03,D);W.box(b+.3,e-.3,.85,1.85,.05,tone(0x23323a));W.sign('MY CITY',(b+e)/2-.5,1.6,.9,.16,0xdfe9e2,.06);W.disc((b+e)/2+.6,1.25,.24,tone(0x8fc3a0),.06);for(let y of [1.35,1.18,1.02])W.box(b+.5,(b+e)/2,y,y+.05,.06,0xb9c8bf)
+  W.box(b,e,.55,2.1,.03,D);W.box(b+.3,e-.3,.85,1.85,.05,tone(0x23323a),{from:.02});W.sign('MY CITY',(b+e)/2-.5,1.6,.9,.16,0xdfe9e2,.06);W.disc((b+e)/2+.6,1.25,.24,tone(0x8fc3a0),.06);for(let y of [1.35,1.18,1.02])W.box(b+.5,(b+e)/2,y,y+.05,.06,0xb9c8bf)
   for(let s of [b+.05,e-.05])box_('trim',W.f,W.A(s),-.7,.5,.05,1.65,1.1,G)
   W.box(b-.2,e+.2,2.3,2.4,1.75,G,{from:-.25});W.box(b-.2,e+.2,2.2,2.32,1.78,D,{from:1.72});W.box(b+.35,e-.35,.42,.5,.5,G,{from:.05})
   let [X,Z]=C.spot(1064.2,16.1);level(gnd(X,Z));turned('trim',X,Z,[[.24,-.1],[.27,.85],[.28,.9],[.2,1.02],[.01,1.05]],12,tone(0x24664a));furniture.push([X,Z,X,Z,.27,false])},

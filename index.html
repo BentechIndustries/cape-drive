@@ -2128,7 +2128,7 @@ function raise(item){ // one building, from its row in the table
      let board=look.own?look.board:known.board??(framed?[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(any*4)]:look.board)
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(board),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
-     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
+     if(uw>2.6&&known.mute!==true&&!known.mute?.includes?.(name))shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it

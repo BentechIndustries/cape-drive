@@ -110,12 +110,12 @@ const ROWS=[
   over:[[[[7389,6866.6],[7391,6885.3],[7428,6880.2],[7426,6861.5]],11,{...late,high:3.5,wall:0x3f6fae,trim:0x2a4a78,kind:3,bay:1.6,frac:.98,sill:.15,head:3.3,top:.6,shops:false,more(k){k.all(.1,.5,.1,BLACK);for(let i=3;i<11;i++)for(let n=round(k.l/4.8),j=0;j<n;j++)if((i+j)%3)k.part(((j+.5)/n-.5)*k.l,.03,i*3.5+.3,2.9,k.l/n-.4,.03,(i+j)%2?0x3a63a8:0x5b86c0)},sides:true}]]}],
  [173,-45,{...late,pipes:false,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
   more(k){k.slab(126,150,4.7,.4,2.4,0x8f9498);k.slab(158.8,216,4.7,.4,2.4,0x8f9498);k.awning(127,134,3.6,.5,2.2,0xb8443c)
-   k.posts(126,216,6.2,0,4.6,.8,.3,0x3d4043,20);k.columns(150.6,158,7,3,5.7,.32,0x4a4d50,{square:true});k.slab(150,158.6,5.6,.6,3.6,0xb7bbbd);for(let i=0;i<4;i++)k.slab(151.5,157.5,-.1,.16+i*.17,2.2-i*.5,0x5a5d60);k.words('THE CLAREMONT',154.3,5.9,.4,4.5,CHARCOAL,{out:3.7})
+   k.posts(126,216,6.2,0,4.6,.5,.3,0x3d4043,20);k.columns(150.6,158,7,3,5.7,.32,0x4a4d50,{square:true});k.slab(150,158.6,5.6,.6,3.6,0xb7bbbd);for(let i=0;i<4;i++)k.slab(151.5,157.5,-.1,.16+i*.17,2.2-i*.5,0x5a5d60);k.words('THE CLAREMONT',154.3,5.9,.4,4.5,CHARCOAL,{out:3.7})
    for(let [s0,s1] of [[126,150],[159,214]]){k.posts(s0,s1,2.4,k.top+1,1,.05,.05,0x55595c,13,-.2);k.slab(s0,s1,k.top+1.95,.06,.08,0x55595c)}},
   over:[[[-18,-37,139,158],10,0],[[-39,-57,134,152],9,1],[[-64,-82,129,147],10,0],[[-84,-100,135,152],9,1],[[-18,-36,183,201],10,1],[[-38,-56,180,198],9,0],[[-62,-80,178,196],9,1],[[-82,-99,173,191],10,0]].map(([[d0,d1,s0,s1],n,turn])=>[[spot(s0,d0),spot(s1,d0),spot(s1,d1),spot(s0,d1)],n,{...flats,high:3,wall:0xecebe6,trim:0xdfe0de,bay:3.6,frac:.6,rails:'glass',whole:!turn,reach:1.3,top:.4,shops:false,sides:true,
    more(k){if(k.l<8)return;let q=turn?k.l/2-1.6:-k.l/2+1.6;k.part(q,.02,.4,k.top-.6,2.3,.1,0xa9b7c4);for(let i=0;i<n;i++)roundWindow(k,q,i*3+1.7,.62);k.part(0,-.6,k.top+.35,.22,k.l+.8,1.6,0xc3c6c6)}}])}],
  [240,-30,{cut:[ // Stones, black with a magenta ground floor, and the grey block at Hawthorne Road
-  [-1e4,243,{...late,floors:3,high:3.7,wall:0x3a3b42,trim:0x2a2b31,kind:1,bay:3.4,frac:.7,sill:.9,head:2.6,top:1.1,board:0x2b2c31,slab:0x2b2c31,shops:['Stones','The Tin Roof'],
+  [-1e4,243,{...late,floors:3,high:3.7,wall:0x3a3b42,trim:0x2a2b31,kind:1,bay:3.4,frac:.7,sill:.9,head:2.6,top:1.1,board:0x2b2c31,slab:0x2b2c31,mute:true,shops:['Stones','The Tin Roof'],
    more(k){k.slab(226,243,.1,2.7,.07,0xa8489b);k.slab(226,243,-.2,1,.1,0x2b2c31);k.windows([229,232,238],1.5,.9,1,{frame:BLACK,rim:.08});k.slab(239.5,242.5,.1,2.6,.12,BLACK)
     let y=k.first-.42;for(let i=0;i<9;i++)k.slab(226+i*2,227+i*2,y,.8,2.72,i%2?0x2b2c31:0xe6e4de);k.slab(230.5,238,k.first+.7,2.6,.12,0xdfe6e6);k.words('THE TIN ROOF',234.2,k.first+2,1.5,6.6,NAVY,{out:.18});k.shape([[230,k.top+1],[239,k.top+1],[238,k.top+2.2],[231,k.top+2.2]],0x3a3b42,-.1);k.words('STONES',234.5,k.top+1.5,.8,4,WHITE,{out:.06})}}],
   [243,1e4,{...late,floors:4,high:3.5,wall:0x8f9396,trim:0x55595d,kind:3,bay:2.4,frac:.96,sill:.9,head:2.6,rails:'rail',whole:true,reach:1.1,top:.7,board:BLACK,slab:0xd99b80,shops:['Esports Arena','Liquor','My Diner'],
@@ -143,9 +143,9 @@ const ROWS=[
  [1012,-24,{cut:[
   [-1e4,1003,{...late,floors:1,high:4.2,wall:0xe8e7e2,trim:0xd0d2d2,kind:0,top:.2,board:0x23468f,slab:0xe8e7e2,shops:['Supa Quick','Tyres','Supa Quick'], // a roof in zigzag over the workshop
    more(k){let n=5;for(let i=0;i<n;i++){let s=980+i*4.6;k.shape([[s,4.1],[s+2.3,5.3],[s+4.6,4.1],[s+4.6,3.8],[s+2.3,4.9],[s,3.8]],0xe4e5e2,2.5)}}}],
-  [1003,1e4,{...late,floors:1,high:4.4,wall:0x33363a,trim:0x33363a,kind:0,top:.6,board:BLACK,slab:0x33363a,cover:0,shops:['Auto 1','Auto 1','Car Parts','Auto 1','Car Parts','Auto 1'],
+  [1003,1e4,{...late,floors:1,high:4.4,wall:0x33363a,trim:0x33363a,kind:0,top:.6,board:BLACK,slab:0x33363a,cover:0,mute:true,shops:['Auto 1','Auto 1','Car Parts','Auto 1','Car Parts','Auto 1'],
    more(k){k.slab(1003,1046,3.2,1.6,.35,BLACK);k.slab(1003,1046,3.05,.14,.4,RED);k.words('AUTO 1',1024,4.1,1.2,6,WHITE,{out:.42});for(let i=0;i<12;i++)if(i<4||i>7)k.slab(1004.5+i*3.4,1007+i*3.4,3.75,.7,.4,[0xe9e7e2,0x3a7a3f,RED,0x2a55a4,0xe2b22d][i%5])}}]]}],
- [1075,-25,{...late,floors:2,high:4.1,wall:0xb9b7b0,trim:0xa5a39c,kind:0,top:.5,board:0x2f3436,slab:0xaeaca5,cover:0,shops:['Cape Eye Hospital','Cape Eye Hospital','Cape Eye Hospital','Pharmacy','Pharmacy','Essential Health','Medical','Kingsbury Hospital','Kingsbury Hospital'], // the hospital: a tower on a long base
+ [1075,-25,{...late,floors:2,high:4.1,wall:0xb9b7b0,trim:0xa5a39c,kind:0,top:.5,board:0x2f3436,slab:0xaeaca5,cover:0,mute:true,shops:['Cape Eye Hospital','Cape Eye Hospital','Cape Eye Hospital','Pharmacy','Pharmacy','Essential Health','Medical','Kingsbury Hospital','Kingsbury Hospital'], // the hospital: a tower on a long base
   more(k){k.slab(1046,1106,3.3,1.9,.5,0xb0aea7);k.slab(1050,1066,3.6,1.1,.56,WHITE);k.words('CAPE EYE HOSPITAL',1058,4.15,.75,13,NAVY,{out:.64});k.slab(1068,1092,3.6,1.1,.56,0x2f3436);k.words('ESSENTIAL HEALTH PHARMACY',1080,4.15,.65,17,0xe8e2d0,{out:.64});k.posts(1047,1105,6.6,-.2,3.6,.6,.35,0xb9b7b0,8);k.posts(1046,1106,2.4,k.top+.5,1,.05,.05,0x8f9294);k.slab(1046,1106,k.top+1.5,.06,.06,0x8f9294)},
   over:[[[spot(1052,-13),spot(1091,-13),spot(1091,-31),spot(1052,-31)],7,{...late,high:3.5,wall:0xc3c1ba,trim:0xaeaca5,kind:1,bay:3.6,frac:.8,sill:.8,head:2.5,top:.8,fins:0xc3c1ba,shops:false}]]}],
  [1118,-15,{...cottage,floors:1,high:3.4,wall:WHITE,trim:0x3d4145,roof:0x9a5a3c}],[1127,-16,{...cottage,floors:1,high:3.4,wall:0xe9e7e0,trim:WHITE,roof:0x8f5238}],[1141,-15,{...cottage,floors:1,high:3.4,wall:WHITE,trim:0x3d4145,roof:0x9a5a3c}],
@@ -154,18 +154,18 @@ const ROWS=[
  [1296,-20,{outline:[[1284,-13.5],[1310,-13.5],[1312,-33],[1286,-33]],...flats,floors:7,high:3.1,wall:0xf1f1ee,trim:0xf1f1ee,bay:3.4,frac:.6,kind:1,rails:'solid',whole:true,reach:1.5,top:1.1,shops:false,dark:1}],
  // ================================================ the mountain side
  [50,28,{...late,floors:2,high:4.3,wall:0xe9eae8,trim:0xd6d8d7,kind:0,top:.7,board:0x2f3437,slab:0xc9cccb,shops:['Grannygoose','Grannygoose','Furniture','@home','@home','@home','@home'], // Concentrix, white, its round corner towards Protea Road
-  more(k){k.all(k.first-.35,.4,2.8,0xb5b9b9);for(let y=k.first+1.2;y<k.top;y+=1.3)k.all(y,.04,.06,0xc3c6c5)},sides:true,
+  more(k){k.all(k.first-.02,.4,2.8,0xb5b9b9);for(let y=k.first+1.2;y<k.top;y+=1.3)k.all(y,.04,.06,0xc3c6c5)},sides:true,
   over:[[[[7352,6798.5],[7355.6,6801.5],[7359,6833],[7361,6853.5],[7359.5,6855.6],[7343,6857],[7330,6848],[7326,6832],[7328.5,6821.5],[7345,6804],[7348.4,6799.4]],8,{...late,high:3.5,wall:0xf0f1ef,trim:0xe2e4e2,kind:3,bay:2.4,frac:.8,sill:1,head:2.35,top:1,shops:false,
    more(k){for(let i=3;i<8;i++)k.slab(28,64,i*3.5+2.2,.35,.09,0x7f9b92);k.posts(28,64,2.4,10,17,.12,.1,0xf0f1ef);k.slab(43,45.4,9,k.top-9,.4,0xf0f1ef);if(k.l>12)k.words('CONCENTRIX',56,k.top+.2,1.1,8,NAVY)}}]]}],
  [100,48,{...late,floors:6,high:3.5,wall:0xeceded,trim:0xd6d9d9,kind:3,bay:2.8,frac:.84,sill:.95,head:2.4,top:.9,shops:false}],
  [112,20,{...late,floors:2,high:3.9,wall:0xb7babb,trim:0x9da1a3,kind:0,top:.9,board:0x3a4a78,slab:0x9da1a3,shops:['Claremont Man','Phone Fix','Laptop Repairs'],
-  more(k){k.slab(104,120,k.first-.1,1.1,1.6,0xc6c9c9);k.slab(104,120,k.first+1,3.6,.9,0xaeb1b2);k.posts(104,120,2.6,k.first+1,3.6,.06,.95,0x94989a);k.words('44 ON MAIN',107.2,k.first+3,1.2,4.6,0x4f6f9c,{out:1})}}],
+  more(k){k.slab(104,120,k.first,1,1.6,0xc6c9c9);k.slab(104,120,k.first+1,3.6,.9,0xaeb1b2);k.posts(104,120,2.6,k.first+1,3.6,.06,.95,0x94989a);k.words('44 ON MAIN',107.2,k.first+3,1.2,4.6,0x4f6f9c,{out:1})}}],
  [127,30,{...old,floors:3,high:3.5,wall:NAVY,trim:WHITE,bay:3,frac:.44,kind:4,top:.5,shops:false,cover:0,
   more(k){if(k.l>16)return;k.shape([[121.4,k.top+.4],[132.9,k.top+.4],[127.2,k.top+4]],NAVY,-.05);k.shape([[121,k.top+.3],[127.2,k.top+4.1],[133.3,k.top+.3],[133.3,k.top+.7],[127.2,k.top+4.6],[121,k.top+.7]],WHITE,.02);k.windows([127.2],k.top+1,1,1.3,{from:.1});k.words('PRIVATE CLIENT HOLDINGS',127.2,k.first+.35,.5,8,WHITE,{out:.2})}}],
  [144,18,{...old,look:'deco',floors:2,high:3.9,wall:WHITE,trim:0xe4e2da,bay:2.7,frac:.52,kind:4,top:.7,board:0x2a62a8,slab:0xd8d6ce,shops:['Convenience',"Ocean's 2 Fisheries"], // Van Ryn House
   more(k){k.shape([[138,k.top+.6],[150.4,k.top+.6],[150.4,k.top+1],[147.6,k.top+1],[147.6,k.top+1.6],[145.6,k.top+1.6],[145.6,k.top+2.1],[142.8,k.top+2.1],[142.8,k.top+1.6],[140.8,k.top+1.6],[140.8,k.top+1],[138,k.top+1]],WHITE,-.02);k.words('VAN RYN HOUSE',144.2,k.top+1,.6,5.4,CHARCOAL,{out:.03})}}],
  [165,20,{...late,floors:3,high:3.7,wall:CONCRETE,trim:0x8f8d87,kind:3,bay:3,frac:.96,sill:1,head:2.7,top:1,board:0x34373a,slab:0x8f8d87,shops:['Vodacom','Launderette','Bistro','To Let','Hair Studio'],
-  more(k){for(let i=0;i<3;i++)k.all(k.first+i*3.7-.45,1.35,.75,0xb3b1aa);k.posts(150,181,6,k.first,k.top-k.first,.35,.6,0x9d9b95)}}],
+  more(k){for(let i=0;i<3;i++)k.all(k.first+i*3.7-(i?.45:.02),i?1.35:.92,.75,0xb3b1aa);k.posts(150,181,6,k.first,k.top-k.first,.35,.6,0x9d9b95)}}],
  [198,40,{cut:[
   [-1e4,208,{...late,floors:2,high:4.6,wall:0xecebe6,trim:0xd8d7d1,kind:3,bay:4.4,frac:.9,sill:.6,head:3.7,top:.9,board:0x2b2d30,slab:0xd8d7d1,shops:['Design Studio','Furniture','Furniture','Gallery']}],
   [208,1e4,{...late,floors:2,high:4.4,wall:0xecebe6,trim:0xdcdbd5,kind:0,top:1.1,shops:false,cover:0,more(k){k.words('GALLERY',211,4.6,.6,2.6,CHARCOAL)}}]]}],
@@ -189,7 +189,7 @@ const ROWS=[
  [867,30,{...late,floors:2,high:3.7,wall:0x43474b,trim:0x34373b,kind:0,top:.5,shops:false,cover:0,more(k){k.glass(856,878,k.first+.9,2,0x5d686f,{bay:1.4,frame:0xc3c6c8});k.slab(856,878,k.first-.2,.35,1.5,0x2b2e32);k.posts(856,878,1.6,k.first+.15,.95,.06,.06,0x2b2e32,13,1.4);k.slab(856,878,k.first+1.05,.06,1.5,0x2b2e32);for(let s of [861,867,873])k.slab(s-1.9,s+1.9,.1,2.6,.05,0x34373b)}}],
  [885,30,{cut:[
   [-1e4,884.5,{...late,floors:1,high:4.6,wall:0x2e2b29,trim:0x2e2b29,kind:0,top:.6,board:0x231f1d,slab:0x2e2b29,shops:['Restaurant'],more(k){k.columns(877,884,3,2.4,3.4,.09,0x6b4a30,{square:true})}}],
-  [884.5,1e4,{...late,floors:1,high:4.9,wall:0x24272a,trim:0x24272a,kind:0,top:1.1,board:0x1d5a3c,slab:0x24272a,cover:0,shops:['Beds','The Bed Centre'],more(k){k.slab(884,896,4.1,1.5,.4,0x1d5a3c);k.words('THE BED CENTRE',889.5,4.85,.9,8,WHITE,{out:.5})}}]]}],
+  [884.5,1e4,{...late,floors:1,high:4.9,wall:0x24272a,trim:0x24272a,kind:0,top:1.1,board:0x1d5a3c,slab:0x24272a,cover:0,mute:true,shops:['Beds','The Bed Centre'],more(k){k.slab(884,896,4.1,1.5,.4,0x1d5a3c);k.words('THE BED CENTRE',889.5,4.85,.9,8,WHITE,{out:.5})}}]]}],
  [910,43,{...flats,floors:3,high:3.4,wall:0x959aa2,trim:WHITE,bay:2.8,frac:.42,kind:4,sill:.8,head:2.4,top:.9,shops:false}],
  [980,28,{...flats,floors:3,high:3,wall:0xe3d8c4,trim:0xefe9da,bay:3.4,frac:.6,kind:1,rails:'solid',whole:false,reach:1.3,top:.3,shops:false}],
  [1192,26,{...cottage,cover:0,floors:2,high:3,wall:WHITE,trim:CHARCOAL,roof:0x8f8473}],
@@ -223,7 +223,7 @@ function connect(k){
  k.all(k.top+.9,.45,.45,0xefe7d2);k.all(k.top-.05,.12,.12,0xd3cebf);k.all(3.55,.5,2.2,0xd6d1c3);k.all(.1,2.6,.05,0x3f4a4f)}
 function twenty(k){
  let S=k.l,WALL=0x9d9384,n=max(1,round(S/7.4)),w=S/n,main=k.on(828)&&S>30
- k.all(k.first-.35,.35,.3,0xb3a999);k.all(k.first+.1,.1,.18,0x8a8072);for(let i=1;i<9;i++)k.all(i*.42-.1,.03,.05,0x8a8072)
+ k.all(k.first-.35,.35,.3,0xb3a999);k.all(k.first+.1,.1,.18,0x8a8072);for(let i=1;i<9;i++)k.all(i*.42-.1,.03,.036,0x8a8072)
  k.all(k.first+7.5,.45,.55,0xb3a999)
  let mid=(n-1)/2;for(let i=0;i<n;i++){let q=((i+.5)/n-.5)*S,{x,z,nx,nz}=k.e,X=x+q*nz,Z=z-q*nx,door=main&&i===Math.ceil(mid)
   if(door){k.part(q,.03,.2,11,5,.05,0x2f3840);for(let j=-2;j<=2;j++)k.part(q+j*1.15,.08,.2,11,.09,.06,0x6d6960);for(let j=1;j<5;j++)k.part(q,.08,j*2.2,.09,5,.06,0x6d6960);k.part(q,.03,4,.6,5.4,.7,0xb3a999);lettering('20 ON MAIN',X+nx*.8,k.y0+8.4,Z+nz*.8,4.4,.8,nx,nz,WHITE);continue}
@@ -347,7 +347,7 @@ const GROWN={gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a
 // street lamps, tall and bent over the road: s and d
 const LAMPS=[[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9],[411.8,-7.3],[438.4,-10.6],[467,-8.9],[505,-6.9],[546.1,-6.8],[587.4,-7.3],[637.6,-7.5],[437.5,7.6],[485.7,10.2],[525.9,6.8],[565.4,7],[610.2,6.9]]
 // traffic lights: s, d, and which way the traffic goes that they are for: 1 south, -1 north, 2 up to Main Road from the station, -2 down to it from the mall
-const SIGNALS=[[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1]]
+const SIGNALS=[[273.4,7.1,-1],[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1]]
 // where cars stand along the kerb: s from, to, d. Then those for sale in front of Mazda, with their noses to the road
 const PARKING=[[347,385,-7.1],[462,493,-7.1],[457,521,8.6],[552,560,7.9]]
 const FORECOURT=[614.4,620.8,623.9,627.1,633.2,637.2]
@@ -506,7 +506,7 @@ CITY.local.push((area,i,j,data)=>{
   for(let [s,d,h,w,kind] of [...TREES,...YARD]){let [x,z]=point(s,d).map(v=>round(v*10)/10),own=GROWN[kind];if(!mine(x,z))continue
    if(own)CITY.growing(x,z,(X,Z)=>own.draw?CITY.claremont.grow[own.draw](X,Z,h,w):CITY.kit([X,Z],[1,0]).tree(0,0,{...own,h,w}));(data.trees??=[]).push([x,z,own?9:kind,h,w])}
   for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),'tall'])}
-  if(data.signals)data.signals=data.signals.filter(([x,z])=>{let [s,d]=along(x,z);return s<405||s>640||abs(d)>15})
+  if(data.signals)data.signals=data.signals.filter(([x,z])=>{let [s,d]=along(x,z);return !(s>262&&s<285&&d>0&&d<12)&&(s<405||s>640||abs(d)>15)})
   for(let [s,d,way] of SIGNALS){let [x,z]=spot(s,d),[u,v]=abs(way)>1?spot(s,d+way):spot(s+way,d);if(mine(x,z))(data.signals??=[]).push([x,z,Math.atan2(u-x,v-z)])}
   for(let s of FORECOURT){let [x,z]=spot(s,-11.4),[u,v]=spot(s-.25,0);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z),'sale'])}
   for(let [a,b,d] of PARKING)for(let s=a+3;s<b-2;s+=6){let [x,z]=spot(s,d),[u,v]=spot(s+(d<0?1:-1),d);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z)])}}
