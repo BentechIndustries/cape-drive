@@ -926,7 +926,7 @@ def build(name):
     if name in WILD:  # the lanes of a car park run round and beside its bays: all of it is tar
         bays = [x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x) and x['w'].intersects(scene)]
         lots = [g for g in polys(closed(shapely.union_all([flat(p, 6, 0) for n, w, p, *_ in R if not n] + bays), 3)) if g.area > 250]
-        cover += [(14, Polygon(g.exterior)) for g in lots]
+        cover += [(14, Polygon(g.exterior, [h for h in g.interiors if Polygon(h).area > 2500])) for g in lots]  # but not what a road goes round, such as a reservoir
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20))
