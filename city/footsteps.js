@@ -21,7 +21,7 @@ const ON={paving:1,grass:.8,grit:1.25},WET=1.4
 const clips={},last={}
 let ctx,out
 function begin(){
- ctx=motorCtx;out=ctx.createDynamicsCompressor();out.threshold.value=-12;out.knee.value=8;out.ratio.value=5;out.attack.value=.003;out.release.value=.1;out.connect(ctx.destination)
+ ctx=motorCtx;out=ctx.createDynamicsCompressor();out.threshold.value=-12;out.knee.value=8;out.ratio.value=5;out.attack.value=.003;out.release.value=.1;out.connect(CITY.mix('me'))
  let load=(kind,texts)=>{clips[kind]=[];for(let text of texts)ctx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(got=>clips[kind].push(got)).catch(()=>console.warn('Could not load a footstep'))}
  load('paving',takes.run.map(clip=>clip.src.split(',')[1]));for(let kind in CITY.stepTakes)load(kind,CITY.stepTakes[kind])}
 function play(kind,loud,rate,pan,muffle){

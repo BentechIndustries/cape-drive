@@ -230,7 +230,7 @@ function hoot(o,kind){
  if(!recording){if(!asked){asked=true;motorCtx.decodeAudioData(Uint8Array.from(atob(horn.src.split(',')[1]),c=>c.charCodeAt(0)).buffer).then(b=>recording=b).catch(()=>console.warn('Could not load the hooter'))}return}
  let p=me(),t=motorCtx.currentTime+.01,gain=motorCtx.createGain(),soft=motorCtx.createBiquadFilter(),side=motorCtx.createStereoPanner(),view=cam.matrixWorld.elements
  soft.type='lowpass';soft.frequency.value=9000/(1+d/14);side.pan.value=clamp(((o.x-p.x)*view[0]+(o.z-p.z)*view[2])/(d+4),-.8,.8)
- let loud=LOUD*ambient9.value/100*(1/(1+(d/11)**1.5)-1/(1+(95/11)**1.5));gain.gain.value=0;gain.connect(soft).connect(side).connect(motorCtx.destination)
+ let loud=LOUD*ambient9.value/100*(1/(1+(d/11)**1.5)-1/(1+(95/11)**1.5));gain.gain.value=0;gain.connect(soft).connect(side).connect(CITY.mix('street'))
  let src=motorCtx.createBufferSource();src.buffer=recording;src.loop=true;src.loopStart=recording.duration*.3;src.loopEnd=recording.duration*.7;src.playbackRate.value=1.12+.3*hash(o.tag+1,Math.floor(o.pace*1e4)) // every taxi has its own
  for(let [a,l] of KINDS[kind]){gain.gain.setValueAtTime(0,t+a);gain.gain.linearRampToValueAtTime(loud,t+a+.012);gain.gain.setValueAtTime(loud,t+a+l);gain.gain.linearRampToValueAtTime(0,t+a+l+.03)}
  let [a,l]=KINDS[kind].at(-1);src.connect(gain);src.start(t,recording.duration*.3);src.stop(t+a+l+.06);src.onended=()=>side.disconnect()}

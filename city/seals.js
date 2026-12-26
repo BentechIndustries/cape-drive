@@ -163,7 +163,7 @@ const LIST=[['bark',.1],['bark',.45],['bark',.8],['bark',1],['bleat',.1],['bleat
 CITY.sealVoices=()=>LIST.map(q=>voice(...q)) // for listening to them outside the game
 function ready(){ // one clip a time, so that no frame waits for them
  let ctx=motorCtx;if(muted||paused||launching||!ctx||ctx.state!=='running')return false
- if(!bus){bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;bus.connect(ctx.destination)}
+ if(!bus){bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;bus.connect(CITY.mix('street'))}
  if(voices.length<LIST.length){let v=voice(...LIST[voices.length]),b=ctx.createBuffer(1,v.data.length,RATE);b.copyToChannel(v.data,0);voices.push({kind:v.kind,b});return false}
  return true}
 let talk=[]

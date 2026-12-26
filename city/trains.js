@@ -430,11 +430,12 @@ let rumble=null,hoot=0
 function noise(x,z){
  if(!motorCtx||motorCtx.state!=='running')return
  if(!rumble){let n=motorCtx.sampleRate*2,b=motorCtx.createBuffer(1,n,motorCtx.sampleRate),d=b.getChannelData(0),l=0;for(let i=0;i<n;i++){l=l*.97+(Math.random()*2-1)*.03;d[i]=l*9*(1+.35*Math.sin(i/motorCtx.sampleRate*PI*4))}
-  let s=motorCtx.createBufferSource();s.buffer=b;s.loop=true;rumble=motorCtx.createGain();rumble.gain.value=0;s.connect(rumble);rumble.connect(motorCtx.destination);s.start();rumble.src=s}
- let loud=0,v=0,call=null;for(let o of carsNow){let d=hypot(o.x-x,o.z-z);if(d<220){let k=Math.min(1,o.v/12)/(1+(d/14)**1.5);if(k>loud){loud=k;v=o.v}
+  let s=motorCtx.createBufferSource();s.buffer=b;s.loop=true;rumble=motorCtx.createGain();rumble.gain.value=0;rumble.side=motorCtx.createStereoPanner();s.connect(rumble);rumble.connect(rumble.side).connect(CITY.mix('street'));s.start();rumble.src=s}
+ let loud=0,v=0,call=null,at=null;for(let o of carsNow){let d=hypot(o.x-x,o.z-z);if(d<220){let k=Math.min(1,o.v/12)/(1+(d/14)**1.5);if(k>loud){loud=k;v=o.v;at=o}
   if(o.first&&o.v>4&&d<130){let on=(x-o.x)*sin(o.r)+(z-o.z)*cos(o.r),by=Math.abs((x-o.x)*cos(o.r)-(z-o.z)*sin(o.r));if(on>8&&by<3.2)call=o}}}
+ if(at)rumble.side.pan.setTargetAtTime(CITY.mix.side(at.x,at.z,8),motorCtx.currentTime,.15)
  rumble.gain.setTargetAtTime(muted||paused?0:.5*loud,motorCtx.currentTime,.15);rumble.src.playbackRate.setTargetAtTime(.6+v/22,motorCtx.currentTime,.2)
- if(call&&!muted&&!paused&&motorCtx.currentTime>hoot){hoot=motorCtx.currentTime+3.5;let g=motorCtx.createGain(),t=motorCtx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.setValueAtTime(.16,t+1);g.gain.linearRampToValueAtTime(0,t+1.3);g.connect(motorCtx.destination)
+ if(call&&!muted&&!paused&&motorCtx.currentTime>hoot){hoot=motorCtx.currentTime+3.5;let g=motorCtx.createGain(),t=motorCtx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.setValueAtTime(.16,t+1);g.gain.linearRampToValueAtTime(0,t+1.3);g.connect(CITY.mix('street'))
   for(let f of [311,370,466]){let o=motorCtx.createOscillator();o.type='sawtooth';o.frequency.value=f;let q=motorCtx.createBiquadFilter();q.type='lowpass';q.frequency.value=1500;o.connect(q);q.connect(g);o.start(t);o.stop(t+1.35)}}}
 
 // ---------------------------------------------------------------- every frame

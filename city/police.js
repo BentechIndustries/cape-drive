@@ -364,7 +364,7 @@ function wail(dt){
   return}
  if(!siren){
   let tone=c.createOscillator(),soft=c.createBiquadFilter(),loud=c.createGain(),side=c.createStereoPanner()
-  tone.type='sawtooth';soft.type='lowpass';loud.gain.value=0;tone.connect(soft).connect(loud).connect(side).connect(c.destination);tone.start();siren={tone,soft,loud,side}}
+  tone.type='sawtooth';soft.type='lowpass';loud.gain.value=0;tone.connect(soft).connect(loud).connect(side).connect(CITY.mix('loud'));tone.start();siren={tone,soft,loud,side}}
  if(siren.car!==car){siren.car=car;siren.was=null}
  let t=c.currentTime,view=cam.matrixWorld.elements,near=siren.was===null?0:clamp((siren.was-d)/(dt||1),-45,45);siren.was=d
  siren.fast=siren.fast?d<75:d<55;howl+=dt/(siren.fast?.36:4.6)

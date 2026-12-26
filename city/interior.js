@@ -367,7 +367,7 @@ const site={
    if(place.cars)showFleet([place.carsShow()?place.cars:[]])
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();watch.gear(shut>.4);dayInside();monitor9(elapsed);labels();plan()
-   let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
+   if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);CITY.placeSounds.indoors(.1,isShut()?0:clamp(about.length/16,0,1))
    if(!pending&&!hold){let d=doorIn(person.x,person.z,3.4);if(d)goOut(d)}}
   composeFrame();watchSpeed(elapsed)}}
 // ---------------------------------------------------------------- closing time and security

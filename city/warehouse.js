@@ -548,7 +548,7 @@ function rounds(dt){
 function keepBest(done){let b=best();if(done>(b.rounds||0)||done===(b.rounds||0)&&downs>(b.downs||0))try{localStorage.setItem(SAVE,JSON.stringify({rounds:done,downs}))}catch{}}
 function bell(){ // struck iron, made here
  let c=motorCtx;if(!c||muted||c.state!=='running')return
- let t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22*ambient9.value/100+1e-4,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2.2);g.connect(c.destination)
+ let t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22*ambient9.value/100+1e-4,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2.2);g.connect(CITY.mix('room'))
  for(let [f,a] of [[196,.5],[311,.35],[523,.25],[847,.12]]){let o=c.createOscillator(),k=c.createGain();o.frequency.value=f;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+2.3)}}
 
 // ---------------------------------------------------------------- on the screen
@@ -609,7 +609,6 @@ function start(){
  let was=mall;if(!scene)build()
  wasWalking={mall:was,walk,person:person.clone(),yaw,pitch,y:onfoot.hero.y};lent=people.splice(0);responding=CITY.response;CITY.response=null // nobody calls the armed response from here
  arena.on=true;mall=arena;ownClock(true);faceAt=-1;lend(true);shine(true);refresh();onfoot.solids.use(store);lastTrack=null;stopHorn();walk=true;intro=0
- for(let l of [surf,city9,passing9])l.volume=0
  document.body.classList.add('mission');title.textContent='Mission paused';start9();begin();gates()}
 function stop(){
  if(!arena.on)return
@@ -645,7 +644,7 @@ const arena={
    clockFace();light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
    if(shoutTill>0&&(shoutTill-=elapsed)<=0)shouting.style.opacity=0
    hint.innerHTML=CITY.combat.hint||'Shift　Run　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 Q　Dodge　 ·　 P　Pause'
-   if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=ambient9.value/100*.12}
+   if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);CITY.placeSounds.indoors(.12)}
   composeFrame()}}
 startDrive.insertAdjacentHTML('afterend','<button id="pickMission">Missions</button>')
 el('pickMission').onclick=()=>{let b=best();el('missionBest').textContent=b.rounds?`Your best: ${plural(b.rounds,'round')}.`:'';menu.hidden=false;el('goWarehouse').focus()}

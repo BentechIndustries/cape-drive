@@ -63,7 +63,7 @@ function sound9(on){
  if(!motorCtx||motorCtx.state!=='running')return
  if(!rumble){if(!on)return;let s=motorCtx.createBufferSource(),b=motorCtx.createBuffer(1,motorCtx.sampleRate,motorCtx.sampleRate),d=b.getChannelData(0),f=motorCtx.createBiquadFilter(),g=motorCtx.createGain()
   for(let i=0;i<d.length;i++){let t=i/motorCtx.sampleRate;d[i]=(Math.random()*2-1)*(.25+.75*Math.exp(-(t*14%1)*9))+.3*sin(2*PI*100*t)}
-  s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=900;g.gain.value=0;s.connect(f);f.connect(g);g.connect(motorCtx.destination);s.start();rumble=g}
+  s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=900;g.gain.value=0;s.connect(f);f.connect(g);g.connect(CITY.mix('street'));s.start();rumble=g}
  rumble.gain.setTargetAtTime(on&&!muted&&!paused?.09*ambient9.value/65:0,motorCtx.currentTime,.05)}
 function move(q,want,dt,draw){
  let was=q.open;q.open=clamp(was+(want?1:-1)*SPEED*dt,0,1);if(q.open===was)return false

@@ -57,7 +57,7 @@ function around(name,b){let src=ctx.createBufferSource(),gain=ctx.createGain();s
 function begin(){
  ctx=motorCtx;bus=ctx.createGain();bus.gain.value=0;tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=16000;tone.Q.value=-3
  let limit=ctx.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=8;limit.attack.value=.003;limit.release.value=.14
- bus.connect(tone).connect(limit).connect(ctx.destination)
+ bus.connect(tone).connect(limit).connect(CITY.mix('car'))
  for(let name in CITY.skids)record(name,CITY.skids[name])
  CITY.brakes.forEach((text,i)=>ctx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(got=>stops[i]=got).catch(()=>console.warn('Could not load a braking sound')))
  brakes=ctx.createGain();brakes.gain.value=0;brakes.connect(bus)

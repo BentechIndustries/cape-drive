@@ -234,7 +234,6 @@ function step(dt){
   o.hustle.next-=dt;if(o.phase==='load'?!o.shut&&Math.random()<dt/60:o.phase==='out'&&o.blocked&&o.wait>2.5)CITY.hustle.hoot(o,o.phase==='load'?'here':'wait')
   drive(o,dt);if(o.shaking)place(o)
   let d=hypot(o.x-me.x,o.z-me.z);if(d<30)nearbyCars.push(o)
-  if(o.speed)passing=Math.max(passing,(.24+.76*o.speed/11)/(1+d*.075))
   if(o.u>415)loose.push({kind:'taxi',x:o.x,z:o.z,r:o.r,up:o.y-gnd(o.x,o.z)})
   if(o.phase==='out'&&o.s>=wayOf(o).end-3)leave(o)
   else if((o.wait>45&&o.phase==='out'||!(o.run[3]>0)&&!o.stop)&&unseen(o.x,o.z))drop(o)}} // stuck, or nobody at the wheel any more

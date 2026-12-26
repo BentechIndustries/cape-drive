@@ -604,7 +604,13 @@ Run people over, or let a guard of ADT phone them, and the police come: a marked
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. The day starts at the hour you pick, 15:00 at first, and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Turn off **Day cycles** and the time of day stands still. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch, and [the supercar](#the-supercar) has an engine of its own. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. The day starts at the hour you pick, 15:00 at first, and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Turn off **Day cycles** and the time of day stands still. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch, and [the supercar](#the-supercar) has an engine of its own.
+
+### Sound
+
+* **Places** (`city/places-sound.js`): waves on every shore, water against the quays, wind on the mountain, leaves in the woods, the hum of the town, distant traffic, voices where people are and crickets at night. Gulls, doves, sparrows, hadedas, starlings, guineafowl, the clink of masts and a ship's horn come now and then, from one side. No place is named: `survey` works it out from the coast, the heights, the woods, the houses, the streets and the people, so a new area has its sounds by itself. `LOUD` and `CALLS` hold how loud each one is and how often it comes. Waves, hum and distant traffic are recordings in `index.html`, and the rest is made in the browser.
+* **Cars** (`city/traffic-sounds.js`): each one near the player is heard from where it is, with an engine that suits its kind (`KIND`) and changes gear, tyres that roar with the speed, and a pitch that drops as it comes past. Only the eight that are easiest to hear are played, or five on phones.
+* **The mix** (`city/mix.js`): every sound goes out through a group, as in `node.connect(CITY.mix('street'))`, and never straight to `destination`. The street is dull from the driver's seat and in a bus, and silent inside a building. `CITY.mix.duck` pushes it back for a moment after a shot or a crash, and `CITY.mix.side(x, z)` tells from which side something is heard. Hooters are the only sounds that still go round it.
 
 ### Headlights
 
