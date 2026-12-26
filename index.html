@@ -46,6 +46,15 @@ nav button+button{position:relative}
 @media(min-width:681px) and (max-width:850px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
 @media(min-width:681px) and (max-height:480px){}
 @media(max-width:680px) and (pointer:fine){#dial{left:calc(3% + 162px);bottom:60px}}
+nav button:not(#exitCar) span{display:none}
+/* With a mouse and keys: no panel and no boxes to tap, but the key and what it does, as light as the speed and the logo */
+@media(pointer:fine){body:not(:has(#showTouch:checked)){
+nav{top:26px;padding:0;gap:4px;border:0;background:none;box-shadow:none;backdrop-filter:none;filter:drop-shadow(0 1px 2px #071922d9) drop-shadow(0 0 7px #07192280)}
+nav button{width:auto;min-width:0;height:28px;padding:0 6px;gap:7px;border-radius:5px;background:none;color:#fff9ea;font:600 13px Arial;white-space:nowrap}
+nav button:hover{background:none;color:#5fd3a0}
+nav button[data-press]:before{content:attr(data-press);box-sizing:border-box;min-width:20px;padding:2px 5px;border:1px solid;border-bottom-width:2px;border-radius:4px;text-align:center;font:bold 11px/1.2 Arial}
+nav button[data-press] span{display:inline}nav button[data-press] svg{display:none}}}
+@media(pointer:fine) and (max-width:1000px){body:not(:has(#showTouch:checked)) nav button[data-press] span{display:none}}
 </style>
 <div id="roadCall"  role="status"><small id="district">SEA POINT</small><span id="roadName"></span></div>
 <svg hidden style="display:none"><symbol id="logo" viewBox="0 0 1629 226"><path fill="var(--ridge,currentColor)" d="M3.2 206.4L81.7 156.3L132.8 85.9L166.8 78.9L220.3 5.1L276.6 50.2L321.9 68.6L344.1 28L389.1 19L957.9 19L1628.6 28L1628.6 28L957.9 37L390.9 37L355.9 44L330.1 91.4L267.4 65.8L223.7 30.9L177.2 95.1L143.2 102.1L94.3 169.7L12.8 221.6Z"/><path fill="currentColor" d="M188.3 222 201.4 147.8H158L162.9 119.7H286.5L281.6 147.8H238.1L225.1 222ZM275.1 222 342.4 119.7H382.9L414.4 222H375.7L372 208.5H321.9L313.6 222ZM337.5 183H365.3L361.2 165.8Q360.9 164.6 360.5 162.6Q360.1 160.6 359.8 158.1Q359.4 155.5 358.9 153Q358.5 150.5 358.2 148.4H357.2Q355.8 150.9 354 154.2Q352.3 157.5 350.5 160.6Q348.8 163.7 347.6 165.8ZM428.7 222 446.7 119.7H532.1Q540.6 119.7 547.2 122.5Q553.8 125.2 557.7 130.2Q561.5 135.2 561.5 141.9Q561.5 150.3 558 155.8Q554.4 161.3 549.1 164.4Q543.8 167.4 538.3 168.6L538.2 169.2Q545.3 171.1 550.3 175.7Q555.3 180.2 555.3 189.4Q555.3 199 551 206.3Q546.7 213.7 538.9 217.8Q531.2 222 520.9 222ZM469.6 198.2H507.4Q510.2 198.2 512.7 197Q515.1 195.8 516.7 193.4Q518.3 190.9 518.3 187.2Q518.3 184.4 516.1 182.5Q513.9 180.7 510.5 180.7H472.8ZM476.5 159.6H511.9Q513.9 159.6 515.8 158.9Q517.7 158.2 519.3 156.9Q520.9 155.5 521.8 153.5Q522.7 151.5 522.7 148.8Q522.7 146 520.6 144.1Q518.4 142.2 515 142.2H479.6ZM569 222 587 119.7H623.7L610.7 193.9H677L672.1 222ZM687.9 222 705.9 119.7H815.2L810.7 145.1H738.3L735.9 158.4H798.4L794.2 182.4H731.8L729.2 196.6H802.8L798.4 222ZM832.8 165.2 829.2 143.9 833.4 119.7H863.7L859.5 143.9L848.5 165.2ZM928.9 223.8Q916 223.8 905 222.4Q894 221.1 885.7 218Q877.5 214.9 872.8 209.4Q868.2 203.9 868.2 195.4Q868.2 193.6 868.5 191.2Q868.7 188.8 869.3 187.4H905.1Q904.7 188.4 904.5 189.4Q904.4 190.5 904.4 191.2Q904.4 194.9 907.1 196.9Q909.9 199 914.9 199.6Q919.8 200.3 926.4 200.3Q929.8 200.3 933.8 200.1Q937.8 199.8 941.5 199.2Q945.1 198.5 947.4 197Q949.7 195.5 949.7 192.9Q949.7 190.3 946.3 188.9Q942.9 187.5 937.2 186.7Q931.4 185.9 924.4 185.1Q917.3 184.2 910.2 182.9Q903.8 181.7 897.8 179.7Q891.9 177.7 887.1 174.6Q882.4 171.4 879.6 166.8Q876.9 162.1 876.9 155.4Q876.9 145.1 881.9 138Q887 130.9 895.6 126.4Q904.2 121.9 915.2 119.9Q926.1 117.9 937.8 117.9Q949.1 117.9 959 119.4Q968.9 120.9 976.3 124Q983.8 127.1 988 132.2Q992.2 137.2 992.2 144.5Q992.2 145.7 992.1 147.2Q991.9 148.7 991.5 151.2H956Q956.1 150.5 956.1 150Q956.1 149.4 956.1 149.1Q956.1 145.3 952 142.7Q947.9 140.2 938.4 140.2Q930.7 140.2 925.7 141.3Q920.7 142.3 918.3 143.9Q915.8 145.6 915.8 147.5Q915.8 149.9 918.6 151.2Q921.3 152.6 926.1 153.4Q930.8 154.2 936.9 154.9Q942.9 155.5 949.3 156.4Q956.4 157.5 963.5 159.2Q970.5 160.9 976.3 163.9Q982 166.8 985.4 171.7Q988.8 176.5 988.8 183.8Q988.8 194.5 984 202.1Q979.2 209.7 970.8 214.5Q962.5 219.3 951.7 221.6Q940.9 223.8 928.9 223.8ZM1046.2 222 1064.2 119.7H1173.5L1169 145.1H1096.6L1094.2 158.4H1156.7L1152.5 182.4H1090.1L1087.5 196.6H1161.1L1156.7 222ZM1176.1 222 1194.1 119.7H1250.6Q1277.3 119.7 1292.2 130.6Q1307.1 141.4 1307.1 161.5Q1307.1 172.8 1303.9 182.3Q1300.7 191.8 1294.9 199.1Q1288.9 206.7 1280.3 211.7Q1271.7 216.8 1261.1 219.4Q1250.6 222 1238.5 222ZM1217.3 196.6H1237.8Q1243.7 196.6 1248.9 194.8Q1254 193 1258 189.8Q1262 186.6 1264.6 182.2Q1267.2 177.8 1268.1 172.5Q1268.6 169.8 1268.8 168.3Q1269 166.8 1269.1 165.9Q1269.2 164.9 1269.2 164.2Q1269.2 158.4 1266.6 154.1Q1264 149.9 1259 147.5Q1254 145.1 1246.9 145.1H1226.3ZM1377.5 223.8Q1348.9 223.8 1334.6 213.7Q1320.2 203.6 1320.2 183Q1320.2 169.8 1323.9 159Q1327.7 148.3 1334.5 140.4Q1341.2 132.8 1350.6 127.8Q1359.9 122.8 1371.8 120.4Q1383.7 117.9 1397.5 117.9Q1410.3 117.9 1421.3 120Q1432.2 122.1 1440.5 126.2Q1448.8 130.4 1453.4 136.6Q1458.1 142.7 1458.1 151.1Q1458.1 152.4 1457.9 153.8Q1457.8 155.2 1457.5 156.7H1421.8Q1421.8 156.4 1421.8 156Q1421.9 155.5 1421.9 155.2Q1421.9 152.4 1420.1 150.2Q1418.2 148 1414.9 146.5Q1411.5 145 1407.1 144.2Q1402.7 143.3 1397.7 143.3Q1389.2 143.3 1382.7 145.1Q1376.1 146.9 1371.4 150.2Q1366.6 153.5 1363.7 158.2Q1360.8 163 1359.5 169.1Q1359 171.3 1358.7 172.8Q1358.4 174.3 1358.4 175.4Q1358.3 176.5 1358.2 177.4Q1358.1 178.3 1358.1 179Q1358.1 185.7 1361.2 190Q1364.2 194.2 1370.4 196.3Q1376.6 198.4 1385.8 198.4Q1393.4 198.4 1400.1 197Q1406.9 195.7 1411.4 192.9Q1415.8 190.2 1416.4 186.3L1416.6 185.7H1385.5L1389.2 164.9H1456.3L1446.2 222H1425.3L1424 210.7Q1417.8 215 1410.5 218Q1403.3 221 1395.2 222.4Q1387 223.8 1377.5 223.8ZM1469.3 222 1487.3 119.7H1596.6L1592.1 145.1H1519.7L1517.3 158.4H1579.7L1575.6 182.4H1513.1L1510.6 196.6H1584.2L1579.7 222Z"/></symbol></svg>
@@ -113,7 +122,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <fieldset><legend>Graphics</legend><div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <label>Frame monitor<input id="meter9" type="checkbox"></label></fieldset>
 <fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6.3">Sunrise</option><option value="15" selected>Afternoon</option><option value="17.8">Sunset</option><option value="23">Night</option></select>
-<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label></fieldset>
+<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off" checked></label></fieldset>
 <fieldset><legend>Sound</legend><label>Sound<input id="loud9" type="checkbox" autocomplete="off"></label>
 <label>Car<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
@@ -5030,12 +5039,13 @@ close:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',locate:'M1
 function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?3.8:1.85)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[k]+'"/></svg>'}
 function buttonFace(el,k,title,label=''){
 if(el.title===title&&el.dataset?.glyph===k)return
+let key=/\((\w)\)$/.exec(title)?.[1];if(key)el.dataset.press=key;else el.removeAttribute('data-press') // shown in the row at the top right
 el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',k);el.innerHTML=icon(k)+(label?'<span>'+label+'</span>':'')}
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
-buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
-buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
+buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)',paused?'Resume':'Pause')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
+buttonFace(camera9,'camera','Change camera (C)','View');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset car')
 let currentStreet='',proposed='',elapsed=0,shown=0
 // the name of high ground that belongs to no suburb
@@ -5160,8 +5170,8 @@ if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.weapons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
-if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
-onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
+if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='v')CITY.weapons?.windUp();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
+onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='v')CITY.weapons?.letFly();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
@@ -6541,7 +6551,8 @@ function onFoot(dt,up,down,jump){
   else if(dive||f<0&&h.held_>.25){if(low||!hang(l))letGo()}
   else if(f>0&&h.held_>(low?.3:.2)){if(low)climbUp(l);else{
    let up=findLedge(ix,iz,.9,.3,2.3),x=X+ix*.7,z=Z+iz*.7,g=floorAt(x,z,Y+.4) // or simply on, where the edge is that of a terrace
-   if(up)pullUp(up,ix,iz);else if(g>Y-.6&&!offMap(x,z)&&roomFor(x,z,g+STEP,g+1.5)&&roomFor((X+x)/2,(Z+z)/2,Y+STEP,Y+1.5,.2)){letGo(.2);vx=ix*2;vz=iz*2;vy=1}}}
+   if(up)pullUp(up,ix,iz);else if(CITY.climbing.stepOn(l)){} // a roof that rises from its edge
+   else if(g>Y-.6&&!offMap(x,z)&&roomFor(x,z,g+STEP,g+1.5)&&roomFor((X+x)/2,(Z+z)/2,Y+STEP,Y+1.5,.2)){letGo(.2);vx=ix*2;vz=iz*2;vy=1}}}
   else if(way){ // along the edge, as far as there is something under the leading hand or foot
    let go=way*dt*(low?.85:1),reach=way*(low?.24:.12),q=lipAt(l.x-iz*(go+reach)+l.nx*.3,l.z+ix*(go+reach)+l.nz*.3,ix,iz,.6,l.y-.1,l.y+.1,l.y)||l.rim&&rimAt(l.x-iz*(go+reach)+l.nx*.3,l.z+ix*(go+reach)+l.nz*.3,ix,iz,l.y,.6)
    if(l.beam){let t=alongBeam(l.beam,l.x-iz*go,l.z+ix*go),n={...l,x:l.x-iz*go,z:l.z+ix*go,y:beamY(l.beam,t)},p=hangFrom(n);if((l.beam.mast?t>.24&&t<l.beam.l-.24:t>.42&&t<2*l.beam.k-.6)&&clearTo(p,.18)){h.grip=n;person.x=p.x;person.z=p.z;h.y=p.y}}
@@ -6607,8 +6618,8 @@ function onFoot(dt,up,down,jump){
     if(o&&(vy<-6?catchPole(.75):grabPipe(o)))busy=true
     else{
      lip=lipAt(X,Z,dx,dz,low?.95:.7+go*.03,Y+(low?.5:1.3),Y+(low?1.45:2.2),Y+(low?1:1.95))
-     // a sill has a wall behind it. The top of a barrier is there to stand on
-     let past=lip&&low&&(findLedge(dx,dz,1.05,STEP+.03,2.2)||[.4,1.1].every(h=>!firstAt(slice(lip.x,lip.z,dx,dz,.6),lip.y+h))&&'none')
+     // a sill has a wall behind it, and the edge of a roof may rise from there. The top of a barrier is there to stand on
+     let past=lip&&low&&(findLedge(dx,dz,1.05,STEP+.03,2.2)||[.4,1.1].every(h=>!firstAt(slice(lip.x,lip.z,dx,dz,.6),lip.y+h))&&!CITY.climbing.slopeFrom(lip)&&'none')
      if(past){if(past!=='none'){takeLedge(past,dx,dz);busy=true}}
      else if(lip&&(low?CITY.climbing.mount(lip)||perch(lip):hang(lip)))busy=true
      else if((jump||h.leap)&&!h.tired&&!h.skid&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])&&!carAt(X-hit[1]*hit[0],Y+1,Z-hit[2]*hit[0],GRIP)?.climb){startClimb(hit);busy=true}}}}}

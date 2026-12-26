@@ -178,6 +178,7 @@ function resume(q){
 // H on foot: the Golf comes to the nearest road and hoots. H in another car: the Golf takes its place as soon as it stands
 // still, and the other car waits at the kerb close by. The button with the car on it puts the player at the wheel as well.
 const HERE=25 // the Golf is not called from nearer than this
+const BACK=150 // nearer than this the button puts the player into the Golf where it is parked
 const YIELD=10 // seconds the player has to stop another car after H
 let wish=0,flash=0
 const golfFar=()=>{let g=ownCar()||pos;return hypot(g.x-person.x,g.z-person.z)}
@@ -259,9 +260,9 @@ function greet(dt){
  let was=flash;flash=Math.max(0,flash-dt);let lit=flash>.65||flash>0&&flash<.35;if(ours===GOLF)lamps.forEach(o=>o.material.emissive.setHex(lit?0xff1805:0));else mine.run[1]=lit?1.8:.05
  if(muted||!(was>.89||was>=.35&&flash<.35))return
  let s=horn.cloneNode();s.loop=false;s.volume=clamp(.5/(1+hypot(pos.x-cam.position.x,pos.z-cam.position.z)*.02),0,1);s.play().catch(()=>{});setTimeout(()=>s.pause(),150)}
-// The button with the car on it, or a menu: straight to the wheel of their own car. It stays where it is if it is near, or if no road is
+// The button with the car on it, or a menu: straight to the wheel of their own car. It stays where it was parked if that is not far, or if no road is near
 function golfAgain(){
- let away=golfFar()>HERE;own();if(away)comeTo()
+ let away=golfFar()>BACK;own();if(away)comeTo()
  if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(currentStreet||'')}
 // Once a frame from poseCar. The model is one of many of its kind, so it leans as a whole, with everything in it.
 const all=new T.Matrix4()
