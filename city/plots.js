@@ -15,6 +15,7 @@
 //  rubble in its wall colour, wins:{side: win} other windows on one side, skins:[[side, from, to, y0, y1, colour, facade type, window]]
 //  things lying against a wall such as louvres and glass fronts, decks:[[side, from, to, y, depth, 'glass'|'bars'|'solid'|0, colour]]
 //  balconies, or canopies without a railing, and rail:'glass'|'bars' round a flat roof that is a terrace.
+//  stops:[[[d,o],[d,o]]] are lines beside a wing that stop a car, for what more() draws there.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
 //  stone:1 makes a wall of rubble, in its own colour. plinth: a foot of rubble so high, or a plain one in the
@@ -259,6 +260,7 @@ return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,door
   let {wings,stacks=[],stand}=house,main=wings.filter(w=>!w.y&&!w.post),out=[],over=w=>!stand?0:Math.max(0,...wings.filter(v=>v.y&&inRect((v.r[0]+v.r[1])/2,(v.r[2]+v.r[3])/2,w.r)).map(v=>Math.round((v.y+v.h)/3)-f0(w)))
   wings.stand=main.stand=stand;wings.fine=house.fine
   main.forEach((w,i)=>{let ring=rect(w.r).map(q=>at(...q).map(v=>Math.round(v*100)/100)),b=[f0(w)+over(w),Math.round((w.r[1]-w.r[0])*(w.r[3]-w.r[2])),ring,'',999,'local'];b.paint=w.wall??PALE
+   if(w.stops){b.carWalls=[...ring.map((q,k)=>[q,ring[(k+1)%4]]),...w.stops.map(l=>l.map(q=>at(...q)))];b.reach=[...at((w.r[0]+w.r[1])/2,(w.r[2]+w.r[3])/2),span([w.r[0],w.r[2]],[w.r[1],w.r[3]])/2+Math.max(...w.stops.flat().map(([d,o])=>Math.max(w.r[0]-d,d-w.r[1],w.r[2]-o,o-w.r[3],0)))+3]}
    b.draw=()=>{let [base,foot]=floorOf(main);if(main[0].floor!==undefined)base=main[0].floor;wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base);house.more?.(base)}};out.push(b)})
   return out},
  // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
