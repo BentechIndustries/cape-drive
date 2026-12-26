@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),path=require('path')
   const again=()=>{for(const h of [...CITY.riders.riders])CITY.combat.release(h);v=0;go(2);if(!walk)e(1);garage.reset(false);if(standing.includes(last))standing.splice(standing.indexOf(last),1);pos.set(X-14*s,0,Z-14*c);setDown();v=0;walk=true;go(2)}
   v=0;go(3);{const k=outAndIn();out.push(['out of the Golf and in',{'the door opens':k},k>.4])}again()
   for(const kind of Object.keys(FLEET)){
-   if(kind==='bus')continue
+   if(kind==='bus'||kind==='sixty60')continue // nobody can take a bus or a delivery bike
    parked(kind);const wait=steal(),sat=wait>90&&!walk&&ours.kind===kind,x=pos.x,z=pos.z
    keys.w=true;go(75);const speed=v*3.6,far=hypot(pos.x-x,pos.z-z);keys.w=false;keys.s=true;let n=0;while(v>.3&&n<200){go(1);n++}keys.s=false;v=0;go(2)
    const k=outAndIn()

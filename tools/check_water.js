@@ -32,7 +32,7 @@ function painted(){
 function prepare(){
  paused=true;launching=false;nearbyCars.splice(0)
  const area=t=>Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[2][0]-t[0][0])*(t[1][1]-t[0][1]))/2,mid=t=>[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3]
- const narrow=Math.min(...[GOLF,...Object.values(FLEET)].map(o=>o.half[0]))-.01,box=CITY.basin.box
+ const narrow=Math.min(...[GOLF,...Object.values(FLEET).filter(d=>d!==FLEET.sixty60)].map(o=>o.half[0]))-.01,box=CITY.basin.box
  // what to look at: [name, middle, outline, triangles if it is only painted]
  window.allWater=paint=>{
   let list=CITY.ponds.map((p,n)=>{let rim=p.rim||p.shape,[a,b,c,d]=box(rim);return {name:p.name,n,x:(a+c)/2,z:(b+d)/2,rim}})

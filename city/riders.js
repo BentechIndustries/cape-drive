@@ -38,7 +38,7 @@ function candidate(only){
  if(!walk||haul||hero.held||!fight.free()||!hero.grounded)return null
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,found=null,near=9
  for(let list of [nearbyCars,CITY.taxis.waiting])for(let o of list){
-  if(o.kind==='bus'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.patrol?.of(o))continue
+  if(o.kind==='bus'||o.kind==='sixty60'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.patrol?.of(o))continue
   if(!o.matrix||Math.abs(hero.y-o.matrix[13])>1.2)continue
   if(only&&o!==only)continue
   let [left,on]=own(o,x,z),side=left<0?-1:1,W=FLEET[o.kind].half[0],off=Math.abs(left)-W,door=doorAt(o,side)
@@ -93,7 +93,7 @@ function aside(h){
  b.act='flee';b.t=0;b.wait=.1}
 // Everybody in it gets out by themselves, to fight or, if timid, to run. city/tempers.js calls this for a car that stands.
 function storm(o,timid){
- if(o.kind==='bus'||o.stop||gone(o)||!(o.run?.[3]>0))return false
+ if(o.kind==='bus'||o.kind==='sixty60'||o.stop||gone(o)||!(o.run?.[3]>0))return false
  let {n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:0,t:0,all:true,timid};stops.add(st);o.speed=0;return true}
 
 // E: the driver comes out. Of a minibus (only) everybody follows, unless the player drives off with them.
