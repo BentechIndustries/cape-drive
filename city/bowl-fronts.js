@@ -9,7 +9,7 @@
 // turn: the veranda of a corner house goes round into the other street: which end (-1 where s begins), metres, street.
 // corner: the other street of a corner house without such a veranda, for its shops
 // crown: what stands on the parapet, as [middle 0 to 1, width, height, shape, its own colour]. back: [metres behind the front, its own front],
-// where also names the street its shops look onto. cut: [[from s, to s, its own front or null for a piece that is left out], ...],
+// where also names the street its shops look onto; without a front of its own the rest stays as the map has it. cut: [[from s, to s, its own front or null for a piece that is left out], ...],
 // with even: 1 for one floor from end to end; gone: 1 takes the building away
 // belt: bands across the front, as [from, to, how far out, colour, type of surface], heights above its floor. awnings: [middle 0 to 1, width,
 // height, depth, colour or two for a striped one]. doors: [middle 0 to 1, height of the foot, width, height, colour, look], on top of what is there.
@@ -55,7 +55,6 @@ const LONG=[
  [706,1,{...old,floors:3,wall:0xb9495b,trim:0xf5efe9,stoep:deck(0xe9e4dc,{column:false,rail:'balusters',deep:1.1}),board:0x2d2b2c,shops:['Mother City Barbers','Art Gallery']}],
  [715,1,{...old,floors:4,wall:0xe9e5dd,trim:WHITE,frac:.66,board:0xd8d2c6,shops:['Art Gallery'],crown:[[.5,4,1.6,'point']]}],
  [724,1,{...plain,look:'deco',floors:8,high:3.5,wall:0x505a6b,trim:0x5d677a,bay:2.9,frac:.56,kind:4,board:0x2b2f36,slab:0x9aa0a8,cover:1,shops:['African Crafts','Printing & Copy']}],
- [745,1,{...late,floors:16,wall:0xbba585,trim:0xcbb898,bay:2.5,frac:.6,rails:false,shops:false}],
  // and left-hand side
  [370,-1,{...plain,floors:8,wall:0xa5452f,brick:true,trim:0x8a8e92,bay:2.9,frac:.62,rails:'rail',whole:false,reach:.7,board:0x3a5a50,slab:0x3f4346,cover:1,shops:['CT Cafe','Superette','Phone Fix','Mother City Barbers']}],
  [385,-1,{...old,floors:2,high:4.1,wall:0x9db4c1,stoep:iron(0x6f8e9c,{floors:1,rail:'balusters'}),board:0xd9dcdc,shops:['Skyy']}],
@@ -102,7 +101,7 @@ const LONG=[
  [1190,1,{...old,turn:[-1,2.4,'Buiten Street'],floors:3,high:3.5,wall:0xe6e2d8,trim:0x7d8086,roof:0xa14b36,flat:false,stoep:deck(0x8a8d93,{floors:2,paint:0x8a8d93,slab:0xe6e2d8}),board:0x2b2c2b,shops:['Emperors','Long Street Hotel']}],
  [1208,1,{...old,floors:1,high:4.8,wall:0x5a5d62,trim:0x7a7d82,stoep:iron(0x4a4d52,{floors:1,rail:false,slab:0x55585d}),board:0x232426,shops:['Marvel Bar','Marvel Bar']}],
  // and left-hand side
- [820,-1,{...late,floors:9,high:3.4,wall:0xc7bfb0,trim:0xe6e4de,bay:2.7,frac:.46,kind:1,sill:.7,head:2.9,arcade:[5.6,6.4],board:0xd9a83c,cover:0,shops:['African Crafts','Curios','African Crafts','Superette','Hair Studio']}], // the provincial offices
+ [820,-1,{...late,floors:9,high:3.4,wall:0xc7bfb0,trim:0xe6e4de,bay:2.7,frac:.46,kind:1,sill:.7,head:2.9,arcade:[5.6,6.4],back:[19],board:0xd9a83c,cover:0,shops:['African Crafts','Curios','African Crafts','Superette','Hair Studio']}], // the provincial offices
  [881,-1,{...late,floors:7,wall:0xe6e7ea,trim:0xe6e7ea,bay:3.4,frac:.4,kind:1,board:0x3a3d42,slab:0x55585d,cover:1,shops:['Coffee Bar']}],
  [900,-1,{cut:[[880,907,{...old,floors:2,high:4.2,wall:0xe3e2de,trim:WHITE,stoep:iron(WHITE),board:0x2a2c30,shops:['Interiors','Cafe on Long','Florist'],crown:[[.8,4,1.8,'round']]}],
   [907,932,{...old,floors:2,high:4.2,wall:0x7d766c,trim:0xd9d2c4,stoep:iron(0x5a4a3f,{rail:'bars',lower:0xe6e2d8}),board:0x4a5a3c,shops:['Garden Terrace','Florist'],crown:[[.25,3.4,1.8,'round']]}]]}],
@@ -131,7 +130,6 @@ const LONG=[
 // order: giant columns, see porch(): from and to (0 to 1), how many, metres above the pavement, thickness, how far out.
 const glassy={...late,kind:3,frac:.95,sill:.3,head:3.1}
 const ADDERLEY=[
- [-21,-1,{...late,floors:3,high:4.4,wall:0xc49a6c,trim:0x1f2c4a,kind:3,bay:4.4,frac:.6,sill:.2,head:4.2,board:0xb3202a,shops:['Habitat Aparthotel','Bank']}],
  [-6,-1,{...plain,floors:14,high:3.3,wall:0xa9adb0,trim:0xb9bcbd,bay:3.4,frac:.5,sill:.8,head:2.5,board:0x1f2c4a,shops:['Habitat Aparthotel']}],
  [13,-1,{...old,look:'manor',floors:4,high:5,wall:0xb98d5f,trim:0xa67c50,bay:4.2,frac:.3,sill:1.2,head:3.6,shops:false,top:1.6,order:[.14,.86,4,9.6,18.6,.62,.35]}], // the old Reserve Bank
  [27,-1,{...plain,floors:16,high:3.3,wall:0xd9d0ba,trim:0xd0c6ae,bay:2.9,frac:.46,sill:.8,head:2.4,kind:4,fins:0xdfd7c3,board:0xcfc6b2,slab:0xd9d1bf,cover:1,shops:['Best Price Shop','Office Suites']}],
@@ -165,7 +163,6 @@ const HEAD=[
   over:[3568,756,24,34,29,{...plain,high:3.4,wall:0xc7bda9,trim:0xc7bda9,kind:1,bay:2,frac:.5,sill:.2,head:3.2,dark:1,ribs:0xc7bda9,shops:false}]}]]
 // St George's Mall from Wale Street to Strand Street. Most houses on its right are those of Adderley Street.
 const MALL=[
- [12,-1,{...plain,look:'deco',floors:11,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place','Coffee Bar']}],
  [28,-1,{...plain,look:'deco',floors:12,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place']}],
  [52,-1,{...plain,look:'deco',floors:12,high:3.7,wall:0xdcd6c6,trim:0xe8e3d5,bay:3.4,frac:.4,sill:.8,head:2.8,kind:4,board:0xb58c5f,slab:0xcdb48c,cover:1,shops:['Mandela Rhodes Place','Wine Bar','Coffee Bar']}],
  [95,-1,{...old,look:'manor',floors:5,high:4.2,wall:0xe9e4d6,trim:0xb9a689,bay:4.2,frac:.6,sill:.5,head:3.6,kind:4,fins:0x8b4a36,board:0x4a4f4c,shops:["Food Lover's Market",'Royale Coffee Co','African Crafts','Newspaper House']}],
@@ -180,7 +177,6 @@ const MALL=[
  [340,-1,{...old,look:'manor',floors:4,high:4.1,wall:0xb5aea1,trim:0xc6bfb2,bay:3.1,frac:.42,board:0x35393c,shops:['Coffee Bar','Curios']}],
  [380,-1,{...glassy,floors:32,high:3.2,wall:0xdfe2e2,trim:0xdfe2e2,bay:3.2,frac:.8,sill:.8,head:2.6,board:0x2f4a6a,slab:0xdfe2e2,cover:1,shops:['Cape Sun Hotel','Coffee Bar']}],
  // the right-hand side, where Adderley Street has not dressed them
- [16,1,{...old,look:'manor',floors:6,high:4.2,wall:0xb8b2a4,trim:0xc5bfb1,bay:3.6,frac:.36,sill:.8,head:3.2,shops:false,top:1.4,crown:[[.5,8,1.8,'round']]}], // the old bank that is the Taj hotel now
  [38,1,{...glassy,floors:13,wall:0xd5dcdc,trim:0xe6eaea,bay:2.6,frac:.6,sill:.7,head:2.6,board:0x9aa39a,slab:0xe2e6e6,cover:1,shops:['Mint','Coffee Bar']}],
  [61,1,{...old,look:'manor',floors:3,high:4,wall:0xd9cdb6,trim:0xe9e0cc,stoep:deck(0x35393c,{column:false,rail:'bars',deep:1.2}),board:0x4a4038,shops:['Bistro','Wine Bar']}],
  [94,1,{...plain,floors:9,high:3.3,wall:0xe9e7e0,trim:0xf3f1ea,bay:2.7,frac:.52,sill:.8,head:2.4,dark:1,board:0xb3202a,slab:0xe9e7e0,cover:1,shops:['Wimpy','Wimpy','Coffee Bar']}],
@@ -192,7 +188,7 @@ const MALL=[
 // Loop Street, counted from Buitensingel: from above Wale Street to below Strand Street
 const LOOP=[
  // the left-hand side of someone who walks towards the harbour
- [605,-1,{...old,floors:2,high:4.2,wall:0xa3262b,trim:0xefe6d8,frac:.4,stoep:iron(0xe9e2d4,{lower:0x1f1c1c}),board:0x241c1b,shops:['Sports Bar','Big Screens']}],
+ [605,-1,{...old,floors:2,high:4.2,wall:0x34373c,trim:0xe9e8e3,frac:.4,stoep:iron(WHITE),board:0x241c1b,shops:['Sports Bar','Big Screens']}],
  [621,-1,{...late,floors:2,high:4,wall:0x7f8a80,trim:0xb5bbb4,kind:3,frac:.9,board:0x3f8a4a,shops:['Superette']}],
  [638,-1,{...plain,look:'deco',floors:8,high:3.4,wall:0xe9e8e4,trim:0xf4f3ef,bay:2.9,frac:.42,board:0x2b2d30,slab:0xd9d7d0,cover:1,shops:['Coffee Bar','Printing & Copy']}],
  [653,-1,{...old,look:'manor',floors:4,high:3.8,wall:0x9b9a98,trim:0xefeeea,bay:3.4,frac:.4,crown:[[.5,5,2,'round']],shops:false}],
@@ -214,7 +210,6 @@ const LOOP=[
  [1089,-1,{...old,floors:2,high:4.1,wall:0xf0efeb,trim:0x2f2c29,bay:3.2,frac:.42,shops:false}],
  [1164,-1,{...old,floors:2,high:4.6,wall:0xc9c5cb,trim:0xe3e0e3,stoep:deck(0xb7b3ba,{column:'round',floors:2,rail:'solid'}),board:0x2d2a2c,shops:['Sports Bar','Restaurant']}],
  // and the right-hand side
- [606,1,{...old,floors:2,high:4.2,wall:0xe4e2dc,board:0x3c3e40,shops:['Superette']}],
  [635,1,{...late,floors:15,high:3.2,wall:0x7d4a38,trim:0x26282b,bay:2.6,frac:.5,kind:1,board:0x26282b,shops:['Office Suites']}],
  [646,1,{...late,floors:4,high:3.6,wall:0x2a2c31,trim:0x3a3d43,bay:3.4,frac:.7,board:0x8d9488,shops:['Night Club']}],
  [656,1,{...old,floors:2,high:4.6,wall:0xc67f6a,trim:0xf5f0ea,bay:3,frac:.42,shops:false}],
@@ -261,8 +256,7 @@ const BREE=[
  [668,-1,{...old,look:'manor',floors:3,high:4,wall:0xc4543a,trim:0xb14a33,bay:3.4,frac:.36,board:0x2b3b4a,shops:['Burger & Lobster']}],
  [681,-1,{...late,floors:4,high:3.6,wall:0x3b3e43,trim:0x4b4f55,kind:3,bay:3,frac:.8,board:0x26282b,slab:0x26282b,cover:1,shops:['City Park','Kitchen & Bar']}],
  [790,-1,{...old,look:'manor',floors:2,high:4.6,wall:0xc79a5e,trim:0xefeae0,bay:3.4,frac:.42,shops:false}],
- [822,-1,{...old,floors:2,high:4.4,wall:0xecebe6,bay:3,frac:.42,board:0x2b2d30,slab:0xd6c08a,cover:1,shops:['Deli','Bakery','Coffee Bar']}],
- [896,-1,{...late,floors:9,high:3.2,wall:0xc9cbcc,trim:0xb3b6b8,kind:3,bay:3.2,frac:.96,sill:1.3,head:2.5,shops:false}], // the parking garage at Wale Street
+ [822,-1,{even:1,cut:[[0,832,{...old,floors:2,high:4.4,wall:0xecebe6,bay:3,frac:.42,board:0x2b2d30,slab:0xd6c08a,cover:1,shops:['Deli','Bakery','Coffee Bar']}],[832,999,{...old,corner:'Wale Street',floors:2,high:4.4,wall:0x26312f,trim:0xe9e8e3,kind:4,bay:3,frac:.38,sill:1,head:3,top:1,board:0x1b2422,shops:['|clothes','Design Studio']}]]}],
  [957,-1,{...old,floors:3,high:4.2,wall:0xd9caa0,trim:0xc4b58a,bay:3.6,frac:.6,kind:4,board:0x6f9a8c,shops:['Motor Repairs']}],
  [973,-1,{...old,floors:2,high:4.2,wall:0xb58a5c,trim:0x8f6a44,bay:3.4,frac:.6,board:0x3a3f45,slab:0x8f9498,cover:1,shops:['Art Gallery','Studio House']}],
  [989,-1,{...plain,look:'deco',floors:5,high:3.4,wall:0x8a7560,trim:0xb98a55,bay:3,frac:.6,board:0x2b2d30,shops:['Office Suites']}],
@@ -279,8 +273,6 @@ const BREEBACK=[
  [120,-1,{...late,floors:4,high:4,wall:0xe9ebee,trim:0x3d5a78,kind:3,bay:4.4,frac:.8,sill:.9,head:2.9,shops:false}],
  [150,-1,{...late,floors:5,high:4,wall:0xe9ebee,trim:0x3d5a78,kind:3,bay:4.4,frac:.8,sill:.9,head:2.9,shops:false}],
  [280,-1,{...late,floors:13,high:3.1,wall:0x34363b,trim:0x2a2c30,bay:2.4,frac:.5,kind:4,fins:0x2a2c30,board:0xb5472f,slab:0xb5472f,cover:1,shops:['Office Suites','Parking Garage']}],
- [304,-1,{...plain,look:'deco',floors:7,high:3.2,wall:0x54585e,trim:0x3e4247,bay:2.7,frac:.46,board:0x1f2123,slab:0x1f2123,cover:1,shops:['Hotel','Coffee Bar']}],
- [350,-1,{...plain,floors:5,high:3.4,wall:0xe3e1da,bay:2.8,frac:.5,board:0x8f2f2f,slab:0x8f2f2f,cover:1,shops:['Restaurant']}],
  [370,-1,{...late,floors:7,high:3.3,wall:0xb5795c,trim:0xe9e4d6,bay:2.8,frac:.5,kind:1,brick:true,roof:0x7fa38a,board:0x2b2d30,slab:0x3a3d41,cover:1,shops:['Bistro','Wine Bar']}],
  [386,-1,{...late,floors:7,high:3.3,wall:0xb5795c,trim:0xe9e4d6,bay:2.8,frac:.5,kind:1,brick:true,roof:0x7fa38a,board:0x2b2d30,slab:0x3a3d41,cover:1,shops:['Heritage Hotel']}],
  [400,-1,{...plain,floors:6,high:3.4,wall:0xe9e7e0,bay:2.8,frac:.46,board:0x2b2d30,slab:0x3a3d41,cover:1,shops:['Restaurant']}],
@@ -526,7 +518,7 @@ function dress(st,rows,box){
   if(i<0)continue
   let b=rows[i],p=b[2].slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop()
   let wear=(p,f)=>{
-   let q=[...b],own={...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[],...f.corner?[f.corner]:[]],faces:f.faces||onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;if(f.plan!==undefined)q.plan=f.plan
+   let q=[...b],own={bare:true,...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[],...f.corner?[f.corner]:[]],faces:f.faces||onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;if(f.plan!==undefined)q.plan=f.plan
    if(['stoep','crown','dome','order','portico','arcade','ribs','bands','belt','awnings','doors','signs','balustrade','more'].some(k=>f[k]!==undefined)){
     let most=st.outward?Math.min(...p.map(v=>depth(...v)))+(f.within||4):1e9;own.porch=(e,m)=>depth(e.x,e.z)<most&&porch(st,side,f,e,m)} // not on walls further back that look to the street too
    if(st.outward)own.foot=foot // storeys are counted from the pavement: the ground behind may lie much higher
@@ -544,7 +536,7 @@ function dress(st,rows,box){
    if(f.turn&&q.length>2){let [way,by]=f.turn,S=q.filter(v=>depth(...v)<line+6).map(v=>st.along(...v)[0]*way),end=Math.max(...S)-by;q=slice(q,(x,z)=>end-st.along(x,z)[0]*way)}
    if(q.length<3||size(q)<(front.cut?15:6))continue
    foot=feet(front.even?p:q)
-   if(f.back){let far=line+f.back[0],rear=slice(q,(x,z)=>depth(x,z)-far);q=slice(q,(x,z)=>far-depth(x,z));if(rear.length>2)out.push(wear(rear,st.outward?{clear:1,...f.back[1]}:f.back[1]))}
+   if(f.back){let far=line+f.back[0],rear=slice(q,(x,z)=>depth(x,z)-far);q=slice(q,(x,z)=>far-depth(x,z));if(rear.length>2)out.push(!f.back[1]?Object.assign([...b],{1:Math.round(size(rear)),2:rear}):wear(rear,st.outward?{clear:1,...f.back[1]}:f.back[1]))}
    if(q.length>2)out.push(wear(q,f))}
   if(!out.length)continue
   rows.splice(i,1,...out)
@@ -572,9 +564,9 @@ function bays(st,data,own){
  let clear=(s,r)=>!cross.some(c=>Math.abs(c-s)<r),turn=s=>{let [a,b]=st.spot(s-1,0),[u,v]=st.spot(s+1,0);return Math.atan2(u-a,v-b)},line=(s,d,r,l,w)=>{let [x,z]=st.spot(s,d);if(own(x,z))data.marks.push([x,z,r,l,w,0])}
  data.marks??=[];data.cars??=[]
  // what the map has along the kerbs gives way
- let mine=([x,z])=>{let [s,d]=st.along(x,z);return st.near?.(x,z)&&s>from&&s<to&&Math.abs(d)<st.kerb+.5};data.cars=data.cars.filter(q=>!mine(q));data.marks=data.marks.filter(q=>!mine(q)||!clear(st.along(q[0],q[1])[0],9))
+ let mine=([x,z],more=0)=>{let [s,d]=st.along(x,z);return st.near?.(x,z)&&s>from-more&&s<to+more&&Math.abs(d)<st.kerb+.5};data.cars=data.cars.filter(q=>!mine(q));data.marks=data.marks.filter(q=>q[4]===.11?!mine(q,8):!mine(q)||!clear(st.along(q[0],q[1])[0],9))
  for(let s=from,i=0;s<to;s+=L,i++){let r=turn(s)
-  if(clear(s,8)&&i%3!==2)for(let d of st.lines||[0])line(s,d,r,3,.12)
+  if(clear(s,9.6)&&i%3!==2)for(let d of st.lines||[0])line(s,d,r,3,.12)
   if(!clear(s,13))continue
   for(let k of st.sides||[-1,1]){line(s-L/2,k*(D-1.05),r,1.1,.1);line(s-L/2,k*(D-.75),r+Math.PI/2,.7,.1)
    let [x,z]=st.spot(s,k*D);if(own(x,z))data.cars.push([x,z,k>0||st.sides?r:r+Math.PI])}}}
@@ -659,10 +651,10 @@ for(let a of CITY.areas)if(a.name==='bowl')for(let st of STREETS){
  let parts=[[w,[...p.slice(0,i0),q0]],[st.lane||st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.some(v=>Math.hypot(v[0]-q[0][0],v[1]-q[0][1])>1))
  a.R[k]=[n,...parts[1],...more];for(let v of [parts[0],parts[2]])if(v)a.R.push([n,...v,...more])}
 const count=()=>CITY.number() // rows added to the tables shift the numbers
-const name=rows=>{let all=f=>[f,...(f.cut||[]).flatMap(q=>all(q[2])),...f.back?all(f.back[1]):[]],named=rows.flatMap(([,,f])=>all(f)).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[],...(f.signs||[]).map(q=>q[4])]);CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]}
+const name=rows=>{let all=f=>[f,...(f.cut||[]).flatMap(q=>all(q[2])),...f.back?.[1]?all(f.back[1]):[]],named=rows.flatMap(([,,f])=>all(f)).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[],...(f.signs||[]).map(q=>q[4])]);CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]}
 count();name(STREETS.flatMap(st=>st.rows))
 // for the streets that have a file of their own
-CITY.fronts={old,late,plain,glassy,iron,deck,WHITE,IRON,PLANE,survey,dress,name,count,slice,fan,size,inside,crown,drum,dome,bench}
+CITY.fronts={old,late,plain,glassy,iron,deck,WHITE,IRON,PLANE,survey,dress,name,count,slice,fan,size,inside,crown,drum,dome,bench,arch}
 Object.assign(CITY.signColours??={},{'Burger King':['#d9dad6','#b3322a'],'Grand Daddy':['#35343a','#ffffff'],'Tigers Milk':['#e9e6de','#c23a2e'],'Pan African Market':['#54221e','#f0c65a'],'Mali South':['#2446a0','#ffffff'],'Hot Ink':['#e6e8ea','#2c4fa3'],
  'Mama Africa':['#c9762f','#3a1a12'],'KarBros':['#1f1f20','#ffffff'],'Stones':['#b5302a','#ffffff'],'Steers':['#3a2f55','#f08a2c'],"Nando's":['#b5302a','#ffffff'],'SOHO':['#e0562c','#1f1f20'],'The Concept Bar':['#232428','#ffffff'],'Long Street Hotel':['#2b2c2b','#ffffff'],
  'Emperors':['#26251f','#d9b45a'],'Urban Hive':['#c9d6e0','#23425e'],'Midnight Market':['#232324','#f2d23c'],'Infusion':['#1f2a26','#4fc18a'],'Skyy':['#e6e8ea','#1f4fa3'],'Bank':['#128089','#ffffff'],'Sticky':['#d8552e','#ffffff']})
