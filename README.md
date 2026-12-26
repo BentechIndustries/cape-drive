@@ -651,6 +651,16 @@ Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.j
 
 An older area carries some of its scenery past its own edge. `tools/hand_over.py east` takes out of the older ones whatever `east` draws now, so that nothing stands there twice.
 
+### Karbonkelberg, Suther Peak and Sandy Bay
+
+The mountains between Llandudno and Hout Bay can be walked all over, down to the water: 38 km of paths up Suther Peak (615 m), Karbonkelberg (653 m), the Sentinel and Little Lion's Head, along Rocket Road and to Sandy Bay. Fast travel goes to the start of the path to Sandy Bay above Hout Bay. `tools/karbonkelberg.py` makes the outline, the finer ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.
+
+* **Finer ground.** `CITY.fine` is a list: Table Mountain's grid comes first, and any other mountain adds its own, with points 3.5 m apart. The map has the cliffs of the Sentinel only. All others were traced by eye along the edges that can be seen in Esri World Imagery, which was only looked at, and the peaks are held at their published heights.
+* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
+* **What stands there** (`city/karbonkelberg.js`): the granite of the shore, the bunkers and ruin of the old radar station with its helipad, the Rocket House, the boom on the radar road, two benches, the beacon on Suther Peak and what is left of the crane barge BOS 400, wrecked in 1994. Where they are and how big follows the map and pictures from above. Heights, doors, windows and the details of the wreck are estimates. Where the shore is slabs, boulders or sand is real (`BANDS`), each single stone is made up.
+* The bush is that of `city/fynbos.js`. Up in the wind it stays lower, and it leaves the beach and most of the dunes free.
+* `node tools/check_paths.js x,z x,z` walks the shortest way over the paths from one place to another.
+
 ### What is far away
 
 Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
