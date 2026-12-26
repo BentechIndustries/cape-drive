@@ -3061,6 +3061,7 @@ function broadleaf(x,z,h,w,tone){ // tone: hue, saturation and lightness of the 
 
 </script>
 <script src="city/trees.js"></script>
+<script src="city/depth.js"></script>
 <script>CITY.loaded(49)
 const trunkCells=bucket(20)
 // The photos are checked offline. Match physical positions, not array offsets,
@@ -5938,7 +5939,8 @@ function walkBeam(b,dt,wx,wz,s,lx,lz){
  x+=px*off*in_;z+=pz*off*in_
  let on=Math.abs(want)>.3&&!low?Math.sign(want):0,off_=()=>{h.grounded=false;h.took=h.top=h.y;h.air=0;h.cool=.4;h.beam=null;vx=b.ax*on*1.7;vz=b.az*on*1.7;vy=0;shift(x+b.ax*on*.3,z+b.az*on*.3)}
  if(b.lamp&&on>0&&t>b.l-.14&&holdBack(dt,h.sure?NUDGE:2*NUDGE))return off_()
- if(b.lamp){let to=clamp(t+v*dt,Math.min(t,.4),b.l-.12);x+=b.ax*(to-t);z+=b.az*(to-t);v=dt?(to-t)/dt:0;person.x=x;person.z=z;h.y+=(beamY(b,to)-h.y)*(1-Math.exp(-dt*18))}
+ if(b.lamp){let to=clamp(t+v*dt,b.both?-.05:Math.min(t,.4),b.l-.12);x+=b.ax*(to-t);z+=b.az*(to-t);v=dt?(to-t)/dt:0;person.x=x;person.z=z;h.y+=(beamY(b,to)-h.y)*(1-Math.exp(-dt*18))
+  if(to<0){let o=lampsNear(x,z).find(o=>o.x===b.x&&o.z===b.z&&o.ax*b.ax+o.az*b.az<0);if(o){h.beam=o;h.sway*=-1;h.swing*=-1}}} // past the post and onto the other arm
  else{
   let way=Math.sign(v),X=x+b.ax*way*.3,Z=z+b.az*way*.3
   if(way&&floorAt(X,Z,h.y+STEP)<h.y-2.4&&floorAt(x+b.ax*way*.6,z+b.az*way*.6,h.y+STEP)<h.y-2.4){if(way===on&&holdBack(dt,h.sure?NUDGE:2*NUDGE))return off_();v=0} // the end of it, high up
@@ -6621,7 +6623,7 @@ const hands=[],armLook=new T.MeshStandardMaterial({color:0xffffff,vertexColors:t
 // Arms come closer to the eye than the near plane, which would slice them open. Depth inside the first
 // 20 cm is squeezed into the range in front of the eye instead, so they stay whole.
 armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e;gl_Position.z=d*((far+1.)*d/e-1.);}}`)
+ {float d=gl_Position.w,e=.2;if(d<e){float far=(projectionMatrix[2][2]*-e+projectionMatrix[3][2])/e,eye=projectionMatrix[2][2]>0.?1.:-1.;gl_Position.z=d*((far-eye)*d/e+eye);}}`)
  // The body's own shadow is far too coarse to fall on itself. Look for shade two metres up towards the sun instead.
   .replace('#include <shadowmap_vertex>',T.ShaderChunk.shadowmap_vertex.replace(/shadowWorldPosition = worldPosition \+/g,'shadowWorldPosition = worldPosition + vec4(towardSun*2.,0.) +'))
   .replace('void main() {','uniform vec3 towardSun;\nvoid main() {');s.uniforms.towardSun={value:sunDir}}
@@ -7338,11 +7340,13 @@ if(auto)quality=verdict()==='standard'&&!CITY.small?'standard':'low'
 let film=null
 function makeFilm(){
  let quad=new T.Mesh(new T.PlaneGeometry(2,2)),stage=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;stage.add(quad)
- let rt=(o={})=>new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthBuffer:false,...o}),scene=rt({depthBuffer:true,samples:quality==="high"?4:0});scene.depthTexture=new T.DepthTexture(2,2,T.UnsignedIntType)
+ let rt=(o={})=>new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthBuffer:false,...o}),scene=rt({depthBuffer:true,samples:quality==="high"?4:0});scene.depthTexture=new T.DepthTexture(2,2,CITY.depth.film?T.FloatType:T.UnsignedIntType)
  let shadeA=rt({type:T.UnsignedByteType}),shadeB=rt({type:T.UnsignedByteType}),glowA=rt(),glowB=rt()
  let U={hdr:{value:scene.texture},depth:{value:scene.depthTexture},ao:{value:shadeB.texture},glow:{value:glowA.texture},src:{value:null},step_:{value:new T.Vector2()},size:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},inv:{value:new T.Matrix4()},view:{value:new T.Matrix4()},sun:{value:sunDir},sunlight9:skyU.day,tanF:{value:new T.Vector2()},eyeY:{value:0},seed:{value:0}}
- let head=`varying vec2 uv_;uniform sampler2D hdr,depth,ao,glow,src;uniform vec2 step_,size,tanF;uniform float near,far,eyeY,seed,sunlight9;uniform mat4 view;uniform vec3 sun;
-float dist(vec2 u){float d=texture2D(depth,u).r;return near*far/(far-d*(far-near));}
+ let head=`varying vec2 uv_;uniform sampler2D hdr,ao,glow,src;uniform highp sampler2D depth;uniform vec2 step_,size,tanF;uniform float near,far,eyeY,seed,sunlight9;uniform mat4 view;uniform vec3 sun;
+float away(float d){return near*far/(${CITY.depth.film?'near+d':'far-d'}*(far-near));} // see city/depth.js
+bool sky(float d){return d==${CITY.depth.film?'0.':'1.'};}
+float dist(vec2 u){return away(texture2D(depth,u).r);}
 float rnd(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 at(vec2 u){float z=dist(u);return vec3((u*2.-1.)*tanF*z,-z);}
 `
@@ -7363,21 +7367,21 @@ vec3 at(vec2 u){float z=dist(u);return vec3((u*2.-1.)*tanF*z,-z);}
 vec3 curve(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 void main(){
  float d=texture2D(depth,uv_).r;vec3 c=texture2D(hdr,uv_).rgb;
- vec3 v=vec3((uv_*2.-1.)*tanF,-1.);float z=near*far/(far-d*(far-near));vec3 ray=(view*vec4(normalize(v),0.)).xyz;
+ vec3 v=vec3((uv_*2.-1.)*tanF,-1.);float z=away(d);vec3 ray=(view*vec4(normalize(v),0.)).xyz;
  // Without antialiasing, roofs and edges far away are smaller than a pixel and sparkle as you move: take the four around
  // it as well, leaving out whatever stands in front.
  float soft=smoothstep(200.,600.,z);
- if(soft>0.&&d<1.){vec2 e=1./vec2(textureSize(hdr,0));vec4 sum=vec4(min(c,vec3(9.)),1.);
+ if(soft>0.&&!sky(d)){vec2 e=1./vec2(textureSize(hdr,0));vec4 sum=vec4(min(c,vec3(9.)),1.);
   for(int i=0;i<4;i++){vec2 o=uv_+e*(i==0?vec2(.9,.35):i==1?vec2(-.35,.9):i==2?vec2(-.9,-.35):vec2(.35,-.9));if(dist(o)>z*.5)sum+=vec4(min(texture2D(hdr,o).rgb,vec3(9.)),1.);}
   c=mix(c,sum.rgb/sum.a,soft);}
  float s=max(dot(ray,sun),0.);
  vec3 haze=mix(vec3(.50,.63,.78),vec3(1.,.86,.66),pow(s,5.)*.62);
- haze*=.032+.968*sunlight9; if(d<1.){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
+ haze*=.032+.968*sunlight9; if(!sky(d)){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
   float D=length(v)*z,y=eyeY+ray.y*D*.5,k=1.-exp(-D*.00012*exp(-max(y,0.)*.0016)-pow(D*.0001,2.));c=mix(c,haze*.92,k*.92);}
  else c=mix(c,haze,(1.-smoothstep(-.02,.075,ray.y))*.15);
  c+=texture2D(glow,uv_).rgb*.16;
  c+=vec3(1.,.72,.42)*pow(s,24.)*.05;
- c=curve(c*(d<1.?1.72:1.34));
+ c=curve(c*(sky(d)?1.34:1.72));
  c=pow(c,vec3(1./2.2));
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.10);
  c=mix(c,c*vec3(1.03,1.,.955)+vec3(0.,.004,.012)*(1.-l),.8);
@@ -7388,7 +7392,7 @@ void main(){
  return {target:scene,passes:[[[shade,soft].map(as),shadeA,stage],[[bright,blur].map(as),glowA,stage],[[as(final)],null,stage]],render(){
   let s=renderer.getDrawingBufferSize(new T.Vector2()),w=s.x,h=s.y,hw=Math.ceil(w/2),hh=Math.ceil(h/2),gw=Math.ceil(w/4),gh=Math.ceil(h/4)
   if(w!==W||h!==H){W=w;H=h;scene.setSize(w,h);shadeA.setSize(hw,hh);shadeB.setSize(hw,hh);glowA.setSize(gw,gh);glowB.setSize(gw,gh)}
-  renderer.setRenderTarget(scene);renderer.render(mall?.on?mall.scene:S,cam);let info={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};this.info=info
+  CITY.depth.draw(mall?.on?mall.scene:S,cam,scene);let info={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};this.info=info
   let f=Math.tan(cam.fov*PI/360);U.tanF.value.set(f*cam.aspect,f);U.view.value.copy(cam.matrixWorld);U.eyeY.value=cam.position.y;U.near.value=cam.near;U.far.value=cam.far;U.seed.value=(U.seed.value+7.3)%97
   run(shade,shadeA,hw,hh);run(soft,shadeB,hw,hh,shadeA.texture)
   U.step_.value.set(1/w,1/h);run(bright,glowA,gw,gh)
@@ -7441,7 +7445,7 @@ function sunFollows(x,z,ahead=0){
  let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
- LEVELS[quality].post&&film?film.render():renderer.render(mall?.on?mall.scene:S,cam)}
+ LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)}
 // Picking the level by itself, only while nothing is picked in the menu. Frames are judged eight seconds at a time.
 // Up to standard: the buildings went up fast while loading, and three times running nearly every frame was on time.
 // Down to low, and not tried again for three days: twice running too slow. It never goes to high.
@@ -7786,7 +7790,7 @@ async function rehearse(looks,post,playing,bar){
   S.fog=post?null:haze;renderer.toneMapping=post?T.NoToneMapping:T.ACESFilmicToneMapping
   if(!playing)wideSun.shadow.needsUpdate=true
   let size=renderer.getViewport(new T.Vector4());renderer.setViewport(0,0,16,16) // only the work counts, not the picture
-  try{renderer.setRenderTarget(post?film.target:null);renderer.render(S,eye)}
+  try{CITY.depth.draw(S,eye,post?film.target:null)}
   finally{renderer.setRenderTarget(null);renderer.setViewport(size);S.fog=fog;renderer.toneMapping=tone;group.forEach((o,i)=>{o.layers.disable(ONLY);o.frustumCulled=culled[i]})}
   await settled();bar(96+4*++n/groups.length)}}
  finally{for(let l of lights)l.layers.disable(ONLY);if(!playing)wideSun.shadow.needsUpdate=true}}
