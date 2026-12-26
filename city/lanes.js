@@ -243,6 +243,8 @@ CITY.lanes={
   let list=byArea.get(area)?.filter(Boolean)||[],x0=i*500,z0=j*500,inside_=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
   let kept=measured(area).filter(o=>o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0-9&&min(q[0],o.p[k-1][0])<x0+509&&max(q[1],o.p[k-1][1])>z0-9&&min(q[1],o.p[k-1][1])<z0+509))
   if(kept.length)for(let m of data.marks)if(!across(m)&&kept.some(o=>{let [d,,r]=beside(o,m[0],m[1]);return d<o.w/2+2&&abs(sin(r-m[2]))<.35}))m[6]=1
+  // where the file itself has lines measured by hand, as on Main Road in Claremont (tools/main_road.py), none are added
+  let exact=data.marks.filter(m=>m[6]&&m[3]>1.4&&!across(m)),there=l=>exact.some(m=>{let dx=l[0]-m[0],dz=l[1]-m[1],s=sin(m[2]),c=cos(m[2]);return abs(dx*s+dz*c)<(l[3]+m[3])/2+10&&abs(dx*c-dz*s)<3.6&&abs(sin(l[2]-m[2]))<.35})
   let old=data.marks.filter(m=>!m[6]&&ours(m)),has=new Map()
   let here=list.filter(o=>o.w>=7&&o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0&&min(q[0],o.p[k-1][0])<x0+500&&max(q[1],o.p[k-1][1])>z0&&min(q[1],o.p[k-1][1])<z0+500))
   let boxes=here.map(o=>[min(...o.p.map(q=>q[0])),min(...o.p.map(q=>q[1])),max(...o.p.map(q=>q[0])),max(...o.p.map(q=>q[1]))])
@@ -256,7 +258,7 @@ CITY.lanes={
    c.lines??lay(c)
    let mine=c.rows.filter(q=>q.o.area===area),painted=(q,k)=>q&&has.get(q.o)?.has(k)
    for(let l of c.lines){if(!inside_(l[0],l[1]))continue
-    let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q||kept.includes(q.o))continue
+    let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q||kept.includes(q.o)||there(l))continue
     let n=c.rows.indexOf(q),kind=l[6],on=k=>painted(q,k)||[n-1,n+1].some(m=>painted(c.rows[m],k)&&q.to-q.from<60)
     if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right')){let m=l.slice(0,6);laidHere.add(m);lines.push(m)}}}
   data.marks=[...data.marks.filter(m=>m[6]||!ours(m)),...lines]},
