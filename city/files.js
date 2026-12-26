@@ -279,6 +279,8 @@ near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: vineyard feldhausen st-bernards
 near 8530 9110 8630 9205: cedar-house
 near 8110 9500 8220 9590: cedar-prep
+near 8640 8130 9520 9660: racecourse
+near 8110 8730 8660 9590: rosmead
 genadendal-plan
 near 7350 5270 7565 5710: genadendal
 bowl-tall
