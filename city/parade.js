@@ -16,7 +16,7 @@ part(R(29.4,125,-179,-139.5),5.8,CREAM,()=>{
  let roof=[[29.4,-165],[53,-165],[53,-179],[125,-179],[125,-139.5],[29.4,-139.5]],p=K.shapeOf(g,roof);lid(p,5.6,CREAM,21);lid(p,5.15,0xc9c5b4,13,'shell',true);walls(p,5.1,5.75,plain(0xd9d3ba,13))
  for(let v of [-150.6,-161.8])for(let u=30;u<124;u+=11.9)slab(g,u,u+11.5,v-.3,v+.3,5.6,.3,0xd6d0b8,13,'shell')
  for(let u=33;u<125;u+=11)for(let v of [-142,-152.5,-163,-176])if(u>53||v>-165){slab(g,u-.18,u+.18,v-.18,v+.18,-.1,5.25,0x3f6f58,13,'shell');stop(u,v,.25)}
- for(let v of [-147.3,-157.8,-170])for(let u=v<-165?56:33;u<118;u+=22){slab(g,u,u+18,v-1.3,v+1.3,0,.18,0xb4aa9b,13);for(let k=1;k<17;k+=4.2)bench(u+k,u+k+3,v-.25,v+.25,.6,.18);slab(g,u+8.9,u+9.1,v-1.2,v+1.2,3.2,.7,0x1f5a44,13)}
+ for(let v of [-147.3,-157.8,-170])for(let u=v<-165?56:33;u<118;u+=22){slab(g,u,u+18,v-1.3,v+1.3,0,.18,0xb4aa9b,13);for(let k=1;k<17;k+=4.2)bench(u+k,u+k+3,v-.25,v+.25,.6,.18);slab(g,u+8.9,u+9.1,v-1.2,v+1.2,3.2,.7,0x1f5a44,13);for(let s of [-.9,.9])slab(g,u+8.97,u+9.03,v+s-.03,v+s+.03,3.85,1.35,0x3f6f58,13)}
  let q=R(72,96,-155.4,-149.4);walls(q,-.2,3.4,SHOP(0xdad5c2,3.4));lid(q,3.4,0xb9b5a4);bar([75,-152.4],[93,-152.4],2.9,-1,3)
  sign(g,29.2,-152,5.42,12,.62,[-1,0],'GOLDEN ARROW BUS STATION','#f4e9b0','#1f5a44');sign(g,77,-139.3,5.42,18,.62,[0,1],'GOLDEN ARROW BUS STATION','#f4e9b0','#1f5a44')})
 // a bus standing with its long side along u, or across it

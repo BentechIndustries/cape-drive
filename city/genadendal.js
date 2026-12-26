@@ -6,7 +6,7 @@
 // picture shows and the smaller windows are estimates, and the wall, gate, cameras and lights are invented: see
 // city/genadendal-plan.js. Who guards it is in city/genadendal-guards.js. Built with city/place-kit.js.
 {
-const M=CITY.mason,{grid,at3,ahead,aside,face,box_,hip,mass,look,opening,column,flat,words}=M,up=[0,1,0]
+const M=CITY.mason,{grid,at3,ahead,aside,face,box_,hip,mass,look,opening,column,flat}=M,up=[0,1,0]
 const {FLOOR,TERRACE,HOUSE,DECK,STEPS,front,deg,GATE,WICKET,BOOTH,EAST,WEST,RING,DRIVE,CAMERAS}=CITY.genadendal
 const P=CITY.placeKit(),{MAP,lay,path,near,lines_,build,bare,slab,stick,solid,steps,carry,clump,frond,big,bench,pot,inside,free,deliver,rect,EVERGREEN,OAK}=P
 const WHITE=0xf4f2ec,TRIM=0xfbfaf5,SLATE=0x666c77,DARK=0x23201f,LEAD=0xd9dad7,STONE=0xa39b8c,BRICK=0xa4553f,RED=0xc23127
@@ -146,10 +146,9 @@ const w=(l,kind,k)=>l.map(q=>[...q,kind,k])
  let west=[];WEST.forEach((q,i)=>west.push(i===WEST.length-1?q:[...q,...(i<11?['wall',PLASTER]:i===17?['gate',SHUT]:['bars',STEEL])]));lines_(MAP,west)}
 // the gatehouse: a white box under slate, with glass on three sides
 build(G,[{r:BOOTH,h:2.8,f:1,roof:'hip',col:SLATE,wall:WHITE,pitch:.5,win:[1.9,.72,.95,2.3],dark:1,front:[['d-',(BOOTH[2]+BOOTH[3])/2,0x23201f]]}])
-// a boom before the gate, steel posts that stand up out of the tar, a mirror on wheels and the board
+// a boom before the gate, and steel posts that stand up out of the tar. No board with the name: there is none at the real one
 near(G,16.8,2,7,()=>{let g=G.level(13.4,1.5);slab(G,'trim',13.3,1.5,g-.2,1.25,.4,.4,0xd8a429,13);for(let i=0;i<8;i++)slab(G,'trim',13.7+(i+.5)*.76,1.5,G.level(16.8,1.5)+.92,.1,.77,.08,i%2?0xf3f1ea:RED,13);stick(G,19.9,1.5,1,.1,0x55595a);solid(G,[13.3,1.5],[19.8,1.5],.1)
  for(let i=0;i<5;i++){let d=14.6+i*1.12,o=-1.9,[x,z]=G.at(d,o);M.level(gnd(x,z));M.turned('trim',x,z,[[.13,-.2],[.13,.85],[.1,.92],[.01,.93]],10,0x8f9596,13);M.turned('trim',x,z,[[.137,.6],[.137,.72]],10,0xe8b32c,13);solid(G,[d,o],[d,o],.13)}M.level(0)})
-near(G,9,.3,5,()=>{let g=G.level(9,.3);M.level(g);let b=P.wallAt(G,[9,.2],[0,1]);box_('trim',b,0,0,1.02,4.4,1.05,.06,0x23302c,13);words('GENADENDAL',b,0,1.62,3.9,.42,'#efe9d8');words('NO ENTRY · ARMED GUARDS',b,0,1.17,3.7,.24,'#e8b32c');M.level(0)})
 // cameras on their posts, with a red light, that look where city/genadendal-guards.js says they do
 for(let [x,z,r] of CAMERAS)near(MAP,x,z,3,()=>{stick(MAP,x,z,4.4,.12,0x3a4144);let [u,v]=[Math.sin(r),Math.cos(r)],g=gnd(x,z),e=grid(x+u*.35,z+v*.35,v,-u);M.level(g);box_('trim',e,0,0,4.05,.2,.2,.55,0xeceeec,13);box_('trim',grid(x+u*.64,z+v*.64,v,-u),0,0,4.08,.14,.14,.05,0x101314,13);box_('trim',grid(x+u*.3,z+v*.3,v,-u),0,0,4.26,.05,.05,.05,0xff2a1c,13);M.level(0)})
 // a flag on the lawn
