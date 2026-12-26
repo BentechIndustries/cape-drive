@@ -44,7 +44,7 @@ const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){
 const middle=p=>[p.reduce((n,q)=>n+q[0],0)/p.length,p.reduce((n,q)=>n+q[1],0)/p.length]
 
 // ---------------------------------------------------------------- lettering, on one small sheet with a clear background
-const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['1plus','#2b86cf'],['Quickshop','#4c9a2e'],['Steers','#ffffff'],['ENGEN','#1b378f'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
+const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['1plus','#2b86cf'],['Quickshop','#4c9a2e'],['Steers','#ffffff'],['ENGEN','#1b378f'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff'],['GARDENS PRESBYTERIAN CHURCH','#ffffff'],['Sunday Service at 10:00am','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
 let sheet=null,cells_=new Map()
 function letters(){
  if(sheet)return sheet

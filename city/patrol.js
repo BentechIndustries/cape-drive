@@ -158,7 +158,7 @@ function drive(dt,stopAt){
  // nor into people: anyone on the line ahead, or about to step onto it, as far as it needs to stop
  let brakes=o.speed*o.speed/16+12
  for(let h of people){
-  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>brakes+6||dx*u+dz*w<-LONG)continue
+  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>brakes+6||dx*u+dz*w<-LONG||h.up!==undefined&&Math.abs(h.up-(o.level??0))>3)continue
   if(d<28)stop(h.x,h.z,1.15,1.2)
   let go=!h.rag&&!h.idle?1.2*clamp(d/Math.max(o.speed,4),0,1.5):0,X=h.x+sin(h.r)*go,Z=h.z+cos(h.r)*go
   for(let j=i;j<lane.length&&lane[j].s<path.at+brakes;j+=2){let p=lane[j];if(hypot(p.x-h.x,p.z-h.z)<1.4||go&&hypot(p.x-X,p.z-Z)<1.4){let room=p.s-path.at-LONG-1.4;if(room<gap){gap=room;o.by={x:h.x,z:h.z,r:0,half:[.4,.4]};o.room=room}break}}}

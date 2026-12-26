@@ -46,7 +46,7 @@ const shut=(x,z)=>step(x,z)>FOOT
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
  R.forEach(([name,w,p],id)=>{if(w>=NARROW)rows.push({name,w,p,id,way:p.slice(1).map(([u,v],i)=>oneWayAt((u+p[i][0])/2,(v+p[i][1])/2,heading(p[i],[u,v])))})})
- for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop,aside],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,aside,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
+ for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop,aside],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,aside,two:a.two?.[name]?.filter(q=>q[0]===+(p[0][1]<p.at(-1)[1])),id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
   strip:(v=>v-Math.floor(v)<.5?-1:1)(sin(i*127.1+3*311.7)*43758.5453)})}) // which side has the parked cars, as in tools/city.py
  // Where a point lies on a street, as [distance, street, number of the piece, how far along it]. up: its height on a raised road
  const onto=(q,most,o,up=0,street=false)=>{
@@ -55,7 +55,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
  // Nobody drives on to the unfinished ones, which end in the air.
- CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),two:CITY.areas.some(a=>a.two?.[name])&&[],id:-1-i,deck:true}))
  // a point just inside the edge of the map wherever a street crosses it
  const onMap=(x,z)=>inside(x,z,perimeter)||CITY.has(x,z)
  for(let o of rows)for(let i=o.p.length-1;i>0;i--){
@@ -237,7 +237,7 @@ robots.forEach(([x,z],i)=>{
 // ---------------------------------------------------------------- the lines cars follow
 // Lanes and turns are both routes: points every metre and a half with the distance s along the route, the speed v that
 // the bend allows and the height above the ground on a raised road. They are made when the player comes near.
-const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.bus).map(d=>d.half[i]))) // room for the largest car
+const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.bus&&!d.only).map(d=>d.half[i]))) // room for the largest car
 const sizeOf9=q=>q.big?FLEET.bus.half:[W9,L9] // on the way of a bus, room for that
 const tracks=bucket(30)
 for(let [,,p] of CITY.rails?.ways||[])for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[u,v]=p[i];tracks.add(Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v),[a,b,u,v])}
@@ -250,7 +250,14 @@ const beside=(o,q)=>!(o.file&&q.on===o.on&&(merging(o)||o.file===2&&q.file&&merg
 let made9=0 // goes up whenever a road is made or taken away
 const FILE=3.2,ease=(s,a,b)=>T.MathUtils.smoothstep(s,a,b)
 const roomy=l=>!l.from&&l.e.way&&l.spacing<MOTORWAY&&(l.side?l.side[0]+l.side[1]>0:l.e.o.w>=9&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1))
-const has9=(l,n)=>!l.side||n>=2-l.side[0]&&n<=2+l.side[1] // is there a lane n on this road?
+// The freeways of the island have two lanes beside a hard shoulder: how far to the left of the line each is. `two` in
+// city/<area>.js also has the places where a third lane opens beside them: [does the road go south, from z, to z, over how
+// many metres, where the two lanes run there]
+const PAIR=[-2.95,1.1],pairOf=l=>(l.from?l.to:l).e?.o.two,wide9=l=>(l.from?l.to:l).wide||FILE
+const has9=(l,n)=>n<=(pairOf(l)?2:3)&&(!l.side||n>=2-l.side[0]&&n<=2+l.side[1]) // is there a lane n on this road?
+function fileAt(l,n,z=NaN){
+ let two=pairOf(l);if(!two)return (n-2)*wide9(l)
+ let i=Math.min(n,2)-1,q=two.find(q=>z>q[1]&&z<q[2]);return q?PAIR[i]+(q[4+i]-PAIR[i])*clamp((q[0]?z-q[1]:q[2]-z)/q[3],0,1):PAIR[i]}
 function files(l){
  if(!roomy(l))return null
  let now=l.zones.length*1e6+made9;if(l.counted===now)return l.files
@@ -277,17 +284,18 @@ function abreast(o){
  if(l.from)return o.through===l?1:0
  let f=files(l),on=o.through===l,go=stays(o);if(!f)return on&&go?1:0
  return (on&&o.s<f[1]?1:ease(o.s,f[0],f[0]+40))*(go?1:1-ease(o.s,f[1]-60,f[1]-10))}
-const wide9=l=>(l.from?l.to:l).wide||FILE,aside9=o=>(o.file-2)*wide9(o.on)*abreast(o)
+const aside9=o=>fileAt(o.on,o.file,o.z)*abreast(o)
 const merging=o=>{let f=files(o.on);return f?o.s>f[1]-120&&!stays(o):o.through===o.on&&!stays(o)}
 // Which lane a car takes: one that the car in front has not, and another when it is held up and there is room.
 function pickFile(o,cars,at,dt){
  if(o.kind==='bus'){o.file=0;return}
  if(!files(o.on)){if(o.through!==o.on)o.file=0;return}
- let next=cars[at+1]
- if(!o.file){let list=[1,2,3].filter(n=>has9(o.on,n)),n=Math.floor(hash(o.pace*1e3,o.tag)*list.length);o.file=list[next?.file===list[n]?(n+1)%list.length:n];o.stay=3}
+ let next=cars[at+1],list=[1,2,3].filter(n=>has9(o.on,n))
+ if(o.file&&!list.includes(o.file))o.file=list.reduce((a,b)=>Math.abs(b-o.file)<Math.abs(a-o.file)?b:a) // the road has fewer lanes from here on
+ if(!o.file){let n=Math.floor(hash(o.pace*1e3,o.tag)*list.length);o.file=list[next?.file===list[n]?(n+1)%list.length:n];o.stay=3}
  o.stay-=dt;if(o.stay>0||merging(o)||o.hustle&&o.hustle.phase!=='cruise')return
  for(let i=at+1;cars[i]&&cars[i].s-o.s<30;i++)if(cars[i].file===o.file&&cars[i].speed<o.on.speed*o.pace*.85){
-  let free=[o.file-1,o.file+1].filter(n=>n>0&&n<4&&has9(o.on,n)&&cars.every(c=>c===o||Math.abs((c.aside||0)-(n-2)*wide9(o.on))>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
+  let free=[o.file-1,o.file+1].filter(n=>list.includes(n)&&cars.every(c=>c===o||Math.abs((c.aside||0)-fileAt(o.on,n,o.z))>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
   o.stay=free.length?5:1;if(free.length)o.file=free[Math.floor(rand9()*free.length)];return}}
 const moved9=(p,aside)=>{if(aside){p.x+=aside*cos(p.r);p.z-=aside*sin(p.r)}return p} // so far to the left of the line
 function locate9(route,s){
@@ -352,7 +360,7 @@ function layLane(l){
    tips.forEach((o,i)=>{if(o!==null)to=T.MathUtils.lerp(o,to,ease(i?end-m:m-from,0,Math.max(30,12*Math.abs(o-to))))})
    off=known?off+clamp(to-off,-.25,.25):to;known++;wide+=mine.wide;room=[Math.min(room[0],R),Math.min(room[1],L)]}
   else if(!known)off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12)
-  x+=off*cos(r);z-=off*sin(r)
+  let left=known?off:CITY.keepLeft?.(x,z,r,off)??off;x+=left*cos(r);z-=left*sin(r) // round the islands of a crossing set out by hand
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
  l.side=known?room:null;l.wide=known?wide/known:0;l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))
@@ -648,7 +656,7 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'&&(limit>1.6||d>L)?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
- if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27)avoid(h.x,h.z,1.15)
+ if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27&&!(Math.abs((h.up??y)-y)>2.2))avoid(h.x,h.z,1.15)
  for(let c of CITY.patrol?.cars()||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  for(let c of CITY.patrol?.cars()||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
  for(let t of hustle?.loose||[])if(Math.abs(t.x-q.x)<50&&Math.abs(t.z-q.z)<50)around9.add(t)

@@ -1,4 +1,4 @@
-// Car guards. They stand where people really look for parking: by shops and restaurants, at the beach and in car parks.
+// Car guards. There is one in every real car park, and none on the streets.
 // When the player drives by slowly, the nearest one goes to a free bay, waves the car in and helps with hand signals. While
 // the player is away they watch the car. T, or a button on a touch screen, tips them. It is only a gesture, since the
 // game has no money. Whoever steals a car in front of them has them running after it, and armed response on the way.
@@ -6,8 +6,9 @@
 //
 // All of them are invented. The bodies come from PEOPLE_PACK, with a reflective vest made from their own shirt.
 CITY.guards=(()=>{
-const MOST=CITY.small?2:3,APART=48 // at most so many at once, and so many metres between two of them
-const CELL=90,SEEN=112             // one place for a guard in each square of the map this wide, set up this far from the player
+const MOST=CITY.small?2:3          // at most so many at once
+const SEEN=112                     // set up this far from the player
+const LOT=8,ACROSS=20              // a car park has at least so many bays, and none further than this from the next
 const SHIFT=[7,23]                 // the hours they work
 const SLOW=9,CALL=42               // they wave to a car slower than this, in m/s, and nearer than this
 const TIP=[3.4,5.5]                // how near they have to be for a tip, on foot and from the car
@@ -54,21 +55,21 @@ function remember(id,n){delete mind[id];mind[id]=n;for(let k of Object.keys(mind
 // The triangles of the shirt once more, a little further out, with a picture of a vest on them. The outline is cut out by
 // the see-through parts of that picture: the front on its left half, the back on its right.
 const LOW=.98,HIGH=1.56,WIDE=.27
-function vestPicture(hue){
+function vestPicture(hue,[above,below]){
  let c=document.createElement('canvas');c.width=512;c.height=256;let g=c.getContext('2d'),X=(x,back)=>128+(back?256:0)+x/WIDE*128,Y=y=>256*(HIGH-y)/(HIGH-LOW)
  for(let back of [0,1]){
   g.save();g.beginPath();g.rect(back*256,0,256,256);g.clip()
   g.fillStyle=hue;g.fillRect(back*256,0,256,Y(1.0))
   g.fillStyle='#d9dde0';for(let y of [1.09,1.21])g.fillRect(back*256,Y(y+.045),256,Y(y)-Y(y+.045))
   for(let s of [-1,1])g.fillRect(X(s*.115,back)-10,0,20,Y(1.21))
-  if(back){g.fillStyle='#20262b';g.font='900 25px Arial';g.textAlign='center';g.fillText('CAR',X(0,1),Y(1.395));g.fillText('GUARD',X(0,1),Y(1.34),92)}
+  if(back){g.fillStyle='#20262b';g.font='900 25px Arial';g.textAlign='center';g.fillText(above,X(0,1),Y(1.395));g.fillText(below,X(0,1),Y(1.34),92)}
   else{g.fillStyle='#30363a';g.fillRect(X(0)-1.5,0,3,Y(1))}
   g.globalCompositeOperation='destination-out'
   g.beginPath();g.moveTo(X(-.075,back),0);g.lineTo(X(.075,back),0);g.lineTo(X(0,back),Y(back?1.47:1.33));g.fill() // the neck
   g.restore()}
  let t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function vestMaterial(hue){
- let m=folkMaterial(vestPicture(hue)),older=m.onBeforeCompile
+function vestMaterial(hue,words=['CAR','GUARD']){
+ let m=folkMaterial(vestPicture(hue,words)),older=m.onBeforeCompile
  // part 5 is never dyed, but shines like an eye; cloth does not
  m.onBeforeCompile=(s,r)=>{older.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('?.18:roughness','?.6:roughness').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.07;')}
  m.customProgramCacheKey=()=>'car guard';return m}
@@ -97,49 +98,50 @@ const LOOK=20,HUES={0:'#c9e52b',2:'#ff7a1c',3:'#c9e52b',4:'#ff7a1c',9:'#c9e52b'}
 let ready=false
 folkLoading?.then(()=>{if(!folk.ready)return;for(let i in HUES)folk[LOOK+ +i]=vested(folk[i],HUES[i]);ready=true}) // now, so that prepare() has the materials too
 
+// The same vest in another colour and with other words on the back, for people of another file. place: where in `folk` it goes.
+// It shares the shapes of the guards' own
+function reworded(place,body,hue,words){
+ let own=vestMaterial(hue,words),from=folk[LOOK+body]
+ folk[place]={...from,lods:from.lods.map(m=>{
+  let g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);for(let k in m.geometry.attributes)g.setAttribute(k,m.geometry.attributes[k])
+  rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows);g.setIndex(m.geometry.index);for(let q of m.geometry.groups)g.addGroup(q.start,q.count,q.materialIndex)
+  let mesh=new T.InstancedMesh(g,[m.material[0],own],FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})}}
+
 // ---------------------------------------------------------------- places for them
-const older=bucket(60);for(let [x,z,r,lot] of vacant)older.add(x-1,z-1,x+1,z+1,[x,z,r,lot])
+// The car parks met so far. bays: [x, z, r, whether it is free]. post: the guard's place, once it is known
+const lots=[],known=new Set(),bayCells=bucket(ACROSS)
+function addBays(list){
+ for(let b of list){
+  let [x,z]=b,mine=null;b.lot=null
+  for(let o of new Set([-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>[...bayCells.at(x+i*ACROSS,z+j*ACROSS)]))))if(o.lot!==mine&&hypot(o[0]-x,o[1]-z)<ACROSS){
+   if(!mine){mine=o.lot;continue}
+   let [big,small]=mine.bays.length<o.lot.bays.length?[o.lot,mine]:[mine,o.lot] // this bay joins two of them
+   for(let q of small.bays){q.lot=big;big.bays.push(q)}
+   if(!big.post)big.post=small.post;else if(small.post?.h&&!big.post.h){big.post=small.post}else if(small.post?.h&&!small.post.h.brawl)dismiss(small.post)
+   lots.splice(lots.indexOf(small),1);mine=big}
+  if(!mine)lots.push(mine={bays:[],post:null,again:0})
+  b.lot=mine;mine.bays.push(b);bayCells.add(x,z,x,z,b)}}
+addBays([...vacant.filter(b=>b[3]===true).map(([x,z,r])=>[x,z,r,true]),...standing.filter(o=>o.lot===true&&!o.town&&o.level===undefined).map(o=>[o.x,o.z,o.r,false])])
 vacant=null
-const olderNear=(x,z,r)=>{let out=new Set();for(let i=-1;i<=Math.ceil(r/30);i++)for(let j=-1;j<=Math.ceil(r/30);j++)for(let o of older.at(x-r+i*30,z-r+j*30))if(hypot(o[0]-x,o[1]-z)<r)out.add(o);return [...out]}
-const freeBays=(x,z,r)=>[...olderNear(x,z,r),...CITY.freeBays(x,z,r)]
-const onPavement=(x,z)=>roadAt(x,z)[0]>.45&&!CITY.median(x,z)&&!circleHit(x,z,.3)&&!houseAt(x,z)&&!deckAt(x,z,1e9)&&inside(x,z,perimeter)
+const onPavement=(x,z)=>roadAt(x,z)[0]>.45&&!circleHit(x,z,.3)&&!houseAt(x,z)&&!deckAt(x,z,1e9)&&inside(x,z,perimeter)
 const wayTo=(p,q)=>{let l=hypot(q.x-p.x,q.z-p.z),n=Math.ceil(l/.5);for(let i=1;i<n;i++)if(!onPavement(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n))return false;return true}
-// Busy streets that city/shops.js does not have, picked by hand: the name, and the part of it round x, z
-const LIVELY=[['Victoria Road',-720,4080,280],['Lower Main Road',7640,2170,270],['Main Road',7900,5150,450],['Main Road',7345,6320,350],['Main Road',7375,6860,600],['Dreyer Street',7300,6900,400],['Draper Street',7440,6885,300]]
-// how much goes on around a place for a car, from 0 to 1: most beside the shops of city/shops.js. Streets of homes and
-// offices have no guards
-function busy([x,z,,lot]){
- for(let [X,Z,u,v] of shopCells.at(x,z)){let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);if(hypot(x-X-t*dx,z-Z-t*dz)<9)return 1}
- let name=roadAt(x,z)[1]?.n;if(!lot&&LIVELY.some(([n,X,Z,far])=>n===name&&hypot(x-X,z-Z)<far))return 1
- let o=parkedHabits({x,z,lot}),all=0;for(let k in o)all+=o[k]
- let sea=nearest(x,z,promenadeEdges)[0]<70?.55:0
- return lot?.75:Math.max(sea,(o.late||0)/(all||1))}
 const isFree=b=>!fixedCarHit(b.x,b.z,b.r)&&!nearbyCars.some(o=>{let x=o.x-b.x,z=o.z-b.z;return o.speed<.5&&Math.abs(x*b.u+z*b.w)<4.3&&Math.abs(z*b.u-x*b.w)<1.7})
-// a place for a car with the spot beside it where the guard stands: on the pavement, a little ahead of the car
-function bayOf([x,z,r,lot]){
- if(!fitsUnder(x,z,2.6,2)||fixedCarHit(x,z,r)||CITY.traffic?.crosses(x,z,r,.9,2)||CITY.thingsNear(x,z,11).some(o=>o.kind==='bus_stop'||o.kind==='myciti')||locations.some(([k,X,Z])=>k==='bus_stop'&&hypot(x-X,z-Z)<11))return null // nor at a bus stop
- let u=-sin(r),w=-cos(r),spots=[],b={x,z,r,u,w,lot}
- if(lot)for(let f of [3.3,-3.3])for(let s of [0,1.2,-1.2])spots.push([s,f])
- let [d,s]=roadAt(x,z)
- if(!lot){if(!s||d>1.5)return null
-  let dx=s.u-s.X,dz=s.v-s.Z,t=((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),kerb=(x-s.X-t*dx)*-w+(z-s.Z-t*dz)*u>0?1:-1 // which side the pavement is on
-  for(let e of [1.75,2.1,2.5,3])for(let f of [2.9,2,3.7,1,-1,-2.9])spots.push([kerb*e,f])}
- for(let [e,f] of spots){let X=x-w*e+u*f,Z=z+u*e+w*f;if(onPavement(X,Z)){b.at={x:X,z:Z};return b}}
+// a bay with the spot where the guard stands: at its head or behind it
+function bayOf([x,z,r]){
+ if(!fitsUnder(x,z,1.9,2)||fixedCarHit(x,z,r)||CITY.traffic?.crosses(x,z,r,.9,2))return null
+ let u=-sin(r),w=-cos(r),b={x,z,r,u,w}
+ for(let f of [3.3,-3.3])for(let e of [0,1.2,-1.2]){let X=x-w*e+u*f,Z=z+u*e+w*f;if(onPavement(X,Z)){b.at={x:X,z:Z};return b}}
  return null}
-const posts=new Map()
-// The place for a guard in square i, j, or null
-function postAt(i,j){
- let id=i+','+j,X=(i+.5)*CELL,Z=(j+.5)*CELL
- let list=freeBays(X,Z,CELL*.72).filter(b=>Math.abs(b[0]-X)<=CELL/2&&Math.abs(b[1]-Z)<=CELL/2).map(b=>[b,busy(b)]).filter(([,k])=>k>.5)
- if(!list.length)return null
- if(hash(i+3.7,j-1.3)>(list.some(([b])=>b[3])?.75:.85))return null
- list.sort((p,q)=>q[1]-p[1]||p[0][0]-q[0][0])
- let first=null,bays=[]
- for(let [b] of list){
+// The place for the guard of a car park, as near its middle as there is a free bay, or null
+function postAt({bays:all}){
+ let X=0,Z=0;for(let [x,z] of all){X+=x/all.length;Z+=z/all.length}
+ let list=all.filter(b=>b[3]).sort((p,q)=>hypot(p[0]-X,p[1]-Z)-hypot(q[0]-X,q[1]-Z)),first=null,bays=[]
+ for(let b of list){
   if(first&&off(first,b[0],b[1])>32)continue
   let bay=bayOf(b);if(!bay||first&&!wayTo(first.at,bay.at))continue
   first||=bay;bays.push(bay);if(bays.length>7)break}
- return first&&{id,x:first.at.x,z:first.at.z,bays,who:CREW[((i*3+j*5)%8+8)%8],h:null}}
+ if(!first)return null
+ let {x,z}=first.at;return {id:Math.round(x)+','+Math.round(z),x,z,bays,who:CREW[Math.floor(hash(x,z)*8)],h:null}}
 
 // ---------------------------------------------------------------- a guard
 const on=[] // those who are out now
@@ -262,7 +264,7 @@ const parkedIn=b=>{let {f,s,e}=fit(b);return Math.abs(f)<1.2&&Math.abs(s)<.8&&e<
 function choose(p){
  let go=v<-.5?-1:1,best=null,most=1e9
  for(let b of p.bays){let x=b.x-pos.x,z=b.z-pos.z,d=hypot(x,z),ahead=-(x*sin(a)+z*cos(a))*go;if(d>CALL||ahead<-7||!isFree(b))continue
-  let cost=Math.abs(d-14)+1.5*off(p.h,b.at.x,b.at.z)+(ahead<0?8:0)+(Math.abs(angle(b.r,a))>PI/2&&!b.lot?25:0);if(cost<most){most=cost;best=b}}
+  let cost=Math.abs(d-14)+1.5*off(p.h,b.at.x,b.at.z)+(ahead<0?8:0);if(cost<most){most=cost;best=b}}
  return best}
 function help(p,dt){ // the player is at the wheel, near and slow
  let h=p.h,b=p.bay
@@ -331,21 +333,21 @@ function chase(h,dt){ // in place of the usual walk, in every frame that they ar
  if(q.stage==='run'){sign(p,left<1||q.t<.35?'stop':'hail');if(left<1&&measured<3&&(q.bang-=dt)<0){q.bang=1.1;impactSound('car',2,h)}}
  F.face(h,r===false?Math.atan2(to.x-h.x,to.z-h.z):r,dt,8)
  pose(h);signing.pose(h,dt)
- if(q.stage==='home'&&(left<.4||q.t>30)){drop(p);F.resume(h);h.idle=true;h.homeX=h.x;h.homeZ=h.z;p.quiet=0}}
+ if(q.stage==='home'&&(left<.4||q.t>30)){drop(p);F.resume(h);h.idle=true;h.homeX=h.x;h.homeZ=h.z;p.quiet=clock_+90}} // no help with parking for the thief
 
 // ---------------------------------------------------------------- every frame
 function scan(x,z){
- let I=Math.floor(x/CELL),J=Math.floor(z/CELL),jump=hypot(x-lastX,z-lastZ)>90;lastX=x;lastZ=z
- for(let [id,p] of posts)if(!p.h&&(p.x===undefined?clock_>p.again:off(p,x,z)>260))posts.delete(id)
- let open=hour>=SHIFT[0]&&hour<SHIFT[1],made=0
+ let jump=hypot(x-lastX,z-lastZ)>90,open=hour>=SHIFT[0]&&hour<SHIFT[1],made=0;lastX=x;lastZ=z
+ for(let [id,bays] of CITY.offStreet(x,z,SEEN+60))if(!known.has(id)){known.add(id);addBays(bays())}
  cam.getWorldDirection(s0)
  let hidden=(X,Z)=>{let u=X-cam.position.x,w=Z-cam.position.z,d=hypot(u,w);return jump||d>75||d>6&&u*s0.x+w*s0.z<-.2*d}
- for(let i=I-1;i<=I+1;i++)for(let j=J-1;j<=J+1;j++){let id=i+','+j;if(!posts.has(id)&&(made<1||jump)){made++;posts.set(id,postAt(i,j)||{again:clock_+6})}} // the square may still be loading
+ let here=lots.filter(l=>l.bays.length>=LOT&&l.bays.some(b=>hypot(b[0]-x,b[1]-z)<SEEN))
+ for(let l of here)if(!l.post&&clock_>l.again&&(made++<1||jump)){l.post=postAt(l);l.again=clock_+6} // what stands round it may still be loading
  for(let p of [...on]){if(off(p.h,x,z)>SEEN+30||!open&&hidden(p.h.x,p.h.z)&&visit?.p!==p)if(!p.h.brawl)dismiss(p)}
  if(!open)return
- for(let p of [...posts.values()].filter(p=>p.x!==undefined&&!p.h&&off(p,x,z)<SEEN).sort((p,q)=>off(p,x,z)-off(q,x,z))){
+ for(let p of here.map(l=>l.post).filter(p=>p&&!p.h&&off(p,x,z)<SEEN).sort((p,q)=>off(p,x,z)-off(q,x,z))){
   if(on.length>=MOST){let far=on.reduce((a,b)=>off(b.h,x,z)>off(a.h,x,z)?b:a);if(off(far.h,x,z)<off(p,x,z)+25||!hidden(far.h.x,far.h.z)||far.h.brawl||visit?.p===far)break;dismiss(far)}
-  if(on.some(q=>off(q,p.x,p.z)<APART)||!hidden(p.x,p.z)||off(person,p.x,p.z)<2||off(pos,p.x,p.z)<3||!onPavement(p.x,p.z))continue
+  if(!hidden(p.x,p.z)||off(person,p.x,p.z)<2||off(pos,p.x,p.z)<3||!onPavement(p.x,p.z))continue
   arrive(p)}}
 function within(){ // the guard to tip
  let me=walk?person:pos,best=null,most=TIP[walk?0:1]
@@ -381,7 +383,7 @@ function tip(){
  let p=near;if(!p||paused||flying)return false
  p.thanked=clock_;p.mood=1;remember(p.id,1);if(visit?.p===p)visit.tipped=true;p.quiet=0
  let h=p.h;h.idle=true;h.goal=null;let me=walk?person:pos;turn(h,me.x,me.z);h.eyes=me;sign(p,'catch');toss(p);return true}
-return {step,tip,stolen,on,posts,postAt,
+return {step,tip,stolen,on,lots,signing,reworded,
  // nobody goes for a car next to a guard who was tipped
  safe:(x,z)=>on.some(p=>p.mood>0&&able(p)&&off(p.h,x,z)<40),
  get near(){return near?.who.name},get hint(){return near?'T　Tip '+near.who.name:''},state:()=>({visit,marked,flying})}})()

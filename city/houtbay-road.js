@@ -147,7 +147,7 @@ CITY.local.push((area,i,j,data)=>{
  // on the circle and at the way to the beach one gives way, nobody stops
  if(!calm){calm=true;for(let q of CITY.stops())if(q.stop&&(near(q.x,q.z,-2365.7,13958.2,26)||near(q.x,q.z,-2154,14488,9)))q.stop=false}
  let mine=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
- data.marks=[...(data.marks||[]).filter(m=>!ours(m[0],m[1])),...PAINT9.filter(m=>mine(m[0],m[1]))]
+ data.marks=[...(data.marks||[]).filter(m=>!ours(m[0],m[1])),...PAINT9.filter(m=>mine(m[0],m[1])).map(m=>[...m,1])] // the 1 says that a line was drawn by hand, see city/lanes.js
  data.lamps=(data.lamps||[]).filter(l=>!ours(l[0],l[1])&&!LAMPS.some(q=>near(l[0],l[1],q[0],q[1],14)));for(let [x,z,X,Z] of LAMPS)if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])
  data.cars=(data.cars||[]).filter(c=>!ours(c[0],c[1]));for(let [x,z,a,b] of CARS)if(mine(x,z))data.cars.push([x,z,Math.atan2(a,b),true])
  for(let path of data.curbs||[])for(let q of striped(path))(data.local??=[]).push(q)
