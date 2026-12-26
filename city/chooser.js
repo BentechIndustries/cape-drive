@@ -35,7 +35,7 @@ splash.insertAdjacentHTML('beforeend',`<small id="credit9">${CREDIT}</small>`) /
 const el=id=>document.getElementById(id),box=el('chooser'),sky=el('fromSky'),[photo,sharp,near]=sky.children,dots=el('dots9'),lit=el('lit9'),lucky=el('lucky9'),there=el('there9')
 buttonFace(el('shut9'),'close','Back to the main menu')
 let on=false,behind=false,going=false,drawn=true,picked=null,left=0,top=0,k=1 // k: pixels a metre
-const spots=CITY.starts.flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1],small:CITY.mapPlain(pin),fame:CITY.fame(pin)}]:[]}).sort((p,q)=>p.fame-q.fame) // the best known get their names first
+const spots=CITY.starts.filter(name=>CLOSEUPS[name]).flatMap(name=>{let pin=atlasPins.find(p=>p[5]&&p[2]===name);return pin?[{name,x:pin[0],z:pin[1],small:CITY.mapPlain(pin),fame:CITY.fame(pin)}]:[]}).sort((p,q)=>p.fame-q.fame) // the best known get their names first. A suburb newer than the pictures waits for tools/aerial.js
 for(let s of [...spots].sort((p,q)=>p.x-q.x)){ // the Tab key goes from west to east
  let b=s.button=document.createElement('button');b.setAttribute('aria-label','Start in '+s.name);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=s.name;b.classList.toggle('small',s.small)
  b.onfocus=()=>mark(s);b.onclick=e=>{if(!e.detail){e.stopPropagation();go(s)}};dots.append(b)} // a real click counts for the nearest dot, below

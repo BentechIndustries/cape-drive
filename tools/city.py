@@ -199,16 +199,22 @@ POOLS = shapely.union_all([Polygon([(3089.9, 12801.1), (3109.8, 12823.1), (3113.
 LAID = {'constantia': [(11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
                        (6, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
                                     (3114, 12800), (3122, 12814), (3114, 12829), (3098, 12838), (3088, 12834), (3052, 12791), (3038, 12806), (3024, 12802)])),
+                       (13, Polygon([(4160, 11964), (4176, 11960), (4190, 11981), (4204, 11998), (4196, 12001), (4178, 11999), (4160, 12003), (4152, 12000), (4153, 11984)])),  # High Constantia: gravel by the road, then worn tar
+                       (4, Polygon([(4146, 12006), (4160, 12003), (4196, 12001), (4204, 11998), (4216, 12008), (4232, 12023), (4246, 12032), (4266, 12046), (4274, 12056), (4262, 12054), (4245, 12052), (4222, 12049), (4205, 12050), (4196, 12048), (4190, 12044), (4194, 12030), (4180, 12024), (4160, 12014)])),
+                       (4, Polygon([(3183, 12622), (3213, 12592), (3220, 12601), (3192, 12636)])),  # the car park by the shop of Groot Constantia
+                       (0, Polygon([(5476, 12568), (5515, 12561), (5526, 12581), (5547, 12580), (5554, 12628), (5530, 12633), (5498, 12620), (5484, 12604), (5478, 12580)])),  # the car park of the Emporium and the yard behind it
+                       (0, Polygon([(5617, 12529), (5664, 12517), (5658, 12539), (5643, 12576), (5632, 12556), (5622, 12542)])),
+                       (9, Polygon([(5418, 12426), (5453, 12431), (5440, 12473), (5409, 12457)])),  # the green court of Constantia Primary School
                        (0, shapely.union_all([LineString(p).buffer(5, cap_style='flat') for p in ([(5488.2, 14438.4), (5481.3, 14406.6), (5462.7, 14324.5), (5452.4, 14277)], [(5470.4, 14277), (5481.5, 14328.1), (5503.2, 14424.2), (5507, 14440)])]))],  # the freeway goes on beyond the loop
         'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
                          (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)])),
                          (16, LineString([(6545, 8517), (6552, 8530), (6572, 8552), (6580, 8563), (6580.5, 8571), (6577, 8580)]).buffer(2.7)),  # the drive of the school
                          (1, Polygon([(4537.4, 8105.4), (4561.5, 8119.7), (4532.8, 8167.8), (4538.9, 8171.5), (4535.4, 8177.4), (4493.2, 8152.2), (4501.0, 8139.1), (4513.0, 8146.3)]))]}  # the court of the visitors' centre
 # Where the bays of the car parks are laid out along the lanes that the map has in them. Not in the ones that a file of their own does
-STALLS = {'constantia': VILLAGE.buffer(12)}
+STALLS = {'constantia': shapely.union_all([VILLAGE.buffer(12), box(5470, 12510, 5670, 12640), Point(6060, 11330).buffer(75)])}
 # Car parks paved with bricks from edge to edge, as seen in street pictures: no tar and no kerbs along their lanes. Then the
 # round beds in them, where trees stand: the middle and the radius
-PAVED = {'constantia': (VILLAGE, []),
+PAVED = {'constantia': (VILLAGE, [(5490, 11618, 2.6)]),
          'kirstenbosch': (Polygon([(4569, 8041.7), (4588, 8043.3), (4617, 8043.3), (4622.5, 8048), (4623, 8056), (4615.5, 8066), (4606.7, 8081.7), (4598.3, 8100), (4593.3, 8115), (4586.7, 8130), (4581.7, 8145), (4573.3, 8165), (4570, 8181.7),
                                    (4564.2, 8190.8), (4550, 8180), (4550, 8172), (4566, 8143), (4570, 8133), (4558, 8124), (4529, 8107), (4534.4, 8094.4), (4537.5, 8083.3), (4545.8, 8070), (4555.8, 8059.2), (4563.5, 8046.5)]),
                           [(4579.3, 8052.5, 2.8), (4557.2, 8086.5, 4.6), (4596.7, 8052.5, 2.8), (4568.6, 8099.4, 3.4), (4611.5, 8053.5, 3), (4578.8, 8112.2, 4.6)])}
@@ -526,6 +532,10 @@ def limits(R, ring, touching, sand, sea, pieces=False):
 
 # ------------------------------------------------------------------ trees and leafy streets
 EDGE_LINES = {('bowl', 'Rugby Road'): -1}  # streets with a yellow line along one edge, seen in street pictures
+# How the lines of a main road run, seen in street pictures: within which stretch (None: all of it), whether the middle is
+# unbroken, whether the yellow lines along both edges are, and how far these lie from the kerb
+LINES = {('constantia', 'Constantia Main Road'): [(box(1700, 10300, 3000, 11300), True, True, .55), (None, False, True, .4)],
+         ('constantia', 'Spaanschemat River Road'): [(None, False, False, .75)]}
 
 
 def crowns(near):
@@ -781,7 +791,11 @@ def build(name):
             if n == paint[0]:
                 unbroken(w / 2 - edge + .42, .5, 3, lambda z: beyond(z) and not (third(n, p, z)[0] and third(n, p, z)[1][8]), 1); unbroken(.5 - w / 2, .1, 0, lambda z: z > tail)
                 if not south: unbroken(-edge / 2, .11, 0, lambda z: z > tail)
-        if n in SOLID.get(name, ()) and w >= 7 and not way: unbroken(0, .11, 0)
+        lines_ = next((q for q in LINES.get((name, n), ()) if q[0] is None or q[0].contains(l.interpolate(.5, normalized=True))), None) if w >= 7 and not way else None
+        solid_ = n in SOLID.get(name, ()) or bool(lines_ and lines_[1])
+        if solid_ and w >= 7 and not way: unbroken(0, .11, 0)
+        if lines_ and lines_[2]:
+            for e in (1, -1): unbroken(e * (w / 2 - lines_[3]), .12, 1)
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
         if name in WILD or n in BARE.get(name, ()): lamp = -1e9
@@ -821,9 +835,11 @@ def build(name):
                 elif way and name in GREEN:  # two lanes
                     if k % 9 in (0, 5): add('marks', x, z, round(r, 3), 1.5, .11, 0)
                 elif not way:
-                    if n in SOLID.get(name, ()): pass
+                    if solid_: pass
                     elif w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
+            if lines_ and not lines_[2] and k % 5 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
+                for e in (lines_[3] - w / 2, w / 2 - lines_[3]): add('marks', x + e * co, z - e * s, round(r, 3), 2, .13, 1)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             if (name == 'victoria' or name == 'houtbay' and n == 'Victoria Road') and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
