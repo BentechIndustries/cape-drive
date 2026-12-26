@@ -66,6 +66,7 @@ rondebosch-ground
 island
 table-data
 karbonkelberg-data
+constantiaberg-data
 edge
 map-view
 bakoven-land
@@ -76,6 +77,7 @@ tafelberg-land
 karbonkelberg-land
 houtbay-harbour-data
 kirstenbosch-land
+constantiaberg-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -156,12 +158,16 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+near 2470 13490 2760 13850: klein-constantia
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
 table
 paths
+constantiaberg
+constantiaberg-forest
+forest
 cableway
 roadside
 fynbos
