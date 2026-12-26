@@ -196,7 +196,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  for(let r of [...EAST,...WEST])part(dense(r));for(let r of LOOPS)part(r.map(world))
  let gone=(m,f=()=>false)=>r=>{let [s,d]=along(r[0],r[1]);return !(Math.abs(d)<50&&(swept(s,d,m)||f(s,d)))},yard=(s,d)=>s>793&&s<1112&&d>8&&d<(s<900?18.5+(s-794)*.27:s<1000?26:50-(s-1000)*.36)
  for(let [k,m,f] of [['marks',0],['lamps',3],['signals',6],['walls',1.5,(s,d)=>yard(s,d)||s>849&&s<870&&d<0],['trees',1.2,(s,d)=>yard(s,d)||s>848&&s<1004&&d<0&&d>-19||s>1022&&s<1128&&d<0&&d>-22||s>FROM&&s<794&&d>5&&d<18],['cars',0]])if(data[k])data[k]=data[k].filter(gone(m,f))
- for(let q of data.signs||[]){let [s,d]=along(q[0],q[1]),to={'Belmont Road':[893.4,-13.6],'Fountain Square':[696.4,-12.2],'Rosendale Road':[1008.6,-15.4],'Church Street':s<900?[793.4,10.4]:null,'Devonshire Hill Road':[748.2,12.2]}[q[3]];if(s<FROM||s>TO||Math.abs(d)>16)continue;if(!to&&Math.abs(d)<kerb(s,d)+.45)to=[s,Math.sign(d)*(kerb(s,d)+.5)];if(to)[q[0],q[1]]=spot(...to)}
+ for(let q of data.signs||[]){let [s,d]=along(q[0],q[1]),to={'Belmont Road':[893.4,-13.6],'Fountain Square':[696.4,-12.2],'Rosendale Road':[1007.2,-16.2],'Church Street':s<900?[793.4,10.4]:null,'Devonshire Hill Road':[748.2,12.2]}[q[3]];if(s<FROM||s>TO||Math.abs(d)>16)continue;if(!to&&Math.abs(d)<kerb(s,d)+.45)to=[s,Math.sign(d)*(kerb(s,d)+.5)];if(to)[q[0],q[1]]=spot(...to)}
  for(let [k,list] of [['marks',MARKS],['cars',CARS],['lamps',LAMPS],['signals',SIGNALS],['trees',TREES],['local',PARTS]])data[k]=[...(data[k]||[]),...list.filter(mine)]
  // the parish hall south of the church
  let hall=spot(985,42),b=data.B.find(b=>inside_(...hall,b[2]));if(b&&!b.draw){b.paint=b.wall=0xdad7ce;b.roof=0x5a5d60}
