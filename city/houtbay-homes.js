@@ -1,6 +1,6 @@
 'use strict';
 // Imizamo Yethu and Hangberg, the two crowded quarters of Hout Bay. The outline of every home is real (Overture Maps and
-// Google Open Buildings). What it is made of goes by its size and place, after aerial pictures: low homes of corrugated iron
+// Google Open Buildings). How high it is comes from the survey in city/heights.js. What it is made of goes by its size and place, after aerial pictures: low homes of corrugated iron
 // with nearly flat roofs, brick houses with a tiled or iron roof in the older streets of Imizamo Yethu,
 // and the long council flats of Hangberg with their red roofs. Which home has which colour is made up.
 {
@@ -32,7 +32,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   if(!yethu&&size>170&&size<420&&long>19){b[0]=3;b.wall=b.paint=pick([0xd8cdb4,0xcfc3aa,0xdad3c4,0xc9b79a],k);b.roof=0x9c4638;b.front={look:'flats',bare:1,rails:0,frac:.42};continue}
   if(size>170)continue
   let brick=yethu?size>24&&k<.8&&OLDER.some(q=>inside(x,z,q)):size>55&&k<.55
-  b[0]=size>45&&m>.86?2:1
+  b[0]=b.tall>8.2?3:b.tall>4.9?2:b.tall?1:size>45&&m>.86?2:1 // the survey knows most of them (city/heights.js)
   if(brick){b.wall=b.paint=pick(PLASTERED,m);if(k<.5)b.roof=pick([0x7d5140,0x8a5a46,0x8f8b84],m*7%1);else b.plan=pick(IRON,m);b.front={look:'house',high:2.7,bare:1,top:.12,frac:.34,flat:k>=.5};continue}
   b.wall=b.paint=pick(BOARDS,m);let iron=pick(IRON,k*7%1);b.draw=()=>shack(p,b[0],b.wall,iron,k)}})
 }

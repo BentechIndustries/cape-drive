@@ -83,6 +83,7 @@ function steps(b){ // the parts of a house that goes down a slope, the lowest fi
  return [...out,rest]}
 
 CITY.onLevels=B=>B.flatMap(b=>{
+ if(b.front)CITY.surveyed?.(b)
  if(!b.tall||b.draw||LEAVE.test(b[5])||b[2].length<3)return [b]
  if(b.front){if(!b.front.floors&&!b.front.high)fit(b);return [b]}
  if(b.tall<4.2&&b[0]>4&&b[1]>250)return [b] // built since the survey
