@@ -878,12 +878,14 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 
 * Two stand at each open gate, three at gate 7. The others walk round outside the fence, along the walkways on all three levels and past the front row. After dark they carry torches.
 * Up on the square a guard who sees you says that the stadium is closed. Stay near them and there is a last warning, and then they come for you. Go in and they come at once.
-* The first one to get through on the radio calls the rest. They follow you up the stairs, along the walkways, through the stands and onto the pitch, but not up the ladders into the roof. Stay out of sight for 40 seconds and they give up. Get off the square and they let you go.
+* The first one to get through on the radio calls the rest. They follow you up the stairs, along the walkways, through the stands and onto the pitch, and up the ladders into the roof and out onto the glass. Stay out of sight for 40 seconds and they give up. Get off the square and they let you go.
+* The ladders take one guard behind the other, and the rest line up. One goes round to the hatch on the other side, and one stays at the foot of each ladder. Somebody right below you on a ladder goes for your legs, and F kicks them off.
+* Where nobody can get to you, such as on top of a wall, they spread out on all sides and shout. After about 18 seconds they call the police. The guards of Genadendal and the malls surround you in the same way.
 * Knock out four of them and the police come. A car drives up with its siren on, and two officers with pistols walk in from the steps, with two more after them if you beat those. Stand still and you are arrested. Fight on and they shoot.
 * Knocked out or arrested, you wake up at the foot of the steps by gate 7.
 * The fence and the locked gates can be climbed, away from the guards at the open ones.
 
-The guards use the code of the malls (`city/mall-guards.js`). Because only what is near the player is solid, the ways they can take come from the plan of the stadium: about 34,000 spots on the floors, stairs, rows and steps. How the real stadium is guarded, and which gates are open on an ordinary day, is not public, so that part is made up.
+The guards use the code of the malls (`city/mall-guards.js`). Because only what is near the player is solid, the ways they can take come from the plan of the stadium: about 39,000 spots on the floors, stairs, rows, steps and the roof. How the real stadium is guarded, and which gates are open on an ordinary day, is not public, so that part is made up.
 
 Rows, stairs and walkways are drawn within about 230 m, in eight parts. From further away the bowl is three plain slopes. `CITY.stadiumPlan` has the heights and places. `CITY.rests` is a list of spots `[x, y, z]` where a climber can rest. Nothing reads it yet; it is there so that a climb can start again from the last one.
 

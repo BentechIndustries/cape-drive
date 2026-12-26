@@ -9,9 +9,12 @@
 //
 // What the guards notice, how they fight, call and chase is in city/mall-guards.js. This file has who stands where, the
 // ways through the building, and what counts as going too far. The stadium itself is city/stadium.js. How the real one is
-// guarded is not public, so all of this is made up. Nobody goes up the ladders into the roof.
+// guarded is not public, so all of this is made up.
+//
+// They follow the player up the ladders into the roof and out onto the glass. There are two ways up, on the two long sides:
+// one of them climbs by the other one, and somebody waits at the foot of each.
 CITY.stadiumGuards=(()=>{
-const P=CITY.stadiumPlan,{at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,doorTop,spoke,skinU,fenceU,gates,OPEN,open2,land6,arc}=P
+const P=CITY.stadiumPlan,{at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,doorTop,spoke,skinU,fenceU,gates,OPEN,open2,land6,arc,glass,uIn}=P
 const N=144,[cx,cz]=GP.stadium,{hero}=onfoot,fight=CITY.combat,{armed}=CITY,V3=T.Vector3
 const AWAKE=240 // how near the player has to be, in metres from the middle, for any of this to go on
 const SEEN={day:25,night:17} // how far a guard sees, in metres
@@ -37,7 +40,7 @@ function zone(){
 // Spots two or three metres apart on everything that can be walked on, worked out from the plan: only what is close to the
 // player is solid, and the guards have to find their way from the other end of the building. ways()
 // gives the finished map.
-function* graph(m,{put,link}){
+function* graph(m,{put,link,ladder}){
  // things in the way: from one point to another, so thick, on one level
  let things=new Map(),key=(x,z,y)=>Math.floor(x/4)+','+Math.floor(z/4)+','+y
  const block=(a,b,r,y)=>{for(let i=Math.floor((Math.min(a[0],b[0])-r)/4);i<=Math.floor((Math.max(a[0],b[0])+r)/4);i++)for(let j=Math.floor((Math.min(a[1],b[1])-r)/4);j<=Math.floor((Math.max(a[1],b[1])+r)/4);j++){let k=i+','+j+','+y;if(!things.has(k))things.set(k,[]);things.get(k).push([...a,...b,r])}}
@@ -84,6 +87,22 @@ function* graph(m,{put,link}){
  low.at(-1).forEach((a,j)=>{let b=l2[0][j];if(b)link(a.k,b.k)});mid.at(-1).forEach((a,j)=>{let b=l4[0][j];if(b)link(a.k,b.k)})
  for(let i of DOORS){let was=l6[0][i*2];for(let u of [.542,.51,.48,.4585]){let a=spot(i,u,L6+.3);link(was.k,a.k);was=a}link(was.k,high[0][i*2].k)}
  yield
+ // into the roof: from the top row onto the bridge, up the ladder, along the walkway in there, up the second one and out of the hatch
+ let ways=[]
+ for(let h of HATCH){
+  let on=(d,s,y)=>{let [x,Y,z]=h.sp(d,s,y);return {k:put(x,Y,z),p:[x,z],y,d}},chain=l=>{for(let n=1;n<l.length;n++)link(l[n-1].k,l[n].k)},inside_=d=>h.g(Math.min(0,d))-3.05
+  let foot=on(-.45,0,h.yTop),bridge=[on(h.back+.5,0,h.yTop),on(-2.4,0,h.yTop),foot];chain(bridge);link(high.at(-1)[h.i*2].k,bridge[0].k)
+  let up=on(.62,0,h.yWalk),way=[up,on(.8,1.15,h.yWalk)];for(let d=-.6;d>h.end+1.5;d-=2.5)way.push(on(d,1.15,inside_(d)));let foot2=on(h.end+.45,1.15,inside_(h.end+.45));way.push(foot2);chain(way);ladder(foot.k,up.k)
+  let out_=on(h.end-.65,1.15,h.g(h.end-.65));ladder(foot2.k,out_.k);ways.push({out:out_,hole:h.sp(h.end+.8,1.15,0)})}
+ yield
+ // the glass itself
+ {let rows=[],LANES=17;for(let r=0;r<LANES;r++){let row=[];for(let j=0;j<N*2;j++){
+   let i=j/2,u=uIn(i)+.025+(.885-uIn(i)-.025)*r/(LANES-1),[x,z]=flat(i,u);row.push(ways.some(w=>hypot(w.hole[0]-x,w.hole[2]-z)<1.5)?null:spot(i,u,glass(i,u)))}
+  rows.push(row);if(r%4===3)yield}
+  let past=(a,b)=>ways.every(({hole:[x,,z]})=>Math.abs(x-a.p[0])>8||Math.abs(z-a.p[1])>8||off(x,z,[...a.p,...b.p])>1.05),near=(a,b)=>{if(a&&b&&past(a,b))link(a.k,b.k)}
+  for(let [r,row] of rows.entries()){for(let j=0;j<N*2;j++){let n=N*2,up=rows[r+1];near(row[j],row[(j+1)%n]);if(up)for(let e of [0,1,n-1])near(row[j],up[(j+e)%n])}if(r%4===3)yield}
+  for(let {out:a} of ways)for(let row of rows)for(let b of row)if(b&&Math.abs(b.p[0]-a.p[0])<5&&hypot(b.p[0]-a.p[0],b.p[1]-a.p[1])<5)near(a,b)}
+ yield
  // the pitch, down the steps in front of the aisles
  let GRID=2.6;const field=function*(ok,y,x0,x1,z0,z1){let g=new Map();for(let i=Math.floor(x0/GRID);i*GRID<x1;i++){yield;for(let j=Math.floor(z0/GRID);j*GRID<z1;j++){let x=i*GRID,z=j*GRID;if(ok(x,z)){let h=y(x,z),a={k:put(x,base+h,z),p:[x,z],y:h};g.set(i+','+j,a);for(let [di,dj] of [[-1,0],[0,-1],[-1,-1],[-1,1]]){let b=g.get(i+di+','+(j+dj));if(b&&Math.abs(b.y-h)<2.2)link(a.k,b.k)}}}}return g}
  let grass=yield* field((x,z)=>polar(x,z).u<-.02,()=>0,cx-75,cx+75,cz-75,cz+75);yield
@@ -97,6 +116,29 @@ function* graph(m,{put,link}){
  for(let g of OPEN){let [a,b]=[g-.75,g+.75],w=(b-a)*arc(g,.86),n=Math.floor(w/1.45)
   for(let k=0;k<n;k++){let i=a+(b-a)*(k+.5)/n,q=[-.95,0,.95].map(o=>spot(i,fenceU(i)+o/spoke(i).w,D));link(q[0].k,q[1].k);link(q[1].k,q[2].k);tie(q[0],out,3.6,D)
    for(let o of list)if(hypot(o.p[0]-q[2].p[0],o.p[1]-q[2].p[1])<3.4)link(o.k,q[2].k)}}}
+
+// ---------------------------------------------------------------- up in the roof
+// The ladders, each with its foot and its top. post: beside the bridge to the first one, where whoever comes down has to pass
+const LADDERS=HATCH.flatMap(h=>{let on=(d,s,y)=>{let [x,Y,z]=h.sp(d,s,y);return {x,y:Y,z}},e=h.end
+ return [{foot:on(-.45,0,h.yTop),top:on(.62,0,h.yWalk)},{foot:on(e+.45,1.15,h.g(e+.45)-3.05),top:on(e-.65,1.15,h.g(e-.65))}]})
+const POSTS=HATCH.map(h=>{let i=h.i+1.7/arc(h.i,.73),u=TIERS[2].u0+(TIERS[2].u1-TIERS[2].u0)*18.46/20,[x,z]=flat(i,u);return {x,y:base+TIERS[2].y(i,18),z}})
+const upThere=p=>p.y>base+TIERS[2].y(polar(p.x,p.z).i,19)+1.5
+const away=(a,b)=>hypot(a.x-b.x,a.z-b.z),AGAIN=15 // seconds until they are told anew who goes where
+let jobs=null
+// Most go up after the player by the nearest way. One goes round by the other hatch, and one stays below at each of the two
+function share(p){
+ let [a,b]=away(POSTS[0],p)<away(POSTS[1],p)?[0,1]:[1,0],was=jobs?.of,of=new Map(),list=guards.filter(h=>h.duty?.k==='chase'&&!h.rag&&!h.brawl&&!h.climb&&!upThere({x:h.x,y:h.up,z:h.z}))
+ let give=(how,far)=>{if(list.length<2)return;let h=list.find(h=>was?.get(h)?.how===how&&was.get(h).post===far.post)||list.reduce((m,h)=>far.by(h)<far.by(m)?h:m);list.splice(list.indexOf(h),1);of.set(h,{how,post:far.post})}
+ give('hold',{post:b,by:h=>away(h,POSTS[b])});give('hold',{post:a,by:h=>-away(h,POSTS[a])});give('round',{post:b,by:h=>away(h,POSTS[b])})
+ jobs={of,till:frame_+AGAIN}}
+function reach(p,h){
+ if(!upThere(p)){jobs=null;return p}
+ if(!jobs||frame_>jobs.till)share(p)
+ let job=jobs.of.get(h),at=job&&POSTS[job.post]
+ if(job?.how==='hold')return {...at,hold:true}
+ if(job?.how==='round'&&!job.past){if(upThere({x:h.x,y:h.up,z:h.z})||away(h,at)<2.5&&Math.abs(h.up-at.y)<1.5)job.past=true;else return at}
+ for(let {foot,top} of LADDERS)if(away(p,foot)<1&&p.y>foot.y+.5&&p.y<top.y-.3)return top // on a ladder: up after them
+ return p}
 
 // ---------------------------------------------------------------- the guards
 const guards=[]
@@ -119,8 +161,7 @@ let warned=0,overstayed=false,speaker=null,downs=new Set(),police=null,out_=0,st
 const say=s=>CITY.patrol.tell(s,false)
 const watch=CITY.watch({place:{},scene:S,steps:[],guards,say,own:{graph,
  sure:onfoot.solids.sure,sight:()=>night>.5?SEEN.night:SEEN.day,stays:h=>h.stays&&hypot(h.x-person.x,h.z-person.z)>45,
- // up in the roof nobody follows: they wait at the foot of the ladder
- reach(p){if(p.y<base+TIERS[2].y(polar(p.x,p.z).i,19)+1.5)return p;let h=HATCH.reduce((a,b)=>hypot(a.sp(0,0,0)[0]-p.x,a.sp(0,0,0)[2]-p.z)<hypot(b.sp(0,0,0)[0]-p.x,b.sp(0,0,0)[2]-p.z)?a:b),[x,y,z]=h.sp(h.back-1.2,0,h.yTop);return {x,y,z}},
+ reach,help(){if(!police)callPolice()},
  entrance(){ // the top of a flight of steps, where the player doesn't look
   let l=flights.map(f=>{let x=(f.P[0]+f.Q[0])/2+f.nx*1.5,z=(f.P[1]+f.Q[1])/2+f.nz*1.5;return {x,y:base+D,z,nx:-f.nx,nz:-f.nz,far:hypot(x-person.x,z-person.z)}}).sort((a,b)=>a.far-b.far)
   return l.find(o=>o.far>45||o.far>18&&!armed.sees({x:o.x,z:o.z,up:o.y,scale:1},60))||l.at(-1)},
@@ -131,6 +172,7 @@ for(let h of guards)h.homeUp=h.up
 function keeper(h,dt){h.drawn9=frame;tend(h,dt)}
 function tend(h,dt){
  if(h.rag&&!h.brawl)fight.involve(h,true)
+ if(h.brawl?.flung&&!onfoot.solids.sure(h.x,h.z))return // thrown down and left behind: far off there is no floor to hold them
  if(h.brawl)(h.move||fight.live)(h,dt)
  else if(!watch.act(h,dt))h.tour?stroll_(h,dt):post(h,dt)
  watch.arms(h)}
@@ -173,7 +215,7 @@ function release(){ // the officers go back to their car
  for(let h of guards)h.counted=false
  downs.clear();police=null;CITY.police.giveBack()}
 // everybody back in place, as if nothing had happened
-function reset(){for(let h of watch.extras())h.keeper=null;watch.reset();for(let h of guards){h.keeper=keeper;h.r=h.faces??h.r}release();warned=0;overstayed=false;outside=0;stood=0;speaker=null}
+function reset(){jobs=null;for(let h of watch.extras())h.keeper=null;watch.reset();for(let h of guards){h.keeper=keeper;h.r=h.faces??h.r}release();warned=0;overstayed=false;outside=0;stood=0;speaker=null}
 // at the foot of the steps in front of gate 7
 function wake(){let f=flights[2],x=(f.p[0]+f.q[0])/2-f.nx*5,z=(f.p[1]+f.q[1])/2-f.nz*5;onfoot.backToRest([x,footing(x,z),z]);vx=vz=vy=0;yaw=Math.atan2(-f.nx,-f.nz)}
 function step(dt){

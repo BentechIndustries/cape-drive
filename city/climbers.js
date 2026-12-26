@@ -196,12 +196,14 @@ function knockOff(){
  let w=holding()&&(hero.wall||hero.grip);if(hero.mode!=='foot'&&!w)return
  Object.assign(hero,{mode:'foot',pipe:null,wall:null,grip:null,beam:null,sway:0,swing:0,grounded:false,air:.1,top:hero.y,took:hero.y,cool:1,leap:false})
  vx=(w?.nx||.6)*1.6;vz=(w?.nz||.6)*1.6;vy=0;for(let o of onfoot.arms)o.pin=null}
-function swing(h,dt){ // up at the legs with the baton, one hand on the wall. Without one: a pull at an ankle, which may take more than one go
- let b=h.brawl,c=h.climb,gap=hero.y-h.up,near=c.hold&&gap>.6&&gap<REACH+.35&&hypot(person.x-h.x,person.z-h.z)<(hero.beam?2.6:1.3)&&!CITY.combat.state().out
- if(c.swing===undefined){if(!near)return;if((c.cool=(c.cool??.35)-dt)<=0)c.swing=0;return}
+// up at the legs with the baton, one hand on the wall. Without one: a pull at an ankle, which may take more than one go. On a
+// ladder (city/mall-guards.js) the hands hold better: it always takes two, which leaves time for a kick
+function swing(h,dt){
+ let b=h.brawl||{},c=h.climb,gap=hero.y-h.up,near=c.hold&&gap>.6&&gap<REACH+.35&&hypot(person.x-h.x,person.z-h.z)<(hero.beam?2.6:1.3)&&!CITY.combat.state().out
+ if(c.swing===undefined){if(!near)return;if((c.cool=(c.cool??(c.ladder?.8:.35))-dt)<=0)c.swing=0;return}
  let t=c.swing+=dt,up=t<.42?-Math.min(1,t/.25):-1+1.4*Math.min(1,(t-.42)/.1);b.guard=1;b.arm=up
  let {q,scale:k,body:B}=h,s=sin(h.yaw),e=cos(h.yaw);if(B)limb(q,9,q[9].clone().add(l3.set(-e*.16+s*(.1+.16*up),.3+.26*Math.max(up,-.5),s*.16+e*(.1+.16*up))),l1.clone().set(-e,-.4,s),B.upper*k,B.fore*k)
- if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;let hard=h.baton||c.pulled;if(onfoot.knocked(person.x-h.x,person.z-h.z,hard))c.pulled=true;else if(hard||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
+ if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;let hard=h.baton&&!c.ladder||c.pulled;if(hero.mode==='foot'&&hero.grounded&&!hero.beam)hero.jolt=-1.5;else if(onfoot.knocked(person.x-h.x,person.z-h.z,hard))c.pulled=true;else if(hard||!c.ladder&&Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
  if(t>.8){c.swing=undefined;c.hit=false;c.cool=.5+Math.random()*.5;b.guard=b.arm=0}}
 const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0),slip:-1e9}} // down again the way they came
 
@@ -259,4 +261,4 @@ function move(h,dt,goal,pace){
  live(h,dt);if(air)falling(h)}
 // they have gone on while the way was being looked for
 function nearest(h){let {list}=h.way,best=0,near=1e9;for(let i=0;i<list.length;i++){let d=hypot(list[i].x-h.x,list[i].z-h.z)+Math.abs(list[i].y-h.up);if(d<near&&(!i||straight(h,list[i]))){near=d;best=i}if(list[i].climb)break}return best}
-return {live,lift,climb,limb,onWall,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()
+return {live,lift,climb,limb,onWall,swing,REACH,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()

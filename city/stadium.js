@@ -369,5 +369,5 @@ for(let {kind,v,c,t} of whole.values()){
  let o=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissive:0x111111}));Object.assign(o.userData,{still:true,solid:false,within:200,stadium:'signs'});o.receiveShadow=true;S.add(o)}
 // The functions above live on in the plan, and with them everything they can reach. The lists take 40 MB.
 bins_.clear();whole.clear();memo.clear()
-CITY.stadiumPlan={at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,doorTop,spoke,skinU,fenceU,gates,OPEN,open2,land6,arc}
+CITY.stadiumPlan={at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,doorTop,spoke,skinU,fenceU,gates,OPEN,open2,land6,arc,glass,uIn}
 }
