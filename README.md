@@ -28,7 +28,7 @@ iPhones with 4 GB of memory, such as the 11 Pro Max, the 12 and the 13, get less
 
 On every device large lists don't stay around. `Batch` holds what is put in many places (a matrix and a colour each) in typed arrays, `Packed` holds buildings the way the graphics card gets them, and `CITY.sentOnce(attribute)` and `CITY.drawnOnce(texture)` let go of numbers and canvases once the card has them. Prefer these to lists of small arrays or `Matrix4`s in anything that runs while loading.
 
-Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh a square, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. `node tools/skyline.js` draws them again: it opens the game in a hidden browser, so it needs `playwright`. Every change to a building would change that file, so leave it out of your pull request. It is made again when the finished ones are joined.
+Squares of the city more than about 2.7 km away are not loaded. Their 28,600 buildings show as plain boxes instead, one mesh for sixteen squares, so that hills and roofs have a view over the whole city. A square's boxes go when its real blocks are there. They are packed in `city/skyline.js`. `node tools/skyline.js` draws them again: it opens the game in a hidden browser, so it needs `playwright`. Every change to a building would change that file, so leave it out of your pull request. It is made again when the finished ones are joined.
 
 ## Name and look
 
@@ -781,6 +781,10 @@ The mountain between Hout Bay and Constantia can be walked all over: 104 km of p
 Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
 
 `city/distance.js` keeps the number of things drawn down.
+
+* Some 10,000 things hang in the scene, and about 7,000 of them are too far away to be drawn. `city/still.js` leaves those out of the scene while the picture is made, and passes over whatever lies at 0, 0, 0 when places are worked out. Code that hides far things says so with `CITY.hide(o, true)`.
+* The small map draws its streets and buildings on a sheet (`drawSheet` in `index.html`), only now and then. Only what moves is drawn in every frame.
+* `node tools/check_speed.js` measures the time for a frame, the draw calls and the triangles in a few suburbs. Compare two folders with it.
 
 * Buildings lose their windows and become plain blocks from 650 m on Low, 900 m on Standard and 1,400 m on High. Trees and poles turn into a simpler shape between 64 and 84 m on Low, 92 and 116 m on Standard and 150 and 185 m on High (`DETAIL` in `city/city.js`). Near and far shapes swap grain by grain, so nothing jumps while driving, and both are drawn in between (`fading`). Neighbouring trees change over together in a third of that stretch, so that only a few are speckled at a time. The open slopes get larger triangles from 1,400 m.
 * Trees show from 900 m on Low, 1,200 m on Standard and 1,800 m on High (`WOODS`). Out there each is one simple crown on a trunk, one mesh for each quarter of a square. Between 98 and 122 m (148 to 180, 255 to 300) they turn into trees with branches in the same way (`SIMPLE`). The crown is matched to the average colour and size of the real trees (`crownOf`, `SHADE`). That has to end before `CLOSE` begins, where a quarter gets its details, or trees pop in on the road ahead. A tree that a hand-made street plants itself goes in `data.woods` too. The older trees round Sea Point show from 900 m.

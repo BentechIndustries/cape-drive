@@ -30,19 +30,23 @@ const KERBS=[[7058,3.5,3.5],[7070,1.4,3.5],[7106,1.4,3.5],[7114,3.5,3.5],[7131,3
 const kerb=(x,d)=>{let k=d>0?1:2,i=KERBS.findIndex(q=>q[0]>x);if(i<1)return MAPPED;let a=KERBS[i-1],b=KERBS[i],t=(x-a[0])/(b[0]-a[0]);return a[k]+(b[k]-a[k])*t}
 const moved=(x,z)=>{if(x<7050||x>7394||z<7020||z>7086)return null;let [X,d]=along(x,z),a=abs(d),k=kerb(X,d);if(a<=1||a>=FADE||k===MAPPED)return null;return spot(X,Math.sign(d)*(a<MAPPED?1+(a-1)*(k-1)/(MAPPED-1):k+(a-MAPPED)*(FADE-k)/(FADE-MAPPED)))}
 const TAR=0,BRICK=2,WALK=4,SOFT=[1,3,4,5,6,7,8,12]
-const fan=(layer,list)=>{for(let p of list){if(p.length<3)continue;let [v,ix]=layer,k=v.length/2,mx=p.reduce((n,q)=>n+q[0],0)/p.length,mz=p.reduce((n,q)=>n+q[1],0)/p.length
- for(let [x,z] of p){let l=hypot(x-mx,z-mz)||1;v.push((x+(x-mx)/l*.02)*10,(z+(z-mz)/l*.02)*10)}for(let i=2;i<p.length;i++)ix.push(k,k+i-1,k+i)}}
-// lays what is inside a convex outline with another surface, cut out of the given layers of the ground
+const fan=(layer,list,grow=.02)=>{for(let p of list){if(p.length<3||size(p)<.01)continue;let [v,ix]=layer,k=v.length/2,mx=p.reduce((n,q)=>n+q[0],0)/p.length,mz=p.reduce((n,q)=>n+q[1],0)/p.length
+ for(let [x,z] of p){let l=hypot(x-mx,z-mz)||1;v.push((x+(x-mx)/l*grow)*10,(z+(z-mz)/l*grow)*10)}for(let i=2;i<p.length;i++)ix.push(k,k+i-1,k+i)}}
+// lays what is inside a convex outline with another surface, cut out of the given layers of the ground.
+// What is laid is made 2 cm larger, so that no crack shows. What is left round it is not, and a piece that only reaches that far
+// into the next outline stays whole. Grown and cut again for each outline, a few hundred triangles became 600,000, which
+// stopped the game for seconds.
+const EDGE=.035
 function lay(data,p,to,from=SOFT){
- let m=[0,1].map(k=>p.reduce((n,q)=>n+q[k],0)/p.length),lines=p.map((q,i)=>{let r=p[(i+1)%p.length],f=(x,z)=>(r[0]-q[0])*(z-q[1])-(r[1]-q[1])*(x-q[0]);return f(...m)>0?f:(x,z)=>-f(x,z)})
+ let m=[0,1].map(k=>p.reduce((n,q)=>n+q[k],0)/p.length),lines=p.map((q,i)=>{let r=p[(i+1)%p.length],l=hypot(r[0]-q[0],r[1]-q[1])||1,f=(x,z)=>((r[0]-q[0])*(z-q[1])-(r[1]-q[1])*(x-q[0]))/l;return f(...m)>0?f:(x,z)=>-f(x,z)})
  let x0=min(...p.map(q=>q[0])),x1=max(...p.map(q=>q[0])),z0=min(...p.map(q=>q[1])),z1=max(...p.map(q=>q[1])),got=[]
  for(let k of from){let g=data.ground[k];if(k===to||!g?.[1]?.length)continue
   let [v,ix]=g,keep=[],rest=[]
   for(let i=0;i<ix.length;i+=3){let t=[0,1,2].map(n=>[v[2*ix[i+n]]/10,v[2*ix[i+n]+1]/10])
-   if(max(...t.map(q=>q[0]))<=x0||min(...t.map(q=>q[0]))>=x1||max(...t.map(q=>q[1]))<=z0||min(...t.map(q=>q[1]))>=z1||lines.some(f=>t.every(q=>f(...q)<=1e-3))){keep.push(ix[i],ix[i+1],ix[i+2]);continue}
-   for(let f of lines){rest.push(slice(t,(x,z)=>-f(x,z)));t=slice(t,f);if(t.length<3)break}
+   if(max(...t.map(q=>q[0]))<=x0||min(...t.map(q=>q[0]))>=x1||max(...t.map(q=>q[1]))<=z0||min(...t.map(q=>q[1]))>=z1||lines.some(f=>t.every(q=>f(...q)<=EDGE))){keep.push(ix[i],ix[i+1],ix[i+2]);continue}
+   for(let f of lines){if(t.some(q=>f(...q)<-EDGE))rest.push(slice(t,(x,z)=>-f(x,z)));t=slice(t,f);if(t.length<3)break}
    if(t.length>2)got.push(t)}
-  if(keep.length<ix.length){g=[[...v],keep];fan(g,rest);data.ground[k]=g}}
+  if(keep.length<ix.length){g=[[...v],keep];fan(g,rest,.004);data.ground[k]=g}}
  if(got.length){let g=data.ground[to];g=g?.[0]?[[...g[0]],[...g[1]]]:[[],[]];fan(g,got);data.ground[to]=g}}
 // the slot of slanted parking bays under the trees of the island, and the pavements
 const SLOT=[[7060.6,7067.1],[7063,7061.6],[7086.6,7059.4],[7088.4,7064.8]]
