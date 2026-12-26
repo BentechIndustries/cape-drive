@@ -138,7 +138,7 @@ for(let name in KEYS)make('button',name,ways).onclick=()=>keysOf(name)
 function keysOf(name){
  for(let b of ways.children)press(b,b.textContent===name)
  keyList.replaceChildren()
- for(let [keys,text,finger] of KEYS[name]){
+ for(let [keys,text,finger] of name==='Flying'?[...KEYS.Flying,...CITY.suit?.keys||[]]:KEYS[name]){
   if(showTouch.checked&&CITY.touch){if(!finger)continue;[keys,text]=Array.isArray(finger)?finger:[finger,text]}
   let row=make('div','',keyList),dt=make('dt','',row);make('dd',text,row)
   for(let k of keys.split(' '))make(/^[a-z+]/.test(k)?'span':'kbd',k.replace('_',' '),dt)}}
