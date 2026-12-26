@@ -85,7 +85,7 @@ if(ONE){
  // [from, to, its far edge]; the kerb of the lanes that come back up is the far edge in the map
  const NEAR=3.9,ISLAND=[[21.5,64,7.7],[64,108.5,7.4],[130,202,7.6],[212,244,7.3],[244,276,6.6],[290,326,6.1],[326,362,6.5],[375,408,6.7],[408,438,6.4],[449,470,6,SLABS],[470,521.5,6.3,SLABS]]
  Object.assign(ONE,{kerbs:[[18,5,NEAR]],lanes:[[0,10,0],[20,8.9,-.55],[524,10,0]],walks:[[-1,18,524,5.05,BRICK],[1,18,524,0,SLABS]],
-  yards:[[21,109,NEAR,8,0],[129.5,202.5,NEAR,8.1,0],[211.5,276,NEAR,7.6,0],[275,291,NEAR,6.9,0],[290,330,NEAR,6.3,0],[330,442,NEAR,6.7,0],[442,494,NEAR,6.3,0],[494,522,NEAR,6.7,0]],
+  yards:[[21,109,NEAR,8.35,0],[129.5,202.5,NEAR,8.45,0],[211.5,276,NEAR,7.95,0],[275,291,NEAR,7.25,0],[290,330,NEAR,6.65,0],[330,442,NEAR,7.05,0],[442,494,NEAR,6.65,0],[494,522,NEAR,7.05,0]],
   isles:ISLAND.map(([a,b,far,layer=BRICK])=>[a,b,NEAR,far,layer]),
   paint:[...[[24,108],[132,201],[214,275],[298,360],[376,438],[450,518]].flatMap(([a,b])=>[['dashes',a,b,-2.05],['dashes',a,b,.95]]),...[109,203,277,362.5,439.5,520].map(s=>['stop',s,0,-4.8,NEAR]),['zebra',441,446.5,-4.9,6],['zebra',441,446.5,6.6,16]]})
  CITY.road(ONE);CITY.fronts.name(ONE.rows)
