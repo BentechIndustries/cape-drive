@@ -11,7 +11,7 @@ in that folder learns where to find them. A square that was not asked for is lef
 memory than before. If that is not enough either, files that load one after the other anyway go into one file, and
 city/files.js in that folder lists that one in their place: those of one place, then the tables, then the rest. Run it on a copy: the game in the repository stays as it is.
 """
-import os, re, sys
+import json, os, re, subprocess, sys
 from collections import defaultdict
 
 FILES = 500  # as many files as the build may keep, with a little room under the 512
@@ -69,7 +69,8 @@ function fetchSquare(sq){''')
 open(path, 'w', encoding='utf-8').write(code)
 
 # A table is a file that does nothing but hand over its numbers. It can stand behind any other one in the same file, but
-# 'use strict' reaches over a whole file, so code only stands beside code that is just as strict.
+# 'use strict' reaches over a whole file, so code only stands beside code that is just as strict. Unless a strict file is one
+# single statement, mostly a block, that leaves no names behind: a function of its own keeps such a one strict anywhere.
 def table(name):
     text = re.sub(r'^\s*//.*$', '', open(os.path.join(root, name + '.js'), encoding='utf-8').read(), flags=re.M).strip()
     text = re.sub(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', '""', text)
@@ -78,19 +79,27 @@ def table(name):
 path, bundles = os.path.join(root, 'files.js'), 0
 listing = open(path, encoding='utf-8').read()
 strict = lambda name: bool(re.match(r"(\s|//.*\n)*['\"]use strict['\"]", open(os.path.join(root, name + '.js'), encoding='utf-8').read()))
+# `if(0) ... else;` can only be read if there is exactly one statement, and no declaration, in between
+SINGLE = '''const fs=require('fs'),vm=require('vm');console.log(JSON.stringify(process.argv.slice(1).filter(f=>{
+try{new vm.Script("'use strict';if(0)"+fs.readFileSync(f,'utf8').replace(/^(\\s|\\/\\/.*\\n)*(['"])use strict\\2;?/,'')+'\\n;else;');return true}catch{return false}})))'''
+names = [f[:-3] for f in os.listdir(root) if f.endswith('.js') and strict(f[:-3])]
+alone = set(json.loads(subprocess.run(['node', '-e', SINGLE, *(os.path.join(root, n + '.js') for n in names)], capture_output=True, text=True, check=True).stdout))
+alone = {n for n in names if os.path.join(root, n + '.js') in alone}
 def bundled(run):  # one file with all of these in it, one after the other, and its name
     global files, bundles
     bundles += 1; name = f'files-{bundles}'
     with open(os.path.join(root, name + '.js'), 'w', encoding='utf-8') as out:
-        if any(map(strict, run)): out.write("'use strict';\n")
+        code = [n for n in run if not table(n)]; mixed = not all(map(strict, code))
+        if code and not mixed: out.write("'use strict';\n")
         for n in run:
-            p = os.path.join(root, n + '.js'); out.write(open(p, encoding='utf-8').read().rstrip().rstrip(';') + '\n;\n'); os.remove(p)
+            p = os.path.join(root, n + '.js'); text = open(p, encoding='utf-8').read().rstrip().rstrip(';') + '\n;\n'; os.remove(p)
+            out.write('(()=>{' + text + '})();\n' if mixed and n in alone else text)
     files -= len(run) - 1
     return name
 def runs(names, code):  # splits the names where two files can't stand together: code goes with code of the same strictness
     out, ways = [[]], set()
     for n in names:
-        way = set() if table(n) else {strict(n)} if code else {n}
+        way = set() if table(n) or code and n in alone else {strict(n)} if code else {n}
         if out[-1] and (len(ways | way) > 1 or not code and way): out.append([]); ways = set()
         out[-1].append(n); ways |= way
     return [r for r in out if r]
@@ -112,5 +121,22 @@ def together(m):
     return m[1] + ':`\n' + '\n'.join(rows) + '\n`'
 for code in (False, True):  # the files of one place and all the tables first, then code too
     if files > FILES: listing = re.sub(r'\b(first|then):`([^`]*)`', together, listing)
+# still too many: two landmarks that wait for somebody to come near, one row after the other in the list, share a file and
+# load at the edge of a corner that holds both. First those whose corners grow least by that, and only light ones
+while files > FILES:
+    rows, best = listing.split('\n'), None
+    parsed = [(list(map(float, r[4:].split(':')[0].split())), r.split('//')[0].split(':')[1].split()) if re.match(r'near [-\d. ]+:', r) else None for r in rows]
+    for k in range(1, len(rows)):
+        if not parsed[k - 1] or not parsed[k]: continue
+        (a, m), (b, n) = parsed[k - 1], parsed[k]
+        box = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+        area = lambda q: (q[2] - q[0]) * (q[3] - q[1])
+        if len(runs(m + n, True)) >= len(m + n) or sum(os.path.getsize(os.path.join(root, f + '.js')) for f in m + n) > 3e5: continue
+        cost = area(box) - max(area(a), area(b))
+        if not best or cost < best[0]: best = (cost, k, box, m + n)
+    if not best: break
+    _, k, box, names = best
+    rows[k - 1:k + 1] = [f"near {' '.join(f'{v:g}' for v in box)}: " + ' '.join(bundled(r) if len(r) > 1 else r[0] for r in runs(names, True))]
+    listing = '\n'.join(rows)
 open(path, 'w', encoding='utf-8').write(listing)
 print(sum('/p' in p for p in packs), 'packs of four,', sum('/q' in p for p in packs), 'of sixteen,', sum('/r' in p for p in packs), 'of up to 64,', bundles, 'joined files,', files, 'files')

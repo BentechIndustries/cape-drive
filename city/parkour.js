@@ -301,7 +301,7 @@ function step(dt){
  for(let h of hopping){ // whoever has been sent home in the middle of it, or has had h.move taken away
   if(!h.brawl||h.brawl!==h.hop.b||!people.includes(h)){let b=h.brawl;end(h);if(!b)pose(h)}
   else if(h.move!==over){h.hop.move=h.move||null;h.move=over}}
- if(!walk||mall?.on||mall?.mission)return
+ if(!walk||mall?.on)return
  let next=null,late=0 // one of them a frame, whoever has waited longest
  for(let h of fight.brawlers){let b=h.brawl,k=b.leap??={next:clock+Math.random()*.3,seen:clock,cut:0,fails:0,over:0,until:0}
   if(clock-k.next<late||clock<k.until||!able(h,b)||hypot(h.x-person.x,h.z-person.z)>28||!nimble(h))continue
