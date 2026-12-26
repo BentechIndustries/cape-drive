@@ -66,7 +66,7 @@ function prepareGround(){
  window.groundShot=(x,z)=>{groundPicture(x,z);let c=document.createElement('canvas');c.width=c.height=PX;let g=c.getContext('2d'),d=g.createImageData(PX,PX);for(let r=0;r<PX;r++)for(let q=0;q<PX;q++){let a=4*(r*PX+q),b=4*((PX-1-r)*PX+q);if(dots[a+1]<200){d.data[b]=d.data[b+2]=255}else{d.data[b]=dots[a];d.data[b+1]=dots[a+2]?90:40;d.data[b+2]=60}d.data[b+3]=255}g.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]}
  window.strayKerbs=()=>CITY.kerbs().flatMap(q=>q.paths.filter(p=>p.some(([x,z])=>Math.abs(x-q.x)>q.reach+16||Math.abs(z-q.z)>q.reach+16)).map(p=>p[0]))
  window.groundPlaces=()=>[...new Set(CITY.areas.flatMap(a=>a.tiles.map(q=>q.join())))].map(q=>q.split(',').map(v=>v*500+250)).concat([[150,250],[500,100],[900,-300],[1500,-900],[2100,-700]]) // areas share squares
- window.walkOver=async(x,z)=>{walk=true;person.set(x,0,z);let t=performance.now();do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while((!CITY.ready(x,z)||CITY.status().jobs>0||CITY.status().waiting>0)&&performance.now()-t<60000);S.updateMatrixWorld(true)}
+ window.walkOver=async(x,z)=>{walk=true;person.set(x,0,z);let t=performance.now();do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while((!CITY.settled(x,z)||CITY.status().jobs>0||CITY.status().waiting>0)&&performance.now()-t<120000);CITY.mustBeReady(x,z);S.updateMatrixWorld(true)}
  window.VIEW_=VIEW}
 
 if(require.main===module)(async()=>{
