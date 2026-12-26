@@ -182,6 +182,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+kenilworth-centre
 paarden-places
 goods-yard-tracks
 street-kit
@@ -304,6 +305,7 @@ observatory-pool
 seafront-data
 seafront
 site-fences-data
+kenilworth-centre-fence
 site-fences
 gps
 harbour-data

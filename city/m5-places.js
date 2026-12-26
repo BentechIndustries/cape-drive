@@ -1,5 +1,5 @@
 'use strict'
-// Well-known places along the M5, modelled by hand: Kenilworth Centre and the shops of Access Park, the Red Cross War
+// Well-known places along the M5, modelled by hand: the shops of Access Park, the Red Cross War
 // Memorial Children's Hospital, the observatory in Observatory, the coaches in the yards beside the Salt River, and the
 // concrete barrier down the middle of the freeway.
 // Outlines come from the map; fronts, roofs and proportions follow street and satellite pictures, which are not in the game.
@@ -11,44 +11,6 @@ const inside=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){le
 const middle=p=>{let a=p.map(q=>q[0]),b=p.map(q=>q[1]);return [(Math.min(...a)+Math.max(...a))/2,(Math.min(...b)+Math.max(...b))/2]}
 // n points evenly along a line of length l, no further than `gap` apart, as steps from its middle
 const spread=(l,gap,fn)=>{let n=Math.max(1,Math.round(l/gap));for(let i=0;i<=n;i++)fn((i/n-.5)*l,i,n)}
-
-// ================================================================ Kenilworth Centre, between Doncaster Road and Chichester
-// Road: an open, dark parking level on columns all the way round, a cream parapet of ribbed concrete with cars on the deck
-// behind it, and the shops as a grey block in the middle, with solar panels on most of the roof.
-const CONCRETE=0xa9a498,CREAM=0xd3c9ae,SHADE=0x17181a,PANELS=0x9ea2a3,ROOF=0xc3c1b9,RED=0xb3231d
-const DECK=4.7,PARAPET=6.1,HIGH=10.6
-const SHOPS=[[9284,8013],[9346,8079],[9238,8193],[9176,8131],[9205,8096],[9187,8074],[9221,8045],[9238,8061],[9247,8050],[9240,8043],[9262,8023]]
-const NORTH=[[9196.1,7962.4],[9241.4,7987.2],[9210.4,8016.5],[9231.8,8040.2],[9184.5,8083.6],[9161.5,8059.4],[9143,8076.6],[9122,8029]]
-// solar panels on the roof: middle, length along Doncaster Road and across it
-const SOLAR=[[9279,8071,24,16],[9293,8053,17,20],[9262,8097,14,18],[9247,8112,30,12],[9226,8134,30,18],[9208,8118,16,12],[9236,8160,34,9],[9209,8165,9,14],[9304,8088,17,12],[9216,8089,20,10]]
-const rib=(x,z,nx,nz,y0,y1,w,out,colour)=>block(store('trim',x,z),x+nx*out/2,z+nz*out/2,Y+y0,y1-y0,w,out,nx,nz,C3(colour),8,.3,false)
-let Y=0
-const ground=y=>{Y=y;level(y)}
-function wing(p,y0,y1,colour,top){around(p,(x,z,l,nx,nz)=>{strip('shell',x,z,l,nx,nz,y0,y1,colour,21);ledge(x,z,l,nx,nz,y1-.35,.5,.18,0xdadbd8)});flat(p,y1-.05,top)}
-function kenilworth(p){
- ground(gnd(9318,8020)+.1)
- around(p,(x,z,l,nx,nz)=>{
-  let low=gnd(x+nx*2,z+nz*2)-Y,round=Math.hypot(x-9378,z-8064)<24 // the round ramp at the corner of the two roads
-  strip('shell',x,z,l,nx,nz,low-3,3.75,SHADE);strip('shell',x,z,l,nx,nz,low-3,low+.25,CONCRETE)
-  ledge(x,z,l,nx,nz,3.7,.85,.55,CONCRETE)
-  if(l>1.4){let n=Math.max(1,Math.round(l/8.4));for(let i=0;i<=n;i++){let t=(i/n-.5)*(l-.7);rib(x+t*nz,z-t*nx,nx,nz,low-1,3.75,.6,.5,CONCRETE)}
-   ledge(x,z,l-.6,nx,nz,low+.25,.65,.3,0x8f8b80)}
-  // ribs down the parapet, close enough to read as folds from the street
-  strip('shell',x,z,l,nx,nz,4.5,PARAPET,CREAM);if(!round)spread(l-.3,.95,t=>rib(x+t*nz,z-t*nx,nx,nz,4.55,PARAPET-.12,.42,.16,CREAM));ledge(x,z,l,nx,nz,PARAPET-.14,.2,.3,0xe2dac3)
-  // the back of the parapet, seen from the deck
-  if(round){strip('shell',x,z,l,nx,nz,PARAPET,9.2,0x8d9193);ledge(x,z,l,nx,nz,9,.3,.25,0xd9d9d4);ledge(x,z,l,nx,nz,6.5,.25,.2,0xd9d9d4)}})
- flat(p,DECK,0x6f7072)
- wing(SHOPS,DECK,HIGH,PANELS,ROOF);wing(NORTH,DECK,8.8,0xbfbdb4,0xcfcdc5)
- let f=grid(9240,8080,.7071,-.7071) // a runs up Doncaster Road, b towards Chichester Road
- for(let [x,z,l,w] of SOLAR){let [a,b]=f.back(x,z);for(let k=0;k<w/2.2;k++){let c=b-w/2+1.1+k*2.2,q=[[a-l/2,c-.95,.02],[a+l/2,c-.95,.02],[a+l/2,c+.95,.4],[a-l/2,c+.95,.4]].map(([u,v,h])=>at3(f,u,v,HIGH+h));face('shell',q,[0,1,0],0x1c2740,15)}}
- // plant on the roof: vents and cooling units in white boxes
- for(let i=0;i<34;i++){let k=(i*.618)%1,m=(i*.414+.3)%1,x=9176+k*168,z=8018+m*170;if(inside(x,z,SHOPS)&&!SOLAR.some(([u,v,l,w])=>{let [a,b]=f.back(x,z),[c,d]=f.back(u,v);return Math.abs(a-c)<l/2+2&&Math.abs(b-d)<w/2+2}))box_('shell',f,...f.back(x,z),HIGH-.1,2+2*k,1.2+m,1.6+m,0xe4e3dd)}
- // the car ports over the bays along Doncaster Road carry panels as well
- for(let i=0;i<9;i++){let [a,b]=f.back(9367-i*9.6,8076+i*8.7);if(!inside(...f.at(a,b),p))continue;box_('trim',f,a,b,DECK,.16,2.7,.16,0x8b8f90);face('shell',[at3(f,a-4.6,b-2.4,DECK+2.6),at3(f,a+4.6,b-2.4,DECK+2.6),at3(f,a+4.6,b+2.4,DECK+3.1),at3(f,a-4.6,b+2.4,DECK+3.1)],[0,1,0],0x1c2740,15)}
- // the way in from Chichester Road: a red canopy, and the red tower with its sign
- let g=grid(9309,8019,.854,.52);box_('shell',g,0,1.4,3.9,27,1,5.4,RED);for(let a of [-12.5,-4.2,4.2,12.5])box_('trim',g,a,-1,-1,.45,5,.45,0xd8d5cc)
- let t=grid(9286,8006,.854,.52);box_('shell',t,0,0,-1,3.6,15.5,3.6,RED);t=grid(...t.at(0,-1.68),t.ux,t.uz);words('K',t,0,11.4,2.8,2.8);words('KENILWORTH',t,0,8.2,3.3,.5);words('CENTRE',t,0,7.5,3.3,.5)
- for(let [k,q] of [[2,.24],[1,.42]]){let [x,z]=SHOPS[k-1],[u,v]=SHOPS[k],l=Math.hypot(u-x,v-z);words('KENILWORTH CENTRE',grid(x+(u-x)*q,z+(v-z)*q,(u-x)/l,(v-z)/l),0,8.7,17,1.5,'#c62a22')}}
 
 // ================================================================ the main building of the observatory: a white house of one storey in
 // the shape of an H, with a porch on four columns towards the round lawn
@@ -177,10 +139,9 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='east')return
  const mine=(x,z)=>x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500,add=(x,z,r,fn)=>{if(mine(x,z))(data.local??=[]).push([x,z,r,fn])}
  let mark=(name,floors,paint,draw)=>{let b=data.B.find(b=>b[3]===name);if(!b||b.draw)return;b[0]=floors;b.paint=paint;delete b.front;b.draw=()=>draw(b[2]);return b}
- mark('Kenilworth Centre',3,CREAM,kenilworth);mark('South African Astronomical Observatory',2,WHITE,observatory)
+ mark('South African Astronomical Observatory',2,WHITE,observatory)
  for(let [x,z,front] of FRONTS)if(x>i*500-150&&x<i*500+650&&z>j*500-150&&z<j*500+650){let b=data.B.find(b=>!b.draw&&!b.front&&inside(x,z,b[2]));if(b){b.front=front;b[0]=front.floors;b.wall=b.paint=front.wall}}
  for(let b of data.B){let look=!b.draw&&!b.front&&LOOKS[b[5]];if(!look||b[1]<90)continue;let q=b[2][0],k=Math.abs(Math.sin(q[0]*12.9898+q[1]*78.233)*43758.5453)%1;b.front=look(k,b[1],b[0]||1);b[0]=b.front.floors;b.wall=b.paint=b.front.wall}
- data.B=data.B.filter(b=>!(b[1]<100&&[[9367,7990],[9302,7953]].some(q=>Math.hypot(middle(b[2])[0]-q[0],middle(b[2])[1]-q[1])<6))) // canopies in the car park
  if(i<18&&j<4)yards(data,mine)
  add(9677,4269,16,helipad);add(9613,4207,8,hospitalSign)
  for(let run of middleLine())for(let k=0;k<run.length-1;k+=15){let e=Math.min(run.length-1,k+15);let [x,z]=run[Math.min(run.length-1,k+7)];add(x,z,36,()=>stretch(run,k,e))}})
