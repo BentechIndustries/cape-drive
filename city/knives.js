@@ -10,6 +10,7 @@ const {weapons,boxing,combat:fight}=CITY,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),
 // Who has one. Of the weapons that victims of street robberies told Stats SA about, 62 % were knives and 37 % guns (Victims of Crime
 // 2018/19). For others who hit back it is a guess.
 const SHARE={robber:.62,other:.12},SOON=[.5,1.6] // SOON: seconds until it comes out
+const BIG=1.3 // so much bigger in the hands of others, or nobody would see it coming
 const ASKEW=.72 // it lies across the palm, so it points so much further forward than the thumb does, in radians
 
 // ---------------------------------------------------------------- the knife
@@ -45,10 +46,10 @@ const sound=(at,loud)=>CITY.gunfire.play('body',at===person?cam.position:at,.5*l
 
 // ---------------------------------------------------------------- in somebody else's hand
 // Where the hands are, in the measures of CLUB in city/combat.js: on guard, drawn back, on the way, as it hits, knocked aside and at the belt
-const GUARD={hand:[.24,-.35,.2],elbow:[.8,-.45,-.7],end:[-.18,.4,.9],other:[.07,-.05,.42]},BELT=[.25,-.5,.02],BELT_ELBOW=[.6,.1,-1],BELT_END=[0,-1,-.15]
-const STAB={hand:[GUARD.hand,[.33,-.42,-.1],[.22,-.38,.24],[.02,-.3,.6],[.6,-.16,.08],BELT],elbow:[GUARD.elbow,[.5,-.05,-1],[.7,-.5,-.5],[.6,-.8,-.1],[.6,-1,-.3],BELT_ELBOW],end:[GUARD.end,[-.12,.2,.97],[-.1,.12,1],[-.06,.14,1],[.95,.1,.3],BELT_END],
+const GUARD={hand:[.19,-.08,.36],elbow:[.9,-.8,-.3],end:[-.5,.62,.6],other:[.12,-.13,.3]},BELT=[.25,-.5,.02],BELT_ELBOW=[.6,.1,-1],BELT_END=[0,-1,-.15]
+const STAB={hand:[GUARD.hand,[.26,.03,.1],[.2,.01,.38],[.03,-.05,.63],[.6,-.16,.08],BELT],elbow:[GUARD.elbow,[.7,-.05,-1],[.8,-.5,-.5],[.6,-.8,-.1],[.6,-1,-.3],BELT_ELBOW],end:[GUARD.end,[-.3,.25,.9],[-.15,.12,1],[-.06,.1,1],[.95,.1,.3],BELT_END],
  other:[GUARD.other,[.1,-.02,.5],[.16,-.06,.3],[.2,-.12,.14]]}
-const SLASH={hand:[GUARD.hand,[.44,.0,.08],[.34,-.02,.52],[-.16,-.1,.5],[.6,-.16,.08],BELT],elbow:[GUARD.elbow,[1,-.3,-.25],[1,-.5,-.1],[.8,-.7,0],[.6,-1,-.3],BELT_ELBOW],end:[GUARD.end,[.62,.5,.6],[.35,.2,.92],[-.85,.08,.52],[.95,.1,.3],BELT_END],
+const SLASH={hand:[GUARD.hand,[.44,.06,.14],[.34,.02,.54],[-.18,-.06,.5],[.6,-.16,.08],BELT],elbow:[GUARD.elbow,[1,-.3,-.25],[1,-.5,-.1],[.8,-.7,0],[.6,-1,-.3],BELT_ELBOW],end:[GUARD.end,[.62,.5,.6],[.35,.2,.92],[-.85,.08,.52],[.95,.1,.3],BELT_END],
  other:[GUARD.other,[.12,-.04,.46],[.16,-.08,.3],[.2,-.12,.16]]}
 const hands=b=>b.kind==='slash'?SLASH:STAB
 // Asked when a fight begins: in how many seconds somebody gets a knife out, or 0. Once and for all: h.hides
@@ -57,7 +58,7 @@ function hidden(h){
  return h.hides&&!h.knife?chance(...SOON):0}
 const stock=[];let told=0
 function out(h){
- let o=stock.find(o=>!o.userData.by),own=h.manner;if(!o){o=make();o.visible=false;S.add(o);handheld.push(o);stock.push(o)}
+ let o=stock.find(o=>!o.userData.by),own=h.manner;if(!o){o=make();o.scale.setScalar(BIG);o.visible=false;S.add(o);handheld.push(o);stock.push(o)}
  o.userData.by=h;h.knife={o,own};h.manner={...own,bones(h,rest){own?.bones?.(h,rest);fight.grip(h)},hold(h){own?.hold?.(h);if(h.knife)fight.held(h,h.knife.o)}}
  let {x,z}=h,rob=!!(h.jacker||h.robber);clicks(V3(x,cam.position.y,z));CITY.tempers?.shout(h,rob?'blade':'keepoff');fight.alarm(x,z,true,1)
  CITY.response.tell(told++<3?'They have a knife! Run, or press R on red to take it':'They have a knife!')}
@@ -68,9 +69,9 @@ function lost(h){away(h);h.hides='';let b=h.brawl;if(b&&(h.jacker||h.robber)&&Ma
 // ---------------------------------------------------------------- in the player's hand
 const HOLD=[.2,-.25,-.42,-.3,.5,-.85]
 const CUTS={
- cut:{T:.42,lands:.15,as:'jab',out:.45,keys:[[0,...HOLD],[.07,.37,-.09,-.24,.75,.35,-.45],[.12,.27,-.07,-.46,.5,.14,-.85],[.15,.1,-.08,-.55,-.05,.05,-1],[.2,-.14,-.12,-.5,-.8,.0,-.6],[.27,-.25,-.19,-.38,-.95,.12,-.1],[.42,...HOLD]]},
- backcut:{T:.42,lands:.16,as:'jab',out:.3,keys:[[0,...HOLD],[.08,-.2,-.07,-.3,-.85,.28,-.2],[.13,-.09,-.05,-.46,-.6,.1,-.8],[.16,.08,-.06,-.55,.02,.05,-1],[.21,.3,-.1,-.48,.75,.0,-.65],[.29,.38,-.17,-.34,.9,.12,-.2],[.42,...HOLD]]},
- thrust:{T:.52,lands:.2,as:'body',out:.15,heavy:true,at:.62,keys:[[0,...HOLD],[.11,.3,-.32,-.16,-.12,.14,-1],[.2,.05,-.2,-.66,-.05,.02,-1],[.26,.05,-.2,-.65,-.05,.04,-1],[.36,.16,-.27,-.36,-.2,.25,-.95],[.52,...HOLD]]}}
+ cut:{T:.42,lands:.15,as:'jab',out:.45,keys:[[0,...HOLD],[.07,.33,-.12,-.3,.35,.8,-.45],[.12,.26,-.1,-.47,.3,.6,-.75],[.15,.1,-.11,-.55,-.2,.5,-.85],[.2,-.12,-.14,-.5,-.75,.4,-.55],[.27,-.22,-.2,-.38,-.9,.3,-.2],[.42,...HOLD]]},
+ backcut:{T:.42,lands:.16,as:'jab',out:.3,keys:[[0,...HOLD],[.08,-.17,-.1,-.32,-.8,.45,-.3],[.13,-.08,-.1,-.46,-.5,.7,-.55],[.16,.07,-.11,-.55,.05,.75,-.7],[.21,.26,-.14,-.48,.6,.6,-.55],[.29,.33,-.19,-.36,.6,.55,-.4],[.42,...HOLD]]},
+ thrust:{T:.52,lands:.2,as:'body',out:.15,heavy:true,at:.62,keys:[[0,...HOLD],[.11,.27,-.24,-.22,-.2,.3,-.95],[.2,.06,-.21,-.64,-.12,.22,-1],[.26,.06,-.21,-.63,-.12,.24,-1],[.36,.16,-.27,-.36,-.2,.25,-.95],[.52,...HOLD]]}}
 // what hips, shoulders and the view do, for city/boxing.js
 Object.assign(boxing.BODY,{
  //          side   up    on    lean  look  nod   turn  hips  lift

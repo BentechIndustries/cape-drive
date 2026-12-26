@@ -45,7 +45,7 @@ const SWING={jab:{long:[.2,.3],hurt:.4,lunge:2.4,after:0},cross:{long:[.42,.6],h
 // Both hands against the chest: it hurts next to nothing, but it makes room, and the player needs a moment to get the fists up again
 SWING.shove={long:[.2,.28],hurt:0,lunge:3.6,after:.1,reach:1.4,push:4.8}
 // With a knife (city/knives.js), always in the right hand: a stab at the belly from beside the hip, and a cut across from the right. rush: the stab, from further off
-Object.assign(SWING,{stab:{long:[.46,.64],hurt:1.9,lunge:3.8,after:.25,reach:1.8},slash:{long:[.44,.6],hurt:1.35,lunge:2.8,after:.1,reach:1.75},rush:{long:[.5,.66],hurt:1.9,lunge:6.6,after:.35,reach:1.85}})
+Object.assign(SWING,{stab:{long:[.46,.64],hurt:1.75,lunge:3.8,after:.25,reach:1.8},slash:{long:[.44,.6],hurt:1.35,lunge:2.8,after:.1,reach:1.75},rush:{long:[.5,.66],hurt:1.75,lunge:6.6,after:.35,reach:1.85}})
 const PUNCHES=['jab','cross','hook','upper','heavy'],quick=b=>b.swing===SWING.jab||b.swing===SWING.shove
 // Jabs and hooks come from the left, the cross and the big swing from the right, and an uppercut or a kick from either. A right hook is rare.
 // For the one in ten who is left-handed it is the other way round. LEFT: how often it is the left, or the right for them.
