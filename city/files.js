@@ -103,6 +103,7 @@ kloof-plots
 wale
 strand
 darling
+buitengracht
 fuel
 annandale
 annandale-corner
