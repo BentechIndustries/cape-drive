@@ -11,7 +11,7 @@ neighbours find the same height where a street passes from one to the other, whi
 import base64, json, os, sys
 import numpy as np, shapely
 from shapely import LineString, Point, Polygon, box
-import city, coast_ends, green_point as gp
+import city, coast_ends, green_point as gp, seafront
 from green_point import lines, polys, pts
 
 HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, as in city/start.js
@@ -21,8 +21,7 @@ MAIN = ('motorway', 'trunk', 'primary', 'secondary')
 HALLS = {'east': 1800}  # square metres from which a building on this flat ground shows in the height model as a hill
 # Where a wide river runs out into the sea: half its width, and a line from the edge of the area through the beach to deep
 # water. The beach is dug away along it. tools/rivers.py ends the river there, and city/water.js draws the water in the gap.
-MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)]),  # the Salt River
-                   (15, [(9256.5, 2851.2), (9268, 2838), (9305, 2822), (9350, 2808)]), (15, [(9701.5, 3701.5), (9760, 3735), (9790, 3748)]), (15, [(9054.5, 2220.7), (9100, 2234), (9187, 2232), (9207, 2229)])]}  # the Black River
+MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)])]}  # the Salt River. Where a coast road has a sea front, tools/seafront.py finds them
 SEABED = -5.6  # how deep the gap is
 EVEN = ('Tafelberg Road',)  # smaller roads that climb as evenly as those, along a steep slope
 STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is built to the height the ground has: the lower cable station
@@ -125,10 +124,14 @@ def without_halls(H, X, Z, rows, ring, least):
     return out
 
 
+def mouths(name):
+    return [*MOUTHS.get(name, []), *seafront.mouths(name)]
+
+
 def dug(H, X, Z, name, roads):
     """The ground with the gaps where rivers run out through the beach. No street comes down with it."""
     P = shapely.points(X, Z); free = ~shapely.intersects(shapely.box(X - HC, Z - HC, X + HC, Z + HC), roads)
-    for half, line in MOUTHS.get(name, []):
+    for half, line in mouths(name):
         H = np.where(free, np.minimum(H, SEABED + np.maximum(0, shapely.distance(P, LineString(line)) - half + 5) * .45), H)
     return H
 
@@ -277,8 +280,10 @@ def build(name, base):
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
-    H = dug(H, X, Z, name, shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1]))
-    H = firm(H, X, Z, name)
+    tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
+    if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
+    H = dug(H, X, Z, name, tar)
+    if name not in seafront.FRONTS: H = firm(H, X, Z, name)
     for where, low, deep, less in SUNK.get(name, []):
         for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     # places that lie level with the street beside them, where the height model has a slope
@@ -292,7 +297,7 @@ def build(name, base):
             if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
     H = eased(H, [(r[1], r[2]) for r in area['R']], origin, ring)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
-    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in MOUTHS.get(name, [])], *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
+    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
     if slopes:  # these are even to their ends, beyond the ring too
         H = np.where(here, H, was)
@@ -310,7 +315,7 @@ def build(name, base):
         if k == name or not os.path.exists(f'{city.OUT}/{k}.js') or not city.ring_of(k).intersects(around): continue
         other = json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2])
         beside += [[r[0], r[1], pts(l.coords), *r[3:]] for r in other['R'] for l in lines(LineString(r[2]).intersection(around)) if l.length > 1]
-    decks = city.flyovers([area], beside, ground) if area['decks'] else []
+    decks = (city.flyovers([area], beside, ground) if area['decks'] else []) + seafront.bridges(name, ground)
     if name in BANKS:  # the ground comes up to them, and then they are only as long as the gap they cross
         D = steps(banked(G, decks, area, BANKS[name], X, Z, ground)); G = was + D / 20; decks = short(decks, BANKS[name], ground)
     # the outline reaches a few metres into the neighbours, so that the page can join it to theirs

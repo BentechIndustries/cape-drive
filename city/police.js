@@ -58,9 +58,9 @@ const units=Array.from({length:CARS},(_,n)=>{
  let crew=[officer(n,n*2),officer(n,n*2+1)],unit={}
  let p=CITY.patrol.make({id:'police',name:'police car',law:true,shared:true,kind:'sedan',paint:[.93,.94,.95],tag:[1,5,6][n],crew,far:FAR_OUT,near:14,after:AFTER+n*NEXT,again:AGAIN,over,back(){},
   tend,dress:d=>dress(p,d),provoke:()=>provoke(p),steal:()=>steal(p),livery:()=>markings(p).kit.copy(),ready:()=>folk[CREW],grit:h=>h.down?AGAIN+1:GRIT,
-  aim:()=>p.hunt||last||null, // they only go by what they have seen
-  level:()=>!walk?p.halted>.6&&hypot(pos.x-p.car.x,pos.z-p.car.z)<FAR_OUT&&Math.abs(ride.y-(p.car.level??0))<8:!CITY.glide?.flying&&!!last&&!p.hunt&&hypot(last.x-p.car.x,last.z-p.car.z)<FAR_OUT,
-  words:{called:n?()=>units[0].phase==='called'?'Several police cars are on their way':'More police are on their way':()=>bad?'The police are on their way':'ADT have called the police',chase:()=>{if(chased)return '';chased=true;return 'The police are after you. Stop, or lose them'},hit:'You hit the wrong car: the police are after you',here:n?'':()=>walk?'Armed police! Stand still, or run':'Armed police! Out of the car',another:'Another police car is on its way'}})
+  aim:()=>p.errand?p.errand.at():p.hunt||last||null, // they only go by what they have seen
+  level:()=>p.errand?hypot(p.errand.at().x-p.car.x,p.errand.at().z-p.car.z)<FAR_OUT:!walk?p.halted>.6&&hypot(pos.x-p.car.x,pos.z-p.car.z)<FAR_OUT&&Math.abs(ride.y-(p.car.level??0))<8:!CITY.glide?.flying&&!!last&&!p.hunt&&hypot(last.x-p.car.x,last.z-p.car.z)<FAR_OUT,
+  words:{called:()=>p.errand?'The police are on their way to the baboons':n?units[0].phase==='called'?'Several police cars are on their way':'More police are on their way':bad?'The police are on their way':'ADT have called the police',chase:()=>{if(chased)return '';chased=true;return 'The police are after you. Stop, or lose them'},hit:'You hit the wrong car: the police are after you',here:()=>n||p.errand?'':walk?'Armed police! Stand still, or run':'Armed police! Out of the car',another:'Another police car is on its way'}})
  for(let h of crew)h.unit=p
  return p})
 const crew=units.flatMap(p=>p.crew),law=(s,long)=>tell(s,true,long),shout=(h,kind)=>CITY.tempers?.shout(h,kind)
@@ -68,13 +68,17 @@ const out=()=>units.some(p=>p.phase==='out')
 
 // ---------------------------------------------------------------- how it starts and ends
 const spot=()=>{let {x,z}=me();return {x,z,y:walk?hero.y:ride.y}}
-function sync(){let n=wanted?level():0;units.forEach((p,i)=>{p.wanted=i<n&&!p.lent})}
+function sync(){let n=wanted?level():0;units.forEach((p,i)=>{let e=p.errand;if(e&&!e.on()&&(p.phase==='idle'||p.phase==='leaving'))e=p.errand=null;p.wanted=e?e.on():i<n&&!p.lent})}
+// Something else than the player that two of them are sent to, such as the baboons of city/baboons.js: at() is where it is, on() whether they
+// are still needed, mark(h) what he points his pistol at, and shot(what) is called for each shot. False if all of them are busy
+function errand(e){let p=!wanted&&units.findLast(p=>!p.lent&&!p.errand&&p.phase==='idle');if(p){p.errand=e;sync()}return !!p}
+function drop(){for(let p of units){p.errand=null;for(let h of p.crew){h.quarry=h.stay=null;if(h.brawl)h.brawl.about=null}}} // the player comes first
 // Two officers for a place that has its own guards, see city/stadium-guards.js. Null while all of them are on the road
-function lend(){let p=units.findLast(p=>!p.lent&&p.phase==='idle');if(p)p.lent=true;return p?.crew||null}
+function lend(){let p=units.findLast(p=>!p.lent&&!p.errand&&p.phase==='idle');if(p)p.lent=true;return p?.crew||null}
 const giveBack=()=>{for(let p of units)p.lent=false}
 const tip=()=>{if(wanted){last=spot();blind=0;told=0}} // somebody on the spot tells them where the player is
 // The police know: where the player is, and that somebody has to come
-function call(n){if(wanted)return;wanted=true;bad=n;pending=null;witnesses.hush();last=scene=spot();blind=0;met=false;sync()}
+function call(n){if(wanted)return;drop();wanted=true;bad=n;pending=null;witnesses.hush();last=scene=spot();blind=0;met=false;sync()}
 const worse=n=>{bad+=n;sync()}
 // The player's car has thrown somebody down, at so many metres a second: from pedestrianContact in index.html
 function ranOver(h,speed){
@@ -101,14 +105,14 @@ function strike(stolen){
  quiet=0;if(wanted)return
  if(++strikes>=CALL)call(0)
  else if(!stolen)law('One more, and ADT will call the police')}
-function over(){wanted=met=chased=false;bad=toll=strikes=hot=still=blind=0;last=scene=pending=null;grim=false;for(let p of units)p.hunt=null;witnesses.hush();sync()}
+function over(){wanted=met=chased=false;bad=toll=strikes=hot=still=blind=0;last=scene=pending=null;grim=false;drop();for(let p of units)p.hunt=null;witnesses.hush();sync()}
 // Every blow of the player that lands, from city/response.js. True while it is a matter for the police
 function struck(h){
  if(h.police){quiet=0;if(!wanted||h.home)provoke(h.unit);hot=HOT;return true}
  if(out()&&!h.jacker&&!h.robber&&crew.some(o=>o.sees))hot=HOT // in front of their eyes
  return wanted}
 function provoke(p){
- let i=units.indexOf(p);quiet=0;if(!wanted){wanted=true;bad=Math.max(1,toll)}if(i)bad=Math.max(bad,MORE[i-1]);met=true;hot=HOT;blind=0;last=spot();scene??=last;p.rouse();sync()}
+ let i=units.indexOf(p);quiet=0;drop();if(!wanted){wanted=true;bad=Math.max(1,toll)}if(i)bad=Math.max(bad,MORE[i-1]);met=true;hot=HOT;blind=0;last=spot();scene??=last;p.rouse();sync()}
 // The player has fired a pistol: somebody rings at once, and the officers who are there shoot back without another warning
 function fired(){
  quiet=0;if(out()){grim=true;hot=HOT}
@@ -168,7 +172,22 @@ function look(h,dt){
  if((h.look3=(h.look3||0)-dt)>0)return
  h.look3=.12;let {x,z}=me(),d=hypot(x-h.x,z-h.z),r=h.yaw??h.r,ahead=((x-h.x)*sin(r)+(z-h.z)*cos(r))/(d||1),knows=blind<LOST
  h.sees=!CITY.glide?.flying&&(d<2.5||ahead>(knows?-.3:.1))&&armed.sees(h,SIGHT*(walk?1:2)*(knows?1:.75)*(walk&&hero.tall<1.5?LOW:1))}
+function chaseOff(h,dt){ // sent out for something else than the player, see errand()
+ let b=h.brawl,p=h.unit,e=p.errand;h.how='low';h.sees=h.takes=false;h.quarry=null
+ if(!b){p.aboard(h);return}
+ b.about=null;if(h.rag||b.rise||b.out||b.lay)return
+ if(b.act==='still'){p.through(h,dt);return}
+ b.wait=.3 // never with the fists
+ if(h.home&&b.act==='go'){p.goHome(h);return}
+ if(!e.on()||b.act==='leave'){p.send(h);return}
+ if(b.act!=='square'&&b.act!=='go')return
+ let old=h.stay,q=old&&old.wild&&old.mode!=='out'&&hypot(old.at.x-h.x,old.at.z-h.z)<45?old:e.mark(h),{x,z}=q?.at||e.at(),d=hypot(x-h.x,z-h.z)
+ if(hypot(h.x-p.car.x,h.z-p.car.z)>FAR_OUT*1.5){p.send(h);return}
+ // near enough and in sight, or held up by a fence: a shot over their heads is heard from there, too
+ if(!q||q!==old&&(d>28||d>5&&clearPath(h.x,h.z,x,z,.2,true)<1)&&!(d<45&&b.act==='go'&&b.t>2)){h.stay=null;goTo(h,[x,z],4.9,false);return}
+ hold(h);h.stay=h.quarry=q;b.about=q.at;h.how='fire'}
 function tend(h,dt){
+ if(h.unit.errand){chaseOff(h,dt);return}
  let b=h.brawl,p=h.unit;h.how='low';if(!b){p.aboard(h);return} // released: the player was knocked out or arrested, or is far away
  if(!arrived)arrive()
  let {x,z}=me(),d=hypot(x-h.x,z-h.z)
@@ -245,6 +264,7 @@ function scan(h,dt){h.scan-=dt;h.r+=dt*1.9*cos(h.scan*2.1);if(h.scan<=0||h.sees)
 // for city/climbers.js: where he has to climb to, or null where walking will do
 function wayTo(h,act){
  let p=h.unit;if(h.home)return p.climbTo(h,act)
+ if(p.errand)return null
  if(h.takes)return p.climbTo(h,'square')
  let up=h.up!==undefined&&h.up>footing(h.x,h.z)+.6;return !h.brawl.goal||!up&&(act==='square'||h.sees&&h.shut<OVER)?null:p.climbTo(h,'go')}
 function arrest(words){let n=toll;over();taken=true;fight.arrest('Arrested',()=>{taken=false;law(words||(n?'Out on bail. Next time, watch the road':'The police let you go with a warning'))})}
@@ -311,9 +331,10 @@ function dress(p,d){
 const CREW=14
 folkLoading?.then(()=>{if(!folk.ready)return
  let body=folk[CREW]=CITY.patrol.vest(folk[4]),sign=CITY.patrol.plain(512,256,g=>{text(g,'POLICE',256,108,124,480,'#fff');g.fillStyle=YELLOW;g.fillRect(26,186,460,16)})
- for(let h of crew){h.look=CREW;h.manner={hold:CITY.patrol.back(body,sign)};armed.arm(h);h.move=(h,dt)=>{climbers.move(h,dt,wayTo,h=>h.brawl.pace);if(h.brawl){if(armed.step(h,dt,h.on?h.how:'low'))fight.alarm(h.x,h.z,true);armed.pose(h)}}}})
+ for(let h of crew){h.look=CREW;h.manner={hold:CITY.patrol.back(body,sign)};armed.arm(h);h.move=(h,dt)=>{climbers.move(h,dt,wayTo,h=>h.brawl.pace);if(h.brawl){if(armed.step(h,dt,h.on?h.how:'low')&&!h.quarry)fight.alarm(h.x,h.z,true);armed.pose(h)}}}})
 const api={step,lend,giveBack,tip,arrest,strike,struck,fired,stabbed,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
  state:()=>({...units[0].state(),wanted,bad,level:level(),toll,pending,met,strikes,hot,still,blind,warned,last,perched,grim,units:units.map(p=>p.state())}),
  siren:()=>Math.min(...units.filter(p=>p.phase==='coming'&&!p.car.lost).map(p=>off_(p.car))), // how far off the nearest one with its siren on is, or Infinity
  stir(n,harm=0){over();if(n>=CALL){call(harm);return}strikes=n},all:crew}
+api.errand=errand
 return api})()
