@@ -24,6 +24,8 @@ function prepare(){
   for(let a of CITY.areas)await Promise.all(a.tiles.map(([i,j])=>new Promise(ok=>{let s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
   let own=new Map();for(let b of B){let [x,z]=b[2][0],k=Math.floor(x/500)+','+Math.floor(z/500);own.has(k)?own.get(k).push(b):own.set(k,[b])}
   for(let [k,B] of own)tables.push(['Sea Point',...k.split(',').map(Number),{B}])
+  // the game may have loaded one of these squares by itself at the same time
+  let once=new Map(tables.map(t=>[t.slice(0,3).join(),t]));tables.splice(0,tables.length,...once.values())
   tables.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]||a[2]-b[2]) // both pages have to agree on the order
   return tables.map(([area,i,j])=>[area,i,j])}
  const clip=(P,A,B)=>{let out=[],s=p=>(B[0]-A[0])*(p[1]-A[1])-(B[1]-A[1])*(p[0]-A[0]);P.forEach((a,i)=>{let b=P[(i+1)%P.length],u=s(a),v=s(b);if(u>=0)out.push(a);if(u*v<0){let t=u/(u-v);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}});return out}

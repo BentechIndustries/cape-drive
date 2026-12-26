@@ -89,6 +89,8 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
 * Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
+* Run `node tools/check_street.js <your area>`, the name of its folder in `city/`. It has to say "nothing wrong": no awning or balcony that floats, no post or tree in the road, no sign cut off or covered. An area that fails isn't merged. `tools/street_known.json` is only for places that are older than the check.
+* Then look for yourself, along every main street, from both pavements and from the driver's seat, beside Street View. The check only finds the mistakes it knows. Shops, schools, halls and offices have to look like the real ones, and so does the road: lanes, islands, parking and trees.
 * Compare the time to load and the slowest frame with main.
 * Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
 * Tell the thread "Walk round every place before merging". The owner decides what is merged.

@@ -65,7 +65,7 @@ function prepare(){
   for(let [o,l] of of)for(let e of l){let mid=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2];out.push({kind:edge.has([o.x,o.z,o.u,o.v].join())?'edge of the map':o.tree?'tree':o.mast?'mast':o.hi!==undefined?'raised road':'solid',at:mid.map(v=>+v.toFixed(1)),from:e.a.map(v=>+v.toFixed(1)),to:e.b.map(v=>+v.toFixed(1)),long:+(e.n*STEP).toFixed(1),r:o.r,road:+roadAt(...mid)[0].toFixed(1)})}
   return {seen:spots.length,out}}
  // like goTo in check_solid.js, without the shapes for climbing, which are not looked at here
- window.build=async(x,z)=>{walk=true;person.set(x,0,z);let t=performance.now();do{CITY.hurry?.();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1))}while((!CITY.ready(x,z)||CITY.status().jobs>0)&&performance.now()-t<25000);S.updateMatrixWorld(true)}
+ window.build=async(x,z)=>{walk=true;person.set(x,0,z);let t=performance.now();do{CITY.hurry?.();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z);S.updateMatrixWorld(true)}
  window.squares=()=>{let s=new Map(CITY.areas.flatMap(a=>a.tiles.map(q=>[q.join(),q])));for(let q of grid.values())for(let o of q)if(!s.has(`${Math.floor(o.x/500)},${Math.floor(o.z/500)}`))s.set(`${Math.floor(o.x/500)},${Math.floor(o.z/500)}`,[Math.floor(o.x/500),Math.floor(o.z/500)]);return [...s.values()]}}
 
 if(require.main===module)(async()=>{
