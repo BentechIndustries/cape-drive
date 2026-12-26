@@ -210,7 +210,7 @@ CITY.tile=(area,i,j,data)=>{
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
  for(let q of sq.quarters){q.over=0
-  for(let [x,z,r] of [...q.B.map(b=>extent(b[2])),...(q.things.local||[])])q.over=Math.max(q.over,Math.max(Math.abs(x-q.x),Math.abs(z-q.z))+r-HALF/2)
+  for(let [x,z,r] of [...q.B.map(reach),...(q.things.local||[])])q.over=Math.max(q.over,Math.max(Math.abs(x-q.x),Math.abs(z-q.z))+r-HALF/2)
   sq.over=Math.max(sq.over,q.over)}
  sq.paths=null}
 function forget(sq){ // the square is far behind: give everything back
@@ -230,7 +230,7 @@ function dropClose(q){if(q.cars){let gone=new Set(q.cars),keep=standing.filter(s
 function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq.ground.children){o.geometry.dispose();o.material.dispose()}sq.town.dispose();sq.ground=null;if(sq.flat)sq.flat.visible=true}
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
-const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x8a6254,0x86888a,0x957d6f,0xb39f83,0x8f745c,0x74726f,0xa8705f,0x8c7462,0x96846c,0x9c9b98]
+const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x8a6254,0x86888a,0x957d6f,0xb39f83,0x8f745c,0x74726f,0xa8705f,0x8c7462,0x96846c,0x9c9b98,0x8b8078,0x9c968c]
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],tones=[]
@@ -348,12 +348,13 @@ CITY.apart=fn=>{
 function piece(parts,kinds,x,z,r,fn){
  let from=kinds.map(k=>parts.made[k]?.i.length||0);fn()
  kinds.forEach((k,i)=>{let s=parts.made[k];if(s&&s.i.length>from[i])(s.pieces??=[]).push([x,z,r,from[i],s.i.length])})}
+const reach=b=>b.reach||extent(b[2]) // b.reach: [x, z, radius] of a house whose walls stand far out from it
 const extent=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs);return [(a+b)/2,(c+d)/2,hypot(b-a,d-c)/2+3]}
 const clearSigns=()=>{for(let k in signQuads)signQuads[k].length=0}
 function* shellOf(q){
  let parts=collector('shell'),got=[],held=holdSet()
  for(let b of q.B){
-  let keep=b[6],made;if(!Array.isArray(keep))b[6]=1;piece(parts,['shell'],...extent(b[2]),()=>{holds=held;try{made=capture(parts,()=>raise(b))}finally{holds=null}});if(keep===undefined)b.length=6;else b[6]=keep
+  let keep=b[6],made;if(!Array.isArray(keep))b[6]=1;piece(parts,['shell'],...reach(b),()=>{holds=held;try{made=capture(parts,()=>raise(b))}finally{holds=null}});if(keep===undefined)b.length=6;else b[6]=keep
   clearSigns();batches.clear()
   // Some hand-modelled facades stand back from their mapped footprint.
   if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
@@ -548,7 +549,7 @@ function* closeOf(q){
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
- for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...extent(b[2]),()=>work(()=>raise(b)));yield}
+ for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...reach(b),()=>work(()=>raise(b)));yield}
  if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}

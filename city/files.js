@@ -43,6 +43,8 @@ public-steps
 walls
 pavement
 finsbury
+villas
+strathmore-houses
 strathmore
 homes-data
 homes
