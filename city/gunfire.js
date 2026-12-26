@@ -84,13 +84,14 @@ const nil=new T.Matrix4().makeScale(0,0,0),mA=new T.Matrix4(),qA=new T.Quaternio
 function flock(n,shape,look){let o=new T.InstancedMesh(shape,look,n);o.frustumCulled=false;o.userData.solid=false;o.userData.moves=true;for(let i=0;i<n;i++)o.setMatrixAt(i,nil);return {o,next:0,list:Array.from({length:n},()=>({on:false,p:V3(),v:V3(),q:new T.Quaternion(),axis:V3(1,0,0)}))}}
 let crumbs=null,sparks=null,cases=null,holes=null,streaks=null
 function ready(){
- if(crumbs){let h=home();if(holes.o.parent!==h){for(let i=0;i<holes.list.length;i++)holes.o.setMatrixAt(i,nil);holes.o.instanceMatrix.needsUpdate=true;for(let c of cases.list)c.on=false;for(let k of [crumbs,sparks,cases,holes])h.add(k.o)}return} // into the mall, or out of it
+ if(crumbs){let h=home();for(let k of [crumbs,sparks,cases,holes])k.o.visible=true;if(holes.o.parent!==h){for(let i=0;i<holes.list.length;i++)holes.o.setMatrixAt(i,nil);holes.o.instanceMatrix.needsUpdate=true;for(let c of cases.list)c.on=false;for(let k of [crumbs,sparks,cases,holes])h.add(k.o)}return} // into the mall, or out of it
  crumbs=flock(36,new T.TetrahedronGeometry(1,0),new T.MeshLambertMaterial());sparks=flock(30,new T.BoxGeometry(1,1,1).translate(0,0,-.5),new T.MeshBasicMaterial({color:0xffc36a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
  let shell=new T.LatheGeometry([[0,-.0095],[.0049,-.0095],[.0049,-.0082],[.0042,-.0078],[.0048,-.007],[.0048,.0095],[.0041,.0095],[.0038,-.004],[0,-.004]].map(([x,y])=>new T.Vector2(x,y)),12)
  cases=flock(18,shell,new T.MeshStandardMaterial({color:0xc79a45,metalness:.85,roughness:.3,side:T.DoubleSide}));cases.o.castShadow=true
  holes=flock(48,new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:pictures().hole[0],transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}))
  streaks=Array.from({length:5},()=>{let o=new T.Mesh(new T.BoxGeometry(1,1,1).translate(0,0,-.5),new T.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}));o.userData.solid=false;o.frustumCulled=false;o.visible=false;return {o,from:V3(),to:V3(),d:0,s:9e9}})
  for(let k of [crumbs,sparks,cases,holes])home().add(k.o)}
+ready();for(let k of [crumbs,sparks,cases,holes])k.o.visible=false // there from the start, so that the first shot doesn't wait for the graphics card
 function toss(k,at,v,more){let c=k.list[k.next];k.next=(k.next+1)%k.list.length;c.p.copy(at);c.v.copy(v);Object.assign(c,{on:true,still:false,t:0},more);return c}
 function hole(at,n,size){
  let c=holes.next;holes.next=(c+1)%holes.list.length;qA.setFromUnitVectors(OUT,vA.set(...n)).multiply(qB.setFromAxisAngle(OUT,Math.random()*7))
