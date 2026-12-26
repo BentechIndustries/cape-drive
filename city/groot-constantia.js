@@ -34,9 +34,9 @@ const lamp=(g,a,y)=>{box_('trim',g,a,-.25,y,.26,.42,.26,DARK);bar(at3(g,a,0,y+.5
 
 // ---------------------------------------------------------------- the manor house
 // a along the front from its north end, b into the house. Heights are above the stoep
-const M=grid(3115.2,12755.1,.653,.758),LONG=32.5,DEEP=14,EAVES=4.8,RIDGE=6.4,STOEP=3.4,RISE=.7
-let floor=null
-const base=()=>floor??=Math.max(...[[0,-2],[8,-3],[16,-3],[24,-3],[32,-2]].map(q=>townGnd(...M.at(...q))))+RISE
+const M=grid(3115.2,12755.1,.653,.758),LONG=32.5,DEEP=14,EAVES=4.8,RIDGE=6.4,STOEP=3.4
+let floor=null,tread=null
+const base=()=>{if(floor===null){let g=[[0,-4],[8,-4],[16,-4],[24,-4],[32,-4]].map(q=>townGnd(...M.at(...q)));floor=Math.max(g.reduce((a,b)=>a+b)/5+.55,Math.max(...g)+.3);tread=(floor-g[2])/5}return floor}
 const END=[[7.05,-2.5],[7.05,6.2],[7.3,6.45],[7.3,7.1],[6.6,7.35],[5.6,7.6],[4.8,8.3],[4,9.3],[3.3,10],[2.8,10.5],[2.65,11],[2.2,11.35],[1.5,11.5],[1.5,12.3],...dome(1.5,12.3,.55)]
 const small=k=>END.map(([w,y])=>y<0?[3.55,y]:[w*.5,4.9+(y-6.2)*k]) // the same gable on a wing half as wide
 const FRONT=[[4.35,4.8],[4.35,5.6],[4.3,6.2],[4.1,6.8],[3.7,7.2],[3.2,7.45],[2.45,7.6],[2.4,10],[2.65,10.05],[2.65,10.35],[2.45,10.36],...dome(2.45,10.36,1.15)]
@@ -67,11 +67,11 @@ function stoep(){level(base())
  face('trim',[Q(-.2,-STOEP,-2),Q(LONG+.2,-STOEP,-2),Q(LONG+.2,-STOEP,0),Q(-.2,-STOEP,0)],ahead(M,-1),SHADE);for(let [a,s] of [[-.2,-1],[LONG+.2,1]])face('trim',[Q(a,-STOEP,-2),Q(a,0,-2),Q(a,0,0),Q(a,-STOEP,0)],aside(M,s),SHADE)
  // a seat of white plaster closes each end
  for(let a of [.15,LONG-.15]){box_('trim',M,a,-STOEP/2,0,R,1.05,STOEP,WHITE);stop(M,a,-STOEP+.2,a,-.2,.3);for(let b of [-STOEP+.25,-.3])box_('trim',M,a,b,1.05,R+.12,.3,.5,WHITE)}
- for(let i=0;i<4;i++)box_('trim',M,(STEPS[0]+STEPS[1])/2,-STOEP-.18-i*.34,-RISE-.6,STEPS[1]-STEPS[0]+i*.2,RISE+.6-.14*(i+1)+.0,.36,0xa39a8a)
+ for(let i=0;i<4;i++)box_('trim',M,(STEPS[0]+STEPS[1])/2,-STOEP-.18-i*.34,-1.4,STEPS[1]-STEPS[0]+i*.2,1.4-tread*(i+1),.36,0xa39a8a)
  for(let a of [7.3,24.6]){box_('trim',M,a,-.45,.42,1.9,.07,.45,GREEN);box_('trim',M,a,-.22,.5,1.9,.5,.06,GREEN);for(let s of [-.8,.8])box_('trim',M,a+s,-.42,0,.08,.45,.4,GREEN);stop(M,a-.8,-.4,a+.8,-.4,.25)}
  for(let a of [4,11.3,20.5,28.4]){box_('trim',M,a,-STOEP+.5,0,.5,.45,.5,WHITE);let [x,z]=M.at(a,-STOEP+.5);shape(shrub,new T.Color(0xa9c07a),x,base()-townGnd(x,z)+.85,z,.9,.9,.9,0,a)}}
 {let q=[[-.2,-STOEP-1.6],[LONG+.2,-STOEP-1.6],[LONG+.2,0],[-.2,0]].map(v=>M.at(...v)),xs=q.map(v=>v[0]),zs=q.map(v=>v[1])
- ;(CITY.shelves??=[]).push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>{let [a,b]=M.back(x,z);if(a<-.2||a>LONG+.2||b>0)return NaN;if(b>-STOEP)return base();if(a<STEPS[0]||a>STEPS[1])return NaN;let i=Math.floor((-STOEP-b)/.34);return i>3?NaN:base()-.14*(i+1)}])}
+ ;(CITY.shelves??=[]).push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>{let [a,b]=M.back(x,z);if(a<-.2||a>LONG+.2||b>0)return NaN;if(b>-STOEP)return base();if(a<STEPS[0]||a>STEPS[1])return NaN;let i=Math.floor((-STOEP-b)/.34);return i>3?NaN:base()-tread*(i+1)}])}
 
 // ---------------------------------------------------------------- the Cloete Cellar
 const C=grid(3054.6,12792.8,.642,.767),WIDE=50.6,TALL=7.3
@@ -113,7 +113,7 @@ for(let [a,b] of WALLS){let l=hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round
 
 // ---------------------------------------------------------------- the oaks: two rows beside the avenue that leads to the house, and those round the squares
 const TREES=[],row=(a,b,every,h,w,s)=>{let l=hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/every);for(let i=0;i<=n;i++){let k=hash(a[0]+i*3.1,a[1]+s);TREES.push([a[0]+(b[0]-a[0])*i/n+(k-.5)*1.2,a[1]+(b[1]-a[1])*i/n+(hash(k,i)-.5)*1.2,h*(.85+.3*k),w*(.85+.3*hash(i,k))])}}
-row([3140,12766],[3282,12642],11,12,12,1);row([3131.5,12756],[3272,12630],11,12,12,2)
+row([3155.5,12752.5],[3282,12642],11,12,12,1);row([3147,12742.6],[3272,12630],11,12,12,2)
 row([3101,12790],[3121,12812],10.5,11,11,3);row([3059,12778],[3078,12801],11,10,10,4)
 
 const mine=(x,z,i,j)=>Math.floor(x/500)===i&&Math.floor(z/500)===j,mid=b=>b[2].reduce(([x,z],q)=>[x+q[0]/b[2].length,z+q[1]/b[2].length],[0,0])
@@ -124,7 +124,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   if(draw){b[0]=2;b[3]='';b[5]='yes';b.paint=WHITE;b.draw=()=>{try{draw()}finally{level(0)}};b.route=true;let p=b[2];b.carWalls=p.map((q,k)=>[q,p[(k+1)%p.length]])}
   else if(x>2930&&x<3420&&z>12500&&z<13070){b[0]=1;b.wall=b.paint=WHITE;b.roof=0x5a4d3f;b.front={look:'house',brick:false,kind:4}}}
  let clear=([x,z],r)=>TREES.every(t=>hypot(t[0]-x,t[1]-z)>r)
- data.trees=(data.trees||[]).filter(t=>clear(t,5.5));for(let [x,z,h,w] of TREES)if(mine(x,z,i,j)&&!data.B.some(b=>inside(x,z,b[2])))data.trees.push([x,z,0,h,w])
+ let open=(x,z)=>{let [a,b]=M.back(x,z);return a>-6&&a<LONG+4&&b>-27&&b<1} // nothing grows on the square before the house
+ data.trees=(data.trees||[]).filter(t=>clear(t,5.5)&&!open(t[0],t[1]));for(let [x,z,h,w] of TREES)if(mine(x,z,i,j)&&!data.B.some(b=>inside(x,z,b[2])))data.trees.push([x,z,0,h,w])
  {let [x,z]=M.at(LONG/2,-STOEP/2);if(mine(x,z,i,j))(data.local??=[]).push([x,z,LONG/2+3,()=>{try{stoep()}finally{level(0)}}])}
  for(let [x,z,r,fn] of PIECES)if(mine(x,z,i,j))(data.local??=[]).push([x,z,r,fn])})
 })()

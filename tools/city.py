@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import flyovers as flyover, foreshore_decks, green_point as gp, houtbay_ground, quiet_roads, rivers, trees as canopy, waterfront
+import flyovers as flyover, foreshore_decks, green_point as gp, houtbay_ground, nek_ground, quiet_roads, rivers, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -196,8 +196,7 @@ FRONTS = {'kirstenbosch': [('W', 7290, 7374, 0), ('W', 7374, 7431, 3), ('W', 756
 WAYSIDE = {'kirstenbosch': [('Rhodes Avenue', .9, 1.6, (7700, 8440), 1)]}
 # Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 6 is sand, 5 and 1 are bricks
 POOLS = shapely.union_all([Polygon([(3089.9, 12801.1), (3109.8, 12823.1), (3113.6, 12819.7), (3093.8, 12797.6)]), Polygon([(3066.9, 12773.3), (3085.9, 12796.6), (3090, 12793.3), (3071, 12770)]), Polygon([(3078, 12779.4), (3081, 12783), (3084, 12780.4), (3081, 12776.8)])])
-LAID = {'constantia': [(1, Polygon([(1869.5, 10651.7), (1836.2, 10653.7), (1839.2, 10665.5), (1842.7, 10673.1), (1856.5, 10677.7), (1888.1, 10685.6), (1919.2, 10690.6), (1922.1, 10672), (1892.1, 10666.7), (1878.8, 10661.2)])),  # the car park at Constantia Nek
-                       (11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
+LAID = {'constantia': [(11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
                        (6, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
                                     (3114, 12800), (3122, 12814), (3114, 12829), (3098, 12838), (3088, 12834), (3052, 12791), (3038, 12806), (3024, 12802)])),
                        (0, shapely.union_all([LineString(p).buffer(5, cap_style='flat') for p in ([(5488.2, 14438.4), (5481.3, 14406.6), (5462.7, 14324.5), (5452.4, 14277)], [(5470.4, 14277), (5481.5, 14328.1), (5503.2, 14424.2), (5507, 14440)])]))],  # the freeway goes on beyond the loop
@@ -228,6 +227,7 @@ OPEN = {'constantia': shapely.union_all([Polygon([(2700, 12250), (3250, 12230), 
 WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4, ('kirstenbosch', 'Upper Bebington Avenue'): 4,
           **{('constantia', n): 8.4 for n in ('Constantia Main Road', 'Spaanschemat River Road', 'Ladies Mile Extension', 'Ladies Mile Road', 'Kendal Road', 'Firgrove Way')}, ('constantia', 'Groot Constantia Road'): 6.4}
 LANE = {('houtbay', "Chapman's Peak Drive"): 4}  # one lane of these streets where the map draws each lane by itself, as at a toll plaza
+NARROW = {'kirstenbosch': [(Point(1888.9, 10641.2).buffer(15), 7), (box(1830, 10600, 1940, 10670), 5.4)]}  # and in here every one-way piece is so wide
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 # Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
@@ -235,11 +235,11 @@ ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
 PAST = {'houtbay': box(-1400, 16433, -1100, 16700)}  # streets are left out in here: beyond the turning circle on Chapman's Peak Drive
 MOUNTAIN = {'houtbay': shapely.MultiPolygon([box(-2100, 14950, -1000, 16240), box(-1400, 16355, -1000, 16700)])}  # roads without pavements, kerbs or lamps
-SMOOTH = {'houtbay': box(-4500, 9500, 2500, 17000), 'llandudno': box(-3500, 10260, -3300, 10450), 'constantia': box(1500, 9300, 6500, 14700)}  # in here the main streets get soft bends instead of corners
+SMOOTH = {'houtbay': box(-4500, 9500, 2500, 17000), 'llandudno': box(-3500, 10260, -3300, 10450), 'constantia': box(1500, 9300, 6500, 14700), 'kirstenbosch': box(1700, 8800, 4000, 10800)}  # in here the main streets get soft bends instead of corners
 TARRED = ('houtbay',)  # the pavements are tar, not brick
 SHOULDERS = {'houtbay': {'Hout Bay Main Road': box(-2590, 10000, 2500, 12570), 'Victoria Road': box(-3500, 10000, -3000, 12400)}}  # in here these streets have grass beside them instead of pavements
-CIRCLES = {'houtbay': [(-2365.5, 13958.3, 17), (-2633, 12629, 17)]}  # traffic circles that the map data has as two-way streets: x, z and how far out the ring lies
-BY_HAND = {'houtbay': houtbay_ground}  # car parks, kerb islands and forecourts that were measured by hand
+CIRCLES = {'houtbay': [(-2365.5, 13958.3, 17), (-2633, 12629, 17)], 'kirstenbosch': [(1888.9, 10641.2, 14.5)]}  # traffic circles that the map data has as two-way streets: x, z and how far out the ring lies
+BY_HAND = {'houtbay': houtbay_ground, 'kirstenbosch': nek_ground}  # car parks, kerb islands and forecourts that were measured by hand
 HUDDLED = {'houtbay': [  # homes that stand wall to wall: no garden walls
     [(-2590, 12440), (-2480, 12330), (-2340, 12375), (-2225, 12290), (-2205, 12130), (-2010, 12070), (-1680, 12360), (-1680, 12470), (-2000, 12810), (-2060, 12650), (-2270, 12650), (-2280, 12790), (-2510, 12800), (-2620, 12640)],
     [(-4640, 15260), (-4270, 15290), (-4000, 15300), (-3980, 15390), (-3800, 15410), (-3700, 15400), (-3625, 15440), (-3600, 15740), (-3720, 15860), (-3900, 15860), (-4420, 15530), (-4640, 15420)]]}
@@ -425,6 +425,7 @@ def streets(rows, zone, walls, name):
         elif d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
+        if k['way']: w = next((v for q, v in NARROW.get(name, []) if q.contains(k['g'])), w)
         g = k['g'] if k['way'] >= 0 else k['g'].reverse()
         groups[n, w, abs(k['way']), c].append(g)
     R = []
