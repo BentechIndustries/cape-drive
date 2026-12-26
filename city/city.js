@@ -363,7 +363,7 @@ function capture(parts,fn){
  bins=parts;plaques=plates;ways=made
  try{fn()}finally{bins=was;plaques=old;ways=had;shopfronts.length=0}
  return {plates,ways:made,furniture:furniture.splice(f),blocks:blocks.splice(b),plants:yardPlants.splice(y),lights:lights9.splice(l),knockables:knockables.splice(k)}}
-// Draws the same parts for a scene of its own, such as a mission: fn writes into the shared lists, and all of it comes
+// Draws the same parts for a place of its own, such as city/silo.js: fn writes into the shared lists, and all of it comes
 // back as one group of finished meshes. Nothing of it is added to the city.
 CITY.apart=fn=>{
  let parts=collector('shell','trim','rail'),group=new T.Group(),marks={}

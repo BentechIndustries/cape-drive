@@ -131,8 +131,7 @@ function strike({h}){
  if(c){let o=c.stage==='down'?-1:1;x=(c.from[0]-c.to[0])*o;z=(c.from[2]-c.to[2])*o} // off the wall they are on
  else if(n&&(hypot(x,z)<.4||x*n.nx+z*n.nz<0)){x=n.nx;z=n.nz}
  else if(hypot(x,z)<.05){x=-sin(yaw);z=-cos(yaw)}
- // in the warehouse whoever goes limp is out of it for good, so there it takes a proper fall
- if(c&&h.up-onfoot.floor(h.x,h.z,h.up-.2)>(mall?.mission?3:1.2))fight.kickOff(h,x,z)
+ if(c&&h.up-onfoot.floor(h.x,h.z,h.up-.2)>1.2)fight.kickOff(h,x,z)
  else{fight.land(h,x,z,'stamp');let r=h.brawl?.reel;if(r)r.deep=.25}}
 
 // ---------------------------------------------------------------- the tikkop
@@ -169,7 +168,7 @@ const eyeToEye=h=>sees(h.x,height(h)+1.6,h.z,cam.position.x,cam.position.y,cam.p
 function hidden(h){
  let dx=h.x-cam.position.x,dz=h.z-cam.position.z,d=hypot(dx,dz);cam.getWorldDirection(look)
  return d>90||d>12&&dx*look.x+dz*look.z<0||d>16&&!eyeToEye(h)}
-const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.danger.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.danger.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
 // On the railway or right beside it, or on a platform
 const TRACK=9
@@ -371,7 +370,7 @@ function lay(s){
  weapons.loose(s.blade,look.set(x,gnd(x,z)+.05,z),new T.Quaternion(),[0,0,0])}
 function people_(){
  if(mall?.on)for(let s of THERE)s.laid=false // whatever lay outside is cleared away indoors
- if(intro||arriving||mall?.on||mall?.mission)return
+ if(intro||arriving||mall?.on)return
  let p=you()
  for(let s of THERE){
   if(hypot(s.at[0]-p.x,s.at[1]-p.z)>s.round+NEAR){s.laid=false;continue}

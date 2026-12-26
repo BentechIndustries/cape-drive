@@ -1,6 +1,6 @@
 // People who climb after the player: up drainpipes, over walls and onto roofs, and down again.
 //
-// The first part is the climbing itself, which the men of city/warehouse.js share. The second finds a way through the
+// The first part is the climbing itself. The second finds a way through the
 // city, where nothing is prepared: it tries out the solid shapes round the two of them bit by bit, a little in every
 // frame. The third takes somebody along that way. city/response.js uses it for the two guards.
 //
@@ -9,28 +9,27 @@ CITY.climbers=(()=>{
 const {hero,solids}=onfoot,{free,floor}=solids
 // ---------------------------------------------------------------- one wall
 // h.climb: {stage:'up'|'across'|'down', from and to: [x,y,z], over: the height to cross at, in: how far from `from`
-// towards `to` the body is, near: how far it may get at most}. slip is how often a grip fails on the way down; leave() may end the climb at the top.
-function climb(h,dt,rate,leave,slip=.03){
+// towards `to` the body is, near: how far it may get at most}.
+function climb(h,dt,rate){
  let c=h.climb,d=hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])||1,ux=(c.to[0]-c.from[0])/d,uz=(c.to[2]-c.from[2])/d
  h.run=false;h.r=Math.atan2(ux,uz)
  if(c.stage==='up'){
   let was=h.up;h.up=Math.min(Math.max(c.over,h.up),h.up+rate*dt);h.pose_+=(h.up-was)*4.6;c.t+=h.up-was;if(c.t>1.1){c.t=0;impactSound('climb',3,h)}
   // as close to the wall as it lets them
-  let near=a=>free(c.from[0]+ux*a,c.from[2]+uz*a,h.up,.22);c.in??=0;if(!near(c.in))c.in=Math.max(0,c.in-dt*4);else if(c.in<Math.min(d-.3,c.edge??c.near??9)&&near(c.in+.05))c.in=Math.min(c.in+Math.min(.05,dt*2),c.edge??9)
+  let near=a=>free(c.from[0]+ux*a,c.from[2]+uz*a,h.up,.22);c.in??=0;if(!near(c.in))c.in=Math.max(0,c.in-dt*4);else if(c.in<Math.min(d-.3,c.near??9)&&near(c.in+.05))c.in+=Math.min(.05,dt*2)
   h.x=c.from[0]+ux*c.in;h.z=c.from[2]+uz*c.in
-  if(h.up>=c.over-1e-3&&!c.hold){let l=leave&&leave();if(l)h.climb=l;else{if(c.edge!==undefined)c.wire??=(c.edge+.18)/d;c.stage='across';c.s=c.in||0}}}
- else if(c.stage==='across'){let slow=c.wire!==undefined&&Math.abs((c.s||0)-c.wire*d)<.5
-  c.wading=slow;if(slow){let was=h.pose_;h.pose_+=dt*3.2;if(Math.floor(h.pose_/PI)!==Math.floor(was/PI))impactSound('climb',2,h)}
-  c.s=(c.s||0)+dt*(slow?.3*(.5+Math.abs(sin(h.pose_))*.8):Math.max(2,rate));let k=Math.min(1,c.s/d);h.x=c.from[0]+ux*d*k;h.z=c.from[2]+uz*d*k;h.up=Math.max(h.up,c.over-.02);if(k>=1){
+  if(h.up>=c.over-1e-3&&!c.hold){c.stage='across';c.s=c.in||0}}
+ else if(c.stage==='across'){
+  c.s=(c.s||0)+dt*Math.max(2,rate);let k=Math.min(1,c.s/d);h.x=c.from[0]+ux*d*k;h.z=c.from[2]+uz*d*k;h.up=Math.max(h.up,c.over-.02);if(k>=1){
    [h.x,,h.z]=c.to // to the hair, because some spots are right at an edge
-   // down a high wall hand under hand. Now and then a grip slips
-   if(h.up-c.to[1]>2.3&&Math.random()>=slip){c.stage='down';c.in=d;c.slip=Math.random()<slip?c.to[1]+1+Math.random()*2:-1e9}else{h.climb=null;h.drop=0}}}
+   // down a high wall hand under hand
+   if(h.up-c.to[1]>2.3){c.stage='down';c.in=d}else{h.climb=null;h.drop=0}}}
  else{ // facing the wall, and as close to it as they can get
   h.r=Math.atan2(-ux,-uz);let was=h.up;h.up-=Math.max(3.2,rate*1.5)*dt;h.pose_+=(was-h.up)*4.6;c.t+=was-h.up;if(c.t>1.1){c.t=0;impactSound('climb',3,h)}
   if(h.up<c.to[1]+1.3)c.in=Math.min(d,c.in+dt*2) // and off it again at the foot, where the way goes on
   let a=c.in-Math.min(.05,dt*2),X=c.from[0]+ux*a,Z=c.from[2]+uz*a;if(h.up>=c.to[1]+1.3&&a>0&&free(X,Z,h.up,.22)&&Math.abs(floor(X,Z,was+.3)-c.to[1])<.6)c.in=a
   h.x=c.from[0]+ux*c.in;h.z=c.from[2]+uz*c.in
-  let f=floor(h.x,h.z,was+.3);if(h.up<=f){h.up=f;h.climb=null;h.drop=0}else if(h.up<c.slip){h.climb=null;h.drop=0}}}
+  let f=floor(h.x,h.z,was+.3);if(h.up<=f){h.up=f;h.climb=null;h.drop=0}}}
 // Joints on the wall: hands reach up in turn, knees come up on the other side
 const l1=new T.Vector3(),l2=new T.Vector3(),l3=new T.Vector3()
 function limb(q,j,to,pole,A,E){
@@ -205,7 +204,7 @@ function swing(h,dt){
  let {q,scale:k,body:B}=h,s=sin(h.yaw),e=cos(h.yaw);if(B)limb(q,9,q[9].clone().add(l3.set(-e*.16+s*(.1+.16*up),.3+.26*Math.max(up,-.5),s*.16+e*(.1+.16*up))),l1.clone().set(-e,-.4,s),B.upper*k,B.fore*k)
  if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;let hard=h.baton&&!c.ladder||c.pulled;if(hero.mode==='foot'&&hero.grounded&&!hero.beam)hero.jolt=-1.5;else if(onfoot.knocked(person.x-h.x,person.z-h.z,hard))c.pulled=true;else if(hard||!c.ladder&&Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
  if(t>.8){c.swing=undefined;c.hit=false;c.cool=.5+Math.random()*.5;b.guard=b.arm=0}}
-const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0),slip:-1e9}} // down again the way they came
+const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0)}} // down again the way they came
 
 // ---------------------------------------------------------------- somebody who can climb
 // In place of CITY.combat.live(), which this calls. While h.scaling is set the person is moved from here, and brawl.act
@@ -230,7 +229,7 @@ function move(h,dt,goal,pace){
   let c=h.climb
   if(c.hold){let p=perchOf();if(p&&hypot(p.x-c.at[0],p.z-c.at[1])<(hero.beam?1:.8)&&h.scaling!=='go')c.over=hero.y-REACH;else if(c.swing===undefined){h.climb=back_(c);h.way=null}
    if(c.hold&&h.climb===c&&h.up>c.over+.4)h.up=Math.max(c.over,h.up-rate*dt)}
-  climb(h,dt,rate,null,0);let up=h.climb?.stage==='up'||h.climb?.stage==='down'
+  climb(h,dt,rate);let up=h.climb?.stage==='up'||h.climb?.stage==='down'
   live(h,dt);if(up){onWall(h);if(h.climb.hold)swing(h,dt)}
   return}
  let act=h.scaling||b.act,to=goal(h,act)
@@ -261,4 +260,4 @@ function move(h,dt,goal,pace){
  live(h,dt);if(air)falling(h)}
 // they have gone on while the way was being looked for
 function nearest(h){let {list}=h.way,best=0,near=1e9;for(let i=0;i<list.length;i++){let d=hypot(list[i].x-h.x,list[i].z-h.z)+Math.abs(list[i].y-h.up);if(d<near&&(!i||straight(h,list[i]))){near=d;best=i}if(list[i].climb)break}return best}
-return {live,lift,climb,limb,onWall,swing,REACH,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()
+return {live,lift,limb,onWall,swing,REACH,falling,ground,move,rest,think,planning,forget,perchOf,holding,state:()=>({cells:cells.size,queue:queue.length,job:!!job})}})()
