@@ -35,7 +35,7 @@ const RISE=M/9,CLIMB=(HIGH-MID)/6
 function floorAt(a,b){
  if(a<-8||a>41||b<3||b>64.6||a<6&&b<49.4)return NaN
  if(b>=58||a<15.3&&b>=(a<12.3?49.4:46))return HIGH
- if(a<12.4||a>32||a>19&&b<16.4)return NaN
+ if(a<12.4||a>32||b<16.4&&(a<14.6||a>24.8))return NaN
  if(b<40.7)return LOW
  if(b<43.4&&a<28.2)return LOW+RISE*(Math.floor((b-40.7)/.3)+1)
  if(b>=47&&b<56&&a<17.4)return MID+CLIMB*(Math.floor((17.4-a)/.35)+1)
@@ -43,30 +43,34 @@ function floorAt(a,b){
 {let q=[[-8,3],[41,3],[41,64.6],[-8,64.6]].map(v=>F.at(...v)),xs=q.map(v=>v[0]),zs=q.map(v=>v[1]);(CITY.shelves??=[]).push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>floorAt(...F.back(x,z))])}
 
 // ---------------------------------------------------------------- the block by the car park: tickets on the west side, the restaurant on the east, and the way through between them
-const FRONT=b=>8.7-.243*(b+.2) // its roof is highest over the car park
-const leaf=(a,b,y,w,h,lean,c)=>at('trim',[[a,b-w/2,y],[a,b+w/2,y],[a,b+lean+w*.18,y+h],[a,b+lean-w*.1,y+h]],aside(F,1),c,9)
+const IN=14.6,OUT=24.8 // where the way through begins and ends
+const FRONT=b=>7.6-.163*(b+.2) // its roof is highest over the car park
 function tickets(){level(LOW)
- alongA(3,0,12.4,-2,FRONT(3),FRONT(3),-1);alongA(3,12.4,19,6.3,FRONT(3),FRONT(3),-1);alongB(0,3,13.6,-3,FRONT(3),FRONT(13.6),-1)
- alongA(13.6,-8,0,-2,4,4,-1);alongB(-8,13.6,18.3,-2,4,4,-1);alongA(18.3,-8,-6,-2,4,4,1);alongB(12.4,3,16.4,0,4.1,4.1,1)
+ alongA(3,0,IN,-2,FRONT(3),FRONT(3),-1);alongA(3,IN,OUT,3.9,FRONT(3),FRONT(3),-1);alongB(0,3,13.6,-3,FRONT(3),FRONT(13.6),-1)
+ alongA(13.6,-8,0,-2,4,4,-1);alongB(-8,13.6,18.3,-2,4,4,-1);alongA(18.3,-8,-6,-2,4,4,1);alongB(IN,3,16.4,0,4.1,4.1,1)
  alongA(13.6,0,39.1,4,FRONT(13.6),FRONT(13.6),1)
  roof(-.5,39.6,-.2,13.8,(a,b)=>FRONT(b))
  // the long flat roof between this block and the court
  at('shell',[[-8.2,13.5,4.3],[50.6,13.5,4.3],[50.6,16.3,4.3],[-8.2,16.3,4.3]],up,CREAM,10);alongA(16.3,-8.2,50.6,3.9,4.3,4.3,1,PALE,8,'trim');alongB(-8.2,13.5,16.3,3.9,4.3,4.3,-1,PALE,8,'trim');alongB(50.6,13.5,16.3,3.9,4.3,4.3,1,PALE,8,'trim')
  at('shell',[[-8,16.3,4],[12.3,16.3,4],[12.3,18.4,3.85],[-8,18.4,3.85]],up,SAIL,9)
- at('trim',[[12.4,3,4.05],[19,3,4.05],[19,16.4,4.05],[12.4,16.4,4.05]],down,PALE)
- // the windows of the ticket office, and its name in three languages
- paneA(2.93,2.6,8.8,1,2.35,-1,5,1);paneA(2.93,.7,1.7,1,2.2,-1,1,1);paneA(2.93,1.2,5.9,3.7,5,-1,4,1);paneA(2.93,6.8,11.5,3.7,5,-1,4,1);at('trim',[[2.4,2.6,.9],[9,2.6,.9],[9,3,.9],[2.4,3,.9]],up,BEAM)
- sign('tickets · kaartjies · amatikiti',5.7,2.95,0,2.76,5.6,.42,'#5b4330')
- // glass round the way in, with its doors open
- paneA(2.95,12.5,18.9,2.5,6.3,-1,5,3);paneA(2.95,12.5,13.7,0,2.5,-1,1,1);paneA(2.95,17.7,18.9,0,2.5,-1,1,1);box_('trim',F,15.7,2.95,2.4,6.6,.16,.2,TEAL)
- for(let a of [.6,8.3,16,23.7,31.4,38.7]){let e=a>38||a<1;box_('trim',F,a,.75,-2,e?.62:.46,7.4,e?.62:.46,TAN);for(let [i,j] of [[-1.5,-.1],[1.5,-.1],[-1.5,2.4],[1.5,2.4]]){let c=clamp(a+i,-.3,39.4);bar(P(a,.75,5.3),P(c,j,FRONT(j)-.12),.12,STRUT)}}
+ at('trim',[[IN,3,4.05],[OUT,3,4.05],[OUT,16.4,4.05],[IN,16.4,4.05]],down,PALE)
+ // the ticket window with its counter, three narrow windows, and the name in three languages
+ paneA(2.93,10.9,13.1,.9,2.2,-1,3,1);at('trim',[[10.7,2.6,.86],[13.3,2.6,.86],[13.3,3,.86],[10.7,3,.86]],up,BEAM);at('trim',[[10.7,2.6,.76],[13.3,2.6,.76],[13.3,2.6,.86],[10.7,2.6,.86]],ahead(F,-1),BEAM)
+ for(let a of [5.5,6.3,7.8])paneA(2.93,a-.18,a+.18,.7,2.05,-1,1,2)
+ sign('tickets · kaartjies · amatikiti',8.2,2.95,0,2.5,5.2,.38,'#5b4330')
+ // the way in: deep and dark, with thin posts and a lattice over them
+ for(let y of [3.2,3.86])bar(P(IN,2.95,y),P(OUT,2.95,y),.09,GREENS);for(let k=0,n=16;k<n;k++){let a=mix(IN,OUT,k/n),b=mix(IN,OUT,(k+1)/n);bar(P(a,2.95,3.2),P(b,2.95,3.86),.04,GREENS);bar(P(a,2.95,3.86),P(b,2.95,3.2),.04,GREENS)}
+ for(let a of [17.1,19.85,22.4]){box_('trim',F,a,2.95,-.3,.14,3.55,.14,GREENS);stop(a,2.95,a,2.95,.1)}
+ // round columns of concrete; a steel post on each spreads into four rods under the roof
+ for(let a of [2.9,8.5,14.1,19.7,25.3,30.9,36.5]){turned('trim',...F.at(a,.75),[[.25,-2],[.25,5.1],[.02,5.12]],12,TAN);stop(a,.75,a,.75,.25);box_('trim',F,a,.75,5.1,.14,1,.14,STRUT);for(let s of [-1,1])at('trim',[[a-.3,.75+s*.02,5.85],[a+.3,.75+s*.02,5.85],[a,.75+s*.02,5.35]],ahead(F,s),STRUT)
+  for(let [i,j] of [[-1.5,-.1],[1.5,-.1],[-1.5,2.4],[1.5,2.4]])bar(P(a,.75,5.75),P(a+i,j,FRONT(j)-.12),.08,STRUT)}
  for(let j of [-.1,2.4])bar(P(-.4,j,FRONT(j)-.14),P(39.5,j,FRONT(j)-.14),.13,STRUT)}
 function restaurant(){level(LOW)
- alongA(3,19,39.1,-2.4,FRONT(3),FRONT(3),-1);alongB(19,3,16.4,0,4.1,4.1,-1);alongB(39.1,3,13.6,-2.6,FRONT(3),FRONT(13.6),1)
- paneA(2.93,20.4,30.4,.15,3.2,-1,7,2);paneA(2.93,31.6,37.6,1,3.2,-1,4,2);paneA(2.93,20.4,28.6,4.3,6,-1,6,1);paneA(2.93,30,37.6,4.3,6,-1,6,1)
- // a plant in relief on the gable, over the name
- for(let [o,w,h,l] of [[-.5,.3,1.9,-.55],[-.2,.34,2.5,-.3],[.05,.3,2.8,.1],[.3,.34,2.4,.45],[.55,.28,1.8,.8]])leaf(39.17,4.7+o*.4,3.3,w,h,l,0x94764f)
- sign('KIRSTENBOSCH',39.1,4.75,3,2.5,3,.4,'#5b4330')
+ alongA(3,OUT,39.1,-2.4,FRONT(3),FRONT(3),-1);alongB(OUT,3,16.4,0,4.1,4.1,-1);alongB(39.1,3,13.6,-2.6,FRONT(3),FRONT(13.6),1)
+ // tall dark glass, then the wall with the name and a strelitzia in relief under a strip of ribbed metal
+ paneA(2.93,28.3,30.4,0,5.3,-1,2,4,0x23302c);alongA(2.94,30.4,36.2,5.3,6.1,6.1,-1,0xa9bcc0,21,'trim');box_('trim',F,33.3,2.9,.85,5.8,.09,.2,BEAM);paneA(2.93,36.5,38.7,.95,3,-1,1,10)
+ for(let [o,w,h,l] of [[-.55,.3,1.5,-.5],[-.22,.32,2,-.28],[.05,.3,2.2,.1],[.32,.32,1.9,.42],[.58,.28,1.4,.75]])at('trim',[[31.9+o*.4-w/2,2.9,2.7],[31.9+o*.4+w/2,2.9,2.7],[31.9+o*.4+l+w*.18,2.9,2.7+h],[31.9+o*.4+l-w*.1,2.9,2.7+h]],ahead(F,-1),0x94764f,9)
+ sign('KIRSTENBOSCH',33.3,2.95,0,2.1,4.6,.5,'#3a2f27')
  // the terrace with the red parasols, over a low storey
  alongA(5,39.1,52,-3.4,0,0,-1,PIER);alongB(52,5,16.4,-3.4,0,0,1,PIER);alongA(5,39.1,52,0,1,1,-1,PIER);alongB(52,5,9.4,0,1,1,1,PIER);alongB(52,9.4,16.4,0,3.2,3.1,1)
  at('shell',[[39.1,5,.02],[52,5,.02],[52,9.4,.02],[39.1,9.4,.02]],up,0x9b8c7c,10)
@@ -79,9 +83,9 @@ function restaurant(){level(LOW)
  // the portico of the court: a pale roof on concrete posts, glass behind it
  at('shell',[[12.2,16.3,4.12],[32.4,16.3,4.12],[32.4,18.7,4],[12.2,18.7,4]],up,SAIL,9);at('trim',[[12.2,16.4,3.95],[32.4,16.4,3.95],[32.4,18.5,3.35],[12.2,18.5,3.35]],down,CONCRETE)
  alongA(18.7,12.2,32.4,3.32,4.05,4.05,1,CONCRETE,8,'shell');alongB(32.4,16.4,18.7,3.3,4,4,1,CONCRETE);alongB(12.2,16.4,18.7,3.3,4,4,-1,CONCRETE)
- alongA(16.4,19,32.4,0,4,4,1);for(let a of [12.5,18.9,25.4,31.9])box_('trim',F,a,18.1,-.3,.55,3.7,1.1,CONCRETE)
- paneA(16.47,19.3,25,1.9,3.5,1,6,2);paneA(16.47,25.8,31.6,0,3.5,1,5,2);at('trim',[[19.3,16.5,0],[25,16.5,0],[25,16.5,1.9],[19.3,16.5,1.9]],ahead(F,1),0x9a6547,20)
- paneA(16.4,12.6,18.8,2.5,3.6,1,5,1);paneA(16.4,17.6,18.8,0,2.5,1,1,1);paneA(16.4,12.6,13.6,0,2.5,1,1,1)}
+ alongA(16.4,OUT,32.4,0,4,4,1);alongA(16.4,12.2,IN,0,4,4,1);for(let a of [12.5,18.9,25.4,31.9])box_('trim',F,a,18.1,-.3,.55,3.7,1.1,CONCRETE)
+ paneA(16.47,25.8,31.6,0,3.5,1,5,2)
+ paneA(16.4,IN,OUT,2.5,3.6,1,8,1);for(let a of [IN,OUT-1.6])paneA(16.4,a,a+1.6,0,2.5,1,1,1);stop(IN,16.4,IN+1.6,16.4);stop(OUT-1.6,16.4,OUT,16.4)}
 // ---------------------------------------------------------------- the two wings along the court
 const WEST=(a,b)=>a>6.3?7.2-.5*(a-6.3):7.2-.21*(6.3-a),STRIP=(a,b)=>3.7+.22*(a-31.4),EAST=(a,b)=>5.9+.133*(a-37.1)
 const slope=(b,p,s,c=TAN)=>{for(let i=1;i<p.length;i++){let [a0,h0]=p[i-1],[a1,h1]=p[i];alongA(b,a0,a1,-3,h0,h1,s,c)}}
@@ -110,19 +114,17 @@ function shops(){level(LOW)
  paneB(32.73,43.6,48.4,M+.2,3.6,-1,5,1)
  for(let b of [28.35,33.65])sign('SHOP',32.8,b,2,2.2,.62,.3,'#d8d5cc','#1f3d34')}
 
-// ---------------------------------------------------------------- the pergola before the ticket hall: heavy beams on deep piers, creepers and tubs
+// ---------------------------------------------------------------- the pergola before the ticket hall: heavy beams on deep piers, and tubs
 add(13.3,-3.5,17,()=>{
- for(let a of [1.1,7.2,13.3,19.5,25.6]){box_('trim',F,a,-5.15,-1.5,.57,5.8,1.5,PIER,18);box_('trim',F,a,-3,4.45,.42,.62,4.1,BEAM);let [x,z]=F.at(a,-1);turned('trim',x,z,[[.26,-1],[.26,4.45]],10,TAN);stop(a,-5.7,a,-4.6,.29);stop(a,-1,a,-1,.27)}
+ for(let a of [1.1,7.2,13.3,19.5,25.6]){box_('trim',F,a,-5.15,-1.5,.57,5.8,1.5,TAN);box_('trim',F,a,-3,4.45,.42,.62,4.1,BEAM);let [x,z]=F.at(a,-1);turned('trim',x,z,[[.26,-1],[.26,4.45]],10,TAN);stop(a,-5.7,a,-4.6,.29);stop(a,-1,a,-1,.27)}
  box_('trim',F,13.35,-5.7,4.3,25.2,1.25,.6,BEAM);box_('trim',F,13.35,-1,4.45,25,.6,.4,BEAM)
  for(let b=-4.9;b<-1.3;b+=.44)for(let k=0;k<4;k++){let a0=1.4+k*6.13;box_('trim',F,a0+2.8,b,4.7,5.6,.13,.09,DARKWOOD)}
- // creepers up the piers and along the beam
- for(let [a,b,y,w,h] of [[1.5,-4.8,1.2,1.1,2.4],[1.6,-4.6,3.2,1,1.6],[7.6,-4.7,1.1,1.2,2.3],[7.5,-4.5,3.1,1.1,1.8],[13.8,-4.8,1.4,1,2.6],[13.6,-4.6,3.4,1.2,1.5],[19.9,-4.7,1,1.2,2],[19.8,-4.5,2.8,1,2],[25.2,-4.8,1.3,1.1,2.5],[4.5,-5.6,5.6,1.7,.8],[11.8,-5.6,5.7,2.2,1],[17,-5.6,5.6,1.5,.7],[23.6,-5.6,5.65,2.1,.9]]){bush(...F.at(a,b),y,w,h,0x9fb868,hash(a,b))}
- // tubs with small trees in them
- for(let [a,b] of [[3.4,-5.3],[5.4,-5.1],[9.9,-5.3],[16.4,-5.3],[22.4,-5.3],[24.2,-5]]){let [x,z]=F.at(a,b),q=hash(a,b),g=gnd(x,z);level(g);turned('trim',x,z,[[.44,0],[.6,.74],[.5,.74],[.5,.62],[.02,.62]],4,CREAM,8,.54);level(LOW);pole(0x6b5a45,x,1.05,z,.07,.9,.07);shape(shrub,new T.Color(0x8fb460).multiplyScalar(.72+.3*q),x,1.75,z,1.15+.3*q,1.2,1.15+.3*q,0,q*6);stop(a,b,a,b,.48)}})
+ // tubs with orange flowers
+ for(let [a,b] of [23.8,21.2,17.9,15.3,12,9.4,6.3,3.3].map(a=>[a,-5.4])){let [x,z]=F.at(a,b),q=hash(a,b),g=gnd(x,z);level(g);turned('trim',x,z,[[.44,0],[.6,.74],[.5,.74],[.5,.62],[.02,.62]],4,CREAM,8,.54);level(LOW);shape(shrub,new T.Color(0x6f8f45).multiplyScalar(.8+.3*q),x,.82,z,.95,.6,.95,0,q*6);for(let i=0;i<6;i++){let t=i*1.05+q*6;shape(shrub,new T.Color(0xe07a24),x+.3*cos(t),1.08+.08*(i%2),z+.3*sin(t),.24,.18,.24,0,t)}stop(a,b,a,b,.48)}})
 
 // ---------------------------------------------------------------- floors, steps and what stands in the court
 add(22,28,20,()=>{
- slab(12.4,32.8,16.4,40.7,.02);slab(12.4,19,2.6,16.4,.02);at('trim',[[12.4,2.6,-.4],[19,2.6,-.4],[19,2.6,.02],[12.4,2.6,.02]],ahead(F,-1),BAND,20)
+ slab(12.4,32.8,16.4,40.7,.02);slab(IN,OUT,2.6,16.4,.02);at('trim',[[IN,2.6,-.4],[OUT,2.6,-.4],[OUT,2.6,.02],[IN,2.6,.02]],ahead(F,-1),BAND,20)
  // bands of paler bricks: a wide circle, and lines across it
  let line=(p,w=.24)=>{for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[c,d]=p[i],l=hypot(c-a,d-b),u=-(d-b)/l*w/2,v=(c-a)/l*w/2;at('trim',[[a+u,b+v,.03],[c+u,d+v,.03],[c-u,d-v,.03],[a-u,b-v,.03]],up,BAND,20,FLAT)}}
  let arc=(a,b,r,t0,t1)=>line(Array.from({length:15},(_,i)=>{let t=mix(t0,t1,i/14);return [a+r*cos(t),b+r*sin(t)]}))
@@ -202,7 +204,7 @@ function store_(){level(LOW)
  at('shell',[[-14.9,-18.4,y(-14.9)],[-14.9,7.8,y(-14.9)],[-6.1,7.8,y(-6.1)],[-6.1,-18.4,y(-6.1)]],up,0x8d949b,21)}
 const mine=(x,z,i,j)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
 const block_=(p,floors,draw)=>{let q=p.map(v=>F.at(...v)),b=[floors,Math.round(Math.abs(q.reduce((s,[x,z],i)=>{let [u,v]=q[(i+1)%q.length];return s+x*v-u*z},0)/2)),q,'',999,'yes'];b.paint=TAN;b.draw=()=>{try{draw()}finally{level(0)}};b.carWalls=q.map((v,k)=>[v,q[(k+1)%q.length]]);return b}
-const HOUSES=()=>[block_([[0,3],[12.4,3],[12.4,18.3],[-8,18.3],[-8,13.6],[0,13.6]],2,tickets),block_([[19,3],[39.1,3],[39.1,5],[52,5],[52,16.4],[19,16.4]],2,restaurant),
+const HOUSES=()=>[block_([[0,3],[IN,3],[IN,16.4],[12.4,16.4],[12.4,18.3],[-8,18.3],[-8,13.6],[0,13.6]],2,tickets),block_([[OUT,3],[39.1,3],[39.1,5],[52,5],[52,16.4],[OUT,16.4]],2,restaurant),
  block_([[-10.9,18.3],[11.6,18.3],[11.6,49],[6,49],[-7.3,49]],1,hall),block_([[-14.4,-18],[-6.5,-18],[-6.5,7.4],[-14.4,7.4]],1,store_),block_([[32.8,18.3],[37.5,18.3],[37.5,17],[51,17],[51,54],[37.5,54],[37.5,49],[32.8,49]],2,shops)]
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='kirstenbosch'||i<8||i>9||j!==16)return
