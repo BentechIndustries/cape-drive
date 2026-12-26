@@ -26,7 +26,12 @@ TURNS = {'east': [
 WITHOUT = {'east': ('Royal Road', 'Glamis Close', 'Koeberg Service Road', 'Basson Street', 'Coronation Road', 'Chapel Street', 'Green Street', 'Camp Road',
                     'Golf Park Road', 'Eastman Road', 'Upper Camp Road', 'Ndoi Street', 'Kings Road', 'Louis Glassman Road', 'Lowestoft Street', 'Transvaal Street', 'Princess Alice Avenue', 'Rosedon Road')}
 # A street of our own, where the real one is cut: Beach Road still reaches Koeberg Road
-LINKS = {'east': [('Royal Road', 7, [(8747, 631), (8785, 623), (8808, 606), (8826, 580)], 1)]}
+LINKS = {'east': [('Royal Road', 7, [(8747, 631), (8785, 623), (8808, 606), (8826, 580)], 1),
+                  ('', 10, [(9034.8, 87.7), (9049, 86.2), (9061.5, 90.6), (9068.5, 100.3)], 1)]}  # and the N1 to its circle
+# Circles that are not driven all the way round, as arcs from one angle to another (0 is east, 90 south). The ramp from the M5
+# comes in high over the west side of the N1's circle, so from there one goes round by the east, and the ramp that passes
+# under it turns off to the south.
+ARCS = {(9045, 141): [(210.5, 360), (360, 461.3), (461.3, 517.5), (191.2, 157.5)]}
 
 
 def land(name, ring):
@@ -75,8 +80,9 @@ def cut(name, ring, R, D):
         n = len(met) - len(spans)
         spans = [[s[0], back.get(n + i, s[1])] for i, s in enumerate(spans) if n + i not in gone or n + i in back]
     for x, z, r in TURNS[name]:
-        q = [(x + r * math.cos(a), z + r * math.sin(a)) for a in [k * math.pi / 12 for k in range(25)]]
-        streets += [['', 8, LineString(q[:13]), 1, 0, 'residential'], ['', 8, LineString(q[12:]), 1, 0, 'residential']]
+        for a, b in ARCS.get((x, z), [(0, 180), (180, 360)]):
+            n = max(2, round(abs(b - a) / 15)); q = [math.radians(a + (b - a) * k / n) for k in range(n + 1)]
+            streets.append(['', 8, LineString([(x + r * math.cos(k), z + r * math.sin(k)) for k in q]), 1, 0, 'residential'])
     # what is left hanging on its own is no part of the town
     met = [s[2] for s in streets] + [s[1] for s in spans]; tree = shapely.STRtree(met)
     seen, todo = set(), [max(range(len(met)), key=lambda i: met[i].length)]

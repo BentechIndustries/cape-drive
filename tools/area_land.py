@@ -11,7 +11,7 @@ neighbours find the same height where a street passes from one to the other, whi
 import base64, json, os, sys
 import numpy as np, shapely
 from shapely import LineString, Point, Polygon
-import city, green_point as gp
+import city, coast_ends, green_point as gp
 from green_point import lines, polys, pts
 
 HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, as in city/start.js
@@ -88,6 +88,15 @@ def dug(H, X, Z, name, roads):
     return H
 
 
+def firm(H, X, Z, name):
+    """The ground with a level place for each turning circle at the coast, as high as where the road comes in, and a slope from there down to the sea."""
+    for x, z, r in coast_ends.TURNS.get(name, []):
+        d = np.hypot(X - x, Z - z); west = H[(d < r + 25) & (X < x)]; low = H[d < r + 8].min(); top = max(float(np.median(west)), .4)
+        if low < top - .5: print('   circle at', (x, z), 'raised from', round(float(low), 1), 'to', round(top, 1))
+        H = np.where(d < r + 60, np.maximum(H, top - np.maximum(0, d - r - 9) * .11), H)
+    return H
+
+
 def squeezed(D):
     """A byte for each point, as in tools/island.py, from steps of 5 cm."""
     p = np.zeros((D.shape[0] + 1, D.shape[1] + 1), np.int64); p[1:, 1:] = D
@@ -115,8 +124,9 @@ def build(name, base):
     H = city.benches(level, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
     H = dug(H, X, Z, name, shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1]))
+    H = firm(H, X, Z, name)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
-    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in MOUTHS.get(name, [])]]); shapely.prepare(mine)
+    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in MOUTHS.get(name, [])], *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     D = np.where(shapely.contains(mine, shapely.points(X, Z)), np.round((H - was) * 20), 0).astype(np.int64)
     # raised roads, on the ground as it is now
     G = was + D / 20
