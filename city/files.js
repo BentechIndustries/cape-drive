@@ -126,6 +126,7 @@ rondebosch-sides
 riverside-mall
 rosendale-road
 claremont-blocks
+claremont-south
 claremont-main
 vineyard-road
 riverlands
