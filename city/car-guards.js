@@ -403,7 +403,7 @@ function tip(){
  let h=p.h;h.idle=true;h.goal=null;let me=walk?person:pos;turn(h,me.x,me.z);h.eyes=me;sign(p,'catch');toss(p);return true}
 // Somebody's own body with a jacket painted on it, see city/strollers.js. picture: the front on its left half and the back on its right
 const tailored=(place,body,picture,low)=>{folk[place]=vested(folk[body],clothMaterial(picture),low,true)}
-return {step,tip,stolen,on,lots,signing,reworded,tailored,
+return {forget(){mind={};store9.drop(KEY)},step,tip,stolen,on,lots,signing,reworded,tailored,
  // nobody goes for a car next to a guard who was tipped
  safe:(x,z)=>on.some(p=>p.mood>0&&able(p)&&off(p.h,x,z)<40),
  get near(){return near?.who.name},get hint(){return near?'T　Tip '+near.who.name:''},state:()=>({visit,marked,flying})}})()
