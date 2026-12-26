@@ -174,6 +174,7 @@ function land(h,dx,dz,kind,fist){
  hits+=more+(kind==='stomp'?STOMP*fist:0);push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
  let thrown=kind==='toss'||kind==='pull'||kind==='sweep'||kind==='stomp';if(!thrown&&hits<Infinity&&holds(h))return 'missed' // on their way down already
  if(fist==='well'||parry?.back===kind&&parry.h===h&&parry.well)hits++
+ if(swung&&parry?.back==='armed'&&parry.h===h){floors=true;if(parry.well)hits++}
  let b=h.brawl&&h.brawl.act!=='watch'?h.brawl:involve(h,willFight(h));if(kind!=='fall')alarm(h.x,h.z,h.jacker||h.robber,(!b.out&&(thrown||kind==='smash'||b.hp<=hits)?1:0)+(cut?1:0),h)
  if(b.act==='slip'&&b.t<.32&&kind!=='shot'&&kind!=='slide'&&kind!=='slam'&&kind!=='stamp'&&!thrown){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
@@ -323,6 +324,9 @@ function snatch(h){
  if(Math.random()>=odds(h)){toss={t:0,h:null,late:true,shy:h};impactSound('run',4,person);return}
  involve(h,true);earn(FOCUS.good);hitBack(h,true,'disarm')
  if(hero.dodge){let d=hero.dodge,l=Math.max(0,d.go*d.T-.15);d.T=.15;d.go=Math.min(9,l/d.T)}} // there before he can pull it back
+// With something in the right hand that hand keeps it, whatever the player does. Grabs are done with the left one, and a counter is a blow
+// with the thing itself: see 'armed' in BACK. Nobody is thrown over the shoulder then, except over an edge
+const armed=()=>CITY.weapons?.inHand||''
 let parried=false // the last counter was a parry, though it could have been a throw
 function grab(){
  if(!free()||kick)return
@@ -333,6 +337,8 @@ function grab(){
  let when=timing(h),away=Math.atan2(person.x-h.x,person.z-h.z)
  if(when==='none'){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
  earn(FOCUS[when])
+ let sure=when==='perfect',low=h.brawl.kind==='kick',fixed=h.baton||h.knife&&!low||h.can||h.crew||h.brawl.whip
+ if(armed()&&(fixed||low||!around(h,away)))return hitBack(h,sure,low&&!fixed&&(sure||Math.random()<COUNTER.good)?'sweep':'armed')
  if(h.baton||h.knife&&h.brawl.kind!=='kick'||h.crew||h.brawl.whip)return hitBack(h,when==='perfect',h.brawl.whip&&'disarm') // a pistol is always his to lose
  if(h.can){if(when==='perfect')return hitBack(h,true,'disarm');toss=null;return ward(h)} // knocked out of the hand, see meets()
  if(h.brawl.kind==='kick'){if(when==='perfect'||Math.random()<COUNTER.good)return hitBack(h,when==='perfect','sweep');toss=null;return ward(h)}
@@ -344,6 +350,7 @@ function grab(){
   // their pose at that moment, seen from their own hips: across, up, forward
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y-o.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:V3(o.x-person.x,o.y+(h.up??ground(h.x,h.z))-hero.y,o.z-person.z),last:null,swung:false})
  aim(toss)
+ if(toss.shut&&armed())return hitBack(h,when==='perfect','armed')
  if(toss.shut){toss=null;return ward(h,when==='perfect')} // no room for a throw
  parried=false;hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=1;h.tossed=true;h.hit=null;b.push=null
  slow=.3;safeUntil=clock+.3;others(h);hero.jolt=.8;impactSound('punch',4,h)}
@@ -394,28 +401,34 @@ const meetAt=k=>{let [A,B]=MEETS[k.kind],v=smooth((k.t-k.meet)/.12);return A.map
 // elbow: the baton is knocked aside, and the other elbow goes into the face. sweep: the leg they stand on is kicked away. disarm: the baton
 // is twisted out of the hand, they get it over the head, and it is the player's. It takes them a while to draw their spare one.
 // A knife goes the same way, and often drops at an elbow, too.
+// armed: the left forearm knocks the blow aside, and what the player holds goes into them, by the blow that city/weapons.js names for it.
+// Its times come from that blow, which sets off after `from`. Timed perfectly, whatever they held themselves falls to the ground.
 // T: how long the player is busy, lands: when it hits, gone: when the baton leaves the player's hand
-const BACK={elbow:{T:.5,lands:.27},sweep:{T:.56,lands:.27},disarm:{T:.86,lands:.55,gone:.64}},SPARE=[6,9] // SPARE: seconds without a baton
+const BACK={elbow:{T:.5,lands:.27},sweep:{T:.56,lands:.27},disarm:{T:.86,lands:.55,gone:.64},armed:{T:.46,lands:.24,from:.12}},SPARE=[6,9] // SPARE: seconds without a baton
 let lastBack=''
 function hitBack(h,well,kind){
+ let own=armed(),blow_=own&&kind!=='sweep'?CITY.weapons.counter(well):'';if(own&&kind!=='sweep')kind=blow_?'armed':'elbow' // an empty can is only good for a fist round it
  let b=h.brawl,dx=h.x-person.x,dz=h.z-person.z,l=hypot(dx,dz)||1,ways=['elbow','sweep'].filter(k=>k!==lastBack&&(k!=='sweep'||!h.lift))
  kind||=well&&tool(h)?'disarm':ways[Math.floor(Math.random()*ways.length)]||'elbow';lastBack=kind;dx/=l;dz/=l;toss=null
- let {T,lands}=BACK[kind],come=l-(kind==='sweep'?.84:.78)
- parry={t:0,T,h,side:-1,back:kind,well,struck:false,low:b.kind==='kick',sprays:!!h.can};b.aside=tool(h)?{at:clock,arm:b.arm,strike:b.act==='strike'}:null // the left arm meets the blow
- if(come>.05&&hero.grounded)hero.dodge={t:0,T:lands*.8,ux:dx,uz:dz,go:Math.min(4,come/(lands*.8)),side:0} // in close
- Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:[dz*.7,-dx*.7],calm:clock+OPENED,open:clock+lands+(h.crew?.95:OPENED),wait:0,feint:false,lay:null,reel:{T:lands+.35,x:dx,z:dz,deep:.2,met:new Set(people)}})
+ let {T,lands,from:off}=BACK[kind],p=PUNCHED[blow_],come=l-(kind==='sweep'?.84:kind!=='armed'?.78:p?.95+.7*CITY.weapons.reach:1.25)
+ if(p){lands=off+p.lands;T=off+p.T*.65}
+ parry={t:0,T,lands,h,side:-1,back:kind,well,struck:false,low:b.kind==='kick',sprays:!own&&!!h.can,blow:blow_,loosens:!!own&&well};b.aside=tool(h)?{at:clock,arm:b.arm,strike:b.act==='strike'}:null // the left arm meets the blow
+ if((come>.05||kind==='armed'&&come<-.05)&&hero.grounded)hero.dodge={t:0,T:lands*.8,ux:dx,uz:dz,go:clamp(come/(lands*.8),-2.4,4),side:0} // in close, or back to where there is room for a swing
+ Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:kind==='armed'?[dz*.7+dx*1.5,-dx*.7+dz*1.5]:[dz*.7,-dx*.7],calm:clock+OPENED,open:clock+lands+(h.crew?.95:OPENED),wait:0,feint:false,lay:null,reel:{T:lands+.35,x:dx,z:dz,deep:.2,met:new Set(people)}})
  h.hit=null;rock(h,dz,-dx,'shove',.6);front.delete(h);vx*=.3;vz*=.3;safeUntil=clock+lands+.12;hero.roll+=.05;hero.jolt=1.2;stop=.04
  impactSound(tool(h)||h.brawl.whip?'brick':'land',h.baton?6:h.knife?3:7,h);impactSound('punch',4,h)}
 function hitsBack(k){
  let h=k.h,b=h.brawl,dx=h.x-person.x,dz=h.z-person.z;k.struck=true;if(!b||h.rag||hypot(dx,dz)>1.9)return
+ if(k.back==='armed'){let o=arms[1];if(k.blow==='press'){CITY.spray.hit(h);alarm(h.x,h.z,h.jacker||h.robber,0,h);CITY.response?.hit(h);return}o.struck=true}
  if(k.back==='sweep'){ // the feet go one way, and the rest straight down
   let l=hypot(dx,dz)||1,r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
   falling.push({t:0,h,back:true,swept:true,side:0,well:k.well,facing:r,last:null,D:V3(dx/l,0,dz/l),gone:{x:person.x,y:hero.y,z:person.z,since:0},from:[o.x,o.z],
    pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c])})
   Object.assign(b,{act:'tossed',t:0,reel:null,rock:null,push:null});h.tossed=true;hero.jolt=1.2;slow=.14;impactSound('punch',7,h);return}
  if(k.sprays){CITY.spray.back(h);return} // some of their own
- if(h.knife&&k.back==='elbow'&&(k.well||Math.random()<.6))letsGo(h,dx,dz)
+ if(h.knife&&(k.back==='elbow'||k.back==='armed')&&(k.well||Math.random()<.6))letsGo(h,dx,dz)
  if(h.pistol&&k.back==='disarm')b.hp=Math.min(b.hp,2) // his own pistol, over the head
+ if(k.back==='armed'){land(h,dx,dz,PUNCHED[k.blow].club==='knife'?'knife':'club',k.blow);return}
  land(h,dx,dz,k.back,'right')
  if(k.back==='disarm')impactSound('brick',11,h)}
 // Where the right hand is while the player has the baton, seen from the eye, and which way the baton points: time, hand, way
@@ -452,9 +465,11 @@ function parryStep(dt){
  yaw+=turnTo(Math.atan2(person.x-h.x,person.z-h.z),yaw)*(1-Math.exp(-dt*9))
  if(k.kind==='kick'){let w=-.34*smooth(k.t/.08)*(1-smooth((k.t-.2)/.2));pitch+=w-(k.nod||0);k.nod=w} // down to the leg
  if(k.back){ // the view goes with it, and comes back
-  let t=k.t,w=k.back==='sweep'?[through([[0,0],[.12,-.3],[.27,-.48],[.38,-.36],[.56,0]],t),through([[0,0],[.14,-.1],[.3,.12],[.56,0]],t)]:k.back==='elbow'?[through([[0,0],[.14,-.03],[.27,-.02],[.5,0]],t),through([[0,0],[.13,-.09],[.27,.13],[.5,0]],t)]:[through([[0,0],[.4,.03],[.56,-.07],[.86,0]],t),through([[0,0],[.3,-.1],[.42,-.16],[.56,.2],[.86,0]],t)]
+  let t=k.t,w=k.back==='sweep'?[through([[0,0],[.12,-.3],[.27,-.48],[.38,-.36],[.56,0]],t),through([[0,0],[.14,-.1],[.3,.12],[.56,0]],t)]:k.back==='armed'?[0,0]:k.back==='elbow'?[through([[0,0],[.14,-.03],[.27,-.02],[.5,0]],t),through([[0,0],[.13,-.09],[.27,.13],[.5,0]],t)]:[through([[0,0],[.4,.03],[.56,-.07],[.86,0]],t),through([[0,0],[.3,-.1],[.42,-.16],[.56,.2],[.86,0]],t)]
   k.view??=[0,0];pitch+=w[0]-k.view[0];yaw+=w[1]-k.view[1];k.view=w;hero.dip=Math.max(hero.dip,k.back==='sweep'?.26*sin(PI*clamp(t/.5,0,1)):k.back==='elbow'?.06*sin(PI*clamp(t/.4,0,1)):0)
-  if(!k.struck&&t>BACK[k.back].lands)hitsBack(k)}
+  if(k.loosens&&t>.12){k.loosens=false;if(h.pistol&&h.brawl)h.brawl.hp=Math.min(h.brawl.hp,2);letsGo(h,h.x-person.x,h.z-person.z)}
+  if(k.back==='armed'&&!k.off&&t>=BACK.armed.from){k.off=true;if(k.blow==='press')CITY.weapons.counter(k.well,true);else{punch(k.blow);arms[1].lands=9;arms[1].to=h}} // hitsBack() lands it, on them and nobody else
+  if(!k.struck&&t>k.lands)hitsBack(k)}
  if(k.meet&&!k.met&&k.t>=k.meet)meets(k)
  if(k.strike&&!k.struck&&k.t>k.meet+.1){k.struck=true;punch(k.side>0?'jab':'cross')}}
 // Where they land: the way the keys point, and without one over a drop, into somebody else who wants a fight, or straight
@@ -1603,10 +1618,11 @@ function arm(i,P,F,N){
  let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t);if(P.length>4)P[4]+=(1-P[4])*t}
  CITY.carjack?.arm(i,mix);CITY.police?.arm(i,mix)
  if(ready>.02&&!toss?.h)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],onfoot.fist,ready*.95)
- if(CITY.weapons?.pose(i,mix,ready,onfoot.fist))P[3]=onfoot.fist.slice()
+ let grabs=toss&&!toss.h?smooth(toss.t/.1)*(1-smooth((toss.t-.3)/.2)):0 // whoever reaches out with the left hand has what is in the right one up and ready
+ if(CITY.weapons?.pose(i,mix,Math.max(ready,grabs),onfoot.fist))P[3]=onfoot.fist.slice()
  if(kick&&kick.kind!=='slide'&&kick.kind!=='drop')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],onfoot.fist,smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
  if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],onfoot.fist,smooth(hero.dodge.t/.06))
- if(parry?.back&&i&&parry.back!=='sweep'){
+ if(parry?.back&&i&&parry.back!=='sweep'&&parry.back!=='armed'){
   let k=parry,t=k.t,on=smooth(t/.06)*(1-smooth((t-k.T+.12)/.12)),[x,y,z,a,b,c]=at_(k.back==='elbow'?ELBOW_IN:TAKEN,t)
   if(k.back==='elbow'){let [u,up]=at_(WITH_IT,t);arms[1].pole=on>.5?[a-.19*cos(u),b+.32-up,c-.1+.19*sin(u)+up]:null; // from the shoulder
    s1.set(x-a,y-b,z-c).normalize();mix(x,y,z,s1.toArray(),[0,-1,-.1],onfoot.fist,on)}
@@ -1617,10 +1633,12 @@ function arm(i,P,F,N){
   let k=parry,v=smooth((k.t-k.meet)/.12),[x,y,z]=meetAt(k),low=lowBlow(k.kind)?-1:1,f=[k.side*(-.1+.5*v),low,-.45+.1*v],l=hypot(...f)/.1
   mix(x+f[0]/l,y+f[1]/l,z+f[2]/l,f,[-k.side*(.9-.6*v),-.1,.35+.6*v],onfoot.fist,smooth(k.t/.06)*(1-smooth((k.t-k.meet-.2)/.14)))}
  let held=toss||(kick||parry&&!parry.swing?null:loose),off=held?.gone?1-smooth(held.gone.since/.14):1 // after letting go the hands drop away
- if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
+ let has=i&&armed()
+ if(toss&&!toss.h){if(!has)mix(side*(armed()?.02:.1),-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28)))} // nothing there
  else if(held?.back){ // a hand on each shoulder
   let k=held,on=smooth(k.t/.08)*off,h=k.h
-  if(on>0&&k.last){s1.copy(h.q[i?9:12]);s1.y+=.05+(h.up??ground(h.x,h.z));s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());mix(s1.x,s1.y+.03,s1.z+.07,[-side*.2,-.15,-1],[-side*.15,-1,-.1],[.55,.7,.4],on)}}
+  if(on>0&&k.last){s1.copy(h.q[i?9:12]);s1.y+=.05+(h.up??ground(h.x,h.z));s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());if(has)mix(s1.x+.07,s1.y-.03,s1.z+.12,[-.3,.62,-1],[-1,-.15,.12],onfoot.fist,on) // the fist against the shoulder, with the thing upright beside it
+   else mix(s1.x,s1.y+.03,s1.z+.07,[-side*.2,-.15,-1],[-side*.15,-1,-.1],[.55,.7,.4],on)}}
  else if(held){ // one hand on the wrist, the other further up the sleeve
   let k=held,q=k.h.q,j=k.h.brawl?.hand?12:9,near=(i?1:-1)===k.side,base=k.h.up??ground(k.h.x,k.h.z),on=smooth(k.t/.07)*off
   if(on>0&&k.last){
@@ -1636,6 +1654,7 @@ function arm(i,P,F,N){
   if(since<.05){s1.copy(h.q[away(9)<away(12)?9:12]);s1.y+=up;s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());s1.clampLength(0,.66);k.met=s1.toArray()}
   let [x,y,z]=k.met,push=smooth(since/.1);mix(x+side*.1*push,y-.04*push,Math.min(z,-.3)+.07,[-side*.25,1,-.4],[-side*.1,-.35,-1],[.15,.2,.25],on)}
  CITY.riders?.arm(i,mix);CITY.breakin?.arm(i,mix)
+ if(has&&!CITY.weapons.aiming)P[3]=onfoot.fist.slice() // it never opens round what it holds
  return P}
 const eyeTurn=new T.Quaternion()
 
