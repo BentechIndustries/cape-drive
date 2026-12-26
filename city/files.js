@@ -78,6 +78,7 @@ trail
 land
 rondebosch-ground
 uct-junction-ground
+uct-footbridge-ground
 stanhope-crossing-ground
 slip-roads
 baxter-ground
@@ -158,6 +159,7 @@ rondebosch-main
 rondebosch-road
 rondebosch-sides
 uct-junction
+uct-footbridge
 riverside-mall
 rosendale-road
 claremont-blocks
