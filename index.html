@@ -5160,8 +5160,8 @@ if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.weapons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
-if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
-onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
+if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='v')CITY.weapons?.windUp();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
+onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='v')CITY.weapons?.letFly();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
