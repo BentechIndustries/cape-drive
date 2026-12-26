@@ -97,6 +97,14 @@ ISLAND = {
     # Victoria Road along the Twelve Apostles, from Bakoven to the top at Suikerbossie: a strip of open ground on both sides
     'victoria': [(-1000, 5500), (-900, 6500), (-1500, 7100), (-2100, 7700), (-2700, 8100), (-3300, 8300), (-3400, 9400), (-3180, 9700), (-3180, 10500), (-3100, 10860), (-3330, 10860),
                  (-3500, 10300), (-3700, 10000), (-4100, 9400), (-3900, 8300), (-3500, 7800), (-1500, 6200), (-1400, 5500)],
+    # Tafelberg Road, from the last bend the bowl has to its end under Devil's Peak, with the lower cable station
+    'tafelberg': [(1035, 3140), (1070, 3175), (1070, 3260), (1110, 3315), (1230, 3375), (1415, 3425), (1460, 3455), (1525, 3565), (1920, 3820), (2040, 3860), (2125, 3920),
+                  (2265, 3920), (2350, 4040), (2485, 4105), (2665, 4250), (2700, 4345), (2785, 4430), (2840, 4445), (2935, 4430), (3080, 4510), (3400, 4440), (3530, 4475),
+                  (3635, 4430), (3790, 4425), (3885, 4350), (3960, 4320), (4010, 4240), (3995, 3980), (4055, 3825), (4040, 3660), (4060, 3620), (4200, 3580), (4270, 3580),
+                  (4440, 3655), (4605, 3610), (4695, 3490), (4785, 3415), (4890, 3420), (4910, 3250), (4810, 3220), (4750, 3230), (4520, 3405), (4420, 3425), (4190, 3405),
+                  (3995, 3450), (3895, 3525), (3855, 3590), (3885, 3790), (3830, 3935), (3825, 4145), (3805, 4180), (3755, 4220), (3535, 4280), (3410, 4260), (3105, 4325),
+                  (2980, 4235), (2860, 4210), (2585, 3955), (2460, 3910), (2375, 3780), (2005, 3675), (1695, 3480), (1640, 3435), (1580, 3335), (1470, 3255), (1455, 3145),
+                  (1410, 3085), (1280, 3085), (1125, 2985), (1045, 2970)],
     # Hout Bay with the harbour, the Heights, Imizamo Yethu and Chapman's Peak Drive to where the island ends
     'houtbay': [(-3530, 10560), (-3390, 10420), (-3350, 10180), (-3220, 10180), (-3170, 10440), (-3000, 10440), (-2600, 10430), (-2000, 10390), (-1300, 10390), (-700, 10300), (-250, 9950), (200, 10150), (450, 10390),
                 (650, 10370), (1000, 10400), (1790, 10480), (1790, 10760), (1150, 10800), (760, 11200), (350, 11500), (150, 11650), (0, 12150), (-250, 12150), (-600, 12000), (-1000, 12200),
@@ -126,6 +134,7 @@ ISLAND = {
              (9470, 8130), (9445, 8140), (9385, 8230), (9355, 8232), (9264, 8283), (9231, 8253), (9190, 8250), (9168, 8206), (9146, 8160), (9132, 8130)],  # round Kenilworth Centre
 }
 AREAS.update(ISLAND)
+OLDER = ('tafelberg',)  # lies in the box of the older city, so it is made from that data
 ISLAND_CACHE, ISLAND_BBOX = os.environ.get('ISLAND_CACHE', '/tmp/island'), (18.285, -34.085, 18.52, -33.96)
 NORTH = {'east': ('/tmp/east', (18.46, -33.995, 18.505, -33.91))}  # areas north of that, with a cache of their own
 OLD = Polygon(SEAM + [(1300, 525), (1300, -1300), (-1000, -1300), (-1000, 410)])  # what the first Sea Point tables keep
@@ -181,10 +190,10 @@ WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
 # Circles that the map draws without saying what they are: the middle, metres to the centre line of the road round it, metres between its kerbs. Traffic goes round clockwise
 ROUNDS = {'east': [((8242.7, 1935.3), 14.7, 9.9), ((8250.5, 1787), 12.5, 9.9)]}  # from 10 on they would get lanes
 PARKING = {'east': .4}  # where the car parks get painted bays, and the share of them that is taken
-LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
+LATE = ('railway', 'signal', 'victoria', 'tafelberg')  # these rings take what the others leave
 FREEWAYS = ('east',)  # where class motorway gets a tar shoulder with a yellow and a white line, and no pavement, kerb or name plate
 shoulder = lambda w: .6 if w <= 7 else 2.5  # metres of tar beside the lanes of a freeway, less along a ramp
-WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
+WILD = ('signal', 'victoria', 'tafelberg')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
 CAMPUS = {'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
           'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
@@ -628,7 +637,7 @@ def square(ij):
 
 def build(name):
     global CACHE
-    if name in ISLAND: (CACHE, gp.BBOX) = NORTH.get(name, (ISLAND_CACHE, ISLAND_BBOX)); gp.CACHE = CACHE
+    if name in ISLAND and name not in OLDER: (CACHE, gp.BBOX) = NORTH.get(name, (ISLAND_CACHE, ISLAND_BBOX)); gp.CACHE = CACHE
     t0 = time.time(); say = lambda *a: print(f'{time.time() - t0:5.0f}s', *a, flush=True)
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)

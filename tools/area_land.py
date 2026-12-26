@@ -23,6 +23,12 @@ HALLS = {'east': 1800}  # square metres from which a building on this flat groun
 # water. The beach is dug away along it. tools/rivers.py ends the river there, and city/water.js draws the water in the gap.
 MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)])]}  # the Salt River. Where a coast road has a sea front, tools/seafront.py finds them
 SEABED = -5.6  # how deep the gap is
+EVEN = ('Tafelberg Road',)  # smaller roads that climb as evenly as those, along a steep slope
+STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is built to the height the ground has: the lower cable station
+# Open ground without streets where one can walk: Table Mountain and Devil's Peak, from Tafelberg Road to the far side of the top
+WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
+                       (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
+                       (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)]}
 
 
 def table(name, start):
@@ -40,9 +46,23 @@ def steps(text):
     return np.array(r, np.int64)
 
 
-def unsqueezed(text):
-    """Metres for each point of the grid of tools/island.py."""
-    return steps(text).reshape(HN, HW).cumsum(0).cumsum(1) / 20 - 30
+def unsqueezed(text, w=HW, n=HN, up=20, low=30):
+    """The other way round of squeezed() in tools/island.py: metres for each point of the grid."""
+    b = base64.b64decode(text); r = np.zeros(w * n, np.int64); k = o = 0
+    while k < len(b):
+        d = b[k]; k += 1
+        if d == 255: o += b[k]; k += 1; continue
+        if d: r[o] = d - 128
+        else: r[o] = b[k] + b[k + 1] * 256 - 32768; k += 2
+        o += 1
+    return r.reshape(n, w).cumsum(0).cumsum(1) / up - low
+
+
+def levels(area):
+    """How far the file of an area moves the ground up or down, in metres."""
+    b = base64.b64decode(area['h']); k = size = 0
+    while k < len(b): size += b[k + 1] if b[k] == 255 else 1; k += 2 if b[k] == 255 else 3 if b[k] == 0 else 1
+    return unsqueezed(area['h'], area['w'], size // area['w'], 20, 0)
 
 
 def heights():
@@ -63,10 +83,35 @@ def streets(rows, near):
         if c not in city.DRIVE and not (c == 'service' and city.STREETY.search(x['name'])): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         for g, up in city.bridges(x):
-            if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link', x['name'], c), []).append(g)
+            if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link' or x['name'] in EVEN, x['name'], c), []).append(g)
     for n, c, p in [q for k in city.ADDED for q in city.ADDED[k]]:
         if LineString(p).intersects(near): out.setdefault((c in MAIN, n + ' added', c), []).append(LineString(p))
-    return [(k[0], l) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
+    return [(k[0], l, k[1]) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
+
+
+def evened(H, line, origin, stays=None, wide=4.2):
+    """A road that was cut into a steep slope. The height model is too coarse for it, so along the line of the map it goes up and down
+    by 10 m within a few bends, and because a road is narrower than the grid the slope beside it shows in its lanes as waves. First
+    the ground round it moves up or down until the road climbs evenly, then the points beside it get the heights that together make
+    both lanes come out level, each of them as near as it can to where it was. Nothing moves at the ends and round `stays`."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+    from scipy.spatial import cKDTree
+    n, w = H.shape; s = np.arange(0, line.length, 3); p = shapely.get_coordinates(line.interpolate(s)); t = np.gradient(gaussian_filter1d(p, 1.5, axis=0, mode='nearest'), axis=0); t /= np.hypot(*t.T)[:, None]
+    def corners(o):
+        """The four points of the grid round each spot `o` metres to the side of the road, and how much of its height each one gives."""
+        u, v = (p[:, 0] + t[:, 1] * o - origin[0]) / HC, (p[:, 1] - t[:, 0] * o - origin[1]) / HC; i, j = np.floor(u).astype(int), np.floor(v).astype(int); f, g = u - i, v - j; k = j * w + i
+        return np.stack([k, k + 1, k + w, k + w + 1], 1), np.stack([(1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g], 1)
+    across = [corners(o) for o in (-wide, -wide / 2, 0, wide / 2, wide)]; high = lambda H, c: (H.ravel()[c[0]] * c[1]).sum(1)
+    was = sum(high(H, c) for c in across[1:4]) / 3; free = np.clip(np.minimum(s, line.length - s) / 60, 0, 1)
+    if stays is not None: free = np.minimum(free, np.clip(shapely.distance(stays, shapely.points(p)) / 120, 0, 1))
+    free = free * free * (3 - 2 * free); level = was + (gaussian_filter1d(was, 40, mode='nearest') - was) * free
+    z, x = np.mgrid[:n, :w] * HC; d, k = cKDTree(p).query(np.c_[x.ravel() + origin[0], z.ravel() + origin[1]], k=12); q = np.exp(-(d / 9) ** 2) + 1e-30
+    move = (q * (level - was)[k]).sum(1) / q.sum(1); far = np.clip((44 - d[:, 0]) / 32, 0, 1); H = H + (move * far * far * (3 - 2 * far)).reshape(H.shape)
+    share = np.outer((.5, 1, 1, 1, .5), free); K = np.concatenate([c[0] for c in across]); F = np.concatenate([c[1] * m[:, None] for c, m in zip(across, share)]); miss = np.concatenate([(level - high(H, c)) * m for c, m in zip(across, share)])
+    ids, at = np.unique(K, return_inverse=True); at = at.reshape(K.shape); A = coo_matrix((F.ravel(), (np.repeat(np.arange(len(K)), 4), at.ravel())), (len(K), len(ids))).tocsr()
+    out = H.ravel().copy(); out[ids] += spsolve((A.T @ A + .02 * coo_matrix((np.ones(len(ids)), (range(len(ids)), range(len(ids)))))).tocsc(), A.T @ miss); return out.reshape(H.shape)
 
 
 def without_halls(H, X, Z, rows, ring, least):
@@ -195,18 +240,19 @@ def still(H, ponds, terraces, X, Z):
 
 
 def build(name, base):
-    (gp.CACHE, gp.BBOX) = city.NORTH.get(name, (city.ISLAND_CACHE, city.ISLAND_BBOX)); city.CACHE = gp.CACHE
+    if name not in city.OLDER: (gp.CACHE, gp.BBOX) = city.NORTH.get(name, (city.ISLAND_CACHE, city.ISLAND_BBOX)); city.CACHE = gp.CACHE
     area = json.loads(open(f'{city.OUT}/{name}.js', encoding='utf8').read()[10:-2]); ring = city.ring_of(name); rows = city.load()
     a, b, c, d = ring.buffer(BEYOND + 60).bounds
     i0, j0, i1, j1 = max(0, int((a - HX) // HC)), max(0, int((b - HZ) // HC)), min(HW, int((c - HX) // HC) + 2), min(HN, int((d - HZ) // HC) + 2)
     X, Z = np.meshgrid(HX + HC * np.arange(i0, i1), HZ + HC * np.arange(j0, j1)); was = base[j0:j1, i0:i1]; origin = HX + HC * i0, HZ + HC * j0
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
-    H = city.benches(level, [row(l) for main, l in ways if not main], X, Z, 3, origin)
-    H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    H = city.benches(level, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin)
+    H = city.benches(H, [row(l) for main, l, _ in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    slopes = [l for _, l, n in ways if n in EVEN and l.length > 300]
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
-    H = dipped(H, DIPS.get(name, []), [l for _, l in ways], X, Z)
+    H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
     tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
     if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
     H = dug(H, X, Z, name, tar)
@@ -223,6 +269,10 @@ def build(name, base):
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
     mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
+    if slopes:  # these are even to their ends, beyond the ring too
+        H = np.where(here, H, was)
+        for l in slopes: H = evened(H, l, origin, STAYS.get(name))
+        steps = lambda H: np.round((H - was) * 20).astype(np.int64)
     D = steps(H)
     # raised roads, on the ground as it is now
     G = was + D / 20
@@ -240,6 +290,7 @@ def build(name, base):
         D = steps(banked(G, decks, area, BANKS[name], X, Z, ground)); G = was + D / 20; decks = short(decks, BANKS[name], ground)
     # the outline reaches a few metres into the neighbours, so that the page can join it to theirs
     edge = shapely.union_all([*[Polygon(l).buffer(4) for l in (area['limit'], *area.get('more', []))], *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in decks]]).intersection(ring.buffer(4))
+    if name in WALKS: edge = edge.union(Polygon(WALKS[name]).buffer(0)).buffer(8).buffer(-8)
     edge = [Polygon(p.exterior).simplify(1) for p in sorted(polys(edge), key=lambda p: -p.area) if p.area > 3000]
     data = dict(name=name, i=i0, j=j0, w=i1 - i0, h=base64.b64encode(squeezed(D)).decode(), decks=decks, edge=pts(edge[0].exterior.coords)[:-1], more=[pts(p.exterior.coords)[:-1] for p in edge[1:]])
     path = f'{city.OUT}/{name}-land.js'; open(path, 'w', encoding='utf8').write('CITY.ground(' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + ')\n')
