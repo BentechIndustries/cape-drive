@@ -176,6 +176,7 @@ paths
 back-table
 orangekloof-forest
 forest
+near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
 fynbos
