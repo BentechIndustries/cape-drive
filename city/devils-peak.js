@@ -45,15 +45,15 @@ function beacon(x,z){put(x,z,FAR,o=>{
 const stones=(x,z,r,n,size=1.6)=>put(x,z,REACH,o=>{for(let i=0;i<n;i++){let a=hash(i,x)*6.283,d=r*Math.sqrt(.12+.88*hash(z,i)),X=x+d*cos(a),Z=z+d*sin(a),k=hash(X,Z),w=size*(.45+.9*k*k);if(CITY.clearing?.(X,Z))continue;o.rocks.push([X,gnd(X,Z)+w*.1,Z,w*1.2,w*.62,w,k*6.3,.5+.2*k])}})
 
 // ---------------------------------------------------------------- the King's Blockhouse of 1796: two floors of rough stone, 11 m
-// square, with loopholes for muskets, a door towards the sea and an open platform for guns on top
+// square, with loopholes for muskets, a door on the side of the slope and an open platform for guns on top
 put(6038.5,3845.8,FAR,o=>{
  let C=[[6033,3840.4],[6032.8,3850.7],[6043.9,3851],[6044.2,3840.7]],m=[6038.5,3845.8],low=Math.min(...C.map(c=>gnd(...c)))-1.2,base=Math.max(...C.map(c=>gnd(...c))),deck=base+7.2,top=deck+1.25
  C.forEach((a,i)=>{
   let b=C[(i+1)%4],l=hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[d[1],-d[0]];if((a[0]-m[0])*n[0]+(a[1]-m[1])*n[1]<0)n=[-n[0],-n[1]]
   let P=(s,q)=>[a[0]+d[0]*s-n[0]*q,a[1]+d[1]*s-n[1]*q];wall(o.rock,P(0,.35),P(l,.35),[low,low],[deck,deck],.7,STONE,.5);wall(o.rock,P(0,.25),P(l,.25),[deck,deck],[top,top],.5,STONE,.5)
   wall(o.rock,P(-.12,-.02),P(l+.12,-.02),[deck-.12,deck-.12],[deck+.1,deck+.1],.26,PALE.map(v=>v*.95),.5) // a course of dressed stone at the height of the platform
-  for(let [y,k] of [[base+1.5,4],[base+4.7,5]])for(let j=0;j<k;j++){let s=l*(j+.5)/k;if(i===0&&y<base+2&&j===2)continue;wall(o.solid,P(s-.14,-.005),P(s+.14,-.005),[y,y],[y+.75,y+.75],.04,DARK)}
-  if(i===3){let s=l/2;wall(o.solid,P(s-.6,-.02),P(s+.6,-.02),[base-.1,base-.1],[base+2.15,base+2.15],.08,[.2,.13,.08]);wall(o.rock,P(s-.9,-.05),P(s+.9,-.05),[base+2.15,base+2.15],[base+2.5,base+2.5],.2,PALE,.5)}})
+  for(let [y,k] of [[base+1.5,4],[base+4.7,5]])for(let j=0;j<k;j++){let s=l*(j+.5)/k;if(i===0&&y<base+2&&j>0&&j<3)continue;wall(o.solid,P(s-.14,-.005),P(s+.14,-.005),[y,y],[y+.75,y+.75],.04,DARK)}
+  if(i===0){let s=l/2;wall(o.solid,P(s-.6,-.02),P(s+.6,-.02),[base-.1,base-.1],[base+2.15,base+2.15],.08,[.2,.13,.08]);wall(o.rock,P(s-.9,-.05),P(s+.9,-.05),[base+2.15,base+2.15],[base+2.5,base+2.5],.2,PALE,.5)}})
  upward(o.rock,...C.map(c=>[c[0]+(m[0]-c[0])*.05,deck,c[1]+(m[1]-c[1])*.05]),STONE.map(v=>v*.8),.4)})
 // the two old cannons on the terrace below it, looking over the city and the bay
 for(let [x,z] of [[6049,3829],[6054,3831.5]])put(x,z,300,o=>{
