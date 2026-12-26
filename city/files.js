@@ -165,6 +165,9 @@ camps-beach
 atlantic
 table
 paths
+devils-peak
+newlands-forest
+forest
 cableway
 roadside
 fynbos

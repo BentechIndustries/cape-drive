@@ -48,6 +48,13 @@ def land():
     return H
 
 
+def model(X, Z):
+    """The elevation model itself. The 14 m grid has the mountain up to 20 m too far north-west and its ridges worn down."""
+    from scipy.ndimage import map_coordinates
+    f = np.load(os.environ.get('ISLAND_CACHE', '/tmp/island') + '/dem.npz'); t = f['t']
+    return map_coordinates(f['a'].astype(float), [(-33.916 - Z / 110920 - t[5]) / t[4] - .5, (18.385 + X / 92400 - t[2]) / t[0] - .5], order=3) - 5.9
+
+
 def squares():
     """Where the squares of the city draw the ground, with the paths on it."""
     out = []
@@ -74,6 +81,7 @@ def main():
     for x, z, w, n, ledge in PIECES:
         tm.X0, tm.Z0, tm.W, tm.N = x, z, w * 4 + 1, n * 4 + 1; i, j = (x + 7440) // 14, (z + 2500) // 14
         base = tm.fine(H[j:j + n + 1, i:i + w + 1]); X, Z = np.meshgrid(x + STEP * np.arange(tm.W), z + STEP * np.arange(tm.N)); h = base.copy()
+        if ledge < 1000: rim = np.minimum.reduce([X - x, Z - z, x + 14 * w - X, z + 14 * n - Z]); t = np.clip(rim / 180, 0, 1); h += (model(X, Z) - h) * t * t * (3 - 2 * t) * (z < 4990)
         for a, b, top, flat, far in TOPS * 3:
             if not (x < a < x + 14 * w and z < b < z + 14 * n): continue
             d = np.hypot(X - a, Z - b); lift = top - 5.9 - h[d < flat].max(); h += lift * np.exp(-(np.maximum(0, d - flat) / far) ** 2)
