@@ -22,7 +22,8 @@ const V3=T.Vector3,fight=CITY.combat,{pistol,gunfire}=CITY,{BORE,MUZZLE}=pistol,
 let clock=0,under=-99 // when somebody last shot at the player
 const crouched=()=>hero.tall<1.5
 // what he points at: the player's chest, or whoever sits at the wheel of the player's car
-const mark=to=>walk?to.set(person.x,hero.y+(crouched()?.7:1.1),person.z):to.set(pos.x+.36*cos(a),ride.y+1.05,pos.z-.36*sin(a))
+// or at the baboon he is to chase off (h.quarry)
+const mark=(to,h)=>h?.quarry?to.copy(h.quarry.at).setY(h.quarry.at.y+.35):walk?to.set(person.x,hero.y+(crouched()?.7:1.1),person.z):to.set(pos.x+.36*cos(a),ride.y+1.05,pos.z-.36*sin(a))
 const feet=h=>h.up??(mall?.on?0:gnd(h.x,h.z)-shoreDrop(h.x,h.z))
 
 // ---------------------------------------------------------------- sounds, and what somebody holds
@@ -69,8 +70,8 @@ function step(h,dt,how='low'){
  let able=!busy(h)&&!h.brawl?.whip,up=how!=='low'&&able&&!p.load;p.shot+=dt;p.raise=clamp(p.raise+(up?5:-3.4)*dt,0,1)
  if(p.load&&able)fill(h,dt);else if(p.rounds<1&&able&&p.shot>.5)p.load=LOAD
  if(!up||how!=='fire'){p.left=0;p.aim=p.aim<0?Math.min(0,p.aim+dt):Math.max(0,p.aim-dt*2);return false}
- aimers.set(h,clock)
- if((p.left?p.next-dt<=0:p.aim+dt>=AIM)&&gunfire.inLine(mouth(h),mark(new V3()),h)){p.next=Math.max(p.next,.2);p.aim=Math.min(p.aim,AIM-.2);return false} // somebody else is in the way
+ if(!h.quarry)aimers.set(h,clock)
+ if((p.left?p.next-dt<=0:p.aim+dt>=AIM)&&gunfire.inLine(mouth(h),mark(new V3(),h),h)){p.next=Math.max(p.next,.2);p.aim=Math.min(p.aim,AIM-.2);return false} // somebody else is in the way
  if(p.left){if((p.next-=dt)>0)return false;p.left--;p.next=chance(.2,.32);shoot(h);return true}
  let was=p.aim;p.aim+=dt;if(was<.1&&p.aim>=.1)gunfire.play('cock',mouth(h),.5)
  if(p.aim<AIM)return false
@@ -86,6 +87,8 @@ const mouth=h=>{let p=h.pistol;return clock-p.at<.1?p.mouth:p.mouth.set(h.x+.55*
 // Distance, running and the kick of the shot before make him miss, and a slide, a jump or a step to the side just then always do.
 // A driver sits behind steel: it hurts less, and never so much that it knocks them out at the wheel
 function shoot(h){
+ if(h.quarry){ // over its head, or into the ground in front of it
+  let p=h.pistol,from=mouth(h),to=mark(new V3(),h);p.string=(p.string||0)+1;p.shot=0;p.rounds--;to.x+=chance(-.7,.7);to.z+=chance(-.7,.7);to.y+=Math.random()<.5?chance(.8,1.4):-.35;gunfire.fire(from,to.sub(from),h);h.unit.errand?.shot(h.quarry);return}
  let p=h.pistol,from=mouth(h),at=mark(new V3()),dx=at.x-from.x,dz=at.z-from.z,d=hypot(dx,dz)||1,pace=walk?hypot(vx,vz):measured
  let off=.05+.018*d+(pace>4.2?.42:pace>1.5?.14:0)+(walk&&crouched()?.05:0)+.07*(p.string||0),side=wild()*off,up=wild()*off*.6
  if(clock-under>QUIET||walk&&(hero.slide||hero.dodge||hero.tuck||!hero.grounded))side=(Math.random()<.5?-1:1)*chance(.45,1.1)
@@ -98,7 +101,7 @@ function shoot(h){
 // ---------------------------------------------------------------- the arms, and the things themselves
 const at_=new V3(),to_=new V3(),pole=new V3(),fore=new V3(),dir=new V3(),low_=new V3(),up_=new V3(0,1,0),nil=new V3(),mat=new T.Matrix4()
 // how far up or down the player's chest is from his shoulders, as the slope of the line between them
-const slope=h=>{let t=mark(at_);return(t.y-feet(h)-1.38*h.scale)/Math.max(1.5,hypot(t.x-h.x,t.z-h.z))}
+const slope=h=>{let t=mark(at_,h);return(t.y-feet(h)-1.38*h.scale)/Math.max(1.5,hypot(t.x-h.x,t.z-h.z))}
 function pose(h){ // 9 to 11 is his right arm, 12 to 14 the left
  if(busy(h)||bare(h)||h.brawl?.whip)return
  let {q,scale:k,body:B}=h,r=h.yaw??h.r,s=sin(r),c=cos(r),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,mx=(q[9].x+q[12].x)/2,my=(q[9].y+q[12].y)/2,mz=(q[9].z+q[12].z)/2
@@ -116,7 +119,7 @@ function show(h){
  else if(h.brawl?.whip)dir.set(sin(r)*.5,.75,cos(r)*.5).addScaledVector(fore,.7).normalize() // like a club
  else{
   let t=ease(p.raise);low_.set(sin(r)*.55,-.83,cos(r)*.55);if(p.load)low_.set(sin(r)*.8+cos(r)*.25,.5,cos(r)*.8-sin(r)*.25)
-  if(t>0){mark(dir).sub(gun.position);dir.y-=BORE;dir.normalize();dir.lerp(low_,1-t);dir.y+=.3*recoil(p)*t}else dir.copy(low_)
+  if(t>0){mark(dir,h).sub(gun.position);dir.y-=BORE;dir.normalize();dir.lerp(low_,1-t);dir.y+=.3*recoil(p)*t}else dir.copy(low_)
   dir.normalize()}
  gun.quaternion.setFromRotationMatrix(mat.lookAt(dir,nil,up_));gun.scale.setScalar(k);gun.visible=true
  gun.work(p.rounds<1||p.load>.25?1:p.shot<.04?1:Math.max(0,1-(p.shot-.04)/.045))
