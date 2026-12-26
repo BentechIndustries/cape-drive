@@ -4347,7 +4347,7 @@ function pose(h){
  let turn=((face-h.yaw)%(2*PI)+3*PI)%(2*PI)-PI;h.yaw+=turn*(1-Math.exp(-dt*7));let yaw=h.yaw
  let gone=h.px===undefined?0:hypot(x-h.px,z-h.pz);if(gone>2)gone=0;h.px=x;h.pz=z
  let G=h.run?GAIT.run:GAIT.walk,leg=B?(B.thigh+B.shin)*k:.8,pace=clamp(dt?gone/dt/(h.speed||1):1,0,1)
- h.go=(h.go??1)+((h.idle?0:pace)-(h.go??1))*(1-Math.exp(-dt*5));let go=h.idle&&h.go<.02?0:h.go
+ h.go=(h.go??1)+((h.idle&&!(now-h.pushed<.3)?0:pace)-(h.go??1))*(1-Math.exp(-dt*5));let go=h.idle&&h.go<.02?0:h.go
  h.beat=(h.beat??h.step/6.283)+gone/(G.stride*leg)
  let s=sin(yaw),c=cos(yaw),set=(i,a,y,b)=>q[i].set(x+c*a+s*b,y,z-s*a+c*b)
  let R=B?B.q:FOLK_BASE,m=(i,a)=>R[i].getComponent(a)*k
