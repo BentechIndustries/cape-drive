@@ -69,6 +69,9 @@ function network(){
    for(let v of q){let l=c.p.at(-1),d=l?hypot(v[0]-l[0],v[1]-l[1]):0;if(l&&d<.85&&v===q[0])continue;c.p.push(v);c.s.push(l?c.s.at(-1)+d:0)}
    c.rows.push({o:m.o,from,to:c.s.at(-1)})}
   c.length=c.s.at(-1);c.rank=c.w*1e4+min(c.length,9e3)-c.id*1e-4;c.main=c.w===2*MAIN.half}
+ // how wide the same street goes on where a chain begins and ends because the width changes
+ for(let c of chains)c.onward=[0,1].map(e=>{let q=c.p.at(e?-1:0),out=head(q,c.p.at(e?-2:1)),own=c.rows.at(e?-1:0).o
+  return ends.at(...q).find(m=>m.o.chain!==c&&m.o.name===own.name&&m.o.way===own.way&&hypot(m.q[0]-q[0],m.q[1]-q[1])<.8&&abs(turn(out,m.out))>2.4)?.o.w??c.w})
  // Who is near is looked up in roadCells, which has every piece of street for the whole game. Here each of them learns which chain it is
  // in, and between which two points: from i-1 to i, or -i if the chain runs the other way. A list of our own would take 5 MB.
  for(let c of chains)for(let i=1,n=0;i<c.p.length;i++){
@@ -314,9 +317,10 @@ function lay(c){
     put(smooth[i],smooth[j],SOLID,0,7,min(c.length,max(0,(from+(i+j)/2)*step)));bend.push(j)}}}
  // yellow lines along the edges, where the file has them
  let edged=c.w===7.4&&c.rows[0].o.area==='core'?[1,.28]:0 // Beach Road and Helen Suzman Boulevard have both
+ let slide=(off,e)=>c.onward.every(w=>w===c.w)?off:at.map((_,i)=>off+e*c.onward.reduce((sum,w,j)=>sum+(w-c.w)/4*max(0,1-(j?n-i:i)*step/9),0)) // where the width changes they meet half way
  if(c.edged||edged)for(let e of [1,-1])for(let [k,d] of edged?[edged]:[[e>0?2:3,.7],[e>0?5:6,.35]]){let off=e*(c.w/2-d)
   let ok=i=>open[i]&&!onTar(at[i],off,(o,q)=>o!==c||elsewhere(q,at[i].s),-.6)&&(!mids[i]||sign(mids[i].v||-1)!==e||abs(mids[i].v)>(c.w+mids[i].o.w)/2+GAP)
-  for(let [a,b] of stretches(n,ok,6/step))solid(off,a*step,b*step,k===2||k===3?.12:.1,1,k)}
+  for(let [a,b] of stretches(n,ok,6/step))solid(slide(off,e),a*step,b*step,k===2||k===3?.12:.1,1,k)}
  return out}
 const islanded=c=>c.rows.some(({o})=>o.name==='Somerset Road'||o.area==='core'&&o.name==='Main Road')
 
