@@ -69,17 +69,19 @@ function vestPicture(hue,[above,below]){
   g.beginPath();g.moveTo(X(-.075,back),0);g.lineTo(X(.075,back),0);g.lineTo(X(0,back),Y(back?1.47:1.33));g.fill() // the neck
   g.restore()}
  let t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function vestMaterial(hue,words=['CAR','GUARD']){
- let m=folkMaterial(vestPicture(hue,words)),older=m.onBeforeCompile
+const vestMaterial=(hue,words=['CAR','GUARD'])=>clothMaterial(vestPicture(hue,words))
+function clothMaterial(picture){
+ let m=folkMaterial(picture),older=m.onBeforeCompile
  // part 5 is never dyed, but shines like an eye; cloth does not
  m.onBeforeCompile=(s,r)=>{older.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('?.18:roughness','?.6:roughness').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.07;')}
  m.customProgramCacheKey=()=>'car guard';return m}
-function vested(from,hue){
- let own=vestMaterial(hue),p=new V3(),n=new V3()
+// own: the material with the picture. low: how far down that picture goes. A jacket covers the top of the trousers as well
+function vested(from,own,low=LOW,jacket=false){
+ let p=new V3(),n=new V3()
  return {...from,lods:from.lods.map(m=>{
   let a=m.geometry.attributes,ix=m.geometry.index,count=a.position.count,g=new T.InstancedBufferGeometry(),extra=[],to=new Map(),index=[...ix.array]
   let shirt=i=>{let arm=0;for(let j=0;j<4;j++){let k=a.boneAt.getComponent(i,j);if(k>2&&k<9)arm+=a.boneBy.getComponent(i,j)}
-   let part=a.part.getX(i),y=a.position.getY(i);return part>.5&&part<1.5&&arm<.55&&y>.82&&y<HIGH&&Math.abs(a.position.getX(i))<.235}
+   let part=a.part.getX(i),y=a.position.getY(i);return part>.5&&part<(jacket?2.5:1.5)&&arm<.55&&y>(jacket?low:.82)&&y<HIGH&&Math.abs(a.position.getX(i))<.235}
   for(let t=0;t<ix.count;t+=3){let v=[0,1,2].map(k=>ix.getX(t+k));if(!v.every(shirt))continue
    let back=v.reduce((s,i)=>s+a.normal.getZ(i),0)<0?1:0 // a point on the side belongs to both halves
    for(let i of v){let k=i*2+back;if(!to.has(k)){to.set(k,count+extra.length);extra.push([i,back])}index.push(to.get(k))}}
@@ -89,7 +91,7 @@ function vested(from,hue){
    extra.forEach(([i,back],e)=>{let o=(count+e)*size;p.fromBufferAttribute(a.position,i)
     if(k==='position'){n.fromBufferAttribute(a.normal,i);p.addScaledVector(n,.019);out.set([p.x,p.y,p.z],o)}
     else if(k==='part')out[o]=5
-    else if(k==='uv'){let u=clamp(p.x/WIDE*.25+.25,.004,.496);out[o]=back?1-u:u;out[o+1]=(HIGH-p.y)/(HIGH-LOW)}
+    else if(k==='uv'){let u=clamp(p.x/WIDE*.25+.25,.004,.496);out[o]=back?1-u:u;out[o+1]=(HIGH-p.y)/(HIGH-low)}
     else for(let c=0;c<size;c++)out[o+c]=old.getComponent(i,c)})
    g.setAttribute(k,new T.BufferAttribute(out,size))}
   g.setIndex(index);g.addGroup(0,ix.count,0);g.addGroup(ix.count,index.length-ix.count,1)
@@ -97,7 +99,7 @@ function vested(from,hue){
   let mesh=new T.InstancedMesh(g,[m.material,own],FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})}}
 const LOOK=20,HUES={0:'#c9e52b',2:'#ff7a1c',3:'#c9e52b',4:'#ff7a1c',9:'#c9e52b'} // their places in `folk`: 20 and the number of the body
 let ready=false
-folkLoading?.then(()=>{if(!folk.ready)return;for(let i in HUES)folk[LOOK+ +i]=vested(folk[i],HUES[i]);ready=true}) // now, so that prepare() has the materials too
+folkLoading?.then(()=>{if(!folk.ready)return;for(let i in HUES)folk[LOOK+ +i]=vested(folk[i],vestMaterial(HUES[i]));ready=true}) // now, so that prepare() has the materials too
 
 // The same vest in another colour and with other words on the back, for people of another file. place: where in `folk` it goes.
 // It shares the shapes of the guards' own
@@ -181,6 +183,9 @@ const SIGNS={
  radio:()=>[[[-.07,.06,.17],null,null],null],
  thanks:()=>[[[-.13,-.17,.17],[-1,.25,.1],[0,0,-1]],null],
  bye:t=>[[[.16+.1*sin(t*8),.3,.2],[.3*sin(t*8),1,0],[0,0,1]],null],
+ // for the bodyguards and the rich people of city/strollers.js
+ clasp:()=>[[[-.14,-.43,.15],null,null],[[-.13,-.41,.18],null,null]],palm:()=>[[[.0,.08,.43],[0,1,.1],[0,0,1]],null],
+ bag:()=>[[[.02,-.17,.2],null,null],null],talk:t=>[null,[[.06+.05*sin(t*2.1),-.2+.07*sin(t*3.7),.27+.06*sin(t*2.9)],null,null]],
  catch:()=>[[[.03,-.14,.4],[0,.1,1],[0,1,0]],null],
  grumble:t=>{let k=t<1.5?sin(clamp(t/1.5,0,1)*PI):0;if(t>1.6)return SIGNS.hips();let o=[[.24,-.3+.3*k,.2+.1*k],[.6,.1,.8],[0,1,0]];return [o,o]}}
 function toward(h,n){let b=h.post.bay;if(!b)return null
@@ -208,7 +213,7 @@ const signing={
   if(h.eyes){let t=h.since,shake=h.sign==='grumble'&&t<2.6?.3*sin(t*9):0,nod=(h.sign==='thanks'?.3*Math.max(0,sin(Math.min(t*4,PI))):0)+.05
    h.face.setFromAxisAngle(UP,yaw+h.gaze+shake).multiply(spin.setFromAxisAngle(SIDE,nod))}},
  bones(h){
-  if(h.brawl&&!h.post.theft||h.rag)return
+  if(h.brawl&&!h.post?.theft&&!h.wards||h.rag)return
   for(let n of [0,1]){let m=h.hands[n];if(!m||m.w*m.flat<.02)continue
    let fore=n?7:4,j=n?13:10,along=s0.set(0,-1,0).copy(h.body.dir[n?3:1]).applyQuaternion(m.turn),arm=s1.subVectors(h.q[j+1],h.q[j]).normalize() // the forearm turns along, so that the cuff does not twist
    fRot[fore].slerp(spin.setFromUnitVectors(along,arm).multiply(m.turn),m.w*m.flat*.7);fRot[n?8:5].slerp(m.turn,m.w*m.flat)}}}
@@ -396,7 +401,9 @@ function tip(){
  let p=near;if(!p||paused||flying)return false
  p.thanked=clock_;p.mood=1;remember(p.id,1);if(visit?.p===p)visit.tipped=true;p.quiet=0
  let h=p.h;h.idle=true;h.goal=null;let me=walk?person:pos;turn(h,me.x,me.z);h.eyes=me;sign(p,'catch');toss(p);return true}
-return {step,tip,stolen,on,lots,signing,reworded,
+// Somebody's own body with a jacket painted on it, see city/strollers.js. picture: the front on its left half and the back on its right
+const tailored=(place,body,picture,low)=>{folk[place]=vested(folk[body],clothMaterial(picture),low,true)}
+return {step,tip,stolen,on,lots,signing,reworded,tailored,
  // nobody goes for a car next to a guard who was tipped
  safe:(x,z)=>on.some(p=>p.mood>0&&able(p)&&off(p.h,x,z)<40),
  get near(){return near?.who.name},get hint(){return near?'T　Tip '+near.who.name:''},state:()=>({visit,marked,flying})}})()
