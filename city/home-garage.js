@@ -1,7 +1,7 @@
 'use strict'
 // The doors and the sliding gate of the player's garage off Worcester Road (city/home-garage-row.js draws the rest). They open when the
-// player comes near, in a car or on foot. A car that stands still inside is put straight and mended, and the supercar or the Golf is the
-// player's own car from then on, see keep() in city/garage.js.
+// player comes near, in a car or on foot. A car that stands still inside, or that the player gets out of there, is put straight and mended.
+// The supercar or the Golf is the player's own car from then on, see keep() in city/garage.js, and any other is theirs to keep, see keepAny().
 ;(()=>{
 const H=CITY.homeGarage,{at,back,DOORS,HOME,DEEP,SET,HIGH,FRONT,GATE}=H,V3=T.Vector3
 const NEAR=11,LEFT=15,SPEED=.75 // metres off the doors at which they open and shut, and how fast: whole openings in a second
@@ -72,17 +72,16 @@ function move(q,want,dt,draw){
 // the car the player has just stopped is put straight in its bay
 let visited=false,still=0,glide=null,done=false
 function parking(dt){
- let [u,n]=back(pos.x,pos.z),inside_=!walk&&u>.4&&u<HOME&&n<-1.3&&n>DEEP
+ let [u,n]=back(pos.x,pos.z),inside_=u>.4&&u<HOME&&n<-1.3&&n>DEEP
  if(!inside_){still=0;done=false;glide=null;return}
- let own=ours===GOLF||CITY.garage.mine?.kind==='supercar'
  if(glide){let g=glide,k=(g.t=Math.min(1,g.t+dt/.9),g.t*g.t*(3-2*g.t));pos.x=g.x+(g.X-g.x)*k;pos.z=g.z+(g.Z-g.z)*k;a=followYaw=travel=g.a+g.turn*k;v=0;if(g.t===1)glide=null;return}
- if(done||!own||Math.abs(v)>.3||keys.w||keys.s||keys.arrowup||keys.arrowdown){still=0;return}
- if((still+=dt)<.35)return
+ if(done||Math.abs(v)>.3||!walk&&(keys.w||keys.s||keys.arrowup||keys.arrowdown)){still=0;return}
+ if((still+=dt)<.35&&!walk)return
  done=true
  let others=CITY.garage.blocks,bay=BAYS.filter(b=>!others.some(o=>hypot(o.x-b[0],o.z-b[1])<2.6)).sort((p,q)=>hypot(p[0]-pos.x,p[1]-pos.z)-hypot(q[0]-pos.x,q[1]-pos.z))[0]
- if(bay){let turn=Math.atan2(sin(bay[2]-a),cos(bay[2]-a));if(Math.abs(turn)>PI/2)turn-=Math.sign(turn)*PI;glide={t:0,x:pos.x,z:pos.z,X:bay[0],Z:bay[1],a,turn}}
+ if(bay&&!walk){let turn=Math.atan2(sin(bay[2]-a),cos(bay[2]-a));if(Math.abs(turn)>PI/2)turn-=Math.sign(turn)*PI;glide={t:0,x:pos.x,z:pos.z,X:bay[0],Z:bay[1],a,turn}}
  let first=!CITY.garage.bought,another=!first&&CITY.garage.mine&&!CITY.garage.mine.own;CITY.garage.mend()
- if(!CITY.garage.keep())return
+ if(!CITY.garage.keep()){if(CITY.garage.keepAny())CITY.response.tell(`This ${CITY.garage.spec(CITY.garage.mine.kind).name} is yours to keep. It will be here the next time you play`,false,8);return}
  CITY.response.tell(ours===GOLF?'You start in the Golf again from now on. The supercar waits in here':first?'The supercar is yours! You start with it from now on, and the Golf waits in here. Park the Golf here to change back':another?'This one is yours now, in place of the supercar you had':'You start in the supercar again from now on. The Golf waits in here',false,8)}
 
 H.step=dt=>{
@@ -101,5 +100,5 @@ H.step=dt=>{
 
 // A new game begins in the player's own car, and the other one stands here
 if(CITY.garage.favourite==='supercar'&&!CITY.drove)CITY.garage.begin()
-CITY.garage.stow(true)
+if(!CITY.drove||!CITY.garage.placed)CITY.garage.stow(true)
 })()

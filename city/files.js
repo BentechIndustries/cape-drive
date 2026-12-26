@@ -293,7 +293,7 @@ chapmans-peak
 houtbay-homes
 houtbay-ways
 uct
-near 6700 4990 6930 5200: zoo
+near 6690 4990 6930 5200: zoo
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
 seafront-data

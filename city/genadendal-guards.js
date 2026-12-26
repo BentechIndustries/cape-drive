@@ -203,7 +203,7 @@ function step(dt){
    lenses(dt)
    if(wire>=0&&!watch.state().alarm&&(wire+=dt)>WIRE){watch.raise();say('You have set off the alarm on the fence')}
    // whoever gives up is not beaten, but arrested by the first who gets there
-   if(watch.state().alarm&&!watch.state().assault&&stood>HELD&&guards.some(h=>!h.rag&&!h.brawl?.out&&h.aware&&hypot(h.x-x,h.z-z)<2.2&&Math.abs(h.up-hero.y)<1.2)){thrown=true;CITY.police.arrest(BAIL)}
+   if(watch.state().alarm&&!watch.state().assault&&!CITY.police.fierce&&stood>HELD&&guards.some(h=>!h.rag&&!h.brawl?.out&&h.aware&&hypot(h.x-x,h.z-z)<2.2&&Math.abs(h.up-hero.y)<1.2)){thrown=true;CITY.police.arrest(BAIL)}
    if(speaker&&!speaker.brawl&&!speaker.rag&&armed.sees(speaker))watch.notice(speaker) // straight past the one who has just said no
    speaker=null
    if(!watch.state().alarm&&guards.some(h=>h.gun&&h.aware)){watch.raise();say('An armed guard has seen you')}}

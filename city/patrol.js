@@ -339,6 +339,7 @@ function step(dt){
    else if(held>20&&hidden(car.x,car.z)){let at=p.scene;remove();call('',1);p.scene=at}} // held up out of sight: another one comes
  }else if(p.phase==='out'){
   car.speed=0;car.run[1]=.05+.8*night
+  if(!car.lost&&hypot(car.x-x,car.z-z)<60)nearbyCars.push(car) // it hides people, and stops bullets
   for(let h of crew)if(h.on)rules.tend(h,dt)
   let on=crew.filter(h=>h.on)
   if(!on.length&&car.lost)return another()
@@ -353,7 +354,7 @@ function step(dt){
  if(!p.car||p.car.lost)return
  standFleet(car);car.level=car.matrix[13]
  car.run[2]=.6+11*night
- let d=hypot(car.x-x,car.z-z);if(d<30)nearbyCars.push(car)
+ let d=hypot(car.x-x,car.z-z);if(d<60&&!nearbyCars.includes(car))nearbyCars.push(car)
  passing=Math.max(passing,(.24*(car.speed>0)+.76*Math.min(1.4,car.speed/11))/(1+d*.075))
  rules.dress(d)}
 // off to somewhere out of sight; the way is looked for a few corners at a time
