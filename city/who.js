@@ -43,7 +43,7 @@ const WHY={
 const PLACE={'City Centre':{works:1.3},Foreshore:{works:1.5},'V&A Waterfront':{out:3},'Camps Bay':{out:1.6},Clifton:{out:1.6},'Glen Beach':{out:1.6},'Paarden Eiland':{works:2.5},Maitland:{works:1.4},'University of Cape Town':{lives:3},
  'Signal Hill':{out:5,works:.1,lives:.6},"Lion's Head":{out:5,works:.1,lives:.6},'Table Mountain':{out:5,works:.1,lives:.6}}
 const WORN={works:.32} // how many of those at work wear worn-out clothes, on average. For everybody it follows from NEED who does
-const WOMEN=[[0,.22],[5,.42],[7,.5],[18.5,.5],[20.5,.4],[22.5,.28]] // an estimate: after dark fewer women walk alone
+const WOMEN=[[0,.22],[5,.42],[7,.5],[20,.5],[21.5,.4],[23,.28]] // an estimate: after dark fewer women walk alone
 
 const any=a=>a[Math.floor(Math.random()*a.length)],between=(a,b)=>a+Math.random()*(b-a)
 const draw=list=>{let n=Math.random()*list.reduce((a,b)=>a+b,0);for(let i=0;i<list.length;i++)if((n-=list[i])<0)return i;return 0}

@@ -141,7 +141,7 @@ function smoke(power,h){
  for(let i=0,n=Math.round(clamp(power*.75,3,14));i<n;i++){let q=clouds[nextCloud++%clouds.length],e=between(-.7,.7)
   q.o.position.copy(lifted(h.x-h.nz*e*1.5,between(.4,1),h.z+h.nx*e*1.5));q.v.set(h.nx*between(.3,1.4)-h.nz*e,between(1.2,3.4),h.nz*between(.3,1.4)+h.nx*e);q.t=0;q.T=between(1,2.1);q.k=clamp(power/16,.3,1);q.o.visible=true}}
 function drift(dt){
- let light=clamp(sin((hour-6)/12*PI)*1.6,.09,1) // sprites take no light, so dim them at night
+ let light=clamp(sunAt(hour).y*1.6,.09,1) // sprites take no light, so dim them at night
  for(let q of clouds)if(q.o.visible){q.t+=dt;let t=q.t/q.T;if(t>=1){q.o.visible=false;continue}
   q.v.multiplyScalar(Math.exp(-dt*1.6));q.o.position.addScaledVector(q.v,dt);q.o.scale.setScalar((.7+2.6*Math.sqrt(t))*(.6+.6*q.k));q.o.material.opacity=.8*q.k*(1-t);q.o.material.color.setHex(0xd2cbbf).multiplyScalar(light)}}
 

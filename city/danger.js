@@ -53,7 +53,7 @@ function lamp(o){ // o: a line of lights9. How much light it gives now
  let k=o.fault??=fault(o[0],o[1]);if(k<=1)return k
  let t=(clock/(9+7*(k%1))+k*5)%1;return t<.34?0:t<.44?hash(Math.floor(clock*14),k)<.5?0:.6:1}
 // People who live or work here see to it that they are home before dark. For outNow() in index.html. Not where the bars are
-const HOMEWARD=[[0,1],[5,1],[6.5,0],[18,0],[20.5,.8],[22,1]],EMPTY=.55,BARS=new Set(['Long Street','Kloof Street','Bree Street','Lower Main Road'])
+const HOMEWARD=[[0,1],[4.5,1],[6,0],[19.5,0],[21.5,.8],[22.5,1]],EMPTY=.55,BARS=new Set(['Long Street','Kloof Street','Bree Street','Lower Main Road'])
 let evening=0,seen=null
 function out(h){
  if(seen!==hour){seen=hour;evening=shareAt(HOMEWARD,hour)}
