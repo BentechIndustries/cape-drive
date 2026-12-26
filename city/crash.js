@@ -59,6 +59,10 @@ function plough(x,z,angle){
   let {mass,snap,loud}=thing,left=Math.max(0,1-(into*1.2*mass/(mass+ours.mass)+snap)/speed)
   CITY.knock.fell(thing,Vx/speed,Vz/speed,speed);v*=left;sideways*=left;spin+=clamp(q.at[0]*Math.sign(q.at[1])*mass*into*.36/ours.mass,-.5,.5)
   if(quiet<=0&&into*loud>1)crash(into*loud,{x:x+q.at[0]*c+q.at[1]*s,z:z-q.at[0]*s+q.at[1]*c,nx,nz,at:q.at,n:q.n})}}
+// What lies about takes a little speed off the car that pushes it along, and never stops it. dx, dz: how hard it pushes back, in m/s
+function held(dx,dz){
+ let c=cos(a),s=sin(a),along=-s*dx-c*dz;if(along*v<0)v+=clamp(along*.6,-Math.abs(v)*.25,Math.abs(v)*.25)
+ sideways+=clamp((c*dx-s*dz)*.5,-.4,.4)}
 // Moves the car to x, z as far as it can go. Returns false when there is no way out, and then nothing has changed.
 function slide(x,z,angle){
  if(CITY.knock)plough(x,z,angle)
@@ -311,6 +315,7 @@ function crash(power,h){
  kick=clamp(power*.016,.03,.34)*(still?.2:1);kickT=0;kickRoll=h.at[0]>.2?-1:h.at[0]<-.2?1:Math.random()<.5?-1:1
  // the body dips towards what it hit
  ours.body.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);ours.body.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09)}
+const jolt=k=>{if(kickT>.12){kick=k*(still?.2:1);kickT=0;kickRoll=Math.random()<.5?-1:1}} // over a bump
 // once a frame, after the camera has been placed
 function frame(dt){
  if(seen&&seen[2]===ours&&ours===GOLF&&hypot(pos.x-seen[0],pos.z-seen[1])>30)repair()
@@ -321,5 +326,5 @@ function frame(dt){
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)
  if(kickT<.8){kickT+=dt
   if(!walk){let k=kick*Math.exp(-kickT*6.5);cam.position.y+=k*.8*sin(kickT*47);cam.position.x+=k*.5*sin(kickT*39);cam.position.z+=k*.5*cos(kickT*35);cam.rotateZ(kickRoll*k*.16*cos(kickT*24))}}}
-CITY.crash={dent,dentOther,pushedIn,lost:broken,follow,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,lamps:headlamps.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
+CITY.crash={dent,held,jolt,dentOther,pushedIn,lost:broken,follow,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,lamps:headlamps.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
 }

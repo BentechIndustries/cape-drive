@@ -75,15 +75,14 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     python tools/islands.py                      # the planted strips in the middle of wide streets
     python tools/building_uses.py                # what each building is
     python tools/shops.py                        # and its shops
-    node tools/skyline.js                        # the far view, at the end
 
 Run all of them again, in this order, each time `city.py` has written the squares anew. `building_uses.py` and `shops.py` read the open data of the
 whole city: without all of it they drop the uses of other areas, so look at what changed in `city/uses.js` before you commit. A river that is wide
 where it meets the sea needs a gap in the beach: add it to `MOUTHS` in `tools/area_land.py`. How wide and deep each river is, and whether its banks are
 grass or walls, goes into `REACHES` in `tools/rivers.py`.
 
-Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
-area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
+Then add two lines to `city/files.js`: `houtbay` as the last of the areas (`rhodes` takes the last area before it for the campus, and the streets of the others keep their numbers),
+and `houtbay-land` after `victoria-land`. The far view (`city/skyline.js`) is drawn again when the area is joined with the others, so leave it out of the pull request. Give the area a share in `SHARE` in `city/trees.js`.
 
 Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`, and not `rivers.py` without a name: those are for the older city.
 
@@ -91,7 +90,8 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`,
 
 * `city/island.js` holds the bare ground and the outline of the island, and depends on no area. You need not make it again.
 * `city/tree-sites.js` has a line for each square. After a conflict run `tools/tree_sites.py --only <your areas>` again.
-* `index.html`: only your script lines. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
+* `city/files.js`: git keeps the lines of both sides when two branches are joined.
+* `index.html`: no script tags. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
 * `tools/city.py`: add your names to `COAST`, `WILD` or `LATE` and special cases to the tables at the top, not to the code further down.
 * `city/land.js`, `city/start.js`, `city/terrain.js`, `tools/island.py`: ask the coast thread first.
 
