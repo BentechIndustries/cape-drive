@@ -65,6 +65,11 @@ function start(o,mood){let m=o.temper;m.mood=mood;m.t=LAST[mood]||30;m.side=Math
 // How the car should drive, for city/traffic.js
 const wish=o=>{let m=o.temper;return !m||m.t<=0?null:m.mood==='fight'||m.mood==='run'?'brake':m.mood==='shout'?null:m.mood}
 
+// A shot was fired here: whoever is near drives off as fast as they can
+function scare(x,z){for(let o of nearbyCars){
+ if(!o.on||o.stop||o.kind==='bus'||theirs(o)||!(o.run?.[3]>0)||hypot(o.x-x,o.z-z)>SCARED)continue
+ let m=o.temper??={hits:0,mood:null,t:0,calm:0};m.calm=COOL;moved.add(o);if(m.mood!=='fight'&&m.mood!=='run'&&m.mood!=='bolt')start(o,'bolt')}}
+
 // ---------------------------------------------------------------- hooting and shouting
 const box=document.createElement('div');box.id='shout9';box.hidden=true;document.body.append(box)
 document.head.insertAdjacentHTML('beforeend','<style>#shout9{position:absolute;left:0;top:0;z-index:4;pointer-events:none;background:#fff9ea;color:#14252a;border-radius:12px;padding:6px 12px;font:bold 15px Arial;white-space:nowrap}#shout9[hidden]{display:none}</style>')
@@ -103,4 +108,4 @@ function step(dt){
     m.mood=null;m.t=0;m.hits=0}
    if(m.calm<=0&&!o.sway){o.temper=null}}
   if(o.gone||!o.shaking&&!o.temper){o.sway=0;moved.delete(o)}}}
-return {aim,struck,wish,shout,speak,step}})()
+return {aim,struck,scare,wish,shout,speak,step}})()

@@ -27,7 +27,7 @@ function shoot(o){
  u.rounds--;since=0;bloom=Math.min(1,bloom+.34);nod+=.021+.012*Math.random();pull.set(wild()*.35,.55,1)
  yaw+=wild()*.006;hero.roll+=wild()*.012
  if(met.kind==='person')combat.land(met.h,vA.x,vA.z,'shot',met.part)
- CITY.police?.fired?.()}
+ CITY.madeNoise?.('shot');if(!mall?.on)CITY.police?.fired?.()}
 // An empty one still flies
 function cast(o){cam.getWorldDirection(vA);hero.jolt=.6;arms[1].blow=9;weapons.drop([vA.x*13+vx*.6,vA.y*13+1.6,vA.z*13+vz*.6],true);impactSound('jump',2,person)}
 
