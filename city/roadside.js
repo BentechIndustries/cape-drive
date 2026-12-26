@@ -11,8 +11,9 @@ const floor_=(s,o)=>{let y=k=>townGnd(...at(clamp(s+k,0,road.long),o));return .5
 const floor=floor_
 
 // ---------------------------------------------------------------- where it stands. side: -1 the mountain, 1 the sea
-// The steel barrier. Two more numbers: how far out it begins and ends, where it doesn't run beside the tar
-const STEEL=[[1430,2437,1],[2612,3178,1],[3275,3794,1],[3850,3937,1],[4012,4467,1],[4742,5085,1],[5163,5385,1],[5425,5625,1],[5724,5990,1],[6015,6176,1],[6278,6434,1],[6490,6517,1],[6660,6788,1],[6882,7290,1],[1280,1318,-1,8.6,8.6],[5318,5352,-1,12,9],[6285,6301,-1,9.4,9.4],[7172,7358,-1]]
+// The steel barrier. Two more numbers: how far out it begins and ends, where it doesn't run beside the tar. At 7056 is a gap
+// for the path up Little Lion's Head
+const STEEL=[[1430,2437,1],[2612,3178,1],[3275,3794,1],[3850,3937,1],[4012,4467,1],[4742,5085,1],[5163,5385,1],[5425,5625,1],[5724,5990,1],[6015,6176,1],[6278,6434,1],[6490,6517,1],[6660,6788,1],[6882,7055.4,1],[7057.1,7290,1],[1280,1318,-1,8.6,8.6],[5318,5352,-1,12,9],[6285,6301,-1,9.4,9.4],[7172,7358,-1]]
 const UPPER=[[6100,6212,-1]] // and on the edge of the bank under the old track above Llandudno
 const ROPE=[[4467,4670,1]]
 const WHITEWASH=[[3964,4036]]
@@ -220,7 +221,7 @@ for(let [a,b,kind,far,tiers] of road.walls){
 
 for(let g of kits.values()){
  let b=new T.BufferGeometry();for(let [k,a,n] of [['position',g.p,3],['normal',g.n,3],['color',g.c,3],['uv',g.u,2]])b.setAttribute(k,new T.Float32BufferAttribute(a,n))
- b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true,solid:false});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
+ b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
 CITY.local.push((area,i,j,data)=>{
  if(data.lamps)data.lamps=data.lamps.filter(([x,z])=>{let n=road.near(x,z);return !n||n[0]<LAMPS[0][0]-20||Math.abs(n[1])>15}) // those stand in the middle of the pavements of the map
  if(!road.owns(area,i,j))return

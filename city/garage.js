@@ -39,14 +39,14 @@ function spec(kind){
  return specs[kind]={kind,...DRIVES[kind],half:[W,L],track:t,axles:d.axles,points:[[-t,f],[t,f],[-t,b],[t,b]].map(([x,z])=>({x,z})),
   boom:(L-1.96)*1.5+(tall-1.4)*.6,rise:(tall-1.4)*.75,front:[0,d.belt+.4,d.cowl-.25],back:[0,d.belt+.5,L+.05],
   hull:{side:W-.05,long:L-.04,floor:.2,bonnet:d.belt,roof:tall+.04,cab:[d.cowl+.1,d.cab||d.deck||L]},
-  shade:new T.Matrix4().makeScale(W/.89,L/1.96,1),off,seat:new V3(EYE.x+off[0],EYE.y+off[1],EYE.z+off[2]),body,...CITY[kind]?.cabin?.()||{trim:trim(d,S9)}}}
+  shade:new T.Matrix4().makeScale(W/.89,L/1.96,1),off,seat:new V3(EYE.x+off[0],EYE.y+off[1],EYE.z+off[2]),body,...CITY[kind]?.cabin?.()||{trim:trim(d,S9,CITY.doors.plan(kind,-1).z1)}}}
 
 // ---------------------------------------------------------------- the driver's seat
 const BLACK=0x1c1e21,SOFT=0x2c2e32,GREY=0x43464b
 const slab=(k,c,w,h,d,r,x,y,z,rx=0,both=false)=>k.solid('cloth',c,block3(w,h,d,r),x,y,z,rx,0,0,both)
-// the dashboard and the doors of one kind, in the space of the car
-function trim(d,W){
- let k=kit(),wide=through(d.side),{belt,cowl}=d,low=d.side[0][0],w=2*wide(belt)*.93-.12,X=W*.42,face=cowl+.36
+// the dashboard and the doors of one kind, in the space of the car. z1: how far back its front doors go
+function trim(d,W,z1){
+ let k=kit(),door=kit(),wide=through(d.side),{belt,cowl}=d,low=d.side[0][0],w=2*wide(belt)*.93-.12,X=W*.42,face=cowl+.36
  slab(k,BLACK,w,.05,.31,.02,0,belt-.005,cowl+.225);slab(k,SOFT,w-.02,.2,.05,.02,0,belt-.1,face-.005,-.08);slab(k,BLACK,w-.04,.24,.05,.02,0,belt-.31,face-.05,.2)
  // vents, a radio and the lid in front of the passenger
  for(let [x,q] of [[X-.36,.12],[-(X-.36),.12],[w/2-.09,.1],[-w/2+.09,.1]]){slab(k,0x08090a,q,.055,.012,.005,x,belt-.055,face+.024,-.08);for(let i of [-1,0,1])slab(k,GREY,q-.014,.005,.012,.002,x,belt-.055+i*.014,face+.03,.35)}
@@ -54,21 +54,17 @@ function trim(d,W){
  k.ribbon('trim',0x050506,[[-X+.2,-.19],[-X+.2,-.09],[-X-.17,-.09],[-X-.17,-.19],[-X+.2,-.19]].map(([x,y])=>({p:[x,belt+y,face+.022-(y+.1)*.08],n:[0,0,1]})),.004,{both:false})
  // the inside of the front doors, a row of short pieces that follow the side of the car
  let bend=z=>1-(z<0?.06:.045)*Math.abs(z/d.half[1])**3,end=cowl+1.55
- for(let i=0;i<5;i++){let z=cowl+.3+(i+.5)*(end-cowl-.3)/5,l=(end-cowl-.3)/5+.02,x=wide(belt-.2)*bend(z)-.075
-  slab(k,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,true);slab(k,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,true)}
- {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(k,BLACK,.07,.045,.42,.02,x,belt-.22,z,0,true);k.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3,0,0,0,true)}
- let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false;if(o.isMesh)o.geometry=finer(o.geometry,()=>.08,belt)});return g} // fine enough to bend with the doors
-// Under the dials, the pedals and the gear lever's gaiter; and the player from the knees down. Placed as in the Golf.
-const [around,legs]=[k=>{
- slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
+ for(let [from,to,on] of [[cowl+.3,Math.min(z1,end),door],[z1,end,k]])for(let n=Math.round((to-from)/.25),i=0;i<n;i++){let l=(to-from)/n,z=from+(i+.5)*l,x=wide(belt-.2)*bend(z)-.075;l+=on===door&&i===n-1?0:.02
+  slab(on,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,on===k);slab(on,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,on===k)}
+ {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(door,BLACK,.07,.045,.42,.02,x,belt-.22,z);door.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3)}
+ let g=new T.Group();k.build(g,carMats,door);g.traverse(o=>{o.castShadow=false;if(o.isMesh)o.geometry=finer(o.geometry,()=>.08,belt)});return g} // fine enough to bend with the doors
+// Under the dials, the pedals and the gear lever's gaiter. Placed as in the Golf.
+const around=new T.Group();seat.add(around)
+{let k=kit();slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
  slab(k,BLACK,.4,.03,.1,.013,.34,.755,-.415);k.rod('trim',BLACK,[[.34,.86,-.1],[.34,.79,-.4]],.03)
  slab(k,BLACK,.17,.05,.36,.018,0,.6,-.17);k.solid('cloth',0x141516,new T.ConeGeometry(.055,.09,20),0,.665,-.2)
  for(let [x,w,h,y] of [[.235,.055,.05,.47],[.335,.06,.05,.47],[.44,.045,.12,.44]]){slab(k,0x0a0b0c,w,h,.014,.005,x,y,-.56,-.5);k.rod('trim',0x1d1f21,[[x,y,-.57],[x,y+.12,-.63]],.007)}
-},k=>{
- for(let s of [-1,1]){let x=.34+s*.1,X=.34+s*.085,A=new V3(x,.62,-.12),B=new V3(X,.43,-.43),d=B.clone().sub(A),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()),'YXZ'),m=A.clone().add(B).multiplyScalar(.5)
-  k.solid('cloth',0x27303e,new T.CapsuleGeometry(.058,d.length(),6,16),m.x,m.y,m.z,e.x,e.y,e.z);slab(k,HERO.wrap,.088,.075,.25,.034,X,.405,-.49,.5)}
-}].map(draw=>{let k=kit(),g=new T.Group();draw(k);k.build(g,carMats);g.traverse(o=>{o.castShadow=false});seat.add(g);return g})
-legs.name='legs'
+ k.build(around,carMats);around.traverse(o=>{o.castShadow=false})}
 const column=helm.parent,{moving,room}=CITY.camera,rim=helm.children.filter(o=>o.isMesh)
 // a car with a steering wheel of its own has its own dials and pedals too, and no gear lever, see cabin() in city/supercar.js
 function fit(){let {wheel}=ours;for(let o of [...rim,...moving,around])o.visible=!wheel;if(wheel)helm.add(wheel)}
@@ -136,6 +132,7 @@ const guard=o=>o.golf||o.left||o.run?.[3]>0?'':CITY.patrol?.of(o)||o.stop&&!o.st
 function take(o,ready){
  if(!walk||mall?.on)return false
  let how=guard(o);if(how&&!ready){CITY.breakin.start(o,how);return true}
+ if(!ready&&CITY.board?.approach(o))return true // to its door first
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
  let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit}
  let stop=o.stop
@@ -148,10 +145,10 @@ function take(o,ready){
  if(stop)CITY.riders.stolen(stop,mine);else if(was.run[3]<0)CITY.riders.stolen(null,mine)
  pose()
  if(how==='lock')broken(mine)
- return getIn()}
+ return getIn(ready)}
 // `mine` becomes the car that everything in index.html drives
 function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);fit();onfoot.movers.push(moversEntry);roll=0;turns=3.8} // it roars once as it starts
-function getIn(){boarding=true;enter();boarding=false;best=null;show();return !walk}
+function getIn(ready){boarding=true;enter();boarding=false;if(!ready)CITY.board?.getIn();best=null;show();return !walk}
 // The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
 // puts the player's car back. The Golf waits where it stood.
 function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,force:mine.force,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
@@ -188,12 +185,12 @@ function roadside(x,z,y,half,clear,head){
   let e=d+(deck<0&&CITY.traffic.crosses(u,v,r,...half)?8:0);if(!best||e<best.d)best={d:e,x:u,z:v,r,y:h,name}}
  return best}
 // `ours` is the Golf again, with nobody in it, where it stood
-function own(){if(ours!==GOLF){park();takeGolf()}else{CITY.carjack.cancel();CITY.bail?.stop()}}
+function own(){CITY.board?.stop();if(ours!==GOLF){park();takeGolf()}else{CITY.carjack.cancel();CITY.bail?.stop()}}
 // Like fast travel, this repairs it
 function bring(x,z,r,y){put(x,z,r,y);CITY.crash?.repair()}
 function comeTo(){let p=roadside(person.x,person.z,hero.y,GOLF.half,3.2);if(p)bring(p.x,p.z,p.r+PI,p.y);return p}
 function call(){
- if(paused||launching||mall?.mission)return
+ if(paused||launching||mall?.mission||walk&&CITY.danger?.without('nothing to call your car with'))return
  if(mall?.on)return say('Your own car can’t come in here')
  if(!walk){
   if(ours===GOLF)return say('This is your own car')
@@ -230,12 +227,12 @@ function pose(){
  let lit=!walk||CITY.bail?.rolling,wail=siren>0&&siren%.7<.35
  mine.run[1]=!lit?0:ours.braking&&!walk?1.8:.05+.8*night;mine.run[2]=wail?9:lit?.6+11*night:0
  if(ours.full)turns+=(IDLE+(LIMIT-IDLE)*(walk?0:clamp(measured/ours.full[gearNum],(keys.w||keys.arrowup)&&!keys[' ']?.32:0,1))-turns)*(1-Math.exp(-lastDt*(shiftTime?30:measured<1&&turns>1.5?3:12)))
- legs.visible=!walk;moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
+ moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
 let lastDt=0,turns=1
 // The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there.
 // Whoever sits at the wheel of another car then arrives in that one, and the Golf waits where it is
 function reset(travelled){
- CITY.breakin?.stop(true);lastDt=siren=wish=flash=0;press9=null;best=null
+ CITY.breakin?.stop(true);CITY.board?.stop();lastDt=siren=wish=flash=0;press9=null;best=null
  if(travelled&&mine&&!walk){CITY.carjack.cancel();CITY.bail?.stop();return}
  own();CITY.crash?.repair()
  if(travelled)return
@@ -246,7 +243,7 @@ function reset(travelled){
 // ---------------------------------------------------------------- what is within reach
 const gap=o=>{let [W,L]=o.half||FLEET[o.kind].half,u=sin(o.r),w=cos(o.r),dx=person.x-o.x,dz=person.z-o.z;return hypot(Math.max(0,Math.abs(dx*w-dz*u)-W),Math.max(0,Math.abs(dx*u+dz*w)-L))}
 let best=null,close=[],look=0
-const busy=()=>!walk||mall?.on||CITY.breakin.on||!fight.free()||!hero.grounded||hero.mode!=='foot'||CITY.glide?.flying||onfoot.carrier
+const busy=()=>!walk||mall?.on||CITY.breakin.on||CITY.board?.on||!fight.free()||!hero.grounded||hero.mode!=='foot'||CITY.glide?.flying||onfoot.carrier
 // {o, how}: 'drive' for a car without a driver, 'taxi' for a minibus with one. The people in other cars are for city/riders.js
 function near(){
  if(busy())return null
@@ -270,6 +267,7 @@ let press9=null // {o, how, t}: E is down
 function press(){
  if(CITY.passenger?.on){CITY.passenger.ask();return true}
  if(CITY.breakin.on){CITY.breakin.stop();return true}
+ if(CITY.board?.press())return true
  if(busy()||press9)return !!press9
  best=near()
  if(!best){
