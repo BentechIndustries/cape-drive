@@ -1669,7 +1669,7 @@ function step(dt){
  if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);front.delete(h);let b=h.brawl;if(b?.flung)caught(h);h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
  if(!walk)kick=null
  halted=walk||measured>.6?0:halted+dt
- if(clock-pressed<.3&&(parry||free())&&arms.every(o=>o.blow>=o.T*.62)){pressed=-9;onfoot.punch()}
+ if(clock-pressed<.3&&(parry||free())&&arms.every(o=>o.blow>=o.T*.62)){pressed=-9;onfoot.punch(hero.clicked)}
  boxing.step(dt,toss?0:ready,kick);leaveTrail()
  if(toss)throwStep(dt)
  if(barge)bargeStep(dt)
@@ -1701,7 +1701,7 @@ function step(dt){
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&k.kind!=='stomped'&&k.kind!=='vault'&&hero.grounded&&k.t>.12)||hero.mode!=='foot'&&k.kind!=='vault')kick=null}
  let close=fighting().filter(h=>!h.rag&&!(h.police&&CITY.police.calm)&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=(near||CITY.baboons?.close)&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck&&!hero.lies
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- let fight=api.fight=near&&walk&&!holdsOn();api.hint=[CITY.weapons?.hint,fight?`F　${CITY.weapons?.use||'Hit'}　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''].filter(Boolean).join('　 ·　')}
+ let fight=api.fight=near&&walk&&!holdsOn();api.hint=[CITY.weapons?.hint,fight?`${CITY.weapons?.click?`Click　${CITY.weapons.click}　 ·　`:''}F　${CITY.weapons?.use||'Hit'}　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''].filter(Boolean).join('　 ·　')}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
 // moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){

@@ -13,6 +13,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #tip9{position:absolute;left:50%;transform:translateX(-50%);top:30%;z-index:4;display:none;width:auto;max-width:none;height:48px;padding:0 20px;border:1px solid #ffffff50;border-radius:24px;background:#007749;color:#fffcf4;font:bold 15px Arial;white-space:nowrap;align-items:center;touch-action:none}body:has(#showTouch:checked) #tip9.on{display:flex}
 #touch #mycar9{position:absolute;right:0;bottom:calc(100% + 66px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#touch #mycar9.on{display:flex}body.afoot #touch #mycar9{bottom:calc(100% + 14px)}#mycar9 svg{width:24px;height:24px}
 #touch #hurl9{position:absolute;right:0;bottom:calc(100% + 14px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}body.afoot #touch #hurl9.on{display:flex}#touch #hurl9.active{background:#007749}#hurl9 svg{width:24px;height:24px}body.afoot #touch #hurl9.on~#mycar9{bottom:calc(100% + 66px)}
+#touch #shoot9{position:absolute;right:122px;bottom:calc(100% + 14px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}body.afoot #touch #shoot9.on{display:flex}#touch #shoot9.active{background:#007749}#shoot9 svg{width:24px;height:24px}
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
 .hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching,.working9):has(#showTouch:checked) .hint9.on{opacity:1}
@@ -31,6 +32,7 @@ body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
 </style>`)
 Object.assign(glyphs,{
  hand2:'M9 11V5a1.5 1.5 0 0 1 3 0v6l5 1q2 .5 1.5 3l-1 5H10l-4-5q0-2 3-1',
+ shoot:'M12 3v5M12 16v5M3 12h5M16 12h5M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13',
  hurl:'M4 20L14 10M12 8l4 4M15 3h6v6M21 3l-5 5',
  horn:'M3 10v4h3l9 5V5l-9 5zM18 9q2 3 0 6M21 6q4 6 0 12',
  fist:'M6 11V7a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v6q0 7-6 7-4 0-6-4l-2-3q1-3 4 0M10 7v4M14 7v4',
@@ -90,6 +92,10 @@ follow(out,()=>{audioStart();out.classList.add('active');return {end(e){out.clas
 const hurl=document.createElement('button');hurl.id='hurl9';touch.append(hurl);buttonFace(hurl,'hurl','Tap to drop your weapon, hold to throw it','Throw')
 follow(hurl,e=>{audioStart();let {clientX:X,clientY:Y}=e;hurl.classList.add('active');press('v');return {move(e){look((e.clientX-X)*TURN,(e.clientY-Y)*TURN);X=e.clientX;Y=e.clientY},end(){hurl.classList.remove('active');release('v')}}})
 
+// Like a click, only with a pistol in the hand, because Punch hits with it. That finger looks round too
+const fire=document.createElement('button');fire.id='shoot9';touch.append(fire);buttonFace(fire,'shoot','Shoot','Shoot')
+follow(fire,e=>{audioStart();let {clientX:X,clientY:Y}=e;fire.classList.add('active');if(!paused&&!launching)onfoot.punch(true);return {move(e){look((e.clientX-X)*TURN,(e.clientY-Y)*TURN);X=e.clientX;Y=e.clientY},end(){fire.classList.remove('active')}}})
+
 // Like the H key, only while the player has another car or their own is far off
 const mine=document.createElement('button');mine.id='mycar9';touch.append(mine);buttonFace(mine,'car','Bring your own car','My car');follow(mine,()=>{audioStart();mine.classList.add('active');press('h');return {end(){mine.classList.remove('active');release('h')}}})
 
@@ -134,10 +140,10 @@ return {
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
   let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
-  hurl.classList.toggle('on',!!CITY.weapons?.held);mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed);document.body.classList.toggle('working9',!!CITY.breakin?.on) // the hints would cover their hands
+  let armed=CITY.weapons?.inHand==='pistol';hurl.classList.toggle('on',!!CITY.weapons?.held);fire.classList.toggle('on',armed);mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed);document.body.classList.toggle('working9',!!CITY.breakin?.on) // the hints would cover their hands
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
   if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.weapons?.button||CITY.garage?.button()||[];if(word===undefined&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')
-   let kick=CITY.climbers.holding();buttonFace(hit,kick?'stamp':'fist',kick?'Kick down':'Punch or kick',kick?'Kick':'Punch')
+   let kick=CITY.climbers.holding();buttonFace(hit,kick?'stamp':'fist',kick?'Kick down':armed?'Hit with the pistol, or kick':'Punch or kick',kick?'Kick':armed?'Hit':'Punch')
    let pipe=!!CITY.climbing.near(),ladder=!pipe&&/Up|High/.test(CITY.ladders.ahead());buttonFace(leap,pipe||ladder?'hand2':'up',pipe?'Reach across to the pipe':ladder?'Climb the ladder':'Jump, climb or pull up',pipe?'To pipe':ladder?'Climb':'Jump');leap.classList.toggle('hot',pipe||ladder)}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return

@@ -73,6 +73,7 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 | `shops.py` | `city/shops.js` | where there are shopfronts, on the high streets and off them |
 | `osm_tags.py` | a cache, not the game | lanes, arrows, width, surface and handrails of every street, path and flight of steps |
 | `public_steps.py` | `city/flights.js` | the public steps between streets. Walls, shrubs and lamps make room for them |
+| `plot_lines.py` | `city/plot-lines.js` | where the plots of homes meet. `city/plot-walls.js` builds the walls between the houses there. A fence built by hand within 5 m that runs the same way takes the place of one |
 
 * **Heights** are measured, so start from them: `city/levels.js` makes storeys of them and steps houses down a slope. A `front` with `floors`, or a `draw`, wins over the
   survey, so count the storeys on the street before giving one. On a slope count them on the uphill side. A building whose parts differ in height needs a part for each:
