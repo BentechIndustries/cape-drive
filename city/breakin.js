@@ -329,7 +329,7 @@ function works(i,mix){ // the right one works, the left one leans on the car or 
 const voices=new Set(),STROKES=8.2 // compression strokes a second
 function voice(buffer,volume){
  let c=motorCtx,set=motor9.value/65;if(!buffer||!c||muted||paused||!set||c.state!=='running')return null
- let src=c.createBufferSource(),gain=c.createGain(),o={src,gain};src.buffer=buffer;gain.gain.value=volume*set;src.connect(gain).connect(c.destination)
+ let src=c.createBufferSource(),gain=c.createGain(),o={src,gain};src.buffer=buffer;gain.gain.value=volume*set;src.connect(gain).connect(CITY.mix('car'))
  src.onended=()=>{voices.delete(o);gain.disconnect()};voices.add(o);src.start();return o}
 function hush(time){let t=motorCtx?.currentTime;for(let {src,gain} of voices){gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,time/3);src.stop(t+time*1.5)}}
 const RATE=22050

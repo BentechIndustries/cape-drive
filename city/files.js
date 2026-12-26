@@ -331,7 +331,10 @@ hero-look-data
 hero-look
 cockpit
 skid-data
+mix
 car-sounds
+places-sound
+traffic-sounds
 splash-data
 splash
 footsteps-data

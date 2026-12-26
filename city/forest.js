@@ -12,6 +12,7 @@ const forests=(CITY.forests||[]).map(f=>{
  let b=atob(f.h),a=new Uint8Array(f.w*f.n),k=0;for(let i=0;i<b.length;i++){let c=b.charCodeAt(i);if(c===255)k+=b.charCodeAt(++i);else a[k++]=c}
  return {...f,a}})
 const at=(x,z)=>{for(let f of forests){let i=Math.floor((x-f.x)/CELL),j=Math.floor((z-f.z)/CELL);if(i>=0&&j>=0&&i<f.w&&j<f.n){let v=f.a[j*f.w+i];if(v)return v}}return 0}
+CITY.canopy=at // how high the wood is here, or 0: city/places-sound.js
 // ---------------------------------------------------------------- shapes, all for a tree 1 high and 1 wide
 // several shapes as one: [shape, width, height, x, y, z], each 1 high and 1 wide itself
 function join(parts,leaves){

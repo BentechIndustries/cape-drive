@@ -446,7 +446,7 @@ function listen(){
  if(sound_||!motorCtx)return sound_
  let c=motorCtx,b=noise(),loop=()=>{let s=c.createBufferSource();s.buffer=b;s.loop=true;s.start(0,Math.random()*2);return s},chain=(...a)=>a.reduce((p,q)=>(p.connect(q),q)),pass=(type,f,Q=.7)=>{let o=c.createBiquadFilter();o.type=type;o.frequency.value=f;o.Q.value=Q;return o},gain=v=>{let g=c.createGain();g.gain.value=v;return g}
  let rush=gain(0),tone=pass('bandpass',400,.5),deep=gain(0),flap=gain(0),beat=gain(.5),lfo=c.createOscillator(),depth=gain(.5)
- chain(loop(),tone,rush,c.destination);chain(loop(),pass('lowpass',150),deep,c.destination);chain(loop(),pass('bandpass',850,.6),beat,flap,c.destination)
+ chain(loop(),tone,rush,CITY.mix('me'));chain(loop(),pass('lowpass',150),deep,CITY.mix('me'));chain(loop(),pass('bandpass',850,.6),beat,flap,CITY.mix('me'))
  lfo.type='sawtooth';lfo.frequency.value=17;chain(lfo,depth,beat.gain);lfo.start();return sound_={b,rush,tone,deep,flap,lfo}}
 // The gains are set again in every frame and die away when the frames stop, as in a pause
 function wind(){
@@ -458,16 +458,16 @@ function wind(){
 function whoosh(long,from,to,loud){ // a puff of cloth and air
  let q=listen();if(!q||paused)return
  let c=motorCtx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;s.buffer=q.b;f.type='lowpass';f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+long)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(loud*volume(),t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+long);s.connect(f).connect(g).connect(c.destination);s.start(t,Math.random());s.stop(t+long+.05)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(loud*volume(),t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+long);s.connect(f).connect(g).connect(CITY.mix('me'));s.start(t,Math.random());s.stop(t+long+.05)}
 function whump(){ // the parachute fills: a crack, a thud and the cells that slap open
  let q=listen();if(!q||paused)return
  whoosh(.10,5200,1400,.30);whoosh(.75,900,70,.85);[.12,.21,.29,.40,.52].forEach((d,i)=>setTimeout(()=>on&&whoosh(.08,2400-300*i,500,.2-.03*i),d*1000))
- let c=motorCtx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.setValueAtTime(74,t);o.frequency.exponentialRampToValueAtTime(34,t+.4);g.gain.setValueAtTime(.4*volume(),t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.5)
+ let c=motorCtx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.setValueAtTime(74,t);o.frequency.exponentialRampToValueAtTime(34,t+.4);g.gain.setValueAtTime(.4*volume(),t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(CITY.mix('me'));o.start(t);o.stop(t+.5)
  hero.jolt=-4}
 function zip(){ // pulled shut in one go: many small clicks, faster and higher
  let q=listen();if(!q)return
  let c=motorCtx,n=Math.floor(c.sampleRate*.62),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0),p=0;for(let i=0;i<n;i++){let t=i/n;p+=(70+150*t)/c.sampleRate;d[i]=(Math.random()*2-1)*Math.exp(-(p%1)*7)*sin(PI*t)**.4}
- let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(c.destination);s.start()}
+ let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(CITY.mix('me'));s.start()}
 
 // ================================================================ where it lies
 // On two roofs: on the glass of the stadium, straight in front of whoever climbs out of a hatch, and on the higher roof of

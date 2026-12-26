@@ -419,7 +419,7 @@ PARTS.push([GUTTER.u,24,8,()=>{
  function clatter(loud,rate=1){
   let c=motorCtx;if(!c||muted||c.state!=='running')return
   takes_??=[1,2,3].map(s=>make(c,s))
-  if(!out){out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=10;out.attack.value=.002;out.release.value=.2;out.connect(c.destination)} // the wheels follow each other faster than a plate stops ringing
+  if(!out){out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=10;out.attack.value=.002;out.release.value=.2;out.connect(CITY.mix('hit'))} // the wheels follow each other faster than a plate stops ringing
   let s=c.createBufferSource(),g=c.createGain();s.buffer=takes_[Math.floor(Math.random()*3)];s.playbackRate.value=rate*(.93+.14*Math.random());g.gain.value=loud*.75;s.connect(g).connect(out);s.start();CITY.plates.heard++}
  const over=(key,x,z,pace,foot)=>{ // true when this wheel or foot has just come onto the plates
   let [u,v]=back(x,z),on=Math.abs(u-GUTTER.u)<GUTTER.wide/2+pace*.02&&v>GUTTER.v[0]&&v<GUTTER.v[1],was=last.get(key);last.set(key,[u,on])

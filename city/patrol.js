@@ -361,7 +361,6 @@ function step(dt){
  standFleet(car);car.level=car.matrix[13]
  car.run[2]=.6+11*night
  let d=hypot(car.x-x,car.z-z);if(d<60&&!nearbyCars.includes(car))nearbyCars.push(car)
- passing=Math.max(passing,(.24*(car.speed>0)+.76*Math.min(1.4,car.speed/11))/(1+d*.075))
  rules.dress(d)}
 // off to somewhere out of sight; the way is looked for a few corners at a time
 function leave(){

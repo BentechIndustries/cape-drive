@@ -34,7 +34,7 @@ CITY.waterDepth=(x,z,y)=>{
 
 // ---- playing them
 function begin(){
- ctx=motorCtx;out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=8;out.ratio.value=6;out.attack.value=.003;out.release.value=.12;out.connect(ctx.destination)
+ ctx=motorCtx;out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=8;out.ratio.value=6;out.attack.value=.003;out.release.value=.12;out.connect(CITY.mix('me'))
  for(let kind in CITY.splashes){clips[kind]=[];for(let text of CITY.splashes[kind])ctx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(got=>clips[kind].push(got)).catch(()=>console.warn('Could not load a splash'))}}
 function play(group,loud,rate,muffle,pan){
  let list=clips[group];if(!list?.length)return false

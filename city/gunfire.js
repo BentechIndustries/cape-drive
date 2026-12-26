@@ -34,7 +34,7 @@ function room(long,first,dull){
  let v=ctx.createConvolver();v.buffer=b;v.connect(out);return v}
 function load(){
  if(ctx||!motorCtx)return;ctx=motorCtx
- out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=6;out.ratio.value=6;out.attack.value=.001;out.release.value=.18;out.connect(ctx.destination)
+ out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=6;out.ratio.value=6;out.attack.value=.001;out.release.value=.18;out.connect(CITY.mix('loud'))
  rooms=[room(1.5,.05,.22),room(2.4,.012,.4)]
  for(let [name,list] of Object.entries(CITY.gunSounds||{})){bank[name]=[];for(let data of list)ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer).then(b=>bank[name].push(b)).catch(()=>console.warn('Could not load the sound of a pistol',name))}
  CITY.gunSounds=null;taught()
@@ -58,6 +58,7 @@ function play(name,at,loud=1,{room=.12,rate=1,after=0,dull=1}={}){
  s.buffer=b;s.playbackRate.value=rate*chance(.97,1.03);f.type='lowpass';f.frequency.value=Math.min(16000,dull*16000/(1+d/22))
  let v=loud*ambient9.value/65*(walk?1:.6)/(1+(d/(name==='shot'?20:4.5))**1.25);g.gain.value=v;back.gain.value=v*room*(1+Math.min(2.5,d/18));side.pan.value=clamp((dx*m[0]+dz*m[2])/(d+1.5),-.85,.85)
  s.connect(f);f.connect(g).connect(side).connect(out);f.connect(back).connect(rooms[inside()?1:0])
+ if(name==='shot')CITY.mix.duck(.75*Math.min(1,v),.3)
  s.start(t,name==='shot'||name==='shell'?LAG:0);s.onended=()=>{side.disconnect();setTimeout(()=>back.disconnect(),2500)}}
 
 // ---------------------------------------------------------------- how it looks
