@@ -237,6 +237,7 @@ POOLS = shapely.union_all([Polygon([(3089.9, 12801.1), (3109.8, 12823.1), (3113.
 LAID = {'constantia': [(11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
                        (6, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
                                     (3114, 12800), (3122, 12814), (3114, 12829), (3098, 12838), (3088, 12834), (3052, 12791), (3038, 12806), (3024, 12802)])),
+                       (2, Polygon([(4136.6, 12045.3), (4171.4, 12036.5), (4182.1, 12036.6), (4201, 12041.7), (4207.3, 12043.4), (4206.5, 12048), (4199, 12050), (4180.5, 12045), (4173, 12047), (4139, 12054)])),  # the brick terrace before the shops
                        (13, Polygon([(4160, 11964), (4176, 11960), (4190, 11981), (4204, 11998), (4196, 12001), (4178, 11999), (4160, 12003), (4152, 12000), (4153, 11984)])),  # High Constantia: gravel by the road, then worn tar
                        (4, Polygon([(4146, 12006), (4160, 12003), (4196, 12001), (4204, 11998), (4216, 12008), (4232, 12023), (4246, 12032), (4266, 12046), (4274, 12056), (4262, 12054), (4245, 12052), (4222, 12049), (4205, 12050), (4196, 12048), (4190, 12044), (4194, 12030), (4180, 12024), (4160, 12014)])),
                        (4, Polygon([(3183, 12622), (3213, 12592), (3220, 12601), (3192, 12636)])),  # the car park by the shop of Groot Constantia
@@ -1031,6 +1032,7 @@ def build(name):
         if rnd(x, z, 5) < PARKING[name]: add('cars', x, z, round(r + (math.pi if rnd(z, x) < .5 else 0) + (rnd(x, 7) - .5) * .06, 3))
     if bays: say('bays in car parks', len(bays))
     if name in STALLS:
+        gravel = shapely.union_all([g for k, g in LAID.get(name, []) if k == 13])
         every = [x['w'] for x in rows['segment'] if x['class'] not in ('footway', 'path', 'steps', 'cycleway', 'pedestrian') and x['w'].intersects(scene)]; round_ = STRtree(every); tall = STRtree([Point(q[:2]) for q in seen])
         for x in rows['infrastructure']:
             if x['class'] != 'parking' or not poly(x) or not scene.contains(x['w']) or STALLS[name].contains(x['w'].centroid): continue
@@ -1038,7 +1040,8 @@ def build(name):
                 foot = Polygon([(px + a * u - b * v, pz + a * v + b * u) for a, b in ((-1.2, -2.4), (1.2, -2.4), (1.2, 2.4), (-1.2, 2.4))])
                 if len(ht.query(foot.buffer(.4), predicate='intersects')) or len(tall.query(foot.buffer(-.2), predicate='intersects')) or road_gap(px, pz) < 2.6: continue
                 r = round(math.atan2(-v * s, u * s), 3)
-                for e in (-1.25, 1.25): add('marks', px + e * u, pz + e * v, r, 4.8, .1, 0)
+                if not gravel.contains(Point(px, pz)):  # nobody paints lines on gravel
+                    for e in (-1.25, 1.25): add('marks', px + e * u, pz + e * v, r, 4.8, .1, 0)
                 add('cars', px, pz, round(r + (math.pi if rnd(px, pz) < .3 else 0), 3))
     for x in rows['infrastructure']:
         if x['w'].geom_type != 'Point' or not scene.contains(x['w']): continue
