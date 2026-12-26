@@ -134,6 +134,11 @@ const handed=new Set // the blocks of made-up homes whose pools are in there
 function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++)intoCells(basins,[...ring[0],...ring[i-1],...ring[i]])}return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
+// and whether a tree stands there: its trunk would come up through the roof of a veranda
+CITY.treeBefore=(x,z,nx,nz,l,d)=>{
+ for(let q of squares.values())if(q.data?.trees&&Math.abs(q.x-x)<HALF+l+d&&Math.abs(q.z-z)<HALF+l+d)
+  for(let t of q.data.trees)if(t[2]!==7&&t[2]!==CITY.kinds.BUSH){let X=t[0]-x,Z=t[1]-z,out=X*nx+Z*nz;if(out>-.3&&out<d+.4&&Math.abs(X*nz-Z*nx)<l/2+.4)return true}
+ return false}
 CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m)||touches(wetCells(GP),x,z,m)||groundAt(x,z,m,wetCells)
 // open water and nothing else: a pond or a swimming pool, no courts. For city/splash.js
 CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x,z).some(d=>covers(pondCells(d),x,z))

@@ -298,6 +298,8 @@ Within a few metres the simple figures in cars are replaced by the same full bod
 
 `node tools/check_drive.js` gets out of the Golf and in again, breaks into every kind of car, drives and brakes it, gets out and in, and stands on its roof. It also takes a car with the key in it, walks away from a lock halfway, is hit at a lock, is dragged out of the seat through either door, tests both ways into a taxi, and gets the Golf back with H and by fast travel. It takes about a minute.
 
+`node tools/ease_streets.js` takes the hard bumps out of the streets: places where the ground bends so sharply from one of its points to the next that a car is thrown up. It moves the points round them a little and writes how far to `city/eased.js`, which is loaded after everything else that changes the ground. `--list` only names the places. Run it after changing the ground or adding streets on a slope. It takes two or three minutes.
+
 ## Crashes
 
 `city/crash.js` decides what happens when the player's car hits something.

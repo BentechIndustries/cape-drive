@@ -130,8 +130,8 @@ const door=(f,a,b,na,nb,w,h,colour=0x8f979b)=>{let [x,z]=f.at(a+na*.03,b+nb*.03)
 // A shed: height of its walls, their colour and kind (21 ribbed, 8 plaster), roof, rise (0: flat), and doors and windows along both long sides
 const shed=(p,{high=5,wall=0xe4e3dd,type=21,roof=0xa9adad,rise=1.6,doors=2,panes=0,door:shut=0x8f979b,words:name,ink='#2c3236',ruin=false})=>()=>{
  let {f,long,deep}=lying(p),square=p.length<6;level(ground(f,long,deep)+.03)
- if(ruin){let out=[];each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>out.push([X,Z,u,v]));for(let [X,Z,u,v] of out){let g=grid(X,Z,u-X,v-Z),l=hypot(u-X,v-Z);for(let i=0,n=Math.max(1,Math.round(l/6));i<n;i++)box_('shell',g,(i+.5)*l/n,0,-2,l/n,2+high*(.55+.45*hash(X+i,Z)),.4,wall)}
-  for(let i=1,n=Math.round(deep/11);i<n;i++)for(let k=0;k<4;k++)if(hash(p[0][0]+i,k)>.2)box_('shell',f,long*(k+.5)/4,deep*i/n,-2,long/4-.2,2+high*(.4+.5*hash(k,i)),.35,wall);return}
+ if(ruin){let out=[];each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>out.push([X,Z,u,v]));for(let [X,Z,u,v] of out){let g=grid(X,Z,u-X,v-Z),l=hypot(u-X,v-Z);stands(g,0,0,.2,l,0);for(let i=0,n=Math.max(1,Math.round(l/6));i<n;i++)box_('shell',g,(i+.5)*l/n,0,-2,l/n,2+high*(.55+.45*hash(X+i,Z)),.4,wall)}
+  for(let i=1,n=Math.round(deep/11);i<n;i++)for(let k=0;k<4;k++)if(hash(p[0][0]+i,k)>.2){let b=deep*i/n;box_('shell',f,long*(k+.5)/4,b,-2,long/4-.2,2+high*(.4+.5*hash(k,i)),.35,wall);stands(f,long*k/4+.2,b,.17,long*(k+1)/4-.2,b)}return}
  if(square)mass(f,0,long,0,deep,-2.5,high,wall,{type,top:rise?null:roof});else{CITY.mason.around(p,(x,z,l,nx,nz)=>CITY.mason.strip('shell',x,z,l,nx,nz,-2.5,high,wall,type));flat(p,high,roof)}
  if(rise&&square)ridged(f,0,long,0,deep,high,rise,roof,wall)
  if(square)for(let [b,nb] of [[-.02,-1],[deep+.02,1]]){
@@ -142,6 +142,11 @@ const shed=(p,{high=5,wall=0xe4e3dd,type=21,roof=0xa9adad,rise=1.6,doors=2,panes
 function front(p,nx,nz){
  let {f}=lying(p),[ux,uz]=[[f.ux,f.uz],[-f.uz,f.ux],[-f.ux,-f.uz],[f.uz,-f.ux]].reduce((m,q)=>q[1]*nx-q[0]*nz>m[1]*nx-m[0]*nz?q:m),g=grid(0,0,ux,uz),q=p.map(o=>g.back(...o)),lo=k=>Math.min(...q.map(o=>o[k])),a=lo(0),b=lo(1)
  return {f:grid(...g.at(a,b),ux,uz),long:Math.max(...q.map(o=>o[0]))-a,deep:Math.max(...q.map(o=>o[1]))-b}}
+// the same, laid along the longest wall on that side of an outline with more corners, so that nothing goes on past the end of the wall
+function longest(p,nx,nz){
+ let {f}=front(p,nx,nz),q=p.map(o=>f.back(...o)),walls=q.map((o,i)=>[o,q[(i+1)%q.length]]).map(([o,e])=>o[0]<e[0]?[o,e]:[e,o]).filter(([o,e])=>Math.abs(e[1]-o[1])<.5*(e[0]-o[0])&&!q.some(c=>c[1]<Math.min(o[1],e[1])-6))
+ let [o,e]=walls.reduce((m,w)=>w[1][0]-w[0][0]>m[1][0]-m[0][0]?w:m),long=hypot(e[0]-o[0],e[1]-o[1]),A=f.at(...o),B=f.at(...e)
+ return {f:grid(...A,(B[0]-A[0])/long,(B[1]-A[1])/long),long,deep:0}}
 const LILY=0xeceae3,PALE=0xd3d6d4,GLASS_BAR=0x4b5356,BLUE=0x3f6cc0
 // The fishery offices on the quay: three storeys of white plaster with bays of pale blue brick at the ground, round balconies
 // in the middle, a pointed teal gable over every pair of windows and a chimney on the end wall. low: [from, to, how deep] of
@@ -240,9 +245,9 @@ const factory=p=>()=>{
  box_('trim',f,long*.21,.92,.75,long*.36,2.4,.1,0xf4f5f3);sign('FACTORY SHOP',f,long*.21,.9,0,-1,2.35,long*.26,.8,'#2f5f94');sign('UPSTAIRS',f,long*.21,.9,0,-1,1.45,long*.16,.6,'#b0402f');stands(f,long*.42,-1.7,.1,long,-1.7);for(let [a,s] of [[0,-1],[long,1]])for(let i=0;i<4;i++)sash(f,a+s*.02,w+(deep-w)*(i+.5)/4,s,0,3.4,1.5,1.1,2,1,0x6d7577,LILY)}
 // A low white place with a corrugated verandah on dark posts along its front: cafes and shops of the yard
 const verandah=(p,{to=[.78,.62],words:name,ink='#2b3437',colour=LILY,wide=3,high=3.5,posts=0x2a2e30,low})=>()=>{
- let {f,long,deep}=front(p,...to),P=(a,b,y)=>at3(f,a,b,y),n=Math.round(long/3.6);level(gnd(...f.at(long/2,-1))+.05)
+ let {f,long,deep}=p.length<6?front(p,...to):longest(p,...to),P=(a,b,y)=>at3(f,a,b,y),n=Math.round(long/3.6);level(gnd(...f.at(long/2,-1))+.05)
  if(p.length<6)mass(f,0,long,wide,deep,-2.5,high,colour,{top:0xdedfda});else{CITY.mason.around(p,(x,z,l,nx,nz)=>CITY.mason.strip('shell',x,z,l,nx,nz,-2.5,high,colour,8));flat(p,high,0xdedfda)}
- let b0=p.length<6?0:-2.6,b1=p.length<6?wide:.2;sheet([P(-.2,b0-.2,2.6),P(long+.2,b0-.2,2.6),P(long+.2,b1,3.1),P(-.2,b1,3.1)],[f.uz*.17,1,-f.ux*.17],0xe6e8e6,12,0xb9bcb9)
+ let b0=p.length<6?0:-2.6,b1=p.length<6?wide:0;sheet([P(-.2,b0-.2,2.6),P(long+.2,b0-.2,2.6),P(long+.2,b1,3.1),P(-.2,b1,3.1)],[f.uz*.17,1,-f.ux*.17],0xe6e8e6,12,0xb9bcb9)
  for(let i=0;i<=n;i++){let a=.1+(long-.2)*i/n;box_('trim',f,a,b0,-1.5,.12,4.15,.12,posts);stands(f,a,b0,.09)}
  for(let i=0;i<n;i++)i%3===1?door(f,long*(i+.5)/n,b1-.02,0,-1,1.7,2.3,0x3c5a68):sash(f,long*(i+.5)/n,b1-.04,0,-1,.8,2,1.4,2,1,0x3a3f42,colour)
  if(name)board(name,f,long*.5,b1-.12,0,-1,high+.25,Math.min(long*.6,name.length*.55),.8,ink,0xf6f6f2)}
