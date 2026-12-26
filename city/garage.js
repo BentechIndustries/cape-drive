@@ -78,7 +78,7 @@ const shade=new T.Mesh(shadow.geometry,shadow.material.clone());shade.matrixAuto
 // brings and that Reset goes back to, and the Golf waits in the garage. Parking the Golf there turns it round again. `own` marks the record
 // of the supercar that belongs to the player.
 const KEY='cape-drive-garage',SUPER='supercar'
-let kept_={};try{kept_=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+let kept_=store9.read(KEY)||{}
 let bought=kept_.supercar===true,favourite=bought&&kept_.car===SUPER?SUPER:'golf'
 // The one on Strathmore Road is gone from when it is stolen until it is the player's own. Then another stands there, in the next of these
 // colours. `sold` counts them. A stolen one that is left behind for good goes back there, as before
@@ -133,7 +133,7 @@ function park(){
  let o=mine;mine=null;cars.length=0;pull(moversEntry);body.remove(ours.trim);if(ours.wheel)helm.remove(ours.wheel)
  o.run[0]%=100;o.run[1]=o.run[2]=0;o.level=undefined;o.parked=o.left=true;o.active=true;o.town=false;o.matrix=Float32Array.from(o.matrix);edges(o,o.matrix[13]);standing.push(o);left.push(o)
  // the oldest go first, and rather those out of sight
- if(left.length>KEPT){let old=left.filter(q=>!q.own&&q!==o),far=old.find(q=>hypot(q.x-pos.x,q.z-pos.z)>90)||old[0];if(far)drop(far)}}
+ if(left.length>KEPT){let old=left.filter(q=>!q.own&&!q.kept&&q!==o),far=old.find(q=>hypot(q.x-pos.x,q.z-pos.z)>90)||old[0];if(far)drop(far)}}
 const pull=e=>{let i=onfoot.movers.indexOf(e);if(i>=0)onfoot.movers.splice(i,1)}
 function drop(o){lift(o);if(FLEET[o.kind].only)for(let q of taken)if(q.kind===o.kind)q.taken=false // it is back where it was parked
  if(o.kit)S.remove(o.kit);onfoot.soften(o);o.left=false;o.active=false;for(let list of [left,standing]){let i=list.indexOf(o);if(i>=0)list.splice(i,1)}}
@@ -151,7 +151,7 @@ function take(o,ready){
  if(!ready&&CITY.board?.approach(o))return true // to its door first
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
  if(!o.left&&!CITY.patrol?.of(o))CITY.guards?.stolen(o) // in front of a car guard
- let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit,own:o.own}
+ let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit,own:o.own,kept:o.kept}
  let stop=o.stop
  park()
  if(force)force.steal()
@@ -166,14 +166,32 @@ function take(o,ready){
 // `mine` becomes the car that everything in index.html drives
 function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);fit();onfoot.movers.push(moversEntry);roll=0;turns=3.8} // it roars once as it starts
 function getIn(ready){boarding=true;enter();boarding=false;if(!ready)CITY.board?.getIn();best=null;show();return !walk}
-// The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
-// puts the player's car back. The Golf waits where it stood.
-function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,force:mine.force,own:mine.own,golf:[golf.x,golf.z,golf.r,golf.y]}:favourite==='golf'?null:{kind:'golf'}}
+// For the saved game (save9 in index.html): note() is what to remember of the cars, and resume() puts them back: the one the player
+// drives, those they left somewhere, and the Golf where it stood.
+const brief=o=>({kind:o.kind,x:o.x,z:o.z,r:o.r,y:o.matrix[13],paint:o.paint,tag:o.tag,force:o.force,own:o.own,kept:o.kept})
+function note(){
+ let q={left:left.map(brief)};if(golf)q.golf=[golf.x,golf.z,golf.r,golf.y]
+ return mine?{...q,...brief(mine)}:{...q,kind:'golf'}}
+const sound_=q=>!!DRIVES[q?.kind]&&Array.isArray(q.paint)&&q.paint.length===3&&q.paint.every(Number.isFinite)
 function resume(q){
- if(!q||ours!==GOLF||!DRIVES[q.kind]||!Array.isArray(q.paint)||q.golf?.length!==4||![...q.golf,...q.paint].every(Number.isFinite))return
- let at=[pos.x,pos.z,a,ride.y];put(...q.golf);park()
- mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],force:q.force,own:bought&&q.kind===SUPER,kit:CITY.patrol?.named(q.force)?.livery()}
- dress();put(...at);pose()}
+ if(!q||ours!==GOLF)return
+ for(let o of Array.isArray(q.left)?q.left:[]){
+  if(!sound_(o)||![o.x,o.z,o.r,o.y].every(Number.isFinite)||left.length>=3*KEPT)continue
+  let own=o.own&&o.kind===SUPER;if(own&&(!bought||left.some(c=>c.own)))continue
+  leaveCar({kind:o.kind,x:o.x,z:o.z,r:turned(o.r),paint:[...o.paint],tag:o.tag|0,force:o.force,own,kept:!!o.kept},o.y)}
+ if(!sound_(q)||q.golf?.length!==4||!q.golf.every(Number.isFinite))return
+ let at=[pos.x,pos.z,a,ride.y],on=walk;put(...q.golf);park()
+ mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],force:q.force,own:bought&&q.own!==false&&q.kind===SUPER&&!left.some(c=>c.own),kept:!!q.kept,kit:CITY.patrol?.named(q.force)?.livery()}
+ dress();put(...at);walk=on;pose()}
+// The player stands with the Golf and nothing else, for resume() to begin from
+function clear(){
+ CITY.breakin?.stop(true);CITY.board?.stop()
+ if(ours!==GOLF){let o=mine;park();drop(o);takeGolf()}
+ for(let o of [...left])drop(o)}
+// Start afresh: the Golf is all they have
+function forget(){clear();favourite='golf';bought=false;sold=0;kept_={};store9.drop(KEY)
+ for(let o of taken)o.taken=false;taken.length=0}
+
 // ---------------------------------------------------------------- the player's own car, wherever they are
 // H on foot: the Golf comes to the nearest road and hoots. In another car H does nothing. The button with the car on it puts
 // the player at the wheel.
@@ -205,8 +223,14 @@ function own(){CITY.board?.stop();if(isOwn()){CITY.carjack.cancel();CITY.bail?.s
 function takeSuper(o){let {x,z,r}=o,y=o.matrix[13];drop(o);mine={kind:SUPER,x,z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,0],own:true};dress();put(x,z,r+PI,y);pose()}
 // the player's supercar, standing at x, z
 function keepSuper(x,z,r){
- let q=kept_.paint,o={kind:SUPER,x,z,r:turned(r),paint:q?.length===3&&q.every(Number.isFinite)?[...q]:paintOf(0),tag:0,matrix:new Float32Array(16),s:++moves,run:[0,0,0,0],own:true,parked:true,left:true,active:true,town:false}
- standFleet(o);o.matrix=Float32Array.from(o.matrix);edges(o,o.matrix[13]);standing.push(o);left.push(o);return o}
+ let q=kept_.paint,o={kind:SUPER,x,z,r:turned(r),paint:q?.length===3&&q.every(Number.isFinite)?[...q]:paintOf(0),tag:0,own:true}
+ return leaveCar(o)}
+// a car that the player left. y: its height, where that is not the ground, such as on a raised road
+function leaveCar(o,y){
+ Object.assign(o,{matrix:new Float32Array(16),s:++moves,run:[0,0,0,0],parked:true,left:true,active:true,town:false})
+ standFleet(o);o.matrix=Float32Array.from(o.matrix);if(y-o.matrix[13]>1)o.matrix[13]=y
+ if(o.force&&(o.kit=CITY.patrol?.named(o.force)?.livery())){o.kit.matrixAutoUpdate=false;o.kit.matrix.fromArray(o.matrix);o.kit.matrixWorldNeedsUpdate=true}
+ edges(o,o.matrix[13]);standing.push(o);left.push(o);return o}
 // Like fast travel, this repairs it
 function mend(){CITY.crash?.repair();if(mine?.dents){mine.dents=undefined;CITY.crash?.follow(ours.trim,mine.kind)}}
 function bring(x,z,r,y){put(x,z,r,y);mend()}
@@ -220,8 +244,14 @@ function keep(){
    sold++;for(let i=taken.length;i--;)if(taken[i].kind===SUPER){taken[i].taken=false;taken.splice(i,1)}
    kept_.paint=[...mine.paint]}
   favourite=SUPER;bought=mine.own=true}
- try{localStorage.setItem(KEY,JSON.stringify({supercar:bought,car:favourite,sold,paint:kept_.paint}))}catch{}
- return true}
+ remember();return true}
+const remember=()=>store9.write(KEY,{supercar:bought,car:favourite,sold,paint:kept_.paint})
+// Any other car that is parked in the garage is the player's to keep too: it stays wherever they leave it, and a new start finds it in
+// the garage again if there is room. True if it wasn't kept before
+function keepAny(){if(!mine||mine.own||mine.kept)return false;return mine.kept=true}
+function fetchKept(){
+ for(let o of left){if(!o.kept||CITY.homeGarage.holds(o.x,o.z))continue
+  let at=CITY.homeGarage.free([...left.filter(q=>q!==o),...golf?[golf]:[],pos]);if(!at)return;shift(o,()=>at)}}
 // The other one of the two waits in the garage. near: also when it stands within sight of the player
 function stow(near=false){
  if(!bought||!CITY.homeGarage.free)return
@@ -274,9 +304,9 @@ function reset(travelled){
  if(travelled&&mine&&!walk){CITY.carjack.cancel();CITY.bail?.stop();return}
  own();mend()
  if(travelled)return
- for(let o of [...left])if(!o.own)drop(o)
+ for(let o of [...left])if(!o.own&&!o.kept)drop(o)
  for(let o of taken)o.taken=false // city/... keepParked brings them back
- taken.length=0;stow(true)}
+ taken.length=0;stow(true);fetchKept()}
 
 // ---------------------------------------------------------------- what is within reach
 const gap=o=>{let [W,L]=o.half||FLEET[o.kind].half,u=sin(o.r),w=cos(o.r),dx=person.x-o.x,dz=person.z-o.z;return hypot(Math.max(0,Math.abs(dx*w-dz*u)-W),Math.max(0,Math.abs(dx*u+dz*w)-L))}
@@ -365,7 +395,7 @@ function step(dt){
  CITY.breakin.step(dt)
  best=press9?null:near();show()}
 const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
-return {say,keep,stow,mend,begin,guard,press,release,step,away,shift,pose,reset,note,resume,golfAgain,call,take,near,cars,left,spec,hijack,
+return {say,keep,stow,mend,begin,guard,press,release,step,away,shift,pose,reset,note,resume,clear,forget,keepAny,golfAgain,call,take,near,cars,left,spec,hijack,
  // is there any use in calling their own car?
  get missed(){return !mall?.on&&walk&&!onfoot.carrier&&!CITY.glide?.flying&&golfFar()>HERE},
  moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
@@ -383,7 +413,9 @@ return {say,keep,stow,mend,begin,guard,press,release,step,away,shift,pose,reset,
  get paint(){return paintOf(sold)},
  // whether the player has a car of this kind that is not their own, or left one somewhere
  has(kind){return [mine,...left].some(o=>o?.kind===kind&&!o.own)},
+ // whether the one of the two that isn't the player's first choice stands somewhere, or they are in it
+ get placed(){return favourite===SUPER||!!mine?.own||left.some(o=>o.own)},
  get isOwn(){return isOwn()},get bought(){return bought},get favourite(){return favourite},get golf(){return golf},get mine(){return mine},get boarding(){return boarding},get held(){return press9},
  // thousands of turns a minute, for a car with gears of its own, and once a frame the view from its driver's seat
  get turns(){return turns},inside(on){if(on)ours.show?.(Math.round(measured*3.6),v<-.1?'R':measured<.3?'N':gearNum,turns)}}})()
-CITY.garage.resume(CITY.drove)
+CITY.garage.resume(CITY.drove);CITY.weapons.hold(CITY.held)

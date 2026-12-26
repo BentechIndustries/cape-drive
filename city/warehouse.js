@@ -653,5 +653,5 @@ el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
 el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();takeMouse()};el('toStart').onclick=toTitle
 // for tools and tests
-CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
+CITY.warehouse={forget(){try{localStorage.removeItem(SAVE)}catch{}},wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()

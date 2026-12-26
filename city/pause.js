@@ -88,6 +88,7 @@ body.launching :is(#where9,#resume,#openMap9,#bring9),body.mission :is(#openMap9
 #prefs input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;margin:0;border-radius:13px;background:#ffffff33;cursor:pointer;transition:background .15s}
 #prefs input[type=checkbox]:before{content:"";display:block;width:20px;height:20px;margin:3px;border-radius:50%;background:#fff9ea;transition:transform .15s}
 #prefs input[type=checkbox]:checked{background:#008a56}#prefs input[type=checkbox]:checked:before{transform:translateX(18px)}
+#prefs label small{display:block;letter-spacing:0;font-size:12px;color:#c5d4d8;font-weight:400}#afresh9{flex:none;width:auto;height:36px;padding:0 14px;border:0;border-radius:9px;background:#ffffff14;font:bold 13px Arial}#afresh9:hover{background:#ffffff1f}#afresh9.sure{background:#a3262a}
 #prefs input[type=range]{flex:0 1 170px;min-width:0;height:26px;margin:0;accent-color:#2cb67d;cursor:pointer}#prefs input:focus-visible{outline:2px solid #5fd3a0;outline-offset:2px}
 #keys9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;align-content:start;min-height:265px;margin:14px 0 0}
 #keys9 div{display:grid;grid-template-columns:142px minmax(0,1fr);gap:14px;align-items:center;min-height:52px;border-bottom:1px solid #ffffff17}
@@ -135,8 +136,14 @@ for(let o of time9.options){let b=make('button',o.textContent,hours);b.dataset.h
 function paint(){
  let m=Math.floor(hour*60+1e-7)%1440;el('clock9').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
  for(let b of hours.children)press(b,b.dataset.hour===time9.value)
- loud.checked=!muted}
+ loud.checked=!muted;sure(false)}
 loud.onchange=()=>sound.click()
+// Two presses, because nothing brings it back
+const afresh=el('afresh9')
+function sure(on){
+ afresh.classList.toggle('sure',on);afresh.textContent=on?'Yes, erase it':'Start afresh'
+ el('saved9').textContent=on?'Your cars, weapon, wingsuit and best score go':save9.works?'Saved by itself while you play':'This browser is not keeping it'}
+afresh.onclick=e=>{e.preventDefault();if(!afresh.classList.contains('sure'))return sure(true);sure(false);save9.forget()}
 
 // ---------------------------------------------------------------- controls
 const ways=el('ways9'),keyList=el('keys9')
