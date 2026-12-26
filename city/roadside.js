@@ -3,42 +3,51 @@
 // the wire-rope barrier on the side of the sea, the whitewashed wall under the orange cutting at Oudekraal, and walls of tan
 // stone. After Street View (September 2026), by eye. s and o are metres along the road and across it, see city/victoria-road.js.
 {
-const road=CITY.victoriaRoad,{at,near,ramp,mouths}=road,PART=240
+const road=CITY.victoriaRoad,{at,ramp}=road,PART=240
 const mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const noise=(x,z)=>{let i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;u*=u*(3-2*u);v*=v*(3-2*v);let h=(a,b)=>hash(i+a+.3,j+b+.7);return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v}
 const edge=(s,side)=>ramp(road.wide,s,side<0?1:2)
 const floor=(s,o)=>{let y=k=>townGnd(...at(clamp(s+k,0,road.long),o));return .5*y(0)+.25*(y(-4)+y(4))} // the ground, without the creases of its grid
 
 // ---------------------------------------------------------------- where it stands. side: -1 the mountain, 1 the sea
-const STEEL=[[4012,4467,1],[4742,4968,1]]
+// The steel barrier. Two more numbers: how far out it begins and ends, where it doesn't run beside the tar
+const STEEL=[[1430,2437,1],[2612,3178,1],[3275,3794,1],[3850,3937,1],[4012,4467,1],[4742,5085,1],[5163,5385,1],[5425,5625,1],[5724,5990,1],[6015,6168,1],[6882,7290,1],[1280,1318,-1,8.6,8.6],[5318,5352,-1,12,9],[7172,7358,-1]]
 const ROPE=[[4467,4670,1]]
-const NOKERB=[[3946,4012,1],[4669,4742,1],[3963,4037,-1]] // the car park and the lay-by lie level with the road
 const WHITEWASH=[[3964,4036]]
 const CHEVRONS=[4006]
-// walls of stone: height, thickness, and the line as [metres along, across]
-const STONE=[[.62,.42,[[3946.4,6.1],[3947,8.6],[3951,10.1],[3979,14.9],[3989,17.3],[3997.5,16.1],[4006,12.4],[4011.4,6.9]]]]
+// low walls and parapets: what of, height, thickness, and the line as [metres along, across]
+const LOW=[
+ ['tan',.62,.42,[[3946.4,6.1],[3947,8.6],[3951,10.1],[3979,14.9],[3989,17.3],[3997.5,16.1],[4006,12.4],[4011.4,6.9]]],
+ ['white',.6,.36,[[786,9.3],[788,9.1],[812.5,9.1]]],['white',.6,.36,[[828,9.1],[842,9.1],[844,9.4]]],
+ ['pink',.9,.42,[[1799,-11.4],[1800.6,-9.1],[1822,-8.8]]],['plaster',1.2,.34,[[1822,-8.65],[1905,-8.65]]],['plaster',1.34,.62,[[1905,-8.65],[1908,-8.65]]],
+ ['concrete',1,.34,[[2545,6.6],[2611,6.6]]],
+ ['pink',.62,.42,[[5694,14.2],[5706,12.6],[5716,10.8],[5722.6,7.2]]]]
+const JERSEY=[[5126,5146.4,-1,10]] // loose barriers of white concrete, 5 m long
+const CULVERTS=[[1505,1513,1.8],[1600,1611,2.3]]
+// kerbs that aren't bare concrete
+const KERBS=[[600,745,1,'brick'],[1384,1766,-1,'brick'],[5070,5162,1,'black'],[5385,5426,1,'black'],[5870,5966,-1,'black']]
 // how wide the mown grass between the kerb and the bush is, on the side of the mountain and of the sea
-const VERGE=[[0,2.2,1.6],[3940,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4364,2,2],[4378,4,2],[4406,3.4,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[7404,2,2]]
-const RETAIN=[[4204,4240]] // holds the slope: city/atlantic.js cuts the ground upright behind it
+const VERGE=[[0,2.2,1.6],[392,2.4,2.4],[480,2.8,1.6],[700,3,3],[760,1.6,2.6],[880,.8,2],[1020,1,2],[1028,3,2],[1140,3,1.6],[1190,2.6,1.5],[1290,2.2,1.2],[1376,1.4,1.4],[1440,1.4,1.1],[1770,1.6,1.2],[1920,1.8,1.2],[1985,.8,1.2],[2064,1.2,1.2],[2100,2.4,1.2],[2200,1.4,1.2],[2380,2,1.2],[2490,2.6,2],[2588,1.4,1.4],[2690,2,1.5],[2900,2,1.6],[3000,1,1.1],[3180,1.2,1.2],[3296,2.4,1.4],[3376,2.2,1.4],[3390,1.4,1.4],[3480,1.4,1.4],[3672,1.4,1.4],[3690,2.6,1.4],[3750,2,1.4],[3790,.8,1.6],[3872,1,1.6],[3888,5.6,1.6],[3924,5,1.6],[3936,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4364,2,2],[4378,4,2],[4406,3.4,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[4960,1.6,1.8],[5040,2.6,1.8],[5090,4.6,1.8],[5150,3.6,1.8],[5172,1.5,2.4],[5258,1.6,2.4],[5270,.9,2],[5340,.9,2],[5352,1.4,1.8],[5480,1.5,1.6],[5630,2.2,1.8],[5660,3.4,1.8],[5760,2.4,1.6],[5870,2.2,1.6],[5966,3,1.8],[6000,5.6,1.8],[6050,4.4,1.8],[6070,1.8,1.8],[6170,1.8,1.6],[6880,2.8,1.2],[6980,3,1.2],[7050,2.4,1],[7130,2,1],[7170,1,1],[7290,1,2.4],[7404,1,2.4]]
 
 // ---------------------------------------------------------------- building
 const C3=h=>{let c=new T.Color(h);return [c.r,c.g,c.b]}
-const CONCRETE=C3(0xbdb3a1),GUTTER=C3(0xb09a7e),TIMBER=C3(0x4b3c2f),ZINC=C3(0xa9a69c),RUST=C3(0x7a5a41),PALE=C3(0xb4b9bc),WHITE=C3(0xe6dfd0),DIRT=C3(0xb07a52),BLACK=C3(0x1c1c1c),CREAM=C3(0xe9e2cf)
-// stones of all sizes laid in rows
-const packed=(()=>{
- let W=512,cv=document.createElement('canvas');cv.width=cv.height=W;let b=cv.getContext('2d'),k=0,r=()=>hash(++k,7.3);b.fillStyle='#6d543a';b.fillRect(0,0,W,W)
- for(let y=0;y<W-20;){let h=20+r()*24;if(y+h>W-20)h=W-y
-  let x0=r()*W;for(let x=0;x<W-4;){let w=24+r()*62;if(x+w>W-24)w=W-x
-   let l=44+r()*20,hue=31+r()*8,sat=20+r()*16,skew=()=>(r()-.5)*6,p=[[2,2],[w-2,2],[w-2,h-2],[2,h-2]].map(([a,c])=>[a+skew(),c+skew()])
+const CONCRETE=C3(0xbdb3a1),KERB={brick:C3(0xa88876),black:C3(0x4a4843)},GUTTER=C3(0xb09a7e),TIMBER=C3(0x4b3c2f),ZINC=C3(0xa9a69c),RUST=C3(0x7a5a41),PALE=C3(0xb4b9bc),WHITE=C3(0xe6dfd0),DIRT=C3(0xb07a52),BLACK=C3(0x1c1c1c),CREAM=C3(0xe9e2cf)
+// stones laid in rows. thin: flat ones in the baskets of a gabion, with its wire over them
+const laid=thin=>{
+ let W=512,cv=document.createElement('canvas');cv.width=cv.height=W;let b=cv.getContext('2d'),k=thin?5e3:0,r=()=>hash(++k,7.3);b.fillStyle=thin?'#3a2a1b':'#6d543a';b.fillRect(0,0,W,W)
+ for(let y=0,least=thin?14:20;y<W-least;){let h=thin?11+r()*20:20+r()*24;if(y+h>W-least)h=W-y
+  let x0=r()*W;for(let x=0;x<W-4;){let w=thin?18+r()*r()*110:24+r()*62;if(x+w>W-24)w=W-x
+   let l=(thin?33:44)+r()*(thin?30:20),hue=(thin?23:31)+r()*(thin?14:8),sat=(thin?12:20)+r()*(thin?26:16),slant=thin?7:6,skew=()=>(r()-.5)*slant,p=[[2,2],[w-2,2],[w-2,h-2],[2,h-2]].map(([a,c])=>[a+skew(),c+skew()])
    for(let shift of [0,-W]){let X=x+x0+shift;if(X>W||X+w<0)continue
     let path=(e=0)=>{b.beginPath();p.forEach(([a,c],i)=>b[i?'lineTo':'moveTo'](X+a+(a<w/2?e:-e),y+c+(c<h/2?e:-e)));b.closePath()}
-    b.fillStyle=`hsl(${hue},${sat}%,${l-13}%)`;path();b.fill();b.fillStyle=`hsl(${hue},${sat}%,${l}%)`;path(2.4);b.fill();b.fillStyle=`hsla(${hue},${sat}%,${l+12}%,.5)`;b.fillRect(X+6,y+5,w-12,3)}
+    b.fillStyle=`hsl(${hue},${sat}%,${l-13}%)`;path();b.fill();b.fillStyle=`hsl(${hue},${sat}%,${l}%)`;path(2.4);b.fill();b.fillStyle=`hsla(${hue},${sat}%,${l+12}%,.5)`;b.fillRect(X+6,y+(thin?3:5),w-12,3)}
    x+=w}
   y+=h}
  let px=b.getImageData(0,0,W,W);for(let i=0;i<px.data.length;i+=4){let n=(hash(i,3)-.5)*34;for(let c=0;c<3;c++)px.data[i+c]+=n}
- b.putImageData(px,0,0);let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t})()
-const LOOKS={plain:new T.MeshStandardMaterial({vertexColors:true,roughness:.93,envMapIntensity:.4}),steel:new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.35,envMapIntensity:.7,side:T.DoubleSide}),packed:new T.MeshStandardMaterial({vertexColors:true,map:packed,roughness:.95,envMapIntensity:.35})}
-const REACH={plain:900,steel:800,packed:1200}
+ b.putImageData(px,0,0);let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
+const stony=map=>new T.MeshStandardMaterial({vertexColors:true,map,roughness:.95,envMapIntensity:.35})
+const LOOKS={plain:new T.MeshStandardMaterial({vertexColors:true,roughness:.93,envMapIntensity:.4}),steel:new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.35,envMapIntensity:.7,side:T.DoubleSide}),packed:stony(laid(false)),basket:stony(laid(true))}
+const REACH={plain:900,steel:800,packed:1200,basket:1200}
 const kits=new Map
 const kit=(look,s)=>{let k=look+Math.floor(s/PART);if(!kits.has(k))kits.set(k,{look,p:[],n:[],c:[],u:[],i:[]});return kits.get(k)}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],minus=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],unit=a=>{let l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l]}
@@ -68,15 +77,14 @@ const block=(s,o,S,O,r,high)=>{let [x,z]=at(s,o),[u,v]=at(S,O),y=townGnd((x+u)/2
 const ringAt=(s,list)=>list.map(([o,y])=>{let [x,z]=at(s,o);return [x,y,z]})
 
 // ---------------------------------------------------------------- kerbs
-const open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]+1.5)||NOKERB.some(([a,b,k])=>k===side&&s>a&&s<b)
 for(let side of [-1,1])for(let [a,b] of road.parts){
- let from=null;for(let s=a+3;s<=b;s+=3){
+ let from=null,open=road.kerbless,like=s=>{let k=KERBS.find(k=>k[2]===side&&s>=k[0]&&s<k[1]);return k?KERB[k[3]]:CONCRETE};for(let s=a+3;s<=b;s+=3){
   let shut=s+3>b||open(s,side)||from!==null&&s-from>=120;if(from===null){if(!open(s,side))from=s;continue}
   if(!shut)continue
   let to=open(s,side)?s-3:s;if(to>from){
    let ends=[open(from-3,side)||from<=a+3,open(to+3,side)||to+3>b],low=s=>.12*Math.min(ends[0]?smooth(from-.2,from+1.2,s):1,ends[1]?smooth(to+.2,to-1.2,s):1) // it dips where a side street begins
    loft('plain',from,[...ends[0]?[from,from+.6]:[],...stops(from+(ends[0]?1.2:0),to-(ends[1]?1.2:0),4),...ends[1]?[to-.6,to]:[]],s=>{let e=edge(s,side),y=floor(s,side*e),h=low(s);return ringAt(s,[[side*(e-.01),y-.2],[side*e,y+h-.015],[side*(e+.03),y+h],[side*(e+.16),y+h],[side*(e+.18),y-.3]])},
-    (s,j)=>CONCRETE.map(v=>v*(.72+.4*noise(s*.7,side*3+j*.2))*(j===1?.8:1)),side)}
+    (s,j)=>like(s).map(v=>v*(.72+.4*noise(s*.7,side*3+j*.2))*(j===1?.8:1)),side)}
   from=open(s,side)?null:to}}
 
 // ---------------------------------------------------------------- the verges: rough grass that is mown now and then, with a ragged edge
@@ -90,13 +98,13 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
    diffuseColor.rgb*=mix(vec3(1.),vec3(1.16,.98,.72),smoothstep(.45,.9,bald))*(.84+.32*vn(vAt.xz*7.));`)}
  turf.customProgramCacheKey=()=>key+' verge'
  for(let side of [-1,1])for(let [a,b] of road.parts){
-  let shut=s=>open(s,side),from=null
+  let shut=s=>road.open(s,side),from=null
   for(let s=a+3;s<=b;s+=3){
    if(from===null){if(!shut(s))from=s;continue}
    let end=shut(s)||s+3>b;if(!end&&s-from<PART)continue
    let to=shut(s)?s-3:s;if(to>from){
     let list=stops(from,to,3),p=[],r=[],uv=[],i=[],ACROSS=[0,.3,.6,.85,1.15]
-    list.forEach((s,n)=>{let e=edge(s,side)+.17,w=ramp(VERGE,s,side<0?1:2);ACROSS.forEach((t,k)=>{let [x,z]=at(s,side*(e+w*t));p.push(x,gnd(x,z)+.03,z);r.push(t);uv.push(x/GROUND[7].k,z/GROUND[7].k);if(n&&k){let d=p.length/3-1,m=ACROSS.length,q=[d-m-1,d-m,d-1,d];side>0?i.push(q[0],q[2],q[1],q[1],q[2],q[3]):i.push(q[0],q[1],q[2],q[1],q[3],q[2])}})})
+    list.forEach((s,n)=>{let e=edge(s,side)+(road.kerbless(s,side)?-.03:.17),w=ramp(VERGE,s,side<0?1:2);ACROSS.forEach((t,k)=>{let [x,z]=at(s,side*(e+w*t));p.push(x,gnd(x,z)+.03,z);r.push(t);uv.push(x/GROUND[7].k,z/GROUND[7].k);if(n&&k){let d=p.length/3-1,m=ACROSS.length,q=[d-m-1,d-m,d-1,d];side>0?i.push(q[0],q[2],q[1],q[1],q[2],q[3]):i.push(q[0],q[1],q[2],q[1],q[3],q[2])}})})
     let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rim',new T.Float32BufferAttribute(r,1));g.setIndex(i);g.computeVertexNormals();g.computeBoundingSphere()
     let o=new T.Mesh(g,turf);Object.assign(o.userData,{within:1200,still:true,solid:false});o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
    from=shut(s)?null:to}}}
@@ -104,17 +112,17 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
 // ---------------------------------------------------------------- the steel barrier: a W-shaped beam on posts of dark timber
 {
  const SPAN=3.81,BEAM=[[0,.435],[.02,.45],[.083,.50],[.083,.53],[0,.585],[0,.615],[.083,.67],[.083,.70],[.02,.75],[0,.765]],BEHIND=.56
- for(let [a,b,side] of STEEL){
-  let n=Math.round((b-a)/SPAN),span=(b-a)/n
+ for(let [a,b,side,o0,o1] of STEEL){
+  let n=Math.round((b-a)/SPAN),span=(b-a)/n,line=s=>o0?mix(o0,o1,smooth(a,b,s)):edge(s,side)+BEHIND
   // at both ends the beam turns away from the road, so that no car runs into the end of it
   let aside=s=>{let d=Math.min(s-a,b-s);return d<2?.6*(1-d/2)**2:0}
   for(let k=0;k<n;k+=20){let from=a+k*span,to=Math.min(b,from+20*span)
    loft('steel',from,stops(from,to,span/2).flatMap((s,i,l)=>s<a+2&&i<2||s>b-2&&i>l.length-3?i?[s-.6,s]:[s,s+.6]:[s]).filter((s,i,l)=>s>=from&&s<=to&&(!i||s>l[i-1]+.05)),
-    s=>{let e=edge(s,side)+BEHIND-.075+aside(s),y=floor(s,side*(e+.1));return ringAt(s,BEAM.map(([out,h])=>[side*(e-out),y+h]))},
+    s=>{let e=line(s)-.075+aside(s),y=floor(s,side*(e+.1));return ringAt(s,BEAM.map(([out,h])=>[side*(e-out),y+h]))},
     (s,j)=>{let joint=Math.abs((s-a)/span-Math.round((s-a)/span))<.05,t=noise(s*.45+9,j*.6),k=.62+.55*noise(s*.13,j*.9+3);return ZINC.map((v,c)=>mix(v*k,RUST[c]*.8,(joint?.35:0)+.35*smooth(.62,.85,t)))},side,true)}
-  for(let k=0;k<=n;k++){let s=a+k*span,o=side*(edge(s,side)+BEHIND+aside(s)),y=floor(s,o),w=.8+.4*hash(k,a);post('plain',s,o,y-.6,y+.74,.075,.075,TIMBER.map(v=>v*w))
+  for(let k=0;k<=n;k++){let s=a+k*span,o=side*(line(s)+aside(s)),y=floor(s,o),w=.8+.4*hash(k,a);post('plain',s,o,y-.6,y+.74,.075,.075,TIMBER.map(v=>v*w))
    if(k%4===2){let f=.05;post('plain',s,o,y+.74,y+.84,.012,f,k%8===2?C3(0xd8d6cf):C3(0xa32219))}
-   if(k<n)block(s,o,s+span,side*(edge(s+span,side)+BEHIND+aside(s+span)),.12,.78)}}
+   if(k<n)block(s,o,s+span,side*(line(s+span)+aside(s+span)),.12,.78)}}
 }
 
 // ---------------------------------------------------------------- four steel ropes through slim posts
@@ -139,23 +147,59 @@ for(let [a,b] of WHITEWASH){
   g.i.push(n0,n0+1,n0+2,n0,n0+2,n0+3)}
  for(let s=a;s<b;s+=6)block(s,side*(edge(s,side)+.75),Math.min(b,s+6),side*(edge(Math.min(b,s+6),side)+.75),.22,.76)}
 
-// ---------------------------------------------------------------- walls of tan stone
-for(let [high,thick,line] of STONE){
- // the corners are cut to the middle of the angle, so that the wall runs round them without a gap
- let p=line.map(q=>at(...q)),away=p.map((q,i)=>{let a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [-(b[1]-a[1])/l,(b[0]-a[0])/l]}),list=[]
- for(let i=0;i<p.length-1;i++){let l=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]),n=Math.max(1,Math.round(l/2.5));for(let k=i?1:0;k<=n;k++)list.push([mix(p[i][0],p[i+1][0],k/n),mix(p[i][1],p[i+1][1],k/n),mix(away[i][0],away[i+1][0],k/n),mix(away[i][1],away[i+1][1],k/n)])
-  solid(p[i][0],p[i][1],p[i+1][0],p[i+1][1],thick/2,false,false,townGnd(...p[i])-.5,townGnd(...p[i])+high)}
- let edgeOf=(q,o,y)=>[q[0]+q[2]*o,y,q[1]+q[3]*o]
- loft('packed',line[0][0],list,q=>{let t=thick/2,y=townGnd(q[0],q[1]);return [edgeOf(q,-t,y-.4),edgeOf(q,-t,y+high),edgeOf(q,t,y+high),edgeOf(q,t,y-1.4)]},(q,j)=>{let k=.95+.3*noise(q[0]*.4,q[1]*.4);return [k,k*.98,k*.94]},1)
- loft('plain',line[0][0],list,q=>{let t=thick/2+.05,y=townGnd(q[0],q[1])+high;return [edgeOf(q,-t,y-.005),edgeOf(q,-t,y+.07),edgeOf(q,t,y+.07),edgeOf(q,t,y-.005)]},(q,j)=>CONCRETE.map((v,c)=>v*[1,.93,.82][c]*(.8+.3*noise(q[0],q[1]))),1)}
-for(let [a,b] of RETAIN){
- let side=-1,shape=s=>road.cutting(s)
- loft('packed',a,stops(a,b,2),s=>{let c=shape(s),y=road.level(s);return ringAt(s,[[side*(c.foot-.34),y-.3],[side*(c.foot+.02),y+c.high+.12],[side*(c.foot+.42),y+c.high+.14],[side*(c.foot+.44),y+c.high-.4]])},(s,j)=>{let k=.95+.3*noise(s*.3,j);return [k,k*.98,k*.94]},side)
- loft('plain',a,stops(a,b,2),s=>{let c=shape(s),e=edge(s,side)+.17,y=road.level(s);{let g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(c.foot-.2),g(c.foot-.2)+.03],[side*(c.foot-.1),y]])}},(s,j)=>CONCRETE.map(v=>v*(.85+.3*noise(s*.5,j))),side)}
+// ---------------------------------------------------------------- low walls and parapets
+const shade=(q,k)=>q.map(v=>v*k),DUSTY=[1,.93,.82]
+const WALL={ // look, the colour of a face at a place and a height of 0 or 1, and of the coping if there is one
+ tan:{look:'packed',face:k=>[k,k*.98,k*.94],cap:q=>CONCRETE.map((v,c)=>v*DUSTY[c]*q)},
+ pink:{look:'packed',face:k=>[k*1.12,k*.96,k*.86],cap:null},
+ white:{look:'packed',face:k=>[k*1.62,k*1.66,k*1.66],cap:null},
+ plaster:{look:'plain',face:(k,h,n)=>WHITE.map((v,c)=>mix(v,DIRT[c]*.8,h?.1*n:.35+.4*n)*(.66+.34*k)),cap:q=>WHITE.map(v=>v*(.6+.36*q))},
+ concrete:{look:'plain',face:(k,h,n)=>CONCRETE.map((v,c)=>v*[.84,.95,1.06][c]*(.44+.26*k)*(h?1:.8)*(1-.25*n)),cap:null}}
+for(let [kind,high,thick,line] of LOW){
+ // it follows the road between two points of its line. The corners are cut to the middle of the angle
+ let {look,face,cap}=WALL[kind],p=[];for(let i=0;i<line.length-1;i++){let [s,o]=line[i],[S,O]=line[i+1],n=Math.max(1,Math.round(hypot(S-s,O-o)/2.5));for(let k=i?1:0;k<=n;k++)p.push([...at(mix(s,S,k/n),mix(o,O,k/n)),mix(s,S,k/n)])}
+ let list=p.map((q,i)=>{let a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1]);return [q[0],q[1],-(b[1]-a[1])/l,(b[0]-a[0])/l,q[4]]})
+ let edgeOf=(q,o,y)=>[q[0]+q[2]*o,y,q[1]+q[3]*o],up=high-(cap?.07:0),straight=Math.abs(line[0][1])<9.2&&Math.abs(line.at(-1)[1])<9.2,base=q=>straight?road.level(q[4]):townGnd(q[0],q[1]),low=q=>Math.min(townGnd(q[0],q[1]),townGnd(q[0]+q[2]*.6,q[1]+q[3]*.6),townGnd(q[0]-q[2]*.6,q[1]-q[3]*.6))
+ for(let i=0;i<list.length-1;i+=2){let a=list[i],b=list[Math.min(list.length-1,i+2)];solid(a[0],a[1],b[0],b[1],thick/2,false,false,low(a)-.5,base(a)+high)}
+ loft(look,line[0][0],list,q=>{let t=thick/2,y=base(q);return [edgeOf(q,-t,low(q)-.4),edgeOf(q,-t,y+up),edgeOf(q,t,y+up),edgeOf(q,t,low(q)-1.2)]},(q,j)=>face(.95+.3*noise(q[0]*.4,q[1]*.4),+(j===1||j===2),smooth(.35,.8,noise(q[0]*.7,q[1]*.7))),1)
+ if(cap)loft('plain',line[0][0],list,q=>{let t=thick/2+.05,y=base(q)+up;return [edgeOf(q,-t,y-.005),edgeOf(q,-t,y+.07),edgeOf(q,t,y+.07),edgeOf(q,t,y-.005)]},q=>cap(.8+.3*noise(q[0],q[1])),1)}
+for(let [a,b,side,out] of JERSEY)for(let s=a;s<b-2;s+=5.1){
+ let half=[[.3,-.1],[.3,.08],[.13,.33],[.085,.8]],ring=s=>ringAt(s,[...half.map(([o,y])=>[side*(out-o),road.level(s)+.06+y]),...half.slice().reverse().map(([o,y])=>[side*(out+o),road.level(s)+.06+y])])
+ loft('plain',s,[s,s+5],ring,(q,j)=>WHITE.map(v=>v*(.78+.2*noise(q*.9,j*1.3)-(j===0||j===7?.18:0))),side);block(s,side*out,s+5,side*out,.28,.85)}
+
+// ---------------------------------------------------------------- walls that hold the slope. city/atlantic.js cuts the ground upright behind them
+// what lies between the kerb and the foot of the wall
+const drain=(a,b,side,foot,colour)=>loft('plain',a,stops(a,b,2),s=>{let e=edge(s,side)+.17,far=foot(s),g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(far-.2),g(far-.25)+.05],[side*(far-.1),road.level(s)]])},(s,j)=>colour.map(v=>v*(.85+.3*noise(s*.5,j))),side)
+const SHADE=C3(0x2c241a)
+for(let [a,b,kind,far,tiers] of road.walls){
+ let side=-1,shape=s=>road.cutting(s),level=s=>road.level(s),high=s=>shape(s).high
+ if(kind==='stone'){
+  loft('packed',a,stops(a,b,2),s=>{let c=shape(s),y=level(s);return ringAt(s,[[side*(c.foot-.34),y-.3],[side*(c.foot+.02),y+c.high+.12],[side*(c.foot+.42),y+c.high+.14],[side*(c.foot+.44),y+c.high-.4]])},(s,j)=>WALL.tan.face(.95+.3*noise(s*.3,j)),side)
+  drain(a,b,side,s=>shape(s).foot,CONCRETE)}
+ if(kind==='gabion'){
+  let up=tiers>1?1.1:1.6,step=1.2,ragged=(s,k)=>.09*(noise(s*.8,k*7)-.5),ring=s=>{let y=level(s),l=[[far,-.35]];for(let k=0;k<tiers;k++){let o=far+k*step;if(k)l.push([o,up*k-.05]);l.push([o+.05,up*(k+1)+ragged(s,k)],[o+(k<tiers-1?step:.62),up*(k+1)+.03+ragged(s,k)])}l.push([far+(tiers-1)*step+.66,up*tiers-.5]);return ringAt(s,l.map(([o,h])=>[side*o,y+h]))}
+  loft('basket',a,stops(a,b,2.5),ring,(s,j)=>{let k=.86+.4*noise(s*.35,j*1.7);return [k,k*.97,k*.92]},side)
+  for(let s=a;s<b;s+=8)block(s,side*(far+.3),Math.min(b,s+8),side*(far+.3),.3,up*tiers+.2)}
+ if(kind==='crib'){ // beams along the road, short ones laid across between them, and earth and shade in the openings
+  let lean=.25,TIER=.92,front=h=>far+h*lean,pale=(s,k)=>CONCRETE.map((v,c)=>v*[.97,1,1][c]*(.60+.34*noise(s*.31,k*3.7)))
+  loft('plain',a,stops(a,b,2),s=>{let h=high(s),y=level(s);return ringAt(s,[[side*(far+.32),y-.2],[side*(front(h*.5)+.32),y+h*.5],[side*(front(h)+.32),y+h-.05],[side*(front(h)+1.6),y+h+.12]])},(s,j)=>SHADE.map((v,c)=>mix(v,[.115,.082,.05][c],.15+.7*noise(s*.9,j*2.3+4))),side)
+  for(let k=0;k<6;k++){let y0=k*TIER,runs=[];for(let s=a;s<=b;s+=1){let on=high(s)>y0+.22,l=runs.at(-1);if(on){if(l&&l[1]===s-1)l[1]=s;else runs.push([s,s])}}
+   for(let [p,q] of runs)if(q-p>3){
+    loft('plain',p,stops(p,q,3),s=>{let y=level(s)+y0;return ringAt(s,[[side*(front(y0)+.34),y],[side*front(y0),y],[side*(front(y0)+.03),y+.25],[side*(front(y0)+.34),y+.25]])},(s,j)=>pale(s,k+j*.1).map(v=>v*(j===0?.5:1)),side)
+    for(let s=p+.5+(k%2)*.9;s<q-.3;s+=CITY.small?3.66:1.83)if(high(s)>y0+TIER-.1){let y=level(s)+y0,o=front(y0+.55)+.1;post('plain',s,side*o,y+.25,y+TIER,.12,.13,pale(s,k+9).map(v=>v*.86))}}}
+  drain(a,b,side,()=>far-.32,shade(CONCRETE,.62))
+  loft('plain',a,stops(a,b,3),s=>{let y=level(s);return ringAt(s,[[side*(far-.36),y-.1],[side*(far-.36),y+.36],[side*(far-.08),y+.38],[side*(far-.06),y]])},(s,j)=>CONCRETE.map(v=>v*(.55+.3*noise(s*.6,j))),side)
+  for(let s=a;s<b;s+=8)block(s,side*(far+.2),Math.min(b,s+8),side*(far+.2),.5,high(s)+.2)
+  // where streams run under the road: an opening with bars in a frame of concrete
+  for(let [p,q,h] of CULVERTS)if(p>a&&q<b){
+   let y=level((p+q)/2);loft('plain',p,[p,q],s=>ringAt(s,[[side*(far-.42),y-.2],[side*(far-.42),y+h]]),()=>[.012,.012,.012],side)
+   for(let s of [p,(p+q)/2,q])post('plain',s,side*(far-.2),y-.2,y+h+.06,s===p||s===q?.24:.14,.34,pale(s,2))
+   loft('plain',p,[p-.24,q+.24],s=>ringAt(s,[[side*(far+.5),y+h],[side*(far-.56),y+h],[side*(far-.56),y+h+.36],[side*(far+1.2),y+h+.38]]),(s,j)=>pale(s,j).map(v=>v*(j?1:.4)),side)
+   for(let s=p+.4;s<q-.2;s+=.28)post('steel',s,side*(far-.47),y,y+h,.012,.012,RUST)}}}
 
 for(let g of kits.values()){
  let b=new T.BufferGeometry();for(let [k,a,n] of [['position',g.p,3],['normal',g.n,3],['color',g.c,3],['uv',g.u,2]])b.setAttribute(k,new T.Float32BufferAttribute(a,n))
  b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true,solid:false});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
-Object.assign(road,{verge:VERGE,open}) // open: no kerb and no verge there
+road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o])
 CITY.roadside={triangles:[...kits.values()].reduce((n,g)=>n+g.i.length/3,0),steel:STEEL,rope:ROPE}
 }

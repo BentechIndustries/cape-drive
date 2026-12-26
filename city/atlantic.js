@@ -15,32 +15,35 @@ const edgeOf=(s,side)=>ramp(road.wide,s,side<0?1:2) // how far the tar reaches
 // ---------------------------------------------------------------- the cuttings
 // Where the road was cut into the slope is in the table CUTS of city/victoria-road.js.
 const CUTS=road.cuts
-const RETAIN=[4204,4240],WHITEWASH=[3964,4036] // walls in front of a cutting, built in city/roadside.js
+const WHITEWASH=[3964,4036] // a low wall in front of a cutting. This one and those in road.walls are built in city/roadside.js
+const walled=(s,long,...what)=>road.walls.reduce((t,[a,b,kind])=>what.includes(kind)?Math.max(t,Math.min(smooth(a-long,a-long*.12,s),smooth(b+long,b+long*.12,s))):t,0)
 const CAP=34 // as far out the ground above a cutting has come down to the slope that was there
 const LEVEL_=[];for(let s=0;s<=road.long;s+=4){let y=0;for(let k=-3;k<4;k++)y+=townGnd(...at(clamp(s+k*4,0,road.long)));LEVEL_.push(y/7)}
 const levelAt=s=>{let q=clamp(s/4,0,LEVEL_.length-1.001),i=Math.floor(q);return mix(LEVEL_[i],LEVEL_[i+1],q-i)} // of the road
 const cutAt=new Int8Array(Math.ceil(road.long)+2).fill(-1);CUTS.forEach((c,k)=>{for(let s=Math.floor(c[0][0]);s<=c.at(-1)[0];s++)cutAt[s]=k})
-// the shape of a cutting at s: how far from the middle of the road its corners lie, and how high above the road
+// the shape of a cutting at s: how far from the middle of the road its corners lie, and how high above the road. flat: held
+// upright by a wall, wall: behind a wall that reaches only up to its foot, bank: behind the whitewashed one
 function cutShape(s){
  let c=CUTS[cutAt[clamp(Math.round(s),0,cutAt.length-1)]];if(!c)return null
- let flat=Math.min(smooth(RETAIN[0]-4,RETAIN[0]-.5,s),smooth(RETAIN[1]+4,RETAIN[1]+.5,s)),bank=Math.min(smooth(WHITEWASH[0],WHITEWASH[0]+1.5,s),smooth(WHITEWASH[1],WHITEWASH[1]-1.5,s))
+ let flat=walled(s,4,'stone','crib'),wall=walled(s,.7,'gabion'),even=Math.max(flat,wall),kerb=1-.5*(road.kerbless(s-1.5,-1)+road.kerbless(s+1.5,-1)),bank=Math.min(smooth(WHITEWASH[0],WHITEWASH[0]+1.5,s),smooth(WHITEWASH[1],WHITEWASH[1]-1.5,s))
  let wave=((noise(s,3,17)-.5)+(noise(s,9,7)-.5)*.6)*(1-flat),edge=edgeOf(s,-1)
- let foot=Math.max(edge+1.7,ramp(c,s,1)+wave*.9),rubble=Math.max(.2+.5*bank,ramp(c,s,2)*(.75+.5*noise(s,5,9)*(1-flat))),high=ramp(c,s,3),run=ramp(c,s,4)
+ let foot=Math.max(edge+1.7,ramp(c,s,1)+wave*.9*(1-wall)),rubble=Math.max(.2+.5*bank,ramp(c,s,2)*mix(.75+.5*noise(s,5,9)*(1-flat),1,wall)),high=ramp(c,s,3),run=ramp(c,s,4)
  high=Math.max(rubble+.1,high*(1+.17*wave));run*=1+.2*(noise(s,21,11)-.5)*(1-flat)
- return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6),flat,bank,ends:smooth(0,18,Math.min(s-c[0][0],c.at(-1)[0]-s))}}
-const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0,flat:0,bank:0,ends:0}
+ return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6),flat,wall,bank,kerb,ends:smooth(0,18,Math.min(s-c[0][0],c.at(-1)[0]-s))}}
+const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0,flat:0,wall:0,bank:0,kerb:0,ends:0}
 function shapeAt(s,c=shape_){ // the same object each time unless one is given
  let i=Math.floor(s),a=shapes_[i],b=shapes_[i+1];if(!a||!b)return null
- let t=s-i,q=1-t;c.edge=a.edge*q+b.edge*t;c.foot=a.foot*q+b.foot*t;c.rubble=a.rubble*q+b.rubble*t;c.high=a.high*q+b.high*t;c.crest=a.crest*q+b.crest*t;c.rock=a.rock*q+b.rock*t;c.orange=a.orange*q+b.orange*t;c.flat=a.flat*q+b.flat*t;c.bank=a.bank*q+b.bank*t;c.ends=a.ends*q+b.ends*t
+ let t=s-i,q=1-t;for(let k in shape_)c[k]=a[k]*q+b[k]*t
  return c}
-const start=c=>c.edge+.17+.5*c.bank // behind the kerb, or behind the face of the whitewashed wall
+const start=c=>c.edge+.17*c.kerb+.5*c.bank // behind the kerb, or behind the face of the whitewashed wall
 // Height above the road at `out` metres from its middle, before rocks and gullies are worked into it. NaN beyond the
 // cutting. back: how high the slope is where the ground above the cutting reaches it, own: the slope at that very place, or
 // nothing. At both ends of a cutting its upper part runs out into the slope.
 function profile(c,out,back,own){
  let a=start(c);if(out<a||out>CAP)return NaN
- let verge=c.edge+1.3,y=.18+.46*c.bank;if(out<verge)return mix(.1+.36*c.bank,y,(out-a)/(verge-a))
- if(out<c.foot)return mix(y,c.rubble,(out-verge)/(c.foot-verge))
+ let verge=c.edge+1.3,y=.1+.08*c.kerb+.46*c.bank;if(out<verge)return mix(.04+.06*c.kerb+.36*c.bank,y,(out-a)/(verge-a))
+ let knee=mix(verge,Math.max(verge,c.foot-.3),c.wall);if(out<knee)return y
+ if(out<c.foot)return mix(y,c.rubble,(out-knee)/(c.foot-knee))
  if(out<c.crest)return mix(c.rubble,c.high,(out-c.foot)/(c.crest-c.foot))
  let t=(out-c.crest)/(CAP-c.crest),y1=mix(c.high,back,t)+(1-t)*t*2.2;return own===undefined||c.ends>=1?y1:mix(own,y1,c.ends)}
 // The ground there, for wheels, feet and whatever is planted. See onShelf() in index.html
@@ -76,13 +79,15 @@ vec4 blocks(vec2 p){
   float g=grain(vAt,k,.37),fineG=grain(vAt,k,1.3),relief_=g*.7+fineG*.5*close;vec2 tilt=vec2(0.);
   vec3 rock=diffuseColor.rgb*(.62+1.55*mix(.25,g,.9))*(1.+(fineG-.25)*1.3*close);
   #ifdef CUT
-   float hard=1.-vSpot.z;vec2 q=vSpot.xy;q+=.5*(vec2(vn(q*.8),vn(q*.8+9.))-.5);
+   float hard=1.-vSpot.z;vec2 q=vSpot.xy;q+=.7*(vec2(vn(q*.8),vn(q*.8+9.))-.5)+.14*(vec2(vn(q*2.9+3.),vn(q*2.9+21.))-.5)+.05*(vec2(vn(q*8.),vn(q*8.+5.))-.5)*close;
    vec4 A=blocks(q*vec2(.52,.80)),B=blocks(q*vec2(1.7,2.3)+A.w*7.);
    float r0=vn(vec2(q.x*1.25+1.2*vn(q*.35),q.y*.16)),r1=vn(vec2((q.x+.16)*1.25+1.2*vn(q*.35),q.y*.16));
-   tilt=hard*(A.xy*1.25+B.xy*.85*(.25+.75*close))+(1.-hard)*vec2((r0-r1)*2.6,(vn(q*2.2)-.5)*.3);
-   float joint=hard*max(.75*(1.-smoothstep(.0,.055,A.z)),.45*close*(1.-smoothstep(0.,.09,B.z)));
-   rock*=mix(1.,(.74+.5*A.w)*(.84+.32*B.w),hard)*mix(1.,.82+.36*r0,1.-hard);
-   rock=mix(rock,rock*vec3(.74,.78,.84),smoothstep(.52,.78,vn(q*vec2(.3,.42)+4.))*.7*hard); // greyer where it has been open for long
+   tilt=hard*(A.xy*.95+B.xy*.6*(.25+.75*close)+.55*(vec2(vn(q*2.3+40.),vn(q*2.3+60.))-.5))+(1.-hard)*vec2((r0-r1)*2.6,(vn(q*2.2)-.5)*.3);
+   // joints open and close again, and some long ones run through all the blocks
+   float sheet=q.y*.42+q.x*.07+.55*vn(q*vec2(.23,.31)+13.),open=smoothstep(.34,.62,vn(q*.55+17.)),long_=(1.-smoothstep(.0,.022,abs(fract(sheet)-.5)))*smoothstep(.45,.6,vn(q*vec2(.3,.8)+27.));
+   float joint=hard*max(max(.62*open*(1.-smoothstep(.0,.05,A.z)),.34*close*(1.-smoothstep(0.,.09,B.z))),.6*long_);
+   rock*=mix(1.,(.90+.20*A.w)*(.93+.14*B.w)*(.80+.42*fbm(q*vec2(.7,1.1)+2.))*(.80+.40*vn(q*vec2(2.3,3.7)+8.)),hard)*mix(1.,.82+.36*r0,1.-hard);
+   rock=mix(rock,rock*vec3(.74,.78,.84),smoothstep(.45,.8,fbm(q*vec2(.3,.42)+4.))*.7*hard); // greyer where it has been open for long
    rock=mix(rock,rock*vec3(1.12,.80,.58),smoothstep(.55,.8,vn(q*vec2(.45,.2)+31.))*.6*hard); // rust along the seams
    rock*=1.-.35*smoothstep(.55,.8,vn(vec2(q.x*.9,q.y*.09+5.)))*hard; // dark streaks where water runs down
    rock*=1.-.55*joint;
@@ -119,7 +124,7 @@ const hewn=granite(true),worn=granite(false)
 
 // ---------------------------------------------------------------- the faces of the cuttings
 {
- const DENSE=CITY.small?1.4:.62,PIECE=60
+ const DENSE=CITY.small?1.4:.62,PIECE=60,PLAIN=CITY.small?110:210
  // Blocks between joints: which one a spot on the face lies in, how far it stands out and how near its edge the spot is
  let cell=(p,q)=>{let i=Math.floor(p),j=Math.floor(q),best=9,next=9,id=0,cx=0,cy=0
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){let x=i+a+.5+.72*(hash(i+a,j+b+.31)-.5),y=j+b+.5+.6*(hash(i+a+.7,j+b)-.5),d=Math.max(Math.abs(p-x),Math.abs(q-y)*1.1)+.25*hypot(p-x,q-y);if(d<best){next=best;best=d;id=hash(i+a+.11,j+b+.57);cx=p-x;cy=q-y}else if(d<next)next=d}
@@ -135,29 +140,34 @@ const hewn=granite(true),worn=granite(false)
  let pushed=(s,h,t,c)=>out(s,h,c)*(1-c.flat)*smooth(1,4,c.high)*smooth(0,.14,t)*(1-.5*smooth(.8,1,t))
  // how much higher the face is there than its even slope, `d` metres from the middle of the road
  road.face=(s,d)=>{let c=shapeAt(s);if(!c||d<c.foot||d>c.crest)return 0;let t=(d-c.foot)/(c.crest-c.foot),up=c.high-c.rubble,l=c.crest-c.foot;return pushed(s,mix(c.rubble,c.high,t),t,c)*hypot(up,l)/l}
- let TAN=[.50,.355,.205],PALE=[.60,.475,.325],ORANGE=[.56,.265,.12],EARTH=[.44,.31,.17],GRASS=[.30,.25,.12]
+ let TAN=[.50,.355,.205],PALE=[.60,.475,.325],ORANGE=[.56,.265,.12],CREAM=[.735,.64,.485],EARTH=[.44,.31,.17],GRASS=[.30,.25,.12]
  CUTS.forEach(cut=>{
   let s0=cut[0][0],s1=cut.at(-1)[0],n=Math.max(1,Math.round((s1-s0)/PIECE))
   for(let part=0;part<n;part++){
-   let from=mix(s0,s1,part/n),to=mix(s0,s1,(part+1)/n),cols=Math.round((to-from)/DENSE),ROWS=CITY.small?[2,3,8,2]:[2,4,17,3],rows=ROWS.reduce((a,b)=>a+b)
+   let from=mix(s0,s1,part/n),to=mix(s0,s1,(part+1)/n),cols=4*Math.ceil((to-from)/(shapeAt((from+to)/2).flat>.5?2:DENSE)/4),ROWS=CITY.small?[2,3,8,2]:[2,4,17,3],rows=ROWS.reduce((a,b)=>a+b)
    let P=new Float32Array((cols+3)*(rows+1)*3),C=new Float32Array(P.length),L=new Float32Array(P.length),N=[],index=[],w=rows+1
    for(let i=-1;i<=cols+1;i++){ // one column more on both sides, so that the light passes over the seam between two pieces
     let s=clamp(from+(to-from)*i/cols,s0,s1-.01),c=shapeAt(s),y0=levelAt(s),[x,z,u,v]=at(s),back=backAt(s),r=0
     let slope=[-(c.high-c.rubble),c.crest-c.foot],l=hypot(...slope);slope=[slope[0]/l,slope[1]/l] // straight out from the face: across and up
     let tall=smooth(1,4,c.high)
     let set=(d,y,push,colour,loose)=>{let o=(i+1)*w+r++;d+=slope[0]*push;y+=slope[1]*push;P[o*3]=x-u*d;P[o*3+1]=y0+y;P[o*3+2]=z-v*d;C.set(colour,o*3);L[o*3]=s;L[o*3+1]=y;L[o*3+2]=loose}
-    let blend=(a,b,t)=>a.map((q,k)=>mix(q,b[k],t)),stone=(h,t)=>{let k=noise(s*1.3,h*2.2,7);let q=blend(blend(TAN,PALE,smooth(.35,.8,k)*(.4+.6*c.rock)),ORANGE,clamp(c.orange*(.55+.9*noise(s+90,h,6))+.5*smooth(.72,1,t)-.15,0,1));return q.map(v=>v*(.86+.28*noise(s,h*3,2.1)))}
+    let blend=(a,b,t)=>a.map((q,k)=>mix(q,b[k],t)),stone=(h,t)=>{let k=noise(s*1.3,h*2.2,7);let q=blend(blend(TAN,PALE,smooth(.35,.8,k)*(.4+.6*c.rock)),ORANGE,clamp(c.orange*(.55+.9*noise(s+90,h,6))+.5*smooth(.72,1,t)*(1+Math.min(0,c.orange))-.15,0,1));if(c.orange<0)q=blend(q,CREAM,clamp(-c.orange*(.55+.8*noise(s+50,h,5)),0,1));return q.map(v=>v*(.86+.28*noise(s,h*3,2.1)))}
     for(let k=0;k<ROWS[0];k++){let d=mix(start(c)+.001,c.edge+1.3,k/ROWS[0]);set(d,profile(c,d,back)-(k?0:.02),0,blend(GRASS,EARTH,.35+.4*noise(s,k,3)),1)}
-    for(let k=0;k<ROWS[1];k++){let t=k/ROWS[1],d=mix(c.edge+1.3,c.foot,t);set(d,profile(c,d,back)+(noise(s,d*2,1.7)-.5)*.5*t*tall,0,blend(GRASS,EARTH,.3+.6*noise(s,d,2.6)),1)}
+    for(let k=0;k<ROWS[1];k++){let t=k/ROWS[1],d=mix(c.edge+1.3,c.foot,t);set(d,profile(c,d,back)+(noise(s,d*2,1.7)-.5)*.5*t*tall*(1-Math.max(c.flat,c.wall)),0,blend(GRASS,EARTH,.3+.6*noise(s,d,2.6)),1)}
     for(let k=0;k<ROWS[2];k++){let t=k/ROWS[2],d=mix(c.foot,c.crest,t),h=mix(c.rubble,c.high,t);set(d,h,pushed(s,h,t,c),blend(EARTH,stone(h,t),smooth(-.08,.12,t)).map(v=>v*(1-dark_)),1-c.rock*smooth(1.02,.8,t))}
     let own=d=>townGnd(x-u*d,z-v*d)-y0
     for(let k=0;k<ROWS[3];k++){let d=c.crest+k*.9;set(d,profile(c,d,back,own(d))+(k===ROWS[3]-1?-.12:.04)+(noise(s,d*3,2)-.5)*.3*(k<2),0,blend(EARTH,GRASS,k*.4),1)}
     {let d=c.crest+ROWS[3]*.9+.6;set(d,profile(c,d,back,own(d))-.7,0,GRASS,1)}}
    for(let i=0;i<cols+2;i++)for(let k=0;k<rows;k++){let a=i*w+k,b=a+w;if((k+i)%2)index.push(a,b,a+1,b,b+1,a+1);else index.push(a,b+1,a+1,a,b,b+1)}
    let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(index);g.computeVertexNormals()
-   g.setIndex(index.slice(rows*6,-rows*6)) // the columns outside were only there for the light
+   index=index.slice(rows*6,-rows*6) // the columns outside were only there for the light
+   // further off a plainer shape, with every fourth column and row
+   let near_=index.length,mid=ROWS[0]+ROWS[1],row=[0,ROWS[0]];for(let k=mid;k<mid+ROWS[2]-1;k+=4)row.push(k);row.push(mid+ROWS[2],rows)
+   for(let i=1;i<=cols;i+=4)for(let k=1;k<row.length;k++){let a=i*w,b=a+4*w,l=row[k-1],h=row[k];index.push(a+l,b+l,a+h,b+l,b+h,a+h)}
+   g.setIndex(index)
    g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('spot',new T.BufferAttribute(L,3));g.computeBoundingSphere()
-   scene(new T.Mesh(g,hewn),1400,false)}}) // it throws no shadow: that would only fall on itself, in specks
+   let far=index.length-near_,ball=g.boundingSphere,o=scene(new T.Mesh(g,hewn),1400,false) // it throws no shadow: that would only fall on itself, in specks
+   o.onBeforeRender=(r,s,eye)=>{let close=eye.position.distanceTo(ball.center)-ball.radius<PLAIN;g.setDrawRange(close?0:near_,close?near_:far)}}})
  // The ground above, up to where the slope of the land is reached again. It is drawn like the land round it.
  let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
  let veld=groundMaterial(GROUND[8],'top',{townMap:{value:black},townBox:{value:new T.Vector3(0,0,1e6)}}),k8=GROUND[8].k
@@ -218,7 +228,7 @@ const clear=(x,z,r)=>roadAt(x,z)[0]>r+.8&&!houseAt(x,z)
 for(let [s,o,long,wide=long*(.68+.24*pseudo(s)),high=Math.min(long,wide)*(.42+.24*pseudo(s+.4)),turn=pseudo(s+.8)*180] of BOULDERS){let [x,z]=at(s,o);lay(x,z,long,wide,high,PI/2+heading(s)+turn*PI/180)}
 HEAPS.forEach(([s,o,r,n,a,b],q)=>{for(let k=0;k<n;k++){let i=q*31+k,far=r*pseudo(i+.1)**.7,w=pseudo(i+.2)*6.28,[x,z]=at(s+far*cos(w),o+far*sin(w)),long=a+(b-a)*pseudo(i+.3)**1.8,wide=long*(.62+.3*pseudo(i+.4));if(clear(x,z,long*.5))lay(x,z,long,wide,wide*(.4+.35*pseudo(i+.5)),pseudo(i+.6)*3.1)}})
 // the row of stones that keeps cars on the lay-by
-for(let [s0,s1,far,widen] of road.laybys)for(let s=s0+widen*.55,k=0;s<s1-widen*.45;k++){let edge=edgeOf(s,1),o=mix(edge,far,Math.min(smooth(0,widen,s-s0),smooth(0,widen,s1-s)))+.35+.5*pseudo(k+s0),l=.95+.75*pseudo(k*3+s0),[x,z]=at(s,o);lay(x,z,l,l*.8,l*(.5+.25*pseudo(k+.4)),pseudo(k+.7)*3.1,{size:'mid',tone:1.04});s+=l+1.1+1.5*pseudo(k*7+s0)}
+for(let [s0,s1,far,widen,side,,row] of road.laybys)if(row)for(let s=s0+widen*.55,k=0;s<s1-widen*.45;k++){let edge=edgeOf(s,side),o=side*(mix(edge,far,Math.min(smooth(0,widen,s-s0),smooth(0,widen,s1-s)))+.35+.5*pseudo(k+s0)),l=.95+.75*pseudo(k*3+s0),[x,z]=at(s,o);lay(x,z,l,l*.8,l*(.5+.25*pseudo(k+.4)),pseudo(k+.7)*3.1,{size:'mid',tone:1.04});s+=l+1.1+1.5*pseudo(k*7+s0)}
 
 // ---------------------------------------------------------------- rock at the water
 // Sand instead of rock: Llandudno Beach, Oudekraal and Cozy Beach, boxes round their outlines on the map.
