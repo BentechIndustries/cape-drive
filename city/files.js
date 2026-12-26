@@ -164,6 +164,9 @@ banner-plane
 wingsuit
 residents
 patrol
+gunfire-data
+pistol
+gunfire
 armed
 response
 witnesses

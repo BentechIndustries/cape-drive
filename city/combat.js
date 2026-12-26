@@ -691,6 +691,13 @@ function bruise(much){
  health-=much;hurtAt=clock;flash=1;hero.jolt=-3.8;stop=Math.max(stop,.05)
  impactSound('punch',9,person);if(toss)loseGrip()
  knockedOut()}
+// A bullet has hit the player. (dx,dz): the way it flew. It throws the view back from there, and costs them their hold on things
+function shot(much,dx,dz){
+ if(out)return
+ let [lx,lz]=looking();boxing.struck([dz*lx-dx*lz,.1,-dx*lx-dz*lz],1.25);health-=much;hurtAt=clock;flash=1;flinch=clock+.2;hero.jolt=-2.6
+ CITY.gunfire.play('body',cam.position,1.1);impactSound('punch',12,person);if(toss)loseGrip()
+ if(hero.mode==='foot'&&hero.grounded){vx=vx*.6+dx*1.4;vz=vz*.6+dz*1.4}else if(Math.random()<.5)knockOff()
+ knockedOut()}
 function knockedOut(){if(health<=0){health=0;out={t:0,done:false};CITY.batons?.lose();kick=null;if(toss)endToss();keys={};knockOff()}}
 // Stopped by the police: down on the knees and the same dark moment with another word, but nobody is hurt. then() is called while it is dark
 function arrest(word,then){if(!out){out={t:0,done:false,word,then};kick=null;if(toss)endToss();keys={}}}
@@ -1068,6 +1075,7 @@ function live(h,dt){
   return}
  if(b.rise){getUp(h,dt);return}
  if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
+ if(b.act==='duck'){CITY.bystanders.duck(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
@@ -1085,9 +1093,9 @@ function live(h,dt){
  else if(b.act==='flee'){
   if(!walk&&owner(h)&&!b.ran&&!(b.wait>0)&&d<40){b.act='square';b.t=0;b.away=0} // that is their car
   if(b.wait>0){b.wait-=dt;h.speed=1}
-  else{let r=go(h,-dx+b.side*d*.25,-dz,b.pace,dt);if(r!==false)face(h,r,dt)
+  else{let r=b.panic>clock?go(h,...CITY.bystanders.apart(h,dx,dz,d),b.pace,dt):go(h,-dx+b.side*d*.25,-dz,b.pace,dt);if(r!==false)face(h,r,dt)
    else face(h,Math.atan2(dx,dz),dt)
-   if(d>42||b.t>16&&d>14){b.act='leave';b.t=0}}}
+   if((d>42||b.t>16&&d>14)&&!(b.panic>clock)){b.act='leave';b.t=0}}}
  else if(b.act==='leave'){
   if(b.fights&&walk&&d<6&&b.t>2&&flash>.2){b.act='square'}
   let hx=h.homeX-h.x,hz=h.homeZ-h.z;if(h.tough&&hypot(hx,hz)<.35){b.back=true;release(h);return}
@@ -1589,7 +1597,7 @@ function footMeets(k){
 
 // ---------------------------------------------------------------- every frame
 function step(dt){
- CITY.bystanders?.step(dt)
+ CITY.bystanders?.step(dt);CITY.gunfire?.step(dt);CITY.armed?.signs(dt)
  clock+=dt
  if(out){ // knocked out: the picture goes, and comes back with the street quiet again
   out.t+=out.word?dt*.6:dt;keys={};vx*=Math.exp(-dt*6);vz*=Math.exp(-dt*6);hero.dip=Math.min(.62,out.t*1.6);hero.roll=out.word?0:Math.min(.5,out.t*.9)
@@ -1724,5 +1732,5 @@ function draw(dt,elapsed){
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={moves:PUNCHED,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const api={moves:PUNCHED,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 return api})()

@@ -5480,16 +5480,16 @@ function parkSolid(){
   for(let [di,dj,p,q] of [[-1,0,[i,j],[i,j+1]],[1,0,[i+1,j],[i+1,j+1]],[0,-1,[i,j],[i+1,j]],[0,1,[i,j+1],[i+1,j+1]]])if(!full(i+di,j+dj)){let a=h(...p),b=h(...q);tri(a,b,P(...q,.1));tri(a,P(...q,.1),P(...p,.1))}}}
 // Things that move by themselves and can be climbed: {x,z,r,solids()}, where solids() gives [nine numbers, steepness] each
 const movers=[]
-// visits each triangle near a box on the ground once: f(vertices, offset, steepness)
+// visits each triangle near a box on the ground once: f(vertices, offset, steepness, and the car or whatever else moves that it belongs to)
 function nearSolids(x0,z0,x1,z1,f){
- let bus=CITY.buses.within();if(bus&&CITY.buses.busAt((x0+x1)/2,hero.y,(z0+z1)/2)===bus){for(let [v,u] of trafficSolid(bus))f(v,0,u);return} // in a bus only the bus is solid, whatever stands close to the road
+ let bus=CITY.buses.within();if(bus&&CITY.buses.busAt((x0+x1)/2,hero.y,(z0+z1)/2)===bus){for(let [v,u] of trafficSolid(bus))f(v,0,u,bus);return} // in a bus only the bus is solid, whatever stands close to the road
  let q=solids,tick=++q.tick
  for(let i=Math.floor(x0/SOLID);i<=Math.floor(x1/SOLID);i++)for(let j=Math.floor(z0/SOLID);j<=Math.floor(z1/SOLID);j++){
   let c=q.cells.get(solidKey(i,j));if(c)for(let k of c)if(q.seen[k]!==tick){q.seen[k]=tick;f(q.p,k*9,q.up[k])}}
  if(mall?.on)return
- if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
- for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
- for(let o of rides()){let l=halfOf(o)[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
+ if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u,golfShape)
+ for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u,o)
+ for(let o of rides()){let l=halfOf(o)[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u,o)}}
 // What can be ridden: the traffic, and the cars of the trains near the player, which city/trains.js keeps in trains
 const trains=[]
 const rides=()=>trains.length?[...trains,...nearbyCars]:nearbyCars,halfOf=o=>o.half||FLEET[o.kind].half
@@ -5555,6 +5555,21 @@ function firstAt(cut,y){
  let best=null
  for(let c of cut){let [s,h,u,v]=c;if((h<y)===(v<y))continue
   let d=s+(y-h)/(v-h)*(u-s);if(d>=0&&(!best||d<best[0]))best=[d,c[4],c[5]]}
+ return best}
+// The first thing that a line through the air meets, for bullets, no further than `far` metres off: {d, n, on}. n is the way
+// it faces, on what it belongs to, see nearSolids. The ground itself is not in it
+function meets(x,y,z,dx,dy,dz,far){
+ let best=null
+ for(let s=0;s<far&&!(best?.d<=s);s+=6){
+  let e=Math.min(far,s+6),x0=x+dx*s,z0=z+dz*s,x1=x+dx*e,z1=z+dz*e
+  nearSolids(Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1),(p,k,up,on)=>{
+   let ax=p[k],ay=p[k+1],az=p[k+2],ex=p[k+3]-ax,ey=p[k+4]-ay,ez=p[k+5]-az,fx=p[k+6]-ax,fy=p[k+7]-ay,fz=p[k+8]-az
+   let px=dy*fz-dz*fy,py=dz*fx-dx*fz,pz=dx*fy-dy*fx,det=ex*px+ey*py+ez*pz;if(Math.abs(det)<1e-12)return
+   let tx=x-ax,ty=y-ay,tz=z-az,u=(tx*px+ty*py+tz*pz)/det;if(u<0||u>1)return
+   let qx=ty*ez-tz*ey,qy=tz*ex-tx*ez,qz=tx*ey-ty*ex,v=(dx*qx+dy*qy+dz*qz)/det;if(v<0||u+v>1)return
+   let d=(fx*qx+fy*qy+fz*qz)/det;if(d<0||d>far||best&&d>=best.d)return
+   let nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,l=Math.sqrt(nx*nx+ny*ny+nz*nz);if(nx*dx+ny*dy+nz*dz>0)l=-l
+   best={d,n:[nx/l,ny/l,nz/l],on:on||null,k:k/9}})}
  return best}
 const edgeOfMap=[]
 {let i=0;each(bounds,(x,z,l,r,X,Z,u,v)=>edgeOfMap.push([X,Z,u,v,borderFlags[i++]?.23:.13]))
@@ -7011,7 +7026,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
  zap(x,y,z,loud){zapSound(loud);sparks.at=hero.clock;sparks.o.position.set(x,y,z)}, // somebody else has touched an electric fence
  solids:{current:()=>solids,sure:(x,z)=>{let s=townSolids.sure;return !!s&&hypot(x-s[0],z-s[1])<s[2]-1},sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
-  floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
+  floor:floorAt,meets,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.
