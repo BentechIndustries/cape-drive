@@ -509,6 +509,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   if(area==='bowl'&&b[1]<170&&b[5]!=='roof'&&b[5]!=='residential'&&x>3560&&z<700&&z>1.18*x-5000&&x+z>3560){let p=b[2],tint=[0xd6d1c4,0xc3beb2,0xb9c0c1][Math.floor(hash(x,z)*3)];gone.add(b)
    if(b[1]>14)add.push(row(p,3.4,tint,()=>{mass(p,-1,3.3,plain(tint),{edge:.25});let e=edges(p).sort((a,b)=>b.l-a.l)[0];if(e.l>3)panel(store('trim',...e.m),e.m[0]+e.n[0]*.05,e.m[1]+e.n[1]*.05,.05,2.3,1,...e.n,C3(0x4b5a60),NOWIN,[7,.3,0,0],2.3)}));continue}
   if(DOCK(area,x,z)&&b[5]!=='roof'&&b[1]>90){let kind=b[5],h=kind==='storage_tank'?Math.max(9,Math.min(15,Math.sqrt(b[1])*.6)):b[1]>4000?10:b[1]>1200?8.5:b[1]>400?7:5
+   if(b.tall>2.4){let r=snug(b[2]),n=Math.min(r.w,r.d);h=kind==='storage_tank'?b.tall:Math.max(2.8,b.tall-(b[1]/r.s>.86?Math.min(2,n/Math.ceil(n/30)*.065):0))} // the mean height of the roof, from the survey
    if(kind==='residential'||kind==='hotel'||(b[0]||0)>3)continue
    let p=b[2];gone.add(b);add.push(row(p,h,kind==='storage_tank'?0xdcdbd4:SHEDS[Math.floor(hash(...p[0])*SHEDS.length)],()=>kind==='storage_tank'?tank(p,h):shed(p,h,Math.abs(size(p)))))}}
  lots(area,i,j,data)

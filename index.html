@@ -2091,7 +2091,7 @@ function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
 function rooflineOf(o){
  let [floors,area,p,,,type]=o,known=o.front||{};if(type==='roof')return Math.max(...p.map(q=>gnd(...q)))+5.3
  floors=known.floors||floors||(area<240?3:0);if(!floors)return 1e9
- let fh=known.high||o.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2)
+ let fh=known.high||o.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2);if(known.grow)fh=(known.was*fh+known.grow)/floors
  return Math.max(...(known.foot||p).map(q=>gnd(...q)))-.25+(known.lift||0)+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
 // A wall against a neighbour is only blank as far up as that neighbour reaches. Gives the stretches of the storeys above
 // the ground floor as [from, to, storeys that stay blank], cut between two windows so that these stay in line with the
@@ -2160,7 +2160,8 @@ function raise(item){ // one building, from its row in the table
  if(!look){let q=rnd();look=floors<=5?(q<.4?'deco':q<.78?'flats':'late'):(q<.62?'flats':q<.78?'late':'deco')}
  if(name==="Arthur's Seat Mansions")look='tower';if(name==='Pavilion Place')look='tower'
  if(known.look)look=known.look
- let fh=known.high||item.high||(plant?4.4:look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3),brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
+ let fh=known.high||item.high||(plant?4.4:look==='late'?3.2:look==='manor'||look==='main'?3.45:look==='church'?4.2:3);if(known.grow)fh=(known.was*fh+known.grow)/floors // city/hand-heights.js
+ let brick=(look==='flats'&&rnd()<.36)||(look==='house'&&rnd()<.07)||(church&&rnd()<.5)
  let paint=C3((brick?BRICK:look==='deco'||look==='main'?DECO.concat(PLASTER.slice(0,4)):look==='late'?LATE:look==='house'||look==='shed'?COTTAGE:PLASTER)[Math.floor(rnd()*99)%(brick?BRICK.length:look==='deco'||look==='main'?11:look==='late'?LATE.length:look==='house'||look==='shed'?COTTAGE.length:PLASTER.length)])
  if(kiosk)paint=C3(0xd0593f)
  if(item.wall!==undefined)paint=item.front?seen(item.wall):C3(item.wall) // wall and roof colours read off pictures, set by a file in the city folder
