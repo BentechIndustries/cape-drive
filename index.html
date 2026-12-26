@@ -4085,13 +4085,13 @@ function dentedModel(kind,level){
  list.push(l.dented=fleetLevel(l.made.map(o=>finer(o.geometry,most,(FLEET[kind].belt||1)-.02)),l.made.map(o=>o.material),60,l.body.customDepthMaterial));return l.dented}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
-function showFleet(){
+function showFleet(lists=[standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[]]){
  let [near,mid]=FLEET_NEAR[quality],reach=reachOf(),{x,z}=cam.position
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);if(o.seated)g.run.array[i*4+3]=0;if(o===CITY.passenger?.on)g.run.array[i*4]+=8*PI;g.tag.array[i]=o.tag+.99*(1-fade)
   if(o.dents){g.dentA.array.set(o.dents[0],i*4);g.dentB.array.set(o.dents[1],i*4);body.dented=true}else if(body.dented!==undefined){g.dentA.array.fill(0,i*4,i*4+4);g.dentB.array.fill(0,i*4,i*4+4)}}
- for(let list of [standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[]])for(let o of list){
+ for(let list of lists)for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
