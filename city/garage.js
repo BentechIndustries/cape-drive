@@ -232,9 +232,11 @@ function pose(){
  if(ours.full)turns+=(IDLE+(LIMIT-IDLE)*(walk?0:clamp(measured/ours.full[gearNum],(keys.w||keys.arrowup)&&!keys[' ']?.32:0,1))-turns)*(1-Math.exp(-lastDt*(shiftTime?30:measured<1&&turns>1.5?3:12)))
  legs.visible=!walk;moversEntry.x=pos.x;moversEntry.z=pos.z;moversEntry.r=ours.half[1]+.4}
 let lastDt=0,turns=1
-// The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there
+// The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there.
+// Whoever sits at the wheel of another car then arrives in that one, and the Golf waits where it is
 function reset(travelled){
  CITY.breakin?.stop(true);lastDt=siren=wish=flash=0;press9=null;best=null
+ if(travelled&&mine&&!walk){CITY.carjack.cancel();CITY.bail?.stop();return}
  own();CITY.crash?.repair()
  if(travelled)return
  for(let o of [...left])drop(o)
