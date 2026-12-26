@@ -233,8 +233,6 @@ function paint(pieces,part){
    let r=stripes>0?k:long-k,w=wide(find(r),r)/2,a=w-here(r).far,b=Math.max(...both(r,()=>-e*(w+.5)).map(o=>o.far-o.d))-w-.5
    if(a-b>.6&&a-b<9)for(let c of [a,b])bar(r,r-(a-b)*.35,e*c,e*(a+b)/2,.55,SIDE)}
   if(closed)for(let r=closed[0];r<closed[1];r+=5){let w=wide(find(r),r),a=w/2-.45,b=w/2-here(r).S+.1,box=[[r,a],[r+1,a],[r+5,b],[r+4,b]];box.forEach((p,i)=>{let n=box[(i+1)%4];bar(p[0],n[0],p[1],n[1],.13,SIDE)})}
- }else if(CITY.areas.some(o=>o.two?.[first.name])){ // a freeway of the island: as tools/city.py paints it on the ground before and after
-  solidLine(()=>2.4,.12,SIDE);dashes(()=>-1.3,2.8,6.2,.11)
  }else{ // lanes change in number with the width of the road
   let lanes=w=>Math.max(1,Math.round(w/3.5))
   for(let n=2;n<=lanes(most);n++)for(let j=1;j<n;j++)dashes(w=>w*(j/n-.5),1.5,3,.13,(r,f)=>lanes(wide(find(r),r))===n&&shown(r,f))

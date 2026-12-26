@@ -117,7 +117,7 @@ function sorted(takes){
  let made=new WeakMap,of=data=>{let cells=made.get(data);if(cells)return cells;made.set(data,cells=new Map)
   data.ground.forEach(([v,index],layer)=>{if(takes(layer))for(let i=0;i<index.length;i+=3)intoCells(cells,[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]))});return cells}
  of.again=data=>made.delete(data);return of}
-const pavedCells=sorted(k=>!SOFT.has(k)),wetCells=sorted(k=>WET.has(k)),pondCells=sorted(k=>POND.has(k)),parkCells=sorted(k=>k===7||k===12)
+const tarCells=sorted(k=>k===0),pavedCells=sorted(k=>!SOFT.has(k)),wetCells=sorted(k=>WET.has(k)),pondCells=sorted(k=>POND.has(k)),parkCells=sorted(k=>k===7||k===12)
 const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
 const covers=(cells,x,z)=>{let l=cells.get(cellAt(x,z));if(l)for(let t of l)if(onTriangle(x,z,t))return true;return false}
 // a place, or a circle of `m` metres round it
@@ -132,6 +132,8 @@ const tables=new Map,NONE=[],tablesAt=(x,z)=>tables.get(Math.floor(x/SIZE)*65536
 function setTable(sq,data){let k=sq.i*65536+sq.j,l=(tables.get(k)||NONE).filter(d=>d!==sq.data);if(data)l.push(data);tables.set(k,l);sq.data=data}
 const groundAt=(x,z,m,cells)=>{if(CITY.river?.(x,z,0)<0)return true;for(let d of tablesAt(x,z))if(touches(cells(d),x,z,m))return true;return false}
 CITY.paved=(x,z,m=1)=>groundAt(x,z,m,pavedCells)
+// tar only, while the table of a square is still being laid out. Beyond its edges a street counts, as wide as its own table says
+const tarOf=(i,j,data)=>{let cells=tarCells(data);return (x,z)=>Math.floor(x/SIZE)===i&&Math.floor(z/SIZE)===j?covers(cells,x,z):roadAt(x,z)[0]<0}
 // Water, or a court: from the map, the older middle of the map, and the pools of streets modelled by hand or by rule,
 // which put their outlines into CITY.basins as soon as they are known.
 const basins=new Map;let known=0
@@ -172,11 +174,11 @@ CITY.tile=(area,i,j,data)=>{
   let faces=([x,z,r,e])=>shut.some(([[X,Z,R],p])=>hypot(X-x,Z-z)<R+13&&[1,3,5,7,9,11].some(d=>inside(x+e*d*cos(r),z-e*d*sin(r),p)))
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
- CITY.layStops(area,i,j,data)
+ let tar=tarOf(i,j,data);CITY.layStops(area,i,j,data,tar)
  CITY.lanes.clear(data,i,j)
  for(let b of data.B)addHouse(b[2],b)
  let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6,shelters=CITY.stopPosts(near)
- CITY.spread(data,[CITY.older,...beside(sq).filter(o=>o!==sq&&o.data).map(o=>o.data)],shelters.map(([x,z,room])=>({x,z,room})))
+ CITY.spread(data,[CITY.older,...beside(sq).filter(o=>o!==sq&&o.data).map(o=>o.data)],shelters.map(([x,z,room])=>({x,z,room})),tar)
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){
@@ -205,7 +207,7 @@ CITY.tile=(area,i,j,data)=>{
    cuts.sort((a,b)=>a-b)
    for(let i=1;i<cuts.length;i++){
     let [s,e]=[cuts[i-1],cuts[i]],at=t=>t===0?path[k-1]:t===1?path[k]:[x+(u-x)*t,z+(v-z)*t],q=quarter(x+(u-x)*(s+e)/2,z+(v-z)*(s+e)/2)
-    if(q!==own){own=q;(q.things.curbs??=[]).push(run=[at(s)])}
+    if(q!==own){own=q;let [X,Z]=at(s);(q.things.curbs??=[]).push(run=[path[0][2]?[X,Z,path[0][2]]:[X,Z]])} // each part keeps the paint of the whole
     run.push(at(e))}}}
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -234,7 +236,7 @@ const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f
 const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
 function* flatGround(sq){
  let pos=[],tones=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno'||sq.area==='tafelberg')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
  let o=flatMesh(pos,0,flatMat,tones);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
@@ -641,9 +643,10 @@ const deckMeshes=[]
      let low=[0,.5,1].some(t=>open(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,A[1]+(B[1]-A[1])*t,s.n))?-.05:0
      face([under(A),under(B),move(B,low),move(A,low)],out)
      if(h[0]+h[1]<.9)continue
-     // the wall stops where another deck joins, checked every metre or so, so that none stands across a lane
+     // the wall stops where another deck joins, or a road beside a ramp that is still low, checked every metre or so, so that
+     // none stands across a lane
      let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
-     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n))continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
+     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n)||y-gnd(x,z)<1.1&&roadAt(x+out[0]*.6,z+out[2]*.6)[0]<0)continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
      for(let [from,to] of shut){let [A_,B_,C,D]=[mix(A,B,from/cuts),mix(A,B,to/cuts),mix(E,F,from/cuts),mix(E,F,to/cuts)];wall(A_,B_,C,D)}
      function wall(A,B,C,D){
      let [u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
@@ -669,8 +672,9 @@ CITY.buildingsNear=(x,z,r)=>{
  let out=[]
  for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.core?undefined:s.area])
  return out}
-// places for a parked car that parked() left free, as [x, z, r, in a car park], in the quarters shown close up (city/car-guards.js)
-CITY.freeBays=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).flatMap(q=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&hypot(c[0]-x,c[1]-z)<r&&hash(c[0]+5.3,c[1]-2.9)>=PARKED).map(([x,z,r])=>[x,z,r,q.sq.area==='signal']))
+// The places for a parked car that are off the street, by quarter, for the quarters shown close up within r: a name for the quarter,
+// and [x, z, r, whether parked() left it free] for each (city/car-guards.js)
+CITY.offStreet=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).map(q=>[q.sq.area+q.x+','+q.z,()=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&c[3]!=='sale'&&(c[3]||roadAt(c[0],c[1])[0]>1.2)).map(([x,z,r])=>[x,z,r,hash(x+5.3,z-2.9)>=PARKED])])
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
 // the kerbs of every quarter that is loaded, as {x, z: its middle, reach, paths} (tools/check_ground.js)

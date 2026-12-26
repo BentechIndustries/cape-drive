@@ -19,7 +19,7 @@ CLEAR, LEAST = 2.5, 2.2     # from the kerb to a fence, and from the middle of a
 WALK, DRIVE = 3, 6          # how wide a way in is, on foot and by car
 SHORT = 3                   # a piece shorter than this between two houses is left out
 # The harbour's own sidings and tracks that end between houses have no fence of the railway
-AREAS = [box(3700, 640, 8470, 3000), box(6480, 480, 8470, 700), box(7400, 2900, 8470, 6940)]
+AREAS = [box(3700, 640, 8470, 3000), box(6480, 480, 8470, 700), box(7400, 2900, 8470, 8190)]
 # Tracks that one fence does not follow: the old brewery siding and the one to the harbour under the N1
 LEAVE = shapely.union_all([box(7400, 6100, 7600, 6700), box(6150, 540, 6330, 655)])
 # Works and yards that lie inside the fence as a whole, with everything between their sidings
@@ -27,11 +27,17 @@ WORKS = [
     Polygon([(6300, 1090), (6440, 1000), (6750, 690), (6930, 700), (7122, 728), (7128, 815), (7215, 832), (7272, 884), (7360, 899), (7560, 925), (7870, 880), (7700, 945), (7385, 1165), (7300, 1205), (7000, 1180)]),
     Polygon([(7900, 1260), (8300, 1180), (8464, 1160), (8464, 1240), (8290, 1440), (8200, 1462), (7990, 1440), (7850, 1418)]),
     Polygon([(7825, 481), (8464, 481), (8464, 535), (7700, 700)]),
+    # the green between Harfield Road and the station, fenced at the pavement
+    Polygon([(7889, 7909), (7895, 7953), (7899, 7960), (7918, 7991), (7936, 8017), (7947, 8037), (7981, 8090), (8009, 8135), (8020, 8155), (8029, 8180), (8037, 8178), (8026, 8150), (8000, 8096), (7966, 8030), (7910, 7924)]),
 ]
 # Ends that are carried on by hand: from here to a wall of the station, or to the end of another piece
 JOINS = [((3903.6, 924.1), Point(3893.8, 916)), ((4198.3, 914.2), Point(4180.2, 898.6)), ((8206.8, 3473.2), (8209.5, 3478))]
 # Where city/spencer-road.js has the fences: Foundry Road, its car park and the way into Salt River station
 BY_HAND = LineString([(7384.5, 1290), (7385.4, 1294.6), (7383.1, 1302), (7383.3, 1305.2), (7406.7, 1316.1), (7429, 1325.1), (7498.2, 1351.2), (7517.9, 1362.1), (7539.4, 1377), (7552.5, 1388.1), (7566.9, 1402.5)]).buffer(3)
+# Buildings on pillars or posts, beside which the fence goes on: Stadium on Main over Claremont Boulevard, a platform roof at Claremont
+PILLARS = [Point(7540, 7050), Point(7572, 7233)]
+WAYS_IN = [(Point(7573.9, 7269.2), 3.4)]  # ways in that are not on the map: beside the station building in Claremont
+NO_WAY = shapely.union_all([box(7540, 6940, 7575, 7150), box(7880, 7900, 7910, 7925)])  # paths that run along the fence and only touch its line
 NORTH = 481  # the harbour's side of the yards, where the map of the tracks is cut off: the fence closes them there
 # [part of the map, kind, look]: the first that holds the middle of a piece counts
 LOOKS = [
@@ -40,6 +46,14 @@ LOOKS = [
     (box(7600, 5560, 8060, 6010), 'planted'),   # White Road and Dundee Terrace: no fence, a row of agaves.
     (box(7630, 6010, 7850, 6480), 'wall'),      # the back of the rugby ground and the brewery
     (box(7500, 6690, 7620, 6940), 'hedge'),     # Claremont Boulevard
+    (box(7500, 6940, 7572, 7090), 'hedge'),     # and on, creepers over the palisade
+    (box(7500, 7150, 7572, 7188), 'hedge'),
+    (box(7500, 7195, 7577, 7275), 'plaster'),   # the wall in front of the platform of Claremont station
+    # Harfield Road: a low fence round the green, creepers past the station. Worcester Street: dark netting, then wire
+    (Polygon([(7880, 7940), (7925, 7940), (7975, 8036), (7950, 8052), (7880, 7960)]), 'low'),
+    (Polygon([(7950, 8052), (7975, 8036), (8040, 8160), (8046, 8200), (8000, 8200)]), 'hedge'),
+    (Polygon([(7912, 7925), (7940, 7910), (8060, 8105), (8010, 8105), (7975, 8036)]), 'darkmesh'),
+    (Polygon([(8010, 8105), (8060, 8105), (8090, 8200), (8046, 8200)]), 'mesh'),
 ]
 
 
@@ -57,6 +71,7 @@ def main():
         m = re.search(r'\{.*\}', open(f, encoding='utf8').read(), re.S)
         for b in json.loads(m.group(0)).get('B', []) if m else []:
             p = Polygon(b[2]).buffer(0)
+            if any(p.contains(q) for q in PILLARS): continue
             if p.intersects(near) and p.area > 12 and b[1] <= 350 or p.intersects(near) and not p.buffer(-1).intersects(track): houses.append(p)
     houses = shapely.union_all(houses)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2) for w, p, *_ in land['decks']]
@@ -94,9 +109,10 @@ def main():
         rim = LineString(ring.simplify(.35).coords)
         cuts = []
         for g, wide in ins:
-            for p in points(rim.intersection(g)): cuts.append((rim.project(p), wide))
+            for p in points(rim.intersection(g).difference(NO_WAY)): cuts.append((rim.project(p), wide))
         for g in gates:
             if g.geom_type == 'Point' and rim.distance(g) < 5: cuts.append((rim.project(g), DRIVE))
+        cuts += [(rim.project(p), wide) for p, wide in WAYS_IN if rim.distance(p) < 5]
         for s in low:
             q = rim.intersection(s)
             if not q.is_empty: cuts.append((rim.project(q.centroid), max(WALK, min(8, q.length + 1))))

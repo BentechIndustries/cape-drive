@@ -232,10 +232,8 @@ clear(S,92,240,-187,-97)
  // three pairs of black tennis courts beyond it
  for(let o of [150,181,212]){lay(S,4,rect(260,293,o-15,o+15));near(S,276.5,o,22,()=>{for(let s of [-1,1])tennis(sub(S,276.5+s*7.6,o,90))});lines_(S,[[260,o-15,'mesh',{h:2.4}],[293,o-15,'mesh',{h:2.4}],[293,o+15,'mesh',{h:2.4}],[260,o+15,'mesh',{h:2.4}],[260,o-15]]);clear(S,260,293,o-15,o+15)}
 }
-{ // the way in from Newlands Avenue, white walls on both sides of it
+{ // the way in from Newlands Avenue. The white walls on both sides of it are in city/newlands-road.js
  let G=frame(6611,6012.6,-30.6);gateway(G,-5.4,5.4,.4,'SACS');bare(G,-7,7,-6,12)
- let south=shift(AVENUE,-8.2),k={h:1.9,col:WHITE,piers:7},left=between(south,6572,6604.9),right=between(south,6615.4,6734);left.push(G.at(-6.15,.4));right.unshift(G.at(6.15,.4));left.unshift([6587.6,6042.4],[6577.3,6043.8]);right.push([6740.8,5938.8]) // and round the corner to the houses on both sides
- for(let l of [left,right])lines_(MAP,l.map((q,i)=>i<l.length-1?[...q,'wall',k]:q))
  plant(G,6,12,3.8,[-9,8],[9,8],[-9,15],[10,15])
 }
 
