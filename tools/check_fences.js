@@ -63,7 +63,7 @@ function prepare(){
  const W=fenceWatch,tables=[],tile=CITY.tile
  CITY.step=()=>{} // the game would forget what is far from the player
  CITY.tile=(area,i,j,data)=>{if(tables.some(t=>t[0]===area&&t[1]===i&&t[2]===j))return;W.on=false;tile(area,i,j,data);W.on=true;tables.push([area,i,j,data])}
- const solids=[],empty=()=>{for(const e of furniture.splice(0))solids.push(e);blocks.length=shopfronts.length=lights9.length=yardPlants.length=0;batches.clear();for(const k in signQuads)signQuads[k].length=0;for(const k in lines)lines[k].length=0}
+ const solids=W.solids=[],empty=()=>{for(const e of furniture.splice(0))solids.push(e);blocks.length=shopfronts.length=lights9.length=yardPlants.length=0;batches.clear();for(const k in signQuads)signQuads[k].length=0;for(const k in lines)lines[k].length=0}
  for(const e of furniture)solids.push(e)
  const base=[W.sheets,W.tops,solids.slice()] // drawn while the page loaded: Sea Point and Green Point
  // at: [x, z, half the width, half the depth, radius or 0]

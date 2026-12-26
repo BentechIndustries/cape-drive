@@ -7,6 +7,7 @@
 //   node tools/site_fences.js folder part/parts file    one part of the work, written to a file as JSON, to run several at once
 //   node tools/site_fences.js folder join file...       puts such files together
 //   node tools/site_fences.js folder add file...        puts them in with the places that are there already
+//   node tools/site_fences.js folder houses             after new tables for the map: which houses stand in the grounds
 // With ONLY='Police|Malta|substation 5203,1200' set, only the places whose name and middle match are worked out.
 // Look at the result with tools/check_fences.js, which also reports a place on this list that has no fence.
 const fs=require('fs'),path=require('path'),{watch,prepare}=require('./check_fences.js')
@@ -44,9 +45,17 @@ const KX=92400,KZ=110920,to=c=>[(c[0]-18.385)*KX,(-33.916-c[1])*KZ]
 const read=f=>JSON.parse(fs.readFileSync(path.join(folder,f+'.json')))
 const middle=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length)
 
+// The rules give a house a garden wall along the street. The houses in these grounds have the fence instead, so their walls have to
+// go: a stretch in the tables of the map names its house by a number made of the first corner
+function houses(sites){
+ const list=[],hash=([x,z])=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return +(s-Math.floor(s)).toFixed(3)},CITY={local:[],tile:(area,i,j,data)=>{for(const b of data.B)list.push([...middle(b[2]),hash(b[2][0])])}},run=f=>new Function('CITY',fs.readFileSync(f,'utf8'))(CITY),at=path.join(__dirname,'../city')
+ for(const area of fs.readdirSync(at,{withFileTypes:true}))if(area.isDirectory())for(const f of fs.readdirSync(path.join(at,area.name)))if(/^-?\d+_-?\d+\.js$/.test(f))run(path.join(at,area.name,f))
+ for(const s of sites){const e=s[4],xs=e.map(p=>p[0]),zs=e.map(p=>p[1]),box=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];s[5]=[...new Set(list.filter(([x,z])=>x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&within([x,z],e)).map(q=>q[2]))].sort()}
+ return sites}
+
 function write(sites){
- sites.sort((a,b)=>a[2][0][0][0]-b[2][0][0][0]||0)
- fs.writeFileSync(OUT,'// Made by tools/site_fences.js, not by hand. Outlines: Overture Maps, OpenStreetMap contributors (ODbL).\n// [kind, name, lines, gates: x, z, x, z and the way in, outline]\nCITY.sites=[\n'+sites.map(s=>JSON.stringify(s)).join(',\n')+']\n')
+ houses(sites).sort((a,b)=>a[2][0][0][0]-b[2][0][0][0]||0)
+ fs.writeFileSync(OUT,'// Made by tools/site_fences.js, not by hand. Outlines: Overture Maps, OpenStreetMap contributors (ODbL).\n// [kind, name, lines, gates: x, z, x, z and the way in, outline, the houses inside]\nCITY.sites=[\n'+sites.map(s=>JSON.stringify(s)).join(',\n')+']\n')
  console.log(sites.length+' places, '+Math.round(sites.reduce((a,s)=>a+s[2].reduce((b,l)=>b+l.slice(1).reduce((c,q,i)=>c+Math.hypot(q[0]-l[i][0],q[1]-l[i][1]),0),0),0)/1000)+' km of fence')}
 
 // ---- in the page
@@ -59,8 +68,20 @@ function lay([sites,seg]){
  const tidy=p=>{for(let i=1;i<p.length-1;i++){const a=[p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]],b=[p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]],l=hyp(...a),m=hyp(...b);if(l<.05||m<.05||(a[0]*b[0]+a[1]*b[1])/l/m<-.85&&Math.min(l,m)<8){p.splice(i,1);i=Math.max(0,i-2)}}return p}
  // fences and walls that are there already, drawn by hand or part of a plot
  const cells=new Map(),cell=(i,j)=>i+','+j,mark=(x,z)=>{const n=cell(Math.floor(x/2),Math.floor(z/2));if(!cells.has(n))cells.set(n,[]);cells.get(n).push([x,z])};for(const s of fenceWatch.sheets)if(!/walls\.js/.test(s.from)&&!s.house&&!s.leaf){const l=hyp(s.u-s.x,s.v-s.z),low=s.low??s.a0-gnd(s.x,s.z),high=s.high??s.a1-gnd(s.x,s.z);if(l<2||low>1||high<.8)continue;for(let k=0;k<=l;k++)mark(s.x+(s.u-s.x)*k/l,s.z+(s.v-s.z)*k/l)}
+ // is a place in the line one where a gate leads from the streets into the grounds? Metre by metre: what can be walked to outside, and
+ // which part of the ground inside is the largest
+ const leads=(P,others)=>{
+  const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),x0=Math.floor(Math.min(...xs))-40,z0=Math.floor(Math.min(...zs))-40,n=Math.ceil(Math.max(...xs))+41-x0,m=Math.ceil(Math.max(...zs))+41-z0,wall=new Set,at=(x,z)=>Math.round(x-x0)*m+Math.round(z-z0)
+  for(const l of others)l.forEach((b,i)=>{const a=l[i-1];if(a)for(let k=0,e=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])*2);k<=e;k++)wall.add(at(a[0]+(b[0]-a[0])*k/e,a[1]+(b[1]-a[1])*k/e))})
+  for(const l of cells.values())for(const [x,z] of l)if(x>x0&&z>z0&&x<x0+n&&z<z0+m)wall.add(at(x,z))
+  const kind=new Uint8Array(n*m),part=new Int32Array(n*m) // 1 the open ground outside, 2 inside
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=x0+i,z=z0+j;if(!wall.has(i*m+j)&&!houseAt(x,z))kind[i*m+j]=inside(x,z,P)&&clear(x,z)>=1.9?2:1}
+  const flood=(from,k,id)=>{const todo=from;let size=0;for(const c of todo)part[c]=id;while(todo.length){const c=todo.pop(),i=Math.floor(c/m),j=c%m;size++;for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const e=u*m+v;if(u>=0&&v>=0&&u<n&&v<m&&kind[e]===k&&!part[e]){part[e]=id;todo.push(e)}}}return size}
+  const road=[];for(let c=0;c<n*m;c++)if(kind[c]===1&&clear(x0+Math.floor(c/m),z0+c%m)<-.5)road.push(c);flood(road,1,1)
+  let main=0,most=0,id=1;for(let c=0;c<n*m;c++)if(kind[c]===2&&!part[c]){const size=flood([c],2,++id);if(size>most){most=size;main=id}}
+  return q=>[1.5,2.2].some(t=>part[at(q.x-q.n[0]*t,q.z-q.n[1]*t)]===1)&&[1.5,2.5,3.5].every(t=>part[at(q.x+q.n[0]*t,q.z+q.n[1]*t)]===main)}
  const fenced=(x,z)=>{let best=4,hit=null;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(const q of cells.get(cell(Math.floor(x/2)+i,Math.floor(z/2)+j))||[]){const d=hyp(q[0]-x,q[1]-z);if(d<best){best=d;hit=q}}return hit}
- for(const {kind,name,p:P,ways:own,beside=[]} of sites){
+ for(const {kind,name,p:P,ways:own,beside=[],others=[]} of sites){
   for(const l of beside)l.forEach((b,i)=>{const a=l[i-1];if(a)for(let k=0,m=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])*2);k<=m;k++)mark(a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m)})
   const A=P.reduce((s,[x,z],i)=>{const [u,v]=P[(i+1)%P.length];return s+x*v-u*z},0),turn=A>0?1:-1,pts=[]
   // the outline, a point a metre, each moved in until it is clear of the road
@@ -76,9 +97,10 @@ function lay([sites,seg]){
   const kept=[];for(const g of ways.sort((a,b)=>b[2]-a[2]))if(own||!kept.some(k=>hyp(k[0]-g[0],k[1]-g[1])<25))kept.push(g)
   const cut=(x,z,r)=>{for(const q of pts)if(!q.shut&&hyp(q.x-x,q.z-z)<r)q.open=1}
   for(const [x,z,wide] of kept){let best=null;for(const q of pts){const d=hyp(q.x-x,q.z-z);if(!q.shut&&d<(best?.d??9))best={d,q}}if(!best||!fitsUnder(best.q.x,best.q.z,2.4,.3))continue;cut(best.q.x,best.q.z,wide);if(wide>2)car=true}
-  // none for a car: one in the straight stretch closest to a road, with some fence left on both sides of it
-  if(!car&&pts.filter(q=>!q.open&&!q.shut).length>20)for(const side of [9,6]){let best=null
-   pts.forEach((q,i)=>{const a=pts[(i+6)%n],b=pts[(i-6+n)%n];for(let k=-side;k<=side;k++){const e=pts[(i+k+n)%n];if(e.open||e.shut)return}if(-((a.x-q.x)*(b.x-q.x)+(a.z-q.z)*(b.z-q.z))/(hyp(a.x-q.x,a.z-q.z)*hyp(b.x-q.x,b.z-q.z)||1)<.98)return;const c=clear(q.x,q.z);if(!best||c<best.c-.05)best={c,q}})
+  // none for a car: one in the straight stretch closest to a road, with some fence left on both sides of it, where people can walk up
+  // to it from a street and come into the main part of the grounds, if there is such a place
+  if(!car&&pts.filter(q=>!q.open&&!q.shut).length>20)for(const [side,led] of [[9,leads(P,others)],[6,leads(P,others)],[9],[6]]){let best=null
+   pts.forEach((q,i)=>{const a=pts[(i+6)%n],b=pts[(i-6+n)%n];for(let k=-side;k<=side;k++){const e=pts[(i+k+n)%n];if(e.open||e.shut)return}if(led&&!led(q))return;if(-((a.x-q.x)*(b.x-q.x)+(a.z-q.z)*(b.z-q.z))/(hyp(a.x-q.x,a.z-q.z)*hyp(b.x-q.x,b.z-q.z)||1)<.98)return;const c=clear(q.x,q.z);if(!best||c<best.c-.05)best={c,q}})
    if(best){cut(best.q.x,best.q.z,2.4);made=best.q;break}}
   // from here to there without a break
   const from=pts.findIndex(q=>q.open||q.shut),runs=[];let cur=null
@@ -110,6 +132,10 @@ function lay([sites,seg]){
    const h=[pts[i].x,pts[i].z];if(clear(k[0],k[1])>0)return gate(o,h,r.b==='open'?r.n.at(-1):s.n[0])
    const l=hyp(o[0]-h[0],o[1]-h[1]),d=[(o[0]-h[0])/l,(o[1]-h[1])/l];let t=.2,u=l;while(t<l&&clear(...go(h,d,t))>.6)t+=.1;while(u>t&&clear(...go(h,d,u))>.6)u-=.1
    keep.push({p:[h,go(h,d,t)],n:[],a:'shut',b:'shut'});put(...r.b==='open'?[r,1]:[s,0],go(h,d,u));gate(go(h,d,u),go(h,d,t),(r.b==='open'?r.n.at(-1):s.n[0]))}
+  // where the outline turns back along a road, the two ends can run past each other
+  const by=(q,l)=>l.some((b,k)=>{const a=l[k-1];if(!a)return false;const u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*u+(q[1]-a[1])*v)/(u*u+v*v||1)));return hyp(q[0]-a[0]-u*t,q[1]-a[1]-v*t)<1.5})
+  keep.forEach((r,i)=>{const s=keep[(i+1)%keep.length],[o,a]=r.p.slice(-2),b=s.p[0];if(r===s||r.b!=='open'||s.a!=='open'||(a[0]-o[0])*(b[0]-a[0])+(a[1]-o[1])*(b[1]-a[1])>=0)return
+   const end=r.p.slice(-20),start=s.p.slice(0,20);while(r.p.length>6&&by(r.p.at(-1),start)){r.p.pop();r.n.pop()}while(s.p.length>6&&by(s.p[0],end)){s.p.shift();s.n.shift()}})
   keep.forEach((r,i)=>{const s=keep[(i+1)%keep.length];if(r.b!=='open'&&s.a!=='open')return;const a=r.p.at(-1),b=s.p[0],l=hyp(b[0]-a[0],b[1]-a[1])
    const beside=own&&r.b!==s.a&&kept.find(k=>hyp(...(r.b==='open'?a:b).map((v,j)=>v-k[j]))<(clear(k[0],k[1])<0?11:k[2]+1.5));if(beside)return byHouse(r,s,beside)
    if(r.b==='open'&&s.a==='open'){if(l<1.6)return put(r,1,[...b]);if(l<8.8)return gate(a,b,r.n.at(-1))}
@@ -146,14 +172,16 @@ async function work(k,parts){
  await page.goto('file://'+index);await page.evaluate(prepare);await page.evaluate(`window.lay=${lay}`)
  const has=new Set(await page.evaluate(()=>CITY.areas.flatMap(a=>a.tiles.map(t=>t.join()))));const out=[]
  const there={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(there)
- for(const s of mine){const [x,z]=middle(s.p);s.beside=(s.by||[]).flatMap(n=>[...out,...there.sites].find(q=>q[1]===n)?.[2]||[])
+ for(const s of mine){const [x,z]=middle(s.p),known=[...out,...there.sites.filter(q=>!out.some(o=>o[1]===q[1]))];s.beside=(s.by||[]).flatMap(n=>known.find(q=>q[1]===n)?.[2]||[])
+  s.others=known.filter(q=>q[1]!==s.name||Math.hypot(...middle(q[4]).map((v,i)=>v-[x,z][i]))>30).flatMap(q=>q[2]).filter(l=>l.some(q=>Math.abs(q[0]-x)<400&&Math.abs(q[1]-z)<400))
   if([[x,z],...s.p].some(q=>!has.has(q.map(v=>Math.floor(v/500)).join())))continue // over the edge of the map
   const r=Math.max(...s.p.map(q=>Math.max(Math.abs(q[0]-x),Math.abs(q[1]-z))))+5,at=[x,z,r,r,0];await page.evaluate(at=>load(at),at);await page.evaluate(at=>build(at),at)
   const [o,lost]=await page.evaluate(v=>lay(v),[[s],seg.filter(([,l])=>l.some(q=>Math.abs(q[0]-x)<r+200&&Math.abs(q[1]-z)<r+200))]);out.push(...o);for(const l of lost)console.error('an end with nowhere to go:',...l)}
  await browser.close();return out}
 const within=([x,z],p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){const [u,v]=p[i],[a,b]=p[k];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 
-if(part==='join')write(more.flatMap(f=>JSON.parse(fs.readFileSync(f))))
+if(part==='houses'){const CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);write(CITY.sites)}
+else if(part==='join')write(more.flatMap(f=>JSON.parse(fs.readFileSync(f))))
 else if(part==='add'){const fresh=more.flatMap(f=>JSON.parse(fs.readFileSync(f))),CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);write([...CITY.sites.filter(s=>!fresh.some(f=>f[1]===s[1]&&Math.hypot(...middle(f[4]).map((v,i)=>v-middle(s[4])[i]))<30)),...fresh])}
 else if(part){const [k,n]=part.split('/').map(Number);work(k,n).then(o=>fs.writeFileSync(more[0],JSON.stringify(o)))}
 else if(folder)work(1,1).then(write)

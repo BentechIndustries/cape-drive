@@ -23,12 +23,13 @@ const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', /
  "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
  'Upper Cambridge Sports Field':(x,z)=>z>2310&&x<5130?'high':'palisade','Fort Wynyard':()=>'railings'}
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
+const ROUND=45 // how far from a house its garden wall can stand
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
 const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]]||[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
 for(let site of CITY.sites){
- let [,,lines,gates,edge]=site
+ let [,,lines,gates,edge,houses]=site
  for(let l of lines){
   // in stretches of 24 m at most, so that only what is near gets drawn
   let line=[];l.forEach((p,i)=>{let q=l[i+1];if(!q)return line.push(p);let L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(L/24)
@@ -42,15 +43,16 @@ for(let site of CITY.sites){
    // a wide gate slides open behind the fence, a small one is pushed open into the grounds
    if(L>3.6)bars([x+n*.45,z+m*.45],[x+n*.45-d[0]*L*.9,z+m*.45-d[1]*L*.9]) // the gate, slid open
    else bars([x,z],[x+n*(L-.1),z+m*(L-.1)])})} // the gate, pushed open
- let xs=edge.map(p=>p[0]),zs=edge.map(p=>p[1]),yard=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),edge]
- for(let i=Math.floor(yard[0]/500);i<=Math.floor(yard[2]/500);i++)for(let j=Math.floor(yard[1]/500);j<=Math.floor(yard[3]/500);j++)square(i*500+1,j*500+1).yards.push(yard)}
+ let xs=edge.map(p=>p[0]),zs=edge.map(p=>p[1]),yard=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),edge,new Set(houses)]
+ for(let i=Math.floor((yard[0]-ROUND)/500);i<=Math.floor((yard[2]+ROUND)/500);i++)for(let j=Math.floor((yard[1]-ROUND)/500);j<=Math.floor((yard[3]+ROUND)/500);j++)square(i*500+1,j*500+1).yards.push(yard)}
 const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if((cells.get(name(x+i*8,z+j*8))||[]).some(q=>Math.hypot(q[0]-x,q[1]-z)<r))return true;return false}
 CITY.siteFence=near
-// the stretches of garden wall that the map tables put along the same edge or in the grounds go, and what stood in the line
+// the stretches of garden wall that the map tables put along the same edge, in the grounds or in front of a house in the grounds go,
+// and what stood in the line
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let mine=SQUARES.get(i+','+j);if(!mine||data.fenced)return;data.fenced=true
- let yard=(x,z)=>mine.yards.some(y=>x>y[0]&&x<y[2]&&z>y[1]&&z<y[3]&&inside(x,z,y[4]))
- if(data.walls)data.walls=data.walls.filter(w=>!near(w[0],w[1],2.2)&&!yard(w[0],w[1]))
+ let yard=(x,z,house)=>mine.yards.some(y=>x>y[0]-ROUND&&x<y[2]+ROUND&&z>y[1]-ROUND&&z<y[3]+ROUND&&(y[5].has(house)||inside(x,z,y[4])))
+ if(data.walls)data.walls=data.walls.filter(w=>!near(w[0],w[1],2.2)&&!yard(w[0],w[1],w[4]))
  if(data.trees)data.trees=data.trees.filter(t=>!near(t[0],t[1],1.25))
  if(data.cars)data.cars=data.cars.filter(c=>!near(c[0],c[1],2.2))
  data.local=[...(data.local||[]),...mine.parts]})
