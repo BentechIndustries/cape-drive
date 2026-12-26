@@ -176,6 +176,7 @@ roadside
 fynbos
 chapmans-peak
 houtbay-homes
+houtbay-ways
 uct
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
