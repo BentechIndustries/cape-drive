@@ -16,22 +16,22 @@ const sign=(x,z,deg,y,text,w,h,col,board)=>{let P=frame(x,z,deg);near(P,0,0,w,()
 
 // ---------------------------------------------------------------- the hospital: d runs east and o south
 {
- const K=frame(9390,4170,4.3),ward={roof:'hip',pitch:.18,over:.5,col:PALE,tile:9,wall:CREAM,h:17,f:5,win:[2.6,.84,1,2.5],dark:1},low={...ward,pitch:.35,wall:WHITE,h:4,f:1,win:[3,.5,1,2.3]}
- // the long wing of five floors with its square tower, and the lower ones behind it
- build(K,[{...ward,r:[-4.7,10.6,-3.6,35.9]},{...ward,r:[-19.3,7.9,23.8,36.1]},{...ward,r:[-3.5,9.5,-30,-16.5],h:14,f:4},{...ward,roof:'flat',rim:.6,r:[-5.3,9.2,-15.6,-4.4],h:21,f:6,wall:0xd9cdb2}])
- build(K,[{...ward,r:[8.8,29.8,-19.4,-8.8],h:10.5,f:3,roof:'gable'},{...ward,r:[28.8,46.5,-28.7,34.5],h:7.4,f:2,roof:'gable'}])
+ const K=frame(9390,4170,4.3),ward={roof:'hip',pitch:.18,over:.5,col:PALE,tile:9,wall:CREAM,h:20.5,f:6,win:[2.6,.84,1,2.5],dark:1},low={...ward,pitch:.35,wall:WHITE,h:4,f:1,win:[3,.5,1,2.3]}
+ // the long wing of six floors with its square tower, and the lower ones behind it
+ build(K,[{...ward,r:[-4.7,10.6,-3.6,35.9]},{...ward,r:[-19.3,7.9,23.8,36.1]},{...ward,r:[-3.5,9.5,-30,-16.5],h:4,f:1},{...ward,roof:'flat',rim:.6,r:[-5.3,9.2,-15.6,-4.4],h:25,f:7,wall:0xd9cdb2}])
+ build(K,[{...ward,r:[8.8,29.8,-19.4,-8.8],h:3.8,f:1,roof:'gable'},{...ward,r:[28.8,46.5,-28.7,34.5],h:4,f:1,roof:'gable'}])
  build(K,[{...low,r:[16.7,27.1,20.6,33.6]}]);build(K,[{...low,r:[59.2,71.2,-10.3,10],h:4.4},{...low,r:[55.2,72.7,10.2,21.2],h:4.4}]);build(K,[{...low,r:[44,58.1,-19.9,-13.7],roof:'flat',rim:.3,h:3.4}])
  build(K,[{...low,r:[47,70.7,24.8,42.9],h:7,f:2,col:WHITE,on:[[50.1,67.8,25.6,29.1,'solar']]}])
  // the sheds along the service road: two long white ones joined by three short ones, and the grey one south of them
  build(K,[{...low,r:[-27.2,-20.8,79.5,134.1],roof:'gable',run:'o',col:WHITE},{...low,r:[-13.8,-7,78.8,128.2],roof:'gable',run:'o',col:WHITE},{...low,r:[-21.1,-12.3,86,91.5],run:'d',col:WHITE},{...low,r:[-20.3,-12.7,103.7,109.3],run:'d',col:WHITE},{...low,r:[-21.5,-12.7,121.8,127.9],run:'d',col:WHITE}])
- build(K,[{...low,r:[-13.7,-1.4,132,169.5],h:3.8},{...low,r:[-17.4,-10.9,143.9,152.8],h:3.8},{...low,r:[-28.4,-17.5,151.7,170.7],h:3.8},{...low,r:[-28.5,14.3,166.2,173.5],h:3.8}])
+ build(K,[{...low,r:[-13.7,-3.4,132,169.7],h:3.8},{...low,r:[-17.4,-10.9,143.9,152.8],h:3.8},{...low,r:[-28.4,-17.5,151.7,170.7],h:3.8},{...low,r:[-28.5,14.3,166.2,173.5],h:3.8}])
  build(K,[{...low,r:[-24.9,-15,176.4,186],col:STEEL}]);build(K,[{...low,r:[-25.2,-14.9,187.2,196.1],col:GREY,roof:'flat',rim:.2,h:3}])
- build(K,[{...low,r:[1.3,11.3,59.9,88.2],roof:'gable',run:'o',h:5,col:WHITE},{...low,r:[8.2,14.7,61.2,70.2],h:4.6,col:WHITE}]);build(K,[{...low,r:[16.3,24.7,61.7,74.2],roof:'flat',rim:.3,h:4.4}]);build(K,[{...low,r:[16,24,76,97.2],roof:'flat',rim:.4,h:5,col:GREY}])
- build(K,[{...low,r:[11.3,23.6,100,114.3],h:5.4,col:STEEL}]);build(K,[{...low,r:[.4,9.3,110.5,118.4],h:4,col:STEEL}]);build(K,[{...low,r:[2.1,8,96,109.7],roof:'gable',h:4,col:GREY}])
+ build(K,[{...low,r:[3.2,11.8,59.7,88.1],roof:'gable',run:'o',h:5,col:WHITE},{...low,r:[8.2,14.7,61.2,70.2],h:4.6,col:WHITE}]);build(K,[{...low,r:[16.3,24.7,61.7,74.2],roof:'flat',rim:.3,h:4.4}]);build(K,[{...low,r:[16,24,76,97.2],roof:'flat',rim:.4,h:5,col:GREY}])
+ build(K,[{...low,r:[11.3,23.6,100,114.3],h:5.4,col:STEEL}]);build(K,[{...low,r:[2.7,9.3,110.3,118.4],h:4,col:STEEL}]);build(K,[{...low,r:[2.9,8.2,95.9,109.7],roof:'gable',h:4,col:GREY}])
  build(K,[{...low,r:[11.7,45.1,181.2,203.2],roof:'gable',run:'d',pitch:.2,h:6.5,col:WHITE,wall:0xdfe0dc,win:[6,.3,3,4.4]}])
  // cars stand in the shade of tents and under iron roofs
  const tent=(r,n,col)=>{let [a,b,c,e]=r;for(let i=0;i<n;i++)build(K,[{r:[a+(b-a)*i/n+.05,a+(b-a)*(i+1)/n-.05,c,e],h:2.5,roof:'hip',pitch:.32,over:.1,post:1,col}])}
- tent([-26.9,-5.5,-28.6,-23.5],3,TEAL);tent([-22.9,4.6,45.5,49.4],4,TEAL);tent([-26.1,-13.5,60.1,63.9],2,TEAL);tent([19.9,39.8,45.7,50.4],3,GREY);tent([44.6,57.5,45.8,50.2],2,GREY)
+ tent([-26.9,-5.5,-28.6,-23.5],3,TEAL);tent([-22.9,1.4,45.5,49.7],4,TEAL);tent([-26.1,-13.5,60.1,63.9],2,TEAL);tent([19.9,39.8,45.7,50.4],3,GREY);tent([44.6,57.5,45.8,50.2],2,GREY)
  for(let i=0;i<5;i++)build(K,[{r:[42.2,46.6,207.3,220.3].map((v,k)=>k<2?v+i*3.4:v+i*.4),h:2.5,roof:'flat',rim:0,post:1,col:PALE}])
  lay(K,TAR,rect(-31.3,-.5,-20.9,16.5),rect(8.4,31.1,-6.7,37.8),rect(-34.6,-5.6,64.2,77.7),rect(-33.7,-33.4,79.2,134.9),rect(-35,-17.5,135,150.3),rect(13.7,30.6,165.2,178.9),rect(-35.9,78.4,51.4,53),rect(8,15.4,37.4,49.7),rect(24.9,34.4,55.4,95.5),rect(33.2,74.3,87,97.9))
  lay(K,BRICK,rect(42.3,60.9,-11.4,11.9));lay(K,WATER,rect(46.1,55.6,-9.6,8.3));K.basins([[46.1,55.6,-9.6,8.3]]);bare(K,42.3,60.9,-11.4,11.9)
@@ -81,16 +81,16 @@ const sign=(x,z,deg,y,text,w,h,col,board)=>{let P=frame(x,z,deg);near(P,0,0,w,()
 }
 // ---------------------------------------------------------------- Common Ground Church, with its round front of glass
 {
- const K=frame(9330,4755,2),hall={roof:'gable',run:'o',pitch:.09,over:.3,col:0x4b5a66,tile:9,wall:0x55595c,h:9.6,f:2,win:0},flat={...hall,roof:'flat',rim:.4,col:0xb9bdbf}
- build(K,[{...hall,r:[-.6,23.2,-12.3,18.5]},{...hall,r:[-8,.3,-3.8,14.1],roof:'flat',rim:.1,h:8.2},{...hall,r:[22.2,27.7,-5.8,12.6],h:7.4,roof:'flat',rim:.1},{...flat,r:[-6.3,0,-11.4,-4],h:8.9,wall:0x63686b,win:[3,.6,.9,2.9]},{...flat,r:[-6.6,-.4,14.1,21.3],h:8.9,wall:0x63686b,win:[3,.6,.9,2.9]},
-  {...flat,r:[-4.9,22.2,-22.2,-12.7],h:5.2,wall:0xb5b3ac,win:[4,.5,1,2.6],f:1},{...flat,r:[22.5,36,-20.9,-8.6],h:5,wall:0xb5b3ac,win:[4,.4,1,2.6],f:1}])
+ const K=frame(9330,4755,2),hall={roof:'gable',run:'o',pitch:.09,over:.3,col:0x4b5a66,tile:9,wall:0x55595c,h:7,f:2,win:0},flat={...hall,roof:'flat',rim:.4,col:0xb9bdbf}
+ build(K,[{...hall,r:[-.6,23.2,-12.3,18.5]},{...hall,r:[-8,.3,-3.8,14.1],roof:'flat',rim:.1,h:6.4},{...hall,r:[22.2,27.7,-5.8,12.6],h:5.4,roof:'flat',rim:.1},{...flat,r:[-6.3,0,-11.4,-4],h:7,wall:0x63686b,win:[3,.6,.9,2.9]},{...flat,r:[-6.6,-.4,14.1,21.3],h:7,wall:0x63686b,win:[3,.6,.9,2.9]},
+  {...flat,r:[-4.9,22.2,-22.2,-12.7],h:4.2,wall:0xb5b3ac,win:[4,.5,1,2.6],f:1},{...flat,r:[22.5,36,-20.9,-8.6],h:4,wall:0xb5b3ac,win:[4,.4,1,2.6],f:1}])
  let arc=[[-8.1,-5.4],[-10.3,-1.3],[-11.4,3.3],[-11.2,7.5],[-9.8,12.3],[-7.3,16]]
  near(K,arc[2][0]+3,(arc[0][1]+arc[5][1])/2,18,()=>{let g=Math.max(...arc.map(q=>K.level(...q)))+.1,back=arc[0][0]+.3
   for(let i=1;i<arc.length;i++){let [p,q]=[arc[i-1],arc[i]],A=K.at(...p),B=K.at(...q),T=frame(...A,Math.atan2(B[1]-A[1],B[0]-A[0])*180/PI),l=Math.hypot(B[0]-A[0],B[1]-A[1])
-   M.level(g);for(let y of [.3,4.6])glaze(T,[0,0],[l,0],[0,1],y,y+3.6,3,2,0x2b3136,0) // two floors of glass, a balcony between them and a pale roof over it
-   slab(T,'trim',l/2,.5,g+3.95,.5,l+.5,1.7,0xd8d8d4,13);slab(T,'trim',l/2,.2,g+8.3,.7,l+.5,1.2,0xe9e8e3,13);slab(T,'shell',l/2,-.1,g-1,1.3,l+.1,.3,0x8d8f8e);solid(T,[0,.1],[l,.1],.2)
-   let P=h=>[A,B,K.at(back,q[1]),K.at(back,p[1])].map(([x,z])=>[x,h,z]);M.level(0);M.face('trim',P(g+8.9),[0,1,0],0xe9e8e3,13)}})
- sign(...[9324,4747.1],92,7,'COMMON GROUND',5,.7,'#f0f0ea')
+   M.level(g);for(let y of [.3,3.7])glaze(T,[0,0],[l,0],[0,1],y,y+2.8,3,2,0x2b3136,0) // two floors of glass, a balcony between them and a pale roof over it
+   slab(T,'trim',l/2,.5,g+3.1,.5,l+.5,1.7,0xd8d8d4,13);slab(T,'trim',l/2,.2,g+6.5,.6,l+.5,1.2,0xe9e8e3,13);slab(T,'shell',l/2,-.1,g-1,1.3,l+.1,.3,0x8d8f8e);solid(T,[0,.1],[l,.1],.2)
+   let P=h=>[A,B,K.at(back,q[1]),K.at(back,p[1])].map(([x,z])=>[x,h,z]);M.level(0);M.face('trim',P(g+7),[0,1,0],0xe9e8e3,13)}})
+ sign(...[9324,4747.1],92,5.3,'COMMON GROUND',5,.7,'#f0f0ea')
  lay(K,BRICK,rect(-24.7,1.3,-5.4,40.3),rect(-7.2,39.4,18.1,40.1));lay(K,TAR,rect(-24,39,-31.9,-23.7),rect(-23.6,-4.9,-22,-6),rect(22.7,39.8,-8.1,9.2),rect(-23.6,-6.3,39.9,44.9))
  bays(frame(...[9324.8,4793.8],2),0,40,0,-4.6);bays(frame(...[9332.3,4776.1],2),0,18,0,4.8);bays(frame(...[9317.3,4722.5],2),0,50,0,4.8);bays(frame(...[9307.1,4734.8],92),0,28,0,-4.6)
  let T=frame(...[9308.8,4752],2);for(let o of [0,4.5,9,13.5])for(let d of [0,3.8])table(T,d,o,0x4a3a30)
@@ -107,7 +107,7 @@ const sign=(x,z,deg,y,text,w,h,col,board)=>{let P=frame(x,z,deg);near(P,0,0,w,()
  let k={h:2.1,col:WHITE,piers:6},g={h:2,type:13,col:0x6d7274,pier:WHITE}
  lines_(MAP,[[9302.5,4798.8,'wall',k],[9298.6,4823.6,'wall',k],[9299.4,4833,'wall',k],[9303.4,4845,'wall',k],[9308.6,4849.4,'wall',k],[9324,4854.2,'gate',g],[9328,4855.4,'wall',k],[9340.4,4858,'gate',{...g,type:6,col:0x6b4a34}],[9344,4858.6,'wall',k],[9365,4859.6,'wall',k],[9367,4798]])
  lines_(MAP,[[9299,4824.6,'wall',{...k,h:1.8}],[9341.6,4827.4,'wall',{...k,h:1.8}],[9340.4,4857.8]])
- for(let [x,z,w,h] of [[9315.5,4806,11,9],[9326,4798.5,8,8],[9314,4824,9,7],[9348,4826,9,8],[9347,4812,9,8]])TREES.push([x,z,LEAFY,h,w])
+ for(let [x,z,w,h] of [[9315.5,4806,11,9],[9326,4798.5,8,8],[9314,4824,9,7],[9348,4826,9,8],[9347,4812,9,8],[9361,4806,13,11],[9360,4836,10,9]])TREES.push([x,z,LEAFY,h,w])
 }
 // ---------------------------------------------------------------- stone pines on the grass, and what grows behind the fences: x, z, width, height
 TREES.push(...[[9381,4066,20,13],[9374,4093,14,13],[9371,4110,13,14],[9370,4122,14,14],[9384,4127,14,10],[9402,4130,14,11],[9419,4133,13,10],[9424,4062,16,13],[9436,4068,12,11],[9455,4084,16,13],[9367,4187,14,12],[9358,4192,11,11],[9358,4210,12,10],
@@ -119,7 +119,7 @@ for(let [x,z] of [[9646.7,5972.7],[9635.6,6011.1],[9625.8,6044.7],[9614.2,6085.1
 for(let [x,z] of [[9633,5942.9],[9630.9,5950.6]])plant(MAP,1,9,4,[x,z])
 TREES.push(...[[9495,5169.3],[9498.9,5178.5],[9591.6,6086.9]].map(([x,z])=>[x,z,NORFOLK,18,8]),...[[9338.1,4931.9],[9764.7,5705.2]].map(([x,z])=>[x,z,PINE,14,14]),...[[9609.3,6025.4],[9512.7,6366],[9515.1,6435.3],[9512.1,6445.9],[9574.4,6227.7],[9570.2,6242.1],[9411.8,6729.5]].map(([x,z],i)=>[x,z,FIG,10+i%3,10]))
 for(let [x,z,kind,h,w] of TREES)plant(MAP,kind,h,w,[x,z])
-const YARD=[[9358,4036],[9462,4080],[9440,4310],[9432,4400],[9422,4470],[9428,4620],[9421,4640],[9420,4726],[9371,4726],[9369,4800],[9345,4862],[9300,4850],[9282,4806],[9281,4745],[9293,4610],[9304,4430],[9317,4300],[9330,4180]] // in here the trees are these, and not the ones of the canopy map
+const YARD=[[9358,4036],[9462,4080],[9440,4310],[9432,4400],[9422,4470],[9428,4620],[9421,4640],[9420,4726],[9371,4726],[9371,4800],[9369,4866],[9345,4863],[9300,4850],[9282,4806],[9281,4745],[9293,4610],[9304,4430],[9317,4300],[9330,4180]] // in here the trees are these, and not the ones of the canopy map
 
 // ---------------------------------------------------------------- the ground: the service road and the grass before it
 // middle of the service road; it ends at the hospital and before the church, and Loch Road and Balfour Road cross it
@@ -151,10 +151,11 @@ let sides=()=>{sides=()=>{};const open=(x,z)=>roadAt(x,z)[0]>.1
 // ================================================================ into the squares
 // Two scenes share the squares from x 8500 on. The one of the south has the road along the Common and brings what stands there; the
 // ground beside the street comes with the scene that has the street
-const SQUARES=new Set(['18_8','18_9'])
+const SQUARES=new Set(['18_8','18_9']),STRAY=[[9780,5662,7],[9519,6272.8,5]] // and two ends of garden wall of the map that the plots of tools/homes.py left over
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!data.B||area!=='south'&&area!=='east'||i<18||i>19||j<8||j>15||data.milner)return;data.milner=true;sides()
  let hand=SQUARES.has(i+'_'+j)
+ if(data.walls)data.walls=data.walls.filter(([x,z])=>!STRAY.some(([a,b,r])=>hypot(x-a,z-b)<r))
  if(hand){
   let own=ROWS.map(r=>r[2].reduce((s,q)=>[s[0]+q[0]/r[2].length,s[1]+q[1]/r[2].length],[0,0]))
   data.B=data.B.filter(b=>{let n=b[2].length,c=b[2].reduce((s,q)=>[s[0]+q[0]/n,s[1]+q[1]/n],[0,0]);return b[3]||b[1]>4000||free(...c,1)&&!own.some(q=>inside(b[2],...q))}) // the plain blocks of the map that these stand for
