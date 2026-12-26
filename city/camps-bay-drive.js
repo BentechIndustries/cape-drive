@@ -67,7 +67,7 @@ const EDGE=8.4,wide=(side,a,b)=>max(...[a,(a+b)/2,b].map(s=>(side<0?LEFT:RIGHT)(
 const walks=[],pave=(side,a,b,w,layer)=>{for(let s=a;s<b-.5;){let t=min(b,s+14);walks.push([side,s,t,+(wide(side,s,t)+w).toFixed(2),layer]);s=t}},bare=(side,a,b)=>walks.push([side,a,b,0,GRASS])
 pave(L,26,98,1.9,BRICK);pave(L,98,218,1.3,TAR);pave(L,218,231,2.6,BRICK);pave(L,231,760,1.3,TAR);bare(L,760,827);pave(L,827,845,1.8,BRICK);bare(L,845,1002);pave(L,1002,1052,2.4,BRICK);bare(L,1052,1300);pave(L,1300,1833,1.4,TAR);pave(L,1833,1849,2.4,BRICK);pave(L,1849,2197,1.4,TAR);pave(L,2197,2212,1.9,BRICK);pave(L,2212,3034,1.4,TAR)
 pave(L,3034,3455,1.6,TAR);pave(L,3455,3470,2.2,BRICK);pave(L,3470,3900,2,TAR)
-pave(R,26,1240,1.4,TAR);pave(R,1240,1312,1,TAR);bare(R,1312,3130);pave(R,3130,3246,1.5,TAR);bare(R,3246,3900)
+pave(R,26,1240,1.4,TAR);pave(R,1240,1312,1,TAR);bare(R,1312,3130);pave(R,3130,3246,1.15,TAR);bare(R,3246,3900)
 
 Object.assign(st,{ease:5,keepWalls:true,mouths:MOUTHS,walks,paint,
  kerbs:Array.from({length:391},(_,i)=>[15+i*10,+LEFT(20+i*10).toFixed(2),+RIGHT(20+i*10).toFixed(2)]), // each change is over ten metres, so the line is the same as in the tables
@@ -82,12 +82,15 @@ const at=(s,d)=>st.place(s,d),out=(side,s,by)=>side*(st.kerb(s,side)+by)
 const GREY=0x8f8b82,STEEL=0x6d716f
 const LAMPS=[...Array.from({length:23},(_,i)=>[150+i*38,L,2.2]),...Array.from({length:21},(_,i)=>[1044+i*40,L,1.9]),...Array.from({length:50},(_,i)=>[1905+i*40,R,1.9])].filter(([s,side])=>!MOUTHS.some(m=>m[0]===side&&s>m[1]-3&&s<m[2]+3))
 // a line of boxes that follows the ground: a wall of concrete panels, with a gap between them
-const wall=(side,a,b,by,h,t,col,type=13)=>{let n=ceil((b-a)/3);for(let i=0;i<n;i++){let s=a+(b-a)*i/n,e=a+(b-a)*(i+1)/n-.03,p=at(s,out(side,s,by)),q=at(e,out(side,e,by)),x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,l=Math.hypot(q[0]-p[0],q[1]-p[1])
+// back: how far it turns off the road at both ends, into the slope behind it, which comes up to its top there
+const wall=(side,a,b,by,h,t,col,back=0,type=13)=>{let n=ceil((b-a)/3),line=Array.from({length:n+1},(_,i)=>{let s=a+(b-a)*i/n;return at(s,out(side,s,by))});if(back)line=[at(a,out(side,a,by+back)),at(a,out(side,a,by+back/2)),...line,at(b,out(side,b,by+back/2)),at(b,out(side,b,by+back))]
+ for(let i=0;i<line.length-1;i++){let s=a+i,p=line[i],q=line[i+1],x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,l=Math.hypot(q[0]-p[0],q[1]-p[1])
+  let H=[i,i+1].map(k=>back?[.04,.55*h][min(k,line.length-1-k)]??h:h)
   parts.push([x,z,3,()=>{let u=(q[0]-p[0])/l,v=(q[1]-p[1])/l,N=[-v,u],g=[gnd(...p),gnd(...q)],c=C3(col).multiplyScalar(.9+.18*hash(s,a)),lift=k=>k?g[1]:g[0]
    let P=(k,o,y)=>{let w=k?q:p;return [w[0]+N[0]*o,lift(k)+y,w[1]+N[1]*o]}
-   for(let k of [1,-1])CITY.stairs.face([P(0,k*t/2,-.5),P(1,k*t/2,-.5),P(1,k*t/2,h),P(0,k*t/2,h)],[N[0]*k,0,N[1]*k],c,type,[[0,0],[l,0],[l,h+.5],[0,h+.5]])
-   CITY.stairs.face([P(0,-t/2,h),P(1,-t/2,h),P(1,t/2,h),P(0,t/2,h)],[0,1,0],c,type,[[0,0],[l,0],[l,t],[0,t]])
-   for(let k of [0,1]){let e=k?1:-1;CITY.stairs.face([P(k,-t/2,-.5),P(k,t/2,-.5),P(k,t/2,h),P(k,-t/2,h)],[u*e,0,v*e],c,type,[[0,0],[t,0],[t,h+.5],[0,h+.5]])}
+   for(let k of [1,-1])CITY.stairs.face([P(0,k*t/2,-.5),P(1,k*t/2,-.5),P(1,k*t/2,H[1]),P(0,k*t/2,H[0])],[N[0]*k,0,N[1]*k],c,type,[[0,0],[l,0],[l,H[1]+.5],[0,H[0]+.5]]) // the wall under a bank
+   CITY.stairs.face([P(0,-t/2,H[0]),P(1,-t/2,H[1]),P(1,t/2,H[1]),P(0,t/2,H[0])],[0,1,0],c,type,[[0,0],[l,0],[l,t],[0,t]])
+   for(let k of [0,1]){let e=k?1:-1;CITY.stairs.face([P(k,-t/2,-.5),P(k,t/2,-.5),P(k,t/2,H[k]),P(k,-t/2,H[k])],[u*e,0,v*e],c,type,[[0,0],[t,0],[t,H[k]+.5],[0,H[k]+.5]])}
    furniture.push([...p,...q,t/2,false])}])}}
 // posts with two rails, along the outer edge of the pavement
 const railing=(side,a,b,by,h,col)=>{let n=ceil((b-a)/2.4),pts=Array.from({length:n+1},(_,i)=>{let s=a+(b-a)*i/n;return at(s,out(side,s,by))})
@@ -95,8 +98,8 @@ const railing=(side,a,b,by,h,col)=>{let n=ceil((b-a)/2.4),pts=Array.from({length
   if(!q)return;let g=gnd(...p),e=gnd(...q);for(let y of [h-.04,h*.52])for(let k of [1,-1])for(let [w,n] of [[[[0,-.03],[0,.03]],[-v*k,0,u*k]]])CITY.stairs.face([[p[0]-v*k*.025,g+y+w[0][1],p[1]+u*k*.025],[q[0]-v*k*.025,e+y+w[0][1],q[1]+u*k*.025],[q[0]-v*k*.025,e+y+w[1][1],q[1]+u*k*.025],[p[0]-v*k*.025,g+y+w[1][1],p[1]+u*k*.025]],n,c,13,[[0,0],[l,0],[l,.06],[0,.06]])
   furniture.push([...p,...q,.06,false])}]))}
 const parts=[]
-wall(R,3136,3243,1.75,1.15,.28,GREY) // under the planted bank by Geneva Drive
-wall(R,1992,2001,3,.9,.4,GREY);wall(R,2681,2695,2.4,.9,.4,GREY);wall(R,2793,2804,.9,.8,.5,0xd8d5cc)
+wall(R,3136,3243,1.35,1.15,.28,GREY,5) // under the planted bank by Geneva Drive
+wall(R,1992,2001,3,.9,.4,GREY,2);wall(R,2681,2695,2.4,.9,.4,GREY,2);wall(R,2793,2804,.9,.8,.5,0xd8d5cc)
 railing(L,1002,1051.5,2.5,.95,0xe9e7e0);railing(L,1973,2000,1.6,1,STEEL);railing(L,2355,2381,1.6,1,STEEL);railing(L,3668,3732,2.15,1.05,STEEL);railing(L,3805,3828,2.15,1.05,STEEL);railing(L,3872,3899,2.15,1.05,STEEL)
 // the kerbs by the way to the viewpoint, painted black and white
 for(let [a,b] of [[3306,3343],[3380,3420]])for(let s=a,i=0;s<b;s+=1.1,i++){let p=at(s+.55,-st.kerb(s+.55,-1)-.09),r=st.turn(s+.55);parts.push([...p,1,()=>block(store('trim',...p),...p,gnd(...p)-.05,.21,1.09,.2,cos(r),-sin(r),C3(i%2?0xf0eee6:0x232323),13)])}
@@ -104,31 +107,31 @@ for(let [a,b] of [[3306,3343],[3380,3420]])for(let s=a,i=0;s<b;s+=1.1,i++){let p
 // Banks beside the road, steeper than the grid of heights can have them. Each: from, to, its profile as [d, height above the
 // road, and out to where the ground is as high], colours, and what lies on it. The ground there counts as that high: CITY.shelves.
 const BANKS=[
- {a:3138,b:3241,top:table([[7.7,1.1],[10,3],[13,5.1],[16,6.5],[20,7.4],[26,8],[34,8.4]]),d:[7.7,10,13,16,20,26,34],col:()=>0x4f5a34,type:26,stones:true},
+ {a:3138,b:3241,shift:s=>st.kerb(s,1)-6.2,top:table([[7.7,1.1],[10,3],[13,5.1],[16,6.5],[20,7.4],[26,8],[34,8.4]]),d:[7.7,10,13,16,20,26,34],col:()=>0x4f5a34,type:26,stones:true},
  {a:3636,b:3702,step:1.6,top:table([[9.2,.1],[10.4,2.6],[12,5.2],[14,6.6],[17,7.8],[21,9],[27,10.2]]),d:[9.2,9.6,10,10.5,11,11.6,12.3,13.2,14.4,17,21,27],col:(s,k)=>k<8+2*hash(s,3)?[0x857154,0x7b6648,0x8f7c5e,0x6f5f46][floor(hash(s,k)*4)]:0x5f6640,type:26,rough:.22}]
 for(let b of BANKS){
  const n=ceil((b.b-b.a)/(b.step||3)),S=i=>b.a+(b.b-b.a)*i/n,m=b.d.length
  // it comes down to the ground at both ends
- const ease=s=>{let t=max(0,min(1,(s-b.a)/9,(b.b-s)/9));return t*t*(3-2*t)}
- const high=(s,d,x,z)=>{let g=townGnd(x,z),o=at(s,0),y=townGnd(...o)+b.top(d);return y>g?g+(y-g)*ease(s):g}
+ const aside=b.shift||(()=>0),ease=s=>{let t=max(0,min(1,(s-b.a)/9,(b.b-s)/9));return t*t*(3-2*t)}
+ const high=(s,d,x,z)=>{let g=townGnd(x,z),o=at(s,0),y=townGnd(...o)+b.top(d-aside(s));return y>g?g+(y-g)*ease(s):g}
  const ends=[S(0),S(n)].flatMap(s=>[b.d[0],b.d[m-1]].map(d=>at(s,d))),xs=ends.map(q=>q[0]),zs=ends.map(q=>q[1])
- ;(CITY.shelves??=[]).push([min(...xs)-4,max(...xs)+4,min(...zs)-4,max(...zs)+4,(x,z)=>{let [s,d]=st.along(x,z);return s>b.a&&s<b.b&&d>b.d[0]&&d<b.d[m-1]?high(s,d,x,z):NaN}])
- const point=(i,k)=>{let s=S(i),d=b.d[k]+(b.rough&&k&&k<m-1?(hash(i*3.7,k+b.a)-.5)*2*b.rough:0),[x,z]=at(s,d);return [x,high(s,d,x,z)-(k===m-1?.1:k?0:.5),z]}
+ ;(CITY.shelves??=[]).push([min(...xs)-4,max(...xs)+4,min(...zs)-4,max(...zs)+4,(x,z)=>{let [s,d]=st.along(x,z);return s>b.a&&s<b.b&&d-aside(s)>b.d[0]+.3&&d-aside(s)<b.d[m-1]?high(s,d,x,z):NaN}])
+ const point=(i,k)=>{let s=S(i),d=aside(s)+b.d[k]+(b.rough&&k&&k<m-1?(hash(i*3.7,k+b.a)-.5)*2*b.rough:0),[x,z]=at(s,d);return [x,high(s,d,x,z)-(k===m-1?.1:k?0:.5),z]}
  for(let i=0;i<n;i++){let [x,z]=at(S(i+.5),(b.d[0]+b.d[m-1])/2);parts.push([x,z,16,()=>{
   for(let k=0;k<m-1;k++){let p=[point(i,k),point(i+1,k),point(i+1,k+1),point(i,k+1)],u=p[1].map((v,q)=>v-p[0][q]),v=p[3].map((w,q)=>w-p[0][q]),N=[v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]];if(N[1]<0)N=N.map(w=>-w);let l=Math.hypot(...N)||1;if(b.rough){let [d0,d1]=[b.d[k],b.d[k+1]],t=st.turn(S(i)),f=b.top(d1)-b.top(d0),e=d1-d0,h=Math.hypot(f,e);N=[cos(t)*f/h,e/h,-sin(t)*f/h].map((w,q)=>.65*w+.35*N[q]/l);l=Math.hypot(...N)}
    CITY.stairs.face(p,N.map(w=>w/l),C3(b.col(i,k)).multiplyScalar(.86+.28*hash(i,k*7+b.a)),b.type,p.map((q,j)=>[(i+(j===1||j===2))*(b.step||3),(k+(j>1))*2.4]))}
   // rows of round concrete baskets between the plants
-  if(b.stones)for(let r=0;r<9;r++)for(let c=0;c<5;c++){let k=hash(i*5+c,r*9);if(k<.4)continue;let s=S(i)+(c+.3+.4*(r%2))*(S(1)-S(0))/5,d=8.12+r*.62,[u,w]=at(s,d),h=high(s,d,u,w),t=st.turn(s);if(s<b.a+3||s>b.b-3)continue
+  if(b.stones)for(let r=0;r<9;r++)for(let c=0;c<5;c++){let k=hash(i*5+c,r*9);if(k<.4)continue;let s=S(i)+(c+.3+.4*(r%2))*(S(1)-S(0))/5,d=8.12+aside(s)+r*.62,[u,w]=at(s,d),h=high(s,d,u,w),t=st.turn(s);if(s<b.a+3||s>b.b-3)continue
    block(store('trim',u,w),u,w,h-.2,.29,.44,.4,cos(t),-sin(t),C3([0x5d5b52,0x686459,0x54514a][floor(k*3)]),13)}
   if(b.rough&&i%2){let K=CITY.kit([0,0],[1,0],{sparse:1}),s=S(i)+hash(i,2);K.tufts(at(s,8.3),at(s+2,8.5),.1,.4+.5*hash(i,7),[0x5f6e35,0x7b7d43,0x4c5f33],1,i)} // bushes at its foot
-  if(b.stones){let K=CITY.kit([0,0],[1,0],{sparse:1});for(let c=0;c<15;c++){let s=S(i)+3*hash(i*1.7,c*3.1+20),d=8.1+12*hash(c*2.3,i*1.9+4);if(s>b.a+3&&s<b.b-3){let p=at(s,d),q=at(s+1.4,d);K.tufts(p,q,high(s,d,...p)-townGnd(...p)+.1,.35+.55*hash(c*1.3,i*2.1),[0x5f6e35,0x7b7d43,0x4c5f33,0x8f8a55],.7,c)}}}}])}}
+  if(b.stones){let K=CITY.kit([0,0],[1,0],{sparse:1});for(let c=0;c<15;c++){let s=S(i)+3*hash(i*1.7,c*3.1+20),d=8.1+aside(s)+12*hash(c*2.3,i*1.9+4);if(s>b.a+3&&s<b.b-3){let p=at(s,d),q=at(s+1.4,d);K.tufts(p,q,high(s,d,...p)-townGnd(...p)+.1,.35+.55*hash(c*1.3,i*2.1),[0x5f6e35,0x7b7d43,0x4c5f33,0x8f8a55],.7,c)}}}}])}}
 
 // the green boards before Geneva Drive, for who drives up, with their chevrons
 const BOARDS=[[3034,9.4,3.6,2.5,[['M62',.36,.16],['Table Mountain  ↑',.62,.3],['Cape Town  ↑',.62,.3]]],[3052,9.8,4.4,2.6,[['M62   Cape Town  ↑',.7,.3],['Geneva Dr',.44,.2],['←  Camps Bay',.66,.3]]]]
 for(let [s,d,w,h,rows] of BOARDS){let p=at(s,d);parts.push([...p,4,()=>{let M=CITY.mason,r=st.turn(s),f=M.grid(...p,cos(r),-sin(r)),g=gnd(...p);M.level(g)
   if(f.uz*0+f.at(0,1)[0]*sin(r)+f.at(0,1)[1]*cos(r)<p[0]*sin(r)+p[1]*cos(r))f=M.grid(...p,-cos(r),sin(r))
   for(let a of [-w*.32,w*.32]){M.box_('trim',f,a,.12,-.6,.12,h+2.2,.12,0x8b9092);let q=f.at(a,.12);furniture.push([...q,...q,.1,false])}
-  M.box_('trim',f,0,0,1.5,w,h,.06,0x14603c);M.box_('trim',f,0,.004,1.44,w+.12,h+.12,.05,0xeef0ec)
+  M.box_('trim',f,0,0,1.5,w,h,.06,0x14603c);M.box_('trim',f,0,.03,1.44,w+.12,h+.12,.06,0xeef0ec)
   let y=1.5+h-.3,step=(h-.35)/rows.length;rows.forEach(([t,k,size],i)=>M.words(t,f,0,y-step*(i+.35),min(w*.94,w*k*1.45),size*1.9,'#f4f4f0'))}])}
 
 const PALMS=[[298,5.6],[551,-6.2],[992,6.4],[998,6.8],[1003,6.4],[1009,6.4],[2352,-7.4],[2625,-9.4],[2690,8.6]]
