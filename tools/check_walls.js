@@ -64,7 +64,7 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
    const runs=CITY.wallsNear(x,z,r+30),near=runs.filter(w=>Math.hypot(w.a[0]-x,w.a[1]-z)<r),way=CITY.gateways(runs),open=[],plants=[],road=[]
    const reach=(w,[u,v])=>{const p=w.b[0]-w.a[0],q=w.b[1]-w.a[1],l=p*p+q*q,t=l?Math.max(0,Math.min(1,((u-w.a[0])*p+(v-w.a[1])*q)/l)):0;return Math.hypot(u-w.a[0]-t*p,v-w.a[1]-t*q)}
    for(const w of near){if(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])<.05)continue
-    for(const e of [w.a,w.b]){if(!runs.some(o=>o!==w&&reach(o,e)<.4)&&![0,1,2,3,4,5,6,7].some(i=>houseAt(e[0]+.7*Math.cos(i*Math.PI/4),e[1]+.7*Math.sin(i*Math.PI/4))))open.push([...e.map(n=>+n.toFixed(1)),w.back?'side':'front'])
+    for(const e of [w.a,w.b]){if(!runs.some(o=>o!==w&&reach(o,e)<.4)&&![...CITY.fencesBy(...e)].some(([a,b])=>reach({a,b},e)<.4)&&![0,1,2,3,4,5,6,7].some(i=>houseAt(e[0]+.7*Math.cos(i*Math.PI/4),e[1]+.7*Math.sin(i*Math.PI/4))))open.push([...e.map(n=>+n.toFixed(1)),w.back?'side':'front'])
      if(roadAt(...e)[0]<.2)road.push(e.map(n=>+n.toFixed(1)))}}
    for(const [u,v] of CITY.plantsNear(x,z,r))if(way(u,v,.2))plants.push([u,v].map(n=>+n.toFixed(1)))
    return {runs:near.length,gates:near.filter(w=>w.gate).length,open,plants,road}},[x,z,r||130])
