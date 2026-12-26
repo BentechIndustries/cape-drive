@@ -220,7 +220,7 @@ function thrown(dt){
  if(q.t>=DRAG+LIES+RISE)upAgain(TALL-(cam.position.y-hero.y))}
 function upAgain(dip=0){
  let b=out.h.brawl;if(b?.act==='drag')Object.assign(b,{act:'square',t:0})
- out=null;hero.held=!!fight.state().toss?.hit;hero.lies=false;hero.dip=Math.max(0,dip);pitch+=hero.dip*.35}
+ out=null;hero.held=!!fight.state().toss?.hit;hero.lies=false;if(dip>0){CITY.flow.sink(-dip);hero.dipping=0;pitch+=dip*.35}} // the knees do the rest
 // Where the eyes are meanwhile
 function eyeOut(to){
  let {t,line}=out,u=t/DRAG;if(u<1)return line.getPoint(u**1.5,to)
@@ -228,7 +228,7 @@ function eyeOut(to){
 // city/combat.js calls this for whoever it is, in place of moving them itself
 const axis=new V3(),chest=new V3(),pole=new V3(),nod=new T.Quaternion(),UP=new V3(0,1,0),RIGHT=new V3(1,0,0)
 function carry(h,dt){
- let b=h.brawl,grip=foe?.in||out?.h===h&&out.t<DRAG*.8;h.fists=clamp((h.fists||0)+(grip?7:-6)*dt,0,1);h.idle=false
+ let b=h.brawl,grip=foe?.in||out?.h===h&&out.t<DRAG*.8;h.fists=clamp((h.fists||0)+(grip?7:-6)*dt,0,1);h.idle=false;b.club=b.wide=null
  if(foe?.h===h){
   if(foe.list.length){ // on the way, faster and faster
    let [x,z]=foe.list[0],dx=x-h.x,dz=z-h.z,d=hypot(dx,dz),l=Math.min(d,(foe.pace=Math.min(DASH,foe.pace+14*dt))*dt)
@@ -262,7 +262,7 @@ function camera(){
  if(out){ // out of the door and down to the ground, with the eyes on who did it
   let q=out,since=q.t-DRAG,up_=smooth((since-LIES)/RISE);eyeOut(cam.position)
   if(!q.h.rag&&q.h.brawl){let [to,at]=faceOf(q.h,cam.position),e=q.t<.1?q.t/.1:1;q.yaw+=angle(q.yaw,to)*e;q.pitch+=(clamp(at-.34,-.6,.42)-q.pitch)*e}
-  yaw=q.yaw;pitch=q.pitch;cam.rotation.set(pitch+hero.jolt*.022,yaw,q.s*.3*smooth(q.t/DRAG)*(1-up_),'YXZ');return}
+  yaw=q.yaw;pitch=q.pitch;cam.rotation.set(pitch+CITY.flow.jolt*.022,yaw,q.s*.3*smooth(q.t/DRAG)*(1-up_),'YXZ');return}
  if(left)cam.position.lerp(left.at,1-smooth(left.t/.25))
  let q=job||drop?.q;if(!q)return
  let {o,plan,times}=q
