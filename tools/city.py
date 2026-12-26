@@ -115,6 +115,9 @@ ISLAND = {
     # Kirstenbosch, Bishopscourt, the upper end of Newlands, and Rhodes Drive to the circle at Constantia Nek, with the M3 beside them
     'kirstenbosch': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6500, 8426), (6583, 8427), (6651, 8494), (6633, 8512), (6646, 8527), (6588, 8583), (6560, 8640), (6530, 8770), (6370, 8900), (6070, 9300),
                      *NEK_LINE[::-1], (1790, 10480), (2150, 10250), (2690, 10000), (3220, 9400), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4800, 7200), (4870, 6900), (5030, 6840), (5420, 6850)],
+    # The foot of Newlands Forest: the fire base, the reservoirs and the nursery, between the M3 and the trees
+    'newlandsforest': [(5480, 6640), (5780, 6540), (5740, 6350), (5820, 6190), (6050, 5990), (6350, 5750), (6640, 5470), (6700, 5300), (6500, 5220), (6340, 5070), (6200, 5060), (6180, 5230),
+                       (6100, 5370), (5990, 5500), (5880, 5630), (5850, 5760), (5960, 5880), (5930, 5960), (5800, 6060), (5680, 6220), (5580, 6340), (5480, 6400), (5440, 6430), (5440, 6600)],
     # Constantia below that line, up to 250 m on the mountain, with the M3 down to Firgrove Way
     'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
@@ -163,8 +166,8 @@ SHOPPING = {'bowl': [(2150, -120), (2700, -250), (3500, -60), (4000, 600), (3700
 COAST = ('camps', 'bantry', 'bakoven', 'llandudno', 'victoria', 'houtbay')  # areas that slope into the open sea
 SHOPS_REACH = {'bowl': 250, 'camps': 0, 'bantry': 0, 'woodstock': 0, 'railway': 0, 'signal': 0, 'south': 0, 'claremont': 0, 'port': 0, 'houtbay': 0, 'kirstenbosch': 0, 'constantia': 0}
 MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'), 'claremont': re.compile(r'(Cavendish|Vineyard|Warwick|Station|Ralph|Newry|Pearce) (Street|Road|Place)')}
-LATE = ('railway', 'signal', 'victoria', 'tafelberg')  # these rings take what the others leave
-WILD = ('signal', 'victoria', 'tafelberg')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
+LATE = ('railway', 'signal', 'victoria', 'tafelberg', 'newlandsforest')  # these rings take what the others leave
+WILD = ('signal', 'victoria', 'tafelberg', 'newlandsforest')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
 CAMPUS = {'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
           'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}

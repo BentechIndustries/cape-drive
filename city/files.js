@@ -32,6 +32,7 @@ newlands-cricket
 railway
 signal
 kirstenbosch
+newlandsforest
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -65,6 +66,7 @@ land
 rondebosch-ground
 island
 table-data
+devils-peak-data
 edge
 map-view
 bakoven-land
@@ -74,6 +76,7 @@ houtbay-land
 tafelberg-land
 houtbay-harbour-data
 kirstenbosch-land
+newlandsforest-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
