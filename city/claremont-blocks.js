@@ -326,7 +326,7 @@ blocks.buchanans={plan:PLAN,draw(){
   for(let [Q,t] of [[W,440.5],[W,439.3],[W,438.2],[K,.3],[K,1.55],[K,2.9],[K,l-.35],[Z,.5],[Z,1.5],[Z,2.4]]){Q.box(t-.03,t+.03,9.5,10.66,1.16,STEEL,{from:1.1});Q.box(t-.05,t+.05,9.05,9.45,.95,STEEL)}}
  // the stairs behind upright louvres, and a long band of them
  let louvre=(Q,a,b)=>{Q.box(a,b,7.03,8.1,.1,INK,{type:13});for(let i=0;i<6;i++)Q.box(a,b,7.13+i*.17,7.2+i*.17,.17,SLAT,{from:.1});for(let y of [6.9,8.08])Q.box(a-.5,b+.5,y,y+.13,.25,tone(0x7d8086));for(let t of [a-.1,b+.1])Q.box(t-.22,t+.22,7.03,8.08,.15,LIGHT)}
- W.box(450.3,453.4,3.9,TOP-.1,.06,INK,{type:13});for(let y=4;y<TOP-.15;y+=.19)W.box(450.25,453.45,y,y+.055,.26,tone(0x6b6e74),{from:.16});louvre(W,459.2,489.8);louvre(Z,8.9,20.3);louvre(G,2.4,G.l-2.4)
+ W.box(450.3,453.4,3.9,TOP-.1,.06,INK,{type:13});for(let y=4;y<TOP-.15;y+=.19)W.box(450.25,453.45,y,y+.055,.26,tone(0x6b6e74),{from:.16});louvre(W,459.2,489.8);louvre(Z,8.9,20.3);louvre(G,2.4,G.l-4)
  for(let s of [463.9,468.8,473.8,478.7,483.7]){W.box(s-.1,s+.1,5.3,10.2,.52,STEEL,{from:.34});W.box(s-.1,s+.1,10,10.2,.52,STEEL);W.box(s-.1,s+.1,7.35,7.8,.52,STEEL);W.box(s-.1,s+.36,5.2,5.36,.52,STEEL)}
  // boards on the wall
  {let shoe=(s,y,k,c,sole)=>{W.shape([[0,.14],[1.62,.18],[1.56,.4],[1.05,.52],[.66,1.08],[.06,1.1],[-.04,.6]].map(([u,v])=>[s-u*k,y+v*k]),c,.235);W.shape([[-.04,0],[1.62,.04],[1.66,.2],[-.04,.16]].map(([u,v])=>[s-u*k,y+v*k]),sole,.24)}
@@ -352,10 +352,22 @@ blocks.buchanans={plan:PLAN,draw(){
   for(let i=0;i<=n;i++)bar(P(i,.4,-.06),P(i,3.14,-.06),.1,RIB);for(let i of [2,5,8])bar(P(i,2.7),at3(K.f,1.7*cos(PI*i/n),-.05,6.9),.035,STEEL);turned('trim',...K.f.at(0,.1),[[.02,3.95],[.62,4.5],[.62,4.62],[.02,4.64]],14,CHAR)}
  // along Warwick Street
  Z.box(0,20.9,-2.5,3.35,.03,CHAR,{type:13});Z.box(2.1,8.3,-1.2,-.22,.1,tone(0x6d6a67),{type:13});Z.shop(2.2,4.35,-.22,2.35,INK,{bay:2.15,out:.09});Z.shop(4.7,8.2,-.22,2.35,INK,{bay:1.75,out:.09});Z.box(4.35,4.7,-1.2,2.4,.14,tone(0x9a948c));Z.sign('KINGS',7,1.35,1.4,.36,0xeceeee,.16);Z.shape([[6.55,1.7],[7.45,1.7],[7.62,2.15],[7.25,1.92],[7,2.25],[6.75,1.92],[6.38,2.15]],tone(0xe6e8e8),.15)
- for(let [Q,a,b,y] of [[Z,8.3,20.9,2.42],[G,0,G.l,3.3]]){Q.box(a,b,-2.5,y,.1,tone(0x75695f),{type:13});for(let v=-.1;v<y;v+=.62)Q.box(a,b,v,v+.015,.106,tone(0x5c534b))}
+ for(let [Q,a,b,y] of [[Z,8.3,20.9,2.42],[G,0,G.l-9,3.3]]){Q.box(a,b,-2.5,y,.1,tone(0x75695f),{type:13});for(let v=-.1;v<y;v+=.62)Q.box(a,b,v,v+.015,.106,tone(0x5c534b))}
  Z.box(1.9,7.7,6.2,7.3,.14,tone(0x1f2433),{type:13});Z.sign('FUSION',4,6.75,2.9,.5,0xeceef2,.2);Z.shape([[6.1,6.7],[6.75,6.7],[6.75,6.8],[6.1,6.8]],0xeceef2,.16);Z.shape([[6.7,6.45],[7.15,6.75],[6.7,7.05],[6.7,6.92],[6.95,6.75],[6.7,6.58]],0xeceef2,.16)
  Z.box(13.9,18.1,5.2,6.85,.08,INK,{type:13});for(let i=0;i<9;i++)Z.box(13.95,18.05,5.28+i*.175,5.35+i*.175,.12,SLAT);for(let t of [13.9,16,18.1])Z.box(t-.06,t+.06,5.15,6.9,.15,tone(0x7d8086));for(let y of [5.12,6,6.85])Z.box(13.85,18.15,y,y+.09,.15,tone(0x7d8086))
- G.box(0,G.l,4.5,5.2,1.6,tone(0x858483));G.box(0,G.l,4.44,4.5,1.55,CREAM)}}}
+ G.box(0,G.l-9,4.5,5.2,1.6,tone(0x858483));G.box(0,G.l-9,4.44,4.5,1.55,CREAM)
+ // the back, on Pearce Street: Fashion Fusion on the ground floor under a long dark canopy, and another cut corner with a bay of glass and a fan of steel
+ let N=side([438.2,58.1],[441.7,59.8],IN,Y),E=side([441.7,59.8],[491.7,44.8],IN,Y),c=N.l/2,out=[[434.7,43.9],[438.2,58.1],[441.7,59.8],[491.7,44.8]],LOW=1.6;out[0]=[433.9+(G.l-9)/G.l*4.3,36.3+(G.l-9)/G.l*21.8]
+ band(out,IN,1.9,4.2,5.2,CHAR,{type:13});band(out,IN,1.85,4.14,4.2,CREAM);band(out,IN,1.93,5.12,5.24,STEEL,{from:1.8})
+ for(let [Q,a,b] of [[G,G.l-8.6,G.l-.3],[N,.3,N.l-.3],[E,.4,40]]){Q.box(a-(Q===G?.2:.42),b+(Q===E?.2:.42),-2.5,4.2,.04,INK,{type:13});let n=max(1,round((b-a)/3.1)),w=(b-a)/n;for(let i=0;i<n;i++)if(Q===E&&i%5===4)Q.box(a+i*w,a+(i+1)*w,-2.5,4.1,.12,STONE,{type:13});else Q.shop(a+i*w+.15,a+(i+1)*w-.15,LOW,3.75,INK,{bay:1.5,out:.09,door:i%4===1||Q===N?.4:0})}
+ E.box(40.4,E.l,-2.5,4.2,.05,tone(0x9a9894));for(let [a,b] of [[41.5,44.5],[46,49]]){E.box(a,b,-2.5,3.9,.09,tone(0x6b6e74),{type:13});for(let y=1.2;y<3.8;y+=.28)E.box(a,b,y,y+.03,.11,SLAT)}
+ N.box(0,N.l,5.2,TOP+.02,.05,CHAR,{type:13});N.sign('FASHION',c,4.92,2.6,.34,NAME,1.96);N.sign('FUSION',c,4.5,2.6,.4,NAME,1.96);E.sign('FASHION FUSION',6.5,4.7,4.6,.5,NAME,1.96);G.sign('FASHION FUSION',G.l-4,4.7,4.2,.5,NAME,1.96)
+ N.pane(c,10.3,N.l-.5,1.5,{nx:4,frame:INK});band([[437.9,56.6],[438.2,58.1],[441.7,59.8],[443.2,59.35]],IN,1.05,9.3,9.46,STEEL);band([[437.9,56.6],[438.2,58.1],[441.7,59.8],[443.2,59.35]],IN,1.07,10.45,10.52,STEEL,{from:1});for(let [Q,l0] of [[G,G.l-1.4],[G,G.l-.1],[N,1.2],[N,c],[N,N.l-1.2],[E,.1],[E,1.4]])Q.box(l0-.03,l0+.03,9.4,10.5,1.06,STEEL,{from:1});for(let y of [9.75,10,10.22])band([[437.9,56.6],[438.2,58.1],[441.7,59.8],[443.2,59.35]],IN,1.03,y,y+.02,SLAT,{from:1.01})
+ for(let [a,b] of [[2.2,15.4],[19.4,46.4]]){let n=round((b-a)/.94);E.pane((a+b)/2,10.5,b-a,1.2,{nx:n,rim:.06,frame:LIGHT});}
+ louvre(E,5.4,15.4);louvre(E,22,44);G.pane(G.l-7.6,10.5,11.6,1.2,{nx:12,rim:.06,frame:LIGHT})
+ {let line=[out[0],...out.slice(1,3),[441.7+50*.94,59.8-15*.94]];for(let i=0;i<9;i++)band(line,IN,.4+i*.21,12.36+i*.065,12.4+i*.065,SLAT,{from:.27+i*.21});band(line,IN,2.22,12.86,13,STEEL,{from:2.12});for(let [Q,a,b] of [[G,G.l-8.6,G.l-.4],[N,.7,N.l-.7],[E,.5,E.l*.93]])for(let t=a;t<=b;t+=1.66)bar(at3(Q.f,Q.A(t),0,12.22),at3(Q.f,Q.A(t),-2.16,12.88),.12,STEEL)}
+ {let RIB=tone(0x9c9586),n=10,P=(i,r)=>at3(N.f,r*cos(PI*i/n),-r*sin(PI*i/n),5.7+r*.12);for(let i=0;i<n;i++)for(let r of [1.5,2.35,3.12])bar(P(i,r),P(i+1,r),.09,RIB);for(let i=0;i<=n;i++)bar(P(i,.1),P(i,3.14),.1,RIB);for(let i of [2,5,8])bar(P(i,2.7),at3(N.f,1.7*cos(PI*i/n),-.05,8),.035,STEEL)}
+}}}
 
 // ================================================================ the long low building between Buchanan's Chambers and Grove Avenue, s 494 to 533: four shops under one canopy, a heavy band of
 // weathered concrete over them, and offices that stand back on the roof
@@ -797,6 +809,18 @@ blocks.frydays={plan:PLAN,draw(){
   shopAt(.5,2.1,.5,2.3);shopAt(2.25,3.4,.05,2.3);shopAt(3.6,5.4,.5,2.3);let g=low(S,7.5);shopAt(6.4,9.2,.75,2.3,1);S.box(6.9,8.3,g+1.3,g+2.15,.2,tone(0xe0c04a),{from:.16,type:13});S.disc(7.15,g+1.72,.2,RED,.21);S.sign('FASTER',7.8,g+1.95,.8,.15,0xb8322c,.215);S.sign('MONEY',7.8,g+1.72,.75,.15,0xb8322c,.215);S.sign('LOANS',7.8,g+1.49,.7,.15,0xb8322c,.215)
   doorAt(9.7,10.7,0x2b2d2f);shopAt(11,12.4,.05,2.2,1);g=low(S,14);S.box(13,15.1,g+1.95,g+3.1,.1,tone(0xe2ddd6),{type:13});S.sign('Dose',14.1,g+2.85,.7,.2,0x6a5a52,.11);snack(S,13.05,13.9,g+2,g+2.75,.104,undefined,{seed:91,colours:[0x3a2a24,0x8a5a44,0xc9a58c]});doorAt(13.2,14.05,tone(0x5a3f33));doorAt(14.2,15,0x2b2d2f);S.box(15.6,17,g+.4,g+1.8,.08,tone(0xe0d9d4),{type:13});snack(S,15.7,16.9,g+.5,g+1.6,.084,undefined,{seed:93,colours:[0xb87a84,0x5a4038,0xc9a58c]})
   shopAt(17.8,20,.9,2.3,1);doorAt(20.6,21.5,tone(0x6d7478));for(let t of [22.6,24.2])shopAt(t,t+1.2,1.5,2.4);shopAt(26.3,27.8,.05,2.2,1);doorAt(28.2,29.1,tone(0x5a3a2e));for(let i=0;i<24;i++){let t=l*hash(i,95),h=.3+.6*hash(i,97),g=low(S,t);if(t>6)rect(S,t,t+.3+.8*hash(i,99),g+.02,g+h,.012,i%2?tone(0xb3aea2):tone(0xa9a498))}}}}}
+
+// ================================================================ Bradlows, on Ralph Street opposite the Werdmuller Centre: low dark shop windows full of furniture under a deep pale canopy
+{const PLAN=[[529,-69],[528.9,-65.3],[521.4,-65.6],[520.5,-38.2],[518.8,-38.2],[518.7,-31.9],[531.7,-31.5],[532.2,-48.6],[544.4,-48.2],[544.9,-68.5]],IN=[526,-45]
+blocks.bradlows={plan:PLAN,draw(){
+ let Q=side([520.5,-38.2],[521.4,-65.6],IN,wall(518.7,531.7,-31.7).Y),{Y,l}=Q,R=side([518.8,-38.2],[518.7,-31.9],IN,Y),PALE=tone(0xc9c2b4),INK=tone(0x1d211f),RED=tone(0xb5372c),TOP=4.6
+ shell(PLAN,-2.5,TOP,PALE,{top:0x8f8c86});band([[521.4,-65.6],[520.5,-38.2]],IN,1.25,3.45,3.8,PALE,{from:-.2,type:8});Q.box(0,l,TOP-.2,TOP+.12,.1,tone(0xd8d2c6));Q.box(0,l,-2.5,3.45,.04,INK,{type:13})
+ let n=5,w=l/n;for(let i=0;i<n;i++){let a=i*w;Q.box(a-.12,a+.12,-2.5,3.45,.12,tone(0x2f3533),{type:13});rect(Q,a+.25,a+w-.25,.35,2.7,.06,0x5b5a52,13);Q.box(a+.2,a+w-.2,.28,.4,.12,INK);for(let k=1;k<3;k++)Q.box(a+k*w/3-.03,a+k*w/3+.03,.35,2.7,.11,INK)
+  // sofas, tables and lamps in the window
+  let c=[0x8a5a3c,0x5f6f78,0xa08a64,0x6d4a44,0x4f6058][i];rect(Q,a+.6,a+2.4,.45,1,.066,tone(c),13);rect(Q,a+.6,a+2.4,1,1.4,.066,tone(c,1.15),13);rect(Q,a+2.9,a+3.8,.95,1.03,.066,tone(0xa9835a),13);for(let e of [2.95,3.7])rect(Q,a+e,a+e+.06,.45,.95,.066,tone(0xa9835a),13);Q.disc(a+3.35,1.55,.22,tone(0xeedfb4),.068)}
+ let name=(s,y,h,o)=>{Q.sign('Bradlows',s-.1,y,h*4.2,h,0xe9eae8,o);Q.box(s+h*2.35,s+h*3.05,y-h*.36,y+h*.36,o,RED,{type:13})};name(w*1.5,3.07,.46,.09);name(w*3.6,3.07,.46,.09)
+ for(let s of [w*2+.3]){Q.box(s-.05,s+.05,2.35,2.95,1.95,INK,{from:.35});for(let o of [.6,1.1])Q.box(s-.02,s+.02,2.9,3.5,o+.02,INK,{from:o});for(let e of [-1,1]){let p=at3(Q.f,Q.A(s+e*.05),-.35,0),q=at3(Q.f,Q.A(s+e*.05),-1.95,0),m=at3(Q.f,Q.A(s-e),-1.1,0),V=between([p[0],p[2]],[q[0],q[2]],[m[0],m[2]],Y);V.sign('Bradlows',.8,2.65,1.35,.32,0xe9eae8,.01)}}
+ R.box(0,R.l,-2.5,.5,.03,tone(0x8e887c));R.box(R.l-1.6,R.l-.5,-2.5,2.3,.05,tone(0x77736a),{type:21})}}}
 
 // ================================================================ the shops at the south corner of Station Road, s 587 to 604: two storeys with a cut corner, painted over the whole front in greys with a mountain, an aeroplane and the name of the
 // city, over a white canopy
