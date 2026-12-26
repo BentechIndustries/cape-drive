@@ -926,16 +926,16 @@ float apostles(vec2 w){return smoothstep(5000.,5500.,w.y)*smoothstep(10600.,1020
 float across(vec3 p){return mix(p.x+p.z,p.z-p.x,apostles(p.xz))*.7;} // metres along a face
 // height of the rock face above its mean: beds, open joints and rubble. fine: 0 leaves out what is too small to see from afar
 float relief(vec3 p,float rock,float fine){
-  float b=bedAt(p),a=across(p),here=apostles(p.xz);
-  float bed=vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*mix(.03,.004,here)))*mix(.55,.7,here)+vn(vec2(b*1.1,a*mix(.09,.03,here)))*.4*fine+fbm(vec2(a*.13,b*.17))*1.1*(1.-here);
-  float joint=smoothstep(.0,.16,abs(vn(vec2(a*.06,b*.018))-.5));
-  float ravine=here*rock>0.?abs(vn(vec2(a*.016+1.5*vn(vec2(a*.006,p.y*.004)),p.y*.0016+4.))-.5):0.; // the buttresses stand apart
-  return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*mix(1.7,1.5,here)+joint*mix(2.4,3.,here)+22.*here*smoothstep(0.,.3,ravine)+vn(vec2(a*.4,b*.5))*mix(.8,.7,here)*fine,rock);}
+ float b=bedAt(p),a=across(p),here=apostles(p.xz);
+ float bed=mix(vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*.03))*.55+vn(vec2(b*1.1,a*.09))*.4*fine+fbm(vec2(a*.13,b*.17))*1.1,vn(vec2(b*.16,3.))*.9+vn(vec2(b*.45,9.+a*.004))*.7+vn(vec2(b*1.1,a*.03))*.35*fine,here);
+ float joint=smoothstep(.0,.16,abs(vn(vec2(a*.06,b*.018))-.5));
+ float ravine=here*rock>0.?abs(vn(vec2(a*.016+1.5*vn(vec2(a*.006,p.y*.004)),p.y*.0016+4.))-.5):0.; // the buttresses stand apart
+ return mix(fbm(p.xz*.11)*2.6+vn(p.xz*.5)*.5,bed*mix(1.7,1.5,here)+joint*mix(2.4,3.,here)+22.*here*smoothstep(0.,.3,ravine)+vn(vec2(a*.4,b*.5))*.75*fine,rock);}
 // level grey beds, rust stains, dark seams, plants on the ledges
 vec3 stoneAt(vec3 p,vec3 veld,float far){
   float b=bedAt(p),a=across(p),here=apostles(p.xz);
   float tone=mix(vn(vec2(b*.11,a*.016))*.36+vn(vec2(b*.38,9.+a*.05))*.2+fbm(vec2(a*.10,b*.12))*.6,vn(vec2(b*.11,a*.012))*.45+vn(vec2(b*.38,9.+a*.03))*.25+fbm(vec2(a*.09,b*.14))*.45,here);
-  vec3 stone=mix(mix(vec3(.105,.099,.09),vec3(.27,.25,.222),smoothstep(.26,.84,tone)),mix(vec3(.062,.058,.053),vec3(.285,.262,.23),smoothstep(.32,.78,tone)),here);
+  vec3 stone=mix(vec3(.105,.099,.09),vec3(.27,.25,.222),smoothstep(.26,.84,tone));
   stone=mix(stone,vec3(.25,.165,.10),smoothstep(.55,.78,fbm(vec2(a*.03,b*.045)))*.45);
   stone*=.42+.58*smoothstep(0.,.10,abs(vn(vec2(a*.06,b*.018))-.5));
   stone=mix(stone,veld*.8,smoothstep(.50,.64,vn(vec2(b*.13,40.+a*.01))+.5*(vn(vec2(a*.06,b*.05))-.5))*.75);
@@ -3491,7 +3491,7 @@ for(let i=1;i<=steps;i++)if(circleHit(x+(u-x)*i/steps,z+(v-z)*i/steps,r,camOnly)
 return 1}
 function canEnter(){return Math.abs(onfoot.hero.y-ride.y)<2.5&&person.distanceTo(pos)<=ours.half[1]+2.04&&clearPath(person.x,person.z,pos.x,pos.z,.12,true)==1}
 // Shrubs and stones on the open slopes. Some 60 stand around the player and move along with them. The share of the
-// grid that has one is .07, and .004 has a stone, or .02 where it is steep. Under the Twelve Apostles city/fynbos.js grows
+// grid that has one is .07, and .005 has a stone, or .02 where it is steep. Under the Twelve Apostles city/fynbos.js grows
 // the bush, and it gives these shrubs their shape: 1 high and 1 wide, standing on the ground.
 const scrub={size:5,reach:90,cell:'',n:0,sets:[[shrub,leafMat(leafCard(['#5d6b3a','#6f7a45','#48562f','#837f50'])),CITY.small?620:820],[new T.IcosahedronGeometry(.5,2),new T.MeshLambertMaterial({map:textures.rocky_terrain,color:0xffffff}),170]].map(([g,m,n])=>{
  let o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.userData.still=true;o.setColorAt(0,new T.Color(1,1,1));o.userData.solid=false;S.add(o);return o})}
@@ -3503,7 +3503,7 @@ function plantScrub(x,z){
  if(gnd(x,z)>45)for(let i=i0-R_;i<=i0+R_;i++)for(let j=j0-R_;j<=j0+R_;j++){
   let k=hash(i,j),X=(i+hash(j,i+9)-.5)*q.size,Z=(j+hash(i+5,j)-.5)*q.size;if(k>.07||hypot(X-x,Z-z)>q.reach||!openHill(X,Z))continue
   let y=gnd(X,Z);if(y<1)continue
-  let steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.02:.004),o=rocky?stone:bush,m=rocky?1:0
+  let steep=hypot(gnd(X+2,Z)-y,gnd(X,Z+2)-y)/2,s=.35+hash(i+3,j+7)*.75,edge=Math.min(1,(q.reach-hypot(X-x,Z-z))/16),rocky=k<(steep>.65?.02:.005),o=rocky?stone:bush,m=rocky?1:0
   if(n[m]>=o.instanceMatrix.count||!rocky&&steep>1.1)continue
   let v=.7+.5*hash(j,i),dry=hash(i+7,j);dummy.position.set(X,y+(rocky?.02:-.04)*s*edge,Z);dummy.rotation.set(rocky?k*90:0,k*50,0)
   if(rocky)dummy.scale.set(s*edge*1.1,s*edge*.7,s*edge*.9);else dummy.scale.set(s*edge*1.75,s*edge*(.7+.5*dry),s*edge*1.75);dummy.updateMatrix()
@@ -5041,8 +5041,10 @@ let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'doo
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
+// the name of high ground that belongs to no suburb
+const hillAt=(x,z)=>z<3050&&x<1700?"Lion's Head":x>4278&&z<5200?"Devil's Peak":z<10500?'Table Mountain':'Table Mountain National Park'
 function roadLabel(x,z,dt){
-let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
+let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?hillAt(x,z):gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
 area=CITY.district?.(x,z)||area;label=label[0]<.65?label[1]:distance<2&&n?n:area
 let road=label
 if(district.textContent!==area.toUpperCase())district.textContent=area.toUpperCase()

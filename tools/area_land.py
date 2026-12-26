@@ -19,6 +19,7 @@ OX = 430                                           # the first column that city/
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
 EVEN = ('Tafelberg Road',)  # smaller roads that climb as evenly as those, along a steep slope
+STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is built to the height the ground has: the lower cable station
 # Open ground without streets where one can walk: Table Mountain and Devil's Peak, from Tafelberg Road to the far side of the top
 WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
                        (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
@@ -69,7 +70,32 @@ def streets(rows, near):
             if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link' or x['name'] in EVEN, x['name'], c), []).append(g)
     for n, c, p in [q for k in city.ADDED for q in city.ADDED[k]]:
         if LineString(p).intersects(near): out.setdefault((c in MAIN, n + ' added', c), []).append(LineString(p))
-    return [(k[0], l) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
+    return [(k[0], l, k[1]) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
+
+
+def evened(H, line, origin, stays=None, wide=4.2):
+    """A road that was cut into a steep slope. The height model is too coarse for it, so along the line of the map it goes up and down
+    by 10 m within a few bends, and because a road is narrower than the grid the slope beside it shows in its lanes as waves. First
+    the ground round it moves up or down until the road climbs evenly, then the points beside it get the heights that together make
+    both lanes come out level, each of them as near as it can to where it was. Nothing moves at the ends and round `stays`."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+    from scipy.spatial import cKDTree
+    n, w = H.shape; s = np.arange(0, line.length, 3); p = shapely.get_coordinates(line.interpolate(s)); t = np.gradient(gaussian_filter1d(p, 1.5, axis=0, mode='nearest'), axis=0); t /= np.hypot(*t.T)[:, None]
+    def corners(o):
+        """The four points of the grid round each spot `o` metres to the side of the road, and how much of its height each one gives."""
+        u, v = (p[:, 0] + t[:, 1] * o - origin[0]) / HC, (p[:, 1] - t[:, 0] * o - origin[1]) / HC; i, j = np.floor(u).astype(int), np.floor(v).astype(int); f, g = u - i, v - j; k = j * w + i
+        return np.stack([k, k + 1, k + w, k + w + 1], 1), np.stack([(1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g], 1)
+    across = [corners(o) for o in (-wide, -wide / 2, 0, wide / 2, wide)]; high = lambda H, c: (H.ravel()[c[0]] * c[1]).sum(1)
+    was = sum(high(H, c) for c in across[1:4]) / 3; free = np.clip(np.minimum(s, line.length - s) / 60, 0, 1)
+    if stays is not None: free = np.minimum(free, np.clip(shapely.distance(stays, shapely.points(p)) / 120, 0, 1))
+    free = free * free * (3 - 2 * free); level = was + (gaussian_filter1d(was, 40, mode='nearest') - was) * free
+    z, x = np.mgrid[:n, :w] * HC; d, k = cKDTree(p).query(np.c_[x.ravel() + origin[0], z.ravel() + origin[1]], k=12); q = np.exp(-(d / 9) ** 2) + 1e-30
+    move = (q * (level - was)[k]).sum(1) / q.sum(1); far = np.clip((44 - d[:, 0]) / 32, 0, 1); H = H + (move * far * far * (3 - 2 * far)).reshape(H.shape)
+    share = np.outer((.5, 1, 1, 1, .5), free); K = np.concatenate([c[0] for c in across]); F = np.concatenate([c[1] * m[:, None] for c, m in zip(across, share)]); miss = np.concatenate([(level - high(H, c)) * m for c, m in zip(across, share)])
+    ids, at = np.unique(K, return_inverse=True); at = at.reshape(K.shape); A = coo_matrix((F.ravel(), (np.repeat(np.arange(len(K)), 4), at.ravel())), (len(K), len(ids))).tocsr()
+    out = H.ravel().copy(); out[ids] += spsolve((A.T @ A + .02 * coo_matrix((np.ones(len(ids)), (range(len(ids)), range(len(ids)))))).tocsc(), A.T @ miss); return out.reshape(H.shape)
 
 
 def squeezed(D):
@@ -168,11 +194,12 @@ def build(name, base):
     i0, j0, i1, j1 = max(0, int((a - HX) // HC)), max(0, int((b - HZ) // HC)), min(HW, int((c - HX) // HC) + 2), min(HN, int((d - HZ) // HC) + 2)
     X, Z = np.meshgrid(HX + HC * np.arange(i0, i1), HZ + HC * np.arange(j0, j1)); was = base[j0:j1, i0:i1]; origin = HX + HC * i0, HZ + HC * j0
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
-    H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
-    H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    H = city.benches(was, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin)
+    H = city.benches(H, [row(l) for main, l, _ in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    slopes = [l for _, l, n in ways if n in EVEN and l.length > 300]
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
-    H = dipped(H, DIPS.get(name, []), [l for _, l in ways], X, Z)
+    H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
     # places that lie level with the street beside them, where the height model has a slope
     for street, fall, rise, where in getattr(city.BY_HAND.get(name), 'LEVEL', []):
         way = shapely.MultiLineString([r[2] for r in area['R'] if r[0] == street]); shapely.prepare(where); before = H.copy()
@@ -184,6 +211,10 @@ def build(name, base):
             if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
+    if slopes:  # these are even to their ends, beyond the ring too
+        H = np.where(here, H, was)
+        for l in slopes: H = evened(H, l, origin, STAYS.get(name))
+        steps = lambda H: np.round((H - was) * 20).astype(np.int64)
     D = steps(H)
     # raised roads, on the ground as it is now
     G = was + D / 20
