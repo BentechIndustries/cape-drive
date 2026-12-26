@@ -23,7 +23,7 @@ import shapely.prepared
 from shapely import LineString, MultiPolygon, Point, Polygon, STRtree, box
 from shapely.geometry import shape
 from shapely.ops import linemerge, substring
-import coast_ends, flyovers as flyover, foreshore_decks, green_point as gp, houtbay_ground, nek_ground, quiet_roads, rivers, seafront, trees as canopy, waterfront
+import coast_ends, flyovers as flyover, foreshore_decks, green_point as gp, houtbay_ground, nek_ground, quiet_roads, rivers, seafront, south_road, trees as canopy, waterfront
 from green_point import lines, packed, polys, pts, r1, snap, solid, storeys, world
 
 gp.CACHE = CACHE = os.environ.get('CITY_CACHE', '/tmp/city')
@@ -136,6 +136,8 @@ ISLAND = {
 AREAS.update(ISLAND)
 OLDER = ('tafelberg',)  # lies in the box of the older city, so it is made from that data
 ISLAND_CACHE, ISLAND_BBOX = os.environ.get('ISLAND_CACHE', '/tmp/island'), tuple(map(float, os.environ.get('ISLAND_BBOX', '18.285,-34.085,18.52,-33.96').split(',')))
+# The made-up road along the south edge, tools/south_road.py. Its two areas come last and take what they need from the others
+SOUTH = south_road.rings([*AREAS.values(), *ISLAND.values()]); ISLAND.update(SOUTH)
 NORTH = {'east': ('/tmp/east', (18.46, -33.995, 18.505, -33.91))}  # areas north of that, with a cache of their own
 # Areas where the sea begins at a line that is made up (CUT in tools/island.py). Streets that would run on across it end at the last corner before it
 SHORE = ('kenilworth', 'wynberg', 'plumstead')
@@ -223,7 +225,7 @@ SHOULDER = {'kirstenbosch': ('Edinburgh Drive', 2.6, (8780, 8975), 9060)}
 # Suburbs of large gardens: every street but the freeway has a lawn between the kerb and the hedges and walls, and no paving
 GREEN = ('constantia',)
 # Where a freeway ends for now: beyond which z, and the loop that leads from one half to the other
-LOOP = {'constantia': ('Simon van der Stel Freeway', 14268, [(5468.4, 14268), (5470.6, 14277), (5470.5, 14286), (5467, 14293), (5460.6, 14296), (5453.8, 14293.4), (5450.6, 14286.5), (5450, 14277), (5450.6, 14268)])}
+LOOP = {}
 # Where bare earth lies beside such a road instead of the pavement
 EARTH = {'kirstenbosch': box(6380, 8505, 6700, 8900)}
 # What stands along its outer sides, as seen in street pictures: 'E' or 'W', from which z to which, the number of its look in
@@ -339,6 +341,7 @@ def ring_of(name, front=True):
     ring = Polygon(AREAS[name]).buffer(0)
     if name in LATE: ring = ring.difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS if k not in LATE]))
     if name in ISLAND and name != 'east': ring = ring.difference(Polygon(AREAS['east']))  # which takes all of Kenilworth Centre
+    if name not in SOUTH: ring = ring.difference(shapely.union_all([Polygon(p).buffer(0) for p in SOUTH.values()]))
     ring = coast_ends.land(name, ring)
     return max(polys(seafront.ring(name, ring) if front else ring), key=lambda p: p.area)
 
