@@ -84,42 +84,18 @@ Object.assign(CITY.claremont??={},{spot,along,kit,lettering})
 
 // ---------------------------------------------------------------- the fronts
 const base={brick:false,flat:true,rails:false,cover:1},old={...base,look:'main',dark:0},late={...base,look:'late',dark:1},flats={...base,look:'flats',dark:0},cottage={...base,look:'house',flat:false,shops:false,bare:true,dark:0}
-const WHITE=0xf1f0ec,CREAM=0xe8dcbc,CONCRETE=0xa7a59e,CHARCOAL=0x3d4145,BLACK=0x202225,NAVY=0x2d3a56,PINK=0xe3a9a3,TAUPE=0xa89f90,GREEN_GREY=0x59645f,RED=0xc22f2b,ROOF_GREEN=0x3f6b52
+const WHITE=0xf1f0ec,CREAM=0xe8dcbc,CONCRETE=0xa7a59e,NAVY=0x2d3a56,ROOF_GREEN=0x3f6b52
 const seq=(a,b,gap)=>Array.from({length:Math.floor((b-a)/gap+.001)+1},(_,i)=>a+i*gap)
 
 // a point in the building and its front. outline: a better one than the map's. cut: parts of it, from s to s. over: blocks that
 // stand back above it, as their outline, storeys and front
 const ROWS=[
  // ================================================ the railway side
- [50,-30,{cut:[ // Montclare Place: glass at the corner, the way into the parking under a grey tower of names, then a long front of pale panels
-  [-1e4,24,{...late,floors:6,high:4,wall:0xb4b6b4,trim:0x8d9294,kind:3,bay:2.8,frac:.94,sill:.7,head:3.2,top:.9,board:0x2b5a86,slab:0x2b5a86,shops:['Clicks','Clicks','Montclare Place'],
-   more(k){k.slab(-20,24,k.first,1.5,.5,0x2b5a86);k.words('MONTCLARE PLACE',17,k.first+.75,.8,7,WHITE,{out:.58});k.slab(-20,24,k.first+13,2.6,.12,0x9a4a32,6);k.windows(seq(6,24,3.4),k.first+13.5,1.3,1.6,{rim:.06,from:.13})}}],
-  [24,34,{...late,floors:6,high:4,wall:0x9d9f9e,trim:0x8d9294,kind:0,top:2.4,shops:false,
-   more(k){k.slab(25,33.4,.3,2.9,.05,0x15171a);k.slab(24,34,3.4,.5,.6,0x6e7376);k.slab(25,33.4,3.9,.35,.4,0xd8b02c);k.words('VIRGIN ACTIVE',29,k.first+4.4,1.1,6.6,RED,{back:0xe9e7e2});k.words('PICK N PAY',29,k.first+8,.9,5.6,0x2b4f9a);k.words('PARKING',29,k.first+1.4,.7,4,WHITE,{back:BLACK});k.words('CORPORATION',29,k.first+10.6,.7,6,CHARCOAL)}}],
-  [34,1e4,{...late,floors:6,high:4,wall:0xd3d2cd,trim:0xb9b8b3,kind:0,top:.8,board:0xd9d8d4,slab:0xd3d2cd,cover:0,shops:['Clothing','Sorbet','Mellins','Absolute Pets','Clothing','Virgin Active'],
-   more(k){k.slab(34,57,k.first+.2,6.4,.16,0xa7a6a0);k.slab(35,55.8,k.first+1.4,4.2,.2,0x9a4a32,6);k.windows(seq(36.6,55,3.1),k.first+2,.9,3,{frame:CHARCOAL,rim:.05,from:.21});k.words('PICK N PAY CLOTHING',45,k.first+.85,.8,11,RED,{out:.24})
-    k.glass(57,90,k.first+3.8,1,0x2d4f86,{bay:3});k.glass(34,90,k.first+9.2,1.1,0x2d4f86,{bay:3});for(let y=k.first+2.6;y<k.top-3;y+=2.6)k.slab(57,90,y,.05,.1,0xaaa9a4);k.posts(57,90,3.9,k.first,12,.05,.09,0xaaa9a4)
-    k.slab(34,90,k.top-3.4,2.7,.1,0x9a4a32,6);k.windows(seq(37,88,3.8),k.top-3,1.4,1.8,{frame:WHITE,rim:.06,from:.11});k.columns(35,89,7.6,2.6,k.first,.3,0xb5b2aa,{square:true});k.slab(34,90,k.first-.05,.55,2.9,0xc9c7c1)}}]]}],
- [103,-30,{outline:[[7387.3,6866],[7389.4,6886.6],[7429,6881.2],[7426.8,6860.5]],fresh:true, // Draper on Main: a blue glass tower over the front of an old house, which was kept
-  ...late,floors:2,high:4.6,wall:0x54575d,trim:WHITE,kind:0,top:.15,shops:false,
-  more(k){
-   k.glass(88,96.5,.1,8.9,0x1d2a3e,{bay:1.7,rows:4});k.words('DRAPER ON MAIN',92.2,6.2,.8,5,WHITE,{back:BLACK});k.slab(95.6,97.2,0,9.4,.5,WHITE)
-   k.posts(97,112.6,3.7,0,9.2,.5,.28,WHITE);k.slab(96.8,112.6,4.75,.3,.75,WHITE);k.slab(96.8,112.6,8.9,.4,.5,WHITE)
-   let S=[99.1,102.8,106.5,110.2];k.windows(S,1.2,1.4,2.7,{sill:true});k.windows(S,5.9,1.2,2,{sill:true,arch:false});for(let s of S)k.shape([[s-.95,8.05],[s+.95,8.05],[s+.6,8.5],[s,8.65],[s-.6,8.5]],WHITE,.16)
-   k.shape([[101.6,9.3],[107.6,9.3],[104.6,10.6]],WHITE,.3);k.shape([[102.5,9.4],[106.7,9.4],[104.6,10.3]],0x54575d,.34)},
-  over:[[[[7389,6866.6],[7391,6885.3],[7428,6880.2],[7426,6861.5]],11,{...late,high:3.5,wall:0x3f6fae,trim:0x2a4a78,kind:3,bay:1.6,frac:.98,sill:.15,head:3.3,top:.6,shops:false,more(k){k.all(.1,.5,.1,BLACK);for(let i=3;i<11;i++)for(let n=round(k.l/4.8),j=0;j<n;j++)if((i+j)%3)k.part(((j+.5)/n-.5)*k.l,.03,i*3.5+.3,2.9,k.l/n-.4,.03,(i+j)%2?0x3a63a8:0x5b86c0)},sides:true}]]}],
- [173,-45,{...late,pipes:false,floors:1,high:5,wall:0x4a4d50,trim:0x6a6d70,kind:0,top:1,board:0x3a3d40,slab:0x8f9498,cover:0,shops:["I Love NY Pizza",'Bistro','Bistro','Coffee Bar','Restaurant','Kauai','Convenience','Cellular'], // white flats on a podium of dark slate
-  more(k){k.slab(126,150,4.7,.4,2.4,0x8f9498);k.slab(158.8,216,4.7,.4,2.4,0x8f9498);k.awning(127,134,3.6,.5,2.2,0xb8443c)
-   k.posts(126,216,6.2,0,4.6,.5,.3,0x3d4043,20);k.columns(150.6,158,7,3,5.7,.32,0x4a4d50,{square:true});k.slab(150,158.6,5.6,.6,3.6,0xb7bbbd);for(let i=0;i<4;i++)k.slab(151.5,157.5,-.1,.16+i*.17,2.2-i*.5,0x5a5d60);k.words('THE CLAREMONT',154.3,5.9,.4,4.5,CHARCOAL,{out:3.7})
-   for(let [s0,s1] of [[126,150],[159,214]]){k.posts(s0,s1,2.4,k.top+1,1,.05,.05,0x55595c,13,-.2);k.slab(s0,s1,k.top+1.95,.06,.08,0x55595c)}},
-  over:[[[-18,-37,139,158],10,0],[[-39,-57,134,152],9,1],[[-64,-82,129,147],10,0],[[-84,-100,135,152],9,1],[[-18,-36,183,201],10,1],[[-38,-56,180,198],9,0],[[-62,-80,178,196],9,1],[[-82,-99,173,191],10,0]].map(([[d0,d1,s0,s1],n,turn])=>[[spot(s0,d0),spot(s1,d0),spot(s1,d1),spot(s0,d1)],n,{...flats,high:3,wall:0xecebe6,trim:0xdfe0de,bay:3.6,frac:.6,rails:'glass',whole:!turn,reach:1.3,top:.4,shops:false,sides:true,
-   more(k){if(k.l<8)return;let q=turn?k.l/2-1.6:-k.l/2+1.6;k.part(q,.02,.4,k.top-.6,2.3,.1,0xa9b7c4);for(let i=0;i<n;i++)roundWindow(k,q,i*3+1.7,.62);k.part(0,-.6,k.top+.35,.22,k.l+.8,1.6,0xc3c6c6)}}])}],
- [240,-30,{cut:[ // Stones, black with a magenta ground floor, and the grey block at Hawthorne Road
-  [-1e4,243,{...late,floors:3,high:3.7,wall:0x3a3b42,trim:0x2a2b31,kind:1,bay:3.4,frac:.7,sill:.9,head:2.6,top:1.1,board:0x2b2c31,slab:0x2b2c31,mute:true,shops:['Stones','The Tin Roof'],
-   more(k){k.slab(226,243,.1,2.7,.07,0xa8489b);k.slab(226,243,-.2,1,.1,0x2b2c31);k.windows([229,232,238],1.5,.9,1,{frame:BLACK,rim:.08});k.slab(239.5,242.5,.1,2.6,.12,BLACK)
-    let y=k.first-.42;for(let i=0;i<9;i++)k.slab(226+i*2,227+i*2,y,.8,2.72,i%2?0x2b2c31:0xe6e4de);k.slab(230.5,238,k.first+.7,2.6,.12,0xdfe6e6);k.words('THE TIN ROOF',234.2,k.first+2,1.5,6.6,NAVY,{out:.18});k.shape([[230,k.top+1],[239,k.top+1],[238,k.top+2.2],[231,k.top+2.2]],0x3a3b42,-.1);k.words('STONES',234.5,k.top+1.5,.8,4,WHITE,{out:.06})}}],
-  [243,1e4,{...late,floors:4,high:3.5,wall:0x8f9396,trim:0x55595d,kind:3,bay:2.4,frac:.96,sill:.9,head:2.6,rails:'rail',whole:true,reach:1.1,top:.7,board:BLACK,slab:0xd99b80,shops:['Esports Arena','Liquor','My Diner'],
-   more(k){k.slab(243,262,k.first-.1,1.3,2.5,0xd99b80);k.posts(243,262,3.2,k.first+1.2,10,.18,1.3,0x55595d)}}]]}],
+ // the first ones, on both sides, are drawn in claremont-north.js
+ [50,-30,{hand:'montclare',floors:4,wall:0xb4b6b4}],
+ [103,-30,{hand:'draper',floors:8,wall:0x54575d,fresh:true,outline:[[87.6,-12.7],[118,-12.7],[118,-53.8],[88.6,-53.8]]}],
+ [173,-45,{hand:'claremont',floors:10,wall:0xecebe6}],
+ [240,-30,{cut:[[-1e4,243.4,{hand:'tinRoof',floors:3,wall:0x3a3b42}],[243.4,1e4,{hand:'liquor',floors:4,wall:0x8f9396}]]}],
  [294,-30,{cut:[ // Stadium on Main, then a black old house with columns on the pavement
   [-1e4,300.7,{hand:'stadium',floors:4,wall:0xb9b9b7}],
   [300.7,1e4,{floors:2,wall:0x3a3c40,hand:'blueWhistle'}]],
@@ -135,30 +111,10 @@ const ROWS=[
  [1118,-15,{hand:'cot247',floors:1,wall:0xe9e7e2}],[1127,-16,{hand:'cot249',floors:1,wall:0xe9e7e2}],[1141,-15,{hand:'cot251',floors:1,wall:0xe9e7e2}],
  [1171,-28,{hand:'greyFlats',floors:3,wall:0x7f8393}],[1198,-19,{hand:'birdlife',floors:1,wall:0xe6e5e1}],[1246,-19,{hand:'w259',floors:3,wall:0xddd5c4}],[1293,-20,{hand:'crescent',floors:6,wall:0xe9e9ea}],
  // ================================================ the mountain side
- [50,28,{...late,floors:2,high:4.3,wall:0xe9eae8,trim:0xd6d8d7,kind:0,top:.7,board:0x2f3437,slab:0xc9cccb,shops:['Grannygoose','Grannygoose','Furniture','@home','@home','@home','@home'], // Concentrix, white, its round corner towards Protea Road
-  more(k){k.all(k.first-.02,.4,2.8,0xb5b9b9);for(let y=k.first+1.2;y<k.top;y+=1.3)k.all(y,.04,.06,0xc3c6c5)},sides:true,
-  over:[[[[7352,6798.5],[7355.6,6801.5],[7359,6833],[7361,6853.5],[7359.5,6855.6],[7343,6857],[7330,6848],[7326,6832],[7328.5,6821.5],[7345,6804],[7348.4,6799.4]],8,{...late,high:3.5,wall:0xf0f1ef,trim:0xe2e4e2,kind:3,bay:2.4,frac:.8,sill:1,head:2.35,top:1,shops:false,
-   more(k){for(let i=3;i<8;i++)k.slab(28,64,i*3.5+2.2,.35,.09,0x7f9b92);k.posts(28,64,2.4,10,17,.12,.1,0xf0f1ef);k.slab(43,45.4,9,k.top-9,.4,0xf0f1ef);if(k.l>12)k.words('CONCENTRIX',56,k.top+.2,1.1,8,NAVY)}}]]}],
+ [50,28,{hand:'concentrix',floors:7,wall:0xe9eae8}],
  [100,48,{...late,floors:6,high:3.5,wall:0xeceded,trim:0xd6d9d9,kind:3,bay:2.8,frac:.84,sill:.95,head:2.4,top:.9,shops:false}],
- [112,20,{...late,floors:2,high:3.9,wall:0xb7babb,trim:0x9da1a3,kind:0,top:.9,board:0x3a4a78,slab:0x9da1a3,shops:['Claremont Man','Phone Fix','Laptop Repairs'],
-  more(k){k.slab(104,120,k.first,1,1.6,0xc6c9c9);k.slab(104,120,k.first+1,3.6,.9,0xaeb1b2);k.posts(104,120,2.6,k.first+1,3.6,.06,.95,0x94989a);k.words('44 ON MAIN',107.2,k.first+3,1.2,4.6,0x4f6f9c,{out:1})}}],
- [127,30,{...old,floors:3,high:3.5,wall:NAVY,trim:WHITE,bay:3,frac:.44,kind:4,top:.5,shops:false,cover:0,
-  more(k){if(k.l>16)return;k.shape([[121.4,k.top+.4],[132.9,k.top+.4],[127.2,k.top+4]],NAVY,-.05);k.shape([[121,k.top+.3],[127.2,k.top+4.1],[133.3,k.top+.3],[133.3,k.top+.7],[127.2,k.top+4.6],[121,k.top+.7]],WHITE,.02);k.windows([127.2],k.top+1,1,1.3,{from:.1});k.words('PRIVATE CLIENT HOLDINGS',127.2,k.first+.35,.5,8,WHITE,{out:.2})}}],
- [144,18,{...old,look:'deco',floors:2,high:3.9,wall:WHITE,trim:0xe4e2da,bay:2.7,frac:.52,kind:4,top:.7,board:0x2a62a8,slab:0xd8d6ce,shops:['Convenience',"Ocean's 2 Fisheries"], // Van Ryn House
-  more(k){k.shape([[138,k.top+.6],[150.4,k.top+.6],[150.4,k.top+1],[147.6,k.top+1],[147.6,k.top+1.6],[145.6,k.top+1.6],[145.6,k.top+2.1],[142.8,k.top+2.1],[142.8,k.top+1.6],[140.8,k.top+1.6],[140.8,k.top+1],[138,k.top+1]],WHITE,-.02);k.words('VAN RYN HOUSE',144.2,k.top+1,.6,5.4,CHARCOAL,{out:.03})}}],
- [165,20,{...late,floors:3,high:3.7,wall:CONCRETE,trim:0x8f8d87,kind:3,bay:3,frac:.96,sill:1,head:2.7,top:1,board:0x34373a,slab:0x8f8d87,shops:['Vodacom','Launderette','Bistro','To Let','Hair Studio'],
-  more(k){for(let i=0;i<3;i++)k.all(k.first+i*3.7-(i?.45:.02),i?1.35:.92,.75,0xb3b1aa);k.posts(150,181,6,k.first,k.top-k.first,.35,.6,0x9d9b95)}}],
- [198,40,{cut:[
-  [-1e4,208,{...late,floors:2,high:4.6,wall:0xecebe6,trim:0xd8d7d1,kind:3,bay:4.4,frac:.9,sill:.6,head:3.7,top:.9,board:0x2b2d30,slab:0xd8d7d1,shops:['Design Studio','Furniture','Furniture','Gallery']}],
-  [208,1e4,{...late,floors:2,high:4.4,wall:0xecebe6,trim:0xdcdbd5,kind:0,top:1.1,shops:false,cover:0,more(k){k.words('GALLERY',211,4.6,.6,2.6,CHARCOAL)}}]]}],
- [222,40,{cut:[
-  [-1e4,217,{...late,floors:2,high:4.4,wall:0xf0efeb,trim:0xe2e1dc,kind:0,top:1.2,shops:false,cover:0}],
-  [217,1e4,{...late,floors:2,high:4.6,wall:0xf0efeb,trim:0xe2e1dc,kind:0,top:1.4,shops:false,cover:0,more(k){k.glass(217.4,230,.4,3.4,0x3d444a,{bay:1.7});k.slab(217,231,3.8,.4,.9,0x55595c);k.windows([222,223.6,228.4,230],k.first+3,1.2,.7,{frame:CHARCOAL,rim:.05,cross:false})}}]]}],
- [241,20,{cut:[ // an old balcony of cast iron before white offices, then the steel frame of Claremont Central
-  [-1e4,244.4,{...late,floors:8,high:3.3,wall:0xf0efea,trim:0xe2e1dc,kind:1,bay:2.9,frac:.38,sill:.8,head:1.9,top:.9,shops:false,cover:0,more:ironBalcony}],
-  [244.4,1e4,{...late,floors:6,high:3.3,wall:0x4b5157,trim:0x3a3f44,kind:3,bay:2.2,frac:.92,sill:.2,head:3,top:.4,board:0x2f6d4a,slab:0x2f6d4a,shops:['Claremont Central'],
-   more(k){for(let o of [1.4,2.8])k.posts(244.6,253,4,0,21,.22,.22,0x4c5359,13,o);for(let y of [5,9,13,17,20.8]){k.slab(244.4,253.4,y,.2,3,0x4c5359);k.posts(244.6,253,2.8,y-.02,.16,.16,2.9,0x4c5359)}
-    if(k.on(247)){let q=k.a(247),{x,z,nx,nz}=k.e;k.part(q,3,4.6,16.4,1.7,.12,0x34393e);lettering('CLAREMONT',x+q*nz+nx*3.16,k.y0+16,z-q*nx+nz*3.16,1.4,8.8,nx,nz,0xdfe4e8,true);lettering('CENTRAL',x+q*nz+nx*3.16,k.y0+8.1,z-q*nx+nz*3.16,1.4,6.4,nx,nz,0xd8392f,true)}}}]]}],
+ [112,20,{hand:'main44',floors:2,wall:0xb7babb}],[127,30,{hand:'privateClient',floors:3,wall:NAVY}],[144,18,{hand:'vanRyn',floors:2,wall:WHITE}],[165,20,{hand:'concrete',floors:3,wall:CONCRETE}],
+ [198,40,{hand:'blades',floors:3,wall:0xecebe6}],[222,40,{hand:'whiteBox',floors:3,wall:0xf0efeb}],[241,20,{hand:'central',floors:8,wall:0xf0efea}],
  [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,bare:true,more:connect,sides:true, // Cavendish Connect. Behind its front it is a storey higher, all the way to Dreyer Street
   over:[[[[7295.5,7070.1],[7302.2,7138.7],[7381.5,7128.6],[7373.9,7053.2],[7342.2,7057.2],[7342.8,7062.6]],3,{...late,bare:true,high:4.55,wall:CREAM,trim:0xcfcabb,kind:0,top:.5,shops:false,cover:0,plan:ROOF_GREEN}]]}],
  [366,40,{hand:'galleria',floors:4,wall:0xb9bbbb}],
@@ -176,21 +132,6 @@ const ROWS=[
 const GONE=[[1315,-23],[923,31],[968,22],[933,-25],[940,-15],[723.3,27.9],[707.3,67.2],[705.9,73],[716.2,85.6]]
 
 // ---------------------------------------------------------------- fronts that need more than a few pieces
-function roundWindow(k,q,y,r){let {x,z,nx,nz}=k.e,cx=x+q*nz,cz=z-q*nx;for(let [g,o,c] of [[r+.1,.14,0xf0eee8],[r,.16,0x2b343c]])face('trim',Array.from({length:14},(_,i)=>{let t=i*2*PI/14;return [cx+g*cos(t)*nz+nx*o,k.y0+y+g*sin(t),cz-g*cos(t)*nx+nz*o]}),[nx,0,nz],seen(c).getHex(),13)}
-function curvedBalcony(k,q,y,w,out,c){ // half an ellipse, with a wall round it
- let {x,z,nx,nz}=k.e,n=8,h=seen(c).getHex(),V=(i,Y,s=1)=>{let t=PI*i/n,u=q+w*cos(t)*s,o=.02+out*sin(t)*s;return [x+u*nz+nx*o,k.y0+Y,z-u*nx+nz*o]}
- for(let i=0;i<n;i++){let t=PI*(i+.5)/n,N=[cos(t)*nz*out+sin(t)*nx*w,0,-cos(t)*nx*out+sin(t)*nz*w];face('trim',[V(i,y-.1),V(i+1,y-.1),V(i+1,y+.95),V(i,y+.95)],N,h,8);face('trim',[V(i,y+.1,.94),V(i+1,y+.1,.94),V(i+1,y+.95,.94),V(i,y+.95,.94)],N.map(v=>-v),h,8);face('trim',[V(i,y+.95),V(i+1,y+.95),V(i+1,y+.95,.94),V(i,y+.95,.94)],up,h,8)}
- for(let [Y,o] of [[y-.1,-1],[y+.1,1]])face('trim',Array.from({length:n+1},(_,i)=>V(i,Y)),[0,o,0],h,8);k.part(q,.03,y+.15,2.2,w*1.3,.04,0x2b343c)}
-function ribs(k,y0,y1){let n=max(2,round((y1-y0)/.24));k.all(y0,y1-y0,.05,GREEN_GREY);for(let i=0;i<n;i++)k.all(y0+(i+.2)*(y1-y0)/n,.09,.12,0x6d7a74)}
-// Stanlib's old front: shop windows between slim iron posts, a balcony with a railing, tall doors and a curved gable
-function ironBalcony(k){
- let y=4.5,s0=229.6,s1=244.2;if(k.l<9)return
- k.slab(s0,s1,0,3.9,.05,0x23262a);for(let s of [231.6,235,238.4,241.8])k.glass(s-1.3,s+1.3,.4,3,0x4a5258,{bay:2.6,frame:0xe9e7e0});k.posts(s0,s1,3.4,0,3.9,.5,.2,0xeceae4)
- k.columns(s0+.3,s1-.3,3.5,2.5,y,.06,0x1f2225);k.slab(s0,s1,y-.1,.22,2.7,0x2a2d31);k.slab(s0,s1,y-.5,.4,.1,0x1f2225);for(let s of seq(s0+.5,s1-.4,3.5))for(let i of [-1,1])k.shape([[s+i*.08,y-.1],[s+i*.8,y-.1],[s+i*.08,y-.9]],0x1f2225,2.5)
- k.posts(s0,s1,.24,y+.12,.95,.035,.035,0x1f2225,13,2.6);k.slab(s0,s1,y+1.05,.06,2.66,0x1f2225)
- k.slab(s0,s1,y+.15,5.2,.12,0xf0efea);k.windows([231.8,234.9,238.4,241.6],y+.2,1.2,2.8,{frame:0xe2e0d9,from:.13});k.slab(s0,s1,y+3.7,.3,.6,0xe6e4dd)
- k.shape([[233.4,y+5.3],[240.4,y+5.3],[239.6,y+6.1],[238.2,y+6.5],[236.9,y+6.65],[235.6,y+6.5],[234.2,y+6.1]],0xf0efea,.14);k.slab(s0,s1,y+5.3,.14,.4,0xe6e4dd);k.words('BRIDAL',236.9,3.35,.45,2.4,0xe7d9b0,{out:.3})
- for(let [s,f] of [[233.5,2],[237,4]])k.windows([s],k.first+f*3.3+.85,1.5,1.3,{frame:0x8d2f2a,glass:0x8d2f2a,rim:.05,cross:false});k.words('STANLIB',233.6,k.top-.6,.9,4.4,BLACK);k.slab(243.2,244.4,8,k.top-7,.5,0x4b5157)}
 // cream panels over a covered way on round columns with black feet, and a corner of blue glass at Vineyard Road
 function connect(k){
  let {nx,nz}=k.e,road=nx>.7&&k.l>25
@@ -318,22 +259,22 @@ const RUNS=[
  // the white flats: a porch with a gate in the front wall
  [[1303.4,-19,'wall',CRESCENT],[1304.2,-12.4,'wall',CRESCENT],[1285.3,-12.4,'gate',{h:2,type:17,col:0x24282b}],[1283.6,-12.6,'wall',CRESCENT],[1280.9,-13.2,'wall',CRESCENT],[1281,-19.4,'wall',CRESCENT],[1281.9,-19.6]]]
 const PIERS=[[1001.45,17.55],[1005.7,17.53],[1009.95,17.51],[1014.25,17.49],[1018.55,17.47],[1022.95,17.44],[1027.35,17.42],[1031.65,17.4],[1035.95,17.38],[1040.4,17.36]] // white ones with little roofs, in the wall of the church and of the pre-school
-const BOLLARDS=[[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa]] // s from, s to, d, metres apart, colour
+const BOLLARDS=[[12,33,-10,3.4,0xd9a92c],[747,760,-9,2.6,0xb5b2aa]] // s from, s to, d, metres apart, colour
 // trees: s, d, height, width, kind (0 what grows round about, 1 fan palm, 2 bluegum, 10 Norfolk Island pine, or one of GROWN)
-const GROWN={fever:{draw:'fever'},gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a4,0xe2ef8e,0xfaf8b8,0xd2e47e]},plane:{low:.34,limbs:8,twigs:3,round:.9,tuft:1.15,thin:1,thick:.24,bark:0x9a8e7c,leaf:[0xbdd295,0xaec386,0xcbdfa4,0xa2b47a]},autumn:{low:.3,limbs:6,twigs:3,round:.62,thick:.2,bark:0x6f6252,leaf:[0xc09a5a,0xa88a4e,0xb87f48,0x9a9a58]},giant:{low:.2,limbs:8,twigs:3,round:.8,thick:2.1,bark:0x9c9284,leaf:[0x8fae62,0x7f9e58,0x9fbc6e,0x759452]},fig:{low:.3,limbs:9,twigs:3,round:.82,thick:1.8,bark:0x8d8578,leaf:[0x7c9a5a,0x6d8c50,0x8aa866,0x657f48]},olive:{low:.46,limbs:7,twigs:3,round:.72,thick:.34,bark:0xa2968a,leaf:[0xa9b56c,0x9aa862,0xb7c179,0x8c9a58]},bare:{low:.36,limbs:6,twigs:3,thick:.17,bark:0x8b8074,bare:1},dark:{low:.3,limbs:7,twigs:3,round:.86,tuft:.9,thick:.36,bark:0x7d7264,leaf:[0xbaa691,0xa69682,0xccb2a3,0x938871]},oak:{low:.28,limbs:10,twigs:3,round:.8,tuft:1.05,thin:1,thick:.95,bark:0x85796b,leaf:[0xb4c68c,0xa4b47c,0xc2d29a]},phoenix:{draw:'phoenix'},verge:{low:.26,limbs:7,twigs:3,round:.8,thin:1,thick:.42,bark:0x8d8070,leaf:[0xa2b47e,0x94a670,0xb2c48c]},cane:{draw:'cane'},dates:{draw:'dates'},sapling:{low:.32,limbs:6,twigs:2,round:1.15,tuft:.7,thin:1,thick:.09,bark:0x9d9282,leaf:[0xdaeab0,0xc8dc9c,0xe6f4bc]},twig:{low:.3,limbs:7,twigs:3,thick:.075,bark:0xa39a8c,bare:1},bright:{low:.3,limbs:8,twigs:3,round:.72,tuft:1.05,thin:1,thick:.2,bark:0x6b5c4e,leaf:[0xd2ea92,0xc0da80,0xdef0a4]},tub:{low:.52,limbs:4,twigs:2,thick:.09,round:.9,bark:0x8d8274,leaf:[0xf0f6a8,0xdcec90]}} // sweet gums in the pavement, and saplings in tubs
+const GROWN={fever:{draw:'fever'},gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a4,0xe2ef8e,0xfaf8b8,0xd2e47e]},plane:{low:.34,limbs:8,twigs:3,round:.9,tuft:1.15,thin:1,thick:.24,bark:0x9a8e7c,leaf:[0xbdd295,0xaec386,0xcbdfa4,0xa2b47a]},autumn:{low:.3,limbs:6,twigs:3,round:.62,thick:.2,bark:0x6f6252,leaf:[0xc09a5a,0xa88a4e,0xb87f48,0x9a9a58]},giant:{low:.2,limbs:8,twigs:3,round:.8,thick:2.1,bark:0x9c9284,leaf:[0x8fae62,0x7f9e58,0x9fbc6e,0x759452]},figs:{low:.24,limbs:8,twigs:3,round:.72,thick:.62,bark:0x8d8578,leaf:[0x6c8650,0x5f7a47,0x78935a,0x566f3f]},fig:{low:.3,limbs:9,twigs:3,round:.82,thick:1.8,bark:0x8d8578,leaf:[0x7c9a5a,0x6d8c50,0x8aa866,0x657f48]},olive:{low:.46,limbs:7,twigs:3,round:.72,thick:.34,bark:0xa2968a,leaf:[0xa9b56c,0x9aa862,0xb7c179,0x8c9a58]},bare:{low:.36,limbs:6,twigs:3,thick:.17,bark:0x8b8074,bare:1},dark:{low:.3,limbs:7,twigs:3,round:.86,tuft:.9,thick:.36,bark:0x7d7264,leaf:[0xbaa691,0xa69682,0xccb2a3,0x938871]},oak:{low:.28,limbs:10,twigs:3,round:.8,tuft:1.05,thin:1,thick:.95,bark:0x85796b,leaf:[0xb4c68c,0xa4b47c,0xc2d29a]},phoenix:{draw:'phoenix'},verge:{low:.26,limbs:7,twigs:3,round:.8,thin:1,thick:.42,bark:0x8d8070,leaf:[0xa2b47e,0x94a670,0xb2c48c]},cane:{draw:'cane'},dates:{draw:'dates'},sapling:{low:.32,limbs:6,twigs:2,round:1.15,tuft:.7,thin:1,thick:.09,bark:0x9d9282,leaf:[0xdaeab0,0xc8dc9c,0xe6f4bc]},twig:{low:.3,limbs:7,twigs:3,thick:.075,bark:0xa39a8c,bare:1},bright:{low:.3,limbs:8,twigs:3,round:.72,tuft:1.05,thin:1,thick:.2,bark:0x6b5c4e,leaf:[0xd2ea92,0xc0da80,0xdef0a4]},tub:{low:.52,limbs:4,twigs:2,thick:.09,round:.9,bark:0x8d8274,leaf:[0xf0f6a8,0xdcec90]}} // sweet gums in the pavement, and saplings in tubs
 // street lamps, tall and bent over the road: s and d, and where their light falls if that isn't Main Road. 2: with an arm on each side
-const LAMPS=[[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9],[411.8,-7.3],[438.4,-10.6],[467,-8.9],[505,-6.9],[546.1,-6.8],[587.4,-7.3],[637.6,-7.5],[437.5,7.6],[485.7,10.2],[525.1,6.6],[565.4,7],[610.2,6.9],
+const LAMPS=[[37,11.3],[88,7.6],[138,7.2],[182,6.9],[228.6,6.6],[58.6,-7.4],[112,-6.6],[150,-7],[194,-7.2],[240,-9.6],[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9],[411.8,-7.3],[438.4,-10.6],[467,-8.9],[505,-6.9],[546.1,-6.8],[587.4,-7.3],[637.6,-7.5],[437.5,7.6],[485.7,10.2],[525.1,6.6],[565.4,7],[610.2,6.9],
  // from Stanhope Road on: the side of the mountain, the side of the railway, and Stanhope and Bowwood Road
  [685.6,15.4],[746,16],[811.6,15.5],[845.4,15.3],[872.8,15],[899.7,17.2],[965.4,16],[999,14.9],[1027.4,14.3],[1054.8,13.9],[1090,14.3],[1119.6,14.3],[1145.5,14],[1174.5,13.6],[1202,12.9],[1237,9.5],[1266,5],[1311.8,3.1],
  [689.2,-4.7],[718.4,-4.6],[814.8,-6.2],[845.8,-5.1],[873.5,-4.3],[905.2,-4],[933.8,-3.9],[967.4,-6.2],[997,-5.7],[1027.8,-6.4],[1057.4,-6.6],[1087.6,-6.1],[1114.4,-6.4],[1144.6,-6.4],[1174.4,-7.3],[1206.6,-7.8],[1235.6,-6.6],[1290,-6.2],
  [760.7,-21.6,764.4,-22.7],[753.1,-47.1,757.3,-47.9],[786,-23.4,781.7,-23],[777.4,41.5,773.4,41.5,2],[798,42,794.5,41.5]]
 // traffic lights: s, d, and which way the traffic goes that they are for: 1 south, -1 north, 2 up to Main Road from the station, -2 down to it from the mall
-const SIGNALS=[[273.4,7.1,-1],[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1],
+const SIGNALS=[[9.4,-10.2,1],[273.4,7.1,-1],[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1],
  [750,7.3,1],[753.6,-5.3,1],[755.4,7.3,-1],[752.6,16.3,-1],[798.4,4.3,1],[798.6,-6.5,1],[800.8,4.3,-1],[803.2,15.7,-1],[772.4,-11,2],[788.6,-13.2,2],[785,19.6,2],[797.2,17.4,2],[774.8,22.4,-2],[786.2,23.4,-2], // Stanhope and Bowwood Road
  [939.4,-4.5,1],[941.5,5,1],[966,-9.4,2],[954.6,-7.6,2],[958,16.4,2],[973,4.2,1],[977.4,15.8,-1],[975.5,4.1,-1],[944.5,4.7,-1],[942,16.4,-1], // Wilderness Road
  [1088,4.1,1],[1090.3,4.1,-1],[1097.4,-7.2,1],[1111.8,-7.4,1],[1115.5,4.4,1],[1117.6,4.4,-1],[1116.8,14.6,-1],[1101.4,14.6,2],[1108.6,14.6,2],[1102.6,-12.2,2],[1110.2,-10.6,2]] // Harfield Road
 // where cars stand along the kerb: s from, to, d
-const PARKING=[[347,385,-7.1],[462,493,-7.1],[457,521,8.6],[552,560,7.9],[1017,1034,-4.6],[1119,1154,-4.6],[1162,1179,-5.5],[1189,1201,-5.7],[1117.6,1153,12.4],[1169.5,1200,11.3]]
+const PARKING=[[67,83,-7.4],[207,225,7.3],[347,385,-7.1],[462,493,-7.1],[457,521,8.6],[552,560,7.9],[1017,1034,-4.6],[1119,1154,-4.6],[1162,1179,-5.5],[1189,1201,-5.7],[1117.6,1153,12.4],[1169.5,1200,11.3]]
 // where they stand for sale, or while they are being fitted with tyres: s, d, and a place that their noses point to
 const FORECOURT=[...[614.4,620.8,623.9,627.1,633.2,637.2].map(s=>[s,-11.4,s-.25,0]), // in front of Mazda
  [684.6,-13.6,681,-8],[687.6,-13.8,684,-8.2],...[692.4,694.9,697.4,699.9,702.4,704.9,707.4,709.9].map(s=>[s,-9.2,s-.2,0]), // Chery
@@ -344,7 +285,9 @@ const YARD=[[7431.5,7436.5,12.4,14,'dark'],[7422.6,7429.6,8.5,7.4,'dark'],[7416.
  [7403.7,7488,17.5,25,'oak'],[7433.4,7472.4,17.5,17,'oak'],[7417.7,7480.8,6.2,6,0],[7424,7492.6,7.6,8.4,'dark'],[7424.4,7501,8.6,4.6,'phoenix'],[7428,7503,9.4,4.6,'phoenix'],[7423,7505,8,4.6,'phoenix'],[7426.8,7507.4,8.8,4.6,'phoenix'],[7418.4,7519,8.6,8,'phoenix'],[7403.7,7519.4,6.4,6.8,'dark'],[7393,7508,13,15.6,'dark'],[7402,7543.6,10.5,11.6,'dark'],[7391,7543.8,7,7,'dark'],[7377,7555.4,8,8.2,'phoenix'],[7391.6,7554.6,7,7,'phoenix'],[7361,7555.6,12,15,'dark'],
  [7344,7552,8.6,8,'dark'],[7331,7459.6,10,11,'dark'],[7340.2,7460.6,5.6,5.6,0],[7342.6,7466,5.2,5,0],[7350,7449.4,4.6,4.4,0],[7307,7482,10,12,'dark'],[7313.8,7496,12,13,'dark'],[7314.6,7509,12.5,15,'dark'],[7302.4,7472,6.4,6.4,'dark'],[7310.4,7470.6,6,6.2,0],[7338,7482,8.6,9.4,'phoenix'],[7329.2,7487,8,9.6,0],[7352.4,7480.6,7,6.4,'dark'],[7363,7484.4,13,14.6,'dark'],[7331,7505.6,14,17,'dark'],[7357.4,7518.4,12,13.6,'dark'],[7358,7506.8,11,12,'dark'],[7371.4,7511,10,11.6,'dark'],[7344.6,7515,12,13,'dark'],
  [7376.6,7458.6,6.4,6,'dark'],[7375,7439.4,7,6.6,'dark'],[7366,7438,5.6,5.2,0],[7384.4,7431,6,5.8,'dark'],[7401.4,7428.8,5,5.6,0],[7377,7493.2,4.8,5,0],[7349.6,7498.4,5.4,5,0],[7347.4,7502.6,5,4.8,0],[7340.6,7526.8,8.4,8,'dark'],[7331.4,7530,7.6,7.4,'dark'],[7306.4,7533,8.6,9.6,'dark']]
-const TREES=[...[153,164,176,188,199,210].map(s=>[s,7.9,...PLANE,0]),...[139,150,161,172,184,196,207].map(s=>[s,-8.3,...PLANE,0]),[10,-9.5,7.5,8,0],[17,-9.2,7.5,8.5,0],
+const TREES=[...[[153.6,12.6,8.4],[161.6,11.8,7.4],[170.4,11.4,6.6],[177.6,13,8.6],[184.6,13.4,9],[191.6,12.8,8.4],[202,11.2,6.8]].map(([s,h,w])=>[s,7.6,h,w,'plane']),...[[157,12.4,7.6],[163.4,13,8.4],[170.4,13.2,8.8],[177.4,12.8,8.6],[184.4,12.6,8.2],[190.6,11.2,6.4],[197.4,11,6.2],[203,10.6,5.8]].map(([s,h,w])=>[s,-8.3,h,w,'plane']),
+ // the figs in front of Montclare Place, in metres of the game
+ [7376.8,6780.4,10.4,8.4,'figs'],[7376.4,6787.4,11.2,8.6,'figs'],[7377.6,6794.8,10.2,7.6,'figs'],[7378.8,6802.4,10.8,8,'figs'],
  [295.8,7.6,13.5,9.5,'gum'],[306,7.6,14.5,10,'gum'],[321,7.6,15.5,9.5,'gum'],[331.5,7.6,14.5,11,'gum'],[351,7.6,14,10.5,'gum'],...[391.2,395.7,400.3].map((s,i)=>[s,-6.9,3.9+i%2*.4,2,'tub']),...[357.8,364.8].map(s=>[s,-12,3.4,1.7,'tub']),[463.5,-8.8,12.4,7.6,'plane'],[473,-8.8,12.2,8.6,'plane'],[481.6,-8.9,7.5,3.8,'plane'],[489.4,-8.9,12.4,7.8,'plane'],
  // Newry Street, Ralph Street, Station Road and Old Stanhope Road, in metres of the game
  [7430.1,7217.7,11.4,7.4,'plane'],[7442,7215.3,9.6,6.8,'plane'],[7454.3,7213,10.4,8,'plane'],[7437,7280.6,12.4,11,'plane'],[7449,7278.3,7,4.4,'plane'],[7461,7277.6,9.6,7.6,'plane'],[7474,7275.4,8.4,5.6,'plane'],
@@ -393,7 +336,7 @@ function pave(ground){
     if(out.length>2)rest.push(out);p=into}
    if(p.length>2){if(p===t)add(stone,t);else add(stone,p);return rest}return [t]})}
  for(let p of tris)add(left,p);ground[8]=left}
-function bollard(x,z,c){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.1,1,.17,.17,1,0,seen(c),13,.3);furniture.push([x,z,x,z,.12,false])}
+function bollard(x,z,c){let g=gnd(x,z),t=store('trim',x,z);if(c===0xd9a92c)for(let i=0;i<5;i++)block(t,x,z,i?g+.18+i*.18:g-.1,i?.18:.46,.2,.2,1,0,seen(i%2?0x26282b:c),13);else block(t,x,z,g-.1,1,.17,.17,1,0,seen(c),13,.3);furniture.push([x,z,x,z,.12,false])}
 function pillar(x,z){let g=gnd(x,z);level(g);let [s]=along(x,z),[u,v]=spot(s+1,0),[a,b]=spot(s,0),f=grid(x,z,u-a,v-b);box_('trim',f,0,0,-.4,.62,2.1,.62,0xf1f0ec);for(let e of [-1,1])face('trim',[at3(f,-.45,e*.45,1.65),at3(f,.45,e*.45,1.65),at3(f,.45,0,2.05),at3(f,-.45,0,2.05)],[-f.uz*e*.4,.45,f.ux*e*.4],0xe2e0da);for(let e of [-1,1])face('trim',[at3(f,e*.45,-.45,1.65),at3(f,e*.45,.45,1.65),at3(f,e*.45,0,2.05)],aside(f,e),0xe2e0da);furniture.push([x,z,x,z,.4,false])}
 
 const PLOTS=CITY.kit([0,0],[1,0]) // the tools of city/plots.js, in metres of the game

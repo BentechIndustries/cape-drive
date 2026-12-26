@@ -1,13 +1,13 @@
 'use strict'
 // The paths on every mountain that has finer ground (CITY.fine in city/start.js) except the top of Table Mountain, whose own are
 // in city/table.js, and those on ordinary ground in CITY.trails. A path is [kind, name, [[x, z], ...]]: 0 trodden, 1 paved,
-// 2 steps, 3 an old jeep track of bare earth, 4 one with grass between the two ruts. Its surface lies on the ground, level from side to side, and carries whoever walks there.
+// 2 steps, 3 an old jeep track of bare earth, 4 one with grass between the two ruts, 5 a narrow road of tar. Its surface lies on the ground, level from side to side, and carries whoever walks there.
 // Nothing of it exists until the player is near: it is laid path by path and drawn square by square, and let go again behind.
 {
 const {sheet,quad4,upward,mesh,stone,stuff}=CITY.table.kit
 const CELL=140,NEAR=4,STRIDE=8,REACH=CITY.small?220:380,BACK=REACH+120,LAY=REACH+260
-const HALF=[.55,1.1,.9,1.45,1.4],earth=stuff(textures.coast_sand_01,.5)
-const SAND=[1.25,1.02,.74],GRASS=[.62,.66,.34],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88]
+const HALF=[.55,1.1,.9,1.45,1.4,2.1],earth=stuff(textures.coast_sand_01,.5),tar=stuff(textures.asphalt_02,.35)
+const SAND=[1.25,1.02,.74],GRASS=[.62,.66,.34],BANK=[.62,.56,.38],SLAB=[1.9,1.86,1.78],PAVING=[2.25,2.1,1.88],TAR=[1.5,1.52,1.55]
 const cellKey=(i,j)=>i*4096+j,at=v=>Math.floor(v/CELL)
 const list=[...CITY.fine.filter(t=>t!==CITY.table).flatMap(t=>t.paths),...CITY.trails||[]]
 const ways=list.map(([kind,name,p])=>{let x=p.map(q=>q[0]),z=p.map(q=>q[1]);return {kind,name,p,half:HALF[kind],box:[Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],q:null}})
@@ -43,9 +43,9 @@ CITY.clearing=(x,z)=>{
  let l=around(x,z);if(l)for(let i=0;i<l.length;i+=2){let w=ways[l[i]],[s,e]=on(w,l[i+1],x,z);if(s>-.6&&s<1.6&&Math.abs(e)<1+.8/w.half)return true}
  return false}
 function make(c){
- let ground=sheet(),rock=sheet(),l=squares.get(c)
+ let ground=sheet(),rock=sheet(),road=sheet(),l=squares.get(c)
  for(let e=0;e<l.length;e+=2){
-  let w=ways[l[e]],k=l[e+1],q=w.q,A=(k-1)*STRIDE,B=k*STRIDE,h=w.half,steps=w.kind===2||w.kind<3&&q[B+7]>.62,s=steps||w.kind===1?rock:ground,colour=w.kind===1?PAVING:steps?SLAB:SAND,tone=.88+.2*hash(k,l[e])
+  let w=ways[l[e]],k=l[e+1],q=w.q,A=(k-1)*STRIDE,B=k*STRIDE,h=w.half,steps=w.kind===2||w.kind<3&&q[B+7]>.62,s=steps||w.kind===1?rock:w.kind===5?road:ground,colour=w.kind===5?TAR:w.kind===1?PAVING:steps?SLAB:SAND,tone=.88+.2*hash(k,l[e])
   let P=(o,e,y)=>[q[o]-q[o+3]*e,y,q[o+1]+q[o+2]*e]
   let rise=q[B+5]-q[A+5],n=steps?Math.max(1,Math.round(Math.abs(rise)/.19)):1,mix=(t,e,y)=>{let a=P(A,e,0),b=P(B,e,0);return [a[0]+(b[0]-a[0])*t,y,a[2]+(b[2]-a[2])*t]}
   if(w.kind===4){ // rut, grass, rut
@@ -58,7 +58,7 @@ function make(c){
    let r=rise/n;if(Math.abs(r)>.02){let f=rise>0?t:u,lo=j=>y[j]-Math.abs(r)-.03,a=mix(f,-h,lo(0)),b=mix(f,h,lo(2)),c=mix(f,h,y[2]),d=mix(f,-h,y[0]);let out=((b[2]-a[2])*q[A+2]-(b[0]-a[0])*q[A+3])*rise<0?[b,a,d,c]:[a,b,c,d];quad4(s,...out,colour.map(v=>v*.62),.45)}}
   // the edge that stands proud of the slope is held up by earth, or stones
   for(let e of [-1,1]){let i=e<0?4:6,out=o=>{let x=q[o]-q[o+3]*e*h,z=q[o+1]+q[o+2]*e*h,drop=Math.max(.1,q[o+i]-gnd(x-q[o+3]*e*.5,z+q[o+2]*e*.5)),far=h+.15+Math.min(1.4,drop*.8),X=q[o]-q[o+3]*e*far,Z=q[o+1]+q[o+2]*e*far;return [[x,q[o+i],z],[X,Math.min(q[o+i],gnd(X,Z)-.12),Z,.75]]},[a,b]=out(A),[c,d]=out(B);upward(s,a,c,d,b,steps?SLAB.map(v=>v*.8):BANK,.4)}}
- return [mesh(ground,earth,false,false,REACH),mesh(rock,stone,false,false,REACH)].filter(Boolean)}
+ return [mesh(ground,earth,false,false,REACH),mesh(rock,stone,false,false,REACH),mesh(road,tar,false,false,REACH)].filter(Boolean)}
 const made=new Map,waiting=ways.map((_,e)=>e)
 const off=(b,x,z)=>hypot(Math.max(0,b[0]-x,x-b[2]),Math.max(0,b[1]-z,z-b[3])),far=(c,x,z)=>{let i=Math.floor((c+2048)/4096),j=c-i*4096;return off([i*CELL,j*CELL,(i+1)*CELL,(j+1)*CELL],x,z)}
 let stood=[1e9,1e9]

@@ -37,6 +37,7 @@ const STATIONS=[
  ['astron',-2284,14297,{front:[-2262,14284],own:1}],['shell',-2360,13781,{front:[-2380,13783]}],['bp',-2625,13089,{front:[-2642,13089],long:1}],['engen',-3230,13867],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
  ['astron',9164,6760,{front:[9173,6773]}],['shell',8711,8016],['total',9148,7927],['engen',9257,7878],['astron',9385,8172],['bp',8367,-150], // along the M5
+ ['astron',7360,-149],['shell',7461,-139],['total',7886,-584], // Marine Drive in Paarden Eiland
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.
 // The TotalEnergies further along is closed and being rebuilt, so it has only its bare canopy
