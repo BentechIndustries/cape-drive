@@ -18,13 +18,15 @@ const id=Math.random().toString(36).slice(2)
 // The names below belong to the page and may not be there yet when something goes wrong early
 function scene(){
  let o={};const ask=(k,f)=>{try{let v=f();if(v!==undefined&&v!==''&&v!==false&&v!==null)o[k]=v}catch{}}
- ask('screen',()=>launching?'start screen':paused?'paused':'')
+ ask('screen',()=>loading()?'loading':launching?'start screen':paused?'paused':'')
+ ask('memory',()=>performance.memory&&Math.round(performance.memory.usedJSHeapSize/1e6)+' of '+Math.round(performance.memory.jsHeapSizeLimit/1e6)+' MB') // Chrome and Edge only
  ask('place',()=>mall?.on?mall.note()&&CITY.malls[mall.note().mall].place.name:district.textContent)
  ask('at',()=>{let p=walk?person:pos;return [p.x,walk?onfoot.hero.y:ride.y,p.z].map(v=>+v.toFixed(1)).join(', ')})
  ask('doing',()=>[!walk?'driving':CITY.glide?.flying?'flying':onfoot.hero.mode==='foot'?'on foot':onfoot.hero.mode,Math.round((walk?hypot(vx,vz):measured)*3.6)+' km/h',CITY.combat?.fight&&'in a fight',CITY.combat?.state().out&&'knocked out',CITY.weapons?.held&&'with a '+CITY.weapons.held].filter(Boolean).join(', '))
  ask('time',()=>String(Math.floor(hour)%24).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0'))
  ask('after',()=>Math.round(performance.now()/1000)+' s')
  return o}
+const loading=()=>{try{return document.body?.classList.contains('loading')}catch{return true}}
 function add(kind,text,more){
  text=String(text).slice(0,900);let same=list.find(o=>o.id===id&&o.kind===kind&&o.text===text)
  if(same){same.n=(same.n||1)+1;same.last=new Date().toISOString();save();return}
@@ -58,9 +60,10 @@ document.addEventListener('visibilitychange',()=>{shown=false})
 requestAnimationFrame(watch)
 
 // ---- a page that ended without closing: the browser gave up on it, or it hung for good
-{let old=get(BEAT),beat=()=>{if(playing())put(BEAT,{id,at:Date.now(),scene:scene()})}
+// Most often the page took more memory than the browser had. It may happen while the game loads, too, so that counts as well.
+{let old=get(BEAT),checked=!old,beat=()=>{if(checked&&(playing()||loading()&&!document.hidden))put(BEAT,{id,at:Date.now(),scene:scene()})}
  // another window may be playing at the same time, and then its beat goes on
- if(old)setTimeout(()=>{let now=get(BEAT);if(now?.id===old.id&&now.at===old.at){add('ended','The game before this one ended without being closed',{...old.scene,when:new Date(old.at).toISOString()});try{localStorage.removeItem(BEAT)}catch{}}},7000)
+ if(old)setTimeout(()=>{checked=true;let now=get(BEAT);if(now?.id===old.id&&now.at===old.at){add('ended','The game before this one ended without being closed',{screen:'playing',...old.scene,when:new Date(old.at).toISOString()});try{localStorage.removeItem(BEAT)}catch{}}},7000)
  setInterval(beat,3000)
  addEventListener('pagehide',()=>{if(get(BEAT)?.id===id)try{localStorage.removeItem(BEAT)}catch{};if(due){clearTimeout(due);due=0;put(KEY,list)}})}
 
