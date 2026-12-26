@@ -250,6 +250,7 @@ function speak(dt){
 function begin(dt){
  quiet-=dt;loose.length=0
  for(let o of vehicles)if(Math.abs(o.aside||0)>.25&&o.hustle&&o.hustle.phase!=='cruise')loose.push(o)
+ for(let q of CITY.rank?.loose||[])loose.push(q) // those on their way to the rank above the station, or back from it
  for(let o of busy)if(o.gone||!vehicles.includes(o))abandon(o)}
 function step(dt){
  for(let o of busy){let m=o.hustle;if(m.g)place(o,m.g,m.phase==='stand'?smooth(m.down||0):0)

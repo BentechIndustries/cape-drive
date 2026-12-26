@@ -187,6 +187,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/ground.js"></script>
 <script src="city/rails.js"></script><script src="city/newlands-rugby.js"></script>
 <script src="city/station.js"></script>
+<script src="city/rank.js"></script>
 <script src="city/parade.js"></script>
 <script src="city/rivers.js"></script>
 <script src="city/places.js"></script>
@@ -4090,7 +4091,7 @@ function showFleet(){
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);if(o.seated)g.run.array[i*4+3]=0;if(o===CITY.passenger?.on)g.run.array[i*4]+=8*PI;g.tag.array[i]=o.tag+.99*(1-fade)
   if(o.dents){g.dentA.array.set(o.dents[0],i*4);g.dentB.array.set(o.dents[1],i*4);body.dented=true}else if(body.dented!==undefined){g.dentA.array.fill(0,i*4,i*4+4);g.dentB.array.fill(0,i*4,i*4+4)}}
- for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[],CITY.garage?.cars||[]])for(let o of list){
+ for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[],CITY.garage?.cars||[],CITY.rank?.cars||[]])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
@@ -7038,7 +7039,7 @@ function draw(){
  let elapsed=clock.getDelta(),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.rank?.step(dt);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -7752,6 +7753,7 @@ addEventListener('load',async()=>{
 <script src="city/garage.js"></script>
 <script src="city/seated.js"></script>
 <script src="city/passenger.js"></script>
+<script src="city/rank-life.js"></script>
 <script src="city/tempers.js"></script>
 <script src="city/bystanders.js"></script>
 <script src="city/mugging.js"></script>
