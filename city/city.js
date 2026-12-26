@@ -535,10 +535,19 @@ function* closeOf(q){
    if(kind==='bus_stop'){pole(0x414b52,x,1.085,z,.085,2.17,.085);box(0x214a6a,x,2.49,z,.53,.7,.077);box(0xf5f1e3,x,2.5,z,.44,.24,.084);box(0xe7513a,x,2.22,z,.53,.103,.081)}
    else if(kind==='waste_basket'){pole(0x19664a,x,.44,z,.51,.93,.51);pole(0x134631,x,.87,z,.56,.1,.56)}
    else{box(0xb99b7b,x,.45,z,1.7,.08,.5,0,r);box(0xb99b7b,x-.25*sin(r),.8,z-.25*cos(r),1.7,.4,.06,0,r);for(let s of [-.7,.7])box(0x4b4f50,x+s*cos(r),.22,z-s*sin(r),.08,.44,.45,0,r);furniture.push([x,z,x,z,.4,false])}})})]){run();yield}
- let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7)).flatMap(row=>{let [x,z,...more]=row;if(roadAt(x,z)[0]>=0)return [row];let e=CITY.kerbside('street sign',x,z,{walls:edges,solids,gateway,placed:q.placed});return e?[[e.x,e.z,...more]]:[]})
- for(let [kind,l] of [['street sign',plates],['traffic light',t.signals||[]]])for(let [x,z] of l)q.placed.push({kind,x,z,from:[x,z]})
+ // street names and stop signs come last: they look for a place where nothing sticks through their board
+ for(let [x,z] of t.signals||[])q.placed.push({kind:'traffic light',x,z,from:[x,z]})
+ let posts=[],leaves=[],others=[],plates=[],near={walls:edges,solids,gateway,placed:q.placed,others,posts,leaves,drawn:[parts.made.trim,parts.made.rail]}
+ for(let [g,l] of pile){
+  let leaf=foliageSet.has(g);if(!leaf&&g.type!=='CylinderGeometry')continue
+  if(!g.boundingBox)g.computeBoundingBox();let {min,max}=g.boundingBox,wide=(max.x-min.x)/2,high=(max.y-min.y)/2
+  for(let [{elements:e}] of l){let r=wide*hypot(e[0],e[1],e[2]),h=high*hypot(e[4],e[5],e[6]);if(leaf?e[13]-h*.7<2.4&&e[13]+h*.7>2.1:e[13]-h<1&&e[13]+h>1.8)(leaf?leaves:posts).push([e[12],e[14],leaf?r*.9:r])}}
+ for(let {quarters} of squares.values())for(let k of quarters)if(k!==q)for(let e of k.placed||[])if(e.half&&Math.abs(e.x-q.x)<HALF/2+9&&Math.abs(e.z-q.z)<HALF/2+9)others.push(e)
+ for(let [x,z,r,name] of t.signs||[]){if(!fitsUnder(x,z,2.7))continue
+  let e=roadAt(x,z)[0]>=0?{x,z}:CITY.kerbside('street sign',x,z,near);e&&=CITY.boardSpot(e.x,e.z,r,.72,2.375,near)
+  if(e){plates.push([e.x,e.z,r,name]);q.placed.push({kind:'street sign',x:e.x,z:e.z,from:[x,z],turn:r,half:.72})}yield}
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
- if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let {words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),{walls:edges,solids,gateway,placed:q.placed});for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
+ if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let {words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}

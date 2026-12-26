@@ -3024,6 +3024,8 @@ function plantingBeds(g,x,z,scale,sites){
 const namePosts=[]
 {let seen=[];for(let a of approaches){if(!a.name||seen.some(([n,x,z])=>n===a.name&&hypot(x-a.x,z-a.z)<34))continue;seen.push([a.name,a.x,a.z])
  let [x,z,r]=a.pts[clamp(a.i+a.dir*3,0,a.pts.length-1)],s=[1,-1].find(s=>{let X=x+s*(a.w/2+1)*cos(r),Z=z-s*(a.w/2+1)*sin(r);return roadAt(X,Z)[0]>.6&&!houseAt(X,Z)});if(s)namePosts.push([x+s*(a.w/2+1)*cos(r),z-s*(a.w/2+1)*sin(r),r,a.name])}}
+// these would stick through the roof of a stoep, a wall or a lamppost: x, z, and where CITY.boardSpot (city/pavement.js) finds room
+for(let [x,z,X,Z] of [[1801.8,-784,1801.78,-784.28],[1395.25,-525.07,1395.35,-523.87],[1257.83,-368.45,1258.01,-368.22],[1928.5,-737.66,1928.48,-738.06],[1924.11,-791.05,1924.18,-790.25],[1714.91,-795.51,1714.61,-795.49],[1950.2,-504.6,1949.4,-504.6],[2038.58,-722.53,2038.61,-722.13]]){let p=namePosts.find(p=>hypot(p[0]-x,p[1]-z)<.1);if(p){p[0]=X;p[1]=Z}}
 const coreSite=treeFilter('core'),coreBeds=[],coreTrunks=bucket(20)
 const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
@@ -3178,7 +3180,7 @@ for(let [,rows] of PARKING){
  let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}));o.frustumCulled=false;S.add(o)}
 topplingNames(S.children.at(-1)) // the mesh of names just made
-{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,placed:namePosts.map(([x,z])=>({x,z}))});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
+{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,posts:furniture.filter(e=>e[0]===e[2]&&e[1]===e[3]).map(e=>[e[0],e[1],e[4]]),placed:namePosts.map(([x,z,turn])=>({x,z,turn,half:.72}))});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
 for(let [X,Z,U,V] of [[190,-73,183.6,-47],[181.8,-39,177.8,-23],[175.4,-13,171.9,1],[169,10,167,20],[162.5,44,157,68],[155.5,75,150.4,96],[149,103,144,123]]){
  each([[X,Z],[U,V]],(x,z,l,r)=>{
  let a=sin(r),b=cos(r)
