@@ -54,7 +54,9 @@ const ROWS=[
  [1210,-18,{...home,floors:1,wall:0xe9e9e6,trim:WHITE,roof:0x2a5fc8}],
  [1207,-27,{...home,floors:1,wall:0xe9e7e1,trim:WHITE,roof:0x8d8172}],
  [1307,-19,{...homes_,floors:3,wall:0xe6d5ca,trim:0xf0e9e2,bay:3.4,frac:.4,kind:4,roof:0xb24d38}],
- [1358,-22,{...plain,floors:4,high:3.2,shops:false,wall:0xd0ccbd,trim:0xdedbcd,bay:3.2,frac:.5,rails:'solid',whole:false,top:.6,pergola:0x54291f}],
+ [1358,-22,{...plain,floors:5,high:3,shops:false,wall:0xb8b4a6,trim:0xc9c5b7,bay:3.2,frac:.5,rails:'solid',whole:false,top:.6,pergola:0x54291f}],
+ [1238,-30,{...plain,floors:3,wall:0xc7a35c,brick:true,trim:WHITE,bay:3.4,frac:.45,shops:false}],
+ [1388,-12,{...home,floors:1,high:3.6,wall:0xe3dfd4,trim:WHITE,roof:0x6b4a3a}], // the shop at the crossing, whose front is in city/rondebosch-road.js
  [1445,-22,{...homes_,floors:4,wall:0xe6dfcd,trim:WHITE,bay:3.6,frac:.6,rails:'solid',whole:true,reach:1.5,roof:0xb0683f}],
  [1515,-20,{...homes_,floors:4,wall:0xf0eee8,trim:0xa3714c,bay:3.4,frac:.5,rails:'solid',whole:false,roof:0x8f887e}],
  // ------------------------------------------------ the mountain side
@@ -67,11 +69,11 @@ const ROWS=[
  [797,53,{...homes_,floors:3,wall:0xeae2cf,trim:WHITE,bay:3.2,frac:.5,rails:'rail',whole:true,roof:0xc9c4b8}]]
 
 // Garden walls and fences along the pavement: s from, s to, d, height of the wall, its colour, and above it 'bars', 'pales' or nothing
-const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1203,1222,-8.6,.25,0xd6d6d2,'pales'],[1226,1264,-8.6,.9,0x7a5040,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars'],[1426,1470,-9.6,.4,0xbdb6a6,'bars']]
+const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1226,1259.6,-8.6,.6,0x5a4038,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars']]
 // and where one of them ends it turns and runs back to the building behind it: the corners, then the number of the fence above
 const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],[[[7927,4707.5],[7918.4,4706.6]],2],[[[7923.6,4738.5],[7915.6,4737.6],[7916.6,4718.2]],2],
- [[[7713.8,5288.3],[7715.2,5291.6]],3],[[[7694,5338.5],[7702.4,5334.7]],5],[[[7604.4,5565.5],[7612.8,5567.6]],7]]
-const HEDGES=[[1428,1469,-10.6,2.1],[1344,1375,-10.6,1.5]] // s from, s to, d, height
+ [[[7713.8,5288.3],[7715.2,5291.6]],3]]
+const HEDGES=[[1419,1470,-8.9,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
 const BOLLARDS=[[697,741,8.6,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
 
 const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
@@ -132,7 +134,7 @@ const LEAVES=[0x4c6b34,0x5a7a3d,0x3f5c2e]
 function fence([s0,s1,d,...look]){return [s0,s1,d,()=>fenceFrom(spot(s0,d),spot(s1,d),...look)]}
 function fenceFrom([x,z],[u,v],h,colour,top){
  let l=hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,mx=(x+u)/2,mz=(z+v)/2,lo=Math.min(gnd(x,z),gnd(u,v)),hi=Math.max(gnd(x,z),gnd(u,v)),t=store('trim',mx,mz)
- block(t,mx,mz,lo-.4,hi-lo+.4+h,l+.02,.28,nx,nz,seen(colour),colour===0x7a5040?6:8,.3,false);block(t,mx,mz,hi+h,.07,l+.03,.36,nx,nz,seen(0xdedbd2),13)
+ block(t,mx,mz,lo-.4,hi-lo+.4+h,l+.02,.28,nx,nz,seen(colour),colour===0x5a4038?6:8,.3,false);block(t,mx,mz,hi+h,.07,l+.03,.36,nx,nz,seen(0xdedbd2),13)
  if(top){let ink=top==='pales'?0x2358c4:0x1f2225,r=store('rail',mx,mz)
   if(top==='bars')panel(r,mx,mz,hi+h+.07,hi+h+1.35,l,nx,nz,seen(ink),NOWIN,[17,.3,0,0],1.28);else for(let n=Math.ceil(l/.17),i=0;i<n;i++){let a=((i+.5)/n-.5)*l;panel(t,mx+a*nz+nx*.02,mz-a*nx+nz*.02,hi+h,hi+h+1.75,.1,nx,nz,seen(ink),NOWIN,[13,.3,0,0],1.75);panel(t,mx+a*nz,mz-a*nx,hi+h,hi+h+1.75,.1,-nx,-nz,seen(ink),NOWIN,[13,.3,0,0],1.75)}
   block(t,x,z,lo-.2,hi-lo+h+1.75,.12,.12,nx,nz,seen(ink),13)}
