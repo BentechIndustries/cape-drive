@@ -650,7 +650,7 @@ for(let a of CITY.areas)if(a.name==='bowl')for(let st of STREETS){
  let [n,w,p,...more]=a.R[k],[[i0,q0],[i1,q1]]=st.cut
  let parts=[[w,[...p.slice(0,i0),q0]],[st.lane||st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.some(v=>Math.hypot(v[0]-q[0][0],v[1]-q[0][1])>1))
  a.R[k]=[n,...parts[1],...more];for(let v of [parts[0],parts[2]])if(v)a.R.push([n,...v,...more])}
-const count=()=>{let n=0;for(let a of CITY.areas){a.firstStreet=n;n+=a.R.length}CITY.streetCount=n} // rows added to the tables shift the numbers
+const count=()=>CITY.number() // rows added to the tables shift the numbers
 const name=rows=>{let all=f=>[f,...(f.cut||[]).flatMap(q=>all(q[2])),...f.back?.[1]?all(f.back[1]):[]],named=rows.flatMap(([,,f])=>all(f)).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[],...(f.signs||[]).map(q=>q[4])]);CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]}
 count();name(STREETS.flatMap(st=>st.rows))
 // for the streets that have a file of their own

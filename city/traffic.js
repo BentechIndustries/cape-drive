@@ -9,8 +9,15 @@ const PROFILES=new Map([
  ['Main Road',[41,11]],['Regent Road',[49,10]],['Helen Suzman Boulevard',[46,16]],
  ['Beach Road',[60,11]],['High Level Road',[85,12]],['Granger Bay Boulevard',[72,11]],
  ['Fritz Sonnenberg Road',[98,10]],['Bay Road',[117,9]],['Vlei Road',[135,9]],
- ['Bill Peters Drive',[140,8]],['Portswood Road',[90,9]],['Ocean View Drive',[158,8]],
+ ['Bill Peters Drive',[140,8]],['Camps Bay Drive',[110,15]],['Portswood Road',[90,9]],['Ocean View Drive',[158,8]],
  ...['Nelson Mandela Boulevard','F.W. de Klerk Boulevard','Settlers Way','Hospital Bend','Rhodes Drive','Union Avenue','Edinburgh Drive','Black River Parkway'].map(n=>[n,[19,17]]),['Philip Kgosana Drive',[13,17]]])
+// Scenic roads along the coast and over the mountain have just a car now and then: each side has one in LONELY metres. Name,
+// speed, and for a name that also belongs to a busy street the part of the map that is meant: from x, z to x, z. Most of them
+// are on the City's list of scenic drives. The last two come with Hout Bay and Kirstenbosch.
+const LONELY=1400
+const SCENIC=[['Victoria Road',15,[-4000,4450,-600,12400]],['Kloof Road',11,[-800,1700,900,3200]],['Lower Kloof Road',11],['Signal Hill Drive',10],
+ ['Tafelberg Road',10],['Military Road',8,[2100,-200,2600,1100]],['Rhodes Memorial',8],["Chapman's Peak Drive",12],['Rhodes Drive',14,[1500,8000,5200,11000]]]
+const scenic=(name,[x,z])=>SCENIC.find(([n,,a])=>n===name&&(!a||x>a[0]&&z>a[1]&&x<a[2]&&z<a[3]))
 // the other streets go by their width: ten metres is a main road, seven a side street, six a lane
 const profile=(name,w,way,shop)=>PROFILES.get(name)||(w>=9?[way?65:75,way?13:11]:w>=8||shop?[110,9]:w>=7?[240,7]:[420,6])
 // cars at once: on a phone that has little memory (CITY.small, every iPhone), on low graphics, and otherwise
@@ -39,7 +46,7 @@ const shut=(x,z)=>step(x,z)>FOOT
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
  R.forEach(([name,w,p],id)=>{if(w>=NARROW)rows.push({name,w,p,id,way:p.slice(1).map(([u,v],i)=>oneWayAt((u+p[i][0])/2,(v+p[i][1])/2,heading(p[i],[u,v])))})})
- for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
+ for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop,aside],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,aside,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
   strip:(v=>v-Math.floor(v)<.5?-1:1)(sin(i*127.1+3*311.7)*43758.5453)})}) // which side has the parked cars, as in tools/city.py
  // Where a point lies on a street, as [distance, street, number of the piece, how far along it]. up: its height on a raised road
  const onto=(q,most,o,up=0,street=false)=>{
@@ -55,9 +62,28 @@ const shut=(x,z)=>step(x,z)>FOOT
   let a=o.p[i-1],b=o.p[i],A=onMap(a[0],a[1]);if(A===onMap(b[0],b[1])||hypot(b[0]-a[0],b[1]-a[1])<8)continue
   let lo=0,hi=1;for(let n=0;n<14;n++){let t=(lo+hi)/2;if(onMap(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))===A)lo=t;else hi=t}
   let t=A?lo:hi,at=a.map((v,k)=>v+t*(b[k]-v));o.p=[...o.p.slice(0,i),at,...o.p.slice(i)];o.way?.splice(i-1,0,o.way[i-1])}
- const pieces=bucket(40),around=q=>pieces.at(...q)
- for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}
+ let pieces
+ const around=q=>pieces.at(...q),index=()=>{pieces=bucket(40)
+  for(let o of rows)for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i];pieces.add(Math.min(a[0],b[0])-3,Math.min(a[1],b[1])-3,Math.max(a[0],b[0])+3,Math.max(a[1],b[1])+3,{o,i,a,b,h:o.deck?(a[3]+b[3])/2:0})}}
  const corner=q=>Math.round(q[0]*10)*1e6+Math.round(q[1]*10)+(q[3]>1.5?.5:0),uses=new Map(),nodes=new Map()
+ // puts in the corners that were noted in cuts, as [number of the piece + how far along it, point]
+ const cut=()=>{for(let o of rows)if(o.cuts){for(let [k,q] of o.cuts.sort((a,b)=>b[0]-a[0])){let i=Math.floor(k);o.p=[...o.p.slice(0,i),q,...o.p.slice(i)];o.way?.splice(i-1,0,o.way[i-1])}o.cuts=null}}
+ // Each area draws its streets a little past its border, so where two areas meet, both can have the last metres of a street.
+ // Once is enough: twice, the cars on one would wait for those on the other, and none could start there. So both get the same
+ // corners, and then each piece stays in the last row that has it, which is that of the area that was built later.
+ index()
+ for(let o of rows)if(o.id>=1e5)for(let q of [o.p[0],o.p.at(-1)]){
+  let [,on,i,t,r]=onto(q,.3,o);if(on&&!on.deck&&on.name===o.name&&corner(q)!==corner(r.a)&&corner(q)!==corner(r.b))(on.cuts??=[]).push([i+t,q])}
+ cut()
+ const pair=(a,b)=>[corner(a),corner(b)].sort().join(),has=new Map()
+ for(let o of rows)if(!o.deck)o.p.forEach((q,i,p)=>i&&has.set(pair(p[i-1],q),o))
+ for(let o of rows.splice(0)){
+  if(o.deck){rows.push(o);continue}
+  let line=null
+  o.p.forEach((q,i,p)=>{
+   if(!i||has.get(pair(p[i-1],q))!==o){line=null;return}
+   if(!line)rows.push(line={...o,p:[p[i-1]],way:[]});line.p.push(q);line.way.push(o.way[i-1])})}
+ index()
  const use=(q,n)=>{let k=corner(q);uses.set(k,(uses.get(k)||0)+n)}
  const ground=new Set(rows.flatMap(o=>o.deck?[]:o.p.map(corner)))
  for(let {p} of rows)p.forEach((q,i)=>use(q,i&&i<p.length-1?1:1.5))
@@ -92,7 +118,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   if(lone&&d>.05){at=near||at;o.p=o.p.slice();o.way=o.way?.slice();if(o.deck)at=[at[0],at[1],0,at[3]||0];if(e){o.p.push(at);o.way?.push(o.way.at(-1))}else{o.p.unshift(at);o.way?.unshift(o.way[0]);o.more=1;for(let u of o.cuts||[])u[0]++}
    if(!near)(c.o.cuts??=[]).push([c.i+(c.o.more||0)+t,at]);use(at,2.5)}
   else{(c.o.cuts??=[]).push([c.i+(c.o.more||0)+Math.min(t,.999),q]);use(q,1.5)}}
- for(let o of rows)if(o.cuts)for(let [k,q] of o.cuts.sort((a,b)=>b[0]-a[0])){let i=Math.floor(k);o.p=[...o.p.slice(0,i),q,...o.p.slice(i)];o.way?.splice(i-1,0,o.way[i-1])}
+ cut()
  // The tables do not say which way a raised road runs. It goes on as the streets at its ends do, and a ramp as the raised road it joins.
  const ends=new Map() // the streets at each end of a raised road
  for(let o of rows)if(o.deck)for(let q of [o.p[0],o.p.at(-1)])ends.set(corner(q),[])
@@ -132,7 +158,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   b.up=a;a.box=box;e.within=true}
  const joins=new Map(),join=n=>{let t=top(n),c=joins.get(t);if(!c)joins.set(t,c={x:(t.box[0]+t.box[2])/2,z:(t.box[1]+t.box[3])/2,in:[],out:[]});return c}
  const lay=(e,dir)=>{
-  let {o}=e,[from,to]=dir>0?[e.a,e.b]:[e.b,e.a],[spacing,speed]=profile(o.name,o.w,e.way,o.shop)
+  let {o}=e,[from,to]=dir>0?[e.a,e.b]:[e.b,e.a],quiet=scenic(o.name,e.p[e.p.length>>1]),[spacing,speed]=quiet?[LONELY,quiet[1]]:profile(o.name,o.w,e.way,o.shop)
   let l={e,dir,start:from,end:to,name:o.name,id:o.id,spacing,speed,tail:join(from),head:join(to)};l.head.in.push(l);l.tail.out.push(l);lanes.push(l)}
  for(let e of edges)if(!e.within)for(let dir of e.way?[e.way]:[1,-1])lay(e,dir)
  const ends9=(l,last)=>{let p=l.dir>0===last?l.e.p.at(-1):l.e.p[0],m=l.dir>0===last?l.e.p.at(-2):l.e.p[1];return {x:p[0],z:p[1],up:l.e.o.deck?p[3]||0:0,r:last?heading(m,p):heading(p,m)}}
@@ -185,11 +211,12 @@ const shut=(x,z)=>step(x,z)>FOOT
   let c=l.head,d=to.tail;c.x=(c.x+d.x)/2;c.z=(c.z+d.z)/2;for(let m of d.in)m.head=c;for(let m of d.out)m.tail=c
   c.in.push(...d.in);c.out.push(...d.out);d.in=[];d.out=[]}
  for(let c of joins.values()){c.in=c.in.filter(l=>l.on);c.out=c.out.filter(l=>l.on);if(c.in.length||c.out.length)spots.add(c.x,c.z,c.x,c.z,c)}
- // Halfway along the coast road the next junction can be half a kilometre off, so a long stretch brings its own two along.
+ // Halfway along the coast road the next junction can be half a kilometre off, so a long stretch brings its own two along. On a
+ // lonely road it does so sooner, because cars turn up there up to 60 m beyond the distance from which they may come and go.
  let first=new Map();for(let l of lanes)if(!first.has(l.e))first.set(l.e,l)
- for(let [e,l] of first)if(e.length>130){
-  let ends=[l.tail,l.head]
-  for(let i=1;i<e.p.length;i++){let a=e.p[i-1],b=e.p[i];longs.add(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),{a,b,ends})}}
+ for(let [e,l] of first)if(e.length>130||l.spacing===LONELY){
+  let ends=[l.tail,l.head],sooner=l.spacing===LONELY?60:0
+  for(let i=1;i<e.p.length;i++){let a=e.p[i-1],b=e.p[i];longs.add(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),{a,b,ends,sooner})}}
  CITY.taxis.plan(lanes);CITY.buses.plan(lanes)
 }
 // The traffic lights that work, on Beach Road
@@ -218,9 +245,12 @@ const beside=(o,q)=>!(o.file&&q.on===o.on&&(merging(o)||o.file===2&&q.file&&merg
 // Motorways have three lanes painted on each half, FILE metres apart, and the line runs along the middle one. Cars use all
 // three. Whoever turns off, and everybody where the road goes on narrower, is on the line again before the junction.
 // l.files: from where to where there is room for that on a lane. o.file: 1, 2 or 3 from the right, 0 anywhere else.
+// On the freeway and the bridges with an island city/freeway.js knows the lanes that are painted: the line runs along one of
+// them, l.wide is how far apart they are, and l.side how many lie to the right and to the left of it.
 let made9=0 // goes up whenever a road is made or taken away
 const FILE=3.2,ease=(s,a,b)=>T.MathUtils.smoothstep(s,a,b)
-const roomy=l=>!l.from&&l.e.way&&l.e.o.w>=9&&l.spacing<MOTORWAY&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1)
+const roomy=l=>!l.from&&l.e.way&&l.spacing<MOTORWAY&&(l.side?l.side[0]+l.side[1]>0:l.e.o.w>=9&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1))
+const has9=(l,n)=>!l.side||n>=2-l.side[0]&&n<=2+l.side[1] // is there a lane n on this road?
 function files(l){
  if(!roomy(l))return null
  let now=l.zones.length*1e6+made9;if(l.counted===now)return l.files
@@ -240,24 +270,24 @@ function stays(o){
  for(let i=o.on.from?-1:0;;i+=2){
   let l=i<0?null:o.path[i],k=o.path[i+1];if(l){let f=files(l);if(f&&f[1]<l.total-60)return false;if(!k)return !!straight(l);if(k!==straight(l))return false}
   else if(k!==o.on.to)return false
-  let to=o.path[i+2];if(!to||files(to)&&files(to)[0]<60)return true}}
+  let to=o.path[i+2];if(to&&!has9(to,o.file))return false;if(!to||files(to)&&files(to)[0]<60)return true}}
 // how far to its side a car is, 0 to 1
 function abreast(o){
  let l=o.on;if(!o.file)return 0
  if(l.from)return o.through===l?1:0
  let f=files(l),on=o.through===l,go=stays(o);if(!f)return on&&go?1:0
  return (on&&o.s<f[1]?1:ease(o.s,f[0],f[0]+40))*(go?1:1-ease(o.s,f[1]-60,f[1]-10))}
-const aside9=o=>(o.file-2)*FILE*abreast(o)
+const wide9=l=>(l.from?l.to:l).wide||FILE,aside9=o=>(o.file-2)*wide9(o.on)*abreast(o)
 const merging=o=>{let f=files(o.on);return f?o.s>f[1]-120&&!stays(o):o.through===o.on&&!stays(o)}
 // Which lane a car takes: one that the car in front has not, and another when it is held up and there is room.
 function pickFile(o,cars,at,dt){
  if(o.kind==='bus'){o.file=0;return}
  if(!files(o.on)){if(o.through!==o.on)o.file=0;return}
  let next=cars[at+1]
- if(!o.file){let n=Math.floor(hash(o.pace*1e3,o.tag)*3);o.file=1+(next?.file===n+1?(n+1)%3:n);o.stay=3}
+ if(!o.file){let list=[1,2,3].filter(n=>has9(o.on,n)),n=Math.floor(hash(o.pace*1e3,o.tag)*list.length);o.file=list[next?.file===list[n]?(n+1)%list.length:n];o.stay=3}
  o.stay-=dt;if(o.stay>0||merging(o)||o.hustle&&o.hustle.phase!=='cruise')return
  for(let i=at+1;cars[i]&&cars[i].s-o.s<30;i++)if(cars[i].file===o.file&&cars[i].speed<o.on.speed*o.pace*.85){
-  let free=[o.file-1,o.file+1].filter(n=>n>0&&n<4&&cars.every(c=>c===o||Math.abs((c.aside||0)-(n-2)*FILE)>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
+  let free=[o.file-1,o.file+1].filter(n=>n>0&&n<4&&has9(o.on,n)&&cars.every(c=>c===o||Math.abs((c.aside||0)-(n-2)*wide9(o.on))>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
   o.stay=free.length?5:1;if(free.length)o.file=free[Math.floor(rand9()*free.length)];return}}
 const moved9=(p,aside)=>{if(aside){p.x+=aside*cos(p.r);p.z-=aside*sin(p.r)}return p} // so far to the left of the line
 function locate9(route,s){
@@ -281,7 +311,7 @@ function halves(e,dir){
  return !e.o.deck&&roadCells.at(x,z).some(s=>{
   if(s.id===e.o.id||s.w<6)return false
   let c=cos(s.r-r),d=Math.abs((x-s.X)*cos(s.r)-(z-s.Z)*sin(s.r)),t=(x-s.X)*sin(s.r)+(z-s.Z)*cos(s.r);return Math.abs(c)>.96&&d<4&&t>0&&t<hypot(s.u-s.X,s.v-s.Z)})?1.3:0}
-const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<6?1.15:e.o.w<7?1.36:e.o.w<9?1.15:e.o.w>10?1.75:1.48 // seven-metre streets have a parking strip on only one side
+const offset=(e,dir)=>e.way?halves(e,dir):e.o.deck?1.5:e.o.w===7?1.23-.92*(e.o.strip||(hash(e.o.id,5)<.5?-1:1))*dir:e.o.w<6?1.15:e.o.w<7?1.36:(e.o.w<9?1.15:e.o.w>10?1.75:1.48)-(e.o.aside||0)*dir // seven-metre streets have a parking strip on only one side; aside: how far to the right of the line the middle of the lanes lies, where a street has that in its row
 // how far short of a corner a lane ends, for room to turn
 function setBack(e,n){
  const away=(e,n)=>{let p=e.a===n?e.p:[...e.p].reverse();return Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1])}
@@ -292,6 +322,16 @@ const side=(e,dir,big)=>big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir)
 // Where a street gets wider or narrower, half of the way from its lane to the one that goes on from there
 const halfway=(l,n,off)=>{let {e}=l,q=n.ends.length===2&&!e.way&&n.ends.find(q=>q!==e&&!q.way&&q.o.name===e.o.name);return q?(off+side(q,(q.a===n)===(n===l.start)?-1:1,l.bus>0))/2:off}
 const swing=l=>clamp(l.e.o.w/2-1.1,1.9,3.4) // half as wide as the bend in which cars turn round at the end of a street
+// the way a lane heads at its start or its end, and how far to the left of the middle of the road it lies there
+function tip9(l,last){
+ let p=l.dir>0?l.e.p:[...l.e.p].reverse(),a=last?p.at(-2):p[0],b=last?p.at(-1):p[1],d=hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.min(3,d/2)/d;if(last)t=1-t
+ let m=l.e.way&&CITY.freeway.lane(l.e.o,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);return {l,r:Math.atan2(b[0]-a[0],b[1]-a[1]),painted:!!m,off:m?m.off*l.dir:side(l.e,l.dir,l.bus>0)}}
+// Where a lane begins or ends beside a painted one: a ramp starts from the lane that it leaves and ends in the one that it joins,
+// and a road with painted lanes takes over from a street without. Null where it runs straight on anyway.
+function meets9(l,last){
+ let me=tip9(l,last),before=m=>m.tail.in.filter(k=>k.next.some(n=>n.to===m)),list=(last?l.next.map(n=>n.to):before(l)).map(m=>tip9(m,!last)).filter(q=>cos(q.r-me.r)>.9).sort((a,b)=>cos(b.r-me.r)-cos(a.r-me.r))
+ if(!list.length||list.some(q=>q.painted)&&(list.length>1||(last?before(list[0].l):list[0].l.next).length<2))return null
+ return list[0].off}
 function layLane(l){
  let {e,dir}=l,p=dir>0?e.p:[...e.p].reverse(),line=[[...p[0].slice(0,2),e.o.deck?p[0][3]:0]]
  for(let i=1;i<p.length;i++){ // corners rounded off
@@ -305,10 +345,16 @@ function layLane(l){
  let length=run.at(-1),i=1,at=s=>{s=clamp(s,0,length);while(i>1&&run[i-1]>s)i--;while(i<line.length-1&&run[i]<s)i++;let f=(s-run[i-1])/(run[i]-run[i-1]||1),a=line[i-1],b=line[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
  let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),own=side(e,dir,big),first=halfway(l,l.start,own),last=halfway(l,l.end,own),lane=[],s=0
  if(l.start.gate)from=0;if(l.end.gate)to=length
+ let wide=0,known=0,room=[9,9],tips=null,end=to,off=own
  for(let k=0;k<=n;k++){
-  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1),off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12);x+=off*cos(r);z-=off*sin(r)
+  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1),mine=e.way&&CITY.freeway.lane(e.o,x,z)
+  if(mine){let [R,L]=dir>0?mine.sides:[...mine.sides].reverse(),to=mine.off*dir;tips??=[meets9(l,false),meets9(l,true)]
+   tips.forEach((o,i)=>{if(o!==null)to=T.MathUtils.lerp(o,to,ease(i?end-m:m-from,0,Math.max(30,12*Math.abs(o-to))))})
+   off=known?off+clamp(to-off,-.25,.25):to;known++;wide+=mine.wide;room=[Math.min(room[0],R),Math.min(room[1],L)]}
+  else if(!known)off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12)
+  x+=off*cos(r);z-=off*sin(r)
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
- l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
+ l.side=known?room:null;l.wide=known?wide/known:0;l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))
  // the stop line at its end, from city/stops.js: how far along the lane it lies
  {let q=lane.at(-1),p=lane.at(-2)||q,r=Math.atan2(q.x-p.x,q.z-p.z),t=l.gate?null:CITY.stopAt?.(q.x,q.z,r);l.halt=t?.stop?s+(t.x-q.x)*sin(r)+(t.z-q.z)*cos(r):null}
@@ -389,9 +435,9 @@ function unbuild(c){
  for(let l of new Set([...c.in,...c.out])){let i=ready.indexOf(l);if(i>=0)ready.splice(i,1);if(!l.tail.near&&!l.head.near&&l.live)drop9(l)}}
 function scout(x,z){ // which junctions should be there
  let reach=unseen(),far=reach+130,keep=new Map();scanned=[x,z,far];queue=[]
- for(let i=Math.floor((x-reach-60)/60);i<=(x+reach+60)/60;i++)for(let j=Math.floor((z-reach-60)/60);j<=(z+reach+60)/60;j++)for(let {a,b,ends} of longs.at(i*60+1,j*60+1)){
+ for(let i=Math.floor((x-reach-60)/60);i<=(x+reach+60)/60;i++)for(let j=Math.floor((z-reach-60)/60);j<=(z+reach+60)/60;j++)for(let {a,b,ends,sooner} of longs.at(i*60+1,j*60+1)){
   let dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(a[0]+t*dx-x,a[1]+t*dz-z)
-  if(d<reach+60)for(let c of ends)if(d<(keep.get(c)??1e9))keep.set(c,d)}
+  if(d<reach+60)for(let c of ends)if(d-sooner<(keep.get(c)??1e9))keep.set(c,d-sooner)}
  for(let i=Math.floor((x-far)/60);i<=(x+far)/60;i++)for(let j=Math.floor((z-far)/60);j<=(z+far)/60;j++)for(let c of spots.at(i*60+1,j*60+1)){let d=hypot(c.x-x,c.z-z);if(!c.near&&d<far){c.d=Math.min(d,keep.get(c)??d);queue.push(c)}}
  for(let [c,d] of keep)if(!c.near&&d<reach&&hypot(c.x-x,c.z-z)>=far){c.d=d;queue.push(c)}
  queue.sort((a,b)=>b.d-a.d)
@@ -425,28 +471,46 @@ function findJams(){
  if(!jammed.size)return
  for(let o of vehicles)for(let i=1,d=o.on.total-o.s;i<o.path.length;d+=o.path[i++].total) // think again, while there is time to
   if(o.path[i].from&&d>25&&jammed.has(o.path[i])&&!o.holds?.some(h=>h.on===o.path[i])){o.path.length=i;break}}
-let balanced=0
+let balanced=0,odd=0,shift=0 // where there should be one and a half cars, there are sometimes one and sometimes two
 // the part of a lane that is near enough to matter, from l.lo to l.hi along it: a long one may run on for a kilometre
 function measure9(l,x,z){
  l.measured=scanned;l.lo=1e9;l.hi=-1
  for(let p of l.lane)if(hypot(p.x-x,p.z-z)<scanned[2]){l.lo=Math.min(l.lo,p.s);l.hi=p.s}
  l.near=Math.max(0,l.hi-l.lo)}
+// Cars on a lonely road don't come to make up a number. They turn up by chance just out of sight, as often as they would get
+// there if the whole road had one every LONELY metres: from both sides, and more often the faster the player drives.
+let last9=null
+function passersBy(x,z,far){
+ let [X,Z,since]=last9||[x,z,robotTime],dt=robotTime-since,ring=far+10+50*rand9();last9=[x,z,robotTime]
+ for(let l of ready){if(l.spacing<LONELY||jammed.has(l))continue
+  let often=demand(l)/LONELY,line=l.lane,out=null
+  const come=(chance,s)=>l.owed=(l.owed||rand9()<chance)&&!place(l,s) // or a moment later, where there is no room for it
+  if(l.start.gate&&hypot(line[0].x-x,line[0].z-z)<ring)come(often*l.speed*dt,0)
+  for(let i=0;i<line.length;i+=4){
+   let p=line[i],dx=x-p.x,dz=z-p.z,d=hypot(dx,dz),was=out;out=d>ring;if(was===null||was===out)continue
+   let on=(dx*sin(p.h)+dz*cos(p.h))/d,closer=l.speed*on*dt-(dx*(x-X)+dz*(z-Z))/d // how much closer such a car and the player have come, in metres
+   if(closer>0)come(often*closer/Math.max(.3,Math.abs(on)),p.s)}}}
 function balance(x,z,all){
- let want=0,far=unseen()
- for(let l of ready){if(l.measured!==scanned)measure9(l,x,z);want+=l.want=demand(l)*l.near/l.spacing}
+ let want=0,far=unseen(),busy=ready.filter(l=>l.spacing<LONELY),quiet=0
+ for(let l of ready){if(l.measured!==scanned)measure9(l,x,z);l.want=demand(l)*l.near/l.spacing}
+ for(let l of busy)want+=l.want
  let share=crowd(want)/(want||1);
- want=0;for(let l of ready)want+=l.want*=l.spacing<MOTORWAY?Math.max(share,.85):share
- if(want>most()){let k=most()/want;want=0;for(let l of ready)want+=l.want*=k}
+ want=0;for(let l of busy)want+=l.want*=l.spacing<MOTORWAY?Math.max(share,.85):share
  let spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
- if(all){for(let l of ready){let n=l.want+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
+ if(all){last9=null;for(let l of ready){let n=l.want+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
+ passersBy(x,z,far)
+ for(let l of ready)if(l.spacing===LONELY){quiet+=l.cars.length;l.want=1/0} // none of these is too many
+ if(want>most()-quiet){let k=(most()-quiet)/want;want=0;for(let l of busy)want+=l.want*=k}
+ if((shift-=.2)<0){shift=15+30*rand9();odd=rand9()}
+ want=Math.floor(want+odd)+quiet
  for(let o of [...vehicles])if(!o.seen&&hypot(o.x-x,o.z-z)>far+220)remove(o) // far down a long road
  CITY.buses.send(place,far)
  if(vehicles.length>want*1.12){let away=o=>!o.seen&&!o.due&&hypot(o.x-x,o.z-z)>far,o=vehicles.find(o=>away(o)&&o.on.cars.length>(o.on.want||0))||vehicles.find(away);if(o)remove(o)}
  if(vehicles.length>=want*.97)return
  // new cars go where most are missing, so that a long busy road gets its share and not just as many as each side street
- let short=l=>jammed.has(l)?0:Math.max(0,l.want-l.cars.length),sum=0;for(let l of ready)sum+=short(l)
+ let short=l=>jammed.has(l)?0:Math.max(0,l.want-l.cars.length),sum=0;for(let l of busy)sum+=short(l)
  for(let i=0;i<12&&sum>0&&vehicles.length<want*.97;i++){
-  let r=rand9()*sum,l=ready.find(l=>(r-=short(l))<0);if(!l)continue
+  let r=rand9()*sum,l=busy.find(l=>(r-=short(l))<0);if(!l)continue
   let before=short(l),s=spot(l),p=locate9(l,s)
   if(hypot(p.x-x,p.z-z)>far)place(l,s);else if(l.start.gate&&l.lo<8)place(l,0)
   sum+=short(l)-before}}
@@ -459,7 +523,8 @@ function choose(o,l){
   let list=CITY.buses.ways(o,l.links),k=list[Math.floor(rand9()*list.length)];if(k?.to.bus&&!(k.to.bus&2**o.tag))o.tag=CITY.buses.routeOf(k.to,made);return k}
  let best=null,sum=0,open=l.links.some(k=>!jammed.has(k)),taxi=o.kind==='taxi'&&l.links.some(k=>k.to.taxi&&!(open&&jammed.has(k)))
  for(let k of l.links){if(taxi&&!k.to.taxi||open&&jammed.has(k))continue
-  let w=1/k.to.spacing*(k.turn<.5?3:k.turn>2.6?.04:1)*Math.max(.03,1-1.6*(k.to.cars.length*9+4)/(k.to.total+9));sum+=w
+  let on=l.spacing===LONELY&&k.to.spacing===LONELY&&k.turn<.5 // along the coast most drive on past the turn-offs
+  let w=1/(on?200:k.to.spacing)*(k.turn<.5?3:k.turn>2.6?.04:1)*Math.max(.03,1-1.6*(k.to.cars.length*9+4)/(k.to.total+9));sum+=w
   if(rand9()*sum<w)best=k}
  return best}
 // The routes ahead, for as far as matters: where it turns is decided well before it gets there.
