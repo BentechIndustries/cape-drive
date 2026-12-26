@@ -607,7 +607,8 @@ function* closeOf(q){
  if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
- work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
+ work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);if(walled(x,z,k*1.1))k*=.55; // its leaves reach 1.1 k out, and may not come through the wall
+  shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
  if(signs.p.length){let g=new T.BufferGeometry();for(let [k,v,n] of SIGN_PARTS)attribute(g,k,new Float32Array(signs[v]),n);g.computeBoundingSphere();let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
@@ -661,7 +662,7 @@ const deckMeshes=[]
    piece(parts,['trim','road'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
     let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0],'road')}
     if(!s.fill){let a=-w/2,b=w/2;face([at(0,a),at(1,a),at(1,b),at(0,b)].map(p=>move(p,-.7)),[0,-1,0])}
-    for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d])}
+    for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d]);if(s.fill&&s.h0+s.h1>5)solid(a[0],a[2],b[0],b[2],.14,true,false,Math.min(a[1],b[1])-20,Math.min(a[1],b[1])-.75)}
     for(let e of [-1,1]){
      let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
      // beside another deck the face ends a little lower, or it would show through the road there as a line of dots

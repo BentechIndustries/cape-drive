@@ -57,7 +57,7 @@ const RIB=[[.76,0],[.69,.07],[.62,0],[.55,.07],[.48,0]],TIMBER=0x6b5140
 function guardRail(south,z0,z1,o,post=0x8d9496,first=true,last=true){let e=Math.sign(o),n=Math.max(2,Math.round((z1-z0)*1.12/3.8)),P=Array.from({length:n+1},(_,i)=>{let z=mix(z0,z1,i/n),[x,Z,u,v]=spot(south,z,o+(e>0&&!south?third(z):0));return {x,z:Z,u,v,g:gnd(x,Z),k:!i&&first||i===n&&last?-.62:0}})
  for(let i=0;i<n;i++){let a=P[i],b=P[i+1],at=(p,[y,q])=>[p.x-e*p.v*q,p.g+y+p.k,p.z+e*p.u*q];for(let k=1;k<RIB.length;k++)face('rail',[at(a,RIB[k-1]),at(b,RIB[k-1]),at(b,RIB[k]),at(a,RIB[k])],[-e*a.v,0,e*a.u],STEEL,9)
   furniture.push([a.x,a.z,b.x,b.z,.1,false]);if(i||!first)box_('trim',grid(a.x+e*a.v*.1,a.z-e*a.u*.1,a.u,a.v),0,0,a.g-.3,post===TIMBER?.16:.12,1.04,.16,post)}}
-for(let [south,z0,z1,o,post] of [[1,7318,7398,-5.45],[0,7318,7398,-5.45],[0,7738,7791,5.7],[1,7812,7885,-5.5,TIMBER],[0,8500,8600,-5.5],[1,8500,8722,6],[1,8782,8898,5.8,TIMBER],[1,8978,9284,5.7],[0,8968,9284,5.7],[1,9230,9284,-5.7],[0,9230,9284,-5.7]])
+for(let [south,z0,z1,o,post] of [[1,7318,7398,-5.45],[0,7318,7398,-5.45],[0,7738,7791,5.7],[1,7812,7885,-5.5,TIMBER],[0,8500,8600,-5.5],[1,8500,8722,6],[1,8826,8898,5.8,TIMBER],[1,8978,9284,5.7],[0,8968,9284,5.7],[1,9230,9284,-5.7],[0,9230,9284,-5.7]])
  along(south,z0,z1,o,(a,b,first,last)=>guardRail(south,a,b,o,post,first,last))
 // two white tubes on posts in front of a wall, which they reach at both ends
 function tubes(south,z0,z1,o,back,first,last){let n=Math.round((z1-z0)*1.12/2.6),P=Array.from({length:n+1},(_,i)=>{let [x,z,u,v]=spot(south,mix(z0,z1,i/n),o);return [x,gnd(x,z),z,u,v]}),up_=(p,y)=>[p[0],p[1]+y,p[2]],WHITE=0xe6e4dc
