@@ -215,7 +215,7 @@ stand([[-A,0],[A,0],[A,B],[-A,B]].map(q=>WORKS.at(...q)),2,PLASTER,()=>{
 const HUT=[[2314.3,2501],[2318.7,2502.7],[2316.3,2509.3],[2311.9,2507.7]]
 stand(HUT,1,0xf0efea,()=>{level(YARD);let [a,b]=HUT,g=grid((a[0]+b[0])/2,(a[1]+b[1])/2,b[0]-a[0],b[1]-a[1]),W=hypot(b[0]-a[0],b[1]-a[1]),D=7.02
  mass(g,-W/2,W/2,0,D,-.5,4,0xefece2,{top:0xe9e9e6});box_('trim',g,0,D/2,3.95,W+.3,.22,D+.3,0xf4f3ef);opening(...g.at(.6,0),0,1,2.15,g.uz,-g.ux,0xcfc9ba,{round:false,glass:false,dark:0x3f5247,rim:.1});opening(...g.at(-1.1,0),1.2,.8,.8,g.uz,-g.ux,0xcfc9ba,{round:false,nxw:2,nyw:1,rim:.1})})
-// what is left of the house next door: four walls without a roof
+// what is left of the house next door: four walls without a roof, and two beams that lie on them
 const RUIN=grid(2354,2460.9,.9348,.3551)
 stand([[-3.6,0],[3.6,0],[3.6,8.2],[-3.6,8.2]].map(q=>RUIN.at(...q)),1,0xb7a88f,()=>{const g=RUIN,D=.17;level(gnd(...g.at(0,4)))
  // a wall in line with a or b: how high it still stands, from one end to the other. 0 is a gap
@@ -224,7 +224,7 @@ stand([[-3.6,0],[3.6,0],[3.6,8.2],[-3.6,8.2]].map(q=>RUIN.at(...q)),1,0xb7a88f,(
    for(let s of [-1,1])face('shell',[P(i,s*D,-.5),P(i+1,s*D,-.5),P(i+1,s*D,Y),P(i,s*D,y)],out(s),colour,type);face('shell',[P(i,-D,y),P(i+1,-D,Y),P(i+1,D,Y),P(i,D,y)],up,0x9c8d78,20,FLAT)
    for(let [k,h,m,s] of [[i,y,i-1,-1],[i+1,Y,i+2,1]])if(!tops[m])face('trim',[P(k,-D,-.5),P(k,D,-.5),P(k,D,h),P(k,-D,h)],end(s),0x9c8d78,20,FLAT)}}
  run_(true,.17,-3.6,3.6,[3.3,3.4,3.1,0,.9,1,0,3,3.4,3.2],0x9f937f,20);run_(true,8.03,-3.6,3.6,[2.3,2.6,3,2.7,0,1,.8,1.6,2.4],0xb09a80,20);run_(false,-3.43,.17,8.03,[3.3,2.9,2.7,0,.9,.9,0,2.4,2.8,2.3],0x998c77,20);run_(false,3.43,.17,8.03,[3.2,3.5,3.6,3.1,0,1,1.4,2.2,2.4],0x9f937f,20);run_(false,.4,.4,5.8,[2.7,2.2,1.4,0,1.1,1.7],0xa88f78,20)
- for(let b of [2.2,3.5])bar(at3(g,.5,b,1.9),at3(g,3.4,b,2.9),.14,0x6b4430)},true)
+ for(let [b,y,Y] of [[1.2,2.36,3],[2.3,1.64,2.9]])bar(at3(g,.4,b,y),at3(g,3.4,b,Y),.14,0x6b4430)},true)
 // the store of the gardeners by the gate of De Waal Park, where the fence of the reservoir ends
 stand([[2676,2415],[2680.5,2415],[2680.5,2422],[2676,2422]],1,0xd9d3c4,()=>{
  let f=grid(2678.25,2415,1,0),y=Math.max(...[[2676,2415],[2680.5,2415],[2680.5,2422],[2676,2422]].map(q=>gnd(...q)))+.12;level(y);mass(f,-2.25,2.25,0,7,-1.6,2.75,0xd9d3c4,{top:null});hip(f,-2.55,2.55,-.3,7.3,2.7,1.5,0x858a8c,10)

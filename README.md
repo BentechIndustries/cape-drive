@@ -684,7 +684,7 @@ Water used to be a colour on the sloping ground, and a car could drive right ove
 * **The canal at the Waterfront** lies as low as the harbour it belongs to. Two steel ladders lead out of it.
 * **The running loop by De Waal Park** is mapped as a track, which the squares paint in the blue of a stadium. `TRACKS` makes it what it is: a path of fine gravel round a lawn.
 
-`node tools/check_water.js` tries to get a car onto all of this, and onto the ponds that other files draw. It fills the ground round each one with all that the narrowest car gets past, drives at it with nitro from every side and flies at it as after a jump. It also looks whether the water is level and below its edge, and puts someone in it who has to find a way out. It takes about five minutes. A part of a name, or `--at x,z`, looks at one place.
+`node tools/check_water.js` tries to get a car onto all of this, and onto the ponds that other files draw. It fills the ground round each one with all that the narrowest car gets past, drives at it with nitro from every side and flies at it as after a jump. It also looks whether the water is level and below its edge, and puts someone in it who has to find a way out. It takes two to three minutes. A part of a name, or `--at x,z`, looks at one place.
 
 ## Cape Town Station
 
