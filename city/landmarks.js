@@ -18,6 +18,7 @@ const wide=p=>{let s=[0,0,0];for(let i=2;i<p.length;i++){let [a,b]=[p[i-1],p[i]]
 const lined=(s,p,n,colour,uv,type,seed)=>quad(s,[...p].reverse(),n.map(t=>-t),C3(colour),[...uv].reverse(),NOWIN,[type,seed,0,0])
 // a flat piece in any position: its corners in order, and a rough direction that it faces
 function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
+ if(p.length>3&&p.at(-1).every((v,i)=>v===p[0][i]))p=p.slice(0,-1) // with a corner given twice it would have no direction and turn black
  let [A,B,D]=[p[0],p[1],p.at(-1)],u=[0,1,2].map(i=>B[i]-A[i]),v=[0,1,2].map(i=>D[i]-A[i]),n=unit(cross(u,v))
  if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){p=[p[0],...p.slice(1).reverse()];n=n.map(t=>-t);[u]=[[0,1,2].map(i=>p[1][i]-A[i])]}
  let lu=hypot(...u),U=u.map(t=>t/lu),V=unit(cross(n,U)),uv=p.map(q=>{let d=[0,1,2].map(i=>q[i]-A[i]);return [d[0]*U[0]+d[1]*U[1]+d[2]*U[2],d[0]*V[0]+d[1]*V[1]+d[2]*V[2]]})
