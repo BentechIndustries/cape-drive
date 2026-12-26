@@ -943,6 +943,8 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 **Argyle Street and The Fairway** cross Park Avenue on their way down to the beach. `city/argyle-fairway.js` has them in the same tables, with St Theresa's church, the black house with its pools, the five terraced houses by Central Drive and the garage yard of the brick flats. `CITY.sideStreets(name, tables)` in `city/lincoln-park.js` puts such tables into the squares of the map, so another side street of Camps Bay only needs a file with its own tables.
 
+**Van Kamp Street and The Meadway** are the next two streets down to the beach, in `city/van-kamp-meadway.js`, from Central Drive to the Caprice block: the church and its hall, the house with floors like waves, the concrete frame with its flats, and the red brick sports hall by the field, which now has a dark fence with two gates on this side. `tall: 1.2` in such a table makes a house that much higher than written, with all its floors and balconies. Heights are worked out from pictures with the picture's own angle of view: Street View gives it from top to bottom, not from side to side.
+
 * **Estimated:** heights in metres, windows, everything behind the front of a house, the side and back walls, and plants in the gardens. The house of 88 to 118 m up the street is newer than the aerial pictures and follows Street View alone.
 * A house on a slope has `stand`, the spot whose ground its floors are counted from. `decks`, `skins`, `stone` and `rail` are balconies, things lying against a wall, rubble walls and roof terraces.
 * The streets round it still follow the general rules, but the houses above it have at most three storeys. Large blocks keep theirs.

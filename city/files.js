@@ -60,6 +60,7 @@ strathmore-houses
 strathmore
 lincoln-park
 argyle-fairway
+van-kamp-meadway
 homes-data
 homes
 homes-open
