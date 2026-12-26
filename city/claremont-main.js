@@ -76,7 +76,7 @@ function hang(list=waiting||[]){
  for(let {text,x,y,z,w,h,nx,nz,c,upright,turn,k,cw,ch,u,v} of page){
   g.setTransform(k,0,0,k,u,v);g.fillStyle=ink(c);g.font='bold 52px Arial';if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,text.length*22,34,text.length*44-8)
   let m=hypot(nx,nz)||1,a=nx/m,b=nz/m,n=P.length/3;for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){let r=i*w/2,t=j*h/2;if(turn)[r,t]=[-t,r];P.push(x+r*b,y+t,z-r*a);N.push(a,0,b);U.push((u+(i>0?cw:0))/wide,1-(v+(j>0?0:ch))/H)}I.push(n,n+1,n+2,n,n+2,n+3)}
- let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ let map=CITY.drawnOnce(new T.CanvasTexture(cv));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  let geo=new T.BufferGeometry();for(let [k,a,n] of [['position',P,3],['normal',N,3],['uv',U,2]])geo.setAttribute(k,new T.Float32BufferAttribute(a,n));geo.setIndex(I);geo.computeBoundingSphere()
  let o=new T.Mesh(geo,new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o);if(rest.length)hang(rest)}
 
@@ -177,7 +177,8 @@ const ROWS=[
   [244.4,1e4,{...late,floors:6,high:3.3,wall:0x4b5157,trim:0x3a3f44,kind:3,bay:2.2,frac:.92,sill:.2,head:3,top:.4,board:0x2f6d4a,slab:0x2f6d4a,shops:['Claremont Central'],
    more(k){for(let o of [1.4,2.8])k.posts(244.6,253,4,0,21,.22,.22,0x4c5359,13,o);for(let y of [5,9,13,17,20.8]){k.slab(244.4,253.4,y,.2,3,0x4c5359);k.posts(244.6,253,2.8,y-.02,.16,.16,2.9,0x4c5359)}
     if(k.on(247)){let q=k.a(247),{x,z,nx,nz}=k.e;k.part(q,3,4.6,16.4,1.7,.12,0x34393e);lettering('CLAREMONT',x+q*nz+nx*3.16,k.y0+16,z-q*nx+nz*3.16,1.4,8.8,nx,nz,0xdfe4e8,true);lettering('CENTRAL',x+q*nz+nx*3.16,k.y0+8.1,z-q*nx+nz*3.16,1.4,6.4,nx,nz,0xd8392f,true)}}}]]}],
- [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,bare:true,more:connect,sides:true}], // Cavendish Connect
+ [312,50,{outline:[[353.7,12.5],[275.2,12.5],[270.3,15.4],[269.8,95.4],[275.6,101.1],[354.5,101.7]],...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN,shops:false,bare:true,more:connect,sides:true, // Cavendish Connect. Behind its front it is a storey higher, all the way to Dreyer Street
+  over:[[[[7295.5,7070.1],[7302.2,7138.7],[7381.5,7128.6],[7373.9,7053.2],[7342.2,7057.2],[7342.8,7062.6]],3,{...late,bare:true,high:4.55,wall:CREAM,trim:0xcfcabb,kind:0,top:.5,shops:false,cover:0,plan:ROOF_GREEN}]]}],
  [366,40,{hand:'galleria',floors:4,wall:0xb9bbbb}],
  [406,40,{outline:[[415.2,12.2],[380.2,12.2],[381.6,70.7],[386.7,70.5],[387.3,92.6],[392.1,98.3],[396.5,102.3],[428.4,94.9],[431.9,88.5],[420,40.7],[419.3,16.6]],...late,floors:3,high:3.5,wall:0x6d7570,trim:0x5b635f,kind:0,top:.3,shops:false,cover:0,plan:0x7a685a,bare:true,more:k=>CITY.claremont.ackermans(k),sides:true}], // Ackermans, with parking on its roof
  [464,30,{hand:'buchanans',floors:4,wall:0xd0d1d6}],
@@ -310,9 +311,10 @@ function pyramid(){
  let f=grid(...PYRAMID,.993,-.12),Y0=CONNECT_TOP();level(Y0);box_('trim',f,0,0,-.2,14.4,1.3,14.4,ROOF_GREEN)
  let P=(i,k,y)=>at3(f,[-1,1,1,-1][i%4]*k,[-1,-1,1,1][i%4]*k,y);for(let i=0;i<4;i++){let n=[[0,1,-1],[1,1,0],[0,1,1],[-1,1,0]][i],o=[f.ux*n[0]-f.uz*n[2],1,f.uz*n[0]+f.ux*n[2]];glazed('trim',[P(i,6.6,1.1),P(i+1,6.6,1.1),P(i+1,.05,6.4),P(i,.05,6.4)],o,6,5,0xe6ebe8,.06);bar(P(i,6.6,1.1),at3(f,0,0,6.45),.16,0xe6ebe8)}
  // the raised roof beside it, with the plant
- let g=grid(7350,7073,.993,-.12);mass(g,-17,17,-14,14,-.2,3,0xcfcabb,{top:ROOF_GREEN});for(let [a,b] of [[-8,-6],[-8,5],[8,-6],[8,5]])box_('trim',g,a,b,3.02,13,.12,8,0x1d2b42)
+ let g=grid(7350,7073,.993,-.12);mass(g,-17,17,-10.8,14,-.2,3,0xcfcabb,{top:ROOF_GREEN});for(let [a,b] of [[-8,-6],[-8,5],[8,-6],[8,5]])box_('trim',g,a,b,3.02,13,.12,8,0x1d2b42)
  for(let [x,z] of [[7312,7085],[7336,7124],[7372,7110],[7352,7128]]){let q=grid(x,z,.993,-.12);turned('trim',...q.at(0,0),[[.9,0],[.9,.7],[.5,1.2],[.01,1.25]],10,0xb9bdba)}}
-const CONNECT_TOP=()=>{let p=[[7294,7058],[7384,7046],[7393,7128],[7302,7139]];return max(...p.map(q=>gnd(...q)))-.25+9.6}
+// the roof of its higher part, counted from the pavement of Main Road as raise() does
+const CONNECT_TOP=()=>max(...pavement([[7293.9,7059.5],[7302.4,7139.3],[7393,7127.5],[7384.2,7049],[7378.6,7045],[7299,7053.1]]).map(q=>gnd(...q)))-.25+3*4.55
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
 const FENCES=[[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],
@@ -504,7 +506,7 @@ CITY.local.push((area,i,j,data)=>{
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z)||inside(x,z,CHURCHYARD))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>27&&s<1185||s>1186&&(d>45||d<-12)})
  if(first&&!(area==='claremont'&&j===13)){
   for(let [s,d,h,w,kind] of [...TREES,...YARD]){let [x,z]=point(s,d).map(v=>round(v*10)/10),own=GROWN[kind];if(!mine(x,z))continue
-   if(own)CITY.growing(x,z,(X,Z)=>own.draw?CITY.claremont.grow[own.draw](X,Z,h,w):CITY.kit([X,Z],[1,0]).tree(0,0,{...own,h,w}));(data.trees??=[]).push([x,z,own?9:kind,h,w])}
+   if(own)CITY.limbTree(x,z,(X,Z)=>own.draw?CITY.claremont.grow[own.draw](X,Z,h,w):CITY.kit([X,Z],[1,0]).tree(0,0,{...own,h,w}));(data.trees??=[]).push([x,z,own?9:kind,h,w])}
   for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),'tall'])}
   if(data.signals)data.signals=data.signals.filter(([x,z])=>{let [s,d]=along(x,z);return !(s>262&&s<285&&d>0&&d<12)&&(s<405||s>640||abs(d)>15)})
   for(let [s,d,way] of SIGNALS){let [x,z]=spot(s,d),[u,v]=abs(way)>1?spot(s,d+way):spot(s+way,d);if(mine(x,z))(data.signals??=[]).push([x,z,Math.atan2(u-x,v-z)])}

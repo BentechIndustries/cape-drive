@@ -3,14 +3,14 @@
 // Sea Point and Green Point (area 'coast') with it, city/mountain.js those of the city squares, where it adds the kinds
 // of the open slopes. Loaded in the middle of index.html, after the leaves and before the trees.
 {
-const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8,NORFOLK=10 // 9 is a tree that a street draws itself: CITY.growing
+const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8,NORFOLK=10 // 9 is a tree that a street draws itself: CITY.limbTree
 CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT,NORFOLK}
 // ---------------------------------------------------------------- what grows where
 // The canopy map gives a place, a height and a width, never a kind, and all of those came out as the same round leafy
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
 // pine or a bluegum if it is tall, and otherwise a wild olive or milkwood that the south-easter has pushed over.
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
-const SHARE={coast:.8,south:.55,claremont:.55,kirstenbosch:.4,constantia:.4,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,railway:.8,port:.8,waterfront:.7}
+const SHARE={coast:.8,south:.55,claremont:.55,kirstenbosch:.4,constantia:.4,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,houtbay:.8,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
 const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading
