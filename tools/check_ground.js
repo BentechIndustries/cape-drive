@@ -1,6 +1,6 @@
 // Looks at the ground from straight above for the faults that show on grass and along pavements.
 //
-//   node tools/check_ground.js                    every square of the map, about 20 minutes; 1/3 to 3/3 does a third of it
+//   node tools/check_ground.js                    every square of the map, about 40 minutes; 1/3 to 3/3 does a third of it
 //   node tools/check_ground.js --at 7500,4000     only the ground round this spot, in game metres; a third number is the distance.
 //                                                 More spots can follow
 //   node tools/check_ground.js --pictures folder  saves a picture of each fault as well
