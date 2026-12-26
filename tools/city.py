@@ -877,7 +877,9 @@ def square(ij):
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         strip, k = k == 15 or k > 19, {14: 4, 15: 7, 16: 14}.get(k, k % 20)  # 15: strips of lawn beside a street, 16: harbour concrete, 20 and up: measured by hand
-        g = snap(snap(g.intersection(zone)).difference(taken, grid_size=.1))
+        try: g = g.intersection(zone)
+        except shapely.errors.GEOSException: g = g.intersection(zone, grid_size=.01)  # lines that all but touch
+        g = snap(snap(g).difference(taken, grid_size=.1))
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
