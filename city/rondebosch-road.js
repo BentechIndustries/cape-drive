@@ -11,7 +11,7 @@
 const {spot,along,ROAD,P}=CITY.rondebosch,M=CITY.mason,{PI,sin,cos,hypot,atan2,min,max,floor,ceil,round}=Math
 const FROM=560,TO=1160 // the stretch, by s
 const TAR=0,PALE=1,BRICK=2,DRIVE=4,LAWN=7,GRAY=14 // surfaces as in GROUND
-const WHITE=0,YELLOW=1
+const WHITE=0,YELLOW=1,RED=2 // colours of the paint, as in PAINTS
 const luck=(a,b)=>{let v=sin(a*12.9898+b*78.233)*43758.5453;return v-floor(v)} // hash() of index.html is not there yet when this file loads
 
 // ---------------------------------------------------------------- the kerbs, from one side street to the next
@@ -19,8 +19,9 @@ const luck=(a,b)=>{let v=sin(a*12.9898+b*78.233)*43758.5453;return v-floor(v)} /
 const EAST=[
  [[560,-5],[566,-6.2],[596,-6.2],[604,-6.5],[620,-6.6],[622,-8.8],[671,-8.9],[672.5,-6.4],[675,-6.4],[678.5,-8.3],[681.5,-10],[683.4,-12.5],[683,-16],[680,-26],[677,-36]], // Fountain Square
  [[682,-36],[686,-26],[690.5,-16],[694.5,-12.4],[698,-11.3],[702,-11],[740,-10.9],[775,-10],[785,-9.4],[800,-9.4],[830,-9.6],[848,-10.3],[856,-10.4],[863,-10.7],[867,-12],[870,-15],[872,-20],[873.5,-28],[874,-36],[876,-46]], // Belmont Road
- [[887,-46],[889.6,-38],[891.2,-30],[891.7,-20],[891.7,-14],[892.3,-10.5],[893.5,-8],[896,-6.2],[900,-5.7],[930,-5.9],[945,-6.3],[953,-7],[958,-8.2],[963,-9],[975,-9.2],[985,-8.4],[993,-6.8],[997,-6.5],[1000,-7.5],[1003,-10],[1005.5,-13],[1008,-17],[1009,-21],[1008.8,-25],[1007.5,-30],[1005,-36]], // Rosendale Road
- [[1013.6,-36],[1018,-29],[1021,-24],[1021.8,-18],[1022.3,-13],[1025,-10.2],[1029,-8.3],[1036,-6.8],[1060,-7],[1080,-6.7],[1130,-6.6],[1139,-6.1],[1150,-5.3],[1160,-5]]]
+ [[887,-46],[889.6,-38],[891.2,-30],[891.7,-20],[891.7,-14],[892.3,-10.5],[893.5,-8],[896,-6.2],[900,-5.7],[930,-5.9],[945,-6.3],[953,-7],[958,-8.2],[963,-9],[975,-9.2],[985,-8.4],[993,-6.8],[997,-6.5],[1000,-7.5],[1003,-10],[1005.5,-13],[7826.2,5171.1,1],[7828.9,5173,1],[7832.5,5174.6,1],[7837.3,5175.6,1],[7841,5175.4,1],[7844.3,5174.3,1],[7846,5173.3,1],[7847.6,5172.6,1]], // the ramp of the mall
+ [[7849.4,5178.2,1],[7849.7,5178.9,1],[7850.6,5179.6,1],[7855,5180,1],[7861,5180.5,1],[7868,5181.3,1],[7874.7,5182.6,1]], // Rosendale Road
+ [[7862.4,5188.6,1],[7849.2,5189,1],[7847.3,5189.1,1],[7838.7,5188.8,1],[1013.6,-36],[1018,-29],[1021,-24],[1021.8,-18],[1022.3,-13],[1025,-10.2],[1029,-8.3],[1036,-6.8],[1060,-7],[1080,-6.7],[1130,-6.6],[1139,-6.1],[1150,-5.3],[1160,-5]]]
 const WEST=[
  [[560,5],[568,5.8],[582,5.9],[587,6.6],[590.5,8.6],[7917.6,4766.4,1]], // Rustenburg Avenue
  [[7915.3,4771.4,1],[598,9.6],[600,6.8],[603,5.9],[606,6.9],[607.5,8.9],[645,8.9],[647,8],[649.5,6.9],[660,6.7],[675,7],[679,8.3],[680.4,11],[681,18],[684,29.5]], // Grotto Road
@@ -54,8 +55,11 @@ const seg=(p,q,c=WHITE,w=.12)=>{let [x,z]=world(p),[u,v]=world(q);MARKS.push([(x
 const line=(s0,s1,d,c=WHITE,w=.12)=>{let f=typeof d==='number'?()=>d:s=>across(d,s),n=ceil((s1-s0)/6);for(let i=0;i<n;i++){let a=s0+(s1-s0)*i/n,b=s0+(s1-s0)*(i+1)/n;seg([a,f(a)],[b,f(b)],c,w)}}
 const dashes=(s0,s1,d,long=1.6,gap=2.9,w=.12)=>{let f=typeof d==='number'?()=>d:s=>across(d,s);for(let s=s0;s+long<=s1;s+=long+gap)seg([s,f(s)],[s+long,f(s+long)],WHITE,w)}
 // an arrow on a lane, for traffic that goes south (way 1) or north (-1), or out of a side street towards the mountain (0)
-function arrow(s,d,way,to,c=WHITE){
- let q=(f,r)=>way?[s+way*f,d+way*r]:[s-r,d+f],stroke=(a,b,w)=>seg(q(...a),q(...b),c,w)
+const arrow=(s,d,way,to,c)=>arrowOn((f,r)=>way?[s+way*f,d+way*r]:[s-r,d+f],to,c)
+// the same in the world, at x, z for traffic towards u, v
+const arrowTo=(x,z,u,v,to,c)=>{let l=hypot(u-x,v-z),X=(u-x)/l,Z=(v-z)/l;arrowOn((f,r)=>[x+X*f-Z*r,z+Z*f+X*r,1],to,c)}
+function arrowOn(q,to,c=WHITE){ // q: metres ahead and to the right, to a place
+ let stroke=(a,b,w)=>seg(q(...a),q(...b),c,w)
  stroke([-1.7,0],[to==='ahead'?.8:.25,0],.15)
  if(to!=='left'&&to!=='right'){if(to!=='ahead')stroke([.2,0],[.8,0],.15);for(let i=0;i<5;i++){let w=.4*(1-(i+.3)/5);stroke([.85+i*.18,-w],[.85+i*.18,w],.2)}}
  let k=to.endsWith('left')?-1:to.endsWith('right')?1:0;if(k){stroke([.1,0],[.55,k*.35],.15);for(let i=0;i<4;i++){let w=.36*(1-(i+.3)/4);stroke([.6-w,k*(.42+i*.15)],[.6+w,k*(.42+i*.15)],.17)}}}
@@ -68,6 +72,11 @@ band(GRAY,FROM,672,-12.6,-5);band(GRAY,672,700,-12.4,-5);band(BRICK,698,850,-13.
 lay(GRAY,[[792,8],[795,8],[795,18.6],[792,17]])
 lay(BRICK,[[849,-9],[867,-11],[862,-22],[853.5,-18]],[[853.5,-18],[862,-22],[862,-46],[858.5,-45]],[[862,-22],[867,-11],[873,-20],[876,-46],[862,-46]]) // round the big tree beside the fountain
 lay(BRICK,[[891,-46],[894.5,-46],[897.5,-20],[891,-20]],[[891,-20],[897.5,-20],[904,-14.2],[891,-8]]);band(BRICK,891,1000,[[891,-24.6],[904,-14.2],[941,-20.1],[941.1,-17.4],[1000,-17.4]],-5);lay(BRICK,[[1000,-17.4],[1010,-17.4],[1010,-5],[1000,-5]],[[1003,-24],[1010,-24],[1010,-17.4],[1003,-17.4]])
+// Rosendale Road: grey round the brown tower, dark brick along its wall and by the door beside the ramp, tar in front of the car park
+{let at=l=>l.map(q=>[...q,1]);lay(GRAY,at([[7824,5168],[7834,5168],[7837.5,5176],[7828.5,5174.5]]),at([[7830,5172],[7848,5170],[7848,5173.5],[7837.3,5176]]))
+ lay(BRICK,at([[7836.6,5172.4],[7848.2,5169.6],[7848.2,5172.2],[7837.4,5174.4]]))
+ lay(DRIVE,at([[7849,5177.6],[7867.4,5178.6],[7867.8,5181.7],[7849,5180.4]]),at([[7867.4,5178.6],[7875,5179.6],[7875,5183],[7867.8,5181.7]]),at([[7862,5186],[7875,5186],[7875,5188.7],[7862.4,5188.8]]))
+ lay(BRICK,at([[7896.4,5190],[7908.4,5190],[7908.4,5200],[7896.4,5200]]))} // and brick in front of the clinic
 band(PALE,898,1003,[[898,-12],[904,-11.4],[930,-12.6],[1003,-12.6]],[[898,-14],[904,-13.2],[930,-14.4],[1003,-14.4]])
 band(DRIVE,1022,1132,-14.4,-6);lay(GRAY,[[1021,-24],[1023.5,-24],[1025.5,-9],[1021.8,-10]])
 band(GRAY,1132,TO,-8.2,-5)
@@ -96,13 +105,20 @@ box_(633,645.7,-5.8,-.2);box_(658.7,664.3,-5.8,-.2);box_(784.7,793.2,-8.8,5.7,-.
 for(let i=0;i<7;i++){let s=863+i*1.35;seg([s,-7.1],[min(872,s+3.4),-7.1-min(3.4,min(872,s+3.4)-s)*(i<1?.6:1)],YELLOW,.3)}for(let [a,b] of [[[861.5,-7],[872,-6.8]],[[861.5,-7],[868.6,-10.4]],[[868.6,-10.4],[871,-10.4]],[[871,-10.4],[872,-6.8]]])seg(a,b,YELLOW,.14)
 line(883.6,883.7,-13,WHITE);for(let s of [885.7,888.8])seg([s-.6,-34],[s,-12.4],WHITE);for(let [s,d,to] of [[884.3,-18,'right'],[887.2,-18,'ahead-right'],[890.2,-18,'left']])arrow(s,d,0,to,YELLOW)
 for(let [s,d,way,to,c] of [[630.3,-4.5,1,'ahead'],[630.3,-1.6,1,'ahead'],[668.5,-4.6,1,'ahead',YELLOW],[668.5,-1.6,1,'ahead-right',YELLOW],[706,1.5,-1,'ahead',YELLOW],[706,4.5,-1,'ahead-left',YELLOW],[740.5,1.6,-1,'ahead'],[740.5,4.7,-1,'ahead'],[813,-7.9,1,'left'],[813,-4.7,1,'ahead'],[813,-1.6,1,'ahead'],[845,-8.2,1,'left',YELLOW],[845,-4.7,1,'ahead',YELLOW],[845,-1.6,1,'ahead',YELLOW],[903,1.6,-1,'ahead-right',YELLOW],[939.5,1.4,-1,'ahead-right'],[990,-1.6,1,'ahead'],[1041,1.6,-1,'ahead-right']])arrow(s,d,way,to,c)
-for(let [s,d,to] of [[1018.8,-22,'left'],[1010.6,-18,'ahead']])arrow(s,d,0,to,s>1015?YELLOW:WHITE)
+// Rosendale Road: one lane in, along the mall, and two that wait for the lights
+{let path=(line,c,w)=>line.slice(1).forEach((q,i)=>seg([...line[i],1],[...q,1],c,w)),dash=(p,q,long,gap)=>{let l=hypot(q[0]-p[0],q[1]-p[1]),at=e=>[p[0]+(q[0]-p[0])*e/l,p[1]+(q[1]-p[1])*e/l,1];for(let e=0;e+long<=l+.01;e+=long+gap)seg(at(e),at(e+long))}
+ path([[7830.5,5181.9],[7838.5,5182.3],[7847,5182.9],[7861,5183.5]]);dash([7863.2,5183.6],[7911,5185.3],3,4.5);dash([7836,5185.1],[7861,5186.1],3,4.5)
+ for(let [x,to] of [[7842.6,'right'],[7850.2,'right'],[7857.6,'right']])arrowTo(x,5184+(x-7842)*.04,x-1,5183.94+(x-7842)*.04,to)
+ for(let [x,to] of [[7842.8,'left'],[7850.4,'left'],[7857.8,'left']])arrowTo(x,5186.8+(x-7842)*.03,x-1,5186.78+(x-7842)*.03,to)
+ arrowTo(7836.2,5180.3,7838.2,5180.4,'ahead')
+ path([[7827.3,5172.7],[7828.6,5173.6],[7832.3,5175.2],[7837.2,5176.2],[7841.2,5176],[7844.5,5174.9],[7846.3,5173.9]],RED);path([[7850.4,5180.2],[7855,5180.6],[7861,5181.1],[7868,5181.9],[7874.7,5183.2],[7909.4,5183.7]],RED);path([[7831,5187.4],[7838.7,5188.2],[7847.3,5188.5],[7862.4,5188],[7868.6,5188.1]],RED)}
 bays(702,777,-8.4,-10.3,6.25,.7);bays(703.5,745,6.2,8.1,5.9,.75);bays(760,778,6.9,8.7,6,.7);bays(607.5,645,6.9,8.8,6.25,.6);bays(622,640.8,-6.8,-8.7,6.2,.75);bays(645.6,670.5,-6.8,-8.7,6.2,.7)
 for(let s=1040;s<1128;s+=2.75){let [x,z]=spot(s,-11);seg([s,-8.6],[s,-13.2],WHITE,.09);if(luck(x,z)<.4&&s<1125)CARS.push([...spot(s+1.37,-10.9),heading(s)-PI/2])}
 
 // ---------------------------------------------------------------- lamps, lights, trees
-for(let [s,d] of [[588,-6.8],[616.5,-7.1],[677.5,8.5],[703.5,8.7],[733.5,8.8],[766,-10.9],[795.4,6.6],[830,6.5],[864,6.5],[909,-6.4],[938.5,-6.8],[969,6.2],[998,5.8],[1032,6.4],[1063,6.6],[1092,6.5],[1125,-7.2]])LAMPS.push([...spot(s,d),heading(s)+(d<0?-PI/2:PI/2)])
+for(let [s,d] of [[588,-6.8],[616.5,-7.1],[677.5,8.5],[703.5,8.7],[733.5,8.8],[766,-10.9],[795.4,6.6],[830,6.5],[864,6.5],[938.1,-6.9],[968.9,-8.6],[969,6.2],[998,5.8],[1032,6.4],[1063,6.6],[1092,6.5],[1125,-7.2]])LAMPS.push([...spot(s,d),heading(s)+(d<0?-PI/2:PI/2)])
 for(let [s,d,way] of [[673.4,-7,1],[672.6,7.6,1],[702,8.6,-1],[702.4,-11.6,-1],[850.6,-10.9,1],[851.4,6.5,1],[896.4,6.6,-1],[880.6,-8.4,-1],[996,-7.2,1],[996.4,5.8,1],[1035,6.6,-1],[1030.4,-8.9,-1],[892.4,-12.3,0],[881.9,-12.8,0],[1022.8,-14.6,0],[1016,-15.4,0]])SIGNALS.push([...spot(s,d),heading(s)+(way>0?0:way<0?PI:-PI/2)])
+const FLOOR=CITY.kit([0,0],[1,0],{sparse:1}) // d is x and o is z
 const FIG=[0x9db96b,0x8aa55c,0xb0c67c,0x7c9552],PLANE=[0xbfd87e,0xcfe48a,0xacc874,0xdcee96],DARK=[0x6f8a52,0x5f7a49,0x7f9a5c]
 const big=(s,d,h,w,leaf=FIG,more={})=>near(s,d,w/2+2,()=>raised(()=>kit(s).tree(0,d,{h,w,low:.3,limbs:7,thick:h*.066,bark:0x9a9184,leaf,...more}),spot(s,d)))
 // the figs behind the churchyard wall, the round trees of the field, and the one that spreads over the slip road at the fountain
@@ -110,8 +126,11 @@ for(let [s,d,w,h] of [[877,12,13,15],[890,11.6,12.5,15],[903,12,11.5,14],[912,13
 big(864.5,-22.5,16,21,FIG,{limbs:8});big(870,-41,11,14)
 for(let [s,d,w,h] of [[801.5,12.4,9.5,8],[815,24.6,12,10],[826.5,26.6,11,9.5],[838,28.4,12,10],[848.6,29,10,9],[868.5,34.6,13.5,12]])big(s,d,h,w,PLANE,{thick:.45});near(828.4,11.6,5,()=>kit(828.4).tree(0,11.6,{h:7,w:7.5,low:.4,bare:1,lean:.4,thick:.5,bark:0x8a8072}))
 const plant=(kind,h,w,...spots)=>{for(let [s,d] of spots)TREES.push([...spot(s,d),kind,h,w])}
-plant(0,5.6,4.8,[903,-9],[903.4,-12.6],[915,-11.4],[926,-10.8],[926.3,-14],[937,-13],[937.4,-10],[947.4,-11.4],[958.6,-12.4],[971,-12.6],[986,-12.2],[991.6,-11.3],[892.4,-22],[894.6,-34])
-plant(0,13,12.5,[1028,-19],[1037.5,-15.4],[1047,-15.4],[1057,-15.4],[1067,-15.4],[1077,-15.4],[1088,-15.4],[1099,-15.4],[1110,-15.4],[1121,-16]);plant(0,15,13,[574,11.4],[566,-12.4],[585.6,-13.4]);plant(0,16,14.5,[584.6,13.4]);plant(0,12,11.5,[667,9.8]);plant(0,9.5,9,[762.6,12.4],[771.4,12.8],[779,14.8])
+plant(0,5.6,4.8,[892.4,-22],[894.6,-34])
+// in front of the mall: light trunks, crowns well above the heads, and a few young ones between them
+for(let [x,z,h,w] of [[7858.4,5065.4,7.5,6.5],[7854.35,5075.85,8,7],[7852.8,5087.7,8,7.5],[7856.1,5088,4.6,3.6],[7850.35,5098.9,7.5,6.5],[7853.35,5099.8,7.2,6],[7847.2,5109.4,7.8,6.8],[7850.4,5110.4,4.6,3.6],[7842.5,5121.4,8,7.2],[7838.9,5127.5,7.4,6.4],[7837.9,5132.4,4.4,3.4],[7833.3,5145.1,7.6,6.6],[7834.3,5147.9,6.8,5.8],[7832.8,5152.6,7.2,6]])PARTS.push([x,z,w/2+2,()=>FLOOR.tree(x,z,{h:h*1.08,w:w*.85,low:.33,limbs:7,round:1.15,thick:.26,bark:0xb3a896,leaf:[0xd6e29a,0xc4d488,0xe4ecb0]})])
+for(let [s,d,h,w] of [[1035,-19,14,12],[1046,-18.4,15,13],[1058,-18.6,14,12],[1070,-18.4,16,14],[1084,-18.6,15,13],[1098,-18.4,14,12],[1111,-18.8,13,11]])big(s,d,h,w,[0xa9c471,0x95b35f,0xb9d182],{limbs:6,thick:h*.045});
+plant(0,15,13,[574,11.4],[566,-12.4],[585.6,-13.4]);plant(0,16,14.5,[584.6,13.4]);plant(0,12,11.5,[667,9.8]);plant(0,9.5,9,[762.6,12.4],[771.4,12.8],[779,14.8])
 // the graveyard: a cedar, cypresses, dark conifers and date palms
 big(1014.5,13,15,13,DARK,{limbs:6,low:.22,round:.55});big(1004,14.6,13,10,DARK,{low:.25});plant(CITY.kinds?.SLIM??6,12,3.4,[1027,36],[1040.6,30],[1043,31.5],[1031.6,38.6],[1052,33]);plant(0,5,4,[1025.6,12],[1031.6,12.6],[1042,12.4]);plant(0,9,8,[1050.6,12],[1058.4,12],[1096,12.4]);plant(1,12,undefined,[1069,12.6],[1075.6,15.6],[1083,12.8],[1086,18.4],[1066.6,21.4],[1077.4,21.4],[1063.6,28.6])
 
@@ -125,7 +144,7 @@ const wallAt=s=>across(FENCE,s)
 for(let [a,b] of [[0,.45],[.45,1]])band(LAWN,876,992,s=>wallAt(s)+a*(BACK-wallAt(s)),s=>wallAt(s)+b*(BACK-wallAt(s)),Array.from({length:18},(_,i)=>882.5+i*6))
 // what the graphics card lifts by the height of the town goes up with the ground of the churchyard
 function raised(draw,at){let had=new Map([...batches].map(([g,a])=>[g,a.length]));draw();for(let [g,a] of batches)for(let k=had.get(g)||0;k<a.length;k++){let e=a[k][0].elements;e[13]+=shelfAt(at?at[0]:e[12],at?at[1]:e[14])}}
-const PLASTER=0xa7a398,COPE=0xb9b5aa
+const PLASTER=0x9b9687,COPE=0xb9b5aa
 for(let s=876;s<992;s+=4)near(s+2,9,3,()=>{
  let [a,b]=[s,s+4].map(s=>{let r=wallAt(s),o=spot(s,r),q=spot(s,r+.32),g=townGnd(...o);return {o,q,g,y:g+across(RISE,s)+.05}}),out=[a.o[0]-a.q[0],0,a.o[1]-a.q[1]],P=(q,y)=>[q[0],y,q[1]]
  M.face('trim',[P(a.o,a.g-.4),P(b.o,b.g-.4),P(b.o,b.y),P(a.o,a.y)],out,PLASTER,8);M.face('trim',[P(a.o,a.y),P(b.o,b.y),P(b.q,b.y),P(a.q,a.y)],M.up,COPE);furniture.push([...a.o,...b.o,.16,false])})
@@ -138,10 +157,31 @@ const edge=(s0,s1,step=8,o=.16)=>{let n=ceil((s1-s0)/step);return Array.from({le
 run(...edge(794.8,871.9).reverse(),[794.8,17.4],[797,19.6],[868,37.4,0,['gate',{h:1.15,col:0x1d2022,type:17}]],[874.4,39.2,0,bars],[897.6,45.6],[902,40.6])
 run(...edge(875.8,985.6),[986,wallAt(986)+.16,0,['gate',{h:1.15,col:0x1d2022,type:17}]],...edge(988,1112),[1112,10.4],[1036,43.6],[1028.6,48.6],[1007.4,49])
 
+// ---------------------------------------------------------------- what stands on the pavement in front of the mall
+const put=(x,z,reach,fn)=>PARTS.push([x,z,reach,()=>{M.level(0);fn(x,z,gnd(x,z))}]),stand=(x,z,r)=>furniture.push([x,z,x,z,r,false])
+for(let [x,z] of [[7848.35,5078.1],[7848.1,5079.9],[7847.9,5081.5],[7847.75,5083],[7847.65,5084.25],[7847.5,5085.6],[7847.3,5087.2],[7847.15,5088.7],[7847,5090.1],[7846.85,5091.7],[7846.55,5093.3],[7846.1,5095],[7845.7,5096.7],[7845.05,5100.8],[7844.25,5102.7],[7843.3,5106.3],[7843,5108.2],[7842.7,5110.35],[7842.55,5112.3],[7842.3,5113.8],[7842,5116.15],[7841.6,5118.1],[7841.4,5120.4],[7823.8,5159.56],[7824.26,5161.5],[7826.28,5167.99],[7826.81,5169.64]])
+ put(x,z,1,(x,z,g)=>{M.turned('trim',x,z,[[.17,g-.1],[.17,g+.62],[.13,g+.72],[.01,g+.75]],9,0x9c8463);stand(x,z,.17)})
+const slab=(k,d,o,y0,y1,w,l,c,type=13)=>{let [x,z]=k.at(d,o),n=k.toWorld(0,1);block(store('trim',x,z),x,z,y0,y1-y0,w,l,n[0],n[1],C3(c),type,.3)} // w along d
+put(7830.58,5157.96,2,(x,z,g)=>{let k=kit(997.2,-14.2);slab(k,0,0,g-.1,g+1.25,1,.45,0xcbbf9e);slab(k,0,0,g+1.25,g+1.3,1.06,.5,0xb5aa8b);slab(k,1.5,-.2,g+.4,g+.5,1.5,.5,0x3b3a38);for(let a of [.95,2.05])slab(k,a,-.2,g-.1,g+.4,.18,.44,0x4a4845);M.turned('trim',...k.at(2.7,-.2),[[.2,g],[.24,g+.8],[.01,g+.84]],10,0x35383a);furniture.push([...k.at(-.5,0),...k.at(2.7,-.1),.24,false])})
+// the bus shelter: a flat blue roof on yellow-brown posts
+put(...spot(976,-11.6),4,(x,z,g)=>{let k=kit(976,-11.6);slab(k,0,0,g+2.35,g+2.47,3.6,2,0x2f5f94);for(let [d,o] of [[-1.6,-.85],[1.6,-.85],[-1.6,.85],[1.6,.85]]){slab(k,d,o,g-.1,g+2.35,.1,.1,0xa97f35);stand(...k.at(d,o),.07)}slab(k,0,.6,g+.42,g+.5,2.6,.4,0x7b5a3a);for(let d of [-1.1,1.1])slab(k,d,.6,g-.1,g+.42,.1,.3,0x55585a);furniture.push([...k.at(-1.3,.6),...k.at(1.3,.6),.2,false]);slab(k,-2.6,.2,g-.05,g+.95,.5,.5,0x2f7d4a);stand(...k.at(-2.6,.2),.27)})
+// names on boards: a green one with chevrons that sends drivers round the bend at the churchyard, and the name of the suburb
+const sign=(s,d,to,w,h,y,text,back,ink)=>put(...spot(s,d),w/2+1,(x,z,g)=>{let k=kit(s,d),[u,v]=to,l=hypot(u-x,v-z),n=[(u-x)/l,(v-z)/l],f=M.grid(x,z,-n[1],n[0]);for(let a of [-w*.36,w*.36]){let q=[x+n[1]*a,z-n[0]*a];pole(0x8d9294,q[0],(y+h/2)/2,q[1],.08,y+h/2,.08);stand(...q,.06)}
+ block(store('trim',x,z),x+n[0]*.07,z+n[1]*.07,g+y-h/2,h,w,.04,...n,C3(back),13,.3);M.words(text,{...f,at:()=>[x+n[0]*.11,z+n[1]*.11]},0,g+y,w*.92,h*.62,ink)})
+sign(887.5,8.4,spot(887.5,-10),3,.75,1.5,'› › › ›',0x1f6b45,'#d8432f');sign(965,7.6,spot(945,2),1.7,.42,2.3,'RONDEBOSCH',0xf1f0ec,'#1d2023')
+// the bridge over the Liesbeek has plastered walls with a coping
+const parapet=['wall',{h:1,t:.3,col:0xd9d3c4,cap:0xe8e4d8,piers:3}]
+run([7901.4,5061,1,parapet],[7903.2,5055.4,1,parapet],[7917.6,5055.4,1,parapet],[7918.2,5058.5,1]);run([7902.6,5036.8,1,parapet],[7904.2,5040.6,1,parapet],[7916.6,5040.8,1,parapet],[7917.2,5037.8,1])
+// old graves in the lawn south of the church, in rows that face east, some fallen
+for(let i=0;i<46;i++){let s=1009+luck(i,3)*46,d=17+floor(luck(3,i)*7)*2.4;near(s,d,1.5,()=>{M.level(0);let k=kit(s,d,-.35),g=gnd(...k.at(0,0)),h=.6+.7*luck(i,8),c=[0x9d988b,0xb3ada0,0x86827a,0xc6c1b5][i%4];slab(k,0,0,g-.1,g+h,.12,.6,c,8);if(i%3)slab(k,1.05,0,g-.1,g+.16,1.9,.8,c,8);else slab(k,0,0,g+h,g+h+.4,.12,.16,c,8);stand(...k.at(0,0),.3)})}
+// steps through the churchyard wall up to the hall
+near(987,9.6,4,()=>{let k=kit(987,9.2),lo=townGnd(...k.at(0,-.6)),hi=gnd(...k.at(0,1.8)),n=max(2,ceil((hi-lo)/.16));for(let i=0;i<n;i++)slab(k,0,(i+.5)*.32-.4,lo-.3,lo+(hi-lo)*(i+1)/n,2,.34,0xb0aca2,8)})
+
 // ================================================================ called by city/city.js when a square has loaded
 const inside_=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
+const ROSENDALE=[[7822,5164],[7848.4,5164],[7849,5176.5],[7874.6,5178.4],[7874.6,5184.5],[7862.6,5190],[7836,5190],[7822,5186]] // in the world
 const MOUTHS=[[671,697,-36,-9],[848,897,-46,-6],[1000,1027,-36,-6],[584,602,5,18],[678,696,5,29.5],[743,758,5,24],[778,797,5,23.6]]
-const swept=(s,d,m=0)=>s>FROM&&s<TO&&(d>-kerb(s,-1)-m-.8&&d<(s<1117?kerb(s,1)+m+.8:3))||MOUTHS.some(r=>s>r[0]&&s<r[1]&&d>r[2]&&d<r[3])
+const swept=(s,d,m=0)=>s>FROM&&s<TO&&(d>-kerb(s,-1)-m-.8&&d<(s<1117?kerb(s,1)+m+.8:3))||MOUTHS.some(r=>s>r[0]&&s<r[1]&&d>r[2]&&d<r[3])||inside_(...spot(s,d),ROSENDALE)
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||i<14||i>16||j<8||j>11||data.kerbed)return;data.kerbed=true
  let x0=i*500,z0=j*500,mine=q=>q[0]>=x0&&q[0]<x0+500&&q[1]>=z0&&q[1]<z0+500,box=[x0,z0,x0+500,z0+500]

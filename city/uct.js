@@ -17,7 +17,7 @@ const FRONT=[[5.8,HALL,13,94.75,21],[17.2,94.75,20.7,AVENUE,10]]
 const JAMMIE=[[46,92.97,52,90.35,15],[55.5,90.35,61.5,87.75,15],[65,87.75,71,85.15,15]]
 // The ground starts to fall before the first step does, so paving carries on level from here: [from a, to a, height]
 const HEAD=[36.5,46,92.97],BROW=[111.5,118.5,80.3]
-const LOWER=[[118.5,80.3,122.9,78.4,12],[130.3,78.4,138.7,75.95,16]]
+const LOWER=[[118.5,80.3,122.9,78.4,12],[129.3,78.4,137.7,75.95,16]]
 // Below Rugby Road: steps to a terrace, whose wall stands on the rugby field, and stairs down along the wall at both ends.
 // Set out from an aerial picture; the heights were measured on a photograph taken from the field.
 const FIELD=70,TERRACE=74.35,LAND=70.6,WALL=154.2,BACK=150.2,NOTCH=[145.1,-10.9,8] // NOTCH: from a, and between which b, the steps cut into the bank
@@ -140,7 +140,7 @@ function cypress(x,z,h=8,r=1.15){level(gnd(x,z));let c=[0x3c5230,0x445c35,0x3950
 const lamp=([x,z])=>{pole(GREEN,x,.3,z,.34,.6,.34);pole(GREEN,x,2,z,.15,3.5,.15);pole(GREEN,x,3.8,z,.3,.14,.3);pole(0xf5f1e2,x,4.08,z,.44,.44,.44);pole(GREEN,x,4.34,z,.3,.12,.3);lights9.push([x,z,4]);furniture.push([x,z,x,z,.14,false])}
 const LAMPS=[[7088,4676],[7091,4663],[7104,4681],[7108,4667],[7130,4657],[7127,4670],[7123,4686],[7111,4652],[7117,4616],[7114,4633],[7118,4604],[7136,4622],[7133,4637],[7102,4602],[7100,4614],[7097,4630],[7094,4649],[7142,4638],[7138,4603],[7157,4638.5],[7153,4662],[7139,4658],[7037,4611],[7031,4640],[7055,4619],[7052,4650]]
 // the tall trees beside the steps
-const CYPRESS=[[50,-12,9],[57,-13,10],[64,-12.5,9.5],[69,-14,9],[52,14,10],[59,13.5,9],[66,14.5,10],[70,17,8.5],[76,-24,9],[77,-31,10],[76,24,9.5],[77,31,9],[77,38,10],[76,-38,9]]
+const CYPRESS=[[50,-12,9],[57,-13,10],[64,-12.5,9.5],[69,-14,9],[52,14,10],[59,13.5,9],[66,14.5,10],[70,17,8.5],[74.6,-24,9],[74.5,-31,10],[74.6,24,9.5],[75.4,31,9],[75.4,38,10],[76,-38,9]]
 const TREES=[[24,-15,5,5],[24,17,5,5],[38,-22,6,6],[40,24,6,6],[28,-30,6,6],[27,32,6,6],[60,-20,8,8],[62,22,8,8],[55,-21,7,6],[128,-20,4,4],[128,17,4,4],[124,-32,5,5],[123,30,5,5]]
 
 // ---------------------------------------------------------------- the stone buildings

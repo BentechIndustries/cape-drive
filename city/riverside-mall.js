@@ -230,7 +230,7 @@ function edge(){
 }
 
 // ================================================================ the back, on Rosendale Road
-const DARK=0x3f4446,S1=front([7849.4,5178.2],[7867.4,5179.04]),S2=front([7868.6,5180.4],[7903.1,5182]),CEILING=8.64,BEAM=8.65,BAND=10.1,HIGH=12.3 // the deck behind the wall on the street: its underside, the dark beam, the white band
+const DARK=0x596164,S1=front([7849.4,5178.2],[7867.4,5179.04]),S2=front([7868.6,5180.4],[7903.1,5182]),CEILING=8.64,BEAM=8.65,BAND=10.1,HIGH=12.3 // the deck behind the wall on the street: its underside, the dark beam, the white band
 // a wall cut to a shape and seen from both sides: its outline as [u, y], and the part of it that has a pale top
 function plate(S,p,o,colour,cap=[],t=.24){
  for(let v of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))for(let [d,w] of [[0,1],[-t,-1]])face('shell',v.map(i=>S.P(p[i][0],o+d,p[i][1])),[S.nx*w,0,S.nz*w],colour)
@@ -271,7 +271,7 @@ function pierced(list){
 
 // the wall on the street that grows in steps beside the ramp, and the long low front of the car park
 function front2(){
- let line=RAMP.map(([x,a,b])=>[[x,a,5172.45],[x,b,x<7849.3?5178.35:S1.at(x-7849.4,-.24)[1]]]),TAR=0x7d7e7c
+ let line=RAMP.map(([x,a,b])=>[[x,a,5172.45],[x,b,x<7849.3?5178.35:S1.at(x-7849.4,-.24)[1]]]),TAR=0x5f5d59
  line.slice(1).forEach(([a,b],i)=>{let [p,q]=line[i],m=(u,v)=>u.map((k,j)=>(k+v[j])/2);for(let [k,l,n,o] of [[p,m(p,q),m(a,b),a],[m(p,q),q,b,m(a,b)]])face('shell',[k,l,n,o],UP,TAR)})
  // the gate of steel mesh at the top stands open
  for(let [a,b] of [[[7857,5172.6],[7859.8,5172.75]],[[7857,5177.9],[7859.8,5178.05]]]){let G=front(a,b),f=rampAt(7857,.5)+.1;for(let u of [0,G.l/2,G.l])G.slab(u-.03,u+.03,-.03,.03,f,f+2,0x9aa0a2);for(let v of [f+.3,f+.95,f+1.95])G.slab(0,G.l,-.025,.025,v,v+.05,0x9aa0a2);G.rail(0,G.l,f+.3,f+2,0x9aa0a2,0,16)}
@@ -281,8 +281,8 @@ function front2(){
  let C1=front(S1.at(end),S2.at(0));for(let S of [C1,S2]){S.slab(0,S.l,-.3,0,BEAM,BAND,DARK,'shell');S.slab(0,S.l,-.27,.03,BAND,HIGH,WHITE,'shell')}
  let holes=[[S1,11.1,end+.3,-.9,low,8.7],[S2,-.3,5,-.62,low,BEAM]],pillar=(S,a,b,d=.5)=>S.slab(a,b,-d,.01,low,BEAM,WHITE,'shell');S1.slab(11.1,end+.3,-1.2,-.93,low,CEILING,0x2b3032,'shell');S1.slab(11.02,11.1,-1.2,-.02,low,8.65,DARK,'shell')
  pillar(S1,end-.35,end+.05);S2.slab(-.3,5,-.95,-.68,low,CEILING,0x2b3032,'shell')
- for(let [a,b,d] of [[0,.4],[5,5.7],[9.5,10.5,1.4],[10.6,11.3],[15,15.6],[20.6,21.2],[24.7,25.3],[28.4,29],[33.9,S2.l]])pillar(S2,a,b,d)
- for(let [a,b] of [[11.3,15],[15.6,20.6],[21.2,24.7],[25.3,28.4],[29,33.9]]){let g=gnd(...S2.at((a+b)/2,.3));holes.push([S2,a,b,-1.1,low,BEAM]);S2.slab(a,b,-1.4,-1.13,low,CEILING,0x2b3032,'shell');S2.slab(a,b,-.3,-.06,low,g+.85,SLATE,'shell');S2.floor(a,b,-1.1,-.3,g+.7,0x4a3b2e)}
+ for(let [a,b,d] of [[5,5.7],[9.5,10.5,1.4],[10.6,11.3],[15,15.6],[20.6,21.2],[24.7,25.3],[28.4,29],[33.9,S2.l]])pillar(S2,a,b,d)
+ for(let [a,b] of [[11.3,15],[15.6,20.6],[21.2,24.7],[25.3,28.4]]){let g=gnd(...S2.at((a+b)/2,.3));holes.push([S2,a,b,-1.1,low,BEAM]);S2.slab(a,b,-1.4,-1.13,low,CEILING,0x2b3032,'shell');S2.slab(a,b,-.3,-.06,low,g+.85,SLATE,'shell');S2.floor(a,b,-1.1,-.3,g+.7,0x4a3b2e)}
  pierced(holes)
  // the way in: its height on a bar that hangs from the beam
  S2.slab(5.8,9.4,-.2,-.12,8.05,8.19,0xe4b92a);for(let u=6;u<9.3;u+=.5)S2.slab(u,u+.25,-.21,-.11,8.04,8.2,0x222426);for(let u of [6.1,9.1])S2.slab(u-.02,u+.02,-.18,-.14,8.19,BEAM,0x555a5c)
@@ -331,7 +331,7 @@ function carryAll(){
  carry([7865.5,5174.2],[7903.4,5174.2],YARD,YARD,16,false);carry([7861.3,5169.2],[7865.5,5169.2],YARD,YARD,6.2,false);carry([7861.3,5159],[7903.3,5159],YARD,YARD,14.4,false)}
 // what stops a car on the street and in the car park, and what stops one up on the ramp and the deck
 const STREET=[[[7901.3,5061.2],[7866.1,5059.8],[7861,5061.3],[7860.7,5061.8],[7861,5065.4],[7858.7,5070.8],[7858.5,5093.4],[7855.6,5104.2],[7853.9,5106.4],[7853.9,5110.8],E.at(1.4,-.05),E.at(57.97,-.05),PORCH.at(0,-.05),PORCH.at(PORCH.l,-.05),SIDE.at(3.1,-.05),[7832.9,5169.7],[7832.9,5172.9],[7841.4,5173.25],[7841.4,5170.3],[7842.4,5170.5],[7844.95,5172.4],[7861.4,5172]],
- [[7868.9,5172.5],[7861.4,5172.5],[7861.4,5152],[7903.2,5152],[7903.2,5181.6]],[[7868.9,5172.5],[7868.9,5180.2]],[S1.at(0),S1.at(S1.l),S2.at(0),S2.at(5.6)],[S2.at(9.6,-1.4),S2.at(9.6),S2.at(S2.l),[7906.3,5179.3],[7905.7,5141.7],[7904.1,5139.4],[7905.5,5114],F,G,H]]
+ [[7868.9,5172.5],[7861.4,5172.5],[7861.4,5152],[7903.2,5152],[7903.2,5181.6]],[[7868.9,5172.5],[7868.9,5180.2]],[S1.at(0),S1.at(S1.l),S2.at(0),S2.at(5.6)],[S2.at(9.6,-1.4),S2.at(9.6),S2.at(28.9),S2.at(28.9,-1.4)],[S2.at(34,-1.4),S2.at(34),S2.at(S2.l),[7906.3,5179.3],[7905.7,5141.7],[7904.1,5139.4],[7905.5,5114],F,G,H]]
 const ALOFT=[[[[7846,5172.5],[7861,5172.1],[7867.5,5166.6],[7880.5,5166.6],[7888.5,5176.1],[7903.3,5176.6],[7903.3,5181.5],S2.at(0,-.35),S1.at(S1.l,-.35)],YARD-.5,14],[[S1.at(1,-.3),S1.at(S1.l,-.3)],6.4,13],[[[7846,5172.5],[7861,5172.1]],6.4,14]]
 
 function draw(){
@@ -345,7 +345,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let b=data.B.find(b=>b[3]==='Riverside Centre');if(!b)return
  b[0]=3;b.paint=WHITE;b.draw=draw;b.route=true;b.carWalls=STREET.flatMap(l=>l.slice(1).map((q,k)=>[l[k],q]));carryAll()
  // the floor of the car park with its bays, and some cars
- CITY.carve(data.ground,[7500,5000,8000,5500],[[4,PARK],[4,[S2.at(5.7,-.4),S2.at(9.5,-.4),S2.at(9.5,.1),S2.at(5.7,.1)]]])
+ CITY.carve(data.ground,[7500,5000,8000,5500],[[4,PARK],...[[5.7,9.5],[29,33.9]].map(([a,b])=>[4,[S2.at(a,-.4),S2.at(b,-.4),S2.at(b,.1),S2.at(a,.1)]])])
  let luck=(x,z)=>{let v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)},rows=[[5152.2,5157.2,7861.6,7903,Math.PI],[5163.4,5168.3,7861.6,7872,0],[5163.4,5168.3,7881.2,7898,0],[5168.5,5173.4,7881.2,7898,Math.PI]]
  for(let [z0,z1,x0,x1,r] of rows){let n=Math.floor((x1-x0)/2.55);for(let k=0;k<=n;k++)(data.marks??=[]).push([x0+k*2.55,(z0+z1)/2,0,z1-z0,.1,0]);for(let k=0;k<n;k++){let x=x0+(k+.5)*2.55;if(PILLARS.some(p=>hypot(p[0]-x,p[1]-(z0+z1)/2)<1.6))continue;if(luck(x,z0)<.55)(data.cars??=[]).push([x,(z0+z1)/2,r])}}
  for(let k of ['trees','things','lamps','walls','signs'])if(data[k])data[k]=data[k].filter(q=>!inside_(q[0],q[1],SITE))})
