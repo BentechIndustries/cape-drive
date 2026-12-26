@@ -20,13 +20,13 @@ const MOVES=[[0,3,6,1],[0,1,9,12],[1,2],[9,10],[10,11],[10,11],[12,13],[13,14],[
 const D=PI/180
 // How far each joint turns, in degrees from the way the body was made: standing, arms a little out, elbows half bent. x is bending and
 // stretching, z to the side and y round its own length. The ranges are those of grown people. knee and elbow count from straight.
-const RANGE={spine:{x:[-22,48],z:[-24,24],y:[-28,28]},neck:{x:[-42,46],z:[-34,34],y:[-62,62]},hip:{x:[-112,22],z:[-20,38],y:[-30,45]},
+const RANGE={spine:{x:[-20,42],z:[-24,24],y:[-28,28]},neck:{x:[-42,46],z:[-34,34],y:[-62,62]},hip:{x:[-112,16],z:[-20,28],y:[-30,45]},
  knee:{x:[0,142],z:[-2,2],y:[-5,5]},ankle:{x:[-18,42],z:[-15,15],y:[-10,10]},elbow:{x:[-146,-2],z:[-2,2],y:[-60,60]},wrist:{x:[-52,62],z:[-20,20],y:[-5,5]}}
 const SHOULDER={reach:88*D,round:58*D,way:[.55,-.35,.76],fold:[-.42,.86,.1]} // an upper arm goes anywhere within a wide cone, seen from the chest: outward, up, forward. fold: where the forearm goes from there
 // Without any will the joints still hold a little (Nm for each radian), towards lying loosely, and rub (Nm for each radian a second)
 const SLACK=[0,24,2.6,2.2,1.2,.25,2.2,1.2,.25,6,3,1.6,6,3,1.6],RUB=[0,6,1.1,1.1,.4,.05,1.1,.4,.05,4,1,.3,4,1,.3]
 const HOLD=[0,420,45,40,24,3,40,24,3,420,420,160,420,420,160] // and this much while there is strength in them
-const TIGHT=36*D // so much less far does a hip bend forward when the knee is straight
+const TIGHT=52*D // so much less far does a hip bend forward when the knee is straight
 const LOOSE=[null,[6,0,0],[9,0,0],[0,0,0],[24,0,0],[14,0,0],[0,0,0],[24,0,0],[14,0,0],[-9,-7,-30],[9,0,0],[20,0,0],[-9,7,30],[9,0,0],[20,0,0]] // lying loosely, as x, z, y in degrees from how the body was made
 // Limbs that must not go through each other or through the trunk: pairs of the rods in rigOf()
 const PAIRS=[[4,1],[4,2],[4,0],[7,1],[7,2],[7,0],[5,1],[5,2],[5,0],[5,3],[8,1],[8,2],[8,0],[8,3],[6,0],[6,1],[6,2],[6,3],[9,0],[9,1],[9,2],[9,3],[5,8],[5,10],[8,12],[5,12],[8,10],[6,10],[9,12],[6,12],[9,10],
@@ -230,7 +230,8 @@ function bend(s,i,e){
   untwist(s,i,X,Y,Z,0)}
  if(k>0){ // towards the pose it holds
   let A=s.aim,o=i*4,p=A[o],q=A[o+1],r=A[o+2],w=A[o+3],X=w*ex-ew*p-(q*ez-r*ey),Y=w*ey-ew*q-(r*ex-p*ez),Z=w*ez-ew*r-(p*ey-q*ex),W=w*ew+p*ex+q*ey+r*ez;if(W<0){X=-X;Y=-Y;Z=-Z;W=-W}
-  let l=Math.sqrt(X*X+Y*Y+Z*Z);if(l>1e-5){let f=2*Math.atan2(l,W)/l;turned(s.q,o,X*f,Y*f,Z*f);untwist(s,i,ox,oy,oz,1/(k*e*e))}}}
+  let l=Math.sqrt(X*X+Y*Y+Z*Z);if(l>1e-5){let w=2*Math.atan2(l,W),f=w/l,much=(i===9||i===12)&&w>.7?1+8*Math.min(1,(w-.7)/.9)**2:1;turned(s.q,o,X*f,Y*f,Z*f);untwist(s,i,ox,oy,oz,1/(k*much*e*e))}}} // much: the back of a thigh resists more and more
+
 
 // ---- what touches what
 // deep: how far part b is in something at r from its middle, whose surface points along n and goes at u. rub: how much it holds on
@@ -403,14 +404,14 @@ function step(h,dt){
  if(s.asleep){if(s.car&&measured>.3||s.flat&&Math.abs((h.up||0)-s.base)>.002)s.asleep=false;else{rag.age+=dt;return}}
  around(s,h,dt)
  // strength leaves the body, and what started out of place comes back
- let {rig}=s,ease=dt*5,w=s.awake;if(w)will(s,w,dt)
+ let {rig}=s,ease=dt*5,w=s.awake,lain=rag.landed?s.age-s.down:0,settled=clamp(lain-.4,0,2)*4;if(w)will(s,w,dt)
  for(let i=1;i<N;i++){
   for(let c=0;c<3;c++){let I=i*3+c;if(s.half[I]>rig.half[I]&&rig.half[I]>=0)s.half[I]=Math.max(rig.half[I],s.half[I]-ease)}
   if(w)continue
-  let g=s.age/s.lasts[i];g=g<1?s.strength[i]*(1-g*g):0;s.stiff[i]=(HOLD[i]*g+SLACK[i])*s.k*s.k;s.rub[i]=RUB[i]*(1+2.5*g)
+  let g=s.age/s.lasts[i];g=g<1?s.strength[i]*(1-g*g):0;s.stiff[i]=(HOLD[i]*g+SLACK[i])*s.k*s.k;s.rub[i]=RUB[i]*(1+2.5*g+settled)
   let j=i*4,A=s.aim,p=s.from,l=rig.loose,m=p[j]*l[j]+p[j+1]*l[j+1]+p[j+2]*l[j+2]+p[j+3]*l[j+3]<0?-1:1,t=Math.min(1,g*1.5),n=0;for(let c=0;c<4;c++){A[j+c]=p[j+c]*t*m+l[j+c]*(1-t);n+=A[j+c]**2}n=1/Math.sqrt(n);for(let c=0;c<4;c++)A[j+c]*=n}
  PAIRS.forEach((_,n)=>{let g=rig.gaps[n]*s.k;if(s.gap[n]<g)s.gap[n]=Math.min(g,s.gap[n]+dt*.35)})
- s.grip=rag.age<(rag.grip||0)?1.1:.6;s.drag=rag.landed?5:2;let lain=s.age-(s.down||0);s.still=rag.landed&&!s.car?w?.6:.6+clamp(lain-.8,0,2)*1.6+Math.max(0,lain-3.5)*4:0
+ s.grip=rag.age<(rag.grip||0)?1.1:.6;s.drag=rag.landed?5:2;s.still=rag.landed&&!s.car?w?.6:.6+clamp(lain-.8,0,2)*1.6+Math.max(0,lain-3.5)*4:0
  s.hit=s.knock=s.struck=s.thud=0
  let n=Math.max(1,Math.ceil(dt*RATE)),e=dt/n;for(let i=0;i<n;i++)small(s,e,dt-(i+1)*e)
  rag.age+=dt;s.age+=dt;s.since+=dt
@@ -420,7 +421,7 @@ function step(h,dt){
  show(h,rag,s)
  // at rest
  let quick=0;for(let i=0;i<45;i++)quick=Math.max(quick,Math.abs(s.v[i])*4,Math.abs(s.w[i]))
- s.calm=quick<.35&&rag.age>.5&&s.touching&3?s.calm+dt:0;if(s.calm>.5&&!s.car&&!s.awake)s.asleep=true}
+ s.calm=quick<.35+clamp(lain-1,0,2.5)*.2&&rag.age>.5&&s.touching&3?s.calm+dt:0;if(s.calm>.5-clamp(lain-1,0,2)*.15&&!s.car&&!w)s.asleep=true}
 // Somebody who is awake falls with the chin on the chest and the hands out. Once down they hold what hurts, with a leg drawn up, on
 // their back, front or side as they have come to lie
 function will(s,w,dt){

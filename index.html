@@ -4421,6 +4421,14 @@ function dressWalker(h){
  h.face=new T.Quaternion();h.feet2=[new T.Quaternion(),new T.Quaternion()];h.body=null}
 const handheld=[] // things people hold. Hidden here, and shown again by h.manner.hold when their owner is drawn
 function crowdBegin(dt){CITY.ragdoll.pace(dt);folkCount=shadowCount=0;for(let o of handheld)o.visible=false;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
+// The shade right under somebody: one patch at the hips of those who stand, and along the trunk, the legs and the head of those who lie
+function patch(x,y,z,r,w,l){if(shadowCount>=170||w<.05)return;dummy.position.set(x,y,z);dummy.rotation.set(0,r,0,'XYZ');dummy.scale.set(w,1,l);dummy.updateMatrix();contacts.setMatrixAt(shadowCount++,dummy.matrix)}
+function shadeUnder(h,up){
+ let {q}=h,ease=(y,a,b)=>{y=clamp((b-y)/(b-a),0,1);return y*y*(3-2*y)},low=ease(q[0].y,.3,.7),limp=CITY.ragdoll.drawn(h),floor=b=>limp&&!limp.plain&&limp.floor[b]>-1?Math.min(.5,limp.floor[b]):0;up+=.024
+ let dx=q[1].x-q[0].x,dz=q[1].z-q[0].z,l=hypot(dx,dz);patch(q[0].x+dx*.5*low,up,q[0].z+dz*.5*low,low>.05&&l>.1?Math.atan2(dx,dz):h.yaw??h.r,.8-.24*low,1+(l-.55)*low)
+ if(low<.05)return
+ for(let j of [3,6]){let a=q[j],b=q[j+2],u=b.x-a.x,w=b.z-a.z,l=hypot(u,w);patch((a.x+b.x)/2,up+floor(j===3?10:13),(a.z+b.z)/2,Math.atan2(u,w),.27*low*ease((a.y+b.y)/2,.2,.6),l+.2)}
+ patch(q[2].x,up+floor(2),q[2].z,0,.34*low*ease(q[2].y,.2,.5),.34)}
 function drawWalker(h){
  if(!folk.ready||folkCount>=FOLK_MAX)return
  h.body||=folk[h.look]
@@ -4429,7 +4437,7 @@ function drawWalker(h){
  folkBones(h,row);h.manner?.hold?.(h);if(!h.rag)CITY.ragdoll.note(h)
  let up=(h.up||0)+(h.lift||shelfAt(h.x,h.z)) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
- dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix) // none at the feet of someone up a wall
+ if(!h.climb&&!(h.drop>1))shadeUnder(h,up) // none at the feet of someone up a wall
  CITY.tread?.(h)}
 function crowdEnd(){
  CITY.steps?.()
