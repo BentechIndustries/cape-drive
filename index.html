@@ -1784,6 +1784,8 @@ void facade(inout vec4 diffuse_){
   float h=vS.y,n=max(1.,floor(vS.x/.95+.5)),w=vS.x/n,x=(fract(f.x/w)-.5)*w,y=f.y-h*.5,k=(h-.22)/w,l=sqrt(1.+k*k),a=max(px.x,px.y);
   float r=max(bar((y-x*k)/l,.012,a),bar((y+x*k)/l,.012,a))*step(.1,length(vec2(x,y)))*step(abs(y),h*.5-.1);r=max(r,bar(length(vec2(x,y))-.1,.013,a));
   r=max(r,bar(abs(x)-w*.5,.02,px.x));r=max(r,max(1.-cov(.045,h-.05,f.y,px.y),max(bar(f.y-.11,.012,px.y),bar(h-.14-f.y,.012,px.y))));fAlpha=r;fRough=.5;}
+ else if(type==34){ // a railing with bars lying across: how far apart its posts and its bars are, half a bar
+  float n=max(1.,floor(vS.x/vG.x+.5));fAlpha=max(max(bars(f.y,vG.y,vG.z,px.y),bars(f.x,vS.x/n,.02,px.x)),1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.5;}
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}
