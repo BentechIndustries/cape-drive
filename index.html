@@ -5573,7 +5573,7 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,legs:0,lifting:0,dived:-9,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
 // what city/flow.js moves: how fast the eye goes down (dipping, ducking) and up (rising), the lean into a turn, and when Space was last
 // pressed (want), the feet last left an edge (left) and a hand a wall (beside). head: a way off for the eye, right, up and forward
 const STEADY={dipping:0,ducking:0,rising:0,bank:0,want:-9,left:-9,beside:null,pace:0};Object.assign(hero,STEADY,{head:[0,0,0]})
@@ -5583,7 +5583,7 @@ function arrive(){ // the player was put somewhere by the map or by leaving the 
  carrier=lastClear=null
  slideSounds.stop();stepKind=''
  harden(person.x,person.z,true);parkSolid();freeHands();for(let o of hands)o.fresh=true
- Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0})
+ Object.assign(hero,{back:0,edge:null,shimmy:0,beam:null,beam_:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,rush:0,cool:0,air:0,eye:0,dip:0,roll:0,tilt:0,duck:0,wall:null,pipe:null,grip:null,tired:false,move:null,run:0,grounded:true,tall:TALL,sneak:false,tapped:false,skid:false,legs:0,lifting:0,dived:-9,slide:0,lean:0,brace:-9,tuck:null,dodge:null,spin:0,turn:0,saved:false,snatch:0,brink:false,nudge:0,nudged:false,rock:0,rocking:0})
  Object.assign(hero,STEADY)
  pushOut(person.x,person.z,footing(person.x,person.z)+STEP,footing(person.x,person.z)+TALL,BODY);if(!offMap(spot.x,spot.z)){person.x=spot.x;person.z=spot.z}
  hero.y=hero.top=person.y>.05?footing(person.x,person.z)+person.y:floorAt(person.x,person.z,footing(person.x,person.z)+STEP);vx=vy=vz=0;settle()}
@@ -6258,30 +6258,25 @@ function fallHurt(speed,rolled){
 function touchDown(floor){
  holdOn(carUnder(floor))
  if(hero.run)freeHands()
- let hard=-vy,fell=hero.top-floor,tuck=fell>2.4&&hero.clock-hero.brace<.5;fallHurt(hard,tuck);hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false
+ let hard=-vy,fell=hero.top-floor,tuck=fell>2.4&&hero.clock-hero.brace<.5;fallHurt(hard,tuck);hero.y=floor;hero.grounded=true;vy=0;hero.run=0;hero.air=0;hero.leap=false;hero.legs=hero.lifting=0
  if(hero.tuck?.wild){hero.top=floor;return}
  if(tuck){startRoll();hero.ducking+=hard;hero.top=floor;return}
  if((hero.skid||hero.sneak&&hypot(vx,vz)>4.2)&&startSlide()){hero.ducking+=hard;hero.top=floor;return}
  if(hard>3)impactSound(hard>7?'land':'run',hard,person);CITY.flow.land(hard);CITY.flow.stagger(fell);hero.hold=0
  if(hard>7||floor>hero.took+.35||fell>2)landHands(clamp(hard/14,.35,1));hero.top=floor}
-// Out of a sprint with C, or on landing with Shift from the air. It goes on while that key is held (hero.shot: Shift).
+// C: out of a sprint, or on landing with the legs up. It goes on until it gets slow, or until C is pressed again.
 // Only the slide out of a sprint gives a push, and less of one uphill. From the air it keeps the speed it lands with.
 const steepness=(X,Z,Y,ux,uz)=>clamp(floorAt(X+ux*.5,Z+uz*.5,Y+.6)-floorAt(X-ux*.5,Z-uz*.5,Y+.6),-.6,.6)
 function startSlide(push=false){
  let go=hypot(vx,vz);hero.skid=false;if(go<1.6)return false
  let up=Math.max(0,steepness(person.x,person.z,hero.y,vx/go,vz/go)),k=(push?up>.03?go*Math.max(.8,1.12-2.4*up):clamp(go*1.12,5.6,8.6):Math.min(go,8))/go;vx*=k;vz*=k;hero.slide=1;hero.tall=LOW;freeHands();return true}
-// The same press puts the legs out in front. It adds no speed, except to a jump from standing, but the body floats
-// a little while the slide is held, so that the jump gets somewhat longer.
-function lunge(){
- let ux=-sin(yaw),uz=-cos(yaw),go=hypot(vx,vz),along=vx*ux+vz*uz;if(along<-.5)return
- if(go>1&&along>go*.3){ux=vx/go;uz=vz/go}
- go=Math.max(go,2.4);vx=ux*go;vz=uz*go;vy=Math.max(vy,.5);hero.lunge=true}
-function endSlide(){hero.slide=0;hero.skid=hero.shot=false}
-let shootLatch=false
-// A wall to run along, close by on either side. Shift is for that there, not for the slide.
-function wallBeside(){
- let go=hypot(vx,vz);if(go<4)return false;let ux=vx/go,uz=vz/go
- return [-1,1].some(i=>{let hit=runWall(-uz*i,ux*i,1,HAND_UP+.35);return hit&&Math.abs(ux*hit[1]+uz*hit[2])<=.6})}
+// C in the air: the legs go up in front, for a kick and a slide on landing (hero.skid). The body flies on as it did and only the
+// feet come up (hero.legs, by CITY.flow.lift), so the jump gets over more and goes further. It is no faster, except from standing.
+function lunge(dt){
+ let ux=-sin(yaw),uz=-cos(yaw),go=hypot(vx,vz);if(go>=2.4||vx*ux+vz*uz<-.5)return
+ let add=Math.min(2.4-go,16*dt);vx+=ux*add;vz+=uz*add}
+function endSlide(){hero.slide=0;hero.skid=false}
+function leaveWall(){let h=hero,w=h.wall;h.run=0;h.beside={nx:w.nx,nz:w.nz,at:h.clock};h.wall=null;h.cool=.3;freeHands()}
 // Space pressed just before landing from a height: over the shoulder and back up without losing speed
 function startRoll(){
  let go=hypot(vx,vz),ux=-sin(yaw),uz=-cos(yaw);if(go>1.2){ux=vx/go;uz=vz/go}
@@ -6356,12 +6351,11 @@ function onFoot(dt,up,down,jump){
  let press=!!jump&&!jumpLatch;jumpLatch=!!jump;h.clock+=dt;if(carrier&&h.mode==='foot'&&CITY.buses.aboard())press=false
  // Space pressed in the last moment of a jump, a vault or a roll works as soon as the feet are down
  if(h.mode==='foot'||h.mode==='move'){if(press)h.want=h.clock;else if(h.mode==='foot'&&h.grounded&&!h.tuck&&!h.held&&h.clock-h.want<EARLY)press=true;if(press&&h.grounded&&!h.tuck)h.want=-9}
- // C: down into a crouch, and with the next press up again. In a sprint it is a slide, on a wall or a pole it lets go
+ // C: down into a crouch, and with the next press up again. In a sprint it is a slide, in a jump the legs go up for one, on a wall or a pole it lets go
  let dive=(h.tapped||!!keys.c&&!diveLatch)&&!h.held&&!CITY.glide?.flying;diveLatch=!!keys.c;h.tapped=false
  if(h.mode!=='foot'||h.tuck?.topple)h.sneak=false
- else if(dive){h.sneak=!h.sneak;dive=h.sneak}
+ else if(dive){h.sneak=h.grounded?!h.sneak:!h.skid;if(dive=h.sneak)h.dived=h.clock}
  else if(h.sneak&&keys.shift&&up&&h.grounded&&!h.slide)h.sneak=false // running gets them up
- let shoot=!!keys.shift&&!shootLatch&&!h.held;shootLatch=!!keys.shift // Shift pressed anew: in the air, the slide begins there
  turnView(((!!keys.arrowleft)-(!!keys.arrowright))*dt*2,0);holdView(dt,press||up||down||keys.a||keys.d)
  let f=(!!up)-(!!down),s=h.held?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s)),tilt=h.mode==='foot'&&!h.held&&CITY.thumbs?.tilt
  if(tilt){n=hypot(...tilt);[s,f]=tilt.map(q=>Math.abs(q)<.2*n?0:q)} // the stick on a touch screen goes in any direction
@@ -6458,13 +6452,11 @@ function onFoot(dt,up,down,jump){
   if(rideBalance(dt,wx,wz))f=s=wx=wz=0
   if(!h.wall)h.run=0 // hands that let go, or a blow, take the wall away in the middle of a run along it
   CITY.flow.build(dt,keys.shift&&f>0&&hypot(vx,vz)>3)
-  let d=(keys.shift?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid&&h.lunge?.25:n&&(f||s)?2.6:.25))
-  if(!(h.shot?keys.shift:h.sneak)||h.run)h.skid=h.shot=false
-  if(h.grounded&&!h.slide)h.shot=false
-  if(h.grounded||h.run)h.lunge=false
+  let d=(keys.shift?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid?.25:n&&(f||s)?2.6:.25))
+  if(!h.sneak||h.run)h.skid=false
   if(h.grounded)h.tired=false
-  if(!h.grounded){if(shoot&&!h.run&&!h.tuck&&!(f>0&&wallBeside())){h.skid=h.shot=true;if(!h.lunge&&h.air>.05)lunge()}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}
-  let low=!!(h.sneak||h.slide&&h.shot&&keys.shift)&&h.grounded&&!h.held // crouch, or a slide out of a sprint
+  else{if(dive&&!h.tuck){if(h.run)leaveWall();h.skid=true}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}
+  let low=h.sneak&&h.grounded&&!h.held // crouch or slide
   if(h.sneak&&low&&keys.shift&&f>0&&!h.slide&&!h.dodge&&!h.tuck&&hypot(vx,vz)>4.2&&startSlide(true))h.dip=Math.max(h.dip,.1)
   if(h.dodge){let q=h.dodge;q.t+=dt;vx=q.ux*q.go;vz=q.uz*q.go;if(q.t>=q.T)h.dodge=null}
   else if(h.tuck?.wild)CITY.bail.tumble(h.tuck,dt)
@@ -6474,8 +6466,9 @@ function onFoot(dt,up,down,jump){
    // grass and paving drag, a downhill carries on, an uphill soon stops it; A and D lean into a curve
    go=Math.min(10,go-(3.1+(slope>0?24:9.8)*slope)*dt);let turn=s*dt*1.1;vx=go*(ux*cos(turn)-uz*sin(turn));vz=go*(uz*cos(turn)+ux*sin(turn))
    if(!low||go<1.5)endSlide()
-  }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k}
+  }else if(!h.run){if(h.grounded&&h.tall<TALL)d=1.5;vx+=(wx*d-vx)*k;vz+=(wz*d-vz)*k;if(h.skid)lunge(dt)}
   if(h.slide||h.tuck||low)h.tall=LOW
+  else if(h.legs)h.tall=TALL-h.legs
   else if(h.tall<TALL){
    if(roomFor(X,Z,Y+STEP,Y+TALL))h.tall=TALL
    else if(h.grounded){ // under a car's mirror, a sill or a branch: a small step aside on the way up
@@ -6484,12 +6477,14 @@ function onFoot(dt,up,down,jump){
   let stand=h.tall===TALL||roomFor(X,Z,Y+STEP,Y+TALL)
   let go=hypot(vx,vz),dx=f>0?wx:lx,dz=f>0?wz:lz,l=hypot(dx,dz);dx/=l;dz/=l
   let busy=false
+  // The hands reach no higher for having the legs up: what they can take hold of counts from where the feet would hang
+  let hung=h.legs&&Math.min(h.legs,Math.max(0,Y-floorAt(X,Z,Y+.12)));if(hung){h.y=Y-=hung;h.duck-=hung}
   if(h.grounded||vy<-6)h.reach=0;else if(press&&h.leap&&h.air>.05)h.reach=.45 // the second tap. It may come early, on the way up.
   if(h.reach>0){h.reach-=dt;busy=!h.tuck&&grabOverhead()}
   // Space in a fall takes hold of a pole on any side
   if(h.snatch>0){h.snatch-=dt;if(!busy&&!h.grounded&&(!h.cool&&!h.tuck||h.tuck?.loose)&&!h.run)busy=catchPole()}
   if(!busy&&f>0&&!h.cool&&!h.tuck&&(h.grounded?press&&stand:vy<3.2||jump)){
-   let ledge=h.grounded?findLedge(dx,dz,.62+go*.15,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,.2,2.05)||keys.shift&&go>4.4&&vy<1.5&&hurdle(dx,dz,.62+go*.07)
+   let ledge=h.grounded?findLedge(dx,dz,.62+go*.15,STEP+.03,2.2):findLedge(dx,dz,.62+go*.07,Math.max(.2,hung),2.05)||!h.skid&&keys.shift&&go>4.4&&vy<1.5&&hurdle(dx,dz,.62+go*.07)
    if(ledge&&(h.grounded||h.air>.08)){takeLedge(ledge,dx,dz);busy=true}
    else if(jump&&grabCar(dx,dz))busy=true
    else if((h.grounded||h.air>.1&&!h.run)&&vy>-10.5){
@@ -6501,14 +6496,15 @@ function onFoot(dt,up,down,jump){
      let past=lip&&low&&(findLedge(dx,dz,1.05,STEP+.03,2.2)||[.4,1.1].every(h=>!firstAt(slice(lip.x,lip.z,dx,dz,.6),lip.y+h))&&'none')
      if(past){if(past!=='none'){takeLedge(past,dx,dz);busy=true}}
      else if(lip&&(low?perch(lip):hang(lip)))busy=true
-     else if((jump||h.leap)&&!h.tired&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])&&!carAt(X-hit[1]*hit[0],Y+1,Z-hit[2]*hit[0],GRIP)?.climb){startClimb(hit);busy=true}}}}}
+     else if((jump||h.leap)&&!h.tired&&!h.skid&&vy>-2){let hit=wallAhead(dx,dz,low?.85:.62);if(hit&&-(dx*hit[1]+dz*hit[2])>.72&&sturdy(X,Z,dx,dz,hit[0],hit[3])&&!carAt(X-hit[1]*hit[0],Y+1,Z-hit[2]*hit[0],GRIP)?.climb){startClimb(hit);busy=true}}}}}
   if(!busy&&press&&h.run){let o=pipeAt(X,Z,Y,vx/go,vz/go,1.15,-.5);busy=!!o&&grabPipe(o)} // a pipe on the wall one runs along
-  if(busy){h.want=-9;if(h.mode==='move'&&h.move.way){h.move.t=dt;CITY.flow.carry(h.move)}} // the first bit of a vault, so that nobody stands still for a step
+  if(busy){h.want=-9;h.legs=h.lifting=0;if(h.mode==='move'&&h.move.way){h.move.t=dt;CITY.flow.carry(h.move)}} // the first bit of a vault, so that nobody stands still for a step
   else{
+   if(hung){h.y=Y+=hung;h.duck+=hung}
    if(press&&!h.grounded&&(h.run||h.clock-h.beside?.at<LATE)){let w=h.wall||h.beside;vx+=w.nx*4;vz+=w.nz*4;CITY.flow.push(4.4-vy);vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=h.beside=null;h.want=-9;freeHands()}
-   else if(press&&(h.grounded||h.clock-h.left<LATE&&vy<=0)&&!h.tuck&&stand){endSlide();h.sneak=false;h.tall=TALL;CITY.flow.push(4.55-vy);vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;h.want=h.left=-9;impactSound('jump',4,person);jumpHands()}
+   else if(press&&(h.grounded||h.clock-h.left<LATE&&vy<=0)&&!h.tuck&&stand){endSlide();h.sneak=h.skid=h.clock-h.dived<.12;h.legs=h.lifting=0;h.tall=TALL;CITY.flow.push(4.55-vy);vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;h.want=h.left=-9;impactSound('jump',4,person);jumpHands()} // C pressed with Space counts for the jump
    // running along a wall
-   if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.shot&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
+   if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.skid&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
     let ux=vx/go,uz=vz/go
     for(let i of [-1,1]){let hit=runWall(-uz*i,ux*i,1,HAND_UP+.35);if(!hit)continue // it goes up a little first
      let along=Math.abs(ux*hit[1]+uz*hit[2]);if(along>.6)continue
@@ -6516,7 +6512,7 @@ function onFoot(dt,up,down,jump){
    if(h.run){
     let i=h.side,w=h.wall,go=clamp(Math.abs(vx*w.nz-vz*w.nx),6.2,7.4),tx=-w.nz*-i,tz=w.nx*-i,hit=null;if(tx*vx+tz*vz<0){tx=-tx;tz=-tz}
     hit=runWall(-w.nx,-w.nz,1.1);h.run-=dt
-    if(!hit||h.run<=0||!keys.shift||f<=0){h.run=0;h.beside={nx:w.nx,nz:w.nz,at:h.clock};h.wall=null;h.cool=.3;freeHands()}
+    if(!hit||h.run<=0||!keys.shift||f<=0)leaveWall()
     else{w.nx=hit[1];w.nz=hit[2];let pull=(hit[0]-.42)*6;vx=tx*go-w.nx*pull;vz=tz*go-w.nz*pull;runHand(i,hit[0])}}
    shift(X+vx*dt,Z+vz*dt)
    if(hypot(person.x-X,person.z-Z)<go*dt*.3&&!h.run){vx*=.9;vz*=.9}
@@ -6528,21 +6524,23 @@ function onFoot(dt,up,down,jump){
     if(floor<h.y-.3&&low&&!h.slide&&go>.2&&overTheEdge(vx/go,vz/go)){h.lowered=true}
     // nothing to hold on to: in a crouch the feet stop for a moment before a deep drop
     else if(floor<h.y-DEEP&&low&&!h.slide&&!holdBack(dt,2*NUDGE)){person.x=X;person.z=Z;vx=vz=0}
-    else if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;h.left=h.clock;vy=0;if(h.slide){let shot=h.shot;endSlide();h.skid=true;h.shot=shot}}
+    else if(floor<h.y-.3){h.grounded=false;h.took=h.top=h.y;h.air=0;h.left=h.clock;vy=0;if(h.slide){endSlide();h.skid=true;h.legs=h.duck}}
     else{h.eye+=h.y-floor;h.y=floor;h.top=floor;vy=0}
    }else{
-    h.air+=dt;vy-=(h.run?3.1:h.skid&&vy<0?15:11.2)*dt;let y=h.y+vy*dt
-    if(vy>0&&!roomFor(person.x,person.z,y+1.4,y+TALL+.05,.18)){vy=0;y=h.y}
+    h.air+=dt;vy-=(h.run?3.1:11.2)*dt
+    if(h.skid||h.legs){let up=CITY.flow.lift(dt,h.skid);if(up<0)up=Math.max(up,floorAt(person.x,person.z,h.y+.02)-h.y);h.y+=up;h.duck+=up}
+    let y=h.y+vy*dt
+    if(vy>0&&!roomFor(person.x,person.z,y+h.tall-.32,y+h.tall+.05,.18)){vy=0;y=h.y}
     let floor=floorAt(person.x,person.z,Math.max(h.y,y)+.12)
     if(vy<=0&&y>floor+.02&&y<floor+.3||y>floor+.02&&vy<=0)for(let i=0;i<6;i++){let g=floorAt(person.x+.17*cos(i*PI/3),person.z+.17*sin(i*PI/3),h.y+.02);if(g>floor&&y<=g)floor=g}
-    h.top=Math.max(h.top,y)
+    h.top=Math.max(h.top,y-h.legs)
     let arm=vy<=0&&!h.cool&&armUnder(person.x,person.z,h.y,y)
     if(arm){let p=beamAt(arm,alongBeam(arm,person.x,person.z));person.x=p.x;person.z=p.z;touchDown(p.y);if(h.mode==='foot'){h.beam=arm;h.sway=h.swing=0;vx*=.4;vz*=.4}}
     else if(vy<=0&&y<=floor){CITY.flow.sink(h.y-floor);touchDown(floor)}else h.y=Math.max(y,floor)}} // the knees take over within this step, so the eye goes on as it came. A slope can rise faster than a jump that is nearly over: the feet stay on it
  }
  h.jolt*=Math.exp(-dt*14)
  let m=h.move,lean=h.mode==='move'?Math.sin(PI*clamp(m.t/m.T,0,1)):0
- let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.mode==='sit'?.44:h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:legsOut?.22:0
+ let legsOut=h.skid&&!h.grounded&&!h.run&&h.mode==='foot',down_=h.legs+(h.mode==='sit'?.44:h.tuck?.wild?h.tuck.duck:h.tuck?.98*Math.sin(PI*clamp(h.tuck.t/h.tuck.T,0,1))**.6:h.slide?.93:h.tall<TALL&&!h.legs?roomFor(person.x,person.z,h.y+STEP,h.y+1.15)?.72:.9:0)
  CITY.flow.settle(dt,down_,h.tuck?.wild?34:h.tuck?15:22)
  h.lean+=((h.slide?1:legsOut?.8:0)-h.lean)*(1-Math.exp(-dt*12));h.spin=h.tuck?.wild?h.tuck.spin:h.tuck?2*PI*ease(h.tuck.t/h.tuck.T):0
  h.tilt+=((h.mode==='move'?m.nod?h.tilt:m.kind==='swing'?.35*lean:-.28*lean*clamp((pitch+1)/.8,0,1):h.tuck?.topple?h.tuck.tip:h.nudged?-.05:h.rock&&carrier?.2*h.rock*cos(carrier.o.r-yaw):0)-h.tilt)*(1-Math.exp(-dt*12))
@@ -7169,7 +7167,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.gli
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　C in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}

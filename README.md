@@ -46,13 +46,13 @@ The logo is Table Mountain as one line: Devil's Peak, the saddle, then the table
 | Key | Driving | Walking |
 | --- | --- | --- |
 | WASD | Drive | Move |
-| Shift | Nitro | Run. Pressed in mid-air, a slide kick |
+| Shift | Nitro | Run |
 | Space | Handbrake | Jump. In the wingsuit, spread your arms, then open the parachute |
 | E | Exit. At speed, jump out | Drive the car next to you, or pull its driver out first. Hold E to do both at once. At a minibus taxi, tap to ride along and hold to hijack it. Also wave a taxi down, sit down in a bus or stand up, or take out a paraglider at a launch |
 | Mouse | Look around | Look around |
 | G | Horn | |
 | B, held | Look behind | |
-| C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. Change the view while flying |
+| C | Change camera: behind, inside, far, bonnet | Crouch, or slide while sprinting. In mid-air, legs up for a longer jump, a kick and a slide on landing. Change the view while flying |
 | F or click | | Punch or kick. How you move decides which |
 | Q | | Dodge |
 | R or right click | | Counter a blow when the fist or baton flashes red, or pull someone down from behind. At a sprint, push off them in passing |
@@ -131,7 +131,8 @@ Anything solid that is drawn can be stood on and climbed: cars, walls, fences, b
 * **Crouch:** tap C, and tap it again to stand up. Sprinting, jumping and climbing get you up too. In a crouch you can creep under anything down to about 1 m high. Footsteps are much quieter and duller than when walking, and those are softer than running (`SOFT_STEPS` in `index.html`). You stay down until there is room to stand. Next to something that sticks out overhead, such as a car's side mirror, you step aside a little on the way up. A slide with C ends in a crouch, unless you are still sprinting. Tap C again to end it early.
 * **Water:** steps, slides, landings and rolls splash in the sea, the harbour, ponds, pools, the fountain on the Heerengracht and rivers. Deeper water sounds lower and fuller. `CITY.waterDepth(x, z, y)` in `city/splash.js` gives the metres of water above the feet, and `KINDS` there sets how loud each move is.
 * **Footsteps:** everyone on foot has them, on paving, grass, grit or in water, from where they are and at the moment their heel comes down. Only the four who are easiest to hear are played, and someone running carries twice as far as someone walking, so you hear them come up behind you. The volumes are at the top of `city/footsteps.js`. `CITY.noise` there holds the last sound the player made and how many metres away it can be heard: about 13 for a run, 4.5 for a walk and 1 in a crouch, more in water and on grit, less on grass. `CITY.hears(h)` says whether someone just heard it. Both work with the sound off too.
-* **Slide:** C during a sprint. In mid-air, a new press of Shift starts the same slide from the air (let go first if you were sprinting): hold it and it carries on when you land. Right beside a tall wall Shift runs along the wall instead. Uphill a slide starts slower and soon stops. The slide from the air keeps the speed of the jump and comes down faster than a plain jump, with both legs out in front, one straight and further ahead that kicks whoever it meets, the other a little bent. You slide on landing, further downhill, and can go under low things. A and D steer, Space jumps out. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
+* **Slide:** C during a sprint, and C again to get up. A and D steer, Space jumps out. Uphill it starts slower and soon stops, downhill it goes further, and it fits under low things. The landing and scrape vary between slides. Listen for the scrape to change on paving, grass and loose ground, and soften as you slow down.
+* **Slide from the air:** C in a jump, off a roof or while running along a wall. Both legs go out in front, one straight and further ahead that kicks whoever it meets, the other a little bent, and you land in a slide. C again puts them down. It is no faster than the jump, only from standing it pulls you forward a little. But the feet come up under a body that flies on as before (`lift` in `city/flow.js`), so they pass over walls of about 1.2 m and touch down later: a jump from a sprint goes 6.7 m instead of 5.9 m, whenever in the jump you press it.
 * **Roll:** press Space just before landing from a big drop. You keep your speed.
 * **Attack:** F, or click once the mouse is captured. There is only this one button, as in Mirror's Edge, and what it does follows from how you move (`move()` in `city/combat.js`):
   * **Standing or walking:** jab, cross, then nearly always a left hook, now and then a left uppercut and rarely a right hook (`THIRD`). The third counts for half a hit more. A hook knocks the head sideways, an uppercut lifts the chin. After a pause it starts at the jab again. `PUNCHED` holds the path of each punch.
