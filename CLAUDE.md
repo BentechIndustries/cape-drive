@@ -15,7 +15,7 @@ The README explains how the game is put together. These rules are easy to miss:
   * `node tools/check_invisible.js --at x,z,radius` for things that stop you although nothing is drawn there
   * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea
-  * `node tools/check_memory.js` for the memory an iPhone needs, but only after adding a whole new area. It takes about five minutes, and a merge never waits for it. Let a big landmark wait until somebody is near, with a `near` line in `city/files.js`
+  * `node tools/check_memory.js` for the memory an older iPhone needs is **not** part of this. It is run once, at the end, when all the features of the first version are in, and no change waits for it. Do let a big landmark wait until somebody is near, with a `near` line in `city/files.js`
 * **A new file gets a line of its own in `city/files.js`**, where it has to load, and no script tag in `index.html`. Git keeps the lines of both sides when two branches are joined, so nobody has to sort them out by hand.
 * **Leave `city/skyline.js` out of a pull request.** It is drawn again when the finished ones are joined. If it conflicts, keep the one from `main`.
 * **Look at it from the street too.** Stand on both pavements and sit in the driver's seat along every main street, beside a picture of the real one. A place isn't ready while anything floats, stands in the road or can't be recognised.
