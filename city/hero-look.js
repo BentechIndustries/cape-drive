@@ -162,6 +162,8 @@ const grips=arms.map(m=>[CLOSED,OPEN].map(bends=>FINGERS.map((f,k)=>{
  let q=Q(),e=new T.Euler();return f.map((d,j)=>{q.multiply(Q().setFromEuler(k?e.set(bends[0][j],0,0):e.set(bends[1][j][0],m.s*bends[1][j][1],0)));d=d.clone();if(m.s>0)d.x*=-1;return d.applyQuaternion(q)})})))
 // how the fingers of a hand lie once it is turned, 0 closed round something to 1 open. i: 0 left, 1 right
 function fingers(h,i,loose){let [closed,open]=grips[i];closed.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).lerp(open[k][j],loose).applyQuaternion(h.turn)))}
+// On the hooter the palm lies flat on the middle of the wheel, with the fingers up and a little inwards. As for a grip, x is Y×F
+const PALMS=[-1,1].map(s=>{let f=V(-s*.42,.88,.2).normalize(),y=V(0,0,1).addScaledVector(f,-f.z).normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(y,f),y,f)).premultiply(TILTED)})
 function sit(){
  let q=joints,trunk_=trunk.quaternion,lean=spot.set(0,.492,.087).applyQuaternion(trunk_)
  q[1].copy(q[0]).add(lean);for(let [j,s] of [[9,1],[12,-1]])q[j].set(s*.19,-.03,0).applyQuaternion(trunk_).add(q[1])
@@ -173,6 +175,7 @@ function sit(){
   F.subVectors(spot,m.fore.position).applyQuaternion(bent.copy(turned).invert());let far=Math.max(.05,-F.z)
   F.set(clamp(F.x/far,-.5,.9),m.s*clamp(F.y*m.s/far,-.45,.8),-1).normalize();Y_.set(1,0,0).addScaledVector(F,-F.x).normalize()
   h.turn.setFromRotationMatrix(M_.makeBasis(X_.crossVectors(Y_,F),Y_,F)).premultiply(turned);h.at.set(0,.027,-.106).applyQuaternion(h.turn).add(spot)
+  if(m.horn){let k=ease(m.horn);h.turn.slerp(PALMS[i],k);h.at.lerp(hooter.wrist(m.s).applyQuaternion(TILTED).add(HUB),k).add(way.set(0,0,.05*sin(PI*k)).applyQuaternion(TILTED));loose=Math.max(loose,Math.min(1,k*2))}
   fingers(h,i,loose)
   // the thumb lies on the rim, on the driver's side of it, as far along as it reaches
   let {at,long}=rig.thumbs[1-i],[,d1,d2]=h.fingers[0],most=.96*(long[1]+long[2])

@@ -104,6 +104,7 @@ function pose(dt){
  room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on&&!ours.wheel;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
  if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=there+(here*(.14+.86*skyU.day.value)-there)*within
  if(within!==lit){lit=within;carMats.lining.color.setHex(0x17181a).lerp(LINED,within)}
+ hub.position.z=-.005*hooter.push // the middle of the wheel gives under the hand on the hooter
  if(!on||ours.wheel)return // the supercar has a display instead
  let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]/ours.geared),gas=keys.w||keys.arrowup
  revving=toward(revving,850+(shiftTime>0?.75:1)*5300*share+(gas?250:0),dt,9)
