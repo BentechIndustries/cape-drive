@@ -15,7 +15,7 @@ CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT,NORFOLK,PLANE,SHEOAK,FIG,LEAFY,LIMBS}
 // Which one is an estimate. Palms stay where the map has them. The leafy southern suburbs really have oaks and planes.
 const SHARE={coast:.8,south:.55,claremont:.55,kenilworth:.55,wynberg:.55,plumstead:.6,beach:.6,peak:.8,kirstenbosch:.4,newlandsforest:.5,constantia:.4,bowl:.8,woodstock:.8,camps:.85,bantry:.85,bakoven:.85,llandudno:.85,east:.6,houtbay:.8,railway:.8,port:.8,waterfront:.7}
 // streets with trees of their own, and how far round them nothing changes
-const OWN={'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25,'Edinburgh Drive':24,'Rhodes Avenue':18}
+const OWN={'Paradise Road':30,'Barmbeck Avenue':45,'Finsbury Avenue':55,'Government Avenue':110,'Newlands Avenue':25,'Edinburgh Drive':24,'Rhodes Avenue':18}
 const roads=new Map() // the pieces of a street, and of them those near the square that is loading
 function near(list){
  let b=[1e9,1e9,-1e9,-1e9];for(let [x,z] of list){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z)}

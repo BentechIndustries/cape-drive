@@ -213,6 +213,7 @@ water
 ponds
 molteno
 paradise-park
+paradise-road
 thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
