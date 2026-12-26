@@ -657,20 +657,24 @@ About one in seventeen of the other cars in the traffic is a delivery motorbike 
 
 ## Graphics
 
-The pause menu has three levels. **Low** draws the scene directly. **Standard** adds contact shading, sea haze, bloom and a film curve, and the finer points of light below. **High** adds soft shadows, reflections in the water, sharper shadow maps, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
+The pause menu has three levels. **Low** draws the scene directly, with the cheapest of the finer points of light below. **Standard** adds contact shading, sea haze, bloom and a film curve, and more of them. **High** adds soft shadows, reflections in the water, sharper shadow maps, a longer view and full display resolution. **Auto**, the default, starts on Low. It goes up to Standard when the buildings were built quickly during loading and the frames stay on time for about 25 seconds of play, and comes back down if Standard runs slowly. It never picks High. The result is remembered in the browser (`cape-drive-auto`): for 60 days after going up, and for three days after coming down. A level picked in the menu always wins. The numbers are in `watchSpeed`.
 
 **What is in front of what** is told apart by `city/depth.js`, down to a millimetre at 1 km. Surfaces that lie close behind each other used to flicker from some 100 m away, such as a sign on a wall. Two that lie in exactly the same plane still do from everywhere, so put one of them at least 1 cm in front of the other, and let `node tools/check_overlap.js` look for them. It works in every level on iPhones, iPads and Macs with Apple's own chips, and elsewhere in Standard and High. Draw a scene with `CITY.depth.draw(scene, camera, target)` and not with `renderer.render()`. A shader that writes `gl_Position.z` or reads the depth of the picture has to know about it, see the top of that file.
 
-**The finer points of light** are in `city/graphics.js`, which holds the pieces of shader that several materials share. They were tried out in the testing ground first. Those of Standard are a few sums inside materials that are drawn anyway, without a pass of their own:
+**The finer points of light** are in `city/graphics.js`, which holds the pieces of shader that several materials share. They were tried out in the testing ground first. These are in every level, Low too. They are a few sums inside materials that are drawn anyway:
 
-* bumps in bricks, plaster, roof tiles, stone walls, tar and paving, fading out with distance, and smoother and rougher spots in them. In `facade()` a wall gives its height in `fBump`; the ground takes it from its picture
+* bumps in bricks, plaster, roof tiles and stone walls, fading out with distance, and smoother and rougher spots in them and in tar and paving. In `facade()` a wall gives its height in `fBump`
 * light that comes through skin and leaves, and a thin bright edge round people
 * bright moving lines on the floor of swimming pools and in shallow water off the beaches
+
+Standard adds:
+
+* bumps in tar and paving, which take two more looks into their picture, finer grain in plaster and small waves in the Sea Point pools
 * a nitro flame brighter than white, so that the bloom catches it
 
 High has two that cost more, switched by `soft` and `mirror` in `LEVELS`. Shadows get wider edges the further they fall. The sea, the harbour and the ponds show what stands beside them: the scene is drawn a second time from under the water, at half the size, only while there is water close in front of the camera. A new material of water gets this with `CITY.look.mirror(shader)`. Volumetric fog is left out because it costs too much.
 
-A shader tells Low from the others by `#ifndef TONE_MAPPING`, so Low doesn't even compile any of this.
+A shader tells Low from the others by `#ifndef TONE_MAPPING`, so Low doesn't even compile what is only for them.
 
 ### The testing ground
 

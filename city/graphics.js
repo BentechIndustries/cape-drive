@@ -1,16 +1,18 @@
-// The finer points of light, for Standard and High: small bumps, light that comes through skin and leaves, bright lines under
-// shallow water, soft shadows and a mirror. They were tried out in testing-ground/ first.
+// The finer points of light: small bumps, light that comes through skin and leaves, bright lines under shallow water, soft
+// shadows and a mirror. They were tried out in testing-ground/ first.
 //
 // This file loads before any material is made. It holds the pieces of shader that several materials share, and the mirror.
 //
+// The cheap ones are in every level: a few sums, and no look into another picture. What costs more is left out on Low:
+//
 //   #ifndef TONE_MAPPING   is how a shader tells the levels apart. On Low the scene goes straight to the screen and each
 //                          material does the film curve itself. From Standard on it goes into the film, which does it at the
-//                          end. So Low never even compiles what stands between these lines, and costs what it always did.
+//                          end. So Low never even compiles what stands between these lines.
 //
 // What only High has hangs on a uniform instead: LEVELS in index.html says which, and setQuality() passes it on.
 CITY.look=(()=>{
 const FINE='\n#ifndef TONE_MAPPING\n',END='\n#endif\n'
-const after=(s,chunk,code)=>{s.fragmentShader=s.fragmentShader.replace(`#include <${chunk}>`,`#include <${chunk}>`+FINE+code+END)}
+const after=(s,chunk,code)=>{s.fragmentShader=s.fragmentShader.replace(`#include <${chunk}>`,`#include <${chunk}>\n`+code+'\n')}
 
 // ---------------------------------------------------------------- soft shadows
 // The further a thing is from its shadow, the wider the edge. First a few looks for what stands in the light and how far off it
@@ -59,10 +61,10 @@ const U={mirror9:{value:null},mirrorAt9:{value:null},mirrorY9:{value:-1e9}}
 const mirror=(s,much='1.')=>{
  U.mirrorAt9.value??=new T.Matrix4();Object.assign(s.uniforms,U)
  s.fragmentShader='uniform sampler2D mirror9;uniform mat4 mirrorAt9;uniform float mirrorY9;\n'+s.fragmentShader
- after(s,'lights_fragment_end',`
+ after(s,'lights_fragment_end',FINE+`
  if(abs(vAt.y-mirrorY9)<.2){float away9=length(vViewPosition);vec4 q=mirrorAt9*vec4(vAt,1.);vec2 tilt=(normal-(viewMatrix*vec4(0.,1.,0.,0.)).xyz).xy;
   float f=.02+.98*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);
-  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,texture2D(mirror9,q.xy/q.w+tilt*vec2(.22,.4)).rgb*f,(${much})*(1.-smoothstep(260.,600.,away9)));}`)}
+  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,texture2D(mirror9,q.xy/q.w+tilt*vec2(.22,.4)).rgb*f,(${much})*(1.-smoothstep(260.,600.,away9)));}`+END)}
 // the height of the water in front of the camera, nearest first, or nothing
 function waterAhead(){
  let e=cam.matrixWorld.elements,l=hypot(e[8],e[10])||1,dx=-e[8]/l,dz=-e[10]/l,{x,y,z}=cam.position,sea=water.geometry.attributes.position.getY(0)
