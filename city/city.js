@@ -145,9 +145,15 @@ CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x
 // A park, a green or a sports field: layers 7 and 12. Layer 8 is the grass under everything else, gardens too. The wall of
 // a garden neither stands before a park nor goes through one.
 CITY.park=(x,z)=>{for(let d of tablesAt(x,z))if(covers(parkCells(d),x,z))return true;return false}
+// A square of data has just come. While somebody plays it is taken in bit by bit, in CITY.step(), because all at once it held up the
+// picture for a moment, and two often come together. Until then it counts as asked for. The tools in tools/ get it at once.
+const arrived=[]
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
- CITY.roundKerbs(area,i,j,data);CITY.lanes.tile(area,i,j,data)
+ let work=takeIn(sq,area,i,j,data);if(CITY.playing&&!launching&&!window.looking){arrived.push(work);return}
+ for(;;)if(work.next().done)return}
+function* takeIn(sq,area,i,j,data){
+ CITY.roundKerbs(area,i,j,data);yield;CITY.lanes.tile(area,i,j,data);yield
  CITY.measured(area+'/'+i+'_'+j,data.B);data.B=untangle(data.B)
  let green=parkCells(data) // before a garden that is laid out by hand puts its lawn into the same layer
  if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>![-1,0,1].some(k=>touches(wetCells(data),x+k*sin(r),z+k*cos(r),.2))&&!covers(green,x+4*side*cos(r),z-4*side*sin(r))) // no garden wall through a pool
@@ -158,9 +164,9 @@ CITY.tile=(area,i,j,data)=>{
  // and those that stand in the pavement or on a middle strip (tools/street_trees.py). They keep their kind: a 1 at the end says so
  let row=CITY.streetTrees?.[area+'/'+i+'_'+j];if(row){data.trees??=[];for(let k=0;k<row.length;k+=4)data.trees.push([row[k]/10,row[k+1]/10,0,row[k+2]/10,row[k+3]/10,1])}
  let mapped=new Set(data.trees),ruled=new Set(data.walls)
- for(let change of CITY.local||[])change(area,i,j,data) // streets modelled by hand
+ for(let change of CITY.local||[]){change(area,i,j,data);yield} // streets modelled by hand
  data.B=data.B.filter(offPavement)
- CITY.publicSteps?.(area,i,j,data) // the steps between them (city/public-steps.js), once every house stands where it stays
+ CITY.publicSteps?.(area,i,j,data);yield // the steps between them (city/public-steps.js), once every house stands where it stays
  // a street with trees planted by hand has all of its own: none from the map between them
  let own=(data.trees||[]).filter(t=>!mapped.has(t)&&t[2]!==CITY.kinds.BUSH);if(own.length&&row)data.trees=data.trees.filter(t=>!t[5]||!own.some(o=>hypot(o[0]-t[0],o[1]-t[1])<13))
  // what the buildings are that the map has no use for (tools/building_uses.py), but for those made by hand
@@ -173,7 +179,7 @@ CITY.tile=(area,i,j,data)=>{
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
  data.B=CITY.onLevels(data.B) // their storeys, now that all of them have their place and their use (city/levels.js)
- let tar=tarOf(i,j,data);CITY.layStops(area,i,j,data,tar)
+ let tar=tarOf(i,j,data);CITY.layStops(area,i,j,data,tar);yield
  CITY.lanes.clear(data,i,j)
  for(let b of data.B)addHouse(b[2],b)
  let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6,shelters=CITY.stopPosts(near)
@@ -775,6 +781,7 @@ CITY.step=(x,z,dt)=>{
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
  // more time per frame while something right beside the player is still missing
  let limit=performance.now()+(urgent?45:job&&job.d<130?11:4.5)
+ while(arrived.length&&performance.now()<limit)try{if(arrived[0].next().done){arrived.shift();think=Math.min(think,.05)}}catch(e){console.error('city square',e);arrived.shift()}
  while(performance.now()<limit){
   if(!job){let j=jobs.pop();if(!j)break;if(j.owner[j.flag])continue;let sq=j.owner.sq||j.owner;if(!sq.data)continue;job={...j,sq,run:j.make()}}
   try{if(job.run.next().done)job=null}catch(e){console.error('city piece',job.sq.i,job.sq.j,job.flag,e);job.owner[job.flag]=new T.Group();job=null}}
