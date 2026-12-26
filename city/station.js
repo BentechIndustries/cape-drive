@@ -265,10 +265,11 @@ CITY.station={walls,g,PARTS,LAMPS,DECK,WAY,TOP,high,sides,decked,part,stalls,she
 
 // ---------------------------------------------------------------- driving on the deck: rows for the table of raised roads that are drawn here
 {const own=(w,p,more=[1,1,0,0])=>CITY.land.decks.push([w,p.map(([u,v,y=TOP])=>{let [x,z]=g.at(u,v);return [x,z,y,y]}),more,'Station Deck',{own:true}])
- for(let [a,b,c,d] of DECK)b-a>d-c?own(d-c,[[a,(c+d)/2],[b,(c+d)/2]]):own(b-a,[[(a+b)/2,c],[(a+b)/2,d]])
+ // each reaches a little into the next, or a wheel would drop into the crack between them
+ const LAP=.05;for(let [a,b,c,d] of DECK)b-a>d-c?own(d-c+2*LAP,[[a-LAP,(c+d)/2],[b+LAP,(c+d)/2]]):own(b-a+2*LAP,[[(a+b)/2,c-LAP],[(a+b)/2,d+LAP]])
  // the road gets narrower at its foot, so there it is made of short rows, each as wide as its wide end
  let cuts=WAY.slice(0,-1).map(q=>q[0]);for(let u=405.5;u<427.6;u+=5.5)cuts.push(u)
- for(let i=1;i<cuts.length;i++){let a=cuts[i-1],b=cuts[i],mid=u=>{let [s,n]=sides(u);return [u,(s+n)/2,high(u)]},w=Math.max(...[a,b].map(u=>sides(u)[1]-sides(u)[0]));own(w,[mid(a),mid(b)])}
+ for(let i=1;i<cuts.length;i++){let a=cuts[i-1],b=cuts[i],mid=u=>{let [s,n]=sides(u);return [u,(s+n)/2,high(u)]},w=Math.max(...[a,b].map(u=>sides(u)[1]-sides(u)[0]));own(w,[mid(a-.5),mid(b<427?b+.5:b)])}
  let end=CITY.land.decks.find(d=>d[3]==='Old Marine Drive'&&Math.hypot(d[1][0][0]-4183,d[1][0][1]-881.9)<3);if(end)end[2][0]=0} // the barrier at its end goes: it leads on to the deck
 
 // The measured heights lie on the deck and the trains there, up to 2 m above the tracks: put the ground back to the level

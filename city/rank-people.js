@@ -68,9 +68,9 @@ const posted=v=>{let k=(v+56)/6.33,i=Math.floor(k);return -56+6.33*i+clamp((k-i)
 function wayTo(b,from){
  let off=chance(-.35,.35);from=[from[0]+off,from[1]]
  if(b.kerb)return b.v>70?[from,[82.2,78.6],[82.95,81],[82.95,b.v-3.2]]:[from,[WALK+off,posted(b.v-5)],[83.4,posted(b.v-5)]]
- let v=posted(b.isle[0]);return [from,[WALK+off,v],[83.6,v]]}
+ let v=posted(b.isle[0]);return [from,[WALK+off,v],[83.2,v]]}
 function onIsland(b){
- let [m,,a]=b.isle,[u]=spot(b,b.line.length),s=b.side*.6;return [[83.6,posted(m)],[a+.4,m],[a+1.5,m-s],[a+3.3,m-s],[a+4.3,m],...u>a+4.6?[[u,m]]:[]]}
+ let [m,,a]=b.isle,[u]=spot(b,b.line.length),s=b.side*.6;return [[83.2,posted(m)],[a+.4,m],[a+1.5,m-s],[a+3.3,m-s],[a+4.3,m],...u>a+4.6?[[u,m]]:[]]}
 // may somebody step off the kerb at v? Not in front of a taxi that is on its way
 const clear=v=>!cars.some(o=>o.speed>.4&&o.u<(o.phase==='out'?99:93)&&o.v<v+3&&o.v>v-4-3*o.speed)
 const starts=[78,60,40,20,0,-20,-40,-57].map(v=>[WALK,v])

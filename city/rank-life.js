@@ -86,7 +86,7 @@ const wayOf=o=>o.bay?.way||FIRST
 function place(o){
  let [u,v,h]=stand(wayOf(o),o.s),[x,z]=g.at(u,v),r=R0+h,y=level(u),k=cos(h)*(level(u-1)-level(u+1))/2,c=cos(r+PI),s=sin(r+PI),n=1/Math.sqrt(1+k*k),e=o.matrix??=new Float32Array(16)
  if(o.kerb){let a=o.kerb;x+=a*cos(r);z-=a*sin(r)}
- Object.assign(o,{u,v,h,x,z,r,y})
+ Object.assign(o,{u,v,h,x,z,r,y,turning:o.phase==='out'&&u<97&&Math.abs(cos(h))>.03})
  e[0]=c;e[1]=0;e[2]=-s;e[4]=-k*n*s;e[5]=n;e[6]=-k*n*c;e[8]=s*n;e[9]=k*n;e[10]=c*n;e[12]=x;e[13]=y;e[14]=z;e[15]=1 // on a slope of k, down towards the nose
  if(o.shaking){let {roll,nose}=o.shaking;e[1]+=roll;e[9]+=nose}}
 // a new one s metres along, with n passengers. was: one of the traffic, which it goes on from
@@ -104,10 +104,16 @@ function lookRound(){
  let box=(x,z,r,half,y)=>{let [u,v]=g.back(x,z);things.push({u,v,h:r-R0,w:half[0],l:half[1],y})}
  box(pos.x,pos.z,a,ours.half,ride.y);for(let c of CITY.garage?.blocks||[])box(c.x,c.z,c.r,c.half||FLEET[c.kind].half,c.y)
  if(cars.some(o=>o.u>405))for(let o of vehicles)if(o.matrix&&o.up>3&&Math.abs(o.x-JOIN[0])<75&&Math.abs(o.z-JOIN[1])<75)box(o.x,o.z,o.r,FLEET[o.kind].half,o.matrix[13])
- for(let h of people)if(h.up>5&&!h.aboard){let [u,v]=g.back(h.x,h.z);things.push({u,v,h:0,w:.27,l:.27,y:h.up,soft:true})}
+ for(let h of people)if(h.up>5&&!h.aboard){let [u,v]=g.back(h.x,h.z),r=h.up>high(u)+.1?.14:.27;things.push({u,v,h:0,w:r,l:r,y:h.up,soft:true})} // who stands behind the kerb lets it pass closely
  if(walk&&onfoot.hero.mode!=='sit'){let [u,v]=g.back(person.x,person.z);things.push({u,v,h:0,w:.32,l:.32,y:onfoot.hero.y,soft:true,me:true})}}
 const JOIN=g.at(455,152)
 const meets=(u,v,h,q,room)=>boxes9(q.u-u,q.v-v,cos(h),sin(h),W,L,cos(q.h),sin(q.h),q.w,q.l,room)
+// How much room o leaves beside something. One that turns out into the road swings its tail out: whoever comes up behind it keeps
+// well back and lets it go, and whoever is already beside it goes first
+function apart(o,q){
+ if(q.soft)return .16
+ let ahead=(q.u-o.u)*cos(o.h)+(q.v-o.v)*sin(o.h);if(q.turning&&!o.turning)return ahead>2?.7:.03
+ return o.turning&&q.phase==='out'&&ahead<-1||o.wait>8&&!o.turning?.03:.25}
 // How far it can go before it would touch something, up to `far` metres
 const close=[]
 function free(o,far){
@@ -116,7 +122,7 @@ function free(o,far){
   let e=q.u-o.u,f=q.v-o.v,l=far+L+q.l+1;if(e*e+f*f>l*l||Math.abs(q.y-o.y)>1.9||meets(o.u,o.v,o.h,q,0))continue
   close.push(q)}
  if(!close.length)return far
- let w=wayOf(o),hit=d=>{let [u,v,h]=stand(w,o.s+d);return close.some(q=>meets(u,v,h,q,q.soft?.16:.25))}
+ let w=wayOf(o),hit=d=>{let [u,v,h]=stand(w,o.s+d);return close.some(q=>meets(u,v,h,q,apart(o,q)))}
  for(let d=Math.min(.6,far),last=0;;last=d,d=Math.min(far,d+1.2)){
   if(hit(d)){let lo=last,hi=d;for(let i=0;i<4;i++){let m=(lo+hi)/2;if(hit(m))hi=m;else lo=m}return Math.max(0,lo-(close.some(q=>q.soft)?.7:.5))}
   if(d>=far)return far}}
@@ -185,7 +191,7 @@ function arrivals(){
  gateLane??=CITY.traffic.lanes.find(l=>{let [u,v]=g.back(...l.dir>0?l.e.p.at(-1):l.e.p[0]);return l.e.o.deck&&l.taxi&&hypot(u-454.8,v-151.3)<3})||null;if(!gateLane)return
  for(let i=gateLane.cars?.length;i-->0;){
   let o=gateLane.cars[i],left=gateLane.total-o.s;if(o.kind!=='taxi'||left>17||left<9||o.stop||o.temper||Math.abs(o.aside||0)>.2||onfoot.carrier===o&&CITY.passenger?.on!==o)continue
-  let [u,v]=g.back(o.x,o.z),[a,b,h]=on(FIRST,0),s=(u-a)*cos(h)+(v-b)*sin(h);if(s<TAIL||s>14)continue
+  let [u,v]=g.back(o.x,o.z),[a,b,h]=on(FIRST,0),s=(u-a)*cos(h)+(v-b)*sin(h);if(s<TAIL||s>14||cars.some(q=>q.phase==='in'&&Math.abs(q.s-s)<7))continue
   CITY.traffic.remove(o);let q=add(s,null,0,o);if(CITY.passenger?.on===o){q.out=true;CITY.passenger.move(o,q)}CITY.seated?.move(o,q);return q}}
 // On to the lane that leaves the bridge. Where the traffic has none it is simply gone, as soon as nobody can see it
 function leave(o){
@@ -231,7 +237,7 @@ function step(dt){
   if(o.speed)passing=Math.max(passing,(.24+.76*o.speed/11)/(1+d*.075))
   if(o.u>415)loose.push({kind:'taxi',x:o.x,z:o.z,r:o.r,up:o.y-gnd(o.x,o.z)})
   if(o.phase==='out'&&o.s>=wayOf(o).end-3)leave(o)
-  else if(!(o.run[3]>0)&&!o.stop&&unseen(o.x,o.z))drop(o)}} // nobody at the wheel any more
+  else if((o.wait>45&&o.phase==='out'||!(o.run[3]>0)&&!o.stop)&&unseen(o.x,o.z))drop(o)}} // stuck, or nobody at the wheel any more
 function remove(o){if(!o.rank)return false;drop(o);return true}
 return {cars,loose,step,remove,takes,share,seats,FULL,DOOR,places:PLACES,line:{lay,on,stand,GATE,level,R0,free,things,close,lookRound,clearRoad},wanted,waiting,HOURS,add,drop,clear}
 })())
