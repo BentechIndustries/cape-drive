@@ -114,7 +114,7 @@ const YARD=[A2,D2,C2,B2],APRON=[[7084.8,7058.2],D2,[7090.6,7056.8],[7094.8,7062]
 const LAID=[[TAR,[[7089,7034.8],[7119,7061.4],[7115,7063],[7084.6,7032.6]]],[TAR,[[7120.2,7066.6],[7123.4,7066.8],[7135.6,7084.8],[7131.8,7087],[7119.2,7069.6]]],[TAR,[[7104.7,7068],[7108.6,7068.2],[7111.2,7068.6],[7112.4,7069.2],[7113.3,7069.9],[7114.9,7071.7],[7117,7070],[7112,7066.5],[7104.7,7066.5]]],[BRICK,NORTH],[BRICK,SOUTH],
  [BRICK,[KERB(7081),KERB(7106.1),[7096.4,7063.8],[7094.8,7062],D2,A2,[7080,7040]],[1,2,3,4,5,6,7,8,12,14]],[EARTH,[KERB(7084.4),KERB(7101.9),[7100.8,7062.1],[7096.8,7061.9],...[...PATH].reverse()],[BRICK]],[CONCRETE,YARD,[1,2,3,4,5,6,7,8,12]],[CONCRETE,APRON,[1,2,3,4,5,6,7,8,12]]]
 const ISLAND=[KERB(7079,-.2),KERB(7106.6,-.2),[7096.6,7065.2],[7087,7065.2],C2,B2,A2],STRIPS=[[[7090,7033.6],[7120.6,7061],[7115,7063.4],[7084,7032]],[[7119.6,7066.6],[7122.4,7066.6],[7135.4,7085.6],[7132,7087.4],[7119,7069]]]
-const KERBS=[NORTH,[...SOUTH,SOUTH[0]]]
+const KERBS=[NORTH,[...SOUTH.slice(5),...SOUTH.slice(0,5)]] // the southern one goes on in city/cavendish-west.js
 
 // ---------------------------------------------------------------- paint, lamps, lights and the lines where cars stop
 const MARKS=[],stroke=(p,q,w=.12,c=0)=>MARKS.push([(p[0]+q[0])/2,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1]),hypot(q[0]-p[0],q[1]-p[1]),w,c,1])
@@ -153,4 +153,6 @@ function shop0(){H.Y=gnd(7111.4,7072.6);shop()}
 
 // The way south-east is as wide as the brick strip leaves it: drivers go by this
 for(let a of CITY.areas)if(a.name==='south')for(let r of a.R)if(r[0]==='Cavendish Street'&&r[2].some(q=>q[0]===7091.7)){r[1]=5.6;r[2]=r[2].map(q=>q[0]===7091.7?[7092.3,7032.7]:q[0]===7119.3?[7119.9,7059.9]:q)}
+// South of the crossing each half is as wide as the strip of city/cavendish-west.js leaves it. That file loads too late to say so itself
+for(let a of CITY.areas)if(a.name==='claremont')for(let r of a.R)if(r[0]==='Cavendish Street'&&r[3]){r[1]=5.6;r[2]=r[2].map(q=>q[0]===7195?[7196.2,q[1]]:q)}
 }

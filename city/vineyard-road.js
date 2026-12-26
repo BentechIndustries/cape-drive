@@ -219,7 +219,7 @@ function carpets(k){
  let q=k.a(7096.2),s=k.l/12
  veranda(k,2.3,{glass:CARPET})
  for(let [o,w] of [[-4,3.1],[4,3.1]]){k.part(o*s,.02,.55,2.1,w,.05,0x3a4347);k.part(o*s,.02,.4,.12,w+.3,.12,WHITE);for(let j=0;j<4;j++)k.part(o*s-w*.35+j*w*.23,.08,1,1.4,w*.16,.03,[0x8a4a3a,0xb58a5a,0x5a3a34,0x9c6a4a][j])}
- k.part(0,.02,.05,2.5,2.5,.05,0x2e2a27);iron(k,0,.05,2.4,2.5,.1,0x5a463a,22);say(k,'PERSIAN RUGS',0,2.78,.34,2.7,0x2d3a56,.12)}
+ k.part(0,.02,.05,2.5,2.5,.05,0x2e2a27);iron(k,0,.05,2.4,2.5,.1,0x5a463a,22);say(k,'PERSIAN RUGS',0,k.first-.02,.28,2.7,0x2d3a56,2.49)}
 // Number 39: raw concrete and brick, with a rounded balcony over the glass at the corner and a roof held out on rust-red steel
 function bow(k,q,w,out,y0,y1,c){let {x,z,nx,nz}=k.e,n=8,h=seen(c).getHex(),V=(i,y,s=1)=>{let t=PI*i/n,u=q+w*cos(t)*s,o=.03+out*sin(t)*s;return [x+u*nz+nx*o,k.y0+y,z-u*nx+nz*o]}
  for(let i=0;i<n;i++){let t=PI*(i+.5)/n,N=[cos(t)*nz*out+sin(t)*nx*w,0,-cos(t)*nx*out+sin(t)*nz*w];face('trim',[V(i,y0),V(i+1,y0),V(i+1,y1),V(i,y1)],N,h,8);face('trim',[V(i,y1),V(i+1,y1),V(i+1,y1,.9),V(i,y1,.9)],[0,1,0],h,8)}

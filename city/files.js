@@ -340,6 +340,7 @@ strollers
 mall
 cavendish-inside
 cavendish
+cavendish-west
 warehouse
 baboon-data
 baboon-body
