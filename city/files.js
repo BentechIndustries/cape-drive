@@ -158,6 +158,8 @@ chasers
 parkour
 car-guards
 mall
+cavendish-inside
+cavendish
 warehouse
 // the start screen, the buttons of a phone and the pause menu. These stay last
 aerial
