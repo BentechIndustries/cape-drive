@@ -51,21 +51,21 @@ function remember(id,n){delete mind[id];mind[id]=n;for(let k of Object.keys(mind
 // The triangles of the shirt once more, a little further out, with a picture of a vest on them. The outline is cut out by
 // the see-through parts of that picture: the front on its left half, the back on its right.
 const LOW=.98,HIGH=1.56,WIDE=.27
-function vestPicture(hue){
+function vestPicture(hue,[above,below]){
  let c=document.createElement('canvas');c.width=512;c.height=256;let g=c.getContext('2d'),X=(x,back)=>128+(back?256:0)+x/WIDE*128,Y=y=>256*(HIGH-y)/(HIGH-LOW)
  for(let back of [0,1]){
   g.save();g.beginPath();g.rect(back*256,0,256,256);g.clip()
   g.fillStyle=hue;g.fillRect(back*256,0,256,Y(1.0))
   g.fillStyle='#d9dde0';for(let y of [1.09,1.21])g.fillRect(back*256,Y(y+.045),256,Y(y)-Y(y+.045))
   for(let s of [-1,1])g.fillRect(X(s*.115,back)-10,0,20,Y(1.21))
-  if(back){g.fillStyle='#20262b';g.font='900 25px Arial';g.textAlign='center';g.fillText('CAR',X(0,1),Y(1.395));g.fillText('GUARD',X(0,1),Y(1.34),92)}
+  if(back){g.fillStyle='#20262b';g.font='900 25px Arial';g.textAlign='center';g.fillText(above,X(0,1),Y(1.395));g.fillText(below,X(0,1),Y(1.34),92)}
   else{g.fillStyle='#30363a';g.fillRect(X(0)-1.5,0,3,Y(1))}
   g.globalCompositeOperation='destination-out'
   g.beginPath();g.moveTo(X(-.075,back),0);g.lineTo(X(.075,back),0);g.lineTo(X(0,back),Y(back?1.47:1.33));g.fill() // the neck
   g.restore()}
  let t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function vestMaterial(hue){
- let m=folkMaterial(vestPicture(hue)),older=m.onBeforeCompile
+function vestMaterial(hue,words=['CAR','GUARD']){
+ let m=folkMaterial(vestPicture(hue,words)),older=m.onBeforeCompile
  // part 5 is never dyed, but shines like an eye; cloth does not
  m.onBeforeCompile=(s,r)=>{older.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('?.18:roughness','?.6:roughness').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.07;')}
  m.customProgramCacheKey=()=>'car guard';return m}
@@ -93,6 +93,15 @@ function vested(from,hue){
 const LOOK=20,HUES={0:'#c9e52b',2:'#ff7a1c',3:'#c9e52b',4:'#ff7a1c',9:'#c9e52b'} // their places in `folk`: 20 and the number of the body
 let ready=false
 folkLoading?.then(()=>{if(!folk.ready)return;for(let i in HUES)folk[LOOK+ +i]=vested(folk[i],HUES[i]);ready=true}) // now, so that prepare() has the materials too
+
+// The same vest in another colour and with other words on the back, for people of another file. place: where in `folk` it goes.
+// It shares the shapes of the guards' own
+function reworded(place,body,hue,words){
+ let own=vestMaterial(hue,words),from=folk[LOOK+body]
+ folk[place]={...from,lods:from.lods.map(m=>{
+  let g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);for(let k in m.geometry.attributes)g.setAttribute(k,m.geometry.attributes[k])
+  rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows);g.setIndex(m.geometry.index);for(let q of m.geometry.groups)g.addGroup(q.start,q.count,q.materialIndex)
+  let mesh=new T.InstancedMesh(g,[m.material[0],own],FOLK_MAX);mesh.customDepthMaterial=m.customDepthMaterial;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh);return mesh})}}
 
 // ---------------------------------------------------------------- places for them
 const older=bucket(60);for(let [x,z,r,lot] of vacant)older.add(x-1,z-1,x+1,z+1,[x,z,r,lot])
@@ -337,7 +346,7 @@ function step(dt){
   if(!able(p)){p.away=true;if(h.rag||h.hit||h.brawl?.hp<h.brawl?.hp0)p.sore=true;h.sign='none';h.goal=h.path=null;h.eyes=null;continue}
   if(p.away){p.away=false;h.idle=true;h.goal=h.path=null;h.far=h.along=undefined}
   if(p.sore){p.sore=false;if(p.mood>-1){p.mood=-1;remember(p.id,-1)}if(off(h,x,z)<25)say(p,'hurt')}
-  let d=off(h,pos.x,pos.z),calls=!walk&&!intro&&!arriving&&measured<SLOW&&d<CALL&&!(p.quiet>clock_)&&visit?.p!==p&&Math.abs(ride.y-gnd(pos.x,pos.z))<2&&!CITY.response?.state().chase
+  let d=off(h,pos.x,pos.z),calls=!walk&&!intro&&!arriving&&measured<SLOW&&d<CALL&&!(p.quiet>clock_)&&visit?.p!==p&&Math.abs(ride.y-gnd(pos.x,pos.z))<2&&!CITY.patrol?.chasing()
   // only the nearest one
   if(calls&&!on.some(q=>q!==p&&able(q)&&off(q.h,pos.x,pos.z)<d)){help(p,dt);if(p.bay&&!p.done)target=p.bay}
   else{if(p.bay){p.bay=null;p.done=p.stopped=false;sign(p,'none');if(h.goal){h.idle=true;h.goal=null}}if(d>80)p.met=false;idle(p,dt)}}
@@ -347,7 +356,7 @@ function tip(){
  let p=near;if(!p||paused||flying)return false
  p.thanked=clock_;p.mood=1;remember(p.id,1);if(visit?.p===p)visit.tipped=true;p.quiet=0
  let h=p.h;h.idle=true;h.goal=null;let me=walk?person:pos;turn(h,me.x,me.z);h.eyes=me;sign(p,'catch');toss(p);return true}
-return {step,tip,on,posts,postAt,
+return {step,tip,on,posts,postAt,signing,reworded,
  // nobody goes for a car next to a guard who was tipped
  safe:(x,z)=>on.some(p=>p.mood>0&&able(p)&&off(p.h,x,z)<40),
  get near(){return near?.who.name},get hint(){return near?'T　Tip '+near.who.name:''},state:()=>({visit,marked,flying})}})()

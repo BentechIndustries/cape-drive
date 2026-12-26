@@ -24,7 +24,7 @@ CITY.waterDepth=(x,z,y)=>{
  let ground=footing(x,z)
  for(let [X,Z,r,top] of CITY.fountains||[])if(hypot(x-X,z-Z)<r)return Math.max(0,top-y)
  if(y>ground+.3)return 0 // on a bridge, a jetty, a boat or a rock
- let stream=CITY.stream?.(x,z);if(stream>y)return stream-y
+ let stream=CITY.stream?.(x,z);if(stream>-Infinity)return Math.max(0,stream-y)
  let level=water.geometry.attributes.position.getY(0)
  if(y<level+.6){
   for(let [p,top] of CITY.tidalPools||[])if(top>y&&inside(x,z,p))return top-y

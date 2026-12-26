@@ -33,6 +33,7 @@ const STATIONS=[
  ['total',5974,1220],['newlands',6460,6153,{canopy:[[[6447.6,6148.4],[6474,6148.4],[6474,6157.4],[6447.6,6157.4]]],front:[6460.8,6120],isles:4,own:1,shopAt:[6463,6173]}],['astron',6674,1799,{split:1,front:[6661,1816]}],['bp',6874,1438],['shell',6984,1416],['astron',7219,2298],
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
  ['bp',7456,7710,{front:[7480,7705],long:1}],
+ ['astron',-2284,14297,{front:[-2262,14284]}],['shell',-2360,13781,{front:[-2380,13783]}],['bp',-2625,13089,{front:[-2642,13089],long:1}],['engen',-3230,13867],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.
@@ -43,7 +44,7 @@ const inside=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){
 const middle=p=>[p.reduce((n,q)=>n+q[0],0)/p.length,p.reduce((n,q)=>n+q[1],0)/p.length]
 
 // ---------------------------------------------------------------- lettering, on one small sheet with a clear background
-const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['1plus','#2b86cf'],['Quickshop','#4c9a2e'],['Steers','#ffffff'],['ENGEN','#1b378f'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
+const PRICES='prices',WORDS=[...new Set(Object.values(BRANDS).flatMap(b=>[[b.name,b.ink],[b.name,'#ffffff'],[b.shop,b.shopInk||'#ffffff']]).concat([['1plus','#ffffff'],['Shop','#ffffff'],['Pick n Pay','#c9281d'],['Woolworths Food','#ffffff'],['NO EXIT','#e4e0d4'],['1plus','#2b86cf'],['Quickshop','#4c9a2e'],['Steers','#ffffff'],['ENGEN','#1b378f'],['Work Shop','#c9281d'],['Pick n Pay','#ffffff'],['express','#ff5a4a'],['bp','#0b8a3c'],['Wild Bean Cafe','#ffffff'],['GARDENS PRESBYTERIAN CHURCH','#ffffff'],['Sunday Service at 10:00am','#ffffff']]).filter(w=>w[0]).map(w=>w.join('|')))]
 let sheet=null,cells_=new Map()
 function letters(){
  if(sheet)return sheet

@@ -15,7 +15,11 @@
 CITY.danger=(()=>{
 const {hero}=onfoot,fight=CITY.combat,chance=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.floor(Math.random()*a.length)]
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},turnTo=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
-const me=()=>walk?person:pos,far=h=>{let p=me();return hypot(h.x-p.x,h.z-p.z)},tell=s=>CITY.response.tell(s),say=(h,words)=>CITY.tempers.shout(h,words)
+const me=()=>walk?person:pos,far=h=>{let p=me();return hypot(h.x-p.x,h.z-p.z)},tell=s=>CITY.response.tell(s),say=(h,kind)=>CITY.tempers.shout(h,WORDS[kind])
+const WORDS={
+ rob:['Phone. Give me the phone.','Phone and wallet. Now.','Don’t shout. Just give the phone.','Where’s your phone? Give it here.'],quick:['Quick, quick!','Give it! I’m not asking again.','Come, come, come!'],gotit:['Let’s go!','Run!','Go, go, go!'],nothing:['Nothing? Voetsek!','You’ve got nothing? Get out of here!'],scared:['Leave it! Let’s go!','Somebody’s coming, go!'],
+ corner:['Aweh.','Howzit, my bru.','Got a few rand for me, please?','Molo.','Sharp, sharp.'],warn:['Don’t walk here at night, hey.','Put that phone away, my friend.','They robbed someone here just now. Be careful.','Careful on this road, please.'],
+ snatch:['My phone! Stop him!','Stop him! He took my phone!','Help! Thief!'],thanks:['Thank you! Thank you so much!','Enkosi! You got my phone back!','Baie dankie, hey!']}
 let clock=0
 
 // ---------------------------------------------------------------- how dangerous
@@ -259,10 +263,14 @@ function move(h,dt){
  else if(o.to){let dx=o.to[0]-h.x,dz=o.to[1]-h.z,d=hypot(dx,dz);if(d>.3&&o.pace>.2)r=fight.go(h,dx,dz,Math.min(o.pace,Math.max(.6,d*2.4)),dt)}
  if(r!==false)fight.face(h,r,dt,6);else{h.speed=1.2;h.run=false;if(o.face!==undefined)fight.face(h,o.face==='you'?Math.atan2(me().x-h.x,me().z-h.z):o.face,dt,6)}
  pose(h);bow(h,dt);hands(h,dt)}
+// They are out to rob somebody. Some of them carry a knife (city/knives.js says who), and draws() has them get it out once it
+// comes to a fight. Nobody tries it with a player who has a pistol in the hand.
+function crook(h){if(h.robber)return h;h.robber=h.jacker=true;h.hides=CITY.knives?.has(h)?'knife':'';return h}
+const draws=h=>{if(h.hides)h.spare=.01},pistol=()=>CITY.weapons?.inHand==='pistol'
 // The player or a car has hit them: from here on it is a fight like any other
 function hitBack(h){
  let o=h.part,b=h.brawl;h.part=h.move=null;h.eyesOn=undefined;h.does='';h.frown=undefined
- if(b&&!b.out&&!h.rag)b.fights=o?.role==='robber'||fight.willFight(h);if(o?.role==='robber'&&job)job.hit=true}
+ if(b&&!b.out&&!h.rag&&(b.fights=o?.role==='robber'||fight.willFight(h)))draws(h);if(o?.role==='robber'&&job)job.hit=true}
 function leave(h,pace=chance(1.35,1.75),turn=chance(-.6,.6)){let o=h.part;if(!o)return;Object.assign(o,{role:'off',pace,turn,t:0,to:null,bow:0});h.eyesOn=undefined;h.does='';h.frown=undefined}
 function drop(h){cast.delete(h);made.delete(h);staring.delete(h);if(h.brawl)fight.unwatch(h);h.part=h.move=h.mates=null;h.manner=undefined;h.eyesOn=undefined;moveAway(h)}
 function tidy(){
@@ -334,7 +342,7 @@ function snatch(){
  let list=people.filter(h=>h.path&&!h.run&&far(h)>9&&far(h)<58&&CITY.who.ours(h)&&inView(h,60));if(!list.length)return false
  let v=any(list),r=Math.random()*2*PI,d=chance(12,26),x=v.x+d*sin(r),z=v.z+d*cos(r)
  if(fight.blocked(x,z)||houseAt(x,z)||!level(x,z)||!hidden(x,z)||!clear(x,z,v.x,v.z))return false
- let h=somebody(x,z,CITY.who.poor(POOR));h.robber=h.jacker=true;enlist(h,'thief',{pace:chance(4.7,5.3)});theft={h,v,at:null};return true}
+ let h=crook(somebody(x,z,CITY.who.poor(POOR)));enlist(h,'thief',{pace:chance(4.7,5.3)});theft={h,v,at:null};return true}
 function theftStep(dt){
  let {h,v}=theft,o=h.part
  if(!theft.at){
@@ -370,7 +378,7 @@ function knockStep(dt){
  }else if(o.act==='try'){h.does='handle';if(o.t-o.at>1.5){o.act='look';o.at=o.t;o.bow=.95;h.does='peer';tap()}}
  else if(o.t-o.at>(o.bad?2.2:3.4)){
   knocker=null;if(!o.bad)return leave(h)
-  recording('glass',.7,9000);impactSound('car',5,h);h.robber=h.jacker=true;fight.alarm(h.x,h.z,true,0);lose(h,'Smash and grab! He has your phone');leave(h,5.1)}
+  recording('glass',.7,9000);impactSound('car',5,h);crook(h);fight.alarm(h.x,h.z,true,0);lose(h,'Smash and grab! He has your phone');leave(h,5.1)}
  fear(o.act==='come'?.3:.62)}
 
 // ---------------------------------------------------------------- the robbery
@@ -382,7 +390,7 @@ const REST=[8*60,12*60],BLUFF=.22,GIVE=3.3 // the quiet after one, how often not
 const SLOT=[0,PI-.65,.65-PI,PI/2] // where round the player each of them wants to stand
 let job=null,rest=chance(2.5,5)*60,hint=''
 const busy=()=>{for(let h of fight.brawlers)if(!h.part&&!h.local&&h.brawl.act!=='watch')return true;return false}
-const calm=()=>walk&&!intro&&!arriving&&!launching&&fight.free()&&hero.grounded&&!hero.held&&!onfoot.carrier&&!CITY.glide?.flying&&!CITY.passenger?.on&&!CITY.chasers.tikkop&&CITY.response.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&!launching&&fight.free()&&hero.grounded&&!hero.held&&!onfoot.carrier&&!CITY.glide?.flying&&!CITY.passenger?.on&&!CITY.chasers.tikkop&&CITY.patrol.idle()&&!pistol()
  &&Math.abs(hero.y-gnd(person.x,person.z))<.8&&!busy()
 // By way of the corner, until the player is in plain sight
 function round(h,o,dt){
@@ -395,12 +403,12 @@ function begin(){
  // whoever follows the player already is one of them, and so may be the men on the corner
  if(tail&&job.want>1){let h=tail;tail=null;join(h,1,[])}
  for(let g of groups)if(g.sour&&g.d<32&&g.men.length>1)for(let h of [...g.men])if(job.men.length<job.want-1&&Math.random()<.6&&!h.brawl)join(h,job.men.length+1,[])}
-function join(h,n,via){h.robber=h.jacker=true;enlist(h,'robber',{slot:SLOT[n],n,via,does:any([pocket(h),pocket(h),''])});h.tread=.5;job.men.push(h)}
+function join(h,n,via){crook(h);enlist(h,'robber',{slot:SLOT[n],n,via,does:any([pocket(h),pocket(h),''])});h.tread=.5;job.men.push(h)}
 function crew(dt){ // finding the others, a try or two in every frame
  if(!calm()||job.t>10){if(job.men.length>1||job.want===1&&job.men.length)return closeIn();return over(false)}
  for(let n=0;n<2;n++){
   let first=!job.men.some(h=>h.part?.n===0),q=first?corner(17,44,job.dir,.75):corner(13,23,job.dir+PI,1.2);if(!q)continue
-  let h=somebody(q.x,q.z,CITY.who.poor(POOR));h.robber=h.jacker=true
+  let h=somebody(q.x,q.z,CITY.who.poor(POOR))
   let n9=first?0:[1,2,3].find(i=>!job.men.some(h=>h.part?.n===i))??3;join(h,n9,q.via);if(job.men.length>=job.want)return closeIn()}}
 function closeIn(){job.phase='closing';job.t=0;job.men.forEach((h,i)=>{if(h.part)h.part.after=i*chance(.3,1.4)});if(Math.random()<.4)whistle()}
 function approach(dt){
@@ -421,6 +429,7 @@ function approach(dt){
  job.ran=pace>4?job.ran+dt:0
  if(!walk||!hero.grounded&&hero.y-gnd(person.x,person.z)>2.5||job.t>42)return callOff()
  if(company>=8||guarded||CITY.police?.siren?.()<160||job.bluff&&least<7)return callOff()
+ if(pistol())return callOff(true)
  if(job.ran>.9)return least<5||Math.random()<.3?attack(true):callOff()
  if(close>=Math.min(2,job.men.length)||least<1.8&&job.t>26)demand()}
 function demand(){
@@ -436,7 +445,7 @@ function stopped(dt){
   let l=h===f?job.phase==='hand'?.8:1.4:1.5,at=job.dir+o.slot;o.to=[person.x+l*sin(at),person.z+l*cos(at)];o.pace=clamp(1.3*pace+.7,1.5,3.6);o.face='you';h.eyesOn='you';h.frown=1;h.does=h===f&&!gone?'give':h.does==='give'?'':h.does}
  fear(1);hint=gone||job.phase==='hand'?'':'Stand still　Hand over the phone　 ·　Shift　Run　 ·　F　Fight'
  if(!walk||hero.mode==='move')return callOff(true)
- if(CITY.police?.siren?.()<120||guarded){say(f,'scared');return callOff(true)}
+ if(CITY.police?.siren?.()<120||guarded||pistol()){say(f,'scared');return callOff(true)}
  job.broke=pace>2.5?job.broke+dt:0;if(job.broke>.3)return Math.random()<.8?attack(true):callOff()
  if(gone){if(job.t>1.6){vx-=sin(job.dir)*3;vz-=cos(job.dir)*3;hero.jolt=-3;impactSound('land',7,person);callOff()}return} // nothing left to take: a push, and off they go
  if(job.phase==='hand'){if(job.t>.7){lose(f,'They have your phone');impactSound('jump',2,person);say(f,'gotit');scatter()}return}
@@ -446,9 +455,10 @@ function stopped(dt){
  if(job.t>3.6&&!job.again){job.again=true;say(f,'quick')}
  if(job.t>8.5)attack()} // neither the one nor the other
 function attack(chase){
+ if(pistol())return scatter()
  job.phase='fight';job.until=clock+(chase?chance(7,11):26);job.t=0
  for(let h of job.men){let b=h.brawl;h.part=h.move=null;h.eyesOn=undefined;h.does='';h.frown=undefined;if(!b||b.out||h.rag)continue
-  let hp=b.hp+2;Object.assign(b,{fights:true,wait:0,cool:chance(.2,1),pace:chase?chance(5.2,6.2):chance(4,4.8),hp,hp0:hp});if(b.act==='go'){b.act='square';b.t=0}}
+  let hp=b.hp+2;Object.assign(b,{fights:true,wait:0,cool:chance(.2,1),pace:chase?chance(5.2,6.2):chance(4,4.8),hp,hp0:hp});draws(h);if(b.act==='go'){b.act='square';b.t=0}}
  fight.gang?.(job.men.filter(h=>h.brawl?.fights),{nerve:.5})
  tell(chase?'Run!':'They are attacking you. Fight, or run')}
 const gives=h=>Object.assign(h.brawl,{fights:false,act:'flee',t:0,wait:0,arm:0,pace:chance(4.5,5.3)})

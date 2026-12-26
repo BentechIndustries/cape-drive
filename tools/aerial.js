@@ -1,15 +1,23 @@
-// The pictures of the city from above that the start screen shows, taken in the game itself. Run it again whenever an area
-// is added or has changed much: node tools/aerial.js   (about ten minutes; needs Playwright with Chromium)
+// The pictures of the city from above that the start screen and the map on M show, taken in the game itself. Run it again
+// whenever an area is added or has changed much (needs Playwright with Chromium):
+//   node tools/aerial.js                    everything, about 15 minutes
+//   node tools/aerial.js --new              only the areas that are newer than the pictures
+//   node tools/aerial.js --at x,z,radius    those, and a place that has changed. Can be given more than once
 //
 // It flies over the whole map in tiles, waits at each one until the game has built everything there, and looks straight
 // down. It writes the pictures to city/aerial/ and where they lie to city/aerial.js, so nothing else has to change:
 //   city.webp       the whole island, 10 m a pixel
 //   sharp.webp      the part with the suburbs one can start in, about 4 m a pixel, for computers
 //   <suburb>.webp   700 m round each start, 1.5 m a pixel
+//   mid/, fine/     for the map on M, cut into squares that are fetched as they come into sight: all of the land at 4.5 m
+//                   a pixel, and wherever one can walk or drive at 1.5 m. Each has a rim of one more pixel all round
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path')
 const root = path.join(__dirname, '..'), out = root + '/city/aerial'
 const BOX = [-9600, -8000, 13400, 17000], SCALE = 10 // the whole picture in game metres (west, north, east, south), and metres a pixel
-const TILE = 800, OPEN = 3200, NEAR = 700, WORKERS = 3 // tiles over the city and over open country, half the width of a close-up
+const TILE = 800, OPEN = 3200, NEAR = 700, WORKERS = 3 // flying tiles over the city and over open country, half the width of a close-up
+const PIXELS = 768, LEVELS = [['mid', 4.5], ['fine', 1.5]] // the squares of the map on M, and metres a pixel
+const args = process.argv.slice(2), places = args.flatMap((a, i) => a === '--at' ? [args[i + 1].split(',').map(Number)] : [])
+const some = args.includes('--new') || places.length > 0 // the rest stays as it is in the pictures there are
 const types = { '.js': 'text/javascript', '.html': 'text/html' }
 const server = http.createServer((q, r) => {
   let f = path.join(root, decodeURI(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'
@@ -44,10 +52,19 @@ async function open(browser) {
 ;(async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
   const pages = [await open(browser)]
-  const { starts, squares, core } = await pages[0].evaluate(() => ({
+  const { old, starts, squares, core, cut } = await pages[0].evaluate(({ levels, pixels, box }) => ({
+    old: CITY.aerial,
     starts: CITY.starts.flatMap(name => { let s = startIn(name); return s ? [{ name, x: s.x, z: s.z }] : [] }),
     squares: CITY.areas.flatMap(a => a.tiles.map(([i, j]) => [i * 500 + 250, j * 500 + 250])),
-    core: perimeter.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [1e9, 1e9, -1e9, -1e9]) }))
+    core: perimeter.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [1e9, 1e9, -1e9, -1e9]),
+    // which squares of the map have land on them, or ground to walk on
+    cut: levels.map(([name, scale]) => {
+      const size = scale * pixels, found = [], sides = 32, hit = name === 'fine' ? (x, z) => inside(x, z, perimeter) : (x, z) => CITY.coast.some(p => inside(x, z, p))
+      for (let i = Math.floor(box[0] / size); i * size < box[2]; i++) for (let j = Math.floor(box[1] / size); j * size < box[3]; j++) {
+        let yes = false
+        for (let a = 0; a <= sides && !yes; a++) for (let b = 0; b <= sides && !yes; b++) yes = hit((i + a / sides) * size, (j + b / sides) * size)
+        if (yes) found.push([i, j]) }
+      return found }) }), { levels: LEVELS, pixels: PIXELS, box: BOX })
   while (pages.length < WORKERS) pages.push(await open(browser))
 
   const xs = starts.map(s => s.x), zs = starts.map(s => s.z)
@@ -55,7 +72,8 @@ async function open(browser) {
   const fine = Math.max(4, Math.sqrt((wide[2] - wide[0]) * (wide[3] - wide[1]) / 9e6)) // nine million pixels at most, for the graphics card's sake
   const sheets = [
     { file: 'city', box: BOX, scale: SCALE, quality: .82 }, { file: 'sharp', box: wide, scale: fine, quality: .78 },
-    ...starts.map(({ name, x, z }) => { x = Math.round(x - NEAR); z = Math.round(z - NEAR); return { near: name, file: name.toLowerCase().replace('&', '').replaceAll(' ', '-'), box: [x, z, x + 2 * NEAR, z + 2 * NEAR], scale: 1.5, quality: .78 } })]
+    ...starts.map(({ name, x, z }) => { x = Math.round(x - NEAR); z = Math.round(z - NEAR); return { near: name, file: name.toLowerCase().replace('&', '').replaceAll(' ', '-'), box: [x, z, x + 2 * NEAR, z + 2 * NEAR], scale: 1.5, quality: .78 } }),
+    ...LEVELS.flatMap(([name, scale], n) => cut[n].map(([i, j]) => { const m = scale * PIXELS; return { level: name, file: `${name}/${i}_${j}`, box: [i * m - scale, j * m - scale, (i + 1) * m + scale, (j + 1) * m + scale], scale, quality: .74 } }))]
   for (const s of sheets) s.size = [Math.round((s.box[2] - s.box[0]) / s.scale), Math.round((s.box[3] - s.box[1]) / s.scale)]
 
   // the tiles: small ones wherever there is a city to build, in strips from north to south so that most of it is there already
@@ -66,27 +84,51 @@ async function open(browser) {
     else for (let a = 0; a < OPEN; a += TILE) for (let b = 0; b < OPEN; b += TILE) jobs.push([x + a, z + b, TILE, near(x + a + TILE / 2, z + b + TILE / 2, TILE / 2 + 100)])
   jobs.sort((p, q) => p[0] - q[0] || p[1] - q[1])
 
+  // what there is already, and what of it can stay
+  const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], tile = ([x, z, size]) => [x, z, x + size, z + size]
+  const before = !some ? [] : [['city', old.city[0], SCALE], ...LEVELS.flatMap(([name, scale]) => old.levels[name][2].split(' ').map(q => {
+    const m = scale * PIXELS, [i, j] = q.split('_'); return [`${name}/${q}`, [i * m - scale, j * m - scale, i * m + m + scale, j * m + m + scale], scale] })),
+    ['sharp', old.sharp[0], 0], ...Object.values(old.near).map(([file, box]) => [file, box, 0])] // 0: no source for others
+  const kept = s => before.some(([file, box]) => file === s.file && box.every((v, n) => Math.abs(v - s.box[n]) < .01))
+  const later = squares.filter(([x, z]) => !old.built.split(' ').includes((x - 250) / 500 + '_' + (z - 250) / 500)).map(([x, z]) => [x - 350, z - 350, x + 350, z + 350])
+  const gaps = sheets.filter(s => s.scale < 2 && !kept(s)).map(s => s.box)
+  const flights = !some ? jobs : jobs.filter(j => { const b = tile(j)
+    return [...later, ...gaps].some(q => meets(b, q)) || places.some(([x, z, r]) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])) < r) })
+  const fresh = sheets.filter(s => !some || !kept(s) || flights.some(j => meets(tile(j), s.box)))
+
   const table = await browser.newPage(); table.setDefaultTimeout(0)
   await table.evaluate(sheets => { window.sheets = sheets.map(s => { let c = document.createElement('canvas'); [c.width, c.height] = s.size; let g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return { ...s, c, g } })
-    window.lay = async (url, x, z, size) => { let img = new Image; img.src = url; await img.decode()
-      for (let { box, scale, g, c } of window.sheets) { if (x >= box[2] || z >= box[3] || x + size <= box[0] || z + size <= box[1]) continue
+    window.lay = async (url, [x, z, x1, z1], only) => { let img = new Image; img.src = url; await img.decode()
+      for (let { file, box, scale, g } of window.sheets) { if (x >= box[2] || z >= box[3] || x1 <= box[0] || z1 <= box[1] || only && !only.includes(file)) continue
         // on whole pixels, so that no seam shows between two tiles
-        let at = (v, o) => Math.round((v - o) / scale), u = at(x, box[0]), v = at(z, box[1]); g.drawImage(img, u, v, at(x + size, box[0]) - u, at(z + size, box[1]) - v) } } }, sheets)
+        let at = (v, o) => Math.round((v - o) / scale), u = at(x, box[0]), v = at(z, box[1]); g.drawImage(img, u, v, at(x1, box[0]) - u, at(z1, box[1]) - v) } } }, fresh)
+  // a picture that is only changed in part starts as it was, and one that lies elsewhere now is put together from the others
+  for (const [file, box, scale] of before) {
+    const only = fresh.filter(s => meets(box, s.box) && (kept(s) ? s.file === file : scale && (scale > 2 || s.scale < 2))).map(s => s.file)
+    if (only.length) await table.evaluate(a => lay(...a), ['data:image/webp;base64,' + fs.readFileSync(`${out}/${file}.webp`, 'base64'), box, only]) }
 
-  let done = 0; const began = Date.now(), share = Math.ceil(jobs.length / WORKERS)
+  let done = 0; const began = Date.now(), share = Math.ceil(flights.length / WORKERS)
+  console.log(`${flights.length} tiles for ${fresh.length} of ${sheets.length} pictures`)
   await Promise.all(pages.map(async (page, n) => {
-    for (const [x, z, size, city] of jobs.slice(n * share, n * share + share)) {
+    for (const [x, z, size, city] of flights.slice(n * share, n * share + share)) {
+      const from = Date.now()
       const url = await page.evaluate(a => photo(...a), [x + size / 2, z + size / 2, size / 2, 1600, city])
-      await table.evaluate(a => lay(...a), [url, x, z, size])
-      if (++done % 20 === 0) console.log(`${done} of ${jobs.length} tiles, ${Math.round((Date.now() - began) / 1000)} s`) } }))
+      if (Date.now() - from > 6e4) console.log(`${Math.round((Date.now() - from) / 1000)} s for ${x},${z}: is something there never ready?`)
+      await table.evaluate(a => lay(...a), [url, tile([x, z, size])])
+      if (++done % 20 === 0) console.log(`${done} of ${flights.length} tiles, ${Math.round((Date.now() - began) / 1000)} s`) } }))
 
-  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out)
-  for (let i = 0; i < sheets.length; i++) {
+  for (const [name] of LEVELS) fs.mkdirSync(`${out}/${name}`, { recursive: true })
+  for (const f of fs.readdirSync(out, { recursive: true })) if (f.endsWith('.webp') && !sheets.some(s => s.file + '.webp' === f)) fs.rmSync(`${out}/${f}`)
+  for (let i = 0; i < fresh.length; i++) {
     const url = await table.evaluate(i => window.sheets[i].c.toDataURL('image/webp', window.sheets[i].quality), i)
-    fs.writeFileSync(`${out}/${sheets[i].file}.webp`, Buffer.from(url.split(',')[1], 'base64')) }
-  const [city, sharp, ...close] = sheets, rows = v => JSON.stringify(v)
+    fs.writeFileSync(`${out}/${fresh[i].file}.webp`, Buffer.from(url.split(',')[1], 'base64')) }
+  const [city, sharp] = sheets, close = sheets.filter(s => s.near), rows = v => JSON.stringify(v)
   fs.writeFileSync(root + '/city/aerial.js', `// Made by tools/aerial.js: where the pictures in city/aerial/ lie, as west, north, east and south in game metres, and their width in pixels.
-CITY.aerial={city:${rows([city.box, city.size[0]])},sharp:${rows([sharp.box, sharp.size[0]])},near:{${close.map(s => `${rows(s.near)}:${rows([s.file, s.box, s.size[0]])}`).join(',\n')}}}\n`)
-  console.log('done in', Math.round((Date.now() - began) / 1000), 's:', sheets.length, 'pictures,', Math.round(fs.readdirSync(out).reduce((n, f) => n + fs.statSync(out + '/' + f).size, 0) / 1024), 'KB')
+CITY.aerial={city:${rows([city.box, city.size[0]])},sharp:${rows([sharp.box, sharp.size[0]])},near:{${close.map(s => `${rows(s.near)}:${rows([s.file, s.box, s.size[0]])}`).join(',\n')}},
+// the squares for the map on M: metres a pixel, the side of one in metres, and which there are
+levels:{${LEVELS.map(([name, scale], n) => `${name}:[${scale},${scale * PIXELS},${rows(cut[n].map(c => c.join('_')).join(' '))}]`).join(',\n')}},
+// the squares of the city that stood when the pictures were taken. The map draws the houses of later ones itself
+built:${rows([...new Set(squares.map(([x, z]) => (x - 250) / 500 + '_' + (z - 250) / 500))].join(' '))}}\n`)
+  console.log('done in', Math.round((Date.now() - began) / 1000), 's:', fresh.length, 'new pictures of', sheets.length + ',', Math.round(sheets.reduce((n, s) => n + fs.statSync(`${out}/${s.file}.webp`).size, 0) / 1024), 'KB')
   await browser.close(); server.close()
 })()

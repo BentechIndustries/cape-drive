@@ -27,18 +27,18 @@ function prepareWalk(SIDE,LEAST){
  // faces back to back, the right one of the two is what the player sees
  const front=new T.MeshBasicMaterial({color:0x000000,side:T.FrontSide,fog:false,toneMapped:false}),back=new T.MeshBasicMaterial({color:0xff00ff,side:T.BackSide,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8}),probe=new T.MeshBasicMaterial({side:T.DoubleSide})
  const sheet=new T.WebGLRenderTarget(SIDE,SIDE),dots=new Uint8Array(SIDE*SIDE*4),eye=new T.PerspectiveCamera(90,1,.06,400)
- const oneSided=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&o.material.side===T.FrontSide&&!o.material.transparent&&!o.material.isShaderMaterial&&o.geometry.attributes.position?.array&&o.userData.still
+ const oneSided=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&o.material.side===T.FrontSide&&!o.material.transparent&&!o.material.isShaderMaterial&&o.geometry.attributes.position?.array&&o.geometry.index?.array!==null&&o.userData.still
  const all=f=>{let look=o=>{if(!o.visible||o===rig||o===onfoot.body.root)return;f(o);for(let c of o.children)look(c)};look(S)}
  // plain copies of what is drawn, seen from both sides. The game lets go of some numbers once they are on the graphics card, so a
- // copy has an attribute of its own
- const bare=new WeakMap,plainOf=o=>{let g=bare.get(o.geometry);if(!g){g=new T.BufferGeometry;let P=o.geometry.attributes.position;g.setAttribute('position',P.isInterleavedBufferAttribute?P:new T.BufferAttribute(P.array,P.itemSize));g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bare.set(o.geometry,g)}
+ // copy has numbers of its own
+ const bare=new WeakMap,plainOf=o=>{let g=bare.get(o.geometry);if(!g){g=new T.BufferGeometry;let P=o.geometry.attributes.position;g.setAttribute('position',P.isInterleavedBufferAttribute?P:new T.BufferAttribute(P.array,P.itemSize));let I=o.geometry.index;g.setIndex(I&&new T.BufferAttribute(I.array,1));g.boundingSphere=o.geometry.boundingSphere;bare.set(o.geometry,g)}
   let m=new T.Mesh(g,probe);m.matrixAutoUpdate=false;m.matrixWorld.copy(o.matrixWorld);m.from=o;return m}
  // a scene of its own to look for wrong sides in: the walls in one colour in front and another behind, whatever is drawn from
  // both sides, and the ground. No trees, people or shadows, so that nothing hides a fault and it takes no time.
  window.walkTo=async(x,z)=>{ // until everything close by is there. Squares further off may still be on their way
   walk=true;person.set(x,0,z);let t=performance.now()
   do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
-  onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
+  onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);for(let i=0;i<24;i++)CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
  let walls=[],stage=new T.Scene,plain=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,fog:false})
  window.lookAt=(x,z,r)=>{
   cullSectors(x,z);walls=[];stage.clear();stage.background=new T.Color(0,0,0)
@@ -146,8 +146,8 @@ function prepareWalk(SIDE,LEAST){
   let thin=[];for(let q of list)if(q.post&&inside_(q)&&!CITY.combat?.x){let G=footing(q.x,q.z);if(q.y0>G+.4||q.y1<G+1)continue;onfoot.harden(q.x,q.z,true);let open=0;for(let [a,b] of [[1,0],[0,1]]){let h=onfoot.solids.first(q.x-a*1.2,q.z-b*1.2,a,b,2.4,G+.9);if(!h)open++}
    if(open===2)thin.push({at:[q.x,G,q.z].map(v=>+v.toFixed(1)),size:[q.x1-q.x0,q.y1-q.y0,q.z1-q.z0].map(v=>+v.toFixed(2)),kind:q.kind})}
   return {air,hang,thin,pieces:list.length}}
- // what the player sees
- window.photo=(x,y,z,X,Y,Z,fov=65)=>{onfoot.body.root.visible=false;cam.near=.09;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(X,Y,Z);cam.updateMatrixWorld();onfoot.hero.y=y;onfoot.fittings(x+9,z);onfoot.fittings(x,z);sunFollows((x+X)/2,(z+Z)/2);daylight(0,x,z);cullSectors(x,z);composeFrame();return renderer.domElement.toDataURL('image/jpeg',.85).split(',')[1]}
+ // what the player sees. A frame sorts the poles and trees of one quarter by distance, so a jump needs many of them
+ window.photo=(x,y,z,X,Y,Z,fov=65)=>{onfoot.body.root.visible=false;cam.near=.09;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(X,Y,Z);cam.updateMatrixWorld();onfoot.hero.y=y;onfoot.fittings(x+9,z);onfoot.fittings(x,z);sunFollows((x+X)/2,(z+Z)/2);daylight(0,x,z);cullSectors(x,z);for(let i=0;i<60;i++)CITY.arrange(x,z);composeFrame();return renderer.domElement.toDataURL('image/jpeg',.85).split(',')[1]}
  // a fault as the player sees it, and beside it the same view with the wrong sides in one colour
  window.faultPhoto=(from,at,size)=>{
   let far=Math.hypot(...from.map((v,i)=>v-at[i])),fov=Math.min(80,Math.max(14,4*Math.atan(Math.max(size,1.5)/far)*180/PI)),c=document.createElement('canvas'),{width:w,height:h}=renderer.domElement,q=c.getContext('2d'),tone=renderer.toneMapping,end=cam.far

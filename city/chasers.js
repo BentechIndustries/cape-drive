@@ -56,21 +56,81 @@ function tend(h,dt){
  if(h.stuck>TIRED&&!h.climb){h.quit=clock+1e9;h.quitAt=[person.x,hero.y,person.z];h.stuck=0;if(up)h.stop?b.act='leave':down(h)}}
 function chase(dt){
  for(let h of fight.brawlers)if(!after.has(h)&&!h.move&&climbs(h)){
-  if(!after.size&&CITY.response.state().phase!=='out')climbers.forget()
+  if(!after.size&&!CITY.patrol.out())climbers.forget()
   after.add(h);h.move=move;h.rate=RATE[h.tikkop?'tikkop':h.jacker?'jacker':'driver'];h.quit=h.misses=h.stuck=0;h.near=1e9;h.descends=false}
  for(let h of after){
   if(!h.brawl||!people.includes(h)){after.delete(h);climbers.rest(h);h.move=null;h.climbs=h.descends=false;continue} // it is over
   if(h.local&&!h.angry&&!isUp(h)&&!h.climb&&!h.scaling){after.delete(h);climbers.rest(h);h.move=null;h.descends=false;continue} // calm again
   tend(h,dt)}
- if(after.size&&CITY.response.state().phase!=='out')climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
+ if(after.size&&!CITY.patrol.out())climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
 
-// F, for a player who hangs on a wall or a pipe: a foot in the face of whoever comes up right underneath
-let stamped=-9
+// ---------------------------------------------------------------- a kick downwards
+// F for a player who holds on to a wall, a pipe, a pole or an edge: the knee comes up and the foot goes down on whoever is
+// underneath, while the hands keep their hold. From the top of a wall, a roof or the arm of a lamp too, for a player who
+// looks down at somebody there. A climber comes off the wall, anybody else reels. stamp() decides on it, kicks() moves the leg.
+const KICK={up:.1,down:.18,back:.3,T:.6} // seconds until the knee is up, the foot is down, it leaves for the wall again and is there
+const HIP=.87,LEG=1.2,HEAD=.15 // the hip above the soles, how far from it a sole gets with the arms stretched, and how far a head's skin is from its middle
+let kicking=null,left=false
+const turn=()=>hero.loose>=0?hero.loose?1:-1:left?1:-1 // which leg: each in turn, but the one beside a hand that is off the pipe
+const free=(a,b)=>{let n=Math.ceil(a.distanceTo(b)/.09);for(let i=1;i<=n;i++){look.lerpVectors(a,b,i/n);if(onfoot.solidAt(look.x,look.z,look.y))return false}return true}
+const hip=()=>new T.Vector3(person.x,hero.y+HIP,person.z)
+// Where the foot meets somebody: on the head, or on the chest of somebody who is nearly as high up
+function crown(h,H){
+ let base=h.up??footing(h.x,h.z),q=h.q?.[2],near=q&&hypot(q.x-h.x,q.z-h.z)<.9,c=new T.Vector3(near?q.x:h.x,Math.min(base+(near?q.y:1.6*(h.scale||1)),H.y-.45),near?q.z:h.z)
+ return c.add(look.subVectors(H,c).setLength(HEAD))}
+// Where the foot is drawn up to before it goes down there: beside the hip, and out over them as far as it takes to get past an edge
+function drawnUp(H,to,side,n){
+ let c=cos(yaw),s=sin(yaw);for(let k of [.35,.8,1.1]){
+  let w=new T.Vector3(H.x+(to.x-H.x)*k+(n?-n.nz*side*.12+n.nx*.08:c*side*.12),H.y-.42,H.z+(to.z-H.z)*k+(n?n.nx*side*.12+n.nz*.08:-s*side*.12))
+  if(free(H,w)&&free(w,to))return w}
+ return null}
+// Whoever is in reach of a foot, at least so far below, and the way there
+function beneath(deep){
+ let best=null,least=9,H=hip(),n=climbers.holding()&&(hero.wall||hero.grip)
+ for(let h of people){
+  let b=h.brawl,down=hero.y-(h.up??footing(h.x,h.z));if(down<deep||down>2.5||far(h)>1.5||h.rag||h.tossed||h.rest||h.seated||h.jack||h.hauled||b?.out||b?.lay||b?.rise)continue
+  let to=crown(h,H),d=to.distanceTo(H),cost=d-(h.climb||b?.fights?.5:0);if(d>=LEG||cost>=least)continue // before a passer-by, whoever is after them
+  let off=n?(h.x-person.x)*-n.nz+(h.z-person.z)*n.nx:(h.x-person.x)*cos(yaw)-(h.z-person.z)*sin(yaw),side=Math.abs(off)>.12?Math.sign(off):turn()
+  let from=drawnUp(H,to,side,n);if(from){least=cost;best={h,to,from,side}}}
+ return best}
 function stamp(){
- if(!climbers.holding()||clock-stamped<.55)return false
- let best=null,near=1.15;for(let h of people){let dy=hero.y-(h.up??1e9),d=far(h);if(h.climb&&!h.rag&&h.brawl&&dy>.5&&dy<2.35&&d<near){near=d;best=h}}
- stamped=clock;hero.jolt=-1.3;impactSound('jump',3,person);if(!best)return true
- let n=hero.wall||hero.grip,x=n?.nx??0,z=n?.nz??1;fight.land(best,x,z,'slam');return true}
+ if(kicking&&kicking.t<KICK.back+.1)return true // the last one is still on its way
+ let held=climbers.holding();if(held&&hero.mode==='climb'&&!hero.pipe)return true // running up a bare wall takes both feet
+ if(!held&&!(hero.mode==='foot'&&hero.grounded&&pitch<-.6&&!hero.slide&&!hero.dodge&&fight.free()))return false
+ let k=beneath(held?.25:.9);if(!k&&!held)return false
+ if(!k){ // nobody there: down the way the player looks, past the wall
+  let n=hero.wall||hero.grip,H=hip(),side=turn();cam.getWorldDirection(look);let {x,y,z}=look,into=Math.min(0,x*n.nx+z*n.nz);x-=n.nx*into;z-=n.nz*into;y=Math.min(y,-.75)
+  let d=new T.Vector3(x,y,z).normalize(),from=drawnUp(H,H.clone().add(look.set(0,-.5,0)),side,n)||H.clone().setY(H.y-.42),to=from.clone().addScaledVector(d,.62)
+  for(let l=.62;l>.1&&!free(from,to);)to.copy(from).addScaledVector(d,l-=.09)
+  k={to,from,side}}
+ left=k.side<0;let H=hip();kicking={...k,to:k.to.sub(H),from:k.from.sub(H),t:0,held,deep:held?.25:.9} // seen from the hip from here on, which may be on a moving car
+ hero.kicks=true;impactSound('jump',3,person);return true}
+// Called by city/combat.js once a frame, right before the body is drawn
+function kicks(dt){
+ let k=kicking;if(!k)return
+ let stays=walk&&!fight.state().out&&(k.held?climbers.holding():hero.mode==='foot'&&hero.grounded)
+ k.t+=dt;if(!stays)k.gone=(k.gone||0)+dt
+ if(k.t>=KICK.T||k.gone>.08||!walk){kicking=null;hero.kicks=false;hero.stamp=hero.peek=0;return}
+ hero.kicks=stays&&k.t<KICK.back
+ let {up,down,back,T:end}=KICK,{t,from,to,side}=k,H=hip(),n=k.held&&(hero.wall||hero.grip)
+ if(k.h&&!k.hit){let now=crown(k.h,H).sub(H);if(now.length()<LEG+.1)to.copy(now)} // they go on climbing meanwhile
+ if(!k.hit&&t>=down){k.hit=true;let on=stays&&beneath(k.deep);if(on)strike(on);else if(!k.h)hero.jolt-=.6}
+ let go=clamp((t-up)/(down-up),0,1)**2,home=ease((t-back)/(end-back)),D=new T.Vector3().subVectors(to,from).normalize()
+ let p=look.lerpVectors(from,to,go-.45*home).add(H),w=ease(t/up)*(1-home)*(k.gone?1-k.gone/.08:1)
+ // the toes point at the wall, or ahead, and up as far as the way of the kick leaves them
+ let ix=n?-n.nx:-sin(yaw),iz=n?-n.nz:-cos(yaw),toe=new T.Vector3(ix*.8,-.6,iz*.8);toe.addScaledVector(D,-toe.dot(D));if(toe.length()<.2)toe.set(ix,0,iz)
+ onfoot.legs[side>0?1:0].aim={x:p.x,y:p.y,z:p.z,w,toe:{x:toe.x,y:toe.y,z:toe.z},sole:{x:D.x,y:D.y,z:D.z},knee:n?[side*.9,.75,.15]:[side*.25,.6,1]}
+ hero.stamp=side*w // the body moves over to the other side, or it would hide the leg from the eye
+ hero.peek=-(.16+(k.h?.5*clamp((pitch+.9)/.9,0,1):0))*w // and the view goes down after the foot, further for a player who isn't looking at them
+ hero.dip=Math.max(hero.dip,clamp(to.length()-.93,.06,.28)*ease((t-up)/(down-up))*(1-home))} // the body goes down with it, and the arms stretch
+function strike({h}){
+ let c=h.climb,n=climbers.holding()&&(hero.wall||hero.grip),x=h.x-person.x,z=h.z-person.z
+ if(c){let o=c.stage==='down'?-1:1;x=(c.from[0]-c.to[0])*o;z=(c.from[2]-c.to[2])*o} // off the wall they are on
+ else if(n&&(hypot(x,z)<.4||x*n.nx+z*n.nz<0)){x=n.nx;z=n.nz}
+ else if(hypot(x,z)<.05){x=-sin(yaw);z=-cos(yaw)}
+ // in the warehouse whoever goes limp is out of it for good, so there it takes a proper fall
+ if(c&&h.up-onfoot.floor(h.x,h.z,h.up-.2)>(mall?.mission?3:1.2))fight.kickOff(h,x,z)
+ else{fight.land(h,x,z,'stamp');let r=h.brawl?.reel;if(r)r.deep=.25}}
 
 // ---------------------------------------------------------------- the tikkop
 const FIRST=[90,240],AGAIN=[300,660] // seconds on foot until the first one, and from one to the next
@@ -94,7 +154,7 @@ const eyeToEye=h=>sees(h.x,height(h)+1.6,h.z,cam.position.x,cam.position.y,cam.p
 function hidden(h){
  let dx=h.x-cam.position.x,dz=h.z-cam.position.z,d=hypot(dx,dz);cam.getWorldDirection(look)
  return d>90||d>12&&dx*look.x+dz*look.z<0||d>16&&!eyeToEye(h)}
-const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.response.state().phase==='idle'&&CITY.danger.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.danger.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
 // On the railway or right beside it, or on a platform
 const TRACK=9
@@ -235,4 +295,4 @@ function people_(){
    let h=make(x,z,Math.random()*2*PI);h.local=true;h.site=s;h.trip.pause=chance(0,4);h.gaze=h.r;locals.push(h);break}}}
 
 function step(dt){if(!dt)return;clock+=dt;tikkop(dt);chase(dt)}
-return {step,stamp,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()
+return {step,stamp,kicks,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()

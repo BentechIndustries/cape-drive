@@ -8,10 +8,10 @@ const mix=(a,b,t)=>a+(b-a)*t
 const covers=bucket(20)
 for(let [,p] of lids){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);covers.add(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),p)}
 CITY.onBridge=(x,z)=>covers.at(x,z).some(p=>inside(x,z,p))
-const finer=P=>P.flatMap((b,i)=>{ // a step of a metre where the edge of a bridge comes in between
+const finer=P=>P.flatMap((b,i)=>{ // a step of a metre where the edge of a bridge comes in between, and at the end, where it may run into another
  if(!i)return [b];let a=P[i-1],l=hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,n=Math.ceil(l),at=t=>a.map((v,k)=>mix(v,b[k],t)),seen=new Set()
  for(let k=0;k<=n;k++){let [x,z,,l,r]=at(k/n);for(let o of [l-.4,0,.4-r])seen.add(o+':'+CITY.onBridge(x+nx*o,z+nz*o)).add((o>0?1:o<0?-1:0)+''+CITY.onBridge(x+nx*o,z+nz*o))}
- return ['1','0','-1'].some(o=>seen.has(o+'true')&&seen.has(o+'false'))?Array.from({length:n},(_,k)=>at((k+1)/n)):[b]})
+ return i===P.length-1||['1','0','-1'].some(o=>seen.has(o+'true')&&seen.has(o+'false'))?Array.from({length:n},(_,k)=>at((k+1)/n)):[b]})
 const courses=rows.map(([name,kind,depth,steps])=>{
  let P=finer(steps),low=1e9,s=0,list=P.map(([x,z,half,l,r],i)=>{
   let [a,b]=P[Math.max(0,i-1)],[c,d]=P[Math.min(P.length-1,i+1)],k=hypot(c-a,d-b)||1,nx=-(d-b)/k,nz=(c-a)/k;if(i)s+=hypot(x-P[i-1][0],z-P[i-1][1])
@@ -24,7 +24,11 @@ for(let c of courses){let a=c.list[0],before=courses.find(o=>o!==c&&hypot(o.list
 
 // ---------------------------------------------------------------- how deep is it here?
 const lanes=bucket(20)
-for(let c of courses)for(let i=1;i<c.list.length;i++){let a=c.list[i-1],b=c.list[i],m=Math.max(a.l,a.r,b.l,b.r)+.5;lanes.add(Math.min(a.x,b.x)-m,Math.min(a.z,b.z)-m,Math.max(a.x,b.x)+m,Math.max(a.z,b.z)+m,[a,b])}
+for(let c of courses)for(let i=1;i<c.list.length;i++){let a=c.list[i-1],b=c.list[i],m=Math.max(a.l,a.r,b.l,b.r)+.5;lanes.add(Math.min(a.x,b.x)-m,Math.min(a.z,b.z)-m,Math.max(a.x,b.x)+m,Math.max(a.z,b.z)+m,[a,b,c])}
+// is a point in the channel of another course? Where one runs into another, its banks stop at the edge of that one
+const inOther=(x,z,list)=>lanes.at(x,z).some(([a,b,c])=>{if(c.list===list)return false
+ let dx=b.x-a.x,dz=b.z-a.z,t=((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1);if(t<0||t>1)return false
+ let o=(x-mix(a.x,b.x,t))*mix(a.nx,b.nx,t)+(z-mix(a.z,b.z,t))*mix(a.nz,b.nz,t);return Math.abs(o)<(o>0?mix(a.l,b.l,t):mix(a.r,b.r,t))-.2})
 // the floor of the channel at a point, or the ground g where there is none. Someone up on a bridge stands on the bridge.
 CITY.river=(x,z,g)=>{
  let near=lanes.at(x,z);if(!near.length)return g
@@ -85,7 +89,8 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
   if((i-from)%6===1)o.pieces.push([0,0,0,start,0,i-1])
   o.face([side(a,1,a.half*.6,a.bed),side(b,1,b.half*.6,b.bed),side(b,-1,b.half*.6,b.bed),side(a,-1,a.half*.6,a.bed)],STONES,[0,1,0])
   for(let e of [1,-1]){
-   let ed=q=>e>0?q.l:q.r,under=CITY.onBridge((a.x+b.x)/2+e*(a.nx+b.nx)*(ed(a)+ed(b)-.8)/4,(a.z+b.z)/2+e*(a.nz+b.nz)*(ed(a)+ed(b)-.8)/4)?.62:0,rim=q=>(e>0?q.yl:q.yr)-under,inn=[-e*(a.nx+b.nx)/2,.6,-e*(a.nz+b.nz)/2],strip=(p,q,c,d,want=inn)=>o.face([side(a,e,p(a)[0],p(a)[1]),side(b,e,p(b)[0],p(b)[1]),side(b,e,q(b)[0],q(b)[1]),side(a,e,q(a)[0],q(a)[1])],[c,c,d,d],want)
+   let ed=q=>e>0?q.l:q.r;if((!joined&&a.s<8||!goesOn&&list.at(-1).s-b.s<8)&&inOther((a.x+b.x)/2+e*(a.nx*ed(a)+b.nx*ed(b))/2,(a.z+b.z)/2+e*(a.nz*ed(a)+b.nz*ed(b))/2,list))continue
+   let under=CITY.onBridge((a.x+b.x)/2+e*(a.nx+b.nx)*(ed(a)+ed(b)-.8)/4,(a.z+b.z)/2+e*(a.nz+b.nz)*(ed(a)+ed(b)-.8)/4)?.62:0,rim=q=>(e>0?q.yl:q.yr)-under,inn=[-e*(a.nx+b.nx)/2,.6,-e*(a.nz+b.nz)/2],strip=(p,q,c,d,want=inn)=>o.face([side(a,e,p(a)[0],p(a)[1]),side(b,e,p(b)[0],p(b)[1]),side(b,e,q(b)[0],q(b)[1]),side(a,e,q(a)[0],q(a)[1])],[c,c,d,d],want)
    if(kind){
     let foot=q=>[q.half+.02,q.bed-.02],head=q=>[ed(q)-.3,rim(q)+.16]
     strip(q=>[q.half*.6,q.bed],foot,STONES,DAMP,[0,1,0]);strip(foot,q=>[mix(q.half,ed(q)-.3,.3),mix(q.bed,rim(q),.3)],DAMP,CONCRETE);strip(q=>[mix(q.half,ed(q)-.3,.3),mix(q.bed,rim(q),.3)],head,CONCRETE,CONCRETE)
@@ -109,7 +114,9 @@ for(let {kind,list,depth,joined,goesOn} of courses)for(let from=0;from<list.leng
 // A street goes on over the channel as it lies. What a bridge adds is its underside, its two faces and the walls or rails on them.
 {let cells=new Map(),at=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells.has(k))cells.set(k,tray());return cells.get(k)}
  for(let [how,p] of lids){let o=at(...p[0]),y=(x,z)=>gnd(x,z)-(how?.16:.42),start=o.p.length/3
-  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>[p[i][0],y(...p[i]),p[i][1]]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}
+  let under=(a,b,c)=>{let [l,u,v,w]=[[a,b,c],[b,c,a],[c,a,b]].map(([u,v,w])=>[hypot(u[0]-v[0],u[1]-v[1]),u,v,w]).sort((p,q)=>q[0]-p[0])[0] // in pieces that follow the ground, or a long one comes up through the road
+   if(l>3){let m=[(u[0]+v[0])/2,(u[1]+v[1])/2];under(u,m,w);under(m,v,w)}else{let q=[a,b,c].map(([x,z])=>[x,y(x,z),z]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}}
+  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))under(...t.map(i=>p[i]))
   let e=p.map(q=>hypot(q[0]-p[0][0],q[1]-p[0][1]));o.pieces.push([...p[0],Math.max(...e)+1,start,o.p.length/3])}
  for(let [how,p] of sides)for(let i=1;i<p.length;i++){
   let [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z);if(l<.05)continue
@@ -132,6 +139,7 @@ CITY.solidSources=(x,z)=>{let out=before(x,z)
  return out}
 let last=0;const step=CITY.step
 CITY.step=(x,z,dt)=>{step(x,z,dt);if((last-=dt)>0)return;last=.5;let far=reachOf()*1.2
- for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<far}}
+ for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<(o.userData.far||far)}}
 CITY.courses=courses
+CITY.banks={tray,meshes,earth,TURF,SOIL,STONES,CONCRETE,DAMP,COPE,TIMBER} // for city/ponds.js
 }

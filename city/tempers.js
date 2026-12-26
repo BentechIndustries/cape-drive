@@ -2,7 +2,7 @@
 // bodywork here (aim, called from blowLands in index.html). A blow shakes the car and leaves a small dent. The driver
 // hoots and shouts at the first one. After that it depends on them: brake hard, swerve or speed off to shake the player
 // down, get out and fight, or get out and run. city/traffic.js asks wish() how the car should drive meanwhile, and
-// city/riders.js lets people out and back in. The guards of city/response.js stop and get out at once.
+// city/riders.js lets people out and back in. The guards of city/response.js and the officers of city/police.js stop and get out at once.
 CITY.tempers=(()=>{
 const REACH=1.45,DOWN=2 // how far the fist gets from the eye, and down onto the car the player stands on
 const COOL=14 // seconds after the last blow until a driver has got over it
@@ -11,15 +11,14 @@ const MOODS={
  top:{car:{brake:3,swerve:3,bolt:3,fight:2,run:1},taxi:{brake:1,swerve:1.5,bolt:1,fight:6}},
  side:{car:{bolt:4,shout:2,fight:3,run:1},taxi:{shout:1,bolt:.5,fight:7}}}
 const LAST={brake:1.3,swerve:3.2,bolt:6,shout:3} // how long each goes on, in seconds
-const WORDS={car:['Hey! Get off my car!','Voetsek!','What are you doing?!','Are you mad?!','Leave my car alone!'],taxi:['Hey! Get off my taxi!','Voetsek!','Haibo!','You want to fight?!'],bus:['Hey! Leave the bus alone!'],run:['Take it! Just take it!','Help!'],thief:['Hey! That is not your car!','Thief! Stop!','Haibo! They are stealing that car!','Somebody call the police!'],fare:['Hop in!','Where to?','Room for one more!'],full:['Not leaving yet, sorry!'],welcome:['Move up, move up!','Heita! Hold on tight.','Close the door nicely, please!'],off:['Sharp, I will stop just now.','Next stop, no problem.','OK, getting off here!'],stolen:['Hey! Where are you taking us?!','Stop! Let us out!','Haibo! Stop the taxi!','Driver?! That is not our driver!'],looking:['Hey! Leave them alone!','Yoh! What is wrong with you?!','Somebody call the police!','Haibo!'],shame:['Hey! Stop that!','Hey! Leave them alone!','Haibo! What are you doing?!','Yoh! What is wrong with you?!'],horror:['Somebody call the police!','Stop it! Stop!','You are going to kill somebody!','Haibo! Help them!'],film:['I am filming this!','I have got you on video!','This is going online, my friend.'],helping:['Hey! That is enough!','Leave them alone!','Come, try that with me!'],adt:['Hey! Get away from the vehicle!'],
- // city/danger.js
- rob:['Phone. Give me the phone.','Phone and wallet. Now.','Don’t shout. Just give the phone.','Where’s your phone? Give it here.'],quick:['Quick, quick!','Give it! I’m not asking again.','Come, come, come!'],gotit:['Let’s go!','Run!','Go, go, go!'],nothing:['Nothing? Voetsek!','You’ve got nothing? Get out of here!'],scared:['Leave it! Let’s go!','Somebody’s coming, go!'],
- corner:['Aweh.','Howzit, my bru.','Got a few rand for me, please?','Molo.','Sharp, sharp.'],warn:['Don’t walk here at night, hey.','Put that phone away, my friend.','They robbed someone here just now. Be careful.','Careful on this road, please.'],
- snatch:['My phone! Stop him!','Stop him! He took my phone!','Help! Thief!'],thanks:['Thank you! Thank you so much!','Enkosi! You got my phone back!','Baie dankie, hey!']}
+const WORDS={car:['Hey! Get off my car!','Voetsek!','What are you doing?!','Are you mad?!','Leave my car alone!'],taxi:['Hey! Get off my taxi!','Voetsek!','Haibo!','You want to fight?!'],bus:['Hey! Leave the bus alone!'],run:['Take it! Just take it!','Help!'],thief:['Hey! That is not your car!','Thief! Stop!','Haibo! They are stealing that car!','Somebody call the police!'],fare:['Hop in!','Where to?','Room for one more!'],full:['Not leaving yet, sorry!'],front:['Take the one in front, please!','The front one goes first, my friend!','Not loading yet. Get in at the front!'],terminus:['Cape Town! Everybody off, please!','Last stop, my friend!'],welcome:['Move up, move up!','Heita! Hold on tight.','Close the door nicely, please!'],off:['Sharp, I will stop just now.','Next stop, no problem.','OK, getting off here!'],stolen:['Hey! Where are you taking us?!','Stop! Let us out!','Haibo! Stop the taxi!','Driver?! That is not our driver!'],looking:['Hey! Leave them alone!','Yoh! What is wrong with you?!','Somebody call the police!','Haibo!'],shame:['Hey! Stop that!','Hey! Leave them alone!','Haibo! What are you doing?!','Yoh! What is wrong with you?!'],horror:['Somebody call the police!','Stop it! Stop!','You are going to kill somebody!','Haibo! Help them!'],film:['I am filming this!','I have got you on video!','This is going online, my friend.'],helping:['Hey! That is enough!','Leave them alone!','Come, try that with me!'],adt:['Hey! Get away from the vehicle!'],police:['Police! Step away from the car!'],
+ closed:['Evening. The stadium is closed.','Sorry, no entry today.','Can I help you? We are closed.','Stadium is closed, my friend.'],back:['I said closed. Back down the steps!','Last warning. Move along!','You can\u2019t be here. Go!'],stop:['Hey! Stop!','Security! Stop right there!','Come back here!','You can\u2019t go in there!'],
+ // the officers of city/police.js, and the people in city/witnesses.js who phone them
+ halt:['Police! Don\u2019t move!','Stop! Police!','Stay where you are!','Hands where I can see them!'],dial:['Hello? Police?','Hello, police? Come quickly!'],call:['Somebody is driving into people!','They just ran somebody over!','Please hurry! People are hurt!','Yes, I can still see the car!'],last:['Stop, or we shoot!','Get down! Now!','Last warning!'],easy:['Easy now. Stay like that.','Keep your hands up!','Good. Don\u2019t move.'],down:['Come down from there!','Get down here! Slowly!'],found:['There! Stop!','Police! Stop right there!'],car:['Out of the car! Now!','Engine off! Get out!']}
 const {hero}=onfoot,moved=new Set(),any=a=>a[Math.floor(Math.random()*a.length)]
 const own=(o,x,z)=>{let u=sin(o.r),w=cos(o.r),dx=x-o.x,dz=z-o.z;return [dx*w-dz*u,dx*u+dz*w]} // to its left, and forward
 const kindOf=o=>o.kind==='bus'?'bus':o.kind==='taxi'?'taxi':'car'
-const theirs=o=>!!CITY.response?.cars.includes(o)
+const theirs=o=>CITY.patrol?.of(o)?.rules
 
 // ---------------------------------------------------------------- the blow
 const look=new T.Vector3()
@@ -44,7 +43,7 @@ function struck({o,x,z,left,on,above},power=1){
  let s=o.shaking??={roll:0,nose:0,vr:0,vn:0};s.vr+=.5*power*(above?left/W*.7||.25:-Math.sign(left)*Math.min(1,Math.abs(left)/W));s.vn+=.12*power*(above?1:on/L);moved.add(o)
  if(!above&&o.kind!=='bus'){ // the dents are in the sides, so a blow on the roof leaves none
   let end=(L-Math.abs(on))<(W-Math.abs(left)),k=end?Math.sign(on):Math.sign(left);CITY.crash?.dentOther(1.5+power,o,{x,z,nx:end?u*k:w*k,nz:end?w*k:-u*k})}
- if(theirs(o)){shout(o,'adt');CITY.response.provoke();return}
+ if(theirs(o)){shout(o,theirs(o).id);theirs(o).provoke();return}
  if(!(o.run?.[3]>0)||o.stop)return // nobody at the wheel
  upset(o,above,parked)}
 
@@ -70,11 +69,11 @@ const wish=o=>{let m=o.temper;return !m||m.t<=0?null:m.mood==='fight'||m.mood===
 const box=document.createElement('div');box.id='shout9';box.hidden=true;document.body.append(box)
 document.head.insertAdjacentHTML('beforeend','<style>#shout9{position:absolute;left:0;top:0;z-index:4;pointer-events:none;background:#fff9ea;color:#14252a;border-radius:12px;padding:6px 12px;font:bold 15px Arial;white-space:nowrap}#shout9[hidden]{display:none}</style>')
 let said=null;const at=new T.Vector3()
-// o: a car, or somebody on foot
-function shout(o,kind){if(said&&said.o===o&&said.t>1.2)return;said={o,t:2.4};box.textContent=any(WORDS[kind])}
+// o: a car, or somebody on foot. kind: one of WORDS, or a list of sentences to choose from
+function shout(o,kind){if(said&&said.o===o&&said.t>1.2)return;said={o,t:2.4};box.textContent=any(WORDS[kind]||kind)}
 function speak(dt){
  if(!said)return
- said.t-=dt;let {o}=said;if(said.t<=0||o.gone||!walk&&CITY.garage?.mine!==o||o.q&&o.rag){said=null;box.hidden=true;return}
+ said.t-=dt;let {o}=said;if(said.t<=0||o.gone||!walk&&CITY.garage?.mine!==o&&!o.police&&!o.caller||o.q&&o.rag){said=null;box.hidden=true;return}
  if(o.q)at.set(o.x,(o.up??(mall?.on?0:gnd(o.x,o.z)))+2.05,o.z);else at.set(o.x,o.matrix[13]+heightAt(FLEET[o.kind],0)+.45,o.z)
  if(onfoot.carrier===o){at.x+=sin(o.r)*2.2;at.z+=cos(o.r)*2.2}
  at.project(cam);let off=at.z>1||at.x<-1||at.x>1
@@ -94,7 +93,7 @@ function step(dt){
   if(s){
    s.vr+=(-150*s.roll-7*s.vr)*dt;s.vn+=(-150*s.nose-7*s.vn)*dt;s.roll+=s.vr*dt;s.nose+=s.vn*dt
    if(Math.abs(s.vr)+Math.abs(s.vn)<.004&&Math.abs(s.roll)+Math.abs(s.nose)<.0006)o.shaking=null
-   if(!o.on&&!theirs(o))standFleet(o)} // parked cars are not moved by anyone else
+   if(!o.on&&!o.rank&&!theirs(o))standFleet(o)} // parked cars are not moved by anyone else
   if(m){
    m.t-=dt;m.calm-=dt
    let mood=wish(o),want=mood==='swerve'?m.side*.55*sin(m.t*4.2)*ease((LAST.swerve-m.t)*3)*ease(m.t*3)*clamp((o.speed-1)/4,0,1):0,was=o.sway||0

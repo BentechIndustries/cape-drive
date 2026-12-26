@@ -69,7 +69,7 @@ function rail(i,line,col=0xb9bdbd,every=2){
   left=(Math.ceil((l-left)/every)*every-(l-left))%every}
  post(i,line.at(-1),1.02,.05,col)}
 
-const CONCRETE=0x8f908e,PALE=0xa3a4a1,DARK=0x55575a,SOFFIT=0x8c8a83,STEEL=0xe6e8e6,GRATE=0x7f8587,TAN=0xb7a88c,YELLOW=0xd9a514
+const CONCRETE=0x8f908e,PALE=0xa3a4a1,DARK=0x55575a,SOFFIT=0x8c8a83,GATE=0x3c4448,STEEL=0xe6e8e6,GRATE=0x7f8587,TAN=0xb7a88c,YELLOW=0xd9a514
 
 // ================================================================ what is seen from far away
 // ---- the skin: twelve pale bands with a dark line between them. Only its outside is drawn here, so that from inside one
@@ -222,7 +222,7 @@ for(let k=0;k<6;k++){
  flight(18,L4+3.05);go(1.5,0);flight(18,L6);d0=i;go(3,0);land6.push([d0,i])
  line.push(at(i,U0+(W-.06)/spoke(i).w,y));rail(i0+3,line,0xb9bdbd,2.4)
  let end=at(i,.8+.05/spoke(i).w,y);rail(i,[line.at(-1),end])
- STAIRS.push({i0,d4:doors4.at(-1),i})
+ STAIRS.push({i0,d4:doors4.at(-1),i,mid,run:edge.map(([i,y,j])=>[(i+j)/2,y])}) // run: the middle of every step
  // the slab under it and its outer side, with the yellow and black warning on its low end
  let low=y=>y-.42
  for(let q=0;q<edge.length;q+=6){let [a,ya]=edge[q],e=edge[Math.min(edge.length-1,q+6)],b=e[0],yb=e[1];if(q+6>=edge.length)b=edge.at(-1)[2]
@@ -250,13 +250,24 @@ for(let i=5,n=0;i<N;i+=12)for(let y of [D,L4]){ // pushed against the wall, betw
 // ---- the columns that carry the roof, just inside the skin
 for(let i=1;i<N;i+=2){let u=y=>skinU(i,y)-1.15/spoke(i).w,Y=[D,12,18,25,31,under(i,.86)+.4],r=k=>k<1?.6:.42
  for(let k=1;k<Y.length;k++)bar('near',i,at(i,u(Y[k-1]),Y[k-1]),at(i,u(Y[k]),Y[k]),.42,.05+r(k),TAN,false)}
-// ---- the fence under the edge of the skin, with the gates
-const fenceU=i=>skinU(i,11)-.004,gates=[];for(let i=0;i<N;i+=12)gates.push([i-.75,i+.75])
+// ---- the fence under the edge of the skin, with the gates. Three of the twelve are open, each at the top of a flight of
+// steps, and city/stadium-guards.js has somebody at every one of them. The others are locked: two leaves of steel bars as high
+// as the fence beside them, which can still be climbed.
+const fenceU=i=>skinU(i,11)-.004,gates=[],OPEN=[36,72,96];for(let i=0;i<N;i+=12)gates.push([i-.75,i+.75])
+const OPEN_NAMES=OPEN.map(i=>i/12+1),OTHERS='Closed|Use gate '+OPEN_NAMES.slice(0,-1).join(', ')+' or '+OPEN_NAMES.at(-1)
 steps(0,N,gates,(i,j)=>{let B=bin('near',i),n=Math.round((j-i)*22)
  for(let h of [.25,2.3])bar('near',i,at(i,fenceU(i),D+h),at(j,fenceU(j),D+h),.05,.06,DARK,false)
  for(let k=0;k<n;k++){let p=at(i+(j-i)*k/n,fenceU(i),D);put(B,[p,[p[0]+.035,p[1],p[2]],[p[0]+.035,p[1]+2.5,p[2]],[p[0],p[1]+2.5,p[2]]],DARK)}})
-gates.forEach(([a,b],g)=>{let w=(b-a)*arc(a+.75,.86),n=Math.floor(w/1.45),i=a+.75
- for(let k=0;k<=n;k++){let e=a+(b-a)*k/n;bar('near',i,at(e,fenceU(i)-.006,D),at(e,fenceU(i)+.006,D),.28,1.05,k%n?0x9aa0a2:DARK)}
+gates.forEach(([a,b],g)=>{let w=(b-a)*arc(a+.75,.86),n=Math.floor(w/1.45),i=a+.75,open=OPEN.includes(i)
+ if(!open){
+  let u=fenceU(i),B=bin('near',i),m=q=>a+(b-a)*q/w,bars=Math.round(w/.13) // q metres along the gate
+  for(let [p,q] of [[.17,w/2-.03],[w/2+.03,w-.17]]){
+   for(let h of [.08,1.15,2.36])bar('near',i,at(m(p),u,D+h),at(m(q),u,D+h),.06,.1,GATE,false)
+   for(let q_ of [p,q])bar('near',i,at(m(q_),u-.0004,D+.05),at(m(q_),u+.0004,D+.05),.07,2.45,GATE)}
+  for(let k=2;k<bars-1;k++){let q=w*k/bars;if(Math.abs(q-w/2)<.08)continue;let p=at(m(q),u,D+.1),o=at(m(q+.035),u,D+.1);put(B,[p,o,[o[0],o[1]+2.3,o[2]],[p[0],p[1]+2.3,p[2]]],GATE)}
+  bar('near',i,at(m(w/2-.13),u,D+1.02),at(m(w/2+.13),u,D+1.02),.13,.17,YELLOW) // the lock
+  for(let s of [1,-1])sign(m(w/2-2.9),m(w/2-.5),u+s*.05/spoke(i).w,D+1.72,2.7,.36,OTHERS,{out:s>0,bg:'#a3271f'})
+ }else for(let k=0;k<=n;k++){let e=a+(b-a)*k/n;bar('near',i,at(e,fenceU(i)-.006,D),at(e,fenceU(i)+.006,D),.28,1.05,k%n?0x9aa0a2:DARK)}
  for(let e of [a,b])bar('near',i,at(e,fenceU(i)-.002,D),at(e,fenceU(i)+.002,D),.3,3.1,DARK)
  bar('near',i,at(a,fenceU(i),D+3.1),at(b,fenceU(i),D+3.1),.3,.6,0x24445c)
  for(let s of [1,-1])sign(a,b,fenceU(i)+s*.15/spoke(i).w,D+3.4,4.6,.5,'Gate '+(g+1),{out:s>0})})
@@ -278,9 +289,9 @@ for(let h of HATCH){
   for(let d of [d0,d1])put(bin('roof',i),[sp(d,s0,Y(d)-.08),sp(d,s1,Y(d)-.08),sp(d,s1,Y(d)),sp(d,s0,Y(d))],col)}
  const ladder=(d,s,y0,y1,side)=>{ // side: 1 when the climber stands on the outer side of it
   for(let e of [-.22,.22])bar('roof',i,sp(d,s+e,y0),sp(d,s+e,y1),.05,.05,YELLOW,false)
-  for(let y=y0+.3;y<y1;y+=.3)bar('roof',i,sp(d,s-.22,y),sp(d,s+.22,y),.035,.035,YELLOW,false)
+  let n=0;for(let y=y0+.3;y<y1;y+=.3,n++)bar('roof',i,sp(d,s-.22,y),sp(d,s+.22,y),.035,.035,YELLOW,false)
   let D_=d+.09*side*-1;put(bin('roof',i),[sp(D_,s-.9,y0),sp(D_,s+.9,y0),sp(D_,s+.9,y1-.02),sp(D_,s-.9,y1-.02)],0xa9adae) // the steel sheet it is bolted to
-  let [x,,z]=sp(D_,s,0);addHold({pipe:true,bare:true,x,z,nx:q.x*side,nz:q.z*side,y0:base+y0,y1:base+y1,off:.09,col:C3(YELLOW)},ownHolds)}
+  let [x,,z]=sp(D_,s,0);addHold({pipe:true,bare:true,x,z,nx:q.x*side,nz:q.z*side,y0:base+y0,y1:base+y1,off:.09,col:C3(YELLOW),ladder:{y:base+y0+.3175,step:.3,n,w:.22}},ownHolds)}
  let t=TIERS[2],yTop=t.y(i,19),back=(t.u1-h.ladder)*W,walk=d=>under(i,uAt(d))+.35,yWalk=walk(0)
  // 1. a gap in the wall behind the top row, and a steel bridge from it
  plate(back-.3,.12,-.9,.9,yTop);for(let s of [-.86,.86])rail(i,[sp(back+.1,s,yTop),sp(.06,s,yTop)],YELLOW,1.1)
@@ -296,7 +307,7 @@ for(let h of HATCH){
  bar('roof',i,sp(end+1.2,.55,g(end+1.2)-.12),sp(end+1.2,1.75,g(end+1.2)-.12),.1,.3,STEEL)
  put(bin('roof',i),[sp(end+1.25,.55,g(end+1.2)+.18),sp(end+1.25,1.75,g(end+1.2)+.18),sp(end+1.75,1.75,g(end+1.2)+1.2),sp(end+1.75,.55,g(end+1.2)+1.2)],STEEL) // the lid
  sign(over(i,1,t.u1),over(i,2.5,t.u1),t.u1,yTop+.86,1.6,.52,'Roof access|Staff only',{bg:'#d9a514',ink:'#151515'})
- CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
+ CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.g=g;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
 // the wall behind the top row, open at the two bridges
 {let t=TIERS[2],gaps=HATCH.map(h=>[over(h.i,-.8,t.u1),over(h.i,.8,t.u1)]),y=i=>t.y(i,19);round('near',[t.u1,i=>y(i)-1],[t.u1,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1+.003,i=>y(i)-1],[t.u1+.003,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1,i=>y(i)+1.15],[t.u1+.003,i=>y(i)+1.15],PALE,gaps)}
 CITY.rests.push(at(STAIRS[0].i-.3,.78,L6),at(STAIRS[3].i-.3,.78,L6))
@@ -358,5 +369,5 @@ for(let {kind,v,c,t} of whole.values()){
  let o=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissive:0x111111}));Object.assign(o.userData,{still:true,solid:false,within:200,stadium:'signs'});o.receiveShadow=true;S.add(o)}
 // The functions above live on in the plan, and with them everything they can reach. The lists take 40 MB.
 bins_.clear();whole.clear();memo.clear()
-CITY.stadiumPlan={at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,spoke}
+CITY.stadiumPlan={at,flat,base,D,L4,L6,TIERS,HATCH,STAIRS,flights,square,DOORS,doorTop,spoke,skinU,fenceU,gates,OPEN,open2,land6,arc}
 }
