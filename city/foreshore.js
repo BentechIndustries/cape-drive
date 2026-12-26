@@ -97,7 +97,7 @@ const post=(g,u,v,y,h,w,col)=>{let [x,z]=g.at(u,v);pole(col,x,y+h/2,z,w,h,w)}
 function sign(g,u,v,y,w,h,[nu,nv],text,fg,bg,font='bold'){
  let cv=document.createElement('canvas'),k=Math.min(512/Math.max(w,h),128);cv.width=Math.round(w*k);cv.height=Math.round(h*k);let c=cv.getContext('2d');if(bg){c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height)}
  c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';let lines=[].concat(text);lines.forEach((s,i)=>{c.font=`${font} ${cv.height/lines.length*.74}px Arial`;c.fillText(s,cv.width/2,cv.height*(i+.55)/lines.length,cv.width*.96)})
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
+ let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.6,envMapIntensity:.4})),[x,z]=g.at(u,v)
  o.position.set(x,y,z);o.rotation.y=Math.atan2(nu*E[0]+nv*F[0],nu*E[1]+nv*F[1]);o.userData.still=true;plaques.add(o)}
 
@@ -128,8 +128,8 @@ site('bowl',3866,-29,g=>{
  return [
  [shapeOf(g,[[-103,-50],[-103,-6],[-112,-6],[-125,5],[-148,-16],[-161,-28],[-164,-36],[-160,-45],[-152,-50]]),13,0xcfcabd,p=>{ // the auditorium, shaped like a ship's bow
   walls(p,-2,4.2,stone);walls(p,4.2,9.5,glass(0x2f3f47,0xd6d6d0,{w:2,m:.06,fh:5.3}),{curved:true});walls(p,9.5,13,plain(WHITE),{});lid(p,13,0xe6e6e1,13);rim(p,13,.6,WHITE);bands(p,9.3,9.3,9,.4,1,WHITE,13)}],
- [R(-101,-77,-52,36),68,0x4d6472,p=>{ // hotel
-  mass(p,0,64,hotel,{roof:0xb4b6b4,edge:1.4,rimCol:0xd4d7d6});walls(p,-2,0,plain(0x6e7478));mass(R(-98,-80,-44,30),64,68,plain(0xb9bfc1,21),{edge:0});slab(g,-101.6,-76.4,31,36.6,0,70,0x7f949d,13,'shell')
+ [shapeOf(g,[[-101,-52],[-77,-52],[-77,36],[-101,25]]),68,0x4d6472,p=>{ // hotel, its end cut off at a slant along the freeway
+  let end=shapeOf(g,[[-101.6,20],[-76.4,31],[-76.4,36.6],[-101.6,25.6]]);mass(p,0,64,hotel,{roof:0xb4b6b4,edge:1.4,rimCol:0xd4d7d6});walls(p,-2,0,plain(0x6e7478));mass(shapeOf(g,[[-98,-44],[-80,-44],[-80,28],[-98,20]]),64,68,plain(0xb9bfc1,21),{edge:0});walls(end,0,70,plain(0x7f949d,13));lid(end,70,0x7f949d,13,'shell')
   for(let v of [-20,8])slab(g,-101.4,-100.9,v-.5,v+.5,0,64,0xc7ced0,13,'shell');slab(g,-77,-70,-12,6,4.2,.4,WHITE)}],
  [R(-77,176,-14.5,-6.5),19,0xe9e8e3,p=>{ // the gallery
   walls(p,-2,18.4,front);lid(p,19,0xf0efeb,13);for(let [a,b] of [[-15.6,-13.9],[-7.1,-5.4]])slab(g,-77,177,a,b,18,1.1,0xeeeeea,13,'shell');lid(R(-77,176,-14.5,-6.5),18.05,0x9aa0a0,13,'shell',true)

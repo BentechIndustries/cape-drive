@@ -28,13 +28,13 @@ function words(f,a,b,y,h,text,col,{up=.16,shade,edge,font='bold',o=0}={}){
  let k=Math.min(110,2040/(b-a)),W=Math.round((b-a)*k),H=Math.round(h*1.7*k),line=edge?h*k*.13:0,dx=shade?.05*k:0,cv=document.createElement('canvas');cv.width=W;cv.height=H
  let c=cv.getContext('2d');c.font=`${font} ${h*k/.72}px Arial`;c.textBaseline='alphabetic';c.lineJoin='round';let w=(W-line-dx)/c.measureText(text).width
  for(let [ink,x,y] of [...shade?[[shade,dx,.07*k]]:[],[col,0,0]]){c.setTransform(w,0,0,1,line/2+x,H/2+h*k/2+y);if(edge){c.strokeStyle=edge;c.lineWidth=line;c.strokeText(text,0,0)}c.fillStyle=ink;c.fillText(text,0,0)}
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
+ let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
  let m=new T.Mesh(new T.PlaneGeometry(b-a,H/k),new T.MeshStandardMaterial({map:t,transparent:true,alphaTest:.04,depthWrite:false,roughness:.6,envMapIntensity:.4})),[x,z]=g.at(...spot(f,(a+b)/2,o+up)),n=(f[0]?F:E).map(q=>q*f[1])
  m.position.set(x,y,z);m.rotation.y=Math.atan2(...n);m.renderOrder=4;m.userData.still=true;plaques.add(m)}
 // a round board with whatever `paint` puts on its canvas of 256 by 256
 function disc(f,s,y,d,o,paint){
  let cv=document.createElement('canvas');cv.width=cv.height=256;let c=cv.getContext('2d');c.textAlign='center';c.textBaseline='middle';paint(c)
- let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let m=new T.Mesh(new T.PlaneGeometry(d,d),new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.5,envMapIntensity:.4})),[x,z]=g.at(...spot(f,s,o)),n=(f[0]?F:E).map(q=>q*f[1])
+ let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let m=new T.Mesh(new T.PlaneGeometry(d,d),new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.5,envMapIntensity:.4})),[x,z]=g.at(...spot(f,s,o)),n=(f[0]?F:E).map(q=>q*f[1])
  m.position.set(x,y,z);m.rotation.y=Math.atan2(...n);m.userData.still=true;plaques.add(m)}
 const spotOn=(c,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(128,128,r,0,7);c.fill()}
 // blue with a white edge and the name of the hospital group across it

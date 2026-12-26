@@ -37,7 +37,10 @@ ROADS = [
     ((4487, 1269), (4253, 1095), 8.5), ((4469, 1119), (4662, 1455), 8.5)]
 
 # corners of buildings right beside a road, which has to narrow for them: the road, the corner, whether it stays narrow from there on
-CORNERS = [(6, (3812.4, -121.8), True), (1, (3305.7, -197.2), False)]
+CORNERS = [(1, (3305.7, -197.2), False)]
+# where a road opens out on its left before it ends: the road, and by how much at so many metres from its end
+WIDER = [(6, [(0, 4.2), (23, 3.3), (43, 2.8), (73, 1.5), (93, .9), (113, .6), (133, 0)])]
+FOOT, BEND = .067, 12  # how steeply a ramp climbs from the street, and over how many metres it bends up to that
 
 
 def way(p, i):
@@ -139,6 +142,32 @@ def tuck(rows, main, stub):
             q[0] = round(q[0] + side * more / 2 * dz, 2); q[1] = round(q[1] - side * more / 2 * dx, 2); q[4:] = [round(w + more, 2)]
 
 
+def widen(w, p, more):
+    s = run(p); old = [q[:2] for q in p]
+    for i, q in enumerate(p):
+        e = float(np.interp(s[-1] - s[i], *zip(*more))); dx, dz = way(old, i)
+        if e: q[:2] = [round(q[0] + e / 2 * dz, 2), round(q[1] - e / 2 * dx, 2)]; q[4:] = [round(w + e, 2)]
+
+
+def feet(rows, main):
+    """level() starts each ramp with a step of up to two metres and leaves dips where two roads join. A ramp climbs from the
+    street at FOOT instead, after a bend of BEND metres, until it is as high as the road was. A dip gets the height between its neighbours."""
+    ends = {}
+    for n in main:
+        p = rows[n][1]; s = run(p)
+        for e, near in (0, 1), (-1, -2):
+            if p[e][3] > .3: ends.setdefault((round(p[e][0]), round(p[e][1])), []).append((p[e], p[near], e)); continue
+            for q, d in zip(p, abs(s - s[e])):
+                y = p[e][2] + FOOT * (d * d / 2 / BEND if d < BEND else d - BEND / 2)
+                if q[2] > y: lift(q, max(y, q[2] - q[3]))
+    for joint in ends.values():
+        slope = lambda k: [(k * (b[2] - a[2])) / math.dist(a[:2], b[:2]) for a, b, e in joint if (e == 0) == (k > 0)]
+        up, on = slope(-1), slope(1)
+        if up and on and max(abs(a - b) for a in up for b in on) > .04:
+            y = (np.mean([b[2] for _, b, e in joint if e]) + np.mean([b[2] for _, b, e in joint if not e])) / 2
+            for a, _, _ in joint: lift(a, y)
+
+
 def shape(rows):
     found = {}
     for n, row in enumerate(rows):
@@ -194,12 +223,15 @@ def shape(rows):
             for i, q in enumerate(P):
                 c = min(range(len(O)), key=lambda j: math.dist(O[j][:2], q[:2])); d, y, _ = at(O, *q[:2]); u, v = way(P, i), way(O, c)
                 if abs(y - q[2]) < 3 and u[0] * v[0] + u[1] * v[1] < -.7 and d < (was[n][i] + was[m][c]) / 2 + .1: q[4:] = [round(min(q[4] if len(q) > 4 else 99, max(d - .1, 7)), 2)]
+    feet(rows, main)
     for k, corner, on in CORNERS:
         if k not in found: continue
         p = rows[found[k]][1]; s = run(p); c = min(range(len(p)), key=lambda i: math.dist(p[i][:2], corner)); room = 2 * at(p, *corner)[0] - 1
         for i, q in enumerate(p):
             most = room + max(0, 0 if on and i > c else abs(s[i] - s[c]) - 6) * .13
             if most < (q[4] if len(q) > 4 else rows[found[k]][0]): q[4:] = [round(float(most), 2)]
+    for k, more in WIDER:
+        if k in found: widen(*rows[found[k]][:2], more)
     flare(rows, main)
     pick = lambda k: rows[found[k]] if k in found else None
     road = lambda *ks: [(rows[found[k]][0], rows[found[k]][1]) for k in ks if k in found]
