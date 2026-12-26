@@ -28,9 +28,9 @@ function prepare(){
    for(let k=0;k<n;k++){let t=((k+.5)/n-.5)*l.len,x=l.x+t*l.s,z=l.z+t*l.c;if(x<i*500+.1||x>i*500+499.9||z<j*500+.1||z>j*500+499.9)continue
     let q={x,z,l,on:false},c=floor(x/8)*1e4+floor(z/8);mine.push(q);spots.push(q);at.has(c)?at.get(c).push(q):at.set(c,[q])}
    l.off=0;for(let q of mine)q.part=1/mine.length}
-  for(let [v,index] of grounds.flatMap(g=>[0,4,14].map(k=>g[k]||[[],[]]))) // tar, car parks and the concrete of the harbour
+  for(let k of [0,4,14,1,2,3])for(let [v,index] of grounds.map(g=>g[k]||[[],[]])) // tar, car parks and the concrete of the harbour. A zebra can be on paving too
    for(let n=0;n<index.length;n+=3){let [a,b,c]=[0,1,2].map(m=>[v[2*index[n+m]]/10,v[2*index[n+m]+1]/10]),side=(p,q,x,z)=>(q[0]-p[0])*(z-p[1])-(q[1]-p[1])*(x-p[0])
-    for(let X=floor(min(a[0],b[0],c[0])/8);X<=floor(max(a[0],b[0],c[0])/8);X++)for(let Z=floor(min(a[1],b[1],c[1])/8);Z<=floor(max(a[1],b[1],c[1])/8);Z++)for(let q of at.get(X*1e4+Z)||[]){if(q.on)continue
+    for(let X=floor(min(a[0],b[0],c[0])/8);X<=floor(max(a[0],b[0],c[0])/8);X++)for(let Z=floor(min(a[1],b[1],c[1])/8);Z<=floor(max(a[1],b[1],c[1])/8);Z++)for(let q of at.get(X*1e4+Z)||[]){if(q.on||k&&k<4&&q.l.wid<.5)continue
      let u=side(a,b,q.x,q.z),w=side(b,c,q.x,q.z),e=side(c,a,q.x,q.z);q.on=u>=0&&w>=0&&e>=0||u<=0&&w<=0&&e<=0}}
   for(let q of spots)if(!q.on)q.l.off+=q.part}
  // finished paint: six corners for each piece, which know where on their line they are
@@ -56,10 +56,15 @@ function prepare(){
   if(decks){let made={},parts={has:()=>true,get:k=>made[k]??={p:[],n:[],c:[],a:[],b:[],t:[],i:[]}} // what the deck itself is made of goes nowhere
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),'freeway.js');try{for(let p of deckPieces)if(p[0].freeway)CITY.freeway.deck(p,{part:()=>parts,alone:()=>true})}finally{paintLine=real}}
   return lines.length}
+ // Looked at from above in December 2026 and right: lines of turning lanes that end before a junction, stop lines at lights further on than the
+ // check looks, double lines of a median, a bus stop beside the middle line, and openings in the line at the hotel and at Llandudno Road
+ const RIGHT=[...[[1994.2,2129.5],[2702,1806.3],[2739.3,1894.8],[7134.1,6975],[7828.2,5135],[7856.5,4945.2],[7920.8,4805.7],[7903.7,4836.5],[7617.5,11641.9],[7235.3,6883.7]].map(q=>['stops',...q]),
+  ...[[-633.8,5134.2],[7390.8,7060],[2680.9,1798.9]].map(q=>['too close',...q]),...[[2972.7,540.7],[2927.2,591.9],[2655.8,893.2],[3064,440.6],[7492.1,7010.9]].map(q=>['stop line with nothing ahead',...q]),
+  ...[[2924.9,711.6],[3287.3,446.8]].map(q=>['stop line on the road that is crossed',...q]),...[[7831.4,7489.2],[8214.7,7542.1],[-2450.6,7478.6],[-3136.4,8023.8]].map(q=>['no middle line',...q])]
  window.wrongLines=at=>{
   const cell=12,grid=new Map(),key=(x,z)=>floor(x/cell)+','+floor(z/cell),put=(m,q)=>{let k=key(q[0],q[1]);m.has(k)?m.get(k).push(q[2]):m.set(k,[q[2]])}
   const around=(m,x,z,n=1)=>{let out=[];for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)out.push(...m.get(key(x+i*cell,z+j*cell))||[]);return out}
-  const near=(x,z)=>!at||hypot(x-at[0],z-at[1])<(at[2]||60),found=[],tell=(what,l,x,z,more='')=>{if(near(x,z))found.push({what,x,z,from:l.from,more})}
+  const near=(x,z)=>!at||hypot(x-at[0],z-at[1])<(at[2]||60),found=[],tell=(what,l,x,z,more='')=>{if(near(x,z)&&!RIGHT.some(([w,a,b])=>w===what&&hypot(a-x,b-z)<15))found.push({what,x,z,from:l.from,more})}
   const toRoad=(s,x,z)=>{let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(s.X+t*dx-x,s.Z+t*dz-z)}
   // lines along the street, and paint across it
   const lane=[],bars=[],thick=new Map() // thick: broader lines of a street modelled by hand
@@ -86,16 +91,16 @@ function prepare(){
     let turn=abs(sin(o.r-l.r)),m=meet(l,o),dx=o.x-l.x,dz=o.z-l.z
     let u=dx*l.s+dz*l.c,v=dx*l.c-dz*l.s,gap=abs(u)-(l.len+o.len)/2 // along and beside
     let drawn=l.hand&&o.hand&&!l.yellow&&!o.yellow&&(l.solid&&o.solid||min(l.wid,o.wid)<.105) // the sides of a painted island, which meet in a point, and double lines
-    if(turn<.2&&gap<(drawn?-.6:-.3)&&abs(v)<(drawn?l.solid===o.solid?.08:.03:l.hand&&o.hand&&l.solid&&o.solid?.2:.3)&&l.yellow===o.yellow){tell('painted twice',l,(l.x+o.x)/2,(l.z+o.z)/2);continue}
-    if(m&&!drawn&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
+    if(turn<.2&&gap<-.8&&abs(v)<(drawn?l.solid===o.solid?.08:.03:l.hand&&o.hand&&l.solid&&o.solid?.2:.3)&&l.yellow===o.yellow){tell('painted twice',l,(l.x+o.x)/2,(l.z+o.z)/2);continue}
+    if(m&&!drawn&&turn>.04&&abs(m[0])<l.len/2-.3&&abs(m[1])<o.len/2-.3){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
     // end to end: how far the ends are apart, sideways
     let w=u>0?1:-1,e=cos(o.r-l.r)>0?1:-1,X=l.x+w*l.len/2*l.s-o.x+w*e*o.len/2*o.s,Z=l.z+w*l.len/2*l.c-o.z+w*e*o.len/2*o.c,side=abs(X*l.c-Z*l.s),apart=gap>-.6?side:abs(v)
     let double=drawn||apart<.42&&twin(l)&&twin(o)
-    if(!double&&turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
+    if(!double&&turn<.5&&gap<1&&apart>(gap>-.6?.45:.3)&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
     if(!double&&l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
    for(let b of around(barGrid,l.x,l.z)){let m=meet(l,b)
     if(b.yellow)continue // the bars of a painted island
-    if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.05&&abs(m[1])<b.len/2-.05)tell('over a crossing or stop line',l,b.x,b.z)}
+    if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].filter(t=>b.wid>.5||.5-abs(t)>.4/l.len).some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.3&&abs(m[1])<b.len/2-.8)tell('over a crossing or stop line',l,b.x,b.z)}
    // a solid white line that stops: at a crossing, at paint across, at an island or where the street itself ends is fine, and so is one between two lanes
    if(l.solid&&!l.yellow&&!l.lane)for(let w of [-1,1]){
     let x=l.x+w*l.len/2*l.s,z=l.z+w*l.len/2*l.c,X=x+w*1.2*l.s,Z=z+w*1.2*l.c

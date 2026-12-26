@@ -1,6 +1,7 @@
 """The reservoirs, dams and ponds: basins dug into the ground, with level water in them and an edge that stops cars.
 
     python tools/ponds.py
+    python tools/ponds.py new    only the ones that city/ponds-data.js does not have yet, without the map's files
 
 Writes city/ponds-data.js, which city/ponds.js digs out and fills. Outlines are OpenStreetMap's, from the same Overture
 files as tools/city.py. How deep a basin is, how far its water lies below the edge and what its banks are made of is judged
@@ -52,6 +53,72 @@ PONDS = [
     ('a garden in Tamboerskloof', (1835.5, 2563.9), 'stone', dict(kerb=.2, wide=.25, water=.15, deep=.6, tone=0x2b4f4d)),
     ('a garden in Tamboerskloof', (1857.1, 2593.4), 'stone', dict(kerb=.2, wide=.25, water=.15, deep=.8, tone=0x2b6f78)),
 ]
+# The other dams and garden ponds, which nobody has looked at on a picture: made by their size, with the outline that the squares
+# have. (a point in it, its size, the level of its edge if the ground there is not level already, `flat`)
+SIZES = {
+    'dam': ('bank', dict(steps=[(2, 1), (6, 2.2), (12, 3.5)], water=.8, fade=24, tone=0x1b302b, bright=.75, turf=0x5a6330)),
+    'pond': ('bank', dict(steps=[(1, .5), (2.6, 1), (4, 1.4)], water=.4, fade=14, tone=0x28382a, bright=.65, turf=0x64752f)),
+    'garden': ('stone', dict(kerb=.25, wide=.25, water=.15, deep=.6, fade=8, tone=0x25403a)),
+}
+OTHERS = [
+    (10294.8, 4703.4, 'garden', -4, 3),
+    (10239, 4892.7, 'pond', 0.59, 1),
+    (10159.9, 4998.5, 'garden', 1.01, 1),
+    (10166, 5002, 'garden', 1.06, 1),
+    (8995.4, 10244.1, 'pond', None, 3),
+    (8767, 6347.9, 'garden', None, 3),
+    (8764, 6342.6, 'garden', None, 3),
+    (8756, 6354.3, 'garden', None, 3),
+    (8659.3, 6275.9, 'garden', 12.64, 3),
+    (8652.4, 6278.9, 'garden', 12.47, 3),
+    (8639.5, 6188, 'pond', None, 3),
+    (8617.4, 6348.8, 'garden', None, 3),
+    (8291.4, 14261.2, 'pond', 0.45, 1),
+    (6636.4, 11064.4, 'pond', None, 3),
+    (6446.3, 10945.5, 'pond', None, 3),
+    (6310.1, 9492.7, 'pond', None, 3),
+    (6069.6, 5566.4, 'dam', 129.48, 1),
+    (6149.2, 9404.3, 'pond', None, 3),
+    (5454.8, 10797.4, 'garden', 42.98, 3),
+    (4469.7, 8104.9, 'garden', 116.03, 3),
+    (4445, 8088.1, 'garden', 116.3, 3),
+    (4340, 8071.6, 'pond', None, 3),
+    (4243.8, 8097.4, 'garden', 131.67, 3),
+    (4106.4, 8123.1, 'garden', 151.22, 3),
+    (4072.7, 8132.8, 'garden', 154.19, 3),
+    (4056, 7975.9, 'garden', 156.36, 3),
+    (3854.4, 8367.1, 'dam', None, 3),
+    (3824.7, 12083, 'pond', None, 3),
+    (3776.1, 11897.8, 'garden', 65.65, 1),
+    (3495, 13881.3, 'dam', None, 3),
+    (3441.3, 13022.2, 'dam', None, 3),
+    (3360.6, 13921.1, 'dam', 38.55, 3),
+    (3302, 13969.4, 'pond', None, 3),
+    (3101.8, 12810.4, 'garden', None, 3),
+    (3082.3, 12788, 'garden', None, 3),
+    (261.1, 10611.8, 'pond', None, 3),
+    (-613.6, 11538.1, 'pond', None, 3),
+    (-916.1, 10990.2, 'pond', None, 3),
+    (-938, 11037.9, 'garden', 39.57, 3),
+    (-971.4, 10950, 'pond', None, 3),
+    (-1632.7, 12468.5, 'pond', None, 3),
+    (-1820.1, 11638.8, 'garden', 17.1, 3),
+    (-1853.7, 10863, 'pond', 78.2, 3),
+    (-1880.4, 10899, 'garden', 74.73, 1),
+    (-2045.5, 11212, 'pond', None, 3),
+    (-2754.9, 13158.5, 'garden', -2.12, 3),
+    (-2830.3, 13106, 'pond', None, 3),
+]
+
+
+def sized(x, z, size, level, flat):
+    kind, how = SIZES[size]; how = dict(how, cut=1)
+    if level is None: del how['fade']
+    else: how.update(level=level, flat=flat)
+    return ({'dam': 'a dam', 'pond': 'a pond', 'garden': 'a garden pond'}[size], (x, z), kind, how)
+
+
+PONDS += [sized(*o) for o in OTHERS]
 # (what, a point in it, how wide its path is). A running track of fine gravel is mapped as the loop that people run. The squares
 # paint all that lies within it, in the blue of a stadium, which looks like water beside a reservoir. It is lawn with a path round it.
 TRACKS = [('Lower De Waal Park', (2620, 2146), 1.9)]
@@ -82,7 +149,35 @@ def rings(g, tight=.04):
     return out
 
 
+def basin(name, kind, how, found):
+    """The water of a pond, its edge, and the row that the game reads."""
+    water = Polygon(found.exterior) if found.geom_type == 'Polygon' else found; edge = water.buffer(how.get('out', 0) + .06, join_style='mitre' if not how.get('out') else 'round')
+    row = dict(name=name, kind=kind, shape=rings(water, .08)[0], rim=rings(edge)[0])
+    if 'steps' in how: row['steps'] = [[deep, rings(edge.buffer(-d), .08)] for d, deep in how['steps'] if edge.buffer(-d).area > 1]
+    if 'wide' in how: row['inner'] = rings(edge.buffer(-how['wide'], join_style='mitre'))
+    if 'pave' in how: row['pave'] = rings(edge.buffer(how['pave']), .08)[0]
+    for k in ('water', 'deep', 'kerb', 'level', 'fade', 'tone', 'bright', 'turf'):
+        if k in how: row[k] = how[k]
+    if 'level' in how: row['ground'] = [list(q) for q in how['ground']] if 'ground' in how else rings(edge.buffer(how['flat']), .3)[0]
+    return water, edge, row
+
+
+def new():
+    """Adds the ponds of OTHERS that are not in the file yet."""
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city'); file = f'{out}/ponds-data.js'; text = open(file, encoding='utf8').read()
+    start = text.index('CITY.ponds=[') + len('CITY.ponds='); end = text.index('\nCITY.runningTracks'); there = [Polygon(r['shape']).buffer(.5) for r in json.loads(text[start:end])]
+    drawn = painted(out); rows = []
+    for name, at, kind, how in PONDS[-len(OTHERS):]:
+        if any(t.contains(Point(at)) for t in there): continue
+        found = next((g for g in drawn if g.contains(Point(at))), None)
+        if found is None: sys.exit(f'{name}: no water on the map at {at}')
+        rows.append(basin(name, kind, how, found)[2])
+    text = text[:end - 1] + ''.join(',\n ' + json.dumps(r, separators=(',', ':')) for r in rows) + text[end - 1:]
+    open(file, 'w', encoding='utf8').write(text); print(len(rows), 'more basins, ponds-data.js', len(text) // 1000, 'kB'); return 0
+
+
 def main():
+    if sys.argv[1:] == ['new']: return new()
     from city import OUT, gp, lines, shape, world
     paths = [(2.2 if x['class'] == 'footway' else 1.8, world(shape(x['g']))) for x in gp.fetch('transportation', 'segment') if x['class'] in ('footway', 'path')]
     mapped = [world(shape(x['g'])).buffer(0) for x in gp.fetch('base', 'water') if 'Polygon' in x['g']['type'] and x['subtype'] not in ('ocean', 'river', 'stream')]
@@ -90,17 +185,10 @@ def main():
     for name, at, kind, how in PONDS:
         p = Point(at); found = [g for g in drawn if g.contains(p)] if how.get('cut') else sorted((g for g in mapped if g.contains(p)), key=lambda g: g.area)
         if not found: sys.exit(f'{name}: no water on the map at {at}')
-        water = Polygon(found[0].exterior) if found[0].geom_type == 'Polygon' else found[0]; edge = water.buffer(how.get('out', 0) + .06, join_style='mitre' if not how.get('out') else 'round'); spoken.append(water.buffer(.5))
-        row = dict(name=name, kind=kind, shape=rings(water, .08)[0], rim=rings(edge)[0])
-        if 'steps' in how: row['steps'] = [[deep, rings(edge.buffer(-d), .08)] for d, deep in how['steps'] if edge.buffer(-d).area > 1]
-        if 'wide' in how: row['inner'] = rings(edge.buffer(-how['wide'], join_style='mitre'))
-        if 'pave' in how: row['pave'] = rings(edge.buffer(how['pave']), .08)[0]
-        for k in ('water', 'deep', 'kerb', 'level', 'fade', 'tone', 'bright', 'turf'):
-            if k in how: row[k] = how[k]
+        water, edge, row = basin(name, kind, how, found[0]); spoken.append(water.buffer(.5))
         if not how.get('cut') and kind != 'own':
             over = [(w, part) for w, line in paths if line.intersects(water) for part in lines(line.intersection(edge.buffer(.4)))]
             if over: row['decks'] = [[w, [[round(float(v), 2) for v in q] for q in part.coords]] for w, part in over if part.length > 1.5]
-        if 'level' in how: row['ground'] = [list(q) for q in how['ground']] if 'ground' in how else rings(edge.buffer(how['flat']), .3)[0]
         if kind == 'own': del row['rim']
         rows.append(row)
     left = [g for g in drawn if not any(s.intersects(g.representative_point()) for s in spoken) and not any(g.buffer(1).contains(Point(q)) for q in ELSEWHERE)]

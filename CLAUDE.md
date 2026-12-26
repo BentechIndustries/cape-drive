@@ -19,6 +19,7 @@ The README explains how the game is put together. These rules are easy to miss:
   * `node tools/check_street.js <area>` or `--at x,z,radius` for awnings and balconies that float, posts and trees in the road, and signs that are cut off, covered or have a pole through them
   * `node tools/check_invisible.js --at x,z,radius` for things that stop you although nothing is drawn there
   * `node tools/check_steps.js --at x,z,radius` where there are public steps: nothing may stand on one or shut it off from its street
+  * `node tools/check_bumps.js --at x,z,radius` for steps in the road where a bridge or a ramp begins, after adding streets or raised roads
   * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_water.js` after adding water or an area with ponds: no car may get onto a pond or a dam, and whoever falls in has to get out
   * `node tools/check_lines.js --at x,z,radius` for lane lines, stop lines and crossings that cross, jump, are missing, painted twice or only half there, after adding or changing streets
