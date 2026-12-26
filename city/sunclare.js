@@ -66,9 +66,9 @@ function offices(){
   for(let r of rings(i)){let p=cut(r,true),o=grow(p,OUT)
    pairs(cut(r)).forEach(([a,b])=>strip(a,b,i))
    pairs(p).forEach(([a,b],k)=>{let [A,B]=[o[k],o[(k+1)%o.length]]
-    wall('shell',A,B,lo,lo+BAND,PALE,26,JOINTS);lying('shell',[A,B,b,a],lo+BAND,1,PALE);if(i)lying('shell',[A,B,b,a],lo,-1,SHADE)
+    wall('shell',A,B,lo,lo+BAND,PALE,29,JOINTS);lying('shell',[A,B,b,a],lo+BAND,1,PALE);if(i)lying('shell',[A,B,b,a],lo,-1,SHADE)
     if(a[2]!==i+1)return // the edge round the roof of the parts that end here
-    wall('shell',A,B,hi,hi+EDGE,PALE,26,JOINTS);wall('shell',b,a,hi,hi+EDGE,SHADE);lying('shell',[A,B,b,a],hi+EDGE,1,PALE);lying('shell',[A,B,b,a],hi,-1,SHADE)})
+    wall('shell',A,B,hi,hi+EDGE,PALE,29,JOINTS);wall('shell',b,a,hi,hi+EDGE,SHADE);lying('shell',[A,B,b,a],hi+EDGE,1,PALE);lying('shell',[A,B,b,a],hi,-1,SHADE)})
    // the window across a corner, between two piers
    r.forEach((q,k)=>{let c=!finned(q)&&corner(r,k);if(!c)return;lying('shell',c,lo+BAND,1,PALE);lying('shell',c,hi,-1,SHADE);for(let e of c.slice(1))box('shell',e[0]+(q[0]-e[0])*.12,e[1]+(q[1]-e[1])*.12,lo+BAND,FLOOR-BAND,.34,.34,PALE)})}}
  for(let [n,p] of BLOCKS){let y=LOW+n*FLOOR+.12;lying('shell',cut(p,true),y,1,ROOF,10)
@@ -76,7 +76,7 @@ function offices(){
   p.forEach((q,i)=>{if(!finned(q))return;let o=p.at(i-1),e=p[(i+1)%p.length],a=hypot(q[0]-o[0],q[1]-o[1]),b=hypot(e[0]-q[0],e[1]-q[1]),c=min(CUT,a*.42,b*.42),m=max(...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([s,t])=>storeys(q[0]+s*.05,q[1]+t*.05)).filter(k=>k<n));if(m>0)lying('shell',[q,at(q,e,c/b),at(q,o,c/a)],LOW+m*FLOOR+.12,1,ROOF,10)})}
  // the underside
  for(let p of rings(0))if(p.reduce((n,q,i)=>{let e=p[(i+1)%p.length];return n+q[0]*e[1]-q[1]*e[0]},0)>0)lying('shell',grow(cut(p,true),OUT),LOW,-1,UNDER,8)
- for(let [a,b,s] of BLANK)for(let i of s)wall('shell',a,b,LOW+i*FLOOR+BAND-.02,LOW+(i+1)*FLOOR+.02,WALL,26,[1.6,0,0,0],OUT-.03)
+ for(let [a,b,s] of BLANK)for(let i of s)wall('shell',a,b,LOW+i*FLOOR+BAND-.02,LOW+(i+1)*FLOOR+.02,WALL,29,[1.6,0,0,0],OUT-.03)
  for(let [a,b,s] of LOUVRES)for(let i of s){let y=LOW+i*FLOOR+BAND;wall('trim',at(a,b,-.2),at(a,b,1.2),y,y+FLOOR-BAND,PALE,8,ONE,.1);wall('trim',a,b,y+.08,y+FLOOR-BAND-.08,GREY,6,ONE,.13)}
  for(let [a,b,s] of RECESSES)for(let i of s){let y=LOW+i*FLOOR+BAND;wall('trim',a,b,y,y+FLOOR-BAND,DEEP,13,ONE,.07);wall('trim',a,at(a,b,.42),y,y+FLOOR-BAND,GREY,6,ONE,.1);wall('trim',at(a,b,.44),b,y+.72,y+.77,FRAME,13,ONE,.1)}}
 
@@ -108,14 +108,14 @@ function columns(){
 // Parking decks behind bands of concrete: from p to q, the height of the wall at the foot, the bands
 function decks(p,q,{wallTop=2.3,rows=[[3.15,4.4],[5.25,6.55]],deep=7,foot=true}={}){
  let l=hypot(q[0]-p[0],q[1]-p[1]),n=[(q[1]-p[1])/l,(p[0]-q[0])/l],inwards=(a,d)=>[a[0]-n[0]*d,a[1]-n[1]*d],P=inwards(p,deep),Q=inwards(q,deep)
- if(foot){let g=min(...[0,.25,.5,.75,1].map(t=>ground(...at(p,q,t))))-.4;wall('shell',p,q,g,wallTop,PLASTER,26,[4.2,0,0,0]);wall('shell',q,p,g,wallTop,SHADE,8,ONE,.22);lying('shell',[p,q,inwards(q,.22),inwards(p,.22)],wallTop,1,PLASTER)}
- for(let [a,b] of rows){wall('shell',p,q,a,b,WALL,26,JOINTS);wall('shell',inwards(q,.18),inwards(p,.18),a+.4,b,SHADE);lying('shell',[p,q,inwards(q,.18),inwards(p,.18)],b,1,WALL)
-  lying('shell',[p,q,Q,P],a+.02,-1,UNDER,26,[0,0,1.25,0]);lying('shell',[p,q,Q,P],a+.42,1,GREY)}
+ if(foot){let g=min(...[0,.25,.5,.75,1].map(t=>ground(...at(p,q,t))))-.4;wall('shell',p,q,g,wallTop,PLASTER,29,[4.2,0,0,0]);wall('shell',q,p,g,wallTop,SHADE,8,ONE,.22);lying('shell',[p,q,inwards(q,.22),inwards(p,.22)],wallTop,1,PLASTER)}
+ for(let [a,b] of rows){wall('shell',p,q,a,b,WALL,29,JOINTS);wall('shell',inwards(q,.18),inwards(p,.18),a+.4,b,SHADE);lying('shell',[p,q,inwards(q,.18),inwards(p,.18)],b,1,WALL)
+  lying('shell',[p,q,Q,P],a+.02,-1,UNDER,29,[0,0,1.25,0]);lying('shell',[p,q,Q,P],a+.42,1,GREY)}
  wall('shell',P,Q,-1,LOW,DEEP,13);if(foot)lying('shell',[p,q,Q,P],wallTop-.98,1,GREY) // the lowest cars stand half a storey up
  // lamps on the undersides, and the roofs of parked cars over the edge
  for(let i=0,k=max(1,round(l/6));i<k;i++){let t=(i+.5)/k;for(let y of [rows[0][0],rows[1][0],LOW]){let m=inwards(at(p,q,t),min(deep*.6,2.2+i%3*.9));box('trim',...m,y-.06,.1,abs(n[1])>.5?1.3:.16,abs(n[1])>.5?.16:1.3,WHITE,13)}}
  for(let i=0,k=round(l/2.9);i<k;i++){let h=(i*7+round(l))%5;if(h>2||deep<4)continue;let m=inwards(at(p,q,(i+.5)/k),2.7),y=[wallTop-1.1,rows[0][1]-.95,rows[1][1]-1][h],c=[0xd8dadb,0x3a3f45,0x8d9296,0x7a2a28,0xf0f0ee][(i*3+h)%5],w=abs(n[1])>.5;box('trim',...m,y+.62,.62,w?1.5:2.2,w?2.2:1.5,DEEP,13);box('trim',...m,y+1.2,.1,w?1.42:2,w?2:1.42,tone(c),13);box('trim',...m,y+.1,.56,w?1.78:4,w?4:1.78,tone(c),13)}}
-const plain=(p,q,y0,y1,colour=WALL,win=[1.85,3.1,0,0],out=0)=>wall('shell',p,q,y0,y1,colour,26,win,out)
+const plain=(p,q,y0,y1,colour=WALL,win=[1.85,3.1,0,0],out=0)=>wall('shell',p,q,y0,y1,colour,29,win,out)
 const foot=(p,q)=>min(ground(...p),ground(...q),ground(...at(p,q,.5)))-.4
 function below(){
  // Protea Road, between the corner columns: two decks, broken by two stair towers
@@ -128,7 +128,7 @@ function below(){
  {let g=foot([90.6,23.2],[84,23.2]);for(let i=0;i<5;i++)wall('shell',[87.2,23.2],[84,23.2],i?1.2+i*1.4:g,i<4?2.6+i*1.4:LOW,WALL,8,ONE,.06+i*.09);for(let i=1;i<5;i++)lying('trim',[[87.2,23.26+i*.09],[84,23.26+i*.09],[84,23.17+i*.09],[87.2,23.17+i*.09]],1.2+i*1.4,-1,SHADE)
   plain([88.5,23.2],[87.2,23.2],g,LOW,WALL,[3,3.1,0,0],.5);wall('shell',[88.5,23.7],[88.5,23.2],g,LOW,WALL);wall('shell',[90.6,23.2],[88.5,23.2],g,2,PLASTER);wall('shell',[90.6,23.2],[88.5,23.2],3.2,4.6,WALL);wall('shell',[90.6,23.2],[88.5,23.2],5.9,7.2,WALL)}
  // the tall blank wall of panels, down to the pavement
- {let g=foot([84,26],[76.9,26]);plain([84,26],[76.9,26],g,LOW+.05,WALL,[1.75,2.95,0,0],OUT-.03);wall('shell',[84,23.2],[84,26.32],g,LOW,WALL,26,[1.5,2.95,0,0]);wall('shell',[76.9,26.32],[76.9,24.3],g,LOW,WALL,8);plain([76.9,24.3],[75.4,24.3],g,LOW,WALL,ONE);wall('trim',[82,26],[80.6,26],1.55,2.25,WHITE,13,ONE,OUT)}
+ {let g=foot([84,26],[76.9,26]);plain([84,26],[76.9,26],g,LOW+.05,WALL,[1.75,2.95,0,0],OUT-.03);wall('shell',[84,23.2],[84,26.32],g,LOW,WALL,29,[1.5,2.95,0,0]);wall('shell',[76.9,26.32],[76.9,24.3],g,LOW,WALL,8);plain([76.9,24.3],[75.4,24.3],g,LOW,WALL,ONE);wall('trim',[82,26],[80.6,26],1.55,2.25,WHITE,13,ONE,OUT)}
  // behind the ramp: decks at half the height of the others, a white gate, and the bins
  decks([75.9,26],[73.5,26],{rows:[[2.1,3.3],[5,6.2]],foot:false,deep:1.6});decks([73.5,26],[73.5,31.8],{rows:[[2.1,3.3],[5,6.2]],foot:false,deep:6});wall('shell',[75.9,24.3],[75.9,26],2.1,3.3,WALL);wall('shell',[75.9,24.3],[75.9,26],5,6.2,WALL);decks([73.5,31.8],[66.5,31.8],{rows:[[2.1,3.4],[5,6.4]],foot:false,deep:6});decks([64.8,33.6],[64.8,40.2],{rows:[[2.1,3.4],[5,6.4]],foot:false,deep:5})
  wall('shell',[66.5,31.8],[64.8,33.6],2.1,3.4,WALL);wall('shell',[66.5,31.8],[64.8,33.6],5,6.4,WALL);wall('shell',[66.5,25.8],[59.8,25.8],-1,LOW,DEEP,13);wall('shell',[59.8,25.8],[59.8,33.6],-1,LOW,DEEP,13)
@@ -143,7 +143,7 @@ function below(){
   plain([1.5,48],[1.5,45.6],g,LOW);plain([1.5,42.2],[1.5,40.2],g,LOW);plain([1.5,37],[1.5,31.7],g,LOW);plain([1.5,24.6],[1.5,20],g,LOW);for(let [a,b] of [[45.6,42.2],[40.2,37]]){plain([1.5,a],[1.5,b],5.25,LOW);wall('shell',[5.5,a],[5.5,b],g,5.3,DEEP,13);wall('shell',[1.5,a],[5.5,a],g,5.3,DIM,13);wall('shell',[5.5,b],[1.5,b],g,5.3,DIM,13);lying('shell',[[1.5,a],[1.5,b],[5.5,b],[5.5,a]],5.24,-1,DIM);lying('shell',[[1.5,a],[1.5,b],[5.5,b],[5.5,a]],ground(1.5,(a+b)/2)+.02,1,PAVER);solidLine([5.4,a],[5.4,b])}
   D(35.6,33.5,ground(1.5,34.5)-.1,5.4,GREY,6);for(let v of [46.7])D(v+.5,v-.5,5.2,6.4,GREY,6)
   // the way in: a dark hall under two bands, a barrier, and the sign over it
-  for(let [y0,y1] of [[3.3,4.8],[5.9,7.35]]){plain([1.5,31.7],[1.5,24.6],y0,y1,WALL,JOINTS);lying('shell',[[1.5,31.7],[1.5,24.6],[9,24.6],[9,31.7]],y0,-1,UNDER,26,[0,0,1.25,0]);lying('shell',[[1.5,31.7],[1.5,24.6],[9,24.6],[9,31.7]],y0+.4,1,GREY)}
+  for(let [y0,y1] of [[3.3,4.8],[5.9,7.35]]){plain([1.5,31.7],[1.5,24.6],y0,y1,WALL,JOINTS);lying('shell',[[1.5,31.7],[1.5,24.6],[9,24.6],[9,31.7]],y0,-1,UNDER,29,[0,0,1.25,0]);lying('shell',[[1.5,31.7],[1.5,24.6],[9,24.6],[9,31.7]],y0+.4,1,GREY)}
   wall('shell',[9,31.7],[9,24.6],g,LOW,DEEP,13);wall('shell',[1.5,31.7],[9,31.7],g,LOW,DIM);wall('shell',[9,24.6],[1.5,24.6],g,LOW,DIM);lying('shell',[[1.5,31.7],[1.5,24.6],[9,24.6],[9,31.7]],ground(1.5,28)+.02,1,PAVER);solidLine([3.2,31.7],[3.2,24.6])
   let G=ground(1.5,28);box('trim',2.6,28.1,G,1.1,.35,.4,tone(0xd9b22c),13);beam('trim',[2.6,27.8],[2.6,25],G+.92,.1,.06,WHITE,13);for(let v of [27.4,26.6,25.8])beam('trim',[2.6,v],[2.6,v-.35],G+.915,.11,.07,tone(0xb8322c),13)
   text('P',1.4,28.6,4.1,.75,.95,[-1,0],0x26282b);wall('trim',[1.5,30.2],[1.5,26.6],3,3.3,WHITE,13,ONE,.08);text('2M HEIGHT',1.38,28.4,3.15,2.3,.26,[-1,0],0xb8322c)}
@@ -204,7 +204,7 @@ function entrance(){
  // the roof: a flat disc that thins out to its edge, a smaller one under it, and one column
  arc('shell',[[3.7,4.35],[5.6,4.35],[6.3,4.62],[6.3,5],[5.9,5.06],[.01,5.1]],36,[SHADE,SHADE,WHITE,WHITE,ROOF],8);arc('shell',[[.01,4.1],[3.6,4.1],[3.7,4.35]],28,[tone(0xd9d9d2),WHITE],8);level(Y);turned('trim',x,z,[[.46,P-.1],[.46,4.12]],16,tone(0xe6dfc6),8);furniture.push([x,z,x,z,.48,false])
  // glass between them, with two white drums that turn
- let p=[49.6,42.4],q=[41.9,50];wall('shell',p,q,P-.8,4.4,FRAME,19,[9,1,.05,.5]);wall('trim',p,q,3,3.14,FRAME,13,ONE,.06);wall('trim',p,q,P,P+.12,FRAME,13,ONE,.06);for(let i=0;i<9;i++)if(i%3)wall('trim',at(p,q,(i+.06)/9),at(p,q,(i+.94)/9),3.2,4.3,BROWN,13,ONE,.05);wall('shell',p,q,4.4,LOW,WALL,26,[2.7,0,0,0]);solidLine(p,q)
+ let p=[49.6,42.4],q=[41.9,50];wall('shell',p,q,P-.8,4.4,FRAME,19,[9,1,.05,.5]);wall('trim',p,q,3,3.14,FRAME,13,ONE,.06);wall('trim',p,q,P,P+.12,FRAME,13,ONE,.06);for(let i=0;i<9;i++)if(i%3)wall('trim',at(p,q,(i+.06)/9),at(p,q,(i+.94)/9),3.2,4.3,BROWN,13,ONE,.05);wall('shell',p,q,4.4,LOW,WALL,29,[2.7,0,0,0]);solidLine(p,q)
  for(let t of [.28,.72]){let m=at(p,q,t),[X,Z]=S(m[0]+.25,m[1]+.25);level(Y);turned('trim',X,Z,[[1.15,P],[1.15,P+2.5],[1.15,P+2.95],[.01,P+3]],16,[tone(0x5a6468),WHITE,WHITE],13);for(let i=0;i<3;i++){let a=-.7+i*.7,[u,v]=[X+1.16*cos(a),Z+1.16*sin(a)];block(store('trim',u,v),u,v,Y+P,2.5,.12,.06,cos(a),sin(a),C3(WHITE),13,.3)}furniture.push([X,Z,X,Z,1.15,false])}
  // a round pale tub with shrubs beside the steps
  {let [X,Z]=[7267.2,6946.6],h=gnd(X,Z)-Y;level(Y);turned('trim',X,Z,[[1.15,h-.3],[1.3,h+.95],[1.12,h+.95],[1.1,h+.8],[.01,h+.8]],18,[WALL,WALL,WALL,tone(0x4a3a2c)]);for(let i=0;i<7;i++){let a=i*2.4,r=i?.72:0,u=X+r*cos(a),v=Z+r*sin(a);turned('trim',u,v,[[.3,h+.75],[.46,h+1.05],[.3,h+1.35+i%3*.12],[.02,h+1.5+i%3*.12]],7,tone([0x55753d,0x6b8a4a,0x47653a][i%3]),18)}furniture.push([X,Z,X,Z,1.3,false])}
@@ -220,9 +220,9 @@ function entrance(){
 const HUNG=[[22,60],[39.4,60],[39.4,65.2],[33.4,65.2],[33.4,67.8],[31,67.8],[31,73.5],[24.9,73.5],[24.9,75.8],[22,75.8]] // hangs lower than the rest
 function slab(){
  // square hollows in the underside, painted
- for(let [a,b,c,d,y] of [[-2.2,21.8,66.8,75.6,LOW],[.4,21.8,75.8,81.2,LOW],[22.3,31,66.8,73.4,6.2]])lying('shell',[[a,c],[b,c],[b,d],[a,d]],y-.012,-1,UNDER,26,[0,0,1.1,0])
+ for(let [a,b,c,d,y] of [[-2.2,21.8,66.8,75.6,LOW],[.4,21.8,75.8,81.2,LOW],[22.3,31,66.8,73.4,6.2]])lying('shell',[[a,c],[b,c],[b,d],[a,d]],y-.012,-1,UNDER,29,[0,0,1.1,0])
  lying('shell',HUNG,6.2,-1,UNDER);let p=cut(HUNG.map(q=>[...q,1])),o=grow(p,OUT-.02)
- pairs(p).forEach(([a,b],k)=>{if(a[1]<60.1&&b[1]<60.1)return;let west=a[0]<22.1&&b[0]<22.1,[A,B]=west?[a,b]:[o[k],o[(k+1)%o.length]];wall('shell',A,B,6.2,LOW+.02,PALE,26,JOINTS);wall('shell',b,a,6.2,6.62,SHADE,8,ONE,.12);lying('shell',[A,B,b,a],6.2,-1,SHADE);if(!west)wall('trim',A,B,LOW+.04,LOW+.3,DEEP,13,ONE,.045)})}
+ pairs(p).forEach(([a,b],k)=>{if(a[1]<60.1&&b[1]<60.1)return;let west=a[0]<22.1&&b[0]<22.1,[A,B]=west?[a,b]:[o[k],o[(k+1)%o.length]];wall('shell',A,B,6.2,LOW+.02,PALE,29,JOINTS);wall('shell',b,a,6.2,6.62,SHADE,8,ONE,.12);lying('shell',[A,B,b,a],6.2,-1,SHADE);if(!west)wall('trim',A,B,LOW+.04,LOW+.3,DEEP,13,ONE,.045)})}
 function roofs(){
  let top=n=>LOW+n*FLOOR+.12
  for(let [u,v,w,d,n,h] of [[31,33,9,12,6,3.2],[8,30,8,14,6,2.8],[28,6,12,7,6,2.6],[49.5,6,7,6,5,2.6],[34,53.6,8,6,4,2.4],[8,61.6,9,5,3,2.2]])box('shell',u,v,top(n),h,w,d,PALE,8),box('trim',u,v,top(n)+h,.12,w+.5,d+.5,SHADE,8)

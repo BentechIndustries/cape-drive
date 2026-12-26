@@ -661,6 +661,7 @@ function roadAt(x,z,skip=-1){
  for(let s of roadCells.at(x,z)){if(s.id===skip)continue
   let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1),d=hypot(x-s.X-t*dx,z-s.Z-t*dz)-(s.kerb?s.kerb(t,dx*(z-s.Z)-dz*(x-s.X)>0):s.w/2) // kerb: where the two sides of a road differ
   if(d<best){best=d;seg=s}}
+ if(skip===-1&&CITY.tar)best=CITY.tar(x,z,best) // a crossing whose kerbs are drawn by hand: city/annandale-corner.js
  return [best,seg]}
 // The nearest place `room` metres behind the kerb for what would stand in the road: a tree, a mast, the corner of a garden
 // wall. The same place again if it is fine already, and null if there is none within `most` metres.
@@ -1642,7 +1643,7 @@ void facade(inout vec4 diffuse_){
   float r=h21(id+vH.y*71.),drop=step(1.-.55*h21(id.yx+vH.y*13.),fract(fy))*step(.72,r)*(1.-smoothstep(.3,1.2,far));
   vec3 pane=paint*(.72+.5*vn(vec2(f.x*.05,f.y*.03)+vH.y*20.))*(.86+.28*r*grain+.07);pane=mix(pane,vec3(.42,.42,.4)*(.5+paint),drop*(vH.w>.2&&vH.w<.3?0.:.5));
   paint=mix(pane,edge,b);fGlass=1.-b;fRough=mix(.8,.07,fGlass);fGlassN=vec3((vec2(r,h21(id.yx+vH.y*7.))-.5)*.022*fGlass,0.);}
- else if(type==26){ // concrete: panels with joints, vG.x wide and vG.y high (0: none), or the underside of a slab with square hollows vG.z apart
+ else if(type==29){ // concrete: panels with joints, vG.x wide and vG.y high (0: none), or the underside of a slab with square hollows vG.z apart
   paint*=.93+.1*vn(f*.35+vH.y*40.)+.06*(vn(f*7.)-.5)*grain;
   if(vG.z>0.){vec2 e=.5*vG.z-abs(fract(f/vG.z)-.5)*vG.z;float d=min(e.x,e.y),near_=1.-smoothstep(.1,.5,far/vG.z);paint*=mix(.62,mix(1.12,.3+.5*smoothstep(.1,.42*vG.z,d),smoothstep(.1-px.x,.1+px.x,d)),near_);}
   else{paint*=1.-.5*max(vG.x>0.?bars(f.x,vG.x,.011,px.x):0.,vG.y>0.?bars(f.y,vG.y,.011,px.y):0.);paint*=1.-.12*smoothstep(.45,.9,vn(vec2(f.x*1.7+vH.y*70.,f.y*.09)));}
@@ -1659,6 +1660,14 @@ void facade(inout vec4 diffuse_){
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else if(type==26){float n=vn(f*.8)*.45+vn(f*3.7)*.3+mix(.5,vn(f*vec2(33.,28.)),1.-smoothstep(.02,.09,far))*.45;paint*=.5+.9*n;fRough=.95;} // mown grass on a bank
+ else if(type==28){ // squared stones in courses: some two courses high, some of the others cut in two
+  float R=floor(f.y/.42),q=f.x/.62+7.*h21(vec2(R,3.7)),c=floor(q),l=c+.5*h21(vec2(c,R))-.25,r=c+.75+.5*h21(vec2(c+1.,R));
+  if(q<l){r=l;c-=1.;l=c+.5*h21(vec2(c,R))-.25;}else if(q>r){l=r;c+=1.;r=c+.75+.5*h21(vec2(c+1.,R));}
+  float v=fract(f.y/.42),one=step(.7,h21(vec2(c,R)+17.3)),lower=floor(v*2.)*(1.-one),k=h21(vec2(c*2.+lower,R)+5.1),u=(q-l)/(r-l),cut=.3+.4*fract(k*7.),two=(1.-one)*step(.45,k),right=two*step(cut,u);
+  float dx=min(u-right*cut,mix(1.,cut,two*(1.-right))-u)*(r-l)*.62,w=mix(fract(v*2.),v,one),dy=min(w,1.-w)*mix(.21,.42,one),d=min(dx,dy)+(vn(f*11.)-.5)*.012,id=h21(vec2(c*2.+right,R*2.+lower)+31.7);
+  grain=1.-smoothstep(.04,.17,far);
+  paint*=mix(.95,.7+.46*id+.3*(vn(f*17.)-.5),grain);paint=mix(paint,paint*vec3(1.2,.92,.7),step(.8,fract(id*13.))*.6*grain);
+  paint=mix(paint,paint*.45+vec3(.17,.16,.14),(1.-smoothstep(.006,.018+far*.5,d))*.8*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}

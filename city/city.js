@@ -353,11 +353,17 @@ const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);sink(g);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=onLand(signMaterial(),false)
 const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa8392f,0x8f8b80,0x8a5a4c]
-function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r, on a black board with a white edge
+// A set of lights on the left kerb, facing the traffic that arrives along r: a yellow pole and a black board with a white edge and a round
+// top. arrows: a second column for the lane that turns, on the left (-1) or right (1) of the first. both: the same again for the other way
+function signal(x,z,r,arrows=0,both=0){
  if(!fitsUnder(x,z,4))return
- let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);shape(airCube,0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
- for(let [w,o,c] of [[.7,.1,0xe9e9e4],[.6,.115,0x1d2122],[.71,.085,0x1d2122]])shape(airCube,c,x+o*nx,3.25,z+o*nz,w,w+.8,.02,0,r)
- for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
+ pole(0xe4ad30,x,1.6,z,.105,3.2,.105)
+ for(let a of both?[r,r+PI]:[r]){
+  let nx=-sin(a),nz=-cos(a),at=(k,o)=>[x+nx*k+nz*o,z+nz*k-nx*o],plate=(c,o,y0,y1,w,k)=>{let [X,Z]=at(k,o);shape(airCube,c,X,(y0+y1)/2,Z,w,y1-y0,.05,0,a);shape(mastPole,c,X,y1,Z,w,.05,w,0,a+PI/2,PI/2)}
+  let lamp=(c,o,y)=>{let [X,Z]=at(.2,o);rock(c,X,y,Z,.24,.24,.18)}
+  for(let [c,m,k] of [[0x3c4144,.06,.07],[0xeceae2,.05,.1],[0x202425,0,.13]]){plate(c,0,2.29-m,3.2,.52+2*m,k);if(arrows)plate(c,arrows*.42,2.29-m,2.84,.32+2*m,k)} // grey from behind
+  if(arrows){lamp(0x1f5f41,arrows*.42,2.52);lamp(0x4d3a22,arrows*.42,2.82)}
+  for(let j=0;j<3;j++)lamp([0x31ff99,0x634326,0x712a20][j],0,2.52+j*.33)}}
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
  let k=hash(z,x),t=.12+h*.028;w=clamp(w,h*.5,h*1.1)
@@ -421,7 +427,8 @@ function crownOf(x,z,kind,h,w){
  if(kind===6)return [h*.69,h*.6,w*.95,gumLeaf,wild()]
  if(kind===10)return [h*.55,h*.92,w*.72,CITY.plantLeaves[kind],wild(.1)]
  if(kind===8){let far=x>5800&&z>3300?.08:.27,b=.78+.5*(k-.5),lee=h*far+w*.1;return [h*.78,h*.4,w,domeLeaf,c.setHSL(.21+.05*k,.09,.86+.16*q),-lee*cos(b),-lee*sin(b)]}
- if(kind===9)return [h*.7,h*.62,w*.98,canopy,c.setHSL(.2,.3,.78+.18*k)]
+ if(kind===9||kind===15)return [h*.7,h*.62,w*.98,canopy,c.setHSL(.2,.3,.78+.18*k)]
+ if(kind===12||kind===13)return [h*.66,h*(kind===12?.62:.74),w*(kind===12?.9:1.05),domeLeaf,c.setHSL(.25+.05*k,.12,.8+.16*q)]
  if(kind===7)return [h*.25,h*.45,w,CITY.plantLeaves[kind],wild(.2)]
  if(kind===11)return [h*.62,h*.66,w*.92,CITY.plantLeaves[kind],wild(.1)]
  if(z<0&&x<3000&&h<7)return [h*.66,h*.76,clamp(w,h*.8,h*1.5)*1.07,domeLeaf,c.setHSL(.25+.05*k,.12,.82+.16*q)]
@@ -529,7 +536,7 @@ function* closeOf(q){
  if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=skip=>[...posts.filter(p=>p.kind!==skip),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide,street,lean)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w,lean):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),

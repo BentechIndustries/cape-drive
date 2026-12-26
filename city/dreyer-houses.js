@@ -33,16 +33,16 @@ function shop(w,a,b,colour,panes=3,cards){w.pane(a,b,.42,2.62,-.22,C.white,27,[p
 function podium(){
  for(let s of [1,-1]){
   let w=side(s,0),far=s>0?16.9:29,shops=s>0?[[1.4,4.8],[5.7,9.3],[10.3,13.7],[14.6,16.6]]:[[1.7,5.2],[6,9.6],[10.4,14.4],[15.2,19.2],[20,24.2],[25,28.4]]
-  w.pane(0,far,4.4,6.8,0,C.stone,26,STONE,'shell');w.slab(0,far,6.5,.09,.06,C.ledge);w.slab(0,far,6.76,.1,.1,C.ledge)
+  w.pane(0,far,4.4,6.8,0,C.stone,29,STONE,'shell');w.slab(0,far,6.5,.09,.06,C.ledge);w.slab(0,far,6.76,.1,.1,C.ledge)
   w.pane(0,far,4.02,4.4,0,C.granite,8,ONE,'shell');w.pane(0,far,-.6,4.4,-.24,C.dark,13,ONE,'shell')
   let edges=[.55,...shops.flat(),far];for(let k=0;k<edges.length;k+=2)w.slab(edges[k],edges[k+1],-.6,4.62,0,C.granite,8,-.26,'shell')
   shops.forEach(([a,b],k)=>shop(w,a,b,s>0?C.blue:k<2?C.red:C.white,k===2&&s>0?4:3,s>0||k>1))
   // the front of the wing, towards the corner, with a window that turns into the side street
   let A=[7280.1,MID+s*7.4],B=[7281.1,MID+s*4.9],[p,q]=s>0?[A,B]:[B,A],f=front(p,q),e=front(...(s>0?[B,[7281.3,MID+2.9]]:[[7281.3,MID-2.9],B]))
-  f.pane(0,f.l,4.4,6.8,0,C.stone,26,STONE,'shell');f.slab(0,f.l,6.5,.09,.06,C.ledge);f.slab(0,f.l,6.76,.1,.1,C.ledge);f.pane(0,f.l,-.6,4.4,-.2,C.granite,8,ONE,'shell');f.pane(0,f.l,4.02,4.4,0,C.granite,8)
+  f.pane(0,f.l,4.4,6.8,0,C.stone,29,STONE,'shell');f.slab(0,f.l,6.5,.09,.06,C.ledge);f.slab(0,f.l,6.76,.1,.1,C.ledge);f.pane(0,f.l,-.6,4.4,-.2,C.granite,8,ONE,'shell');f.pane(0,f.l,4.02,4.4,0,C.granite,8)
   {let [a,b]=s>0?[.02,f.l-.45]:[.45,f.l-.02];f.pane(a,b,.42,2.62,-.05,C.white,27,[2,1,.045,3]);if(s>0)for(let k=0;k<4;k++)for(let y of [1.1,1.55,2])f.pane(a+(k+.18)*(b-a)/4,a+(k+.82)*(b-a)/4,y,y+.34,-.035,(k+y*2)%3>1?C.white:C.pale);f.pane(a,b,2.62,3.1,-.05,C.frame,19,[2,1,.045,.3]);f.pane(a,b,-.4,.42,-.04,C.frame,19,[2,1,.05,.2]);f.slab(a,b,3.08,.98,.14,s>0?C.blue:C.red,13,-.1);if(s>0){f.words('JUST',(a+b)/2+.75,3.58,.83,.3,0xf2c233,.17);f.words('PROPERTY',(a+b)/2-.41,3.58,1.65,.3,0xf4f1e4,.17)}else f.words('POSTNET',(a+b)/2,3.58,2.4,.5,0xf4f1e4,.17)
    w.pane(.02,.55,.42,3.1,-.05,C.frame,19,[1,1,.045,.75]);w.pane(.02,.55,-.4,.42,-.04,C.frame);w.slab(.02,.6,3.08,.98,.14,s>0?C.blue:C.red,13,-.1)}
-  e.pane(0,e.l,4.4,6.8,0,C.stone,26,STONE,'shell');e.slab(0,e.l,6.76,.1,.1,C.ledge);e.pane(0,e.l,-.6,4.4,0,C.granite,8,ONE,'shell');e.words('PROTEA',e.l/2,1.72,1.4,.34,0xd9dcd6);e.words('PLACE',e.l/2,1.42,1.17,.34,0xd9dcd6);for(let k=-2;k<3;k++)e.slab(e.l/2+k*.12-.045,e.l/2+k*.12+.045,2.06+abs(k)*.05,.46-abs(k)*.07,.03,C.shade,13)
+  e.pane(0,e.l,4.4,6.8,0,C.stone,29,STONE,'shell');e.slab(0,e.l,6.76,.1,.1,C.ledge);e.pane(0,e.l,-.6,4.4,0,C.granite,8,ONE,'shell');e.words('PROTEA',e.l/2,1.72,1.4,.34,0xd9dcd6);e.words('PLACE',e.l/2,1.42,1.17,.34,0xd9dcd6);for(let k=-2;k<3;k++)e.slab(e.l/2+k*.12-.045,e.l/2+k*.12+.045,2.06+abs(k)*.05,.46-abs(k)*.07,.03,C.shade,13)
   // the side of the way in
   let [g,h]=[[7281.3,MID+s*2.9],[7282.8,MID+s*2.2]],r=front(...(s>0?[g,h]:[h,g]));r.pane(0,r.l,-.6,4.9,0,C.granite,8,ONE,'shell')
   // The roof lies back from the edge on a dark gap and ends in a round nose
@@ -52,7 +52,7 @@ function podium(){
   w.slab(.35,s>0?6.4:6,4.72,1.38,.26,C.white);w.slab(.6,1.15,5.05,.6,.3,H.tone(0x5fa83a));w.words('M&G Investments',3.75,5.4,7.4,.72,0x1f6a56,.3)}
  let w=side(1,0);for(let a of [3.1,7.5]){w.words('JUST',a-.95,3.58,1.06,.4,0xf2c233,.1);w.words('PROPERTY',a+.58,3.58,2,.4,0xf4f1e4,.1)};for(let a of [3.4,7.8])side(-1,0).words('POSTNET',a,3.58,2.4,.5,0xf4f1e4,.1)
  // the wing curves back towards the brick house: one more shop, then granite with the way in to the parking
- zigzag([...BEND].reverse(),(f,k)=>{f.pane(0,f.l,4.4,k?6.8:6.6,0,C.stone,26,STONE,'shell');f.slab(0,f.l,6.5,.09,.06,C.ledge);f.pane(0,f.l,k&&k<3?2.5:-.6,4.4,0,C.granite,8,ONE,'shell');if(k===3){f.pane(.5,f.l-.5,-.4,3.1,.02,C.post,19,[4,2,.03,.6]);f.slab(.5,f.l-.5,3.08,.9,.1,H.tone(0x7a5a86))}
+ zigzag([...BEND].reverse(),(f,k)=>{f.pane(0,f.l,4.4,k?6.8:6.6,0,C.stone,29,STONE,'shell');f.slab(0,f.l,6.5,.09,.06,C.ledge);f.pane(0,f.l,k&&k<3?2.5:-.6,4.4,0,C.granite,8,ONE,'shell');if(k===3){f.pane(.5,f.l-.5,-.4,3.1,.02,C.post,19,[4,2,.03,.6]);f.slab(.5,f.l-.5,3.08,.9,.1,H.tone(0x7a5a86))}
   if(k===2){f.pane(f.l-3,f.l,-.6,2.5,0,C.granite,8);f.words('PROTEA PLACE',2.4,3.5,2.9,.42,0xd9dcd6);f.words('PARKING',2.4,3.1,1.65,.34,0xd9dcd6)}})
  {let a=[7297.7,6888.6],b=[7299.9,6894.1],A=[7302.4,6886.6],B=[7304.6,6892.1],g=ground(...a)-.2;wall('trim',B,A,g,2.6,C.dark,13);wall('trim',b,B,g,2.6,C.granite,8);wall('trim',A,a,g,2.6,C.granite,8);lying('trim',[a,b,B,A],2.5,-1,C.shade);beam('trim',a,b,2.38,.2,.12,C.yellow,13);{let f=front(b,a);f.words('CLEARANCE 2.0 METRES',f.l/2,2.48,2.6,.19,0x26282b,.075)}}
  lying('shell',PLAN,6.66,1,C.roof,10);for(let [p,q] of pairs(PLAN).slice(14))wall('shell',q,p,-.8,6.9,C.shade,8)}
@@ -60,7 +60,7 @@ function podium(){
 const LOW=9.1,TOP=26,ROWS=[12.65,16,19.35]
 function offices(){
  for(let s of [1,-1]){
-  let part=(i,from,to,bays)=>{let w=side(s,i);w.pane(from,to,4.2,LOW,-.02,C.stone,26,STONE,'shell');w.pane(from,to,LOW,TOP,-.3,C.tile,26,[1.35,1.12,0,0],'shell')
+  let part=(i,from,to,bays)=>{let w=side(s,i);w.pane(from,to,4.2,LOW,-.02,C.stone,29,STONE,'shell');w.pane(from,to,LOW,TOP,-.3,C.tile,29,[1.35,1.12,0,0],'shell')
    let edges=[from,...bays.flat(),to];for(let k=0;k<edges.length;k+=2)w.slab(edges[k],edges[k+1],LOW,TOP-LOW,0,C.white,8,-.32,'shell')
    for(let [a,b] of bays){for(let [y,h] of [[11.25,1.15],[21.75,1.7],[24.6,TOP-24.6]])w.slab(a-.01,b+.01,y,h,0,C.white,8,-.32,'shell');w.pane(a,b,23.45,24.6,-.22,C.dark,6)
     let W=(b-a-1.4)/2;for(let y of [9.35,...ROWS])for(let q of [a+.4,b-.4-W]){w.pane(q,q+W,y,y+1.45,-.2,C.frame,19,[2,1,.028,.14]);w.slab(q-.05,q+W+.05,y-.08,.08,-.12,C.frame,13,-.3)}}
@@ -71,7 +71,7 @@ function offices(){
   else part(4.15,-2.2,23.5,[[.6,6],[8.4,13.4],[15.8,20.8]])
   side(s,4.15).words('M&G INVESTMENTS',1.6,24.98,6,.6,0x1f6a56,.05)
   // the end of the wall beside the round corner
-  let c=P(s)(s>0?-2.4:-2.2,4.15),d=[7283,c[1]];wall('shell',...(s>0?[c,d]:[d,c]),LOW,TOP,C.white);wall('shell',...(s>0?[c,d]:[d,c]),4.4,LOW,C.stone,26,STONE)}
+  let c=P(s)(s>0?-2.4:-2.2,4.15),d=[7283,c[1]];wall('shell',...(s>0?[c,d]:[d,c]),LOW,TOP,C.white);wall('shell',...(s>0?[c,d]:[d,c]),4.4,LOW,C.stone,29,STONE)}
  // the sides that turn away from the streets
  let R=[P(1)(36,3.28),[7331,6891.5],[7337,6889],[7336,6870],[7314.4,6868.4],[7313.4,6851],P(-1)(23.5,4.15)]
  zigzag([...R].reverse(),f=>{f.pane(0,f.l,6,TOP,0,C.white,8,ONE,'shell');if(f.l>8)for(let y of [9.35,...ROWS,22.7])f.pane(1.4,f.l-1.4,y,y+1.35,.03,C.pane,19,[round(f.l/1.5),1,.03,.15],'shell')})
@@ -84,7 +84,7 @@ function offices(){
 function bay(){
  let O=[7281.5,MID],F=.56,ring=(r,n=12)=>Array.from({length:n+1},(_,i)=>{let t=PI*1.5-PI*i/n;return [O[0]+r*cos(t)*F,O[1]+r*sin(t)]}).reverse(),out=ring(3.02),inn=ring(2.84),ys=[4.9,5.8,7.1,9.05,10.3,12.35,13.75,15.7,17.1,19.05,20.4,22.2,23.3,25.5],SKY=[0x35505f,0x3f6672,0x2f4552].map(H.tone)
  // the walls face away from the middle: from the south end to the north end
- for(let k=0;k<ys.length-1;k++)for(let i=0;i<12;i++){let glass=k%2,[p,q]=glass?[inn[i],inn[i+1]]:[out[i],out[i+1]];wall('shell',p,q,ys[k],ys[k+1],glass?i%11?SKY[(i*2+k)%3]:C.frame:C.band,glass?13:26,glass?ONE:[.8,0,0,0]);if(glass){if(i%2===0&&i)wall('trim',at(p,q,-.05),at(p,q,.05),ys[k],ys[k+1],C.granite,13,ONE,.03);continue}
+ for(let k=0;k<ys.length-1;k++)for(let i=0;i<12;i++){let glass=k%2,[p,q]=glass?[inn[i],inn[i+1]]:[out[i],out[i+1]];wall('shell',p,q,ys[k],ys[k+1],glass?i%11?SKY[(i*2+k)%3]:C.frame:C.band,glass?13:29,glass?ONE:[.8,0,0,0]);if(glass){if(i%2===0&&i)wall('trim',at(p,q,-.05),at(p,q,.05),ys[k],ys[k+1],C.granite,13,ONE,.03);continue}
   for(let [y,h] of [[ys[k],.07],[ys[k+1]-.07,.07]])wall('trim',p,q,y,y+h,C.granite,13,ONE,.03);sheet('trim',[[...out[i],ys[k]],[...out[i+1],ys[k]],[...inn[i+1],ys[k]],[...inn[i],ys[k]]],[0,0,-1],C.granite);sheet('trim',[[...out[i],ys[k+1]],[...out[i+1],ys[k+1]],[...inn[i+1],ys[k+1]],[...inn[i],ys[k+1]]],[0,0,1],C.granite)}
  lying('shell',out,4.9,-1,C.granite);lying('shell',out,25.5,1,C.white,10)
  let D=[7284.3,MID];pillar('shell',...D,[[3.3,25.4],[3.3,26.6],[2.9,26.6],[2.9,29],[2.5,29.5],[.01,29.7]],22,[C.white,C.shade,C.white,C.white,C.roof])
@@ -149,7 +149,7 @@ house(PLAN,3,3,()=>{H.Y=gnd(7284.6,6945.7)
 {
 const T=[7291.2,6963],E=[7319.1,6930.7],K=[7298.3,6948.8],BACK=[[7338.7,6928.2],[7339.8,6935.5],[7333.7,6936.5],[7319.3,6952.9],[7321.6,6954.4],[7323.1,6954.3],[7323.7,6958.4],[7327.2,6958.7],[7327.4,6960.4],[7317.4,6961.6],[7315.4,6959.7]],
  PLAN=[[7297.6,6962.3],[7297.1,6955],[7296.6,6941.4],[7306.2,6939.8],[7312.7,6932.7],...BACK],TOP=15.1,SEAMS=[1.9,0,0,0]
-const band=(f,a,b,y,h,out)=>{f.slab(a,b,y,h,out,C.fascia,8,0,'shell');f.pane(a,b,y,y+h,out+.02,C.fascia,26,SEAMS);f.slab(a,b,y+h-.04,.1,out-.18,C.shade);lying('trim',[f.P(a,out),f.P(b,out),f.P(b),f.P(a)],y-.006,-1,H.tone(0x66645f),6)}
+const band=(f,a,b,y,h,out)=>{f.slab(a,b,y,h,out,C.fascia,8,0,'shell');f.pane(a,b,y,y+h,out+.02,C.fascia,29,SEAMS);f.slab(a,b,y+h-.04,.1,out-.18,C.shade);lying('trim',[f.P(a,out),f.P(b,out),f.P(b),f.P(a)],y-.006,-1,H.tone(0x66645f),6)}
 function bow(){
  let n=front(T,E),s=front(BACK.at(-1),T),q=d=>s.l-d // s and q: metres from the tip
  n.pane(0,n.l,6.3,TOP,0,C.wing,8,ONE,'shell');for(let [y,h] of [[6.55,1.5],[10.2,1.25],[13.5,2.1]])band(n,1.2,n.l+.1,y,h,.7)
@@ -193,7 +193,7 @@ house(PLAN,4,3.4,()=>{H.Y=gnd(7284.6,6945.7);bow();wing();lean()},[[7313,6960.03
 const A=[7287.62,6985.7],B=[7289.35,6972.3],N=[7289.72,6969.3],PLAN=[A,B,[7318,6967.9],[7318,6982.5]],JOINTS=[1.5,1.45,0,0]
 house(PLAN,2,5.4,()=>{H.Y=gnd(7280.2,6975.5)
  let u=street(A,N),w=street(A,B),T=10.8,ST=C.steel
- u.pane(6969.3,6985.7,5.05,T,0,C.concrete,26,JOINTS,'shell');w.pane(6972.3,6985.7,-.8,5.05,0,C.concrete,8,ONE,'shell')
+ u.pane(6969.3,6985.7,5.05,T,0,C.concrete,29,JOINTS,'shell');w.pane(6972.3,6985.7,-.8,5.05,0,C.concrete,8,ONE,'shell')
  // the windows, between fins of dark steel; white blinds with green letters in all but the last
  for(let [a,b,n,z0,z1,blind] of [[6969.95,6972.35,2,6970.35,6972,1],[6973.05,6982.05,10,6973.05,6982.05,1],[6982.75,6985.4,2,6983.1,6985,0]]){
   u.pane(a,b,6.1,9.1,.015,ST);u.pane(z0,z1,6.15,9.05,.03,blind?H.tone(0xeceee9):C.steel,blind?13:19,blind?ONE:[n,1,.05,.3]);for(let k=0;k<=n;k++){let z=z0+(z1-z0)*k/n;u.slab(z-.065,z+.065,6,3.15,.2,ST)}
@@ -206,7 +206,7 @@ house(PLAN,2,5.4,()=>{H.Y=gnd(7280.2,6975.5)
  // the door, set back beside a louvre
  {let g=ground(...w.P(6984.2,.3));w.pane(6982.65,6985.68,g-.1,4.98,.005,C.shade,13);w.pane(6982.7,6985.6,3.8,4.95,.05,C.dark,6);w.pane(6982.75,6985.5,g-.05,3.7,.012,H.tone(0x5d5f5e),8);w.pane(6982.9,6984.45,g,2.7,.03,C.black,19,[2,1,.05,.35]);w.slab(6982.9,6984.45,2.7,.42,.1,C.black);w.words('MOVEMENT LAB',6983.68,2.92,1.4,.2,0xe0a08a,.12);w.slab(6982.2,6982.7,2.65,.6,.45,H.tone(0x1f6a4a),13,.1)}
  // the lane: the floor above on a square pier, ribs underneath
- {let n=front(B,PLAN[2]),o=front(N,[7318,6964.9]),far=[7318,6964.9];n.pane(0,n.l,-.8,5.05,0,C.concrete,8,ONE,'shell');o.pane(0,o.l,5.05,T,0,C.concrete,26,JOINTS,'shell');lying('shell',[N,far,PLAN[2],B],5.05,-1,C.shade,8);for(let k=0;k<26;k++){let a=o.P(.4+k*1.1),b=n.P(.4+k*1.1);beam('trim',a,b,4.8,.27,.1,C.shade,13)}
+ {let n=front(B,PLAN[2]),o=front(N,[7318,6964.9]),far=[7318,6964.9];n.pane(0,n.l,-.8,5.05,0,C.concrete,8,ONE,'shell');o.pane(0,o.l,5.05,T,0,C.concrete,29,JOINTS,'shell');lying('shell',[N,far,PLAN[2],B],5.05,-1,C.shade,8);for(let k=0;k<26;k++){let a=o.P(.4+k*1.1),b=n.P(.4+k*1.1);beam('trim',a,b,4.8,.27,.1,C.shade,13)}
   for(let k=0;k<6;k++){let a=1.4+k*4.5;o.pane(a,a+3.4,6.2,9.2,.02,ST,19,[4,3,.05,.2]);n.pane(a,a+3.6,1.5,4.4,.02,H.tone(0x7d6d3c));n.pane(a,a+3.6,.1,1.5,.02,H.tone(0xeceae4));for(let y of [.04,1.46,2.95,4.36])n.slab(a,a+3.6,y,.08,.08,C.dark);for(let d of [0,1.2,2.4,3.6])n.slab(a+d-.04,a+d+.04,.04,4.4,.08,C.dark)}box('shell',7289.6,6972.6,ground(7289.6,6972.6)-.3,5.4,.62,.62,C.pale);solid([7289.6,6972.6],[7289.6,6972.6],.4);wall('shell',[7318,6982.5],A,-.8,T,C.concrete,8)}
  lying('shell',[A,N,[7318,6964.9],[7318,6982.5]],T-.12,1,C.roof,10)})
 }
@@ -242,11 +242,11 @@ function face_(f){
 function mouths(f){
  let D=H.tone(0x2c2b2d),PLASTER=H.tone(0xb9b5ac),COLD=H.tone(0xc6c3bb)
  // up to the deck
- {let a=PLAN[7],b=PLAN[8],c=PLAN[9],d=PLAN[10];wall('trim',a,b,-.8,4,COLD);wall('trim',c,d,-.8,4,COLD,26,[1.6,0,0,0]);wall('trim',b,c,-.8,3.55,D);wall('trim',b,c,3.55,4,C.shade,6,ONE,.05);lying('trim',[a,b,c,d],3.96,-1,C.pale)
+ {let a=PLAN[7],b=PLAN[8],c=PLAN[9],d=PLAN[10];wall('trim',a,b,-.8,4,COLD);wall('trim',c,d,-.8,4,COLD,29,[1.6,0,0,0]);wall('trim',b,c,-.8,3.55,D);wall('trim',b,c,3.55,4,C.shade,6,ONE,.05);lying('trim',[a,b,c,d],3.96,-1,C.pale)
   f.pane(6985.72,6986.7,-.8,3.95,0,C.pale,8,ONE,'shell');let e=(t,o)=>{let m=at(c,b,t);return [m[0]-o,m[1]+o*.1]},g=ground(...e(.5,.6));beam('trim',e(.1,.6),e(.55,.6),g+1,.07,.06,C.white,13);beam('trim',e(.62,.6),e(.95,.6),g+1,.07,.06,C.white,13);box('trim',...e(.94,.6),g-.1,1.17,.12,.12,C.white,13);box('trim',...e(.07,.6),g-.1,1.15,.3,.3,C.yellow,13);solid(e(.05,.6),e(.95,.6))
   let p=[7289.6,6989],y=ground(...p);pillar('trim',...p,[[.11,y-.1],[.11,y+.45],[.115,y+.45],[.115,y+.6],[.11,y+.6],[.11,y+1.1],[.01,y+1.12]],8,[C.white,C.orange,C.white,C.white,C.white,C.white]);solid(p)}
  // the goods entrance: a glass door and grey plaster on the left, a roller door at the back
- {let a=SW,b=PLAN[1],c=PLAN[2],d=PLAN[3],e=F[1],m=at(e,d,.62),top=5.22;f.pane(7016.15,7017.05,-.8,top,0,C.white,8,ONE,'shell');wall('trim',b,c,-.8,top,COLD);for(let [q,w] of [[.25,1.1],[.52,1.3]]){let i=at(b,c,q),j=at(b,c,q+w/6);wall('trim',i,j,.1,2.2,H.tone(0x6b6d6c),26,[.5,.5,0,0],.02)}
+ {let a=SW,b=PLAN[1],c=PLAN[2],d=PLAN[3],e=F[1],m=at(e,d,.62),top=5.22;f.pane(7016.15,7017.05,-.8,top,0,C.white,8,ONE,'shell');wall('trim',b,c,-.8,top,COLD);for(let [q,w] of [[.25,1.1],[.52,1.3]]){let i=at(b,c,q),j=at(b,c,q+w/6);wall('trim',i,j,.1,2.2,H.tone(0x6b6d6c),29,[.5,.5,0,0],.02)}
   wall('trim',c,d,-.8,top,H.tone(0x8a8c88),8);{let w=front(c,d),g=ground(...w.P(w.l/2,.4));w.pane(.15,w.l-.1,g-.1,4.2,.04,H.tone(0xa2a5a3),6);w.pane(.15,w.l-.1,4.2,5.15,.04,H.tone(0x6e716f),6);w.slab(.05,.2,g-.1,5.2,.12,C.shade);w.slab(w.l-.15,w.l,g-.1,5.2,.12,C.shade)}
   let g=front(d,e);g.pane(0,g.l,3.95,top,.02,PLASTER,8);g.pane(0,g.l*.38,-.8,3.95,.02,PLASTER,8);g.pane(g.l*.38,g.l,.12,3.95,.02,C.white,27,[4,1,.05,4]);g.pane(g.l*.38,g.l,-.8,.12,.03,C.shade);for(let q of [.4,.7,.985])g.slab(g.l*q-.05,g.l*q+.05,0,3.95,.1,C.white);g.slab(g.l*.38,g.l,3.05,.09,.08,C.white)
   lying('trim',[b,c,d,e],top,-1,C.shade,8);for(let t of [.3,.75])beam('trim',at(at(e,d,.3),at(b,c,.3),t),at(at(e,d,.52),at(b,c,.52),t),top-.09,.07,.22,H.tone(0xf4f2ea),13)
@@ -270,9 +270,9 @@ function poke(){
  w.pane(7018.65,7019.52,-.6,EDGE,0,H.tone(0xd3cdc4),8);w.slab(7018.77,7019.41,1.3,.84,.06,BL);w.pane(7018.83,7019.35,1.36,2.08,.07,H.tone(0xd79ac6))
  {let m=7020.46,f=w.f,s=w.s(m);w.pane(7019.52,7021.41,-.4,EDGE,-.06,BL,27,[2,1,.04,1]);f.hoop(s,1.72,.84,.97,.03,0,PI,BL);for(let d of [-1,1])f.slab(s+d*.905-.065,s+d*.905+.065,-.2,1.94,.03,BL,13,-.06);f.slab(s-.04,s+.04,-.2,2.85,.03,BL,13,-.06);w.slab(7019.52,7021.41,2.66,.05,.02,BL,13,-.06)}
  w.pane(7021.41,7023.82,-.6,EDGE,0,C.wood,21);{let f=w.f,s=w.s(7022.55);f.disc(s,1.58,.87,.03,BL,27,[1,1,.01,1]);f.hoop(s,1.58,.85,.96,.07,0,2*PI,BL);w.slab(7021.75,7023.4,1.02,.05,.42,BL);for(let z of [7021.9,7023.25])w.slab(z-.02,z+.02,0,1.02,.36,BL,13,.32)}
- let t=front(W0,N1),TILE=C.glazed,SQ=[.13,.13,0,0];t.pane(0,t.l,-.6,EDGE,0,TILE,26,SQ);wall('trim',W1,W0,-.6,EDGE,TILE,26,SQ)
+ let t=front(W0,N1),TILE=C.glazed,SQ=[.13,.13,0,0];t.pane(0,t.l,-.6,EDGE,0,TILE,29,SQ);wall('trim',W1,W0,-.6,EDGE,TILE,29,SQ)
  {let d=street(W2,W1);d.pane(W1[1],W2[1],2.32,EDGE,0,BL);d.words('12  VINEYARD CENTRE',(W1[1]+W2[1])/2,2.64,1.5,.24,0xd6d8d8,.04);d.pane(W1[1],W2[1],-.4,2.32,0,BL,19,[2,1,.07,.3]);for(let k of [-.07,.07])d.slab(7024.91+k-.015,7024.91+k+.015,.8,.75,.06,C.shade)}
- {let e=front(P0,W2);e.pane(0,e.l,-.6,EDGE,0,TILE,26,SQ);e.slab(.08,.72,.2,.95,.02,BL);e.slab(.14,.66,.26,.83,.03,H.tone(0x101113))}street(P1,P0).pane(P0[1],P1[1],-.6,EDGE,0,TILE,26,SQ)}
+ {let e=front(P0,W2);e.pane(0,e.l,-.6,EDGE,0,TILE,29,SQ);e.slab(.08,.72,.2,.95,.02,BL);e.slab(.14,.66,.26,.83,.03,H.tone(0x101113))}street(P1,P0).pane(P0[1],P1[1],-.6,EDGE,0,TILE,29,SQ)}
 function espresso(){
  let CR=H.tone(0xe3dfd0);for(let [p,q,n] of [[B1,P1,5],[B2,B1,3]]){let f=front(p,q),l=f.l;f.pane(0,l,-.6,.34,.02,CR,8);f.pane(0,l,.34,1,0,CR,27,[2,1,.03,1]);f.slab(-.12,l+.05,.97,.06,.42,CR);f.pane(0,l,1.03,2.36,0,CR,27,[n,1,.055,1]);for(let k=0;k<=n;k++)f.slab(l*k/n-.03,l*k/n+.03,1.03,1.35,.05,CR);f.slab(0,l,2.34,.12,.06,CR);f.pane(0,l,2.44,EDGE,0,CR,27,[2,1,.05,1]);f.slab(l-.06,l+.06,-.4,3.35,.06,CR);f.slab(-.06,.06,-.4,3.35,.06,CR)
   for(let k=0;k<n+1;k++){let [x,z]=f.P(l*(k+.5)/(n+1),.62+.05*(k%2)),g=ground(x,z);pillar('trim',x,z,[[.17,g+.68],[.17,g+.74],[.01,g+.75]],8,C.black);for(let [i,j] of [[-.13,-.13],[.13,-.13],[.13,.13],[-.13,.13]])box('trim',x+i,z+j,g,.7,.03,.03,C.black,13);for(let s of [-1,1]){box('trim',x+s*.13,z,g+.26,.025,.025,.26,C.black,13);box('trim',x,z+s*.13,g+.26,.025,.26,.025,C.black,13)}}}

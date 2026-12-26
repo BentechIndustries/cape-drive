@@ -17,6 +17,7 @@ const LOOKS={
  capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
  clipped:['hedge',{h:1.85,t:.7}],
+ plaster:['wall',{h:2,col:WHITE,piers:4.7}],front:['bars',{h:2.1,foot:.9,wall:WHITE,col:BLACK,piers:3.7}],
  terrace:['bars',{h:2.1,foot:1.3,wall:0x8a4b35,brick:1,col:BLACK,piers:5.5}],amber:['bars',{h:2,foot:1.1,wall:0xb98a5c,brick:1,col:BLACK,piers:6}]}
 const USUAL={school:['palisade','green','low','railings','palisade'],kindergarten:['low','railings','green'],college:['low','railings','palisade'],university:['railings','low'],hospital:['low','railings','green'],
  military:['palisade'],substation:['palisade','screen'],plant:['palisade'],works:['palisade'],industrial:['high']}
@@ -28,7 +29,8 @@ const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', /
  'Grove Primary Grade R':()=>'brick','Claremont Primary School':()=>'mesh','Claremont High School':()=>'white','Livingstone High School':()=>'mesh',
  'Abbotts College Claremont':(x,z)=>z<7575?'white':'palisade','Newlands Main Substation':()=>'brickwall',
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade'}
+ "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
+ 'Cape Town High School':(x,z)=>z<1678||x>2790?'green':z>1774&&x<2752?'plaster':'front'} // the long white wall round the corner of Orange and Hatfield Street
 const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.along(x,z)[1])<16} // the side of Kloof Street
 REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough

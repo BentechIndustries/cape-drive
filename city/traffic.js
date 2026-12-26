@@ -360,7 +360,7 @@ function layLane(l){
    tips.forEach((o,i)=>{if(o!==null)to=T.MathUtils.lerp(o,to,ease(i?end-m:m-from,0,Math.max(30,12*Math.abs(o-to))))})
    off=known?off+clamp(to-off,-.25,.25):to;known++;wide+=mine.wide;room=[Math.min(room[0],R),Math.min(room[1],L)]}
   else if(!known)off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12)
-  x+=off*cos(r);z-=off*sin(r)
+  let left=known?off:CITY.keepLeft?.(x,z,r,off)??off;x+=left*cos(r);z-=left*sin(r) // round the islands of a crossing set out by hand
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
  l.side=known?room:null;l.wide=known?wide/known:0;l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))

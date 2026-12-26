@@ -91,6 +91,9 @@ kloof
 kloof-plots
 fuel
 annandale
+annandale-corner
+gardens-church
+annandale-around
 stadium
 quays
 bokaap
