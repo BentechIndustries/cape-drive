@@ -189,10 +189,11 @@ FRONTS = {'kirstenbosch': [('W', 7290, 7374, 0), ('W', 7374, 7431, 3), ('W', 756
 # Paths of bare earth that run along a street: its name, how far from the tar and how wide, between which z, and on the side
 # with the higher x (1) or the lower one (-1)
 WAYSIDE = {'kirstenbosch': [('Rhodes Avenue', .9, 1.6, (7700, 8440), 1)]}
-# Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 5 is sand and gravel
+# Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 6 is sand, 5 and 1 are bricks
 POOLS = shapely.union_all([Polygon([(3089.9, 12801.1), (3109.8, 12823.1), (3113.6, 12819.7), (3093.8, 12797.6)]), Polygon([(3066.9, 12773.3), (3085.9, 12796.6), (3090, 12793.3), (3071, 12770)]), Polygon([(3078, 12779.4), (3081, 12783), (3084, 12780.4), (3081, 12776.8)])])
-LAID = {'constantia': [(11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
-                       (5, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
+LAID = {'constantia': [(1, Polygon([(1869.5, 10651.7), (1836.2, 10653.7), (1839.2, 10665.5), (1842.7, 10673.1), (1856.5, 10677.7), (1888.1, 10685.6), (1919.2, 10690.6), (1922.1, 10672), (1892.1, 10666.7), (1878.8, 10661.2)])),  # the car park at Constantia Nek
+                       (11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
+                       (6, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
                                     (3114, 12800), (3122, 12814), (3114, 12829), (3098, 12838), (3088, 12834), (3052, 12791), (3038, 12806), (3024, 12802)])),
                        (0, shapely.union_all([LineString(p).buffer(5, cap_style='flat') for p in ([(5488.2, 14438.4), (5481.3, 14406.6), (5462.7, 14324.5), (5452.4, 14277)], [(5470.4, 14277), (5481.5, 14328.1), (5503.2, 14424.2), (5507, 14440)])]))],  # the freeway goes on beyond the loop
         'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
