@@ -31,7 +31,7 @@ function goldenAcre(){
   for(let i=0,n=22;i<n;i++)on('trim',w,((i+.5)/n-.5)*(w.l+1),.1,TOP-1.2,(w.l+1)/n*.62,1.2,.9,SAND)}
  flat(rect(f,R,R),TOP-1.2,0x6f9474)
  box_('shell',f,-1,1,TOP-1.2,15,4.4,11,0xe6e4de);box_('trim',f,-1,1,TOP+3.2,15.4,.25,11.4,0xc9c7c0);box_('shell',f,3,-1,TOP+3.4,5,2.4,4.4,0xd8d6cf)
- for(let k=0;k<5;k++)box_('trim',f,-10+k*4.6,-11.5,TOP-1.2,2,1.3,1.6,0xb9bcbb);bar(at3(f,5,2,TOP+5.8),at3(f,5,2,TOP+14),.09,0x8a8f92)
+ for(let k=0;k<5;k++)box_('trim',f,-10+k*4.6,-11.5,TOP-1.2,2,1.3,1.6,0xb9bcbb);bar(at3(f,5,0,TOP+5.7),at3(f,5,0,TOP+14),.09,0x8a8f92)
  // the glass pyramid over the hall, on the low roof towards Adderley Street
  let g=grid(3527,752,.7547,.6561),y=17,h=5.4,r=6.5,c=at3(g,0,0,y+h),q=[[-r,-r],[r,-r],[r,r],[-r,r]];box_('shell',g,0,0,y-1.4,2*r+1,1.4,2*r+1,0xe9eaea)
  q.forEach((a,i)=>{let b=q[(i+1)%4],m=g.at((a[0]+b[0])/2,(a[1]+b[1])/2),o=g.at(0,0);face('shell',[at3(g,...a,y),at3(g,...b,y),c],[m[0]-o[0],3,m[1]-o[1]],0x7f9aa2,8);bar(at3(g,...a,y),c,.09,0xeceeee)

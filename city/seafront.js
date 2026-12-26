@@ -74,7 +74,7 @@ function shade(x,z,r,n=0){level(gnd(x,z));let f=facing(x,z,r);parasol(x,z,CLOTHS
 function loungers(x,z,r,n=6){
  let f=facing(x,z,r),turn=Math.atan2(-f.uz,f.ux)
  for(let i=0;i<n;i++){let a=(i-(n-1)/2)*2.7
-  for(let s of [-.585,.585]){let [X,Z]=f.at(a+s,0);toppling('lounger',X,Z,()=>{let put=(y,b,w,h,d)=>{let [u,v]=f.at(a+s,b);box(WHITE,u,y,v,w,h,d,0,turn,0)};put(.315,0,.62,.07,1.35);put(.55,.95,.62,.5,.1);for(let e of [-.55,.55])put(.14,e,.56,.28,.06);furniture.push([...f.at(a+s,-.5),...f.at(a+s,.5),.31,false])})}
+  for(let s of [-.585,.585]){let [X,Z]=f.at(a+s,0);toppling('lounger',X,Z,()=>{let put=(y,b,w,h,d)=>{let [u,v]=f.at(a+s,b);box(WHITE,u,y,v,w,h,d,0,turn,0)};put(.315,0,.62,.07,1.35);put(.57,.64,.62,.5,.1);for(let e of [-.55,.55])put(.14,e,.56,.28,.06);furniture.push([...f.at(a+s,-.5),...f.at(a+s,.5),.31,false])})}
   parasol(...f.at(a,.3),0xf4f1e8,2.3,1.4)}}
 function net(x,z,r){
  let f=facing(x,z,r);level(gnd(x,z));for(let s of [-1,1]){box_('trim',f,s*4.7,0,-.3,.1,2.8,.1,0xd9b13a);solid(f,s*4.7,0)}
