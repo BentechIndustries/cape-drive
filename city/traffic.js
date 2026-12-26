@@ -237,7 +237,7 @@ robots.forEach(([x,z],i)=>{
 // ---------------------------------------------------------------- the lines cars follow
 // Lanes and turns are both routes: points every metre and a half with the distance s along the route, the speed v that
 // the bend allows and the height above the ground on a raised road. They are made when the player comes near.
-const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.bus).map(d=>d.half[i]))) // room for the largest car
+const [W9,L9]=[0,1].map(i=>Math.max(...Object.values(FLEET).filter(d=>d!==FLEET.bus&&!d.only).map(d=>d.half[i]))) // room for the largest car
 const sizeOf9=q=>q.big?FLEET.bus.half:[W9,L9] // on the way of a bus, room for that
 const tracks=bucket(30)
 for(let [,,p] of CITY.rails?.ways||[])for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[u,v]=p[i];tracks.add(Math.min(a,u),Math.min(b,v),Math.max(a,u),Math.max(b,v),[a,b,u,v])}

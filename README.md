@@ -99,7 +99,7 @@ Routes keep to one-way streets when driving. On foot they ignore them. Where no 
 Press E while the Golf is moving. Up to about 18 km/h you step out. Any faster and you dive out of the driver's door, or the other one if that side is blocked, and tumble along the road with the speed the car had.
 
 * **Speed decides how rough it is.** At 30 km/h it is one roll. At 130 km/h it is about five, with bounces, and you lie there for a second before you get up.
-* **Harm** starts at 30 km/h and grows evenly. Only above about 150 km/h, which takes nitro, does the jump alone knock you out. Running into a wall on the way hurts too, much like a fall.
+* **Harm** starts at 30 km/h and grows evenly. Only above about 150 km/h, which takes nitro or the supercar, does the jump alone knock you out. Running into a wall on the way hurts too, much like a fall.
 * **The car rolls on** with nobody in it, slows down in gear and stops, or hits something first. You can get back in once it is near you.
 
 `city/bailout.js` does all of this. The numbers are at the top.
@@ -245,12 +245,25 @@ This is an Easter egg too, so the game says nothing about it until you stand nex
 
 ## Driving any car
 
-Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. They take as long from 0 to 100 km/h as real ones, 10.7 seconds for a double-cab bakkie. Top speeds are all lower than in real life, by as much as the Golf's: 117 km/h instead of 182, and 110 for the bakkie. The rest are estimates. Only the Golf has nitro.
+Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. If it isn't yours you break into it first. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. They take as long from 0 to 100 km/h as real ones, 10.7 seconds for a double-cab bakkie. Top speeds are all lower than in real life, by as much as the Golf's: 117 km/h instead of 182, and 110 for the bakkie. The rest are estimates. Only the Golf has nitro, and nothing keeps up with it except [the supercar](#the-supercar).
 
 * **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
 * **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map. The last eight other cars are kept (`KEPT`). Fast travel always puts you in the Golf. Reset does too, and clears the others away. After a page refresh you are still in the car you had.
 * **Your own car is one key away.** On foot, **H** brings the Golf to the nearest road, up to 400 m away, where it hoots. In another car, stop and press H: you sit in the Golf on the same spot, and the other car waits at the kerb close by. **Bring my car** in the pause menu and **My car** on a touch screen do the same. **Drive** at the top of the screen puts you at the wheel as well. `call()` and `roadside()` in `city/garage.js` do this. It comes back without a scratch, like after fast travel.
+* **Taking a car that isn't yours takes about five seconds,** and longer from the far side of it. `city/breakin.js` walks the player to the nearer front door, works a flat strip of steel down beside the glass until the lock gives, opens the door, climbs in and turns a screwdriver in the ignition until the engine catches. `LOCK` and `START` in it set how long that takes. E starts it and lets go again, and so does any step away from the door. The next try starts from the beginning. The screen says nothing about any of this on purpose, so that players find out for themselves. A phone has its plain Use button.
+* **With the key still in it, it takes about three.** That goes for the bakkie of the guards, and for any car whose people got out by themselves: open the door, climb in, turn the key. The guards come for you as soon as you open theirs. Your own car, cars you have already driven, and cars whose driver you pulled out go at once. `guard()` in `city/garage.js` says which car is which.
+* **Whoever attacks you stops you.** Any blow that lands lets go of the car. While you climb in or work at the ignition, one of them comes round the open door from up to `NEAR` metres away, gets hold of you with both hands and throws you on the ground beside the car. Only an engine that catches before those hands are there saves you. `wayIn()` in `city/breakin.js` finds their way to the seat, and `bend()` is how they lean in.
+* **A new kind of car needs nothing more for this** than its rows in `FLEET` and `DRIVES`. The doors come from `CITY.doors.plan`, and the ignition sits next to the steering wheel, whose place `spec()` in `city/garage.js` works out.
 * **People notice.** Breaking into a parked car can set off its alarm, and those who see it shout and can bring the armed response. If you take the bakkie of the guards, they stay behind and a second one comes after you.
+
+### The supercar
+
+One car beats the Golf even on nitro: 225 km/h instead of 164, and 100 km/h in 2 seconds. There is only one in all of Cape Town. It stands on the sea side of Strathmore Road in Camps Bay, about 110 m up from Berkley Road, at any hour. It never comes by in traffic, and its alarm always goes off when it is stolen.
+
+* **Its place stays empty** while you drive it, and also while it waits where you left it. Reset puts it back. `only` in `FLEET` marks a kind of car that there is just one of, and `HOME` in `city/supercar.js` is where it is parked.
+* **The shape follows a Lamborghini Revuelto**, which is sold in South Africa for about R13 million, without the badge and the name. `city/supercar.js` draws all of it: the body, the open engine, the doors that swing upwards and the driver's seat with its own steering wheel and digital display (`cabin()`). The real one does over 350 km/h. Here it is slowed down like all the others.
+* **It has eight gears.** In `DRIVES`, `shifts` holds the speeds at which it changes up, `full` those at which each gear runs out, and `slick` its share of the Golf's air resistance.
+* **It sounds like a V12**, with 12 cylinders that fire one after the other, and it spits when you let go of the throttle at high revs. There is no recording: `city/v12.js` works the sound out in the browser, a few milliseconds in each frame, from when you walk up to the car. So it is ready when the engine catches.
 
 ### Minibus taxis: ride along or hijack
 
@@ -264,7 +277,7 @@ On a touch screen the button **Ride** does the same with a tap and a hold. `HOLD
 
 Within a few metres the simple figures in cars are replaced by the same full bodies that walk the streets, sitting in the same clothes. When they get out, it is the same person. `city/seated.js` does this, and `LIMITS` there sets how far and how many for each graphics quality, so that phones draw only a few. The nearest car always has them.
 
-`node tools/check_drive.js` gets into every kind of car, drives and brakes it, stands on its roof, tests both ways into a taxi, and gets the Golf back with H and by fast travel. It takes about a minute.
+`node tools/check_drive.js` breaks into every kind of car, drives and brakes it and stands on its roof. It also takes a car with the key in it, walks away from a lock halfway, is hit at a lock, is dragged out of the seat through either door, tests both ways into a taxi, and gets the Golf back with H and by fast travel. It takes about a minute.
 
 ## Crashes
 
@@ -474,7 +487,7 @@ Run people over, or push ADT too far, and the police come: a marked car with its
 
 ## Living city
 
-Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch. Surf follows distance to the promenade.
+Choose Settings & controls before starting or press P during play. The time of day stands still at the hour you pick, 15:00 at first. Turn on **Day cycles** and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch, and [the supercar](#the-supercar) has an engine of its own. Surf follows distance to the promenade.
 
 ### Skids and nitro
 

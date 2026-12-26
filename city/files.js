@@ -121,6 +121,8 @@ kingsbury
 taxis
 myciti-stops
 myciti
+supercar
+v12
 stops-data
 stops
 `,
@@ -196,6 +198,7 @@ knock
 crash
 carjack
 bailout
+breakin
 garage
 seated
 passenger

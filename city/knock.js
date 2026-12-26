@@ -339,7 +339,10 @@ const MADE={
  timber:{hit:[['crack',.55,1],['wood',.6,.9]],fall:[['wood',.55,1],['low',.7,.7],['crack',.7,.3]]},
  table:{hit:[['knock',.7,.8],['wood',1.1,.6]],fall:[['knock',.8,.8],['wood',1.2,.4]]},
  chair:{hit:[['knock',1,.8]],fall:[['knock',1.15,.7]]},
- shade:{hit:[['cloth',.9,.9],['knock',1.35,.5]],fall:[['cloth',1,.6],['knock',1.5,.35]]}}
+ shade:{hit:[['cloth',.9,.9],['knock',1.35,.5]],fall:[['cloth',1,.6],['knock',1.5,.35]]},
+ // a parked car that is broken into, see city/breakin.js: the strip of steel slides along the glass, taps the lock, and it gives
+ lock:{slide:[['cloth',2.2,.6]],pick:[['tin',3.3,.6],['crack',1.9,.2]],gives:[['crack',1.4,.8],['tin',1.5,.8]]},
+ door:{opens:[['knock',1.3,.8],['sheet',1.5,.8]],shuts:[['sheet',.9,1],['low',1.3,1]]}}
 const takes9={},VOICES=18
 let out9=null,playing9=0,rung={}
 function listen(){ // once there is a sound card to play on, which is after the first key press
@@ -356,5 +359,5 @@ function sound(made,part,loud,at){
   s.buffer=b;s.playbackRate.value=speed*same;g.gain.value=.75*much*loud*far*set;if(k==='steel')g.gain.setTargetAtTime(0,motorCtx.currentTime+.3,.5);s.connect(g).connect(out9);playing9++;s.onended=()=>{playing9--;g.disconnect()};s.start(0,from)}}
 
 add(knockables.splice(0))
-CITY.knock={KINDS,add,remove,at,fell,frame,down,lifts,near(x,z,r){let l=[];around(x,z,r,p=>l.push(p));return l}}
+CITY.knock={KINDS,add,remove,at,fell,frame,down,lifts,sound,near(x,z,r){let l=[];around(x,z,r,p=>l.push(p));return l}}
 }

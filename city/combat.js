@@ -192,7 +192,7 @@ function land(h,dx,dz,kind,fist){
 // ---------------------------------------------------------------- what the player can do
 const ground=(x,z)=>mall?.on?0:gnd(x,z)-shoreDrop(x,z) // what somebody without a height of their own stands on
 const looking=()=>[-sin(yaw),-cos(yaw)]
-const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry
+const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry&&!CITY.breakin?.gripped
 // Somebody the player is falling on, a metre or more further down and not too far to the side
 function below(){
  let best=null,near=1.7
@@ -665,6 +665,7 @@ function lie(h,dt){
  h.x=q[0].x;h.z=q[0].z
  if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}
 function hurt(h){
+ if(CITY.breakin?.seated)return // the player sits in a car, and this was meant for the place beside it
  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1
  if(h.brawl.kind==='shove'){ // back out of reach, with the fists out of the way
   if(hero.grounded&&!hero.slide)hero.dodge={t:0,T:.24,ux:dx/l,uz:dz/l,go:SWING.shove.push,side:0};else{vx+=dx/l*3;vz+=dz/l*3}
@@ -686,7 +687,7 @@ function arrest(word,then){if(!out){out={t:0,done:false,word,then};kick=null;if(
 // ---------------------------------------------------------------- people: finding a way
 // Cars are not in circleHit, so they are looked at apart
 const inCar=(x,z,X,Z,r,L,W)=>{let dx=x-X,dz=z-Z;return Math.abs(dx*sin(r)+dz*cos(r))<L&&Math.abs(dx*cos(r)-dz*sin(r))<W}
-const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))
+const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))||!!CITY.breakin?.door(x,z)
 const TURNS=[0,.45,.9,1.4,1.9,2.5]
 // Walks towards (dx,dz), round whatever is in the way. Returns false when shut in.
 function go(h,dx,dz,speed,dt){
@@ -1058,6 +1059,8 @@ function live(h,dt){
  if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
+ if(b.act==='drag'){b.belt=h.baton;CITY.breakin.carry(h,dt);return}
+ if(b.belt){b.belt=false;b.draw=clock}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
  if(b.act==='tossed'){let k=holds(h);if(k){carry(h,dt,k);armsOut(h);noWhip(h,dt,k);return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
@@ -1308,7 +1311,8 @@ function footing(h,lead,much){
 const CLUB={hand:[[.31,.1,-.03],[.35,.2,-.17],[.42,.26,.32],[.02,-.1,.55],[.6,-.08,.02],[.25,-.5,.02]],elbow:[[.9,-.6,-.3],[.9,-.05,-.55],[1,-.1,0],[.7,-.9,-.1],[.5,-1,-.3],[.6,.1,-1]],end:[[-.1,.68,-.72],[.1,.34,-.93],[.6,.7,.4],[-.42,-.16,.9],[.9,-.1,.35],[0,-1,-.15]],
  other:[[.1,-.03,.45],[.08,.02,.5],[.14,-.06,.3],[.16,-.12,.2]]}
 // Somebody whose baton was taken draws a spare one as soon as h.spare comes: down to the belt, and up again with it.
-const DRAW=[.2,.35]
+// So does whoever put it away to drag the player out of a car.
+const DRAW=[.2,.35],BELT=.2
 function drawSpare(h){
  let b=h.brawl
  if(!b.draw){if(h.spare&&clock>h.spare&&b.act==='square')b.draw=clock;return}
@@ -1331,10 +1335,14 @@ function grip(h){
  gF.subVectors(q[11],q[10]).normalize();gT.copy(THUMB).applyQuaternion(fRot[5]).lerp(b.club,much);let l=gT.dot(gF);gT.addScaledVector(gF,-l).normalize();l=clamp(l,-WRIST,WRIST);gT.multiplyScalar(Math.sqrt(1-l*l)).addScaledVector(gF,l)
  handTo(5,gF.addScaledVector(gT,-l).normalize(),gT,1)
  h.open=much*(1-Math.max(0,b.arm||0));gF.set(sin(h.yaw)*.3,.95,cos(h.yaw)*.3).normalize();handTo(8,gF,gT.set(-cos(h.yaw),0,sin(h.yaw)),h.open*.9)}
-// Puts a thing in the right fist, along +y
+// Puts a baton in the right fist, along +y. It hangs at the belt while both hands have hold of the player, see carry() in city/breakin.js
 function held(h,o){
- let k=h.scale;o.quaternion.setFromUnitVectors(upVector,gT.copy(THUMB).applyQuaternion(fRot[5]))
- o.position.copy(h.q[11]).addScaledVector(gF.copy(FINGERS).applyQuaternion(fRot[5]),.085*k).addScaledVector(gN.set(1,0,0).applyQuaternion(fRot[5]),.02*k);o.position.y+=h.up??ground(h.x,h.z);o.visible=true}
+ let k=h.scale,b=h.brawl;o.visible=true
+ if(b&&(b.act==='drag'||b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
+ else{
+  o.quaternion.setFromUnitVectors(upVector,gT.copy(THUMB).applyQuaternion(fRot[5]))
+  o.position.copy(h.q[11]).addScaledVector(gF.copy(FINGERS).applyQuaternion(fRot[5]),.085*k).addScaledVector(gN.set(1,0,0).applyQuaternion(fRot[5]),.02*k)}
+ o.position.y+=h.up??ground(h.x,h.z)}
 function stance(h,dt){
  let b=h.brawl,q=h.q,k=h.scale,yaw_=h.yaw,s=sin(yaw_),c=cos(yaw_),up=b.act==='square'||b.act==='wind'||b.act==='strike'||b.act==='recover'||b.act==='block'||b.act==='slip'||b.act==='back'||b.act==='fake'||b.act==='stone'&&b.t>=0||b.act==='stun'&&b.fights
  let cover=b.act==='stun'&&!b.fights
@@ -1541,7 +1549,7 @@ function arm(i,P,F,N){
   let on=since<0?smooth(1-(hypot(h.x-person.x,h.z-person.z)-PAST.meet)/1.3):1-smooth((since-.14)/.2)
   if(since<.05){s1.copy(h.q[away(9)<away(12)?9:12]);s1.y+=up;s1.sub(cam.position).applyQuaternion(eyeTurn.copy(cam.quaternion).invert());s1.clampLength(0,.66);k.met=s1.toArray()}
   let [x,y,z]=k.met,push=smooth(since/.1);mix(x+side*.1*push,y-.04*push,Math.min(z,-.3)+.07,[-side*.25,1,-.4],[-side*.1,-.35,-1],[.15,.2,.25],on)}
- CITY.riders?.arm(i,mix)
+ CITY.riders?.arm(i,mix);CITY.breakin?.arm(i,mix)
  return P}
 const eyeTurn=new T.Quaternion()
 
@@ -1605,7 +1613,7 @@ function step(dt){
     else if(how==='missed');
     else if(drop){slower(.16,go);vx*=.8;vz*=.8}else if(!wide){slower(.16,go);if(k.kind==='front'){vx*=.6;vz*=.6}else if(k.kind!=='vault'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&k.kind!=='stomped'&&k.kind!=='vault'&&hero.grounded&&k.t>.12)||hero.mode!=='foot'&&k.kind!=='vault')kick=null}
- let close=fighting().filter(h=>!h.rag&&!(h.police&&CITY.police.calm)&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
+ let close=fighting().filter(h=>!h.rag&&!(h.police&&CITY.police.calm)&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck&&!hero.lies
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
  api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
