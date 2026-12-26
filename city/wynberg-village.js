@@ -23,6 +23,7 @@ const panel=(k,s,c,w=1,h=2.15,out=.07)=>{k.slab(s-w/2-.1,s+w/2+.1,0,h+.12,out-.0
 
 // ==================================================================== Wolfe Street, from Church Street south
 const W=CITY.streetKit([[7276,9811],[7275,9819],[7275,9836],[7279,9938],[7279,9951],[7278,9967],[7276,9977],[7272,9993],[7267,10013],[7254,10047],[7252,10053],[7220,10132],[7207,10158],[7190,10195],[7161,10259],[7137,10315]],1000),T=W.things
+const D=CITY.streetKit([[7163,9812],[7151,9882],[7133,9982],[7133,9993],[7135,10004],[7152,10048],[7167,10077],[7187,10116],[7207,10158],[7229,10196],[7249,10231],[7258,10248],[7288,10300]],1000)
 const wolfe={on:['Wolfe Street']}
 const WOLFE=[
  // the west side
@@ -41,10 +42,10 @@ const WOLFE=[
  [1216,1228.6,10.6,{...old,high:3.7,wall:WHITE,trim:WHITE,top:.5,shops:false,kind:4,bay:3.2,frac:.36,sill:.7,head:2.4,sides:true}],
  [1229,1233,9.3,{...old,floors:2,high:3,wall:TAUPE,trim:0xc9beae,top:.3,shops:false,kind:4,gables:[['step',1231,1.6,1,TAUPE,0xc9beae,6.2]]}],
  // the grey corner of Riebeek Street with its balcony all round
- [1233.6,1249.6,5.6,{...tall,high:3.3,wall:0x9aa0a4,roof:0x7f878c,kind:0,wrap:'s',sides:true,draw(k){if(!k.road&&!k.south)return;let L=k.road?even(1235.4,1248,4):even(-k.l/2+2,k.l/2-2,4);for(let y of [.5,3.7])k.windows(L,y,1.15,2.1,{glass:0x2c343a,frame:WHITE,panes:[2,4]});k.veranda({y:3.1,top:6.15,out:2,gap:3.4,c:WHITE,wrap:'s',rail:[WHITE,1,'solid'],post:[.13,WHITE,{head:true}],upper:[.11,WHITE],roof:[0x8f979b,.14,.55]})}}],
+ [1233.6,1245.4,5.6,{...tall,high:3.3,wall:0x9aa0a4,roof:0x7f878c,kind:0,wrap:'s',sides:true,draw(k){if(!k.road&&!k.south)return;let L=k.road?even(1235.2,1244.6,4):even(-k.l/2+2,k.l/2-2,4);for(let y of [.5,3.7])k.windows(L,y,1.15,2.1,{glass:0x2c343a,frame:WHITE,panes:[2,4]});k.veranda({y:3.1,top:6.15,out:2,gap:3.4,c:WHITE,wrap:'s',rail:[WHITE,1,'solid'],post:[.13,WHITE,{head:true}],upper:[.11,WHITE],roof:[0x8f979b,.14,.55]})}}],
  // over the street: ARTWENTY and the cafe, low taupe shops with small gables and a tin veranda
- [1256,1268.6,8,{...old,high:4.1,wall:0x8f8a76,trim:0x9d9884,top:.35,wrap:'n',shops:['Artwenty',' '],...wolfe,board:0x34332f,glass:2.3,draw(k){if(k.road)k.awning(1257,1267.6,3,.7,1.5,0x2b2d2c,18,.2)}}],
- [1268.6,1284.6,8,{...old,high:4,wall:TAUPE,trim:0xcfc5b6,top:.6,shops:['Prima Cafe',' ',' '],...wolfe,board:0x3b3834,glass:2.3,gables:[['point',1272,1.7,.9,TAUPE,0xcfc5b6,4.6],['point',1281,1.7,.9,TAUPE,0xcfc5b6,4.6]],canopy:[2.7,2.4,0x9fa7a9,{h:.08,fall:.4,posts:[3.1,.06,0x3a3f42]}]}],
+ [1256,1268.6,8,{...old,high:4.1,wall:0x8f8a76,trim:0x9d9884,top:.35,wrap:'n',shops:['Artwenty',' '],...wolfe,board:0x34332f,glass:2.3,draw(k){if(k.road)k.awning(1257,1267.6,2.42,.4,1.3,0x2b2d2c,18,.2)}}],
+ [1268.6,1284.6,8,{...old,high:4,wall:TAUPE,trim:0xcfc5b6,top:.6,shops:['Prima Cafe',' ',' '],...wolfe,board:0x3b3834,glass:2.3,gables:[['point',1272,1.7,.9,TAUPE,0xcfc5b6,4.6],['point',1281,1.7,.9,TAUPE,0xcfc5b6,4.6]],canopy:[2.6,2.4,0x9fa7a9,{h:.08,fall:.28,posts:[3.1,.06,0x3a3f42]}]}],
  // the long white cottage, straight on the pavement
  [1286,1299.4,6.9,{...cottage,gable:1,high:3,roof:0xaab3b8,kind:0,draw(k){if(!k.road)return;sashes(k,[1288,1291,1295,1298],.8,.95,1.4,BLACK);panel(k,1293,0x2a3a3c)}}],
  // antiques: dark timber shopfronts under a tin canopy on posts with iron lace, urns on the parapet
@@ -71,23 +72,23 @@ const WOLFE=[
 ]
 const PALE_={h:1.1,col:WHITE},HIGH_={h:2,col:WHITE},HEDGE={h:1.6},BARS={h:1.7,foot:.7,wall:WHITE,col:IRON,piers:3},BLACKS={h:1.9,col:IRON,piers:2.6},PARK={h:2,col:0x26332b,post:0x26332b,piers:2.8},gate=k=>({h:k.h,col:IRON})
 const WOLFE_FENCES=[
- [[1001.5,8,'bars',BLACKS],[1001.5,5.7,'bars',BLACKS],[1011,5.7,'way',gate(BLACKS)],[1012.4,5.7,'bars',BLACKS],[1019,5.7,'bars',BLACKS],[1019,20]],
- [[1019.6,20,'bars',BARS],[1019.6,5.8,'bars',BARS],[1030,5.8,'way',gate(BARS)],[1034,5.8,'bars',BARS],[1053.5,5.6,'bars',BARS],[1053.5,24]],
+ [[1007.6,9.9,'bars',BLACKS],[1005.2,9.9,'bars',BLACKS],[1005.2,5.7,'bars',BLACKS],[1011,5.7,'way',gate(BLACKS)],[1012.4,5.7,'bars',BLACKS],[1018,5.7,'bars',BLACKS],[1018,9.9,'bars',BLACKS],[1016,9.9]],
+ [[1019.6,20,'bars',BARS],[1019.6,5.8,'bars',BARS],[1030,5.8,'way',gate(BARS)],[1034,5.8,'bars',BARS],[1053,5.6,'bars',BARS],[1051.4,24]],
  [[1062.3,24,'wall',PALE_],[1062.3,5.8,'wall',PALE_],[1067,5.8,'way',gate(PALE_)],[1068.4,5.8,'wall',PALE_],[1073.6,5.8,'bars',BARS],[1080,5.8,'way',gate(BARS)],[1081.4,5.8,'bars',BARS],[1087.4,5.8,'bars',BARS],[1087.4,22]],
- [[1161,18,'wall',HIGH_],[1161,5.8,'wall',HIGH_],[1175.4,5.8,'wall',HIGH_],[1175.4,20]],
+ [[1163,26,'wall',HIGH_],[1161,5.8,'wall',HIGH_],[1175.4,5.8,'wall',HIGH_],[1175.4,20,'wall',HIGH_],[1172,27.5]],
  [[1184.6,20,'wall',HIGH_],[1184.6,5.8,'wall',HIGH_],[1189,5.8,'way',gate(HIGH_)],[1192.4,5.8,'wall',HIGH_],[1198.6,5.8,'bars',BLACKS],[1203,5.8,'way',gate(BLACKS)],[1204.4,5.8,'bars',BLACKS],[1209.4,5.8,'wall',PALE_],[1220,5.8,'way',gate(PALE_)],[1221.4,5.8,'wall',PALE_],[1232.8,5.8,'house'],[1233.4,9]],
- [[1408,20,'wall',PALE_],[1408,5.9,'wall',PALE_],...[1425.4,1433.8,1442.2,1450.6].flatMap(s=>[[s,5.9,'way',gate(PALE_)],[s+1.3,5.9,'wall',PALE_]]),[1455.2,5.9,'wall',HIGH_],[1455.4,8.2]],
+ [[1416,20,'wall',PALE_],[1409.6,5.9,'wall',PALE_],...[1425.4,1433.8,1442.2,1450.6].flatMap(s=>[[s,5.9,'way',gate(PALE_)],[s+1.3,5.9,'wall',PALE_]]),[1455.2,5.9,'wall',HIGH_],[1455.4,8.2]],
  [[1464.2,9,'bars',{...BLACKS,foot:.5,wall:0xd9cfb4}],[1464.4,5.9,'bars',{...BLACKS,foot:.5,wall:0xd9cfb4}],[1472,5.9,'way',gate(BLACKS)],[1477,5.9,'bars',{...BLACKS,foot:.5,wall:0xd9cfb4}],[1508.6,5.9,'bars',{...BLACKS,foot:.5,wall:0xd9cfb4}],[1509,12]],
  // the white wall with ivy over the road
- [[1377,-14,'wall',{h:2,col:WHITE,ivy:1.4}],[1377.4,-6,'wall',{h:2,col:WHITE,ivy:1.4}],[1386,-6,'way',gate(HIGH_)],[1387.4,-6,'wall',{h:2,col:WHITE,ivy:1.4}],[1397.9,-6]],
+ [[...D.spot(1374,5.4),'wall',{h:2,col:WHITE,ivy:1.4}],[1377.4,-6,'wall',{h:2,col:WHITE,ivy:1.4}],[1386,-6,'way',gate(HIGH_)],[1387.4,-6,'wall',{h:2,col:WHITE,ivy:1.4}],[1397.9,-6]],
  [[1421.2,-6,'wall',HIGH_],[1427,-5.4,'way',gate(HIGH_)],[1430.4,-5.2,'wall',HIGH_],[1436.3,-5]],
 ]
 const WOLFE_PIECES=[
- ...[[1026,5.1],[1060.4,5.1],[1104,5.1],[1153.8,5.1],[1196,5.1],[1232,5.1],[1284.9,5.1],[1326.6,5.6],[1401.8,5.1],[1436,5.1],[1474,5.1]].map(([s,d])=>T.pole(s,d,8.6)),
+ ...[[1026,5.1],[1060.4,5.1],[1104,5.1],[1146,5.1],[1196,5.1],[1232,5.1],[1284.9,5.1],[1326.6,5.6],[1396.6,5],[1436,5.1],[1474,5.1]].map(([s,d])=>T.pole(s,d,8.6)),
  T.pot(1258,7),T.pot(1262,7),T.pot(1289.6,6.2,0x3a3d3f),T.pot(1296.6,6.2,0x3a3d3f),T.pot(1391.8,5,0x2c2f30),T.pot(1394.6,5,0x2c2f30),T.pot(1399.6,5,0x2c2f30),
  // the red pillar box in front of the antiques
  T.box_(1318,1318.5,4.6,5.1,0,1.5,0xb3262a,13),
- ...[[1270.6,4.9],[1276.4,4.9]].map(([s,d])=>T.stall(s,d,'umbrella',0xe9e6de,2.4,1.4)),T.bin(1299.4,4.4),T.bin(1361,5)]
+ ...[[1270.6,4.9],[1276.4,4.9]].map(([s,d])=>T.stall(s,d,'umbrella',0xe9e6de,2.4,1.4)),T.bin(1299.4,4.4),T.bin(1366,4.9)]
 W.build({areas,fronts:flanks(WOLFE),gone:[[1137,7],[1310,4.4],[1322,4.6],[1318.6,3.8],[1325.4,3.8]],fences:WOLFE_FENCES,pieces:WOLFE_PIECES,
  paved:[[1000,1256,2,7.4,4,1],[1256,1326,2,9,1,1],[1360,1402,2,7,1,1],[1020,1052,5.8,16,2,1],[1000,1318,-6.2,-2,4,1],[1331,1540,-6,-2,4,1],[1402,1520,2,6,4,1],[1424,1436,-22,-5.4,2,1]],
  plain:[[996,1326,3.6,26],[1358,1532,3.6,24],[1330,1520,-24,-3.4],[1000,1300,-7.4,-3.4]],
@@ -97,7 +98,6 @@ W.build({areas,fronts:flanks(WOLFE),gone:[[1137,7],[1310,4.4],[1322,4.6],[1318.6
  colours:{'Artwenty':['#34332f','#efe9da'],'Fine Art':['#4a3426','#e7d8a8'],'Antiques':['#4a3426','#e7d8a8'],'In-Fin-Art':['#2f3538','#f1efe8'],'The Gatehouse':['#4a5a50','#f1ead8'],'Prima Cafe':['#3b3834','#f1ead8'],'Chelsea Village':['#4d5b53','#f1ead8'],'Healthy':['#2c3a34','#dfe9cf'],'Desray':['#2c3a34','#f1efe8']}})
 
 // ==================================================================== Durban Road, from the church to the triangle and on
-const D=CITY.streetKit([[7163,9812],[7151,9882],[7133,9982],[7133,9993],[7135,10004],[7152,10048],[7167,10077],[7187,10116],[7207,10158],[7229,10196],[7249,10231],[7258,10248],[7288,10300]],1000)
 const DURBAN=[
  // the west side
  [1056,1072,5.8,{...tall,wall:0x93a2ac,roof:0x6d757a,kind:4}],
@@ -125,7 +125,7 @@ const TIMBER={h:1.8,col:0x7b6a54}
 const DURBAN_FENCES=[
  // the grounds of the Dutch Reformed church: iron between cream pillars
  [[1002,17,'bars',{...BLACKS,foot:.4,wall:CREAMY}],[1002,6,'bars',{...BLACKS,foot:.4,wall:CREAMY}],[1022,6,'way',gate(BLACKS)],[1027,6,'bars',{...BLACKS,foot:.4,wall:CREAMY}],[1046,6,'bars',{...BLACKS,foot:.4,wall:CREAMY}],[1046,18]],
- [[1008,-20,'fence',TIMBER],[1008,-5.4,'fence',TIMBER],[1036,-5.4,'fence',TIMBER],[1036,-20]],
+ [[1017.5,-14,'fence',TIMBER],[1008,-14,'fence',TIMBER],[1008,-5.4,'fence',TIMBER],[1036,-5.4,'fence',TIMBER],[1036,-14,'fence',TIMBER],[1022.6,-14]],
  [[1110,-20,'wall',HIGH_],[1110,-5.4,'wall',HIGH_],[1125,-5.4,'way',gate(HIGH_)],[1126.4,-5.4,'wall',HIGH_],[1176,-5.2,'way',gate(HIGH_)],[1179.6,-5.2,'wall',HIGH_],[1198.6,-5.4,'wall',HIGH_],[1199,-14]],
  [[1200.7,-7.3,'bars',{h:1,col:IRON}],[1200.7,-5,'bars',{h:1,col:IRON}],[1209,-5,'way',{h:1,col:IRON}],[1210.2,-5,'bars',{h:1,col:IRON}],[1218.6,-5,'way',{h:1,col:IRON}],[1219.8,-5,'bars',{h:1,col:IRON}],[1227.6,-5,'way',{h:1,col:IRON}],[1228.8,-5,'bars',{h:1,col:IRON}],[1233.6,-5]],
  [[1268.2,6,'panel',{h:1.7,col:0x8a7a62}],[1284,5.4,'way',{h:1.7,col:0x8a7a62}],[1285.3,5.4,'panel',{h:1.7,col:0x8a7a62}],[1297,5.4,'wall',PALE_],[1299,5.4,'way',{h:1.8,col:IRON}],[1303,5.4,'wall',PALE_],[1309.4,5.4]],
@@ -144,7 +144,7 @@ D.build({areas,fronts:flanks(DURBAN),fences:DURBAN_FENCES,
 
 // ==================================================================== the triangle where the two streets meet
 {
- const {things:t}=W,corner=[[7194,10127],[7213.5,10126],[7206,10148]],mid=[7204.4,10133.6]
+ const {things:t}=W,corner=[[7197.6,10130],[7210.6,10129.3],[7205.4,10146]],mid=[7204.4,10133.6]
  const [s,d]=W.along(...mid),pieces=[]
  for(let i=0;i<3;i++){let [a,b]=[corner[i],corner[(i+1)%3]],n=round(hypot(b[0]-a[0],b[1]-a[1])/2.4);for(let j=0;j<n;j++){let q=j/n,x=a[0]+(b[0]-a[0])*q,z=a[1]+(b[1]-a[1])*q,[u,v]=W.along(x+(mid[0]-x)*.09,z+(mid[1]-z)*.09);pieces.push(t.bollard(u,v,0xf4f3ee,.85,.08))}}
  let [bs,bd]=W.along(7204.8,10141);pieces.push(t.pylon(bs,bd,2.3,1.7,0x2c4a38,[['WYNBERG',1.9,.26,1.3,0xf1ead8],['VILLAGE',1.5,.26,1.2,0xf1ead8]],{thick:.12,foot:1.1,post:0x2c4a38}))
@@ -192,7 +192,7 @@ C.build({areas,fronts:CHURCH,gone:[[1060,20],[1268,8],[1370.6,16]],
 // ==================================================================== Maynardville Park. A place is metres east, and metres south of z 9960
 const P=CITY.streetKit([[7230,9960],[7700,9960]],7230),t=P.things,{level,turned}=CITY.mason
 const LOW={h:.55,col:WHITE},on=(K,s,d,...r)=>[...K.spot(s,d),...r],mesh=(x,z)=>[x,z,'mesh',PARK],door=(x,z)=>[x,z,'way',{h:2,col:0x26332b}]
-// the fence goes all the way round: from the corner of Wolfe Street and Church Street south, along Mortimer Road, up the avenue in
+// the fence goes all the way round: from the corner of Wolfe Street and Church Street south, along Piers Road, up the avenue in
 // the east, along the brick court by a low white wall, and back along Church Street. Gates stand open where the paths come in
 const ROUND=[
  mesh(7285,9828.6),...even(1030,1232,11).map(s=>on(W,s,-6.6,'mesh',PARK)),on(W,1246,-6.8,'way',PARK),on(W,1251,-6.8,'mesh',PARK),...even(1266,1314,3).map(s=>on(W,s,-6.6,'mesh',PARK)),
@@ -205,7 +205,7 @@ const STAGE=[7377,9905.4],HEDGE_={h:2.4,t:.9},green=(x,z)=>[x,z,'hedge',HEDGE_]
 const THEATRE=[green(7312,9907.4),green(7312,9921.6),green(7352,9923),green(7383,9919.4),[7397.6,9919.4,'way',{h:2,col:IRON}],green(7399.6,9916),green(7398.6,9894),green(7384,9888),green(7340,9887),green(7312,9890),[7312,9903.4,'way',{h:2,col:IRON}],[7312,9907.4]]
 const rows=[];for(let i=0;i<14;i++){let r=9.4+i*1.25,wide=min(.95,12.4/r);for(let [a,b] of [[-wide,-.36],[-.36+1.5/r,.36-1.5/r],[.36,wide]]){let n=max(1,round((b-a)*r/2.1));rows.push([a,b,r,n])}}
 const seats=rows.map(([a,b,r,n])=>{let m=(a+b)/2,x=STAGE[0]-r*cos(m),z=STAGE[1]+r*sin(m);return t0(x,z,(b-a)*r/2+1.5,()=>{for(let j=0;j<n;j++){let q=a+(b-a)*(j+.5)/n,X=STAGE[0]-r*cos(q),Z=STAGE[1]+r*sin(q),g=gnd(X,Z),w=(b-a)*r/n-.04,nx=cos(q),nz=-sin(q)
-  P.box(X,Z,g-.05,.4,w,.12,nx,nz,0x4a4d4c);P.box(X,Z,g+.4,.07,w,.48,nx,nz,0x2f6a4c);P.box(X-nx*.25,Z-nz*.25,g+.42,.48,w,.06,nx,nz,0x2f6a4c);furniture.push([X-nz*w/2,Z+nx*w/2,X+nz*w/2,Z-nx*w/2,.22,false])}})})
+  P.box(X,Z,g-.6,.95,w,.12,nx,nz,0x4a4d4c);P.box(X,Z,g+.4,.07,w,.48,nx,nz,0x2f6a4c);P.box(X-nx*.25,Z-nz*.25,g+.42,.48,w,.06,nx,nz,0x2f6a4c);furniture.push([X-nz*w/2,Z+nx*w/2,X+nz*w/2,Z-nx*w/2,.22,false])}})})
 function t0(x,z,r,fn){return [x,z,r,fn]}
 const TIMBER_=0x6d543c,SETS=0x8a7355
 const stage=[t0(7377,9905.4,9,()=>{let g=gnd(7377,9905.4),b=(x,z,y,h,w,d,c,type)=>P.box(x,z,g+y,h,w,d,-1,0,c,type);b(7377,9905.4,-.3,1.1,15,7.4,TIMBER_,13);b(7377,9905.4,.8,.05,15.2,7.6,0x3a322b,13)
@@ -217,7 +217,7 @@ const stage=[t0(7377,9905.4,9,()=>{let g=gnd(7377,9905.4),b=(x,z,y,h,w,d,c,type)
  ...[[7360,9891.6],[7360,9919.2]].map(([x,z])=>t0(x,z,2,()=>{let g=gnd(x,z);level(g);turned('trim',x,z,[[.09,-.1],[.07,7.4],[.01,7.42]],8,0x3a3f42);for(let j=0;j<4;j++)P.box(x+.35,z+(j-1.5)*.5,g+6.9,.36,.34,.4,1,0,0x26292b);P.box(x,z,g+6.7,.08,2.2,.08,1,0,0x3a3f42);furniture.push([x-.05,z,x+.05,z,.1,false])}))]
 const globe=(x,z)=>t0(x,z,1,()=>{level(gnd(x,z));turned('trim',x,z,[[.07,-.1],[.05,3],[.06,3.05]],8,0x2b2f31);turned('trim',x,z,[[.06,3.04],[.24,3.14],[.31,3.36],[.24,3.58],[.01,3.68]],12,0xf4f2ea);furniture.push([x-.04,z,x+.04,z,.08,false])})
 // the playground: swings, a tower with a slide, and a climbing frame, on sand
-const play=t0(7352,10068,12,()=>{let S=(x,z,y,h,w,d,c,nx=1,nz=0)=>P.box(x,z,gnd(x,z)+y,h,w,d,nx,nz,c);for(let z of [10062,10068]){for(let x of [7344.4,7345.6])S(x,z,0,2.5,.1,.1,0xc9402f)}S(7345,10065,2.45,.1,6.4,.1,0xc9402f);for(let z of [10063.4,10065,10066.6]){S(7345,z,.5,.06,.5,.2,0x26292b);for(let e of [-.22,.22])S(7345,z+e,.5,1.95,.02,.02,0x8b8f90)}
+const play=t0(7352,10068,12,()=>{let S=(x,z,y,h,w,d,c,nx=1,nz=0)=>P.box(x,z,gnd(x,z)+y,h,w,d,nx,nz,c);for(let z of [10062,10068]){S(7345,z,0,2.5,.12,.12,0xc9402f)}S(7345,10065,2.45,.1,6.4,.1,0xc9402f);for(let z of [10063.4,10065,10066.6]){S(7345,z,.5,.06,.5,.2,0x26292b);for(let e of [-.22,.22])S(7345,z+e,.5,1.95,.02,.02,0x8b8f90)}
   for(let x of [7352,7354])for(let z of [10064,10066])S(x,z,0,3,.12,.12,0x2f5fae);S(7353,10065,1.3,.12,2.1,2.1,0xe0b02a);S(7353,10065,3,.12,2.5,2.5,0xc9402f);for(let i=0;i<8;i++)S(7354.3+i*.33,10065,1.25-i*.155,.08,.6,.36,0xe0b02a);for(let i=0;i<4;i++)S(7351.7,10065,.25+i*.28,.06,1.2,.08,0x8b8f90)
   for(let x of [7350,7352,7354])for(let z of [10071,10073])S(x,z,0,2,.08,.08,0x2f8a52);for(let y of [1,2])for(let z of [10071,10073])S(7352,z,y,.07,.07,4.1,0x2f8a52);for(let x of [7350,7351,7352,7353,7354])S(x,10072,2,.06,2,.06,0x2f8a52)
   furniture.push([7345,10062,7345,10062.1,.3,false],[7345,10068,7345,10068.1,.3,false],[7352,10065,7354,10065,1,false],[7350,10071,7354,10071,.08,false],[7350,10073,7354,10073,.08,false])})
