@@ -18,6 +18,11 @@ HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, 
 OX = 430                                           # the first column that city/land.js has
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
+# Ground beside the railway that lies lower than the height model has it, because a street comes out from under the line there
+# (city/underpasses.js): where that ground is, where it is lowest, how much lower, and how fast that lessens with the distance
+SUNK = {'wynberg': [
+    (Polygon([(8056, 9690), (8021, 9768), (8014, 9785), (8004, 9812), (7988, 9850), (7980, 9900), (8160, 9960), (8260, 9790), (8160, 9690)]), Polygon([(8014, 9766), (8040, 9766), (8046, 9800), (8030, 9812), (8010, 9800)]), 3.6, .042),
+    (Polygon([(7884, 10560), (7884, 10700), (8010, 10700), (8010, 10560)]), Polygon([(7888, 10622), (7908, 10622), (7908, 10652), (7888, 10652)]), 4.1, .06)]}
 
 
 def table(name, start):
@@ -85,6 +90,8 @@ def build(name, base):
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
+    for where, low, deep, less in SUNK.get(name, []):
+        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     # places that lie level with the street beside them, where the height model has a slope
     for street, fall, rise, where in getattr(city.BY_HAND.get(name), 'LEVEL', []):
         way = shapely.MultiLineString([r[2] for r in area['R'] if r[0] == street]); shapely.prepare(where); before = H.copy()
