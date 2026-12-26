@@ -1669,6 +1669,14 @@ void facade(inout vec4 diffuse_){
   for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 o=c+vec2(i,j);vec2 d=o+.15+.7*vec2(h21(o),h21(o.yx+7.3))-q;float l=length(d);if(l<a){b=a;a=l;id=h21(o+31.7);}else b=min(b,l);}
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
+ else if(type==26){ // squared stones in courses: some two courses high, some of the others cut in two
+  float R=floor(f.y/.42),q=f.x/.62+7.*h21(vec2(R,3.7)),c=floor(q),l=c+.5*h21(vec2(c,R))-.25,r=c+.75+.5*h21(vec2(c+1.,R));
+  if(q<l){r=l;c-=1.;l=c+.5*h21(vec2(c,R))-.25;}else if(q>r){l=r;c+=1.;r=c+.75+.5*h21(vec2(c+1.,R));}
+  float v=fract(f.y/.42),one=step(.7,h21(vec2(c,R)+17.3)),lower=floor(v*2.)*(1.-one),k=h21(vec2(c*2.+lower,R)+5.1),u=(q-l)/(r-l),cut=.3+.4*fract(k*7.),two=(1.-one)*step(.45,k),right=two*step(cut,u);
+  float dx=min(u-right*cut,mix(1.,cut,two*(1.-right))-u)*(r-l)*.62,w=mix(fract(v*2.),v,one),dy=min(w,1.-w)*mix(.21,.42,one),d=min(dx,dy)+(vn(f*11.)-.5)*.012,id=h21(vec2(c*2.+right,R*2.+lower)+31.7);
+  grain=1.-smoothstep(.04,.17,far);
+  paint*=mix(.95,.7+.46*id+.3*(vn(f*17.)-.5),grain);paint=mix(paint,paint*vec3(1.2,.92,.7),step(.8,fract(id*13.))*.6*grain);
+  paint=mix(paint,paint*.45+vec3(.17,.16,.14),(1.-smoothstep(.006,.018+far*.5,d))*.8*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}

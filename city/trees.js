@@ -127,7 +127,8 @@ CITY.plants={
   treeFoot(x,z,t*.5,[[x,0,z,t*.5],foot],limbs)},
  [FIG](x,z,h,w){if(fitsUnder(x,z,h,w*.45))coastTree(x,z,h,w)},
  [LEAFY](x,z,h,w){if(fitsUnder(x,z,h,w*.45))broadleaf(x,z,h,w)},
- [LIMBS](x,z,h,w){if(fitsUnder(x,z,h,w*.45))(kit??=CITY.kit([0,0],[1,0],{sparse:1})).tree(x,z,{h,w})}}
+ [LIMBS](x,z,h,w){if(fitsUnder(x,z,h,w*.45))(kit??=CITY.kit([0,0],[1,0],{sparse:1})).tree(x,z,{h,w,low:.3,round:1,limbs:6,thick:h*.034,bark:0x93887a,leaf:PLANE})}}
+const PLANE=[0xcbd08c,0xb4bb74,0xdadda0,0xa3ab66]
 let tuft=null,kit=null
 CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near}
 }

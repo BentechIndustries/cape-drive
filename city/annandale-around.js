@@ -45,13 +45,23 @@ function flats(){
 // ---------------------------------------------------------------- walls and railings
 const GREY=0xb2aaa9,along=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k]
 // a line for the kit: places, each with the kind of the piece that begins there
+const CLIPPED={h:1.9,t:.9},MESH={h:1.8},PALINGS={h:1.85,col:0x2c4638,piers:2.8},SAGE={h:2.1,col:0x64805f,piers:3},ON_BRICK={h:1.9,foot:.6,wall:0x8a5a48,brick:1,col:0x64805f,piers:4}
 const LINES=[
  // the grey wall round the flats: higher and higher along Upper Orange Street, with white railings on it along the big road, and the
  // fence towards the bowling greens behind the house
  [[...spot(-46,-20.5),'bars',{h:2.3,foot:1.75,wall:GREY,col:0xc9cbc9,piers:6}],[...spot(-13.8,-20.5),'gate',{type:21,col:0x8f8d90,h:2,pier:GREY}],[...spot(-12.7,-20.5),'wall',{h:2.1,col:GREY,cap:GREY}],[2700.8,1845.6,'wall',{h:2.1,col:GREY,cap:GREY}],[2692.8,1850.1,'wall',{h:2.1,col:GREY,cap:GREY}],
-  [2689.6,1853.3,'wall',{h:2.7,col:GREY,cap:GREY}],[2686.4,1854.9,'wall',{h:3.3,col:GREY,cap:GREY}],[2683.2,1856.6,'wall',{h:4,col:GREY,cap:GREY}],[2677.1,1859.7,'mesh',{h:1.8}],[2674.6,1853,'mesh',{h:1.8}],[2673.6,1822,'mesh',{h:1.8}],[2676.4,1814.6,'mesh',{h:1.8}],spot(-46,-20.5)],
+  [2689.6,1853.3,'wall',{h:2.7,col:GREY,cap:GREY}],[2686.4,1854.9,'wall',{h:3.3,col:GREY,cap:GREY}],[2683.2,1856.6,'wall',{h:4,col:GREY,cap:GREY}],[2677.3,1859.6,'mesh',MESH],[2676.6,1853,'mesh',MESH],[2676.6,1828,'mesh',MESH],[2676.4,1814.6,'mesh',MESH],spot(-46,-20.5)],
  // Hazlemere, the flats next to the station: a low cream wall that steps down the hill, with pale steel railings on it and two gates
  [[2754.4,1836.3,'bars',{h:2.3,foot:.85,wall:CREAM,col:0xd9d6cd,piers:0}],[...hat(24.5,13),'gate',{type:17,col:0xd9d6cd,h:2.2,pier:CREAM}],[...hat(28,12.9),'gate',{type:17,col:0xd9d6cd,h:2.2,pier:CREAM}],[...hat(29.4,12.8),'bars',{h:2.2,foot:.8,wall:CREAM,col:0xd9d6cd,piers:0}],[...hat(41,12.3),'bars',{h:2.2,foot:.8,wall:CREAM,col:0xd9d6cd,piers:0}],[...hat(53.5,11.7),'gate',{type:17,col:0xd9d6cd,h:2.1,pier:CREAM}],[...hat(56.5,11.5),'bars',{h:2,foot:.7,wall:CREAM,col:0xd9d6cd,piers:0}],hat(60.9,10.6)],
+ // Across from the church: the clipped hedge of the bowling club, with a gate to its car park, and wire mesh round the greens behind it
+ [[2657.4,1874.1,'mesh',MESH],[2662.6,1877.4,'gate',{type:22,col:BLACK,h:1.8}],[2666.3,1879.7,'hedge',CLIPPED],[2666.3,1890,'hedge',CLIPPED],[2665.9,1894.7,'hedge',CLIPPED],[2664.3,1898.3,'hedge',CLIPPED],[2664,1903.6,'hedge',CLIPPED],[2663.3,1907,'hedge',CLIPPED],[2662.9,1910.7,'hedge',CLIPPED],[2663,1913.7,'mesh',{...MESH,col:BLACK}],[2656.8,1917.3]],
+ [[2641.3,1865.5,'mesh',MESH],[2623.2,1859.3,'mesh',MESH],[2609.6,1894.8,'mesh',MESH],[2612,1914.6]],
+ // the dirt track beside it leads through a gate to the slope below the reservoir, which has a green palisade all the way round, from house to house
+ [[2549.8,1921.5,'bars',PALINGS],[2556.5,1917.8,'bars',PALINGS],[2597,1942,'bars',PALINGS],[2601.2,1940,'bars',PALINGS],[2612,1914.6,'bars',PALINGS],[2641,1911.3,'bars',PALINGS],[2656.8,1917.3,'gate',{type:17,col:PALINGS.col,post:PALINGS.col,h:1.8}],[2657,1922.3,'bars',PALINGS],[2664.4,1923.7,'bars',PALINGS],[2665.3,1927.2,'bars',PALINGS],[2666.1,1950.8,'bars',PALINGS],[2666.8,1963.9,'bars',PALINGS],[2667.4,1988.6,'bars',PALINGS],
+  [2619,1984.3,'bars',PALINGS],[2574,1980.4,'bars',PALINGS],[2530,1977,'bars',PALINGS],[2513.2,1965.8]],[[2521.4,1932.5,'bars',PALINGS],[2529.9,1924.8]],[[2532,1920.8,'bars',PALINGS],[2534.6,1921]],
+ // creepers over the wall beside the church, and the green bars before the flats next door, on brick further up
+ [[2680,1922.9,'hedge',{h:2.3,t:.8}],[2679.95,1926.5,'hedge',{h:2.3,t:.8}],[2680.1,1930.4]],
+ [[2679.7,1930.8,'bars',SAGE],[2680,1936.4,'gate',{type:17,col:SAGE.col,post:SAGE.col,h:2}],[2680.2,1941.6,'bars',SAGE],[2680.6,1946.5,'bars',ON_BRICK],[2681.8,1970,'bars',ON_BRICK],[2685.3,1971.8]],
  // the yard for the bins behind the station's street wall
  [[2757.6,1840.2,'wall',{h:2,col:0xf0efea}],[2751.5,1846.7,'gate',{type:17,col:BLACK,h:1.9,pier:0xf0efea}],[2748.7,1844.1,'bars',{h:2.5,foot:1.95,wall:0xf0efea,col:BLACK,piers:0}],[2755,1837.4]]]
 // brick on top of Hazlemere's wall, in short pieces that follow the ground
@@ -114,7 +124,7 @@ function things(){
 function norfolk(x,z,h){pole(0x6b5a4a,x,h*.48,z,.3,h*.96,.3);for(let i=0;i<10;i++){let k=i/9,w=h*(.56-.47*k);shape(shrub,new T.Color(0x4f6b48).multiplyScalar(1+.25*hash(i,x)),x,h*(.17+.77*k),z,w,.8-.35*k,w,0,i*1.3)}shape(shrub,new T.Color(0x5f7d55),x,h*.97,z,.5,1.4,.5)}
 // What grows on the four corners: [place, kind, height, width], kinds as in city/trees.js
 const PALM=1
-const trees=({SHEOAK,FIG,LEAFY,LIMBS}=CITY.kinds)=>[
+const trees=({SHEOAK,FIG,LEAFY,LIMBS,PINE}=CITY.kinds)=>[
  // the corner of the station, and the planes in the garden of Hazlemere behind its fence
  [2748.8,1848.4,SHEOAK,21,8.5],[2751.4,1845.3,SHEOAK,22,9],[...hat(15.5,15),LIMBS,9.5,7.5],[...hat(23.4,15.6),SHEOAK,13.5,11],
  ...[33.5,41.5,49.5].map((h,i)=>[...hat(h,14.5-i*.2),LIMBS,11.5-i*.5,9.5]),[...hat(59.6,12.9),FIG,8.5,7],
@@ -125,13 +135,15 @@ const trees=({SHEOAK,FIG,LEAFY,LIMBS}=CITY.kinds)=>[
  [2696.6,1841.4,SHEOAK,12,7.5],[2673,1802.5,PALM,7],
  [2667.5,1792,LEAFY,9.2,8],[2665.5,1811.5,LEAFY,9.6,9],[2667.5,1821.5,FIG,7.5,8],[2666.5,1832,LEAFY,9.8,9],[2667.5,1842.5,LEAFY,9.2,8.5],[2666,1852.5,FIG,7,8.5],
  [2658,1786,LEAFY,10,9],[2656.5,1800,LEAFY,10,9],[2655.5,1811,FIG,8,9],[2657,1823,LEAFY,10,9.5],[2651.5,1832,FIG,8,9],[2655,1842.5,LEAFY,9.5,9],[2654,1853,FIG,7,8],[2646.5,1803,FIG,9,9],[2646.5,1820,LEAFY,10,9],
- // along Upper Orange Street across from the church, right up to the pavement. The two small ones stand in the bricks
- [2677.8,1867.6,FIG,8.5,9],[2668.5,1866,FIG,9.5,9],[2665.5,1875.5,LEAFY,10.5,10],[2672.5,1880,FIG,9,9],[2661.5,1888,FIG,9.8,10],[2655,1895,LEAFY,9.5,9],[2656,1909,LEAFY,9.2,9],[2650,1917,FIG,8,9],[2662.5,1923,LEAFY,9.2,8],[2652.5,1927,FIG,9,10],[2661,1934.5,FIG,7.5,8],[2654.5,1941,LEAFY,9.4,9],
+ // along Upper Orange Street across from the church: the huge fig at the way in to the bowling club, what looks over its hedge, and beyond the
+ // dirt track an old oak at the kerb and the umbrella pines on the slope below the reservoir
+ [2677.8,1867.6,FIG,8.5,9],[2668.5,1866,FIG,9.5,9],[2671.3,1874,FIG,12.5,14],[2671.3,1884.2,LEAFY,5,4],[2657.5,1887,FIG,9,9.5],[2653.5,1896,LEAFY,8.5,8],[2650,1902.5,PALM,7.5],[2646,1909,FIG,5,6],
+ [2667.6,1927.5,LEAFY,10,11],[2665.4,1951.7,PALM,7.5],[2663.8,1953.4,PALM,8.5],[2650.2,1926,PINE,14,13],[2660.7,1935.9,PINE,9,8],[2654.5,1940.8,PINE,11,9],[2655.6,1945.5,PINE,12,9],[2660,1955,PINE,13,9],[2659.3,1968.4,PINE,12,10],[2661.8,1979,PINE,15,14],[2646.3,1974.6,PINE,13,11],[2643,1938,PINE,10,9],
  [2687.3,1860.6,LEAFY,3.8,4.6],[2682.6,1865,FIG,4.4,4],
  // the big plane before the church hall, the date palms in the bricks beside it, and what grows behind the church
- [2708.6,1872.7,LIMBS,14,13],[2700.1,1880.5,PALM,5.2],[2690.5,1895.8,PALM,5.6],[2681.3,1921.7,PALM,7.6],[2683.5,1930,FIG,9.5,8.5],[2694.5,1928.5,FIG,7.5,8],[2717.8,1922.6,LEAFY,7.4,7.5],[2726.3,1917.6,LEAFY,6.8,6.5],[2721.8,1890.2,LEAFY,4.6,4.4]]
+ [2708.6,1872.7,LIMBS,14,14.5],[2700.1,1880.5,PALM,5.2],[2690.5,1895.8,PALM,5.6],[2681.4,1922.4,PALM,15],[2683.4,1927.6,FIG,12,9.5],[2694.5,1928.5,FIG,7.5,8],[2717.8,1922.6,LEAFY,7.4,7.5],[2726.3,1917.6,LEAFY,6.8,6.5],[2721.8,1890.2,LEAFY,4.6,4.4]]
 // where the map has trees too, but as rules guess them
-const GROVES=[[[2645,1778],[2672,1778],[2681,1800],[2676,1815],[2676.5,1856],[2693,1856],[2672,1893],[2667,1950],[2645,1950]],[[2726,1770],[2764,1770],[2776,1783],[2740,1812],[2729,1812]],
+const GROVES=[[[2645,1778],[2672,1778],[2681,1800],[2676,1815],[2676.5,1856],[2693,1856],[2672,1893],[2668.6,1950],[2669.5,1986],[2640,1986],[2645,1950]],[[2726,1770],[2764,1770],[2776,1783],[2740,1812],[2729,1812]],
  [[2678,1914],[2700,1924],[2704,1932],[2690,1940],[2676,1938]],[[2703,1922],[2731,1909],[2734,1916],[2706,1931]]]
 // ---------------------------------------------------------------- the front of Hazlemere
 // brown brick before the balconies, and here and there a dark red pillar from the ground to the roof
@@ -149,11 +161,18 @@ CITY.local.push((area,i,j,data)=>{
  let b=at(2684,1840);if(b){b[0]=3;b[2]=FLATS;delete b.front;delete b.roof;b.route=true;b.draw=flats}
  let hazel=at(2768,1828);if(hazel)Object.assign(hazel,{front:{look:'flats',brick:false,floors:3,high:2.9,trim:0xeee6d6,wall:0xc9b392,dark:0,kind:1,bay:4.6,frac:.5,sill:.1,head:2.2,rails:false,pipes:true,foot:[hat(30,17)],porch:balconies},wall:0xc9b392})
  for(let [x,z] of [[2716,1771],[2745,1718],[2735,1692]]){let b=at(x,z);if(b)Object.assign(b,{roof:b[1]<1000?0x6b3a34:undefined,wall:0xefeee9})} // the school: white walls and dark brown roofs
+ {let b=at(2702,1937)??at(2690,1950);if(b)Object.assign(b,{wall:0xefede6,front:{look:'flats',floors:3,brick:false,flat:true,rails:false,trim:0x8a5f4c}})} // the flats above the church, on their garages
+ {let b=at(2785,1762);if(b)Object.assign(b,{wall:0xf1f0ea,front:{look:'flats',floors:2,brick:false,flat:true,rails:false}})}
  // the garden walls by rule go where these stand
- let kept=[[hat(0,5),hat(64,5),hat(64,17),hat(0,17)],[hat(0,-5),hat(80,-5),hat(80,-14),hat(0,-14)],[up(0,-2),up(28,-2),up(60,-3),up(60,-14),up(0,-14)],[up(0,5),up(40,5),up(40,22),up(0,22)],[spot(-60,-17),spot(0,-17),spot(0,-24),spot(-60,-24)],[spot(-110,5),spot(-10,5),spot(-10,14),spot(-110,14)]]
+ let kept=[[hat(0,5),hat(64,5),hat(64,17),hat(0,17)],[hat(0,-5),hat(80,-5),hat(80,-14),hat(0,-14)],[up(0,-2),up(28,-2),up(60,-3),up(60,-14),up(0,-14)],[up(0,5),up(40,5),up(40,22),up(0,22)],[spot(-60,-17),spot(0,-17),spot(0,-24),spot(-60,-24)],[spot(-110,5),spot(-10,5),spot(-10,14),spot(-110,14)],[[2677,1931],[2683.6,1931],[2684.4,1972],[2678.6,1972]]]
  for(let k of ['walls','trees'])if(data[k])data[k]=data[k].filter(q=>![...kept,...k==='trees'?GROVES:[]].some(p=>within(q[0],q[1],p)))
  data.trees.push(...trees())
  let local=data.local??=[];for(let l of LINES)for(let [p,r,fn] of K.parts(l))local.push([p[0],p[1],r,fn])
  for(let [a,b,y] of [[[2754.4,1836.3],hat(24.5,13),.85],[hat(29.4,12.8),hat(41,12.3),.8],[hat(41,12.3),hat(53.5,11.7),.8],[hat(56.5,11.5),hat(60.9,10.6),.7]])local.push([...along(a,b,.5),12,()=>coping(a,b,y)])
  local.push([2727,1836,30,signs],[2726,1850,34,things],[2736.8,1783.6,5,()=>norfolk(2736.8,1783.6,13.6)])})
+// the white tower of flats over the shopping centre, which stands behind the station as one looks up the road from the crossing
+CITY.local.push((area,i,j,data)=>{
+ if(area!=='bowl'||i!==6||j!==4||data.tower)return;data.tower=true
+ let [x,z,u,v]=[3007,2042,.993,.118],ring=[[-11.5,-11],[11.5,-11],[11.5,11],[-11.5,11]].map(([a,b])=>[x+a*u-b*v,z+a*v+b*u])
+ data.B.push(Object.assign([21,506,ring,'',999,'apartments'],{wall:0xf0efea,front:{look:'tower',floors:21,high:3,brick:false,flat:true,trim:0xf4f3ee}}))})
 }

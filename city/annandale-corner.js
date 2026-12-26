@@ -217,8 +217,8 @@ const MAST=[13.2,1],LAMPS=[[spot(-22,9.2),-1.025,...MAST],[spot(21.8,-5.2),2.117
  [spot(-56.5,8.6),-1.025,...MAST],[spot(-94,8.6),-1.025,...MAST],...[[hat(10,-9.9),.801],[hat(11.9,13.1),-2.34],[hat(36.5,-8.7),.801],[hat(78.5,-4.4),.827],[up(21,11.4),.783],[up(55,8.4),1.238],[up(89,5.1),1.541]].map(l=>[...l,8.6,2])]
 const FORMER=[[2730.1,1865.3],[2747.7,1894.3],[2765.9,1923.6],[2761.3,1942.8],[2741.7,1913.5],[2724.6,1884.1],[2698.4,1839.8],[2681.9,1810],[2665.4,1780.3],[2683.4,1787],[2700.7,1816.2]] // where the map has them
 // lights [place, the way the traffic drives that they are for, the side of the column with arrows, whether they face both ways]
-const LIGHTS=[[spot(-21.2,8.6),ALONG,-1],[spot(-19.6,8.35),NORTHWARD],[spot(22.6,-5.2),ALONG],[spot(22.6,-20.3),NORTHWARD],[spot(-19.9,-6.4),NORTHWARD],[spot(-19,-18.6),NORTHWARD,-1],
- [hat(0,10.6),DOWN,-1],[[2707.5,1871.9],DOWN],[up(14.6,-.6),DOWN,1,1],[up(12.5,11.4),OUT,-1],[hat(4.9,-.6),OUT,1],[hat(5.4,-11.1),OUT]]
+const LIGHTS=[[spot(-21.2,8.6),ALONG,-1],[spot(-19.6,8.35),NORTHWARD],[spot(22.6,-5.2),ALONG],[spot(22.6,-20.3),NORTHWARD,0,1],[spot(-19.9,-6.4),NORTHWARD],[spot(-19,-18.6),NORTHWARD,-1],
+ [hat(0,10.6),DOWN,-1],[[2707.5,1871.9],DOWN],[up(14.6,-.6),DOWN,1,1],[up(12.5,11.4),OUT,-1],[hat(4.9,-.6),OUT,1,1],[hat(5.4,-11.1),OUT]]
 const heading=(way,d,e,to)=>{let [x,z]=way(d,e),[u,v]=way(d+to,e);return [x,z,Math.atan2(u-x,v-z)]}
 const PARKED=[...[27,33.3,39.6,45.9,52.2,58.5,64.8,71.1].map(h=>heading(hat,h,-6.6,1)),...[[17,9],[23.3,8.6],[29.6,8.1],[35.9,7.6],[42.2,7.4],[48.5,7.1]].map(([h,k])=>heading(hat,h,k,-1)),...[43.6,49.9].map(u=>heading(up,u,-6.1,1))]
 CITY.local.push((area,i,j,data)=>{
