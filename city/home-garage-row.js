@@ -43,6 +43,8 @@ function walls(from,to,top,home){
  for(let l of [[0,DEEP,HOME,DEEP],[0,DEEP,0,0],[HOME,DEEP,HOME,0],[0,-.1,.35,-.1],[5.95,-.1,6.45,-.1],[9,-.1,HOME,-.1],[.6,-5.6,.6,-2.2],[.62,-1.3,.62,-1.3,.3],[8.72,D+.36,8.72,D+.36,.3]])line(...l)}
 
 function yard(){
+ // the bushes of the houses beside the row, which are laid out by now, stay clear of its walls, or they would show inside
+ for(let i=yardPlants.length;i--;){let [x,z,k]=yardPlants[i],[u,n]=back(x,z),r=k*.75;if(u>-r&&u<LONG+r&&n>DEEP-r&&n<r)yardPlants.splice(i,1)}
  // what lies there: worn tan bricks in the yard, and concrete in the garage
  const sheet=(ground,...quads)=>overlay(quads.flatMap(([u0,u1,n0,n1])=>[[u0,n0],[u1,n0],[u1,n1],[u0,n0],[u1,n1],[u0,n1]].flatMap(p=>at(...p))),GROUND[ground])
  sheet(22,[FRONT,0,-7.9,0],[FRONT,31,0,8.35],[FRONT,2.65,8.35,SIDE],[-12,FRONT,GATE[0]-.3,GATE[1]+.3]);sheet(14,[.2,HOME-.2,DEEP+.2,0])
