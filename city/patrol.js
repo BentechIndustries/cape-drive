@@ -31,7 +31,7 @@ const patrols=[]
 document.head.insertAdjacentHTML('beforeend','<style>#called9{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#14252ae0;color:#fff9ea;border-left:4px solid #f2a81d;border-radius:6px;padding:9px 16px;font:bold 16px Arial;opacity:0;transition:opacity .3s}#called9.on{opacity:1}#called9.law{border-color:#4d8dff}</style>')
 document.body.insertAdjacentHTML('beforeend','<div id="called9" role="status"></div>')
 const note=document.getElementById('called9');let hide=0
-function tell(s,law){note.textContent=s;note.classList.toggle('law',!!law);note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),4200)}
+function tell(s,law,long=4.2){note.textContent=s;note.classList.toggle('law',!!law);note.classList.add('on');clearTimeout(hide);hide=setTimeout(()=>note.classList.remove('on'),long*1000)}
 
 // ---------------------------------------------------------------- finding a way
 const hidden=(x,z,far=110)=>{

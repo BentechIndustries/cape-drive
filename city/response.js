@@ -49,6 +49,8 @@ function hit(h){
  let last=seen.get(h);seen.set(h,clock);if(clock-last<SAME)return
  let n=heat=Math.min(MOST,heat+1);if(Math.random()>=CHANCE*n)return
  if(!mall?.on)p.wanted=true;else if(!wild){wild=true;met=false;lost=0}}
+// Somebody with a radio calls them, such as a car guard
+function report(){quiet=0;if(!mall?.on&&!CITY.police?.state().wanted){heat=Math.min(MOST,heat+1);p.wanted=true}}
 // The player punches the bakkie, or a guard who had given up
 function provoke(){quiet=0;heat=Math.min(MOST,heat+1);p.rouse()}
 // The police have come, and ADT leave it to them
@@ -129,5 +131,5 @@ crew.forEach((h,i)=>h.manner={
  bones:fight.grip,
  hold(h){names[i](h);if(h.baton)fight.held(h,batons[i])}})
 folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
-return {step,hit,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
+return {step,hit,report,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
  state:()=>({...p.state(),heat,wild,quiet}),stir:n=>{heat=n;p.wanted=n>0;quiet=0}}})()

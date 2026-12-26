@@ -1,7 +1,8 @@
 // Car guards. They stand where people really look for parking: by shops and restaurants, at the beach and in car parks.
 // When the player drives by slowly, the nearest one goes to a free bay, waves the car in and helps with hand signals. While
 // the player is away they watch the car. T, or a button on a touch screen, tips them. It is only a gesture, since the
-// game has no money. They remember it: carjackers stay away from a guard who was tipped, and one who got nothing grumbles.
+// game has no money. Whoever steals a car in front of them has them running after it, and armed response on the way.
+// They remember it: carjackers stay away from a guard who was tipped, and one who got nothing grumbles.
 //
 // All of them are invented. The bodies come from PEOPLE_PACK, with a reflective vest made from their own shirt.
 CITY.guards=(()=>{
@@ -41,6 +42,8 @@ const SAYS={
  thanks:['Thank you so much!','Ah, you are a star!','Appreciate it, really.'],bye:['Drive safely!'],
  grumble:['Haibo! Not even a coin?','Eish… and I watched it so nicely.','Okay, okay. I see how it is.'],
  grudge:['You again… Fine, park here.','I remember you. Maybe today, hm?'],friend:['My favourite driver! Come, come!','Ah, it’s you! Best spot for you.'],
+ thief:['Hey! That is not your car!','Stop! Thief!','Haibo! I am watching that car!','Get out of there! Now!','That car belongs to somebody!'],
+ radio:['Armed response? Somebody stole a car here!','Control, come in! A car is being stolen!'],
  hurt:['Hey! I’m only here to help!']}
 
 // What they think of the player, by place: 1 after a tip, -1 after nothing
@@ -147,6 +150,8 @@ function arrive(p){
   sign:'none',since:0,hands:[null,null],turnTo:null}
  Object.assign(p,{h,mood:mind[p.id]||0,said:0,bay:null,met:false,sore:false,rest:chance(4,12),thanked:-99});h.post=p;people.push(h);on.push(p);pose(h)}
 function dismiss(p){moveAway(p.h);p.h=null;on.splice(on.indexOf(p),1);if(speaker===p)hush()}
+// After a car thief: how near the theft has to be, how far and how long they run after the car, and how long they talk on the radio
+const NOTICE=32,GIVE_UP=[45,9],TALK=3
 const able=p=>p.h&&!p.h.brawl&&!p.h.rag&&!p.h.hit
 const sign=(p,s)=>{if(p.h.sign!==s){p.h.sign=s;p.h.since=0}}
 function walkTo(p,spot,dt,pace=1.6){ // true once there
@@ -168,6 +173,7 @@ const SIGNS={
  come:t=>{let k=t*5.2,o=[[.03,.05+.1*sin(k),.33+.1*cos(k)],[-.1,.85+.3*sin(k),.35*cos(k)],[0,.2,-1]];return [o,o]},
  left:t=>[null,[[.42+.07*sin(t*6),.1,.14],[.6,.8,0],[.8,-.4,.3]]],right:t=>[[[.42+.07*sin(t*6),.1,.14],[.6,.8,0],[.8,-.4,.3]],null],
  stop:()=>{let o=[[.0,.1,.43],[0,1,.1],[0,0,1]];return [o,o]},
+ radio:()=>[[[-.07,.06,.17],null,null],null],
  thanks:()=>[[[-.13,-.17,.17],[-1,.25,.1],[0,0,-1]],null],
  bye:t=>[[[.16+.1*sin(t*8),.3,.2],[.3*sin(t*8),1,0],[0,0,1]],null],
  catch:()=>[[[.03,-.14,.4],[0,.1,1],[0,1,0]],null],
@@ -197,7 +203,7 @@ const signing={
   if(h.eyes){let t=h.since,shake=h.sign==='grumble'&&t<2.6?.3*sin(t*9):0,nod=(h.sign==='thanks'?.3*Math.max(0,sin(Math.min(t*4,PI))):0)+.05
    h.face.setFromAxisAngle(UP,yaw+h.gaze+shake).multiply(spin.setFromAxisAngle(SIDE,nod))}},
  bones(h){
-  if(h.brawl||h.rag)return
+  if(h.brawl&&!h.post.theft||h.rag)return
   for(let n of [0,1]){let m=h.hands[n];if(!m||m.w*m.flat<.02)continue
    let fore=n?7:4,j=n?13:10,along=s0.set(0,-1,0).copy(h.body.dir[n?3:1]).applyQuaternion(m.turn),arm=s1.subVectors(h.q[j+1],h.q[j]).normalize() // the forearm turns along, so that the cuff does not twist
    fRot[fore].slerp(spin.setFromUnitVectors(along,arm).multiply(m.turn),m.w*m.flat*.7);fRot[n?8:5].slerp(m.turn,m.w*m.flat)}}}
@@ -214,7 +220,7 @@ function say(p,kind,long=3.2){
 function hush(){speaker=null;bubble.classList.remove('on')}
 function place(){
  if(!speaker)return
- let h=speaker.h;if(clock_>until||!h||h.brawl||h.rag||off(cam.position,h.x,h.z)>60)return hush()
+ let h=speaker.h;if(clock_>until||!h||h.brawl&&!speaker.theft||h.rag||off(cam.position,h.x,h.z)>60)return hush()
  s0.copy(h.q[2]).setY(h.q[2].y+gnd(h.x,h.z)+.34).project(cam);let W=innerWidth,H=innerHeight,w=bubble.offsetWidth,t=bubble.offsetHeight,x=(s0.x+1)/2*W,y=(1-s0.y)/2*H
  if(s0.z>1){x=W-x;y=H*.3} // behind the camera: at the edge they are nearer to
  bubble.style.transform=`translate(${Math.round(clamp(x-w/2,10,W-w-10))}px,${Math.round(clamp(y-t,84,H*.62))}px)`}
@@ -301,6 +307,32 @@ function idle(p,dt){
   h.r+=chance(-.7,.7)}
  if(h.idle&&p.rest>99)p.rest=9}
 
+// ---------------------------------------------------------------- somebody steals a car
+// From city/garage.js, as the player gets into a car that is not theirs. The nearest guard runs up to it, shouts and bangs
+// on it. When it gets away from them, or won't stop, they call armed response. Knock them down before that, and nobody does.
+function stolen(o){
+ let p=on.filter(p=>!p.theft&&(able(p)||p.h.brawl?.act==='watch')&&off(p.h,o.x,o.z)<NOTICE).sort((p,q)=>off(p.h,o.x,o.z)-off(q.h,o.x,o.z))[0];if(!p)return
+ let h=p.h,{x,z}=h;h.path=h.goal=null;h.far=h.along=undefined;h.idle=true
+ if(h.brawl)CITY.bystanders.end(h)
+ let b=CITY.combat.involve(h,false);b.act='still';b.t=0
+ p.theft={b,t:0,stage:'run',next:0,bang:.3,home:{x,z}};h.move=chase;h.eyes=pos;p.mood=-1;remember(p.id,-1);whistle(p);sign(p,'hail')}
+const after=p=>p.theft&&p.h.brawl===p.theft.b&&!p.h.rag&&p.h.brawl.act==='still'
+function drop(p){p.theft=null;if(p.h.move===chase)p.h.move=undefined}
+function chase(h,dt){ // in place of the usual walk, in every frame that they are drawn
+ let p=h.post,F=CITY.combat;if(!after(p)){drop(p);F.live(h,dt);return}
+ let q=p.theft,d=off(h,pos.x,pos.z),run=q.stage==='run',to=run?pos:q.home,left=run?d-2.3:off(h,to.x,to.z),r=false
+ q.t+=dt
+ if(run&&(q.t>GIVE_UP[1]||d>GIVE_UP[0])){q.stage='radio';q.t=0;sign(p,'radio');say(p,'radio',TALK)}
+ else if(run&&(q.next-=dt)<0){q.next=2.6;say(p,'thief',2.2)}
+ else if(q.stage==='radio'&&q.t>TALK){q.stage='home';q.t=0;sign(p,'none');CITY.response.report()}
+ if(q.stage!=='radio'&&q.t>.35&&left>.25)r=F.go(h,to.x-h.x,to.z-h.z,Math.min(run?5.4:1.5,left/dt),dt)
+ if(r===false){h.speed=1.2;h.run=false}
+ h.eyes=q.stage==='home'?null:pos
+ if(q.stage==='run'){sign(p,left<1||q.t<.35?'stop':'hail');if(left<1&&measured<3&&(q.bang-=dt)<0){q.bang=1.1;impactSound('car',2,h)}}
+ F.face(h,r===false?Math.atan2(to.x-h.x,to.z-h.z):r,dt,8)
+ pose(h);signing.pose(h,dt)
+ if(q.stage==='home'&&(left<.4||q.t>30)){drop(p);F.resume(h);h.idle=true;h.homeX=h.x;h.homeZ=h.z;p.quiet=0}}
+
 // ---------------------------------------------------------------- every frame
 function scan(x,z){
  let I=Math.floor(x/CELL),J=Math.floor(z/CELL),jump=hypot(x-lastX,z-lastZ)>90;lastX=x;lastZ=z
@@ -334,6 +366,8 @@ function step(dt){
  if(visit){visit.t+=dt;let d=off(visit,pos.x,pos.z);if(visit.p.h===null||visit.mine&&d>70)visit=null;else if(visit.mine&&d>8)leave()}
  let target=null
  for(let p of on){let h=p.h
+  if(after(p))continue
+  if(p.theft)drop(p)
   if(!able(p)){p.away=true;if(h.rag||h.hit||h.brawl?.hp<h.brawl?.hp0)p.sore=true;h.sign='none';h.goal=h.path=null;h.eyes=null;continue}
   if(p.away){p.away=false;h.idle=true;h.goal=h.path=null;h.far=h.along=undefined}
   if(p.sore){p.sore=false;if(p.mood>-1){p.mood=-1;remember(p.id,-1)}if(off(h,x,z)<25)say(p,'hurt')}
@@ -347,7 +381,7 @@ function tip(){
  let p=near;if(!p||paused||flying)return false
  p.thanked=clock_;p.mood=1;remember(p.id,1);if(visit?.p===p)visit.tipped=true;p.quiet=0
  let h=p.h;h.idle=true;h.goal=null;let me=walk?person:pos;turn(h,me.x,me.z);h.eyes=me;sign(p,'catch');toss(p);return true}
-return {step,tip,on,posts,postAt,
+return {step,tip,stolen,on,posts,postAt,
  // nobody goes for a car next to a guard who was tipped
  safe:(x,z)=>on.some(p=>p.mood>0&&able(p)&&off(p.h,x,z)<40),
  get near(){return near?.who.name},get hint(){return near?'T　Tip '+near.who.name:''},state:()=>({visit,marked,flying})}})()

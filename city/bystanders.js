@@ -40,7 +40,7 @@ function see(x,z,defence,level=0){
  if(!defence)dread=Math.min(4,dread+ADDS[level])
  let fear=BAD[level]+.5*dread
  for(let h of people){
-  if(h.rag||h.rest||h.tough||h.guard||h.crew||h.seated||h.tikkop||h.brawl&&h.brawl.act!=='watch')continue // guards have eyes and ears of their own
+  if(h.rag||h.rest||h.tough||h.guard||h.post?.theft||h.crew||h.seated||h.tikkop||h.brawl&&h.brawl.act!=='watch')continue // guards have eyes and ears of their own
   if(h.saw&&clock-h.saw.at<9&&fear<h.saw.fear+.7){if(h.brawl)h.brawl.until=Math.max(h.brawl.until,clock+chance(5,9));continue}
   let how=notices(h,x,z,level);if(!how)continue
   h.saw={at:clock,fear};react(h,hypot(h.x-x,h.z-z),fear,how,defence)}}
