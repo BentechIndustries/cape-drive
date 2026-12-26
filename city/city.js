@@ -672,8 +672,9 @@ CITY.buildingsNear=(x,z,r)=>{
  let out=[]
  for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.core?undefined:s.area])
  return out}
-// places for a parked car that parked() left free, as [x, z, r, in a car park], in the quarters shown close up (city/car-guards.js)
-CITY.freeBays=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).flatMap(q=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&hypot(c[0]-x,c[1]-z)<r&&hash(c[0]+5.3,c[1]-2.9)>=PARKED).map(([x,z,r])=>[x,z,r,q.sq.area==='signal']))
+// The places for a parked car that are off the street, by quarter, for the quarters shown close up within r: a name for the quarter,
+// and [x, z, r, whether parked() left it free] for each (city/car-guards.js)
+CITY.offStreet=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).map(q=>[q.sq.area+q.x+','+q.z,()=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&c[3]!=='sale'&&(c[3]||roadAt(c[0],c[1])[0]>1.2)).map(([x,z,r])=>[x,z,r,hash(x+5.3,z-2.9)>=PARKED])])
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
 // the kerbs of every quarter that is loaded, as {x, z: its middle, reach, paths} (tools/check_ground.js)

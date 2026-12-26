@@ -42,6 +42,7 @@ const me=()=>walk?person:pos,angle=(from,to)=>Math.atan2(sin(to-from),cos(to-fro
 // taker: the one who comes up to the player. taken: the player is under arrest
 let wanted=false,bad=0,toll=0,strikes=0,met=false,last=null,blind=0,scene=null,told=0,chased=false,hot=0,still=0,warned=0,grim=false,perched=0,rush=0,pace=0,taker=null,taken=false
 let quiet=0,clock=0,spoke=0,arrived=false,indoors=false,hands=0
+let phoned=-99 // when the player was last told that somebody phones. Not again for the next one who tries, right after
 let pending=null // {t, x, z}: in so many seconds somebody phones about what happened there
 const hurt=new WeakMap()
 
@@ -62,7 +63,7 @@ const units=Array.from({length:CARS},(_,n)=>{
   words:{called:n?()=>units[0].phase==='called'?'Several police cars are on their way':'More police are on their way':()=>bad?'The police are on their way':'ADT have called the police',chase:()=>{if(chased)return '';chased=true;return 'The police are after you. Stop, or lose them'},hit:'You hit the wrong car: the police are after you',here:n?'':()=>walk?'Armed police! Stand still, or run':'Armed police! Out of the car',another:'Another police car is on its way'}})
  for(let h of crew)h.unit=p
  return p})
-const crew=units.flatMap(p=>p.crew),law=s=>tell(s,true),shout=(h,kind)=>CITY.tempers?.shout(h,kind)
+const crew=units.flatMap(p=>p.crew),law=(s,long)=>tell(s,true,long),shout=(h,kind)=>CITY.tempers?.shout(h,kind)
 const out=()=>units.some(p=>p.phase==='out')
 
 // ---------------------------------------------------------------- how it starts and ends
@@ -93,7 +94,7 @@ function phone(dt){
  if(!pending||(pending.t-=dt)>0)return
  let {x,z,sure}=pending;pending=null
  if(sure){call(toll);return}
- if(witnesses.call(x,z,()=>call(Math.max(1,toll)),()=>{if(!wanted&&toll>1)pending={t:2,x,z}})){law('Somebody is phoning the police');return} // broken off: perhaps another one dares to
+ if(witnesses.call(x,z,()=>call(Math.max(1,toll)),()=>{if(!wanted&&toll>1)pending={t:2,x,z}})){if(clock-phoned>30)law('Somebody is phoning the police',2);phoned=clock;return} // broken off: perhaps another one dares to
  if(toll>1)pending={t:HEARD,x,z,sure:true}}
 // A guard of ADT was knocked out, or their bakkie stolen: from city/response.js
 function strike(stolen){

@@ -453,15 +453,16 @@ Sources: police figures for April 2025 to March 2026 as repeated by [safe-suburb
 
 ## Car guards
 
-`city/car-guards.js` puts car guards in reflective vests where people look for parking: by shops and restaurants, on the beachfront at Camps Bay and in car parks, from 7:00 to 23:00. Streets of homes and offices have none. There are at most three at once, two on iPhones, and only on the pavement or at the edge of a car park.
+`city/car-guards.js` puts a car guard in a reflective vest in every car park, one in each, from 7:00 to 23:00. Streets have none. There are at most three at once, two on iPhones. A car park is a group of at least eight places for a parked car off the street (`LOT`), none further than 20 m from the next (`ACROSS`).
 
-* **Parking:** drive by slower than about 30 km/h. The nearest guard goes to a free bay, which gets yellow corners on the road, waves you in and shows which way to steer and when to stop. The bays are places for a parked car that `PARKED` left empty, but none at a bus stop.
+* **Parking:** drive by slower than about 30 km/h. The nearest guard goes to a free bay, which gets yellow corners on the ground, waves you in and shows which way to steer and when to stop. The bays are places for a parked car that `PARKED` left empty.
 * **Watching:** get out within 24 m of a guard and they look after the car until you drive off.
 * **Tipping:** T, or the green button on a touch screen, on foot next to the guard or from the car. The game has no money, so a tip costs nothing. Drive off without one and they grumble.
 * **They remember you**, place by place, in the browser (`cape-drive-guards`). Carjackers stay away while a guard you have tipped is within 40 m.
+* **Stealing a car** within 32 m of one (`NOTICE`), parked or with somebody in it: the guard whistles, runs up to it, shouts and bangs on it. After 9 seconds, or once you are 45 m away, they call armed response on the radio, which always comes. Knock the guard down before that and nobody calls. They are cross with you afterwards.
 * They never fight. Hit one and they run off, come back later and are cross with you.
 
-The eight of them are invented. `CREW` has their names, looks and own words, `SAYS` what any of them may say, and `SIGNS` the hand signals. `LIVELY` lists busy streets that `city/shops.js` leaves out, picked by hand, so a new district may need a line there. `MOST` and `APART` set how many there are.
+The eight of them are invented. `CREW` has their names, looks and own words, `SAYS` what any of them may say, and `SIGNS` the hand signals. `MOST` sets how many there are at once. A new car park gets its guard by itself, as long as its bays are off the street or have `true` as their fourth value in the list of cars.
 
 ## Who climbs after you
 
@@ -519,7 +520,7 @@ Attack people and somebody may call it in. A marked bakkie comes by road from ou
 Run people over, or push ADT too far, and the police come: a marked car with its siren on, and two officers with pistols. `city/police.js` does this, on top of `city/patrol.js`. The markings are plain, without the badge of a real force.
 
 * **Running people over:** from 16 km/h (`SOFT`) it counts, slower is only a push. After the first person there is a 70% chance that somebody phones, and the second makes it certain (`PHONES`). One is forgotten every 90 seconds (`TOLL`). If nobody is there to see it, the police still hear of the second, 9 seconds later.
-* **The one who phones** (`city/witnesses.js`) saw it from up to 48 m away. They stop, put a phone to their ear, turn to look at the car and talk for 4 to 6 seconds. Only then do the police know. Drive or run at them and they run instead, but once two people are down somebody else will phone.
+* **The one who phones** (`city/witnesses.js`) saw it from up to 48 m away. They stop, put a phone to their ear, turn to look at the car and talk for 4 to 6 seconds. Only then do the police know. Drive or run at them and they run instead, but once two people are down somebody else will phone. The message about it stays up for 2 seconds, and doesn't come again when the next one tries within half a minute.
 * **More of them:** up to three cars (`CARS`). Every person run over counts one, and so does every 35 seconds of the hunt. An officer knocked out or run over, or a police car stolen, counts two. The second car comes at four and the third at eight (`MORE`).
 * **On foot** they get out some way off, shout and hold the player at gunpoint from different sides. **Stand still** and the player's hands go up, one of them comes over and the player is arrested: the screen goes dark for a moment, and it is all forgotten. Nobody is hurt.
 * **When they shoot:** at someone who hits an officer, goes on hitting other people in front of them, or runs or drives at them. They stop a few seconds after that stops. They never shoot at someone who only runs or drives away. A red arc round the middle of the picture grows on the side from which somebody is aiming. Come within reach of one and he strikes with his pistol, which can be taken off him.

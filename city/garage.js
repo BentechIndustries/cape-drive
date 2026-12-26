@@ -134,6 +134,7 @@ function take(o,ready){
  let how=guard(o);if(how&&!ready){CITY.breakin.start(o,how);return true}
  if(!ready&&CITY.board?.approach(o))return true // to its door first
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
+ if(!o.left&&!CITY.patrol?.of(o))CITY.guards?.stolen(o) // in front of a car guard
  let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit}
  let stop=o.stop
  park()
