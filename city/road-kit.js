@@ -98,6 +98,8 @@ const PAINT_={
  hatch(put,s0,s1,d0,d1,c=1){for(let s=s0+.8;s<s1-.5;s+=1.9)put(s,(d0+d1)/2,-.9*Math.sign(d1-d0),Math.abs(d1-d0)/Math.sin(.9),.3,c)},
  zebra(put,s0,s1,d0,d1){for(let d=d0+.4;d<d1-.2;d+=1.1)put((s0+s1)/2,d,0,s1-s0,.55)},
  stop(put,s,_,d0,d1){put(s,(d0+d1)/2,Math.PI/2,Math.abs(d1-d0),.3)},
+ // one of the two thin lines between which people cross at the lights
+ across(put,s,_,d0,d1){put(s,(d0+d1)/2,Math.PI/2,Math.abs(d1-d0),.14)},
  // an arrow in a lane: from its tail to its point, along d0; d1 is 1 for cars that drive away from the start of the street,
  // turn is -1, 0 or 1 for a point to the left, ahead or to the right of who drives there
  arrow(put,s0,s1,d0,d1,c,turn=0){let p=d1>0?s1:s0,e=d1>0?1:-1;put((s0+s1)/2,d0,0,Math.abs(s1-s0),.14,c)
