@@ -16,7 +16,7 @@ function aloe(x,z,h,s=1){
  for(let i=0;i<20;i++){let a=i*2.39996+x,e=1.25-1.5*(i/20),l=(.85+.3*hash(i,x))*s,w=.075*s,c=cos(a),d=sin(a),r=cos(e),q=sin(e),P=[x+.04*h,y,z],tip=[P[0]+c*l*r,y+l*q-.12*s,z+d*l*r],m=[P[0]+c*l*r*.45,y+l*q*.62,z+d*l*r*.45]
   let A=[m[0]-d*w,m[1],m[2]+c*w],B=[m[0]+d*w,m[1],m[2]-c*w],col=[0x7f9670,0x8aa078,0x6f8762][i%3];for(let n of [1,-1])face('trim',[P,A,tip,B],[c*.3*n,n,d*.3*n],col)}}
 // a round bush, with flowers standing on it
-function bush(x,z,r,h,leaf,flower=0){let k=hash(x,z);shape(shrub,tint(leaf,.9+.25*k),x,h*.5,z,r*2,h*1.15,r*2,0,k*6)
+function bush(x,z,r,h,leaf,flower=0){if(roadAt(x,z)[0]<r*.5)return;let k=hash(x,z);shape(shrub,tint(leaf,.9+.25*k),x,h*.5,z,r*2,h*1.15,r*2,0,k*6)
  if(flower)for(let i=0;i<9;i++){let a=i*2.4+k*6,q=r*.85*Math.sqrt((i+.5)/9);shape(ball,tint(flower,.9+.3*hash(i,k)),x+q*cos(a),h*(1.05-.3*q/r),z+q*sin(a),.17,.15,.17)}}
 const ORANGE=0xf08a3a,GOLD=0xe8b72e
 add(...MID,9.5,()=>{let [x,z]=MID,at=(r,a)=>[x+r*cos(a),z+r*sin(a)]
@@ -86,7 +86,7 @@ function forecourt(){level(base());let K=CITY.kit([0,0],[1,0]),w=(...p)=>F.at(..
  for(let i=0;i<5;i++)box_('trim',F,34.6,.15-i*.36,-2,3.2,2-.15*(i+1),.38,0x9c5a45,20) // the steps
  for(let a=4;a<32;a+=1.6){let [x,z]=w(a,-.35);shape(shrub,tint(a%3<1.5?0x8fa05c:0x74904a,.95),x,.5,z,1.3,1.1,1,0,a)}
  // dark sunshades over tables
- for(let [a,b] of [[7,3.6],[12,3.8],[17,3.6],[22,3.8],[27,3.6],[9.5,8.3],[14.5,8.4]]){hip(F,a-2.1,a+2.1,b-2.1,b+2.1,2.35,.75,0x3b3d40,21,0,0,0x2e3033);let [x,z]=w(a,b);column(F,a,b,0,2.6,.05,0x6d5842,6);box_('trim',F,a,b,.72,1.5,.06,.9,0x9b7a56);box_('trim',F,a,b,0,.1,.72,.1,0x2e3033);furniture.push([x,z,x,z,.6,false])}}
+ for(let [a,b] of [[7,3.6],[12,3.8],[17,3.6],[22,3.8],[27,3.6],[9.5,8.3],[14.5,8.4]]){hip(F,a-2.1,a+2.1,b-2.1,b+2.1,2.35,.75,0x3b3d40,21,0,0,0x2e3033);let [x,z]=w(a,b);column(F,a,b,0,3.02,.05,0x6d5842,6);box_('trim',F,a,b,.72,1.5,.06,.9,0x9b7a56);box_('trim',F,a,b,0,.1,.72,.1,0x2e3033);furniture.push([x,z,x,z,.6,false])}}
 // where people can stand: the terrace, the space before the doors, and the steps
 {let q=[[2.8,-2],[54,-2],[54,12.6],[2.8,12.6]].map(v=>F.at(...v)),X=q.map(v=>v[0]),Z=q.map(v=>v[1])
  ;(CITY.shelves??=[]).push([Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z),(x,z)=>{let [a,b]=F.back(x,z);if(a<3||a>53.4||b>12.5||b<-1.65)return NaN;if(a>33&&a<36.2&&b<.33)return base()-.15*(1+Math.floor((.33-b)/.36));return b>(a>33.4?-1:.4)?base():NaN}])}

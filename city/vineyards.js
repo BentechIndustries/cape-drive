@@ -1,5 +1,5 @@
 'use strict'
-// Plants the vineyards of Constantia: long rows of vines on wires, with a post at each end, over the blocks in
+// Plants the vineyards of Constantia: long rows of vines on wires between posts, over the blocks in
 // city/vineyards-data.js. They are drawn near the player only and give way to whoever drives through them. How far apart the
 // rows are and how high the vines stand was judged by eye off Street View and aerial pictures.
 {
@@ -22,6 +22,8 @@ function row(b,s0,o){
    quad(s,[at(p,.12,.32),at(q,.12,.32),at(q,.27,h),at(p,.27,h)].reverse(),[-b.v,.08,b.u],col,[...uv].reverse(),NOWIN,kind)
    quad(s,[at(p,-.12,.32),at(q,-.12,.32),at(q,-.27,h),at(p,-.27,h)],[b.v,.08,-b.u],col,uv,NOWIN,kind)
    quad(s,[at(p,-.27,h),at(q,-.27,h),at(q,.27,h),at(p,.27,h)],[0,1,0],col,uv,NOWIN,kind)}
+  // a post now and then, which stands out above the leaves
+  for(let i=1;i<n;i+=2)if(P[i][3])block(store('trim',P[i][0],P[i][1]),P[i][0],P[i][1],P[i][2]-.3,2.1,.07,.07,b.v,-b.u,POST,13,.3,false)
   for(let [i,s] of [[0,a+1],[n,e-1]])if(P[i][3]&&s>=s0&&s<=s0+CELL)block(store('trim',P[i][0],P[i][1]),P[i][0],P[i][1],P[i][2]-.3,2,.09,.09,b.v,-b.u,POST,13,.3,false)}}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='constantia')return

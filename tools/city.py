@@ -239,6 +239,7 @@ RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs,
 # Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
 ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.sin(a), 16424 - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)])]}
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
+SHORE = ('constantia',)  # areas that reach the made-up shore of the island: nothing is built beyond it
 PAST = {'houtbay': box(-1400, 16433, -1100, 16700)}  # streets are left out in here: beyond the turning circle on Chapman's Peak Drive
 MOUNTAIN = {'houtbay': shapely.MultiPolygon([box(-2100, 14950, -1000, 16240), box(-1400, 16355, -1000, 16700)])}  # roads without pavements, kerbs or lamps
 SMOOTH = {'houtbay': box(-4500, 9500, 2500, 17000), 'llandudno': box(-3500, 10260, -3300, 10450), 'constantia': box(1500, 9300, 6500, 14700), 'kirstenbosch': box(1700, 8800, 4000, 10800)}  # in here the main streets get soft bends instead of corners
@@ -532,10 +533,9 @@ def limits(R, ring, touching, sand, sea, pieces=False):
 
 # ------------------------------------------------------------------ trees and leafy streets
 EDGE_LINES = {('bowl', 'Rugby Road'): -1}  # streets with a yellow line along one edge, seen in street pictures
-# How the lines of a main road run, seen in street pictures: within which stretch (None: all of it), whether the middle is
-# unbroken, whether the yellow lines along both edges are, and how far these lie from the kerb
-LINES = {('constantia', 'Constantia Main Road'): [(box(1700, 10300, 3000, 11300), True, True, .55), (None, False, True, .4)],
-         ('constantia', 'Spaanschemat River Road'): [(None, False, False, .75)]}
+# How the lines of a main road run, seen in street pictures: north of which z the middle is unbroken, whether the yellow lines
+# along both edges are, and how far these lie from the kerb
+LINES = {('constantia', 'Constantia Main Road'): (11300, True, .5), ('constantia', 'Spaanschemat River Road'): (0, False, .75)}
 
 
 def crowns(near):
@@ -612,6 +612,8 @@ def build(name):
         first = json.loads(open(f'{OUT}/{BESIDE[name]}.js', encoding='utf8').read()[10:-2])
         strip = shapely.union_all([Polygon(p).buffer(0) for p in first['scene']]); there = [r for r in first['R'] if LineString(r[2]).intersects(ring)]
         scene = scene.difference(strip.buffer(.05))
+    land = Polygon(json.loads(re.search(r'"ring":(\[\[.*?\]\])', open('city/island.js').read()).group(1))).buffer(-6) if name in SHORE else None
+    if land: scene = scene.intersection(land)
     say('sources')
 
     # buildings -----------------------------------------------------------
@@ -621,7 +623,7 @@ def build(name):
         say('footprints added from Google Open Buildings', len(found))
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
-    homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene)]
+    homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene) and (not land or land.buffer(-8).contains(x['w'].centroid))]
     if name == 'bowl':  # the station covers its platforms with a deck, which tools/rails.py keeps. Only the halls round them stand on the ground
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
@@ -707,13 +709,12 @@ def build(name):
     beside = shapely.union_all([h.buffer(SIDEWALK, join_style=2) for h in halves] or [Polygon()]).difference(middle).difference(EARTH.get(name, Polygon()))
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
     # a street that goes on in the next area is cut at the seam: without the rest of it the kerb would run round its end
-    beyond = [(n, w, LineString(p)) for k in AREAS if k != name and os.path.exists(f'{OUT}/{k}.js') for n, w, p, *_ in json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2])['R'] if LineString(p).distance(scene) < 20]
+    beyond = [(w, LineString(p)) for k in AREAS if k != name and os.path.exists(f'{OUT}/{k}.js') for n, w, p, *_ in json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2])['R'] if LineString(p).distance(scene) < 20]
     if name in MOUNTAIN: kerbs = [k.difference(MOUNTAIN[name]) for k in kerbs]
     if name in SHOULDERS: kerbs = [k.difference(SHOULDERS[name].get(r[0], none)) for k, r in zip(kerbs, R)]
     hand = BY_HAND.get(name); isles = shapely.union_all([g for k, g in hand.ISLANDS]) if hand else none
     yards = shapely.union_all(hand.TAR).difference(isles) if hand else none; shapely.prepare(yards)
-    W.update(isles=hand.ISLANDS if hand else [], over=hand.OVER if hand else [], drains=hand.DRAINS if hand else [], flush=shapely.union_all(hand.FLUSH) if hand else none)
-    roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes
+    roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes + [flat(l, w, 0) for w, l in beyond] + (hand.TAR if hand else [])
     yard, beds = PAVED.get(name, (Polygon(), [])); beds = [Point(x, z).buffer(r) for x, z, r in beds]
     if beds: roads, kerbs = [[g.difference(yard) for g in l] for l in (roads, kerbs)]
     if halves: roads += [g for p in polys(shapely.union_all(roads)) for g in map(Polygon, p.interiors) if g.area < 40 and inner.contains(g)]  # no crumbs of pavement in the middle of a crossing
@@ -725,8 +726,8 @@ def build(name):
                 if l.length < 20: continue
                 e = side if l.coords[0][1] > l.coords[-1][1] else -side  # offset_curve counts to the left, on a map that is upside down
                 worn.append((5, l.offset_curve(e * (w / 2 + gap + broad / 2)).buffer(broad / 2, cap_style='flat')))
-    free = {r[0] for r, b in zip(R, bare) if b}
-    W.update(zone=scene, paved=4 if name in TARRED else 1, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner).union(yard.buffer(.3)), laid=[*LAID.get(name, []), *((15, g) for g in beds), (1, yard), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads + [flat(l, w, 0) for n, w, l in beyond] + (hand.TAR if hand else []), kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [flat(l, w, pave(w), 'flat').difference(shapely.union_all(list(SHOULDERS.get(name, {}).values()))) for n, w, l in beyond if w >= 10 and n not in free], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(isles=hand.ISLANDS if hand else [], over=hand.OVER if hand else [], drains=hand.DRAINS if hand else [], flush=shapely.union_all(hand.FLUSH) if hand else none)
+    W.update(zone=scene, paved=4 if name in TARRED else 1, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner).union(yard.buffer(.3)), laid=[*LAID.get(name, []), *((15, g) for g in beds), (1, yard), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads, kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [flat(l, w, pave(w), 'flat').difference(shapely.union_all(list(SHOULDERS.get(name, {}).values()))) for w, l in beyond if w >= 10], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -791,11 +792,11 @@ def build(name):
             if n == paint[0]:
                 unbroken(w / 2 - edge + .42, .5, 3, lambda z: beyond(z) and not (third(n, p, z)[0] and third(n, p, z)[1][8]), 1); unbroken(.5 - w / 2, .1, 0, lambda z: z > tail)
                 if not south: unbroken(-edge / 2, .11, 0, lambda z: z > tail)
-        lines_ = next((q for q in LINES.get((name, n), ()) if q[0] is None or q[0].contains(l.interpolate(.5, normalized=True))), None) if w >= 7 and not way else None
-        solid_ = n in SOLID.get(name, ()) or bool(lines_ and lines_[1])
-        if solid_ and w >= 7 and not way: unbroken(0, .11, 0)
-        if lines_ and lines_[2]:
-            for e in (1, -1): unbroken(e * (w / 2 - lines_[3]), .12, 1)
+        lines_ = LINES.get((name, n)) if w >= 7 and not way else None
+        if n in SOLID.get(name, ()) and w >= 7 and not way: unbroken(0, .11, 0)
+        if lines_:
+            unbroken(0, .11, 0, lambda z: z < lines_[0])
+            for e in (1, -1) if lines_[1] else (): unbroken(e * (w / 2 - lines_[2]), .12, 1)
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
         if name in WILD or n in BARE.get(name, ()): lamp = -1e9
@@ -835,11 +836,11 @@ def build(name):
                 elif way and name in GREEN:  # two lanes
                     if k % 9 in (0, 5): add('marks', x, z, round(r, 3), 1.5, .11, 0)
                 elif not way:
-                    if solid_: pass
+                    if n in SOLID.get(name, ()) or lines_ and z < lines_[0]: pass
                     elif w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
-            if lines_ and not lines_[2] and k % 5 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
-                for e in (lines_[3] - w / 2, w / 2 - lines_[3]): add('marks', x + e * co, z - e * s, round(r, 3), 2, .13, 1)
+            if lines_ and not lines_[1] and k % 5 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
+                for e in (lines_[2] - w / 2, w / 2 - lines_[2]): add('marks', x + e * co, z - e * s, round(r, 3), 2, .13, 1)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             if (name == 'victoria' or name == 'houtbay' and n == 'Victoria Road') and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges
@@ -859,8 +860,8 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        wide = n == dual and bool(way)
         close_ = name in HUDDLED and any(Polygon(q).contains(l.centroid) for q in HUDDLED[name])
+        wide = n == dual and bool(way)
         if name not in QUAYS and not close_ and (wide or not bare[i] and 5 <= w < 10) and not centre.contains(l.centroid) and c != 'service':
             paved = SIDEWALK if wide else pave(w); off = w / 2 + paved + (.5 if wide else .9); back_ = 45 if leafy[i] or wide else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
