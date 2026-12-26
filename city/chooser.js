@@ -97,9 +97,9 @@ let preparing=false
 function prepareStart(){
  if(preparing)return;preparing=true;let last=performance.now(),mine=null
  let more=()=>{
-  if(!behind||!CITY.ready||CITY.ready(pos.x,pos.z)||mine&&CITY.elsewhere(...mine)){preparing=false;return}
+  let {x,z}=stands();if(!behind||!CITY.ready||CITY.ready(x,z)||mine&&CITY.elsewhere(...mine)){preparing=false;return}
   if(!CITY.status().jobs)CITY.hurry()
-  let now=performance.now();mine=[pos.x,pos.z];CITY.step(...mine,(now-last)/1e3);last=now;setTimeout(more,16)}
+  let now=performance.now();mine=[x,z];CITY.step(...mine,(now-last)/1e3);last=now;setTimeout(more,16)}
  setTimeout(more,16)}
 // anything else that begins from the start screen, such as a mission
 function leave(){if(going)return;on=behind=false;drawn=true;box.hidden=true;document.body.classList.remove('sky9')}

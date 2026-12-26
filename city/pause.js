@@ -65,7 +65,7 @@ const KEYS={
 document.head.insertAdjacentHTML('beforeend',`<style>
 #help{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:minmax(100%,auto);grid-template-columns:minmax(230px,320px) minmax(0,820px);gap:4vw;box-sizing:border-box;padding:0 5vw;overflow:auto;overscroll-behavior:contain;color:#fff9ea;background:linear-gradient(90deg,#071922f2,#071922c4 32%,#07192233 75%);font:400 14px/1.5 Arial}#help[hidden],#help [hidden]{display:none!important}
 #help.open{background:linear-gradient(90deg,#071922f2,#071922d9 45%,#07192299)}
-body:has(#help:not([hidden])) :is(header,footer,aside,nav,#dial,#touch,#roadCall,#gps,#tally,#shout,#hour9,#stats9,#credit,#back9,#catch9,#ring9,#pull9,#take9,#called9,#shout9,.hint9){visibility:hidden!important}
+body:has(#help:not([hidden])) :is(header,footer,aside,nav,#dial,#touch,#roadCall,#gps,#tally,#shout,#hour9,#stars9,#stats9,#credit,#back9,#catch9,#ring9,#pull9,#take9,#called9,#shout9,.hint9){visibility:hidden!important}
 #choices9{align-self:center;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:24px 0;min-width:0}
 #where9{color:#5fd3a0;font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase}
 #help h2{margin:6px 0 24px;font:italic 900 clamp(30px,3.6vw,44px)/1.05 Arial;letter-spacing:-1px}

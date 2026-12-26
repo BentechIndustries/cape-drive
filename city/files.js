@@ -355,6 +355,7 @@ armed
 response
 witnesses
 police
+stars
 doors
 own-doors
 riders
