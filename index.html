@@ -3120,7 +3120,7 @@ const tight=[];
     if(hash(Math.floor((t+l)/7.2)+k*50,side)<.17)continue // driveways and gates
     if(hash(X,Z)<.12)yardPlants.push([X-nx*.7,Z-nz*.7,1.5+hash(Z,X),hash(X+Z)])
     stretches.push([X,Z,r,side,k])}})})
- let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
+ let round=[...B,...GP.B].flatMap(b=>b[2]).reduce(([a,b,c,d],[x,z])=>[Math.min(a,x),Math.min(b,z),Math.max(c,x),Math.max(d,z)],[1e9,1e9,-1e9,-1e9]),joining=CITY.joinWalls(stretches,(x,z)=>!CITY.has(x,z),round),step;do step=joining.next();while(!step.done)
  for(let w of step.value.runs)CITY.drawWall(w)
  CITY.firstSteps?.([...B,...SEA_POINT.buildings,...GP.B])
  settlePipes(ownHolds)

@@ -396,7 +396,7 @@ const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every
 function* wallsOf(sq){
  let near=[],edge=HALF+45,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
  let walls=[[],[],[],[]]
- let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF)
+ let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF,[sq.x-HALF,sq.z-HALF,sq.x+HALF,sq.z+HALF])
  sq.gateway=CITY.gateways(gates)
  for(let w of runs)walls[((w.a[0]+w.b[0])/2>=sq.x?1:0)+((w.a[1]+w.b[1])/2>=sq.z?2:0)].push(w)
  sq.walls=walls;sq.laid=count}
