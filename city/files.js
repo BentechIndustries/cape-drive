@@ -60,6 +60,7 @@ strathmore-houses
 strathmore
 lincoln-park
 argyle-fairway
+van-kamp-meadway
 homes-data
 homes
 homes-open
@@ -77,9 +78,11 @@ trail
 land
 rondebosch-ground
 uct-junction-ground
+uct-footbridge-ground
 stanhope-crossing-ground
 slip-roads
 baxter-ground
+rustenburg-gates
 island
 table-data
 devils-peak-data
@@ -156,6 +159,7 @@ rondebosch-main
 rondebosch-road
 rondebosch-sides
 uct-junction
+uct-footbridge
 riverside-mall
 rosendale-road
 claremont-blocks
@@ -239,9 +243,10 @@ place-kit
 near 7780 5360 8060 5580: rouwkoop-churches
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+near 7770 4400 8000 4680: baxter college-of-music
+near 7780 4600 8000 4840: rustenburg-junior
 newlands-forries
 newlands-homes
-near 7800 4400 8000 4680: baxter
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3

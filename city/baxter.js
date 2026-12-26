@@ -135,7 +135,7 @@ const run=(l,over,how)=>{for(let i=1;i<l.length;i++)hold(l[i-1],l[i],over,how)}
 run([G.at(1.9,9),[7876.4,4517],[7873.2,4521],[7868.4,4528.4],[7866.8,4535.6],[7864.9,4545],[7861.6,4558.2],[7858.3,4568.7],[7857.2,4572.2],[7861,4573.4],G.at(.6,67.4)],1.05)
 run([[7861,4573.4],[7861,4594],[7861,4598],[7857,4598.6],[7852.4,4592],[7852.4,4585],[7854.6,4580],[7857.2,4572.2]],.7);run(BEND,1,{slot:-1});run([BEND[0],[7867.6,4598],[7866.8,4605],[7866.2,4612],[7866.2,4618],[7867.6,4620.4],[7871,4618.6],[7874.8,4612],[7876,4602],BEND[2]],.7)
 // behind the walkway, up to the building, and on along the garden to where the green fence comes round
-run([[7898.6,4428.5],[7899.2,4447],[7901,4466],[7896.6,4485],[7893.4,4500.4],[7896,4506.6],G.at(9.5,4.2)],.75)
+run([[7898.6,4428.5],[7900.2,4445],[7900.8,4451],[7900.6,4456.7],[7899.7,4464.4],[7895.5,4482.5],[7892.6,4495],[7893.4,4500.4],[7896,4506.6],G.at(9.5,4.2)],.75)
 const green=['fence',{h:2,t:.05,col:0x1f5a41,type:21}],door=['gate',{h:2,col:0x1f5a41,type:21}]
 {let l=[[...G.at(59.2,25.2)],[7942,4552.4],[7945.4,4553.1],...[33.4,20,8,0].map(d=>S.at(d,10.2)),[7955.4,4508],[7952.6,4500],[7949.2,4486],[7951.6,4466],[7951.2,4452],[7947,4442],[7940.4,4437],[7928,4433],[7906,4425.4],[7898.6,4428.5]];lines_(MAP,l.map((q,i)=>i===l.length-1?q:[...q,...(i===1?door:green)]))}
 // Table Mountain sandstone along Main Road, from the sign to the corner of Burg Road, and a hedge from there to the gate
@@ -158,6 +158,7 @@ const WALK=[[7897.6,4467],[7889.6,4500.6]],BAYS=12
 for(let i=0;i<BAYS;i++){let t=(i+.5)/BAYS,x=WALK[0][0]+(WALK[1][0]-WALK[0][0])*t,z=WALK[0][1]+(WALK[1][1]-WALK[0][1])*t,K=Q.frame(x,z,103.4);near(K,0,0,3,()=>bay(K,x,z,2.9))}
 for(let [x,z] of [[7886.6,4505.2],[7889.4,4506.2]])near(MAP,x,z,3,()=>bay(Q.frame(x,z,13.5),x,z,2.9))
 function bay(K,x,z,w){let g=gnd(x,z);block_(K,0,0,g+2.5,.2,w,3,0xa9a59c);M.level(g);M.turned('trim',x,z,[[1.22,2.7],[1.05,3.02],[.62,3.26],[.02,3.36]],14,DOME);for(let o of [-1.25,1.25]){let p=K.at(0,o);block_(K,0,o,gnd(...p)-.2,g+2.7-gnd(...p),.12,.12,0x1d1f21);post(...p,.08)}}
+CITY.baxterBay=bay // for city/college-of-music.js, across the road
 for(let [x,z] of [[7893.2,4502.6],[7892.2,4505.8]])near(MAP,x,z,3,()=>{let K=Q.frame(x,z,13.5),g=gnd(x,z);block_(K,0,0,g-.5,4.3,2.7,2.5,BRICK,20);block_(K,0,0,g+3.8,.12,2.9,2.7,CONCRETE);Q.solid(K,[-.2,0],[.2,0],1.15)})
 for(let [x,z] of [[7884.6,4502.4],[7883,4505.4],[7881,4508.4],[7878.9,4511.2],[7876.6,4513.8]])near(MAP,x+1.4,z+.8,1,()=>{let g=gnd(x+1.4,z+.8);M.level(g);M.turned('trim',x+1.4,z+.8,[[.17,-.2],[.17,.85],[.01,.87]],10,0xa79b88,8);post(x+1.4,z+.8,.17)})
 // the bar at the gate in Burg Road, up
