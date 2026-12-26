@@ -60,7 +60,9 @@ function* between([x0,z0,x1,z1],whole,mine){
     cuts.sort((p,q)=>p[0]-q[0]);let from=s,first=null
     for(let [t,w] of [...cuts,[e,null]]){
      let m=add(a,d,(from+t)/2),outside=[first,w].some(w=>w?.out&&!w.back&&dot([m[0]-w.a[0],m[1]-w.a[1]],w.out)<0)&&(t-from<7||roadAt(...m)[0]<6)
-     if(t-from>.4&&!outside)all.push({a:add(a,d,from),b:add(a,d,t),k,ends:[first?first.gate?first:true:ends[0],w?w.gate?w:true:ends[1]]})
+     // nor the bit between a fence built by hand and the street, which would stand on the pavement
+     let bit=t-from<7&&[[first,from,t],[w,t,from]].some(([f,p,q])=>{if(!f?.fence)return false;let far=roadAt(...add(a,d,q))[0];return far<4&&far<roadAt(...add(a,d,p))[0]-.3})
+     if(t-from>.4&&!outside&&!bit)all.push({a:add(a,d,from),b:add(a,d,t),k,ends:[first?first.gate?first:true:ends[0],w?w.gate?w:true:ends[1]]})
      from=t;first=w}}}}
  yield;again()
  // ---- every end needs something to end at
@@ -92,8 +94,9 @@ function* between([x0,z0,x1,z1],whole,mine){
  // ---- what hangs together, and no stray bits
  let left=[...all.filter(w=>!w.gone),...more.filter(w=>!w.of.gone)],root=left.map((_,i)=>i),top=i=>{while(root[i]!==i)i=root[i]=root[root[i]];return i},spots=new Map()
  left.forEach((w,i)=>{for(let q of [w.a,w.b]){let n=key(q),o=spots.get(n);if(o===undefined)spots.set(n,i);else root[top(i)]=top(o)}})
- let long=new Map();left.forEach((w,i)=>{let r=top(i);long.set(r,(long.get(r)||0)+gap(w.a,w.b))})
- left=left.filter((w,i)=>long.get(top(i))>LEAST)
+ // nor what turns back on itself at a fence: a long way round, and still only a stub
+ let long=new Map();left.forEach((w,i)=>{let r=top(i),o=long.get(r)||[0,1e9,1e9,-1e9,-1e9];o[0]+=gap(w.a,w.b);for(let [x,z] of [w.a,w.b]){o[1]=Math.min(o[1],x);o[2]=Math.min(o[2],z);o[3]=Math.max(o[3],x);o[4]=Math.max(o[4],z)}long.set(r,o)})
+ left=left.filter((w,i)=>{let [l,x0,z0,x1,z1]=long.get(top(i));return l>LEAST&&Math.hypot(x1-x0,z1-z0)>LEAST*.7})
  yield;again()
  // ---- one look from one corner where several walls meet to the next
  let meet=new Map(),put=(w,e,p,o)=>{let n=key(p),L=gap(p,o);if(!meet.has(n))meet.set(n,[]);meet.get(n).push({w,e,way:[(o[0]-p[0])/L,(o[1]-p[1])/L]})}

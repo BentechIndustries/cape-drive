@@ -119,7 +119,7 @@ function kit(e,m,ring){
  let edge=room(x,z,tx,tz,nx,nz,l),kerb=edge+.3,
   // how far past the end i of this wall something `o` deep has to reach to meet the one round the corner, which may have less pavement
   past=(i,o,out)=>{let e=round9.find(e=>e[0]===(i?1:-1));if(!e)return mitre[i]*o;let [q,X,Z,far,u,v]=e;if(v<.05)return mitre[i]*o;e[6]??=room(X+far[0]/2,Z+far[1]/2,far[0]/far[2],far[1]/far[2],u*nx+v*q*tx,u*nz+v*q*tz,far[2]);return (min(out,e[6])-o*u)/v},within=(a,b)=>b<=edge||b<.6?[a,b]:a>.6?[max(.02,edge-b+a),edge]:[a,edge]
- let made=[[-l/2,l/2,-1e9,1e9,.09,-.01]],shift=abs(round(x*7+z*3))%3*.006,near=(p,q)=>abs(p-q)<.005,later=[],ink=scribe()
+ let made=[[-l/2,l/2,-1e9,1e9,.09,-.01]],shift=abs(round(x*7+z*3))%3*.006,gabled=[],near=(p,q)=>abs(p-q)<.005,later=[],ink=scribe()
  // Two pieces that cross never end in quite the same plane, or they would flicker there: the later one is made a few millimetres larger until it doesn't
  let part=(k,out,y,h,w,deep,c,type=13)=>{let j=shift,q,to;[out,to]=within(out,out+deep);deep=to-out
   do{q=[k-w/2+j,k+w/2-j,y-j,y+h+j,out+deep+j];j+=.006}while(j<.09&&made.some(p=>p[0]<q[1]+.01&&q[0]<p[1]+.01&&p[2]<q[3]+.01&&q[2]<p[3]+.01&&q.some((v,i)=>near(v,p[i]))))
@@ -212,7 +212,7 @@ function kit(e,m,ring){
   line(p,w,c,out=.12,thick=.3){for(let i=1;i<p.length;i++){let [a0,b0]=p[i-1],[a1,b1]=p[i],n=hypot(a1-a0,b1-b0),u=(a1-a0)/n*w*.35,v=(b1-b0)/n*w*.35,p_=-(b1-b0)/n*w/2,q_=(a1-a0)/n*w/2;k.shape([[a0-u-p_,b0-v-q_],[a1+u-p_,b1+v-q_],[a1+u+p_,b1+v+q_],[a0-u+p_,b0-v+q_]],c,out+i%2*.012,13,thick)}},
   // a gable on top of the wall with its coping: the right half of its outline, as shares of half its width and of its height
   gable(kind,s,y,half,rise,wall,trim=0xecebe6,{w=.2,out=.06}={}){let arc=Array.from({length:8},(_,i)=>[cos(PI*i/16),sin(PI*i/16)]),R={curl:[[1,0],[.8,.1],[.64,.4],[.56,.6],[.36,.66],[.3,.84],[.16,.96],[0,1]],round:[...arc,[0,1]],point:[[1,0],[0,1]],step:[[1,0],[1,.35],[.62,.35],[.62,.7],[.28,.7],[.28,1],[0,1]],flat:[[1,0],[1,1],[0,1]]}[kind].map(([a,b])=>[a*half,b*rise])
-   if(!k.on(s))return;let p=[...R.map(([a,h])=>[s-a,y+h]),...R.slice(0,-1).reverse().map(([a,h])=>[s+a,y+h])];k.shape([[s-half,y-.06],...p,[s+half,y-.06]],wall,out,8,.35);k.line(p,w,trim,out+.05,.42)},
+   if(!k.on(s))return;let p=[...R.map(([a,h])=>[s-a,y+h]),...R.slice(0,-1).reverse().map(([a,h])=>[s+a,y+h])];if(kind==='point')gabled.push([s,y,half,rise,within(out,out)[0]]);k.shape([[s-half,y-.06],...p,[s+half,y-.06]],wall,out,8,.35);k.line(p,w,trim,out+.05,.42)},
   // A veranda of two storeys over the pavement, along the whole wall and round its corners: its floor at y with a parapet or a
   // railing on it, columns below, posts above, and a roof at `top`. rail: [colour, height, 'solid' | 'bars' | 'panels']
   veranda({y=3.45,top=6.6,out=2.8,gap=4.6,thick=.25,c=0xe9e7e0,rail=[c,1.3,'solid'],post=[.16,c,{}],upper=[.2,c],roof=[c,.25,0],wrap=''}){
@@ -221,10 +221,11 @@ function kit(e,m,ring){
    if(kind==='panels')for(let n=max(1,round(l/gap)),i=0;i<n;i++){let q=((i+.5)/n-.5)*l;part(q,o-.05,y+thick+.25,rh-.4,1.5,.06,0x55524c);for(let j=-2;j<3;j++)part(q+j*.3,o-.03,y+thick+.25,rh-.4,.13,.08,rc)}
    k.columns(-1e5,1e5,gap,o-post[0]-.12,y+.05,post[0],post[1],post[2]||{});k.posts(-1e5,1e5,gap,y+thick+(kind==='bars'?0:rh),top-y-thick-(kind==='bars'?0:rh),upper[0],o-.1,upper[1],13,o-.1-upper[0])
    if(roof[2])k.awning(-1e5,1e5,top+roof[2]+.3,roof[2],o+.15,roof[0],12,roof[1]);else k.band(top,roof[1],o+.1,roof[0],13,round_)},
-  // A pitched roof that runs back from a gable on this wall: half its width, the height of its eaves, its rise, and how far back
-  saddle(s,half,y,rise,back,c,{type=11,over=.35,trim=0xecebe6}={}){if(!k.on(s))return;let q=a(s),C=seen(c),l_=hypot(half,rise),n=[rise/l_,half/l_],e=over/half,B=(d,h,o)=>V(q+d,h,o)
-   for(let o of [-1,1]){let n3=[tx*n[0]*o,n[1],tz*n[0]*o],low=y-rise*e,p=[B(o*(half+over),low,.3),B(0,y+rise,.3),B(0,y+rise,-back),B(o*(half+over),low,-back)]
-    piece(p,n3,C,type);piece(p.map(v=>[v[0],v[1]-.12,v[2]]),n3.map(v=>-v),C,13);let r=[p[0],p[1],[p[1][0],p[1][1]-.3,p[1][2]],[p[0][0],p[0][1]-.3,p[0][2]]];piece(r,N,seen(trim),13);piece([p[0],p[3],[p[3][0],p[3][1]-.14,p[3][2]],[p[0][0],p[0][1]-.14,p[0][2]]],[tx*o,0,tz*o],seen(trim),13)}},
+  // A pitched roof that runs back from a gable on this wall: half its width, the height of its eaves, its rise, and how far back.
+  // Draw the pointed gable first: the roof then comes forward to it and its boards cover the coping, or there would be two pairs of them
+  saddle(s,half,y,rise,back,c,{type=11,over=.35,trim=0xecebe6}={}){if(!k.on(s))return;let q=a(s),C=seen(c),l_=hypot(half,rise),n=[rise/l_,half/l_],e=over/half,B=(d,h,o)=>V(q+d,h,o),g=gabled.find(g=>abs(g[0]-s)<.1&&abs(g[1]-y)<.2&&abs(g[2]-half)<.2&&abs(g[3]-rise)<.2),f=g?g[4]+.09:.3,up=g?.12*l_/half:0
+   for(let o of [-1,1]){let n3=[tx*n[0]*o,n[1],tz*n[0]*o],low=y-rise*e,p=[B(o*(half+over),low+up,f),B(0,y+rise+up,f),B(0,y+rise+up,-back),B(o*(half+over),low+up,-back)]
+    piece(p,n3,C,type);piece(p.map(v=>[v[0],v[1]-.12,v[2]]),n3.map(v=>-v),C,13);let r=[p[0],p[1],[p[1][0],p[1][1]-.3-up,p[1][2]],[p[0][0],p[0][1]-.3-up,p[0][2]]];piece(r,N,seen(trim),13);piece([p[0],p[3],[p[3][0],p[3][1]-.14,p[3][2]],[p[0][0],p[0][1]-.14,p[0][2]]],[tx*o,0,tz*o],seen(trim),13)}},
   // A roof with four slopes over a turret, a porch or a dormer, a pyramid when it is square: from o0 to o1 out from the wall (below 0 is behind it)
   hip(s0,s1,o0,o1,y,rise,c,{type=11,over=.3}={}){if(!k.on((s0+s1)/2))return;let [a0,a1]=[a(s0),a(s1)].sort((p,q)=>p-q);a0-=over;a1+=over;o0-=over;o1+=over;let w=(a1-a0)/2,d=(o1-o0)/2,m=(a0+a1)/2,n=(o0+o1)/2,r=max(0,w-d),t=max(0,d-w),C=seen(c)
    let low=[[a0,o1],[a1,o1],[a1,o0],[a0,o0]],high=[[m-r,n+t],[m+r,n+t],[m+r,n-t],[m-r,n-t]],flat=min(w,d),L=hypot(flat,rise),up=flat/L,to=rise/L
@@ -283,7 +284,7 @@ function dress(rows,list,gone,mine){
   let p=(front.outline?front.outline.map(q=>q[1]>1e3?q:spot(...q)):b[2]).slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();if(!front.outline)p=front.set||front.ends?setBack(straight(p),front.set,front.ends):straight(p)
   if(front.outline&&b[2].length&&turn(p)*turn(b[2])<0)p.reverse()
   let out=[]
-  for(let [s0,s1,f] of front.cut||[[-1e5,1e5,front]]){let q=p;if(s0>-1e5)q=slice(q,s0,1);if(s1<1e5)q=slice(q,s1,-1);if(q.length>2&&size(q)>12){let {set,...own}=f;out.push(wear(b,q,own))}}
+  for(let [s0,s1,f] of front.cut||[[-1e5,1e5,front]]){let q=p;if(s0>-1e5)q=slice(q,s0,1);if(s1<1e5)q=slice(q,s1,-1);if(q.length>2&&size(q)>12){let {set,name,...own}=f,r=wear(b,q,own);if(name!==undefined)r[3]=name;out.push(r)}}
   rows.splice(i,1,...out);above(rows,front,b,p,out)}}
 // the blocks that stand back above the shops of a front
 function above(rows,front,b,p,out){
