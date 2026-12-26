@@ -1083,9 +1083,11 @@ Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrov
 * **The vineyards:** `tools/vineyards.py` takes their outlines from the map, cuts them where a road or a house stands and works out how the rows run. `city/vineyards.js` plants the rows near the player and draws green stripes further off.
 * **Groot Constantia** is modelled in `city/groot-constantia.js`: the manor house with its curved gables, the old cellar behind the two long ponds, the white walls and the oaks. Outlines are real; heights, gables and windows were judged by eye off Street View.
 * **Constantia Nek** is in `city/constantia-nek.js`, and its ground in `tools/nek_ground.py`: the circle with its brick apron and aloes, the black and white kerbs, the flower beds between the roads, the thatched restaurant with its terrace, and the car park. `CIRCLES` sends everybody round clockwise, and `NARROW` gives the lanes at the circle their real width.
-* **The M3** and **Constantia Village** are in `city/constantia-m3.js` and `city/constantia-village.js`. Both are a first version.
+* **The M3** is in `city/constantia-m3.js`: the hedge between its halves, guard rails, yellow edge lines and exit signs. `tools/m3_bridge.py` brings the bridge at its north end down to the road, because it lies half in this area and half in `kirstenbosch`. Run it again after `tools/area_land.py`.
+* **Constantia Village** is in `city/constantia-village.js`: the mall with its green gables, the petrol station, the walls and the car park, whose rows of bays were traced from above.
+* **Alphen, the Constantia Emporium and Christ Church** are in `city/constantia-east.js`, and what they share with the mall, such as gables, sash windows and arcades, in `city/constantia-east-kit.js`. The outlines are real; heights, gables and windows were judged by eye off Street View.
 
-Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the churches and the smaller wine farms.
+Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the other churches and the smaller wine farms.
 
 ## Kenilworth, Wynberg, Plumstead and Diep River
 
