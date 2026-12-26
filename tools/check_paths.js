@@ -31,7 +31,7 @@ const WALKS={ // where each begins and ends, and what it passes on the way
     let rows=[...CITY.fine.flatMap(f=>f.paths.map(p=>p[2])),...CITY.areas.flatMap(a=>[...a.P,...a.R].map(r=>r[2]))]
     for(let p of rows)for(let i=0;i<p.length;i++){let b=node(p[i]);if(!i)continue;let a=node(p[i-1]),l=hypot(a[0][0]-b[0][0],a[0][1]-b[0][1]),n=Math.max(1,Math.ceil(l/5)),was=a
      for(let k=1;k<=n;k++){let q=k===n?b:node([a[0][0]+(b[0][0]-a[0][0])*k/n,a[0][1]+(b[0][1]-a[0][1])*k/n]);was[1].push([q,l/n]);q[1].push([was,l/n]);was=q}}
-    for(let a of all){let i=Math.floor(a[0][0]/8),j=Math.floor(a[0][1]/8);if(a[1].length<2)for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(let b of cells.get((i+u)+','+(j+v))||[])if(a!==b){let d=hypot(a[0][0]-b[0][0],a[0][1]-b[0][1]);if(d<7){a[1].push([b,d+1]);b[1].push([a,d+1])}}}
+    for(let a of all){let i=Math.floor(a[0][0]/8),j=Math.floor(a[0][1]/8);let reach=a[1].length<2?7:3.6;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(let b of cells.get((i+u)+','+(j+v))||[])if(a!==b){let d=hypot(a[0][0]-b[0][0],a[0][1]-b[0][1]);if(d<reach){a[1].push([b,d+1]);b[1].push([a,d+1])}}}
     window.pathNet=all}
    let all=window.pathNet,close=p=>all.reduce((a,b)=>hypot(a[0][0]-p[0],a[0][1]-p[1])<hypot(b[0][0]-p[0],b[0][1]-p[1])?a:b),line=[],long=0
    for(let i=1;i<stops.length;i++){let A=close(stops[i-1]),Z=close(stops[i]);for(let n of all){n[2]=1e9;n[3]=null}A[2]=0
