@@ -33,7 +33,7 @@ const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.alo
 REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
-const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
+const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[],ways:[]});return SQUARES.get(n)}
 const ROUND=45 // how far from a house its garden wall can stand
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]]||[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
@@ -47,6 +47,7 @@ for(let site of CITY.sites){
    for(let k=0;k<=L;k+=2){let x=p[0]+(q[0]-p[0])*k/L,z=p[1]+(q[1]-p[1])*k/L,c=name(x,z);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x,z])}})
   for(let [p,r,fn] of K.parts(line))add(p[0],p[1],r,fn)}
  for(let [x,z,u,v,n,m] of gates){let L=Math.hypot(u-x,v-z),d=[(u-x)/L,(v-z)/L],[kind,k]=look(site,x,z),h=Math.min(2.1,k.h),solid=kind==='wall'||k.foot||k.pillars
+  square((x+u)/2,(z+v)/2).ways.push([(x+u)/2,(z+v)/2,...d,n,m,L/2])
   add((x+u)/2,(z+v)/2,L,()=>{
    for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.pillars??k.wall??k.col,k.pillars?.84:.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
    let bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:kind==='bars'?k.col:BLACK,h:h-.1}) // the gate, one leaf
@@ -63,7 +64,11 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let mine=SQUARES.get(i+','+j);if(!mine||data.fenced)return;data.fenced=true
  let yard=(x,z,house)=>mine.yards.some(y=>x>y[0]&&x<y[2]&&z>y[1]&&z<y[3]&&(y[5].has(house)||inside(x,z,y[4])))
  if(data.walls)data.walls=data.walls.filter(w=>!near(w[0],w[1],2.2)&&!yard(w[0],w[1],w[4]))
- if(data.trees)data.trees=data.trees.filter(t=>!near(t[0],t[1],1.25))
- if(data.cars)data.cars=data.cars.filter(c=>!near(c[0],c[1],2.2))
+ // a gateway is kept clear, too: a tree or a car in it goes, a lamppost stands beside it
+ let inWay=(x,z,r,out)=>mine.ways.find(([X,Z,a,b,n,m,h])=>Math.abs((x-X)*a+(z-Z)*b)<h+r&&Math.abs((x-X)*n+(z-Z)*m)<out)
+ if(data.trees)data.trees=data.trees.filter(t=>!near(t[0],t[1],1.25)&&!inWay(t[0],t[1],.4,5))
+ if(data.cars)data.cars=data.cars.filter(c=>!near(c[0],c[1],2.2)&&!inWay(c[0],c[1],1.2,5.5))
+ if(data.lamps)data.lamps=data.lamps.map(l=>{let w=inWay(l[0],l[1],.3,3.2);if(!w)return l
+  let [X,Z,a,b,,,h]=w,s=(l[0]-X)*a+(l[1]-Z)*b,by=(s<0?-1:1)*(h+.9)-s;return [l[0]+a*by,l[1]+b*by,...l.slice(2)]})
  data.local=[...(data.local||[]),...mine.parts]})
 }

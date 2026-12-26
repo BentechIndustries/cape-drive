@@ -42,8 +42,8 @@ const mean=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.le
 const PATHS=[[[7371.5,1310.1],[7374.3,1302.8],[7387.8,1295.2],[7400,1296.6]],[[7385.6,1286.8],[7383.9,1296.8]]],WIDE=2
 const onPath=(x,z)=>PATHS.some(p=>p.some(([a,b],i)=>{if(!i)return false;const [c,d]=p[i-1],t=clamp(((x-c)*(a-c)+(z-d)*(b-d))/((a-c)**2+(b-d)**2),0,1);return Math.hypot(c+(a-c)*t-x,d+(b-d)*t-z)<WIDE}))
 const through=CITY.wayThrough;CITY.wayThrough=(x,z)=>through?.(x,z)||onPath(x,z)
-// a yard at Newlands brewery whose walls would stand on the siding
-const YARDS=[[7570,7598,6479,6498]]
+// where garden walls would stand wrong: on the siding of a yard at Newlands brewery, and before the open front of Claremont station
+const YARDS=[[7570,7598,6479,6498],[7560,7579,7180,7304]]
 
 // Garden walls of houses beside the line, which on the map tables run on across it, stop short of it, where the
 // fence of the railway stands
