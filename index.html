@@ -1885,11 +1885,14 @@ class Packed{
   let k=this.corners,ends=(q.length-2)*3
   if((k+q.length)*3>this.p.length)this.room(Math.ceil(this.p.length/3*1.6),0)
   if(this.ends+ends>this.i.length)this.room(0,Math.ceil(this.i.length*1.6))
-  let c=[col.r,col.g,col.b],half=T.DataUtils.toHalfFloat,b=win.map(v=>half(v)),t=kind.map(v=>half(v))
-  for(let i=0;i<q.length;i++){let at=(k+i)*4
-   this.p.set(q[i],(k+i)*3);for(let j=0;j<3;j++){this.n[at+j]=Math.round(n[j]*127);this.c[at+j]=Math.round(clamp(c[j],0,1)*255)}this.c[at+3]=255
-   for(let j=0;j<4;j++)this.a[at+j]=uv[i][j]??1
-   this.b.set(b,at);this.t.set(t,at)}
+  // hundreds of thousands of these are made while the game loads, so no small lists here
+  let half=T.DataUtils.toHalfFloat,{p,n:N,c:C,a,b,t}=this
+  for(let i=0;i<q.length;i++){let at=(k+i)*4,to=(k+i)*3,w=q[i],u=uv[i]
+   p[to]=w[0];p[to+1]=w[1];p[to+2]=w[2];for(let j=0;j<3;j++)N[at+j]=Math.round(n[j]*127)
+   C[at]=Math.round(clamp(col.r,0,1)*255);C[at+1]=Math.round(clamp(col.g,0,1)*255);C[at+2]=Math.round(clamp(col.b,0,1)*255);C[at+3]=255
+   for(let j=0;j<4;j++)a[at+j]=u[j]??1
+   if(i)for(let j=0;j<4;j++){b[at+j]=b[k*4+j];t[at+j]=t[k*4+j]}
+   else{for(let j=0;j<win.length;j++)b[at+j]=half(win[j]);for(let j=0;j<kind.length;j++)t[at+j]=half(kind[j])}}
   for(let i=2;i<q.length;i++){this.i[this.ends++]=k;this.i[this.ends++]=k+i-1;this.i[this.ends++]=k+i}
   this.corners+=q.length}
  geometry(){
@@ -1912,19 +1915,19 @@ function quad(s,q,n,col,uv,win,kind){
 // What can be held on a facade: the window sills, which are only painted, and the drainpipes. raise() fills the list that
 // is set here while the walls are built, and onfoot draws both near the player and climbs them.
 // {pipe:true,x,z,nx,nz,y0,y1,off} (free: it can be reached from any side, rope: drawn without clamps, drawn: something else draws it) or {pipe:false, a panel's own numbers}, in squares of HOLD metres.
-const HOLD=12
+const HOLD=12,holdKey=(i,j)=>i*65536+j
 let holds=null
 const holdSets=new Set(),holdSet=()=>({cells:new Map(),x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})
 function addHold(o,to=holds){
  if(!to)return
  let w=o.pipe?0:o.w/2,ax=Math.abs(o.nz)*w,az=Math.abs(o.nx)*w
  to.x0=Math.min(to.x0,o.x-ax);to.x1=Math.max(to.x1,o.x+ax);to.z0=Math.min(to.z0,o.z-az);to.z1=Math.max(to.z1,o.z+az)
- for(let i=Math.floor((o.x-ax)/HOLD);i<=Math.floor((o.x+ax)/HOLD);i++)for(let j=Math.floor((o.z-az)/HOLD);j<=Math.floor((o.z+az)/HOLD);j++){let k=i+','+j,c=to.cells.get(k);c?c.push(o):to.cells.set(k,[o])}}
+ for(let i=Math.floor((o.x-ax)/HOLD);i<=Math.floor((o.x+ax)/HOLD);i++)for(let j=Math.floor((o.z-az)/HOLD);j<=Math.floor((o.z+az)/HOLD);j++){let k=holdKey(i,j),c=to.cells.get(k);c?c.push(o):to.cells.set(k,[o])}}
 function holdsNear(x,z,r,sets=mall?.on?[mall.holds].filter(Boolean):holdSets){
  let out=new Set()
  for(let q of sets){ // a scene of its own, like the mall, may bring its own set as .holds
   if(x+r<q.x0||x-r>q.x1||z+r<q.z0||z-r>q.z1)continue
-  for(let i=Math.floor((x-r)/HOLD);i<=Math.floor((x+r)/HOLD);i++)for(let j=Math.floor((z-r)/HOLD);j<=Math.floor((z+r)/HOLD);j++){let c=q.cells.get(i+','+j);if(c)for(let o of c)out.add(o)}}
+  for(let i=Math.floor((x-r)/HOLD);i<=Math.floor((x+r)/HOLD);i++)for(let j=Math.floor((z-r)/HOLD);j<=Math.floor((z+r)/HOLD);j++){let c=q.cells.get(holdKey(i,j));if(c)for(let o of c)out.add(o)}}
  return out}
 // The sills of a panel between two places along it and two heights: f(middle along the panel, half width, height).
 // The same sums as windowed() in the shader, so that they lie under the painted windows.
@@ -1948,7 +1951,7 @@ function sillsAt(o,a0,a1,y0,y1,f){
    f(at,half,Y)}}
 // Would a pipe at this point of a wall run over a painted window? a pipe is some 6 cm to either side
 function onWindow(x,z,nx,nz,y0,y1,on=holds){
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of on.cells.get((Math.floor(x/HOLD)+i)+','+(Math.floor(z/HOLD)+j))||[]){
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of on.cells.get(holdKey(Math.floor(x/HOLD)+i,Math.floor(z/HOLD)+j))||[]){
   if(q.pipe||q.nx*nx+q.nz*nz<.9)continue
   let u=x-q.x,v=z-q.z,a=u*q.nz-v*q.nx,hit=false;if(Math.abs(u*q.nx+v*q.nz)>.5||Math.abs(a)>q.w/2+.1)continue
   sillsAt(q,a-3,a+3,y0,y1,(at,half)=>{if(Math.abs(a-at)<half-.02)hit=true});if(hit)return true}
@@ -1986,7 +1989,8 @@ function pipeFits(e,a,on=holds){
  let {x,z,l,nx,nz,uw,top}=e,X=x+a*nz,Z=z-a*nx
  if(e.name&&Math.abs(a-e.name[0])<e.name[1])return false
  if(e.shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!e.shop&&Math.abs(a-e.way)<Math.max(1.05,(e.gate||0)+.12))return false
- for(let q of holdsNear(X,Z,APART_,[on]))if(q.pipe&&hypot(q.x-X,q.z-Z)<(q.on?.of===e.of?APART_:1.3))return false // also the one round the corner, and one on the building next door
+ for(let i=Math.floor((X-APART_)/HOLD);i<=Math.floor((X+APART_)/HOLD);i++)for(let j=Math.floor((Z-APART_)/HOLD);j<=Math.floor((Z+APART_)/HOLD);j++)for(let q of on.cells.get(holdKey(i,j))||[])
+  if(q.pipe&&hypot(q.x-X,q.z-Z)<(q.on?.of===e.of?APART_:1.3))return false // also the one round the corner, and one on the building next door
  return !onWindow(X,Z,nx,nz,gnd(X,Z),top,on)&&!pipeBlocked(X,Z,nx,nz,gnd(X,Z)-.2,top,e.off)}
 function setPipe(e,a,on=holds){
  let {x,z,nx,nz,off,high}=e,X=x+a*nz,Z=z-a*nx,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z))
@@ -1997,7 +2001,7 @@ function settlePipes(on,near=null){
  doorsLaid++
  let bad=new Set();for(let l of on.cells.values())for(let o of l)if(o.pipe&&o.on&&!(near&&(o.x<near.x0-2||o.x>near.x1+2||o.z<near.z0-2||o.z>near.z1+2))&&pipeBlocked(o.x,o.z,o.nx,o.nz,o.y0,o.y1,o.off))bad.add(o)
  for(let o of bad){
-  let l=on.cells.get(Math.floor(o.x/HOLD)+','+Math.floor(o.z/HOLD)),e=o.on,half=e.l/2-e.side,at=(o.x-e.x)*e.nz-(o.z-e.z)*e.nx;l.splice(l.indexOf(o),1)
+  let l=on.cells.get(holdKey(Math.floor(o.x/HOLD),Math.floor(o.z/HOLD))),e=o.on,half=e.l/2-e.side,at=(o.x-e.x)*e.nz-(o.z-e.z)*e.nx;l.splice(l.indexOf(o),1)
   search:for(let d=.1;d<e.l;d+=.1)for(let a of [at-d,at+d,-at-d,-at+d])if(Math.abs(a)<=half&&pipeFits(e,a,on)&&setPipe(e,a,on))break search}
  pipesMoved+=bad.size}
 // upright panel; (x,z) is its middle, n the way it faces
