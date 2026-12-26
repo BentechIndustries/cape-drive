@@ -8,6 +8,15 @@
 // neighbouring squares near its edge, and keeps the runs whose middle is "mine". The two sides of an edge agree. It also
 // gives all the gates it found, those just over the edge as well.
 {
+// the fences, walls and gates of places that are built one by one (every line that goes through parts() in city/plots.js).
+// Garden walls made up by rule keep out of their way
+const fences=new Map()
+CITY.fenced=(a,b)=>{let l=[a,b],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8)),seen=new Set();for(let i=0;i<=n;i++){let c=cellOf(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,16);if(!seen.has(c)){seen.add(c);if(!fences.has(c))fences.set(c,[]);fences.get(c).push(l)}}}
+const fencesBy=(x,z)=>{let out=new Set();for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let l of fences.get(cellOf(x+i*16,z+j*16,16))||[])out.add(l);return out}
+// where the line from a to b runs through the one from c to d, as a share of the way
+const meets=(a,b,c,d,end=.02)=>{let p=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],D=p[0]*q[1]-p[1]*q[0];if(Math.abs(D)<.01)return null
+ let t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/D,u=((c[0]-a[0])*p[1]-(c[1]-a[1])*p[0])/D;return t>.02&&t<.98&&u>end&&u<1-end?t:null}
+const YARD=8 // a wall as near as this in front of such a fence would be the second one round the same place
 const HALF_=1.2,OPENING=8,CORNER=9,RUN=14.4
 // one number for a cell of a grid, quicker to look up than a text
 const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
@@ -44,8 +53,13 @@ const GO=3
 function* join(list,mine=()=>true){
  let began=performance.now(),due=()=>performance.now()-began>GO,again=()=>{began=performance.now()}
  let runs=[],ends=new Map(),cell=(x,z)=>cellOf(x,z,OPENING)
- for(let [x,z,r,side,k,leafy] of list){
+ let set=new Map(),tight=(x,z,out)=>{ // inside a sharp bend the stretches would lie across each other
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let q of set.get(cellOf(x+i*2,z+j*2,2))||[])if(Math.hypot(q[0]-x,q[1]-z)<1.75&&dot(q[2],out)>.3)return true
+  let c=cellOf(x,z,2);if(!set.has(c))set.set(c,[]);set.get(c).push([x,z,out]);return false}
+ for(let [x,z,r,side,k,leafy] of [...list].sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
   let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:+(leafy||0),out,posts:0} // out: away from the road
+  let there=false;for(let [c,e] of fencesBy(x,z)){let L=gap(c,e);if(L>.3&&Math.abs((e[0]-c[0])*out[0]+(e[1]-c[1])*out[1])/L<.5){let a=add([x,z],out,-1),b=add([x,z],out,YARD),t=meets(a,b,c,e,-.001);if(t!==null&&samples([x,z],add(a,out,t*(YARD+1)),(x,z)=>!!houseAt(x,z))<0){there=true;break}}}
+  if(there||tight(x,z,out))continue
   w.a=add([x,z],d,-HALF_);w.b=add([x,z],d,HALF_);w.ends=[{w,at:'a',d:[-d[0],-d[1]]},{w,at:'b',d}];runs.push(w)
   for(let e of w.ends){let p=w[e.at],c=cell(...p);if(!ends.has(c))ends.set(c,[]);ends.get(c).push(e)}}
  yield;again()
@@ -56,7 +70,7 @@ function* join(list,mine=()=>true){
    if(f.w===w)continue
    let q=f.w[f.at],v=[q[0]-p[0],q[1]-p[1]],g=Math.hypot(...v),same=dot(w.out,f.w.out),turn=dot(e.d,f.d)
    if(same>.4&&turn<-.4){ // straight on, or round a bend
-    if(g>OPENING||g>.3&&(dot(v,e.d)<-1.3||Math.abs(v[0]*e.d[1]-v[1]*e.d[0])>1+g*.45))continue
+    if(g>OPENING||g>.3&&(dot(v,e.d)<-2.2||Math.abs(v[0]*e.d[1]-v[1]*e.d[0])>1+g*.45))continue
     if(g<best){best=g;e.to=f;e.meet=null}
    }else if(Math.abs(same)<.8){ // the corner of a block: both walls carried on until they cross
     let D=e.d[0]*f.d[1]-e.d[1]*f.d[0];if(Math.abs(D)<.5)continue
@@ -95,7 +109,7 @@ function* join(list,mine=()=>true){
      if(dot([m[0]-q[0],m[1]-q[1]],f.d)<0)f.w[f.at]=m;else piece(q,m,f.w,0,false,both)
      more.push({a:m,b:m,k:w.k,leafy:w.leafy,posts:1,by:both});e.done=f.done=true;e.mate=f;f.mate=e;continue}
    }else{let g=gap(p,q)
-    if(g<1.7){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];w[e.at]=f.w[f.at]=m;if(w.k!==f.w.k)w.posts|=bit;e.done=f.done=true;e.mate=f;f.mate=e;continue}
+    if(g<1.7||dot([q[0]-p[0],q[1]-p[1]],e.d)<0){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];w[e.at]=f.w[f.at]=m;if(w.k!==f.w.k)w.posts|=bit;e.done=f.done=true;e.mate=f;f.mate=e;continue}
     if(free(p,q)){ // an opening: the entrance, as wide as a car needs, with the wall made up on both sides of it
      let w1=w,w2=f.w;if(p[0]>q[0]||p[0]===q[0]&&p[1]>q[1]){[p,q]=[q,p];[w1,w2]=[w2,w1]} // from either side the same
      let wide=g<4.4?g:3.4,d=[(q[0]-p[0])/g,(q[1]-p[1])/g],s=hash(Math.round(p[0]+q[0]),Math.round(p[1]+q[1])),from=(g-wide)*(.3+.4*s),A=add(p,d,from),B=add(A,d,wide)
@@ -106,14 +120,20 @@ function* join(list,mine=()=>true){
  for(let e of lost){if(due()){yield;again()}if(e.w.gone)continue;e.w.gone=true
   for(let {mate} of e.w.ends)if(mate&&!mate.w.gone&&!finish(mate))lost.push(mate)}
  // where the ways back of two walls cross, one of them ends at the other
- let crossing=(a,b,c,d)=>{let p=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],D=p[0]*q[1]-p[1]*q[0];if(Math.abs(D)<.01)return null
-  let t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/D,u=((c[0]-a[0])*p[1]-(c[1]-a[1])*p[0])/D;return t>.02&&t<.98&&u>.02&&u<.98?t:null}
+ let cut=(y,legs,k,t)=>{y.cut=true;let m=legs[k];m.b=[m.a[0]+(m.b[0]-m.a[0])*t,m.a[1]+(m.b[1]-m.a[1])*t];for(let r of y.pieces)if(legs.indexOf(r)>k||gap(r.a,r.b)<=.05&&legs.length>1&&k<1)r.gone=true}
+ // one that comes to a fence, or to the wall of another street, ends there
+ let fronts=new Map();for(let w of runs)if(!w.gone){let c=cellOf(...w.a,16);if(!fronts.has(c))fronts.set(c,[]);fronts.get(c).push(w)}
+ for(let y of ways){if(y.w.gone)continue;if(due()){yield;again()}
+  let legs=y.pieces.filter(m=>gap(m.a,m.b)>.05)
+  for(let k=0;k<legs.length;k++){let {a,b}=legs[k],t=null,by=(c,d)=>{let s=meets(a,b,c,d);if(s!==null&&(t===null||s<t))t=s}
+   for(let q of [a,b]){for(let [c,d] of fencesBy(...q))by(c,d);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let w of fronts.get(cellOf(q[0]+i*16,q[1]+j*16,16))||[])if(w!==y.w&&!w.gone)by(w.a,w.b)}
+   if(t!==null){cut(y,legs,k,t);break}}}
  let near=new Map();ways=ways.filter(y=>!y.w.gone);for(let y of ways){let c=cellOf(...y.line[0],32);if(!near.has(c))near.set(c,[]);near.get(c).push(y)}
  for(let y of ways){if(due()){yield;again()}for(let i=-1;i<=1&&!y.cut;i++)for(let j=-1;j<=1&&!y.cut;j++)for(let o of near.get(cellOf(y.line[0][0]+i*32,y.line[0][1]+j*32,32))||[]){
   let [a,b]=[y,o].map(v=>v.line[0]);if(o===y||o.cut||a[0]<b[0]||a[0]===b[0]&&a[1]<=b[1])continue // from either side the same one gives way
-  let legs=y.pieces.filter(m=>gap(m.a,m.b)>.05),k=-1,t=null;for(let m of legs){k++;for(let v=1;v<o.line.length;v++){let c=crossing(m.a,m.b,o.line[v-1],o.line[v]);if(c!==null&&(t===null||c<t))t=c}if(t!==null)break}
+  let legs=y.pieces.filter(m=>gap(m.a,m.b)>.05),k=-1,t=null;for(let m of legs){k++;for(let v=1;v<o.line.length;v++){let c=meets(m.a,m.b,o.line[v-1],o.line[v]);if(c!==null&&(t===null||c<t))t=c}if(t!==null)break}
   if(t===null)continue
-  y.cut=true;let m=legs[k];m.b=[m.a[0]+(m.b[0]-m.a[0])*t,m.a[1]+(m.b[1]-m.a[1])*t];for(let r of y.pieces)if(legs.indexOf(r)>k||gap(r.a,r.b)<=.05&&legs.length>1&&k<1)r.gone=true;break}}
+  cut(y,legs,k,t);break}}
  yield;again()
  // one long run instead of many short ones, as far as they lie in a line
  let whole=[...runs,...more].filter(w=>!w.gone&&!w.by?.some(o=>o.gone)&&(w.posts||gap(w.a,w.b)>.05)),gates=whole.filter(w=>w.gate)
@@ -146,7 +166,8 @@ const LEAFY=[['wall',{h:1.9}],['wall',{h:2.1}],['bars',{h:1.9,foot:.9,piers:3.6}
 const TOWN=[['wall',{h:1.15}],['wall',{h:1.75}],['bars',{h:1.6,foot:.75,piers:3.6}],['bars',{h:1.7,foot:.4,piers:3.6}],['panel',{h:1.7}]]
 // high ones beside a wide road, some of face brick
 const ROAD=[['wall',{h:2.3}],['wall',{h:2.2,brick:true,col:0x9a6b52,cap:0x8a5f4a}],['panel',{h:2}],['wall',{h:2.4,brick:true,col:0xa98660,cap:0x9a7a58}],['wall',{h:2.1}]]
-// from 3 on: looks for single walls that a file in the city folder knows from pictures and puts into their rows
+// from 3 on: looks for single walls that a file in the city folder knows from pictures and puts into their rows. With
+// `gates` a hedge has pillars only at its gates
 CITY.wallLooks={}
 const GATES=[{type:17,col:0x26302f},{type:6,col:0x6d5a48},{type:17,col:0x3b4346},{type:21,col:0x5a4a3c},{type:6,col:0x9a9f9f}]
 const DRIVES=[0x9a948a,0x8d6f60,0x77736c,0xa79d8e]
@@ -164,5 +185,5 @@ CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  if(gap(a,b)>.05){
   if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
   else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look})}
- for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
+ for(let [bit,p] of [[1,a],[2,b]])if(posts&bit&&(gate||!look.gates))kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
 }

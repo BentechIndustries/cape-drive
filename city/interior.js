@@ -245,7 +245,7 @@ function crowd(){
  place.crowd({walk_,person_})
  for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
  for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,e.low);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
- for(let h of shoppers)h.rank=rand()
+ for(let h of shoppers){h.rank=rand();CITY.who?.wear(h,CITY.who.person(h.x,h.z,{mall:1}))} // the people of that suburb
  guardsIn();watch=CITY.watch({place,scene,steps:stepsOf,guards,say})}
 // Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
 const PAST=1.9,LANE=.58
@@ -360,7 +360,7 @@ const site={
    for(let h of people)if(h.duty&&!h.brawl&&!h.rag&&h.acted!==clock_)watch.act(h,dt) // on their way from far off, not drawn
    if(place.shows)for(let o of scene.children)if(o.userData.part)o.visible=place.shows(o.userData.part,person.x,person.z,levelOf())
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
-   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
+   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
    if(place.cars)showFleet([place.carsShow()?place.cars:[]])
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();watch.gear(shut>.4);dayInside();monitor9(elapsed);labels();plan()
