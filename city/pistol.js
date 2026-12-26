@@ -69,4 +69,4 @@ function make(){
  let o=model.clone();o.userData.solid=false;let parts=Object.fromEntries(o.children.map(c=>[c.name,c]))
  o.traverse(m=>m.frustumCulled=false)
  o.work=(back,cocked=1)=>{parts.slide.position.z=-TRAVEL*back;parts.hammer.rotation.x=COCKED*Math.max(cocked,Math.min(1,back*2))};o.work(0);return o}
-return {make,BORE,MUZZLE,GRIP:[0,0,0]}})()
+return {make,BORE,MUZZLE,plate,pin}})()

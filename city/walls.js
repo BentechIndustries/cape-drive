@@ -166,7 +166,8 @@ const LEAFY=[['wall',{h:1.9}],['wall',{h:2.1}],['bars',{h:1.9,foot:.9,piers:3.6}
 const TOWN=[['wall',{h:1.15}],['wall',{h:1.75}],['bars',{h:1.6,foot:.75,piers:3.6}],['bars',{h:1.7,foot:.4,piers:3.6}],['panel',{h:1.7}]]
 // high ones beside a wide road, some of face brick
 const ROAD=[['wall',{h:2.3}],['wall',{h:2.2,brick:true,col:0x9a6b52,cap:0x8a5f4a}],['panel',{h:2}],['wall',{h:2.4,brick:true,col:0xa98660,cap:0x9a7a58}],['wall',{h:2.1}]]
-// from 3 on: looks for single walls that a file in the city folder knows from pictures and puts into their rows
+// from 3 on: looks for single walls that a file in the city folder knows from pictures and puts into their rows. With
+// `gates` a hedge has pillars only at its gates
 CITY.wallLooks={}
 const GATES=[{type:17,col:0x26302f},{type:6,col:0x6d5a48},{type:17,col:0x3b4346},{type:21,col:0x5a4a3c},{type:6,col:0x9a9f9f}]
 const DRIVES=[0x9a948a,0x8d6f60,0x77736c,0xa79d8e]
@@ -184,5 +185,5 @@ CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  if(gap(a,b)>.05){
   if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
   else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look})}
- for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
+ for(let [bit,p] of [[1,a],[2,b]])if(posts&bit&&(gate||!look.gates))kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
 }
