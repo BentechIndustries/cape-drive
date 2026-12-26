@@ -47,6 +47,7 @@ pavement
 road-signs
 finsbury
 villas
+strathmore-finish
 strathmore-houses
 strathmore
 homes-data
