@@ -599,14 +599,14 @@ function* closeOf(q){
  for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solidEntry(e)) // never on top of the Golf
  yield
  // people on the pavements, more of them where there are shops
- q.people=[]
+ q.people=[];let closed=(x,z)=>CITY.keepOut?.some(l=>inside(x,z,l)) // grounds no passer-by gets into, as outlines, such as in city/genadendal-plan.js
  for(let [x,z,r,,,ahead=-.8] of [...t.lamps||[],...t.walks||[]]){ // a row of walks is like one of lamps. ahead: how far in front of the post they walk
   let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x+ahead*sin(r)+i*dx,z+ahead*cos(r)+i*dz,r+PI/2])
   for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
-   let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
+   let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&!walk.path.some(p=>closed(p[0],p[1]))&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
    if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
- for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
+ for(let spot of t.rest||[]){if(closed(spot[0],spot[1]))continue;let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
  q.lights=glow;lights9.push(...glow);q.loose=loose;CITY.knock.add(loose,q)
  q.ways=barred;waySets.add(barred);yield
  for(let on of holdSets)if(on.x0<barred.x1+2&&on.x1>barred.x0-2&&on.z0<barred.z1+2&&on.z1>barred.z0-2)settlePipes(on,barred)

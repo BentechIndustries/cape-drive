@@ -493,6 +493,7 @@ Genadendal, the president's house on Klipper Road in Rondebosch, is in `city/gen
 * **The police** come soon after (`CALLED`): a car in the street, and two officers on foot.
 * **Stand still** and you are arrested. They shoot only if you have hit one of them. Get away from the fence, or out of sight for long enough, and they give up. Arrested or knocked out, you wake up across the road.
 * The gate stays shut for cars. The wicket beside it is open.
+* Passers-by keep out: `CITY.keepOut` is a list of outlines that no pedestrian of a street gets into.
 
 ## Who climbs after you
 
