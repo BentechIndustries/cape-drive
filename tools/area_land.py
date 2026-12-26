@@ -325,6 +325,7 @@ def build(name, base):
     if name == 'beach': H = city.benches(H, [row(LineString(south_road.FLAT))], X, Z, 6, origin)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
     if name == 'peak': mine = shapely.union_all([mine, south_road.PLAZA])
+    if name == 'beach': mine = mine.union(LineString(south_road.FLAT).buffer(20).intersection(shapely.box(0, 13500, 9760, 15000)))  # where the older streets lie close behind it, the corners of the grid under its edge are theirs
     mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
     if slopes:  # these are even to their ends, beyond the ring too
