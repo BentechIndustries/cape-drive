@@ -63,6 +63,7 @@ function whip(h,d,dt){
  h.rest_=chance(.7,1.4);b.wait=0;fight.attack(h,'heavy');Object.assign(b,{whip:true,hand:0,feint:false,more:0,sure:true,long:chance(.72,.9)});return true}
 const busy=h=>limp(h)||!!h.climb||['stun','jack','leave'].includes(h.brawl?.act) // his hands are needed elsewhere
 function step(h,dt,how='low'){
+ if(h.brawl?.blind>0)how='low' // pepper spray in the eyes
  let p=h.pistol;if(bare(h)){p.raise=p.aim=p.left=0;p.shot=9;return false}
  if(h.brawl?.whip&&!WHIPS[h.brawl.act])h.brawl.whip=false
  let able=!busy(h)&&!h.brawl?.whip,up=how!=='low'&&able&&!p.load;p.shot+=dt;p.raise=clamp(p.raise+(up?5:-3.4)*dt,0,1)

@@ -6,7 +6,7 @@
 // like any big blow: at the right moment that takes the knife off them, and a little early or late it often drops. Whoever goes down
 // drops it, too. Then E picks it up and F cuts with it, across, back again and straight on: see city/weapons.js.
 CITY.knives=(()=>{
-const {weapons,boxing,combat:fight}=CITY,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),chance=(a,b)=>a+Math.random()*(b-a)
+const {weapons,boxing,combat:fight}=CITY,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 // Who has one. Of the weapons that victims of street robberies told Stats SA about, 62 % were knives and 37 % guns (Victims of Crime
 // 2018/19). For others who hit back it is a guess.
 const SHARE={robber:.62,other:.12},SOON=[.5,1.6] // SOON: seconds until it comes out
@@ -52,17 +52,15 @@ const STAB={hand:[GUARD.hand,[.26,.03,.1],[.2,.01,.38],[.03,-.05,.63],[.6,-.16,.
 const SLASH={hand:[GUARD.hand,[.44,.06,.14],[.34,.02,.54],[-.18,-.06,.5],[.6,-.16,.08],BELT],elbow:[GUARD.elbow,[1,-.3,-.25],[1,-.5,-.1],[.8,-.7,0],[.6,-1,-.3],BELT_ELBOW],end:[GUARD.end,[.62,.5,.6],[.35,.2,.92],[-.85,.08,.52],[.95,.1,.3],BELT_END],
  other:[GUARD.other,[.12,-.04,.46],[.16,-.08,.3],[.2,-.12,.16]]}
 const hands=b=>b.kind==='slash'?SLASH:STAB
-// Asked when a fight begins: in how many seconds somebody gets a knife out, or 0. Once and for all: h.hides
-function hidden(h){
- h.hides??=h.guard||h.tough||h.crew||h.pistol||h.peaceful||fight.isWoman(h)||Math.random()>SHARE[h.jacker||h.robber?'robber':'other']?'':'knife'
- return h.hides&&!h.knife?chance(...SOON):0}
+// Asked once for each person, when they first get into a fight
+const has=h=>!(h.guard||h.tough||h.crew||h.pistol||h.peaceful||fight.isWoman(h)||Math.random()>SHARE[h.jacker||h.robber?'robber':'other'])
 const stock=[];let told=0
 function out(h){
- let o=stock.find(o=>!o.userData.by),own=h.manner;if(!o){o=make();o.scale.setScalar(BIG);o.visible=false;S.add(o);handheld.push(o);stock.push(o)}
- o.userData.by=h;h.knife={o,own};h.manner={...own,bones(h,rest){own?.bones?.(h,rest);fight.grip(h)},hold(h){own?.hold?.(h);if(h.knife)fight.held(h,h.knife.o)}}
+ let o=stock.find(o=>!o.userData.by);if(!o){o=make();o.scale.setScalar(BIG);o.visible=false;S.add(o);handheld.push(o);stock.push(o)}
+ weapons.give(h,'knife',o)
  let {x,z}=h,rob=!!(h.jacker||h.robber);clicks(V3(x,cam.position.y,z));CITY.tempers?.shout(h,rob?'blade':'keepoff');fight.alarm(x,z,true,1)
  CITY.response.tell(told++<3?'They have a knife! Run, or press R on red to take it':'They have a knife!')}
-function away(h){let k=h.knife;if(!k)return;h.knife=null;h.manner=k.own;k.o.userData.by=null;k.o.visible=false}
+const away=h=>weapons.takeBack(h,'knife')
 // Taken off them, or dropped. Without it robbers often run
 function lost(h){away(h);h.hides='';let b=h.brawl;if(b&&(h.jacker||h.robber)&&Math.random()<.5)b.fights=false}
 
@@ -93,4 +91,4 @@ weapons.kind('knife',{name:'knife',word:'Knife',use:'Cut',reach:.14,make,flat:V3
  belt(o,q,k){o.position.copy(q[3]).addScaledVector(k,.09);o.position.y+=.05;mA.makeBasis(vA.set(k.x,0,k.z),V3(0,-1,0),V3(k.z,0,-k.x));o.quaternion.setFromRotationMatrix(mA)}})
 // The player's knife has met somebody: from land() in city/combat.js. down: it was the last they could take
 function cut(h,down){sound(h.q[1].clone().add(V3(0,h.up??(mall?.on?0:gnd(h.x,h.z)),0)),1);if(down&&!mall?.on)CITY.police?.stabbed?.(h)}
-return {ASKEW,make,hidden,out,away,lost,hands,sound,cut}})()
+return {ASKEW,SOON,make,has,out,away,lost,hands,sound,cut}})()

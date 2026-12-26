@@ -84,6 +84,13 @@ function pose(i,mix,ready,fingers){
   mix(clamp(sB.x,-.3,.45),Math.max(-.95,sB.y+.06),clamp(sB.z,-.8,-.25),[-.1,-.8,-.6],[-.3,-.6,.5],taking.t<.2?[.3,.4,.3]:fingers,w);return grip()}
  return grip()&&!!of(mine).pose?.(i,mix,ready,fingers)}
 
+// ---------------------------------------------------------------- in somebody else's hand
+// In their right hand, and in h[key] as {o, own}, until takeBack(). city/combat.js moves the hand and puts it there (grip, held)
+function give(h,key,o){
+ let own=h.manner;o.userData.by=h;h[key]={o,own}
+ h.manner={...own,bones(h,rest){own?.bones?.(h,rest);combat.grip(h)},hold(h){own?.hold?.(h);if(h[key])combat.held(h,o)}}}
+function takeBack(h,key){let k=h[key];if(!k)return;h[key]=null;h.manner=k.own;k.o.userData.by=null;k.o.visible=false}
+
 // ---------------------------------------------------------------- what swings
 // For a baton or a knife. moves: its blows by name, each with keys: when, where the hand is, seen from the eye (right, up, back), and
 // which way the thing points. guard: the last two between two blows. order: which follows which. long: from the hand to the part that
@@ -138,7 +145,7 @@ function step(dt){
 function frame(){
  if(!mine?.userData.belt)return
  let q=onfoot.body.q,k=sA.subVectors(q[3],q[6]).setY(0).normalize();mine.visible=walk;of(mine).belt(mine,q,k)}
-const api={hint:'',button:null,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,pick,toggle,press,next,swing,pose,step,frame,
+const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,pick,toggle,press,next,swing,pose,step,frame,
  get held(){return mine?mine.userData.kind:''},get inHand(){return grip()?mine.userData.kind:''},get mine(){return mine},get lying(){return lying},
  get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''}}
 return api})()

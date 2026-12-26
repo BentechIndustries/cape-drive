@@ -107,7 +107,7 @@ function use(only){
  haul={h,o,side,on,t:0,go:slides(o,side)?along>on?-1:1:along>on?-1:0,yaw,pitch};hero.held=true;hero.jolt=1.2
  // a step back, to make room for them
  hero.dodge={t:0,T:.26,ux:side*cos(o.r),uz:-side*sin(o.r),go:2.4,side:0}
- impactSound('jump',4,person);CITY.response?.hit(h);fight.alarm(h.x,h.z);place(h,0);return true}
+ impactSound('jump',4,person);CITY.response?.hit(h);fight.alarm(h.x,h.z,false,0,h);place(h,0);return true}
 // Dragged out of the seat, head and shoulders first. k runs from 0 to 1.
 const mid=new V3()
 function place(h,k){
