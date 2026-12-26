@@ -131,6 +131,7 @@ footsteps
 flow
 boxing
 combat
+batons
 climbers
 bodies
 // what the player can do, and the people who mind
