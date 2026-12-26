@@ -20,9 +20,8 @@ WALK, DRIVE = 3, 6          # how wide a way in is, on foot and by car
 SHORT = 3                   # a piece shorter than this between two houses is left out
 # The harbour's own sidings and tracks that end between houses have no fence of the railway
 AREAS = [box(3700, 640, 8470, 3000), box(6480, 480, 8470, 700), box(7400, 2900, 8470, 6940)]
-# Tracks that one fence does not follow: a siding across Newmarket Street, lifted long ago, the old
-# brewery siding and the one to the harbour under the N1
-LEAVE = shapely.union_all([box(5040, 1130, 5200, 1600), box(7400, 6100, 7600, 6700), box(6150, 540, 6330, 655)])
+# Tracks that one fence does not follow: the old brewery siding and the one to the harbour under the N1
+LEAVE = shapely.union_all([box(7400, 6100, 7600, 6700), box(6150, 540, 6330, 655)])
 # Works and yards that lie inside the fence as a whole, with everything between their sidings
 WORKS = [
     Polygon([(6300, 1090), (6440, 1000), (6750, 690), (6930, 700), (7122, 728), (7128, 815), (7215, 832), (7272, 884), (7360, 899), (7560, 925), (7870, 880), (7700, 945), (7385, 1165), (7300, 1205), (7000, 1180)]),
@@ -31,6 +30,8 @@ WORKS = [
 ]
 # Ends that are carried on by hand: from here to a wall of the station, or to the end of another piece
 JOINS = [((3903.6, 924.1), Point(3893.8, 916)), ((4198.3, 914.2), Point(4180.2, 898.6)), ((8206.8, 3473.2), (8209.5, 3478))]
+# Where city/spencer-road.js has the fences: Foundry Road, its car park and the way into Salt River station
+BY_HAND = LineString([(7384.5, 1290), (7385.4, 1294.6), (7383.1, 1302), (7383.3, 1305.2), (7406.7, 1316.1), (7429, 1325.1), (7498.2, 1351.2), (7517.9, 1362.1), (7539.4, 1377), (7552.5, 1388.1), (7566.9, 1402.5)]).buffer(3)
 NORTH = 481  # the harbour's side of the yards, where the map of the tracks is cut off: the fence closes them there
 # [part of the map, kind, look]: the first that holds the middle of a piece counts
 LOOKS = [
@@ -112,7 +113,7 @@ def main():
             kept.append((d, w))
         gaps = shapely.union_all([substring(rim, max(0, d - w / 2), min(rim.length, d + w / 2)).buffer(.02) for d, w in kept]) if kept else Point(-1e6, 0)
         ways += [rim.interpolate(d) for d, _ in kept]
-        line = rim.difference(trains).difference(solid).difference(gaps).intersection(zone)
+        line = rim.difference(trains).difference(solid).difference(gaps).difference(BY_HAND).intersection(zone)
         line = linemerge(line) if line.geom_type == 'MultiLineString' else line
         for l in lines(line):
             if l.length < SHORT: continue

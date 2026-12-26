@@ -17,4 +17,6 @@ for(let [x,z,deg,d0,d1,o0,o1,y,along,across] of LEVEL){
  for(let i=Math.ceil((x-r+1420)/14);i*14-1420<x+r;i++)for(let j=Math.ceil((z-r+2500)/14);j*14-2500<z+r;j++){
   let X=i*14-1420,Z=j*14-2500,d=(X-x)*u+(Z-z)*v,o=(Z-z)*u-(X-x)*v
   if(d>d0&&d<d1&&o>o0&&o<o1)CITY.heights.push([X,Z,y+(d-(d0+d1)/2)*along+(o-(o0+o1)/2)*across])}}
+// The cricket oval opposite the Vineyard Hotel, nearly level inside its boundary. See city/vineyard.js.
+for(let x=6812;x<6950;x++)for(let z=7000;z<7120;z++)if((x+1420)%14===0&&(z+2500)%14===0&&Math.hypot((x-6879)/64,(z-7059)/55)<1)CITY.heights.push([x,z,29.6-(x-6879)*.008])
 }
