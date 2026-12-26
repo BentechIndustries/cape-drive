@@ -516,7 +516,7 @@ mall={
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
-   cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
+   cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();torches();dayInside();monitor9(elapsed);labels();plan()
