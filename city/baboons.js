@@ -26,6 +26,7 @@ const HOMES=[
  ['Karbonkelberg, Rocket Road',-5200,12600,45,10],['Karbonkelberg, the radar station',-5950,13474,42,1],
  ['Constantia Nek',1748,10622,42,12],["Devil's Peak, above Rhodes Memorial",6450,4930,42,8],
  ['Table Mountain, near the cableway',1800,4770,45,13],["Table Mountain, Maclear's Beacon",3735,5660,45,9],['Table Mountain, the back table',3300,7000,45,8],
+ ['The Pipe Track above Camps Bay',402,5421,40,9],['The slopes above Llandudno',-2900,9900,45,1],['Orange Kloof',650,9830,45,10],
  ['Cecilia Forest',3440,9330,45,10],['Constantia, De Hel',2860,11590,42,12],['Groot Constantia',3640,12290,42,1],['Klein Constantia',2560,13430,45,11],['Buitenverwachting',3050,13930,42,9]]
 // Lion's Head and Signal Hill, from corner to corner: no baboon sets foot there
 const NEVER=[[-887,939,1638,3976],[726,-1262,2910,-468]],barred=(x,z)=>NEVER.some(b=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3])
