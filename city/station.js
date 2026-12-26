@@ -272,7 +272,7 @@ for(let a=-49;a<176;a+=25)part(R(a,Math.min(176,a+25),-89.4,-75),7,0x9a958a,()=>
 {const A=[-38.5,-90],B=[-88.3,-132.4],L=Math.hypot(B[0]-A[0],B[1]-A[1]),t=[(B[0]-A[0])/L,(B[1]-A[1])/L],n=[-t[1],t[0]],W=2.1,P=(s,o)=>[A[0]+t[0]*s+n[0]*o,A[1]+t[1]*s+n[1]*o],y=TOP
  part(shape_([P(-1.6,-W),P(L,-W),P(L,W),P(-1.6,W)]),12,0xe9e8e3,()=>{ // closed, with a white zigzag in front of the glass, into the Golden Acre
   let flat=(o0,o1,h,way,col,kind='shell',type=13)=>sheet(kind,[[...P(-1.6,o0),h],[...P(L,o0),h],[...P(L,o1),h],[...P(-1.6,o1),h]],[0,0,way],col,type)
-  flat(-W,W,y,1,0x8b877d);flat(-W,W,y-.6,-1,0xb3aea3);flat(-W-.3,W+.3,y+3.35,1,WHITE);flat(-W-.3,W+.3,y+3.05,-1,0xd9d7cf);bollards([-44.2,-89.6],[-32.8,-89.6])
+  flat(-W,W,y+.02,1,0x8b877d);flat(-W,W,y-.6,-1,0xb3aea3);flat(-W-.3,W+.3,y+3.35,1,WHITE);flat(-W-.3,W+.3,y+3.05,-1,0xd9d7cf);bollards([-44.2,-89.6],[-32.8,-89.6])
   for(let k of [-1,1]){let o=k*W,f=(o,a,b,c,type=13)=>sheet('shell',[[...P(-1.6,o),a],[...P(L,o),a],[...P(L,o),b],[...P(-1.6,o),b]],[n[0]*k,n[1]*k,0],c,type,true);f(o,y-.6,y+.75,0xdcdad2);f(o,y+2.7,y+3.05,0xdcdad2);f(k*(W+.3),y+3.05,y+3.35,WHITE);screen(P(0,o),P(L,o),y+.75,y+2.7,glass(0x55646b,0x8d9698,{w:1.6,m:.04,fh:1.95}))
    let m=Math.round(L/2.6);for(let i=0;i<m;i++){let a=P(L*i/m,o+k*.08),b=P(L*(i+1)/m,o+k*.08),[p,q]=i%2?[y+.7,y+2.75]:[y+2.75,y+.7],[x,z]=g.at(...a),[X,Z]=g.at(...b);beam(0xf1f0ec,x,p,z,X,q,Z,.16)}
    bar(P(-1.6,o),P(L,o),.1,y-.5,y+3)}

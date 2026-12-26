@@ -18,18 +18,18 @@ function prepare(){
  const moves=o=>{for(;o;o=o.parent)if(o===rig||o===body_()||o.userData.moves)return true;return false},body_=()=>onfoot.body.root
  window.goTo=async(x,z)=>{
   walk=true;person.set(x,0,z);let t=performance.now()
-  do{CITY.hurry?.();CITY.step(x,z,.5);await wait(5)}while((!CITY.ready(x,z)||CITY.status().jobs>0)&&performance.now()-t<90000)
-  if(!CITY.ready(x,z))throw Error('this place did not load within 90 seconds, so nothing can be said about it')
+  do{CITY.hurry?.();CITY.step(x,z,.5);await wait(5)}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z)
   S.updateMatrixWorld(true)}
  // the same mesh without its normals and colours, which the page throws away once the graphics card has them
  const bares=new WeakMap(),bare=o=>{
   let g=bares.get(o.geometry);if(!g){g=new T.BufferGeometry();g.setAttribute('position',o.geometry.attributes.position);g.setIndex(o.geometry.index);g.boundingSphere=o.geometry.boundingSphere;bares.set(o.geometry,g)}
   return Object.create(o,{geometry:{value:g}})}
- // everything drawn near a point that stands at its own height, leaves and flat things on the ground left out
+ // everything drawn near a point that stands at its own height, leaves and flat things on the ground left out, and the fence
+ // round the map, which is no use to climb: the edge itself stops everybody
  window.drawnNear=(x,z,r)=>{
   let out=[],look=o=>{
-   if(o===rig||o===onfoot.body.root||o.visible===false&&o.userData.solid===false)return
+   if(o===rig||o===onfoot.body.root||CITY.edgeFence?.includes(o)||o.visible===false&&o.userData.solid===false)return
    for(let c of o.children)look(c)
    let m=[o.material].flat()[0],g=o.geometry
    if(!o.isMesh||o.isSkinnedMesh||!o.userData.still||!g.attributes.position?.array||m.isMeshBasicMaterial||m.polygonOffset||m.isShaderMaterial||foliageSet.has(g)||g===palmBlade)return
@@ -63,7 +63,7 @@ function prepare(){
 
 async function open_(b){
  let p=await b.newPage({viewport:{width:320,height:200}}),errors=[];p.on('pageerror',e=>errors.push(e.message))
- await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1})
+ await p.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true})
  await p.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  await p.evaluate(prepare);p.errors=errors;return p}
 module.exports={open_,chromium,LAUNCH:{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}}

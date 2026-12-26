@@ -1,6 +1,7 @@
 // Checks where bus stops, benches, bins, lampposts, street signs and traffic lights stand, and where people walk. Nothing may stand in a road
 // or a house, a bus stop has to be at the kerb with no wall between it and the road, and nobody may walk on the strip
-// between the two halves of a divided road, where only signs, lights and lampposts stand. It visits every part of the map that has such things.
+// between the two halves of a divided road, where only signs, lights and lampposts stand. No two posts may stand right next to
+// each other, and no two lampposts nearer than 7 m. It visits every part of the map that has such things.
 //
 //   node tools/check_pavements.js [list] [1/4]     list: say where each fault is; 1/4: only the first quarter, so that
 //                                                four can run at the same time
@@ -11,7 +12,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  const list=process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
  const page=await browser.newPage({viewport:{width:64,height:48}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
- await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1}) // nothing is drawn
+ await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  // the middles of the 250 m quarters that have mapped things or divided roads in them
  const city=path.resolve(__dirname,'../city'),mapped=fs.readdirSync(city).filter(d=>fs.statSync(path.join(city,d)).isDirectory()).flatMap(d=>fs.readdirSync(path.join(city,d)).flatMap(f=>[...fs.readFileSync(path.join(city,d,f),'utf8').matchAll(/\[(-?[\d.]+), ?(-?[\d.]+), ?-?[\d.]+, ?"(?:bus_stop|bench|waste_basket)"/g)].map(m=>[+m[1],+m[2]])))
@@ -30,7 +31,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  for(const [x,z] of todo){
   const r=await page.evaluate(async([x,z])=>{
    const start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
-   while(calm<3&&performance.now()-start<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}
+   while(calm<3&&performance.now()-start<180000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z)
    const here=(a,b)=>Math.abs(a-x)<=125&&Math.abs(b-z)<=125,out=[],n=v=>+v.toFixed(1),things=CITY.thingsNear(x,z,180).filter(e=>here(e.x,e.z))
    const walls=CITY.wallsNear(x,z,260).filter(w=>!w.gate),turn=(a,b,u,v)=>(b[0]-a[0])*(v-a[1])-(b[1]-a[1])*(u-a[0])
    const behind=(a,b)=>{const [d,s]=roadAt(a,b);if(!s||d>14)return false
@@ -40,6 +41,8 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
     if(behind(e.x,e.z))out.push([e.kind+' behind a garden wall',n(e.x),n(e.z)]);if(!post&&CITY.median(e.x,e.z))out.push([e.kind+' between two halves of a road',n(e.x),n(e.z)])}
    const was=things.filter(e=>behind(...e.from)).map(e=>[e.kind,n(e.from[0]),n(e.from[1]),n(e.x),n(e.z)])
    for(const l of lights9)if(here(l[3]?.x,l[3]?.z)&&behind(l[3].x,l[3].z))out.push(['lamppost behind a garden wall',n(l[3].x),n(l[3].z)])
+   const lamps=new Map(lights9.filter(l=>l[3]&&here(l[3].x,l[3].z)).map(l=>[l[3].x+' '+l[3].z,{kind:'lamppost',x:l[3].x,z:l[3].z}])),posts=[...lamps.values(),...things.filter(e=>/sign|light|bus_stop|myciti/.test(e.kind))]
+   posts.forEach((e,i)=>{for(const o of posts.slice(0,i))if(Math.hypot(o.x-e.x,o.z-e.z)<(o.kind==='lamppost'&&e.kind===o.kind?7:1))out.push([o.kind+' right beside a '+e.kind,n(e.x),n(e.z)])})
    const folk=people.filter(h=>h.path&&here(h.x,h.z));for(const h of folk){const ends=[h.path[0],h.path.at(-1),[h.x,h.z]].filter(q=>CITY.median(...q));if(ends.length)out.push(['person between two halves of a road',n(h.x),n(h.z)])}
    return {out,was,things:things.length,moved:things.filter(e=>e.moved).length,people:folk.length,ms:Math.round(performance.now()-start)}},[x,z])
   for(const k in seen)seen[k]+=r[k];for(const e of r.out)faults.set(e.join(', '),e[0]);if(list)for(const e of r.was)console.log('  was behind a wall:',e.join(', '))}
