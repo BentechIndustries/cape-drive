@@ -661,6 +661,14 @@ The pause menu has three levels. **Low** draws the scene directly. **Standard** 
 
 **What is in front of what** is told apart by `city/depth.js`, down to a millimetre at 1 km. Surfaces that lie close behind each other used to flicker from some 100 m away, such as a sign on a wall. Two that lie in exactly the same plane still do from everywhere, so put one of them at least 1 cm in front of the other, and let `node tools/check_overlap.js` look for them. It works in every level on iPhones, iPads and Macs with Apple's own chips, and elsewhere in Standard and High. Draw a scene with `CITY.depth.draw(scene, camera, target)` and not with `renderer.render()`. A shader that writes `gl_Position.z` or reads the depth of the picture has to know about it, see the top of that file.
 
+### The testing ground
+
+`testing-ground/index.html` is a page of its own for trying out new graphics. The game loads nothing from it. It shows a made-up street with the game's Golf, the player's figure and plane trees beside a pool, and twelve effects, each with a switch: procedural noise, normal mapping, roughness maps, ambient occlusion, soft directional shadows, subsurface scattering, planar reflection, water caustics, Fresnel rim light, volumetric fog, emissive bloom and ACES filmic tone mapping. Click an effect to go where it shows best. **Compare side by side** puts a divider over the picture, without the effect on the left. The levels are those of the pause menu, with the new effects spread over them (`LEVELS` in `panel.js`): Low has none of them, Standard nine, and High also soft shadows and planar reflection. Volumetric fog is in none of them, because it costs too much. **Auto** goes from Low to Standard as in the game, only sooner. **Standard today** leaves on only what Standard already has in the game, though the numbers differ a little.
+
+**Measure what everything costs here** times the view on the screen with and without each effect and at each level, on the device it runs on. The real game draws far more, so an effect inside a material can cost more there, and one with a pass of its own about the same.
+
+`look.js` holds the effects, and `dress()` in it gives a material only those that suit it. `street.js` builds the street and `panel.js` the switches. `node tools/testing_ground.js` takes the car, the figure, the tree and Three.js out of the game again and writes `things.js` and `three.js`.
+
 ### The island
 
 The map is an island. Its real coast runs from the Black River mouth round the Atlantic side to Chapman's Peak. In the east and south the shore is made up: it follows the M5, then De Waal Road, Allen Way, Roscommon Road, Bergvliet Road and Firgrove Way, some 130 m beyond them, so that a coast road and a beach lie along it and no street ends in the sea. The line is `CUT` in `tools/island.py`. Move it to make the island larger, then run `tools/island.py` and `tools/ground.py`.
