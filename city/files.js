@@ -42,6 +42,7 @@ flights
 public-steps
 walls
 pavement
+road-signs
 finsbury
 villas
 strathmore-houses
@@ -122,7 +123,9 @@ dreyer-houses
 corwen-street
 dreyer-street
 kingsbury
-// what drives and where it stops
+// kerbs and road lines for all of them, then what drives and where it stops
+kerbs
+lanes
 taxis
 myciti-stops
 myciti
