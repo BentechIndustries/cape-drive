@@ -185,7 +185,8 @@ WAYSIDE = {'kirstenbosch': [('Rhodes Avenue', .9, 1.6, (7700, 8440), 1)]}
 # Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 5 is sand and gravel
 LAID = {'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
                          (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)])),
-                         (16, LineString([(6545, 8517), (6552, 8530), (6572, 8552), (6580, 8563), (6580.5, 8571), (6577, 8580)]).buffer(2.7))]}  # the drive of the school
+                         (16, LineString([(6545, 8517), (6552, 8530), (6572, 8552), (6580, 8563), (6580.5, 8571), (6577, 8580)]).buffer(2.7)),  # the drive of the school
+                         (1, Polygon([(4537.4, 8105.4), (4561.5, 8119.7), (4532.8, 8167.8), (4538.9, 8171.5), (4535.4, 8177.4), (4493.2, 8152.2), (4501.0, 8139.1), (4513.0, 8146.3)]))]}  # the court of the visitors' centre
 # Car parks paved with bricks from edge to edge, as seen in street pictures: no tar and no kerbs along their lanes. Then the
 # round beds in them, where trees stand: the middle and the radius
 PAVED = {'kirstenbosch': (Polygon([(4569, 8041.7), (4588, 8043.3), (4617, 8043.3), (4622.5, 8048), (4623, 8056), (4615.5, 8066), (4606.7, 8081.7), (4598.3, 8100), (4593.3, 8115), (4586.7, 8130), (4581.7, 8145), (4573.3, 8165), (4570, 8181.7),

@@ -1,5 +1,5 @@
 // Kirstenbosch by hand: the Centenary Tree Canopy Walkway, called the Boomslang after the tree snake, the Botanical Society
-// Conservatory, the concert stage, the ponds, Colonel Bird's Bath, the gate and the stone sculptures.
+// Conservatory, the concert stage, the ponds, Colonel Bird's Bath and the stone sculptures.
 // Outlines and paths are from OpenStreetMap. Sizes of the walkway follow what its makers published: about 130 m of it on
 // ten steel columns up to 12 m high, 31 pairs of curved ribs on a tube for a spine, a deck 1.4 to 3 m wide, mesh and timber
 // rails. Heights and details of the rest are estimates. Loaded after city/landmarks.js, applied as the squares arrive.
@@ -71,8 +71,6 @@ function conservatory(){
  box_('shell',f,CW/2,CD/2,low,CW,-low,CD,0xa79c88)
  let door=[7.5,9.5].map(k=>k*CW/16)
  base([0,0],[door[0],0]);base([door[1],0],[CW,0]);base([CW,0],[CW,CD]);base([0,CD],[CW,CD]);base([0,0],[0,CD])
- // steps down to the court
- {let y=0,b=-.2,[x,z]=f.at(CW/2,-2),h=g-gnd(x,z);for(let i=0;i*.17<Math.min(h,2.4);i++)box_('shell',f,CW/2,b-.2-i*.34,low,5,-low-.17*(i+1),.36,STONE)}
  wall([0,0],[CW,0],.75,4,ahead(f,-1),[7,9]);wall([CW,0],[CW,CD],.75,4,aside(f,1));wall([CW,CD],[0,CD],.75,4,ahead(f,1));wall([0,CD],[0,0],.75,4,aside(f,-1))
  let a=10,A=CW-10,b=9.5,B=CD-9.5
  roof(0,CW,0,CD,4,6.2,a,A,b,B,12)
@@ -122,13 +120,6 @@ function fern(x,z,h){let g=gnd(x,z);level(0);pole(0x4a3a2c,x,h/2,z,.2,h,.2)
 const carved=(x,z,k)=>add(x,z,2,()=>{let g=gnd(x,z);level(g);let c=[0x3f4a42,0x54504a,0x39403d][k%3];turned('trim',x,z,[[.6,-.5],[.6,.35],[0,.35]],8,STONE)
  turned('trim',x,z,k%2?[[.3,.35],[.42,.8],[.22,1.25],[.34,1.6],[.27,1.95],[.02,2.1]]:[[.38,.35],[.3,.9],[.46,1.3],[.2,1.55],[.24,1.8],[.02,1.95]],9,c);furniture.push([x,z,x,z,.55,false])})
 ;[[4430.3,7950.1],[4434.9,7919.6],[4421.3,7927.2],[4335,7906.3],[4322.8,7839.2],[4050.2,8167.8]].forEach(([x,z],k)=>carved(x,z,k))
-// Gate 1: railings from the visitors' centre to the conservatory, and the way in under the name of the garden
-add(4512.4,8155,11,()=>{let p=[4513.4,8146.4],q=[4511.4,8163.2],f=grid(...p,q[0]-p[0],q[1]-p[1]),l=hypot(q[0]-p[0],q[1]-p[1]),a0=5.6,a1=11.4
- for(let [s,e] of [[0,a0],[a1,l]])for(let n=Math.ceil((e-s)/1.8),i=0;i<n;i++){let a=mix(s,e,i/n),b=mix(s,e,(i+1)/n),y=gnd(...f.at(a,0)),v=gnd(...f.at(b,0));level(0)
-  face('rail',[at3(f,a,0,y),at3(f,b,0,v),at3(f,b,0,v+2),at3(f,a,0,y+2)],ahead(f,1),0x26332c,17);bar(at3(f,a,0,y-.3),at3(f,a,0,y+2.1),.09,0x26332c)}
- for(let a of [a0,a1]){level(gnd(...f.at(a,0)));box_('trim',f,a,0,-.6,.8,3.6,.8,STONE,18);let [x,z]=f.at(a,0);furniture.push([x,z,x,z,.45,false])}
- level(Math.max(gnd(...f.at(a0,0)),gnd(...f.at(a1,0))));box_('trim',f,(a0+a1)/2,0,2.9,a1-a0+1.2,.75,.22,0x2f4a38);words('KIRSTENBOSCH',f,(a0+a1)/2,3.28,4.6,.5,'#f2efe2')
- furniture.push([...f.at(0,0),...f.at(a0,0),.1,false],[...f.at(a1,0),...f.at(l,0),.1,false])})
 
 // ---------------------------------------------------------------- planting
 const PROTEAS=[[4090,8268,95,34,.62],[4147,8232,20,8,.1]] // middle, length, width, turn
