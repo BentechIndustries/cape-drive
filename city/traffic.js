@@ -437,7 +437,8 @@ function balance(x,z,all){
  let spot=l=>Math.max(8,l.lo)+rand9()*(Math.min(l.total-8,l.hi)-Math.max(8,l.lo))
  if(all){for(let l of ready){let n=l.want+rand9();for(let k=1;k<=n;k++){let s=spot(l);if(s<l.total&&!crowds(locate9(l,s)))place(l,s)}}return}
  for(let o of [...vehicles])if(!o.seen&&hypot(o.x-x,o.z-z)>far+220)remove(o) // far down a long road
- if(vehicles.length>want*1.12){let away=o=>!o.seen&&hypot(o.x-x,o.z-z)>far,o=vehicles.find(o=>away(o)&&o.on.cars.length>(o.on.want||0))||vehicles.find(away);if(o)remove(o)}
+ CITY.buses.send(place,far)
+ if(vehicles.length>want*1.12){let away=o=>!o.seen&&!o.due&&hypot(o.x-x,o.z-z)>far,o=vehicles.find(o=>away(o)&&o.on.cars.length>(o.on.want||0))||vehicles.find(away);if(o)remove(o)}
  if(vehicles.length>=want*.97)return
  // new cars go where most are missing, so that a long busy road gets its share and not just as many as each side street
  let short=l=>jammed.has(l)?0:Math.max(0,l.want-l.cars.length),sum=0;for(let l of ready)sum+=short(l)
@@ -543,7 +544,7 @@ function driveCity(dt,x,z){
  if(fresh){fresh=false;balance(x,z,true)}
  else if((balanced+=dt)>.2){balanced=0;findJams();balance(x,z)}
  // With the player on a bus that is stuck, those it is stuck with go too, sooner if they are out of view.
- let held=onfoot.carrier?.wait||0,stuck=vehicles.find(o=>o.wait>20&&o!==onfoot.carrier&&(!o.seen||held>28)&&hypot(o.x-x,o.z-z)>(held>15?6:60));if(stuck)remove(stuck)
+ let held=onfoot.carrier?.wait||0,stuck=vehicles.find(o=>o.wait>(o.due?60:20)&&o!==onfoot.carrier&&(!o.seen||held>28)&&hypot(o.x-x,o.z-z)>(held>15?6:60));if(stuck)remove(stuck)
  let gone=[],{hustle}=CITY;hustle?.begin(dt)
  for(let o of [...vehicles]){
  let route=o.on,cars=route.cars,at=cars.indexOf(o),L=FLEET[o.kind].half[1],q=moved9(locate9(route,o.s),o.aside),gap=1e3,room=1e3,slow=Math.min(q.v,route.speed)*o.pace,taxi=o.kind==='taxi'&&hustle
@@ -576,7 +577,7 @@ function driveCity(dt,x,z){
  function avoid(px,pz,limit){
  if(push)return
  let dx=px-q.x,dz=pz-q.z,d=dx*u+dz*b
- if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
+ if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'&&(limit>1.6||d>L)?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27&&!(Math.abs((h.up??y)-y)>2.2))avoid(h.x,h.z,1.15)
