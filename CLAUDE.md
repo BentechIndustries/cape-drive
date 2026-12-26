@@ -2,11 +2,12 @@
 
 The README explains how the game is put together. These rules are easy to miss:
 
+* **Test lightly until the final round of testing.** That round comes when all the features of the first version are in. Until then check once that the game loads and that the main new thing works, and open the pull request. Leave out phone and memory tests, repeat runs and large samples, and don't let a small fix wait for a second check by somebody else.
 * **Read `tools/BUILDING_PLACES.md` before building or changing a place.** Look at the real street first, from the same spots as in the game (`tools/match_street.js`). What the rules make up is for quiet streets of homes, never for a place people know.
 * **Finish every fence.** A fence, railing, garden wall or hedge goes all the way round what it encloses, or runs from one building to another, with a gate where people get in. Never leave one ending in the open, never put a single stray piece by a building, and keep fences out of the road. Each piece follows the ground along its whole length. If you can't tell how the real one goes on, leave it out.
 * **Walls and hedges run with their street.** Set them out from the kerb, the same distance all the way, and not from a straight line or the middle of the road: streets bend and get wider and narrower. On a corner plot each side follows its own street. Keep them off the pavement, and never let a garden wall cross a park or a sports ground.
 * **Fence what is fenced in real life.** Schools, hospitals, military sites, government buildings, depots, substations and sports grounds have a fence with gates people can get in by, even where the map data shows none. Add a missing one with `tools/site_fences.js`. Leave squares, parks and other places open to the public without.
-* **Run the checks after building or changing a place**, and fix what they find in it before opening a pull request. Check that place and the streets touching it, and after a small fix only the spot itself. The whole map is checked once, after a big new or rebuilt area has been merged, and a merge never waits for it:
+* **Run the checks after building or changing a place**, and fix what they find in it before opening a pull request. Run the ones that fit, once, on that place and the streets touching it, and after a small fix only on the spot itself. The whole map is checked once, after a big new or rebuilt area has been merged, and a merge never waits for it:
   * `node tools/check_fences.js --at x,z,radius` for fences, walls and hedges
   * `node tools/check_walls.js --at x,z,radius` for garden walls that end in the open, and electric fences on them
   * `node tools/check_solid.js --at x,z` for walls that can be walked or driven through
