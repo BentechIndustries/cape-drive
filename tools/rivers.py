@@ -9,7 +9,7 @@ and whether it runs between walls or grass banks, is judged from aerial pictures
 Run it after `tools/city.py <area>` and before `tools/city.py join`, which lays the valleys along the same courses.
 An area of the island has no join: there it comes after tools/area_land.py and tools/hand_over.py, and again each time the
 area is built. What the rivers of the other areas look like stays as it is. A wide river reaches the sea through a gap in
-the beach, which is in MOUTHS of tools/area_land.py.
+the beach, which is in MOUTHS of tools/area_land.py or comes from tools/seafront.py.
 """
 import json, math, os, sys
 import numpy as np, shapely
@@ -39,6 +39,9 @@ LEVEL = (.8, .6, .8)  # how far below its banks the water stands, as a part of t
 FALL = 400  # over how many metres a stream comes down to the level of a river it runs into
 COAST_ROAD = {'east': ('Black River Parkway', 'Kromboom Parkway')}  # beyond these is the beach that ends the map
 ARMS = {'east': [box(9150, 2850, 9900, 3900), box(8940, 2150, 9200, 2330)]}  # but here the Black River is an arm of the sea
+# Where the coast of the game is not the real one: how a river ends instead, from the sea inland. The last point lies on its real course, and
+# what the map has of it for a mile before that is left out. Here the arm that would run along the new beach goes straight out through the bay
+MOVED = {'Black River': [(9427, 3556), (9417, 3526), (9405, 3492), (9392, 3462), (9378.4, 3435)]}
 BURIED = 100  # a longer tunnel than this shows nothing. A shorter one is a culvert that the water is seen to run into
 # Paradise Park: OpenStreetMap has the lawn north of the river. The bank on the other side and the paths are drawn from aerial pictures
 PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 7112), (6476, 7112), (6478, 7124), (6440, 7142), (6412, 7150), (6381, 7159), (6361, 7143)]
@@ -46,6 +49,12 @@ PARK_PATHS = [(5, 2.2, [(6384, 7100), (6395, 7112)]), (5, 2.4, [(6340, 7133), (6
 PARK_BRIDGE = [(6385, 7101), (6394, 7111)]
 OWN_RAILS = [(6608.7, 7000.9)]  # footbridges that are drawn by hand, here the one in city/thibault-bridge.js. They get no rails from here
 BY_HAND = [(2675, 2555.7)]  # courses that are drawn by hand, here the overflow of the Molteno Reservoir in city/molteno.js
+
+
+def moved(name, all_):
+    if name not in MOVED: return all_
+    new = MOVED[name]; q = Point(new[-1]); l = min(all_, key=q.distance); s = l.project(q)
+    return [k for k in all_ if k is not l] + [k for k in (substring(l, 0, max(0, s - 1609)), LineString([*new[:-1], *substring(l, s, l.length).coords])) if k.length > 1]
 
 
 def courses(gp, world, shape):
@@ -60,7 +69,7 @@ def courses(gp, world, shape):
     out = []
     for name, parts in groups.items():
         culverts = shapely.union_all([l.buffer(9, cap_style='flat') for l, hidden in parts if hidden] or [Polygon()])
-        for l in lines(shapely.line_merge(shapely.multilinestrings([l for l, _ in parts]), directed=True)):
+        for l in moved(name, lines(shapely.line_merge(shapely.multilinestrings([l for l, _ in parts]), directed=True))):
             if l.length < 12: continue
             cuts = [0, l.length]; kinds = []
             at = lambda s: next(r for r in REACHES if r[0] in (None, name) and (r[1] is None or r[1].contains(l.interpolate(s))))
@@ -142,7 +151,7 @@ def beyond(area, roads):
 
 def main(*only):
     """All rivers, or only those of the areas named, which were added later: the squares and the rivers of the others stay as they are."""
-    import area_land, city
+    import area_land, city, seafront
     from city import AREAS, OUT, gp, lines, pts, polys, rails, shape, world
     areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS if os.path.exists(f'{OUT}/{k}.js')]
     whole = lambda some: shapely.union_all([Polygon(p).buffer(0) for a in some for p in a['scene']]).buffer(-1)
@@ -152,10 +161,11 @@ def main(*only):
         scene = scene.difference(whole([a for a in areas if a['name'] not in only]))
         for a in areas:
             if a['name'] in only and a['name'] in COAST_ROAD: scene = scene.difference(beyond(a, COAST_ROAD[a['name']]).difference(shapely.union_all(ARMS.get(a['name'], []))))
+            if a['name'] in only: scene = scene.difference(seafront.open_beach(a['name']))  # there a river runs out through the gap that tools/area_land.py digs
         old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); shapely.prepare(scene)
         kept = dict(rows=[p for r in old['rows'] for p in without(r, scene)], lids=[[how, pts(p.exterior.coords)[:-1]] for how, q in old['lids'] for p in polys(Polygon(q).buffer(0).difference(scene)) if p.area > .3],
                     sides=[[how, pts(l.coords)] for how, q in old['sides'] for l in lines(LineString(q).difference(scene)) if l.length > .3])
-        kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.MOUTHS.get(k, []))]
+        kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.mouths(k))]
     folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
         text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]
@@ -246,7 +256,7 @@ def main(*only):
         t[4] = True
     for f, head, data, tail, dirty in tiles.values():
         if dirty: changed += 1; open(f, 'w', encoding='utf8').write(head + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + tail)
-    body = 'CITY.rivers=' + json.dumps(dict(rows=kept['rows'] + rows, lids=kept['lids'] + lids, sides=kept['sides'] + sides, mouths=kept['mouths'] + [[half, line] for k in (only or AREAS) for half, line in area_land.MOUTHS.get(k, [])]), separators=(',', ':'), ensure_ascii=False) + '\n'
+    body = 'CITY.rivers=' + json.dumps(dict(rows=kept['rows'] + rows, lids=kept['lids'] + lids, sides=kept['sides'] + sides, mouths=kept['mouths'] + [[half, line] for k in (only or AREAS) for half, line in area_land.mouths(k)]), separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{OUT}/rivers.js', 'w', encoding='utf8').write(body)
     print(changed, 'squares changed,', moved, 'trees moved to the bank, rivers.js', len(body) // 1000, 'kB')
 

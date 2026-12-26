@@ -166,6 +166,8 @@ houtbay-homes
 uct
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
+seafront-data
+seafront
 site-fences-data
 site-fences
 gps

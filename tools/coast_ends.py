@@ -25,9 +25,21 @@ TURNS = {'east': [
 # Streets that would only lead to another cut street
 WITHOUT = {'east': ('Royal Road', 'Glamis Close', 'Koeberg Service Road', 'Basson Street', 'Coronation Road', 'Chapel Street', 'Green Street', 'Camp Road',
                     'Golf Park Road', 'Eastman Road', 'Upper Camp Road', 'Ndoi Street', 'Kings Road', 'Louis Glassman Road', 'Lowestoft Street', 'Transvaal Street', 'Princess Alice Avenue', 'Rosedon Road')}
+
+
+def rounded(p):
+    """A line without corners, through the middle of each stretch."""
+    for _ in range(2): p = [p[0], *[(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(p, p[1:]) for t in (.25, .75)], p[-1]]
+    return [(round(x, 1), round(z, 1)) for x, z in p]
+
+
 # A street of our own, where the real one is cut: Beach Road still reaches Koeberg Road
-LINKS = {'east': [('Royal Road', 7, [(8747, 631), (8785, 623), (8808, 606), (8826, 580)], 1),
-                  ('', 10, [(9034.8, 87.7), (9049, 86.2), (9061.5, 90.6), (9068.5, 100.3)], 1)]}  # and the N1 to its circle
+LINKS = {'east': [('Beach Road', 7, [(8747, 631), (8785, 623), (8808, 606), (8826, 580)], 0),
+                  ('', 10, [(9034.8, 87.7), (9049, 86.2), (9061.5, 90.6), (9068.5, 100.3)], 1),  # and the N1 to its circle
+                  # The beach road goes on from Koeberg Road to the end of the N1, so that neither that nor Voortrekker Road is a dead end
+                  ('Beach Road', 7, rounded([(8838, 574), (8866, 562), (8876, 525), (8874, 480), (8882, 430), (8896, 370), (8906, 310), (8922, 276), (8952, 254), (9000, 243), (9050, 232), (9096, 208), (9118, 176), (9114, 148), (9092, 141)]), 0)]}
+# One way in real life, and both ways here, where it is the road along the beach
+BOTH_WAYS = {'east': ('Beach Road',)}
 # Circles that are not driven all the way round, as arcs from one angle to another (0 is east, 90 south). The ramp from the M5
 # comes in high over the west side of the N1's circle, so from there one goes round by the east, and the ramp that passes
 # under it turns off to the south.
@@ -36,7 +48,7 @@ ARCS = {(9045, 141): [(210.5, 360), (360, 461.3), (461.3, 517.5), (191.2, 157.5)
 
 def land(name, ring):
     """The area with the ends of its main roads."""
-    return shapely.union_all([ring, *[shapely.union(Point(x, z).buffer(r + 13), Point(x - 60, z).buffer(r + 13)).convex_hull for x, z, r in TURNS.get(name, [])]])
+    return shapely.union_all([ring, *[shapely.union(Point(x, z).buffer(r + 13), Point(x - 60, z).buffer(r + 13)).convex_hull for x, z, r in TURNS.get(name, [])], *[LineString(p).buffer(w / 2 + 12) for n, w, p, way in LINKS.get(name, [])]])
 
 
 def beyond(name, ring):
@@ -55,6 +67,7 @@ def cut(name, ring, R, D):
     streets = [[r[0], r[1], q, *r[3:]] for r in R if r[0] not in WITHOUT[name] for q in lines(LineString(r[2]).intersection(inside)) if q.length > 1]
     spans = [[w, q] for w, p in D for q in lines(LineString(p).intersection(inside)) if q.length > 4]
     streets += [[n, w, q, way, 0, 'residential'] for n, w, p, way in LINKS[name] for q in lines(LineString(p).intersection(inside))]
+    streets = [[*s[:3], 0 if s[0] in BOTH_WAYS.get(name, ()) else s[3], *s[4:]] for s in streets]
     loose = lambda p: p.distance(keep.boundary) < .6 and min(d.distance(p) for d in discs) > 1
     while True:  # take away whatever ends at the coast without a circle, back to the last corner
         met = [s[2] for s in streets] + [s[1] for s in spans]; tree = shapely.STRtree(met)

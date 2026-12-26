@@ -35,7 +35,7 @@ LAND = Polygon([(7000, 0), (8520, -40), (8850, 100), (8843, 340), (8848, 380), (
 # The coast road goes on past the last area that is built, as [half its width, line]. Without this the front would turn away from it there
 AHEAD = [(4, [(8520, -56), (8300, -30), (7900, 20)]), (6.1, [(9743, 8084), (9743, 8179), (9751, 8326), (9790, 8730), (9814, 8983)]), (6.1, [(9766, 8099), (9765, 8158), (9772, 8289), (9805, 8636), (9838, 8984)])]
 COAST_ROADS = ('Black River Parkway', 'Kromboom Parkway', 'Settlers Way')  # freeways, with a shoulder outside their yellow lines
-BRIDGE = 'Promenade'  # the name of the bridges over the mouths of rivers, which are in MOUTHS of tools/area_land.py
+BRIDGE = 'Promenade'  # the name of the footbridges over the mouths of rivers
 
 LAWN, WALK, SAND = 6.5, 6.5, 58  # metres from the tar to the promenade, across it, and from its wall to the shore, where the ground lies 40 cm under water
 BEND, BAY = 75, 150              # the tightest bends of the wall and of the shore, seen from the sea
@@ -56,15 +56,41 @@ def shapes(name):
     """The ground of an area's front: dict of polygons, or None. `sea` is the open water off it, `all` everything between the road and that."""
     if name not in FRONTS or name not in data().get('areas', {}): return None
     if name not in _shapes:
-        a = data()['areas'][name]; _shapes[name] = {k: shapely.union_all([Polygon(p[0], p[1:]).buffer(0) for p in v]) for k, v in a.items() if k in ('lawn', 'walk', 'band', 'path', 'sand', 'sea')}
-        _shapes[name]['all'] = shapely.union_all([_shapes[name][k].buffer(.02) for k in ('lawn', 'walk', 'band', 'path', 'sand')])
+        a = data()['areas'][name]; _shapes[name] = {k: shapely.union_all([Polygon(p[0], p[1:]).buffer(0) for p in v]) for k, v in a.items()}
+        _shapes[name]['all'] = shapely.union_all([_shapes[name][k].buffer(.02) for k in ('lawn', 'walk', 'band', 'path', 'sand', 'gap')])
     return _shapes[name]
 
 
 def ring(name, land):
     """The area with its front, down to the water."""
     s = shapes(name)
-    return land if s is None else shapely.union_all([land, s['all']]).difference(s['sea'])
+    return land if s is None else shapely.union_all([Polygon(p.exterior) for p in polys(shapely.union_all([land, s['all']]).difference(s['sea']))])
+
+
+def open_beach(name):
+    """The sand and the water, from a few metres past the wall."""
+    s = shapes(name)
+    return Polygon() if s is None else shapely.union_all([s['sand'], s['sea']]).difference(shapely.union_all([LineString([q[:2] for q in l]).buffer(11) for l in data()['line']]))
+
+
+def under_water(name):
+    """The bottom of the sea along the beach, as far out as its height is worked out here."""
+    s = shapes(name)
+    return [] if s is None else [s['sea'].intersection(s['sand'].buffer(75))]
+
+
+def mouths(name):
+    """Where wide rivers come out through the beach: [half the width, line from the wall to deep water]."""
+    return data().get('mouths', {}).get(name, [])
+
+
+def bridges(name, ground):
+    """The footbridges there, as raised roads for tools/area_land.py. city/seafront.js draws them."""
+    out = []
+    for a, b in data().get('bridges', {}).get(name, []):
+        p = [[round(a[k] + (b[k] - a[k]) * t, 2) for k in (0, 1, 2)] for t in (0, .5, 1)]
+        out.append([WALK, [[x, z, y, round(max(3.1, y - ground(x, z)), 2)] for x, z, y in p], [0, 0, 0, 0], BRIDGE, dict(own=True)])
+    return out
 
 
 def layers(name):
@@ -89,7 +115,7 @@ def level(H, X, Z, name, tar):
     s = shapes(name)
     if s is None: return H
     d = data(); P = shapely.points(X, Z); out = H.copy()
-    reach = shapely.union_all([s['all'], *[p for p in polys(s['sea'].intersection(s['all'].buffer(70)))]]); shapely.prepare(reach); at = np.argwhere(shapely.contains(reach, P))
+    reach = shapely.union_all([s['all'], *under_water(name)]); shapely.prepare(reach); at = np.argwhere(shapely.contains(reach, P))
     walls = [LineString([q[:2] for q in w]) for w in d['wall']]; tops = [np.array([q[2] for q in w]) for w in d['wall']]; run = [np.array([0, *np.cumsum(np.hypot(*np.diff(np.array([q[:2] for q in w]), axis=0).T))]) for w in d['wall']]
     coast = shapely.union_all([LineString(q) for q in d['shore']]); shapely.prepare(tar); shapely.prepare(s['sand']); shapely.prepare(s['sea'])
     for a, b in at:
@@ -119,7 +145,7 @@ def opened(g, r):
 
 def survey(whole):
     """The roads the front follows, as [half the width of the tar, line], and the height of the ground at a place."""
-    import area_land
+    import area_land, coast_ends
     H = area_land.heights(); roads = []
     for name in FRONTS:
         if not os.path.exists(os.path.join(OUT, f'{name}-land.js')): continue
@@ -127,6 +153,7 @@ def survey(whole):
         D = area_land.steps(land['h']).reshape(-1, land['w']).cumsum(0).cumsum(1) / 20; H[land['j']:land['j'] + D.shape[0], land['i']:land['i'] + land['w']] += D
         roads += [(r[1] / 2 + (area_land.city.shoulder(r[1]) if name in area_land.city.FREEWAYS and r[0] in COAST_ROADS else 0), LineString([q[:2] for q in r[2]])) for r in area['R'] if len(r[2]) > 1]
         roads += [(b[0] / 2, LineString([q[:2] for q in b[1]])) for b in land['decks'] if len(b) < 4 or b[3] != BRIDGE]
+        roads += [(w / 2, LineString(p)) for _, w, p, _ in coast_ends.LINKS.get(name, [])]  # a new one is not in the tables yet
     X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); return [(w, l) for w, l in roads + [(w, LineString(p)) for w, p in AHEAD] if l.intersects(whole.buffer(900))], lambda x, z: _at(H, X, Z, x, z)
 
 
@@ -151,12 +178,31 @@ def beyond(l, end):
     a, b = (l.coords[0], l.coords[3]) if end == 0 else (l.coords[-1], l.coords[-4]); d = math.hypot(a[0] - b[0], a[1] - b[1]); return a[0] + (a[0] - b[0]) / d * 1500, a[1] + (a[1] - b[1]) / d * 1500
 
 
+def rivers_out(wall, sea, coast):
+    """Where wide rivers cross the front: [area, from, to along the wall, half the width, line from the wall out to deep water, its bed]."""
+    import city, green_point as gp, rivers
+    out = []
+    for name in FRONTS:
+        (gp.CACHE, gp.BBOX) = city.NORTH.get(name, (city.ISLAND_CACHE, city.ISLAND_BBOX)); city.CACHE = gp.CACHE
+        for _, _, w, _, l, _ in rivers.courses(gp, gp.world, shapely.geometry.shape):
+            if w < 10 or not l.intersects(wall): continue
+            l = rivers.smooth(l, w * .7); c = l.intersection(wall)
+            for c in getattr(c, 'geoms', [c]):
+                if not FRONTS[name].contains(c): continue
+                s = l.project(c); e = 1 if sea.contains(l.interpolate(s + 6)) else -1; near = shapely.ops.substring(l, max(0, s - 45), min(l.length, s + 45))
+                a = next(p for t in range(1, 90) for p in [l.interpolate(s + e * t)] if wall.distance(p) > 11 or t == 89); open_ = sea.buffer(-w / 2).union(a.buffer(w))
+                q = min((q for t in np.arange(0, coast.length, 10) for q in [coast.interpolate(t)] if a.distance(q) < 700 and open_.contains(LineString([a, q]))), key=a.distance); d = a.distance(q)  # the shortest way out that does not cross a headland
+                at = [wall.project(Point(p)) for g in [wall.intersection(near.buffer(w / 2 + 8.5))] for g in getattr(g, 'geoms', [g]) for p in (g.coords[0], g.coords[-1])]
+                out.append([name, min(at), max(at), w / 2, [[round(a.x, 1), round(a.y, 1)], [round(q.x, 1), round(q.y, 1)], [round(q.x + (q.x - a.x) / d * 75, 1), round(q.y + (q.y - a.y) / d * 75, 1)]], l.buffer(w / 2 + 9)])
+    return out
+
+
 def rnd(x, z, k=0):
     return (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
 
 
 def main():
-    import area_land, coast_ends
+    import coast_ends
     whole = shapely.union_all(list(FRONTS.values())); wide = whole.buffer(700).difference(LAND); roads, high = survey(whole)
     tar = shapely.union_all([l.buffer(w, cap_style='flat', quad_segs=6) for w, l in roads]); near = [LAND]
     for w, l in roads:
@@ -181,11 +227,7 @@ def main():
         """The place m metres along the wall and `out` metres from it, towards the sea or, below zero, towards the road; and the way to the sea."""
         p, (u, v) = wall.interpolate(m), way(m); return p.x + v * out, p.y - u * out, math.atan2(v, -u)
     # openings: first where rivers come out and where roads end, then others in between
-    mouths, holes = [], []
-    for k in FRONTS:
-        for half, line in area_land.MOUTHS.get(k, []):
-            c = LineString(line).intersection(wall)
-            if not c.is_empty: mouths.append((wall.project(c.centroid if c.geom_type != 'Point' else c), half + 8))
+    out = rivers_out(wall, sea, coast); mouths, holes = [((a + b) / 2, (b - a) / 2) for _, a, b, *_ in out], []
     for k in FRONTS:
         for x, z, r in coast_ends.TURNS.get(k, []):
             m = wall.project(Point(x, z))
@@ -195,28 +237,38 @@ def main():
         m += (rnd(m, 1) - .5) * 14
         if free(m, 9) and all(abs(m - o) > EVERY * .6 for o in holes): holes.append(m)
     holes = sorted(m for m in holes if whole.contains(wall.interpolate(m)))
-    river = shapely.union_all([LineString([spot(m, -60)[:2], spot(m, 8)[:2]]).buffer(w, cap_style='flat') for m, w in mouths] or [Polygon()])
+    river = shapely.union_all([shapely.ops.substring(wall, m - w, m + w).buffer(WALK + .3, cap_style='flat') for m, w in mouths] or [Polygon()]); gap = river.intersection(walk); bed = shapely.union_all([g for o in out for g in (o[5], LineString(o[4]).buffer(o[3] + 13))] or [Polygon()])
     paths = [LineString([spot(m, -.5)[:2], spot(m, 3)[:2]]).buffer(GAP / 2, cap_style='flat') for m in holes]
     for m in ends:  # from the pavement round the turning circle to the promenade
         x, z, r = min((t for k in FRONTS for t in coast_ends.TURNS.get(k, [])), key=lambda t: wall.interpolate(m).distance(Point(t[:2]))); a = spot(m, -WALK + .5)
         paths.append(LineString([a[:2], (x, z)]).buffer(2, cap_style='flat').difference(Point(x, z).buffer(r + 4)))
     paths = shapely.union_all(paths).difference(tar)
-    band = walk.intersection(wall.buffer(1.3)).difference(river); walk = walk.difference(band).difference(river); lawn = apron.difference(paths).difference(river); sand = sand.difference(paths)
+    band = walk.intersection(wall.buffer(1.3)).difference(river); walk = walk.difference(band).difference(river); lawn = apron.difference(paths); sand = sand.difference(paths)
     # the wall in pieces, with the height of the promenade
     edges = sorted([(m - GAP / 2, m + GAP / 2) for m in holes] + [(m - w, m + w) for m, w in mouths]); pieces, start = [], 0
     for a, b in [*edges, (wall.length, wall.length)]:
         if a - start > 2: pieces.append(shapely.ops.substring(wall, start, a))
         start = b
     pieces = [l for p in pieces for l in getattr(p.intersection(whole), 'geoms', [p.intersection(whole)]) if l.length > 2]
-    things = furnish(wall, spot, top, holes, ends, mouths, whole, lawn, sand, tar, coast)
+    things = furnish(wall, spot, top, holes, ends, mouths, whole, lawn.difference(shapely.union_all([bed, houses(whole)])), sand.difference(bed), tar, coast)
     r1 = lambda c, *more: [round(c[0], 1), round(c[1], 1), *more]; cover = lambda g, own: [[[r1(c) for c in ring.coords] for ring in (p.exterior, *p.interiors)] for p in polys(g.intersection(own).simplify(.12)) if p.area > .5]
-    areas = {k: {n: cover(g, own) for n, g in dict(lawn=lawn, walk=walk, band=band, path=paths, sand=sand, sea=surf).items()} for k, own in FRONTS.items()}
-    long = wall.intersection(whole); q = [wall.interpolate(m) for m in np.arange(0, wall.length, 8)]
-    data = dict(areas=areas, line=[r1((p.x, p.y), round(top(m), 2)) for m, p in zip(np.arange(0, wall.length, 8), q) if whole.buffer(60).contains(p)], shore=[[r1(c) for c in l.simplify(.4).coords] for l in [coast.intersection(whole)] for l in getattr(l, 'geoms', [l]) if l.length > 300],
-                wall=[[r1(c, round(top(wall.project(Point(c))), 2)) for c in l.simplify(.06).coords] for l in pieces], bridges=[[r1(spot(m + e * (w + 1), -WALK / 2), round(top(m + e * (w + 1)), 2)) for e in (-1, 1)] for m, w in mouths if whole.contains(wall.interpolate(m))], **things)
+    areas = {k: {n: cover(g, own) for n, g in dict(lawn=lawn, walk=walk, band=band, path=paths, sand=sand, gap=gap, sea=surf).items()} for k, own in FRONTS.items()}
+    parts = lambda l, least: [q for l in [l.intersection(whole)] for q in getattr(l, 'geoms', [l]) if q.length > least]; long = wall.intersection(whole)
+    data = dict(areas=areas, line=[[r1(l.interpolate(m).coords[0], round(top(wall.project(l.interpolate(m))), 2)) for m in np.arange(0, l.length, 8)] for l in parts(wall, 100)], shore=[[r1(c) for c in l.simplify(.4).coords] for l in parts(coast, 300)],
+                wall=[[r1(c, round(top(wall.project(Point(c))), 2)) for c in l.simplify(.06).coords] for l in pieces], mouths={k: [o[3:5] for o in out if o[0] == k] for k in FRONTS},
+                bridges={k: [[r1(spot(m, -WALK / 2), round(top(m), 2)) for m in (a - 1.5, b + 1.5)] for n, a, b, *_ in out if n == k] for k in FRONTS}, **things)
     open(DATA, 'w', encoding='utf8').write('CITY.seafront=' + json.dumps(data, separators=(',', ':')) + '\n')
-    print('front', round(long.length / 1000, 1), 'km, promenade', round(float(tops.min()), 1), 'to', round(float(tops.max()), 1), 'm high, beach', round(sand.intersection(whole).area / long.length), 'm wide on average,', len(holes), 'openings,', len(data['bridges']), 'bridges,',
+    print('front', round(long.length / 1000, 1), 'km, promenade', round(float(tops.min()), 1), 'to', round(float(tops.max()), 1), 'm high, beach', round(sand.intersection(whole).area / long.length), 'm wide on average,', len(holes), 'openings,', len(out), 'rivers with a bridge,',
           {k: len(v) for k, v in things.items()}, os.path.getsize(DATA) // 1000, 'kB')
+
+
+def houses(whole):
+    """What the map has for buildings there, with a little room round them."""
+    out = []
+    for name in FRONTS:
+        for i, j in table(f'{name}.js', 'CITY.area(')['tiles'] if os.path.exists(os.path.join(OUT, f'{name}.js')) else []:
+            if whole.intersects(box(i * 500, j * 500, i * 500 + 500, j * 500 + 500)): text = open(os.path.join(OUT, f'{name}/{i}_{j}.js'), encoding='utf8').read(); out += [Polygon(b[2]).buffer(3) for b in json.JSONDecoder().raw_decode(text, text.index('{'))[0]['B']]
+    return shapely.union_all(out)
 
 
 def _way(l, m):
