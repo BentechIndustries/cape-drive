@@ -7400,7 +7400,7 @@ function sheetOn(m,x,z){
  path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke()}
 function draw(now){
  requestAnimationFrame(draw) // first, so that a mistake in one frame doesn't stop the game for good
- CITY.thumbs?.frame()
+ CITY.thumbs?.frame();CITY.stars?.frame()
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers))return
  if(mall?.on){mall.frame(elapsed,dt);return}
  if(!paused){

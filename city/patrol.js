@@ -302,8 +302,8 @@ function pursue(){if(!p.chase){p.chase=true;unseen=0;say(words.chase)}}
 // ---------------------------------------------------------------- every frame, before anything else moves
 let lastDt=0
 function call(text,after=rules.after){let {x,z}=me();p.phase='called';p.scene=[x,z];p.vain=0;timer=after;reach=360;tries=[];say(text)}
-// their own car is gone (lost), so another one comes
-function another(){remove();if(p.wanted)call(words.another,5)}
+// their own car is gone (lost), so another one comes, unless there is no word for that: then it is over
+function another(){remove();if(!p.wanted)return;if(words.another)call(words.another,5);else rules.over()}
 function step(dt){
  let {x,z}=me();lastDt=dt;p.clock+=dt
  if(was&&hypot(x-was[0],z-was[1])>150){rules.over();if(p.phase!=='idle')remove()} // fast travel
