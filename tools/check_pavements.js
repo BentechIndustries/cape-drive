@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'load',timeout:180000})
  // the middles of the 250 m quarters that have mapped things or divided roads in them
- const city=path.resolve(__dirname,'../city'),mapped=fs.readdirSync(city).filter(d=>fs.statSync(path.join(city,d)).isDirectory()).flatMap(d=>fs.readdirSync(path.join(city,d)).flatMap(f=>[...fs.readFileSync(path.join(city,d,f),'utf8').matchAll(/\[(-?[\d.]+), ?(-?[\d.]+), ?-?[\d.]+, ?"(?:bus_stop|bench|waste_basket)"/g)].map(m=>[+m[1],+m[2]])))
+ const city=path.resolve(__dirname,'../city'),mapped=fs.readdirSync(city).filter(d=>fs.statSync(path.join(city,d)).isDirectory()).flatMap(d=>fs.readdirSync(path.join(city,d)).filter(f=>f.endsWith('.js')).flatMap(f=>[...fs.readFileSync(path.join(city,d,f),'utf8').matchAll(/\[(-?[\d.]+), ?(-?[\d.]+), ?-?[\d.]+, ?"(?:bus_stop|bench|waste_basket)"/g)].map(m=>[+m[1],+m[2]])))
  const stops=await page.evaluate(mapped=>{
   const cells=new Set(),add=(x,z)=>{if(CITY.has(x,z))cells.add(Math.floor(x/250)+','+Math.floor(z/250))}
   for(const s of [...CITY.myciti,...mapped])add(s[0],s[1])
