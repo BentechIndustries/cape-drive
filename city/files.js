@@ -124,6 +124,7 @@ street-kit
 wynberg-main
 main-road
 main-road-kenilworth
+kenilworth-station
 main-road-wynberg
 wynberg-station
 kerbs

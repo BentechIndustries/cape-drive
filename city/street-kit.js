@@ -459,7 +459,7 @@ function stalls([s0,s1,d0,d1,w,how='along',colour=0]){
 // `strokes`, any other paint, [s, d, s, d, width, colour]; `bays`, see stalls()
 function build({areas,rows=[],fronts=[],wipe=[],gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[],lamps,cars=[],fences=[],centre=[],strokes=[],bays=[],keep=()=>false,colours={}}){
  CITY.local=CITY.local||[]
- let ss=[...rows.map(r=>spot(r[0],r[1])),...fronts.flatMap(f=>[spot(f[0]),spot(f[1])]),...paved.flatMap(([a,b])=>[spot(a),spot(b)])],box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
+ let ss=[...rows.map(r=>spot(r[0],r[1])),...fronts.flatMap(f=>[spot(f[0]),spot(f[1])]),...paved.flatMap(([a,b])=>[spot(a),spot(b)]),...(rows.length||fronts.length||paved.length?[]:P)],box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
  pieces=[...pieces,...fences.flatMap(fenced)];for(let b of bays){let [l,c]=stalls(b);strokes=[...strokes,...l];cars=[...cars,...c]}
  for(let [a,b,d,kind] of centre)if(kind==='dash')for(let s=a;s+3<=b+.1;s+=4.5)strokes.push([s,d,s+3,d,.12,0]);else for(let s=a;s<b;s+=12)for(let [e,c] of kind==='double'?[[-.2,0],[.2,0]]:[[0,0]])strokes.push([s,d+e,min(b,s+12.02),d+e,.12,c])
  CITY.local.push((area,i,j,data)=>{
