@@ -346,7 +346,7 @@ function step(dt){
   if(!able(p)){p.away=true;if(h.rag||h.hit||h.brawl?.hp<h.brawl?.hp0)p.sore=true;h.sign='none';h.goal=h.path=null;h.eyes=null;continue}
   if(p.away){p.away=false;h.idle=true;h.goal=h.path=null;h.far=h.along=undefined}
   if(p.sore){p.sore=false;if(p.mood>-1){p.mood=-1;remember(p.id,-1)}if(off(h,x,z)<25)say(p,'hurt')}
-  let d=off(h,pos.x,pos.z),calls=!walk&&!intro&&!arriving&&measured<SLOW&&d<CALL&&!(p.quiet>clock_)&&visit?.p!==p&&Math.abs(ride.y-gnd(pos.x,pos.z))<2&&!CITY.response?.state().chase
+  let d=off(h,pos.x,pos.z),calls=!walk&&!intro&&!arriving&&measured<SLOW&&d<CALL&&!(p.quiet>clock_)&&visit?.p!==p&&Math.abs(ride.y-gnd(pos.x,pos.z))<2&&!CITY.patrol?.chasing()
   // only the nearest one
   if(calls&&!on.some(q=>q!==p&&able(q)&&off(q.h,pos.x,pos.z)<d)){help(p,dt);if(p.bay&&!p.done)target=p.bay}
   else{if(p.bay){p.bay=null;p.done=p.stopped=false;sign(p,'none');if(h.goal){h.idle=true;h.goal=null}}if(d>80)p.met=false;idle(p,dt)}}

@@ -12,7 +12,7 @@ import shapely
 from shapely import LineString, Point, Polygon
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city')
-SEAM = 3  # metres by which the ground of the two still overlaps
+SEAM = 3  # metres by which the ground and the kerbs of the two still overlap, since the newer kerbs may start a little late
 
 
 def r1(v): return round(v, 1)
@@ -42,7 +42,7 @@ def give_way(old, new):
         keep = [x for x in l if not test(x)]
         if len(keep) < len(l): count[kind] = count.get(kind, 0) + len(l) - len(keep)
         return keep
-    cut = lambda p: [pts(l.coords) for l in lines(LineString(p).difference(strip))] if len(p) > 1 and LineString(p).intersects(strip) else [p]
+    cut = lambda p, away=strip: [pts(l.coords) for l in lines(LineString(p).difference(away))] if len(p) > 1 and LineString(p).intersects(away) else [p]
     here = lambda r: strip.contains(Point(r[:2]))
 
     # Which side of a street has the parked cars goes by the number of its row, so a row that is left with nothing stays,
@@ -67,7 +67,7 @@ def give_way(old, new):
         t['B'] = out('buildings', t['B'], lambda b: len(b[2]) > 2 and strip.contains(Polygon(b[2]).buffer(0).representative_point()))
         for kind in ('lamps', 'cars', 'trees', 'marks', 'signs', 'signals', 'things', 'walls'):
             if t.get(kind): t[kind] = out(kind, t[kind], here)
-        t['curbs'] = [q for p in t['curbs'] for q in cut(p)]
+        t['curbs'] = [q for p in t['curbs'] for q in cut(p, inner)]
         for n, layer in enumerate(t['ground']):
             if not layer or not layer[1]: continue
             v, index = layer; new_v, new_i, at = [], [], {}

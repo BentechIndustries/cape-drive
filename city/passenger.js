@@ -81,7 +81,7 @@ function step(dt){
 // The taxi is another record from now on: it has left the traffic for the rank, or come back from there
 function move(was,o){if(on!==was)return;on=o;if(want)want.o=o;o.calm=true;o.open=was.open;onfoot.board(o)}
 // It goes no further, so the player has to get off
-function end(o){if(on!==o||phase==='out')return;say(o,'last');phase='out';t=0;want={o,left:0};if(o.door>0)doors=null;else doors=o.open=[{side:1,k:0}]}
+function end(o){if(on!==o||phase==='out')return;say(o,'terminus');phase='out';t=0;want={o,left:0};if(o.door>0)doors=null;else doors=o.open=[{side:1,k:0}]}
 // For city/traffic.js: metres that this taxi may still go
 function gap(o,dt){
  let mine=want?.o===o;if(mine)want.left-=o.speed*dt;if(o.rank&&o.phase!=='out')return mine?Math.max(0,want.left):1e3 // no kerb to pull over to among the lanes
