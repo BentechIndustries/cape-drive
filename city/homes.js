@@ -72,6 +72,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let along=(d,b)=>b.zones.some(z=>d>z[0]&&d<z[1])
  data.lamps=(data.lamps||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>along(d,b)&&Math.abs(o)<7))
  data.cars=(data.cars||[]).filter(r=>!find(r[0],r[1],(d,o,b)=>b.paved.some(p=>p[1]-p[0]>2&&Math.min(Math.abs(p[2]),Math.abs(p[3]))<4&&(p[2]+p[3])*o>0&&Math.abs(o)<7&&d>p[0]-2.6&&d<p[1]+2.6))) // nobody parks across a drive
+ data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>d>0&&d<b.length&&Math.abs(o)<b.width/2-1.6)) // or in the middle of the road
  let left=data.cars.map(r=>blocks.map(({b,K})=>[b,...K.back(r[0],r[1])]).filter(([b,d,o])=>d>0&&d<b.length&&o<0&&o>-7))
  data.cars=data.cars.filter(r=>!find(r[0],r[1],(d,o,b)=>o>0&&o<7&&left.some(l=>l.some(q=>q[0]===b&&Math.abs(q[1]-d)<7)))) // or opposite another car, where nobody could pass
  // The trees along the street are ours. Those in the gardens stay, and one that would stand in a house, a drive or a pool
@@ -96,5 +97,5 @@ for(let [area,name,id,x,z,ux,uz,length,width] of CITY.homes){
   let {b,K}=made.get(area+id),near=[...made.values()].filter(k=>k.b!==b&&Math.hypot(k.b.O[0]-b.O[0],k.b.O[1]-b.O[1])<400)
   let walls=near.flatMap(k=>k.b.lines.flatMap(l=>l.slice(1).map((q,i)=>[k.K.at(l[i][0],l[i][1]),k.K.at(q[0],q[1])])))
   let far=([px,pz],[[a,c],[e,f]])=>{let l=(e-a)**2+(f-c)**2||1,t=Math.max(0,Math.min(1,((px-a)*(e-a)+(pz-c)*(f-c))/l));return Math.hypot(px-a-t*(e-a),pz-c-t*(f-c))}
-  return K.loose(b.lines.filter(l=>l[0][2]!=='house'),[]).filter(([d,o,open])=>{let p=at(d,o);return open||!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
+  return K.loose(b.lines.filter(l=>l[0][2]!=='house'),[]).filter(([d,o,open])=>{let p=at(d,o);return open||b.lines.flat().filter(q=>Math.hypot(q[0]-d,q[1]-o)<.05).length<2&&!walls.some(w=>far(p,w)<.3)&&![...made.values()].some(k=>k.inside(...p,.35))&&![[.4,0],[-.4,0],[0,.4],[0,-.4]].some(([a,c])=>houseAt(...at(d+a,o+c)))})}}}
 }

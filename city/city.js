@@ -37,15 +37,15 @@ const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds hav
 function flatMesh(points,uvScale,material,tones){
  let g=CITY.flatShape(CITY.weld(points,tones),uvScale)
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.customDepthMaterial=landDepth;return o}
-// The graphics card lifts flat things by the grid of heights. Where the ground is cut away (CITY.dug) they come down again,
-// a whole triangle at a time. sink() does it for paint, whose triangles share no corners.
-const down=(x,z)=>CITY.dug.floor(z)-townGnd(x,z)
-function sink(g){for(let v=g.attributes.position.array,i=0;i<v.length;i+=9)if(inCut((v[i]+v[i+3]+v[i+6])/3,(v[i+2]+v[i+5]+v[i+8])/3))for(let k=i;k<i+9;k+=3)v[k+1]+=down(v[k],v[k+2])}
-// The ground does share them, so the corners of the triangles in a cut are kept apart from those of the ones beside it.
+// The graphics card lifts flat things by the grid of heights. Where the ground is drawn at a height of its own (the sixth entry
+// in CITY.shelves), each triangle goes there by the place of its middle. sink() does it for paint, whose triangles share no corners.
+const middle3=(v,i,n,k=0)=>(v[i+k]+v[i+k+n]+v[i+k+2*n])/3
+function sink(g){for(let v=g.attributes.position.array,i=0;i<v.length;i+=9){let floor=shelfFloor(middle3(v,i,3),middle3(v,i,3,2));if(floor)for(let k=i;k<i+9;k+=3)v[k+1]+=floor(v[k],v[k+2])-townGnd(v[k],v[k+2])}}
+// The ground does share them, so the corners of the triangles on such a floor are kept apart from those of the ones beside it.
 function groundMesh(points,uvScale,material){
- let low=null;for(let i=0;i<points.length;i+=6)if(inCut((points[i]+points[i+2]+points[i+4])/3,(points[i+1]+points[i+3]+points[i+5])/3))(low??=new Uint8Array(points.length/2)).fill(1,i/2,i/2+3)
+ let low=null,floors=[];for(let i=0;i<points.length;i+=6){let f=shelfFloor(middle3(points,i,2),middle3(points,i,2,1));if(f){if(!floors.includes(f))floors.push(f);(low??=new Uint8Array(points.length/2)).fill(floors.indexOf(f)+1,i/2,i/2+3)}}
  let {xz,index,tone}=CITY.weld(points,low),g=CITY.flatShape({xz,index},uvScale)
- if(low)for(let v=g.attributes.position.array,i=0;i<tone.length;i++)if(tone[i])v[3*i+1]=down(xz[2*i],xz[2*i+1])
+ if(low)for(let v=g.attributes.position.array,i=0;i<tone.length;i++)if(tone[i]){let x=xz[2*i],z=xz[2*i+1];v[3*i+1]=floors[tone[i]-1](x,z)-townGnd(x,z)}
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.customDepthMaterial=landDepth;return o}
 const unpack=([v,index],from=0,to=index.length)=>{let out=[];for(let i=from;i<to;i++)out.push(v[2*index[i]]/10,v[2*index[i]+1]/10);return out}
 

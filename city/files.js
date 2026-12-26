@@ -58,6 +58,7 @@ street-trees
 trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
+rondebosch-ground
 island
 edge
 map-view
@@ -96,6 +97,9 @@ camps-bay-road
 camps-bay-corner
 rondebosch
 rondebosch-main
+rondebosch-road
+riverside-mall
+rosendale-road
 claremont-blocks
 claremont-main
 vineyard-road
