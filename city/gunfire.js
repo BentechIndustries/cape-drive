@@ -111,13 +111,17 @@ const effects={
 function closest(p,u,a,b){
  let v=vA.subVectors(b,a),w=vB.subVectors(p,a),l=v.lengthSq()||1e-9,uv=u.dot(v),uw=u.dot(w),vw=v.dot(w),den=l-uv*uv,t=clamp(den<1e-9?vw/l:(uw*-uv+vw)/den,0,1),s=Math.max(0,vC.copy(a).addScaledVector(v,t).sub(p).dot(u))
  return [s,vB.copy(p).addScaledVector(u,s).distanceTo(vC.copy(a).addScaledVector(v,t))]}
-// Joints of a person, how thick it is between them, and what is hit there. The head is a ball round joint 2
-const BODY=[[0,1,.17,'belly'],[1,2,.15,'chest'],[9,10,.07,'arm'],[10,11,.06,'arm'],[12,13,.07,'arm'],[13,14,.06,'arm'],[3,4,.1,'leg'],[4,5,.08,'leg'],[6,7,.1,'leg'],[7,8,.08,'leg']]
-const jA=V3(),jB=V3(),HEAD=.135
+// Joints of a person, how thick it is between them, and what is hit there. The trunk is one bone from the hips to the neck: CHEST is the
+// part of it that is the chest. Joint 2 is in the head, a little above its middle, so the head reaches from below that joint to just over
+// it, along the neck. It comes first: a bullet through the head has hit the head, whatever else it went through
+const CHEST=[.5,.85],BODY=[[9,10,.07,'arm'],[10,11,.06,'arm'],[12,13,.07,'arm'],[13,14,.06,'arm'],[3,4,.1,'leg'],[4,5,.08,'leg'],[6,7,.1,'leg'],[7,8,.08,'leg']]
+const jA=V3(),jB=V3(),HEAD=[-.1,-.03,.12] // from where to where, seen from joint 2, and how thick
 function meetsPerson(h,p,u,far){
  let up=h.up??(inside()?0:gnd(h.x,h.z)),dx=h.x-p.x,dz=h.z-p.z,s=dx*u.x+dz*u.z,flat=u.x*u.x+u.z*u.z;if(!h.q||flat>.01&&(s<-1||Math.abs(dx*u.z-dz*u.x)>1.6*Math.sqrt(flat)))return null
  let best=null,k=h.scale||1,test=(a,b,r,part)=>{let [d,off]=closest(p,u,a,b);if(d>.05&&d<far&&off<r*k&&(!best||d<best.d))best={d,part}}
- jA.copy(h.q[2]);jA.y+=up+.05*k;jB.copy(jA);jB.y+=.09*k;test(jA,jB,HEAD,'head')
+ let [hip,neck,mid]=h.q,l=neck.distanceTo(mid)||1,on=(o,a,b,t)=>{o.copy(a).lerp(b,t);o.y+=up;return o}
+ test(on(jA,neck,mid,1+HEAD[0]*k/l),on(jB,neck,mid,1+HEAD[1]*k/l),HEAD[2],'head');if(best)return best
+ test(on(jA,hip,neck,0),on(jB,hip,neck,CHEST[0]),.17,'belly');test(on(jA,hip,neck,CHEST[0]),on(jB,hip,neck,CHEST[1]),.17,'chest')
  for(let [i,j,r,part] of BODY){jA.copy(h.q[i]);jB.copy(h.q[j]);jA.y+=up;jB.y+=up;test(jA,jB,r,part)}
  return best}
 // The ground: down along the way of the bullet until it is under it
