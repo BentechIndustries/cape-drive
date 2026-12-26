@@ -12,7 +12,7 @@ const along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<AXIS.length;i++){let [
 // floors: storeys. high: metres a storey. wall, trim, board (above the shops), slab (canopy): colours. look: the game's own
 // building style. bay and frac: window rhythm and share of the wall. sill and head: of the windows. kind: 0 no windows,
 // 1 plain, 3 strips, 4 small panes. rails: false, 'solid', 'glass' or 'rail' balconies; whole: along the entire front.
-// top: height of the wall above the roof. cover: 0 no canopy over the pavement, 'posts' one on posts. shops: false or names
+// top: height of the wall above the roof. cover: 0 no canopy over the pavement, 'posts' one on posts. shops: false or names, ' ' for a bare board. glass: height of the shop windows
 const flats={look:'flats',brick:false,flat:true},late={look:'late',brick:false,flat:true},old={look:'main',brick:false}
 const MAIN=[
  // the sea side

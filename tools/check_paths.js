@@ -1,51 +1,34 @@
-// Walks the main paths of a mountain from end to end with the game's own legs, over the paths of the map (CITY.fine and the
-// footpaths of the city squares), and says where they stop somebody.
-//   node tools/check_paths.js                  # all of WALKS
-//   node tools/check_paths.js saddle summit    # some of them
-// Needs Playwright with Chromium. Each walk takes about a minute.
-const {chromium}=require('playwright'),path=require('path')
-const WALKS={ // where each begins and ends, and what it passes on the way
- saddle:[[4712,3420],[4413,4490],[4509,4712]],
- summit:[[4579,4756],[4630,4600],[5104,4300]],
- ravine:[[5856,6015],[5617,5900],[4937,5248],[4400,4880],[4509,4712]],
- contour:[[4937,5248],[5400,4760],[5680,4270],[6055,3845]],
- mowbray:[[6069,3860],[5830,3990],[5137,4035],[4680,4270]],
- kirstenbosch:[[4937,5248],[4600,6000],[4760,6600],[4860,6960]],
- woodcutters:[[5512,5246],[5150,5500],[4937,5248]],
- tracks:[[5560,6330],[5480,6430],[5480,5800],[5900,5200],[6060,4900],[6060,4500],[6060,3900]],
- blockhouse:[[4945,3337],[5600,3600],[6055,3845],[6460,3700],[6850,4000]]}
+// Walks over the paths of a mountain from one place to another, the shortest way there is, and says where somebody gets stuck,
+// falls or leaves the path. For all paths that city/paths.js draws. A kilometre takes some ten seconds.
+//   node tools/check_paths.js x,z x,z [x,z ...]      from the path nearest to the first place to that nearest to the next, and on
+// Needs Playwright with Chromium.
+const {chromium}=require('playwright'),path=require('path'),places=process.argv.slice(2).map(a=>a.split(',').map(Number))
+if(places.length<2||places.some(p=>p.length!==2||p.some(isNaN))){console.log('node tools/check_paths.js x,z x,z [x,z ...]');process.exit(2)}
+const walkThem=places=>{
+ window.requestAnimationFrame=()=>0;renderer.render=()=>{};help.hidden=true;launching=paused=false;hour=12
+ clock.getDelta=()=>1/20;const h=onfoot.hero,out=[]
+ const tick=(n,k={})=>{for(let i=0;i<n;i++){Object.assign(keys,k);draw()}}
+ const put=(x,z)=>{walk=true;for(let k in keys)keys[k]=false;pos.set(x+6,0,z);person.set(x,0,z);vx=vy=vz=0;for(let i=0;i<40;i++)CITY.distance(x,z);CITY.step(x,z,0);onfoot.arrive();person.x=x;person.z=z;h.y=h.top=onfoot.floor(x,z,gnd(x,z)+1);h.grounded=true;onfoot.settle()}
+ const here=()=>`${person.x.toFixed(0)}, ${person.z.toFixed(0)} at ${h.y.toFixed(0)} m`
+ let nodes=new Map,key=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2),all=[]
+ for(let [,,p] of [...CITY.fine.filter(t=>t!==CITY.table).flatMap(t=>t.paths),...CITY.trails||[]])p.forEach((q,i)=>{let k=key(q);if(!nodes.has(k)){nodes.set(k,[q,[],1e9,null]);all.push(nodes.get(k))}if(i){let a=nodes.get(key(p[i-1])),b=nodes.get(k),d=hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);a[1].push([b,d]);b[1].push([a,d])}})
+ for(let a of all)if(a[1].length===1)for(let b of all)if(a!==b&&hypot(a[0][0]-b[0][0],a[0][1]-b[0][1])<4){a[1].push([b,1]);b[1].push([a,1])} // ends that meet another path along its length
+ let close=p=>all.reduce((a,b)=>hypot(a[0][0]-p[0],a[0][1]-p[1])<=hypot(b[0][0]-p[0],b[0][1]-p[1])?a:b)
+ for(let leg=1;leg<places.length;leg++){
+  for(let a of all){a[2]=1e9;a[3]=null}
+  let A=close(places[leg-1]),Z=close(places[leg]),open=new Set([A]),name=`${A[0].map(Math.round)} to ${Z[0].map(Math.round)}`;A[2]=0
+  while(open.size){let q=null;for(let o of open)if(!q||o[2]<q[2])q=o;open.delete(q);if(q===Z)break;for(let [r,d] of q[1])if(q[2]+d<r[2]){r[2]=q[2]+d;r[3]=q;open.add(r)}}
+  if(Z[2]>1e8){out.push([name,'no way over the paths',false]);continue}
+  let line=[];for(let q=Z;q;q=q[3])line.unshift(q[0]);put(...line[0]);let from=h.y,bad=''
+  for(let [x,z] of line){let best=1e9,stuck=0;while(!bad){let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz);if(d<.8)break;if(d<best-.05){best=d;stuck=0}else if(++stuck>60){bad='stuck on the way to '+[x,z].map(Math.round);break}yaw=Math.atan2(-dx,-dz);pitch=0;tick(1,{w:true,shift:true})}if(!bad&&CITY.combat.state().health<1)bad='hurt';if(bad)break}
+  tick(1,{w:false,shift:false});out.push([name,`${Math.round(Z[2])} m, from ${from.toFixed(0)} m to ${here()} ${bad}`,!bad])}
+ return out}
 ;(async()=>{
- const names=process.argv.slice(2);let list=Object.keys(WALKS).filter(n=>!names.length||names.includes(n))
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files']})
- const page=await browser.newPage({viewport:{width:320,height:200}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
+ const page=await browser.newPage({viewport:{width:320,height:180}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(900000)
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{timeout:180000})
- await page.waitForFunction(()=>typeof CITY!=='undefined'&&CITY.playable&&CITY.crash,null,{timeout:180000,polling:300})
- await page.evaluate(()=>CITY.playable);let bad=errors.length
- for(const name of list){
-  const [ok,text]=await page.evaluate(stops=>{
-   window.requestAnimationFrame=()=>0;renderer.render=()=>{};help.hidden=true;launching=paused=false;hour=12
-   let dt=1/20;clock.getDelta=()=>dt;const h=onfoot.hero,key=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2)
-   const tick=(n,k={})=>{for(let i=0;i<n;i++){Object.assign(keys,k);draw()}}
-   if(!window.pathNet){ // every point of every path, joined along the paths and where one ends at another
-    let nodes=new Map,all=[],cells=new Map,cell=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8),node=q=>{let k=key(q);if(!nodes.has(k)){let n=[q,[],1e9,null];nodes.set(k,n);all.push(n);let c=cell(...q);if(!cells.has(c))cells.set(c,[]);cells.get(c).push(n)}return nodes.get(k)}
-    let rows=[...CITY.fine.flatMap(f=>f.paths.map(p=>p[2])),...CITY.areas.flatMap(a=>[...a.P,...a.R].map(r=>r[2]))]
-    for(let p of rows)for(let i=0;i<p.length;i++){let b=node(p[i]);if(!i)continue;let a=node(p[i-1]),l=hypot(a[0][0]-b[0][0],a[0][1]-b[0][1]),n=Math.max(1,Math.ceil(l/5)),was=a
-     for(let k=1;k<=n;k++){let q=k===n?b:node([a[0][0]+(b[0][0]-a[0][0])*k/n,a[0][1]+(b[0][1]-a[0][1])*k/n]);was[1].push([q,l/n]);q[1].push([was,l/n]);was=q}}
-    for(let a of all){let i=Math.floor(a[0][0]/8),j=Math.floor(a[0][1]/8);let reach=a[1].length<2?7:3.6;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(let b of cells.get((i+u)+','+(j+v))||[])if(a!==b){let d=hypot(a[0][0]-b[0][0],a[0][1]-b[0][1]);if(d<reach){a[1].push([b,d+1]);b[1].push([a,d+1])}}}
-    window.pathNet=all}
-   let all=window.pathNet,close=p=>all.reduce((a,b)=>hypot(a[0][0]-p[0],a[0][1]-p[1])<hypot(b[0][0]-p[0],b[0][1]-p[1])?a:b),line=[],long=0
-   for(let i=1;i<stops.length;i++){let A=close(stops[i-1]),Z=close(stops[i]);for(let n of all){n[2]=1e9;n[3]=null}A[2]=0
-    let heap=[[0,A]],push=e=>{let i=heap.push(e)-1;while(i){let p=i-1>>1;if(heap[p][0]<=e[0])break;heap[i]=heap[p];i=p}heap[i]=e},pop=()=>{let t=heap[0],e=heap.pop(),n=heap.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=e[0])break;heap[i]=heap[c];i=c}heap[i]=e}return t}
-    while(heap.length){let [d,q]=pop();if(d>q[2])continue;if(q===Z)break;for(let [r,l] of q[1])if(d+l<r[2]){r[2]=d+l;r[3]=q;push([r[2],r])}}
-    if(Z[2]>1e8)return [false,`no way over the paths from ${stops[i-1]} to ${stops[i]}`];long+=Z[2];let part=[];for(let q=Z;q;q=q[3])part.unshift(q[0]);line.push(...part)}
-   let [x,z]=line[0];walk=true;for(let k in keys)keys[k]=false;pos.set(x+6,0,z);person.set(x,0,z);vx=vy=vz=0;for(let i=0;i<40;i++)CITY.distance(x,z);CITY.step(x,z,0);onfoot.arrive();person.x=x;person.z=z;h.y=h.top=onfoot.floor(x,z,gnd(x,z)+1);h.grounded=true;onfoot.stay?.()
-   let stuck=[],low=h.y,top=h.y,over=0
-   for(let [x,z] of line){let best=1e9,still=0;for(;;){let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz);if(d<1)break;if(d<best-.05){best=d;still=0}else if(++still>50){tick(1,{w:false,shift:false})
-      let why=`${person.x.toFixed(0)},${person.z.toFixed(0)}`;if(stuck.at(-1)?.[1]!==why)stuck.push([1,why]);person.x=x;person.z=z;h.y=h.top=onfoot.floor(x,z,gnd(x,z)+1);h.grounded=true;break}
-      yaw=Math.atan2(-dx,-dz);tick(1,{w:true,shift:true});top=Math.max(top,h.y);low=Math.min(low,h.y);if(CITY.combat.state().health<1){over++;CITY.combat.heal?.()}}
-    if(stuck.length>12)break}
-   tick(1,{w:false,shift:false})
-   return [!stuck.length,`${Math.round(long)} m, between ${(low+5.9).toFixed(0)} and ${(top+5.9).toFixed(0)} m above the sea${stuck.length?', stopped at '+stuck.map(s=>s[1]).join(' '):''}${over?', hurt':''}`]},WALKS[name])
-  console.log(ok?'ok  ':'BAD ',name.padEnd(14),text);if(!ok)bad++}
+ await page.waitForFunction(()=>typeof CITY!=='undefined'&&CITY.playable&&CITY.crash,null,{timeout:180000,polling:300});await page.evaluate(()=>CITY.playable)
+ const results=await page.evaluate(walkThem,places)
+ for(const [name,text,ok] of results)console.log(ok?'ok  ':'BAD ',name.padEnd(32),text)
  for(const e of errors)console.log('BAD  error on the page:',e)
- await browser.close();process.exit(bad||errors.length?1:0)})()
+ await browser.close();process.exit(errors.length||results.some(q=>!q[2])?1:0)})()

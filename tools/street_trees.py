@@ -19,7 +19,7 @@ LOW, MOVED, BEHIND = 5, 3.2, .75  # metres: lowest tree, longest way from the hi
 PAVED = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else 0  # as in tools/city.py
 TILE = 500
 # Planted by hand, or about to be, with trees of their own: streets by name, and x, z, x, z round a place.
-LEAVE = {('claremont', 'Main Road'), ('claremont', 'Paradise Road'), ('south', 'Paradise Road')}
+LEAVE = {('claremont', 'Main Road'), ('claremont', 'Paradise Road'), ('south', 'Paradise Road'), *(('kirstenbosch', n) for n in ('Edinburgh Drive', 'Rhodes Avenue', 'Rhodes Drive'))}
 PLACES = [(6985, 4580, 7185, 4700), (7110, 4420, 7290, 4840)]  # UCT: the steps with their lawns and the plaza, the fields below Rugby Road
 
 
