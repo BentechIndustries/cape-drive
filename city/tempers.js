@@ -32,6 +32,7 @@ const WORDS={hello:['Hallo!','Aweh!','Howzit!','Alles reg?','Hello, my friend!']
 const {hero}=onfoot,moved=new Set(),any=a=>a[Math.floor(Math.random()*a.length)]
 const own=(o,x,z)=>{let u=sin(o.r),w=cos(o.r),dx=x-o.x,dz=z-o.z;return [dx*w-dz*u,dx*u+dz*w]} // to its left, and forward
 const kindOf=o=>o.kind==='bus'?'bus':o.kind==='taxi'?'taxi':o.kind==='sixty60'?'bike':'car'
+const manned=o=>o.run?.[3]>0 // somebody at the wheel. Of a bus it says how far the doors are open
 const theirs=o=>CITY.patrol?.of(o)?.rules
 
 // ---------------------------------------------------------------- the blow
@@ -57,8 +58,8 @@ function struck({o,x,z,left,on,above},power=1){
  let s=o.shaking??={roll:0,nose:0,vr:0,vn:0};s.vr+=.5*power*(above?left/W*.7||.25:-Math.sign(left)*Math.min(1,Math.abs(left)/W));s.vn+=.12*power*(above?1:on/L);moved.add(o)
  if(!above&&o.kind!=='bus'){ // the dents are in the sides, so a blow on the roof leaves none
   let end=(L-Math.abs(on))<(W-Math.abs(left)),k=end?Math.sign(on):Math.sign(left);CITY.crash?.dentOther(1.5+power,o,{x,z,nx:end?u*k:w*k,nz:end?w*k:-u*k})}
- if(theirs(o)){shout(o,theirs(o).id);theirs(o).provoke();return}
- if(!(o.run?.[3]>0)||o.stop)return // nobody at the wheel
+ if(theirs(o)){if(manned(o))shout(o,theirs(o).id);theirs(o).provoke();return} // the two may be out on foot: then nobody in it answers
+ if(!manned(o)||o.stop)return
  upset(o,above,parked)}
 
 // ---------------------------------------------------------------- what they make of it
@@ -89,9 +90,12 @@ const box=document.createElement('div');box.id='shout9';box.hidden=true;document
 document.head.insertAdjacentHTML('beforeend','<style>#shout9{position:absolute;left:0;top:0;z-index:4;pointer-events:none;background:#fff9ea;color:#14252a;border-radius:12px;padding:6px 12px;font:bold 15px Arial;white-space:nowrap}#shout9[hidden]{display:none}</style>')
 let said=null;const at=new T.Vector3()
 // o: a car, or somebody on foot
-function shout(o,kind){if(said&&said.o===o&&said.t>1.2)return;said={o,t:2.4};box.textContent=any(WORDS[kind])}
+function shout(o,kind){if(said&&said.o===o&&said.t>1.2)return;said={o,t:2.4,driver:!o.q&&o.kind!=='bus'&&manned(o)};box.textContent=any(WORDS[kind])}
+// Whoever was at the wheel of car o and has got out of it
+const outOf=o=>{let p=CITY.patrol?.of(o);return p?p.crew.find(h=>h.on):people.find(h=>h.stop?.o===o&&(h.driver||!h.seat))}
 function speak(dt){
  if(!said)return
+ if(said.driver&&!manned(said.o)){said.driver=false;said.o=outOf(said.o);if(!said.o){said=null;box.hidden=true;return}} // the words go with the driver, and never stay with an empty car
  said.t-=dt;let {o}=said;if(said.t<=0||o.gone||!walk&&CITY.garage?.mine!==o&&!o.police&&!o.caller||o.q&&o.rag){said=null;box.hidden=true;return}
  if(o.q)at.set(o.x,(o.up??(mall?.on?0:gnd(o.x,o.z)))+2.05,o.z);else at.set(o.x,o.matrix[13]+heightAt(FLEET[o.kind],0)+.45,o.z)
  if(onfoot.carrier===o){at.x+=sin(o.r)*2.2;at.z+=cos(o.r)*2.2}
