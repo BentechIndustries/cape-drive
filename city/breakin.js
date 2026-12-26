@@ -216,7 +216,7 @@ function thrown(dt){
  let was=q.t;q.t+=dt;hero.held=true;hero.lead=null;vx=vz=0;hero.lies=q.t>DRAG*.55&&q.t<DRAG+LIES+RISE*.3;wait()
  if(was<DRAG&&q.t>=DRAG){
   impactSound('land',11,person);hero.jolt=-4;fight.hurt(Math.max(0,Math.min(HURTS,health-.05)))
-  if(h.brawl?.act==='drag')Object.assign(h.brawl,{act:'square',t:0,arm:0,cool:LIES+RISE+.5})}
+  if(h.brawl?.act==='drag')Object.assign(h.brawl,{act:'square',t:0,arm:0,slot:null,wait:LIES+RISE,cool:.7})} // they stand over the player with their fists up
  if(q.t>=DRAG+LIES+RISE)upAgain(TALL-(cam.position.y-hero.y))}
 function upAgain(dip=0){
  let b=out.h.brawl;if(b?.act==='drag')Object.assign(b,{act:'square',t:0})

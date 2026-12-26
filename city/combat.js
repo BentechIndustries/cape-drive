@@ -987,7 +987,8 @@ function live(h,dt){
  if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
- if(b.act==='drag'){CITY.breakin.carry(h,dt);return}
+ if(b.act==='drag'){b.belt=h.baton;CITY.breakin.carry(h,dt);return}
+ if(b.belt){b.belt=false;b.draw=clock}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
  if(b.act==='tossed'){let k=holds(h);if(k){carry(h,dt,k);armsOut(h);noWhip(h,dt,k);return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
@@ -1228,7 +1229,8 @@ function footing(h,lead,much){
 const CLUB={hand:[[.31,.1,-.03],[.35,.2,-.17],[.42,.26,.32],[.02,-.1,.55],[.6,-.08,.02],[.25,-.5,.02]],elbow:[[.9,-.6,-.3],[.9,-.05,-.55],[1,-.1,0],[.7,-.9,-.1],[.5,-1,-.3],[.6,.1,-1]],end:[[-.1,.68,-.72],[.1,.34,-.93],[.6,.7,.4],[-.42,-.16,.9],[.9,-.1,.35],[0,-1,-.15]],
  other:[[.1,-.03,.45],[.08,.02,.5],[.14,-.06,.3],[.16,-.12,.2]]}
 // Somebody whose baton was taken draws a spare one as soon as h.spare comes: down to the belt, and up again with it.
-const DRAW=[.2,.35]
+// So does whoever put it away to drag the player out of a car.
+const DRAW=[.2,.35],BELT=.2
 function drawSpare(h){
  let b=h.brawl
  if(!b.draw){if(h.spare&&clock>h.spare&&b.act==='square')b.draw=clock;return}
@@ -1251,10 +1253,14 @@ function grip(h){
  gF.subVectors(q[11],q[10]).normalize();gT.copy(THUMB).applyQuaternion(fRot[5]).lerp(b.club,much);let l=gT.dot(gF);gT.addScaledVector(gF,-l).normalize();l=clamp(l,-WRIST,WRIST);gT.multiplyScalar(Math.sqrt(1-l*l)).addScaledVector(gF,l)
  handTo(5,gF.addScaledVector(gT,-l).normalize(),gT,1)
  h.open=much*(1-Math.max(0,b.arm||0));gF.set(sin(h.yaw)*.3,.95,cos(h.yaw)*.3).normalize();handTo(8,gF,gT.set(-cos(h.yaw),0,sin(h.yaw)),h.open*.9)}
-// Puts a thing in the right fist, along +y
+// Puts a baton in the right fist, along +y. It hangs at the belt while both hands have hold of the player, see carry() in city/breakin.js
 function held(h,o){
- let k=h.scale;o.quaternion.setFromUnitVectors(upVector,gT.copy(THUMB).applyQuaternion(fRot[5]))
- o.position.copy(h.q[11]).addScaledVector(gF.copy(FINGERS).applyQuaternion(fRot[5]),.085*k).addScaledVector(gN.set(1,0,0).applyQuaternion(fRot[5]),.02*k);o.position.y+=h.up??ground(h.x,h.z);o.visible=true}
+ let k=h.scale,b=h.brawl;o.visible=true
+ if(b&&(b.act==='drag'||b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
+ else{
+  o.quaternion.setFromUnitVectors(upVector,gT.copy(THUMB).applyQuaternion(fRot[5]))
+  o.position.copy(h.q[11]).addScaledVector(gF.copy(FINGERS).applyQuaternion(fRot[5]),.085*k).addScaledVector(gN.set(1,0,0).applyQuaternion(fRot[5]),.02*k)}
+ o.position.y+=h.up??ground(h.x,h.z)}
 function stance(h,dt){
  let b=h.brawl,q=h.q,k=h.scale,yaw_=h.yaw,s=sin(yaw_),c=cos(yaw_),up=b.act==='square'||b.act==='wind'||b.act==='strike'||b.act==='recover'||b.act==='block'||b.act==='slip'||b.act==='back'||b.act==='fake'||b.act==='stone'&&b.t>=0||b.act==='stun'&&b.fights
  let cover=b.act==='stun'&&!b.fights
