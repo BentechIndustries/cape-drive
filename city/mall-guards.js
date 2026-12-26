@@ -9,10 +9,13 @@
 //   noise(x, y, z, reach)   a sound that can be heard so many metres off through open air. For missions too
 //   struck(h), raise(), calm(), reset(), state()
 // kit.own, for a place in the city, whose shapes are only solid round the player:
-//   graph(m, {put, link})   fills the map of ways at once, in place of trying out the floor
+//   graph(m, {put, link, ladder})  fills the map of ways at once, in place of trying out the floor. ladder(foot, top) joins
+//                         two spots by a ladder, which guards go up and down one behind the other
 //   sure(x, z)              are all the shapes there solid by now? If not, guards keep to the ways on the map
 //   sight()                 how far a guard sees, in metres
-//   reach(p)                the place to go to for a player at p: p itself, or the foot of what no guard goes up
+//   reach(p, h)             where guard h goes for a player at p: p itself, or the foot of what no guard goes up. With hold:
+//                         that is his post, and he stays there to guard the way down
+//   help()                  the player has been out of everybody's reach for a while
 //   stays(h)                this one stays at his post when all the others are called
 //   entrance()              where the police come in, as {x, y, z, nx, nz}
 //   called                  how the message says where the police are, if not 'in the building'
@@ -48,7 +51,7 @@ const low=()=>hero.tall<1.5,me=()=>({x:person.x,y:hero.y,z:person.z})
 const facing=h=>h.yaw??h.r,away=h=>hypot(person.x-h.x,person.z-h.z),sure=h=>!own||own.sure(h.x,h.z)
 const onFloor=(h,dt)=>{if(sure(h))climbers.ground(h,dt);if(own)h.lift=climbers.lift(h.x,h.z)}
 // The baton is in the right hand once there is trouble, as city/combat.js holds it, and on the belt until then. h.club: where it is
-const drawn=h=>h.baton&&(h.aware||h.brawl)&&h.duty?.k!=='radio'
+const drawn=h=>h.baton&&(h.aware||h.brawl)&&h.duty?.k!=='radio'&&!(h.climb?.ladder&&h.climb.swing===undefined)
 const manner={bones(h){if(drawn(h))fight.grip(h)},hold(h){if(drawn(h))fight.held(h,h.club)}}
 for(let h of guards)Object.assign(h,{homeUp:h.up,manner,club:{position:new V3(),quaternion:new T.Quaternion(),visible:false},baton:true,spare:0,hunch:0,aware:false,duty:null,radio:true,move,pause:1.15})
 
@@ -60,7 +63,7 @@ const CELL=1,EIGHT=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],FAR_=
 const cellOf=(x,z)=>(Math.floor(x/CELL)+8192)*32768+Math.floor(z/CELL)+16384
 // n spots at x, y, z; to: up to eight spots next to each; more: the other links, as [spot, metres]; cells: the spots in a square,
 // one after another through `next`
-function newMap(){let room=4096;return {n:0,far:null,x:new Float32Array(room),y:new Float32Array(room),z:new Float32Array(room),to:new Int32Array(room*8).fill(-1),next:new Int32Array(room),cells:new Map(),more:new Map(),ends:[],ready:false}}
+function newMap(){let room=4096;return {n:0,far:null,x:new Float32Array(room),y:new Float32Array(room),z:new Float32Array(room),to:new Int32Array(room*8).fill(-1),next:new Int32Array(room),cells:new Map(),more:new Map(),rungs:new Map(),ends:[],ready:false}}
 function put(m,x,y,z){
  if(m.n===m.x.length)for(let k of ['x','y','z','to','next']){let was=m[k];m[k]=new was.constructor(was.length*2);if(k==='to')m[k].fill(-1);m[k].set(was)}
  let k=m.n++,c=cellOf(x,z);m.x[k]=x;m.y[k]=y;m.z[k]=z;m.next[k]=m.cells.get(c)??-1;m.cells.set(c,k);return k}
@@ -68,9 +71,10 @@ const join=(m,a,b,d)=>{let l=m.more.get(a);l?l.push([b,d]):m.more.set(a,[[b,d]])
 const at=(m,k)=>({x:m.x[k],y:m.y[k],z:m.z[k]})
 // both ways between two spots, for own.graph
 function link(m,a,b){for(let [p,q] of [[a,b],[b,a]]){let e=0;while(e<8&&m.to[p*8+e]>=0&&m.to[p*8+e]!==q)e++;if(e<8)m.to[p*8+e]=q;else join(m,p,q,hypot(m.x[a]-m.x[b],m.z[a]-m.z[b])+Math.abs(m.y[a]-m.y[b]))}}
+function ladder(m,a,b){let l={foot:at(m,a),top:at(m,b)},d=2.5*(l.top.y-l.foot.y);m.rungs.set(a+','+b,l);m.rungs.set(b+','+a,l);join(m,a,b,d);join(m,b,a,d)}
 function spotAt(m,x,y,z){for(let k=m.cells.get(cellOf(x,z))??-1;k>=0;k=m.next[k])if(Math.abs(m.y[k]-y)<1)return k;return -1}
 function* lay(m){
- if(own?.graph){yield* own.graph(m,{put:(...p)=>put(m,...p),link:(a,b)=>link(m,a,b)});m.flat=m.n;m.uneven=true;m.ready=true;return}
+ if(own?.graph){yield* own.graph(m,{put:(...p)=>put(m,...p),link:(a,b)=>link(m,a,b),ladder:(a,b)=>ladder(m,a,b)});m.flat=m.n;m.uneven=true;m.ready=true;return}
  let todo=[]
  for(let h of guards){let x=(Math.floor(h.homeX/CELL)+.5)*CELL,z=(Math.floor(h.homeZ/CELL)+.5)*CELL,y=solids.floor(x,z,h.homeUp+.3);if(Math.abs(y-h.homeUp)<.3&&solids.free(x,z,y,.26)&&spotAt(m,x,y,z)<0)todo.push(put(m,x,y,z))}
  while(todo.length){
@@ -100,7 +104,7 @@ function nearest(p,perched){
  let best=-1,near=1e9,look=(r,under)=>{for(let k of around(map,p,r)){let up=map.y[k]-p.y,d=hypot(map.x[k]-p.x,map.z[k]-p.z)+3*Math.abs(up);if((under?up<.5&&up>-4.4:Math.abs(up)<1.4)&&d<near&&(d<.8||r>1&&!own||own&&!own.sure(p.x,p.z)||open_(p,at(map,k)))){near=d;best=k}}return best>=0}
  look(1)||look(3)||perched&&look(4,true)||own&&look(4);return best} // someone up on a roof or a counter: the floor beside it
 let run=0
-function route(from,to){ // a short way, as a list of places, or null
+function route(from,to){ // a short way, as a list of places, or null. A place with .ladder is an end of one that the way goes on by
  if(!map?.ready)return null
  let a=nearest(from),b=nearest(to,true);if(a<0||b<0)return null
  let m=map,{x:X,y:Y,z:Z,to:near,more}=m;if(!m.cost){m.cost=new Float32Array(m.n);m.back=new Int32Array(m.n);m.run=new Int32Array(m.n)}
@@ -110,7 +114,7 @@ function route(from,to){ // a short way, as a list of places, or null
  let reach=(k,t,d)=>{let e=cost[k]+d;if(mark[t]!==id&&mark[t]!==-id||e<cost[t]-1e-3){mark[t]=id;cost[t]=e;back[t]=k;push(e+left(t),t)}}
  mark[a]=id;cost[a]=0;back[a]=-1;push(left(a),a)
  while(heap.length){
-  let k=pop();if(k===b){let l=[];for(let q=k;q>=0;q=back[q])l.push(at(m,q));return l.reverse()}
+  let k=pop();if(k===b){let l=[];for(let q=k,on=-1;q>=0;on=q,q=back[q]){let s=at(m,q);if(on>=0&&m.rungs.size)s.ladder=m.rungs.get(q+','+on);l.push(s)}return l.reverse()}
   if(mark[k]===-id)continue;mark[k]=-id // done with
   for(let e=0;e<8;e++){let t=near[k*8+e];if(t>=0)reach(k,t,m.uneven?Math.sqrt((X[k]-X[t])**2+(Z[k]-Z[t])**2)+Math.abs(Y[k]-Y[t]):FAR_[e])}
   let l=more.get(k);if(l)for(let [t,d] of l)reach(k,t,d)}
@@ -129,20 +133,99 @@ function follow(h,to,pace,dt,near=.35){
   let r=h.route,old=!r||hypot(r.to.x-to.x,r.to.z-to.z)+2*Math.abs(r.to.y-to.y)>(d>60?12:d>20?4:1.5)
   if(old&&clock>(h.planAt||0)&&plans<1){plans++;h.planAt=clock+chance(.8,1.3)*(d>60?3:1);let list=route({x:h.x,y:h.up,z:h.z},to);r=h.route=list?{list,i:0,to:{...to},look:0}:null;if(!r){h.stray=(h.stray||0)+1}else h.stray=0}
   if(!r){stand(h);return h.stray>2?'lost':'going'}
-  while(r.i<r.list.length-1&&hypot(r.list[r.i].x-h.x,r.list[r.i].z-h.z)<.3)r.i++
-  if((r.look-=dt)<=0&&sure(h)){r.look=.2;let here={x:h.x,y:h.up,z:h.z};for(let k=Math.min(r.list.length-1,r.i+6);k>r.i;k--)if(open_(here,r.list[k])){r.i=k;break}} // corners are cut
+  while(r.i<r.list.length-1&&!r.list[r.i].ladder&&hypot(r.list[r.i].x-h.x,r.list[r.i].z-h.z)<.3)r.i++
+  if((r.look-=dt)<=0&&sure(h)){r.look=.2;let here={x:h.x,y:h.up,z:h.z},most=r.i;while(most<Math.min(r.list.length-1,r.i+6)&&!r.list[most].ladder)most++;for(let k=most;k>r.i;k--)if(open_(here,r.list[k])){r.i=k;break}} // corners are cut
+  let wait=atLadder(h,r,dt);if(wait)return wait
   aim=r.list[r.i];if(r.i===r.list.length-1&&hypot(aim.x-h.x,aim.z-h.z)<.3){h.route=null;if(d>2.5||!level){h.stray=3;return 'lost'}stand(h);return 'there'}}
  let dx=aim.x-h.x,dz=aim.z-h.z,l=hypot(dx,dz)||1,go=Math.min(l,pace*dt),r=Math.atan2(dx,dz)
  h.r+=bend(h.r,r)*(1-Math.exp(-dt*9));h.idle=false;h.speed=pace;h.run=pace>2.6
- if(!sure(h)){h.x+=dx/l*go;h.z+=dz/l*go;h.up+=(aim.y-h.up)*go/l;h.drop=0;return 'going'} // far off: along the ways on the map
+ if(!sure(h)){if(everyone().some(o=>o!==h&&!o.rag&&Math.abs(o.up-h.up)<1&&hypot(o.x-h.x,o.z-h.z)<.8&&(o.x-h.x)*dx+(o.z-h.z)*dz>0))go*=.7 // not side by side in one place
+  h.x+=dx/l*go;h.z+=dz/l*go;h.up+=(aim.y-h.up)*go/l;h.drop=0;return 'going'} // far off: along the ways on the map
  let wide=(h.squeeze=(h.squeeze||0)-dt)>0?.05:.2 // caught on a corner, or on each other: they squeeze past
  for(let off of [0,.5,-.5,1,-1,1.5,-1.5]){
-  let x=h.x+sin(r+off)*go,z=h.z+cos(r+off)*go;if(!solids.free(x,z,h.up,wide)&&solids.free(h.x,h.z,h.up,wide)||solids.floor(x,z,h.up+.45)<h.up-.9)continue
+  let x=h.x+sin(r+off)*go,z=h.z+cos(r+off)*go;if(!solids.free(x,z,h.up,wide)&&solids.free(h.x,h.z,h.up,wide)||solids.floor(x,z,h.up+.45)<h.up-(h.stuck>.6?1.7:.9))continue // or down off a rail, if they have ended up on one
   if(wide===.2&&everyone().some(o=>o!==h&&!o.rag&&Math.abs(o.up-h.up)<1&&hypot(o.x-x,o.z-z)<.5&&hypot(o.x-x,o.z-z)<hypot(o.x-h.x,o.z-h.z)))continue
   h.x=x;h.z=z;h.stuck=0;ride(h,dt);return 'going'}
  h.stuck=(h.stuck||0)+dt;if(h.stuck>.35)h.squeeze=.7;if(h.stuck>1.2){h.stuck=0;h.route=null;h.direct=false}
- stand(h);return 'going'}
+ stand(h);return level&&d<2.6&&everyone().some(o=>o!==h&&hypot(o.x-to.x,o.z-to.z)<near+.3&&Math.abs(o.up-to.y)<1)?'there':'going'} // somebody else has that place already
 const stand=h=>{h.idle=true;h.run=false;h.speed=1}
+
+// ---------------------------------------------------------------- ladders
+const RUNG=2,GAP=2.1,PLACE=1.1 // metres of ladder a second, from one climber's feet to the next one's, and from one who waits to the next
+// Near the ladder that comes next on their way: they line up in front of it, and the first goes when it is free
+function atLadder(h,r,dt){
+ let spot=null;for(let k=r.i;k<Math.min(r.list.length,r.i+5)&&!spot;k++)if(r.list[k].ladder)spot=r.list[k]
+ if(!spot||Math.abs(spot.y-h.up)>1)return null
+ let q=spot.ladder,l=hypot(spot.x-h.x,spot.z-h.z);if(l>6)return null
+ let first=o=>o!==h&&o.line?.q===q&&clock-o.line.t<.2&&Math.abs(o.up-h.up)<1&&(o.line.l<l||o.line.l===l&&o.step0<h.step0)
+ h.line={q,l,t:clock}
+ let before=everyone().filter(first).length,up=q.foot.y>=spot.y-.01
+ if(before?l<PLACE*(before+.4):l<.3&&!clearOf(h,q,up)){stand(h);turnTo(h,up?q.top:q.foot,dt);return 'going'}
+ if(l<.3&&!before){h.climb={ladder:q,up,over:up?0:1,t:0,stage:'up',from:[q.foot.x,q.foot.y,q.foot.z],to:[q.top.x,q.top.y,q.top.z]};h.line=null;while(r.list[r.i]!==spot)r.i++;r.i++;return 'going'}
+ return null}
+const onIt=(h,q)=>everyone().filter(o=>o!==h&&o.climb?.ladder===q)
+const clearOf=(h,q,up)=>onIt(h,q).every(o=>o.climb.up===up&&(up?o.up-q.foot.y:q.top.y-o.up)>GAP)
+// Up or down it, hand over hand, and over the edge at the top. h.climb: {ladder, up, over: 0 at its foot, 1 on the floor above},
+// with stage, from and to for the kick from above, as in city/climbers.js.
+// Under a player who is on it, or who stands at the top of it, they stop and go for the legs. A kick from above throws them off (city/chasers.js)
+function rungs(h,dt){
+ let c=h.climb,{foot,top}=c.ladder,wall=Math.atan2(top.x-foot.x,top.z-foot.z),was=h.up,L=hypot(top.x-foot.x,top.z-foot.z)
+ if(h.brawl){dismiss(h);h.duty={k:'chase',t:0}}
+ h.stuck=h.drop=0;h.from=undefined;h.run=false;h.r+=bend(h.r,wall)*(1-Math.exp(-dt*12));h.pose_??=0
+ let by=(p,far)=>hypot(person.x-p.x,person.z-p.z)<far,out=fight.state().out
+ // down again, when the player is back down there or somebody above has turned round
+ if(c.up&&!c.over&&(known&&known.y<Math.min(foot.y+1,h.up-1.2)&&clock-seenAt<3||onIt(h,c.ladder).some(o=>!o.climb.up&&o.up>h.up))){c.up=false;h.route=null}
+ c.hold=c.up&&!out&&!(c.pass>clock)&&!c.over&&(by(foot,.9)||by(top,.8))&&hero.y>h.up+.5&&hero.y<top.y+1
+ let edge=c.over>0&&c.over<1||c.over===1&&h.up>=top.y-.01||c.up&&h.up>=top.y-.01
+ if(c.up&&!edge){
+  let most=top.y;for(let o of onIt(h,c.ladder))if(o.up>h.up)most=Math.min(most,o.up-GAP)
+  if(c.hold)most=Math.min(most,hero.y-climbers.REACH)
+  h.up=most<h.up?Math.max(foot.y,most,h.up-RUNG*dt):Math.min(most,h.up+RUNG*dt)
+ }else if(!edge){
+  let least=foot.y;for(let o of onIt(h,c.ladder))if(o.up<h.up)least=Math.max(least,o.up+GAP)
+  h.up=Math.max(Math.min(h.up,least),h.up-RUNG*dt);if(h.up<=foot.y+.01){h.up=foot.y;h.climb=null}
+ }else{ // between the ladder and the floor
+  c.over=clamp(c.over+(c.up?1:-1)*1.3*dt/L,0,1);h.up=top.y;if(c.up&&c.over===1)h.climb=null}
+ let k=c.over,ease_=1-Math.exp(-dt*9),x=foot.x+(top.x-foot.x)*k,z=foot.z+(top.z-foot.z)*k;h.x+=(x-h.x)*(edge?1:ease_);h.z+=(z-h.z)*(edge?1:ease_)
+ let hangs=h.climb&&!edge;h.idle=hangs;h.speed=1.05;h.step+=dt*(hangs?1:6.3)
+ h.pose_+=(h.up-was)*4.6;c.t+=Math.abs(h.up-was);if(c.t>1.1){c.t=0;impactSound('climb',3,h)}
+ h.lift=climbers.lift(h.x,h.z);pose(h)
+ if(hangs){climbers.onWall(h);climbers.swing(h,dt);if(c.hit&&hero.grounded)c.pass=clock+1.6}} // the way is free for a moment
+// Nobody stands inside somebody else
+function apart(h,dt){
+ if(h.climb||h.rag||!sure(h))return
+ for(let o of everyone()){
+  if(o===h||o.rag||o.climb||Math.abs(o.up-h.up)>1)continue
+  let dx=h.x-o.x,dz=h.z-o.z,d=hypot(dx,dz);if(d>=.64)continue
+  if(d<.02){dx=sin(h.step0*7);dz=cos(h.step0*7);d=1}
+  let l=Math.min(.64-hypot(h.x-o.x,h.z-o.z),1.1*dt),r=Math.atan2(dx,dz)
+  for(let off of [0,.8,-.8,1.5,-1.5]){let x=h.x+sin(r+off)*l,z=h.z+cos(r+off)*l;if(!solids.free(x,z,h.up,.2)||Math.abs(solids.floor(x,z,h.up+.45)-h.up)>.45)continue;h.x=x;h.z=z;return}}}
+
+// ---------------------------------------------------------------- a player out of reach
+// On a roof, a wall or a kiosk where nobody follows, they don't crowd together below: each takes a place of his own on
+// another side, so that every way down is watched, and they shout.
+const SIDES=12,ROUND=34,HELP=18 // places round the player, how far off at most, and seconds until they call for help
+let ring_=null,above=0
+function sides(p,y){
+ if(ring_&&hypot(p.x-ring_.x,p.z-ring_.z)<2.5&&Math.abs(y-ring_.y)<1.5||ring_&&clock-ring_.t<1)return ring_.list
+ let near=Array(SIDES).fill(null),m=map
+ for(let k=0;k<m.flat;k++){let dx=m.x[k]-p.x,dz=m.z[k]-p.z;if(Math.abs(dx)>ROUND||Math.abs(dz)>ROUND||Math.abs(m.y[k]-y)>3)continue
+  let d=hypot(dx,dz),s=Math.floor((Math.atan2(dx,dz)/(2*PI)+.5)*SIDES)%SIDES;if(d>1.6&&d<ROUND&&!(near[s]?.d<=d))near[s]={...at(m,k),d}}
+ let list=[];for(let s of near.filter(Boolean).sort((a,b)=>a.d-b.d))if(list.every(o=>hypot(o.x-s.x,o.z-s.z)>1.3))list.push(s)
+ ring_={x:p.x,y,z:p.z,t:clock,list};return list}
+const shoutUp=h=>{if(h.sees&&clock>(shoutUp.at||0)){shoutUp.at=clock+chance(4,8);CITY.tempers?.shout(h,'comedown')}}
+const watchFrom=(h,to,dt)=>{let r=follow(h,to,4.2,dt,.7);if(r!=='going'){stand(h);turnTo(h,known||me(),dt);shoutUp(h)}return r}
+const tooHigh=h=>Math.abs(hero.y-h.up)>1.3&&(hero.grounded||climbers.holding())
+// Whether h watches from below. to: where he would go; how: what follow() has just said about the way there
+function besiege(h,to,dt,how){
+ let s=h.siege,p=known||me()
+ if(!s){if(!how||how==='going'&&!everyone().some(o=>o.siege&&hypot(h.x-to.x,h.z-to.z)<5)||Math.abs(p.y-h.up)<1.3||clock-seenAt>4||!map?.ready)return false;s=h.siege={x:p.x,y:p.y,z:p.z,at:null}}
+ if(hypot(p.x-s.x,p.z-s.z)>4||Math.abs(p.y-s.y)>1.5||clock-seenAt>15||Math.abs(p.y-h.up)<1.3){h.siege=null;return false}
+ if(!s.at||s.shut&&clock>s.shut){
+  let list=sides(p,to.y),free=list.filter(q=>!everyone().some(o=>o!==h&&o.siege?.at===q)&&!(s.shut&&q===s.at));s.shut=0
+  s.at=(free.length?free:list).reduce((a,b)=>!a||hypot(b.x-h.x,b.z-h.z)<hypot(a.x-h.x,a.z-h.z)?b:a,null);if(!s.at){h.siege=null;return false}}
+ if(watchFrom(h,s.at,dt)==='lost')s.shut||=clock+1
+ return true}
 // the floor under their feet, and the steps of an escalator that carry them along
 function ride(h,dt){for(let e of steps){let [s,t]=e.f.to(h.x,h.z),q=(s-e.foot)*e.dir;if(q<.1||q>e.l||Math.abs(t-e.t)>.52||Math.abs(h.up-e.rise(q))>.5)continue
  let v=e.way*.55*dt,x=h.x+e.f.dx*v,z=h.z+e.f.dz*v;if(solids.free(x,z,h.up,.2)){h.x=x;h.z=z}return}}
@@ -187,7 +270,7 @@ function raise(h){
  for(let g of guards)if(!g.rag&&!g.brawl&&g.duty?.k!=='chase'&&!own?.stays(g))g.duty={k:'chase',t:-chance(.2,1.2)}}
 function calm(text){
  alarm=null;known=null;assault=false;trouble=-99
- for(let h of guards){h.aware=false;h.hunch=0;h.sees=false;if(h.brawl&&!h.rag&&!h.brawl.out&&!h.brawl.rise&&!h.brawl.lay&&h.brawl.act!=='tossed')dismiss(h);if(!h.brawl&&!h.rag&&h.duty)h.duty={k:'home',t:0}}
+ above=0;for(let h of guards){h.aware=false;h.hunch=0;h.sees=false;h.siege=null;if(h.brawl&&!h.rag&&!h.brawl.out&&!h.brawl.rise&&!h.brawl.lay&&h.brawl.act!=='tossed')dismiss(h);if(!h.brawl&&!h.rag&&h.duty)h.duty={k:'home',t:0}}
  for(let h of extras){h.aware=false;h.sees=false;if(h.brawl&&!h.rag&&!h.brawl.out&&!h.climb)dismiss(h);h.duty={k:'leave',t:0}}
  if(text)say(text,4)}
 // Every blow of the player that lands, from city/response.js. Whoever sees it, or hears it close by, knows
@@ -212,7 +295,9 @@ function step(dt,{shut,wild}){
  let c=guards.find(h=>h.duty?.k==='radio');callBox.hidden=!c;if(c)callBar.style.transform=`scaleX(${clamp(c.duty.t/CALL,0,1)})`
  for(let h of [...extras])if(h.gone){extras.splice(extras.indexOf(h),1);remove(h)}
  if(extras.some(h=>h.want&&h.crew))climbers.think(2.5)
- if(haul)down(dt)}
+ if(haul)down(dt)
+ // still up there, where nobody gets to him
+ if(own?.help&&alarm){above=everyone().some(h=>h.siege)?above+dt:Math.max(0,above-dt*.3);if(above>HELP){above=-1e9;own.help()}}}
 
 // ---------------------------------------------------------------- on their feet
 const fighters=()=>everyone().filter(h=>h.brawl?.fights&&!h.brawl.out&&!h.pistol).length
@@ -220,6 +305,7 @@ function dismiss(h){ // out of a fight where they stand, and not sent home by ci
  let {homeX,homeZ,homeUp}=h;if(h.steer||h.scaling)h.steer=h.scaling=null
  Object.assign(h,{homeX:h.x,homeZ:h.z,homeUp:h.up});h.brawl.back=true;fight.release(h);Object.assign(h,{homeX,homeZ,homeUp,idle:true,run:false,speed:1,route:null})}
 function act(h,dt){
+ if(h.climb?.ladder){rungs(h,dt);return true}
  let d=h.duty;if(!d&&h.hunch>.34&&h.source&&!quiet)d=h.duty={k:'look',t:0}
  if(!d)return false
  d.t+=dt;onFloor(h,dt)
@@ -235,24 +321,29 @@ function act(h,dt){
   if(r==='there'||r==='lost'&&away(h)>25){Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,idle:false,run:false,speed:1.05,duty:null,hunch:0,drop:0})}}
  else if(d.k==='leave'){let r=follow(h,h.door,h.pistol?1.6:2,dt,.8);if(r!=='going'||d.t>60)h.gone=true}
  if(h.pistol&&d.k!=='chase')armed.step(h,dt)
- h.step+=dt;pose(h);return true}
+ if(h.climb?.ladder){rungs(h,0);return true}
+ apart(h,dt);h.step+=dt;pose(h);return true}
 function chase(h,dt){
- let d=h.duty,near=away(h),level=Math.abs(hero.y-h.up)<1.1,to=known||me();if(own)to=own.reach(to)
+ let d=h.duty,near=away(h),level=Math.abs(hero.y-h.up)<1.1,to=known||me();if(own)to=own.reach(to,h)
  if(h.sees&&near<5&&level&&(h.look5=(h.look5||0)-dt)<=0){h.look5=.2
   if(fighters()<FIGHT&&open_({x:h.x,y:h.up,z:h.z},me())){let b=fight.involve(h,true);b.wait=.15;h.steer=false;h.duty=null;if(h.crew)b.pace=4.7;return}}
  let dy=Math.abs(hero.y-h.up);if(h.crew&&alarm&&near<11&&clock-seenAt<4&&(dy>1.1&&dy<4.2||climbers.perchOf())){fight.involve(h,true).wait=.15;h.steer=false;h.duty=null;h.brawl.pace=4.7;return} // crewMove() takes them up
  if(h.sees&&near<4&&fighters()>=FIGHT){stand(h);turnTo(h,me(),dt);return} // no room: they stand round
+ if(to.hold){h.siege=null;d.sweep=d.to=null;watchFrom(h,to,dt);return}
+ if(besiege(h,to,dt))return
  if(d.sweep){stand(h);h.r+=dt*2.4*sin(d.sweep*2.2);if((d.sweep-=dt)<=0){d.sweep=0;d.to=null
    let l=map?.ready?[...around(map,to,14)].filter(k=>Math.abs(map.y[k]-to.y)<6):[];if(l.length)d.to=at(map,l[Math.floor(Math.random()*l.length)])} // where could they be?
   if(clock-seenAt<.5)d.sweep=d.to=null;return}
  if(clock-seenAt<.5)d.to=null
- let r=follow(h,d.to||to,d.to?2.4:4.6,dt,d.to?.5:.9);if(r==='there'&&!h.sees)d.sweep=chance(1.6,2.8)
+ let r=follow(h,d.to||to,d.to?2.4:4.6,dt,d.to?.5:.9);if(!d.to&&besiege(h,to,dt,r))return
+ if(r==='there'&&!h.sees)d.sweep=chance(1.6,2.8)
  else if(r==='lost'){if(h.sees)turnTo(h,me(),dt);else d.sweep=chance(1.5,3);h.stray=0}}
 // In a fight: this comes in place of CITY.combat.live(), which it calls. They keep to the floor that is under them, so a body
 // that goes over a railing falls, and they run after the player instead of walking on air.
 function move(h,dt){
  let b=h.brawl;if(!b)return
  let busy=b.rise||b.lay||b.out||h.rag||b.act==='tossed'||b.act==='stun'||b.act==='down'
+ if(h.climb?.ladder){if(busy)h.climb=null;else{rungs(h,dt);return}}
  if(busy){
   if(h.steer){h.steer=false}h.shoved=b.act!=='down'||h.shoved
   if(b.out&&!h.slept){h.slept=true;b.wait=chance(...OUT);h.aware=false;h.duty=null}
@@ -266,7 +357,7 @@ function move(h,dt){
  if(b.act==='square'||h.steer){
   if((h.look5=(h.look5||0)-dt)<=0){h.look5=.2
    let direct=level&&d<(h.steer?4.5:7)&&(d<1.3||open_({x:h.x,y:h.up,z:h.z},p));if(direct&&h.steer){h.steer=false;b.act='square';b.t=0}else if(!direct&&!h.steer){h.steer=true;b.act='still'}
-   if(!direct&&(d>14||clock-seenAt>2)){dismiss(h);h.duty={k:'chase',t:0};pose(h);return}}
+   if(!direct&&(d>14||clock-seenAt>2||own&&tooHigh(h))){dismiss(h);h.duty={k:'chase',t:0};pose(h);return}}
   if(h.steer){b.away=0;follow(h,known||p,b.pace,dt,.8);if(h.idle)turnTo(h,p,dt);h.idle=false}}
  climbers.live(h,dt)}
 
@@ -303,7 +394,7 @@ function comeIn(kind,two=(kind==='adt'?CITY.response:CITY.police)?.crew){
  let o=own?{at:own.entrance()}:doorFor();o.d??=o.at
  two.forEach((h,i)=>{
   let side=(i?1:-1)*.7,x=o.at.x-o.d.nz*side,z=o.at.z+o.d.nx*side;if(sure({x,z})&&!solids.free(x,z,o.at.y,.26)){x=o.at.x;z=o.at.z}
-  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,grit:kind==='adt'?9+Math.floor(Math.random()*3):6,baton:kind==='adt',spare:0,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,pointing:false,slept:false,direct:false,look4:0,stray:0})
+  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,siege:null,line:null,grit:kind==='adt'?9+Math.floor(Math.random()*3):6,baton:kind==='adt',spare:0,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,pointing:false,slept:false,direct:false,look4:0,stray:0})
   h.was_??=h.move;h.move=kind==='adt'?crewMove:move;h.down=false
   extras.push(h);people.push(h)})
  climbers.forget()
@@ -323,7 +414,8 @@ function cover(h,dt){
   h.pointing=true;armed.step(h,dt,'point');if(d<1.7){stand(h);turnTo(h,me(),dt,9);if(still>2)own.arrest();return}
   follow(h,me(),d>6?3.2:1.8,dt,1.4);return}
  if(!h.sees||d>(h.pointing?17:11)||Math.abs(hero.y-h.up)>2.8||fight.state().out){
-  h.pointing=false;armed.step(h,dt);if(d<6&&Math.abs(hero.y-h.up)<1.1&&armed.sees(h)){stand(h);turnTo(h,me(),dt,9)}else if(follow(h,known||me(),3.8,dt,1.5)==='there')h.r+=dt*1.5;return}
+  h.pointing=false;armed.step(h,dt);if(d<6&&Math.abs(hero.y-h.up)<1.1&&armed.sees(h)){stand(h);turnTo(h,me(),dt,9)}else{let to=own?own.reach(known||me(),h):known||me();if(!besiege(h,to,dt)){let r=follow(h,to,3.8,dt,1.5);if(!besiege(h,to,dt,r)&&r==='there')h.r+=dt*1.5}}return}
+ h.siege=null
  stand(h);turnTo(h,me(),dt,9);if(!h.pointing){h.pointing=true;if(!assault)say('Police! Stay where you are!',3)}
  if(armed.step(h,dt,assault&&still<1?'fire':'point'))noise(h.x,h.up,h.z,40)}
 
@@ -332,6 +424,7 @@ const a1=new V3(),a2=new V3(),a3=new V3(),UP_=new V3(0,1,0),FWD=new V3(0,0,1),on
 const night_=()=>shining
 let shining=false
 function arms(h){ // on top of the walking pose. 9 to 11 is their right arm, 12 to 14 their left
+ if(h.climb?.ladder)return
  if(h.pistol){armed.pose(h);return}
  let b=h.brawl;if(h.rag||b&&b.act!=='still'||h.climb||h.crew)return
  let {q,scale:k,body:B}=h,r=facing(h),s=sin(r),c=cos(r),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,mx=(q[9].x+q[12].x)/2,my=(q[9].y+q[12].y)/2,mz=(q[9].z+q[12].z)/2
@@ -387,7 +480,7 @@ function gear(dark){
 // everyone back on their round, as if the player had never been here
 function reset(){
  if(haul){haul=null;hero.held=false}
- for(let h of [...extras])remove(h);extras=[];alarm=known=null;assault=false;trouble=seenAt=-99;noises=[];lastNoise=null;callBox.hidden=true;climbers.forget()
- for(let h of guards){if(h.brawl)fight.release(h);Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,rag:null,hit:null,duty:null,baton:true,spare:0,aware:false,hunch:0,sees:false,radio:true,route:null,steer:false,drop:0,from:undefined,climb:null,slept:false,idle:false,run:false,speed:1.05,px:undefined,look3:Math.random()*.15,shoved:false,fists:0})}}
+ ring_=null;above=0;for(let h of [...extras])remove(h);extras=[];alarm=known=null;assault=false;trouble=seenAt=-99;noises=[];lastNoise=null;callBox.hidden=true;climbers.forget()
+ for(let h of guards){if(h.brawl)fight.release(h);Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,rag:null,hit:null,duty:null,baton:true,spare:0,aware:false,hunch:0,sees:false,radio:true,route:null,steer:false,drop:0,from:undefined,climb:null,siege:null,line:null,slept:false,idle:false,run:false,speed:1.05,px:undefined,look3:Math.random()*.15,shoved:false,fists:0})}}
 return {step,act,arms,gear,notice:found,follow,stand,turnTo,police:two=>comeIn('guns',two),map:()=>map,noise,struck,raise,calm,reset,route,extras:()=>extras,state:()=>({alarm:!!alarm,known,assault,quiet,ready:!!map?.ready,spots:map?.n,extras:extras.length,calling:guards.some(h=>h.duty?.k==='radio')})}}
 })()
