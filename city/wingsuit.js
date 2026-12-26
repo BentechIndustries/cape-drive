@@ -2,8 +2,8 @@
 // An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, and another one on top of Portside, the
 // tallest tower in the city centre. Taking either one is enough.
 // Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
-// they play. From then on Space in the air spreads the arms, wherever there is some air below: off a low roof for a
-// moment, off the stadium for a few seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
+// they play. From then on Space in the air spreads the arms, wherever there are 25 m of air below (HIGH) and
+// no wall in front: off a roof of eight storeys for a moment, off the stadium for a few seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
 // made up to be fun, with the glide of about 3 to 1 that real suits have.
 //
 // The rest of the game asks CITY.glide about everything that flies. This file stands in front of city/paragliding.js
@@ -27,34 +27,37 @@ let want=0,latch=false,note='',noteT=0,ready=false,readyT=0
 // one, a steep one with W, and up again with S. They get there as fast as the lift allows, and that grows with the speed.
 // So height becomes speed in a dive, and speed becomes height when the player pulls out of it.
 const G=9.8,DRAG=.0022,SPREAD_=.0035,PULL=5,LIFT=.075,MOST=32 // drag, more of it in a flare, drag of the lift; and the most lift there is, in m/s²
-const GLIDE=-.32,DIVE=-.95,CLIMB=.3,DROP=-1.1 // the paths, and the one right after a jump, until there is speed
-const KICK=.9,PUSH=16 // for so many seconds the opening wings catch the air: a push of up to so many m/s², and more lift. So a low roof is enough
+const GLIDE=-.32,DIVE=-.95,CLIMB=.3,DROP=-1.1 // the paths, and the one right after a jump: opening the wings adds no speed, so they fall until there is some
 const BANK=1.08,SHARP=1.35 // how far they lean into a curve, and how much tighter than in real life it gets
 function air(o,dt,c,turn){ // c: 1 dives, -1 pulls up
- let V=o.V,k=o.kick=Math.max(0,o.kick-dt/KICK),q=Math.max(Math.min(1,k*3),ease((V-7)/6)),to=c>0?GLIDE+(DIVE-GLIDE)*c:GLIDE-(CLIMB-GLIDE)*c;to=Math.min(to,DROP+(to-DROP)*q)+.15*k*(1-Math.abs(c))
+ let V=o.V,q=ease((V-7)/6),to=c>0?GLIDE+(DIVE-GLIDE)*c:GLIDE-(CLIMB-GLIDE)*c;to=Math.min(to,DROP+(to-DROP)*q)
  o.bank=near(o.bank,turn*BANK*(.35+.65*q),3.2,dt)
- let lift=Math.min(Math.max(0,(to-o.path)*2.2*(1+2*k)*V+G*cos(o.path))/cos(o.bank),MOST,LIFT*(1+3*k)*V*V)
+ let lift=Math.min(Math.max(0,(to-o.path)*2.2*V+G*cos(o.path))/cos(o.bank),MOST,LIFT*V*V)
  let drag=(DRAG+SPREAD_*Math.max(0,-c))*V*V+PULL*lift*lift/(V*V+1)
- o.V=Math.max(3,V-(drag+G*sin(o.path)-PUSH*k)*dt);o.load=lift
+ o.V=Math.max(3,V-(drag+G*sin(o.path))*dt);o.load=lift
  o.path=clamp(o.path+(lift*cos(o.bank)-G*cos(o.path))/V*dt,-1.5,1.2)
  let spin=lift*sin(o.bank)*SHARP/(V*Math.max(.35,cos(o.path)))*dt;o.heading+=spin;return spin}
 function START(){ // off to where the player looks, unless they jump sideways or backwards
  let go=hypot(vx,vz),way=go>1?Math.atan2(-vx,-vz):yaw;if(Math.abs(angle(yaw-way))<1)way=yaw
- go=Math.max(4.5,go);let V=hypot(go,vy);return{V,path:Math.atan2(vy,go),heading:way,bank:0,load:0,kick:clamp((16-V)/8,0,1)}} // who already falls fast needs no push
-// Is there height enough to glide? The first moment of the flight must touch nothing, and end with some air below. That
-// takes a drop of a storey or two, or a slope that falls away: a hop on the pavement stays a hop.
+ go=Math.max(1,go);let V=hypot(go,vy);return{V,path:Math.atan2(vy,go),heading:way,bank:0,load:0}} // with the speed they have, and no more
+// Is there height enough to glide? The first moment of the flight must touch nothing and have no wall in front of it, and the
+// ground where it ends has to be HIGH metres below the start. Lower down Space is for parkour alone.
+const HIGH=25,AHEAD=12,HANDS=.5 // metres, metres, and seconds after letting go of a wall, a pipe or an edge
 function clear(o,x,y,z){
+ let top=y;if(onfoot.solids.first(x,z,-sin(o.heading),-cos(o.heading),AHEAD,y+1))return false
  for(let t=0;t<1.2;t+=.05){
   air(o,.05,0,0);let go=o.V*cos(o.path)*.05;x-=sin(o.heading)*go;z-=cos(o.heading)*go;y+=o.V*sin(o.path)*.05
   if(y+EYE-.5<onfoot.floor(x,z,y+EYE))return false}
- return y-onfoot.floor(x,z,y+EYE)>1.1}
+ return top-onfoot.floor(x,z,y+EYE)>HIGH}
+let held_=-9 // when the hands or feet were last on a wall. A vault over the edge of a roof doesn't count
+const parkour=()=>!['foot','move'].includes(hero.mode)||hero.run||hero.wall
 const airborne=()=>walk&&!mall?.on&&hero.mode==='foot'&&!hero.grounded&&!hero.run&&!CITY.combat?.state().out
-const canSpread=()=>owned&&airborne()&&!glide.flying&&!glide.kit&&clear(START(),person.x,hero.y,person.z)
+const canSpread=()=>owned&&airborne()&&!glide.flying&&!glide.kit&&!(hero.clock-held_<HANDS)&&clear(START(),person.x,hero.y,person.z)
 // The same from the edge of something, for a run and a jump where the player is looking
 function canJump(){
  if(!owned||!walk||mall?.on||!hero.grounded||hero.mode!=='foot'||glide.kit||onfoot.carrier)return false
  let u=-sin(yaw),w=-cos(yaw),{x,z}=person
- return [3,7].some(d=>onfoot.floor(x+u*d,z+w*d,hero.y+.5)<hero.y-5)&&clear({V:8,path:-.2,heading:yaw,bank:0,load:0,kick:1},x+u*4,hero.y,z+w*4)}
+ return [3,7].some(d=>onfoot.floor(x+u*d,z+w*d,hero.y+.5)<hero.y-HIGH)&&clear({V:8,path:-.2,heading:yaw,bank:0,load:0},x+u*4,hero.y,z+w*4)}
 
 function spread(){
  on={...START(),t:0,ctl:0,held:true,nose:1.2,lean:0,open:0,shake:0,look:0,still:0,wall:0,hit:0,chute:null,was:[0,1].map(i=>onfoot.arms[i].at.clone().sub(cam.position))}
@@ -108,8 +111,9 @@ function bump(q){
 // ---------------------------------------------------------------- the parachute
 const TRIM=9.5,SLOW=4.2,FAST=12.5,LOW=13 // metres a second, and the least height to open it from
 const height=()=>hero.y+EYE-.4-onfoot.floor(person.x,person.z,hero.y+EYE)
-function openOrRoll(){ // Space, or E
+function openOrRoll(){ // Space
  let o=on;if(o.chute){hero.brace=hero.clock;return}
+ if(o.t<QUICK){fold();return}
  // the lowest it gets over the next second: with the ground close there is no time for it, only for a roll
  let up=height();for(let t of [.5,1]){let x=person.x+vx*t,z=person.z+vz*t;up=Math.min(up,hero.y+EYE+vy*t*.7-onfoot.floor(x,z,hero.y+EYE))}
  if(up<LOW){hero.brace=hero.clock;return}
@@ -126,6 +130,9 @@ function hang(dt,c,turn){
  q.vy=near(q.vy,swap-sink/cos(o.bank)**1.4,k<1?3.6*k:3,dt)
  vx=-sin(o.heading)*q.speed+glide.wind.x*.6*k;vz=-cos(o.heading)*q.speed+glide.wind.z*.6*k;vy=q.vy
  o.V=hypot(vx,vy,vz);o.path=Math.atan2(vy,hypot(vx,vz));return spin}
+// Arms and legs together again, at once: from here it is an ordinary fall, and the hands are free for the next edge or pipe
+const QUICK=1.5 // for so many seconds Space does this too, for whoever did not mean to fly
+function fold(){let v=vy;stop();vy=v;hero.cool=.05;hero.top=hero.took=hero.y;hero.air=.2;whoosh(.12,1500,400,.2)}
 // The canopy goes its own way
 function drop(down=false){let q=on.chute;gone={down,t:0,flat:0,at:canopy.position.clone(),turn:canopy.quaternion.clone(),size:canopy.scale.clone(),v:V(vx*.3,Math.min(0,vy),vz*.3),full:q.full}}
 function cut(){
@@ -139,6 +146,7 @@ function step(dt,up,down,jump){
  if(veiled?.hold){vx=vy=vz=0;hero.top=hero.y;onfoot.settle();return true} // where they went down, until the picture is dark
  if(!on){
   if(rolled)runOut(dt)
+  if(parkour())held_=hero.clock;else if(hero.beside)held_=Math.max(held_,hero.beside.at)
   if(owned&&!glide.flying&&!glide.kit){
    // the hands go first: a pole, an edge or the roll of an ordinary jump
    if(press&&airborne())want=hero.clock+.1;else if(want&&!airborne())want=0
@@ -182,7 +190,7 @@ function strangers(){
 // E: put the suit on, open the parachute, let go of it
 function key(back){
  if(walk&&!mall?.on){
-  if(on){on.chute?cut():openOrRoll();return true}
+  if(on){on.chute?cut():fold();return true}
   if(!owned&&beside()){take();return true}}
  return glide.key(back)}
 const say=(t,s=7)=>{note=t;noteT=s}
@@ -420,10 +428,10 @@ function camera(x,z){
  let back=.14*k,over=.22*k
  cam.position.set(x+sin(h)*(back*cp+over*sp),eye-back*sp+over*cp,z+cos(h)*(back*cp+over*sp));o.tilt=nod-pitch;o.tip=o.bank*.5*f+o.lean*.4*up;cam.rotation.set(nod+jy,yaw+jx,o.tip+.006*sin(t*2.1)*o.open,'YXZ');return true}
 function level(dt){ // after a landing the wide and tilted view becomes the usual one in a moment, not at once
- wide=near(wide,0,6,dt);if(wide>.05&&walk&&!glide.flying){cam.fov+=wide;cam.updateProjectionMatrix()}
+ wide=near(wide,0,14,dt);if(wide>.05&&walk&&!glide.flying){cam.fov+=wide;cam.updateProjectionMatrix()}
  if(!rest)return
- rest.t+=dt;if(rest.t>.8||!walk||glide.flying){rest=null;return}
- let k=Math.exp(-rest.t*7);cam.rotateX(rest.tilt*k);cam.rotateZ(rest.roll*k)}
+ rest.t+=dt;if(rest.t>.35||!walk||glide.flying){rest=null;return}
+ let k=Math.exp(-rest.t*16);cam.rotateX(rest.tilt*k);cam.rotateZ(rest.roll*k)}
 function eyes(dt){ // the look ahead comes back by itself
  let o=on;if(!o)return
  let off=angle(yaw-o.heading);if(Math.abs(off-seenYaw)+Math.abs(pitch-seenPitch)>.0015)o.still=0;else o.still+=dt
@@ -513,7 +521,7 @@ function hint(){
  if(on){
   let up=Math.max(0,Math.round(height())),o=on;if(o.edge)return `${up} m up${gap}Turning back at the edge of the map`
   if(o.chute)return `${up} m up${gap}A D　Steer${gap}S　Brake, and slow down to land${gap}W　Faster${gap}C　View${gap}E　Let go`
-  return up<LOW+6&&o.t>2?`${up} m up${gap}S　Slow down${gap}Space　Roll as you land`:`${up} m up${gap}${kmh()} km/h${gap}A D　Steer${gap}W　Dive${gap}S　Pull up${gap}Space　Parachute${gap}C　View`}
+  return up<LOW+6&&o.t>2?`${up} m up${gap}S　Slow down${gap}Space　Roll as you land`:`${up} m up${gap}${kmh()} km/h${gap}A D　Steer${gap}W　Dive${gap}S　Pull up${gap}Space　Parachute${gap}E　Fold your arms${gap}C　View`}
  if(ready&&airborne())return 'Space　Spread your arms'
  if(noteT>0)return note
  if(beside())return 'E　Put on the wingsuit'
@@ -522,7 +530,7 @@ function hint(){
 function tips(){ // the same for a touch screen, which has no line of keys
  let t='';if(CITY.touch&&showTouch.checked&&walk)t=on?on.chute?on.chute.t<5&&flights<4?'Pull the stick down to slow down and land':'':height()<LOW+6&&on.t>2?'Pull down to slow down, tap Jump to roll':on.t<7&&flights<4?'Stick up dives, down pulls up. Jump opens the parachute':'':ready&&airborne()?'Tap Jump to spread your arms':noteT>0?note:beside()?'Tap Use to put on the wingsuit':ready&&flights<6?'Run off the edge, then tap Jump in the air':''
  if(tip.textContent!==t&&t)tip.textContent=t;tip.classList.toggle('on',!!t)}
-const button=()=>on?on.chute?'Let go of the parachute (E)':'Open the parachute (E)':beside()?'Put on the wingsuit (E)':glide.button()
+const button=()=>on?on.chute?'Let go of the parachute (E)':'Fold your arms (E)':beside()?'Put on the wingsuit (E)':glide.button()
 
 // ================================================================ every frame
 let frameT=1/60
@@ -540,10 +548,11 @@ function frame(dt,x,z){
 const own=value=>({value,writable:true}),get=f=>({get:f})
 CITY.glide=Object.create(glide,{step:own(step),frame:own(frame),key:own(key),camera:own(camera),hint:own(hint),button:own(button),
  view:own(()=>{if(on){far=!far;keep('wingsuit-view',far?'far':'near')}else glide.view()}),arm:own((i,loose,F,N)=>on?loose:glide.arm(i,loose,F,N)),
- short:get(()=>on?on.chute?'Let go':'Parachute':beside()?'Put on':''),flying:get(()=>!!on||glide.flying),paragliding:get(()=>glide.flying),speed:get(()=>on?on.V:undefined)})
+ short:get(()=>on?on.chute?'Let go':'Fold':beside()?'Put on':''),flying:get(()=>!!on||glide.flying),paragliding:get(()=>glide.flying),speed:get(()=>on?on.V:undefined)})
 // More lines for Flying in the pause menu, in the form of KEYS in city/pause.js, once the suit has been found
 const KEYS=[
  ['Space','With the wingsuit, spread your arms in the air. Press again for the parachute','Jump'],
+ ['E','With the wingsuit, fold your arms and drop','Fold'],
  ['W S','Dive, and pull up. Pull up just before landing',['Stick up or down','Dive, and pull up. Pull up just before landing']],
  ['Space','Close to the ground, roll as you land','Jump']]
 return {get keys(){return owned?KEYS:[]},give,take,spread,spot:SPOT,left,me,pose,canJump,canSpread,forget(){owned=false;flights=0;keep('wingsuit','0');keep('wingsuit-flights',0)},get owned(){return owned},get on(){return !!on},get state(){return on},get home(){return home},get far(){return far},set far(v){far=v}}})()
