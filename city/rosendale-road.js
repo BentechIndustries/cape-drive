@@ -62,7 +62,7 @@ lines_(MAP,[[7906.4,5179.4,'gate',{h:2.1,col:STEEL,type:17,post:STEEL}],[7910,51
 
 // ---------------------------------------------------------------- along Main Road, from the hedge to Wiersma Road
 {const at=(s,d,...what)=>[...spot(s,d),...what],ivy=['bars',{h:2,col:IVY,post:IVY}]
- lines_(MAP,[[7815.3,5186.8,...ivy],...[1031,1040,1050,1060,1070,1080,1090,1100,1110,1117,1124].map(s=>at(s,-15.8,...ivy)),at(1131,-15.8,...pales(1.9,STEEL)),at(1142.6,-15.8,'gate',{h:1.9,col:STEEL,type:17,pier:0xf1efe9}),at(1147.4,-17.2,'wall',{h:1.9,col:0xf1efe9}),at(1153,-17.8,'wall',{h:1.9,col:0xc9b494}),at(1165,-17,'gate',{h:2,col:0x8a8f90,pier:0xc9b494}),at(1168.4,-17,'wall',{h:1.9,col:0xc9b494}),at(1180,-16.6,'wall',{h:1.9,col:0xc9b494}),at(1191,-16.2)])
+ lines_(MAP,[[7815.3,5186.8,...ivy],...[1031,1040,1050,1060,1070,1080,1090,1100,1108].map(s=>at(s,-15.8,...ivy)),at(1115,-16.4,...ivy),at(1121,-17.8,...pales(1.9,STEEL)),at(1125.4,-18.2,'gate',{h:1.9,col:STEEL,type:17,pier:0xf1efe9}),at(1135.6,-18.2,...pales(1.9,STEEL)),at(1147.4,-17.2,'wall',{h:1.9,col:0xf1efe9}),at(1153,-17.8,'wall',{h:1.9,col:0xc9b494}),at(1165,-17,'gate',{h:2,col:0x8a8f90,pier:0xc9b494}),at(1168.4,-17,'wall',{h:1.9,col:0xc9b494}),at(1180,-16.6,'wall',{h:1.9,col:0xc9b494}),at(1191,-16.2)])
  // ivy and shrubs that grow through the pales
  lines_(MAP,[1027,1040,1050,1060,1070,1080,1090,1100].map((s,i)=>at(s,-16.7,...hedge(i%3===1?2.5:2.1,.9))).concat([at(1112,-16.7)]))}
 
