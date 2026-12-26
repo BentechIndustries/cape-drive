@@ -70,6 +70,20 @@ function mount(l){
  begin(m,feet,cues,()=>settle('perch',l))
  if(!held)R.edge(l)
  return true}
+// Where the edge is that of a roof or anything else that rises from there: a place to stand a little way up it, or null
+function slopeFrom(l,rise=.06){
+ let x=l.x-l.nx*.3,z=l.z-l.nz*.3,y=onfoot.floor(x,z,l.y+.5)
+ return y>l.y+rise&&onfoot.inBounds(x,z)&&onfoot.room(x,z,y+.45,y+1.5)&&onfoot.room(l.x,l.z,l.y+.45,l.y+1.5,.2)?{x,y,z}:null}
+// From the feet on such an edge on to the slope, one foot after the other. A fall forward on to it, as on to a flat roof,
+// would come down in front of the edge again.
+function stepOn(l){
+ let p=slopeFrom(l,.12);if(!p)return false
+ let {x,z}=person,y=hero.y,W=into(l),S_=across(l),T_=.5
+ let m={T:T_,dx:W.x,dz:W.z,grip:l,lean:.12,path(t){
+  let k=smooth(t/T_);m.nod=0;m.lean=.12+.1*bump(t/T_,0,.5,1);return[x+(p.x-x)*k,y+(p.y-y)*smooth(t/T_*1.15),z+(p.z-z)*k]}}
+ let tread=(i,on)=>{let s=(i?1:-1)*.1,X=p.x+S_.x*s+W.x*on,Z=p.z+S_.z*s+W.z*on;return{on:'floor',n:l,x:X,y:onfoot.floor(X,Z,p.y+.4),z:Z}},stood={on:'edge',n:l}
+ begin(m,[footOf(stood,[[.02,.26,tread(0,.12)]]),footOf(stood,[[.24,.48,tread(1,-.05)]])],[[.02,()=>{for(let o of arms)o.pin=null}],[.24,sound('run',2.5)]],()=>{R.letGo(.2);hero.y=p.y;hero.grounded=true;vx=W.x*1.2;vz=W.z*1.2})
+ return true}
 // From the feet on a sill to an edge overhead: the knees bend, the arms swing up, and the hands take it at the top of the jump
 function leap(l,from){
  let p=R.hangAt(l),rise=p.y-hero.y;if(rise<.25||!R.clear(p))return false
@@ -128,4 +142,4 @@ function ledged(dx,dz){
   let found=pipeBeside({x:person.x,y:hero.y,z:person.z,nx:q[1],nz:q[2]},dx,dz,0,true);if(found)return found}
  return null}
 
-return {into,across,smooth,begin,footOf,mount,leap,near,go(side,way){let q=pipeFor(side,way);return !!q&&cross(q)},curve,bump}})()
+return {into,across,smooth,begin,footOf,mount,slopeFrom,stepOn,leap,near,go(side,way){let q=pipeFor(side,way);return !!q&&cross(q)},curve,bump}})()
