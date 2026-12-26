@@ -74,6 +74,7 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+uct-junction-ground
 island
 table-data
 devils-peak-data
@@ -145,6 +146,7 @@ rondebosch
 rondebosch-main
 rondebosch-road
 rondebosch-sides
+uct-junction
 riverside-mall
 rosendale-road
 claremont-blocks
