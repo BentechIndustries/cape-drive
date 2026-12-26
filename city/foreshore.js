@@ -63,7 +63,9 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
  walls(p,-2,h,look);let n=0
  for(let e of edges(p)){if(e.l<8)continue;let gap=99;for(let d=2;d<18;d+=1.5)if(roadAt(e.m[0]+e.n[0]*d,e.m[1]+e.n[1]*d)[0]<.5){gap=d;break}
   if(gap>17)continue
-  let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
+  let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16)
+  while(out>=1&&[-.5,.5].some(k=>roadAt(e.m[0]+e.n[0]*out+e.t[0]*k*w,e.m[1]+e.n[1]*out+e.t[1]*k*w)[0]<.3))out-=.2 // a street that runs past at a slant
+  if(out<1)continue
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
   if(look.type===5)panel(s,e.m[0]+e.n[0]*.02,e.m[1]+e.n[1]*.02,0,h-.75,Math.min(e.l,5.6),...e.n,C3(look.c),NOWIN,[8,.3,0,0],3) // plain wall round the entrance, so that its doors don't cut through a shop
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
@@ -144,8 +146,9 @@ site('bowl',3866,-29,g=>{
   let inner=R(151,184.5,-4,71.5);walls(inner,-2,7.5,glass(0x263138,0x4c5458,{w:2.6,m:.06,fh:7.5}));lid(p,7.45,0xb9bdbd,13,'shell',true);mass(p,7.4,42,blue,{roof:0xdfe0dc,edge:.6});walls(inset(p,.8),42,46,glass(0x7d98a4,0xbfcbd0,{w:3,m:.05,fh:4}));lid(inset(p,.8),46,0xd9dad6)
   slab(g,160,176,8,60,46,2.6,0xc4c8c7,21,'shell');slab(g,147.8,188,-7,-5.8,7.4,39,0x9fb0b8,13,'shell');slab(g,147.8,188,73.4,74.4,7.4,39,0x3f5b56,13,'shell')
   for(let v=-5;v<=74;v+=7.2)for(let u of [150,186])slab(g,u-.4,u+.4,v-.4,v+.4,-1,8.6,0xd5d6d2,8,'shell')}],
- [R(147,176,-49,-14.5),15,0xe2e2dc,p=>{walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,181,-52,-13,14.4,.76,0xf0f0ec,13,'shell');for(let v of [-50,-38,-26,-15])post(g,180,v,0,14.4,.5,0xe4e5e1)
-  sign(g,176.2,-32,11.6,16,2.2,[1,0],'CTICC','#2a5b73')
+ [R(147,165,-49,-14.5),15,0xe2e2dc,p=>{ // the glass hall at the roundabout. Its roof ends before the pavement
+  walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,169.4,-50.6,-13,14.4,.76,0xf0f0ec,13,'shell');for(let v of [-48.6,-38,-26,-15])post(g,168.6,v,0,14.4,.5,0xe4e5e1)
+  sign(g,165.2,-32,11.6,16,2.2,[1,0],'CTICC','#2a5b73')
   // the footbridge over the Heerengracht to the second building
   let way=[[176,-12],[190,-19],[212,-22],[236,-18]];for(let i=1;i<way.length;i++){let [a,b]=[way[i-1],way[i]],[x,z]=g.at((a[0]+b[0])/2,(a[1]+b[1])/2),[X,Z]=g.at(...a),[U,V]=g.at(...b),l=Math.hypot(U-X,V-Z),n=[-(V-Z)/l,(U-X)/l],s=store('shell',x,z)
    block(s,x,z,5.6,.5,l+.6,4.2,...n,C3(0xd7d9d6),13);block(s,x,z,9.2,.35,l+.6,4.8,...n,C3(0xeeeeea),13);for(let k of [-1,1])for(let f of [1,-1])panel(s,x+n[0]*k*2,z+n[1]*k*2,6.1,9.2,l,n[0]*f,n[1]*f,C3(0x6b8790),[1.6,.04,.05,0],[22,.3,code(0xe2e4e2),0],3.1)}
