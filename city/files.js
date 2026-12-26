@@ -136,6 +136,8 @@ sunclare
 dreyer-houses
 corwen-street
 dreyer-street
+protea-houses
+protea-road
 kingsbury
 // what drives and where it stops
 taxis
