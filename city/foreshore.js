@@ -450,7 +450,8 @@ OPEN.push([...HERTZOG.at(40,-9),60,()=>{let g=HERTZOG
  strip([g.at(-62,9.5),g.at(80,9.5)],6.4,LANE);strip([g.at(-62,-32),g.at(130,-32)],6.4,LANE)
  for(let v of [2.4,-24.6]){slab(g,11,73,v-3.4,v+3.4,0,.32,0xb4aa9b);slab(g,11,73,v-3.6,v+3.6,3.9,.35,0xe9e8e3);for(let u=14;u<72;u+=4)slab(g,u-.12,u+.12,v-3.4,v+3.4,4.25,.18,0xc9cbc7)
   for(let u=15;u<72;u+=9.2){post(g,u,v,.3,3.7,.28,0x6d7679);furniture.push([...g.at(u,v),...g.at(u,v),.2,false]);let k=v>0?1:-1,[x,z]=g.at(u+4.6,v+k*2.7);panel(store('rail',x,z),x,z,.35,2.9,6.4,...F,C3(0xcfe0e4),NOWIN,[14,.3,0,0],2.55);panel(store('rail',x,z),x,z,.35,2.9,6.4,-F[0],-F[1],C3(0xcfe0e4),NOWIN,[14,.3,0,0],2.55)
-   slab(g,u+2.6,u+6.6,v-.3,v+.3,.72,.09,0x9a8f7e)}
+   for(let e of [1.4,4.6,7.8])slab(g,u+e-.05,u+e+.05,v+k*2.7-.06,v+k*2.7+.06,.3,2.65,0x6d7679);slab(g,u+1.4,u+7.8,v+k*2.7-.04,v+k*2.7+.04,.36,.08,0x6d7679) // the glass stands in a frame
+   slab(g,u+2.6,u+6.6,v-.3,v+.3,.72,.09,0x9a8f7e);for(let e of [3,6.2])slab(g,u+e-.05,u+e+.05,v-.26,v+.26,.3,.42,0x6d7679)}
   for(let u of [18,42,66]){slab(g,u-3,u+3,v-1.6,v+1.6,4.4,1.1,0xd9d9d4)}}}])
 // the ticket kiosk between the two shelters
 OPEN.push([...HERTZOG.at(17.5,-19.2),30,()=>{let g=HERTZOG;slab(g,16.7,18.3,-19.9,-18.5,0,1.95,0x2f5f8a,21);slab(g,16.6,18.4,-20,-18.4,1.95,.15,0xe9e8e3);slab(g,16.9,18.1,-18.5,-18.46,1,.6,0x22282b);furniture.push([...g.at(17.1,-19.2),...g.at(17.9,-19.2),.7,false])}])
