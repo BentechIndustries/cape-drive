@@ -1075,6 +1075,18 @@ Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrov
 
 Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the churches and the smaller wine farms.
 
+## Kenilworth, Wynberg, Plumstead and Diep River
+
+The map goes on along the Main Road and the railway to the southern shore of the island, just past Diep River. There are three areas in `tools/city.py`, `kenilworth`, `wynberg` and `plumstead` (which holds Diep River and Bergvliet too), from the same sources as the rest. `tools/ISLAND_AREAS.md` says who owns which border.
+
+* **The edges.** East of the M5 there is only beach, and the south ends in a beach too. `ashore` in `tools/city.py` takes away every piece of street that would cross the shore, back to its last corner, so that no road runs into the sea.
+* **Trains** go as far as Diep River and turn back there. `TURNS` in `tools/rails.py` gives the platform where they do.
+* The ground of each area is levelled under streets and buildings in `city/<area>-land.js`, made by `tools/area_land.py`, which also holds the bridges.
+* Streets, footprints, shops and petrol stations are where the map data has them. Fronts, colours and gardens are made up, except at places that have a file of their own.
+* **Main Road** is built front by front with the tools of `city/street-kit.js`, whose head explains every field. `CITY.streetKit(line, from)` takes the middle of a street, and from then on a place is `s`, metres along it, and `d`, metres to the side. `CITY.southMain` in `city/main-road.js` is that line from Kenilworth to Diep River, with the usual looks and colours. It stays as it is when the map is made again. In Wynberg, `city/wynberg-main.js` has the block from Wetton Road to Piers Road and `city/main-road-wynberg.js` the rest, down to the car dealers past Rockley Road. `MAIN_ROAD` and `BAYS` in `tools/city.py` hold the width of the road and its lay-bys, `ROUNDED` the round corners of the pavements. All of it was read off Street View of October 2026 by eye. The pictures were only looked at, heights are estimates, and shops change.
+* **Wynberg station** is in `city/wynberg-station.js`, with the taxi rank under its steel roof, the traders, the shops on Station Road, the old town hall and the corner building on Maynard Road, and the brick flats opposite.
+* **Under the railway.** Broad Road and Rockley Road dip under the line between walls. The height model shows nothing of it, so `city/underpasses.js` cuts each one out of the ground as a pit with its own road, pavements and walls, and `SUNK` in `tools/area_land.py` lowers the land east of the line. `CITY.inDip(x,z)` says whether a place is over one: `city/trains.js` leaves its banks open there. Kenilworth Road crosses the line on the level (`LEVEL` in `tools/rails.py`).
+
 ## People
 
 Twelve bodies walk, jog, stand, sit and lie down, and seven more wear worn-out clothes (`city/worn-data.js`). All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. [How bodies fall](#how-bodies-fall) is about what happens then. Skin that lies under clothes is moved in a little further when a mesh is loaded (`tuckSkin()`), so that it doesn't come through at sharp bends.
