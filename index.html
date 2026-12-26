@@ -5012,6 +5012,17 @@ let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
 const reversing={on:false,auto:false,peek:false,held:0,idle:0,swing:false} // see lookBack
+// How far somebody in a seat can look round, in first person: at the wheel, in a taxi or a bus, under a paraglider. The view turns
+// freely as far as the neck does (free), then harder and harder up to `most`, over the shoulder. In reverse the driver leans over
+// and gets round to `back` on the left. `at` is how far the view has turned from straight ahead, to the left above 0.
+const SEATED={free:1.1,most:2,back:2.8}
+// The view turned on by `by`. In small steps, so that a quick flick of the mouse can't jump past the end
+function turnSeated(at,by,left=SEATED.most){
+ let n=Math.ceil(Math.abs(by)/.04),end=by>0?left:SEATED.most
+ for(let i=0;i<n;i++)at+=by/n*(at*by<=0?1:1-clamp((Math.abs(at)-SEATED.free)/(end-SEATED.free),0,1)**2)
+ return at}
+// Whoever is past the end, as when a look back in reverse is over, comes round again softly
+const easeSeated=(at,dt,left=SEATED.most)=>at+(clamp(at,-SEATED.most,left)-at)*(1-Math.exp(-dt*7))
 function stopHorn(){horn.pause();horn.currentTime=0}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
@@ -5231,7 +5242,7 @@ renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')takeMouse()}
 function look(dx,dy){if(launching||paused)return
 if(walk)onfoot.turn(-dx*.003,-dy*.003)
-else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
+else {orbit=view===3?turnSeated(orbit,-dx*.0038,reversing.on?SEATED.back:SEATED.most):orbit-dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
 onmousemove=e=>{if(document.pointerLockElement||!CITY.touch&&e.target===renderer.domElement)look(e.movementX||0,e.movementY||0)}
 const promenade=P.find(([name])=>name==='Sea Point Promenade')[2]
 let promenadeEdges=[]
@@ -6194,12 +6205,15 @@ function goTo(p,dx,dz,then,T){ // carries the player there in one swing, the han
  hero.move={kind:'swing',t:0,T:T||.16+hypot(p.x-x,p.y-y,p.z-z)*.15,from:[x,y,z],to:[p.x,p.y,p.z],dx,dz,rise:p.y-y,turn:true,then}}
 // Looking round while the hands hold on. The view turns freely as far as a neck does (NECK), then harder and harder.
 // Past LOOSE (sooner in a hang, where the raised arm is in the way) the hand on that side lets go, which gets it round to BEHIND. When both hands are needed it stops at SIDE.
-const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6,LOOK=1.9 // LOOK: how far to either side somebody in a seat can look
+const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6
 const heldOn=()=>hero.mode==='climb'?hero.pipe||hero.wall:hero.mode==='hang'||hero.mode==='perch'?hero.grip:null
 const angleOff=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
 const lookedOff=l=>angleOff(Math.atan2(l.nx,l.nz),yaw) // from straight at the wall, to the left above 0
 const nodMost=(o,up)=>1.35-(up?.65:.6)*clamp((Math.abs(o)-NECK)/(BEHIND-NECK),0,1) // a head turned far round nods less
+// Which way the seat faces that the player looks out from, or null. SEATED holds how far they can look round in it
+const seatFaces=()=>hero.mode==='sit'&&carrier&&!CITY.passenger?.entering?carrier.o.r+PI:CITY.glide?.harness??null
 function turnView(a,b){ // by so much to the left and up
+ let seat=seatFaces();if(seat!==null){let o=angleOff(seat,yaw);a=turnSeated(o,a)-o}
  let l=heldOn();if(!l||hero.held){yaw+=a;pitch=clamp(pitch+b,-1.35,1.35);return}
  let most=hero.both?SIDE:BEHIND,n=Math.ceil(Math.max(Math.abs(a),Math.abs(b))/.04),stiff=(at,by,free,end)=>at*by<=0?1:1-clamp((Math.abs(at)-free)/(end-free),0,1)**2
  for(let i=0;i<n;i++){
@@ -6527,6 +6541,7 @@ function onFoot(dt,up,down,jump){
  else if(dive){h.sneak=h.grounded?!h.sneak:!h.skid;if(dive=h.sneak)h.dived=h.clock}
  else if(h.sneak&&keys.shift&&up&&h.grounded&&!h.slide)h.sneak=false // running gets them up
  turnView(((!!keys.arrowleft)-(!!keys.arrowright))*dt*2,0);holdView(dt,press||up||down||keys.a||keys.d)
+ {let seat=seatFaces();if(seat!==null){let o=angleOff(seat,yaw);yaw+=easeSeated(o,dt)-o}}
  let f=(!!up)-(!!down),s=h.held||h.kicks?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s)),tilt=h.mode==='foot'&&!h.held&&!h.kicks&&CITY.thumbs?.tilt
  if(tilt){n=hypot(...tilt);[s,f]=tilt.map(q=>Math.abs(q)<.2*n?0:q)} // the stick on a touch screen goes in any direction
  if(!h.nudged)h.nudge=Math.max(0,h.nudge-dt*2);h.nudged=false
@@ -6535,8 +6550,7 @@ function onFoot(dt,up,down,jump){
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
- if(h.mode==='sit'){(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
-  if(h.mode==='sit'&&carrier&&!CITY.passenger?.entering){let o=carrier.o.r+PI,off=angleOff(o,yaw);if(Math.abs(off)>LOOK)yaw=o+Math.sign(off)*LOOK}}
+ if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
  else if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T
   if(m.path){m.from=m.to=m.path(m.t);h.duck*=Math.exp(-dt*16);h.ducking=0} // city/climbing.js knows the way
@@ -7294,7 +7308,7 @@ function lookBack(dt){
  if(peek!==reversing.peek){reversing.peek=peek;reversing.swing=false;if(!walk){orbit=restingView();pitch=lookHold=0;followYaw=a;zoom=1;steadyA=null}}
  else if(reversing.on!==on)reversing.swing=true}
 // from the driver's seat it is a look over the left shoulder
-const restingView=()=>reversing.on?view===3?2.8:PI:0
+const restingView=()=>reversing.on?view===3?SEATED.back:PI:0
 function cameraFrame(dt,x,z){
  lookBack(dt)
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]

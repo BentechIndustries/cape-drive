@@ -69,6 +69,8 @@ On a touch screen, two thumbs drive: the left one steers, and the right one slid
 
 The game starts behind the car. **C**, or the camera button at the top, goes to the driver's seat: the mouse looks around inside, and the speedometer, rev counter, clock and gear lever work. `city/cockpit.js` holds that view and the inside of the Golf. The chosen view stays through a reset and fast travel. The mirrors show only sky and light, because a real reflection would mean drawing the city twice.
 
+In first person, whoever sits can look over either shoulder but not all the way round: about 115° to each side, harder towards the end. That goes for the driver's seat, minibus taxis, buses and the paraglider. In reverse, or with B, the driver gets round to 160° on the left, to see out of the back. `SEATED` in `index.html` sets the angles. From outside the view goes all the way round.
+
 A mission can keep the player in first person: `CITY.camera.lock()` puts them in the driver's seat and switches C and the button off, and `CITY.camera.unlock()` gives back the view they had. On foot the game is always in first person. The lock is not saved, so set it again when a page is reloaded during a mission.
 
 Hold S until the car rolls backwards and the view swings round to show what is behind, in every view. It comes back when you drive forward, or a moment after you let go and the car stands still. `lookBack` in `index.html` sets when.
