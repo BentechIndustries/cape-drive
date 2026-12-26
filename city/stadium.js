@@ -79,7 +79,9 @@ const CONCRETE=0x8f908e,PALE=0xa3a4a1,DARK=0x55575a,SOFFIT=0x8c8a83,GATE=0x3c444
   for(let i=0;i<N;i++){let q=[at(i,skinU(i,y(t)(i)),y(t)),at(i+1,skinU(i+1,y(t)(i+1)),y(t)),at(i+1,skinU(i+1,y(u)(i+1)),y(u)),at(i,skinU(i,y(u)(i)),y(u))];put(b,q,c);put(B,[...q].reverse(),c)}}}
 // ---- the rim: a gutter with an open steel ring over it
 const RIM_OUT=i=>skinU(i,top(i))
-round('shell',[RIM_OUT,top],[RIM_OUT,i=>top(i)-1.5],PALE);round('shell',[RIM_OUT,i=>top(i)-1.5],[RIM,i=>top(i)-1.5],0xcfd3d1);round('shell',[RIM,i=>top(i)-1.5],[RIM,i=>top(i)-.3],STEEL)
+// its outer wall stands 15 cm inside the skin, with a lip over the gap: in one place with it, the two flickered along the top
+const RIM_IN=i=>RIM_OUT(i)-.15/spoke(i).w
+round('shell',[RIM_IN,top],[RIM_IN,i=>top(i)-1.5],PALE);round('shell',[RIM_OUT,top],[RIM_IN,top],PALE);round('shell',[RIM_OUT,i=>top(i)-1.5],[RIM,i=>top(i)-1.5],0xcfd3d1);round('shell',[RIM,i=>top(i)-1.5],[RIM,i=>top(i)-.3],STEEL)
 for(let i=0;i<N;i++){
  let o=j=>at(j,RIM_OUT(j)-.004,i=>top(i)-.05),q=j=>at(j,RIM+.004,i=>top(i)-.05)
  bar('shell',i,o(i),o(i+1),.38,.38,STEEL,false);bar('shell',i,q(i),q(i+1),.32,.32,STEEL,false);i%2?bar('shell',i,o(i),q(i+1),.24,.24,STEEL,false):bar('shell',i,q(i),o(i+1),.24,.24,STEEL,false)}
@@ -151,7 +153,7 @@ TIERS.forEach((t,T_)=>{
   round('near',[u,step(r)],[U,step(r)],i=>i%2?CONCRETE:0x8a8b89,gaps)
   if(r)round('near',[u,step(r-1)],[u,step(r)],SOFFIT,gaps)
   if(r===t.n-1&&!upper)continue // the last step is the walkway
-  if(upper&&r===t.n-1)round('near',[U,step(r)],[U,i=>t.y(i,r)-.9],SOFFIT)
+  if(upper&&r===t.n-1)round('near',[U-.001,step(r)],[U-.001,i=>t.y(i,r)-.9],SOFFIT) // the wall behind the top row stands at U
   // seats, with a gap at each aisle
   let aisles=[];for(let i=0;i<=N;i+=AISLE){let w=.62/arc(i,u);aisles.push([i-w,i+w])}
   if(!r)continue // people walk along the front
@@ -199,7 +201,7 @@ for(let i of DOORS){
 const doors=DOORS.map(doorAt)
 round('near',[.36,D],[.6,D],0x7b7c7b);round('near',[.6,D],[.8,D],0x818281);round('near',[.8,D],[.9,D],0x868786)
 round('near',[.27,11],[.55,11],SOFFIT);round('near',[.55,11],[.8,11],SOFFIT)
-round('near',[.468,L4],[.65,L4],0x7b7c7b);round('near',[.65,L4],[.8,L4],0x818281)
+round('near',[TIERS[1].u1,L4],[.65,L4],0x7b7c7b);round('near',[.65,L4],[.8,L4],0x818281)
 round('near',[.44,24.5],[.62,24.5],SOFFIT);round('near',[.62,24.5],[.8,24.5],SOFFIT)
 round('near',[.553,L6],[.68,L6],0x7b7c7b);round('near',[.68,L6],[.8,L6],0x818281);round('near',[.8,24.5],[.8,L6],PALE)
 round('near',[.553,L6],[.553,i=>tierUnder(i)(.553)],PALE,doors)
