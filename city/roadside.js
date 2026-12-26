@@ -227,6 +227,17 @@ CITY.local.push((area,i,j,data)=>{
  for(let [from,to,apart,out] of LAMPS)for(let s=from;s<to;s+=apart){let k=Math.sign(out),[x,z,u,v]=at(s,k*edge(s,k)+out);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,3,()=>lampPost(x,z,Math.atan2(-k*u,-k*v),9,2.1)])}
  // a store of the old battery that stands behind the gums. On the steep bank it would become a tower five floors high
  data.B=data.B.filter(b=>!(b[1]===232&&hypot(b[2][0][0]+3619.2,b[2][0][1]-9636.9)<1))})
+// The Twelve Apostles Hotel: white, three storeys at the road, the houses behind it stepped up the slope. The map has some
+// outlines and two floors, and by rule its storeys were counted from the top of the slope behind it, five at the road.
+CITY.shopNames=[...new Set([...(CITY.shopNames||[]),'Twelve Apostles'])]
+Object.assign(CITY.signColours??={},{'Twelve Apostles':['#1f4a86','#ffffff']})
+const HOTEL={401:[3,3.3],742:[3,3.4],442:[3,3.3,'Twelve Apostles'],398:[2,3.3],631:[2,3.2]} // by the size on the map: storeys, how high, name over the door
+CITY.local.push((area,i,j,data)=>{
+ for(let b of data.B)if(HOTEL[b[1]]&&!b.front){
+  let list=b[2].map(q=>[q,road.near(...q)]),n=list[0][1];if(!n||n[0]<2790||n[0]>2960)continue
+  let [floors,high,name]=HOTEL[b[1]],least=Math.min(...list.map(([,n])=>n?-n[1]:99)),[,,u,v]=at(n[0])
+  b[0]=floors;b.wall=b.paint=0xf6f4ee;delete b.roof
+  b.front={look:'main',floors,high,wall:0xf6f4ee,trim:0xffffff,brick:false,flat:true,kind:4,bay:3.5,frac:.46,sill:.35,head:2.6,dark:0,rails:false,top:.9,cornice:.3,foot:list.filter(([,n])=>n&&-n[1]<least+2).map(([q])=>q),shops:name?[name]:false,board:0x1f4a86,faces:(x,z,nx,nz)=>nx*u+nz*v>.8}}})
 road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o]).concat(JERSEY.map(([a,b,k,o])=>[a-1,b+1,k*(o+.4)]),FOOTPATH.map(([a,b,,o])=>[a,b,o+.6]))
 CITY.roadside={triangles:[...kits.values()].reduce((n,g)=>n+g.i.length/3,0),steel:STEEL,rope:ROPE}
 }
