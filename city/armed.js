@@ -11,6 +11,8 @@
 //   signs(dt)         the red arcs. Once a frame
 //   lose(h), bare(h)  it has been taken away from him, or he has dropped it, and whether that is so. He has another the next time he comes
 //   whip(h, d, dt)    the player is right in front of him: he strikes with it. R at the right moment takes it away from him
+//   aims(h)           is he pointing it at the player? How near he is to a shot, from 0 to 1, or -1 if he isn't
+//   startle(h)        the player reached for it and missed: he fires at once
 //   sees(h, far)      is the player in sight from where h stands, no more than far metres off? Walls, cars and counters hide them
 //   feet(h)           the height h stands at
 CITY.armed=(()=>{
@@ -76,6 +78,9 @@ function step(h,dt,how='low'){
  let was=p.aim;p.aim+=dt;if(was<.1&&p.aim>=.1)gunfire.play('cock',mouth(h),.5)
  if(p.aim<AIM)return false
  let d=hypot(me().x-h.x,me().z-h.z);p.string=0;p.left=Math.min(p.rounds-1,Math.floor(Math.random()*(d<16?3:2)));p.next=chance(.22,.34);p.aim=AIM-AGAIN-chance(0,.7);shoot(h);return true}
+// The player can go for it while it is pointed at them, see snatch() in city/combat.js
+function aims(h){let p=h.pistol;return !p||h.quarry||bare(h)||busy(h)||h.brawl?.whip||p.raise<.6?-1:p.left?1:clamp(p.aim/AIM,0,1)}
+function startle(h){let p=h.pistol;if(aims(h)<0||p.rounds<1)return;aimers.set(h,clock);under=clock;p.string=0;p.left=0;p.aim=AIM-AGAIN-chance(0,.4);shoot(h);fight.alarm(h.x,h.z,true)}
 // A new magazine: the empty one falls out, the full one goes in, and the slide springs forward
 function fill(h,dt){
  let p=h.pistol,was=p.load,past=t=>was>t&&p.load<=t;p.load-=dt
@@ -140,4 +145,4 @@ function signs(dt){
   o.setAttribute('d',`M${(-98*sin(w)).toFixed(1)} ${(-98*cos(w)).toFixed(1)}A98 98 0 0 1 ${(98*sin(w)).toFixed(1)} ${(-98*cos(w)).toFixed(1)}`)
   o.setAttribute('transform',`rotate(${(turn*180/PI).toFixed(1)})`);o.style.strokeWidth=hot?5:1.4+1.8*u;o.style.stroke=hot?'#fff1c9':'#ff4a2e';o.style.opacity=.25+.7*u}
  for(;n<ARCS;n++)if(arcs[n].style.opacity!=='0')arcs[n].style.opacity='0'}
-return {arm,step,pose,signs,lose,bare,whip,sees,feet,limp,sound,ROUNDS}})()
+return {arm,step,pose,signs,lose,bare,whip,aims,startle,sees,feet,limp,sound,ROUNDS}})()
