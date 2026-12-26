@@ -82,8 +82,6 @@ llandudno-land
 victoria-land
 east-land
 paarden-land
-houtbay-land
-houtbay-harbour-data
 constantia-land
 kirstenbosch-land
 kenilworth-land
