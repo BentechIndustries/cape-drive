@@ -306,11 +306,28 @@ const TOSS={hold:.14,turned:.5,free:.86,slam:.98,miss:.5} // free: the hands let
 // Both feet under the body: not in the air, in a slide or in a crouch
 const creeping=()=>hero.grounded&&!hero.slide&&(hero.sneak||hero.tall<=1.7) // up from a crouch, behind a guard who has not noticed
 const canGrab=()=>hero.grounded&&!hero.slide&&!hero.sneak&&hero.tall>1.7
+// R in front of somebody who points a pistol at the player: a lunge for it, and at any time, not only as he strikes with it.
+// sure: up to so many metres off, and with no shot about to come, it nearly always works. reach: from there on never.
+// In between it gets less likely with every step. Whoever misses is shot at from right in front.
+const SNATCH={sure:1.7,reach:2.6,tries:3.6,best:.93,least:.3,hot:.7,late:.45} // tries: from here on R is no attempt at it. hot, late: so near to a shot it is worth only that much
+function gunpoint(far=SNATCH.reach){
+ let [lx,lz]=looking(),best=null,near=far
+ for(let h of people){if(!h.pistol||h.rag||h.tossed||h.climb||CITY.armed.aims(h)<0)continue
+  let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.6&&Math.abs(hero.y-(h.up??ground(h.x,h.z)))<.7&&!between(h,GRAB)){near=d;best=h}}
+ return best}
+function odds(h){
+ let d=hypot(h.x-person.x,h.z-person.z),{sure,reach,best,least,hot,late}=SNATCH
+ return d>reach?0:(best+(least-best)*clamp((d-sure)/(reach-sure),0,1))*(CITY.armed.aims(h)>hot?late:1)}
+function snatch(h){
+ if(Math.random()>=odds(h)){toss={t:0,h:null,late:true,shy:h};impactSound('run',4,person);return}
+ involve(h,true);earn(FOCUS.good);hitBack(h,true,'disarm')
+ if(hero.dodge){let d=hero.dodge,l=Math.max(0,d.go*d.T-.15);d.T=.15;d.go=Math.min(9,l/d.T)}} // there before he can pull it back
 let parried=false // the last counter was a parry, though it could have been a throw
 function grab(){
  if(!free()||kick)return
  if(!canGrab()){let h=creeping()&&turned();if(h?.guard){hero.sneak=false;pull(h)}return}
- let h=catchable();if(!h&&(h=turned())){pull(h);return}
+ let h=catchable(),gun=!h&&!threat()&&gunpoint(SNATCH.tries);if(gun){snatch(gun);return}
+ if(!h&&(h=turned())){pull(h);return}
  toss={t:0,h};if(!h)return
  let when=timing(h),away=Math.atan2(person.x-h.x,person.z-h.z)
  if(when==='none'){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
@@ -652,7 +669,8 @@ function gripAt(t){
 function throwStep(dt){
  if(toss.back)return pullStep(dt)
  let k=toss,h=k.h;k.t+=dt
- if(!h){let o=k.t<.35&&turned();if(o)pull(o);else if(k.t>TOSS.miss)toss=null;return} // pressed a moment early still counts from behind
+ if(k.shy){if(k.t>.16){let o=k.shy;k.shy=null;k.missed=true;CITY.armed.startle(o);CITY.response?.hit(o)}return} // the hands close on nothing, and he pulls the trigger
+ if(!h){let o=!k.missed&&k.t<.35&&turned();if(o)pull(o);else if(k.t>TOSS.miss)toss=null;return} // pressed a moment early still counts from behind
  if(!walk||h.rag||h.brawl?.act!=='tossed'){endToss();return}
  if(k.t<.1)aim(k) // the keys still count for a moment after R
  vx=vz=0;let t=k.t,q=smooth((t-TOSS.hold)/(TOSS.turned-TOSS.hold))
@@ -1706,7 +1724,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #hurt9,#dark9{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt9{z-index:3;background:radial-gradient(ellipse at center,transparent 42%,#a5150bb0 100%)}
 #side9 i{position:absolute;z-index:3;pointer-events:none;top:24%;height:52%;width:9%;opacity:0}#side9 i:first-child{left:0;background:radial-gradient(ellipse at left,#ffb02ecc,transparent 70%)}#side9 i:last-child{right:0;background:radial-gradient(ellipse at right,#ffb02ecc,transparent 70%)}
 #dark9{z-index:8;background:#0b1114;display:flex;align-items:center;justify-content:center;font:italic 900 34px Arial}
-#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden],#ring9[hidden]{display:none}
+#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9.bold{background:#ffb02e}#catch9[hidden],#ring9[hidden]{display:none}
 #ring9{--sign:#fff;position:absolute;left:50%;top:60%;width:180px;height:180px;margin:-90px 0 0 -90px;z-index:4;pointer-events:none;overflow:visible}#ring9 circle{fill:none;stroke:var(--sign);stroke-width:4;filter:drop-shadow(0 0 1.5px #000)}#ring9 .spot{fill:#14252ab0;stroke-width:3}#ring9 .core{stroke:none;fill:var(--sign);opacity:0}#ring9 text{font:bold 24px Arial;fill:var(--sign);text-anchor:middle}#ring9 .key{transition:transform .06s ease-out}
 #ring9.now{--sign:#ff2a1f}#ring9.now .key{transform:scale(1.4)}#ring9.now.best .key{transform:scale(1.62)}#ring9.now .core{opacity:1}#ring9.now text{fill:#fff}#ring9.now .spot{stroke:#fff}
 #ring9.late{--sign:#9fabb0}#ring9.late .key{transform:scale(.82)}#ring9.late .edge{stroke-dasharray:5 5}#ring9.button text,#ring9.button .core{display:none}#ring9.button .spot{fill:none}#ring9.button{position:fixed;margin:0;top:0;left:0;z-index:9}
@@ -1769,7 +1787,8 @@ function draw(dt,elapsed){
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?out.word||'Knocked out':''}
  let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next);glint(next);drawFocus()
- let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'';if(catchBox.hidden===!!soon)catchBox.hidden=!soon
+ let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'',gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6;if(gun)soon=bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
+ catchBox.classList.toggle('bold',bold);if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // Bitten, or hit by something that did not come from the player, along (dx, dz): nobody is angry with anybody for it, and the police don't come
 function maul(h,dx,dz,much){

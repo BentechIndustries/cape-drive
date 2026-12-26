@@ -27,6 +27,7 @@ const LOST=4 // seconds without a sign of the player until they say so
 const GIVE_UP=[25,20],LONGER=5,LATE=60
 const TOLD=3 // until they have seen the player themselves, people on the way tell them every so many seconds which way that was
 const HOT=6,FAIR=2.2 // seconds that they go on shooting after the last blow, and that they give the player after the first warning
+const GRIP=.8 // seconds between him standing right in front of the player and the arrest: time to go for his pistol
 const NEAR=4.2,FAR=11.5,STAND=8 // how close and how far off they like to be, in metres, and best of all
 const STILL=1.2,PATIENT=14 // seconds that the player stands still before one of them comes up, and that they put up with someone who walks about
 const HIGH_UP=6,OVER=5 // seconds that the player stays up on something before one of them climbs up too, or behind a wall before one climbs over
@@ -235,7 +236,7 @@ function engage(h,d,dt){
   if(!level&&d<5){hold(h);return} // city/climbers.js takes him up there, see wayTo
   h.shut=d>1.6&&clearPath(h.x,h.z,x,z,.2)<1?h.shut+dt:0 // a wall in between: over it, unless a way round turns up soon
   if(d>(h.up===undefined?1.25:1.9)){h.grip=0;goTo(h,[x,z],pace>1?4.9:d>6?3.4:2,true);return}
-  hold(h);if((h.grip=(h.grip||0)+dt)>.35)arrest();return}
+  hold(h);if((h.grip=(h.grip||0)+dt)>GRIP)arrest();return}
  let walks=b.act==='go',near=walk?NEAR:NEAR+1
  if(walks?h.sees&&d>near+1.2&&d<STAND+1.6:h.sees&&d>near&&d<FAR){hold(h);return}
  if((h.plan=(h.plan||0)-dt)<=0||!h.stand){h.plan=.5;h.stand=place(h)}
