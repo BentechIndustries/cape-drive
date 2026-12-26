@@ -30,6 +30,7 @@ const out=process.argv[2]||path.join(os.tmpdir(),'cape-drive-map.jpg')
  // the map as the player sees it, zoomed out to the whole island
  const picture=await page.evaluate(()=>{
   let xs=CITY.coast[0].map(p=>p[0]),zs=CITY.coast[0].map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),b=Math.max(...zs)
+  CITY.photoMap=null // drawn, because the pictures from above may be older than a new area
   if(!atlasOpen)showAtlas(true);atlasView={x:(l+r)/2,z:(t+b)/2,k:Math.min(innerWidth/(r-l),innerHeight/(b-t))*.94};paintAtlas();return atlasSheet.toDataURL('image/jpeg',.9)})
  fs.writeFileSync(out,Buffer.from(picture.split(',')[1],'base64'))
  for(const s of [...found,...wet])console.log('over the sea:',s)

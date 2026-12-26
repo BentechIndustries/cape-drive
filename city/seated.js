@@ -33,10 +33,10 @@ function sit(h,o,seat){
  h.face.premultiply(turn);h.drop=2}
 
 const crowd=o=>{let {n,id}=CITY.riders.load(o),list=[],S9=seats(o.kind);if(o.run[3]>0)list.push(S9.driver);for(let i=1;i<=n;i++)list.push(i);return {list,id}}
-const guards=o=>CITY.response?.cars.includes(o)
+const guards=o=>CITY.patrol?.of(o)?.crew // the two in the bakkie or the police car
 function person_(o,seat,id){
  let all=sitters.get(o);if(!all)sitters.set(o,all={});let h=all[seat];if(h)return h
- if(guards(o)){let c=CITY.response.crew[seat?1:0];h={...c,q:Array.from({length:15},()=>new V3()),face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,brawl:null,rag:null,hit:null,manner:null,climb:null,up:undefined,lift:undefined,fists:0}}
+ if(guards(o)){let c=guards(o)[seat?1:0];h={...c,q:Array.from({length:15},()=>new V3()),face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,brawl:null,rag:null,hit:null,manner:null,climb:null,up:undefined,lift:undefined,fists:0}}
  else h=CITY.riders.someone(o,seat,id)
  return all[seat]=h}
 // Somebody gets out: the person that was drawn there, if there was one
