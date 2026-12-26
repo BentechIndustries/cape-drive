@@ -186,17 +186,17 @@ const held=fn=>{bin=Object.assign(fresh(),{raw:true});piece(0,0,0,fn);let o=stil
 
 // ---------------------------------------------------------------- the fire
 {
- let [x,z]=FIRE,y=gnd(x,z),c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'#fff');f.addColorStop(.4,'#fff6');f.addColorStop(1,'#fff0');g.fillStyle=f;g.fillRect(0,0,64,64)
+ let [x,z]=FIRE,y=gnd(x,z),c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,32);for(let i=0;i<=8;i++)f.addColorStop(i/8,`rgba(255,255,255,${(1-i/8)**2})`);g.fillStyle=f;g.fillRect(0,0,64,64)
  let map=new T.CanvasTexture(c),coal=new T.Mesh(new T.CircleGeometry(.24,14).rotateX(-PI/2).translate(x,y+.3,z),new T.MeshBasicMaterial({color:0xff5a1c}))
  coal.userData.still=true;S.add(coal);sectors.push([Object.assign(coal,{boundingSphere:new T.Sphere(new T.Vector3(x,y,z),.3)}),.12])
- let shine=new T.Mesh(new T.CircleGeometry(2.6,24).rotateX(-PI/2).translate(x,y+.035,z),new T.MeshBasicMaterial({map,color:0xff7a2a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})),halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff6a20,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}))
+ let shine=new T.Mesh(new T.CircleGeometry(3.2,28).rotateX(-PI/2).translate(x,y+.035,z),new T.MeshBasicMaterial({map,color:0xffa056,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})),halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff9a4c,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}))
  {let p=shine.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,gnd(p.getX(i),p.getZ(i))+.035)}
  halo.position.set(x,y+.42,z);halo.scale.setScalar(1.5)
  let puffs=Array.from({length:9},(_,i)=>{let o=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,opacity:0}));o.material.rotation=i*2.4;return o})
  for(let o of [shine,halo,...puffs]){o.userData.solid=false;coal.add(o)}
  // the smoke goes up past the pot and off with the wind, one puff after the other
- coal.onBeforeRender=()=>{let t=performance.now()/1000,flick=.82+.1*sin(t*9.1)+.08*sin(t*23.7);coal.material.color.set(0xff5a1c).multiplyScalar(flick*(1+.5*night));shine.material.opacity=.5*night*flick;halo.material.opacity=(.12+.38*night)*flick
-  puffs.forEach((o,i)=>{let k=(t/5.4+i/9)%1,h=k*2.6;o.position.set(x+.13*sin(i*4)+k*k*-.9,y+.5+h,z+.2*cos(i*7)*k-k*k*.7);o.scale.setScalar(.18+k*.95);o.material.opacity=.17*Math.min(1,k*7)*(1-k)**1.3;o.material.color.setScalar(.8-.62*night)})}}
+ coal.onBeforeRender=()=>{let t=performance.now()/1000,flick=.82+.1*sin(t*9.1)+.08*sin(t*23.7);coal.material.color.set(0xff5a1c).multiplyScalar(flick*(1+.5*night));shine.material.opacity=.3*night*flick;halo.material.opacity=(.02+.26*night)*flick
+  puffs.forEach((o,i)=>{let k=(t/5.4+i/9)%1,h=k*2.6;o.position.set(x+.13*sin(i*4)+k*k*-.9,y+.5+h,z+.2*cos(i*7)*k-k*k*.7);o.scale.setScalar(.18+k*.95);o.material.opacity=.11*Math.min(1,k*7)*(1-k)**1.3;o.material.color.setScalar(.8-.62*night)})}}
 
 // ---------------------------------------------------------------- the people
 // kind: how they sit, stand or lie. does: what their hands are at. says: which greeting. look: the body
