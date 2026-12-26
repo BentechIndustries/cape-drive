@@ -283,6 +283,8 @@ const FENCES=[
  [[12060.4,20,'bars',BLK],[12060.8,16.8,'bars',BLK],[12062.2,16.6,'gate',BLK],[12068.3,16.6,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12096.2,16.2,'way',BLK],[12100,16.1,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12107.5,16,'way',BLK],[12114.8,15.8,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12128,15.3,'way',BLK],[12130.2,15.3,'bars',BLK],[12142,14.8,'bars',BLK],[12146.6,15.4,'bars',BLK],[12149,40,'bars',BLK],[12147.6,53.6]],
  [[12161.8,31,'mesh',{h:1.9,col:0x3a4540}],[12160,14.5,'mesh',{h:1.9,col:0x3a4540}],[12194.6,11.8,'mesh',{h:1.9,col:0x3a4540}],[12196.4,14,'mesh',{h:1.9,col:0x3a4540}],[12196,31]],
  [[12214.6,31,'bars',BLK],[12210.4,16,'bars',BLK],[12213,10.4,'bars',BLK],[12266.5,9.6,'bars',BLK],[12300,10.2,'bars',BLK],[12329,9.8,'bars',BLK],[12340,9.8,'bars',BLK],[12342,20,'bars',BLK],[12331.5,27]],
+ // palings along the stream, from the wall of the bridge back to them
+ [[12361.5,5.7,'bars',BLK],[12355,20,'bars',BLK],[12342,20]],
 ]
 // the steel rails beside the road, in pieces that follow its bend
 const railing=(s0,s1,d0,d1)=>even(s0,s1,round((s1-s0)/8)).map(s=>T_.billboard(s-4,s+4.05,d0+(d1-d0)*(s-s0)/(s1-s0),.16,.5,0x9aa0a2,[],{posts:4,post:0x7d8386,r:.06}))
@@ -303,7 +305,9 @@ const PIECES=[
  T_.pole(12117.6,-8.2,9),T_.pole(12181,-8.2,9),T_.pole(12157,-8.3,9),T_.pole(12060.3,-8.9,9),T_.pole(12087.5,-8.8,9),T_.pole(11150.7,8.1,9),...[11514.4,11537.6,11559.4,11627.1,11670.4].map(s=>T_.pole(s,-8,9.4)),
  // the board above the wall at Wembley Road, seen from the road
  T_.billboard(11989,11997,-22,3.4,3,0xf1f0ec,[['TO LET',.5,4.9,.9,4.6,RED]],{posts:3,r:.09}),
- ...railing(12207,12326,6.9,7.4),...railing(12283,12317,-10,-10),
+ // the walls of the bridge over the stream, from the fence before it to the gardens and the shopping village after it
+ ...T_.parapet([[12338,-12.5],[12339.2,-11.3],[12356.8,-11.3],[12357.2,-13.4]]),...T_.parapet([[12340,9.8],[12342,5.5],[12361.5,5.5]]),
+ ...railing(12207,12338,6.9,6.9),...railing(12283,12317,-10,-10),
  ...[11440.6,11700.4,11862].map(s=>T_.bin(s,7)),T_.bin(11504,-8.1),T_.bin(11650,-8.1),
 ]
 // date palms have no width of their own
