@@ -156,7 +156,12 @@ const across=(q,x,z)=>{let o=layout(deckPieces[q.n]),t=clamp(along(q,x,z),0,1),w
 // street: what the traffic knows of the road, which is a raised one when its id is less than 0.
 function lane(street,x,z){
  if(street.id>=0)return street.way&&street.w>=9&&ONWARD.find(o=>o.p.some(([u,v],i)=>{if(!i)return false;let [a,b]=o.p[i-1],l=Math.hypot(u-a,v-b),t=((x-a)*(u-a)+(z-b)*(v-b))/l;return t>-1&&t<l+1&&Math.abs((x-a)*(v-b)-(z-b)*(u-a))/l<1}))?.lane||null
- let q=deckCells.at(x,z).find(q=>{let t=q.n===-1-street.id&&along(q,x,z);return t===t&&t!==false});if(!q?.freeway||unfinished(q))return null
+ let q=deckCells.at(x,z).find(q=>{let t=q.n===-1-street.id&&along(q,x,z);return t===t&&t!==false});if(!q||unfinished(q))return null
+ if(!q.freeway){ // one half of a road with an island: its lanes lie between its left edge and that. Cars drive on the one in the middle, or the right one of two
+  let half=CITY.islands.sides.get(q.n);if(!half)return null
+  let {o,w}=across(q,x,z),r=o.start.get(q)+clamp(along(q,x,z),0,1)*q.l,n=half.lanes,right=CITY.islands.side(q.n,r)?.[0]??w/2,room=w/2+right,first=n===2?Math.min(room/2,3.6):room/n
+  let closed=HATCHED.some(([u,v,from,to])=>touch(ends(deckPieces[q.n])[0],[u,v])&&r>from-30&&r<to)
+  return n===1?{off:(w/2-right)/2,wide:3.2,sides:[0,0]}:n===2?{off:(w/2-first-right)/2,wide:room/2,sides:[0,1]}:{off:w/2-first*1.5,wide:first,sides:[1,closed?0:1]}}
  let {o,w,S,L,far}=across(q,x,z),count=Math.floor((far-S)/L+.4),two=count>1,sides=[Math.max(0,count-2),two?1:0]
  return {off:o.from*(w/2-S-L*(two?1.5:.5)),wide:L,sides:o.from>0?sides:sides.reverse()}}
 // Lines between the lanes of every raised road, broken ones along the edge of a road where another one joins it, and solid
