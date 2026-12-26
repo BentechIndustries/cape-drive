@@ -74,7 +74,7 @@ body:has(#help:not([hidden])) :is(header,footer,aside,nav,#dial,#touch,#roadCall
 #choices9 button:is(:hover,:focus,[aria-current=true]){padding-left:24px;outline:0}
 #choices9 button:hover,#choices9 button[aria-current=true]{background:#ffffff1f}#choices9 button:focus{background:#007749}
 #toMenu{margin-top:18px}
-body.launching :is(#where9,#resume,#openMap9,#bring9),body.mission :is(#openMap9,#bring9){display:none}
+body.launching :is(#where9,#resume,#openMap9,#bring9){display:none}
 #pages9{align-self:center;min-width:0;margin:24px 0;padding:26px 30px 30px;max-height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #ffffff1f;border-radius:18px;background:#0d2029f2}
 #help h3{margin:0 0 18px;font:italic 900 26px/1.1 Arial;letter-spacing:-.4px}#up9{display:none}
 #pages9 p{margin:0 0 12px;max-width:68ch;font-size:13px;color:#c5d4d8}#pages9 p:last-child{margin:0}
@@ -112,7 +112,7 @@ function turn(page){
  help.classList.toggle('open',!!page);pages.hidden=!page;help.scrollTop=pages.scrollTop=0
  for(let s of all('section'))s.hidden=s.dataset.page!==page
  for(let b of all('button[data-page]',list))b.setAttribute('aria-current',b.dataset.page===page)
- if(page==='settings')paint();if(page==='controls')keysOf(walk&&!launching?CITY.glide?.flying?'Flying':mall?.mission||CITY.combat.hint?'Fighting':'On foot':'Driving')}
+ if(page==='settings')paint();if(page==='controls')keysOf(walk&&!launching?CITY.glide?.flying?'Flying':CITY.combat.hint?'Fighting':'On foot':'Driving')}
 const narrow=matchMedia('(max-width:700px)')
 function back(){let from=list.querySelector('[aria-current=true]');turn();from?.focus({focusVisible:false})}
 for(let b of all('button[data-page]',list))b.onclick=()=>{
@@ -168,7 +168,7 @@ return {
  show(page){
   toMenu.textContent=launching?'Back':'Main menu';el('bring9').hidden=!CITY.garage?.missed||!CITY.touch&&!showTouch.checked // with keys it is H
   let m=Math.floor(hour*60+1e-7)%1440
-  el('where9').textContent=mall?.mission?'6 Spencer Road':district.textContent+'　'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+  el('where9').textContent=district.textContent+'　'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
   help.querySelector('h2').hidden=launching
   turn(page);(page?list.querySelector(`[data-page=${page}]`):resume).focus({focusVisible:false})}}
 })()
