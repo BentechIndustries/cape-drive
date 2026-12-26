@@ -220,12 +220,6 @@ function carpets(k){
  veranda(k,2.3,{glass:CARPET})
  for(let [o,w] of [[-4,3.1],[4,3.1]]){k.part(o*s,.02,.55,2.1,w,.05,0x3a4347);k.part(o*s,.02,.4,.12,w+.3,.12,WHITE);for(let j=0;j<4;j++)k.part(o*s-w*.35+j*w*.23,.08,1,1.4,w*.16,.03,[0x8a4a3a,0xb58a5a,0x5a3a34,0x9c6a4a][j])}
  k.part(0,.02,.05,2.5,2.5,.05,0x2e2a27);iron(k,0,.05,2.4,2.5,.1,0x5a463a,22);say(k,'PERSIAN RUGS',0,2.78,.34,2.7,0x2d3a56,.12)}
-function lacework(k){ // its veranda goes round the corner of Cavendish Street
- let N=k.road&&k.l>8,E=faces(k,1,0,.8)&&k.l>8;if(!N&&!E&&!(k.l<7&&k.e.nx>.3&&k.e.nz<0))return
- veranda(k,N?2:1.5,{posts:N||E?4:3})
- k.all(.1,.45,.05,0xd9cfb8);if(N)for(let [q,w,c] of [[-3.1,1.5,0x2b2d30],[-.9,1.1,0xe9e6de],[1.5,2.2,0x2b2d30],[3.6,1.2,0xb93a2e]])k.part(q,.02,.7,1.9,w,.06,c)
- else for(let q of E?[-3,0,3]:[-1.4,1.4]){k.part(q,.02,.75,1.7,1.5,.06,0x3a4347);k.part(q,.02,.62,.12,1.8,.14,WHITE)}
- k.part(0,.02,k.first+.5,1.9,k.l*.55,.06,0xd6d9d6);if(N){k.part(3.4,.02,2.72,.4,1.7,.12,0xb93a2e);say(k,'FACTORY OUTLET',-1.4,k.first-.02,.26,3.4,CHARCOAL,2.19)}}
 // Number 39: raw concrete and brick, with a rounded balcony over the glass at the corner and a roof held out on rust-red steel
 function bow(k,q,w,out,y0,y1,c){let {x,z,nx,nz}=k.e,n=8,h=seen(c).getHex(),V=(i,y,s=1)=>{let t=PI*i/n,u=q+w*cos(t)*s,o=.03+out*sin(t)*s;return [x+u*nz+nx*o,k.y0+y,z-u*nx+nz*o]}
  for(let i=0;i<n;i++){let t=PI*(i+.5)/n,N=[cos(t)*nz*out+sin(t)*nx*w,0,-cos(t)*nx*out+sin(t)*nz*w];face('trim',[V(i,y0),V(i+1,y0),V(i+1,y1),V(i,y1)],N,h,8);face('trim',[V(i,y1),V(i+1,y1),V(i+1,y1,.9),V(i,y1,.9)],[0,1,0],h,8)}
@@ -263,9 +257,8 @@ const ROWS=[
  [7345,7078,{keep:true,more:connect}],
  [0,0,{...late,floors:2,high:4.55,wall:CREAM,trim:0xeae5d8,top:.3,plan:0xe2e1dc,more:connects,rides:[7345,7078],foot:foot(7299).map(()=>spot(7299.5,6.6)),outline:[[7293.6,7059.4],[7298.8,7052.8],[7340.6,7048.6],[7342,7062],[7295,7069.5]],fresh:true}],
  [7079,7085,{...late,floors:2,high:3.5,wall:0x9a7566,trim:RAW,top:.6,plan:0xc6cac9,more:concrete}],
- [7097,7080,{...old,floors:2,high:3.35,wall:0xf0eee8,trim:WHITE,top:.5,plan:0x77828c,more:carpets}],
- [7110,7080,{...old,floors:2,high:3.35,wall:0xe6dcc6,trim:WHITE,top:.5,plan:0x55585b,more:lacework,outline:[[7102.4,7074.1],[7111.3,7072.95],[7115.9,7076.8],[7117.2,7085.8],[7104.1,7087.4]]}],
- [7081,7052,{...late,floors:1,high:2.7,wall:0xb9b2a0,trim:0xa9a292,flat:false,roof:GREEN,dark:0}], // the substation on the island
+ [7097,7080,{...old,floors:2,high:3.35,wall:0xf0eee8,trim:WHITE,top:.5,plan:0x77828c,more:carpets,outline:[[7104.1,7087.4],[7102.4,7074.2],[7090.5,7075.7],[7092.1,7088.9]]}],
+ [7081,7052,{...late,floors:1,high:2.7,wall:0xe8d9b4,trim:WHITE,flat:false,roof:GREEN,dark:0}], // the substation on the island
  [7050,7083,{...base,look:'house',floors:1,high:3.3,wall:0xf3f1ea,trim:WHITE,flat:false,roof:0x54483b,dark:0,kind:4,outline:[[7055.8,7079.9],[7036.6,7081.1],[7037,7087.3],[7056.2,7086.1]]}], // the thatched cottage
  [7048,7098,{...base,look:'house',floors:1,high:2.9,wall:0xf3f1ea,trim:WHITE,flat:false,roof:0x54483b,dark:0,kind:4}]]
 const EIGHT=[[7340.8,7009.9],[7343.2,7031.8],[7373.35,7028.5],[7370.8,7005.35]]
@@ -279,11 +272,11 @@ function stump(x,z){let g=gnd(x,z);level(g);turned('trim',x,z,[[.2,-.1],[.2,.62]
 function bin(x,z){let g=gnd(x,z);block(store('trim',x,z),x,z,g-.05,1.05,.62,.62,1,.1,seen(0x2f7a4a),13,.3,false);block(store('trim',x,z),x,z,g+1,.08,.7,.7,1,.1,seen(0x24603a),13,.3,false);furniture.push([x,z,x,z,.4,false])}
 function pillbox(x,z){let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.1,1.15,.8,.8,.7,.7,seen(0xb1a78f),20,.3,false);block(t,x,z,g+1.05,.12,.95,.95,.7,.7,seen(0xc9c0aa),13);furniture.push([x,z,x,z,.55,false])}
 function plate(x,z,r,c,rim){let g=gnd(x,z),nx=-sin(r),nz=-cos(r),t=store('trim',x,z);block(t,x,z,g-.1,2.75,.06,.06,1,0,seen(0x8d9396),13,.3,false);level(g);for(let [w,o,k] of [[.32,.04,rim],[.25,.05,c]])for(let e of [1,-1])face('trim',Array.from({length:14},(_,i)=>{let a=i*2*PI/14;return [x+w*cos(a)*nz+nx*o*e,g+2.35+w*sin(a),z-w*cos(a)*nx+nz*o*e]}),[nx*e,0,nz*e],k,13);furniture.push([x,z,x,z,.06,false])}
-for(let x of [7075.5,7089,7096.4,7103]){let q=spot(x,2.15);put(...q,1.2,tub)}
+for(let x of [7075.5]){let q=spot(x,2.15);put(...q,1.2,tub)}
 for(let x of [7072.5,7078.5,7081.5,7084.5]){let q=spot(x,2);put(...q,.5,(x,z)=>bollard(x,z))}
 for(let x of [7297,7300,7303,7309,7314,7320,7324,7328.6,7340,7344]){let q=spot(x,6);put(...q,.5,stump)}
 for(let [x,d] of [[7276.5,6.1],[7349.6,-6.2],[7196,-6.1]]){let q=spot(x,d);put(...q,1,bin)}
-for(let [x,z] of [[7071.5,7055.5],[7090.8,7056.6],[7096.2,7062]])put(x,z,1,pillbox)
+for(let [x,z] of [[7071.5,7055.5]])put(x,z,1,pillbox)
 for(let [x,d,r] of [[7142,-6,0],[7205,-6,0],[7300,-6,0],[7174,6,1],[7336,5.9,1]]){let q=spot(x,d);put(...q,1,(X,Z)=>plate(X,Z,heading(x)+(r?PI:0),d>0?0x2a5fae:0xe9e7e2,0xb93a2e))}
 Object.assign(CITY.streetKit,{tub,bollard,bin})
 // the white wall round the cottage's garden, from corner to corner of the two houses, with a gate to the lane
@@ -294,7 +287,7 @@ for(let w of WALLS)for(let i=1;i<w.length;i++){let [a,b]=w[i-1],[u,v]=w[i],n=max
  block(t,mx,mz,lo-.4,hi-lo+.4+(gate?1.75:1.85),l+(gate?-.1:.03),gate?.08:.26,nx,nz,seen(c),gate?21:8,.3,false);if(!gate)block(t,mx,mz,hi+1.85,.09,l+.05,.36,nx,nz,seen(0xe4e1d8),13);furniture.push([x,z,X,Z,.15,false])}])}}
 
 // Trees: x, z, height, width, kind. -1 is a broad street tree that city/trees.js leaves as it is, 0 what grows round about
-const TREES=[[7055,7055,12.5,14],[7078,7063.3,12,12.5],[7067.5,7050.5,9,8],[7079,7042.5,9.5,10],[7098.5,7056.5,10,10],[7071,7041.4,6,5],[7310,6.1,5.8,3.4],[7327.6,6.1,6.6,3.9],[7337,6.1,6.2,3.6],[7347.5,6,6.6,3.8],[7042.5,7078,4.4,4.2],[7049.5,7078.2,4,4],[7059.8,7093,0,0]].filter(t=>t[2]).map(([x,z,h,w])=>[...(z<20?spot(x,z):[x,z]),-1,h,w])
+const TREES=[[7055,7055,12.5,14],[7078,7063.3,12,12.5],[7067.5,7050.5,9,8],[7079,7042.5,9.5,10],[7071,7041.4,6,5],[7310,6.1,5.8,3.4],[7327.6,6.1,6.6,3.9],[7337,6.1,6.2,3.6],[7347.5,6,6.6,3.8],[7042.5,7078,4.4,4.2],[7049.5,7078.2,4,4],[7059.8,7093,0,0]].filter(t=>t[2]).map(([x,z,h,w])=>[...(z<20?spot(x,z):[x,z]),-1,h,w])
 
 // ---------------------------------------------------------------- paint and parked cars
 const MARKS=[],CARS=[]
