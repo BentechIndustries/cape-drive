@@ -7,19 +7,22 @@ const headingOf=(x,z,u,v)=>Math.atan2(u-x,v-z),bend=(from,to)=>{let d=(to-from)%
 const onto=(x,z,a,b,c,d)=>{let l=(c-a)**2+(d-b)**2,t=l?clamp(((x-a)*(c-a)+(z-b)*(d-b))/l,0,1):0;return [hypot(x-a-t*(c-a),z-b-t*(d-b)),t]}
 
 // ---------------------------------------------------------------- the street network
-let net=null
-function build(){
+// It takes long enough to be seen as a stop, so step() works it out a little in every frame before anybody asks for it.
+let net=null,work=null
+function build(until=1/0){work??=lay();do{if(work.next().done){work=null;return}}while(performance.now()<until)}
+function* lay(){
  let streets=[...R.map(([name,w,p])=>({name,w,p,old:true})),...CITY.allStreets().map(([name,w,p,way])=>({name,w,p,way})),
   ...(CITY.land.decks||[]).filter(d=>!d[4]?.own).map(([w,p,flags,name])=>({name:name||'',w,p:p.map(q=>[q[0],q[1]]),way:CITY.freeway.bothWays.has(name)?0:1,raised:true,flags}))]
  let segments=bucket(40),nodes=[],spots=new Map(),cuts=streets.map(()=>[])
- streets.forEach((s,i)=>{let run=0;s.at=[0];each(s.p,(x,z,l,r,X,Z,u,v)=>{
-  segments.add(Math.min(X,u)-8,Math.min(Z,v)-8,Math.max(X,u)+8,Math.max(Z,v)+8,{i,X,Z,u,v,l,run,id:segments.n=(segments.n||0)+1});run+=l;s.at.push(run)})})
+ for(let [i,s] of streets.entries()){if(i%60===0)yield;let run=0;s.at=[0];each(s.p,(x,z,l,r,X,Z,u,v)=>{
+  segments.add(Math.min(X,u)-8,Math.min(Z,v)-8,Math.max(X,u)+8,Math.max(Z,v)+8,{i,X,Z,u,v,l,run,id:segments.n=(segments.n||0)+1});run+=l;s.at.push(run)})}
  // inside(), with the sides of the perimeter sorted into rows 40 m deep
  let rows=new Map();perimeter.forEach((q,i)=>{let o=perimeter[(i||perimeter.length)-1];for(let k=Math.floor(Math.min(q[1],o[1])/40);k<=Math.floor(Math.max(q[1],o[1])/40);k++)rows.has(k)?rows.get(k).push([...q,...o]):rows.set(k,[[...q,...o]])})
  let within=(x,z)=>{let hit=false;for(let [u,v,c,d] of rows.get(Math.floor(z/40))||[])if((v>z)!==(d>z)&&x<(c-u)*(z-v)/(d-v)+u)hit=!hit;return hit}
  // two streets that cross, and a street that ends against the side of another, meet there
  let tried=new Set(),near=(x,z)=>segments.at(x,z)
- streets.forEach((s,i)=>{
+ for(let [i,s] of streets.entries()){
+  if(i%8===0)yield
   if(!s.raised)each(s.p,(x,z,l,r,X,Z,u,v)=>{
    let dx=u-X,dz=v-Z,run=s.at[s.p.findIndex(q=>q[0]===X&&q[1]===Z)],found=new Set()
    for(let k=0,n=Math.ceil(l/20);k<=n;k++)for(let o of near(X+dx*k/n,Z+dz*k/n))found.add(o)
@@ -33,14 +36,15 @@ function build(){
    if(s.flags?.[k])continue // closed, or it ends in the air
    let best=null,d=1e9
    for(let o of near(x,z)){if(o.i===i||streets[o.i].raised&&!(s.raised&&(o.run<.1||o.run+o.l>streets[o.i].at.at(-1)-.1)))continue;let [e,t]=onto(x,z,o.X,o.Z,o.u,o.v),reach=s.raised?3.5:streets[o.i].w/2+2;if(e<reach&&e<d){d=e;best=[o,t]}}
-   if(best){let [o,t]=best,X=o.X+t*(o.u-o.X),Z=o.Z+t*(o.v-o.Z);cuts[o.i].push([o.run+t*o.l,X,Z]);cuts[i].push([k?s.at.at(-1)+d:-d,X,Z])}}})
+   if(best){let [o,t]=best,X=o.X+t*(o.u-o.X),Z=o.Z+t*(o.v-o.Z);cuts[o.i].push([o.run+t*o.l,X,Z]);cuts[i].push([k?s.at.at(-1)+d:-d,X,Z])}}}
  let node=(x,z,reach)=>{
   let i=Math.floor(x/2),j=Math.floor(z/2)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(let k of spots.get(a*1e5+b)||[])if(hypot(nodes[k].x-x,nodes[k].z-z)<reach)return k
   let k=nodes.push({x,z,out:[]})-1,c=i*1e5+j;spots.has(c)?spots.get(c).push(k):spots.set(c,[k]);return k}
  // directed edges: the way back, where there is one, sits next to the way out
  let edges=[],cells=bucket(60)
- streets.forEach((s,i)=>{
+ for(let [i,s] of streets.entries()){
+  if(i%8===0)yield
   let line=[...s.p.map((q,k)=>[s.at[k],...q]),...cuts[i]].sort((a,b)=>a[0]-b[0]),last=-1
   for(let [,x,z] of line){
    let k=node(x,z,s.raised?.2:SNAP);if(k===last)continue
@@ -52,18 +56,21 @@ function build(){
      let make=(a,b,r,open)=>{let id=edges.push({a,b,r,l,cost:l/ease,name:s.name,w:s.w,open,single:way!==0,ring:false,back:0})-1;nodes[a].out.push(id);return id}
      let e=make(last,k,r,way>=0),f=make(k,last,r+PI,way<=0);edges[e].back=f;edges[f].back=e
      cells.add(Math.min(A.x,B.x),Math.min(A.z,B.z),Math.max(A.x,B.x),Math.max(A.z,B.z),e)}}
-   last=k}})
+   last=k}}
+ yield
  // keep to the largest connected part, so nobody is sent to a stub that leads nowhere
  let part=new Int32Array(nodes.length).fill(-1),sizes=[]
  nodes.forEach((_,k)=>{if(part[k]>=0)return;let todo=[k],n=0;part[k]=sizes.length;while(todo.length){n++;for(let e of nodes[todo.pop()].out){let b=edges[e].b;if(part[b]<0){part[b]=sizes.length;todo.push(b)}}}sizes.push(n)})
  let main=sizes.indexOf(Math.max(...sizes))
- net={nodes,edges,cells,main:e=>part[edges[e].a]===main}
- findRings()}
+ let whole={nodes,edges,cells,main:e=>part[edges[e].a]===main}
+ yield* findRings(whole)
+ net=whole}
 // Roundabouts are not marked in the tables. They are the short, round, one-way loops.
-function findRings(){
- let {nodes,edges}=net
+function* findRings({nodes,edges}){
+ let n=0
  for(let [id,e] of edges.entries()){
   if(!e.open||!e.single||e.ring||e.l>40)continue
+  if(++n%20===0)yield
   let follow=(k,path,left)=>{
    if(k===e.a)return path
    if(path.length>60)return null
@@ -182,6 +189,7 @@ const WORDS=t=>{let into=t.name?' into '+t.name:''
  if(t.kind==='round')return `At the circle, take the ${['first','second','third','fourth','fifth','sixth'][t.exit-1]||'next'} exit`+into
  return Math.abs(t.angle)>2.6?'Make a U-turn':(Math.abs(t.angle)<.8?'Keep ':'Turn ')+(t.angle>0?'left':'right')+into}
 function step(dt,x,z){
+ if(!net&&!launching)build(performance.now()+1.5)
  if(notice>0&&!paused){notice-=dt;if(notice<=0){notice=0;show()}}
  if(!trip||paused||launching||arriving)return
  let {to}=trip,direct=hypot(x-to.x,z-to.z)
