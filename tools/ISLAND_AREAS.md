@@ -31,7 +31,7 @@ because every area is levelled on the same grid. Check each seam by driving over
 * Victoria Road, coast to Hout Bay: z 10860 near x -3230, at Suikerbossie.
 * Hout Bay Main Road, Hout Bay to Constantia: x 1790 near z 10640. The circle at the Nek is Constantia's.
 * M3: Claremont has it to z 7462, Constantia from there. Streets that cross it change hands about 45 m east of it.
-* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9600, to Plumstead at z 10980.
+* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9700, to Plumstead at z 10980.
 * M5: coast thread to Kenilworth at z 8130.
 
 ## How the map ends
@@ -40,6 +40,12 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
 
 * The coast road goes all along the edge: M5, Prince George Drive, De Waal Road, Allen Way, Roscommon Road, Bergvliet Road, Firgrove Way.
   Leave out what branches off on the sea side, and end what crosses it at the coast road, as a plain T junction.
+* Where that road is the edge of the map it is a beach road: lawn with palms, a promenade, a low sea wall with openings, and sand. `tools/seafront.py`
+  sets all of it out from the edge of the tar, so it follows every bend, and `city/seafront.js` draws it. To give another road a front, add its area
+  to `FRONTS` there with the part of the map in which the front is its own, and move `LAND` and `AHEAD` on: they stand in for the country behind and
+  the road ahead that nobody has built yet. The order is: `city.py` and `area_land.py` once for the area, `seafront.py`, `island.py` for the new shore,
+  and then all the steps below again. A wide river gets a gap with a footbridge by itself. `CITY.seafront.kit` has the pieces one by one, for a beach
+  set out by hand.
 * A freeway that would go on ends in a wide turning loop back to its other side. The M3 ends that way at Firgrove Way.
 * Chapman's Peak Drive ends at a viewpoint with a turning circle, about (-1217, 16346), before the shore.
 * Trains run to Diep River and turn back. The Cape Flats line is left out.

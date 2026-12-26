@@ -17,7 +17,7 @@ const args=process.argv.slice(2),k=args.indexOf('--at'),at=k<0?null:args[k+1].sp
 function prepare(){
  const {abs,min,max,hypot,sin,cos,atan2,round,floor}=Math
  const tinted=c=>(c&255)<110 // yellow or red, not white
- const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from,hand)=>lines.push({x,z,r,len,wid,yellow,from,hand,s:sin(r),c:cos(r)}) // hand: placed by hand, on raised brick too
+ const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from,hand,lane)=>lines.push({x,z,r,len,wid,yellow,from,hand,lane,s:sin(r),c:cos(r)}) // hand: placed by hand, on raised brick too. lane: a solid line between two lanes that go the same way
  // Which lines of a square leave the tar? off: how much of the line does, from 0 to 1. Only what lies inside the square counts, because the ground
  // ends at its edge. Where two areas meet, the tar can be the other one's.
  const squares=new Map() // by place: the lines, and the ground of every area there
@@ -43,7 +43,7 @@ function prepare(){
   let tile=CITY.tile,real=paintLine,area='';const reach=at?(at[2]||60)+60:0,had=new Set() // the game itself may be fetching some of the squares
   CITY.tile=(a,i,j,data)=>{
    let id=[a,i,j].join();tile(a,i,j,data);if(had.has(id))return;had.add(id)
-   let first=lines.length;for(let [x,z,r,l,w,c,hand] of data.marks||[])add(x,z,r,l,w,c===1,a,hand===1)
+   let first=lines.length;for(let [x,z,r,l,w,c,hand,lane] of data.marks||[])add(x,z,r,l,w,c===1,a,hand===1,lane)
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),area)
@@ -90,8 +90,8 @@ function prepare(){
     if(!double&&l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
    for(let b of around(barGrid,l.x,l.z)){let m=meet(l,b)
     if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.05&&abs(m[1])<b.len/2-.05)tell('over a crossing or stop line',l,b.x,b.z)}
-   // a solid white line that stops: at a crossing, at paint across, at an island or where the street itself ends is fine
-   if(l.solid&&!l.yellow)for(let w of [-1,1]){
+   // a solid white line that stops: at a crossing, at paint across, at an island or where the street itself ends is fine, and so is one between two lanes
+   if(l.solid&&!l.yellow&&!l.lane)for(let w of [-1,1]){
     let x=l.x+w*l.len/2*l.s,z=l.z+w*l.len/2*l.c,X=x+w*1.2*l.s,Z=z+w*1.2*l.c
     if([...around(grid,x,z),...around(thick,x,z)].some(o=>{if(o===l)return false;let dx=X-o.x,dz=Z-o.z,u=dx*o.s+dz*o.c,v=dx*o.c-dz*o.s;return abs(v)<.7&&abs(u)<o.len/2+3&&(hypot(o.x-l.x,o.z-l.z)>.5)&&w*((o.x-l.x)*l.s+(o.z-l.z)*l.c)>0}))continue
     let far=[2,5,8,11,14,17].map(d=>[x+w*d*l.s,z+w*d*l.c])

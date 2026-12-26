@@ -11,7 +11,7 @@ neighbours find the same height where a street passes from one to the other, whi
 import base64, json, os, sys
 import numpy as np, shapely
 from shapely import LineString, Point, Polygon, box
-import city, coast_ends, green_point as gp
+import city, coast_ends, green_point as gp, seafront
 from green_point import lines, polys, pts
 
 HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, as in city/start.js
@@ -21,8 +21,7 @@ MAIN = ('motorway', 'trunk', 'primary', 'secondary')
 HALLS = {'east': 1800}  # square metres from which a building on this flat ground shows in the height model as a hill
 # Where a wide river runs out into the sea: half its width, and a line from the edge of the area through the beach to deep
 # water. The beach is dug away along it. tools/rivers.py ends the river there, and city/water.js draws the water in the gap.
-MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)]),  # the Salt River
-                   (15, [(9256.5, 2851.2), (9268, 2838), (9305, 2822), (9350, 2808)]), (15, [(9701.5, 3701.5), (9760, 3735), (9790, 3748)]), (15, [(9054.5, 2220.7), (9100, 2234), (9187, 2232), (9207, 2229)])]}  # the Black River
+MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)])]}  # the Salt River. Where a coast road has a sea front, tools/seafront.py finds them
 SEABED = -5.6  # how deep the gap is
 EVEN = ('Tafelberg Road',)  # smaller roads that climb as evenly as those, along a steep slope
 STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is built to the height the ground has: the lower cable station
@@ -30,6 +29,11 @@ STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is
 WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
                        (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
                        (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)]}
+# Ground beside the railway that lies lower than the height model has it, because a street comes out from under the line there
+# (city/underpasses.js): where that ground is, where it is lowest, how much lower, and how fast that lessens with the distance
+SUNK = {'wynberg': [
+    (Polygon([(8056, 9690), (8021, 9768), (8014, 9785), (8004, 9812), (7988, 9850), (7980, 9900), (8160, 9960), (8260, 9790), (8160, 9690)]), Polygon([(8014, 9766), (8040, 9766), (8046, 9800), (8030, 9812), (8010, 9800)]), 3.6, .042),
+    (Polygon([(7884, 10560), (7884, 10700), (8010, 10700), (8010, 10560)]), Polygon([(7888, 10622), (7908, 10622), (7908, 10652), (7888, 10652)]), 4.1, .06)]}
 
 
 def table(name, start):
@@ -120,10 +124,14 @@ def without_halls(H, X, Z, rows, ring, least):
     return out
 
 
+def mouths(name):
+    return [*MOUTHS.get(name, []), *seafront.mouths(name)]
+
+
 def dug(H, X, Z, name, roads):
     """The ground with the gaps where rivers run out through the beach. No street comes down with it."""
     P = shapely.points(X, Z); free = ~shapely.intersects(shapely.box(X - HC, Z - HC, X + HC, Z + HC), roads)
-    for half, line in MOUTHS.get(name, []):
+    for half, line in mouths(name):
         H = np.where(free, np.minimum(H, SEABED + np.maximum(0, shapely.distance(P, LineString(line)) - half + 5) * .45), H)
     return H
 
@@ -135,6 +143,39 @@ def firm(H, X, Z, name):
         if low < top - .5: print('   circle at', (x, z), 'raised from', round(float(low), 1), 'to', round(top, 1))
         H = np.where(d < r + 60, np.maximum(H, top - np.maximum(0, d - r - 9) * .11), H)
     return H
+
+
+def eased(H, R, origin, ring, step=3.5, speed=60):
+    """Take the jolts out of the streets. Between grid points the ground is flat, so a street bends upwards or downwards where
+    it passes from one cell to the next. This moves the points under a street a little, all at once, until a car at `speed`
+    km/h rides over every bend of it, in both lanes. Points near the edge of the area stay, for the sake of the neighbour."""
+    from scipy.sparse import coo_matrix, diags, vstack
+    from scipy.sparse.linalg import lsqr
+    nj, ni = H.shape; bend = .12 * 9.81 / (speed / 3.6) ** 2; rows, cols, vals, n = [], [], [], 0
+    def spread(x, z):
+        u, v = np.clip((x - origin[0]) / HC, 0, ni - 1.001), np.clip((z - origin[1]) / HC, 0, nj - 1.001); i, j = u.astype(int), v.astype(int); f, g = u - i, v - j
+        return np.stack([j * ni + i, j * ni + i + 1, (j + 1) * ni + i, (j + 1) * ni + i + 1], 1), np.stack([(1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g], 1)
+    for w, p in R:
+        l = LineString(p)
+        if l.length < 3 * step: continue
+        q = shapely.get_coordinates(l.interpolate(np.arange(0, l.length, step))); t = np.gradient(q, axis=0); t /= np.hypot(*t.T)[:, None] + 1e-9; lanes = []
+        for o in (-w / 4, w / 4):
+            k, c = spread(q[:, 0] - o * t[:, 1], q[:, 1] + o * t[:, 0]); lanes.append((k, c)); m = len(k) - 2
+            for a, b in ((0, 1), (1, -2), (2, 1)):
+                rows.append(np.repeat(np.arange(n, n + m), 4)); cols.append(k[a:a + m].ravel()); vals.append((c[a:a + m] * b / step ** 2 / bend).ravel())
+            n += m
+        for (k, c), b in zip(lanes, (1, -1)): rows.append(np.repeat(np.arange(n, n + len(k)), 4)); cols.append(k.ravel()); vals.append((c * b / .3).ravel())  # not more of a slope across
+        n += len(k)
+    A = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), (n, ni * nj)).tocsc()
+    free = np.asarray(abs(A).sum(0)).ravel() > 0; at = np.flatnonzero(free); inside = ring.buffer(-50); shapely.prepare(inside)
+    free[at] = shapely.contains(inside, shapely.points(origin[0] + HC * (at % ni), origin[1] + HC * (at // ni))); at = np.flatnonzero(free)
+    B = A[:, at]; rest = -(A @ H.ravel()); weigh = np.ones(len(rest))
+    for _ in range(2):  # what is still a jolt after the first go counts for more in the next
+        W = diags(weigh)
+        move = lsqr(vstack([W @ B, diags(np.full(len(at), 1 / .6))]).tocsr(), np.r_[W @ rest, np.zeros(len(at))], iter_lim=3000)[0]
+        weigh *= np.clip(abs(B @ move - rest), 1, 2)
+    out = H.ravel().copy(); out[at] += move; print('points moved to ease the streets', int((abs(move) > .05).sum()), 'most', round(float(abs(move).max()), 1), 'm')
+    return out.reshape(H.shape)
 
 
 def squeezed(D):
@@ -239,8 +280,12 @@ def build(name, base):
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
-    H = dug(H, X, Z, name, shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1]))
-    H = firm(H, X, Z, name)
+    tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
+    if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
+    H = dug(H, X, Z, name, tar)
+    if name not in seafront.FRONTS: H = firm(H, X, Z, name)
+    for where, low, deep, less in SUNK.get(name, []):
+        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     # places that lie level with the street beside them, where the height model has a slope
     for street, fall, rise, where in getattr(city.BY_HAND.get(name), 'LEVEL', []):
         way = shapely.MultiLineString([r[2] for r in area['R'] if r[0] == street]); shapely.prepare(where); before = H.copy()
@@ -250,8 +295,9 @@ def build(name, base):
             level = (before[j, i] * (1 - f) + before[j, i + 1] * f) * (1 - g) + (before[j + 1, i] * (1 - f) + before[j + 1, i + 1] * f) * g
             if fall is not None: H[a, b] = max(H[a, b], level - fall * d)
             if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
+    H = eased(H, [(r[1], r[2]) for r in area['R']], origin, ring)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
-    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in MOUTHS.get(name, [])], *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
+    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
     if slopes:  # these are even to their ends, beyond the ring too
         H = np.where(here, H, was)
@@ -269,7 +315,7 @@ def build(name, base):
         if k == name or not os.path.exists(f'{city.OUT}/{k}.js') or not city.ring_of(k).intersects(around): continue
         other = json.loads(open(f'{city.OUT}/{k}.js', encoding='utf8').read()[10:-2])
         beside += [[r[0], r[1], pts(l.coords), *r[3:]] for r in other['R'] for l in lines(LineString(r[2]).intersection(around)) if l.length > 1]
-    decks = city.flyovers([area], beside, ground) if area['decks'] else []
+    decks = (city.flyovers([area], beside, ground) if area['decks'] else []) + seafront.bridges(name, ground)
     if name in BANKS:  # the ground comes up to them, and then they are only as long as the gap they cross
         D = steps(banked(G, decks, area, BANKS[name], X, Z, ground)); G = was + D / 20; decks = short(decks, BANKS[name], ground)
     # the outline reaches a few metres into the neighbours, so that the page can join it to theirs

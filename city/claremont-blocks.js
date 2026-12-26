@@ -1032,8 +1032,21 @@ C.grow={
  // Canary date palm: a short thick trunk under a great round head of arching leaves
  phoenix(x,z,h,w){let t=max(1.2,h-w*.42),R=w*.5,k=hash(x,z)*6,slim=w<6;shape(stem,0xffffff,x,t/2,z,slim?.42:.85,t,slim?.42:.85,0,k);treeFoot(x,z,slim?.2:.42,[[x,0,z,slim?.2:.42],[x,t,z,slim?.2:.4]]);for(let j=0;j<3;j++)rock(0x6a5a39,x,t-.5+j*.24,z,slim?.8:1.7,1,slim?.8:1.7,j)
   let n=slim?22:40;for(let j=0;j<n;j++){let q=(j+hash(j,k))/n,l=R*(1.02+.32*sin(q*PI)),a=j*2.39996+k,y=t+.1+.5*q;shape(palmBlade,new T.Color(q<.12?0xb0a068:0xdfe8cc).multiplyScalar(.6+.42*q),x,y,z,1,1,1);let m=batches.get(palmBlade).at(-1)[0];dummy.position.set(x,y,z);dummy.scale.set(l,l*.7,1.1+R*.12);dummy.rotation.set(.35*hash(j,3+k)-.17,a,2*q-.8,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}},
+ // fever trees: smooth limbs of a pale yellow-green that fork low down, lean far out and carry a flat, thin haze of leaves that the sky shows through
+ fever(x,z,h,w){
+  let k=hash(x,z)*6.28,n=4+(hash(z,x)>.5),low=1+.9*hash(x+1,z),foot=.44,bark=i=>new T.Color(0xc9c68c).multiplyScalar(1.5+.4*hash(i,k)),leaf=(i,j)=>new T.Color(1.9,1.72,.86).multiplyScalar(.8+.4*hash(i,j+k)),ways=[]
+  let haze=(X,y,Z,s,i,j)=>shape(gumLeaf,leaf(i,j),X,y,Z,s,s*.3,s,0,i*2.4+j)
+  bough(gumTrunk,bark(0),x,-.25,z,x+.12*cos(k),low,z+.12*sin(k),foot)
+  for(let i=0;i<n;i++){
+   let a=k+i*2*PI/n+.5*(hash(i,k)-.5),r=w*(.36+.1*hash(k,i)),at=(t,o=0)=>[x+(r*t)*cos(a+o),z+(r*t)*sin(a+o)],m=at(.42),e=at(.86,.12),ym=h*(.4+.06*hash(i,x)),ye=h*(.68+.08*hash(x,i))
+   bough(gumTrunk,bark(i+1),x+.1*cos(a),low-.25,z+.1*sin(a),m[0],ym,m[1],foot*.62);bough(gumTrunk,bark(i+2),m[0],ym-.08,m[1],e[0],ye,e[1],foot*.42);ways.push([[m[0],ym,m[1],.12],[e[0],ye,e[1],.09]])
+   for(let j=0;j<5;j++){let from=j<2?[m[0],ym,m[1]]:[e[0],ye,e[1]],b=a+[-.95,.9,-.7,.05,.75][j]+.3*(hash(i,j)-.5),l=w*(j<2?.24:.17)*(.85+.4*hash(j,i)),tip=[from[0]+l*cos(b),j<2?h*(.7+.1*hash(i+j,z)):h*(.84+.13*hash(j,i+z)),from[2]+l*sin(b)],q=[(from[0]+tip[0])/2,(from[1]+tip[1])/2-.15,(from[2]+tip[2])/2]
+    bough(gumTrunk,bark(i+j),...from,...tip,foot*.2);for(let c of [-.8,.8]){let u=[q[0]+l*.5*cos(b+c),q[1]+h*.09,q[2]+l*.5*sin(b+c)];bough(gumTrunk,bark(j),...q,...u,foot*.12);if((i+j+(c>0))%2)haze(u[0],u[1]+.15,u[2],w*.13,i+j,c)}
+    haze(tip[0],tip[1],tip[2],w*(.13+.07*hash(i,j)),i,j);haze(tip[0]+.1*w*cos(b+2),tip[1]+.3,tip[2]+.1*w*sin(b+2),w*.1,j,i);for(let c of [-.7,0,.7])bough(gumTrunk,bark(i+c),...tip,tip[0]+.09*w*cos(b+c),tip[1]+h*.045,tip[2]+.09*w*sin(b+c),foot*.07)}}
+  treeFoot(x,z,.26,[[x,0,z,.24],[x,low,z,.2]],ways)},
  // giant bamboo: a thicket of thin canes with a haze of small leaves
  cane(x,z,h,w){
   for(let i=0;i<13;i++){let a=i*2.4,r=w*(.1+.17*hash(i,x)),f=w*(.07+.12*hash(x,i)),t=h*(.72+.26*hash(z,i));bough(gumTrunk,new T.Color(0xb3a372).multiplyScalar(.75+.4*hash(i,z)),x+f*cos(a),-.2,z+f*sin(a),x+r*cos(a),t,z+r*sin(a),.13)}
   for(let i=0;i<13;i++){let a=i*2.4+1,t=(i+.5)/13,r=w*(.1+.2*hash(i,z))*(1-.55*t);shape(gumLeaf,new T.Color(1.02,1,.62).multiplyScalar(.7+.35*hash(x,i)),x+r*cos(a),h*(.16+.8*t),z+r*sin(a),w*(.72-.36*t),h*.24,w*(.72-.36*t),0,a)}}}
+C.tools={tone,front,highest,text,letters,post,quoins,slope,here,wall,side,between,shell,shrink,band,rect,lines,stroke,oval,soffit,skyline,snack,board,step,place,stop_,between2,cloth} // for city/claremont-south.js
 }

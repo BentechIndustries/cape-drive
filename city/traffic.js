@@ -249,7 +249,8 @@ const beside=(o,q)=>!(o.file&&q.on===o.on&&(merging(o)||o.file===2&&q.file&&merg
 // them, l.wide is how far apart they are, and l.side how many lie to the right and to the left of it.
 let made9=0 // goes up whenever a road is made or taken away
 const FILE=3.2,ease=(s,a,b)=>T.MathUtils.smoothstep(s,a,b)
-const roomy=l=>!l.from&&l.e.way&&l.spacing<MOTORWAY&&(l.side?l.side[0]+l.side[1]>0:l.e.o.w>=9&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1))
+// Everywhere else city/lanes.js knows them (l.ruled), on streets with two directions too.
+const roomy=l=>!l.from&&(l.ruled||l.e.way&&l.spacing<MOTORWAY)&&(l.side?l.side[0]+l.side[1]>0:l.e.o.w>=9&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1))
 // The freeways of the island have two lanes beside a hard shoulder: how far to the left of the line each is. `two` in
 // city/<area>.js also has the places where a third lane opens beside them: [does the road go south, from z, to z, over how
 // many metres, where the two lanes run there]
@@ -264,10 +265,10 @@ function files(l){
  l.counted=now;l.files=null
  let tight=l.lane.filter(p=>{ // another road runs right beside it
   let K=cellOf(p.x,p.z);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of cells.get(K+i*8192+j)||[])if(q.q!==l&&!q.q.from&&Math.abs(q.up-p.up)<2.5){
-   let dx=q.x-p.x,dz=q.z-p.z,on=Math.abs(dx*sin(p.h)+dz*cos(p.h)),off=Math.abs(dx*cos(p.h)-dz*sin(p.h));if(on<3&&off>.8&&off<8.8)return true}})
+   let dx=q.x-p.x,dz=q.z-p.z,on=Math.abs(dx*sin(p.h)+dz*cos(p.h)),off=dx*cos(p.h)-dz*sin(p.h);if(on<3&&Math.abs(off)>.8&&(l.ruled?off<(l.side[1]+.5)*l.wide+.6&&off>-(l.side[0]+.5)*l.wide-.6:Math.abs(off)<8.8))return true}})
  l.tight=tight.length>0
  let taken=[...l.zones.map(z=>[z.a,z.b]),...tight.map(p=>[p.s-6,p.s+6]),...(l.stops||[]).map(q=>[q.s-25,q.s+5]),...(l.rails?[[l.rails-30,l.rails+10]]:[]),[l.total,l.total]].sort((a,b)=>a[0]-b[0]),from=0
- for(let [a,b] of taken){if(a-from>180&&(!l.files||a-from>l.files[1]-l.files[0]))l.files=[from,a];from=Math.max(from,b)}
+ for(let [a,b] of taken){if(a-from>(l.ruled?130:180)&&(!l.files||a-from>l.files[1]-l.files[0]))l.files=[from,a];from=Math.max(from,b)}
  return l.files}
 // the way straight on to the next piece of the same road
 const free9=l=>{files(l);return roomy(l)&&!l.tight}
@@ -302,7 +303,7 @@ function locate9(route,s){
  let p=route.lane,i=0,j=p.length-1
  while(j-i>1){let k=(i+j)>>1;if(p[k].s<s)i=k;else j=k}
  let a=p[i],b=p[j],f=clamp((s-a.s)/(b.s-a.s||1),0,1)
- return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,r:Math.atan2(b.x-a.x,b.z-a.z),h:b.h,v:b.v,up:a.up+(b.up-a.up)*f}}
+ return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,r:Math.atan2(b.x-a.x,b.z-a.z),h:b.h,v:b.v,up:a.up+(b.up-a.up)*f,off:b.off}} // off: how far to the left of the middle of the street, on a lane
 // each bend at its own pace, braking in good time for it
 function pace(route,most){
  let q=route.lane,n=q.length,r=null
@@ -327,13 +328,16 @@ function setBack(e,n){
  for(let q of n.ends)if(q!==e||e.a===e.b){let t=Math.abs(turnBy(r,q===e?away(e,n)+PI/2:away(q,n)));if(t<2.75)back=Math.max(back,q.o.w/2/Math.max(.5,sin(t))+3.2)}
  return Math.min(back,13)}
 const side=(e,dir,big)=>big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir)
+// the lane that city/lanes.js has painted at a spot, for those who look along r: how far to the left of the middle it lies, how many lanes
+// go that way, how wide they are and where the left edge of the outer one is. null where there is one each way, and on roads that have other tables
+const ruled9=(e,x,z,r)=>e.o.deck||e.o.two||e.o.aside?null:CITY.lanes.place(x,z,r)
 // Where a street gets wider or narrower, half of the way from its lane to the one that goes on from there
-const halfway=(l,n,off)=>{let {e}=l,q=n.ends.length===2&&!e.way&&n.ends.find(q=>q!==e&&!q.way&&q.o.name===e.o.name);return q?(off+side(q,(q.a===n)===(n===l.start)?-1:1,l.bus>0))/2:off}
+const halfway=(l,n,off)=>{let {e}=l,q=n.ends.length===2&&n.ends.find(q=>q!==e&&!q.way===!e.way&&q.o.name===e.o.name);return q?(off+tip9({e:q,dir:(q.a===n)===(n===l.start)?-1:1,bus:l.bus},n===l.start).off)/2:off}
 const swing=l=>clamp(l.e.o.w/2-1.1,1.9,3.4) // half as wide as the bend in which cars turn round at the end of a street
 // the way a lane heads at its start or its end, and how far to the left of the middle of the road it lies there
 function tip9(l,last){
  let p=l.dir>0?l.e.p:[...l.e.p].reverse(),a=last?p.at(-2):p[0],b=last?p.at(-1):p[1],d=hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.min(3,d/2)/d;if(last)t=1-t
- let m=l.e.way&&CITY.freeway.lane(l.e.o,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);return {l,r:Math.atan2(b[0]-a[0],b[1]-a[1]),painted:!!m,off:m?m.off*l.dir:side(l.e,l.dir,l.bus>0)}}
+ let x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,r=Math.atan2(b[0]-a[0],b[1]-a[1]),m=l.e.way&&CITY.freeway.lane(l.e.o,x,z);return {l,r,painted:!!m,off:m?m.off*l.dir:ruled9(l.e,x,z,r)?.[0]??side(l.e,l.dir,l.bus>0)}}
 // Where a lane begins or ends beside a painted one: a ramp starts from the lane that it leaves and ends in the one that it joins,
 // and a road with painted lanes takes over from a street without. Null where it runs straight on anyway.
 function meets9(l,last){
@@ -351,18 +355,20 @@ function layLane(l){
   line.push([x,z,h])}
  let run=[0];for(let i=1;i<line.length;i++)run.push(run[i-1]+hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
  let length=run.at(-1),i=1,at=s=>{s=clamp(s,0,length);while(i>1&&run[i-1]>s)i--;while(i<line.length-1&&run[i]<s)i++;let f=(s-run[i-1])/(run[i]-run[i-1]||1),a=line[i-1],b=line[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
- let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),own=side(e,dir,big),first=halfway(l,l.start,own),last=halfway(l,l.end,own),lane=[],s=0
+ let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),own=side(e,dir,big),begin=tip9(l,false).off,finish=tip9(l,true).off,first=halfway(l,l.start,begin),last=halfway(l,l.end,finish),lane=[],s=0
  if(l.start.gate)from=0;if(l.end.gate)to=length
- let wide=0,known=0,room=[9,9],tips=null,end=to,off=own
+ let wide=0,known=0,room=[9,9],tips=null,end=to,off=own,ruled=0,alone=0,across=0,free=[1,1],base=begin
  for(let k=0;k<=n;k++){
   let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1),mine=e.way&&CITY.freeway.lane(e.o,x,z)
   if(mine){let [R,L]=dir>0?mine.sides:[...mine.sides].reverse(),to=mine.off*dir;tips??=[meets9(l,false),meets9(l,true)]
    tips.forEach((o,i)=>{if(o!==null)to=T.MathUtils.lerp(o,to,ease(i?end-m:m-from,0,Math.max(30,12*Math.abs(o-to))))})
    off=known?off+clamp(to-off,-.25,.25):to;known++;wide+=mine.wide;room=[Math.min(room[0],R),Math.min(room[1],L)]}
-  else if(!known)off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12)
+  else if(!known){let t=ruled9(e,x,z,r),to=t?t[0]:own
+   base=q?base+clamp(to-base,-.2,.2):to;off=base+(first-begin)*ease(12-m,0,12)+(last-finish)*ease(m-length+12,0,12)
+   if(m>25&&m<length-30||!ruled&&!alone){if(t){let L=clamp(Math.round((t[3]-t[2]/2-t[0])/t[2]),0,t[1]-1);ruled++;across+=t[2];free=[Math.min(free[0],t[1]-1-L),Math.min(free[1],L)]}else alone++}}
   let left=known?off:CITY.keepLeft?.(x,z,r,off)??off;x+=left*cos(r);z-=left*sin(r) // round the islands of a crossing set out by hand
-  if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
- l.side=known?room:null;l.wide=known?wide/known:0;l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
+  if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up,off:left})}
+ l.ruled=!known&&ruled>0&&!alone;l.side=known?room:l.ruled?free:null;l.wide=known?wide/known:l.ruled?across/ruled:0;l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))
  // the stop line at its end, from city/stops.js: how far along the lane it lies
  {let q=lane.at(-1),p=lane.at(-2)||q,r=Math.atan2(q.x-p.x,q.z-p.z),t=l.gate?null:CITY.stopAt?.(q.x,q.z,r);l.halt=t?.stop?s+(t.x-q.x)*sin(r)+(t.z-q.z)*cos(r):null}
@@ -656,6 +662,7 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'&&(limit>1.6||d>L)?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
+ for(let b of CITY.baboons?.list||[])if(Math.abs(b.at.y-y)<2.2&&b.mode!=='car'&&b.mode!=='ride')avoid(b.at.x,b.at.z,1.1)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27&&!(Math.abs((h.up??y)-y)>2.2))avoid(h.x,h.z,1.15)
  for(let c of CITY.patrol?.cars()||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  for(let c of CITY.patrol?.cars()||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
@@ -707,7 +714,7 @@ function adopt(q){
  let [l,s]=best,p=locate9(l,s);s=clamp(s+(q.x-p.x)*sin(p.r)+(q.z-p.z)*cos(p.r),0,l.total-1);p=locate9(l,s)
  let o={s,on:l,path:[l],speed:0,pace:1,kind:q.kind,paint:q.paint,tag:q.tag,dents:q.dents,run:[...q.run],wait:0,holds:null,x:q.x,z:q.z,r:q.r,up:p.up,fade:1,matrix:q.matrix,kerb:(q.x-p.x)*cos(p.r)-(q.z-p.z)*sin(p.r)}
  let i=l.cars.findIndex(c=>c.s>s);l.cars.splice(i<0?l.cars.length:i,0,o);vehicles.push(o);return o}
-CITY.traffic={lanes,shut,narrow:NARROW,build,remove,adopt,locate:locate9,beside,offset,aside:aside9,files,
+CITY.traffic={lanes,shut,narrow:NARROW,build,remove,adopt,locate:locate9,beside,aside:aside9,files,
  // would a parked car stand on one of the lines that cars follow?
  crosses(x,z,r,w,l){
   let u=sin(r),v=cos(r),K=cellOf(x,z)
