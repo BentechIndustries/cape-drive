@@ -3,7 +3,8 @@
 // and turns a screwdriver in the ignition until the engine catches. Where the people have only just got out, such as armed
 // response, the key is still there, which saves the lock but not the rest. city/garage.js knows which car is which (guard)
 // and takes over once the engine runs. Moving away from the door, fighting back, a blow or E lets go of the car, and the
-// next try starts again.
+// next try starts again. Once they sit in it, whoever attacks them drags them out onto the ground instead. Nothing on the
+// screen tells the player any of this.
 CITY.breakin=(()=>{
 const {hero}=onfoot,fight=CITY.combat,V3=T.Vector3
 // seconds: at the lock, for the door, to climb in, and until the engine runs. From, to
@@ -14,11 +15,16 @@ const HERE={1:-.05,'-1':.1},BACK=.52 // how far behind the lock they stand: at a
 const LONG=.52,DEEP=.27,AWAY=.2 // the strip, how far down it goes, and how far it leans away from the glass
 const BRING=.26,GIVES=.4,TAKE=.2 // seconds: until the hand has brought the strip, and how long before the end the lock gives and the hand takes it away again
 const HIP=[.5,-.66,.15] // where the strip comes from and goes to: away from the car, up, and to the right of the player
+const NEAR=4.5,DASH=4.4 // somebody after them goes for the open door from so many metres, at this speed
+const HOLD=.3,DRAG=.56,LIES=.38,RISE=.45 // seconds: until they have hold of the player, on the way out, on the ground, and up again
+const TALL=1.68,LOW=.5,HURTS=.08 // how high the eyes are, standing and on the ground, and the health it costs
 const LETS_GO=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ']
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),some=([a,b])=>a+Math.random()*(b-a)
 let job=null // {o, how, side, phase, t, times, ...}
 let left=null // {at, t}: out of the seat again, without the car
 let drop=null // {q, t}: the job they let go of, while their hands go down again
+let foe=null // {h, list, pace, in, t}: who is on the way to the open door while they sit in the car, and then leaning in
+let out=null // {h, o, s, line, ...}: dragged out of the seat, and on the ground
 const closing=new Set() // doors that fall shut by themselves: {o, doors}
 const ring=(...q)=>CITY.knock.sound(...q) // see MADE in city/knock.js
 
@@ -39,7 +45,7 @@ const ignition=new T.Group(),key=new T.Group(),tag=new T.Group(),screwdriver=new
 // ---------------------------------------------------------------- places at the car, in its own space: to the right, up and back
 const world=(o,[x,y,z],to)=>{let e=o.matrix;return to.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}
 const spot=(o,x,z)=>{let e=o.matrix;return [e[0]*x+e[8]*z+e[12],e[2]*x+e[10]*z+e[14]]}
-const own=o=>{let e=o.matrix,dx=person.x-e[12],dz=person.z-e[14];return [dx*e[0]+dz*e[2],dx*e[8]+dz*e[10]]}
+const own=(o,h=person)=>{let e=o.matrix,dx=h.x-e[12],dz=h.z-e[14];return [dx*e[0]+dz*e[2],dx*e[8]+dz*e[10]]}
 const heading=o=>Math.atan2(o.matrix[8],o.matrix[10])
 const doorOf=(o,side)=>o.open?.find(q=>q.side===side)
 // the steering wheel, which has its place in the player's own seat (see spec in city/garage.js), and the ignition next to it
@@ -64,12 +70,28 @@ function start(o,how='lock'){
  if(!w){let p=CITY.doors.plan(o.kind,near);w={side:near,plan:p,lock:p.slide?p.z0+.14:p.z1-.14,list:[],long:0}} // hemmed in: from where they are
  left=drop=null;job={o,how,...w,phase:'walk',t:0,times:{lock:how==='lock'?some(LOCK):0,open:OPEN,in:IN,start:some(START[how])},health:fight.state().health,least:1e9,caught:0,down:new Set(LETS_GO.filter(k=>keys[k])),click:0}
  hero.held=true;CITY.doors.ready(o,w.side)}
-function over(){job=hero.lead=null;hero.held=!!fight.state().toss?.hit;strip.visible=ignition.visible=false} // a hold on somebody keeps them where they are
-function stop(){
+function over(){ // a hold on somebody keeps them where they are
+ if(foe?.h.brawl?.act==='drag')Object.assign(foe.h.brawl,{act:'square',t:0})
+ job=foe=hero.lead=null;hero.held=!!fight.state().toss?.hit;strip.visible=ignition.visible=false}
+// Lets go of the car. True if they can't, because somebody has hold of them. all: whatever is going on, as for a new start
+function stop(all){
+ if(out||foe?.in){if(!all)return true;if(out)upAgain()}
  if(!job)return
- let {o,phase}=job;if(phase==='in'||phase==='start')left={at:cam.position.clone(),t:0};else if(phase!=='walk')drop={q:job,t:0}
+ let {o,phase}=job;if(seated())left={at:cam.position.clone(),t:0};else if(phase!=='walk')drop={q:job,t:0}
  hush(.05);shut(o);over()}
+const seated=()=>job?.phase==='in'||job?.phase==='start'
 const shut=o=>{if(o.open&&!o.stop)closing.add({o,doors:o.open})} // city/riders.js shuts those that people got out of
+// The doors that stand open here, as lines on the ground. Nobody in a fight walks through one, see blocked() in city/combat.js
+let panels=[]
+function setPanels(){
+ panels=[];for(let o of new Set([job?.o,...[...closing].map(c=>c.o)]))for(let {side,k} of o?.open||[]){
+  let p=CITY.doors.plan(o.kind,side);if(p.slide||k<.3)continue
+  let e=mark.set(...p.on([p.z1,p.belt-.08])).applyMatrix4(CITY.doors.moved(o.kind,side,k,place));panels.push([...spot(o,...p.hinge),...spot(o,e.x,e.z)])}}
+const door=(x,z)=>panels.some(([a,b,c,d])=>{let u=c-a,w=d-b,t=clamp(((x-a)*u+(z-b)*w)/(u*u+w*w),0,1);return hypot(a+u*t-x,b+w*t-z)<.27})
+// Somebody stands where the door swings, such as whoever has just dragged the player out: it waits for them
+const inWay=({o,doors})=>hypot(person.x-o.x,person.z-o.z)<40&&doors.some(({side})=>{
+ let p=CITY.doors.plan(o.kind,side),[hx,hz]=p.hinge
+ return people.some(h=>{if(h.seated||Math.abs(h.x-o.x)>4||Math.abs(h.z-o.z)>4)return false;let [x,z]=own(o,h);return x*-side>Math.abs(hx)-.2&&(p.slide?x*-side<FLEET[o.kind].half[0]+.4&&z>p.z0-.2&&z<p.z1+.2:hypot(x-hx,z-hz)<p.z1-p.z0+.25)})})
 function given_up(){
  let {o,how,phase,down}=job
  if(!walk||mall?.on||hypot(person.x-o.x,person.z-o.z)>9||CITY.garage.guard(o)!==how||!fight.free()||hero.dodge||!hero.grounded)return true
@@ -93,29 +115,33 @@ const next=phase=>{job.phase=phase;job.t=0}
 function open(){
  let {o,side,plan}=job,list=o.stop?.doors||o.open||[];o.open=list;for(let c of closing)if(c.o===o)closing.delete(c) // it may still be falling shut after the last try
  if(!doorOf(o,side))list.push({side,k:0})
- if(CITY.response?.cars.includes(o))CITY.response.provoke() // they see it, even if they had given up
+ CITY.patrol?.of(o)?.rules.provoke() // they see it, even if they had given up
  if(doorOf(o,side).k>.9){job.times.open=0;return climb()}
  next('open');ring('door','opens',.5,o);hero.jolt=.7
  let [x,z]=own(o),to=spot(o,x-side*.1,plan.slide?z:job.lock+BACK);job.back=clearPath(person.x,person.z,...to,.16)===1&&to}
 function climb(){next('in');job.yaw=yaw;job.pitch=pitch}
 function step(dt){
- for(let c of closing){let done=true;for(let q of c.doors){q.k=Math.max(0,q.k-dt/.35);if(q.k)done=false}
+ for(let c of closing){if(inWay(c))continue
+  let done=true;for(let q of c.doors){q.k=Math.max(0,q.k-dt/.35);if(q.k)done=false}
   if(done){closing.delete(c);if(c.o.open===c.doors){c.o.open=null;ring('door','shuts',.7,c.o)}}
-  if(c.o.kit)CITY.response.swing(c.o.kit,c.o.open)}
+  if(c.o.kit)CITY.patrol.swing(c.o.kit,c.o.open)}
+ if(job||closing.size||panels.length)setPanels()
  if(left&&(left.t+=dt)>.25)left=null
  if(drop&&((drop.t+=dt)>TAKE||!walk||hypot(person.x-drop.q.o.x,person.z-drop.q.o.z)>5)){drop=null;if(!job)strip.visible=false}
+ if(out&&dt)return thrown(dt)
  if(!job||!dt)return
- if(given_up())return stop()
+ if(foe?.in?!walk||fight.state().out:given_up())return stop(true)
+ if(seated()&&caught(dt))return
  let q=job,{o,side,plan,times}=q;q.t+=dt;hero.held=true;hero.lead=null
  world(o,plan.on([q.lock,plan.belt+.04]),mark)
  if(q.phase==='walk'){
   let far=0,from=[person.x,person.z];for(let p of q.list){far+=hypot(p[0]-from[0],p[1]-from[1]);from=p}
   if(far<q.least-.04){q.least=far;q.caught=0}else if((q.caught+=dt)>.5){ // caught on something. Close to the door that will do
-   if(far>.7){CITY.garage.say('Something is in the way of the door',true);return stop()}
+   if(far>.7)return stop()
    q.list.length=0}
   if(q.list.length&&towards(q.list[0],PACE,dt)<(q.list.length>1?.2:.05)){q.list.shift();if(!q.list.length)hero.lead=null}
   lookAt(mark,dt,7);if(q.list.length||q.t<=.25)return
-  if(q.how==='key')open();else next('lock')
+  if(q.how==='key'||doorOf(o,side)?.k>.9)open();else next('lock')
  }else if(q.phase==='lock'){
   lookAt(mark,dt)
   if(!q.pushed&&q.t>.22){q.pushed=true;ring('lock','slide',.4,o)}
@@ -136,12 +162,107 @@ function step(dt){
   let doors=o.open,mine=(over(),CITY.garage.take(o,true)&&CITY.garage.mine);hush(.35)
   if(!mine)shut(o);else if(!mine.stop){o.open=null;mine.open=doors;shut(mine)}}}
 
+// ---------------------------------------------------------------- dragged out
+// Whoever is after the player comes to the open door, leans in, gets hold of them with both hands and throws them down beside
+// the car. The theft goes on until those hands are there, so an engine that catches just in time still saves the thief.
+const AFTER=['square','wind','fake','recover','block','slip'],feet=h=>h.up??gnd(h.x,h.z)
+const after=h=>{let b=h.brawl;return b.fights&&!(b.wait>0)&&!b.out&&!b.rise&&!b.lay&&!h.rag&&!h.scaling&&!h.climb&&AFTER.includes(b.act)}
+const wait=()=>{for(let {brawl:b} of fight.brawlers)if(b?.fights)b.cool=Math.max(b.cool,.5)} // nobody strikes at the empty place by the door, or at somebody on the ground
+// the free edge of the open door, in the car's own space
+const edge=(o,side,plan)=>mark.set(...plan.on([plan.z1,plan.belt-.08])).applyMatrix4(CITY.doors.moved(o.kind,side,1,place))
+// Where somebody stands who leans in, `far` from the bodywork: before the opening, and clear of the door that stands open next to it
+function doorway(o,side,plan,far){
+ let x=(FLEET[o.kind].half[0]+far)/hypot(o.matrix[0],o.matrix[2]);if(plan.slide)return [-side*x,(plan.z0+plan.z1)/2]
+ let e=edge(o,side,plan),[hx,hz]=plan.hinge;return [-side*x,hz+(e.z-hz)*(x-Math.abs(hx))/(Math.abs(e.x)-Math.abs(hx))+.36]}
+// The way there for h, round the edge of the door if that is in between. Null from the other side of the car, from too far off or through a wall
+function wayIn(h){
+ let {o,side,plan}=job,s=-side,[x,z]=own(o,h),to=doorway(o,side,plan,side>0?.2:.5),list=[to]
+ if(x*s<to[0]*s-.2||Math.abs(feet(h)-hero.y)>.5+.4*hypot(h.x-person.x,h.z-person.z))return null // the street may be steep
+ if(!plan.slide){
+  let e=edge(o,side,plan),[hx,hz]=plan.hinge,X=e.x+s*.35,Z=e.z+.13,of=(a,b,c,d,u,w)=>(c-a)*(w-b)-(d-b)*(u-a) // on which side of a line
+  if(of(hx,hz,X,Z,x,z)*of(hx,hz,X,Z,...to)<0&&of(x,z,...to,hx,hz)*of(x,z,...to,X,Z)<0)list.unshift([e.x+s*.45,e.z+.35])}
+ // straight there, or else along the car at some distance and then in
+ for(let way of [list,[...list.slice(0,-1),[to[0]+s*.7,to[1]+.4],to]]){
+  let from=[h.x,h.z],long=0;way=way.map(q=>spot(o,...q))
+  if(way.every(q=>{long+=hypot(q[0]-from[0],q[1]-from[1]);let free=long<NEAR&&clearPath(...from,...q,.16)===1;from=q;return free}))return {h,list:way,long,pace:1.5,t:0}}
+ return null}
+const faceOf=(h,from)=>{let q=h.q[2],x=q.x-from.x,z=q.z-from.z;return [Math.atan2(-x,-z),Math.atan2(feet(h)+q.y-from.y,hypot(x,z))]}
+// True from when they are there
+function caught(dt){
+ wait()
+ if(foe&&(foe.h.brawl?.act!=='drag'||foe.h.rag))foe=null
+ if(!foe){
+  for(let h of fight.brawlers)if(after(h)){let q=wayIn(h);if(q&&(!foe||q.long<foe.long))foe=q}
+  if(foe)Object.assign(foe.h.brawl,{act:'drag',t:0,arm:0})}
+ if(!foe?.in)return false
+ if(!foe.t){hush(.06);foe.yaw=yaw;foe.pitch=pitch;impactSound('punch',5,foe.h)}
+ foe.t+=dt;let k=smooth(foe.t/HOLD),[to,at]=faceOf(foe.h,cam.position)
+ yaw=foe.yaw+angle(foe.yaw,to)*k;pitch=foe.pitch+(clamp(at-.26,-.5,.1)-foe.pitch)*k
+ if(foe.t>=HOLD)dragOut()
+ return true}
+function dragOut(){
+ let {o,side,plan}=job,{h}=foe,s=-side,W=FLEET[o.kind].half[0],z=own(o,h)[1],eye_=cam.position.clone(),Y=CITY.garage.spec(o.kind).seat.y
+ // Beside the car, past whoever has hold of them. Where they stood to open the door there is room in any case
+ let room=([u,w])=>{let [X,Z]=spot(o,s*(W+u),z+w);return onfoot.inBounds(X,Z)&&onfoot.solids.free(X,Z,hero.y,.3)&&Math.abs(onfoot.floor(X,Z,hero.y+.5)-hero.y)<.5&&clearPath(person.x,person.z,X,Z,.16)===1&&[X,Z]}
+ let to=null;for(let q of [[.8,1.3],[.8,1.05],[.6,1.3],[1,1.05],[.6,1.05]])if(to=room(q)){person.x=to[0];person.z=to[1];break}
+ hero.y=onfoot.floor(person.x,person.z,hero.y+.5);onfoot.settle()
+ // a step back for them, as far as there is room between this car and the next
+ let back=[.72,.55,.42,.32].map(u=>spot(o,...doorway(o,side,plan,u))).find(p=>!fight.blocked(...p))||[h.x,h.z]
+ out={h,s,t:0,from:[h.x,h.z],back,deep:foe.deep,yaw,pitch,line:new T.CubicBezierCurve3(eye_,world(o,[s*(W-.28),Y*.92,z+.3],new V3()),world(o,[s*(W+.5),Y*.76,z+.65],new V3()),new V3(person.x,hero.y+LOW,person.z))}
+ foe=null;shut(o);over();hero.held=true;hero.jolt=-2;impactSound('punch',8,person)}
+// on the way out, on the ground, and up again
+function thrown(dt){
+ let q=out,{h}=q,{health,out:gone}=fight.state();if(!walk||mall?.on||gone)return upAgain()
+ let was=q.t;q.t+=dt;hero.held=true;hero.lead=null;vx=vz=0;hero.lies=q.t>DRAG*.55&&q.t<DRAG+LIES+RISE*.3;wait()
+ if(was<DRAG&&q.t>=DRAG){
+  impactSound('land',11,person);hero.jolt=-4;fight.hurt(Math.max(0,Math.min(HURTS,health-.05)))
+  if(h.brawl?.act==='drag')Object.assign(h.brawl,{act:'square',t:0,arm:0,slot:null,wait:LIES+RISE,cool:.7})} // they stand over the player with their fists up
+ if(q.t>=DRAG+LIES+RISE)upAgain(TALL-(cam.position.y-hero.y))}
+function upAgain(dip=0){
+ let b=out.h.brawl;if(b?.act==='drag')Object.assign(b,{act:'square',t:0})
+ out=null;hero.held=!!fight.state().toss?.hit;hero.lies=false;if(dip>0){CITY.flow.sink(-dip);hero.dipping=0;pitch+=dip*.35}} // the knees do the rest
+// Where the eyes are meanwhile
+function eyeOut(to){
+ let {t,line}=out,u=t/DRAG;if(u<1)return line.getPoint(u**1.5,to)
+ let since=t-DRAG;return to.set(person.x,hero.y+LOW-.05*Math.exp(-since*9)*sin(since*24)+(TALL-LOW-.25)*smooth((since-LIES)/RISE),person.z)}
+// city/combat.js calls this for whoever it is, in place of moving them itself
+const axis=new V3(),chest=new V3(),pole=new V3(),nod=new T.Quaternion(),UP=new V3(0,1,0),RIGHT=new V3(1,0,0)
+function carry(h,dt){
+ let b=h.brawl,grip=foe?.in||out?.h===h&&out.t<DRAG*.8;h.fists=clamp((h.fists||0)+(grip?7:-6)*dt,0,1);h.idle=false;b.club=b.wide=null
+ if(foe?.h===h){
+  if(foe.list.length){ // on the way, faster and faster
+   let [x,z]=foe.list[0],dx=x-h.x,dz=z-h.z,d=hypot(dx,dz),l=Math.min(d,(foe.pace=Math.min(DASH,foe.pace+14*dt))*dt)
+   if(d>.01){h.x+=dx/d*l;h.z+=dz/d*l;h.r+=angle(h.r,Math.atan2(dx,dz))*(1-Math.exp(-dt*14))}
+   if(d-l<.03)foe.list.shift();h.speed=foe.pace;h.run=foe.pace>2.6;pose(h);foe.in=!foe.list.length;return}
+  let k=smooth(foe.t/HOLD);foe.deep=job.side>0?1.05:.8;bend(h,cam.position,foe.deep*k,k,dt);return}
+ if(out?.h!==h){b.act='square';b.t=0;return}
+ let u=out.t/DRAG,k=smooth(u);h.x=out.from[0]+(out.back[0]-out.from[0])*k;h.z=out.from[1]+(out.back[1]-out.from[1])*k
+ bend(h,eyeOut(mark),out.deep*(1-smooth(u/.6))+.12*smooth(u/.6),1-smooth((u-.74)/.26),dt)
+ b.late=true;b.trail=[9,12].map(j=>[h.q[j+1].clone().sub(h.q[j]),h.q[j+2].clone().sub(h.q[j])])} // the arms go on from here
+// Turned to the player's eyes and bent forward from the hips, over feet that stay where they are, both hands on their chest
+function bend(h,eyes,deep,k,dt){
+ let dx=eyes.x-h.x,dz=eyes.z-h.z,d=hypot(dx,dz)||1,low=feet(h);h.r=Math.atan2(dx,dz);h.yaw+=angle(h.yaw,h.r)*(1-Math.exp(-dt*12));h.speed=1;h.run=false;pose(h)
+ let {q,body:B,scale:s=1}=h,S=sin(h.yaw),C=cos(h.yaw),soles=[5,8].map(j=>q[j].clone())
+ for(let j of [0,1,2,3,6,9,10,11,12,13,14]){q[j].x-=S*.15*deep*s;q[j].z-=C*.15*deep*s;q[j].y-=.1*deep*s}
+ axis.set(C,0,-S);for(let j of [1,2,9,10,11,12,13,14])q[j].sub(q[0]).applyAxisAngle(axis,deep).add(q[0])
+ q[2].sub(q[1]).applyAxisAngle(axis,-.7*deep).add(q[1]) // they look up at the player
+ h.face.setFromAxisAngle(UP,h.r).multiply(nod.setFromAxisAngle(RIGHT,clamp(Math.atan2(low+q[2].y-eyes.y,d),-.5,.7)))
+ for(let i of [0,1])fight.reach(q,i?6:3,soles[i],pole.set(S,.25,C).clone(),B?B.thigh*s:.4,B?B.shin*s:.4)
+ for(let i of [0,1]){let j=i?12:9,way=Math.sign((q[j].x-q[1].x)*dz-(q[j].z-q[1].z)*dx)||1
+  // one hand in the collar and one on the shoulder: at the lower edge of what the player sees
+  chest.set(...(way>0?[.12,-.165,-.3]:[-.085,-.205,-.29])).applyQuaternion(cam.quaternion).add(eyes);chest.y-=low
+  fight.reach(q,j,chest.lerp(q[j+2],1-k).clone(),pole.set(dz/d*way*.6,-1,-dx/d*way*.6).clone(),B?B.upper*s:.28,B?B.fore*s:.25)}}
+
 // ---------------------------------------------------------------- what the player sees: the way into the seat, the strip and the ignition
 const place=new T.Matrix4(),tilt=new T.Matrix4()
 const BELOW=[.05,-.32,.26],near=q=>q.how==='key'?0:1-smooth(q.t/REACHED) // the screwdriver comes up from here with the hand. How much of the way is left
 const LEAN=.3 // the ignition faces up a little
 const turned=q=>1.1*smooth((q.t-REACHED)/.12)*(1-.4*smooth((q.t-q.times.start+CATCH)/.12)) // how far the key is turned. It springs back once the engine runs
 function camera(){
+ if(out){ // out of the door and down to the ground, with the eyes on who did it
+  let q=out,since=q.t-DRAG,up_=smooth((since-LIES)/RISE);eyeOut(cam.position)
+  if(!q.h.rag&&q.h.brawl){let [to,at]=faceOf(q.h,cam.position),e=q.t<.1?q.t/.1:1;q.yaw+=angle(q.yaw,to)*e;q.pitch+=(clamp(at-.34,-.6,.42)-q.pitch)*e}
+  yaw=q.yaw;pitch=q.pitch;cam.rotation.set(pitch+CITY.flow.jolt*.022,yaw,q.s*.3*smooth(q.t/DRAG)*(1-up_),'YXZ');return}
  if(left)cam.position.lerp(left.at,1-smooth(left.t/.25))
  let q=job||drop?.q;if(!q)return
  let {o,plan,times}=q
@@ -182,8 +303,10 @@ function grasp(i,o,grip,p,along,to_,k,mix){
  mix(to.x,to.y,to.z,[e[8],e[9],e[10]],[-e[4],-e[5],-e[6]],grip.curl,k)}
 const thumb=(i,bent)=>{let q=thumbs[i];return q?bent+(q[0]-bent)*q[1]:bent}
 const RIM=[.18,.42,2.62] // the steering wheel: its radius, how far it leans, and where the left hand holds it, counted from the right
-function arm(i,mix){ // city/combat.js calls this for each hand: the right one works, the left one leans on the car or holds the wheel
- thumbs[i]=null
+function arm(i,mix){ // city/combat.js calls this for each hand
+ thumbs[i]=null;let side=i?1:-1,up_=out?1-smooth((out.t-DRAG*.7)/.2):foe?.in?smooth(foe.t/.2):0;if(!out)works(i,mix)
+ if(up_>0)mix(side*.21+.008*sin(hero.clock*21+i),-.2+.012*sin(hero.clock*17+i*2),-.42,[-side*.35,.9,-1],[-side*.35,-.25,-1],[.35,.45,.3],up_)} // both of them against whoever leans in
+function works(i,mix){ // the right one works, the left one leans on the car or holds the wheel
  let q=job||drop?.q;if(!q)return
  let {o,plan,side,times}=q,stays=job?1:1-smooth(drop.t/TAKE)
  if(q.phase==='lock'){
@@ -193,6 +316,7 @@ function arm(i,mix){ // city/combat.js calls this for each hand: the right one w
   if(!i)return
   let k=doorOf(o,side)?.k||0;mark.set(...plan.on([plan.slide?plan.z0:plan.z1,plan.belt-.08])).applyMatrix4(CITY.doors.moved(o.kind,side,k,place))
   hand(world(o,mark.toArray(),mark),[-.2,.35,-1],[-.2,-1,-.2],[.8,1,.7],smooth(q.t/.1)*(1-smooth((q.t-OPEN+.15)/.15))*stays,mix)
+ }else if(q.phase==='in'){let r=i?1:-1;mix(r*.27,-.66,-.17,[-r*.12,-1,-.55],[-r,0,.15],[.35,.4,.25],smooth(q.t/.12)) // down, also with somebody after them
  }else if(q.phase==='start'){
   if(!i){
    let [x,y,z]=wheelAt(o),[R,lean,at]=RIM,c=cos(at),s=sin(at),C=cos(lean),S=sin(lean)
@@ -232,10 +356,7 @@ function fire(kind){
  voice(made(long,d=>{
   for(let t=.01,k=0;t<long;t+=1/(pace(t)*(.92+.16*Math.random())),k++){let from=Math.round(t*RATE),power=swell(t)*(.75+.5*Math.random())*.4,one=strokes[k%3];for(let i=Math.min(n,d.length-from);i--;)d[from+i]+=one[i]*power}}),.5*loud)}
 
-const ORDER=['lock','open','in','start'],sum=(l,times)=>l.reduce((a,k)=>a+times[k],0)
-return {start,stop,step,camera,arm,thumb,strip,ignition,get on(){return !!job},
- // for the prompt: what they are doing, and how much of it is done
- get doing(){return !job?'':job.phase==='start'?'Starting the engine':job.how==='lock'&&(job.phase==='walk'||job.phase==='lock')?'Breaking in':'Getting in'},
- get hint(){return job?this.doing+'　 ·　E　Stop':''},
- get share(){return !job||job.phase==='walk'?0:clamp((sum(ORDER.slice(0,ORDER.indexOf(job.phase)),job.times)+job.t)/sum(ORDER,job.times),0,1)},
- state:()=>job&&{phase:job.phase,how:job.how,t:job.t,times:job.times,side:job.side,ways:job.list.length,o:job.o}}})()
+return {start,stop,step,camera,arm,thumb,strip,ignition,carry,door,get on(){return !!(job||out)},
+ get gripped(){return !!(out||foe?.in)}, // somebody has hold of the player
+ get seated(){return !!out||seated()}, // the player isn't on their feet, whatever `walk` and `person` say
+ state:()=>job?{phase:job.phase,how:job.how,t:job.t,times:job.times,side:job.side,ways:job.list.length,o:job.o,foe:foe&&(foe.in?'in':'comes')}:out&&{phase:'dragged',t:out.t,times:{}}}})()

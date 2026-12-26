@@ -1,6 +1,7 @@
 // Breaks into every kind of car that stands at the kerb, which takes some seconds, drives it, brakes and gets out, stands on its
-// roof, and holds and taps E at a minibus taxi with people in it. Then it gets the player's own car back: with H in another car and
-// on foot, and by fast travel. Takes about a minute. Needs Playwright.
+// roof, and holds and taps E at a minibus taxi with people in it. Somebody attacks the player at the lock, and in the seat, from
+// where they are dragged out. Then it gets the player's own car back: with H in another car and on foot, and by fast travel. Takes
+// about a minute. Needs Playwright.
 //   node tools/check_drive.js
 const {chromium}=require('playwright'),path=require('path')
 ;(async()=>{
@@ -15,7 +16,8 @@ const {chromium}=require('playwright'),path=require('path')
  const results=await page.evaluate(()=>{
   const X=178.2,Z=-60,R=2.904+Math.PI,s=sin(R),c=cos(R),out=[],{hero}=onfoot,{garage,passenger}=CITY
   // no traffic, and nobody who saw the last theft and comes to stop the next, so that nothing gets in the way. Those from a taxi stay
-  const go=n=>{for(let i=0;i<n;i++){for(const h of [...CITY.combat.brawlers])if(!h.stop)CITY.combat.release(h);for(const h of [...people])if(!h.stop&&!h.seat&&Math.hypot(h.x-X,h.z-Z)<30)moveAway(h);for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
+  let foe=null // but for this one
+  const go=n=>{for(let i=0;i<n;i++){for(const h of [...CITY.combat.brawlers])if(!h.stop&&h!==foe)CITY.combat.release(h);for(const h of [...people])if(!h.stop&&!h.seat&&h!==foe&&Math.hypot(h.x-X,h.z-Z)<30)moveAway(h);for(const o of [...vehicles])if(o!==passenger.on&&!o.stop)CITY.traffic.remove(o);draw()}}
   CITY.response.hit=()=>{} // and no armed response, whose bakkie would stop right there
   const press=(key,n)=>{onkeydown({key,preventDefault(){},repeat:false});go(n);onkeyup({key,preventDefault(){}});go(2)},e=n=>press('e',n)
   const stand=(x,z)=>{person.set(x,0,z);hero.y=footing(x,z);hero.grounded=true;go(12)}
@@ -36,6 +38,18 @@ const {chromium}=require('playwright'),path=require('path')
   // a car whose people got out by themselves has its key in it still, so it takes less time, but some
   {const o=parked('sedan');o.run[3]=.5/16;o.parked=true;CITY.riders.storm(o,true);go(75);const how=garage.guard(o),n=steal();out.push(['a car with the key in it',{'has the':how,seconds:n/30},how==='key'&&n>60&&n<150&&!walk&&ours.kind==='sedan']);again()}
   parked('sedan');e(1);go(45);const at=CITY.breakin.state()?.phase;keys.w=true;go(1);keys.w=false;go(2);out.push(['walking away from the lock',{phase:at,on:CITY.breakin.on},at==='lock'&&!CITY.breakin.on&&walk&&!hero.held]);standing.pop();again()
+  // a blow lets go of the car as well, and whoever attacks the player in the seat drags them out onto the ground. The screen says nothing about any of it
+  const says=()=>{const box=document.getElementById('take9');return box.hidden?garage.hint.includes('E　')?garage.hint:'':box.textContent}
+  {parked('hatch');let said=says();e(1);go(30);said+=says();const was=CITY.breakin.state()?.phase;CITY.combat.hurt(.1);go(2);said+=says()
+   out.push(['a blow at the lock',{phase:was,on:CITY.breakin.on,'on the screen':said||'nothing'},was==='lock'&&!CITY.breakin.on&&walk&&!hero.held&&!said]);standing.pop();again()}
+  for(const side of [-1,1]){
+   const o=parked('hatch'),w=FLEET.hatch.half[0],at=(across,back)=>[X+side*across*c-back*s,Z-side*across*s-back*c],seen=new Set();stand(...at(w+.7,0));e(1)
+   for(let n=0;CITY.breakin.on&&CITY.breakin.state().phase!=='start'&&n<300;n++)go(1)
+   foe=CITY.carjack.someone(...at(w+1.2,2));people.push(foe);CITY.combat.involve(foe,true).wait=0
+   for(let n=0;CITY.breakin.on&&n<300;n++){seen.add(CITY.breakin.state().phase);go(1)}
+   const here=walk&&!hero.held&&!hero.lies&&standing.includes(o),hurt=CITY.combat.state().health<1;go(20)
+   out.push([`dragged out of the ${side<0?'right':'left'} door`,{phases:[...seen].join(' '),eye:cam.position.y-hero.y,away:hypot(person.x-X,person.z-Z)},here&&hurt&&seen.has('dragged')&&Math.abs(cam.position.y-hero.y-1.68)<.12&&!CITY.combat.blocked(person.x,person.z)])
+   CITY.combat.release(foe);moveAway(foe);foe=null;standing.splice(standing.indexOf(o),1);again()}
   parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
   walk=false;go(2);again() // back in the Golf, which ends the ride
   parked('taxi',.9);e(20);go(100);out.push(['holding E at a taxi',{inside:+!walk,seats:garage.mine?.run[3]??0,near:hypot(person.x-X,person.z-Z)},ours.kind==='taxi'&&!walk])

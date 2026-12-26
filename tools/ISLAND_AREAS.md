@@ -69,10 +69,9 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
     python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
-    node tools/skyline.js                        # the far view, at the end
 
-Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
-area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
+Then add two lines to `city/files.js`: `houtbay` after `victoria`, and `houtbay-land` after `victoria-land`. The first has to come after `rhodes`, which takes the last area before it
+for the campus. The far view (`city/skyline.js`) is drawn again when the area is joined with the others, so leave it out of the pull request. Give the area a share in `SHARE` in `city/trees.js`.
 
 Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
 
@@ -80,7 +79,8 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 
 * `city/island.js` holds the bare ground and the outline of the island, and depends on no area. You need not make it again.
 * `city/tree-sites.js` has a line for each square. After a conflict run `tools/tree_sites.py --only <your areas>` again.
-* `index.html`: only your script lines. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
+* `city/files.js`: git keeps the lines of both sides when two branches are joined.
+* `index.html`: no script tags. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
 * `tools/city.py`: add your names to `COAST`, `WILD` or `LATE` and special cases to the tables at the top, not to the code further down.
 * `city/land.js`, `city/start.js`, `city/terrain.js`, `tools/island.py`: ask the coast thread first.
 

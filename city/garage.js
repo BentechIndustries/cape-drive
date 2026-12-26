@@ -131,16 +131,16 @@ function away(o){o.active=false;o.taken=true;for(let e of o.edges)offGrid(e);onf
 // What a car without a driver has against being taken, see city/breakin.js. A parked one is locked ('lock'). Where the people got out
 // by themselves, such as armed response, the key is still in it ('key'), but it takes a moment to get in and start it. The player's own
 // cars, and one they pulled the driver out of, go at once ('')
-const guard=o=>o.golf||o.left||o.run?.[3]>0?'':CITY.response?.cars.includes(o)||o.stop&&!o.stop.hauled?'key':!o.stop&&!o.run?.[3]&&o.active!==false&&standing.includes(o)?'lock':''
+const guard=o=>o.golf||o.left||o.run?.[3]>0?'':CITY.patrol?.of(o)||o.stop&&!o.stop.hauled?'key':!o.stop&&!o.run?.[3]&&o.active!==false&&standing.includes(o)?'lock':''
 // The player gets into a car that nobody sits at the wheel of. ready: they are in the seat, and its engine is running
 function take(o,ready){
  if(!walk||mall?.on)return false
  let how=guard(o);if(how&&!ready){CITY.breakin.start(o,how);return true}
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
- let y=o.matrix[13],r=o.r,police=CITY.response?.cars.includes(o),was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],guards:police||o.guards,kit:police?CITY.response.livery():o.kit}
+ let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit}
  let stop=o.stop
  park()
- if(police)CITY.response.steal()
+ if(force)force.steal()
  else if(o.left){o.kit=null;drop(o)}
  else if(standing.includes(o))away(o)
  else CITY.traffic.remove(o)
@@ -154,11 +154,11 @@ function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.
 function getIn(){boarding=true;enter();boarding=false;best=null;show();return !walk}
 // The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
 // puts the player's car back. The Golf waits where it stood.
-function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,police:!!mine.guards,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
+function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,force:mine.force,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
 function resume(q){
  if(!q||ours!==GOLF||!DRIVES[q.kind]||!Array.isArray(q.paint)||q.golf?.length!==4||![...q.golf,...q.paint].every(Number.isFinite))return
  let at=[pos.x,pos.z,a,ride.y];put(...q.golf);park()
- mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],guards:q.police,kit:q.police?CITY.response.livery():undefined}
+ mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],force:q.force,kit:CITY.patrol?.named(q.force)?.livery()}
  dress();put(...at);pose()}
 // ---------------------------------------------------------------- the player's own car, wherever they are
 // H on foot: the Golf comes to the nearest road and hoots. H in another car: the Golf takes its place as soon as it stands
@@ -234,7 +234,7 @@ function pose(){
 let lastDt=0,turns=1
 // The player starts again in the Golf. travelled: they went somewhere else on the map, and what they left behind stays there
 function reset(travelled){
- CITY.breakin?.stop();lastDt=siren=wish=flash=0;press9=null;best=null
+ CITY.breakin?.stop(true);lastDt=siren=wish=flash=0;press9=null;best=null
  own();CITY.crash?.repair()
  if(travelled)return
  for(let o of [...left])drop(o)
@@ -253,7 +253,7 @@ function near(){
  for(let o of close)if(o.active!==false&&o.matrix&&!(o.run?.[3]>0))see(o,'drive',o.matrix[13])
  for(let o of nearbyCars){
   if(o.kind==='bus'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
-  if(CITY.response?.cars.includes(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
+  if(CITY.patrol?.of(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
   if(!(o.run?.[3]>0))see(o,'drive',o.matrix[13]);else if(o.kind==='taxi'&&!o.stop)see(o,'taxi',o.matrix[13])}
  for(let o of CITY.taxis.waiting)if(o.kind==='taxi'&&o.active!==false&&o.matrix&&!o.stop&&o.run[3]>0)see(o,'taxi',o.matrix[13])
  if(golf)see(golf,'drive',golf.y)
@@ -307,17 +307,16 @@ function wail(dt){
 // ---------------------------------------------------------------- the prompt
 document.head.insertAdjacentHTML('beforeend','<style>#take9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;gap:8px;font:bold 15px Arial;color:#fff9ea;white-space:nowrap}#take9[hidden]{display:none}#take9 b{color:inherit}#take9 span{position:relative;overflow:hidden;background:#007749;border-radius:8px;padding:7px 13px}#take9 span+span{background:#8c1f22}#take9 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#ffffff55;transform-origin:left;transform:scaleX(0)}#take9 b{position:relative}</style>')
 document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
-const box=document.getElementById('take9');let shown='',told=0,first=false
-// for a moment, instead of the prompt. Unless it comes first, it goes as soon as there is something else to do
-function say(s,over=false){told=over?2.2:3.5;first=over;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s}
-const nameOf=o=>o.golf?'the Golf':'the '+(o.guards||CITY.response?.cars.includes(o)?'armed response bakkie':DRIVES[o.kind].name)
-const VERB={lock:'Break into ',key:'Steal ','':'Drive '}
+const box=document.getElementById('take9');let shown='',told=0
+function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
+const nameOf=o=>o.golf?'the Golf':'the '+((CITY.patrol?.of(o)?.rules||CITY.patrol?.named(o.force))?.name||DRIVES[o.kind].name)
+// A car that has to be broken into says nothing. That E starts on it, and lets go of it again, is for the player to find out
+const secret=()=>CITY.breakin.on||best?.how==='drive'&&!!guard(best.o),offer=()=>secret()?null:best
 function show(){
- if(told>0&&!press9&&!CITY.breakin.on&&(first||!best))return
+ if(told>0&&!press9&&!offer())return
  told=0
- let {doing,share}=CITY.breakin,q=press9?.how==='taxi'?press9:best,text=doing||(!q?'':q.how==='drive'?nameOf(q.o):q.how),E=showTouch.checked?'':' E',one=E?'E　':'',verb=q?.how==='drive'?VERB[guard(q.o)]:'' // a finger has no E
- if(verb+text+E!==shown){shown=verb+text+E;box.hidden=!text;if(text)box.innerHTML=doing?`<span><i></i><b>${E?CITY.breakin.hint:doing}</b></span>`:text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb+text}</b></span>`}
- if(doing)box.querySelector('i').style.transform=`scaleX(${share})`
+ let q=press9?.how==='taxi'?press9:offer(),text=!q?'':q.how==='drive'?nameOf(q.o):q.how,E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
+ if(text+E!==shown){shown=text+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
  lastDt=dt;told-=dt;wail(dt);if(flash)greet(dt)
@@ -335,10 +334,11 @@ return {say,guard,press,release,step,away,shift,pose,reset,note,resume,golfAgain
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
-  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　'+VERB[guard(best.o)]+nameOf(best.o)
-  return ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):'Golf　'+far(golf)+(golfFar()>HERE?'　 ·　H　Call it':'')},
- // the word on the button of the touch screen, and what it does, see city/touch.js
- button(){let q=CITY.passenger?.on?'stop':CITY.breakin.on?'leave':best?.how==='drive'&&guard(best.o)||best?.how;return q&&{leave:['Stop','Let go of the car'],lock:['Break in','Break into the car'],key:['Steal','Steal the car'],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
+  let q=offer(),home='Golf　'+far(golf||pos)+(golfFar()>HERE?'　 ·　H　Call it':'')
+  if(q)return q.how==='hail'?'E　Wave down the taxi':q.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　Drive '+nameOf(q.o)
+  return secret()?home:ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):home},
+ // the word on the button of the touch screen, and what it does, see city/touch.js. No word: the plain button
+ button(){let q=CITY.passenger?.on?'stop':secret()?'secret':best?.how;return q&&{secret:[''],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
  // what stands in the way of traffic: the Golf, and cars left in the road
  get blocks(){let list=golf?[golf]:[];for(let o of left)list.push(Object.assign(o,{y:o.matrix[13]}));return list},
  // whether the player has a car of this kind, or left one somewhere
