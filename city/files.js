@@ -197,7 +197,6 @@ near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
-near 6560 6800 7100 7290: vineyard feldhausen st-bernards
 near 8330 5630 9200 6560: rondebosch-boys
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
