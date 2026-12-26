@@ -34,7 +34,8 @@ def main():
         if name in NOT or not os.path.exists(path): continue
         area = tables(path, 'CITY.area(')
         streets += [LineString([q[:2] for q in r[2]]) for r in area['R']]; bridges += area.get('decks', [])
-    coast = shapely.union_all([Polygon(island.shore()).buffer(-8), box(6900, -100, 7700, 900)])  # the outline cuts across the harbour, which has its own shore
+    # the land side of the made-up coast, not only what lies between its two ends. It cuts across the harbour, which has its own shore
+    coast = shapely.union_all([Polygon([*island.shore(), *island.SEA]).buffer(0).buffer(-8), box(6900, -100, 7700, 900)])
     past = shapely.union_all([*[l.buffer(30, quad_segs=3) for l in streets], *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in bridges]])
     past = city.filled(city.closed(shapely.union_all([past, known]), 45)).intersection(coast).difference(known)
     # a few metres into the land that is there already, so that the page can join the two lines

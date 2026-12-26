@@ -25,6 +25,9 @@ UNIT = .04  # metres in one step of the packed heights
 # Heights in metres above the sea that are published or on the map, and how far round them they hold
 KNOWN = [(3747, 5638, 1085, 8), (1660, 4588, 1066, 24), (1698, 4675, 1067, 24), (1999, 5096, 1051, 8), (1676, 5682, 989, 8)]
 
+# The lower station stands on a shelf cut into the slope, by eye: points of the 14 m grid behind it, heights in the game
+YARD = [(1660, 3604, 338.3), (1674, 3604, 338.2), (1688, 3604, 338), (1660, 3618, 347), (1674, 3618, 345.5), (1688, 3618, 343.8)]
+
 
 def rows(kind, theme):
     out = []
@@ -120,19 +123,68 @@ def bench(h, ways):
     return h + (level - h) * t, t
 
 
-def slabs(area):
-    """The bare rock on top, as triangles that lie on the triangles of the ground: x and z in decimetres from the corner of the grid."""
-    rock = shapely.union_all([p.buffer(0) for r in rows('land', 'base') if r['class'] == 'bare_rock' for p in gp.polys(r['g'].intersection(area)) if p.centroid.x > X0 + 300])
-    rock = rock.buffer(.4).buffer(-.4).simplify(.35); shapely.prepare(rock); x0, z0, x1, z1 = rock.bounds; out = []
+def draped(shape):
+    """A flat shape as triangles that lie on the triangles of the ground: x and z in decimetres from the corner of the grid."""
+    shapely.prepare(shape); x0, z0, x1, z1 = shape.bounds; out = []
     for i in range(int((x0 - X0) // STEP), int((x1 - X0) // STEP) + 1):
         for j in range(int((z0 - Z0) // STEP), int((z1 - Z0) // STEP) + 1):
             a, b, c, d = [(X0 + STEP * (i + u), Z0 + STEP * (j + v)) for u, v in ((0, 0), (1, 0), (0, 1), (1, 1))]
             for t in ((a, b, c), (b, d, c)):
-                for p in gp.polys(rock.intersection(shapely.Polygon(t))):
+                for p in gp.polys(shape.intersection(shapely.Polygon(t))):
                     if p.area < .15: continue
                     for q in shapely.constrained_delaunay_triangles(p).geoms if hasattr(shapely, 'constrained_delaunay_triangles') else shapely.delaunay_triangles(p).geoms:
                         if p.buffer(.01).contains(q.centroid): out += [round(v * 10) for x, z in q.exterior.coords[:3] for v in (x - X0, z - Z0)]
     return out
+
+
+def ground(area, *classes):
+    return shapely.union_all([p.buffer(0) for r in rows('land', 'base') if r['class'] in classes for p in gp.polys(r['g'].intersection(area)) if p.centroid.x > X0 + 300])
+
+
+# Round the upper station and the café the map has every rock and every patch of heath, so what lies between them beside the paths
+# is the paving. By eye: which part of it is concrete and which is stone, and the pit where the ropes are held.
+TERRACES = box(1638, 4577, 1746, 4722)
+MAIN = shapely.union_all([LineString([(1666.4, 4603.7), (1665.4, 4606.1), (1671.8, 4618.2), (1672.7, 4621.5), (1672.7, 4629), (1671.9, 4642.1), (1672.2, 4651.8), (1674.5, 4657)]).buffer(1.5), shapely.Polygon([(1660, 4600), (1670, 4599.5), (1669, 4606), (1666, 4607.5), (1661, 4605.5)])])
+GARDEN = shapely.Polygon([(1658, 4673), (1672, 4676), (1690, 4680), (1691, 4690), (1684, 4700), (1672, 4697), (1658, 4689)])
+PIT = box(1655.4, 4632.4, 1661.4, 4639.4)
+
+
+def terraces(ways, houses, low):
+    """The paving, as [bricks, concrete, stone, the floor of the pit]."""
+    trod = shapely.union_all([l for k, _, l in ways if k and l.intersects(TERRACES)]); rock = ground(TERRACES, 'bare_rock')
+    p = trod.buffer(5.5).intersection(TERRACES).difference(shapely.union_all([rock.buffer(.2), ground(TERRACES, 'heath', 'sand').buffer(.2), houses.buffer(.05), low.buffer(.2), PIT]))
+    p = shapely.union_all([q for q in gp.polys(p.buffer(-.3).buffer(.3)) if q.intersects(trod) and q.area > 3]).simplify(.2)
+    return [p.difference(MAIN).difference(GARDEN), p.intersection(MAIN), p.intersection(GARDEN).difference(MAIN), PIT.difference(rock.buffer(.2))]
+
+
+def boulders(rock, paved, ways, houses, low):
+    """The outcrops beside the paving filled with round boulders, the largest that fit first: x, z and width in decimetres."""
+    spots = shapely.union_all([r['g'] for r in rows('infrastructure', 'base') if r['class'] in ('bench', 'information', 'waste_basket', 'viewpoint') and r['g'].intersects(TERRACES)])
+    trod = shapely.union_all([l for k, _, l in ways if l.intersects(TERRACES)]); rng = np.random.default_rng(5); x0, z0, x1, z1 = TERRACES.bounds
+    u, v = np.meshgrid(np.arange(x0, x1, .8), np.arange(z0, z1, .8)); p = np.c_[u.ravel(), v.ravel()] + rng.uniform(-.4, .4, (u.size, 2)); q = shapely.points(p)
+    far = shapely.distance(q, paved); on = shapely.contains(rock, q) & (far < 13); p, q, far = p[on], q[on], far[on]
+    r = np.minimum(2.7, shapely.distance(q, rock.boundary) + .25) * rng.uniform(.7, 1, len(p))
+    ok = (r > .6) & (shapely.distance(q, low) > r * .85 + .3) & (shapely.distance(q, spots) > r + .5) & (shapely.distance(q, houses) > r + .4) & (shapely.distance(q, trod) > r * .9 + 1.2) & (shapely.distance(q, PIT) > r) & ((far < 6) | (r > 1.5)); out = []
+    for i in np.argsort(-r):
+        if ok[i] and all((p[i][0] - a) ** 2 + (p[i][1] - b) ** 2 > (.78 * (r[i] + c)) ** 2 for a, b, c in out): out.append((*p[i], r[i]))
+    return [round(w * 10) for a, b, c in out for w in (a - X0, b - Z0, c * 2)]
+
+
+def bushes(paved, rock, houses, low):
+    """The patches of heath beside the paving, set with low bushes: x, z and width in decimetres."""
+    heath = ground(TERRACES, 'heath').difference(shapely.union_all([paved.buffer(.5), rock.buffer(.3), houses.buffer(.8), low.buffer(.7)])); rng = np.random.default_rng(6); x0, z0, x1, z1 = TERRACES.bounds
+    u, v = np.meshgrid(np.arange(x0, x1, .9), np.arange(z0, z1, .9)); p = np.c_[u.ravel(), v.ravel()] + rng.uniform(-.45, .45, (u.size, 2)); q = shapely.points(p); p = p[shapely.contains(heath, q) & (shapely.distance(q, paved) < 9)]; out = []
+    for x, z in rng.permutation(p):
+        r = rng.uniform(.45, .95)
+        if all((x - a) ** 2 + (z - b) ** 2 > (r + c) ** 2 for a, b, c in out): out.append((x, z, r))
+    return [round(w * 10) for a, b, c in out for w in (a - X0, b - Z0, c * 2)]
+
+
+def bare(paved, rock, ways, houses):
+    """Where nothing grows, a bit for every metre: on rock, on paving and beside the paths."""
+    x0, z0, x1, z1 = map(int, TERRACES.bounds); u, v = np.meshgrid(np.arange(x0, x1) + .5, np.arange(z0, z1) + .5); q = shapely.points(u, v)
+    b = shapely.contains(shapely.union_all([paved.buffer(.6), rock, houses.buffer(.8), *[l.buffer(1.8) for _, _, l in ways if l.intersects(TERRACES)]]), q)
+    return [x0, z0, x1 - x0, z1 - z0, base64.b64encode(np.packbits(b.ravel()).tobytes()).decode()]
 
 
 def barriers(area, houses, ways):
@@ -144,6 +196,7 @@ def barriers(area, houses, ways):
     out = []
     for n, (k, l) in enumerate(all_):
         others = shapely.union_all([houses, *[m for i, (_, m) in enumerate(all_) if i != n]]); c = list(l.coords); ends = []
+        if len(c) > 4 and shapely.Point(c[0]).distance(shapely.Point(c[-1])) < 2: c[-1:] = [c[-1], c[0]] if c[0] != c[-1] else [c[0]]  # it goes all round, with a gate
         if c[0] == c[-1]: out.append([k[0], gp.pts(c), 0, 0]); continue
         for e in (0, -1):
             p = shapely.Point(c[e]); q = shapely.shortest_line(p, others)
@@ -193,14 +246,18 @@ def main():
         near = shapely.distance(r['g'], shapely.points(X, Z)); under = h[near < 3.6]
         if np.ptp(h[near < 9]) > 5: h = np.maximum(h, np.median(under[under > under.max() - 4]) - np.maximum(0, near - 9) * 5)
     ways = paths(area.buffer(-16)); h, trod = bench(h, ways)
-    q = np.round((h - base) / UNIT)  # elsewhere the game's own ground stays.astype(np.int64); q[np.abs(q) < 2] = 0
+    q = np.round((h - base) / UNIT).astype(np.int64); q[np.abs(q) < 2] = 0  # elsewhere the game's own ground stays
     if os.environ.get('TABLE_TEST'): np.savez(os.environ['TABLE_TEST'], h=h, base=base, d=d, side=side)
-    data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[[k, n, gp.pts(l.simplify(.4).coords)] for k, n, l in ways])
+    data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[])
     houses = shapely.union_all([r['g'].buffer(0) for r in rows('building', 'buildings') if r['g'].intersects(top)]); spots = [r for r in rows('infrastructure', 'base') if r['g'].within(area)]
-    data.update(slabs=slabs(top), walls=barriers(top, houses, ways),
+    walls = barriers(top, houses, ways); low = shapely.union_all([LineString(c) for _, c, *_ in walls])
+    rock = ground(top, 'bare_rock').buffer(.4).buffer(-.4).simplify(.35); paving = terraces(ways, houses, low); paved = shapely.union_all(paving)
+    # on the paving a path has no surface of its own: 3
+    data['paths'] = [[j, n, gp.pts(p.coords)] for k, n, l in ways for j, part in ([(3, l.simplify(.4).intersection(TERRACES)), (1, l.simplify(.4).difference(TERRACES))] if k == 1 else [(k, l.simplify(.4))]) for p in gp.lines(part)]
+    data.update(slabs=draped(rock), paving=[draped(p) for p in paving], boulders=boulders(rock, paved, ways, houses, low), bushes=bushes(paved, rock, houses, low), bare=bare(paved, rock, ways, houses), walls=walls,
                 spots=[[{'bench': 'b', 'viewpoint': 'v', 'information': 'i', 'waste_basket': 'w'}[r['class']], *gp.pts(r['g'].coords)[0]] for r in spots if r['class'] in ('bench', 'viewpoint', 'information', 'waste_basket') and r['g'].geom_type == 'Point'])
     path = os.path.join(OUT, 'table-data.js')
-    open(path, 'w').write('// The top of Table Mountain. Made by tools/table_mountain.py from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.\nCITY.table=' + json.dumps(data, separators=(',', ':')) + '\n')
+    open(path, 'w').write('// The top of Table Mountain. Made by tools/table_mountain.py from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.\nCITY.table=' + json.dumps(data, separators=(',', ':')) + '\nCITY.heights.push(' + json.dumps(YARD, separators=(',', ':'))[1:-1] + ')\n')
     print(len(ways), 'paths,', round(sum(l.length for *_, l in ways)), 'm,', len(lines), 'cliffs, highest', round(h.max() + 5.9, 1), 'm,', os.path.getsize(path) // 1000, 'kB')
 
 
