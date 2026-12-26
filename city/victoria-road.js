@@ -17,7 +17,7 @@ const LAYBYS=[[768,864,9,8,-1,0],[776,858,14.6,8,-1,13],[785,844,8.9,1,1,5],[120
 const TRACKS=[[[6084,0],[6070,-5.5],[6056,-10.9],[6041,-14.6],[6026,-15.4],[6009,-15.4],[5996,-12.6],[5987,-8.3],[5972,0]],[[6336,0],[6329,-5.5],[6320,-9.6],[6308,-12.2],[6290,-13],[6253,-12.9],[6228,-14.2],[6205,-15.4],[6182,-16.1],[6126,-16],[6114,-16.6],[6103,-18.4]]]
 // where only grass and bush lie beside the tar although the map has pavements and parking there, and where a mouth stays as it
 // is in the map: from, to, across from and to
-const CLEAR=[[6172,6868,-17,15]]
+const CLEAR=[[6172,6868,-17,15],[6860,7364,-8,8]]
 const MOUTHS=[[6434,6492,4,45]]
 
 // Where the road was cut into the slope: [metres along, foot of the rock, height of the rubble before it, height of the edge
@@ -185,8 +185,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
 // whether there is a kerb, and whether there is anything at all beside the tar
 const open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]+1.5)||LEVEL.some(([a,b,k])=>k===side&&s>a&&s<b),kerbless=(s,side)=>open(s,side)||NOKERB.some(([a,b,k])=>k===side&&s>a&&s<b)
 
-// the name over the door of the hotel, which city/roadside.js puts there
-CITY.shopNames=[...new Set([...(CITY.shopNames||[]),'Twelve Apostles'])]
-Object.assign(CITY.signColours??={},{'Twelve Apostles':['#1f4a86','#ffffff']})
 CITY.victoriaRoad={at,near,heading,ramp,mine,reach,cuts:CUTS,walls:WALLS,open,kerbless,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS,ledge:LEDGE,owns}
 })()

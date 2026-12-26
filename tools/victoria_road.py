@@ -58,8 +58,9 @@ chain, end = [], START
 while far(end, LIGHTS) > 5:
     a, row = next((a, r) for a in AREAS for r in rows[a] if r[0] == NAME and not any(r is c for _, c in chain) and far(r[2][0], end) < 1.6)
     line = np.array(row[2], float); off = np.hypot(*(line - LIGHTS).T)
-    if off[:-1].min() < 5:  # it goes on beyond the lights: that part becomes a row of its own
-        k = int(off.argmin()); rows[a].append([row[0], row[1], row[2][k:], *row[3:]]); row[2] = row[2][:k + 1]
+    k = int(off.argmin())
+    if off[k] < 5 and k < len(line) - 1:  # it goes on beyond the lights: that part becomes a row of its own
+        rows[a].append([row[0], row[1], row[2][k:], *row[3:]]); row[2] = row[2][:k + 1]
     chain.append((a, row)); end = row[2][-1]
 
 # the bare ground that comes back where tar of the map goes: the old line, and the other half where there are two
@@ -163,7 +164,7 @@ for a in AREAS:
         now[VELD] = now[VELD].union(cover.intersection(unary_union([gone, clear])).difference(unary_union([p.buffer(.02) for k, p in enumerate(now) if k != VELD])))
         changed = [k for k in range(len(g)) if now[k].symmetric_difference(was[k]).area > .5]
         for k in changed: g[k] = pack(now[k])
-        if d['curbs']: d['curbs'] = [[[round(x, 1), round(z, 1)] for x, z in l.coords] for p in d['curbs'] for l in getattr(LineString(p).difference(clear), 'geoms', [LineString(p).difference(clear)]) if l.length > 1]
+        if d['curbs']: d['curbs'] = [[[round(x, 1), round(z, 1)] for x, z in l.coords] for p in d['curbs'] if len(p) > 1 for l in getattr(LineString(p).difference(clear), 'geoms', [LineString(p).difference(clear)]) if l.length > 1]
         write(file, head, d, tail)
         print(a, file.name, 'layers laid again:', changed, 'tar', round(was[TAR].area), '->', round(now[TAR].area), 'm2, lay-bys', round(stones.area))
 if missing.area > 5: print('tar outside every square:', round(missing.area), 'm2 round', [round(v) for v in missing.bounds])

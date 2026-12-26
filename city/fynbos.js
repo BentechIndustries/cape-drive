@@ -72,7 +72,8 @@ function seen(x,z){
   let cv=document.createElement('canvas');cv.width=PW;cv.height=PH;let b=cv.getContext('2d',{willReadFrequently:true});b.drawImage(im,-(PX-HX)/HC,-(PZ-HZ)/HC);photo=b.getImageData(0,0,PW,PH).data}
  let i=clamp(Math.round((x-PX)/HC),0,PW-1),j=clamp(Math.round((z-PZ)/HC),0,PH-1),k=4*(j*PW+i),[r,g,b]=[photo[k],photo[k+1],photo[k+2]]
  return [smooth(-12,8,g-r),(r+g+b)/765]}
-const mine=(x,z)=>z>5420&&z<11150&&x<-1050&&x>-4800
+// from Bakoven to the first homes of Hout Bay, which lie beside the road from Suikerbossie on, first on the mountain's side
+const NORTH=5420,SOUTH=10835,mine=(x,z)=>x<-1050&&x>-4800&&z>NORTH&&(z<10150||z<SOUTH&&x<-3215)
 const ramp=road.ramp
 // what may stand at a place: null for nothing, or [what: 0 grass only, 1 anything, 2 low scrub on a bank of earth; metres
 // along the road, across it]
@@ -156,7 +157,7 @@ let was=null,wanted=[],wider=[];const wides=new Map
 // called for each frame. Grows a square or two at a time, or all of them at once for someone who has just been put down here.
 CITY.fynbos=(x,z)=>{
  let i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),R=Math.ceil(REACH/SIZE),far=t=>hypot(t.x-x,t.z-z)
- if(!mine(clamp(x,-4800+REACH,-1050-REACH),clamp(z,5420+REACH,11150-REACH))||x>-1050+REACH||x<-4800-REACH||z<5420-REACH||z>11150+REACH){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
+ if(x>-1050+FAR||x<-4800-FAR||z<NORTH-FAR||z>SOUTH+FAR){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
  let jump=!was||hypot(was[0]-x,was[1]-z)>60
  if(jump||i!==was[2]||j!==was[3]){
   wanted=[];for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){let k=(i+a)+','+(j+b),d=hypot((i+a+.5)*SIZE-x,(j+b+.5)*SIZE-z);if(d<REACH+SIZE*.5&&!tiles.has(k))wanted.push([d,k,i+a,j+b])}

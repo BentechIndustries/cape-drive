@@ -264,7 +264,10 @@ for(let {size,n,list} of heap.values()){
 
 // Trees and bushes that the map has on the face of a cutting, or right at its edge, are left out, and so are all beside the
 // kilometre from Oudekraal: what grows there is in the table BUSHES of city/fynbos.js
-CITY.local.push((area,i,j,data)=>{if(area==='victoria'&&data.trees)data.trees=data.trees.filter(([x,z])=>{let n=near(x,z);if(!n)return true;if(n[0]>3940&&n[0]<4968&&n[1]>-14&&n[1]<30)return false
- let c=n[1]<0&&shapeAt(n[0]);return !c||-n[1]>c.crest+2.5||-n[1]<c.edge})})
+CITY.local.push((area,i,j,data)=>{if(['victoria','llandudno','houtbay'].includes(area)&&data.trees)data.trees=data.trees.filter(([x,z,,h=5,w=4])=>{
+ let n=near(x,z);if(!n||!road.mine(n[0]))return true
+ let [s,o]=n,far=Math.abs(o);if(s>3940&&s<4968&&o>-14&&o<30)return false
+ if(far-road.reach(s,o<0?1:2)<(h>10?1.5:1.2+w*.45))return false // it would hang over the kerb
+ let c=o<0&&shapeAt(s);return !c||far>c.crest+2.5||far<c.edge})})
 CITY.atlantic={stones} // how many there are, for a look from the console
 }

@@ -132,6 +132,7 @@ CITY.solidSources=(x,z)=>{let out=before(x,z)
  return out}
 let last=0;const step=CITY.step
 CITY.step=(x,z,dt)=>{step(x,z,dt);if((last-=dt)>0)return;last=.5;let far=reachOf()*1.2
- for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<far}}
+ for(let o of meshes){let {center:c,radius}=o.geometry.boundingSphere;o.visible=hypot(c.x-x,c.z-z)-radius<(o.userData.far||far)}}
 CITY.courses=courses
+CITY.banks={tray,meshes,earth,TURF,SOIL,STONES,CONCRETE,DAMP,COPE,TIMBER} // for city/ponds.js
 }
