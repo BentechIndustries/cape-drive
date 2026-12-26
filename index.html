@@ -5034,7 +5034,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
