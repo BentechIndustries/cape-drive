@@ -162,6 +162,11 @@ main-road
 main-road-kenilworth
 kenilworth-station
 main-road-wynberg
+main-road-plumstead
+wynberg-station
+plumstead-stations
+kerbs
+lanes
 wynberg-village
 main-road-diep-river
 wynberg-station
