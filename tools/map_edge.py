@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import city, island
 from green_point import polys, pts
 
+WILD = 3e6  # square metres
 NOT = ('bantry', 'waterfront')  # by the older tables, which keep their own edge
 
 
@@ -34,9 +35,12 @@ def main():
         if name in NOT or not os.path.exists(path): continue
         area = tables(path, 'CITY.area(')
         streets += [LineString([q[:2] for q in r[2]]) for r in area['R']]; bridges += area.get('decks', [])
-    coast = shapely.union_all([Polygon(island.shore()).buffer(-8), box(6900, -100, 7700, 900)])  # the outline cuts across the harbour, which has its own shore
+    # the land side of the made-up coast, not only what lies between its two ends. It cuts across the harbour, which has its own shore
+    coast = shapely.union_all([Polygon([*island.shore(), *island.SEA]).buffer(0).buffer(-8), box(6900, -100, 7700, 900)])
     past = shapely.union_all([*[l.buffer(30, quad_segs=3) for l in streets], *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in bridges]])
-    past = city.filled(city.closed(shapely.union_all([past, known]), 45)).intersection(coast).difference(known)
+    past = city.closed(shapely.union_all([past, known]), 45)
+    open_ = [Polygon(h) for p in polys(past) for h in p.interiors if Polygon(h).area > WILD]  # a mountain that nobody has built yet stays shut
+    past = city.filled(past).difference(shapely.union_all(open_)).intersection(coast).difference(known)
     # a few metres into the land that is there already, so that the page can join the two lines
     found = [p for p in polys(past.buffer(-3).buffer(3)) if p.area > 250]
     found = [max(polys(p.union(p.buffer(5).intersection(known)).buffer(.2)), key=lambda q: q.area) for p in found]

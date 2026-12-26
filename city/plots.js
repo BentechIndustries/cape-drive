@@ -54,12 +54,16 @@ function wing(w,all,base,foot){
   let face={'o-':2,'o+':3,'d-':0,'d+':1}[name],near=all.filter(v=>!v.y&&!w.y&&Math.abs(v.r[face]-w.r[face])<.45),wide=near.flatMap(v=>v.doors||[]).filter(k=>k[0]===name),slim=near.flatMap(v=>v.front||[]).filter(k=>k[0]===name)
   let put=(k0,k1,l,h,open,under)=>{let m=mix(p,q,(k0+k1)/2/steps),[x,z]=at(...m),len=(k1-k0)/steps*L;panel(s,x+N[0]*proud,z+N[1]*proud,l,h,len+2*proud,...N,under?w.base?C3(w.base):paint.clone().multiplyScalar(w.stone?1:.84):paint,open?look:NOWIN,[open?type:under&&w.base?18:w.stone?25:w.brick?20:8,seed,w.dark?1:0,w.brick?1:.2],fh,0,len,open?l:y0-1)}
   if(!w.y)put(0,steps,foot,y0,false,true)
-  for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>{let m=mix(p,q,(i+.5)/steps);return !buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(wide.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||slim.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))}
+  let bare=(m,k)=>!buried(m[0]+n[0]*.2,m[1]+n[1]*.2,(w.y||0)+k*fh+1.2)&&!(k===0&&(wide.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<t[2]/2+.5)||slim.some(t=>Math.abs((name[0]==='o'?m[0]:m[1])-t[1])<1.1)))
+  if(all.fine)all.fine.side({w,name,p,q,n,y0,fh,f,doors,look,paint,free:bare,proud}) // see city/strathmore-finish.js
+  else for(let k=0;k<f;k++){let l=y0+k*fh,free=i=>bare(mix(p,q,(i+.5)/steps),k)
    for(let i=0,j;i<steps;i=j){j=i+1;let v=free(i);while(j<steps&&free(j)===v)j++;put(i,j,l,l+fh,!!look&&v&&(j-i)/steps*L>1.5,false)}}
-  for(let [,m,wide,high,col,kind=6,frame=PALE] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(frame),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
+  if(!all.fine)for(let [,m,wide,high,col,kind=6,frame=PALE] of doors){let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m),t=store('trim',x,z);block(t,x+N[0]*.02,z+N[1]*.02,y0-.1,high+.24,wide+.24,.1,...N,C3(frame),13);panel(t,x+N[0]*.08,z+N[1]*.08,y0,y0+high,wide,...N,C3(col),NOWIN,[kind,seed,0,0],high)}
   let spot=(m,k)=>{let [x,z]=name[0]==='o'?at(m,p[1]):at(p[0],m);return [x+N[0]*k,z+N[1]*k]}
   for(let [,m0,m1,l,h,col,kind=21,view=NOWIN] of (w.skins||[]).filter(k=>k[0]===name)){let c=spot((m0+m1)/2,.09);panel(store('trim',...c),...c,y0+l,y0+h,m1-m0,...N,C3(col),view,[kind,seed,0,0],h-l)}
-  for(let [,m0,m1,y,out,kind,col] of (w.decks||[]).filter(k=>k[0]===name)){
+  for(let look of (w.decks||[]).filter(k=>k[0]===name)){
+   let [,m0,m1,y,out,kind,col]=look
+   if(all.fine){all.fine.balcony(w,all,name,(m,k)=>name[0]==='o'?[m,p[1]+n[1]*k]:[p[0]+n[0]*k,m],y0,look);continue}
    let c=spot((m0+m1)/2,out/2),t=store('trim',...c);block(t,...c,y0+y-.2,.2,m1-m0,out,...N,C3(col??w.wall??PALE).multiplyScalar(.95),13)
    if(kind)for(let [a,b,n] of [[spot(m0,out-.06),spot(m1,out-.06),N],[spot(m0,.04),spot(m0,out-.06),0],[spot(m1,.04),spot(m1,out-.06),0]])railing(a,b,y0+y,kind,col??w.wall)}
   for(let [,m,col] of front){let P=name[0]==='o'?[m,p[1]]:[p[0],m];door(P,n,y0,col,seed,all.some(v=>v!==w&&(v.post||Math.abs((v.y||0)+v.h-2.5)<.75)&&v.r[0]<P[0]+n[0]*.5+.96&&v.r[1]>P[0]+n[0]*.5-.96&&v.r[2]<P[1]+n[1]*.5+.96&&v.r[3]>P[1]+n[1]*.5-.96))}}
@@ -253,13 +257,14 @@ return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,door
  // floor of its own, in metres above the sea, does not stand on the ground: a station on its platform
  rows(house){
   let {wings,stacks=[],stand}=house,main=wings.filter(w=>!w.y&&!w.post),out=[],over=w=>!stand?0:Math.max(0,...wings.filter(v=>v.y&&inRect((v.r[0]+v.r[1])/2,(v.r[2]+v.r[3])/2,w.r)).map(v=>Math.round((v.y+v.h)/3)-f0(w)))
-  wings.stand=main.stand=stand
+  wings.stand=main.stand=stand;wings.fine=house.fine
   main.forEach((w,i)=>{let ring=rect(w.r).map(q=>at(...q).map(v=>Math.round(v*100)/100)),b=[f0(w)+over(w),Math.round((w.r[1]-w.r[0])*(w.r[3]-w.r[2])),ring,'',999,'local'];b.paint=w.wall??PALE
-   b.draw=()=>{let [base,foot]=floorOf(main);if(main[0].floor!==undefined)base=main[0].floor;wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base)}};out.push(b)})
+   b.draw=()=>{let [base,foot]=floorOf(main);if(main[0].floor!==undefined)base=main[0].floor;wing(w,wings,base,foot);if(!i){for(let v of wings)if(v.y&&!v.post)wing(v,wings,base,foot);else if(v.post)posts(v,base);for(let c of stacks)chimney(c,base);house.more?.(base)}};out.push(b)})
   return out},
  // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
  parts(line){
   let out=[];line.forEach((p,i)=>{let q=line[i+1],before=line[i-1]
+   if(q&&p[2]!=='open'&&p[2]!=='house')CITY.fenced([...at(p[0],p[1])],[...at(q[0],q[1])])
    out.push([p,1,()=>corner(p,[before&&[before[2],before[3]],q&&[p[2],p[3]]])]);if(q&&p[2]!=='open'&&p[2]!=='house')out.push([mix(p,q,.5),span(p,q)/2,()=>stretch(p,q,p[2],p[3])]);if(q&&p[2]==='house'&&p[3]?.zap)out.push([mix(p,q,.5),span(p,q)/2,()=>wires(p,q,p[3].zap)])});return out},
  electrify}
 }

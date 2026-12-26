@@ -96,6 +96,9 @@ def frame(s):
 def spot(s, d): x, z, u, v = frame(s); return x - v * d, z + u * d
 
 
+def place(q): return tuple(q) if q[0] > 5000 else spot(*q)  # given in metres of the game, or along the road
+
+
 def smooth(line, step=4):
     """The same kerb or line with a corner every few metres, so that it follows the bends of the road."""
     out = []
@@ -125,7 +128,9 @@ def knit(layers):
 def solid(g): return shapely.union_all([p for p in polys(g) if p.area > .02])  # without the lines and points that cutting leaves behind
 
 
-def paint():
+def brush():
+    """A list of marks, with ways to add to it: a stroke from one place of the game to another, a line along the road that is whole or
+    broken, and an arrow. turns: what the arrow shows, -1 left, 0 straight on, 1 right, or several of them."""
     marks, r3 = [], lambda v: round(float(v), 3)
     def stroke(x, z, u, v, wide, colour):
         l = math.dist((x, z), (u, v)); marks.append([r3((x + u) / 2), r3((z + v) / 2), round(math.atan2(u - x, v - z), 4), r3(l), wide, colour, 1])  # 1: placed by hand
@@ -133,6 +138,19 @@ def paint():
         path = LineString(smooth(line)); s = 0
         while s < path.length - .3:
             e = min(path.length, s + on); a, b = path.interpolate(s), path.interpolate(e); stroke(a.x, a.y, b.x, b.y, wide, colour); s = e + off
+    def arrow(s, d, way, turns, colour, back=1.7):  # a shaft, and two short strokes for each head
+        at = lambda f, a: spot(s + way * f, d + a); turns = turns if isinstance(turns, tuple) else (turns,)
+        stroke(*at(-back, 0), *at(1.5 if 0 in turns else .4, 0), .14, colour)
+        for turn in turns:
+            side = -way * turn  # the driver's left lies on the side of the mountain when he drives north
+            tip = (1.5, 0) if not turn else (.9, side * 1)
+            if turn: stroke(*at(.35, 0), *at(*tip), .14, colour)
+            for h in [(.8, -.32), (.8, .32)] if not turn else [(.95, side * .4), (.35, side * .85)]: stroke(*at(*tip), *at(*h), .13, colour)
+    return marks, stroke, along, arrow
+
+
+def paint():
+    marks, stroke, along, arrow = brush()
     for l in WHOLE: along(l, 0, 6, 0, .13)
     for l in BROKEN: along(l, 0, 2, 2.5, .11)
     for l in YELLOW: along(l, 1, 6, 0, .11)
@@ -153,15 +171,59 @@ def paint():
         for t in np.linspace(0, 1, n): stroke(x + (u - x) * t, z + (v - z) * t, x + (u - x) * t - (v - z) / l * far, z + (v - z) * t + (u - x) / l * far, .1, 0)
     for a, b, c, d in HATCHED:
         for p, q in ((a, b), (b, c), (c, d), (d, a), (a, c), (b, d)): stroke(*p, *q, .12, 1)
-    for s, d, way, turn, colour in ARROWS:  # a shaft 3 m long, and two short strokes for the head
-        side = -way * turn  # the driver's left lies on the side of the mountain when he drives north
-        at = lambda f, a: spot(s + way * f, d + a)
-        tip = (1.5, 0) if not turn else (.9, side * 1)
-        stroke(*at(-1.7, 0), *at(1.5 if not turn else .4, 0), .14, colour)
-        if turn: stroke(*at(.35, 0), *at(*tip), .14, colour)
-        head = [(.8, -.32), (.8, .32)] if not turn else [(.95, side * .4), (.35, side * .85)]
-        for h in head: stroke(*at(*tip), *at(*h), .13, colour)
+    for s, d, way, turn, colour in ARROWS: arrow(s, d, way, turn, colour)
     return marks
+
+
+def lay(squares, zone, tar, walks, yard, ground, marks, reach, swept, painted):
+    """Lays part of a road again in the squares of two areas, and gives back how many of them changed. squares: name and tiles of each
+    area. zone: where the ground is made new, tar: the road in it, walks: what the rest of the zone gets, as layer and place, one before
+    the other. yard: the place and layer that wild grass gives way to. ground: what is laid over that, as layer, place and the layers
+    that stay. reach: where the kerbs are new, swept: where the lines of the map go, painted: where kerbs are black and white."""
+    changed, covered = 0, shapely.union_all([p for _, p, _ in ground]); region, layer_ = yard
+    edge = shapely.union_all([box(i * 500, j * 500, i * 500 + 500, j * 500 + 500).boundary for i in (14, 15) for j in (13, 14, 15, 16)]).buffer(.3)
+    loose = lambda layer: [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
+    for name, tiles in squares:
+        for i, j in tiles:
+            cell = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500); path = f'{OUT}/{name}/{i}_{j}.js'
+            if not any(cell.intersects(q) for q in (region, covered, zone)): continue
+            h, data, t = read(path); g = data['ground']; mine = cell
+            tri = {k: shapely.polygons(np.array(loose(l)).reshape(-1, 3, 2)) if l[1] else np.array([]) for k, l in enumerate(g)}
+            here = shapely.union_all([p for q in tri.values() for p in q], grid_size=.1).buffer(.01) # two areas share some squares: each has its own part
+            while len(g) <= GRAVEL: g.append([[], []])
+            Z, T_, R_, S_ = (q.intersection(here).intersection(mine) for q in (zone, tar, region, covered))
+            if all(q.is_empty for q in (Z, R_, S_)): continue
+            keep, whole = {}, {}
+            for k, layer in enumerate(g):
+                if not layer[1]: whole[k] = Polygon(); keep[k] = []; continue
+                hit = shapely.intersects(tri[k], (Z if k != WILD else R_.union(Z)).union(S_)); flat = np.array(loose(layer)).reshape(-1, 6)
+                keep[k] = [round(float(v), 1) for q in flat[~hit] for v in q]; whole[k] = shapely.union_all(tri[k][hit], grid_size=.1) if hit.any() else Polygon()
+            walk = Z.difference(T_); grass = whole[WILD].intersection(R_).difference(Z)
+            for k in whole: whole[k] = whole[k].difference(Z, grid_size=.1)
+            whole[WILD] = whole[WILD].difference(grass, grid_size=.1)
+            whole[TAR] = shapely.union_all([whole[TAR], T_], grid_size=.1)
+            for k, p in walks: whole[k] = shapely.union_all([whole[k], walk.intersection(p)], grid_size=.1); walk = walk.difference(p)
+            whole[layer_] = shapely.union_all([whole[layer_], walk, grass], grid_size=.1)
+            for k, p, hold in ground:
+                p = solid(p.intersection(here).intersection(mine))
+                for q in (TAR, *hold): p = solid(p.difference(solid(whole[q]), grid_size=.1))
+                if p.is_empty: continue
+                for q in whole: whole[q] = solid(solid(whole[q]).difference(p, grid_size=.1))
+                whole[k] = solid(shapely.union_all([whole[k], p], grid_size=.1))
+            whole = knit({k: gp.snap(p) for k, p in whole.items()})
+            for k in range(len(g)): g[k][:] = gp.packed(keep[k] + gp.tris(whole[k]))
+            old = [c for c in data['curbs'] if len(c[0]) > 2]; painted_ = shapely.union_all([painted, *[LineString([q[:2] for q in c]).buffer(.4) for c in old]])  # painted before
+            kerbs = [l for c in data['curbs'] for l in lines(LineString([q[:2] for q in c]).difference(reach)) if l.length > .5]
+            kerbs += [l for p in polys(whole[TAR]) for r in (p.exterior, *p.interiors) for l in lines(LineString(r.coords).intersection(reach).difference(edge)) if l.length > .4]
+            merged = lines(shapely.line_merge(shapely.MultiLineString(kerbs))); data['curbs'] = []
+            for paint_, part in ((0, [r for m in merged for r in lines(m.difference(painted_))]), (1, [r for m in merged for r in lines(m.intersection(painted_))])):  # a third value of 1 at its first corner: a kerb painted black and white
+                data['curbs'] += [[[round(x, 1), round(z, 1)] + [1] * (paint_ and not i) for i, (x, z) in enumerate(l.coords)] for m in part for l in (shapely.ops.substring(m, a, a + 40) for a in np.arange(0, max(.1, m.length - .3), 40)) if l.geom_type == 'LineString']
+            shapely.prepare(Z); at = lambda q: Point(q[:2])
+            data['marks'] = [q for q in data.get('marks', []) if not swept.contains(at(q))] + [q for q in marks if here.contains(at(q)) and cell.contains(at(q))]
+            for k in ('trees', 'cars', 'lamps', 'signs', 'things'):
+                if data.get(k): data[k] = [q for q in data[k] if not (len(q) > 1 and isinstance(q[0], (int, float)) and T_.contains(at(q)))]
+            write(path, h, data, t); changed += 1
+    return changed
 
 
 def main():
@@ -175,49 +237,10 @@ def main():
     tar = shapely.union_all([Polygon(smooth(MOUNTAIN) + smooth(RAILWAY)[::-1]).buffer(0), lane])
     zone = shapely.union_all([band(FROM, TO, -20, 20), lane.buffer(1.6)])
     grey = shapely.union_all([band(*q) for q in GREY_SIDE] + [lane.buffer(1.6)]); red = band(FROM, 434, 3, 20)
-    region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint(); reach = zone.buffer(.3).union(Polygon(STREET)); changed = 0; painted = shapely.union_all([band(*q) for q in PAINTED]); swept = zone.union(band(*SWEPT))
-    laid = [(k, Polygon([q if q[0] > 5000 else spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (STANHOPE, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ()), (CHURCHYARD, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
-    edge = shapely.union_all([box(i * 500, j * 500, i * 500 + 500, j * 500 + 500).boundary for i in (14, 15) for j in (13, 14, 15)]).buffer(.3)
-    loose = lambda layer: [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
-    for name, tiles in (('claremont', area['tiles']), ('south', south[1]['tiles'])):
-        for i, j in tiles:
-            cell = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500); path = f'{OUT}/{name}/{i}_{j}.js'
-            if not cell.intersects(region) and not cell.intersects(ground): continue
-            h, data, t = read(path); g = data['ground']; mine = cell
-            tri = {k: shapely.polygons(np.array(loose(l)).reshape(-1, 3, 2)) if l[1] else np.array([]) for k, l in enumerate(g)}
-            here = shapely.union_all([p for q in tri.values() for p in q], grid_size=.1).buffer(.01) # two areas share some squares: each has its own part
-            while len(g) <= GRAVEL: g.append([[], []])
-            Z, T_, R_, S_ = (q.intersection(here).intersection(mine) for q in (zone, tar, region, ground))
-            keep, whole = {}, {}
-            for k, layer in enumerate(g):
-                if not layer[1]: whole[k] = Polygon(); keep[k] = []; continue
-                hit = shapely.intersects(tri[k], (Z if k != WILD else R_.union(Z)).union(S_)); flat = np.array(loose(layer)).reshape(-1, 6)
-                keep[k] = [round(float(v), 1) for q in flat[~hit] for v in q]; whole[k] = shapely.union_all(tri[k][hit], grid_size=.1) if hit.any() else Polygon()
-            old = whole[TAR].intersection(Z); walk = Z.difference(T_); yard = whole[WILD].intersection(R_).difference(Z)
-            for k in whole: whole[k] = whole[k].difference(Z, grid_size=.1)
-            whole[WILD] = whole[WILD].difference(yard, grid_size=.1)
-            whole[TAR] = shapely.union_all([whole[TAR], T_], grid_size=.1)
-            whole[GREY] = shapely.union_all([whole[GREY], walk.intersection(grey)], grid_size=.1)
-            whole[RED_BRICK] = shapely.union_all([whole[RED_BRICK], walk.difference(grey).intersection(red)], grid_size=.1)
-            whole[BRICK] = shapely.union_all([whole[BRICK], walk.difference(grey).difference(red), yard], grid_size=.1)
-            for k, p, hold in laid:
-                p = solid(p.intersection(here).intersection(mine))
-                for q in (TAR, *hold): p = solid(p.difference(solid(whole[q]), grid_size=.1))
-                if p.is_empty: continue
-                for q in whole: whole[q] = solid(solid(whole[q]).difference(p, grid_size=.1))
-                whole[k] = solid(shapely.union_all([whole[k], p], grid_size=.1))
-            whole = knit({k: gp.snap(p) for k, p in whole.items()})
-            for k in range(len(g)): g[k][:] = gp.packed(keep[k] + gp.tris(whole[k]))
-            kerbs = [l for c in data['curbs'] for l in lines(LineString([q[:2] for q in c]).difference(reach)) if l.length > .5]
-            kerbs += [l for p in polys(whole[TAR]) for r in (p.exterior, *p.interiors) for l in lines(LineString(r.coords).intersection(reach).difference(edge)) if l.length > .4]
-            merged = lines(shapely.line_merge(shapely.MultiLineString(kerbs))); data['curbs'] = []
-            for paint_, part in ((0, [r for m in merged for r in lines(m.difference(painted))]), (1, [r for m in merged for r in lines(m.intersection(painted))])):  # a third value of 1 at its first corner: a kerb painted black and white
-                data['curbs'] += [[[round(x, 1), round(z, 1)] + [1] * (paint_ and not i) for i, (x, z) in enumerate(l.coords)] for m in part for l in (shapely.ops.substring(m, a, a + 40) for a in np.arange(0, max(.1, m.length - .3), 40)) if l.geom_type == 'LineString']
-            shapely.prepare(Z); at = lambda q: Point(q[:2])
-            data['marks'] = [q for q in data.get('marks', []) if not swept.contains(at(q))] + [q for q in marks if here.contains(at(q)) and cell.contains(at(q))]
-            for k in ('trees', 'cars', 'lamps', 'signs', 'things'):
-                if data.get(k): data[k] = [q for q in data[k] if not (len(q) > 1 and isinstance(q[0], (int, float)) and T_.contains(at(q)))]
-            write(path, h, data, t); changed += 1
+    region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint()
+    laid = [(k, Polygon([place(q) for q in p]), hold) for part, hold in ((SURFACES, ()), (STANHOPE, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ()), (CHURCHYARD, ())) for k, p in part]
+    changed = lay((('claremont', area['tiles']), ('south', south[1]['tiles'])), zone, tar, [(GREY, grey), (RED_BRICK, red)], (region, BRICK), laid, marks,
+                  zone.buffer(.3).union(Polygon(STREET)), zone.union(band(*SWEPT)), shapely.union_all([band(*q) for q in PAINTED]))
     write(f, head, area, tail); write(f'{OUT}/south.js', *south); print(changed, 'squares changed,', round(tar.area), 'm2 of tar,', len(marks), 'marks')
 
 

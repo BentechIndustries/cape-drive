@@ -51,7 +51,7 @@ const near=(s,d,reach,fn)=>PARTS.push([...spot(s,d),reach,fn])
 const lay=(surface,...shapes)=>{for(let p of shapes)LAID.push([surface,p.map(world)])} // convex, later ones on top
 // a surface between two lines along the road, each a number, a list of [s, d] or a function of s
 const band=(surface,s0,s1,a,b,more)=>{let f=e=>typeof e==='function'?e:typeof e==='number'?()=>e:s=>across(e,s),A=f(a),B=f(b),at=stops(s0,s1,more||[a,b].flatMap(e=>typeof e==='object'?e.map(q=>q[0]):[]));for(let i=1;i<at.length;i++){let p=at[i-1],q=at[i];lay(surface,[[p,A(p)],[q,A(q)],[q,B(q)],[p,B(p)]])}}
-const seg=(p,q,c=WHITE,w=.12)=>{let [x,z]=world(p),[u,v]=world(q);MARKS.push([(x+u)/2,(z+v)/2,atan2(u-x,v-z),hypot(u-x,v-z),w,c])}
+const seg=(p,q,c=WHITE,w=.12)=>{let [x,z]=world(p),[u,v]=world(q);MARKS.push([(x+u)/2,(z+v)/2,atan2(u-x,v-z),hypot(u-x,v-z),w,c,1])} // the 1 says that a line was drawn by hand, see city/lanes.js
 const line=(s0,s1,d,c=WHITE,w=.12)=>{let f=typeof d==='number'?()=>d:s=>across(d,s),n=ceil((s1-s0)/6);for(let i=0;i<n;i++){let a=s0+(s1-s0)*i/n,b=s0+(s1-s0)*(i+1)/n;seg([a,f(a)],[b,f(b)],c,w)}}
 const dashes=(s0,s1,d,long=1.6,gap=2.9,w=.12)=>{let f=typeof d==='number'?()=>d:s=>across(d,s);for(let s=s0;s+long<=s1;s+=long+gap)seg([s,f(s)],[s+long,f(s+long)],WHITE,w)}
 // an arrow on a lane, for traffic that goes south (way 1) or north (-1), or out of a side street towards the mountain (0)

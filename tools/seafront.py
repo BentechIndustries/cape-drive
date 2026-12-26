@@ -150,7 +150,7 @@ def survey(whole):
     for name in FRONTS:
         if not os.path.exists(os.path.join(OUT, f'{name}-land.js')): continue
         land, area = table(f'{name}-land.js', 'CITY.ground('), table(f'{name}.js', 'CITY.area(')
-        D = area_land.steps(land['h']).reshape(-1, land['w']).cumsum(0).cumsum(1) / 20; H[land['j']:land['j'] + D.shape[0], land['i']:land['i'] + land['w']] += D
+        D = area_land.levels(land); H[land['j']:land['j'] + D.shape[0], land['i']:land['i'] + land['w']] += D
         roads += [(r[1] / 2 + (area_land.city.shoulder(r[1]) if name in area_land.city.FREEWAYS and r[0] in COAST_ROADS else 0), LineString([q[:2] for q in r[2]])) for r in area['R'] if len(r[2]) > 1]
         roads += [(b[0] / 2, LineString([q[:2] for q in b[1]])) for b in land['decks'] if len(b) < 4 or b[3] != BRIDGE]
         roads += [(w / 2, LineString(p)) for _, w, p, _ in coast_ends.LINKS.get(name, [])]  # a new one is not in the tables yet
