@@ -7943,10 +7943,9 @@ function titleScreen(){
 function title9(){
  continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start game　→'
  splash.querySelector('p').textContent=goesOn?goesOn:'Free roam';unsaved9.hidden=save9.works}
-// Main menu in the pause menu ends the drive, which Continue goes on with, or the mission. From the settings on the start screen it only closes them.
+// Main menu in the pause menu ends the drive, which Continue goes on with. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
  if(launching)return titleScreen()
- if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
  let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
@@ -7970,7 +7969,7 @@ for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
  if(el===time9)v={6.3:'6',17.8:'19.6'}[v]??v // sunrise and sunset before the game had summer hours
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
- el.addEventListener('change',()=>{if(mall?.mission&&(el===cycle9||el===time9))return;try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
+ el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
 // ---------------------------------------------------------------- the saved game
 // The game saves itself every second, and when the page closes: where the player is, on foot or in which car, the cars they left
@@ -7984,7 +7983,7 @@ const save9=(()=>{
  const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now(),works=store9.write('cape-drive-works',1)
  let foot=null,fails=0
  function note(left=false,menu=false){
-  if(launching||mall?.mission)return // a mission starts from the beginning, on the start screen
+  if(launching)return
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   let shop=mall?.note()||resumeMall // inside the mall the place on the street is its door
   if(shop&&mall?.on)foot=mall.street()
@@ -8028,7 +8027,7 @@ const save9=(()=>{
   home=startIn(p.home)||home;restart();CITY.garage.clear();place(p);CITY.garage.resume(p.own);waits(p);return true}
  // Nothing is left of the saved game, and what the player owned is gone too. Settings stay
  function forget(){
-  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget();CITY.warehouse?.forget()
+  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget()
   launching=true;onfoot.clearCheckpoint();CITY.gps?.stop();mall?.leave();hour=+time9.value||15;beginSomewhere();titleScreen();CITY.hurry?.()}
  setInterval(note,1000);addEventListener('pagehide',()=>note(true))
  return {back,note,again,forget,works}})()
