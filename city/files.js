@@ -164,7 +164,9 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
-near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
+place-kit
+near 6560 6800 7100 7290: vineyard feldhausen st-bernards
+near 8330 5630 9200 6560: rondebosch-boys
 bowl-towers
 camps-beach
 atlantic
