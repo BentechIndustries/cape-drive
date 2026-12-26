@@ -69,7 +69,7 @@ if(E){
  const slope=(a,b)=>{let i=clamp((a+20)/4,0,9.999),j=clamp((b+8)/4,0,E.over.length-1.001),I=Math.floor(i),J=Math.floor(j),f=i-I,g=j-J,o=E.over;return (o[J][I]*(1-f)+o[J][I+1]*f)*(1-g)+(o[J+1][I]*(1-f)+o[J+1][I+1]*f)*g}
  const rough=(a,b)=>.9*sin(a*.7+b*.5)*cos(b*.9-a*.3)+.5*sin(a*1.9-b*1.3+2)
  const floorAt=b=>E.y+.05*Math.max(0,b)
- const top=(a,b)=>{let rim=Math.min(1,(16-Math.abs(a))/5,(E.deep+6-b)/5);return Math.max(slope(a,b)-1.2+rim*(2.2+rough(a,b)),Math.abs(a)<10&&b<E.deep?floorAt(b)+roofAt(0,b)+1.3:-99)}
+ const top=(a,b)=>{let rim=Math.min(1,(16-Math.abs(a))/5,(E.deep+6-b)/5);return Math.max(slope(a,b)-1.2+rim*(1.8+.8*rough(a*.45,b*.45)),Math.abs(a)<10&&b<E.deep?floorAt(b)+roofAt(0,b)+1.3:-99)}
  // the ceiling over the floor: half a wide oval, lower towards the back
  const half=b=>9.4-2.6*Math.max(0,(b-MOUTH)/(END-MOUTH))**2,roofAt=(a,b)=>{let t=(b-MOUTH)/(END-MOUTH);return (TALL-4.9*Math.max(0,t)**1.4)*Math.sqrt(Math.max(0,1-(a/half(b))**2))+.25*rough(a*1.3,b)*(Math.abs(a)<half(b)*.95)}
  let s=sheet(),SAND=[1.05,.93,.76],tone=(a,b)=>1.55+.35*rough(b*.8,a*.6),shade=b=>Math.max(.1,1.15-1.05*(b-MOUTH)/(END-MOUTH-4)),grey=k=>[k,k*.97,k*.9]
@@ -79,7 +79,7 @@ if(E){
  // inside: the vault, the back and the sandy floor
  for(let b=MOUTH;b<END;b+=1.5){let c=Math.min(END,b+1.5),n=18,q=(k,b)=>{let a=-half(b)*cos(k/n*PI);return P(a,b,floorAt(b)-.3+(k%n?roofAt(a,b)+.3:0))};for(let k=0;k<n;k++)both(s,q(k,b),q(k+1,b),q(k+1,c),q(k,c),grey(1.3*shade(b)*(.9+.15*rough(k,b))),.2)}
  // the sand on the floor, out of the mouth to where the path arrives
- {let g=sheet(),w=b=>b<MOUTH?3+6*clamp((b+5)/14,0,1)+.5*sin(b*1.7):half(b)-.2,p=(t,b)=>{let [x,,z]=P(t*w(b),b);return [x,gnd(x,z)+.07,z]};for(let b=-5;b<END;b+=1.3){let c=Math.min(END,b+1.3);for(let k=0;k<14;k++){let t=k/7-1,u=t+1/7;upward(g,p(t,b),p(u,b),p(u,c),p(t,c),SAND.map(v=>v*(b<MOUTH?1:Math.max(.22,shade(b)))),.3)}}mesh(g,earth,false,true,NEARBY)}
+ {let g=sheet(),w=b=>b<MOUTH?3+6*clamp((b+5)/14,0,1)+.5*sin(b*1.7):half(b)-.2,p=(t,b)=>{let [x,,z]=P(t*w(b),b);return [x,gnd(x,z)+.08+.35*Math.abs(t)*(b>MOUTH-3),z]};for(let b=-5;b<END;b+=1.3){let c=Math.min(END,b+1.3);for(let k=0;k<14;k++){let t=k/7-1,u=t+1/7;upward(g,p(t,b),p(u,b),p(u,c),p(t,c),SAND.map(v=>v*(b<MOUTH?1:Math.max(.22,shade(b)))),.3)}}mesh(g,earth,false,true,NEARBY)}
  for(let k=0,w=half(END),n=10;k<n;k++){let a=-w+2*w*k/n,c=a+2*w/n;both(s,P(a,END,floorAt(END)-.3),P(c,END,floorAt(END)-.3),P(c,END,floorAt(END)+roofAt(c,END)+.1),P(a,END,floorAt(END)+roofAt(a,END)+.1),grey(.14),.2)}
  mesh(s,stone,true,true,3500)
  for(let k of [-1,1])for(let b=MOUTH;b<END;b+=3){let c=Math.min(END,b+3),p=P(k*(half(b)-.7),b),q=P(k*(half(c)-.7),c);solid(p[0],p[2],q[0],q[2],.2)}

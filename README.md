@@ -499,6 +499,17 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 * Away from the bridges they keep off the railway and its platforms as well (`byRails()`).
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
+## Baboons
+
+Chacma baboons live on the mountains and along their edges, in troops of up to 13 and as big males who go about alone: Chapman's Peak Drive, Suikerbossie, the harbour and the upper edges of Hout Bay, Karbonkelberg, Victoria Road, Constantia Nek, Constantia, Devil's Peak and the top of Table Mountain. A few of those places are not open yet, and the baboons are there as soon as they are. There are none on Lion's Head, on Signal Hill or in the city. The list is `HOMES` in `city/baboons.js`.
+
+* **At peace** they sit about on the ground, on walls and on roofs, eat, turn over stones, groom each other, sleep and play. The small ones ride on their mothers' backs, and after a while the whole troop moves on. Stand still among them in a car and one climbs on top.
+* **Stay too close**, run at them or hoot, and the biggest male comes forward, stares, slaps the ground and shows his teeth. Back off, or they all attack. Hit one or run one over, and they attack at once. Some troops are in a bad mood and start by themselves.
+* **On the attack** they go for you, for passers-by and for cars. They gallop at 40 km/h, jump on people and bite, throw stones, sticks and oranges, pound on cars, and go straight up any wall. `F` hits one, `Q` dodges, `R` throws off one that hangs on to you, and brakes or a sharp turn throw them off the car. A bullet does the job, too.
+* **The police** are phoned by somebody who sees it. Two officers drive out and shoot over the baboons' heads until they all run up the mountain. That has nothing to do with you: you are not wanted for it.
+
+Their body, fur and movements are their own, not those of the people in the game. `tools/baboon.py` makes the body (`city/baboon-data.js`), `city/baboon-body.js` draws it, `city/baboon-moves.js` has the way they walk, gallop, climb, sit and bite, and `city/baboons.js` what they are up to. Their voices are worked out in the browser. To see an attack without the wait, go to a troop and type `CITY.baboons.now()` in the browser's console.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`. The driving, getting out and in, and the lettering are in `city/patrol.js`, which [the police](#the-police) use too.
@@ -623,7 +634,13 @@ The top can be walked all over, and the way up is Platteklip Gorge or the cable 
 * **Tafelberg Road** is cut into a slope that the height model is too coarse for. `evened()` in `tools/area_land.py` makes it climb evenly with level lanes, for the roads named in `EVEN`. Round the lower station it keeps the height the station was built to (`STAYS`).
 * `node tools/check_cableway.js` rides up and down again. With `paths` it walks up Platteklip Gorge and to Maclear's Beacon.
 
-Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: the Back Table with its reservoirs, and Devil's Peak, which can be walked on but has no paths.
+Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: Devil's Peak, which can be walked on but has no paths.
+
+**The back of Table Mountain**, with the Twelve Apostles above Camps Bay, the Pipe Track and Orange Kloof, can be walked too: 143 km of paths and jeep tracks from the map.
+
+* `tools/back_table.py` writes `city/back-table-data.js`: finer ground under paths and cliffs in seven grids (`GRIDS`), the reservoirs (`DAMS`), the edge, huts, signs and benches, from Overture Maps and Copernicus GLO-30. `CLIMBS` holds the routes that need ropes and are left out. Run it again after `tools/table_mountain.py`.
+* `city/back-table.js` draws the five reservoirs with their walls, the huts, the camp of Orange Kloof, signs, the old winch and platform above Kasteelspoort and the pipe of the Pipe Track. How these look, and the heights of the water, are estimates.
+* `city/forest.js` grows the forests on open ground, here and anywhere else. `tools/forest.py` makes the table of trees of a place from the [Meta and WRI canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/), version 2 (CC BY 4.0): the height is measured, the kind is set by outline in `AREAS`. Up to 330 m every tree is drawn, and beyond that one crown stands for four cells of 8 m, up to 2 km.
 
 **Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to the lights at Suikerbossie, 7.4 km. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`, and the last kilometre lies in the squares of `houtbay`. What stands along the road and how it looks follows Street View of September 2026 and aerial pictures, read by eye. Which stretch has a cutting, a barrier, bush or boulders is real, each single stone and bush is made up. Places in these files are in metres along the road from Bakoven and across it from the middle, below 0 on the side of the mountain:
 
@@ -653,10 +670,20 @@ An older area carries some of its scenery past its own edge. `tools/hand_over.py
 The mountains between Llandudno and Hout Bay can be walked all over, down to the water: 38 km of paths up Suther Peak (615 m), Karbonkelberg (653 m), the Sentinel and Little Lion's Head, along Rocket Road and to Sandy Bay. Fast travel goes to the start of the path to Sandy Bay above Hout Bay. `tools/karbonkelberg.py` makes the outline, the finer ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.
 
 * **Finer ground.** `CITY.fine` is a list: Table Mountain's grid comes first, and any other mountain adds its own, with points 3.5 m apart. The map has the cliffs of the Sentinel only. All others were traced by eye along the edges that can be seen in Esri World Imagery, which was only looked at, and the peaks are held at their published heights.
-* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
+* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts, 5 a narrow road of tar. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
 * **What stands there** (`city/karbonkelberg.js`): the granite of the shore, the bunkers and ruin of the old radar station with its helipad, the Rocket House, the boom on the radar road, two benches, the beacon on Suther Peak and what is left of the crane barge BOS 400, wrecked in 1994. Where they are and how big follows the map and pictures from above. Heights, doors, windows and the details of the wreck are estimates. Where the shore is slabs, boulders or sand is real (`BANDS`), each single stone is made up.
 * The bush is that of `city/fynbos.js`. Up in the wind it stays lower, and it leaves the beach and most of the dunes free.
 * `node tools/check_paths.js x,z x,z` walks the shortest way over the paths from one place to another.
+
+### Constantiaberg and Tokai forest
+
+The mountain between Hout Bay and Constantia can be walked all over: 104 km of paths and tracks, among them the paved road to the mast, which can be driven, and the forest of Tokai below it. `tools/constantiaberg.py` makes the outline, the ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30, and `tools/forest.py` the trees.
+
+* **The south is invented.** The island ends there in a sea, and `tools/island.py` presses the ground down towards it. The mountain gets its real height back (927 m) and falls to that shore in a steep flank instead. The arboretum, the manor house and the picnic site of Tokai lie in that sea, so they are not in the game. Paths end where the flank begins.
+* **The top** (`city/constantiaberg.js`): the mast of 146 m, the building below it, the weather radar and the fences. Where they stand and how high the mast is are real, the rest was judged from above.
+* **The Elephant's Eye** is where the map has it. Its shape is made up, and so are the last 500 m of its two trails, because the real ones run where the flank is now.
+* **Klein Constantia** (`city/klein-constantia.js`): the winery with its solar panels, the manor house, the pool and the cottages on the drive. Outlines are real; heights, doors and gables were judged by eye from above.
+* `node tools/check_trails.js "Alfies path"` walks a path by its name, and with `--drive "Constantiaberg Mast Road"` drives one of tar both ways.
 
 ### What is far away
 
@@ -1089,17 +1116,18 @@ The garden is modelled by hand in `city/kirstenbosch-garden.js`. One can walk ev
 
 ## Constantia
 
-Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrove Way: 128 km of streets, about 9,900 buildings and 116,000 trees in the area `constantia` of `tools/city.py`, from the same sources as Kirstenbosch. Constantia Main Road comes down from the Nek, Spaanschemat River Road, Groot Constantia Road and Klein Constantia Road lead to the wine farms, and the M3 ends in a turning loop above Firgrove Way (`LOOP`).
+Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrove Way: 128 km of streets, about 9,900 buildings and 116,000 trees in the area `constantia` of `tools/city.py`, from the same sources as Kirstenbosch. Constantia Main Road comes down from the Nek, Spaanschemat River Road, Groot Constantia Road and Klein Constantia Road lead to the wine farms, and the M3 ends on the southern beach road.
 
 * **The quiet streets** have a kerb, a strip of lawn under old trees and no pavement. Behind it stand clipped hedges, white walls, walls with bars and hedges on walls, in the mix that Street View shows (`city/constantia-streets.js`). Which plot has which is made up. `SMOOTH` gives the main roads soft bends instead of corners, `LINES` their yellow edge lines and the stretch where the middle line must not be crossed, and `STALLS` puts lines and parked cars along the lanes of the car parks. `SHORE` keeps streets and houses off the made-up sea in the south.
 * **The vineyards:** `tools/vineyards.py` takes their outlines from the map, cuts them where a road or a house stands and works out how the rows run. `city/vineyards.js` plants the rows near the player and draws green stripes further off.
 * **Groot Constantia** is modelled in `city/groot-constantia.js`: the manor house with its curved gables, the old cellar behind the two long ponds, the white walls and the oaks. Outlines are real; heights, gables and windows were judged by eye off Street View.
 * **Constantia Nek** is in `city/constantia-nek.js`, and its ground in `tools/nek_ground.py`: the circle with its brick apron and aloes, the black and white kerbs, the flower beds between the roads, the thatched restaurant with its terrace, and the car park. `CIRCLES` sends everybody round clockwise, and `NARROW` gives the lanes at the circle their real width.
+* **High Constantia:** its row of shops with sash windows, awnings and a brick terrace is in `city/high-constantia.js`. The order of the shops is made up.
 * **The M3** is in `city/constantia-m3.js`: the hedge between its halves, guard rails, yellow edge lines and exit signs. `tools/m3_bridge.py` brings the bridge at its north end down to the road, because it lies half in this area and half in `kirstenbosch`. Run it again after `tools/area_land.py`.
 * **Constantia Village** is in `city/constantia-village.js`: the mall with its green gables, the petrol station, the walls and the car park, whose rows of bays were traced from above.
 * **Alphen, the Constantia Emporium and Christ Church** are in `city/constantia-east.js`, and what they share with the mall, such as gables, sash windows and arcades, in `city/constantia-east-kit.js`. The outlines are real; heights, gables and windows were judged by eye off Street View.
 
-Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the other churches and the smaller wine farms.
+Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, the other churches and the smaller wine farms.
 
 Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the churches and the smaller wine farms.
 

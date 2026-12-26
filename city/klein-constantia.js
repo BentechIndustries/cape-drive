@@ -24,8 +24,10 @@ function sash(g,a,y,w,h){let [x,z]=g.at(a,0);opening(x,z,y,w,h,...facing(g),WHIT
 
 // ---------------------------------------------------------------- the winery: a runs along the yard, b away from it
 const W=grid(2562,13633,.759,-.651),HIGH=6.2
-const YARD=[[4,-1.5],[14,-1.5],[24,-1.5],[29,-8]],yard=()=>Math.max(...YARD.map(q=>townGnd(...W.at(...q))))+.05
-function winery(p){level(yard())
+// the wall on the yard doesn't run square to the rest
+let Y=grid(2569,13628,12,-18);const yard=()=>Math.max(...[1,6,11,16,21].map(a=>townGnd(...Y.at(a,-1))))+.05
+const side=(p,a,b)=>{let near=q=>p.reduce((s,t)=>hypot(t[0]-q[0],t[1]-q[1])<hypot(s[0]-q[0],s[1]-q[1])?t:s),[u,v]=[near(a),near(b)];return grid(...u,v[0]-u[0],v[1]-u[1])} // along a wall of the outline
+function winery(p){Y=side(p,[2569,13628],[2581,13610]);level(yard())
  around(p,(x,z,l,nx,nz)=>{strip('shell',x,z,l,nx,nz,-7,HIGH+.7,WHITE);ledge(x,z,l,nx,nz,HIGH+.45,.28,.2,TRIM)})
  flat(p,HIGH,ROOF)
  // the solar panels, in rows with a path between them
@@ -34,11 +36,13 @@ function winery(p){level(yard())
  {let n=8,c=(k,r,y)=>at3(W,34.9+r*cos((k+.5)*PI/4),-2.2+r*sin((k+.5)*PI/4),y);for(let k=0;k<n;k++){let A=c(k,4,HIGH),B=c(k+1,4,HIGH),m=[(A[0]+B[0])/2-W.at(34.9,-2.2)[0],0,(A[2]+B[2])/2-W.at(34.9,-2.2)[1]]
   face('shell',[A,B,c(k+1,4,HIGH+1.5),c(k,4,HIGH+1.5)],m,TRIM);face('shell',[c(k,4.2,HIGH+1.5),c(k+1,4.2,HIGH+1.5),c(0,0,HIGH+3)],[m[0],4,m[2]],0x8fa6a2,19);bar(c(k,4.2,HIGH+1.52),c(0,.05,HIGH+3.02),.09,TRIM)}}
  // the doors to the yard, the way in to taste, and the windows on the garden
- let N=look(W,0,.45,0),door=(g,a,w,h)=>{let [x,z]=g.at(a,0);opening(x,z,0,w,h,...facing(g),WHITE,{round:false,glass:false,rim:.16,dark:DARK});for(let y=.5;y<h;y+=.5)box_('trim',g,a,-.13,y,w-.1,.04,.03,0x565d63)}
- for(let a of [11.5,16.5,27])door(N,a,3.4,3.7)
- {let [x,z]=N.at(21.8,0);opening(x,z,0,2.2,3,...facing(N),0xc9b79a,{round:true,glass:false,rim:.3,dark:0x5b3d27});box_('trim',N,21.8,-.7,3.55,4,.16,1.4,0xd8d3c6)}
- let S=look(W,28,22,1);for(let k=-4;k<=4;k++){let [x,z]=S.at(k*5.8,0);opening(x,z,2.2,2.6,2.2,...facing(S),WHITE,{round:false,nxw:3,nyw:2,rim:.14,bar:DARK})}
- let E=look(W,56.3,10,3);for(let k of [-1,0,1]){let [x,z]=E.at(k*6,0);opening(x,z,2.2,2.6,2.2,...facing(E),WHITE,{round:false,nxw:3,nyw:2,rim:.14,bar:DARK})}}
+ // each stands on the ground before it, since the yard slopes
+ let low=a=>townGnd(...Y.at(a,-1))-yard()+.12,door=(a,w,h)=>{let g=look(Y,a,0,0),[x,z]=g.at(0,0),y0=low(a);opening(x,z,y0,w,h,...facing(g),WHITE,{round:false,glass:false,rim:.16,dark:DARK});for(let y=.5;y<h;y+=.5)box_('trim',g,0,-.13,y0+y,w-.1,.04,.03,0x565d63);box_('trim',g,0,-.5,y0-1,w+.6,1,1,0xa39f95)}
+ for(let a of [3.2,8.2,18.6])door(a,3.2,3.4)
+ {let g=look(Y,13.4,0,0),[x,z]=g.at(0,0),y0=low(13.4);opening(x,z,y0,2.2,3,...facing(g),0xc9b79a,{round:true,glass:false,rim:.3,dark:0x5b3d27});box_('trim',g,0,-.7,y0+3.75,4,.16,1.4,0xd8d3c6);box_('trim',g,0,-.6,y0-1,3.4,1,1.2,0xa39f95)}
+ {let g=look(side(p,[2581,13606],[2572,13595]),7.2,0,0);for(let k of [-1.5,-.5,.5,1.5]){let [x,z]=g.at(k*3.2,0);opening(x,z,3.6,2,1.2,...facing(g),WHITE,{round:false,nxw:3,nyw:1,rim:.12,bar:DARK})}}
+ {let g=side(p,[2619,13613],[2577,13649]);for(let k=0;k<9;k++){let [x,z]=g.at(4.5+k*5.8,0);opening(x,z,2.2,2.6,2.2,...facing(g),WHITE,{round:false,nxw:3,nyw:2,rim:.14,bar:DARK})}}
+ {let g=side(p,[2603,13594],[2619,13613]);for(let a of [6,12.4,18.8]){let [x,z]=g.at(a,0);opening(x,z,2.2,2.6,2.2,...facing(g),WHITE,{round:false,nxw:3,nyw:2,rim:.14,bar:DARK})}}}
 
 // ---------------------------------------------------------------- the manor house: the long house with a low flat room before it, three wings round a court
 const M=grid(2630,13530,.735,-.678),LONG=35.2
@@ -62,7 +66,7 @@ function room(){level(stand());mass(M,8.7,23.8,-4.8,0,-4,2.9,WHITE,{top:0x8d979b
 
 // ---------------------------------------------------------------- the pool, and the board where the farm road leaves the public one
 const PIECES=[],P=grid(2674.5,13557.5,.72,-.69)
-PIECES.push([2674.5,13557.5,10,()=>{let at=[[-7,-3],[7,-3],[7,3],[-7,3]],y=Math.max(...at.map(q=>townGnd(...P.at(...q))));level(y);face('trim',at.map(([a,b])=>at3(P,a,b,.08)),up,0x3fa9b8,8)
+PIECES.push([2674.5,13557.5,10,()=>{let at=[[-7,-3],[7,-3],[7,3],[-7,3]],y=Math.max(...[-8,-4,0,4,8].flatMap(a=>[-4,0,4].map(b=>townGnd(...P.at(a,b)))))+.05;level(y);face('trim',at.map(([a,b])=>at3(P,a,b,.08)),up,0x3fa9b8,8)
  for(let s of [-1,1]){box_('trim',P,0,s*3.4,-2.5,15.6,2.7,.8,0xd9d2c4);box_('trim',P,s*7.4,0,-2.5,.8,2.7,6,0xd9d2c4)}
  at.forEach((q,i)=>furniture.push([...P.at(...q),...P.at(...at[(i+1)%4]),.4,false]))}])
 const BOARD=[2596.5,13846,.62,.78]
