@@ -20,7 +20,7 @@ const LOSE=20,CLEAR=400 // seconds out of their sight, or metres of lead, that s
 const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
 // punched; and how long they wait between swings, where 1 is as long as anybody else.
-const GRIT=7,STEADY=.7,PAUSE=.7
+const GRIT=9,STEADY=.7,PAUSE=.7
 const AGAIN=4 // the blows it takes to beat one who was already knocked out and is provoked once more
 const HIGH=40 // how far up a wall or a roof they come after the player, in metres
 const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers
@@ -217,7 +217,7 @@ function halt(){let {x,z}=me();for(let i=path.i||0;i<path.lane.length;i++){let p
 // ---------------------------------------------------------------- the two guards
 const colour=(v,k=1)=>new T.Color(v).multiplyScalar(k)
 const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,step0:i*2.3,speed:1,run:false,idle:true,scale:1.02+i*.035,rag:null,q:Array.from({length:15},()=>new V3()),gait:1,arms:.9,stoop:.01,
-  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,steady:STEADY,pause:PAUSE,side:i?-1:1,
+  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,vest:.6,steady:STEADY,pause:PAUSE,side:i?-1:1,
   // skin, shirt, trousers, boots, hair, eyes, and the seventh for cap and vest
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const door=(side,out,back=0)=>{let u=sin(car.r),w=cos(car.r);return [car.x+(.62-back)*u-side*out*w,car.z+(.62-back)*w+side*out*u]}
@@ -226,7 +226,7 @@ function getOut(){
  for(let h of crew){h.down=false;outOf(h)}}
 function outOf(h){ // the driver on the right, the other on the left
  h.side=h===crew[0]?1:-1
- let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:h.down?AGAIN:GRIT+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,detour:false,pull:0,on:true,mark:null});climbers.rest(h)
+ let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:h.down?AGAIN:GRIT+Math.floor(Math.random()*3),step_:0,late:h.side<0?.35:0,baton:true,spare:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,detour:false,pull:0,on:true,mark:null});climbers.rest(h)
  people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=chance(.3,.9);pose(h)}
 function aboard(h){
  h.on=false;climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
@@ -419,7 +419,7 @@ function dress(d){
 // ---------------------------------------------------------------- the uniform
 // One of the twelve bodies again, with a vest: the front and back of the shirt stand out a little and take the
 // colour of the cap. The name goes on the back, and the baton in the right hand.
-const CREW=13,BATON=.56,GRIP=.085
+const CREW=13
 const batons=[],names=[]
 function uniform(from){
  let vest=(p,arms,part)=>part>.5&&part<1.5&&arms<.3&&p.y>1.02&&p.y<1.53&&Math.abs(p.x)<.215
@@ -438,24 +438,17 @@ function uniform(from){
  let material=decal(512,256,g=>{text(g,COMPANY,256,96,150,460,'#fff');text(g,SERVICE,256,204,52,470,AMBER)})
  for(let i of [0,1]){
   let o=sheet_((u,v)=>{let x=.135-.27*u,y=1.255+.15*v;return [x,y,behind(x,y)]},8,4,material);kit.remove(o);o.frustumCulled=false
-  let stick=new T.Group(),black=new T.MeshStandardMaterial({color:0x111214,roughness:.45}),bar=(r,a,b)=>{let m=new T.Mesh(new T.CylinderGeometry(r,r*1.06,b-a,10).translate(0,(a+b)/2,0),black);m.castShadow=true;stick.add(m)}
-  bar(.0165,-.09,.09);bar(.0135,.09,BATON-.09);bar(.0175,BATON-.105,BATON-.09)
+  let stick=fight.baton()
   for(let k of [o,stick]){k.visible=k.userData.solid=false;S.add(k);handheld.push(k)}
   names.push(o);batons.push(stick)}
  return {...from,lods}}
-const up=new V3(0,1,0),dirV=new V3(),tmp=new V3()
 for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,climbTo,h=>h.brawl.pace)
 crew.forEach((h,i)=>h.manner={
- bones(h){h.fists=1},
+ bones:fight.grip,
  hold(h){
-  let lift=h.up??gnd(h.x,h.z),b=h.brawl,o=names[i],B=h.body,stick=batons[i],{q,scale:k}=h
+  let lift=h.up??gnd(h.x,h.z),o=names[i],B=h.body,{q,scale:k}=h
   o.quaternion.copy(fRot[1]);o.scale.setScalar(k);o.position.copy(B.q[1]).multiplyScalar(-k).applyQuaternion(fRot[1]).add(q[1]);o.position.y+=lift;o.visible=true
-  let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
-  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
-  else{ // up by the shoulder on guard, back over it to wind up, then down across
-   let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
-   dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
-  stick.position.copy(q[11]).addScaledVector(fore,GRIP*k);stick.position.y+=lift;stick.quaternion.setFromUnitVectors(up,dirV);stick.visible=true}})
+  if(h.baton)fight.held(h,batons[i])}})
 folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
 
 // ---------------------------------------------------------------- telling the player
