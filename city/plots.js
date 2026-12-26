@@ -89,9 +89,10 @@ function railing(a,b,y,kind,col=PALE,h=1){
 const DOORS=[0x5a3a28,0x2f4a44,0x3a3f45,0x7a2f2a,0x6b4a30,0x2d4560]
 function door(p,n,y0,col,seed,sheltered=false){ // sheltered: under a porch or a pergola or beside a low roof, so that it needs none of its own
  let [x,z]=at(...p),N=toWorld(...n),s=store('trim',x,z),out=k=>[x+N[0]*k,z+N[1]*k],low=level(p[0]+n[0]*.9,p[1]+n[1]*.9),y=Math.max(y0,low+.05),slab=(k,y,h,w,d,c,t=13)=>block(s,...out(k),y,h,w,d,...N,C3(c),t)
+ let room=2.7;while(room>.2&&roadAt(...out(room))[0]<.1)room-=.1 // of a cottage right on the pavement: roof and steps end at the kerb
  slab(.02,y-.1,2.4,1.34,.12,PALE);panel(s,...out(.1),y,y+2.12,1,...N,C3(col??DOORS[Math.floor(hash(seed,x)*DOORS.length)]),NOWIN,[7,seed,0,0],2.12)
- let side=toWorld(n[1],n[0]);if(!sheltered&&![-.9,0,.9].some(k=>houseAt(x+N[0]*1.05+side[0]*k,z+N[1]*1.05+side[1]*k)))slab(.5,y+2.36,.12,1.5,1,PALE);let t=toWorld(n[1],n[0]);block(s,x+N[0]*.1+t[0]*.84,z+N[1]*.1+t[1]*.84,y+1.75,.26,.13,.16,...N,C3(0x24282a),13)
- let steps=Math.min(7,Math.max(1,Math.ceil((y-low)/.17)));for(let i=0;i<steps;i++)slab(.55+i*.3,Math.min(low,y-.17*(i+1))-.4,y-.17*i-.02-Math.min(low,y-.17*(i+1))+.4,1.7,i?.32:1.1,0xb9b2a5,8)}
+ let side=toWorld(n[1],n[0]);if(!sheltered&&![-.9,0,.9].some(k=>houseAt(x+N[0]*1.05+side[0]*k,z+N[1]*1.05+side[1]*k)))slab(Math.min(1,room)/2,y+2.36,.12,1.5,Math.min(1,room),PALE);let t=toWorld(n[1],n[0]);block(s,x+N[0]*.1+t[0]*.84,z+N[1]*.1+t[1]*.84,y+1.75,.26,.13,.16,...N,C3(0x24282a),13)
+ let steps=Math.min(7,Math.max(1,Math.ceil((y-low)/.17)));for(let i=0;i<steps&&(!i||.71+i*.3<room);i++)slab(i?.55+i*.3:Math.min(1.1,room)/2,Math.min(low,y-.17*(i+1))-.4,y-.17*i-.02-Math.min(low,y-.17*(i+1))+.4,1.7,i?.32:Math.min(1.1,room),0xb9b2a5,8)}
 function chimney([d,o,h,col=PALE,w=.8,l=.8],base){let [x,z]=at(d,o),s=store('shell',x,z),n=toWorld(0,1);block(s,x,z,base-.5,h+.5,w,l,...n,C3(col).multiplyScalar(.92),8,.4);block(s,x,z,base+h,.14,w+.2,l+.2,...n,C3(col),13);for(let k of [-.18,.18]){let [u,v]=at(d+k,o);block(s,u,v,base+h+.14,.3,.22,.22,...n,C3(0x9a5a42),13)}}
 // a roof on posts: carports and pergolas
 function posts(w,base){let [a,b,c,e]=w.r,n=toWorld(0,1),s=store('trim',...at((a+b)/2,(c+e)/2)),col=C3(w.col??PALE)
@@ -188,7 +189,8 @@ function branch(col,p,q,t,end){
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
  inBatch(g,new T.Color(col).multiplyScalar(.5))}
 function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,thin=0}={}){
- let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean),fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
+ let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean);if(roadAt(x,z)[0]<.1)[x,z]=CITY.offRoad(x,z,.5,4)||[x,z]
+ let fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
  // the trunk spreads at the ground and carries on into its limbs without a step
  let up=k=>[x+(top[0]-x)*k,fork*k,z+(top[2]-z)*k];limb([x,-.3,z],up(.16),thick*1.5,1,thick*1.08);limb(up(.15),up(.62),thick*1.08,1,thick*.94);limb(up(.61),top,thick*.94,1,thick*.9)
@@ -211,12 +213,12 @@ const doorways=house=>house.wings.flatMap(w=>w.y?[]:[...(w.doors||[]).map(k=>[k[
 function bed(d0,d1,o0,o1,size,cols){
  let step=size*.95,wide=Math.abs(o1-o0),all=Math.max(1,Math.round(wide/step)),rows=Math.ceil(all/2),n=Math.max(1,Math.ceil((d1-d0)/step)),across=Math.max(size*1.2,wide/rows+size*.3)
  for(let r=0;r<rows;r++){
-  let o=o0+(o1-o0)*(r+.5)/rows,free=i=>i<n&&clearOf(d0+(i+.5)*step,o,size*.45+across*.4)&&!CITY.wet(...at(d0+(i+.5)*step,o),size*.5)
+  let o=o0+(o1-o0)*(r+.5)/rows,free=i=>{if(i>=n||!clearOf(d0+(i+.5)*step,o,size*.45+across*.4))return false;let p=at(d0+(i+.5)*step,o);return !CITY.wet(...p,size*.5)&&roadAt(...p)[0]>across*.35}
   for(let i=0;i<n;){
    let m=0;while(m<4&&free(i+m))m++
    if(m===4&&n-i===5&&free(i+4))m++
    if(m>2){lie(d0+(i+m/2)*step,o+(hash(r,i)-.5)*step*.3,size*.12,along,cols,across,size*1.05,m*step);i+=m;continue}
-   for(let e=0;e<all;e+=rows){let [x,z]=at(d0+(i+.5+(hash(i,r+e)-.5)*.5)*step,o0+(o1-o0)*(r+e+.5)/all),k=hash(x,z),w=size*(.92+.55*k);if(clearOf(...back(x,z),w*.6)&&!CITY.wet(x,z,w*.5))shape(shrub,tint(cols,k),x,w*.26,z,w,w*.74,w,0,k*6)}
+   for(let e=0;e<all;e+=rows){let [x,z]=at(d0+(i+.5+(hash(i,r+e)-.5)*.5)*step,o0+(o1-o0)*(r+e+.5)/all),k=hash(x,z),w=size*(.92+.55*k);if(clearOf(...back(x,z),w*.6)&&!CITY.wet(x,z,w*.5)&&roadAt(x,z)[0]>w*.35)shape(shrub,tint(cols,k),x,w*.26,z,w,w*.74,w,0,k*6)}
    i++}}}
 // laid in small pieces, so that it follows the ground instead of cutting through it
 const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0)/1.6),a=(d1-d0)/n,b=(o1-o0)/m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){let [x,z]=at(d0+(i+.5)*a,o0+(j+.5)*b);paintLine(x,z,along,a,b,col,y,n*a<.6||m*b<.6)}}
