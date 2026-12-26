@@ -4,8 +4,10 @@
 const CITY={areas:[],land:null,
  edits:[], // changes to the tables, made before the page reads them
  heights:[[2822,1308,16.6],[2822,1322,16.6],[2822,1336,16.6],[2836,1308,16.6],[2836,1322,16.6],[2836,1336,16.6],[2836,1350,16.6],[2850,1308,16.6],[2850,1322,16.6],[2850,1336,16.6],[2850,1350,16.6],[2864,1322,16.6],[2864,1336,16.6],[2864,1350,16.6],[2864,1364,16.6],[2878,1336,16.6],[2878,1350,16.6],[2878,1364,16.6],[2892,1350,16.6],[2892,1364,16.6],[2906,1378,18.35],[2906,1392,18.35],[2906,1406,18.35],[2920,1238,17.3],[2920,1252,17.3],[2920,1378,18.35],[2920,1392,18.35],[2920,1406,18.35],[2920,1420,18.35],[2934,1224,17.3],[2934,1238,17.3],[2934,1252,17.3],[2934,1266,17.3],[2934,1378,18.35],[2934,1392,18.35],[2934,1406,18.35],[2934,1420,18.35],[2948,1224,17.3],[2948,1238,17.3],[2948,1252,17.3],[2948,1266,17.3],[2948,1392,18.35],[2948,1406,18.35],[2948,1420,18.35],[2962,1238,17.3],[2962,1252,17.3],[2976,1322,18.05],[2976,1336,18.05],[2990,1308,18.05],[2990,1322,18.05],[2990,1336,18.05],[3004,1308,18.05],[3004,1322,18.05],[3004,1336,18.05]], // ground heights set by hand, [x,z,height] on the points of the grid. These lay the ponds of the Company's Garden level
- area(a){this.areas.push(a);a.firstStreet=this.streetCount;this.streetCount+=a.R.length},streetCount:0,
- // every street with a number of its own, clear of the numbers of the older street table
+ area(a){this.areas.push(a);this.number()},streetCount:0,
+ // every street has a number of its own. Whoever adds rows to a table has them numbered again
+ number(){let n=0;for(let a of this.areas){a.firstStreet=n;n+=a.R.length}this.streetCount=n},
+ // every street with its number, clear of the numbers of the older street table
  streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
  allStreets(){return this.areas.flatMap(a=>a.R)},
  greens(){return this.areas.flatMap(a=>a.G)},

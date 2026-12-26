@@ -33,6 +33,10 @@ signal
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
+stairs
+slopes
+plants
+lay
 walls
 pavement
 finsbury
@@ -78,6 +82,8 @@ stadium
 quays
 bokaap
 camps-bay
+camps-bay-road
+camps-bay-corner
 rondebosch
 rondebosch-main
 claremont-blocks

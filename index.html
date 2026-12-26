@@ -366,6 +366,7 @@ function cutLine(p){ // the pieces of a line on the Sea Point side
  swap(locations,locations.filter(([,x,z])=>!inGP(x,z)).concat(GP.things))
  beaches.push(...GP.beaches);L[0]=GP.L;swap(C,GP.C)
  for(let edit of CITY.edits)edit()
+ CITY.number()
  GP.inland=CITY.growEdge() // one line round Green Point and every city area
 }
 // The elevation table reads tree tops and stands as ground on the flat common, so there the ground is
@@ -1607,6 +1608,7 @@ void facade(inout vec4 diffuse_){
   for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 o=c+vec2(i,j);vec2 d=o+.15+.7*vec2(h21(o),h21(o.yx+7.3))-q;float l=length(d);if(l<a){b=a;a=l;id=h21(o+31.7);}else b=min(b,l);}
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
+ else if(type==26){float n=vn(f*.8)*.45+vn(f*3.7)*.3+mix(.5,vn(f*vec2(33.,28.)),1.-smoothstep(.02,.09,far))*.45;paint*=.5+.9*n;fRough=.95;} // mown grass on a bank
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}
