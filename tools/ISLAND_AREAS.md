@@ -18,7 +18,7 @@ line with it and tell that thread.
 | Hout Bay, harbour, Heights, Imizamo Yethu, Chapman's Peak Drive | `houtbay` | Hout Bay thread |
 | Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `kirstenbosch`, `constantia` | Constantia thread |
 | Kenilworth, Wynberg, Plumstead and Diep River, the M5 and Prince George Drive south of z 8130 | `kenilworth`, `wynberg`, `plumstead` | Wynberg thread |
-| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | add `tafelberg` for the road | Table Mountain thread |
+| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | `tafelberg` for the road. It is made with `CITY_CACHE` on the data of `city4-north.tgz`; run `tools/table_mountain.py` after `area_land.py tafelberg` | Table Mountain thread |
 | Ground heights, sea, beaches, outline, Twelve Apostles and Constantiaberg as open ground | `tools/island.py`, `city/terrain.js` | coast thread |
 
 North of z 4300 by the campus is the Rhodes Memorial thread's. Everything north of z 5345 in Camps Bay is the Camps Bay thread's.
@@ -31,7 +31,7 @@ because every area is levelled on the same grid. Check each seam by driving over
 * Victoria Road, coast to Hout Bay: z 10860 near x -3230, at Suikerbossie.
 * Hout Bay Main Road, Hout Bay to Constantia: x 1790 near z 10640. The circle at the Nek is Constantia's.
 * M3: Claremont has it to z 7462, Constantia from there. Streets that cross it change hands about 45 m east of it.
-* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9600, to Plumstead at z 10980.
+* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9700, to Plumstead at z 10980.
 * M5: coast thread to Kenilworth at z 8130.
 
 ## How the map ends

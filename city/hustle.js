@@ -39,7 +39,7 @@ function fits(l,s,left){
 // how far aside it is on the way from q.start to the kerb and back, at s
 const curve=(q,s)=>q.aside*(s<q.at?smooth((s-q.start)/(q.at-1-q.start)):1-smooth((s-q.at-.6)/11))
 function berth(o,l,s){
- let room=l.e.o.w/2-CITY.traffic.offset(l.e,l.dir)-W,q={at:s,start:Math.max(s-13,o.s),aside:0}
+ let room=l.e.o.w/2-CITY.traffic.locate(l,s).off-W,q={at:s,start:Math.max(s-13,o.s),aside:0}
  for(let more of [.3,.05,-.3]){ // two wheels on the kerb, if need be
   q.aside=room+more;if(q.aside<.9||s-o.s<9)break
   let ok=true;for(let d=-13;ok&&d<=11;d+=2)ok=fits(l,s+d,curve(q,s+d));if(ok)return q.aside}
@@ -130,7 +130,7 @@ function golf(o){
 function overtake(o,most){
  let m=o.hustle,l=o.on,b=ahead(o);if(o.file||l.from||l.e.o.deck||l.e.o.w<8||!b||b.d>32||b.v>most*HASTE*.92)return
  if(b.c&&(b.c.hustle&&b.c.hustle.phase!=='cruise'||b.c.wait>1&&b.c.kind!=='bus'))return // a queue is waited out
- let opp=facing(l,l.dir),out=opp?2*CITY.traffic.offset(l.e,l.dir):l.e.o.w/2+CITY.traffic.offset(l.e,l.dir)-W-.4
+ let opp=facing(l,l.dir),mine=CITY.traffic.locate(l,o.s).off,out=opp?mine+(opp.live?CITY.traffic.locate(opp,opp.total-o.s).off:mine):l.e.o.w/2+mine-W-.4
  let need=W+b.half[0]+(b.golf?.55:.3)-b.left;if(need>out||need<1.2)return
  let fast=l.speed*RUSH,gain=Math.max(2.5,fast-b.v),t=(b.d+b.half[1]+L+3)/gain+1.2,way=t*(fast+o.speed)/2+14
  if(!clear(l,o.s-2,o.s+way)||(l.stops||[]).some(q=>q.s>o.s-5&&q.s<o.s+way))return
