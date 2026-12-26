@@ -575,7 +575,7 @@ function results(){
  let done=round-1,b=best(),record=done>0&&b.rounds===done&&b.downs<=downs
  if(done===(b.rounds||0))keepBest(done);b=best()
  el('boardRounds').textContent='Round '+round;el('boardText').textContent=`You survived ${plural(done,'full round')} and knocked out ${plural(downs,'skollie')}.`;el('boardBest').textContent=record?'That is your best so far.':b.rounds?`Your best: ${plural(b.rounds,'round')}.`:''
- board.hidden=false;document.exitPointerLock?.();el('again').focus()}
+ board.hidden=false;mouseWanted=false;document.exitPointerLock?.();el('again').focus()}
 function plan(){
  m.fillStyle='#1b2f36';m.fillRect(0,0,180,180);m.save();m.translate(90,90);m.rotate(yaw);m.scale(2.1,2.1);m.translate(-person.x,-person.z)
  let area=(a,b,c,d,col)=>{m.beginPath();for(let q of [[a,c],[b,c],[b,d],[a,d]])m.lineTo(...at(...q));m.closePath();m.fillStyle=col;m.fill()}
@@ -604,7 +604,7 @@ function begin(){ // the first round, or again from the start
  round=downs=0;phase='ready';timer=3;toCome=0;sought=[];seek=null;board.hidden=true;keys={};vx=vz=vy=0
  let [x,z]=at(75.5,25),[a,b]=at(85.5,11.4);person.set(x,0,z);yaw=Math.atan2(x-a,z-b);pitch=.06; // in the yard, facing the corner with the steps
  onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=0
- shout('Get ready','F or click to punch　 ·　Q to dodge　 ·　R to throw');shoutLeft()}
+ shout('Get ready',showTouch.checked&&CITY.touch?'Punch　 ·　Dodge　 ·　Grab when it turns red, to counter':'F or click to punch　 ·　Q to dodge　 ·　R or right click when it turns red, to counter');shoutLeft()}
 function start(){
  let was=mall;if(!scene)build()
  wasWalking={mall:was,walk,person:person.clone(),yaw,pitch,y:onfoot.hero.y};lent=people.splice(0);responding=CITY.response;CITY.response=null // nobody calls the armed response from here
@@ -639,7 +639,7 @@ const arena={
    CITY.combat.step(dt);CITY.plates.step();follow(dt);crowdBegin();CITY.bodies.step(people,dt)
    for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else drawWalker(h)}
    crowdEnd()
-   cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
+   cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
@@ -651,7 +651,7 @@ startDrive.insertAdjacentHTML('afterend','<button id="pickMission">Missions</but
 el('pickMission').onclick=()=>{let b=best();el('missionBest').textContent=b.rounds?`Your best: ${plural(b.rounds,'round')}.`:'';menu.hidden=false;el('goWarehouse').focus()}
 el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
-el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();renderer.domElement.requestPointerLock?.()?.catch(()=>{})};el('toStart').onclick=toTitle
+el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();takeMouse()};el('toStart').onclick=toTitle
 // for tools and tests
 CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()

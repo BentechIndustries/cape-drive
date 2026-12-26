@@ -24,6 +24,7 @@ function board(d,o,y,w,h,turn,paint){
 const about=(g,w,h)=>{g.fillStyle='#e9eaea';g.fillRect(0,0,w,h);g.fillStyle='#33404c';g.textAlign='center';g.font=`bold ${h*.085}px Arial`;g.fillText('HELPERUS RITZEMA VAN LIER',w/2,h*.13,w*.86);g.font=`${h*.06}px Arial`;g.fillText('(1764 - 1793)',w/2,h*.21);g.fillStyle='#8d959b';for(let c of [0,1])for(let i=0;i<13;i++)g.fillRect(w*(.07+c*.45),h*(.29+i*.05),w*(i%5===4?.24:.4),h*.014)} // its columns of small print
 const octagon=(g,w)=>{let ring=(r,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++)g.lineTo(w/2+r*Math.cos((i+.5)*Math.PI/4),w/2+r*Math.sin((i+.5)*Math.PI/4));g.fill()};ring(w*.53,'#f2f0ea');ring(w*.49,'#b8251f');g.fillStyle='#f4f2ec';g.font=`bold ${w*.3}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',w/2,w*.52,w*.8)}
 // line and lettering on the left half of the road, and the sign on the left kerb. way 1 is up the street, -1 down it
+CITY.ownStops=[...CITY.ownStops||[],...[5,121,139].map(d=>at(d,MID))] // city/stops.js leaves these to us
 function halt(d,way,back=.6){ // back: how far before the line the sign stands
  let turn=ALONG+(way>0?0:Math.PI),left=way>0?-1:1,o=MID+left*1.45
  paintLine(...at(d,o),turn+Math.PI/2,2.8,.3,PAINT);stopWord(...at(d-way*STOP.before,MID+left*.92),turn)
@@ -145,7 +146,7 @@ const VERGE=[
  [193,24,()=>{bed(176,203.4,-8.2,-6,.75,LUSH);bed(206.6,221.6,-7.8,-5.8,.7,LUSH);bed(167.6,177.8,1.4,2.2,.5,IVY);bed(180.2,194,1.4,2.2,.5,IVY)}],
  [240,24,()=>{bed(227,262,-7.4,-5.8,.75,LUSH);bed(217,239.8,1.5,2.7,.7,LUSH);bed(242.8,267,1.6,2.9,.7,LUSH)}],
  [290,24,()=>{K.stretch([284.4,-6.2],[286.4,-6.2],'hedge',{h:.8,t:1.1});K.stretch([288.4,-6.2],[289.8,-6.2],'hedge',{h:.8,t:1.1});bed(299.6,313,-7.8,-5.8,.8,LUSH);bed(286,298,2.5,3.3,.6,LUSH)}],
- [330,24,()=>{bed(320.8,325.8,-8.2,-5.8,.65,LUSH);bed(327.6,341,-8.2,-5.8,.65,LUSH);bed(321,347,1.6,3,.75,IVY);stopWord(...at(347.7,-10.8),ALONG-Math.PI/2)}],
+ [330,24,()=>{bed(320.8,325.8,-8.2,-5.8,.65,LUSH);bed(327.6,341,-8.2,-5.8,.65,LUSH);bed(321,347,1.6,3,.75,IVY)}],
  [368,22,()=>{bed(359,369,5.2,6,1.2,LUSH);bed(357.4,359.4,5.2,6,1,LUSH);bed(355,365.8,-7.6,-5.8,.8,IVY);bed(367.8,385,-7.6,-5.6,1.1,LUSH);for(let [a,b] of [[357.2,363.6],[365.6,376]])K.stretch([a,3.5],[b,3.5],'hedge',{h:.55,t:.55})}],
  [396,14,()=>{bed(387,403.6,-7.4,-5.6,.9,LUSH);bed(398,404,1.8,3.8,.8,LUSH)}],
 ]

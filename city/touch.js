@@ -11,6 +11,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #touch .pads [data-key=shift].active{background:#ffb81c;color:#101d22;box-shadow:0 0 14px #ffb81c}
 #touch #getout9{position:absolute;right:0;bottom:calc(100% + 14px);width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#getout9 svg{width:24px;height:24px}
 #tip9{position:absolute;left:50%;transform:translateX(-50%);top:30%;z-index:4;display:none;width:auto;max-width:none;height:48px;padding:0 20px;border:1px solid #ffffff50;border-radius:24px;background:#007749;color:#fffcf4;font:bold 15px Arial;white-space:nowrap;align-items:center;touch-action:none}body:has(#showTouch:checked) #tip9.on{display:flex}
+#touch #mycar9{position:absolute;right:0;bottom:calc(100% + 66px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#touch #mycar9.on{display:flex}body.afoot #touch #mycar9{bottom:calc(100% + 14px)}#mycar9 svg{width:24px;height:24px}
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
 .hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching):has(#showTouch:checked) .hint9.on{opacity:1}
@@ -82,13 +83,16 @@ const out=document.createElement('button');out.id='getout9';touch.append(out);bu
 follow(out,()=>{audioStart();out.classList.add('active');return {end(e){out.classList.remove('active');let r=out.getBoundingClientRect()
  if(e.type==='pointerup'&&e.clientX>r.left-12&&e.clientX<r.right+12&&e.clientY>r.top-12&&e.clientY<r.bottom+12){press('e');release('e')}}}})
 
+// Like the H key, only while the player has another car or their own is far off
+const mine=document.createElement('button');mine.id='mycar9';touch.append(mine);buttonFace(mine,'car','Bring your own car','My car');follow(mine,()=>{audioStart();mine.classList.add('active');press('h');return {end(){mine.classList.remove('active');release('h')}}})
+
 // Only while there is a car guard to tip, city/car-guards.js. On foot and in the car.
 const tip=document.createElement('button');tip.id='tip9';document.body.append(tip);follow(tip,()=>{audioStart();press('t');return {end(){release('t')}}})
 let tipped=''
 
 // ---------------------------------------------------------------- the buttons on foot
 let use // says Get in beside the car
-for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Catch a punch and throw, or pull someone down'],['q','dodge','Dodge','Dodge'],
+for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Counter a blow when this turns red, or pull someone down from behind'],['q','dodge','Dodge','Dodge'],
  ['c','crouch','Crouch','Crouch, slide while running, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
  let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.does=k;moves.append(b);if(k==='e')use=b
  follow(b,e=>{
@@ -124,8 +128,9 @@ return {
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
   let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
+  mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed)
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
-  if(afoot&&!(++frames%12)){let [word,title]=CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
+  if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying

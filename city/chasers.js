@@ -6,14 +6,15 @@
 // in city/climbers.js.
 //
 // The tikkop is somebody on a bad trip. He runs and climbs faster than the player, but a blow or two floors him. He minds
-// his own business until somebody stares at him. There is never more than one, always alone, with a long pause after him.
+// his own business until somebody stares at him. About the city there is never more than one, always alone, with a long pause
+// after him. Under the two bridges at the station end of Strand Street there are always two or three: see THERE below.
 // To see him without the wait, open the browser's console, get out of the car and type CITY.chasers.now().
 CITY.chasers=(()=>{
 const {hero}=onfoot,fight=CITY.combat,{climbers}=CITY,chance=(a,b)=>a+Math.random()*(b-a),look=new T.Vector3()
 const FAT=1.12 // h.girth from which somebody is too heavy to climb
 const RATE={tikkop:3.5,jacker:2.2,driver:1.9} // metres of wall a second. The player does 2 to 2.5
 const TIRED=9 // seconds without getting any nearer
-const climbs=h=>!!h.tikkop||!!h.jacker||h.driver&&!(h.girth>=FAT)
+const climbs=h=>!!h.tikkop&&(!h.local||h.angry)||!!h.jacker||h.driver&&!(h.girth>=FAT)
 const far=h=>hypot(h.x-person.x,h.z-person.z)
 const isUp=h=>h.up!==undefined&&h.up>footing(h.x,h.z)+.6
 
@@ -55,12 +56,13 @@ function tend(h,dt){
  if(h.stuck>TIRED&&!h.climb){h.quit=clock+1e9;h.quitAt=[person.x,hero.y,person.z];h.stuck=0;if(up)h.stop?b.act='leave':down(h)}}
 function chase(dt){
  for(let h of fight.brawlers)if(!after.has(h)&&!h.move&&climbs(h)){
-  if(!after.size&&CITY.response.state().phase!=='out')climbers.forget()
+  if(!after.size&&!CITY.patrol.out())climbers.forget()
   after.add(h);h.move=move;h.rate=RATE[h.tikkop?'tikkop':h.jacker?'jacker':'driver'];h.quit=h.misses=h.stuck=0;h.near=1e9;h.descends=false}
  for(let h of after){
   if(!h.brawl||!people.includes(h)){after.delete(h);climbers.rest(h);h.move=null;h.climbs=h.descends=false;continue} // it is over
+  if(h.local&&!h.angry&&!isUp(h)&&!h.climb&&!h.scaling){after.delete(h);climbers.rest(h);h.move=null;h.descends=false;continue} // calm again
   tend(h,dt)}
- if(after.size&&CITY.response.state().phase!=='out')climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
+ if(after.size&&!CITY.patrol.out())climbers.think([...after].some(h=>h.scaling&&!h.way)?4:2.5)}
 
 // F, for a player who hangs on a wall or a pipe: a foot in the face of whoever comes up right underneath
 let stamped=-9
@@ -76,9 +78,14 @@ const STAY=110 // how long he hangs about, if nobody gives him a reason to stay
 const RUN=7.7,STARE=1.5,CLOSE=10,CONE=.985 // his speed; how long a look he puts up with, from how near and how straight
 const VIEW=5 // seconds out of his sight until he has lost the player
 fight.STYLES.tikkop={guard:.03,slip:.26,feint:.3,double:.55,moves:{jab:3,hook:4,heavy:1,kick:1,charge:4},ring:1.5,rest:[.15,1.1],flank:.9,nerve:0,lively:2.1,steady:.1}
-// Any man, dark or fair: which body, and how its skin is tinted, from the darkest to the lightest it is given
-const FACES=[[0,[1.02,.98,.95],[1.75,1.6,1.5]],[1,[.62,.56,.52],[1,1,1]],[2,[.55,.42,.34],[1,1,1]],[3,[.66,.6,.56],[1.12,1.06,1]],[4,[1,.96,.93],[1.7,1.55,1.42]],[5,[.55,.42,.34],[1,1,1]]]
-let him=null,wait=chance(...FIRST),tried=0,t=0,seen=false,mood=0,stage=0,base=null,pause=0,blind=0,gone=false,shut_=0 // shut_: how often he found nowhere to go
+// Who they are follows the City's own count of people living on the street, of November 2018. Of those whose group was
+// noted, 65 in a hundred are Coloured, 31 Black African and 5 white: [how many, which bodies]. Nobody in office clothes.
+const WHO=[[65,[1,3]],[31,[0,4]],[5,[5]]]
+const someBody=()=>{let n=Math.random()*WHO.reduce((s,q)=>s+q[0],0);return any(WHO.find(q=>(n-=q[0])<0)[1])}
+// h.trip holds how it goes with him. t: how long he has been about. mood: how much he minds being looked at. base: where
+// he hangs about. blind: seconds since he saw the player. shut: how often he found nowhere to go
+let him=null,wait=chance(...FIRST),tried=0
+const theirs=()=>him?[him,...locals]:locals
 const any=a=>a[Math.floor(Math.random()*a.length)]
 
 function sees(x,y,z,X,Y,Z){let n=Math.ceil(hypot(X-x,Y-y,Z-z)/.35);for(let i=1;i<n-1;i++){let k=i/n;if(onfoot.solidAt(x+(X-x)*k,z+(Z-z)*k,y+(Y-y)*k))return false}return true}
@@ -87,89 +94,145 @@ const eyeToEye=h=>sees(h.x,height(h)+1.6,h.z,cam.position.x,cam.position.y,cam.p
 function hidden(h){
  let dx=h.x-cam.position.x,dz=h.z-cam.position.z,d=hypot(dx,dz);cam.getWorldDirection(look)
  return d>90||d>12&&dx*look.x+dz*look.z<0||d>16&&!eyeToEye(h)}
-const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!fight.brawlers.size&&CITY.response.state().phase==='idle'&&CITY.mugging.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.mugging.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
-const ground=(x,z)=>offRoad(x,z)&&openGround(x,z)&&!fight.blocked(x,z)&&!deckAt(x,z,1e9)
+// On the railway or right beside it, or on a platform
+const TRACK=9
+let lines=null
+function byRails(x,z){
+ lines??=CITY.rails.tracks.map(([,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {p,x0:Math.min(...xs)-TRACK,x1:Math.max(...xs)+TRACK,z0:Math.min(...zs)-TRACK,z1:Math.max(...zs)+TRACK}})
+ return lines.some(l=>x>l.x0&&x<l.x1&&z>l.z0&&z<l.z1&&l.p.some(([a,b],i)=>{
+  if(!i)return false
+  let u=l.p[i-1][0]-a,w=l.p[i-1][1]-b,t=clamp(((x-a)*u+(z-b)*w)/(u*u+w*w||1),0,1);return hypot(a+t*u-x,b+t*w-z)<TRACK}))||CITY.rails.platforms.some(p=>inside(x,z,p))}
+const pavement=(x,z)=>offRoad(x,z)&&openGround(x,z)&&!fight.blocked(x,z),ground=(x,z)=>pavement(x,z)&&!deckAt(x,z,1e9)&&!byRails(x,z)
+// whether anybody is in a fight or running from one. The ones under the bridges don't count as long as they are calm
+const trouble=()=>{for(let h of fight.brawlers)if(!h.local||h.angry||h.brawl.out)return true;return false}
+// Somebody on a bad trip, at this place
+function make(x,z,r){
+ let h=CITY.carjack.someone(x,z);folkDeck.push(someBody());dressWalker(h);h.jacker=false // with the hair that goes with the body
+ h.dye[1]=new T.Color(any([0x6d6a5c,0x4b5560,0x7c4a40,0x8f8a7c,0x3d4a3e,0x5a4a60,0xa39a86]));h.dye[2]=new T.Color(any([0x3a3f46,0x57534a,0x2f3540]))
+ h.girth=.86;h.grit=2;h.stoop=.06;h.arms=1.5;h.tikkop=true;h.manner=eyes;h.r=r;people.push(h)
+ h.trip={t:0,mood:0,stage:0,base:[x,z],pause:0,blind:0,shut:0,seen:false,gone:false}
+ Object.assign(fight.involve(h,false,'tikkop'),{act:'still',wait:0});return h}
 function appear(){
  for(let n=0;n<24;n++){
   let r=Math.random()*2*PI,d=chance(18,42),x=person.x+d*sin(r),z=person.z+d*cos(r)
   if(!ground(x,z)||Math.abs(gnd(x,z)-hero.y)>3||!hidden({x,z}))continue
-  let h=CITY.carjack.someone(x,z),[body,dark,light]=any(FACES),k=Math.random();h.look=body;h.body=null;h.jacker=false
-  h.dye[0]=new T.Color(...dark.map((v,i)=>v+(light[i]-v)*k));h.dye[1]=new T.Color(any([0x6d6a5c,0x4b5560,0x7c4a40,0x8f8a7c,0x3d4a3e,0x5a4a60,0xa39a86]));h.dye[2]=new T.Color(any([0x3a3f46,0x57534a,0x2f3540]))
-  h.girth=.86;h.grit=2;h.stoop=.06;h.arms=1.5;h.tikkop=true;h.manner=eyes;h.r=r+PI;people.push(h)
-  Object.assign(fight.involve(h,false,'tikkop'),{act:'still',wait:0})
-  him=h;base=[x,z];t=mood=stage=pause=blind=shut_=0;seen=gone=false;return}}
-function away(){if(!him)return;let h=him;him=null;after.delete(h);climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}moveAway(h);wait=seen?chance(...AGAIN):45} // one whom nobody saw doesn't count
+  him=make(x,z,r+PI);return}}
+function away(h){let {seen}=h.trip;if(h===him)him=null;else locals.splice(locals.indexOf(h),1);after.delete(h);climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}moveAway(h);if(!h.local)wait=seen?chance(...AGAIN):45} // one whom nobody saw doesn't count
 
 // His head: on the player once he has noticed, and otherwise never still for long
 const eyes={bones(h){
- if(h!==him||h.rag||h.tossed||h.brawl?.lay||h.brawl?.rise)return
- let yaw_=h.yaw??h.r,on=stage||h.angry,p=h.q[2],to=on?Math.atan2(cam.position.x-h.x,cam.position.z-h.z)-yaw_:(h.gaze??yaw_)-yaw_+.25*sin(clock*7)*sin(clock*2.3)
+ if(h.rag||h.tossed||h.brawl?.lay||h.brawl?.rise)return
+ let yaw_=h.yaw??h.r,on=h.trip.stage||h.angry,p=h.q[2],to=on?Math.atan2(cam.position.x-h.x,cam.position.z-h.z)-yaw_:(h.gaze??yaw_)-yaw_+.25*sin(clock*7)*sin(clock*2.3)
  to=clamp(Math.atan2(sin(to),cos(to)),-1.1,1.1)
  let nod=on?clamp(Math.atan2(p.y+height(h)-cam.position.y,hypot(cam.position.x-h.x,cam.position.z-h.z)),-.7,.7):.12
  fRot[2].setFromAxisAngle(upVector,yaw_+to).multiply(tilt.setFromAxisAngle(xAxis,nod))}},tilt=new T.Quaternion()
 
 // Up and down a bit of pavement, in fits and starts, now slow and now nearly at a run
-function wander(dt){
- let h=him,b=h.brawl,d=far(h)
+function wander(h,dt){
+ let b=h.brawl,d=far(h),o=h.trip,{base,gone}=o
  if(b.act==='still'){
-  if((pause-=dt)>0){h.twitch=(h.twitch||0)-dt;if(h.twitch<0){h.twitch=chance(.25,1.1);h.gaze=h.r+chance(-1.2,1.2)}
+  if((o.pause-=dt)>0){h.twitch=(h.twitch||0)-dt;if(h.twitch<0){h.twitch=chance(.25,1.1);h.gaze=h.r+chance(-1.2,1.2)}
    h.r+=Math.atan2(sin(h.gaze-h.r),cos(h.gaze-h.r))*(1-Math.exp(-dt*9));return}
-  let dx=person.x-base[0],dz=person.z-base[1],l=hypot(dx,dz)||1;if(l>11&&!gone){base[0]+=dx/l*Math.min(6,l-11);base[1]+=dz/l*Math.min(6,l-11)} // keeps to the player's bit of street
+  let dx=person.x-base[0],dz=person.z-base[1],l=hypot(dx,dz)||1;if(l>11&&!gone&&!h.local){base[0]+=dx/l*Math.min(6,l-11);base[1]+=dz/l*Math.min(6,l-11)} // keeps to the player's bit of street
   for(let n=0;n<8;n++){
    let r=Math.random()*2*PI,s=chance(2,8),x=base[0]+s*sin(r),z=base[1]+s*cos(r);if(gone){let k=chance(.7,1.3);x=h.x-dx/l*9*k+chance(-4,4);z=h.z-dz/l*9*k+chance(-4,4)}
-   if(!ground(x,z)||!gone&&hypot(x-person.x,z-person.z)<3.5||clearPath(h.x,h.z,x,z,.3)<1&&d<60)continue
+   if(!(h.local?stays(h,x,z):ground(x,z))||!gone&&hypot(x-person.x,z-person.z)<3.5||clearPath(h.x,h.z,x,z,.3)<1&&d<60)continue
    b.act='go';b.t=0;b.goal=[x,z];b.pace=Math.random()<.35?chance(2.8,4):chance(1.1,1.9);return}
-  pause=.5;if(!seen&&++shut_>12)gone=true;return}
- if(hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.5||b.t>7){b.act='still';h.gaze=h.r;pause=Math.random()<.4?.2:chance(.8,3)}}
+  o.pause=.5;if(!o.seen&&++o.shut>12)o.gone=true;return}
+ if(hypot(b.goal[0]-h.x,b.goal[1]-h.z)<.5||b.t>7){b.act='still';h.gaze=h.r;o.pause=Math.random()<.4?.2:chance(.8,h.local?6:3)}}
 // How long the player has been looking straight at him
-function watched(){
- let h=him,d=far(h);if(!walk||d>CLOSE||h.rag)return false
+function watched(h){
+ let d=far(h);if(!walk||d>CLOSE||h.rag)return false
  cam.getWorldDirection(look);let y=height(h)+1.35*h.scale,u=h.x-cam.position.x,v=y-cam.position.y,w=h.z-cam.position.z,l=hypot(u,v,w)||1
  v=clamp(look.y*l,v-.75,v+.4) // anywhere from his knees to his hair
  l=hypot(u,v,w)||1;return (u*look.x+v*look.y+w*look.z)/l>Math.min(CONE,1-.5*(.35/l)**2)&&eyeToEye(h)}
-function rage(why){
- let h=him,b=h.brawl;h.angry=true;h.jacker=true;b.fights=true;b.hp=b.hp0=Math.min(b.hp,h.grit);b.pace=RUN;blind=0;h.lostHim=false
+function rage(h,why){
+ let b=h.brawl;h.angry=true;h.jacker=true;b.fights=true;b.hp=b.hp0=Math.min(b.hp,h.grit);b.pace=RUN;h.trip.blind=0;h.lostHim=false
  if(b.act==='go'||b.act==='still'||b.act==='flee'){b.act='square';b.t=0;b.wait=0;b.cool=chance(.1,.4)}
  h.last=[person.x,person.z];if(why)CITY.response.tell(why)}
-function bothered(dt){
- let h=him,b=h.brawl,on=watched();mood=clamp(mood+dt*(on?1/STARE:-.45),0,1)
- if(mood>.3&&stage<1){stage=1;b.act='still';b.arm=0} // he has noticed, and stares back
+function bothered(h,dt){
+ let b=h.brawl,o=h.trip,on=watched(h);o.mood=clamp(o.mood+dt*(on?1/STARE:-.45),0,h.local&&(clock<truce||theirs().some(q=>q!==h&&q.angry))?.6:1) // one at a time
+ let {mood,stage}=o
+ if(mood>.3&&stage<1){stage=o.stage=1;b.act='still';b.arm=0} // he has noticed, and stares back
  if(stage){
   let r=Math.atan2(person.x-h.x,person.z-h.z);h.r+=Math.atan2(sin(r-h.r),cos(r-h.r))*(1-Math.exp(-dt*9));b.act='still'
-  if(mood>.62&&stage<2){stage=2;impactSound('land',3,h);CITY.response.tell('“Hey! Wat kyk jy? What are you looking at?”')}
-  if(mood>=1){rage('He is coming for you! Hit him, knock him off or get out of his sight');return true}
-  if(!mood){stage=0;pause=.4;h.gaze=h.r}
+  if(mood>.62&&stage<2){stage=o.stage=2;impactSound('land',3,h);CITY.response.tell('“Hey! Wat kyk jy? What are you looking at?”')}
+  if(mood>=1){rage(h,'He is coming for you! Hit him, knock him off or get out of his sight');return true}
+  if(!mood){o.stage=0;o.pause=.4;h.gaze=h.r}
   return true}
  return false}
 // Before city/climbers.js moves him: flat out at somebody who runs, and to where he last saw them
 function sprint(h,dt){
  let b=h.brawl;if(!h.angry||h.scaling||h.climb||h.descends||h.rag||b.rise||b.lay||b.act!=='square'&&b.act!=='go'||!walk)return
- let d=far(h),level=Math.abs(hero.y-height(h))<1.1,lost=blind>.6
+ let d=far(h),level=Math.abs(hero.y-height(h))<1.1,lost=h.trip.blind>.6
  let fast=hypot(vx,vz)>2.6,run=lost?hypot(h.last[0]-h.x,h.last[1]-h.z)>1.2:level&&(fast?d>.8:d>5)&&!(h.shut>1.5)&&!goal(h,'square')
  if(run){if(b.act!=='go'){b.act='go';b.t=0}b.goal=lost?h.last:[person.x+vx*.12,person.z+vz*.12]
   if(level&&!lost&&d<1.15&&fast&&clock>(h.shoveAt||0)&&!hero.slide&&!hero.tuck){ // he runs into the back of the player
    h.shoveAt=clock+2.6;fight.hurt(.07);impactSound('punch',7,person);hero.jolt=1.6;hero.roll+=(Math.random()-.5)*.3;vx*=.3;vz*=.3}}
  else if(b.act==='go'){b.act='square';b.t=0;b.wait=0;b.cool=Math.min(b.cool,.12)}}
-function hunt(dt){
- let h=him,b=h.brawl,d=far(h)
+function hunt(h,dt){
+ let b=h.brawl,d=far(h),o=h.trip
  if(b.act==='strike'&&!h.struck){h.struck=true;fight.alarm(h.x,h.z,true)}
  if(b.out||h.descends)return
- if((h.lookT=(h.lookT||0)-dt)<=0){h.lookT=.2;let on=walk&&d<48&&(d<2.5&&Math.abs(hero.y-height(h))<3||eyeToEye(h));if(on){blind=0;h.last=[person.x,person.z];h.lostHim=false}else blind+=.2}
- if(blind>VIEW&&!h.climb){h.lostHim=true;if(!h.told){h.told=true;CITY.response.tell('He has lost you')}
-  h.angry=h.jacker=false;b.fights=false;mood=stage=0;gone=true;if(isUp(h))down(h);else{b.act='still';pause=1.2;h.gaze=h.r;h.told=false}}}
+ if((h.lookT=(h.lookT||0)-dt)<=0){h.lookT=.2;let on=walk&&d<48&&(d<2.5&&Math.abs(hero.y-height(h))<3||eyeToEye(h));if(on){o.blind=0;h.last=[person.x,person.z];h.lostHim=false}else o.blind+=.2}
+ if(o.blind>VIEW&&!h.climb){h.lostHim=true;if(!h.told){h.told=true;CITY.response.tell('He has lost you')}
+  calmed(h);if(isUp(h))down(h);else{b.act='still';o.pause=1.2;h.gaze=h.r;h.told=false}}}
+function calmed(h){let o=h.trip;h.angry=h.jacker=h.brawl.fights=false;o.mood=o.stage=0;h.brawl.hp0=h.brawl.hp;if(h.local)truce=clock+TRUCE;else o.gone=true}
 function tikkop(dt){
- let h=him
- if(!h){if(!walk)return;if((wait-=dt)<=0&&(tried-=dt)<=0){tried=.5;if(calm())appear()}return}
- let b=h.brawl;t+=dt;if(!b||!people.includes(h))return away()
- let out=hidden(h);if(!out&&far(h)<40)seen=true
- if(t>STAY&&!h.angry)gone=true
- if(out&&!h.climb&&(gone&&far(h)>14||b.out&&b.t>4||far(h)>80||!walk&&far(h)>30||fight.state().out))return away()
+ people_();for(let h of [...locals])live(h,dt)
+ if(him)return live(him,dt)
+ if(!walk)return;if((wait-=dt)<=0&&(tried-=dt)<=0){tried=.5;if(calm())appear()}}
+function live(h,dt){
+ let b=h.brawl,o=h.trip;o.t+=dt;if(!b||!people.includes(h))return away(h)
+ if(h.local){if(outside(h))return away(h)}
+ else{
+  let out=hidden(h);if(!out&&far(h)<40)o.seen=true
+  if(o.t>STAY&&!h.angry)o.gone=true
+  if(out&&!h.climb&&(o.gone&&far(h)>14||b.out&&b.t>4||far(h)>80||!walk&&far(h)>30||fight.state().out))return away(h)}
  if(b.out)return
  if(h.descends)return
- if(h.angry){if(b.act==='leave'){h.angry=h.jacker=b.fights=false;gone=true;b.act='still';pause=1;h.gaze=h.r;mood=stage=0;return}return hunt(dt)}
- if(b.act!=='go'&&b.act!=='still'||b.hp<b.hp0){if(h.rag||b.rise||b.lay)return;return rage('Now you have made him angry')} // the player was first
- if(!bothered(dt))wander(dt)}
+ if(h.angry){if(b.act==='leave'){calmed(h);b.act='still';o.pause=1;h.gaze=h.r;return}return hunt(h,dt)}
+ if(b.act!=='go'&&b.act!=='still'||b.hp<b.hp0){if(h.rag||b.rise||b.lay)return;return rage(h,'Now you have made him angry')} // the player was first
+ if(!bothered(h,dt))wander(h,dt)}
+
+// ---------------------------------------------------------------- under the bridges
+// A few of them live on the open ground under the two bridges over the station end of Strand Street, so whoever comes there
+// always finds some. Each keeps to a few metres of his own. The railway and the street run under both bridges too, so
+// places() leaves out the tracks, the platforms, the road and the strip between its two halves. They come and go where the
+// player can't see it, and only one at a time is set off by a look.
+// at: the middle of that ground. round: how far it goes. most: how many of them there are at once.
+const THERE=[{at:[4200,1112],round:34,most:2},{at:[4465,1182],round:66,most:3}]
+const STEP=3,KERB=1.5 // metres from one possible place to the next, and from the road
+const APART=16,NEAR=112,TRUCE=10,NEXT=[20,45] // how far apart, from how near the player, seconds of peace after one, and after a knockout until somebody else comes
+const locals=[]
+let truce=0
+const you=()=>walk?person:pos
+function places(s){ // once, the first time the player comes near: a few milliseconds
+ let [X,Z]=s.at,n=Math.ceil(s.round/STEP);s.next=0;s.spots=[];s.ground=new Set()
+ for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+  let x=X+i*STEP,z=Z+j*STEP,d=hypot(x-X,z-Z)<=s.round&&deckAt(x,z,1e9)
+  if(d&&d.h>3&&!CITY.land.decks[d.s.n][4]?.own&&roadAt(x,z)[0]>KERB&&openGround(x,z)&&fitsUnder(x,z,2.5,.4)&&!CITY.median(x,z)&&!byRails(x,z)){s.spots.push([x,z]);s.ground.add(cellKey(i,j))}}}
+const under=(s,x,z)=>s.ground.has(cellKey(Math.round((x-s.at[0])/STEP),Math.round((z-s.at[1])/STEP)))
+// Is x, z on his ground, and all the way there? One whom a fight has led away only has to get back to it
+const stays=(h,x,z)=>under(h.site,x,z)&&pavement(x,z)&&(!under(h.site,h.x,h.z)||[.2,.4,.6,.8].every(k=>under(h.site,h.x+(x-h.x)*k,h.z+(z-h.z)*k)))
+function outside(h){ // gone, or due to go
+ let b=h.brawl,p=you(),d=hypot(h.x-p.x,h.z-p.z);if(d>NEAR+4)return true
+ if(h.climb||!b.out&&!h.angry&&hypot(h.x-h.trip.base[0],h.z-h.trip.base[1])<20||(h.trip.look=(h.trip.look||0)-1)>0)return false
+ h.trip.look=15;return !(h.angry&&!b.out||b.out&&b.t<4||!hidden(h))}
+function people_(){
+ if(intro||arriving||mall?.on||mall?.mission)return
+ let p=you()
+ for(let s of THERE){
+  if(hypot(s.at[0]-p.x,s.at[1]-p.z)>s.round+NEAR)continue
+  if(!s.spots)places(s)
+  let here=locals.filter(h=>h.site===s);for(let h of here)if(h.brawl?.out&&!h.trip.floored){h.trip.floored=true;s.next=clock+chance(...NEXT)}
+  if(!s.spots.length||clock<s.next||here.filter(h=>!h.brawl?.out).length>=s.most||here.length>s.most+2)continue
+  for(let n=0;n<20;n++){
+   let [x,z]=any(s.spots)
+   if(hypot(x-p.x,z-p.z)>NEAR||locals.some(h=>hypot(h.x-x,h.z-z)<APART||hypot(h.trip.base[0]-x,h.trip.base[1]-z)<APART)||fight.blocked(x,z)||!hidden({x,z}))continue
+   let h=make(x,z,Math.random()*2*PI);h.local=true;h.site=s;h.trip.pause=chance(0,4);h.gaze=h.r;locals.push(h);break}}}
 
 function step(dt){if(!dt)return;clock+=dt;tikkop(dt);chase(dt)}
-return {step,stamp,climbs,FAT,now(){wait=tried=0},get tikkop(){return him},state:()=>({wait,mood,stage,seen,gone,blind,after:after.size})}})()
+return {step,stamp,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()

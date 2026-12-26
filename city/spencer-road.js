@@ -8,6 +8,7 @@
 const O=[7383.1,1476.8],U=[.62446,-.78106],at=(u,v)=>[O[0]+u*U[0]-v*U[1],O[1]+u*U[1]+v*U[0]]
 const back=(x,z)=>[(x-O[0])*U[0]+(z-O[1])*U[1],(z-O[1])*U[0]-(x-O[0])*U[1]]
 const r1=v=>Math.round(v*10)/10,put=(u,v)=>at(u,v).map(r1),AREA='woodstock'
+CITY.ownStops=[...CITY.ownStops||[],at(92,-9.8)] // painted below, and there is no sign: city/stops.js leaves it to us
 const within=(u,v,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>v)!==(p[j][1]>v)&&u<(p[j][0]-p[i][0])*(v-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
 
 // ---------------------------------------------------------------- the street itself: 8 m between the kerbs, not 5
@@ -53,7 +54,7 @@ function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
   if(h.fill==='open')continue
   // the sides of the opening
   quad(shell,[P(s0,l),P(s0,l,d),P(s0,e,d),P(s0,e)],[tx,0,tz],dark,box4,NOWIN,plain);quad(shell,[P(s1,l,d),P(s1,l),P(s1,e),P(s1,e,d)],[-tx,0,-tz],dark,box4,NOWIN,plain)
-  quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain)
+  quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);if(l>.02)quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain) // where it goes down to the street, the street is its floor: a second one would flicker
   let c=P(m,0,d),[win,k,shade]=h.fill==='roller'?[NOWIN,[6,seed,0,0],h.col??0x858b90]:h.fill==='door'?[NOWIN,[7,seed,0,0],h.col??0x3b4148]:h.fill==='plain'?[NOWIN,[13,seed,0,0],h.col??0x2c3034]:[[h.cols||4,h.rows||5,h.bar??.016,h.cloth??.1],[19,hash(m,l),0,0],h.col??STEEL]
   panel(shell,c[0],c[2],l,e,w,nx,nz,C3(shade),win,k,H)
   if(h.sill!==false&&!h.fill){let q=P(m,0,-.05);block(trim,q[0],q[2],l-.13,.14,w+.24,.3,nx,nz,C3(h.sill??0x5d646d),13)}
@@ -259,12 +260,13 @@ function clinic(){
   let wins=[24.4,29.6,33.6].filter(u=>u>a&&u<b).map((u,i)=>hole(b-u,2.3,1.1,2.8,{cols:3,rows:2,col:0xa9aca8,cloth:.6,sill:false}))
   // the street is on the +v side here, so walk the other way
   wall([a,-17.2],[b,-17.2],1,h,PINK,wins.map(q=>({...q,s:[b-a-q.s[1],b-a-q.s[0]]})));wall([a,-17.2],[b,-17.2],-1,1,0xb9705c,[],{kind:20})
-  wall([b,-17.45],[a,-17.45],5,h,PINK);slab3((a+b)/2,-17.33,h,.1,b-a+.1,.4,0xc27f6b);if(h<6.8)slab3(a+.12,-17.33,5,h-4.6,.24,.3,PINK,8)
+  slab3((a+b)/2,-17.345,4.9,h-4.9,b-a,.25,PINK,8);slab3((a+b)/2,-17.33,h,.1,b-a+.1,.4,0xc27f6b);if(h<6.8)slab3(a+.12,-17.33,5,h-4.6,.24,.3,PINK,8)
   for(let v of [5.2,4.1])if(b>30)slab3(b-1,-17.17,v,.18,.35,.08,0x7d4a3e)}
+ for(let u of [16.69,35.42])slab3(u,-17.3,-1,5.95,.18,.18,PINK,8) // the ends of the front, down to the ground
  let hall=rect(16.6,35.5,-31,-17.3);walls(hall,-1,5.3,PINK,(i,L,a,b)=>a[1]>-18&&b[1]>-18?null:[]);ridged([[16.6,-31],[35.5,-31],[35.5,-17.4],[16.6,-17.4]],5.3,.5,0xb7aa96,{over:0,ends:PINK})
  let low=[[7.2,-33.5],[16.6,-33.5],[16.6,-17.2],[12.2,-17.2],[12.1,-22.8],[9.8,-23.4],[9.4,-26.6],[7.2,-29.8]];walls(low,-1,4.4,PINK,some(4,1.4,[[1.2,2.5]],{cols:2,rows:2}));slab(low,4.38,0xb2b0a7);parapet(low,4.4,.35,PINK,0xc27f6b)
  // walled court at the park end, with the red door
- let y=[[35.5,-17.2],[39,-17.2]];wall(...y,-1,3,PINK,[hole(1.6,1.05,0,2.2,{fill:'door',col:0x8e2f2b})]);wall([39,-17.4],[35.5,-17.4],0,3,PINK);for(let [a,b] of [[[39,-17.2],[39,-33.5]],[[39,-33.5],[16.6,-33.5]],[[2.7,-33.5],[9.4,-16.9]]]){let m=at(...mix(a,b,.5)),A=at(...a),B=at(...b),l=len(a,b);block(store('trim',...m),...m,-.8,3.2,l,.2,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(PINK),8,.3);stop(a,b)}
+ for(let [a,b,y,h] of [[35.5,36.58,-.8,3.8],[37.62,39.1,-.8,3.8],[36.56,37.64,2.2,.8]])slab3((a+b)/2,-17.3,y,h,b-a,.24,PINK,8);slab3(37.1,-17.3,0,2.2,1.04,.07,0x8e2f2b,7);for(let [a,b] of [[[39,-17.2],[39,-33.5]],[[39,-33.5],[16.6,-33.5]],[[2.7,-33.5],[9.4,-16.9]]]){let m=at(...mix(a,b,.5)),A=at(...a),B=at(...b),l=len(a,b);block(store('trim',...m),...m,-.8,3.2,l,.2,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(PINK),8,.3);stop(a,b)}
  stop([35.5,-17.2],[39,-17.2]);slab3(37.3,-24,0,3.2,2.2,6,0xe9dcd2,8)
  // red porch
  hipped(16.7,20.5,-17,-14.9,2.9,1,0xb4473a,undefined,21);for(let u of [16.8,20.4]){slab3(u,-14.9,-.2,3.1,.3,.3,PINK,8);stop([u,-14.9],[u,-14.9],.2)}
@@ -362,7 +364,7 @@ const GROWN=[[57,-14.5,9.5,8.8],[62.5,-17,10,9.2],[67.5,-14,9.5,8.8],[70.5,-19.5
 // follows the railway from there to the warehouse. Beyond it Foundry Road goes down to the station between two fences.
 const wire=(a,b,y)=>{let L=len(a,b),n=Math.ceil(L*5),p=(i,e)=>{let m=mix(a,b,i/n),k=i*1.25+e*Math.PI;return [m[0],m[1]+.2*Math.cos(k),y+.24+.2*Math.sin(k)]};for(let i=0;i<n;i++)for(let e of [0,1])bar(0x8d9294,p(i,e),p(i+1,e),.014)} // coils of razor wire
 const run=(a,b,h,col,type=8,t=.23)=>{let n=Math.max(1,Math.ceil(len(a,b)/4));for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),m=at(...mix(p,q,.5)),A=at(...p),B=at(...q),l=len(p,q);block(store('trim',...m),...m,Math.min(gnd(...A),gnd(...B))-.4,h+.4,l+.02,t,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(col),type,.3)}stop(a,b)}
-const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[171.3,-129.4],[178.6,-116],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78],[171.6,89]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94],[100.4,-90.5]]
+const PIER=[149.2,.3],HUT=[158.6,4.2],RAILWAY=[[157.6,-117.1],[170.8,-95.7],[176.6,-83.7],[176.4,-66.9],[178.7,-49.6],[189.8,-14.5],[196.8,12.9],[201.3,42.3],[204,78],[171.6,89]],FOUNDRY=[[158.4,-4.4],[157.6,-9.5],[154.9,-23],[151,-39.4],[146.6,-58]],LOT=[[143.8,-12.8],[140,-30],[133.6,-59],[124.4,-94],[100.4,-90.5]]
 const inSteps=(line,step,fn)=>line.slice(1).flatMap((b,i)=>{let a=line[i],n=Math.ceil(len(a,b)/step);return Array.from({length:n},(_,k)=>{let p=mix(a,b,k/n),q=mix(a,b,(k+1)/n);return [...mix(p,q,.5),len(p,q)/2+1,()=>fn(p,q)]})})
 const YARD=[
  [153,2,9,()=>{slab3(149.3,.3,0,2.75,.7,.5,0xeeeeea,8);slab3(147.7,.2,1.75,.72,3,.28,0xeeeeea,8);stop([149,.3],[149.6,.3],.3);fence([[149.6,.4],HUT],2.3,0x8f979b,{posts:4.6})}],
@@ -371,16 +373,16 @@ const YARD=[
  ...inSteps([[171.6,9.2],[174,23.2],[176.2,43.4],[176.4,60],[170,64]],12,(a,b)=>run(a,b,2.2,0xe6e5df)),
  // black palisade along the pavement of Foundry Road, with its gate to the car park; netting on timber posts round the lot across it
  ...inSteps([[158.6,-3.4],...FOUNDRY],9,(a,b)=>fence([a,b],1.9,0x1d2022,{posts:2.8})),[143,-61,8,()=>{fence([[146,-60.6],[144.6,-66]],2,0x1d2022,{posts:3})}],
- ...inSteps([[144.6,-66],[132.6,-110.6]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
+ ...inSteps([[144.6,-66],[131.9,-113.1]],12,(a,b)=>fence([a,b],1.9,0x2f5a45,{posts:3})),
  ...inSteps([[125.6,-10.4],...LOT],8,(a,b)=>netting(a,b)),
- // the railway's own fence of concrete palings, between the car park and the tracks
+ // the railway's own fence of concrete palings, between the car park and the tracks, with a way through at the station
  ...inSteps(RAILWAY,12,(a,b)=>run(a,b,1.9,0xa7a59c,21,.12)),
  [136.5,-13.6,6,()=>{let [x,z]=at(136.5,-13.9);block(store('trim',x,z),x,z,-.1,2.7,6,2.4,-U[1],U[0],C3(0x1f5a2c),21,.3);stop([133.5,-13.9],[139.5,-13.9],1.2)}]] // a green container
 const netting=(a,b)=>{let L=len(a,b),[x,z]=at(...mix(a,b,.5)),[ax,az]=at(...a),[bx,bz]=at(...b);panel(store('rail',x,z),x,z,gnd(x,z)+.05,gnd(x,z)+1.5,L,-(bz-az)/L,(bx-ax)/L,C3(0x6f7a6c),NOWIN,[22,.3,0,0],1.45);for(let k of [0,.5])post(0x6d5b46,...mix(a,b,k),1.7,.13);stop(a,b)}
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
- [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-1,7,.2);stop([119.6,-1],[119.6,-1],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.9,-.68,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
+ [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-.3,7,.2);stop([119.6,-.3],[119.6,-.3],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.9,-.68,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
  [44.8,3,8,()=>{ // gates of the driveway at number 6
   fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.9,.75,2.5,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
  [48,-.7,2,()=>planter(47.6,-.75,1)],[40,-.7,2,()=>planter(39.6,-.75)],[25,-.7,2,()=>planter(24.5,-.75)],
@@ -459,7 +461,7 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own, or leaves a hole where that is null
  let flat=ground.map(([v,index])=>{let out=[];for(let i=0;i<index.length;i+=3)out.push([0,1,2].map(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]));return out}),touched=new Set()
  let cut=(p,a,b,keep)=>{let side=q=>((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]))*keep,out=[];p.forEach((q,i)=>{let o=p[(i+1)%p.length],m=side(q),n=side(o);if(m>=0)out.push(q);if(m*n<0){let k=m/(m-n);out.push([q[0]+(o[0]-q[0])*k,q[1]+(o[1]-q[1])*k])}});return out}
  let size=p=>{let s=0;for(let i=0;i<p.length;i++){let [a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-c*b}return s/2}
@@ -476,6 +478,7 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
     if(rest.length<3||Math.abs(size(rest))<1e-4){next.push(t);continue}
     hit=true;for(let o of parts)for(let i=2;i<o.length;i++)next.push([o[0],o[i-1],o[i]])}
    if(hit){flat[k]=next;touched.add(k)}})
+  if(layer===null)continue
   for(let i=2;i<p.length;i++)flat[layer].push([p[0],p[i-1],p[i]]);touched.add(layer)}
  for(let k of touched){let v=[],index=[];for(let t of flat[k])for(let q of t){index.push(v.length/2);v.push(q[0]*10,q[1]*10)}ground[k]=[v,index]}}
 

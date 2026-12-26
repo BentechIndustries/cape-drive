@@ -204,7 +204,7 @@ function book(p){
  mass(g,-4.4,4.4,-2.4,3,-4,E+2.4,SAND,{type:20,top:0x8f8c80});for(let v of wallsOf(g,-4.4,4.4,-2.4,3)){cornice(v,4.4,.45,.28,DRESSED);cornice(v,E-.2,.5,.6,DRESSED);cornice(v,E+2.1,.4,.45,DRESSED)}
  opening(...g.at(0,-2.4),4.7,3,5.2,...n,DRESSED,{glass:false,dark:0x3a2a20,rim:.45});opening(...g.at(0,-2.52),4.8,2.2,4.4,...n,TEAK,{bar:TEAK,nxw:4,nyw:5,rim:.1});for(let a of [-3.6,-2.6,2.6,3.6])column(g,a,-2.9,4.9,E-.4,.3,DRESSED,10);pediment(g,9.2,E+2.4,1.9,-2.9,2.5,DRESSED,GREENTILE)
  // double stairs that curve up to it
- box_('trim',g,0,-4,-1,5,5.6,3.4,DRESSED,20);opening(...g.at(0,-5.7),.2,1.8,3,...n,SAND,{glass:false,dark:0x2a221b,rim:.3});for(let s of [-1,1]){for(let i=0;i<13;i++){let u=i/13*1.35;box_('trim',grid(...g.at(s*(2.5+3.4*sin(u)),-3.6-3.2*(1-cos(u))),g.ux*cos(u)-g.uz*s*-sin(u),g.uz*cos(u)+g.ux*s*-sin(u)),0,0,-1,.62,5.3-i*.35,2,DRESSED)}let q=g.at(s*7.4,-7.6);turned('trim',...q,[[.55,-.4],[.5,1.7],[.62,1.8],[.62,2],[.12,2.1],[.12,2.9],[.34,3.1],[.34,3.6],[.05,3.9]],8,DRESSED);furniture.push([...q,...q,.6,false]);furniture.push([...g.at(s*3,-4),...g.at(s*6,-6),.9,false])}
+ box_('trim',g,0,-4,-1,5,5.6,3.4,DRESSED,20);opening(...g.at(0,-5.7),.2,1.8,3,...n,SAND,{glass:false,dark:0x2a221b,rim:.3});for(let s of [-1,1]){for(let i=0;i<13;i++){let u=i/13*1.35;box_('trim',grid(...g.at(s*(2.5+3.4*sin(u)),-3.6-3.2*(1-cos(u))),g.ux*cos(u)-g.uz*s*-sin(u),g.uz*cos(u)+g.ux*s*-sin(u)),0,0,-1,.62,5.3-i*.35,2,DRESSED)}let q=g.at(s*7.4,-7);turned('trim',...q,[[.55,-.4],[.5,1.7],[.62,1.8],[.62,2],[.12,2.1],[.12,2.9],[.34,3.1],[.34,3.6],[.05,3.9]],8,DRESSED);furniture.push([...q,...q,.6,false]);furniture.push([...g.at(s*3,-4),...g.at(s*6,-6),.9,false])}
  furniture.push([...g.at(-2.4,-4),...g.at(2.4,-4),1.5,false])
  // the reading room: 24 ribs up to a lantern
  {let [x,z]=G.at(-222.9,-144),R=12.4,c=0x7b5b46,prof=[0,.16,.32,.48,.64,.8,.93].map(t=>[Math.max(1.5,R*Math.pow(1-t*t,.62)*(1-.12*t)),E+3.2+t*7.4]);turned('shell',x,z,[[R,-4],[R,E+2.6],[R+.5,E+2.7],[R+.5,E+3.2]],24,[SAND,DRESSED,DRESSED],20);turned('shell',x,z,prof,24,c,21)
@@ -273,5 +273,4 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  mark('Gardens Shul',3,0xe8dcbc,shul);mark('Old Shul',2,0xf0e8d2,oldShul);mark('Cape Town Holocaust Centre',2,0xe6dcc6,holocaust)
  mark("Old St. George's Grammar School",2,PLASTER,schoolhouse(7,PLASTER,[[132.4,167,-65.4,-54,3.4,TILE],[132.6,142.4,-64,-45.2,3.2,TILE]]))
  mark(nameless(639,-214,-90),1,PLASTER,schoolhouse(3.7,PLASTER,[[-260,-208.5,-103.3,-84.6,3.2,TILE]]));mark(nameless(489,-234,59),2,PLASTER,schoolhouse(6.6,PLASTER,[]))})
-atlasPins.push([...G.at(122,43),'Parliament'],[...G.at(-299,110),'National Gallery'])
 })()

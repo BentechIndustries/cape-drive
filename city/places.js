@@ -27,11 +27,11 @@ for(let p of [
  ['rondebosch','Rondebosch','Main Road',7900,5150],
  ['newlands','Newlands','Main Road',7345,6320],
  ['claremont','Claremont','Main Road',7399,7088],
- ['harfield','Harfield Village','2nd Avenue',8010,7620]])CITY.suburb(...p)
+ ['harfield','Harfield Village','2nd Avenue',8010,7620],
+ ['houtbay','Hout Bay','Main Road',-2365,13920]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
- ['castle','Castle of Good Hope','Castle Street',3782,1000],
  ['campsbaybeach','Camps Bay Beach','Victoria Road',-690,4040],
  ['nek','Kloof Nek','Kloof Nek Road',1250,2380],
  ['mall','Victoria Wharf mall','Breakwater Boulevard',3166,-1416],
@@ -43,12 +43,18 @@ for(let p of [
  ['fountain','Rondebosch Fountain','Belmont Road',7872,5046],
  ['cricket','Newlands cricket ground','Campground Road',7850,6470],
  ['rugby','Newlands Stadium','Boundary Road',7600,6120],
- ['arderne','Arderne Gardens','Main Road',7514,7845]])CITY.place(...p)
+ ['vineyard','Vineyard Hotel','Colinton Road',6830,6995],
+ ['arderne','Arderne Gardens','Main Road',7514,7845],
+ ['houtbayharbour','Hout Bay Harbour','Harbour Road',-3440,14690],
+ ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
-CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]
-// More landmarks, right where they stand
-CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium']]
+CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb&&p.id!=='houtbay').map(p=>p.name)] // Hout Bay is not in the pictures of the start screen yet
+// More landmarks, right where they stand. Those of the harbour and the Company's Garden are here and not in the files that
+// draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
+CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
+ [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
+ [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock']]
 CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"]] // names of whole mountains
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
@@ -56,8 +62,8 @@ CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"]] // names of
 // A place without room for its name is left out until there is room, so the order here is also the order of importance.
 {
  const always=["Lion's Head",'V&A Waterfront',"Company's Garden",'Sea Point','Camps Bay','Cape Town Stadium','Rhodes Memorial','University of Cape Town','Newlands Stadium','City Centre','Bo-Kaap','Castle of Good Hope',
-  'Green Point','Clifton','Woodstock','Rondebosch','Newlands','Claremont','Gardens',"St George's Cathedral",'City Hall','Camps Bay Beach','Newlands cricket ground']
- const nearer=['Zeitz MOCAA','Two Oceans Aquarium','Parliament','South African Museum','National Gallery','Green Point Lighthouse','Green Point Park','Sea Point Pavilion','Sea Point Promenade','The Cape Wheel','Kloof Nek']
+  'Green Point','Clifton','Woodstock','Rondebosch','Newlands','Claremont','Gardens',"St George's Cathedral",'City Hall','Camps Bay Beach','Hout Bay','Newlands cricket ground']
+ const nearer=['Hout Bay Harbour',"Chapman's Peak Drive",'Zeitz MOCAA','Two Oceans Aquarium','Parliament','South African Museum','National Gallery','Green Point Lighthouse','Green Point Park','Sea Point Pavilion','Sea Point Promenade','The Cape Wheel','Kloof Nek']
  // never drawn. The search still finds them, and shows the one that was picked
  const never=["Lion's Head summit",'The Rhinosaur','Outdoor Gym','Brokenbath Beach','Milton Road playground','Rocklands playground','Adventure Playground','Lower paragliding launch','Camps Bay landing field','Sea Point landing field','Sturrock Dry Dock','Silo District','Yacht basin']
  const rank=new Map([...always,...nearer].map((n,i)=>[n,i])),big=new Set(always),mid=new Set(nearer),off=new Set(never)
@@ -66,5 +72,5 @@ CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"]] // names of
  CITY.mapFrom=pin=>big.has(pin[2])?0:off.has(pin[2])?Infinity:glides(pin)?.35:pin[5]?.13:mid.has(pin[2])?.2:.7
  CITY.mapFrom.closed=.3 // the signs where roads are closed
  CITY.fame=pin=>rank.get(pin[2])??999
- // a small suburb is only a name, without a dot. It can be picked all the same
+ // a small suburb is only a name, without a dot, and further out only a small dot. It can be picked all the same
  CITY.mapPlain=pin=>!!pin[5]&&!big.has(pin[2])&&!glides(pin)}

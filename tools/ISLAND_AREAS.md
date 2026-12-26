@@ -68,10 +68,10 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
     python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
-    node tools/skyline.js                        # the far view, at the end
+    python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
 
-Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
-area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
+Then add two lines to `city/files.js`: `houtbay` after `victoria`, and `houtbay-land` after `victoria-land`. The first has to come after `rhodes`, which takes the last area before it
+for the campus. The far view (`city/skyline.js`) is drawn again when the area is joined with the others, so leave it out of the pull request. Give the area a share in `SHARE` in `city/trees.js`.
 
 Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
 
@@ -79,14 +79,18 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 
 * `city/island.js` holds the bare ground and the outline of the island, and depends on no area. You need not make it again.
 * `city/tree-sites.js` has a line for each square. After a conflict run `tools/tree_sites.py --only <your areas>` again.
-* `index.html`: only your script lines. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
+* `city/files.js`: git keeps the lines of both sides when two branches are joined.
+* `index.html`: no script tags. Keep the line `CITY.grid=` as it is, and the `seed=` line, or trees and signs move all over the city.
 * `tools/city.py`: add your names to `COAST`, `WILD` or `LATE` and special cases to the tables at the top, not to the code further down.
 * `city/land.js`, `city/start.js`, `city/terrain.js`, `tools/island.py`: ask the coast thread first.
 
 ## Before it is ready
 
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
+* Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.
+* Run `node tools/check_street.js <your area>`, the name of its folder in `city/`. It has to say "nothing wrong": no awning or balcony that floats, no post or tree in the road, no sign cut off or covered. An area that fails isn't merged. `tools/street_known.json` is only for places that are older than the check.
+* Then look for yourself, along every main street, from both pavements and from the driver's seat, beside Street View. The check only finds the mistakes it knows. Shops, schools, halls and offices have to look like the real ones, and so does the road: lanes, islands, parking and trees.
 * Compare the time to load and the slowest frame with main.
 * Only openly licensed data goes into the repository. Street View and aerial pictures are for looking, never for copying.
 * Tell the thread "Walk round every place before merging". The owner decides what is merged.

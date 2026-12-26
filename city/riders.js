@@ -35,7 +35,7 @@ function candidate(only){
  if(!walk||haul||!fight.free()||!hero.grounded)return null
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,found=null,near=9
  for(let list of [nearbyCars,CITY.taxis.waiting])for(let o of list){
-  if(o.kind==='bus'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.response?.cars.includes(o))continue
+  if(o.kind==='bus'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.patrol?.of(o))continue
   if(!o.matrix||Math.abs(hero.y-o.matrix[13])>1.2)continue
   if(only&&o!==only)continue
   let [left,on]=own(o,x,z),side=left<0?-1:1,W=FLEET[o.kind].half[0],off=Math.abs(left)-W,door=doorAt(o,side)
@@ -195,7 +195,7 @@ function finish(st){st.o.open=null;stops.delete(st);if(st.o.stop===st)st.o.stop=
 function stays(o,dt){
  if(CITY.passenger?.holds(o))return false
  if(o.stop){o.wait=Math.min(o.wait,19);return true}
- if(!walk)return false
+ if(!walk||CITY.buses.within())return false
  let dx=person.x-o.x,dz=person.z-o.z,d=dx*dx+dz*dz;if(d>36){o.shy=0;return false}
  if(o.speed>1.6||o.up>.3)return false
  let [left,on]=own(o,person.x,person.z),[W,L]=FLEET[o.kind].half
