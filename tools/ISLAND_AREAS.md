@@ -31,7 +31,7 @@ because every area is levelled on the same grid. Check each seam by driving over
 * Victoria Road, coast to Hout Bay: z 10860 near x -3230, at Suikerbossie.
 * Hout Bay Main Road, Hout Bay to Constantia: x 1790 near z 10640. The circle at the Nek is Constantia's.
 * M3: Claremont has it to z 7462, Constantia from there. Streets that cross it change hands about 45 m east of it.
-* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9600, to Plumstead at z 10980.
+* Main Road and the Simon's Town railway: Claremont to Kenilworth at z 8130, to Wynberg at z 9700, to Plumstead at z 10980.
 * M5: coast thread to Kenilworth at z 8130.
 
 ## How the map ends

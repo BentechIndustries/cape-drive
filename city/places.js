@@ -28,6 +28,10 @@ for(let p of [
  ['newlands','Newlands','Main Road',7345,6320],
  ['claremont','Claremont','Main Road',7399,7088],
  ['harfield','Harfield Village','2nd Avenue',8010,7620],
+ ['kenilworth','Kenilworth','Main Road',7735,8940],
+ ['wynberg','Wynberg','Main Road',7752,10080],
+ ['plumstead','Plumstead','Main Road',7610,11600],
+ ['diepriver','Diep River','Main Road',7420,13330],
  ['kirstenbosch','Kirstenbosch','Rhodes Avenue',4635,8130],
  ['bishopscourt','Bishopscourt','Canterbury Drive',4899,8671],
  ['constantia','Constantia','Constantia Main Road',5214,11638],
@@ -49,6 +53,9 @@ for(let p of [
  ['rugby','Newlands Stadium','Boundary Road',7600,6120],
  ['vineyard','Vineyard Hotel','Colinton Road',6830,6995],
  ['arderne','Arderne Gardens','Main Road',7514,7845],
+ ['racecourse','Kenilworth Racecourse','Rosmead Avenue',8640,9100],
+ ['village','Wynberg Village','Wolfe Street',7200,10020],
+ ['maynardville','Maynardville Park','Church Street',7450,9792],
  ['houtbayharbour','Hout Bay Harbour','Harbour Road',-3440,14690],
  ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
@@ -61,8 +68,9 @@ CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'
  [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
  [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock'],
  [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge'],
- [3126,12767,'Groot Constantia'],[5490,11720,'Constantia Village'],[5555,12580,'Constantia Emporium'],[6035,10717,'Alphen']]
-CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"]] // names of whole mountains
+ [3126,12767,'Groot Constantia'],[5490,11720,'Constantia Village'],[5555,12580,'Constantia Emporium'],[6035,10717,'Alphen'],
+ [-4960,11910,'Sandy Bay Beach'],[-6064,12670,'Rocket House'],[-7079,13431,'Wreck of the BOS 400'],[-5950,13474,'Karbonkelberg radar station'],[-6700,12420,'Oudeschip'],[-7150,13640,'Duiker Point']]
+CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"],[-5303,13007,'Suther Peak'],[-5606,13757,'Karbonkelberg'],[-4358,15914,'The Sentinel'],[-3838,11179,"Little Lion's Head"]] // names of whole mountains
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
 // The whole city is in sight at about .07 pixels a metre in a window and .035 on a phone, and one street fills it at 3.
