@@ -16,6 +16,7 @@ const fencesBy=(x,z)=>{let out=new Set();for(let i=-1;i<=1;i++)for(let j=-1;j<=1
 // where the line from a to b runs through the one from c to d, as a share of the way
 const meets=(a,b,c,d,end=.02)=>{let p=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],D=p[0]*q[1]-p[1]*q[0];if(Math.abs(D)<.01)return null
  let t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/D,u=((c[0]-a[0])*p[1]-(c[1]-a[1])*p[0])/D;return t>.02&&t<.98&&u>end&&u<1-end?t:null}
+CITY.fencesBy=fencesBy
 const YARD=8 // a wall as near as this in front of such a fence would be the second one round the same place
 const HALF_=1.2,OPENING=8,CORNER=9,RUN=14.4
 // one number for a cell of a grid, quicker to look up than a text
@@ -146,7 +147,7 @@ function* join(list,mine=()=>true){
    let from=w[e==='a'?'b':'a'],q=o[end];if(gap(from,q)<L+M-.004)break
    o.gone=true;w[e]=q;if(o.posts&(end==='a'?1:2))w.posts|=e==='a'?1:2
    let m=starts.get(name(q));if(m)m[m.indexOf(o)]=w}}
- return {runs:all.filter(w=>!w.gone),gates}}
+ return {runs:all.filter(w=>!w.gone),gates,whole}} // whole: all pieces, those over the edge as well, for city/plot-walls.js
 CITY.joinWalls=join
 // is a place on the way through a gate, on the pavement in front of it or on the drive behind it? Nothing grows there
 CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>cellOf(x,z,16)

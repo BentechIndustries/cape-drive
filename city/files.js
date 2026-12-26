@@ -53,6 +53,9 @@ lay
 flights
 public-steps
 walls
+// the walls between neighbouring homes, and where their plots meet
+plot-lines
+plot-walls
 pavement
 road-signs
 finsbury

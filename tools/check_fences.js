@@ -84,7 +84,7 @@ function prepare(){
   W.sheets=base[0].filter(s=>near((s.x+s.u)/2,(s.z+s.v)/2,5+Math.hypot(s.u-s.x,s.v-s.z)/2));for(const s of W.sheets)s.g=s.bar=undefined;W.tops=base[1].filter(q=>near(q[0][0],q[0][1],5));solids.length=0;for(const e of base[2])if(near((e[0]+e[2])/2,(e[1]+e[3])/2,5+Math.hypot(e[2]-e[0],e[3]-e[1])/2))solids.push(e)
   try{plaques=new T.Group()
    for(const [,,,data] of tables)for(const [x,z,r,fn] of data.local||[])if(near(x,z,r)){bins=new Map();fn();empty()}
-   bins=new Map();const it=CITY.joinWalls(tables.flatMap(t=>(t[3].walls||[]).filter(w=>near(w[0],w[1],30))));let r;while(!(r=it.next()).done);for(const w of r.value.runs){CITY.drawWall(w);if(bins.size>40)bins=new Map()}empty()
+   bins=new Map();const it=CITY.joinWalls(tables.flatMap(t=>(t[3].walls||[]).filter(w=>near(w[0],w[1],30))),undefined,[at[0]-at[2]-30,at[1]-at[3]-30,at[0]+at[2]+30,at[1]+at[3]+30]);let r;while(!(r=it.next()).done);for(const w of r.value.runs){CITY.drawWall(w);if(bins.size>40)bins=new Map()}empty()
   }finally{[bins,plaques]=was}drawn.clear()}
  // the buildings near a place, drawn for the walls and floors that a fence may end at
  const drawn=new Set();const raiseNear=(x,z)=>{for(const [,,,data] of tables)for(const b of data.B)if(!drawn.has(b)&&b[2].some(p=>Math.hypot(p[0]-x,p[1]-z)<45)){drawn.add(b);const from=W.sheets.length,was=[bins,plaques];bins=new Map();plaques=new T.Group();try{raise(b)}catch{}[bins,plaques]=was;for(const s of W.sheets.slice(from))s.house=true}empty()}
