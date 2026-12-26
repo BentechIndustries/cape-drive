@@ -39,10 +39,11 @@ CITY.common=(area,list)=>{
  near(list)
  let grown=new Map(),spot=(x,z)=>Math.floor(x/16)*1e5+Math.floor(z/16),all=[]
  for(let t of list.sort((a,b)=>(b[3]||6)*(b[4]||5)-(a[3]||6)*(a[4]||5))){
-  let [x,z,k,,w=5]=t;if(k!==0&&k!==3||own_(x,z)){all.push(t);continue}
+  let [x,z,k,,w=5,street]=t;if(k!==0&&k!==3||own_(x,z)&&!street){all.push(t);continue}
+  if(street&&own_(x,z))continue // a street with trees of its own has them all already
   let crowded=false;for(let a=-16;a<17&&!crowded;a+=16)for(let b=-16;b<17&&!crowded;b+=16)crowded=!!grown.get(spot(x+a,z+b))?.some(q=>hypot(q[0]-x,q[1]-z)<APART*(q[2]+w))
   if(crowded)continue
-  let at=spot(x,z);if(!grown.has(at))grown.set(at,[]);grown.get(at).push([x,z,w]);all.push(commonKind(area,t))}
+  let at=spot(x,z);if(!grown.has(at))grown.set(at,[]);grown.get(at).push([x,z,w]);all.push(street?t:commonKind(area,t))}
  return all}
 
 // ---------------------------------------------------------------- trees and the signs, lights and stops beside them
