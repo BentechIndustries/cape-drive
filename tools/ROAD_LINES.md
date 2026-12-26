@@ -25,10 +25,12 @@ One kind of line looks the same everywhere. All in metres.
 2. **Lines follow the kerbs.** Where the road bends, narrows or gets another lane they bend with it. They don't jump sideways, and no lane is narrower than 2.45 m.
 3. **Nothing is painted twice.** One middle line, one stop line, one STOP and one crossing in a place. A street made by hand takes away what the rule has there, also
    in the next square and in the other area where two of them share the street.
-4. **A crossing goes from kerb to kerb,** over both halves of a road. The map often has it on one half only. A zebra ends at an island if there is one.
+4. **A crossing goes from kerb to kerb,** over both halves of a road. The map often has it on one half only. A zebra ends at an island if there is one. One that
+   can reach no kerb, in the middle of a wide junction, is left out.
 5. **From the junction outwards:** the crossing, then the stop line 1.2 m or more behind it, then STOP or the arrows. Nothing stands on anything else.
 6. **Lane lines stop at crossings, stop lines and junctions,** and don't show between the two lines of a crossing.
 7. **A stop line covers only the lanes of those who stop,** from the left kerb to the middle line, and there is a junction, a crossing or a traffic light ahead.
+   There is none in a traffic circle, unless it has lights.
 8. **Arrows match the lanes,** one in the middle of each, and point only where that lane can go.
 9. **Where a slip road joins a freeway, one yellow line goes on,** the outer one. The other one ends where the two share their tar, and so do the dashes of the slip road.
 10. **Paint lies on tar,** never on a pavement, an island or grass.

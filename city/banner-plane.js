@@ -188,7 +188,7 @@ function drone(){
  if(!motorCtx||!on&&!engine||muted&&!engine)return
  let c=motorCtx,now=c.currentTime
  if(!engine){
-  let gain=c.createGain(),low=c.createBiquadFilter();gain.gain.value=0;low.type='lowpass';low.frequency.value=700;low.connect(gain).connect(c.destination)
+  let gain=c.createGain(),low=c.createBiquadFilter();gain.gain.value=0;low.type='lowpass';low.frequency.value=700;low.connect(gain).connect(CITY.mix('street'))
   let tones=[[1,.5,'sawtooth'],[2.01,.3,'square'],[.5,.35,'triangle']].map(([k,v,type])=>{let o=c.createOscillator(),g=c.createGain();o.type=type;g.gain.value=v;o.connect(g).connect(low);o.start();return [o,k]});engine={gain,low,tones,far:0}}
  let far=on?hypot(on.x-cam.position.x,on.y-cam.position.y,on.z-cam.position.z):1e4,come=clamp((engine.far-far)*6,-30,30);engine.far=near(engine.far,far,6,.016)
  let level=muted||!on?0:.085*Math.min(1,(60/(far+25))**1.25)*clamp((650-far)/200,0,1)*ambient9.value/60

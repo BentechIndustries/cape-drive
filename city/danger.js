@@ -67,7 +67,7 @@ const quiet=()=>muted||paused||launching||motorCtx?.state!=='running'
 function voice(src,pan,loud,dull,after=0){ // through the wall of the night: soft, dull and from one side
  let c=motorCtx,t=c.currentTime+.02,tone=c.createBiquadFilter(),gain=c.createGain(),side=c.createStereoPanner(),echo=c.createDelay(.5),back=c.createGain()
  tone.type='lowpass';tone.frequency.value=dull;gain.gain.value=loud*ambient9.value/100*(walk?1:.45);side.pan.value=pan;echo.delayTime.value=.23;back.gain.value=.22
- src.connect(tone).connect(gain).connect(side).connect(c.destination);gain.connect(echo).connect(back).connect(side);src.onended=()=>setTimeout(()=>side.disconnect(),700);src.start(t+after);return t+after}
+ src.connect(tone).connect(gain).connect(side).connect(CITY.mix('street'));gain.connect(echo).connect(back).connect(side);src.onended=()=>setTimeout(()=>side.disconnect(),700);src.start(t+after);return t+after}
 function recording(name,loud,dull){ // decoded for every use, since the longest of them takes megabytes once it is
  if(quiet())return
  motorCtx.decodeAudioData(Uint8Array.from(atob(any(CITY.nightSounds[name])),c=>c.charCodeAt(0)).buffer).then(b=>{
@@ -88,7 +88,7 @@ function alarm(){ // of a car, some streets away
  let src={connect:g=>o.connect(g),start:s=>{o.start(s);o.stop(s+n*2*fast)},set onended(f){o.onended=f}};voice(src,chance(-.85,.85),.022,900)}
 function tap(){ // knuckles on glass
  if(quiet())return
- let c=motorCtx;for(let i of [0,1,2]){let t=c.currentTime+.02+i*.17,o=c.createOscillator(),g=c.createGain();o.frequency.value=1250;o.type='triangle';g.gain.setValueAtTime(.2*ambient9.value/100,t);g.gain.exponentialRampToValueAtTime(.0008,t+.07);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.09)}}
+ let c=motorCtx;for(let i of [0,1,2]){let t=c.currentTime+.02+i*.17,o=c.createOscillator(),g=c.createGain();o.frequency.value=1250;o.type='triangle';g.gain.setValueAtTime(.2*ambient9.value/100,t);g.gain.exponentialRampToValueAtTime(.0008,t+.07);o.connect(g).connect(CITY.mix('me'));o.start(t);o.stop(t+.09)}}
 // What there is, how often against the others, and the hours for it. A shot is rare, and never two within five minutes
 const NOISES=[
  {w:5,go:()=>recording('dogs',chance(.12,.3),chance(1500,3200)),when:()=>night>.5},
@@ -109,10 +109,10 @@ function dread(dt){
  if(!hum){if(threat<.05)return
   let gain=c.createGain(),low=c.createBiquadFilter();gain.gain.value=0;low.type='lowpass';low.frequency.value=260
   for(let [f,k,type] of [[55,.5,'sawtooth'],[55.7,.5,'sawtooth'],[82.6,.22,'sawtooth'],[220.8,.05,'sine']]){let o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.value=k;o.connect(g).connect(low);o.start()}
-  low.connect(gain).connect(c.destination);hum={gain,level:0}}
+  low.connect(gain).connect(CITY.mix('me'));hum={gain,level:0}}
  let want=.11*smooth((threat-.12)/.75);if(Math.abs(want-hum.level)>.002||!want&&hum.level){hum.level=want;hum.gain.gain.setTargetAtTime(want*ambient9.value/100,c.currentTime,want?1.1:1.8)}
  if(threat<.6||(beat-=dt)>0)return
- beat=60/(62+45*threat);for(let [at,k] of [[0,1],[.2,.6]]){let t=c.currentTime+.02+at,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(72,t);o.frequency.exponentialRampToValueAtTime(41,t+.13);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2*k*(threat-.45)*ambient9.value/100,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.17);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.2)}}
+ beat=60/(62+45*threat);for(let [at,k] of [[0,1],[.2,.6]]){let t=c.currentTime+.02+at,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(72,t);o.frequency.exponentialRampToValueAtTime(41,t+.13);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2*k*(threat-.45)*ambient9.value/100,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.17);o.connect(g).connect(CITY.mix('me'));o.start(t);o.stop(t+.2)}}
 let still=1 // how much of the noise of the town is left
 document.head.insertAdjacentHTML('beforeend',`<style>#dread9{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,#020308 118%)}#dread9[hidden]{display:none}
 body.nophone9 #map{filter:grayscale(1) brightness(.12)}#nophone9{display:none;position:absolute;pointer-events:none;color:#fff9ea;font:bold 13px Arial;text-align:center;text-shadow:0 1px 3px #000}body.nophone9 #nophone9{display:grid;place-content:center}</style>`)

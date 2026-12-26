@@ -290,14 +290,14 @@ reset.addEventListener('click',repair)
 let hiss=null,rasp=null
 function hissAt(at,long,loud,type,freq,q=1){
  let s=motorCtx.createBufferSource(),f=motorCtx.createBiquadFilter(),g=motorCtx.createGain();s.buffer=hiss;f.type=type;f.frequency.value=freq;f.Q.value=q
- g.gain.setValueAtTime(loud,at);g.gain.exponentialRampToValueAtTime(.0005,at+long);s.connect(f);f.connect(g);g.connect(motorCtx.destination);s.start(at,Math.random());s.stop(at+long)}
+ g.gain.setValueAtTime(loud,at);g.gain.exponentialRampToValueAtTime(.0005,at+long);s.connect(f);f.connect(g);g.connect(CITY.mix('hit'));s.start(at,Math.random());s.stop(at+long)}
 const canHear=()=>{
  if(!motorCtx||motorCtx.state!=='running')return false
  if(!hiss){hiss=motorCtx.createBuffer(1,motorCtx.sampleRate*2,motorCtx.sampleRate);let d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  return true}
 function noise(power){
  let set=motor9.value/65;if(!set)return // the slider for the car's sounds, 65 at first
- impactSound('car',power*1.3,pos);if(power>8)impactSound('land',power,pos)
+ CITY.mix.duck(.5*clamp(power/16,0,1),.2);impactSound('car',power*1.3,pos);if(power>8)impactSound('land',power,pos)
  if(muted||!canHear())return
  let t=motorCtx.currentTime,k=clamp(power/20,.1,1),burst=(at,long,loud,...f)=>hissAt(at,long,loud*set,...f)
  burst(t,.18+.25*k,.55*k,'lowpass',240);burst(t,.12+.4*k,.3*k,'bandpass',1100,.8);burst(t+.03,.1+.3*k,.16*k,'bandpass',2600,3)
@@ -307,7 +307,7 @@ function tinkle(){
  hissAt(t,.16,.3*set,'highpass',3200);for(let i=0;i<16;i++)hissAt(t+.05+Math.random()**2*.9,.03+Math.random()*.06,.09*set,'bandpass',5200+Math.random()*5500,18)}
 function grind(){
  let loud=muted||paused||walk?0:.13*scrape*motor9.value/65;if(!rasp&&!loud||!canHear())return
- if(!rasp){let s=motorCtx.createBufferSource(),f=motorCtx.createBiquadFilter();rasp=motorCtx.createGain();rasp.gain.value=0;s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=1700;f.Q.value=1.4;s.connect(f);f.connect(rasp);rasp.connect(motorCtx.destination);s.start()}
+ if(!rasp){let s=motorCtx.createBufferSource(),f=motorCtx.createBiquadFilter();rasp=motorCtx.createGain();rasp.gain.value=0;s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=1700;f.Q.value=1.4;s.connect(f);f.connect(rasp);rasp.connect(CITY.mix('hit'));s.start()}
  rasp.gain.setTargetAtTime(loud,motorCtx.currentTime,.03)}
 
 // ---------------------------------------------------------------- all of it together

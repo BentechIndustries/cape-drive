@@ -40,7 +40,15 @@ const bed=(()=>{
  let c=document.createElement('canvas');c.width=256;c.height=128;let g=c.getContext('2d'),k=7;const r=()=>(k=k*16807%2147483647)/2147483647
  g.fillStyle='#6d665d';g.fillRect(0,0,256,128);for(let i=0;i<2600;i++){let v=70+r()*90|0;g.fillStyle=`rgb(${v+8},${v+2},${v-6})`;g.fillRect(r()*256,r()*128,2+r()*3,2+r()*3)}
  for(let y of [12,76]){g.fillStyle='rgba(30,26,22,.5)';g.fillRect(22,y-2,212,30);g.fillStyle='#a19b90';g.fillRect(24,y,208,25);for(let i=0;i<260;i++){let v=130+r()*50|0;g.fillStyle=`rgba(${v},${v-4},${v-12},.5)`;g.fillRect(24+r()*206,y+r()*23,3,2)}}
- let t=new T.CanvasTexture(c);t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,roughness:.97,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})})()
+ let t=new T.CanvasTexture(c);t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let m=new T.MeshStandardMaterial({map:t,roughness:.97,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+ // From a train at full speed 24 sleepers go by each second, nearly half a gap from one picture to the next, and they flicker.
+ // So they run into each other along the track, as they do for the eye: at full speed over one whole gap, half the picture
+ m.smear={value:0};m.onBeforeCompile=s=>{s.uniforms.smear=m.smear;s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float smear;\nvoid main() {').replace('#include <map_fragment>',`
+ vec2 alongX=dFdx(vMapUv),alongY=dFdy(vMapUv);
+ if(smear<.01)diffuseColor*=textureGrad(map,vMapUv,alongX,alongY);
+ else{if(abs(alongY.y)<smear/8.)alongY.y=alongY.y<0.?-smear/8.:smear/8.;
+  vec4 sum=vec4(0.);for(int i=0;i<8;i++)sum+=textureGrad(map,vMapUv+vec2(0.,((float(i)+.5)/8.-.5)*smear),alongX,alongY);diffuseColor*=sum/8.;}`)}
+ return m})()
 const inTar=inGround(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35,envMapIntensity:.7}))
 const wireMat=new T.LineBasicMaterial({color:0x23211f,transparent:true,opacity:.8})
 
@@ -147,7 +155,8 @@ for(let p of platforms){
    let key=Math.floor(a.x/CELL)+','+Math.floor(a.z/CELL);if(!sheets.has(key))sheets.set(key,sheetOf())
    let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid)||dip(a,b),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
    face(o,[P(a,-1,a.y+top),P(b,-1,b.y+top),P(b,1,b.y+top),P(a,1,a.y+top)],[0,1,0],earth)
-   for(let s of [-1,1]){face(o,[P(a,s,open?a.y-.75:g-.5),P(b,s,open?b.y-.75:h-.5),P(b,s,b.y+top),P(a,s,a.y+top)],[a.nx*s,0,a.nz*s],c)
+   for(let s of [-1,1]){let u=P(a,s,0),v=P(b,s,0),t=railBy(u[0],u[2])<W-.05&&railBy(v[0],v[2])<W-.05?top-.05:top // on the bank of the next track it ends below the top, or its edge glints through
+    face(o,[P(a,s,open?a.y-.75:g-.5),P(b,s,open?b.y-.75:h-.5),P(b,s,b.y+t),P(a,s,a.y+t)],[a.nx*s,0,a.nz*s],c)
     if(!open&&up>.45){let [u,,v]=P(a,s*.95,0),[e,,f]=P(b,s*.95,0);solid(u,v,e,f,.1,false,false,Math.min(g,h)-1,Math.min(a.y,b.y)-.2)}}
    if(open)face(o,[P(a,-1,a.y-.75),P(b,-1,b.y-.75),P(b,1,b.y-.75),P(a,1,a.y-.75)],[0,-1,0],shade(0x6f6d69))
    let was=i>1&&(on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2})||dip(q[i-2],a)) // the walls that the bridge rests on
@@ -262,7 +271,7 @@ function cabShape(o,z1,pic){
  for(let j=1;j<rows.length;j++){let a=rows[j-1],b=rows[j]
   for(let i=1;i<cols.length;i++){let u=cols[i-1],v=cols[i],p=P(u,a),q=P(v,a),r=P(u,b),mid=(u+v)/2,n=[(p[2]-q[2])/(q[0]-p[0]),(a-b?(p[2]-r[2])/(b-a):0),1],l=hypot(...n);pic([p,q,P(v,b),r],n.map(k=>k/l),[uv(u,a),uv(v,a),uv(v,b),uv(u,b)])}
   for(let s of [-1,1]){let p=P(s,a),q=P(s,b);face(o,[[p[0],a,z1],p,q,[q[0],b,z1]],[s,b>3.2?.5:0,.1],sky)}}
- let top=P(1,ROOF);face(o,[[-top[0],ROOF,z1],[top[0],ROOF,z1],top,[-top[0],ROOF,top[2]]],[0,1,0],sky)
+ for(let i=1;i<cols.length;i++){let p=P(cols[i-1],ROOF),q=P(cols[i],ROOF);face(o,[[p[0],ROOF,z1],[q[0],ROOF,z1],q,p],[0,1,0],sky)} // up to the curve of the front, or one sees into it from the roof
  beam(o,[0,0,z1-.1],[0,0,z1+.9],1.5,ROOF,ROOF+.16,shade(0x3a4044))
  for(let s of [-1,1]){let X=s*(W+.012),side=(p,c)=>face(o,p.map(([z,y])=>[X,y,z]),[s,0,0],c)
   side([[z1+.12,1],[z1+.8,1],[z1+.8,3.05],[z1+.12,3.05]],shade(0x2392cb));side([[z1+.26,2.05],[z1+.66,2.05],[z1+.66,2.85],[z1+.26,2.85]],dark)
@@ -423,24 +432,25 @@ function lowAhead(o){
  for(let d=-2;d<Math.max(12,t.v*3)&&!isLow;d+=4){let q=along9(t.w,from+d),y=q.y+up;isLow=wireBy(q.x,q.z,1.6)?.low<y+1.77||!onfoot.room(q.x,q.z,y+.55,y+1.82,.2)}
  return isLow}
 CITY.trainHint=()=>{
- let o=onfoot.carrier;if(o?.train)return onfoot.hero.tall>1&&lowAhead(o)?'<b>Low bridge ahead!</b>　 ·　C　Crouch':o.held?'Last stop on the map　 ·　The train waits until you get off':'The wire above is live: don\'t jump into it, and go round the arms that touch it　 ·　C　Crouch　 ·　Shift　Run'
+ let o=onfoot.carrier;if(o?.train)return onfoot.hero.tall>1&&lowAhead(o)?'<b>Low bridge ahead!</b>　 ·　C　Crouch':o.held?'Last stop on the map　 ·　The train waits until you get off':'C　Crouch　 ·　Shift　Run'
  return onfoot.trainBeside()?'W + Space　Climb on to the train':''}
 // ---------------------------------------------------------------- sound: a rumble that grows with the speed, and the horn for someone on the line
 let rumble=null,hoot=0
 function noise(x,z){
  if(!motorCtx||motorCtx.state!=='running')return
  if(!rumble){let n=motorCtx.sampleRate*2,b=motorCtx.createBuffer(1,n,motorCtx.sampleRate),d=b.getChannelData(0),l=0;for(let i=0;i<n;i++){l=l*.97+(Math.random()*2-1)*.03;d[i]=l*9*(1+.35*Math.sin(i/motorCtx.sampleRate*PI*4))}
-  let s=motorCtx.createBufferSource();s.buffer=b;s.loop=true;rumble=motorCtx.createGain();rumble.gain.value=0;s.connect(rumble);rumble.connect(motorCtx.destination);s.start();rumble.src=s}
- let loud=0,v=0,call=null;for(let o of carsNow){let d=hypot(o.x-x,o.z-z);if(d<220){let k=Math.min(1,o.v/12)/(1+(d/14)**1.5);if(k>loud){loud=k;v=o.v}
+  let s=motorCtx.createBufferSource();s.buffer=b;s.loop=true;rumble=motorCtx.createGain();rumble.gain.value=0;rumble.side=motorCtx.createStereoPanner();s.connect(rumble);rumble.connect(rumble.side).connect(CITY.mix('street'));s.start();rumble.src=s}
+ let loud=0,v=0,call=null,at=null;for(let o of carsNow){let d=hypot(o.x-x,o.z-z);if(d<220){let k=Math.min(1,o.v/12)/(1+(d/14)**1.5);if(k>loud){loud=k;v=o.v;at=o}
   if(o.first&&o.v>4&&d<130){let on=(x-o.x)*sin(o.r)+(z-o.z)*cos(o.r),by=Math.abs((x-o.x)*cos(o.r)-(z-o.z)*sin(o.r));if(on>8&&by<3.2)call=o}}}
+ if(at)rumble.side.pan.setTargetAtTime(CITY.mix.side(at.x,at.z,8),motorCtx.currentTime,.15)
  rumble.gain.setTargetAtTime(muted||paused?0:.5*loud,motorCtx.currentTime,.15);rumble.src.playbackRate.setTargetAtTime(.6+v/22,motorCtx.currentTime,.2)
- if(call&&!muted&&!paused&&motorCtx.currentTime>hoot){hoot=motorCtx.currentTime+3.5;let g=motorCtx.createGain(),t=motorCtx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.setValueAtTime(.16,t+1);g.gain.linearRampToValueAtTime(0,t+1.3);g.connect(motorCtx.destination)
+ if(call&&!muted&&!paused&&motorCtx.currentTime>hoot){hoot=motorCtx.currentTime+3.5;let g=motorCtx.createGain(),t=motorCtx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.setValueAtTime(.16,t+1);g.gain.linearRampToValueAtTime(0,t+1.3);g.connect(CITY.mix('street'))
   for(let f of [311,370,466]){let o=motorCtx.createOscillator();o.type='sawtooth';o.frequency.value=f;let q=motorCtx.createBiquadFilter();q.type='lowpass';q.frequency.value=1500;o.connect(q);q.connect(g);o.start(t);o.stop(t+1.35)}}}
 
 // ---------------------------------------------------------------- every frame
 {let older=CITY.step
  let moved=false // the trains move together with the traffic, before whoever rides on them and before the camera
- CITY.trainStep=(dt,x,z)=>{if(launching)return;dt=Math.min(dt,.12);timetable(dt);place(x,z);shove(dt);moved=true}
+ CITY.trainStep=(dt,x,z)=>{if(launching)return;dt=Math.min(dt,.12);timetable(dt);place(x,z);shove(dt);let on=onfoot.carrier;bed.smear.value+=((walk&&on?.train?Math.min(1,on.v/FAST)*.5:0)-bed.smear.value)*Math.min(1,dt*8);moved=true}
  CITY.step=(x,z,dt)=>{let r=older(x,z,dt)
   if(!moved){timetable(0);place(x,z)}moved=false;noise(x,z)
   let near=[...cells.values()].some(c=>hypot(c.x-x,c.z-z)<reach()[0]+300);if(near)for(let i=0;i<(launching?4:1);i++)if(!buildCells(x,z))break

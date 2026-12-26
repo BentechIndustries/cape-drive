@@ -347,7 +347,7 @@ const MADE={
 const takes9={},VOICES=18
 let out9=null,playing9=0,rung={}
 function listen(){ // once there is a sound card to play on, which is after the first key press
- out9=motorCtx.createDynamicsCompressor();out9.threshold.value=-12;out9.ratio.value=6;out9.attack.value=.002;out9.release.value=.16;out9.connect(motorCtx.destination)
+ out9=motorCtx.createDynamicsCompressor();out9.threshold.value=-12;out9.ratio.value=6;out9.attack.value=.002;out9.release.value=.16;out9.connect(CITY.mix('hit'))
  for(let k in CITY.knocks)for(let text of CITY.knocks[k])motorCtx.decodeAudioData(Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer).then(b=>{
   let d=b.getChannelData(0),from=d.findIndex(v=>Math.abs(v)>.02);(takes9[k]??=[]).push([b,Math.max(0,from/b.sampleRate-.002)]) // MP3 begins with a little silence
  }).catch(()=>console.warn('Could not load the sound of '+k))}
