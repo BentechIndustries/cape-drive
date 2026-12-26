@@ -8,6 +8,7 @@ The README explains how the game is put together. Four rules are easy to miss:
 * **Fence what is fenced in real life.** Schools, hospitals, military sites, government buildings, depots, substations and sports grounds have a fence with gates people can get in by, even where the map data shows none. Add a missing one with `tools/site_fences.js`. Leave squares, parks and other places open to the public without.
 * **Run the checks after building or changing a place**, and fix what they find in it before opening a pull request. Check that place and the streets touching it, and after a small fix only the spot itself. The whole map is checked once, after a big new or rebuilt area has been merged, and a merge never waits for it:
   * `node tools/check_fences.js --at x,z,radius` for fences, walls and hedges
+  * `node tools/check_gates.js --at x,z` for schools, sports grounds and the like that nobody can get into, after changing their fence
   * `node tools/check_walls.js --at x,z,radius` for garden walls that end in the open, and electric fences on them
   * `node tools/check_solid.js --at x,z` for walls that can be walked or driven through
   * `node tools/check_overlap.js` for surfaces that flicker
