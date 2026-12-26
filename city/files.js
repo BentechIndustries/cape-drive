@@ -81,6 +81,7 @@ uct-junction-ground
 stanhope-crossing-ground
 slip-roads
 baxter-ground
+rustenburg-gates
 island
 table-data
 devils-peak-data
@@ -240,6 +241,8 @@ place-kit
 near 7780 5360 8060 5580: rouwkoop-churches
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+near 7770 4400 8000 4680: baxter college-of-music
+near 7780 4600 8000 4840: rustenburg-junior
 newlands-forries
 newlands-homes
 near 7800 4400 8000 4680: baxter
