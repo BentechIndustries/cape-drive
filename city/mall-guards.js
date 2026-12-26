@@ -46,7 +46,10 @@ const everyone=()=>extras.length?[...guards,...extras]:guards
 const low=()=>hero.tall<1.5,me=()=>({x:person.x,y:hero.y,z:person.z})
 const facing=h=>h.yaw??h.r,away=h=>hypot(person.x-h.x,person.z-h.z),sure=h=>!own||own.sure(h.x,h.z)
 const onFloor=(h,dt)=>{if(sure(h))climbers.ground(h,dt);if(own)h.lift=climbers.lift(h.x,h.z)}
-for(let h of guards)Object.assign(h,{homeUp:h.up,baton:true,hunch:0,aware:false,duty:null,radio:true,move,pause:1.15})
+// The baton is in the right hand once there is trouble, as city/combat.js holds it, and on the belt until then. h.club: where it is
+const drawn=h=>h.baton&&(h.aware||h.brawl)&&h.duty?.k!=='radio'
+const manner={bones(h){if(drawn(h))fight.grip(h)},hold(h){if(drawn(h))fight.held(h,h.club)}}
+for(let h of guards)Object.assign(h,{homeUp:h.up,manner,club:{position:new V3(),quaternion:new T.Quaternion(),visible:false},baton:true,spare:0,hunch:0,aware:false,duty:null,radio:true,move,pause:1.15})
 
 // ---------------------------------------------------------------- ways through the building
 // Spots a metre apart on every floor, joined where someone can walk, with the escalators as lines of their own. They
@@ -299,7 +302,7 @@ function comeIn(kind,two=(kind==='adt'?CITY.response:CITY.police)?.crew){
  let o=own?{at:own.entrance()}:doorFor();o.d??=o.at
  two.forEach((h,i)=>{
   let side=(i?1:-1)*.7,x=o.at.x-o.d.nz*side,z=o.at.z+o.d.nx*side;if(sure({x,z})&&!solids.free(x,z,o.at.y,.26)){x=o.at.x;z=o.at.z}
-  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,grit:kind==='adt'?7+Math.floor(Math.random()*3):6,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,pointing:false,slept:false,direct:false,look4:0,stray:0})
+  Object.assign(h,{x,z,up:o.at.y,homeX:x,homeZ:z,homeUp:o.at.y,r:Math.atan2(-o.d.nx,-o.d.nz),yaw:undefined,px:undefined,hit:null,rag:null,brawl:null,grit:kind==='adt'?9+Math.floor(Math.random()*3):6,baton:kind==='adt',spare:0,duty:{k:'chase',t:-i*.4},door:{...o.at},gone:false,aware:false,hunch:0,look3:0,sees:false,route:null,steer:false,scaling:null,climb:null,want:null,lift:0,drop:0,lost:0,pointing:false,slept:false,direct:false,look4:0,stray:0})
   h.was_??=h.move;h.move=kind==='adt'?crewMove:move;h.down=false
   extras.push(h);people.push(h)})
  climbers.forget()
@@ -372,9 +375,8 @@ function gear(dark){
      let wall=far<35&&solids.first(p.x,p.z,dir.x/flat,dir.z/flat,reach,Math.max(h.up+.12,p.y+dir.y*2)),at=typeof wall==='number'?wall:Array.isArray(wall)?wall[0]:wall?.s??(wall?2.5:reach),l=Math.max(.6,Math.min(reach,at/flat)),wide=1.25*l/7
      let y0=p.y;set('beam',p,dir,wide,wide,l)
      let t=dir.y<-.02?(y0-h.up-.03)/-dir.y:99;if(t*flat<at&&t<14){dummy.position.set(p.x+dir.x*t,h.up+.035,p.z+dir.z*t);let w=.16+.18*t;dummy.rotation.set(0,Math.atan2(dir.x,dir.z),0,'YXZ');dummy.scale.set(w*1.1,1,Math.min(2.6,w/Math.max(.3,-dir.y*3)));dummy.updateMatrix();if(kit_.pool.count<kit_.pool.instanceMatrix.count)kit_.pool.setMatrixAt(kit_.pool.count++,dummy.matrix)}}}
-   // the baton is in the right hand once there is trouble, and on the belt until then
    if(h.duty?.k==='radio'&&!limp){hold(11,.07);set('radio',p,dir.set(0,1,0).addScaledVector(a2.set(s,0,c),.15),k)}
-   if((h.aware||b)&&h.duty?.k!=='radio'){hold(11);if(limp)dir.copy(fore);else{let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g);dir.set(s*cos(rise)-.06*c,sin(rise),c*cos(rise)+.06*s)}set('baton',p,dir,k)}
+   if(drawn(h)){p.copy(h.club.position);p.y+=own?0:h.lift||0;set('baton',p,dir.copy(UP_).applyQuaternion(h.club.quaternion),k)}
    else{p.copy(q[3]).add(a2.set(-c*.09,.04,s*.09));p.y+=h.up;set('baton',p,limp?dir.subVectors(q[4],q[3]):dir.set(-s*.12,-1,-c*.12),k)}}
   let mark=limp?-1:h.aware&&clock-(h.markAt||-9)<1.8||h.duty?.k==='radio'?1:!h.aware&&!quiet&&h.hunch>.3?0:-1
   if(mark>=0&&far<40){let o=kit_.sprites[used]??=(()=>{let o=new T.Sprite(kit_.marks[0]);o.userData.solid=false;scene.add(o);return o})();used++;o.visible=true;o.material=kit_.marks[mark];o.position.set(q[2].x,q[2].y+h.up+.42,q[2].z);o.scale.setScalar(clamp(far*.03,.26,.6)*(mark?1:.7+.5*h.hunch))}}
@@ -385,6 +387,6 @@ function gear(dark){
 function reset(){
  if(haul){haul=null;hero.held=false}
  for(let h of [...extras])remove(h);extras=[];alarm=known=null;assault=false;trouble=seenAt=-99;noises=[];lastNoise=null;callBox.hidden=true;climbers.forget()
- for(let h of guards){if(h.brawl)fight.release(h);Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,rag:null,hit:null,duty:null,aware:false,hunch:0,sees:false,radio:true,route:null,steer:false,drop:0,from:undefined,climb:null,slept:false,idle:false,run:false,speed:1.05,px:undefined,look3:Math.random()*.15,shoved:false,fists:0})}}
+ for(let h of guards){if(h.brawl)fight.release(h);Object.assign(h,{x:h.homeX,z:h.homeZ,up:h.homeUp,leg:h.homeLeg,along:0,rag:null,hit:null,duty:null,baton:true,spare:0,aware:false,hunch:0,sees:false,radio:true,route:null,steer:false,drop:0,from:undefined,climb:null,slept:false,idle:false,run:false,speed:1.05,px:undefined,look3:Math.random()*.15,shoved:false,fists:0})}}
 return {step,act,arms,gear,notice:found,follow,stand,turnTo,police:two=>comeIn('guns',two),map:()=>map,noise,struck,raise,calm,reset,route,extras:()=>extras,state:()=>({alarm:!!alarm,known,assault,quiet,ready:!!map?.ready,spots:map?.n,extras:extras.length,calling:guards.some(h=>h.duty?.k==='radio')})}}
 })()

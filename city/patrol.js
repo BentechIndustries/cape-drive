@@ -204,7 +204,7 @@ function getOut(){
  for(let h of crew){h.down=false;outOf(h)}}
 function outOf(h){ // the driver on the right, the other on the left
  h.side=h===crew[0]?1:-1
- let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:p.car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:rules.grit(h),step_:0,late:h.side<0?.35:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,home:false,detour:false,pull:0,on:true,mark:null});climbers.rest(h)
+ let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:p.car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:rules.grit(h),baton:!!rules.batons,spare:0,step_:0,late:h.side<0?.35:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,home:false,detour:false,pull:0,on:true,mark:null});climbers.rest(h)
  people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=.3+Math.random()*.6;pose(h)}
 function aboard(h){
  h.on=false;climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}

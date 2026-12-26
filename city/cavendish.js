@@ -45,22 +45,24 @@ const block_=(e,s,r)=>{let [x,z]=at(e,s);furniture.push([x,z,x,z,r,false])}
 const blockLine=(a,b,r)=>furniture.push([...at(...a),...at(...b),r,false])
 function flat(kind,ring,holes,y,colour,up=1,type=10){
  let v=q=>q.map(p=>new T.Vector2(p[0],p[1])),all=[ring,...holes].flat();for(let t of T.ShapeUtils.triangulateShape(v(ring),holes.map(v)))face(kind,t.map(i=>P(...all[i],y)),[0,0,up],colour,type)}
+// Hangs something up that nobody can bump into: a board, letters, cloth
+const hang=o=>{o.userData.still=true;o.geometry.userData.air=true;plaques.add(o)}
+// a picture w by h metres, drawn no finer than anybody gets to see it. clear: the wall shows between the letters
+function picture(p,out,w,h,clear,draw){
+ if(store('trim',0,0)===store('rail',0,0))return // only the shapes that are seen from afar are wanted
+ let c=document.createElement('canvas');c.width=Math.min(1024,Math.round(w*(CITY.small?100:180)));c.height=Math.round(c.width*h/w);draw(c.getContext('2d'),c.width,c.height)
+ let map=CITY.drawnOnce(new T.CanvasTexture(c)),d=way(...out);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,transparent:clear,alphaTest:clear?.3:0,roughness:.6}));o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);hang(o)}
 // plain letters on a board, or with no board
-function sign(words,p,out,w,h,ink='#ffffff',board=null,font='600 88px Arial'){
- let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(board){g.fillStyle=board;g.fillRect(0,0,c.width,c.height)}
- words=[words].flat();let size=c.height/words.length*.72;g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=font.replace(/\d+px/,Math.round(size)+'px');words.forEach((t,i)=>g.fillText(t,512,c.height*(i+.54)/words.length,960))
- let tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tx,transparent:!board,alphaTest:board?0:.3,roughness:.6})),d=way(...out);o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);plaques.add(o)}
-
+const sign=(words,p,out,w,h,ink='#ffffff',board=null,font='600 88px Arial')=>picture(p,out,w,h,!board,(g,W,H)=>{
+ if(board){g.fillStyle=board;g.fillRect(0,0,W,H)}
+ words=[words].flat();g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=font.replace(/\d+px/,Math.round(H/words.length*.72)+'px');words.forEach((t,i)=>g.fillText(t,W/2,H*(i+.54)/words.length,W*.94))})
 // the name of the mall as it stands on its boards: the first letters break through a square frame. More words can follow
-function brand(p,out,w,h,{ink='#f2f2ee',board='#2c3239',lines=['CAVENDISH','SQUARE'],more=null}={}){
- let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d'),H=c.height,one=lines.length===1;g.fillStyle=board;g.fillRect(0,0,1024,H)
- let q=H*.74,x=one?H*.2:H*.16,size=one?H*.34:H*.25,from=x+q*(one?.3:.16);g.strokeStyle=ink;g.lineWidth=H*.055;g.strokeRect(x,H*.13,q,q)
- g.font=`600 ${size}px Arial`;g.textBaseline='middle';let room=(more?1024*.42:1000)-from,wide=Math.min(room,Math.max(...lines.map(t=>g.measureText(t).width)))
+const brand=(p,out,w,h,{ink='#f2f2ee',board='#2c3239',lines=['CAVENDISH','SQUARE'],more=null}={})=>picture(p,out,w,h,false,(g,W,H)=>{
+ let one=lines.length===1,q=H*.74,x=one?H*.2:H*.16,size=one?H*.34:H*.25,from=x+q*(one?.3:.16);g.fillStyle=board;g.fillRect(0,0,W,H);g.strokeStyle=ink;g.lineWidth=H*.055;g.strokeRect(x,H*.13,q,q)
+ g.font=`600 ${size}px Arial`;g.textBaseline='middle';let room=W*(more?.42:.98)-from,wide=Math.min(room,Math.max(...lines.map(t=>g.measureText(t).width)))
  g.fillStyle=board;g.fillRect(from-size*.12,H*.5-size*lines.length*.6,wide+size*.24,size*lines.length*1.2);g.fillStyle=ink;lines.forEach((t,i)=>g.fillText(t,from,H*.5+(i-(lines.length-1)/2)*size*1.12,room))
- if(more){let big=H/more.length*.62;g.font=`700 ${big}px Arial`;g.textAlign='center';more.forEach((t,i)=>g.fillText(t,1024*.72,H*(i+.54)/more.length,1024*.5))}
- let tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
- let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tx,roughness:.6})),d=way(...out);o.position.set(...p);o.rotation.y=Math.atan2(d[0],d[2]);plaques.add(o)}
+ if(more){let big=H/more.length*.62;g.font=`700 ${big}px Arial`;g.textAlign='center';more.forEach((t,i)=>g.fillText(t,W*.72,H*(i+.54)/more.length,W*.5))}})
 // a block of any outline
 function prism(kind,ring,y0,y1,colour,top=colour){
  let area=ring.reduce((n,p,i)=>{let q=ring[(i+1)%ring.length];return n+p[0]*q[1]-q[0]*p[1]},0),k=Math.sign(area);ring.forEach((p,i)=>{let q=ring[(i+1)%ring.length];face(kind,[P(...p,y0),P(...q,y0),P(...q,y1),P(...p,y1)],[k*(q[1]-p[1]),-k*(q[0]-p[0])],colour)})
@@ -278,20 +280,19 @@ const RAMP={a0:.6,flat:10,a1:67.3,b0:.5,b1:4.3},HALL={a0:.3,a1:62.3,back:33,gate
 const south=()=>edge([28.3,82.7],[-45.4,102.6]),climb=o=>{let {flat,a1}=RAMP,g=o.g(a1);return a=>DECK+.1-(DECK+.1-g)*clamp((a-flat)/(a1-flat),0,1)}
 function ramp(){
  let o=south(),{a0,a1,b0,b1}=RAMP,n=16,y=climb(o),x=[a0,3.6,6.6,HALL.gate,RAMP.flat,...Array.from({length:n},(_,i)=>RAMP.flat+(a1-RAMP.flat)*(i+1)/n)]
- x.slice(1).forEach((c,i)=>{let a=x[i],deep=.75,q=(t,b,d)=>o.pt(t,b,Math.max(y(t)+d,o.g(t)-.6)),inner=c<=HALL.gate?0:b0
-  face('shell',[q(a,inner,0),q(c,inner,0),q(c,b1,0),q(a,b1,0)],[0,0,1],0x77756f);if(y(c)-o.g(c)>.8)face('shell',[q(a,inner,-deep),q(c,inner,-deep),q(c,b1,-deep),q(a,b1,-deep)],[0,0,-1],0x8f8b81)
+ x.slice(1).forEach((c,i)=>{let a=x[i],deep=.75,q=(t,b,d)=>o.pt(t,b,Math.max(y(t)+d,o.g(t)-.6)),inner=c<=HALL.gate?0:b0,top=(t,b)=>o.pt(t,b,Math.max(y(t),ground(...o.spot(t,b))+.03))
+  face('shell',[top(a,inner),top(c,inner),top(c,b1),top(a,b1)],[0,0,1],0x73736f,13);if(y(c)-o.g(c)>.8)face('shell',[q(a,inner,-deep),q(c,inner,-deep),q(c,b1,-deep),q(a,b1,-deep)],[0,0,-1],0x8f8b81,13)
   if(i===x.length-2)return // the way on stays open
   for(let b of inner?[b0,b1]:[b1]){let k=b===b1?1:-1;face('shell',[q(a,b,-deep),q(c,b,-deep),q(c,b,1),q(a,b,1)],o.n.map(v=>v*k),0xbdb9ae);face('shell',[q(a,b-k*.2,0),q(c,b-k*.2,0),q(c,b-k*.2,1),q(a,b-k*.2,1)],o.n.map(v=>-v*k),0xa8a499);face('shell',[q(a,b,1),q(c,b,1),q(c,b-k*.2,1),q(a,b-k*.2,1)],[0,0,1],0xbdb9ae)}})
  for(let [a,b,k] of [[HALL.gate,b0,-1],[x.at(-2),b0,1],[x.at(-2),b1,1]]){let d=b===b1?-.2:.2,q=(b,h)=>o.pt(a,b,Math.max(y(a)+h,o.g(a)-.6));face('shell',[q(b,-.75),q(b+d,-.75),q(b+d,1),q(b,1)],o.u.map(v=>v*k),0xb4b0a5)}
  for(let a of [7.6,14.5,21.5,28.5,35.5,42.5,49]){let h=y(a)-.75,f=o.g(a);if(h-f<2.2)continue;beam('trim',o.pt(a,3.7,f-.5),o.pt(a,3.7,h),.5,0xb3b1a6,.6);beam('trim',o.pt(a,b0,h-.25),o.pt(a,b1,h-.25),.5,0xaaa69b,.6);block_(...o.spot(a,3.7),.35)}
  for(let k of [0,1])face('shell',[o.pt(a0+k*.2,-k*.3,DECK-.65),o.pt(a0+k*.2,b1,DECK-.65),o.pt(a0+k*.2,b1,DECK+1.1),o.pt(a0+k*.2,-k*.3,DECK+1.1)],o.u.map(v=>k?v:-v),k?0xa8a499:0xbdb9ae);face('shell',[o.pt(a0,0,DECK+1.1),o.pt(a0+.2,0,DECK+1.1),o.pt(a0+.2,b1,DECK+1.1),o.pt(a0,b1,DECK+1.1)],[0,0,1],0xbdb9ae)
  both('shell',[o.pt(HALL.gate,0,DECK-.65),o.pt(HALL.gate,b0,DECK-.65),o.pt(HALL.gate,b0,DECK+1.1),o.pt(HALL.gate,0,DECK+1.1)],o.u.map(v=>-v),0xbdb9ae)
- {let a=a1-5,f=o.g(a);for(let b of [b0+.1,b1-.1])beam('trim',o.pt(a,b,f-.4),o.pt(a,b,f+4.7),.2,0xd0b13a);slab(edge(o.spot(a,b1+.05),o.spot(a,b0-.05)),0,b1-b0+.1,-.12,.12,f+3.9,f+4.9,0x1f2123);wall(edge(o.spot(a,b0-.05),o.spot(a,b1+.05)),0,b1-b0+.1,f+3.9,f+4.9,0x1f2123,.12,8,'trim');sign(['CAVENDISH SQUARE','PARKING ENTRANCE'],o.pt(a+.15,(b0+b1)/2,f+4.4),o.u,3.8,.9)}
- // tar from the street to the foot of it
- {let kerb=a=>{let b=b1;while(b<9&&roadAt(...at(...o.spot(a,b)))[0]>.05)b+=.1;return b},r=(a,k)=>{let q=o.spot(a,b0+(kerb(a)-b0)*k);return P(...q,ground(...q)+.045)};for(let i=0;i<7;i++)for(let j=0;j<3;j++){let a=a1-.1+i*1.5,c=a+1.5;face('trim',[r(a,j/3),r(c,j/3),r(c,(j+1)/3),r(a,(j+1)/3)],[0,0,1],0x77716a)}}
- // what stops a car up there, and under the low end
+ {let a=a1-5,f=o.g(a);for(let b of [b0+.1,b1-.1])beam('trim',o.pt(a,b,y(a)+.99),o.pt(a,b,f+4.7),.2,0xd0b13a);slab(edge(o.spot(a,b1+.05),o.spot(a,b0-.05)),0,b1-b0+.1,-.12,.12,f+3.9,f+4.9,0x1f2123);wall(edge(o.spot(a,b0-.05),o.spot(a,b1+.05)),0,b1-b0+.1,f+3.9,f+4.9,0x1f2123,.12,8,'trim');sign(['CAVENDISH SQUARE','PARKING ENTRANCE'],o.pt(a+.15,(b0+b1)/2,f+4.4),o.u,3.8,.9)}
+ // what stops a car up there. Where the ramp is too low to go under, its sides reach down to the ground
  let fence=(a,b,c,d,lo,hi,r=.1)=>furniture.push([...at(...o.spot(a,b)),...at(...o.spot(c,d)),r,false,false,Y+lo,Y+hi])
- x.slice(1,-1).forEach((c,i)=>{let a=x[i],lo=Math.min(y(a),y(c))-.7,hi=Math.max(y(a),y(c))+1;fence(a,b1-.1,c,b1-.1,lo,hi);if(c>HALL.gate)fence(a,b0+.1,c,b0+.1,lo,hi);let h=y(c)-o.g(c);if(h>.9&&h<2.9)fence(a,2.4,c,2.4,o.g(a)-1,y(c)-.8,1.6)})
+ x.slice(1,-1).forEach((c,i)=>{let a=x[i],low=t=>y(t)-o.g(t)<2.4,lo=low(c)?o.g(a)-1:Math.min(y(a),y(c))-.7,hi=Math.max(y(a),y(c))+1
+  fence(a,b1-.1,c,b1-.1,lo,hi);if(c>HALL.gate)fence(a,b0+.1,c,b0+.1,lo,hi);if(low(c)&&!low(a))fence(a,b0+.1,a,b1-.1,lo,y(a)-.8)})
  fence(a0+.1,0,a0+.1,b1,DECK-.6,DECK+1.1)}
 // The parking deck the ramp leads to: four rows of bays and one across the far end, with aisles all the way round. Its places
 // are lists of [along the wall, metres in from it, which way the row faces: 0 across the wall, 1 along it]
@@ -299,7 +300,7 @@ const BAYS=[...[2.7,13.7,18.7,30.1].flatMap(b=>Array.from({length:15},(_,i)=>[11
 const PILLARS=[[5,.2],[16.2,0],[27.8,0]].flatMap(([b])=>Array.from({length:6},(_,i)=>[9.7+i*7.8,b]))
 function hall(){
  let o=south(),{a0,a1,back,gate,floor,top}=HALL,q=(a,b,y)=>o.pt(a,-b,y),in_=o.n.map(v=>-v),up=(a,c,b,d,y,colour,kind='trim',type=8,k=1)=>face(kind,[q(a,b,y),q(c,b,y),q(c,d,y),q(a,d,y)],[0,0,k],colour,type)
- for(let i=0;i<6;i++)for(let j=0;j<3;j++){let a=a0+(a1-a0)*i/6,c=a0+(a1-a0)*(i+1)/6,b=back*j/3,d=back*(j+1)/3;up(a,c,b,d,floor,0x76746f,'shell');up(a,c,b,d,top,0xa5a298,'shell',8,-1)}
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++){let a=a0+(a1-a0)*i/6,c=a0+(a1-a0)*(i+1)/6,b=back*j/3,d=back*(j+1)/3;up(a,c,b,d,floor,0x73736f,'shell',13);up(a,c,b,d,top,0xa5a298,'shell',13,-1)}
  let side=(a,k)=>{for(let j=0;j<3;j++){let b=back*j/3,d=back*(j+1)/3;face('shell',[q(a,b,floor),q(a,d,floor),q(a,d,top),q(a,b,top)],o.u.map(v=>v*k),0xa3a096);face('trim',[q(a+k*.02,b,floor),q(a+k*.02,d,floor),q(a+k*.02,d,floor+.9),q(a+k*.02,b,floor+.9)],o.u.map(v=>v*k),0x4f6b57)}}
  side(a0,1);side(a1,-1);for(let i=0;i<6;i++){let a=a0+(a1-a0)*i/6,c=a0+(a1-a0)*(i+1)/6;face('shell',[q(a,back,floor),q(c,back,floor),q(c,back,top),q(a,back,top)],o.n,0xa3a096);face('trim',[q(a,back-.02,floor),q(c,back-.02,floor),q(c,back-.02,floor+.9),q(a,back-.02,floor+.9)],o.n,0x4f6b57)}
  // the walls go on up behind the floors above, so that nobody can climb over them under the ceiling
@@ -410,11 +411,16 @@ const BOLLARDS=[[37.7,31.3],[39.4,30.2],[41.4,29],[41.5,26.9],[42.3,25],[44.1,23
 // The open end towards Warwick Street: tar for deliveries, and a pavement of bricks along the shops. Each row: s, the kerb in the
 // west, the one in the east and the walls behind it
 const PLAZA=[[24.2,0,51.9,52.2],[25.6,0,50.4,52.2],[27.6,0,47.7,55],[29.2,0,45.9,53.4],[31.9,0,45.2,50.9],[34.4,0,45.2,51.4],[37.5,0,45.6,52],[42,0,47,52.8],[47,0,48.3,53.7],[52,0,49.1,54.6],[56,0,49.7,55.3],[59.7,0,50.4,56],[61.5,39,50.9,56.3],[63,41,51.3,56.6],[66,44,52.2,57.1],[69,45.3,53.3,60],[71.6,45.9,54.8,64],[74,46.3,57,64]]
+const MOUTH=[[57,74],[57.15,75],[57.7,76],[58.6,76.7],[59.6,77]] // the kerb in the east goes on in a bend to that of Warwick Street
+// The tar here and at the foot of the ramp is that of the roads, laid with CITY.carve: convex pieces, which run out over the pavement
+// of Warwick Street and for a bit under the red bricks in the west
+const WEST=PLAZA.map(([s,w])=>w?w-.8:westAt(s)+.05),GATE=[[66.8,.5],[76.5,.5],[76.5,8],[66.8,8]]
+const tarred=()=>[...PLAZA.slice(1).map(([t,,k],i)=>[[WEST[i],PLAZA[i][0]],[PLAZA[i][2],PLAZA[i][0]],[k,t],[WEST[i+1],t]]),...MOUTH.slice(1).map((q,i)=>[[45.5,MOUTH[i][1]],MOUTH[i],q,[45.5,q[1]]]),[[45.5,77],[59.6,77],[60,80.5],[45.7,80.5]],[[46.4,80.4],[60,80.4],[60,82],[46.3,88]],GATE.map(q=>south().spot(...q))]
 function plaza(){
  let lay=(s,t,a,b,c,d,colour,type=8,h=.03)=>{let q=[[a,s],[b,s],[d,t],[c,t]];if(b-a<.01)q=[q[2],q[3],q[0]];else if(d-c<.01)q.pop();if(d-c>.01||b-a>.01)face('trim',q.map(([e,z])=>P(e,z,ground(e,z)+h)),[0,0,1],colour,type)}
- PLAZA.slice(1).forEach(([t,w1,k1,b1],i)=>{let [s,w0,k0,b0]=PLAZA[i],a=w0||westAt(s)+.05,c=w1||westAt(t)+.05
-  for(let j=0;j<3;j++)lay(s,t,a+(k0-a)*j/3,a+(k0-a)*(j+1)/3,c+(k1-c)*j/3,c+(k1-c)*(j+1)/3,0x605f5d)
+ PLAZA.slice(1).forEach(([t,,k1,b1],i)=>{let [s,,k0,b0]=PLAZA[i]
   lay(s,t,k0,k0+.18,k1,k1+.18,0xb9b5aa,8,.05);let m0=Math.max(k0+.18,b0-2.7),m1=Math.max(k1+.18,b1-2.7);lay(s,t,k0+.18,m0,k1+.18,m1,0x88857d,20);lay(s,t,m0,b0,m1,b1,BRICK,20)})
+ MOUTH.slice(1).forEach((b,i)=>{let a=MOUTH[i],k=([e,z])=>[e+.14,z-.12];face('trim',[a,b,k(b),k(a)].map(q=>P(...q,ground(...q)+.05)),[0,0,1],0xb9b5aa)})
  // the line where drivers stop, the two arms across, and the box beside them
  lay(73,73.4,51,56,50.9,55.9,0xe3e1d8,8,.05)
  {let A=[47.1,75.7],B=[56.3,73.2],m=[51.7,74.45],y=Math.max(ground(...A),ground(...B));for(let q of [A,B]){beam('trim',P(...q,ground(...q)-.3),P(...q,y+1.2),.3,0xe0b72e);block_(...q,.2)}
@@ -427,13 +433,17 @@ function lamp2(e,s){let y=ground(e,s);post(e,s,y-.3,y+1,.12,0x7d868a);post(e,s,y
 function planter(e,s,w=2.4){let g=ground(e,s);box('trim',e-.55,e+.55,s-w/2,s+w/2,g-.4,g+.55,0x7a5b41);for(let i=0;i<w*3;i++)leaves(e-.35+.7*hash(i,e),s-w/2+.2+i*.3,g+.5,.35+.4*hash(s,i),i);block_(e,s,.8)}
 // a tuft of long leaves
 function leaves(e,s,y,h,k){for(let j=0;j<5;j++){let a=j*1.257+k,u=cos(a),v=sin(a),q=(r,w,t)=>P(e+u*r-v*w,s+v*r+u*w,y+t);both('trim',[q(.02,-.05,0),q(.02,.05,0),q(h*.5,.07,h),q(h*.5,-.07,h)],[-u,-v,.6],[0x4d6b36,0x6a8d49,0x3f5a30][(j+k)%3])}}
-function umbrella(e,s,c){let g=ground(e,s),n=8;beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);for(let i=0;i<n;i++){let q=k=>P(e+1.5*cos(k*PI/4),s+1.5*sin(k*PI/4),g+2.15);both('trim',[q(i),q(i+1),P(e,s,g+2.75)],[0,0,1],c)}box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
+// the cloth over the tables, all of it in one piece. It is not solid: whoever jumps onto a table has their head in it
+function cloths(list){
+ let v=[],k=[];for(let [e,s,c] of list){let g=ground(e,s),q=i=>P(e+1.5*cos(i*PI/4),s+1.5*sin(i*PI/4),g+2.15),{r,g:n,b}=C3(c);for(let i=0;i<8;i++){v.push(...q(i+1),...q(i),...P(e,s,g+2.75));for(let j=0;j<3;j++)k.push(r,n,b)}}
+ let g=new T.BufferGeometry(),o=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9}));g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));g.computeVertexNormals();o.castShadow=o.receiveShadow=true;hang(o)}
+function table(e,s){let g=ground(e,s);beam('trim',P(e,s,g),P(e,s,g+2.7),.07,0xb9bdbf);box('trim',e-.4,e+.4,s-.4,s+.4,g+.7,g+.75,0xeeeeea);beam('trim',P(e,s,g),P(e,s,g+.72),.12,0x55585a);for(let [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){box('trim',e+a*.85-.2,e+a*.85+.2,s+b*.85-.2,s+b*.85+.2,g+.4,g+.46,WHITE);for(let m of [-1,1])for(let n of [-1,1])beam('trim',P(e+a*.85+m*.17,s+b*.85+n*.17,g),P(e+a*.85+m*.17,s+b*.85+n*.17,g+.42),.035,0xb9bdbf);box('trim',e+a*1.05-.2*Math.abs(b)-.03,e+a*1.05+.2*Math.abs(b)+.03,s+b*1.05-.2*Math.abs(a)-.03,s+b*1.05+.2*Math.abs(a)+.03,g+.46,g+.88,WHITE)}}
 // red brick round the corners and along Cavendish Street, from the walls to the kerb, and the pavers of Dreyer Street out to the
 // strip of brick along Vineyard Road
 function paving(){
  for(let [ring,n,colour=BRICK,gap=.35] of [[[[36,-97],[58,-97],[54.3,-88],[37.9,-88]],1.6,0x5d5a56,4.6],[[[35,59.7],[36.4,59.7],[39,61.5],[41,63],[44,66],[45.3,69],[45.9,71.6],[46.3,74],[46.5,80],[46,86],[42,91],[27,88],[27,82]],1.6],[[[-112,-102],[-74,-102],[-76,-97],...BODY.slice(24).reverse(),...BODY.slice(19,24).reverse(),[-58.5,96],[-50,99],[-50,112],[-66,112]],1.6]]){
   let lo=k=>Math.floor(Math.min(...ring.map(p=>p[k]))),hi=k=>Math.max(...ring.map(p=>p[k])),clear=(e,s)=>roadAt(...at(e,s))[0]>gap
-  let ok=q=>(CITY.in(...q,[ring])||CITY.in(...q,[BODY]))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
+  let under=(e,s)=>CITY.in(e,s,[BODY])&&[[.3,0],[-.3,0],[0,.3],[0,-.3]].some(([a,b])=>CITY.in(e+a,s+b,[ring])),ok=q=>(CITY.in(...q,[ring])||under(...q))&&clear(...q),lay=(e,s)=>{ // cut off along the kerb, and under the walls
    let c=[[e,s],[e+n,s],[e+n,s+n],[e,s+n]],cut=[];if(c.every(q=>CITY.in(...q,[BODY])))return
    c.forEach((a,i)=>{let b=c[(i+1)%4],A=ok(a),B=ok(b);if(A)cut.push(a);if(A!==B){let [p,q]=A?[a,b]:[b,a];for(let k=0;k<7;k++){let m=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(ok(m))p=m;else q=m}cut.push(p)}})
    for(let k=1;k<cut.length-1;k+=2)face('trim',[cut[0],...cut.slice(k,k+3)].map(q=>P(...q,ground(...q)+(colour===BRICK?.035:.02))),[0,0,1],colour,20)}
@@ -460,7 +470,7 @@ function street(){
  // stalls back to back down the middle
  for(let [i,s] of [-49.6,-44.8,-40,-35.2,-12.6,.8].entries())for(let k of [-1,1])stall(46.9+k*.03,s,4.2,k,[0x9c4a34,0x2d6f7a,0xb98a3a][(i+(k>0))%3])
  for(let [e,s] of [[49,-84.6],[49,-81.4],[49,-78.2],[46,-71],[45.8,-31.2]])planter(e,s)
- for(let [e,s,c] of [[51.2,-83.4,0x2f86b5],[51.2,-79.8,0x2f86b5],[42.2,-70.6,0x2f86b5],[42.4,-57.5,0xd8d3c4],[42.4,-48,0xd8d3c4],[42.2,-38,0x2f86b5],[42.2,-19.5,0xd8d3c4]])umbrella(e,s,c)
+ {let list=[[51.2,-83.4,0x2f86b5],[51.2,-79.8,0x2f86b5],[42.2,-70.6,0x2f86b5],[42.4,-57.5,0xd8d3c4],[42.4,-48,0xd8d3c4],[42.2,-38,0x2f86b5],[42.2,-19.5,0xd8d3c4]];for(let [e,s] of list)table(e,s);cloths(list)}
  for(let i=0;i<5;i++){let e=41.4+i*2.6;post(e,-88.6,ground(e,-88.6)-.3,ground(e,-88.6)+.95,.13,0xc9c5ba);block_(e,-88.6,.15)}
  lamp2(50.1,-94.7);lamp2(42.5,-95.1)
  // the bridge for cars to the parking across the street
@@ -487,6 +497,16 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let mine=r=>{let [e,s]=back(r[0],r[1]);return e>36&&e<(s>45?57:53)&&s>-97&&s<77||CITY.in(e,s,[BODY])||s>84-.27*(e-28)-1&&s<84-.27*(e-28)+4.5&&e>-46&&e<30||DOORS.some(d=>hypot(d.e+d.ne*3-e,d.s+d.ns*3-s)<d.w/2+1.5)}
  for(let k of ['lamps','trees','things','signs','cars'])if(data[k])data[k]=data[k].filter(r=>!mine(r))
  Y=base();carry();(data.cars??=[]).push(...parkedCars())
+ CITY.carve(data.ground,[i*500,j*500,i*500+500,j*500+500],tarred().map(p=>[0,p.map(q=>at(...q))]))
+ // Where that tar meets Warwick Street the kerb is open, nobody parks, and the lamp steps back onto the pavement. mid: a point between
+ // two of the map
+ let mouths=[[[46.4,79],[59.5,74],[60,81],[46.4,86]],[[68.2,3],[76.2,3],[76.2,8],[68.2,8]].map(q=>south().spot(...q))],open=q=>{let p=back(...q);return mouths.some(m=>CITY.in(...p,[m]))}
+ data.curbs=(data.curbs||[]).flatMap(c=>{let runs=[[]],put=q=>{let r=runs.at(-1);if(open(q)){if(r.length)runs.push([]);return}if(r.length>1&&r.at(-1).mid)r.pop();r.push(q)}
+  c.forEach((q,k)=>{if(k){let p=c[k-1],n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/.3),some=Array.from({length:n-1},(_,m)=>Object.assign(p.map((v,o)=>v+(q[o]-v)*(m+1)/n),{mid:true}));if(some.some(open))some.forEach(put)}put(q)})
+  return runs.filter(r=>r.length>1)})
+ {let [x,z]=at(-95.7,-14);if(data.marks)data.marks=data.marks.filter(r=>hypot(r[0]-x,r[1]-z)>.2)} // the map has one stripe of the crossing by the main entrance twice
+ for(let r of data.lamps||[])if(open(r))[r[0],r[1]]=at(60.4,75.8)
+ data.cars=data.cars.filter(r=>{let [e,s]=back(r[0],r[1]);return !(e>44.2&&e<62&&s>74&&s<86)})
  for(let [e,s,h,w] of [[40.2,-94.8,9,3.6],[43.6,-90.6,8,3.2],[49,-94.7,9.4,3.7],[53,-92.6,9.8,4],[43.2,-81.6,7.2,3.4],[43.2,-74.6,7,3.2],[49.6,-74.8,7.2,3.4]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])
  // the fig trees along Cavendish Street, where the city's tree map has them
  if(data.trees)data.trees=data.trees.filter(t=>{let [e,s]=back(t[0],t[1]);return !(beside(t)&&e<-60)})

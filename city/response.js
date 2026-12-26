@@ -17,7 +17,7 @@ const VAIN=3 // times they get out without coming near the player, who must be s
 const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
 // punched; and how long they wait between swings, where 1 is as long as anybody else.
-const GRIT=7,STEADY=.7,PAUSE=.7
+const GRIT=9,STEADY=.7,PAUSE=.7
 const AGAIN=4 // the blows it takes to beat one who was already knocked out and is provoked once more
 const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers,{tell,corner}=CITY.patrol
 const me=()=>walk?person:pos
@@ -27,11 +27,11 @@ const seen=new WeakMap()
 // ---------------------------------------------------------------- the two guards, and their bakkie
 const colour=(v,k=1)=>new T.Color(v).multiplyScalar(k)
 const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,step0:i*2.3,speed:1,run:false,idle:true,scale:1.02+i*.035,rag:null,q:Array.from({length:15},()=>new V3()),gait:1,arms:.9,stoop:.01,
-  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,steady:STEADY,pause:PAUSE,side:i?-1:1,
+  face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,vest:.6,steady:STEADY,pause:PAUSE,side:i?-1:1,
   // skin, shirt, trousers, boots, hair, eyes, and the seventh for cap and vest
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
 const p=CITY.patrol.make({id:'adt',name:'armed response bakkie',kind:'bakkie',paint:[.92,.93,.94],crew,far:FAR_OUT,near:12,after:2.5,tend,dress,provoke,steal,livery:()=>kit.copy(),
- ready:()=>folk[CREW],grit:h=>h.down?AGAIN:GRIT+Math.floor(Math.random()*3),again:AGAIN,
+ ready:()=>folk[CREW],grit:h=>h.down?AGAIN:GRIT+Math.floor(Math.random()*3),again:AGAIN,batons:true,
  over(){heat=0;p.wanted=false},
  level:()=>!walk?p.halted>.6&&hypot(pos.x-p.car.x,pos.z-p.car.z)<FAR_OUT&&Math.abs(ride.y-(p.car.level??0))<8:!CITY.glide?.flying&&hypot(person.x-p.car.x,person.z-p.car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-footing(person.x,person.z))<(onfoot.carrier?2.2:CITY.patrol.HIGH), // near enough to get at
  back(){let {x,z}=me();if(crew.every(h=>h.down)||!p.chase&&(hypot(p.car.x-x,p.car.z-z)>FAR_OUT||++p.vain>=VAIN)){heat=0;p.wanted=false}},
@@ -116,28 +116,19 @@ function dress(d){
 
 // ---------------------------------------------------------------- the uniform
 // The name goes on the back of the vest, and the baton in the right hand
-const CREW=13,BATON=.56,GRIP=.085
+const CREW=13
 const batons=[],names=[]
 function uniform(from){
  let body=CITY.patrol.vest(from),material=CITY.patrol.plain(512,256,g=>{text(g,COMPANY,256,96,150,460,'#fff');text(g,SERVICE,256,204,52,470,AMBER)})
  for(let i of [0,1]){
-  let stick=new T.Group(),black=new T.MeshStandardMaterial({color:0x111214,roughness:.45}),bar=(r,a,b)=>{let m=new T.Mesh(new T.CylinderGeometry(r,r*1.06,b-a,10).translate(0,(a+b)/2,0),black);m.castShadow=true;stick.add(m)}
-  bar(.0165,-.09,.09);bar(.0135,.09,BATON-.09);bar(.0175,BATON-.105,BATON-.09)
-  stick.visible=stick.userData.solid=false;S.add(stick);handheld.push(stick)
+  let stick=fight.baton();stick.visible=stick.userData.solid=false;S.add(stick);handheld.push(stick)
   names.push(CITY.patrol.back(body,material));batons.push(stick)}
  return body}
-const up=new V3(0,1,0),dirV=new V3(),tmp=new V3()
 for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,climbTo,h=>h.brawl.pace)
 crew.forEach((h,i)=>h.manner={
- bones(h){h.fists=1},
+ bones:fight.grip,
  hold(h){
-  let b=h.brawl,stick=batons[i],{q,scale:k}=h;names[i](h)
-  let fore=tmp.subVectors(q[11],q[10]).normalize(),yaw_=h.yaw??h.r
-  if(h.rag||b?.rise)dirV.copy(fore) // still tied to the wrist
-  else{ // up by the shoulder on guard, back over it to wind up, then down across
-   let g=b?.guard||0,t=b?.arm||0,rise=(t<0?1.15-1.1*t:1.15-1.5*t)*g-.9*(1-g)
-   dirV.set(sin(yaw_)*cos(rise)-.06*cos(yaw_),sin(rise),cos(yaw_)*cos(rise)+.06*sin(yaw_)).normalize()}
-  stick.position.copy(q[11]).addScaledVector(fore,GRIP*k);stick.position.y+=CITY.armed.feet(h);stick.quaternion.setFromUnitVectors(up,dirV);stick.visible=true}})
+ hold(h){names[i](h);if(h.baton)fight.held(h,batons[i])}})
 folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
 return {step,hit,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
  state:()=>({...p.state(),heat,wild,quiet}),stir:n=>{heat=n;p.wanted=n>0;quiet=0}}})()
