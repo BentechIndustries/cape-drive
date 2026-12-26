@@ -19,8 +19,11 @@
   plumstead:{main:['Main Road'],some:['Victoria Road']}}
  // where many routes end: Mowbray station, the Grand Parade, Sea Point and Camps Bay
  const RANKS=[[8262,3560,90],[3540,955,80],[-541,590,35],[-736,4143,22]]
+ // where the way up to the rank above Cape Town Station leaves the bridge, x and z. city/rank-life.js takes the minibuses that get there off the road
+ const STATION=[4204.5,899.2]
  let known=null
  function kindOf(id){ // filled on first use, because index.html sets up the older street table after this file loads
+  if(id<0)return CITY.land.decks[-1-id]?.[3]==='Christiaan Barnard Street'?'main':undefined // a raised road: only the way to the rank above the station
   if(!known){
    known=new Map();R.forEach(([n],i)=>{for(let k in STREETS.old)if(STREETS.old[k].includes(n))known.set(i,k)})
    for(let a of CITY.areas)a.R.forEach(([n],i)=>{let s=STREETS[a.name];for(let k in s)if(s[k].includes(n))known.set(1e5+a.firstStreet+i,k)})}
@@ -51,13 +54,14 @@
   moving(kind,road,n){
    let k=road.taxi;if(k&&(n*.618033989+hash(road.id,road.dir*3))%1<(k==='main'?.25:.06))return 'taxi'
    return kind==='taxi'?other(road.id,n):kind},
-  // Marks the lanes that minibuses may use. Every marked lane leads on to another one, so that a minibus is never
-  // forced into a side street.
+  // Marks the lanes that minibuses may use. Every marked lane leads on to another one or to the station, so that a minibus
+  // is never forced into a side street.
   plan(lanes){
    for(let l of lanes)l.taxi=kindOf(l.id)
+   let ends=l=>{let [x,z]=l.dir>0?l.e.p.at(-1):l.e.p[0];return l.taxi&&hypot(x-STATION[0],z-STATION[1])<3}
    for(let again=true;again;){
     again=false
-    for(let l of lanes)if(l.taxi&&!l.next.some(n=>n.to.taxi)){l.taxi=undefined;again=true}}}}
+    for(let l of lanes)if(l.taxi&&!l.next.some(n=>n.to.taxi)&&!ends(l)){l.taxi=undefined;again=true}}}}
  // Places at the kerb on the left of the busy routes in the city squares. Most are taken by ordinary cars, and
  // some by a minibus that has pulled over to pick people up.
  function pullOver(area,i,j,data){

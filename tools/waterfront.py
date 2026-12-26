@@ -3,9 +3,10 @@
     python tools/waterfront.py             # writes city/harbour-data.js
 
 Streets and buildings of the Waterfront come from tools/city.py. This file adds what only a harbour has.
+Run it again after `tools/city.py port` or `tools/city.py railway`, because it leaves out what their squares draw.
 Source: Overture Maps (OpenStreetMap contributors, ODbL). Axes are metres east and south of 18.385 E, 33.916 S.
 """
-import json, math, os, sys
+import glob, json, math, os, sys
 import numpy as np, shapely
 from shapely import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry import shape
@@ -86,6 +87,17 @@ def water_area():
     return shapely.union_all([load()[1], dry_dock(), sturrock()])
 
 
+def streamed():
+    """The ground that the squares of the port and the railway draw themselves. They reach 140 m past the edge of their areas."""
+    found = []
+    for area in ('port', 'railway'):
+        for f in glob.glob(os.path.join(HERE, '..', 'city', area, '*.js')):
+            text = open(f, encoding='utf8').read(); data, _ = json.JSONDecoder().raw_decode(text, text.index('{'))
+            for corners, order in data['ground']:
+                if order: found.append(shapely.union_all(shapely.polygons(np.array(corners, float).reshape(-1, 2)[order].reshape(-1, 3, 2) / 10), grid_size=.1))
+    return shapely.union_all(found, grid_size=.1)
+
+
 def main():
     base, sea, solid, piers, spans, tags, U = load()
     dock = dry_dock()
@@ -156,7 +168,7 @@ def main():
     # the port beyond the fence, as ground, streets and plain blocks
     tall = gp.heights(base['building'])
     inland = Polygon([(4480, 230), (4640, 330), (5108, 590), (6214, 575), (6873, 560), (7473, 480), (7100, 105), (7413, -190), (7793, -590), (8036, -790), (8400, -1300), (8400, -2700), (4480, -2700)]).buffer(0).intersection(SCENERY)
-    far = inland.difference(sea)
+    far = inland.difference(sea).difference(streamed().buffer(-.3))   # two grounds in one place flicker, and so do two buildings
     blocks = []
     for x in base['building']:
         g = x['w'].buffer(0)

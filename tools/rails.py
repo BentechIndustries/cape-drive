@@ -30,10 +30,11 @@ TURNS = {"Simon's Town line": (25, 70)}
 
 # where the railway crosses a road that the map has on the ground: the two edges of the bridge
 OVER = [((8167, 3127), (8176, 3169))]
+# (where a street dips under the line instead, the pits of city/underpasses.js, the line stays as it is)
 # where rails lie in the tar of a street, level with it, as pictures from the street and the air show: Duncan Road in the harbour
-# and Letterstedt Road at the brewery in Newlands. x, z and how far that reaches. A track across any other street is a mistake
+# and Letterstedt Road at the brewery in Newlands, and the crossing with booms at Kenilworth station. x, z and how far that reaches. A track across any other street is a mistake
 # of the map: tools/check_rails.js finds it
-LEVEL = [(5154, 545, 17), (7581, 6490, 20)]
+LEVEL = [(5154, 545, 17), (7581, 6490, 20), (8127, 8745, 14)]
 # the tracks of these two sidings on the map: unused, and no wires hang over them
 QUIET = {'w422945721', 'w422945702', 'w422738116', 'w66039549', 'w66039557', 'w1064228644', 'w1064228645'}
 OVER_ROAD, SLOPE, BANK = 5.4, .022, 14  # from the road up to the rails' bed, and the steepest the line may climb, and how far from the line its bed reaches

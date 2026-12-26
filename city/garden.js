@@ -229,11 +229,7 @@ for(let c of [77,121])add(c,5.4,5,()=>gateway([c-3.2,5.4],[c+3.2,5.4],{h:3.3}))
 // one for cars beside a white guardhouse, flags, and steel posts and bins on the pavement
 const SQUARE={step:6,wall:.75,h:2.3,tall:2.6,pillar:.75}
 run([[-121,96],[-121,156],[-66,156]],SQUARE);run([[-40,156],[-13.6,156],[-13.6,street(-13.6)]],SQUARE)
-const flag=(a,b,h=9.5)=>{let [x,z]=G.at(a,b),o=hash(a,b)*.6,X=cos(o),Z=sin(o),y0=h-1.75,face_=(c,p)=>{for(let s of [-1,1])face('trim',(s>0?p:[...p].reverse()).map(([u,v])=>[x+X*(u*2.4+.06)+s*.012*Z,here(a,b)+y0+v*1.6+.1*sin(u*5)*u,z+Z*(u*2.4+.06)-s*.012*X+.16*sin(u*6)*u]),[s*Z,0,-s*X],c)}
- pole(0xdfe0dc,x,h/2,z,.11,h,.11);pole(0xc9b35a,x,h+.05,z,.2,.16,.2);block_(a,b,.12)
- for(let [c,k] of [[0xc23a2c,1],[0x23357e,-1]])for(let i=0;i<4;i++){let P=i/4,Q=(i+1)/4,e=u=>Math.max(.165,.5-Math.max(0,u)*.9),w=(u,v)=>[u,.5+k*v];face_(c,[w(P,.5),w(Q,.5),w(Q,e(Q)),w(P,Math.min(.5,e(P)))])
-  face_(0xf2f1ea,[w(P,e(P)),w(Q,e(Q)),w(Q,e(Q)-.065),w(P,e(P)-.065)]);face_(0x1c7a4c,[w(P,e(P)-.065),w(Q,e(Q)-.065),w(Q,0),w(P,0)])}
- face_(0xe8b23a,[[.0,.9],[.42,.5],[0,.1]].map(([u,v])=>[u-.002,v]));face_(0x1b1b1b,[[-.01,.8],[.3,.5],[-.01,.2]])}
+const flag=(a,b)=>{let [x,z]=G.at(a,b);CITY.mason.flag(x,z,here(a,b),9.5,hash(a,b)*.6);block_(a,b,.12)}
 add(-55,156,14,()=>{gateway([-65.4,156],[-62,156],{h:2.9,w:.8,leaves:1.4});gateway([-61.2,156],[-52.4,156],{h:3.5,w:1.15,leaves:3.9})
  on(-46,153.6);mass(G,-51.4,-40.4,150.4,156.6,-.6,3.7,WHITE,{top:0xcfccc2,kind:'trim'});let g=look(G,-46,156.6,1),n=[g.uz,-g.ux];box_('trim',g,0,3,3.7,11.4,.22,6.6,WHITE)
  opening(...g.at(2.6,0),1.1,1.7,1.3,...n,WHITE,{round:false,nxw:2,nyw:1});opening(...g.at(-2.4,0),.05,1,2.2,...n,WHITE,{round:false,glass:false,dark:0x2f4a3c});let s=look(G,-51.4,153.4,2);opening(...s.at(0,0),1.1,1.6,1.3,s.uz,-s.ux,WHITE,{round:false,nxw:2,nyw:1})

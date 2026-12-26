@@ -98,6 +98,7 @@ CITY.bowLamp=(x,z,r,h=10.2,reach=2.5)=>toppling('lamp',x,z,()=>{
  pole(c,x,low/2,z,.11,low,.11);pole(0x8d9598,x,.6,z,.16,1.2,.16);for(let i=0;i<4;i++)beam(c,...at(i/4),...at((i+1)/4),.06)
  let [a,b,d]=at(1),[e,f,g]=at(1.24);beam(0x5d676b,a,b+.04,d,e,f+.04,g,.13);beam(0xebe4cc,a,b-.05,d,e,f-.05,g,.09);lights9.push([e,g,h,{x,z,dx,dz,k:reach/2,mast:true}])})
 
+const shared=CITY.streetKit // what city/claremont-main.js and city/vineyard-road.js lend to other streets under the same name
 CITY.streetKit=(P,from=0)=>{
 const {level,turned,opening}=CITY.mason
 const spot=(s,d=0)=>{s-=from;for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
@@ -111,7 +112,7 @@ function kit(e,m,ring){
  // metres along the wall from its middle, of a place s along the road
  // how much further than the wall a band has to reach at either end, for each metre that it stands out, to meet the one round the corner. below 0 in an inner corner, 9 where it turns back
  let round9=[],mitre=[-1,1].map(q=>{let X=x+q*l/2*tx,Z=z+q*l/2*tz,i=ring?ring.findIndex(p=>hypot(p[0]-X,p[1]-Z)<.35):-1;if(i<0)return 0;let n=ring.length,[a,b]=[ring[(i+1)%n],ring[(i+n-1)%n]].map(p=>[p[0]-X,p[1]-Z,hypot(p[0]-X,p[1]-Z)||1]),far=(a[0]*tx+a[1]*tz)/a[2]*-q>(b[0]*tx+b[1]*tz)/b[2]*-q?b:a,u=(far[0]*tx+far[1]*tz)/far[2]*q,v=-(far[0]*nx+far[1]*nz)/far[2];round9.push([q,X,Z,far,u,v]);return u>-.2?v/(1+u):9})
- let a=s=>{if(!road)return abs(s)<500?s:1e6;if(abs(s)<500)return 1e6;let [X,Z]=spot(s,off);return (X-x)*tx+(Z-z)*tz}
+ let a=s=>{if(!road)return abs(s)<500?s:1e6;if(from>=500&&abs(s)<500)return 1e6;let [X,Z]=spot(s,off);return (X-x)*tx+(Z-z)*tz}
  let run=(s0,s1)=>{if(s1-s0>=2e4)return [0,l];let p=a(s0),q=a(s1);if(abs(p)>1e5||abs(q)>1e5)return null;if(p>q)[p,q]=[q,p];p=max(p,-l/2);q=min(q,l/2);return q-p>.15?[(p+q)/2,q-p]:null}
  // Nothing reaches further than the pavement does: what would hang over the road, or stand in it, moves back to just inside the kerb
  let room=(x,z,tx,tz,nx,nz,l)=>{let kerb=1e9;for(let i=0;i<=8;i++){let k=(i/8-.5)*(l-.4);for(let d=.2;d<min(kerb,6);d+=.1)if(roadAt(x+k*tx+nx*d,z+k*tz+nz*d)[0]<.05){kerb=d;break}}return max(.5,kerb-.3)}
@@ -490,4 +491,5 @@ function build({areas,rows=[],fronts=[],wipe=[],gone=[],paved=[],plain=[],pieces
  let all=[...rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2]),...(f.over||[]).map(q=>q[2])]),...fronts.map(f=>f[3])].flatMap(f=>f.shops||[])
  CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...all])];Object.assign(CITY.signColours??={},colours)}
 return {spot,along,way,kit,things,placed,build,box,even,YOUNG,DENSE,PLANE}}
+Object.assign(CITY.streetKit,shared)
 }
