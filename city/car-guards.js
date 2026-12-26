@@ -55,21 +55,21 @@ function remember(id,n){delete mind[id];mind[id]=n;for(let k of Object.keys(mind
 // The triangles of the shirt once more, a little further out, with a picture of a vest on them. The outline is cut out by
 // the see-through parts of that picture: the front on its left half, the back on its right.
 const LOW=.98,HIGH=1.56,WIDE=.27
-function vestPicture(hue,[above,below]){
+function vestPicture(hue,[above,below],ink='#20262b'){
  let c=document.createElement('canvas');c.width=512;c.height=256;let g=c.getContext('2d'),X=(x,back)=>128+(back?256:0)+x/WIDE*128,Y=y=>256*(HIGH-y)/(HIGH-LOW)
  for(let back of [0,1]){
   g.save();g.beginPath();g.rect(back*256,0,256,256);g.clip()
   g.fillStyle=hue;g.fillRect(back*256,0,256,Y(1.0))
   g.fillStyle='#d9dde0';for(let y of [1.09,1.21])g.fillRect(back*256,Y(y+.045),256,Y(y)-Y(y+.045))
   for(let s of [-1,1])g.fillRect(X(s*.115,back)-10,0,20,Y(1.21))
-  if(back){g.fillStyle='#20262b';g.font='900 25px Arial';g.textAlign='center';g.fillText(above,X(0,1),Y(1.395));g.fillText(below,X(0,1),Y(1.34),92)}
+  if(back){g.fillStyle=ink;g.font='900 25px Arial';g.textAlign='center';g.fillText(above,X(0,1),Y(1.395));g.fillText(below,X(0,1),Y(1.34),92)}
   else{g.fillStyle='#30363a';g.fillRect(X(0)-1.5,0,3,Y(1))}
   g.globalCompositeOperation='destination-out'
   g.beginPath();g.moveTo(X(-.075,back),0);g.lineTo(X(.075,back),0);g.lineTo(X(0,back),Y(back?1.47:1.33));g.fill() // the neck
   g.restore()}
  let t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function vestMaterial(hue,words=['CAR','GUARD']){
- let m=folkMaterial(vestPicture(hue,words)),older=m.onBeforeCompile
+function vestMaterial(hue,words=['CAR','GUARD'],ink){
+ let m=folkMaterial(vestPicture(hue,words,ink)),older=m.onBeforeCompile
  // part 5 is never dyed, but shines like an eye; cloth does not
  m.onBeforeCompile=(s,r)=>{older.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('?.18:roughness','?.6:roughness').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.07;')}
  m.customProgramCacheKey=()=>'car guard';return m}
@@ -100,8 +100,8 @@ folkLoading?.then(()=>{if(!folk.ready)return;for(let i in HUES)folk[LOOK+ +i]=ve
 
 // The same vest in another colour and with other words on the back, for people of another file. place: where in `folk` it goes.
 // It shares the shapes of the guards' own
-function reworded(place,body,hue,words){
- let own=vestMaterial(hue,words),from=folk[LOOK+body]
+function reworded(place,body,hue,words,ink){
+ let own=vestMaterial(hue,words,ink),from=folk[LOOK+body]
  folk[place]={...from,lods:from.lods.map(m=>{
   let g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);for(let k in m.geometry.attributes)g.setAttribute(k,m.geometry.attributes[k])
   rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows);g.setIndex(m.geometry.index);for(let q of m.geometry.groups)g.addGroup(q.start,q.count,q.materialIndex)

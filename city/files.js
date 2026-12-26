@@ -189,6 +189,7 @@ taxis
 myciti-stops
 myciti
 supercar
+sixty60
 v12
 stops-data
 stops
@@ -335,6 +336,7 @@ chasers
 near 4180 1085 4500 1255: rough-data rough
 parkour
 car-guards
+sixty60-life
 mall
 cavendish-inside
 cavendish

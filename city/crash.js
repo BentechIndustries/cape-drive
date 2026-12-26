@@ -66,6 +66,7 @@ function held(dx,dz){
 // Moves the car to x, z as far as it can go. Returns false when there is no way out, and then nothing has changed.
 function slide(x,z,angle){
  if(CITY.knock)plough(x,z,angle)
+ CITY.sixty60.ram?.(x,z,angle) // a motorbike goes over
  let Vx=-sin(angle)*v+cos(angle)*sideways,Vz=-cos(angle)*v-sin(angle)*sideways,w=spin,hard=0,hit=null,clip=false,was=v
  for(let i=0;i<8;i++){
   let q=worst(x,z,angle);if(!q)break
@@ -264,7 +265,7 @@ function follow(group,kind,dents){
 function dentOther(power,o,h){
  if(o.golf){let c=cos(o.r),s=sin(o.r),X=h.x-o.x,Z=h.z-o.z;let at=[X*c-Z*s,X*s+Z*c],n=[-h.nx*c+h.nz*s,-h.nx*s-h.nz*c]
   return dent(power,{at,n,flat:h.flat,nx:-h.nx,nz:-h.nz,golf:[o.x,o.z,o.r],sides:Math.abs(n[0])>.75&&[Math.max(-1.96,at[1]-.6),Math.min(1.96,at[1]+.6)]})} // the Golf, left standing somewhere
- if(!o.matrix)return
+ if(!o.matrix||o.kind==='sixty60')return
  let e=o.matrix,[W,L]=FLEET[o.kind].half,own=(x,z)=>[x*e[0]+z*e[2],x*e[8]+z*e[10]],[x,z]=own(h.x-e[12],h.z-e[14]),[nx,nz]=own(-h.nx,-h.nz)
  if(Math.abs(nz)>Math.abs(nx))z=-Math.sign(nz)*L;else x=-Math.sign(nx)*W
  x=clamp(x,-W,W);z=clamp(z,-L,L)

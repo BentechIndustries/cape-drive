@@ -252,7 +252,7 @@ function near(){
  let see=(o,how,y)=>{if(Math.abs(hero.y-y)>1.2)return;let d=gap(o);if(d<most){most=d;found={o,how,d}}}
  for(let o of close)if(o.active!==false&&o.matrix&&!(o.run?.[3]>0))see(o,'drive',o.matrix[13])
  for(let o of nearbyCars){
-  if(o.kind==='bus'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
+  if(o.kind==='bus'||o.kind==='sixty60'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
   if(CITY.patrol?.of(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
   if(!(o.run?.[3]>0))see(o,'drive',o.matrix[13]);else if(o.kind==='taxi'&&!o.stop)see(o,'taxi',o.matrix[13])}
  for(let o of CITY.taxis.waiting)if(o.kind==='taxi'&&o.active!==false&&o.matrix&&!o.stop&&o.run[3]>0)see(o,'taxi',o.matrix[13])
