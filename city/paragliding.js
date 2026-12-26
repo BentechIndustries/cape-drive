@@ -260,14 +260,14 @@ const seat=inScene(new T.Mesh((()=>{
  let line=t=>{let e=.004,[y,z,w,thick]=[0,1,2,3].map(k=>spline(k,t)),dy=spline(0,Math.min(1,t+e))-spline(0,Math.max(0,t-e)),dz=spline(1,Math.min(1,t+e))-spline(1,Math.max(0,t-e)),l=hypot(dy,dz);return{y,z,w,thick:Math.max(0,thick),ny:dz/l,nz:-dy/l}}
  // u across from -1 to 1. The sides come forward round the body, and the padding is roundest in the middle
  let at=(t,u,back)=>{let q=line(t),d=.055*u*u-(back?q.thick*(1-Math.abs(u)**2.6)**.6+.004:0);return new V3(u*q.w*(back?1.02:1),q.y+q.ny*d,q.z+q.nz*d)}
- let turn=(t,u,back)=>{let e=.006,a=at(Math.min(1,t+e),u,back).sub(at(Math.max(0,t-e),u,back)),b=at(t,Math.min(.985,u+.02),back).sub(at(t,Math.max(-.985,u-.02),back)),n=a.cross(b).normalize();return back?n:n.negate()}
+ let turn=(t,u,back)=>{let e=.006,a=at(Math.min(1,t+e),u,back).sub(at(Math.max(0,t-e),u,back)),b=at(t,Math.min(.985,u+.02),back).sub(at(t,Math.max(-.985,u-.02),back)),n=a.cross(b).normalize();return back?n.negate():n}
  for(let back of [false,true])for(let i=0;i<N;i++)for(let k=0;k<across.length-1;k++){
   let u=(across[k]+across[k+1])/2,v=Math.abs(u),t=(i+.5)/N,c=DARK
   if(back){ // orange sides with a light piping, a grey middle with seams across, and a bright strip below the shoulders
    c=v>.72&&t>.30?TRIM:v>.665&&t>.30?PIPE:v<.45?GREY:DARK
    if(v<.625&&t>.42&&i%6===0)c=mix(c,[.02,.02,.025],.65);if(i===43&&v<.66)c=[.55,.56,.57]}
   else c=v>.86?TRIM:mix(DARK,GREY,.4)
-  let q=[[i,k],[i,k+1],[i+1,k+1],[i+1,k]].map(([a,b])=>[at(a/N,across[b],back),turn(a/N,across[b],back)]);if(back)q.reverse()
+  let q=[[i,k],[i,k+1],[i+1,k+1],[i+1,k]].map(([a,b])=>[at(a/N,across[b],back),turn(a/N,across[b],back)]);if(!back)q.reverse()
   for(let j of [0,1,2,0,2,3]){o.p.push(...q[j][0].toArray());o.n.push(...q[j][1].toArray());o.c.push(...c)}}
  // the red handle of the reserve on the right
  add(o,new T.BoxGeometry(.012,.030,.11),[.62,.03,.02],.236,-.015,-.10);{let g=o.p.length/3-o.n.length/3,q=new T.BoxGeometry(.012,.030,.11).toNonIndexed().attributes.normal.array;o.n.push(...q.slice(0,g*3))}
@@ -299,22 +299,22 @@ onfoot.hands=dt=>{
  if(air){
   swing.copy(mine.quaternion).multiply(rodQ.copy(level).invert())
   seat.position.copy(q[0]);seat.quaternion.copy(level);swung(seat)}
- // --- the rods, in the frame of the swinging body
+ // --- the rods, in the frame of the swinging body. A strap is a flat one, which lies across the body
  let n=0,rod=(a,b,w,c,flat=1)=>{
-  let d=rodS.subVectors(b,a),l=d.length();rodQ.setFromUnitVectors(UP,d.multiplyScalar(1/(l||1)));rodM.compose(a.clone().add(b).multiplyScalar(.5).sub(eye_),rodQ,rodS.set(w,l,w*flat));rods.setMatrixAt(n,rodM);rods.setColorAt(n++,c)}
+  let d=rodS.subVectors(b,a),l=d.length();rodQ.setFromUnitVectors(UP,d.multiplyScalar(1/(l||1))).multiply(level);rodM.compose(a.clone().add(b).multiplyScalar(.5).sub(eye_),rodQ,rodS.set(w,l,w*flat));rods.setMatrixAt(n,rodM);rods.setColorAt(n++,c)}
  let unswing=swing.clone().invert(),chest=mix(q[1],q[0],.62,q[1],-.62)
  for(let i of [0,1]){
   let s=i?1:-1,o=onfoot.arms[i],hook=mix(chest,ahead,.17,right,s*.17)
   let top=mine.localToWorld(new V3(s*TIE[0],TIE[1],TIE[2])).sub(eye_).applyQuaternion(unswing).add(eye_)
-  for(let k of [0,1])rod(mix(hook,ahead,-.02*k),mix(top,ahead,.02-.045*k),.0075,k?WEB:RISER)
+  for(let k of [0,1])rod(mix(hook,ahead,-.02*k),mix(top,ahead,.02-.045*k),.011,k?WEB:RISER,.25)
   rod(mix(hook,UP,-.035),mix(hook,UP,.035),.011,STEEL)
   let over=mix(q[1],right,s*.115,UP,.045,ahead,.02),front=mix(over,ahead,.105,UP,-.06)
-  if(air){rod(over,front,.02,WEB,.5);rod(front,hook,.02,WEB,.5);rod(hook,mix(q[0],right,s*.2,ahead,.02),.018,WEB,.5);rod(mix(q[0],right,s*.2,ahead,.02,UP,-.04),mix(q[0],right,s*.05,ahead,.12,UP,.1),.016,WEB,.5)}
+  if(air){rod(over,front,.022,WEB,.14);rod(front,hook,.022,WEB,.14);rod(hook,mix(q[0],right,s*.2,ahead,.02),.02,WEB,.16);rod(mix(q[0],right,s*.2,ahead,.02,UP,-.04),mix(q[0],right,s*.05,ahead,.12,UP,.1),.018,WEB,.2)}
   // the handle lies across the fist, and its line runs up through a pulley on the riser to the back edge of the wing
   let at=p=>p.applyQuaternion(o.hand.quaternion).add(o.hand.position),grip=at(new V3(0,-.030,.092)),a=at(new V3(-.056,-.030,.092)),b=at(new V3(.056,-.030,.092)),pulley=mix(top,hook,.06,top,-.06,ahead,-.02,right,s*.02)
   let knot=grip.clone().lerp(pulley,Math.min(.45,.13/grip.distanceTo(pulley)))
   rod(a,b,.011,GRIP);rod(a,knot,.0055,GRIP);rod(b,knot,.0055,GRIP);rod(knot,pulley,.0032,BRAKE);rod(mix(pulley,UP,-.012),mix(pulley,UP,.012),.008,STEEL)}
- if(air)rod(mix(chest,ahead,.17,right,-.17),mix(chest,ahead,.17,right,.17),.014,WEB,.5)
+ if(air)rod(mix(chest,ahead,.17,right,-.17),mix(chest,ahead,.17,right,.17),.016,WEB,.18)
  rods.count=n;rods.position.copy(eye_);rods.quaternion.copy(swing);rods.instanceMatrix.needsUpdate=true;rods.instanceColor.needsUpdate=true
  if(air)for(let m of [onfoot.body.root,...onfoot.handMeshes()])swung(m)
  }

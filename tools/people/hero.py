@@ -291,12 +291,13 @@ def painted(v,j,P,folds):
     # ---- folds
     flat[folds[1]]=folds[0][folds[1]]; jn=np.asarray(Image.open(D+'/clothes/male_casualsuit02/male_casualsuit02_normal.png').convert('RGB').resize((PLACE['cloth'][2],PLACE['cloth'][3]),Image.LANCZOS)).astype(np.float32)/127.5-1; q=flat[at('cloth')]; q[near]=(jn*[.9,.9,1])[near]
     relief=lambda h,k:np.stack([-k*nd.sobel(h,1)/8,k*nd.sobel(h,0)/8,np.ones_like(h)],-1)
-    f=flat[at('head')]; f[:]=relief(nd.gaussian_filter(lum(a[at('head')]),.7)*(1-.8*cover[...,0]),3.2)+relief(cover[...,0]*(.5+.5*np.tanh(bits)),.45)*[1,1,0]
-    for n in('hand','fore'): flat[at(n)]=relief(nd.gaussian_filter(lum(a[at(n)]),.8),2.6)
-    flat[at('shoe')]=relief(nd.gaussian_filter(np.where(white,soft,l*.8),.9),2.2)
+    # nothing bleeds in from outside the pieces, and in the scans it has already done so along the edge. What stands out is
+    # read from the picture without those edges, or every seam would show as a crease
+    solid=nd.binary_erosion(hit,iterations=2); within=lambda im,n:cloth.spread(im,solid[at(n)]); cover=within(cover[...,0],'head')
+    f=flat[at('head')]; f[:]=relief(nd.gaussian_filter(within(lum(a[at('head')]),'head'),.7)*(1-.8*cover),3.2)+relief(cover*(.5+.5*np.tanh(bits)),.45)*[1,1,0]
+    for n in('hand','fore'): flat[at(n)]=relief(nd.gaussian_filter(within(lum(a[at(n)]),n),.8),2.6)
+    flat[at('shoe')]=relief(nd.gaussian_filter(within(np.where(white,soft,l*.8),'shoe'),.9),2.2)
     flat/=np.linalg.norm(flat,axis=-1,keepdims=True)
-    # nothing bleeds in from outside the pieces, and in the scans it has already done so along the edge
-    solid=nd.binary_erosion(hit,iterations=2)
     for n in('mouth','eye','rib','wrap','twist','glass','lash'): solid[at(n)]=True
     a=cloth.spread(a,solid); flat=cloth.spread(flat,solid); X,Y,W,H=PLACE['lash']; a[at('lash')]=tone('hair')*.7
     lash=np.asarray(Image.open(D+'/eyelashes/eyelashes01/eyelashes01.png').convert('RGBA').resize((W,H),Image.LANCZOS)).astype(np.float32)[...,3]/255; alpha=np.ones((SIZE,SIZE),np.float32); alpha[at('lash')]=lash
@@ -309,12 +310,16 @@ def assemble(log=print,settled=None):
     lv,lf,lu,lfu,lw=s['lo']; hv,hf,hu,hfu=s['hi']; folds=cloth.normal_map((lv,lf,lu,lfu),(hv,hf,hu,hfu),SIZE)
     # the hem goes with the trousers under it, or a raised thigh would come through
     hem=lv[np.unique(lf)][:,1].min(); arm=lw[:,[AT[b+k] for b in ARM for k in SIDES]].sum(1); near=(1-step(hem+.05,hem+.17,lv[:,1]))*(arm<.2); _,i=cloth.cKDTree(P['jeans'].v).query(lv,k=6); lw=lw*(1-near[:,None])+P['jeans'].w[i].mean(1)*near[:,None]
-    P['top']=Part('top',lv,lf,lu,lfu,lw).trim(); neck=j['neck1'][1]; P['top']=lipped(P['top'],lambda p:(p[...,1]>neck-.12)&(np.abs(p[...,0])<.13)|(p[...,1]<hem+.06)&(np.abs(p[...,0])<.25))
+    # round the armpits and the hips the bones are evened out, or the cloth would tear into fins when an arm or a thigh goes up
+    e,_=cloth.edges(lf); loose=np.maximum(1-step(hem+.08,hem+.16,lv[:,1]),np.max([1-step(.11,.21,np.linalg.norm(lv-(j['shoulder'+k]-[0,.05,0]),axis=1)) for k in SIDES],0)); n=np.bincount(e.ravel(),minlength=len(lv)).clip(1)
+    for _ in range(14):
+        m=np.zeros_like(lw); np.add.at(m,e[:,0],lw[e[:,1]]); np.add.at(m,e[:,1],lw[e[:,0]]); lw=lw+(m/n[:,None]-lw)*(.5*loose)[:,None]
+    P['top']=Part('top',lv,lf,lu,lfu,lw).trim(); neck=j['neck1'][1]; P['top']=lipped(lipped(P['top'],lambda p:(p[...,1]>neck-.12)&(np.abs(p[...,0])<.13)),lambda p:(p[...,1]<hem+.06)&(np.abs(p[...,0])<.25),deep=.004)
     # the trousers hang round the shoes, and nothing of them is left where the pullover covers them
     q=P['jeans']; p,n=samples(P['shoes'].v,P['shoes'].f); low=q.v[:,1]<P['shoes'].v[:,1].max()+.02
     for _ in range(3):
         d,i=cloth.cKDTree(p).query(q.v[low]); deep=np.maximum(0,.007-((q.v[low]-p[i])*n[i]).sum(1))*(d<.04); q.v[low]+=(n[i]*[1,0,1])*deep[:,None]
-    q=P['jeans']; keep=(q.v[q.f][...,1].min(1)<hem+.085); q.f,q.fu=q.f[keep],q.fu[keep]; P['jeans']=q.trim()
+    q=P['jeans']; keep=(q.v[q.f][...,1].min(1)<hem+.085); q.f,q.fu=q.f[keep],q.fu[keep]; q=P['jeans']=q.trim(); q.v-=vnorm(q.v,q.f)*(.008*step(hem,hem+.03,q.v[:,1]))[:,None] # and under it they stay in, also when the player sits
     V=v*.1; pts,n=samples(V,B.bodyF); on=(pts[:,0]>.3); solid=cloth.Solid(pts[on],n[on],[.3,.15,-.12],[.6,.5,.4],.004); whole=Part('skin',V,B.bodyF,None,None,halves(W0.copy()))
     a,b=CUFF; L=np.linalg.norm(j['wristL']-j['elbowL'])
     P['cuff']=ring('cuff',j,whole,solid,[(a+.004,.003),(a-.001,.0065),(a+.001,.0100),(a+.007,.0118),(a+.021,.0122),((a+b)/2+.004,.0118),(b-.008,.0116),(b-.002,.0100),(b,.0068),(b-.004,.0030),(b-.012,.0005)],'rib')
@@ -331,6 +336,8 @@ def assemble(log=print,settled=None):
     for p in P.values():
         n=vnorm(p.v,p.f) if p.n is None else p.n; n=cloth.one(n); p.n=n; far=cloth.open_sky(whole.d,whole.lo,whole.step,p.v+n*.004,n,sky,.45,.012); p.sky=far
         if p.name in('skin','eyes') and p.v[:,1].mean()>neck+.05: p.sky=np.minimum(far,cloth.open_sky(detail.d,detail.lo,detail.step,p.v+n*.001,n,sky,.07,.0045))
+    # the hem's inner edge can come out where the cloth is squeezed, so it is as light as the outside
+    q=P['top']; low=q.v[:,1]<hem+.03; q.sky[low]=np.maximum(q.sky[low],.8)
     P['shades'].sky[:]=1; P['lashes'].sky[:]=1
     return j,P,hair,picture
 def corners(parts):

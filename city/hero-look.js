@@ -92,6 +92,8 @@ surface.onBeforeCompile=s=>{
   // its own shadow is far too coarse to fall on itself, so on foot it looks for shade two metres up towards the sun
   .replace('#include <shadowmap_vertex>',T.ShaderChunk.shadowmap_vertex.replace(/shadowWorldPosition = worldPosition \+/g,'shadowWorldPosition = worldPosition + vec4(towardSun*clear,0.) +'))
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vShade;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vShade.y;')
+  // along its outline a sliver of what faces away can show. Lit from the inside, as cloth is, that would be a dotted line
+  .replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ?','gl_FrontFacing||dot(normalize(vNormal),normalize(vViewPosition))>-.3 ?'))
   // in folds and under the chin it is darker, on skin with some red left
   .replace('#include <aomap_fragment>',`{float a=vShade.x,skin=step(abs(vShade.y-.56),.004);vec3 deep=pow(vec3(a),mix(vec3(1.),vec3(.86,.98,1.03),skin));
    reflectedLight.indirectDiffuse*=deep;reflectedLight.indirectSpecular*=a;reflectedLight.directDiffuse*=clamp(deep*1.7,0.,1.);reflectedLight.directSpecular*=clamp(a*1.5,0.,1.);}`)}
