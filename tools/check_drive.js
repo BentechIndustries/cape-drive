@@ -42,13 +42,13 @@ const {chromium}=require('playwright'),path=require('path')
   const says=()=>{const box=document.getElementById('take9');return box.hidden?garage.hint.includes('E　')?garage.hint:'':box.textContent}
   {parked('hatch');let said=says();e(1);go(30);said+=says();const was=CITY.breakin.state()?.phase;CITY.combat.hurt(.1);go(2);said+=says()
    out.push(['a blow at the lock',{phase:was,on:CITY.breakin.on,'on the screen':said||'nothing'},was==='lock'&&!CITY.breakin.on&&walk&&!hero.held&&!said]);standing.pop();again()}
-  for(const side of [-1,1]){
-   const o=parked('hatch'),w=FLEET.hatch.half[0],at=(across,back)=>[X+side*across*c-back*s,Z-side*across*s-back*c],seen=new Set();stand(...at(w+.7,0));e(1)
+  for(const [kind,side] of ['hatch','supercar'].flatMap(k=>[[k,-1],[k,1]])){ // the doors of the supercar go up
+   const o=parked(kind),w=FLEET[kind].half[0],at=(across,back)=>[X+side*across*c-back*s,Z-side*across*s-back*c],seen=new Set();stand(...at(w+.7,0));e(1)
    for(let n=0;CITY.breakin.on&&CITY.breakin.state().phase!=='start'&&n<300;n++)go(1)
    foe=CITY.carjack.someone(...at(w+1.2,2));people.push(foe);CITY.combat.involve(foe,true).wait=0
    for(let n=0;CITY.breakin.on&&n<300;n++){seen.add(CITY.breakin.state().phase);go(1)}
    const here=walk&&!hero.held&&!hero.lies&&standing.includes(o),hurt=CITY.combat.state().health<1;go(20)
-   out.push([`dragged out of the ${side<0?'right':'left'} door`,{phases:[...seen].join(' '),eye:cam.position.y-hero.y,away:hypot(person.x-X,person.z-Z)},here&&hurt&&seen.has('dragged')&&Math.abs(cam.position.y-hero.y-1.68)<.12&&!CITY.combat.blocked(person.x,person.z)])
+   out.push([`dragged out of the ${side<0?'right':'left'} door of the ${kind}`,{phases:[...seen].join(' '),eye:cam.position.y-hero.y,away:hypot(person.x-X,person.z-Z)},here&&hurt&&seen.has('dragged')&&Math.abs(cam.position.y-hero.y-1.68)<.12&&!CITY.combat.blocked(person.x,person.z)])
    CITY.combat.release(foe);moveAway(foe);foe=null;standing.splice(standing.indexOf(o),1);again()}
   parked('taxi',.9);e(2);go(5);out.push(['tapping E at a taxi',{phase:passenger.phase,near:hypot(person.x-X,person.z-Z),mode:hero.mode},walk&&!!passenger.on&&hero.mode==='sit'&&ours.kind==='golf'])
   walk=false;go(2);again() // back in the Golf, which ends the ride
