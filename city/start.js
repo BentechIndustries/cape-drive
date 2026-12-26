@@ -4,13 +4,15 @@
 const CITY={areas:[],land:null,
  edits:[], // changes to the tables, made before the page reads them
  heights:[[2822,1308,16.6],[2822,1322,16.6],[2822,1336,16.6],[2836,1308,16.6],[2836,1322,16.6],[2836,1336,16.6],[2836,1350,16.6],[2850,1308,16.6],[2850,1322,16.6],[2850,1336,16.6],[2850,1350,16.6],[2864,1322,16.6],[2864,1336,16.6],[2864,1350,16.6],[2864,1364,16.6],[2878,1336,16.6],[2878,1350,16.6],[2878,1364,16.6],[2892,1350,16.6],[2892,1364,16.6],[2906,1378,18.35],[2906,1392,18.35],[2906,1406,18.35],[2920,1238,17.3],[2920,1252,17.3],[2920,1378,18.35],[2920,1392,18.35],[2920,1406,18.35],[2920,1420,18.35],[2934,1224,17.3],[2934,1238,17.3],[2934,1252,17.3],[2934,1266,17.3],[2934,1378,18.35],[2934,1392,18.35],[2934,1406,18.35],[2934,1420,18.35],[2948,1224,17.3],[2948,1238,17.3],[2948,1252,17.3],[2948,1266,17.3],[2948,1392,18.35],[2948,1406,18.35],[2948,1420,18.35],[2962,1238,17.3],[2962,1252,17.3],[2976,1322,18.05],[2976,1336,18.05],[2990,1308,18.05],[2990,1322,18.05],[2990,1336,18.05],[3004,1308,18.05],[3004,1322,18.05],[3004,1336,18.05]], // ground heights set by hand, [x,z,height] on the points of the grid. These lay the ponds of the Company's Garden level
- area(a){this.areas.push(a);a.R.forEach(this.circle);a.firstStreet=this.streetCount;this.streetCount+=a.R.length},streetCount:0,
+ area(a){this.areas.push(a);a.R.forEach(this.circle);this.number()},streetCount:0,
  // A traffic circle that is one closed street in the table goes round clockwise, also where the map data doesn't say that it is one way.
  circle(o){
   let p=o[2],n=p.length-1,area=0,len=0;if(o[3]||n<6||Math.hypot(p[0][0]-p[n][0],p[0][1]-p[n][1])>.5)return
   for(let i=0;i<n;i++){let [x,z]=p[i],[u,v]=p[i+1];area+=(x*v-u*z)/2;len+=Math.hypot(u-x,v-z)}
   if(len<130&&4*Math.PI*area/len**2>.9)o[3]=1},
- // every street with a number of its own, clear of the numbers of the older street table
+ // every street has a number of its own. Whoever adds rows to a table has them numbered again
+ number(){let n=0;for(let a of this.areas){a.firstStreet=n;n+=a.R.length}this.streetCount=n},
+ // every street with its number, clear of the numbers of the older street table
  streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
  allStreets(){return this.areas.flatMap(a=>a.R)},
  greens(){return this.areas.flatMap(a=>a.G)},
@@ -57,8 +59,20 @@ const CITY={areas:[],land:null,
     left=row[i+1]=left+up-over+d;over=up
     if(left){let o=(a.j+j)*W+a.i+i;land[o]+=left/20;this.share[o]=255}
     if(++i===a.w){i=left=over=0;j++}}}
+  this.levelPonds(land,W)
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   this.width=W},
+ // The heights know nothing of the ponds, so the ground is brought to one level round each (city/ponds-data.js) and runs out
+ // into the land as it was. A street beside a pond keeps its height: its kerb moves by no more than KERB metres.
+ levelPonds(land,W,KERB=.15){
+  let {x,z}=this.grid,away=(X,Z,a,b,c,d)=>{let t=((X-a)*(c-a)+(Z-b)*(d-b))/((c-a)**2+(d-b)**2||1);t=Math.max(0,Math.min(1,t));return Math.hypot(X-a-t*(c-a),Z-b-t*(d-b))}
+  for(let {ground:p,level,fade} of this.ponds||[]){if(!p)continue
+   let far=fade+14,x0=Math.min(...p.map(q=>q[0]))-far,x1=Math.max(...p.map(q=>q[0]))+far,z0=Math.min(...p.map(q=>q[1]))-far,z1=Math.max(...p.map(q=>q[1]))+far,near=[]
+   for(let [,w,q] of this.allStreets())for(let i=1;i<q.length;i++){let [a,b]=q[i-1],[c,d]=q[i];if(Math.max(a,c)>x0-w&&Math.min(a,c)<x1+w&&Math.max(b,d)>z0-w&&Math.min(b,d)<z1+w)near.push([a,b,c,d,w/2])}
+   for(let j=Math.ceil((z0-z)/14);j*14+z<z1;j++)for(let i=Math.ceil((x0-x)/14);i*14+x<x1;i++){
+    let X=x+i*14,Z=z+j*14,d=this.ring(X,Z,p)?0:Math.min(...p.map((q,k)=>away(X,Z,...q,...p[(k+1)%p.length])));if(d>=fade)continue
+    let t=1-d/fade,o=j*W+i,by=(level-land[o])*t*t*(3-2*t),kerb=Math.max(0,Math.min(99,...near.map(([a,b,c,e,w])=>away(X,Z,a,b,c,e)-w))),most=kerb<14?KERB/(1-kerb/14):99
+    land[o]+=Math.max(-most,Math.min(most,by))}}},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
@@ -149,16 +163,25 @@ CITY.halved=image=>{
  let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
 // the same on an older iPhone only, for a big canvas that is not drawn on again
 CITY.lean=c=>{if(!CITY.tight)return c;let o=CITY.halved(c);c.width=c.height=1;return o}
+// ---------------------------------------------------------------- the files of the game
+// CITY.load('first') in index.html writes the script tags of that list in city/files.js. The files that run after the page's
+// own code are asked for right away as well, to come in while the world is being built.
+CITY.load=list=>{
+ for(let [files,box] of CITY.listed(list))if(box)CITY.part(files,...box);else document.write(CITY.tags(files))
+ if(list==='first')document.write(CITY.listed('then').filter(([,box])=>!box||!CITY.small).flatMap(([files])=>files).map(f=>`<link rel="preload" as="script" fetchpriority="low" href="city/${f}.js">`).join(''))}
+CITY.tags=files=>files.map(f=>`<script src="city/${f}.js"><\/script>`).join('')
+CITY.listed=list=>{
+ let seen=new Set
+ return CITY.files[list].split('\n').map(line=>{
+  let [,box,names]=/^(?:near ([-\d. ]+):)?([^/]*)/.exec(line.trim())
+  return [names.split(' ').filter(f=>f&&!seen.has(f)&&seen.add(f)),box?.trim().split(/ +/).map(Number)]}).filter(([files])=>files.length)}
 // ---------------------------------------------------------------- landmarks that can wait
-// CITY.part('trains',3700,480,8460,8190) stands where the script tags of those files would, and says that all they build
-// or change lies between those two corners, west and north first. Other devices run them right there. An iPhone or iPad
-// only fetches them when somebody comes near, one part at a time, so the other end of town costs it nothing.
+// A line such as "near 3700 480 8460 8190: trains" in city/files.js says that all those files build or change lies between
+// these two corners, west and north first. Other devices run them right there. An iPhone or iPad only fetches them when
+// somebody comes near, one part at a time, so the other end of town costs it nothing.
 // Nothing outside the files may need them: ask with CITY.thing?.() for what they bring.
 CITY.parts=[]
-CITY.part=(files,...box)=>{
- files=files.split(' ')
- if(CITY.small)CITY.parts.push({files,box,state:'none'})
- else document.write(files.map(f=>`<script src="city/${f}.js"><\/script>`).join(''))}
+CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'});else document.write(CITY.tags(files))}
 {
  let busy=null
  const away=({box:[a,b,c,d]},x,z)=>Math.hypot(Math.max(0,a-x,x-c),Math.max(0,b-z,z-d))

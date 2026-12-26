@@ -362,11 +362,11 @@ function leaving(lines,[v,index],x0,z0){
  for(let list of cells.values())for(let [,,l,k,on] of list)if(!on)off.has(l)?off.get(l).add(k):off.set(l,new Set([k]))
  return off}
 // Keeps the lines on the tar: a dash that leaves it goes, and of a solid line the part that does
-function onTheTar(lines,ground,x0,z0){
+function onTheTar(lines,ground,x0,z0,broken=true){
  let off=leaving(lines,ground,x0,z0)
  return lines.flatMap(l=>{
   let gone=off.get(l);if(!gone)return [l]
-  let [x,z,r,len]=l,n=parts(l),best=[0,0];if(len===1.5||len===3)return []
+  let [x,z,r,len]=l,n=parts(l),best=[0,0];if(broken&&(len===1.5||len===3))return []
   for(let k=0;k<=n;k++)if(!gone.has(k)){let a=k;while(k<n&&!gone.has(k+1))k++;if(k-a>best[1]-best[0])best=[a,k]}
   let [a,b]=best.map(k=>(k/n-.5)*len);return b-a<.6?[]:[[x+(a+b)/2*sin(r),z+(a+b)/2*cos(r),r,b-a,...l.slice(4)]]})}
 const laidHere=new WeakSet() // the lines that come from here, and not from a street modelled by hand
@@ -416,6 +416,8 @@ CITY.lanes={
    let [mid,len]=CITY.stopSpan({w:u.c.w,mid:h.q.mid}),d=mid-u.v;return [b[0]+d*sin(b[2]),b[1]+d*cos(b[2]),b[2],len,...b.slice(4)]})
   // only those on their own side of the middle line stop
   rest=rest.map(b=>{let part=!b[6]&&across(b)&&b[4]>.28&&b[4]<.35&&half(b,lines);if(!part)return b;let [x,z,r,,...more]=b,m=(part[0]+part[1])/2;return [x+m*sin(r),z+m*cos(r),r,part[1]-part[0],...more]})
+  // where a street modelled by hand is narrower than the map says, none lies on its pavement
+  if(data.ground?.[0]){let short=b=>!b[6]&&across(b)&&b[4]>.28&&b[4]<.35;rest=[...rest.filter(b=>!short(b)),...onTheTar(rest.filter(short),data.ground[0],i*500,j*500,false)]}
   let stop=([x,z,q])=>{let [mid,len]=CITY.stopSpan(q);return [x+mid*cos(q.r),z-mid*sin(q.r),q.r+PI/2,len,.3,0]}
   for(let o of data.stops||[]){let part=half(stop(o),lines),[mid]=CITY.stopSpan(o[2]);if(part)o[2].span=part.map(t=>mid+t)}
   let bars=[...rest.filter(across),...(data.stops||[]).map(stop)]

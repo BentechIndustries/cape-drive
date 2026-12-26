@@ -67,7 +67,7 @@ function lettering(text,x,y,z,w,h,nx,nz,c,upright){
  let cv=document.createElement('canvas'),n=text.length;[cv.width,cv.height]=upright?[64,n*52]:[n*44,64]
  let g=cv.getContext('2d');g.fillStyle=ink(c);g.font='bold 52px Arial';g.textAlign='center';g.textBaseline='middle'
  if(upright)[...text].forEach((c,i)=>g.fillText(c,32,i*52+28));else g.fillText(text,cv.width/2,34,cv.width-8)
- let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ let map=CITY.drawnOnce(new T.CanvasTexture(cv));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=o.userData.own=true;o.userData.solid=false;plaques.add(o)}
 
 Object.assign(CITY.claremont??={},{spot,along,kit,lettering})
@@ -193,12 +193,13 @@ const ROWS=[
   [244.4,1e4,{...late,floors:6,high:3.3,wall:0x4b5157,trim:0x3a3f44,kind:3,bay:2.2,frac:.92,sill:.2,head:3,top:.4,board:0x2f6d4a,slab:0x2f6d4a,shops:['Claremont Central'],
    more(k){for(let o of [1.4,2.8])k.posts(244.6,253,4,0,21,.22,.22,0x4c5359,13,o);for(let y of [5,9,13,17,20.8]){k.slab(244.4,253.4,y,.2,3,0x4c5359);k.posts(244.6,253,2.8,y-.02,.16,.16,2.9,0x4c5359)}
     if(k.on(247)){let q=k.a(247),{x,z,nx,nz}=k.e;k.part(q,3,4.6,16.4,1.7,.12,0x34393e);lettering('CLAREMONT',x+q*nz+nx*3.16,k.y0+16,z-q*nx+nz*3.16,1.4,8.8,nx,nz,0xdfe4e8,true);lettering('CENTRAL',x+q*nz+nx*3.16,k.y0+8.1,z-q*nx+nz*3.16,1.4,6.4,nx,nz,0xd8392f,true)}}}]]}],
- [312,50,{...late,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN, // Cavendish Connect
-  shops:['Clothing','Old Mutual','Old Mutual','Clicks','Clicks','Clicks','Beauty','Clothing','Planet Fitness','Checkers','Checkers','Checkers'],more:connect,sides:true}],
- [366,40,{...late,floors:4,high:3.5,wall:0xa3a6aa,trim:0x7d8186,kind:1,bay:3.3,frac:.66,sill:.95,head:2.55,top:.9,board:0x2f8a4a,slab:0x55595e,shops:['Dis-Chem Pharmacy','Dis-Chem Pharmacy','Dis-Chem Pharmacy','Medical'],
+ [312,50,{...late,bare:true,floors:2,high:4.8,wall:CREAM,trim:0xcfcabb,kind:0,top:1.3,board:0x24356e,slab:0xd6d1c3,cover:0,plan:ROOF_GREEN, // Cavendish Connect
+  shops:['Clothing','Old Mutual','Old Mutual','Clicks','Clicks','Clicks','Beauty','Clothing','Planet Fitness','Checkers','Checkers','Checkers'],more:connect,sides:true, // behind its front it is a storey higher, all the way to Dreyer Street
+  over:[[[[7295.5,7070.1],[7302.2,7138.7],[7381.5,7128.6],[7373.9,7053.2],[7342.2,7057.2],[7342.8,7062.6]],3,{...late,bare:true,high:4.55,wall:CREAM,trim:0xcfcabb,kind:0,top:.5,shops:false,cover:0,plan:ROOF_GREEN}]]}],
+ [366,40,{...late,bare:true,floors:4,high:3.5,wall:0xa3a6aa,trim:0x7d8186,kind:1,bay:3.3,frac:.66,sill:.95,head:2.55,top:.9,board:0x2f8a4a,slab:0x55595e,shops:['Dis-Chem Pharmacy','Dis-Chem Pharmacy','Dis-Chem Pharmacy','Medical'],
   more(k){k.slab(354,380,k.first-.2,1,2.6,0x55595e);for(let y=k.first+.8;y<k.top;y+=1.17)k.all(y,.03,.03,0x8b8f94);k.words('GALLERIA',359,k.top-1,.9,4.6,CHARCOAL)}}],
- [406,40,{...late,floors:3,high:4.1,wall:GREEN_GREY,trim:0x4a5450,kind:3,bay:1.9,frac:.97,sill:1.7,head:3.3,top:1.3,board:0x2b2f2e,slab:0x6d7774,plan:0x7a685a,shops:["Roman's Pizza",'Ackermans','Ackermans','Ackermans','Ackermans','Fruit & Vegetables','Superette','To Let','Clothing'], // dark tiles in ribs, with the parking on the roof
-  more(k){ribs(k,k.first+.7,k.first+1.6);ribs(k,k.first+3.4,k.first+5.7);ribs(k,k.first+7.5,k.top+1.2);k.all(k.first-.45,1.05,2.75,0x66706d);k.all(k.first+3.3,.16,.2,0x4a5450);k.all(k.first+7.4,.16,.2,0x4a5450);k.words("ROMAN'S",428,k.first+2.4,1.1,5,WHITE,{back:0x2f7d46,out:.3});k.words('ACKERMANS',414,k.top,1,7,WHITE,{out:.24})},sides:true}],
+ [406,40,{...late,bare:true,floors:3,high:4.1,wall:GREEN_GREY,trim:0x4a5450,kind:3,bay:1.9,frac:.97,sill:1.7,head:3.3,top:1.3,board:0x2b2f2e,slab:0x6d7774,plan:0x7a685a,shops:["Roman's Pizza",'Ackermans','Ackermans','Ackermans','Ackermans','Fruit & Vegetables','Superette','To Let','Clothing'], // dark tiles in ribs, with the parking on the roof
+  more(k){if(k.first<2)return;ribs(k,k.first+.7,k.first+1.6);ribs(k,k.first+3.4,k.first+5.7);ribs(k,k.first+7.5,k.top+1.2);k.all(k.first-.45,1.05,2.75,0x66706d);k.all(k.first+3.3,.16,.2,0x4a5450);k.all(k.first+7.4,.16,.2,0x4a5450);k.words("ROMAN'S",428,k.first+2.4,1.1,5,WHITE,{back:0x2f7d46,out:.3});k.words('ACKERMANS',414,k.top,1,7,WHITE,{out:.24})},sides:true}],
  [464,30,{...late,floors:4,high:3.8,wall:0xd9dadb,trim:0xc6c8c9,kind:0,top:.5,board:0x24272a,slab:0x24272a,shops:['Exact','Exact','Exact','Studio 88','Studio 88','STBB','Sportscene','Sportscene','Sportscene'],
   more(k){k.all(k.first-.3,.75,2.6,BLACK);k.glass(-1e4,1e4,k.top-2.7,1.5,0x3d4a54,{bay:1.6});if(k.l>25){k.slab(441,470,k.first+3.4,1.1,.1,0x3a3d40);for(let i=0;i<4;i++)k.slab(441,470,k.first+3.5+i*.26,.05,.16,0x6a6e72);k.posts(442,492,6.4,k.first+2,4.2,.18,.4,BLACK);k.words('TO LET',456,k.first+5.6,1.3,5,0xd9642b,{back:BLACK});k.words('SPORTSCENE',444,k.first+1.4,1,6,WHITE,{back:BLACK})}
    for(let n=round(k.l/1.9),i=0;i<=n;i++){let q=(i/n-.5)*(k.l-.2);k.part(q,-1.6,k.top+.7,.18,.14,3.4,0x3a3d40)}k.part(0,1.6,k.top+.7,.2,k.l,.14,0x3a3d40);k.part(0,-1.4,k.top+.9,.06,k.l,2.4,0xc9cdcf);k.posts(-1e4,1e4,3.8,k.top+.4,.4,.14,.14,0x3a3d40,13,1.4)},sides:true}],
@@ -357,9 +358,10 @@ function pyramid(){
  let f=grid(...PYRAMID,.993,-.12),Y0=CONNECT_TOP();level(Y0);box_('trim',f,0,0,-.2,14.4,1.3,14.4,ROOF_GREEN)
  let P=(i,k,y)=>at3(f,[-1,1,1,-1][i%4]*k,[-1,-1,1,1][i%4]*k,y);for(let i=0;i<4;i++){let n=[[0,1,-1],[1,1,0],[0,1,1],[-1,1,0]][i],o=[f.ux*n[0]-f.uz*n[2],1,f.uz*n[0]+f.ux*n[2]];glazed('trim',[P(i,6.6,1.1),P(i+1,6.6,1.1),P(i+1,.05,6.4),P(i,.05,6.4)],o,6,5,0xe6ebe8,.06);bar(P(i,6.6,1.1),at3(f,0,0,6.45),.16,0xe6ebe8)}
  // the raised roof beside it, with the plant
- let g=grid(7350,7073,.993,-.12);mass(g,-17,17,-14,14,-.2,3,0xcfcabb,{top:ROOF_GREEN});for(let [a,b] of [[-8,-6],[-8,5],[8,-6],[8,5]])box_('trim',g,a,b,3.02,13,.12,8,0x1d2b42)
+ let g=grid(7350,7073,.993,-.12);mass(g,-17,17,-10.8,14,-.2,3,0xcfcabb,{top:ROOF_GREEN});for(let [a,b] of [[-8,-6],[-8,5],[8,-6],[8,5]])box_('trim',g,a,b,3.02,13,.12,8,0x1d2b42)
  for(let [x,z] of [[7312,7085],[7336,7124],[7372,7110],[7352,7128]]){let q=grid(x,z,.993,-.12);turned('trim',...q.at(0,0),[[.9,0],[.9,.7],[.5,1.2],[.01,1.25]],10,0xb9bdba)}}
-const CONNECT_TOP=()=>{let p=[[7294,7058],[7384,7046],[7393,7128],[7302,7139]];return max(...p.map(q=>gnd(...q)))-.25+9.6}
+// the roof of its higher part, counted from the pavement of Main Road as raise() does
+const CONNECT_TOP=()=>max(...pavement([[7293.9,7059.5],[7302.4,7139.3],[7393,7127.5],[7384.2,7049],[7378.6,7045],[7299,7053.1]]).map(q=>gnd(...q)))-.25+3*4.55
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
 const FENCES=[[655,703,17.4,.65,0x8d7a5e,'green'],[709,718,17.4,.65,0x8d7a5e,'green'],[449,509,-11.6,2.4,0x34373c],[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],

@@ -17,7 +17,7 @@ const args=process.argv.slice(2),k=args.indexOf('--at'),at=k<0?null:args[k+1].sp
 function prepare(){
  const {abs,min,max,hypot,sin,cos,atan2,round,floor}=Math
  const tinted=c=>(c&255)<110 // yellow or red, not white
- const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from,lane)=>lines.push({x,z,r,len,wid,yellow,from,lane,s:sin(r),c:cos(r)}) // lane: a solid line between two lanes that go the same way
+ const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from,hand,lane)=>lines.push({x,z,r,len,wid,yellow,from,hand,lane,s:sin(r),c:cos(r)}) // hand: placed by hand, on raised brick too. lane: a solid line between two lanes that go the same way
  // Which lines of a square leave the tar? off: how much of the line does, from 0 to 1. Only what lies inside the square counts, because the ground
  // ends at its edge. Where two areas meet, the tar can be the other one's.
  const squares=new Map() // by place: the lines, and the ground of every area there
@@ -43,7 +43,7 @@ function prepare(){
   let tile=CITY.tile,real=paintLine,area='';const reach=at?(at[2]||60)+60:0,had=new Set() // the game itself may be fetching some of the squares
   CITY.tile=(a,i,j,data)=>{
    let id=[a,i,j].join();tile(a,i,j,data);if(had.has(id))return;had.add(id)
-   let first=lines.length;for(let [x,z,r,l,w,c,,lane] of data.marks||[])add(x,z,r,l,w,c===1,a,lane)
+   let first=lines.length;for(let [x,z,r,l,w,c,hand,lane] of data.marks||[])add(x,z,r,l,w,c===1,a,hand===1,lane)
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),area)
@@ -59,19 +59,22 @@ function prepare(){
   const near=(x,z)=>!at||hypot(x-at[0],z-at[1])<(at[2]||60),found=[],tell=(what,l,x,z,more='')=>{if(near(x,z))found.push({what,x,z,from:l.from,more})}
   const toRoad=(s,x,z)=>{let dx=s.u-s.X,dz=s.v-s.Z,t=clamp(((x-s.X)*dx+(z-s.Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(s.X+t*dx-x,s.Z+t*dz-z)}
   // lines along the street, and paint across it
-  const lane=[],bars=[]
+  const lane=[],bars=[],thick=new Map() // thick: broader lines of a street modelled by hand
   for(let l of lines){
    if(at&&hypot(l.x-at[0],l.z-at[1])>(at[2]||60)+40)continue
    let roads=roadCells.at(l.x,l.z).filter(s=>toRoad(s,l.x,l.z)<s.w/2+.3)
    if(!roads.length){if(l.wid===.11&&l.off>.25)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%');continue} // on the island between two halves
    l.roads=roads
    if(l.wid>=(l.yellow?.095:.105)&&l.wid<.125&&!(l.wid===.12&&l.len>3&&!l.yellow)&&l.len>=.3&&roads.some(s=>abs(sin(s.r-l.r))<.3)){lane.push(l);l.solid=l.len!==1.5&&l.len!==3&&!l.dash}
-   else if((l.wid>=.25&&l.wid<.7||l.wid===.12&&l.len>3))bars.push(l)}
+   else if((l.wid>=.25&&l.wid<.7||l.wid===.12&&l.len>3))bars.push(l)
+   else if(l.wid>=.125&&l.wid<.2)put(thick,[l.x,l.z,l])}
   const longest=max(0,...lane.map(l=>l.len));if(longest>20)for(let l of [...lane])if(l.len>10){ // in short pieces, so that neighbours are found
    lane.splice(lane.indexOf(l),1);let n=Math.ceil(l.len/8);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l.len;lane.push({...l,x:l.x+t*l.s,z:l.z+t*l.c,len:l.len/n})}}
   for(let l of lane)put(grid,[l.x,l.z,l])
   const barGrid=new Map();for(let b of bars)put(barGrid,[b.x,b.z,b])
-  for(let l of [...lane,...bars])if(l.off>.25)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%')
+  for(let l of [...lane,...bars])if(l.off>.25&&!l.hand)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%')
+  // one of two solid lines that are painted side by side on purpose
+  const twin=l=>l.twin??=l.solid&&around(grid,l.x,l.z).some(o=>{if(o===l||!o.solid||o.yellow!==l.yellow||abs(sin(o.r-l.r))>.3)return false;let dx=o.x-l.x,dz=o.z-l.z,v=abs(dx*l.c-dz*l.s);return abs(dx*l.s+dz*l.c)<(l.len+o.len)/2-.3&&v>.25&&v<.42})
   // where two pieces cross: the places along both, from their middles
   const meet=(l,o)=>{let q=l.s*o.c-l.c*o.s;if(abs(q)<.02)return null;let dx=o.x-l.x,dz=o.z-l.z;return [(dx*o.c-dz*o.s)/q,(dx*l.c-dz*l.s)/q]}
   for(let l of lane){
@@ -82,14 +85,15 @@ function prepare(){
     if(m&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
     // end to end: how far the ends are apart, sideways
     let w=u>0?1:-1,e=cos(o.r-l.r)>0?1:-1,X=l.x+w*l.len/2*l.s-o.x+w*e*o.len/2*o.s,Z=l.z+w*l.len/2*l.c-o.z+w*e*o.len/2*o.c,side=abs(X*l.c-Z*l.s),apart=gap>-.6?side:abs(v)
-    if(turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
-    if(l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
+    let double=apart<.42&&twin(l)&&twin(o)
+    if(!double&&turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
+    if(!double&&l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
    for(let b of around(barGrid,l.x,l.z)){let m=meet(l,b)
     if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.05&&abs(m[1])<b.len/2-.05)tell('over a crossing or stop line',l,b.x,b.z)}
    // a solid white line that stops: at a crossing, at paint across, at an island or where the street itself ends is fine, and so is one between two lanes
    if(l.solid&&!l.yellow&&!l.lane)for(let w of [-1,1]){
     let x=l.x+w*l.len/2*l.s,z=l.z+w*l.len/2*l.c,X=x+w*1.2*l.s,Z=z+w*1.2*l.c
-    if(around(grid,x,z).some(o=>{if(o===l)return false;let dx=X-o.x,dz=Z-o.z,u=dx*o.s+dz*o.c,v=dx*o.c-dz*o.s;return abs(v)<.7&&abs(u)<o.len/2+1.5&&(hypot(o.x-l.x,o.z-l.z)>.5)&&w*((o.x-l.x)*l.s+(o.z-l.z)*l.c)>0}))continue
+    if([...around(grid,x,z),...around(thick,x,z)].some(o=>{if(o===l)return false;let dx=X-o.x,dz=Z-o.z,u=dx*o.s+dz*o.c,v=dx*o.c-dz*o.s;return abs(v)<.7&&abs(u)<o.len/2+3&&(hypot(o.x-l.x,o.z-l.z)>.5)&&w*((o.x-l.x)*l.s+(o.z-l.z)*l.c)>0}))continue
     let far=[2,5,8,11,14,17].map(d=>[x+w*d*l.s,z+w*d*l.c])
     let crossing=far.some(([a,b])=>roadCells.at(a,b).some(s=>s.w>=5&&abs(sin(s.r-l.r))>.2&&toRoad(s,a,b)<s.w/2+4))
     let beside=roadCells.at(...far[0]).some(s=>s.w>=7&&abs(toRoad(s,...far[0])-s.w/2+.5)<1&&abs(sin(s.r-l.r))<.5) // here it comes onto the tar of the street next to it
@@ -99,14 +103,14 @@ function prepare(){
     let taken=far.slice(0,3).some(([a,b])=>around(grid,a,b).some(o=>{let dx=a-o.x,dz=b-o.z,v=abs(dx*o.c-dz*o.s);return v>.7&&v<2&&abs(dx*o.s+dz*o.c)<o.len/2+3&&abs(sin(o.r-l.r))<.5})) // the lines of another street go on here
     if(!crossing&&!ended&&!paint&&!kerb&&!narrower&&!taken)tell('stops',l,x,z)}}
   // stop lines: not on the road that is crossed, not two behind each other, and not on the crossing itself
-  const stopping=b=>b.wid>.28&&b.wid<.35&&b.len>1.5
+  const stopping=b=>b.wid>.28&&b.wid<.35&&b.len>1.5&&!b.yellow
   const onto=(a,b)=>[a.r,a.r+PI/2,b.r,b.r+PI/2].every(u=>abs((b.x-a.x)*sin(u)+(b.z-a.z)*cos(u))<(a.len*abs(cos(u-a.r))+a.wid*abs(sin(u-a.r))+b.len*abs(cos(u-b.r))+b.wid*abs(sin(u-b.r)))/2-.08)
   for(let b of bars){
    if(b.wid>.5){if(around(barGrid,b.x,b.z).some(o=>o.wid>.5&&(o.x<b.x||o.x===b.x&&o.z<b.z)&&onto(b,o)))tell('two crossings on top of each other',b,b.x,b.z);continue}
    if(!stopping(b))continue
+   let own=b.roads.filter(s=>abs(cos(s.r-b.r))<.5);if(!own.length)continue
    let to=[2,5,8,11,14,17,20].flatMap(d=>[d,-d]).map(d=>[b.x+d*b.c,b.z-d*b.s])
    if(!CITY.stops().some(q=>q.mapped&&hypot(q.x-b.x,q.z-b.z)<6)&&!to.some(([x,z])=>CITY.lightsAt(x,z,12)||roadCells.at(x,z).some(s=>s.w>=5&&toRoad(s,x,z)<s.w/2+1&&!b.roads.some(o=>o.id===s.id)&&abs(cos(s.r-b.r))>.25)||around(barGrid,x,z).some(o=>!stopping(o)&&hypot(o.x-x,o.z-z)<3)))tell('stop line with nothing ahead',b,b.x,b.z)
-   let own=b.roads.filter(s=>abs(cos(s.r-b.r))<.5);if(!own.length)continue
    if(b.roads.some(s=>s.w>=5&&!own.some(o=>o.id===s.id||o.n&&o.n===s.n)&&abs(cos(s.r-b.r))>.5&&toRoad(s,b.x,b.z)<s.w/2-.5))tell('stop line on the road that is crossed',b,b.x,b.z)
    for(let o of around(barGrid,b.x,b.z)){if(o===b)continue
     let dx=o.x-b.x,dz=o.z-b.z,v=abs(dx*b.s+dz*b.c),u=abs(dx*b.c-dz*b.s) // across the road and along it
