@@ -148,7 +148,7 @@ function apart(ax,ay,az,ux,uy,uz,cx,cy,cz,wx,wy,wz){
 function make(h){
  let rig=rigOf(h.body),k=h.scale||1,F=n=>new Float64Array(n),n=rig.balls.length,fat=(h.girth||1)-1
  let s={rig,k,x:F(45),q:F(60),v:F(45),w:F(45),x0:F(45),q0:F(60),im:F(15),id:F(45),II:F(90),top:rig.top.map(v=>v*k),hung:rig.hung.map(v=>v*k),half:rig.half.slice(),aim:rig.loose.slice(),from:rig.loose.slice(),stiff:F(15),
-  strength:F(15),lasts:new Float64Array(15).fill(.15),ball:F(n*4),part:new Uint8Array(n),floor:F(n),over:F(n*2),free:F(n*3),fresh:true,near:new Uint16Array(n*NEAR),nearN:new Uint8Array(n),reach:F(15),rod:F(rig.rods.length*7),gap:F(PAIRS.length),
+  strength:F(15),lasts:new Float64Array(15).fill(.15),ball:F(n*4),part:new Uint8Array(n),floor:F(n),over:F(n*2),under:F(15),free:F(n*3),fresh:true,near:new Uint16Array(n*NEAR),nearN:new Uint8Array(n),reach:F(15),rod:F(rig.rods.length*7),gap:F(PAIRS.length),
   skin:Array.from({length:N},()=>new T.Quaternion()),turn:Array.from({length:N},()=>new T.Quaternion()),told:F(45),last:V3(),tri:F(0),tris:0,touching:0,hit:0,calm:0,asleep:false,plain:true,flat:false,age:0,since:0,high:0}
  for(let i=0;i<N;i++){s.im[i]=1/WEIGHT[i];for(let c=0;c<3;c++)s.id[i*3+c]=1/(rig.ident[i*3+c]*k*k)}
  rig.balls.forEach(([i,p,r],b)=>{
@@ -292,7 +292,7 @@ function around(s,h,dt){
   for(let n=0;n<s.part.length;n++){ // under every ball by itself: on steps and over edges it differs from one end of a limb to the other
    let b=n*4,p=s.part[n],i=p*3;turned(s.q,p*4,s.ball[b],s.ball[b+1],s.ball[b+2]);let a=x[i]+ox,c=x[i+1]+oy,d=x[i+2]+oz,f=y0-mid>1.5?mid:floorAt(a,d,c)
    if(f-mid>.5&&c<f-.4)f=mid // hangs over an edge, beside what is higher
-   s.over[n*2]=a;s.over[n*2+1]=d;s.floor[n]=f;s.high=Math.max(s.high,f)}}
+   s.over[n*2]=a;s.over[n*2+1]=d;s.floor[n]=s.under[p]=f;s.high=Math.max(s.high,f)}}
  // solid shapes. They are only known near a player on foot; from the car the outlines on the map have to do
  s.tris=0;s.segs.length=0
  let p=walk?person:pos;if(hypot(X-p.x,Z-p.z)>60)return
