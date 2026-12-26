@@ -990,10 +990,10 @@ const outOfReach=h=>walk&&!out&&!CITY.glide?.flying&&above(h)>=1.1&&above(h)<15&
 const throwsWith=h=>h.knife||((h.step0||0)*7.3)%1>.9?1:0
 // h.climbs: on the way up to the player, so not to be stopped for a stone
 const throwsStones=h=>!h.baton&&!h.climbs&&(h.brawl.stones??=STONES)>0
-function flight(h,wild,speed=THROWN.stone.speed,from){ // from the hand to the player's chest, in an arc
+function flight(h,wild,speed=THROWN.stone.speed,from,lead=.6){ // from the hand to the player's chest, in an arc. lead: how well they reckon with the way the player runs, 1 is exactly
  let up=h.up??ground(h.x,h.z),s=sin(h.yaw??h.r),c=cos(h.yaw??h.r),side=throwsWith(h)?.22:-.22;if(from)rockAt.copy(from);else rockAt.set(h.x+s*.5+c*side,up+1.8*(h.scale||1),h.z+c*.5-s*side)
  let T_=clamp(hypot(person.x-rockAt.x,hero.y+1-rockAt.y,person.z-rockAt.z)/speed,.3,1.4),off=()=>(Math.random()-.5)*wild*T_
- rockV.set((person.x+vx*T_*.6+off()-rockAt.x)/T_,(hero.y+1+off()-rockAt.y)/T_+4.9*T_,(person.z+vz*T_*.6+off()-rockAt.z)/T_);return T_}
+ rockV.set((person.x+vx*T_*lead+off()-rockAt.x)/T_,(hero.y+1+off()-rockAt.y)/T_+4.9*T_,(person.z+vz*T_*lead+off()-rockAt.z)/T_);return T_}
 function inSight(h,speed){
  let T_=flight(h,0,speed),n=Math.ceil(T_*13/.6);for(let i=1;i<n;i++){let t=T_*i/n,x=rockAt.x+rockV.x*t,z=rockAt.z+rockV.z*t;if(hypot(x-person.x,z-person.z)<.6)break;if(onfoot.solidAt(x,z,rockAt.y+rockV.y*t-4.9*t*t))return false}
  return true}
@@ -1007,10 +1007,21 @@ function stone(h){
  let spot=Math.random()<SEEK&&somewhereNear(h),far=spot?spot.far:hypot(d,above(h))
  let brick=Math.random()<BRICKS&&far<THROWN.brick.far&&inSight(spot||h,THROWN.brick.speed)
  if(!spot&&!brick&&!inSight(h)){b.stoneAt=clock+chance(.4,.9);if(b.slot)b.slot.at+=b.side*chance(.4,.9);return false} // from somewhere else, then
- rock.kind=brick?'brick':'stone';b.act='stone';b.t=0;b.arm=0;b.hand=throwsWith(h);b.thrown=false;b.find=null
+ rock.kind=brick?'brick':'stone';b.act='stone';b.t=0;b.arm=0;b.hand=throwsWith(h);b.thrown=b.pelts=false;b.find=null
  if(spot){rock.for=h;rock.lie=99;rock.at=spot;b.find={rock,t:0,r:h.r,from:h.r,look:chance(.5,.9),side:Math.random()<.5?-1:1}}
  else{rock.by=h;rock.at=null;lastStone=clock}
  return true}
+// The same at a player on foot who stands or runs on the level: one stone from their feet, for city/response.js, which says
+// when. A baton hangs at the belt meanwhile. Not with a wall or somebody else in the way.
+const inTheWay=(h,wide)=>{let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz)||1;return people.some(o=>{let x=o.x-h.x,z=o.z-h.z,on=(x*dx+z*dz)/d;return o!==h&&!o.rag&&on>0&&on<d&&Math.abs(x*dz-z*dx)/d<wide})}
+const PELT=5 // metres: any nearer and they use their hands
+function pelt(h){
+ let b=h.brawl;if(insideNow||!walk||out||CITY.glide?.flying||b?.act!=='square'||clock-lastStone<GAP||hands()>=3)return false
+ let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d<PELT||d>THROWN.stone.far||Math.abs(above(h))>3||!inSight(h))return false
+ if(inTheWay(h,.6))return false
+ let rock=rocks.find(o=>!o.by&&!o.for&&!o.fly&&!(o.lie>0));if(!rock)return false
+ Object.assign(rock,{kind:'stone',by:h,at:null});lastStone=clock;b.stones??=STONES
+ Object.assign(b,{act:'stone',t:0,arm:0,hand:throwsWith(h),thrown:false,find:null,pelts:true});return true}
 // A place within REACH where a stone or a brick may lie: off the road, best of all at the foot of a wall. They can walk
 // straight to it and hit the player from there.
 function somewhereNear(h){
@@ -1041,7 +1052,7 @@ function throwing(h,dt){
  let b=h.brawl,held=rocks.find(o=>o.by===h);h.speed=1;if(held?.kind==='brick')b.t-=dt*.2 // it is heavy
  if(held?.at&&b.t<.45)h.r=b.bent??=h.r;else b.bent=undefined
  b.arm=0 // overarm() moves them
- if(b.t>THROW.out&&!b.thrown){b.thrown=true;b.stones--;let k=held;if(k){k.by=k.at=null;if(outOfReach(h)||above(h)>.5){flight(h,1+Math.random(),THROWN[k.kind].speed,k.o.position);k.fly=true;k.t=0;k.v.copy(rockV);impactSound('jump',2,h)}}}
+ if(b.t>THROW.out&&!b.thrown){b.thrown=true;b.stones--;let k=held;if(k){k.by=k.at=null;if(b.pelts&&inTheWay(h,.35)){k.fly=true;k.t=0;k.v.set(0,0,0)}else if(outOfReach(h)||above(h)>.5||b.pelts&&walk&&!out){flight(h,1+Math.random(),THROWN[k.kind].speed,k.o.position,b.pelts?chance(.6,1):.6);k.fly=true;k.t=0;k.v.copy(rockV);impactSound('jump',2,h)}}}
  if(b.t>THROW.end){b.act='square';b.t=0;b.stoneAt=clock+chance(...PAUSE)}}
 // A clay brick with some old mortar on it, 222 by 106 by 73 mm, its corners knocked off
 const brickLook=()=>{
@@ -1118,7 +1129,7 @@ function live(h,dt){
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
  if(b.act==='drag'){b.belt=!!tool(h);CITY.breakin.carry(h,dt);return}
- if(b.belt){b.belt=false;b.draw=clock}
+ if(b.act==='stone'&&h.baton)b.belt=true;else if(b.belt){b.belt=false;b.draw=clock}
  if(b.lay){lie(h,dt);return}
  if(b.act==='tossed'){let k=holds(h);if(k){if(k.back&&k.gone){if(!k.drops)drops(h,k);integrateRag(h,dt)}else{carry(h,dt,k);armsOut(h);noWhip(h,dt,k)}return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
@@ -1395,7 +1406,7 @@ const CLUB={hand:[[.31,.1,-.03],[.35,.2,-.17],[.42,.26,.32],[.02,-.1,.55],[.6,-.
  other:[[.1,-.03,.45],[.08,.02,.5],[.14,-.06,.3],[.16,-.12,.2]]}
 // Somebody whose baton was taken draws a spare one as soon as h.spare comes: down to the belt, and up again with it. Whoever carries
 // something else (h.hides) gets it out the same way.
-// So does whoever put it away to drag the player out of a car.
+// So does whoever put it away to drag the player out of a car or to throw a stone.
 const DRAW=[.2,.35],BELT=.2
 function drawSpare(h){
  let b=h.brawl
@@ -1420,10 +1431,10 @@ function grip(h){
  gF.subVectors(q[11],q[10]).normalize();gT.copy(THUMB).applyQuaternion(fRot[5]).lerp(b.club,much);let l=gT.dot(gF);gT.addScaledVector(gF,-l).normalize();l=sin(clamp(Math.asin(clamp(l,-1,1))-lies(h),-BENDS,BENDS));gT.multiplyScalar(Math.sqrt(1-l*l)).addScaledVector(gF,l)
  handTo(5,gF.addScaledVector(gT,-l).normalize(),gT,1)
  h.open=much*(1-Math.max(0,b.arm||0));gF.set(sin(h.yaw)*.3,.95,cos(h.yaw)*.3).normalize();handTo(8,gF,gT.set(-cos(h.yaw),0,sin(h.yaw)),h.open*.9)}
-// Puts a baton in the right fist, along +y, or a knife, with its edge along +z, away from the palm. It hangs at the belt while both hands have hold of the player, see carry() in city/breakin.js
+// Puts a baton in the right fist, along +y, or a knife, with its edge along +z, away from the palm. It hangs at the belt while they throw a stone, and while both hands have hold of the player, see carry() in city/breakin.js
 function held(h,o){
  let k=h.scale,b=h.brawl;o.visible=true
- if(b&&(b.act==='drag'||h.caller||h.baton&&b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
+ if(b&&(b.act==='drag'||b.act==='stone'||h.caller||h.baton&&b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
  else{
   let on=lies(h);gT.copy(THUMB).multiplyScalar(cos(on)).addScaledVector(FINGERS,sin(on)).applyQuaternion(fRot[5]);gF.copy(FINGERS).multiplyScalar(cos(on)).addScaledVector(THUMB,-sin(on)).applyQuaternion(fRot[5])
   o.quaternion.setFromRotationMatrix(gM.makeBasis(gN.crossVectors(gT,gF),gT,gF))
@@ -1463,7 +1474,7 @@ function stance(h,dt){
   let feet=[5,8].map(j=>q[j].clone())
   for(let j=0;j<15;j++){if(j===4||j===5||j===7||j===8)continue;let hip=j===0||j===3||j===6;q[j].add(turnBy(0,-(hip?.4:j===2?.78:.7)*k*stoop,(hip?-.14:j===2?.44:.34)*k*stoop))}
   if(B)for(let i of [0,1])reach(q,i?6:3,feet[i],turnBy(0,.2,1).clone(),B.thigh*k,B.shin*k)}
- let W=h.baton?CLUB:h.knife?CITY.knives.hands(b):h.can?CITY.spray.hands:null // where the hands are with something in the right one
+ let W=h.baton?b.act==='stone'?null:CLUB:h.knife?CITY.knives.hands(b):h.can?CITY.spray.hands:null // where the hands are with something in the right one
  for(let n of [0,1]){
   let side=n?1:-1,j=n?12:9,mine=b.hand===n&&(b.act==='fake'||b.act==='wind'||b.act==='strike'||b.act==='recover'),bob=.012*sin(clock*5+n*1.7+h.step0)
   let x=side*.13,y=.02+bob,z=.30 // fists by the chin, from the middle of the shoulders
@@ -1789,7 +1800,7 @@ function draw(dt,elapsed){
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?out.word||'Knocked out':''}
  let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next);glint(next);drawFocus()
- let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'',gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6;if(gun)soon=bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
+ let gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6,soon=!gun?'':bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
  catchBox.classList.toggle('bold',bold);if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // Bitten, or hit by something that did not come from the player, along (dx, dz): nobody is angry with anybody for it, and the police don't come
@@ -1801,6 +1812,6 @@ function maul(h,dx,dz,much){
  letsGo(h,dx,dz);front.delete(h);topple(h,dx,dz,'punch');b.rag=h.rag;b.out=true;b.t=0;b.wait=chance(14,22);b.act='down'}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={moves:PUNCHED,tool,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,kickOff,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,attack,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const api={moves:PUNCHED,tool,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,kickOff,stone,pelt,willFight,STYLES,styleOf,free,blocked,reach,alarm,attack,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 Object.assign(api,{maul,knockOff,weight,safe:()=>clock<safeUntil}) // for city/baboons.js
 return api})()

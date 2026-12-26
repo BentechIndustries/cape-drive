@@ -41,9 +41,13 @@ STREETS = [('south', 3, [
     # Rondebosch: Victorian streets near Main Road, and the gardens east of the railway
     ('south', 11, [
         ('villas', ['Albion Road', 'White Road', 'Rouwkoop Road', 'Ednam Road', 'Harrow Road']),
-        ('gardens', ['Silwood Road', 'Bonair Road', 'Canigou Avenue', 'Dumbarton Road', 'Argyle Road', 'Aberdeen Road', 'Sunnybrae Road'])])]
+        ('gardens', ['Silwood Road', 'Bonair Road', 'Canigou Avenue', 'Dumbarton Road', 'Argyle Road', 'Aberdeen Road', 'Sunnybrae Road'])]),
+    # Milner Road along Rondebosch Common and on to Rosmead Avenue. city/milner-road.js has what stands along the Common
+    ('east', 17, [('gardens', ['Milner Road'])]),
+    ('south', 23, [('gardens', ['Milner Road'])])]
 # Streets modelled on the real ones, and churches: [name or place, metres round it that stay free]
-KEEP = [('Main Road', 40), ((7815, 5060), 60), ((8490, 5190), 60)]
+KEEP = [('Main Road', 40), ((7815, 5060), 60), ((8490, 5190), 60),
+        ((9345, 4110), 130), ((9320, 4330), 130), ((9290, 4560), 130), ((9290, 4740), 125)]
 HOMES = ('yes', 'house', 'residential', 'detached', 'semidetached_house', 'garage', 'garages', 'shed', 'hut')
 
 CACHE = os.environ.get('HOMES_CACHE', '/tmp/homes')
@@ -287,11 +291,12 @@ class Builder:
                     for line in [g for p in free for g in getattr(p, 'geoms', [p]) if g.length > 1]:  # from one crossing to the next
                         cuts = [0, line.length]
                         for m, _, q in self.roads:
-                            if m and m != name and q.distance(line) < 1:
-                                cross = line.buffer(1).intersection(q).centroid if q.crosses(line.buffer(1)) else None
-                                at = line.project(cross) if cross else 0
-                                if cross and all(abs(at - c) > 20 for c in cuts):
-                                    cuts.append(at)
+                            if m and m != name and q.distance(line) < 1 and q.crosses(line.buffer(1)):
+                                hit = line.buffer(1).intersection(q)
+                                for cross in getattr(hit, 'geoms', [hit]) if 'Milner Road' in names else [hit]:  # a street can leave this one and come back to it
+                                    at = line.project(cross.centroid)
+                                    if all(abs(at - c) > 20 for c in cuts):
+                                        cuts.append(at)
                         cuts.sort()
                         at = lambda c: tuple(line.interpolate(c).coords[0])
                         self.segments += [(name, w, at(c), at(e)) for c, e in zip(cuts, cuts[1:])]
@@ -310,6 +315,11 @@ class Builder:
         self.nothing = {inside(p) for p in real.NOTHING}  # they go
         self.facts = {n: [Point(x, z) for x, z, _ in real.PLOTS[n]] for n in names if n in real.PLOTS}
         self.known = set()  # the facts that have found their plot
+
+    def halved(self, name, line, f):
+        """The other half of a divided street lies on this side, so nobody lives there."""
+        p = Point(f.out(line.length / 2, 0))
+        return any(n == name and l.distance(p) < 30 and 6 < f.to(*l.interpolate(l.project(p)).coords[0])[1] for n, _, l in self.roads)
 
     def fixed(self, i):
         """Not an ordinary home: it stays as it is."""
@@ -382,6 +392,8 @@ class Builder:
             others = [(q, l) for m, q, l in self.roads if m != name and l.distance(line) < 80]
             for side in (-1, 1):
                 f = Frame(a, U, side)
+                if self.halved(name, line, f):
+                    continue
                 before = len(block['lines'])
                 self.side_of_block(block, f, L, {i: f.poly(self.rows[i][2]) for i in near if i not in getattr(self, 'ghosts', [])}, mine, others)
                 g = Frame(a, U, 1)

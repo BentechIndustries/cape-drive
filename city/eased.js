@@ -1,5 +1,5 @@
 'use strict'
-// Made by tools/ease_streets.js, don't change it by hand: how far the ground round 53 hard bumps in the streets moves up or down, so that
+// Made by tools/ease_streets.js, don't change it by hand: how far the ground round 52 hard bumps in the streets moves up or down, so that
 // a car drives over them evenly. Loaded after everything else that changes the ground. z, the first x, and metres every 14 m from there on
 CITY.levels.push((land,W)=>{const {x,z}=CITY.grid;for(let [Z,X,...row] of [
 [510,2388,0.15],
@@ -222,10 +222,6 @@ CITY.levels.push((land,W)=>{const {x,z}=CITY.grid;for(let [Z,X,...row] of [
 [9666,-3478,0.12,0.19,0.14,0.28],
 [9680,-3450,0.08,0.06],
 [9694,-3464,-0.07,0.2,-0.2],
-[9778,8016,-0.46,0.61,-0.17,-0.14,0.03],
-[9792,8016,-0.1,0.37,-0.05,-0.14],
-[9806,8030,0.08,0.06],
-[9820,8030,-0.02],
 [9960,-3492,0.25,-0.03],
 [9974,-3534,-0.09,0.59,1.16,-1.34,-0.27,0.21],
 [9988,-3520,0.52,-0.46,-0.21],

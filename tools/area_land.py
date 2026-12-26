@@ -37,7 +37,7 @@ WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (
 # Ground beside the railway that lies lower than the height model has it, because a street comes out from under the line there
 # (city/underpasses.js): where that ground is, where it is lowest, how much lower, and how fast that lessens with the distance
 SUNK = {'wynberg': [
-    (Polygon([(8056, 9690), (8021, 9768), (8014, 9785), (8004, 9812), (7988, 9850), (7980, 9900), (8160, 9960), (8260, 9790), (8160, 9690)]), Polygon([(8014, 9766), (8040, 9766), (8046, 9800), (8030, 9812), (8010, 9800)]), 3.6, .042),
+    (Polygon([(8056, 9690), (8021, 9766), (8014, 9775), (8014, 9785), (8004, 9812), (7988, 9850), (7980, 9900), (8160, 9960), (8260, 9790), (8160, 9690)]), Polygon([(8014, 9766), (8040, 9766), (8046, 9800), (8030, 9812), (8010, 9800)]), 3.6, .042),
     (Polygon([(7884, 10560), (7884, 10700), (8010, 10700), (8010, 10560)]), Polygon([(7888, 10622), (7908, 10622), (7908, 10652), (7888, 10652)]), 4.1, .06)]}
 
 
