@@ -104,7 +104,7 @@ paradise-park
 thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
-near 6600 6800 7100 7160: vineyard
+near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
