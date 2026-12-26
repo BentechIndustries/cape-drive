@@ -7607,7 +7607,7 @@ function makeFilm(){
  let quad=new T.Mesh(new T.PlaneGeometry(2,2)),stage=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;stage.add(quad)
  let rt=(o={})=>new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthBuffer:false,...o}),scene=rt({depthBuffer:true,samples:quality==="high"?4:0});scene.depthTexture=new T.DepthTexture(2,2,CITY.depth.film?T.FloatType:T.UnsignedIntType)
  let shadeA=rt({type:T.UnsignedByteType}),shadeB=rt({type:T.UnsignedByteType}),glowA=rt(),glowB=rt()
- let U={hdr:{value:scene.texture},depth:{value:scene.depthTexture},ao:{value:shadeB.texture},glow:{value:glowA.texture},src:{value:null},step_:{value:new T.Vector2()},size:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},inv:{value:new T.Matrix4()},view:{value:new T.Matrix4()},sun:{value:sunDir},sunlight9:skyU.day,tanF:{value:new T.Vector2()},eyeY:{value:0},seed:{value:0}}
+ let U={hdr:{value:scene.texture},depth:{value:scene.depthTexture},ao:{value:shadeB.texture},glow:{value:glowA.texture},src:{value:null},step_:{value:new T.Vector2()},size:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},inv:{value:new T.Matrix4()},view:{value:new T.Matrix4()},sun:skyU.solar,sunlight9:skyU.day,tanF:{value:new T.Vector2()},eyeY:{value:0},seed:{value:0}}
  let head=`varying vec2 uv_;uniform sampler2D hdr,ao,glow,src;uniform highp sampler2D depth;uniform vec2 step_,size,tanF;uniform float near,far,eyeY,seed,sunlight9;uniform mat4 view;uniform vec3 sun;
 float away(float d){return near*far/(${CITY.depth.film?'near+d':'far-d'}*(far-near));} // see city/depth.js
 bool sky(float d){return d==${CITY.depth.film?'0.':'1.'};}
@@ -7647,11 +7647,14 @@ void main(){
   c=mix(c,sum.rgb/sum.a,soft);}
  float s=max(dot(ray,sun),0.);
  vec3 haze=mix(vec3(.50,.63,.78),vec3(1.,.86,.66),pow(s,5.)*.62);
- haze*=.032+.968*sunlight9; if(!sky(d)){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
-  float D=length(v)*z,y=eyeY+ray.y*D*.5,k=1.-exp(-D*.00012*exp(-max(y,0.)*.0016)-pow(D*.0001,2.));c=mix(c,haze*.92,k*.92);}
+ haze*=.032+.968*sunlight9;
+ // The glow around the sun is light in the air. In front of a mountain or a wall there is only as much of it as there is air
+ // before it, and once the sun is down there is none.
+ float glare=smoothstep(-.04,.005,sun.y); if(!sky(d)){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
+  float D=length(v)*z,y=eyeY+ray.y*D*.5,k=1.-exp(-D*.00012*exp(-max(y,0.)*.0016)-pow(D*.0001,2.));c=mix(c,haze*.92,k*.92);glare*=k;}
  else c=mix(c,haze,(1.-smoothstep(-.02,.075,ray.y))*.15);
  c+=texture2D(glow,uv_).rgb*.16;
- c+=vec3(1.,.72,.42)*pow(s,24.)*.05;
+ c+=vec3(1.,.72,.42)*pow(s,24.)*.05*glare;
  c=curve(c*(sky(d)?1.34:1.72));
  c=pow(c,vec3(1./2.2));
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.10);
