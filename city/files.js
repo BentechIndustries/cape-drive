@@ -39,6 +39,8 @@ constantia
 kenilworth
 wynberg
 plumstead
+beach
+peak
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -96,6 +98,8 @@ karbonkelberg-land
 houtbay-harbour-data
 newlandsforest-land
 constantiaberg-land
+beach-land
+peak-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails

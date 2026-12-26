@@ -10,7 +10,7 @@ To add one: a line in AREAS. `where` is the land it may stand on. The city squar
 import base64, glob, json, math, os, sys
 import numpy as np, shapely
 from shapely import Polygon, box
-import green_point as gp, trees
+import green_point as gp, south_road, trees
 
 KINDS = {'native': 0, 'pine': 1, 'gum': 2, 'broad': 3, 'silver': 4, 'plantation': 5}
 CELL, LOW = 8, 3.5  # metres; what is lower than LOW is bush
@@ -57,7 +57,7 @@ def squares(where):
 
 
 def build(name):
-    o = AREAS[name]; where = o['where'].difference(squares(o['where'])); trees.BBOX, trees.CACHE = o['bbox'], o['cache']; a, t = trees.canopy()
+    o = AREAS[name]; where = o['where'].difference(squares(o['where'])).difference(south_road.SEAWARD); trees.BBOX, trees.CACHE = o['bbox'], o['cache']; a, t = trees.canopy()
     x0, z0, x1, z1 = where.bounds; x0, z0 = math.floor(x0 / CELL) * CELL, math.floor(z0 / CELL) * CELL; w, n = math.ceil((x1 - x0) / CELL), math.ceil((z1 - z0) / CELL)
     r, c = np.arange(a.shape[0]), np.arange(a.shape[1]); lat = np.degrees(2 * np.arctan(np.exp((t.f + (r + .5) * t.e) / 6378137)) - math.pi / 2)
     i = np.floor(((np.degrees((t.c + (c + .5) * t.a) / 6378137) - 18.385) * 92400 - x0) / CELL).astype(int); j = np.floor((-(lat + 33.916) * 110920 - z0) / CELL).astype(int)
