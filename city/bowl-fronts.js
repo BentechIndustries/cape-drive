@@ -526,7 +526,7 @@ function dress(st,rows,box){
   if(i<0)continue
   let b=rows[i],p=b[2].slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop()
   let wear=(p,f)=>{
-   let q=[...b],own={...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[],...f.corner?[f.corner]:[]],faces:f.faces||onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;if(f.plan!==undefined)q.plan=f.plan
+   let q=[...b],own={bare:true,...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[],...f.corner?[f.corner]:[]],faces:f.faces||onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;if(f.plan!==undefined)q.plan=f.plan
    if(['stoep','crown','dome','order','portico','arcade','ribs','bands','belt','awnings','doors','signs','balustrade','more'].some(k=>f[k]!==undefined)){
     let most=st.outward?Math.min(...p.map(v=>depth(...v)))+(f.within||4):1e9;own.porch=(e,m)=>depth(e.x,e.z)<most&&porch(st,side,f,e,m)} // not on walls further back that look to the street too
    if(st.outward)own.foot=foot // storeys are counted from the pavement: the ground behind may lie much higher

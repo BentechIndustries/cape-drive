@@ -380,7 +380,7 @@ style(3592,533,()=>{let CREAM=0xece6d6;return {h:38,look:windows(CREAM,{w:2.1,sh
  bands(p,4.3,4.3,9,.6,1.8,0xd9d3c4);mass(R(-22,22,-8,8),38,41,plain(CREAM));mass(R(12,20,-5,5),41,44,plain(0xd9d3c4),{edge:.4})}}})
 style(3519,376,()=>({h:36,look:glass(0x231f1d,0x6b5747,{w:2.6,m:.5,l:.12,solid:.42,fh:3.4}),roof:0x5e4c40,rimCol:0x6b5747,plantCol:0x6b5747}))
 style(3482,438,()=>({h:62,look:glass(0x2f2b2c,0xb58a74,{w:2.1,m:.36,l:.1,solid:.36,fh:3.4}),roof:0xa87f6b,plantCol:0xb58a74}))
-style(3634,265,()=>({h:62,look:glass(0x3b2e25,0xbfa47c,{w:1.7,m:.36,l:.08,solid:.34,fh:3.4}),foot:5,roof:0xcfd0cb,rimCol:0xc9a474,rib:{every:6.8,w:.8,d:.5,col:0xcaa576},plantCol:0xd9d9d4,draw(p,g){sign(g,0,18.5,58.6,11,2.6,[0,1],'REVENUE','#ffffff','#2a3f7a')}}))
+style(3634,265,()=>({h:62,look:glass(0x3b2e25,0xbfa47c,{w:1.7,m:.36,l:.08,solid:.34,fh:3.4}),foot:5,roof:0xcfd0cb,rimCol:0xc9a474,rib:{every:6.8,w:.8,d:.5,col:0xcaa576},plantCol:0xd9d9d4,draw(p,g){sign(g,0,19.2,58.6,11,2.6,[.03,1],'REVENUE','#ffffff','#2a3f7a')}}))
 style(3657,214,()=>({h:77,look:glass(0x2b333a,0x59636a,{w:1.5,m:.05,l:.08,solid:.14,fh:3.6}),foot:5,roof:0x9da3a5,draw(p,g){slab(g,-9,13,15.9,17.4,8,58,0xdfe1df,13,'shell');slab(g,-9,9,15.9,17.4,66,6,0xdfe1df,13,'shell');for(let k=0;k<17;k++)slab(g,-9.1,13.1,17.4,17.5,9.6+k*3.4,.9,0x4c565c,13,'shell')}}))
 style(3678,190,()=>({h:33,look:glass(0x39444b,0xa9b0b2,{w:1.6,m:.05,l:.06,solid:.34,fh:3.4}),foot:4.6,curved:true,roof:0xb57a4c,rimCol:0xb4babb,plantCol:0xc9b79c,ledge:{every:3.4,h:.3,out:.45,col:0xb4babb}}))
 style(3576,210,()=>({h:48,look:windows(0xe5e0d0,{type:2,w:3.4,share:.66,sill:.3,head:2.5,fh:3.1}),foot:5,base:SHOP(0xcfcabd,5),curved:true,roof:0xcfd2d2,rimCol:0xe9e5d8,ledge:{every:3.1,h:.28,out:.7,col:0xefebdf},plantCol:0xb8c4ca}))
@@ -392,9 +392,9 @@ style(3705,336,()=>({h:32,look:windows(0xc79f74,{w:2.2,share:.56,fh:3.1,brick:1}
 style(3764,305,()=>({h:33,look:windows(0xd8cfbd,{w:2.7,share:.6,fh:3.1}),base:SHOP()}))
 style(3667,403,()=>({h:51,look:glass(0x3a3a36,0xc4b494,{w:2.1,m:.34,l:.1,solid:.36,fh:3.3}),foot:5,base:SHOP(0xbcae92,5),rib:{every:6.3,w:.7,d:.35,col:0xcdbe9f},plantCol:0xc4b494}))
 // black glass along the sides, and stone ends with upright fins
-style(3664,447,()=>{let BLACK=0x2b2d2f,STONE=0xcbbc9f;return {h:39,look:glass(0x24292d,0x3a3b3c,{w:2,m:.1,l:.08,solid:.28,fh:3.4}),base:SHOP(0xbdb096),rib:{every:2,w:.28,d:.55,col:BLACK},rimCol:BLACK,draw(p,g){
+style(3664,447,()=>{let BLACK=0x2b2d2f,STONE=0xcbbc9f;return {h:39,shops:false,look:glass(0x24292d,0x3a3b3c,{w:2,m:.1,l:.08,solid:.28,fh:3.4}),base:SHOP(0xbdb096),rib:{every:2,w:.28,d:.55,col:BLACK},rimCol:BLACK,draw(p,g){
  for(let q of [box4(g,18,24.9,-12.5,6.1),box4(g,-35.4,-28,-12.5,7.3)]){walls(q,-2,4.6,SHOP(0xbdb096));mass(q,4.6,40,windows(STONE,{w:2.3,share:.5,sill:.35,head:2.8,fh:3.4}),{rimCol:STONE});ribs(q,4.6,36.4,2.3,.55,.5,0xd6c8ac);bands(q,4.4,4.4,9,.5,1.5,0xc2b59a)}}}})
-style(3889,166,()=>({h:36,look:glass(0x14181b,0x2a2f33,{w:1.5,m:.03,l:.06,solid:.2,fh:3.6}),foot:5,base:glass(0x23292c,0x8f2f2b,{w:3,m:.05,l:.3,fh:5}),roof:0x9c9c98,plantK:.8,plantH:3,plantCol:0x8b8f90,draw(p,g){let P=[[-14.6,30],[14.6,30],[14.6,34],[-14.6,34]].map(q=>g.at(...q));mass(P,0,41,plain(0xe9e9e5),{edge:.4});slab(g,-16.6,-15.6,-46,46,5,.7,0xb83730,13,'shell');slab(g,-15,15,-47.4,-46,5,28,0xe3e3df,8,'shell')}}))
+style(3889,166,()=>({h:36,shops:false,look:glass(0x14181b,0x2a2f33,{w:1.5,m:.03,l:.06,solid:.2,fh:3.6}),foot:5,base:glass(0x23292c,0x8f2f2b,{w:3,m:.05,l:.3,fh:5}),roof:0x9c9c98,plantK:.8,plantH:3,plantCol:0x8b8f90,draw(p,g){let P=[[-14.6,30],[14.6,30],[14.6,34],[-14.6,34]].map(q=>g.at(...q));mass(P,0,41,plain(0xe9e9e5),{edge:.4});slab(g,-16.6,-15.6,-46,46,5,.7,0xb83730,13,'shell');slab(g,-15,15,-47.4,-46,5,28,0xe3e3df,8,'shell')}}))
 style(3826,127,()=>({h:38,look:glass(0x2c3337,0x8d9395,{w:3.1,m:.3,l:.14,solid:.24,fh:3.6}),foot:5,roof:0xdededa,rimCol:0xe3e3df,plantK:.62,plantH:3,plantCol:0x7b8184}))
 style(3776,87,()=>({h:31,look:glass(0x211f1e,0x5f544a,{w:3,m:.62,l:.2,solid:.4,fh:3.5}),foot:5,roof:0x7d838a,rimCol:0x5f544a}))
 style(3819,194,()=>({h:33,look:windows(0xdedfdc,{w:2.8,share:.62,fh:3.1}),base:SHOP(),roof:0xe3e3df}))
@@ -413,7 +413,7 @@ site('bowl',3663,-34,g=>{let cream=windows(0xefebdd,{type:4,w:3,share:.42,sill:.
   for(let v=-22;v<30;v+=6)slab(g,17.9,20.5,v-.3,v+.3,0,5,0xf5f2e8,13)}],
  [box4(g,-20,16,-24,30),56,0xefebdd,p=>{walls(p,9,49,cream);bands(p,12,49,12.4,.45,.35,0xf6f3ea,13);ribs(p,9,49,9,.7,.3,0xf6f3ea,8,13);hip(g,-20,16,-24,-6,49,5,0xb5553a);hip(g,-20,16,12,30,49,5,0xb5553a);mass(box4(g,-14,10,-6,12),49,54,cream,{roof:0xc9c2b2,rimCol:0xf6f3ea})
   drum(g,-2,3,5.2,54,58,windows(0xf3f0e5,{type:4,w:2.2,share:.4,sill:.6,head:3,fh:4,dark:0}),{n:16,roof:0x6d9a86,rise:5});post(g,-2,3,63,4,.18,0x7b8d84)}]]})
-site('bowl',3578,-30,g=>{let R=(...q)=>box4(g,...q),look=windows(0xe9e6dc,{type:2,w:3.6,share:.62,sill:.2,head:2.4,fh:3.1});return [[null,22,0xe9e6dc,p=>{walls(p,-2,4.4,SHOP(0xdedbd0));mass(p,4.4,20,look,{curved:true,roof:0xd2d0c7,rimCol:0xf0eee6});bands(p,7.5,20,3.1,.28,.8,0xf2f0e8,13);sign(g,45.8,-20,17,12,1.8,[1,-.1],'SUNSQUARE HOTEL','#8a5a2a')}],
+site('bowl',3578,-30,g=>{let R=(...q)=>box4(g,...q),look=windows(0xe9e6dc,{type:2,w:3.6,share:.62,sill:.2,head:2.4,fh:3.1});return [[null,22,0xe9e6dc,p=>{walls(p,-2,4.4,SHOP(0xdedbd0));mass(p,4.4,20,look,{curved:true,roof:0xd2d0c7,rimCol:0xf0eee6});bands(p,7.5,20,3.1,.28,.8,0xf2f0e8,13);sign(g,46.75,-20,17,12,1.8,[1,.094],'SUNSQUARE HOTEL','#8a5a2a')}],
  [R(4,42,-38,12),32,0xe9e6dc,p=>{mass(p,20,32,look,{roof:0xd2d0c7});bands(p,23,32,3.1,.28,.8,0xf2f0e8,13)}]]})
 
 // Hospital: dark glass, with a red landing pad on a frame over the roof
