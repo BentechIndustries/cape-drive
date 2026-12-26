@@ -66,9 +66,9 @@ for(let D of DIPS){
   strip(road,-D.half,D.half,0);strip(walks,-L,-D.half,.1);strip(walks,D.half,R,.1)
   for(let e of [-1,1]){let k=e*D.half;face(stuff,[at(u,k),at(i,k),at(i,k,.1),at(u,k,.1)],[-Q[i].nx*e,0,-Q[i].nz*e],kerb);face(stuff,[at(u,k,.103),at(i,k,.103),at(i,k+e*.15,.103),at(u,k+e*.15,.103)],[0,1,0],kerb)}
   if(D.line_&&i%3)face(lines,[at(u,-.06,.006),at(i,-.06,.006),at(i,.06,.006),at(u,.06,.006)],[0,1,0],shade(0xe6e4de))
-  // the walls: up to the ground beside them and a parapet above it, with a coping
-  for(let [d,o] of [[-L,-1],[R,1]]){let g=[u,i].map(k=>ground(k,d+o*.6)),f=[u,i].map(k=>at(k,d)[1]),up=[0,1].map(k=>g[k]-f[k]);if(max(...up)<.25)continue
-   let T_=[0,1].map(k=>max(g[k],f[k])+min(.55,max(0,up[k]-.2)*.8)),A=spotAt(Q[u],d),B=spotAt(Q[i],d),A_=spotAt(Q[u],d+o*.32),B_=spotAt(Q[i],d+o*.32),c=i%4<2?wall:shade(D.wall,.97),nx=-Q[i].nx*o,nz=-Q[i].nz*o
+  // the walls: up to the ground beside them and a parapet above it, with a coping. Under the bridge they reach up to it and carry it
+  for(let [d,o] of [[-L,-1],[R,1]]){let g=[u,i].map(k=>ground(k,d+o*.6)),f=[u,i].map(k=>at(k,d)[1]),up=[0,1].map(k=>g[k]-f[k]),carries=Q[i].s>D.deck[0]&&Q[u].s<D.deck[1];if(max(...up)<.25&&!carries)continue
+   let T_=[0,1].map(k=>max(g[k],f[k],carries?D.top-.95:-99)+(carries?0:min(.55,max(0,up[k]-.2)*.8))),A=spotAt(Q[u],d),B=spotAt(Q[i],d),A_=spotAt(Q[u],d+o*.32),B_=spotAt(Q[i],d+o*.32),c=i%4<2?wall:shade(D.wall,.97),nx=-Q[i].nx*o,nz=-Q[i].nz*o
    face(stuff,[[A[0],f[0]-.3,A[1]],[B[0],f[1]-.3,B[1]],[B[0],T_[1],B[1]],[A[0],T_[0],A[1]]],[nx,0,nz],c);face(stuff,[[A_[0],g[0]-.4,A_[1]],[B_[0],g[1]-.4,B_[1]],[B_[0],T_[1],B_[1]],[A_[0],T_[0],A_[1]]],[-nx,0,-nz],c)
    face(stuff,[[A[0],T_[0],A[1]],[B[0],T_[1],B[1]],[B_[0],T_[1],B_[1]],[A_[0],T_[0],A_[1]]],[0,1,0],stone);solid(A[0],A[1],B[0],B[1],.16,false,false,min(...f)-1,max(...T_)+.9)}}
  // on the walls: two steel tubes on posts, or a fence of pales
