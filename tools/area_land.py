@@ -30,16 +30,20 @@ def table(name, start):
     return json.loads(open(os.path.join(city.OUT, name), encoding='utf8').read()[len(start):])
 
 
-def unsqueezed(text):
-    """The other way round of squeezed() in tools/island.py: metres for each point of the grid."""
-    b = base64.b64decode(text); r = np.zeros(HW * HN, np.int64); k = o = 0
+def steps(text):
+    """What squeezed() has packed, here and in tools/island.py: one number for each point of the grid."""
+    b, r, k = base64.b64decode(text), [], 0
     while k < len(b):
         d = b[k]; k += 1
-        if d == 255: o += b[k]; k += 1; continue
-        if d: r[o] = d - 128
-        else: r[o] = b[k] + b[k + 1] * 256 - 32768; k += 2
-        o += 1
-    return r.reshape(HN, HW).cumsum(0).cumsum(1) / 20 - 30
+        if d == 255: r += [0] * b[k]; k += 1
+        elif d: r.append(d - 128)
+        else: r.append(b[k] + b[k + 1] * 256 - 32768); k += 2
+    return np.array(r, np.int64)
+
+
+def unsqueezed(text):
+    """Metres for each point of the grid of tools/island.py."""
+    return steps(text).reshape(HN, HW).cumsum(0).cumsum(1) / 20 - 30
 
 
 def heights():
