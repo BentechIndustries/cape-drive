@@ -90,8 +90,9 @@ function settle(dt,duck,w){
  let go=[vx,vz],pull=dt&&h.mode==='foot'&&h.grounded?((go[0]-was[0])*cos(yaw)-(go[1]-was[1])*sin(yaw))/dt:0;was=go
  h.bank+=(clamp(-pull*.0022,-.035,.035)-h.bank)*(1-Math.exp(-dt*6))
  jolted+=(h.jolt-jolted)*(1-Math.exp(-dt*45))}
-// Once a frame: the faster, the wider. The degrees of view
+// Once a frame: the faster, the wider. The degrees of view. The arms, the legs, the wind and the breath go with it
 function look(dt){
+ CITY.limbs.tick(dt);CITY.airs(dt)
  let free=(hero.mode==='foot'||hero.mode==='move')&&!CITY.glide?.flying,k=free?clamp((hypot(vx,vz,hero.grounded?0:vy*.6)-4.2)/(TOP-4.2),0,1):0
  return fov+=(WIDE+WIDER*k*k*(3-2*k)-fov)*(1-Math.exp(-dt*2.4))}
 
