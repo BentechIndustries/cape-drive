@@ -44,13 +44,15 @@ function clearOf(line,half,houses){
 function flight(k,area,B){ // laid once: the floors that it adds for feet and wheels stay
  if(made[k])return made[k]
  let [width,look,rail]=rows[k],houses=B.filter(b=>b[5]!=='roof'&&meet(around(b[2],0),boxes[k])).map(b=>b[2]),joins=boxes.flatMap((b,j)=>j!==k&&meet(b,boxes[k])?[j]:[])
- return made[k]=clearOf(lines[k],width/2,houses).map(line=>{
+ made[k]=clearOf(lines[k],width/2,houses).map(line=>{
   let rise=(raise(line).at(-1)[2]??gnd(...line.at(-1)))-gnd(...line[0]),pick=hash(...line[0]),coast=COAST.includes(area),side=pick*7%1<.5?'left':'right'
   // the map has left and right along the line, CITY.stairs as seen going up
   let hold=rail==='b'?'both':rail==='l'||rail==='r'?rail==='l'===rise>=0?'left':'right':rail==='m'?width>1.5?'middle':side:rail==='y'||!rail&&Math.abs(rise)>TALL?width>=2.4||width>1.8&&pick<.25?'middle':side:undefined
   return Object.assign(CITY.stairs(raise(line),width,{rail:hold,look:{wood:WOOD,earth:EARTH,metal:METAL}[look]||(look||!coast?look||'concrete':PLASTER),kerb:look==='wood'||look==='metal'||look==='earth'?0:coast?.3:.12,
    least:line.every(p=>CITY.median(...p))?.5:.1, // where the game's ground is flat there are no steps, and a slab would lie about. On the divider of a road it needs more
-   open:joins.length?(x,z)=>joins.some(j=>off(lines[j],x,z)<rows[j][0]/2-.05):undefined}),{line})})}
+   open:joins.length?(x,z)=>joins.some(j=>off(lines[j],x,z)<rows[j][0]/2-.05):undefined}),{line})})
+ for(let s of made[k])CITY.flights.banks?.get(lines[k][0].join())?.(s) // earth against its sides
+ return made[k]}
 CITY.publicSteps=(area,i,j,data)=>{
  if(!squares.has(i+'_'+j))return
  for(let k of at[area+'/'+i+'_'+j]||[])for(let s of flight(k,area,data.B))(data.local??=[]).push(...s.local.filter(([x,z])=>Math.floor(x/500)===i&&Math.floor(z/500)===j))
