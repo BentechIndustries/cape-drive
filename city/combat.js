@@ -429,6 +429,7 @@ function baton(){
  bar(.0165,-.09,.09);bar(.0135,.09,.47);bar(.0175,.455,.47);o.visible=o.userData.solid=false;return o}
 // What somebody had in the hand falls to the ground when they go down, and city/weapons.js lets the player pick it up. h.keeps: they never lose it.
 function letsGo(h,dx,dz){
+ let l=Math.max(1,hypot(dx,dz));dx/=l;dz/=l
  if(!CITY.weapons||h.keeps)return
  if(h.pistol&&!h.pistol.gone){let o=CITY.weapons.make('pistol',{rounds:CITY.armed.lose(h)});CITY.weapons.loose(o,h.pistol.gun.position,h.pistol.gun.quaternion,[dx*.5+chance(-1,1),1.6,dz*.5+chance(-1,1)]);return}
  let id=tool(h);if(!id)return
@@ -1106,7 +1107,7 @@ function live(h,dt){
  b.t+=dt;if(b.blind>0)b.blind-=dt;else if(h.spare||b.draw)drawSpare(h)
  if(h.rag){
   b.lay=null;h.tossed=false
-  if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';front.delete(h);if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}} // the car
+  if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';front.delete(h);if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}else letsGo(h,h.x-p.x,h.z-p.z)} // the car
   if(!b.out)CITY.ragdoll.wake(h);integrateRag(h,dt)
   h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
@@ -1797,7 +1798,7 @@ function maul(h,dx,dz,much){
  let b=involve(h,false);if(b.lay||b.rise||b.out)return
  b.hp-=much;impactSound('punch',8,h)
  if(b.hp>0){layDown(h,'fall',dx,dz);return}
- front.delete(h);topple(h,dx,dz,'punch');b.rag=h.rag;b.out=true;b.t=0;b.wait=chance(14,22);b.act='down'}
+ letsGo(h,dx,dz);front.delete(h);topple(h,dx,dz,'punch');b.rag=h.rag;b.out=true;b.t=0;b.wait=chance(14,22);b.act='down'}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
 const api={moves:PUNCHED,tool,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,kickOff,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,attack,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}

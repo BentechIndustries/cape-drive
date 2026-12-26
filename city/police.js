@@ -229,10 +229,10 @@ function tend(h,dt){
  if(b.act==='leave'){p.send(h);return} // on his feet again, and done with fighting
  if(h.home&&b.act==='go'&&walk){p.goHome(h);return}
  if(!walk){
-  if(h.sees&&!h.home&&measured<2.5||hot&&h.sees)h.how=aim(h)
+  if(h.sees&&!h.home&&!p.fled()||hot&&h.sees)h.how=aim(h)
   dragged=dragged||fight.state().health<.5
-  if(war&&!dragged&&measured<2.5&&d<40&&!h.home){h.pull=0;battle(h,d,dt);return} // nobody walks up to a car that is shot from
-  if(measured<2.5&&d<35&&p!==grabs()&&!h.home){engage(h,d,dt);return} // the two of one car pull the player out, and the others hold them at gunpoint
+  if(war&&!dragged&&!p.fled()&&d<FAR_OUT&&!h.home){h.pull=0;battle(h,d,dt);return} // nobody walks up to a car that is shot from
+  if(!p.fled()&&d<FAR_OUT&&p!==grabs()&&!h.home){engage(h,d,dt);return} // the two of one car pull the player out, and the others hold them at gunpoint
   p.sitting(h,d,()=>{if(!h.told){h.told=1.3;shout(h,'outcar');spoke=4}h.told-=dt;b.wait=.3;return h.told<.05});return}
  h.told=0;dragged=false
  if(h.pull){h.pull=0;hold(h)} // the player is out of the car
