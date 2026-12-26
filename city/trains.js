@@ -81,8 +81,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(![...cells.values()].some(c=>c.parts.length&&Math.abs(c.x-(i+.5)*500)<400&&Math.abs(c.z-(j+.5)*500)<400))return
  let near=platforms.filter(p=>p.some(q=>Math.abs(q[0]-(i+.5)*500)<300&&Math.abs(q[1]-(j+.5)*500)<300))
  data.trees=(data.trees||[]).filter(r=>railBy(r[0],r[1])>Math.min(6,2+(r[4]||6)*.4)&&!near.some(p=>CITY.in(r[0],r[1],[p])))
- // the map has some footbridges as buildings standing on the line that the trains take
- data.B=data.B.filter(b=>{if(b[1]>350)return true
+ // the map has some footbridges as buildings standing on the line that the trains take. What is meant to be over it, like the deck of the station, stays
+ data.B=data.B.filter(b=>{if(b[1]>350||b.over)return true
   let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
   return !ways.some(([,,p])=>p.some(([u,v],k)=>{if(!k)return false;let [e,f]=p[k-1];if(Math.min(e,u)>x1||Math.max(e,u)<x0||Math.min(f,v)>z1||Math.max(f,v)<z0)return false
    let n=Math.ceil(hypot(u-e,v-f)/2);for(let t=0;t<=n;t++)if(CITY.in(e+(u-e)*t/n,f+(v-f)*t/n,[b[2]]))return true;return false}))})})
