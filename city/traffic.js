@@ -656,6 +656,7 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'&&(limit>1.6||d>L)?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
+ for(let b of CITY.baboons?.list||[])if(Math.abs(b.at.y-y)<2.2&&b.mode!=='car'&&b.mode!=='ride')avoid(b.at.x,b.at.z,1.1)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27&&!(Math.abs((h.up??y)-y)>2.2))avoid(h.x,h.z,1.15)
  for(let c of CITY.patrol?.cars()||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
  for(let c of CITY.patrol?.cars()||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})

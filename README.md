@@ -465,6 +465,17 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 * Away from the bridges they keep off the railway and its platforms as well (`byRails()`).
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
+## Baboons
+
+Chacma baboons live on the mountains and along their edges, in troops of up to 13 and as big males who go about alone: Chapman's Peak Drive, Suikerbossie, the harbour and the upper edges of Hout Bay, Victoria Road, Constantia Nek, Constantia, Devil's Peak and the top of Table Mountain. A few of those places are not open yet, and the baboons are there as soon as they are. There are none on Lion's Head, on Signal Hill or in the city. The list is `HOMES` in `city/baboons.js`.
+
+* **At peace** they sit about on the ground, on walls and on roofs, eat, turn over stones, groom each other, sleep and play. The small ones ride on their mothers' backs, and after a while the whole troop moves on. Stand still among them in a car and one climbs on top.
+* **Stay too close**, run at them or hoot, and the biggest male comes forward, stares, slaps the ground and shows his teeth. Back off, or they all attack. Hit one or run one over, and they attack at once. Some troops are in a bad mood and start by themselves.
+* **On the attack** they go for you, for passers-by and for cars. They gallop at 40 km/h, jump on people and bite, throw stones, sticks and oranges, pound on cars, and go straight up any wall. `F` hits one, `Q` dodges, `R` throws off one that hangs on to you, and brakes or a sharp turn throw them off the car.
+* **The police** are phoned by somebody who sees it. Two officers drive out and shoot over the baboons' heads until they all run up the mountain. That has nothing to do with you: you are not wanted for it.
+
+Their body, fur and movements are their own, not those of the people in the game. `tools/baboon.py` makes the body (`city/baboon-data.js`), `city/baboon-body.js` draws it, `city/baboon-moves.js` has the way they walk, gallop, climb, sit and bite, and `city/baboons.js` what they are up to. Their voices are worked out in the browser. To see an attack without the wait, go to a troop and type `CITY.baboons.now()` in the browser's console.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`. The driving, getting out and in, and the lettering are in `city/patrol.js`, which [the police](#the-police) use too.

@@ -14,7 +14,8 @@ const GRIP=.085,LONG=.145,TOP=.052 // from the wrist to the grip; the muzzle is 
 const V3=T.Vector3,fight=CITY.combat,{hero,solids}=onfoot,chance=(a,b)=>a+Math.random()*(b-a)
 const crouched=()=>hero.tall<1.5
 // what he points at: the player's chest, or whoever sits at the wheel of the player's car
-const mark=to=>walk?to.set(person.x,hero.y+(crouched()?.7:1.1),person.z):to.set(pos.x+.36*cos(a),ride.y+1.05,pos.z-.36*sin(a))
+// or at the baboon he is to chase off (h.quarry)
+const mark=(to,h)=>h?.quarry?to.copy(h.quarry.at).setY(h.quarry.at.y+.35):walk?to.set(person.x,hero.y+(crouched()?.7:1.1),person.z):to.set(pos.x+.36*cos(a),ride.y+1.05,pos.z-.36*sin(a))
 const feet=h=>h.up??(mall?.on?0:gnd(h.x,h.z)-shoreDrop(h.x,h.z))
 
 // ---------------------------------------------------------------- the sound of a shot, made here
@@ -69,6 +70,8 @@ function step(h,dt,how='low'){
 // Distance, running, a slide or a dodge make him miss, and a crouch a little. A driver sits behind steel: it hurts less, and
 // never so much that it knocks them out at the wheel
 function shoot(h){
+ if(h.quarry){ // over its head, or into the ground in front of it
+  let p=h.pistol,to=mark(p.to,h);p.shot=0;impactSound('shot',26,h);to.x+=chance(-.8,.8);to.z+=chance(-.8,.8);to.y+=Math.random()<.5?chance(.5,1.2):-.35;h.unit.errand?.shot(h.quarry);return}
  let p=h.pistol,at=mark(new V3()),d=hypot(at.x-h.x,at.z-h.z),pace=walk?hypot(vx,vz):measured
  let miss=.08+.022*d+(pace>4.2?.38:pace>1.5?.12:0)+(walk&&(hero.slide||hero.dodge||hero.tuck)?.45:0)+(walk&&crouched()?.1:0),hit=sees(h)&&Math.random()>miss
  p.shot=0;p.to.copy(at);impactSound('shot',26,h)
@@ -79,7 +82,7 @@ function shoot(h){
 // ---------------------------------------------------------------- the arms, and the things themselves
 const at_=new V3(),to_=new V3(),pole=new V3(),fore=new V3(),dir=new V3(),low_=new V3(),up_=new V3(0,1,0),nil=new V3(),mat=new T.Matrix4()
 // how far up or down the player's chest is from his shoulders, as the slope of the line between them
-const slope=h=>{let t=mark(at_);return(t.y-feet(h)-1.38*h.scale)/Math.max(1.5,hypot(t.x-h.x,t.z-h.z))}
+const slope=h=>{let t=mark(at_,h);return(t.y-feet(h)-1.38*h.scale)/Math.max(1.5,hypot(t.x-h.x,t.z-h.z))}
 function pose(h){ // 9 to 11 is his right arm, 12 to 14 the left
  if(busy(h))return
  let {q,scale:k,body:B}=h,r=h.yaw??h.r,s=sin(r),c=cos(r),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,mx=(q[9].x+q[12].x)/2,my=(q[9].y+q[12].y)/2,mz=(q[9].z+q[12].z)/2
@@ -92,13 +95,13 @@ function show(h){
  if(limp(h))dir.copy(fore)
  else{
   let t=ease(p.raise);low_.set(sin(r)*.55,-.83,cos(r)*.55)
-  if(t>0){mark(dir).sub(gun.position);dir.y-=TOP;dir.normalize();dir.lerp(low_,1-t);dir.y+=Math.max(0,1-p.shot/.16)*.12}else dir.copy(low_)
+  if(t>0){mark(dir,h).sub(gun.position);dir.y-=TOP;dir.normalize();dir.lerp(low_,1-t);dir.y+=Math.max(0,1-p.shot/.16)*.12}else dir.copy(low_)
   dir.normalize()}
  gun.quaternion.setFromRotationMatrix(mat.lookAt(dir,nil,up_));gun.scale.setScalar(k);gun.visible=true
  if(p.raise<1||limp(h))return
  let aim=clamp(p.aim/AIM,0,1),gone=p.shot<.1;if(!gone&&!aim)return
  flash.position.set(0,TOP,LONG).applyQuaternion(gun.quaternion).multiplyScalar(k).add(gun.position)
- let l=gone?flash.position.distanceTo(p.to):mark(at_).distanceTo(flash.position),w=gone?.02:.004+.008*aim
+ let l=gone?flash.position.distanceTo(p.to):mark(at_,h).distanceTo(flash.position),w=gone?.02:.004+.008*aim
  line.position.copy(flash.position);line.quaternion.copy(gone?gun.quaternion.clone().setFromRotationMatrix(mat.lookAt(p.to,flash.position,up_)):gun.quaternion);line.scale.set(w,w,l);line.visible=true
  flash.quaternion.copy(gun.quaternion);flash.scale.set(.11,.08,.2);flash.visible=p.shot<.06}
 return {arm,step,pose,sees,feet,limp,sound}})()

@@ -229,6 +229,10 @@ mall
 cavendish-inside
 cavendish
 warehouse
+baboon-data
+baboon-body
+baboon-moves
+baboons
 // the start screen, the buttons of a phone and the pause menu. These stay last
 aerial
 map-photo
