@@ -205,7 +205,7 @@ CITY.tile=(area,i,j,data)=>{
    cuts.sort((a,b)=>a-b)
    for(let i=1;i<cuts.length;i++){
     let [s,e]=[cuts[i-1],cuts[i]],at=t=>t===0?path[k-1]:t===1?path[k]:[x+(u-x)*t,z+(v-z)*t],q=quarter(x+(u-x)*(s+e)/2,z+(v-z)*(s+e)/2)
-    if(q!==own){own=q;(q.things.curbs??=[]).push(run=[at(s)])}
+    if(q!==own){own=q;let [X,Z]=at(s);(q.things.curbs??=[]).push(run=[path[0][2]?[X,Z,path[0][2]]:[X,Z]])} // each part keeps the paint of the whole
     run.push(at(e))}}}
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0

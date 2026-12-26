@@ -129,29 +129,11 @@ const ROWS=[
  [478,-40,{hand:'werdmuller',floors:3,wall:0x9a9a90}],
  [531,-20,{hand:'threeBuildings',floors:1,wall:0xdcc9ab}],[553,-15,{hand:'butchery',floors:1,wall:0xa4adb9}],[570,-20,{hand:'frydays',floors:1,wall:0xc9c5bc}],[596,-18,{hand:'capeTown',floors:2,wall:0xb9bfc4}],
  [640,-35,{hand:'mazda',floors:7,wall:0xb9b3a9}],
- [718,-30,{cut:[ // three white showrooms, and the round glass corner at Stanhope Road
-  [-1e4,703,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:1,bay:3.6,frac:.62,sill:.7,head:2.9,top:.8,shops:false,cover:0,
-   more(k){k.words('CHERY',690,k.first+4.2,1.3,4.4,WHITE,{back:BLACK});k.all(-.2,1.5,.2,0xe2e1dc);k.words('PARKING',690,k.first+2.3,.6,3,WHITE,{back:BLACK})},sides:true}],
-  [703,724,{...late,floors:4,high:3.6,wall:WHITE,trim:0xe4e3de,kind:3,bay:4.6,frac:.72,sill:.7,head:2.9,top:.8,board:0x3aa53f,slab:WHITE,cover:0,mute:['To Let'],shops:['Medical','Europcar','To Let','BMW'],
-   more(k){k.glass(717,722,.2,12.6,0x4b5860,{bay:1.7,rows:4,frame:0xc9cccd});k.posts(716.4,722.6,6,0,14.4,.5,.6,WHITE);k.slab(716.4,722.6,13.6,1.4,.6,WHITE);k.words('TO LET',719.5,14.2,.7,3,BLACK,{out:.7})}}],
-  [724,744,{...late,floors:3,high:3.7,wall:WHITE,trim:0xe4e3de,kind:3,bay:3.2,frac:.7,sill:1.3,head:2.6,top:.8,board:WHITE,slab:WHITE,cover:0,shops:['BMW','BMW Constantia','BMW Constantia']}],
-  [744,1e4,{...late,floors:2,high:5,wall:0xe9e9e6,trim:0xc9cbcb,kind:3,bay:1.6,frac:.96,sill:.1,head:4.8,top:1.4,shops:false,cover:0,more(k){k.all(9.6,.35,1.8,0xb9bdc0);for(let n=round(k.l/1.2),i=0;i<n;i++)k.part(((i+.5)/n-.5)*k.l,.1,10,.1,.1,2.1,0x8d9296);if(k.on(752))k.words('TEST DRIVE',752,3.2,1,4.6,WHITE)},sides:true}]]}],
- [800,-25,{...late,floors:1,high:5.4,wall:0x43484c,trim:0x8d9296,kind:3,bay:2.6,frac:.98,sill:.35,head:4.5,top:.5,shops:false,cover:0, // Velocity: a glass showroom under a roof that leans out
-  more(k){k.all(5.2,.3,1.9,0xaeb3b5);k.all(5.5,.1,2,0x777c80);k.posts(-1e4,1e4,5.2,0,5.2,.12,.12,0xc9cccd,13,1.4);if(k.l>9&&k.on(808))k.words('VELOCITY',808,4.7,.8,6,0xb9d648);else if(k.l>7)k.part(0,.03,4.3,.75,k.l*.6,.06,0x2b2f2b)},sides:true}],
- [850,-30,{...late,floors:5,high:3.4,wall:0xefeee9,trim:0xe2e1dc,kind:3,bay:1.5,frac:.97,sill:1.2,head:2.9,top:.1,shops:false,cover:0, // 227 Main Road: white bands and strips of windows over a red-brown fascia
-  more(k){k.all(-.2,3.4,.05,0x3a3835);k.glass(850,858,.1,2.9,0x3a4248,{bay:2,frame:0xd8d8d4});k.all(3,1.2,3.4,0x8a4738);k.columns(-1e4,1e4,7.8,2.8,3.1,.25,0x5b5651,{square:true});k.all(k.top-3.2,.12,1.5,0xefeee9);k.slab(-1e4,1e4,k.top-3,2.6,.06,0x4b5156);k.all(k.top-.1,.3,1.8,0x8f9294);k.words('227',866,k.first+3.6,.8,1.8,CHARCOAL)},sides:true}],
- [1012,-24,{cut:[
-  [-1e4,1003,{...late,floors:1,high:4.2,wall:0xe8e7e2,trim:0xd0d2d2,kind:0,top:.2,board:0x23468f,slab:0xe8e7e2,shops:['Supa Quick','Tyres','Supa Quick'], // a roof in zigzag over the workshop
-   more(k){let n=5;for(let i=0;i<n;i++){let s=980+i*4.6;k.shape([[s,4.1],[s+2.3,5.3],[s+4.6,4.1],[s+4.6,3.8],[s+2.3,4.9],[s,3.8]],0xe4e5e2,2.5)}}}],
-  [1003,1e4,{...late,floors:1,high:4.4,wall:0x33363a,trim:0x33363a,kind:0,top:.6,board:BLACK,slab:0x33363a,cover:0,mute:true,shops:['Auto 1','Auto 1','Car Parts','Auto 1','Car Parts','Auto 1'],
-   more(k){k.slab(1003,1046,3.2,1.6,.35,BLACK);k.slab(1003,1046,3.05,.14,.4,RED);k.words('AUTO 1',1024,4.1,1.2,6,WHITE,{out:.42});for(let i=0;i<12;i++)if(i<4||i>7)k.slab(1004.5+i*3.4,1007+i*3.4,3.75,.7,.4,[0xe9e7e2,0x3a7a3f,RED,0x2a55a4,0xe2b22d][i%5])}}]]}],
- [1075,-25,{...late,floors:2,high:4.1,wall:0xb9b7b0,trim:0xa5a39c,kind:0,top:.5,board:0x2f3436,slab:0xaeaca5,cover:0,mute:true,shops:['Cape Eye Hospital','Cape Eye Hospital','Cape Eye Hospital','Pharmacy','Pharmacy','Essential Health','Medical','Kingsbury Hospital','Kingsbury Hospital'], // the hospital: a tower on a long base
-  more(k){k.slab(1046,1106,3.3,1.9,.5,0xb0aea7);k.slab(1050,1066,3.6,1.1,.56,WHITE);k.words('CAPE EYE HOSPITAL',1058,4.15,.75,13,NAVY,{out:.64});k.slab(1068,1092,3.6,1.1,.56,0x2f3436);k.words('ESSENTIAL HEALTH PHARMACY',1080,4.15,.65,17,0xe8e2d0,{out:.64});k.posts(1047,1105,6.6,-.2,3.6,.6,.35,0xb9b7b0,8);k.posts(1046,1106,2.4,k.top+.5,1,.05,.05,0x8f9294);k.slab(1046,1106,k.top+1.5,.06,.06,0x8f9294)},
-  over:[[[spot(1052,-13),spot(1091,-13),spot(1091,-31),spot(1052,-31)],7,{...late,high:3.5,wall:0xc3c1ba,trim:0xaeaca5,kind:1,bay:3.6,frac:.8,sill:.8,head:2.5,top:.8,fins:0xc3c1ba,shops:false}]]}],
- [1118,-15,{...cottage,floors:1,high:3.4,wall:WHITE,trim:0x3d4145,roof:0x9a5a3c}],[1127,-16,{...cottage,floors:1,high:3.4,wall:0xe9e7e0,trim:WHITE,roof:0x8f5238}],[1141,-15,{...cottage,floors:1,high:3.4,wall:WHITE,trim:0x3d4145,roof:0x9a5a3c}],
- [1171,-28,{...flats,floors:3,high:3.1,wall:0x8b9097,trim:0xa6abb1,bay:3.4,frac:.6,kind:1,rails:'solid',whole:false,reach:1.4,top:.6,shops:false}],
- [1246,-19,{...flats,floors:3,high:3.1,flat:false,wall:0xe9e3cf,trim:WHITE,bay:3.2,frac:.55,kind:1,rails:'solid',whole:false,reach:1.3,roof:0x6d6760,shops:false}],
- [1296,-20,{outline:[[1284,-13.5],[1310,-13.5],[1312,-33],[1286,-33]],...flats,floors:7,high:3.1,wall:0xf1f1ee,trim:0xf1f1ee,bay:3.4,frac:.6,kind:1,rails:'solid',whole:true,reach:1.5,top:1.1,shops:false,dark:1}],
+ [718,-30,{cut:[[-1e4,724,{hand:'chery',floors:3,wall:0xd9d9d7}],[724,1e4,{hand:'bmw',floors:3,wall:0xd9d9d7}]]}], // from here on drawn in claremont-south.js
+ [800,-25,{hand:'velocity',floors:2,wall:0xb9bfc4}],[850,-30,{hand:'w227',floors:4,wall:0xdfe1e4}],
+ [954,-52,{hand:'library',floors:2,wall:0xdcd7cb}],[1012,-24,{hand:'hiq',floors:1,wall:0xd8d8d4}],[996,-45,{hand:'harfield',floors:6,wall:0x9d7150}],[1075,-25,{hand:'eye',floors:6,wall:0xd2d1cd}],
+ [1118,-15,{hand:'cot247',floors:1,wall:0xe9e7e2}],[1127,-16,{hand:'cot249',floors:1,wall:0xe9e7e2}],[1141,-15,{hand:'cot251',floors:1,wall:0xe9e7e2}],
+ [1171,-28,{hand:'greyFlats',floors:3,wall:0x7f8393}],[1198,-19,{hand:'birdlife',floors:1,wall:0xe6e5e1}],[1246,-19,{hand:'w259',floors:3,wall:0xddd5c4}],[1293,-20,{hand:'crescent',floors:6,wall:0xe9e9ea}],
  // ================================================ the mountain side
  [50,28,{...late,floors:2,high:4.3,wall:0xe9eae8,trim:0xd6d8d7,kind:0,top:.7,board:0x2f3437,slab:0xc9cccb,shops:['Grannygoose','Grannygoose','Furniture','@home','@home','@home','@home'], // Concentrix, white, its round corner towards Protea Road
   more(k){k.all(k.first-.02,.4,2.8,0xb5b9b9);for(let y=k.first+1.2;y<k.top;y+=1.3)k.all(y,.04,.06,0xc3c6c5)},sides:true,
@@ -186,17 +168,12 @@ const ROWS=[
  [556,18,{hand:'groveExchange',floors:3,wall:0xb1afaa}],
  [577,20,{hand:'denims',floors:3,wall:0x9aa2a9}],[591.5,16,{hand:'eloans',floors:2,wall:0x5c5f65}],[615,40,{hand:'storAge',floors:3,wall:0x474a50}],
  [1052,27,{hand:'cottage',floors:1,wall:0xb9444a,fresh:true,outline:[[1054.6,23.55],[1056.27,30.24],[1049.87,31.84],[1048.2,25.15]]}], // the keeper's cottage in Arderne Gardens, which the map leaves out
- [828,30,{...late,floors:4,high:3.8,wall:0x9d9384,trim:0x8a8072,kind:0,top:.2,shops:false,cover:0,more:twenty,sides:true}], // 20 on Main: arches below, a white pergola round the roof
- [867,30,{...late,floors:2,high:3.7,wall:0x43474b,trim:0x34373b,kind:0,top:.5,shops:false,cover:0,more(k){k.glass(856,878,k.first+.9,2,0x5d686f,{bay:1.4,frame:0xc3c6c8});k.slab(856,878,k.first-.2,.35,1.5,0x2b2e32);k.posts(856,878,1.6,k.first+.15,.95,.06,.06,0x2b2e32,13,1.4);k.slab(856,878,k.first+1.05,.06,1.5,0x2b2e32);for(let s of [861,867,873])k.slab(s-1.9,s+1.9,.1,2.6,.05,0x34373b)}}],
- [885,30,{cut:[
-  [-1e4,884.5,{...late,floors:1,high:4.6,wall:0x2e2b29,trim:0x2e2b29,kind:0,top:.6,board:0x231f1d,slab:0x2e2b29,shops:['Restaurant'],more(k){k.columns(877,884,3,2.4,3.4,.09,0x6b4a30,{square:true})}}],
-  [884.5,1e4,{...late,floors:1,high:4.9,wall:0x24272a,trim:0x24272a,kind:0,top:1.1,board:0x1d5a3c,slab:0x24272a,cover:0,mute:true,shops:['Beds','The Bed Centre'],more(k){k.slab(884,896,4.1,1.5,.4,0x1d5a3c);k.words('THE BED CENTRE',889.5,4.85,.9,8,WHITE,{out:.5})}}]]}],
- [910,43,{...flats,floors:3,high:3.4,wall:0x959aa2,trim:WHITE,bay:2.8,frac:.42,kind:4,sill:.8,head:2.4,top:.9,shops:false}],
- [980,28,{...flats,floors:3,high:3,wall:0xe3d8c4,trim:0xefe9da,bay:3.4,frac:.6,kind:1,rails:'solid',whole:false,reach:1.3,top:.3,shops:false}],
- [1192,26,{...cottage,cover:0,floors:2,high:3,wall:WHITE,trim:CHARCOAL,roof:0x8f8473}],
+ [828,30,{hand:'main200',floors:4,wall:0x9d9384}],[867,30,{hand:'hall',floors:2,wall:0x43474b}],[885,30,{hand:'beds',floors:1,wall:0x2e2b29}],[903,45,{hand:'yardHouse',floors:3,wall:0x959aa2}],
+ [939,30,{hand:'bp',open:true,floors:1,wall:0xe9ebeb}],[947,50,{hand:'bpShop',floors:1,wall:0xe9ebeb}],[980,36,{hand:'cornerFlats',floors:3,wall:0xe3d8c4}],
+ [1192,26,{hand:'firs',floors:2,wall:0xe3e4e2}],
  [1231,20,{...cottage,cover:0,floors:2,high:3,wall:WHITE,trim:WHITE,roof:0x4c4b4c}]]
 // buildings of the map that the fronts above take the place of
-const GONE=[[1315,-23],[723.3,27.9],[707.3,67.2],[705.9,73],[716.2,85.6]]
+const GONE=[[1315,-23],[923,31],[968,22],[933,-25],[940,-15],[723.3,27.9],[707.3,67.2],[705.9,73],[716.2,85.6]]
 
 // ---------------------------------------------------------------- fronts that need more than a few pieces
 function roundWindow(k,q,y,r){let {x,z,nx,nz}=k.e,cx=x+q*nz,cz=z-q*nx;for(let [g,o,c] of [[r+.1,.14,0xf0eee8],[r,.16,0x2b343c]])face('trim',Array.from({length:14},(_,i)=>{let t=i*2*PI/14;return [cx+g*cos(t)*nz+nx*o,k.y0+y+g*sin(t),cz-g*cos(t)*nx+nz*o]}),[nx,0,nz],seen(c).getHex(),13)}
@@ -222,16 +199,6 @@ function connect(k){
  if(k.l>25&&nz>-.7)return // the sides that look at Dreyer Street and the neighbour stay plain
  for(let y of [k.first+1.3,k.first+3.2])k.all(y,.04,.05,0xcfc3a2);for(let n=round(k.l/2.9),i=0;i<=n;i++)k.part((i/n-.5)*(k.l-.05),.02,k.first+.4,k.top-k.first+.6,.05,.05,0xcfc3a2)
  k.all(k.top+.9,.45,.45,0xefe7d2);k.all(k.top-.05,.12,.12,0xd3cebf);k.all(3.55,.5,2.2,0xd6d1c3);k.all(.1,2.6,.05,0x3f4a4f)}
-function twenty(k){
- let S=k.l,WALL=0x9d9384,n=max(1,round(S/7.4)),w=S/n,main=k.on(828)&&S>30
- k.all(k.first-.35,.35,.3,0xb3a999);k.all(k.first+.1,.1,.18,0x8a8072);for(let i=1;i<9;i++)k.all(i*.42-.1,.03,.036,0x8a8072)
- k.all(k.first+7.5,.45,.55,0xb3a999)
- let mid=(n-1)/2;for(let i=0;i<n;i++){let q=((i+.5)/n-.5)*S,{x,z,nx,nz}=k.e,X=x+q*nz,Z=z-q*nx,door=main&&i===Math.ceil(mid)
-  if(door){k.part(q,.03,.2,11,5,.05,0x2f3840);for(let j=-2;j<=2;j++)k.part(q+j*1.15,.08,.2,11,.09,.06,0x6d6960);for(let j=1;j<5;j++)k.part(q,.08,j*2.2,.09,5,.06,0x6d6960);k.part(q,.03,4,.6,5.4,.7,0xb3a999);lettering('20 ON MAIN',X+nx*.8,k.y0+8.4,Z+nz*.8,4.4,.8,nx,nz,WHITE);continue}
-  level(k.y0);opening(X,Z,.35,4.6,2.7,nx,nz,seen(0xb3a999).getHex(),{round:false,nxw:4,nyw:2,bar:0x55524c,rim:.2});face('trim',Array.from({length:11},(_,j)=>{let t=PI*j/10;return [X+2.3*cos(t)*nz+nx*.11,k.y0+3.03+.75*sin(t),Z-2.3*cos(t)*nx+nz*.11]}),[nx,0,nz],0x3d474e,13)
-  for(let f of [0,1])for(let j of [-1,1]){let p=q+j*w*.24;k.part(p,.02,k.first+.75+f*3.6,2.2,1.75,.07,0xb3a999);k.part(p,.09,k.first+.95+f*3.6,1.8,1.35,.02,0x37434b);k.part(p,.02,k.first+.6+f*3.6,.16,2,.2,0xb3a999)}}
- // the top floor stands back behind white posts that carry a flat white roof
- k.part(0,.02,k.first+7.95,3.4,S,.03,0x5d6a72);k.part(0,.05,k.first+7.95,1,S,.3,WALL);k.part(0,.02,k.top-.15,.4,S+1.2,1.3,0xeceae4);for(let m=max(1,round(S/3.7)),i=0;i<=m;i++)k.part((i/m-.5)*(S-.3),.9,k.first+8.9,k.top-k.first-9,.22,.22,0xeceae4)}
 
 // ---------------------------------------------------------------- by hand: the mosque, two churches and a lychgate
 const DOWN=[0,-1,0]
@@ -317,42 +284,60 @@ function pyramid(){
 const CONNECT_TOP=()=>max(...pavement([[7293.9,7059.5],[7302.4,7139.3],[7393,7127.5],[7384.2,7049],[7378.6,7045],[7299,7053.1]]).map(q=>gnd(...q)))-.25+3*4.55
 
 // ---------------------------------------------------------------- walls, fences, beds and small things: s from, s to, d, height of the wall, its colour, and above it 'bars', 'green' bars or nothing
-const FENCES=[[822,846,-15.4,2,0x2a3242],[854,884,-15.4,2,0x2a3242],
- [966,985,17.8,.5,0xc9c2b4,'bars'],[1224,1229,-10.6,1.7,0xeceae4],[1232,1268,-9.6,1.9,0xeceae4],[1286,1296,-9.8,1,0xf0efeb],[1152,1186,-9.6,1.6,0x9a9fa6],[1114.2,1149,-9.4,1,0xeceae4,'bars']]
+const FENCES=[]
 // where a wall turns away from the road, corner by corner until it meets a house: the corners as s and d, or in game metres, then as above.
-const TURNS=[[[[985,17.8],[985,21.6]],.5,0xc9c2b4,'bars'],[[[1224,-10.6],[1224,-17.6],[1231.8,-17.6]],1.7,0xeceae4],
- [[[1268,-9.6],[1268,-17.6],[1259.2,-17.6]],1.9,0xeceae4],[[[1286,-9.8],[1286,-14.4]],1,0xf0efeb],[[[1296,-9.8],[1296,-14.4]],1,0xf0efeb]]
+const TURNS=[]
 // Walls, railings, hedges and gates that run on without a break, read off Street View and aerial pictures: each corner as s and d, then what goes
 // from there to the next one, as in city/plots.js. post:0 leaves out the posts at both ends of a stretch, where a pier or a trunk stands
-const CHURCH_WALL={h:1.38,foot:.66,wall:0xefeee9,col:0x15181b,piers:0,post:0},RAILS={h:1.85,col:0x40604d,piers:2.5},SLATE={h:1.95,t:.24,col:0x474f56,cap:0xd2d0c9,brick:1},PLAIN={h:1.9,t:.24,col:0xe9e7e0,cap:0xdcdad3},LOW={h:1.25,t:.24,col:0xd9d5ca,cap:0xc9c5ba},YARD_WALL={h:2.5,foot:1.15,wall:0x9a8272,stone:1,col:0x17191b,piers:0,post:0},YARD_POST={...YARD_WALL,post:1}
+const CHURCH_WALL={h:1.38,foot:.66,wall:0xefeee9,col:0x15181b,piers:0,post:0},RAILS={h:1.85,col:0x40604d,piers:2.5},BRICK_RAIL={h:2.2,foot:.95,wall:0x8d4d3b,brick:1,col:0x1f2224,piers:0},PALISADE={h:2.2,foot:.5,wall:0xeceae4,col:0xcfd4d4,piers:0},SLATE={h:1.95,t:.24,col:0x474f56,cap:0xd2d0c9,brick:1},PLAIN={h:1.9,t:.24,col:0xe9e7e0,cap:0xdcdad3},LOW={h:1.25,t:.24,col:0xd9d5ca,cap:0xc9c5ba},YARD_WALL={h:2.5,foot:1.15,wall:0x9a8272,stone:1,col:0x17191b,piers:0,post:0},YARD_POST={...YARD_WALL,post:1},IRON={h:2.1,type:17,col:0x1b1f22},FLATS_WALL={h:2.05,t:.26,col:0x868a92,cap:0xc9cbd0},CREAM_WALL={h:2.35,t:.24,col:0xe3dccd,cap:0xd6cfc0},CRESCENT={h:2.05,t:.26,col:0xf0f0f0,cap:0xe6e6e6}
 const RUNS=[
  // St Saviour's churchyard: a wall of rough stone with railings on it, from the lychgate along Main Road and Brooke Street as far as the car park, the hedge beside that, the gate across the drive, and the garden of the rectory
  [[7428.4,7492.8,'bars',YARD_POST],[714.7,18.9,'bars',YARD_POST],[710.6,18.7,'bars',YARD_WALL],[687,18.1,'bars',YARD_WALL],[675,17.9,'bars',YARD_WALL],[669.3,17.5,'bars',YARD_POST],[651.7,20.8,'bars',YARD_POST],[646.9,22.6,'bars',YARD_POST],[646.75,25,'bars',YARD_WALL],[645.75,29.5,'bars',YARD_WALL],[644.3,37,'bars',YARD_WALL],[644,42,'bars',YARD_WALL],[644.2,53.25,'bars',YARD_WALL],[645.3,63,'bars',YARD_WALL],
   [645.8,72,'bars',YARD_WALL],[646.6,82,'bars',YARD_WALL],[647.8,92.5,'bars',YARD_WALL],[649.2,105,'bars',YARD_WALL],[649.9,117.5,'bars',YARD_WALL],[651,130,'bars',YARD_WALL],[651.8,142.5,'bars',YARD_POST],[652,148,'hedge',{h:1.3,t:1}],[7301.5,7480,'hedge',{h:1.3,t:1}],[7309,7493,'hedge',{h:1.3,t:1}],[7313,7506,'hedge',{h:1.3,t:1}],[7318.6,7517.2,'gate',{h:1.6,type:17,col:0x17191b}],[7321,7524,'hedge',{h:1.3,t:1}],[7326,7527,'hedge',{h:1.3,t:1}],[7331.6,7541,'hedge',{h:1.3,t:1}],[7327.2,7548]],
  // from the lychgate along Bowwood Road to the way in for cars, and on to the rectory
  [[7430.4,7497.1,'bars',YARD_WALL],[7430.4,7503.1,'bars',YARD_WALL],[7424,7516.2,'bars',YARD_WALL],[7418.3,7528.2,'bars',YARD_WALL],[7412.6,7540.5,'bars',YARD_WALL],[7409,7548.9,'bars',YARD_WALL],[7406.2,7554.6,'bars',YARD_WALL],[7401.4,7558.1,'bars',YARD_WALL],[7392.5,7559,'bars',YARD_WALL],[7382.2,7559.6,'bars',YARD_WALL],[7372.2,7560,'bars',YARD_WALL],[7352.5,7560.8,'bars',YARD_POST],[7341,7561.3,'gate',{h:1.6,type:17,col:0x17191b}],[7334.4,7561.6,'bars',YARD_POST],[7304.3,7562.5,'bars',YARD_WALL],[7303.6,7556.6]],
+ // the yard of the grey house with its way in, the fence between it and the garage, and the flats on the corner of Church Street
+ [[893.8,19.4,'bars',PALISADE],[900,19.7,'bars',PALISADE],[908.6,19.9]],[[915.6,40.6,'wall',PLAIN],[915.4,19.9,'bars',PALISADE],[926.6,20,'bars',PALISADE],[926.6,23.4]],
+ [[971.8,45.6,'wall',PLAIN],[966.6,45.6,'wall',PLAIN],[967.2,18.2,'bars',BRICK_RAIL],[986.4,18.2,'bars',BRICK_RAIL],[986.8,20,'bars',BRICK_RAIL],[986.6,45.8,'wall',PLAIN],[984.4,45.8]],
  // the church, the pre-school next to it, the garden wall of Arderne Gardens with a gate for people, and the railings, which go back from the road there and lead to the arch
  [[999.4,36,'bars',CHURCH_WALL],[997.4,36,'bars',CHURCH_WALL],[996.9,24,'bars',CHURCH_WALL],[997.4,20.6,'bars',CHURCH_WALL],[998.9,18.4,'bars',CHURCH_WALL],[1001.45,17.55,'bars',CHURCH_WALL],[1031.65,17.4,'gate',{h:1.7,type:17,col:0x15181b,post:0}],[1035.95,17.38,'bars',CHURCH_WALL],
   [1041.6,17.35,'bars',{h:1.8,foot:1.06,wall:0xc0b08c,col:0x2f463a,piers:0,post:0}],[1049.9,17.3,'gate',{h:1.8,type:17,col:0x2f463a,post:0}],[1051,17.3,'wall',{h:1.04,t:.26,col:0xc0b08c,cap:0xbfb494,post:0}],[1054.4,17.2,'bars',RAILS],[1058.4,17.7,'bars',RAILS],[1062.9,19.8,'bars',RAILS],[1064.4,24.8,'bars',RAILS],[1081,25.2]],
  // on the other side of the arch they follow the road as far as the drive of the gardeners, and turn back to its gate
  [[1085.2,25.2,'bars',RAILS],[1110,23.8,'bars',RAILS],[1135,23.4,'bars',RAILS],[1161,23.8,'bars',RAILS],[1164.6,31,'bars',RAILS],[1168,31.2,'gate',{h:1.85,type:17,col:0x40604d}],[1172.4,31.4,'bars',RAILS],[1176.6,31.6]],
  // the garden next door: a dark wall with an old tree in the middle of it, and a low one round the flower bed by the garage
- [[1184.2,31.6,'wall',SLATE],[1176.6,31.6,'wall',SLATE],[1175,13.7,'wall',SLATE],[1182.2,13.6]],[[1186.3,13.5,'wall',SLATE],[1193.3,13.4,'wall',SLATE],[1193.6,22.6]],
- [[1198.9,15.2,'wall',{...SLATE,h:.5}],[1204.6,20,'wall',{...SLATE,h:.5}],[1198.9,21.4,'wall',{...SLATE,h:.5}],[1198.9,15.2]],
+ [[1184.2,31.6,'wall',SLATE],[1176.6,31.6,'wall',SLATE],[1175,15.7,'wall',SLATE],[1182.2,15.5]],[[1186.3,15.4,'wall',SLATE],[1193.3,15.2,'wall',SLATE],[1193.6,22.6]],
+ [[1198.8,16.1,'wall',{...SLATE,h:.5}],[1200.3,16.1,'wall',{...SLATE,h:.5}],[1205.2,21,'wall',{...SLATE,h:.5}],[1205,21.8,'wall',{...SLATE,h:.5}],[1198.8,21.7,'wall',{...SLATE,h:.5}],[1198.8,16.1]],
  // from Firs Avenue to Scott Road: a white wall behind bougainvillea, a drive, concrete slabs, a gate, and a low wall far back behind trees
- [[1226,27.8,'wall',PLAIN],[1226,30.4,'wall',PLAIN],[1217.6,30.4,'wall',PLAIN],[1216.4,20.2,'bars',{h:1.9,foot:1.1,wall:0xe9e7e0,col:0x24282b,piers:0}],[1218.6,15.8,'bars',{h:1.9,foot:1.1,wall:0xe9e7e0,col:0x24282b,piers:0}],[1223.2,13.4,'wall',PLAIN],[1240.4,12.5,'wall',PLAIN],[1240.8,18,'gate',{h:1.8,type:17,col:0x24282b}],
-  [1245.2,17.6,'wall',PLAIN],[1245.6,11.5,'panel',{h:1.9,col:0xe4e1d8}],[1257.6,9.6,'wall',PLAIN],[1258.2,10.9,'gate',{h:1.9,col:0x6d4a33,type:6}],[1261.6,10.5,'wall',PLAIN],[1262.2,8.8,'wall',PLAIN],[1264.2,8.6,'wall',PLAIN],[1264.8,12.6,'wall',LOW],[1278,12.2,'wall',LOW],[1293,12,'wall',LOW],[1300.6,14.9]]]
+ [[1226,27.8,'wall',PLAIN],[1226,30.4,'wall',PLAIN],[1217.6,30.4,'wall',PLAIN],[1215.4,20.2,'bars',{h:1.9,foot:1.1,wall:0xe9e7e0,col:0x24282b,piers:0}],[1219.9,14.9,'bars',{h:1.9,foot:1.1,wall:0xe9e7e0,col:0x24282b,piers:0}],[1223.2,14.3,'wall',PLAIN],[1231,13.1,'wall',PLAIN],[1240.4,11.3,'wall',PLAIN],[1240.8,18,'gate',{h:1.8,type:17,col:0x24282b}],
+  [1245.2,17.6,'wall',PLAIN],[1245.6,10.4,'panel',{h:1.9,col:0xe4e1d8}],[1257.6,8.6,'wall',PLAIN],[1258.2,10.9,'gate',{h:1.9,col:0x6d4a33,type:6}],[1261.6,10.5,'wall',PLAIN],[1262.2,7.9,'wall',PLAIN],[1264.2,7.7,'wall',PLAIN],[1264.8,12.6,'wall',LOW],[1278,12.2,'wall',LOW],[1293,12,'wall',LOW],[1300.6,14.9]],
+ // the side of the railway: the grey flats with a gate on each side of them, the hedge and the railings of BirdLife, and round into Molteno Road
+ [[1151,-9.2,'gate',IRON],[1159.8,-9.4,'wall',FLATS_WALL],[1164.4,-9.4,'wall',FLATS_WALL],[1168.4,-9.4,'gate',IRON],[1171.2,-9.4,'wall',FLATS_WALL],[1175.2,-9.5,'wall',FLATS_WALL],[1179.7,-9.5,'gate',IRON],[1187.2,-9.6,'hedge',{h:2.2,t:.9}],[1195.9,-9.7,'bars',{...IRON,piers:0}],[1199.4,-9.8,'gate',IRON],[1200.8,-9.8,'bars',{...IRON,piers:0}],[1206.4,-10,'bars',{...IRON,piers:0}],[1210,-14,'bars',{...IRON,piers:0}],[1211.4,-21.4,'bars',{...IRON,piers:0}],[1209.7,-21.4]],
+ [[1187.2,-9.6,'hedge',{h:1.8,t:.9}],[1188.2,-13.4,'hedge',{h:1.8,t:.9}],[1190.8,-13.4]],
+ // number 259: a low wall of stone with railings round the corner of Molteno Road, a dark door, a cream wall behind the trees, and boards along Crescent Road
+ [[1229.9,-24.5,'bars',{h:1.9,foot:.8,wall:0xb09672,stone:1,col:0x17191b,piers:0}],[1224.6,-19,'bars',{h:1.9,foot:.8,wall:0xb09672,stone:1,col:0x17191b,piers:0}],[1223,-13.4,'bars',{h:1.9,foot:.8,wall:0xb09672,stone:1,col:0x17191b,piers:0}],[1224.4,-10.4,'bars',{h:1.9,foot:.8,wall:0xb09672,stone:1,col:0x17191b,piers:0}],[1227.5,-9.6,'wall',CREAM_WALL],[1228.2,-9.6,'gate',{h:2.2,col:0x23282b,type:13}],[1229.2,-9.6,'wall',CREAM_WALL],[1246,-9.4,'wall',CREAM_WALL],[1262.4,-9.8,'wall',CREAM_WALL],[1265.6,-12.4,'panel',{h:2,col:0xb9a98f,type:6}],[1267.4,-24,'panel',{h:2,col:0xb9a98f,type:6}],[1268,-35.4,'panel',{h:2,col:0xb9a98f,type:6}],[1265.3,-35.6]],
+ // the white flats: a porch with a gate in the front wall
+ [[1303.4,-19,'wall',CRESCENT],[1304.2,-12.4,'wall',CRESCENT],[1285.3,-12.4,'gate',{h:2,type:17,col:0x24282b}],[1283.6,-12.6,'wall',CRESCENT],[1280.9,-13.2,'wall',CRESCENT],[1281,-19.4,'wall',CRESCENT],[1281.9,-19.6]]]
 const PIERS=[[1001.45,17.55],[1005.7,17.53],[1009.95,17.51],[1014.25,17.49],[1018.55,17.47],[1022.95,17.44],[1027.35,17.42],[1031.65,17.4],[1035.95,17.38],[1040.4,17.36]] // white ones with little roofs, in the wall of the church and of the pre-school
 const BOLLARDS=[[22,33,-7,3.6,0xd9a92c],[747,760,-9,2.6,0xb5b2aa]] // s from, s to, d, metres apart, colour
 // trees: s, d, height, width, kind (0 what grows round about, 1 fan palm, 2 bluegum, 10 Norfolk Island pine, or one of GROWN)
-const GROWN={gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a4,0xe2ef8e,0xfaf8b8,0xd2e47e]},plane:{low:.34,limbs:8,twigs:3,round:.9,tuft:1.15,thin:1,thick:.24,bark:0x9a8e7c,leaf:[0xbdd295,0xaec386,0xcbdfa4,0xa2b47a]},autumn:{low:.3,limbs:6,twigs:3,round:.62,thick:.2,bark:0x6f6252,leaf:[0xc09a5a,0xa88a4e,0xb87f48,0x9a9a58]},giant:{low:.2,limbs:8,twigs:3,round:.8,thick:2.1,bark:0x9c9284,leaf:[0x8fae62,0x7f9e58,0x9fbc6e,0x759452]},fig:{low:.3,limbs:9,twigs:3,round:.82,thick:1.8,bark:0x8d8578,leaf:[0x7c9a5a,0x6d8c50,0x8aa866,0x657f48]},olive:{low:.46,limbs:7,twigs:3,round:.72,thick:.34,bark:0xa2968a,leaf:[0xa9b56c,0x9aa862,0xb7c179,0x8c9a58]},bare:{low:.36,limbs:6,twigs:3,thick:.17,bark:0x8b8074,bare:1},dark:{low:.3,limbs:7,twigs:3,round:.86,tuft:.9,thick:.36,bark:0x7d7264,leaf:[0xbaa691,0xa69682,0xccb2a3,0x938871]},oak:{low:.28,limbs:10,twigs:3,round:.8,tuft:1.05,thin:1,thick:.95,bark:0x85796b,leaf:[0xb4c68c,0xa4b47c,0xc2d29a]},phoenix:{draw:'phoenix'},verge:{low:.26,limbs:7,twigs:3,round:.8,thin:1,thick:.42,bark:0x8d8070,leaf:[0xa2b47e,0x94a670,0xb2c48c]},cane:{draw:'cane'},dates:{draw:'dates'},sapling:{low:.32,limbs:6,twigs:2,round:1.15,tuft:.7,thin:1,thick:.09,bark:0x9d9282,leaf:[0xdaeab0,0xc8dc9c,0xe6f4bc]},twig:{low:.3,limbs:7,twigs:3,thick:.075,bark:0xa39a8c,bare:1},bright:{low:.3,limbs:8,twigs:3,round:.72,tuft:1.05,thin:1,thick:.2,bark:0x6b5c4e,leaf:[0xd2ea92,0xc0da80,0xdef0a4]},tub:{low:.52,limbs:4,twigs:2,thick:.09,round:.9,bark:0x8d8274,leaf:[0xf0f6a8,0xdcec90]}} // sweet gums in the pavement, and saplings in tubs
-// street lamps, tall and bent over the road: s and d
-const LAMPS=[[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9],[411.8,-7.3],[438.4,-10.6],[467,-8.9],[505,-6.9],[546.1,-6.8],[587.4,-7.3],[637.6,-7.5],[437.5,7.6],[485.7,10.2],[525.1,6.6],[565.4,7],[610.2,6.9]]
+const GROWN={fever:{draw:'fever'},gum:{low:.345,limbs:6,twigs:3,round:.86,bark:0x8d8274,leaf:[0xf2f7a4,0xe2ef8e,0xfaf8b8,0xd2e47e]},plane:{low:.34,limbs:8,twigs:3,round:.9,tuft:1.15,thin:1,thick:.24,bark:0x9a8e7c,leaf:[0xbdd295,0xaec386,0xcbdfa4,0xa2b47a]},autumn:{low:.3,limbs:6,twigs:3,round:.62,thick:.2,bark:0x6f6252,leaf:[0xc09a5a,0xa88a4e,0xb87f48,0x9a9a58]},giant:{low:.2,limbs:8,twigs:3,round:.8,thick:2.1,bark:0x9c9284,leaf:[0x8fae62,0x7f9e58,0x9fbc6e,0x759452]},fig:{low:.3,limbs:9,twigs:3,round:.82,thick:1.8,bark:0x8d8578,leaf:[0x7c9a5a,0x6d8c50,0x8aa866,0x657f48]},olive:{low:.46,limbs:7,twigs:3,round:.72,thick:.34,bark:0xa2968a,leaf:[0xa9b56c,0x9aa862,0xb7c179,0x8c9a58]},bare:{low:.36,limbs:6,twigs:3,thick:.17,bark:0x8b8074,bare:1},dark:{low:.3,limbs:7,twigs:3,round:.86,tuft:.9,thick:.36,bark:0x7d7264,leaf:[0xbaa691,0xa69682,0xccb2a3,0x938871]},oak:{low:.28,limbs:10,twigs:3,round:.8,tuft:1.05,thin:1,thick:.95,bark:0x85796b,leaf:[0xb4c68c,0xa4b47c,0xc2d29a]},phoenix:{draw:'phoenix'},verge:{low:.26,limbs:7,twigs:3,round:.8,thin:1,thick:.42,bark:0x8d8070,leaf:[0xa2b47e,0x94a670,0xb2c48c]},cane:{draw:'cane'},dates:{draw:'dates'},sapling:{low:.32,limbs:6,twigs:2,round:1.15,tuft:.7,thin:1,thick:.09,bark:0x9d9282,leaf:[0xdaeab0,0xc8dc9c,0xe6f4bc]},twig:{low:.3,limbs:7,twigs:3,thick:.075,bark:0xa39a8c,bare:1},bright:{low:.3,limbs:8,twigs:3,round:.72,tuft:1.05,thin:1,thick:.2,bark:0x6b5c4e,leaf:[0xd2ea92,0xc0da80,0xdef0a4]},tub:{low:.52,limbs:4,twigs:2,thick:.09,round:.9,bark:0x8d8274,leaf:[0xf0f6a8,0xdcec90]}} // sweet gums in the pavement, and saplings in tubs
+// street lamps, tall and bent over the road: s and d, and where their light falls if that isn't Main Road. 2: with an arm on each side
+const LAMPS=[[278,6.9],[318.6,6.8],[355,6.8],[392,6.6],[299,-6.6],[339,-6.5],[380,-8.9],[411.8,-7.3],[438.4,-10.6],[467,-8.9],[505,-6.9],[546.1,-6.8],[587.4,-7.3],[637.6,-7.5],[437.5,7.6],[485.7,10.2],[525.1,6.6],[565.4,7],[610.2,6.9],
+ // from Stanhope Road on: the side of the mountain, the side of the railway, and Stanhope and Bowwood Road
+ [685.6,15.4],[746,16],[811.6,15.5],[845.4,15.3],[872.8,15],[899.7,17.2],[965.4,16],[999,14.9],[1027.4,14.3],[1054.8,13.9],[1090,14.3],[1119.6,14.3],[1145.5,14],[1174.5,13.6],[1202,12.9],[1237,9.5],[1266,5],[1311.8,3.1],
+ [689.2,-4.7],[718.4,-4.6],[814.8,-6.2],[845.8,-5.1],[873.5,-4.3],[905.2,-4],[933.8,-3.9],[967.4,-6.2],[997,-5.7],[1027.8,-6.4],[1057.4,-6.6],[1087.6,-6.1],[1114.4,-6.4],[1144.6,-6.4],[1174.4,-7.3],[1206.6,-7.8],[1235.6,-6.6],[1290,-6.2],
+ [760.7,-21.6,764.4,-22.7],[753.1,-47.1,757.3,-47.9],[786,-23.4,781.7,-23],[777.4,41.5,773.4,41.5,2],[798,42,794.5,41.5]]
 // traffic lights: s, d, and which way the traffic goes that they are for: 1 south, -1 north, 2 up to Main Road from the station, -2 down to it from the mall
-const SIGNALS=[[273.4,7.1,-1],[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1]]
-// where cars stand along the kerb: s from, to, d. Then those for sale in front of Mazda, with their noses to the road
-const PARKING=[[347,385,-7.1],[462,493,-7.1],[457,521,8.6],[552,560,7.9]]
-const FORECOURT=[614.4,620.8,623.9,627.1,633.2,637.2]
+const SIGNALS=[[273.4,7.1,-1],[426.2,-6.8,1],[438,-8.3,2],[449.4,-9.4,2],[451.6,-7.9,1],[413,7.1,-1],[419.2,10.4,-1],[433.7,10.4,-2],[442.5,7.7,-1],[526.7,7.7,-1],[543.4,8.3,-1],[519.6,-6.8,1],[529.8,-6.7,1],
+ [750,7.3,1],[753.6,-5.3,1],[755.4,7.3,-1],[752.6,16.3,-1],[798.4,4.3,1],[798.6,-6.5,1],[800.8,4.3,-1],[803.2,15.7,-1],[772.4,-11,2],[788.6,-13.2,2],[785,19.6,2],[797.2,17.4,2],[774.8,22.4,-2],[786.2,23.4,-2], // Stanhope and Bowwood Road
+ [939.4,-4.5,1],[941.5,5,1],[966,-9.4,2],[954.6,-7.6,2],[958,16.4,2],[973,4.2,1],[977.4,15.8,-1],[975.5,4.1,-1],[944.5,4.7,-1],[942,16.4,-1], // Wilderness Road
+ [1088,4.1,1],[1090.3,4.1,-1],[1097.4,-7.2,1],[1111.8,-7.4,1],[1115.5,4.4,1],[1117.6,4.4,-1],[1116.8,14.6,-1],[1101.4,14.6,2],[1108.6,14.6,2],[1102.6,-12.2,2],[1110.2,-10.6,2]] // Harfield Road
+// where cars stand along the kerb: s from, to, d
+const PARKING=[[347,385,-7.1],[462,493,-7.1],[457,521,8.6],[552,560,7.9],[1017,1034,-4.6],[1119,1154,-4.6],[1162,1179,-5.5],[1189,1201,-5.7],[1117.6,1153,12.4],[1169.5,1200,11.3]]
+// where they stand for sale, or while they are being fitted with tyres: s, d, and a place that their noses point to
+const FORECOURT=[...[614.4,620.8,623.9,627.1,633.2,637.2].map(s=>[s,-11.4,s-.25,0]), // in front of Mazda
+ [684.6,-13.6,681,-8],[687.6,-13.8,684,-8.2],...[692.4,694.9,697.4,699.9,702.4,704.9,707.4,709.9].map(s=>[s,-9.2,s-.2,0]), // Chery
+ ...[723.4,726,728.6,731.2,733.8,736.4,739,741.6,744.2].map(s=>[s,-10.1,s-1.2,0])] // BMW
 const PLANE=[7.2,5.4]
 // St Saviour's churchyard from the aerial picture, in game metres: x, z, height, width, kind
 const YARD=[[7431.5,7436.5,12.4,14,'dark'],[7422.6,7429.6,8.5,7.4,'dark'],[7416.9,7440,9,8.6,'dark'],[7421.9,7441.3,8.2,7,'phoenix'],[7410.2,7451.2,8.6,9,'phoenix'],[7408.4,7458.4,7.6,7.6,'phoenix'],[7406,7446.2,5,5,'dark'],[7401,7455,12,11,'dark'],[7393,7454.6,13,11.5,'dark'],[7385,7463.7,11,10,'dark'],[7391.4,7470.4,12,11,'dark'],[7381,7470,8,7.6,'dark'],[7406,7463.2,6.5,5.6,'dark'],[7387.5,7478.2,7,6.8,0],
@@ -366,9 +351,12 @@ const TREES=[...[153,164,176,188,199,210].map(s=>[s,7.9,...PLANE,0]),...[139,150
  ...[[7442.7,7347.4,4.8],[7448,7347,3.2],[7451.6,7346.4,4],[7455.7,7346,5],[7465,7344.9,4.6],[7468.8,7344.5,5.4],[7475.4,7343.7,4.6],[7478.8,7343.3,4]].map(([x,z,w],i)=>[x,z,8.2+i%3*.7,w+.6,'plane']),
  [7468.2,7419.9,7,3.8,'plane'],[7471.4,7420.7,7.6,4.8,'plane'],[7470.2,7424,6.8,5.2,'verge'],[7487.6,7425.2,5.4,3.6,'plane'],[7493.4,7427.2,6.4,5,'dark'],[7463.3,7438.6,5,3.4,'dark'],[7466,7439.9,4.6,3.2,'dark'],[7467.8,7435.8,6.2,5,'dark'],[7481.8,7444.4,5.6,4.2,'dark'],[7487.4,7441.4,6.6,4.6,'dark'],
  [543.6,19.8,7.4,7,'bright'],[546.3,28.6,7.8,7.4,'bright'],[549,37.4,7.2,6.8,'bright'],
- ...[601.6,607.1,612.7,618.2,623.8].map((s,i)=>[s,9.3,5.5+i%2*.4,3.3,'sapling']),[628.6,9.3,5.2,2.8,'twig'],[611.3,-9.9,7.2,7.4,'dark'],[617.6,-9.7,7.6,7.8,'dark'],[630.1,-9.2,7,5,'dark'],...[[731,19],[737,22],[743,19.5],[749,24],[754,20],[757,27],[745,28]].map(([s,d],i)=>[s,d,7.4+i%3*.5,8.4,0]),[968,-12.5,13,13,2],[975,-12,14,13,2],[905.5,-22.5,9.6,7.4,'plane'],[911,-21.5,9.2,6.6,'plane'],[917,-19.5,10.2,7.6,'plane'],[923,-16.5,10.8,7.4,'plane'],[928,-14.5,10.2,7.8,'plane'],[937.6,-10.7,8,4,'bare'],[941.6,-9.9,10,6.6,'plane'],[943.8,-10.9,7.4,4.4,'bare'],[949.5,-19,10.2,8.6,'olive'],[956.5,-22.5,8.6,7.6,'plane'],[920.5,-28,9,8,'plane'],[948.5,-31,9.4,8.6,'plane'],
+ ...[601.6,607.1,612.7,618.2,623.8].map((s,i)=>[s,9.3,5.5+i%2*.4,3.3,'sapling']),[628.6,9.3,5.2,2.8,'twig'],[611.3,-9.9,7.2,7.4,'dark'],[617.6,-9.7,7.6,7.8,'dark'],[630.1,-9.2,7,5,'dark'],[974,-11.5,17,20,'fig'],[905.5,-22.5,9.6,7.4,'plane'],[911,-21.5,9.2,6.6,'plane'],[917,-19.5,10.2,7.6,'plane'],[923,-16.5,10.8,7.4,'plane'],[928,-14.5,10.2,7.8,'plane'],[937.6,-10.7,8,4,'bare'],[941.6,-9.9,10,6.6,'plane'],[943.8,-10.9,7.4,4.4,'bare'],[949.5,-19,10.2,8.6,'olive'],[956.5,-22.5,8.6,7.6,'plane'],[920.5,-28,9,8,'plane'],[948.5,-31,9.4,8.6,'plane'],
+
+ // the fever trees on the island between Main Road and the slip road into Bowwood Road
+ [763,20.1,11.2,12.4,'fever'],[768.2,25.5,10.6,11,'fever'],[759.5,25.7,11,11.6,'fever'],[755.6,25.7,10.4,11,'fever'],[758,30,10.6,11.4,'fever'],[751.2,23,11,12,'fever'],[750.4,26.5,10.2,10.4,'fever'],[747.1,19.9,11.4,12.2,'fever'],[745.7,22.1,10.4,11,'fever'],[743.6,20.1,10.8,12.6,'fever'],[764.4,31,10,10.4,'fever'],
  [1036.6,22,9,8,0],[1044.4,23,16,17,0],[1055.3,18.3,17,5,1],[1064.2,16.4,38,9.4,10],[1067.8,30.6,39,8.6,10],[1053.6,33,35,8.4,10],[1091,76,43,9,10],[1114.4,51.4,16.5,25,'fig'],[1075.6,28.8,16.5,6,'cane'],[1071.4,28.4,14.5,5.6,'cane'],[1067.3,26.8,10,4.6,'cane'],[1076,15.9,8.6,7,'plane'],[1087.8,15.4,10.5,9,'plane'],[1096.6,17.6,7.5,4,0],[1104,18,6.5,5.6,'autumn'],[1112.5,18.4,6.5,5.8,'autumn'],[1127,29,12,10,0],[1142,31,17,22,0],[1161.7,19.5,13.5,15,'dates'],[1184.2,13.7,21,23,'giant'],[1210.6,30.5,8,9,'dark'],[1219.4,20.4,5.2,5.4,'dark'],[1222.6,26.4,8.4,6.4,'dark'],[1240.6,10.4,7.4,8,'verge'],[1246.6,15.6,10.6,10,'dark'],[1250.5,18.4,13,14,'dark'],[1256.4,14.4,12,11,'dark'],[1267.4,13.6,18.5,10,2],[1270,17.4,8.6,9,'dark'],[1276.6,16.6,8,9,'dark'],[1283.6,15.8,8.6,9.6,'dark'],[1291.6,16.8,9,10,'dark'],
- [1287.2,9.5,10.4,11.5,'verge'],[1297.6,7.6,9.6,10.5,'verge'],[1299.4,9,8.6,7,'verge'],[1262,35,8,8,'phoenix'],[1257.6,24.6,6.4,7,'dark'],[1282,37,9,11,'dark'],[1246,46,8,10,'dark'],[1216,-10.8,11,6,1],[1240,-8.6,9,6,0],[1252,-8.4,9.5,6.4,0]]
+ [1287.2,9.5,10.4,11.5,'verge'],[1297.6,7.6,9.6,10.5,'verge'],[1299.4,9,8.6,7,'verge'],[1262,35,8,8,'phoenix'],[1257.6,24.6,6.4,7,'dark'],[1282,37,9,11,'dark'],[1246,46,8,10,'dark'],[1219.5,-14,7.5,7,'phoenix'],[1233.5,-7.2,14.5,14,'plane'],[1247.4,-12,15,14,'plane'],[1265.5,-17,7,7,'phoenix'],[1280,-9.6,4.2,2.4,'sapling'],[1283,-9.8,4,2.2,'sapling'],[978.2,19.4,5.4,5.4,'dark'],[963.5,33,8.5,8,'autumn'],[965.5,41,9,8,'dark'],[969,27,6.5,5.5,'autumn']]
 // Arderne Gardens: old trees from all over the world stand close together round a few lawns. The outline and the lawns
 // (each a middle, half its length, half its width) are rough, and each tree is an estimate.
 const CHURCHYARD=[[7419,7424],[7299,7466],[7304,7562],[7384,7561],[7407,7549],[7431,7503],[7436,7486]] // round St Saviour's, where nobody has a garden wall
@@ -429,15 +417,16 @@ const GREEN=0x37594a,OLIVE=0x7d7350,STREET=[...[[408,411.3,-7.6,-9.8,2.2,GREEN,G
 const DARK=[0x8fa865,0x7f9a5a,0x9db670,0x748c50],WHITISH=[0xdfe3cf,0xeceade,0xc9d2b4],MIXED=[0xb6cc7c,0xa3bd6c,0xc6d68c,0x93ab60]
 const BUSHES=[[1065.4,26.6,1076.6,27,2.1,DARK],[1064.4,29.4,1079,30.4,3.2,DARK],[1057.4,24.5,1057.2,36,1.8,MIXED],[1063.6,31,1063.9,44,2.6,DARK],[1087.4,27.2,1108,26,1.7,DARK],[1110,26.6,1134,25.6,1.4,MIXED],[1137,26,1157,26.2,1.7,DARK],[1096,29.6,1101,30.4,3.4,DARK],[1121,30.6,1129,31.6,3,DARK],[1146,31,1152,32.4,3.2,DARK],
  ...[1000.6,1003.6,1007.6,1012,1016.6,1020.6,1024.8,1029.6].map((s,i)=>[s,19,s+1.5,19.3,[1.5,1.2,1.7,1.35][i%4],i%3===1?DARK:MIXED])]
-BUSHES.push([1267,16,1277.6,15.8,2.8,DARK],[1278.4,15.8,1291.6,15.6,3,MIXED],[1292.6,16.4,1298,18.4,2.6,DARK],[1247.6,14.8,1256,13.2,2.2,DARK],[929.6,-13.6,936.6,-13.2,3.4,MIXED],[930.4,-15.6,934.6,-16.4,2.4,DARK])
+BUSHES.push([1267,16,1277.6,15.8,2.8,DARK],[1278.4,15.8,1291.6,15.6,3,MIXED],[1292.6,16.4,1298,18.4,2.6,DARK],[1247.6,14.8,1256,13.2,2.2,DARK],[929.6,-13.6,936.6,-13.2,3.4,MIXED],[930.4,-15.6,934.6,-16.4,2.4,DARK],[1284.6,-10.6,1291,-10.9,1.3,MIXED],[1292.4,-10.4,1302.4,-11,1,DARK],[1278.6,-11.4,1282.4,-11.6,1.2,DARK])
 // Clipped bushes with round tops round the square of the library: from s, d to s, d, how wide and how high. They stand at a slant, like the paving they frame
 const CLIPPED=[[906.9,-12.5,909.4,-18.6,2.5,1.85],[911.5,-10,915.65,-16.9,3,1.95],[911,-11,912.9,-17.3,1.6,1.6],[917.6,-9.1,919.1,-13,1.6,1.35],[920.7,-6.9,922.1,-9,2.5,1.4],[918.75,-10.9,923.75,-11.6,1.8,1.5],[924.6,-6,925.6,-11.1,2.6,2.05],
- [932,-12,935.5,-10.3,1.7,1.5],[935.5,-10.3,939.8,-8.5,1.7,1.45],[939.8,-8.5,946.5,-10.7,1.7,1.4],[946.5,-10.7,950,-12.7,1.7,1.4]]
+ [932,-12,935.5,-10.3,1.7,1.5],[935.5,-10.3,939.8,-8.5,1.7,1.45],[939.8,-8.5,946.5,-10.7,1.7,1.4],[946.5,-10.7,950,-12.7,1.7,1.4],
+ [986.7,-8,994,-8,1.5,1.85],[996.7,-8,1004,-8,1.5,1.85]] // the last two in front of Hi-Q
 const clipped=([s0,d0,s1,d1,wide,high])=>CITY.claremont.cushion(spot(s0,d0),spot(s1,d1),wide,high)
 // bougainvillea that has grown over a garden wall: from s, d to s, d, and how high
 const FLOWERING=[[1223.6,12.7,1240,11.8,3.3],[1263,11.6,1266.6,14.6,3]]
 function flowering([s0,d0,s1,d1,h],i){let n=Math.ceil((s1-s0)/.95);for(let k=0;k<n;k++){let q=hash(k+i,s0),[x,z]=spot(s0+(s1-s0)*(k+.5)/n,d0+(d1-d0)*(k+.5)/n+(q-.5)*.7),high=h*(.72+.42*hash(k,d0));shape(shrub,new T.Color(DARK[k%4]).multiplyScalar(1.5),x,high*.36,z,1.7,high*.86,1.7,0,k*2.4);shape(shrub,new T.Color(MIXED[k%4]).multiplyScalar(1.4),x,high*.7,z,1.45,high*.55,1.45,0,k*1.7);for(let j=0;j<2;j++){let w=.55+.4*hash(j,k),a=k*2+j*3;shape(bloom,new T.Color(1.05,.8,.62),x+.55*cos(a),high*(.45+.5*hash(k,j)),z+.55*sin(a),w,w*.8,w,0,a)}}}
-const WILDFLOWERS=[[1095,1108,19.6,23],[1110,1134,19.4,22.6],[1137,1156,19.4,22.6]] // green with white flowers between the pavement and the railings of the gardens
+const WILDFLOWERS=[[1118,1156,14.7,17.2],[1095,1108,19.6,23],[1110,1134,19.4,22.6],[1137,1156,19.4,22.6]] // green with white flowers between the pavement and the railings of the gardens
 const PIECES=[[...MOSQUE.at(0,4),12,mosque],[...LYCH.at(0,1.4),5,lychgate],[...PYRAMID,30,pyramid]]
 {let cut=(list,make,step)=>{for(let r of list){let n=max(1,Math.ceil((r[1]-r[0])/step));for(let i=0;i<n;i++){let q=[...r];q[0]=r[0]+(r[1]-r[0])*i/n;q[1]=r[0]+(r[1]-r[0])*(i+1)/n;let [s0,s1,d,fn]=make(q);PIECES.push([...spot((s0+s1)/2,d),(s1-s0)/2+1,fn])}}}
  cut(FENCES,fence,3.6);for(let [c,...f] of TURNS)for(let i=1;i<c.length;i++){let [s,d]=c[i-1],[u,v]=c[i],n=Math.ceil(hypot(u-s,v-d)/3.6);for(let k=0;k<n;k++){let a=s+(u-s)*k/n,b=s+(u-s)*(k+1)/n,o=d+(v-d)*k/n,e=d+(v-d)*(k+1)/n;PIECES.push([...point((a+b)/2,(o+e)/2),2,fence([a,b,o,...f,...f.length<3?[undefined]:[],e])[3]])}}
@@ -460,7 +449,7 @@ const straight=p=>{p=p.slice();for(let again=true;again&&p.length>4;){again=fals
 // the pavement in front of an outline, every few metres
 const pavement=p=>{let all=[];p.forEach(([x,z],i)=>{let [u,v]=p[(i+1)%p.length],n=Math.ceil(hypot(u-x,v-z)/4);for(let k=0;k<n;k++)all.push([x+(u-x)*k/n,z+(v-z)*k/n])});let far=all.map(q=>abs(along(...q)[1])),near=min(...far);return all.filter((_,i)=>far[i]<near+1.6)}
 // a building that city/claremont-blocks.js draws piece by piece, with its own outline
-const byHand=(b,f)=>{let {draw,plan}=CITY.claremont.blocks[f.hand],q=b.slice(0,6);q.length=6;if(q[5]==='roof')q[5]='yes';q[2]=plan.map(([s,d])=>spot(s,d));if(size2(q[2])*size2(b[2])<0)q[2].reverse();q[0]=f.floors;q[1]=round(size(q[2]));q[3]='';q.wall=q.paint=f.wall;q.draw=(...v)=>{gather();try{return draw(...v)}finally{hang()}};return q}
+const byHand=(b,f)=>{let {draw,plan}=CITY.claremont.blocks[f.hand],q=b.slice(0,6);q.length=6;if(f.open){q[5]='roof';q.open=true}else if(q[5]==='roof')q[5]='yes';q[2]=plan.map(([s,d])=>spot(s,d));if(size2(q[2])*size2(b[2])<0)q[2].reverse();q[0]=f.floors;q[1]=round(size(q[2]));q[3]='';q.wall=q.paint=f.wall;q.draw=(...v)=>{gather();try{return draw(...v)}finally{hang()}};return q}
 const size2=p=>p.reduce((n,[x,z],i)=>{let [u,v]=p[(i+1)%p.length];return n+x*v-u*z},0)
 function dress(rows,mine){
  let wear=(b,p,f,floors,foot=pavement(p))=>{let q=[...b];q.length=min(q.length,6);q[0]=floors||f.floors;q[1]=round(size(p));q[2]=p;if(q[5]==='roof')q[5]='yes'
@@ -469,7 +458,7 @@ function dress(rows,mine){
   q.wall=q.paint=f.wall;q.length=max(q.length,6);if(f.roof!==undefined)q.roof=f.roof;if(plan!==undefined)q.plan=plan;return q}
  for(let [s,d] of GONE){let [x,z]=spot(s,d),i=rows.findIndex(b=>inside(x,z,b[2]));if(i>=0)rows.splice(i,1)}
  for(let [s,d,front] of ROWS){
-  let [x,z]=spot(s,d),i=rows.findIndex(b=>!b.draw&&b[5]!=='roof'&&inside(x,z,b[2])),b=rows[i]
+  let [x,z]=spot(s,d),i=rows.findIndex(b=>!b.draw&&(b[5]!=='roof'||front.open)&&inside(x,z,b[2])),b=rows[i]
   if(front.fresh){if(!mine(x,z))continue;b=[1,500,[],'',999,'yes'];i=rows.length}else if(i<0)continue
   let p=(front.outline?front.outline.map(q=>q[1]>1e3?q:spot(...q)):b[2]).slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();if(!front.outline)p=straight(p)
   let out=[]
@@ -506,11 +495,14 @@ CITY.local.push((area,i,j,data)=>{
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z)||inside(x,z,CHURCHYARD))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>27&&s<1185||s>1186&&(d>45||d<-12)})
  if(first&&!(area==='claremont'&&j===13)){
   for(let [s,d,h,w,kind] of [...TREES,...YARD]){let [x,z]=point(s,d).map(v=>round(v*10)/10),own=GROWN[kind];if(!mine(x,z))continue
-   if(own)CITY.growing(x,z,(X,Z)=>own.draw?CITY.claremont.grow[own.draw](X,Z,h,w):CITY.kit([X,Z],[1,0]).tree(0,0,{...own,h,w}));(data.trees??=[]).push([x,z,own?9:kind,h,w])}
-  for(let [s,d] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(s,0);if(mine(x,z))(data.lamps??=[]).push([x,z,Math.atan2(u-x,v-z),'tall'])}
-  if(data.signals)data.signals=data.signals.filter(([x,z])=>{let [s,d]=along(x,z);return !(s>262&&s<285&&d>0&&d<12)&&(s<405||s>640||abs(d)>15)})
+   if(own)CITY.limbTree(x,z,(X,Z)=>own.draw?CITY.claremont.grow[own.draw](X,Z,h,w):CITY.kit([X,Z],[1,0]).tree(0,0,{...own,h,w}));(data.trees??=[]).push([x,z,own?9:kind,h,w])}
+  // what the map puts there by rule goes
+  let [far,wide]=[1330,30],gone=(s,d)=>s>664&&s<far&&abs(d)<wide
+  if(data.lamps)data.lamps=data.lamps.filter(([x,z])=>!gone(...along(x,z)))
+  if(data.signals)data.signals=data.signals.filter(([x,z])=>{let [s,d]=along(x,z);return !(s>262&&s<285&&d>0&&d<12)&&(s<405||s>640||abs(d)>15)&&!gone(s,d)})
+  for(let [s,d,to=s,at=0,arms=1] of LAMPS){let [x,z]=spot(s,d),[u,v]=spot(to,at),r=Math.atan2(u-x,v-z);if(mine(x,z))(data.lamps??=[]).push(arms>1?[x,z,r,8.8,2.2,true]:[x,z,r,'tall'])}
   for(let [s,d,way] of SIGNALS){let [x,z]=spot(s,d),[u,v]=abs(way)>1?spot(s,d+way):spot(s+way,d);if(mine(x,z))(data.signals??=[]).push([x,z,Math.atan2(u-x,v-z)])}
-  for(let s of FORECOURT){let [x,z]=spot(s,-11.4),[u,v]=spot(s-.25,0);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z),'sale'])}
+  for(let [s,d,to,at] of FORECOURT){let [x,z]=spot(s,d),[u,v]=spot(to,at);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z),'sale'])}
   for(let [a,b,d] of PARKING)for(let s=a+3;s<b-2;s+=6){let [x,z]=spot(s,d),[u,v]=spot(s+(d<0?1:-1),d);if(mine(x,z))(data.cars??=[]).push([x,z,Math.atan2(u-x,v-z)])}}
  if(first&&i===14&&(j===15||j===16))grove(data,mine)
 })
