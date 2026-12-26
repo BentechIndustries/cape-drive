@@ -472,7 +472,7 @@ def beach_of(ring):
     gp.CACHE, gp.BBOX = held  # island reads this file again, which sets them back
     beach = LineString(island.CUT).buffer(190); edge = shapely.union_all([LineString(q) for q in zip(ring.exterior.coords, ring.exterior.coords[1:]) if all(beach.contains(Point(p)) for p in q)])
     side = Polygon(island.CUT + [(-1700, 30000), (30000, 30000), (30000, -9000), (8040, -9000)]).buffer(0)
-    return shapely.union_all([side, edge.buffer(200)]).difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS]))
+    return shapely.union_all([side, edge.buffer(200)]).difference(shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in AREAS] + [ring]))
 
 
 def ashore(segments, ring, beyond):
@@ -879,7 +879,7 @@ def build(name):
     html = open(gp.GAME, encoding='utf8').read()
     green = green_point_limit(html)
     ring, rows = ring_of(name), load()
-    if name in SHORE: beyond = beach_of(ring); rows['segment'] = ashore(rows['segment'], ring, beyond)
+    if name in SHORE: beyond = beach_of(ring); rows['segment'] = ashore(rows['segment'], ring, shapely.union_all([beyond, *seafront.SWEPT.get(name, [])]))
     others = shapely.union_all([ring_of(k) for k in AREAS if k != name] + [green, *([] if name in WILD else [OLD])])
     scene = ring.buffer(45 if name in WILD else MARGIN).difference(others)
     if name in SHORE: scene = scene.difference(beyond)
@@ -905,7 +905,7 @@ def build(name):
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
     homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene) and (not land or land.buffer(-8).contains(x['w'].centroid))]
-    new, gone = BUILT.get(name, []), shapely.union_all(GONE.get(name, [Polygon()]))
+    new, gone = BUILT.get(name, []), shapely.union_all(GONE.get(name, []) + seafront.SWEPT.get(name, []) or [Polygon()])
     homes = [x for x in homes if not any(g.intersects(x['w']) for f, k, g in new) and not gone.contains(x['w'].centroid)] + [dict(id='', w=g, name='', num_floors=f, tags={}, **{'class': k}) for f, k, g in new]
     if name == 'bowl':  # the station covers its platforms with a deck, which tools/rails.py keeps. Only the halls round them stand on the ground
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]

@@ -27,13 +27,19 @@ from green_point import polys, pts
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city'); DATA = os.path.join(OUT, 'seafront-data.js')
 
 # Whose front it is, by where it lies
-FRONTS = {'east': Polygon([(8606, -700), (12000, -700), (12000, 8128), (9400, 8128), (8900, 4300), (8300, 1500), (8300, 500), (8606, 100)])}
+FRONTS = {'east': Polygon([(8606, -700), (12000, -700), (12000, 8128), (9400, 8128), (8900, 4300), (8300, 1500), (8300, 500), (8606, 100)]),
+          'kenilworth': Polygon([(9400, 8128), (12000, 8128), (12000, 9700), (9400, 9700)]), 'wynberg': box(8900, 9700, 12000, 10980), 'plumstead': box(8900, 10980, 12000, 13415)}
 SEA = [(11500, 3000)]  # a spot in the water off each stretch of coast
 # The country behind the coast road, roughly as far as its middle. What is open there is no sea
 LAND = Polygon([(7000, 0), (8520, -40), (8850, 100), (8843, 340), (8848, 380), (8832, 420), (8650, 580), (8540, 780), (8510, 860), (8499, 940), (8517, 1060), (8562, 1180), (8743, 1460), (8781, 1580), (8809, 1860), (8835, 1940), (9126, 2500), (9142, 2620), (9078, 2860), (9081, 2980),
-                (9383, 3740), (9446, 3860), (9511, 3940), (9957, 4340), (10080, 4500), (10141, 4660), (10261, 5260), (10252, 5500), (10004, 6620), (9954, 6780), (9849, 7020), (9819, 7140), (9766, 8100), (9765, 8158), (9772, 8289), (9838, 8984), (7000, 8984)])
+                (9383, 3740), (9446, 3860), (9511, 3940), (9957, 4340), (10080, 4500), (10141, 4660), (10261, 5260), (10252, 5500), (10004, 6620), (9954, 6780), (9849, 7020), (9819, 7140), (9766, 8100), (9765, 8158), (9772, 8289), (9838, 8984), (9839, 9031), (9837, 9083), (9819, 9180), (9802, 9237), (9780, 9289),
+                (9732, 9372), (9698, 9418), (9640, 9479), (9414, 9700), (9286, 9826), (9232, 9896), (9183, 9989), (9164, 10040), (9146, 10103), (9134, 10195), (9134, 10262), (9178, 10768), (9204, 10980), (9237, 11155), (9276, 11313), (9291, 11382),
+                (9314, 11458), (9465, 11871), (9676, 12404), (9697, 12490), (9720, 12645), (9732, 12692), (9771, 12781), (9822, 12878), (9848, 12935), (9868, 12994), (9882, 13050), (9891, 13108), (9896, 13177), (9895, 13224), (9891, 13272), (9882, 13334),
+                (9865, 13415), (7000, 13415)])
 # The coast road goes on past the last area that is built, as [half its width, line]. Without this the front would turn away from it there
-AHEAD = [(4, [(8520, -56), (8300, -30), (7900, 20)]), (6.1, [(9743, 8084), (9743, 8179), (9751, 8326), (9790, 8730), (9814, 8983)]), (6.1, [(9766, 8099), (9765, 8158), (9772, 8289), (9805, 8636), (9838, 8984)])]
+AHEAD = [(4, [(8520, -56), (8300, -30), (7900, 20)])]
+# What stands between the coast road and the sea on the map, a few houses and the piece of street in front of them, makes way for the front
+SWEPT = {'wynberg': [box(9204, 10855, 9245, 10895)], 'plumstead': [Polygon([(9668, 12290), (9705, 12290), (9780, 12480), (9780, 12540), (9716, 12536), (9716, 12500), (9704, 12440)])]}
 COAST_ROADS = ('Black River Parkway', 'Kromboom Parkway', 'Settlers Way')  # freeways, with a shoulder outside their yellow lines
 BRIDGE = 'Promenade'  # the name of the footbridges over the mouths of rivers
 
@@ -154,6 +160,7 @@ def survey(whole):
         roads += [(r[1] / 2 + (area_land.city.shoulder(r[1]) if name in area_land.city.FREEWAYS and r[0] in COAST_ROADS else 0), LineString([q[:2] for q in r[2]])) for r in area['R'] if len(r[2]) > 1]
         roads += [(b[0] / 2, LineString([q[:2] for q in b[1]])) for b in land['decks'] if len(b) < 4 or b[3] != BRIDGE]
         roads += [(w / 2, LineString(p)) for _, w, p, _ in coast_ends.LINKS.get(name, [])]  # a new one is not in the tables yet
+    away = shapely.union_all([g for v in SWEPT.values() for g in v]); roads = [q for q in roads if not q[1].intersects(away)]
     X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); return [(w, l) for w, l in roads + [(w, LineString(p)) for w, p in AHEAD] if l.intersects(whole.buffer(900))], lambda x, z: _at(H, X, Z, x, z)
 
 
