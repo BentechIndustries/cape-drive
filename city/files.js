@@ -124,9 +124,7 @@ dreyer-houses
 corwen-street
 dreyer-street
 kingsbury
-// kerbs and road lines for all of them, then what drives and where it stops
-kerbs
-lanes
+// what drives and where it stops
 taxis
 myciti-stops
 myciti
