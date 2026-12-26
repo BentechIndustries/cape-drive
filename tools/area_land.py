@@ -244,6 +244,10 @@ def banked(G, decks, area, names, X, Z, ground):
     return np.maximum(G, np.minimum(up, low))
 
 
+# raised roads that would begin before a street they cross on the level, and the x from which they are kept
+LEVEL_END = {'De Waal Road': 7405}
+
+
 def short(decks, names, ground):
     """The same raised roads on the new ground, without the ends that now lie on it."""
     out = []
@@ -252,6 +256,8 @@ def short(decks, names, ground):
             p = [[x, z, y, round(max(0, y - ground(x, z)), 2)] for x, z, y, _ in p]; top = max(range(len(p)), key=lambda i: p[i][3])
             i = 0 if a else next((i for i in range(top, -1, -1) if p[i][3] < .15), 0); j = len(p) if b else next((j + 1 for j in range(top, len(p)) if p[j][3] < .15), len(p))
             p, up, down = p[i:j], max(0, up - i), max(0, down - (len(p) - j))
+        elif n in LEVEL_END:  # the same without banks: nothing lies over the street that it meets on the level
+            i = next((i for i, q in enumerate(p) if q[0] >= LEVEL_END[n]), 0); p, up = p[i:], max(0, up - i)
         out.append([w, p, [a, b, up, down], n])
     return out
 

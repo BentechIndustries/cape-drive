@@ -157,7 +157,9 @@ wynberg-main
 main-road
 main-road-wynberg
 wynberg-village
+main-road-diep-river
 wynberg-station
+diep-river-stations
 by-hand
 sunclare
 dreyer-houses
