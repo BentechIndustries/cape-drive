@@ -321,6 +321,7 @@ garage
 boarding
 seated
 passenger
+headlights
 rank-life
 rank-people
 tempers
