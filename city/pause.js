@@ -46,6 +46,8 @@ const KEYS={
   ['R or Right_click','Counter a blow, when the fist or weapon flashes red. An officer loses his pistol that way','Grab'],
   ['F or Click','With a weapon in your hand, swing it or shoot','Punch'],
   ['G','Put your weapon on the belt, or take it out'],
+  ['V','Drop your weapon','tap Throw'],
+  ['hold V','Aim, and throw your weapon when you let go','hold Throw'],
   ['A S D + R','Throw them that way. With none held, at whatever hurts most',['Stick + Grab','Throw them that way. Without it, at whatever hurts most']],
   ['R or Right_click','From behind, pull someone down. At a sprint, push off them in passing','Grab'],
   ['Q','Dodge','Dodge'],
@@ -149,7 +151,7 @@ function keysOf(name){
 return {
  // when the game is paused, or with a page from the start screen
  show(page){
-  toMenu.textContent=launching?'Back':'Main menu';el('bring9').hidden=!CITY.garage?.missed
+  toMenu.textContent=launching?'Back':'Main menu';el('bring9').hidden=!CITY.garage?.missed||!CITY.touch&&!showTouch.checked // with keys it is H
   let m=Math.floor(hour*60+1e-7)%1440
   el('where9').textContent=mall?.mission?'6 Spencer Road':district.textContent+'　'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
   help.querySelector('h2').hidden=launching
