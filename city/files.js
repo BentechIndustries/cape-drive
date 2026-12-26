@@ -58,6 +58,7 @@ villas
 strathmore-finish
 strathmore-houses
 strathmore
+lincoln-park
 homes-data
 homes
 homes-open
@@ -166,6 +167,7 @@ wynberg-village
 main-road-diep-river
 main-road-plumstead
 wynberg-station
+wynberg-mosque-rank
 diep-river-stations
 plumstead-stations
 by-hand
@@ -178,6 +180,7 @@ stegmann-east
 stegmann-road
 protea-houses
 protea-road
+cavendish-corner
 kingsbury
 // kerbs and road lines for all of them, then what drives and where it stops
 kerbs
@@ -221,6 +224,8 @@ near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+newlands-forries
+newlands-homes
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
@@ -322,6 +327,7 @@ garage
 boarding
 seated
 passenger
+headlights
 rank-life
 rank-people
 tempers
