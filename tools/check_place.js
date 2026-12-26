@@ -38,7 +38,7 @@ function prepareWalk(SIDE,LEAST){
  window.walkTo=async(x,z)=>{ // until everything close by is there. Squares further off may still be on their way
   walk=true;person.set(x,0,z);let t=performance.now()
   do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
-  onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
+  onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);for(let i=0;i<24;i++)CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
  let walls=[],stage=new T.Scene,plain=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,fog:false})
  window.lookAt=(x,z,r)=>{
   cullSectors(x,z);walls=[];stage.clear();stage.background=new T.Color(0,0,0)
