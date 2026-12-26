@@ -64,11 +64,11 @@ function ride(h,o){
  h.x=(q[0].x+q[1].x)/2;h.z=(q[0].z+q[1].z)/2;h.yaw=o.r;let low=gnd(h.x,h.z);for(let v of q)v.y-=low
  h.face.premultiply(turn);h.drop=2;h.fists=1}
 // The shade where a tyre meets the road. Tyres are too thin for the shadow of the sun, and without this the bike seems to hover.
-const treads=new T.InstancedMesh(contactGeo,contacts.material,32),lies=new T.Matrix4(),across=new V3(),over=new V3(),along=new V3()
+const treads=new T.InstancedMesh(contactGeo,Object.assign(contacts.material.clone(),{opacity:.95}),32),lies=new T.Matrix4(),across=new V3(),over=new V3(),along=new V3()
 treads.frustumCulled=false;treads.count=0;treads.visible=false;S.add(treads)
 function tread(o){
  let m=o.matrix;along.set(m[8],m[9],m[10]);across.set(m[10],0,-m[8]).normalize();over.crossVectors(along,across) // on the slope of the road, also when the bike leans
- for(let a of FLEET.sixty60.axles)if(treads.count<32)treads.setMatrixAt(treads.count++,lies.makeBasis(across,over,along).scale(to.set(.3,1,.7)).setPosition(m[12]+m[8]*a+over.x*.015,m[13]+m[9]*a+.015,m[14]+m[10]*a))}
+ for(let a of FLEET.sixty60.axles)if(treads.count<32)treads.setMatrixAt(treads.count++,lies.makeBasis(across,over,along).scale(to.set(.45,1,.95)).setPosition(m[12]+m[8]*a+over.x*.015,m[13]+m[9]*a+.015,m[14]+m[10]*a))}
 const shown=new Set()
 function draw(){
  treads.count=0;treads.visible=false;if(!folk.ready||mall?.on)return

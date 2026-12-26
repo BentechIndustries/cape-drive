@@ -178,6 +178,7 @@ stegmann-east
 stegmann-road
 protea-houses
 protea-road
+cavendish-corner
 kingsbury
 // kerbs and road lines for all of them, then what drives and where it stops
 kerbs
@@ -337,6 +338,7 @@ near 4180 1085 4500 1255: rough-data rough
 parkour
 car-guards
 sixty60-life
+strollers
 mall
 cavendish-inside
 cavendish

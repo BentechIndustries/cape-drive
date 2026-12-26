@@ -1682,7 +1682,7 @@ function step(dt){
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&k.kind!=='stomped'&&k.kind!=='vault'&&hero.grounded&&k.t>.12)||hero.mode!=='foot'&&k.kind!=='vault')kick=null}
  let close=fighting().filter(h=>!h.rag&&!(h.police&&CITY.police.calm)&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=(near||CITY.baboons?.close)&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck&&!hero.lies
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=[CITY.weapons?.hint,near&&walk&&!holdsOn()?`F　${CITY.weapons?.use||'Hit'}　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''].filter(Boolean).join('　 ·　')}
+ let fight=api.fight=near&&walk&&!holdsOn();api.hint=[CITY.weapons?.hint,fight?`F　${CITY.weapons?.use||'Hit'}　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''].filter(Boolean).join('　 ·　')}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
 // moment of slow motion for a dodge, a throw and the last blow
 function tempo(elapsed){
@@ -1711,7 +1711,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #ring9.now{--sign:#ff2a1f}#ring9.now .key{transform:scale(1.4)}#ring9.now.best .key{transform:scale(1.62)}#ring9.now .core{opacity:1}#ring9.now text{fill:#fff}#ring9.now .spot{stroke:#fff}
 #ring9.late{--sign:#9fabb0}#ring9.late .key{transform:scale(.82)}#ring9.late .edge{stroke-dasharray:5 5}#ring9.button text,#ring9.button .core{display:none}#ring9.button .spot{fill:none}#ring9.button{position:fixed;margin:0;top:0;left:0;z-index:9}
 #touch #moves9 button[data-sign]{transition:transform .06s ease-out}#touch #moves9 button[data-sign~=now]{background:#ff2a1f;color:#fff;border-color:#fff;transform:scale(1.18)}#touch #moves9 button[data-sign~=best]{transform:scale(1.32)}#touch #moves9 button[data-sign~=late]{background:#5d686d;transform:scale(.9)}
-#focus9{position:absolute;right:24px;bottom:26px;width:58px;height:58px;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none;overflow:visible;border:0;padding:0;background:none}#focus9.on{opacity:1}
+#focus9{position:absolute;right:24px;bottom:26px;width:58px;height:58px;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none;overflow:visible;border:0;padding:0;background:none}#focus9.on{opacity:1}body:has(#focus9.on) #hint{margin-right:62px}
 #focus9 circle{fill:#14252a90;stroke:#ffffff40;stroke-width:5}#focus9 .got{fill:none;stroke:#fff;stroke-linecap:round;transform:rotate(-90deg)}#focus9 text{font:bold 21px Arial;fill:#ffffffa0;text-anchor:middle}
 #focus9.full .got{stroke:#6fd3ff}#focus9.full text{fill:#fff}#focus9.full svg{animation:focus9 1.4s ease-in-out infinite}#focus9 svg{width:100%;height:100%;overflow:visible}@keyframes focus9{50%{transform:scale(1.13)}}
 #slow9{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,#0d3a5cb8 100%)}
@@ -1744,7 +1744,7 @@ const focusBox=document.getElementById('focus9'),focusGot=focusBox.querySelector
 focusBox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();slowDown()})
 function drawFocus(){
  if(focus>focusWas+.03)focusSeen=clock;if(Math.abs(focus-focusWas)>.004||focus===0||focus===1){if(focus!==focusWas)focusGot.setAttribute('stroke-dasharray',(100*focus).toFixed(1)+' 100');focusWas=focus}
- let show=walk&&!out&&!paused&&(focus>=1||focusing>0||clock-focusSeen<2.5||!!api.hint)?'on'+(focus>=1||focusing>0?' full':''):'';if(show!==focusShown){focusBox.className=focusShown=show;focusBox.style.pointerEvents=show.includes('full')&&CITY.touch?'auto':''}
+ let show=walk&&!out&&!paused&&(focus>=1||focusing>0||clock-focusSeen<2.5||api.fight)?'on'+(focus>=1||focusing>0?' full':''):'';if(show!==focusShown){focusBox.className=focusShown=show;focusBox.style.pointerEvents=show.includes('full')&&CITY.touch?'auto':''}
  let deep=focusing>0?smooth((FOCUS.lasts-focusing)/.2)*smooth(focusing/.35):0;if(deep!==slowShown)slowBox.style.opacity=slowShown=deep}
 // What is about to hit the player flashes red for as long as R will counter it
 const GLINT={size:.34,color:0xff2417}
