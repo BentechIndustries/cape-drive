@@ -159,6 +159,8 @@ goods-yard-tracks
 street-kit
 wynberg-main
 main-road
+main-road-kenilworth
+kenilworth-station
 main-road-wynberg
 wynberg-village
 main-road-diep-river
