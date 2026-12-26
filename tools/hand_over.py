@@ -66,14 +66,14 @@ def bridges(rows, ring):
     """Raised roads [width, points with heights, [start, end, filled up, filled down], name] without what the new area has.
     It has whole bridges with both their ramps, so what is left still ends on the ground."""
     out, gone = [], 0
-    for w, p, flags, name in rows:
-        if LineString([q[:2] for q in p]).intersection(ring).length < 1: out.append([w, p, flags, name]); continue
+    for w, p, flags, name, *more in rows:
+        if LineString([q[:2] for q in p]).intersection(ring).length < 1: out.append([w, p, flags, name, *more]); continue
         gone += 1; run, n = [], len(p) - 1
         def end(last):
             k = len(run) - 1
             if k > 0 and LineString([q[:2] for q in run]).length > 4:
                 first = run[0] == p[0]
-                out.append([w, run, [flags[0] if first else 0, flags[1] if last else 0, min(k, flags[2]) if first else k, min(k, flags[3]) if last else k], name])
+                out.append([w, run, [flags[0] if first else 0, flags[1] if last else 0, min(k, flags[2]) if first else k, min(k, flags[3]) if last else k], name, *more])
         for k, (a, b) in enumerate(zip(p, p[1:])):
             l = LineString([a[:2], b[:2]]); L = l.length or 1; at = lambda t: [round(u + (v - u) * t, 2) for u, v in zip(a, b)]
             for q in sorted(lines(l.difference(ring)), key=lambda q: l.project(shapely.Point(q.coords[0]))):
