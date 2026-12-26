@@ -71,6 +71,7 @@ land
 rondebosch-ground
 island
 table-data
+karbonkelberg-data
 edge
 map-view
 bakoven-land
@@ -84,6 +85,7 @@ wynberg-land
 plumstead-land
 houtbay-land
 tafelberg-land
+karbonkelberg-land
 houtbay-harbour-data
 ground
 // names, places, shops and how the buildings of the tables look
@@ -202,6 +204,8 @@ bowl-towers
 camps-beach
 atlantic
 table
+paths
+near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
 fynbos
