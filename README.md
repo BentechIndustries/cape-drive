@@ -649,6 +649,20 @@ The Liesbeek and the smaller streams run in open channels below the ground, with
 
 After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
 
+## Reservoirs, dams and ponds
+
+Water used to be a colour on the sloping ground, and a car could drive right over it. Now each of the 21 reservoirs, dams, ponds, moats and fountains is a basin that is dug into the ground, with level water in it and an edge that no car gets over, not even through the air. On foot you can climb over the edge, wade and climb out again.
+
+* **`tools/ponds.py`** says where they are and how each is made (`PONDS`): with banks of earth or concrete, with walls of stone, dry, or as a part of the harbour. It writes `city/ponds-data.js`, and `city/ponds.js` digs the basins and fills them. Outlines are those of [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL). Depths, banks and the height of the water were judged from aerial pictures and photographs, which were only looked at.
+* **The ground is level round a pond.** The height model is 30 m wide in its steps and knows nothing of a dam. `level` in a row gives the height of the edge, and `city/start.js` brings the ground round it to that.
+* **After building a square with a pond again, or adding an area,** run `python tools/ponds.py`. It names every pond that no row speaks for. Such a pond is still a colour on the ground, so give it a row. Those of the university, the Company's Garden, the marina and the fountain on the Heerengracht are drawn or fenced elsewhere (`ELSEWHERE`).
+* **A basin that a file draws itself** has the kind `own`. `CITY.basin` has the pieces for it: `hole` takes the ground away, `floor` gives feet something to stand on, `shore` keeps cars out, and `sheet` makes surfaces of rings that share their corners.
+* **The Molteno Reservoir** in Oranjezicht (`city/molteno.js`): the basin of 1881 with its concrete banks, the path round it on a wall of sandstone, the railings, the valve tower with its lattice footbridge, the spillway, 42 palms, and the white Graaff Electric Lighting Works with its stepped gables, the first power station of the city, beside its sunken yard. Water's edge, paths, works, gates and the green fence of the lower reservoir are those of the map. Everything else was set out from aerial pictures and photographs, so heights and widths are estimates. Below it lie the lower reservoir, with its hut on a footbridge, and the empty basin beside it.
+* **The canal at the Waterfront** lies as low as the harbour it belongs to. Two steel ladders lead out of it.
+* **The running loop by De Waal Park** is mapped as a track, which the squares paint in the blue of a stadium. `TRACKS` makes it what it is: a path of fine gravel round a lawn.
+
+`node tools/check_water.js` tries to get a car onto all of this, and onto the ponds that other files draw. It fills the ground round each one with all that the narrowest car gets past, drives at it with nitro from every side and flies at it as after a jump. It also looks whether the water is level and below its edge, and puts someone in it who has to find a way out. It takes about five minutes. A part of a name, or `--at x,z`, looks at one place.
+
 ## Cape Town Station
 
 `city/station.js` draws the station and what belongs to it, and `city/parade.js` the ground around it. They replace the outlines from the map there when a square loads, through `CITY.local`.

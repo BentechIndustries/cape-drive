@@ -71,7 +71,7 @@ function prepare(){
     if(came)out.came++}}
   keys={};v=0;CITY.crash.repair();return out}
  // 3. what is drawn: the first thing on the way down from the sky
- const ray=new T.Raycaster(),from=new T.Vector3(),down=new T.Vector3(0,-1,0),drawn=(x,z,y)=>{ray.set(from.set(x,y+9,z),down);let hit=ray.intersectObjects(CITY.banks.meshes,false)[0];return hit?hit.point.y:-Infinity}
+ const ray=new T.Raycaster(),from=new T.Vector3(),down=new T.Vector3(0,-1,0),drawn=(x,z,y)=>{ray.set(from.set(x,y+9,z),down);let hits=[];for(let o of CITY.banks.meshes)o.raycast(ray,hits);return Math.max(-Infinity,...hits.map(q=>q.point.y))} // also what the game leaves out of the picture because it is far off
  function lies(o,wet){
   let p=CITY.ponds[o.n],[a,b,c,d]=box(o.rim),wrong=[],level=null,step=clamp((c-a)/40,.35,2),deep=0
   if(p.kind==='dry')return wrong
@@ -80,9 +80,10 @@ function prepare(){
   if(level===null)return ['there is no water in it']
   if(deep<.1)wrong.push('the water does not cover its bed')
   if(p.kind==='own')return wrong
-  let rim=CITY.basin.finer(o.rim,3);for(let [i,[x,z]] of rim.entries()){
-   let [px,pz]=rim[(i+rim.length-1)%rim.length],[qx,qz]=rim[(i+1)%rim.length],l=hypot(qx-px,qz-pz)||1,k=inside(x+(qz-pz)/l*.08,z-(qx-px)/l*.08,o.rim)?.08:-.08
-   let X=x+(qz-pz)/l*k,Z=z-(qx-px)/l*k,low=level-(p.kind==='bank'?gnd(x,z):drawn(X,Z,level));if(low>-.02){wrong.push(`the edge at ${x.toFixed(1)}, ${z.toFixed(1)} is not above the water`);break}}
+  let rim=CITY.basin.finer(o.rim,3);for(let [i,[a,b]] of rim.entries()){
+   let [c,d]=rim[(i+1)%rim.length],l=hypot(c-a,d-b),x=(a+c)/2,z=(b+d)/2;if(l<.5)continue
+   let k=inside(x+(d-b)/l*.08,z-(c-a)/l*.08,o.rim)?.08:-.08,top=p.kind==='bank'?gnd(x,z):drawn(x+(d-b)/l*k,z-(c-a)/l*k,level)
+   if(top<level+.02){wrong.push(`the edge at ${x.toFixed(1)}, ${z.toFixed(1)} is not above the water`);break}}
   return wrong}
  // 4. from the middle of its longest sides straight out, with Space tapped at the wall
  function leaves(o,wet){
