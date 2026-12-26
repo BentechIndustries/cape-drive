@@ -65,6 +65,7 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 
 | Tool | Writes | What it does |
 | --- | --- | --- |
+| `building_heights.py` | `city/heights.js` | how high each building is, from the City's laser survey, and which have a tower on a base. A table that was built again loses its heights until this has run |
 | `tree_sites.py` | `city/tree-sites.js` | which trees of the canopy map stand on open ground |
 | `street_trees.py` | `city/street-trees.js` | those whose crown hangs over a street get a trunk behind the kerb, or on the middle strip |
 | `islands.py` | the ground of the squares | the strip between the halves of a divided road becomes grass where trees grow in it |
@@ -73,6 +74,9 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 | `osm_tags.py` | a cache, not the game | lanes, arrows, width, surface and handrails of every street, path and flight of steps |
 | `public_steps.py` | `city/flights.js` | the public steps between streets. Walls, shrubs and lamps make room for them |
 
+* **Heights** are measured, so start from them: `city/levels.js` makes storeys of them and steps houses down a slope. A `front` with `floors`, or a `draw`, wins over the
+  survey, so count the storeys on the street before giving one. On a slope count them on the uphill side. A building whose parts differ in height needs a part for each:
+  the survey has one number for the whole outline.
 * **Trees never stand in a lane.** One in the middle of the road means that there is a real middle strip: build the strip. One at the edge stands on the
   pavement. Trees planted by hand win: within 13 m of one, those of the rule are left out. A street or place that has all of its own goes into `LEAVE`
   or `PLACES` in `street_trees.py`.
