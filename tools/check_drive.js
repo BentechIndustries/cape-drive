@@ -1,5 +1,5 @@
-// Breaks into every kind of car that stands at the kerb, which takes some seconds, drives it, brakes and gets out, stands on its
-// roof, and holds and taps E at a minibus taxi with people in it. Somebody attacks the player at the lock, and in the seat, from
+// Gets out of the player's own car and in again. Breaks into every kind of car that stands at the kerb, which takes some seconds,
+// drives it, brakes, gets out, in again and out, stands on its roof, and holds and taps E at a minibus taxi with people in it. Somebody attacks the player at the lock, and in the seat, from
 // where they are dragged out. Then it gets the player's own car back: with H in another car and on foot, and by fast travel. Takes
 // about a minute. Needs Playwright.
 //   node tools/check_drive.js
@@ -24,16 +24,19 @@ const {chromium}=require('playwright'),path=require('path')
   let last=null
   const parked=(kind,load=0)=>{const o=last={kind,x:X,z:Z,r:R,paint:[.8,.2,.1],tag:1,edges:[],run:[0,0,0,load]};standFleet(o);standing.push(o);if(load)CITY.taxis.waiting.push(o);stand(X-(FLEET[kind].half[0]+.7)*c,Z+(FLEET[kind].half[0]+.7)*s);return o}
   const steal=()=>{e(1);let n=1;while(walk&&n<300){go(1);n++}return n} // E, and how many frames it takes to be at the wheel
+  // out, in again at once because it is open now, and out. How far the door swings: 0 if it doesn't open, stays open, or E does nothing
+  const door=()=>{let k=0;for(let n=0;n<33;n++){k=Math.max(k,CITY.board.state()?.k||0);go(1)}return CITY.board.state()||(garage.mine||CITY.ownDoors.golf).open?0:k}
+  const outAndIn=()=>[true,false,true].reduce((k,to)=>{e(1);return walk===to?Math.min(k,door()):0},1)
   // the Golf waits some way behind, out of the way, and those who got out of the last car are gone
   const again=()=>{for(const h of [...CITY.riders.riders])CITY.combat.release(h);v=0;go(2);if(!walk)e(1);garage.reset(false);if(standing.includes(last))standing.splice(standing.indexOf(last),1);pos.set(X-14*s,0,Z-14*c);setDown();v=0;walk=true;go(2)}
-  v=0;go(3);e(1);again()
+  v=0;go(3);{const k=outAndIn();out.push(['out of the Golf and in',{'the door opens':k},k>.4])}again()
   for(const kind of Object.keys(FLEET)){
    if(kind==='bus')continue
    parked(kind);const wait=steal(),sat=wait>90&&!walk&&ours.kind===kind,x=pos.x,z=pos.z
    keys.w=true;go(75);const speed=v*3.6,far=hypot(pos.x-x,pos.z-z);keys.w=false;keys.s=true;let n=0;while(v>.3&&n<200){go(1);n++}keys.s=false;v=0;go(2)
-   e(1);let left=walk;e(1);left&&=!walk;e(1);left&&=walk;go(4) // out, in again at once because it is open now, and out
+   const k=outAndIn()
    const roof=onfoot.floor(pos.x,pos.z,50);hero.x=person.x=pos.x;hero.z=person.z=pos.z;hero.y=hero.top=hero.took=roof+.5;hero.grounded=false;go(30)
-   out.push([kind,{'broken into':wait/30,speed,far,brakes:n/30,roof:hero.y-ride.y},sat&&left&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
+   out.push([kind,{'broken into':wait/30,speed,far,brakes:n/30,'the door opens':k,roof:hero.y-ride.y},sat&&k>.4&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
    garage.golfAgain();go(3);if(ours.kind!=='golf'||garage.left.length!==1)out.push(['back to the Golf from it',{left:garage.left.length},false]);again()}
   // a car whose people got out by themselves has its key in it still, so it takes less time, but some
   {const o=parked('sedan');o.run[3]=.5/16;o.parked=true;CITY.riders.storm(o,true);go(75);const how=garage.guard(o),n=steal();out.push(['a car with the key in it',{'has the':how,seconds:n/30},how==='key'&&n>60&&n<150&&!walk&&ours.kind==='sedan']);again()}

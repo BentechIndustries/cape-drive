@@ -1,7 +1,8 @@
 'use strict'
 // ---------------------------------------------------------------- the view from the driver's seat
-// The inside of the Golf as the driver sees it: a dashboard with working dials, doors, a mirror, pedals and legs. It
-// is only drawn in this view, in place of the plain dashboard that the car shows from outside.
+// The inside of the Golf as the driver sees it: a dashboard with working dials, doors, a mirror and pedals. It is only
+// drawn in this view, in place of the plain dashboard that the car shows from outside. The arms and legs in it are those
+// of the person in city/hero-look.js.
 // CITY.camera switches views. The numbers in `view`: 0 behind the car, 1 further back, 2 on the bonnet, 3 inside.
 {
 const INSIDE=3,ORDER=[0,INSIDE,1,2],EYE=new T.Vector3(.34,1.165,.25)
@@ -10,7 +11,7 @@ const BLACK=0x1c1e21,SOFT=0x2c2e32,GREY=0x43464b,CHROME=0xb9bdc0
 // where the dials sit: seen through the upper half of the steering wheel, square to the eye
 const FACE=[.34,.838,-.372],BACK=-Math.atan2(EYE.y-FACE[1],EYE.z-FACE[2])
 {
- let k=kit(),slab=(c,w,h,d,r,x,y,z,rx=0,ry=0,rz=0,both=false,m='cloth')=>k.solid(m,c,block3(w,h,d,r),x,y,z,rx,ry,rz,both)
+ let k=kit(),door=kit(),into=to=>(c,w,h,d,r,x,y,z,rx=0,ry=0,rz=0,both=false,m='cloth')=>to.solid(m,c,block3(w,h,d,r),x,y,z,rx,ry,rz,both),slab=into(k)
  // dashboard: a padded top up to the windscreen, an upright face and the shelf under it
  slab(BLACK,1.47,.05,.45,.022,0,.893,-.635,.03)
  slab(SOFT,.86,.19,.05,.02,-.3,.795,-.42,-.08);slab(SOFT,.16,.19,.05,.02,.655,.795,-.42,-.08)
@@ -33,12 +34,11 @@ const FACE=[.34,.838,-.372],BACK=-Math.atan2(EYE.y-FACE[1],EYE.z-FACE[2])
  // console, gear lever gaiter and handbrake
  slab(BLACK,.21,.17,.3,.03,0,.62,-.4,-.25);slab(BLACK,.2,.04,.6,.018,0,.605,-.14)
  k.solid('cloth',0x141516,new T.ConeGeometry(.062,.1,20),0,.665,-.2);slab(SOFT,.035,.035,.26,.014,.03,.655,.16,.16);k.solid('cloth',0x08090a,new T.SphereGeometry(.02,14,10),.03,.675,.03)
- // doors: card, top roll, armrest, pocket, window winder and catch
- for(let [z0,z1] of [[-.72,.325],[.345,1.42]]){let l=z1-z0,z=(z0+z1)/2
-  slab(SOFT,.025,.56,l,.01,.742,.61,z,0,0,0,true);slab(BLACK,.05,.04,l,.018,.738,.893,z,0,0,0,true);slab(0x4a4d54,.012,.2,l-.12,.005,.728,.72,z,0,0,0,true)}
- slab(BLACK,.07,.045,.4,.02,.7,.665,-.06,.04,0,0,true);slab(BLACK,.05,.13,.5,.02,.715,.41,-.3,0,0,0,true)
- k.solid('metal',CHROME,new T.CylinderGeometry(.016,.018,.02,18),.715,.58,-.2,0,0,PI/2,true);k.rod('metal',CHROME,[[.704,.58,-.2],[.698,.56,-.15],[.696,.545,-.11]],.006,true);k.solid('trim',BLACK,new T.SphereGeometry(.013,12,8),.683,.545,-.11,0,0,0,true)
- slab(CHROME,.012,.024,.09,.005,.722,.8,-.42,0,0,0,true,'metal')
+ // doors, and the panels beside the back seat: card and top roll. The doors also have an armrest, a pocket, a window winder and a catch
+ for(let [z0,z1,to,both] of [[-.72,.325,door,false],[.345,1.42,k,true]]){let l=z1-z0,z=(z0+z1)/2,part=into(to)
+  part(SOFT,.025,.56,l,.01,.742,.61,z,0,0,0,both);part(BLACK,.05,.04,l,.018,.738,.893,z,0,0,0,both);part(0x4a4d54,.012,.2,l-.12,.005,.728,.72,z,0,0,0,both)}
+ {let part=into(door);part(BLACK,.07,.045,.4,.02,.7,.665,-.06,.04);part(BLACK,.05,.13,.5,.02,.715,.41,-.3);part(CHROME,.012,.024,.09,.005,.722,.8,-.42,0,0,0,false,'metal')
+  door.solid('metal',CHROME,new T.CylinderGeometry(.016,.018,.02,18),.715,.58,-.2,0,0,PI/2);door.rod('metal',CHROME,[[.704,.58,-.2],[.698,.56,-.15],[.696,.545,-.11]],.006);door.solid('trim',BLACK,new T.SphereGeometry(.013,12,8),.683,.545,-.11)}
  // sun visors, mirror and the lamp in the roof
  for(let s of [-1,1])slab(0x5c5f63,.38,.014,.13,.006,s*.3,1.338,-.1,-.16)
  slab(BLACK,.235,.066,.022,.01,0,1.243,-.262,.1,.22);k.rod('trim',BLACK,[[0,1.255,-.275],[0,1.3,-.25],[0,1.33,-.2]],.006);slab(0xcfd2cc,.1,.016,.05,.007,0,1.35,.12)
@@ -46,12 +46,7 @@ const FACE=[.34,.838,-.372],BACK=-Math.atan2(EYE.y-FACE[1],EYE.z-FACE[2])
  k.rod('cloth',GREY,[[0,-.262],[.2,-.257],[.4,-.24],[.52,-.222],[.585,-.195],[.61,-.13],[.614,.2],[.612,.7],[.606,1.2],[.6,1.3],[.56,1.35],[.4,1.375],[0,1.39]].map(([x,z])=>[x,1.334,z]),.014,true,6)
  // pedals
  for(let [x,w,h,y] of [[.235,.055,.05,.47],[.335,.06,.05,.47],[.44,.045,.12,.44]]){slab(0x0a0b0c,w,h,.014,.005,x,y,-.6,-.5);k.rod('trim',0x1d1f21,[[x,y,-.61],[x,y+.12,-.67]],.007)}
- // the driver from the knees down
- for(let s of [-1,1]){let x=.34+s*.1,X=.34+s*.085
-  let A=new T.Vector3(x,.62,-.12),B=new T.Vector3(X,.43,-.45),d=B.clone().sub(A),g=new T.CapsuleGeometry(.058,d.length(),6,16),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),'YXZ'),m=A.add(B).multiplyScalar(.5)
-  k.solid('cloth',0x27303e,g,m.x,m.y,m.z,e.x,e.y,e.z)
-  slab(HERO.wrap,.088,.075,.25,.034,X,.405,-.52,.5);slab(0xeeeae0,.09,.022,.255,.01,X,.373,-.535,.5)}
- k.build(room,carMats)}
+ k.build(room,carMats,door)}
 // the face of the mirror. It shows the sky and light around the car, not the traffic behind: that would mean drawing the city twice.
 const glass9=new T.MeshStandardMaterial({color:0x8d979c,metalness:1,roughness:.08,envMap:env,envMapIntensity:.8})
 {let g=new T.PlaneGeometry(.21,.05),m=new T.Mesh(g,glass9);m.position.set(.003,1.244,-.2495);m.rotation.set(.1,.22,0,'YXZ');room.add(m)}
@@ -96,34 +91,19 @@ const hub=new T.Group();hub.visible=false;helm.add(hub)
  let o=new T.Mesh(new T.PlaneGeometry(.036,.036),badge);o.position.z=.0385;hub.add(o)}
 for(let g of [room,hub])g.traverse(o=>{if(o.isMesh)o.castShadow=false})
 
-// ---- the hands and forearms you have on foot, closed around the rim
-const flesh=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,envMap:env,envMapIntensity:.45}),own=[],plainArms=[]
-arms.forEach((m,i)=>{
- let o=onfoot.arms[i],root=o.bones[0].clone(true),bones=[],hand=new T.SkinnedMesh(o.hand.geometry,flesh),fore=new T.Mesh(o.fore.geometry,flesh)
- root.position.set(0,0,0);root.traverse(b=>{b.rotation.set(0,0,0);bones.push(b)});hand.add(root);hand.updateMatrixWorld(true);hand.bind(new T.Skeleton(bones))
- plainArms.push(...m.hand.children,...m.fore.children);own.push(hand,fore)
- // fingers away from the driver, palm to the hub; the rim lies across the roots of the fingers
- let F=new T.Vector3(-.2,.7*m.s,-1).normalize(),Y=new T.Vector3(1,0,0).addScaledVector(F,-F.x).normalize(),X=new T.Vector3().crossVectors(Y,F)
- hand.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,F));hand.position.set(0,-.027,.084).applyQuaternion(hand.quaternion).negate()
- for(let f=0;f<4;f++)[.8,1.45,.95].forEach((c,j)=>bones[1+f*3+j].rotation.x=c)
- let side=m.s;[[.4,.55],[.35,-.1],[.25,-.1]].forEach(([x,y],j)=>bones[13+j].rotation.set(x,side*y,0))
- fore.rotation.set(-PI/2,0,0);fore.scale.z=.9
- m.hand.add(hand);m.fore.add(fore)
- for(let q of [hand,fore]){q.visible=q.castShadow=false;q.receiveShadow=true;q.frustumCulled=false}})
-
 // ---- what moves
 const GATE=[[0,0],[-.13,-.12],[-.13,.12],[0,-.12],[0,.12]],spin=new T.Euler(0,0,0,'YXZ'),turnQ=new T.Quaternion()
 // light bounces around in a real car, and the bonnet is not all sky from up close
 // and at night there is no sky to reflect. [material, strength in here]; outside they get back what they had.
-const TONES=[[carMats.lining,.6],[carMats.paint,.4],[carMats.cloth,.5],[carMats.trim,.6],[carMats.metal,1.1],[flesh,.45],[glass9,.8],[badge,.6]].map(q=>[...q,q[0].envMapIntensity])
-let lit=false,revving=0,heave=0,side=0,was=0,rate=0
-const toward=(from,to,dt,k)=>from+(to-from)*(1-Math.exp(-dt*k))
+const TONES=[[carMats.lining,.6],[carMats.paint,.4],[carMats.cloth,.5],[carMats.trim,.6],[carMats.metal,1.1],[CITY.heroLook.surface,.6],[glass9,.8],[badge,.6]].map(q=>[...q,q[0].envMapIntensity])
+let lit=0,revving=0,heave=0,side=0,was=0,rate=0
+const LINED=new T.Color(0x54575b),toward=(from,to,dt,k)=>from+(to-from)*(1-Math.exp(-dt*k))
 function pose(dt){
- let on=view===INSIDE&&!walk,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
- room.visible=on&&golf;hub.visible=on&&!ours.wheel;head.visible=!on;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
- for(let o of own)o.visible=on;for(let o of plainArms)o.visible=!on
- if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=on?here*(.14+.86*skyU.day.value):there
- if(on!==lit){lit=on;carMats.lining.color.setHex(on?0x54575b:0x17181a)}
+ // within: how far the eyes are in the car. Something between none and all of the way while they get in or out, see city/boarding.js
+ let within=CITY.board?.inside??+(view===INSIDE&&!walk),on=within>0,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
+ room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on&&!ours.wheel;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
+ if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=there+(here*(.14+.86*skyU.day.value)-there)*within
+ if(within!==lit){lit=within;carMats.lining.color.setHex(0x17181a).lerp(LINED,within)}
  if(!on||ours.wheel)return // the supercar has a display instead
  let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]/ours.geared),gas=keys.w||keys.arrowup
  revving=toward(revving,850+(shiftTime>0?.75:1)*5300*share+(gas?250:0),dt,9)

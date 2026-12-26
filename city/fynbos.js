@@ -1,5 +1,5 @@
 'use strict';
-// What grows under the Twelve Apostles between Bakoven and Suikerbossie, after Street View (September 2026), by eye: low olive
+// What grows under the Twelve Apostles between Bakoven and Suikerbossie, and on the mountains from Llandudno to Hout Bay, after Street View (September 2026), by eye: low olive
 // scrub close together on tan earth, round green bushes in the ravines, below the road and where the survey has them, and
 // grass on the verges. How green or bare a place is comes from the satellite picture of the ground (city/ground.js).
 // It is grown in squares of 24 m round the player and forgotten again behind. Beyond them, as far as 320 m, one bush stands
@@ -66,14 +66,26 @@ const blades=(()=>{
 
 // ---------------------------------------------------------------- where it grows
 // how green the ground is in the satellite picture, 0 for bare earth and brown scrub to 1 for a ravine, and how bright
-let photo=null;const PX=-4900,PZ=5200,PW=300,PH=440
+let photo=null;const PX=-7300,PZ=5200,PW=472,PH=792
 function seen(x,z){
  if(!photo){let im=groundPhoto.value.image;if(!im?.width)return [.5,.3]
   let cv=document.createElement('canvas');cv.width=PW;cv.height=PH;let b=cv.getContext('2d',{willReadFrequently:true});b.drawImage(im,-(PX-HX)/HC,-(PZ-HZ)/HC);photo=b.getImageData(0,0,PW,PH).data}
  let i=clamp(Math.round((x-PX)/HC),0,PW-1),j=clamp(Math.round((z-PZ)/HC),0,PH-1),k=4*(j*PW+i),[r,g,b]=[photo[k],photo[k+1],photo[k+2]]
  return [smooth(-12,8,g-r),(r+g+b)/765]}
 // from Bakoven to the first homes of Hout Bay, which lie beside the road from Suikerbossie on, first on the mountain's side
-const NORTH=5420,SOUTH=10835,mine=(x,z)=>x<-1050&&x>-4800&&z>NORTH&&(z<10150||z<SOUTH&&x<-3215)
+const NORTH=5420,SOUTH=10835,mine=(x,z)=>x<-1050&&x>-4800&&z>NORTH&&(z<10150||z<SOUTH&&x<-3215)||south(x,z)
+// Karbonkelberg, Suther Peak, the Sentinel and the slopes above Sandy Bay: all inside their outline, except faces of rock.
+// Which squares of 14 m those are is worked out when somebody first comes near.
+const BOX=[-7216,10560,-3530,16150],KW=Math.ceil((BOX[2]-BOX[0])/14),KH=Math.ceil((BOX[3]-BOX[1])/14);let ours=null
+function south(x,z){
+ if(x<BOX[0]||x>=BOX[2]||z<BOX[1]||z>=BOX[3])return false
+ if(!ours){ours=new Uint8Array(KW*KH);for(let g of CITY.grounds)if(g.name==='karbonkelberg')for(let p of [g.edge,...g.more||[]])for(let j=0;j<KH;j++){ // along each row, from crossing to crossing
+  let Z=BOX[1]+(j+.5)*14,at=[];for(let i=0,k=p.length-1;i<p.length;k=i++){let [a,b]=p[i],[c,d]=p[k];if(b>Z!==d>Z)at.push(a+(Z-b)/(d-b)*(c-a))}
+  at.sort((a,b)=>a-b);for(let i=0;i+1<at.length;i+=2)for(let k=Math.max(0,Math.ceil((at[i]-BOX[0])/14-.5));k<KW&&BOX[0]+(k+.5)*14<at[i+1];k++)ours[j*KW+k]=1}}
+ return ours[Math.floor((z-BOX[1])/14)*KW+Math.floor((x-BOX[0])/14)]===1}
+// up on those mountains, in the wind, it stays low. 1 for bush as high as beside the road
+const short=(x,z,y)=>south(x,z)?mix(.8,.36,smooth(30,260,y)):1
+const face=(x,z)=>hypot(gnd(x+1.5,z)-gnd(x-1.5,z),gnd(x,z+1.5)-gnd(x,z-1.5))/3>1.15+.5*hash(z,x)
 const ramp=road.ramp
 // what may stand at a place: null for nothing, or [what: 0 grass only, 1 anything, 2 low scrub on a bank of earth; metres
 // along the road, across it]
@@ -85,7 +97,7 @@ function allowed(x,z,y,n=near(x,z)){
   if(road.low.some(([a,b,w])=>w*o>0&&Math.abs(o)<Math.abs(w)+.6&&s>a&&s<b))return [0,s,o] // between the road and a parapet
   if(road.mine(s)&&off<ramp(road.verge,s,side))return road.open(s,o<0?-1:1)?null:[0,s,o]}
  if(n&&littered(...n)&&hash(x+7,z)>.12)return [0,...n]
- if(roadAt(x,z)[0]<(n&&road.mine(n[0])?.6:1.6)||houseAt(x,z)||CITY.clearing?.(x,z)||CITY.paved?.(x,z,.6))return null
+ if(roadAt(x,z)[0]<(n&&road.mine(n[0])?.6:1.6)||houseAt(x,z)||CITY.clearing?.(x,z)||CITY.paved?.(x,z,.6)||!n&&south(x,z)&&face(x,z))return null
  return [1,n?n[0]:null,n?n[1]:0]}
 
 // Under the gums lies only what falls from them: metres along from and to, across from and to
@@ -106,7 +118,7 @@ function grow(i,j){
    let x=X+(a+.1+.8*hash(X+a,Z-b))*3,z=Z+(b+.1+.8*hash(Z+b,X-a))*3,y=gnd(x,z),ok=allowed(x,z,y);if(!ok||ok[0]!==1||!mine(x,z))continue
    let band=ok[1]!==null&&bandAt(ok[1],ok[2]),k=hash(x,z),[green,light]=seen(x,z),high
    if(band){if(k>band[5])continue;high=band[4]*(.75+.5*hash(z,x))}
-   else{if(ok[1]!==null&&ok[1]>3900&&ok[1]<4968&&Math.abs(ok[2])<30?k>.02:k>.03+.22*green*smooth(.4,.7,noise(x,z,30)))continue;high=1+1.5*hash(z,x)*(.5+green)}
+   else{if(ok[1]!==null&&ok[1]>3900&&ok[1]<4968&&Math.abs(ok[2])<30?k>.02:k>.03+.22*green*smooth(.4,.7,noise(x,z,30)))continue;high=(1+1.5*hash(z,x)*(.5+green))*short(x,z,y)}
    let w=high*(1.25+.4*hash(x+1,z)),t=.8+.45*hash(x,z+2),dry=hash(z+3,x),grey=smooth(.45,.7,noise(x+300,z,16)+.3*(dry-.5));plant(high>2?big_:bushes,x,y-.12*high,z,w,high*1.08,k*40,.25,t*mix(mix(.98,1.3,dry),1.42,grey),t*mix(mix(1,1.05,dry),1.22,grey),t*mix(mix(.85,.95,dry),1.5,grey));stood.push([x,z,w*.42])}
   // the rubble at the foot of a cutting is grown over with it
   let by=near(X+SIZE/2,Z+SIZE/2),D=CITY.small?.42:.24;if(by)for(let q=Math.ceil((by[0]-18)/D);q<(by[0]+18)/D;q++){
@@ -118,7 +130,7 @@ function grow(i,j){
    by=near(x,z);let [green,light]=by&&Math.abs(by[1])<24?[.62,.3]:seen(x,z),patch=noise(x,z,11),cover=mix(.70,.97,smooth(.22,.55,patch+.25*green))*mix(1,.55,smooth(.36,.55,light));if(k>cover)continue // the picture has the tar and the cuttings in it
    let ok=allowed(x,z,y,by);if(!ok||!ok[0]||stood.some(q=>hypot(q[0]-x,q[1]-z)<q[2]))continue
    let bank=ok[0]===2;if(bank){if(k>.34*cover)continue;y+=road.face(ok[1],-ok[2])}
-   let salt=smooth(SEA+16,SEA+3,y),off=ok[1]===null?9:Math.abs(ok[2])-8,big=hash(z,x)**1.7*mix(1,.4,salt)*mix(.55,1,smooth(0,5,off)),w=PITCH/1.5*(bank?.7:1.22)*(.75+1.15*big)*(1+.25*green),h=w*(bank?.42+.3*hash(x+2,z):.36+.26*hash(x+2,z))
+   let salt=smooth(SEA+16,SEA+3,y),off=ok[1]===null?9:Math.abs(ok[2])-8,big=hash(z,x)**1.7*mix(1,.4,salt)*mix(.55,1,smooth(0,5,off)),w=PITCH/1.5*(bank?.7:1.22)*(.75+1.15*big)*(1+.25*green),h=w*(bank?.42+.3*hash(x+2,z):.36+.26*hash(x+2,z)),k2=.35+.65*short(x,z,y);w*=k2;h*=k2
    let kind=hash(z+5,x),t=.72+.5*hash(x,z+7),tint=kind<.10+.08*(1-green)?[1.34,1.12,.92]:kind<.34?[1.14,1.24,1.12]:kind<.5+.45*green?[.78,1.12,.62]:[1.04,1.18,.8] // dry, grey, green and olive
    plant(scrub[k*1e4&1],x,y-.05*h,z,w,h,k*60,.8,t*tint[0],t*tint[1],t*tint[2])}}
  let made=[];for(let [list,g,far] of [[scrub[0],low[0],lowFar],[scrub[1],low[1],lowFar],[bushes,round,roundFar],[big_,tall,tallFar]])if(list.m.length){
@@ -132,7 +144,7 @@ function growWide(i,j){
   let x=X+(a+hash(X+a*5,Z+b))*APART,z=Z+(b+hash(Z+b*5,X+a))*APART;if(!mine(x,z))continue
   let [green,light]=seen(x,z),k=hash(x,z+3);if(k>mix(.76,.99,smooth(.2,.55,noise(x,z,14)+.3*green))*mix(1,.5,smooth(.36,.55,light)))continue
   let y=gnd(x,z),ok=allowed(x,z,y);if(!ok||ok[0]!==1)continue
-  let band=ok[1]!==null&&k<.95&&bandAt(ok[1],ok[2]),big=hash(z,x)**2,w=(2.9+2.6*big+1.2*green)*(band?1+.12*band[4]:1),t=.66+.42*hash(x,z+7),dry=hash(z+5,x);plant(list,x,y-.15,z,w,band?band[4]*(.7+.4*hash(x+2,z)):w*(.28+.15*hash(x+2,z)),k*60,.85,t*mix(.86,1.24,dry),t*mix(1.02,1.1,dry),t*mix(.66,.86,dry))}
+  let band=ok[1]!==null&&k<.95&&bandAt(ok[1],ok[2]),big=hash(z,x)**2,w=(2.9+2.6*big+1.2*green)*(band?1+.12*band[4]:1),t=.66+.42*hash(x,z+7),dry=hash(z+5,x);plant(list,x,y-.15,z,w,band?band[4]*(.7+.4*hash(x+2,z)):w*(.28+.15*hash(x+2,z))*(.3+.7*short(x,z,y)),k*60,.85,t*mix(.86,1.24,dry),t*mix(1.02,1.1,dry),t*mix(.66,.86,dry))}
  let made=[];if(list.m.length){let o=new T.InstancedMesh(clump,materials.get(clump),0);o.count=list.m.length/16;o.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(list.m),16);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.c),3);o.receiveShadow=true;Object.assign(o.userData,{still:true,solid:false});o.matrixAutoUpdate=false;o.computeBoundingSphere();S.add(o);made.push(o)}
  return {x:X+WIDE/2,z:Z+WIDE/2,made}}
 function turf(t){ // blades of grass, only right beside the player
@@ -157,7 +169,7 @@ let was=null,wanted=[],wider=[];const wides=new Map
 // called for each frame. Grows a square or two at a time, or all of them at once for someone who has just been put down here.
 CITY.fynbos=(x,z)=>{
  let i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),R=Math.ceil(REACH/SIZE),far=t=>hypot(t.x-x,t.z-z)
- if(x>-1050+FAR||x<-4800-FAR||z<NORTH-FAR||z>SOUTH+FAR){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
+ if((x>-1050+FAR||x<-4800-FAR||z<NORTH-FAR||z>SOUTH+FAR)&&(x<BOX[0]-FAR||x>BOX[2]+FAR||z<BOX[1]-FAR||z>BOX[3]+FAR)){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
  let jump=!was||hypot(was[0]-x,was[1]-z)>60
  if(jump||i!==was[2]||j!==was[3]){
   wanted=[];for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){let k=(i+a)+','+(j+b),d=hypot((i+a+.5)*SIZE-x,(j+b+.5)*SIZE-z);if(d<REACH+SIZE*.5&&!tiles.has(k))wanted.push([d,k,i+a,j+b])}

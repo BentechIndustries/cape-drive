@@ -6,6 +6,8 @@
 const line=(b,d,o)=>b.lines.find(l=>l[0][0]===d&&l[0][1]===o)
 const wire=l=>{for(let q of l||[])if(q[3])q[3]={...q[3],zap:1}}
 const FIX=[
+ // the plots on both corners of Newlands Avenue end at its own walls
+ ['Kildare Road',6354.1,6251.8,b=>CITY.newlandsRoad.meet(b)],
  // the trees between Alster Avenue and the garage beside Paradise Park belong to the park: only the garden with the pool is closed off
  ['Alster Avenue',6311.9,7015.9,b=>{let garden=b.lines.find(l=>l[0][1]===6.3&&l[0][2]==='fence'),k=garden?.[0][3]
   b.lines=b.lines.filter(l=>l[0][1]<0||l[0][0]===6.65&&l[1][1]===27.04);if(k)b.lines.push([...garden.slice(0,3),[24.6,6.3,'fence',k],[24.6,26.6]])

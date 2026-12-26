@@ -45,7 +45,7 @@ class Frontage:
                 places[n or i].append((q.x, q.y))
                 sides += [(n or i, LineString([(q.x + e * d * c, q.y - e * d * s) for d in (w / 2, w / 2 + 25)])) for e in (-1, 1)]
         built = collections.defaultdict(list)
-        hit = set(STRtree(houses).query([g for _, g in sides], predicate='intersects')[0].tolist())
+        hit = set(STRtree(houses).query([g for _, g in sides], predicate='intersects')[0].tolist()) if sides and houses else set()
         for k, (n, _) in enumerate(sides): built[n].append(k in hit)
         self.at = {n: (np.array(p), np.array(built[n], float).reshape(-1, 2).mean(1)) for n, p in places.items()}
 
