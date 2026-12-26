@@ -61,10 +61,10 @@ for(let [kind,x,z,name] of B.spots){if(kind==='v'||CITY.quick(x,z)||name==='No E
   for(let e of [0,PI]){let b=new T.Mesh(new T.PlaneGeometry(1.66,.32),m);b.position.set(X+sin(turn+e)*.036,y+1.18,Z+cos(turn+e)*.036);b.rotation.y=turn+e;b.updateMatrix();own(b)}})}
 // ---- the old cableway of the 1890s, which carried the stones for the dams up beside Kasteelspoort: footings, a rusted winch, and
 // the platform that sticks out over the edge
-near(699.3,6334.7,8,o=>{let [x,z]=[699.3,6334.7],y=Math.max(gnd(x,z),gnd(x+2,z),gnd(x,z+2)),t=downhill(x,z),c=cos(t),s=sin(t),P=(a,b)=>[x+a*c+b*s,z-a*s+b*c]
+near(707,6325.5,8,o=>{let [x,z]=[707,6325.5],y=Math.max(gnd(x,z),gnd(x+2,z),gnd(x,z+2)),t=downhill(x,z),c=cos(t),s=sin(t),P=(a,b)=>[x+a*c+b*s,z-a*s+b*c]
  for(let a of [-1.6,1.6]){let q=P(a,0);wall(o.rock,P(a,-2.6),P(a,2.6),[y-1.5,y-1.5],[y+.9,y+.9],.8,STONE);crate(o.plain,q[0],y+.9,q[1],.4,.5,.6,t,RUST)}
  for(let i=0;i<14;i++){let R=(k,r,a)=>{let q=P(a,r*cos(k*PI/7));return [q[0],y+1.55+r*sin(k*PI/7),q[1]]};quad4(o.plain,R(i,.62,-1.4),R(i+1,.62,-1.4),R(i+1,.62,1.4),R(i,.62,1.4),RUST);for(let a of [-1.4,-1.3,1.3,1.4]){quad4(o.plain,R(i,.62,a),R(i+1,.62,a),R(i+1,.95,a),R(i,.95,a),RUST);quad4(o.plain,R(i+1,.62,a),R(i,.62,a),R(i,.95,a),R(i+1,.95,a),RUST)}}
- for(let b of [-6,-4.4,5]){let q=P(.3*b,b);crate(o.rock,q[0],gnd(...q)-.5,q[1],1.3,1.1,1.1,t+.2*b,STONE)}})
+ for(let b of [3.6,5,6.6]){let q=P(.3*b,b);crate(o.rock,q[0],gnd(...q)-.5,q[1],1.3,1.1,1.1,t+.2*b,STONE)}})
 near(673.6,6323.5,8,o=>{let [x,z]=[673.6,6323.5],t=downhill(x,z,14),y=gnd(x-3*sin(t),z-3*cos(t))+.12,P=b=>[x+b*sin(t),z+b*cos(t)];for(let e of [-.42,0,.42]){let a=P(-3),b=P(3.4),n=[cos(t)*e,-sin(t)*e];wall(o.plain,[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[y-.02,y-.02],[y+.14,y+.14],.38,CONCRETE)}for(let e of [-.5,.5]){let a=P(-3),b=P(3.2),n=[cos(t)*e,-sin(t)*e];wall(o.plain,[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[y-.24,y-.24],[y-.02,y-.02],.12,RUST)}})
 // ---- the pipe that gave the Pipe Track its name. It runs beside the path, on the side of the mountain, now in the open and now under ground
 const PIPE=.46,iron=new T.MeshStandardMaterial({color:0x2f3a36,roughness:.7,metalness:.3,envMapIntensity:.5})
