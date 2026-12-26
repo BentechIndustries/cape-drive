@@ -40,10 +40,10 @@ function flatMesh(points,uvScale,material,tones){
 // The graphics card lifts flat things by the grid of heights. Where the ground is drawn at a height of its own (the sixth entry
 // in CITY.shelves), each triangle goes there by the place of its middle. sink() does it for paint, whose triangles share no corners.
 const middle3=(v,i,n,k=0)=>(v[i+k]+v[i+k+n]+v[i+k+2*n])/3
-function sink(g){for(let v=g.attributes.position.array,i=0;i<v.length;i+=9){let floor=floorOf(middle3(v,i,3),middle3(v,i,3,2));if(floor)for(let k=i;k<i+9;k+=3)v[k+1]+=floor(v[k],v[k+2])-townGnd(v[k],v[k+2])}}
+function sink(g){for(let v=g.attributes.position.array,i=0;i<v.length;i+=9){let floor=shelfFloor(middle3(v,i,3),middle3(v,i,3,2));if(floor)for(let k=i;k<i+9;k+=3)v[k+1]+=floor(v[k],v[k+2])-townGnd(v[k],v[k+2])}}
 // The ground does share them, so the corners of the triangles on such a floor are kept apart from those of the ones beside it.
 function groundMesh(points,uvScale,material){
- let low=null,floors=[];for(let i=0;i<points.length;i+=6){let f=floorOf(middle3(points,i,2),middle3(points,i,2,1));if(f){if(!floors.includes(f))floors.push(f);(low??=new Uint8Array(points.length/2)).fill(floors.indexOf(f)+1,i/2,i/2+3)}}
+ let low=null,floors=[];for(let i=0;i<points.length;i+=6){let f=shelfFloor(middle3(points,i,2),middle3(points,i,2,1));if(f){if(!floors.includes(f))floors.push(f);(low??=new Uint8Array(points.length/2)).fill(floors.indexOf(f)+1,i/2,i/2+3)}}
  let {xz,index,tone}=CITY.weld(points,low),g=CITY.flatShape({xz,index},uvScale)
  if(low)for(let v=g.attributes.position.array,i=0;i<tone.length;i++)if(tone[i]){let x=xz[2*i],z=xz[2*i+1];v[3*i+1]=floors[tone[i]-1](x,z)-townGnd(x,z)}
  let o=new T.Mesh(g,material);o.receiveShadow=true;o.customDepthMaterial=landDepth;return o}

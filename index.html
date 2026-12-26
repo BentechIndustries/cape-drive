@@ -496,7 +496,7 @@ function gnd(x,z){
  let shelf=onShelf(x,z);if(shelf===shelf)return shelf
  if(z<1455||!inPeak(x,z)||CITY.quick(x,z))return townGnd(x,z)
  let h=peakAt(x,z);return z<1470?Math.max(h,townGnd(x,z)):h}
-function floorOf(x,z){for(let s of CITY.shelves)if(s[5]&&x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]&&!isNaN(s[4](x,z)))return s[5]} // of a place where the ground is drawn at a height of its own
+function shelfFloor(x,z){for(let s of CITY.shelves)if(s[5]&&x>s[0]&&x<s[1]&&z>s[2]&&z<s[3]&&!isNaN(s[4](x,z)))return s[5]} // of a place where the ground is drawn at a height of its own
 // ---------------------------------------------------------------- sea wall
 // The promenade stands on a retaining wall. Everything on its sea side (sand, rocks, water) lies SHORE metres
 // lower. The wall follows the promenade railing, and the mapped coast where the railing stops at the water.
