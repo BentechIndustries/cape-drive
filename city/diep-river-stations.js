@@ -68,7 +68,7 @@ const GREY={...looks.flats,on:['Paddington Road','Mile End Road'],floors:2,high:
 const BLUISH={...looks.flats,on:['Paddington Road','Mile End Road'],floors:2,high:2.9,flat:undefined,wall:0xc5cedd,trim:0xe9eaea,roof:0xb5532f,bay:3.2,frac:.46,rails:false,shops:false,sides:true,more(k){if(k.l<9)return;for(const q of even(-k.l*.32,k.l*.32,max(1,round(k.l/12)))){k.part(q,.02,2.75,.95,3.4,.75,0xb5714a,8);k.part(q,.02,3.7,1.7,3.2,.05,0x39434b)}}}
 const BRICK={h:2.1,col:0xbd8056,cap:0xa86a45},PALINGS={h:1.8,foot:.7,wall:0xa5694a,col:0x2b2f33,piers:2.8},GREYBARS={h:1.8,foot:.6,wall:0xa5694a,col:0xb9bec2,piers:2.8}
 front.build({areas:['plumstead'],gone:[front.along(7571,13246)],rows:[[...front.along(7571,13246),HALL],...[[7508,13230,GREY],[7505,13288,BLUISH],[7522,13274,BLUISH],[7520,13299,BLUISH]].map(([x,z,f])=>[...front.along(x,z),f])],
- fences:[[[7505.6,13206.6,'bars',PALINGS],[7500,13244.6,'bars',PALINGS],[7538.2,13250.6,'bars',PALINGS],[7543,13213.2]],
+ fences:[[[7505.6,13206.6,'bars',PALINGS],[7503.1,13223.6,'way',PALINGS],[7502.7,13226.8,'bars',PALINGS],[7500,13244.6,'bars',PALINGS],[7538.2,13250.6,'bars',PALINGS],[7543,13213.2,'bars',PALINGS],[7505.6,13206.6]],
   [[7493.6,13312.4,'bars',GREYBARS],[7499.4,13258.4,'way',GREYBARS],[7502.6,13258.9,'bars',GREYBARS],[7533.8,13266.4,'bars',GREYBARS],[7528.4,13318.6]]],
  pieces:[front.things.bin(18,8,0x35383b),front.things.bin(19.4,8.2,0x35383b)]})
 river.build({areas:['plumstead'],
