@@ -292,7 +292,7 @@ function strikes(b){
   let lx=-sin(yaw),lz=-cos(yaw),ahead=(-dx*lx-dz*lz)/from,side=(dx*lz-dz*lx)/from,taken=hanging().map(o=>o.on.at)
   let at=ahead>.35?'front':side>0?'right':'left';if(taken.includes(at))at=['front','right','left'].find(k=>!taken.includes(k));b.on={me:true,at};b.until=clock+chance(1.8,3.4)}
  else{let h=p.h;b.on={h};b.until=clock+chance(.7,1.1);scare(h,b)}
- b.mode='cling';b.act='cling';b.bites=clock+.22;b.vel.set(0,0,0);b.speed=0;pose(b,'cling')}
+ b.mode='cling';b.act='cling';b.bites=clock+.22;b.vel.set(0,0,0);b.speed=0;b.look=null;pose(b,'cling')}
 function fallShort(b){b.soft=true;throwOff(b,sin(b.r)*2.6,.5,cos(b.r)*2.6)}
 const holding=()=>walk&&(hero.mode!=='foot'||!!(hero.wall||hero.grip||hero.pipe||hero.run))
 function grabLeg(b){b.still='bite';b.act='show';b.until=clock+.5;hurtMe(HURT.swipe);fight.knockOff()} // off the wall with whoever hangs there
@@ -581,8 +581,9 @@ const back=new T.Quaternion,tipped=new T.Quaternion
 function hangOn(b,x,y,z,r,lean){b.at.set(x,y,z);b.q.setFromAxisAngle(upAxis,r).multiply(tipped.setFromAxisAngle(xAxis_,lean));b.r=r;b.up.copy(sky)}
 function placeOnMe(b){
  let lx=-sin(yaw),lz=-cos(yaw),rx=-lz,rz=lx,{x,y,z}=cam.position,s=b.size,shake=.02*sin(clock*23+b.seed),k=b.on?.at==='right'?1:b.on?.at==='left'?-1:0
- if(k)hangOn(b,x+lx*.42+rx*k*.36,y-.72*s-.1+shake,z+lz*.42+rz*k*.36,yaw+k*.75,-PI/2+.5)
- else hangOn(b,x+lx*.56,y-.8*s-.02+shake,z+lz*.56,yaw,-PI/2+.32)}
+ if(k)hangOn(b,x+lx*.42+rx*k*.36,y-.72*s-.1+shake,z+lz*.42+rz*k*.36,yaw-k*.7,-PI/2+.5)
+ else hangOn(b,x+lx*.5,y-.72*s-.02+shake,z+lz*.5,yaw,-PI/2+.32)
+ ;(b.look||=new V).set(x,y-.06,z)} // right in the player's face
 function placeOn(b){
  if(!b.on)return
  if(b.on.me)placeOnMe(b)
@@ -602,7 +603,7 @@ function show(){
  for(let b of alive){
   if(!b.seen||row>=MOST)continue
   if(b.mode==='ride'){solve(b.mother);rideOn(b);pose(b,'ride')}
-  if(dt>0)animate(b,dt);solve(b);feel(b);if(b.phase)palms.set(b,palm(b,1,palms.get(b)||new V))
+  if(dt>0||!b.mouth)animate(b,Math.max(dt,1e-3));solve(b);feel(b);if(b.phase)palms.set(b,palm(b,1,palms.get(b)||new V))
   let k=bodies[b.kind],furry=fur.has(b)&&k.coat;store(b,row,furry?1:0);place.compose(here.set(b.at.x-gx,b.at.y,b.at.z-gz),b.q,size.setScalar(b.size))
   let put=(m,layer)=>{let i=m.count++;m.setMatrixAt(i,place);m.geometry.attributes.row.setX(i,row);if(layer)m.geometry.attributes.layer.setX(i,layer)}
   put(b.d<NEAR?k.near:b.d<MID?k.mid:k.far);if(furry)for(let i=1;i<=SHELLS;i++)put(k.coat,i/SHELLS)
