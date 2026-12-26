@@ -621,7 +621,8 @@ const deckMeshes=[]
  let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0xffffff),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
  let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim','shell','road'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
- let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
+ // One that carries on from the end of this road reaches a little into it, which is no reason to stop the wall there. from: the piece
+ let open=(x,z,y,n,from)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&!(from&&(t<0||t>1)&&Math.abs(s.dx*from.dx+s.dz*from.dz)>.85)&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
  // no lower deck that a pillar would come down on
  let alone=(x,z,y)=>deckCells.at(x,z).every(s=>{let t=along(s,x,z);return t!==t||deckTop(s,clamp(t,0,1),x,z)>y-.1})
  // nor a track that trains run on, with room for somebody on the side of a train
@@ -633,7 +634,7 @@ const deckMeshes=[]
  CITY.islands.draw(part)
  for(let pieces of deckPieces)if(!pieces[0].freeway&&!CITY.land.decks[pieces[0].n][4]?.own){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
-   let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K,into='trim')=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store(into,0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
+   let at=(e,o)=>{let [x,z,q,t]=ends[e],k=(e?s.w1:s.w0)/w,X=x+q[0]*o*k,Z=z+q[1]*o*k;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K,into='trim')=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store(into,0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
    let move=(p,y)=>[p[0],p[1]+y,p[2]],foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]],under=p=>s.fill?foot(p):move(p,-.7)
    piece(parts,['trim','road'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
     let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0],'road')}
@@ -649,7 +650,7 @@ const deckMeshes=[]
      // the wall stops where another deck joins, or a road beside a ramp that is still low, checked every metre or so, so that
      // none stands across a lane
      let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
-     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n)||CITY.deckGaps?.some(q=>hypot(q[0]-x,q[1]-z)<q[2])||y-gnd(x,z)<1.1&&roadAt(x+out[0]*.6,z+out[2]*.6)[0]<0)continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
+     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n,s)||open(x+out[0]*.25,z+out[2]*.25,y,s.n,s)||CITY.deckGaps?.some(q=>hypot(q[0]-x,q[1]-z)<q[2])||y-gnd(x,z)<1.1&&roadAt(x+out[0]*.6,z+out[2]*.6)[0]<0)continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
      for(let [from,to] of shut){let [A_,B_,C,D]=[mix(A,B,from/cuts),mix(A,B,to/cuts),mix(E,F,from/cuts),mix(E,F,to/cuts)];wall(A_,B_,C,D)}
      function wall(A,B,C,D){
      let [u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
