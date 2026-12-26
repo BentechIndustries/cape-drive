@@ -210,6 +210,19 @@ def closed(g, r):
     return g.buffer(r, quad_segs=4).buffer(-r, quad_segs=4)
 
 
+ROUNDED = ('kenilworth', 'wynberg', 'plumstead')
+def corners(R, walls):
+    """At a street corner the kerb goes round in an arc: the tar between that arc and the point where two straight kerbs would
+    meet. The arc is wider on a main road, and tighter where a building stands close to the corner."""
+    tar = shapely.union_all([flat(p, w, 0) for n, w, p, *_ in R]); main = shapely.union_all([flat(p, w, 1) for n, w, p, *_ in R if w >= 9] or [Polygon()])
+    stand, out = STRtree(walls), []
+    for r in (8, 6, 4.5, 3, 2):
+        for g in polys(closed(shapely.union_all([tar, *out]), r).difference(shapely.union_all([tar, *out]))):
+            if g.area < .3 or g.area > 1.4 * r * r or r > 5 and not g.intersects(main): continue
+            if len(stand.query(g, predicate='dwithin', distance=1.3)) == 0: out.append(g.buffer(.05))
+    return out
+
+
 def filled(g):
     return shapely.union_all([Polygon(p.exterior) for p in polys(g)])
 
@@ -573,6 +586,7 @@ def build(name):
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
     R, P, decks = streets(rows, scene, walls, name)
+    if name in ROUNDED: W.setdefault('bays', []).extend(corners(R, walls))
     say('streets', len(R), 'paths', len(P), 'decks', len(decks), round(sum(LineString(r[2]).length for r in R) / 1000, 1), 'km')
     open_ = R + (P if name in QUAYS else [])  # the quays are for walking, so there the paths count as streets
     sand = shapely.union_all([x['w'].buffer(0) for x in rows['land'] if x['class'] in ('beach', 'sand') and x['w'].geom_type != 'Point'])
@@ -653,9 +667,10 @@ def build(name):
     for i, (n, w, p, *_) in enumerate(R):
         for a, b in zip(p, p[1:]): segs.append(LineString([a, b])); own.append(i)
     st = STRtree(segs); own = np.array(own); half = np.array([R[i][1] / 2 for i in own])
+    beside = W.get('bays', []); beside_t = STRtree(beside)  # the lay-bys and the arcs at the corners
     def road_gap(x, z, skip=-1):
-        p = Point(x, z); k = [q for q in st.query(p.buffer(26)) if own[q] != skip]
-        return min([segs[q].distance(p) - half[q] for q in k] + [g.distance(p) for g in W.get('bays', [])], default=99)
+        p = Point(x, z); near = p.buffer(26); k = [q for q in st.query(near) if own[q] != skip]
+        return min([segs[q].distance(p) - half[q] for q in k] + [beside[q].distance(p) for q in beside_t.query(near)], default=99)
     clear = lambda x, z, d: not len(ht.query(Point(x, z).buffer(d), predicate='intersects'))
     rnd = lambda x, z, k=0: (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
     stops = [x['w'] for x in rows['infrastructure'] if x['class'] in ('bus_stop', 'crossing', 'traffic_signals') and x['w'].geom_type == 'Point']

@@ -91,6 +91,13 @@ const grow=()=>CITY.plants[YOUNG]||Object.assign(CITY.plants,{ // when the first
   for(let i=0;i<3;i++){let b=a+i*2.094+.26*hash(i,x),q=w*(.18+.1*hash(z,i)),X=x+q*cos(b),Z=z+q*sin(b),Y=h*(.62+.11*hash(i,z));bough(gumTrunk,0xc6c2af,x,fork-t*.38,z,X,Y,Z,t*.55);limbs.push([upLimb(foot,[X,Y,Z,t*.16],.94)]);shape(canopy,c,X,Y,Z,w*.62,h*.64,w*.58,0,b)}
   shape(canopy,c,x,h*.82,z,w*.68,h*.48,w*.64,0,a);treeFoot(x,z,t*.5,[[x,0,z,t*.5],foot],limbs)}})
 
+// The tall lamp of the main roads: its arm swings up and out over the lanes in a curve
+CITY.bowLamp=(x,z,r,h=10.2,reach=2.5)=>toppling('lamp',x,z,()=>{
+ let dx=sin(r),dz=cos(r),low=h-2.7,c=0xb0b7b9,E=1.1,at=t=>[x+dx*reach*(1-cos(t*E))/(1-cos(E)),low+2.7*sin(t*E)/sin(E),z+dz*reach*(1-cos(t*E))/(1-cos(E))]
+ if(![.4,1].every(t=>{let [X,,Z]=at(t);return fitsUnder(X,Z,h+.3)}))return
+ pole(c,x,low/2,z,.11,low,.11);pole(0x8d9598,x,.6,z,.16,1.2,.16);for(let i=0;i<4;i++)beam(c,...at(i/4),...at((i+1)/4),.06)
+ let [a,b,d]=at(1),[e,f,g]=at(1.24);beam(0x5d676b,a,b+.04,d,e,f+.04,g,.13);beam(0xebe4cc,a,b-.05,d,e,f-.05,g,.09);lights9.push([e,g,h,{x,z,dx,dz,k:reach/2,mast:true}])})
+
 CITY.streetKit=(P,from=0)=>{
 const {level,turned,opening}=CITY.mason
 const spot=(s,d=0)=>{s-=from;for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
@@ -462,9 +469,10 @@ function build({areas,rows=[],fronts=[],wipe=[],gone=[],paved=[],plain=[],pieces
   // street lamps where they really stand, in place of the rule's
   if(lamps){let q=lamps.map(l=>l[0]),from=min(...q)-20,to=max(...q)+20
    data.lamps=(data.lamps||[]).filter(([x,z])=>{let [s,d]=along(x,z);return s<from||s>to||abs(d)>12})
-   for(let [s,d] of lamps){let [x,z]=spot(s,d),[X,Z]=spot(s,0);if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])}}
-  // parked cars: [s, d, heading: 1 the way s grows, -1 against it, 'in' with the nose away from the road, 'out' towards it, or 'slant']
-  for(let [s,d,to=1,kind] of cars){let [x,z]=spot(s,d).map(v=>+v.toFixed(1)),[ux,uz]=way(s),e=Math.sign(d),[a,b]=to==='in'?[0,e]:to==='out'?[0,-e]:to==='slant'?[.7,.7*e]:[to,0];if(!mine(x,z))continue;(data.cars??=[]).push([x,z,Math.atan2(ux*a-uz*b,uz*a+ux*b)]);if(kind==='taxi')CITY.taxis?.stops.set(x.toFixed(1)+' '+z.toFixed(1),1)}
+   for(let [s,d] of lamps){let [x,z]=spot(s,d),[X,Z]=spot(s,0);if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z),10.2,2.5,'bow'])}}
+  // parked cars: [s, d, heading: 1 the way s grows, -1 against it, 'in' with the nose away from the road, 'out' towards it, or 'slant', kind].
+  // Not every place is taken; one of the kind 'sale', at a car dealer's, always is, and one of the kind 'taxi' is a minibus stop
+  for(let [s,d,to=1,kind] of cars){let [x,z]=spot(s,d).map(v=>+v.toFixed(1)),[ux,uz]=way(s),e=Math.sign(d),[a,b]=to==='in'?[0,e]:to==='out'?[0,-e]:to==='slant'?[.7,.7*e]:[to,0];if(!mine(x,z))continue;if(kind==='sale')for(let n=0;n<24&&hash(x+5.3,z-2.9)>.4;n++)x=+(x+(n%2?-.1:.1)*(n+1)).toFixed(1);(data.cars??=[]).push([x,z,Math.atan2(ux*a-uz*b,uz*a+ux*b)]);if(kind==='taxi')CITY.taxis?.stops.set(x.toFixed(1)+' '+z.toFixed(1),1)}
   for(let [s,d,h,w,kind=PLANE] of trees){let [x,z]=spot(s,d).map(v=>round(v*10)/10);if(mine(x,z))(data.trees??=[]).push([x,z,kind,h,w])}})
  let all=[...rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2]),...(f.over||[]).map(q=>q[2])]),...fronts.map(f=>f[3])].flatMap(f=>f.shops||[])
  CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...all])];Object.assign(CITY.signColours??={},colours)}
