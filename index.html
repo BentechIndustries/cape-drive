@@ -3805,7 +3805,7 @@ function fleetPaint(m,wheel,sill,track=.7){
  vLook=look;vRun=run;vTag=look.w>3.5&&look.w<4.5?uv:look.w>3.2&&look.w<3.5?vec2(uv.x,1.-(${SIGNS}.+56.*(floor(tag)+1.-uv.y))/${PLATES}.):vec2(uv.x,1.-113.*(floor(tag)+1.-uv.y)/${PLATES}.);vFade=1.-fract(tag)/.99;
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
-  t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.4?.05:t<.75?.35:.9;
+  t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.25?.05:t<.55?.35:.9;
   if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.){rollBy(objectNormal,rolled);objectNormal.xz=turned*objectNormal.xz;}else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -4013,12 +4013,13 @@ function handPoints(g,bone,W,f){
   if(w>.5)f(new V().fromBufferAttribute(p,i).sub(W),i,w)}}
 </script><script>CITY.loaded(56)
 const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
-async function loadFolk(){
- let raw=new Uint8Array(await new Response(new Blob([bytesOf(PEOPLE_PACK.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+async function loadFolk(){await unpackFolk(PEOPLE_PACK);await CITY.who?.bodies(unpackFolk);folk.ready=true}
+async function unpackFolk(pack,first=0){ // the bodies of a pack, as folk[first] and up
+ let raw=new Uint8Array(await new Response(new Blob([bytesOf(pack.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  await CITY.built // it needs names from later blocks
  folkTex.needsUpdate=true
- await Promise.all(PEOPLE_PACK.meta.map(async(c,i)=>{
-  let image=new Image();image.src=PEOPLE_PACK.tex[i];await image.decode();image=CITY.halved(image)
+ await Promise.all(pack.meta.map(async(c,i)=>{
+  let image=new Image();image.src=pack.tex[i];await image.decode();image=CITY.halved(image)
   let map=new T.Texture(image);map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;if(CITY.small)CITY.drawnOnce(map)
   let mat=folkMaterial(map),depth=folkDepth(map),rest=folkRest(c.q)
   rest.lods=c.l.map(([at,n,m],level)=>{
@@ -4031,8 +4032,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh)
    return mesh})
-  makeFists(rest);folk[i]=rest}))
- folk.ready=true}
+  makeFists(rest);folk[first+i]=rest}))}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
 function folkFrame(up,right,out){ // orthonormal frame from an up and a rough right direction
@@ -4197,7 +4197,8 @@ function dressWalker(h){
  let hair=col(FOLK_HAIR[h.look]??[0x3d322c,0x342c28,0x4a3a30][Math.floor(rand()*3)])
  h.dye=[new T.Color(tone*warm,tone,tone/warm),col(grab(sport?DYE.sport:DYE.top)),col(sport&&h.look===7?0x25272b:grab(DYE.bottom)),col(grab(DYE.shoe)),hair,new T.Color(1,1,1),col(grab(h.look===4?DYE.cap:DYE.scarf))]
  h.step0=h.step;h.gait=.94+rand()*.12;h.arms=.75+rand()*.5;h.stoop=rand()*.03+(h.look===5?.04:0)
- h.face=new T.Quaternion();h.feet2=[new T.Quaternion(),new T.Quaternion()];h.body=null}
+ h.face=new T.Quaternion();h.feet2=[new T.Quaternion(),new T.Quaternion()];h.body=null
+ if(h.jacker)CITY.who?.robber(h)}
 const handheld=[] // things people hold. Hidden here, and shown again by h.manner.hold when their owner is drawn
 function crowdBegin(){folkCount=shadowCount=0;for(let o of handheld)o.visible=false;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
 function drawWalker(h){
@@ -7201,7 +7202,7 @@ const outNow=h=>{
  return h.rank<sum/all}
 // People of a city square come and go with it. Newcomers start indoors if the hour says so, before anyone
 // has seen them.
-function moveIn(h){if(!outNow(h)){people.splice(people.lastIndexOf(h),1);indoors.push(h)}}
+function moveIn(h){CITY.who?.dress(h);if(!outNow(h)){people.splice(people.lastIndexOf(h),1);indoors.push(h)}}
 function moveAway(h){for(let list of [people,indoors]){let i=list.indexOf(h);if(i>=0)list.splice(i,1)}}
 // ---- parked cars. Homes keep theirs all night. Offices empty after work, streets with shops, bars and
 // restaurants later in the evening, and car parks in between. Estimates again, by what stands around the car.
@@ -7258,6 +7259,7 @@ function keepHours(dt,x,z){
   let h=from[i];if(h.rag||h.hit||h.brawl||outNow(h)===out||!(jump||hidden(h.x,h.z,126)))continue
   if(!out&&hypot(h.x-pos.x,h.z-pos.z)<3||!out&&hypot(h.x-x,h.z-z)<1.5)continue
   from.splice(i,1);to.push(h);if(!out)pose(h)}
+ CITY.who?.change(hidden,jump)
  let eye=cam.position;keepParked(jump,(X,Z,far)=>{let u=X-eye.x,w=Z-eye.z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d})}
 const lookingAt=new T.Vector3()
 
@@ -7487,6 +7489,8 @@ addEventListener('load',async()=>{
 <script src="city/skyline.js"></script>
 <script src="city/freeway.js"></script>
 <script src="city/city.js"></script>
+<script src="city/worn-data.js"></script>
+<script src="city/who.js"></script>
 <script src="city/lions-head.js"></script>
 <script>CITY.part('trains rail-fences-data rail-fences',3700,480,8460,8190)</script>
 <script src="city/water.js"></script>

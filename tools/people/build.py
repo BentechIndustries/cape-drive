@@ -166,6 +166,7 @@ def build(name,c):
         for S in 'LR':
             hx=J(v,'upperleg01.'+S); kx=J(v,'lowerleg01.'+S); m=lo&((cv[:,0]>0)==(S=='L')); t=np.clip((hipY-cv[m][:,1])/(hipY-cut),0,1)[:,None]
             ax=hx+(kx-hx)*((hipY-cv[m][:,1])/(hipY-knee))[:,None]; d=cv[m]-ax; d[:,1]=0; cv[m]+=d*(.05+.2*t)
+    if c.get('loose'): cv=loosen(v,cv,clo.f,part_v,*c['loose'])
     # cloth texture, grey so that it can be dyed per person
     ct=img(c.get('ctex') or f"clothes/{c['clo']}/{c['clo']}_diffuse.png"); a=np.asarray(ct).astype(np.float32); y=a[...,:3]@np.array([.3,.59,.11],np.float32)/255
     aop=D+f"/clothes/{c['clo']}/{c['clo']}_ao.png"
@@ -188,7 +189,11 @@ def build(name,c):
         if masks[p].any(): m=np.median(ys[masks[p]]); sel=own==p; con=c.get('con',1); o[sel]=np.clip(.78+(ys[sel]/m-1)*.78*con,.12,1)
     # extend islands so mip levels do not bleed the background in
     un=~(masks[1]|masks[2]); idx=nd.distance_transform_edt(un,return_indices=True)[1]; o=o[tuple(idx)]
-    atlas[512:1024,0:512,:3]=(o[...,None]*255).astype(np.uint8); atlas[512:1024,0:512,3]=255
+    if c.get('plain'): # no lettering: what is thinner than a hand goes out of chest and back
+        at=places(cv,cf,cfu,clo.uv); m=nd.median_filter(o,45); t=(own==1)*step(-.9,-.6,at[...,1]-J(v,'spine01')[1])*step(1.8,1.55,np.abs(at[...,0])); o=o*(1-t)+m*t
+    o=np.repeat(o[...,None],3,2)
+    if c.get('worn'): o=worn(o,places(cv,cf,cfu,clo.uv),own,c,v)
+    atlas[512:1024,0:512,:3]=(np.clip(o,0,1)*255).astype(np.uint8); atlas[512:1024,0:512,3]=255
     parts.append((cv,cf,np.stack([clo.uv[cfu][...,0]*.5,.5-clo.uv[cfu][...,1]*.5+.5],-1),part_v,clo.weights(G15),None))
     # shoes
     sv=sh.fit(v); st=img(f"clothes/{c['shoe']}/{c['shoe']}_diffuse.png").convert('RGB').resize((160,160),Image.LANCZOS)
@@ -220,7 +225,8 @@ def build(name,c):
         n=hv-hc; n/=np.linalg.norm(n,axis=1,keepdims=True); hw=h.weights(G15); hw=np.zeros_like(hw); hw[:,2]=1
         fall=np.clip((J(v,'neck01')[1]+.3-hv[:,1])/1.2,0,1)[:,None]; hw=hw*(1-fall*.7); hw[:,1]=fall[:,0]*.7
         parts.append((hv,h.f,np.stack([(512+h.uv[h.fu][...,0]*352)/1024,(512+(1-h.uv[h.fu][...,1])*352)/1024],-1),np.full(len(hv),4),hw,n))
-    if c.get('wrap'): parts.append(cover(v,c['wrap'],bn,hc))
+    if c.get('wrap') in('cap','scarf'): parts.append(cover(v,c['wrap'],bn,hc))
+    elif c.get('wrap'): parts.append(headgear(v,c['wrap'],hc,cv[part_v==1])); atlas[864:1024,512:864]=weave(c['wrap'])
     # assemble
     V=np.concatenate([p[0] for p in parts])*.1; off=np.cumsum([0]+[len(p[0]) for p in parts]); F=np.concatenate([p[1]+o for p,o in zip(parts,off)])
     UV=np.concatenate([p[2] for p in parts]); PT=np.concatenate([p[3] for p in parts]); WT=np.concatenate([p[4] for p in parts]); PI=np.concatenate([np.full(len(p[0]),i) for i,p in enumerate(parts)])
@@ -231,7 +237,7 @@ def build(name,c):
     q=[hp,(P('upperarm01.L')+P('upperarm01.R'))/2*np.array([0,1,1])+np.array([0,.03,0]),hc*.1-np.array([0,gy,0])]
     for S in 'RL': q+=[P('upperleg01.'+S),P('lowerleg01.'+S),P('foot.'+S)]
     for S in 'RL': q+=[P('upperarm01.'+S),P('lowerarm01.'+S),P('wrist.'+S)]
-    np.savez(OUT+f'/{name}.npz',V=V,F=F,UV=UV,PT=PT,WT=WT,PI=PI,N=N,q=np.array(q)); Image.fromarray(atlas).save(OUT+f'/{name}.png'); print(name,len(F),'h',round(V[:,1].max(),2),'q0',np.round(q[0],2),flush=True)
+    np.savez(OUT+f'/{name}.npz',V=V,F=F,UV=UV,PT=PT,WT=WT,PI=PI,N=N,q=np.array(q),K=['clo','shoe','body','eye','brow']+(['hair'] if c.get('hair') else [])+(['wrap'] if c.get('wrap') else [])); Image.fromarray(atlas).save(OUT+f'/{name}.png'); print(name,len(F),'h',round(V[:,1].max(),2),'q0',np.round(q[0],2),flush=True)
 def cover(v,kind,bn,hc):
     """cap or headscarf: smooth shells wrapped round this person's own head"""
     ey=J(v,'eye.L'); nk=J(v,'neck01'); B=v[bodyMask]; W8=G15[bodyMask]; sc=B[(W8[:,2]>.5)&(B[:,1]>ey[1]+.45)]
@@ -284,8 +290,136 @@ def cover(v,kind,bn,hc):
     if out<0: f=f[:,::-1]; n=-n
     tx=np.stack([.20+p[:,0]*.02,.80+(p[:,1]-hc[1])*.01],-1)
     return (p,f,tx[f],np.full(len(p),6),w,n)
+def step(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+def cloud(p,size,seed,n=14):
+    """soft random values, mostly from -1 to 1, that hang together over about `size` decimetres"""
+    r=np.random.default_rng(seed); k=r.normal(size=(n,3)); k*=(r.uniform(.5,1.5,n)*np.pi/size/np.linalg.norm(k,axis=1))[:,None]
+    return np.sin(p@k.T.astype(np.float32)+r.uniform(0,6.3,n).astype(np.float32)).sum(-1)/np.sqrt(n/2)
+def loosen(v,cv,f,part,top,bottom):
+    """clothes a size too big: they stand off the body, more so towards the hem, and fall in folds"""
+    n=vnorm(cv,f); n[:,1]*=.3; hip=J(v,'upperleg01.L')[1]; neck=J(v,'neck01')[1]; foot=J(v,'foot.L')[1]
+    arm=np.abs(cv[:,0])>np.abs(J(v,'upperarm01.L')[0])+.12; a=np.where(arm,.55,.25+.75*np.clip((neck-cv[:,1])/(neck-hip),0,1))*top*step(neck+.35,neck-.55,cv[:,1])
+    b=(.35+.65*np.clip((hip-cv[:,1])/(hip-foot),0,1))*bottom*step(hip+1.1,hip-.2,cv[:,1])
+    fold=1+.45*cloud(cv*np.array([1,.45,1]),1.1,3); return cv+n*(np.where(part==1,a,b)*fold)[:,None]
+def places(cv,cf,cfu,uv):
+    """for every spot of the cloth texture the point on the body where it sits"""
+    at=np.full((512,512,3),np.nan,np.float32); xy=np.stack([uv[:,0]*512-.5,(1-uv[:,1])*512-.5],1)
+    for q,u in zip(cf,cfu):
+        for t in((0,1,2),(0,2,3)):
+            p=xy[u[list(t)]]; w=cv[q[list(t)]]; lo=np.maximum(np.floor(p.min(0)-.5).astype(int),0); hi=np.minimum(np.ceil(p.max(0)+.5).astype(int),511)
+            d=(p[1,0]-p[0,0])*(p[2,1]-p[0,1])-(p[2,0]-p[0,0])*(p[1,1]-p[0,1])
+            if abs(d)<1e-9 or (hi<lo).any(): continue
+            gx,gy=np.meshgrid(np.arange(lo[0],hi[0]+1),np.arange(lo[1],hi[1]+1)); a=((gx-p[0,0])*(p[2,1]-p[0,1])-(p[2,0]-p[0,0])*(gy-p[0,1]))/d; b=((p[1,0]-p[0,0])*(gy-p[0,1])-(gx-p[0,0])*(p[1,1]-p[0,1]))/d
+            ok=(a>-.35)&(b>-.35)&(a+b<1.35); at[gy[ok],gx[ok]]=(1-a[ok]-b[ok])[:,None]*w[0]+a[ok][:,None]*w[1]+b[ok][:,None]*w[2]
+    from scipy import ndimage as nd
+    idx=nd.distance_transform_edt(np.isnan(at[...,0]),return_indices=True)[1]; return at[tuple(idx)]
+def worn(o,at,own,c,v):
+    """what years of wear do to clothes: colour gone from knees and seams, dirt in hems and cuffs, stains, an old print"""
+    W=c['worn']; s=W.get('seed',1); x,y,z=(at[...,i] for i in range(3)); hip=J(v,'upperleg01.L'); knee=J(v,'lowerleg01.L'); foot=J(v,'foot.L'); neck=J(v,'neck01'); chest=J(v,'spine01')
+    legs=own==2; top=own==1; o=o*(1+.035*cloud(at,1.5,s)+.03*cloud(at,.13,s+1,30))[...,None]; dirt=np.array(W.get('dirt',(.66,.57,.47)))
+    def tone(t,by): nonlocal o; o=o*(1-t[...,None]*(1-np.array(by)))
+    if W.get('base'): o=o*np.array(W['base'])/.78*.86
+    lz=np.where(y>knee[1],hip[2]+(knee[2]-hip[2])*(hip[1]-y)/(hip[1]-knee[1]),knee[2]); ahead=step(-.15,.45,z-lz)
+    tone(legs*ahead*(np.exp(-((y-knee[1]-.05)/.55)**2)+.55*np.exp(-((y-(knee[1]+hip[1])/2-.2)/.95)**2))*np.clip(.75+.35*cloud(at,.5,s+2),0,1),[1+.34*W.get('fade',1)]*3)
+    tone(legs*(1-ahead)*.8*np.exp(-((y-hip[1]-.1)/.8)**2),[1+.16*W.get('fade',1)]*3)
+    tone(legs*step(foot[1]+1.5,foot[1]+.1,y+.35*cloud(at,.7,s+3))*W.get('hem',.38),dirt)
+    tone(legs*step(.35,.95,cloud(at,1.0,s+4))*.10,dirt) # rubbed in all over
+    for S in 'LR':
+        w=J(v,'wrist.'+S); d=np.sqrt(((at-w)**2).sum(-1)); tone(top*step(1.25,.35,d+.2*cloud(at,.5,s+5))*W.get('cuff',.32),dirt)
+    front=z>neck[2]-.2
+    tone(top*step(hip[1]+1.0,hip[1]-.3,y+.3*cloud(at,.6,s+6))*.16,dirt)
+    r=np.random.default_rng(s+40)
+    for i in range(W.get('stains',3)):
+        p=np.array([r.uniform(-1.1,1.1),r.uniform(hip[1]+.2,chest[1]+.3)]); R=r.uniform(.14,.5); d=np.hypot(x-p[0],(y-p[1])*r.uniform(.6,1.2))+.16*cloud(at,.35,s+50+i); tone(top*(front if i%4 else ~front)*step(R,R*.55,d)*r.uniform(.12,.4),(.68,.61,.53))
+    line=lambda d,wide: step(wide,wide*.4,np.abs(d))
+    if W.get('hoodie'):
+        # a pouch in front, a seam round hem and cuffs, and the strings of the hood
+        lo,hi=hip[1]+.28,hip[1]+1.55; half=1.12-.42*np.clip((y-(lo+.55))/(hi-lo-.55),0,1); inside=front&(np.abs(x)<half)&(y>lo)&(y<hi)
+        tone(top*front*np.maximum(line(np.abs(x)-half,.055)*(y>lo)*(y<hi),line(y-hi,.05)*(np.abs(x)<.72)),(.52,.52,.52)); tone((top*inside).astype(float),(1.05,1.05,1.05))
+        tone(top*line(y-(hip[1]+.12),.04),(.6,.6,.6)); tone(top*step(hip[1]+.12,hip[1]+.06,y)*(.5+.5*np.sin(np.arctan2(x,z)*70)),(.82,.82,.82))
+        for g in(-1,1): tone(top*front*line(x-g*(.24+.03*np.sin(y*3+g)),.05)*(y<neck[1]-.15)*(y>neck[1]-(1.5 if g>0 else 1.15)),(1.45,1.45,1.4))
+        if W['hoodie']=='zip': tone(top*front*line(x,.05)*(y<neck[1]),(.42,.42,.42))
+    if W.get('print'):
+        # what is left of a print on the chest
+        k,Y=W['print'],chest[1]-.15; X=x; d=np.hypot(X,y-Y); left=step(-.75,-.1,cloud(at,.09,s+7,24)+.5*cloud(at,.6,s+8))*.85*(np.abs(x)<1.3)
+        m=(line(d-.82,.10)+(d<.70)*(np.abs(np.sin((y-Y)*7.5))>.55) if k=='ring' else sum(line(y-Y-h,w) for h,w in((.42,.10),(.16,.16),(-.20,.22))))
+        tone(top*(z>neck[2])*np.clip(m,0,1)*left,W.get('ink',(1.22,1.22,1.22)))
+    if W.get('bands'):
+        # working clothes with strips that shine back
+        d=[line(y-(knee[1]-1.0),.32)*legs]
+        for S in 'LR':
+            e,u=J(v,'lowerarm01.'+S),J(v,'upperarm01.'+S); t=((at-u)@(e-u))/((e-u)@(e-u)); d.append(line(t-.62,.13)*top*(np.abs(x)>np.abs(u[0])))
+        d=np.clip(sum(d),0,1)[...,None]*(1-.35*step(-.2,.9,cloud(at,.4,s+9)))[...,None]; o=o*(1-d)+np.array([.74,.75,.70])*d
+    for i in range(W.get('patch',0)):
+        g=1 if i%2 else -1; X,Y=x-g*abs(knee[0])*1.0,y-knee[1]-.15*i; a=np.maximum(np.abs(X)/.5,np.abs(Y)/.62); tone(legs*ahead*(a<1),(1.18,1.12,1.02)); tone(legs*ahead*line(a-1,.09)*(np.sin((X+Y)*30)>-.3),(.55,.55,.55))
+    return np.clip(o,.03,1)
+def weave(kind):
+    """352 x 160 texels of the cloth of a hood, a knitted hat or a headwrap"""
+    x,y=np.meshgrid(np.arange(352)/352,np.arange(160)/160); g=np.stack([x*9,y*5,0*x],-1); L=.78*(1+.07*cloud(g,1.4,5)+.05*cloud(g,.2,6))
+    if kind=='beanie': L*=.86+.20*np.abs(np.sin(x*np.pi*46))+.04*np.sin(y*np.pi*64)
+    if kind=='doek':
+        u,w=(x*34+(np.floor(y*15)%2)*.5)%1-.5,(y*15)%1-.5; L=L*.80+.34*(np.hypot(u,w)<.20)
+    a=np.full((160,352,4),255,np.uint8); a[...,:3]=(np.clip(L,0,1)*255).astype(np.uint8)[...,None]; return a
+def headgear(v,kind,hc,cloth):
+    """what else people wear on their heads: a hood up or down, a knitted beanie, a headwrap"""
+    ey=J(v,'eye.L'); nk=J(v,'neck01'); B=v[bodyMask]; W8=G15[bodyMask]; sc=B[(W8[:,2]>.5)&(B[:,1]>ey[1]+.45)]
+    top=sc[:,1].max(); rx=np.abs(sc[:,0]).max(); z0,z1=sc[:,2].min(),sc[:,2].max(); cz=(z0+z1)/2; rz=(z1-z0)/2
+    P=[];F=[];U=[]
+    def grid(R,closed): # rows x columns x 3. The cloth is mirrored left and right, so it needs no seam
+        o=len(P); r,c=R.shape[:2]; P.extend(R.reshape(-1,3)); t=np.arange(c)/(c if closed else c-1); u=1-np.abs(2*t-1)
+        for a in range(r): U.extend(np.stack([u,np.full(c,a/(r-1))],-1))
+        for a in range(r-1):
+            for b in range(c if closed else c-1): F.append([o+a*c+b,o+a*c+(b+1)%c,o+(a+1)*c+(b+1)%c,o+(a+1)*c+b])
+    part=6; chin=v[bodyMask&(G15[:,2]>.8)&(np.abs(v[:,0])<.25)&(v[:,2]>hc[2]+.5)][:,1].min()
+    if kind=='beanie':
+        th=np.linspace(0,2*np.pi,30,endpoint=False); back=np.clip(-np.cos(th),0,1); side=np.abs(np.sin(th)); yb=ey[1]+.40; R=[]
+        for t in np.linspace(.02,1,10):
+            a=t*np.pi/2; k=np.sin(a)**.72; low=yb-.42*back-.16*side; yy=low+(top+.20-low)*np.cos(a)**.85
+            R.append(np.stack([(rx+.10)*k*np.sin(th),yy,cz-.10*(1-t)+(rz+.10)*k*np.cos(th)],-1))
+        low=yb-.42*back-.16*side
+        for dr,dy in((.17,.30),(.19,.16),(.17,-.02),(.08,-.04)): R.append(np.stack([(rx+dr)*np.sin(th),low+dy,cz+(rz+dr)*np.cos(th)],-1)) # turned up at the edge
+        grid(np.array(R),True); w=np.zeros((len(P),15)); w[:,2]=1
+    elif kind=='doek':
+        th=np.linspace(0,2*np.pi,32,endpoint=False); back=np.clip(-np.cos(th),0,1); side=np.abs(np.sin(th)); yb=ey[1]+.50; low=yb-.95*back-.28*side; R=[]
+        for i,t in enumerate(np.linspace(.02,1,12)):
+            a=t*np.pi/2; k=np.sin(a)**.78; yy=low+(top+.26-low)*np.cos(a)**.9; fold=.035*np.sin(th*6+i*1.1)*np.sin(np.pi*t)
+            R.append(np.stack([((rx+.13)*k+fold)*np.sin(th),yy+.02*np.sin(th*3+i),cz-.02+((rz+.12)*k+fold+.22*back*np.sin(np.pi*t))*np.cos(th)],-1))
+        R.append(np.stack([(rx+.05)*np.sin(th),low-.03,cz+(rz+.04)*np.cos(th)],-1)); grid(np.array(R),True)
+        # the knot, a little to one side
+        th=np.linspace(0,2*np.pi,12,endpoint=False); m=np.array([.30,ey[1]+.62,cz+rz+.12])
+        for sx,sy in((.19,.12),(-.02,.0)): grid(np.array([np.stack([m[0]+sx+.22*np.sin(a)*np.cos(th),m[1]+sy+.13*np.sin(a)*np.sin(th),np.full(12,m[2]-.02)+.10*np.cos(a)],-1) for a in np.linspace(.05,np.pi*.62,5)]),True)
+        w=np.zeros((len(P),15)); w[:,2]=1
+    elif kind=='hood':
+        part=1; low=nk[1]-.30; up,dn=ey[1]+.74,chin-.20; ys=np.concatenate([np.linspace(top+.24,up+.02,8),[up-.004,up-.03,up-.09,up-.19],np.linspace(up-.36,chin-.05,8),np.linspace(chin-.22,low,6)]); R=[]
+        for i,y0 in enumerate(ys):
+            f=(y0-(up+dn)/2)/((up-dn)/2); op=np.arcsin(np.clip(.95*np.sqrt(max(0,1-abs(f)**2.8)),0,.97)); u=np.linspace(op,2*np.pi-op,35); back=np.clip(-np.cos(u),0,1); near=np.clip(np.cos(u),0,1)
+            if y0>ey[1]+.5: e=np.clip((top+.24-y0)/(top+.24-ey[1]-.45),0,1); k=np.sqrt(1-(1-e)**2)*.99+.01; r0,r1=(rx+.24)*k,(rz+.27)*k; c0=cz-.02
+            elif y0>chin-.12: e=(ey[1]+.5-y0)/(ey[1]+.62-chin); r0=(rx+.24)*(1-.07*e); r1=(rz+.27)*(1-.10*e); c0=cz-.02-.05*e
+            else: e=np.clip((chin-.12-y0)/(chin-.12-low),0,1); r0=(rx+.24)*(.93+.30*e); r1=(rz+.27)*(.90-.16*e); c0=cz-.07-.12*e
+            fold=.04*np.sin(u*5+i*.9)*np.clip((ey[1]+.4-y0)/1.2,.1,1)
+            row=np.stack([(r0+fold)*np.sin(u),y0-.10*back*(y0>chin)-.30*near*np.clip((chin-y0)/.6,0,1),c0+(r1+fold)*np.cos(u)],-1)
+            if op>.02: # the edge is a double seam that turns in
+                a,b=row[0].copy(),row[-1].copy(); lead=[a+np.array([-.09*np.sign(a[0]),0,-.10]),a+np.array([-.01*np.sign(a[0]),0,.05])]; tail=[b+np.array([-.01*np.sign(b[0]),0,.05]),b+np.array([-.09*np.sign(b[0]),0,-.10])]
+            elif y0>up+.15: lead=[row[0],row[0]]; tail=[row[-1],row[-1]]
+            else: lead=[row[0]+np.array([.02,0,-.10]),row[0]+np.array([.01,0,-.01])]; tail=[row[-1]+np.array([-.01,0,-.01]),row[-1]+np.array([-.02,0,-.10])]
+            R.append(np.concatenate([lead,row,tail]))
+        grid(np.array(R),False); p=np.array(P); w=np.zeros((len(P),15)); e=np.clip((nk[1]+.55-p[:,1])/.8,0,1); w[:,1]=e; w[:,2]=1-e
+    else: # a hood that hangs down the back
+        part=1; th=np.linspace(0,2*np.pi,30,endpoint=False); back=np.clip(-np.cos(th),0,1)**.8; front=np.clip(np.cos(th),0,1); axis=nk[2]+.05; near=cloth[cloth[:,1]>nk[1]-1.0]; ang=np.arctan2(near[:,0],near[:,2]-axis); far=np.hypot(near[:,0],near[:,2]-axis); C=[]
+        for t in th: # along the neckline of what they wear
+            d=np.abs((ang-t+np.pi)%(2*np.pi)-np.pi)<.22; j=np.where(d)[0]; j=j[np.argsort(far[j])[:3]]; C.append(near[j].mean(0))
+        C=np.array(C); C=(np.roll(C,1,0)+2*C+np.roll(C,-1,0))/4; C=C+np.stack([(.07+.16*back)*np.sin(th),.05+.10*back,(.05+.20*back)*np.cos(th)],-1); out=np.stack([np.sin(th),0*th,np.cos(th)],-1); R=[]
+        for a in np.linspace(0,2*np.pi,11,endpoint=False):
+            r=.10+.18*back; tall=r*(1+1.1*back); R.append(C+out*((r*np.cos(a))[:,None])+np.array([0,1,0])*((tall*np.sin(a)-.30*back*(np.sin(a)<0))[:,None])+out*((.10*back*(np.sin(a)<0))[:,None])+.03*np.sin(th*5+a*2)[:,None]*out)
+        R.append(R[0]); grid(np.array(R),True); w=np.zeros((len(P),15)); w[:,1]=1
+    p=np.array(P,float); f=np.array(F); n=vnorm(p,f); mid=hc if kind!='hooddown' else None
+    if mid is not None and (n*(p-mid)).sum(1).mean()<0: f=f[:,::-1]; n=-n
+    if mid is None:
+        k=len(th); c=np.tile(C,(len(p)//k,1)); 
+        if (n*(p-c)).sum(1).mean()<0: f=f[:,::-1]; n=-n
+    U=np.array(U); tx=np.stack([(516+U[:,0]*344)/1024,(868+U[:,1]*152)/1024],-1); return (p,f,tx[f],np.full(len(p),part),w,n)
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from cast import CAST
+from cast import CAST,WORN
 if __name__=='__main__':
-    for n,c in CAST.items():
+    for n,c in {**CAST,**WORN}.items():
         if not only or n in only: build(n,c)

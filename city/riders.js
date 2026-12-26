@@ -50,7 +50,7 @@ function candidate(only){
 const tone=(id,seat)=>{ // 0 dark to 1 fair, in steps that the bodies can match. The minibus drivers of Cape Town are mostly Xhosa and Cape Malay men
  if(seat===TAXI_DRIVER)return id<.55?0:1
  let t=part(id*5+seat*.618);if(seat)return t<.66?0:t<.995?1:2 // their passengers are mostly Black and Coloured commuters
- return t<.4?0:t<.75?1:2}
+ return t<.25?0:t<.55?1:2} // who drives a car of their own follows what people earn, see city/who.js. fleetPaint in index.html has the same steps
 const LOOKS=[[4,9,7,0],[3,11,1,10,6],[5,2,8]],DRIVERS=[[0,4],[3,1]] // bodies of PEOPLE_PACK
 const shirt=(id,seat)=>new T.Color(...[[7.3,.37],[11.1,.61],[17.9,.83]].map(([a,b])=>.06+.5*part(id*a+seat*b)))
 function someone(o,seat,id){
