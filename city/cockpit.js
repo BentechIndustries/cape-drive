@@ -113,7 +113,7 @@ function pose(dt){
  card.emissiveIntensity=.04+.75*night;red.emissiveIntensity=.35+.6*night;white.emissiveIntensity=.1+.6*night}
 // The head is fixed to the car, apart from a little give when it speeds up, brakes and turns.
 function look(dt){
- orbit=clamp(Math.atan2(sin(orbit),cos(orbit)),-2.5,reversing.on?2.8:2.5);pitch=clamp(pitch,-1.1,.6);followYaw=a
+ orbit=easeSeated(Math.atan2(sin(orbit),cos(orbit)),dt||0,reversing.on?SEATED.back:SEATED.most);pitch=clamp(pitch,-1.1,.6);followYaw=a
  if(dt){rate=toward(rate,clamp((v-was)/dt,-12,12),dt,10);was=v}
  heave=toward(heave,rate*.0028,dt,7);side=toward(side,clamp(steer*measured*.006,-.035,.035),dt,5)
  // looking back, you lean towards the middle to see past the headrest
