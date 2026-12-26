@@ -150,6 +150,7 @@ big(1014.5,13,15,13,DARK,{limbs:6,low:.22,round:.55});big(1004,14.6,13,10,DARK,{
 const LIGHT=[0xc9dc7e,0xb6cc6c,0xd8e892,0xa4bd60]
 for(let s=1171;s<1525;s+=8.4)if(s<1406||s>1424)if(hypot(s-1346.5,0)>5.5&&hypot(s-1391,0)>4){let d=8.9+.5*luck(s,1);big(s,d,9.5+3*luck(s,2),7.4+1.6*luck(2,s),LIGHT,{limbs:5,low:.34,thick:.36,bark:0x7d7264,round:.95})}
 for(let s=1176;s<1470;s+=9.6)for(let [d,on] of [[12.6,s<LANE[0]||s>LANE[1]+16],[20.4,s<1434]])if(on)plant(0,9+3*luck(s,d),7.6+1.4*luck(d,s),[s+3*luck(d,s),d-(d>20?.6:1)*luck(s,d)])
+for(let s=1168;s<1640;s+=11.5){let d=across(ESTATE,min(s,1639))+5+4*luck(s,3);plant(0,11+5*luck(3,s),9.5+3*luck(s,4),[s,d])} // the woods behind the wall
 big(1346.5,9.6,15.5,14,PLANE,{limbs:7,thick:1.05});plant(4,16,8,[1161,11.5]);plant(1,11,undefined,[1199,18.6])
 // on the side of the river: the old oaks at the gates, bare trees by the blue house and the shop, planes before the last flats
 big(1106,-19.6,15,15,FIG,{limbs:8});big(1118,-21.5,15,14,FIG,{limbs:8});big(1138.4,-15.4,7,8,LIGHT,{limbs:6,low:.35,thick:.4});big(1292,-10.6,14,15,PLANE,{limbs:7,thick:1.1});for(let s of [1229,1236,1243,1250,1257])big(s,-11.4,9.5,7.6,DARK,{limbs:6,low:.2,round:1.1,thick:.3})
