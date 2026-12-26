@@ -65,6 +65,7 @@ land
 rondebosch-ground
 island
 table-data
+back-table-data
 edge
 map-view
 bakoven-land
