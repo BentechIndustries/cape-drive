@@ -70,7 +70,7 @@ function mall(){
  let wall=(p,q,y=4.4,c=WHITE)=>{let l=hypot(q[0]-p[0],q[1]-p[1]);for(let m=Math.max(1,Math.round(l/8)),i=0;i<m;i++){let A=[mix(p[0],q[0],i/m),mix(p[1],q[1],i/m)],B=[mix(p[0],q[0],(i+1)/m),mix(p[1],q[1],(i+1)/m)],[a,b]=[townGnd(...A),townGnd(...B)];face('shell',[[A[0],a-1,A[1]],[B[0],b-1,B[1]],[B[0],b+y,B[1]],[A[0],a+y,A[1]]],[(q[1]-p[1])/l,0,-(q[0]-p[0])/l],c)}}
  for(let [p,q,y] of [[[-29.8,54.6],[-45.8,20]],[[-24.4,52.2],[-29.8,54.6]],[[-19,65.6],[-24.4,52.2]],[[-4,59.6],[-19,65.6]],[[20.5,57.5],[-4,60],TOP],[[22.5,47],[20.5,57.5],TOP],[[27,45.6],[22.5,47],TOP]])wall(n(...p),n(...q),y)
  // the hipped porch on the west side
- {let f=grid(...n(-39.6,40),.42*N.ux-.907*N.uz,.42*N.uz+.907*N.ux),g=townGnd(...n(-43,41))+.05;level(g);hip(f,-5,5,.2,7.6,3,2.2,GREEN,21);level(0);let k=kit(f,g);for(let [a,b] of [[-4.6,7.2],[4.6,7.2],[0,7.2],[-4.6,3.4],[4.6,3.4]]){k.box(a,b,-.4,.3,3.45,.3,WHITE);stop(...f.at(a,b),.2)}k.slab(-5,5,.2,7.6,.03,PAVE,20)}
+ {let f=grid(...n(-39.6,40),.42*N.ux-.907*N.uz,.42*N.uz+.907*N.ux),g=townGnd(...n(-43,41))+.05;level(g);hip(f,-5,5,.2,7.6,3,2.2,GREEN,21);level(0);let k=kit(f,g);for(let [a,b] of [[-4.6,7.2],[4.6,7.2],[0,7.2],[-4.6,3.4],[4.6,3.4]]){k.box(a,b,-.4,.3,3.6,.3,WHITE);stop(...f.at(a,b),.2)}k.slab(-5,5,.2,7.6,.03,PAVE,20)}
  // the box behind
  HALL.forEach((p,i)=>{let q=HALL[(i+1)%HALL.length],l=hypot(q[0]-p[0],q[1]-p[1]),o=[(q[1]-p[1])/l,0,-(q[0]-p[0])/l],low=Math.min(townGnd(...p),townGnd(...q))-1.5
   face('shell',[[p[0],low,p[1]],[q[0],low,q[1]],[q[0],LEVEL,q[1]],[p[0],LEVEL,p[1]]],o,BEIGE);face('shell',[[p[0],LEVEL-.5,p[1]],[q[0],LEVEL-.5,q[1]],[q[0],LEVEL,q[1]],[p[0],LEVEL,p[1]]].map(([x,y,z])=>[x+o[0]*.06,y,z+o[2]*.06]),o,TRIM)
@@ -87,7 +87,7 @@ function mall(){
  walkway(EAST,0,4.8,{h0:3.2,glass:1});arches(EAST,4.8,17,3);walkway(EAST,17,31.4,{glass:0})
  for(let u=31.4;u<45;u+=4.6)EAST.part('shell',[[u,WALK,-1],[Math.min(45.2,u+4.6),WALK,-1],[Math.min(45.2,u+4.6),WALK,4.4],[u,WALK,4.4]],EAST.OUT,WHITE)
  // the name of the shop on the corner, on a dark board over the low roof
- N2.box(41.7,WALK-.55,4.05,10,1.15,.16,DARK);level(N2.low(41.7));words('WOOLWORTHS',grid(...N2.f.at(41.7,WALK-.62),N2.f.ux,N2.f.uz),0,4.62,7.4,.7,'#f2f2ec');level(BACK.low(6));words('vida e caffè',grid(...BACK.f.at(7,.2),BACK.f.ux,BACK.f.uz),0,2.95,4.6,.5,'#b8322a');level(0)
+ N2.box(41.7,WALK-.55,4.05,10,1.15,.16,DARK);level(N2.low(41.7));words('WOOLWORTHS',grid(...N2.f.at(41.7,WALK-.62),N2.f.ux,N2.f.uz),0,4.62,7.4,.7,'#f2f2ec');level(0)
  // panels for the sun on the sheets over the first arches
  for(let i=0;i<5;i++){let a=31+i*2.5,h=N1.low(8),Y=b=>h+4.3+(b-1.15)*.46;face('trim',[[a,2.6],[a+2.3,2.6],[a+2.3,6.6],[a,6.6]].map(([u,v])=>{let [x,z]=n(u,v);return [x,Y(v)+.12,z]}),up,0x2b3950,9)}
  terrace();for(let a of [49,118.2])porch(a)}
@@ -134,7 +134,7 @@ function cluster(){
  let K=new Map(),at=r=>{let q=r.slice(0,4).join();if(!K.has(q))K.set(q,kit(E,floor(E,...r.slice(0,4))));return K.get(q)}
  for(let r of HOUSES){let [a0,a1,b0,b1,way,eave,rise]=r,o={eave,rise,roof:GREEN,wall:WHITE};way==='a'?at(r).barn(a0,a1,b0,b1,o):at(r).barnB(a0,a1,b0,b1,o)}
  for(let r of FLATS){let [a0,a1,b0,b1,h]=r;at(r).block(a0,a1,b0,b1,h,{top:0xe3e3df})}
- for(let r of TEAL){let [a0,a1,b0,b1,h]=r,k=at(r);for(let [b,s] of [[b0,-1],[b1,1]])k.wallA(b,a0,a1,-1.5,h,s);for(let [a,s] of [[a0,-1],[a1,1]])k.wallB(a,b0,b1,-1.5,h,s)
+ for(let r of TEAL){let [a0,a1,b0,b1,h]=r,k=at(r);for(let [b,s] of [[b0,-1],[b1,1]])k.wallA(b,a0,a1,-3.6,h,s);for(let [a,s] of [[a0,-1],[a1,1]])k.wallB(a,b0,b1,-3.6,h,s)
   let m=(b0+b1)/2;for(let [b,s] of [[b0,-1],[b1,1]])k.at('shell',[[a0,b,h],[a1,b,h],[a1,m,h+.9],[a0,m,h+.9]],ahead(E,s).map((v,i)=>i===1?3:v),GLASS,21);for(let [a,s] of [[a0,-1],[a1,1]])k.at('shell',[[a,b0,h],[a,b1,h],[a,m,h+.9]],aside(E,s),WHITE)}
  let L=kit(SLOPED,floor(SLOPED,0,43,-6.8,5.6));L.barn(0,43,-6.8,5.6,{eave:4.4,rise:4.2,roof:GREEN})
  // the covered street from one car park to the other: a low roof with a long lantern of glass, and a gable at each end
@@ -150,7 +150,7 @@ function cluster(){
   k=at(HOUSES[7]);F=k.on(72,5.2,3);for(let u of [-3,0,3])F.sash(u,1.5,.9,2.9,3,4);F=k.on(67.5,10,1);F.sash(-1.8,1.4,.9,2.9,3,4);F.sash(1.8,1.4,.9,2.9,3,4)}
  // towards the northwest: roofs on posts along the shop fronts, beside the other way in
  {let k=at(HOUSES[0]),F=k.on(3,-6.75,2);for(let u of [-4.6,-1.5,1.6,4.7])F.pane(u,2.4,.15,2.9,3,3);F.stoep(-6.6,6.6,3,3.9,3.1,{roof:LOW});F=k.on(8.25,0,1);F.box(-.3,5.6,1.15,1.75,.1,DARK);F.box(2.2,3.6,3.2,.95,.1,PLINTH);F.sash(-3.2,1.1,1,2.4,3,3)
-  k=at(HOUSES[2]);F=k.on(3,-28.5,2);for(let u of [-5.2,-2,1.2,4.4])F.pane(u,2.5,.15,2.9,3,3);F.text('PRIMI',2,4.2,2.6,.5,'#5b6468');F.stoep(-7,10,3,3.9,3.1,{roof:LOW})
+  k=at(HOUSES[2]);F=k.on(3,-28.5,2);for(let u of [-5.2,-2,1.2,4.4])F.pane(u,2.5,.15,2.9,3,3);F.stoep(-7,10,3,3.9,3.1,{roof:LOW})
   k=at(HOUSES[3]);F=k.on(1,-43.75,2);for(let u of [-2.6,0,2.6])F.sash(u,1.5,1.1,3.3,3,4);F.text('TOPS',-.6,4,2,.7,'#3d4448')}
  // the bakery and the restaurant on the northeast side, under the lowest and broadest of the roofs
  {let k=at(HOUSES[6]),F=k.on(41,-69,0);for(let u of [-11,-7.6,-4.2])F.sash(u,1.5,.9,2.3,3,3,0x2f5a45);F.pane(4,9,.1,2.6,7,2);F.stoep(-2,13.5,5,3.4,3.05,{roof:0xc9ccc9,every:3.8});F=k.on(26.5,-60,2);F.text('ALPHEN BAKERY',1.5,4.6,5,.62,'#3b4145')
@@ -176,7 +176,7 @@ const W=grid(5335.9,11643.3,77.4,-22.7),WINGS=[[2.5,61,3,15],[61,78,3.4,15.6],[0
 function older(){
  let k=kit(W,floor(W,20,78,0,38),{eave:5.4,rise:3.2,roof:GREY}),o={roof:GREY}
  k.barn(...WINGS[0],o);k.barn(...WINGS[1],{roof:0x8b8785,eave:5.1});k.barn(...WINGS[2],o)
- k.wallA(21.6,9,52,-1.5,4.4,-1);k.wallA(15,9,52,-1.5,4.4,1);k.at('shell',[[9,15,4.6],[52,15,4.6],[52,18.3,5.8],[9,18.3,5.8]],up,0xc3d2d4,21);k.at('shell',[[9,21.6,4.6],[52,21.6,4.6],[52,18.3,5.8],[9,18.3,5.8]],up,0xc3d2d4,21);k.wallB(9,15,21.6,-1.5,5,-1)
+ k.wallA(21.6,9,52,-3.6,4.4,-1);k.wallA(15,9,52,-3.6,4.4,1);k.at('shell',[[9,15,4.6],[52,15,4.6],[52,18.3,5.8],[9,18.3,5.8]],up,0xc3d2d4,21);k.at('shell',[[9,21.6,4.6],[52,21.6,4.6],[52,18.3,5.8],[9,18.3,5.8]],up,0xc3d2d4,21);k.wallB(9,15,21.6,-3.6,5,-1);k.wallB(52.4,15,21.6,-3.6,5,1)
  // its front to the car park: glass doors under the gable, low walls and beds in front of the terrace, tents for shade
  {let F=k.on(52.5,27.5,3);F.pane(0,6.4,.05,2.6,6,2);F.pane(0,6.4,2.7,3.6,6,1);F.sash(0,1.4,5.9,7.1,3,3);F.stoep(-5.6,5.6,3.4,3.9,3.2,{roof:0x6d7477});let G=k.on(52.5,18.3,3);G.pane(0,4.4,.05,3.6,4,3)}
  for(let i=0;i<6;i++){let F=k.on(6+i*9.4,3,0);F.pane(0,6.4,3.4,4.7,5,2);F.pane(0,5.2,.8,2.2,4,2)}{let F=k.on(69.5,3.4,0);F.pane(0,13,3.2,4.6,9,2);F.pane(0,9,.3,2.3,6,2)}
@@ -184,7 +184,7 @@ function older(){
  // the south side: a band of windows over a roof on posts, and a porch with a pointed front
  {let F=k.on(26,33.4,1);for(let u=-21;u<=21;u+=6)F.pane(u,4.4,3.7,4.8,4,2);for(let u=-22;u<=22;u+=5.5)if(Math.abs(u)>4)F.pane(u,3.6,.2,2.6,3,2);F.stoep(-26,26.4,5,3.6,2.9,{roof:0x6d7477,every:5});let f=grid(...W.at(25.5,41.6),-W.ux,-W.uz),q=kit(f,k.g);q.barnB(-5,5,0,6,{eave:3.1,rise:1.9,ends:[1,0],roof:GREY,wall:WHITE,foot:2.6});for(let u of [-4.4,4.4]){q.box(u,.4,-.4,.6,3.4,.6,WHITE);stop(...f.at(u,.4),.4)}}
  // the lean-to along the north side with its small rooms
- k.at('shell',[[0,-1.6,2.7],[61,-1.6,2.7],[61,3,3.5],[0,3,3.5]],up,GREY,21);k.wallA(-1.4,0,61,-1.5,2.6,-1);k.wallB(0,-1.4,3,-1.5,3.4,-1);k.wallB(61,-1.4,3,-1.5,3.4,1);for(let i=0;i<9;i++){let F=k.on(4+i*6.6,-1.4,0);i%3===1?F.box(0,0,1.1,2.1,.08,DARK):F.pane(0,2.6,1,2.1,3,2)}}
+ k.at('shell',[[0,-1.6,2.7],[61,-1.6,2.7],[61,3,3.5],[0,3,3.5]],up,GREY,21);k.wallA(-1.4,0,61,-3.6,2.6,-1);k.wallB(0,-1.4,3,-3.6,3.4,-1);k.wallB(61,-1.4,3,-3.6,3.4,1);for(let i=0;i<9;i++){let F=k.on(4+i*6.6,-1.4,0);i%3===1?F.box(0,0,1.1,2.1,.08,DARK):F.pane(0,2.6,1,2.1,3,2)}}
 const OLD=[...rect(W,2.5,61,-1.4,15),...rect(W,61,78,3.4,15.6),...rect(W,0,52.5,15,33.4)]
 
 // ================================================================ the car park
@@ -216,9 +216,9 @@ for(let [x,z,X,Z] of [[5440.5,11657,5442,11646],[5459,11648.5,5459.8,11640.8],[5
 
 // ---------------------------------------------------------------- walls round the site: white ones along the roads, higher ones towards the gardens and the park
 const EDGE=[],road={h:.9,cap:0xf8f6ef,wide:.3,rail:.62},back={h:1.9,wide:.24,c:0xe9e4d8}
-for(let [line,o] of [[[[5500.5,11567.5],[5669.4,11526.3],[5679.4,11536.6],[5667.2,11584.4],[5646.8,11683.4]],road],[[[5636.5,11712.5],[5600.4,11847.3]],{...road,rail:0,h:1.2}],[[[5600.4,11847.3],[5411,11829.8],[5407.9,11829.6],[5399.8,11806.6],[5352.5,11818.6]],back],[[[5348.1,11814.3],[5308.9,11707.2],[5340.4,11696.8],[5316.5,11629.4]],back]])for(let s of CITY.stretches(line,18))EDGE.push([s,o])
+for(let [line,o] of [[[[5500.5,11567.5],[5669.4,11526.3],[5679.4,11536.6],[5667.2,11584.4],[5649,11672]],road],[[[5636.5,11712.5],[5600.4,11847.3]],{...road,rail:0,h:1.2}],[[[5600.4,11847.3],[5411,11829.8],[5407.9,11829.6],[5399.8,11806.6],[5349.8,11819.2],[5348.1,11814.3],[5308.9,11707.2],[5340.4,11696.8],[5316.5,11629.4]],back]])for(let s of CITY.stretches(line,18))EDGE.push([s,o])
 function yard(){ // behind the big box: containers, bins and a roof over the ramp
- for(let [x,z,a,c] of [[5461,11829,.08,0xa3603c],[5481,11831,.08,0x9a3f30],[5495,11833,.08,0xc47a48],[5514,11835,.08,0x6d8795],[5538,11837,.08,0xe6e4dc],[5586,11826,.06,0xb4552f],[5586,11830,.06,0x4f7f9a],[5586,11834.4,.06,0xb9532f],[5583,11840,.06,0x3d6a55]]){level(townGnd(x,z));let f=grid(x,z,cos(a),sin(a));box_('trim',f,0,0,0,11.8,2.6,2.4,c,21);furniture.push([...f.at(-5,0),...f.at(5,0),1.3,false])}level(0)}
+ for(let [x,z,a,c] of [[5461,11829,.08,0xa3603c],[5481,11831,.08,0x9a3f30],[5495,11833,.08,0xc47a48],[5514,11835,.08,0x6d8795],[5538,11837,.08,0xe6e4dc],[5592,11826,.06,0xb4552f],[5592,11830,.06,0x4f7f9a],[5592,11834.4,.06,0xb9532f],[5590,11840,.06,0x3d6a55]]){level(townGnd(x,z));let f=grid(x,z,cos(a),sin(a));box_('trim',f,0,0,0,11.8,2.6,2.4,c,21);furniture.push([...f.at(-5,0),...f.at(5,0),1.3,false])}level(0)}
 // the white corner of wall with the name of the centre
 function corner(){let f=grid(5667.2,11525.4,-.985,.172),g=townGnd(5667,11523);level(g);let q=grid(...f.at(-5,0),-f.ux,-f.uz);let r=grid(5662,11526.7,.972,-.236);box_('trim',r,0,0,-.5,11,2.4,.4,WHITE);box_('trim',r,0,0,1.9,11.2,.14,.55,TRIM);words('THE CONSTANTIA VILLAGE',grid(...r.at(0,-.24),r.ux,r.uz),0,1.15,9.4,.62,'#3f6b52');level(0);furniture.push([...r.at(-5.4,0),...r.at(5.4,0),.22,false])}
 add(5528,11834,60,yard);add(5662,11526,10,corner)

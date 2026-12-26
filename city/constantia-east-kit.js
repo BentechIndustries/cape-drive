@@ -14,14 +14,14 @@ CITY.houseKit=(f,g,style={})=>{
  const wallB=(a,b0,b1,y0,y1,s,c=WALL,t=8,kind='shell')=>at(kind,[[a,b0,y0],[a,b1,y0],[a,b1,y1],[a,b0,y1]],B(s),c,t)
  const slab=(a0,a1,b0,b1,y,c,t=8,kind='trim')=>at(kind,[[a0,b0,y],[a1,b0,y],[a1,b1,y],[a0,b1,y]],up,c,t,kind==='trim'?FLAT:undefined)
  // A house whose roof runs along a, from a0 to a1. `ends` tells which of its two ends has a raised gable
- function barn(a0,a1,b0,b1,{eave=EAVE,rise=RISE,roof=ROOF,wall=WALL,over=.4,ends=[1,1],foot=-1.5,type=TYPE,apex=1,gutter=TRIM}={}){
+ function barn(a0,a1,b0,b1,{eave=EAVE,rise=RISE,roof=ROOF,wall=WALL,over=.4,ends=[1,1],foot=-3.6,type=TYPE,apex=1,gutter=TRIM,skin=8}={}){
   let m=(b0+b1)/2,w=(b1-b0)/2,k=rise/w,T=.38
-  for(let [b,s] of [[b0,-1],[b1,1]]){let n=A(s),e=m+s*(w+over),y=eave-over*k;wallA(b,a0,a1,foot,eave,s,wall)
+  for(let [b,s] of [[b0,-1],[b1,1]]){let n=A(s),e=m+s*(w+over),y=eave-over*k;wallA(b,a0,a1,foot,eave,s,wall,skin)
    at('shell',[[a0,e,y],[a1,e,y],[a1,m,eave+rise],[a0,m,eave+rise]],[n[0]*rise,w,n[2]*rise],roof,type);at('trim',[[a0,e,y-.17],[a1,e,y-.17],[a1,e,y+.03],[a0,e,y+.03]],n,gutter)}
   for(let [a,s,on] of [[a0,-1,ends[0]],[a1,1,ends[1]]]){let q=on?.5:0,e=eave+q,t=eave+rise+q,i=a-s*T
-   at('shell',[[a,b0,foot],[a,b1,foot],[a,b1,e],[a,m,t],[a,b0,e]],B(s),wall);if(!on)continue
+   at('shell',[[a,b0,foot],[a,b1,foot],[a,b1,e],[a,m,t],[a,b0,e]],B(s),wall,skin);if(!on)continue
    for(let r of [-1,1]){let b=m+r*w,n=A(r)
-    at('shell',[[i,b,eave-.2],[i,m,eave+rise-.2],[i,m,t],[i,b,e]],B(-s),wall)
+    at('shell',[[i,b,eave-.2],[i,m,eave+rise-.2],[i,m,t],[i,b,e]],B(-s),wall,skin)
     at('shell',[[a+s*.1,b+r*.12,e-.06],[i-s*.05,b+r*.12,e-.06],[i-s*.05,m,t],[a+s*.1,m,t]],[n[0]*rise,w,n[2]*rise],TRIM)
     at('trim',[[a+s*.1,b+r*.12,e-.32],[a+s*.1,m,t-.26],[a+s*.1,m,t],[a+s*.1,b+r*.12,e-.06]],B(s),TRIM)
     box(a-s*.14,b-r*.3,e-.4,.66,.66,1.1,TRIM,8,'shell')} // the step at its foot
@@ -29,7 +29,7 @@ CITY.houseKit=(f,g,style={})=>{
  // the same with the roof along b
  const turn=()=>CITY.houseKit(look(f,0,0,3),g,style),barnB=(a0,a1,b0,b1,o)=>turn().barn(b0,b1,-a1,-a0,o)
  // walls round a flat roof
- function block(a0,a1,b0,b1,h,{wall=WALL,top=0xc9c8c2,rim=.35,foot=-1.5,cap=TRIM}={}){
+ function block(a0,a1,b0,b1,h,{wall=WALL,top=0xc9c8c2,rim=.35,foot=-3.6,cap=TRIM}={}){
   for(let [b,s] of [[b0,-1],[b1,1]])wallA(b,a0,a1,foot,h+rim,s,wall);for(let [a,s] of [[a0,-1],[a1,1]])wallB(a,b0,b1,foot,h+rim,s,wall)
   slab(a0,a1,b0,b1,h,top,10,'shell');if(cap){for(let b of [b0,b1])box((a0+a1)/2,b,h+rim,a1-a0+.2,.1,.32,cap);for(let a of [a0,a1])box(a,(b0+b1)/2,h+rim,.32,.1,b1-b0+.2,cap)}}
  // A wall of the house as seen from outside. Side 0 looks against b, 1 along b, 2 against a and 3 along a; u is counted along it
