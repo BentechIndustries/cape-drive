@@ -55,7 +55,7 @@ boxing.BODY.whip=boxing.BODY.fore;boxing.BODY.whipback=boxing.BODY.back
 // The hand round the grip: the top of the pistol is up, or towards the player while the barrel points up
 const TOP_=V3(0,.6,.8)
 function grasp(B,F,N){let left=vA.crossVectors(TOP_,B).normalize();F.copy(B).multiplyScalar(cos(TURN)).addScaledVector(left,-sin(TURN));N.copy(left).multiplyScalar(cos(TURN)).addScaledVector(B,sin(TURN))}
-const {moves,swing,next}=weapons.swings({moves:WHIPS,guard:GUARD,order:['whip','whipback'],long:.09,grasp})
+const {moves,swing,next,counter}=weapons.swings({moves:WHIPS,guard:GUARD,order:['whip','whipback'],answers:['whipback','whip'],long:.09,grasp})
 
 // Both arms. The barrel points at what the dot is on, some way off, and the left hand lies round the right one
 function pose(i,mix,ready,fingers){
@@ -67,7 +67,7 @@ function pose(i,mix,ready,fingers){
  if(k>.02){ // palm against the fingers of the other hand, from the left and a little below
   let F=vD.set(.36,.1,-1).normalize();mix(g.x-.034-.09*F.x,g.y-.014-.09*F.y,g.z-.03-.09*F.z,F.toArray(),[.93,.1,.36],[1.25,1.5,.9],k)}
  return false}
-weapons.kind('pistol',{name:'pistol',word:'Pistol',use:'Hit',click:'Shoot',reach:.12,long:V3(0,0,1),flat:V3(1,0,0),press,pose,step,moves,swing,next,
+weapons.kind('pistol',{name:'pistol',word:'Pistol',use:'Hit',click:'Shoot',reach:.12,long:V3(0,0,1),flat:V3(1,0,0),press,pose,step,moves,swing,next,counter,
  make:()=>pistol.make(),spent:o=>o.userData.rounds<1,better:(a,b)=>a.userData.rounds>b.userData.rounds,taken(o){o.userData.rounds=Math.max(LEAST,o.userData.rounds??LEAST);since=9;nod=seen=bloom=0;gunfire.load();gunfire.ready()},
  fit(o){o.position.set(0,-.028,.082);o.quaternion.setFromAxisAngle(V3(1,0,0),TURN).multiply(qA.setFromAxisAngle(V3(0,0,1),-PI/2))}, // its grip runs along the thumb side of the fist, the barrel past the knuckles
  belt(o,q,k){o.position.copy(q[3]).addScaledVector(k,.045);o.position.x+=k.z*.1;o.position.z-=k.x*.1;o.position.y+=.05;o.quaternion.setFromUnitVectors(V3(0,0,1),vA.set(k.x*.1,-1,k.z*.1).normalize())}})}
