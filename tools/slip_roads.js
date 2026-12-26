@@ -7,7 +7,8 @@
 // Needs Playwright with Chromium. It opens the game without city/slip-roads.js, because it measures what is there without.
 const {open_,chromium,LAUNCH}=require('./check_solid.js'),fs=require('fs'),FILE=__dirname+'/../city/slip-roads.js'
 
-// where the step is, and a point of the street about 10 m further, in game metres
+// where the step is, and a point of the street about 10 m further, in game metres. A fifth number: by how many metres from the start
+// the ramp has to be down, where it would run on over a crossing
 const PLACES=JSON.parse(fs.readFileSync(__dirname+'/slip_roads.json','utf8'))
 
 // ---- runs in the page
@@ -25,22 +26,22 @@ function ramps(places,mine=[]){
   while(line.length<140){const end=line.at(-1),to=way(line,line.length-1),next=streets.filter(o=>!used.includes(o)).flatMap(o=>[[o,o.pts],[o,[...o.pts].reverse()]]).filter(([,p])=>near(p[0],end)<1.5&&way(p,0)[0]*to[0]+way(p,0)[1]*to[1]>.8)
    next.sort((a,b)=>Math.abs(a[0].w-st.w)-Math.abs(b[0].w-st.w));if(!next.length)break;used.push(next[0][0]);line=[...line,...next[0][1].slice(1)]}
   return line}
- const lay=(st,k,dir,where)=>{ // k: the last metre of the street that is still up
+ const lay=(st,k,dir,where,most=1e9)=>{ // k: the last metre of the street that is still up
   const line=follow(st,Math.max(0,Math.min(st.pts.length-1,k-dir*4)),dir),w=st.w+.5;let y=null,held=0
   const run=line.map(([x,z],i)=>{const [a,b]=way(line,i),g=gnd(x,z)
    if(y===null)y=top(x,z,g+2)
    if(i-held<3&&i<24){let v=null;for(const o of i<9?[0,w/2-1.2,1.2-w/2]:[w/2-1.2,1.2-w/2]){const q=top(x-b*o,z+a*o,y);if(q!==null&&(v===null||Math.abs(q-y)<Math.abs(v-y)))v=q}
     if(v!==null&&v-g<7&&Math.abs(v-y)<.35){y=i?clamp(v,y-.09,y+.09):v;held=i;return [x,z,y,g]}}
    return [x,z,null,g]})
-  const high=run[held][2]-run[held][3],L=Math.min(Math.max(12,1.5*high/STEEP),line.length-1-held)
+  const high=run[held][2]-run[held][3],L=Math.min(Math.max(12,1.5*high/STEEP),line.length-1-held,Math.max(12,most-held))
   for(let i=held+1;i<run.length;i++){const t=Math.min(1,(i-held)/L);run[i][2]=run[i][3]+high*(1-t*t*(3-2*t))}
   for(let i=0;i<held;i++)if(run[i][2]===null)run[i][2]=run[i-1]?.[2]??run[held][2]
   const kept=run.slice(0,held+Math.ceil(L)+1);rows.push({w,run:kept,name:st.name})
   notes.push(`${where} ${st.name||'slip road'}: ${high.toFixed(1)} m down in ${L.toFixed(0)} m, steepest ${Math.max(...kept.slice(1).map((q,i)=>Math.abs(q[2]-kept[i][2]))).toFixed(3)}, ${held} m level with the raised road`)}
- for(const [x,z,u,v] of places){let best=null
+ for(const [x,z,u,v,most] of places){let best=null
   for(const st of streets){let i=0,j=0;st.pts.forEach((q,n)=>{if(near(q,[x,z])<near(st.pts[i],[x,z]))i=n;if(near(q,[u,v])<near(st.pts[j],[u,v]))j=n});const d=near(st.pts[i],[x,z])+near(st.pts[j],[u,v]);if(i!==j&&(!best||d<best.d))best={d,st,i,dir:Math.sign(j-i)}}
   if(!best||best.d>4){notes.push(`${x},${z}: no street there`);continue}
-  lay(best.st,best.i,best.dir,`${x},${z}`)}
+  lay(best.st,best.i,best.dir,`${x},${z}`,most)}
  // streets that branch off the new ramps
  for(let round=0;round<3;round++){const from=rows.length
   for(const st of streets){let was=null

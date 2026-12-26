@@ -128,7 +128,8 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
 <fieldset><legend>Game</legend><label>City traffic<input id="traffic9" type="checkbox" checked></label>
 <label>Touch controls<input id="showTouch" type="checkbox"></label>
-<label for="afresh9"><span>Saved game<small id="saved9"></small></span><button id="afresh9">Start afresh</button></label></fieldset></div></section>
+<label for="afresh9"><span>Saved game<small id="saved9"></small></span><button id="afresh9">Start afresh</button></label>
+<label for="log9"><span>Crash log<small id="logged9"></small></span><button id="log9">Copy</button></label></fieldset></div></section>
 <section data-page="controls" hidden><h3>Controls</h3><div id="ways9"></div><dl id="keys9"></dl></section>
 <section data-page="credits" hidden><h3>Credits</h3><p>Streets, building outlines and street names are mapped. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></section></div></div>
@@ -1164,9 +1165,9 @@ function seams(x0,z0,x1,z1){
    let c=place(t,i);if(c<0)continue
    area[c]+=Math.abs((t[i+2]-t[i])*(t[i+5]-t[i+1])-(t[i+4]-t[i])*(t[i+3]-t[i+1]))/2
    if(first[c]<0)first[c]=k;else if(first[c]!==k)mixed[c]=1}},
-  *floor(tables=[]){let out=[],strips=[],whole=new Uint8Array(n*m),beside=new Uint8Array(n*m)
+  *floor(tables=[]){let out=[],strips=[],began=performance.now(),sunk=CITY.shelves.filter(s=>s[5]&&s[0]<x1&&s[1]>x0&&s[2]<z1&&s[3]>z0),whole=new Uint8Array(n*m),beside=new Uint8Array(n*m)
    for(let b=0;b<m;b++)for(let a=0;a<n;a++){let [u,v,w,h]=cell(a,b),all=(w-u)*(h-v),c=b*n+a,cut=0
-    for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)cut+=inCut(u+(w-u)*i/4,v+(h-v)*j/4)
+    if(sunk.some(s=>w>s[0]&&u<s[1]&&h>s[2]&&v<s[3])){for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)cut+=inCut(u+(w-u)*i/4,v+(h-v)*j/4);if(performance.now()-began>4){yield;began=performance.now()}}
     if(area[c]>0&&area[c]>all-GAP&&!(cut%25))whole[c]=1;else if(area[c])around(a,b,q=>beside[q]=1)
     if(Math.abs(area[c]-all)>.02)mixed[c]=1}
    for(let b=0;b<m;b++)for(let a=0;a<n;a++){if(!whole[b*n+a])continue
@@ -1184,7 +1185,7 @@ function seams(x0,z0,x1,z1){
    yield
    // what lies across from both ends of every half metre of them?
    let asked=new Map,list=[]
-   for(let e of edges.values())if(e){let [u,v,w,h,s]=e,l=hypot(w-u,h-v),N=Math.ceil(2*l),x=s*(h-v)/l,z=s*(u-w)/l,found=new Float32Array(2*N);list.push([u,v,w,h,x,z,found])
+   for(let e of edges.values())if(e){if(performance.now()-began>4){yield;began=performance.now()}let [u,v,w,h,s]=e,l=hypot(w-u,h-v),N=Math.ceil(2*l),x=s*(h-v)/l,z=s*(u-w)/l,found=new Float32Array(2*N);list.push([u,v,w,h,x,z,found])
     for(let i=0;i<2*N;i++){let t=(Math.floor(i/2)+(i%2?.9:.1))/N,X=u+(w-u)*t,Z=v+(h-v)*t,same=d=>inCut(X+d*x,Z+d*z)===inCut(X-.05*x,Z-.05*z),near=-.05,far=LIP
      // a place cut away begins here: up to its edge, whatever lies beyond
      if(!same(LIP)){while(far-near>.01){let d=(near+far)/2;if(same(d))near=d;else far=d}
@@ -1195,8 +1196,8 @@ function seams(x0,z0,x1,z1){
     let l=asked.get(x*65536+z);if(l)for(let [X,Z,found,i,far] of l)if((!found[i]||found[i]>far)&&groundTriangleAt(X,Z,a,b,c,d,e,f))found[i]=far}}
    if(list.length){
     for(let t of given)for(let i=0;i<t.length;i+=6){let c=place(t,i);if(c>=0&&beside[c])ground(t[i],t[i+1],t[i+2],t[i+3],t[i+4],t[i+5])}
-    yield
-    for(let table of tables)for(let [v,index] of table)for(let i=0;i<index.length;i+=3){let [a,b,c]=[2*index[i],2*index[i+1],2*index[i+2]];ground(v[a]/10,v[a+1]/10,v[b]/10,v[b+1]/10,v[c]/10,v[c+1]/10)}}
+    yield;began=performance.now()
+    for(let table of tables)for(let [v,index] of table)for(let i=0;i<index.length;i+=3){let [a,b,c]=[2*index[i],2*index[i+1],2*index[i+2]];ground(v[a]/10,v[a+1]/10,v[b]/10,v[b+1]/10,v[c]/10,v[c+1]/10);if(i%600===597&&performance.now()-began>4){yield;began=performance.now()}}}
    for(let [u,v,w,h,x,z,found] of list){let N=found.length/2,wide=i=>{let p=found[2*i],q=found[2*i+1];return !p||!q?[0,0]:Math.min(p,q)<LIP?[Math.min(p,LIP),Math.min(q,LIP)]:[Math.max(p,q),Math.max(p,q)]}
     for(let i=0,j;i<N;i=j){let [o,l]=wide(i);j=i+1;if(!o)continue;while(o===l&&j<N&&wide(j).every(q=>q===o))j++
      let a=u+(w-u)*i/N,b=v+(h-v)*i/N,c=u+(w-u)*j/N,d=v+(h-v)*j/N;strips.push(a,b,c,d,c+l*x,d+l*z,a,b,c+l*x,d+l*z,a+o*x,b+o*z)}}
@@ -5067,6 +5068,7 @@ const roomAt=(x,z,r)=>[-9,0,9].every(t=>onfoot.inBounds(x+t*sin(r),z+t*cos(r),1)
 const withRoom=at=>at&&(roomAt(at.x,at.z,at.r)?at:kerbside(at.x,at.z))
 // The loading screen stays up after a jump until the streets around the new spot are there.
 let arriving=0
+const stands=()=>walk?person:pos // where the player is, on foot or in the car
 function coverJump(name){arriving=.001;journey.textContent=name;journey.classList.add('on');CITY.hurry?.()}
 function uncoverJump(dt,x,z){
  if(arriving<.01)arriving=CITY.ready?.(x,z)?.35:.01 // nothing to load: only a moment of green
@@ -5107,7 +5109,7 @@ return next}
 function skid(active){
 if(!active){lastTrack=null;return}
 let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03
-lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.half[0]-.12,ride.y)}
+lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.bike?.02:ours.half[0]-.12,ride.y)}
 // A car of the traffic or of the armed response that slows down by `drop` m/s in dt. Only an emergency stop leaves marks.
 function skidOther(o,drop,dt){
 if(drop<5.2*dt||o.speed<1.5||o.kind==='bus'||o.kind==='sixty60'||!o.matrix||!o.rubber&&o.speed<5){o.rubber=null;o.locked=0;return}
@@ -7328,7 +7330,7 @@ else travel=a
 carVX=dx/dt;carVZ=dz/dt;if(measured>.5)pedestrianContact((a-prevAngle)/dt)
 let marks=paved&&!air&&measured>3.1&&(brake||(stopping&&speedIn>10)||(slip>.28&&Math.abs(sideways)>3.4))
 skid(marks);CITY.carSounds?.feel(marks,brake,stopping,air,v*yawSpeed)
-let {body,sway}=ours;body.rotation.order="YXZ";body.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)*sway-body.rotation.z)*(1-Math.exp(-dt*9))
+let {body,sway}=ours;body.rotation.order="YXZ";if(!ours.bike)body.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)*sway-body.rotation.z)*(1-Math.exp(-dt*9))
 body.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)*sway-body.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
 ours.braking=brake||stopping;if(ours===GOLF)lamps.forEach(o=>o.material.emissive.setHex(ours.braking?0xff1805:0))}
@@ -7400,7 +7402,7 @@ function sheetOn(m,x,z){
  path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke()}
 function draw(now){
  requestAnimationFrame(draw) // first, so that a mistake in one frame doesn't stop the game for good
- CITY.thumbs?.frame()
+ CITY.thumbs?.frame();CITY.stars?.frame()
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers))return
  if(mall?.on){mall.frame(elapsed,dt);return}
  if(!paused){
@@ -7607,7 +7609,7 @@ function makeFilm(){
  let quad=new T.Mesh(new T.PlaneGeometry(2,2)),stage=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;stage.add(quad)
  let rt=(o={})=>new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthBuffer:false,...o}),scene=rt({depthBuffer:true,samples:quality==="high"?4:0});scene.depthTexture=new T.DepthTexture(2,2,CITY.depth.film?T.FloatType:T.UnsignedIntType)
  let shadeA=rt({type:T.UnsignedByteType}),shadeB=rt({type:T.UnsignedByteType}),glowA=rt(),glowB=rt()
- let U={hdr:{value:scene.texture},depth:{value:scene.depthTexture},ao:{value:shadeB.texture},glow:{value:glowA.texture},src:{value:null},step_:{value:new T.Vector2()},size:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},inv:{value:new T.Matrix4()},view:{value:new T.Matrix4()},sun:{value:sunDir},sunlight9:skyU.day,tanF:{value:new T.Vector2()},eyeY:{value:0},seed:{value:0}}
+ let U={hdr:{value:scene.texture},depth:{value:scene.depthTexture},ao:{value:shadeB.texture},glow:{value:glowA.texture},src:{value:null},step_:{value:new T.Vector2()},size:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},inv:{value:new T.Matrix4()},view:{value:new T.Matrix4()},sun:skyU.solar,sunlight9:skyU.day,tanF:{value:new T.Vector2()},eyeY:{value:0},seed:{value:0}}
  let head=`varying vec2 uv_;uniform sampler2D hdr,ao,glow,src;uniform highp sampler2D depth;uniform vec2 step_,size,tanF;uniform float near,far,eyeY,seed,sunlight9;uniform mat4 view;uniform vec3 sun;
 float away(float d){return near*far/(${CITY.depth.film?'near+d':'far-d'}*(far-near));} // see city/depth.js
 bool sky(float d){return d==${CITY.depth.film?'0.':'1.'};}
@@ -7647,11 +7649,14 @@ void main(){
   c=mix(c,sum.rgb/sum.a,soft);}
  float s=max(dot(ray,sun),0.);
  vec3 haze=mix(vec3(.50,.63,.78),vec3(1.,.86,.66),pow(s,5.)*.62);
- haze*=.032+.968*sunlight9; if(!sky(d)){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
-  float D=length(v)*z,y=eyeY+ray.y*D*.5,k=1.-exp(-D*.00012*exp(-max(y,0.)*.0016)-pow(D*.0001,2.));c=mix(c,haze*.92,k*.92);}
+ haze*=.032+.968*sunlight9;
+ // The glow around the sun is light in the air. In front of a mountain or a wall there is only as much of it as there is air
+ // before it, and once the sun is down there is none.
+ float glare=smoothstep(-.04,.005,sun.y); if(!sky(d)){float occ=texture2D(ao,uv_).r;c*=mix(vec3(occ),vec3(1.),.12*(1.-occ));
+  float D=length(v)*z,y=eyeY+ray.y*D*.5,k=1.-exp(-D*.00012*exp(-max(y,0.)*.0016)-pow(D*.0001,2.));c=mix(c,haze*.92,k*.92);glare*=k;}
  else c=mix(c,haze,(1.-smoothstep(-.02,.075,ray.y))*.15);
  c+=texture2D(glow,uv_).rgb*.16;
- c+=vec3(1.,.72,.42)*pow(s,24.)*.05;
+ c+=vec3(1.,.72,.42)*pow(s,24.)*.05*glare;
  c=curve(c*(sky(d)?1.34:1.72));
  c=pow(c,vec3(1./2.2));
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.10);
@@ -7947,7 +7952,7 @@ toMenu.onclick=()=>{
  save9.note(false,true);launching=true;if(!save9.again())beginSomewhere();titleScreen();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else{if(goesOn)elsewhere9();leave9()}}
-function leave9(name=home.name){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(name)}
+function leave9(name=home.name){start9();let {x,z}=stands();if(CITY.ready&&!CITY.ready(x,z))coverJump(name)}
 startDrive.onclick=driveOff9
 continue9.onclick=()=>{let [name]=goesOn.split('　');goesOn='';leave9(name)}
 const play9=()=>goesOn?continue9.onclick():driveOff9()
@@ -8051,7 +8056,7 @@ function beginSomewhere(){
  beginAt(to)}
 // The streets around the start come before anything else of the wider city, a little at a time so that the page answers.
 async function surroundings(){
- let {x,z}=pos,last=performance.now(),end=last+2e4
+ let {x,z}=stands(),last=performance.now(),end=last+2e4
  while(CITY.ready&&!CITY.ready(x,z)&&!CITY.elsewhere(x,z)&&last<end){
   if(!CITY.status().jobs)CITY.hurry() // look for more to do at once
   let now=performance.now();CITY.step(x,z,(now-last)/1e3);last=now
@@ -8117,7 +8122,7 @@ async function rehearse(looks,post,playing,bar){
 addEventListener('load',async()=>{
  CITY.finished()
  if(window.looking){draw();return} // a check: it goes round the map by itself, and the start screen would keep loading another place
- if(launching)await surroundings() // not a word yet about where that is: the suburb is only picked on the start screen
+ if(!mall?.on)await surroundings() // behind the start screen, and where a reloaded game goes on. Not a word yet about where that is: the suburb is only picked on the start screen
  if(isGL)try{await prepare()}catch(e){console.warn('Could not prepare the graphics ahead',e);renderer.setRenderTarget(null)}
  draw();if(wasPaused9)toggle()
  CITY.start()})

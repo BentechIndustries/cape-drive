@@ -57,7 +57,7 @@ function prepare(){
  function build(data){
   let was=[bins,plaques],out=[];made=[];bins=new Map();plaques=new T.Group();lights9.length=0;batches.clear()
   try{for(let b of data.B)raise(b);for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was}
-  for(let [q,from] of made)out.push({q,from});made=[]
+  for(let [q,from] of made)if(q.length>2)out.push({q,from});made=[] // a face with two corners is only a line
   let M=new T.Matrix4(),v=new T.Vector3()
   for(let [g,l] of batches)if(g.type==='BoxGeometry')for(let e of l){let m=e[0].elements,s=[0,4,8].map(k=>hypot(m[k],m[k+1],m[k+2])).sort((a,b)=>b-a);if(s[1]<.4)continue
    let c=[];for(let i=0;i<8;i++){v.set(i&1?.5:-.5,i&2?.5:-.5,i&4?.5:-.5).applyMatrix4(e[0]);c.push([v.x,v.y,v.z])}

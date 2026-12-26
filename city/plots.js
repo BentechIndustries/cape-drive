@@ -113,13 +113,15 @@ function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its co
  let a=[0,1,2].map(i=>q[1][i]-q[0][i]),b=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){q=[...q].reverse();uv=[...uv].reverse()}quad(s,q,n,col,uv,win,kind)}
 // a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
-function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false,pales=0}={}){ // rise: its top is level, for a wall that goes up in steps
+// ends: true, or which of the two get a face. next: for each end the direction in which the next wall leaves it, or null. The two are
+// then cut along the same line, so that no slot stays open on the outside of a corner.
+function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false,pales=0,next=null}={}){ // rise: its top is level, for a wall that goes up in steps
  let L=span(a,b);if(L<.02)return
- let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20||type===23?1:-pales],T9=[L+u,y1-y0]
+ let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),way=[(b[0]-a[0])/L,(b[1]-a[1])/L],cut=[-1,1].map((o,e)=>{let q=next?.[e];return q?clamp(-(q[0]*n[0]+q[1]*n[1])/(1+(q[0]*way[0]+q[1]*way[1])*o),-1.25*t,1.25*t)*o:0}),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*(n[0]+way[0]*cut[e]),p[1]+s*(n[1]+way[1]*cut[e]));return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20||type===23?1:-pales],T9=[L+u,y1-y0]
  let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
  for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
  if(t>.03){if(top)side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
-  if(ends)for(let e of [0,1]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
+  if(ends)for(let e of [0,1])if(ends===true||ends[e]){let N=toWorld((b[0]-a[0])/L*(e?1:-1),(b[1]-a[1])/L*(e?1:-1)),q=e?[P(1,1,y0),P(1,-1,y0),P(1,-1,y1),P(1,1,y1)]:[P(0,-1,y0),P(0,1,y0),P(0,1,y1),P(0,-1,y1)];side(s,q,[N[0],0,N[1]],col,[[0,y0],[t,y0],[t,y1],[0,y1]],NOWIN,k)}}}
 const pillar=(d,o,h,col=PALE,w=.44,type=8,cap=PALE)=>{let [x,z]=at(d,o),g=gnd(x,z),n=toWorld(0,1),s=store('trim',x,z);block(s,x,z,g-.4,h+.4,w,w,...n,C3(col).multiplyScalar(.92),type,.4,false);if(cap!==null)block(s,x,z,g+h,.08,w+.12,w+.12,...n,C3(cap),13);furniture.push([x,z,x,z,w/2,false])}
 const tufts=(a,b,y,size,cols,every=1.1,seed=0,loose=0)=>{let L=span(a,b),n=Math.max(1,Math.round(L/every));for(let i=0;i<n;i++){let p=mix(a,b,(i+.5+(hash(i+seed,L)-.5)*.6)/n),[x,z]=at(...p),k=hash(x+seed,z),w=size*(.75+.6*k);shape(shrub,sunlit(cols[Math.floor(k*cols.length)]),x,y+(hash(z,x+seed)-.5)*loose,z,w*1.2,w*.9,w*1.2,0,k*6)}}
 // the same as long bushes, w across: along the ground or the top of a hedge, or over the side of a wall from y0 to y1
@@ -155,7 +157,7 @@ const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},
 function stretch(a,b,kind,k={}){
  let L=span(a,b),n=Math.max(1,Math.ceil(L/(k.step??(k.terrace?4.8:2.5)))),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
  if(n>1&&straight(a,b,n)&&(!k.terrace||Math.abs(level(...a)-level(...b))<.1))n=1
- for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed,...k.terrace&&{rise:true,ends:true}}
+ for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed,...k.ends&&{ends:[!i&&k.ends[0],i===n-1&&k.ends[1]],next:[i?null:k.next[0],i<n-1?null:k.next[1]]},...k.terrace&&{rise:true,ends:true}}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel'){strip(p,q,-.35,h,t,paint,k.type??8,s);if(k.rail){strip(p,q,h,h+k.rail-.05,.01,paint,23,{u,seed,kind:'rail'});strip(p,q,h+k.rail-.07,h+k.rail,t+.04,paint,13,s)}}
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)

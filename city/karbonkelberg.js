@@ -143,4 +143,5 @@ for(let [from,to,within] of [[1e9,-6980,3000],[-6980,1e9,900]]){
  let o=new T.InstancedMesh(rod,new T.MeshStandardMaterial({roughness:.85,envMapIntensity:.4}),list.length),axis=new T.Vector3(0,1,0),d=new T.Vector3,q=new T.Quaternion,m=new T.Matrix4,k=new T.Color
  list.forEach(([a,b,thick,colour],i)=>{d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);let l=d.length();q.setFromUnitVectors(axis,d.divideScalar(l||1));o.setMatrixAt(i,m.compose(new T.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),q,new T.Vector3(thick,l+thick*.4,thick)));o.setColorAt(i,k.setRGB(...colour))})
  o.computeBoundingSphere();add(o,false,true,within)}
+near_.clear() // every path of the map in small lists: only asked while the stones are laid
 }
