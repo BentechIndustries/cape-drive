@@ -39,7 +39,7 @@ const shut=(x,z)=>step(x,z)>FOOT
 {
  const rows=[],heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1])
  R.forEach(([name,w,p],id)=>{if(w>=NARROW)rows.push({name,w,p,id,way:p.slice(1).map(([u,v],i)=>oneWayAt((u+p[i][0])/2,(v+p[i][1])/2,heading(p[i],[u,v])))})})
- for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
+ for(let a of CITY.areas)a.R.forEach(([name,w,p,way,shop],i)=>{if(w>=NARROW)rows.push({name,w,p,shop,two:a.two?.[name]?.filter(q=>q[0]===+(p[0][1]<p.at(-1)[1])),id:1e5+a.firstStreet+i,way:p.slice(1).fill(way?1:0),
   strip:(v=>v-Math.floor(v)<.5?-1:1)(sin(i*127.1+3*311.7)*43758.5453)})}) // which side has the parked cars, as in tools/city.py
  // Where a point lies on a street, as [distance, street, number of the piece, how far along it]. up: its height on a raised road
  const onto=(q,most,o,up=0,street=false)=>{
@@ -48,7 +48,7 @@ const shut=(x,z)=>step(x,z)>FOOT
   return best}
  // the raised roads, whose ends are drawn on to the streets and to each other
  // Nobody drives on to the unfinished ones, which end in the air.
- CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),id:-1-i,deck:true}))
+ CITY.land.decks.forEach(([w,p,,name,more],i)=>more?.own||name==='Unfinished flyover'||rows.push({name,w:w>9?10:7,p:p.map(q=>[...q]),two:CITY.areas.some(a=>a.two?.[name])&&[],id:-1-i,deck:true}))
  // a point just inside the edge of the map wherever a street crosses it
  const onMap=(x,z)=>inside(x,z,perimeter)||CITY.has(x,z)
  for(let o of rows)for(let i=o.p.length-1;i>0;i--){
@@ -220,6 +220,13 @@ const beside=(o,q)=>!(o.file&&q.on===o.on&&(merging(o)||o.file===2&&q.file&&merg
 // l.files: from where to where there is room for that on a lane. o.file: 1, 2 or 3 from the right, 0 anywhere else.
 let made9=0 // goes up whenever a road is made or taken away
 const FILE=3.2,ease=(s,a,b)=>T.MathUtils.smoothstep(s,a,b)
+// The freeways of the island have two lanes beside a hard shoulder: how far to the left of the line each is. `two` in
+// city/<area>.js also has the places where a third lane opens beside them: [does the road go south, from z, to z, over how
+// many metres, where the two lanes run there]
+const PAIR=[-2.95,1.1],pairOf=l=>(l.from?l.to:l).e?.o.two,count=l=>pairOf(l)?2:3
+function fileAt(l,n,z=NaN){
+ let two=pairOf(l);if(!two)return (n-2)*FILE
+ let i=Math.min(n,2)-1,q=two.find(q=>z>q[1]&&z<q[2]);return q?PAIR[i]+(q[4+i]-PAIR[i])*clamp((q[0]?z-q[1]:q[2]-z)/q[3],0,1):PAIR[i]}
 const roomy=l=>!l.from&&l.e.way&&l.e.o.w>=9&&l.spacing<MOTORWAY&&(l.centred??=Math.abs(offset(l.e,l.dir))<.1)
 function files(l){
  if(!roomy(l))return null
@@ -247,17 +254,17 @@ function abreast(o){
  if(l.from)return o.through===l?1:0
  let f=files(l),on=o.through===l,go=stays(o);if(!f)return on&&go?1:0
  return (on&&o.s<f[1]?1:ease(o.s,f[0],f[0]+40))*(go?1:1-ease(o.s,f[1]-60,f[1]-10))}
-const aside9=o=>(o.file-2)*FILE*abreast(o)
+const aside9=o=>fileAt(o.on,o.file,o.z)*abreast(o)
 const merging=o=>{let f=files(o.on);return f?o.s>f[1]-120&&!stays(o):o.through===o.on&&!stays(o)}
 // Which lane a car takes: one that the car in front has not, and another when it is held up and there is room.
 function pickFile(o,cars,at,dt){
  if(o.kind==='bus'){o.file=0;return}
  if(!files(o.on)){if(o.through!==o.on)o.file=0;return}
- let next=cars[at+1]
- if(!o.file){let n=Math.floor(hash(o.pace*1e3,o.tag)*3);o.file=1+(next?.file===n+1?(n+1)%3:n);o.stay=3}
+ let next=cars[at+1],most=count(o.on);if(o.file>most)o.file=most
+ if(!o.file){let n=Math.floor(hash(o.pace*1e3,o.tag)*most);o.file=1+(next?.file===n+1?(n+1)%most:n);o.stay=3}
  o.stay-=dt;if(o.stay>0||merging(o)||o.hustle&&o.hustle.phase!=='cruise')return
  for(let i=at+1;cars[i]&&cars[i].s-o.s<30;i++)if(cars[i].file===o.file&&cars[i].speed<o.on.speed*o.pace*.85){
-  let free=[o.file-1,o.file+1].filter(n=>n>0&&n<4&&cars.every(c=>c===o||Math.abs((c.aside||0)-(n-2)*FILE)>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
+  let free=[o.file-1,o.file+1].filter(n=>n>0&&n<=most&&cars.every(c=>c===o||Math.abs((c.aside||0)-fileAt(o.on,n,o.z))>2.4&&c.file!==n||c.s-o.s>22||o.s-c.s>14+2*Math.max(0,c.speed-o.speed)))
   o.stay=free.length?5:1;if(free.length)o.file=free[Math.floor(rand9()*free.length)];return}}
 const moved9=(p,aside)=>{if(aside){p.x+=aside*cos(p.r);p.z-=aside*sin(p.r)}return p} // so far to the left of the line
 function locate9(route,s){

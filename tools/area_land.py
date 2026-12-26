@@ -80,6 +80,50 @@ TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190),
                              (box(6476, 8574, 6490, 8590), 127.8, 1, 14)]}  # the bank from which a footbridge crosses Edinburgh Drive
 
 
+# Raised roads that stand on a bank of earth and not on walls, by name: grass slopes come up to them on both sides, except where
+# the map has the bridge itself and where something passes under or beside them
+BANKS = {'kirstenbosch': ('Edinburgh Drive',)}
+FLAT, FALL = 9, .5  # how far beyond the road the bank is level, because the grid has a point only every 14 m, and how steeply it falls
+# Streets that go down into a cutting to pass under another: a place on the street, and how high it lies there. It climbs back at 1 in 20
+DIPS = {'kirstenbosch': [((6271, 8942), 128.7)]}  # the link from Wynberg, under Edinburgh Drive
+
+
+def dipped(H, dips, ways, X, Z):
+    P = shapely.points(X, Z)
+    for at, low in dips:
+        l = min(ways, key=lambda l: l.distance(Point(at))); near = shapely.dwithin(l, P, 40); s = shapely.line_locate_point(l, P[near]) - l.project(Point(at))
+        H = H.copy(); H[near] = np.minimum(H[near], low + .05 * np.abs(s) + .6 * np.maximum(0, shapely.distance(l, P[near]) - 3.5 - FLAT))
+    return H
+
+
+def banked(G, decks, area, names, X, Z, ground):
+    P = shapely.points(X, Z); up, low = np.full(X.shape, -1e9), np.full(X.shape, 1e9); spans = [LineString(d[1]) for d in area['decks']]
+    for w, p, _, n in decks:
+        if n not in names: continue
+        l = LineString([q[:2] for q in p]); at = [l.project(Point(q[:2])) for q in p]; near = shapely.dwithin(l, P, 60)
+        span = min(spans, key=lambda b: l.distance(b.interpolate(.5, normalized=True)) + l.distance(Point(b.coords[0]))); a, b = sorted(l.project(Point(q)) for q in (span.coords[0], span.coords[-1]))
+        s, d = shapely.line_locate_point(l, P[near]), shapely.distance(l, P[near])
+        up[near] = np.maximum(up[near], np.interp(s, at, [q[2] for q in p]) - .6 * np.maximum(0, np.minimum(s - a, b - s)) - FALL * np.maximum(0, d - w / 2 - FLAT))
+    for n, w, p, *_ in area['R']:
+        l = LineString([q[:2] for q in p]); near = shapely.dwithin(l, P, 60) & (up > -1e8)
+        if n in names or not near.any(): continue
+        q = shapely.get_coordinates(shapely.line_interpolate_point(l, shapely.line_locate_point(l, P[near])))
+        low[near] = np.minimum(low[near], [ground(*v) for v in q] + .6 * np.maximum(0, shapely.distance(l, P[near]) - w / 2 - FLAT))
+    return np.maximum(G, np.minimum(up, low))
+
+
+def short(decks, names, ground):
+    """The same raised roads on the new ground, without the ends that now lie on it."""
+    out = []
+    for w, p, (a, b, up, down), n in decks:
+        if n in names:
+            p = [[x, z, y, round(max(0, y - ground(x, z)), 2)] for x, z, y, _ in p]; top = max(range(len(p)), key=lambda i: p[i][3])
+            i = 0 if a else next((i for i in range(top, -1, -1) if p[i][3] < .15), 0); j = len(p) if b else next((j + 1 for j in range(top, len(p)) if p[j][3] < .15), len(p))
+            p, up, down = p[i:j], max(0, up - i), max(0, down - (len(p) - j))
+        out.append([w, p, [a, b, up, down], n])
+    return out
+
+
 def still(H, ponds, terraces, X, Z):
     """Water lies level: the ground under a pond, and one step of the grid round it, goes down to its lower shore."""
     H = H.copy(); P = shapely.points(X, Z)
@@ -105,14 +149,18 @@ def build(name, base):
     H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
+    H = dipped(H, DIPS.get(name, []), [l for _, l in ways], X, Z)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
-    D = np.where(shapely.contains(mine, shapely.points(X, Z)), np.round((H - was) * 20), 0).astype(np.int64)
+    here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
+    D = steps(H)
     # raised roads, on the ground as it is now
     G = was + D / 20
     def ground(x, z):
         u, v = min(max((x - origin[0]) / HC, 0), G.shape[1] - 1.001), min(max((z - origin[1]) / HC, 0), G.shape[0] - 1.001); i, j = int(u), int(v); f, g = u - i, v - j
         return float((G[j, i] * (1 - f) + G[j, i + 1] * f) * (1 - g) + (G[j + 1, i] * (1 - f) + G[j + 1, i + 1] * f) * g)
     decks = city.flyovers([area], [], ground) if area['decks'] else []
+    if name in BANKS:  # the ground comes up to them, and then they are only as long as the gap they cross
+        D = steps(banked(G, decks, area, BANKS[name], X, Z, ground)); G = was + D / 20; decks = short(decks, BANKS[name], ground)
     # the outline reaches a few metres into the neighbours, so that the page can join it to theirs
     edge = shapely.union_all([*[Polygon(l).buffer(4) for l in (area['limit'], *area.get('more', []))], *[LineString([q[:2] for q in p]).buffer(w / 2 + 1) for w, p, *_ in decks]]).intersection(ring.buffer(4))
     edge = [Polygon(p.exterior).simplify(1) for p in sorted(polys(edge), key=lambda p: -p.area) if p.area > 3000]

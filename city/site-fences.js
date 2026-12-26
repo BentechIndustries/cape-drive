@@ -18,7 +18,7 @@ const USUAL={school:['palisade','green','low','railings','palisade'],kindergarte
 // as they really are, by name; a function where one side differs from the next
 const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade'}
+ "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade','International School of Cape Town':()=>'green'}
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
 const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
