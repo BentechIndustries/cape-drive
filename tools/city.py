@@ -178,7 +178,8 @@ HUDDLED = {'houtbay': [  # homes that stand wall to wall: no garden walls
     [(-4640, 15260), (-4270, 15290), (-4000, 15300), (-3980, 15390), (-3800, 15410), (-3700, 15400), (-3625, 15440), (-3600, 15740), (-3720, 15860), (-3900, 15860), (-4420, 15530), (-4640, 15420)]]}
 GROUNDS = {'houtbay': [[(-3440, 14540), (-3380, 14480), (-3300, 14500), (-3330, 14590), (-3290, 14700), (-3250, 14800), (-3270, 14970), (-3310, 14972), (-3310, 14900), (-3560, 14990), (-3560, 15260), (-3420, 15300), (-3330, 15180),
                         (-3230, 15040), (-3180, 14990), (-3170, 15030), (-3270, 15110), (-3370, 15300), (-3420, 15440), (-3740, 15300), (-3760, 14960), (-3700, 14800)],
-                       [(-3330, 14560), (-3150, 14460), (-2850, 14420), (-2560, 14480), (-2250, 14690), (-2230, 14600), (-2450, 14400), (-2900, 14360), (-3300, 14430), (-3420, 14500)]]}
+                       [(-3330, 14560), (-3150, 14460), (-2850, 14420), (-2560, 14480), (-2250, 14690), (-2230, 14600), (-2450, 14400), (-2900, 14360), (-3300, 14430), (-3420, 14500)],
+                       [(-3690, 14800), (-3760, 14790), (-3850, 14850), (-3870, 14960), (-3810, 15010), (-3740, 14970)]]}  # the slope behind the cleared site beside Harbour Road
 PLAIN = {'south': 12, 'claremont': 12}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
 LANES = {'south': ('Rhodes Memorial',)}  # single service roads that count as streets as well
 LAWNS = {'south': Polygon([(5300, 7500), (5300, 6600), (6600, 5500), (7450, 5500), (7450, 6800), (6900, 7050)])}  # Newlands: grass between the kerb and the garden walls
@@ -528,6 +529,7 @@ def build(name):
         g = x['w'].buffer(0); c = g.representative_point()
         if not scene.contains(c) or x['name'] in SKIP.get(name, ()): continue
         if coast and not x['name'] and sea.contains(c) and shore.distance(c) > 5: continue  # boats that were taken for buildings
+        if name in BY_HAND and any(g.distance(Point(q)) < .5 for q in BY_HAND[name].GONE): continue  # no longer there
         for p in polys(g.difference(tarmac) if g.intersects(tarmac) and x['class'] != 'roof' else g):
             if p.area < 9 or p.area < .12 * g.area: continue
             p = Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > 14]).simplify(.18)

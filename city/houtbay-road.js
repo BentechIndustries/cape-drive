@@ -8,8 +8,8 @@ const K=CITY.kit([0,0],[1,0]),near=(x,z,X,Z,r)=>hypot(x-X,z-Z)<r
 const WHITE=0,YELLOW9=1,RED9=2 // as in PAINTS in city/city.js
 
 // ---------------------------------------------------------------- lines
-const PAINT9=[] // [x, z, heading, length, width, colour]
-const stroke=(a,b,w,c)=>PAINT9.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[0]-a[0],b[1]-a[1]),hypot(b[0]-a[0],b[1]-a[1]),w,c])
+const PAINT9=[] // [x, z, heading, length, width, colour, 1: placed by hand]
+const stroke=(a,b,w,c)=>PAINT9.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[0]-a[0],b[1]-a[1]),hypot(b[0]-a[0],b[1]-a[1]),w,c,1])
 const line=(c,w,...p)=>p.slice(1).forEach((q,i)=>stroke(p[i],q,w,c))
 // a broken line: so many metres of paint, then a gap
 function broken(c,w,on,off,...p){
@@ -24,7 +24,7 @@ function arrow(x,z,r,turn=0,c=YELLOW9){
  if(turn){line(c,.17,at(0,-1.3),at(0,.15),at(turn*.75,.72));line(c,.2,at(turn*.5,1.15),tip,at(turn*.45,.3))}
  else{line(c,.17,at(0,-1.3),at(0,1.1));line(c,.2,at(-.38,.5),tip,at(.38,.5))}}
 const yields=(x,z,r)=>{let at=along(x,z,r);line(WHITE,.13,at(0,-1.25),at(.45,1.15),at(-.45,1.15),at(0,-1.25))}
-const zebra=(a,b,n,long)=>{let r=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);for(let i=0;i<n;i++){let t=(i+.5)/n;PAINT9.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,r,long,.5,WHITE])}}
+const zebra=(a,b,n,long)=>{let r=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);for(let i=0;i<n;i++){let t=(i+.5)/n;PAINT9.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,r,long,.5,WHITE,1])}}
 // slanting strokes between two lines
 const hatch=(a,b,c,d,n,colour=YELLOW9,w=.26)=>{for(let i=0;i<n;i++){let t=(i+.5)/n,m=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];line(colour,w,m(a,b,Math.max(0,t-.22)),m(c,d,Math.min(1,t+.22)))}}
 
@@ -39,8 +39,14 @@ yields(-2346.6,13963.1,-1.5);yields(-2346.6,13966.1,-1.4);arrow(-2342.2,13961,-1
 line(YELLOW9,.13,[-2366.2,13975.8],[-2361.6,13975.5]);line(WHITE,.13,[-2366.2,13975.8],[-2366.2,13977.6]);line(WHITE,.13,[-2361.6,13975.5],[-2361.4,13981.6],[-2362.6,13985.6]);hatch([-2365.9,13975.9],[-2362.2,13975.7],[-2365.9,13977],[-2362.2,13977],4);broken(WHITE,.27,.6,.4,[-2366.4,13976.4],[-2373.6,13975.6])
 broken(WHITE,.27,.6,.35,[-2382.2,13943.6],[-2383.3,13951.2]);line(WHITE,.13,[-2391.4,13948.3],[-2383,13948.3]);line(WHITE,.13,[-2400,13951.2],[-2380.7,13951.4]);line(YELLOW9,.13,[-2380.7,13951.4],[-2381.8,13956.5],[-2382.5,13961.4]);line(WHITE,.13,[-2382.5,13961.4],[-2395,13956.8],[-2404,13953.4])
 yields(-2385.3,13946.6,1.57);yields(-2385.6,13949.8,1.57);arrow(-2388.8,13946.6,1.57,1);arrow(-2389,13949.8,1.57)
+// no stopping: red lines beside the kerb round the circle and north of it
+for(let p of [[[-2400,13946.1],[-2395,13945.1],[-2386.9,13943.5],[-2382.4,13942],[-2379,13939.3]],[[-2401,13959.5],[-2382.1,13966.6],[-2380.4,13969.5],[-2378.4,13971.8],[-2376,13973.5]],[[-2364.9,13868],[-2363.5,13885],[-2362.5,13906.4],[-2360.8,13921.4],[-2358.9,13932]]])line(RED9,.13,...p)
+// north of the circle: a double line, and the crossing with traffic lights
+const NORTH=[[-2374.6,13834],[-2372.8,13844.7],[-2370.7,13858.9],[-2369.1,13872.6],[-2367.6,13887.4],[-2367.2,13904.8],[-2366.8,13921]]
+for(let d of [-.19,.19])line(WHITE,.11,...beside(NORTH.slice(1),d));zebra([-2378.9,13834.6],[-2370.2,13833.2],9,3);line(WHITE,.3,[-2376.2,13826.6],[-2371.6,13825.8]);line(WHITE,.3,[-2373.5,13838.6],[-2378.4,13839.4])
 // from the circle to Mainstream: one lane north, and two south, for shoppers and for the beach
-line(WHITE,.13,[-2363,13986],[-2364,13998],[-2364.6,14012],[-2364.7,14034],[-2365.4,14047],[-2364.9,14053]);line(YELLOW9,.13,[-2353.9,13990],[-2353,14012],[-2352.8,14034],[-2353.6,14052]);arrow(-2363.2,14046.6,-.05,1);arrow(-2358.1,14046.6,-.07);yields(-2363.2,14051.1,-.05);yields(-2358.7,14051.1,-.07)
+line(YELLOW9,.13,[-2363,13986],[-2363.4,13995],[-2364.5,14005.6]);line(YELLOW9,.13,[-2362.6,13986],[-2362,13995],[-2363.8,14005.6]);hatch([-2362.2,13993],[-2363.6,14004.6],[-2363.2,13993],[-2364.4,14004.6],5)
+broken(WHITE,.11,1.5,3,[-2359.4,14006],[-2359.8,14024],[-2360.6,14040]);arrow(-2361.8,14035.7,0,1);arrow(-2363.2,14046.6,-.05,1);arrow(-2358.1,14046.6,-.07);yields(-2363.2,14051.1,-.05);yields(-2358.7,14051.1,-.07)
 broken(WHITE,.25,.6,.4,[-2364.8,14053.6],[-2354.4,14054]);zebra([-2371.6,14058.4],[-2362.4,14057.8],8,3.2);zebra([-2361.2,14057.8],[-2354.2,14057.4],6,3.2)
 line(WHITE,.13,[-2363.3,14069],[-2366,14082],[-2369,14093.6],[-2370.2,14097],[-2370.8,14104.3])
 // the car park of the Woodcutters Arms, and the cars beside the road after it
@@ -70,13 +76,12 @@ function centre(){
  road=CITY.areas.find(a=>a.name==='houtbay').R.find(r=>r[0]==='Main Road'&&[[-2370.6,14103],[-2147.7,14490.5]].every(([x,z])=>r[2].some(q=>near(...q,x,z,3))))?.[2]||[];if(!road.length)return
  let part=(z0,z1)=>{let p=[];for(let i=1;i<road.length;i++){let [[x,z],[u,v]]=[road[i-1],road[i]],at=k=>{let t=(k-z)/(v-z);return [x+(u-x)*t,k]};if(v<=z0||z>=z1)continue;if(!p.length)p.push(z<z0?at(z0):[x,z]);p.push(v>z1?at(z1):[u,v])}return p}
  if(road[0][1]>road.at(-1)[1])road=[...road].reverse()
- for(let d of [-.17,.17])line(WHITE,.11,...beside(part(14105,14245),d));broken(WHITE,.13,1.9,2.6,...part(14246,14333));line(WHITE,.13,...part(14344.6,14351.6));broken(WHITE,.13,1.8,2.8,...part(14354,14388))
- line(WHITE,.13,...part(14388,14430));broken(WHITE,.13,3,6.1,...part(14434,14484));line(WHITE,.11,...beside(part(14197,14248),-4.6))}
+ for(let d of [-.19,.19])for(let [a,b] of [[14105,14245],[14388,14484]])line(WHITE,.11,...beside(part(a,b),d));broken(WHITE,.13,1.9,2.6,...part(14246,14333));line(WHITE,.13,...part(14344.6,14351.6));broken(WHITE,.13,1.8,2.8,...part(14354,14388))}
 
 // ---------------------------------------------------------------- black and white kerbs
 // in these places [x, z, radius] the kerbs of the map are painted, a metre of each
-const STRIPED=[[-2365.7,13958.2,34],[-2362,14055,15.5],[-2377.5,14117.5,16.5],[-2163,14497,14.5]],inStripes=(x,z)=>STRIPED.some(q=>near(x,z,...q))
-const PLAIN9=[[-2389,14108,9],[-2372,14069,7]] // but not these: the fronts of the shops and the mouth of Mainstream
+const STRIPED=[[-2365.7,13958.2,34],[-2362,14055,15.5],[-2377.5,14117.5,16.5],[-2163,14497,14.5],[-2363,14205,8.5],...Array.from({length:12},(_,i)=>[-2364.1-(i>8?.5:0),14007+4*i,2.6])],inStripes=(x,z)=>STRIPED.some(q=>near(x,z,...q))
+const PLAIN9=[[-2389,14108,9],[-2372,14069,7],[-2360,14114,11.5],[-2362,14128,8]] // but not these: the fronts of the shops, the mouth of Mainstream and the east side
 function stripes(list){for(let [x,z,r,l,dark] of list){level(gnd(x,z));box_('trim',grid(x,z,sin(r),cos(r)),0,0,-.12,l+.01,.235,.25,dark?0x24262a:0xf0efea)}}
 function striped(path){ // gives back pieces for data.local, some 14 m of kerb in each
  let out=[],list=[],s=0,flush=()=>{if(list.length){let [x,z]=list[list.length>>1];let l=list;out.push([x,z,9,()=>stripes(l)]);list=[]}}
@@ -85,19 +90,12 @@ function striped(path){ // gives back pieces for data.local, some 14 m of kerb i
  flush();return out}
 
 // ---------------------------------------------------------------- lamps: [x, z, and a point their arm reaches towards]
-const LAMPS=[[-2378.3,13940,-2368,13946],[-2376.3,13975,-2368,13968],[-2348.9,14045.4,-2357,14045],[-2377.4,14117.4,-2371,14117.4],[-2379.9,14146.3,-2372,14146],[-2376.4,14173.2,-2367,14170],[-2334.9,14235.8,-2325,14233],[-2309.5,14258,-2302,14251],[-2280.6,14283,-2273,14277],[-2252.7,14308,-2246,14300],[-2220.2,14338,-2213,14331],[-2193.5,14367,-2186,14361],[-2158,14403.4,-2150,14400],[-2147.4,14436,-2138,14434],[-2145.8,14472.6,-2138,14470],[-2162.8,14508.2,-2155,14505],[-2180.8,14543.5,-2173,14541],[-2194.6,14581.4,-2188,14579]]
+const LAMPS=[[-2375.6,13896,-2367,13896],[-2380.1,13938.4,-2370,13945],[-2376.3,13975,-2368,13968],[-2348.9,14045.4,-2357,14045],[-2377.95,14117.6,-2371,14117.6],[-2379.9,14146.3,-2372,14146],[-2376.4,14173.2,-2367,14170],[-2334.9,14235.8,-2325,14233],[-2309.5,14258,-2302,14251],[-2280.6,14283,-2273,14277],[-2252.7,14308,-2246,14300],[-2220.2,14338,-2213,14331],[-2193.5,14367,-2186,14361],[-2158,14403.4,-2150,14400],[-2147.4,14436,-2138,14434],[-2145.8,14472.6,-2138,14470],[-2162.8,14508.2,-2155,14505],[-2180.8,14543.5,-2173,14541],[-2194.6,14581.4,-2188,14579]]
 
-// ---------------------------------------------------------------- signs
-const GREY9=0x8c9194,disc=(f,b,s,y,r,colour,n=16)=>face('trim',Array.from({length:n},(_,i)=>at3(f,r*cos(i*2*PI/n),b,y+r*sin(i*2*PI/n))),ahead(f,s),colour)
-const tri=(f,b,s,y,w,h,colour)=>face('trim',[at3(f,-w/2,b,y+h),at3(f,w/2,b,y+h),at3(f,0,b,y)],ahead(f,s),colour)
-// a post for traffic that heads along r: f looks back at it
-function post(x,z,r,fn,high=2.6){let f=grid(x,z,-cos(r),sin(r));level(gnd(x,z));box_('trim',f,0,.05,-.3,.07,high+.3,.07,GREY9);stands(f,0,.05,.06);fn(f)}
-const giveWay=f=>{tri(f,0,-1,1.72,.95,.84,0xb8251f);tri(f,-.012,-1,1.86,.6,.53,0xf4f2ec);tri(f,.012,1,1.72,.95,.84,GREY9)}
-const keepLeft=f=>{disc(f,0,-1,1.25,.32,0xf2f1ec);disc(f,-.01,-1,1.25,.29,0x1f4f9c);disc(f,.012,1,1.25,.32,GREY9);let P=(a,y)=>at3(f,a,-.02,1.25+y),E=ahead(f,-1),w=0xf4f3ee // the arrow points down to the left
- face('trim',[P(.15,.19),P(.19,.15),P(-.07,-.11),P(-.11,-.07)],E,w);face('trim',[P(-.18,-.18),P(-.18,.04),P(.04,-.18)],E,w)}
-const noTurn=f=>{disc(f,0,-1,2.1,.36,0xb8251f);disc(f,-.01,-1,2.1,.28,0xf4f2ec);disc(f,.012,1,2.1,.36,GREY9);let P=(a,y)=>at3(f,a,-.02,2.1+y),E=ahead(f,-1),k=0x17191a
- face('trim',[P(-.1,-.18),P(-.03,-.18),P(-.03,.06),P(-.1,.06)],E,k);face('trim',[P(-.1,0),P(-.1,.07),P(.06,.07),P(.06,0)],E,k);face('trim',[P(.05,-.05),P(.17,.035),P(.05,.12)],E,k);let Q=(a,y)=>at3(f,a,-.03,2.1+y);face('trim',[Q(-.23,.17),Q(-.17,.23),Q(.23,-.17),Q(.17,-.23)],E,0xb8251f)}
-const SIGNS=[[-2375,13941.6,0,giveWay],[-2358,13939,-.25,giveWay],[-2367.4,13934.2,-.2,keepLeft,1.6],[-2384.6,13942.4,1.57,giveWay],[-2384.4,13957,1.9,keepLeft,1.6],[-2347.6,13968.9,-1.4,giveWay],[-2342.3,13958.3,-1.5,keepLeft,1.6],[-2374.6,13977.6,PI,giveWay],[-2362.6,13983,PI,keepLeft,1.6],[-2361.3,14043.4,0,f=>{noTurn(f);keepLeft(f)}],[-2362.4,14066.6,PI,keepLeft,1.6],[-2377,14104,PI-.1,keepLeft,1.6],[-2149.6,14482.4,1.1,giveWay]]
+// ---------------------------------------------------------------- signs: [what (see city/road-signs.js), x, z, heading of who reads it, more]
+// On an island they stand in the middle between its kerbs, elsewhere on the pavement
+const LOW={high:1.25,thick:.07},SIGNS=[['give way',-2375,13941.6,0],['give way',-2358,13939,-.25],['keep left',-2366.5,13934.2,-.2,LOW],['give way',-2384.85,13941.6,1.57],['keep left',-2384.2,13955.4,1.9,LOW],['give way',-2347.6,13968.9,-1.4],['keep left',-2342.3,13958.3,-1.5,LOW],['give way',-2374.6,13977.6,PI],
+ ['keep left',-2362.6,13983,PI,LOW],[['no right turn','keep left'],-2361.3,14043.4,0],['no right turn',-2363.8,14022.4,0],['keep left',-2363.1,14066.6,PI,LOW],['keep left',-2376.2,14104.6,PI-.1,LOW],['give way',-2149.6,14482.4,1.1]]
 
 // ---------------------------------------------------------------- low walls with plants, hedges and sunshades
 const LOCAL=[],LILY=0xeceae4,put=(x,z,r,fn)=>LOCAL.push([x,z,r,fn])
@@ -112,15 +110,13 @@ run([[-2389.4,14185.4],[-2378.6,14180.5]],(a,b)=>wall(a,b,.75,.35));put(-2384,14
 // the filling station's garden
 put(-2300.5,14273,7,()=>{let f=grid(-2300.8,14273,.72,.69);level(gnd(-2300.8,14273)+.03);for(let a of [-3.6,-1.2,1.1,3.6]){umbrella(f,a,.2,0,0xc4412f);let [x,z]=f.at(a,.3);turned('trim',x,z,[[.42,.68],[.42,.74],[0,.74]],8,0x8a8c8a)}})
 run([[-2286,14283.6],[-2280.4,14281.6],[-2272.6,14290.4]],(a,b)=>{bed(a,b,-.9,.9);bed(a,b,-1.9,.8)})
-for(let [x,z,c] of [[-2289.4,14283.4,0x6a3f98],[-2277.4,14293.6,0x6a3f98],[-2264.4,14303.4,0xe07a22]])put(x,z,3,()=>{let f=grid(x,z,.757,.653);level(gnd(x,z));box_('trim',f,0,0,-.3,.05,3.9,.05,0xd8dadb);stands(f,0,0,.06);for(let s of [-1,1])face('trim',[at3(f,.03,s*.012,.7),at3(f,.75,s*.012,.95),at3(f,.85,s*.012,2.8),at3(f,.03,s*.012,3.55)],ahead(f,s),c)})
+for(let [x,z,c] of [[-2289.4,14283.4,0x6a3f98],[-2277.4,14293.6,0x6a3f98],[-2264.4,14303.4,0xe07a22]])put(x,z,3,()=>toppling('sign',x,z,()=>{let r=Math.atan2(-.653,.757),part=(w,h,y)=>box(c,x+(.03+w/2)*.757,y,z+(.03+w/2)*.653,w,h,.02,0,r);pole(0xd8dadb,x,1.8,z,.05,3.8,.05);part(.72,1.9,1.75);part(.6,.45,2.9);part(.4,.35,3.3);furniture.push([x,z,x,z,.05,false])}))
 put(-2256.2,14314.9,4,()=>{let f=grid(-2256.2,14314.9,.17,.985);level(gnd(-2256.2,14314.9)+.02);box_('trim',f,0,0,-.2,3.2,.3,2.4,0xc9c7be);box_('trim',f,0,0,.1,2.1,1.35,1.25,0xe9ece9);box_('trim',f,0,0,1.45,2.25,.08,1.4,0x3f6fa3);stands(f,-.6,0,.6,.6,0)})
 // the coffee shop: a deck with orange umbrellas and square grey sunshades
 put(-2134.5,14403,11,()=>{let f=grid(-2135,14404.2,.649,.761);level(gnd(-2137,14402)+.02);for(let [x,z] of [[-2139.6,14396.3],[-2136.8,14400.2]]){let [a,b]=f.back(x,z);umbrella(f,a,b,0,0xd9822b)}
  for(let [x,z] of [[-2133.5,14404.5],[-2131.1,14403.7],[-2132.2,14406.5],[-2129.7,14405.6],[-2130.5,14408.6],[-2128.2,14407.5],[-2128.9,14410.4]]){let [a,b]=f.back(x,z);umbrella(f,a,b,.1,0xa9b1b4)}})
 // hedges by the lane under the plane trees and before the hotel
 run([[-2147.3,14397],[-2142.6,14393]],(a,b)=>K.stretch(a,b,'hedge',{h:1.1,t:1.5}));run([[-2173.6,14553.6],[-2177.3,14563.4]],(a,b)=>K.stretch(a,b,'hedge',{h:.95,t:1.3}));run([[-2177.9,14564.6],[-2180.2,14570.4]],(a,b)=>{wall(a,b,.4,.3);bed(a,b,-.4,.7)})
-// along the park: white bollards, benches and a bin
-for(let i=0;i<13;i++){let z=13990+4.1*i,x=-2350.8-(z>14030?(z-14030)*.02:0);put(x,z,1,()=>{level(gnd(x,z));let f=grid(x,z,1,0);box_('trim',f,0,0,-.3,.16,.92,.16,0xecebe5);stands(f,0,0,.1)})}
 
 // ---------------------------------------------------------------- parked cars: [x, z, and the way they point]
 const CARS=[[-2383.8,14103.9,.6,.8],[-2383.8,14111.1,.6,.8],[-2384.4,14118.6,.6,.8],[-2384.9,14126.2,.6,.8],[-2378.5,14147.6,.06,1],[-2375.3,14167,.25,.97],[-2373.3,14173,.3,.95],[-2380.6,14186.6,.94,-.35],[-2379.4,14189,.94,-.35],[-2378.9,14191.6,.94,-.3],[-2378.2,14194,.94,-.3],[-2377.3,14196.6,.94,-.3],[-2335.6,14231.5,.68,.73],
@@ -139,18 +135,18 @@ BIKES.forEach(([x,z],i)=>put(x,z,2,()=>motorbike(x,z,2.3+.1*(i%3-1),[0x9c2a22,0x
 // ---------------------------------------------------------------- into the squares of the map
 const DROP=[[-2365.7,13958.2,52]] // the rule's lines go: round the circle, along Main Road and up the hill as far as these lines run
 const off=(x,z,p,r)=>p.some((q,i)=>{if(!i)return false;let [a,b]=p[i-1],l=(q[0]-a)**2+(q[1]-b)**2||1,t=Math.max(0,Math.min(1,((x-a)*(q[0]-a)+(z-b)*(q[1]-b))/l));return hypot(a+t*(q[0]-a)-x,b+t*(q[1]-b)-z)<r})
-const ours=(x,z)=>DROP.some(q=>near(x,z,...q))||x>-2374&&x<-2350&&z>13950&&z<14108||off(x,z,road,8)||off(x,z,HILL,8)
+const ours=(x,z)=>DROP.some(q=>near(x,z,...q))||off(x,z,NORTH,8)||x>-2374&&x<-2350&&z>13950&&z<14108||off(x,z,road,8)||off(x,z,HILL,8)
 let calm=false
 CITY.local.push((area,i,j,data)=>{
  if(area!=='houtbay'||i!==-5||j<27||j>29)return
  centre()
- // on the circle and at the way to the beach one gives way, nobody stops
- if(!calm){calm=true;for(let q of CITY.stops())if(q.stop&&(near(q.x,q.z,-2365.7,13958.2,26)||near(q.x,q.z,-2154,14488,9)))q.stop=false}
+ // on the circle and at the ways to Mainstream and the beach one gives way, nobody stops
+ if(!calm){calm=true;for(let q of CITY.stops())if(q.stop&&(near(q.x,q.z,-2365.7,13958.2,26)||near(q.x,q.z,-2154,14488,9)||near(q.x,q.z,-2372,14065,9)))q.stop=false}
  let mine=(x,z)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
  data.marks=[...(data.marks||[]).filter(m=>!ours(m[0],m[1])),...PAINT9.filter(m=>mine(m[0],m[1]))]
- data.lamps=(data.lamps||[]).filter(l=>!ours(l[0],l[1])&&!LAMPS.some(q=>near(l[0],l[1],q[0],q[1],14)));for(let [x,z,X,Z] of LAMPS)if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])
+ data.lamps=(data.lamps||[]).filter(l=>!ours(l[0],l[1])&&!LAMPS.some(q=>near(l[0],l[1],q[0],q[1],14))&&!near(l[0],l[1],-2362.4,13885.5,3));for(let [x,z,X,Z] of LAMPS)if(mine(x,z))data.lamps.push([x,z,Math.atan2(X-x,Z-z)])
  data.cars=(data.cars||[]).filter(c=>!ours(c[0],c[1]));for(let [x,z,a,b] of CARS)if(mine(x,z))data.cars.push([x,z,Math.atan2(a,b),true])
  for(let path of data.curbs||[])for(let q of striped(path))(data.local??=[]).push(q)
  for(let q of LOCAL)if(mine(q[0],q[1]))(data.local??=[]).push(q)
- for(let [x,z,r,fn,high] of SIGNS)if(mine(x,z))(data.local??=[]).push([x,z,1.5,()=>post(x,z,r,fn,high)])})
+ for(let [kind,x,z,r,more] of SIGNS)if(mine(x,z))(data.local??=[]).push([x,z,1.5,()=>CITY.roadSign(kind,x,z,r,more)])})
 }

@@ -201,8 +201,8 @@ pairs(BANK,(a,b,k)=>{let L=K.span(a,b),n=Math.ceil(L/1.1),[u,v]=[(b[0]-a[0])/L,(
  solid(a[0]+v*.6,a[1]-u*.6,b[0]+v*.6,b[1]-u*.6,.4,true)})
 pairs(HARBOUR_VIEW,(a,b)=>{K.stretch(a,b,'wall',{h:1.75,col:0xeceae4,cap:0xf6f5f0,step:4});K.stretch(a,b,'bars',{h:2.45,foot:0})})
 LOCAL.push([-2344.2,14179.7,2,()=>K.pillar(-2344.2,14179.7,2.3,0xeceae4,.5)],[-2347.6,14179.2,3,()=>{level(gnd(-2347.6,14180));let f=grid(-2347.6,14179.12,.986,.164);box_('trim',grid(-2347.6,14179.3,.986,.164),0,0,1.05,1.5,.75,.05,0x22352f);let g=grid(-2347.6,14179.36,-.986,-.164);words('HARBOUR VIEW',g,0,1.45,1.35,.24,'#f1efe6');words('46',g,0,1.2,.4,.2,'#f1efe6')}])
-// a black gate beside the gatehouse, and one across the drive
-LOCAL.push([-2342.4,14179.7,3,()=>K.stretch([-2344.2,14179.7],[-2340.7,14179.7],'gate',{h:1.7,type:17,col:0x1d2022})],[-2334.5,14183.8,5,()=>K.stretch([-2334.6,14180.4],[-2334.5,14187.5],'gate',{h:1.7,type:17,col:0x1d2022})])
+// a black gate beside the gatehouse, and one across the drive. Both stand open, because a footpath comes out here
+LOCAL.push([-2342.4,14179.7,3,()=>K.stretch([-2344.1,14179.8],[-2344.1,14181.4],'gate',{h:1.7,type:17,col:0x1d2022})],[-2331,14185.8,5,()=>K.stretch([-2334.3,14186.9],[-2327.7,14184.6],'gate',{h:1.7,type:17,col:0x1d2022})])
 const gatehouse=p=>()=>{let f=grid(-2340.6,14180.4,1,0),P=(a,b,y)=>at3(f,a,b,y);level(gnd(-2337,14181.5)+.05);mass(f,0,6,-3.7,0,-1,2.5,0xeceae4,{top:null});hip(f,-.35,6.35,-4.05,.35,2.45,1.2,0x4a4f55,11);sash(f,3,.02,0,1,1,1.4,1.1,2,1,0x23282b,0xeceae4);sash(f,-.02,-1.9,-1,0,1,1,1.1,2,1,0x23282b,0xeceae4)}
 pairs(NEXT_DOOR,(a,b,k)=>K.stretch(a,b,'wall',{h:1.95,col:0xeceae4,cap:0xf6f5f0,piers:3.4}));NEXT_DOOR.forEach(p=>LOCAL.push([...p,1,()=>{K.pillar(...p,2.15,0xeceae4,.42);level(gnd(...p));turned('trim',...p,[[.3,2.2],[0,2.5]],4,0xf6f5f0,8,PI/4)}]))
 LOCAL.push([-2342,14187.4,5,()=>K.stretch([-2346.2,14187.5],[-2338.6,14187.8],'hedge',{h:1.7,t:1})],[-2323.6,14217.7,3,()=>K.stretch([-2324.4,14215.6],[-2323.1,14221],'bars',{h:1.8,col:0xe9e8e2})])
@@ -211,10 +211,9 @@ pairs(STONES,(a,b)=>stoneWall(a,b,a[2],b[2]))
 LOCAL.push([-2380.5,14057,4,()=>{let f=grid(-2380.5,14057,-.4,.916);level(gnd(-2380.5,14057)+.02);for(let a of [-.85,.85]){box_('trim',f,a,0,-1,.22,2.9,.22,0x6b3a2c)}stands(f,-.9,0,.15,.9,0);box_('trim',f,0,0,1.8,2,5.4,.3,0x2f4a55)
  for(let [i,t] of ['MAINSTREAM','SUPERMARKET','PHARMACY','BAKERY','BANK','CLOTHING'].entries())for(let s of [-1,1]){let [x,z]=f.at(0,s*.17),nx=-f.uz*s,nz=f.ux*s;words(t,grid(x,z,-nz,nx),0,6.5-i*.78,1.7,i?.34:.42,i?'#2c3b42':'#f4f3ee',i?0xe3e5e2:null)}}])
 LOCAL.push([-2386.5,14073,5,()=>{let f=grid(-2386.5,14073,.69,.72);level(gnd(-2386.5,14073)+.02);for(let a of [-2.4,2.4])box_('trim',f,a,.06,-1,.1,3.2,.1,0x5b6063);stands(f,-2.4,0,.1,2.4,0);box_('trim',f,0,0,.9,5.6,1.6,.08,0xe9ecec);let [x,z]=f.at(0,-.06);words('MAINSTREAM',grid(x,z,f.ux,f.uz),0,1.95,4.8,.62,'#27343c');words('SHOPS  RESTAURANTS  PARKING',grid(x,z,f.ux,f.uz),0,1.25,4.4,.3,'#2f6f86')}])
-// the circle: green cover inside brown stones, some rocks, a dragon tree, and a black and white kerb
+// the circle: green cover inside brown stones, some rocks and a dragon tree. Its black and white kerb comes from city/houtbay-road.js
 const RING=[-2365.7,13958.2]
-LOCAL.push([...RING,9,()=>{let [x,z]=RING,y=gnd(x,z);level(y);turned('trim',x,z,[[6.3,.12],[6.1,.32],[3,.75],[0,.95]],20,0x7c8f45);turned('trim',x,z,[[8.35,.1],[6.3,.2]],24,0xa5876b,18)
- for(let i=0;i<34;i++){let a=i*PI/17,b=a+PI/17,m=(a+b)/2,f=grid(x+8.62*Math.cos(m),z+8.62*Math.sin(m),-Math.sin(m),Math.cos(m));box_('trim',f,0,0,-.1,1.62,.32,.3,i%2?0x24262a:0xf0efea)}
+LOCAL.push([...RING,9,()=>{let [x,z]=RING,y=gnd(x,z);level(y);turned('trim',x,z,[[6.3,.12],[6.1,.32],[3,.75],[0,.95]],20,0x7c8f45);turned('trim',x,z,[[8.8,.1],[6.3,.2]],24,0xa5876b,18)
  for(let i=0;i<11;i++){let r=1+3.2*hash(i,2),a=6.28*hash(i,5),s=.25+.45*hash(i,7),[X,Z]=[x+r*Math.cos(a),z+r*Math.sin(a)];turned('trim',X,Z,[[s,.4],[s*1.05,.75+s*.4],[s*.5,.8+s],[0,.82+s]],6,i%3?0xb9a88d:0x9c8a72,18,a)}
  for(let i=0;i<26;i++){let r=6*Math.sqrt(hash(i,12)),a=6.28*hash(i,15),s=.3+.35*hash(i,17),[X,Z]=[x+r*Math.cos(a),z+r*Math.sin(a)],h=.9-r*.1;turned('trim',X,Z,[[s,h],[s*.7,h+s*.6],[0,h+s*.75]],6,[0x6d8a3a,0x93a04e,0x7a7f3c,0xb06a4a][i%4],8,a)}}])
 // big trees: [x, z, height, width, how low the crown starts]

@@ -41,6 +41,7 @@ flights
 public-steps
 walls
 pavement
+road-signs
 finsbury
 strathmore
 homes-data
@@ -130,6 +131,7 @@ camps-beach
 atlantic
 chapmans-peak
 houtbay-homes
+houtbay-ways
 uct
 // fences, directions, the harbour, the edge of the map, statues and murals
 site-fences-data
