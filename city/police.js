@@ -165,6 +165,7 @@ function tend(h,dt){
  if(p.chase&&!walk&&(h.rag||b.rise||h.scaling)&&CITY.patrol.hidden(h.x,h.z,40)){p.aboard(h);return}
  if(h.rag||b.rise||b.out){h.sees=false;return}
  if(b.act==='jack'&&measured<2.5)return // city/carjack.js: pulling the player out of the car
+ if(!last&&!h.home&&!h.scaling&&b.act!=='still'){p.send(h);return} // it is over: the player was arrested, here or by somebody else
  look(h,dt);b.wait=.3 // never with the fists
  h.takes=walk&&h===taker&&!h.home&&(still>STILL||!hot&&(perched>HIGH_UP||warned>PATIENT))
  if(h.scaling&&h.takes&&!h.climb&&d<1.9&&Math.abs(hero.y-armed.feet(h))<1.1){engage(h,d,dt);return} // up there with the player

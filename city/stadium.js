@@ -266,7 +266,7 @@ gates.forEach(([a,b],g)=>{let w=(b-a)*arc(a+.75,.86),n=Math.floor(w/1.45),i=a+.7
    for(let q_ of [p,q])bar('near',i,at(m(q_),u-.0004,D+.05),at(m(q_),u+.0004,D+.05),.07,2.45,GATE)}
   for(let k=2;k<bars-1;k++){let q=w*k/bars;if(Math.abs(q-w/2)<.08)continue;let p=at(m(q),u,D+.1),o=at(m(q+.035),u,D+.1);put(B,[p,o,[o[0],o[1]+2.3,o[2]],[p[0],p[1]+2.3,p[2]]],GATE)}
   bar('near',i,at(m(w/2-.13),u,D+1.02),at(m(w/2+.13),u,D+1.02),.13,.17,YELLOW) // the lock
-  for(let s of [1,-1])sign(m(w/2-1.6),m(w/2-.5),u+s*.05/spoke(i).w,D+1.72,1.15,.42,OTHERS,{out:s>0,bg:'#a3271f'})
+  for(let s of [1,-1])sign(m(w/2-2.9),m(w/2-.5),u+s*.05/spoke(i).w,D+1.72,2.7,.36,OTHERS,{out:s>0,bg:'#a3271f'})
  }else for(let k=0;k<=n;k++){let e=a+(b-a)*k/n;bar('near',i,at(e,fenceU(i)-.006,D),at(e,fenceU(i)+.006,D),.28,1.05,k%n?0x9aa0a2:DARK)}
  for(let e of [a,b])bar('near',i,at(e,fenceU(i)-.002,D),at(e,fenceU(i)+.002,D),.3,3.1,DARK)
  bar('near',i,at(a,fenceU(i),D+3.1),at(b,fenceU(i),D+3.1),.3,.6,0x24445c)

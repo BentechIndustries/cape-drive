@@ -548,12 +548,23 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 
 `city/stadium.js` builds the stadium with the raised square around it. It is part of the city, so there is no loading at the door.
 
-**The way up:** climb one of the three flights of steps to the square and go through a gate. Six long stairs run up between the wall and the skin to levels 4 and 6. From level 6 an opening leads into the top tier. In the middle of each long side, behind the last row, a yellow sign says "Roof access". There a ladder (W + Space) goes through the membrane into the hollow roof. Follow the walkway to the second ladder, which comes out of a hatch on the glass. Outside, only the fence and the parapets can be climbed.
+**The way up:** climb one of the three flights of steps to the square and go through an open gate: 4, 7 or 9, one at the top of each flight. The other nine are locked. Six long stairs run up between the wall and the skin to levels 4 and 6. From level 6 an opening leads into the top tier. In the middle of each long side, behind the last row, a yellow sign says "Roof access". There a ladder (W + Space) goes through the membrane into the hollow roof. Follow the walkway to the second ladder, which comes out of a hatch on the glass. Outside, only the fence and the parapets can be climbed.
 
 * **From records:** the outline, the flights of steps and the edge of the square ([Overture Maps](https://overturemaps.org/), OpenStreetMap). Length, width, height, 72 bays, three tiers, a skin 26 to 38 m high, the walkway 25 m up and the inner 16 m of clear glass come from the [engineers](https://www.sbp.de/en/project/cape-town-stadium/), [Dezeen](https://www.dezeen.com/2010/06/08/green-point-stadium-by-gmp-architekten/) and the [fact sheet](https://www.stormers.co.za/wp-content/uploads/2021/11/DHL-Stadium-Fast-Facts-03-Oct-2021-2.pdf).
 * **By eye:** the edge of the square, the size of the opening and the steel ring round the roof from aerial photos; the seats, cables, columns, screens and stairs from photographs on Wikimedia Commons. No photos are copied in, and the sponsor's logos are left out.
 * **Guessed:** heights between the levels, the number of rows, level 4, the places of stairs and gates, the stalls, and everything about the way onto the roof. No public plan shows how the staff get up there.
 * **Left out:** the car park under the square, the suites and the changing rooms.
+
+**Security** (`city/stadium-guards.js`) is there day and night, 15 guards in all.
+
+* Two stand at each open gate, three at gate 7. The others walk round outside the fence, along the walkways on all three levels and past the front row. After dark they carry torches.
+* Up on the square a guard who sees you says that the stadium is closed. Stay near them and there is a last warning, and then they come for you. Go in and they come at once.
+* The first one to get through on the radio calls the rest. They follow you up the stairs, along the walkways, through the stands and onto the pitch, but not up the ladders into the roof. Stay out of sight for 40 seconds and they give up. Get off the square and they let you go.
+* Knock out four of them and the police come. A car drives up with its siren on, and two officers with pistols walk in from the steps, with two more after them if you beat those. Stand still and you are arrested. Fight on and they shoot.
+* Knocked out or arrested, you wake up at the foot of the steps by gate 7.
+* The fence and the locked gates can be climbed, away from the guards at the open ones.
+
+The guards use the code of the malls (`city/mall-guards.js`). Because only what is near the player is solid, the ways they can take come from the plan of the stadium: about 34,000 spots on the floors, stairs, rows and steps. How the real stadium is guarded, and which gates are open on an ordinary day, is not public, so that part is made up.
 
 Rows, stairs and walkways are drawn within about 230 m, in eight parts. From further away the bowl is three plain slopes. `CITY.stadiumPlan` has the heights and places. `CITY.rests` is a list of spots `[x, y, z]` where a climber can rest. Nothing reads it yet; it is there so that a climb can start again from the last one.
 

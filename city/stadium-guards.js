@@ -128,8 +128,8 @@ const watch=CITY.watch({place:{},scene:S,steps:[],guards,say,own:{graph,
 for(let h of guards)h.homeUp=h.up
 
 // One of them in every frame, drawn or not. From crowdStep() in index.html, and from step() for those too far away to be drawn
-function keeper(h,dt){
- h.acted=frame
+function keeper(h,dt){h.drawn9=frame;tend(h,dt)}
+function tend(h,dt){
  if(h.rag&&!h.brawl)fight.involve(h,true)
  if(h.brawl)(h.move||fight.live)(h,dt)
  else if(!watch.act(h,dt))h.tour?stroll_(h,dt):post(h,dt)
@@ -182,9 +182,10 @@ function step(dt){
  if(!near){if(active){active=false;reset();watch.gear(false)}return}
  active=true;where=zone()
  // knocked out or arrested up here: outside again, with nobody after the player
- let state=fight.state();if(state.out){if((out_+=dt)>1.2&&!wasOut&&(where||thrown)){wasOut=true;reset();CITY.police.stir(0);wake();if(!thrown)say('Security threw you out')}}else{out_=0;wasOut=thrown=false}
+ let state=fight.state();if(state.out){if((out_+=dt)>1.2&&!wasOut&&(where||thrown)){wasOut=true;reset();CITY.police.stir(0);wake();if(!thrown)say('You were thrown out of the stadium')}}else{out_=0;wasOut=thrown=false}
  stood=walk&&hero.grounded&&hypot(vx,vz)<.5&&!fight.state().kick?stood+dt:0
  if(where===1&&!overstayed&&!watch.state().alarm)warn(dt);else if(!where){warned=0;speaker=null}
+ if(where===2&&speaker&&!speaker.brawl&&!speaker.rag&&armed.sees(speaker)){watch.notice(speaker);speaker=null} // straight past the one who has just said that it is closed
  if(where)outside=0;else{outside+=dt;if(outside>GONE){overstayed=false;if(watch.state().alarm)watch.calm('Security has let you go')}}
  watch.step(dt,{shut:where===2||overstayed&&where===1,wild:false})
  for(let h of guards)if(h.brawl?.out&&!downs.has(h)){downs.add(h);if(downs.size>=BEATEN&&!police)callPolice()}
@@ -195,6 +196,6 @@ function step(dt){
   let two=police.two;if(two&&!watch.extras().length){police.two=null;for(let h of two)h.keeper=null;CITY.police.giveBack();police.next=Math.max(police.next,police.t+SECONDS)}
   if(!where&&outside>GONE&&!police.two){if(!CITY.police.state().wanted)release()}}
  else if(downs.size&&!watch.state().alarm&&!guards.some(h=>h.brawl))downs.clear()
- for(let h of [...guards,...watch.extras()])if(h.acted<frame-1&&!h.brawl?.fights)keeper(h,dt);else if(h.acted<frame-1&&h.brawl)keeper(h,dt)
+ for(let h of [...guards,...watch.extras()])if(h.drawn9!==frame-1)tend(h,dt) // too far off to be drawn
  watch.gear(night>.45)}
 return {step,struck,guards,watch,zone,polar,reset,ways:()=>watch.map(),state:()=>({...watch.state(),where,warned,overstayed,downs:downs.size,police:police&&{t:police.t,sent:police.sent},stood})}})()
