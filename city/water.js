@@ -133,9 +133,9 @@ const outlets=bucket(20)
 for(let [half,line] of mouths){
  let end=courses.flatMap(c=>[[c.list[0],c.list[1]],[c.list.at(-1),c.list.at(-2)]]).sort((p,q)=>hypot(p[0].x-line[0][0],p[0].z-line[0][1])-hypot(q[0].x-line[0][0],q[0].z-line[0][1]))[0]
  let pts=[[end[1].x,end[1].z],[end[0].x,end[0].z],...line.slice(1)],Q=[],s=0;for(let i=2;i<pts.length;i++){let [x,z]=pts[i-1],[u,v]=pts[i],n=Math.ceil(hypot(u-x,v-z)/8);for(let k=i>2?1:0;k<=n;k++)Q.push([x+(u-x)*k/n,z+(v-z)*k/n])}
- let p=[],run=[],ix=[],way=(a,b)=>{let l=hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
+ let long=Q.reduce((l,q,i)=>i?l+hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]):0,0),p=[],run=[],ix=[],way=(a,b)=>{let l=hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
  Q.forEach(([x,z],i)=>{let a=way(i?Q[i-1]:pts[0],Q[i]),b=way(Q[i],Q[i+1]||[2*x-Q[i-1][0],2*z-Q[i-1][1]]),u=a[0]+b[0],v=a[1]+b[1],l=hypot(u,v)||1,w=half+Math.min(9,i*3);if(i)s+=hypot(x-Q[i-1][0],z-Q[i-1][1])
-  let gone=clamp((i/(Q.length-1)-.5)/.45,0,1);for(let e of [1,.55,-.55,-1]){p.push(x-e*v/l*w,SEA,z+e*u/l*w);run.push(e*w,s,-Math.max(gone,Math.abs(e)<1?0:clamp(i/4,0,1)))}
+  let gone=clamp((s-long+50)/45,0,1);for(let e of [1,.55,-.55,-1]){p.push(x-e*v/l*w,SEA,z+e*u/l*w);run.push(e*w,s,-Math.max(gone,Math.abs(e)<1?0:clamp(i/4,0,1)))}
   if(i)for(let c=0;c<3;c++){let k=4*i+c;ix.push(k-4,k,k-3,k-3,k,k+1)}
   if(i){let [c,d]=Q[i-1];outlets.add(Math.min(x,c)-w,Math.min(z,d)-w,Math.max(x,c)+w,Math.max(z,d)+w,[[c,d],[x,z],w])}})
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('run',new T.Float32BufferAttribute(run,3));g.setIndex(ix);g.computeBoundingSphere()

@@ -165,7 +165,7 @@ def main(*only):
         old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); shapely.prepare(scene)
         kept = dict(rows=[p for r in old['rows'] for p in without(r, scene)], lids=[[how, pts(p.exterior.coords)[:-1]] for how, q in old['lids'] for p in polys(Polygon(q).buffer(0).difference(scene)) if p.area > .3],
                     sides=[[how, pts(l.coords)] for how, q in old['sides'] for l in lines(LineString(q).difference(scene)) if l.length > .3])
-        kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.mouths(k))]
+        kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.mouths(k)) and not any(LineString(m[1]).intersects(seafront.open_beach(k)) for k in only)]
     folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
         text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]

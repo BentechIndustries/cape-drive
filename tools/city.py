@@ -174,7 +174,7 @@ BUILT = {'east': [  # Riverlands, all of it drawn by city/riverlands.js
     (2, 'retail', Polygon([(8292.1, 1903.7), (8298.1, 1906.2), (8299.8, 1909.2), (8299.8, 1914.7), (8292.6, 1922.7), (8286.1, 1916.7), (8286.1, 1913.2), (8288.6, 1907.7)])),
     (2, 'retail', Polygon([(8282.1, 1923.7), (8288.6, 1926.2), (8289.8, 1928.7), (8289.1, 1932.2), (8285.6, 1937.7), (8278.6, 1939.5), (8273.4, 1936), (8273.1, 1934.5), (8277.1, 1928.7)]))]}
 # What the map still has there and is gone: the huts of a building yard, and two sheds by the river
-GONE = {'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145)),
+GONE = {'east': [box(10009, 8205, 10039, 8235), RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145)),
                  Polygon([(8490, 1192), (8504, 1192), (8504, 1204), (8490, 1204)])]}  # a train on a bridge
 # Streets without a name of their own, by a point that each passes: metres between the kerbs
 WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
@@ -639,7 +639,7 @@ def build(name):
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
     if name in coast_ends.TURNS: keep = coast_ends.land(name, ring); scene = scene.difference(coast_ends.beyond(name, ring))
-    shore_ = seafront.shapes(name); strand = shore_['all'] if shore_ else Polygon(); beach = strand.difference(shore_['lawn']) if shore_ else strand; shapely.prepare(strand); shapely.prepare(beach)
+    shore_ = seafront.shapes(name); strand = shore_['all'].union(shore_['sea']) if shore_ else Polygon(); beach = strand.difference(shore_['lawn']) if shore_ else strand; shapely.prepare(strand); shapely.prepare(beach)
     strip, there = Polygon(), []
     if name in BESIDE:
         first = json.loads(open(f'{OUT}/{BESIDE[name]}.js', encoding='utf8').read()[10:-2])
@@ -716,7 +716,7 @@ def build(name):
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
-    bays = car_parks(rows, scene, B, R) if name in PARKING else []
+    bays = [b for b in car_parks(rows, scene, B, R) if not beach.intersects(b[3])] if name in PARKING else []
     cover += [(14, b[3].buffer(.6, join_style=2)) for b in bays]
     if name in WILD:  # the lanes of a car park run round and beside its bays: all of it is tar
         bays = [x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x) and x['w'].intersects(scene)]
