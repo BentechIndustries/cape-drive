@@ -202,9 +202,11 @@ function core(seed,detail,edge){
    let m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...m)*(m[0]*d[0]+m[1]*d[1]+m[2]*d[2]<0?-1:1);p.push(...out(...d));n.push(...m.map(v=>v/l))}
   index.push(seen.get(key))}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(index);return g}
-// Three sizes: boulders to stand beside, blocks on the slope and at the water, and stones
-const STONES={big:[[1.3,5],[4.1,7],[2.2,5],[12.9,7],[9.4,5.5]].map(([k,e])=>core(k,CITY.small?4:7,e)),mid:[[3.3,6],[5.2,8],[7.9,5]].map(([k,e])=>core(k,CITY.small?2:3,e)),small:[[8.8,6],[2.9,8]].map(([k,e])=>core(k,1,e))}
-const heap=new Map,SEEN={big:1500,mid:1100,small:420},lain=new Map;let stones=0
+// Three sizes: boulders to stand beside, blocks on the slope and at the water, and stones. The first two have a plainer shape
+// of the same form for where nobody is near
+const STONES={big:[[1.3,5],[4.1,7],[2.2,5],[12.9,7],[9.4,5.5]],mid:[[3.3,6],[5.2,8],[7.9,5]],small:[[8.8,6],[2.9,8]]},FINE=CITY.small?{big:4,mid:2,small:1}:{big:7,mid:3,small:1},PLAIN={big:2,mid:1}
+const cut=(size,detail)=>STONES[size].map(([k,e])=>core(k,detail,e)),fine={},plain={};for(let size in FINE)fine[size]=cut(size,FINE[size]);for(let size in PLAIN)plain[size]=cut(size,PLAIN[size])
+const heap=new Map,SEEN={big:1500,mid:1100,small:420},NEAR_=70,lain=new Map;let stones=0
 // long and wide in metres, high above the ground around it. A third of the stone is in the ground.
 function lay(x,z,long,wide,high,turn,{size=high>1.9?'big':high>.8?'mid':'small',tone=1,lean=.22,paint=null}={}){
  if(long>1.6)for(let R=long/2,i=Math.floor((x-R)/8);i<=(x+R)/8;i++)for(let j=Math.floor((z-R)/8);j<=(z+R)/8;j++){let q=i*8192+j;if(!lain.has(q))lain.set(q,[]);lain.get(q).push([x,z,(long+wide)/4])}
@@ -260,7 +262,8 @@ for(let X=WITHIN[0];X<WITHIN[2];X+=52)for(let Z=WITHIN[1];Z<WITHIN[3];Z+=52){
   let big=pseudo(x*.37+z)**1.8*smooth(.3,.75,much),wide=1.3+6.4*big,long=wide*(1.1+.6*hash(z,x));if(roadAt(x,z)[0]<long*.6+1.5)continue
   lay(x,z,long,wide,wide*(.32+.34*hash(x,z+4)),hash(x,z)*3.1,{lean:.35})}}
 for(let {size,n,list} of heap.values()){
- let o=new T.InstancedMesh(STONES[size][n],worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();scene(o,SEEN[size])}
+ let group=(shape,from,to)=>{let o=new T.InstancedMesh(shape,worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();o.userData.range=[from,to];scene(o,to)}
+ if(plain[size]){group(fine[size][n],0,NEAR_);group(plain[size][n],NEAR_,SEEN[size])}else group(fine[size][n],0,SEEN[size])}
 
 // Trees and bushes that the map has on the face of a cutting, or right at its edge, are left out, and so are all beside the
 // kilometre from Oudekraal: what grows there is in the table BUSHES of city/fynbos.js
