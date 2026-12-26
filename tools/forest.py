@@ -28,6 +28,11 @@ AREAS = {
                      top=[(box(4278, 2500, 7000, 4880), 400), (box(4278, 4880, 7000, 7500), 560)], keep=.5,  # what the canopy map has higher up is shade on the rock
                      where=Polygon([(4278, 2600), (6900, 2600), (7000, 3200), (7000, 3950), (6760, 3950), (6750, 4320), (6600, 4620), (6400, 4960), (6700, 5300), (6350, 5750), (5820, 6190), (5760, 6540), (5480, 6640), (5420, 6850), (5000, 7100), (4800, 7300), (4278, 7420)]),
                      bbox=(18.428, -33.984, 18.462, -33.938), cache=os.environ.get('PEAK_CACHE', '/tmp/devils-peak')),
+    # Tokai: tall rows of pine with gums along the lower tracks, the forest of the kloofs on the wet side, and stone pines above Hout Bay
+    'constantiaberg': dict(kind='plantation', also=[('native', Polygon([(-2000, 10560), (900, 10560), (700, 13200), (100, 14200), (-2000, 16900)])), ('pine', box(1000, 10560, 2700, 12700)), ('gum', box(1560, 13900, 2300, 14600)),
+                                                    ('native', box(700, 12700, 1300, 13500))],
+                           where=Polygon([(-2000, 10560), (2100, 10560), (2700, 13500), (3400, 14620), (3400, 14900), (1800, 15350), (1300, 16150), (500, 16850), (-1700, 16750)]),
+                           bbox=(18.285, -34.085, 18.52, -33.96), cache=os.environ.get('ISLAND_CACHE', '/tmp/island')),
 }
 
 

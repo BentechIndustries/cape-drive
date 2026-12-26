@@ -77,6 +77,7 @@ table-data
 devils-peak-data
 back-table-data
 karbonkelberg-data
+constantiaberg-data
 edge
 map-view
 bakoven-land
@@ -94,6 +95,8 @@ tafelberg-land
 karbonkelberg-land
 houtbay-harbour-data
 newlandsforest-land
+kirstenbosch-land
+constantiaberg-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -207,6 +210,7 @@ newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
 near 8330 5630 9200 6560: rondebosch-boys
+near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
 near 1700 10800 5200 14700: vineyards-data vineyards
@@ -224,6 +228,8 @@ table
 paths
 devils-peak
 newlands-forest
+constantiaberg
+constantiaberg-forest
 back-table
 orangekloof-forest
 forest

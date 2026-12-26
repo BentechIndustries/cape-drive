@@ -1,5 +1,5 @@
 'use strict';
-// What grows under the Twelve Apostles between Bakoven and Suikerbossie, and on the mountains from Llandudno to Hout Bay, after Street View (September 2026), by eye: low olive
+// What grows under the Twelve Apostles between Bakoven and Suikerbossie, on the mountains from Llandudno to Hout Bay and on Constantiaberg, after Street View (September 2026), by eye: low olive
 // scrub close together on tan earth, round green bushes in the ravines, below the road and where the survey has them, and
 // grass on the verges. How green or bare a place is comes from the satellite picture of the ground (city/ground.js).
 // It is grown in squares of 24 m round the player and forgotten again behind. Beyond them, as far as 320 m, one bush stands
@@ -74,15 +74,16 @@ function seen(x,z){
  return [smooth(-12,8,g-r),(r+g+b)/765]}
 // from Bakoven to the first homes of Hout Bay, which lie beside the road from Suikerbossie on, first on the mountain's side
 const NORTH=5420,SOUTH=10835,mine=(x,z)=>x<-1050&&x>-4800&&z>NORTH&&(z<10150||z<SOUTH&&x<-3215)||south(x,z)
-// Karbonkelberg, Suther Peak, the Sentinel and the slopes above Sandy Bay: all inside their outline, except faces of rock.
-// Which squares of 14 m those are is worked out when somebody first comes near.
-const BOX=[-7216,10560,-3530,16150],KW=Math.ceil((BOX[2]-BOX[0])/14),KH=Math.ceil((BOX[3]-BOX[1])/14);let ours=null
-function south(x,z){
- if(x<BOX[0]||x>=BOX[2]||z<BOX[1]||z>=BOX[3])return false
- if(!ours){ours=new Uint8Array(KW*KH);for(let g of CITY.grounds)if(g.name==='karbonkelberg')for(let p of [g.edge,...g.more||[]])for(let j=0;j<KH;j++){ // along each row, from crossing to crossing
-  let Z=BOX[1]+(j+.5)*14,at=[];for(let i=0,k=p.length-1;i<p.length;k=i++){let [a,b]=p[i],[c,d]=p[k];if(b>Z!==d>Z)at.push(a+(Z-b)/(d-b)*(c-a))}
-  at.sort((a,b)=>a-b);for(let i=0;i+1<at.length;i+=2)for(let k=Math.max(0,Math.ceil((at[i]-BOX[0])/14-.5));k<KW&&BOX[0]+(k+.5)*14<at[i+1];k++)ours[j*KW+k]=1}}
- return ours[Math.floor((z-BOX[1])/14)*KW+Math.floor((x-BOX[0])/14)]===1}
+// Karbonkelberg, Suther Peak, the Sentinel and the slopes above Sandy Bay, and Constantiaberg above its woods and farms: all
+// inside their outline, except faces of rock. Which squares of 14 m those are is worked out when somebody first comes near.
+const WILD=[['karbonkelberg',[-7216,10560,-3530,16150],-9],['constantiaberg',[-2016,10480,3710,17000],190]].map(([name,box,from])=>({name,box,from,w:Math.ceil((box[2]-box[0])/14),h:Math.ceil((box[3]-box[1])/14),ours:null}))
+function south(x,z){return WILD.some(m=>within(m,x,z))}
+function within(m,x,z){let {box,w,h}=m
+ if(x<box[0]||x>=box[2]||z<box[1]||z>=box[3])return false
+ if(!m.ours){m.ours=new Uint8Array(w*h);for(let g of CITY.grounds)if(g.name===m.name)for(let p of [g.edge,...g.more||[]])for(let j=0;j<h;j++){ // along each row, from crossing to crossing
+  let Z=box[1]+(j+.5)*14,at=[];for(let i=0,k=p.length-1;i<p.length;k=i++){let [a,b]=p[i],[c,d]=p[k];if(b>Z!==d>Z)at.push(a+(Z-b)/(d-b)*(c-a))}
+  at.sort((a,b)=>a-b);for(let i=0;i+1<at.length;i+=2)for(let k=Math.max(0,Math.ceil((at[i]-box[0])/14-.5));k<w&&box[0]+(k+.5)*14<at[i+1];k++)m.ours[j*w+k]=1}}
+ return m.ours[Math.floor((z-box[1])/14)*w+Math.floor((x-box[0])/14)]===1&&(m.from<0||gnd(x,z)>m.from+25*noise(x,z,60))}
 // up on those mountains, in the wind, it stays low. 1 for bush as high as beside the road
 const short=(x,z,y)=>south(x,z)?mix(.8,.36,smooth(30,260,y)):1
 const face=(x,z)=>hypot(gnd(x+1.5,z)-gnd(x-1.5,z),gnd(x,z+1.5)-gnd(x,z-1.5))/3>1.15+.5*hash(z,x)
@@ -169,7 +170,7 @@ let was=null,wanted=[],wider=[];const wides=new Map
 // called for each frame. Grows a square or two at a time, or all of them at once for someone who has just been put down here.
 CITY.fynbos=(x,z)=>{
  let i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),R=Math.ceil(REACH/SIZE),far=t=>hypot(t.x-x,t.z-z)
- if((x>-1050+FAR||x<-4800-FAR||z<NORTH-FAR||z>SOUTH+FAR)&&(x<BOX[0]-FAR||x>BOX[2]+FAR||z<BOX[1]-FAR||z>BOX[3]+FAR)){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
+ if((x>-1050+FAR||x<-4800-FAR||z<NORTH-FAR||z>SOUTH+FAR)&&WILD.every(({box:b})=>x<b[0]-FAR||x>b[2]+FAR||z<b[1]-FAR||z>b[3]+FAR)){if(tiles.size||wides.size){for(let t of tiles.values()){drop(t.made);drop(t.grass||[])}for(let t of wides.values())drop(t.made);tiles.clear();wides.clear();was=null}return}
  let jump=!was||hypot(was[0]-x,was[1]-z)>60
  if(jump||i!==was[2]||j!==was[3]){
   wanted=[];for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){let k=(i+a)+','+(j+b),d=hypot((i+a+.5)*SIZE-x,(j+b+.5)*SIZE-z);if(d<REACH+SIZE*.5&&!tiles.has(k))wanted.push([d,k,i+a,j+b])}
