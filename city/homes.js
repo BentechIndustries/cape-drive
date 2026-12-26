@@ -54,7 +54,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!data.homes||data.housed)return
  data.housed=true
  let x0=i*500,z0=j*500,mine=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
- let blocks=data.homes.map(b=>{let k=area+b.id;if(!made.has(k))made.set(k,prepare(b));return made.get(k)})
+ let blocks=data.homes.map(b=>{let k=area+b.id;if(!made.has(k))made.set(k,prepare(b));b.poles=made.get(k).b.poles;return made.get(k)}) // masts step back from the kerb in prepare(), and the next square has to know them where they went
  let find=(x,z,test)=>blocks.some(({b,K})=>{let [d,o]=K.back(x,z);return d>-20&&d<b.length+20&&Math.abs(o)<60&&test(d,o,b,K)}),zone=(x,z,m=0)=>find(x,z,(d,o,b,K)=>b.zones.some(r=>K.inRect(d,o,r,m)))
  let gone=blocks.flatMap(k=>k.b.gone)
  data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !gone.some(p=>Math.abs(p[0]-x)<.4&&Math.abs(p[1]-z)<.4)})

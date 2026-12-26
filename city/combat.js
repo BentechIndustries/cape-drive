@@ -871,6 +871,7 @@ function inSight(h,speed){
  return true}
 // Starts a throw if this is the moment for one. Also for city/warehouse.js, which moves its own people about.
 function stone(h){
+ if(insideNow)return false // no stones or bricks lie about inside a mall
  let b=h.brawl;if(!b)return false;if(b.act==='stone')return true
  let d=hypot(h.x-person.x,h.z-person.z)
  if(!outOfReach(h)||!throwsStones(h)||clock<(b.stoneAt||0)||clock-lastStone<GAP||d>THROWN.stone.far||d<1.6||legsAt(h)&&d<2.5||hands()>=3)return false
