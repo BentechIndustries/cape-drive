@@ -55,7 +55,7 @@ function deck(pieces,{part,alone}){
    // where the road stops or turns into a solid ramp its end is a face of concrete
    for(let e of [0,1])if(e?i===n-1||s.fill!==pieces[i+1].fill:!i||s.fill!==pieces[i-1].fill){
     let d=e?1:-1,w=W(e),look=[s.dx*d,0,s.dz*d];if(s.h0+s.h1<1)continue
-    if(s.fill)face([foot(at(e,-w/2)),foot(at(e,w/2)),at(e,w/2),at(e,-w/2)],look,CONCRETE,map(0,w,0,4))
+    if(s.fill){let a=at(e,-w/2),b=at(e,w/2),y=Math.min(a[1],b[1]);face([foot(a),foot(b),b,a],look,CONCRETE,map(0,w,0,4));if(s.h0+s.h1>5)solid(a[0],a[2],b[0],b[2],.14,true,false,y-20,y-.75)}
     else for(let k of [-1,1])for(let j=0;j<UNDER.length;j++){let [a,c]=j?UNDER[j-1]:[0,GIRDER.deep],[b,q]=UNDER[j];if(b<a)continue
      face([at(e,k*a*w),at(e,k*b*w),low(e,k*b*w,q),low(e,k*a*w,c)],look,CONCRETE,map(a*w,b*w,2,0))}}
    for(let e of [-1,1]){
