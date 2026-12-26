@@ -404,7 +404,7 @@ CITY.lanes={
    here.forEach((o,k)=>{let b=boxes[k],[x,z]=m;if(x<b[0]-8||x>b[2]+8||z<b[1]-8||z>b[3]+8)return
     let [,v,r]=beside(o,x,z),e=m[5]?m[4]===.12?o.w/2-.7:o.w/2-.35:o.way?o.w/6:0,d=abs(abs(v)-e)+abs(sin(r-m[2]))*3;if(d<least){least=d;best=[o,v]}})
    if(best){let [o,v]=best,s=has.get(o);s||has.set(o,s=new Set());s.add(m[5]?m[4]===.12?'edges':v>0?'left':'right':'line')}}
-  let lines=[]
+  let lines=[],firm=[],split=[]
   for(let c of new Set(here.map(o=>o.chain))){
    if(!c.edged&&c.rows.some(({o})=>has.get(o)?.size&&[...has.get(o)].some(k=>k!=='line'))){c.edged=true;c.lines=null}
    c.lines??lay(c)
@@ -412,7 +412,11 @@ CITY.lanes={
    for(let l of c.lines){if(!inside_(l[0],l[1]))continue
     let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q||kept.includes(q.o)||there(l))continue
     let n=c.rows.indexOf(q),kind=l[6],on=k=>painted(q,k)||[n-1,n+1].some(m=>painted(c.rows[m],k)&&q.to-q.from<60)
-    if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right')){let m=l.slice(0,6);if(l[8])m.push(0,1);laidHere.add(m);lines.push(m)}}} // the eighth value: 1 for a solid line between two lanes that go the same way
+    if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right')){let m=l.slice(0,6);if(l[8])m.push(0,1);laidHere.add(m);lines.push(m);if(kind===1)firm.push(m);if(kind===7)split.push(m)}}} // the eighth value: 1 for a solid line between two lanes that go the same way
+  // at a fork the line between the two halves can reach past the end of the middle line that it goes on from
+  for(let l of split){let from=-l[3]/2,to=l[3]/2,s=sin(l[2]),c=cos(l[2])
+   for(let m of firm){let dx=m[0]-l[0],dz=m[1]-l[1],t=dx*s+dz*c,k=m[3]/2;if(abs(dx*c-dz*s)>.35||abs(sin(l[2]-m[2]))>.2||t-k>=to||t+k<=from)continue;if(t<(from+to)/2)from=max(from,t+k);else to=min(to,t-k)}
+   if(to-from<l[3]-.01){let mid=(from+to)/2;if(to-from<.3)lines.splice(lines.indexOf(l),1);else{l[0]+=mid*s;l[1]+=mid*c;l[3]=to-from}}}
   data.marks=[...data.marks.filter(m=>m[6]||!ours(m)),...lines]
   // the arrows, each with the lines beside it
   data.arrows=[];for(let c of new Set(here.map(o=>o.chain)))for(let [x,z,r,way,yellow,s] of c.arrows||[])if(inside_(x,z)&&c.rows.some(q=>q.o.area===area&&s>=q.from-.01&&s<=q.to+.01))data.arrows.push([x,z,r,way,yellow,lines.filter(l=>hypot(l[0]-x,l[1]-z)<4.5)])
