@@ -12,7 +12,7 @@ After a merge in which the squares of an older area conflict, take either side a
 import json, os, sys
 import shapely
 from shapely.geometry import LineString, Polygon
-import city, green_point as gp
+import city, green_point as gp, south_road
 from green_point import lines, polys, pts
 
 POINTS = ('trees', 'walls', 'lamps', 'cars', 'signs', 'signals', 'things', 'marks')  # rows that begin with x, z
@@ -37,7 +37,7 @@ def square(data, ring, cell):
     if not ring.intersects(cell): return None
     gone = 0
     inside = lambda x, z: shapely.contains_xy(ring, x, z)
-    keep = [b for b in data['B'] if not ring.contains(Polygon(b[2]).buffer(0).representative_point())]
+    keep = [b for b in data['B'] if not ring.contains(Polygon(b[2]).buffer(0).representative_point()) and not south_road.TAR.intersects(Polygon(b[2]).buffer(0))]  # nor one that reaches onto the beach road
     gone += len(data['B']) - len(keep); data['B'] = keep
     for k in POINTS:
         if k in data:
@@ -95,7 +95,7 @@ def hand_over(new):
         index = f'{city.OUT}/{old}.js'
         if old == new or not os.path.exists(index): continue
         head, area, tail = table(index)
-        if not any(Polygon(p).buffer(0).intersection(ring).area > 50 for p in area['scene']): continue
+        if not any(Polygon(p).buffer(0).intersection(ring).area > 50 or new in city.SOUTH and Polygon(p).distance(south_road.TAR) < 30 for p in area['scene']): continue
         gone, tiles = 0, []
         for i, j in area['tiles']:
             path = f'{city.OUT}/{old}/{i}_{j}.js'; S = city.TILE
