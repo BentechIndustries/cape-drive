@@ -148,7 +148,7 @@ function apart(ax,ay,az,ux,uy,uz,cx,cy,cz,wx,wy,wz){
 function make(h){
  let rig=rigOf(h.body),k=h.scale||1,F=n=>new Float64Array(n),n=rig.balls.length,fat=(h.girth||1)-1
  let s={rig,k,x:F(45),q:F(60),v:F(45),w:F(45),x0:F(45),q0:F(60),im:F(15),id:F(45),II:F(90),top:rig.top.map(v=>v*k),hung:rig.hung.map(v=>v*k),half:rig.half.slice(),aim:rig.loose.slice(),from:rig.loose.slice(),stiff:F(15),
-  strength:F(15),lasts:new Float64Array(15).fill(.15),ball:F(n*4),part:new Uint8Array(n),floor:F(n),near:new Uint16Array(n*8),nearN:new Uint8Array(n),reach:F(15),rod:F(rig.rods.length*7),gap:F(PAIRS.length),
+  strength:F(15),lasts:new Float64Array(15).fill(.15),ball:F(n*4),part:new Uint8Array(n),floor:F(n),over:F(n*2),free:F(n*3),fresh:true,near:new Uint16Array(n*NEAR),nearN:new Uint8Array(n),reach:F(15),rod:F(rig.rods.length*7),gap:F(PAIRS.length),
   skin:Array.from({length:N},()=>new T.Quaternion()),turn:Array.from({length:N},()=>new T.Quaternion()),told:F(45),last:V3(),tri:F(0),tris:0,touching:0,hit:0,calm:0,asleep:false,plain:true,flat:false,age:0,since:0,high:0}
  for(let i=0;i<N;i++){s.im[i]=1/WEIGHT[i];for(let c=0;c<3;c++)s.id[i*3+c]=1/(rig.ident[i*3+c]*k*k)}
  rig.balls.forEach(([i,p,r],b)=>{
@@ -241,7 +241,7 @@ function moved(s,b,rx,ry,rz){ // how far a point of a part has gone since the st
 function touch(s,b,rx,ry,rz,nx,ny,nz,deep,e,rub,ux=0,uy=0,uz=0){
  moved(s,b,rx,ry,rz)
  let mx=ox-ux*e,my=oy-uy*e,mz=oz-uz*e,m=mx*nx+my*ny+mz*nz,was=deep+m
- if(was>0)deep=Math.min(deep,Math.max(0,-m)+Math.min(was,OUT*e))
+ if(was>0)deep=Math.min(deep,Math.min(was,OUT*e)-m)
  if(deep<=0)return 0
  let f=deep/yields(s,b,rx,ry,rz,nx,ny,nz);push(s,b,rx,ry,rz,nx*f,ny*f,nz*f)
  mx-=m*nx;my-=m*ny;mz-=m*nz;let l=Math.sqrt(mx*mx+my*my+mz*mz)
@@ -269,12 +269,12 @@ function limbs(s,e){
 // ---------------------------------------------------------------- the ground, walls and cars
 // Looked up once a frame. Somebody without a height of their own is drawn on the land, and lies on it as if it were level:
 // y=0 is then base above the land, wherever that is. For all others y=0 is a height above the sea, base alone.
-const MOST=220,TRI=16 // triangles kept, and numbers for each: three corners, the way it faces, 1 for a floor
+const MOST=220,TRI=16,NEAR=12 // triangles kept, the most of them that one ball may meet, and numbers for each: three corners and the way it faces
 const land9=(x,z)=>gnd(x,z)-shelfAt(x,z),levelled=h=>!!mall?.on||h.up!==undefined,baseOf=h=>levelled(h)?h.up||0:(h.lift||shelfAt(h.x,h.z))-drawnSink(h.x,h.z)
 function around(s,h,dt){
  let {x,v}=s,inside_=!!mall?.on,flat=levelled(h),X=h.q[0].x,Z=h.q[0].z,land=flat?0:land9(X,Z),base=baseOf(h)
  // whatever becomes of the place it is measured from, the body stays where it is
- let by=s.flat===flat?s.base-base:s.base+(s.flat?0:land9(X,Z))-base-land;if(Math.abs(by)>1e-6)for(let i=1;i<45;i+=3)x[i]+=by
+ let by=s.flat===flat?s.base-base:s.base+(s.flat?0:land9(X,Z))-base-land;if(Math.abs(by)>1e-6)shift(s,0,by,0)
  s.base=base;s.flat=flat;s.inside=inside_;s.level=base+land
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,fast=0
  for(let b=0,i=0;b<N;b++,i+=3){let r=s.reach[b];x0=Math.min(x0,x[i]-r);x1=Math.max(x1,x[i]+r);y0=Math.min(y0,x[i+1]-r);y1=Math.max(y1,x[i+1]+r);z0=Math.min(z0,x[i+2]-r);z1=Math.max(z1,x[i+2]+r);fast=Math.max(fast,Math.abs(v[i])+Math.abs(v[i+1])+Math.abs(v[i+2]))}
@@ -287,9 +287,12 @@ function around(s,h,dt){
  if(!flat&&(s.lookedX===undefined||hypot(X-s.lookedX,Z-s.lookedZ)>.4||s.looked!==base)){s.lookedX=X;s.lookedZ=Z;s.looked=base;s.plain=[[x0-.5,z0-.5],[x1+.5,z0-.5],[x0-.5,z1+.5],[x1+.5,z1+.5],[X,Z]].every(([a,b])=>Math.abs(floorAt(a,b,0))<.012)}
  if(flat)s.plain=false
  if(!s.plain){
-  let mid=floorAt(X,Z,x[1]);s.high=-1e9;s.under=mid
-  for(let b=0;b<N;b++){let i=b*3,f=y0-mid>1.5?mid:floorAt(x[i],x[i+2],x[i+1]);if(b&&f-mid>.5&&x[i+1]<f-.4)f=mid // hangs over an edge, beside what is higher
-   s.floor[b]=f;s.high=Math.max(s.high,f)}}
+  let mid=floorAt(X,Z,x[1]);if(!flat&&mid>x[1]+.5)mid=0 // that is over their heads
+  s.high=-1e9
+  for(let n=0;n<s.part.length;n++){ // under every ball by itself: on steps and over edges it differs from one end of a limb to the other
+   let b=n*4,p=s.part[n],i=p*3;turned(s.q,p*4,s.ball[b],s.ball[b+1],s.ball[b+2]);let a=x[i]+ox,c=x[i+1]+oy,d=x[i+2]+oz,f=y0-mid>1.5?mid:floorAt(a,d,c)
+   if(f-mid>.5&&c<f-.4)f=mid // hangs over an edge, beside what is higher
+   s.over[n*2]=a;s.over[n*2+1]=d;s.floor[n]=f;s.high=Math.max(s.high,f)}}
  // solid shapes. They are only known near a player on foot; from the car the outlines on the map have to do
  s.tris=0;s.segs.length=0
  let p=walk?person:pos;if(hypot(X-p.x,Z-p.z)>60)return
@@ -299,25 +302,42 @@ function around(s,h,dt){
   let t=s.tri,o=s.tris*TRI;for(let i=0;i<9;i++)t[o+i]=p[k+i];for(let i=0;i<9;i+=3)t[o+i+1]-=s.level+(flat?0:u*(t[o+i]-X)+w*(t[o+i+2]-Z))
   let top=Math.max(t[o+1],t[o+4],t[o+7]);if(top<y0||Math.min(t[o+1],t[o+4],t[o+7])>y1||s.plain&&up>.9&&top<.006)return
   let ax=t[o+3]-t[o],ay=t[o+4]-t[o+1],az=t[o+5]-t[o+2],bx=t[o+6]-t[o],by=t[o+7]-t[o+1],bz=t[o+8]-t[o+2],nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.sqrt(nx*nx+ny*ny+nz*nz);if(l<1e-7)return
-  if(ny<0)l=-l;t[o+9]=nx/l;t[o+10]=ny/l;t[o+11]=nz/l;t[o+12]=ny/l>.6?1:0;s.tris++},true)
+  t[o+9]=nx/l;t[o+10]=ny/l;t[o+11]=nz/l;s.tris++},true)
  else local((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2,o=>{if(o.wall||o.r<.4)s.segs.push(o);return false})
- if(s.tris)for(let n=0;n<s.part.length;n++){ // which of them each ball may meet in this frame
-  let b=n*4,i=s.part[n]*3;turned(s.q,s.part[n]*4,s.ball[b],s.ball[b+1],s.ball[b+2]);let a=x[i]+ox,c=x[i+1]+oy,d=x[i+2]+oz,r=s.ball[b+3]+more,m=0,t=s.tri
-  for(let k=0,o=0;k<s.tris&&m<8;k++,o+=TRI){
-   if(Math.abs((a-t[o])*t[o+9]+(c-t[o+1])*t[o+10]+(d-t[o+2])*t[o+11])>r+(t[o+12]?.3:.1)||Math.max(t[o],t[o+3],t[o+6])<a-r||Math.min(t[o],t[o+3],t[o+6])>a+r||Math.max(t[o+2],t[o+5],t[o+8])<d-r||Math.min(t[o+2],t[o+5],t[o+8])>d+r||Math.max(t[o+1],t[o+4],t[o+7])<c-r-(t[o+12]?.3:0)||Math.min(t[o+1],t[o+4],t[o+7])>c+r)continue
-   s.near[n*8+m++]=k}
-  s.nearN[n]=m}}
+ if(s.fresh)outside(s)
+ let {free}=s
+ for(let n=0;n<s.part.length;n++){ // which of them each ball may meet in this frame
+  let b=n*4,j=n*3,i=s.part[n]*3;turned(s.q,s.part[n]*4,s.ball[b],s.ball[b+1],s.ball[b+2]);let a=x[i]+ox,c=x[i+1]+oy,d=x[i+2]+oz,far=s.ball[b+3]+more+.1,m=0,t=s.tri,past=false
+  for(let k=0,o=0;k<s.tris&&m<NEAR;k++,o+=TRI){
+   if(Math.abs((a-t[o])*t[o+9]+(c-t[o+1])*t[o+10]+(d-t[o+2])*t[o+11])>far||Math.max(t[o],t[o+3],t[o+6])<a-far||Math.min(t[o],t[o+3],t[o+6])>a+far||Math.max(t[o+2],t[o+5],t[o+8])<d-far||Math.min(t[o+2],t[o+5],t[o+8])>d+far||Math.max(t[o+1],t[o+4],t[o+7])<c-far||Math.min(t[o+1],t[o+4],t[o+7])>c+far)continue
+   nearestOn(t,o,a,c,d);if((a-ox)**2+(c-oy)**2+(d-oz)**2>far*far)continue // the rim round a flat roof has long thin ones that only come near with their corners
+   s.near[n*NEAR+m++]=k;past||=through(t,o,free[j],free[j+1],free[j+2],a,c,d)}
+  s.nearN[n]=m;if(!past){free[j]=a;free[j+1]=c;free[j+2]=d}}}
+function shift(s,u,v,w){for(let i=0;i<45;i+=3){s.x[i]+=u;s.x[i+1]+=v;s.x[i+2]+=w}for(let i=0;i<s.free.length;i+=3){s.free[i]+=u;s.free[i+1]+=v;s.free[i+2]+=w}}
+// s.free is where the middle of each ball last was without having gone through anything. A wall, a roof or a rail holds it from that side,
+// also if it is thin and the weight of the body has forced a hand or a foot through. At first it is found from the hips outwards, limb by limb
+function outside(s){
+ let {x,free}=s,from=Array(N),clear=(a,b)=>{for(let k=0;k<s.tris;k++)if(through(s.tri,k*TRI,a[0],a[1],a[2],b[0],b[1],b[2]))return false;return true},at=i=>[x[i*3],x[i*3+1],x[i*3+2]],got=Array(N).fill(true);s.fresh=false;from[0]=at(0)
+ for(let i=1;i<N;i++){let p=UP[i];got[i]=got[p]&&clear(at(p),at(i));from[i]=got[i]?at(i):from[p]}
+ s.part.forEach((i,n)=>{let b=n*4;turned(s.q,i*4,s.ball[b],s.ball[b+1],s.ball[b+2]);let to=[x[i*3]+ox,x[i*3+1]+oy,x[i*3+2]+oz];free.set(got[i]&&clear(from[i],to)?to:from[i],n*3)})}
+// Does the way from a to b go through a triangle?
+function through(t,o,ax,ay,az,bx,by,bz){
+ let p=t[o],q=t[o+1],r=t[o+2],u=t[o+9],v=t[o+10],w=t[o+11],from=(ax-p)*u+(ay-q)*v+(az-r)*w,to=(bx-p)*u+(by-q)*v+(bz-r)*w;if(from*to>=0)return false
+ let g=from/(from-to);return nearestOn(t,o,ax+(bx-ax)*g,ay+(by-ay)*g,az+(bz-az)*g)}
 // The nearest place on a triangle, in ox, oy and oz. True if it lies inside and not on an edge
 function nearestOn(t,o,x,y,z){
- let ax=t[o],ay=t[o+1],az=t[o+2],ux=t[o+3]-ax,uy=t[o+4]-ay,uz=t[o+5]-az,wx=t[o+6]-ax,wy=t[o+7]-ay,wz=t[o+8]-az,px=x-ax,py=y-ay,pz=z-az
- let d1=ux*px+uy*py+uz*pz,d2=wx*px+wy*py+wz*pz,at=(a,b)=>{ox=ax+ux*a+wx*b;oy=ay+uy*a+wy*b;oz=az+uz*a+wz*b;return false}
- if(d1<=0&&d2<=0)return at(0,0)
- let qx=px-ux,qy=py-uy,qz=pz-uz,d3=ux*qx+uy*qy+uz*qz,d4=wx*qx+wy*qy+wz*qz;if(d3>=0&&d4<=d3)return at(1,0)
- let c=d1*d4-d3*d2;if(c<=0&&d1>=0&&d3<=0)return at(d1/(d1-d3),0)
- let rx=px-wx,ry=py-wy,rz=pz-wz,d5=ux*rx+uy*ry+uz*rz,d6=wx*rx+wy*ry+wz*rz;if(d6>=0&&d5<=d6)return at(0,1)
- let b=d5*d2-d1*d6;if(b<=0&&d2>=0&&d6<=0)return at(0,d2/(d2-d6))
- let a=d3*d6-d5*d4;if(a<=0&&d4-d3>=0&&d5-d6>=0){let m=(d4-d3)/(d4-d3+d5-d6);return at(1-m,m)}
- let k=1/(a+b+c);at(b*k,c*k);return true}
+ let ax=t[o],ay=t[o+1],az=t[o+2],ux=t[o+3]-ax,uy=t[o+4]-ay,uz=t[o+5]-az,wx=t[o+6]-ax,wy=t[o+7]-ay,wz=t[o+8]-az,px=x-ax,py=y-ay,pz=z-az,a=0,b=0,inside=false
+ let d1=ux*px+uy*py+uz*pz,d2=wx*px+wy*py+wz*pz
+ if(d1>0||d2>0){
+  let qx=px-ux,qy=py-uy,qz=pz-uz,d3=ux*qx+uy*qy+uz*qz,d4=wx*qx+wy*qy+wz*qz,rx=px-wx,ry=py-wy,rz=pz-wz,d5=ux*rx+uy*ry+uz*rz,d6=wx*rx+wy*ry+wz*rz
+  let k=d1*d4-d3*d2,l=d5*d2-d1*d6,m=d3*d6-d5*d4
+  if(d3>=0&&d4<=d3)a=1
+  else if(k<=0&&d1>=0&&d3<=0)a=d1/(d1-d3)
+  else if(d6>=0&&d5<=d6)b=1
+  else if(l<=0&&d2>=0&&d6<=0)b=d2/(d2-d6)
+  else if(m<=0&&d4-d3>=0&&d5-d6>=0){b=(d4-d3)/(d4-d3+d5-d6);a=1-b}
+  else{let f=1/(k+l+m);a=l*f;b=k*f;inside=true}}
+ ox=ax+ux*a+wx*b;oy=ay+uy*a+wy*b;oz=az+uz*a+wz*b;return inside}
 const CLOTH=.72 // how well clothes hold on to tar
 function contacts(s,e,left){
  let {x,q,ball,part}=s,seen=-1,low=false,X=0,Y=0,Z=0,nx=s.nx,ny=s.ny,nz=s.nz
@@ -325,17 +345,12 @@ function contacts(s,e,left){
   let b=part[n],i=b*3,k=n*4;if(b!==seen){seen=b;low=x[i+1]-s.reach[b]<s.high+.02}
   let near=s.nearN[n],cars=s.car;if(!low&&!near&&!cars&&!s.segs.length)continue
   turned(q,b*4,ball[k],ball[k+1],ball[k+2]);let rx=ox,ry=oy,rz=oz,r=ball[k+3],rub=b===11||b===14?s.grip:CLOTH;X=x[i]+rx;Y=x[i+1]+ry;Z=x[i+2]+rz
-  if(low){let deep=s.plain?r-Y:(s.floor[b]+(x[i]-X)*nx/ny+(x[i+2]-Z)*nz/ny+r-Y)*ny;if(deep>0){let hard=touch(s,b,rx-nx*r,ry-ny*r,rz-nz*r,nx,ny,nz,deep,e,rub);thump(s,b,hard)}}
+  if(low){let deep=s.plain?r-Y:(s.floor[n]+(s.over[n*2]-X)*nx/ny+(s.over[n*2+1]-Z)*nz/ny+r-Y)*ny;if(deep>0){let hard=touch(s,b,rx-nx*r,ry-ny*r,rz-nz*r,nx,ny,nz,deep,e,rub);thump(s,b,hard)}}
   for(let m=0;m<near;m++){
-   let t=s.tri,o=s.near[n*8+m]*TRI,a=t[o+9],c=t[o+10],d=t[o+11],up=(X-t[o])*a+(Y-t[o+1])*c+(Z-t[o+2])*d
-   if(up>r||up<-r-.35)continue
-   let within=nearestOn(t,o,X,Y,Z),u=X-ox,v=Y-oy,w=Z-oz,l=Math.sqrt(u*u+v*v+w*w),deep=r-l
-   if(t[o+12]){if(within){u=a;v=c;w=d;l=1;deep=r-up}else if(up<0||deep<=0)continue} // a floor is stood on from above
-   else{
-    // a wall holds from the side that the hips are on. A limb that has got to the other side comes back
-    let side=(x[0]-t[o])*a+(x[1]-t[o+1])*c+(x[2]-t[o+2])*d
-    if(within&&side*up<0&&Math.abs(up)<.3&&Math.abs(side)<1.1){let g=side/(side-up),hx=x[0]+(X-x[0])*g,hy=x[1]+(Y-x[1])*g,hz=x[2]+(Z-x[2])*g;if(nearestOn(t,o,hx,hy,hz)){let f=side<0?-1:1;u=a*f;v=c*f;w=d*f;l=1;deep=r+Math.abs(up)}}
-    if(deep<=0||l<1e-6)continue}
+   let t=s.tri,o=s.near[n*NEAR+m]*TRI,j=n*3,a=t[o+9],c=t[o+10],d=t[o+11],up=(X-t[o])*a+(Y-t[o+1])*c+(Z-t[o+2])*d,u,v,w,l,deep
+   if(Math.abs(up)>r+.35)continue
+   if(through(t,o,s.free[j],s.free[j+1],s.free[j+2],X,Y,Z)){let f=up>0?-1:1;u=a*f;v=c*f;w=d*f;l=1;deep=r+Math.abs(up)} // back to where it came from
+   else{nearestOn(t,o,X,Y,Z);u=X-ox;v=Y-oy;w=Z-oz;l=Math.sqrt(u*u+v*v+w*w);deep=r-l;if(deep<=0||l<1e-6)continue}
    u/=l;v/=l;w/=l;let hard=touch(s,b,rx-u*r,ry-v*r,rz-w*r,u,v,w,deep,e,rub);thump(s,b,hard)
    turned(q,b*4,ball[k],ball[k+1],ball[k+2]);rx=ox;ry=oy;rz=oz;X=x[i]+rx;Y=x[i+1]+ry;Z=x[i+2]+rz}
   for(let g of s.segs){
@@ -438,7 +453,7 @@ const lent=Array.from({length:15},()=>V3())
 function heed(h,rag,s){
  let {vel}=rag,far=0;for(let j=0;j<15;j++){let o=lent[j].set(vel[j].x-s.told[j*3],vel[j].y-s.told[j*3+1],vel[j].z-s.told[j*3+2]);far=Math.max(far,Math.abs(o.x),Math.abs(o.y),Math.abs(o.z))}
  if(far>1e-5){carried(s,h.q,lent);tell(rag,s);s.asleep=false}
- let {x,y,z}=h.q[0],u=x-s.last.x,v=y-s.last.y,w=z-s.last.z;if(Math.abs(u)+Math.abs(v)+Math.abs(w)>1e-5){for(let i=0;i<45;i+=3){s.x[i]+=u;s.x[i+1]+=v;s.x[i+2]+=w}s.last.copy(h.q[0]);s.asleep=false}}
+ let {x,y,z}=h.q[0],u=x-s.last.x,v=y-s.last.y,w=z-s.last.z;if(Math.abs(u)+Math.abs(v)+Math.abs(w)>1e-5){shift(s,u,v,w);s.last.copy(h.q[0]);s.asleep=false}}
 // Adds the movement of the joints to that of the parts they belong to
 function carried(s,q,vel){
  for(let i=0;i<N;i++){
@@ -500,7 +515,7 @@ function knockOut(h,dx,dz,soundKind='punch',{kind='punch',fist='',high=1.5,side=
  let way=chance<(fists?.34:.12)?'heap':chance>(fists?.86:.97)?'board':'over',go=k?clamp(.55+.2*k,.9,2.8)*(way==='heap'?.72:1):0,off=(rand()-.5)*.35
  let ux=(dx*cos(off)-dz*sin(off))/l,uz=(dz*cos(off)+dx*sin(off))/l,lift=clamp((k-5)/6,0,.8)*k*.15
  impactSound(soundKind,k||1,h);rag.grip=lift>.4||high<.75?.06:.5
- if(k&&!(falls&&(kind==='toss'||kind==='pull'||kind==='sweep'))){ // the fall itself has them going already
+ if(k&&!(falls&&['toss','pull','sweep','fall'].includes(kind))){ // the fall itself has them going already
   let how={high,lift,round:side*3+(rand()-.5)*1.6}
   if(!up)Object.assign(how,{all:.8,more:0,lift:0})
   else if(kind==='stomp')Object.assign(how,{all:.5,more:.2,lift:-2.4})

@@ -43,23 +43,23 @@ function onWall(h){
   limb(q,n?12:9,q[n?12:9].clone().add(turn(side*.06,.36+.2*w,.26)),turn(side,-.5,-.3),B.upper*k,B.fore*k)
   limb(q,n?6:3,q[n?6:3].clone().add(turn(side*.1,-.6+.2*w,.2)),turn(side*.7,.1,.8),B.thigh*k,B.shin*k)}
  h.fists=.35}
-function falling(h){let {q,scale:k,body:B}=h;if(!B)return;let s=sin(h.yaw),c=cos(h.yaw);for(let n of [0,1]){let side=n?1:-1;limb(q,n?12:9,q[n?12:9].clone().add(l3.set(c*side*.4+s*.1,.25,c*.1-s*side*.4)),l1.clone().set(0,-1,0),B.upper*k,B.fore*k)}}
+function falling(h){let {q,scale:k,body:B}=h;if(!B||CITY.ragdoll.limp(h))return;let s=sin(h.yaw),c=cos(h.yaw);for(let n of [0,1]){let side=n?1:-1;limb(q,n?12:9,q[n?12:9].clone().add(l3.set(c*side*.4+s*.1,.25,c*.1-s*side*.4)),l1.clone().set(0,-1,0),B.upper*k,B.fore*k)}}
 // A limp body falls by itself, see city/ragdoll.js. Here it is only told what is under it by now
-function sinks(h){
- let y=h.up+h.q[0].y,f=floor(h.q[0].x,h.q[0].z,y+.35),down=-h.rag.vel[0].y;if(f<h.up-.35)h.from??=h.up
+function sinks(h,rag){
+ let y=h.up+h.q[0].y,f=floor(h.q[0].x,h.q[0].z,y+.35),down=-rag.vel[0].y;if(f<h.up-.35)h.from??=h.up
  h.up=f;if(h.from===undefined)return h.drop=0,false
  if(y-f>.5||down>1.5){h.drop=Math.max(h.drop||0,down,.01);return true}
  touchDown(h,h.from-f);return false}
-function touchDown(h,fell){h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)}
+function touchDown(h,fell){
+ h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
+ let b=h.brawl;if(fell>3.5&&b&&!b.out&&!h.rag&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
+ h.shoved=false}
 function ground(h,dt){ // down to whatever is under them, and whether they are still in the air
- if(h.rag?.parts)return sinks(h)
+ let rag=CITY.ragdoll.limp(h);if(rag?.parts)return sinks(h,rag)
  let {x,z}=h,f=floor(x,z,h.up+.5)
  if(h.up<f+.35&&!(h.drop>1)){h.up=f;h.drop=0;h.from=undefined;h.shoved=false;return false}
  h.from??=h.up;h.drop=(h.drop||0)+11*dt;h.up-=h.drop*dt
- if(h.up<=f){
-  let fell=h.from-f;h.up=f;touchDown(h,fell)
-  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
-  h.shoved=false;return false}
+ if(h.up<=f){let fell=h.from-f;h.up=f;touchDown(h,fell);return false}
  return true}
 
 // ---------------------------------------------------------------- a way through the city
