@@ -248,7 +248,8 @@ function frame(dt,x,z){
 // This is the body of the first person view, posed the same way in both views. From behind city/hero-look.js draws the
 // player in its place. The straps, brake lines and handles are rods, laid again in every frame.
 const gear=cloth.clone();gear.onBeforeCompile=onfoot.arms[0].hand.material.onBeforeCompile // whole when close to the eye
-const RODS=26,rods=inScene(new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7),new T.MeshLambertMaterial({emissive:0x1c1c1c}),RODS));rods.material.onBeforeCompile=gear.onBeforeCompile
+// In short lengths, or a riser that passes the eye would end in mid-air
+const RODS=26,rods=inScene(new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7,10),new T.MeshLambertMaterial({emissive:0x1c1c1c}),RODS));rods.material.onBeforeCompile=gear.onBeforeCompile
 rods.setColorAt(0,new T.Color(1,1,1))
 // The seat board with its padded back lies close under the thighs and along the back. Its origin is at the hips. LINE runs
 // from the front edge up to the shoulders: up and back, half the width, and how thick the padding behind it is.
