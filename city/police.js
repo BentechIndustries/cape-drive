@@ -80,10 +80,15 @@ function ranOver(h,speed){
  if(walk||speed<SOFT||h.jacker||h.robber||clock-(hurt.get(h)??-99)<6)return
  hurt.set(h,clock);quiet=0;fight.alarm(h.x,h.z,false,2)
  if(h.police){grim=true;worse(DOWN);provoke(h.unit);return}
- toll++;if(wanted){worse(1);last=spot();blind=Math.min(blind,LOST);return} // somebody tells them
- if(units.some(p=>p.car&&!p.car.lost&&hypot(p.car.x-pos.x,p.car.z-pos.z)<70&&clearPath(p.car.x,p.car.z,pos.x,pos.z,.5,true)===1)){call(toll);met=true;return} // on their way home, and right behind the player
+ hurtBadly(h)}
+// Somebody lies there, and it was the player: one of those who saw it phones
+function hurtBadly({x,z}){
+ let at=me();toll++;if(wanted){worse(1);last=spot();blind=Math.min(blind,LOST);return} // somebody tells them
+ if(units.some(p=>p.car&&!p.car.lost&&hypot(p.car.x-at.x,p.car.z-at.z)<70&&clearPath(p.car.x,p.car.z,at.x,at.z,.5,true)===1)){call(toll);met=true;return} // on their way home, and right behind the player
  if(pending||witnesses.calling())return
- if(Math.random()<(PHONES[Math.ceil(toll)-1]??1))pending={t:.6+Math.random()*.8,x:h.x,z:h.z}}
+ if(Math.random()<(PHONES[Math.ceil(toll)-1]??1))pending={t:.6+Math.random()*.8,x,z}}
+// Cut down with a knife, see city/knives.js
+function stabbed(h){if(h.jacker||h.robber||h.police||clock-(hurt.get(h)??-99)<6)return;hurt.set(h,clock);quiet=0;hurtBadly(h)}
 function phone(dt){
  if(!pending||(pending.t-=dt)>0)return
  let {x,z,sure}=pending;pending=null
@@ -306,7 +311,7 @@ const CREW=14
 folkLoading?.then(()=>{if(!folk.ready)return
  let body=folk[CREW]=CITY.patrol.vest(folk[4]),sign=CITY.patrol.plain(512,256,g=>{text(g,'POLICE',256,108,124,480,'#fff');g.fillStyle=YELLOW;g.fillRect(26,186,460,16)})
  for(let h of crew){h.look=CREW;h.manner={hold:CITY.patrol.back(body,sign)};armed.arm(h);h.move=(h,dt)=>{climbers.move(h,dt,wayTo,h=>h.brawl.pace);if(h.brawl){if(armed.step(h,dt,h.on?h.how:'low'))fight.alarm(h.x,h.z,true);armed.pose(h)}}}})
-const api={step,lend,giveBack,tip,arrest,strike,struck,fired,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
+const api={step,lend,giveBack,tip,arrest,strike,struck,fired,stabbed,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
  state:()=>({...units[0].state(),wanted,bad,level:level(),toll,pending,met,strikes,hot,still,blind,warned,last,perched,grim,units:units.map(p=>p.state())}),
  siren:()=>Math.min(...units.filter(p=>p.phase==='coming'&&!p.car.lost).map(p=>off_(p.car))), // how far off the nearest one with its siren on is, or Infinity
  stir(n,harm=0){over();if(n>=CALL){call(harm);return}strikes=n},all:crew}

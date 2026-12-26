@@ -202,6 +202,7 @@ gunfire-data
 pistol
 gunfire
 firearm
+knives
 armed
 response
 witnesses

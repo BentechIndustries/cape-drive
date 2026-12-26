@@ -87,17 +87,18 @@ function pose(i,mix,ready,fingers){
 // ---------------------------------------------------------------- what swings
 // For a baton or a knife. moves: its blows by name, each with keys: when, where the hand is, seen from the eye (right, up, back), and
 // which way the thing points. guard: the last two between two blows. order: which follows which. long: from the hand to the part that
-// hits, which goes for the head of whoever stands in front, or so far below it as `at` of the blow says. askew: how far it leans forward in the fist, in radians
+// hits, which goes for the head of whoever stands in front, or so far below it as `at` of the blow says. askew: how far it leans forward in the fist,
+// in radians. drop: how far the hand is bent down from the forearm, for something that points forward
 const sD=V3(),F=V3(),N=V3()
 const keyed=(keys,t)=>keys[0].slice(1).map((v,j)=>{let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++
  let a=keys[Math.max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[Math.min(keys.length-1,i+2)],l=c[0]-b[0],u=clamp((t-b[0])/l,0,1),n=j+1
  let m0=c===a||c[0]===a[0]?0:(c[n]-a[n])/(c[0]-a[0])*l,m1=d[0]===b[0]?0:(d[n]-b[n])/(d[0]-b[0])*l,u2=u*u,u3=u2*u
  return (2*u3-3*u2+1)*b[n]+(u3-2*u2+u)*m0+(3*u2-2*u3)*c[n]+(u3-u2)*m1})
-function swings({moves,guard:GUARD,order,long:LONG,askew=0}){
+function swings({moves,guard:GUARD,order,long:LONG,askew=0,drop=0}){
 const ASKEW=[Math.cos(askew),0,Math.sin(askew)];let turn=0,last=-9
 // The fist round something that points along B, on a forearm that comes from the elbow
 function fist(x,y,z,B){
- sD.set(x-.2,y+.3,z+.02).normalize();let up=sD.addScaledVector(B,-sD.dot(B)).normalize()
+ sD.set(x-.2,y+.3,z+.02).normalize();sD.y-=drop;let up=sD.addScaledVector(B,-sD.dot(B)).normalize()
  N.crossVectors(B,up);F.copy(up).multiplyScalar(ASKEW[0]).addScaledVector(B,ASKEW[2])}
 function aimed(o,p){
  let h=o.to,q=h?.q;if(o.struck||!q||h.rag)return o.off
@@ -118,7 +119,7 @@ function pose(i,mix,ready,fingers){
  if(ready>.02){sC.set(GUARD[3],GUARD[4],GUARD[5]).normalize();let b=.008*sin(clock*3);fist(GUARD[0],GUARD[1],GUARD[2],sC);mix(GUARD[0],GUARD[1]+b,GUARD[2],F.toArray(),N.toArray(),fingers,ready*.95)}
  return true}
 return {moves,swing,pose,next(){if(clock-last>1.1)turn=0;last=clock;return order[turn++%order.length]},
- fit(o){o.position.set(0,-.028,.082);o.quaternion.setFromUnitVectors(UP,sA.set(...ASKEW))}}}
+ fit(o){o.position.set(0,-.028,.082);mA.makeBasis(sB.set(0,-1,0),sA.set(...ASKEW),sC.set(-ASKEW[2],0,ASKEW[0]));o.quaternion.setFromRotationMatrix(mA)}}} // +y along it, and +z, an edge, away from the palm
 
 // ---------------------------------------------------------------- once a frame
 const busy=()=>hero.mode!=='foot'||!walk||arms[1].pin||hero.held||combat.state().toss||!!combat.state().parry||CITY.glide?.flying||CITY.breakin?.on
