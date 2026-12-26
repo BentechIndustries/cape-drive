@@ -75,6 +75,7 @@ const green=(k,y,out,w=k.l-.4,q=0)=>{let n=max(1,round(w/2.2));for(let i=0;i<n;i
 const drop=(k,x)=>{let q=k.a(x),{x:X,z:Z,nx,nz}=k.e;return gnd(X+q*nz+nx*.5,Z-q*nx+nz*.5)-k.y0}
 const parts=(k,list,fn)=>{for(let [a,b,...more] of list){let u=drop(k,a),v=drop(k,b);fn(a,b,max(u,v),min(u,v)-.3,...more)}}
 const faces=(k,nx,nz,least=.8)=>k.e.nx*nx+k.e.nz*nz>least
+Object.assign(CITY.streetKit,{slice,inside,size,lay,say,iron,green,faces}) // for other streets
 
 // Glass in narrow strips behind the pavement of Cavendish Street, almost black, two storeys high, every other one leaning
 function mirrors(k){
@@ -116,11 +117,12 @@ function podium(k){
  // some of the shops have a front of their own
  k.slab(7208.5,7233,2.85,1,.3,0x2a5fae);k.slab(7214,7223,2.95,.8,.36,0xf0c22e);k.words('THE CRAZY STORE',7218.5,3.36,.55,7.6,0x2a5fae,{out:.4})
  for(let x of [7208.6,7214.6,7220.6,7226.6,7232.9])k.slab(x-.18,x+.18,-1.6,4.45,.26,0x2a5fae)
- for(let x of [7152.2,7157.8,7163.6,7176.2,7182.4,7189,7195.2,7201.6,7239.4,7245.4])k.slab(x-.2,x+.2,-1.8,5.6,.24,x>7180&&x<7200?0x2b2d30:0x8b8478)
+ for(let x of [7152.2,7158.9,7165.1,7177.5,7183.7,7189.9,7196,7202.2,7239.4,7245.4])k.slab(x-.2,x+.2,-1.8,5.6,.24,x>7180&&x<7200?0x2b2d30:0x8b8478)
  }
 
 // Eight storeys of flats on that block, round three sides of a court: balconies towards the court, small windows in the ends
 function court(k){
+ if(faces(k,.73,-.68,.95)&&k.l>12)return
  let F=k.m.fh,n=round(k.top/F),end=k.l<17.5&&faces(k,-.9,.35,.85)||faces(k,.66,.75,.97)&&k.l<27&&k.e.x>7225
  if(end){for(let f=2;f<n;f++)for(let i=0,c=round(k.l/3.6);i<c;i++)if((i+f*2)%5)k.part(((i+.5)/c-.5)*k.l+(f%2?.5:-.5),.02,f*F+.95,1.05,1.05,.05,0x2f4256);green(k,k.top+.85,-.9);return}
  if(k.l<6)return
@@ -128,22 +130,6 @@ function court(k){
  for(let f=2;f<n;f++){k.all(f*F-.12,.24,1.45,0xecebe7);k.all(f*F+.14,2.2,.05,0x2b3339);iron(k,0,f*F+.1,k.l-.3,1.02,1.4,0x26292c);k.part(0,1.36,f*F+1.08,.05,k.l-.3,.07,0x26292c)}
  for(let i=0;i<=bays;i++)k.part((i/bays-.5)*(k.l-.24),.02,2*F,k.top-2*F,.24,1.42,WHITE);for(let i=0;i<bays;i++)k.part(((i+.5)/bays-.5)*k.l+w*.3,.04,2*F,k.top-2*F,w*.22,.06,WHITE)
  k.all(k.top-.12,.3,1.5,0xecebe7);green(k,k.top+.5,-.8)}
-
-// Number 18 to 20: seven storeys with many corners, pale edges of concrete between bands of glass, and a back of pierced red brick
-const PANE=[0x4a5a62,0x8b9ca1,0x596a72,0x3f7674,0x6f8288,0x4d5d66,0xa9b4b4]
-function octagon(k){
- let F=k.m.fh,n=round(k.top/F),W=faces(k,-1,0,.55)
- if(W){let red=k.l<5||k.e.z>7035
-  if(k.l>8){k.part(0,.02,-.4,k.top+.5,k.l,.1,0xcfc8bf,20);let s=k.a(0),q=k.l/2-2.6;k.part(q,.12,-.4,k.top+.6,5.1,.2,0x99604d,20);k.part(q-3.4,.12,F*2.2,k.top-F*2.6,1.4,.06,0x2a2c2f)
-   for(let i=0;i<46;i++){let a=(i*7.13)%1*0+((i*.618)%1-.5)*(k.l-1),y=2+((i*.377)%1)*(k.top-3);k.part(a,.12,y,.16,.16,abs(a-q)<2.6?.22:.04,0x3a3431)}}
-  else{k.all(-.4,k.top+.7,.14,0x99604d,20);for(let i=0;i<9;i++)k.part(((i*.618)%1-.5)*(k.l-.5),.14,2+i*2.6,.16,.16,.04,0x3a3431)}
-  return}
- let c=max(1,round(k.l/1.55)),w=k.l/c
- k.all(-1,1.4,.22,0x8a5a4a,20);k.all(.4,F-1,.06,0x2a2f33);k.posts(-1e4,1e4,2.4,.4,F-1,.1,.14,BLACK);if(k.l>5)k.part(0,.1,.05,2.6,2,.12,0x6b4a33)
- for(let f=1;f<n;f++){k.all(f*F-.42,.4,.62,0xd3cec3)
-  for(let i=0;i<c;i++){let t=(i*3+f*5+round(k.l))%11,q=((i+.5)/c-.5)*k.l;k.part(q,.02,f*F,F-.45,t===3?w*.5:w-.06,.05,PANE[t===3?3:[0,1,2,0,4,5,0,1,5,2,6][t]])}
-  k.posts(-1e4,1e4,1.55,f*F,F-.45,.06,.1,0x35404a)}
- k.all(k.top-.42,.5,.62,0xd3cec3)}
 
 // Vineyard Centre: a grey frame with sloping piers round two floors of steel windows, and a canopy over the shops
 const TEAL=0x1a8f93,KING=0x2b3f86
@@ -268,10 +254,11 @@ const ROWS=[
  [7121,7041,{...late,floors:2,high:3.7,wall:0x34373d,trim:0x2b2d33,top:.4,plan:GREEN,more:mirrors,on:['Cavendish Street'],outline:[[7131.6,7034.8],[7121.7,7028.5],[7117.5,7034.9],[7116.1,7034.1],[7110.4,7042.9],[7119.6,7052],[7120.6,7052]]}],
  [7138,7048,{...late,floors:2,high:3.7,wall:0xdddcd8,trim:0xd3d2ce,top:.7,plan:0xb6b9ba,more:corner,foot:foot(7128,7145),outline:[[7130.6,7037.2],[7120.4,7052.1],[7121.1,7054.2],[7122.8,7055.6],[7125,7056],[7150.4,7053.6],[7149.7,7046.9],[7138.1,7039.2],[7132.5,7039.4]]}],
  [7135,7020,{...late,floors:7,high:3.5,wall:0xe9eaea,trim:0xdfe0df,top:.8,plan:0xe6e7e6,outline:inset(9.6),more:ribbons,joined:true,foot:NORTH}],
- [7210,7044,{...late,floors:2,high:4,wall:0xaaa496,trim:0xb3ad9f,top:.15,plan:0xa9b1b4,board:0x26282b,foot:NORTH,more:podium,
-  shops:['The Paint Counter','Waltons','Waltons','Boutique','Copy Express','Dispensary','Queen of Steel','Queen of Steel','Barber','The Crazy Store','The Crazy Store','The Crazy Store','The Crazy Store','Dressmaker','Kauai','Entrance 20']}],
- [7180,7000,{...flats,floors:8,high:3.1,wall:0xf0efec,trim:0xe6e5e1,top:.8,plan:0xb3bcc0,rides:[7210,7044],more:court,joined:true,foot:NORTH}],
- [7263,7032,{...late,floors:7,high:3.75,wall:0x7b858a,trim:0xd3cec3,top:.5,plan:0xb5b3ad,more:octagon,joined:true,foot:foot(7255,7266),outline:[[7254.1,7023.7],[7250.9,7040.4],[7251.6,7042],[7253.4,7042.6],[7268.6,7041.2],[7272.6,7038.8],[7275.4,7034.6],[7275.4,7028.4],[7273.3,7024.6],[7269.4,7022.3]]}],
+ [7210,7044,{...late,floors:2,high:4,wall:0xaaa496,trim:0xb3ad9f,top:.15,plan:0xa9b1b4,board:0x26282b,foot:NORTH,more:podium,mute:['The Crazy Store'], // the part along Corwen Street is in city/corwen-street.js
+  outline:[[7150.8,7046.3],[7151.8,7053.4],[7250.8,7042.3],[7252.9,7030.7],[7239.3,7024.6],[7219.6,7042.1],[7210.2,7032.5],[7193.5,7034.4],[7181.6,7045.7],[7177.7,7041.9],[7171.7,7026.2],[7161.4,7029.5]],
+  shops:['Paint Counter','Waltons','Waltons','Boutique','Copy Express','Dispensary','Queen of Steel','Queen of Steel','Barber','The Crazy Store','The Crazy Store','The Crazy Store','The Crazy Store','Dressmaker','Kauai','Entrance 20']}],
+ [7180,7000,{...flats,floors:8,high:3.87,wall:0xf0efec,trim:0xe6e5e1,top:.8,plan:0xb3bcc0,rides:[7210,7044],more:court,joined:true,foot:[[7280.9,7016.6]],
+  outline:[[7187,6975.6],[7179.4,6971.6],[7148.5,7001.5],[7171.7,7026.2],[7177.7,7041.9],[7200.6,7020.4],[7203.7,7023.9],[7203.1,7024.6],[7219.6,7042.1],[7238.1,7025.7],[7221,7007.5],[7218.7,7009.9]]}], // behind the balconies towards Corwen Street
  [7315,7022,{...late,floors:3,high:3.9,wall:0x8d9499,trim:0x9aa1a6,top:.5,plan:0xdcdcd8,more:centre,foot:foot(7300,7320,7338)}],
  [7345,7078,{keep:true,more:connect}],
  [0,0,{...late,floors:2,high:4.55,wall:CREAM,trim:0xeae5d8,top:.3,plan:0xe2e1dc,more:connects,rides:[7345,7078],foot:foot(7299).map(()=>spot(7299.5,6.6)),outline:[[7293.6,7059.4],[7298.8,7052.8],[7340.6,7048.6],[7342,7062],[7295,7069.5]],fresh:true}],
@@ -298,6 +285,7 @@ for(let x of [7297,7300,7303,7309,7314,7320,7324,7328.6,7340,7344]){let q=spot(x
 for(let [x,d] of [[7276.5,6.1],[7349.6,-6.2],[7196,-6.1]]){let q=spot(x,d);put(...q,1,bin)}
 for(let [x,z] of [[7071.5,7055.5],[7090.8,7056.6],[7096.2,7062]])put(x,z,1,pillbox)
 for(let [x,d,r] of [[7142,-6,0],[7205,-6,0],[7300,-6,0],[7174,6,1],[7336,5.9,1]]){let q=spot(x,d);put(...q,1,(X,Z)=>plate(X,Z,heading(x)+(r?PI:0),d>0?0x2a5fae:0xe9e7e2,0xb93a2e))}
+Object.assign(CITY.streetKit,{tub,bollard,bin})
 // the white wall round the cottage's garden, from corner to corner of the two houses, with a gate to the lane
 const WALLS=[[[7055.6,7079.9],[7055.2,7077.2],[7048,7075.6],[7041.4,7073.4],[7038,7077],[7036.8,7081.1]],[[7056.1,7086.1],[7057.5,7090.6],[7055.8,7095.4]]]
 const GATE=[7056.5,7087.5]
@@ -310,7 +298,7 @@ const TREES=[[7055,7055,12.5,14],[7078,7063.3,12,12.5],[7067.5,7050.5,9,8],[7079
 
 // ---------------------------------------------------------------- paint and parked cars
 const MARKS=[],CARS=[]
-{let line=(x,d,l,w,c=0,turn=0)=>MARKS.push([...spot(x,d),heading(x)+turn,l,w,c]),across=PI/2
+{let line=(x,d,l,w,c=0,turn=0)=>MARKS.push([...spot(x,d),heading(x)+turn,l,w,c,1]),across=PI/2
  for(let x=7137;x<7342;x+=9)if(abs(x-7251)>5&&abs(x-7285)>11)line(x,0,3,.12)
  // parking bays, x from and to, and which side; then the cars in most of them
  for(let [a,b,k] of [[7134,7152,-1],[7154.6,7194.6,-1],[7203,7245.6,-1],[7256.4,7269,-1],[7297,7343,-1],[7205,7246,1],[7256.4,7269,1]]){let n=Math.floor((b-a)/5.7),L=(b-a)/n
@@ -320,13 +308,13 @@ const MARKS=[],CARS=[]
  // a loading bay in yellow at the corner of Cavendish Connect
  for(let d of [3.5,5.2])line(7300,d,8,.12,1);for(let i=0;i<=4;i++)line(7296+i*2,4.35,1.7,.12,1,across)
  // the way into the parking of the mall and that of number 8 are kept clear
- let box=(a,b,d0,d1)=>{let A=spot(a,d0),B=spot(b,d1),C=spot(a,d1),D=spot(b,d0);for(let [p,q] of [[A,B],[C,D],[A,D],[C,B],[A,C],[D,B]])MARKS.push([(p[0]+q[0])/2,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1]),hypot(q[0]-p[0],q[1]-p[1]),.13,1])}
+ let box=(a,b,d0,d1)=>{let A=spot(a,d0),B=spot(b,d1),C=spot(a,d1),D=spot(b,d0);for(let [p,q] of [[A,B],[C,D],[A,D],[C,B],[A,C],[D,B]])MARKS.push([(p[0]+q[0])/2,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1]),hypot(q[0]-p[0],q[1]-p[1]),.13,1,1])}
  box(7194.6,7201.6,.4,5);box(7352,7359.4,-5,-.3)
  // two lanes towards Main Road
  line(7362,0,33,.12);for(let x=7347;x<7377;x+=5.4)if(x<7351||x>7360)line(x,-2.7,2.4,.12)
  for(let [x,d,s] of [[7349,-3.9,-1],[7349,-1.4,1],[7369,-3.9,-1],[7369,-1.4,1]]){line(x,d,2.4,.16);line(x+1.2,d+s*.35,.8,.16,0,across);line(x+1.05,d+s*.7,.5,.14,0,s*.7+across);line(x+1.4,d+s*.7,.5,.14,0,-s*.7+across)}
  // the slanted bays on the island
- for(let i=0;i<=8;i++){let x=7064.2+i*2.75,z=7064.6-i*.27;MARKS.push([x,z,-.42,5,.1,0]);if(i<8&&i!==3&&i!==6)CARS.push([x+1.4,z-.1,-.42])}}
+ for(let i=0;i<=8;i++){let x=7064.2+i*2.75,z=7064.6-i*.27;MARKS.push([x,z,-.42,5,.1,0,1]);if(i<8&&i!==3&&i!==6)CARS.push([x+1.4,z-.1,-.42])}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 const near=(x,z)=>{if(x<7050||x>7394||z<7000||z>7100)return null;let [X,d]=along(x,z);return [X,d]}
@@ -368,5 +356,5 @@ CITY.local.push((area,i,j,data)=>{
 for(let a of CITY.areas)if(a.name==='south')for(let r of a.R)if(r[0]==='Vineyard Road'&&r[2].at(-1)[0]<7040){r[1]=5;r[2]=r[2].map(([x,z])=>x>7060&&x<7110?[x,round((z-1.05)*10)/10]:[x,z])}
 let named=ROWS.flatMap(([,,f])=>f.shops||[])
 CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]
-Object.assign(CITY.signColours??={},{'The Paint Counter':['#1f2023','#dfe6ea'],'Waltons':['#e9e7e2','#c22f2b'],'Boutique':['#c98f86','#ffffff'],'Copy Express':['#e9e7e2','#c22f2b'],'Dispensary':['#e9ece6','#2f7a4a'],'Queen of Steel':['#1f2023','#d9b45a'],'Barber':['#2a4f9a','#ffffff'],'The Crazy Store':['#2a5fae','#f0c22e'],'Dressmaker':['#d9cfb8','#3d4145'],'Entrance 20':['#8b8478','#ffffff']})
+Object.assign(CITY.signColours??={},{'Paint Counter':['#1f2023','#dfe6ea'],'Waltons':['#e9e7e2','#c22f2b'],'Boutique':['#c98f86','#ffffff'],'Copy Express':['#e9e7e2','#c22f2b'],'Dispensary':['#e9ece6','#2f7a4a'],'Queen of Steel':['#1f2023','#d9b45a'],'Barber':['#2a4f9a','#ffffff'],'The Crazy Store':['#2a5fae','#f0c22e'],'Dressmaker':['#d9cfb8','#3d4145'],'Entrance 20':['#8b8478','#ffffff']})
 }

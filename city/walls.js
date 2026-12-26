@@ -8,7 +8,7 @@
 // neighbouring squares near its edge, and keeps the runs whose middle is "mine". The two sides of an edge agree. It also
 // gives all the gates it found, those just over the edge as well.
 {
-const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=14.4
+const HALF_=1.2,OPENING=8,CORNER=9,RUN=14.4
 // one number for a cell of a grid, quicker to look up than a text
 const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
@@ -25,7 +25,7 @@ const beside=(p,dir)=>{let best=9.5,to=null
   let x=p[0]-s.X-t*u,z=p[1]-s.Z-t*w,g=Math.hypot(x,z)-s.w/2;if(g<best&&g>0){best=g;let k=Math.sign(c)/Math.sqrt(l);to={way:[u*k,w*k],gap:g,off:[x/(g+s.w/2),z/(g+s.w/2)]}}}
  return to}
 const LEG=2.4
-function home(p,out,d){
+function home(p,out,d,FAR=26,BACK=12){
  let line=[p],ways=[out],gap0=null
  for(let l=0;l<FAR;l+=LEG){let q=line.at(-1),b=beside(q,ways.at(-1)),way=ways.at(-1);if(b){gap0??=b.gap;let k=clamp((gap0-b.gap)/LEG,-.15,.15);way=add(b.way,b.off,k);let n=Math.hypot(...way);way=[way[0]/n,way[1]/n]}else if(gap0===null)break;ways.push(way);line.push(add(q,way,LEG))}
  let bent=line.length>1&&ways.some(w=>dot(w,out)<.9994),turned=(q,way)=>bent?[way[1],-way[0]].map(v=>v*Math.sign(way[1]*q[0]-way[0]*q[1])):q
@@ -45,7 +45,7 @@ function* join(list,mine=()=>true){
  let began=performance.now(),due=()=>performance.now()-began>GO,again=()=>{began=performance.now()}
  let runs=[],ends=new Map(),cell=(x,z)=>cellOf(x,z,OPENING)
  for(let [x,z,r,side,k,leafy] of list){
-  let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:!!leafy,out,posts:0} // out: away from the road
+  let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:+(leafy||0),out,posts:0} // out: away from the road
   w.a=add([x,z],d,-HALF_);w.b=add([x,z],d,HALF_);w.ends=[{w,at:'a',d:[-d[0],-d[1]]},{w,at:'b',d}];runs.push(w)
   for(let e of w.ends){let p=w[e.at],c=cell(...p);if(!ends.has(c))ends.set(c,[]);ends.get(c).push(e)}}
  yield;again()
@@ -73,9 +73,10 @@ function* join(list,mine=()=>true){
   // carry on to the house if it is just ahead, or else go back along the side of the plot
   let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
   if(hit>=0){piece(p,add(p,e.d,2.2*hit+.15),w);return true}
-  let way=home(p,w.out,e.d)
+  let reach=w.leafy>2?[44,24]:[] // the side of a big garden, where the wall is known to go on
+  let way=home(p,w.out,e.d,...reach)
   // a stretch only stands where a house is behind it, so from its middle there is a way when there is none from its end
-  if(!way){let m=add(p,e.d,-HALF_),other=w[e.at==='a'?'b':'a'];if(gap(m,other)>.3&&dot([m[0]-other[0],m[1]-other[1]],e.d)>0&&(way=home(m,w.out,e.d)))w[e.at]=m}
+  if(!way){let m=add(p,e.d,-HALF_),other=w[e.at==='a'?'b':'a'];if(gap(m,other)>.3&&dot([m[0]-other[0],m[1]-other[1]],e.d)>0&&(way=home(m,w.out,e.d,...reach)))w[e.at]=m}
   if(!way)return false
   w.posts|=bit;let from=w[e.at],first=more.length;for(let q of way){piece(from,q,w);if(gap(from,q)>.05)more.at(-1).back=true;from=q}
   if(way.length>1)more.push({a:way.at(-2),b:way.at(-2),k:w.k,leafy:w.leafy,posts:1,out:w.out,by:[w]})
@@ -143,6 +144,10 @@ CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>cellOf(x,z,16)
 // what a plot is walled in with, by its house: [kind, options]. A hedge on its own is rare here, so there is none
 const LEAFY=[['wall',{h:1.9}],['wall',{h:2.1}],['bars',{h:1.9,foot:.9,piers:3.6}],['bars',{h:1.8,foot:.35,piers:3.6}],['panel',{h:1.8}]]
 const TOWN=[['wall',{h:1.15}],['wall',{h:1.75}],['bars',{h:1.6,foot:.75,piers:3.6}],['bars',{h:1.7,foot:.4,piers:3.6}],['panel',{h:1.7}]]
+// high ones beside a wide road, some of face brick
+const ROAD=[['wall',{h:2.3}],['wall',{h:2.2,brick:true,col:0x9a6b52,cap:0x8a5f4a}],['panel',{h:2}],['wall',{h:2.4,brick:true,col:0xa98660,cap:0x9a7a58}],['wall',{h:2.1}]]
+// from 3 on: looks for single walls that a file in the city folder knows from pictures and puts into their rows
+CITY.wallLooks={}
 const GATES=[{type:17,col:0x26302f},{type:6,col:0x6d5a48},{type:17,col:0x3b4346},{type:21,col:0x5a4a3c},{type:6,col:0x9a9f9f}]
 const DRIVES=[0x9a948a,0x8d6f60,0x77736c,0xa79d8e]
 // the drive through a gate, from the edge of the road to the house or a car's length into the garden
@@ -155,9 +160,9 @@ let kit=null
 CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  kit??=CITY.kit([0,0],[1,0])
  let m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!fitsUnder(...m,2.2,Math.min(1.2,gap(a,b)/2)))return
- let [kind,look]=(leafy?LEAFY:TOWN)[Math.min(4,Math.floor(k*5))],col=COTTAGE[Math.floor(k*97)%COTTAGE.length]
+ let [kind,look]=leafy>2?CITY.wallLooks[leafy]:[TOWN,LEAFY,ROAD][+leafy][Math.min(4,Math.floor(k*5))],col=COTTAGE[Math.floor(k*97)%COTTAGE.length]
  if(gap(a,b)>.05){
   if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
-  else kit.stretch(a,b,kind,kind==='bars'?{...look,wall:col,col:0x26302f}:{...look,col,cap:0xe9e3d6})}
- for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,col,.4)}
+  else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look})}
+ for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
 }
