@@ -82,6 +82,8 @@ function prepare(){
  const ink=new Map();for(const l of lettersDrawn)if(l.canvas===signAtlas)ink.set(floor(l.x/512)+floor(l.y/40)*4,[l.w,l.text])
 
  // the platforms of the railway are a mesh of their own
+ // the deck of a footbridge over the line holds up its own roof
+ const onFootbridge=([x,y,z])=>(CITY.rails?.foot||[]).some(([w,pts])=>pts.some(([a,b,h],i)=>{const e=pts[i+1];if(!e)return false;const u=e[0]-a,v=e[1]-b,t=max(0,min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));return hyp(x-a-t*u,z-b-t*v)<w/2+.3&&abs(y-h-t*(e[2]-h))<.6}))
  const onPlatform=(x,z)=>(CITY.rails?.platforms||[]).some(p=>{let c=false;p.forEach(([a,b],i)=>{const [u,v]=p[(i+1)%p.length];if((b>z)!==(v>z)&&x<a+(u-a)*(z-b)/(v-b))c=!c});return c})
  const CELL=3,KERB=.4 // metres over the kerb that nobody notices
  window.streetFaults=(n,at)=>{
@@ -139,7 +141,7 @@ function prepare(){
    let t0=0,t1=1;if(abs(p-q)>1e-6){const u=(p-NEAR)/(p-q),v=(p+NEAR)/(p-q);t0=max(0,min(u,v));t1=min(1,max(u,v))}
    const n=max(1,min(40,Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])*(t1-t0)/.5)));for(let k=0;k<=n;k++){const t=t0+(t1-t0)*k/n;if(within(f,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]))return true}}return false}
   const touching=o=>{const out=new Set;for(const e of o.quads)cellsOf(e.x0,e.z0,e.x1,e.z1,k=>{for(const f of grid.get(k)||[])if(f.o!==o&&!out.has(f.o)&&e.x0<f.x1+NEAR&&f.x0<e.x1+NEAR&&e.y0<f.y1+NEAR&&f.y0<e.y1+NEAR&&e.z0<f.z1+NEAR&&f.z0<e.z1+NEAR&&(edgesOn(e,f)||edgesOn(f,e)))out.add(f.o)});return out}
-  for(const o of pieces)o.held||=o.quads.some(e=>e.q.some(p=>p[1]-gnd(p[0],p[2])<.15||deckAt(p[0],p[2])||p[1]-gnd(p[0],p[2])<1.5&&onPlatform(p[0],p[2])));
+  for(const o of pieces)o.held||=o.quads.some(e=>e.q.some(p=>p[1]-gnd(p[0],p[2])<.15||deckAt(p[0],p[2])||p[1]-gnd(p[0],p[2])<1.5&&onPlatform(p[0],p[2])||onFootbridge(p)));
   {const holds_=new Map,todo=pieces.filter(o=>o.held);for(const o of pieces)if(!o.held)for(const k of touching(o)){(holds_.get(k)||holds_.set(k,[]).get(k)).push(o);if(!k.held)(holds_.get(o)||holds_.set(o,[]).get(o)).push(k)}
    while(todo.length)for(const o of holds_.get(todo.pop())||[])if(!o.held){o.held=true;todo.push(o)}
    // a spire is wider than the tower that stands up into it, and the two faces of a thin board have no edges to join them
