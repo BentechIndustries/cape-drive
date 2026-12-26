@@ -214,7 +214,7 @@ function frame(dt){
    for(let c of about||[]){let hard=meet(b,c,dt-k*h,h);if(hard>=0){touch=true;struck(b,c,hard)}}}
   if(!b.awake)continue
   // at rest once it has hardly moved for a while. Its speed won't tell, because corners that take turns at touching the ground tremble
-  if(!touch||!b.lay||b.lay.p.distanceTo(b.p)>.02||b.lay.q.angleTo(b.q)>.03){b.calm=0;b.lay={p:b.p.clone(),q:b.q.clone()}}
+  if(!touch&&b.t-b.met>.1||!b.lay||b.lay.p.distanceTo(b.p)>.02||b.lay.q.angleTo(b.q)>.03){b.calm=0;b.lay={p:b.p.clone(),q:b.q.clone()}}
   else if((b.calm+=dt)>.4){
    if(!b.light&&1-2*(b.q.x**2+b.q.z**2)>.8){b.calm=0;b.w.set(between(-.5,.5),0,between(-.5,.5))} // a post that has come off its foot doesn't stay up
    else b.awake=false}
@@ -281,8 +281,8 @@ function meet(b,{o,m,v,w,own},left,dt){
   if(h.j>0){if((h.n.x*m[0]+h.n.z*m[2])*Math.sign(out)<-.5)hooked=true;against(h).addScaledVector(h.n,-u_.dot(h.n));let slip=u_.length();if(slip>1e-3){n_.copy(u_).divideScalar(-slip);push(b,h.r,n_,Math.min(.25*h.j,slip/give(b,h.r,n_)))}if(own)load.addScaledVector(h.n,-h.j)}
   let need=h.deep-.004-shift9.dot(h.n);if(need>0)shift9.addScaledVector(h.n,need)}
  if(hooked)b.v.y+=(G+6)*dt // it holds on to the side it has to leave: lift it off
- b.p.add(shift9);let in_=walled(b)
- if(in_>b.wall+.002){b.p.sub(shift9);b.p.y+=Math.min(.05,shift9.length());b.v.set(b.v.x*.2,Math.max(b.v.y,2.4),b.v.z*.2)} // between a car and a wall there is only one way to go: up and over
+ b.p.add(shift9);b.w.multiplyScalar(1-1.4*dt);let in_=walled(b)
+ if(in_>b.wall+.002){let far=shift9.length();b.p.sub(shift9);b.p.y+=Math.min(.05,far*.25);b.v.set(b.v.x*.2,Math.max(b.v.y,Math.min(2.4,v.length()*.5)),b.v.z*.2)} // between a car and a wall there is only one way to go: up and over, as fast as the car comes
  else b.wall=in_
  return hard}
 // The cars that something could run into, as meet() takes them: the player's, empty or not, the traffic and whoever else drives there

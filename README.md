@@ -245,7 +245,7 @@ Bins, benches, street names, bus stop signs, traffic lights, lampposts, telephon
 
 * Light things fly off. Deck chairs, sunshades and café furniture weigh next to nothing: they are thrown high (`lift`) and scatter. Tall ones tip over from their foot. Pushed slowly they fall away from the car, past any house in the way. Hit fast, their foot is carried off and they come down on the roof or behind the car.
 * What has come loose stays solid for every car: yours, the traffic and those that are parked. It bounces off the bumper, slides over the bonnet and the roof, is pushed along and can be hit again. For this each thing is a set of beads (`beadsOf`) and each car its outline from the side, drawn out to its width (`outlineOf`, worked out from the numbers in `FLEET`). A new kind of car needs nothing more, and a change to the Golf's body goes into `outlines`.
-* It takes a little speed off your car and never stops it (`held` in `city/crash.js`). What rides along on the bumper or the roof for more than a second is worked off to the side, and what gets between a car and a wall goes up and over. The wheels roll over poles that lie on the ground: the car hops, and you hear it.
+* It takes a little speed off your car and never stops it (`held` in `city/crash.js`). What rides along on the bumper or the roof for more than a second is worked off to the side, and what gets between a car and a wall goes up and over, and lies still there. The wheels roll over poles that lie on the ground: the car hops, and you hear it.
 * What has fallen can't be climbed, and its lamp goes out. The wires of a telephone pole come down with it.
 * It stands again once you are 300 m away (`AGAIN`). At most 72 things lie about at once (`MOST`).
 * Each kind sounds like what it is made of: hollow steel, sheet metal, a drum, wood or cloth. The recordings are in `city/knock-data.js`, and `MADE` in `city/knock.js` says which are heard at the hit and which when it lands.
@@ -253,7 +253,7 @@ Bins, benches, street names, bus stop signs, traffic lights, lampposts, telephon
 * To make something new fall over, draw it inside `toppling(kind, x, z, () => {...})`. That works for what goes through `box`, `pole`, `rock`, `beam` and `shape`, not for `block` and `panel`, which are part of the big meshes of buildings.
 * The concrete benches on the promenade, bollards, bus shelters, trees, petrol station flags and the timber poles in Spencer Road stay put.
 
-`node tools/check_knock.js` drives into one of each kind, too slowly, then fast enough and then once more where it lies, and along a row of deck chairs. It also measures that nothing goes through the car or stays on it. Add part of the name of a place, such as `Camps`, to do only that one.
+`node tools/check_knock.js` drives into one of each kind, too slowly, then fast enough, then once more where it lies and with a wall behind it, and along a row of deck chairs. It also measures that nothing goes through the car, stays on it or keeps hopping on it. Add part of the name of a place, such as `Camps`, to do only that one.
 
 `node tools/check_starts.js` gets out of the car and walks away at every place where a game can begin or fast travel goes, several times each with the traffic in other places. Run it after adding a suburb.
 
