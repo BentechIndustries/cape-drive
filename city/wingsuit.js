@@ -1,5 +1,6 @@
 'use strict'
-// An Easter egg: a wingsuit that somebody left on Signal Hill, beside the grass where the paragliders take off.
+// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, and another one on top of Portside, the
+// tallest tower in the city centre. Taking either one is enough.
 // Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
 // they play. From then on Space in the air spreads the arms, wherever there is some air below: off a low roof for a
 // moment, off the stadium for a few seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
@@ -461,12 +462,14 @@ function zip(){ // pulled shut in one go: many small clicks, faster and higher
  let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(c.destination);s.start()}
 
 // ================================================================ where it lies
-// Beside the grass where the paragliders take off on Signal Hill, on the side of the car park, so that whoever comes to
-// fly walks past it, and the slope to try it on is right there. The strip of orange cloth on a pole shows from the road.
-const SPOT=(()=>{
- let {x,z,yaw:a,wide}=glide.sites.find(s=>s.id==='flysignal'),at=(r,f)=>{let X=x+cos(a)*r-sin(a)*f,Z=z-sin(a)*r-cos(a)*f;return[X,footing(X,Z),Z]}
- let [X,y,Z]=at(wide/2+1.4,-11),dx=footing(X-.6,Z)-footing(X+.6,Z),dz=footing(X,Z-.6)-footing(X,Z+.6)
- return{x:X,y,z:Z,up:V(dx/1.2,1,dz/1.2).normalize(),out:a,pole:at(wide/2+2.5,-11.6)}})()
+// On two roofs: on the glass of the stadium, straight in front of whoever climbs out of a hatch, and on the higher roof of
+// Portside, near the ladder that leads there (city/foreshore.js). The stadium has two hatches, one on each long side. The one
+// model of the bag waits at whichever of the three places is nearest. It is on no map,
+// has no sign, flag or smoke, and nothing else in the game may give it away.
+const SPOTS=[...CITY.stadiumPlan.HATCH.map(({i,sp,end,g})=>{
+ let q=CITY.stadiumPlan.spoke(i),d=end-2.9,[x,y,z]=sp(d,1.15,g(d)),rise=g(d+.5)-g(d-.5),up=V(-q.x*rise,1,-q.z*rise).normalize()
+ return{x,y,z,up,out:Math.atan2(q.x,q.z)}}),
+ {x:3452.2,y:139,z:70.7,up:V(0,1,0),out:.87}],SPOT={...SPOTS[0]}
 const beside=()=>!owned&&walk&&hero.grounded&&hypot(person.x-SPOT.x,person.z-SPOT.z)<2.2&&Math.abs(hero.y-SPOT.y)<2.1
 const left=(()=>{
  let g=new T.Group(),o=model(),box=(w,h,d,x,y,z,c,ry=0,rx=0)=>{let b=new T.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z),p=b.attributes.position,at=o.n;for(let i=0;i<p.count;i++){o.p.push(p.getX(i),p.getY(i),p.getZ(i));o.c.push(...c);o.uv.push(...PLAIN)}o.n+=p.count;for(let i of b.index.array)o.ix.push(at+i)}
@@ -488,15 +491,11 @@ const left=(()=>{
  g.add(full);g.userData.full=full;scene(g);g.visible=true
  for(let m of [g.children[0],...full.children])m.receiveShadow=true
  return g})()
-const ribbon=(()=>{
- let n=12,g=new T.BufferGeometry(),ix=[];for(let i=0;i<n;i++)ix.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);g.setAttribute('position',new T.BufferAttribute(new Float32Array((n+1)*6),3).setUsage(T.DynamicDrawUsage));g.setIndex(ix)
- let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.castShadow=false
- let stick=new T.Mesh(new T.CylinderGeometry(.012,.016,2.05,6).translate(0,1,0),new T.MeshLambertMaterial({color:0xb9bdbd}));dress(stick);stick.position.set(0,0,0);m.add(stick);return m})()
-left.position.set(SPOT.x,SPOT.y,SPOT.z);left.quaternion.setFromUnitVectors(V(0,1,0),SPOT.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),SPOT.out+.35));ribbon.position.set(...SPOT.pole)
+function lay(spot){Object.assign(SPOT,spot);left.position.set(spot.x,spot.y,spot.z);left.quaternion.setFromUnitVectors(V(0,1,0),spot.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),spot.out+.35))}
+lay(SPOTS[0])
 function drawSpot(x,z){
- let d=hypot(x-SPOT.x,z-SPOT.z);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
- let a=ribbon.geometry.attributes.position,t=clock_,w=Math.atan2(glide.wind.x,glide.wind.z);for(let i=0;i<=12;i++){let u=i/12,s=u*1.5,sway=.16*u*sin(t*6.5-u*7)+.07*u*sin(t*11+u*5),X=sin(w)*s*.94+cos(w)*sway,Z=cos(w)*s*.94-sin(w)*sway,Y=1.98-.42*u*u+.05*u*sin(t*4.3-u*4);a.setXYZ(i*2,X,Y,Z);a.setXYZ(i*2+1,X,Y-.085,Z)}
- a.needsUpdate=true}
+ let far_=q=>hypot(x-q.x,z-q.z),next=SPOTS.reduce((a,b)=>far_(b)<far_(a)?b:a);if(far_(next)<far_(SPOT)-20)lay(next)
+ left.visible=far_(SPOT)<150;left.userData.full.visible=!owned}
 let clock_=0
 // The picture goes dark for a moment
 const veil_=document.createElement('div');veil_.style.cssText='position:fixed;inset:0;z-index:3;background:#05080a;opacity:0;pointer-events:none;transition:opacity .28s';document.body.append(veil_)

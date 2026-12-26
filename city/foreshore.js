@@ -114,6 +114,8 @@ const site=(area,x,z,make)=>{let g=grid(x,z);SITES.push({area,x,z,parts:()=>make
 const style=(x,z,spec)=>LOOKS.push([x,z,typeof spec==='function'?spec:()=>spec])
 
 // For the buildings with a climb that has to be worked out.
+// a bar between two points at heights above the sea: beam() counts from the ground below each end
+const strut=(c,x,y,z,u,h,v,w)=>beam(c,x,y-gnd(x,z),z,u,h-gnd(u,v),v,w)
 const facing=(a,b)=>[a*E[0]+b*F[0],a*E[1]+b*F[1]]
 // something to climb on a wall: (u,v) on the wall, (a,b) the way the wall faces
 const uprights=g=>(u,v,a,b,y0,y1,more)=>{let [x,z]=g.at(u,v),[nx,nz]=facing(a,b);addHold({pipe:true,x,z,nx,nz,y0,y1,off:.17,col:C3(0x8f9496),...more})}
@@ -328,7 +330,7 @@ site('bowl',3627,493,g=>{
   let c0=2.2,c1=5.2,va=V1+.3,vb=V1+1.15
   S_(c0,c1,va,vb,CRADLE-.1,.1,0xb7bab8,21);S_(c0,c1,vb-.05,vb,CRADLE,1.1,0xd2a13a,13);S_(c0,c1,va,va+.05,CRADLE,.5,0xd2a13a,13);for(let u of [c0,c1-.05])S_(u,u+.05,va,vb,CRADLE,1.1,0xd2a13a,13)
   S_(c0+.15,c0+.45,vb-.4,vb-.1,CRADLE,.32,0x3f6f9a,13)
-  for(let u of [c0+.05,c1-.05]){let [x,z]=g.at(u,V1+1.1);S_(u-.08,u+.08,V1-2.6,V1+1.2,TOP+.5,.16,0xd2a13a,13);beam(CABLE,x,CRADLE+1.1,z,x,TOP+.5,z,.03)}
+  for(let u of [c0+.05,c1-.05]){let [x,z]=g.at(u,V1+1.1);S_(u-.08,u+.08,V1-2.6,V1+1.2,TOP+.5,.16,0xd2a13a,13);strut(CABLE,x,CRADLE+1.1,z,x,TOP+.5,z,.03)}
   S_(c0-.2,c1+.2,V1-3.6,V1-2.3,ROOF+.2,1.75,0xd2a13a,21)
   upright(c1+.42,V1+.55,1,0,OPEN-.8,CRADLE+1.25,{off:0,free:true,rope:true,col:C3(0xc96a2b)})
   for(let [u,k] of [[3.7,14],[3.7,15],[3.7,16],[1.1,15],[1.1,16],[-3.9,20],[-3.9,21],[-11.2,27],[7,19],[9.6,19],[9.6,20]])vent(u,k,1)
@@ -401,9 +403,56 @@ style(3857,95,()=>({h:25,look:glass(0x40494d,0xc2c1ba,{w:2.4,m:.2,solid:.36,fh:3
 style(3797,44,()=>({h:86,look:glass(0x3a4349,0xb5bab9,{w:2.2,m:.08,l:.06,solid:.3,fh:3.1}),foot:12,base:glass(0x343c40,0xa9adab,{w:3,m:.3,solid:.3,fh:4}),ledge:{every:3.1,h:.25,out:1.1,col:0xc7cbc9},roof:0xb9bcba,plantK:.5,plantH:7,draw(p,g){post(g,10,0,93,14,.4,0xd9dbd9)}}))
 style(3659,90,()=>({h:21,look:windows(0xe6e4dc,{type:3,w:6,share:.95,sill:1,head:2.6,fh:3.5}),foot:4.4,curved:true,roof:0xd8d6cd,rimCol:0xeeece5,plantK:.36,draw(p,g){drum(g,24,45,6,0,29,windows(0xe3e1d9,{w:3,share:.3,fh:3.5}),{n:20,roof:0xc9cac6});let [x,z]=g.at(24,45);for(let r of [3,5.4,7.4])for(let i=0;i<20;i++){let a=i*Math.PI/10,b=a+Math.PI/10;beam(0xe9eae6,x+r*Math.cos(a),30.4+r*.12,z+r*Math.sin(a),x+r*Math.cos(b),30.4+r*.12,z+r*Math.sin(b),.18)}for(let i=0;i<10;i++){let a=i*Math.PI/5;beam(0xe9eae6,x,29.6,z,x+7.4*Math.cos(a),31.3,z+7.4*Math.sin(a),.16)}}}))
 style(3541,128,()=>({h:30,look:windows(0xe9e7e0,{type:3,w:6,share:.96,sill:.95,head:2.6,fh:3.5}),foot:4.4,curved:true,roof:0xdddcd5,rimCol:0xf0efe9,ledge:{every:3.5,h:.3,out:.3,col:0xf0efe9},plantK:.3}))
-// Portside: car park below, then two joined slabs of blue-green glass
-site('bowl',3437,84,g=>[[null,30,0x9aa7a6,p=>{walls(p,-2,5,SHOP(0x8f999a,5));for(let k=0;k<7;k++){walls(p,5+k*3.4,6.3+k*3.4,plain(0xb3bab9));deck(p,k?5+k*3.4:undefined,6.3+k*3.4,0x8f9695);walls(inset(p,.5),6.3+k*3.4,8.4+k*3.4,glass(0x33464a,0x9aa7a6,{w:1,m:.18,fh:2.1}))}walls(p,28.8,30,plain(0xb3bab9));deck(p,28.8,undefined,0x8f9695);lid(p,29.2,0x9da09c)}],
- ...[[-1,132,0],[1,139,1]].map(([s,h,i])=>[(()=>{let q=PORTSIDE,r=snug(q),n=[r.dz,-r.dx],long=r.w>r.d,a=long?[r.dx,r.dz]:n,b=long?n:[r.dx,r.dz],L=Math.max(r.w,r.d)*.36,W=Math.min(r.w,r.d)*.21,c=[r.x+b[0]*W*s*1.02+a[0]*L*.1*s,r.z+b[1]*W*s*1.02+a[1]*L*.1*s];return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([k,m])=>[c[0]+a[0]*L*k+b[0]*W*m,c[1]+a[1]*L*k+b[1]*W*m])})(),h,0x4d7680,p=>{mass(p,29.2,h,glass(i?0x3c6b76:0x46727f,0x86a3a8,{w:1.5,m:.035,l:.05,solid:.16,fh:3.75}),{roof:0xb9c0c0,edge:2.2,rimCol:0x86a3a8});ribs(p,29.2,h+2.2,60,.8,.4,0xcfd8d8);plant(p,h+.1,.6,4)}])])
+// Portside: car park below, then two joined slabs of blue-green glass. The higher roof, at 139 m, has a wingsuit on it
+// (city/wingsuit.js), and the window cleaners' way up leads there. It is made up, and all of it is on the side of (0,1):
+//  1 ladders and landings up the car park, in the corner where its wall jumps back from the street
+//  2 over the car park's roof to the corner between the slabs, and up the lower one from landing to landing
+//  3 halfway the ladders stop: a jump over to the cleaners' cradle, where the next one begins
+//  4 the lower roof, and a last ladder from there up the side of the higher slab
+// a ladder on a wall that faces (a,b), on the steel sheet it is bolted to; off: metres from the wall,
+// side: where along the wall the landing at its top is, -1 or 1, for the climber to step on to
+const ladderOn=g=>(u,v,a,b,y0,y1,{side=0,off=.13}={})=>{
+ let RAIL=0xd9a514,step=.3,n=Math.floor((y1-y0-.1)/step),p=(s,d,y)=>{let [x,z]=g.at(u+a*d+b*s,v+b*d-a*s);return[x,y,z]},bar=(q,r,w)=>strut(RAIL,...q,...r,w)
+ for(let s of [-.23,.23]){bar(p(s,off,y0),p(s,off,y1),.05);for(let y=y0+1;y<y1;y+=4)bar(p(s,0,y),p(s,off,y),.04)}
+ for(let i=0;i<n;i++)bar(p(-.23,off,y0+.2+i*step),p(.23,off,y0+.2+i*step),.034)
+ if(b)slab(g,u-.6,u+.6,v-.05,v+.03,y0,y1-y0-.05,0x9aa3a5,13)
+ let top;if(side){let [x,,z]=p(side*.42,off,0),[X,,Z]=p(side*.85,.6,0),[dx,dz]=facing(b*side,-a*side);top={x,y:y1,z,dx,dz,nx:-dx,nz:-dz,to:[X,y1,Z]}}
+ uprights(g)(u,v,a,b,y0,y1,{drawn:true,off,ladder:{y:y0+.2175,step,n,w:.22,top}})}
+const cleanersWay=(g,LOW,HIGH)=>{
+ let S_=(...q)=>slab(g,...q,'shell'),up=ladderOn(g),STEEL=0x7f8583,YELLOW=0xd9a514,EDGE=2.2
+ // a landing with a rail round it, except at the end where the ladder comes up. side: as in ladderOn
+ let landing=(u0,u1,v,y,side)=>{S_(u0,u1,v-.1,v+1.35,y-.12,.12,STEEL,21)
+  for(let h of [.55,1.05])S_(u0,u1,v+1.3,v+1.35,y+h,.05,YELLOW,13);for(let u of [u0,(u0+u1)/2,u1-.05])S_(u,u+.05,v+1.3,v+1.35,y,1.1,YELLOW,13)
+  for(let h of [.55,1.05])S_(side<0?u0:u1-.05,side<0?u0+.05:u1,v,v+1.35,y+h,.05,YELLOW,13)
+  for(let u of [u0+.1,u1-.2]){let [x,z]=g.at(u,v),[X,Z]=g.at(u,v+1.2);strut(STEEL,x,y-1.1,z,X,y-.12,Z,.07)}}
+ // the car park, with the landings level with the ledges in front of its windows
+ let low=u=>31.61-.035*(u+12.69),[x,z]=g.at(-15,32.6),foot=gnd(x,z)
+ for(let u of [-15,-19.6])S_(u-.6,u+.6,low(u)-.7,low(u)+.04,foot-.5,29.9-foot+.5,0x9aa3a5,13) // steel all the way up behind them, over the ledges
+ up(-15,low(-15),0,1,foot+.7,13.1,{side:-1});landing(-20.2,-15.45,low(-17),13.1,-1)
+ up(-19.6,low(-19.6),0,1,13.2,23.3,{side:1});landing(-19.15,-14.4,low(-17),23.3,1)
+ up(-15,low(-15),0,1,23.4,30)
+ sign(g,-16.6,low(-16.6)+.06,foot+1.9,1.1,.7,[0,1],['ROOF ACCESS','STAFF ONLY'],'#151515','#d9a514')
+ // the lower slab
+ let v=22,ROOF=29.2
+ up(-7.6,v,0,1,ROOF+.1,46,{side:1});landing(-7.15,-2.4,v,46,1)
+ up(-3,v,0,1,46.1,63,{side:-1});landing(-8.2,-3.45,v,63,-1)
+ up(-7.6,v,0,1,63.1,80,{side:1});landing(-7.15,-2.4,v,80,1)
+ // the cradle on its two cables, and the machine on the roof that holds it
+ let C=79.5,c0=-12.6,c1=-8.6
+ S_(c0,c1,v-.1,v+1.3,C-.12,.12,0xb7bab8,21);S_(c0,c1,v+1.25,v+1.3,C,1.1,0xc9442f,13);S_(c0,c0+.05,v+.1,v+1.3,C,1.1,0xc9442f,13)
+ for(let u of [c0+.05,c1-.05]){let [x,z]=g.at(u,v+1.2);S_(u-.08,u+.08,v-2.8,v+1.3,LOW+EDGE+.5,.16,0xc9442f,13);strut(0x2b2d2f,x,C+1.1,z,x,LOW+EDGE+.5,z,.03)}
+ S_(c0-.1,c1+.1,v-3.9,v-2.6,LOW,2.5,0xc9442f,21)
+ S_(-9.9,-9.55,v+.85,v+1.15,C,.32,0x3f6f9a,13)
+ up(-12,v,0,1,C+.1,98,{side:1});landing(-11.55,-6.8,v,98,1)
+ up(-7.4,v,0,1,98.1,115,{side:-1});landing(-12.6,-7.85,v,115,-1)
+ up(-12,v,0,1,115.1,LOW+EDGE)
+ // from the lower roof up the side of the higher slab, clear of the low wall between the two
+ let V=10,wall=-2.36+(V+32.74)*.0266;up(wall,V,-1,0,LOW+.1,HIGH+EDGE,{off:1.05})
+ S_(wall-.9,wall+.6,V-.6,V+.6,HIGH+EDGE-.1,.1,STEEL,21);S_(wall+.6,wall+1.5,V-.6,V+.6,HIGH,1.1,STEEL,21) // a bridge over the edge, and a step down behind it
+ if(!site.portside){site.portside=true
+  resting(g,[[-17,low(-17)+.8,13.1],[-17,low(-17)+.8,23.3],[-9,26,ROOF],[-5,v+.7,46],[-5.5,v+.7,63],[-5,v+.7,80],[-11,v+.6,C],[-9,v+.7,98],[-10,v+.7,115],[-12,18.6,LOW],[2.5,V+4,HIGH]])}}
+site('bowl',3437,84,g=>[[null,30,0x9aa7a6,p=>{walls(p,-2,5,SHOP(0x8f999a,5));for(let k=0;k<7;k++){walls(p,5+k*3.4,6.3+k*3.4,plain(0xb3bab9));deck(p,k?5+k*3.4:undefined,6.3+k*3.4,0x8f9695);walls(inset(p,.5),6.3+k*3.4,8.4+k*3.4,glass(0x33464a,0x9aa7a6,{w:1,m:.18,fh:2.1}))}walls(p,28.8,30,plain(0xb3bab9));deck(p,28.8,undefined,0x8f9695);lid(p,29.2,0x9da09c)},false,true],
+ ...[[-1,132,0],[1,139,1]].map(([s,h,i])=>[(()=>{let q=PORTSIDE,r=snug(q),n=[r.dz,-r.dx],long=r.w>r.d,a=long?[r.dx,r.dz]:n,b=long?n:[r.dx,r.dz],L=Math.max(r.w,r.d)*.36,W=Math.min(r.w,r.d)*.21,c=[r.x+b[0]*W*s*1.02+a[0]*L*.1*s,r.z+b[1]*W*s*1.02+a[1]*L*.1*s];return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([k,m])=>[c[0]+a[0]*L*k+b[0]*W*m,c[1]+a[1]*L*k+b[1]*W*m])})(),h,0x4d7680,p=>{mass(p,29.2,h,glass(i?0x3c6b76:0x46727f,0x86a3a8,{w:1.5,m:.035,l:.05,solid:.16,fh:3.75}),{roof:0xb9c0c0,edge:2.2,rimCol:0x86a3a8});ribs(p,29.2,h+2.2,60,.8,.4,0xcfd8d8);plant(p,h+.1,.6,4);if(!i)cleanersWay(g,132,139)},false,true])])
 style(3391,169,()=>({h:117,look:windows(0xd9d9d4,{type:2,w:3.3,share:.7,sill:.3,head:2.5,fh:3.1}),foot:12,base:glass(0x343c40,0xa9adab,{w:3,m:.3,solid:.3,fh:4}),ledge:{every:3.1,h:.26,out:.9,col:0xe6e6e1},roof:0xb9bcba,plantK:.5,plantH:6}))
 
 // The two big hotels by the canal

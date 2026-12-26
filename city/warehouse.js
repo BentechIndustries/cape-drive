@@ -616,7 +616,7 @@ function stop(){
  for(let h of [...CITY.combat.brawlers])CITY.combat.release(h);people.splice(0);people.push(...lent);lent=null
  shine(false);lend(false);ownClock(false);onfoot.solids.use(null);onfoot.clearCheckpoint();arena.on=false;mall=wasWalking.mall;CITY.response=responding
  walk=wasWalking.walk;person.copy(wasWalking.person);yaw=wasWalking.yaw;pitch=wasWalking.pitch;onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;keys={};vx=vz=vy=0
- document.body.classList.remove('mission');title.textContent='Drive paused';board.hidden=true;shouting.style.opacity=0;currentStreet=''}
+ document.body.classList.remove('mission');title.textContent='Paused';board.hidden=true;shouting.style.opacity=0;currentStreet=''}
 function toTitle(){stop();titleScreen()} // also Main menu in the pause menu
 let busy=false
 function choose(){
