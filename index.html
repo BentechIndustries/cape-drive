@@ -2031,9 +2031,9 @@ function roofSlope(s,q,col,type,seed,thick=0){ // q: eave start, eave end, ridge
  let under=q.map(([x,y,z])=>[x,y-thick,z]),dull=col.clone().multiplyScalar(.8),plain=[13,seed,0,0]
  quad(s,[...under].reverse(),[-n.x,-n.y,-n.z],dull,under.map((v,i)=>[i>>1,5+i%2]),NOWIN,plain)
  q.forEach((v,i)=>{let j=(i+1)%q.length,w=q[j],l=hypot(w[0]-v[0],w[2]-v[2]);if(l>.01)quad(s,[under[i],under[j],w,v],[(v[2]-w[2])/l,0,(w[0]-v[0])/l],dull,[[0,5],[l,5],[l,5+thick],[0,5+thick]],NOWIN,plain)})}
-// How far something may stand out from a wall point before it reaches the kerb of any street.
+// How far something may stand out from a wall point before it reaches the kerb of any street, or a train.
 function room(x,z,nx,nz,max){
- for(let d=.1;d<=max+.45;d+=.15)if(roadAt(x+nx*d,z+nz*d)[0]<.3)return Math.max(0,d-.45)
+ for(let d=.1;d<=max+.45;d+=.15)if(roadAt(x+nx*d,z+nz*d)[0]<.3||CITY.onRails?.(x+nx*d,z+nz*d))return Math.max(0,d-.45)
  return max}
 // Adjacent faces share a mitred inset, including the re-entrant corners of L-shaped roofs.
 function parapetRing(shell,trim,p,sign,top,height,paint,accent,seed){
@@ -2105,7 +2105,8 @@ function raise(item){ // one building, from its row in the table
   for(let n=Math.ceil(l/5),i=1;i<n;i++)loG=Math.min(loG,gnd(X+(u-X)*i/n,Z+(v-Z)*i/n))
   let nx=cos(r)*sign,nz=-sin(r)*sign // out of the building, whichever way round its outline runs
   let other=houseAt(x+nx*.7,z+nz*.7,item),joined=!!other&&other.o!==item.podium,gap=26,road=null
-  for(let d=2;d<=22&&!joined;d+=2.5){let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
+  for(let d=2;d<=22&&!joined;d+=2.5){if(d<5&&CITY.onRails?.(x+nx*d,z+nz*d)){gap=99;break} // the side along the railway is nobody's front
+   let [e,s]=roadAt(x+nx*d,z+nz*d);if(d>4&&houseAt(x+nx*d,z+nz*d,item))break;if(e<.5){gap=d;road=s;break}}
   let shopStreet=!!road&&gap<13&&l>3&&!/school|university|hospital/.test(type)
   let high=road?.shop??road?.w>=10 // a high street, where any building may have shops. Elsewhere only a large one, or one known to do business
   if(shopStreet&&!high&&!firm&&area<330)shopStreet=false
@@ -2320,7 +2321,7 @@ function raise(item){ // one building, from its row in the table
    rnd()
    let {X,Z,width,free,grade,steps:n,foot:base,landing,big}=gate
    doorway=[X,Z];entryHeight=landing;entrance(gate,rnd())
-   let hood=Math.min(1.9,free-.1);for(let d=.5;d<3.8;d+=.3)if([-1.6,0,1.6].some(k=>houseAt(X+k*tx+d*nx,Z+k*tz+d*nz,item)))hood=Math.min(hood,d-2) // a building opposite may have a balcony
+   let hood=Math.min(free-.1,room(X,Z,nx,nz,1.9));for(let d=.5;d<3.8;d+=.3)if([-1.6,0,1.6].some(k=>houseAt(X+k*tx+d*nx,Z+k*tz+d*nz,item)))hood=Math.min(hood,d-2) // a building opposite may have a balcony
    // no canopy where a balcony covers the door, and a narrow one where a wide one would run over the windows beside the door
    let covered=bal&&landing+2.9>y0+fh-.4&&(whole||floors>1),level=y=>{let k=((y-y0)%fh+fh)%fh;return k<W[3]+.28&&k>W[2]-.35}
    if(big&&hood>.5&&!covered)block(trim,X+nx*hood/2,Z+nz*hood/2,landing+2.72,.18,kind&&(level(landing+2.72)||level(landing+2.9))?Math.min(3.4,gate.wide+2*gate.edge+.1):Math.min(3.4,l-2*Math.abs(gate.a)),hood,nx,nz,accent,13)
