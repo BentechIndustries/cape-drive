@@ -206,7 +206,7 @@ THINGS.push([...yard(66,-25),26,()=>{let [x,z]=yard(66,-25),st=store('trim',x,z)
  block(st,x,z,g+2.85,.16,44,3.2,...OVER,C3(0x7e8a90),21,.2);for(let i=-3;i<=3;i++){let q=yard(66+i*7,-25);pole(0x5d676c,q[0],1.5,q[1],.14,2.8,.14);furniture.push([...q,...q,.12,false])}}])
 // green shade nets on posts over the cars at the loose end of the freeway
 for(let i=0;i<3;i++)for(let j=0;j<2;j++){let x=3414+i*8+j*4,z=-108+i*7-j*15;THINGS.push([x,z,6,()=>{if(!free(x,z,3.4,3))return
- let st=store('trim',x,z),r=3.3,g=gnd(x,z),c=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([a,b])=>[x+a*.86+b*.5,z-a*.5+b*.86]);c.forEach((p,k)=>{let q=c[(k+1)%4],n=[(p[0]+q[0])/2-x,(p[1]+q[1])/2-z];pole(0x3f7d6d,p[0],1.15,p[1],.1,2.3,.1);furniture.push([...p,...p,.1,false])
+ let st=store('trim',x,z),r=3.3,g=gnd(x,z),c=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([a,b])=>[x+a*.86+b*.5,z-a*.5+b*.86]);c.forEach((p,k)=>{let q=c[(k+1)%4],n=[(p[0]+q[0])/2-x,(p[1]+q[1])/2-z];let h=g+2.34-gnd(...p);pole(0x3f7d6d,p[0],h/2,p[1],.1,h,.1);furniture.push([...p,...p,.1,false])
   for(let d of [1,-1])face([[p[0],g+2.3,p[1]],[q[0],g+2.3,q[1]],[x,g+3.3,z]],[n[0]*.2*d,d,n[1]*.2*d],0x2c7a62,[[0,5],[6,5],[3,8]],13)})}])}
 // cars on the rough car park between the roads: [middle, heading of a row, cars in it]
 const CARS=[[[4332,196],2.18,26],[[4338,187],2.18,18],[[4392,224],2.18,8]].flatMap(([[x,z],r,n])=>Array.from({length:n},(_,i)=>[x+Math.sin(r)*i*2.8,z+Math.cos(r)*i*2.8,r+Math.PI/2])).filter(([x,z])=>hash(x,z)<.72)

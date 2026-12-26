@@ -604,7 +604,7 @@ function begin(){ // the first round, or again from the start
  round=downs=0;phase='ready';timer=3;toCome=0;sought=[];seek=null;board.hidden=true;keys={};vx=vz=vy=0
  let [x,z]=at(75.5,25),[a,b]=at(85.5,11.4);person.set(x,0,z);yaw=Math.atan2(x-a,z-b);pitch=.06; // in the yard, facing the corner with the steps
  onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=0
- shout('Get ready','F or click to punch　 ·　Q to dodge　 ·　R to throw');shoutLeft()}
+ shout('Get ready',showTouch.checked&&CITY.touch?'Punch　 ·　Dodge　 ·　Grab when it turns red, to counter':'F or click to punch　 ·　Q to dodge　 ·　R or right click when it turns red, to counter');shoutLeft()}
 function start(){
  let was=mall;if(!scene)build()
  wasWalking={mall:was,walk,person:person.clone(),yaw,pitch,y:onfoot.hero.y};lent=people.splice(0);responding=CITY.response;CITY.response=null // nobody calls the armed response from here
@@ -639,7 +639,7 @@ const arena={
    CITY.combat.step(dt);CITY.plates.step();follow(dt);crowdBegin();CITY.bodies.step(people,dt)
    for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else drawWalker(h)}
    crowdEnd()
-   cam.fov=65;if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
+   cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat.draw(dt,elapsed);onfoot.hands(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();light();monitor9(elapsed);plan();paintControls();street.textContent='6 SPENCER ROAD';street.style.fontSize='11px'
