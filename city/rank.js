@@ -113,14 +113,15 @@ const band=(from,to,edge,col=PAVING)=>{ // a raised strip along the road up to t
 for(let [a,b] of [[206,262],[262,330],[330,400],[400,427.4]])part(R(a,b,sides(a)[0],sides(a)[0]+2),high(b)+.2,PAVING,()=>{band(a,b,u=>{let s=sides(u)[0];return [s+.26,s+(u>426?.9:2.4)]});band(a,b,u=>{let n=sides(u)[1];return [n-(u>426?.9:2.6),n-.26]})
  if(b<=400){for(let u=Math.ceil(a/6)*6;u<b-3;u+=6)if(u>250)line([u,149.4],[u+3,149.4]);for(let u=Math.ceil(a/48)*48+12;u<b;u+=48){arrow(u,147.5,-1);arrow(u+7,152.3,-1);arrow(u,157.1,1)}}
  for(let u=Math.ceil(a/24)*24;u<b;u+=24){let n=sides(u)[1]-2.3;if(u<410){let y=high(u);slab(g,u-.06,u+.06,n-.06,n+.06,y,8.4,0x9aa0a2,13);slab(g,u-.05,u+.05,n-2.2,n,y+8.3,.08,0x9aa0a2,13);slab(g,u-.13,u+.13,n-2.7,n-2,y+8.24,.12,0xc9cdcf,13);stop(u,n,.09,y-.5,y+8)}}})
-part(R(-17,206,158.7,162.7),TOP+.2,PAVING,()=>raised([[-17,159],[205.9,159],[205.9,162.7],[-17,162.7]]))
-part(R(80.3,84.2,73.4,117),TOP+.2,PAVING,()=>raised([[80.3,78.8],[84.2,78.8],[84.2,117],[80.3,117]]))
-part(R(80.3,84.2,124,152),TOP+.2,PAVING,()=>raised([[80.3,124],[84.2,124],[84.2,152],[80.3,152]]))
-// along the east side, with planters against the shed
-part(R(146.4,149.4,-58,80),TOP+.6,PAVING,()=>{raised([[146.4,-58],[149.45,-58],[149.45,79.6],[146.4,79.6]]);for(let v=-52;v<76;v+=16.5){slab(g,148.25,149.4,v,v+4.2,TOP,.62,PALE,8);slab(g,148.4,149.25,v+.15,v+4.05,TOP+.56,.1,0x5b4a38,13);for(let i=0;i<5;i++){let w=v+.55+i*.78,h=.25+.3*hash(w,v);slab(g,148.6,149.05,w-.2,w+.2,TOP+.66,h,[0x6d7a45,0x7f8450,0x59683c][i%3],13)}bar([148.85,v+.4],[148.85,v+3.8],.5,TOP-.5,TOP+.9)}})
+// [west, east, south, north]: along the north edge, beside the lane that they leave by, and on the east side
+const PAVED=[[-17,205.9,159,162.7],[80.3,84.2,78.8,117],[80.3,84.2,124,152],[146.4,149.45,-58,79.6]]
+for(let [a,b,c,d] of PAVED)part(R(a,b,c,d),TOP+.2,PAVING,()=>raised([[a,c],[b,c],[b,d],[a,d]]))
+// planters against the shed on the east side
+part(R(148.2,149.4,-53,80),TOP+.6,PAVING,()=>{for(let v=-52;v<76;v+=16.5){slab(g,148.25,149.4,v,v+4.2,TOP,.62,PALE,8);slab(g,148.4,149.25,v+.15,v+4.05,TOP+.56,.1,0x5b4a38,13);for(let i=0;i<5;i++){let w=v+.55+i*.78,h=.25+.3*hash(w,v);slab(g,148.6,149.05,w-.2,w+.2,TOP+.66,h,[0x6d7a45,0x7f8450,0x59683c][i%3],13)}bar([148.85,v+.4],[148.85,v+3.8],.5,TOP-.5,TOP+.9)}})
 // kerbed islands in the yard: between the queue and the lanes, and north of them
 part(R(113.8,137.8,64.5,70),TOP+.2,PAVING,()=>raised([[115.3,64.5],[136.3,64.5],[137.4,65],[137.8,66],[137.8,68.5],[137.4,69.5],[136.3,70],[115.3,70],[114.2,69.5],[113.8,68.5],[113.8,66],[114.2,65]],0x7d7971))
 part(R(137.9,141.7,35.5,62.5),TOP+.2,PAVING,()=>raised([[138.6,62.5],[137.9,61.6],[137.9,45],[138.6,41],[140.2,37],[141.7,35.5],[141.7,61.6],[141,62.5]],0x7d7971))
+PAVED.push([113.8,137.8,64.5,70],[137.9,141.7,35.5,62.5],[135.4,138.4,77.6,136.4])
 part(R(135.4,138.4,77.6,136.4),TOP+.2,PAVING,()=>raised([[136,77.6],[137.8,77.6],[138.4,78.4],[138.4,133],[137.9,135.4],[136.6,136.4],[135.4,136.4],[135.4,78.4]],0x6d6a64))
 // the way across the road for people, with stripes, and bays for cars beside the wells
 part(R(32.3,37.3,141,158.5),TOP+.05,PAINT,()=>{for(let v=142;v<158.4;v+=1.3)line([32.3,v],[37.3,v],.6);line([-17,150.6],[31.5,150.6]);line([38.5,150.6],[79,150.6])})
@@ -171,5 +172,10 @@ part(R(80.6,83.4,134.6,152),TOP+2.7,WHITE,()=>{for(let [a,b,c,d] of [[81.2,83.4,
  for(let u=0;u<28;u+=2.95){wait(u,124.2,half+.42,.2);wait(u,114.6,half-.42,.18)}
  for(let [u,v,t] of [[33.6,126,1.8],[37.4,125.4,1.9],[42.2,142.8,0],[27,141.4,0],[68,142.6,.1],[70,138.6,.1],[13,140.8,3.1]])wait(u,v,t)}
 
-// ---------------------------------------------------------------- the ways through it, for city/rank-life.js
-return {g,TOP,high,KERB,LANES,KERBS,ISLES,VAULTS,SELLERS,BARRIERS}})()
+// ---------------------------------------------------------------- for city/rank-life.js and city/rank-people.js
+// how high the ground is under somebody's feet, with the pavements and islands
+const kerbed=(u,v)=>PAVED.some(([a,b,c,d])=>u>a&&u<b&&v>c&&v<d)||ISLES.some(([m,w,a,b])=>u>a&&u<b&&Math.abs(v-m)<w)
+function ground(u,v){
+ let y=u<427.4?high(u):6.5;if(u<206||u>427.4)return kerbed(u,v)?y+KERB:y
+ let [s,n]=sides(u);return v>s+.26&&v<s+2.4||v>n-2.6&&v<n-.26?y+KERB:y}
+return {g,TOP,high,ground,KERB,LANES,KERBS,ISLES,VAULTS,SELLERS,BARRIERS}})()

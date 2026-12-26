@@ -242,7 +242,7 @@ function call(o,words){if(said||far(o)>38)return;said={o,t:2.2};box.textContent=
 function speak(dt){
  if(!said)return
  said.t-=dt;let {o}=said,g=o.hustle.g;if(said.t<=0||o.gone||launching){said=null;box.hidden=true;return}
- let [x,z]=g?[g.x,g.z]:at(o,W,DOOR);mouth.set(x,gnd(x,z)+(g?.lift||0)+2.05,z).project(cam)
+ let [x,z]=g?[g.x,g.z]:at(o,W,DOOR);mouth.set(x,g?.up??gnd(x,z)+(g?.lift||0),z);mouth.y+=2.05;mouth.project(cam)
  box.hidden=!g||mouth.z>1||Math.abs(mouth.x)>.95||Math.abs(mouth.y)>.95
  box.style.transform=`translate(${(mouth.x+1)/2*innerWidth|0}px,${(1-mouth.y)/2*innerHeight|0}px) translate(-50%,-100%)`}
 
@@ -257,4 +257,4 @@ function step(dt){
   if(m.h?.fare?.act==='wave')m.h.r=Math.atan2(o.x-m.h.x,o.z-m.h.z),m.h.dir=1}
  for(let h of guests)if(!h.brawl&&hypot(h.x-me().x,h.z-me().z)>128){guests.delete(h);let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
  speak(dt)}
-return {plan,move,waits,begin,step,loose,busy,guests,hoot,free}})()
+return {plan,move,waits,begin,step,loose,busy,guests,hoot,call,riding,free}})()

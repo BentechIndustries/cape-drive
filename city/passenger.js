@@ -4,6 +4,7 @@
 //
 // The taxi stays one of the traffic: this file only tells city/traffic.js how far it may still go (gap), and how far
 // towards the kerb it stands (o.kerb). o.calm asks for an ordinary drive meanwhile. The feet stay tied to it by onfoot.carrier, as on the roof of a car.
+// At the rank above the station (o.rank) city/rank-life.js drives the taxi, and says whether it takes anybody in just now.
 CITY.passenger=(()=>{
 const {hero}=onfoot,EYE=1.68,SITS=.44 // eye height on foot, and how much lower it is in a seat (onFoot in index.html)
 const SEAT=[0,-.02],HEAD=.7 // x and z of the seat, and the eyes above the hips
@@ -32,8 +33,9 @@ function hail(o){
 // ---------------------------------------------------------------- in and out
 function ride(o){
  if(on||!walk)return false
- if(!o.on){let was=o;o=CITY.traffic.adopt(o);if(!o){say(was,'full');return false}CITY.garage.away(was);CITY.seated?.move(was,o)} // it waited at the kerb and sets off now
- on=o;o.calm=true;phase='in';t=0;hailed=null;want={o,left:0};doors=o.open=[{side:1,k:0}]
+ if(o.rank){if(!CITY.rank.takes(o)){say(o,'front');return false}}
+ else if(!o.on){let was=o;o=CITY.traffic.adopt(o);if(!o){say(was,'full');return false}CITY.garage.away(was);CITY.seated?.move(was,o)} // it waited at the kerb and sets off now
+ on=o;o.calm=true;phase='in';t=0;hailed=null;want={o,left:0};doors=o.door>0?null:o.open=[{side:1,k:0}] // the door of one that is loading is open already
  from=own(o,person.x,hero.y,person.z);Object.assign(hero,{mode:'sit',grounded:true,slide:0,tuck:null,dodge:null,run:0});vx=vy=vz=0
  onfoot.board(o);if(hypot(sin(yaw-o.r-PI),0)>.7||cos(yaw-o.r-PI)<0)from.turn=[yaw,Math.atan2(sin(o.r+PI-yaw),cos(o.r+PI-yaw))]
  say(o,'welcome');return true}
@@ -43,13 +45,14 @@ function ask(){
  phase='ask';want=null;say(on,'off')}
 // The next place to stand: not in a junction, and with enough road left to pull up gently
 function choose(){
- let o=on,need=o.speed**2/5+2.5;if(o.on.from||o.speed>.6&&o.on.total-o.s<need+7)return
+ let o=on,need=o.speed**2/5+2.5;if(o.rank){if(o.s<o.bay?.way.wait-20||o.speed<.6||!o.bay)want={o,left:o.speed>.6?need:0};return} // not on the last bit, before the bridge
+ if(o.on.from||o.speed>.6&&o.on.total-o.s<need+7)return
  want={o,left:o.speed>.6?need:0}}
 function off(){
- let o=on,at=null
- for(let [l,f] of [[1.7,doorway()],[1.7,doorway()-1],[1.7,doorway()+1.4],[-1.7,0],[-1.7,-1],[0,-3.4],[0,3.5]]){let p=beside(o,l,f);if(onfoot.inBounds(...p)&&!circleHit(...p,.34)&&!trafficHit(...p,o.r,[.3,.9])){at=p;break}}
+ let o=on,at=null,y=o.matrix[13]+.3,high=f=>as(y,f)
+ for(let [l,f] of [[1.7,doorway()],[1.7,doorway()-1],[1.7,doorway()+1.4],[-1.7,0],[-1.7,-1],[0,-3.4],[0,3.5]]){let p=beside(o,l,f);if(onfoot.inBounds(...p)&&high(()=>!circleHit(...p,.34)&&!trafficHit(...p,o.r,[.3,.9]))){at=p;break}}
  if(!at){t=0;return} // nowhere to put a foot down: a moment later, perhaps
- done();person.x=at[0];person.z=at[1];hero.y=footing(...at);yaw=o.r+(Math.abs(own(o,at[0],0,at[1])[0])>.5?-PI/2*Math.sign(own(o,at[0],0,at[1])[0]):0);pitch=0
+ done();person.x=at[0];person.z=at[1];hero.y=high(()=>footing(...at));yaw=o.r+(Math.abs(own(o,at[0],0,at[1])[0])>.5?-PI/2*Math.sign(own(o,at[0],0,at[1])[0]):0);pitch=0
  hero.grounded=true;hero.top=hero.took=hero.y;vx=vy=vz=0;onfoot.settle();leaving={o,t:0}}
 let leaving=null // the door of the one the player has just got out of closes
 function done(){if(hero.mode==='sit')hero.mode='foot';let o=on;on=null;phase='';want=null;onfoot.alight();if(o&&!o.gone){o.wait=0;o.calm=false}}
@@ -66,21 +69,25 @@ function step(dt){
  if(!on)return
  let o=on
  if(!walk||o.gone||mall?.on||hypot(o.x-person.x,o.z-person.z)>9){ // put somewhere else by the map, or back in the Golf
-  if(o.open===doors)o.open=null;let sat=hero.mode==='sit';done();if(sat&&walk&&o.gone){hero.y=footing(person.x,person.z);onfoot.settle()}return}
+  if(o.open===doors)o.open=null;let sat=hero.mode==='sit';done();if(sat&&walk&&o.gone){hero.y=as(hero.y,()=>footing(person.x,person.z));onfoot.settle()}return}
  t+=dt
  if(phase==='in'){
-  doors[0].k=t<1?Math.min(1,doors[0].k+dt/.35):Math.max(0,doors[0].k-dt/.5)
+  if(doors)doors[0].k=t<1?Math.min(1,doors[0].k+dt/.35):Math.max(0,doors[0].k-dt/.5)
   if(from.turn&&t<.9)yaw+=from.turn[1]*(smooth(t/.9)-smooth((t-dt)/.9))
-  if(t>1.7){phase='ride';o.open=null;want=null}}
+  if(t>1.7){phase='ride';if(doors)o.open=null;want=null}}
  else if(phase==='ride'){if(o.edge&&o.speed<.2){phase='out';t=0;want={o,left:0};doors=o.open=[{side:1,k:0}]}} // it goes no further than the edge of the map
  else if(phase==='ask'){if(!want)choose();else if(o.speed<.15&&(want.left<1.5||o.wait>2)){phase='out';t=0;want.left=0;doors=o.open=[{side:1,k:0}]}}
- else{doors[0].k=Math.min(1,doors[0].k+dt/.4);if(t>.75)off()}}
+ else{if(doors)doors[0].k=Math.min(1,doors[0].k+dt/.4);if(t>.75)off()}}
+// The taxi is another record from now on: it has left the traffic for the rank, or come back from there
+function move(was,o){if(on!==was)return;on=o;if(want)want.o=o;o.calm=true;o.open=was.open;onfoot.board(o)}
+// It goes no further, so the player has to get off
+function end(o){if(on!==o||phase==='out')return;say(o,'last');phase='out';t=0;want={o,left:0};if(o.door>0)doors=null;else doors=o.open=[{side:1,k:0}]}
 // For city/traffic.js: metres that this taxi may still go
 function gap(o,dt){
- let mine=want?.o===o;if(mine)want.left-=o.speed*dt
+ let mine=want?.o===o;if(mine)want.left-=o.speed*dt;if(o.rank&&o.phase!=='out')return mine?Math.max(0,want.left):1e3 // no kerb to pull over to among the lanes
  // over to the kerb to stop there, and back into the lane on the way on
  let side=mine&&want.left<14?.5:0,was=o.kerb||0;if(was||side)o.kerb=was+(side-was)*(1-Math.exp(-o.speed*dt/5));if(!side&&Math.abs(o.kerb)<.01)o.kerb=0
  return mine?Math.max(0,want.left):1e3}
 const holds=o=>on===o // the driver doesn't wait for somebody who is in the taxi
-return {get entering(){return phase==='in'},ride,hail,coming,ask,sit,step,gap,holds,get on(){return on},get phase(){return phase},
+return {get entering(){return phase==='in'},ride,move,end,hail,coming,ask,sit,step,gap,holds,get on(){return on},get phase(){return phase},
  get hint(){return !on?'':phase==='ride'?'E　Ask the driver to stop　 ·　Look around with the mouse':phase==='ask'?'The driver stops at the next safe place':''}}})()
