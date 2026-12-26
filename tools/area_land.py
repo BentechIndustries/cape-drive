@@ -28,7 +28,12 @@ STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is
 # Open ground without streets where one can walk: Table Mountain and Devil's Peak, from Tafelberg Road to the far side of the top
 WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
                        (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
-                       (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)]}
+                       (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)],
+         # Devil's Peak and Newlands Forest: from the streets under the mountain up to the ridge, south to Kirstenbosch
+         'newlandsforest': [(4060, 2960), (4350, 2800), (4440, 2560), (4620, 2400), (4950, 2500), (5200, 2590), (5450, 2540), (5700, 2620), (6000, 2780), (6400, 2740), (6680, 2820), (6880, 3100),
+                            (6950, 3140), (7100, 3200), (7000, 3920), (6760, 3920), (6690, 4020), (6710, 4320), (6580, 4600), (6450, 4760), (6340, 4980), (6330, 5070), (6500, 5225), (6690, 5300), (6630, 5465),
+                            (6340, 5745), (6040, 5985), (5810, 6185), (5730, 6350), (5770, 6535), (5475, 6635), (5415, 6855), (5030, 6845), (4875, 6905), (4805, 7205), (4300, 7360), (4270, 7000),
+                            (4270, 3600), (4000, 3500)]}
 # Ground beside the railway that lies lower than the height model has it, because a street comes out from under the line there
 # (city/underpasses.js): where that ground is, where it is lowest, how much lower, and how fast that lessens with the distance
 SUNK = {'wynberg': [

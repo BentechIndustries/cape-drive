@@ -34,6 +34,7 @@ signal
 east
 paarden
 kirstenbosch
+newlandsforest
 constantia
 kenilworth
 wynberg
@@ -73,6 +74,7 @@ land
 rondebosch-ground
 island
 table-data
+devils-peak-data
 back-table-data
 karbonkelberg-data
 edge
@@ -91,6 +93,8 @@ houtbay-land
 tafelberg-land
 karbonkelberg-land
 houtbay-harbour-data
+kirstenbosch-land
+newlandsforest-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -218,6 +222,8 @@ camps-beach
 atlantic
 table
 paths
+devils-peak
+newlands-forest
 back-table
 orangekloof-forest
 forest

@@ -634,7 +634,15 @@ The top can be walked all over, and the way up is Platteklip Gorge or the cable 
 * **Tafelberg Road** is cut into a slope that the height model is too coarse for. `evened()` in `tools/area_land.py` makes it climb evenly with level lanes, for the roads named in `EVEN`. Round the lower station it keeps the height the station was built to (`STAYS`).
 * `node tools/check_cableway.js` rides up and down again. With `paths` it walks up Platteklip Gorge and to Maclear's Beacon.
 
-Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: Devil's Peak, which can be walked on but has no paths.
+Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`.
+
+**Devil's Peak and Newlands Forest** can be walked all over, from the streets under the mountain to the summit at 1,000 m and down to Kirstenbosch.
+
+* **Ground and paths:** `tools/devils_peak.py` writes `city/devils-peak-data.js`: five pieces of 3.5 m ground that touch each other, and some 70 km of paths and tracks, each cut into the slope. The elevation model wears the summits down, so `TOPS` puts the published heights back. Routes for climbers (`CLIMBS`) are left out. Run it again after `tools/area_land.py`.
+* **Trees:** `tools/forest.py newlands` reads them from the canopy map, and `city/forest.js` grows them round the player.
+* **The foot of the forest** is an ordinary area, `newlandsforest`: the fire base, the reservoirs and their roads.
+* **Landmarks** are in `city/devils-peak.js`: the King's Blockhouse with its cannons, the beacons, the ruined fire lookouts, signposts, benches and footbridges. Where they stand is from the map. What they look like is by eye.
+* To walk a path from end to end: `node tools/check_paths.js 4937,5248 4509,4712` goes up Newlands Ravine to the saddle, and on to `5104,4300` for the summit.
 
 **The back of Table Mountain**, with the Twelve Apostles above Camps Bay, the Pipe Track and Orange Kloof, can be walked too: 143 km of paths and jeep tracks from the map.
 

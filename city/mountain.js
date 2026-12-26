@@ -43,7 +43,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   if(belt.includes(t)){keep.push([x,z,SLIM,11+6*hash(x,z),7+2.5*hash(z,x)]);continue}
   if(k===1){keep.push(t);continue}
   if(area==='signal'){if(h)wild.push([t,SIGNAL]);continue}
-  if(area==='tafelberg'&&!garden(x,z)){if(h>LOW||h&&hash(x,z)<.5)wild.push([t,{kind:PINE,gum:(x,z)=>hash(x,z)<.3}]);continue}
+  if((area==='tafelberg'||area==='newlandsforest')&&!garden(x,z)){if(h>LOW||h&&hash(x,z)<.5)wild.push([t,{kind:PINE,gum:(x,z)=>hash(x,z)<.3}]);continue}
   if(area==='victoria'&&!garden(x,z)){let grove=planted(x,z);if(h||grove)wild.push([[x,z,k,h||9+5*hash(x,z),w||4+2*hash(z,x)],grove?PLANTED:SLOPE]);continue}
   if(h>LOW&&belt.some(b=>hypot(b[0]-x,b[1]-z)<30)){wild.push([t,{kind:SLIM}]);continue}
   let wood=WOODS.find(o=>within(x,z,o.p))||(beside(x,z,'Philip Kgosana Drive',BESIDE)||within(x,z,GROVE))&&DRIVE

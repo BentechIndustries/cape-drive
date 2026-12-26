@@ -202,6 +202,6 @@ let distance=CITY.distance;CITY.distance=(x,z)=>{follow(x,z);distance(x,z)}
 // fast travel, on foot: the car waits on Tafelberg Road, at the stop for the place
 const STARTS={tablemountain:[1677,4634,.62,[1700,3545]],lowerstation:[1655,3569,PI,[1700,3545]],platteklip:[2843,4352,PI,[2850,4335]]}
 M.start=id=>{let s=STARTS[id];return s&&{x:s[0],z:s[1],yaw:s[2],car:s[3]}}
-M.kit={sheet,quad4,upward,wall,crate,parasol,mesh,add,stone,steel,plain,bricks,boulders,sandstone,masonry,timber,stuff,rod} // for city/cableway.js
+M.kit={lump,sheet,quad4,upward,wall,crate,parasol,mesh,add,stone,steel,plain,bricks,boulders,sandstone,masonry,timber,stuff,rod} // for city/cableway.js
 CITY.table.state=()=>({squares:made.size,triangles:[...made.values()].flat().reduce((s,o)=>s+o.geometry.attributes.position.count/3*(o.count||1),0),paths:ways?.length})
 }

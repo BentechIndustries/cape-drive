@@ -115,6 +115,9 @@ ISLAND = {
     # Kirstenbosch, Bishopscourt, the upper end of Newlands, and Rhodes Drive to the circle at Constantia Nek, with the M3 beside them
     'kirstenbosch': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6500, 8426), (6583, 8427), (6651, 8494), (6633, 8512), (6646, 8527), (6588, 8583), (6560, 8640), (6530, 8770), (6370, 8900), (6070, 9300),
                      *NEK_LINE[::-1], (1790, 10480), (2150, 10250), (2690, 10000), (3220, 9400), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4800, 7200), (4870, 6900), (5030, 6840), (5420, 6850)],
+    # The foot of Newlands Forest: the fire base, the reservoirs and the nursery, between the M3 and the trees
+    'newlandsforest': [(5480, 6640), (5780, 6540), (5740, 6350), (5820, 6190), (6050, 5990), (6350, 5750), (6640, 5470), (6700, 5300), (6500, 5220), (6340, 5070), (6200, 5060), (6180, 5230),
+                       (6100, 5370), (5990, 5500), (5880, 5630), (5850, 5760), (5960, 5880), (5930, 5960), (5800, 6060), (5680, 6220), (5580, 6340), (5480, 6400), (5440, 6430), (5440, 6600)],
     # Constantia below that line, up to 250 m on the mountain, with the M3 down to Firgrove Way
     'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5505, 14330), (5440, 14370), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
@@ -201,10 +204,10 @@ WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
 # Circles that the map draws without saying what they are: the middle, metres to the centre line of the road round it, metres between its kerbs. Traffic goes round clockwise
 ROUNDS = {'east': [((8242.7, 1935.3), 14.7, 9.9), ((8250.5, 1787), 12.5, 9.9)]}  # from 10 on they would get lanes
 PARKING = {'east': .4, 'paarden': .55}  # where the car parks get painted bays, and the share of them that is taken
-LATE = ('railway', 'signal', 'victoria', 'tafelberg')  # these rings take what the others leave
+LATE = ('railway', 'signal', 'victoria', 'tafelberg', 'newlandsforest')  # these rings take what the others leave
 FREEWAYS = ('east',)  # where class motorway gets a tar shoulder with a yellow and a white line, and no pavement, kerb or name plate
 shoulder = lambda w: .6 if w <= 7 else 2.5  # metres of tar beside the lanes of a freeway, less along a ramp
-WILD = ('signal', 'victoria', 'tafelberg')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
+WILD = ('signal', 'victoria', 'tafelberg', 'newlandsforest')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
 VILLAGE = Polygon([(5470, 11572), (5484, 11570), (5497, 11612), (5506, 11600), (5501, 11584), (5540, 11572), (5560, 11563), (5592, 11548), (5625, 11541), (5655, 11553), (5664, 11572), (5662, 11600), (5650, 11655), (5644, 11692), (5644, 11700),
                    (5620, 11702), (5618, 11720), (5612, 11780), (5603, 11834), (5444, 11822), (5410, 11822), (5398, 11806), (5352, 11800), (5317, 11712), (5328, 11692), (5343, 11690), (5325, 11636), (5332, 11627), (5414, 11602), (5425, 11610), (5433, 11632), (5480, 11618)])  # the car parks round Constantia Village
@@ -970,7 +973,7 @@ def build(name):
     if name in WILD:  # the lanes of a car park run round and beside its bays: all of it is tar
         bays = [x['w'].buffer(0) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x) and x['w'].intersects(scene)]
         lots = [g for g in polys(closed(shapely.union_all([flat(p, 6, 0) for n, w, p, *_ in R if not n] + bays), 3)) if g.area > 250]
-        cover += [(14, Polygon(g.exterior)) for g in lots]
+        cover += [(14, Polygon(g.exterior, [h for h in g.interiors if Polygon(h).area > 2500])) for g in lots]  # but not what a road goes round, such as a reservoir
     cover = [(k, g) for k, g in cover if g.intersects(scene)]
     pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20)); seen = [q for q in seen if not strand.contains(Point(q[:2]))]
