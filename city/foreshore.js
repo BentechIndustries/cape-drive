@@ -200,9 +200,10 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
  let R=(...q)=>box4(g,...q),dark=glass(0x414d57,0x6e6a62,{w:1.24,m:.05,l:.16,solid:.2,fh:3.3}),PALE=0xc9c2b3
  // Hertzog Boulevard and the bus lanes run underneath between v = 28 and v = 92
  let low=[[-55,28],[92,119]];for(let [a,b] of low)walls(R(-7,8.8,a,b),-2,9,glass(0x2a3033,0xb2ab9c,{w:3,m:.3,solid:.2,fh:4.5}))
- lid(p,9,0x9d978a,8,'shell',true);walls(p,9,94,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
- // Each long side has six bays of windows between stone piers, with a dark floor of machines half way up. The stair and
- // lift towers fill the wide gaps. Tutu and Mandela (city/murals.js) hang in the third and the fifth bay
+ lid(p,9,0x9d978a,8,'shell',true);for(let [a,b] of [[9,42.6],[48,94]])walls(p,a,b,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
+ // Each long side has six bays of windows between stone piers, with a dark floor of machines half way up. There is no glass
+ // behind that: so close to the dark wall it would flicker from far away. The stair and lift towers fill the wide gaps.
+ // Tutu and Mandela (city/murals.js) hang in the third and the fifth bay
  let bays=CIVIC.bays,W=CIVIC.wide,gaps=[-55.5,...bays.flatMap(v=>[v,v+W]),119.5]
  for(let s of [-1,1]){let side=(a,b,from,to,y,h,col,type=8)=>{let u=s<0?-8.6:10.4;slab(g,Math.min(u+s*from,u+s*to),Math.max(u+s*from,u+s*to),a,b,y,h,col,type,'shell')}
   for(let i=0;i<gaps.length;i+=2){let a=gaps[i],b=gaps[i+1],y=low.some(q=>b>q[0]&&a<q[1])?-1:9
@@ -210,7 +211,7 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
     // the doorways in the piers on the city side
     let holes=s<0?(c>-26&&c<0?[[42.6,2.4]]:c===38.2?[[60,2.4],[78,2.4]]:[]):[],from=y;for(let [h,k] of holes){side(c,d,1.2,2.2,from,h-from,PALE);from=h+k}side(c,d,1.2,2.2,from,96.6-from,PALE)}
    if(y<0){let u=s<0?-9.7:11.5;furniture.push([...g.at(u,a+1),...g.at(u,b-1),1,false])}}
-  for(let v of bays){side(v,v+W,0,1.6,87.5,8.4,PALE);side(v,v+W,0,.2,42.6,5.4,0x2b2a27,21)}}
+  for(let v of bays){side(v,v+W,0,1.6,87.5,8.4,PALE);side(v,v+W,-.02,.2,42.6,5.4,0x2b2a27,21)}}
  for(let v of [-55.6,119])slab(g,-8.66,10.46,v-.6,v+.6,8.95,88.05,PALE,8,'shell')
  for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')
  for(let [u,a,b] of [[14,6,15],[-11.5,5,20]])furniture.push([...g.at(u,a),...g.at(u,b),2,false])

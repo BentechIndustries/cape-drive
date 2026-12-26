@@ -38,7 +38,7 @@ function hut(){ // the guards' hut and the low wall of logs in front of it
  for(let k=0;k<2;k++)line(LOG,s+1.75,o-1.1,.18+k*.24,s+1.75,o+1.5,.18+k*.24,.25);stops(s+1.75,o-1.1,s+1.75,o+1.5,.15)
  let [x,z]=at(s+2.4,o-1);pole(0x8d9492,x,1.2,z,.07,2.4,.07);stops(s+2.4,o-1,s+2.4,o-1)}
 // The path comes out between two garden walls, which would otherwise be joined up across it (city/walls.js)
-CITY.wayThrough=(x,z)=>{let [s,o]=back(x,z);return s>28&&s<57&&Math.abs(o-.3)<1.7}
+{const others=CITY.wayThrough;CITY.wayThrough=(x,z)=>{let [s,o]=back(x,z);return s>28&&s<57&&Math.abs(o-.3)<1.7||!!others?.(x,z)}}
 const near=(s,o,S,O,r)=>hypot(s-S,o-O)<r
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||i!==13||j!==13&&j!==14)return

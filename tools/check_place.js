@@ -36,8 +36,8 @@ function prepareWalk(SIDE,LEAST){
  // a scene of its own to look for wrong sides in: the walls in one colour in front and another behind, whatever is drawn from
  // both sides, and the ground. No trees, people or shadows, so that nothing hides a fault and it takes no time.
  window.walkTo=async(x,z)=>{ // until everything close by is there. Squares further off may still be on their way
-  walk=true;person.set(x,0,z);let t=performance.now(),since=t,was=''
-  do{CITY.hurry?.();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2));let s=CITY.status(),k=s.close+','+CITY.ready(x,z);if(k!==was||!CITY.ready(x,z)){was=k;since=performance.now()}}while(performance.now()-since<1500&&performance.now()-t<25000)
+  walk=true;person.set(x,0,z);let t=performance.now()
+  do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
  let walls=[],stage=new T.Scene,plain=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,fog:false})
  window.lookAt=(x,z,r)=>{
@@ -118,7 +118,7 @@ function prepareWalk(SIDE,LEAST){
     if(!m.userData.onLand||!o.frustumCulled&&!o.userData.all)return // crowds and cars
     if(!g.boundingBox)g.computeBoundingBox();let M=new T.Matrix4,b=new T.Box3
     for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);let e=M.elements;if(Math.abs(e[12]-cx)>r+4||Math.abs(e[14]-cz)>r+4)continue
-     b.copy(g.boundingBox).applyMatrix4(M);let G=gnd(e[12],e[14]);push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y+G,y1:b.max.y+G,post:b.max.y-b.min.y>1&&Math.hypot(b.max.x-b.min.x,b.max.z-b.min.z)<.9,x:e[12],z:e[14]},'shape')}
+     b.copy(g.boundingBox).applyMatrix4(M);let G=gnd(e[12],e[14])-shelfAt(e[12],e[14]);push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y+G,y1:b.max.y+G,post:b.max.y-b.min.y>1&&Math.hypot(b.max.x-b.min.x,b.max.z-b.min.z)<.9,x:e[12],z:e[14]},'shape')}
     return}
    if(!o.userData.still)return
    if(!g.boundingSphere)g.computeBoundingSphere();let s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(hypot(s.center.x-cx,s.center.z-cz)-s.radius>r)return

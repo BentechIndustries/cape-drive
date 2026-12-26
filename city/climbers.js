@@ -203,7 +203,7 @@ const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0
 // combat.js; it isn't asked for in the middle of a climb.
 let who=null
 const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.push&&floor(x,z,who.up+.45)<who.up-1.1 // nobody steps off a roof by himself
-const lift=(x,z)=>mall?.on?0:shoreDrop(x,z)-gnd(x,z) // people are drawn on the town's own ground, which on a beach is the sand below the wall
+const lift=(x,z)=>mall?.on?0:shoreDrop(x,z)+shelfAt(x,z)-gnd(x,z) // people are drawn on the town's own ground, which on a beach is the sand below the wall
 function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=lift(h.x,h.z)}
 const land=h=>{h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}

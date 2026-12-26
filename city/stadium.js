@@ -170,20 +170,32 @@ TIERS.forEach((t,T_)=>{
  if(T_){round('near',[f,i=>y0(i)-1.1],[f,i=>y0(i)+.95],PALE);round('near',[f+.003,y0],[f+.003,i=>y0(i)+.95],PALE);round('near',[f,i=>y0(i)+.95],[f+.003,i=>y0(i)+.95],PALE)}
  else round('near',[0,-.3],[0,i=>y0(i)],PALE)})
 function doorAt(i){let w=1.3/arc(i,.5);return [i-w,i+w]}
-function doorTop(i){let r=1;while(TIERS[2].y(i,r)-.35<L6+.3+2.2)r++;return r}
+function doorTop(i){let r=1;while(r<7&&TIERS[2].y(i,r)-.35<L6+.3+2.2)r++;return r} // row 7 is the last one that ends inside the wall of the walkway
 // rail along the front of the lowest row, open at the aisles, where steps go down to the grass
 for(let i=0;i<N;i+=AISLE){let w=.7/arc(i,.01),line=[];for(let k=0;k<=4;k++)line.push(at(i+w+(AISLE-2*w)*k/4,.004,1));rail(i,line)
  for(let k of [0,1])steps(i-w,i+w,null,(a,b)=>{let u=-.009*(k+1),y=.66-k*.33;put(bin('near',i),[at(a,u,y),at(b,u,y),at(b,u+.009,y),at(a,u+.009,y)],0xb4b4ae);put(bin('near',i),[at(a,u,y-.33),at(b,u,y-.33),at(b,u,y),at(a,u,y)],SOFFIT)})}
-// ---- the openings into the top tier
+// ---- signs: boards in the middle of the straight piece of wall from i to j at u, y high. `out` says that a board is on the
+// outer side of the wall. One with words for its `back` hangs from the ceiling.
+const SIGNS=[],sign=(i,j,u,y,w,h,text,more={})=>SIGNS.push({p:at(i,u,y),q:at(j,u,y),w,h,text,bg:'#24445c',...more})
+// ---- the openings into the top tier, each between two walls and under a flat ceiling. Where the underside of the tier is
+// higher, there is a wall over the way in, with the sign on it. At the two ends it is lower: there the flat ceiling goes on
+// until the slope of the tier has come up to it, and the sign hangs a little further out.
+const tierUnder=i=>u=>{let t=TIERS[2];return t.y(i,(u-t.u0)/(t.u1-t.u0)*t.n)-1},recess=[]
 for(let i of DOORS){
  let [a,b]=doorAt(i),t=TIERS[2],n=doorTop(i),Y=L6+.3,u0=rowU(t,1),B=bin('near',i),uf=.553
  put(B,[at(a,u0,Y),at(b,u0,Y),at(b,uf,Y),at(a,uf,Y)],0x868786);put(B,[at(a,u0,Y),at(b,u0,Y),at(b,u0,k=>t.y(k,0)),at(a,u0,k=>t.y(k,0))],SOFFIT);put(B,[at(a,uf,L6),at(b,uf,L6),at(b,uf,Y),at(a,uf,Y)],SOFFIT)
  for(let e of [a,b]){
-  for(let r=1;r<n;r++){let u=rowU(t,r),U=rowU(t,r+1);put(B,[at(e,u,Y),at(e,U,Y),at(e,U,t.y(e,r)+.95),at(e,u,t.y(e,r)+.95)],PALE)}
+  for(let r=1;r<n;r++){let u=rowU(t,r),U=rowU(t,r+1),o=over(e,e<i?-.07:.07,u);bar('near',i,at(o,u,Y),at(o,U,Y),.14,t.y(e,r)+.95-Y,PALE)}
   if(rowU(t,n)<uf)put(B,[at(e,rowU(t,n),Y),at(e,uf,Y),at(e,uf,t.y(e,n)-.3),at(e,rowU(t,n),t.y(e,n)-.3)],PALE)}
- let u=rowU(t,n);put(B,[at(a,u,k=>t.y(k,n)-.35),at(b,u,k=>t.y(k,n)-.35),at(b,u,k=>t.y(k,n)+.95),at(a,u,k=>t.y(k,n)+.95)],PALE)}
+ let u=rowU(t,n),H=k=>t.y(k,n)-.35,rest=tierUnder(i)(uf)-H(i),end=rest>=0?uf:rowU(t,n+.65/(t.y(i,1)-t.y(i,0)))
+ bar('near',i,at(a,u-.05/spoke(i).w,H),at(b,u-.05/spoke(i).w,H),.14,1.3,PALE);put(B,[at(a,u,H),at(b,u,H),at(b,end,H),at(a,end,H)],SOFFIT)
+ if(rest>=0)put(B,[at(a,uf,H),at(b,uf,H),at(b,uf,tierUnder(b)(uf)),at(a,uf,tierUnder(a)(uf))],PALE)
+ else{recess.push([a,b,end]);for(let e of [a,b])put(B,[at(e,uf,tierUnder(e)(uf)),at(e,uf,H),at(e,end,H)],PALE)}
+ let text='Blocks '+(601+(i-2)/2)+' – '+(604+(i-2)/2)
+ if(rest>.5)sign(a,b,uf,H(i)+Math.min(.34,rest/2),2.2,.4,text,{out:true})
+ else{let y=L6+2.45,v=uf+1/spoke(i).w;while(tierUnder(i)(v)<y+.32)v+=.1/spoke(i).w
+  sign(a,b,v,y,2.2,.4,text,{out:true,back:'Level 6'});for(let s of [-.8,.8]){let [x,,z]=at(over(i,s,v),v+.035/spoke(i).w,0);bar('near',i,[x,base+y+.2,z],[x,base+tierUnder(i)(v)+.03,z],.04,.04,DARK,false)}}}
 // ---- floors, ceilings and walls
-const tierUnder=i=>u=>{let t=TIERS[2];return t.y(i,(u-t.u0)/(t.u1-t.u0)*t.n)-1}
 const doors=DOORS.map(doorAt)
 round('near',[.36,D],[.6,D],0x7b7c7b);round('near',[.6,D],[.8,D],0x818281);round('near',[.8,D],[.9,D],0x868786)
 round('near',[.27,11],[.55,11],SOFFIT);round('near',[.55,11],[.8,11],SOFFIT)
@@ -191,10 +203,11 @@ round('near',[.468,L4],[.65,L4],0x7b7c7b);round('near',[.65,L4],[.8,L4],0x818281
 round('near',[.44,24.5],[.62,24.5],SOFFIT);round('near',[.62,24.5],[.8,24.5],SOFFIT)
 round('near',[.553,L6],[.68,L6],0x7b7c7b);round('near',[.68,L6],[.8,L6],0x818281);round('near',[.8,24.5],[.8,L6],PALE)
 round('near',[.553,L6],[.553,i=>tierUnder(i)(.553)],PALE,doors)
-round('near',[.553,i=>tierUnder(i)(.553)],[.745,i=>tierUnder(i)(.745)],SOFFIT) // under the top tier
+round('near',[.553,i=>tierUnder(i)(.553)],[.745,i=>tierUnder(i)(.745)],SOFFIT,recess) // under the top tier
+for(let [a,b,u] of recess)round('near',[u,i=>tierUnder(i)(u)],[.745,i=>tierUnder(i)(.745)],SOFFIT,null,a,b)
 round('near',[.8,11],[.8,L4],PALE)
 // ---- six long stairs between the walls and the skin
-const SIGNS=[],doors4=[],land6=[],STAIRS=[]
+const doors4=[],land6=[],STAIRS=[]
 for(let k=0;k<6;k++){
  let i0=k*24+7,i=i0,y=D,U0=.8,W=2.7,mid=.8+1.4/spoke(i0).w,rise=.17,go=(m,h)=>{ // m metres further, h higher at once
   let j=over(i,m,mid),u0=k=>U0+.02/spoke(k).w,u1=k=>U0+W/spoke(k).w,b=bin('near',i)
@@ -233,7 +246,7 @@ for(let i=5,n=0;i<N;i+=12)for(let y of [D,L4]){ // pushed against the wall, betw
  let m=y===D?i-(i%3)+2.35:i,w=y===D?2.6:4.4;if(y===L4&&doors4.some(([a,b])=>m>a-2&&m<b+2))continue
  let e=w/2/arc(m,.78),B=(u,U,y0,y1,col)=>{let p=[at(m-e,u,y0),at(m+e,u,y0),at(m+e,U,y0),at(m-e,U,y0)],q=p.map(a=>[a[0],a[1]+y1-y0,a[2]]),b=bin('near',m);for(let s=0;s<4;s++)put(b,[p[s],p[(s+1)%4],q[(s+1)%4],q[s]],col);put(b,q,col);put(b,p,col)}
  let c=WARE[n%4];B(.755,.765,y,y+1.05,c);B(.752,.768,y+1.05,y+1.12,0xd8d5cb);B(.765,.797,y+2.5,y+3,c);B(.79,.797,y,y+2.5,DARK)
- SIGNS.push({at:at(m,.7635,y+2.75),i:m,w,h:.44,text:STALLS[n++%6],bg:'#'+c.toString(16).padStart(6,'0')})}
+ sign(m-e,m+e,.765,y+2.75,w,.44,STALLS[n++%6],{bg:'#'+c.toString(16).padStart(6,'0')})}
 // ---- the columns that carry the roof, just inside the skin
 for(let i=1;i<N;i+=2){let u=y=>skinU(i,y)-1.15/spoke(i).w,Y=[D,12,18,25,31,under(i,.86)+.4],r=k=>k<1?.6:.42
  for(let k=1;k<Y.length;k++)bar('near',i,at(i,u(Y[k-1]),Y[k-1]),at(i,u(Y[k]),Y[k]),.42,.05+r(k),TAN,false)}
@@ -246,7 +259,7 @@ gates.forEach(([a,b],g)=>{let w=(b-a)*arc(a+.75,.86),n=Math.floor(w/1.45),i=a+.7
  for(let k=0;k<=n;k++){let e=a+(b-a)*k/n;bar('near',i,at(e,fenceU(i)-.006,D),at(e,fenceU(i)+.006,D),.28,1.05,k%n?0x9aa0a2:DARK)}
  for(let e of [a,b])bar('near',i,at(e,fenceU(i)-.002,D),at(e,fenceU(i)+.002,D),.3,3.1,DARK)
  bar('near',i,at(a,fenceU(i),D+3.1),at(b,fenceU(i),D+3.1),.3,.6,0x24445c)
- for(let s of [1,-1])SIGNS.push({at:at(i,fenceU(i)+s*.2/spoke(i).w,D+3.4),i,w:4.6,h:.5,text:'Gate '+(g+1),bg:'#24445c',out:s>0})})
+ for(let s of [1,-1])sign(a,b,fenceU(i)+s*.15/spoke(i).w,D+3.4,4.6,.5,'Gate '+(g+1),{out:s>0})})
 
 // ---- the cables under the membrane, one for each bay
 for(let i=1;i<N;i+=2)for(let k=0,n=6,u=k=>uIn(i)+.02+(.9-uIn(i))*k/n;k<n;k++){let p=k=>at(i,u(k),under(i,u(k))-.2);bar('near',i,p(k),p(k+1),.26,.24,0x5f5b50,false)}
@@ -282,13 +295,12 @@ for(let h of HATCH){
  for(let s of [.55,1.75])bar('roof',i,sp(end,s,g(end)-.12),sp(end+1.2,s,g(end+1.2)-.12),.1,.3,STEEL)
  bar('roof',i,sp(end+1.2,.55,g(end+1.2)-.12),sp(end+1.2,1.75,g(end+1.2)-.12),.1,.3,STEEL)
  put(bin('roof',i),[sp(end+1.25,.55,g(end+1.2)+.18),sp(end+1.25,1.75,g(end+1.2)+.18),sp(end+1.75,1.75,g(end+1.2)+1.2),sp(end+1.75,.55,g(end+1.2)+1.2)],STEEL) // the lid
- SIGNS.push({at:sp(back-.2,1.75,yTop+1.35),i,w:1.5,h:.75,text:'Roof access|Staff only',bg:'#d9a514',ink:'#151515',out:false})
+ sign(over(i,1,t.u1),over(i,2.5,t.u1),t.u1,yTop+.86,1.6,.52,'Roof access|Staff only',{bg:'#d9a514',ink:'#151515'})
  CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
 // the wall behind the top row, open at the two bridges
 {let t=TIERS[2],gaps=HATCH.map(h=>[over(h.i,-.8,t.u1),over(h.i,.8,t.u1)]),y=i=>t.y(i,19);round('near',[t.u1,i=>y(i)-1],[t.u1,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1+.003,i=>y(i)-1],[t.u1+.003,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1,i=>y(i)+1.15],[t.u1+.003,i=>y(i)+1.15],PALE,gaps)}
 CITY.rests.push(at(STAIRS[0].i-.3,.78,L6),at(STAIRS[3].i-.3,.78,L6))
-for(let s of STAIRS)SIGNS.push({at:at(s.i0-.4,.7975,D+3.6),i:s.i0,w:3.4,h:.6,text:'Levels 4 and 6 ↑',bg:'#24445c'},{at:at(s.i0+1.2,.8035,D+3.9),i:s.i0,w:3.4,h:.6,text:'Levels 4 and 6 →',bg:'#24445c',out:true})
-for(let i of DOORS)SIGNS.push({at:at(i,.557,L6+2.45),i,w:2.2,h:.4,text:'Blocks '+(601+i-2>>0)+' – '+(604+i-2>>0),bg:'#24445c',out:true})
+for(let {i0} of STAIRS){sign(i0-1,i0,.8,D+3.6,3.4,.6,'Levels 4 and 6 ↑');sign(i0-1,i0,.8,D+3.6,3.4,.6,'Levels 4 and 6 →',{out:true})}
 // ---- two screens under the roof, at the ends, and rugby posts on the pitch
 for(let i of [0,72]){let u=.3,y=under(i,u)-6.2,B=bin('near',i);bar('shell',i,at(i-3.4,u,y),at(i+3.4,u,y),.5,5.4,0x17191b);for(let e of [-2.5,2.5])bar('shell',i,at(i+e,u,y+5.4),at(i+e,u,under(i,u)),.15,.15,STEEL,false)}
 for(let s of [-50,50]){let p=(a,y)=>[cx+as_*s+ac*a,base+y,cz+ac*s-as_*a];for(let a of [-2.8,2.8])post(0,p(a,0),13,.16,0xf2f2ee);bar('near',0,p(-2.8,3),p(2.8,3),.12,.12,0xf2f2ee,false)}
@@ -334,11 +346,14 @@ for(let {kind,v,c,t} of whole.values()){
   for(let o of out.far)o.visible=hypot(eye.position.x-cx,eye.position.z-cz)>175 // all the rows are there by then
   for(let [m,day,dark] of by)m.emissive.copy(day).lerp(dark,night)}}
 // ---- signs, all from one picture
-{let cols=2,rows=Math.ceil(new Set(SIGNS.map(s=>s.text+s.bg)).size/cols),W=512,H=64,cell=new Map(),p=[],uv=[]
- let tex=canvas(W*cols,H*rows,g=>{g.textAlign='center';g.textBaseline='middle';for(let s of SIGNS){let k=s.text+s.bg;if(cell.has(k))continue;let n=cell.size,x=n%cols*W,y=Math.floor(n/cols)*H;cell.set(k,[n%cols,Math.floor(n/cols)])
+{let faces=SIGNS.flatMap(s=>s.back?[s,{...s,text:s.back}]:[s]),cols=2,rows=Math.ceil(new Set(faces.map(s=>s.text+s.bg)).size/cols),W=512,H=64,cell=new Map(),p=[],uv=[]
+ let tex=canvas(W*cols,H*rows,g=>{g.textAlign='center';g.textBaseline='middle';for(let s of faces){let k=s.text+s.bg;if(cell.has(k))continue;let n=cell.size,x=n%cols*W,y=Math.floor(n/cols)*H;cell.set(k,[n%cols,Math.floor(n/cols)])
   g.fillStyle=s.bg;g.fillRect(x,y,W,H);g.fillStyle=s.ink||'#fff';let l=s.text.split('|');g.font=`600 ${l.length>1?27:40}px Arial`;l.forEach((q,m)=>g.fillText(q,x+W/2,y+H/2+(m-(l.length-1)/2)*30,W-30))}})
- for(let s of SIGNS){let q=spoke(s.i),e=s.out?1:-1,tx=q.z*e,tz=-q.x*e,[x,y,z]=s.at,[a,b]=cell.get(s.text+s.bg),P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([m,n])=>[x+tx*m*s.w/2,y+n*s.h/2,z+tz*m*s.w/2]),Q=[[0,1],[1,1],[1,0],[0,0]].map(([m,n])=>[(a+m)/cols,1-(b+n)/rows])
-  for(let j of [0,1,2,0,2,3]){p.push(...P[j]);uv.push(...Q[j])}}
+ const DEEP=.07,box=[[-1,-1],[1,-1],[1,1],[-1,1]] // the front stands so far off the wall, and the board reaches a little into it
+ for(let s of SIGNS){let e=s.out?1:-1,l=hypot(s.q[0]-s.p[0],s.q[2]-s.p[2]),tx=(s.q[0]-s.p[0])/l*e,tz=(s.q[2]-s.p[2])/l*e,[x,y,z]=s.p.map((v,k)=>(v+s.q[k])/2)
+  let on=([m,n],d)=>[x+tx*m*s.w/2-tz*d,y+n*s.h/2,z+tz*m*s.w/2+tx*d],face=(text,P,plain)=>{let [a,b]=cell.get(text+s.bg);for(let j of [0,1,2,0,2,3]){let [m,n]=plain?[-.98,-.9]:box[j];p.push(...P[j]);uv.push((a+.5+m/2)/cols,1-(b+.5-n/2)/rows)}}
+  let front=box.map(c=>on(c,DEEP)),back=box.map(c=>on(c,s.back?0:-.05));face(s.text,front);if(s.back)face(s.back,[1,0,3,2].map(k=>back[k]))
+  for(let k=0;k<4;k++)face(s.text,[back[k],back[(k+1)%4],front[(k+1)%4],front[k]],true)}
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
  let o=new T.Mesh(g,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,emissive:0x111111}));Object.assign(o.userData,{still:true,solid:false,within:200,stadium:'signs'});o.receiveShadow=true;S.add(o)}
 // The functions above live on in the plan, and with them everything they can reach. The lists take 40 MB.
