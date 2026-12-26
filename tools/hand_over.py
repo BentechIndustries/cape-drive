@@ -89,7 +89,8 @@ def hand_over(new):
     ring = city.ring_of(new).buffer(0); shapely.prepare(ring)
     path = f'{city.OUT}/{new}-land.js'  # its bridges, whose ramps may reach over the border
     own = table(path)[1]['decks'] if os.path.exists(path) else []
-    spans = shapely.union_all([ring, *[LineString([q[:2] for q in p]).buffer(w / 2) for w, p, *_ in own]])
+    # an area without bridges of its own leaves the old ones as they are: their ramps come down inside it
+    spans = shapely.union_all([*([ring] if own else []), *[LineString([q[:2] for q in p]).buffer(w / 2) for w, p, *_ in own]])
     for old in city.AREAS:
         index = f'{city.OUT}/{old}.js'
         if old == new or not os.path.exists(index): continue

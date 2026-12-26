@@ -88,9 +88,9 @@ def water_area():
 
 
 def streamed():
-    """The ground that the squares of the port and the railway draw themselves. They reach 140 m past the edge of their areas."""
+    """The ground that the squares of the port, the railway and Paarden Eiland draw themselves. They reach 140 m past the edge of their areas."""
     found = []
-    for area in ('port', 'railway'):
+    for area in ('port', 'railway', 'paarden'):
         for f in glob.glob(os.path.join(HERE, '..', 'city', area, '*.js')):
             text = open(f, encoding='utf8').read(); data, _ = json.JSONDecoder().raw_decode(text, text.index('{'))
             for corners, order in data['ground']:

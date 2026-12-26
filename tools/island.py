@@ -145,7 +145,14 @@ def dry(main):
     town = Polygon([(2560, -1872), *first, *coast, (0, 5440), (2560, 5440)]).buffer(0)
     fjord = main.difference(harbour.buffer(5))
     hole = shapely.union_all([main.buffer(-30).difference(known), main.intersection(known.buffer(40)).difference(shapely.LineString(first + coast).buffer(61)), town, harbour, fjord.intersection(shapely.box(2560, -2700, 8040, 508))])
-    return Polygon(max(polys(hole.buffer(.6).buffer(-.6)), key=lambda p: p.area).exterior)
+    hole = max(polys(hole.buffer(.6).buffer(-.6)), key=lambda p: p.area)
+    return inlets(Polygon(hole.exterior))
+
+
+def inlets(hole):
+    """The sheet comes in as far as the promenade where a river runs out through a beach, so that the brown water of city/water.js can fade out over it."""
+    ways = [shapely.LineString(l).buffer(half + 9, cap_style='flat') for name in seafront.FRONTS for half, l in seafront.mouths(name)]
+    return Polygon(max(polys(hole.difference(shapely.union_all(ways or [Polygon()]))), key=lambda p: p.area).exterior)
 
 
 if __name__ == '__main__':

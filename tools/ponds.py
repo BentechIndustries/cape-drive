@@ -32,6 +32,7 @@ PONDS = [
         (2331, 2513), (2331, 2484), (2346, 2480), (2353, 2470), (2366, 2438)])),  # the path round it, the palms north of it and the yard of the old power station
     ('Lower Molteno Reservoir', (2579, 2023), 'bank', dict(out=2.2, steps=[(2.2, 1.05), (5, 2.3), (9, 3.6)], water=1, level=49.3, flat=4, fade=12, tone=0x123b29, bright=.6)),
     ('the empty basin beside it', (2605, 2083), 'dry', dict(steps=[(1.5, 1.6)], level=49.3, flat=4, fade=12)),
+    ('Maynardville Park', (7360, 9970), 'bank', dict(steps=[(.8, .4), (2, .8), (4, 1.1)], water=.35, flat=3, fade=16, tone=0x2f4028, bright=.6, turf=0x64752f)),
     ('Arderne Gardens', (7370, 7841), 'bank', dict(steps=[(.7, .36), (1.7, .8), (3.2, 1.1)], water=.32, level=35.8, flat=3, fade=18, tone=0x2f3b22, bright=.5, turf=0x64752f)),
     ('the dam above Newlands', (6520, 5332), 'bank', dict(steps=[(2.4, 1.2), (6, 2.6), (12, 4)], water=1.1, level=101.6, flat=5, fade=28, tone=0x152a28, bright=.75, turf=0x4c4f2a)),
     ('the round pond in Newlands Forest', (6087, 5889), 'stone', dict(kerb=.35, wide=.5, water=.45, deep=1.4, level=97.3, flat=3, fade=20, tone=0x1f3a30, bright=.75)),
