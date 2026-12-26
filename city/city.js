@@ -147,10 +147,10 @@ CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x
 CITY.park=(x,z)=>{for(let d of tablesAt(x,z))if(covers(parkCells(d),x,z))return true;return false}
 // A square of data has just come. While somebody plays it is taken in bit by bit, in CITY.step(), because all at once it held up the
 // picture for a moment, and two often come together. Until then it counts as asked for. The tools in tools/ get it at once.
-const arrived=[]
+const arrived=[],WANTED=350;let taking=null,turns=false // WANTED: how near a square has to be to come before everything else
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
- let work=takeIn(sq,area,i,j,data);if(CITY.playing&&!launching&&!window.looking){arrived.push(work);return}
+ let work=takeIn(sq,area,i,j,data);if(CITY.playing&&!launching&&!window.looking){arrived.push({sq,run:work});return}
  for(;;)if(work.next().done)return}
 function* takeIn(sq,area,i,j,data){
  CITY.roundKerbs(area,i,j,data);yield;CITY.lanes.tile(area,i,j,data);yield
@@ -725,15 +725,18 @@ CITY.wallBefore=(x,z,nx,nz,l,d)=>{
  return false}
 CITY.hurry=()=>{urgent=3;think=0}
 // true once the ground and the buildings right around a point are there. Asking keeps the work going at full pace.
+// Whoever is put down there could walk through a tree that is only a stand-in yet (woodsOf), and through poles and garden walls that
+// are missing. So the quarters within SOLID metres have to be there close up too, as closeOf() makes them.
+const SOLID=45,firm=(q,x,z)=>q.close||!q.B.length&&!Object.keys(q.things).length||away(x,z,q.x,q.z,q.reach)>SOLID
 CITY.ready=(x,z)=>{
  urgent=Math.max(urgent,.5)
  return [...squares.values()].every(s=>s.state==='failed'||away(x,z,s.x,s.z,s.reach||HALF)>90||
-  s.data&&(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90))&&
+  s.data&&(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90)&&s.quarters.every(q=>(q.shell||!q.B.length||away(x,z,q.x,q.z,q.reach)>90)&&firm(q,x,z)))&&
  [...squares.values()].every(s=>!s.data||s.quarters.every(q=>q.woods||!q.things.trees||away(x,z,q.x,q.z,HALF/2)>300))}
 // how much of that is done, from 0 to 1, for the bar on the loading screen
 CITY.ready.share=(x,z)=>{
  let done=0,all=0
- for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
+ for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=5;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2;done+=s.quarters.filter(q=>firm(q,x,z)).length/4}}
  return all?done/all:1}
 CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,waiting:[...squares.values()].filter(s=>s.ground&&!s.whole).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 // true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built
@@ -780,8 +783,16 @@ CITY.step=(x,z,dt)=>{
  stepAt={x,z};think-=dt;urgent=Math.max(0,urgent-dt)
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
  // more time per frame while something right beside the player is still missing
- let limit=performance.now()+(urgent?45:job&&job.d<130?11:4.5)
- while(arrived.length&&performance.now()<limit)try{if(arrived[0].next().done){arrived.shift();think=Math.min(think,.05)}}catch(e){console.error('city square',e);arrived.shift()}
+ let limit=performance.now()+(arriving?120:urgent?45:job&&job.d<130?11:4.5) // arriving: the picture is covered, so nobody sees a slow one
+ // Squares that have arrived. One close by is wanted at once, for everything there waits for it. The others take turns with the building
+ // jobs, frame by frame: there can be dozens of them after a jump, and the ground under the player must not wait for them all
+ if(arrived.length||taking)for(let far=null;performance.now()<limit;){
+  if(!taking){
+   if(!arrived.length)break
+   let k=0,near=1e9;arrived.forEach((w,i)=>{let d=away(x,z,w.sq.x,w.sq.z,HALF);if(d<near){near=d;k=i}});taking=arrived.splice(k,1)[0]}
+  if((jobs.length||job)&&away(x,z,taking.sq.x,taking.sq.z,HALF)>WANTED){far??=turns=!turns;if(!far)break}
+  try{if(taking.run.next().done){taking=null;think=Math.min(think,.05)}}catch(e){console.error('city square',e);taking.sq.state='failed';taking=null}
+  if(far)break}
  while(performance.now()<limit){
   if(!job){let j=jobs.pop();if(!j)break;if(j.owner[j.flag])continue;let sq=j.owner.sq||j.owner;if(!sq.data)continue;job={...j,sq,run:j.make()}}
   try{if(job.run.next().done)job=null}catch(e){console.error('city piece',job.sq.i,job.sq.j,job.flag,e);job.owner[job.flag]=new T.Group();job=null}}
