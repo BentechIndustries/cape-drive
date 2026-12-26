@@ -11,7 +11,8 @@
 //         number of a surface in GROUND in index.html. Where nothing is listed there is a pavement of WIDE metres.
 //  tar:   [from, to, layer], where the road is paved with something else
 //  isles: [s0, s1, d0, d1, layer], kerbed islands in the road
-//  bays:  [side, from, to, share], parking bays along the kerb, and how many of them are taken
+//  bays:  [side, from, to, share, ahead], parking bays along the kerb, and how many of them are taken; ahead: 1 on the
+//         left of a one-way street, where the cars face the way the street runs
 //  yards: [s0, s1, d0, d1, layer], paved ground beside the pavement
 //  paint: [kind, s0, s1, d0, d1, yellow], see PAINT_ below. d can differ at the two ends
 {
@@ -76,7 +77,7 @@ CITY.road=st=>{
   for(let [side,a,b,share=.88,ahead] of st.bays||[]){
    let n=Math.max(1,Math.round((b-a)/BAY)),L=(b-a)/n,inner=s=>side*(st.kerb(s,side)-2.15)
    for(let i=0;i<=n;i++){let s=a+i*L;line(s,inner(s)+side*.55,Math.PI/2,1.1,.1);line(s,inner(s),0,.7,.1)}
-   for(let i=0;i<n;i++){let s=a+(i+.5)*L,d=side*(st.kerb(s,side)-1.05),[x,z]=place(s,d);if(own(x,z)&&hash(s*3.7,side+a)<share){let r=st.turn(s,d);data.cars.push([x,z,side>0?r:r+Math.PI])}}}}
+   for(let i=0;i<n;i++){let s=a+(i+.5)*L,d=side*(st.kerb(s,side)-1.05),[x,z]=place(s,d);if(own(x,z)&&hash(s*3.7,side+a)<share){let r=st.turn(s,d);data.cars.push([x,z,side>0||ahead?r:r+Math.PI])}}}}
  // The row of the street in the map: cut wherever the traffic gets another width, along the middle of its lanes. The side
  // streets that end on the old line end on the new one.
  for(let area of CITY.areas){let k=area.R.indexOf(st.row);if(k<0)continue

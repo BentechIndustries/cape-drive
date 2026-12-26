@@ -72,6 +72,7 @@ bowl-fronts
 road-kit
 kloof
 kloof-plots
+wale
 fuel
 annandale
 stadium
