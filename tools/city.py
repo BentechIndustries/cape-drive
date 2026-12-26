@@ -180,7 +180,8 @@ BUILT = {'east': [  # Riverlands, all of it drawn by city/riverlands.js
     (2, 'retail', Polygon([(8292.1, 1903.7), (8298.1, 1906.2), (8299.8, 1909.2), (8299.8, 1914.7), (8292.6, 1922.7), (8286.1, 1916.7), (8286.1, 1913.2), (8288.6, 1907.7)])),
     (2, 'retail', Polygon([(8282.1, 1923.7), (8288.6, 1926.2), (8289.8, 1928.7), (8289.1, 1932.2), (8285.6, 1937.7), (8278.6, 1939.5), (8273.4, 1936), (8273.1, 1934.5), (8277.1, 1928.7)]))]}
 # What the map still has there and is gone: the huts of a building yard, and two sheds by the river
-GONE = {'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145)),
+GONE = {'paarden': [shapely.box(6950, 245, 6972, 268)],  # a hut that the map puts across the end of Nereide Street. The stations of the buses are added below BUSWAY
+        'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145)),
                  Polygon([(8490, 1192), (8504, 1192), (8504, 1204), (8490, 1204)])]}  # a train on a bridge
 # Streets without a name of their own, by a point that each passes: metres between the kerbs
 WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
@@ -607,6 +608,8 @@ def riverlands_paving(R):
 BUSWAY = LineString([(7098, 519), (7150, 452), (7202, 411), (7350, 332), (7420, 307), (7500, 281), (7541, 243), (7604, 183), (7646, 122), (7700, 53), (7757, -24), (7803, -88), (7868, -174), (7898, -217), (7934, -270),
                      (7974, -322), (8041, -414), (8075, -463), (8140, -548), (8195, -624), (8226, -664)])  # the red road of the MyCiTi buses through Paarden Eiland. The map leaves it out; this is its middle on aerial pictures
 
+GONE['paarden'].append(BUSWAY.buffer(3.5))  # roofs of the stations, which city/paarden-places.js draws
+
 
 def paarden_paving(R):
     """The road of the buses: tar, and red beside the stations and where streets cross it."""
@@ -630,6 +633,8 @@ def paarden_ground():
 
 
 REST['paarden'] = paarden_ground()
+# no lamps, trees, signs or cars here: the steps of the footbridge over the N1, and the two ramps of Container Road, which come down from the bridge at the harbour
+CLEAR_OF = shapely.union_all([Point(8398, 236).buffer(14), LineString([(6955, 25), (7067.6, -26.4), (7090, -36)]).buffer(6.2), LineString([(6955, 35.5), (7071.1, -18), (7092, -27)]).buffer(6.2)]); shapely.prepare(CLEAR_OF)
 PAVING = {'east': riverlands_paving, 'paarden': paarden_paving}  # paving that goes on top of streets and pavements
 
 
@@ -813,6 +818,7 @@ def build(name):
     at = lambda x, z: (math.floor(x / TILE), math.floor(z / TILE))
     def add(kind, x, z, *more):
         if kind == 'marks' and isles.distance(Point(x, z)) < .3: return
+        if kind != 'marks' and CLEAR_OF.intersects(Point(x, z)): return
         if at(x, z) in tiles: put[at(x, z)][kind].append([r1(x), r1(z), *more])
     houses = [Polygon(b[2]).buffer(0) for b in B]; ht = STRtree(houses)
     railway = shapely.union_all(rails(rows)); shapely.prepare(railway)

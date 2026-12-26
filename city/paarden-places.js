@@ -82,33 +82,32 @@ function factory(p,floors,known){
 const HALVES=[['Paarden Eiland',7564.6,235.4,7582.2,216.5],['Paarden Eiland',7600.1,194.9,7614.8,180],['Neptune',7811.8,-79.5,7824.9,-97.3],['Neptune',7839.4,-120.4,7852.3,-138],['Section',8068.6,-430.7,8082.4,-448.6],['Section',8096.6,-469.4,8111.1,-487.8]]
 function station([name,x,z,u,v]){
  let L=Math.hypot(u-x,v-z),f=grid(x,z,u-x,v-z),W=1.75,F=.35,STEEL=0x5b6266;level(gnd(...f.at(L/2,0)))
- box_('shell',f,L/2,0,-1,L,1+F,W*2,0xb5b2aa);furniture.push([x,z,u,v,W,false])
+ box_('trim',f,L/2,0,-1,L,1+F,W*2,0xb5b2aa);furniture.push([x,z,u,v,W,false])
  for(let s of [-1,1]){for(let i=0;i<6;i++){let w=L/6,[a,b]=f.at((i+.5)*w,s*1.5);for(let e of [-1,1])strip('trim',a-f.uz*.02*e,b+f.ux*.02*e,w-.12,-f.uz*e,f.ux*e,F,2.9,STEEL,19,[2,2,.05,.3])}
   for(let i=0;i<=6;i++)bar(at3(f,i*L/6,s*1.55,F),at3(f,i*L/6+.5,s*1.8,3.2),.16,0xe9e9e4)}
- box_('shell',f,L/2,0,3.15,L+2,.3,4.6,0xe9e9e4);box_('trim',f,L/2,0,3.45,L-1,.12,3,0xb9bab4)
+ box_('trim',f,L/2,0,3.15,L+2,.3,4.6,0xe9e9e4);box_('trim',f,L/2,0,3.45,L-1,.12,3,0xb9bab4)
  for(let [a,h] of [[-1.2,5.6],[-2,4.6],[L+1.2,5.6],[L+2,4.6]])box_('trim',f,a,0,-.2,.22,h,.5,0xd8402f)
  for(let s of [-1,1]){let [a,b]=f.at(L/2,s*2.32);words(name,grid(a,b,f.ux*-s,f.uz*-s),0,3.3,3.6,.3,'#ffffff','#1d3f73')}}
 
 // ================================================================ containers in the yards. Blocks: the middle, the way the boxes lie, how many side by side, end to end and high
-const PAINT=[0x9c3b2e,0xb5452f,0x2f5488,0xd8d6cf,0x3f7a5a,0xc27a35,0x7d2f2b,0x5d6b73,0xc9b13f,0xb8472f],BOX=[6.06,2.44,2.59]
+const PAINT=[0x773f38,0x8a4a3d,0x364b69,0xc5c4c0,0x476856,0x9e754d,0x5f3330,0x596165,0xaea05f,0x8c4c3e],BOX=[6.06,2.44,2.59]
 const STACKS=[[7160,186,.5,.866,5,4,4],[7196,216,.5,.866,4,6,3],[7150,240,.5,.866,3,4,2],[7186,284,.5,.866,3,5,3],[7233,322,.9,-.43,9,5,4],[7262,284,.47,.88,5,4,4],[7292,268,.47,.88,6,3,4],[7321,258,.47,.88,5,3,5],[7352,272,.5,.87,6,4,4],[7380,250,.5,.87,5,4,3],[7304,326,.5,.87,7,2,3],[7345,305,.5,.87,5,3,4],[7378,292,.5,.87,6,4,4],
  [7064,194,.89,-.45,2,5,2],[7004,238,.89,-.45,2,4,2],[7000,318,.89,-.45,2,4,2],[7012,335,.89,-.45,2,4,2],[7000,350,.4,.9,2,2,2],[7150,-180,.5,.866,20,2,4],[7024,-120,.5,.866,14,2,2],[7012,-102,.5,.866,7,2,3],[7286,-292,.5,.866,10,2,3],[7220,-250,.87,-.5,2,8,1]]
-const crate=(f,a,b,y,colour)=>{box_('shell',f,a,b,y,BOX[0],BOX[2],BOX[1],colour,21)}
+const crate=(f,a,b,y,colour)=>{box_('trim',f,a,b,y,BOX[0],BOX[2],BOX[1],colour,21)}
 function stack([x,z,ux,uz,wide,long,high]){
- let f=grid(x,z,ux,uz);level(gnd(x,z));let L=long*6.25,W=wide*2.56
+ let f=grid(x,z,ux,uz);level(gnd(x,z));
  for(let i=0;i<wide;i++)for(let j=0;j<long;j++){let a=(j-(long-1)/2)*6.25,b=(i-(wide-1)/2)*2.56,[X,Z]=f.at(a,b),n=Math.max(1,Math.round(high-dice(X,Z)*1.7));if(roadAt(X,Z)[0]<3.6||houseAt(X,Z))continue
-  for(let h=0;h<n;h++)crate(f,a,b,h*2.6+.02,pick(PAINT,dice(X+h*3.1,Z)))}
- for(let i=0;i<=(wide>1?1:0);i++){let b=(i-.5)*(W-2.5);furniture.push([...f.at(1.2-L/2,b),...f.at(L/2-1.2,b),1.24,false])}
- if(W>6)for(let a=0;a<L;a+=2.4){let q=a+1.2-L/2;furniture.push([...f.at(q,1.2-W/2),...f.at(q,W/2-1.2),1.24,false])}}
+  for(let h=0;h<n;h++)crate(f,a,b,h*2.6+.02,pick(PAINT,dice(X+h*3.1,Z)))
+  furniture.push([...f.at(a-1.85,b),...f.at(a+1.85,b),1.2,false])}}
 
 // ================================================================ wagons on some of the tracks of the yard, one in three with a container, and the buffers
 const WAGONS=[];for(let [n,[,p]] of CITY.paarden.tracks.entries()){let l=0,at=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(l<240||dice(n,3)<.45)continue
  let from=l*(.12+.2*dice(n,5)),to=l*(.45+.3*dice(n,7)),s=from;for(let i=1;i<p.length;i++){let [x,z]=p[i-1],[u,v]=p[i],d=Math.hypot(u-x,v-z)||1;for(;s<=at+d&&s<to;s+=14.6){let t=(s-at)/d;if(s-at>5&&at+d-s>5&&p.length)WAGONS.push([x+(u-x)*t,z+(v-z)*t,(u-x)/d,(v-z)/d,n])}at+=d}}
 function wagon([x,z,ux,uz,n]){
  let f=grid(x,z,ux,uz),k=dice(x,z,1),row=dice(n,11);level(gnd(x,z)+.25);furniture.push([...f.at(-5.6,0),...f.at(5.6,0),1.3,false])
- for(let a of [-4.4,4.4])box_('trim',f,a,0,0,2.4,.9,2,0x1c1d1e);box_('shell',f,0,0,.85,13.4,.35,2.5,0x35302d)
+ for(let a of [-4.4,4.4])box_('trim',f,a,0,-.3,2.4,1.2,2,0x1c1d1e);box_('trim',f,0,0,.85,13.4,.35,2.5,0x35302d)
  if(row<.5){if(k<.85)for(let a of [-3.3,3.3])if(dice(x+a,z)<.8)crate(f,a,0,1.2,pick(PAINT,dice(x,z+a)))}
- else box_('shell',f,0,0,1.2,12.6,row<.75?1.5:2.3,2.7,row<.75?0x4c4a46:pick([0x6e4537,0x7d5141,0x5e5a55],k),21)}
+ else box_('trim',f,0,0,1.2,12.6,row<.75?1.5:2.3,2.7,row<.75?0x4c4a46:pick([0x6e4537,0x7d5141,0x5e5a55],k),21)}
 function buffer([x,z,ux,uz]){let f=grid(x,z,ux,uz);level(gnd(x,z)+.2);for(let b of [-.75,.75]){box_('trim',f,.3,b,0,.3,1.3,.3,0x8d2a22);bar(at3(f,.3,b,1.1),at3(f,-1.4,b,0),.18,0x8d2a22)}box_('trim',f,.5,0,.85,.35,.45,2.5,0xd9d3c4);furniture.push([...f.at(.4,-1.1),...f.at(.4,1.1),.3,false])}
 
 // ================================================================

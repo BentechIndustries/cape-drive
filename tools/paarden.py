@@ -7,12 +7,37 @@ mapped fences and walls are cut where a street or a drive goes through, at the g
 Source: Overture Maps (OpenStreetMap contributors, ODbL). Axes are metres east and south of 18.385 E, 33.916 S.
 """
 import json, os
-import shapely
+import shapely, shapely.ops
 from shapely.geometry import LineString, Point, Polygon, box
 import city, green_point as gp
 from green_point import lines, pts
 
 RIVER = 8012  # the tracks end west of this
+
+
+def closed(walls, houses, ways, tracks):
+    """The fences that go all the way round something. An end is right at a building, at another fence or across a gateway from
+    one. Any other end is led straight on to what stands close by, and a fence for which that fails is left out: the map doesn't
+    say how the real one goes on."""
+    barred = shapely.union_all([ways.buffer(-.6), shapely.MultiLineString(tracks).buffer(2)])
+    walls = [list(map(tuple, w)) for w in walls]
+    while True:
+        kept = []
+        for i, w in enumerate(walls):
+            others = shapely.MultiLineString([o for k, o in enumerate(walls) if k != i]); tips = shapely.MultiPoint([q for k, o in enumerate(walls) if k != i for q in (o[0], o[-1])])
+            w = list(w); right = True
+            if Point(w[0]).distance(Point(w[-1])) > .5:
+                for last in (True, False):
+                    p = Point(w[-1] if last else w[0])
+                    if min(houses.distance(p), others.distance(p)) < 1: continue
+                    if tips.distance(p) < 11 and LineString([p, shapely.ops.nearest_points(p, tips)[1]]).intersects(ways): continue
+                    goals = [shapely.ops.nearest_points(p, g)[1] for g in (houses, others)] + [Point(w[0] if last else w[-1])]
+                    way = [g for g in sorted(goals, key=p.distance) if p.distance(g) < 22 and not LineString([p, g]).intersects(barred)]
+                    if not way: right = False; break
+                    q = (round(way[0].x, 1), round(way[0].y, 1)); w = [*w, q] if last else [q, *w]
+            if right: kept.append(w)
+        if kept == walls: return walls
+        walls = kept
 
 
 def main():
@@ -36,6 +61,7 @@ def main():
         g = LineString(x['w'].exterior.coords) if x['w'].geom_type == 'Polygon' else x['w']
         for l in lines(g.intersection(ring.buffer(-3)).difference(shut)):
             if l.length > 8: walls.append(pts(l.simplify(.3).coords))
+    walls = closed(walls, houses, ways, tracks)
     dump = lambda o: json.dumps(o, separators=(',', ':'))
     open(f'{city.OUT}/paarden-data.js', 'w', encoding='utf8').write(
         '// Made by tools/paarden.py, not by hand. Overture Maps, OpenStreetMap contributors (ODbL).\n'
