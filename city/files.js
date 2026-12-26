@@ -113,6 +113,7 @@ camps-bay
 camps-bay-road
 beach-row
 camps-bay-corner
+camps-bay-drive
 victoria-road
 rondebosch
 rondebosch-main
