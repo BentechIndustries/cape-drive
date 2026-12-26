@@ -37,6 +37,7 @@ const WAKE=250,SLEEP=330 // how near the player comes before they are there, and
 const CLOSE=70 // so near to the player the real shapes of walls, roofs and rocks count. Further off the outlines have to do
 const TOP={male:11.6,female:10.8,young:9.8,baby:6} // metres a second at a full gallop
 const GRIT={male:6,female:4,young:2.6,baby:1.5} // how many blows it takes to beat one
+const BULLET=10 // as many blows as one bullet is worth: enough for the biggest of them
 const JUMPS=7.5,LEAP=3.4 // how far down they jump rather than climb, and how far they jump at somebody, in metres
 const MOODY=.4,FUSE=[9,50] // the chance that a troop is in a bad mood, and the seconds with somebody near until it breaks out by itself
 const TEMPER=[55,85],LONGEST=130 // how long they rage, and at most if they are made angry again, in seconds
@@ -118,7 +119,7 @@ function hop(b,x,y,z,{top=-1e9,wall=null,dir=1,then=null,r=b.r}={}){
 const nose=new T.Quaternion,xAxis_=new V(1,0,0)
 function fly(b,dt){
  let h=b.hop,k=Math.min(1,(h.t+=dt)/h.T),t=Math.min(h.t,h.T)
- if(b.act==='spring'&&b.prey&&k<1){let c=chestOf(b.prey),u=c.x-sin(b.r)*.34-h.x,w=c.z-cos(b.r)*.34-h.z,l=hypot(u,w),go=Math.min(l,(b.prey.me?2:6)*dt);if(l>.01&&l<2.5){h.x+=u/l*go;h.z+=w/l*go}} // it steers a little on the way
+ if(b.act==='spring'&&b.prey&&k<1){let c=chestOf(b.prey),left=b.prey.me?h.T-t:0,[mx,mz]=left?moving(b.prey):[0,0],u=c.x+mx*left-sin(b.r)*.34-h.x,w=c.z+mz*left-cos(b.r)*.34-h.z,l=hypot(u,w),go=Math.min(l,(b.prey.me?2:6)*dt);if(l>.01&&l<2.5){h.x+=u/l*go;h.z+=w/l*go}} // it steers a little on the way
  b.at.set(mix(h.x0,h.x,k),h.y0+h.v*t-h.g*t*t/2,mix(h.z0,h.z,k));if(k===1)b.at.set(h.x,h.y,h.z)
  b.vel.set((h.x-h.x0)/h.T,h.v-h.g*t,(h.z-h.z0)/h.T);b.q.slerpQuaternions(h.q0,h.q1,ramp(0,1,k))
  let flat=hypot(b.vel.x,b.vel.z);if(!h.wall&&flat>1.5)b.q.multiply(nose.setFromAxisAngle(xAxis_,clamp(-Math.atan2(b.vel.y,flat)*.6,-.8,.8)*sin(PI*Math.min(1,k*1.05))))
@@ -255,12 +256,15 @@ function fury(b,dt){
  if(b.act==='worry'){b.still='bite';b.face=b.victim?heading(b,b.victim):null;if(b.t>.5&&!b.bit){b.bit=true;if(b.victim)fight.maul(b.victim,sin(b.r),cos(b.r),.5*b.force);say(b,'snarl')}if(clock>b.until){b.victim=null;b.prey=null;leave(b)}return}
  if(!b.prey||!valid(b.prey,b)||b.prey.h&&!upright(b.prey.h)){b.prey=null;if(!b.act||clock>b.until)next(b);if(!b.prey){b.still=b.sort==='male'?'glare':'stand';if(!b.to&&off(b.at,b.home)>b.home.r){b.to={x:b.home.cx,z:b.home.cz};b.pace=5;b.least=4}return}}
  let p=b.prey,s=locate(p,b),{d,dy}=s;lookAt(b,p)
+ // Whoever runs from them gets no rest: none of them stops to throw, circle or show off, they all run after
+ let chase=p.me&&walk&&(vx*(s.x-b.at.x)+vz*(s.z-b.at.z))/(d||1)>3
+ if(chase&&b.act!=='gather'){if(b.act!=='charge'){b.act='charge';b.phase=''}b.until=Math.max(b.until,clock+2)}
  if(b.act==='charge'){
   b.to={x:s.x,z:s.z};b.least=.6;b.pace=b.top;b.rush=true
   if(p.me&&!walk||p.car){if(d<4.4&&b.speed>2||d<3)aboard(b,p.car||null);else if(clock>b.until)next(b);return}
   if(p.me&&holding()&&d<1.5&&dy<2.5&&dy>-.5){b.to=null;grabLeg(b);return}
   let reach=LEAP*Math.sqrt(b.size)*(p.me?1:.85);if(d<reach&&dy<1.4&&dy>-6){
-   if(p.me&&coming()>HANGS){b.act='circle';b.until=clock+chance(.8,2);return}
+   if(p.me&&coming()>HANGS){if(!chase)b.act='circle',b.until=clock+chance(.8,2);return}
    if(Math.abs(turnTo(heading(b,s)-b.r))>.6){b.pace=2;return}
    if(b.speed>5)spring(b);else{b.act='gather';b.until=clock+.13;b.to=null}}
   else if(clock>b.until||d<2&&dy>=1.4)next(b);return}
@@ -282,7 +286,9 @@ const moving=p=>{if(p.me)return walk?[vx,vz]:[carVX,carVZ];let {h,car}=p,r=h?h.y
 function spring(b){
  let p=b.prey,c=chestOf(p),k=.34,x=c.x,z=c.z;b.to=null
  let [u,w]=moving(p);x+=u*k*.8;z+=w*k*.8
- let dx=x-b.at.x,dz=z-b.at.z,d=hypot(dx,dz)||1;b.act='spring';hop(b,x-dx/d*.34,c.y-.15,z-dz/d*.34,{r:Math.atan2(dx,dz),then:strikes});if(b.d<40)say(b,Math.random()<.6?'snarl':'scream')}
+ let dx=x-b.at.x,dz=z-b.at.z,d=hypot(dx,dz)||1;b.act='spring';hop(b,x-dx/d*.34,c.y-.15,z-dz/d*.34,{r:Math.atan2(dx,dz),then:strikes})
+ if(p.me){let more=Math.max(0,b.hop.T-k*.8);b.hop.x+=u*more;b.hop.z+=w*more} // it aims where the player will be when it lands, however fast they run
+ if(b.d<40)say(b,Math.random()<.6?'snarl':'scream')}
 function strikes(b){
  let p=b.prey;if(!p||!valid(p,b))return fallShort(b)
  let c=chestOf(p),dx=c.x-b.at.x,dz=c.z-b.at.z,d=hypot(dx,dz,c.y-b.at.y)
@@ -540,7 +546,7 @@ function kicked(k){ // the kicks of city/combat.js, as long as the leg is out
  if(!alive.length)return
  let reach=k.kind==='slide'?1.35:1.6,b=ahead(reach,.45);if(!b||k.hit.has(b))return
  if(strike(k.kind,reach))k.hit.add(b)}
-function shotBy(p,u,far,blow=4){ // a bullet of the player's, or something thrown, from p along u: the nearest one in its way
+function shotBy(p,u,far,blow=BULLET){ // a bullet of the player's, or something thrown, from p along u: the nearest one in its way
  let best=null,d=far;for(let b of alive){if(b.mode==='out')continue;let x=b.at.x-p.x,y=b.at.y+.38*b.size-p.y,z=b.at.z-p.z,s=x*u.x+y*u.y+z*u.z;if(s>0&&s<d&&hypot(x-u.x*s,y-u.y*s,z-u.z*s)<.3*b.size+.08){d=s;best=b}}
  if(!best)return null
  hit(best,u.x,u.z,blow,5,2);return {d}}
@@ -607,7 +613,7 @@ function show(){
  for(let b of alive){if(b.mode==='cling')placeOn(b);else if(b.mode==='ride')b.at.copy(b.mother.at);let dx=b.at.x-c.x,dy=b.at.y-c.y,dz=b.at.z-c.z;b.d=hypot(dx,dy,dz);let on=b.d<SEEN&&(b.d<14||dx*front.x+dy*front.y+dz*front.z>-1);if(on&&!b.seen&&b.mode==='ground')plant(b);b.seen=on}
  let fur=new Set(alive.filter(b=>b.seen&&b.d<26&&b.mode!=='ride').sort((a,b)=>a.d-b.d).slice(0,FURRY)),row=0
  for(let b of alive){
-  if(!b.seen||row>=MOST)continue
+  if(!b.seen||row>=MOST){b.t+=dt;continue} // one that nobody looks at gets on with what it does all the same
   if(b.mode==='ride'){solve(b.mother);rideOn(b);pose(b,'ride')}
   if(dt>0||!b.mouth)animate(b,Math.max(dt,1e-3));solve(b);feel(b);if(b.phase)palms.set(b,palm(b,1,palms.get(b)||new V))
   let k=bodies[b.kind],furry=fur.has(b)&&k.coat;store(b,row,furry?1:0);place.compose(here.set(b.at.x-gx,b.at.y,b.at.z-gz),b.q,size.setScalar(b.size))
