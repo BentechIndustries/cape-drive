@@ -154,7 +154,7 @@ const eyeToEye=h=>sees(h.x,height(h)+1.6,h.z,cam.position.x,cam.position.y,cam.p
 function hidden(h){
  let dx=h.x-cam.position.x,dz=h.z-cam.position.z,d=hypot(dx,dz);cam.getWorldDirection(look)
  return d>90||d>12&&dx*look.x+dz*look.z<0||d>16&&!eyeToEye(h)}
-const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.mugging.state().phase==='idle'
+const calm=()=>walk&&!intro&&!arriving&&!mall?.mission&&fight.free()&&hero.grounded&&!CITY.glide?.flying&&!trouble()&&!locals.length&&CITY.patrol.idle()&&CITY.danger.state().phase==='idle'
  &&Math.abs(hero.y-gnd(person.x,person.z))<.6&&roadAt(person.x,person.z)[0]<40
 // On the railway or right beside it, or on a platform
 const TRACK=9

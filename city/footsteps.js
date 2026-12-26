@@ -14,7 +14,7 @@ const OWN=.29 // the player's own steps at a run. SOFT_STEPS in index.html has w
 const FLOOR=3 // up and down counts this many times over, because there is a floor in between
 const IN_CAR=.4
 // how many metres away the player's moves can be heard. A landing depends on how hard it is, up to twice this
-const REACH={run:13,wallrun:12,walk:4.5,crouch:1.2,jump:5,slide:9,roll:8,land:10,climb:2.5,scuff:4}
+const REACH={run:13,wallrun:12,walk:4.5,crouch:1.2,jump:5,slide:9,roll:8,land:10,climb:2.5,scuff:4,shot:75}
 const ON={paving:1,grass:.8,grit:1.25},WET=1.4
 
 // ---- playing them
@@ -40,9 +40,9 @@ CITY.tread=h=>{
  if(h.beat===undefined)return
  let foot=Math.floor(h.beat*2),down=h.trod!==undefined&&foot!==h.trod;h.trod=foot
  if(h.rag||h.rest||h.ride||h.climb||h.drop>0||h.tossed||h.go<.15)return
- let ear=walk?person:pos,kind=h.run?RUN:WALK,flat=hypot(h.x-ear.x,h.z-ear.z);if(flat>kind.far)return
+ let ear=walk?person:pos,kind=h.run||h.tread?RUN:WALK,flat=hypot(h.x-ear.x,h.z-ear.z);if(flat>kind.far)return // h.tread: somebody whom the player is meant to hear
  let d=hypot(flat,FLOOR*(heightOf(h)-(walk?onfoot.hero.y:gnd(ear.x,ear.z))));if(d>kind.far)return
- let loud=kind.loud/(1+(d/kind.half)**1.6)*Math.min(1,(kind.far-d)/4)*(walk?1:IN_CAR),i=top.length
+ let loud=kind.loud/(1+(d/kind.half)**1.6)*Math.min(1,(kind.far-d)/4)*(walk?1:IN_CAR)*(h.run?1:h.tread||1),i=top.length
  while(i&&top[i-1][0]<loud)i--
  if(i<MOST){top.splice(i,0,[loud,h,d,down]);if(top.length>MOST)top.pop()}}
 CITY.steps=()=>{

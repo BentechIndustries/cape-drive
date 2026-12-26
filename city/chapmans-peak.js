@@ -44,6 +44,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   ;(data.local??=[]).push([-1234,16317,20,()=>{ISLANDS.forEach(island);GATES.forEach(gate)}])
   let clear=(x,z)=>{let [a,b]=PLAZA.back(x,z);return Math.abs(a)<30&&Math.abs(b)<13}
   for(let k of ['walls','trees','lamps','cars'])if(data[k])data[k]=data[k].filter(r=>!clear(r[0],r[1]))
+  data.marks=(data.marks||[]).filter(r=>hypot(r[0]+1185.5,r[1]-16424)>15) // nothing is painted on the turning circle
   data.things=(data.things||[]).filter(r=>hypot(r[0]+1264.8,r[1]-16315.3)>2)}}) // a bench that would hang over the slope
 
 // ---------------------------------------------------------------- the stone walls

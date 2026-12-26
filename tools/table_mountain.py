@@ -107,6 +107,11 @@ def paths(area):
     return [(k, n, l) for (k, n), ls in groups.items() for l in gp.lines(linemerge(ls) if len(ls) > 1 else ls[0])]
 
 
+def tar():
+    """The roads of the area as wide as the game draws them."""
+    return shapely.union_all([LineString([q[:2] for q in r[2]]).buffer(r[1] / 2) for r in table('tafelberg.js')['R']])
+
+
 def bench(h, ways):
     """The ground under a path climbs evenly: the model is too coarse for the way a path winds round what is steep.
     Where two legs of a zigzag lie close together each point goes by the nearer one."""
@@ -245,7 +250,9 @@ def main():
         if r['class'] not in ('wall', 'viewpoint') or not r['g'].within(top): continue
         near = shapely.distance(r['g'], shapely.points(X, Z)); under = h[near < 3.6]
         if np.ptp(h[near < 9]) > 5: h = np.maximum(h, np.median(under[under > under.max() - 4]) - np.maximum(0, near - 9) * 5)
-    ways = paths(area.buffer(-16)); h, trod = bench(h, ways)
+    # a footpath ends at the edge of the road it comes to, and the road keeps the ground that tools/area_land.py made level for it
+    road = tar(); ways = [(k, n, g) for k, n, l in paths(area.buffer(-16)) for g in gp.lines(l.difference(road.buffer(.2))) if g.length > 2]; h, trod = bench(h, ways)
+    t = np.clip((6 - shapely.distance(road, shapely.points(X, Z))) / 4.5, 0, 1); h += (base - h) * t * t * (3 - 2 * t)
     q = np.round((h - base) / UNIT).astype(np.int64); q[np.abs(q) < 2] = 0  # elsewhere the game's own ground stays
     if os.environ.get('TABLE_TEST'): np.savez(os.environ['TABLE_TEST'], h=h, base=base, d=d, side=side)
     data = dict(x=X0, z=Z0, w=W, n=N, h=base64.b64encode(squeezed(q)).decode(), paths=[])

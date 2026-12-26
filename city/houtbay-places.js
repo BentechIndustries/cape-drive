@@ -43,9 +43,10 @@ function lifeboat(f,a,b,y){ // seven metres long, with its keel at y
   for(let s of [-1,1]){for(let j=0;j<3;j++){let [A,B,C,D]=[p[j],q[j],q[j+1],p[j+1]].map(([u,o,h])=>at3(f,a+u,b+s*o,y+h));face('shell',[A,B,C,D],[-f.uz*s,j?.05:-.9,f.ux*s],j===2?0xe9e4d8:0xddd5c4);if(j===2)face('shell',[A,B,C,D],[f.uz*s,-.02,-f.ux*s],0x6b5540)}}
   face('shell',[[p[3],-1],[q[3],-1],[q[3],1],[p[3],1]].map(([[u,o,h],s])=>at3(f,a+u,b+s*o,y+h-.3)),up,0x7a6248)}
  for(let [u,h] of [[-1.3,2.6],[1.2,3]])box_('trim',f,a+u,b,y+.6,.11,h,.11,0x6d5238)}
-function umbrella(f,a,b,y,colour=0x1d4d3c){
- let r=1.45,P=(u,v,h)=>at3(f,a+u,b+v,y+h);box_('trim',f,a,b,y,.05,2.5,.05,0xd8d6cf)
- for(let [u,v,s,t,na,nb] of [[-1,-1,1,-1,0,-1],[1,-1,1,1,1,0],[1,1,-1,1,0,1],[-1,1,-1,-1,-1,0]])for(let k of [1,-1])face('shell',[P(u*r,v*r,2.12),P(s*r,t*r,2.12),P(0,0,2.72)],[k*(na*f.ux-nb*f.uz)*.4,k,k*(na*f.uz+nb*f.ux)*.4],colour)}
+// a square sunshade that falls over when a car drives into it
+let cloth;function umbrella(f,a,b,y,colour=0x1d4d3c){
+ let [x,z]=f.at(a,b),foot=at3(f,a,b,y)[1]-gnd(x,z)
+ toppling('umbrella',x,z,()=>{pole(0xd8d6cf,x,foot+1.25,z,.05,2.5,.05);shape(cloth??=new T.ConeGeometry(Math.SQRT1_2,1,4).rotateY(PI/4),colour,x,foot+2.42,z,2.9,.6,2.9,0,Math.atan2(-f.uz,f.ux));furniture.push([x,z,x,z,.06,false])})}
 function wharf(){
  let f=WHARF,P=(a,b,y)=>at3(f,a,b,y),E=ahead(f,-1),W=ahead(f,1),N=aside(f,-1),Q=aside(f,1),tilt=(v,k)=>[v[0]*k,1,v[2]*k]
  level(Math.max(...[[0,-3],[0,20],[0,DEEP],[LONG,0],[LONG,20],[LONG,DEEP],[26,-3]].map(q=>gnd(...f.at(...q))))+.06)
@@ -273,7 +274,6 @@ const HARBOUR=[
  [-3524,15365,p=>shed(p,{high:7.2,wall:0xd5d8d8,type:8,roof:0xcfd1cc,rise:2,doors:4,panes:9})],[-3487,15375,p=>shed(p,{high:7.2,wall:0xd5d8d8,type:8,roof:0xd6d7d2,rise:0})],
  [-3607,15330,p=>shed(p,{high:6.6,wall:0xb9bab5,type:8,roof:0x4a474a,rise:0})],[-3631,15356,p=>shed(p,{high:5.6,wall:0xd5d6d1,type:21,roof:0xecedea,rise:0})],
  [-3474,15337,p=>shed(p,{high:3.8,wall:LILY,type:8,roof:0x59605c,rise:1.8,doors:2,panes:5})],
- [-3767,14912,p=>shed(p,{high:7.4,wall:0x9a7c62,type:18,ruin:true})],[-3735,14876,p=>shed(p,{high:5.4,wall:0x9a7c62,type:18,ruin:true})],
  ...[[-3591,15303],[-3564,15300],[-3650,15261],[-3665,15228],[-3668,15192],[-3697,15178]].map(([x,z])=>[x,z,p=>shed(p,{high:4.2,wall:0xb3aa9a,type:8,ruin:true})])]
 CITY.houtKit={front,ground,sheet,stands,rail,sash,sign,board,boards,ridged,door,umbrella,LILY} // for city/houtbay-village.js
 // canopies and containers that stand in the way of what Street View shows there
