@@ -12,7 +12,7 @@ const LOOKS={
  darkmesh:['mesh',{h:2,col:0x2f3b34}],wire:['mesh',{h:1.4}],concrete:['bars',{h:1.8,col:0xb9b09e,piers:2.6,pales:.055}],plinth:['bars',{h:2.2,foot:.4,wall:BROWN,brick:1,col:GREY,piers:3}],stone:['bars',{h:2.1,foot:.7,wall:0xa79f92,col:BLACK,piers:8}],
  stonebars:['bars',{h:2.2,foot:1.3,wall:0x8d8272,col:GREY,piers:8}],brickwall:['wall',{h:1.75,col:BROWN,brick:1,piers:9}],panels:['wall',{h:1.9,col:0x9c8a70,piers:7}],
  hedged:['hedge',{h:1.85,t:.7,pillars:WHITE}],steep:['bars',{h:2.2,col:GREY,piers:3,step:1}], // white pillars at the gates; short pieces on rough ground
- palisade:['bars',{h:2.2,col:GREY,piers:3}],green:['bars',{h:2.2,col:GREEN,piers:3}],railings:['bars',{h:2,col:BLACK,piers:2.6}],
+ palisade:['bars',{h:2.2,col:GREY,piers:3}],clinker:['bars',{h:1.95,foot:1,wall:0x6a5048,brick:1,col:GREY,piers:6}],green:['bars',{h:2.2,col:GREEN,piers:3}],railings:['bars',{h:2,col:BLACK,piers:2.6}],
  low:['bars',{h:2,foot:.55,wall:PLASTER,col:BLACK,piers:6}],brick:['bars',{h:2.05,foot:.95,wall:BROWN,brick:1,col:GREEN,piers:7}],
  capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
@@ -22,7 +22,8 @@ const LOOKS={
 const USUAL={school:['palisade','green','low','railings','palisade'],kindergarten:['low','railings','green'],college:['low','railings','palisade'],university:['railings','low'],hospital:['low','railings','green'],
  military:['palisade'],substation:['palisade','screen'],plant:['palisade'],works:['palisade'],industrial:['high']}
 // as they really are, by name; a function where one side differs from the next
-const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
+const REAL={"Rondebosch Boys' High School":(x,z)=>z<5760&&x<8530?'clinker':z>6000||z>5920&&x>8670?'wire':'palisade', // brick and railings on Canigou Avenue, low wire along the lower fields
+ 'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
  'Upper Cambridge Sports Field':(x,z)=>z>2310&&x<5130?'high':'palisade','Fort Wynyard':()=>'railings','Mowbray Maternity Hospital':()=>'stonebars','Vista High School':()=>'steep',
  "Herschel Girls' Senior School":()=>'hedged',"Herschel Girls' Preparatory School":(x,z)=>z<8068?'hedged':x<7225?'mesh':'brickwall',"Greenfield Girls' Primary School":()=>'hedged',
  'International School of Cape Town':(x,z)=>z>8400?'green':z<7790?'darkmesh':'hedged','Western Province Preparatory School':(x,z)=>x<6890?'panels':x<7100?'railings':'mesh',
@@ -39,7 +40,7 @@ const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.h
 const ROUND=45 // how far from a house its garden wall can stand
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]]||[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
-for(let site of CITY.sites){
+for(let site of [...CITY.sites,...CITY.paarden.fences]){
  CITY.siteEdits?.[site[1]]?.(site) // what a street file knows better, such as city/kloof-plots.js
  let [,,lines,gates,edge]=site
  for(let l of lines){
