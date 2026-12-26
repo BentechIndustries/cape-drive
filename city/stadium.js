@@ -307,7 +307,7 @@ for(let h of HATCH){
  bar('roof',i,sp(end+1.2,.55,g(end+1.2)-.12),sp(end+1.2,1.75,g(end+1.2)-.12),.1,.3,STEEL)
  put(bin('roof',i),[sp(end+1.25,.55,g(end+1.2)+.18),sp(end+1.25,1.75,g(end+1.2)+.18),sp(end+1.75,1.75,g(end+1.2)+1.2),sp(end+1.75,.55,g(end+1.2)+1.2)],STEEL) // the lid
  sign(over(i,1,t.u1),over(i,2.5,t.u1),t.u1,yTop+.86,1.6,.52,'Roof access|Staff only',{bg:'#d9a514',ink:'#151515'})
- CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
+ CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.g=g;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
 // the wall behind the top row, open at the two bridges
 {let t=TIERS[2],gaps=HATCH.map(h=>[over(h.i,-.8,t.u1),over(h.i,.8,t.u1)]),y=i=>t.y(i,19);round('near',[t.u1,i=>y(i)-1],[t.u1,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1+.003,i=>y(i)-1],[t.u1+.003,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1,i=>y(i)+1.15],[t.u1+.003,i=>y(i)+1.15],PALE,gaps)}
 CITY.rests.push(at(STAIRS[0].i-.3,.78,L6),at(STAIRS[3].i-.3,.78,L6))

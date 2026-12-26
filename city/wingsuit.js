@@ -1,5 +1,5 @@
 'use strict'
-// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, in the gutter behind the steel ring.
+// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, in front of the hatch.
 // Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
 // they play. From then on Space in the air spreads the arms, if there is enough air below: off the stadium for a few
 // seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
@@ -456,9 +456,11 @@ function zip(){ // pulled shut in one go: many small clicks, faster and higher
  let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(c.destination);s.start()}
 
 // ================================================================ where it lies
-// In the gutter on the south-western corner, on the side of Signal Hill, some 100 m from the nearer hatch. A strip of
-// orange cloth on the steel ring flutters over it: that is all there is to see from the rest of the roof.
-const SPOT=(()=>{let P=CITY.stadiumPlan,top=i=>43.5-5.5*P.spoke(i).k,i=54.5,[x,y,z]=P.at(i,.945,top(i)-1.5),q=P.spoke(i);return{x,y,z,out:Math.atan2(q.x,q.z),pole:P.at(54,.905,top(54)-.05)}})()
+// On the glass right in front of whoever climbs out of a hatch. There are two hatches, one on each long side, so the bag
+// waits at the nearer one. The strip of orange cloth on a pole next to it shows from the rest of the roof.
+const SPOTS=CITY.stadiumPlan.HATCH.map(({i,sp,end,g})=>{
+ let q=CITY.stadiumPlan.spoke(i),d=end-2.7,s=1.9,[x,y,z]=sp(d,s,g(d)),rise=g(d+.5)-g(d-.5),up=V(-q.x*rise,1,-q.z*rise).normalize()
+ return{x,y,z,up,out:Math.atan2(q.x,q.z),pole:sp(d-.3,s+1.1,g(d-.3))}}),SPOT={...SPOTS[0]}
 const beside=()=>!owned&&walk&&hero.grounded&&hypot(person.x-SPOT.x,person.z-SPOT.z)<2.2&&Math.abs(hero.y-SPOT.y)<2.1
 const left=(()=>{
  let g=new T.Group(),o=model(),box=(w,h,d,x,y,z,c,ry=0,rx=0)=>{let b=new T.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z),p=b.attributes.position,at=o.n;for(let i=0;i<p.count;i++){o.p.push(p.getX(i),p.getY(i),p.getZ(i));o.c.push(...c);o.uv.push(...PLAIN)}o.n+=p.count;for(let i of b.index.array)o.ix.push(at+i)}
@@ -477,15 +479,18 @@ const left=(()=>{
  c.fillStyle='#1d2b52';c.font='italic bold 34px "Comic Sans MS","Segoe Print","Bradley Hand",cursive';c.save();c.rotate(-.05);c.fillText('Run. Jump.',48,58);c.fillText('Arms out!',52,98);c.font='italic 23px "Comic Sans MS","Segoe Print","Bradley Hand",cursive';c.fillText('back by Monday',52,134);c.restore()
  let tx=CITY.drawnOnce(new T.CanvasTexture(cv));tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
  let tag=new T.Mesh(new T.PlaneGeometry(.30,.19).rotateX(-PI/2+.32),new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.12}));tag.position.set(-.24,.255,.12);tag.rotation.y=.16;full.add(tag)
- g.add(full);g.position.set(SPOT.x,SPOT.y,SPOT.z);g.rotation.y=SPOT.out+PI+.25;g.userData.full=full;scene(g);g.visible=true
+ g.add(full);g.userData.full=full;scene(g);g.visible=true
  for(let m of [g.children[0],...full.children])m.receiveShadow=true
  return g})()
 const ribbon=(()=>{
  let n=12,g=new T.BufferGeometry(),ix=[];for(let i=0;i<n;i++)ix.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);g.setAttribute('position',new T.BufferAttribute(new Float32Array((n+1)*6),3).setUsage(T.DynamicDrawUsage));g.setIndex(ix)
- let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.position.set(...SPOT.pole);m.castShadow=false
+ let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.castShadow=false
  let stick=new T.Mesh(new T.CylinderGeometry(.012,.016,2.05,6).translate(0,1,0),new T.MeshLambertMaterial({color:0xb9bdbd}));dress(stick);stick.position.set(0,0,0);m.add(stick);return m})()
+function lay(spot){Object.assign(SPOT,spot);left.position.set(spot.x,spot.y,spot.z);left.quaternion.setFromUnitVectors(V(0,1,0),spot.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),spot.out+.35));ribbon.position.set(...spot.pole)}
+lay(SPOTS[0])
 function drawSpot(x,z){
- let d=hypot(x-SPOT.x,z-SPOT.z);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
+ let far_=q=>hypot(x-q.x,z-q.z),other=SPOTS.find(q=>q.x!==SPOT.x);if(far_(other)<far_(SPOT)-20)lay(other)
+ let d=far_(SPOT);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
  let a=ribbon.geometry.attributes.position,t=clock_,w=Math.atan2(glide.wind.x,glide.wind.z);for(let i=0;i<=12;i++){let u=i/12,s=u*1.5,sway=.16*u*sin(t*6.5-u*7)+.07*u*sin(t*11+u*5),X=sin(w)*s*.94+cos(w)*sway,Z=cos(w)*s*.94-sin(w)*sway,Y=1.98-.42*u*u+.05*u*sin(t*4.3-u*4);a.setXYZ(i*2,X,Y,Z);a.setXYZ(i*2+1,X,Y-.085,Z)}
  a.needsUpdate=true}
 let clock_=0
