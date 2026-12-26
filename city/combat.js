@@ -341,7 +341,7 @@ function wallBy(h,away,want){
   let a=(n%2?-1:1)*(.55+.16*(n>>1)),off=want===null?0:Math.abs(turnTo(a,want));if(off>.75)continue
   let u=sin(away+a),w=cos(away+a),d=.3;while(d<SWUNG&&!blocked(h.x+u*d,h.z+w*d))d+=.12
   if(d<.4||d>=SWUNG||best&&d+.5*off>=best.cost)continue
-  let X=h.x+u*(d+.3),Z=h.z+w*(d+.3),car=inCar(X,Z,pos.x,pos.z,carTurn(),2.25,1.15)||nearbyCars.some(o=>inCar(X,Z,o.x,o.z,o.r,2.7,1.2))
+  let X=h.x+u*(d+.3),Z=h.z+w*(d+.3),car=inCar(X,Z,pos.x,pos.z,carTurn(),2.25,1.15)||nearbyCars.some(o=>inCar(X,Z,o.x,o.z,o.r,...room(o)))
   if(!car&&!onfoot.solids.first(h.x,h.z,u,w,d+.6,hero.y+1)&&!circleHit(h.x+u*d,h.z+w*d,.28))continue // nothing there to hit
   best={u,w,d,car,cost:d+.5*off}}
  return best}
@@ -720,7 +720,8 @@ function arrest(word,then){if(!out){out={t:0,done:false,word,then};kick=null;if(
 // ---------------------------------------------------------------- people: finding a way
 // Cars are not in circleHit, so they are looked at apart
 const inCar=(x,z,X,Z,r,L,W)=>{let dx=x-X,dz=z-Z;return Math.abs(dx*sin(r)+dz*cos(r))<L&&Math.abs(dx*cos(r)-dz*sin(r))<W}
-const blocked=(x,z,mine=true)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||mine&&inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))||!!CITY.breakin?.door(x,z)
+const room=o=>o.kind==='bus'?[4.75,1.5]:o.kind==='sixty60'?[1.25,.7]:[2.7,1.2] // half as long and half as wide as what nobody walks into
+const blocked=(x,z,mine=true)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||mine&&inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,...room(o)))||!!CITY.breakin?.door(x,z)
 const TURNS=[0,.45,.9,1.4,1.9,2.5]
 // Walks towards (dx,dz), round whatever is in the way. Returns false when shut in.
 function go(h,dx,dz,speed,dt){

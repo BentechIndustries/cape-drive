@@ -260,7 +260,7 @@ This is an Easter egg too, so the game says nothing about it until you stand nex
 
 ## Driving any car
 
-Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses can't. Stand next to one that nobody sits in and press E. If it isn't yours you break into it first. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. They take as long from 0 to 100 km/h as real ones, 10.7 seconds for a double-cab bakkie. Top speeds are all lower than in real life, by as much as the Golf's: 117 km/h instead of 182, and 110 for the bakkie. The rest are estimates. Only the Golf has nitro, and nothing keeps up with it except [the supercar](#the-supercar).
+Every car in the game can be driven: parked or in traffic, minibus taxis, bakkies and the armed response's own bakkie. Only buses and [the delivery bikes](#sixty60-delivery-bikes) can't. Stand next to one that nobody sits in and press E. If it isn't yours you break into it first. `city/garage.js` does this, and `DRIVES` in it holds what each kind is like: how hard it pulls and brakes, its top speed, grip, turning circle, lean, weight and engine sound. They take as long from 0 to 100 km/h as real ones, 10.7 seconds for a double-cab bakkie. Top speeds are all lower than in real life, by as much as the Golf's: 117 km/h instead of 182, and 110 for the bakkie. The rest are estimates. Only the Golf has nitro, and nothing keeps up with it except [the supercar](#the-supercar).
 
 * **One car is the player's.** `ours` in `index.html` says which kind it is, and `pos`, `a`, `v` and `ride` are always about it. A car of the fleet is drawn by the same few draw calls as all the others. The steering wheel, the dials, the dashboard and the player are placed inside it.
 * **The car you leave stays where it is.** The Golf waits too, shown as a dot on the small map. The last eight other cars are kept (`KEPT`). Fast travel takes the car you are driving along, and on foot it puts you in the Golf. Reset always puts you in the Golf, and clears the others away. After a page refresh you are still in the car you had.
@@ -632,6 +632,16 @@ Eight MyCiTi routes run on their real streets: 101, 102, 103, 104, 106, 108, 109
 * **The inside** is only drawn close up, in `interior`. `SEATS` says where people sit, and `hull` what is solid. A taxi or another vehicle with an inside needs its own of both.
 * **How many there are** is set by `OFTEN` and `APART`, and how long they wait by `DWELL`. These numbers are estimates, not the timetable. For somebody waiting on foot beside a stop, a bus sets out after `PATIENCE` seconds and drives there.
 * Streets less than `NARROW` metres wide get no buses, and bus lanes in two-way streets keep a little further from the middle. A car waits for a bus in a bend that both cannot take together. Cars do not overtake a bus at a stop.
+
+### Sixty60 delivery bikes
+
+About one in seventeen of the other cars in the traffic is a delivery motorbike of Checkers Sixty60, from eight in the morning to nine at night (`SHARE` and `HOURS` in `city/sixty60.js`; the share and the end of the day are estimates). They keep off the motorways and the raised roads. The model is an everyday 125 with no maker's name, in teal, with the big box on the back. No photograph is used, and the name is in plain lettering, not the logo.
+
+* **The model** is in `city/sixty60.js`: one mesh in three levels of detail like every other car, with the rider in it. Close up a real body in a helmet takes the rider's place. Their words on the back come from `CITY.guards.reworded`.
+* **Riding** is in `city/sixty60-life.js`. They go with the rest of the traffic (`city/traffic.js`), lean into bends (`o.lean`) and put the left foot down when they stand.
+* **Deliveries:** within 110 metres of the player, about every two or three minutes, a rider pulls over where the kerb is free and a wall, a gate or a door is 3 to 9 metres away. They take the bag there, wait for some seconds, walk back and ride on. The bike stands far enough to the side for a bus to get past. No more than two do so at the same time.
+* **Hit by your car**, the bike falls over and slides, and the rider is thrown off. It counts as running somebody over, so the police may come. The bike is taken away after 40 seconds.
+* They can't be stolen or climbed on. If you punch one, the rider shouts and speeds off.
 
 ## Graphics
 

@@ -3279,6 +3279,8 @@ R.forEach(([n,w,p],id)=>{
 // finish: paint share, roughness, metalness, and what the shader does with it
 const FINISH={paint:[1,.5,0,0],trim:[0,.56,0,0],gloss:[0,.1,0,0],chrome:[0,.16,1,0],alloy:[0,.32,.85,0],tyre:[0,.9,0,0],cloth:[0,.95,0,0],lining:[0,.95,0,0],pane:[0,.04,0,0],
  head:[0,.1,.55,1],tail:[0,.12,0,2],plate:[0,.42,0,3],decal:[1,.5,0,4],shirt:[0,.95,0,5],skin:[0,.8,0,6],hair:[0,.95,0,7],
+ // whoever rides a motorbike, in the colours of the model: city/sixty60.js
+ rider:[0,.85,0,8],helmet:[0,.22,0,8],
  // the sign over the windscreen of a bus, and the leaves of its doors that slide forward (A) and back (B)
  // the steering wheel and the plain dash, which city/garage.js replaces in the car the player drives
  helm:[0,.56,0,.3],dash:[0,.95,0,.3],
@@ -3330,8 +3332,8 @@ const FLEET={
   top:[-1.42,2.56],rail:[[-1.45,2.06],[-1.05,2.155],[-.5,2.2],[1.7,2.2],[2.56,2.14]],roofW:.765,crown:.052,brow:[.33,.2,.3],posts:[[-.72,-.72],[.42,.42],[1.45,1.45]],spokes:0,cap:true,marks:[.29,1.08],flare:.02,stripe:0xf0a80c,
   lamp:[[1.02,.735],[1.97,.735],[1.97,1.0],[1.0,.96]],grille:[[-.8,.78],[.8,.78],[.95,.95],[-.95,.95]],mouth:[[-.8,.38],[.8,.38],[.84,.53],[-.84,.53]],
   rear:[[3.3,.69],[4.1,.69],[4.08,1.26],[3.3,1.26]],plate:.93},
- // the MyCiTi bus has a model of its own, in city/myciti.js, and so has the one supercar, in city/supercar.js
- bus:CITY.buses.shape,supercar:CITY.supercar.shape}
+ // the MyCiTi bus has a model of its own, in city/myciti.js, and so have the one supercar, in city/supercar.js, and the delivery bikes, in city/sixty60.js
+ bus:CITY.buses.shape,supercar:CITY.supercar.shape,sixty60:CITY.sixty60.shape}
 for(let d of Object.values(FLEET))d.half??=[Math.max(...d.side.map(q=>q[1]))+d.flare,Math.max(d.bow[1]+Math.max(...d.tail.map(q=>q[1])),d.bow[0]-Math.min(...d.nose.map(q=>q[1])))]
 const standing=[],fleetMix=['hatch','hatch','hatch','city','city','sedan','sedan','suv','suv','suv','bakkie','bakkie','halfton','taxi']
 const parkingPaint=[0xf0f0ec,0xf0f0ec,0xe4e4e0,0xb9bcbe,0x8b8f92,0x33373a,0x1d1f21,0x8c1f22,0x28405e,0x5d6a5c,0xc9c1ad]
@@ -3912,6 +3914,7 @@ const floorOf=({axles},W,arch,a,b)=>{let z=[a,...axles.flatMap(c=>[c-arch,c+arch
 function fleetCar(d,level){
  if(d===FLEET.bus)return CITY.buses.build(level)
  if(d===FLEET.supercar)return CITY.supercar.build(level)
+ if(d===FLEET.sixty60)return CITY.sixty60.build(level)
  let k=kit(),fine=level===2,n=(a,b,c)=>[c,b,a][level],EDGE=.045,lift=[.03,.012,.005][level],SEAL=0x0c0d0e,BLACK=0x15171a,WHITE=0xffffff
  let wide=through(d.side),front=through(d.nose),rear=through(d.tail),waist=through(d.waist),rail=through(d.rail)
  let {za,zb,cf,cr,belt,cowl,axles,wheel:R,brow}=d,low=d.side[0][0],L=Math.max(...d.tail.map(q=>q[1])),W=Math.max(...d.side.map(q=>q[1])),arch=R+(d.clad?.055:.042)
@@ -4149,7 +4152,7 @@ function drawMarkings(g){
   for(let [c,q] of [['#ffb81c',21],['#000000',16]]){g.fillStyle=c;g.beginPath();g.moveTo(0,30-q);g.lineTo(q*1.3,30);g.lineTo(0,30+q);g.fill()}g.restore()}
  {let [x,y,w,h]=MARKINGS.exit;g.fillStyle='#17181a';g.fillRect(x,y,w,h);g.fillStyle='#ffffff';g.textAlign='center';g.font='bold 23px Arial';g.fillText('NOODUITGANG',x+w/2,y+25,w-10);g.fillText('EMERGENCY EXIT',x+w/2,y+50,w-10)}
  g.fillStyle='#4a4d50';g.textAlign='center';for(let [t,k,f] of [['HIACE','hiace','bold 40px Arial'],["Ses'fikile",'sesfikile','38px Arial']]){let [x,y,w,h]=MARKINGS[k];g.font=f;g.fillText(t,x+w/2,y+h*.8,w)}}
-const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,140);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
+const plates9=picture(512,PLATES,g=>{drawMarkings(g);CITY.buses.signs(g,SIGNS,140);CITY.sixty60.signs(g);['CA 418 207','CA 73 615','CY 226 40','CA 905 332','CF 118 54','CA 57 781','CA 640 119','CY 81 306'].forEach((s,i)=>{let y=i*113;g.fillStyle='#e9e8dc';g.fillRect(0,y,512,113);g.strokeStyle='#22292e';g.lineWidth=5;g.strokeRect(7,y+7,498,99);g.fillStyle='#1c2830';g.font='bold 84px Arial';g.textAlign='center';g.fillText(s,256,y+87,450)})})
 // run holds how far the wheels have rolled, brake light, headlight and who is in the car (0 for nobody, see city/riders.js).
 // Four turns more on the first number are for a car with the player in it as a passenger, which is lighter inside.
 // Of the car the player drives, the first number also says how far the front wheels are turned: 100 for each hundredth of a radian from -.7 on
@@ -4199,7 +4202,7 @@ function fleetPaint(m,dents,give){
  if(look.w>4.5){ // the people, by seat; city/riders.js has the same sums
   float seat=floor(fract(look.w)/.03+.5),id=fract(abs(run.w)*16.),t=fract(id*5.+seat*.618);
   t=seat>11.5?(id<.55?.05:.35):seat>.5?(t<.66?.05:t<.995?.35:.9):t<.25?.05:t<.55?.35:.9;
-  if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
+  if(look.w>7.5);else if(look.w>6.5)vColor=vec3(.012,.009,.008);else if(look.w>5.5)vColor=mix(vec3(.09,.04,.022),vec3(.46,.27,.18),t);else vColor=.06+.5*fract(id*vec3(7.3,11.1,17.9)+seat*vec3(.37,.61,.83));}`)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n if(hub<90.){rollBy(objectNormal,rolled);objectNormal.xz=turned*objectNormal.xz;}else if(look.w<4.5){tilt(objectNormal,position,dentA);tilt(objectNormal,position,dentB);}')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  if(hub<90.){float high=hub<0.?wheel.x:wheel.y;transformed-=vec3(0.,high,hub);rollBy(transformed,rolled);float side=sign(position.x)*track;transformed.xz=turned*(transformed.xz-vec2(side,0.))+vec2(side,0.);transformed+=vec3(0.,high,hub);}
@@ -4233,7 +4236,7 @@ bool gone9(vec4 d){return abs(d.z)>${SHATTER}&&d.x*vRaw.x>0.&&abs(vRaw.z-d.y)+.2
  return m}
 function fleetShadow(dents){
  let m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,dents,{give:{value:1.03}});s.vertexShader=DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crush(transformed);')}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,dents,{give:{value:1.03}});s.vertexShader='attribute vec4 run;\n'+DENTS_V+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n crush(transformed);if(look.w>7.5&&run.w<=0.)transformed=vec3(0.,.5,0.);')} // nobody on the bike, no shadow of them
  return m}
 const fleetModels={}
 // room for so many cars of one shape: the body, and with it the clear glass if there is any
@@ -4251,6 +4254,7 @@ function fleetLevel(shapes,materials,room,shadow){
 function standFleet(o){
  let d=FLEET[o.kind],c=cos(o.r+PI),s=sin(o.r+PI),[f,b]=d.axles,t=d.half[0]-.12,high=o.up>.3?gnd(o.x,o.z)+o.up:0,Y=(x,z)=>{let X=o.x+x*c+z*s,Z=o.z-x*s+z*c;return high?deckAt(X,Z,high+.6)?.y??high:as(o.level??GROUNDED,()=>footing(X,Z))}
  let fl=Y(-t,f),fr=Y(t,f),rl=Y(-t,b),rr=Y(t,b),u=(fr+rr-fl-rl)/(4*t),v=(rl+rr-fl-fr)/(2*(b-f)),y=(fl+fr+rl+rr)/4-v*(f+b)/2;if(o.shaking){u+=o.shaking.roll;v+=o.shaking.nose} // punched, city/tempers.js
+ if(o.lean)u+=o.lean // a motorbike in a bend, to the left when more than 0
  let k=1/Math.sqrt(1+u*u+v*v)
  // right, up and back of a car lying on the plane y = u x + v z
  let up=[-u*k,k,-v*k],h=hypot(1,u),R=[1/h,u/h,0],B=cross(R,up),e=(o.matrix??=new Float32Array(16)),w=q=>[q[0]*c+q[2]*s,q[1],q[2]*c-q[0]*s]
@@ -4297,7 +4301,7 @@ function dentedModel(kind,level){
  list.push(l.dented=fleetLevel(l.made.map(o=>bendy(o.geometry,kind,level)),l.made.map(o=>o.material),FLEET[kind].only||60,l.body.customDepthMaterial));return l.dented}
 const fleetView=new T.Frustum(),fleetBall=new T.Sphere(new T.Vector3(),3.2),fleetEye=new T.Matrix4(),FLEET_NEAR={low:[13,45],standard:[22,70],high:[32,95]}
 // picks a level for every car in reach and hands each model its list for this frame
-function showFleet(lists=[standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[],CITY.rank?.cars||[]]){
+function showFleet(lists=[standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[],CITY.rank?.cars||[],CITY.sixty60.fallen||[]]){
  let [near,mid]=FLEET_NEAR[quality],reach=reachOf(),{x,z}=cam.position
  cam.updateMatrixWorld();fleetView.setFromProjectionMatrix(fleetEye.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
@@ -4908,7 +4912,7 @@ function crowdStep(dt){
  if(!h.rag)h.manner?.pose?.(h,dt)
  drawWalker(h)}
  CITY.buses.folk(drawWalker)
- CITY.seated?.draw(dt)
+ CITY.seated?.draw(dt);CITY.sixty60.draw?.()
  crowdEnd()}
 
 let steeringVelocity=0,slip=0,sideways=0,lastTrack=null,trackIndex=0
@@ -5018,7 +5022,7 @@ let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03
 lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.half[0]-.12,ride.y)}
 // A car of the traffic or of the armed response that slows down by `drop` m/s in dt. Only an emergency stop leaves marks.
 function skidOther(o,drop,dt){
-if(drop<5.2*dt||o.speed<1.5||o.kind==='bus'||!o.matrix||!o.rubber&&o.speed<5){o.rubber=null;o.locked=0;return}
+if(drop<5.2*dt||o.speed<1.5||o.kind==='bus'||o.kind==='sixty60'||!o.matrix||!o.rubber&&o.speed<5){o.rubber=null;o.locked=0;return}
 if((o.locked=(o.locked||0)+dt)<.1)return
 let d=FLEET[o.kind],s=sin(o.r),c=cos(o.r)
 o.rubber=rub(o.rubber,o.x-d.axles[1]*s,o.z-d.axles[1]*c,s,c,d.half[0]-.12,o.matrix[13],.3)}
@@ -5553,6 +5557,7 @@ const rides=()=>trains.length?[...trains,...nearbyCars]:nearbyCars,halfOf=o=>o.h
 // Moving traffic is solid on foot as well, set down where the car is now
 function trafficSolid(o){
  if(o.kind==='bus')return CITY.buses.solid(o)
+ if(o.kind==='sixty60')return CITY.sixty60.solid(o)
  if(o.solidAt===o.s)return o.solid
  let out=[],n=new T.Vector3();(o.shape||fleetSolid)(o,(...q)=>{n.set((q[4]-q[1])*(q[8]-q[2])-(q[5]-q[2])*(q[7]-q[1]),(q[5]-q[2])*(q[6]-q[0])-(q[3]-q[0])*(q[8]-q[2]),(q[3]-q[0])*(q[7]-q[1])-(q[4]-q[1])*(q[6]-q[0]));if(n.length()>1e-6)out.push([q,Math.abs(n.normalize().y)])})
  o.solidAt=o.s;return o.solid=out}
@@ -5679,12 +5684,12 @@ let carrier=null // {o: the car, at: its matrix and r: its heading when the body
 function carAt(x,y,z,pad){
  return rides().find(o=>{if(!o.matrix)return false
   let [w,l]=halfOf(o),dx=x-o.x,dz=z-o.z,c=cos(o.r),s=sin(o.r),up=y-o.matrix[13],p=o.climb&&pad===GRIP?.08:pad // a train has no mirrors, and the edge of a platform is close
-  return Math.abs(dx*c-dz*s)<w+p&&Math.abs(dx*s+dz*c)<l+p&&up>.2&&up<(o.tall||(o.kind==='bus'?3.1:2.6))})}
+  return Math.abs(dx*c-dz*s)<w+p&&Math.abs(dx*s+dz*c)<l+p&&up>.2&&up<(o.tall||(o.kind==='bus'?3.1:o.kind==='sixty60'?1.5:2.6))})}
 // the car that carries the feet when they stand at height y
 function carUnder(y){
  let {x,z}=person;if(!mall?.on){let bus=CITY.buses.busAt(x,y,z);if(bus)return bus}if(mall?.on||y-footing(x,z)<.2)return null
  let on=(o,X,Z)=>trafficSolid(o).some(([p,up])=>up>=.55&&Math.abs(heightOn(p,0,X,Z)-y)<.08)
- return rides().find(o=>{if(!o.matrix||hypot(o.x-x,o.z-z)>halfOf(o)[1]+.7)return false
+ return rides().find(o=>{if(!o.matrix||o.kind==='sixty60'||hypot(o.x-x,o.z-z)>halfOf(o)[1]+.7)return false
   if(on(o,x,z))return true
   for(let i=0;i<6;i++)if(on(o,x+.2*cos(i*PI/3),z+.2*sin(i*PI/3)))return true // one foot over the edge
   return false})||null}
@@ -5728,7 +5733,7 @@ function grabCar(dx,dz){
  if(grabTrain(dx,dz))return true
  let {x,z}=person
  for(let o of nearbyCars){
-  if(!o.matrix||!(o.speed>1)||o===carrier?.o||Math.abs(hero.y-o.matrix[13])>1.6)continue
+  if(!o.matrix||!(o.speed>1)||o.kind==='sixty60'||o===carrier?.o||Math.abs(hero.y-o.matrix[13])>1.6)continue
   let [w,l]=FLEET[o.kind].half,c=cos(o.r),s=sin(o.r),X=x-o.x,Z=z-o.z,a=X*c-Z*s,b=X*s+Z*c,A=a-clamp(a,-w,w),B=b-clamp(b,-l,l),far=hypot(A,B)
   if(Math.abs(A)>1.3||Math.abs(B)>1.6||far<.01||-((A*c+B*s)*dx+(B*c-A*s)*dz)/far<.35)continue
   let side=Math.abs(a)>w,n=Math.sign(side?a:b),ix=side?-n*c:-n*s,iz=side?n*s:-n*c // into the car
@@ -7280,7 +7285,7 @@ function draw(now){
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.rank?.step(dt);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.homeGarage?.step?.(dt);CITY.board?.step(dt);CITY.passenger?.step(dt);CITY.danger?.step(dt);CITY.guards?.step(dt);CITY.strollers?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.rank?.step(dt);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.sixty60.step?.(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.homeGarage?.step?.(dt);CITY.board?.step(dt);CITY.passenger?.step(dt);CITY.danger?.step(dt);CITY.guards?.step(dt);CITY.strollers?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)

@@ -11,6 +11,7 @@ const {chromium}=require('playwright'),path=require('path')
  await page.goto('file://'+path.resolve(__dirname,'../index.html'),{timeout:180000})
  await page.waitForFunction(()=>typeof CITY!=='undefined'&&CITY.playable&&CITY.crash,null,{timeout:180000,polling:300})
  await page.evaluate(()=>CITY.playable)
+ await page.evaluate(()=>{window.kinds=Object.keys(FLEET).filter(kind=>kind!=='sixty60')}) // a delivery bike is knocked over instead, see city/sixty60-life.js
  const results=await page.evaluate(()=>{
   launching=false;paused=true // the game's own loop stands still, the steps are made here
   // Beach Road in Sea Point, looking along it. Lines are given as across, ahead, across, ahead
@@ -47,10 +48,10 @@ const {chromium}=require('playwright'),path=require('path')
    out.push(['plates after hitting the '+name,{near,far},near>-.003&&far<.1])}
   CITY.crash.repair();const left=Math.abs(sum()-whole);out.push(['repaired',{near:left,far:left},left<.001])
   // driving into the tail of another car, one of each kind, dents it there and nowhere else
-  for(const kind in FLEET){
+  for(const kind of kinds){
    const [x,z]=at(0,14+FLEET[kind].half[1]),o={kind,x,z,r:A,paint:[1,1,1],tag:0,edges:[]};standFleet(o);nearbyCars.push(o)
    run('into the back of a '+kind,[],0,14,1.5,gas,q=>{const [hit,other]=o.dents||[[],[]];q.other=o.dents&&`pushed in ${Math.abs(hit[3]*100).toFixed(0)} cm`;return q.dented&&Math.abs(hit[1])>FLEET[kind].half[1]*.8&&Math.abs(hit[3])>.05&&hit[1]*hit[3]<0&&!other[2]&&!other[3]});nearbyCars.length=0}
-  for(const kind in FLEET)if(kind!=='bus'){
+  for(const kind of kinds)if(kind!=='bus'){
    const [x,z]=at(0,14+FLEET[kind].half[0]),o={kind,x,z,r:A+Math.PI/2,paint:[1,1,1],tag:0,edges:[]};standFleet(o);nearbyCars.push(o)
    run('into the side of a '+kind,[],0,18,1.5,gas,q=>{const [hit]=o.dents||[[]];q.other=o.dents&&`pushed in ${Math.abs(hit[2]*100).toFixed(0)} cm`;return Math.abs(hit[0])>FLEET[kind].half[0]*.8&&Math.abs(hit[2])>SHATTER&&hit[0]*hit[2]<0});nearbyCars.length=0}
   // Some things are lifted onto the hills by the graphics card, others carry their own height. The shadow has to do as its owner does, or it lies metres away
@@ -79,7 +80,7 @@ const {chromium}=require('playwright'),path=require('path')
   const triangle=(name,p,q,s)=>{let n=face(p),m=face(q);if(!n||!m)return null;if(dot(n,s)<0){n=n.map(v=>-v);m=m.map(v=>-v)}return {name,p,q,n,m}}
   // the cars that are drawn many at a time are bent by the graphics card. This is the same sum, see DENTS_V in index.html
   const GIVE=1.03,give=name=>/^(paint|cloth|dash|lining|helm)/.test(name)?GIVE:/^plate/.test(name)?2-GIVE:1
-  for(const kind in FLEET){
+  for(const kind of kinds){
    const {half:[W,L],axles,wheel,wheel2=wheel,crush}=FLEET[kind],sill=crush.sill.value,track=crush.track.value,model=dentedModel(kind,2)
    const push=(dents,x,y,z)=>dents.reduce((s,d)=>{const k=crash.pushedIn(d,sill,x,y,z);return [s[0]+d[2]*k,s[1]+d[3]*k]},[0,0])
    const pieces=(dents,skip)=>{const all=[];for(const {geometry:g} of model.made){const P=g.attributes.position.array,N=g.attributes.normal.array,H=g.attributes.hub.array,ix=g.index.array
@@ -104,7 +105,7 @@ const {chromium}=require('playwright'),path=require('path')
   // the graphics card and the sums above must agree on where a point goes, and on which lamps and mirrors are gone
   {const N=512,g=new T.BufferGeometry(),set=(k,n,f)=>g.setAttribute(k,new T.BufferAttribute(Float32Array.from({length:n*N},f),n)),target=new T.WebGLRenderTarget(N,1,{type:T.FloatType}),scene=new T.Scene();let far=0,wrong=0
    const o=new T.Points(g);o.frustumCulled=false;scene.add(o);set('at',1,(_,i)=>i);set('hub',1,()=>99)
-   for(const kind in FLEET){
+   for(const kind of kinds){
     const {half:[W,L],crush}=FLEET[kind],r=(a,b)=>a+Math.random()*(b-a),dents=[[.6*W,-L,.02,.3],[-W,crush.mirror.value.y<9&&crush.mirror.value.x<5?crush.mirror.value.y+.2:0,.18,-.01]],lost=crash.lost(kind,dents).filter(q=>Math.abs(q.from[0])<5) // the bus has no mirrors
     // the first points are the middles of the lamps, and the mirrors. The others keep clear of the mirrors, which fold away
     set('position',3,(_,i)=>{const n=Math.floor(i/3),k=i%3,q=lost[n];return q?q.from[k]:k===0?r(-1,1)*Math.min(W,crush.mirror.value.x):k===1?r(.2,crush.sill.value+.1):r(-L,L)});set('look',4,(_,i)=>{const q=lost[Math.floor(i/4)];return i%4===3&&q&&q.what<2?q.what+1:0})
