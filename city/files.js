@@ -31,6 +31,7 @@ tafelberg
 newlands-cricket
 railway
 signal
+east
 kirstenbosch
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
@@ -43,6 +44,7 @@ flights
 public-steps
 walls
 pavement
+road-signs
 finsbury
 villas
 strathmore-houses
@@ -72,6 +74,7 @@ map-view
 bakoven-land
 llandudno-land
 victoria-land
+east-land
 houtbay-land
 tafelberg-land
 karbonkelberg-land
@@ -99,6 +102,8 @@ road-kit
 kloof
 kloof-plots
 wale
+strand
+darling
 fuel
 annandale
 annandale-corner
@@ -109,6 +114,7 @@ quays
 bokaap
 camps-bay
 camps-bay-road
+beach-row
 camps-bay-corner
 victoria-road
 rondebosch
@@ -119,6 +125,8 @@ rosendale-road
 claremont-blocks
 claremont-main
 vineyard-road
+riverlands
+m5-places
 kerbs
 lanes
 by-hand
@@ -146,6 +154,8 @@ skyline
 islands
 freeway
 city
+worn-data
+who
 lions-head
 near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
@@ -183,10 +193,12 @@ wharf
 near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
-near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
 statues
 murals
 // the car and its sounds, and the player on foot
+hero-look-data
+hero-look
 cockpit
 skid-data
 car-sounds
@@ -195,9 +207,12 @@ splash
 footsteps-data
 footsteps
 flow
+limbs
+airs
 boxing
 ragdoll
 combat
+weapons
 batons
 climbers
 climbing
@@ -209,11 +224,16 @@ banner-plane
 wingsuit
 residents
 patrol
+gunfire-data
+pistol
+gunfire
+firearm
 armed
 response
 witnesses
 police
 doors
+own-doors
 riders
 hustle
 knock-data
@@ -223,13 +243,15 @@ carjack
 bailout
 breakin
 garage
+boarding
 seated
 passenger
 rank-life
 rank-people
 tempers
 bystanders
-mugging
+danger-data
+danger
 mall-guards
 interior
 stadium-guards

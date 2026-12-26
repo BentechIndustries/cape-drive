@@ -19,6 +19,8 @@ import shapely as geo
 # Rendered roads, sidewalks, plazas, promenades, paths, sand, courts, pools,
 # tracks, water, sports fields and rail ballast. Grass and open land remain.
 HARD = {0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13}
+# Areas that are roads over open ground, as in tools/city.py
+WILD = ('signal', 'victoria', 'tafelberg')
 # Enclose the two paved courts, leaving the trees on the outer school grounds.
 WESTERFORD = [(7361, 5851), (7415, 5870), (7389, 5938), (7341, 5922)]
 # The close aerial (zoom 18) shows two distinct crowns in the southern court.
@@ -123,6 +125,11 @@ def build(folder, only=()):
     reject(walls, 1.05)
     for tris in np.array_split(np.concatenate(ground), 5):
         reject(geo.polygons(tris), .65)
+    # Beside a road over open ground there is no pavement, and whoever cuts a bend would hit a trunk at its edge.
+    for area in WILD:
+        table = json.JSONDecoder().raw_decode(Path(f'city/{area}.js').read_text()[10:])[0]
+        for _,width,line,*_ in table['R']:
+            reject([geo.LineString([p[:2] for p in line])], width/2+2)
     matched = aerial(folder, x, z) if folder else np.ones(len(rows), bool)
     checked = {(a,b) for a,b,k in json.loads(Path('tools/beach_trees.json').read_text()) if k!='-'}
     # Street and aerial references for the seafront take priority over RGB,
