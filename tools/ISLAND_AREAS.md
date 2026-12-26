@@ -38,7 +38,7 @@ because every area is levelled on the same grid. Check each seam by driving over
 
 The sea begins at `CUT` in `tools/island.py`. No street may run into the beach or the sea.
 
-* The coast road goes all along the edge: M5, Prince George Drive, De Waal Road, Allen Way, Roscommon Road, Bergvliet Road, Firgrove Way.
+* The coast road goes all along the edge: the M5, Baden Powell Drive and Chapman's Peak Drive.
   Leave out what branches off on the sea side, and end what crosses it at the coast road, as a plain T junction.
 * Where that road is the edge of the map it is a beach road: lawn with palms, a promenade, a low sea wall with openings, and sand. `tools/seafront.py`
   sets all of it out from the edge of the tar, so it follows every bend, and `city/seafront.js` draws it. To give another road a front, add its area
@@ -46,8 +46,8 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
   the road ahead that nobody has built yet. The order is: `city.py` and `area_land.py` once for the area, `seafront.py`, `island.py` for the new shore,
   and then all the steps below again. A wide river gets a gap with a footbridge by itself. `CITY.seafront.kit` has the pieces one by one, for a beach
   set out by hand.
-* A freeway that would go on ends in a wide turning loop back to its other side. The M3 ends that way at Firgrove Way.
-* Chapman's Peak Drive ends at a viewpoint with a turning circle, about (-1217, 16346), before the shore.
+* South of the last streets the edge has a road of its own, from the corner of the M5 at (9868, 13400) to Chapman's Peak Drive: `tools/south_road.py`.
+  Streets that reach the edge end on it (`JOINS`), the M3 too.
 * Trains run to Diep River and turn back. The Cape Flats line is left out.
 * The map may move further south later, so keep what you leave out easy to add: cut it by a ring or a list, do not edit the tables.
 

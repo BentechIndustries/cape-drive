@@ -1,6 +1,7 @@
 'use strict';
-// Chapman's Peak Drive from Hout Bay up to where the map ends: the stone walls on its sea side, the toll plaza with its four
-// lanes, booths and boom gates, and the turning circle just past it. In reality the road goes on round the mountain to Noordhoek.
+// Chapman's Peak Drive from Hout Bay up to the toll plaza with its four lanes, booths and boom gates, and the stone walls on its
+// sea side. In reality the road goes on round the mountain to Noordhoek. Here it goes down to the beach road in the south
+// instead (tools/south_road.py), with the same walls: that part is made up.
 // Lanes, booths, gates and the control building stand where the map has them. The canopy, the islands and the walls were set
 // out from aerial pictures, and their heights are estimates. Every stone is made up.
 {
@@ -44,7 +45,6 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   ;(data.local??=[]).push([-1234,16317,20,()=>{ISLANDS.forEach(island);GATES.forEach(gate)}])
   let clear=(x,z)=>{let [a,b]=PLAZA.back(x,z);return Math.abs(a)<30&&Math.abs(b)<13}
   for(let k of ['walls','trees','lamps','cars'])if(data[k])data[k]=data[k].filter(r=>!clear(r[0],r[1]))
-  data.marks=(data.marks||[]).filter(r=>hypot(r[0]+1185.5,r[1]-16424)>15) // nothing is painted on the turning circle
   data.things=(data.things||[]).filter(r=>hypot(r[0]+1264.8,r[1]-16315.3)>2)}}) // a bench that would hang over the slope
 
 // ---------------------------------------------------------------- the stone walls
@@ -56,7 +56,7 @@ function wall(points){ // points with null where there is none; short gaps close
  for(let p of points){if(p&&run.length){let q=run.at(-1),l=hypot(p[0]-q[0],p[1]-q[1]);if(l<.4)continue;if(l>LONG*2.2||!free((p[0]+q[0])/2,(p[1]+q[1])/2))flush()}if(p)run.push(p);else flush()}
  flush()}
 const FROM=CITY.chapmans={from:15010} // north of here the road runs between houses
-for(let a of CITY.areas)if(a.name==='houtbay')for(let [name,wide,line,way] of a.R)if(name==="Chapman's Peak Drive"&&!way){
+for(let a of CITY.areas)if(a.name==='houtbay'||a.name==='peak')for(let [name,wide,line,way] of a.R)if(name==="Chapman's Peak Drive"&&!way){
  let sides=[[],[]],left=0
  each(line,(x,z,l,r,X,Z,U,V)=>{let dx=(U-X)/l,dz=(V-Z)/l
   for(let d=left;d<l;d+=LONG){let cx=X+dx*d,cz=Z+dz*d
