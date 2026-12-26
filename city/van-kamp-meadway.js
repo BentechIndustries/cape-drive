@@ -24,32 +24,32 @@ const lower={K:KV,name:'Van Kamp Street',from:8,length:128,zones:[[21,117,-38,-5
  snap:[53,-3.5,53,-4.3],kerbs:[{'-1':[[3.4,-3.5],[10,-4.3],[53,-4.3]],1:[[3.5,3.5],[56.2,3.5]]},{'-1':[[53,-4.3],[118,-4.3],[136,-3.6]],1:[[53,3.5],[136,3.5]]}],
  houses:[
   // a white gable over two storeys and a terrace, with the garage and the front door in the wall by the pavement
-  {stand:[27,-7],more:(y,F)=>{F.box(27.2,-10.9,y+8.35,.16,7,.1,GREY);for(let e of [-1,0,1])F.box(27.2+e*1.5,-10.9,y+8.6,e?.7:1.5,1.1,.08,0x3a4650,{type:13});for(let d of [23.2,31.2])F.box(d,-9.8,y+3.5,5,.26,.26,WHITE);F.box(27.2,-9.9,y+6.2,.2,8.6,2,WHITE,{kind:'shell'})},
+  {tall:0.9,stand:[27,-7],more:(y,F)=>{F.box(27.2,-10.9,y+8.35,.16,7,.1,GREY);for(let e of [-1,0,1])F.box(27.2+e*1.5,-10.9,y+8.6,e?.7:1.5,1.1,.08,0x3a4650,{type:13});for(let d of [23.2,31.2])F.box(d,-9.8,y+3.5,5,.26,.26,WHITE);F.box(27.2,-9.9,y+6.2,.2,8.6,2,WHITE,{kind:'shell'})},
    wings:[{r:[23,31.4,-25,-11],h:8.4,f:3,roof:'gable',run:'o',pitch:.5,over:.4,col:0xc9cbca,win:WIDE,dark:1},{r:[31.4,36,-24,-11],h:6.2,f:2,roof:'flat',win:TALL,dark:1},{r:[21.2,28.6,-11,-6.8],h:3.3,f:1,roof:'flat',rail:'bars',rim:.2,win:NONE,doors:[garage(R,25.9,2.9,WHITE)],front:[[R,22.4,WHITE]]},{r:[28.6,36,-11,-6.9],h:3,f:1,roof:'flat',rail:'bars',rim:.2,win:NONE,doors:[garage(R,33,4.4,WHITE)],front:[[R,29.7,TEAK]]}]},
   // the low house with the red-brown roof: a verandah on white columns and a small dormer
   {stand:[45,-9],more:(y,F)=>{for(let d of [38.8,42.4,46.6,50.4])F.box(d,-11.2,y,3,.34,.34,WHITE);F.box(41.8,-15.6,y+5.1,1.1,2.5,1.4,WHITE,{kind:'shell'});F.box(41.8,-14.86,y+5.3,.8,2.1,.08,0x3a4650,{type:13})},
    wings:[{y:3,r:[38.2,51,-25,-11],h:.35,f:1,roof:'hip',pitch:.52,over:.4,col:0x8d4a36,win:NONE,on:[[41,48,-14.4,-12.6,'solar']]},{r:[38.4,50.8,-25,-13.4],h:3.1,f:1,roof:'flat',rim:0,win:TALL,front:[[R,44.4,DARKWOOD]]},{r:[38.4,50.8,-29,-25],h:3,f:1,roof:'flat',col:0x8d9395,win:SMALL}],stacks:[[48.4,-20,7.4,WHITE]]},
   // twin houses: two steep gables side by side, three floors, slatted balconies on both upper ones
-  {stand:[61,-9],more:(y,F)=>{for(let [a,b] of [[54.8,60.9],[61.1,67.2]]){let m=(a+b)/2;for(let i=0;i<9;i++)F.box(a+.35+i*(b-a-.7)/8,-11,y+9.05,.14,.1,2.6,0xd9d9d4);F.box(m,-9.75,y+9,.2,b-a,.12,0xd9d9d4);for(let d of [a+.15,b-.15])F.box(d,-9.8,y,9,.2,.2,0xc9c6bd);F.box(m,-12.32,y+9.9,1.3,1.4,.08,0xd7d9d8,{type:21})}},
+  {tall:0.87,stand:[61,-9],more:(y,F)=>{for(let [a,b] of [[54.8,60.9],[61.1,67.2]]){let m=(a+b)/2;for(let i=0;i<9;i++)F.box(a+.35+i*(b-a-.7)/8,-11,y+9.05,.14,.1,2.6,0xd9d9d4);F.box(m,-9.75,y+9,.2,b-a,.12,0xd9d9d4);for(let d of [a+.15,b-.15])F.box(d,-9.8,y,9,.2,.2,0xc9c6bd);F.box(m,-12.32,y+9.9,1.3,1.4,.08,0xd7d9d8,{type:21})}},
    wings:[[54.8,60.9],[61.1,67.2]].map(([a,b])=>({r:[a,b,-30,-12.4],h:9.6,f:3,roof:'gable',run:'o',pitch:.72,over:.3,col:0x767c80,wall:0xdadbd8,win:WIDE,dark:1,decks:[[R,a+.1,b-.1,3,2.6,'solid',0x8f9393],[R,a+.1,b-.1,6.2,2.6,'solid',0x8f9393]],on:[[(a+b)/2-2,(a+b)/2-.7,-26,-22,'glass']]}))},
   {stand:[53,-12],wings:[{r:[51.2,54.4,-28,-14],h:2.9,f:1,roof:'lean',to:['d-'],pitch:.06,col:0x8d9395,win:NONE,doors:[garage(R,52.8,2.6,COAL,21)]}]},
   // a silver hip roof behind a long pale wall
-  {stand:[76,-9],wings:[{r:[69.8,82.4,-26,-12.2],h:4.4,f:1,roof:'hip',pitch:.55,over:.5,col:0xa3a9ac,wall:CREAM,win:TALL,dark:1},{r:[71.4,82,-29.4,-26],h:2.9,post:1,slats:1,col:WHITE},{r:[80.4,85.2,-12,-6.8],h:2.8,f:1,roof:'flat',rim:.35,win:NONE,doors:[garage(R,83,2.9,WHITE)]}]},
+  {tall:0.9,stand:[76,-9],wings:[{r:[69.8,82.4,-26,-12.2],h:4.4,f:1,roof:'hip',pitch:.38,over:.5,col:0xa3a9ac,wall:CREAM,win:TALL,dark:1},{r:[71.4,82,-29.4,-26],h:2.9,post:1,slats:1,col:WHITE},{r:[80.4,85.2,-12,-6.8],h:2.8,f:1,roof:'flat',rim:.35,win:NONE,doors:[garage(R,83,2.9,WHITE)]}]},
   // cream and flat: a wide balcony over a stone-clad ground floor, an open terrace with a rail on the roof
-  {stand:[90,-8],more:(y,F)=>{F.box(90.6,-10.3,y+7.3,.3,11.2,2,CREAM,{kind:'shell'})},
+  {tall:0.87,stand:[90,-8],more:(y,F)=>{F.box(90.6,-10.3,y+7.3,.3,11.2,2,CREAM,{kind:'shell'})},
    wings:[{r:[85.4,95.4,-27,-11],h:7.4,f:2,roof:'flat',rail:'bars',rim:.25,wall:CREAM,win:WIDE,dark:1,decks:[[R,85.4,95.4,3.8,2,'bars',CREAM]],skins:[[R,85.6,88,.1,3.4,0xb09a7c,25],[R,92.6,95.2,.1,3.4,0xb09a7c,25]]},{r:[95.4,99.3,-26.6,-11.4],h:6.6,f:2,roof:'flat',wall:CREAM,win:TALL,dark:1}]},
   // pink, with a big dark hip roof
-  {stand:[106,-8],wings:[{r:[100.8,111.2,-28,-10.4],h:4.2,f:1,roof:'hip',pitch:.82,over:.6,col:0x6f6660,wall:PINK,win:TALL,front:[[R,106,DARKWOOD]]}]},
+  {stand:[106,-8],wings:[{r:[100.8,111.2,-28,-10.4],h:4.2,f:1,roof:'hip',pitch:.52,over:.6,col:0x6f6660,wall:PINK,win:TALL,front:[[R,106,DARKWOOD]]}]},
   // the block of two storeys before the shops, a red lean-to along the pavement
   {stand:[121,-8],wings:[{r:[116.8,127.6,-16,-9.8],h:6.5,f:2,roof:'flat',rim:.35,wall:PINK,win:RIBBON,dark:1,skins:[[R,119.6,125,3.2,6.6,WHITE,8,[2.7,.7,.9,2.4]]]},{r:[118,127.6,-9.8,-7],h:2.3,f:1,roof:'lean',to:[L],pitch:.25,over:.2,col:0x9a3f34,wall:PINK,win:NONE,doors:[garage(R,125.4,2.8,0x6b4a34,21,2.1)]}]},
   // the other side: two storeys under a grey-mauve roof behind a clipped garden
   {stand:[50,12],more:(y,F)=>{for(let d of [46.6,49.8,53])F.box(d,13.2,y,2.9,.3,.3,WHITE);F.box(49.8,14,y+2.9,.22,7.4,2.2,WHITE,{kind:'shell'})},
    wings:[{r:[43.2,58.6,15,33],h:5.7,f:2,roof:'hip',pitch:.42,over:.6,col:0x9a8f90,win:TALL,front:[[L,49.8,DARKWOOD]]},{r:[38.6,43.2,21,27],h:3,f:1,roof:'hip',pitch:.4,col:0x9a8f90,win:SMALL}],stacks:[[50.4,28,9.6,WHITE]]},
   // the hall of the church: a plain plastered gable and a double door
-  {stand:[78,9],more:(y,F)=>{F.box(78.3,10.4,y,2.7,2.3,.14,0x5a3f2e,{type:7});F.box(78.3,9.9,y+2.9,.16,2.9,1.2,WHITE);F.box(80.6,10.42,y+1.5,.55,.8,.06,0x4a4038);for(let i=0;i<3;i++)F.box(78.3,10-i*.32,y-.5-i*.17,.5,3,.4,0x8d5a42,{type:20})},
+  {tall:0.92,stand:[78,9],more:(y,F)=>{F.box(78.3,10.4,y,2.7,2.3,.14,0x5a3f2e,{type:7});F.box(78.3,9.9,y+2.9,.16,2.9,1.2,WHITE);F.box(80.6,10.42,y+1.5,.55,.8,.06,0x4a4038);for(let i=0;i<3;i++)F.box(78.3,10-i*.32,y-.5-i*.17,.5,3,.4,0x8d5a42,{type:20})},
    wings:[{r:[73.6,82.8,10.5,33],h:5.4,f:1,roof:'gable',run:'o',pitch:.6,over:.25,col:0x7b3a35,wall:0xe8e4da,win:NONE,wins:{'d-':[3.6,.34,1.4,3.6],'d+':[3.6,.34,1.4,3.6]}},{r:[75.4,81.2,33,35],h:2.8,f:1,roof:'flat',win:NONE}]},
   // the church: a curved gable above round windows, a low porch before it, buttresses of red brick along its sides
-  {stand:[89.4,12],more:(y,F)=>{for(let i=0;i<20;i++){let a=i/20,t=a+.025,half=t<.42?5.05-2.2*(t/.42)**.6:2.75*Math.sqrt(Math.max(0,1-((t-.42)/.58)**2));F.box(89.5,15,y+5.9+a*3.7,.2,2*half,.4,0xe8e4da,{kind:'shell'})}
+  {tall:0.92,stand:[89.4,12],more:(y,F)=>{for(let i=0;i<20;i++){let a=i/20,t=a+.025,half=t<.42?5.05-2.2*(t/.42)**.6:2.75*Math.sqrt(Math.max(0,1-((t-.42)/.58)**2));F.box(89.5,15,y+5.9+a*3.7,.2,2*half,.4,0xe8e4da,{kind:'shell'})}
     for(let [e,h,q] of [[0,6.6,.75],[-2.6,4.6,.5],[2.6,4.6,.5]])for(let k=-3;k<=3;k++)F.box(89.5+e+k*q*.27,14.78,y+h-Math.sqrt(1-(k/3.6)**2)*q,2*Math.sqrt(1-(k/3.6)**2)*q,q*.28,.06,0x4b5a66,{type:13})
     for(let o of [17,21,25,29])for(let e of [-1,1])F.box(89.5+e*5.35,o,y-.5,4.6,.8,.7,BRICK,{type:20});for(let i=0;i<5;i++)F.box(89.6,10.3-i*.34,y-.3-i*.17,.4,3,.36,0x9c4a3a,{type:20})},
    wings:[{r:[84.5,94.5,15,34],h:5.9,f:1,roof:'gable',run:'o',pitch:.55,over:.1,col:0xb86a42,wall:0xe8e4da,win:NONE,wins:{'d-':[4,.24,1.6,4.4],'d+':[4,.24,1.6,4.4]}},{r:[87,92.2,10.6,15],h:3.5,f:1,roof:'gable',run:'o',pitch:.55,over:.2,col:0xb86a42,wall:0xe8e4da,win:NONE,front:[[L,89.6,0x5a3f2e]]},{r:[92.4,95.8,28.4,33.6],h:3,f:1,roof:'flat',win:SMALL}]},
@@ -76,14 +76,14 @@ const upper={K:KX,name:'Van Kamp Street, upper end',from:8,length:80,zones:[[30,
  kerbs:{'-1':[[3.5,-3.5],[10,-4],[76,-4],[85.7,-3.5]],1:[[3.5,3.5],[10,3.8],[78,3.8],[88.2,3.5]]},
  houses:[
   // the villa under black hip roofs: two storeys above a yard with three garages, its pool towards Central Drive
-  {stand:[46,-13],more:(y,F)=>{for(let d of [51.4,53.8,56.2,58.6])F.box(d,-12.2,y,3.7,.34,.34,BEIGE);F.box(55,-13.2,y+7.7,.24,10.8,1.8,BEIGE,{kind:'shell'})},
+  {tall:0.9,stand:[46,-13],more:(y,F)=>{for(let d of [51.4,53.8,56.2,58.6])F.box(d,-12.2,y,3.7,.34,.34,BEIGE);F.box(55,-13.2,y+7.7,.24,10.8,1.8,BEIGE,{kind:'shell'})},
    wings:[{r:[41,64,-26,-15],h:7.8,f:2,roof:'hip',pitch:.68,over:.6,col:0x2e3236,wall:BEIGE,win:TALL,dark:1},{r:[50,60,-24,-13.6],h:7.8,f:2,roof:'hip',pitch:.68,over:.6,col:0x2e3236,wall:BEIGE,win:WIDE,dark:1,decks:[[R,50.2,59.8,3.9,1.7,'bars',BEIGE]]},{r:[60,63.8,-18,-14.4],h:4,f:1,roof:'flat',rail:'bars',wall:BEIGE,win:WIDE,dark:1},
     {r:[40,49.8,-15.4,-14],h:4.4,f:1,roof:'flat',rim:.5,wall:BEIGE,win:NONE,doors:[41.8,44.9,48].map(d=>garage(R,d,2.5,0x5a2f28,21,2.4))},{r:[38.8,41,-25,-17],h:3.2,f:1,roof:'flat',rail:'bars',wall:BEIGE,win:NONE}],stacks:[[56,-21,12.6,BEIGE,1,.8]]},
   {stand:[66,-16],wings:[{r:[65.2,67.6,-18,-15.4],h:2.7,post:1,col:WHITE}]},
   // the flat garage beside it
   {stand:[34,-8],wings:[{r:[30.8,37.4,-16,-9.4],h:2.9,f:1,roof:'flat',rim:.3,col:0x9b9d9c,win:NONE,doors:[garage(R,34.2,4.8,WHITE)]}]},
   // the other side: a long house of bare concrete, the upper floor standing out over the lower one, a lap pool all along it
-  {stand:[49,9],more:(y,F)=>{F.box(50.4,10.6,y+4.05,4.4,10.2,.8,0x9b9d9b,{kind:'shell'});F.box(47.6,10.16,y+6.3,1.1,4,.08,0x3a4650,{type:13});F.box(53,10.16,y+5,2.6,2.6,.08,0x3a4650,{type:13})},
+  {tall:0.87,stand:[49,9],more:(y,F)=>{F.box(50.4,10.6,y+4.05,4.4,10.2,.8,0x9b9d9b,{kind:'shell'});F.box(47.6,10.16,y+6.3,1.1,4,.08,0x3a4650,{type:13});F.box(53,10.16,y+5,2.6,2.6,.08,0x3a4650,{type:13})},
    wings:[{r:[45.4,54.8,11,34],h:8.4,f:2,roof:'flat',rim:.2,wall:0x9b9d9b,cap:0xb1b3b1,col:0x8f9494,win:WIDE,dark:1,wins:{[L]:NONE}},{r:[43.6,45.4,23,33.6],h:4.2,f:1,roof:'flat',rail:'glass',wall:0x9b9d9b,win:WIDE,dark:1}]},
   // a mauve roof over two storeys, the garage by the pavement
   {stand:[64,10],wings:[{r:[58.4,69.2,14,31.4],h:5.4,f:2,roof:'hip',pitch:.5,over:.5,col:0x7d6f76,win:TALL,on:[[61.6,65,20,27,'glass']]},{r:[68.6,75.4,9.6,15.6],h:2.8,f:1,roof:'flat',rim:.3,col:0x7d6f76,win:NONE,doors:[garage(L,72.6,4.4,WHITE)]}]},
@@ -108,7 +108,7 @@ const field={K:KM,name:'The Meadway',from:8,length:118,zones:[[-2,23,-52,-5],[22
  kerbs:[{'-1':[[1.4,-3.5],[19.7,-3.4]],1:[[3.6,3.5],[22.9,3.7]]},{'-1':[[19.7,-3.4],[115.9,-3.1],[152.9,-3.5]],1:[[19.7,3.7],[70,3.8],[116,3.9],[152.9,3.6]]}],
  houses:[
   // a balcony under a small gable, garages in a high white wall
-  {stand:[31,8],more:(y,F)=>{F.box(32.2,13.4,y+6.9,.26,11,3,WHITE,{kind:'shell'});for(let d of [27.2,37])F.box(d,12.1,y+4.6,2.4,.3,.3,WHITE);for(let e of [-1,0,1])F.box(31.4+e*1.3,12.9,y+7.2,e?.7:1.2,1.1,.08,0x4b5a66,{type:13})},
+  {tall:0.9,stand:[31,8],more:(y,F)=>{F.box(32.2,13.4,y+6.9,.26,11,3,WHITE,{kind:'shell'});for(let d of [27.2,37])F.box(d,12.1,y+4.6,2.4,.3,.3,WHITE);for(let e of [-1,0,1])F.box(31.4+e*1.3,12.9,y+7.2,e?.7:1.2,1.1,.08,0x4b5a66,{type:13})},
    wings:[{r:[27,37.2,14.6,27],h:7,f:2,roof:'hip',pitch:.4,over:.5,col:0xa3a9ac,win:TALL,wins:{[L]:WIDE}},{y:6.6,r:[28.6,34.2,13,20],h:.5,f:1,roof:'gable',run:'o',pitch:.72,over:.35,col:0xa3a9ac,win:NONE},{r:[26.8,37.3,12,14.6],h:3.8,f:1,roof:'flat',rim:1,win:TALL},{r:[24,27.6,8,28],h:3.4,f:1,roof:'flat',col:0x8d9395,win:NONE,doors:[garage(L,26,2.4,WHITE)]},{r:[33.2,36.9,6.9,12],h:3.3,f:1,roof:'flat',rim:.2,win:NONE,doors:[garage(L,34.8,2.4,WHITE)]}]},
   // the red roof: a Cape Dutch gable beside a gabled balcony
   {stand:[45,9],more:(y,F)=>{for(let i=0;i<18;i++){let a=i/18,t=a+.028,wide=t<.45?4.4-1.9*(t/.45)**.6:t<.52?2.9:2.3*Math.sqrt(Math.max(0,1-((t-.52)/.48)**2));F.box(42.4,12.7,y+4.7+a*2.9,.17,wide,.36,WHITE,{kind:'shell'})}for(let d of [45.2,48.4,51.4])F.box(d,11.1,y,4.5,.16,.16,WHITE);F.box(46.6,12.7,y+5.6,1.3,2.6,.08,0x4b5a66,{type:13})},
@@ -125,12 +125,12 @@ const field={K:KM,name:'The Meadway',from:8,length:118,zones:[[-2,23,-52,-5],[22
      for(let d of [86.5,101]){F.box(d,o+3.4,y+10,.5,.6,4.4,G,{kind:'shell'});F.box(d,o+5.5,y,10.5,.7,.7,G,{kind:'shell'})}F.box(94.4,7.4,y+2.75,.22,3,1.6,G)},
    wings:[{r:[89.2,99.4,15.4,30],h:10.4,f:3,roof:'flat',rim:.3,wall:CREAM,col:0xb7b4ac,win:WIDE,dark:1},{r:[86.6,89.2,18,29],h:7,f:2,roof:'flat',wall:0x8f8a80,win:SMALL},{r:[96.4,101.4,6.9,12.4],h:2.9,f:1,roof:'flat',rim:.25,wall:0xa49d90,win:NONE,doors:[garage(L,98.9,3.9,0x39424a,6,2.4)]}]},
   // long pale slabs over glass, one above the other, a tall chimney at the side
-  {stand:[109,9],more:(y,F)=>{let S=0xb9b8b2;for(let [h,o,a,b] of [[4.4,11,103,116.4],[6.5,12.2,103.2,115],[8.8,12.8,103.4,113.6]])F.box((a+b)/2,o+4,y+h,.38,b-a,8,S,{kind:'shell'});F.box(104.2,17.6,y,11.8,1.5,1.2,0x8f8a80,{kind:'shell'})
+  {tall:1.15,stand:[109,9],more:(y,F)=>{let S=0xb9b8b2;for(let [h,o,a,b] of [[4.4,11,103,116.4],[6.5,12.2,103.2,115],[8.8,12.8,103.4,113.6]])F.box((a+b)/2,o+4,y+h,.38,b-a,8,S,{kind:'shell'});F.box(104.2,17.6,y,11.8,1.5,1.2,0x8f8a80,{kind:'shell'})
      for(let [h,o,a,b] of [[4.78,11.2,103.2,116.2],[6.88,12.4,103.4,114.8]])F.box((a+b)/2,o,y+h,.9,b-a,.05,0xcfe4e6,{kind:'rail',type:14})},
    wings:[{r:[103.4,116.4,13.6,30],h:4.4,f:2,roof:'flat',rim:0,wall:0xb9b8b2,win:WIDE,dark:1},{y:4.4,r:[103.6,114,15.4,30],h:2.2,f:1,roof:'flat',rim:0,wall:0xb9b8b2,win:WIDE,dark:1},{y:6.6,r:[103.8,112.6,15.8,30],h:2.3,f:1,roof:'flat',rim:.1,rail:'bars',wall:0xb9b8b2,win:WIDE,dark:1},{r:[110.4,116.6,9.4,13.6],h:2.2,f:1,roof:'flat',rim:.1,rail:'glass',wall:0xb9b8b2,win:NONE}]},
  ],
  // the sports hall across the street: red brick between white posts, a low green roof
- angled:[[[3.4,-16.2],[19.4,-19.2],[{stand:[8,-1],more:(y,F)=>{for(let a of [.1,4.1,8.2,12.2,16.1])F.box(a,.12,y-.6,5+(a>4&&a<13?(a>8&&a<9?1.9:.9):.1),.24,.24,WHITE);for(let a of [7,9.4])F.box(a,.06,y+4.7,.8,1,.08,0x3f5f4a,{type:22});F.box(13.8,.06,y+1.9,1.1,2.4,.06,0x3f4aa0)},
+ angled:[[[3.4,-16.2],[19.4,-19.2],[{tall:0.88,stand:[8,-1],more:(y,F)=>{for(let a of [.1,4.1,8.2,12.2,16.1])F.box(a,.12,y-.6,5+(a>4&&a<13?(a>8&&a<9?1.9:.9):.1),.24,.24,WHITE);for(let a of [7,9.4])F.box(a,.06,y+4.7,.8,1,.08,0x3f5f4a,{type:22});F.box(13.8,.06,y+1.9,1.1,2.4,.06,0x3f4aa0)},
    wings:[{r:[0,16.2,-30.4,0],h:4.6,f:1,roof:'gable',run:'o',pitch:.21,over:.25,col:0x4f6152,brick:1,wall:0x8a4a38,win:NONE,wins:{'d+':[5,.5,2.6,3.8],'d-':[5,.5,2.6,3.8]},doors:[['d+',-5,2.6,2.3,0x3f5f4a,7]]},{r:[16.2,18.6,-30,-14],h:2.8,f:1,roof:'lean',to:['d-'],pitch:.12,col:0x4f6152,brick:1,wall:0x8a4a38,win:SMALL}]}]]],
  lines:[
   // the sports field behind a dark fence, one gate to the hall and one at the end by the beach
@@ -157,18 +157,18 @@ const oaks={K:KN,name:'The Meadway, upper end',from:26,length:106,zones:[[37.5,1
   {stand:[48,-7],more:(y,F)=>{for(let d of [42,45,48,51,54])F.box(d,-11.2,y+3.1,2.4,.34,.34,WHITE);F.box(48,-12.2,y+5.4,.22,14.4,2.6,CREAM,{kind:'shell'});for(let d of [42.6,45.4,48.2,51,53.6])for(let e of [-.75,.75])F.box(d+e,-13.35,y+6.05,1.5,.42,.08,WHITE)},
    wings:[{r:[40,55.6,-24,-13.4],h:8.4,f:3,roof:'hip',pitch:.3,over:.5,col:0xd9d9d4,wall:CREAM,win:[2.8,.36,.6,2.1],decks:[[R,40.8,55.2,5.6,2.4,'bars',CREAM]]},{r:[49.4,55.6,-35,-24],h:8.2,f:3,roof:'hip',pitch:.3,over:.4,col:0xd9d9d4,wall:CREAM,win:TALL},{r:[46.2,56.4,-13.4,-7],h:3,f:1,roof:'flat',rail:'bars',rim:.2,wall:CREAM,win:NONE,doors:[garage(R,51.4,3.9,WHITE)],front:[[R,47.6,DARKWOOD]]},{r:[39.4,46.2,-13.4,-7.6],h:2.7,f:1,roof:'flat',rail:'bars',rim:.2,wall:CREAM,win:NONE,doors:[garage(R,42.6,4.2,WHITE)]}],stacks:[[44,-19,11.2,CREAM]]},
   // white and grey, three floors with columns on both balconies, behind a paved court
-  {stand:[67,-9],more:(y,F)=>{for(let h of [3.7,6.9])for(let d of [60.6,63.8,70.2,73.4])F.box(d,-11.5,y+h,2.8,.34,.34,WHITE);F.box(67,-12.3,y+9.7,.34,14,2.2,WHITE,{kind:'shell'})},
+  {tall:0.94,stand:[67,-9],more:(y,F)=>{for(let h of [3.7,6.9])for(let d of [60.6,63.8,70.2,73.4])F.box(d,-11.5,y+h,2.8,.34,.34,WHITE);F.box(67,-12.3,y+9.7,.34,14,2.2,WHITE,{kind:'shell'})},
    wings:[{r:[60,74,-29,-13.4],h:9.9,f:3,roof:'hip',pitch:.32,over:.5,col:0x6d747a,wall:0xe4e4df,win:TALL,dark:1,wins:{[R]:WIDE},decks:[[R,60.2,73.8,3.5,2.2,'bars',WHITE],[R,60.2,73.8,6.7,2.2,'bars',WHITE]],doors:[garage(R,63,3.6,GREY),garage(R,71,3.6,GREY)],front:[[R,67,DARKWOOD]]},{r:[69,74,-33,-29],h:9.6,f:3,roof:'flat',col:0x6d747a,wall:0xe4e4df,win:TALL,dark:1}]},
   // the big cream block with rows of columns, on a garden held up by a wall with a criss-cross railing
   {stand:[87,-7.4],more:(y,F)=>{for(let h of [2.6,5.9,9.1])for(let d of [80.9,84.6,88.4,92.1])F.box(d,-9.7,y+h,2.9,.42,.42,CREAM,{kind:'shell'});F.box(86.5,-10.4,y+11.9,.4,12.4,2.6,CREAM,{kind:'shell'});for(let h of [5.55,8.8])lattice(F,80.6,92.4,-9.5,y+h,1);lattice(F,76.8,99.8,-7.3,y+2.85,.95)},
    wings:[{r:[76.6,100,-29,-7.1],h:2.6,f:1,roof:'flat',rim:.25,wall:SAND,cap:SAND,col:0x6f8a4a,win:NONE},{r:[80.4,92.6,-28,-11.4],h:12.1,f:4,roof:'flat',rim:.4,wall:CREAM,col:0xd9d9d4,win:TALL,wins:{[R]:WIDE},dark:1,decks:[[R,80.4,92.6,5.5,2.1,0,CREAM],[R,80.4,92.6,8.75,2.1,0,CREAM]]},{r:[92.6,97,-22,-16],h:9.2,f:3,roof:'flat',rim:.3,wall:CREAM,col:0xd9d9d4,win:TALL,dark:1}]},
   // the other side: red tiles behind a green fence, under big trees
-  {stand:[42,8],wings:[{r:[39.8,50,10.2,25.6],h:3.5,f:1,roof:'hip',pitch:.62,over:.5,col:0xa8472f,win:TALL,front:[[L,43,DARKWOOD]]},{r:[33.4,41,16.4,23.6],h:3.5,f:1,roof:'hip',pitch:.62,over:.5,col:0xa8472f,win:TALL},{r:[32.4,39.8,14.8,17],h:2.7,f:1,roof:'flat',col:0x9b9d9c,win:NONE}],stacks:[[38,20,6.6]]},
+  {tall:0.92,stand:[42,8],wings:[{r:[39.8,50,10.2,25.6],h:3.5,f:1,roof:'hip',pitch:.62,over:.5,col:0xa8472f,win:TALL,front:[[L,43,DARKWOOD]]},{r:[33.4,41,16.4,23.6],h:3.5,f:1,roof:'hip',pitch:.62,over:.5,col:0xa8472f,win:TALL},{r:[32.4,39.8,14.8,17],h:2.7,f:1,roof:'flat',col:0x9b9d9c,win:NONE}],stacks:[[38,20,6.6]]},
   {stand:[52,10],wings:[{r:[50.4,54,11,16.4],h:2.5,f:1,roof:'flat',rim:.15,col:0x9b9d9c,win:NONE,doors:[garage(L,52.2,2.6,TEAK,21)]}]},
   // a silver roof, the white garage in front
   {stand:[82,9],wings:[{r:[79,88.8,10.6,27.6],h:4,f:1,roof:'hip',pitch:.45,over:.4,col:0xb9bdbd,wall:0xdfe0dc,win:TALL},{r:[73,82,16.6,26],h:4,f:1,roof:'hip',pitch:.45,over:.4,col:0xb9bdbd,wall:0xdfe0dc,win:TALL},{r:[85.2,91.6,8.6,15],h:3.1,f:1,roof:'flat',rim:.3,win:NONE,doors:[garage(L,88.3,4.2,WHITE)]}]},
   // the modern house on the corner: black window boxes under white rims, a dark fence of slats
-  {stand:[102,9],more:(y,F)=>{F.box(98.8,13.2,y+6.5,.4,8.6,1.8,WHITE,{kind:'shell'});F.box(107,13.2,y+6.5,.4,5.4,1.8,WHITE,{kind:'shell'})},
+  {tall:0.88,stand:[102,9],more:(y,F)=>{F.box(98.8,13.2,y+6.5,.4,8.6,1.8,WHITE,{kind:'shell'});F.box(107,13.2,y+6.5,.4,5.4,1.8,WHITE,{kind:'shell'})},
    wings:[{r:[94.6,103,14,24],h:6.6,f:2,roof:'flat',rim:.35,col:0x3c4144,wall:0xd9dad7,win:WIDE,dark:1},{r:[104.4,109.6,14,24],h:6.6,f:2,roof:'flat',rim:.35,col:0x3c4144,wall:0xd9dad7,win:WIDE,dark:1},{r:[103,104.4,15,23],h:5.6,f:2,roof:'flat',wall:0x5b6063,win:NONE},{r:[93.2,99.4,7,14],h:2.7,f:1,roof:'flat',rim:.15,rail:'glass',wall:0x5b6063,cap:COAL,win:NONE,doors:[garage(L,95.6,4,0x3f4447,21)],front:[[L,98.6,0x3f4447]]}]},
  ],
  // the second red roof, at an angle, its front to the side road
