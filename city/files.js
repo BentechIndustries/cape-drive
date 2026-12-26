@@ -58,6 +58,7 @@ villas
 strathmore-finish
 strathmore-houses
 strathmore
+lincoln-park
 homes-data
 homes
 homes-open
