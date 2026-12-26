@@ -26,6 +26,7 @@ newlands-ground
 bakoven
 llandudno
 victoria
+houtbay
 newlands-cricket
 railway
 signal
@@ -33,6 +34,12 @@ kirstenbosch
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
+stairs
+slopes
+plants
+lay
+flights
+public-steps
 walls
 pavement
 finsbury
@@ -43,6 +50,7 @@ homes-open
 south-landmarks
 victoria-wharf
 foreshore
+hospital
 landmarks
 castle
 tree-sites
@@ -57,6 +65,8 @@ bakoven-land
 llandudno-land
 victoria-land
 kirstenbosch-land
+houtbay-land
+houtbay-harbour-data
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -64,6 +74,7 @@ newlands-rugby
 station
 parade
 rivers
+ponds-data
 places
 suburbs
 shops
@@ -71,17 +82,23 @@ uses
 storeys
 fronts
 bowl-fronts
+road-kit
+kloof
+kloof-plots
 fuel
 annandale
 stadium
 quays
 bokaap
 camps-bay
+camps-bay-road
+camps-bay-corner
 rondebosch
 rondebosch-main
 claremont-blocks
 claremont-main
 vineyard-road
+kingsbury
 // what drives and where it stops
 taxis
 myciti-stops
@@ -96,12 +113,15 @@ distance
 terrain
 mountain
 skyline
+islands
 freeway
 city
 lions-head
 near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
+ponds
+molteno
 paradise-park
 thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
@@ -111,6 +131,8 @@ near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 bowl-towers
 camps-beach
 atlantic
+chapmans-peak
+houtbay-homes
 uct
 // fences, directions, the harbour, the edge of the map, statues and murals
 site-fences-data
@@ -118,9 +140,11 @@ site-fences
 gps
 harbour-data
 harbour-map
+wharf
 near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
 statues
 murals
 // the car and its sounds, and the player on foot
@@ -172,6 +196,7 @@ cavendish
 warehouse
 // the start screen, the buttons of a phone and the pause menu. These stay last
 aerial
+map-photo
 chooser
 touch
 pause
