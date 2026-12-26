@@ -114,6 +114,7 @@ bokaap
 camps-bay
 camps-bay-road
 beach-row
+newlands-road
 camps-bay-corner
 camps-bay-drive
 victoria-road
