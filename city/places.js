@@ -28,6 +28,10 @@ for(let p of [
  ['newlands','Newlands','Main Road',7345,6320],
  ['claremont','Claremont','Main Road',7399,7088],
  ['harfield','Harfield Village','2nd Avenue',8010,7620],
+ ['kenilworth','Kenilworth','Main Road',7735,8940],
+ ['wynberg','Wynberg','Main Road',7752,10080],
+ ['plumstead','Plumstead','Main Road',7610,11600],
+ ['diepriver','Diep River','Main Road',7420,13330],
  ['kirstenbosch','Kirstenbosch','Rhodes Avenue',4635,8130],
  ['bishopscourt','Bishopscourt','Canterbury Drive',4899,8671],
  ['constantia','Constantia','Constantia Main Road',5214,11638],
@@ -49,6 +53,9 @@ for(let p of [
  ['rugby','Newlands Stadium','Boundary Road',7600,6120],
  ['vineyard','Vineyard Hotel','Colinton Road',6830,6995],
  ['arderne','Arderne Gardens','Main Road',7514,7845],
+ ['racecourse','Kenilworth Racecourse','Rosmead Avenue',8640,9100],
+ ['village','Wynberg Village','Wolfe Street',7200,10020],
+ ['maynardville','Maynardville Park','Church Street',7450,9792],
  ['houtbayharbour','Hout Bay Harbour','Harbour Road',-3440,14690],
  ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.

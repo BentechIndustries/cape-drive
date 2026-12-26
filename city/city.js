@@ -361,7 +361,7 @@ function* shellOf(q){
   // Some hand-modelled facades stand back from their mapped footprint.
   if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
   else got.push(...made.blocks)
-  made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
+  made.plates.children.forEach(o=>{o.geometry.dispose();if(!o.userData.shared){o.material.map.dispose();o.material.dispose()}});yield}
  let o=yield* partMesh(parts.made.shell)
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
  q.holds=held;holdSets.add(held);settlePipes(held)
@@ -547,7 +547,7 @@ function* closeOf(q){
  let signs={p:[],n:[],u:[],e:[],c:[]},paint={v:[],c:[],m:[],r:[]},glow=[],loose=[],barred=holdSet()
  // each step borrows the shared lists and empties them again before giving the frame back
  let work=fn=>{
-  let got=capture(parts,fn);for(let e of new Set([...got.ways.cells.values()].flat()))addHold(e,barred);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=true
+  let got=capture(parts,fn);for(let e of new Set([...got.ways.cells.values()].flat()))addHold(e,barred);for(let e of got.lights)glow.push(e);for(let e of got.knockables)loose.push(e);for(let e of got.furniture)solids.push(e);for(let e of got.plants)plants.push(e);for(let o of [...got.plates.children])group.add(o),o.userData.own=!o.userData.shared
   for(let k in signs){for(let v of signQuads[k])signs[k].push(v);signQuads[k].length=0}
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
@@ -555,7 +555,7 @@ function* closeOf(q){
  if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):both==='bow'?CITY.bowLamp(x,z,r,h,reach):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide,street,lean)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w,lean):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),

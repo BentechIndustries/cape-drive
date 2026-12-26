@@ -46,7 +46,7 @@ async function look([at,UNDER]){
  const streets=new Map(),level=CITY.rails.level||[],part=(a,b,x,z)=>{const u=b[0]-a[0],v=b[1]-a[1],t=((x-a[0])*u+(z-a[1])*v)/(u*u+v*v||1),k=Math.max(0,Math.min(1,t));return [Math.hypot(a[0]+k*u-x,a[1]+k*v-z),t]}
  for(const r of [...R,...CITY.areas.flatMap(a=>a.R)])for(let i=1;i<r[2].length;i++){const [a,b]=[r[2][i-1],r[2][i]],m=r[1]/2;for(let x=Math.floor((Math.min(a[0],b[0])-m)/50);x<=(Math.max(a[0],b[0])+m)/50;x++)for(let z=Math.floor((Math.min(a[1],b[1])-m)/50);z<=(Math.max(a[1],b[1])+m)/50;z++){const c=x+','+z;if(!streets.has(c))streets.set(c,[]);streets.get(c).push([r,i])}}
  const across=new Map();for(const [x,z,kind,name] of middle){
-  if(level.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||(CITY.rails.over||[]).some(([a,b])=>part(a,b,x,z)[0]<16))continue
+  if(CITY.inDip?.(x,z)||level.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||(CITY.rails.over||[]).some(([a,b])=>part(a,b,x,z)[0]<16))continue
   for(const [r,i] of streets.get(Math.floor(x/50)+','+Math.floor(z/50))||[]){const [d,t]=part(r[2][i-1],r[2][i],x,z);if(d>r[1]/2-.3||t<0&&i===1||t>1&&i===r[2].length-1)continue
    const k=(r[0]||'street')+kind+Math.round(x/40)+','+Math.round(z/40);if(!across.has(k))across.set(k,{what:r[0]||'a street without a name',x:+x.toFixed(1),z:+z.toFixed(1),hit:0,kind,name,street:true});across.get(k).hit++;break}}
  out.push(...across.values())

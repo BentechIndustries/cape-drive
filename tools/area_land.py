@@ -29,6 +29,11 @@ STAYS = {'tafelberg': shapely.box(1590, 3480, 1780, 3660)}  # where something is
 WALKS = {'tafelberg': [(1100, 3060), (1500, 3250), (1900, 3600), (2300, 3900), (2700, 4150), (3000, 4300), (3500, 4300), (3900, 4100), (4200, 3600), (4750, 3300), (5150, 3650), (5500, 4000),
                        (5500, 4400), (4900, 4900), (4400, 5150), (4300, 5400), (4330, 6000), (4180, 6400), (3900, 6640), (3400, 6600), (2600, 6560), (1400, 6560), (1250, 6300), (1300, 5700),
                        (1180, 5200), (1190, 4500), (1120, 4000), (1120, 3500)]}
+# Ground beside the railway that lies lower than the height model has it, because a street comes out from under the line there
+# (city/underpasses.js): where that ground is, where it is lowest, how much lower, and how fast that lessens with the distance
+SUNK = {'wynberg': [
+    (Polygon([(8056, 9690), (8021, 9768), (8014, 9785), (8004, 9812), (7988, 9850), (7980, 9900), (8160, 9960), (8260, 9790), (8160, 9690)]), Polygon([(8014, 9766), (8040, 9766), (8046, 9800), (8030, 9812), (8010, 9800)]), 3.6, .042),
+    (Polygon([(7884, 10560), (7884, 10700), (8010, 10700), (8010, 10560)]), Polygon([(7888, 10622), (7908, 10622), (7908, 10652), (7888, 10652)]), 4.1, .06)]}
 
 
 def table(name, start):
@@ -253,6 +258,8 @@ def build(name, base):
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
+    for where, low, deep, less in SUNK.get(name, []):
+        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
     if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
     H = dug(H, X, Z, name, tar)

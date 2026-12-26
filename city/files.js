@@ -34,6 +34,9 @@ signal
 east
 kirstenbosch
 constantia
+kenilworth
+wynberg
+plumstead
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -75,6 +78,10 @@ llandudno-land
 victoria-land
 east-land
 constantia-land
+kirstenbosch-land
+kenilworth-land
+wynberg-land
+plumstead-land
 houtbay-land
 tafelberg-land
 houtbay-harbour-data
@@ -126,6 +133,11 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+street-kit
+wynberg-main
+main-road
+main-road-wynberg
+wynberg-station
 kerbs
 lanes
 by-hand
@@ -156,7 +168,8 @@ city
 worn-data
 who
 lions-head
-near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
+underpasses
+near 3700 480 8460 13600: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
