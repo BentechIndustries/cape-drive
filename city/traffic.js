@@ -288,6 +288,9 @@ function setBack(e,n){
  let r=away(e,n),back=.8
  for(let q of n.ends)if(q!==e||e.a===e.b){let t=Math.abs(turnBy(r,q===e?away(e,n)+PI/2:away(q,n)));if(t<2.75)back=Math.max(back,q.o.w/2/Math.max(.5,sin(t))+3.2)}
  return Math.min(back,13)}
+const side=(e,dir,big)=>big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir)
+// Where a street gets wider or narrower, half of the way from its lane to the one that goes on from there
+const halfway=(l,n,off)=>{let {e}=l,q=n.ends.length===2&&!e.way&&n.ends.find(q=>q!==e&&!q.way&&q.o.name===e.o.name);return q?(off+side(q,(q.a===n)===(n===l.start)?-1:1,l.bus>0))/2:off}
 const swing=l=>clamp(l.e.o.w/2-1.1,1.9,3.4) // half as wide as the bend in which cars turn round at the end of a street
 function layLane(l){
  let {e,dir}=l,p=dir>0?e.p:[...e.p].reverse(),line=[[...p[0].slice(0,2),e.o.deck?p[0][3]:0]]
@@ -300,10 +303,10 @@ function layLane(l){
   line.push([x,z,h])}
  let run=[0];for(let i=1;i<line.length;i++)run.push(run[i-1]+hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
  let length=run.at(-1),i=1,at=s=>{s=clamp(s,0,length);while(i>1&&run[i-1]>s)i--;while(i<line.length-1&&run[i]<s)i++;let f=(s-run[i-1])/(run[i]-run[i-1]||1),a=line[i-1],b=line[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
- let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),off=big&&!e.way&&e.o.w>7&&e.o.w<9?1.27:offset(e,dir),lane=[],s=0
+ let big=l.bus>0,back=(m,n)=>Math.min(m?.next.some(k=>k.round)?Math.max(setBack(e,n),swing(l)+6):setBack(e,n),length*.4),from=back(l.other,l.start),to=length-back(l,l.end),n=Math.max(1,Math.round((to-from)/1.5)),own=side(e,dir,big),first=halfway(l,l.start,own),last=halfway(l,l.end,own),lane=[],s=0
  if(l.start.gate)from=0;if(l.end.gate)to=length
  for(let k=0;k<=n;k++){
-  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1);x+=off*cos(r);z-=off*sin(r)
+  let m=from+(to-from)*k/n,[x,z,up]=at(m),a=at(m-1),b=at(m+1),r=Math.atan2(b[0]-a[0],b[1]-a[1]),q=lane.at(-1),off=own+(first-own)*ease(12-m,0,12)+(last-own)*ease(m-length+12,0,12);x+=off*cos(r);z-=off*sin(r)
   if(q)s+=hypot(x-q.x,z-q.z);lane.push({x,z,s,up})}
  l.lane=lane;l.links=[];l.zones=[];l.cars=[];l.big=big;l.halts=undefined;pace(l,l.speed)
  l.stops=(l.lights||[]).map(light=>({light,s:lane.reduce((a,b)=>hypot(a.x-light.x,a.z-light.z)<hypot(b.x-light.x,b.z-light.z)?a:b).s-3.5}))

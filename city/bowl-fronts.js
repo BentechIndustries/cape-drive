@@ -7,14 +7,28 @@
 // The fields of a front are those of city/fronts.js. Besides them:
 // stoep: a veranda over the pavement, out to the kerb. See veranda() below.
 // turn: the veranda of a corner house goes round into the other street: which end (-1 where s begins), metres, street.
-// crown: what stands on the parapet, as [middle 0 to 1, width, height, shape]. back: [metres behind the front, its own front],
-// where also names the street its shops look onto
+// corner: the other street of a corner house without such a veranda, for its shops
+// crown: what stands on the parapet, as [middle 0 to 1, width, height, shape, its own colour]. back: [metres behind the front, its own front],
+// where also names the street its shops look onto. cut: [[from s, to s, its own front or null for a piece that is left out], ...],
+// with even: 1 for one floor from end to end; gone: 1 takes the building away
+// belt: bands across the front, as [from, to, how far out, colour, type of surface], heights above its floor. awnings: [middle 0 to 1, width,
+// height, depth, colour or two for a striped one]. doors: [middle 0 to 1, height of the foot, width, height, colour, look], on top of what is there.
+// signs: [middle 0 to 1, height, width, height of the board, name, how far out or [from, to], colour of the board].
+// balustrade: [height of its foot, its own height, colour, kind], a railing on the edge of the roof, between piers
+// more: (e, m, put) adds whatever else there is. put(along, out, y, h, w, d, colour, type) is a box: along is counted from the
+// middle of the wall to the right of someone who looks at it, y from its floor. put.sheet(along, out, y, h, w, colour, kind)
+// is something flat, or a railing one can look through: see SHEETS; put.ground(along, out) is the height of the ground there
+// put.face([[along, out, y], ...], colour, kind) is any flat piece with three or four corners, seen from both sides, and
+// put.run([[along, out], ...], y, h, thick, colour, kind) a band or a railing that turns corners
 {
 const old={look:'main',brick:false,on:null,rails:false,cover:0,bay:2.7,frac:.44,sill:.6,head:2.9,high:3.9,top:.9,trim:0xefeae0,flat:true}
 const late={look:'late',brick:false,flat:true,rails:false,cover:0,dark:1},plain={look:'flats',brick:false,flat:true,rails:false,cover:0,dark:0}
 const WHITE=0xefeee9,IRON=0x26292c
 // posts: colour, slim iron or 'round' and 'square' columns. floors: 1 a deck above the shops, 2 a roof over it too.
 // rail: 'lace', 'bars', 'balusters' or 'solid', or false for a canopy without a balcony. roof: colour of the topmost slab
+// colour may be a list: the posts take them from one end of the wall to the other. gap: metres from post to post
+// arch: [rise, band, colour], flat arches from post to post under a band. lean: instead of all that a cottage veranda, one roof of
+// corrugated iron in this colour (two for a striped one) on posts in front of the door; brow: [height, colour] of the beam along its edge
 const iron=(colour,more)=>({colour,column:'slim',floors:2,rail:'lace',...more}),deck=(colour,more)=>({colour,column:'round',floors:1,rail:'balusters',...more})
 
 const LONG=[
@@ -301,15 +315,18 @@ const STREETS=[{name:'Long Street',parked:[372,1255],from:336,to:1262,kerb:5.3,f
  {name:MALLNAME,nth:1,path:true,fixed:true,from:0,to:412,kerb:5,front:10,brick:[-12,12],rows:MALL}]
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-for(let st of STREETS){
- let bowl=CITY.areas.find(a=>a.name==='bowl'),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)continue
+// finds a street in the map and gives it what is needed to measure along it
+function survey(st){
+ let bowl=CITY.areas.find(a=>a.name==='bowl'),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)return
  let P=row[2];st.row=row;st.was=row[1]/2
  st.spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=Math.hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
  st.along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=Math.hypot(u-a,v-b),dx=(u-a)/l,dz=(v-b)/l,t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,d=Math.hypot(X,Z);if(d<Math.abs(best[1]))best=[from+t,dx*Z-dz*X>0?d:-d];from+=l}return best}
  let xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);st.box=[Math.min(...xs)-20,Math.min(...zs)-20,Math.max(...xs)+20,Math.max(...zs)+20]
  st.near=(x,z)=>x>st.box[0]&&z>st.box[1]&&x<st.box[2]&&z<st.box[3]
+ return st}
+for(let st of STREETS)if(survey(st)){
  // the road at its real width: only the stretch between from and to, so the row of the street is cut in three
- let cutAt=s=>{let f=0;for(let i=1;i<P.length;i++){let l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(f+l>s)return [i,st.spot(s,0)];f+=l}return [P.length,P.at(-1)]}
+ let P=st.row[2],cutAt=s=>{let f=0;for(let i=1;i<P.length;i++){let l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(f+l>s)return [i,st.spot(s,0)];f+=l}return [P.length,P.at(-1)]}
  st.cut=[cutAt(st.from),cutAt(st.to)]}
 
 const cars=(st,d)=>Math.abs(d)>1.5?d+Math.sign(d)*(st.kerb-st.was):d
@@ -352,35 +369,39 @@ const slice=(p,fn)=>{let out=[],f=p.map(q=>fn(...q));p.forEach((q,i)=>{let k=(i+
 
 // ---------------------------------------------------------------- verandas, crowns and domes, drawn only close by
 const LACE=23
+const kerbAt=(st,s,d)=>typeof st.kerb==='function'?st.kerb(s,d):st.kerb // a street with a file of its own can be wider here than there
 // One edge of a building, called by raise() in index.html. at: the edge. m: its floor, storey height, roof line and the
 // height of the first floor.
 function porch(st,side,front,e,m){
  let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,[s,d]=st.along(x,z),[X,Z]=st.spot(s,0),len=Math.hypot(X-x,Z-z)||1
- if(e.joined||l<3||d*side<0)return
+ if(e.joined&&!front.clear||l<3||d*side<0)return // the upper storeys behind a lower front part are joined to it
  let [X1,Z1]=st.spot(s+1,0),along=(X1-X)*nx+(Z1-Z)*nz,wing=front.turn&&along*front.turn[0]>.85 // the side of a corner house that faces the other street
  if(!wing&&((X-x)*nx+(Z-z)*nz)/len<.9)return
- let spare=Math.min(...[-.5,0,.5].map(k=>Math.abs(st.along(x+k*l*tx,z+k*l*tz)[1])))-st.kerb // the pavement at its narrowest: a wall may stand askew to the street
+ let spare=Math.min(...[-.5,0,.5].map(k=>Math.abs(st.along(x+k*l*tx,z+k*l*tz)[1])))-kerbAt(st,s,d) // the pavement at its narrowest: a wall may stand askew to the street
  let trim=store('trim',x,z),rail=store('rail',x,z),L=l,flat=(col,a,y,h,w,out,deep,bottom=true)=>block(trim,x+a*tx+nx*(out+deep/2),z+a*tz+nz*(out+deep/2),y,h,w,deep,nx,nz,seen(col),13,0,bottom)
- if(!wing)for(let [at,w,h,shape] of front.crown||[])crown(trim,x+(at-.5)*l*tx,z+(at-.5)*l*tz,tx,tz,nx,nz,m.top+(front.top||0)-.05,Math.min(w,l),h,shape,front)
+ if(!wing)for(let [at,w,h,shape,own] of front.crown||[])crown(trim,x+(at-.5)*l*tx,z+(at-.5)*l*tz,tx,tz,nx,nz,m.top+(front.top||0)-.05,Math.min(w,l),h,shape,own===undefined?front:{wall:own,trim:own})
  if(front.dome&&!wing){let [at,r,h,wall,cap]=front.dome,a=(at-.5)*l;dome(trim,x+a*tx-nx*r,z+a*tz-nz*r,m.top,r,h,wall,cap)}
  if(!wing&&l>9)grand(front,e,m,trim)
+ if(!wing)extras(front,e,m,trim,at=>at>1?(at-s)*((X1-X)*tx+(Z1-Z)*tz):(at-.5)*l)
  if(!wing&&l>9&&front.arcade)arcade(front,e,m,Math.max(2,spare-.3))
  let v=front.stoep;if(!v)return
  // at a corner the front wing runs on over the corner
  if(front.turn&&!wing){let [way,by]=front.turn,k=way*((X1-X)*tx+(Z1-Z)*tz)>0?1:-1;l+=by-.2;x+=k*(by-.2)/2*tx;z+=k*(by-.2)/2*tz}
  let deep=wing?front.turn[1]-.2:v.deep||Math.max(1.4,Math.min(3.8,spare-.35))
  while(deep>.8&&!wing&&[-.5,-.25,0,.25,.5].some(k=>roadAt(x+k*l*tx+nx*deep,z+k*l*tz+nz*deep)[0]<.25))deep-=.1 // clear of the kerb of a street that crosses, too
- let up=m.ground+.02,above=v.floors===2?Math.min(m.fh-.35,3.3):0,n=Math.max(1,Math.round(l/3.7)),post=seen(v.colour),slab=v.slab??front.trim??v.colour
+ let up=m.ground+.02,above=v.floors===2?Math.min(m.fh-.35,3.3):0,n=Math.max(1,Math.round(l/(v.gap||3.7))),paint=(list,i)=>seen(Array.isArray(list)?list[Math.floor(i/(n+1)*list.length)]:list),post=paint(v.colour,0),slab=v.slab??front.trim??[v.colour].flat()[0]
  let round=v.column==='round',thick=v.column==='slim'?.13:round?.3:.36
+ if(v.lean!==undefined)return cottage(v,e,m,deep,spare)
  // the deck and what hangs from its edge
  flat(slab,0,up-.24,.24,l-.02,.02,deep)
  let lace=(y,h,out,w=l-.1,a=0)=>panel(rail,x+a*tx+nx*out,z+a*tz+nz*out,y,y+h,w,nx,nz,post,NOWIN,[LACE,.3,0,0],h)
  if(v.rail==='lace'&&v.column==='slim')lace(up-.62,.38,deep-.06)
  let posts=(y0,y1,colour)=>{for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.36),out=deep-.2,px=x+a*tx+nx*out,pz=z+a*tz+nz*out,foot=y0??gnd(px,pz)-.1
   if(y0===undefined)furniture.push([px,pz,px,pz,thick/2,false]) // a car stops against it
-  if(round)drum(trim,px,pz,foot,y1,thick/2,seen(colour));else block(trim,px,pz,foot,y1-foot,thick,thick,nx,nz,seen(colour),13,0,false)
-  if(v.column!=='slim'&&y0===undefined){block(trim,px,pz,y1-.2,.2,thick*1.5,thick*1.5,nx,nz,seen(v.cap??colour),13);block(trim,px,pz,foot,.5,thick*1.4,thick*1.4,nx,nz,seen(v.cap??colour),13,0,false)}}}
+  if(round)drum(trim,px,pz,foot,y1,thick/2,paint(colour,i));else block(trim,px,pz,foot,y1-foot,thick,thick,nx,nz,paint(colour,i),13,0,false)
+  if(v.column!=='slim'&&y0===undefined){block(trim,px,pz,y1-.2,.2,thick*1.5,thick*1.5,nx,nz,paint(v.cap??colour,i),13);block(trim,px,pz,foot,.5,thick*1.4,thick*1.4,nx,nz,paint(v.cap??colour,i),13,0,false)}}}
  if(v.column&&deep>1.1)posts(undefined,up-.24,v.lower??v.colour) // a narrow one hangs from the wall
+ if(v.arch){let [rise,band,col=slab]=v.arch,w=(l-.36)/n;for(let i=0;i<n;i++)arch(trim,(a,o,h)=>[x+a*tx+nx*o,h,z+a*tz+nz*o],[nx,nz],((i+.5)/n-.5)*(l-.36),w,w-thick,up-.24-band-rise,rise,up-.24,deep-.2+thick*.4,thick*.8,seen(col))}
  let fence=y=>{
   let out=deep-.08,col=seen(v.paint??v.colour),ends=[[l/2-.05,1],[.05-l/2,-1]]
   if(v.rail==='solid'){flat(v.paint??v.colour,0,y,.95,l-.05,out-.1,.14);for(let [a,k] of ends)block(trim,x+a*tx+nx*out/2,z+a*tz+nz*out/2,y,.95,.12,out,nx,nz,col,13,0,false);return}
@@ -400,6 +421,53 @@ function porch(st,side,front,e,m){
    quad(trim,[P(-r,.02,hi),P(-r,deep+.12,y+.1),P(r,deep+.12,y+.1),P(r,.02,hi)],[nx*k/q,1/q,nz*k/q],seen(v.roof??0x9a9d9e),[[0,0],[0,deep],[l,deep],[l,0]],NOWIN,[21,.3,0,0])
    quad(trim,[P(-r,.02,hi-.05),P(r,.02,hi-.05),P(r,deep+.12,y+.05),P(-r,deep+.12,y+.05)],[0,-1,0],seen(0xc9c5ba),[[0,0],[l,0],[l,deep],[0,deep]],NOWIN,[13,.3,0,0])
    flat(slab,0,y-.02,.16,l,deep-.04,.14)}}}
+// the veranda of a cottage: a lean-to on posts, with lace under its edge, and a railing that leaves the way to the door free
+function cottage(v,{x,z,l,nx,nz,way},m,deep,spare){
+ let tx=nz,tz=-nx,trim=store('trim',x,z),rail=store('rail',x,z),y=m.y0+(v.high||2.55),hi=y+(v.rise??Math.min(.9,deep*.34)),thick=v.thick||(v.column==='slim'?.1:.24),post=seen(v.colour),r=l/2+(v.wider||0),lean=[v.lean].flat(),bands=lean.length>1?Math.round(r*2/.52):1
+ let P=(a,o,h)=>[x+a*tx+nx*o,h,z+a*tz+nz*o],k=(hi-y)/deep,q=Math.hypot(1,k),n=Math.max(2,Math.round(l/(v.gap||2.6))),out=deep-.12
+ for(let i=0;i<bands;i++){let a=2*r*i/bands-r,b=a+2*r/bands;quad(trim,[P(a,.02,hi),P(a,deep+.15,y+.04),P(b,deep+.15,y+.04),P(b,.02,hi)],[nx*k/q,1/q,nz*k/q],seen(lean[i%lean.length]),[[a+r,0],[a+r,deep],[b+r,deep],[b+r,0]],NOWIN,[v.tiles?11:21,.3,0,0])}
+ quad(trim,[P(-r,.02,hi-.06),P(r,.02,hi-.06),P(r,deep+.15,y-.02),P(-r,deep+.15,y-.02)],[0,-1,0],seen(0xc9c5ba),[[0,0],[2*r,0],[2*r,deep],[0,deep]],NOWIN,[13,.3,0,0])
+ let [deepBeam,beam]=v.brow||[.16,v.edge??v.colour];block(trim,x+nx*out,z+nz*out,y-deepBeam,deepBeam,2*r-.04,v.brow?.22:.12,nx,nz,seen(beam),13)
+ if(v.lace!==false)panel(rail,x+nx*out,z+nz*out,y-.48,y-.14,l-.1,nx,nz,seen(v.lace??v.colour),NOWIN,[LACE,.3,0,0],.34)
+ for(let i=0;i<=n;i++){let a=(i/n-.5)*(l-.3),[px,,pz]=P(a,out,0),foot=gnd(px,pz)-.1
+  if(round9(way,a))continue
+  furniture.push([px,pz,px,pz,thick/2,false]);if(v.column==='round')drum(trim,px,pz,foot,y-.1,thick/2,post);else block(trim,px,pz,foot,y-.1-foot,thick,thick,nx,nz,post,13,0,false)
+  if(v.rail&&i<n){let b=((i+.5)/n-.5)*(l-.3),w=(l-.3)/n-thick,[X,,Z]=P(b,out,0),g=Math.max(m.y0-.1,gnd(X,Z)+.05);if(way===undefined?i!==n>>1:Math.abs(b-way)>w/2+.5)panel(rail,X,Z,g,g+.95,w,nx,nz,seen(v.paint??v.colour),NOWIN,[v.rail==='bars'?17:LACE,.3,0,v.rail==='balusters'?1:0],.95)}}}
+const round9=(way,a)=>way!==undefined&&Math.abs(a-way)<.75 // no post in front of the door
+// bands, awnings and doors on a front, and what a street file draws there itself
+function extras(front,e,m,trim,place){
+ let {x,z,l,nx,nz}=e,tx=nz,tz=-nx,put=(a,o,y,h,w,d,col,type=13,under=true)=>block(trim,x+a*tx+nx*(o+d/2),z+a*tz+nz*(o+d/2),m.y0+y,h,w,d,nx,nz,seen(col),type,.3,under)
+ for(let [y0,y1,out,col,type] of front.belt||[])put(0,.01,y0,y1-y0,l+.02,out,col,type)
+ for(let [at,w,y,deep,col] of front.awnings||[]){
+  let cloth=[col].flat(),bands=cloth.length>1?Math.round(w/.42)|1:1,a=(at-.5)*l,P=(b,o,h)=>[x+(a+b)*tx+o*nx,m.y0+h,z+(a+b)*tz+o*nz],fall=deep*.55,r=w/2,q=Math.hypot(1,.55),c=seen(cloth[0])
+  for(let i=0;i<bands;i++){let u=-r+w*i/bands,v=u+w/bands;quad(trim,[P(u,.03,y),P(u,deep,y-fall),P(v,deep,y-fall),P(v,.03,y)],[nx*.55/q,1/q,nz*.55/q],seen(cloth[i%cloth.length]),[[0,0],[0,deep],[1,deep],[1,0]],NOWIN,[13,.3,0,0]);put(a+(u+v)/2,deep-.03,y-fall-.24,.25,v-u,.03,cloth[i%cloth.length])}
+  quad(trim,[P(-r,.03,y-.02),P(r,.03,y-.02),P(r,deep,y-fall-.02),P(-r,deep,y-fall-.02)],[0,-1,0],c,[[0,0],[w,0],[w,deep],[0,deep]],NOWIN,[13,.3,0,0])
+  for(let k of [-1,1]){let t=[P(k*r,.03,y),P(k*r,deep,y-fall),P(k*r,.03,y-fall)];if(k<0)t.reverse();quad(trim,t,[k*tx,0,k*tz],c,[[0,0],[deep,0],[0,fall]],NOWIN,[13,.3,0,0])}}
+ for(let [at,y,w,h,col,look=0] of front.doors||[]){let a=(at-.5)*l,c=seen(front.trim??0xefeae0);panel(trim,x+a*tx+nx*.05,z+a*tz+nz*.05,m.y0+y,m.y0+y+h,w,nx,nz,seen(col),[.1,h>2.4?h-2.05:0,look,0],[24,.3,[c.r,c.g,c.b].reduce((s,v)=>s*12+Math.round(Math.sqrt(v)*11),0),0],h)}
+ for(let [at,y,w,h,name,far=.12,board] of front.signs||[]){let a=place(at),k=signOf(name),[from,out]=Array.isArray(far)?far:[.01,far];if(w<l+.5&&Math.abs(a)<=l/2){put(a,from,y-h/2,h,w,out-from,board??signLook[k].board);shopSign(x+a*tx+nx*(out+.02),m.y0+y,z+a*tz+nz*(out+.02),w-.1,h-.06,nx,nz,k,board===undefined?null:[w-.02,h-.02,board])}}
+ put.sheet=(a,o,y,h,w,col,kind='bars',turn=0)=>{let k=SHEETS[kind],u=turn?turn*tx:nx,v=turn?turn*tz:nz;panel(rail_(kind,x,z)??trim,x+a*tx+nx*o,z+a*tz+nz*o,m.y0+y,m.y0+y+h,w,u,v,seen(col),NOWIN,k,h)}
+ put.face=(q,col,kind='plain')=>{let p=q.map(([a,o,y])=>[x+a*tx+nx*o,m.y0+y,z+a*tz+nz*o]),less=(a,b)=>a.map((v,i)=>v-b[i]),u=less(p[1],p[0]),v=less(p[2],p[0]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],g=Math.hypot(...n)||1,w=Math.hypot(...u),h=Math.hypot(...less(p[2],p[1])),uv=[[0,0],[w,0],[w,h],[0,h]].slice(0,p.length)
+  for(let k of [1,-1])quad(trim,k>0?p:[...p].reverse(),n.map(v=>v*k/g),seen(col),k>0?uv:[...uv].reverse(),NOWIN,SHEETS[kind])}
+ put.run=(line,y,h,t,col,kind)=>{for(let i=1;i<line.length;i++){let [a,o]=line[i-1],[b,q]=line[i],w=Math.hypot(b-a,q-o),u=(o-q)/w,v=(b-a)/w,X=x+(a+b)/2*tx+(o+q)/2*nx,Z=z+(a+b)/2*tz+(o+q)/2*nz,N=[u*tx+v*nx,u*tz+v*nz]
+  if(kind)panel(rail_(kind,x,z)??trim,X,Z,m.y0+y,m.y0+y+h,w,...N,seen(col),NOWIN,SHEETS[kind],h);else block(trim,X,Z,m.y0+y,h,w+t*.5,t,...N,seen(col),13,.3)}}
+ put.ground=(a,o)=>gnd(x+a*tx+nx*o,z+a*tz+nz*o)-m.y0
+ put.solid=(a,o,r)=>{let X=x+a*tx+nx*o,Z=z+a*tz+nz*o;furniture.push([X,Z,X,Z,r,false])} // a post that stops whoever runs into it
+ put.post=(a,o,y1,r,col)=>{let X=x+a*tx+nx*o,Z=z+a*tz+nz*o;drum(trim,X,Z,gnd(X,Z)-.1,m.y0+y1,r,seen(col));put.solid(a,o,r)} // a round one, from the pavement up
+ if(front.balustrade&&l>1.5){let [y,h,col,kind='balusters']=front.balustrade,n=Math.max(1,Math.round(l/3.4)),w=(l-.36)/n;put(0,-.3,y,.14,l,.36,col)
+  for(let i=0;i<=n;i++){put((i/n-.5)*(l-.36),-.3,y,h+.06,.36,.36,col);if(i<n)put.sheet(((i+.5)/n-.5)*(l-.36),-.12,y+.12,h-.2,w-.34,col,kind)}
+  put(0,-.29,y+h-.1,.12,l,.34,col)}
+ front.more?.(e,m,put)}
+// what put.sheet can draw: railings one can look through, glass, boards, and the surfaces of the walls
+const SHEETS={bars:[17,.3,0,0],lace:[23,.3,0,0],balusters:[23,.3,0,1],glass:[14,.3,0,0],plain:[13,.3,0,0],plaster:[8,.4,0,0],brick:[8,.4,0,1],rubble:[25,.4,0,0],iron:[21,.3,0,0],tiles:[11,.3,0,0]},rail_=(kind,x,z)=>['bars','lace','balusters','glass'].includes(kind)?store('rail',x,z):null
+// a flat plate with an arch cut out of it: P gives a place in the world for metres along, out and a height, n is the way its
+// front looks. a: its middle, w: how wide it is, span: how wide its opening is; y0 where the arch springs, rise, y1 its upper edge;
+// o: the front of the plate, d: how thick it is
+function arch(s,P,n,a,w,span,y0,rise,y1,o,d,col){
+ let k=[8,.4,0,0],S=8,at=i=>{let t=-Math.cos(PI*i/S);return [a+t*span/2,y0+rise*Math.sqrt(1-t*t)]},put=(q,m,uv)=>{let f=[0,1,2].map(i=>q[1][i]-q[0][i]),g=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[f[1]*g[2]-f[2]*g[1],f[2]*g[0]-f[0]*g[2],f[0]*g[1]-f[1]*g[0]],back=c[0]*m[0]+c[1]*m[1]+c[2]*m[2]<0;quad(s,back?[...q].reverse():q,m,col,back?[...uv].reverse():uv,NOWIN,k)}
+ let edge=[[a-w/2,y0],...Array.from({length:S+1},(_,i)=>at(i)),[a+w/2,y0]]
+ for(let i=1;i<edge.length;i++){let [u,h]=edge[i-1],[v,g]=edge[i],l=Math.hypot(v-u,g-h),side=[0,1].map(i=>P(1,0,0)[i*2]-P(0,0,0)[i*2])
+  for(let e of [0,1])put([P(u,o-e*d,h),P(v,o-e*d,g),P(v,o-e*d,y1),P(u,o-e*d,y1)],[e?-n[0]:n[0],0,e?-n[1]:n[1]],[[u,h],[v,g],[v,y1],[u,y1]])
+  if(l>.01){let m=[(g-h)/l,-(v-u)/l];put([P(u,o,h),P(v,o,g),P(v,o-d,g),P(u,o-d,h)],[m[0]*side[0],m[1],m[0]*side[1]],[[0,0],[l,0],[l,d],[0,d]])}}}
 // an arcade over the pavement: concrete piers at the kerb with a deep beam on them, and above it a lattice of white tubes that
 // leans this way and that in front of the whole wall. arcade: height of the beam, metres from pier to pier
 function arcade(front,e,m,deep){
@@ -431,9 +499,9 @@ function grand(front,e,m,trim){
 // a round post, six-sided: a street has some two hundred of them
 function drum(s,x,z,y0,y1,r,col){
  for(let i=0;i<6;i++){let a=i*PI/3,b=a+PI/3,c=a+PI/6,p=(t,y)=>[x+r*cos(t),y,z+r*sin(t)];quad(s,[p(b,y0),p(a,y0),p(a,y1),p(b,y1)],[cos(c),0,sin(c)],col,[[0,0],[r,0],[r,y1-y0],[0,y1-y0]],NOWIN,[13,.3,0,0])}}
-// a gable that stands on the parapet: pointed, rounded like the Cape Dutch ones, or stepped
+// a gable that stands on the parapet: pointed, rounded like the Cape Dutch ones, stepped, or with scrolls under a small pediment
 function crown(s,x,z,tx,tz,nx,nz,y,w,h,shape,front){
- let r=w/2,line=shape==='point'?[[-r,0],[-r,h*.28],[0,h],[r,h*.28],[r,0]]:shape==='step'?[[-r,0],[-r,h*.55],[-r*.55,h*.62],[-r*.5,h],[r*.5,h],[r*.55,h*.62],[r,h*.55],[r,0]]:[[-r,0],...Array.from({length:9},(_,i)=>{let t=PI*(1-i/8);return [r*cos(t)*(1-.18*sin(t)),h*(.25+.75*sin(t))]}),[r,0]]
+ let r=w/2,line=shape==='point'?[[-r,0],[-r,h*.28],[0,h],[r,h*.28],[r,0]]:shape==='step'?[[-r,0],[-r,h*.55],[-r*.55,h*.62],[-r*.5,h],[r*.5,h],[r*.55,h*.62],[r,h*.55],[r,0]]:shape==='curl'?(half=>[...half,[0,h],...half.map(([a,b])=>[-a,b]).reverse()])([[-r,0],[-r,h*.1],[-r*.86,h*.2],[-r*.7,h*.23],[-r*.6,h*.32],[-r*.56,h*.45],[-r*.5,h*.72],[-r*.56,h*.74],[-r*.56,h*.8]]):[[-r,0],...Array.from({length:9},(_,i)=>{let t=PI*(1-i/8);return [r*cos(t)*(1-.18*sin(t)),h*(.25+.75*sin(t))]}),[r,0]]
  let P=(a,v,o)=>[x+a*tx+o*nx,y+v,z+a*tz+o*nz],wall=seen(front.wall),pale=seen(front.trim??0xefeae0),k=[8,.4,0,front.brick?1:0]
  let fill=(p,o,m,col)=>{let q=p.map(([a,v])=>P(a,v,o)),mid=P(0,h*.3,o),uv=p.map(([a,v])=>[a+r,v]),C=[r,h*.3];for(let i=1;i<q.length;i++)quad(s,m>0?[mid,q[i],q[i-1]]:[mid,q[i-1],q[i]],[nx*m,0,nz*m],col,m>0?[C,uv[i],uv[i-1]]:[C,uv[i-1],uv[i]],NOWIN,k)}
  fill([...line,line[0]],.06,1,wall);fill([...line,line[0]],-.24,-1,wall)
@@ -447,24 +515,37 @@ function dome(s,x,z,y,r,h,wall,cap){
   quad(s,[p(a,u,b),p(a,t,b),p(c,t,d),p(c,u,d)],[cos(m)*(d-b)/e,(a-c)/e,sin(m)*(d-b)/e],seen(k===1?wall:k<5?0xefeae0:cap),[[0,0],[r*.77,0],[r*.77,h],[0,h]],k===1?[r*.77,.5,h*.3,h*.82]:NOWIN,[k===1?4:13,.3,0,0])}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
+// The building is the one behind that place on the pavement. Where houses stand at any distance from the road (st.outward)
+// the rows also say how far from the middle of the road the front is there.
 function dress(st,rows,box){
- for(let [s,side,front] of st.rows){
+ let there=(x,z)=>rows.findIndex(b=>!b.draw&&!b.front&&b[5]!=='roof'&&(!st.outward||close(b,x,z))&&inside(x,z,b[2])),boxes=new Map()
+ let close=(b,x,z)=>{let q=boxes.get(b);if(!q)boxes.set(b,q=[0,1,2,3].map(k=>Math[k<2?'min':'max'](...b[2].map(v=>v[k%2]))));return x>=q[0]&&x<=q[2]&&z>=q[1]&&z<=q[3]}
+ for(let [s,side,front,far] of st.rows){
   let [x,z]=st.spot(s,side*(st.fixed?st.front+5:12.5));if(x<box[0]||z<box[1]||x>box[2]||z>box[3])continue
-  let i=rows.findIndex(b=>!b.draw&&!b.front&&b[5]!=='roof'&&inside(x,z,b[2]));if(i<0)continue
+  let i=there(x,z);if(st.outward){i=-1;for(let d=far-1;i<0&&d<far+5;d+=.5)i=there(...st.spot(s,side*d))}
+  if(i<0)continue
   let b=rows[i],p=b[2].slice();if(p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop()
   let wear=(p,f)=>{
-   let q=[...b],own={...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[]],faces:onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof
-   if(f.stoep||f.crown||f.dome||f.order||f.portico||f.arcade||f.ribs!==undefined||f.bands)own.porch=(e,m)=>porch(st,side,f,e,m);return q}
-  let depth=(x,z)=>st.along(x,z)[1]*side,out=[]
+   let q=[...b],own={...f,on:[f.also||st.name,...f.turn?[f.turn[2]]:[],...f.corner?[f.corner]:[]],faces:f.faces||onMall};q.length=Math.min(q.length,6);q[1]=Math.round(size(p));q[2]=p;q[0]=f.floors;q.front=own;q.wall=f.wall;q.paint=f.wall;if(f.roof!==undefined)q.roof=f.roof;if(f.plan!==undefined)q.plan=f.plan
+   if(['stoep','crown','dome','order','portico','arcade','ribs','bands','belt','awnings','doors','signs','balustrade','more'].some(k=>f[k]!==undefined)){
+    let most=st.outward?Math.min(...p.map(v=>depth(...v)))+(f.within||4):1e9;own.porch=(e,m)=>depth(e.x,e.z)<most&&porch(st,side,f,e,m)} // not on walls further back that look to the street too
+   if(st.outward)own.foot=foot // storeys are counted from the pavement: the ground behind may lie much higher
+   return q}
+  if(front.gone){rows.splice(i,1);continue} // built by hand instead
+  let depth=(x,z)=>st.along(x,z)[1]*side,out=[],line=st.outward?Math.min(...p.map(v=>depth(...v))):st.front // where its front stands
+  let foot
+  let feet=q=>{let near=Math.min(...q.map(v=>depth(...v)));return q.filter(v=>depth(...v)<near+2.5)}
   for(let [s0,s1,f] of front.cut||[[-1e4,1e4,front]]){
+   if(!f)continue
    let q=p;if(front.cut){q=slice(q,(x,z)=>st.along(x,z)[0]-s0);q=slice(q,(x,z)=>s1-st.along(x,z)[0])}
    // the outline takes the veranda in: the wall goes back to where it really is
    if(!st.fixed&&q.length>2&&Math.min(...q.map(v=>depth(...v)))<st.front-.8)q=slice(q,(x,z)=>depth(x,z)-st.front)
    if(f.wallAt)q=slice(q,(x,z)=>depth(x,z)-f.wallAt) // what stands out in front of it is modelled
-   if(f.turn&&q.length>2){let [way,by]=f.turn,S=q.filter(v=>depth(...v)<st.front+6).map(v=>st.along(...v)[0]*way),end=Math.max(...S)-by;q=slice(q,(x,z)=>end-st.along(x,z)[0]*way)}
-   if(q.length<3||size(q)<15)continue
-   if(f.back){let far=st.front+f.back[0],rear=slice(q,(x,z)=>depth(x,z)-far);q=slice(q,(x,z)=>far-depth(x,z));if(rear.length>2)out.push(wear(rear,f.back[1]))}
-   out.push(wear(q,f))}
+   if(f.turn&&q.length>2){let [way,by]=f.turn,S=q.filter(v=>depth(...v)<line+6).map(v=>st.along(...v)[0]*way),end=Math.max(...S)-by;q=slice(q,(x,z)=>end-st.along(x,z)[0]*way)}
+   if(q.length<3||size(q)<(front.cut?15:6))continue
+   foot=feet(front.even?p:q)
+   if(f.back){let far=line+f.back[0],rear=slice(q,(x,z)=>depth(x,z)-far);q=slice(q,(x,z)=>far-depth(x,z));if(rear.length>2)out.push(wear(rear,st.outward?{clear:1,...f.back[1]}:f.back[1]))}
+   if(q.length>2)out.push(wear(q,f))}
   if(!out.length)continue
   rows.splice(i,1,...out)
   if(front.over){ // a tower that stands on it, square to the street: middle, width along the street, depth, storeys
@@ -577,9 +658,11 @@ for(let a of CITY.areas)if(a.name==='bowl')for(let st of STREETS){
  let [n,w,p,...more]=a.R[k],[[i0,q0],[i1,q1]]=st.cut
  let parts=[[w,[...p.slice(0,i0),q0]],[st.lane||st.kerb*2,[q0,...p.slice(i0,i1),q1]],[w,[q1,...p.slice(i1)]]].filter(([,q])=>q.some(v=>Math.hypot(v[0]-q[0][0],v[1]-q[0][1])>1))
  a.R[k]=[n,...parts[1],...more];for(let v of [parts[0],parts[2]])if(v)a.R.push([n,...v,...more])}
-CITY.number() // the rows added above have shifted the numbers
-let named=STREETS.flatMap(st=>st.rows.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2]),...f.back?[f.back[1]]:[]])).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[]])
-CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]
+const count=()=>CITY.number() // rows added to the tables shift the numbers
+const name=rows=>{let all=f=>[f,...(f.cut||[]).flatMap(q=>all(q[2])),...f.back?all(f.back[1]):[]],named=rows.flatMap(([,,f])=>all(f)).flatMap(f=>[...f.shops||[],...f.portico?.slice(6)||[],...(f.signs||[]).map(q=>q[4])]);CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]}
+count();name(STREETS.flatMap(st=>st.rows))
+// for the streets that have a file of their own
+CITY.fronts={old,late,plain,glassy,iron,deck,WHITE,IRON,PLANE,survey,dress,name,count,slice,fan,size,inside,crown,drum,dome,bench}
 Object.assign(CITY.signColours??={},{'Burger King':['#d9dad6','#b3322a'],'Grand Daddy':['#35343a','#ffffff'],'Tigers Milk':['#e9e6de','#c23a2e'],'Pan African Market':['#54221e','#f0c65a'],'Mali South':['#2446a0','#ffffff'],'Hot Ink':['#e6e8ea','#2c4fa3'],
  'Mama Africa':['#c9762f','#3a1a12'],'KarBros':['#1f1f20','#ffffff'],'Stones':['#b5302a','#ffffff'],'Steers':['#3a2f55','#f08a2c'],"Nando's":['#b5302a','#ffffff'],'SOHO':['#e0562c','#1f1f20'],'The Concept Bar':['#232428','#ffffff'],'Long Street Hotel':['#2b2c2b','#ffffff'],
  'Emperors':['#26251f','#d9b45a'],'Urban Hive':['#c9d6e0','#23425e'],'Midnight Market':['#232324','#f2d23c'],'Infusion':['#1f2a26','#4fc18a'],'Skyy':['#e6e8ea','#1f4fa3'],'Bank':['#128089','#ffffff'],'Sticky':['#d8552e','#ffffff']})

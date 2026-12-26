@@ -78,6 +78,9 @@ uses
 storeys
 fronts
 bowl-fronts
+road-kit
+kloof
+kloof-plots
 fuel
 annandale
 stadium
