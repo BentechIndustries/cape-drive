@@ -29,7 +29,9 @@ const SPOTS=[
  [3636,425,14,"glass roofs over Saint George's Mall, where nobody drives"],
  [3690,903,6,'buses parked in Castle Street'],[3704.5,914,6,'the same'],[3720,927.6,3,'the same'],[3745.5,956,5,'the same'],
  [5950.4,784.1,2,'the fence of the railway ends under the road bridge'],
- [6412,6567,5,'the gate across the closed end of Finsbury Avenue']]
+ [6412,6567,5,'the gate across the closed end of Finsbury Avenue'],
+ [7418.9,7345.6,11,'the canopy of Denims in Main Road, Claremont, hangs from the wall over the whole pavement'],
+ [7448.1,7387.5,6,'the roof of Mazda in Main Road, Claremont, reaches 10 m past its glass front']]
 const LIST=path.join(__dirname,'street_known.json')
 
 // ---- runs in the page before anything else: how wide every line of letters is, and the canvas it has to fit on

@@ -27,7 +27,8 @@ const ENTRANCE=9 // an opening up to this wide between two ends that face each o
 const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^flight |^handrail ','the steps of an outside stair, and the rail beside them, which ends with them'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
  ['^walkway |^footbridge ','rails of a raised walk, which end where it comes back to the ground'],['^guardRail ','a guard rail, which comes down to the ground at both ends'],['^bath ','the rim of a pool'],
- ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field'],['stairs\\.js:','kerbs and handrails of steps, which end where the steps do']]
+ ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field'],['stairs\\.js:','kerbs and handrails of steps, which end where the steps do'],
+ ['^(shelter|board) claremont-blocks\\.js:','a bus shelter and a notice board'],['^lychgate ','the low walls beside the gate, under its roof']]
 // the same for code without a name: a line that holds this
 const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 

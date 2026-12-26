@@ -968,7 +968,9 @@ const GROUND=[
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
  {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
- {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}] // the dark red brick of the village of Hout Bay
+ {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}, // the dark red brick of the village of Hout Bay
+ {tex:'brick_pavement_02',k:3.1,tint:0xc3d0dc,gain:2.9,kind:1},{tex:'brick_pavement_02',k:3.3,tint:0xd6bd9f,gain:3.3,kind:1}, // pavements of grey pavers and of brown-red bricks worn dull
+ {tex:'brick_pavement_02',k:3.1,tint:0xecd0b2,gain:3.9,kind:1},{tex:'asphalt_02',k:2.6,tint:0xd2a27c,gain:2.7,kind:0}] // tan pavers, and garden paths of brown gravel
 // shore 'deck': the same surface on a raised road, which stands at its own height
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
@@ -1330,7 +1332,7 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
    beam(0xf4f4f0,ax,1.02,az,bx,1.02,bz,.07);for(let h of [.25,.5,.75])beam(0x3a4245,ax,h,az,bx,h,bz,.02)}}
 }
 </script><script>CITY.loaded(23)
-{let draw=lampPost;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more))} // every lamp can be knocked over
+{let draw=lampPost,tall=tallLamp;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more));tallLamp=(x,z,r)=>toppling('lamp',x,z,()=>tall(x,z,r))} // every lamp can be knocked over
 paintLayer(0,.86)
 const lights9=[]
 function lampPost(x,z,r,h=8.4,reach=1.86,mast=false,both=false,slim=false){ // mast: it hangs on a telephone pole. both: one arm each way, between two roads. slim: a square post with a flat arm
@@ -1340,6 +1342,11 @@ function lampPost(x,z,r,h=8.4,reach=1.86,mast=false,both=false,slim=false){ // m
  for(let a of both?[1,-1]:[1]){let dx=a*sin(r),dz=a*cos(r);lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k,mast,both}])
   beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)
   head(0x435057,x+dx*2*k,h+.1,z+dz*2*k,.33,.134,.87,0,r);head(0xebe4cc,x+dx*2*k,h+.02,z+dz*2*k,.28,.051,.71,0,r)}}
+function tallLamp(x,z,r){ // the ones on wide roads: a steel pole in two steps that bends over the traffic
+ let h=9.5,reach=2.7;if(!fitsUnder(x,z,h+.3)||!fitsUnder(x+reach*sin(r),z+reach*cos(r),h+.3))return
+ let dx=sin(r),dz=cos(r),at=(a,y)=>[x+a*dx,y,z+a*dz],bend=[[0,7.7],[.28,8.45],[.85,9.02],[1.65,9.36],[2.4,9.52]],k=reach/1.86;lights9.push([x+reach*dx,z+reach*dz,h-.1,{x,z,dx,dz,k,mast:false}])
+ pole(0xa3a8a9,x,2.6,z,.19,5.4,.19);pole(0xa9aeaf,x,6.45,z,.125,2.6,.125);pole(0x8d9293,x,.35,z,.24,.8,.24);bend.slice(1).forEach((q,i)=>beam(0xa9aeaf,...at(...bend[i]),...at(...q),.1))
+ shape(cube,0x4a5054,...at(2.75,9.58),.3,.1,.78,-.12,r);shape(cube,0xe8e4d2,...at(2.8,9.53),.24,.05,.5,-.12,r)}
 {let kept=[];for(let p of posts)if(CITY.lampRoom(p,kept))kept.push(p);posts.splice(0,posts.length,...kept)}
 for(let [x,z,r] of posts)lampPost(x,z,r)
 const reef=new T.IcosahedronGeometry(.5,0)
@@ -2097,7 +2104,7 @@ function raise(item){ // one building, from its row in the table
      let board=look.own?look.board:known.board??(framed?[0x2a3a3a,0xe8e2d4,0x6e2a20,0x26364a][Math.floor(any*4)]:look.board)
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(board),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
-     if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
+     if(uw>2.6&&known.mute!==true&&!known.mute?.includes?.(name))shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it
@@ -3163,9 +3170,9 @@ const paintOf=(kind,t)=>new T.Color(kind==='taxi'?0xf0f0ec:parkingPaint[Math.flo
 const PARKED=.45
 let vacant=[] // the other places in the first part of the map, until city/car-guards.js takes the list
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
-// level: the height of the deck it stands on, with its kind
+// level: the height of the deck it stands on, with its kind. lot: whether it is in a car park; 'sale' in front of a dealer, where a place is never left free
 function parked(x,z,r,lot=false,level,sort){
- if(level===undefined&&(hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2))){vacant?.push([x,z,r,lot]);return}
+ if(level===undefined&&(lot!=='sale'&&hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2))){vacant?.push([x,z,r,lot]);return}
  let kind=sort||CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
  // a car in a car park whose nose or tail would stick out into the traffic of the road beside it
  if(level===undefined){

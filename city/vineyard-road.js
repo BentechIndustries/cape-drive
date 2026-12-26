@@ -268,7 +268,7 @@ const ROWS=[
  [7121,7041,{...late,floors:2,high:3.7,wall:0x34373d,trim:0x2b2d33,top:.4,plan:GREEN,more:mirrors,on:['Cavendish Street'],outline:[[7131.6,7034.8],[7121.7,7028.5],[7117.5,7034.9],[7116.1,7034.1],[7110.4,7042.9],[7119.6,7052],[7120.6,7052]]}],
  [7138,7048,{...late,floors:2,high:3.7,wall:0xdddcd8,trim:0xd3d2ce,top:.7,plan:0xb6b9ba,more:corner,foot:foot(7128,7145),outline:[[7130.6,7037.2],[7120.4,7052.1],[7121.1,7054.2],[7122.8,7055.6],[7125,7056],[7150.4,7053.6],[7149.7,7046.9],[7138.1,7039.2],[7132.5,7039.4]]}],
  [7135,7020,{...late,floors:7,high:3.5,wall:0xe9eaea,trim:0xdfe0df,top:.8,plan:0xe6e7e6,outline:inset(9.6),more:ribbons,joined:true,foot:NORTH}],
- [7210,7044,{...late,floors:2,high:4,wall:0xaaa496,trim:0xb3ad9f,top:.15,plan:0xa9b1b4,board:0x26282b,foot:NORTH,more:podium,
+ [7210,7044,{...late,floors:2,high:4,wall:0xaaa496,trim:0xb3ad9f,top:.15,plan:0xa9b1b4,board:0x26282b,foot:NORTH,more:podium,mute:['The Crazy Store'],
   shops:['The Paint Counter','Waltons','Waltons','Boutique','Copy Express','Dispensary','Queen of Steel','Queen of Steel','Barber','The Crazy Store','The Crazy Store','The Crazy Store','The Crazy Store','Dressmaker','Kauai','Entrance 20']}],
  [7180,7000,{...flats,floors:8,high:3.1,wall:0xf0efec,trim:0xe6e5e1,top:.8,plan:0xb3bcc0,rides:[7210,7044],more:court,joined:true,foot:NORTH}],
  [7263,7032,{...late,floors:7,high:3.75,wall:0x7b858a,trim:0xd3cec3,top:.5,plan:0xb5b3ad,more:octagon,joined:true,foot:foot(7255,7266),outline:[[7254.1,7023.7],[7250.9,7040.4],[7251.6,7042],[7253.4,7042.6],[7268.6,7041.2],[7272.6,7038.8],[7275.4,7034.6],[7275.4,7028.4],[7273.3,7024.6],[7269.4,7022.3]]}],
