@@ -119,6 +119,8 @@ suburbs
 shops
 uses
 storeys
+heights
+levels
 fronts
 bowl-fronts
 road-kit
