@@ -306,6 +306,7 @@ function dismiss(h){ // out of a fight where they stand, and not sent home by ci
  Object.assign(h,{homeX:h.x,homeZ:h.z,homeUp:h.up});h.brawl.back=true;fight.release(h);Object.assign(h,{homeX,homeZ,homeUp,idle:true,run:false,speed:1,route:null})}
 function act(h,dt){
  if(h.climb?.ladder){rungs(h,dt);return true}
+ if(!h.duty&&extras.includes(h))h.duty={k:alarm?'chase':'leave',t:0} // they have no round to go back to, and lose their duty when they are knocked out
  let d=h.duty;if(!d&&h.hunch>.34&&h.source&&!quiet)d=h.duty={k:'look',t:0}
  if(!d)return false
  d.t+=dt;onFloor(h,dt)
