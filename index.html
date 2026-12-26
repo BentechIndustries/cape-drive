@@ -5115,7 +5115,7 @@ function atlasPaths(){
  let areas=list=>{let o=new Path2D();for(let p of list)trace(o,area2(p)<0?[...p].reverse():p,true);return o}
  let routes=list=>{let o=new Path2D();for(let p of list)trace(o,p);return o}
  let streets_=[...R,...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])],widths=new Map();for(let [,w,p] of streets_){if(!widths.has(w))widths.set(w,[]);widths.get(w).push(p)}
- return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas(pools),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
+ return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas(pools),harbour:areas(CITY.water||[]),streams:(CITY.streams||[]).map(([w,p])=>[w,routes([p])]),houses:areas(blocks.map(b=>b[4])),
   paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade]),
   roads:[...widths].sort((a,b)=>a[0]-b[0]).map(([w,list])=>[w,routes(list)]),
   names:[...streets_,['Sea Point Promenade',7.4,promenade]].filter(r=>r[0]).map(([name,w,p])=>{
@@ -5135,6 +5135,7 @@ function paintAtlas(){
  g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle=ATLAS_SEA;g.fillRect(0,0,W,H)
  g.setTransform(ratio*k,0,0,ratio*k,ratio*(W/2-x*k),ratio*(H/2-z*k));g.lineJoin=g.lineCap='round'
  fill(A.land,'#f1ece0');g.save();g.clip(A.land);CITY.relief?.(g);g.restore();fill(A.green,'#c4dca6');fill(A.sand,'#f3dfae');fill(A.paving,'#e3cdb6');fill(A.lots,'#cfd2d6')
+ for(let [w,p] of A.streams)line(p,'#8cc3da',Math.max(w,1.6/k))
  if(k>.55)line(A.paths,'#d9c7a6',Math.max(1.6,1/k))
  fill(A.houses,'#d6cbbb');if(k>1.1)line(A.houses,'#b8ab98',.7/k)
  for(let p of CITY.houses?.()||[]){fill(p,'#d6cbbb');if(k>1.1)line(p,'#b8ab98',.7/k)}

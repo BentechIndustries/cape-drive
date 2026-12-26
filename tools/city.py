@@ -165,13 +165,16 @@ BUILT = {'east': [  # Riverlands, all of it drawn by city/riverlands.js
     (7, 'office', RIVERLANDS((-274.4, 34), (-274.4, 70.4), (-183, 70.4), (-183, 34))), (8, 'office', RIVERLANDS((-213.9, 81), (-213.9, 187.5), (-179, 187.5), (-179, 81))),
     (8, 'office', RIVERLANDS((-262.5, 107), (-262.5, 212.5), (-231, 212.5), (-231, 107))), (8, 'office', RIVERLANDS((-306, 227.5), (-306, 268.5), (-233, 268.5), (-217, 256), (-217, 227.5))),
     (2, 'office', RIVERLANDS((-302, 308), (-302, 440), (-257, 440), (-233, 365), (-230, 308))), (9, 'office', RIVERLANDS((-291, 314.5), (-291, 364), (-245, 364), (-245, 314.5))),  # two dark blocks on one terrace
-    (7, 'retail', RIVERLANDS((-300, 384), (-300, 433), (-254, 433), (-254, 384))), (5, 'office', RIVERLANDS((-92, 16), (-92, 68), (-52, 70), (-38, 56), (-38, 16))),
+    (7, 'retail', RIVERLANDS((-300, 384), (-300, 433), (-254, 433), (-254, 384))), (5, 'office', RIVERLANDS((-92, 16), (-92, 68), (-56, 70), (-43.5, 58), (-43.5, 16))),
     (2, 'retail', Polygon([(8292.1, 1903.7), (8298.1, 1906.2), (8299.8, 1909.2), (8299.8, 1914.7), (8292.6, 1922.7), (8286.1, 1916.7), (8286.1, 1913.2), (8288.6, 1907.7)])),
     (2, 'retail', Polygon([(8282.1, 1923.7), (8288.6, 1926.2), (8289.8, 1928.7), (8289.1, 1932.2), (8285.6, 1937.7), (8278.6, 1939.5), (8273.4, 1936), (8273.1, 1934.5), (8277.1, 1928.7)]))]}
 # What the map still has there and is gone: the huts of a building yard, and two sheds by the river
-GONE = {'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145))]}
+GONE = {'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-130, 100), (-20, 74), (-20, 10)), RIVERLANDS((20, 44), (20, 62), (70, 62), (70, 44)), RIVERLANDS((120, 145), (120, 180), (150, 180), (150, 145)),
+                 Polygon([(8490, 1192), (8504, 1192), (8504, 1204), (8490, 1204)])]}  # a train on a bridge
 # Streets without a name of their own, by a point that each passes: metres between the kerbs
-WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5), ((8241.9, 1950.4), 8), ((8249.9, 1774.5), 8)]}
+WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
+# Circles that the map draws without saying what they are: the middle, metres to the centre line of the road round it, metres between its kerbs. Traffic goes round clockwise
+CIRCLES = {'east': [((8242.7, 1935.3), 14.7, 11), ((8250.5, 1787), 12.5, 10)]}
 PARKING = {'east': .4}  # where the car parks get painted bays, and the share of them that is taken
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 FREEWAYS = ('east',)  # where class motorway gets a tar shoulder with a yellow and a white line, and no pavement, kerb or name plate
@@ -353,6 +356,9 @@ def streets(rows, zone, walls, name):
         if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
         near_ = next((m for q, m in WIDE.get(name, ()) if k['g'].distance(Point(q)) < .7), 0)
+        for (x, z), r, m in CIRCLES.get(name, ()):
+            q = [(a - x, b - z) for a, b in k['g'].coords]
+            if all(abs(math.hypot(*c) - r) < 1.2 for c in q): near_, k['way'] = m, 1 if q[0][0] * q[1][1] > q[0][1] * q[1][0] else -1
         if near_: w = near_
         elif (name, n) in WIDTHS: w = WIDTHS[name, n]
         elif n in MAIN.get(name, ()) and c in ('motorway', 'primary', 'secondary', 'tertiary') and not k['link']: w = MAIN[name][n][bool(k['way'])]
@@ -475,7 +481,7 @@ def riverlands_paving(R):
     square_ = here((-32, 74), (-32, 126), (3, 126), (3, 70)).difference(roads)
     lawns = [Polygon([(8281, 1820), (8326, 1811), (8330, 1838), (8292, 1848), (8283, 1840)]), Polygon([(8158, 1822), (8205, 1808), (8250, 1806), (8259, 1843), (8240, 1853), (8205, 1853), (8160, 1852)]).difference(kerbs)]
     islands = closed(halves, 5).difference(halves).difference(circles[0].buffer(20)).difference(circles[1].buffer(20))
-    return [*((7, c.buffer(6.4)) for c in circles), *((3, c.buffer(11).difference(c.buffer(6.4))) for c in circles), *((2, g) for g in brick), (3, roads.intersection(blocks)), (13, islands), *((5, g.difference(roads)) for g in paths), (3, square_), (3, court), *((7, g) for g in lawns)]
+    return [*((7, c.buffer(r)) for c, r in zip(circles, (6.4, 4.2))), *((1, c.buffer(r + 2.8)) for c, r in zip(circles, (6.4, 4.2))), *((2, g) for g in brick), (3, roads.intersection(blocks)), (13, islands), *((5, g.difference(roads)) for g in paths), (3, square_), (3, court), *((7, g) for g in lawns)]
 
 
 LAID = {'east': riverlands_paving}  # paving that goes on top of streets and pavements

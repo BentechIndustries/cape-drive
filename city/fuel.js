@@ -34,6 +34,7 @@ const STATIONS=[
  ['total',7413,2526],['shell',7556,2726],['sasol',7664,2267,{small:1}],['engen',7780,3074,{shop:'Woolworths Food'}],['bp',7891,4805],['shell',8586,5044],['bp',8676,4704,{small:1}],
  ['bp',7456,7710,{front:[7480,7705],long:1}],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
+ ['astron',9164,6760,{front:[9173,6773]}],['shell',8711,8016],['total',9148,7927],['engen',9257,7878],['astron',9385,8172],['bp',8367,-150], // along the M5
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.
 // The TotalEnergies further along is closed and being rebuilt, so it has only its bare canopy

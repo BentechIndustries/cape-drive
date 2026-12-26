@@ -19,6 +19,11 @@ OX = 430                                           # the first column that city/
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
 HALLS = {'east': 1800}  # square metres from which a building on this flat ground shows in the height model as a hill
+# Where a wide river runs out into the sea: half its width, and a line from the edge of the area through the beach to deep
+# water. The beach is dug away along it. tools/rivers.py ends the river there, and city/water.js draws the water in the gap.
+MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)]),  # the Salt River
+                   (15, [(9256.5, 2851.2), (9268, 2838), (9305, 2822), (9350, 2808)]), (15, [(9701.5, 3701.5), (9760, 3735), (9790, 3748)]), (15, [(9054.5, 2220.7), (9100, 2234), (9187, 2232), (9207, 2229)])]}  # the Black River
+SEABED = -5.6  # how deep the gap is
 
 
 def table(name, start):
@@ -75,6 +80,14 @@ def without_halls(H, X, Z, rows, ring, least):
     return out
 
 
+def dug(H, X, Z, name, roads):
+    """The ground with the gaps where rivers run out through the beach. No street comes down with it."""
+    P = shapely.points(X, Z); free = ~shapely.intersects(shapely.box(X - HC, Z - HC, X + HC, Z + HC), roads)
+    for half, line in MOUTHS.get(name, []):
+        H = np.where(free, np.minimum(H, SEABED + np.maximum(0, shapely.distance(P, LineString(line)) - half + 5) * .45), H)
+    return H
+
+
 def squeezed(D):
     """A byte for each point, as in tools/island.py, from steps of 5 cm."""
     p = np.zeros((D.shape[0] + 1, D.shape[1] + 1), np.int64); p[1:, 1:] = D
@@ -101,7 +114,9 @@ def build(name, base):
     level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
     H = city.benches(level, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
-    mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
+    H = dug(H, X, Z, name, shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1]))
+    mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
+    mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in MOUTHS.get(name, [])]]); shapely.prepare(mine)
     D = np.where(shapely.contains(mine, shapely.points(X, Z)), np.round((H - was) * 20), 0).astype(np.int64)
     # raised roads, on the ground as it is now
     G = was + D / 20

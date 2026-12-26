@@ -1,11 +1,15 @@
 """The rivers and streams of the map: open channels cut into the ground, with a bridge wherever a street or path crosses.
 
-    python tools/rivers.py
+    python tools/rivers.py              # the whole map
+    python tools/rivers.py east         # only an area that was added later, after tools/area_land.py east
 
 Writes city/rivers.js, which city/water.js draws, and takes the channels out of the ground of the
 squares. The courses are OpenStreetMap's, from the same Overture files as tools/city.py. How wide and deep each stretch is,
 and whether it runs between walls or grass banks, is judged from aerial pictures and street photographs (REACHES).
 Run it after `tools/city.py <area>` and before `tools/city.py join`, which lays the valleys along the same courses.
+An area of the island has no join: there it comes after tools/area_land.py and tools/hand_over.py, and again each time the
+area is built. What the rivers of the other areas look like stays as it is. A wide river reaches the sea through a gap in
+the beach, which is in MOUTHS of tools/area_land.py.
 """
 import json, math, os, sys
 import numpy as np, shapely
@@ -25,11 +29,16 @@ REACHES = [
     ('Liesbeeck River', box(8450, 3055, 8650, 3545), 11, 1.9, WALL),  # beside Gloucester Road
     ('Liesbeeck River', box(8350, 2200, 8650, 3070), 9, 1.8, GRASS),  # the wetland at Observatory
     ('Liesbeeck River', None, 12, 1.6, GRASS), ('Liesbeeck Canal', None, 14, 1.7, GRASS),
-    ('Salt River', None, 30, 1.8, WALL), ('Black River', box(8600, 1500, 9700, 3500), 30, 1.8, GRASS), ('Black River', None, 4, 1.6, WALL),
+    ('Salt River', box(8560, 1461, 8700, 1600), 30, 4.5, GRASS),  # up to the bridge of Voortrekker Road
+    ('Salt River', None, 30, 6, WALL), ('Black River', box(8600, 1500, 9900, 3900), 30, 4.5, GRASS),  # both lie as low as the sea, 3.6 m below the streets
+    ('Black River', None, 4, 1.6, WALL), ('Kromboom River', None, 3.4, 1.4, WALL),
     ('Blinkwater', None, 1.8, 1.2, GRASS), ('Newlands Stream', None, 1.6, 1.2, GRASS), ('Camps Bay Stream', None, 1.6, 1.2, GRASS),
     (None, box(6000, 100, 8400, 1300), 3.4, 1.4, WALL),  # storm drains between the railway and the freeway
     (None, None, 1.3, 1, GRASS)]
+LEVEL = (.8, .6, .8)  # how far below its banks the water stands, as a part of the depth. The same numbers are in city/water.js
+FALL = 400  # over how many metres a stream comes down to the level of a river it runs into
 COAST_ROAD = {'east': ('Black River Parkway', 'Kromboom Parkway')}  # beyond these is the beach that ends the map
+ARMS = {'east': [box(9150, 2850, 9900, 3900), box(8940, 2150, 9200, 2330)]}  # but here the Black River is an arm of the sea
 BURIED = 100  # a longer tunnel than this shows nothing. A shorter one is a culvert that the water is seen to run into
 # Paradise Park: OpenStreetMap has the lawn north of the river. The bank on the other side and the paths are drawn from aerial pictures
 PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 7112), (6476, 7112), (6478, 7124), (6440, 7142), (6412, 7150), (6381, 7159), (6361, 7143)]
@@ -59,6 +68,23 @@ def courses(gp, world, shape):
                 if i == len(kinds) or kinds[i] is not kinds[start]:
                     end = l.length if i == len(kinds) else i * 2
                     _, _, w, d, kind = kinds[start]; out.append((name or '', kind, w, d, substring(l, start * 2, end), culverts)); start = i
+    return out
+
+
+def smooth(l, r):
+    """A wide river has no corners. Each point becomes the middle of the stretch up to r metres either way."""
+    n = max(2, round(l.length / 2)); P = np.array([l.interpolate(l.length * i / n).coords[0] for i in range(n + 1)]); k = round(r / 2)
+    return LineString([P[i - m:i + m + 1].mean(0) for i in range(n + 1) for m in [min(i, n - i, k)]])
+
+
+def without(row, region):
+    """A river that is there already, without the part that runs through `region`."""
+    P = row[3]; l = LineString([q[:2] for q in P]); s = [0, *np.cumsum([math.dist(a[:2], b[:2]) for a, b in zip(P, P[1:])])]
+    if not l.intersects(region): return [row]
+    at = lambda t: [round(float(np.interp(t, s, [q[k] for q in P])), 1) for k in range(5)]; out = []
+    for p in shapely.get_parts(shapely.line_merge(l.difference(region))):
+        a, b = sorted((l.project(Point(p.coords[0])), l.project(Point(p.coords[-1]))))
+        if b - a > 5: out.append([*row[:3], [at(a), *[q for q, t in zip(P, s) if a + .5 < t < b - .5], at(b)], *row[4:]])
     return out
 
 
@@ -104,8 +130,8 @@ def _rising(y):
     return np.concatenate([[v] * n for v, n in out])
 
 
-def landward(area, roads):
-    """What lies on the land side of a coast road. East of the M5 is beach: a river that comes from there begins under the road."""
+def beyond(area, roads):
+    """What lies on the sea side of a coast road that runs from north to south. East of the M5 is only beach: a river that comes from there begins under the road."""
     way = shapely.union_all([LineString(p) for n, w, p, *_ in area['R'] if n in roads] + [LineString(p) for w, p in area['decks']]); a, b, c, d = way.bounds; edge = []
     for z in np.arange(b, d, 10):
         x = max((g.bounds[2] for n, w, p, *_ in area['R'] if n in roads for g in [LineString(p).intersection(LineString([(a - 1, z), (c + 1, z)]))] if not g.is_empty), default=None)
@@ -115,18 +141,20 @@ def landward(area, roads):
 
 def main(*only):
     """All rivers, or only those of the areas named, which were added later: the squares and the rivers of the others stay as they are."""
-    import city
+    import area_land, city
     from city import AREAS, OUT, gp, lines, pts, polys, rails, shape, world
     areas = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in AREAS if os.path.exists(f'{OUT}/{k}.js')]
     whole = lambda some: shapely.union_all([Polygon(p).buffer(0) for a in some for p in a['scene']]).buffer(-1)
-    scene, kept = whole(areas), dict(rows=[], lids=[], sides=[])
+    scene, kept = whole(areas), dict(rows=[], lids=[], sides=[], mouths=[])
     if only:
         city.CACHE, gp.BBOX = city.NORTH.get(only[0], (city.ISLAND_CACHE, city.ISLAND_BBOX)); gp.CACHE = city.CACHE
         scene = scene.difference(whole([a for a in areas if a['name'] not in only]))
         for a in areas:
-            if a['name'] in only and a['name'] in COAST_ROAD: scene = scene.difference(landward(a, COAST_ROAD[a['name']]))
-        old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); mine = scene.buffer(1.5); shapely.prepare(mine); ours = lambda q: mine.contains(Point(q[:2]))
-        kept = dict(rows=[r for r in old['rows'] if not all(map(ours, r[3]))], lids=[l for l in old['lids'] if not all(map(ours, l[1]))], sides=[l for l in old['sides'] if not all(map(ours, l[1]))])
+            if a['name'] in only and a['name'] in COAST_ROAD: scene = scene.difference(beyond(a, COAST_ROAD[a['name']]).difference(shapely.union_all(ARMS.get(a['name'], []))))
+        old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); shapely.prepare(scene)
+        kept = dict(rows=[p for r in old['rows'] for p in without(r, scene)], lids=[[how, pts(p.exterior.coords)[:-1]] for how, q in old['lids'] for p in polys(Polygon(q).buffer(0).difference(scene)) if p.area > .3],
+                    sides=[[how, pts(l.coords)] for how, q in old['sides'] for l in lines(LineString(q).difference(scene)) if l.length > .3])
+        kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.MOUTHS.get(k, []))]
     folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
         text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]
@@ -139,35 +167,35 @@ def main(*only):
     paths = [LineString(p) for a in areas for _, w, p in a['P'] if len(p) > 1] + [LineString(PARK_BRIDGE)]; pt = STRtree(paths)
 
     rows, holes, lids, sides, stat = [], [], [], [], [0, 0, 0]
-    for name, kind, w, depth, whole, culverts in courses(gp, world, shape):
-        for l in lines(whole.intersection(scene)):
-            if l.length < 12: continue
-            half, step = w / 2, PARK_STEP if kind == WEIRS else STEP; n = max(2, round(l.length / step)); P, left, right = [], [], []
-            for i in range(n + 1):
-                s = l.length * i / n; q, a, b = l.interpolate(s), l.interpolate(max(0, s - 2)), l.interpolate(min(l.length, s + 2)); L = math.dist(a.coords[0], b.coords[0]) or 1
-                nx, nz = -(b.y - a.y) / L, (b.x - a.x) / L; reach = []; inside = road.contains(q)
-                for e in (1, -1):  # the bank is as wide as a house or a street beside it lets it be
-                    most = half + (.35 if kind else 1.5 * depth); ray = LineString([q, (q.x + e * nx * (most + .4), q.y + e * nz * (most + .4))])
-                    stop = [q.distance(homes[k].intersection(ray)) for k in ht.query(ray, predicate='intersects')]
-                    if not inside: stop += [q.distance(edge.geometries[k].intersection(ray)) for k in edge.query(ray, predicate='intersects')]
-                    m = max(.9, min([most, *[d - .3 for d in stop if d > 1]])); reach.append(round(m, 1))
-                P.append([round(q.x, 1), round(q.y, 1), round(min(half, *[r - .3 for r in reach]), 1), *reach])
-                left.append((q.x + nx * reach[0], q.y + nz * reach[0])); right.append((q.x - nx * reach[1], q.y - nz * reach[1]))
-            hole = shapely.union_all([Polygon([left[i], left[i + 1], right[i + 1], right[i]]).buffer(.01) for i in range(n) if Polygon([left[i], left[i + 1], right[i + 1], right[i]]).is_valid] ).buffer(0)
-            near = [homes[k] for k in ht.query(l, predicate='intersects')]
-            if hole.difference(shapely.union_all([road, culverts])).area < 12: continue  # under a street all the way
-            foot = [paths[k].intersection(l.buffer(w)).buffer(1.1, cap_style='flat') for k in pt.query(l, predicate='intersects')]
-            foot = [p for p in foot if p.length and paths]
-            walk = shapely.union_all(foot or [Polygon()]); hard = shapely.union_all([road.intersection(l.buffer(40)), culverts, *[h.buffer(.2) for h in near]])
-            for solid, how in ((hard, 0), (walk.difference(hard), 1)):
-                for p in polys(hole.intersection(solid)):
-                    if p.area < .3: continue
-                    lids.append([how, pts(p.simplify(.05).exterior.coords)[:-1]]); stat[how] += 1
-                    for r in lines(p.boundary.intersection(hole.buffer(-.02)).simplify(.05)):  # the free sides, where the ground ends in the air
-                        if r.length <= .5 or how and any(p.distance(Point(q)) < 1 for q in OWN_RAILS): continue
-                        rail = how == 1 and p.area > 6
-                        sides += [[how if p.area > 6 else 2, q] for q in (across(pts(r.coords), [paths[k] for k in pt.query(p)]) if rail else [pts(r.coords)])]
-            holes.append(hole.difference(shapely.union_all([hard, walk]))); rows.append([name, kind, depth, P]); stat[2] += l.length
+    found = [(name, kind, w, depth, l, culverts) for name, kind, w, depth, whole, culverts in courses(gp, world, shape) for l in lines((smooth(whole, w * .7) if w >= 10 else whole).intersection(scene)) if l.length >= 12]
+    for name, kind, w, depth, l, culverts in found:
+        into = max([d * LEVEL[k] for n, k, v, d, o, _ in found if o is not l and o.distance(Point(l.coords[-1])) < 3], default=0) - depth * LEVEL[kind]; fall = min(FALL, l.length) if into > .3 else 0
+        half, step = w / 2, PARK_STEP if kind == WEIRS else STEP; n = max(2, round(l.length / step)); P, left, right = [], [], []
+        for i in range(n + 1):
+            s = l.length * i / n; q, a, b = l.interpolate(s), l.interpolate(max(0, s - 2)), l.interpolate(min(l.length, s + 2)); L = math.dist(a.coords[0], b.coords[0]) or 1
+            nx, nz = -(b.y - a.y) / L, (b.x - a.x) / L; reach = []; inside = road.contains(q)
+            for e in (1, -1):  # the bank is as wide as a house or a street beside it lets it be
+                most = half + (.35 if kind else 1.5 * (depth + (into / LEVEL[kind] * max(0, 1 - (l.length - s) / fall) if fall else 0))); ray = LineString([q, (q.x + e * nx * (most + .4), q.y + e * nz * (most + .4))])
+                stop = [q.distance(homes[k].intersection(ray)) for k in ht.query(ray, predicate='intersects')]
+                if not inside: stop += [q.distance(edge.geometries[k].intersection(ray)) for k in edge.query(ray, predicate='intersects')]
+                m = max(.9, min([most, *[d - .3 for d in stop if d > 1]])); reach.append(round(m, 1))
+            P.append([round(q.x, 1), round(q.y, 1), round(min(half, *[r - .3 for r in reach]), 1), *reach])
+            left.append((q.x + nx * reach[0], q.y + nz * reach[0])); right.append((q.x - nx * reach[1], q.y - nz * reach[1]))
+        hole = shapely.union_all([Polygon([left[i], left[i + 1], right[i + 1], right[i]]).buffer(.01) for i in range(n) if Polygon([left[i], left[i + 1], right[i + 1], right[i]]).is_valid] ).buffer(0)
+        near = [homes[k] for k in ht.query(l, predicate='intersects')]
+        if hole.difference(shapely.union_all([road, culverts])).area < 12: continue  # under a street all the way
+        foot = [paths[k].intersection(l.buffer(w)).buffer(1.1, cap_style='flat') for k in pt.query(l, predicate='intersects')]
+        foot = [p for p in foot if p.length and paths]
+        walk = shapely.union_all(foot or [Polygon()]); hard = shapely.union_all([road.intersection(l.buffer(40)), culverts, *[h.buffer(.2) for h in near]])
+        for solid, how in ((hard, 0), (walk.difference(hard), 1)):
+            for p in polys(hole.intersection(solid)):
+                if p.area < .3: continue
+                lids.append([how, pts(p.simplify(.05).exterior.coords)[:-1]]); stat[how] += 1
+                for r in lines(p.boundary.intersection(hole.buffer(-.02)).simplify(.05)):  # the free sides, where the ground ends in the air
+                    if r.length <= .5 or how and any(p.distance(Point(q)) < 1 for q in OWN_RAILS): continue
+                    rail = how == 1 and p.area > 6
+                    sides += [[how if p.area > 6 else 2, q] for q in (across(pts(r.coords), [paths[k] for k in pt.query(p)]) if rail else [pts(r.coords)])]
+        holes.append(hole.difference(shapely.union_all([hard, walk]))); rows.append([name, kind, depth, P, *([round(fall)] if fall else [])]); stat[2] += l.length
     gone = shapely.union_all(holes); shapely.prepare(gone)
     print(len(rows), 'stretches', round(stat[2] / 1000, 1), 'km, bridges and culverts', stat[0], 'footbridges', stat[1])
 
@@ -212,7 +240,7 @@ def main(*only):
         t[4] = True
     for f, head, data, tail, dirty in tiles.values():
         if dirty: changed += 1; open(f, 'w', encoding='utf8').write(head + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + tail)
-    body = 'CITY.rivers=' + json.dumps(dict(rows=kept['rows'] + rows, lids=kept['lids'] + lids, sides=kept['sides'] + sides), separators=(',', ':'), ensure_ascii=False) + '\n'
+    body = 'CITY.rivers=' + json.dumps(dict(rows=kept['rows'] + rows, lids=kept['lids'] + lids, sides=kept['sides'] + sides, mouths=kept['mouths'] + [[half, line] for k in (only or AREAS) for half, line in area_land.MOUTHS.get(k, [])]), separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{OUT}/rivers.js', 'w', encoding='utf8').write(body)
     print(changed, 'squares changed,', moved, 'trees moved to the bank, rivers.js', len(body) // 1000, 'kB')
 

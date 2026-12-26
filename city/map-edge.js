@@ -7,7 +7,7 @@ const HIGH=1.5,BAY=3,CHUNK=250,FAR=260
 // no fence through a house or in water, across a street that has a barrier, or on slopes that are too steep to get to
 const steep=(x,z)=>hypot(gnd(x+1.5,z)-gnd(x-1.5,z),gnd(x,z+1.5)-gnd(x,z-1.5))>3
 const inSea=(x,z)=>HARBOUR.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))
-const here=(x,z)=>roadAt(x,z)[0]>1.9&&!houseAt(x,z)&&!CITY.wet(x,z)&&!inSea(x,z)&&!steep(x,z)
+const here=(x,z)=>roadAt(x,z)[0]>1.9&&!CITY.inChannel?.(x,z)&&!houseAt(x,z)&&!CITY.wet(x,z)&&!inSea(x,z)&&!steep(x,z)
 const chunks=new Map()
 for(let i=0;i<borderFlags.length;i++){
  if(!borderFlags[i])continue // the shore

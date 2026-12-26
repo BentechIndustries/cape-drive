@@ -244,9 +244,9 @@ function heritage(p){ // three storeys, the ground floor all glass
  flat(p,11.9,0x70746f);for(let [a,b] of [[-55,145],[-40,150],[-22,142]])slab(a-2,a+2,b-1.6,b+1.6,11.9,13.6,0xc9ccca,'trim',8,false)}
 
 // ================================================================ Kingfisher: five open floors of concrete, two shafts, two cranes, and the hoarding round the site
-const SITE=[[-103,6],[-103,74],[-50,80],[-28,62],[-28,6]]
+const SITE=[[-103,6],[-103,74],[-50,84],[-42.5,82.5],[-38.2,77],[-36.8,70.2],[-39.6,63.9],[-40.8,56.6],[-39.6,49.3],[-36,43],[-30.6,31],[-27.3,6]] // clear of the circle and of the pavements
 const rounded=(p,r,n=4)=>p.flatMap((c,i)=>{let a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length],to=q=>{let l=Math.hypot(q[0]-c[0],q[1]-c[1]);return [c[0]+(q[0]-c[0])*r/l,c[1]+(q[1]-c[1])*r/l]},s=to(a),e=to(b);return Array.from({length:n+1},(_,k)=>{let t=k/n;return [0,1].map(m=>(1-t)*(1-t)*s[m]+2*t*(1-t)*c[m]+t*t*e[m])})})
-const FLOORS=rounded([[-92,16],[-92,68],[-52,70],[-38,56],[-38,16]],7)
+const FLOORS=rounded([[-92,16],[-92,68],[-56,70],[-43.5,58],[-43.5,16]],7)
 function kingfisher(){
  stand(-65,42);const RAW=0xa9a498
  for(let k=1;k<=5;k++){let y=k*3.45;lid(FLOORS,y,0x9f9a8e);edges(FLOORS,w=>put(w,y-.32,y,RAW));flat(FLOORS.map(c=>at(...c)).reverse(),y-.32,0x87827a,8)}
@@ -273,7 +273,7 @@ function hoarding(){ // white barriers with green netting on a frame above them,
 // ================================================================ the street: lamps, pots, crossings, the way down to the parking, the terrace of the restaurants
 function lamp(a,b){stand(a,b);let [x,z]=at(a,b);toppling('lamp',x,z,()=>{pole(INK,x,Y+3,z,.07,6,.07);pole(0x2a2d2f,x,Y+6,z,.34,.12,.34);pole(0xf4efdc,x,Y+5.92,z,.28,.04,.28)});furniture.push([x,z,x,z,.12,false]);lights9.push([x,z,Y+5.8])}
 const LAMPS=[];for(let a=6;a<112;a+=17.6)LAMPS.push([a,46.7],[a+8.8,64.3])
-for(let [x,z] of [[8262.5,1938],[8224,1926],[8252,1914.5],[8268.6,1893],[8289.5,1880],[8268,1862],[8284.6,1857],[8258.6,1836],[8262.8,1794],[8236,1773],[8290,1755],[8312,1764],[8345,1744.6],[8366,1713],[8391.5,1680],[8391,1650],[8367.5,1606],[8377.8,1600]])LAMPS.push(back(x,z))
+for(let [x,z] of [[8264.2,1938.2],[8224,1926],[8252,1914.5],[8268.6,1893],[8289.5,1880],[8268,1862],[8284.6,1857],[8258.6,1836],[8267.2,1796.3],[8236,1773],[8290,1755],[8312,1764],[8345,1744.6],[8366,1713],[8391.5,1680],[8391,1650],[8367.5,1606],[8377.8,1600]])LAMPS.push(back(x,z))
 const POTS=[[93.4,45],[96.6,45],[104,45],[93,65],[107.4,65],[110.4,65]]
 function pot(a,b){stand(a,b);slab(a-.8,a+.8,b-.8,b+.8,-.1,.95,0xb9b4a8,'trim',8,false);slab(a-.68,a+.68,b-.68,b+.68,.9,.97,0x4b4336,'trim',8,false);let [x,z]=at(a,b);furniture.push([x,z,x,z,.8,false])}
 function rampWall(){ // the parking under the mall is reached down a ramp between two walls
