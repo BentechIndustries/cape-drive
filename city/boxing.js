@@ -87,7 +87,7 @@ function step(dt,guard,kick){
 // The view leans and turns with the head. The aim stays where it was, so the fist goes where the player looked
 function view(){
  if(!walk)return;let [a,b,c]=[3,4,5].map((n,i)=>(body[n]+tip[i]+shaken[i])*SHARE)
- cam.rotation.z+=a;cam.rotation.y+=b;cam.rotation.x=clamp(cam.rotation.x+c,-1.5,1.5)}
+ cam.rotation.z+=a;cam.rotation.y+=b;let {spin}=onfoot.hero;cam.rotation.x=clamp(cam.rotation.x+spin+c,-1.5,1.5)-spin} // spin: in a roll the view goes all the way round
 // The shoulders of the player's body, turned about the neck (q[1]) by as much again as more says
 function shoulders(q,more=0){
  let a=body[6]+more,c=cos(a),s=sin(a)
