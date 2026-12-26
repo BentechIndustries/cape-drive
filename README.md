@@ -572,6 +572,10 @@ Run people over, or push ADT too far, and the police come: a marked car with its
 
 Choose Settings & controls before starting or press P during play. The day starts at the hour you pick, 15:00 at first, and one game minute passes each second, so a day lasts 24 minutes, with a clock at the top right. Turn off **Day cycles** and the time of day stands still. Traffic, people and trains keep moving either way. The car and its surroundings have independent volume controls. The GTI uses a crossfaded Web Audio loop with gear-dependent pitch, and [the supercar](#the-supercar) has an engine of its own. Surf follows distance to the promenade.
 
+### Headlights
+
+From dusk on every car that is driven has its headlights on, and they go off again when it gets light. Parked cars are dark, and so is the player's car while nobody is in it. The lamps of the traffic glow by the third number of `run`. `city/headlights.js` does the rest, once a frame from `draw`: the round lamps and the rear lights of the Golf, one real light ahead of the player's car that falls on walls, people and other cars, and a patch of light on the road in front of every driven car within `FAR` metres, for at most `MOST` of them. The patches are one mesh and follow the ground, or the slope of a raised road. A headlamp of the Golf that is broken stays dark, and with it goes its share of the light.
+
 ### Skids and nitro
 
 `city/car-sounds.js` makes everything the Golf does besides its engine: tyres that squeal in fast bends and under the handbrake, hard braking, nitro catching, burning and shutting off, landings, tar at speed, and gravel and grass under the wheels. The tyres are recorded sounds, in `city/skid-data.js`: a squeal for bends, wheels on grass and on gravel, and eight hard stops. Each time you brake hard you hear another one of those, and a long stop goes on into the next. Open slopes count as grass, and as gravel where they are steep (`slideSurface` in `index.html`). The other sounds are worked out in the browser after the first key press, one at a time. `LOUD` at the top of the file sets how loud each one is, and the **Car** slider sets them all together with the engine.
