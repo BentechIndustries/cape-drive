@@ -19,6 +19,7 @@
 //  tread: how deep a step is, .3 m if left out. With .25 a flight climbs two metres in three
 //  deck: false leaves out the floor that carries wheels and people who are not the player
 //  open: (x, z) => true where another way joins this one from the side: neither kerb nor handrail stands there
+//  least: how far it has to climb, in metres. Where the ground gives it less, nothing is built and the ground stays as it is
 // CITY.stairs.face(corners, normal, colour, facade type, uv) and CITY.stairs.bar(from, to, thickness, colour) draw a single face or bar.
 CITY.stairs=(()=>{
 const RISE=.165,FLAT=1/12,PROUD=.03,STEP=.15,PIECE=12 // STEP: how closely the ground is read, PIECE: length of what is drawn at once
@@ -35,7 +36,7 @@ function bar(p,q,w,colour){
  d.divideScalar(l);let u=new T.Vector3(d.z,0,-d.x);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();let v=new T.Vector3().crossVectors(d,u),h=w/2
  for(let [a,b] of [[u,v],[v,u],[u.clone().negate(),v],[v.clone().negate(),u]]){let P=(o,s)=>[o[0]+a.x*h+b.x*h*s,o[1]+a.y*h+b.y*h*s,o[2]+a.z*h+b.z*h*s];face([P(p,-1),P(q,-1),P(q,1),P(p,1)],[a.x,a.y,a.z],colour,13,[[0,5],[l,5],[l,5+w],[0,5+w]])}}
 
-return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread=.3,deck=true,open}={})=>{
+return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread=.3,deck=true,open,least=0}={})=>{
  // ---- the line, from the bottom up, without points that lie on top of each other
  let line=points.filter((p,i)=>!i||hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.05).map(p=>[p[0],p[1],p[2]]),foot=([x,z,y])=>y??gnd(x,z)
  if(foot(line[0])>foot(line.at(-1)))line.reverse()
@@ -68,6 +69,7 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
  runs=settled(runs)
  runs.forEach((r,i)=>{let p=runs[i-1],q=runs[i+1];if(!r.kind&&p&&q&&p.kind===q.kind&&(r.b-r.a)*ds<4)r.kind=p.kind}) // a landing
  runs=settled(runs)
+ if(runs.reduce((h,r)=>r.kind?h+Math.abs(E[r.b]-E[r.a]):h,0)<least)return {local:[],steps:0,climb:0,foot:line[0],head:line[n],on:()=>false,y:()=>NaN}
 
  // ---- the flights. up(t) counts along the line from the low end of a stretch, whichever way that is
  let tops=[],rows=[],steps=0,climb=0 // tops: treads and floors {from a to b, heights y and y1}; rows: for every stretch, the line over the edges of its treads
