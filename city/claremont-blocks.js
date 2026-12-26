@@ -976,23 +976,25 @@ Object.assign(small,{
  cabinet(s,d,l,t,h,col){let [x,z]=place(s,d),[u,v]=place(s+1,d),f=grid(x,z,u-x,v-z);level(gnd(x,z));box_('trim',f,0,0,-.3,l,h+.3,t,tone(col));box_('trim',f,0,0,h,l+.06,.05,t+.06,tone(col));for(let k of [-1,1]){box_('trim',f,0,k*(t/2+.004),.1,.015,h-.2,.01,0x4a4a42);box_('trim',f,.12,k*(t/2+.012),h*.55,.05,.12,.02,0x33352f)}
   let e=max(0,l/2-t/2),p=f.at(-e,0),q=f.at(e,0);stop_(...p,t/2,...q)},
  // bollards: 'gravel' ones of washed concrete, thick and round, others of timber or of steel
- bollard(s,d,kind='steel'){let [x,z]=place(s,d),[r,h,c]={gravel:[.17,1.12,0x9c8562],timber:[.14,1.02,0xa98353],steel:[.075,.92,0xb6babb]}[kind];level(gnd(x,z));turned('trim',x,z,[[r,-.1],[r*.96,h-.06],[r*.8,h],[.01,h+.015]],kind==='steel'?8:12,tone(c),kind==='gravel'?25:13);if(kind==='timber')turned('trim',x,z,[[r*1.01,h-.2],[r*1.01,h-.14]],12,0x5a452e);stop_(x,z,r+.03)},
+ bollard(s,d,kind='steel'){let [x,z]=place(s,d),[r,h,c]={gravel:[.17,1.12,0x9d8068],timber:[.14,1.02,0xa98353],steel:[.075,.92,0xb6babb]}[kind];level(gnd(x,z));turned('trim',x,z,[[r,-.1],[r*.96,h-.06],[r*.8,h],[.01,h+.015]],kind==='steel'?8:12,tone(c),kind==='gravel'?25:13);if(kind==='timber')turned('trim',x,z,[[r*1.01,h-.2],[r*1.01,h-.14]],12,0x5a452e);stop_(x,z,r+.03)},
  // round tubs of washed concrete with something growing in them
  pot(s,d,r,h,col=0x9c8562,plant='green'){let [x,z]=place(s,d);level(gnd(x,z));turned('trim',x,z,[[r*.72,-.05],[r,h*.86],[r*1.05,h*.88],[r*1.05,h],[r*.9,h],[.01,h-.05]],16,tone(col),col===0x9c8562?25:13);stop_(x,z,r)
   if(plant==='aloe'){let H=h+1.5;shape(stem,0xffffff,x,h+.7,z,.2,1.5,.2,0,s);for(let i=0;i<16;i++)hang_(x,H,z,i*2.39996,-.35+1.25*i/16,.75,new T.Color(.8,.95,.86).multiplyScalar(.7+.35*i/16))}
   else for(let i=0;i<5;i++){let a=i*2.4+s,q=.8+.5*hash(i,s);shape(shrub,new T.Color([0xa3bd6c,0xb8cc80,0x8fa865][i%3]).multiplyScalar(1.3),x+r*.5*cos(a),h+.22*q,z+r*.5*sin(a),r*1.1*q,.7*q,r*1.1*q,0,a)}},
  // a tree aloe: a pale trunk that forks low down, and a rosette of narrow leaves at the end of every branch
- treeAloe(s,d,h,n){let [x,z]=place(s,d),k=hash(x,z)*6,F=[x,.35,z];bough(gumTrunk,0xb3a58e,x,-.2,z,...F,.34);treeFoot(x,z,.2,[[x,0,z,.2],[...F,.17]])
-  for(let i=0;i<n;i++){let a=k+i*2.39996,r=h*(.1+.24*(i+.5)/n),y=h-.5-h*.22*(i+.5)/n,m=[x+r*.5*cos(a),y*.52,z+r*.5*sin(a)],e=[x+r*cos(a),y,z+r*sin(a)];bough(gumTrunk,0xb3a58e,...F,...m,.2);bough(gumTrunk,0xa89a82,...m,...e,.13)
-   for(let j=0;j<17;j++){let t=j/17;hang_(e[0],y,e[2],j*2.39996,-.5+1.7*t,.72+.12*hash(i,j),new T.Color(.78,.98,.9).multiplyScalar(.62+.4*t))}}},
+ treeAloe(s,d,h,n){let [x,z]=place(s,d),k=hash(x,z)*6,F=[x,.35,z];bough(gumTrunk,0xf2e6d2,x,-.2,z,...F,.3);treeFoot(x,z,.2,[[x,0,z,.2],[...F,.17]])
+  for(let i=0;i<n;i++){let a=k+i*2.39996,r=h*(.1+.24*(i+.5)/n),y=h-.5-h*.22*(i+.5)/n,m=[x+r*.5*cos(a),y*.52,z+r*.5*sin(a)],e=[x+r*cos(a),y,z+r*sin(a)];bough(gumTrunk,0xf2e6d2,...F,...m,.17);bough(gumTrunk,0xe6d8c2,...m,...e,.11)
+   // long narrow leaves that rise and then bend down, sharp at the end
+   for(let j=0;j<15;j++){let t=j/15,b=j*2.39996,l=.78+.16*hash(i,j),up=.95-1.5*(1-t)**1.4,c=cos(b),q=sin(b),Y=gnd(x,z)+y,P=(f,o,v)=>[e[0]+c*f*l-q*o,Y+v*l,e[2]+q*f*l+c*o],mid=[.5,.5*up+.12],end=[1-.25*max(0,up),.8*up-.12],col=tone([0x71875f,0x5f7750,0x83996c][(i+j)%3])
+    for(let w of [1,-1]){face('trim',[P(.03,-.05,0),P(.03,.05,0),P(mid[0],.04,mid[1]),P(mid[0],-.04,mid[1])],[-c*up*w,w,-q*up*w],col,13);face('trim',[P(mid[0],-.04,mid[1]),P(mid[0],.04,mid[1]),P(end[0],.004,end[1]),P(end[0],-.004,end[1])],[c*w*.3,w,q*w*.3],col,13)}}}},
  // a cage of steel round a young tree
  cage(s,d){let [x,z]=place(s,d),g=gnd(x,z);for(let i=0;i<8;i++){let a=i*PI/4,X=x+.32*cos(a),Z=z+.32*sin(a),b=a+PI/4;bar([X,g-.05,Z],[X,g+1.55,Z],.025,0x50565a);for(let y of [.12,.85,1.5])bar([X,g+y,Z],[x+.32*cos(b),g+y,z+.32*sin(b)],.03,0x50565a)}},
  // three stakes round a sapling, tied together
  stakes(s,d){let [x,z]=place(s,d),g=gnd(x,z);for(let i=0;i<4;i++){let a=i*PI/2+.6,b=a+PI/2,X=x+.42*cos(a),Z=z+.42*sin(a);bar([X,g-.1,Z],[x+.36*cos(a),g+1.75,z+.36*sin(a)],.06,0xb99c72);bar([x+.38*cos(a),g+1.55,z+.38*sin(a)],[x+.38*cos(b),g+1.55,z+.38*sin(b)],.05,0xb99c72)}},
- // a grey post with what is on it: [height, width, how high, colour, words, their colour] for a plate, [height, radius, 'no entry' or 'parking'] for a round sign. s1, d1: a point the signs look at
+ // a grey post with what is on it: [height, width, how high, colour, words, their colour] for a plate, [height, radius, 'no entry', 'no turn' or 'parking'] for a round sign. s1, d1: a point the signs look at
  post(s,d,h,s1,d1,plates=[],col=0x8f9698){let [x,z]=place(s,d),[u,v]=place(s1,d1),l=hypot(u-x,v-z),f=grid(x,z,-(v-z)/l,(u-x)/l),Y=gnd(x,z),W=wallOn(f,2,a=>a,Y);if((u-x)*W.n[0]+(v-z)*W.n[2]<0){f=grid(x,z,(v-z)/l,-(u-x)/l);W=wallOn(f,2,a=>a,Y)}
   level(Y);W.column(0,0,h,.04,tone(col));for(let [y,w,a,c,words,ink] of plates){
-   if(typeof a==='string'){W.disc(0,y,w,0x9a9d9e,-.065);W.disc(0,y,w,a==='no entry'?0xb7302a:0xb7302a,.06);if(a==='no entry')W.box(-w*.68,w*.68,y-w*.17,y+w*.17,.075,0xe9e7e2,{from:.065});else{W.disc(0,y,w*.8,0xe9e7e2,.07);W.text(a==='parking'?'P':'S',0,y,w*1.1,w*1.3,0x20262c,.08)};continue}
+   if(typeof a==='string'){W.disc(0,y,w,0x9a9d9e,-.065);W.disc(0,y,w,a==='no entry'?0xb7302a:0xb7302a,.06);if(a==='no entry')W.box(-w*.68,w*.68,y-w*.17,y+w*.17,.075,0xe9e7e2,{from:.065});else if(a==='no turn'){W.disc(0,y,w*.8,0xe9e7e2,.07);W.box(-w*.3,-w*.16,y-w*.45,y+w*.2,.08,0x20262c,{from:.07});W.box(-w*.3,w*.25,y+w*.1,y+w*.24,.08,0x20262c,{from:.07});W.shape([[w*.2,y+w*.4],[w*.2,y-w*.06],[w*.52,y+w*.17]],0x20262c,.08);W.shape([[-w*.62,y+w*.5],[-w*.5,y+w*.62],[w*.62,y-w*.5],[w*.5,y-w*.62]],0xb7302a,.09)}else{W.disc(0,y,w*.8,0xe9e7e2,.07);W.text('P',0,y,w*1.1,w*1.3,0x20262c,.08)};continue}
    W.box(-w/2,w/2,y-a/2,y+a/2,.07,tone(c),{from:.045,type:13});if(words)W.sign(words,0,y,w*.86,a*.6,ink??0xe9e7e2,.08)}},
  // a white board on two posts that shows drivers the way, from one post to the other; it is read from the side of s1, d1
  board2(s0,d0,s1,d1,y0,y1,words,look,col=0xe6e7e3){let a=place(s0,d0),b=place(s1,d1),[X,Z]=place(...look),W=between(a,b,[a[0]+b[0]-X,a[1]+b[1]-Z],max(gnd(...a),gnd(...b))),l=hypot(b[0]-a[0],b[1]-a[1]);level(W.Y)
