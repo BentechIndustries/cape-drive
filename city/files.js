@@ -76,6 +76,9 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+uct-junction-ground
+stanhope-crossing-ground
+slip-roads
 baxter-ground
 island
 table-data
@@ -152,6 +155,7 @@ rondebosch
 rondebosch-main
 rondebosch-road
 rondebosch-sides
+uct-junction
 riverside-mall
 rosendale-road
 claremont-blocks
