@@ -76,7 +76,7 @@ function release(h){
  h.fare=null;h.idle=false;if(h.manner===waving)h.manner=undefined
  if(f.path){h.path=f.path;h.leg=f.leg;h.along=f.along;h.dir=f.dir;h.speed=f.speed}}
 const line=(...p)=>p.filter((q,i)=>!i||hypot(q[0]-p[i-1][0],q[1]-p[i-1][1])>.3)
-function send(h,points){let path=line([h.x,h.z],...points);if(path.length<2)path.push([h.x+.31,h.z]);Object.assign(h,{path,leg:0,along:0,dir:1,idle:false})}
+function send(h,points){let path=line([h.x,h.z],...points);if(path.length<2)path.push([h.x+.31,h.z]);Object.assign(h,{path:path.flat(),leg:0,along:0,dir:1,idle:false})}
 // One gets in: they are off the street until the player is elsewhere, and then back where they live
 function board(o,h){
  let i=people.indexOf(h);release(h);o.run[3]+=1/16
@@ -88,7 +88,7 @@ function board(o,h){
 function alight(o,by){
  let n=seats(o);if(n<1||!by.path)return
  let [x,z]=at(o,W+.35,DOOR),h=CITY.riders.someone(o,n,Math.abs(o.run[3])*16%1);o.run[3]-=1/16
- let path=by.fare?.path||by.path,near=path.reduce((b,q,i)=>hypot(q[0]-x,q[1]-z)<hypot(path[b][0]-x,path[b][1]-z)?i:b,0),go=Math.random()<.5?path.slice(near):path.slice(0,near+1).reverse()
+ let way=by.fare?.path||by.path,path=Array.from({length:way.length/2},(_,i)=>[way[2*i],way[2*i+1]]),near=path.reduce((b,q,i)=>hypot(q[0]-x,q[1]-z)<hypot(path[b][0]-x,path[b][1]-z)?i:b,0),go=Math.random()<.5?path.slice(near):path.slice(0,near+1).reverse()
  if(go.length<4)go=go[0]===path[near]&&near>4?path.slice(0,near+1).reverse():path.slice(near)
  Object.assign(h,{x,z,homeX:x,homeZ:z,run:false,idle:false,speed:1.4,homeLeg:0,r:o.r+PI/2});send(h,go);guests.add(h);people.push(h);pose(h)}
 

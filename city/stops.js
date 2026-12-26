@@ -129,7 +129,7 @@ CITY.drawStops=(list,near)=>{
   let ring=(x,r,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++)g.lineTo(x+r*cos((i+.5)*PI/4),128+r*sin((i+.5)*PI/4));g.fill()}
   ring(128,136,'#f2f0ea');ring(128,125,'#b8251f');ring(384,136,'#8f9392')
   g.fillStyle='#f4f2ec';g.font='bold 78px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',128,134,206)
-  let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.userData.cut=.4
+  let map=CITY.drawnOnce(new T.CanvasTexture(cv));map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.userData.cut=.4
   sheet=onLand(new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}))}
  for(let q of list){
   let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?0:min(w/4,w/2-STOP.w/2-.1)

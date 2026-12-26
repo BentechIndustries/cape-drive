@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
  if(part===1){ // the first part of the map, which is there from the start
   const r=await page.evaluate(()=>{const n=v=>+v.toFixed(1),out=[],things=locations.filter(q=>/bus_stop|bench|waste/.test(q[0])&&!CITY.has(q[1],q[2])),folk=people.filter(h=>h.path)
    for(const [kind,x,z] of things){if(roadAt(x,z)[0]<.3)out.push([kind+' in the road',n(x),n(z)]);if(houseAt(x,z))out.push([kind+' in a house',n(x),n(z)]);if(CITY.median(x,z))out.push([kind+' between two halves of a road',n(x),n(z)])}
-   for(const h of folk)if([h.path[0],h.path.at(-1),[h.x,h.z]].some(q=>CITY.median(...q)))out.push(['person between two halves of a road',n(h.x),n(h.z)])
+   for(const h of folk)if([h.path.slice(0,2),h.path.slice(-2),[h.x,h.z]].some(q=>CITY.median(...q)))out.push(['person between two halves of a road',n(h.x),n(h.z)])
    return {out,things:things.length,people:folk.length}})
   seen.things+=r.things;seen.people+=r.people;for(const e of r.out)faults.set(e.join(', '),e[0])}
  for(const [x,z] of todo){
@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
    for(const l of lights9)if(here(l[3]?.x,l[3]?.z)&&behind(l[3].x,l[3].z))out.push(['lamppost behind a garden wall',n(l[3].x),n(l[3].z)])
    const lamps=new Map(lights9.filter(l=>l[3]&&here(l[3].x,l[3].z)).map(l=>[l[3].x+' '+l[3].z,{kind:'lamppost',x:l[3].x,z:l[3].z}])),posts=[...lamps.values(),...things.filter(e=>/sign|light|bus_stop|myciti/.test(e.kind))]
    posts.forEach((e,i)=>{for(const o of posts.slice(0,i))if(Math.hypot(o.x-e.x,o.z-e.z)<(o.kind==='lamppost'&&e.kind===o.kind?7:1))out.push([o.kind+' right beside a '+e.kind,n(e.x),n(e.z)])})
-   const folk=people.filter(h=>h.path&&here(h.x,h.z));for(const h of folk){const ends=[h.path[0],h.path.at(-1),[h.x,h.z]].filter(q=>CITY.median(...q));if(ends.length)out.push(['person between two halves of a road',n(h.x),n(h.z)])}
+   const folk=people.filter(h=>h.path&&here(h.x,h.z));for(const h of folk){const ends=[h.path.slice(0,2),h.path.slice(-2),[h.x,h.z]].filter(q=>CITY.median(...q));if(ends.length)out.push(['person between two halves of a road',n(h.x),n(h.z)])}
    return {out,was,things:things.length,moved:things.filter(e=>e.moved).length,people:folk.length,ms:Math.round(performance.now()-start)}},[x,z])
   for(const k in seen)seen[k]+=r[k];for(const e of r.out)faults.set(e.join(', '),e[0]);if(list)for(const e of r.was)console.log('  was behind a wall:',e.join(', '))}
  console.log(`${todo.length} places, ${seen.things} things (${seen.moved} moved to a pavement), ${seen.people} people walking, ${faults.size} faults`)

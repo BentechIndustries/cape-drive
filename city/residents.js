@@ -134,6 +134,6 @@ folkLoading?.then(()=>{
  folk[12]=heavier(trousersFrom(folk[5],folk[2]));smoke=smokeKit() // now, so that prepare() makes their materials ready too
  person_(7413.42,1437.6,-1.909,{look:2,idle:true,scale:1.02,manner:smoking,dye:[0xffffff,0x36404f,0x5a6b7e,0x6a5a50,col(0xe6ca8c,1.45),0xffffff,0x23262c]})
  let n=Math.floor(RUGBY.length/2),[a,b]=[RUGBY[n],RUGBY[n+1]]
- person_(...a,Math.atan2(b[0]-a[0],b[1]-a[1]),{look:12,speed:1.15,gait:.92,manner:strolling,path:RUGBY,leg:n,homeLeg:n,along:0,dye:[0xffffff,0x4a7393,0x434f60,0x4a4542,0x4b433d,0xffffff,0x23262c]})
+ person_(...a,Math.atan2(b[0]-a[0],b[1]-a[1]),{look:12,speed:1.15,gait:.92,manner:strolling,path:wayOf(RUGBY),leg:n,homeLeg:n,along:0,dye:[0xffffff,0x4a7393,0x434f60,0x4a4542,0x4b433d,0xffffff,0x23262c]})
 })
 }

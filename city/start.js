@@ -20,13 +20,15 @@ const CITY={areas:[],land:null,
   let r=this.rings.get(p)
   if(!r||r.n!==n||r.first!==p[0]||r.last!==p[n-1]){
    let z0=1e9,z1=-1e9;for(let q of p){z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}
-   let k=Math.min(2048,n),f=k/(z1-z0||1),strips=Array.from({length:k+1},()=>[])
-   for(let i=0,j=n-1;i<n;j=i++){let [u,v]=p[i],[a,b]=p[j];if(v===b)continue
-    for(let s=Math.floor((Math.min(v,b)-z0)*f),e=Math.floor((Math.max(v,b)-z0)*f);s<=e;s++)strips[s].push(u,v,a,b)}
-   this.rings.set(p,r={n,first:p[0],last:p[n-1],z0,z1,f,strips})}
+   // the sides of strip s, by the number of the corner where they end: sides[from[s]] up to sides[from[s+1]-1]
+   let k=Math.min(2048,n),f=k/(z1-z0||1),at=Float64Array.from(p.flat()),from=new Uint32Array(k+3),passes=fn=>{for(let i=0,j=n-1;i<n;j=i++){let v=p[i][1],b=p[j][1];if(v===b)continue
+    for(let s=Math.floor((Math.min(v,b)-z0)*f),e=Math.floor((Math.max(v,b)-z0)*f);s<=e;s++)fn(s,i)}}
+   passes(s=>from[s+2]++);for(let s=1;s<k+3;s++)from[s]+=from[s-1]
+   let sides=new Uint32Array(from[k+2]);passes((s,i)=>sides[from[s+1]++]=i)
+   this.rings.set(p,r={n,first:p[0],last:p[n-1],z0,z1,f,at,from,sides})}
   if(!(z>=r.z0&&z<=r.z1))return false
-  let s=r.strips[Math.floor((z-r.z0)*r.f)]
-  for(let i=0;i<s.length;i+=4){let v=s[i+1],b=s[i+3];if((v>z)!==(b>z)&&x<(s[i+2]-s[i])*(z-v)/(b-v)+s[i])hit=!hit}
+  let {at,from,sides}=r,s=Math.floor((z-r.z0)*r.f)
+  for(let m=from[s],e=from[s+1];m<e;m++){let i=2*sides[m],j=i?i-2:2*n-2,v=at[i+1],b=at[j+1];if((v>z)!==(b>z)&&x<(at[j]-at[i])*(z-v)/(b-v)+at[i])hit=!hit}
   return hit},
  has(x,z){return this.areas.some(a=>x>a.box[0]&&x<a.box[2]&&z>a.box[1]&&z<a.box[3]&&this.in(x,z,a.scene))},
  // The ground is a grid of heights, 14 m apart, for the whole map. OLD is the first column that city/land.js has.
@@ -113,8 +115,15 @@ CITY.small=CITY.touch&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.pl
 // say how much there is, so they are known by the width of their screen, which a few with more memory have too. Any other
 // one counts as well after a try that was cut short.
 CITY.tight=CITY.small&&(!!CITY.stopped||/iPhone/.test(navigator.userAgent)&&[320,375,390,414].includes(Math.min(screen.width,screen.height)))
-// for a texture whose canvas nobody looks at again: the canvas is let go once the graphics card has the picture
-CITY.drawnOnce=t=>{t.onUpdate=()=>{t.onUpdate=null;t.image.width=t.image.height=1};return t}
+// For a texture whose picture nobody looks at again: it is let go once the graphics card has it. That is when it first comes
+// into view. Those that waited came to 110 MB while the game loaded and 60 MB in Claremont, so phones send them ahead: at
+// each step of loading, and then one a frame. Draw all of the picture and set up the texture right where it is made.
+const unsent=new Set
+CITY.drawnOnce=t=>{
+ let gone=()=>unsent.delete(t);t.onUpdate=()=>{t.onUpdate=null;gone();let i=t.image;i.close?i.close():i.width=i.height=1}
+ if(CITY.small){unsent.add(t);t.addEventListener('dispose',gone)}
+ return t}
+CITY.sendPictures=most=>{for(let t of unsent)if(t.image?.width&&most-->0){renderer.initTexture?.(t);t.onUpdate?.()}} // a clone is not sent again
 // the same for the numbers of a shape that nothing in the game reads again
 CITY.sentOnce=a=>{a.onUpload(function(){this.array=null});return a}
 // Flat ground comes as a list of x,z for each corner of each triangle, and most corners are shared by about six
@@ -138,10 +147,16 @@ CITY.flatShape=({xz,tone,index},grain,kept)=>{
  if(grain)put('uv',new T.BufferAttribute(xz.map(q=>q/grain),2))
  if(tone)put('color',new T.BufferAttribute(new Uint8Array(tone.buffer),4,true))
  g.setIndex(once(new T.BufferAttribute(index,1)));return g}
-// a picture at half its size on phones, where it takes a quarter of the memory
-CITY.halved=image=>{
+// A picture that comes packed in the page, as a data: address. Safari keeps all of an Image unpacked for a minute after its
+// last use. For the ground, the sky and the people that was 90 MB, longer than loading takes. So on phones it comes as an
+// ImageBitmap: draw it, then close it.
+CITY.unpack=async url=>{
+ if(CITY.small)try{let [type,data]=url.slice(5).split(';base64,');return await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type}))}catch{}
+ let image=new Image();image.src=url;await image.decode();return image}
+// a picture at half its size on phones, where it takes a quarter of the memory, or at another part of its size
+CITY.halved=(image,part=.5)=>{
  if(!CITY.small)return image
- let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
+ let c=document.createElement('canvas');c.width=image.width*part;c.height=image.height*part;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);image.close?.();return c}
 // the same on an older iPhone only, for a big canvas that is not drawn on again
 CITY.lean=c=>{if(!CITY.tight)return c;let o=CITY.halved(c);c.width=c.height=1;return o}
 // ---------------------------------------------------------------- landmarks that can wait
@@ -208,13 +223,13 @@ CITY.part=(files,...box)=>{
   if(!since)own=new DOMMatrix(getComputedStyle(fill).transform).a
   since+=dt;own=Math.max(own,Math.min(.97,part*.85+.12*(1-Math.exp(-since/4))));slide(own,.3,'linear')
   if(part>=1)since=0}
- CITY.loaded=percent=>{if(CITY.gaveUp)return;still=0;times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
+ CITY.loaded=percent=>{if(CITY.gaveUp)return;still=0;if(unsent.size)CITY.sendPictures(99);times[percent]??=performance.now();slide(percent/100,.2);reached(percent)}
  // When a phone closes the page for taking too much memory, nothing can say so. The next try shows how far the last one got.
  const HALT='cape-drive-stopped',reached=percent=>{if(CITY.touch)try{percent===null?localStorage.removeItem(HALT):localStorage.setItem(HALT,Math.round(percent))}catch{}}
  if(CITY.stopped)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+CITY.stopped}%</small>`)
  // Words and a button in place of the bar. Nothing more is loaded.
- const giveUp=(title,text)=>{
-  window.stop();waiting.classList.remove('art');waiting.classList.add('failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
+ const giveUp=CITY.giveUp=(title,text)=>{
+  window.stop();waiting.classList.remove('art');waiting.classList.add('on','failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
   load9.insertAdjacentHTML('afterend','<div id="fail9" role="alert"><p></p><button>Try again</button></div>')
   fail9.firstChild.textContent=text;fail9.lastChild.onclick=()=>location.reload()
   for(let k of held)removeEventListener(k,hold,true)}

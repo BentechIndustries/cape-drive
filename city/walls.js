@@ -125,7 +125,9 @@ function* join(list,mine=()=>true){
    let from=w[e==='a'?'b':'a'],q=o[end];if(gap(from,q)<L+M-.004)break
    o.gone=true;w[e]=q;if(o.posts&(end==='a'?1:2))w.posts|=e==='a'?1:2
    let m=starts.get(name(q));if(m)m[m.indexOf(o)]=w}}
- return {runs:all.filter(w=>!w.gone),gates}}
+ // and nothing of how they were found, which the whole core would keep
+ let plain=({a,b,k,leafy,gate,posts,out})=>({a,b,k,leafy,gate,posts,out})
+ return {runs:all.filter(w=>!w.gone).map(plain),gates:gates.map(plain)}}
 CITY.joinWalls=join
 // is a place on the way through a gate, on the pavement in front of it or on the drive behind it? Nothing grows there
 CITY.gateways=(runs,walls=[])=>{let cells=new Map(),name=(x,z)=>cellOf(x,z,16)

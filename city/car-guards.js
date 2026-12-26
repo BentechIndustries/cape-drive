@@ -63,7 +63,7 @@ function vestPicture(hue){
   g.globalCompositeOperation='destination-out'
   g.beginPath();g.moveTo(X(-.075,back),0);g.lineTo(X(.075,back),0);g.lineTo(X(0,back),Y(back?1.47:1.33));g.fill() // the neck
   g.restore()}
- let t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+ let t=CITY.drawnOnce(new T.CanvasTexture(c));t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 function vestMaterial(hue){
  let m=folkMaterial(vestPicture(hue)),older=m.onBeforeCompile
  // part 5 is never dyed, but shines like an eye; cloth does not
@@ -154,7 +154,7 @@ function walkTo(p,spot,dt,pace=1.6){ // true once there
  if(l<.12||h.along>=(h.far??1e9)-pace*dt*1.5){h.idle=true;h.far=h.along=undefined;h.path=null;h.goal=null;h.homeX=h.x;h.homeZ=h.z;return true}
  if(h.goal!==spot){
   if(!wayTo(h,spot)){h.idle=true;h.goal=null;return true} // somebody has parked in the way
-  h.goal=spot;h.path=[[h.x,h.z],[spot.x,spot.z]];h.leg=h.homeLeg=0;h.along=0;h.far=l}
+  h.goal=spot;h.path=[h.x,h.z,spot.x,spot.z];h.leg=h.homeLeg=0;h.along=0;h.far=l}
  h.dir=1;h.speed=pace;h.idle=false;return false}
 function turn(h,x,z){if(h.idle)h.r=Math.atan2(x-h.x,z-h.z)}
 

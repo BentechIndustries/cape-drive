@@ -143,7 +143,7 @@ function model(kind,main,glass,room){
 const doorOf=(kind,side,dented)=>'door'+kind+side+dented
 function cut(kind,sides,dented=false){ // a dented car has finer shapes, to which the new pieces are fitted
  let key=kind+sides+dented;if(kept.has(key))return kept.get(key)
- let near=dented?dentedModel(kind,2):fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null,fit=g=>dented?finer(g,part=>part==='new'?.09:9,q.belt):g
+ let q=plan(kind,sides[0]),shapes=(dented?dentedModel(kind,2).made.map(o=>o.geometry):fleetShapes(kind,2)).map(read),doors=null,fit=g=>dented?finer(g,part=>part==='new'?.09:9,q.belt):g
  for(let side of sides){let p=plan(kind,side),name=doorOf(kind,side,dented);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
   if(!kept.has(name))kept.set(name,model(kind,fit(geometry(doors.at(-2),doorTrim(p))),geometry(doors.at(-1)),12))}
  // the seats and the dash are lighter than behind glass, so that they show in the daylight that falls in

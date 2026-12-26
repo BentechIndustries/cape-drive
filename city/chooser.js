@@ -48,6 +48,8 @@ const show_=(img,src)=>{img.src=src;return img.decode().then(()=>{if(img.src.end
 // phones are short of memory, and their screens are too small to show the difference
 const small=matchMedia('(pointer:coarse),(max-width:680px)')
 const better=()=>{if(!small.matches&&!sharp.src)show_(sharp,'city/aerial/sharp.webp')}
+// and unpacked the pictures take 25 MB, so phones let go of them while the game is played
+const drop=()=>{if(small.matches&&!on&&!behind){for(let q of sky.children){q.classList.remove('there');q.removeAttribute('src')}fetched.clear()}}
 // Each picture is a layer of its own, as large as its pixels. Laid out any smaller, the browser would keep a small copy and
 // blow that up while closing in. They all move by the same steps, and then each takes its place on the big one.
 const layers=[[photo,BOX,WIDE],[sharp,SHARP,FINE],[near,null,1]]
@@ -102,7 +104,7 @@ function prepareStart(){
   let now=performance.now();mine=[pos.x,pos.z];CITY.step(...mine,(now-last)/1e3);last=now;setTimeout(more,16)}
  setTimeout(more,16)}
 // anything else that begins from the start screen, such as a mission
-function leave(){if(going)return;on=behind=false;drawn=true;box.hidden=true;document.body.classList.remove('sky9')}
+function leave(){if(going)return;on=behind=false;drawn=true;box.hidden=true;document.body.classList.remove('sky9');drop()}
 function open(){
  if(on)return;on=true;going=drawn=false;picked=null;load();better();keys={}
  help.hidden=true;paused=false;splash.hidden=true;there.hidden=true;box.classList.remove('going','gone','behind');box.classList.toggle('moving',behind);behind=false;box.hidden=false;mark(null);lay();lucky.focus({focusVisible:false})}
@@ -127,7 +129,7 @@ function go(s){
   drawn=true;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(down)))} // the first pictures take longest
  function down(){
   leave9();if(!still)intro=DROP
-  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true;near.classList.remove('there');document.body.classList.remove('sky9')},600)}
+  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true;near.classList.remove('there');document.body.classList.remove('sky9');drop()},600)}
  wait()}
 box.onpointermove=e=>{if(!going&&e.pointerType==='mouse')mark(e.target.closest('.edge9')?null:nearest_(e.clientX,e.clientY))}
 // A mouse shows what it is about to pick. A finger picks first, and then presses the button that names the suburb.

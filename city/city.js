@@ -13,23 +13,13 @@ renderer.prepareSheet?.() // the 2D fallback reads the static batches before the
 batches.clear();batches.plain=true;for(let k in lines)lines[k].length=0;for(let k in signQuads)signQuads[k].length=0;yardPlants.length=0
 
 // ---------------------------------------------------------------- geometry helpers
-const fresh=kind=>({kind,p:[],n:[],c:[],a:[],b:[],t:[],i:[]})
-const collector=(...want)=>({made:{},has:()=>true,get(k){let kind=/^[a-z]+/.exec(k)[0];return want.includes(kind)?this.made[kind]??=fresh(kind):unseen}})
+const collector=(...want)=>({made:{},has:()=>true,get(k){let kind=/^[a-z]+/.exec(k)[0];return want.includes(kind)?this.made[kind]??=new Packed(kind):unseen}})
 const free=function(){this.array=null}
-function attribute(g,name,array,size,normalized=false,half=false){let a=half?new T.Float16BufferAttribute(array,size):new T.BufferAttribute(array,size,normalized);a.onUpload(free);g.setAttribute(name,a)}
-let lastV=NaN,lastH=0;const toHalf=v=>v===lastV?lastH:(lastV=v,lastH=T.DataUtils.toHalfFloat(clamp(v,-65000,65000)))
-// building parts, packed into 52 bytes a corner instead of 84
-function* partMesh(s){
- if(!s?.p.length)return null
- let g=new T.BufferGeometry(),n=s.p.length/3,N=new Int8Array(n*4),K=new Uint8Array(n*4),B=new Uint16Array(n*4),H=new Uint16Array(n*4)
- for(let i=0;i<n;i++){for(let k=0;k<3;k++){N[4*i+k]=Math.round(s.n[3*i+k]*127);K[4*i+k]=Math.round(clamp(s.c[3*i+k],0,1)*255)}K[4*i+3]=255}
- yield
- for(let k=0;k<4;k++)for(let i=0;i<n;i++){B[4*i+k]=toHalf(s.b[4*i+k]);H[4*i+k]=toHalf(s.t[4*i+k])}
- yield
- let P=new Float32Array(s.p);g.setAttribute('position',new T.BufferAttribute(P,3));g.computeBoundingSphere() // kept: on foot these are solid
- attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true);attribute(g,'fa',new Float32Array(s.a),4);attribute(g,'fb',B,4,false,true);attribute(g,'fc',H,4,false,true)
- let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);g.setIndex(index)
- let o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);o.receiveShadow=true;o.castShadow=s.kind!=='rail';if(s.kind==='rail')o.renderOrder=2;o.userData.still=true;o.userData.pieces=s.pieces||[]
+function attribute(g,name,array,size,normalized=false){let a=new T.BufferAttribute(array,size,normalized);a.onUpload(free);g.setAttribute(name,a)}
+function partMesh(s){
+ if(!s?.corners)return null
+ let g=s.geometry(),o=new T.Mesh(g,s.kind==='rail'?cells.railMat:cells.mat);g.computeBoundingSphere()
+ o.receiveShadow=true;o.castShadow=s.kind!=='rail';if(s.kind==='rail')o.renderOrder=2;o.userData.still=true;o.userData.pieces=s.pieces||[]
  return o}
 const lifted=(o,x,z,r)=>{ // the ground shader raises these, so their bounds have to know
  let lo=1e9,hi=0;for(let i=-1;i<=1;i+=.25)for(let j=-1;j<=1;j+=.25){let h=gnd(x+i*r,z+j*r);lo=Math.min(lo,h);hi=Math.max(hi,h)}
@@ -110,20 +100,34 @@ function untangle(B){
 // What is the ground at a place? Shrubs and stones stay off tar, paving, paths, water and sports fields, and nothing at all is planted or
 // built in a pool. The surfaces are the layers of `data.ground`: 6 is sand, 7 and 8 are grass, 12 mown sports turf, 9 swimming pools and
 // hard courts, 11 ponds. A square's triangles are sorted into cells the first time it is asked.
-const SOFT=new Set([6,7,8]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10,cellAt=(x,z)=>Math.floor(x/PAVED)*65536+Math.floor(z/PAVED)
-const intoCells=(cells,t)=>{let [a,b,c,d,e,f]=t;for(let x=Math.floor(Math.min(a,c,e)/PAVED);x<=Math.floor(Math.max(a,c,e)/PAVED);x++)for(let z=Math.floor(Math.min(b,d,f)/PAVED);z<=Math.floor(Math.max(b,d,f)/PAVED);z++){let k=x*65536+z;cells.has(k)?cells.get(k).push(t):cells.set(k,[t])}}
+const SOFT=new Set([6,7,8]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10
+// Triangles, six numbers each, sorted by the cells of 10 m that they touch. In plain tables of numbers, because there are a
+// hundred thousand of them: those in drawer d are list[from[d]] up to list[from[d+1]-1]. Cells share the drawers, n+1 of them.
+const drawerAt=(n,i,j)=>(i+37*j)&n
+function intoCells(corners){
+ let at=Float64Array.from(corners),n=at.length&&1023;while(n<at.length/6)n=2*n+1
+ let from=new Uint32Array(n+3),edge=(f,k)=>Math.floor(f(at[k],at[k+2],at[k+4])/PAVED)
+ let each=fn=>{for(let k=0;k<at.length;k+=6)for(let i=edge(Math.min,k),I=edge(Math.max,k);i<=I;i++)for(let j=edge(Math.min,k+1),J=edge(Math.max,k+1);j<=J;j++)fn(drawerAt(n,i,j),k)}
+ each(d=>from[d+2]++);for(let d=2;d<from.length;d++)from[d]+=from[d-1]
+ let list=new Uint32Array(from[n+2]);each((d,k)=>list[from[d+1]++]=k)
+ return {at,n,from,list}}
 // the triangles of some of the layers, for each square
 function sorted(takes){
- let made=new WeakMap,of=data=>{let cells=made.get(data);if(cells)return cells;made.set(data,cells=new Map)
-  data.ground.forEach(([v,index],layer)=>{if(takes(layer))for(let i=0;i<index.length;i+=3)intoCells(cells,[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10]))});return cells}
+ let made=new WeakMap,of=data=>{let cells=made.get(data);if(cells)return cells
+  let corners=[];data.ground.forEach(([v,index],layer)=>{if(takes(layer))for(let k of index)corners.push(v[2*k]/10,v[2*k+1]/10)})
+  made.set(data,cells=intoCells(corners));return cells}
  of.again=data=>made.delete(data);return of}
 const pavedCells=sorted(k=>!SOFT.has(k)),wetCells=sorted(k=>WET.has(k)),pondCells=sorted(k=>POND.has(k)),parkCells=sorted(k=>k===7||k===12)
-const onTriangle=(x,z,[a,b,c,d,e,f])=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e);return p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0}
-const covers=(cells,x,z)=>{let l=cells.get(cellAt(x,z));if(l)for(let t of l)if(onTriangle(x,z,t))return true;return false}
+function covers(cells,x,z){
+ let {at,n,from,list}=cells,drawer=drawerAt(n,Math.floor(x/PAVED),Math.floor(z/PAVED))
+ for(let i=from[drawer],end=from[drawer+1];i<end;i++){
+  let k=list[i],a=at[k],b=at[k+1],c=at[k+2],d=at[k+3],e=at[k+4],f=at[k+5],p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(f-d)*(x-c),r=(a-e)*(z-f)-(b-f)*(x-e)
+  if(p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0)return true}
+ return false}
 // a place, or a circle of `m` metres round it
 function touches(cells,x,z,m){
- if(!cells.size)return false
- if(m){let any=false;for(let i=Math.floor((x-m)/PAVED);i<=Math.floor((x+m)/PAVED);i++)for(let j=Math.floor((z-m)/PAVED);j<=Math.floor((z+m)/PAVED);j++)any||=cells.has(i*65536+j)
+ let {n,from,list}=cells;if(!list.length)return false
+ if(m){let any=false;for(let i=Math.floor((x-m)/PAVED);i<=Math.floor((x+m)/PAVED);i++)for(let j=Math.floor((z-m)/PAVED);j<=Math.floor((z+m)/PAVED);j++){let d=drawerAt(n,i,j);any||=from[d+1]>from[d]}
   if(!any)return false
   for(let i=0;i<8;i++)if(covers(cells,x+m*cos(i*PI/4),z+m*sin(i*PI/4)))return true}
  return covers(cells,x,z)}
@@ -134,9 +138,11 @@ const groundAt=(x,z,m,cells)=>{if(CITY.river?.(x,z,0)<0)return true;for(let d of
 CITY.paved=(x,z,m=1)=>groundAt(x,z,m,pavedCells)
 // Water, or a court: from the map, the older middle of the map, and the pools of streets modelled by hand or by rule,
 // which put their outlines into CITY.basins as soon as they are known.
-const basins=new Map;let known=0
+let basins=intoCells([]),known=0
 const handed=new Set // the blocks of made-up homes whose pools are in there
-function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++)intoCells(basins,[...ring[0],...ring[i-1],...ring[i]])}return basins}
+function basinCells(){
+ if(known<CITY.basins.length){known=CITY.basins.length;basins=intoCells(CITY.basins.flatMap(ring=>ring.slice(2).flatMap((q,i)=>[...ring[0],...ring[i+1],...q])))}
+ return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
 CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m)||touches(wetCells(GP),x,z,m)||groundAt(x,z,m,wetCells)
@@ -233,22 +239,20 @@ CITY.farBlock=b=>{
 const TILED=0x9a5a42,FLAT=0x9a968d
 // Too far away for windows, so these do without the facade shader: plain colours, a little darker and bluer for the
 // glass, so that nothing changes when the facades take over.
-const blockMat=onLand(new T.MeshLambertMaterial({vertexColors:true}),false),GLAZED=[.9,.93,.99]
+const blockMat=onLand(new T.MeshLambertMaterial({vertexColors:true}),false),GLAZED=new T.Color(.9,.93,.99)
 for(let m of [blockMat,flatMat]){ // never seen: prepare() finds them and makes their programs while the game loads
  let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(9),3));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(12),4,true))
  let o=new T.Mesh(g,m);o.visible=o.userData.solid=false;S.add(o)}
 function plainMesh(s){
- if(!s.p.length)return null
- let g=new T.BufferGeometry(),n=s.p.length/3,N=new Int8Array(n*4),K=new Uint8Array(n*4)
- for(let i=0;i<n;i++){let wall=s.n[3*i+1]<.5;for(let j=0;j<3;j++){N[4*i+j]=Math.round(s.n[3*i+j]*127);K[4*i+j]=Math.round(clamp(s.c[3*i+j]*(wall?GLAZED[j]:1),0,1)*255)}K[4*i+3]=255}
- g.setAttribute('position',new T.BufferAttribute(new Float32Array(s.p),3));g.computeBoundingSphere();attribute(g,'position',g.attributes.position.array,3);attribute(g,'normal',N,4,true);attribute(g,'color',K,4,true)
- let index=new T.BufferAttribute(n>65535?new Uint32Array(s.i):new Uint16Array(s.i),1);index.onUpload(free);g.setIndex(index)
+ if(!s.corners)return null
+ let g=s.geometry();for(let k of ['fa','fb','fc'])g.deleteAttribute(k)
+ g.computeBoundingSphere();CITY.sentOnce(g.attributes.position);CITY.sentOnce(g.index)
  let o=new T.Mesh(g,blockMat);o.receiveShadow=o.castShadow=o.userData.still=true;return o}
 function* blocksOf(q){
- let s=fresh('shell'),n=0
+ let s=new Packed('shell'),n=0
  for(let b of q.B){
   let far=CITY.farBlock(b);if(!far)continue
-  let {ground:g,k,floors,fh,top,colour:col,small}=far,p=b[2],type=b[5],sign=area2(p)>0?1:-1
+  let {ground:g,k,floors,fh,top,small}=far,col=far.colour.multiply(GLAZED),p=b[2],type=b[5],sign=area2(p)>0?1:-1
   each([...p,p[0]],(x,z,l,r)=>panel(s,x,z,g-4,top,l,cos(r)*sign,-sin(r)*sign,col,[small?3:3.2,type==='office'?.8:.5,.95,2.42],[l<1.5||b.draw&&floors<2?0:1,k,k>.6?1:0,.5],fh,0,l,g))
   let roof=C3(far.tiled?TILED:FLAT)
   for(let t of T.ShapeUtils.triangulateShape(p.map(v=>new T.Vector2(...v)),[])){let v=t.map(j=>p[j]);if((v[1][1]-v[0][1])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][1]-v[0][1])<=0)v.reverse();quad(s,v.map(([a,c])=>[a,top,c]),[0,1,0],roof,v,NOWIN,[10,k,0,0])}
@@ -319,15 +323,15 @@ function capture(parts,fn){
 CITY.apart=fn=>{
  let parts=collector('shell','trim','rail'),group=new T.Group(),marks={}
  let got=capture(parts,fn);if(got.plates.children.length)group.add(...got.plates.children)
- for(let k in parts.made){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value)group.add(r.value)}
+ for(let k in parts.made){let o=partMesh(parts.made[k]);if(o)group.add(o)}
  for(let [g,list] of batches){let leaf=foliageSet.has(g),o=new T.InstancedMesh(g,materials.get(g)||mat,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});onLand(o.material);o.customDepthMaterial=leaf?shadeOf(g):landDepth;o.castShadow=o.receiveShadow=true;group.add(o)}
  batches.clear();clearSigns();for(let k in lines){marks[k]=lines[k].splice(0)}
  if(marks.v.length)group.add(paintMesh(marks))
  return group}
 // which triangles belong to one building or stretch of wall, and how far round it they reach
 function piece(parts,kinds,x,z,r,fn){
- let from=kinds.map(k=>parts.made[k]?.i.length||0);fn()
- kinds.forEach((k,i)=>{let s=parts.made[k];if(s&&s.i.length>from[i])(s.pieces??=[]).push([x,z,r,from[i],s.i.length])})}
+ let from=kinds.map(k=>parts.made[k]?.ends||0);fn()
+ kinds.forEach((k,i)=>{let s=parts.made[k];if(s?.ends>from[i])(s.pieces??=[]).push([x,z,r,from[i],s.ends])})}
 const extent=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs);return [(a+b)/2,(c+d)/2,hypot(b-a,d-c)/2+3]}
 const clearSigns=()=>{for(let k in signQuads)signQuads[k].length=0}
 function* shellOf(q){
@@ -339,7 +343,7 @@ function* shellOf(q){
   if(b.carWalls){for(let [a,c] of b.carWalls)q.solids.push(solid(...a,...c))}
   else got.push(...made.blocks)
   made.plates.children.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});yield}
- let o=yield* partMesh(parts.made.shell)
+ let o=partMesh(parts.made.shell);yield
  for(let [,,,,p] of got){each([...p,p[0]],(_,__,l,r,x,z,u,v)=>q.solids.push(solid(x,z,u,v)));yield}
  q.holds=held;holdSets.add(held);settlePipes(held)
  q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;if(shadowed(q))if(q.blocks)shadowsRough=true;else shadowsStale=true;standIns(q.sq)}
@@ -548,7 +552,7 @@ function* closeOf(q){
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let placed=taken('stop sign'),n=placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),{walls:edges,solids,gateway,placed});q.placed.push(...placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
- for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
+ for(let k of ['trim','rail']){let o=partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}yield}
  if(signs.p.length){let g=new T.BufferGeometry();for(let [k,v,n] of SIGN_PARTS)attribute(g,k,new Float32Array(signs[v]),n);g.computeBoundingSphere();let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
  yield
@@ -568,7 +572,7 @@ function* closeOf(q){
   let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x-.8*sin(r)+i*dx,z-.8*cos(r)+i*dz,r+PI/2])
   for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
    let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
-   if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
+   if(h){Object.assign(h,{path:wayOf(walk.path),leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
  for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
  q.lights=glow;lights9.push(...glow);q.loose=loose;CITY.knock.add(loose,q)
@@ -617,7 +621,7 @@ const deckMeshes=[]
    for(let [e,shut] of [[0,!i&&start===1],[1,i===n-1&&end===1]])if(shut){ // the map ends here
     let a=at(e,-w/2),b=at(e,w/2),d=hypot(b[0]-a[0],b[2]-a[2]);capture(parts,()=>{for(let k=0;k<6;k++)block(store('trim',0,0),a[0]+(b[0]-a[0])*(k+.5)/6,a[2]+(b[2]-a[2])*(k+.5)/6,a[1],.9,d/6-.05,.4,s.dx,s.dz,C3(k%2?0xd8481f:0xf3ecd8),8,.3)});solid(a[0],a[2],b[0],b[2],.3,false,false,a[1]-1,a[1]+1)}})}
  // The surface of the freeway is a mesh of its own that casts no shadow: the girder under it does, and its own fell on it in stripes.
- for(let parts of cells9.values())for(let k of ['trim','shell']){let it=partMesh(parts.made[k]),r;while(!(r=it.next()).done);if(r.value){r.value.userData.solid=false;if(k==='shell')r.value.castShadow=false;S.add(r.value);deckMeshes.push(r.value)}}}
+ for(let {made} of cells9.values())for(let k of ['trim','shell']){let o=partMesh(made[k]);delete made[k];if(o){o.userData.solid=false;if(k==='shell')o.castShadow=false;S.add(o);deckMeshes.push(o)}}}
 
 // ---------------------------------------------------------------- the loop
 const shadowed=q=>hypot(q.x-shadowAt[0],q.z-shadowAt[1])<1400 // is it on the wide shadow map?
@@ -698,7 +702,7 @@ CITY.partCame=late=>{CITY.gatherLate?.(late);shadowsStale=true}
 let stepAt=null
 CITY.elsewhere=(x,z)=>!!stepAt&&hypot(stepAt.x-x,stepAt.z-z)>1
 CITY.step=(x,z,dt)=>{
- stepAt={x,z};think-=dt;urgent=Math.max(0,urgent-dt)
+ CITY.sendPictures(1);stepAt={x,z};think-=dt;urgent=Math.max(0,urgent-dt)
  if(think<0){think=.4;if(!CITY.has(x,z)&&![...squares.values()].some(s=>away(x,z,s.x,s.z,HALF)<DATA[0]))return;plan(x,z)}
  // more time per frame while something right beside the player is still missing
  let limit=performance.now()+(urgent?45:job&&job.d<130?11:4.5)

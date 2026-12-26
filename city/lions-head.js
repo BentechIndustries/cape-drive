@@ -106,7 +106,7 @@ for(let {kind,rows} of trails){
 for(let o of parts.values()){
  let g=new T.BufferGeometry();for(let [k,v,n] of [['position',o.p,3],['uv',o.u,2],['color',o.c,3],['lit',o.l,1]])g.setAttribute(k,new T.Float32BufferAttribute(v,n));g.computeVertexNormals()
  {let n=g.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<0)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i))} // up, whichever way the line runs
- still(g,o.m,.8,false).userData.solid=false}
+ still(g,o.m,.8,false).userData.solid=false;Object.values(g.attributes).forEach(CITY.sentOnce)}
 parts.clear() // or the numbers stay for as long as anything in this file does
 
 // ---------------------------------------------------------------- stones beside the path
@@ -196,7 +196,7 @@ for(let list of stones.values())many(lump,stoneMat,list,.7)
   let line=rows.map(q=>[q.x,q.z]),upper=gnd(...line[line.length>>1])>300
   for(let k=12;k<line.length-12;k+=upper?80:220){
    let i=Math.floor(k+hash(k,line.length)*9),h=add(spawnWalker(...line[i],0,0))
-   if(h){let from=Math.max(0,i-60);Object.assign(h,{path:line.slice(from,i+60),leg:i-from,homeLeg:i-from,along:0,run:false,speed:.75+.35*hash(i,k)})}}}
+   if(h){let from=Math.max(0,i-60);Object.assign(h,{path:wayOf(line.slice(from,i+60)),leg:i-from,homeLeg:i-from,along:0,run:false,speed:.75+.35*hash(i,k)})}}}
  if(typeof restPerson==='function')for(let [x,z,r] of [[2.6,-1.2,1.6],[3.9,-3,2.2],[-4.2,3.2,-1.4],[-3.4,4.4,-1.2],[4.4,6.4,1.4],[-1,9.4,.2]])add(restPerson(TOP.x+x,TOP.z+z,r,'sit'))
  for(let [x,z,r] of [[1.6,2.2,2.8],[2.3,1.6,-2]]){let h=add(spawnWalker(TOP.x+x,TOP.z+z,r,0));if(h){h.idle=true;h.run=false}}}
 }
