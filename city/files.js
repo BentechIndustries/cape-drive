@@ -247,7 +247,6 @@ near 7770 4400 8000 4680: baxter college-of-music
 near 7780 4600 8000 4840: rustenburg-junior
 newlands-forries
 newlands-homes
-near 7800 4400 8000 4680: baxter
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
