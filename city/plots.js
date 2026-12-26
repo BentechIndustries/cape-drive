@@ -235,7 +235,7 @@ const pave=(d0,d1,o0,o1,col,y)=>{let n=Math.ceil((d1-d0)/1.6),m=Math.ceil((o1-o0
 function oval(d,o,a,b,col,y=.02){let c=C3(col),[x,z]=at(d,o),P=i=>{let k=i/18*Math.PI*2,q=at(d+a*Math.cos(k),o+b*Math.sin(k));return [q[0],y,q[1]]};for(let i=0;i<18;i++)for(let q of [[x,y,z],P(i+1),P(i)]){lines.v.push(...q);lines.c.push(c.r,c.g,c.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
 // the outlines of pools, to be handed over before anything is planted or built near them
 const basins=list=>{for(let r of list)CITY.basins.push(rect(r).map(q=>at(...q)))}
-const pool=([d0,d1,o0,o1,round])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+.5,(o1-o0)/2+.5,0xb9a689);oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2,(o1-o0)/2,0x4fa9b4,.03)}else{pave(d0-.5,d1+.5,o0-.5,o1+.5,0xcfc4b0);pave(d0,d1,o0,o1,0x4fa9b4,.03)}}
+const pool=([d0,d1,o0,o1,round,water=0x4fa9b4,edge=round?0xb9a689:0xcfc4b0])=>{if(round){oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2+.5,(o1-o0)/2+.5,edge);oval((d0+d1)/2,(o0+o1)/2,(d1-d0)/2,(o1-o0)/2,water,.03)}else{pave(d0-.5,d1+.5,o0-.5,o1+.5,edge);pave(d0,d1,o0,o1,water,.03)}}
 
 // ---------------------------------------------------------------- putting a street together
 const f0=w=>w.f??Math.max(1,Math.round(w.h/3)),rect=(r,m=0)=>[[r[0]-m,r[2]-m],[r[1]+m,r[2]-m],[r[1]+m,r[3]+m],[r[0]-m,r[3]+m]],inRect=(d,o,r,m=0)=>d>r[0]-m&&d<r[1]+m&&o>r[2]-m&&o<r[3]+m
