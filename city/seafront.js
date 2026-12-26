@@ -45,11 +45,11 @@ function kiosk(x,z,r,n=0){
  let f=facing(x,z,r),[name,body,cloth,ink]=SOLD[n%SOLD.length],W=4.4,DEEP=2.8,H=2.6
  level(Math.max(...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>gnd(...f.at(a*W/2,b*DEEP/2)))))
  box_('trim',f,0,-.25,-.9,W+.8,1,DEEP+1.1,CONCRETE)
- for(let s of [-1,1])box_('shell',f,s*(W/2-.06),0,.1,.12,H-.1,DEEP,body);box_('shell',f,0,DEEP/2-.06,.1,W,H-.1,.12,body)
- box_('shell',f,0,-DEEP/2+.06,.1,W,.95,.12,body);box_('shell',f,0,-DEEP/2+.06,2.2,W,H-2.2,.12,body);box_('trim',f,0,-DEEP/2-.14,1.05,W-.2,.07,.5,WOOD)
- for(let s of [-1,1])box_('shell',f,s*(W/2-.35),-DEEP/2+.06,1.05,.7,1.15,.12,body)
+ for(let s of [-1,1])box_('trim',f,s*(W/2-.06),0,.1,.12,H-.1,DEEP,body);box_('trim',f,0,DEEP/2-.06,.1,W,H-.1,.12,body)
+ box_('trim',f,0,-DEEP/2+.06,.1,W,.95,.12,body);box_('trim',f,0,-DEEP/2+.06,2.2,W,H-2.2,.12,body);box_('trim',f,0,-DEEP/2-.14,1.05,W-.2,.07,.5,WOOD)
+ for(let s of [-1,1])box_('trim',f,s*(W/2-.35),-DEEP/2+.06,1.05,.7,1.15,.12,body)
  box_('trim',f,0,DEEP/2-.4,1.15,W-.6,.05,.4,WOOD);for(let k=0;k<7;k++)box_('trim',f,-1.6+k*.52,DEEP/2-.4,1.2,.16,.26+.05*(k%3),.16,CLOTHS[(k+n)%6]) // what stands on the shelf
- box_('shell',f,0,-.1,H,W+.5,.16,DEEP+.7,WHITE)
+ box_('trim',f,0,-.1,H,W+.5,.16,DEEP+.7,WHITE)
  for(let k=0;k<8;k++){let a=-W/2+(k+.5)*W/8,P=(q,b,y)=>at3(f,a+q*W/16,b,y),c=k%2?WHITE:cloth;for(let s of [1,-1])face('trim',[P(-1,-DEEP/2,2.35),P(1,-DEEP/2,2.35),P(1,-DEEP/2-1.15,1.98),P(-1,-DEEP/2-1.15,1.98)],[0,s,0],c,8,FLAT);box_('trim',f,a,-DEEP/2-1.16,1.8,W/8,.18,.03,c)}
  box_('trim',f,0,-DEEP/2-.12,H+.16,W-.4,.62,.1,cloth);words(name,grid(...f.at(0,-DEEP/2-.06),f.ux,f.uz),0,H+.47,W-.6,.54,hex(ink),hex(cloth))
  let g=facing(x,z,r+PI);box_('trim',g,0,-DEEP/2-.05,1.6,W-.8,.6,.06,cloth);words(name,grid(...g.at(0,-DEEP/2+.04),g.ux,g.uz),0,1.9,W-1,.52,hex(ink),hex(cloth))
@@ -88,8 +88,8 @@ function tower(x,z,r,n=0){
  let f=facing(x,z,r),paint=[0xd8453a,0xf1c232,0x2f77b5,0xf4f1e8][n%4],roof=[0xf4f1e8,0xd8453a,0xf4f1e8,0xd8453a][n%4],F=1.7
  level(gnd(x,z))
  for(let a of [-1.2,1.2])for(let b of [-1.2,1.2])box_('trim',f,a,b,-1,.16,1+F,.16,WOOD);for(let b of [-1.2,1.2])box_('trim',f,0,b,F-.55,2.5,.12,.1,WOOD)
- box_('trim',f,0,-.3,F,3.4,.14,3.9,WOOD);box_('shell',f,0,.35,F+.14,2.3,.95,2.1,paint);box_('trim',f,0,.35,F+1.09,2.34,.07,2.14,WHITE)
- for(let a of [-1.08,1.08])for(let b of [-.62,1.32])box_('trim',f,a,b,F+1.1,.13,1.1,.13,WHITE);box_('shell',f,0,1.34,F+1.1,2.2,1.1,.08,paint)
+ box_('trim',f,0,-.3,F,3.4,.14,3.9,WOOD);box_('trim',f,0,.35,F+.14,2.3,.95,2.1,paint);box_('trim',f,0,.35,F+1.09,2.34,.07,2.14,WHITE)
+ for(let a of [-1.08,1.08])for(let b of [-.62,1.32])box_('trim',f,a,b,F+1.1,.13,1.1,.13,WHITE);box_('trim',f,0,1.34,F+1.1,2.2,1.1,.08,paint)
  for(let [a,b,w,d] of [[0,-.64,2.1,.03],[-1.1,.35,.03,1.9],[1.1,.35,.03,1.9]])box_('trim',f,a,b,F+1.16,w,1,d,0x51707a)
  hip(f,-1.6,1.6,-1.25,1.75,F+2.2,.6,roof,21,1.2,1.2,WHITE,'trim')
  for(let [a0,b0,a1,b1] of [[-1.65,-2.2,1.65,-2.2],[-1.65,-2.2,-1.65,1.6],[1.65,-2.2,1.65,1.6]]){bar(at3(f,a0,b0,F+1.05),at3(f,a1,b1,F+1.05),.07,WHITE);bar(at3(f,a0,b0,F+.6),at3(f,a1,b1,F+.6),.05,WHITE);for(let t of [0,.5,1])box_('trim',f,a0+(a1-a0)*t,b0+(b1-b0)*t,F+.1,.08,.98,.08,WHITE)}
@@ -106,7 +106,7 @@ function boards(x,z,r){
 // a small boat drawn up on the sand, its bow towards the water
 function boat(x,z,r,n=0){
  let f=facing(x,z,r),paint=[0x2f77b5,0xf4f1e8,0xd8453a,0x2f9e8f][n%4],R=[[0,-2.1],[.42,-1.5],[.68,-.6],[.72,.4],[.6,1.7]],K=[[0,-1.75],[.2,-1.4],[.4,-.6],[.45,.4],[.38,1.6]],H=.62
- level(gnd(x,z));let P=(q,s,y)=>at3(f,q[0]*s,q[1],y)
+ level(gnd(x,z)-.1);let P=(q,s,y)=>at3(f,q[0]*s,q[1],y)
  for(let s of [1,-1])for(let i=1;i<R.length;i++){
   let o=[f.ux*s-f.uz*(i===1?-.8:0),0,f.uz*s+f.ux*(i===1?-.8:0)]
   face('trim',[P(K[i-1],s,.02),P(K[i],s,.02),P(R[i],s,H),P(R[i-1],s,H+(i===1?.1:0))],o,paint,8,FLAT);face('trim',[P(K[i-1],s*.9,.06),P(K[i],s*.9,.06),P(R[i],s*.92,H),P(R[i-1],s*.92,H+(i===1?.1:0))],o.map(v=>-v),WOOD,8,FLAT)

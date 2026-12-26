@@ -197,7 +197,7 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b)}
- for(let kind of ['lamps','walks','cars','trees','marks','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','walks','cars','trees','marks','arrows','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  // A kerb runs on through several quarters, and each draws its own part. Left whole, it was drawn with the quarter it begins
  // in, so that one half a kilometre long was missing beside the player and stopped dead at the edge of the square.
  for(let path of data.curbs||[]){let run=null,own=null
@@ -207,7 +207,7 @@ CITY.tile=(area,i,j,data)=>{
    cuts.sort((a,b)=>a-b)
    for(let i=1;i<cuts.length;i++){
     let [s,e]=[cuts[i-1],cuts[i]],at=t=>t===0?path[k-1]:t===1?path[k]:[x+(u-x)*t,z+(v-z)*t],q=quarter(x+(u-x)*(s+e)/2,z+(v-z)*(s+e)/2)
-    if(q!==own){own=q;(q.things.curbs??=[]).push(run=[at(s)])}
+    if(q!==own){own=q;let [X,Z]=at(s);(q.things.curbs??=[]).push(run=[path[0][2]?[X,Z,path[0][2]]:[X,Z]])} // each part keeps the paint of the whole
     run.push(at(e))}}}
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -581,6 +581,7 @@ function* closeOf(q){
   let e=roadAt(x,z)[0]>=0?{x,z}:CITY.kerbside('street sign',x,z,near);e&&=CITY.boardSpot(e.x,e.z,r,.72,2.375,near)
   if(e){plates.push([e.x,e.z,r,name]);let post={kind:'street sign',x:e.x,z:e.z,from:[x,z],turn:r,half:.72};q.placed.push(post);near.placed.push(post)}yield}
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
+ if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
@@ -672,8 +673,9 @@ CITY.buildingsNear=(x,z,r)=>{
  let out=[]
  for(let s of squares.values())if(s.data&&away(x,z,s.x,s.z,HALF)<r+60)for(let q of s.quarters)if(away(x,z,q.x,q.z,HALF/2)<r+60)for(let b of q.B)if(b[2].some(p=>hypot(p[0]-x,p[1]-z)<r+60))out.push([b,s.core?undefined:s.area])
  return out}
-// places for a parked car that parked() left free, as [x, z, r, in a car park], in the quarters shown close up (city/car-guards.js)
-CITY.freeBays=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).flatMap(q=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&hypot(c[0]-x,c[1]-z)<r&&hash(c[0]+5.3,c[1]-2.9)>=PARKED).map(([x,z,r])=>[x,z,r,q.sq.area==='signal']))
+// The places for a parked car that are off the street, by quarter, for the quarters shown close up within r: a name for the quarter,
+// and [x, z, r, whether parked() left it free] for each (city/car-guards.js)
+CITY.offStreet=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).map(q=>[q.sq.area+q.x+','+q.z,()=>q.things.cars.filter(c=>c[4]===undefined&&!c[5]&&c[3]!=='sale'&&(c[3]||roadAt(c[0],c[1])[0]>1.2)).map(([x,z,r])=>[x,z,r,hash(x+5.3,z-2.9)>=PARKED])])
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
 // the kerbs of every quarter that is loaded, as {x, z: its middle, reach, paths} (tools/check_ground.js)

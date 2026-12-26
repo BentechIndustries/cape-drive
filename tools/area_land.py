@@ -298,19 +298,19 @@ def build(name, base):
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
     if name == 'beach': level = south_road.foot(level, X, Z)
-    H = city.benches(level, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin)
+    H = city.benches(level, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin) if name != 'peak' else level
     H = city.benches(H, [row(l) for main, l, _ in ways if main], X, Z, 10, origin)  # main roads climb evenly
     slopes = [l for _, l, n in ways if n in EVEN and l.length > 300]
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     if name == 'peak': H = south_road.cliffs(was, X, Z)
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
-    for where, low, deep, less in SUNK.get(name, []):
-        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     tar = shapely.union_all([LineString(r[2]).buffer(r[1] / 2 + 3) for r in area['R'] if len(r[2]) > 1])
     if name in seafront.FRONTS: H = seafront.level(firm(H, X, Z, name), X, Z, name, tar)
     H = dug(H, X, Z, name, tar)
     if name not in seafront.FRONTS: H = firm(H, X, Z, name)
+    for where, low, deep, less in SUNK.get(name, []):
+        for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
     # places that lie level with the street beside them, where the height model has a slope
     for street, fall, rise, where in getattr(city.BY_HAND.get(name), 'LEVEL', []):
         way = shapely.MultiLineString([r[2] for r in area['R'] if r[0] == street]); shapely.prepare(where); before = H.copy()

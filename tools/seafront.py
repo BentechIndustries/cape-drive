@@ -181,7 +181,7 @@ def beyond(l, end):
 
 
 def rivers_out(wall, sea, coast, areas):
-    """Where wide rivers cross the front: [area, from, to along the wall, half the width, line from the wall out to deep water, its bed]."""
+    """Where wide rivers cross the front: [area, from, to along the wall, half the width, line from the wall to just past the shore, its bed]."""
     import city, green_point as gp, rivers
     out = []
     for name in areas:
@@ -195,7 +195,7 @@ def rivers_out(wall, sea, coast, areas):
                 a = next(p for t in range(1, 90) for p in [l.interpolate(s + e * t)] if wall.distance(p) > 11 or t == 89); open_ = sea.buffer(-w / 2).union(a.buffer(w))
                 q = min((q for t in np.arange(0, coast.length, 10) for q in [coast.interpolate(t)] if a.distance(q) < 700 and open_.contains(LineString([a, q]))), key=a.distance); d = a.distance(q)  # the shortest way out that does not cross a headland
                 at = [wall.project(Point(p)) for g in [wall.intersection(near.buffer(w / 2 + 8.5))] for g in getattr(g, 'geoms', [g]) for p in (g.coords[0], g.coords[-1])]
-                out.append([name, min(at), max(at), w / 2, [[round(a.x, 1), round(a.y, 1)], [round(q.x, 1), round(q.y, 1)], [round(q.x + (q.x - a.x) / d * 75, 1), round(q.y + (q.y - a.y) / d * 75, 1)]], l.buffer(w / 2 + 9)])
+                out.append([name, min(at), max(at), w / 2, [[round(a.x, 1), round(a.y, 1)], [round(q.x, 1), round(q.y, 1)], [round(q.x + (q.x - a.x) / d * 14, 1), round(q.y + (q.y - a.y) / d * 14, 1)]], l.buffer(w / 2 + 9)])
     return out
 
 

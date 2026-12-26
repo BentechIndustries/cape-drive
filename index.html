@@ -1280,13 +1280,15 @@ function stopWords(list){ // [x, z, r] of each, in one mesh
   let map=new T.CanvasTexture(cv);map.anisotropy=16
   stopMat=onLand(inGround(new T.MeshStandardMaterial({color:PAINT,alphaMap:map,opacity:.9,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})))}
  return paintedOn(list,3,3,stopMat)}
-// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r
+// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r. A fourth value can say what is different
+// about one of them. k: how much narrower it is; part: only this much of the picture, from left to right; tint: its colour
 function paintedOn(list,w,h,mat){
- let v=[],n=[],u=[],index=[]
- for(let [x,z,r] of list){
-  let g=new T.PlaneGeometry(w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
-  v.push(...position.array);n.push(...normal.array);u.push(...uv.array);for(let i of g.index.array)index.push(first+i)}
- let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
+ let v=[],n=[],u=[],c=[],index=[]
+ for(let [x,z,r,{k=1,part:[a,b]=[0,1],tint}={}] of list){
+  let g=new T.PlaneGeometry(k*w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
+  v.push(...position.array);n.push(...normal.array);for(let i=0;i<uv.count;i++)u.push(a+(b-a)*uv.getX(i),uv.getY(i));for(let i of g.index.array)index.push(first+i)
+  if(tint!==undefined){let t=new T.Color(tint);for(let i=0;i<uv.count;i++)c.push(t.r,t.g,t.b)}}
+ let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2],['color',c,3]])if(a.length)g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
  g.computeBoundingSphere();g.boundingSphere.center.y+=gnd(g.boundingSphere.center.x,g.boundingSphere.center.z);o.receiveShadow=true;o.userData.still=true;return o}
 const stopWord=(x,z,r)=>plaques.add(stopWords([[x,z,r]]))
 // Arrows on the road, 3 m long, for those who drive the way r: [x, z, r] of each
@@ -3338,7 +3340,7 @@ function parked(x,z,r,lot=false,level,sort,lift=0){
  if(CITY.traffic?.crosses(x,z,r,W,L))return} // in the way of the lanes near by
  let o={kind,x,z,r,lot,level,lift,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];if(level!==undefined)e.push(false,level-.3,level+1.9);e.car=o;furniture.push(e)})}
-CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86) // the lines between the lanes of Sea Point and Green Point
+{let arrows=CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86);if(arrows.length)S.add(CITY.drawArrows(arrows))} // the lines between the lanes of Sea Point and Green Point, and their arrows
 // Traffic keeps left. side is 1 for the kerb on the left of heading r and -1 for the right. Most cars
 // face the way their lane runs; some on quiet two-way streets were left on the wrong side.
 function parkedHeading(x,z,r,side,w){
@@ -5034,8 +5036,10 @@ let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'doo
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0
+// the name of high ground that belongs to no suburb
+const hillAt=(x,z)=>z<3050&&x<1700?"Lion's Head":x>4278&&z<5200?"Devil's Peak":z<10500?'Table Mountain':'Table Mountain National Park'
 function roadLabel(x,z,dt){
-let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?"Lion's Head":gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
+let [distance,n]=nearest(x,z),label=nearest(x,z,promenadeEdges),area=z>1330&&gnd(x,z)>130?hillAt(x,z):gnd(x,z)>110?'Signal Hill':!inGP(x,z)?'Sea Point':z<-1540+Math.max(0,x-1420)*-.36||x<1330&&z<-1110?'Mouille Point':'Green Point'
 area=CITY.district?.(x,z)||area;label=label[0]<.65?label[1]:distance<2&&n?n:area
 let road=label
 if(district.textContent!==area.toUpperCase())district.textContent=area.toUpperCase()
@@ -5186,6 +5190,7 @@ let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},a
 // How far in the map has to be before a name shows up is in city/places.js.
 const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Point','',false,true],[1338,-1555,'Mouille Point','',false,true],[905,2322,"Lion's Head",'lion',false,true],
  [1677,4634,'Table Mountain','tablemountain',false,true],[1655,3569,'Table Mountain Cableway','lowerstation',false,true],[2843,4352,'Platteklip Gorge','platteklip',false,true],[3747,5638,"Maclear's Beacon"],
+ [-4320.5,12142.8,'Sandy Bay path','sandybay',false,true],
  ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
@@ -6554,7 +6559,7 @@ function onFoot(dt,up,down,jump){
   if(rideBalance(dt,wx,wz))f=s=wx=wz=0
   if(!h.wall)h.run=0 // hands that let go, or a blow, take the wall away in the middle of a run along it
   CITY.flow.build(dt,keys.shift&&f>0&&hypot(vx,vz)>3)
-  let d=(keys.shift?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid?.25:n&&(f||s)?2.6:.25))
+  let d=(keys.shift&&!CITY.spray?.blinded?CITY.flow.sprint():1.85)*h.pull,k=1-Math.exp(-dt*(h.grounded?CITY.flow.grip(wx,wz,d):h.skid?.25:n&&(f||s)?2.6:.25))
   if(!h.sneak||h.run)h.skid=false
   if(h.grounded)h.tired=false
   else{if(dive&&!h.tuck){if(h.run)leaveWall();h.skid=true}if(press&&vy<0)h.brace=h.clock;if(press&&vy<-2.5)h.snatch=.35}

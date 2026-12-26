@@ -51,6 +51,7 @@ pavement
 road-signs
 finsbury
 villas
+strathmore-finish
 strathmore-houses
 strathmore
 homes-data
@@ -114,6 +115,7 @@ kloof-plots
 wale
 strand
 darling
+buitengracht
 fuel
 annandale
 annandale-corner
@@ -125,18 +127,23 @@ bokaap
 camps-bay
 camps-bay-road
 beach-row
+newlands-road
 camps-bay-corner
+camps-bay-drive
 victoria-road
 rondebosch
 rondebosch-main
 rondebosch-road
+rondebosch-sides
 riverside-mall
 rosendale-road
 claremont-blocks
+claremont-south
 claremont-main
 vineyard-road
 riverlands
 m5-places
+goods-yard-tracks
 street-kit
 wynberg-main
 main-road
@@ -149,7 +156,14 @@ sunclare
 dreyer-houses
 corwen-street
 dreyer-street
+protea-houses
+protea-road
 kingsbury
+// kerbs and road lines for all of them, then what drives and where it stops
+kerbs
+lanes-data
+lanes
+arrows
 // what drives and where it stops
 taxis
 myciti-stops
@@ -173,7 +187,7 @@ worn-data
 who
 lions-head
 underpasses
-near 3700 480 8460 13600: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
+near 3700 220 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
@@ -190,6 +204,9 @@ near 2900 12450 3450 13100: groot-constantia
 near 1780 10520 2000 10780: constantia-nek
 near 5250 10500 6250 12700: constantia-village
 near 2470 13490 2760 13850: klein-constantia
+near 4600 10500 6250 12900: constantia-east-kit
+near 5250 11450 5750 11900: constantia-village
+near 4900 10500 6250 12700: constantia-east
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
@@ -199,6 +216,7 @@ paths
 constantiaberg
 constantiaberg-forest
 forest
+near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
 fynbos
@@ -220,6 +238,7 @@ near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
 near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
+near 7900 220 8700 1300: goods-yard
 statues
 murals
 // the car and its sounds, and the player on foot
@@ -251,9 +270,12 @@ wingsuit
 residents
 patrol
 gunfire-data
+cough-data
 pistol
 gunfire
 firearm
+knives
+spray
 armed
 response
 witnesses
