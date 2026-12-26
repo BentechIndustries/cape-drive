@@ -146,8 +146,8 @@ function prepareWalk(SIDE,LEAST){
   let thin=[];for(let q of list)if(q.post&&inside_(q)&&!CITY.combat?.x){let G=footing(q.x,q.z);if(q.y0>G+.4||q.y1<G+1)continue;onfoot.harden(q.x,q.z,true);let open=0;for(let [a,b] of [[1,0],[0,1]]){let h=onfoot.solids.first(q.x-a*1.2,q.z-b*1.2,a,b,2.4,G+.9);if(!h)open++}
    if(open===2)thin.push({at:[q.x,G,q.z].map(v=>+v.toFixed(1)),size:[q.x1-q.x0,q.y1-q.y0,q.z1-q.z0].map(v=>+v.toFixed(2)),kind:q.kind})}
   return {air,hang,thin,pieces:list.length}}
- // what the player sees
- window.photo=(x,y,z,X,Y,Z,fov=65)=>{onfoot.body.root.visible=false;cam.near=.09;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(X,Y,Z);cam.updateMatrixWorld();onfoot.hero.y=y;onfoot.fittings(x+9,z);onfoot.fittings(x,z);sunFollows((x+X)/2,(z+Z)/2);daylight(0,x,z);cullSectors(x,z);composeFrame();return renderer.domElement.toDataURL('image/jpeg',.85).split(',')[1]}
+ // what the player sees. A frame sorts the poles and trees of one quarter by distance, so a jump needs many of them
+ window.photo=(x,y,z,X,Y,Z,fov=65)=>{onfoot.body.root.visible=false;cam.near=.09;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(X,Y,Z);cam.updateMatrixWorld();onfoot.hero.y=y;onfoot.fittings(x+9,z);onfoot.fittings(x,z);sunFollows((x+X)/2,(z+Z)/2);daylight(0,x,z);cullSectors(x,z);for(let i=0;i<60;i++)CITY.arrange(x,z);composeFrame();return renderer.domElement.toDataURL('image/jpeg',.85).split(',')[1]}
  // a fault as the player sees it, and beside it the same view with the wrong sides in one colour
  window.faultPhoto=(from,at,size)=>{
   let far=Math.hypot(...from.map((v,i)=>v-at[i])),fov=Math.min(80,Math.max(14,4*Math.atan(Math.max(size,1.5)/far)*180/PI)),c=document.createElement('canvas'),{width:w,height:h}=renderer.domElement,q=c.getContext('2d'),tone=renderer.toneMapping,end=cam.far

@@ -134,6 +134,7 @@ const CLOTH=[0xb5402f,0x2f5f9a,0x3f7f52,0xd9a13a,0x6a4a86,0xe7e2d6,0x2b2f38,0xc8
 function goods(a,b,v,k,y=TOP){ // a trestle table with things on it, and clothes on a rail behind it
  for(let u=a+1.3;u<b-1;u+=2.7){let q=hash(u,v+k);slab(g,u-1.1,u+1.1,v+k*.35-.42,v+k*.35+.42,y,.74,[0x6b5a48,0x2f5f9a,0xe7e2d6][Math.floor(q*3)],13)
   for(let i=0;i<4;i++)slab(g,u-1+i*.52,u-.58+i*.52,v+k*.35-.3,v+k*.35+.3,y+.74,.08+.22*hash(u+i,v),CLOTH[Math.floor(hash(v+i,u)*8)],13)
+  if(q>.35){let w=v-k*.62;slab(g,u-1.14,u+1.06,w-.02,w+.02,y+2.05,.04,0x767b7d,13);for(let e of [-1.12,1.04])slab(g,u+e-.02,u+e+.02,w-.02,w+.02,y-.05,2.1,0x767b7d,13)}
   if(q>.35)for(let i=0;i<5;i++)slab(g,u-1.05+i*.43,u-.72+i*.43,v-k*.62-.04,v-k*.62+.04,y+1,1.05,CLOTH[Math.floor(hash(u,v+i)*8)],13)
   bar([u-1.1,v+k*.35],[u+1.1,v+k*.35],.42,y-.5,y+1)}}
 function stalls(u0,u1,v0,v1,{tarp=0,y=TOP,col=WHITE}={}){
