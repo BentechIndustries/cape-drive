@@ -1,9 +1,13 @@
 'use strict'
-// The land round the Baxter Theatre in Rondebosch. The satellite reads the tops of the trees and of the theatre itself, so its
+// The land round the Baxter Theatre in Rondebosch, and across the road at the College of Music. The satellite reads the tops of the trees and of the theatre itself, so its
 // car park and the lower half of Burg Road came out five metres too high. In fact they lie level with Main Road, and the theatre
 // stands more than sixteen metres high there, while it has one low storey at Baxter Road. Levels were judged off Street View.
 // Loaded after city/land.js and before the page makes its ground. z, the first x, and a height every 14 m from there on
 for(let [z,x,...row] of [
+ // the court of the College of Music and the house beside it lie on a terrace
+ [4444,7806,24,23.1,22.6,20.4],
+ [4458,7792,25,23.5,23.2,22.9,21.2],
+ [4472,7792,25.2,23.5,23.3,22.9,21.2],
  [4542,7932,8.4,6.2],
  [4556,7904,12,8,5.8,5.7],
  [4570,7876,16.8,13,10,7,5.9,5.7],

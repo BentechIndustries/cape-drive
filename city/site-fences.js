@@ -14,7 +14,7 @@ const LOOKS={
  hedged:['hedge',{h:1.85,t:.7,pillars:WHITE}],steep:['bars',{h:2.2,col:GREY,piers:3,step:1}], // white pillars at the gates; short pieces on rough ground
  palisade:['bars',{h:2.2,col:GREY,piers:3}],clinker:['bars',{h:1.95,foot:1,wall:0x6a5048,brick:1,col:GREY,piers:6}],green:['bars',{h:2.2,col:GREEN,piers:3}],railings:['bars',{h:2,col:BLACK,piers:2.6}],
  low:['bars',{h:2,foot:.55,wall:PLASTER,col:BLACK,piers:6}],brick:['bars',{h:2.05,foot:.95,wall:BROWN,brick:1,col:GREEN,piers:7}],
- capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
+ capped:['bars',{h:1.75,foot:.6,wall:BROWN,brick:1,col:BLACK,piers:9,pillars:WHITE}],highwhite:['wall',{h:2.5,col:WHITE}],named:['wall',{h:1.9,col:WHITE}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
  clipped:['hedge',{h:1.85,t:.7}],
  plaster:['wall',{h:2,col:WHITE,piers:4.7}],front:['bars',{h:2.1,foot:.9,wall:WHITE,col:BLACK,piers:3.7}],
@@ -30,7 +30,7 @@ const REAL={"Rondebosch Boys' High School":(x,z)=>z<5760&&x<8530?'clinker':z>600
  'Grove Primary Grade R':()=>'brick','Claremont Primary School':()=>'mesh','Claremont High School':()=>'white','Livingstone High School':()=>'mesh',
  'Abbotts College Claremont':(x,z)=>z<7575?'white':'palisade','Newlands Main Substation':()=>'brickwall',
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
+ "Rustenburg Girls' Junior School":(x,z)=>z>4740&&x>7870?'highwhite':x>7918&&z>4726?'named':x>7922?'capped':x>7870&&z<4662?'railings':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
  'Cape Town High School':(x,z)=>z<1678||x>2790?'green':z>1774&&x<2752?'plaster':'front'} // the long white wall round the corner of Orange and Hatfield Street
 const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.along(x,z)[1])<16} // the side of Kloof Street
 REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'
@@ -53,7 +53,7 @@ for(let site of [...CITY.sites,...CITY.paarden.fences]){
   square((x+u)/2,(z+v)/2).ways.push([(x+u)/2,(z+v)/2,...d,n,m,L/2])
   for(let k=1;k<L;k++){let c=name(x+d[0]*k,z+d[1]*k);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x+d[0]*k,z+d[1]*k])} // no garden wall, tree or car in the gateway either
   add((x+u)/2,(z+v)/2,L,()=>{
-   for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.pillars??k.wall??k.col,k.pillars?.84:.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
+   for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.pillars??k.wall??k.col,k.pillars?.84:.5,k.brick&&!k.pillars?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
    let bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:kind==='bars'?k.col:BLACK,h:h-.1}) // the gate, one leaf
    // a wide gate slides open behind the fence, a small one is pushed open into the grounds
    if(L>3.6){let [a,b,k]=roadAt(x-d[0]*L*.9,z-d[1]*L*.9)[0]>.2?[x,z,-.9]:[u,v,.9];bars([a+n*.45,b+m*.45],[a+n*.45+d[0]*L*k,b+m*.45+d[1]*L*k])} // the gate, slid open, away from a street at the corner

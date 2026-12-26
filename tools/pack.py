@@ -5,7 +5,8 @@
 
 The squares of the city are a file each. Here the ones that lie together, two by two, go into one file, the smallest
 first and only as many as it takes, because a phone then has to fetch a whole pack for one square of it. When all of
-them are packed and there are still too many files, the lightest packs become bigger ones, four by four. city/city.js
+them are packed and there are still too many files, the lightest packs become bigger ones, four by four. The lightest of
+those, up to 1 MB, may then hold eight by eight. city/city.js
 in that folder learns where to find them. A square that was not asked for is left alone, so nothing more is kept in
 memory than before. If that is not enough either, files that load one after the other anyway go into one file, and
 city/files.js in that folder lists that one in their place: those of one place, then the tables, then the rest. Run it on a copy: the game in the repository stays as it is.
@@ -27,13 +28,13 @@ for area in sorted(os.listdir(root)):
 
 files = sum(len(f) for *_, f in os.walk(sys.argv[1]))
 where = {t: None for t in tiles}  # the pack each square goes into
-for letter, shift in (('p', 1), ('q', 2)):
+for letter, shift in (('p', 1), ('q', 2), ('r', 3)):
     blocks = defaultdict(list)
     for t in tiles:
         blocks[f'{t[0]}/{letter}{t[1] >> shift}_{t[2] >> shift}'].append(t)
     for name, block in sorted(blocks.items(), key=lambda b: sum(os.path.getsize(t[3]) for t in b[1])):
         now = len({where[t] or t for t in block})
-        if now < 2:
+        if now < 2 or letter == 'r' and sum(os.path.getsize(t[3]) for t in block) > 1e6:  # 64 squares only where they are light
             continue
         if files <= FILES:
             break
@@ -62,7 +63,7 @@ old = 's.src=`city/${sq.area}/${sq.i}_${sq.j}.js`'
 assert code.count(old) == 1 and code.count('function fetchSquare(sq){') == 1
 code = code.replace(old, 's.src=`city/${packOf(sq)}.js`')
 code = code.replace('function fetchSquare(sq){', 'const PACKS=new Set(' + repr(sorted(packs)) + ''')
-const packOf=({area,i,j})=>[`${area}/q${i>>2}_${j>>2}`,`${area}/p${i>>1}_${j>>1}`].find(name=>PACKS.has(name))||`${area}/${i}_${j}`
+const packOf=({area,i,j})=>[`${area}/r${i>>3}_${j>>3}`,`${area}/q${i>>2}_${j>>2}`,`${area}/p${i>>1}_${j>>1}`].find(name=>PACKS.has(name))||`${area}/${i}_${j}`
 CITY.pack=(area,all)=>{for(let q of squares.values())if(q.area===area&&q.state==='asked')all[q.i+'_'+q.j]?.()}
 function fetchSquare(sq){''')
 open(path, 'w', encoding='utf-8').write(code)
@@ -112,4 +113,4 @@ def together(m):
 for code in (False, True):  # the files of one place and all the tables first, then code too
     if files > FILES: listing = re.sub(r'\b(first|then):`([^`]*)`', together, listing)
 open(path, 'w', encoding='utf-8').write(listing)
-print(sum('/p' in p for p in packs), 'packs of four,', sum('/q' in p for p in packs), 'of sixteen,', bundles, 'joined files,', files, 'files')
+print(sum('/p' in p for p in packs), 'packs of four,', sum('/q' in p for p in packs), 'of sixteen,', sum('/r' in p for p in packs), 'of up to 64,', bundles, 'joined files,', files, 'files')

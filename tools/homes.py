@@ -458,9 +458,9 @@ class Builder:
                 beds += [[round(q[0] + (q[1] - q[0]) * u, 2), round(q[0] + (q[1] - q[0]) * v, 2), *q[2:]] for u, v in free(f.out(q[0], m), f.out(q[1], m))]
             b['beds'] = beds
             clear = lambda d, o, m: not len(near.query(Point(f.out(d, o)), 'dwithin', m))
-            for h in b['houses']:  # nor does a carport
+            for h in b['houses']:  # nor does a carport or a room added at the back
                 g = Frame(h['O'], h['U'], 1)
-                h['wings'] = [w for w in h['wings'] if not w.get('post') or not len(near.query(Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]), 'intersects'))]
+                h['wings'] = [w for w in h['wings'] if not (w.get('post') or w.get('h') == 2.8 and w.get('roof') == 'flat' and 'front' not in w) or not len(near.query(Polygon([g.out(*c) for c in ((w['r'][0], w['r'][2]), (w['r'][1], w['r'][2]), (w['r'][1], w['r'][3]), (w['r'][0], w['r'][3]))]), 'intersects'))]
             b['houses'] = [h for h in b['houses'] if h['wings']]
             b['balls'] = [k for k in b['balls'] if clear(*k[:2], .4)]
             b['trees'] = [k for k in b['trees'] if clear(*k[:2], .4)]
@@ -1547,6 +1547,7 @@ class Builder:
     def put_poles(self, blocks):
         """Poles down one side of the street, where no gate is, and a wire from them to the houses."""
         r, spots, side = self.rnd, [], self.rnd.choice([-1, 1])
+        tar = unary_union([l.buffer(w / 2, cap_style=2) for n, w, l in self.roads if n])  # where a street bends or another one joins at a sharp angle
         for b in blocks:
             f = Frame(b['O'], b['U'], side)
             kerb = min(abs(v) for z in b['zones'] for v in z[2:]) - .3
@@ -1556,7 +1557,7 @@ class Builder:
                 continue
             d = zone[0] + 5
             while d < zone[1] - 4:
-                if all(d < a - .7 or d > c + .7 for a, c in shut) and all(abs(t[0] - d) > 2.2 or t[1] * side < 0 for t in b['trees']):
+                if tar.distance(Point(f.out(d, kerb + .55))) > .05 and all(d < a - .7 or d > c + .7 for a, c in shut) and all(abs(t[0] - d) > 2.2 or t[1] * side < 0 for t in b['trees']):
                     spots.append((f.out(d, kerb + .55), f, b))
                     d += r.uniform(26, 36)
                 else:

@@ -68,7 +68,7 @@ CITY.road=st=>{
  const roads=new Set([ROAD,...(st.tar||[]).map(q=>q[2])])
  // moves what stands beside the road out to the real kerb
  const out=(s,d,lamp)=>{let a=Math.abs(d),k=st.kerb(s,d),w=st.was,far=Math.max(k+1.6,w+3.6);return a>=far||a<w-.3?d:Math.sign(d)*(lamp&&a<w+1.6?k+.35:a<w?k+a-w:k+(a-w)*(far-k)/(far-w))}
- const move=(x,z,lamp)=>{if(!st.near(x,z))return [x,z];let [s,d]=st.along(x,z);return s<=from||s>=to?[x,z]:place(s,out(s,d,lamp))}
+ const move=(x,z,lamp)=>{if(!st.near(x,z))return [x,z];let [s,d]=st.along(x,z);if(s<=from||s>=to)return [x,z];let o=out(s,d,lamp);return o===d?[x,z]:place(s,o)} // what stays keeps its place to the letter: off a corner of the line, place() would not find it again
  st.lay=(data,i,j)=>{
   let sq=[i*500,j*500,i*500+500,j*500+500],own=(x,z)=>x>=sq[0]&&x<sq[2]&&z>=sq[1]&&z<sq[3]
   carve(data,slabs.filter(q=>near(q.box,sq)),(k,q)=>k!==ROAD||q.road) // the mouths of side streets stay
