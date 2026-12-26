@@ -406,14 +406,16 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
 // the garden walls of a square, joined up with those of its neighbours, and shared out among its quarters
 const beside=sq=>[...squares.values()].filter(o=>Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)
 // laid out again if more neighbours have arrived since, and not before those next to the quarter are there
-const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+45)
+const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+80)
 function* wallsOf(sq){
- let near=[],edge=HALF+45,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
+ let near=[],edge=HALF+80,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
  let walls=[[],[],[],[]]
  let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF,[sq.x-HALF,sq.z-HALF,sq.x+HALF,sq.z+HALF])
  sq.gateway=CITY.gateways(gates)
  for(let w of runs)walls[((w.a[0]+w.b[0])/2>=sq.x?1:0)+((w.a[1]+w.b[1])/2>=sq.z?2:0)].push(w)
  sq.walls=walls;sq.laid=count}
+// Where areas overlap, each has a square of its own in the same place, with the same walls: only the first one draws them
+const drawsWalls=sq=>sq.core||[...squares.values()].find(o=>!o.core&&o.x===sq.x&&o.z===sq.z&&o.state!=='failed')===sq
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
@@ -566,7 +568,7 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...reach(b),()=>work(()=>raise(b)));yield}
- if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
+ if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=drawsWalls(q.sq)?q.sq.walls[q.sq.quarters.indexOf(q)]:[],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):both==='bow'?CITY.bowLamp(x,z,r,h,reach):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),

@@ -13,7 +13,7 @@
 // CITY.joinWalls gets a third argument for it, the box [x, z, x, z] to do. All of it is worked out from what lies within REACH of
 // the box, so that two squares agree on what they share.
 {
-const REACH=45,STEP=.6,LONGEST=12
+const REACH=80,STEP=.6,LONGEST=12
 const FENCE=5 // as near as this a fence built by hand is the one that the line stands for
 const LEAST=6 // metres of wall in one go: less is a stray piece
 const KERB=2.7 // metres from the tar to where the pavement ends
@@ -70,11 +70,17 @@ function* between([x0,z0,x1,z1],whole,mine){
   for(let w of all){if(w.gone)continue;if(due()){yield;again()}
    for(let i of [0,1]){let e=w.ends[i];if(e===true||typeof e==='number'&&live.get(e)>1)continue
     let p=i?w.b:w.a,o=i?w.a:w.b,L=gap(p,o),back=[(o[0]-p[0])/L,(o[1]-p[1])/L],set=q=>{if(i)w.b=q;else w.a=q;w.ends[i]=true},leg=(a,b)=>{if(gap(a,b)>.08)more.push({a,b,k:w.k,of:w})}
+    // to the post of a gate: straight in from there, so that the way through it stays free, and then over to the line
+    let straight=(g,post)=>{let G=gap(g.a,g.b),n=[(g.b[1]-g.a[1])/G,(g.a[0]-g.b[0])/G];if(dot(n,back)<0)n=n.map(v=>-v)
+     for(let l of [4.5,3,2]){let q=add(post,n,l),t=(l-dot([p[0]-post[0],p[1]-post[1]],n))/dot(back,n),from=add(p,back,t);if(t>0&&t<Math.min(L-.4,12)&&clear(add(post,n,.3),q)&&clear(q,from)){set(from);leg(from,q);leg(q,post);return true}}}
     if(e?.gate){ // not in the middle of a gate, but at the post beside it
-     let post=gap(p,e.a)<gap(p,e.b)?e.a:e.b,from=add(p,back,Math.min(2.5,L*.6));if(clear(from,add(post,back,.3))){set(from);leg(from,post);continue}
+     if(L<.8){lost.push(w);break}
+     let post=gap(p,e.a)<gap(p,e.b)?e.a:e.b;if(straight(e,post))continue
+     let from=add(p,back,Math.min(2.5,L*.6));if(clear(from,add(post,back,.3))){set(from);leg(from,post);continue}
     }else{
-     let best=2.6,to=null;for(let v of by(p,p)){if(v.gate)for(let q of [v.a,v.b]){let g=gap(p,q);if(g<best){best=g;to=q}}else{let q=foot(p,v.a,v.b),g=gap(p,q);if(g<best){best=g;to=q}}}
-     for(let a=0;a<8;a++){let u=[Math.cos(a*Math.PI/4),Math.sin(a*Math.PI/4)],l=toHouse(p,u,best);if(l!==null&&l<best){best=l;to=add(p,u,l+.05)}}
+     let best=2.6,to=null,gate=null;for(let v of by(p,p)){if(v.gate)for(let q of [v.a,v.b]){let g=gap(p,q);if(g<best+.02){best=g;to=q;gate=v}}else{let q=foot(p,v.a,v.b),g=gap(p,q);if(g<best-.02){best=g;to=q;gate=null}}}
+     for(let a=0;a<8;a++){let u=[Math.cos(a*Math.PI/4),Math.sin(a*Math.PI/4)],l=toHouse(p,u,best);if(l!==null&&l<best){best=l;to=add(p,u,l+.05);gate=null}}
+     if(gate&&best>.3&&straight(gate,to))continue
      if(to&&(best<.4||clear(p,mix(p,to,1-.3/best)))){w.ends[i]=true;leg(p,to);continue}}
     // back to where a house stands beside it, and across to that
     let done=false;for(let t=0;t<Math.min(L-.4,30)&&!done;t+=.75){let q=add(p,back,t),l=null,to=null
