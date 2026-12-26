@@ -298,11 +298,11 @@ MAIN_ROAD = {'Main Road': [
     (12276, 12288, 9.9, -1.75), (12288, 12297, 10, -3), (12409, 12418, 10, -2.3), (12418, 12428, 10, -1.2), (12428, 12574, 10.2, 0.1), (12574, 13001, 10.6, 0.3), (13001, 13160, 11, 0.5),
     (13160, 13299, 10.7, 0.35), (13299, 13627, 10.9, 0.05), (13627, 13745, 11.2, 0.4), (13745, 13898, 10.6, 0.5), (13898, 14050, 9.6, 0.3)],
   'Main Road<': [
-    (11684, 11727, 9.2, -0.6), (11727, 11814, 9.8, -1.3), (11814, 11885, 8.3, -0.05), (11885, 11972, 8.4, 0.6), (11972, 11995, 10.1, -0.45), (12297, 12303, 7, -2.9), (12303, 12315, 6, -2.2),
-    (12315, 12388, 5.2, -1.8), (12388, 12400, 5.4, -1.3), (12400, 12409, 7.2, -2)],
+    (11684, 11727, 9.2, -0.6), (11727, 11736, 9.8, -1.3), (11736, 11814, 9.1, -0.95), (11814, 11883, 7.6, 0.3), (11883, 11913, 8.4, 0.6), (11913, 11947, 8, 0.8), (11947, 11972, 8.4, 0.6), (11972, 11995, 10.1, -0.45), (12297, 12303, 7, -2.9), (12303, 12315, 6, -2.2),
+    (12315, 12388, 5.2, -1.8), (12388, 12400, 5.4, -1.3), (12400, 12409, 9, -2.4)],
   'Main Road>': [
-    (11684, 11697, 9.6, -2.2), (11697, 11727, 8.8, -1.6), (11727, 11814, 8.8, -0.2), (11814, 11885, 10.8, -0.8), (11885, 11946, 8.5, 0.25), (11946, 11980, 8.1, 0.45), (11980, 11995, 8, -1.4),
-    (12297, 12303, 7, -2.9), (12303, 12315, 5.2, -2.7), (12315, 12388, 5.4, -1.9), (12388, 12400, 5.2, -2.8), (12400, 12409, 7.2, -2)]}
+    (11684, 11697, 9.6, -2.2), (11697, 11727, 8.8, -1.6), (11727, 11736, 8.8, -0.2), (11736, 11814, 8.2, -0.5), (11814, 11883, 10, -1.2), (11883, 11913, 8.6, 0.2), (11913, 11946, 7.7, 0.05), (11946, 11980, 8.1, 0.45), (11980, 11995, 8, -1.4),
+    (12297, 12303, 9, -4.1), (12303, 12315, 6, -2.4), (12315, 12388, 6.1, -1.55), (12388, 12400, 6.1, -2.3), (12400, 12409, 9, -2.6)]}
 WIDTHS.update({(a, n): u for a in ('kenilworth', 'wynberg', 'plumstead') for n, u in MAIN_ROAD.items()})
 # Lay-bys beside a street: from z to z, which side (1 west, -1 east), and how far from the mapped middle they reach
 BAYS = {'kenilworth': [('Main Road', 8684, 8727, -1, 7.8), ('Main Road', 8740, 8828, -1, 11.2), ('Main Road', 8763, 8799, 1, 8), ('Main Road', 8866, 8923, -1, 9), ('Main Road', 8945, 8974, -1, 8),
@@ -960,11 +960,12 @@ def build(name):
     sport = lambda x: x['tags'].get('sport', '')
     pitch = [x for x in rows['land_use'] if x['class'] == 'pitch' and poly(x)]
     hard = [x['w'].buffer(0) for x in pitch if re.search('tennis|basket|skate|padel|netball', sport(x))]
-    turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))]
+    tracks = [x for x in rows['land_use'] if x['class'] == 'track' and poly(x)]; races = [x['w'].buffer(0) for x in tracks if 'horse' in sport(x)]  # a racecourse is grass, whatever the map says
+    turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))] + races
     pools = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] == 'swimming_pool'] + [x['w'].buffer(2.2, quad_segs=2) for x in rows['water'] if x['w'].geom_type == 'Point' and x['class'] == 'swimming_pool']
     ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name'] and x['tags'].get('covered') != 'yes' and name != 'tafelberg']  # lawns lie over the covered ones. The one by Platteklip Gorge is on a slope
     cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5) and name != 'port'] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
-    cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
+    cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, x['w'].buffer(0)) for x in tracks if 'horse' not in sport(x)]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]
