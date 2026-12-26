@@ -77,6 +77,7 @@ trail
 land
 rondebosch-ground
 baxter-ground
+rustenburg-gates
 island
 table-data
 devils-peak-data
@@ -231,6 +232,8 @@ near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+near 7770 4400 8000 4680: baxter college-of-music
+near 7780 4600 8000 4840: rustenburg-junior
 newlands-forries
 newlands-homes
 near 7800 4400 8000 4680: baxter

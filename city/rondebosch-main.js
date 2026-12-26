@@ -61,9 +61,7 @@ const ROWS=[
  [1388,-12,{...homes_,floors:1,high:3.4,wall:0xe3dfd4,trim:0x1b1c1f,bay:3.6,frac:.86,sill:.1,head:2.5,kind:3,roof:0x4d342a,outline:[[1382,-9.4],[1397.2,-9.4],[1397.2,-19],[1382,-19]]}], // the shop at the crossing, whose front is in city/rondebosch-road.js
  [1445,-22,{...homes_,floors:4,wall:0xe6dfcd,trim:WHITE,bay:3.6,frac:.6,rails:'solid',whole:true,reach:1.5,roof:0xb0683f}],
  [1515,-20,{...homes_,floors:4,wall:0xf0eee8,trim:0xa3714c,bay:3.4,frac:.5,rails:'solid',whole:false,roof:0x8f887e}],
- // ------------------------------------------------ the mountain side
- [536,24,{...homes_,look:'manor',floors:2,high:4,wall:0xdedcd6,trim:WHITE,bay:3.2,frac:.36,kind:4,roof:0x5e6469,pillars:[0xd9483b,0xe8a92e,0x3f8f5a,0x2f6fb5,0x8a4a9c]}], // the junior school with its painted columns
- [610,20,{...plain,floors:2,high:3.8,wall:0x5e473f,brick:true,trim:0xc9cdd2,bay:2.6,frac:.8,sill:1.1,head:2.5,kind:1,top:.9,board:0x26282c,slab:0xa0a3ac,shops:['SOMMA','SOMMA','Hello Asia','Hello Asia']}],
+ // ------------------------------------------------ the mountain side. The school and Hockney House are in city/rustenburg-junior.js
  [668,20,{...plain,floors:2,high:4.1,wall:0x5d5f61,brick:true,trim:0x2b2c2e,bay:4,frac:.8,sill:.4,head:2.8,kind:3,dark:1,rails:'rail',whole:true,reach:1.9,cover:0,top:.8,board:0x7a5236,shops:["Dinky's",'Infusion','The Hussar Grill']}],
  [720,28,{...plain,floors:2,high:3.5,top:.2,wall:0x3f4246,trim:0x55585c,bay:4.6,frac:.36,sill:1,head:2.3,kind:1,roof:0x5b5954,board:0x2a2c2f,slab:0x74777a,shops:['Mr Price','Mr Price','Bistro','Standard Bank','JAM','JAM','Printing & Copy']}],
  [765,36,{...plain,floors:1,high:4.6,wall:0xe4e2dc,trim:0xe4e2dc,kind:0,top:1.1,shops:false,stalls:['Superette','Sushi Bar','Fast Food','Bistro']}], // shops under the parking deck
@@ -71,10 +69,10 @@ const ROWS=[
  [797,53,{...homes_,floors:3,wall:0xeae2cf,trim:WHITE,bay:3.2,frac:.5,rails:'rail',whole:true,roof:0xc9c4b8}]]
 
 // Garden walls and fences along the pavement: s from, s to, d, height of the wall, its colour, and above it 'bars', 'pales' or nothing
-const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[531,562,9.6,.9,0xb5ab9a,'bars'],[1172,1189.8,-8.4,1.7,0x92826e],[1226,1259.6,-8.6,.6,0x5a4038,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars']]
+const FENCES=[[486,528,-9.3,2.3,0xe3c5b7],[571,588,-11.4,2,0x9d9992],[1172,1189.8,-8.4,1.7,0x92826e],[1226,1259.6,-8.6,.6,0x5a4038,'bars'],[1342,1376,-9.4,.5,0xcfcabb,'bars']]
 // and where one of them ends it turns and runs back to the building behind it: the corners, then the number of the fence above
-const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],[[[7927,4707.5],[7918.4,4706.6]],2],[[[7923.6,4738.5],[7915.6,4737.6],[7916.6,4718.2]],2],
- [[[7713.8,5288.3],[7715.2,5291.6]],3]]
+const BACK=[[[[7951.2,4665.1],[7954.8,4667.8]],0],[[[7943.6,4749.6],[7949.3,4751.2]],1],
+ [[[7713.8,5288.3],[7715.2,5291.6]],2]]
 const HEDGES=[[1419,1470,-8.9,2],[1344,1375,-10.6,1.5]] // s from, s to, d, height
 const BOLLARDS=[[697,741,8.6,6,0xcfcdc6]] // s from, s to, d, metres apart, colour
 
