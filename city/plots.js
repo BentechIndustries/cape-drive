@@ -254,6 +254,7 @@ return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,door
  // stretches of one line as separate pieces, so only those near the player are drawn: [middle, reach, what to draw]
  parts(line){
   let out=[];line.forEach((p,i)=>{let q=line[i+1],before=line[i-1]
+   if(q&&p[2]!=='open'&&p[2]!=='house')CITY.fenced([...at(p[0],p[1])],[...at(q[0],q[1])])
    out.push([p,1,()=>corner(p,[before&&[before[2],before[3]],q&&[p[2],p[3]]])]);if(q&&p[2]!=='open'&&p[2]!=='house')out.push([mix(p,q,.5),span(p,q)/2,()=>stretch(p,q,p[2],p[3])]);if(q&&p[2]==='house'&&p[3]?.zap)out.push([mix(p,q,.5),span(p,q)/2,()=>wires(p,q,p[3].zap)])});return out},
  electrify}
 }
