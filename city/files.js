@@ -49,6 +49,7 @@ homes-open
 south-landmarks
 victoria-wharf
 foreshore
+hospital
 landmarks
 castle
 tree-sites
@@ -111,6 +112,7 @@ distance
 terrain
 mountain
 skyline
+islands
 freeway
 city
 lions-head

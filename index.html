@@ -638,6 +638,8 @@ deckCells=bucket(16)
 const onFreeway=(p,name)=>p[0][0]>2700&&p[0][0]<4900&&p[0][1]<1700&&p[0][1]>-700&&!/Barnard|Old Marine/.test(name)&&!(Math.hypot(p[0][0]-4234.7,p[0][1]-873.8)<3||Math.hypot(p[0][0]-4204.5,p[0][1]-899.2)<3)
 const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
  let freeway=!more?.own&&onFreeway(p,name) // a deck that another file draws is no part of it, even in the same place
+ // where a ramp comes down to the ground it is as wide as the street that it runs into
+ if(freeway)for(let q of [p[0],p.at(-1)]){let [d,o]=roadAt(q[0],q[1]);if(q[3]<.3&&d<0&&Math.abs(o.w-(q[4]??w))<2)q[4]=o.w}
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
@@ -646,6 +648,14 @@ const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
  list.forEach((s,i)=>{let across=(a,b)=>{let x=a.dz+b.dz,z=-a.dx-b.dx,l=hypot(x,z)||1;return [x/l,z/l]};[s.ax,s.az]=across(list[i-1]||s,s);[s.bx,s.bz]=across(s,list[i+1]||s)
   let r=Math.max(s.w0,s.w1)/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})
  return list})
+// Raised roads that run into each other share that line too, so that no gap opens up between them. Where a road forks, or two
+// become one, it lies square across the road that is alone on its side. d is the direction away from the joint.
+{let tips=deckPieces.flatMap(l=>[l[0],l.at(-1)].map((s,e)=>({s,e,x:e?s.u:s.x,z:e?s.v:s.z,y:e?s.y1:s.y0,d:e?[-s.dx,-s.dz]:[s.dx,s.dz]})))
+ while(tips.length){
+  let a=tips.pop(),all=[a,...tips.filter(b=>hypot(a.x-b.x,a.z-b.z)<.1&&Math.abs(a.y-b.y)<.2)];tips=tips.filter(b=>!all.includes(b))
+  let one=all.length>1&&all.find(q=>all.every(o=>o===q||o.d[0]*q.d[0]+o.d[1]*q.d[1]<-.8));if(!one)continue
+  let fork=all.length>2,o=all.find(o=>o!==one),x=one.d[0]-(fork?0:o.d[0]),z=one.d[1]-(fork?0:o.d[1]),l=hypot(x,z)
+  for(let {s,e} of all){let c=(x*s.dx+z*s.dz)/l,k=Math.sign(c)/l;s[e?'bx':'ax']=z*k;s[e?'bz':'az']=-x*k;if(fork){s[e?'w1':'w0']*=Math.abs(c);s.w=(s.w0+s.w1)/2}}}}
 // distance to the edge of the nearest road within 26 m
 function roadAt(x,z,skip=-1){
  let best=1e6,seg=null
@@ -983,6 +993,7 @@ const GROUND=[
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
  {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
  {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}] // the dark red brick of the village of Hout Bay
+// shore 'deck': the same surface on a raised road, which stands at its own height
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
@@ -992,8 +1003,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
   s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;uniform float grey;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #define KIND ${g.kind}
   #define CITY ${city&&!wild?1:0}
-  if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;
-  vec2 w=vAt.xz,p=vMapUv;vec3 tm=town(w);float far=length(cameraPosition.xz-w);
+  ${shore==='deck'?'':`if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;`}
+  vec2 w=vAt.xz,p=vMapUv;vec3 tm=${shore==='deck'?'vec3(0.)':'town(w)'};float far=length(cameraPosition.xz-w);
   vec3 a=texture2D(map,p).rgb,b=texture2D(map,mat2(.756,.813,-.813,.756)*p+.43).rgb;
   float big=fbm(w*.035),mid=vn(w*.31),fineN=vn(w*2.7);
   #if KIND==0
@@ -1053,7 +1064,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
   #endif
    diffuseColor.rgb*=1.-.42*smoothstep(.62,1.,tm.r);`)
   .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),grey);\n#include <opaque_fragment>')
-  .replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
+  if(shore==='deck')s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>\nvMapUv=position.xz/${g.k.toFixed(2)};`)
+  else s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
    normal=normalize((viewMatrix*vec4(gn,0.)).xyz);`)}
  m.userData.kind=g.kind;m.userData.shore=shore
  let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'ground'+g.kind+shore+(city?wild?'wild':'city':'')})
@@ -1119,9 +1131,12 @@ let segments=[]
 for(let [n,w,p] of R)each(p,(x,z,l,r,X,Z,u,v)=>segments.push([X,Z,u,v,w,n]))
 // m: where a corner is on its line, sideways and along, and half the line's width and length; r: the line's heading
 const lines={v:[],c:[],m:[],r:[]}
+// is this spot of the ground under the solid foot of a ramp? Paint there would show through the road above it.
+const buried=(x,z)=>deckCells.at(x,z).some(s=>{if(!s.fill)return false;let t=along(s,x,z);if(t!==t)return false;let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);return h>.03&&h<3})
 function paintLine(x,z,r,len,wid,color,y=.014,soft=Math.min(len,wid)<=1.2){
  let c=new T.Color(color),n=Math.max(1,Math.ceil(len/6)),dx=sin(r),dz=cos(r)
- for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len,q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
+ for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len;if(buried(x+(a+b)/2*dx,z+(a+b)/2*dz))continue
+  let q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
   for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b);lines.m.push((k===1||k===2?1:-1)*wid/2,k>1?b:a,soft?wid/2:0,len/2);lines.r.push(r)}}}
 // Paint lies in the ground. Two things would make it come and go: the ground covering it where the two are cut into
 // different triangles, and lines thinner than a pixel. So it is tested for depth 3 cm and 1.5% nearer to the camera, at the same
@@ -1130,8 +1145,9 @@ const NEARER='\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(.985-.03/max(-
 function inGround(m){
  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+NEARER)}
  return m}
-function roadPaint(opacity){
- let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
+// raised: paint on a raised road. Its corners carry their own height, and it is not seen from below or through a wall.
+function roadPaint(opacity,raised=false){
+ let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:raised?T.FrontSide:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
  m.onBeforeRender=r=>{PIXEL.value=2/(r.getRenderTarget()?.height||r.domElement.height)}
  m.onBeforeCompile=s=>{
   s.uniforms.pixel=PIXEL
@@ -1140,17 +1156,18 @@ function roadPaint(opacity){
 vMark=mark;
 if(mark.z>0.){
  vec2 along=vec2(sin(lie),cos(lie)),side=vec2(along.y,-along.x);
- vec3 to=vec3(position.x,gnd(position.xz),position.z)-cameraPosition;
+ vec3 to=vec3(position.x,${raised?'position.y':'gnd(position.xz)'},position.z)-cameraPosition;
  float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
  vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
  if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
  pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;
- if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);} // on ground cut away (CITY.dug), which is lower than the grid
-`)
-   .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
+ ${raised?'':'if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);'} // on ground cut away (CITY.dug), which is lower than the grid
+}`)
+   .replace('#include <project_vertex>','#include <project_vertex>'+(raised?NEARER.replace('.985-','.996-'):NEARER))
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
    .replace('#include <color_fragment>',`#include <color_fragment>
 if(vMark.z>0.){vec2 w=max(fwidth(vMark.xy),vec2(1e-4)),part=clamp((min(vMark.zw,vMark.xy+.5*w)-max(-vMark.zw,vMark.xy-.5*w))/w,0.,1.);diffuseColor.a*=part.x*part.y;}`)}
+ let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'paint'+(raised?'raised':'')})
  return m}
 // STOP painted on the road. Sizes from the South African Road Traffic Signs Manual, volume 4, chapter 12: letters 2.5 m
 // long on streets for 60 km/h or less, always .3 m apart, and the word starts 1 m before the stop line. r: the heading of
