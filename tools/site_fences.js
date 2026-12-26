@@ -31,7 +31,7 @@ const GROUNDS=[
  ['plinth','Rondebosch Police Station',[[7709.5,5142],[7746,5152.3],[7730.5,5199],[7721,5193],[7720,5180],[7715,5150]],[[7738.5,5176,3]]],
  // open to Roeland Street, where the engines drive out
  ['palisade','Roeland Street Fire Station',[[3699,1892],[3711,1874],[3705,1867],[3661,1881],[3619,1914],[3612,1950],[3622,2000],[3640,1996],[3690,1968],[3742,1948],[3731,1934],[3700,1900]],[[3640,1898,3]]],
- ['stone',"Magistrates' Court",[[3554.9,1171.7],[3608.8,1218.2],[3606,1221.5],[3552,1175]],[[3581.8,1195,1.5]]],
+ ['stone',"Magistrates' Court",[[3554.9,1171.7],[3608.8,1218.2],[3606,1221.5],[3552,1175]],[[3583.2,1196.1,1.5]]],
  ['wire','Garden on Willow Road',[[8404,2770],[8409.5,2785],[8415,2800],[8420.5,2811],[8425.5,2816],[8429.5,2826],[8425.5,2836],[8444,2837.5],[8479.3,2850.5],[8486,2841],[8491.5,2815],[8496,2780],[8497.5,2742]],[[8427.3,2830.2,1.7],[8419.7,2809.5,1],[8492.7,2806,1.4]],['Hartleyvale Stadium','Observatory Swimming Pool']],
  // the yard beside the building; the outline on the map is the building itself
  ['high','Broad Street Substation',[[7813.5,3322],[7805.7,3325.3],[7813.8,3342],[7822.6,3338.3],[7821,3335]],[[7817.2,3340.6,1.8]]]]
@@ -138,7 +138,10 @@ function lay([sites,seg]){
    const end=r.p.slice(-20),start=s.p.slice(0,20);while(r.p.length>6&&by(r.p.at(-1),start)){r.p.pop();r.n.pop()}while(s.p.length>6&&by(s.p[0],end)){s.p.shift();s.n.shift()}})
   keep.forEach((r,i)=>{const s=keep[(i+1)%keep.length];if(r.b!=='open'&&s.a!=='open')return;const a=r.p.at(-1),b=s.p[0],l=hyp(b[0]-a[0],b[1]-a[1])
    const beside=own&&r.b!==s.a&&kept.find(k=>hyp(...(r.b==='open'?a:b).map((v,j)=>v-k[j]))<(clear(k[0],k[1])<0?11:k[2]+1.5));if(beside)return byHouse(r,s,beside)
-   if(r.b==='open'&&s.a==='open'){if(l<1.6)return put(r,1,[...b]);if(l<8.8)return gate(a,b,r.n.at(-1))}
+   if(r.b==='open'&&s.a==='open'){if(l<1.6)return put(r,1,[...b])
+    // a gate set by hand has its middle exactly there, in line with a door for example, and not at the nearest metre
+    const m=own&&l<8.8&&kept.map(k=>[k[0]-(a[0]+b[0])/2,k[1]-(a[1]+b[1])/2]).find(k=>hyp(...k)<1.2);if(m){const d=[(b[0]-a[0])/l,(b[1]-a[1])/l],t=m[0]*d[0]+m[1]*d[1];for(const q of [a,b]){q[0]+=d[0]*t;q[1]+=d[1]*t}}
+    if(l<8.8)return gate(a,b,r.n.at(-1))}
    if(l>.3&&l<45){const d=[(b[0]-a[0])/l,(b[1]-a[1])/l],[t,hit]=walk(a,b);if(hit===null){
      if(l<8.8||r.b!==s.a){if(r.b==='open')put(r,1,[...b]);else put(s,0,[...a]);return}
      const u=go(a,d,l/2-2.3),v=go(a,d,l/2+2.3);put(r,1,u);put(s,0,v);return gate(u,v,r.n.at(-1))}
