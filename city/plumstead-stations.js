@@ -11,12 +11,14 @@ const of=road=>(x,z,f)=>[...road.along(x,z),f]
 // the lower half of these walls is painted grey, the upper half white: that is how the railway paints them
 const twotone=(k,low=0x70777c,h=1.5)=>k.all(0,h,.03,low)
 const slats=(k,q,y,w,h,c=0xf0eee8)=>{k.part(q,.1,y-.1,h+.2,w+.2,.05,c);k.part(q,.15,y,h,w,.02,0x4a545a);for(let n=max(2,round(w/.17)),i=0;i<=n;i++)k.part(q+(i/n-.5)*w,.17,y,h,.03,.03,c)}
-// steps up to a platform, in the squares as they load
+// the height of a platform, as city/trains.js has it: that much above the line
+const platformAt=(x,z)=>{let line=CITY.rails.bed,best=1e9,y=0;for(let i=1;i<line.length;i++){let [a,b,h]=line[i-1],[c,d,k]=line[i],t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2))),q=(a+t*(c-a)-x)**2+(b+t*(d-b)-z)**2;if(q<best){best=q;y=h+t*(k-h)}}return max(gnd(x,z),y)+TOP}
+// steps up to a platform, in the squares as they load: the last point of the line is the edge of the platform
 const climbs=[]
 const rise=(line,w)=>climbs.push([line,w])
 ;(CITY.local||=[]).push((area,i,j,data)=>{for(let [line,w,done] of climbs){let [x,z]=line[0];if(done||data.climbs?.includes(line)||Math.floor(x/500)!==i||Math.floor(z/500)!==j)continue
  if(CITY.areas.find(a=>a.tiles.some(t=>t[0]===i&&t[1]===j))?.name!==area)continue
- (data.climbs||=[]).push(line);data.local=[...(data.local||[]),...CITY.stairs(line,w,{look:'concrete',kerb:.12,rail:'both',path:0x9a958b}).local]}})
+ (data.climbs||=[]).push(line);data.local=[...(data.local||[]),...CITY.stairs(line.map(([x,z,up])=>[x,z,up?platformAt(x,z):gnd(x,z)]),w,{look:'concrete',kerb:.12,rail:'both',path:0x9a958b}).local]}})
 
 // ================================================================ Wittebome
 {
@@ -51,7 +53,7 @@ road.build({areas:['wynberg'],
  trees:[[bs+22,-13,8.5,8,5],[bs+18,-17,9,8,41],[bs+10,-20,9.5,9,41],[bs+2,-22,9,7,41],[bs+26,-19,8,7,5],[bs-7,-22,10,9,41],[bs-14,-18,11,9,41],[bs-21,-20,12,10,41],[bs-24,-13,9,7,41]],
  cars:[[bs+33,-10,'in'],[bs+36,-10,'in'],[bs+41,-17,'out']]})
 // steps from the passage to the platform, and from Castletown Road on the other side, with blue rails
-const W1=[[7907.6,10869.6,0],[7912.6,10868.4,0],[7917.4,10866.7,TOP]],E1=[[7945.8,10857.6,0],[7939.6,10859.4,0],[7933.2,10861.3,TOP]]
+const W1=[[7898.6,10873.6,0],[7907.6,10869.6,0],[7912.6,10868.4,0],[7917.4,10866.7,TOP]],E1=[[7940,10859.3,0],[7936.3,10860.4,0],[7933.2,10861.3,TOP]]
 rise(W1,2.4);rise(E1,2.4)
 // Castletown Road southwards: above zero is the side of the station, with its crooked trees on the bank
 const east=CITY.streetKit([[7913.6,10775],[7925.6,10807.3],[7985.9,10980]]),E_=east.things,[z0]=east.along(7944.9,10862.5)
@@ -112,9 +114,11 @@ road.build({areas:['plumstead'],
   ...even(n0+8,s1+7,12).map(s=>T_.bollard(s,-3.9,0x3f4448,.85,.11)),T_.bin(s1-1,-4.4,0x2f7a4d),T_.box_(s1+1.4,s1+3.2,-6,-5,0,1.5,0xa8442f),
   // the station's name on yellow boards at both ends of the island
   ...[[7846.4,11692],[7829.6,11790]].map(([x,z])=>{let [s,d]=S(x,z);return T_.billboard(s-1.9,s+1.9,d,2.9,.75,0xe8cf5a,[['PLUMSTEAD',.5,3.28,.44,3.1,BLACK]],{posts:2,r:.05,back:0xe8cf5a})}),
+  // old date palms down the middle of the island
+  ...[[7846.4,11704],[7834.6,11766.3],[7832.4,11778.6],[7826.4,11800],[7823.4,11812]].map(([x,z],i)=>[x,z,5,function palm(){tree(x,z,9+i%2*.8);furniture.push([x,z,x,z,.35,false])}]),
  ],
- trees:[[s0+5,-7.8,1.4,1.6,7],[s0+9,-7.8,1.5,1.6,7],[s0+19,-7.8,1.4,1.7,7],[s0+22.6,-7.8,1.5,1.6,7],[s0+3.4,-6.2,7.5,6.4,5],[s0+13.6,-4.9,8,7,5],[s0+18.4,-6.2,7.4,6.6,5],[s0+25,-5.4,7,6,5],[s0-1.4,-10.6,6.6,0,1],[n0-14,-10,2.2,2.6,7],
-  ...[[7846,11706.4,6,6,5],[7834.6,11766.3,8,0,1],[7832.6,11778.6,8.4,0,1],[7830,11790,8,0,1],[7828.4,11799,8.6,0,1]].map(([x,z,...r])=>[...S(x,z),...r])],
+ trees:[[s0+5,-7.8,1.4,1.6,7],[s0+9,-7.8,1.5,1.6,7],[s0+19,-7.8,1.4,1.7,7],[s0+22.6,-7.8,1.5,1.6,7],[s0+3.4,-6.2,7.5,6.4,5],[s0+13.6,-4.9,8,7,5],[s0+18.4,-6.2,7.4,6.6,5],[s0+25,-5.4,7,6,5],[s0-1.6,-7.6,6.6,0,1],[n0-14,-10,2.2,2.6,7],
+  ],
  cars:[[s0-22,2.6,1],[s0+3,2.6,-1],[s0+16,2.6,-1]]})
 rise([[7817.6,11736.2,0],[7819.4,11736.6,0],[7824,11737.5,TOP]],2.1)
 // Dalegarth Road southwards: above zero is the side of the line, with the way down to the subway and a row of old date palms

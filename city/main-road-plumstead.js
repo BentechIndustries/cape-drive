@@ -273,6 +273,8 @@ const FENCES=[
  // the nursery school, its painted wall, and the garden of the flats after it
  [[11103.4,15,'bars',BLK],[11105.6,11,'bars',BLK],[11131.4,10.2,'way',BLK],[11135.2,10,'panel',{h:1.9,col:0xe6dcc0}],[11153.9,10,'bars',BLK],[11187,10.3,'way',BLK],[11192,10.4,'bars',WHITEBAR],[11213.3,11.4,'way',BLK],[11217.6,12.4,'wall',WH(1.7)],[11223.2,13,'bars',WHITEBAR],[11318.4,13,'way',{h:1.9,col:0x26282c}],[11325.5,13,'bars',WHITEBAR],[11343.5,13,'bars',WHITEBAR],[11346,16,'bars',WHITEBAR],[11343.5,36.5]],
  [[11369.4,20,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11371,14.8,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11373.6,14.7,'way',PALE],[11377.4,14.6,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11383.5,14.5,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11381.2,20]],
+ // the high mesh round the green pitch, with its way in from Timour Hall Road
+ [[7646.3,11376,'mesh',GREEN_MESH],[7632.5,11462.1,'mesh',GREEN_MESH],[7627,11466.6,'mesh',GREEN_MESH],[7612.4,11464.7,'way',{h:2.1,col:0x5d7a68}],[7608.4,11464.2,'mesh',GREEN_MESH],[7592,11462.2,'mesh',GREEN_MESH],[7594.7,11441.4,'mesh',GREEN_MESH],[7598.1,11441.9,'mesh',GREEN_MESH],[7608.6,11369.7,'mesh',GREEN_MESH],[7646.3,11376]],
  // the palings of the church
  [[11642.9,12.6,'bars',PALE],[11643.6,10.6,'bars',PALE],[11667.6,10.5,'way',PALE],[11670.7,10.5,'bars',PALE],[11673.7,10.5,'bars',PALE],[11674.8,13.2]],
  // the used cars behind a low white wall
