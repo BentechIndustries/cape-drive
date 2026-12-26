@@ -26,13 +26,14 @@ const ENTRANCE=9 // an opening up to this wide between two ends that face each o
 // what looks like a fence and is not one, by the code that draws it
 const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road leaves the ground'],['(^| )raise ','ledges and balconies of a building'],
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
- ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field']]
+ ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field'],['stairs\\.js:','kerbs and handrails of steps, which end where the steps do']]
 // the same for code without a name: a line that holds this
 const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
 
 // and single spots where an end is right: [x, z, radius, why]
 const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[3450,-872.1,2,'the wall beside the curved steps of the Silo District, which ends on the top step, level with the terrace'],
  [6858,7118,6,'cricket nets again, beside the oval opposite the Vineyard Hotel'],
+ [-727.3,4207.5,1.5,'the wall beside the brick steps to the parking area behind the shopping centre in Camps Bay, which ends on the top step'],
  [6812.8,6660.7,1.5,'where a solid fence takes over from the wall'],[6412,6567.2,1.5,'the gate across the drive at the end of Finsbury Avenue']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
@@ -82,6 +83,7 @@ function prepare(){
  const drawn=new Set();const raiseNear=(x,z)=>{for(const [,,,data] of tables)for(const b of data.B)if(!drawn.has(b)&&b[2].some(p=>Math.hypot(p[0]-x,p[1]-z)<45)){drawn.add(b);const from=W.sheets.length,was=[bins,plaques];bins=new Map();plaques=new T.Group();try{raise(b)}catch{}[bins,plaques]=was;for(const s of W.sheets.slice(from))s.house=true}empty()}
 
  window.judge=(at,ENTRANCE,leave,placed,KERB)=>{const LEAVE=leave.map(k=>new RegExp(k)),PLACED=placed.map(k=>new RegExp(k))
+  const land=window.gnd,gnd=(x,z)=>CITY.basin?.lowest(x,z)??land(x,z) // beside a reservoir a railing stands on the bank that was dug there, below the grid of heights
   const CELL=4,grid=new Map(),name=(i,j)=>i*1e6+j,floor=Math.floor
   const reach=(s,x,z)=>{const p=s.u-s.x,q=s.v-s.z,l=p*p+q*q,t=l?Math.max(0,Math.min(1,((x-s.x)*p+(z-s.z)*q)/l)):0;return [Math.hypot(x-s.x-t*p,z-s.z-t*q),t]}
   const put=s=>{s.L=Math.hypot(s.u-s.x,s.v-s.z);const x0=floor(Math.min(s.x,s.u)/CELL),x1=floor(Math.max(s.x,s.u)/CELL),z0=floor(Math.min(s.z,s.v)/CELL),z1=floor(Math.max(s.z,s.v)/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=name(i,j);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(s)}}
