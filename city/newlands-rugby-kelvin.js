@@ -3,13 +3,12 @@
 // them the main entrance, and the back of the Danie Craven Stand to the south with the corners beside it. Read off Street View
 // and pictures from above, which were only looked at. Called by city/newlands-rugby.js, after city/newlands-rugby-outside.js.
 {
-const {Y,P,N,S,CORNERS,shop,wall,flat,end,bar,strut,glass,windows,suites,gate,sign}=CITY.rugby,{pane,line2,walls,lid,solid,box4,hip,lettered}=CITY.rugby.outside,{face,up,down}=CITY.standKit
+const {Y,P,N,S,CORNERS,shop,wall,flat,end,bar,strut,glass,windows,suites,gate,pieces}=CITY.rugby,{pane,line2,walls,lid,solid,box4,hip,lettered}=CITY.rugby.outside,{face,up,down}=CITY.standKit
 const CREAM=0xe9e4d8,WHITE=0xefeee9,CONCRETE=0xa7a49b,GREY=0x8b8982,DARK=0x22282c,TAN=0xb9ab94,BRICK=0x8a4a3c,WOOD=0x4a2c20,ROOF=0xd8cbb9,CREAMROOF=0xd9d4bb,BLUE=0x5f86b4,SILL=0xdcd6c6
 const ROAD=-1.8,MID=35.9 // the level of Kelvin Road, and the middle of the stand on it
 const find=(q,u,v)=>{let best=null,least=1;for(let R of walls(q)){let [x,z]=P(u,v),a=R.at(R.len/2,0),d=Math.hypot(a[0]-x,a[1]-z);if(d<least){least=d;best=R}}return best}
 // small windows in pairs, one pair over the other. ts: the middle of each pair
 const pairs=(R,ts,ys)=>{for(let t of ts)for(let y of ys){let s=shop(R,t,0);for(let k of [-.55,.55])pane(s,R,t+k-.45,t+k+.45,.03,y,y+1,2,2);bar(s,R,t-1.05,t+1.05,0,.1,y-.09,y,SILL)}}
-const coil=(R,a,b,d,y)=>{let s=store('rail',...R.at((a+b)/2,d));for(let k of [-.18,.18])wall(s,R,a,b,d+k,y,y+.42,0x9aa0a2,null,22)} // razor wire over a gate
 
 // ---------------------------------------------------------------- the Jan Pickard Stand: gates below, three rows of windows above
 function kelvin(){
@@ -19,7 +18,7 @@ function kelvin(){
    if(slab){bar(s,N,a,b,L-.4,L+.35,1.2,22.7,CREAM);bar(s,N,a,b,L-.4,L+.35,-5,1.2,TAN);{let r=N,t=(a+b)/2;face(s,Array.from({length:14},(_,i)=>{let [x,z]=r.at(t+.62*Math.cos(i/7*Math.PI),L+.37);return [x,Y+20.4+.62*Math.sin(i/7*Math.PI),z]}),DARK,o)}continue}
    // the hall behind the gates
    wall(s,N,a,b,L-4,-5,4.3,0x3f3e3a,o);flat(s,N,a,b,L-4,L,4.3,4.3,0x77746b,down);bar(s,N,a,b,L-3,L-2.6,3.6,4.3,0x8d8a80)
-   if(b-a>1.9){gate(s,N,a+.2,b-.2,L-.3,ROAD,2.85);coil(N,a+.2,b-.2,L-.3,ROAD+2.85)}
+   if(b-a>1.9)gate(s,N,a+.2,b-.2,L-.3,ROAD,2.85)
    // a white wall with sliding windows, a slot with slanting grey sheet and dark glass, and two more floors
    if(b-a>2.4)windows(s,N,a,b,L,4.3,9.1,CREAM,[b-a>4?(b-a)/2:b-a,1.77/(b-a>4?(b-a)/2:b-a),1.55,2.95],4.8,o,.4);else wall(s,N,a,b,L,4.3,9.1,CREAM,o)
    flat(s,N,a,b,L,L-.9,9.1,9.9,0x8f9293,up,12);wall(s,N,a,b,L-.9,9.9,11.7,0x262d31,o);flat(s,N,a,b,L-.9,L,11.7,11.7,GREY,down);for(let t=a+1.2;t<b;t+=1.3)bar(s,N,t-.04,t+.04,L-.9,L-.8,9.9,11.7,0x8f9293)
@@ -79,7 +78,7 @@ function danie(){
  const a=-7,b=79.35,o=S.out,LINES=[-7,-.9,5.2,11.4,18.1,24.8,31.5,38.7,45,51.3,57.4,63.6,68.8,74,79.35]
  for(let k=1;k<LINES.length;k++){let t=LINES[k-1],q=LINES[k],s=shop(S,(t+q)/2,BACK),hung=q<11.5||t>63.5,tower=k===7,g=low(S,(t+q)/2,BACK)
   // rails on open floors; a dark passage behind them, and blue gates at the ground
-  for(let f=0;f<5;f++){let y=f?3.2+3.5*f:-3,y1=6.7+3.5*f;windows(s,S,t,q,INNER,y,Math.min(y1,20.5),0x8f8d85,[2.9,.5,.9,2.5],f?3.5:Math.min(y1,20.5)-y,o,f*.17);if(f&&!tower){let deep=f===1||f===3;bar(s,S,t,q,INNER,deep?BACK:INNER+.6,y-.35,y,CONCRETE);if(deep){let r=store('rail',...S.at((t+q)/2,BACK));wall(r,S,t,q,BACK-.05,y,y+1.05,0x8f9391,null,17)}}}
+  for(let f=0;f<5;f++){let y=f?3.2+3.5*f:-3,y1=6.7+3.5*f;windows(s,S,t,q,INNER,y,Math.min(y1,20.5),0x8f8d85,[2.9,.5,.9,2.5],f?3.5:Math.min(y1,20.5)-y,o,f*.17);if(f&&!tower){bar(s,S,t,q,INNER,f%2?BACK:INNER+.6,y-.35,y,CONCRETE)}}
   if(!tower)gate(s,S,t+.5,q-.5,BACK-.6,g,2.6)
   // a pillar with a haunched bracket that carries what hangs above
   bar(s,S,t-.3,t+.3,BACK-.9,BACK-.1,-3,17,0xb5b2a8);for(let [e,out] of [[t-.3,S.less],[t+.3,S.along]])end(s,S,e,[[INNER,16],[BACK-.1,17],[BACK+(hung?.9:.1),20.2],[INNER,20.2]],0xb5b2a8,out);flat(s,S,t-.3,t+.3,BACK-.1,BACK+(hung?.9:.1),17,20.2,0xb5b2a8,o)
@@ -99,5 +98,11 @@ CORNERS.stairs=[STAIRS,34.8,stairs];CORNERS.southeast=[SOUTHEAST,24,southeast]
 function bowlCorner(p,q,box,col){let r=line2(p,q),R=r.out[0]*S.out[0]+r.out[2]*S.out[2]>0?r:line2(q,p);suites(R,0,R.len,0,11.1,3,3.15,1.7,WHITE);let s=shop(R,R.len/2,1);wall(s,R,0,R.len,1.7,-3,10.8,CREAM,R.front)
  solid(box,21.5,30.6,col,{bottom:true});for(let W of walls(box)){if(W.len<6)continue;wall(shop(W,W.len/2,0),W,.8,W.len-.8,.04,23,29.6,0xc4c8cf,W.out)}}
 CITY.rugby.corners=()=>{bowlCorner([-20.4,-4.7],[-14.4,-10.9],[[-24,-1.6],[-7.7,-1.6],[-8,-14],[-14,-13.9],[-24,-3.9]],0x3a4f92);bowlCorner([-23.5,79.8],[-14.2,90],[[-24.8,78],[-7.2,77.7],[-8.2,90],[-14,91.4],[-24.8,80]],0xa93b38)}
+// the rails on two floors of the south side, drawn close by
+for(let [a,b] of [[-7,31.5],[38.7,79.35]])pieces.push([-49,(a+b)/2,35,()=>{for(let f of [1,3])wall(store('rail',...S.at((a+b)/2,BACK)),S,a,b,BACK-.05,3.2+3.5*f,4.25+3.5*f,0x8f9391,null,17)}])
+// paving in front of the gates, as far as the kerbs
+const LAID=[[[135.4,-34],[150.4,-32.4],[162.7,-34.6],[135.4,-36.2]],[[150.4,-32.4],[164.3,-16.1],[171.1,-16.1],[171.2,-35],[162.7,-34.6]],[[164.3,-16.1],[164.3,-5.5],[171.1,-5.5],[171.1,-16.1]],
+ [[164,77.3],[171.1,77.3],[171.2,101],[158.8,92.5],[164.3,87]],[[158.8,92.5],[171.2,101],[166,111],[143.4,111.6]],[[-42,-24],[-52,-31.4],[-60,-32.6],[-60,-14],[-42,-13.4]]]
+CITY.rugby.after.push((data,mine,box)=>{while(data.ground.length<GROUND.length)data.ground.push([[],[]]);CITY.carve(data.ground,box,LAID.map(q=>[4,q.map(p=>P(...p))]))})
 Object.assign(CITY.rugby.outside,{kelvin,danie})
 }

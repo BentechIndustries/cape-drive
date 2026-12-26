@@ -1,9 +1,10 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // Newlands Stadium, the old rugby ground, as it stood empty in September 2026: the Railway Stand to the west, the Danie Craven
 // Stand to the south, the Grandstand with its roof trusses to the east, the Jan Pickard Stand with the screen to the north,
-// and a worn field without posts. The outline is OpenStreetMap's. Decks, suites, roofs, gates and colours were read by eye off
-// aerial pictures, Wikimedia Commons and Street View, which were only looked at. Heights are estimates: from how far the roofs
-// lean in the aerial picture. No sponsor's name is copied in.
+// and a worn field without posts. The outline is OpenStreetMap's. Decks, suites, roofs, gates and colours were read off aerial
+// pictures, Wikimedia Commons and Street View, which were only looked at. The heights of the decks and roofs were worked out
+// from several of those pictures at once and are right to about half a metre, the rows between them to a metre or two. No
+// sponsor's name is copied in. The streets round it are in city/newlands-rugby-outside.js and city/newlands-rugby-kelvin.js.
 // Loaded after city/newlands-cricket.js, whose tools for stands it uses, and city/rails.js, and before the page makes its ground.
 {
 const {face,own,picture,seatTexture,kind,up,down}=CITY.standKit
@@ -227,7 +228,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  for(let t of data.trees||[])if(within(t[0],t[1],[-16,142,WIDE+30,WIDE+48+t[4]/2])){let v=(t[0]-7654.6)*F[0]+(t[1]-6086.2)*F[1],m=Math.max(0,WIDE+48+t[4]/2-v);t[0]+=m*F[0];t[1]+=m*F[1]}
  for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!inside(r[0],r[1]))
  // the paving round the stadium is open to the street: no garden walls there, nor across the railway by the footbridge
- data.walls=data.walls.filter(([x,z])=>!within(x,z,[134,183,-46,121])&&!within(x,z,[-68,-42,-42,88]))
+ data.walls=data.walls.filter(([x,z])=>!within(x,z,[134,183,-46,121])&&!within(x,z,[-95,-42,-31,88]))
  for(let b of rows)if(mine(...middle(b[2])))data.B.push(b)
  for(let f of CITY.rugby.after)f(data,mine,[i*500,j*500,i*500+500,j*500+500])
  let local=(x,z,r,fn)=>{if(mine(x,z))(data.local??=[]).push([x,z,r,fn])}
