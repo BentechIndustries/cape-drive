@@ -18,6 +18,7 @@ const wide=p=>{let s=[0,0,0];for(let i=2;i<p.length;i++){let [a,b]=[p[i-1],p[i]]
 const lined=(s,p,n,colour,uv,type,seed)=>quad(s,[...p].reverse(),n.map(t=>-t),C3(colour),[...uv].reverse(),NOWIN,[type,seed,0,0])
 // a flat piece in any position: its corners in order, and a rough direction that it faces
 function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
+ if(p.length>3&&p.at(-1).every((v,i)=>v===p[0][i]))p=p.slice(0,-1) // with a corner given twice it would have no direction and turn black
  let [A,B,D]=[p[0],p[1],p.at(-1)],u=[0,1,2].map(i=>B[i]-A[i]),v=[0,1,2].map(i=>D[i]-A[i]),n=unit(cross(u,v))
  if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){p=[p[0],...p.slice(1).reverse()];n=n.map(t=>-t);[u]=[[0,1,2].map(i=>p[1][i]-A[i])]}
  let lu=hypot(...u),U=u.map(t=>t/lu),V=unit(cross(n,U)),uv=p.map(q=>{let d=[0,1,2].map(i=>q[i]-A[i]);return [d[0]*U[0]+d[1]*U[1]+d[2]*U[2],d[0]*V[0]+d[1]*V[1]+d[2]*V[2]]})
@@ -37,11 +38,11 @@ function turned(kind,x,z,shape,n,colour,type=8,turn=0){
  hollow=false}
 const column=(f,a,b,y0,y1,r,colour,n=10)=>{let [x,z]=f.at(a,b);turned('trim',x,z,[[r*1.35,y0],[r*1.35,y0+r*.5],[r,y0+r*.8],[r*.86,y1-r*1.5],[r*1.4,y1-r*.4],[r*1.4,y1]],n,colour)}
 // a hipped roof over a rectangle; the ridge runs along the longer side, or along a if it is told how far the hips come in
-function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6){
+function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6,kind='shell'){ // kind: 'trim' for one that is no part of a building
  let across=a1-a0<b1-b0,m=across?(a0+a1)/2:(b0+b1)/2,w=across?(a1-a0)/2:(b1-b0)/2,l0=across?b0:a0,l1=across?b1:a1;in0??=w;in1??=w
  let P=(l,s,t)=>across?at3(f,m+s*w,l,y+t*h):at3(f,l,m+s*w,y+t*h),side=s=>across?aside(f,s):ahead(f,s),end=s=>across?ahead(f,s):aside(f,s),tilt=v=>[v[0]*h,w,v[2]*h]
- for(let s of [-1,1])face('shell',[P(l0,s,0),P(l1,s,0),P(l1-in1,0,1),P(l0+in0,0,1)],tilt(side(s)),colour,type)
- for(let [l,s,i] of [[l0,-1,in0],[l1,1,in1]])face('shell',[P(l,-1,0),P(l,1,0),P(l-s*i,0,1)],i<.1?end(s):tilt(end(s)),i<.1?wall:colour,i<.1?8:type)}
+ for(let s of [-1,1])face(kind,[P(l0,s,0),P(l1,s,0),P(l1-in1,0,1),P(l0+in0,0,1)],tilt(side(s)),colour,type)
+ for(let [l,s,i] of [[l0,-1,in0],[l1,1,in1]])face(kind,[P(l,-1,0),P(l,1,0),P(l-s*i,0,1)],i<.1?end(s):tilt(end(s)),i<.1?wall:colour,i<.1?8:type)}
 // a window with a round, pointed ('point') or straight head on a wall: the middle of its foot, its size, and the way the wall faces
 function opening(x,z,y,w,h,nx,nz,stone,{round=true,glass=true,nxw=2,nyw=4,bar=0xe9e2cf,rim=.26,dark=0x15181a}={}){
  let P=(u,v,o)=>[x+u*nz+o*nx,Y+y+v,z-u*nx+o*nz],n=round?8:0,r=w/2,ring=(g,o)=>{let p=[P(-r-g,round?0:-g,o),P(r+g,round?0:-g,o)];if(round==='point'){let q=w+g,s=h-w*.866,e=Math.acos(r/q);for(let i=0;i<=4;i++){let t=e*i/4;p.push(P(q*cos(t)-r,s+q*sin(t),o))}for(let i=3;i>=0;i--){let t=e*i/4;p.push(P(r-q*cos(t),s+q*sin(t),o))}return p}if(!round)return [...p,P(r+g,h+g,o),P(-r-g,h+g,o)];for(let i=0;i<=n;i++){let t=PI*i/n;p.push(P((r+g)*cos(t),h-r+(r+g)*sin(t),o))}return p}

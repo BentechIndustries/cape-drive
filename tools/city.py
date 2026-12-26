@@ -707,13 +707,12 @@ def build(name):
     beside = shapely.union_all([h.buffer(SIDEWALK, join_style=2) for h in halves] or [Polygon()]).difference(middle).difference(EARTH.get(name, Polygon()))
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
     # a street that goes on in the next area is cut at the seam: without the rest of it the kerb would run round its end
-    beyond = [(n, w, LineString(p)) for k in AREAS if k != name and os.path.exists(f'{OUT}/{k}.js') for n, w, p, *_ in json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2])['R'] if LineString(p).distance(scene) < 20]
+    beyond = [(w, LineString(p)) for k in AREAS if k != name and os.path.exists(f'{OUT}/{k}.js') for n, w, p, *_ in json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2])['R'] if LineString(p).distance(scene) < 20]
     if name in MOUNTAIN: kerbs = [k.difference(MOUNTAIN[name]) for k in kerbs]
     if name in SHOULDERS: kerbs = [k.difference(SHOULDERS[name].get(r[0], none)) for k, r in zip(kerbs, R)]
     hand = BY_HAND.get(name); isles = shapely.union_all([g for k, g in hand.ISLANDS]) if hand else none
     yards = shapely.union_all(hand.TAR).difference(isles) if hand else none; shapely.prepare(yards)
-    W.update(isles=hand.ISLANDS if hand else [], over=hand.OVER if hand else [], drains=hand.DRAINS if hand else [], flush=shapely.union_all(hand.FLUSH) if hand else none)
-    roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes
+    roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes + [flat(l, w, 0) for w, l in beyond] + (hand.TAR if hand else [])
     yard, beds = PAVED.get(name, (Polygon(), [])); beds = [Point(x, z).buffer(r) for x, z, r in beds]
     if beds: roads, kerbs = [[g.difference(yard) for g in l] for l in (roads, kerbs)]
     if halves: roads += [g for p in polys(shapely.union_all(roads)) for g in map(Polygon, p.interiors) if g.area < 40 and inner.contains(g)]  # no crumbs of pavement in the middle of a crossing
@@ -725,8 +724,8 @@ def build(name):
                 if l.length < 20: continue
                 e = side if l.coords[0][1] > l.coords[-1][1] else -side  # offset_curve counts to the left, on a map that is upside down
                 worn.append((5, l.offset_curve(e * (w / 2 + gap + broad / 2)).buffer(broad / 2, cap_style='flat')))
-    free = {r[0] for r, b in zip(R, bare) if b}
-    W.update(zone=scene, paved=4 if name in TARRED else 1, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner).union(yard.buffer(.3)), laid=[*LAID.get(name, []), *((15, g) for g in beds), (1, yard), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads + [flat(l, w, 0) for n, w, l in beyond] + (hand.TAR if hand else []), kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [flat(l, w, pave(w), 'flat').difference(shapely.union_all(list(SHOULDERS.get(name, {}).values()))) for n, w, l in beyond if w >= 10 and n not in free], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(isles=hand.ISLANDS if hand else [], over=hand.OVER if hand else [], drains=hand.DRAINS if hand else [], flush=shapely.union_all(hand.FLUSH) if hand else none)
+    W.update(zone=scene, paved=4 if name in TARRED else 1, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner).union(yard.buffer(.3)), laid=[*LAID.get(name, []), *((15, g) for g in beds), (1, yard), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads, kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD] + [flat(l, w, pave(w), 'flat').difference(shapely.union_all(list(SHOULDERS.get(name, {}).values()))) for w, l in beyond if w >= 10], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]
@@ -859,8 +858,8 @@ def build(name):
                     turn = 0 if way or e > 0 else math.pi  # left of the heading is +x when driving "south to north" in game axes
                     add('cars', a, b, round(r + turn + (rnd(a, 3) - .5) * .05, 3))
         # garden walls where a house stands behind an open front
-        wide = n == dual and bool(way)
         close_ = name in HUDDLED and any(Polygon(q).contains(l.centroid) for q in HUDDLED[name])
+        wide = n == dual and bool(way)
         if name not in QUAYS and not close_ and (wide or not bare[i] and 5 <= w < 10) and not centre.contains(l.centroid) and c != 'service':
             paved = SIDEWALK if wide else pave(w); off = w / 2 + paved + (.5 if wide else .9); back_ = 45 if leafy[i] or wide else 12  # behind the trees the houses stand further back
             for t in np.arange(1.2, L - 1.2, 2.4):
