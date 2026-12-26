@@ -5159,7 +5159,7 @@ else if(hypot(x-GP.lighthouse[0],z-GP.lighthouse[1])<28)label='Green Point Light
 else if(z>45&&z<208&&beaches.some(p=>inside(x,z,p)))label='Brokenbath Beach'
 if(label!==proposed){elapsed=0;proposed=label}
 elapsed+=dt
-if(!intro&&currentStreet!==label&&(elapsed>.32||!currentStreet)){
+if((!intro||!currentStreet)&&currentStreet!==label&&(elapsed>.32||!currentStreet)){
 currentStreet=label;street.textContent=label.toUpperCase();street.style.fontSize=label.length>17?'9px':'11px'
 // only landmarks are announced, not roads
 if(label!==road)roadName.textContent=label
@@ -7352,25 +7352,28 @@ function lookBack(dt){
  else if(reversing.on!==on)reversing.swing=true}
 // from the driver's seat it is a look over the left shoulder
 const restingView=()=>reversing.on?view===3?SEATED.back:PI:0
+// Where a new game begins the camera comes down from the sky: `intro` seconds are left of DOWN, from SKY metres above the
+// usual view, slower and slower, so that it ends in that view without a jump. city/chooser.js closes in on the map as fast
+// as this starts, and takes the map away on the way.
+const SKY=450,DOWN=2.6,landing=()=>SKY*(intro/DOWN)**4
 function cameraFrame(dt,x,z){
  lookBack(dt)
- let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]
- let rise=72*(intro/2.35)**2
- if(rise>0){cam.position.set(x+sin(a)*7,2.85+rise,z+cos(a)*7);aimCam(x-3*sin(a),.88,z-3*cos(a));return}
+ let rise=landing(),from=rise>0&&view>1?0:view // on the way down from the sky the car is seen from behind, also when the player will sit in it
+ let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][from],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][from]
  if(walk){onfoot.camera(x,z);CITY.carjack?.camera();CITY.bail?.camera();CITY.breakin?.camera();return}
  lookHold-=dt
  let rest=restingView()
  if(lookHold<0&&(measured>1.5||reversing.swing)){
   let off=orbit-rest;if(view!==3||!reversing.on)off=Math.atan2(sin(off),cos(off))
   off*=view===2&&reversing.swing?0:Math.exp(-dt*(reversing.swing?5:3.8));orbit=rest+off;pitch*=Math.exp(-dt*3.5);if(Math.abs(off)<.03)reversing.swing=false}
- if(view===3){CITY.camera.look(dt);return}
- followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(view==2?48:10.7)))
+ if(from===3){CITY.camera.look(dt);return}
+ followYaw+=Math.atan2(sin(a-followYaw),cos(a-followYaw))*(1-Math.exp(-dt*(from==2?48:10.7)))
  let angle=followYaw+orbit,u=sin(angle),b=cos(angle)
- if(view===2){if(reversing.on&&cos(orbit)<0)cam.position.set(...ours.back);else cam.position.set(...ours.front);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
+ if(from===2){if(reversing.on&&cos(orbit)<0)cam.position.set(...ours.back);else cam.position.set(...ours.front);cam.position.applyQuaternion(ride.q);cam.position.x+=x;cam.position.y+=ride.h;cam.position.z+=z;dummy.rotation.set(pitch-.045,angle-a,0,'YXZ');cam.quaternion.multiplyQuaternions(ride.q,dummy.quaternion);return}
  let length=boom*cos(elevation),limit=clearPath(x,z,x+length*u,z+length*b,.36,2)
  zoom=Math.min(limit,zoom+dt*2.68)
  let anchor=.984+ours.rise,shake=boost*(.012+.018*pace)*sin(trackTime*59)
- cam.position.set(x+u*length*zoom,anchor+boom*sin(elevation)+shake+(1-zoom)*1.9,z+b*length*zoom)
+ cam.position.set(x+u*length*zoom,anchor+boom*sin(elevation)+shake+(1-zoom)*1.9+rise,z+b*length*zoom)
  let ahead=2.59+pace*2.4+(reversing.on?(1-zoom)*7:0) // with a wall at the nose it looks over the roof
  aimCam(x-ahead*u,1.078+ours.rise*.8+pitch*2.2,z-ahead*b,dt)}
 // Both ends of the view follow the ground through a short lag, so bumps do not shake the picture, and the

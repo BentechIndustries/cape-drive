@@ -1,12 +1,13 @@
 // Where to begin, picked on a picture of the game's own city from above. The picture is behind the start screen too, a little
-// closer, and Start game opens it. A suburb picked there loads while the picture closes in on it, and then the camera comes
-// down from the sky to the car. The pictures are taken in the game by tools/aerial.js, which also writes city/aerial.js: the
+// closer, and Start game opens it. A suburb picked there loads while the picture closes in on it, and the camera of the game
+// takes over on the way, in one movement down to the car. The pictures are taken in the game by tools/aerial.js, which also writes city/aerial.js: the
 // whole island, a sharper one of the part with the suburbs for computers, and a close-up of each suburb, fetched when it is
 // about to be picked and only shown while closing in. The suburbs are those of CITY.starts in city/places.js.
 CITY.chooser=(()=>{
 const {city:[BOX,WIDE],sharp:[SHARP,FINE],near:CLOSEUPS}=CITY.aerial // where the pictures lie, in game metres, and their width in pixels
 const CREDIT='© OpenStreetMap contributors. Contains modified Copernicus Sentinel data' // the map the city is built from, and the colours of the ground
-const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
+const SPEED=4/DOWN,RAMP=.9 // how fast it closes in, as the camera starts down in index.html: the height shrinks by this share of itself a second. And the seconds to get there
+const HOLD=1400,SHOWN=[400,170] // metres above the ground: where it waits for the streets if it has to, and between which the picture gives way to the game
 document.head.insertAdjacentHTML('beforeend',`<style>
 #chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#296f80;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
 #chooser[hidden]{display:none}#chooser.gone{opacity:0;pointer-events:none}
@@ -14,7 +15,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #fromSky img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;display:block}#fromSky img:not([src]){display:none}
 #fromSky img+img{opacity:0}#fromSky img+img.there{opacity:1}
 #lit9{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .3s}#lit9 path{fill:#fff;fill-opacity:.3;stroke:#fff;stroke-width:2;stroke-linejoin:round;opacity:0;transition:opacity .3s}#lit9 .near{opacity:1}#chooser:is(.behind,.going) #lit9{opacity:0}
-#chooser.going{cursor:default}#chooser.going img{transition:transform ${CLOSE}ms cubic-bezier(.55,0,.6,1),opacity .4s}
+#chooser.going{cursor:default}#chooser.going img{transition:opacity .4s}#fromSky img+img+img{mask-image:radial-gradient(closest-side,#000 70%,transparent)}
 #chooser:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06131fb3,transparent 20%,transparent 84%,#06131fb3);transition:opacity .5s}#chooser.going:after{opacity:0}
 #dots9{position:absolute;z-index:1;inset:0;transition:opacity .3s}#chooser.going #dots9,#chooser.going .edge9{opacity:0;pointer-events:none}
 #dots9 button{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;box-shadow:none;border-radius:50%;font:bold 13px Arial;color:inherit}
@@ -51,10 +52,8 @@ const better=()=>{if(!small.matches&&!sharp.src)show_(sharp,'city/aerial/sharp.w
 // Each picture is a layer of its own, as large as its pixels. Laid out any smaller, the browser would keep a small copy and
 // blow that up while closing in. They all move by the same steps, and then each takes its place on the big one.
 const layers=[[photo,BOX,WIDE],[sharp,SHARP,FINE],[near,null,1]]
-function pose(steps){
- for(let [img,at,n] of layers)if(at){
-  let w=n/devicePixelRatio;img.style.width=w+'px'
-  img.style.transform=`${steps} translate(${(at[0]-BOX[0])*k}px,${(at[1]-BOX[1])*k}px) scale(${(at[2]-at[0])*k/w})`}}
+const place=([,at,n],steps)=>`${steps} translate(${(at[0]-BOX[0])*k}px,${(at[1]-BOX[1])*k}px) scale(${(at[2]-at[0])*k*devicePixelRatio/n})`
+function pose(steps){for(let q of layers)if(q[1]){q[0].style.width=q[2]/devicePixelRatio+'px';q[0].style.transform=place(q,steps)}}
 // The close-up of a suburb. It is only fetched when the suburb is pointed at, and laid out when closing in begins.
 const fetched=new Map()
 function fetch_(name){let at=CLOSEUPS[name];if(!at||fetched.has(name))return;let img=new Image;img.src=`city/aerial/${at[0]}.webp`;fetched.set(name,img);if(fetched.size>4)fetched.delete(fetched.keys().next().value)}
@@ -113,23 +112,53 @@ function go(s){
  let at=s?startIn(s.name):home;if(!at)return
  if(goesOn){elsewhere9(s&&at);at=home}
  closeUp(at.name);going=true;if(at!==home)beginAt(at)
- clearTimeout(waiting);box.classList.remove('moving')
+ clearTimeout(waiting)
+ let still=matchMedia('(prefers-reduced-motion:reduce)').matches,x=(at.x-BOX[0])*k,z=(at.z-BOX[1])*k
+ // Closing in on the spot, turned so that the way ahead is up, as the camera will see it. Everything goes by the height from
+ // which the camera would see as much as the picture shows. It starts from where the picture is now, also when that is still
+ // on its way from behind the start screen. The spot reaches the middle and the turn is done by HOLD.
+ let lens=innerHeight/2/Math.tan((view===3?65:58)*PI/360),{a:size,e:u,f:v}=new DOMMatrix(getComputedStyle(photo).transform),by=size/((BOX[2]-BOX[0])*k*devicePixelRatio/WIDE)
+ let top_=Math.log(lens/k/by),low=Math.log(HOLD),turn=Math.atan2(sin(at.r),cos(at.r));u+=x*by;v+=z*by
+ let steps=y=>{let w=clamp((top_-y)/(top_-low),0,1);w=w*w*w*(w*(6*w-15)+10);return `translate(${u+(innerWidth/2-u)*w}px,${v+(innerHeight/2-v)*w}px) rotate(${turn*w}rad) scale(${lens/k/Math.exp(y)}) translate(${-x}px,${-z}px)`}
+ // The browser moves the picture by itself, however busy the game is with building the streets. path: the logarithm of the
+ // height after so many seconds, so that a steady speed looks steady
+ let moves=[],path
+ let along=(way,secs)=>{
+  let times=[];for(let t=0;t<secs;t+=t<4?.04:.4)times.push(t);times.push(secs);path=way
+  let old=moves,since=document.timeline.currentTime
+  moves=layers.filter(q=>q[1]).map(q=>{let m=q[0].animate(times.map(t=>({offset:t/secs,transform:place(q,steps(way(t)))})),{duration:secs*1e3,fill:'forwards'});m.startTime=since;return m})
+  for(let m of old)m.cancel()}
+ let secs_=()=>Math.min(document.timeline.currentTime-moves[0].startTime,moves[0].effect.getTiming().duration)/1e3
+ // from height y at speed v up to full speed, and on until a little below where the game takes over
+ let dive=(y,v)=>{let ramp=RAMP*Math.max(0,1-v/SPEED);return [t=>y-(t<ramp?v*t+(SPEED-v)*t*t/2/ramp:SPEED*(t-ramp/2)+v*ramp/2),(y-Math.log(SKY/2)-v*ramp/2)/SPEED+ramp/2]}
+ // At first it slows down again by itself at HOLD and only drifts on, for as long as the streets may take
+ let [first]=dive(top_,0),full=(top_-low)/SPEED+RAMP/2,float=t=>t<full?first(t):low-SPEED*.35*(1-Math.exp((full-t)/.35))-.015*(t-full)
+ box.classList.remove('moving');box.classList.add('going');pose(steps(top_))
+ if(!still)along(float,full+24)
  CITY.hurry?.();dots.querySelector(':focus')?.blur()
- // closing in on the spot, turned so that the way ahead is up, as the camera will see it
- let still=matchMedia('(prefers-reduced-motion:reduce)').matches,x=(at.x-BOX[0])*k,z=(at.z-BOX[1])*k,turn=Math.atan2(sin(at.r),cos(at.r))
- box.classList.add('going')
- // both ends are written alike, so that the spot itself moves straight to the middle
- let hold=(u,v,r,by)=>pose(`translate(${u}px,${v}px) rotate(${r}rad) scale(${by}) translate(${-x}px,${-z}px)`)
- if(!still){for(let q of sky.children)q.style.transition='none';hold(left+x,top+z,0,1);near.getBoundingClientRect();for(let q of sky.children)q.style.transition='';hold(innerWidth/2,innerHeight/2,turn,DEEP)}
- let began=performance.now(),last=began,wait=()=>{
-  let now=performance.now(),t=now-began,ready=!CITY.ready||CITY.ready(pos.x,pos.z)
-  if(!ready&&t<2e4){if(!CITY.status().jobs)CITY.hurry();CITY.step(pos.x,pos.z,(now-last)/1e3);last=now;return setTimeout(wait)}
-  if(t<(still?300:CLOSE))return setTimeout(wait,30)
-  drawn=true;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(down)))} // the first pictures take longest
- function down(){
-  leave9();if(!still)intro=DROP
-  box.classList.add('gone');setTimeout(()=>{on=going=false;box.hidden=true;near.classList.remove('there');document.body.classList.remove('sky9')},600)}
- wait()}
+ let began=performance.now(),last=began
+ // The streets first. Then the first pictures from up there are made behind the map, because they take longest.
+ let built=()=>{
+  let now=performance.now()
+  if(CITY.ready&&!CITY.ready(pos.x,pos.z)&&now-began<2e4){if(!CITY.status().jobs)CITY.hurry();CITY.step(pos.x,pos.z,(now-last)/1e3);last=now;return setTimeout(built)}
+  intro=still?0:DOWN;drawn=true;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   drawn=false;if(still)return setTimeout(down,Math.max(0,300-(performance.now()-began)))
+   let t=secs_(),y=path(t);along(...dive(y,(y-path(t+.01))/.01));arrive()})))}
+ let arrive=()=>{let y=path(secs_());y<Math.log(SKY)?down(Math.exp(y)):setTimeout(arrive,5)}
+ function down(height){
+  drawn=true;leave9();box.style.pointerEvents='none'
+  if(still)return away()
+  intro=DOWN*(height/SKY)**.25;pose(steps(Math.log(height)));for(let m of moves)m.cancel()
+  requestAnimationFrame(follow)}
+ // the map stays on the ground under the camera while it gives way. A key ends the way down, and the pause menu lies below the map
+ function follow(){
+  let height=landing(),[from,to]=SHOWN.map(Math.log),left=(Math.log(height)-to)/(from-to)
+  if(!intro||paused||launching||left<=0)return away()
+  box.style.transition='none';box.style.opacity=Math.min(1,left);pose(steps(Math.log(height)));requestAnimationFrame(follow)}
+ function away(){
+  box.style.transition='';box.style.opacity='';box.classList.add('gone')
+  setTimeout(()=>{on=going=false;box.hidden=true;box.style.pointerEvents='';near.classList.remove('there');document.body.classList.remove('sky9')},600)}
+ built()}
 box.onpointermove=e=>{if(!going&&e.pointerType==='mouse')mark(e.target.closest('.edge9')?null:nearest_(e.clientX,e.clientY))}
 // A mouse shows what it is about to pick. A finger picks first, and then presses the button that names the suburb.
 let finger=false;box.onpointerdown=e=>finger=e.pointerType!=='mouse'
