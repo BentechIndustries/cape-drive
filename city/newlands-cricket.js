@@ -12,19 +12,21 @@ const V=(a,b)=>[b[0]-a[0],b[1]-a[1]],len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),
 
 // ---------------------------------------------------------------- lines along the front of the seats
 // at(s,d) is the place s metres along a line and d metres back from it, away from the field
+// end: the way that the wall runs where the line stops. The line may go on turning before it, but the stand doesn't
 const MIDDLE=[7753,6394]
-function run(points,step=3.2,smooth=true){
+function run(points,step=3.2,smooth=true,end=null){
  let p=points
  if(smooth)for(let k=0;k<2;k++)p=[p[0],...p.slice(1).flatMap((q,i)=>[mix(p[i],q,i?.25:0),mix(p[i],q,i===p.length-2?1:.75)]).slice(1,-1),p.at(-1)]
  let l=[0];for(let i=1;i<p.length;i++)l.push(l[i-1]+len(p[i-1],p[i]))
  let L=l.at(-1),n=Math.round(L/step),on=s=>{let i=1;while(i<l.length-1&&l[i]<s)i++;return mix(p[i-1],p[i],(s-l[i-1])/(l[i]-l[i-1]||1))}
  let F=Array.from({length:n+1},(_,i)=>on(L*i/n))
  let N=F.map((q,i)=>{let [a,b]=V(F[Math.max(0,i-2)],F[Math.min(n,i+2)]),m=Math.hypot(a,b),o=[b/m,-a/m],c=V(MIDDLE,q);return o[0]*c[0]+o[1]*c[1]<0?[-o[0],-o[1]]:o})
+ if(end){let turn=i=>N[i][0]*end[1]-N[i][1]*end[0],way=turn(n);for(let i=n;i>=0&&turn(i)*way>0;i--)N[i]=end}
  let at=(i,d)=>{let k=Math.min(n-1,Math.max(0,Math.floor(i))),e=j=>[F[j][0]+N[j][0]*d,F[j][1]+N[j][1]*d];return mix(e(k),e(k+1),i-k)} // straight from one point to the next, so that pieces meet without a gap
  let out=i=>{let k=Math.min(n,Math.round(i));return N[k]}
  return {n,L,at,out,F,near:q=>{let b=1e9,j=0;F.forEach((f,i)=>{let d=len(f,q);if(d<b){b=d;j=i}});return j}}}
 // the west side and the south, in one line from the big screen to the oaks
-const SOUTH=run([[7711.7,6333.3],[7706.5,6338.6],[7702.5,6344.1],[7683.5,6377.6],[7681.2,6383.3],[7679.3,6390.3],[7678.5,6396.4],[7678.4,6402.5],[7678.9,6407.7],[7679.7,6411.7],[7680.8,6415.7],[7682.6,6420.5],[7684.8,6425.1],[7687.5,6429.5],[7690,6432.8],[7693.5,6436.6],[7698.1,6440.8],[7703.1,6444.3],[7732.3,6460.8],[7738.5,6463.7],[7743.6,6465.4],[7750.2,6466.7],[7756.6,6467.2],[7762.9,6466.9],[7769.1,6465.7],[7775.2,6463.9],[7780.9,6461.3],[7785.5,6458.5]])
+const SOUTH=run([[7711.7,6333.3],[7706.5,6338.6],[7702.5,6344.1],[7683.5,6377.6],[7681.2,6383.3],[7679.3,6390.3],[7678.5,6396.4],[7678.4,6402.5],[7678.9,6407.7],[7679.7,6411.7],[7680.8,6415.7],[7682.6,6420.5],[7684.8,6425.1],[7687.5,6429.5],[7690,6432.8],[7693.5,6436.6],[7698.1,6440.8],[7703.1,6444.3],[7732.3,6460.8],[7738.5,6463.7],[7743.6,6465.4],[7750.2,6466.7],[7756.6,6467.2],[7762.9,6466.9],[7769.1,6465.7],[7775.2,6463.9],[7780.9,6461.3],[7785.5,6458.5]],3.2,true,[.312,.95])
 const EAST=run([[7817.2,6354.8],[7819,6363.9],[7822,6371],[7823.8,6378.5],[7824.6,6386.2],[7824.2,6393],[7823.2,6398.9],[7821.4,6404.7],[7819,6410.2]])
 const CORNER=run([[7806.6,6336.9],[7810.9,6337.9],[7813.5,6339.1],[7816.6,6342],[7818.4,6345]],2.6)
 const NORTH=run([[7770.4,6326.5],[7799.4,6342.8]],3.35,false)
@@ -57,7 +59,7 @@ function face(s,q,col,out,type=8,win=NOWIN,uv=null,extra=null){
 const up=[0,1,0],down=[0,-1,0]
 const place=(R,i,d,y)=>{let [x,z]=R.at(i,d);return [x,Y+y,z]}
 const back=(R,i)=>{let o=R.out(i);return [o[0],0,o[1]]},front=(R,i)=>{let o=R.out(i);return [-o[0],0,-o[1]]}
-const side=(R,i,k)=>{let a=R.at(i,0),b=R.at(i+(i<R.n?1:-1)*.5,0),v=V(a,b);if(i>=R.n)v=v.map(q=>-q);return k?[v[0],0,v[1]]:[-v[0],0,-v[1]]} // k: the end where the line stops
+const side=(R,i,k)=>{let [x,z]=R.out(i),v=V(R.at(Math.max(0,i-1),0),R.at(Math.min(R.n,i+1),0)),w=z*v[0]-x*v[1]<0===!!k?-1:1;return [z*w,0,-x*w]} // square to the wall that ends a stand at i. k: the end where the line stops
 // upright strip of a line from i to j at distance d; glass takes panes instead of a plain colour
 const wallOn=(s,R,i,j,d,y0,y1,col,out,type=8)=>face(s,[place(R,i,d,y0),place(R,j,d,y0),place(R,j,d,y1),place(R,i,d,y1)],col,out,type)
 function glassOn(s,R,i,j,d,y0,y1,out,{storey=y1-y0,pane=1.6,post=.035,rail=.05,solid=0,frame=233,col=0x2f4448}={}){
@@ -156,7 +158,8 @@ function pavilion(A){
    face(s,[P(i,d,y-.35),P(i,g,y-.35),P(i,g,y+DECK),P(i,d,y+DECK)],col,o);face(s,[P(i,d,y),P(i,g,y),P(i,g,y+DECK),P(i,d,y+DECK)],WHITE,o.map(v=>-v))
    face(s,[P(i,g,y-.35),P(i,D,y-.35),P(i,D,t),P(i,g,t)],wall)})
   if(!A.plainBack){let e=Math.max(under[0],decks.at(-1)[1]+room)+1,c=R.at(i,(e+D)/2),l=D-e-.8,m=Math.hypot(o[0],o[2]),b=storey(gnd(...R.at(i,D))-Y);panel(s,c[0]+o[0]/m*.04,c[1]+o[2]/m*.04,Y+b,Y+b+fh*Math.floor((hb-.3-b)/fh),l,o[0]/m,o[2]/m,C3(wall),win,[1,.4+k*.2,0,.5],fh)}
-  if(!A.hip)face(s,[P(i,eave[0],hb-.35),P(i,ridge[0],ridge[1]),P(i,D,hb-.1)],wall,o)}
+  if(!A.hip)face(s,[P(i,eave[0],hb-.35),P(i,ridge[0],ridge[1]),P(i,D,hb-.1)],wall,o)
+  else face(s,[P(i,eave[0],hb-.35),P(i,D+.6,hb-.35),P(i,D+.6,hb+.3),P(i,D,hb+.3),P(i,eave[0],hb)],WHITE,o)}
  // little lanterns on the ridge
  for(let i of A.lanterns||[]){let [x,z]=R.at(i,A.lanternAt??ridge[0]),o=R.out(i),y=Y+(A.lanternY??ridge[1])-.5
   block(s,x,z,y,1.7,1.5,1.5,o[0],o[1],C3(0x6f9a8a),8,.3,false);let q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+(a*o[1]+b*o[0])*1.25,y+1.7,z+(-a*o[0]+b*o[1])*1.25])
@@ -196,7 +199,7 @@ const YELLOW=0xe8bf2c,BLUE=0x2b4fae
 const PAVILIONS={
  southwest:{R:SOUTH,i0:W0,i1:W1,decks:[[10.3,17.4,YELLOW],[13.9,18.2,BLUE],[17.5,19.4,WHITE]],eave:[21.8,21.1],ridge:[29,24.4],deep:i=>Math.min(36.5,27.5+Math.max(0,i-W0)*4.4),under:[25,6.6,5.2],awnings:[3.2,1],column:0xe0b83a,posts0:20.2,
   lanterns:[1,.28,.5,.74,.04].map(t=>W0+1+(W1-W0-2)*(t===1?.97:t))},
- south:{R:SOUTH,i0:S0,i1:S1,decks:[[13.3,14.6,CREAM]],eave:[14,17.6],ridge:[25,22.4],deep:()=>37,wall:CREAM,under:[17.8,9.8],rear:CREAM,hip:3,awnings:null,posts:99,floor:.05,clear:4.6,lanterns:[S0+3,(S0+S1)/2,S1-3],lanternY:22.2},
+ south:{R:SOUTH,i0:S0,i1:S1,decks:[[13.3,14.6,CREAM]],eave:[14,17.6],ridge:[25,22.4],deep:i=>Math.min(37,32+(S1-i)*.83),wall:CREAM,under:[17.8,9.8],rear:CREAM,hip:3,awnings:null,posts:99,floor:.05,clear:4.6,lanterns:[S0+3,(S0+S1)/2,S1-3],lanternY:22.2},
  east:{R:EAST,i0:0,i1:EAST.n,decks:[[7.9,14.6,YELLOW],[11.5,15.6,BLUE],[15.1,16.6,WHITE]],eave:[19.6,18.5],ridge:[26,21.3],deep:()=>31,under:[21,5.2],awnings:[3,1],column:0xe0b83a,posts0:17,win:[4.2,.24,1.1,2],lanterns:[1.5,EAST.n/2,EAST.n-1.5]},
  north:{R:NORTH,i0:0,i1:NORTH.n,decks:[[5.6,14.6,WHITE],[9.1,15.4,WHITE]],eave:[14.4,12.6],ridge:[23.5,16.6],deep:()=>31,under:[18,4.6],hip:2,posts:4,posts0:16}}
 
@@ -306,10 +309,10 @@ function dugout(i){let R=SOUTH,s=store('trim',...R.at(i,-2)),o=R.out(i),l=4.6,y0
  for(let e of [-l/2,l/2]){let w=Math.sign(e);for(let k of [1,-1])face(s,[[-3.3,0],...arc.slice().reverse()].map(q=>P(e+k*.02,q)),0x9fb0b6,[o[1]*w*k,0,-o[0]*w*k]);block(s,...at(e,-3.3),y0-.1,2.4,.08,.08,o[0],o[1],C3(STEEL),8,.3,false);furniture.push([...at(e,-3.3),...at(e,-1.8),.06,true])}
  block(s,...at(0,-2.15),y0+.4,.06,l-.2,.42,o[0],o[1],C3(0x2f3a44),8,.3,false);for(let a of [-1.8,0,1.8])block(s,...at(a,-2.15),y0-.1,.5,.08,.36,o[0],o[1],C3(STEEL),8,.3,false)
  furniture.push([...at(-l/2,-1.8),...at(l/2,-1.8),.06,true])}
-// along Campground Road: a green steel fence on a low wall, solid boards along one stretch
-const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4],SOUTH.at(SOUTH.n,18.2)]
+// along Campground Road: a green steel fence on a low wall as far as the corner of the south stand, solid boards along some of it
+const STREET=[[7839.8,6424.4],[7832.6,6433.6],[7823.2,6445.4],[7813.8,6457.2],[7803.4,6470.4],[7801.1,6475.9],[7798.8,6481.3],SOUTH.at(SOUTH.n,31.6)],CLOSED=[1,2,5]
 function streetFence(){
- let kit=CITY.kit([0,0],[1,0]);STREET.slice(1).forEach((b,i)=>kit.stretch(STREET[i],b,i===1||i===2?'panel':'bars',i===1||i===2?{h:2.1,col:0x1f4a36,cap:0x1f4a36}:{h:2.1,foot:.5,piers:3.6,wall:0x8d8577,col:0x1f4a36}))}
+ let kit=CITY.kit([0,0],[1,0]);STREET.slice(1).forEach((b,i)=>kit.stretch(STREET[i],b,CLOSED.includes(i)?'panel':'bars',CLOSED.includes(i)?{h:2.1,col:0x1f4a36,cap:0x1f4a36}:{h:2.1,foot:.5,piers:3.6,wall:0x8d8577,col:0x1f4a36}))}
 
 // ---------------------------------------------------------------- trees: the oaks on the bank and those behind the south stands
 const OAKS=[[7832,6419,15,10],[7826.5,6423.4,15.5,10],[7834.4,6426,16,11],[7820.6,6432.6,15,10],[7828.6,6435.6,16.5,11],[7823,6442.4,17,11],[7806.4,6452.6,15,10],[7815.6,6452.8,16.5,11],[7808,6462,16,11],[7800.8,6458.8,14.5,10],[7801.4,6466.8,16,10],
@@ -336,12 +339,12 @@ function buildings(){
   ...TOWERS.map(([q,h,w,c])=>row(Math.round(h/3.2),q,()=>tower(q,h,w,c),w))]}
 // the ground floor of the south stand to the road: arched gates under a narrow green roof
 function arches(){
- let {R,i0,i1}=PAVILIONS.south,s=store('shell',...R.at((i0+i1)/2,37))
- for(let i=i0;i<i1;i++){let a=R.at(i+.5,37.04),o=R.out(i+.5),g=gnd(...R.at(i+.5,38))-Y,b=[o[0],0,o[1]],w=1.15,p=[[-w,0],[w,0]];for(let k=0;k<=8;k++){let t=k/8*Math.PI;p.push([w*Math.cos(t),1.9+w*Math.sin(t)])}
+ let {R,i0,i1,deep}=PAVILIONS.south,s=store('shell',...R.at((i0+i1)/2,37))
+ for(let i=i0;i<i1;i++){let D=deep(i),E=deep(i+1),q=R.at(i,D),r=R.at(i+1,E),l=len(q,r),o=[(q[1]-r[1])/l,(r[0]-q[0])/l],a=mix(q,r,.5).map((v,k)=>v+o[k]*.04),g=gnd(...R.at(i+.5,D+1))-Y,b=[o[0],0,o[1]],w=1.15,p=[[-w,0],[w,0]];for(let k=0;k<=8;k++){let t=k/8*Math.PI;p.push([w*Math.cos(t),1.9+w*Math.sin(t)])}
   face(s,p.map(([u,h])=>[a[0]+u*o[1],Y+g+h,a[1]-u*o[0]]),i%2?0x23302b:0x2f3436,b,13)
-  let P=(k,d,y)=>place(R,k,d,y);face(s,[P(i,37,g+4.6),P(i+1,37,g+4.6),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],ROOF2,up,12);face(s,[P(i,37,g+3.7),P(i+1,37,g+3.7),P(i+1,38.5,g+3.8),P(i,38.5,g+3.8)],0xcfcdc4,down)
-  for(let k of [i,i+1])face(s,[P(k,37,g+3.7),P(k,38.5,g+3.8),P(k,37,g+4.6)],0xcfcdc4,null)}}
-const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:39)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
+  let P=(k,d,y)=>place(R,k,deep(k)+d,y);face(s,[P(i,0,g+4.6),P(i+1,0,g+4.6),P(i+1,1.5,g+3.8),P(i,1.5,g+3.8)],ROOF2,up,12);face(s,[P(i,0,g+3.7),P(i+1,0,g+3.7),P(i+1,1.5,g+3.8),P(i,1.5,g+3.8)],0xcfcdc4,down)
+  for(let k of [i,i+1])face(s,[P(k,0,g+3.7),P(k,1.5,g+3.8),P(k,0,g+4.6)],0xcfcdc4,null)}}
+const PRECINCT=[...SOUTH.F.map((_,i)=>SOUTH.at(i,i<W0?22:i<S0?39:PAVILIONS.south.deep(i)+2)),[7801,6475],[7842,6425],...[...EAST.F.keys()].reverse().map(i=>EAST.at(i,33)),[7822,6322],[7787,6297],[7777,6283],[7747,6279],[7704,6289],[7698,6318]]
 CITY.standKit={face,own,picture,seatTexture,kind,up,down} // city/newlands-rugby.js draws with these too
 CITY.cricket={Y,MASTS,PITCH,EDGE,BOWLS,GATES,OAKS,PAVILIONS,SOUTH,EAST,CORNER,NORTH,PRECINCT}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{

@@ -10,7 +10,7 @@ const brawlers=new Set()
 const chance=(a,b)=>a+Math.random()*(b-a) // rand() places things in the world, so it is left alone
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,combo=0,comboAt=-9,kick=null,nextJump=0,toss=null,falling=[],loose=null,barge=null,parry=null,safeUntil=0,ready=0
+let clock=0,health=1,hurtAt=-99,flash=0,slow=0,stop=0,eased=false,out=null,kick=null,nextJump=0,toss=null,falling=[],loose=null,barge=null,parry=null,safeUntil=0,ready=0
 
 // ---------------------------------------------------------------- how much people can take
 // Hits to knock someone out. It differs from person to person, and the two ranges overlap.
@@ -24,20 +24,28 @@ const FIGHTS=.5,MOST=4,FAR=30 // chance to hit back, most fighters at once, and 
 // moves: which attacks they like, and how much.
 // ring: how far off they wait for their turn. rest: their pause between attacks. flank: how much they seek the player's
 // back. nerve: chance to draw back when badly hurt. lively: how much they move about. steady: chance that a punch
-// doesn't stop their swing.
+// doesn't stop their swing. A guard only swings the baton, and uses the moves here while it is gone.
+// stand: how many punches in a row get through before they do something about it. does: what that is, and how often. See fedUp().
 const STYLES={
- brawler:{guard:.12,slip:.06,feint:.06,double:.4,moves:{jab:2,hook:3,heavy:4,upper:1,kick:1,charge:3},ring:1.4,rest:[.5,1.5],flank:.25,nerve:.15,lively:.6,steady:.4},
- boxer:{guard:.46,slip:.16,feint:.26,double:.75,moves:{jab:5,hook:4,upper:3,heavy:.5},ring:1.55,rest:[.5,1.7],flank:.2,nerve:.4,lively:1},
- dancer:{guard:.08,slip:.5,feint:.32,double:.45,moves:{jab:3,hook:1,kick:5,upper:.5},ring:2,rest:[.7,1.8],flank:.6,nerve:.5,lively:1.7},
- wary:{guard:.36,slip:.2,feint:.14,double:.25,moves:{jab:3,kick:3,hook:2,heavy:1,charge:.5},ring:2.1,rest:[.9,2.2],flank:1,nerve:.75,lively:.9},
- guard:{guard:.14,slip:0,feint:.1,double:0,moves:{hook:1},ring:1.5,rest:[.5,1.5],flank:0,nerve:0,lively:.7}}
+ brawler:{guard:.12,slip:.06,feint:.06,double:.4,moves:{jab:2,cross:2,hook:2,heavy:4,upper:1,kick:1,charge:3},ring:1.4,rest:[.5,1.5],flank:.25,nerve:.15,lively:.6,steady:.4,stand:[2,3],does:{cover:2,shove:2.4,through:2,turn:.4,back:.3}},
+ boxer:{guard:.46,slip:.16,feint:.26,double:.75,moves:{jab:8,cross:4,hook:2.5,upper:2,heavy:.5},ring:1.55,rest:[.5,1.7],flank:.2,nerve:.4,lively:1,stand:[1,2],does:{cover:2.4,turn:3,slip:1.6,shove:.6}},
+ dancer:{guard:.08,slip:.5,feint:.32,double:.45,moves:{jab:5,cross:1.5,hook:1,kick:5,upper:.5},ring:2,rest:[.7,1.8],flank:.6,nerve:.5,lively:1.7,stand:[2,3],does:{slip:3,back:1.6,turn:1,shove:.6,cover:.6}},
+ wary:{guard:.36,slip:.2,feint:.14,double:.25,moves:{jab:4,cross:2,kick:3,hook:1,heavy:1,charge:.5},ring:2.1,rest:[.9,2.2],flank:1,nerve:.75,lively:.9,stand:[2,3],does:{cover:2.4,back:1.6,shove:1.8,slip:.7,turn:.5}},
+ guard:{guard:.14,slip:0,feint:.1,double:.2,moves:{jab:1,cross:2,hook:2,heavy:1},ring:1.5,rest:[.5,1.5],flank:0,nerve:0,lively:.7,stand:[1,1],does:{cover:2,turn:2,shove:2}}}
 const styleOf=h=>STYLES[h.style??=h.baton?'guard':h.tough?'brawler':h.guard?(Math.random()<.5?'boxer':'brawler'):['brawler','brawler','boxer','boxer','dancer','dancer','wary'][Math.floor(Math.random()*7)]]
 // Attacks: how long they are drawn back, what they take, how far they carry the attacker, the pause after them, how far
 // they reach and how hard they push the player away. A charge starts from further off, runs in a straight line and can
-// only be stepped aside from; kicks and charges can't be caught.
-const SWING={jab:{long:[.3,.42],hurt:.65,lunge:2.4,after:0},hook:{long:[.46,.68],hurt:1,lunge:3,after:0},upper:{long:[.42,.6],hurt:1.15,lunge:2.4,after:.1,reach:1.5},heavy:{long:[.86,1.05],hurt:1.6,lunge:4.4,after:.5},
+// only be stepped aside from or, at the last moment, thrown. A kick is swept away, not caught. A plain jab is over too quickly to be countered, so no ring
+// comes up for it, and it hurts little.
+const SWING={jab:{long:[.2,.3],hurt:.4,lunge:2.4,after:0},cross:{long:[.42,.6],hurt:.95,lunge:3.4,after:0},hook:{long:[.46,.68],hurt:1,lunge:3,after:0},upper:{long:[.42,.6],hurt:1.15,lunge:2.4,after:.1,reach:1.5},heavy:{long:[.86,1.05],hurt:1.6,lunge:4.4,after:.5},
  kick:{long:[.42,.62],hurt:.95,lunge:2.4,after:.2,reach:1.95,push:4.6},charge:{long:[.5,.65],hurt:1.1,lunge:0,after:.7,push:6}}
-const PUNCHES=['jab','hook','upper','heavy']
+// Both hands against the chest: it hurts next to nothing, but it makes room, and the player needs a moment to get the fists up again
+SWING.shove={long:[.2,.28],hurt:0,lunge:3.6,after:.1,reach:1.4,push:4.8}
+const PUNCHES=['jab','cross','hook','upper','heavy'],quick=b=>b.swing===SWING.jab||b.swing===SWING.shove
+// Jabs and hooks come from the left, the cross and the big swing from the right, and an uppercut or a kick from either. A right hook is rare.
+// For the one in ten who is left-handed it is the other way round. LEFT: how often it is the left, or the right for them.
+const LEFT={jab:1,hook:.9,upper:.5,kick:.3},handFor=(h,kind)=>h.baton?0:+(Math.random()<(LEFT[kind]||0))^throwsWith(h)
+const from=(h,hand)=>hand^throwsWith(h)?['jab','hook','upper']:['cross','upper'] // what that hand has to offer, once the other one has been used
 // step: from further off, with a quick step in
 SWING.step={...SWING.jab,long:[.3,.44],hurt:.8,lunge:6.5,reach:1.6}
 // In a group two or three go for the player together, from different sides, while the rest stand round and close off the way out.
@@ -45,7 +53,8 @@ SWING.step={...SWING.jab,long:[.3,.44],hurt:.8,lunge:6.5,reach:1.6}
 const front=new Set(),APART=[.16,.6],CHARGES=[7,13] // CHARGES: seconds between two charges, whoever makes them
 const together=()=>{let n=fighting().filter(h=>!h.crew).length;return n<2?1:n<4?2:3}
 // blows: hits they count for, push, and whether they send someone reeling. Only a knockout makes a body go limp.
-const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],smash:[2.5,1.6,true],fall:[1,1]} // slam: driven into a wall by a kick. smash: by the player's own hands. fall: off a roof
+const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[4,1,true],pull:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],smash:[3.5,1.6,true],fall:[1,1],elbow:[2.5,2.4,true],sweep:[2.5,1,true],disarm:[3,2.8,true],low:[1.5,.9,true],stomp:[3,1.2,true],vault:[2,4.4,true]} // slam: driven into a wall by a kick. smash: by the player's own hands. fall: off a roof. elbow, sweep, disarm: see BACK. low: from a crouch, into the belly. stomp: both feet from above, and STOMP more for each metre
+const STOMP=1.1,HIGH={low:.95,slide:.6,sweep:.3,front:1.05,wall:1.2,fly:1.2,drop:1,stomp:1.4} // HIGH: how far above their feet a blow lands, for topple()
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
 // The one rule for who hits back and who runs: about half, never more than MOST at once. Others who start on somebody, such as
@@ -67,24 +76,28 @@ function release(h){
  if(toss?.h===h)endToss()
  let b=h.brawl;brawlers.delete(h);front.delete(h);if(!b)return
  if(b.flung)caught(h)
- h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.path)h.leg=h.homeLeg
+ h.brawl=null;h.fists=h.open=0;h.frown=undefined;h.tossed=false;h.rag=h.hit=null;Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:h.homeAlong||0,px:undefined,yaw:b.back?h.yaw:undefined});if(h.path)h.leg=h.homeLeg
  pose(h)}
 // Those who only look on (act 'watch') go back to their walk from where they stand, or into something worse
-function unwatch(h){let b=h.brawl;brawlers.delete(h);h.brawl=null;Object.assign(h,b.was)}
+function unwatch(h){let b=h.brawl;brawlers.delete(h);h.brawl=null;h.frown=undefined;Object.assign(h,b.was)}
 function resume(h){let y=h.yaw;unwatch(h);h.yaw=y;h.px=h.x;h.pz=h.z}
 // Others see it or hear it: city/bystanders.js. defence: it hit somebody who had started it. level: 0 a blow, 1 somebody knocked out or thrown, 2 thrown off a ledge
 const alarm=(x,z,defence,level)=>CITY.bystanders.see(x,z,defence,level)
 
 // What makes a blow heavy: the instant everything stands still, the jerk of the view and the sound. power 1 is a punch.
-function weight(power,h){
- stop=Math.max(stop,Math.min(.13,.03+.03*power));hero.jolt=power>1.5?-1.6*power:1.5+power
+// At a run only the one who is hit stands still, and there is no slow motion either, so that the run goes on.
+const FLOW=4 // m/s
+const slower=(much,go=hypot(vx,vz))=>{if(go<FLOW)slow=Math.max(slow,much)}
+function weight(power,h,go=hypot(vx,vz)){
+ let still=Math.min(.13,.03+.03*power);if(go<FLOW||!h?.brawl)stop=Math.max(stop,still);else h.brawl.still=still
+ hero.jolt=power>1.5?-1.6*power:1.5+power
  let hand=arms.findIndex(o=>o.blow<.3);hero.roll+=(hand<0?(Math.random()<.5?-1:1):hand?-1:1)*Math.min(.09,.03*power)
  impactSound('punch',Math.min(13,6+3*power),h);if(power>1.5)impactSound('land',Math.min(12,4*power),h)}
 // Speed decides: how fast the player comes in, along the blow, is worth up to so many hits more
 const FAST=[4,6.2],MORE={punch:1,slide:1,front:1,wall:1}
 // and a kick from the air is all speed: next to nothing from a standing jump, four hits from a sprint
 const airborne=into=>.25+3.75*clamp((into-2)/4.7,0,1)**2
-// The player's punches: a jab, a cross, then one of the heavy ones, never the same twice running. After a pause it starts at the jab again.
+// The player's punches: a jab, a cross, then a heavy one from THIRD, mostly the left hook. After a pause it starts at the jab again.
 // path: when, and where the fist is then, seen from the eye: towards its own side, up, back. aim and palm: which way the forearm and the palm point at the wind-up and at the blow
 const STRAIGHT={aim:[[-.1,.1,-1],[-.1,.1,-1]],palm:[[-1,-.25,0],[-.25,-1,0]]}
 const PUNCHED={
@@ -93,15 +106,16 @@ const PUNCHED={
  upper:{hand:0,T:.46,lands:.2,turn:.05,heavy:true,rise:.035,path:[[0,.2,-.25,-.3],[.2,.19,-.5,-.27],[.44,.05,-.13,-.52],[.58,.04,.03,-.45],[1,.2,-.26,-.31]],aim:[[-.1,-.2,-1],[-.1,1,-.45]],palm:[[0,.4,1],[0,.45,1]]},
  left:{hand:0,T:.44,lands:.19,turn:.09,elbow:1,heavy:true,path:[[0,.2,-.25,-.3],[.22,.4,-.19,-.27],[.45,.04,-.06,-.53],[.6,-.17,-.09,-.43],[1,.2,-.26,-.31]],aim:[[-.35,.1,-1],[-1,.02,-.4]],palm:[[-.6,-.8,.2],[.1,-1,.2]]}}
 PUNCHED.right={...PUNCHED.left,hand:1,T:.47,lands:.2,turn:.1}
-const HEAVY=['upper','left','right'],combo_={n:0,at:-9,last:''}
-let pressed=-9 // F during a punch counts as soon as the fist is back
+PUNCHED.low={hand:1,T:.46,lands:.17,turn:.08,path:[[0,.21,-.25,-.27],[.2,.2,-.36,-.16],[.38,.04,-.15,-.68],[.5,.04,-.15,-.66],[1,.2,-.25,-.3]],...STRAIGHT}
+const THIRD={left:.74,upper:.21,right:.05},combo_={n:0,at:-9,last:''} // how often each comes. The two rare ones never twice running
+let pressed=-9 // F during a punch, a throw, a vault or a roll counts as soon as the fists or the feet are free
 function punch(kind){
  if(!kind){
   if(clock-combo_.at>1.1)combo_.n=0
-  kind=['jab','cross'][combo_.n];if(!kind){let rest=HEAVY.filter(k=>k!==combo_.last);kind=combo_.last=rest[Math.floor(Math.random()*rest.length)]}
+  kind=['jab','cross'][combo_.n];if(!kind){let p=Math.random();kind=Object.keys(THIRD).find(k=>(p-=THIRD[k])<0)||'left';if(kind===combo_.last)kind='left';combo_.last=kind}
   combo_.n=(combo_.n+1)%3;combo_.at=clock}
  let p=PUNCHED[kind],o=arms[p.hand];o.from=o.blow<o.T+.25?o.now:null
- Object.assign(o,{kind,T:p.T,lands:p.lands,blow:0,struck:false,stop:0});return kind}
+ Object.assign(o,{kind,T:p.T,lands:p.lands,blow:0,struck:false,stop:0,aside:0});foil(o);return kind}
 // Where the fist is now, for index.html, which draws the arm
 const bF=V3(),bN=V3()
 function blow(o){
@@ -111,6 +125,7 @@ function blow(o){
  let [a,b]=p.aim,[c,d]=p.palm;bF.set(...a.map((v,j)=>v+(b[j]-v)*k));bN.set(...c.map((v,j)=>v+(d[j]-v)*k));bF.x*=side;bN.x*=side
  at[0]*=side;let now={at,f:bF,n:bN,on}
  if(o.from){let q=o.from,w=1-smooth(o.blow/.07);if(w<=0)o.from=null;else{now.at=at.map((v,j)=>v+(q.at[j]-v)*w);bF.lerp(q.f,w);bN.lerp(q.n,w);now.on=Math.max(on,q.on*w)}} // the same arm again, from where it was
+ if(o.aside){let u=clock-o.aside,w=smooth(u/.1)*(1-smooth((u-.22)/.2));at=now.at=now.at.map((v,j)=>v+([side*.5,.05,-.42][j]-v)*w);bF.lerp(aF.set(side*.8,.55,-.4),w);bN.lerp(aN.set(-side*.3,-.7,-.5),w)} // knocked wide
  o.now={...now,f:bF.clone(),n:bN.clone()};return now}
 // The body turns into it: the view a little, and the shoulders more. Taken back again as the fist comes home.
 let swayed=[0,0,0]
@@ -120,65 +135,98 @@ function sway(){
   let e=smooth(t/(o.lands/o.T))*(1-smooth((t-.5)/.5)),s=o.i?1:-1;now[0]+=s*p.turn*e;now[1]+=(p.rise||0)*e;now[2]+=s*p.turn*.45*e}
  yaw+=now[0]-swayed[0];pitch+=now[1]-swayed[1];hero.roll+=now[2]-swayed[2];swayed=now}
 function shoulders(q){
- let a=swayed[0]*4;if(Math.abs(a)<.01)return
- let c=cos(a),s=sin(a);for(let j of [9,12]){let x=q[j].x-q[1].x,z=q[j].z-q[1].z;q[j].x=q[1].x+x*c+z*s;q[j].z=q[1].z-x*s+z*c}}
+ let [more,up]=parry?.back==='elbow'?at_(WITH_IT,parry.t):[0,0],a=swayed[0]*4+more;if(Math.abs(a)<.01)return
+ let c=cos(a),s=sin(a);for(let j of [9,12]){let x=q[j].x-q[1].x,z=q[j].z-q[1].z;q[j].x=q[1].x+x*c+z*s;q[j].z=q[1].z-x*s+z*c}
+ if(up){let [lx,lz]=looking();q[9].x+=lx*up;q[9].z+=lz*up;q[9].y+=up}}
+// Blow for blow: what a punch into somebody else's blow still does, how much more theirs hurts, how long the player can't punch after it,
+// and how often they follow it up with another one
+const TRADE={gives:.35,takes:1.35,flinch:.3,again:.6}
 // A blow reaches someone. (dx,dz) is the way it pushes them.
 function land(h,dx,dz,kind,fist){
- if(kind==='punch'&&parry?.struck&&parry.h===h)kind='riposte'
+ if(kind==='punch')kind=parry?.struck&&parry.h===h?'riposte':fist==='low'?'low':kind
  let [hits,push,floors]=BLOW[kind],l=hypot(dx,dz)||1,go=hypot(vx,vz);dx/=l;dz/=l
  let air=kind==='drop'||kind==='fly',into=air||kind in MORE?Math.max(0,vx*dx+vz*dz):0,more=air?airborne(into)-1:Math.min(MORE[kind]||0,FAST.filter(v=>into>v).length)
   // a hook knocks them to the side it goes to, an uppercut lifts the chin
- let p=kind==='punch'&&PUNCHED[fist],to=p?.elbow?(p.hand?-1:1):0;if(p?.heavy)hits+=.5
+ let p=(kind==='punch'||kind==='elbow'||kind==='disarm')&&PUNCHED[fist],to=p?.elbow?(p.hand?-1:1):0;if(p?.heavy&&kind==='punch')hits+=.5
  if(to){let [lx,lz]=looking();dx+=-lz*to*1.3;dz+=lx*to*1.3;l=hypot(dx,dz);dx/=l;dz/=l}
- hits+=more;push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
- if(kind!=='toss'&&holds(h))return 'missed' // on their way down already
- let b=h.brawl&&h.brawl.act!=='watch'?h.brawl:involve(h,willFight(h));if(kind!=='fall')alarm(h.x,h.z,h.jacker,!b.out&&(kind==='toss'||kind==='smash'||b.hp<=hits)?1:0)
- if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='toss'){impactSound('jump',1,h);return 'missed'} // it goes past
+ hits+=more+(kind==='stomp'?STOMP*fist:0);push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
+ let thrown=kind==='toss'||kind==='pull'||kind==='sweep'||kind==='stomp';if(!thrown&&holds(h))return 'missed' // on their way down already
+ if(fist==='well'||parry?.back===kind&&parry.h===h&&parry.well)hits++
+ let b=h.brawl&&h.brawl.act!=='watch'?h.brawl:involve(h,willFight(h));if(kind!=='fall')alarm(h.x,h.z,h.jacker||h.robber,!b.out&&(thrown||kind==='smash'||b.hp<=hits)?1:0)
+ if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&!thrown){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
  if(h.rest){b.rise={t:0,T:.75,from:h.q.map(p=>p.clone())};h.rest=null;h.yaw=h.r} // up from the bench or the towel
- if(b.act==='block'&&dx*sin(h.r)+dz*cos(h.r)<-.2){ // forearms up: a punch does nothing, a kick opens the guard
-  if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock;b.jar=1;b.held=(b.held||0)+1;if(b.held>2)b.hold=Math.min(b.hold,b.t+.08);b.push=[dx*1.5,dz*1.5];impactSound('land',5,h);stop=.03;hero.jolt=-1.2;return}
+ let belly=kind==='low'&&(!b.fights||clock-(b.lowAt??-9)>2.6);if(kind==='low'&&!belly&&b.act!=='block')cover(h,.5,1) // once they have had one there, they look out for the next
+ if(kind==='low'&&!belly||b.act==='block'&&!belly&&dx*sin(h.r)+dz*cos(h.r)<-.2){ // forearms up: a punch does nothing, a kick opens the guard
+  if(kind==='punch'||kind==='low'){b.jar=1;b.held=(b.held||0)+1;if(b.held>=b.takes)b.hold=Math.min(b.hold,b.t+.06);b.push=[dx*1.2,dz*1.2];vx-=dx*.9;vz-=dz*.9;impactSound('land',7,h);stop=.03;hero.jolt=-1.6;return}
   if(kind==='fly'||kind==='drop'){b.jar=1;b.held=(b.held||0)+1;b.push=[dx*3,dz*3];impactSound('land',9,h);stop=.06;return 'blocked'} // caught on the arms, and back they come
   if(kind==='front'){hits=more;push+=.6}
   if(kind==='wall')hits=1+more
   b.calm=clock+1.4}
+ // Whoever is already throwing a blow takes a plain punch without much harm and goes through with it. Hit them before that, or press R.
+ let trade=(kind==='punch'||kind==='front')&&!b.out&&onItsWay(h);if(trade){hits*=TRADE.gives;floors=false}
+ if(belly){b.lowAt=clock;hits*=h.vest||1;b.open=clock+(h.crew?.7:1.2);b.act='stun'}
+ if(kind==='punch')hits=clock<b.open?hits+.5:hits*(h.vest||1) // h.vest: how much of a plain punch gets through
  b.hp-=hits;b.calm=Math.max(b.calm||0,clock+.5) // no dodging right after a hit
- b.taken=clock-(b.takenAt||-9)<1.3?b.taken+1:1;b.takenAt=clock
- // a punch doesn't always stop the swing of someone steady
- let swing=kind==='punch'&&b.hp>0&&(b.act==='wind'||b.act==='strike')&&(b.sure||Math.random()<(h.steady??styleOf(h).steady??0))
+ b.taken=clock<b.open?0:clock-(b.takenAt||-9)<1.3?b.taken+1:1;b.takenAt=clock
+ // nor does it always stop the swing of someone steady who has only just begun
+ let swing=b.hp>0&&trade||kind==='punch'&&b.hp>0&&(b.act==='wind'||b.act==='strike')&&(b.sure||Math.random()<(h.steady??styleOf(h).steady??0))
  if(!swing){b.wait=0;b.arm=0;front.delete(h)}
- if(kind==='punch'){combo=clock-comboAt<1.3?combo+1:1;comboAt=clock}
  if(b.hp<=0){
   let k=push+.25*go+1.6;b.out=true;b.wait=chance(14,22);b.t=0;b.act='down';b.guard=0;b.rise=b.lay=null
-  topple(h,dx*k,dz*k);b.rag=h.rag;b.rock=null;h.hit=null;h.tossed=false;slow=.32;weight(kind==='toss'||kind==='slam'||kind==='smash'?1.5:3,h)
- }else if(kind==='toss')layDown(h)
+  if(kind!=='fall'&&kind!=='slam')earn(FOCUS.down)
+  topple(h,dx*k,dz*k,'punch',{kind,fist,high:HIGH[kind]??1.3,side:to});b.rag=h.rag;b.rock=null;h.hit=null;h.tossed=false;slower(.32,go);weight(thrown||kind==='slam'||kind==='smash'?1.5:3,h,go)
+ }else if(thrown)layDown(h)
  else if(kind==='fall')layDown(h,.3)
- else if(swing)weight(.6,h)
- else if(b.lay){b.lay.t=Math.min(b.lay.t,.5);weight(1,h)} // still on the ground
+ else if(swing){rock(h,dx,dz,fist||'jab',.4);weight(.4,h,go)}
+ else if(b.lay){b.lay.t=Math.min(b.lay.t,.5);weight(1,h,go)} // still on the ground
  else{
-  b.reel=floors?{T:Math.min(1.25,.62+.1*push),x:dx,z:dz,deep:Math.min(1,.5+.09*push),met:new Set()}:null
-  let k=floors?Math.min(9,push*1.9+.3*go):3.1
-  h.hit=null;b.act='stun';b.t=0;b.push=[dx*k,dz*k];rock(h,dx,dz,kind==='punch'?pitch<-.5&&fist!=='upper'?'body':fist:floors?'kick':'shove',(1+.35*Math.min(3,more))*(p?.heavy?1.15:1));weight(kind==='slam'?1.5:floors?1.8+.5*more:air?.6:p?.heavy?1.4:1,h)
-  if(b.fights&&!h.guard&&b.hp<=1&&Math.random()<.35)b.fights=false}} // had enough
+  b.reel=floors?{T:Math.min(1.25,.62+.1*push),x:dx,z:dz,deep:Math.min(1,.5+.09*push),met:new Set()}:null;if(belly)Object.assign(b.reel,{T:h.crew?.6:1,deep:.95}) // folded over it, with nothing up
+  let k=belly?1.2:floors?Math.min(kind==='front'?11.5:9,push*1.9+.3*go):3.1
+  if(b.wide)b.wide.off??=clock
+  h.hit=null;b.act='stun';b.t=0;b.push=[dx*k,dz*k];rock(h,dx,dz,belly?'body':kind==='punch'?pitch<-.5&&fist!=='upper'?'body':fist:kind==='elbow'||kind==='disarm'?'right':floors?'kick':'shove',(1+.35*Math.min(3,more))*(p?.heavy?1.15:1));weight(kind==='slam'?1.5:floors?1.8+.5*more:air?.6:p?.heavy?1.4:1,h,go)
+  if(b.fights&&!h.guard&&b.hp<=1&&Math.random()<.35)b.fights=false // had enough
+  if(b.fights&&kind==='punch'&&!floors&&b.taken>=(b.stand??=stands(h)))b.enough=clock+chance(.09,.17)}}
 
 // ---------------------------------------------------------------- what the player can do
 const ground=(x,z)=>mall?.on?0:gnd(x,z)-shoreDrop(x,z) // what somebody without a height of their own stands on
 const looking=()=>[-sin(yaw),-cos(yaw)]
 const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry
+// Somebody the player is falling on, a metre or more further down and not too far to the side
+function below(){
+ let best=null,near=1.7
+ for(let h of people){if(h.rag||h.tossed||h.seated||h.brawl?.rise||h.brawl?.lay)continue
+  let deep=hero.y-(h.up??ground(h.x,h.z)),d=hypot(h.x-person.x,h.z-person.z);if(deep<1&&hero.top-hero.y<.8||deep<.6||deep>14||d>near||clearPath(person.x,person.z,h.x,h.z,.1,true)<1)continue
+  near=d;best=h}
+ return best}
+// Both feet on them: they go down, and the fall is broken, all but the worst of a long one
+function stomp(k,dt){
+ let h=k.h,up=h.up??ground(h.x,h.z),deep=hero.y-up,dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz)
+ if(h.rag||hero.grounded){kick=null;return}
+ let left=Math.max(.05,(deep-1.2)/Math.max(3,-vy)),pullIn=1-Math.exp(-dt*9);vx+=(clamp(dx/left,-5,5)-vx)*pullIn;vz+=(clamp(dz/left,-5,5)-vz)*pullIn
+ if(deep>1.3*(h.scale||1)||d>.85)return
+ let high=hero.top-up,[lx,lz]=looking();kick={...k,kind:'stomped',t:0,T:.3};land(h,lx,lz,'stomp',high)
+ vy=1.3;vx=lx*2.8;vz=lz*2.8;hero.top=hero.y;hero.jolt=-6;hero.dip=Math.max(hero.dip,.3);slower(.4,0);if(high>7)bruise((high-7)*.05)}
 // F: decides on a kick. False leaves it to the fists.
 function move(){
- if(!free())return !!out||!!toss
- if(kick)return true
+ if(walk&&!paused&&!out&&!toss&&!parry&&!kick&&hero.mode==='move'&&hero.move?.kind==='vault'&&hero.move.over!==false){kick={kind:'vault',t:0,T:.62,hand:hero.move.hand,hit:new Set()};impactSound('jump',3,person);return true} // with the legs that come over the wall
+ if(!free()){let busy=!!toss||hero.mode==='move'||!!hero.tuck;if(busy&&walk&&!out)pressed=clock;return !!out||busy}
+ if(kick||clock<flinch)return true
  let [lx,lz]=looking()
  if(hero.run){
   let w=hero.wall,ax=lx+w.nx*.5,az=lz+w.nz*.5,l=hypot(ax,az)||1,go=Math.max(7,hypot(vx,vz));if(ax*w.nx+az*w.nz<.15*l){ax+=w.nx*.6;az+=w.nz*.6;l=hypot(ax,az)||1}
   vx=ax/l*go;vz=az/l*go;vy=3;Object.assign(hero,{run:0,wall:null,cool:.45});for(let o of arms)o.pin=null
   kick={kind:'wall',t:0,T:.75,hit:new Set()};impactSound('jump',5,person);return true}
+ let under=!hero.grounded&&vy<-1.5&&below();if(under){kick={kind:'stomp',t:0,T:3,h:under,hit:new Set()};impactSound('jump',4,person);return true}
  if(!hero.grounded&&hero.air>.1&&clock>nextJump){
   vx+=lx*1.2;vz+=lz*1.2;hero.cool=.3;kick={kind:'fly',t:0,T:.62,hit:new Set()};impactSound('jump',3,person);return true}
  if(hero.slide){kick={kind:'slide',t:0,T:9,hit:new Set()};return true}
- if(combo>=3&&!combo_.n&&clock-comboAt<1.3){combo=0;kick={kind:'front',t:0,T:.52,hit:new Set(),side:(!!keys.d)-(!!keys.a)};stepIn();notice(.5);return true}
+ if(hero.sneak&&hero.tall<1.5){stepIn();punch('low');return true}
+ let go=vx*lx+vz*lz,h=go>RUNNING&&personAhead(1.45+.45*go,.72)
+ if(h&&hypot(h.x-person.x,h.z-person.z)>1.45+.2*go){pressed=clock;return true} // a step too early: the leg waits until it can reach
+ if(h){kick={kind:'front',t:0,T:.52,hit:new Set(),side:(!!keys.d)-(!!keys.a)};impactSound('run',4,person);notice(.5);return true} // A or D: to that side
  stepIn();notice();return false}
+const RUNNING=4.2 // m/s: from here on F is a kick
 // A short step towards someone just out of reach, so that a blow meant for them arrives
 function stepIn(){
  let h=hero.grounded&&hypot(vx,vz)<3.5&&personAhead(2.4,.8);if(!h)return
@@ -193,17 +241,21 @@ function dodge(){
  if(fighting().some(h=>(h.brawl.act==='wind'&&!h.brawl.feint&&h.brawl.t>h.brawl.long-.2||h.brawl.act==='strike'&&!h.brawl.done)&&hypot(h.x-person.x,h.z-person.z)<2.2))slow=.3}
 // R: catch a punch just as it comes. The arm is pulled in, the player turns under it with the back to them, and
 // they go over the shoulder onto the ground in front. Pressed at any other moment the hands close on nothing.
-const coming=h=>h.brawl.act==='wind'&&!h.brawl.feint&&h.brawl.t>h.brawl.long-.3||h.brawl.act==='strike'&&!h.brawl.done
-// R as a blow comes is a counter. How it goes is a matter of timing and some luck: the odds of a throw and of a parry, the
-// rest fails and the blow lands. Timing is how close to HIT R is pressed: the ring on the screen shows it.
-// A baton can only be knocked aside, never caught, and that takes better timing.
-const COUNTER={perfect:[.58,.42],good:[.32,.5],poor:[.05,.25]},ARRIVES=.08,HIT=.15 // HIT: how long before the blow lands the ring meets the circle
+const coming=h=>h.brawl.act==='wind'&&!h.brawl.feint&&due(h)<=OPEN[0]||h.brawl.act==='strike'&&!h.brawl.done
+// R as a blow comes is a counter, and it works as long as the ring on the screen is red: from OPEN until SHUT seconds
+// before the blow lands. Whoever sees the red and presses at once is about right. Pressed earlier or later, the blow lands.
+// With something to use close by, such as a drop, a wall or a car, that is where they go. In the open it is a throw over the
+// shoulder or a parry. COUNTER is the chance of a throw, better the closer to HIT, where the ring meets the circle. After a
+// parry the next one is a throw for sure. Somebody who kicks, or who has a baton, is never thrown but hit back: see BACK. A baton takes better timing.
+const COUNTER={perfect:.8,good:.55},ARRIVES=.08,HIT=.15,OPEN=[.42,.38],SHUT=[.02,.03] // OPEN, SHUT: for a fist, for a baton
+const SHOWN=.7 // from so many seconds before it lands the ring shows a blow, and nothing but R stops it: see onItsWay()
 const due=h=>{let b=h.brawl,run=b.kind==='charge'?Math.max(0,hypot(h.x-person.x,h.z-person.z)-.85)/6.4:ARRIVES;return b.act==='wind'?b.long-b.t+run:b.kind==='charge'?run:run-b.t}
-const timing=h=>{let t=due(h),off=Math.abs(t-HIT);return t<.03||t>.3?'none':off<=(h.baton?.04:.06)?'perfect':off<=(h.baton?.07:.12)?'good':h.baton?'none':'poor'}
-// Whose blow the ring is for: the next to land, of those in view. A feint looks the same as a blow until it is pulled.
+const timing=h=>{let t=due(h),i=h.baton?1:0;return t<SHUT[i]||t>OPEN[i]?'none':Math.abs(t-HIT)<=(i?.05:.06)?'perfect':'good'}
+const onItsWay=h=>{let b=h.brawl;return b.act==='strike'?!b.done:b.act==='wind'&&due(h)<SHOWN}
+// Whose blow the ring is for: the next to land, of those in view, but never a quick jab. A feint looks the same as a blow until it is pulled.
 function threat(reach_=3.2){
  let [lx,lz]=looking(),best=null,near=9
- for(let h of fighting()){let b=h.brawl;if(h.rag||!(b.act==='wind'||b.act==='strike'&&!b.done))continue
+ for(let h of fighting()){let b=h.brawl;if(h.rag||quick(b)||!(b.act==='wind'||b.act==='strike'&&!b.done))continue
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz),t=due(h);if(t<near&&d<(b.kind==='charge'?5:reach_)&&(dx*lx+dz*lz)/(d||1)>.45&&Math.abs(hero.y-(h.up??ground(h.x,h.z)))<.7&&!between(h,GRAB)){near=t;best=h}}
  return best}
 // Is something solid between the player and somebody, at any of these heights above the player's feet? Nobody is caught,
@@ -213,81 +265,163 @@ function between(h,heights,x=person.x,z=person.z){
  let dx=h.x-x,dz=h.z-z,d=hypot(dx,dz);if(d<.05)return false
  return heights.some(y=>onfoot.solids.first(x,z,dx/d,dz/d,d,hero.y+y))}
 const catchable=()=>{ // whose punch is it
- let h=threat(2.5);return h&&coming(h)&&(h.brawl.kind!=='charge'||due(h)<.3)?h:null}
+ let h=threat(2.5);return h&&coming(h)&&(h.brawl.kind!=='charge'||due(h)<=OPEN[0])?h:null}
 // W, A, S and D, as a direction in the world. Null when none is held.
 function steer(){
  let s=(!!keys.d)-(!!keys.a),f=(!!(keys.w||keys.arrowup))-(!!(keys.s||keys.arrowdown)),[lx,lz]=looking()
  return s||f?Math.atan2(s*-lz+f*lx,s*lx+f*lz):null}
 const turnTo=(to,from)=>Math.atan2(sin(to-from),cos(to-from))
+// The way the keys ask for, measured from straight back past the player, which is 'away'. A caught arm is pulled and never
+// pushed, so W with A or D is that side, and W alone is no wish at all: null, as with no key.
+function wish(away){
+ let at=steer(),way=at===null?0:turnTo(at,away)
+ return at===null||Math.abs(way)>1.8&&!keys.a===!keys.d?null:Math.abs(way)>1.8?Math.sign(way)*1.6:way}
 const TOSS={hold:.14,turned:.5,free:.86,slam:.98,miss:.5} // free: the hands let go, and the player can do the next thing while they are still in the air
 // Both feet under the body: not in the air, in a slide or in a crouch
 const canGrab=()=>hero.grounded&&!hero.slide&&!keys.c&&hero.tall>1.7
+let parried=false // the last counter was a parry, though it could have been a throw
 function grab(){
  if(!free()||kick||!canGrab())return
  let h=catchable();if(!h&&(h=turned())){pull(h);return}
  toss={t:0,h};if(!h)return
- let when=timing(h),p=Math.random(),[throws,parries]=when==='none'?[0,0]:h.baton?[0,when==='perfect'?1:.45]:COUNTER[when],away=Math.atan2(person.x-h.x,person.z-h.z)
- let edge=throws&&ledge(away),wall=!edge&&!h.baton&&h.brawl.kind!=='kick'&&wallBy(h,away),into=wall&&(wall.keyed||Math.random()<.5)
- if(edge){throws=Math.min(1,throws*1.5);parries=Math.min(parries,1-throws)} // too good a chance to miss
- if(p>throws+parries){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
- if(into&&when!=='poor')return smash(h,wall)
- if(h.baton||p>throws||!PUNCHES.includes(h.brawl.kind)){toss=null;return ward(h,when==='perfect'&&!h.baton)} // a foot, a charge or a baton is never thrown
+ let when=timing(h),away=Math.atan2(person.x-h.x,person.z-h.z)
+ if(when==='none'){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
+ earn(FOCUS[when])
+ if(h.baton||h.crew)return hitBack(h,when==='perfect')
+ if(h.brawl.kind==='kick'){if(when==='perfect'||Math.random()<COUNTER.good)return hitBack(h,when==='perfect','sweep');toss=null;return ward(h)}
+ let use=around(h,away);if(use?.wall)return smash(h,use.wall)
+ if(!use&&!parried&&Math.random()>COUNTER[when]){parried=true;toss=null;return ward(h,when==='perfect')}
  let b=h.brawl,side=b.hand?-1:1 // over the shoulder on the side of the arm that was caught
  let s=sin(h.yaw??h.r),c=cos(h.yaw??h.r),o=h.q[0]
- Object.assign(toss,{side,yaw,pitch,facing:h.yaw??h.r,away,
+ Object.assign(toss,{side,yaw,pitch,well:when==='perfect',facing:h.yaw??h.r,away,
   // their pose at that moment, seen from their own hips: across, up, forward
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y-o.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:V3(o.x-person.x,o.y+(h.up??ground(h.x,h.z))-hero.y,o.z-person.z),last:null,swung:false})
  aim(toss)
- if(toss.shut){toss=null;return wall?smash(h,wall):ward(h,when==='perfect')} // no room for a throw
- hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=1;h.tossed=true;h.hit=null;b.push=null
+ if(toss.shut){toss=null;return ward(h,when==='perfect')} // no room for a throw
+ parried=false;hero.held=true;vx=vz=0;b.done=true;b.act='tossed';b.t=0;b.arm=1;h.tossed=true;h.hit=null;b.push=null
  slow=.3;safeUntil=clock+.3;others(h);hero.jolt=.8;impactSound('punch',4,h)}
-// A wall, or the side of a car, that they can be swung into past the player: beside or behind, never forwards
-const carTurn=()=>a
-function wallBy(h,away){
- let keyed=steer(),want=keyed===null?null:turnTo(keyed,away),best=null
- for(let a of [.6,-.6,.95,-.95,1.3,-1.3,1.7,-1.7]){
-  if(want!==null&&Math.abs(turnTo(a,want))>.6)continue
-  let u=sin(away+a),w=cos(away+a),d=.3;while(d<1.9&&!blocked(h.x+u*d,h.z+w*d))d+=.12
-  if(d<.4||d>=1.9||best&&d>=best.d)continue
+// What there is to use, and which way. A key held decides: only what lies that way. Without one it is whatever hurts most.
+function around(h,away){
+ let want=wish(away),edge=ledge(away,want),wall=wallBy(h,away,want)
+ return edge&&!(wall&&BLOW.smash[0]>FALL+edge.deep)?{edge}:wall?{wall}:null}
+// A wall, the side of a car, a pole or anything else solid that they can be swung into past the player: beside or behind, never forwards
+const carTurn=()=>a,SWUNG=2.3 // how far they can be swung
+function wallBy(h,away,want){
+ let best=null
+ for(let n=0;n<16;n++){
+  let a=(n%2?-1:1)*(.55+.16*(n>>1)),off=want===null?0:Math.abs(turnTo(a,want));if(off>.75)continue
+  let u=sin(away+a),w=cos(away+a),d=.3;while(d<SWUNG&&!blocked(h.x+u*d,h.z+w*d))d+=.12
+  if(d<.4||d>=SWUNG||best&&d+.5*off>=best.cost)continue
   let X=h.x+u*(d+.3),Z=h.z+w*(d+.3),car=inCar(X,Z,pos.x,pos.z,carTurn(),2.25,1.15)||nearbyCars.some(o=>inCar(X,Z,o.x,o.z,o.r,2.7,1.2))
   if(!car&&!onfoot.solids.first(h.x,h.z,u,w,d+.6,hero.y+1)&&!circleHit(h.x+u*d,h.z+w*d,.28))continue // nothing there to hit
-  best={u,w,d,car,keyed:want!==null}}
+  best={u,w,d,car,cost:d+.5*off}}
  return best}
 // By the arm, round and past, and into it. live() sees them hit it.
 function smash(h,wall){
- let b=h.brawl,side=b.hand?-1:1,{u,w,d}=wall,go=Math.min(15,7*d+5)
- toss=null;parry={t:0,T:.42,h,side,swing:true};loose={h,side,last:true,t:1,gone:{since:-.16}}
+ let b=h.brawl,side=b.hand?-1:1,{u,w,d}=wall,go=4.4*d+3.4
+ toss=null;parried=false;parry={t:0,T:.42,h,side,swing:true};loose={h,side,last:true,t:1,gone:{since:-.16}}
  Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:[u*go,w*go],calm:clock+1.2,wait:0,feint:false,reel:{T:.8,x:u,z:w,deep:.5,met:new Set(people),hard:true,car:wall.car}})
  h.hit=null;rock(h,u,w,'shove',1);others(h);vx*=.2;vz*=.2;safeUntil=clock+.35;hero.roll+=.07*side;hero.jolt=1.6;slow=.2;impactSound('punch',5,h)}
-// A parry: the forearm knocks the blow aside, and they stumble past, wide open. Timed perfectly, the other fist strikes straight back.
+// A parry: the forearm goes out to meet the blow and turns it aside, away from the player's face. Their arm flies wide, the
+// chest opens with it and they stumble after it. Timed perfectly, the other fist strikes straight back.
+// Until b.open they can neither block nor slip away, and punches count for half a hit more: time for a jab, a cross and a heavy one.
+// MEETS: where the two forearms touch, and where the player lets go, seen from the eye: towards the side the blow comes from, up, back.
+const OPENED=1.7,STRAIGHTS=[[.15,-.1,-.46],[.46,-.04,-.34]],MEETS={jab:STRAIGHTS,cross:STRAIGHTS,hook:[[.25,-.04,-.36],[.5,0,-.36]],upper:[[.1,-.25,-.43],[.46,-.22,-.35]],heavy:[[.12,.04,-.42],[.46,.06,-.34]],kick:[[.08,-.5,-.5],[.44,-.5,-.36]]}
+const lowBlow=k=>k==='kick'
 function ward(h,strike){
- let b=h.brawl,side=b.hand?-1:1,[lx,lz]=looking(),u=-lz*side,w=lx*side,leg=!PUNCHES.includes(b.kind)
- parry={t:0,T:strike?.5:.36,h,side,strike,low:b.kind==='kick',struck:false}
- Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:[u*2.6-lx*.4,w*2.6-lz*.4],calm:clock+(leg?1.5:1.1),wait:0,feint:false,reel:{T:h.baton?1.05:strike?.95:leg?1:.75,x:u,z:w,deep:.4,met:new Set(people)}})
- h.hit=null;rock(h,u,w,'shove',.8);front.delete(h)
- vx*=.3;vz*=.3;safeUntil=clock+.3;hero.roll-=.05*side;hero.jolt=1.4;stop=.04;if(strike)slow=.22
- impactSound('land',7,h);impactSound('punch',4,h)}
+ let b=h.brawl,side=b.hand?1:-1,meet=clamp(.07+.25*(due(h)-.1),.07,.16),dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1,[lx,lz]=looking(),u=-lz*side,w=lx*side
+ dx/=l;dz/=l
+ parry={t:0,T:meet+(strike?.5:.36),h,side,strike,kind:MEETS[b.kind]?b.kind:'cross',meet,met:false,struck:false}
+ Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:null,calm:clock+OPENED,open:clock+OPENED,wait:0,feint:false,reel:null,rock:null,last:null,
+  wide:{at:clock,meet,n:b.hand,kind:parry.kind,from:h.q[b.kind==='kick'?b.hand?8:5:b.hand?14:11].clone()}})
+ h.hit=null;front.delete(h);vx*=.3;vz*=.3;safeUntil=clock+meet+.25
+ if(hero.grounded)hero.dodge={t:0,T:meet+.06,ux:-u,uz:-w,go:1.3,side:0}} // half a step away from it
+// The touch itself
+function meets(k){
+ let b=k.h.brawl,[lx,lz]=looking();k.met=true;hero.roll+=.06*k.side;hero.jolt=1.4;stop=.05;if(k.strike)slow=.22
+ if(b)b.push=[-lx*.8-lz*k.side*1.8,-lz*.8+lx*k.side*1.8] // their own weight carries them on, past the player
+ impactSound('land',8,k.h);impactSound('punch',5,k.h)}
+const meetAt=k=>{let [A,B]=MEETS[k.kind],v=smooth((k.t-k.meet)/.12);return A.map((a,i)=>(a+(B[i]-a)*v)*(i?1:k.side))}
+// Counters for those who can't be thrown, each worth more than any punch and never the same one twice running.
+// elbow: the baton is knocked aside, and the other elbow goes into the face. sweep: the leg they stand on is kicked away. disarm: the baton
+// is twisted out of the hand, they get it over the head, and it flies off, until they have drawn their spare one.
+// T: how long the player is busy, lands: when it hits, gone: when the baton leaves the player's hand
+const BACK={elbow:{T:.5,lands:.27},sweep:{T:.56,lands:.27},disarm:{T:.86,lands:.55,gone:.64}},SPARE=[6,9] // SPARE: seconds without a baton
+let lastBack=''
+function hitBack(h,well,kind){
+ let b=h.brawl,dx=h.x-person.x,dz=h.z-person.z,l=hypot(dx,dz)||1,ways=['elbow','sweep'].filter(k=>k!==lastBack&&(k!=='sweep'||!h.lift))
+ kind||=well&&h.baton?'disarm':ways[Math.floor(Math.random()*ways.length)]||'elbow';lastBack=kind;dx/=l;dz/=l;toss=null
+ let {T,lands}=BACK[kind],come=l-(kind==='sweep'?.84:.78)
+ parry={t:0,T,h,side:-1,back:kind,well,struck:false,low:b.kind==='kick'};b.aside=h.baton?{at:clock,arm:b.arm,strike:b.act==='strike'}:null // the left arm meets the blow
+ if(come>.05&&hero.grounded)hero.dodge={t:0,T:lands*.8,ux:dx,uz:dz,go:Math.min(4,come/(lands*.8)),side:0} // in close
+ Object.assign(b,{done:true,act:'stun',t:0,arm:0,more:0,push:[dz*.7,-dx*.7],calm:clock+OPENED,open:clock+lands+(h.crew?.95:OPENED),wait:0,feint:false,lay:null,reel:{T:lands+.35,x:dx,z:dz,deep:.2,met:new Set(people)}})
+ h.hit=null;rock(h,dz,-dx,'shove',.6);front.delete(h);vx*=.3;vz*=.3;safeUntil=clock+lands+.12;hero.roll+=.05;hero.jolt=1.2;stop=.04
+ impactSound(h.baton?'brick':'land',h.baton?6:7,h);impactSound('punch',4,h)}
+function hitsBack(k){
+ let h=k.h,b=h.brawl,dx=h.x-person.x,dz=h.z-person.z;k.struck=true;if(!b||h.rag||hypot(dx,dz)>1.9)return
+ if(k.back==='sweep'){ // the feet go one way, and the rest straight down
+  let l=hypot(dx,dz)||1,r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
+  falling.push({t:0,h,back:true,swept:true,side:0,well:k.well,facing:r,last:null,D:V3(dx/l,0,dz/l),gone:{x:person.x,y:hero.y,z:person.z,since:0},from:[o.x,o.z],
+   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c])})
+  Object.assign(b,{act:'tossed',t:0,reel:null,rock:null,push:null});h.tossed=true;hero.jolt=1.2;slow=.14;impactSound('punch',7,h);return}
+ land(h,dx,dz,k.back,'right')
+ if(k.back==='disarm')impactSound('brick',11,h)}
+// Where the right hand is while the player has the baton, seen from the eye, and which way the baton points: time, hand, way
+const TAKEN=[[0,.1,-.2,-.42,-.2,.9,-.4],[.1,-.1,-.09,-.55,-.3,.85,-.45],[.3,.22,-.1,-.36,.25,.95,.1],[.42,.34,.06,-.24,.4,.75,.55],[.5,.24,.08,-.46,.35,.65,-.7],[.56,-.04,.01,-.6,-.5,.2,-.85],[.64,-.34,-.1,-.44,-.95,-.15,-.3],[.86,-.1,-.24,-.4,-.8,-.4,-.4]]
+// and the elbow: time, hand, elbow. WITH_IT: how far the shoulders turn to the left with it, and how far this one comes up and forward
+const ELBOW_IN=[[0,.2,-.25,-.4,.3,-.5,-.15],[.11,.21,-.14,-.2,.42,-.13,.1],[.19,.16,-.16,-.16,.33,-.1,-.2],[.27,.17,-.12,-.27,-.04,-.03,-.41],[.35,.04,-.17,-.24,-.17,-.06,-.36],[.5,.16,-.25,-.38,.28,-.5,-.15]],WITH_IT=[[0,0,0],[.12,-.35,.02],[.19,.45,.06],[.27,1.15,.16],[.36,1.3,.13],[.5,0,0]]
+const at_=(keys,t)=>keys[0].slice(1).map((v,i)=>i+1).map(j=>through(keys.map(k=>[k[0],k[j]]),t))
+// The baton itself: response.js draws one in the hand of each guard. This one is in the player's hand, in the air or on the ground.
+function baton(){
+ let o=new T.Group(),black=new T.MeshStandardMaterial({color:0x111214,roughness:.45}),bar=(r,a,b)=>{let m=new T.Mesh(new T.CylinderGeometry(r,r*1.06,b-a,10).translate(0,(a+b)/2,0),black);m.castShadow=true;o.add(m)}
+ bar(.0165,-.09,.09);bar(.0135,.09,.47);bar(.0175,.455,.47);o.visible=o.userData.solid=false;return o}
+let taken=null
+function takenStep(dt){
+ let k=parry,has=k?.back==='disarm'&&k.t>.12&&k.t<BACK.disarm.gone
+ if(has&&!(taken?.by)){
+  taken??={o:baton(),v:V3(),t:0};taken.by=true;taken.o.traverse(m=>m.frustumCulled=false);arms[1].hand.add(taken.o);taken.o.position.set(0,-.028,.082);taken.o.quaternion.setFromUnitVectors(upVector,V3(1,0,0));taken.o.visible=true
+  k.h.baton=false;k.h.spare=clock+chance(...SPARE)}
+ if(!taken)return
+ let {o,v}=taken
+ if(taken.by&&!has){ // out of the hand, across and away
+  taken.by=false;taken.t=0;let home=arms[1].hand.parent,[lx,lz]=looking();o.getWorldPosition(s1);o.getWorldQuaternion(m1q);home.add(o);o.position.copy(s1);o.quaternion.copy(m1q);v.set(lx*2.2+lz*3.4,1.4,lz*2.2-lx*3.4);return}
+ if(taken.by||!o.visible)return
+ taken.t+=dt;if(taken.t>14){o.visible=false;return}
+ if(taken.lies)return
+ v.y-=9.81*dt;let floor=onfoot.floor(o.position.x,o.position.z,o.position.y+.1)+.02;if(onfoot.solidAt(o.position.x+v.x*dt*2,o.position.z+v.z*dt*2,o.position.y)){v.x*=-.3;v.z*=-.3}
+ o.position.addScaledVector(v,dt);m1q.setFromAxisAngle(gN.set(v.z,0,-v.x).normalize(),dt*9);o.quaternion.premultiply(m1q)
+ if(o.position.y<floor){o.position.y=floor;impactSound('brick',Math.min(7,2+v.length()),o.position);if(v.length()<3){taken.lies=true;gN.copy(upVector).applyQuaternion(o.quaternion).setY(0).normalize();o.quaternion.setFromUnitVectors(upVector,gN)}else v.set(v.x*.45,-v.y*.3,v.z*.45)}}
+const m1q=new T.Quaternion()
 function parryStep(dt){
  let k=parry,h=k.h;k.t+=dt
- if(!walk||out||k.t>k.T||h.rag&&!k.struck){parry=null;return}
+ if(!walk||out||k.t>k.T||h.rag&&!k.struck){parry=null;arms[1].pole=null;return}
  yaw+=turnTo(Math.atan2(person.x-h.x,person.z-h.z),yaw)*(1-Math.exp(-dt*9))
- if(k.strike&&!k.struck&&k.t>.13){k.struck=true;punch(k.side>0?'jab':'cross')}}
-// Where they land: behind the player, or to the side that A, D or S point to. Never forwards: a caught arm is pulled, not pushed.
-// If there is a wall, it is the nearest way that is free.
+ if(k.kind==='kick'){let w=-.34*smooth(k.t/.08)*(1-smooth((k.t-.2)/.2));pitch+=w-(k.nod||0);k.nod=w} // down to the leg
+ if(k.back){ // the view goes with it, and comes back
+  let t=k.t,w=k.back==='sweep'?[through([[0,0],[.12,-.3],[.27,-.48],[.38,-.36],[.56,0]],t),through([[0,0],[.14,-.1],[.3,.12],[.56,0]],t)]:k.back==='elbow'?[through([[0,0],[.14,-.03],[.27,-.02],[.5,0]],t),through([[0,0],[.13,-.09],[.27,.13],[.5,0]],t)]:[through([[0,0],[.4,.03],[.56,-.07],[.86,0]],t),through([[0,0],[.3,-.1],[.42,-.16],[.56,.2],[.86,0]],t)]
+  k.view??=[0,0];pitch+=w[0]-k.view[0];yaw+=w[1]-k.view[1];k.view=w;hero.dip=Math.max(hero.dip,k.back==='sweep'?.26*sin(PI*clamp(t/.5,0,1)):k.back==='elbow'?.06*sin(PI*clamp(t/.4,0,1)):0)
+  if(!k.struck&&t>BACK[k.back].lands)hitsBack(k)}
+ if(k.meet&&!k.met&&k.t>=k.meet)meets(k)
+ if(k.strike&&!k.struck&&k.t>k.meet+.1){k.struck=true;punch(k.side>0?'jab':'cross')}}
+// Where they land: the way the keys point, and without one over a drop, into somebody else who wants a fight, or straight
+// back behind the player. Never forwards. If there is a wall, it is the nearest way that is free.
 function aim(k){
- let keyed=steer(),want=0
- if(keyed!==null){want=turnTo(keyed,k.away);if(Math.abs(want)>1.8)want=!keys.a===!keys.d?0:Math.sign(want)*1.6}
- if(k.want===want)return
- let was=k.want;k.want=want;k.over=ledge(k.away,keyed===null?null:want);k.path=null
+ let way=wish(k.away);if(k.asked===way)return
+ let first=k.asked===undefined,want=way??company(k);k.asked=way;k.over=ledge(k.away,way);k.path=null
  let open=k.over?turnTo(k.over.to,k.away):[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.4,-2.4,3.1].map(a=>want+a).find(a=>{let u=sin(k.away+a),w=cos(k.away+a)
   return Math.abs(a)<1.8&&[.6,1.2,1.8].every(d=>!blocked(person.x+u*d,person.z+w*d))&&clearPath(person.x,person.z,person.x+u*1.9,person.z+w*1.9,.3,true)===1&&!between({x:person.x+u*1.9,z:person.z+w*1.9},GRAB)})
- k.shut=open===undefined;if(k.shut&&was!==undefined){k.shut=false;return}open??=0 // walls all round
+ k.shut=open===undefined;if(k.shut&&!first){k.shut=false;return}open??=0 // walls all round
  let to=k.away+open,view=Math.atan2(-sin(to),-cos(to)),by=turnTo(view,k.yaw)
  if(Math.abs(by)>2.7)by=k.side*((k.side*by+2*PI)%(2*PI)) // all the way round: under the caught arm
  Object.assign(k,{by,way:Math.sign(by)||k.side,D:V3(sin(to),0,cos(to)),R:V3(-cos(to),0,sin(to)),turn:turnTo(to,k.facing)})}
+// The way to somebody else close enough to be knocked over, or straight back
+function company(k){
+ let best=0,near=2.4
+ for(let o of fighting()){let d=hypot(o.x-person.x,o.z-person.z),way=turnTo(Math.atan2(o.x-person.x,o.z-person.z),k.away);if(o!==k.h&&!o.rag&&!o.brawl.lay&&!o.brawl.rise&&d<near&&d>.7&&Math.abs(way)<1.8){near=d;best=way}}
+ return best}
 // A drop close enough to be thrown over, with or without a railing or a low wall in front of it: which way, how far the
 // edge is and how deep it goes. Never forwards, and only the way the keys point to, if there is one.
-const BRINK={near:1.6,deep:1.3,rail:1.25}
+const BRINK={near:1.6,deep:1.3,rail:1.25},FALL=2 // FALL: the hits a fall counts for, and one more for each metre
 function ledge(away,want=null){
  let {floor,free,first}=onfoot.solids,{x,z}=person,y=hero.y,best=null,low=(X,Z)=>floor(X,Z,y+BRINK.rail)<y-BRINK.deep
  for(let a of [0,.35,-.35,.7,-.7,1.1,-1.1,1.5,-1.5]){
@@ -308,13 +442,13 @@ function flingOff(h,k){
  let go=h.rag.vel.reduce((n,v)=>n+v.x*D.x+v.z*D.z,0)/15,rise=h.rag.vel.reduce((n,v)=>n+v.y,0)/15,more=clamp(go,2.4,3.6)-go
  for(let v of h.rag.vel){v.x+=D.x*more;v.z+=D.z*more;v.y+=clamp(rise,-1,1)-rise}
  Object.assign(b,{rag:h.rag,act:'down',t:0,wait:1e9,out:false,arm:0,guard:0,reel:null,rock:null,lay:null});h.hit=null;h.tossed=false;front.delete(h)
- CITY.response?.hit(h);alarm(h.x,h.z,h.jacker,2)}
+ CITY.response?.hit(h);alarm(h.x,h.z,h.jacker||h.robber,2)}
 function plunge(h,dt){
  let b=h.brawl,o=b.flung,was=h.drop||0;if(!o){h.move=null;return live(h,dt)}
  if(h.rag&&!o.down)for(let v of h.rag.vel)v.y+=11*dt // the body and the place it is measured from fall together
  o.moving=true;try{CITY.climbers.move(h,dt,()=>null)}finally{o.moving=false}
  if(h.rag&&!o.down&&was>1&&!h.drop){ // down
-  let deep=o.top-h.up;o.down=true;b.hp-=2+deep;b.t=0;b.out=b.hp<=0;b.wait=b.out?chance(14,22):1+.2*deep
+  let deep=o.top-h.up;o.down=true;b.hp-=FALL+deep;b.t=0;b.out=b.hp<=0;b.wait=b.out?chance(14,22):1+.2*deep
   for(let v of h.rag.vel)v.y-=Math.min(was,12)
   h.rag.impact=6+was;impactSound('punch',Math.min(12,5+was),h)}
  if(!h.rag&&!b.rise&&h.brawl&&(o.move||h.up===undefined)){h.move=o.move;b.flung=null}}
@@ -322,7 +456,7 @@ function caught(h){let o=h.brawl.flung;h.move=o.move;h.up=o.up;h.lift=undefined;
 // R behind someone, in a fight or just out walking: a quick step up to them, then both hands on the shoulders, and they are pulled over backwards to lie at the player's feet
 const turned=()=>{
  let [lx,lz]=looking(),best=null,near=2.5
- for(let h of people){if(h.rag||h.tossed||h.rest||h.baton||h.brawl&&(h.brawl.out||h.brawl.rise||h.brawl.act==='still'))continue
+ for(let h of people){if(h.rag||h.tossed||h.rest||h.baton||h.crew||h.brawl&&(h.brawl.out||h.brawl.rise||h.brawl.act==='still'))continue
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz),r=h.yaw??h.r;if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.75&&(dx*sin(r)+dz*cos(r))/d>.4&&Math.abs(hero.y-(h.up??ground(h.x,h.z)))<.5&&clearPath(person.x,person.z,h.x,h.z,.1,true)===1&&!between(h,GRAB)){near=d;best=h}}
  // not past someone who is squaring up in front
  return best&&fighting().some(h=>{let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);return h!==best&&!h.rag&&d<near&&(dx*lx+dz*lz)/d>.75})?null:best}
@@ -362,14 +496,14 @@ function pulled(h,dt,k){
  h.x=x;h.z=z;h.yaw=h.r=facing}
 // A body tipping over backwards as one. The hips are at x, y, z above the ground, the trunk leans by that angle, and the
 // feet are heel in front of the hips. s and c: the way they face. sink: how far they are down, 0 to 1
-function tipped(h,dt,k,{t,x,y,z,s,c,lean,sink,heel}){
+function tipped(h,dt,k,{t,x,y,z,s,c,lean,sink,heel,lift:kicks=1}){
  let q=h.q,P=k.pose,B=h.body,C=cos(lean),S=sin(lean)
  let set=(i,a,u,f)=>q[i].set(x+c*a+s*f,Math.max(.06,u),z-s*a+c*f)
  for(let i of [0,1,2,3,6,9,12]){let a=P[i][0],u=P[i][1]-P[0][1],f=P[i][2],L=i===2?1-.2*(1-sink):1,cc=cos(lean*L),ss=sin(lean*L);set(i,a,y+u*cc+f*ss,f*cc-u*ss)}
  // the legs follow as one with the body, heels on the ground, and kick up as the back lands
  let A=B?B.upper*h.scale:.28,E=B?B.fore*h.scale:.25,L=B?B.thigh*h.scale:.4,N=B?B.shin*h.scale:.4
  for(let j of [3,6]){
-  let p=P[j+2],on=heel+p[2]*(1-sink),lift=(j===3?.2:.09)*sin(PI*smooth((t-.4)/.4)),l=L+N,down=q[j].y-p[1]-lift,far=Math.sqrt(Math.max(.01,(l*.985)**2-down*down)),f=Math.min(on,far)
+  let p=P[j+2],on=heel+p[2]*(1-sink),lift=(j===3?.2:.09)*kicks*sin(PI*smooth((t-.4/kicks)/.4)),l=L+N,down=q[j].y-p[1]-lift,far=Math.sqrt(Math.max(.01,(l*.985)**2-down*down)),f=Math.min(on,far)
   s3.set(q[j].x+c*(p[0]-P[j][0])+s*f,p[1]+lift,q[j].z-s*(p[0]-P[j][0])+c*f);reach(q,j,s3.clone(),V3(s*.3,1,c*.3),L,N)}
  for(let j of [9,12]){let side=Math.sign(P[j][0])||1,p=P[j+2],w=smooth((t-.08)/.25),u=[side*.42,.12,.34],a=p[0]+(u[0]-p[0])*w,v=p[1]-P[0][1],f=p[2],e=P[j][1]-P[0][1]
   v+=(e+u[1]-v)*w;f+=(u[2]-f)*w;s3.set(x+c*a+s*(f*C-v*S),Math.max(.06,y+v*C+f*S),z-s*a+c*(f*C-v*S));reach(q,j,s3.clone(),V3(c*side,-.6,-s*side),A,E)}
@@ -419,6 +553,11 @@ function shovedPast(h,dt,k){
  tipped(h,dt,k,{t:t*PULL.slam,x,y,z,s:sin(facing),c:cos(facing),lean:Math.min(1.5,fall+.3*sin(PI*smooth(t/.8))),sink,heel:tall*sin(fall)})
  h.x=x;h.z=z;h.yaw=h.r=facing}
 // The hands let go: the player is free, and the rest of the fall goes on without them
+const SWEPT=.42 // seconds, about as long as anybody takes to fall from standing
+function sweptDown(h,dt,k){
+ let t=Math.min(k.t,SWEPT)/SWEPT,tall=k.pose[0][1],fall=1.47*smooth(t)**.9,facing=k.facing+.5*smooth(t),on=.22*t
+ tipped(h,dt,k,{t:t*PULL.slam,x:k.from[0]+k.D.x*on,y:Math.max(.13,tall-4.9*(t*SWEPT)**2),z:k.from[1]+k.D.z*on,s:sin(facing),c:cos(facing),lean:fall,sink:smooth((t-.35)/.6),heel:tall*sin(fall)*1.1,lift:2.4})
+ h.yaw=h.r=facing}
 function letGo(){
  let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,since:0,now:true};toss=null;hero.held=false;loose=k;falling.push(k)
  k.h.brawl.wait=0}
@@ -426,7 +565,7 @@ function fall(dt){
  // The hands count for themselves: the fall can be over early, when somebody hits the one who is falling
  if(loose&&((loose.gone.since+=dt)>.16||toss||!walk||hero.mode!=='foot'))loose=null
  for(let k of [...falling]){
-  let h=k.h,b=h.brawl,end=k.past?PAST.slam:k.back?PULL.slam:TOSS.slam;if(k.gone.now){k.gone.now=false;continue}k.t+=dt*(k.rate||1) // the frame they were let go in has been counted
+  let h=k.h,b=h.brawl,end=k.swept?SWEPT:k.past?PAST.slam:k.back?PULL.slam:TOSS.slam;if(k.gone.now){k.gone.now=false;continue}k.t+=dt*(k.rate||1) // the frame they were let go in has been counted
   if(h.rag||b?.act!=='tossed'){falling.splice(falling.indexOf(k),1);if(!b?.lay)h.tossed=false;backDown(k);continue}
   // whoever stands where they come down
   if(k.back?k.side:k.t>.72&&!k.over)shove(h,k.D.x*4.5,k.D.z*4.5,k.met??=new Set(),.85)
@@ -434,7 +573,7 @@ function fall(dt){
   if(k.over){falling.splice(falling.indexOf(k),1);flingOff(h,k);continue}
   // nothing of this holds up a player who is already on to the next thing
   let speed=k.speed,was=[stop,slow,hero.roll,hero.jolt,vx,vz],near=clamp(1.6-hypot(h.x-person.x,h.z-person.z)/3,0,1);vx=vz=0
-  land(h,k.D.x,k.D.z,'toss');[stop,slow,hero.roll,hero.jolt,vx,vz]=was;hero.jolt-=1.5*near
+  land(h,k.D.x,k.D.z,k.swept?'sweep':k.back?'pull':'toss',k.well&&'well');[stop,slow,hero.roll,hero.jolt,vx,vz]=was;hero.jolt-=1.5*near
   if(h.rag&&speed)h.rag.vel.forEach((v,i)=>v.copy(speed[i]).multiplyScalar(.5))
   impactSound('land',k.back?11:12,h);impactSound('punch',k.back?8:10,h);falling.splice(falling.indexOf(k),1)}}
 // a smooth curve through [time, value] keys
@@ -450,6 +589,7 @@ const beyond=d=>({...OVER,ahead:[[.3,-.46],[.5,-.32],[.68,-.02],[.82,.5*(d+.45)]
 const U_=V3(),F_=V3(),A_=V3()
 function carry(h,dt,k){
  if(k.past)return shovedPast(h,dt,k)
+ if(k.swept)return sweptDown(h,dt,k)
  if(k.back)return pulled(h,dt,k)
  let o_=k.gone||{x:person.x,y:hero.y,z:person.z},b=h.brawl,t=Math.min(k.t,TOSS.slam),w=smooth((t-.06)/.34),yaw_=k.facing+k.turn*w,q=h.q,OVER_=k.over?k.path||=beyond(k.over.d):OVER
  let {D,R}=k,off=k.side*through(OVER_.side,t),fwd=through(OVER_.ahead,t)
@@ -522,10 +662,17 @@ function lie(h,dt){
  if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}
 function hurt(h){
  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1
+ if(h.brawl.kind==='shove'){ // back out of reach, with the fists out of the way
+  if(hero.grounded&&!hero.slide)hero.dodge={t:0,T:.24,ux:dx/l,uz:dz/l,go:SWING.shove.push,side:0};else{vx+=dx/l*3;vz+=dz/l*3}
+  flinch=clock+.45;pressed=-9;combo_.n=0;for(let o of arms)if(o.blow<o.T){o.blow=Math.max(o.blow,o.T*.7);o.struck=true}
+  hero.jolt=-3;hero.dip=Math.max(hero.dip,.1);hero.roll+=chance(-.05,.05);stop=.04;impactSound('land',10,person);if(toss)loseGrip();return}
  let up=legsAt(h);hero.roll+=h.brawl.hand?-.11:.11;if(!up){let push=h.brawl.swing?.push??2.2;vx+=dx/l*push;vz+=dz/l*push}
- bruise(chance(.13,.2)*(h.baton?1.25:1)*(h.brawl.swing?.hurt??1)*(up?.5:1));if(up)knockOff()} // pulled down by the legs
+ // a real blow in the middle of a punch of the player's own hurts more, and the punch is over
+ let caught=!quick(h.brawl)&&arms.some(o=>PUNCHED[o.kind]&&o.blow<o.T);if(caught){flinch=clock+TRADE.flinch;pressed=-9;combo_.n=0;for(let o of arms)if(o.blow<o.T)o.blow=Math.max(o.blow,o.T*.7);if(!h.baton&&Math.random()<TRADE.again)h.brawl.more||=1}
+ bruise(chance(.13,.2)*(h.baton?1.25:1)*(h.brawl.swing?.hurt??1)*(up?.5:1)*(caught?TRADE.takes:1));if(up)knockOff()} // pulled down by the legs
+let flinch=-9
 function bruise(much){
- health-=much;hurtAt=clock;flash=1;hero.jolt=-3.8;combo=0;stop=Math.max(stop,.05)
+ health-=much;hurtAt=clock;flash=1;hero.jolt=-3.8;stop=Math.max(stop,.05)
  impactSound('punch',9,person);if(toss)loseGrip()
  knockedOut()}
 function knockedOut(){if(health<=0){health=0;out={t:0,done:false};kick=null;if(toss)endToss();keys={};knockOff()}}
@@ -569,16 +716,20 @@ let noticed=0
 function notice(slower=1){
  if(clock-noticed<.2)return;noticed=clock
  let h=personAhead(2.1,.7),b=h?.brawl
- if(!b||!b.fights||b.out||b.rise||b.lay||h.rag)return
- // nobody stands there for blow after blow: after two in a row they cover up or get out of the way
- if(b.act==='stun'&&b.taken>1&&b.t>(b.reel?.4:.1)&&Math.random()<.85){
-  let s=styleOf(h);b.taken=0;b.reel=null;h.hit=null
-  if(Math.random()<s.slip/(s.slip+s.guard+.15))slip(h)
-  if(b.act!=='slip')cover(h,chance(.45,.8),1)
-  return}
+ if(!b||!b.fights||b.out||b.rise||b.lay||h.rag||clock<b.open)return
  if(clock<(b.calm||0)||!['square','back','recover'].includes(b.act)||b.wait>0)return
  let s=styleOf(h),p=Math.random()/slower
- if(p<s.slip)slip(h);else if(p<s.slip+s.guard&&slower===1)cover(h,chance(.55,1),0)}
+ if(p<s.slip)slip(h);else if(p<s.slip+s.guard&&slower===1)cover(h,chance(.55,1),0,Math.random()*2<(s.does?.turn||0)/2)}
+// Nobody stands there for blow after blow. After as many punches in a row as they can stand, they get their arms up, turn the next
+// one aside, slip away, step back, push the player off or hit straight back, and no punch stops that.
+const stands=h=>{let [a,b]=styleOf(h).stand||[2,3];return a+Math.floor(Math.random()*(b-a+1))}
+function fedUp(h){
+ let b=h.brawl,does=styleOf(h).does||STYLES.brawler.does,p=Math.random()*Object.values(does).reduce((n,v)=>n+v,0),way=Object.keys(does).find(k=>(p-=does[k])<=0)||'cover'
+ b.enough=0;b.taken=0;b.stand=null;b.reel=null;h.hit=null
+ if(way==='slip'){slip(h);if(b.act==='slip')return}
+ if(way==='back'){b.act='back';b.t=0;b.hold=chance(.25,.45);b.arm=0;b.soon=true;return}
+ if((way==='shove'||way==='through')&&answer(h,true,way==='shove'&&way))return
+ cover(h,chance(.7,1.1),0,way==='turn')}
 // A jumping kick is easy to see coming: whoever it is meant for may step aside or take it on the arms. Asked once for each jump.
 const JUMP_REST=1.1
 function seeJump(k){
@@ -587,7 +738,27 @@ function seeJump(k){
   let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d>far||(dx*lx+dz*lz)/(d||1)<.7)continue
   k.seen.add(h);let s=styleOf(h),p=Math.random(),aside=s.slip*.9+.12
   if(p<aside)slip(h);else if(p<aside+s.guard*.8+.12)cover(h,chance(.6,.9),1)}}
-function cover(h,hold,held){let b=h.brawl;b.act='block';b.t=0;b.arm=0;b.hold=hold;b.held=held;b.calm=clock+hold+chance(.8,1.7)}
+// takes: how many punches they take on the arms before they answer. turns: the next one they turn aside, see foil()
+// Some wait behind their arms for the next punch: a forearm meets it on the way, the player's arm flies wide, and their
+// own blow follows while it is still out there. Not against a punch at a run, which goes through.
+const FOILED=.4 // seconds without a fist for the player. The blow that follows can be dodged or countered as ever
+function foil(o){
+ let h=personAhead(1.75,.7),b=h?.brawl
+ if(b?.act==='block'&&b.turns&&b.t>.08&&!h.rag&&hypot(vx,vz)<FLOW){b.turns=false;b.foil={at:clock+o.lands*.9,o,met:false}}}
+function foiling(h){
+ let b=h.brawl,f=b.foil,{o}=f;if(clock<f.at)return
+ if(!f.met){
+  f.met=true;if(b.act!=='block'||o.struck){b.foil=null;return}
+  let n=o.i?1:0;o.struck=true;o.aside=clock;flinch=clock+FOILED;pressed=-9;combo_.n=0;hero.roll+=o.i?-.08:.08;hero.jolt=-2.2;stop=.04;impactSound('land',9,h);impactSound('punch',4,h)
+  b.act='square';b.t=0;b.cool=.2
+  if(h.crew||swinging()<together()){attack(h,h.baton?0:pick(h,from(h,1-n).filter(k=>k!=='jab')));Object.assign(b,{feint:false,sure:true,more:0,long:chance(.42,.54)});if(!h.baton)b.hand=1-n;front.add(h)}}
+ if(clock>f.at+.34)b.foil=null}
+// The forearm that does it, on top of the stance: up against the inside of the player's wrist, and outwards with it
+function foilArm(h){
+ let b=h.brawl,f=b.foil,{q}=h,n=f.o.i?1:0,j=n?12:9,B=h.body,k=h.scale||1,u=clock-f.at,w=smooth((u+.08)/.07)*(1-smooth((u-.18)/.15));if(w<=0)return
+ let [lx,lz]=looking(),out=n?1:-1;s3.copy(f.o.at);s3.x+=-lz*-out*.05+lx*.04;s3.z+=lx*-out*.05+lz*.04;s3.y+=.11-(h.up??ground(h.x,h.z));s3.sub(q[j+2]).multiplyScalar(w).add(q[j+2])
+ reach(q,j,s3.clone(),V3(-lz*out*.35,-1,lx*out*.35),B?B.upper*k:.28*k,B?B.fore*k:.25*k)}
+function cover(h,hold,held,turns=false){let b=h.brawl;b.act='block';b.t=0;b.arm=0;b.hold=hold;b.held=held;b.takes=held+(Math.random()<.5?1:2);b.turns=turns;b.calm=clock+hold+chance(.8,1.7)}
 // Out of the way, mostly to the side, and then in again from there
 function slip(h){
  let b=h.brawl,dx=h.x-person.x,dz=h.z-person.z,l=hypot(dx,dz)||1,ways=[b.side,-b.side]
@@ -643,18 +814,21 @@ function pick(h,only){
  if(h.baton)return 'hook'
  let m=styleOf(h).moves,l=Object.keys(m).filter(k=>k!=='charge'&&(!only||only.includes(k))),w=k=>m[k]*(k===h.brawl.kind?.2:1)*(k===lastKind?.4:1),p=Math.random()*l.reduce((n,k)=>n+w(k),0)
  for(let k of l)if((p-=w(k))<=0)return k
- return 'jab'}
+ return only?.[0]||'jab'}
 function attack(h,as){
  let b=h.brawl,s=styleOf(h),kind=as||pick(h);lastKind=kind;gap=chance(...APART);b.mood=null;b.bluff=false
- b.swing=SWING[kind];b.kind=kind=kind==='step'?'jab':kind;b.act='wind';b.t=0;b.long=chance(...b.swing.long);b.hand=b.hand||h.baton?0:1;b.done=false
- b.sure=false;let punch=kind==='jab'||kind==='hook'||kind==='upper';b.feint=PUNCHES.includes(kind)&&Math.random()<s.feint;b.more=!h.baton&&punch&&Math.random()<s.double*(h.combos??(h.crew?1.2:.55))?Math.random()<.4?2:1:0
- if(b.more&&!b.feint&&!as&&Math.random()<.7){b.kind='jab';b.swing=SWING.jab;b.long=chance(...SWING.jab.long)} // a one-two mostly starts with a jab
+ b.swing=SWING[kind];b.kind=kind=kind==='step'?'jab':kind;b.act='wind';b.t=0;b.long=chance(...b.swing.long);b.hand=handFor(h,kind);b.done=false
+ b.sure=false;let punch=kind!=='heavy'&&PUNCHES.includes(kind);b.feint=PUNCHES.includes(kind)&&!quick(b)&&Math.random()<s.feint;b.more=!h.baton&&punch&&Math.random()<s.double*(h.combos??(h.crew?1.2:.55))?Math.random()<.4?2:1:0
+ if(b.more&&!b.feint&&!as&&Math.random()<.7){b.kind='jab';b.swing=SWING.jab;b.hand=handFor(h,'jab');b.long=chance(...SWING.jab.long)} // a one-two mostly starts with a jab
  if(offScreen(h))b.long+=.22 // out of sight they give a little more time
  lastSwing=clock}
-// Straight back after a block or a slip. A punch doesn't stop this one: dodge it, catch it or kick.
-function answer(h){
+// Straight back after a block, a slip or some punches in a row. A punch doesn't stop this one: dodge it, catch it or kick. heavy: no quick jab
+function answer(h,heavy,as){
  if(!h.crew&&swinging()>=together()||!walk||out||Math.abs(hero.y-(h.up??ground(h.x,h.z)))>1.1)return false
- attack(h,pick(h,['jab','hook','upper']));let b=h.brawl;b.feint=false;b.sure=true;b.long=chance(.4,.52);front.add(h);return true}
+ attack(h,as||pick(h,heavy&&Math.random()<.8?['cross','hook','upper']:['jab','cross','hook','upper']));let b=h.brawl;b.feint=false;b.sure=true;if(!quick(b))b.long=chance(.4,.52);front.add(h);return true}
+// After a push or a step back: in again at once, from further off, with a blow that can be countered
+function comeBack(h){let b=h.brawl;b.act='square';if(!answer(h,true))return false;if(!quick(b)&&!h.baton)b.swing={...b.swing,lunge:6.4,reach:Math.max(1.8,b.swing.reach||0)};return true}
+const MISSED=.75 // how long somebody is open whose blow hit nothing: no covering up, and punches count for half a hit more, as after a counter
 let lastSwing=-9,lastKind='',gap=0,nextCharge=0
 const swinging=()=>{let n=0;for(let h of brawlers)if(!h.rag&&(h.brawl.act==='wind'||h.brawl.act==='strike'||h.brawl.act==='fake'))n++;return n}
 function offScreen(h){let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz)||1;return(-sin(yaw)*dx-cos(yaw)*dz)/d<.62}
@@ -799,7 +973,8 @@ function knockOff(){
 function live(h,dt){
  if(h.brawl.flung?.moving===false)return plunge(h,dt) // also where nobody asks h.move, as in city/mall.js
  let b=h.brawl,p=walk?person:pos,dx=p.x-h.x,dz=p.z-h.z,d=hypot(dx,dz)||1e-3
- b.t+=dt
+ if(b.still>0){b.still-=dt;return} // see weight()
+ b.t+=dt;if(h.spare||b.draw)drawSpare(h)
  if(h.rag){
   b.lay=null;h.tossed=false
   if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';front.delete(h);if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}} // the car
@@ -814,12 +989,14 @@ function live(h,dt){
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
  if(b.act==='tossed'){let k=holds(h);if(k){carry(h,dt,k);armsOut(h);noWhip(h,dt,k);return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
- if(b.push){let k=Math.exp(-dt*7),[u,w]=b.push,X=h.x+u*dt,Z=h.z+w*dt;let hits=blocked(X,Z);if(!hits){h.x=X;h.z=Z}b.push=hypot(u,w)<.2?null:[u*k,w*k]
+ if(b.wide&&!b.wide.off&&b.act==='stun'&&d>WIDE.near){ // the step they were taking with the blow
+  let left=b.wide.at+b.wide.meet-clock,step=Math.min(d-WIDE.near,left>0?(d-WIDE.near)*dt/Math.max(dt,left):0,5*dt),X=h.x+dx/d*step,Z=h.z+dz/d*step;if(step>0&&!blocked(X,Z)){h.x=X;h.z=Z}}
+ if(b.push){let k=Math.exp(-dt*(b.reel?.hard?4:7)),[u,w]=b.push,X=h.x+u*dt,Z=h.z+w*dt;let hits=blocked(X,Z);if(!hits){h.x=X;h.z=Z}b.push=hypot(u,w)<.2?null:[u*k,w*k]
   if(b.reel?.hard)face(h,Math.atan2(u,w),dt,13) // pulled along by the arm
   if(b.reel&&hypot(u,w)>2){
    if(hits&&!blocked(h.x,h.z)){let was_=b.reel;b.reel=null;b.push=null;let {hard,car}=was_;land(h,-u,-w,hard?'smash':'slam');if(hard){if(b.reel)Object.assign(b.reel,{x:u/hypot(u,w),z:w/hypot(u,w),deep:.35});impactSound('land',11,h);if(car)impactSound('car',8,h)}if(h.rag)return} // into a wall
    else if(shove(h,u,w,b.reel.met))b.push=[u*.4,w*.4]}} // into somebody else, who stumbles too
- if(b.act==='stun'){if(b.t>(b.reel?.T||.46)){b.reel=null;b.act=b.fights?'square':'flee';b.t=0;b.cool=Math.max(b.cool,chance(.15,.7))
+ if(b.act==='stun'){if(b.enough&&clock>b.enough&&level&&d<2.6&&!(clock<b.open))fedUp(h);else if(b.t>(b.wide&&!b.wide.off?WIDE.T:b.reel?.T||.46)){b.enough=0;b.reel=null;b.act=b.fights?'square':'flee';b.t=0;b.cool=Math.max(b.cool,chance(.15,.7))
   if(b.fights&&!b.spent&&!h.tough&&b.hp<=Math.max(1,b.hp0*.34)&&!h.crew){b.spent=true;if(Math.random()<styleOf(h).nerve){b.act='back';b.hold=chance(1.4,2.8);front.delete(h)}}}}
  else if(b.act==='flee'){
   if(b.wait>0){b.wait-=dt;h.speed=1}
@@ -855,10 +1032,10 @@ function live(h,dt){
    if(!mine&&b.cool<=0&&free_&&d<3.2&&level&&!out&&offScreen(h)&&Math.random()<dt*(.35+style.flank))front.add(h)
    if(b.act==='square'&&mine&&free_&&!behind&&d<(h.baton?1.85:1.6)&&level&&b.cool<=0&&!out)attack(h)}
   else if(b.act==='stone')throwing(h,dt)
-  else if(b.act==='block'){h.speed=1;if(d<1.05)go(h,-dx,-dz,.8,dt);if(b.t>b.hold){b.act='square';b.t=0;if(!b.held||d>1.9||Math.random()>.8||!answer(h))b.cool=Math.max(b.cool,.3)}}
-  else if(b.act==='slip'){let k=1-b.t/.42;if(k>0)go(h,...b.dash,2.9*k+.3,dt);else{b.act='square';b.t=0;if(d<1.9&&Math.random()<.6)answer(h)}}
-  else if(b.act==='back'){b.guard=1;if(d<5)go(h,-dx+dz*b.side*.4,-dz-dx*b.side*.4,2.3,dt);else h.speed=1;if(b.t>b.hold){b.act='square';b.t=0;b.cool=chance(.2,.9)}}
-  else if(b.act==='fake'){b.arm=-1+smooth(b.t/.13);h.speed=1;if(b.t>.17){b.act='wind';b.t=0;b.arm=0;if(!h.baton)b.hand=1-b.hand;b.long=chance(.34,.5)}}
+  else if(b.act==='block'){h.speed=1;if(d<1.05)go(h,-dx,-dz,.8,dt);if(b.t>b.hold&&!b.foil){b.act='square';b.t=0;b.turns=false;if(!b.held||d>1.9||!answer(h,true,Math.random()<.35&&'shove'))b.cool=Math.max(b.cool,.3)}}
+  else if(b.act==='slip'){let k=1-b.t/.42;if(k>0)go(h,...b.dash,2.9*k+.3,dt);else{b.act='square';b.t=0;if(d<1.9&&Math.random()<.75)answer(h,true)}}
+  else if(b.act==='back'){b.guard=1;if(d<5)go(h,-dx+dz*b.side*.4,-dz-dx*b.side*.4,2.3,dt);else h.speed=1;if(b.t>b.hold){let soon=b.soon&&d<3;b.soon=false;b.act='square';b.t=0;b.cool=chance(.2,.9);if(soon)comeBack(h)}}
+  else if(b.act==='fake'){b.arm=-1+smooth(b.t/.13);h.speed=1;if(b.t>.17){b.act='wind';b.t=0;b.arm=0;b.hand=1-b.hand;b.kind=pick(h,from(h,b.hand).filter(k=>k!=='jab'));b.swing=SWING[b.kind];b.long=chance(.36,.5)}}
   else if(b.kind==='charge'&&(b.act==='wind'||b.act==='strike')){ // head down, then straight on, wherever the player has gone by then
    if(b.act==='wind'){h.speed=1;b.arm=-smooth(b.t/.3);if(b.bluff&&b.t>.3){b.bluff=false;b.act='square';b.t=0;b.arm=0;b.cool=chance(.1,.7)}else if(b.t>b.long){b.act='strike';b.t=0;b.run=[dx/d,dz/d];impactSound('run',5,h)}}
    else{b.arm=1;let moved=go(h,...b.run,6.4,dt);h.r=Math.atan2(...b.run)
@@ -867,12 +1044,15 @@ function live(h,dt){
   else if(b.act==='wind'){b.arm=-smooth(b.t/(b.kind==='heavy'?.34:.2))*(b.kind==='heavy'?1.3:1);h.speed=1;if(d>1.3)go(h,dx,dz,b.swing===SWING.step?3.4:1.4,dt);if(b.feint&&b.t>.27){b.feint=false;b.act='fake';b.t=0}else if(b.t>b.long){b.act='strike';b.t=0}}
   else if(b.act==='strike'){
    b.arm=-1+2*smooth(b.t/.11);if(d>1.05&&b.t<.12)go(h,dx,dz,b.swing?.lunge??3,dt)
-   if(!b.done&&b.t>.08){b.done=true;if(d<(h.baton?2:b.swing?.reach??1.7)&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck&&(legs||!between(h,[b.kind==='kick'?.9:1.3])))hurt(h)}
-   if(b.t>(b.more?.15:.2)){if(b.more&&d<2){b.last={n:b.hand,kind:b.kind,at:clock};b.more--;b.hand=1-b.hand;b.kind=b.more?'jab':pick(h,['jab','hook','upper']);b.swing=SWING[b.kind];b.act='wind';b.t=0;b.arm=0;b.done=false;b.long=chance(.26,.34);lastSwing=clock}else{b.act='recover';b.t=0}}}
+   if(!b.done&&b.t>.08){b.done=true;if(d<(h.baton?2:b.swing?.reach??1.7)&&level&&clock>safeUntil&&!hero.slide&&!hero.tuck&&(legs||!between(h,[b.kind==='kick'?.9:1.3])))hurt(h);else if(!quick(b)&&!b.more&&level)b.open=clock+MISSED}
+   if(b.t>(b.more?.15:.2)){if(b.kind==='shove'&&Math.random()<.75&&comeBack(h));else if(b.more&&d<2){b.last={n:b.hand,kind:b.kind,at:clock};b.more--;b.hand=1-b.hand;b.kind=pick(h,from(h,b.hand));b.swing=SWING[b.kind];b.act='wind';b.t=0;b.arm=0;b.done=false;b.long=quick(b)?chance(.2,.28):chance(.34,.46);lastSwing=clock}else{b.act='recover';b.t=0}}}
   else if(b.act==='recover'){b.arm=1-smooth(b.t/.3);h.speed=1;if(b.t>.45+(b.swing?.after||0)){b.act='square';b.cool=(Math.random()<.22?chance(.1,.35):chance(...styleOf(h).rest))*(h.pause??1);b.t=0;b.arm=0;if(Math.random()<.6)front.delete(h)}}}
  if(d<.62&&hero.y-(h.up??ground(h.x,h.z))<1.6&&walk){let k=(.62-d)*Math.min(1,dt*12)/d,X=h.x-dx*k,Z=h.z-dz*k;if(!blocked(X,Z)){h.x=X;h.z=Z}}
  if((b.reel||b.act==='stun'&&b.push&&b.push[0]*sin(h.r)+b.push[1]*cos(h.r)<0)&&h.beat!==undefined){let was=h.beat;pose(h);h.beat=2*was-h.beat}else pose(h) // the feet step backwards
- stance(h,dt);if(b.reel)reel(h);if(b.rock)rocking(h,dt);armsOut(h);trail(h,dt)}
+ if(b.foil)foiling(h)
+ stance(h,dt);if(b.foil)foilArm(h);if(b.wide)turnedAside(h);if(b.reel)reel(h);if(b.rock)rocking(h,dt)
+ if(parry?.back==='disarm'&&parry.h===h&&parry.t<.2){let B=h.body,k=h.scale;s3.set(-.12,-.16,-.6).applyQuaternion(cam.quaternion).add(cam.position);s3.y-=h.up??ground(h.x,h.z);reach(h.q,9,s3.clone(),V3(0,-1,0),B?B.upper*k:.28*k,B?B.fore*k:.25*k)} // by the wrist
+ armsOut(h);trail(h,dt)}
 // How a blow goes through somebody. Head, chest and hips are three springs in a row: the part that is hit goes first and
 // pulls the next one along, the arms trail behind, and all of it comes to rest by itself. A second blow adds to the
 // first. Each is a rotation in the world, as an axis times an angle.
@@ -958,6 +1138,34 @@ function reel(h){
  let B=h.body,A=B?B.upper*h.scale:.28,E=B?B.fore*h.scale:.25
  for(let j of [9,12]){s3.set(q[j].x-r.x*.42,q[j].y-.2,q[j].z-r.z*.42).lerp(q[j+2],1-Math.min(1,a*1.3));reach(q,j,s3.clone(),V3(0,-1,0),A,E)}}
 
+// Somebody whose blow was turned aside: how long they are off balance, how far the trunk turns after the arm and leans on, in radians, and
+// where both hands are, as metres to their own side, up and forward from the middle of the shoulders. Times count from the touch.
+const WIDE={T:1.2,near:.98,twist:[[-.1,-.15],[0,-.5],[.1,0],[.24,.65],[.5,.55],[.8,.22],[1.1,0]],lean:[[-.1,.04],[0,.12],[.14,.28],[.32,.34],[.6,.2],[1.1,0]],
+ arm:[[.1,.5,.08,.36],[.22,.7,.12,.02],[.5,.62,-.12,.02],[.8,.36,-.3,.2],[1.1,.13,.02,.3]],other:[[0,.13,.02,.28],[.12,.22,-.06,.32],[.3,.42,-.2,.28],[.55,.36,-.3,.26],[1.1,.13,.02,.3]],leg:[[.1,.42,.4,.5],[.24,.5,.22,.3],[.42,.26,.08,.18]]}
+function turnedAside(h){
+ let b=h.brawl,o=b.wide,{q}=h,B=h.body,k=h.scale||1,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,t=clock-o.at,u=t-o.meet,w=o.off?1-smooth((clock-o.off)/.15):1-smooth((u-.95)/.15),side=o.n?1:-1,j=o.n?12:9,leg=o.kind==='kick'
+ if(w<=0||b.act!=='stun'&&!o.off){b.wide=null;return}
+ let on=smooth(t/.05)*w,twist=side*through(WIDE.twist,u)*on*(leg?.7:1),lean=through(WIDE.lean,u)*on*(leg?.5:1),hip=q[0]
+ rAxis.set(cos(h.yaw),0,-sin(h.yaw)) // leaning forward
+ for(let i of [1,2,9,10,11,12,13,14]){s2.subVectors(q[i],hip).applyAxisAngle(upVector,twist*(i===2?.5:1)).applyAxisAngle(rAxis,lean);q[i].addVectors(hip,s2)}
+ let s=sin(h.yaw+twist),c=cos(h.yaw+twist),mid=V3().copy(q[9]).add(q[12]).multiplyScalar(.5),at=(side,x,y,z)=>V3(mid.x+k*(c*side*x+s*z),mid.y+k*y,mid.z+k*(-s*side*x+c*z)),along=keys=>at_(keys,u)
+ // the blow, as far as the player's forearm, and past it
+ let limb=leg?o.n?6:3:j,L=leg?B?B.thigh*k:.4*k:A,M=leg?B?B.shin*k:.4*k:E,put=(to,out,much)=>{s3.copy(q[limb+2]).lerp(to,much);reach(q,limb,s3.clone(),out,L,M)}
+ if(u<.2&&parry?.h===h&&parry.meet){
+  let p=V3(...meetAt(parry)).applyQuaternion(cam.quaternion).add(cam.position);p.y-=h.up??ground(h.x,h.z)
+  s2.subVectors(p,q[limb]);p.addScaledVector(s2,.08/s2.length()) // the wrist crosses the player's
+  let v=smooth(t/o.meet),r=ROUND[o.kind];if(v<1){let via=r?at(side,r[3],r[4],r[5]):V3().copy(o.from).lerp(p,.5);p.multiplyScalar(v*v).addScaledVector(via,2*v*(1-v)).addScaledVector(o.from,(1-v)*(1-v))}
+  let free=leg?V3():at(side,...along(WIDE.arm));o.at_=p.clone()
+  if(u>.1&&!leg)p.lerp(free,smooth((u-.1)/.1))
+  put(p,leg?V3(0,.6,0).add(s4.set(s,0,c)):V3(side*c*.8,-.6,-side*s*.8),smooth(t/.03)*w)}
+ else if(!leg)put(at(side,...along(WIDE.arm)),V3(side*c*.5,-1,-side*s*.5),w)
+ if(leg&&u>.1&&u<.6){let [x,y,z]=along(WIDE.leg),K=V3(hip.x+k*(c*side*x+s*z),y*k,hip.z+k*(-s*side*x+c*z));put(K,V3(s,.5,c),w*(1-smooth((u-.42)/.16)))} // swept away sideways, and down
+ let n=o.n?9:12;s3.copy(q[n+2]).lerp(at(-side,...along(WIDE.other)),w);reach(q,n,s3.clone(),V3(-side*c*.6,-1,side*s*.6),A,E)
+ h.fists=Math.min(h.fists,1-.7*smooth((u-.08)/.15)*w)}
+// Punches that don't go straight: where the fist is drawn back to, where it comes past and where it hits, each as metres to
+// its own side, up and forward from the middle of the shoulders. A hook comes round with the arm bent, an uppercut from below, the big
+// swing from behind the ear and over the top. ELBOWS: how high the elbow points meanwhile, where it isn't down.
+const ROUND={hook:[.42,.03,.04,.42,.1,.36,-.06,.1,.45],upper:[.2,-.5,.04,.12,-.3,.42,.02,.24,.44],heavy:[.33,.14,-.2,.44,.34,.26,-.02,.05,.6]},ELBOWS={hook:.12,heavy:.2}
 // Hands and shoulders on top of the walking pose. Joints: 1 neck, 2 head, 9-11 left arm, 12-14 right arm
 const s1=V3(),s2=V3(),s3=V3(),s4=V3()
 function reach(q,j,target,out,A,E){ // shoulder, elbow, hand
@@ -999,21 +1207,71 @@ function overarm(h){
  let mid=q[9].clone().add(q[12]).multiplyScalar(.5),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,rest=way(.7,-1,-.15)
  reach(q,own,q[own+2].clone().lerp(at(mid,...keyed(HAND,t)),W),rest.lerp(way(...keyed(ELBOW,t)),W),A,E)
  let [a,y,f]=keyed(OTHER,t);reach(q,off,q[off+2].clone().lerp(at(mid,-a,y,f),W),way(-.7,-.8,-.1),A,E)}
+// Side on, one foot in front, knees a little bent. lead: 1 for the left foot, 0 for the right one of a left-hander
+function footing(h,lead,much){
+ let {q,scale:k,body:B}=h,deep=h.baton?1.4:1,far=.15*deep*much*k*(1-.6*(h.go||0)),low=.045*deep*much*k,s=sin(h.yaw),c=cos(h.yaw) // less far on the move, or the steps would cross
+ let feet=[5,8].map(j=>q[j].clone()),knees=[4,7].map((j,i)=>q[j].clone().sub(q[i?6:3])),turn=(lead?-.24:.24)*deep*much
+ let twist=(j,o,by)=>{let x=q[j].x-o.x,z=q[j].z-o.z;q[j].x=o.x+x*cos(by)+z*sin(by);q[j].z=o.z-x*sin(by)+z*cos(by)}
+ for(let j of [0,1,2,3,6,9,10,11,12,13,14])q[j].y-=low
+ for(let j of [3,6])twist(j,q[0],turn*.6)
+ for(let j of [9,10,11,12,13,14])twist(j,q[1],turn)
+ for(let i of [0,1]){
+  let on=i===lead?far:-far,out=i===lead?0:(i?1:-1)*.05*much*k
+  feet[i].x+=c*out+s*on;feet[i].z+=c*on-s*out;knees[i].y*=.1;knees[i].x+=s*.12;knees[i].z+=c*.12
+  reach(q,i?6:3,feet[i],knees[i],B.thigh*k,B.shin*k)
+  if(i!==lead)h.feet2[i].premultiply(tip.setFromAxisAngle(upVector,(i?.5:-.5)*much))}} // the back foot points outwards
+// Somebody with a baton in the right hand. On guard it is cocked behind the shoulder, with the other hand held out, open, to keep
+// the player off. Each has six places: on guard, drawn back, on the way, as it hits, knocked aside, and at the belt. Metres to their own side, up and forward from the middle of
+// the shoulders for the hands, and directions for the elbow and for the end of the baton.
+const CLUB={hand:[[.31,.1,-.03],[.35,.2,-.17],[.42,.26,.32],[.02,-.1,.55],[.6,-.08,.02],[.25,-.5,.02]],elbow:[[.9,-.6,-.3],[.9,-.05,-.55],[1,-.1,0],[.7,-.9,-.1],[.5,-1,-.3],[.6,.1,-1]],end:[[-.1,.68,-.72],[.1,.34,-.93],[.6,.7,.4],[-.42,-.16,.9],[.9,-.1,.35],[0,-1,-.15]],
+ other:[[.1,-.03,.45],[.08,.02,.5],[.14,-.06,.3],[.16,-.12,.2]]}
+// Somebody whose baton was taken draws a spare one as soon as h.spare comes: down to the belt, and up again with it.
+const DRAW=[.2,.35]
+function drawSpare(h){
+ let b=h.brawl
+ if(!b.draw){if(h.spare&&clock>h.spare&&b.act==='square')b.draw=clock;return}
+ let t=clock-b.draw;b.cool=Math.max(b.cool,.3)
+ if(!h.baton&&b.act!=='square')b.draw=0 // not now
+ else if(!h.baton&&t>DRAW[0]){h.baton=true;h.spare=0;impactSound('brick',2,h)}
+ if(t>DRAW[0]+DRAW[1])b.draw=0}
+// How far along those a blow is. v is b.arm, from -1 when drawn back to 1 as it hits
+function between4([on,back,way,hit],v,strike){
+ let u=(v+1)/2,w=1-u;return on.map((x,i)=>strike?w*w*back[i]+2*u*w*way[i]+u*u*hit[i]:x+((v<0?back:hit)[i]-x)*Math.abs(v))}
+// The bones of that hand and the other, from h.manner.bones. The baton lies across the fist, so the wrist turns until it points the right way,
+// as far as a wrist goes. With nothing to do it points where the hand does. Then h.manner.hold calls held() to put it there.
+const gF=V3(),gT=V3(),gN=V3(),gM=new T.Matrix4(),gQ=new T.Quaternion(),gR=new T.Quaternion(),FINGERS=V3(0,-.8,.6),THUMB=V3(0,.6,.8),WRIST=.55 // the last: how far it can lean along the forearm
+function handTo(bone,fingers,thumb,much){ // bone 5 is the right hand, 8 the left
+ gN.crossVectors(thumb,fingers);gQ.setFromRotationMatrix(gM.makeBasis(fingers,gN,thumb));gN.crossVectors(THUMB,FINGERS)
+ fRot[bone].slerp(gQ.multiply(gR.setFromRotationMatrix(gM.makeBasis(FINGERS,gN,THUMB)).invert()),much)}
+function grip(h){
+ let b=h.brawl,much=b&&!h.rag&&!b.rise&&!b.lay&&b.club?b.guard||0:0,{q}=h;h.open=0;if(!h.baton)return;h.fists=1
+ if(much<.02)return
+ gF.subVectors(q[11],q[10]).normalize();gT.copy(THUMB).applyQuaternion(fRot[5]).lerp(b.club,much);let l=gT.dot(gF);gT.addScaledVector(gF,-l).normalize();l=clamp(l,-WRIST,WRIST);gT.multiplyScalar(Math.sqrt(1-l*l)).addScaledVector(gF,l)
+ handTo(5,gF.addScaledVector(gT,-l).normalize(),gT,1)
+ h.open=much*(1-Math.max(0,b.arm||0));gF.set(sin(h.yaw)*.3,.95,cos(h.yaw)*.3).normalize();handTo(8,gF,gT.set(-cos(h.yaw),0,sin(h.yaw)),h.open*.9)}
+// Puts a thing in the right fist, along +y
+function held(h,o){
+ let k=h.scale;o.quaternion.setFromUnitVectors(upVector,gT.copy(THUMB).applyQuaternion(fRot[5]))
+ o.position.copy(h.q[11]).addScaledVector(gF.copy(FINGERS).applyQuaternion(fRot[5]),.085*k).addScaledVector(gN.set(1,0,0).applyQuaternion(fRot[5]),.02*k);o.position.y+=h.up??ground(h.x,h.z);o.visible=true}
 function stance(h,dt){
  let b=h.brawl,q=h.q,k=h.scale,yaw_=h.yaw,s=sin(yaw_),c=cos(yaw_),up=b.act==='square'||b.act==='wind'||b.act==='strike'||b.act==='recover'||b.act==='block'||b.act==='slip'||b.act==='back'||b.act==='fake'||b.act==='stone'&&b.t>=0||b.act==='stun'&&b.fights
  let cover=b.act==='stun'&&!b.fights
- b.guard=(b.guard||0)+((up||cover?1:0)-(b.guard||0))*(1-Math.exp(-dt*9))
+ let far=h.run&&b.act==='square'&&hypot(person.x-h.x,person.z-h.z)>3.4 // nobody runs with the hands up
+ b.guard=(b.guard||0)+((up&&!far||cover?1:0)-(b.guard||0))*(1-Math.exp(-dt*9));b.club=null
+ h.frown=(h.frown??CALM)+((b.out?CALM:b.fights?1:-.7)-(h.frown??CALM))*(1-Math.exp(-dt*6))
  let turnBy=(a,y,f)=>s4.set(c*a+s*f,y,-s*a+c*f) // across, up, forward
  if(b.act==='stun'){
   if(up)b.guard=Math.min(b.guard,1-.55*sin(PI*clamp(b.t/.4,0,1)))} // the hands drop for a moment
  h.fists=cover?0:smooth((b.guard-.15)/.35) // quickly, since half shut is only a straight line between the two
  if(b.guard<.02)return
  if(up&&b.act!=='stun')h.face.setFromAxisAngle(upVector,yaw_).multiply(tip.setFromAxisAngle(xAxis,.1)) // eyes on the player
- let B=h.body,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,late=b.last?1-smooth((clock-b.last.at)/.2):0 // the fist before this one, on its way back
+ let B=h.body,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,late=b.last?1-smooth((clock-b.last.at)/.2):0,push=b.kind==='shove'&&(b.act==='wind'||b.act==='strike'||b.act==='recover') // late: the fist before this one, on its way back
  if(b.last&&late<=0)b.last=null
- let twist=b.arm*(b.hand?1:-1)+late*(b.last?.n?1:-1)*!!b.last,into=Math.max(b.arm,late)
+ if(push)h.fists*=.15
+ let twist=(push?0:b.arm*(b.hand?1:-1))+late*(b.last?.n?1:-1)*!!b.last,into=Math.max(b.arm,late)
+ let w=b.guard,lead=h.baton||!throwsWith(h)?1:0;if(B&&b.act!=='stone'&&b.kind!=='kick'&&!cover&&!legsAt(h))footing(h,lead,w)
  // the punching shoulder goes back, then through
- let w=b.guard;for(let [j,n] of [[9,-1],[12,1]]){q[j].add(turnBy(0,-.01,(n*twist*.11+.02)*w));q[j+1].add(s4);q[j+2].add(s4)}
+ for(let [j,n] of [[9,-1],[12,1]]){q[j].add(turnBy(0,-.01,(n*twist*.11+.02)*w));q[j+1].add(s4);q[j+2].add(s4)}
  if(into>0)for(let j of [1,2]){q[j].add(turnBy(0,-.02*into,.07*into))}
  let shield=b.shield=(b.shield||0)+((b.act==='block'?1:0)-(b.shield||0))*(1-Math.exp(-dt*20));b.jar=(b.jar||0)*Math.exp(-dt*9)
  // behind the forearms, or leaning out of the way of a punch
@@ -1026,6 +1284,7 @@ function stance(h,dt){
   if(B)reach(q,j,foot,turnBy(side*.15,.6,1).clone(),B.thigh*k,B.shin*k)}
  else if(b.kind==='charge'&&tip_){let K=Math.abs(tip_);lean(-.16*K,.3*K)}
  else if(b.kind==='upper'&&tip_<0)lean(.07*tip_,-.06*tip_)
+ else if(push&&tip_)lean(-.05*Math.abs(tip_),tip_>0?.2*tip_:-.04)
  let stoop=b.act==='stone'?smooth(b.t/THROW.grab)*(1-smooth((b.t-THROW.grab-.04)/(THROW.up-THROW.grab-.04))):0
  if(stoop>.01){ // down for a stone
   let feet=[5,8].map(j=>q[j].clone())
@@ -1037,18 +1296,25 @@ function stance(h,dt){
   if(cover){x=side*.09;y=.13;z=.17}
   if(shield>.02){x+=(side*.075-x)*shield;y+=(.17-y)*shield;z+=(.235-.06*b.jar-z)*shield}
   if(mine&&(b.kind==='kick'||b.kind==='charge'));
-  else if(mine&&(b.kind==='hook'||b.kind==='upper')&&!h.baton){ // round from the side, or up from below
-   let v=b.arm,[X0,Y0,Z0,X1,Y1,Z1,X2,Y2,Z2]=b.kind==='hook'?[.46,.02,.02,.42,.1,.42,-.1,.1,.54]:[.2,-.5,.04,.12,-.3,.42,.02,.24,.44]
+  else if(push){let m=Math.abs(b.arm),[X,Y,Z]=b.arm<0?[.17,-.1,.13]:[.1,.01,.58];x+=(side*X-x)*m;y+=(Y-y)*m;z+=(Z-z)*m} // both hands flat against the chest
+  else if(mine&&ROUND[b.kind]&&!h.baton){
+   let v=b.arm,[X0,Y0,Z0,X1,Y1,Z1,X2,Y2,Z2]=ROUND[b.kind]
    if(v<0){x+=(side*X0-x)*-v;y+=(Y0-y)*-v;z+=(Z0-z)*-v}else if(b.act==='recover'){x+=(side*X2-x)*v;y+=(Y2-y)*v;z+=(Z2-z)*v}
    else{let u=1-v;x=side*(u*u*X0+2*u*v*X1+v*v*X2);y=u*u*Y0+2*u*v*Y1+v*v*Y2;z=u*u*Z0+2*u*v*Z1+v*v*Z2}}
   else if(mine){let v=b.arm;if(v<0){x+=(side*.27-x)*-v;y+=(-.03-y)*-v;z+=(-.10-z)*-v}else{x+=(side*.02-x)*v;y+=(.09-y)*v;z+=(.62-z)*v}}
-  if(!mine&&b.last?.n===n){let [X,Y,Z]=b.last.kind==='hook'?[-.1,.1,.54]:b.last.kind==='upper'?[.02,.24,.44]:[.02,.09,.62];x+=(side*X-x)*late;y+=(Y-y)*late;z+=(Z-z)*late}
+  if(!mine&&b.last?.n===n){let [X,Y,Z]=ROUND[b.last.kind]?.slice(6)||[.02,.09,.62];x+=(side*X-x)*late;y+=(Y-y)*late;z+=(Z-z)*late}
   s3.copy(q[9]).add(q[12]).multiplyScalar(.5).add(turnBy(x*k,y*k,z*k))
   if(mine&&b.arm>0&&legsAt(h))s3.y+=.45*b.arm // up at the legs
-  if(mine&&h.baton){let v=b.arm;s3.copy(q[9]).add(q[12]).multiplyScalar(.5).add(turnBy((v<0?-.13-.11*-v:-.13+.11*v)*k,(v<0?.02+.27*-v:.02+.05*v)*k,(v<0?.3-.33*-v:.3+.24*v)*k))} // over the shoulder, then down
+  let club=null,drawn=b.draw?clock-b.draw:0;if(drawn&&!n&&!h.baton){let [x,y,z]=CLUB.hand[5];s3.lerp(s4.copy(q[9]).add(q[12]).multiplyScalar(.5).add(turnBy(side*x*k,y*k,z*k).clone()),smooth(drawn/DRAW[0]))}
+  if(h.baton&&shield<.5){
+   let v=b.act==='wind'||b.act==='strike'||b.act==='recover'?b.arm:0,off=b.aside,t=off&&clock-off.at;if(t>1)off=b.aside=null
+   let at=l=>{let p=between4(l,v,b.act==='strike');if(drawn&&l[5])return p.map((o,i)=>l[5][i]+(o-l[5][i])*smooth((drawn-DRAW[0])/DRAW[1]));if(!off)return p;let x=l[4]||p;return between4(l,off.arm,off.strike).map((o,i)=>{o+=(x[i]-o)*smooth(t/.1);return o+(p[i]-o)*smooth((t-.6)/.35)})} // knocked aside, and back on guard
+   let [x,y,z]=at(n?CLUB.other:CLUB.hand);club=n?[.7,-1,0]:at(CLUB.elbow)
+   s3.copy(q[9]).add(q[12]).multiplyScalar(.5).add(turnBy(side*x*k,y*k,z*k))
+   if(!n){let [a,u,f]=at(CLUB.end);b.club=V3().copy(turnBy(-a,u,f)).normalize();if(v>0&&legsAt(h))s3.y+=.45*v}}
   if(n===b.hand&&stoop>.01){ // to the thing on the ground, or to a stone at their feet
    let at=rocks.find(o=>o.by===h)?.at;at?s4.set(at.x,0,at.z):turnBy(side*.14,0,.45).add(s2.set(h.x,0,h.z));s4.y=.1;s3.lerp(s4,stoop)}
-  let hand=q[j+2].clone().lerp(s3,w),pole=turnBy(side*.7,-1,-.15).clone()
+  let hand=q[j+2].clone().lerp(s3,w),out=mine&&!h.baton&&ELBOWS[b.kind]?clamp(Math.abs(b.arm)*1.5,0,1):0,pole=(club?turnBy(side*club[0],club[1],club[2]):turnBy(side*(.7+.3*out),-1+out*(1+(ELBOWS[b.kind]||0)),-.15-.2*out)).clone()
   reach(q,j,hand,pole,A,E)}
  if(b.act==='stone')overarm(h)}
 const tip=new T.Quaternion()
@@ -1128,15 +1394,21 @@ function getUp(h,dt){
 // ---------------------------------------------------------------- the player's legs
 // onfoot.legs belongs to the body. A kick only says where the ball of the foot goes, and which way the toes point.
 const footAt=[V3(.12,-1.1,-.25),V3(.12,-1.1,-.25)],footW=[0,0],turnLegs=new T.Quaternion(),turnLegsE=new T.Euler()
+// The leg sweep: time, and the ball of the foot to the right, above the ground, and back
+const SWEEP=[[.04,.2,.2,-.15],[.15,.52,.2,-.42],[.27,.02,.24,-.86],[.35,-.36,.26,-.66],[.44,-.28,.2,-.3]]
 function aimLegs(dt){
  let k=kick,t=k?k.t:0,legs=onfoot.legs;if(!legs)return
- turnLegsE.set(clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'||k?.kind==='drop'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
+ let low_=parry?.back==='sweep'
+ turnLegsE.set(low_?0:clamp(cam.rotation.x,-.9,.6)*(k?.kind==='slide'||k?.kind==='drop'?.35:.72),yaw,cam.rotation.z,'YXZ');turnLegs.setFromEuler(turnLegsE)
  // in a jump the foot goes for the chest of whoever is right in front, not over their head
  let low=null;if(k&&!k.spent&&(k.kind==='fly'||k.kind==='drop'||k.kind==='wall')){let h=personAhead(2.2,.75,2);if(h)low=1.15*(h.scale||1)+(h.up??ground(h.x,h.z))-cam.position.y}
  for(let i of [0,1]){
   let want=null,knee=null,toe=[.05,1,-.22]
   // seen from the eye: x right, y up, z back. The right foot kicks, the left is drawn up in a leap.
-  if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
+  if(low_){let t=parry.t;if(i&&t>.04&&t<.44){want=at_(SWEEP,t);want[1]+=hero.y-cam.position.y;toe=t<.2?[-.35,.15,-1]:[-1,.35,-.45]}} // from outside, low, and through
+  else if(k?.kind==='slide'){if(i)want=[.08,-.24,-.98]}
+  else if(k?.kind==='vault'){let on=t>.02&&t<.46;if(on&&(k.hand===undefined||k.hand!==i)){want=[(i?.1:-.1),-.42,-1.02];toe=[i?.1:-.1,1,-.3]}}
+  else if(k?.kind==='stomp'||k?.kind==='stomped'){let q=k.kind==='stomp'?smooth(t/.12):1-smooth(t/.28);want=[(i?.11:-.11),-1.02-.1*q,-.3-.12*q];toe=[i?.1:-.1,.25,-1];if(q<.1)want=null}
   else if(k?.kind==='drop'){want=i?[.06,-.4,-1.28]:[-.1,-.62,-1.1];toe=i?[-.3,.9,-.35]:[-.55,.7,-.5];knee=i?[-.2,.7]:[-.95,.8]} // both legs out ahead, one straight, the other shorter with the knee a little bent
   else if(k){
    let q=k.kind==='front'?smooth(t/.17)*(1-smooth((t-.24)/.26)):smooth(t/.13)*(1-smooth((t-k.T+.2)/.2)),up=k.kind==='front'?smooth(t/.09):1
@@ -1156,9 +1428,17 @@ function arm(i,P,F,N){
  let side=i?1:-1,mix=(x,y,z,f,n,c,t)=>{P[0]+=(x-P[0])*t;P[1]+=(y-P[1])*t;P[2]+=(z-P[2])*t;F.lerp(aF.set(...f),t);N.lerp(aN.set(...n),t);P[3]=P[3].map((v,k)=>v+(c[k]-v)*t);if(P.length>4)P[4]+=(1-P[4])*t}
  if(ready>.02&&!toss?.h)mix(side*.20,-.255+.008*sin(clock*3+i*2),-.42-(i?0:.06),[-side*.3,.62,-1],[-side,-.15,.12],onfoot.fist,ready*.95)
  if(kick&&kick.kind!=='slide'&&kick.kind!=='drop')mix(side*.31,-.29,-.40,[-side*.15,.5,-1],[-side*.7,-.6,-.1],onfoot.fist,smooth(kick.t/.1)*(1-smooth((kick.t-kick.T+.2)/.2)))
- if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],[.4,.5,.3],smooth(hero.dodge.t/.06))
-
- if(parry&&!parry.swing&&(parry.side>0)===!!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(k.side*(.02+.4*b),(k.low?-.5:-.12)-.05*b,-.5+.06*b,[-k.side*.25,k.low?-.5:1,-.45],[k.side*.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
+ if(hero.dodge)mix(side*.2,-.24,-.4,[-side*.3,.8,-1],[-side*.3,-.3,-1],onfoot.fist,smooth(hero.dodge.t/.06))
+ if(parry?.back&&i&&parry.back!=='sweep'){
+  let k=parry,t=k.t,on=smooth(t/.06)*(1-smooth((t-k.T+.12)/.12)),[x,y,z,a,b,c]=at_(k.back==='elbow'?ELBOW_IN:TAKEN,t)
+  if(k.back==='elbow'){let [u,up]=at_(WITH_IT,t);arms[1].pole=on>.5?[a-.19*cos(u),b+.32-up,c-.1+.19*sin(u)+up]:null; // from the shoulder
+   s1.set(x-a,y-b,z-c).normalize();mix(x,y,z,s1.toArray(),[0,-1,-.1],onfoot.fist,on)}
+  else{ // the fingers go on from the forearm, and the thumb is on the side of the baton
+   s1.set(a,b,c).normalize();s2.set(x-.18,y+.27,z);s2.addScaledVector(s1,-s2.dot(s1)).normalize();s3.crossVectors(s1,s2);let open=smooth((t-BACK.disarm.gone+.02)/.06);mix(x,y,z,s2.toArray(),s3.toArray(),onfoot.fist.map((v,j)=>v+([.2,.3,.2][j]-v)*open),on)}}
+ if(parry?.back&&!i){let k=parry,a=smooth(k.t/.05),b=smooth((k.t-.03)/.13);mix(-.02-.4*b,-.12-.05*b,-.5+.06*b,[.25,1,-.45],[-.9,0,-.45],[.5,.6,.4],a*(1-smooth((k.t-.22)/.13)))} // the back of the forearm, from the middle outwards
+ if(parry?.meet&&(parry.side>0)===!!i){ // the forearm stands up, or hangs down for a low blow, and tips outwards with it. The hand is a little beyond the point where they touch
+  let k=parry,v=smooth((k.t-k.meet)/.12),[x,y,z]=meetAt(k),low=lowBlow(k.kind)?-1:1,f=[k.side*(-.1+.5*v),low,-.45+.1*v],l=hypot(...f)/.1
+  mix(x+f[0]/l,y+f[1]/l,z+f[2]/l,f,[-k.side*(.9-.6*v),-.1,.35+.6*v],onfoot.fist,smooth(k.t/.06)*(1-smooth((k.t-k.meet-.2)/.14)))}
  let held=toss||(kick||parry&&!parry.swing?null:loose),off=held?.gone?1-smooth(held.gone.since/.14):1 // after letting go the hands drop away
  if(toss&&!toss.h)mix(side*.1,-.13-(i?.05:0),-.5,[-side*.35,.75,-1],[-side*.75,-.15,-.65],[1.05,1.2,.7],smooth(toss.t/.12)*(1-smooth((toss.t-.22)/.28))) // nothing there
  else if(held?.back){ // a hand on each shoulder
@@ -1211,62 +1491,114 @@ function step(dt){
  let {x,z}=walk?person:pos
  for(let h of brawlers)if(!h.brawl||hypot(h.x-x,h.z-z)>118&&!h.seated)release(h) // a carjacker goes on driving
  if((step.tidy=(step.tidy||0)+dt)>1){step.tidy=0;let all=new Set(people);for(let h of brawlers)if(!all.has(h)){brawlers.delete(h);front.delete(h);let b=h.brawl;if(b?.flung)caught(h);h.brawl=null;h.fists=0;h.tossed=false;h.rag=h.hit=null;if(b)Object.assign(h,b.was,{x:h.homeX,z:h.homeZ,along:0,px:undefined,yaw:undefined})}}
- if(!walk){kick=null;combo=0}
- if(clock-pressed<.3&&arms.every(o=>o.blow>=o.T*.62)){pressed=-9;onfoot.punch()}
+ if(!walk)kick=null
+ if(clock-pressed<.3&&(parry||free())&&arms.every(o=>o.blow>=o.T*.62)){pressed=-9;onfoot.punch()}
  sway()
  if(toss)throwStep(dt)
  if(barge)bargeStep(dt)
  fall(dt)
  if(parry)parryStep(dt)
+ takenStep(dt);keepsMoving(dt)
  stones(dt)
  if(walk&&(step.plan=(step.plan||0)-dt)<=0){step.plan=.3;if(brawlers.size){lineUp();places()}}
  // Shift in mid-air: a leg out in front until the ground, where the slide takes over
  if(!kick&&walk&&hero.skid&&!hero.grounded&&!hero.run&&!hero.tuck&&hero.mode==='foot'&&hero.air>.05){kick={kind:'drop',t:0,T:9,hit:new Set(),spent:clock<nextJump};impactSound('jump',2,person)}
+ if(kick?.kind==='stomp')stomp(kick,dt)
  if(kick){
   let k=kick;k.t+=dt
   if(k.kind==='drop'&&hero.grounded&&k.T===9)k.T=k.t+.25 // the landing itself still counts
   let wide=k.kind==='slide',drop=k.kind==='drop',jump=drop||k.kind==='fly'||k.kind==='wall'
   if(jump&&!k.spent)seeJump(k)
   // a jump is good for one person, and then it takes a moment before the next
-  let on=k.kind==='front'?k.t>.12&&k.t<.26&&!k.hit.size:k.t>.05&&!k.spent&&!(jump&&k.hit.size)
-  if(on){let h=jump?footMeets(k):personAhead({front:1.5,slide:1.35}[k.kind],wide?.5:.6,1.1,k.hit)
-   if(h&&!jump&&between(h,[wide?.35:.9]))h=null
+  let on=k.kind==='stomp'||k.kind==='stomped'?false:k.kind==='vault'?k.t>.08&&k.t<.55&&!k.hit.size:k.kind==='front'?k.t>.12&&k.t<.26&&!k.hit.size:k.t>.05&&!k.spent&&!(jump&&k.hit.size)
+  if(on){let h=jump?footMeets(k):personAhead({front:1.5,slide:1.35,vault:1.6}[k.kind],wide?.5:.6,k.kind==='vault'?1.9:1.1,k.hit)
+   if(h&&!jump&&k.kind!=='vault'&&between(h,[wide?.35:.9]))h=null
    if(h){k.hit.add(h);let [lx,lz]=looking(),go=hypot(vx,vz),ux=go>2?vx/go:lx,uz=go>2?vz/go:lz
     if(k.side){let s=k.side*.9;[ux,uz]=[lx-lz*s,lz+lx*s]} // A or D: the kick sends them that way
     if(wide){let s=(h.x-person.x)*-uz+(h.z-person.z)*ux<0?-1:1;[ux,uz]=[ux-uz*s*.9,uz+ux*s*.9];vx*=.72;vz*=.72} // swept aside, so that the slide goes past
     let how=land(h,ux,uz,k.kind);if(jump)nextJump=clock+JUMP_REST
     if(how==='blocked'){vx*=-.3;vz*=-.3;hero.jolt=-1.6} // bounced off
     else if(how==='missed');
-    else if(drop){slow=Math.max(slow,.16);vx*=.8;vz*=.8}else if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
-  if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
+    else if(drop){slower(.16,go);vx*=.8;vz*=.8}else if(!wide){slower(.16,go);if(k.kind==='front'){vx*=.6;vz*=.6}else if(k.kind!=='vault'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
+  if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&k.kind!=='stomped'&&k.kind!=='vault'&&hero.grounded&&k.t>.12)||hero.mode!=='foot'&&k.kind!=='vault')kick=null}
  let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
- api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·　R　Counter　 ·　Three hits, then F　Kick　 ·　Shift　Run`:''}
+ api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·　R　Counter, on red　 ·　X　Slow motion　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
 // moment of slow motion for a dodge, a throw and the last blow
-function tempo(elapsed){eased=stop>0||slow>0;if(stop>0){stop-=elapsed;return .04}if(slow<=0)return 1;slow-=elapsed;return .3}
+function tempo(elapsed){
+ let f=focusing;if(f>0){focusing=Math.max(0,f-elapsed);focus=focusing/FOCUS.lasts;if(!focusing||!walk||out){focusing=0;if(!walk||out)focus=0}}
+ eased=stop>0||slow>0||f>0;if(stop>0){stop-=elapsed;return .04}if(slow>0){slow-=elapsed;return .3}
+ return f>0?1-(1-FOCUS.pace)*smooth((FOCUS.lasts-f)/.2)*smooth(f/.35):1}
+// Slow motion that has to be earned, like Reaction Time in Mirror's Edge: X, once the ring round it is full. It fills while the
+// player keeps up a run, and with every vault, wall run, slide and roll on the way, every counter and everybody who goes down.
+// lasts: seconds of real time. pace: how fast everything goes meanwhile. The rest are shares of the ring: run for a second at FAST_RUN.
+const FOCUS={lasts:3.5,pace:.33,run:1/38,move:.07,good:.14,perfect:.25,down:.1},FAST_RUN=5.2
+let focus=0,focusing=0,moved='',movedAt=-9
+const earn=n=>{if(focusing<=0)focus=Math.min(1,focus+n)}
+function keepsMoving(dt){
+ let go=hypot(vx,vz);if(!walk||out)return
+ if(go>FAST_RUN)earn(FOCUS.run*(hero.rush||0)*dt)
+ let now=hero.mode==='move'?hero.move?.kind:hero.run?'wall':hero.slide?'slide':hero.tuck&&!hero.tuck.wild?'roll':'';if(now===moved)return
+ if(now&&clock-movedAt>.8){earn(FOCUS.move);movedAt=clock}moved=now}
+function slowDown(){if(focus<1||focusing>0||!walk||paused||out)return;focusing=FOCUS.lasts;impactSound('jump',7,person)}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 #hurt9,#dark9{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt9{z-index:3;background:radial-gradient(ellipse at center,transparent 42%,#a5150bb0 100%)}
 #side9 i{position:absolute;z-index:3;pointer-events:none;top:24%;height:52%;width:9%;opacity:0}#side9 i:first-child{left:0;background:radial-gradient(ellipse at left,#ffb02ecc,transparent 70%)}#side9 i:last-child{right:0;background:radial-gradient(ellipse at right,#ffb02ecc,transparent 70%)}
 #dark9{z-index:8;background:#0b1114;display:flex;align-items:center;justify-content:center;font:italic 900 34px Arial}
 #catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden],#ring9[hidden]{display:none}
-#ring9{position:absolute;left:50%;top:60%;width:180px;height:180px;margin:-90px 0 0 -90px;z-index:4;pointer-events:none;overflow:visible}#ring9 circle{fill:none;stroke:#fff;stroke-width:4;paint-order:stroke;filter:drop-shadow(0 0 1.5px #000)}#ring9 .spot{fill:#14252ab0;stroke-width:3}#ring9 .core{stroke:none;fill:#fff;opacity:0}#ring9 text{font:bold 24px Arial;fill:#fff;text-anchor:middle}
-#ring9.now .core{opacity:1}#ring9.now text{fill:#14252a}#ring9.now .spot{stroke-width:7}#ring9.late .spot,#ring9.late text{opacity:.45}#ring9.late .edge{stroke-dasharray:5 5}#ring9.button text,#ring9.button .core{display:none}#ring9.button .spot{fill:none}#ring9.button{position:fixed;margin:0;top:0;left:0;z-index:9}</style>`)
-document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="side9"><i></i><i></i></div><div id="dark9" role="status"></div><div id="catch9" hidden></div><svg id="ring9" viewBox="-90 -90 180 180" hidden><circle class="spot" r="24"/><circle class="core" r="20"/><text y="9">R</text><circle class="edge" r="80"/></svg>')
+#ring9{--sign:#fff;position:absolute;left:50%;top:60%;width:180px;height:180px;margin:-90px 0 0 -90px;z-index:4;pointer-events:none;overflow:visible}#ring9 circle{fill:none;stroke:var(--sign);stroke-width:4;filter:drop-shadow(0 0 1.5px #000)}#ring9 .spot{fill:#14252ab0;stroke-width:3}#ring9 .core{stroke:none;fill:var(--sign);opacity:0}#ring9 text{font:bold 24px Arial;fill:var(--sign);text-anchor:middle}#ring9 .key{transition:transform .06s ease-out}
+#ring9.now{--sign:#ff2a1f}#ring9.now .key{transform:scale(1.4)}#ring9.now.best .key{transform:scale(1.62)}#ring9.now .core{opacity:1}#ring9.now text{fill:#fff}#ring9.now .spot{stroke:#fff}
+#ring9.late{--sign:#9fabb0}#ring9.late .key{transform:scale(.82)}#ring9.late .edge{stroke-dasharray:5 5}#ring9.button text,#ring9.button .core{display:none}#ring9.button .spot{fill:none}#ring9.button{position:fixed;margin:0;top:0;left:0;z-index:9}
+#touch #moves9 button[data-sign]{transition:transform .06s ease-out}#touch #moves9 button[data-sign~=now]{background:#ff2a1f;color:#fff;border-color:#fff;transform:scale(1.18)}#touch #moves9 button[data-sign~=best]{transform:scale(1.32)}#touch #moves9 button[data-sign~=late]{background:#5d686d;transform:scale(.9)}
+#focus9{position:absolute;right:24px;bottom:26px;width:58px;height:58px;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none;overflow:visible;border:0;padding:0;background:none}#focus9.on{opacity:1}
+#focus9 circle{fill:#14252a90;stroke:#ffffff40;stroke-width:5}#focus9 .got{fill:none;stroke:#fff;stroke-linecap:round;transform:rotate(-90deg)}#focus9 text{font:bold 21px Arial;fill:#ffffffa0;text-anchor:middle}
+#focus9.full .got{stroke:#6fd3ff}#focus9.full text{fill:#fff}#focus9.full svg{animation:focus9 1.4s ease-in-out infinite}#focus9 svg{width:100%;height:100%;overflow:visible}@keyframes focus9{50%{transform:scale(1.13)}}
+#slow9{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,#0d3a5cb8 100%)}
+@media(prefers-reduced-motion:reduce){#focus9.full svg{animation:none}}</style>`)
+document.body.insertAdjacentHTML('beforeend','<div id="hurt9"></div><div id="side9"><i></i><i></i></div><div id="dark9" role="status"></div><div id="catch9" hidden></div><svg id="ring9" viewBox="-90 -90 180 180" hidden><g class="key"><circle class="spot" r="24"/><circle class="core" r="20"/><text y="9">R</text></g><circle class="edge" r="80"/></svg><div id="slow9"></div><button id="focus9" tabindex="-1" aria-label="Slow motion"><svg viewBox="-30 -30 60 60"><circle r="24"/><circle class="got" r="24" pathLength="100" stroke-dasharray="0 100"/><text y="7.5">X</text></svg></button>')
 const [hurtBox,darkBox,catchBox,ringBox]=['hurt9','dark9','catch9','ring9'].map(k=>document.getElementById(k)),edge=ringBox.querySelector('.edge')
-// The counter: a ring closes on a circle with an R in it and is as big as the circle when R is to be pressed. After that
-// it goes on shrinking, and it is too late. Always at the same speed, for a feint as well. On a touch screen it closes on the button.
-const SPOT=24,CLOSING=86 // the size of the circle, and how much the ring shrinks in a second
-let ringShown='',ringAt=null,ringOn=false
+// The counter: a ring closes on a circle with an R in it, which lights up red and grows for as long as R will counter,
+// most of all when the ring is as big as the circle. The fist or the baton flashes red with it, see glint(). Grey and small
+// means too late, which stays for a moment after the blow.
+// Always at the same speed and in the same colours for a feint as well, until it is pulled. On a touch screen it is the
+// button that lights up.
+const SPOT=36,CLOSING=116,LATE=.45 // how big the ring is when it meets the circle, how much it shrinks in a second, how long the grey stays
+let ringShown='',ringAt=null,ringOn=false,ringFor=null,missed=-9,grabButton=null
 function ring(h){
- let t=h?due(h):0,r=SPOT+(t-HIT)*CLOSING*1.35;if(h&&(r>88||t<=0))h=null
- if(ringOn!==!!h)ringBox.toggleAttribute('hidden',!(ringOn=!!h));if(!h){ringAt=null;return}
- let button=document.body.classList.contains('afoot')&&document.querySelector('#touch [data-does=r]'),place=button?.offsetParent?'button':''
- if(place&&!ringAt){let b=button.getBoundingClientRect();ringAt=true;ringBox.style.transform=`translate(${b.x+b.width/2-90}px,${b.y+b.height/2-90}px)`}else if(!place)ringBox.style.transform=''
- let how=(timing(h)==='perfect'?'now ':t<HIT-.06?'late ':'')+place;if(how!==ringShown)ringBox.setAttribute('class',ringShown=how)
- edge.setAttribute('r',Math.max(4,r).toFixed(1))}
+ let t=h?due(h):0;if(h&&(t>=SHOWN||t<=0))h=null
+ if(h){ringFor=h;missed=-9}
+ else if(ringFor){if(ringFor.brawl?.done&&clock-hurtAt<.05)missed=clock;if(!ringFor.brawl||ringFor.brawl.done||!onItsWay(ringFor))ringFor=null}
+ let late=!h&&!out&&clock-missed<LATE,on=!!h||late
+ if(ringOn!==on){ringBox.toggleAttribute('hidden',!(ringOn=on));if(!on)grabButton?.removeAttribute('data-sign')}
+ if(!on){ringAt=null;ringShown='';return}
+ grabButton??=document.querySelector('#touch [data-does=r]')
+ let place=document.body.classList.contains('afoot')&&grabButton?.offsetParent?'button':''
+ if(place&&!ringAt){let b=grabButton.getBoundingClientRect();ringAt=true;ringBox.style.transform=`translate(${b.x+b.width/2-90}px,${b.y+b.height/2-90}px)`}else if(!place)ringBox.style.transform=''
+ let good=h&&timing(h),how=late||t<SHUT[h.baton?1:0]?'late':good==='perfect'?'now best':good==='good'?'now':'soon',shown=how+' '+place
+ if(shown!==ringShown){ringBox.setAttribute('class',ringShown=shown);if(place)grabButton.setAttribute('data-sign',how)}
+ edge.setAttribute('r',Math.max(4,late?18-(clock-missed)*20:SPOT+(t-HIT)*CLOSING).toFixed(1))}
 let shownHurt=0,shownDark=0
+// The ring round the X: there in a fight, when it is full, and for a moment whenever something has been earned
+const focusBox=document.getElementById('focus9'),focusGot=focusBox.querySelector('.got'),slowBox=document.getElementById('slow9');let focusShown='',focusSeen=-9,focusWas=0,slowShown=0
+focusBox.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();slowDown()})
+function drawFocus(){
+ if(focus>focusWas+.03)focusSeen=clock;if(Math.abs(focus-focusWas)>.004||focus===0||focus===1){if(focus!==focusWas)focusGot.setAttribute('stroke-dasharray',(100*focus).toFixed(1)+' 100');focusWas=focus}
+ let show=walk&&!out&&!paused&&(focus>=1||focusing>0||clock-focusSeen<2.5||!!api.hint)?'on'+(focus>=1||focusing>0?' full':''):'';if(show!==focusShown){focusBox.className=focusShown=show;focusBox.style.pointerEvents=show.includes('full')&&CITY.touch?'auto':''}
+ let deep=focusing>0?smooth((FOCUS.lasts-focusing)/.2)*smooth(focusing/.35):0;if(deep!==slowShown)slowBox.style.opacity=slowShown=deep}
+// What is about to hit the player flashes red for as long as R will counter it
+const GLINT={size:.34,color:0xff2417}
+let glintOn=null,glintFor=null
+function glint(h){
+ let on=h&&timing(h)!=='none'&&!quick(h.brawl)?h:null;if(!on){if(glintOn)glintOn.visible=false;glintFor=null;return}
+ if(!glintOn){let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.18,'#ffb0a8');r.addColorStop(.42,'#ffffff70');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)
+  glintOn=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),color:GLINT.color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));glintOn.userData.solid=false;glintOn.renderOrder=5}
+ let home=on.body?.lods[0].parent||S;if(glintOn.parent!==home)home.add(glintOn)
+ if(glintFor!==on){glintFor=on;glintOn.userData.at=clock}
+ let b=on.brawl,j=b.kind==='kick'?b.hand?8:5:b.kind==='charge'?1:b.hand?14:11,p=glintOn.position.copy(on.q[j]);p.y+=on.up??ground(on.x,on.z)
+ if(on.baton&&b.club)p.addScaledVector(b.club,.3)
+ s1.subVectors(cam.position,p).normalize();p.addScaledVector(s1,.09);glintOn.scale.setScalar((GLINT.size+(on.baton?.12:0))*(1+.7*Math.exp(-(clock-glintOn.userData.at)*14)));glintOn.visible=true}
 const sideBoxes=[...document.getElementById('side9').children],shownSide=[0,0]
 function draw(dt,elapsed){
  aimLegs(dt)
@@ -1277,10 +1609,10 @@ function draw(dt,elapsed){
  let red=walk?clamp((1-health)*.95+flash*.35,0,1):0,dark=out?smooth((out.t-.35)/.6)*(1-smooth((out.t-1.5)/.6)):0
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?'Knocked out':''}
- let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next)
+ let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next);glint(next);drawFocus()
  let soon=able&&!next&&turned()?'R　Pull down':'';if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // a hard landing: n is the share of the health it costs
-const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;combo=0;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={MOST,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,combo,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
+const api={grip,held,baton,MOST,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,stone,willFight,STYLES,styleOf,free,blocked,reach,alarm,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 return api})()
