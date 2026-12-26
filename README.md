@@ -499,6 +499,17 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 * Away from the bridges they keep off the railway and its platforms as well (`byRails()`).
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
+## Baboons
+
+Chacma baboons live on the mountains and along their edges, in troops of up to 13 and as big males who go about alone: Chapman's Peak Drive, Suikerbossie, the harbour and the upper edges of Hout Bay, Karbonkelberg, Victoria Road, Constantia Nek, Constantia, Devil's Peak and the top of Table Mountain. A few of those places are not open yet, and the baboons are there as soon as they are. There are none on Lion's Head, on Signal Hill or in the city. The list is `HOMES` in `city/baboons.js`.
+
+* **At peace** they sit about on the ground, on walls and on roofs, eat, turn over stones, groom each other, sleep and play. The small ones ride on their mothers' backs, and after a while the whole troop moves on. Stand still among them in a car and one climbs on top.
+* **Stay too close**, run at them or hoot, and the biggest male comes forward, stares, slaps the ground and shows his teeth. Back off, or they all attack. Hit one or run one over, and they attack at once. Some troops are in a bad mood and start by themselves.
+* **On the attack** they go for you, for passers-by and for cars. They gallop at 40 km/h, jump on people and bite, throw stones, sticks and oranges, pound on cars, and go straight up any wall. `F` hits one, `Q` dodges, `R` throws off one that hangs on to you, and brakes or a sharp turn throw them off the car. A bullet does the job, too.
+* **The police** are phoned by somebody who sees it. Two officers drive out and shoot over the baboons' heads until they all run up the mountain. That has nothing to do with you: you are not wanted for it.
+
+Their body, fur and movements are their own, not those of the people in the game. `tools/baboon.py` makes the body (`city/baboon-data.js`), `city/baboon-body.js` draws it, `city/baboon-moves.js` has the way they walk, gallop, climb, sit and bite, and `city/baboons.js` what they are up to. Their voices are worked out in the browser. To see an attack without the wait, go to a troop and type `CITY.baboons.now()` in the browser's console.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`. The driving, getting out and in, and the lettering are in `city/patrol.js`, which [the police](#the-police) use too.
@@ -623,7 +634,13 @@ The top can be walked all over, and the way up is Platteklip Gorge or the cable 
 * **Tafelberg Road** is cut into a slope that the height model is too coarse for. `evened()` in `tools/area_land.py` makes it climb evenly with level lanes, for the roads named in `EVEN`. Round the lower station it keeps the height the station was built to (`STAYS`).
 * `node tools/check_cableway.js` rides up and down again. With `paths` it walks up Platteklip Gorge and to Maclear's Beacon.
 
-Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: the Back Table with its reservoirs, and Devil's Peak, which can be walked on but has no paths.
+Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: Devil's Peak, which can be walked on but has no paths.
+
+**The back of Table Mountain**, with the Twelve Apostles above Camps Bay, the Pipe Track and Orange Kloof, can be walked too: 143 km of paths and jeep tracks from the map.
+
+* `tools/back_table.py` writes `city/back-table-data.js`: finer ground under paths and cliffs in seven grids (`GRIDS`), the reservoirs (`DAMS`), the edge, huts, signs and benches, from Overture Maps and Copernicus GLO-30. `CLIMBS` holds the routes that need ropes and are left out. Run it again after `tools/table_mountain.py`.
+* `city/back-table.js` draws the five reservoirs with their walls, the huts, the camp of Orange Kloof, signs, the old winch and platform above Kasteelspoort and the pipe of the Pipe Track. How these look, and the heights of the water, are estimates.
+* `city/forest.js` grows the forests on open ground, here and anywhere else. `tools/forest.py` makes the table of trees of a place from the [Meta and WRI canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/), version 2 (CC BY 4.0): the height is measured, the kind is set by outline in `AREAS`. Up to 330 m every tree is drawn, and beyond that one crown stands for four cells of 8 m, up to 2 km.
 
 **Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to the lights at Suikerbossie, 7.4 km. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`, and the last kilometre lies in the squares of `houtbay`. What stands along the road and how it looks follows Street View of September 2026 and aerial pictures, read by eye. Which stretch has a cutting, a barrier, bush or boulders is real, each single stone and bush is made up. Places in these files are in metres along the road from Bakoven and across it from the middle, below 0 on the side of the mountain:
 
@@ -642,7 +659,8 @@ Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.j
 * **Malls that looked like hills:** in the 30 m height model a large hall on flat ground is a hill up to 8 m high. `HALLS` in `tools/area_land.py` takes the ones under buildings of more than 1,800 m² out again.
 * **Car parks** get painted bays along the lanes of the map (`PARKING`), and some are taken.
 * **Matched to street and aerial pictures:** the M5, Settlers Way and the lanes of the main roads that cross them, Riverlands (`city/riverlands.js`), and in `city/m5-places.js` Kenilworth Centre, Access Park, the Observatory, Red Cross Hospital and the shops in Belvedere Road. The streets of homes between them are made by the rules.
-* **Riverlands** is missing from every map, so its outlines are in `BUILT` and its paving in `LAID` (`riverlands_paving`), both on a grid along its street. `GONE` holds what the map still shows there. `city/riverlands.js` draws the buildings, the building site with its cranes, crossings, lamps and plants. The outlines come from aerial pictures and the heights from pairs of street pictures, so they can be off by a metre.
+* **Riverlands** is missing from every map, so its outlines are in `BUILT` and its paving in `PAVING` (`riverlands_paving`), both on a grid along its street. `GONE` holds what the map still shows there. `city/riverlands.js` draws the buildings, the building site with its cranes, crossings, lamps and plants. The outlines come from aerial pictures and the heights from pairs of street pictures, so they can be off by a metre.
+* **The beach road:** the sea of the game begins right behind the M5, so its whole length has a sea front that the real one hasn't: palms, a promenade with a low wall, kiosks, sand with lifeguards and sunshades, and footbridges over the mouths of the Black River. `tools/seafront.py` sets it out from the edge of the tar into `city/seafront-data.js`, `city/seafront.js` draws it, and `LINKS` in `tools/coast_ends.py` has the streets that were added so that the main roads run into it.
 * **Trains in the yard** beside the Salt River are in the map as rows of narrow houses. `city/m5-places.js` puts coaches on the nearest track instead, unless trains run on it.
 
 An older area carries some of its scenery past its own edge. `tools/hand_over.py east` takes out of the older ones whatever `east` draws now, so that nothing stands there twice.
@@ -1093,11 +1111,12 @@ Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrov
 * **The vineyards:** `tools/vineyards.py` takes their outlines from the map, cuts them where a road or a house stands and works out how the rows run. `city/vineyards.js` plants the rows near the player and draws green stripes further off.
 * **Groot Constantia** is modelled in `city/groot-constantia.js`: the manor house with its curved gables, the old cellar behind the two long ponds, the white walls and the oaks. Outlines are real; heights, gables and windows were judged by eye off Street View.
 * **Constantia Nek** is in `city/constantia-nek.js`, and its ground in `tools/nek_ground.py`: the circle with its brick apron and aloes, the black and white kerbs, the flower beds between the roads, the thatched restaurant with its terrace, and the car park. `CIRCLES` sends everybody round clockwise, and `NARROW` gives the lanes at the circle their real width.
+* **High Constantia:** its row of shops with sash windows, awnings and a brick terrace is in `city/high-constantia.js`. The order of the shops is made up.
 * **The M3** is in `city/constantia-m3.js`: the hedge between its halves, guard rails, yellow edge lines and exit signs. `tools/m3_bridge.py` brings the bridge at its north end down to the road, because it lies half in this area and half in `kirstenbosch`. Run it again after `tools/area_land.py`.
 * **Constantia Village** is in `city/constantia-village.js`: the mall with its green gables, the petrol station, the walls and the car park, whose rows of bays were traced from above.
 * **Alphen, the Constantia Emporium and Christ Church** are in `city/constantia-east.js`, and what they share with the mall, such as gables, sash windows and arcades, in `city/constantia-east-kit.js`. The outlines are real; heights, gables and windows were judged by eye off Street View.
 
-Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the other churches and the smaller wine farms.
+Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, the other churches and the smaller wine farms.
 
 ## Kenilworth, Wynberg, Plumstead and Diep River
 

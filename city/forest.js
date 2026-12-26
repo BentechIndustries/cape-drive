@@ -53,7 +53,11 @@ const forked=(()=>{
  tube([0,0,0,.56],[.12,.2,.1,.42],7);tube([.12,.2,.1,.42],[.5,.55,.2,.34],7);for(let e of [[3.4,1.02,.9],[-1.9,.95,2.2],[-.6,1.05,-3]])tube([.5,.53,.2,.27],[...e,.1],5)
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));return g})()
 const bark=new T.MeshLambertMaterial({map:materials.get(gumTrunk).map})
-const shade=new Map(),shadeOf=m=>{if(!shade.has(m))shade.set(m,new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:.38,side:T.DoubleSide}));return shade.get(m)}
+// Two crowns in five cast a shadow. With all of them the ground of a closed forest was black, which it is not: much light comes through leaves
+const shade=new Map(),shadeOf=m=>{if(!shade.has(m)){
+ let d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:.38,side:T.DoubleSide});d.customProgramCacheKey=()=>'forest shade'
+ d.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed*=step(fract(dot(instanceMatrix[3].xz,vec2(.371,.713))),.4);')};shade.set(m,d)}
+ return shade.get(m)}
 // ---------------------------------------------------------------- where they stand
 const M=new T.Matrix4,turned=new T.Quaternion,up=new T.Vector3(0,1,0),spot=new T.Vector3,size_=new T.Vector3
 const add=(l,x,y,z,w,h,turn,r,g,b)=>{M.compose(spot.set(x,y,z),turned.setFromAxisAngle(up,turn),size_.set(w,h,w));l.m.push(...M.elements);l.c.push(r,g,b)}
@@ -73,7 +77,7 @@ function grow(i,j){
  let made=[...sets].map(([k,l])=>{let K=KINDS[k]||KINDS[0],o=copies(K[1],materials.get(K[1]),l);o.userData.near=K[0];o.userData.far=K[1];return o})
  return {x:X+TILE/2,z:Z+TILE/2,made,trees,trunks:null,solid:[]}}
 function stems(t){ // what only shows near by: trunks, and what stops whoever walks into one
- let l=[list(),list()],c=new T.Color;for(let [x,y,z,h,K,k] of t.trees){let r=.1+h*K[5];c.set(K[6]).multiplyScalar(.75+.4*k);add(l[K[0]===pineNear||K[0]===stoneNear?0:1],x,y-.4,z,r*2,h*K[4]+.4,k*30,c.r,c.g,c.b);t.solid.push(solid(x,z,x,z,r,false,true))}
+ let l=[list(),list()],c=new T.Color;for(let [x,y,z,h,K,k] of t.trees){let r=.06+h*K[5]*.62;c.set(K[6]).multiplyScalar(.75+.4*k);add(l[K[0]===pineNear||K[0]===stoneNear?0:1],x,y-1.2,z,r*2,h*K[4]+1.2,k*30,c.r,c.g,c.b);t.solid.push(solid(x,z,x,z,r,false,true))}
  t.trunks=l.flatMap((q,k)=>{if(!q.m.length)return [];let o=copies(k?forked:pole,bark,q);o.castShadow=true;return [o]})}
 const bare=t=>{for(let o of t.trunks||[]){S.remove(o);o.dispose()}t.trunks=null;for(let e of t.solid)offGrid(e);t.solid=[]},drop=t=>{bare(t);for(let o of t.made){S.remove(o);o.dispose()}}
 function growWide(i,j){
