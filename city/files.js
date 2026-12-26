@@ -90,6 +90,7 @@ quays
 bokaap
 camps-bay
 camps-bay-road
+newlands-road
 camps-bay-corner
 rondebosch
 rondebosch-main
