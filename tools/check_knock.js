@@ -33,7 +33,7 @@ const {chromium}=require('playwright'),path=require('path')
    const p=inAxes(q.p);out.deep=Math.max(out.deep,depth(q));out.lift=Math.max(out.lift,...CITY.knock.lifts);out.least=Math.min(out.least,v);if(Math.abs(p.x)<1.6&&Math.abs(p.z)<2.8)out.long+=1/60}return out}
   for(const [place,[X,Z]] of Object.entries(PLACES).filter(([k])=>k.includes(only))){
    pos.set(X,0,Z);setDown()
-   for(let i=0,calm=0;i<3000&&calm<20;i++){CITY.hurry?.();CITY.step(X,Z,1);const {jobs}=CITY.status();calm=jobs||!CITY.ready(X,Z)?0:calm+1;await wait()}
+   for(let i=0,calm=0;i<3000&&calm<20;i++){CITY.hurry?.();CITY.step(X,Z,1);calm=CITY.settled(X,Z)?calm+1:0;await wait()}
    const all=CITY.knock.near(X,Z,260),kinds=[...new Set(all.map(p=>p.kind))];say(place+': '+kinds.map(k=>all.filter(p=>p.kind===k).length+' '+k).join(', '),all.length)
    for(const kind of kinds){
     if(DONE.has(kind))continue
