@@ -137,7 +137,11 @@ paragliding
 banner-plane
 wingsuit
 residents
+patrol
+armed
 response
+witnesses
+police
 doors
 riders
 hustle
@@ -152,7 +156,9 @@ passenger
 tempers
 bystanders
 mugging
+mall-guards
 interior
+stadium-guards
 entrances
 chasers
 parkour

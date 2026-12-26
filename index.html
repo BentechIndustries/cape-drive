@@ -4091,7 +4091,7 @@ function showFleet(){
  for(let k in fleetModels)for(let l of fleetModels[k]){l.body.count=0;l.far.length=0}
  let now=performance.now()/1000,town=CITY.carReach?.()??reach,put=({body},o,fade=1)=>{if(body.count===body.instanceMatrix.count)return;let i=body.count++,g=body.geometry.attributes;body.instanceMatrix.array.set(o.matrix,i*16);body.instanceColor.array.set(o.paint,i*3);if(o.run)g.run.array.set(o.run,i*4);else g.run.array.fill(0,i*4,i*4+4);if(o.seated)g.run.array[i*4+3]=0;if(o===CITY.passenger?.on)g.run.array[i*4]+=8*PI;g.tag.array[i]=o.tag+.99*(1-fade)
   if(o.dents){g.dentA.array.set(o.dents[0],i*4);g.dentB.array.set(o.dents[1],i*4);body.dented=true}else if(body.dented!==undefined){g.dentA.array.fill(0,i*4,i*4+4);g.dentB.array.fill(0,i*4,i*4+4)}}
- for(let list of [standing,traffic9.checked?vehicles:[],CITY.response?.cars||[],CITY.garage?.cars||[]])for(let o of list){
+ for(let list of [standing,traffic9.checked?vehicles:[],CITY.patrol?.cars()||[],CITY.garage?.cars||[]])for(let o of list){
   if(!o.matrix||o.active===false)continue // not placed yet, or off the road at this hour
   let d=hypot(o.x-x,o.z-z),far=o.town?Math.min(town,reach):reach;if(d>far){o.seen=false;continue}
   // full at three quarters of the way out, gone at the limit; cars of a city square that has just loaded fade in
@@ -4396,7 +4396,7 @@ function restContact(h,omega){
  for(let p of h.q){let r=carReach(p,.1);if(r.ex>0&&r.ez>0&&p.y<ours.hull.roof&&(!best||p.y>best.y))best=p}
  if(!best)return
  let vx=carVX+omega*(best.z-pos.z),vz=carVZ-omega*(best.x-pos.x)
- if(hypot(vx,vz)>.5)fling(h,vx,vz,best)}
+ if(hypot(vx,vz)>.5){fling(h,vx,vz,best);CITY.police?.ranOver(h,hypot(vx,vz))}}
 function carAgainstRag(h,dt,prev){
  let far=h.q[0];if((far.x-pos.x)**2+(far.z-pos.z)**2>12)return
  let speed=hypot(carVX,carVZ),struck=0
@@ -4817,6 +4817,7 @@ function crowdStep(dt){
  CITY.bodies?.step(near.map(o=>o[1]),dt)
  for(let [,h] of near){
  if(h.rag&&h.tough)CITY.combat.involve(h,true) // run over: he gets up again
+ if(h.keeper){h.keeper(h,dt);drawWalker(h);continue} // moved by the file they belong to, such as city/stadium-guards.js
  if(h.brawl){(h.move||CITY.combat.live)(h,dt);drawWalker(h);continue}
  if(h.rag){
  let n=Math.ceil(dt*100)
@@ -5378,6 +5379,7 @@ function harden(x,z,all){
  for(let s of [...near,...(CITY.solidSources?.(x,z)||[])]){if(solids.done.has(s[0])||s[0].active===false)continue
   let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
   if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
+ solids.sure=[x,z,best] // all that is within so many metres of here is solid by now
  if(next){solids.done.add(next);hardenSource(next)}}
 // a parked car that has driven off: its triangles are sunk out of reach
 function soften(o){
@@ -6886,7 +6888,7 @@ function drawHands(dt){
    bind=Math.max(bind,on);x+=(at[0]-x)*on;y+=(at[1]-y)*on;z+=(at[2]-z)*on
    F.lerp(f,on);N.lerp(n,on);curl=curl.map((c,k)=>c+(FIST[k]-c)*on)}else o.elbow=0
   o.free.set(x,y,z);aimHand(o.freeTurn,F.normalize(),N.normalize())
-  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE)
+  let tip=cam.rotation.x+h.spin;hE.set(tip*(tip<0?.12+.88*bind:1)-h.spin,yaw+body.twist,cam.rotation.z,'YXZ');hQ.setFromEuler(hE);if(CITY.carjack?.filming)hQ.copy(cam.quaternion) // the view is not the player's own then
   o.free.applyQuaternion(hQ).add(cam.position);o.freeTurn.premultiply(hQ)
   // sitting, the hands lie on the thighs, unless they have something to do
   o.lap=(o.lap||0)+((h.mode==='sit'&&!(o.blow<o.T+.25)&&!ward?1:0)-(o.lap||0))*(o.fresh?1:1-Math.exp(-dt*9))
@@ -6940,7 +6942,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
  zap(x,y,z,loud){zapSound(loud);sparks.at=hero.clock;sparks.o.position.set(x,y,z)}, // somebody else has touched an electric fence
- solids:{sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
+ solids:{current:()=>solids,sure:(x,z)=>{let s=townSolids.sure;return !!s&&hypot(x-s[0],z-s[1])<s[2]-1},sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
@@ -6964,7 +6966,7 @@ function pedestrianContact(omega){
  let kick=.32*speed+.52*outward
  vx=.46*vx+kick*nx;vz=.46*vz+kick*nz
  }
- fling(h,vx,vz)
+ fling(h,vx,vz);CITY.police?.ranOver(h,speed)
  }}
 function physics(dt){as(walk?onfoot.hero.y:ride.y,()=>advance(dt))}
 function advance(dt){
@@ -7083,15 +7085,15 @@ function draw(now){
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=walk?CITY.flow.look(dt):(view===3?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
-  intro=Math.max(0,intro-dt);let near=walk||view===3?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  intro=Math.max(0,intro-dt);let near=walk||view===3||CITY.carjack?.close?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.carjack?.film();CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)
@@ -7114,7 +7116,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.gli
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[onfoot.hero.beam?'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　Shift in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
@@ -7128,7 +7130,7 @@ for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -7595,9 +7597,9 @@ toMenu.onclick=()=>{
  if(launching)return titleScreen()
  if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
- let {combat,response,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
+ let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
- response?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
+ response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
 function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
 function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
