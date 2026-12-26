@@ -18,6 +18,7 @@ function mast([x,z,h,timber,lamp,r,to]){
  for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
 // The trees along the street go into the table of trees as a kind of their own, so that far away each is a single crown.
 const LIMBED=9,grown=new Map()
+CITY.limbTree=(x,z,grow)=>{grown.set(x+','+z,{x,z,grow});return LIMBED} // the kind to give a tree that is drawn by grow() when it is near
 // CITY.clearPosts may have moved one away from a sign
 CITY.limbed=(x,z)=>{let g=grown.get(x+','+z),best=9;if(!g)for(let q of grown.values()){let d=(q.x-x)**2+(q.z-z)**2;if(d<=best+.1){best=d;g=q}}g?.grow(x,z)}
 const made=new Map() // blocks that reach into several squares are prepared once
@@ -53,7 +54,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!data.homes||data.housed)return
  data.housed=true
  let x0=i*500,z0=j*500,mine=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
- let blocks=data.homes.map(b=>{let k=area+b.id;if(!made.has(k))made.set(k,prepare(b));return made.get(k)})
+ let blocks=data.homes.map(b=>{let k=area+b.id;if(!made.has(k))made.set(k,prepare(b));b.poles=made.get(k).b.poles;return made.get(k)}) // masts step back from the kerb in prepare(), and the next square has to know them where they went
  let find=(x,z,test)=>blocks.some(({b,K})=>{let [d,o]=K.back(x,z);return d>-20&&d<b.length+20&&Math.abs(o)<60&&test(d,o,b,K)}),zone=(x,z,m=0)=>find(x,z,(d,o,b,K)=>b.zones.some(r=>K.inRect(d,o,r,m)))
  let gone=blocks.flatMap(k=>k.b.gone)
  data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !gone.some(p=>Math.abs(p[0]-x)<.4&&Math.abs(p[1]-z)<.4)})
