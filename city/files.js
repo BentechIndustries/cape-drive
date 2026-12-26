@@ -72,6 +72,8 @@ ground
 // names, places, shops and how the buildings of the tables look
 rails
 newlands-rugby
+newlands-rugby-outside
+newlands-rugby-kelvin
 station
 rank
 parade
