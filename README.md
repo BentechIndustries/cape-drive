@@ -226,7 +226,9 @@ Paint on the road goes through `paintLine`, `stopWord` and `roadArrows` in `inde
 
 **Lane lines** are worked out in `city/lanes.js` for the whole map, from the street tables. The lines in the squares' files only say which streets have any. The pieces of a street that go on into each other count as one, so a line runs on without a jump, and streets know who lies beside them.
 
-* A two-way street of 10 m or more has a solid white line down the middle, a smaller one dashes, and streets of homes nothing. One-way streets of 10 m have as many lanes as fit at 2.9 m or more. Which lines are solid follows what is usual in South Africa. The lane counts come from the width in the tables, not from the real street.
+* A two-way street of 10 m or more has a solid white line down the middle, a smaller one dashes, and streets of homes nothing. Which lines are solid follows what is usual in South Africa.
+* **How many lanes** each way, and which way their arrows point, comes from OpenStreetMap: `tools/lanes.py` writes `city/lanes-data.js` from what `tools/osm_tags.py` fetched. Run it again after adding an area. Where the map doesn't say, the width decides. `city/arrows.js` paints the arrows.
+* `CITY.lanes.place(x, z, r)` tells how the lanes lie for a driver. The cars take their line from it (`ruled9` in `city/traffic.js`).
 * Where a road splits into two halves on one piece of tar, the middle line runs on between them. A lane starts beside it once there is room for the whole lane, and the others keep their line.
 * Where one street runs into another at a slant, only the bigger one has lines on the tar they share.
 * A mark is `[x, z, heading, length, width, colour]`. A street modelled by hand that paints its own lines gives them a seventh value of 1, and they stay as they are.
@@ -248,7 +250,7 @@ There is an Easter egg up there, which the game itself never mentions: `city/ban
 
 This is an Easter egg too, so the game says nothing about it until you stand next to it. Someone left a wingsuit in a bag on the roof of Cape Town Stadium. It lies on the glass right in front of you when you climb out of a hatch, with a strip of orange cloth on a pole next to it. There are two hatches, and it waits at the one nearer to you. Press E to put it on. From then on you wear it, on the ground too, and the browser remembers that it is yours. `CITY.suit.give()` in the console gives it to you at once, `CITY.suit.forget()` takes it back, and `SPOTS` in `city/wingsuit.js` says where it lies.
 
-* **Take off:** run off anything high and press Space in the air. It only works with enough air below for the first steep seconds, about 30 m off a building. The roof of the stadium, the harbour cranes, tall buildings and the steep sides of Lion's Head are high enough. Signal Hill is not steep enough, but you can fly there by letting go of the paraglider and pressing Space.
+* **Take off:** jump off anything and press Space in the air. A drop of about two storeys is enough, and so is a hillside that falls away in front of you, because the opening wings give you a push in the first second. On flat ground a jump stays a jump. After a short glide you land on your feet by yourself.
 * **Fly:** W dives and gains speed, S pulls up and turns the speed into height, A and D steer. C shows you from behind. It loses 1 m for every 3 m it goes, at about 125 km/h. A dive reaches 200 km/h.
 * **Land:** press Space for the parachute. Hold S just above the ground to land softly, or press E to let go of it and fly on. Below about 15 m it is too late for the parachute. Pull up with S until you are slow and land on your feet, or press Space to roll.
 * **Crash:** landing fast without a roll throws you along the ground, and hitting a wall at speed knocks you out. Coming down in the sea takes you back to where you jumped. Past the edge of the map the suit turns back by itself.
@@ -497,6 +499,17 @@ Now and then somebody on a bad trip wanders about nearby, in fits and starts. He
 * Away from the bridges they keep off the railway and its platforms as well (`byRails()`).
 * To see him at once, get out of the car and type `CITY.chasers.now()` in the browser's console.
 
+## Baboons
+
+Chacma baboons live on the mountains and along their edges, in troops of up to 13 and as big males who go about alone: Chapman's Peak Drive, Suikerbossie, the harbour and the upper edges of Hout Bay, Karbonkelberg, Victoria Road, Constantia Nek, Constantia, Devil's Peak and the top of Table Mountain. A few of those places are not open yet, and the baboons are there as soon as they are. There are none on Lion's Head, on Signal Hill or in the city. The list is `HOMES` in `city/baboons.js`.
+
+* **At peace** they sit about on the ground, on walls and on roofs, eat, turn over stones, groom each other, sleep and play. The small ones ride on their mothers' backs, and after a while the whole troop moves on. Stand still among them in a car and one climbs on top.
+* **Stay too close**, run at them or hoot, and the biggest male comes forward, stares, slaps the ground and shows his teeth. Back off, or they all attack. Hit one or run one over, and they attack at once. Some troops are in a bad mood and start by themselves.
+* **On the attack** they go for you, for passers-by and for cars. They gallop at 40 km/h, jump on people and bite, throw stones, sticks and oranges, pound on cars, and go straight up any wall. `F` hits one, `Q` dodges, `R` throws off one that hangs on to you, and brakes or a sharp turn throw them off the car. A bullet does the job, too.
+* **The police** are phoned by somebody who sees it. Two officers drive out and shoot over the baboons' heads until they all run up the mountain. That has nothing to do with you: you are not wanted for it.
+
+Their body, fur and movements are their own, not those of the people in the game. `tools/baboon.py` makes the body (`city/baboon-data.js`), `city/baboon-body.js` draws it, `city/baboon-moves.js` has the way they walk, gallop, climb, sit and bite, and `city/baboons.js` what they are up to. Their voices are worked out in the browser. To see an attack without the wait, go to a troop and type `CITY.baboons.now()` in the browser's console.
+
 ## Armed response
 
 Attack people and somebody may call it in. A marked bakkie comes by road from out of sight, and two guards get out and go for the player with batons. `city/response.js` does this, on top of `CITY.combat`. The driving, getting out and in, and the lettering are in `city/patrol.js`, which [the police](#the-police) use too.
@@ -555,7 +568,7 @@ Scenic roads along the coast and over the mountain have just a car now and then,
 
 `node tools/check_traffic.js` fails when a drivable road has no traffic, and names it. Run it after adding streets, for the whole map or with `--at x,z,radius` around one place. `KNOWN` in it lists the few short ramps that are left out. It also hints at roads that run on for a kilometre or more with hardly a street beside them and still have the traffic of a town: such a road may belong in `SCENIC`.
 
-* **Motorways** such as Philip Kgosana Drive use all three painted lanes of each half (`files` and `pickFile`). Cars change lanes when the one in front is slow, and get back on the middle line before they turn off or the road narrows.
+* **Motorways** such as Philip Kgosana Drive use all three painted lanes of each half (`files` and `pickFile`), and so do cars on other streets with several lanes, where the way ahead is clear for 130 m. Cars change lanes when the one in front is slow, and get back on the middle line before they turn off or the road narrows.
 * **Stop streets:** everybody but the minibus taxis halts with the nose just behind the line, for about a second. The lines come from `CITY.stopAt` where there is one.
 * **Nose to nose:** when two cars have blocked each other for 25 seconds, one backs up and lets the other through (`giveWay`).
 
@@ -621,7 +634,13 @@ The top can be walked all over, and the way up is Platteklip Gorge or the cable 
 * **Tafelberg Road** is cut into a slope that the height model is too coarse for. `evened()` in `tools/area_land.py` makes it climb evenly with level lanes, for the roads named in `EVEN`. Round the lower station it keeps the height the station was built to (`STAYS`).
 * `node tools/check_cableway.js` rides up and down again. With `paths` it walks up Platteklip Gorge and to Maclear's Beacon.
 
-Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: the Back Table with its reservoirs, and Devil's Peak, which can be walked on but has no paths.
+Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: Devil's Peak, which can be walked on but has no paths.
+
+**The back of Table Mountain**, with the Twelve Apostles above Camps Bay, the Pipe Track and Orange Kloof, can be walked too: 143 km of paths and jeep tracks from the map.
+
+* `tools/back_table.py` writes `city/back-table-data.js`: finer ground under paths and cliffs in seven grids (`GRIDS`), the reservoirs (`DAMS`), the edge, huts, signs and benches, from Overture Maps and Copernicus GLO-30. `CLIMBS` holds the routes that need ropes and are left out. Run it again after `tools/table_mountain.py`.
+* `city/back-table.js` draws the five reservoirs with their walls, the huts, the camp of Orange Kloof, signs, the old winch and platform above Kasteelspoort and the pipe of the Pipe Track. How these look, and the heights of the water, are estimates.
+* `city/forest.js` grows the forests on open ground, here and anywhere else. `tools/forest.py` makes the table of trees of a place from the [Meta and WRI canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/), version 2 (CC BY 4.0): the height is measured, the kind is set by outline in `AREAS`. Up to 330 m every tree is drawn, and beyond that one crown stands for four cells of 8 m, up to 2 km.
 
 **Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to the lights at Suikerbossie, 7.4 km. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`, and the last kilometre lies in the squares of `houtbay`. What stands along the road and how it looks follows Street View of September 2026 and aerial pictures, read by eye. Which stretch has a cutting, a barrier, bush or boulders is real, each single stone and bush is made up. Places in these files are in metres along the road from Bakoven and across it from the middle, below 0 on the side of the mountain:
 
@@ -640,10 +659,21 @@ Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.j
 * **Malls that looked like hills:** in the 30 m height model a large hall on flat ground is a hill up to 8 m high. `HALLS` in `tools/area_land.py` takes the ones under buildings of more than 1,800 m² out again.
 * **Car parks** get painted bays along the lanes of the map (`PARKING`), and some are taken.
 * **Matched to street and aerial pictures:** the M5, Settlers Way and the lanes of the main roads that cross them, Riverlands (`city/riverlands.js`), and in `city/m5-places.js` Kenilworth Centre, Access Park, the Observatory, Red Cross Hospital and the shops in Belvedere Road. The streets of homes between them are made by the rules.
-* **Riverlands** is missing from every map, so its outlines are in `BUILT` and its paving in `LAID` (`riverlands_paving`), both on a grid along its street. `GONE` holds what the map still shows there. `city/riverlands.js` draws the buildings, the building site with its cranes, crossings, lamps and plants. The outlines come from aerial pictures and the heights from pairs of street pictures, so they can be off by a metre.
+* **Riverlands** is missing from every map, so its outlines are in `BUILT` and its paving in `PAVING` (`riverlands_paving`), both on a grid along its street. `GONE` holds what the map still shows there. `city/riverlands.js` draws the buildings, the building site with its cranes, crossings, lamps and plants. The outlines come from aerial pictures and the heights from pairs of street pictures, so they can be off by a metre.
+* **The beach road:** the sea of the game begins right behind the M5, so its whole length has a sea front that the real one hasn't: palms, a promenade with a low wall, kiosks, sand with lifeguards and sunshades, and footbridges over the mouths of the Black River. `tools/seafront.py` sets it out from the edge of the tar into `city/seafront-data.js`, `city/seafront.js` draws it, and `LINKS` in `tools/coast_ends.py` has the streets that were added so that the main roads run into it.
 * **Trains in the yard** beside the Salt River are in the map as rows of narrow houses. `city/m5-places.js` puts coaches on the nearest track instead, unless trains run on it.
 
 An older area carries some of its scenery past its own edge. `tools/hand_over.py east` takes out of the older ones whatever `east` draws now, so that nothing stands there twice.
+
+### Karbonkelberg, Suther Peak and Sandy Bay
+
+The mountains between Llandudno and Hout Bay can be walked all over, down to the water: 38 km of paths up Suther Peak (615 m), Karbonkelberg (653 m), the Sentinel and Little Lion's Head, along Rocket Road and to Sandy Bay. Fast travel goes to the start of the path to Sandy Bay above Hout Bay. `tools/karbonkelberg.py` makes the outline, the finer ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.
+
+* **Finer ground.** `CITY.fine` is a list: Table Mountain's grid comes first, and any other mountain adds its own, with points 3.5 m apart. The map has the cliffs of the Sentinel only. All others were traced by eye along the edges that can be seen in Esri World Imagery, which was only looked at, and the peaks are held at their published heights.
+* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
+* **What stands there** (`city/karbonkelberg.js`): the granite of the shore, the bunkers and ruin of the old radar station with its helipad, the Rocket House, the boom on the radar road, two benches, the beacon on Suther Peak and what is left of the crane barge BOS 400, wrecked in 1994. Where they are and how big follows the map and pictures from above. Heights, doors, windows and the details of the wreck are estimates. Where the shore is slabs, boulders or sand is real (`BANDS`), each single stone is made up.
+* The bush is that of `city/fynbos.js`. Up in the wind it stays lower, and it leaves the beach and most of the dunes free.
+* `node tools/check_paths.js x,z x,z` walks the shortest way over the paths from one place to another.
 
 ### What is far away
 
@@ -851,7 +881,7 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 * `city/camps-beach.js` has the granite at both ends, the tidal pool with its walls, and the terrace above the sand.
 * **Estimated:** heights in metres and the depth of balconies, everything behind the first row of buildings, the hotel seen from inside its garden, the heights of the beach and the depth of the pool, and the single rocks, which follow the outline and the grain of the real ones but not each stone. Restaurant names are the ones on the fronts in September 2026, in plain lettering; shops there change often.
 
-**Strathmore Road** is the model of a residential street in Camps Bay. It is built plot by plot in `city/strathmore.js`, with the kit in `city/plots.js`, from Sedgemoor Road up to the turning place: garages and walls right on the pavement with the houses stepping up behind them on the mountain side, houses level with the street that fall away towards the sea on the other, balconies, stone and plastered walls, gates, drives, pools, palms and street trees. The road is narrower above Berkley Road, as the real one is, and has its real tar, brick, grass and kerbs. Three footpaths lead off it: steps down to Lincoln Road, the long steps to Park Avenue, and a lane up to Sedgemoor Road. It was laid out by eye from aerial pictures and Street View of September 2026, which were looked at only, on the open building outlines of the map.
+**Strathmore Road** is the model of a residential street in Camps Bay. It is built plot by plot in `city/strathmore.js`, with the kit in `city/plots.js`, from Sedgemoor Road up to the turning place: garages and walls right on the pavement with the houses stepping up behind them on the mountain side, houses level with the street that fall away towards the sea on the other, balconies, stone and plastered walls, gates, drives, pools, palms and street trees. The road is narrower above Berkley Road, as the real one is, and has its real tar, brick, grass and kerbs. Three footpaths lead off it: steps down to Lincoln Road, the long steps to Park Avenue, and a lane up to Sedgemoor Road. `city/strathmore-finish.js` gives its houses their depth: windows and garage doors that lie back in the wall, thin balconies with an edge and a rail, and columns under them. A house gets it with `fine`, and `holes`, `posts` and `more` say what it has of its own. It was laid out by eye from aerial pictures and Street View of September 2026, which were looked at only, on the open building outlines of the map.
 
 * **Estimated:** heights in metres, windows, everything behind the front of a house, the side and back walls, and plants in the gardens. The house of 88 to 118 m up the street is newer than the aerial pictures and follows Street View alone.
 * A house on a slope has `stand`, the spot whose ground its floors are counted from. `decks`, `skins`, `stone` and `rail` are balconies, things lying against a wall, rubble walls and roof terraces.
@@ -1071,9 +1101,24 @@ Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrov
 * **The vineyards:** `tools/vineyards.py` takes their outlines from the map, cuts them where a road or a house stands and works out how the rows run. `city/vineyards.js` plants the rows near the player and draws green stripes further off.
 * **Groot Constantia** is modelled in `city/groot-constantia.js`: the manor house with its curved gables, the old cellar behind the two long ponds, the white walls and the oaks. Outlines are real; heights, gables and windows were judged by eye off Street View.
 * **Constantia Nek** is in `city/constantia-nek.js`, and its ground in `tools/nek_ground.py`: the circle with its brick apron and aloes, the black and white kerbs, the flower beds between the roads, the thatched restaurant with its terrace, and the car park. `CIRCLES` sends everybody round clockwise, and `NARROW` gives the lanes at the circle their real width.
-* **The M3** and **Constantia Village** are in `city/constantia-m3.js` and `city/constantia-village.js`. Both are a first version.
+* **High Constantia:** its row of shops with sash windows, awnings and a brick terrace is in `city/high-constantia.js`. The order of the shops is made up.
+* **The M3** is in `city/constantia-m3.js`: the hedge between its halves, guard rails, yellow edge lines and exit signs. `tools/m3_bridge.py` brings the bridge at its north end down to the road, because it lies half in this area and half in `kirstenbosch`. Run it again after `tools/area_land.py`.
+* **Constantia Village** is in `city/constantia-village.js`: the mall with its green gables, the petrol station, the walls and the car park, whose rows of bays were traced from above.
+* **Alphen, the Constantia Emporium and Christ Church** are in `city/constantia-east.js`, and what they share with the mall, such as gables, sash windows and arcades, in `city/constantia-east-kit.js`. The outlines are real; heights, gables and windows were judged by eye off Street View.
 
-Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the churches and the smaller wine farms.
+Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, the other churches and the smaller wine farms.
+
+## Kenilworth, Wynberg, Plumstead and Diep River
+
+The map goes on along the Main Road and the railway to the southern shore of the island, just past Diep River. There are three areas in `tools/city.py`, `kenilworth`, `wynberg` and `plumstead` (which holds Diep River and Bergvliet too), from the same sources as the rest. `tools/ISLAND_AREAS.md` says who owns which border.
+
+* **The edges.** East of the M5 there is only beach, and the south ends in a beach too. `ashore` in `tools/city.py` takes away every piece of street that would cross the shore, back to its last corner, so that no road runs into the sea.
+* **Trains** go as far as Diep River and turn back there. `TURNS` in `tools/rails.py` gives the platform where they do.
+* The ground of each area is levelled under streets and buildings in `city/<area>-land.js`, made by `tools/area_land.py`, which also holds the bridges.
+* Streets, footprints, shops and petrol stations are where the map data has them. Fronts, colours and gardens are made up, except at places that have a file of their own.
+* **Main Road** is built front by front with the tools of `city/street-kit.js`, whose head explains every field. `CITY.streetKit(line, from)` takes the middle of a street, and from then on a place is `s`, metres along it, and `d`, metres to the side. `CITY.southMain` in `city/main-road.js` is that line from Kenilworth to Diep River, with the usual looks and colours. It stays as it is when the map is made again. In Wynberg, `city/wynberg-main.js` has the block from Wetton Road to Piers Road and `city/main-road-wynberg.js` the rest, down to the car dealers past Rockley Road. `MAIN_ROAD` and `BAYS` in `tools/city.py` hold the width of the road and its lay-bys, `ROUNDED` the round corners of the pavements. All of it was read off Street View of October 2026 by eye. The pictures were only looked at, heights are estimates, and shops change.
+* **Wynberg station** is in `city/wynberg-station.js`, with the taxi rank under its steel roof, the traders, the shops on Station Road, the old town hall and the corner building on Maynard Road, and the brick flats opposite.
+* **Under the railway.** Broad Road and Rockley Road dip under the line between walls. The height model shows nothing of it, so `city/underpasses.js` cuts each one out of the ground as a pit with its own road, pavements and walls, and `SUNK` in `tools/area_land.py` lowers the land east of the line. `CITY.inDip(x,z)` says whether a place is over one: `city/trains.js` leaves its banks open there. Kenilworth Road crosses the line on the level (`LEVEL` in `tools/rails.py`).
 
 ## People
 

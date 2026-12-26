@@ -98,7 +98,7 @@ const CITY={areas:[],land:null,
     if(s>0){ // level ground right behind an edge stays level
      let X=x+i*3.5,Z=z+j*3.5,m=7*Math.sin(X*.011+Z*.006)+5*Math.sin(Z*.017-X*.009+2)+2.5*Math.sin(X*.05+Z*.043),v=y+m
      y+=s*(.75*(bed(v,37)-v)+.7*(bed(v+4,12)-v-4))}}
-   t.h[o]=Math.round((y+20)*50)}
+   t.h[o]=Math.round(Math.max(0,y+20)*50)} // no deeper than 20 m under the zero of the game, in the sea
   // a face runs across the squares in steps: taking the edge off them makes it one face
   for(let r=0;r<2;r++){H.set(t.h);for(let j=2;j<n-2;j++)for(let i=2,o=j*w+2;i<w-2;i++,o++){
    let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o];if(Math.max(Math.abs(a-y),Math.abs(b-y),Math.abs(c-y),Math.abs(d-y))<90)continue

@@ -1280,13 +1280,15 @@ function stopWords(list){ // [x, z, r] of each, in one mesh
   let map=new T.CanvasTexture(cv);map.anisotropy=16
   stopMat=onLand(inGround(new T.MeshStandardMaterial({color:PAINT,alphaMap:map,opacity:.9,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})))}
  return paintedOn(list,3,3,stopMat)}
-// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r
+// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r. A fourth value can say what is different
+// about one of them. k: how much narrower it is; part: only this much of the picture, from left to right; tint: its colour
 function paintedOn(list,w,h,mat){
- let v=[],n=[],u=[],index=[]
- for(let [x,z,r] of list){
-  let g=new T.PlaneGeometry(w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
-  v.push(...position.array);n.push(...normal.array);u.push(...uv.array);for(let i of g.index.array)index.push(first+i)}
- let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
+ let v=[],n=[],u=[],c=[],index=[]
+ for(let [x,z,r,{k=1,part:[a,b]=[0,1],tint}={}] of list){
+  let g=new T.PlaneGeometry(k*w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
+  v.push(...position.array);n.push(...normal.array);for(let i=0;i<uv.count;i++)u.push(a+(b-a)*uv.getX(i),uv.getY(i));for(let i of g.index.array)index.push(first+i)
+  if(tint!==undefined){let t=new T.Color(tint);for(let i=0;i<uv.count;i++)c.push(t.r,t.g,t.b)}}
+ let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2],['color',c,3]])if(a.length)g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
  g.computeBoundingSphere();g.boundingSphere.center.y+=gnd(g.boundingSphere.center.x,g.boundingSphere.center.z);o.receiveShadow=true;o.userData.still=true;return o}
 const stopWord=(x,z,r)=>plaques.add(stopWords([[x,z,r]]))
 // Arrows on the road, 3 m long, for those who drive the way r: [x, z, r] of each
@@ -1738,6 +1740,7 @@ void facade(inout vec4 diffuse_){
   else{float R=min(m,h)*.3,d=length(vec2(x,y));vec2 c=vec2(abs(x)-m*.5,abs(y)-h*.27);r=max(bar(d-R,.013,a),max(bar(d-R*.45,.012,a),bar(length(c)-h*.17,.013,a)));r=max(r,bar(abs(x)-m*.5,.012,px.x));}
   fAlpha=max(r,1.-cov(.045,h-.05,f.y,px.y));fRough=.5;}
  else if(type==22&&SEE_THROUGH){float r=max(bars(f.x+f.y,.085,.004,px.x+px.y),bars(f.x-f.y,.085,.004,px.x+px.y));fAlpha=max(r,1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.6;} // wire mesh. Solid walls with the same number are the glass of office towers, below
+ else if(type==35&&SEE_THROUGH){fAlpha=max(max(bars(f.x,vG.x,vG.z,px.x),bars(f.y,vG.y,vG.z,px.y)),1.-cov(.03,vS.x-.03,f.x,px.x)*cov(.03,vS.y-.03,f.y,px.y));fRough=.5;} // steel bars in squares: how far apart across and up, half as wide. Solid walls with the same number are tiles, below
  else if(type==19){ // steel window: x and y panes, half the width of a bar, share of panes with something behind them
   vec2 cell=vS/vG.xy,id=floor(f/cell);float r=h21(id+vH.y*91.),b=max(max(bars(f.x,cell.x,vG.z,px.x),bars(f.y,cell.y,vG.z,px.y)),1.-cov(.045,vS.x-.045,f.x,px.x)*cov(.045,vS.y-.045,f.y,px.y));
   vec3 room=mix(vec3(.035,.042,.05),vec3(.10,.115,.125),vn(f*.9+vH.y*40.));room=mix(room,vec3(.25,.26,.25)*(.75+.25*vn(f*vec2(9.,.7))),step(h21(vec2(floor(id.x*.5),vH.y*13.)),vG.w)*.55);
@@ -1789,6 +1792,7 @@ void facade(inout vec4 diffuse_){
   float h=vS.y,n=max(1.,floor(vS.x/.95+.5)),w=vS.x/n,x=(fract(f.x/w)-.5)*w,y=f.y-h*.5,k=(h-.22)/w,l=sqrt(1.+k*k),a=max(px.x,px.y);
   float r=max(bar((y-x*k)/l,.012,a),bar((y+x*k)/l,.012,a))*step(.1,length(vec2(x,y)))*step(abs(y),h*.5-.1);r=max(r,bar(length(vec2(x,y))-.1,.013,a));
   r=max(r,bar(abs(x)-w*.5,.02,px.x));r=max(r,max(1.-cov(.045,h-.05,f.y,px.y),max(bar(f.y-.11,.012,px.y),bar(h-.14-f.y,.012,px.y))));fAlpha=r;fRough=.5;}
+ else if(type==35){float r=h21(floor(f/vG.xy)+floor(vH.y*97.));paint*=mix(1.,.6+.8*r,grain);paint=mix(paint,vec3(.40,.40,.38),.7*max(bars(f.x,vG.x,vG.z,px.x),bars(f.y,vG.y,vG.z,px.y)));fRough=.4;} // dark tiles with pale joints: width and height of a tile, half a joint
  else if(type==34){ // a railing with bars lying across: how far apart its posts and its bars are, half a bar
   float n=max(1.,floor(vS.x/vG.x+.5));fAlpha=max(max(bars(f.y,vG.y,vG.z,px.y),bars(f.x,vS.x/n,.02,px.x)),1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.5;}
  else paint*=.95+.1*vn(f*2.);
@@ -2238,7 +2242,7 @@ function raise(item){ // one building, from its row in the table
    for(let row of rows){
     let n=row.shops.length,w=n*uw,a=(row.from+n/2)*uw-l/2,X=x+a*tx,Z=z+a*tz
     // what is left up to the first floor: whole storeys, then a taller shop, then a low window or plain wall
-    let spare=Math.max(0,ground-row.hi-(known.shops?3.6:3.3)),more=Math.floor(spare/fh),tall=Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
+    let spare=Math.max(0,ground-row.hi-(known.shops?3.6:3.3)),more=Math.floor(spare/fh),tall=known.glass?Math.min(known.glass-2.68,Math.max(0,ground-row.hi-3.6)):Math.min(1.2,spare-more*fh),band=spare-more*fh-tall
     let most=known.shops?.92:.62,deep=Math.min(most,Math.max(.36,ground-lid-row.hi-2.1)),sign=Math.min(row.hi+2.68+tall,ground-lid-deep),head=sign+deep,mid=ground-more*fh,low=band>1.55&&known.kind!==0
     if(more)panel(shell,X,Z,mid,ground,w,nx,nz,paint,W,[kind,seed+.19,darkFrame,brk],fh,0,w,mid)
     if(mid-head>.01)panel(shell,X,Z,head,mid,w,nx,nz,paint,low?[bay,frac,.4,band-.45]:NOWIN,[low?4:8,seed+.61,darkFrame,brk],low?band:3,0,w,low?head:head-2)
@@ -3338,7 +3342,7 @@ function parked(x,z,r,lot=false,level,sort,lift=0){
  if(CITY.traffic?.crosses(x,z,r,W,L))return} // in the way of the lanes near by
  let o={kind,x,z,r,lot,level,lift,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];if(level!==undefined)e.push(false,level-.3,level+1.9);e.car=o;furniture.push(e)})}
-CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86) // the lines between the lanes of Sea Point and Green Point
+{let arrows=CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86);if(arrows.length)S.add(CITY.drawArrows(arrows))} // the lines between the lanes of Sea Point and Green Point, and their arrows
 // Traffic keeps left. side is 1 for the kerb on the left of heading r and -1 for the right. Most cars
 // face the way their lane runs; some on quiet two-way streets were left on the wrong side.
 function parkedHeading(x,z,r,side,w){
@@ -5188,6 +5192,7 @@ let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},a
 // How far in the map has to be before a name shows up is in city/places.js.
 const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Point','',false,true],[1338,-1555,'Mouille Point','',false,true],[905,2322,"Lion's Head",'lion',false,true],
  [1677,4634,'Table Mountain','tablemountain',false,true],[1655,3569,'Table Mountain Cableway','lowerstation',false,true],[2843,4352,'Platteklip Gorge','platteklip',false,true],[3747,5638,"Maclear's Beacon"],
+ [-4320.5,12142.8,'Sandy Bay path','sandybay',false,true],
  ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
@@ -6771,6 +6776,7 @@ function personAhead(reach,cone=.76,rise=1.1,skip){
  return best}
 function blowLands(o){
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH+(CITY.weapons?.reach||0)),wall=wallAhead(lx,lz,.78)
+ if(CITY.baboons?.strike(o.kind,REACH+(CITY.weapons?.reach||0),best))return
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
   if(CITY.combat)CITY.combat.land(best,dx,dz,'punch',o.kind);else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
  else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7;if(CITY.weapons?.inHand)impactSound('brick',8,person)}}}
@@ -7295,7 +7301,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.gli
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　C in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　C in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
