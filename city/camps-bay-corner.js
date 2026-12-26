@@ -241,13 +241,12 @@ const PARTS=()=>[
 
 // ---------------------------------------------------------------- putting it into the square of the map
 const modern={look:'late',brick:false,flat:true,kind:3,bay:4.2,frac:.86,dark:1,shops:false,top:.7,wall:0xf4f3ee,trim:0xf4f3ee,rails:'glass',whole:true,reach:1.8}
-const VILLAS=[[[[884.6,-47.6],[904,-54.4],[899.6,-74],[881,-71.4]],3],[[[907.2,-56.1],[930.6,-60.3],[927.4,-72],[905.1,-67.9]],2],[[[932.9,-59.4],[943.4,-57.4],[944.7,-71.4],[933.2,-73.5]],3],[[[970,-47.6],[980.9,-41.2],[987.7,-53.5],[974.5,-63.5],[969,-56.2]],3]] // further along Link Street
 const HOMES=[[SHOPS,2,WHITE,shops],[GRILL,4,WHITE,grill],[ROUND,2,CREAM,roundFlats],[THEATRE,3,WHITE,theatre]].map(([l,...more])=>[map(l),...more]).concat(WINGS.map(w=>[w.p,2,CREAM,()=>decoWing(w)]),[[RANGE.p,2,CREAM,decoRange]])
 CITY.local.push((area,i,j,data)=>{
  if(area!=='camps'||i!==-2||j!==8||data.corner)return
  data.corner=true
  let add=(p,floors,wall,draw,name='')=>{let b=[floors,round(Math.abs(area2(p))),p,name,90,'yes'];b.paint=wall;if(draw)b.draw=()=>draw(p);else{b.front={...modern,floors};b.wall=wall}data.B.push(b)}
- for(let h of HOMES)add(...h);for(let [l,floors] of VILLAS)add(map(l),floors,modern.wall)
+ for(let h of HOMES)add(...h);// the houses further along Link Street are in city/link-crescent.js
  let station=data.B.find(b=>b[3]==='Camps Bay Police Station');if(station){station[0]=1;station.paint=0xdccfb9;station.draw=()=>police(station[2])}
  let x0=i*500,z0=j*500
  CITY.lay(data,GROUNDS(),[x0,z0,x0+500,z0+500])
