@@ -584,8 +584,8 @@ function driveCity(dt,x,z){
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27)avoid(h.x,h.z,1.15)
- for(let c of CITY.response?.cars||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
- for(let c of CITY.response?.cars||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
+ for(let c of CITY.patrol?.cars()||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
+ for(let c of CITY.patrol?.cars()||[])if(Math.abs(c.level-y)<2.2)around9.add({kind:c.kind,x:c.x,z:c.z,r:c.r,up:q.up})
  for(let t of hustle?.loose||[])if(Math.abs(t.x-q.x)<50&&Math.abs(t.z-q.z)<50)around9.add(t)
  if(taxi&&Math.abs(o.aside)>.25)for(let c of vehicles)if(Math.abs(c.x-q.x)<50&&Math.abs(c.z-q.z)<50)around9.add(c)
  // Whatever the rules above say, never drive into a car that is in the way.
@@ -595,7 +595,7 @@ function driveCity(dt,x,z){
   if(push||other===o||other.on===route)continue
   let dx=other.x-q.x,dz=other.z-q.z;if(dx*dx+dz*dz>(far+L+3.5+(other.kind==='bus'?2:0))**2||touch9(o,o,other,0))continue
   for(let d=.5;d<far+1;d+=1)if(touch9(o,ahead9(o,d),other,.2)){far=Math.max(0,d-1);gap=Math.min(gap,far);if(far<1&&o.wait>25&&other.wait>25&&!other.back&&!o.back&&!ridden&&!o.stop&&!o.temper)giveWay(o,other);break}}
- if(o.yields>0){o.yields-=dt;if(!push)gap=0} // to the bakkie of city/response.js
+  if(o.yields>0){o.yields-=dt;if(!push)gap=0} // to the bakkie or the police car, city/patrol.js
  let mood=o.temper&&CITY.tempers.wish(o) // the player punches it: city/tempers.js
  if((o.stop||mood!=='bolt'&&mood!=='swerve')&&CITY.riders?.stays(o,dt))gap=0 // somebody has been pulled out, or the player stands beside it
  let target=mood==='brake'?0:Math.min(mood==='bolt'?slow*1.5:slow,Math.sqrt(Math.max(0,gap)*6))
