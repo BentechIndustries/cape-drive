@@ -83,7 +83,7 @@ nav button+button{position:relative}
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="box-sizing:border-box;background:#fff;border:3px solid #007749"></u>Fast travel</span><span><u style="background:#f0a040;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span id="atlasIn9"><u style="background:#007749;border-radius:3px"></u>You can go in</span><span id="atlasHint"></span><span class="credit">© OpenStreetMap contributors. Contains modified Copernicus Sentinel data</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your car</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="box-sizing:border-box;background:#fff;border:3px solid #007749"></u>Fast travel</span><span><u style="background:#f0a040;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span id="atlasIn9"><u style="background:#007749;border-radius:3px"></u>You can go in</span><span id="atlasHint"></span><span class="credit">© OpenStreetMap contributors. Contains modified Copernicus Sentinel data</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -5036,7 +5036,7 @@ buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)')
 let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)');camera9.hidden=walk||!!CITY.camera?.locked}
-buttonFace(reset,'reset','Reset Golf')
+buttonFace(reset,'reset','Reset car')
 let currentStreet='',proposed='',elapsed=0,shown=0
 // the name of high ground that belongs to no suburb
 const hillAt=(x,z)=>z<3050&&x<1700?"Lion's Head":x>4278&&z<5200?"Devil's Peak":z<10500?'Table Mountain':'Table Mountain National Park'
@@ -5195,7 +5195,7 @@ const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Poin
  [-4320.5,12142.8,'Sandy Bay path','sandybay',false,true],
  ...CITY.places.map(p=>[p.x,p.z,p.name,p.id,false,p.suburb]).sort((p,q)=>!!q[5]-!!p[5]),
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
- [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
+ [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],[256,-46,'Your garage'],...CITY.sights]
 let atlasSpots=[],atlasPick=null,atlasOver=null
 const ATLAS_SEA='#9cc8d8',SUBURB_ZOOM=.2 // further out than this a click anywhere in a suburb picks the suburb
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
@@ -5358,7 +5358,7 @@ function showAtlas(on){
  atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
   CITY.photoMap?.open();atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
-  atlasShapes??=atlasPaths();atlasGolf.hidden=!walk&&ours===GOLF;fitAtlas()
+  atlasShapes??=atlasPaths();atlasGolf.hidden=!walk&&(CITY.garage?.isOwn??true);fitAtlas()
   let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas();CITY.gps?.opened()
  }else{CITY.photoMap?.close();audioStart();if(atlasLocked)takeMouse()}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
@@ -7268,7 +7268,7 @@ function draw(now){
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.rank?.step(dt);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.board?.step(dt);CITY.passenger?.step(dt);CITY.danger?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.rank?.step(dt);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.homeGarage?.step?.(dt);CITY.board?.step(dt);CITY.passenger?.step(dt);CITY.danger?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
@@ -7688,7 +7688,7 @@ function parkedHabits(o){
  return sum.homes+sum.late+sum.work?sum:{work:1}}
 const shareParked=()=>Object.fromEntries(Object.entries(parkedHours).map(([k,v])=>[k,shareAt(v,hour)]))
 function isParked(o,share=shareParked()){
- if(FLEET[o.kind].only)return !CITY.garage?.has(o.kind)
+ if(FLEET[o.kind].only){if(!o.own&&CITY.garage)o.paint=CITY.garage.paint;return !CITY.garage?.has(o.kind)} // the next one comes in another colour
  if(share.late+share.work+share.lots===3)return true
  if(!o.habits){let h=parkedHabits(o),all=0;for(let k in h)all+=h[k];for(let k in h)h[k]/=all;o.habits=h;o.rank=hash(o.x+1.7,o.z-4.1)}
  let sum=0;for(let k in o.habits)sum+=o.habits[k]*share[k]

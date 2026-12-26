@@ -76,7 +76,7 @@ CITY.peaks=[[2700,5350,'Table Mountain'],[5150,4560,"Devil's Peak"],[-5303,13007
 // The whole city is in sight at about .07 pixels a metre in a window and .035 on a phone, and one street fills it at 3.
 // A place without room for its name is left out until there is room, so the order here is also the order of importance.
 {
- const always=["Lion's Head",'V&A Waterfront',"Company's Garden",'Sea Point','Camps Bay','Cape Town Stadium','Rhodes Memorial','University of Cape Town','Newlands Stadium','City Centre','Bo-Kaap','Castle of Good Hope',
+ const always=["Lion's Head",'Your garage','V&A Waterfront',"Company's Garden",'Sea Point','Camps Bay','Cape Town Stadium','Rhodes Memorial','University of Cape Town','Newlands Stadium','City Centre','Bo-Kaap','Castle of Good Hope',
   'Green Point','Clifton','Woodstock','Rondebosch','Newlands','Claremont','Gardens',"St George's Cathedral",'City Hall','Camps Bay Beach','Hout Bay','Constantia','Wynberg','Newlands cricket ground']
  const nearer=['Hout Bay Harbour',"Chapman's Peak Drive",'Zeitz MOCAA','Two Oceans Aquarium','Parliament','South African Museum','National Gallery','Green Point Lighthouse','Green Point Park','Sea Point Pavilion','Sea Point Promenade','The Cape Wheel','Kloof Nek']
  // never drawn. The search still finds them, and shows the one that was picked
