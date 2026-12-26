@@ -172,8 +172,37 @@ for(let [x,z,deg,L,w,n,to,edge] of [[6894.8,5093.2,15.5,6.3,1.7,1,1,.5],[6882.6,
  near(K,4,0,4,()=>{let c=0xc0a474;sheet([[3.1,-.8],[3.8,-.85],[3.8,.45],[3.1,.45]],c,.07);sheet([[3.6,.35],[4.6,.4],[4.7,1],[3.9,1.1],[3.5,.8]],0x9c7d52,.08);for(let o of [-.75,-.3,.15,.35])sheet([[2.5,o],[3.15,o],[3.15,o+.17],[2.5,o+.17]],c,.075);sheet([[3.7,-.85],[4.3,-1.12],[4.35,-1],[3.8,-.7]],c,.075)})
  for(let [x,z,s] of [[6883.6,5107.4,1.5],[6853,5104.5,1.3]])near(MAP,x,z,3,()=>boulder(x,z,s,s*.6))}
 
+// ---------------------------------------------------------------- what is left of the aviaries and the round hut
+// North of the den only foundations, fallen posts and heaps of stone remain. Where they lie is as in the picture, how high they stand is an estimate
+const HEAP=[[6794.2,5000.8],[6799.8,5001.2],[6801.5,5004],[6805,5006.6],[6806.4,5009],[6803,5010.4],[6798,5010.4],[6792.4,5008]],YARD=[[6699.2,5081.6],[6703,5080.8],[6703.4,5086],[6699.4,5086.6]],SCREE=[[6700,5066.4],[6706,5066.6],[6707,5069],[6703,5070.4],[6700.4,5069.4]],HUT=[6829,5011]
+const ragged=(surface,p,m=1)=>{let [a,b,c,e]=boxOf(p);for(let x=a;x<b;x+=m)for(let z=c;z<e;z+=m)if(inside(p,x+m/2,z+m/2))lay(MAP,surface,[[x,z],[x+m,z],[x+m,z+m],[x,z+m]])}
+ragged(EARTH,HEAP);ragged(EARTH,SCREE);for(let p of [[[6783,5000.2],[6786.4,5000.4],[6785.6,5005],[6783.6,5005.4]],[[6788.2,5001.6],[6790,5000.1],[6792,5000.1],[6789.4,5002]],[[6786.2,5004],[6787.6,5002.6],[6788.2,5003],[6786.8,5004.6]]])ragged(TAR,p,.8)
+// the paddock west of the den: the track along its fence and the footpath past it. The fence itself runs on under trees where no picture shows it, so it is left out
+// Both take the place of the paved ways the map has here, which are really bare earth, and so does the way to the aviaries
+const TRACK=[[6791.6,5000.5],[6779.5,5012.7],[6776.3,5020.9],[6769.8,5037],[6763.2,5059.3],[6755.9,5081.5],[6752.2,5092.8]],TRAIL=[[6708,5031.9],[6713.5,5034.9],[6721.7,5038.6],[6721.2,5045.2],[6727.7,5059],[6734.9,5072.7],[6743.3,5083.6],[6749.5,5092.5],[6748.8,5106.9],[6746.4,5119.7],[6742.8,5132.1]]
+path(MAP,WILD,4,TRACK);path(MAP,WILD,3.6,TRAIL);path(MAP,WILD,3.6,[[6843.5,5057.7],[6852.3,5049.3],[6860.4,5040.6]])
+for(let o of [-.75,.75])path(MAP,EARTH,.55,TRACK.slice(2).map(([x,z])=>[x+o,z]))
+path(MAP,EARTH,1.1,TRAIL);tar(1.7,[6838.6,5059],[6859.5,5041])
+// loose stones and bits of concrete strewn over a patch
+const strewn=(p,n)=>{let [a,b,c,e]=boxOf(p);for(let i=0;i<n;i++){let x=mix(a,b,hash(i,a)),z=mix(c,e,hash(c,i));if(!inside(p,x,z))continue;let t=hash(x,z)*PI,l=.3+.8*hash(z,i)**2;block(store('trim',x,z),x,z,gnd(x,z)-.12,.2+.22*hash(i,x),l,.2+.3*hash(i,z),cos(t),sin(t),C3([0xb9ab9c,0xa99a8b,0xc9c2b6,0x9c7f6c][i%4]),i%3?18:8,.3)}}
+const beam=(x0,z0,x1,z1,w=.3,h=.25,col=0xc4bdb0)=>{let l=far([x0,z0],[x1,z1]),n=Math.ceil(l/2.5),u=(x1-x0)/l,v=(z1-z0)/l;for(let k=0;k<n;k++){let x=mix(x0,x1,(k+.5)/n),z=mix(z0,z1,(k+.5)/n);block(store('trim',x,z),x,z,gnd(x,z)-.35,.35+h,l/n+.01,w,v,-u,C3(col),8,.3)}}
+const stump=h=>(x,z)=>gnd(x,z)+h*(.75+.4*hash(Math.round(x),Math.round(z))),under=(x,z)=>gnd(x,z)-.4,split=(a,b,n)=>Array.from({length:n+1},(_,i)=>[mix(a[0],b[0],i/n),mix(a[1],b[1],i/n)])
+near(MAP,6799,5005,12,()=>{
+ wall(split([6795.8,4998.4],[6791.3,5008],6),.3,under,stump(.7));beam(6795.8,4998.4,6798.9,4998.4);beam(6797.6,4997.5,6798.8,4998);beam(6792.3,5008.8,6796.7,5010.5);strewn(HEAP,170)
+ wall([[6806.6,5005.2],[6807.7,5005.9],[6808.2,5006.9],[6807.8,5008]],.25,under,stump(.45));boulder(6804.5,5011,2.2,.9,0xc9c3b8);boulder(6804.1,5013.2,2.1,.8,0xc9c3b8);beam(6800.1,5014.8,6800.7,5016,.5,.3);beam(6795.2,4994.8,6796.1,4996.1,.2,.15)})
+near(MAP,6852,5038,16,()=>{
+ wall(split([6856.9,5022.8],[6850.7,5039.8],8),.6,under,stump(.45),0xb9ae9d);wall(split([6839.1,5048.4],[6842.7,5053.5],3),.45,under,stump(.4),0xb9ae9d)
+ beam(6853.5,5037.7,6858.6,5036.4);beam(6853.2,5040.7,6858.3,5040.8,.35);beam(6861.2,5040.9,6868,5041.3,.35);beam(6857.7,5038.4,6860,5038.8,.4);beam(6857.2,5019.9,6856.2,5022.4,.2,.15)
+ for(let q of [[6849.9,5035.8,6851.6,5037.2],[6847.4,5040.6,6850.2,5038.9],[6846,5042,6849.4,5040.2],[6841.2,5049.9,6844,5051.4],[6841.8,5051.2,6843.2,5049.2],[6844,5051.8,6842.9,5049.9]])beam(...q,.12,.12,0xa89f92)}) // posts that have fallen over
+near(MAP,...HUT,5,()=>{let ring=(a,b,r)=>Array.from({length:9},(_,i)=>{let t=mix(a,b,i/8);return [HUT[0]+r*cos(t),HUT[1]+r*sin(t)]})
+ wall(ring(.72,2.75,3.7),.4,under,stump(.55),0xb5b0a6);wall(ring(2.95,4.15,3.7),.4,under,stump(.8),0xb5b0a6);strewn(ring(0,5.5,3.2),26);for(let i=0;i<9;i++){let a=4.3+i*.33,q=3.4+hash(i,1);clump(HUT[0]+q*cos(a),HUT[1]+q*sin(a),.45,1.7,1.2,IVY[i%3])}for(let [x,z,s] of [[6828.6,5010.4,1.5],[6829.8,5012,1.2]])clump(x,z,s*.35,s,s*.8,0x9aa352)
+ strewn([[6822.5,5018.5],[6826.5,5019.6],[6826.5,5020.8],[6823,5020.2]],14)})
+near(MAP,6702,5077,12,()=>{let g=max(...YARD.map(q=>gnd(...q)))+.05;M.level(0);M.face('trim',YARD.map(q=>C(q,g)),[0,1,0],0x8f8d86,8);YARD.forEach((q,i)=>{let n=YARD[(i+1)%4],c=P.middle(YARD);M.face('trim',[C(q,g-1.3),C(n,g-1.3),C(n,g),C(q,g)],[(q[0]+n[0])/2-c[0],0,(q[1]+n[1])/2-c[1]],0x9a968c,8)})
+ strewn([[6702.4,5078],[6704.4,5079],[6705,5086],[6702.6,5086]],60);strewn(SCREE,45);for(let q of [[6698.4,5068.6,6699.8,5071],[6699.6,5068.4,6699.4,5071],[6698,5070,6700.2,5069.2]])beam(...q,.13,.14,0xb3aa9c)})
+
 // ---------------------------------------------------------------- into the squares
-const bare=[PIT,[...N_IN,...N_OUT.toReversed()],[...S_IN,...S_OUT.toReversed()],[[-1,-1],[FACE,-1],[FACE,LONG+1],[-1,LONG+1]].map(q=>A.at(...q)),WAYIN,FLIGHT,[[-18.5,-5],[18.5,-5],[18.5,5],[-18.5,5]].map(q=>W.at(...q))]
+const bare=[PIT,[...N_IN,...N_OUT.toReversed()],[...S_IN,...S_OUT.toReversed()],[[-1,-1],[FACE,-1],[FACE,LONG+1],[-1,LONG+1]].map(q=>A.at(...q)),WAYIN,FLIGHT,[[-18.5,-5],[18.5,-5],[18.5,5],[-18.5,5]].map(q=>W.at(...q)),
+ HEAP,YARD,SCREE,[[6790.5,4998],[6800,4997],[6809,5005],[6806,5014],[6791,5010]],[[6850,5040],[6856,5021],[6869,5040],[6869,5042],[6852,5042]],[[6838,5048],[6844,5048],[6844,5054]],[[6825,5007],[6833,5007],[6833,5015],[6825,5015]]]
 const WAYS=LAID.filter(([s])=>s===TAR||s===14).map(([,p])=>p),around=p=>{let c=P.middle(p);return p.map(([x,z])=>{let l=far(c,[x,z])||1;return [x+(x-c[0])/l*.9,z+(z-c[1])/l*.9]})},CLEAR=[...bare,...WAYS].map(around).map(p=>[p,boxOf(p)])
 const open=([x,z])=>P.free(x,z,.5)&&!CLEAR.some(([p,b])=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]&&inside(p,x,z))
 const GONE=[[6766,5060,6815,5110],[6860,5078,6912,5146]] // the buildings the map has here
