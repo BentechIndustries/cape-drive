@@ -112,7 +112,7 @@ function links(n){
    if(far===1&&onFoot(n,m)){flat=true;out.push({to:m,cost:d+dy*.5});continue}
    if(di&&dj||far>1&&dy<.3&&across(n,m,n.y)&&clearDown(m,n.y))continue
    let h=over(n,m,dy>4?1.6:3.2);if(h!==null)out.push({to:m,over:h,cost:d+effort(h-n.y,h-m.y)})}}
- for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw)continue
+ for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw||o.ladder?.lean)continue
   let w=Math.abs(o.x-n.x)+Math.abs(o.z-n.z)<5&&pipeWay(o);if(!w)continue
   if(w.base===n)out.push({to:w.top,over:w.over,way:w,cost:1+effort(w.over-n.y,w.over-w.top.y,true)})
   if(w.top===n)out.push({to:w.base,over:w.over,way:w,down:true,cost:1+effort(w.over-n.y,w.over-w.base.y,true)})}
@@ -201,7 +201,7 @@ function swing(h,dt){ // up at the legs with the baton, one hand on the wall. Wi
  if(c.swing===undefined){if(!near)return;if((c.cool=(c.cool??.35)-dt)<=0)c.swing=0;return}
  let t=c.swing+=dt,up=t<.42?-Math.min(1,t/.25):-1+1.4*Math.min(1,(t-.42)/.1);b.guard=1;b.arm=up
  let {q,scale:k,body:B}=h,s=sin(h.yaw),e=cos(h.yaw);if(B)limb(q,9,q[9].clone().add(l3.set(-e*.16+s*(.1+.16*up),.3+.26*Math.max(up,-.5),s*.16+e*(.1+.16*up))),l1.clone().set(-e,-.4,s),B.upper*k,B.fore*k)
- if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;if(h.baton||c.pulled||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
+ if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;let hard=h.baton||c.pulled;if(onfoot.knocked(person.x-h.x,person.z-h.z,hard))c.pulled=true;else if(hard||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
  if(t>.8){c.swing=undefined;c.hit=false;c.cool=.5+Math.random()*.5;b.guard=b.arm=0}}
 const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0),slip:-1e9}} // down again the way they came
 

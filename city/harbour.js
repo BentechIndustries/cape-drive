@@ -370,7 +370,7 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   scatter(merged(rung),painted(),[[X,Y,Z,aim,1]],9)
   let ladder=holdSet();holdSets.add(ladder)
   let hold=(a,b,na,nb,y0,y1,more,set=ladder)=>{let [x,z]=P(a,b),d=[na*c+nb*s,-na*s+nb*c];addHold({pipe:true,x,z,nx:d[0],nz:d[1],y0:Y+y0,y1:Y+y1,off:.15,...more},set)}
-  hold(-7.5,-.65,0,-1,33.6,45.1,{free:true,drawn:true})
+  hold(-7.5,-.65,0,-1,33.6,45.1,{free:true,drawn:true,ladder:{y:Y+33.8,step:.32,n:35,w:.24}})
   // what moves: seconds, where the trolley ends up, and how high the frame is then
   let steps=[[11,12,LOW],[22,12,35],[2,12,35],[27,-36,35],[5,-36,29.6],[6,-36,29.6],[5,-36,35],[27,12,35],[2,12,35],[22,12,LOW]],round=steps.reduce((n,q)=>n+q[0],0)
   let spot=t=>{t=(t%round+round)%round;let was=steps[steps.length-1];for(let q of steps){if(t<q[0]){let k=t/q[0];k=k*k*(3-2*k);return [was[1]+(q[1]-was[1])*k,was[2]+(q[2]-was[2])*k]}t-=q[0];was=q}}

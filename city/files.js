@@ -182,6 +182,8 @@ ragdoll
 combat
 batons
 climbers
+climbing
+ladders
 bodies
 // what the player can do, and the people who mind
 paragliding
