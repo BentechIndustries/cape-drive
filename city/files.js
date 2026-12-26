@@ -163,6 +163,8 @@ camps-beach
 atlantic
 table
 paths
+orangekloof-forest
+forest
 cableway
 roadside
 fynbos
