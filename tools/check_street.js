@@ -1,6 +1,7 @@
 // Finds what looks wrong along a street: awnings and balconies that aren't joined to a wall, posts and columns that stand in
 // the road or stop short of what they carry, anything else that reaches over the kerb, and signs that are cut off, covered,
-// drawn over each other or have a post through them. Also buildings that leave no room to walk between them and the kerb.
+// drawn over each other or have a post through them. Also buildings that leave no room to walk between them and the kerb. Also
+// leaves that hang in the air with no wall, branch or ground near them.
 //
 //   node tools/check_street.js                      the whole map, some minutes
 //   node tools/check_street.js claremont            the squares of one district, as the folders in city/ are named
@@ -94,9 +95,11 @@ function prepare(){
   const box=[[[0,1,0],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]]],V=new T.Vector3
   // the ground lifts every corner of these when they are drawn, so their height is above it. A terrace with upright sides
   // (CITY.shelves) doesn't lift them. The limbs of trees come without a name
-  const shapes=()=>{for(const [g,list] of batches){if(foliageSet.has(g)||g===palmBlade)continue;if(!g.boundingBox)g.computeBoundingBox();const {min:lo,max:hi}=g.boundingBox,k=g===cube||g===airCube?1:.85
+  // Leaves reach round every branch, so they are kept apart: they only have to hang near something
+  const leaves=[],leafBox=(g,m,from,guest)=>{const {min:lo,max:hi}=g.boundingBox,l={from,guest,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9};for(const x of [lo.x,hi.x])for(const y of [lo.y,hi.y])for(const z of [lo.z,hi.z]){V.set(x,y,z).applyMatrix4(m);l.x0=min(l.x0,V.x);l.x1=max(l.x1,V.x);l.y0=min(l.y0,V.y);l.y1=max(l.y1,V.y);l.z0=min(l.z0,V.z);l.z1=max(l.z1,V.z)}l.held=l.y0<.6;const up=gnd(m.elements[12],m.elements[14]);l.y0+=up;l.y1+=up;leaves.push(l)}
+  const shapes=guest=>{for(const [g,list] of batches){if(!g.boundingBox)g.computeBoundingBox();if(foliageSet.has(g)||g===palmBlade){let i=0;for(const [m] of list)leafBox(g,m,W.names.get(g)?.[i++]||'a tree',guest);continue}const {min:lo,max:hi}=g.boundingBox,k=g===cube||g===airCube?1:.85
    list.forEach(([m],i)=>{const from=W.names.get(g)?.[i]||'a tree';for(const [n,l] of box){V.set(...n).transformDirection(m);W.quads.push({n:[V.x,V.y,V.z],kind:'shape',type:-1,from,q:l.map(([a,b,c])=>{V.set((lo.x+hi.x)/2+a*k*(hi.x-lo.x)/2,b<0?lo.y:hi.y,(lo.z+hi.z)/2+c*k*(hi.z-lo.z)/2).applyMatrix4(m);return [V.x,V.y+gnd(V.x,V.z)-shelfAt(V.x,V.z),V.z]})})}})}W.names.clear()}
-  const gather=(label,guest)=>{shapes()
+  const gather=(label,guest)=>{shapes(guest)
    const up=[],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},spot=new Map,list=W.quads
    list.forEach((e,i)=>{up.push(i);for(const p of e.q){const k=Math.round(p[0]*200)+','+Math.round(p[1]*200)+','+Math.round(p[2]*200),j=spot.get(k);if(j===undefined)spot.set(k,i);else up[top(i)]=top(j)}})
    const made=new Map;list.forEach((e,i)=>{const k=top(i);let o=made.get(k);if(!o)made.set(k,o={quads:[],from:e.from,kind:e.kind,label,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9});o.quads.push(e);e.o=o;for(const [x,y,z] of e.q){o.x0=min(o.x0,x);o.x1=max(o.x1,x);o.y0=min(o.y0,y);o.y1=max(o.y1,y);o.z0=min(o.z0,z);o.z1=max(o.z1,z)}})
@@ -148,6 +151,12 @@ function prepare(){
    for(const o of pieces)if(!o.held){const flat_=o.quads.every(e=>abs(dot(e.n,o.quads[0].n))>.999&&abs(e.q.reduce((s,p)=>max(s,abs(dot(p,o.quads[0].n)-o.quads[0].d)),0))<.02),tall=o.y1-o.y0>.5,by=new Set;cellsOf(o.x0-.3,o.z0-.3,o.x1+.3,o.z1+.3,k=>{for(const f of grid.get(k)||[])if(f.o.held)by.add(f)})
     if([...by].some(f=>flat_&&f.from===o.from&&abs(dot(f.n,o.quads[0].n))>.999&&abs(dot(f.q[0],o.quads[0].n)-o.quads[0].d)<.35&&f.x0<o.x1+.3&&f.x1>o.x0-.3&&f.z0<o.z1+.3&&f.z1>o.z0-.3&&f.y0<o.y1&&f.y1>o.y0||tall&&f.q.some(p=>p[0]>o.x0&&p[0]<o.x1&&p[2]>o.z0&&p[2]<o.z1&&p[1]>o.y0-.12&&p[1]<o.y1)))for(const l=[o];l.length;){const c=l.pop();if(c.held)continue;c.held=true;l.push(...holds_.get(c)||[])}}
    for(const o of pieces)if(!o.held&&!o.guest&&max(o.x1-o.x0,o.y1-o.y0,o.z1-o.z0)>.25){const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;tell('floats',o,x,o.y0,z,`${r2(o.y0-gnd(x,z))} m up, ${[o.x1-o.x0,o.y1-o.y0,o.z1-o.z0].map(r2).join(' x ')} m, touches nothing that stands on the ground`)}}
+
+  // ---- leaves far from any wall, branch or ground. A height with gnd() in it, given to shape(), counts the ground twice
+  {const AIR=.8,near_=(a,b)=>a.x0<b.x1+AIR&&b.x0<a.x1+AIR&&a.y0<b.y1+AIR&&b.y0<a.y1+AIR&&a.z0<b.z1+AIR&&b.z0<a.z1+AIR,plants=new Map,each=(l,fn)=>cellsOf(l.x0-AIR,l.z0-AIR,l.x1+AIR,l.z1+AIR,fn),todo=[]
+   for(const l of leaves){each(l,k=>{(plants.get(k)||plants.set(k,[]).get(k)).push(l);l.held||=(grid.get(k)||[]).some(e=>near_(l,e))});if(l.held)todo.push(l)}
+   while(todo.length){const l=todo.pop();each(l,k=>{for(const o of plants.get(k)||[])if(!o.held&&near_(l,o)){o.held=true;todo.push(o)}})}
+   for(const l of leaves)if(!l.held&&!l.guest){const x=(l.x0+l.x1)/2,z=(l.z0+l.z1)/2;tell('leaves in the air',l,x,l.y0,z,`${r2(l.y0-gnd(x,z))} m up, with nothing near`)}}
 
   // ---- in the road. A deck or a bridge at the same height belongs there
   // from where to where an upright piece reaches at one place: a wire that comes down to a house is high up over the street
@@ -239,7 +248,7 @@ function prepare(){
   const [area,I,J]=tables[n];if(area!=='sea-point')for(const b of data.B){const off=min(...b[2].map(([x,z])=>hyp(max(0,abs(x-(I+.5)*500)-250),max(0,abs(z-(J+.5)*500)-250))));if(off>100)faults.push({kind:'in the wrong place',x:r2(b[2][0][0]),z:r2(b[2][0][1]),from:b.front?.on?.[0]||b[3]||'a building',more:`${Math.round(off)} m away from city/${area}/${I}_${J}.js, which it comes with`})}
   return {faults,pieces:pieces.filter(o=>!o.guest).length,signs:signs.length}}}
 
-const KINDS=['through a sign','stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','no pavement','error']
+const KINDS=['through a sign','stands in the road','hangs over the road','stops short','floats','leaves in the air','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','no pavement','error']
 module.exports={letters,watch,prepare,KINDS}
 if(require.main===module)(async()=>{
  const at=near&&[near[0],near[1],near[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='const shopfronts=['
