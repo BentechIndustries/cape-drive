@@ -203,7 +203,8 @@ function land(h,dx,dz,kind,fist){
 // ---------------------------------------------------------------- what the player can do
 const ground=(x,z)=>mall?.on?0:gnd(x,z)-shoreDrop(x,z) // what somebody without a height of their own stands on
 const looking=()=>[-sin(yaw),-cos(yaw)]
-const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry&&!CITY.breakin?.gripped
+// going: on the way to a car is free as well, see walkOn() in city/boarding.js
+const free=going=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry&&!CITY.breakin?.gripped&&(going===true||!CITY.board?.on)
 // Somebody the player is falling on, a metre or more further down and not too far to the side
 function below(){
  let best=null,near=1.7

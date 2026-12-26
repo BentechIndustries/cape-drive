@@ -176,6 +176,8 @@ near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village hou
 statues
 murals
 // the car and its sounds, and the player on foot
+hero-look-data
+hero-look
 cockpit
 skid-data
 car-sounds
@@ -208,6 +210,7 @@ response
 witnesses
 police
 doors
+own-doors
 riders
 hustle
 knock-data
@@ -217,6 +220,7 @@ carjack
 bailout
 breakin
 garage
+boarding
 seated
 passenger
 rank-life
