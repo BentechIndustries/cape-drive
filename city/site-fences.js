@@ -14,15 +14,20 @@ const LOOKS={
  capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
  darkmesh:['mesh',{h:2,col:0x2f3b34}],wire:['mesh',{h:1.4}],concrete:['bars',{h:1.8,col:0xb9b09e,piers:2.6,pales:.055}],plinth:['bars',{h:2.2,foot:.4,wall:BROWN,brick:1,col:GREY,piers:3}],stone:['bars',{h:2.1,foot:.7,wall:0xa79f92,col:BLACK,piers:8}],
- clipped:['hedge',{h:1.85,t:.7}]}
+ stonebars:['bars',{h:2.2,foot:1.3,wall:0x8d8272,col:GREY,piers:8}],brickwall:['wall',{h:1.75,col:BROWN,brick:1,piers:9}],panels:['wall',{h:1.9,col:0x9c8a70,piers:7}],
+ clipped:['hedge',{h:1.85,t:.7}],hedged:['hedge',{h:1.85,t:.7,pillars:WHITE}]}
 const USUAL={school:['palisade','green','low','railings','palisade'],kindergarten:['low','railings','green'],college:['low','railings','palisade'],university:['railings','low'],hospital:['low','railings','green'],
  military:['palisade'],substation:['palisade','screen'],plant:['palisade'],works:['palisade'],industrial:['high']}
 // as they really are, by name; a function where one side differs from the next
 const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
  "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
- 'Upper Cambridge Sports Field':(x,z)=>z>2310&&x<5130?'high':'palisade','Fort Wynyard':()=>'railings'}
-const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
+ 'Upper Cambridge Sports Field':(x,z)=>z>2310&&x<5130?'high':'palisade','Fort Wynyard':()=>'railings','Mowbray Maternity Hospital':()=>'stonebars',
+ "Herschel Girls' Senior School":()=>'hedged',"Herschel Girls' Preparatory School":(x,z)=>z<8068?'hedged':x<7225?'mesh':'brickwall',"Greenfield Girls' Primary School":()=>'hedged',
+ 'International School of Cape Town':(x,z)=>z<7790?'darkmesh':'hedged','Western Province Preparatory School':(x,z)=>x<6890?'panels':x<7100?'railings':'mesh',
+ 'Grove Primary Grade R':()=>'brick','Claremont Primary School':()=>'mesh','Claremont High School':()=>'white','Livingstone High School':()=>'mesh',
+ 'Abbotts College Claremont':(x,z)=>z<7575?'white':'palisade','Kingsbury Hospital':(x,z)=>z<7805?'railings':'green','Newlands Main Substation':()=>'brickwall'}
+const STEEP=['Lion Battery','Camps Bay High School','Vista High School'] // short pieces where the ground is rough
 const ROUND=45 // how far from a house its garden wall can stand
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
 const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
@@ -36,9 +41,9 @@ for(let site of CITY.sites){
    for(let k=0;k<n;k++){let a=[p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n];line.push([...a,...look(site,a[0]+(q[0]-p[0])/n/2,a[1]+(q[1]-p[1])/n/2)])}
    for(let k=0;k<=L;k+=2){let x=p[0]+(q[0]-p[0])*k/L,z=p[1]+(q[1]-p[1])*k/L,c=name(x,z);if(!cells.has(c))cells.set(c,[]);cells.get(c).push([x,z])}})
   for(let [p,r,fn] of K.parts(line))add(p[0],p[1],r,fn)}
- for(let [x,z,u,v,n,m] of gates){let L=Math.hypot(u-x,v-z),d=[(u-x)/L,(v-z)/L],[kind,k]=look(site,x,z),h=Math.min(2.1,k.h),solid=kind==='wall'||k.foot
+ for(let [x,z,u,v,n,m] of gates){let L=Math.hypot(u-x,v-z),d=[(u-x)/L,(v-z)/L],[kind,k]=look(site,x,z),h=Math.min(2.1,k.h),solid=kind==='wall'||k.foot||k.pillars
   add((x+u)/2,(z+v)/2,L,()=>{
-   for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.wall??k.col,.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
+   for(let p of [[x,z],[u,v]])if(solid)K.pillar(...p,h+.2,k.pillars??k.wall??k.col,.5,k.brick?20:8);else box(k.col??BLACK,p[0],h/2+.05,p[1],.14,h+.1,.14)
    let bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:kind==='bars'?k.col:BLACK,h:h-.1}) // the gate, one leaf
    // a wide gate slides open behind the fence, a small one is pushed open into the grounds
    if(L>3.6){let [a,b,k]=roadAt(x-d[0]*L*.9,z-d[1]*L*.9)[0]>.2?[x,z,-.9]:[u,v,.9];bars([a+n*.45,b+m*.45],[a+n*.45+d[0]*L*k,b+m*.45+d[1]*L*k])} // the gate, slid open, away from a street at the corner

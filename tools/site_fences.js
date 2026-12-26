@@ -66,8 +66,8 @@ function lay([sites,seg]){
  const simple=(p,e)=>{if(p.length<3)return p;const a=p[0],b=p.at(-1),l=hyp(b[0]-a[0],b[1]-a[1]);let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=l<.01?hyp(p[i][0]-a[0],p[i][1]-a[1]):Math.abs((b[0]-a[0])*(p[i][1]-a[1])-(b[1]-a[1])*(p[i][0]-a[0]))/l;if(d>m){m=d;k=i}}return m<e?[a,b]:[...simple(p.slice(0,k+1),e).slice(0,-1),...simple(p.slice(k),e)]}
  // a point where the line doubles back on itself is a slip at a corner
  const tidy=p=>{for(let i=1;i<p.length-1;i++){const a=[p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]],b=[p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]],l=hyp(...a),m=hyp(...b);if(l<.05||m<.05||(a[0]*b[0]+a[1]*b[1])/l/m<-.85&&Math.min(l,m)<8){p.splice(i,1);i=Math.max(0,i-2)}}return p}
- // fences and walls that are there already, drawn by hand or part of a plot
- const cells=new Map(),cell=(i,j)=>i+','+j,mark=(x,z)=>{const n=cell(Math.floor(x/2),Math.floor(z/2));if(!cells.has(n))cells.set(n,[]);cells.get(n).push([x,z])};for(const s of fenceWatch.sheets)if(!/walls\.js/.test(s.from)&&!s.house&&!s.leaf){const l=hyp(s.u-s.x,s.v-s.z),low=s.low??s.a0-gnd(s.x,s.z),high=s.high??s.a1-gnd(s.x,s.z);if(l<2||low>1||high<.8)continue;for(let k=0;k<=l;k++)mark(s.x+(s.u-s.x)*k/l,s.z+(s.v-s.z)*k/l)}
+ // fences and walls that are there already, drawn by hand or part of a plot, not the parapet of a raised road
+ const cells=new Map(),cell=(i,j)=>i+','+j,mark=(x,z)=>{const n=cell(Math.floor(x/2),Math.floor(z/2));if(!cells.has(n))cells.set(n,[]);cells.get(n).push([x,z])};for(const s of fenceWatch.sheets)if(!/walls\.js|city\.js/.test(s.from)&&!s.house&&!s.leaf){const l=hyp(s.u-s.x,s.v-s.z),low=s.low??s.a0-gnd(s.x,s.z),high=s.high??s.a1-gnd(s.x,s.z);if(l<2||low>1||high<.8)continue;for(let k=0;k<=l;k++)mark(s.x+(s.u-s.x)*k/l,s.z+(s.v-s.z)*k/l)}
  // is a place in the line one where a gate leads from the streets into the grounds? Metre by metre: what can be walked to outside, and
  // which part of the ground inside is the largest
  const leads=(P,others)=>{
@@ -88,8 +88,8 @@ function lay([sites,seg]){
   P.forEach((a,i)=>{const b=P[(i+1)%P.length],l=hyp(b[0]-a[0],b[1]-a[1]);if(l<.05)return
    const n=[-(b[1]-a[1])/l*turn,(b[0]-a[0])/l*turn],N=Math.max(1,Math.round(l))
    for(let k=0;k<N;k++){const x=a[0]+(b[0]-a[0])*k/N,z=a[1]+(b[1]-a[1])*k/N;let got=null
-    for(let t=0;t<=8;t+=.5){const X=x+n[0]*t,Z=z+n[1]*t;if(t>.1&&!inside(X,Z,P))break;if(clear(X,Z)<1.9)continue
-     got={x:X,z:Z,n};const f=fenced(X,Z);if(near(X,Z,.35,houseAt))got.shut=1;else if(f){got.shut=1;got.x=f[0];got.z=f[1]}else if(!fitsUnder(X,Z,2.4,.3)||CITY.wet?.(X,Z,.3)||CITY.wayThrough?.(X,Z))got.open=1;break}
+    for(let t=0;t<=8;t+=.5){const X=x+n[0]*t,Z=z+n[1]*t;if(t>.1&&!inside(X,Z,P))break;if(clear(X,Z)<1.9||!fitsUnder(X,Z,2.4,.3))continue // nor under the ramp of a bridge
+     got={x:X,z:Z,n};const f=fenced(X,Z);if(near(X,Z,.35,houseAt))got.shut=1;else if(f){got.shut=1;got.x=f[0];got.z=f[1]}else if(CITY.wet?.(X,Z,.3)||CITY.wayThrough?.(X,Z))got.open=1;break}
     pts.push(got||{x,z,n,open:1})}})
   const n=pts.length;let car=!!own,made=null
   // a gate where the map has a road or a path going in
