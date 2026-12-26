@@ -115,7 +115,12 @@ CURL={'L':1,'R':-1}
 def vnorm(v,f):
     a,b,c,d=(v[f[:,i]] for i in range(4)); n=np.cross(c-a,d-b); N=np.zeros_like(v)
     for i in range(4): np.add.at(N,f[:,i],n)
-    return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
+    l=np.linalg.norm(N,axis=1); bad=l<1e-10
+    if bad.any(): # only folded faces meet there, as on the seam of a hood: the way the nearest ones face
+        good=np.flatnonzero(~bad); U=N[good]/l[good,None]
+        for i in np.flatnonzero(bad): N[i]=U[np.argsort(((v[good]-v[i])**2).sum(1))[:8]].sum(0)
+        l=np.linalg.norm(N,axis=1)
+    return N/np.maximum(l,1e-9)[:,None]
 bodyF=base['fvert'][base['group']==0].astype(int)
 bodyMask=np.zeros(NV,bool); bodyMask[bodyF]=True
 def img(p): return Image.open(D+'/'+p).convert('RGBA')
