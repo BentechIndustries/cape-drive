@@ -281,7 +281,6 @@ PLOTS = {
         (8448.5, 5673.8, {'edge': ['bars', {'h': 1.8, 'col': GREY, 'foot': 0.9, 'wall': 0x6f4a3e, 'brick': 1, 'slim': 1}], 'gate': (17, GREY)}),
         (8432.8, 5654.3, {'edge': ['wall', {'h': 1.8, 'col': WHITE}], 'gate': (13, WHITE), 'home': 'hip', 'roof': 0x97503d, 'paint': WHITE, 'two': 0}),
         (8438.9, 5688.7, {'edge': ['wall', {'h': 1.1, 'col': WHITE, 'piers': 3}], 'gate': (6, GREY), 'home': 'iron', 'roof': 0x7f909c, 'paint': WHITE, 'two': 0}),
-        (8417.0, 5732.7, {'edge': ['bars', {'h': 1.8, 'col': GREY, 'foot': 0.9, 'wall': 0x6f4a3e, 'brick': 1, 'slim': 1}], 'gate': (17, GREY)}),
         (8410.3, 5722.6, {'edge': ['wall', {'h': 1.7, 'col': 0x6f4a3e, 'brick': 1, 'cap': 0x6f4a3e}], 'gate': (13, TIMBER), 'home': 'hip', 'roof': 0x7a7d80, 'paint': 0xdfe0da, 'two': 0, 'way': 'new', 'door': TIMBER, 'verge': 'green'}),
         (8349.4, 5725.4, {'edge': ['mesh', {'h': 1.7}], 'gate': (17, BLACK), 'home': 'hip', 'roof': 0x7a7d80, 'paint': WHITE, 'two': 0}),
         (8353.0, 5711.7, {'edge': ['bars', {'h': 1.7, 'col': BLACK}], 'gate': (17, BLACK)}),
@@ -331,7 +330,7 @@ PLOTS = {
         (8279.4, 6126.3, {'edge': ['hedge', {'h': 1.6, 't': 1.2}], 'gate': (17, BLACK), 'home': 'hip', 'roof': 0x97503d, 'paint': WHITE, 'two': 0}),
         (8287.9, 6097.2, {'edge': ['wall', {'h': 1.6, 'col': 0xb4c0b0}], 'gate': (13, BLACK), 'home': 'flat', 'roof': 0x9b9c9b, 'paint': 0xd3d4d0, 'two': 1, 'way': 'new', 'door': BLACK, 'wide': 5.4}),
         (8289.9, 6133.2, {'edge': ['wall', {'h': 1.7, 'col': 0x8a4f3e, 'brick': 1, 'cap': 0x8a4f3e, 'ivy': 1.5}], 'gate': (6, TIMBER)}),
-        (8300.1, 6098.3, {'edge': ['wall', {'h': 1.7, 'col': 0x8a4f3e, 'brick': 1, 'cap': 0x8a4f3e}], 'gate': (13, DARK), 'home': 'hip', 'roof': 0x4c4e52, 'paint': WHITE, 'two': 0, 'way': 'new', 'door': DARK, 'wide': 5.8, 'drive': BRICK}),
+        (8300.1, 6098.3, {'edge': ['wall', {'h': 1.7, 'col': 0x8a4f3e, 'brick': 1, 'cap': 0x8a4f3e}], 'gate': (13, DARK), 'home': 'hip', 'roof': 0x4c4e52, 'paint': WHITE, 'two': 0, 'way': 'new', 'door': DARK, 'wide': 5.8, 'drive': BRICK, 'unwired': 1}),
         (8297.0, 6065.9, {'edge': ['mesh', {'h': 1.7, 'ivy': 1.5}], 'gate': (17, BLACK), 'home': 'gable', 'roof': 0x7a7068, 'paint': WHITE, 'two': 0, 'chimneys': 2}),
         (8301.2, 6051.5, {'edge': ['mesh', {'h': 1.7, 'ivy': 1.5}], 'gate': (17, BLACK)}),
         (8307.5, 6029.5, {'edge': ['wall', {'h': 1.9, 'col': WHITE, 'ivy': 1.7}], 'gate': (17, WHITE), 'home': 'double', 'roof': 0x4c4e52, 'paint': WHITE, 'two': 1, 'chimneys': 1, 'way': 'new', 'door': 0x9a3a2c, 'wide': 5.4, 'drive': BRICK}),
@@ -409,5 +408,5 @@ FLATS = [
 
 # Outlines on these streets that are no homes and have no plot of their own: the pavilion and rooms on the sports ground on White Road, a row of garages
 LEAVE = [(7918.7, 5882.4), (7970, 5809), (7994, 5816), (7668.5, 5586)]
-# Outlines that are a shade net or a roof on posts and are left out
-NOTHING = [(7950, 5616)]
+# Outlines that are a shade net or a roof on posts, or not there in the pictures, and are left out
+NOTHING = [(7950, 5616), (8386, 5745.5)]
