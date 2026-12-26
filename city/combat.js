@@ -1627,7 +1627,7 @@ function step(dt){
  takenStep();CITY.weapons?.step(dt);keepsMoving(dt)
  stones(dt)
  if(walk&&(step.plan=(step.plan||0)-dt)<=0){step.plan=.3;if(brawlers.size){lineUp();places()}}
- // Shift in mid-air: a leg out in front until the ground, where the slide takes over
+ // C in mid-air: a leg out in front until the ground, where the slide takes over
  if(!kick&&walk&&hero.skid&&!hero.grounded&&!hero.run&&!hero.tuck&&hero.mode==='foot'&&hero.air>.05){kick={kind:'drop',t:0,T:9,hit:new Set(),spent:clock<nextJump};impactSound('jump',2,person)}
  if(kick?.kind==='stomp')stomp(kick,dt)
  if(kick){

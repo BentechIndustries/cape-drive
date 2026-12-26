@@ -24,6 +24,7 @@ const KEYS={
   ['Mouse','Look around',['drag','Look around']],
   ['C','Crouch, and stand up again','Crouch'],
   ['Shift + C','Slide',['run + Crouch','Slide']],
+  ['Space then C','Jump with the legs up: further, over low walls and into a slide',['Jump then Crouch','Jump with the legs up: further, over low walls and into a slide']],
   ['E','Get in a car, or pull someone out of theirs. Get on a bus, ride in a minibus taxi, or pick up a weapon','Use'],
   ['hold E','Hijack a minibus taxi','hold Use'],
   ['H','Call your own car to the nearest road','My_car'],
@@ -49,7 +50,7 @@ const KEYS={
   ['R or Right_click','From behind, pull someone down. At a sprint, push off them in passing','Grab'],
   ['Q','Dodge','Dodge'],
   ['X','Slow motion, once its ring is full. Keep moving to fill it',['tap the X','Slow motion, once its ring is full. Keep moving to fill it']],
-  ['Shift','In mid-air, slide kick',['run + Jump then Crouch','Slide kick']]],
+  ['C','In mid-air, slide kick',['Jump then Crouch','Slide kick']]],
  Flying:[
   ['E','At a launch, take out a paraglider. In the air, exit it','Use'],
   ['Shift + W','Run down the slope to take off',['Stick to its edge','Run down the slope to take off']],

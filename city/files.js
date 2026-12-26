@@ -194,6 +194,8 @@ splash
 footsteps-data
 footsteps
 flow
+limbs
+airs
 boxing
 ragdoll
 combat

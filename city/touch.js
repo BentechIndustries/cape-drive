@@ -94,15 +94,14 @@ let tipped=''
 // ---------------------------------------------------------------- the buttons on foot
 let use,hit,leap // use says Get in beside the car, hit says Kick for a climber, leap says To pipe beside one and Climb at a ladder
 for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Counter a blow when this turns red, or pull someone down from behind'],['q','dodge','Dodge','Dodge'],
- ['c','crouch','Crouch','Crouch, slide while running, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
+ ['c','crouch','Crouch','Crouch, slide while running, kick in a jump, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
  let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.does=k;moves.append(b);if(k==='e')use=b;if(k==='f')hit=b;if(k===' ')leap=b
  follow(b,e=>{
   let {clientX:X,clientY:Y}=e;b.classList.add('active');press(k)
-  if(k==='c'&&!onfoot.hero.grounded&&keys.shift)again=2 // in the air this is the slide kick, for which Shift is pressed anew
   return {move(e){look((e.clientX-X)*TURN,(e.clientY-Y)*TURN);X=e.clientX;Y=e.clientY},end(){b.classList.remove('active');release(k)}}})} // the thumb that jumps can look round too
 
 // ---------------------------------------------------------------- the stick
-let frames=0,finger=null,x=0,y=0,held=false,again=0
+let frames=0,finger=null,x=0,y=0,held=false
 function lean(e){
  let r=stick.getBoundingClientRect(),reach=r.width/2-14;x=(e.clientX-r.x-r.width/2)/reach;y=(e.clientY-r.y-r.height/2)/reach
  let l=hypot(x,y);if(l>1){x/=l;y/=l}
@@ -139,6 +138,6 @@ return {
   // the keys that come closest, for climbing, hanging and flying
   keys.w=on&&-y>l*.383;keys.s=on&&y>l*.383;keys.a=on&&-x>l*.383;keys.d=on&&x>l*.383
   if(on)hints.walk()
-  let run=on&&l>RIM;keys.shift=run&&!again;if(again)again--
+  let run=keys.shift=on&&l>RIM
   stick.classList.toggle('run',run);held=on}}
 })()
