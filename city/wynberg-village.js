@@ -73,7 +73,7 @@ const WOLFE=[
 const PALE_={h:1.1,col:WHITE},HIGH_={h:2,col:WHITE},HEDGE={h:1.6},BARS={h:1.7,foot:.7,wall:WHITE,col:IRON,piers:3},BLACKS={h:1.9,col:IRON,piers:2.6},PARK={h:2,col:0x26332b,post:0x26332b,piers:2.8},gate=k=>({h:k.h,col:IRON})
 const WOLFE_FENCES=[
  [[1007.6,9.9,'bars',BLACKS],[1005.2,9.9,'bars',BLACKS],[1005.2,5.7,'bars',BLACKS],[1011,5.7,'way',gate(BLACKS)],[1012.4,5.7,'bars',BLACKS],[1018,5.7,'bars',BLACKS],[1018,9.9,'bars',BLACKS],[1016,9.9]],
- [[1019.6,20,'bars',BARS],[1019.6,5.8,'bars',BARS],[1030,5.8,'way',gate(BARS)],[1034,5.8,'bars',BARS],[1053,5.6,'bars',BARS],[1051.4,24]],
+ [[1019.6,20,'bars',BARS],[1019.6,5.8,'bars',BARS],[1030,5.8,'way',gate(BARS)],[1034,5.8,'bars',BARS],[1053,5.6,'bars',BARS],[1051.2,24,'bars',BARS],[1047,39]],
  [[1062.3,24,'wall',PALE_],[1062.3,5.8,'wall',PALE_],[1067,5.8,'way',gate(PALE_)],[1068.4,5.8,'wall',PALE_],[1073.6,5.8,'bars',BARS],[1080,5.8,'way',gate(BARS)],[1081.4,5.8,'bars',BARS],[1087.4,5.8,'bars',BARS],[1087.4,22]],
  [[1163,26,'wall',HIGH_],[1161,5.8,'wall',HIGH_],[1175.4,5.8,'wall',HIGH_],[1175.4,20,'wall',HIGH_],[1172,27.5]],
  [[1184.6,20,'wall',HIGH_],[1184.6,5.8,'wall',HIGH_],[1189,5.8,'way',gate(HIGH_)],[1192.4,5.8,'wall',HIGH_],[1198.6,5.8,'bars',BLACKS],[1203,5.8,'way',gate(BLACKS)],[1204.4,5.8,'bars',BLACKS],[1209.4,5.8,'wall',PALE_],[1220,5.8,'way',gate(PALE_)],[1221.4,5.8,'wall',PALE_],[1232.8,5.8,'house'],[1233.4,9]],
@@ -185,7 +185,7 @@ C.build({areas,fronts:CHURCH,gone:[[1060,20],[1268,8],[1370.6,16]],
   [[1246,30,'bars',CREAMS],[1246,8.4,'bars',CREAMS],[1262,8.4,'way',CREAMS],[1268,8.4,'bars',CREAMS],[1300,8.4,'way',CREAMS],[1306,8.4,'bars',CREAMS],[1376.4,8.4,'bars',CREAMS],[1376.4,30]]],
  pieces:[...[1272,1276,1280].map(s=>C.things.post(s,11.5,8,0xe4e6e6,.05)),...[1200,1204,1224,1228].map(s=>C.things.bollard(s,7.4,0xc9c6bb,.7,.2))],
  paved:[[1002,1168,2,15,2,1],[1184,1240,2,15,1,1],[1240,1376,2,8.2,4,1],[1248,1308,8.4,16,1,1],[1087.6,1123.6,8.2,12.4,14,1]],plain:[[1000,1380,3,16],[1090,1392,-7.4,-3]],
- bays:[[1010,1062,3.8,5.6,5.6,'along',null],[1250,1366,3.8,5.6,6,'along',null],[1196,1360,-5.6,-3.8,6,'along',null]],
+ bays:[[1010,1062,4.3,6.1,5.6,'along',null],[1250,1366,4.3,6.1,6,'along',null],[1196,1360,-6.2,-4.4,6,'along',null]],
  trees:[[1128,7.2,4,3,YOUNG],[1187,9,6,5,DENSE],[1243,10,7,6,DENSE]],
  colours:{'Avbob':['#5a665c','#f1efe8'],'Fresh Food':['#c0392f','#ffffff']}})
 
