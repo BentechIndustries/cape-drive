@@ -27,7 +27,8 @@ for(let p of [
  ['rondebosch','Rondebosch','Main Road',7900,5150],
  ['newlands','Newlands','Main Road',7345,6320],
  ['claremont','Claremont','Main Road',7399,7088],
- ['harfield','Harfield Village','2nd Avenue',8010,7620]])CITY.suburb(...p)
+ ['harfield','Harfield Village','2nd Avenue',8010,7620],
+ ['houtbay','Hout Bay','Main Road',-2365,13920]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
@@ -44,12 +45,11 @@ for(let p of [
  ['rugby','Newlands Stadium','Boundary Road',7600,6120],
  ['vineyard','Vineyard Hotel','Colinton Road',6830,6995],
  ['arderne','Arderne Gardens','Main Road',7514,7845],
- ['houtbay','Hout Bay','Main Road',-2365,13920],
  ['houtbayharbour','Hout Bay Harbour','Harbour Road',-3440,14690],
  ['chapmans',"Chapman's Peak Drive","Chapman's Peak Drive",-1290,16150]])CITY.place(...p)
 // Where a new game can begin, by the names on the map: each time another one, until all have had their turn.
 // Leave a single name to begin there every time. Lion's Head is not here, because it starts on foot.
-CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb).map(p=>p.name)]
+CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>p.suburb&&p.id!=='houtbay').map(p=>p.name)] // Hout Bay is not in the pictures of the start screen yet
 // More landmarks, right where they stand. Those of the harbour and the Company's Garden are here and not in the files that
 // draw them, because an iPhone only fetches those files when somebody comes near, see CITY.part in start.js.
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
