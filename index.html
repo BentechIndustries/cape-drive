@@ -3128,8 +3128,9 @@ const paintOf=(kind,t)=>new T.Color(FLEET[kind].colour??parkingPaint[Math.floor(
 const PARKED=.45
 let vacant=[] // the other places in the first part of the map, until city/car-guards.js takes the list
 // a parked car facing heading r. Its corners are rounded off for the collisions, as they are on the body
-// level: the height of the deck it stands on, with its kind
-function parked(x,z,r,lot=false,level,sort){
+// level: the height of the deck it stands on, with its kind. lift: how far it stands above the ground, because paint on the ground
+// is drawn over the lowest few centimetres of a tyre, see NEARER
+function parked(x,z,r,lot=false,level,sort,lift=0){
  let {only}=FLEET[sort]||{} // the one car of its kind is always there, see city/supercar.js
  if(!only&&level===undefined&&(hash(x+5.3,z-2.9)>=PARKED||!fitsUnder(x,z,1.7,2))){vacant?.push([x,z,r,lot]);return}
  let kind=sort||CITY.taxis.parked(fleetMix[Math.floor(hash(x+3,z-7)*fleetMix.length)],x,z),[W,L]=FLEET[kind].half,s=sin(r),b=cos(r),w=W-.24,l=L-.24
@@ -3137,7 +3138,7 @@ function parked(x,z,r,lot=false,level,sort){
  if(level===undefined){
  for(let f of [L,-L]){let [d,road]=roadAt(x+f*s,z+f*b);if(d<-.4&&Math.abs(sin(r-road.r))>.1)return}
  if(CITY.traffic?.crosses(x,z,r,W,L))return} // in the way of the lanes near by
- let o={kind,x,z,r,lot,level,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
+ let o={kind,x,z,r,lot,level,lift,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];if(level!==undefined)e.push(false,level-.3,level+1.9);e.car=o;furniture.push(e)})}
 // Traffic keeps left. side is 1 for the kerb on the left of heading r and -1 for the right. Most cars
 // face the way their lane runs; some on quiet two-way streets were left on the wrong side.
@@ -4050,7 +4051,7 @@ function standFleet(o){
  let k=1/Math.sqrt(1+u*u+v*v)
  // right, up and back of a car lying on the plane y = u x + v z
  let up=[-u*k,k,-v*k],h=hypot(1,u),R=[1/h,u/h,0],B=cross(R,up),e=(o.matrix??=new Float32Array(16)),w=q=>[q[0]*c+q[2]*s,q[1],q[2]*c-q[0]*s]
- e.set(w(R),0);e.set(w(up),4);e.set(w(B),8);e[12]=o.x;e[13]=y;e[14]=o.z;e[15]=1}
+ e.set(w(R),0);e.set(w(up),4);e.set(w(B),8);e[12]=o.x;e[13]=y+(o.lift||0);e[14]=o.z;e[15]=1}
 </script><script>CITY.loaded(53)
 for(let o of standing)standFleet(o)
 {let near=new T.MeshPhysicalMaterial({vertexColors:true,envMap:env,envMapIntensity:1.15,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.045,side:T.DoubleSide}),far=new T.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:1})

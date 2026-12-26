@@ -119,23 +119,24 @@ function shop(level,{open=[],door}={}){
  return {k,sheet,finish,only,shut,border,net,gap,inlay,plate,beam,hoop,fine}}
 
 function build(level,{open=[],door}={}){
- let W=0xffffff,INK=0x08090a,CARBON=0x121316,DARK=0x0a0b0c,{k,sheet,finish,only,shut,border,net,gap,inlay,plate,beam,hoop,fine}=shop(level,{open,door}),L=LINES
+ let W=0xffffff,INK=0x08090a,CARBON=0x121316,DARK=0x0a0b0c,arches=[],{k,sheet,finish,only,shut,border,net,gap,inlay,plate,beam,hoop,fine}=shop(level,{open,door}),L=LINES
  // --- bonnet and front wings
  let sheet9=(...q)=>{sheet(...q);finish()},lid=[['mid','fold'],['fold','valley']].map(q=>sheet('paint',W,q.map(l=>[l,0,6])));sheet('paint',W,[['valley',0,6],['ridge',0,6]])
  let wing=sheet('paint',W,[['ridge',0,7],['shoulder',0,7]])
- let over=archF.slice(1).map((p,i)=>mixed(p,L.shoulder[i+2],.45)).map(([x,y,z])=>[x+.01,y,z]);sheet('paint',W,[['shoulder',2,6],over,archF.slice(1)])
+ let over=archF.slice(1).map((p,i)=>mixed(p,L.shoulder[i+2],.45)).map(([x,y,z])=>[x+.01,y,z]);arches.push([sheet('paint',W,[['shoulder',2,6],over,archF.slice(1)]),true])
  // the corner in front of the wheel, and the strip behind it
  let cheek=[L.shoulder[1],[.888,.53,-1.968,1],[.908,.47,-1.962],[.924,.38,-1.952],[.936,.27,-1.942],[.944,.17,-1.93]]
- sheet('paint',W,[cheek,[L.shoulder[2],over[0],[...archF[1],1],...arch(FRONT,R1,.388,.992,18,0,-26)]],{start:['shoulder',1,2]})
- let front=[L.shoulder[6],L.edge[0],L.hollow[0],L.blade[0],L.sill[0]].map(p=>[...p,1]),back=[archF[5],...arch(FRONT,R1,.388,.985,151,166,180,194)];sheet('trim',DARK,[[back[4],...arch(FRONT,R1,.388,.965,205,215.8)],[L.sill[0],mixed(L.sill[0],L.skirt[0],.5),L.skirt[0]]]);sheet('paint',W,[front,front.map((p,i)=>i?mixed(p,back[i],.5):over[4]),back])
+ arches.push([sheet('paint',W,[cheek,[L.shoulder[2],over[0],[...archF[1],1],...arch(FRONT,R1,.388,.992,18,0,-26)]],{start:['shoulder',1,2]}),true])
+ let front=[L.shoulder[6],L.edge[0],L.hollow[0],L.blade[0],L.sill[0]].map(p=>[...p,1]),back=[archF[5],...arch(FRONT,R1,.388,.985,151,166,180,194)]
+ arches.push([sheet('trim',DARK,[[back[4],...arch(FRONT,R1,.388,.965,205,215.8)],[L.sill[0],mixed(L.sill[0],L.skirt[0],.5),L.skirt[0]]]),false],[sheet('paint',W,[front,front.map((p,i)=>i?mixed(p,back[i],.5):over[4]),back]),true])
  // --- the side. The door reaches from the foot of the window down to just above the sill
  let foot9=L.blade.map((p,i)=>mixed(p,L.sill[i],.78)).slice(1,6),panel=[]
  for(let [a,b] of [[0,1],[5,7]]){sheet('paint',W,[['shoulder',6+a,6+b],['edge',a,b]]);if(!a)sheet('paint',W,[['edge',0,1],['hollow',0,1]]);if(!a)sheet('paint',W,[['hollow',0,1],['blade',0,1]])}
- sheet('paint',W,[['blade',0,1],['sill',0,1]]);sheet('paint',W,[['blade',5,10],['sill',5,10]]);sheet('paint',W,[foot9,['sill',1,5]])
+ sheet('paint',W,[['blade',0,1],['sill',0,1]]);arches.push([sheet('paint',W,[['blade',5,10],['sill',5,10]]),true]);sheet('paint',W,[foot9,['sill',1,5]])
  only(shut,()=>{for(let [a,b] of [[['ridge',7,11],['shoulder',7,11]],[['shoulder',7,11],['edge',1,5]],[['edge',1,5],['hollow',1,5]],[['hollow',1,5],['blade',1,5]],[['blade',1,5],foot9]])panel.push(sheet('paint',W,[a,b]))})
- sheet('trim',DARK,[['sill',0,7],['skirt',0,7]])
+ sheet('trim',DARK,[['sill',0,7],['skirt',0,7]]);arches.push([sheet('trim',DARK,[[L.sill[7],...arch(REAR,R2,.418,.997,-25),...arch(REAR,R2,.418,.985,-35)],[L.sill[7],mixed(L.sill[7],L.skirt[7],.5),L.skirt[7]]]),false])
  sheet('paint',W,[['ridge',11,19],['haunch',0,8],['shoulder',11,19]],{start:[L.ridge[11],L.shoulder[11]]})
- sheet('paint',W,[['shoulder',13,17],[[1.013,.8,.93],[1.018,.845,1.2],[1.02,.868,1.4155],[1.014,.85,1.66],[1,.8,1.92]],archR],{start:[L.shoulder[13],[1.013,.8,.93,1],archR[0]]})
+ arches.push([sheet('paint',W,[['shoulder',13,17],[[1.013,.8,.93],[1.018,.845,1.2],[1.02,.868,1.4155],[1.014,.85,1.66],[1,.8,1.92]],archR],{start:[L.shoulder[13],[1.013,.8,.93,1],archR[0]]}),true])
  // --- the cabin
  let glass=level>1?'glass':'pane',TINT=level>1?0x0d1413:0x12181b,middle=(a,b,out)=>a.map((p,i)=>mixed(p,b[i],.5).map((v,j)=>v+out[j]))
  sheet('trim',INK,[[[0,.8,-1.06],[.585,.81,-1.03,1],[.675,.797,-.98,1],[.79,.784,-.99,1],[.785,.782,-.81]],[[0,.803,-1.03],[.42,.809,-.99,1],[.68,.803,-.89,1],[.735,.8,-.84,1],[.785,.782,-.81]]],{from:[0,0,-1]})
@@ -156,7 +157,10 @@ function build(level,{open=[],door}={}){
  let corner=[[.905,.928,2.36],[.955,.81,2.315],[.965,.68,2.29],[.955,.55,2.31],[.925,.42,2.36]]
  let tail=[[0,.972,2.43],[.3,.971,2.425],[.503,.957,2.41,1],[.565,.955,2.41,1],[.645,.95,2.4,1],[.79,.941,2.385],[.905,.928,2.36]],under=tail.map(([x,y,z,c],i)=>i<6?[x*.99,y-.05,z-.015,c]:smooth(corner)(.42)),recess=tail.map(([x,y,z],i)=>[x*.97,.88,z-.1]),low=[[0,.56,2.3],[.3,.56,2.3],[.503,.56,2.29],[.565,.56,2.29],[.645,.56,2.28],[.79,.56,2.265],[.93,.56,2.25]]
  sheet('paint',W,[tail,under]);sheet('trim',INK,[under,recess],{from:[0,1.5,2.4]});sheet('trim',INK,[recess,low],{from:[0,.7,1]});sheet('trim',INK,[[corner,.42,3],[recess[6],low[6]]],{from:[2,.7,1.6]})
- sheet('paint',W,[[L.shoulder[17],[1,.8,1.92],[...archR[4],1],...arch(REAR,R2,.418,1.005,160,174)],[L.shoulder[18],[.985,.805,2.13],[.995,.67,2.09],[.985,.53,2.09],[.965,.41,2.1]],corner],{start:['shoulder',17,19]})
+ let [heel]=arch(REAR,R2,.418,1.005,174);arches.push([sheet('paint',W,[[L.shoulder[17],[1,.8,1.92],[...archR[4],1],...arch(REAR,R2,.418,1.005,160),heel],[L.shoulder[18],[.985,.805,2.13],[.995,.67,2.09],[.985,.53,2.09],[.965,.41,2.1]],corner],{start:['shoulder',17,19]}),false])
+ // under that the dark side of the diffuser, from the wheel on, and the floor between the two
+ let diffuser=[[[0,.575,2.31],[.3,.575,2.31],[.6,.57,2.3],[.93,.575,2.26]],[[0,.55,2.365],[.3,.55,2.365],[.6,.545,2.355],[.92,.55,2.28]],[[0,.4,2.4],[.3,.4,2.4],[.6,.4,2.39],[.905,.415,2.31]],[[0,.12,1.8],[.3,.12,1.8],[.6,.12,1.8],[.66,.2,1.85]]],hem=[...arch(REAR,R2,.418,.955,200),[.93,.3,2.07],diffuser[2][3]]
+ arches.push([sheet('trim',DARK,[[heel,...arch(REAR,R2,.418,.985,187),hem[0]],[[.965,.41,2.1],[.95,.355,2.085],hem[1]],[corner[4],[.917,.418,2.335],hem[2]]]),false]);sheet('trim',DARK,[hem,[diffuser.map(r=>r[3]),3,2]])
  sheet('paint',W,[[[.955,.55,2.31],[.84,.556,2.372],[.68,.535,2.396],[.585,.505,2.4]],[[.95,.48,2.35],[.84,.49,2.405],[.68,.5,2.41],[.585,.502,2.402]],[[.925,.42,2.36],[.82,.43,2.398],[.68,.47,2.4],[.585,.498,2.4]]],{start:[corner,3,4]})
  // --- behind the cabin: the buttresses, the dark intakes beside the windows, and the engine between them
  let crest=L.rail.slice(4).map(([x,y,z],i)=>[x-.062,y+.002,z]),wall=crest.map(([x,y,z],i)=>[x-.012,Math.min(y-.05,[.99,.96,.92,.9,.88,.86,.86,.9,.9][i]),Math.min(z,2.36)])
@@ -202,7 +206,7 @@ function build(level,{open=[],door}={}){
  hoop('alloy',0x5d5a57,[hex(.092,2.3),hex(.092,2.405),hex(.076,2.412)]);hoop('gloss',0x050506,[hex(.076,2.412),hex(.07,2.25)],true);k.solid('cloth',0x040404,new T.CircleGeometry(.09,6),.158,.738,2.27,0,0,0,true)
  let red=(...c)=>plate('tail',0xb0140e,c.reverse().map(([x,y])=>[x,y,2.352-Math.max(0,x-.5)*.09]),level?.03:0,{side:'gloss',edge:INK})
  red([.34,.756],[.558,.756],[.577,.722],[.36,.722]);red([.57,.76],[.825,.85],[.868,.832],[.594,.727]);red([.566,.716],[.597,.72],[.86,.622],[.812,.61])
- sheet9('trim',INK,[[[0,.575,2.31],[.3,.575,2.31],[.6,.57,2.3],[.93,.575,2.26]],[[0,.55,2.365],[.3,.55,2.365],[.6,.545,2.355],[.92,.55,2.28]],[[0,.4,2.4],[.3,.4,2.4],[.6,.4,2.39],[.905,.415,2.31]],[[0,.12,1.8],[.3,.12,1.8],[.6,.12,1.8],[.66,.2,1.85]]])
+ sheet9('trim',INK,diffuser)
  if(level){k.solid('trim',INK,new T.BoxGeometry(.5,.125,.02),0,.49,2.39);k.solid('plate',W,new T.PlaneGeometry(.47,.1,8,1),0,.49,2.4015)
   for(let x of [.15,.36,.57])plate('trim',CARBON,[[x,.12,1.85],[x,.125,2.4],[x,.2,2.462],[x,.36,2.448],[x,.4,2.39]],.014,{back:true})}
  // --- the engine under the open sky, between the buttresses
@@ -223,9 +227,12 @@ function build(level,{open=[],door}={}){
    k.rod('trim',INK,[[-.05,.835,-1],[.2,.86,-.93],[.46,.9,-.79]],.006,false,5)}}
  // --- wheel wells and floor
  let round=(a,b,m)=>span(a/180*PI,b/180*PI,m)
- for(let [c,R,r] of [[FRONT,R1,.385],[REAR,R2,.415]]){
-  k.skin('cloth',0x08090a,(t,x)=>[x,R+r*sin(t),c-r*cos(t)],round(-20,200,[4,10,20][level]),[.62,.985],{N:t=>[0,-sin(t),cos(t)],from:[.8,R,c],inward:true});k.solid('cloth',0x08090a,new T.CircleGeometry(r+.015,[14,18,24][level]),.62,R,c,0,PI/2,0,true)}
- plate('cloth',0x0a0b0c,[[0,.15],[.925,.15],[.955,.24],[.973,.36],[.963,.53],[.98,.7],[.952,.75],[.78,.792],[0,.795]].map(([x,y])=>[x,y,-.957]),0,{back:true});k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.2,.07,4.3),0,.15,.02);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.86,.07,1.86),0,.155,.03)
+ for(let [c,R,r,from,to] of [[FRONT,R1,.385,-26,216],[REAR,R2,.415,-35,200]]){
+  k.skin('cloth',0x08090a,(t,x)=>[x,R+r*sin(t),c-r*cos(t)],round(from,to,[4,11,22][level]),[.62,.95],{N:t=>[0,-sin(t),cos(t)],from:[.8,R,c],inward:true});k.solid('cloth',0x08090a,new T.CircleGeometry(r+.015,[14,18,24][level]),.62,R,c,0,PI/2,0,true)}
+ // the edges of the arches turn inwards there, so that nothing shows between the bodywork and the wells
+ if(level)for(let [q,last] of arches){let [c,R,r]=q.P[0][0][2]<0?[FRONT,R1,.388]:[REAR,R2,.418],far=([,y,z])=>hypot(y-R,z-c),edge=q.P.map(l=>l[last?l.length-1:0]).filter(p=>far(p)<r+.004),m=edge[edge.length>>1]
+  net('cloth',0x08090a,[edge,edge.map(p=>{let w=1-.009/far(p);return [p[0]-.07,R+(p[1]-R)*w,c+(p[2]-c)*w]})],[0,R-m[1],c-m[2]])}
+ plate('cloth',0x0a0b0c,[[0,.15],[.87,.15],[.88,.36],[.88,.7],[.85,.75],[.74,.785],[0,.79]].map(([x,y])=>[x,y,-.957]),0,{back:true});k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.2,.07,4.3),0,.15,.02);k.solid('cloth',0x0a0b0c,new T.BoxGeometry(1.86,.07,1.86),0,.155,.03)
  // --- wheels, whose points remember their hub so that the shader can roll them
  let size=()=>Object.fromEntries(Object.entries(k.bins).map(([name,b])=>[name,b.p.length/3])),seg=[10,20,40][level]
  for(let [c,R,w,x,rim,dish] of [[FRONT,R1,.265,.858,.272,.05],[REAR,R2,.335,.846,.295,.1]]){
@@ -310,7 +317,8 @@ function cabin(){
  return {trim,wheel,show}}
 // ---------------------------------------------------------------- where it stands
 // On the brick in front of a house on the sea side of Strathmore Road, with its nose down the street. It is there at any hour,
-// unless the player has it. This is the only one, so neither traffic nor the other parked cars are ever of this kind.
-const HOME=[-351.6,3664.2,-2.26]
-;(CITY.local??=[]).push((area,i,j,data)=>{let [x,z,r]=HOME;if(area==='camps'&&i===Math.floor(x/500)&&j===Math.floor(z/500))(data.cars??=[]).push([x,z,r,false,undefined,'supercar'])})
+// unless the player has it. This is the only one, so neither traffic nor the other parked cars are ever of this kind. The brick is
+// painted on the ground, and would cover the edge of its tyres: it stands LIFT higher
+const HOME=[-351.6,3664.2,-2.26],LIFT=.025
+;(CITY.local??=[]).push((area,i,j,data)=>{let [x,z,r]=HOME;if(area==='camps'&&i===Math.floor(x/500)&&j===Math.floor(z/500))(data.cars??=[]).push([x,z,r,false,undefined,'supercar',LIFT])})
 return {shape,build,plan,moved,cabin,HOME}})()
