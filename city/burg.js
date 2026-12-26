@@ -173,7 +173,7 @@ if(ONE&&TWO&&SQ&&SHT&&TOWN){
   k.forEach((a,i)=>{let b=k[(i+1)%4],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=[m[0]*ux-m[1]*uz,2.6,m[0]*uz+m[1]*ux];for(let s of [1,-1])M.face('trim',[P(...a,2.25),P(...b,2.25),tip],w.map(v=>v*s),c,13);M.face('trim',[P(...a,2),P(...b,2),P(...b,2.27),P(...a,2.27)],[w[0],0,w[2]],c,13)})
   if(h%5<4)for(let s of [1,-1])M.face('trim',[P(-1.45,1.05,.7),P(1.45,1.05,.7),P(1.45,1.42,2.2),P(-1.45,1.42,2.2)],[-uz*s,-.25*s,ux*s],h%3?c:GOODS[h%10],13)
   put(0,-.95,0,.74,2.7,.8,GOODS[(h>>2)%10]);for(let i=0;i<5;i++)put((i-2)*.52,-.95,.74,.1+.12*((h+i*3)%4),.4,.6,GOODS[(h+i*7)%10])
-  if(h%3)for(let i=0;i<4;i++)put((i-1.5)*.68,1.02,.75,1.25,.58,.06,GOODS[(h+i*3)%10],true);else put(-1.05,.3,0,.8,.6,1.5,GOODS[(h>>1)%10])
+  if(h%3)for(let i=0;i<4;i++)put((i-1.5)*.68,1.02,.75,1.25,.58,.06,GOODS[(h+i*3)%10],true);else{put(-1.05,.3,0,.8,.6,1.5,GOODS[(h>>1)%10]);let a=P(-1.05,-.15,0),b=P(-1.05,.75,0);furniture.push([a[0],a[2],b[0],b[2],.3,false])}
   let a=P(-1.3,-.95,0),b=P(1.3,-.95,0);furniture.push([a[0],a[2],b[0],b[2],.42,false])}
  // where they stand, in rows back to back with aisles between them
  const STALLS=[];for(let [d,face] of [[-27.6,1],[-24.3,-1],[-18.8,1],[-15.5,-1],[-10,1],[-6.7,-1],[6.6,1],[9.9,-1],[15.4,1],[18.7,-1],[24.2,1],[27.5,-1]])for(let s=d<0?15:26;s<51;s+=3.35)if(!(d>0&&d<14&&s>33&&s<43)&&Math.sin(s*12.9+d*4.1)>-.86)STALLS.push([s,d,face])

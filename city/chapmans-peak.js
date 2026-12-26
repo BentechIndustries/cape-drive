@@ -78,6 +78,6 @@ for(let list of runs.values()){
  let o=new T.InstancedMesh(block_,stone,list.length)
  list.forEach(([x,z,u,v],i)=>{let a=gnd(x,z),b=gnd(u,v),l=hypot(u-x,v-z),c=(u-x)/l,s=(v-z)/l,k=(l+.12)/l // leaned over rather than turned, so that its ends stay upright
   e.set((u-x)*k,0,-s*THICK,(x+u)/2,(b-a)*k,HIGH+.5,0,(a+b)/2+HIGH,(v-z)*k,0,c*THICK,(z+v)/2,0,0,0,1);o.setMatrixAt(i,e)})
- o.computeBoundingSphere();o.userData.within=600;o.userData.still=true;o.userData.solid=false;o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
+ o.computeBoundingSphere();o.userData.within=600;o.userData.still=true;o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
 FROM.wall=pieces.length*LONG
 }

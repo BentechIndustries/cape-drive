@@ -218,6 +218,8 @@ stops-data
 stops
 // the player's own garage in Sea Point
 home-garage-row
+// the last word on the ground: hard bumps in the streets taken out
+eased
 `,
 // After it, when the world stands. Here a file can use everything in index.html.
 then:`
