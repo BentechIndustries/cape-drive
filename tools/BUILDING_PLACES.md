@@ -98,6 +98,7 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 * Public steps left out, or a hedge planted across them.
 * Houses on a slope as one box each, without terraces or a garage at street level.
 * A landmark without a way in. Shrubs and stones on a sports field.
+* Plants, stones or poles in the sky. `shape()`, `box()` and `pole()` count their height from the ground, so a height above the sea needs `- gnd(x, z)`.
 * A wall without a material: panels, ribs, pillars, face brick and vents are what make it look finished.
 * Two branches that use the same facade type number. Git sees no conflict, and stone walls come out as doors: run `check_doors.js` after a merge.
 

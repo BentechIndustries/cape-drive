@@ -39,7 +39,7 @@ function step(dt,o){
  if(clock-early<.15&&since>=AGAIN&&weapons.inHand==='pistol'&&o.userData.rounds>0){early=-9;shoot(o)}
  let want=fast()>.5&&!raised||hero.slide||!hero.grounded?0:1;both+=(want-both)*(1-Math.exp(-dt*11))
  o.work?.(o.userData.rounds<1?1:since<.035?1:Math.max(0,1-(since-.035)/.045))}
-setInterval(()=>{let on=weapons.inHand==='pistol'&&walk&&!paused;if((dot.style.opacity==='1')!==on)dot.style.opacity=on?'1':'0'},100)
+setInterval(()=>{let on=(weapons.inHand==='pistol'||weapons.aiming)&&walk&&!paused;if((dot.style.opacity==='1')!==on)dot.style.opacity=on?'1':'0'},100)
 
 // Both arms. The barrel points at what the dot is on, some way off, and the left hand lies round the right one
 function pose(i,mix,ready,fingers){

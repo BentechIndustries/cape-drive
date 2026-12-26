@@ -11,6 +11,7 @@ const SEEN=112                     // set up this far from the player
 const LOT=8,ACROSS=20              // a car park has at least so many bays, and none further than this from the next
 const SHIFT=[7,23]                 // the hours they work
 const SLOW=9,CALL=42               // they wave to a car slower than this, in m/s, and nearer than this
+const ROUND=[45,25]                // how far from where they stand they go to help with a bay, and on a stroll
 const TIP=[3.4,5.5]                // how near they have to be for a tip, on foot and from the car
 const V3=T.Vector3,chance=(a,b)=>a+Math.random()*(b-a),any=l=>l[Math.floor(Math.random()*l.length)]
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from)),off=(o,x,z)=>hypot(o.x-x,o.z-z)
@@ -134,13 +135,15 @@ function bayOf([x,z,r]){
  let u=-sin(r),w=-cos(r),b={x,z,r,u,w}
  for(let f of [3.3,-3.3])for(let e of [0,1.2,-1.2]){let X=x-w*e+u*f,Z=z+u*e+w*f;if(onPavement(X,Z)){b.at={x:X,z:Z};return b}}
  return null}
+// the same for a bay of a car park, worked out once. Where there was no spot, what stands round it may still have been loading
+function bayAt(b){if(!b.bay&&!(b.again>clock_)){b.bay=bayOf(b);b.again=clock_+20}return b.bay}
 // The place for the guard of a car park, as near its middle as there is a free bay, or null
 function postAt({bays:all}){
  let X=0,Z=0;for(let [x,z] of all){X+=x/all.length;Z+=z/all.length}
  let list=all.filter(b=>b[3]).sort((p,q)=>hypot(p[0]-X,p[1]-Z)-hypot(q[0]-X,q[1]-Z)),first=null,bays=[]
  for(let b of list){
   if(first&&off(first,b[0],b[1])>32)continue
-  let bay=bayOf(b);if(!bay||first&&!wayTo(first.at,bay.at))continue
+  let bay=bayAt(b);if(!bay||first&&!wayTo(first.at,bay.at))continue
   first||=bay;bays.push(bay);if(bays.length>7)break}
  if(!first)return null
  let {x,z}=first.at;return {id:Math.round(x)+','+Math.round(z),x,z,bays,who:CREW[Math.floor(hash(x,z)*8)],h:null}}
@@ -265,14 +268,24 @@ let was=null,scanAt=0,lastX=1e9,lastZ=1e9
 // how the car stands to a bay: along it, beside it, and turned against it
 function fit(b){let x=pos.x-b.x,z=pos.z-b.z,e=angle(b.r,a);return {f:x*b.u+z*b.w,s:-x*b.w+z*b.u,e:Math.abs(e)>PI/2?PI-Math.abs(e):Math.abs(e)}}
 const parkedIn=b=>{let {f,s,e}=fit(b);return Math.abs(f)<1.2&&Math.abs(s)<.8&&e<.35}
-// the one that is easiest to reach for both: some way ahead of the car, and near the guard
+const baysOf=p=>lots.find(l=>l.post===p)?.bays.filter(b=>b[3])||[]
+// Of the whole car park, the one that is easiest to reach for both: some way ahead of the car, and not too far from the guard
 function choose(p){
- let go=v<-.5?-1:1,best=null,most=1e9
- for(let b of p.bays){let x=b.x-pos.x,z=b.z-pos.z,d=hypot(x,z),ahead=-(x*sin(a)+z*cos(a))*go;if(d>CALL||ahead<-7||!isFree(b))continue
-  let cost=Math.abs(d-14)+1.5*off(p.h,b.at.x,b.at.z)+(ahead<0?8:0);if(cost<most){most=cost;best=b}}
- return best}
+ let go=v<-.5?-1:1,list=[]
+ for(let b of baysOf(p)){let x=b[0]-pos.x,z=b[1]-pos.z,d=hypot(x,z),ahead=-(x*sin(a)+z*cos(a))*go,walk_=off(p.h,b[0],b[1]);if(d>CALL||ahead<-7||walk_>ROUND[0])continue
+  list.push([Math.abs(d-14)+.5*walk_+(ahead<0?8:0),b])}
+ for(let [,b] of list.sort((p,q)=>p[0]-q[0]).slice(0,14)){let bay=bayAt(b);if(bay&&isFree(bay)&&wayTo(p.h,bay.at))return bay}
+ return null}
+// the free bay that the player is turning into, if it is another one than the guard had in mind
+function entering(p){
+ for(let b of baysOf(p)){if(hypot(b[0]-pos.x,b[1]-pos.z)>5)continue
+  let bay=bayAt(b);if(!bay||bay===p.bay)continue
+  let {f,s,e}=fit(bay);if(Math.abs(f)<4.5&&Math.abs(s)<1.2&&e<.5&&hypot(f,s)<off(p.bay,pos.x,pos.z)&&isFree(bay))return bay}
+ return null}
 function help(p,dt){ // the player is at the wheel, near and slow
  let h=p.h,b=p.bay
+ if(b&&p.done&&!parkedIn(b)&&off(b,pos.x,pos.z)>4){p.bay=null;p.done=p.stopped=false;p.quiet=clock_+9;sign(p,'none');return} // it has left that bay again
+ if(b&&!p.done&&!(p.peek>clock_)){p.peek=clock_+.3;let other=entering(p);if(other){p.bay=b=other;p.stopped=false;p.was=undefined}}
  // they stay with one bay until the car has passed it or somebody else has taken it
  let gone=b&&!p.done&&(b.x-pos.x)*sin(a)+(b.z-pos.z)*cos(a)>(measured>2?8:14)
  if(!b&&!(p.look>clock_)||gone||b&&(off(b,pos.x,pos.z)>CALL+4||!parkedIn(b)&&!isFree(b))){p.look=clock_+1;p.bay=b=choose(p);p.done=p.stopped=false}
@@ -309,8 +322,8 @@ function idle(p,dt){
  if(d<4&&h.idle){turn(h,me.x,me.z);return}
  if(h.goal&&!walkTo(p,h.goal,dt,1.1))return
  if((p.rest-=dt)<0){p.rest=chance(7,18)
-  if(own||Math.random()<.6)sign(p,any(['none','hips','behind']))
-  else{let b=any(p.bays);if(off(b.at,h.x,h.z)>1){sign(p,'none');walkTo(p,b.at,dt,1.1);return}}
+  if(own||Math.random()<.5)sign(p,any(['none','hips','behind']))
+  else{let b=bayAt(any(baysOf(p).filter(b=>off(h,b[0],b[1])<ROUND[1]&&off(p,b[0],b[1])<ROUND[0]))||p.bays[0])||p.bays[0];if(off(b.at,h.x,h.z)>1){sign(p,'none');walkTo(p,b.at,dt,1.1);return}}
   h.r+=chance(-.7,.7)}
  if(h.idle&&p.rest>99)p.rest=9}
 
@@ -366,7 +379,7 @@ function step(dt){
  if((scanAt-=dt)<0){scanAt=.5;scan(x,z)}
  // in and out of the car
  if(was!==null&&was!==walk){
-  if(walk&&measured<1.5&&!CITY.carjack.driving){let p=on.filter(able).reduce((m,q)=>off(pos,q.h.x,q.h.z)<(m?off(pos,m.h.x,m.h.z):24)?q:m,null)
+  if(walk&&measured<1.5&&!CITY.carjack.driving){let to=q=>q.bay&&q.done?0:off(pos,q.h.x,q.h.z),p=on.filter(able).reduce((m,q)=>to(q)<(m?to(m):24)?q:m,null) // whoever has just waved them in, or the nearest
    if(p&&!(visit&&off(visit,pos.x,pos.z)<6))visit={p,x:pos.x,z:pos.z,tipped:clock_-p.thanked<60,t:0}}
   if(visit)visit.mine=!walk&&off(visit,pos.x,pos.z)<6}
  was=walk
