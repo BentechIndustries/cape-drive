@@ -186,6 +186,7 @@ CITY.layStops=(area,i,j,data)=>{
  let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set()
  for(let q of CITY.stops()){
   if(q.x<x0-40||q.x>x0+540||q.z<z0-40||q.z>z0+540)continue
+  if(q.stop&&q.light&&(data.signals||[]).some(o=>hypot(o[0]-q.x,o[1]-q.z)<q.w/2+3&&cos(o[2]-q.r)>.7))q.stop=false // the traffic light at that very line counts
   if(!q.stop&&!q.through&&(q.light||q.yields))for(let m of lines)if(before(q,m))kept.add(m)
   if(q.area!==area||!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
   for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
