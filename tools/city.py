@@ -296,17 +296,17 @@ MAIN_ROAD = {'Main Road': [
     (9585, 9625, 10.3, .95), (9625, 9680, 9.5, .2), (9680, 9775, 9.2, -.45), (9775, 9900, 8.8, .1), (9900, 9950, 8.2, .6), (9950, 10030, 9.1, 0),
     (10030, 10098, 10.7, -0.65), (10098, 10319, 9.7, -0.45), (10319, 10479, 9.6, -0.5), (10479, 10639, 9.5, -0.05), (10639, 10709, 9.9, 0.35), (10709, 10829, 7.8, -0.5), (10829, 10894, 9.2, -0.1),
     (10894, 10928, 10.8, 0.2), (10928, 11000, 12, 0), (11000, 11076, 12.2, 0.1), (11076, 11184, 12.3, 0.15), (11184, 11367, 12.9, -0.05), (11367, 11520, 13.8, -0.1), (11520, 11672, 14.4, -0.2),
-    (11672, 11680, 14.4, -0.6), (11680, 11684, 14, 0), (11995, 12006, 13.8, -1.5), (12006, 12032, 13.1, -1.25), (12032, 12045, 11.3, -0.35), (12045, 12261, 9.9, 0.15), (12261, 12276, 9.6, -0.8),
-    (12276, 12288, 9.9, -1.75), (12288, 12297, 10, -3), (12409, 12418, 10, -2.3), (12418, 12428, 10, -1.2), (12428, 12574, 10.2, 0.1), (12574, 13001, 10.6, 0.3), (13001, 13160, 11, 0.5),
+    (11672, 11680, 14.4, -0.6), (11680, 11684, 14, 0), (11995, 12006, 13.8, -1.5), (12006, 12032, 13.1, -1.25), (12032, 12045, 11.3, -0.35), (12045, 12257, 9.9, 0.15), (12257, 12297, 9.8), (12409, 12428, 9.8), (12428, 12574, 10.2, 0.1), (12574, 13001, 10.6, 0.3), (13001, 13160, 11, 0.5),
     (13160, 13299, 10.7, 0.35), (13299, 13627, 10.9, 0.05), (13627, 13745, 11.2, 0.4), (13745, 13898, 10.6, 0.5), (13898, 14050, 9.6, 0.3)],
   'Main Road<': [
-    (11684, 11727, 9.2, -0.6), (11727, 11736, 9.8, -1.3), (11736, 11814, 9.1, -0.95), (11814, 11883, 7.6, 0.3), (11883, 11913, 8.4, 0.6), (11913, 11947, 8, 0.8), (11947, 11972, 8.4, 0.6), (11972, 11995, 10.1, -0.45), (12297, 12303, 7, -2.9), (12303, 12315, 6, -2.2),
-    (12315, 12388, 5.2, -1.8), (12388, 12400, 5.4, -1.3), (12400, 12409, 9, -2.4)],
+    (11684, 11727, 9.2, -0.6), (11727, 11736, 9.8, -1.3), (11736, 11814, 9.1, -0.95), (11814, 11883, 7.6, 0.3), (11883, 11913, 8.4, 0.6), (11913, 11947, 8, 0.8), (11947, 11972, 8.4, 0.6), (11972, 11995, 10.1, -0.45), (12297, 12409, 5.2)],
   'Main Road>': [
-    (11684, 11697, 9.6, -2.2), (11697, 11727, 8.8, -1.6), (11727, 11736, 8.8, -0.2), (11736, 11814, 8.2, -0.5), (11814, 11883, 10, -1.2), (11883, 11913, 8.6, 0.2), (11913, 11946, 7.7, 0.05), (11946, 11980, 8.1, 0.45), (11980, 11995, 8, -1.4),
-    (12297, 12303, 9, -4.1), (12303, 12315, 6, -2.4), (12315, 12388, 6.1, -1.55), (12388, 12400, 6.1, -2.3), (12400, 12409, 9, -2.6)]}
+    (11684, 11697, 9.6, -2.2), (11697, 11727, 8.8, -1.6), (11727, 11736, 8.8, -0.2), (11736, 11814, 8.2, -0.5), (11814, 11883, 10, -1.2), (11883, 11913, 8.6, 0.2), (11913, 11946, 7.7, 0.05), (11946, 11980, 8.1, 0.45), (11980, 11995, 8, -1.4), (12297, 12409, 5.2)]}
 WIDTHS.update(south_road.WIDTHS)
 WIDTHS.update({(a, n): u for a in ('kenilworth', 'wynberg', 'plumstead') for n, u in MAIN_ROAD.items()})
+# Stretches of a street whose kerbs run dead straight while the map draws two halves that part and meet again: from where to where the
+# middle goes, how wide the road is, and how far from the middle the halves lie. Their table holds only widths there
+STRAIGHT = {'plumstead': {'Main Road': [((7515, 12257), (7487.4, 12428), 10, 2.4)]}}
 # Lay-bys beside a street: from z to z, which side (1 west, -1 east), and how far from the mapped middle they reach
 BAYS = {'kenilworth': [('Main Road', 8684, 8727, -1, 7.8), ('Main Road', 8740, 8828, -1, 11.2), ('Main Road', 8763, 8799, 1, 8), ('Main Road', 8866, 8923, -1, 9), ('Main Road', 8945, 8974, -1, 8),
                 ('Main Road', 9670, 9698, 1, 7.4)],
@@ -602,9 +602,11 @@ def streets(rows, zone, walls, name):
         if k['way']: w = next((v for q, v in NARROW.get(name, []) if q.contains(k['g'])), w)
         g = k['g'] if k['way'] >= 0 else k['g'].reverse()
         if isinstance(w, list): g = shifted(g, w)
+        for a, b, _, off in STRAIGHT.get(name, {}).get(n, ()): g = straightened(g, a, b, off if k['way'] else 0)
         for part, u in [(g, w)] if not isinstance(w, list) else [(q, u[2]) for u in w for q in lines(g.intersection(box(-1e5, u[0], 1e5, u[1])))]:
             groups[n, u, abs(k['way']), c].append(part)
     for n, z0, z1, side, reach in BAYS.get(name, ()): W.setdefault('bays', []).append(lay_by(linemerge([k['g'] for k in kept if k['n'] == n]), z0, z1, side, reach))
+    for u in STRAIGHT.get(name, {}).values(): W.setdefault('bays', []).extend(LineString(s[:2]).buffer(s[2] / 2, cap_style='flat') for s in u)
     R = []
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
@@ -630,6 +632,15 @@ def whole(stretches, w):
         if u[0] > z: out.append((z, u[0], w))
         out.append(u); z = u[1]
     return [*out, (z, 1e5, w)]
+
+
+def straightened(l, a, b, off):
+    """A line that runs north and south, laid on the straight from `a` to `b` where it passes there. Half of a divided road lies `off`
+    from it, the way south to the east and the way north to the west, and swings out and in over 12 m."""
+    c = list(l.coords); z0, z1 = max(a[1], min(c[0][1], c[-1][1])), min(b[1], max(c[0][1], c[-1][1]))
+    if z1 - z0 < 1: return l
+    side = off if c[-1][1] > c[0][1] else -off
+    return LineString([(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + side * min(1, (z - z0) / 12, (z1 - z) / 12), z) if z0 <= z <= z1 else (x, z) for x, z in l.segmentize(4).coords])
 
 
 def shifted(l, stretches):
@@ -866,7 +877,9 @@ def square(ij):
     taken, layers, greens = MultiPolygon(), {}, []
     for k, g in order:
         strip, k = k == 15 or k > 19, {14: 4, 15: 7, 16: 14}.get(k, k % 20)  # 15: strips of lawn beside a street, 16: harbour concrete, 20 and up: measured by hand
-        g = snap(snap(g.intersection(zone)).difference(taken, grid_size=.1))
+        try: g = g.intersection(zone)
+        except shapely.errors.GEOSException: g = g.intersection(zone, grid_size=.01)  # lines that all but touch
+        g = snap(snap(g).difference(taken, grid_size=.1))
         layers[k] = layers.get(k, []) + gp.tris(g)
         taken = solid(shapely.union_all([taken, g], grid_size=.1))
         if k in (7, 9, 10, 12) and not strip: greens += [pts(p.exterior.coords) for p in polys(g) if p.area > 25]
