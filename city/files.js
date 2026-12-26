@@ -32,6 +32,7 @@ newlands-cricket
 railway
 signal
 east
+paarden
 kirstenbosch
 constantia
 kenilworth
@@ -80,6 +81,7 @@ bakoven-land
 llandudno-land
 victoria-land
 east-land
+paarden-land
 constantia-land
 kirstenbosch-land
 kenilworth-land
@@ -92,6 +94,7 @@ houtbay-harbour-data
 ground
 // names, places, shops and how the buildings of the tables look
 rails
+paarden-data
 newlands-rugby
 newlands-rugby-outside
 newlands-rugby-kelvin
@@ -141,6 +144,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+paarden-places
 goods-yard-tracks
 street-kit
 wynberg-main
@@ -187,7 +191,7 @@ worn-data
 who
 lions-head
 underpasses
-near 3700 220 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
+near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds

@@ -18,7 +18,7 @@ HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, 
 OX = 430                                           # the first column that city/land.js has
 BEYOND = 260                                       # how far past the ring streets are looked at
 MAIN = ('motorway', 'trunk', 'primary', 'secondary')
-HALLS = {'east': 1800}  # square metres from which a building on this flat ground shows in the height model as a hill
+HALLS = {'east': 1800, 'paarden': 250}  # square metres from which a building on this flat ground shows in the height model as a hill
 # Where a wide river runs out into the sea: half its width, and a line from the edge of the area through the beach to deep
 # water. The beach is dug away along it. tools/rivers.py ends the river there, and city/water.js draws the water in the gap.
 MOUTHS = {'east': [(15, [(8584.4, -108.6), (8571, -162), (8562, -199), (8556, -222)])]}  # the Salt River. Where a coast road has a sea front, tools/seafront.py finds them

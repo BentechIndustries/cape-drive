@@ -40,7 +40,7 @@ const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.h
 const ROUND=45 // how far from a house its garden wall can stand
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]]||[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
-for(let site of CITY.sites){
+for(let site of [...CITY.sites,...CITY.paarden.fences]){
  CITY.siteEdits?.[site[1]]?.(site) // what a street file knows better, such as city/kloof-plots.js
  let [,,lines,gates,edge]=site
  for(let l of lines){
