@@ -71,14 +71,54 @@ BEHIND = Polygon([*FLAT, (1500, 15200), (1700, 14900), (3000, 14300), (3560, 146
 _houses = BEHIND.intersection(box(3565, 0, 1e5, 1e5))  # from Spaanschemat River Road eastwards the ground up to the older areas goes with the road
 _sea = Polygon([*CLIFF[:-3], (-1200, 16610), (-1330, 16480), (-1290, 16400), (-1224, 16381), CLIMB[-1], *CLIMB[::-1], (1700, 15620)]).buffer(0)
 
+SEAWARD = Polygon([*FLAT, *CLIMB[1:], (-1500, 16372), (-3000, 30000), (30000, 30000), (30000, 13415.4)]).buffer(0)
+TAR = shapely.union_all([*[LineString(p).buffer(WIDTHS[k, n] / 2 + 3) for k in ROADS for n, c, p, way in ROADS[k]]]); shapely.prepare(TAR)  # no building of the map stays this near
+
+# For tools/seafront.py: the part of the map in which the front is that of the beach road, a spot in the water, the country behind, and the roads that go on at both ends
+FRONTS = {'beach': Polygon([(1400, 15430), (1891, 15770), (3000, 15700), (10500, 15000), (10500, 13416), (9700, 13416), (9000, 13800), (8000, 14000), (5900, 13700), (5400, 14100), (5100, 14400), (3500, 14500), (1700, 15000)])}
+SEA = [(7000, 15300)]
+M5 = [(9719.6, 12644.7), (9743.2, 12722.7), (9797.3, 12828.3), (9847.9, 12934.7), (9867.6, 12994.2), (9881.9, 13049.5), (9891, 13108.4), (9895.7, 13176.6), (9895.3, 13224.1), (9890.6, 13271.8), (9882.5, 13333.8), (9868.4, 13401.9)]
+LAND = Polygon([*FLAT, *CLIMB[1:40], (800, 15500), (1500, 14500), (4000, 13800), (9000, 12600), *M5]).buffer(0)
+AHEAD = [(5, [*M5, (9865.4, 13415.4)]), (HIGH / 2, CLIMB[:70])]
+
 
 def rings(older):
     """The two areas, without the older ones, but with the ends of the streets that are joined."""
-    strip = shapely.union_all([_houses, LineString(FLAT).buffer(WIDE / 2 + 10, cap_style='flat')]).difference(shapely.union_all([Polygon(p).buffer(0) for p in older]))
+    strip = shapely.union_all([_houses, LineString([q for q in FLAT if q[0] < 3600]).buffer(44, single_sided=True, join_style=2).union(LineString([q for q in FLAT if q[0] < 3600]).buffer(-44, single_sided=True, join_style=2)).difference(SEAWARD), LineString(FLAT).buffer(WIDE / 2 + 10, cap_style='flat')]).difference(shapely.union_all([Polygon(p).buffer(0) for p in older]))
     beach = shapely.union_all([max(getattr(strip, 'geoms', [strip]), key=lambda p: p.area), *[LineString(p).buffer(w / 2 + 6, cap_style='flat') for n, c, w, p, way in JOINS],
                                 Polygon([*[q for q in FLAT if q[0] > 9500], (9560, 13800), (9990, 13700), (9990, 13415.4)]).buffer(0), LineString([q for q in FLAT if q[0] > 9500]).buffer(WIDE / 2 + 10, cap_style='flat'), Polygon([(5438, 14268), (5480, 14268), (5505, 14330), (5445, 14330)])])
     l = LineString(CLIMB); up = shapely.union_all([l.buffer(45, single_sided=True), l.buffer(-45, single_sided=True).intersection(_sea.buffer(1)), l.buffer(HIGH / 2 + 4, cap_style='flat'), _sea]).difference(beach)
     return {k: [(round(x, 1), round(z, 1)) for x, z in max(getattr(g.buffer(.01), 'geoms', [g.buffer(.01)]), key=lambda p: p.area).exterior.coords[:-1]] for k, g in dict(beach=beach, peak=up).items()}
+
+
+# ------------------------------------------------------------------ the ground of the climb
+UPPER = [(-1213.3, 16346.4), (-1224.1, 16317.9)]  # on up the lanes of the toll plaza, where the older ground has a fault
+PLAZA = Polygon([(-1262, 16326), (-1190, 16305), (-1165, 16372), (-1235, 16400)])  # this ground is levelled again too
+TO, LEVEL = 81.3, .72  # how high the climb ends, and after what share of its length it is up. It begins on the ground as it lies
+SHELF, ROCK, FOOT = 12, 1.5, .22  # half the width of the level ground, how steeply the cliff falls below it, and the slope at the water
+
+
+
+def foot(H, X, Z):
+    """The ground of the beach road below the mountain: the flank begins behind the road, not under it."""
+    d = shapely.distance(LineString([q for q in FLAT if q[0] < 3600]), shapely.points(X, Z))
+    return np.where(d < 100, np.minimum(H, 1.6 + 1.2 * np.maximum(0, d - 16)), H)
+
+
+def cliffs(H, X, Z):
+    """The ground of the climb: a level shelf for the road, rock that rises behind it as steeply as the mountain allows, and a cliff down to the sea."""
+    import island
+    line = LineString([*CLIMB, *UPPER]); P = shapely.points(X, Z); L = line.length; near = shapely.dwithin(line, P, 260) & (Z < 1e9)
+    i = np.argwhere(near); p = P[near]; s = shapely.line_locate_point(line, p); d = shapely.distance(line, p); side = shapely.contains(SEAWARD, p); shore = LineString(island.shore()); shapely.prepare(shore)
+    c = shapely.distance(shore, p) * np.where(shapely.contains(Polygon([*island.shore(), *island.SEA]).buffer(0), p), 1, -1)
+    j = np.argmin(np.hypot(X - CLIMB[0][0], Z - CLIMB[0][1])); low = float(H.flat[j]); low = max(low, .8); t = np.clip(s / L / LEVEL, 0, 1)
+    ease = .12; run = np.where(t < ease, t * t / 2 / ease, np.where(t > 1 - ease, 1 - ease - (1 - t) ** 2 / 2 / ease, t - ease / 2)) / (1 - ease); high = low + (TO - low) * run
+    was = H[near]; far = np.maximum(0, d - SHELF); x, z = X[near], Z[near]
+    ribs = 1 + .28 * np.sin(x / 31 + z / 57) + .2 * np.sin(x / 13 - z / 23 + 2)  # ribs and gullies
+    up = np.where(was > high, np.minimum(was, high + far * 1.3 * ribs), np.maximum(was, high - far * .7))
+    beach = np.where(c > 0, -3.6 + FOOT * c * ribs, -3.6 + .12 * c); down = np.maximum(np.minimum(high, high - far * ROCK * ribs), np.minimum(beach, high)); down = np.where(c < 0, np.minimum(down, beach), down)
+    out = H.copy(); new = np.where(side, down, up); edge = np.clip((Z[near] - 16308) / 14, 0, 1) * np.clip((260 - d) / 60, 0, 1); keep = np.where(x < -1150, edge, 1)
+    out[near] = was + (new - was) * keep; return out
 
 
 def segments(rows, name):

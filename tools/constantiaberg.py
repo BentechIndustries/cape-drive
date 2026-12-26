@@ -137,9 +137,9 @@ def eye(g, h):
 
 
 def main():
-    grounds = [g for g in kk.lands() if g['name'] != NAME]; H = kk.heights(grounds)
+    every = [g for g in kk.lands() if g['name'] != NAME]; grounds = [g for g in every if g['name'] != 'peak']; H = kk.heights(grounds)  # the climb of tools/south_road.py is cut into this ground afterwards
     land = Polygon(kk.tables(f'{OUT}/island.js', 'CITY.island=')['ring']).buffer(0)
-    others = shapely.union_all([Polygon(e).buffer(0) for g in grounds for e in (g['edge'], *g.get('more', []))])
+    others = shapely.union_all([Polygon(e).buffer(0) for g in every for e in (g['edge'], *g.get('more', []))])
     mine = max(gp.polys(land.intersection(box(*BOX)).difference(others)), key=lambda p: p.area)
     D, i0, j0, real = raised(H, grounds, land); H[j0:j0 + D.shape[0], i0:i0 + D.shape[1]] += D / 20
     R = H.copy(); R[j0:j0 + D.shape[0], i0:i0 + D.shape[1]] = np.where(D > 0, real, R[j0:j0 + D.shape[0], i0:i0 + D.shape[1]])

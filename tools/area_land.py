@@ -11,7 +11,7 @@ neighbours find the same height where a street passes from one to the other, whi
 import base64, json, os, sys
 import numpy as np, shapely
 from shapely import LineString, Point, Polygon, box
-import city, coast_ends, green_point as gp, seafront
+import city, coast_ends, green_point as gp, seafront, south_road
 from green_point import lines, polys, pts
 
 HX, HZ, HC, HW, HN = -7440, -2500, 14, 1321, 1415  # the grid of the whole map, as in city/start.js
@@ -37,7 +37,7 @@ SUNK = {'wynberg': [
 
 
 def table(name, start):
-    return json.loads(open(os.path.join(city.OUT, name), encoding='utf8').read()[len(start):])
+    return json.JSONDecoder().raw_decode(open(os.path.join(city.OUT, name), encoding='utf8').read(), len(start))[0]
 
 
 def steps(text):
@@ -79,6 +79,17 @@ def heights():
     return H
 
 
+def with_others(H, name=None):
+    """The ground with what the files of all areas but one add to it."""
+    H = H.copy()
+    for f in sorted(os.listdir(city.OUT)):
+        if not f.endswith('-land.js') or f == f'{name}-land.js': continue
+        g = table(f, 'CITY.ground(')
+        if not g['h']: continue
+        D = levels(g); H[g['j']:g['j'] + len(D), g['i']:g['i'] + g['w']] += D
+    return H
+
+
 def streets(rows, near):
     """[level evenly?, line] of every street on the ground, from the map itself."""
     out = {}
@@ -89,7 +100,7 @@ def streets(rows, near):
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         for g, up in city.bridges(x):
             if not up and g.length > 1: out.setdefault((c in MAIN and x.get('subclass') != 'link' or x['name'] in EVEN, x['name'], c), []).append(g)
-    for n, c, p in [q for k in city.ADDED for q in city.ADDED[k]]:
+    for n, c, p, _ in [q for k in city.ADDED for q in city.ADDED[k]]:
         if LineString(p).intersects(near): out.setdefault((c in MAIN, n + ' added', c), []).append(LineString(p))
     return [(k[0], l, k[1]) for k, g in sorted(out.items()) for l in lines(shapely.line_merge(shapely.MultiLineString(g)).intersection(near))]
 
@@ -278,6 +289,7 @@ def still(H, ponds, terraces, X, Z):
 
 
 def build(name, base):
+    if name in city.SOUTH: base = with_others(base, name)  # it lies partly on ground that others have levelled, and is built last
     if name not in city.OLDER: (gp.CACHE, gp.BBOX) = city.NORTH.get(name, (city.ISLAND_CACHE, city.ISLAND_BBOX)); city.CACHE = gp.CACHE
     area = json.loads(open(f'{city.OUT}/{name}.js', encoding='utf8').read()[10:-2]); ring = city.ring_of(name); rows = city.load()
     a, b, c, d = ring.buffer(BEYOND + 60).bounds
@@ -285,11 +297,13 @@ def build(name, base):
     X, Z = np.meshgrid(HX + HC * np.arange(i0, i1), HZ + HC * np.arange(j0, j1)); was = base[j0:j1, i0:i1]; origin = HX + HC * i0, HZ + HC * j0
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
+    if name == 'beach': level = south_road.foot(level, X, Z)
     H = city.benches(level, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l, _ in ways if main], X, Z, 10, origin)  # main roads climb evenly
     slopes = [l for _, l, n in ways if n in EVEN and l.length > 300]
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
     for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
+    if name == 'peak': H = south_road.cliffs(was, X, Z)
     H = dipped(H, DIPS.get(name, []), [l for _, l, _ in ways], X, Z)
     for where, low, deep, less in SUNK.get(name, []):
         for a, b in np.argwhere(shapely.contains(where, shapely.points(X, Z))): H[a, b] -= max(0, deep - less * low.distance(Point(X[a, b], Z[a, b])))
@@ -308,6 +322,7 @@ def build(name, base):
             if rise is not None: H[a, b] = min(H[a, b], level + rise * d)
     H = eased(H, [(r[1], r[2]) for r in area['R']], origin, ring)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01))
+    if name == 'peak': mine = shapely.union_all([mine, south_road.PLAZA])
     mine = shapely.union_all([mine, *[LineString(l).buffer(34) for _, l in mouths(name)], *seafront.under_water(name), *[Point(x, z).buffer(r + 60) for x, z, r in coast_ends.TURNS.get(name, [])]]); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
     if slopes:  # these are even to their ends, beyond the ring too
