@@ -11,6 +11,7 @@ The README explains how the game is put together. These rules are easy to miss:
   * `node tools/check_fences.js --at x,z,radius` for fences, walls and hedges
   * `node tools/check_gates.js --at x,z` for schools, sports grounds and the like that nobody can get into, after changing their fence
   * `node tools/check_walls.js --at x,z,radius` for garden walls that end in the open, and electric fences on them
+  * `node tools/check_heights.js x,z` for buildings modelled by hand that are a storey or more higher or lower than in the City's survey
   * `node tools/check_solid.js --at x,z` for walls that can be walked or driven through
   * `node tools/check_overlap.js` for surfaces that flicker
   * `node tools/check_ground.js --at x,z,radius` for cracks, pale patches and broken kerbs in the ground

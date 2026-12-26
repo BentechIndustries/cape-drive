@@ -3,7 +3,7 @@
 // windows and roller doors; the road and the three stations of the MyCiTi buses through the middle; and the yards with their
 // stacks of containers, the wagons on the tracks and the buffers where these end at the Salt River.
 // Outlines come from the map. Which way the roofs run, the colours and the names follow street and satellite pictures, which
-// are not in the game; heights are estimates, and which box stands where is made up. Loaded after city/m5-places.js; applied
+// are not in the game; heights come from the City's survey (city/heights.js), and which box stands where is made up. Loaded after city/m5-places.js; applied
 // when the square of a building arrives.
 {
 const {grid,at3,face,box_,flat,around,strip,ledge,words,level,bar,ahead,aside}=CITY.mason
@@ -56,10 +56,11 @@ function roofs(p,H,{shape,roof,bay,wall}){
  return rise}
 
 const clearOf=(x,z,nx,nz)=>!houseAt(x+nx*1.2,z+nz*1.2)
-function factory(p,floors,known){
+function factory(p,floors,known,tall){ // tall: the mean height of its roof in the survey, where that is known
  let [x0,z0]=p[0],k=n=>dice(x0,z0,n),size=Math.abs(area2_(p)),o=known?.[3]||{},big=size>2600
  let way=WAYS[o.way||(big?pick(['steel','plaster','steel'],k(1)):pick(['plaster','plaster','brick','steel','dark','plaster'],k(1)))]
- let H=o.high||Math.min(13,Math.max(4.8,size>400?6.2:4.8,floors*3.5+(k(2)-.5))),wall=o.wall??pick(way.wall,k(3)),foot=o.foot??pick(way.foot,k(4)),shape=o.shape||(size<140?'flat':pick(way.shape,k(5))),roof=o.roof??pick(way.roof,k(6)),type=way.brick?16:way.ribs?21:8
+ let H=o.high||Math.min(13,Math.max(4.8,size>400?6.2:4.8,floors*3.5+(k(2)-.5))),wall=o.wall??pick(way.wall,k(3)),foot=o.foot??pick(way.foot,k(4)),shape=o.shape||(size<140?'flat':pick(way.shape,k(5)));if(tall>2.4&&!o.high)H=Math.min(18,Math.max(2.8,tall-(shape==='flat'?0:1.4)))
+ let roof=o.roof??pick(way.roof,k(6)),type=way.brick?16:way.ribs?21:8
  level(Math.min(...p.map(c=>gnd(...c)))+.05);let Y=Math.min(...p.map(c=>gnd(...c)))+.05,best=[0]
  around(p,(x,z,l,nx,nz)=>{
   strip('shell',x,z,l,nx,nz,-1.5,H,wall,type)
@@ -114,7 +115,7 @@ function buffer([x,z,ux,uz]){let f=grid(x,z,ux,uz);level(gnd(x,z)+.2);for(let b 
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(area!=='paarden')return
  const add=(x,z,r,fn)=>{if(x>=i*500&&x<i*500+500&&z>=j*500&&z<j*500+500)(data.local??=[]).push([x,z,r,fn])}
- for(let b of data.B){if(b.draw||b.front||b[5]==='roof'||b[1]<30)continue;let known=KNOWN.find(q=>inside(q[0],q[1],b[2]));b[0]=Math.max(1,b[0]);b.draw=()=>factory(b[2],b[0],known);b.wall=b.paint=known?.[3].wall??0xb9b9b2}
+ for(let b of data.B){if(b.draw||b.front||b[5]==='roof'||b[1]<30)continue;let known=KNOWN.find(q=>inside(q[0],q[1],b[2]));b[0]=Math.max(1,b[0]);b.draw=()=>factory(b[2],b[0],known,b.tall);b.wall=b.paint=known?.[3].wall??0xb9b9b2}
  for(let h of HALVES)add((h[1]+h[3])/2,(h[2]+h[4])/2,16,()=>station(h))
  for(let s of STACKS)add(s[0],s[1],24,()=>stack(s));for(let w of WAGONS)add(w[0],w[1],9,()=>wagon(w));for(let q of CITY.paarden.buffers)add(q[0],q[1],4,()=>buffer(q))})
 }
