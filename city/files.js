@@ -27,10 +27,13 @@ bakoven
 llandudno
 victoria
 houtbay
+tafelberg
 newlands-cricket
 railway
 signal
+east
 kirstenbosch
+constantia
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -42,6 +45,7 @@ flights
 public-steps
 walls
 pavement
+road-signs
 finsbury
 villas
 strathmore-houses
@@ -63,12 +67,16 @@ trail
 land
 rondebosch-ground
 island
+table-data
 edge
 map-view
 bakoven-land
 llandudno-land
 victoria-land
+east-land
+constantia-land
 houtbay-land
+tafelberg-land
 houtbay-harbour-data
 kirstenbosch-land
 ground
@@ -93,6 +101,9 @@ road-kit
 kloof
 kloof-plots
 wale
+strand
+darling
+buitengracht
 fuel
 annandale
 annandale-corner
@@ -103,16 +114,24 @@ quays
 bokaap
 camps-bay
 camps-bay-road
+beach-row
+newlands-road
 camps-bay-corner
+camps-bay-drive
 victoria-road
 rondebosch
 rondebosch-main
 rondebosch-road
+rondebosch-sides
 riverside-mall
 rosendale-road
 claremont-blocks
+claremont-south
 claremont-main
 vineyard-road
+riverlands
+m5-places
+goods-yard-tracks
 kerbs
 lanes
 by-hand
@@ -123,6 +142,8 @@ dreyer-street
 stegmann-houses
 stegmann-east
 stegmann-road
+protea-houses
+protea-road
 kingsbury
 // what drives and where it stops
 taxis
@@ -143,8 +164,10 @@ skyline
 islands
 freeway
 city
+worn-data
+who
 lions-head
-near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
+near 3700 220 8660 8190: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
@@ -154,14 +177,23 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+constantia-streets
+near 5350 9400 6450 14350: constantia-m3
+near 1700 10800 5200 14700: vineyards-data vineyards
+near 2900 12450 3450 13100: groot-constantia
+near 1780 10520 2000 10780: constantia-nek
+near 5250 10500 6250 12700: constantia-village
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
+table
+cableway
 roadside
 fynbos
 chapmans-peak
 houtbay-homes
+houtbay-ways
 uct
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
@@ -174,10 +206,13 @@ wharf
 near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
-near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
+near 7900 220 8700 1300: goods-yard
 statues
 murals
 // the car and its sounds, and the player on foot
+hero-look-data
+hero-look
 cockpit
 skid-data
 car-sounds
@@ -186,9 +221,12 @@ splash
 footsteps-data
 footsteps
 flow
+limbs
+airs
 boxing
 ragdoll
 combat
+weapons
 batons
 climbers
 climbing
@@ -200,11 +238,19 @@ banner-plane
 wingsuit
 residents
 patrol
+gunfire-data
+cough-data
+pistol
+gunfire
+firearm
+knives
+spray
 armed
 response
 witnesses
 police
 doors
+own-doors
 riders
 hustle
 knock-data
@@ -214,13 +260,15 @@ carjack
 bailout
 breakin
 garage
+boarding
 seated
 passenger
 rank-life
 rank-people
 tempers
 bystanders
-mugging
+danger-data
+danger
 mall-guards
 interior
 stadium-guards

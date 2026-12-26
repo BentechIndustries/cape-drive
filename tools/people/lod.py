@@ -6,7 +6,7 @@ BUD=[dict(clo=1850,shoe=420,body=9999,eye=140,brow=70,hair=1250,wrap=800),dict(c
 KIND=['clo','shoe','body','eye','brow','hair','wrap']
 for n in a[1:]:
     z=np.load(f'{OUT}/{n}.npz'); V,F,UV,PT,WT,PI,N=(z[k] for k in('V','F','UV','PT','WT','PI','N')); has=[0,1,2,3,4]
-    np_=PI.max()+1; kinds=['clo','shoe','body','eye','brow']+(['hair','wrap'] if np_==7 else [('wrap' if (PT==6).any() else 'hair')] if np_==6 else [])
+    kinds=[str(k) for k in z['K']]
     out={}
     for L,b in enumerate(BUD):
         P=[];I=[];off=0

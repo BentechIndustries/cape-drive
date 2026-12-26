@@ -264,7 +264,7 @@ function moved(side,k,to){ // k: how far it is open, from 0 to 1
 const SCREEN=[512,192],TOP_REVS=9.2
 function cabin(){
  const BLACK=0x17181a,SOFT=0x26282b,GREY=0x43464b,ACCENT=0xb4480f,X=.38
- let k=kit(),slab=(c,w,h,d,r,x,y,z,rx=0,ry=0,rz=0,both=false,m='cloth')=>k.solid(m,c,block3(w,h,d,r),x,y,z,rx,ry,rz,both)
+ let k=kit(),door=kit(),into=to=>(c,w,h,d,r,x,y,z,rx=0,ry=0,rz=0,both=false,m='cloth')=>to.solid(m,c,block3(w,h,d,r),x,y,z,rx,ry,rz,both),slab=into(k)
  let hexagon=(c,r,l,x,y,z,rx=0,both=false,m='cloth')=>k.solid(m,c,new T.CylinderGeometry(r,r,l,6),x,y,z,PI/2+rx,0,0,both)
  // the dashboard: a flat top up to the windscreen, a thin edge, and a face that falls away under it
  slab(BLACK,1.44,.05,.44,.02,0,.762,-.79,.02);slab(SOFT,1.46,.035,.1,.015,0,.757,-.585,.25);slab(ACCENT,1.4,.004,.004,.001,0,.742,-.538);slab(BLACK,1.44,.17,.05,.02,0,.66,-.6,-.35)
@@ -279,10 +279,10 @@ function cabin(){
  slab(0xa8150f,.052,.024,.075,.008,0,.562,-.2,.12);slab(GREY,.062,.012,.09,.004,0,.553,-.2,.12);for(let i of [-1,0,1])for(let e of [-1,1])slab(GREY,.034,.01,.02,.003,e*.066,.546+i*-.004,-.2+i*.032,.12)
  for(let e of [-.104,.104])slab(ACCENT,.004,.004,.8,.001,e,.51,.0)
  // the doors: a card, the sill under the window, an armrest and a pull
- slab(BLACK,.03,.5,1.2,.01,.835,.52,-.2,0,0,0,true);slab(SOFT,.1,.03,1.24,.012,.79,.79,-.2,-.06,0,0,true);slab(SOFT,.07,.06,.6,.02,.8,.58,-.12,-.05,0,0,true);slab(ACCENT,.008,.012,.86,.003,.818,.68,-.2,-.06,0,0,true);slab(0x9aa0a4,.014,.02,.13,.005,.814,.73,-.46,0,0,0,true,'metal')
+ {let part=into(door);part(BLACK,.03,.5,1.2,.01,.835,.52,-.2);part(SOFT,.1,.03,1.24,.012,.79,.79,-.2,-.06);part(SOFT,.07,.06,.6,.02,.8,.58,-.12,-.05);part(ACCENT,.008,.012,.86,.003,.818,.68,-.2,-.06);part(0x9aa0a4,.014,.02,.13,.005,.814,.73,-.46,0,0,0,false,'metal')}
  // pedals
  for(let [x,w,h,y] of [[.33,.09,.06,.33],[.46,.05,.13,.31]]){slab(0x8f9498,w,h,.012,.005,x,y,-.7,-.5,0,0,false,'metal');k.rod('trim',0x1d1f21,[[x,y,-.71],[x,y+.12,-.77]],.007)}
- let trim=new T.Group();k.build(trim,carMats);for(let o of trim.children)o.geometry=finer(o.geometry,()=>.08,shape.sill) // fine enough to bend with the doors
+ let trim=new T.Group();k.build(trim,carMats,door);for(let o of trim.children)o.geometry=finer(o.geometry,()=>.08,shape.sill) // fine enough to bend with the doors
  // the screens
  let lit=(w,h,x,y,z,rx,map)=>{let o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}));o.position.set(x,y,z);o.rotation.x=rx;trim.add(o);return o}
  let hex=(g,x,y,r)=>{g.beginPath();for(let i=0;i<6;i++)g.lineTo(x+r*cos(i*PI/3),y+r*sin(i*PI/3));g.closePath()}

@@ -131,14 +131,17 @@ CITY.stopAt=(x,z,r)=>{CITY.stops();return cells.at(x,z).find(q=>{if(cos(q.r-r)<.
 
 // ---------------------------------------------------------------- on the road
 // The sign stands on the left kerb, a little before the line.
-// Where that is in the road that is crossed at a slant, or in a house, it stands further back.
-const post=q=>{
- if(!q.post){let o=q.w/2+.6,at=s=>[q.x-s*sin(q.r)+o*cos(q.r),q.z-s*cos(q.r)-o*sin(q.r)],s=[.6,1.4,2.2,3,3.8,4.6,5.4].find(s=>roadAt(...at(s))[0]>.4&&!houseAt(...at(s)));q.post=at(s||.6)}
+// Where that is in the road that is crossed at a slant, on the tar, or in a house, it stands further back or further out.
+// On a divider, where a street goes through it, it stands in the middle (CITY.middle in city/pavement.js).
+const SPOTS=[0,.6,1.2,1.8,2.4].flatMap(o=>[0,.8,1.6,2.4,3.2,4,4.8].map(s=>[.6+s,.6+o,s+1.6*o])).sort((a,b)=>a[2]-b[2])
+const post=(q,tar)=>{
+ if(!q.post){let at=([s,o])=>[q.x-s*sin(q.r)+(q.w/2+o)*cos(q.r),q.z-s*cos(q.r)-(q.w/2+o)*sin(q.r)];q.post=at(SPOTS.find(p=>roadAt(...at(p))[0]>.4&&!tar?.(...at(p))&&!houseAt(...at(p)))||SPOTS[0])
+  if(tar&&CITY.median(...q.post))q.post=CITY.middle(...q.post,tar,7)||q.post}
  return q.post}
 // Some streets are modelled by hand with their stops: city/finsbury.js and others say where, and nothing is drawn twice.
 const byHand=q=>(CITY.ownStops||[]).some(([x,z])=>hypot(x-q.x,z-q.z)<9)
 CITY.coreStops=()=>CITY.stops().filter(q=>q.stop&&!q.area&&!byHand(q)&&!CITY.has(q.x,q.z))
-CITY.stopPost=post
+CITY.stopPost=q=>post(q)
 // Is this line for those who come to the junction on this street, up to 34 m before it and no more than 7 m past the place to stop?
 const before=(q,[x,z,r])=>{
  for(let i=1,s=0;i<q.p.length&&s<34;i++){
@@ -181,7 +184,7 @@ CITY.stripes=()=>{
 // A square of the map arrives. tools/city.py has put a plain line at most crossings; it stays only at traffic lights, where one gives way
 // and before a crossing for people.
 // Marks with a seventh value of 1 were placed by hand and stay as they are.
-CITY.layStops=(area,i,j,data)=>{
+CITY.layStops=(area,i,j,data,tar)=>{
  if(data.stops)return;data.stops=[]
  let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set()
  for(let q of CITY.stops()){
@@ -193,7 +196,7 @@ CITY.layStops=(area,i,j,data)=>{
   // Where the tar is narrower than the table says, the line lies further back, and where the street has none at all there is no line.
   let line=s=>{let [x,z,r]=spot(q.p,q.far+s),[mid,len]=CITY.stopSpan(q);return [x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,0]},s=[0,1,2,3,4,5,6].find(s=>CITY.lanes.tar(line(s),data,i,j));if(s===undefined)continue
   if(s)back(q,s)
-  data.stops.push([q.x,q.z,q])}
+  q.post=null;post(q,tar);data.stops.push([q.x,q.z,q])}
  if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]}
 // The line of a stop, from side to side of the lanes of those who come: how far to the left of the middle of the street, and its length.
 // span: between these two instead, where city/lanes.js has found the middle line of a road with two halves

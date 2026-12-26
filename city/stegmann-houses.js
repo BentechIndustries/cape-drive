@@ -33,9 +33,9 @@ const HOUSES=CITY.stegmannHouses=[] // {plan: the ground it covers, storeys, hig
 const house=(plan,storeys,high,draw,more)=>HOUSES.push({plan:plan.map(q=>XZ(...q)),storeys,high,draw(){paint();level();draw()},...more})
 const LOW=18.6 // below the ground everywhere here
 const TILES=[.3,.3,.009,0],GRID=[.31,.22,.03,0]
-const tiles=(f,a,b,y0,y1,out=.02)=>f.pane(a,b,y0,y1,out,C.slate,34,TILES)
+const tiles=(f,a,b,y0,y1,out=.02)=>f.pane(a,b,y0,y1,out,C.slate,35,TILES)
 // steel bars in squares in front of a dark opening
-const grid=(f,a,b,y0,y1,win=GRID)=>{f.pane(a,b,y0,y1,.02,C.dark);f.pane(a,b,y0,y1,.06,C.steel,34,win,'rail');for(let [c,d] of [[a-.05,a],[b,b+.05]])f.slab(c,d,y0,y1-y0,.05,C.shade)}
+const grid=(f,a,b,y0,y1,win=GRID)=>{f.pane(a,b,y0,y1,.02,C.dark);f.pane(a,b,y0,y1,.06,C.steel,35,win,'rail');for(let [c,d] of [[a-.05,a],[b,b+.05]])f.slab(c,d,y0,y1-y0,.05,C.shade)}
 
 // ---------------------------------------------------------------- The Claremont: the podium
 const DECK=26.9
@@ -73,7 +73,7 @@ function streetSide(){
  for(let [a,b] of [[7.6,24.4],[44,66]]){f.pane(a,b,26.73,27.53,0,C.cement,8,ONE,'shell');lying('trim',[[a,6.95],[b,6.95],[b,8.1],[a,8.1]],27.5,1,C.shade,18);f.slab(a,b,27.5,.06,.03,C.coping,13,-.1);let g=south(8.1);g.pane(a,b,27.4,28.5,0,C.cement,8,ONE,'shell');g.slab(a,b,28.5,.06,.03,C.coping,13,-.2)}
  for(let [a,b] of [[7.6,24.4],[24.4,44],[44,66]])lying('shell',[[a,7],[b,7],[b,13],[a,13]],26.74,-1,C.ceiling);lying('trim',[[7.6,7.3],[66,7.3],[66,13],[7.6,13]],25.02,1,C.night);south(13).pane(7.6,66,25,26.8,0,C.dark)
  for(let [a,b] of OPEN){beam('trim',[a,7.25],[b,7.25],25.42,.14,.14,C.rail,13);for(let [s,g] of [[a+.02,east],[b-.02,west]]){let w=g(s);w.pane(7.4,10.4,25,26.75,0,C.brick,20,ONE)}lying('trim',[[(a+b)/2-.6,9.5],[(a+b)/2+.6,9.4],[(a+b)/2+.6,9.5],[(a+b)/2-.6,9.6]],26.66,-1,C.lamp,13)}
- for(let [a,b] of LATTICE){f.pane(a,b,25.13,28.82,-.12,C.steel,34,[.33,.33,.035,0],'rail');for(let y of [25.13,28.8])f.slab(a,b,y,.06,-.08,C.steel,13,-.16);for(let s=a+.6;s<b;s+=1.15)bush(s,8.2,26.7,1.1+(s*7%1)*.6,1.15,HUES.leaf)}
+ for(let [a,b] of LATTICE){f.pane(a,b,25.13,28.82,-.12,C.steel,35,[.33,.33,.035,0],'rail');for(let y of [25.13,28.8])f.slab(a,b,y,.06,-.08,C.steel,13,-.16);for(let s=a+.6;s<b;s+=1.15)bush(s,8.2,26.7,1.1+(s*7%1)*.6,1.15,HUES.leaf)}
  for(let s of [10.4,15,20.6,46.5,50,53.6,57.5,61.6])rod([s,6.95,24.75],[s-.25,6.7,26.7],.035,C.dark)
  // the east end: louvred doors, and bars in the openings
  f.pane(66,78.8,LOW,27.53,0,C.cement,8,ONE,'shell');tiles(f,66,78.8,LOW,21.8);f.slab(66,78.8,24.05,.03,.01,C.shade);f.slab(66,78.8,27.5,.06,.03,C.coping,13,-.2)
@@ -147,7 +147,7 @@ house([[END,F],[END,-15.8],[END-.5,-15.8],[END-.5,-9.5],M,[BEND,F]],3,3.7,()=>{
  for(let [s,y] of [[-.1,31.15],[-5.3,31.3]]){f.slab(s-.45,s+.45,y,.55,.62,C.off);f.pane(s-.38,s+.38,y+.06,y+.49,.63,C.shade,6)}
  f.slab(-3.8,-2.6,26.45,1.05,.45,C.off);for(let y of [26.95])f.disc(-3.4,y,.4,.47,C.shade)
  // the stairs at the end behind blocks with holes, over a gate of wire mesh
- for(let [y0,y1] of [[24.9,25.88],[26.75,28.45],[29.3,31.6]]){f.pane(13,15.2,y0,y1,.02,C.dark);f.pane(13,15.2,y0,y1,.04,C.edge,34,[.13,.13,.034,0],'rail')}
+ for(let [y0,y1] of [[24.9,25.88],[26.75,28.45],[29.3,31.6]]){f.pane(13,15.2,y0,y1,.02,C.dark);f.pane(13,15.2,y0,y1,.04,C.edge,35,[.13,.13,.034,0],'rail')}
  f.slab(12.7,12.95,g,25.9-g,.08,C.edge);f.slab(12.7,15.4,24.05,.12,.1,C.magenta);f.pane(12.95,14.7,21,23.3,.02,C.dark);f.pane(12.95,14.7,21.2,23.2,.06,C.steel,22,ONE,'rail');for(let s of [12.97,13.82,14.68])f.slab(s-.03,s+.03,21.15,2.1,.08,C.steel);f.slab(12.95,14.7,23.2,.05,.08,C.steel);f.slab(12.95,14.7,22.2,.05,.08,C.steel);f.pane(12.2,12.55,22.2,22.9,.03,C.navy);f.pane(12.24,12.51,22.35,22.75,.04,tone(0xe0b52c))
  // windows and posters in the magenta, and the two boards with the name
  for(let [a,c,k] of [[6.35,7.1,0],[4.9,5.6,0],[3.5,4.2,0],[.9,1.7,1],[-.45,.4,2],[-1.7,-1,1],[-3,-2.3,1]]){f.pane(a,c,24.12,25.08,.02,C.dark);if(k===1)for(let y of [24.9,24.7,24.5,24.3])f.pane(a+.08,c-.08-(y*9%1)*.2,y,y+.09,.03,C.off);if(k===2){f.pane(a+.08,c-.08,24.55,24.8,.035,C.white);f.pane(a+.15,c-.15,24.8,25,.03,tone(0x3f8a5a))}}
@@ -214,7 +214,7 @@ house([[G,F],[Q,F],[Q,-19],[B,-19],[B,BACK],[87.5,BACK],CUT],1,5.4,()=>{
  for(let [a,b,n] of [[88.6,91.2,2],[91.75,95.85,3]]){f.pane(a,b,20.62,22.95,.03,C.off,19,[n,1,.03,0]);f.pane(a+.04,b-.04,20.66,22.9,.045,tone(0xa9b7b4));for(let k=0;k<n*12;k++){let x=a+.25+(b-a-.7)*((k*.618)%1),y=20.95+1.6*((k*.383)%1);f.pane(x,min(b-.1,x+.2+.35*((k*.27)%1)),y,y+.09,.055,k%4?C.shop:C.dark)}f.words('SOM',b-.55,21.05,.8,.42,0x26282b,.06)}
  f.words('LIFESTYLE',93.9,21.95,1.5,.3,0x26282b,.06);f.pane(91.5,92.35,23.7,24.45,.03,C.tin,6);f.pane(97.4,97.7,24.9,25.15,.03,C.off)
  // a door behind a trellis, in a frame with round corners that runs on to the lanes
- f.pane(96.9,98.6,20.2,22.95,.02,C.dark);f.pane(96.9,98.6,20.2,22.95,.07,C.off,34,[.17,.34,.022,0],'rail');f.slab(96.15,96.55,g,23.55-g,.22,C.red,8);f.slab(99.45,99.85,g,23.55-g,.22,C.red,8);f.slab(96.7,101.6,23.75,.38,.22,C.red,8);f.hoop(96.95,23.36,.4,.79,.2,PI/2,PI,C.red,8);f.hoop(99.05,23.36,.4,.79,.2,0,PI/2,C.red,8);f.hoop(100.4,23.36,.4,.79,.2,PI/2,PI,C.red,8)
+ f.pane(96.9,98.6,20.2,22.95,.02,C.dark);f.pane(96.9,98.6,20.2,22.95,.07,C.off,35,[.17,.34,.022,0],'rail');f.slab(96.15,96.55,g,23.55-g,.22,C.red,8);f.slab(99.45,99.85,g,23.55-g,.22,C.red,8);f.slab(96.7,101.6,23.75,.38,.22,C.red,8);f.hoop(96.95,23.36,.4,.79,.2,PI/2,PI,C.red,8);f.hoop(99.05,23.36,.4,.79,.2,0,PI/2,C.red,8);f.hoop(100.4,23.36,.4,.79,.2,PI/2,PI,C.red,8)
  f.pane(100.1,102.1,20,23.3,.02,C.maroon);f.slab(100.4,102.3,23.3,.45,.22,C.red,8)
  // the cut corner, with drawings of dogs in its windows under ribs of red tin
  c.pane(.3,l-.2,20.62,22.85,.03,C.frame,19,[3,1,.04,0]);for(let k=0;k<3;k++){let a=.36+k*(l-.5)/3,b=a+(l-.5)/3-.1,m=(a+b)/2;c.pane(a,b,20.68,22.8,.045,tone([0x5b8f9a,0x8fb7c0,0xd9e2e0][k]));c.disc(m,21.75,.3,.055,C.dark);c.disc(m+.12,22.1,.2,.06,C.dark);c.pane(m-.3,m+.1,21.1,21.6,.055,C.dark)}
