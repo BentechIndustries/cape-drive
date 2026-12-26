@@ -87,6 +87,7 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 
 * Shops, offices, malls and parking garages built as flats with balconies, and a known place left to the rules.
 * Garden walls and blank walls along a shopping street, with nothing at street level: no canopy, shop window, sign, roller door, loading bay or entrance.
+* Road signs beside the middle of their divider, or that stop a car like a wall. Draw them with `CITY.roadSign` (`city/road-signs.js`): they fall over when hit. Put them in the middle between the two kerbs.
 * A main road with too few lanes, a missing side lane, no turning arrows, STOP or parking bays, and hardly a parked car.
 * Heights guessed. Look at the real storeys of everything on the main street.
 * A balcony or awning whose posts stand in the road or end short of it, because the pavement is narrower than the rule expects.

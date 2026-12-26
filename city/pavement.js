@@ -82,9 +82,11 @@ CITY.lampRoom=(lamp,lamps,posts=[])=>!lamps.some(l=>pair(l,lamp))&&!busy(lamp[0]
 CITY.aside=(x,z,posts)=>{
  let [d,s]=roadAt(x,z);if(!s||d<0||!busy(x,z,posts))return [x,z]
  let free=(X,Z,least,most)=>{let l=roadAt(X,Z)[0];return l>least&&l<most&&!houseAt(X,Z)&&!busy(X,Z,posts)}
- // on a strip between two halves along the middle of it, elsewhere along the kerb
+ // on a strip between two halves along the middle of it, which bends as they do, elsewhere along the kerb
  let isle=strip(x,z)?.[0],u=isle?isle[1]:sin(s.r),v=isle?-isle[0]:cos(s.r)
- for(let t=.5;t<=9;t+=.5)for(let k of [1,-1]){let X=x+k*t*u,Z=z+k*t*v;if(isle?free(X,Z,.35,99)&&strip(X,Z):free(X,Z,d-.3,d+.3))return [X,Z]}
+ for(let t=.5;t<=9;t+=.5)for(let k of [1,-1]){let X=x+k*t*u,Z=z+k*t*v,halves=isle&&strip(X,Z);if(isle&&!halves)continue
+  if(halves){let [[a,b,l],[,,m]]=halves;X+=a*(l-m)/2;Z+=b*(l-m)/2}
+  if(halves?free(X,Z,.35,99):free(X,Z,d-.3,d+.3))return [X,Z]}
  for(let t=1;t<=6;t+=.5)for(let i=0;i<16;i++){let X=x+t*sin(i*PI/8),Z=z+t*cos(i*PI/8);if(free(X,Z,.4,d+.8))return [X,Z]}
  return null}
 // What stands on the strip between two halves of a road, or on an island in it, stands in the middle between its two kerbs. The
