@@ -1,3 +1,4 @@
+'use strict' // keeps the names of the functions below out of the game's own
 // The Molteno Reservoir in Oranjezicht, 1881: the basin with its concrete banks, the path round it, the valve tower with its
 // footbridge, the spillway, the walls, railings and fences, the palms, and the Graaff Electric Lighting Works of 1895, the
 // first power station of the city. Below it the Lower Molteno Reservoir with its wall, fence and hut.

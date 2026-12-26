@@ -1,3 +1,4 @@
+'use strict' // keeps the names of the functions below out of the game's own
 // The reservoirs, dams and ponds: basins dug into the ground, with level water in them and an edge that no car gets over.
 // tools/ponds.py says where they are and how each is made, and writes city/ponds-data.js. city/start.js has brought the ground
 // round them level. CITY.basin holds the pieces, which city/molteno.js uses for the Molteno Reservoir.
