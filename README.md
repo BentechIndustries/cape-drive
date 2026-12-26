@@ -910,6 +910,19 @@ The map goes on from Newlands to the edge of Kenilworth: 41 km of streets and ab
 * Cavendish Square is not in this file.
 * The new eastbound side of Imam Haron Road is still being built, and its lane over the railway ends in the air on the map. Here it leaves the Stanhope Road bridge (`segments` in `tools/city.py`).
 
+## Kirstenbosch and Bishopscourt
+
+Edinburgh Drive goes on from Paradise Road into Bishopscourt, and Rhodes Drive from Newlands past Kirstenbosch through the forest to Constantia Nek: 45 km of streets, about 3,000 buildings and 52,000 trees in the area `kirstenbosch` of `tools/city.py`, from Overture Maps, Google Open Buildings and the canopy map. The heights of its homes are measured from above, where tall trees hang over the roofs, so `LOW` holds them to two storeys. `BARE` names streets without pavement or lamps, such as Rhodes Drive, and nothing of the kind stands beside a freeway either. `tools/area_land.py` lays ponds level and the ground under the conservatory flat (`TERRACES`).
+
+The garden is modelled by hand in `city/kirstenbosch-garden.js`. One can walk everywhere in it.
+
+* **The Boomslang**, the tree canopy walkway, follows its line on OpenStreetMap. The rest follows [what was published about it](https://www.architectmagazine.com/?p=121690): about 130 m on slender columns up to 12 m high, curved steel ribs on a tube, a timber deck 1.4 to 3 m wide, wire mesh and timber rails. `walk()` works out its height: it leaves the slope where the slope falls away. Trees under it are cut off below the rails, so that one looks out over them.
+* **The conservatory** is glass on all sides with a baobab in the middle. Its outline is mapped, its height and its beds are estimates.
+* The concert stage, the ponds, Colonel Bird's Bath, the hedge of wild almonds, the protea beds and the sculptures stand where the map has them. Their shapes and heights are estimates, made without pictures.
+* **The visitors' centre at Gate 1** is in `city/kirstenbosch-gate.js`: the ticket hall with its pergola, the court between the shops and the steps up to the conservatory. The court lies on `CITY.shelves`, and `floorAt` holds its three levels. The car park is paved with bricks from edge to edge (`PAVED` in `tools/city.py`). Set out from aerial pictures and Street View, which were only looked at; heights are estimates.
+
+**Edinburgh Drive** has its two lanes each way, turning lanes, hard shoulder and guard rails from the tables `DUAL`, `THIRD` and `SHOULDER` in `tools/city.py`. `city/bishopscourt.js` adds the trees and hedges down the middle, every tree at its real place, the footbridge with its round ramp, the swan-necked lamps, and the walls of the gardens beside it as they look on Street View (`FRONTS`, `CITY.wallLooks`). The other streets of Bishopscourt follow the rules for quiet streets of homes.
+
 ## People
 
 Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. In a limp body the trunk, head, arms and legs have thickness (`RAG_PARTS`, measured from each mesh) and can't pass through each other, and knees and hips only bend as far as they go (`solidRag`).

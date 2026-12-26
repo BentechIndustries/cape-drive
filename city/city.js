@@ -352,7 +352,7 @@ function* shellOf(q){
 const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);sink(g);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=onLand(signMaterial(),false)
-const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa8392f]
+const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa8392f,0x8f8b80]
 function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
  if(!fitsUnder(x,z,4))return
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);shape(airCube,0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
@@ -526,11 +526,11 @@ function* closeOf(q){
  if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=skip=>[...posts.filter(p=>p.kind!==skip),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
- for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
+ for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,r)=>toppling('signal',x,z,()=>signal(x,z,r))),
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
-  ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=pieces(x,z,l,r);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
+  ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let two=path[0][2],n=two?Math.ceil(l):pieces(x,z,l,r);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(two?i%2?0x232425:0xe4e1d6:i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind,row)=>{
    if(kind==='bus_stop'&&CITY.buses.isStop(x,z)||!fitsUnder(x,z,2.9))return
    let e=CITY.kerbside(kind,x,z,{walls:edges,solids,gateway,placed:taken(),shelter:!!row?.[3]});if(!e)return

@@ -17,7 +17,8 @@
 //  balconies, or canopies without a railing, and rail:'glass'|'bars' round a flat roof that is a terrace.
 // Line: [[d, o, kind, options], ..., [d, o]]. Each point says what runs from it to the next one, so a line has no holes
 //  unless one is asked for with 'open'. Kinds: wall, panel, hedge, bars, mesh, fence, gate, house (a building closes it), open.
-//  stone:1 makes a wall of rubble, in its own colour.
+//  stone:1 makes a wall of rubble, in its own colour. plinth: a foot of rubble so high, or a plain one in the
+//  colour rock. terrace:1 lets a wall go up a slope in steps.
 //  zap:1 puts an electric fence on top, on a house the height it starts at. For whole plots use electrify(line, plots).
 // face: 1 or -1 grows leaves on one side only, the side seen from the street.
 // slim: 1 gives bars on a low wall thin steel posts instead of pillars. post: the colour of the posts of bars, gates and mesh.
@@ -105,9 +106,9 @@ function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its co
  let a=[0,1,2].map(i=>q[1][i]-q[0][i]),b=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){q=[...q].reverse();uv=[...uv].reverse()}quad(s,q,n,col,uv,win,kind)}
 // a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
-function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true}={}){
+function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false}={}){ // rise: its top is level, for a wall that goes up in steps
  let L=span(a,b);if(L<.02)return
- let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,g[e]+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:0],T9=[L+u,y1-y0]
+ let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:0],T9=[L+u,y1-y0]
  let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
  for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
  if(t>.03){if(top)side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
@@ -145,9 +146,9 @@ function wires(a,b,y,{rows=sparse?4:5,gap=sparse?.14:.11,every=sparse?3.6:2.8,le
    if(i%5===2){let m=mix(p,q,.5),[X,Z]=at(...m);block(store('trim',X,Z),X,Z,gnd(X,Z)+y+gap*2,.16,.3,.02,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),C3(0xe8a02c),13)}}}} // the warning plate
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
- let L=span(a,b),n=Math.max(1,Math.ceil(L/(k.step??2.5))),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
- if(n>1&&straight(a,b,n))n=1
- for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed}
+ let L=span(a,b),n=Math.max(1,Math.ceil(L/(k.step??(k.terrace?4.8:2.5)))),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
+ if(n>1&&straight(a,b,n)&&(!k.terrace||Math.abs(level(...a)-level(...b))<.1))n=1
+ for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed,...k.terrace&&{rise:true,ends:true}}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
@@ -155,6 +156,7 @@ function stretch(a,b,kind,k={}){
   else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
   else if(kind==='fence')strip(p,q,.04,h,t,paint,k.type??21,s)
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
+  if(k.plinth)strip(p,q,-.35,k.plinth,t+.14,C3(k.rock??0x8f887b),k.rock?8:25,s)
   if(k.ivy)strip(p,q,-.1,typeof k.ivy==='number'?k.ivy:h-.05,(kind==='bars'&&k.foot?.22:t)+.26,C3(0x5f8336),18,s)
   if(k.top)strip(p,q,h-.25,h+k.top-.12,k.wide??.9,C3(k.leaf??0x55702f).multiplyScalar(1.12),18,s)}
  // leaves that break up the flat faces of anything clipped

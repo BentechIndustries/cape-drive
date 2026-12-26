@@ -19,7 +19,7 @@ const USUAL={school:['palisade','green','low','railings','palisade'],kindergarte
 // as they really are, by name; a function where one side differs from the next
 const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade'}
+ "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade','International School of Cape Town':()=>'green'}
 const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.along(x,z)[1])<16} // the side of Kloof Street
 REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough

@@ -30,6 +30,7 @@ houtbay
 newlands-cricket
 railway
 signal
+kirstenbosch
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -65,6 +66,7 @@ llandudno-land
 victoria-land
 houtbay-land
 houtbay-harbour-data
+kirstenbosch-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -127,6 +129,7 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 6600 6800 7100 7160: vineyard
+near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 bowl-towers
 camps-beach
 atlantic

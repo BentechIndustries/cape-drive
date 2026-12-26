@@ -230,6 +230,7 @@ const laidHere=new WeakSet() // the lines that come from here, and not from a st
 CITY.lanes={
  tile(area,i,j,data){
   if(!data.marks)return
+  if(CITY.areas.find(a=>a.name===area)?.two){for(let m of data.marks)m[6]=1;return} // an area whose freeway was measured lane by lane keeps the lines of its file
   if(!rows)network()
   let list=byArea.get(area)?.filter(Boolean)||[],old=data.marks.filter(ours),has=new Map(),x0=i*500,z0=j*500,inside_=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
   let here=list.filter(o=>o.w>=7&&o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0&&min(q[0],o.p[k-1][0])<x0+500&&max(q[1],o.p[k-1][1])>z0&&min(q[1],o.p[k-1][1])<z0+500))
