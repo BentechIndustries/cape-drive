@@ -2,6 +2,7 @@
 // CITY.area() with its streets, and city/land.js sets the ground heights. All three kinds of file are made
 // by tools/city.py. city/city.js loads the buildings near the player once the game is running.
 const CITY={areas:[],land:null,
+ fine:[], // ground 3.5 m apart where people walk on mountains, see raiseFine
  edits:[], // changes to the tables, made before the page reads them
  levels:[], // (land, width) => ... to level ground once all the measured heights are in
  heights:[[2822,1308,16.6],[2822,1322,16.6],[2822,1336,16.6],[2836,1308,16.6],[2836,1322,16.6],[2836,1336,16.6],[2836,1350,16.6],[2850,1308,16.6],[2850,1322,16.6],[2850,1336,16.6],[2850,1350,16.6],[2864,1322,16.6],[2864,1336,16.6],[2864,1350,16.6],[2864,1364,16.6],[2878,1336,16.6],[2878,1350,16.6],[2878,1364,16.6],[2892,1350,16.6],[2892,1364,16.6],[2906,1378,18.35],[2906,1392,18.35],[2906,1406,18.35],[2920,1238,17.3],[2920,1252,17.3],[2920,1378,18.35],[2920,1392,18.35],[2920,1406,18.35],[2920,1420,18.35],[2934,1224,17.3],[2934,1238,17.3],[2934,1252,17.3],[2934,1266,17.3],[2934,1378,18.35],[2934,1392,18.35],[2934,1406,18.35],[2934,1420,18.35],[2948,1224,17.3],[2948,1238,17.3],[2948,1252,17.3],[2948,1266,17.3],[2948,1392,18.35],[2948,1406,18.35],[2948,1420,18.35],[2962,1238,17.3],[2962,1252,17.3],[2976,1322,18.05],[2976,1336,18.05],[2990,1308,18.05],[2990,1322,18.05],[2990,1336,18.05],[3004,1308,18.05],[3004,1322,18.05],[3004,1336,18.05]], // ground heights set by hand, [x,z,height] on the points of the grid. These lay the ponds of the Company's Garden level
@@ -63,7 +64,53 @@ const CITY={areas:[],land:null,
   this.levelPonds(land,W)
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
   for(let level of this.levels)level(land,W)
+  this.raiseFine(land,W)
   this.width=W},
+ // A mountain that people walk on has a grid of its own, 3.5 m apart, because its cliffs fall between two points of the other
+ // one: CITY.fine.push({x,z,w,n,h,paths,ledge}), with CITY.table, the top of Table Mountain, as the first of them. The corners
+ // x, z and x+3.5*(w-1), z+3.5*(n-1) are points of the 14 m grid, the outer rows have its heights, and two grids may touch but
+ // not overlap. h is packed by a tool (tools/table_mountain.py): how far the ground lies above or below the 14 m grid, as in
+ // tools/island.py, in steps of 4 cm. The beds of the rock are added here from `ledge` metres up, but not across a path: on
+ // steep ground the height is drawn together into ledges, with a face between one and the next.
+ raiseFine(land,W){if(this.table)this.fine.unshift(this.table);for(let t of this.fine)this.raiseTable(t,land,W)},
+ // t.h then holds the heights in steps of 2 cm, and t.i, t.j where its first point is in the grid of city/terrain.js. The points
+ // that both grids have are the same in both.
+ raiseTable(t,land,W){
+  let {w,n,x,z}=t,b=Uint8Array.from(atob(t.h),c=>c.charCodeAt(0)),row=new Int32Array(w+1),H=new Float32Array(w*n),k=0,run=0,I=(x-this.grid.x)/14,J=(z-this.grid.z)/14,ledge=t.ledge??330
+  t.X=x+(w-1)*3.5;t.Z=z+(n-1)*3.5;t.i=I*4;t.j=J*4
+  for(let j=0,o=0;j<n;j++){let left=0,over=0,g=(j&3)/4,q=(J+(j>>2))*W+I,down=j<n-1?W:0
+   for(let i=1;i<=w;i++,o++){let d=0,up=row[i]
+    if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
+    left=row[i]=left+up-over+d;over=up
+    let c=q+(i-1>>2),f=(i-1&3)/4,r=i<w?1:0
+    H[o]=(land[c]*(1-f)+land[c+r]*f)*(1-g)+(land[c+down]*(1-f)+land[c+down+r]*f)*g+left*.04}}
+  const soft=v=>v<=0?0:v>=1?1:v*v*(3-2*v),bed=(y,p)=>{let n=Math.floor(y/p),f=y/p-n;return p*(n+soft((f-.22)/.56))}
+  t.h=new Uint16Array(w*n)
+  // not across a path, which is level from side to side: 0 on one to 9 well away from it
+  let clear=new Uint8Array(w*n).fill(9)
+  for(let [,,p] of t.paths)for(let e=1;e<p.length;e++){let [a,b]=p[e-1],[c,d]=p[e],l=Math.ceil(Math.hypot(c-a,d-b)/5)
+   for(let q=0;q<=l;q++){let u=(a+(c-a)*q/l-x)/3.5,v=(b+(d-b)*q/l-z)/3.5,I0=Math.round(u),J0=Math.round(v)
+    for(let j=Math.max(0,J0-5);j<=Math.min(n-1,J0+5);j++)for(let i=Math.max(0,I0-5);i<=Math.min(w-1,I0+5);i++){let g=Math.max(0,Math.round((Math.hypot(i-u,j-v)-2)*3));if(g<clear[j*w+i])clear[j*w+i]=g}}}
+  for(let j=0,o=0;j<n;j++)for(let i=0;i<w;i++,o++){
+   let y=H[o],rim=Math.min(i,j,w-1-i,n-1-j)
+   if(rim>4&&y>ledge){
+    let y0=H[o],near=(a,b)=>Math.min(Math.abs(H[o+a]-y0),Math.abs(H[o+b]-y0)),steep=Math.hypot(near(2,-2),near(2*w,-2*w))/7,s=soft((steep-.7)/.6)*Math.min(1,(rim-4)/16)*soft((y-ledge)/120)*clear[o]/9
+    if(s>0){ // level ground right behind an edge stays level
+     let X=x+i*3.5,Z=z+j*3.5,m=7*Math.sin(X*.011+Z*.006)+5*Math.sin(Z*.017-X*.009+2)+2.5*Math.sin(X*.05+Z*.043),v=y+m
+     y+=s*(.75*(bed(v,37)-v)+.7*(bed(v+4,12)-v-4))}}
+   t.h[o]=Math.round(Math.max(0,y+20)*50)} // no deeper than 20 m under the zero of the game, in the sea
+  // a face runs across the squares in steps: taking the edge off them makes it one face
+  for(let r=0;r<2;r++){H.set(t.h);for(let j=2;j<n-2;j++)for(let i=2,o=j*w+2;i<w-2;i++,o++){
+   let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o];if(Math.max(Math.abs(a-y),Math.abs(b-y),Math.abs(c-y),Math.abs(d-y))<90)continue
+   t.h[o]=(4*y+2*(a+b+c+d)+H[o-w-1]+H[o-w+1]+H[o+w-1]+H[o+w+1])/16}}
+  for(let j=0;j<n;j+=4)for(let i=0;i<w;i+=4)land[(J+j/4)*W+I+i/4]=t.h[j*w+i]/50-20},
+ // the height at a point that lies in one of these grids, on the very triangles that city/terrain.js draws. NaN elsewhere
+ tableAt(x,z){
+  let t;for(let q of this.fine)if(x>=q.x&&z>=q.z&&x<=q.X&&z<=q.Z){t=q;break}
+  if(!t)return NaN
+  let u=(x-t.x)/3.5,v=(z-t.z)/3.5,i=Math.floor(u),j=Math.floor(v);if(i>t.w-2)i=t.w-2;if(j>t.n-2)j=t.n-2
+  let f=u-i,g=v-j,k=j*t.w+i,h=t.h,a=h[k+1],b=h[k+t.w]
+  return (f+g<1?h[k]*(1-f-g)+a*f+b*g:h[k+t.w+1]*(f+g-1)+b*(1-f)+a*(1-g))/50-20},
  // The heights know nothing of the ponds, so the ground is brought to one level round each (city/ponds-data.js) and runs out
  // into the land as it was. A street beside a pond keeps its height: its kerb moves by no more than KERB metres.
  levelPonds(land,W,KERB=.15){

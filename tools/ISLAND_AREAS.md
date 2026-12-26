@@ -18,7 +18,7 @@ line with it and tell that thread.
 | Hout Bay, harbour, Heights, Imizamo Yethu, Chapman's Peak Drive | `houtbay` | Hout Bay thread |
 | Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `kirstenbosch`, `constantia` | Constantia thread |
 | Kenilworth, Wynberg, Plumstead and Diep River, the M5 and Prince George Drive south of z 8130 | `kenilworth`, `wynberg`, `plumstead` | Wynberg thread |
-| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | add `tafelberg` for the road | Table Mountain thread |
+| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | `tafelberg` for the road. It is made with `CITY_CACHE` on the data of `city4-north.tgz`; run `tools/table_mountain.py` after `area_land.py tafelberg` | Table Mountain thread |
 | Ground heights, sea, beaches, outline, Twelve Apostles and Constantiaberg as open ground | `tools/island.py`, `city/terrain.js` | coast thread |
 
 North of z 4300 by the campus is the Rhodes Memorial thread's. Everything north of z 5345 in Camps Bay is the Camps Bay thread's.
@@ -40,6 +40,12 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
 
 * The coast road goes all along the edge: M5, Prince George Drive, De Waal Road, Allen Way, Roscommon Road, Bergvliet Road, Firgrove Way.
   Leave out what branches off on the sea side, and end what crosses it at the coast road, as a plain T junction.
+* Where that road is the edge of the map it is a beach road: lawn with palms, a promenade, a low sea wall with openings, and sand. `tools/seafront.py`
+  sets all of it out from the edge of the tar, so it follows every bend, and `city/seafront.js` draws it. To give another road a front, add its area
+  to `FRONTS` there with the part of the map in which the front is its own, and move `LAND` and `AHEAD` on: they stand in for the country behind and
+  the road ahead that nobody has built yet. The order is: `city.py` and `area_land.py` once for the area, `seafront.py`, `island.py` for the new shore,
+  and then all the steps below again. A wide river gets a gap with a footbridge by itself. `CITY.seafront.kit` has the pieces one by one, for a beach
+  set out by hand.
 * A freeway that would go on ends in a wide turning loop back to its other side. The M3 ends that way at Firgrove Way.
 * Chapman's Peak Drive ends at a viewpoint with a turning circle, about (-1217, 16346), before the shore.
 * Trains run to Diep River and turn back. The Cape Flats line is left out.
@@ -66,14 +72,25 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
 
     tar xzf island-sources.tgz -C /tmp           # gives /tmp/island
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
-    python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
+    python tools/hand_over.py houtbay            # takes out of the older areas what they still draw inside your ring
+    python tools/rivers.py houtbay               # its rivers and streams, with a bridge where a street crosses
+    python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
+    python tools/street_trees.py houtbay         # rows of trees along the streets
+    python tools/islands.py                      # the planted strips in the middle of wide streets
+    python tools/building_uses.py                # what each building is
+    python tools/shops.py                        # and its shops
 
-Then add two lines to `city/files.js`: `houtbay` after `victoria`, and `houtbay-land` after `victoria-land`. The first has to come after `rhodes`, which takes the last area before it
-for the campus. The far view (`city/skyline.js`) is drawn again when the area is joined with the others, so leave it out of the pull request. Give the area a share in `SHARE` in `city/trees.js`.
+Run all of them again, in this order, each time `city.py` has written the squares anew. `building_uses.py` and `shops.py` read the open data of the
+whole city: without all of it they drop the uses of other areas, so look at what changed in `city/uses.js` before you commit. A river that is wide
+where it meets the sea needs a gap in the beach: add it to `MOUTHS` in `tools/area_land.py`. How wide and deep each river is, and whether its banks are
+grass or walls, goes into `REACHES` in `tools/rivers.py`.
 
-Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
+Then add two lines to `city/files.js`: `houtbay` as the last of the areas (`rhodes` takes the last area before it for the campus, and the streets of the others keep their numbers),
+and `houtbay-land` after `victoria-land`. The far view (`city/skyline.js`) is drawn again when the area is joined with the others, so leave it out of the pull request. Give the area a share in `SHARE` in `city/trees.js`.
+
+Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`, and not `rivers.py` without a name: those are for the older city.
 
 ## Shared files
 
@@ -86,6 +103,7 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 
 ## Before it is ready
 
+* Read `tools/BUILDING_PLACES.md` again: main streets, shopping centres, stations and well known corners are built from pictures of the real ones, never by the rules.
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
 * Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.

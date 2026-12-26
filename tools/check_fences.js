@@ -28,9 +28,10 @@ const LEAVE=[['city\\.js:','the parapet of a raised road begins where the road l
  ['^terminal freeway','the sloped end of a freeway wall, which comes down to the road'],['^gateway ','the leaves of a gate that stands open'],['^flight |^handrail ','the steps of an outside stair, and the rail beside them, which ends with them'],['^islands_ |^shopFront |^totem ','pumps and shop fronts'],['^deck |harbour\\.js:','rails of bridges and quays, which end where the quay does'],
  ['^walkway |^footbridge ','rails of a raised walk, which end where it comes back to the ground'],['^guardRail ','a guard rail, which comes down to the ground at both ends'],['^bath ','the rim of a pool'],
  ['^playground |^drawStop |^busStop |^planter ','play frames, bus stops and tubs'],['^glass camps-bay','glass fronts of restaurants'],['^dugout ','a shelter for the players, open to the field'],['stairs\\.js:','kerbs and handrails of steps, which end where the steps do'],
- ['^(shelter|board) claremont-blocks\\.js:','a bus shelter and a notice board'],['^gateLeaf |^cabinet street-kit|^billboard street-kit','the leaves of a gate that stands open, steel boxes and boards on posts'],['^lychgate ','the low walls beside the gate, under its roof']]
+ ['^(shelter|board) claremont-blocks\\.js:','a bus shelter and a notice board'],['^gateLeaf |^cabinet street-kit|^billboard street-kit','the leaves of a gate that stands open, steel boxes and boards on posts'],['^lychgate ','the low walls beside the gate, under its roof'],['vineyards\\.js:','vines, whose leaves hang on wires above the ground']]
 // the same for code without a name: a line that holds this
-const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front']]
+const LINES=[['// the gate, ','a gate that stands open'],['GP.nets','tennis nets'],['?0xd8481f:0xf3ecd8','barriers across a road where the map ends'],['bar(0x8a5a34,k?[a[0]','a climbing frame'],['K.strip([d+e*.8,o+.3]','the leaves of a gate that stands open'],['K.strip([0,-6.3],[0,6.3]','tennis nets'],['const shelter=','a shelter for the players, open at the front'],
+ ['// the wall under a bank','a wall that holds up a bank, which runs into the slope at both ends']]
 
 // and single spots where an end is right: [x, z, radius, why]
 const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[3448.5,-866.6,2,'the wall beside the curved steps of the Silo District, which ends on the top step, level with the terrace'],[3471.2,-878,1,'the railing of a landing, open to the curved steps'],[3467.9,-880.4,1,'the same, one flight up'],[3474.3,-876.7,1,'the handrail at the foot of the ramp beside those steps'],[3444.4,-860.4,3,'the yellow frame round Table Mountain, on two legs'],
@@ -38,7 +39,9 @@ const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[3448
  [6858,7118,6,'cricket nets again, beside the oval opposite the Vineyard Hotel'],
  [-727.3,4207.5,1.5,'the wall beside the brick steps to the parking area behind the shopping centre in Camps Bay, which ends on the top step'],
  [6812.8,6660.7,1.5,'where a solid fence takes over from the wall'],[6412,6567.2,1.5,'the gate across the drive at the end of Finsbury Avenue'],
- [7186.6,6945.6,3,'a letting board on posts, at the corner of Protea Road and Corwen Street'],[7254,6995.6,3,'a brick wall to sit on, under the offices at that end of Corwen Street']]
+ [3278.4,12657.6,2,'the white wall beside the oaks of Groot Constantia, which ends among the trees by the farm track'],
+ [7186.6,6945.6,3,'a letting board on posts, at the corner of Protea Road and Corwen Street'],[7254,6995.6,3,'a brick wall to sit on, under the offices at that end of Corwen Street'],
+ [7715.3,6946.3,1.5,'the gate of the park in Stegmann Road, which stands open'],[7613.4,6980,1.5,'the gate of the car park at the railway end of Stegmann Road, which stands open']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){

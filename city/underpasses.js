@@ -45,7 +45,15 @@ for(let D of DIPS){
   let sq=[i*500,j*500,i*500+500,j*500+500];if(box[1]<sq[0]||box[0]>sq[2]||box[3]<sq[1]||box[2]>sq[3]||(data.dips??=new Set).has(D.name))return
   data.dips.add(D.name);CITY.carve(data.ground,sq,tris.map(t=>[null,t]));let dry=([x,z])=>!inside(x,z,ring)
   for(let k of ['lamps','cars','trees','woods','walls','things','marks','signs'])if(data[k])data[k]=data[k].filter(dry)
-  if(data.curbs)data.curbs=data.curbs.filter(c=>c.every(dry))})
+  // a kerb may go round a whole block, so only the part of it in the pit goes
+  if(data.curbs)data.curbs=data.curbs.flatMap(c=>{
+   let out=[],run=[],end=()=>{if(run.length>1)out.push(run);run=[]}
+   c.forEach((q,k)=>{
+    if(k){let p=c[k-1],l=hypot(q[0]-p[0],q[1]-p[1]),m=Math.ceil(l*2),mix=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],was=dry(p)
+     if(q[0]>=box[0]-l&&q[0]<=box[1]+l&&q[1]>=box[2]-l&&q[1]<=box[3]+l)for(let i=1;i<m;i++){let e=mix(i/m),now=dry(e);if(now===was)continue;if(was){run.push(mix((i-1)/m));end()}else run=[e];was=now}
+     if(was&&!dry(q))end()}
+    if(dry(q))run.push(q)})
+   end();return out})})
  let road=sheetOf(),walks=sheetOf(),stuff=sheetOf(),lines=sheetOf(),wall=shade(D.wall),stone=shade(D.wall,1.16),kerb=shade(0x98948a)
  let at=(i,d,up=0)=>{let q=Q[i],[x,z]=spotAt(q,d);return [x,height(q.s,x,z)+up,z]},ground=(i,d)=>{let [x,z]=spotAt(Q[i],d);return own(x,z)}
  for(let i=1;i<=n;i++){let u=i-1,strip=(o,a,b,up,c)=>face(o,[at(u,a,up),at(i,a,up),at(i,b,up),at(u,b,up)],[0,1,0],c)
