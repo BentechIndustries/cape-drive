@@ -130,7 +130,7 @@ return {
   let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
   mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed)
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
-  if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.batons?.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
+  if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.weapons?.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying

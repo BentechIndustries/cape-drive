@@ -5117,8 +5117,8 @@ if(paused)return
 if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.batons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
-if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.weapons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
+if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
@@ -6668,6 +6668,7 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
 // city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
 const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
 function punch(){
+ if(CITY.weapons?.press())return
  if(carrier&&CITY.buses.aboard())return
  if(CITY.chasers?.stamp())return
  if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
@@ -6683,10 +6684,10 @@ function personAhead(reach,cone=.76,rise=1.1,skip){
   near=d;best=h}
  return best}
 function blowLands(o){
- let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH+(CITY.batons?.inHand?.35:0)),wall=wallAhead(lx,lz,.78)
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH+(CITY.weapons?.reach||0)),wall=wallAhead(lx,lz,.78)
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
   if(CITY.combat)CITY.combat.land(best,dx,dz,'punch',o.kind);else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
- else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7;if(CITY.batons?.inHand)impactSound('brick',8,person)}}}
+ else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7;if(CITY.weapons?.inHand)impactSound('brick',8,person)}}}
 let gesture={kind:'',t:0,T:1,power:0},aloft=0,falling=0 // how far the arms are up for a jump, and wider for a fall. They come down again without haste
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
 function freeHands(){for(let o of hands)o.pin=null}
@@ -7008,7 +7009,7 @@ function drawHands(dt){
   body.q[o.i?10:13].copy(elbow);body.q[o.i?11:14].copy(o.at);put(o.fore,elbow,o.at,back)
   o.hand.position.copy(o.at);o.hand.quaternion.copy(o.turn)
   for(let j=0;j<3;j++)o.curl[j]+=(curl[j]-o.curl[j])*(1-Math.exp(-dt*(o.blow<o.T?40:16)))
-  for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=o.curl[j]*(1+.07*(f-1))
+  for(let f=0;f<4;f++)for(let j=0;j<3;j++)o.bones[1+f*3+j].rotation.x=!f&&o.i&&CITY.weapons?.inHand==='pistol'?[.75,1.15,.45][j]:o.curl[j]*(1+.07*(f-1)) // one finger on the trigger
   let c=(o.curl[0]+o.curl[1])*.5,shut=ease((c-1)/.7),thumb=(j,x,y,X,Y)=>o.bones[13+j].rotation.set(c*x+(X-c*x)*shut,-side*(c*y+(Y-c*y)*shut),0)
   thumb(0,.25,.35,.4,.5);thumb(1,.1,.5,.15,.95);thumb(2,0,.6,0,.45)} // across the fingers when they are shut
  wearBody()}

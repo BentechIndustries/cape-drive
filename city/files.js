@@ -155,6 +155,7 @@ footsteps
 flow
 boxing
 combat
+weapons
 batons
 climbers
 bodies
@@ -167,6 +168,7 @@ patrol
 gunfire-data
 pistol
 gunfire
+firearm
 armed
 response
 witnesses

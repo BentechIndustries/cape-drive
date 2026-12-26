@@ -9,6 +9,8 @@
 //   step(h, dt, how)  once a frame. how: 'low', 'point' (at the player) or 'fire' (and shoot when the aim is good). True when a shot falls
 //   pose(h)           the arms round the pistol. Once a frame, after the walking pose
 //   signs(dt)         the red arcs. Once a frame
+//   lose(h), bare(h)  it has been taken away from him, or he has dropped it, and whether that is so. He has another the next time he comes
+//   whip(h, d, dt)    the player is right in front of him: he strikes with it. R at the right moment takes it away from him
 //   sees(h, far)      is the player in sight from where h stands, no more than far metres off? Walls, cars and counters hide them
 //   feet(h)           the height h stands at
 CITY.armed=(()=>{
@@ -48,12 +50,26 @@ function sees(h,far=40){
  for(let i=0;i<n;i++)if(solids.first(h.x+dx/d*l*i,h.z+dz/d*l*i,dx/d,dz/d,l,y0+(y1-y0)*(i+.5)/n))return false
  return true}
 const limp=h=>{let b=h.brawl;return !!h.rag||!!b&&(!!b.rise||!!b.lay||!!b.out||b.act==='tossed'||b.act==='down')}
+// Taken away, or dropped. The next time he comes he has another
+function bare(h){let p=h.pistol;if(p?.gone&&p.gone!==h.brawl){p.gone=null;p.rounds=ROUNDS}return !!p?.gone}
+function lose(h){let p=h.pistol;p.gone=h.brawl||true;p.gun.visible=false;return p.rounds}
+// Too close to shoot: from behind the ear and over the top, with the pistol in the fist
+const WHIPS={wind:1,strike:1,recover:1},NEAR=1.75
+function whip(h,d,dt){
+ let b=h.brawl;if(!b||bare(h))return false
+ if(b.whip&&WHIPS[b.act]){b.wait=0;return true}
+ b.whip=false;h.rest_=Math.max(0,(h.rest_||0)-dt)
+ if(!walk||d>NEAR||h.rest_||fight.state().out||busy(h)||h.climb||Math.abs(hero.y-feet(h))>1)return false
+ h.rest_=chance(.7,1.4);b.wait=0;fight.attack(h,'heavy');Object.assign(b,{whip:true,hand:0,feint:false,more:0,sure:true,long:chance(.72,.9)});return true}
 const busy=h=>limp(h)||!!h.climb||['stun','jack','leave'].includes(h.brawl?.act) // his hands are needed elsewhere
 function step(h,dt,how='low'){
- let p=h.pistol,able=!busy(h),up=how!=='low'&&able&&!p.load;p.shot+=dt;p.raise=clamp(p.raise+(up?5:-3.4)*dt,0,1)
+ let p=h.pistol;if(bare(h)){p.raise=p.aim=p.left=0;p.shot=9;return false}
+ if(h.brawl?.whip&&!WHIPS[h.brawl.act])h.brawl.whip=false
+ let able=!busy(h)&&!h.brawl?.whip,up=how!=='low'&&able&&!p.load;p.shot+=dt;p.raise=clamp(p.raise+(up?5:-3.4)*dt,0,1)
  if(p.load&&able)fill(h,dt);else if(p.rounds<1&&able&&p.shot>.5)p.load=LOAD
  if(!up||how!=='fire'){p.left=0;p.aim=p.aim<0?Math.min(0,p.aim+dt):Math.max(0,p.aim-dt*2);return false}
  aimers.set(h,clock)
+ if((p.left?p.next-dt<=0:p.aim+dt>=AIM)&&gunfire.inLine(mouth(h),mark(new V3()),h)){p.next=Math.max(p.next,.2);p.aim=Math.min(p.aim,AIM-.2);return false} // somebody else is in the way
  if(p.left){if((p.next-=dt)>0)return false;p.left--;p.next=chance(.2,.32);shoot(h);return true}
  let was=p.aim;p.aim+=dt;if(was<.1&&p.aim>=.1)gunfire.play('cock',mouth(h),.5)
  if(p.aim<AIM)return false
@@ -83,7 +99,7 @@ const at_=new V3(),to_=new V3(),pole=new V3(),fore=new V3(),dir=new V3(),low_=ne
 // how far up or down the player's chest is from his shoulders, as the slope of the line between them
 const slope=h=>{let t=mark(at_);return(t.y-feet(h)-1.38*h.scale)/Math.max(1.5,hypot(t.x-h.x,t.z-h.z))}
 function pose(h){ // 9 to 11 is his right arm, 12 to 14 the left
- if(busy(h))return
+ if(busy(h)||bare(h)||h.brawl?.whip)return
  let {q,scale:k,body:B}=h,r=h.yaw??h.r,s=sin(r),c=cos(r),A=(B?B.upper:.28)*k,E=(B?B.fore:.25)*k,mx=(q[9].x+q[12].x)/2,my=(q[9].y+q[12].y)/2,mz=(q[9].z+q[12].z)/2
  let p=h.pistol,t=ease(p.raise),kick=recoil(p),y=clamp(slope(h)*.5,-.34,.4)+kick*.075,z=kick*.05
  if(kick>.02)for(let j of [2,9,12]){let k=.022*kick*t*(j===2?1.3:1);q[j].x-=s*k;q[j].z-=c*k} // it throws his shoulders back
@@ -93,9 +109,10 @@ function pose(h){ // 9 to 11 is his right arm, 12 to 14 the left
 // 1 at the shot, and nothing again a quarter of a second later
 const recoil=p=>p.shot<.03?p.shot/.03:Math.max(0,1-(p.shot-.03)/.22)**2
 function show(h){
- let p=h.pistol,{q,scale:k}=h,{gun}=p,r=h.yaw??h.r;if(h.climb)return // in its holster
+ let p=h.pistol,{q,scale:k}=h,{gun}=p,r=h.yaw??h.r;if(h.climb||bare(h))return // in its holster, or gone
  fore.subVectors(q[11],q[10]).normalize();gun.position.copy(q[11]).addScaledVector(fore,GRIP*k);gun.position.y+=feet(h)
  if(limp(h))dir.copy(fore)
+ else if(h.brawl?.whip)dir.set(sin(r)*.5,.75,cos(r)*.5).addScaledVector(fore,.7).normalize() // like a club
  else{
   let t=ease(p.raise);low_.set(sin(r)*.55,-.83,cos(r)*.55);if(p.load)low_.set(sin(r)*.8+cos(r)*.25,.5,cos(r)*.8-sin(r)*.25)
   if(t>0){mark(dir).sub(gun.position);dir.y-=BORE;dir.normalize();dir.lerp(low_,1-t);dir.y+=.3*recoil(p)*t}else dir.copy(low_)
@@ -119,4 +136,4 @@ function signs(dt){
   o.setAttribute('d',`M${(-98*sin(w)).toFixed(1)} ${(-98*cos(w)).toFixed(1)}A98 98 0 0 1 ${(98*sin(w)).toFixed(1)} ${(-98*cos(w)).toFixed(1)}`)
   o.setAttribute('transform',`rotate(${(turn*180/PI).toFixed(1)})`);o.style.strokeWidth=hot?5:1.4+1.8*u;o.style.stroke=hot?'#fff1c9':'#ff4a2e';o.style.opacity=.25+.7*u}
  for(;n<ARCS;n++)if(arcs[n].style.opacity!=='0')arcs[n].style.opacity='0'}
-return {arm,step,pose,signs,sees,feet,limp,sound,ROUNDS}})()
+return {arm,step,pose,signs,lose,bare,whip,sees,feet,limp,sound,ROUNDS}})()
