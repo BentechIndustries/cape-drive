@@ -187,6 +187,7 @@ flow
 boxing
 ragdoll
 combat
+weapons
 batons
 climbers
 climbing
@@ -198,6 +199,10 @@ banner-plane
 wingsuit
 residents
 patrol
+gunfire-data
+pistol
+gunfire
+firearm
 armed
 response
 witnesses
