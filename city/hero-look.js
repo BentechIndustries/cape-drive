@@ -205,7 +205,7 @@ const tilt_=new T.Euler()
 let hid=false
 function frame(dt){
  if(!mesh)return
- let {root:drawn}=onfoot.body,seat=!walk,inside=seat&&view===CITY.camera?.INSIDE,away=!seat&&!intro&&!it.covered&&!!onfoot.body.parts&&cam.position.distanceTo(drawn.position)>NEAR
+ let {root:drawn}=onfoot.body,seat=!walk,inside=seat&&(view===CITY.camera?.INSIDE||!!CITY.carjack?.close),away=!seat&&!intro&&!it.covered&&!!onfoot.body.parts&&cam.position.distanceTo(drawn.position)>NEAR
  root.visible=seat||away
  if(hid!==away){hid=away;drawn.visible=!away;for(let m of onfoot.handMeshes())m.visible=!away}
  if(!root.visible)return
