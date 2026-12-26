@@ -33,7 +33,7 @@ function walls(from,to,top,home){
  const D=DEEP+.21,T=top-.23
  face('trim',from+.21,D,to-.21,D,low,T,[0,1],INNER);face('trim',from+.21,D,from+.21,SET,low,T,[1,0],INNER);face('trim',to-.21,D,to-.21,SET,low,T,[-1,0],INNER)
  const thing=(u,n,y,w,d,h,col,type=13)=>{let [x,z]=at(u,n),g=gnd(x,z);block(s('trim',u,n),x,z,g+y,h,w,d,...N,C3(col),type,.4)}
- for(let u of [3,7.7])thing(u,-4.7,2.52,.16,2,.06,0xffffff)
+ for(let u of [3,7.7]){thing(u,-4.7,2.52,.16,2,.06,0xffffff);thing(u,-4.7,2.57,.05,1.6,.3,0x8d9092)}
  const E=.21,m=-3.9 // along the wall to the street
  thing(E+.28,m,.84,.52,3.4,.06,0x8a6a48);for(let n of [-1.6,0,1.6])thing(E+.28,m+n,-.05,.46,.1,.9,0x5a4632);thing(E+.28,m,.25,.46,3.2,.04,0x5a4632)
  thing(E+.25,m+1.1,.9,.3,.5,.22,0xb3261e);thing(E+.3,m+.35,.9,.18,.18,.2,0x2c4d6e);thing(E+.22,m-1.2,.9,.2,.3,.34,0x3a3d40)
