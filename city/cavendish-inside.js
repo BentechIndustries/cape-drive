@@ -92,10 +92,21 @@ const poly=(g,c,...p)=>{g.fillStyle=c;g.beginPath();for(let q of p)g.lineTo(...q
 const marble=()=>art(512,512,(g,w)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){let k=172+rnd()*22;g.fillStyle=`rgb(${k+9},${k},${k-15})`;g.fillRect(i*128,j*128,128,128)}
  for(let i=0;i<46;i++){let dark=rnd()<.6;g.lineWidth=.8+rnd()*2.4;g.strokeStyle=dark?`rgba(${110+rnd()*40},${104+rnd()*34},${96+rnd()*30},.2)`:'rgba(255,252,244,.4)';g.beginPath();let x=rnd()*w,y=rnd()*w;g.moveTo(x,y);for(let k=0;k<4;k++)g.lineTo(x+=rnd()*110-35,y+=rnd()*70-25);g.stroke()}
  g.fillStyle='rgba(120,112,102,.45)';for(let i=0;i<4;i++){g.fillRect(i*128,0,1.4,w);g.fillRect(0,i*128,w,1.4)}})
+// 30 cm cream tiles laid on the slant: four to the diagonal, so 1.7 m to the picture. `extra` puts in the coloured ones.
+const slant=extra=>()=>art(512,512,(g,w)=>{g.fillStyle='#b8a88e';g.fillRect(0,0,w,w);let r=w/8
+ for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)if((i+j)%2===0){let k=.96+.08*((i%8*5+j%8*3)%7)/7,q=r-1.6,x=i*r,y=j*r;poly(g,`rgb(${234*k},${222*k},${196*k})`,[x,y-q],[x+q,y],[x,y+q],[x-q,y])}extra(g,w,r)})
+// ground floor: a diamond of tan and terracotta triangles at every corner of the pattern
+const groundTiles=slant((g,w,r)=>{for(let x of [0,w])for(let y of [0,w]){let q=r*2-2;poly(g,'#c89b68',[x,y],[x,y-q],[x+q,y]);poly(g,'#b0603e',[x,y],[x+q,y],[x,y+q]);poly(g,'#c89b68',[x,y],[x,y+q],[x-q,y]);poly(g,'#b0603e',[x,y],[x-q,y],[x,y-q])}
+ let x=w/2,y=w/2,q=r-2;poly(g,'#d6b48a',[x,y-q],[x+q,y],[x,y+q],[x-q,y])})
 const granite=()=>art(256,256,(g,w)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,w);speckle(g,w,5000,['rgba(0,0,0,.28)','rgba(255,255,255,.4)','rgba(90,60,50,.3)','rgba(0,0,0,.14)'],2)})
 const concrete=()=>art(512,512,(g,w)=>{g.fillStyle='#a5a49f';g.fillRect(0,0,w,w);for(let i=0;i<90;i++){let x=rnd()*w,y=rnd()*w,r=15+rnd()*70;for(let u of [-w,0,w])for(let v of [-w,0,w]){let c=g.createRadialGradient(x+u,y+v,0,x+u,y+v,r),k=rnd()<.5?60:210;c.addColorStop(0,`rgba(${k},${k},${k},.07)`);c.addColorStop(1,`rgba(${k},${k},${k},0)`);g.fillStyle=c;g.fillRect(x+u-r,y+v-r,2*r,2*r)}}speckle(g,w,3000,['rgba(50,50,50,.14)','rgba(230,230,225,.14)'])})
 // curved bands of terrazzo round the court: from radius a to b in metres, sweeping through an angle
 const sweep=(g,m,c,from,to,a,b,wide)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<=30;i++){let k=i/30,t=from+(to-from)*k,r=a+(b-a)*k;g.lineTo(m*(16+r*cos(t)),m*(16+r*sin(t)))}for(let i=30;i>=0;i--){let k=i/30,t=from+(to-from)*k,r=a+(b-a)*k-wide*sin(PI*k)**.6;g.lineTo(m*(16+r*cos(t)),m*(16+r*sin(t)))}g.fill()}
+// the floor of the round court, 32 m across. On the ground floor: red-brown granite, harlequin patches and swirls
+const courtFloor=()=>art(1536,1536,(g,w)=>{let m=w/32;g.fillStyle='#7b4738';g.fillRect(0,0,w,w);speckle(g,w,26000,['rgba(40,18,14,.35)','rgba(190,130,105,.28)','rgba(20,12,10,.3)'],2.4)
+ for(let q=0;q<4;q++){let t=q*PI/2+.35;sweep(g,m,'#8b9aa6',t,t+1.25,9.4,15.4,1.5);sweep(g,m,'#eae6dc',t+.16,t+1.36,9.5,14.6,.75);sweep(g,m,'#2a2726',t+.05,t+1.2,10.2,15.6,.28)}
+ for(let q=0;q<4;q++){let t=q*PI/2+PI/4+.55;for(let i=0;i<9;i++)for(let j=0;j<5;j++){let r=c=>10+c*.95,a=c=>t+(c-4.5)*.062,P=(i,j)=>[m*(16+r(j)*cos(a(i))),m*(16+r(j)*sin(a(i)))];poly(g,(i+j)%2?'#1d1b1b':'#efebe1',P(i,j),P(i+1,j),P(i+1,j+1));poly(g,(i+j)%2?'#efebe1':'#1d1b1b',P(i,j),P(i+1,j+1),P(i,j+1))}}
+ g.strokeStyle='#241f1e';g.lineWidth=m*.22;for(let r of [9.35,15.35]){g.beginPath();g.arc(w/2,w/2,r*m,0,7);g.stroke()}},false)
 // the floor of the round court on the lower ground floor, 32 m across: a black and white flower in the middle, with swirls of white, grey and red round it
 const flowerFloor=()=>art(1536,1536,(g,w)=>{let m=w/32,c=w/2;g.fillStyle='#e6dcc6';g.fillRect(0,0,w,w);speckle(g,w,22000,['rgba(150,130,100,.22)','rgba(255,255,255,.35)'],2.4)
  for(let q=0;q<6;q++){let t=q*PI/3;sweep(g,m,'#a34a36',t,t+1.5,5.4,14.6,1.5);sweep(g,m,'#f7f4ec',t+.15,t+1.6,5.5,14.2,1);sweep(g,m,'#8d9398',t+.32,t+1.72,5.6,13.6,.8)}
@@ -134,17 +145,18 @@ const ringOf=(r,n=32)=>[...Array(n)].map((_,i)=>[MID[0]+r*cos(i/n*2*PI),MID[1]+r
 const per=(m,o=0)=>(e,s)=>[(e+o)/m,(s+o)/m],round32=(e,s)=>[(e-MID[0]+16)/32,1-(s-MID[1]+16)/32]
 const strip=(p,d,q,fn)=>{let a=inset(p,d),b=inset(p,q);for(let i=0;i<p.length;i++){let j=(i+1)%p.length;fn(a[i],a[j],b[j],b[i],i)}}
 const loops=l=>[PLAN[l].outer,...PLAN[l].islands]
-const FLOORS=[['marble',2.4],['marble',2.4],['marble',2.4],['concrete',6]],BRASS=0xb39250
+const FLOORS=[['marble',2.4],['ground',1.697],['marble',2.4],['concrete',6]],BRASS=0xb39250
 function floors(l){
  let {outer,islands,wells}=PLAN[l],y=Y[l],holes=[...islands,...wells.map(k=>WELLS[k])],top=l<3?Y[l+1]-SLAB:DECK,k=(e,s)=>bright(l,e,s),over=above(l)
  sheet(FLOORS[l][0],outer,holes,y,0xffffff,k,per(FLOORS[l][1]))
  if(l){firm(outer,holes,y);firm(outer,holes,y-SLAB)}
  let up=(kind,p,c,uv,lift=.012,cut=[])=>sheet(kind,p,cut,y+lift,c,k,uv)
- // a dark granite edge along the shopfronts and a thin line of brass beside it
- if(l<3)for(let p of loops(l)){strip(p,.02,.34,(a,b,c,d)=>quad('granite',[a,b,c,d].map(q=>L(...q,y+.006)),0x6f6c68,[a,b,c,d].map(q=>k(...q)),[a,b,c,d],false));strip(p,1,1.05,(a,b,c,d)=>quad('paint',[a,b,c,d].map(q=>L(...q,y+.006)),BRASS,.95,null,false))}
+ // a dark granite edge along the shopfronts and a thin line of brass beside it, but not on the tiles of the ground floor
+ if(l<3)for(let p of loops(l)){strip(p,.02,.34,(a,b,c,d)=>quad('granite',[a,b,c,d].map(q=>L(...q,y+.006)),0x6f6c68,[a,b,c,d].map(q=>k(...q)),[a,b,c,d],false));if(l!==1)strip(p,1,1.05,(a,b,c,d)=>quad('paint',[a,b,c,d].map(q=>L(...q,y+.006)),BRASS,.95,null,false))}
  if(l===0)up('flower',ringOf(10.8),0xffffff,round32)
- // rings and rays of brass round the opening of the court
- if(l===1||l===2){for(let r of [9.5,11.9]){let a=ringOf(r,48),b=ringOf(r+.06,48);a.forEach((q,i)=>quad('paint',[q,a[(i+1)%48],b[(i+1)%48],b[i]].map(q=>L(...q,y+.006)),BRASS,1,null,false))}
+ if(l===1)up('court',ringOf(12.2),0xffffff,(e,s)=>round32(MID[0]+(e-MID[0])*1.27,MID[1]+(s-MID[1])*1.27),.012,[WELLS.court])
+ // upstairs, rings and rays of brass round the opening of the court
+ if(l===2){for(let r of [9.5,11.9]){let a=ringOf(r,48),b=ringOf(r+.06,48);a.forEach((q,i)=>quad('paint',[q,a[(i+1)%48],b[(i+1)%48],b[i]].map(q=>L(...q,y+.006)),BRASS,1,null,false))}
   let a=ringOf(9.5,48),b=ringOf(11.9,48);for(let i=2;i<48;i+=4){let [p,q]=[a[i],b[i]],n=[-(q[1]-p[1])/2.4*.03,(q[0]-p[0])/2.4*.03];quad('paint',[[p[0]-n[0],p[1]-n[1]],[q[0]-n[0],q[1]-n[1]],[q[0]+n[0],q[1]+n[1]],[p[0]+n[0],p[1]+n[1]]].map(q=>L(...q,y+.006)),BRASS,1,null,false)}}
  if(l===3)up('marble',FOYER,0xffffff,per(2.4),.012,[WELLS.court])
  // the ceiling
@@ -370,7 +382,7 @@ Object.assign(square,{name:'Cavendish Square',area:'Claremont',levels:Y,slab:SLA
  shows(part,x,z,l){
   if(!(Math.abs(x-seen.x)+Math.abs(z-seen.z)<.5)){seen={x,z};let [e,s]=F.to(x,z);sight=Math.min(...HOLES.map(p=>inPoly(p,e,s)?0:toLine(p,e,s)))}
   let k=part[0],n=part[1];if(n==='c')return sight<60;return +n===l||(k==='g'?sight<16&&Math.abs(n-l)<2:sight<45)},
- mats:{marble:[marble],granite:[granite],concrete:[concrete],flower:[flowerFloor],pale:[paleWood],pebble:[pebbles],deck:[deckView]},
+ mats:{marble:[marble],ground:[groundTiles],court:[courtFloor],granite:[granite],concrete:[concrete],flower:[flowerFloor],pale:[paleWood],pebble:[pebbles],deck:[deckView]},
  build,crowd,posts,cars:CARS,carsShow:()=>onfoot.hero.y>Y[3]-2,label:(x,z,l)=>areaOf(...F.to(x,z),l),
  areas:l=>[cut(l)],holes:l=>PLAN[l].wells.map(k=>WELLS[k].map(q=>at(...q))),stands:[],
  tags:l=>[[named(-1,-2,'Centre court',30),named(25.5,60,'The Place')],[named(0,-3,'Centre court',30),named(-62,-20,'To Cavendish Street')],[named(0,-3,'Centre court',30),named(-14,-65,'Food court'),named(45,-26,'Bridge')],[named(0,13,'Foyer'),named(8,-65,'Nu Metro'),named(-50,0,'Parking P1')]][l]})
