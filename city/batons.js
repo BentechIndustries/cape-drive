@@ -28,5 +28,5 @@ Object.assign(boxing.BODY,{
   past:[   -.05, -.13,  .12, -.1,   .05, -.22, 1.05,  .9,  -.03]}})
 
 weapons.kind('baton',{name:'baton',word:'Baton',use:'Swing',reach:.35,make:combat.baton,bin(o){o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})},
- ...weapons.swings({moves:SWINGS,guard:GUARD,order:['fore','back','over'],long:.4,askew:.44}), // it lies in the fist the way a stick does
+ ...weapons.swings({moves:SWINGS,guard:GUARD,order:['fore','back','over'],answers:['back','fore'],long:.4,askew:.44}), // it lies in the fist the way a stick does
  belt(o,q,k){o.position.copy(q[3]).addScaledVector(k,.1);o.position.y+=.06;o.quaternion.setFromUnitVectors(UP,out.set(k.z*.18,-1,-k.x*.18).normalize())}})}
