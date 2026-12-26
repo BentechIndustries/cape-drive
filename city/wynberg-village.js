@@ -13,7 +13,7 @@ const thatched={...cottage,iron:0,thatch:1,roof:THATCH,high:2.9}
 const tall={...cottage,floors:2,high:3.1}
 const {even,YOUNG,DENSE}=CITY.southMain
 // a house whose front is drawn by hand has windows round the corner too, where no neighbour stands against it
-const flank=f=>{let {draw,floors,high,look,kind}=f;if(look!=='house'||kind!==0||!draw||f.shops)return f
+const flank=f=>{let {draw,floors,high,look,kind}=f;if(look!=='house'||kind!==0||!draw||f.shops||f.wrap==='s')return f
  return {...f,sides:true,draw(k){draw(k);if(!k.road&&k.l>5)for(let i=0;i<floors;i++)k.windows(even(-k.l/2+1.8,k.l/2-1.8,max(1,round(k.l/4.2))),i*high+.8,1,1.45,{glass:0x2c343a,frame:0xf6f4ee,panes:[2,4],sill:true})}}}
 const flanks=list=>list.map(([a,b,d,f])=>[a,b,d,flank(f)])
 // shutters beside the windows of a wall are part of a front's own drawing: s of the windows, their sill, height and width
