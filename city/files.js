@@ -161,7 +161,6 @@ near 1780 10520 2000 10780: constantia-nek
 near 4600 10500 6250 12900: constantia-east-kit
 near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
-near 5250 10500 6250 12700: constantia-village
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach

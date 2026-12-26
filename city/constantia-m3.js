@@ -16,7 +16,7 @@ const mine=(x,z,i,j)=>Math.floor(x/500)===i&&Math.floor(z/500)===j
 
 // ---------------------------------------------------------------- the strip: a thick hedge with trees, stones at the interchange, low scrub in the south
 const PLANTS=[]
-for(let z=9440;z<14250;z+=1.7){
+for(let z=9480;z<14250;z+=1.7){
  let k=hash(z,3.1),q=hash(z*1.7,9),stones=z>11205&&z<11318;if(stones||z>10796&&z<10884)continue
  let low=z>12990||under(z,5),rows=low?[.3,.72]:[.32,.68]
  for(let t of rows){let p=strip(z+(hash(z,t)-.5)*1.2,t+(hash(t,z)-.5)*.14);if(!p||p[4]<3)continue;let h=low?.8+.7*hash(z,t*7):3.9+1.5*hash(z,t*7);if(low&&hash(t*3,z)<.3)continue;PLANTS.push([p[0],p[1],BUSH,h,low?1.3+.8*k:Math.min(p[4]*.6,2.7+.9*q)])}
@@ -24,7 +24,7 @@ for(let z=9440;z<14250;z+=1.7){
 
 // ---------------------------------------------------------------- the white line along the strip
 const LINES=[]
-for(let south of [false,true])for(let z=9424;z<14264;z+=4){let a=spot(south,z),b=spot(south,z+4);if(!a||!b)continue;let e=south?4.68:-4.68,A=[a[0]+a[3]*-e,a[1]+a[2]*e],B=[b[0]+b[3]*-e,b[1]+b[2]*e];LINES.push([(A[0]+B[0])/2,(A[1]+B[1])/2,Math.atan2(B[0]-A[0],B[1]-A[1]),hypot(B[0]-A[0],B[1]-A[1])+.04,.12,0])}
+for(let south of [false,true])for(let z=9476;z<14264;z+=4){let a=spot(south,z),b=spot(south,z+4);if(!a||!b)continue;let e=south?4.68:-4.68,A=[a[0]+a[3]*-e,a[1]+a[2]*e],B=[b[0]+b[3]*-e,b[1]+b[2]*e];LINES.push([(A[0]+B[0])/2,(A[1]+B[1])/2,Math.atan2(B[0]-A[0],B[1]-A[1]),hypot(B[0]-A[0],B[1]-A[1])+.04,.12,0])}
 
 // ---------------------------------------------------------------- guard rail
 const PIECES=[],STEEL=0xaab0b2
