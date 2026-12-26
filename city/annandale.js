@@ -64,15 +64,13 @@ function shop(){
   box_('shell',f,m,1.3,-1.4,2*DOOR,1.42,3.2,0x8f8a84,8)}}
 
 // ---------------------------------------------------------------- the forecourt
-// A low white wall with square pillars and dark railings between them, down to the last pillar on both ends
-function pillars(line,rail=true){
- let {lowWall}=CITY.forecourt;lowWall(line,.42,0xf3f2ee,8,.26)
- let post=(x,z)=>{let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.3,1.42,.46,.46,.854,-.519,C3(0xf3f2ee),8,.3);block(t,x,z,g+1.12,.1,.58,.58,.854,-.519,C3(0xfaf9f6),13);furniture.push([x,z,x,z,.24,false])}
+// A low white wall with square pillars, each under a flat pyramid, and dark railings between them, down to the last pillar on both ends
+function pillars(line){
+ let {lowWall}=CITY.forecourt;lowWall(line,.52,0xf3f2ee,8,.26);each(line,(x,z,l,r)=>{for(let n=Math.ceil(l/2.6),i=0;i<n;i++){let e=((i+.5)/n-.5)*l,X=x+e*sin(r),Z=z+e*cos(r);block(store('trim',X,Z),X,Z,gnd(X,Z)+.52,.07,l/n+.02,.34,cos(r),-sin(r),C3(0xfaf9f6),13)}})
+ let post=(x,z)=>{let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.3,1.5,.46,.46,.854,-.519,C3(0xf3f2ee),8,.3);block(t,x,z,g+1.18,.07,.58,.58,.854,-.519,C3(0xfaf9f6),13);level(g);turned('trim',x,z,[[.41,1.25],[.01,1.42]],4,0xfaf9f6,13,PI/4-Math.atan2(.519,.854));furniture.push([x,z,x,z,.24,false])}
  line.forEach(([x,z],i)=>{post(x,z);if(!i)return
   let [u,v]=line[i-1],l=hypot(x-u,z-v),n=Math.max(1,Math.round(l/3.1)),dx=(x-u)/l,dz=(z-v)/l
-  for(let k=0;k<n;k++){if(k)post(u+dx*l*k/n,v+dz*l*k/n);let t=(k+.5)/n*l,X=u+dx*t,Z=v+dz*t,g=gnd(X,Z)
-   if(rail)panel(store('rail',X,Z),X,Z,g+.38,g+1.02,l/n-.4,dz,-dx,C3(0x25282b),NOWIN,[17,.3,0,0],.64)
-   else block(store('trim',X,Z),X,Z,g+.72,.05,l/n-.4,.05,dz,-dx,C3(0x3a3c3e),13)}})}
+  for(let k=0;k<n;k++){if(k)post(u+dx*l*k/n,v+dz*l*k/n);let t=(k+.5)/n*l,X=u+dx*t,Z=v+dz*t,g=gnd(X,Z);panel(store('rail',X,Z),X,Z,g+.56,g+1.16,l/n-.4,dz,-dx,C3(0x25282b),NOWIN,[17,.3,0,0],.6)}})}
 // The tall blue sign: a fin whose edge towards the road runs up into a point, with the oval on its other side and white boards
 // with the prices below. a counts towards the road
 function totem(x,z){
@@ -102,16 +100,16 @@ const FRONT=Array.from({length:8},(_,i)=>[...spot(19.8+i*2.65,15.6),ACROSS]),BAC
 const STRIP=[] // the edges of the middle strip, [s, towards the church, towards the station], a little inside its kerbs
 function street(){
  let {pave}=CITY.forecourt,clear=(s,o)=>roadAt(...spot(s,o))[0]>.24
- for(let s=24.5;s<=94.5;s+=2.5){let m=[-5.9,-6.3,-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
+ for(let s=25;s<=95;s+=2.5){let m=[-5.9,-6.3,-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
  let band=(s0,s1)=>{let l=STRIP.filter(q=>q[0]>=s0&&q[0]<=s1);return l.slice(1).map(([s,a,b],i)=>[spot(l[i][0],l[i][1]),spot(s,a),spot(s,b),spot(l[i][0],l[i][2])])}
- for(let [s0,s1,kind] of [[24.5,59.5,'rust'],[59.5,69.5,'bed'],[69.5,82,'rust'],[82,84.5,'slab'],[84.5,94.5,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
+ for(let [s0,s1,kind] of [[25,60,'rust'],[60,70,'bed'],[70,82.5,'rust'],[82.5,85,'slab'],[85,95,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
  let kerb=s=>{let o=6.6;while(o>4&&clear(s,o-.05))o-=.05;return o},side=(s0,s1,kind)=>{let l=[];for(let s=s0;s<=s1;s+=(s1-s0)/6)l.push(s);pave([[...l.map(s=>spot(s,kerb(s))),spot(s1,7.75),spot(s0,7.75)]],kind)}
  side(53.2,69.4,'rust')
- const line=(s0,o0,s1,o1,w,c)=>CITY.brush.line(spot(s0,o0),spot(s1,o1),w,c),arrow=(s,o,c)=>CITY.brush.arrow(spot(s,o),spot(s+1,o),'a',c)
+ const line=(s0,o0,s1,o1,w,c)=>CITY.brush.line(spot(s0,o0),spot(s1,o1),w,c),arrow=(s,o,c,ways='a')=>CITY.brush.arrow(spot(s,o),spot(s+1,o),ways,c)
  // the bay of the bus stop, and the red line after it
  line(55.4,2.2,69.6,2.2,.12,YELLOW);line(55.4,2.2,54,4.7,.12,YELLOW);line(69.6,2.2,69.6,4.7,.12,YELLOW);line(71,4.65,86,4.65,.1,0xa8483f)
  for(let s of [58.6,66.4])for(let i=0;i<10;i++){let t=i*PI/5,r=.62,q=a=>[s+1.25*r*cos(a),3.4+r*sin(a)];line(...q(t),...q(t+PI/5),.12,YELLOW)}
- for(let o of [-3.3,0])arrow(61,o)
+ arrow(61.8,-4.3,PAINT,'ar');arrow(63,-1.2,PAINT)
  for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,YELLOW)
  // keep left: the round blue sign at the head of the strip
  {let [x,z]=spot(35.5,-5.9),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
@@ -122,8 +120,8 @@ function street(){
 CITY.annandale=()=>{
  let {word,pave,arrow}=CITY.forecourt
  pave([PAVED],'grey');pave([BED],'gravel')
- pillars([spot(15.2,8),spot(42.8,8)],false);pillars([spot(53.4,8),spot(87.6,8),[2779.6,1919.6]])
- pillars([spot(15.2,8),[2754.2,1836.6],[2776.4,1860.3]],false);pillars([[2796,1912.8],[2785.4,1926.6],[2784.5,1925.5]],false)
+ pillars([spot(15.2,8),spot(42.8,8)]);pillars([spot(53.4,8),spot(87.6,8),[2779.6,1919.6]])
+ pillars([spot(15.2,8),[2754.2,1836.6],[2776.4,1860.3]]);pillars([[2796,1912.8],[2785.4,1926.6],[2784.5,1925.5]])
  totem(...spot(41.4,10.1))
  for(let [s,o,r] of [[57,8.7,ACROSS],[69,8.7,ACROSS],[81,8.7,ACROSS],[22,12.6,ACROSS],[34.5,12.6,ACROSS]])lampPost(...spot(s,o),r)
  street();{let [x,z]=spot(62.6,7.2);box(0x2f7d4a,x,.5,z,.55,1,.5,0,ALONG);furniture.push([x,z,x,z,.3,false])} // the green bin at the bus stop
@@ -195,8 +193,8 @@ function slats(line){let s=store('trim',...line[0]),white=C3(0xf1f0ec);CITY.fore
 function front(){let f=CROSS;slats([f.at(33.9,-3.9),f.at(33.7,-6.3),f.at(49,-6)]);slats([f.at(53.4,-5.9),f.at(72.4,-5.5),f.at(72.4,-2.9)])}
 
 // the strip between the two halves of the road: stones and a few dry plants, most of them in its beds of gravel
-const strip=s=>spot(s,s<58?-5.9-.02*Math.max(0,s-36):-6.34-.087*Math.min(14,s-58))
-const bare=s=>[2730.1,1865.3,2747.7,1894.3,2724.6,1884.1,2741.7,1913.5].some((v,i,l)=>i%2===0&&hypot(strip(s)[0]-v,strip(s)[1]-l[i+1])<1.3)
+const strip=s=>spot(s,s<60?-5.4-.05*(s-26):-7.1-.04*Math.min(12,s-60))
+const bare=s=>Math.abs(s-54.9)<1.4||Math.abs(s-35.5)<1 // a lamp and a road sign stand there
 function planting(from,to){for(let s=from;s<to;s+=.8){
  let h=hash(s,4),[x,z]=strip(s),bed=s>59.5&&s<68.5||s>84.5;if(h>(bed?.75:.16)||bare(s)||roadAt(x,z)[0]<.9)continue
  x+=(hash(s,9)-.5)*2;z+=(hash(s,11)-.5)*1.2;if(roadAt(x,z)[0]<.6)continue;let k=.3+.45*hash(s,6)
@@ -218,7 +216,7 @@ CITY.local.push((area,i,j,data)=>{
  // nothing by rule on the forecourt, on the strip or in front of the hall
  let kept=[YARD,[spot(0,-5),spot(88,-5),spot(88,-10.4),spot(0,-10.4)],[[-1,.5],[-1,-6],[20,-6],[20,.5]].map(q=>CROSS.at(...q)),[[33,-3],[33,-7],[73,-6.5],[73,-2.4]].map(q=>CROSS.at(...q))],clear=t=>!kept.some(p=>within(t[0],t[1],p))
  for(let k of ['trees','cars','walls'])if(data[k])data[k]=data[k].filter(clear)
- data.trees.push([...spot(17.6,10.6),2,12,8],[...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,i%2*2,h,5.2])) // the gum at the corner, a milkwood on the strip, and the tree at the way out
+ data.trees.push([...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,i%2*2,h,5.2])) // a milkwood on the strip, and the tree at the way out
  let taken=(l,free)=>l.filter((_,i)=>!free.includes(i));data.cars.push(...taken(FRONT,[5]),...taken(BACK,[0,4]))
  let local=data.local??=[];local.push([...strip(24),26,()=>planting(25,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(9,-3),14,garden],[...CROSS.at(53,-6),24,front])})
 }

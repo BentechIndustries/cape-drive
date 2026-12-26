@@ -12,20 +12,26 @@ const LOOKS={
  low:['bars',{h:2,foot:.55,wall:PLASTER,col:BLACK,piers:6}],brick:['bars',{h:2.05,foot:.95,wall:BROWN,brick:1,col:GREEN,piers:7}],
  capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
- clipped:['hedge',{h:1.85,t:.7}]}
+ clipped:['hedge',{h:1.85,t:.7}],
+ plaster:['wall',{h:2,col:WHITE,piers:4.7}],front:['bars',{h:2.1,foot:.9,wall:WHITE,col:BLACK,piers:3.7}]}
 const USUAL={school:['palisade','green','low','railings','palisade'],kindergarten:['low','railings','green'],college:['low','railings','palisade'],university:['railings','low'],hospital:['low','railings','green'],
  military:['palisade'],substation:['palisade','screen'],plant:['palisade'],works:['palisade'],industrial:['high']}
 // as they really are, by name; a function where one side differs from the next
 const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', // brick and green railings towards Main Road
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade'}
+ "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
+ 'Cape Town High School':(x,z)=>z<1678||x>2790?'green':z>1774&&x<2752?'plaster':'front'} // the long white wall round the corner of Orange and Hatfield Street
+// Where the fence stands beside a street whose kerbs were set out by eye (city/annandale-corner.js): the lines and gates in the place of those in the data
+const HAND={'Cape Town High School':{
+ lines:[[[2796.8,1586],[2775.2,1566.6],[2751.6,1548],[2640.7,1677.7],[2693.5,1774.1],[2722,1820.9],[2728.7,1822.1],[2731.5,1819.9],[2751.5,1801.5],[2763.8,1789.7]],[[2766.7,1786.6],[2774.4,1779.1]],[[2776.7,1776.5],[2780.8,1776.6],[2781.9,1775.7],[2785.6,1772.1]],[[2794.2,1760.3],[2873.1,1656.8],[2804.2,1592.8]]],
+ gates:[[2763.8,1789.7,2766.7,1786.6,-.7,-.72],[2774.4,1779.1,2776.7,1776.5,-.7,-.72]]}}
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
 const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
 for(let site of CITY.sites){
- let [,,lines,gates,edge]=site
+ let [,,lines,gates,edge]=site;({lines,gates}={lines,gates,...HAND[site[1]]})
  for(let l of lines){
   // in stretches of 24 m at most, so that only what is near gets drawn
   let line=[];l.forEach((p,i)=>{let q=l[i+1];if(!q)return line.push(p);let L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(L/24)
