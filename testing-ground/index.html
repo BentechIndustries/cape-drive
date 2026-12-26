@@ -56,11 +56,13 @@ li.on-show{background:#fff9ea14;margin:0 -18px;padding:0 18px}
 <aside>
 <h1>Graphics testing ground</h1>
 <p>Click an effect to go where it shows best. Drag to look round, scroll or pinch to zoom.</p>
-<div class="set" id="presets"><button data-preset="none">All off</button><button data-preset="game">Like the game</button><button data-preset="all">Everything</button></div>
+<div class="set" id="levels" role="group" aria-label="Graphics"><button data-level="auto">Auto</button><button data-level="low">Low</button><button data-level="standard">Standard</button><button data-level="high">High</button></div>
+<p id="about"></p>
+<div class="set" id="presets"><button data-preset="none">All off</button><button data-preset="game">Standard today</button></div>
 <div class="set" id="hours"><button data-hour="afternoon">Afternoon</button><button data-hour="sunset">Sunset</button><button data-hour="night">Night</button></div>
 <div class="set"><button id="compare" aria-pressed="false">Compare side by side</button><button id="nitro" aria-pressed="true">Nitro</button></div>
 <ul id="list"></ul>
-<button id="measure">Measure what each one costs here</button>
+<button id="measure">Measure what everything costs here</button>
 <p id="told">Measures the view you are looking at, on this device. At 60 frames a second everything together has 16.7 ms for a frame.</p>
 </aside>
 <script src="three.js"></script>
