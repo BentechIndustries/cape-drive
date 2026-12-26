@@ -190,13 +190,13 @@ function mall(p){
  for(let k=0;k<11;k++){let a=70.5+k*8.3,q=[[a,68,7.7],[a+8,68,9.4],[a+8,86.6,9.4],[a,86.6,7.7]].map(v=>P(...v));face('shell',q,[0,1,0],0xc4c8ca,15);for(let b of [70,77.3,84.6]){post(a+.4,b,MALL-.1,7.6,.3,PALE,'trim');post(a+7.6,b,MALL-.1,9.25,.3,PALE,'trim')}}
  // white frames of steel further south, a pergola on the way out to the deck, and a long roof of glass over the walk through the mall
  for(let k=0;k<4;k++){let a=162+k*11.6;for(let e of [a,a+10.6]){slab(e-.12,e+.12,68,86,8.7,9,WHITE,'trim');for(let b of [68.2,77,85.8])post(e,b,MALL-.1,8.8,.22,WHITE,'trim')}for(let b of [68.2,77,85.8])slab(a,a+10.6,b-.12,b+.12,8.7,9,WHITE,'trim')}
- for(let a=60.4;a<65;a+=.9)slab(a-.08,a+.08,68,84,8.4,8.65,0x4a4d4f,'trim');for(let [a,b] of [[60.5,68.2],[64.6,68.2],[60.5,83.8],[64.6,83.8]])post(a,b,MALL-.1,8.4,.25,0x4a4d4f,'trim')
+ for(let a=60.4;a<65;a+=.9)slab(a-.08,a+.08,68,84,8.4,8.65,0x4a4d4f,'trim');for(let b of [68.2,83.8]){slab(60.3,64.9,b-.1,b+.1,8.2,8.42,0x4a4d4f,'trim');for(let a of [60.5,64.6])post(a,b,MALL-.1,8.4,.25,0x4a4d4f,'trim')}
  let way=[[55.5,112.3],[73.6,107.7],[112,102],[133,90]];for(let i=1;i<way.length;i++){let [a,b]=way[i-1],[c,d]=way[i],k=3.2;for(let s of [-1,1])glazed('shell',[P(a,b+s*k,MALL+.7),P(c,d+s*k,MALL+.7),P(c,d,MALL+2.1),P(a,b,MALL+2.1)],[0,1,0],Math.max(2,Math.round((c-a)/2.2)),2,0x55606a,.05)}
  // the way in opposite the crossing: two piers with black panels, dark glass and a canopy
  glass(moved(front(94.6,105.4),-.9),-.1,8.6,{pane:1.8,fh:2.9,paint:0x202a30});for(let s of [-1,1]){let c=100+s*6.7;slab(c-1.9,c+1.9,F-1.2,F+3,-.5,9.6,PALE);put(moved(front(c-1.35,c+1.35),1.25),.6,9,0x24272a);for(let i=0;i<4;i++)for(let j=0;j<11;j++)if((i*7+j*5)%4)on(moved(front(c-1.35,c+1.35),1.26),-1+i*.66,.9+j*.74,.34,.34,.04,0x54595c,'trim');for(let e of [-1.62,1.62])on(moved(front(c+e-.09,c+e+.09),1.2),0,.3,.18,9,.08,0xa8683f)}
  slab(94,106,F-1.1,F+4,8.6,9.5,INK);slab(93.6,106.4,F-3.6,F-.3,4.1,4.45,INK);for(let a of [95,105])post(a,F-3.2,-.3,4.1,.22,INK,'trim')
  sign(moved(front(94,106),1.12),'RIVERLANDS MALL',9.05,8.4,.62)
- sign(moved(front(66,76),.12),'Petshop Science',5.1,4.6,.62);sign(moved(front(36,51),.12),'Clicks',5.1,2.6,.62)
+ sign(moved(front(66,76),.12),'Petshop Science',5.1,4.6,.62);sign(moved(front(42,52),.12),'Clicks',5.1,2.6,.62)
  // the glass corners and the slits over the way in from the circle, and its roof on columns
  let N=wall('n',4,67.6,95.3);put(moved(N,.02),5.3,HIGH,WHITE);for(let [from,to] of [[67.8,75.5],[87.5,95]])glass(moved(wall('n',4,from,to),.06),5.6,HIGH-.7,{pane:1.3,fh:2.7,paint:0x22323f});for(let b of [78.6,81.6,84.6])put(moved(wall('n',4,b-.48,b+.48),.06),6.2,HIGH-1.1,0x1b262f,19,{win:[1,3,.05,.1]});on(N,0,HIGH-.3,N.l,.35,.5,INK)
  slab(8.5,21,99.5,113.5,6.1,6.6,INK);for(let [a,b] of [[9.3,100.3],[9.3,106.5],[9.3,112.7]])post(a,b,-.3,6.1,.4,PALE)}
@@ -276,10 +276,11 @@ const LAMPS=[];for(let a=6;a<112;a+=17.6)LAMPS.push([a,46.7],[a+8.8,64.3])
 for(let [x,z] of [[8264.2,1938.2],[8224,1926],[8252,1914.5],[8268.6,1893],[8289.5,1880],[8268,1862],[8284.6,1857],[8258.6,1836],[8267.2,1796.3],[8236,1773],[8290,1755],[8312,1764],[8345,1744.6],[8366,1713],[8391.5,1680],[8391,1650],[8367.5,1606],[8377.8,1600]])LAMPS.push(back(x,z))
 const POTS=[[93.4,45],[96.6,45],[104,45],[93,65],[107.4,65],[110.4,65]]
 function pot(a,b){stand(a,b);slab(a-.8,a+.8,b-.8,b+.8,-.1,.95,0xb9b4a8,'trim',8,false);slab(a-.68,a+.68,b-.68,b+.68,.9,.97,0x4b4336,'trim',8,false);let [x,z]=at(a,b);furniture.push([x,z,x,z,.8,false])}
-function rampWall(){ // the parking under the mall is reached down a ramp between two walls
- stand(130,62);for(let b of [58.9,63.2])slab(112,150,b-.15,b+.15,-.2,1.1,PALE);slab(149.7,150,58.9,63.2,-.2,1.1,PALE);slab(112.5,149.7,59.1,63,.02,.05,0x3a3b3d,'trim',8,false)
- for(let b of [58.7,63.4])post(112,b,-.2,4.6,.24,INK,'trim');slab(111.8,112.2,58.5,63.6,4,4.9,INK,'trim');sign(moved(wall('n',111.8,58.6,63.5),.12),'P   PARKING',4.45,4.2,.6)
- for(let [a0,b0,a1,b1] of [[112,58.9,150,58.9],[112,63.2,150,63.2],[150,58.9,150,63.2],[112.6,58.9,112.6,63.2]])furniture.push([...at(a0,b0),...at(a1,b1),.15,false])}
+function rampWall(){ // at its south end the street runs down into the parking under the mall, between two walls
+ stand(147,57);const W=55.15,E=59.35;slab(136.4,163,W-.3,W,-.2,1.1,PALE);slab(133.6,163,E,E+.3,-.2,1.1,PALE);slab(162.7,163,W,E,-.2,2.9,PALE);slab(136,162.7,W,E,.02,.05,0x3a3b3d,'trim',8,false)
+ slab(151,163,W-.3,E+.3,2.6,2.95,PALE);for(let b of [W-.15,E+.15])slab(151,163,b-.15,b+.15,1.1,2.6,0x55585a);slab(162.4,162.7,W,E,.05,2.6,0x17181a)
+ for(let b of [W-.15,E+.15])post(136.6,b,-.2,4.6,.24,INK,'trim');slab(136.4,136.8,W-.4,E+.4,4,4.9,INK,'trim');sign(moved(wall('n',136.4,W-.4,E+.4),.12),'P   PARKING',4.45,4,.6)
+ for(let [a0,b0,a1,b1] of [[136.4,W-.15,163,W-.15],[133.6,E+.15,163,E+.15],[162.8,W,162.8,E],[137.2,W,137.2,E]])furniture.push([...at(a0,b0),...at(a1,b1),.15,false])}
 const PATIO=[[-9,79.5],[-9,86],[2.6,86.4],[2.6,74.5]]
 function parasols(){ // tables under parasols between black railings, open towards the restaurant
  stand(-3,81);for(let [a,b] of [[-6.6,82.6],[-2.6,80.4],[-2.4,84.2],[.8,77.6],[.9,82]]){let [x,z]=at(a,b);turned('trim',x,z,[[1.7,2.25],[.05,2.95]],8,0xe9e4d6);turned('trim',x,z,[[.04,0],[.04,2.4]],5,0x5b5d5e);turned('trim',x,z,[[.42,.7],[.42,.75],[.02,.75]],8,0x8a5b3c)
@@ -292,14 +293,14 @@ function gatehouse(){ // where the road to the offices is guarded: a small house
 // between the two circles the halves of the road are parted by round brown stones with a few shrubs
 const HALVES=[[8276.5,1903],[8279.6,1893.5],[8280.4,1883],[8279.4,1872],[8276.6,1861],[8272.5,1849],[8268.4,1837.5],[8264.3,1826],[8260.2,1814.6],[8256.8,1805.4]]
 function stones(k){let [x,z]=HALVES[k],[u,v]=HALVES[k+1],l=Math.hypot(u-x,v-z),g=gnd(x,z)
- for(let i=0;i<34;i++){let t=dice(i,k),o=(dice(k,i,1)-.5)*(k&&k<8?1.7:.8),w=.28+.36*dice(i,k,2);rock([0x8a7458,0x75624b,0x9a8568][i%3],x+(u-x)*t+(v-z)/l*o,g+w*.2,z+(v-z)*t-(u-x)/l*o,w,w*.7,w*.85)}
+ for(let i=0;i<34;i++){let t=dice(i,k),o=(dice(k,i,1)-.5)*(k&&k<8?1.7:.8),w=.28+.36*dice(i,k,2),X=x+(u-x)*t+(v-z)/l*o,Z=z+(v-z)*t-(u-x)/l*o;if(roadAt(X,Z)[0]>w/2+.1)rock([0x8a7458,0x75624b,0x9a8568][i%3],X,g+w*.2,Z,w,w*.7,w*.85)}
  for(let i=0;i<3;i++){let t=(i+.3+.4*dice(i,k,5))/3,w=.7+.6*dice(k,i,6);shape(shrub,new T.Color().setHSL(.24+.05*dice(i,k,7),.16,.8),x+(u-x)*t,g+w*.4,z+(v-z)*t,w,w*.85,w,0,i*2)}}
 
 // ================================================================
 const HAND=[ // a place inside the building, how many storeys the table gives it, and what draws it
  ['east',-250,320,2,terrace],['east',-268,325,9,westBlock],['east',-277,390,7,eastBlock],['east',-262,250,8,gridOffice],['east',-196,134,8,()=>blueOffice(-213.9,-179,81,187.5,134)],['east',-246,160,8,()=>blueOffice(-262.5,-231,107,212.5,160)],['east',-230,52,7,westOffice],
  ['east',110,95,0,mall],['woodstock',70,10,0,sunbird],['east',-24,112,2,p=>pavilion(p,'Dashi')],['east',-9,94.6,2,p=>pavilion(p,'The Mussel Monger')],['east',-30,145,0,heritage],['east',-65,42,5,kingfisher]]
-const PLACES=[[-54,42,62,hoarding],[-96,44,52,()=>crane(-96,44,42,.9)],[-59,73.5,52,()=>crane(-59,73.5,36,2.6)],[131,61,22,rampWall],[-3,81,14,parasols],[-261,288,17,gatehouse],...HALVES.slice(1).map((q,k)=>[...back(...q),13,()=>stones(k)]),...LAMPS.map(([a,b])=>[a,b,1,()=>lamp(a,b)]),...POTS.map(([a,b])=>[a,b,2,()=>pot(a,b)])]
+const PLACES=[[-54,42,62,hoarding],[-96,44,52,()=>crane(-96,44,42,.9)],[-59,73.5,52,()=>crane(-59,73.5,36,2.6)],[147,57,22,rampWall],[-3,81,14,parasols],[-261,288,17,gatehouse],...HALVES.slice(1).map((q,k)=>[...back(...q),13,()=>stones(k)]),...LAMPS.map(([a,b])=>[a,b,1,()=>lamp(a,b)]),...POTS.map(([a,b])=>[a,b,2,()=>pot(a,b)])]
 const N0=Math.atan2(U[0],U[1]) // the way the streets run here
 const ZEBRAS=[[...at(1.5,59.3),N0,8],[...at(100,50.7),N0,6.4],[...at(100,59.3),N0,8],[8273.6,1915.6,-.58,7],[8266.8,1908.8,-.53,7],[8268.7,1849.7,N0,7],[8277.5,1849.6,N0,7],[8319.6,1744.2,2.07,7],[8326.9,1749.7,-1.07,7],[8373.8,1640.6,N0,7],[8385.9,1640.4,N0,7]]
 // what grows here: along a line of places, one every `gap` metres, up to `loose` metres beside it

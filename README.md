@@ -475,6 +475,18 @@ How to build another area of the island is in `tools/ISLAND_AREAS.md`.
 
 **Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to Suikerbossie. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`. `city/atlantic.js` strews granite along the shore and on the slopes above Oudekraal and sets the timber rail on the sea side of the road. Which stretch has rocks, bush, gum trees or a rail follows Street View of September 2026 by eye; each single rock, bush and post is made up. `city/mountain.js` plants gums where the map has a plantation, and milkwoods and close bush elsewhere.
 
+**The M5 and the suburbs west of it** are the area `east`: from the mouth of the Black River at Paarden Eiland down to Kenilworth, with the eastern halves of Observatory, Mowbray, Rondebosch and Claremont. The M5 is the coast road there. What lies east of it is beach, and nothing branches off to that side.
+
+* **Freeways:** an area in `FREEWAYS` in `tools/city.py` gets tar shoulders with a yellow and a white line where the map says motorway, and no kerbs, pavements or name plates. `MAIN` holds how wide named main roads are in each direction, `MIDDLE` what lies between the two halves, and `WIDE` and `CIRCLES` do the same for streets without a name. All were measured in aerial pictures.
+* **Homes:** the open map lacks four fifths of the houses here, so `UNMAPPED` adds their outlines from [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0). What stands on the land of a school, a hospital, a factory or a shop gets that use (`USES`), and `city/m5-places.js` the front that goes with it.
+* **Malls that looked like hills:** in the 30 m height model a large hall on flat ground is a hill up to 8 m high. `HALLS` in `tools/area_land.py` takes the ones under buildings of more than 1,800 m² out again.
+* **Car parks** get painted bays along the lanes of the map (`PARKING`), and some are taken.
+* **Matched to street and aerial pictures:** the M5, Settlers Way and the lanes of the main roads that cross them, Riverlands (`city/riverlands.js`), and in `city/m5-places.js` Kenilworth Centre, Access Park, the Observatory, Red Cross Hospital and the shops in Belvedere Road. The streets of homes between them are made by the rules.
+* **Riverlands** is missing from every map, so its outlines are in `BUILT` and its paving in `LAID` (`riverlands_paving`), both on a grid along its street. `GONE` holds what the map still shows there. `city/riverlands.js` draws the buildings, the building site with its cranes, crossings, lamps and plants. The outlines come from aerial pictures and the heights from pairs of street pictures, so they can be off by a metre.
+* **Trains in the yard** beside the Salt River are in the map as rows of narrow houses. `city/m5-places.js` puts coaches on the nearest track instead, unless trains run on it.
+
+An older area carries some of its scenery past its own edge. `tools/hand_over.py east` takes out of the older ones whatever `east` draws now, so that nothing stands there twice.
+
 ### What is far away
 
 Streets and other flat ground go through `drapeOnGrid` in `index.html`, which cuts them along the 14 m grid of ground heights, and finer where the ground is twisted. That keeps the drawn street within 2 or 3 cm of `gnd()`, the height the wheels go by. `drape` cuts by length only and can be up to a metre off on a hillside, so use it only for what is far away.
@@ -658,7 +670,7 @@ The road over Signal Hill runs its whole 3.5 km from Kloof Nek past the kramat t
 
 ## Rivers
 
-The Liesbeek and the smaller streams run in open channels below the ground, with grass banks or concrete walls and a bridge wherever a street or path crosses. You can drive through the ones with grass banks. Concrete channels have a low kerb that stops cars, and on foot you can climb in and out.
+The Liesbeek and the smaller streams run in open channels below the ground, with grass banks or concrete walls and a bridge wherever a street or path crosses. You can drive through the small ones with grass banks. Concrete channels have a low kerb that stops cars, and on foot you can climb in and out. The Black River and the Salt River are 30 m wide, as deep as the sea, and end in it.
 
 * **From records:** the courses and the places where they run underground, from [Overture Maps](https://overturemaps.org/) release 2026-12-16.0 (OpenStreetMap, ODbL).
 * **Judged from pictures:** how wide and deep each stretch is and what its banks are made of. The 30 m height model is too coarse to show a small river, so `tools/rivers.py` also lets the ground along each course fall steadily downstream.
@@ -670,7 +682,9 @@ The Liesbeek and the smaller streams run in open channels below the ground, with
 * **Statues of the garden:** `tools/garden_statues.py` sculpts them with the soft solids of `tools/statues.py` and writes `city/garden-statues-data.js`; `city/garden-statues.js` places them. Rhodes, the two of Smuts, Queen Victoria and Botha follow photographs, which were only looked at. For Grey, Lukin and the two men with the horse on the war memorial no usable photograph was found, so their pose and dress are a guess from written descriptions. The child with the fish in the long pool and the lion on the wall fountain are made up too. Each one has a full shape for close by and a plain one for a distance, which is also what people climb on. `python tools/garden_statues.py rhodes` makes one again and leaves the rest.
 * **Around the garden** (`city/parliament.js`): Parliament, Tuynhuys, De Goede Hoop, the National Library, the National Gallery, the Centre for the Book, the High Court, the two synagogues and the Holocaust Centre. Outlines are those of the map, roofs follow aerial pictures, fronts follow street pictures and photographs. Heights, sizes of the statues, small plants and the plan of Stalplein's paving are estimates. The drawing helpers come from `city/landmarks.js` (`CITY.mason`).
 
-After a square of the city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
+After a square of the older city is built again, run `tools/rivers.py`, then `tools/city.py join`, then `tools/rails.py`.
+
+**Rivers of an area of the island:** `tools/rivers.py east` makes only those of one area, and leaves the others as they are. Run it after `tools/area_land.py` and `tools/hand_over.py`. A river that reaches the sea needs a gap in the beach, which is in `MOUTHS` in `tools/area_land.py`. A wide river stands at the level of the sea, and a small one that runs into it comes down to that level over its last 400 m (`FALL`). Both maps show the rivers (`CITY.streams` in `city/water.js`).
 
 ## Cape Town Station
 

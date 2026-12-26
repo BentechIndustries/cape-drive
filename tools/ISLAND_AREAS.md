@@ -66,15 +66,26 @@ for the whole width (Overture, building heights, elevation, canopy), `city4-nort
 
     tar xzf island-sources.tgz -C /tmp           # gives /tmp/island
     python tools/city.py houtbay                 # the squares, 20 s to a few minutes
-    python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/area_land.py houtbay            # levels the ground along streets and lets the player go there
+    python tools/hand_over.py houtbay            # takes out of the older areas what they still draw inside your ring
+    python tools/rivers.py houtbay               # its rivers and streams, with a bridge where a street crosses
+    python tools/tree_sites.py --only houtbay    # which trees stand; without this step none do
     python tools/map_edge.py                     # moves the edge of the map behind the streets drawn past the borders
+    python tools/street_trees.py houtbay         # rows of trees along the streets
+    python tools/islands.py                      # the planted strips in the middle of wide streets
+    python tools/building_uses.py                # what each building is
+    python tools/shops.py                        # and its shops
     node tools/skyline.js                        # the far view, at the end
+
+Run all of them again, in this order, each time `city.py` has written the squares anew. `building_uses.py` and `shops.py` read the open data of the
+whole city: without all of it they drop the uses of other areas, so look at what changed in `city/uses.js` before you commit. A river that is wide
+where it meets the sea needs a gap in the beach: add it to `MOUTHS` in `tools/area_land.py`. How wide and deep each river is, and whether its banks are
+grass or walls, goes into `REACHES` in `tools/rivers.py`.
 
 Then add two script lines to `index.html`: `city/houtbay-land.js` after `city/victoria-land.js`, and `city/houtbay.js` after `city/victoria.js`. The second has to come after `city/rhodes.js`, which takes the last
 area before it for the campus. Give the area a share in `SHARE` in `city/trees.js`.
 
-Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`: that is for the older city, and it rewrites `city/land.js`.
+Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`, and not `rivers.py` without a name: those are for the older city.
 
 ## Shared files
 
@@ -86,6 +97,7 @@ Python needs numpy, scipy, shapely, rasterio, Pillow. Do not run `city.py join`:
 
 ## Before it is ready
 
+* Read `tools/BUILDING_PLACES.md` again: main streets, shopping centres, stations and well known corners are built from pictures of the real ones, never by the rules.
 * Walk and drive the seams, the end of the map and the steepest streets. `gnd(x, z)` must be what the wheels stand on.
 * Run `node tools/check_map.js map.jpg` and look at the picture: it fails when a street or a building lies over the sea.
 * Run `tools/check_overlap.js`, `check_solid.js` and `check_undersides.js` for the new place.

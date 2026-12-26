@@ -40,7 +40,7 @@ function kenilworth(p){
  flat(p,DECK,0x6f7072)
  wing(SHOPS,DECK,HIGH,PANELS,ROOF);wing(NORTH,DECK,8.8,0xbfbdb4,0xcfcdc5)
  let f=grid(9240,8080,.7071,-.7071) // a runs up Doncaster Road, b towards Chichester Road
- for(let [x,z,l,w] of SOLAR){let [a,b]=f.back(x,z);for(let k=0;k<w/2.2;k++){let c=b-w/2+1.1+k*2.2,q=[[a-l/2,c-.95,.18],[a+l/2,c-.95,.18],[a+l/2,c+.95,.55],[a-l/2,c+.95,.55]].map(([u,v,h])=>at3(f,u,v,HIGH+h));face('shell',q,[0,1,0],0x1c2740,15)}}
+ for(let [x,z,l,w] of SOLAR){let [a,b]=f.back(x,z);for(let k=0;k<w/2.2;k++){let c=b-w/2+1.1+k*2.2,q=[[a-l/2,c-.95,.02],[a+l/2,c-.95,.02],[a+l/2,c+.95,.4],[a-l/2,c+.95,.4]].map(([u,v,h])=>at3(f,u,v,HIGH+h));face('shell',q,[0,1,0],0x1c2740,15)}}
  // plant on the roof: vents and cooling units in white boxes
  for(let i=0;i<34;i++){let k=(i*.618)%1,m=(i*.414+.3)%1,x=9176+k*168,z=8018+m*170;if(inside(x,z,SHOPS)&&!SOLAR.some(([u,v,l,w])=>{let [a,b]=f.back(x,z),[c,d]=f.back(u,v);return Math.abs(a-c)<l/2+2&&Math.abs(b-d)<w/2+2}))box_('shell',f,...f.back(x,z),HIGH-.1,2+2*k,1.2+m,1.6+m,0xe4e3dd)}
  // the car ports over the bays along Doncaster Road carry panels as well
@@ -120,7 +120,7 @@ const nearTrack=(x,z,most)=>{ // the nearest track that no train uses: which one
  return best.length>1&&!sidings.used.some(q=>nearest(best[3],best[4],q)[0]<2.7)?best:null}
 function coach(x,z,ux,uz,[side,end,frame]){
  ground(gnd(x,z)+.27);let f=grid(x,z,ux,uz),n=[-uz,ux]
- box_('shell',f,0,0,.5,LONG-.5,.5,2.2,0x2c2e30);for(let a of [-6.4,6.4])box_('trim',f,a,0,0,2.9,.75,2,0x1c1d1e)
+ box_('shell',f,0,0,.5,LONG-.5,.5,2.2,0x2c2e30);for(let a of [-6.4,6.4])box_('trim',f,a,0,-.3,2.9,1.05,2,0x1c1d1e)
  for(let k of [-1,1]){let [X,Z]=f.at(0,k*1.38),[u,v]=[n[0]*k,n[1]*k];strip('shell',X,Z,LONG,u,v,1,1.85,side);strip('shell',X,Z,LONG,u,v,2.72,3.3,side);panel(store('shell',X,Z),X,Z,Y+1.85,Y+2.72,LONG,u,v,C3(0x1d262d),[1.57,.2,.05,0],[22,.3,frame,0],.87)
   let [E,G]=f.at(k*LONG/2,0);strip('shell',E,G,2.76,ux*k,uz*k,1,3.3,end);panel(store('trim',E,G),E+ux*k*.03,G+uz*k*.03,Y+2,Y+2.85,2.1,ux*k,uz*k,C3(0x1d262d),[.7,.04,.05,0],[22,.3,111,0],.85)
   face('shell',[at3(f,-LONG/2,k*1.4,3.28),at3(f,LONG/2,k*1.4,3.28),at3(f,LONG/2,k*.85,3.72),at3(f,-LONG/2,k*.85,3.72)],[n[0]*k,1.2,n[1]*k],0xb4b7b4)
@@ -156,7 +156,7 @@ const FRONTS=[ // a point in the building, and what it looks like
  // Belvedere Road, by the corner of Wyndover Road: white upper floor over a row of shops, and the black one across the street
  [9128,6782,{...plain,floors:2,high:3.7,wall:0xf0eee7,trim:0x8fa2ad,roof:0x8a4a36,flat:false,kind:1,bay:3.6,frac:.42,sill:1,head:2.4,dark:1,cover:'posts',board:0xf0eee7,slab:0xe9e6dc,on:['Belvedere Road','Milldene Avenue'],shops:['Edo Sushi','Snoekies','Chaos Computers','Nice \'N Spicy']}],
  [9150,6808,{...plain,floors:3,high:3.9,wall:0x2b2e30,trim:0x1c1e20,kind:3,bay:4.6,frac:.9,sill:.5,head:3.5,dark:1,top:.7,cover:0,board:0x2b2e30,on:['Belvedere Road'],shops:['Seattle Coffee Co','Architects','Gym']}],
- [9083,6806,{...plain,floors:1,high:5.4,wall:0xddd9cd,trim:0xc9c4b5,kind:0,top:.8,board:0x1f1c18,slab:0xcfcabb,on:['Belvedere Road'],shops:['Spirit O Sphere','Harrington\'s','Dry Cleaners']}],
+ [9083,6806,{...plain,floors:1,high:5.4,wall:0xddd9cd,trim:0xc9c4b5,kind:0,top:.8,board:0x1f1c18,slab:0xcfcabb,on:['Belvedere Road'],shops:['Spirit O Sphere','Spirit O Sphere','Harrington\'s','Dry Cleaners']}],
  [9065,6817,{...plain,floors:1,high:5.2,wall:0xb5b3ac,trim:0x9a9c9c,kind:0,top:.3,board:0xb2302a,slab:0x8d8f8e,on:['Belvedere Road'],shops:['Belvedere Cafe','Carpets']}],
  [9054,6828,{...plain,look:'main',flat:false,floors:1,high:3.4,wall:0xe8e4d8,trim:0x3d7a34,roof:0x5b5f62,kind:0,board:0x27337a,on:['Belvedere Road'],shops:['Pharmacy']}],
  // Red Cross War Memorial Children's Hospital

@@ -174,7 +174,7 @@ GONE = {'east': [RIVERLANDS((-320, 10), (-320, 300), (-60, 300), (-60, 178), (-1
 # Streets without a name of their own, by a point that each passes: metres between the kerbs
 WIDE = {'east': [((8262.9, 1985), 8.3), ((8257.6, 1992), 6.5)]}
 # Circles that the map draws without saying what they are: the middle, metres to the centre line of the road round it, metres between its kerbs. Traffic goes round clockwise
-CIRCLES = {'east': [((8242.7, 1935.3), 14.7, 11), ((8250.5, 1787), 12.5, 10)]}
+CIRCLES = {'east': [((8242.7, 1935.3), 14.7, 9.9), ((8250.5, 1787), 12.5, 9.9)]}  # from 10 on they would get lanes
 PARKING = {'east': .4}  # where the car parks get painted bays, and the share of them that is taken
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 FREEWAYS = ('east',)  # where class motorway gets a tar shoulder with a yellow and a white line, and no pavement, kerb or name plate
@@ -481,7 +481,9 @@ def riverlands_paving(R):
     square_ = here((-32, 74), (-32, 126), (3, 126), (3, 70)).difference(roads)
     lawns = [Polygon([(8281, 1820), (8326, 1811), (8330, 1838), (8292, 1848), (8283, 1840)]), Polygon([(8158, 1822), (8205, 1808), (8250, 1806), (8259, 1843), (8240, 1853), (8205, 1853), (8160, 1852)]).difference(kerbs)]
     islands = closed(halves, 5).difference(halves).difference(circles[0].buffer(20)).difference(circles[1].buffer(20))
-    return [*((7, c.buffer(r)) for c, r in zip(circles, (6.4, 4.2))), *((1, c.buffer(r + 2.8)) for c, r in zip(circles, (6.4, 4.2))), *((2, g) for g in brick), (3, roads.intersection(blocks)), (13, islands), *((5, g.difference(roads)) for g in paths), (3, square_), (3, court), *((7, g) for g in lawns)]
+    drives = shapely.union_all([flat(p, w, 0, 'flat') for n, w, p, way, *_ in R if n in ('', 'Gogosoa Street') and way and LineString(p).distance(Point(8280, 1880)) < 420])
+    between = closed(drives, 5).difference(drives)  # no slivers of grass in the middle strips
+    return [*((7, c.buffer(r)) for c, r in zip(circles, (6.4, 4.2))), *((1, c.buffer(r + 3.4)) for c, r in zip(circles, (6.4, 4.2))), *((2, g) for g in brick), (3, roads.intersection(blocks)), (13, islands), (1, between), *((5, g.difference(roads)) for g in paths), (3, square_), (3, court), *((7, g) for g in lawns)]
 
 
 LAID = {'east': riverlands_paving}  # paving that goes on top of streets and pavements
@@ -634,6 +636,10 @@ def build(name):
         p = Point(x, z); k = [q for q in st.query(p.buffer(26)) if own[q] != skip]
         return min([segs[q].distance(p) - half[q] for q in k], default=99)
     clear = lambda x, z, d: not len(ht.query(Point(x, z).buffer(d), predicate='intersects'))
+    rank = np.array([w * 1e4 + min(LineString(p).length, 9e3) - i * 1e-3 for i, (n, w, p, *_) in enumerate(R)])
+    def shared(x, z, i, edge=False):
+        """Is this spot of a freeway on the tar of another road as well, where a ramp joins it? There the bigger one keeps its lane lines, and neither its edge lines."""
+        p = Point(x, z); return any(own[q] != i and (edge or rank[own[q]] > rank[i]) and segs[q].distance(p) - half[q] < -1.2 for q in st.query(p.buffer(9)))
     rnd = lambda x, z, k=0: (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
     stops = [x['w'] for x in rows['infrastructure'] if x['class'] in ('bus_stop', 'crossing', 'traffic_signals') and x['w'].geom_type == 'Point']
     stops_t = STRtree(stops); signs = []
@@ -679,9 +685,10 @@ def build(name):
             if open_ and w >= 7:
                 if way and w >= 10:
                     if k % 9 in (0, 5):  # lane lines: 1.5 m with gaps of 3 m
-                        for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
+                        for e in (-w / 6, w / 6):
+                            if not (fast[i] and shared(x + e * co, z - e * s, i)): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
                 elif way and n in MAIN.get(name, ()):  # two lanes
-                    if k % 9 in (0, 5): add('marks', x, z, round(r, 3), 1.5, .11, 0)
+                    if k % 9 in (0, 5) and not (fast[i] and shared(x, z, i)): add('marks', x, z, round(r, 3), 1.5, .11, 0)
                 elif not way:
                     if w >= 11.5 and k % 9 in (0, 5):  # four lanes
                         for e in (-w / 4, w / 4): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
@@ -693,7 +700,8 @@ def build(name):
                 for e in (.7 - w / 2, w / 2 - .7): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .12, 1)
             if fast[i] and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # keep left: yellow along the left edge, white along the middle
                 q = w / 2 - (.8 if w <= 7 else .1)
-                for e, colour in ((q, 1), (-q, 0)): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .14, colour)
+                for e, colour in ((q, 1), (-q, 0)):
+                    if not any(shared(x + e * co + t * s, z - e * s + t * co, i, True) for t in (-2, 0, 2)): add('marks', x + e * co, z - e * s, round(r, 3), 4.05, .14, colour)
             if way and n in MIDDLE.get(name, ()) and not fast[i] and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # a main road in two halves has the yellow line too
                 add('marks', x + (w / 2 - .45) * co, z - (w / 2 - .45) * s, round(r, 3), 4.05, .1, 1)
             lamp += 1; cars += 1

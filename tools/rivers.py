@@ -158,6 +158,11 @@ def main(*only):
     folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
         text = open(f, encoding='utf8').read(); at = text.index('{'); data, end = json.JSONDecoder().raw_decode(text, at); tiles[k] = [f, text[:at], data, text[end:], False]
+    if only:  # bridges, weirs and trees in the middle of a river that Google took for small houses
+        wet = shapely.union_all([l for *_, l, _ in courses(gp, world, shape)]); shapely.prepare(wet)
+        for (k, *_), t in tiles.items():
+            stay = [b for b in t[2]['B'] if k not in only or b[3] or b[1] > 100 or len(b[2]) < 3 or not wet.intersects(Polygon(b[2]).buffer(0))]
+            if len(stay) < len(t[2]['B']): print('not a house', [[round(v) for v in b[2][0]] for b in t[2]['B'] if b not in stay]); t[2]['B'] = stay; t[4] = True
     homes = [Polygon(b[2]).buffer(0) for t in tiles.values() for b in t[2]['B'] if len(b[2]) > 2 and b[5] != 'roof']; ht = STRtree(homes)
     pave = lambda w: 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     streets = [LineString(p).buffer(w / 2 + pave(w) - .05, cap_style='flat') for a in areas for _, w, p, *_ in a['R'] if len(p) > 1]
