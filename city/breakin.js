@@ -349,7 +349,8 @@ const FIRES=[[0,13],[.07,24],[.24,66],[.4,58],[.75,34],[1.1,27]],SWELL=[[0,.5],[
 const NOTES=[[82,.9,.03],[164,.8,.022],[330,.55,.014],[690,.35,.008],[1450,.16,.004]] // hertz, how loud, and in how many seconds each fades
 function fire(kind){
  if(!motorCtx)return
- let {tone,loud}=CITY.garage.spec(kind),long=1.1,n=Math.round(RATE*.09),pace=through(FIRES),swell=through(SWELL)
+ let {tone,loud,full}=CITY.garage.spec(kind),long=1.1,n=Math.round(RATE*.09),pace=through(FIRES),swell=through(SWELL)
+ if(full&&CITY.v12.start){voice(CITY.v12.start,.45*loud);return} // the supercar has an engine of its own
  // three strokes that differ in their rasp, and then many of them one after another
  let strokes=[0,1,2].map(()=>Float32Array.from({length:n},(_,i)=>{let u=i/RATE,s=.3*(Math.random()*2-1)*Math.exp(-u/.009);for(let [f,a,k] of NOTES)s+=a*sin(2*PI*f*(.6+.4*tone)*u)*Math.exp(-u/k);return s*Math.min(1,u/.001)}))
  voice(made(long,d=>{

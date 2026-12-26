@@ -37,7 +37,9 @@ function make(g){
 // ---------------------------------------------------------------- what is always there
 const FEW=400,LEAST=220 // seen up to 400 times its radius away, some five points on a screen, but at least this far
 // Flat things are lost sooner: road paint, and streets and lawns, which have the plain hills under them. Something else
-// can bring its own limit in metres in userData.within.
+// can bring its own limit in metres in userData.within. A mesh of many copies (InstancedMesh) is left alone unless it
+// has userData.range: from how far to how far away it is drawn. Two of them, a fine one up to where a plain one begins,
+// save most of the work for things that are seen from far.
 const PAINT_WITHIN=1200,GROUND_WITHIN=4500
 const things=[],tiles=[],at=new T.Vector3()
 // late: what a landmark that came later has put into the scene
@@ -46,7 +48,8 @@ function gather(late){
  let look=o=>{
   if(o===car||whole.has(o)||o.visible===false||o.userData.moves)return
   for(let c of o.children)look(c)
-  let g=o.geometry;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||[o.material].flat()[0].isShaderMaterial)return
+  let g=o.geometry,range=o.userData.range;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh&&!range||[o.material].flat()[0].isShaderMaterial)return
+  if(range){if(!o.boundingSphere)o.computeBoundingSphere();things.push({o,ball:o.boundingSphere,on:true,from:range[0],within:range[1]});return}
   if(o.userData.tile){tiles.push({o,fine:g,coarse:null});return}
   // without a name for its shape and always drawn, it may be a shape that is filled in during play. One with
   // polygonOffset, such as the tyre marks, has to say so itself with userData.moves
@@ -86,7 +89,7 @@ CITY.distance=(x,z)=>{
  // by layer, because `visible` belongs to whoever made the thing. The place is read each time, as some of them move
  for(let t of things){
   let {o,ball}=t;at.copy(ball.center).applyMatrix4(o.matrixWorld);let r=ball.radius*o.matrixWorld.getMaxScaleOnAxis(),d=hypot(at.x-x,at.z-z)-r,far=Math.min(t.within,Math.max(LEAST,r*FEW))
-  let on=d<(t.on?far*1.05:far);if(on!==t.on){t.on=on;on?o.layers.enable(0):o.layers.disable(0)}}
+  let on=d<(t.on?far*1.05:far)&&d>=(t.from||-1e9);if(on!==t.on){t.on=on;on?o.layers.enable(0):o.layers.disable(0)}}
  let made=0
  for(let t of tiles){
   let {center:c,radius:r}=t.fine.boundingSphere,d=hypot(c.x-x,c.z-z)-r,g=t.fine

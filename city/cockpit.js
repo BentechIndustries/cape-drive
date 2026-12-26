@@ -101,10 +101,10 @@ const LINED=new T.Color(0x54575b),toward=(from,to,dt,k)=>from+(to-from)*(1-Math.
 function pose(dt){
  // within: how far the eyes are in the car. Something between none and all of the way while they get in or out, see city/boarding.js
  let within=CITY.board?.inside??+(view===INSIDE&&!walk),on=within>0,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
- room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
+ room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on&&!ours.wheel;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
  if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=there+(here*(.14+.86*skyU.day.value)-there)*within
  if(within!==lit){lit=within;carMats.lining.color.setHex(0x17181a).lerp(LINED,within)}
- if(!on)return
+ if(!on||ours.wheel)return // the supercar has a display instead
  let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]/ours.geared),gas=keys.w||keys.arrowup
  revving=toward(revving,850+(shiftTime>0?.75:1)*5300*share+(gas?250:0),dt,9)
  speedo.rotation.z=SWEEP-2*SWEEP*clamp(measured*3.6/TOP,0,1);revs.rotation.z=SWEEP-2*SWEEP*clamp(revving/1000/REVS,0,1)

@@ -636,7 +636,7 @@ const arena={
   if(!paused){
    let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n)
    rounds(dt);if(!arena.on)return
-   CITY.combat.step(dt);CITY.plates.step();follow(dt);crowdBegin();CITY.bodies.step(people,dt)
+   CITY.combat.step(dt);CITY.plates.step();follow(dt);crowdBegin(dt);CITY.bodies.step(people,dt)
    for(let h of [...people]){skollie(h,dt);if(h.leave){h.leave=false;people.splice(people.indexOf(h),1);CITY.combat.brawlers.delete(h);h.brawl=null;h.rag=null}else drawWalker(h)}
    crowdEnd()
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()

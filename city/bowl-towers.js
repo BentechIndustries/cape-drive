@@ -39,7 +39,7 @@ function pepperFoot(f,end,Y){
   on('trim',w,3.65,.1,foot(6)-.4,5.3,1.02-foot(6)+.4,.3,0x4d6343);on('trim',w,3.65,.08,1.02,5.3,.08,.5,0xb98d5c)
   for(let i=0;i<5;i++){on('trim',w,1.6+i*1.05,-.3,2.55,.24,.22,.24,0xf2d9a0)}
   on('trim',w,3.65,-.44,1.35,4.9,.9,.08,0x5b4433);for(let t of [2.3,4.95])on('trim',w,t,.02,1.1,.09,HEAD-1.1,.09,BROWN)
-  let look=grid(...f.at(.42,.5),-f.uz,f.ux);box_('trim',look,0,-.03,1.95,.94,.5,.05,0x17191a);words("RUBY'S",grid(...f.at(.49,.5),f.uz,-f.ux),0,2.2,.8,.24,'#f0ece2')}
+  let look=grid(...f.at(.42,.5),-f.uz,f.ux);box_('trim',look,0,-.03,1.95,.94,.5,.05,0x17191a);words("RUBY'S",grid(...f.at(.49,.5),-f.uz,f.ux),0,2.2,.8,.24,'#f0ece2')}
  for(let k=1;k<6;k++){let a=PIERS[k]+.5,b=PIERS[k+1]-.5,l=b-a,g=side(f,'r',-.42,a,b),n=6
   strip('shell',g.x,g.z,g.l,g.nx,g.nz,SILL,HEAD,BROWN,3,[l/n,.97,.06,3.06],k*.17,99)
   for(let i=0;i<=n;i++)on('trim',w,a+.05+i*(l-.1)/n,-.36,SILL,i%3?.09:.16,HEAD-SILL,.14,BROWN);on('trim',w,(a+b)/2,-.36,HEAD-.22,l,.22,.14,BROWN)
