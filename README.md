@@ -350,17 +350,33 @@ Very rarely somebody runs up to the Golf while it stands still, drags you out an
 * E pulls them out again whenever the Golf is held up beside you.
 * Otherwise they drive 450 m or more, down the middle of the road, the wrong way up one-way streets and past red lights, and leave the car there. It is the red dot on the map. **Drive** at the top or H brings it back to you, as always.
 
-They can look like anyone on the street. Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
+They are poor people of the city, as [robbers](#dangerous-streets) are, see [Who is on the street](#who-is-on-the-street). Hitting one does not count towards the armed response. The Golf keeps its own physics, with `steerFor` pressing the keys. If it gets stuck in a narrow place more than 70 m from the player, `slipPast` puts it on the other side.
 
-## Muggers
+## Dangerous streets
 
-Very rarely somebody on the street walks straight up to the player and attacks. The chance is 1% for every 20 minutes on foot, the same as for carjackers at the wheel, or about once in 33 hours. `CHANCE` and `EVERY` at the top of `city/mugging.js` set it. To see one at once, get out of the car and type `CITY.mugging.now()` in the browser's console.
+How dangerous a street is follows the police figures of its area, the hour, and the places Capetonians know to avoid. `city/danger.js` works it out and makes the street show it. Mostly nothing happens. `CITY.danger.risk(x,z)` gives the risk from 0 to 1.
 
-* A line at the top warns of them from 13 m away. They go for the player from 5 m.
-* Run with Shift, get in the car, or fight. From there on it is an ordinary fight, so all the moves work and some of them give up when badly hurt.
-* It can be any passer-by in view. If there is nobody, as at night, someone comes from out of sight, and is gone again afterwards.
-* Hitting them does not count towards the armed response, and people nearby run instead of joining in.
-* It only happens on foot, near a street and with no other fight or armed response going on. Never in the mall or in a mission.
+* **Where:** every suburb has a number in `AREA` in `city/who.js`, after the robberies reported there. The city centre has 1, Salt River .85 and the V&A Waterfront .05. `SPOTS` adds the places that keep coming up in the news: Strand Street at Long Street, the Golden Acre, the Station deck, the Grand Parade, Lower Church Street and its bridge, and on the mountain Military Road, Signal Hill, Tafelberg Road and the paths to the King's Blockhouse. Round the station and on the mountain people are robbed by day as well.
+* **When:** `HOURS`. Most street robberies are reported from 5 to 7 in the morning and from 7 to 9 in the evening. After 11 there are few, but then hardly anybody is out, so whoever still is runs the highest risk. By day the risk is a fifth of that, but a bad street still feels like one (`DAYTIME`).
+* **The street:** after dark some lamps are dead and some fail, most of them where people are poor. Up to 55% fewer people are out than in a safe street, except where the bars are (`BARS`), and they walk up to 30% faster. The town goes quiet. Now and then dogs, a siren, breaking glass, a car alarm or somebody whistling can be heard from a few streets away, and very rarely a shot.
+* **People:** passers-by look round after you. Men stand on a corner and talk. When you come near they stop, turn round and watch you pass, every time after dark and in the worst streets by day too. Elsewhere some of them greet you.
+* **What may be nothing:** every minute or two, in a bad street, somebody walks behind you for a while, looks away or takes out a phone when you turn round, and waits when you wait. Or somebody comes straight at you and walks past, warns you, or snatches a phone from a passer-by. Stop that thief and he drops it. `EVENTS` has the chances.
+* **At the wheel:** in a bad street at night somebody may try the door of a car that stands still and look in. About three in ten smash the window and take the phone. Drive off and he is left standing. Being thrown out of the car is another matter and stays as rare as it was, see [Carjackers](#carjackers).
+
+### The robbery
+
+Two to four men who don't seem to know each other, one to three on the mountain. One waits ahead with his phone in his hand, the others come from behind and close in at a walk. The first can't come before you have been on foot for two and a half minutes, and after one there is quiet for 8 to 12 minutes. In the worst street at the worst hour it takes another seven on average, and far longer anywhere else (`WORST`, `REST`). They stay away while guards, police or many people are near, and about one time in five they just walk past.
+
+* **Leave early:** run while they are still closing in and most of the time they let you go.
+* **Stand still** for about three seconds and they take the phone and run.
+* **Run** with Shift and they come after you for some ten seconds, nearly as fast as you are.
+* **Fight** with F. Then it is a fight like any other, see [Fighting](#fighting).
+* **Without a phone** there is no map, no route and no car that comes when called, for just under three minutes. Knock down the one who has it, and it is back at once.
+* Hitting them does not count towards the armed response.
+
+To see one of these without the wait, get out of the car and type `CITY.danger.now()` in the browser's console, or `CITY.danger.now('tail')`, `'toward'`, `'snatch'` or `'corner'`, and at the wheel of a car that stands still `'window'`.
+
+Sources: police figures for April 2025 to March 2026 as repeated by [safe-suburb.pages.dev](https://safe-suburb.pages.dev/western-cape/city-of-cape-town/cape-town-central/), the hours from the [Institute for Security Studies](https://africaportal.org/wp-content/uploads/2023/05/Hotspot_policing_for_murder_and_robbery-1.pdf), the places from [People's Post](https://novanews.co.za/peoplespost/?p=44977), the [Cape Times](https://iol.co.za/capetimes/news/2024-12-18-cyclists-ride-in-fear-as-criminal-attacks-spike-on-lower-church-street-routes/) and the Daily Maverick of December 2023 and January 2024. What the game makes of them, such as how often something happens, is made up.
 
 ## Car guards
 
@@ -779,9 +795,29 @@ The map goes on from Newlands to the edge of Kenilworth: 41 km of streets and ab
 
 ## People
 
-Twelve bodies walk, jog, stand, sit and lie down. All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. In a limp body the trunk, head, arms and legs have thickness (`RAG_PARTS`, measured from each mesh) and can't pass through each other, and knees and hips only bend as far as they go (`solidRag`).
+Twelve bodies walk, jog, stand, sit and lie down, and seven more wear worn-out clothes (`city/worn-data.js`). All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. In a limp body the trunk, head, arms and legs have thickness (`RAG_PARTS`, measured from each mesh) and can't pass through each other, and knees and hips only bend as far as they go (`solidRag`).
 
-`tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it.
+`tools/people` holds the scripts that made the `PEOPLE_PACK` block. They need NumPy, SciPy, Pillow, Blender 4 and the `data` folder of MakeHuman 1.1.1. Run `build.py <data> out`, then `blender -b -P lod.py -- out <names from cast.py>`, then `pack.py`, all from that folder with an empty `out` in it. For the seven in worn clothes give the names that start with `w` in `cast.py` to both: `build.py <data> out w1 w2 …`, `lod.py -- out w1 w2 …`, then `pack.py worn`, and put the `worn-data.js` it makes into `city`. `folk` has them from number 40.
+
+### Who is on the street
+
+South Africa is one of the most unequal countries in the world, and the streets of the game show it as it is. Who walks where, who is poor and who does which work follows the census and Stats SA, suburb by suburb and hour by hour, and nobody is spread evenly to make it look fairer. `city/who.js` holds the numbers and picks everybody: residents, people at work, visitors, those who have nowhere to be, robbers, and the shoppers in the malls. A few hours later somebody else walks there.
+
+* **Who lives where:** each suburb of the 2011 census, scaled to the 2022 count of its police area. In Bo-Kaap 82% are Coloured, in Woodstock 51%, in Camps Bay 85% are White.
+* **Who is poor:** below the lower poverty line are 43.8% of Black African people, 24.6% of Coloured, 5.8% of Indian or Asian and 1.4% of White people. In Gardens that makes six in ten of the Black African residents and one in fifty of the White ones.
+* **Who comes in to work** in shops, kitchens, homes and on building sites: 43% Black African, 51% Coloured, 4% White. In offices 15% are White. In the morning they fill streets where few of them could afford to live.
+* **How it shows:** by clothes. Poor people wear faded hoodies, old jackets and overalls, stained and a size too large, and worn-out shoes. Four in five have one of the seven bodies made for that.
+* **Robbers and carjackers** get no mix of their own. They come from the poor people of Cape Town, 69% Black African, 30% Coloured and 1% White, and look like the rest of them. Most people in worn-out clothes do nothing at all, so what gives a robber away is what he does.
+* **After dark** fewer women walk alone (`WOMEN`).
+
+| | Black African | Coloured | Indian or Asian | White |
+|---|---|---|---|---|
+| Cape Town, 2022 | 45.7% | 35.0% | 1.6% | 16.2% |
+| Below the lower poverty line, whole country, 2023 | 43.8% | 24.6% | 5.8% | 1.4% |
+| Poor people in Cape Town, worked out from the two | 69% | 30% | 0.3% | 0.7% |
+| Average income of a household, whole country, 2023 | R143,632 | | | R676,375 |
+
+Sources: [Census 2022 for the city](https://resource.capetown.gov.za/documentcentre/Documents/City%20research%20reports%20and%20review/2022_Census_Cape_Town_profile.pdf) and by police area, such as [Woodstock](https://www.capetown.gov.za/media/51xhfxrw/police_precinct_woodstock-census2022.pdf), the city's profiles of the 2011 census by suburb, such as [Salt River](https://resource.capetown.gov.za/documentcentre/Documents/Maps%20and%20statistics/2011_Census_CT_Suburb_Salt_River_Profile.pdf), Stats SA on [poverty](https://www.statssa.gov.za/publications/Report-03-10-31/Report-03-10-312023.pdf) and [income](https://statssa.gov.za/publications/P0100/IES_2023_Media_Media_Presentation_Final.pdf), and for jobs the 26th report of the Commission for Employment Equity. Estimates of our own: how the people on a street divide into residents, workers, visitors and the rest by the hour (`WHY`), how many of those at work wear worn-out clothes, the share of women by the hour, and who the visitors are.
 
 ## Trees
 
@@ -816,7 +852,7 @@ To rebuild the Sea Point and Green Point candidates, run `python tools/trees.py`
 
 ## Credits
 
-[Three.js](https://threejs.org/) renders the scene. The tyre sounds are cut from recordings on Freesound, each marked Creative Commons 0 on its own page: [car park skiding corner.wav](https://freesound.org/s/178889/) by martian for fast bends, and for hard braking [car screech](https://freesound.org/s/233557/) and [car screech 2](https://freesound.org/s/233558/) by waveplaySFX, handbrake turns in a [Volvo](https://freesound.org/s/76804/), [again](https://freesound.org/s/76806/), and a [Nissan](https://freesound.org/s/71741/) by audible-edge, [Old Auto Tire Skids](https://freesound.org/s/481677/) and [Old Auto In and Skid to Stop](https://freesound.org/s/481692/) by craigsmith, and [Tires Squeaking](https://freesound.org/s/104026/) by RutgerMuller. The gravel is [a car on a dirt road](https://freesound.org/s/685230/) by felix.blume. The splashes of feet in water are cut from [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) by rubberduck, Creative Commons 0, and the footsteps and wheels on grass and grit from [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney, Creative Commons 0. What is knocked over sounds like recordings that are also CC0: [Metal clang sounds](https://opengameart.org/content/metal-clang-sounds) by bart, [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) by rubberduck, and Impact Sounds and RPG Audio by [Kenney](https://kenney.nl). [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0.
+[Three.js](https://threejs.org/) renders the scene. The tyre sounds are cut from recordings on Freesound, each marked Creative Commons 0 on its own page: [car park skiding corner.wav](https://freesound.org/s/178889/) by martian for fast bends, and for hard braking [car screech](https://freesound.org/s/233557/) and [car screech 2](https://freesound.org/s/233558/) by waveplaySFX, handbrake turns in a [Volvo](https://freesound.org/s/76804/), [again](https://freesound.org/s/76806/), and a [Nissan](https://freesound.org/s/71741/) by audible-edge, [Old Auto Tire Skids](https://freesound.org/s/481677/) and [Old Auto In and Skid to Stop](https://freesound.org/s/481692/) by craigsmith, and [Tires Squeaking](https://freesound.org/s/104026/) by RutgerMuller. The gravel is [a car on a dirt road](https://freesound.org/s/685230/) by felix.blume. The splashes of feet in water are cut from [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) by rubberduck, Creative Commons 0, and the footsteps and wheels on grass and grit from [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney, Creative Commons 0. What is knocked over sounds like recordings that are also CC0: [Metal clang sounds](https://opengameart.org/content/metal-clang-sounds) by bart, [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) by rubberduck, and Impact Sounds and RPG Audio by [Kenney](https://kenney.nl). [Poly Haven](https://polyhaven.com/) supplied CC0 material scans and the Kloofendal sky. The driving model draws on [vltansky/zp](https://github.com/vltansky/zp), including its steering spring and slip response. The people are built from [MakeHuman](https://static.makehumancommunity.org/about/license.html) bodies, clothes, hair and skins, which the project shares under CC0. The sounds of the night are from Freesound, all Creative Commons 0: [dogs barking far away](https://freesound.org/s/705299/) and a [shot at night](https://freesound.org/s/396191/) by felix.blume, a [distant police siren](https://freesound.org/s/572365/) by TRP and [BottleSmash](https://freesound.org/s/610984/) by thebluedud. Whistles and car alarms are made in the page.
 
 One-way street directions, used for moving traffic and parked cars, come from OpenStreetMap through `tools/one_way.py`.
 

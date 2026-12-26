@@ -123,5 +123,5 @@ function change(hidden,jump){
  turn+=40}
 // index.html sets out the first people before it knows this file
 function all(){for(let list of [people,indoors])for(let h of list)if(!h.why&&!h.tough&&!h.guard&&!h.crew&&!h.manner){dress(h);pose(h)}}
-return {numbers:{GROUPS,AREA,ELSE,POOR,NEED,WORK,OFFICE,OUT,WHY,WORN,WOMEN,DRIVE},at,person:person_,poor,robber:h=>wear(h,poor({worn:true})),wear,dress,change,all,ours,bodies}})()
+return {numbers:{GROUPS,AREA,ELSE,POOR,NEED,WORK,OFFICE,OUT,WHY,PLACE,WORN,WOMEN,DRIVE},at,person:person_,poor,robber:h=>wear(h,poor({worn:true})),wear,dress,change,all,ours,bodies}})()
 CITY.who.all()

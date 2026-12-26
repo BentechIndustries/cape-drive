@@ -20,16 +20,16 @@ let clock=0
 
 // ---------------------------------------------------------------- how dangerous
 // x, z, how many metres round it, how much more dangerous than the streets about it, and the least it counts at any hour,
-// because on the mountain people are robbed by day as well. Sources are in README.md.
+// because round the station and on the mountain people are robbed by day as well. Sources are in README.md.
 const SPOTS=[
- [3349,503,110,.2,0],[3529,663,130,.2,.2], // Strand Street at Long Street, and the Golden Acre
- [3760,800,170,.2,.2],[3640,1010,120,.15,.2], // the Station deck and the Grand Parade
+ [3349,503,110,.2,.25],[3529,663,130,.2,.35], // Strand Street at Long Street, and the Golden Acre
+ [3760,800,170,.2,.35],[3640,1010,120,.15,.3], // the Station deck and the Grand Parade
  [5903,988,160,.25,.3], // Lower Church Street and its bridge
  [2259,392,170,.3,.35],[1660,133,260,.2,.35], // Military Road and the road up Signal Hill
  [960,2980,280,.2,.35],[6856,4090,260,.15,.35]] // Tafelberg Road, and the paths from Rhodes Memorial to the King's Blockhouse
 // Most robberies in the street are reported from 5 to 7 in the morning and from 7 to 9 in the evening. After 11 there are
 // few, but then hardly anybody is out, so for somebody who is the risk is highest
-const HOURS=[[0,1],[4,1],[5.5,.95],[7,.55],[8,.22],[10,.14],[16,.15],[18,.35],[19.5,.62],[21,.85],[23,1]]
+const HOURS=[[0,1],[4,1],[5.5,.95],[7,.55],[8,.28],[10,.2],[16,.2],[18,.38],[19.5,.62],[21,.85],[23,1]]
 const known=new Map()
 function area(x,z){ // of the suburb, blended over 45 metres where two of them meet
  let i=Math.round(x/20),j=Math.round(z/20),k=i*8192+j,v=known.get(k)
@@ -40,6 +40,7 @@ function place(x,z,now=hour){ // [where, when]
  return [Math.min(1,area(x,z)+more),Math.max(least,shareAt(HOURS,now))]}
 const risk=(x,z,now)=>{let [a,b]=place(x,z,now);return a*b}
 let mood=0,company=0,guarded=false,threat=0 // threat: how close somebody is who may be after the player
+const DAYTIME=.42 // how much of a bad street can be felt at the safest hour
 const near=[] // everybody within NEAR metres
 const NEAR=26,COMPANY=[1.25,.09,.35] // on a street full of people it hardly happens
 
@@ -51,12 +52,12 @@ function fault(x,z){
 function lamp(o){ // o: a line of lights9. How much light it gives now
  let k=o.fault??=fault(o[0],o[1]);if(k<=1)return k
  let t=(clock/(9+7*(k%1))+k*5)%1;return t<.34?0:t<.44?hash(Math.floor(clock*14),k)<.5?0:.6:1}
-// People who live or work here see to it that they are home before dark. For outNow() in index.html
-const HOMEWARD=[[0,1],[5,1],[6.5,0],[18,0],[20.5,.8],[22,1]],EMPTY=.55
+// People who live or work here see to it that they are home before dark. For outNow() in index.html. Not where the bars are
+const HOMEWARD=[[0,1],[5,1],[6.5,0],[18,0],[20.5,.8],[22,1]],EMPTY=.55,BARS=new Set(['Long Street','Kloof Street','Bree Street','Lower Main Road'])
 let evening=0,seen=null
 function out(h){
  if(seen!==hour){seen=hour;evening=shareAt(HOMEWARD,hour)}
- return 1-EMPTY*evening*(h.unsafe??=area(h.homeX,h.homeZ))}
+ return 1-EMPTY*evening*(h.unsafe??=BARS.has(roadAt(h.homeX,h.homeZ)[1]?.n)?0:area(h.homeX,h.homeZ))}
 // and those who are still out walk faster
 const HURRY=.3
 function hurry(h){if(!h.path||h.run||h.brawl||h.manner||h.fare||h.rag||!h.why)return;h.pace0??=h.speed;h.speed=h.pace0*(1+HURRY*mood*(mood>.35))}
@@ -99,7 +100,7 @@ const NOISES=[
 let shotAt=-999,noise=chance(10,25)
 function noises(dt){
  if((noise-=dt)>0)return
- noise=chance(9,30)/clamp(mood,.12,1);if(mood<.18)return
+ noise=chance(9,30)/clamp(mood,.12,1)*(night<.5?2:1);if(mood<.18)return
  let list=NOISES.filter(o=>!o.when||o.when()),n=Math.random()*list.reduce((s,o)=>s+o.w,0);for(let o of list)if((n-=o.w)<0)return o.go()}
 // Under everything a very low note, which grows as somebody comes nearer, and near the end a heart
 let hum=null,beat=0
@@ -206,21 +207,21 @@ function stares(){
   h.manner=eyes;h.eyesOn='you';staring.set(h,clock+chance(2.5,7));if(staring.size>=MOST())return}}
 
 // ---------------------------------------------------------------- men on a corner
-// They stand together and talk, and stop when the player comes near. By day they greet, and anybody can be among them.
+// They stand together and talk, and stop when the player comes near. By day some greet, and anybody can be among those. sour: these don't.
 const groups=[],HEARS=14
 function gather(){ // one try at a place on a pavement by a wall, out of sight
  let p=me(),r=Math.random()*2*PI,d=chance(42,95),x=p.x+d*sin(r),z=p.z+d*cos(r),kerb=roadAt(x,z)[0]
  if(kerb<1.2||kerb>7||!level(x,z)&&Math.abs(gnd(x,z)-gnd(p.x,p.z))>14||deckAt(x,z,1e9)||!hidden(x,z)||groups.some(g=>hypot(g.x-x,g.z-z)<45))return
  if(area(x,z)<.3||![[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]].every(([u,w])=>openGround(x+u,z+w)&&offRoad(x+u,z+w)&&!fight.blocked(x+u,z+w)))return
  let wall=[0,1,2,3,4,5,6,7].find(i=>houseAt(x+3*sin(i*PI/4),z+3*cos(i*PI/4)));if(wall===undefined)return
- let late=night>.5,n=any([2,2,3,3,4]),g={x,z,men:[],late,turn:0,near:false,least:99,done:false},from=Math.random()*2*PI,l=[0,0,.46,.58,.68][n]
- for(let i=0;i<n;i++){let a=from+i*2*PI/n,h=somebody(x+l*sin(a),z+l*cos(a),late||Math.random()<.5?man(x,z):CITY.who.person(x,z));h.r=h.stand=a+PI;h.mates=g;h.manner=stander;h.rests=any([pocket(h),pocket(h),pocket(h),'fold','']);h.does=h.rests;h.smokes=late&&i===0&&Math.random()<.6;h.puff=chance(2,6);h.alert=0;g.men.push(h);pose(h)}
+ let late=night>.5,n=any([2,2,3,3,4]),g={x,z,men:[],late,sour:late||Math.random()<.65*smooth((area(x,z)-.4)/.45),turn:0,near:false,least:99,done:false},from=Math.random()*2*PI,l=[0,0,.46,.58,.68][n]
+ for(let i=0;i<n;i++){let a=from+i*2*PI/n,h=somebody(x+l*sin(a),z+l*cos(a),g.sour||Math.random()<.5?man(x,z):CITY.who.person(x,z));h.r=h.stand=a+PI;h.mates=g;h.manner=stander;h.rests=any([pocket(h),pocket(h),pocket(h),'fold','']);h.does=h.rests;h.smokes=late&&i===0&&Math.random()<.6;h.puff=chance(2,6);h.alert=0;g.men.push(h);pose(h)}
  groups.push(g)}
 const stander={bones:turnHead,hold,pose(h,dt){
  let g=h.mates;if(!g||h.brawl)return
  let you=g.near&&clock>h.alert,want=you&&h.bold&&g.d<9?Math.atan2(me().x-h.x,me().z-h.z):h.stand
  h.r+=turnTo(h.r,want)*(1-Math.exp(-dt*2.2));h.eyesOn=you?'you':g.says&&g.says!==h?g.says:g.men.find(o=>o!==h)
- h.frown=you&&g.late?.75:undefined
+ h.frown=you&&g.sour?.75:undefined
  if(h.smokes&&(h.puff-=dt)<0)h.puff=chance(6,11)
  h.does=h.smokes&&h.puff>0&&h.puff<1.7?'smoke':!you&&g.says===h?'talk':h.rests
  hands(h,dt)}}
@@ -238,9 +239,9 @@ function corners(dt){
   if(!walk)continue
   g.least=Math.min(g.least,d);if(g.done||g.least>9||d<g.least+2.5)continue
   g.done=true // the player has gone past
-  if(!g.late){if(Math.random()<.45)say(any(g.men),'corner')}
+  if(!g.sour){if(Math.random()<.45)say(any(g.men),'corner')}
   else if(Math.random()<.4*mood){let h=any(g.men);whistle(h.x,h.z);if(Math.random()<.5)setTimeout(()=>whistle(),chance(1200,2600))} // and somebody answers
-  if(g.late&&g.men.length>2&&!tail&&!job&&Math.random()<.4*mood)followFrom(any(g.men))}
+  if(g.sour&&g.men.length>2&&!tail&&!job&&Math.random()<.4*mood)followFrom(any(g.men))}
  let most=mood>.5?2:mood>.24?1:0;if(groups.length<most&&(gather.wait=(gather.wait??2)-dt)<0){for(let n=0;n<3;n++)gather();if(groups.length)gather.wait=chance(.3,.6)*(groups.length>=most?40:1)}}
 
 // ---------------------------------------------------------------- those who are up to something
@@ -393,7 +394,7 @@ function begin(){
  job={phase:'gather',want:mountain?any([1,2,2,3]):any([2,2,3,3,3,4]),men:[],t:0,dir:heading(),down:0,still:0,broke:0,ran:0,bluff:Math.random()<BLUFF}
  // whoever follows the player already is one of them, and so may be the men on the corner
  if(tail&&job.want>1){let h=tail;tail=null;join(h,1,[])}
- for(let g of groups)if(g.late&&g.d<32&&g.men.length>1)for(let h of [...g.men])if(job.men.length<job.want-1&&Math.random()<.6&&!h.brawl)join(h,job.men.length+1,[])}
+ for(let g of groups)if(g.sour&&g.d<32&&g.men.length>1)for(let h of [...g.men])if(job.men.length<job.want-1&&Math.random()<.6&&!h.brawl)join(h,job.men.length+1,[])}
 function join(h,n,via){h.robber=h.jacker=true;enlist(h,'robber',{slot:SLOT[n],n,via,does:any([pocket(h),pocket(h),''])});h.tread=.5;job.men.push(h)}
 function crew(dt){ // finding the others, a try or two in every frame
  if(!calm()||job.t>10){if(job.men.length>1||job.want===1&&job.men.length)return closeIn();return over(false)}
@@ -474,9 +475,9 @@ function phone(){
 function without(what){if(!gone)return false;tell(`Your phone is gone, so there is ${what}`);return true}
 
 // ---------------------------------------------------------------- what comes next
-// Every now and then one of these, more often the worse the street is. w: how often against the others
+// Every now and then one of these, more often the worse the street is. w: how often against the others, times day in daylight
 const EVENTS={
- tail:{w:3.2,may:()=>!tail&&night>.35&&company<9,go:follow},
+ tail:{w:3.2,day:.5,may:()=>!tail&&company<9,go:follow},
  toward:{w:2.4,may:()=>!comer,go:toward},
  snatch:{w:.8,may:()=>!theft&&company>0,go:snatch},
  warn:{w:.9,may:()=>night>.4,go(){let h=near.find(h=>h.path&&!h.run&&CITY.who.ours(h)&&!h.poor&&far(h)<7&&inView(h));if(h)say(h,'warn');return !!h}}}
@@ -485,7 +486,7 @@ function events(dt){
  if(wanted){if(--tries<0||EVENTS[wanted].go())wanted=null;return}
  if((next-=dt)>0||mood<.2)return
  next=chance(26,64)/clamp(mood,.2,1);if(job||!calm())return
- let list=Object.entries(EVENTS).filter(([,o])=>o.may()),n=Math.random()*list.reduce((s,[,o])=>s+o.w,0);for(let [k,o] of list)if((n-=o.w)<0){wanted=k;tries=90;break}}
+ let list=Object.entries(EVENTS).filter(([,o])=>o.may()),much=o=>o.w*(night>.35?1:o.day??1),n=Math.random()*list.reduce((s,[,o])=>s+much(o),0);for(let [k,o] of list)if((n-=much(o))<0){wanted=k;tries=90;break}}
 
 let scan=0,slowly=0,windowRest=60
 function step(dt){
@@ -495,7 +496,7 @@ function step(dt){
   scan=.25;let {x,z}=me(),[where,when]=place(x,z);near.length=0
   for(let h of people)if(Math.abs(h.x-x)<NEAR&&Math.abs(h.z-z)<NEAR&&hypot(h.x-x,h.z-z)<NEAR)near.push(h)
   company=near.filter(h=>!h.part&&!h.rest&&!h.rag&&!h.mates).length;guarded=near.some(h=>(h.guard||h.crew)&&!h.rag&&far(h)<20)
-  mood+=(where*(.2+.8*when)-mood)*.35
+  mood+=(where*(DAYTIME+(1-DAYTIME)*when)-mood)*.35
   for(let h of near)hurry(h)
   stares()
   if(!job&&rest<=0&&calm()&&!guarded){let [a,b,c]=COMPANY,n=where*when*clamp(a-b*company,c,a);if(Math.random()<.25/WORST*n**1.5)begin()}}
@@ -506,7 +507,7 @@ function step(dt){
  // at the wheel, in a queue or at the kerb
  windowRest-=dt;parked9=!walk&&measured<.6?parked9+dt:0
  if(knocker)knockStep(dt)
- else if(parked9>3&&windowRest<0&&mood>.4&&!intro&&!arriving&&Math.random()<dt*mood/18&&CITY.carjack.state?.().phase==='idle'&&window_())windowRest=chance(7,13)*60
+ else if(parked9>3&&windowRest<0&&mood>.4&&!intro&&!arriving&&Math.random()<dt*mood/(night>.5?18:50)&&CITY.carjack.state?.().phase==='idle'&&window_())windowRest=chance(7,13)*60
  hint=''
  if(job){job.t+=dt;if(job.men.length&&!job.men.some(h=>people.includes(h)))over(true);else({gather:crew,closing:approach,stop:stopped,hand:stopped,fight:fighting})[job.phase](dt)}
  threat+=(worst-threat)*(1-Math.exp(-dt*(worst>threat?1.6:.7)));dread(dt)
