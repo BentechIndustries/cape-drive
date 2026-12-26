@@ -1733,6 +1733,7 @@ void facade(inout vec4 diffuse_){
   else{float R=min(m,h)*.3,d=length(vec2(x,y));vec2 c=vec2(abs(x)-m*.5,abs(y)-h*.27);r=max(bar(d-R,.013,a),max(bar(d-R*.45,.012,a),bar(length(c)-h*.17,.013,a)));r=max(r,bar(abs(x)-m*.5,.012,px.x));}
   fAlpha=max(r,1.-cov(.045,h-.05,f.y,px.y));fRough=.5;}
  else if(type==22&&SEE_THROUGH){float r=max(bars(f.x+f.y,.085,.004,px.x+px.y),bars(f.x-f.y,.085,.004,px.x+px.y));fAlpha=max(r,1.-cov(.03,vS.y-.03,f.y,px.y));fRough=.6;} // wire mesh. Solid walls with the same number are the glass of office towers, below
+ else if(type==34&&SEE_THROUGH){fAlpha=max(max(bars(f.x,vG.x,vG.z,px.x),bars(f.y,vG.y,vG.z,px.y)),1.-cov(.03,vS.x-.03,f.x,px.x)*cov(.03,vS.y-.03,f.y,px.y));fRough=.5;} // steel bars in squares: how far apart across and up, half as wide. Solid walls with the same number are tiles, below
  else if(type==19){ // steel window: x and y panes, half the width of a bar, share of panes with something behind them
   vec2 cell=vS/vG.xy,id=floor(f/cell);float r=h21(id+vH.y*91.),b=max(max(bars(f.x,cell.x,vG.z,px.x),bars(f.y,cell.y,vG.z,px.y)),1.-cov(.045,vS.x-.045,f.x,px.x)*cov(.045,vS.y-.045,f.y,px.y));
   vec3 room=mix(vec3(.035,.042,.05),vec3(.10,.115,.125),vn(f*.9+vH.y*40.));room=mix(room,vec3(.25,.26,.25)*(.75+.25*vn(f*vec2(9.,.7))),step(h21(vec2(floor(id.x*.5),vH.y*13.)),vG.w)*.55);
@@ -1784,6 +1785,7 @@ void facade(inout vec4 diffuse_){
   float h=vS.y,n=max(1.,floor(vS.x/.95+.5)),w=vS.x/n,x=(fract(f.x/w)-.5)*w,y=f.y-h*.5,k=(h-.22)/w,l=sqrt(1.+k*k),a=max(px.x,px.y);
   float r=max(bar((y-x*k)/l,.012,a),bar((y+x*k)/l,.012,a))*step(.1,length(vec2(x,y)))*step(abs(y),h*.5-.1);r=max(r,bar(length(vec2(x,y))-.1,.013,a));
   r=max(r,bar(abs(x)-w*.5,.02,px.x));r=max(r,max(1.-cov(.045,h-.05,f.y,px.y),max(bar(f.y-.11,.012,px.y),bar(h-.14-f.y,.012,px.y))));fAlpha=r;fRough=.5;}
+ else if(type==34){float r=h21(floor(f/vG.xy)+floor(vH.y*97.));paint*=mix(1.,.6+.8*r,grain);paint=mix(paint,vec3(.40,.40,.38),.7*max(bars(f.x,vG.x,vG.z,px.x),bars(f.y,vG.y,vG.z,px.y)));fRough=.4;} // dark tiles with pale joints: width and height of a tile, half a joint
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}
