@@ -9,7 +9,7 @@ const K=CITY.kit([0,0],[1,0],{sparse:1})
 const GREEN=0x3f5f47,GREY=0x9aa2a0,BLACK=0x23282a,BROWN=0x85695a,WHITE=0xe9e6de,PLASTER=0xd9d2c4
 // [kind of line, how it looks], as in city/plots.js
 const LOOKS={
- darkmesh:['mesh',{h:2,col:0x2f3b34}],wire:['mesh',{h:1.4}],concrete:['bars',{h:1.8,col:0xb9b09e,piers:2.6,pales:.055}],plinth:['bars',{h:2.2,foot:.4,wall:BROWN,brick:1,col:GREY,piers:3}],stone:['bars',{h:2.1,foot:.7,wall:0xa79f92,col:BLACK,piers:8}],
+ darkmesh:['mesh',{h:2,col:0x2f3b34}],blackmesh:['mesh',{h:2,col:0x2f3b34,post:0x23282a}],wire:['mesh',{h:1.4}],concrete:['bars',{h:1.8,col:0xb9b09e,piers:2.6,pales:.055}],plinth:['bars',{h:2.2,foot:.4,wall:BROWN,brick:1,col:GREY,piers:3}],stone:['bars',{h:2.1,foot:.7,wall:0xa79f92,col:BLACK,piers:8}],
  stonebars:['bars',{h:2.2,foot:1.3,wall:0x8d8272,col:GREY,piers:8}],brickwall:['wall',{h:1.75,col:BROWN,brick:1,piers:9}],panels:['wall',{h:1.9,col:0x9c8a70,piers:7}],
  hedged:['hedge',{h:1.85,t:.7,pillars:WHITE}],steep:['bars',{h:2.2,col:GREY,piers:3,step:1}], // white pillars at the gates; short pieces on rough ground
  palisade:['bars',{h:2.2,col:GREY,piers:3}],clinker:['bars',{h:1.95,foot:1,wall:0x6a5048,brick:1,col:GREY,piers:6}],green:['bars',{h:2.2,col:GREEN,piers:3}],railings:['bars',{h:2,col:BLACK,piers:2.6}],

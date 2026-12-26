@@ -69,7 +69,7 @@ for(let a of CITY.areas)for(let [i,j] of a.tiles){
  let sq={area:a.name,i,j,x:(i+.5)*SIZE,z:(j+.5)*SIZE,state:'none',data:null,ground:null,groundJob:false,flat:null,quarters:[]}
  for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,woods:null,busy:false,solids:[],closeSolids:[]})
  squares.set(key(a.name,i,j),sq)}
-// "core": the buildings of Sea Point and Green Point on an iPhone. They are known from the start and never forgotten, and
+// "core": the buildings of Sea Point and Green Point. They are known from the start and never forgotten, and
 // their ground, trees and garden walls are index.html's, so only the facades and what hangs on them come and go.
 for(let b of CITY.later){
  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),x=(x0+x1)/2,z=(z0+z1)/2,i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),name=key('core',i,j),sq=squares.get(name)
@@ -718,7 +718,7 @@ CITY.plantsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.grown||[]).filter(p=>h
 // does a garden wall stand within d of a house front? Then there is no room for a stoep
 const coreWalls=CITY.wallBefore
 CITY.wallBefore=(x,z,nx,nz,l,d)=>{
- if(CITY.small&&!CITY.has(x,z))return coreWalls(x,z,nx,nz,l,d)
+ if(!CITY.has(x,z))return coreWalls(x,z,nx,nz,l,d)
  for(let s of squares.values())if(s.data?.walls&&Math.abs(x-s.x)<HALF+4&&Math.abs(z-s.z)<HALF+4)for(let w of s.data.walls){
   let p=w[0]-x,q=w[1]-z;if(Math.abs(p)>30||Math.abs(q)>30)continue
   let out=p*nx+q*nz;if(out>-.3&&out<d+.3&&Math.abs(p*nz-q*nx)<l/2+1.2)return true}
@@ -800,7 +800,6 @@ CITY.step=(x,z,dt)=>{
 // The wide shadow map covers 2.3 km. In the city it moves with the player in steps and is redrawn when buildings arrive.
 // Facades that take the place of plain blocks throw nearly the same shadow, so those can wait.
 CITY.wideShadow=(x,z)=>{
- if(!CITY.has(x,z)&&!CITY.small){shadowAt=[1e9,1e9];return false}
  let far=hypot(x-shadowAt[0],z-shadowAt[1])>420;if(!far&&!(shadowsStale&&shadowTime>4)&&!(shadowsRough&&shadowTime>20))return true
  if(far)shadowAt=[Math.round(x/200)*200,Math.round(z/200)*200]
  shadowTime=0;shadowsStale=shadowsRough=false
