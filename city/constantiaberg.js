@@ -69,7 +69,7 @@ if(E){
  const slope=(a,b)=>{let i=clamp((a+20)/4,0,9.999),j=clamp((b+8)/4,0,E.over.length-1.001),I=Math.floor(i),J=Math.floor(j),f=i-I,g=j-J,o=E.over;return (o[J][I]*(1-f)+o[J][I+1]*f)*(1-g)+(o[J+1][I]*(1-f)+o[J+1][I+1]*f)*g}
  const rough=(a,b)=>.9*sin(a*.7+b*.5)*cos(b*.9-a*.3)+.5*sin(a*1.9-b*1.3+2)
  const floorAt=b=>E.y+.05*Math.max(0,b)
- const top=(a,b)=>{let rim=Math.min(1,(16-Math.abs(a))/5,(E.deep+6-b)/5);return Math.max(slope(a,b)-1.2+rim*(2.2+rough(a,b)),Math.abs(a)<10&&b<E.deep?floorAt(b)+roofAt(0,b)+1.3:-99)}
+ const top=(a,b)=>{let rim=Math.min(1,(16-Math.abs(a))/5,(E.deep+6-b)/5);return Math.max(slope(a,b)-1.2+rim*(1.8+.8*rough(a*.45,b*.45)),Math.abs(a)<10&&b<E.deep?floorAt(b)+roofAt(0,b)+1.3:-99)}
  // the ceiling over the floor: half a wide oval, lower towards the back
  const half=b=>9.4-2.6*Math.max(0,(b-MOUTH)/(END-MOUTH))**2,roofAt=(a,b)=>{let t=(b-MOUTH)/(END-MOUTH);return (TALL-4.9*Math.max(0,t)**1.4)*Math.sqrt(Math.max(0,1-(a/half(b))**2))+.25*rough(a*1.3,b)*(Math.abs(a)<half(b)*.95)}
  let s=sheet(),SAND=[1.05,.93,.76],tone=(a,b)=>1.55+.35*rough(b*.8,a*.6),shade=b=>Math.max(.1,1.15-1.05*(b-MOUTH)/(END-MOUTH-4)),grey=k=>[k,k*.97,k*.9]
