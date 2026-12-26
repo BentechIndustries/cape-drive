@@ -32,12 +32,31 @@ const LOOSE=[null,[6,0,0],[9,0,0],[0,0,0],[24,0,0],[14,0,0],[0,0,0],[24,0,0],[14
 const PAIRS=[[4,1],[4,2],[4,0],[7,1],[7,2],[7,0],[5,1],[5,2],[5,0],[5,3],[8,1],[8,2],[8,0],[8,3],[6,0],[6,1],[6,2],[6,3],[9,0],[9,1],[9,2],[9,3],[5,8],[5,10],[8,12],[5,12],[8,10],[6,10],[9,12],[6,12],[9,10],
  [10,12],[11,13],[10,13],[11,12],[13,15],[11,14],[14,15],[10,1],[12,2],[11,0],[13,0]]
 
+// And what somebody tries to do who falls or lies there with their wits about them: degrees from standing as above, for the right side
+// (the left is its mirror image), but knees and elbows from straight. near is the side they will push themselves up on.
+const POSES={
+ tuck:{spine:[15,0,0],neck:[27,0,0],arm:{near:[[-14,-46,-16],58,-20],far:[[-20,-40,-10],66,-20]},leg:{near:[[-38,-10,-8],46,6],far:[[-46,-8,-4],58,6]}},
+ back:{spine:[13,5,-7],neck:[24,0,14],arm:{near:[[12,-44,-52],48,0],far:[[-30,-10,56],98,14]},leg:{near:[[-17,-12,-20],34,16],far:[[-58,-7,-4],98,4]}},
+ side:{spine:[24,0,0],neck:[24,0,0],arm:{near:[[-62,-6,-20],62,0],far:[[-34,-8,56],98,14]},leg:{near:[[-34,-4,-6],52,14],far:[[-64,-6,0],84,8]}},
+ front:{spine:[-4,0,0],neck:[-14,0,46],arm:{near:[[-6,-52,-64],104,-30],far:[[-10,-44,-58],112,-30]},leg:{near:[[-34,-28,-30],64,20],far:[[2,-7,-12],14,26]}}}
+// how much of their strength goes into it: spine, neck, near and far arm, near and far leg
+const EFFORT={tuck:[.35,.9,.7,.7,.3,.3],back:[.3,.6,.3,.9,.25,.55],side:[.3,.5,.5,.8,.3,.45],front:[.25,.5,.6,.6,.35,.2]}
+
 // ---------------------------------------------------------------- one body, measured once
 const qX=new T.Quaternion(),mX=new T.Matrix4()
 const frameOf=(X,Y,Z)=>new T.Quaternion().setFromRotationMatrix(mX.makeBasis(X,Y,Z))
 const about=(x,y,z,a)=>new T.Quaternion().setFromAxisAngle(V3(x,y,z),a)
 // A frame along a limb: Y points up it, X is the axis its hinge turns about
 function along(way,hinge){let Y=way.clone().normalize().negate(),X=hinge.clone().addScaledVector(Y,-hinge.dot(Y)).normalize();return frameOf(X,Y,V3().crossVectors(X,Y))}
+function bent(rig,out,i,x,z,y){new T.Quaternion().fromArray(rig.zero,i*4).multiply(about(1,0,0,x*D)).multiply(about(0,0,1,z*D)).multiply(about(0,1,0,y*D)).toArray(out,i*4)}
+function posed(rig,name,near){ // near: 1 for the left, -1 for the right
+ let key=name+near,out=(rig.poses??={})[key];if(out)return out
+ out=rig.poses[key]=new Float64Array(60);let {spine,neck,arm,leg}=POSES[name];bent(rig,out,1,spine[0],spine[1]*near,spine[2]*near);bent(rig,out,2,neck[0],neck[1]*near,neck[2]*near)
+ for(let [a,l,s] of [[3,9,-1],[6,12,1]]){
+  let side=s===near?'near':'far',[u,elbow,hand]=arm[side],[v,knee,foot]=leg[side]
+  bent(rig,out,a,u[0],-u[1]*s,-u[2]*s);bent(rig,out,a+1,rig.fold[a+1]/D-elbow,0,0);bent(rig,out,a+2,hand,0,0)
+  bent(rig,out,l,v[0],-v[1]*s,-v[2]*s);bent(rig,out,l+1,knee-rig.fold[l+1]/D,0,0);bent(rig,out,l+2,foot,0,0)}
+ return out}
 function rigOf(body){
  if(body?.rig)return body.rig
  let R=body?.q||FOLK_BASE,at=i=>R[i].clone(),sub=(a,b)=>V3().subVectors(a,b)
@@ -54,7 +73,7 @@ function rigOf(body){
   let d=sub(R[a+1],R[a]).normalize(),f=sub(R[a+2],R[a+1]).normalize(),X=V3(1,0,0);fold[a===3?10:13]=f.angleTo(d)*(f.z<d.z?1:-1)
   let toe=at(a+2).add(V3(0,-.07,.15));top.push(at(a),at(a+1),at(a+2));end.push(at(a+1),at(a+2),toe);middle.push(at(a).lerp(R[a+1],.43),at(a+1).lerp(R[a+2],.43),at(a+2).add(V3(0,-.045,.05)))
   frame.push(along(d,X),along(f,X),new T.Quaternion())}
- let F=n=>new Float64Array(n),rig={middle,frame,fold,top:F(45),hung:F(45),mid:F(60),loose:F(60),half:F(45),ident:F(45),share:F(15),carry:[],balls:[],rods:[],gaps:[]}
+ let F=n=>new Float64Array(n),rig={middle,frame,fold,top:F(45),hung:F(45),mid:F(60),zero:F(60),loose:F(60),half:F(45),ident:F(45),share:F(15),carry:[],balls:[],rods:[],gaps:[]}
  let own=(i,p)=>sub(p,middle[i]).applyQuaternion(qX.copy(frame[i]).invert()),put=(l,i,v)=>v.toArray(l,i*3)
  for(let i=0;i<N;i++){
   put(rig.top,i,own(i,top[i]));if(i)put(rig.hung,i,own(UP[i],top[i]))
@@ -72,7 +91,7 @@ function rigOf(body){
   }else{let s=right?-1:1,{way:[a,b,c],fold:[e,f,g],reach,round}=SHOULDER,d=V3(a*s,b,c).normalize(),E=V3(e*s,f,g).addScaledVector(d,-V3(e*s,f,g).dot(d)).normalize()
    q=frame[1].clone().invert().multiply(along(d,V3().crossVectors(E,d)));rig.half[i*3]=reach;rig.half[i*3+1]=round;rig.half[i*3+2]=-1}
   q.toArray(rig.mid,i*4)
-  let [x,z,y]=LOOSE[i];q.clone().invert().multiply(rest).multiply(about(1,0,0,x*D)).multiply(about(0,0,1,z*D)).multiply(about(0,1,0,y*D)).toArray(rig.loose,i*4)}
+  q.clone().invert().multiply(rest).toArray(rig.zero,i*4);bent(rig,rig.loose,i,...LOOSE[i])}
  skinOf(body,rig,own,R,waist)
  return body?body.rig=rig:rig}
 // How thick the body is, read from its skin. balls touch the ground and walls: [part, middle, radius]. rods are what limbs meet each other with.
@@ -160,7 +179,7 @@ function adopt(h,s){
  let was=Math.min(...q.map((p,j)=>p.y-(j===5||j===8?.085*s.k:.05)));if(low<0&&was>-.05)for(let i=0;i<N;i++)s.x[i*3+1]-=low
  s.v.fill(0);s.w.fill(0)
  // joints that start out further than they go come back slowly, and so do limbs that start inside each other
- for(let i=1;i<N;i++){look(s,i);for(let c=0;c<3;c++){let v=[lX,lY,lZ][c],{half}=rig;if(half[i*3+2]<0){if(c===0)v=Math.hypot(lX,lZ);if(c===2)continue}s.half[i*3+c]=Math.max(half[i*3+c],Math.abs(v))}s.from.set([dX,dY,dZ,dW],i*4)}
+ for(let i=1;i<N;i++){look(s,i);for(let c=0;c<3;c++){let v=[lX,lY,lZ][c],{half}=rig;if(half[i*3+2]<0){if(c===0)v=Math.hypot(lX,lZ);if(c===2)continue}s.half[i*3+c]=Math.max(half[i*3+c],Math.abs(v))}}
  PAIRS.forEach((_,n)=>{s.gap[n]=Math.min(rig.gaps[n]*s.k,Math.max(.004,rods(s,n)))})
  s.told.fill(0);s.last.copy(q[0])}
 function hang(s,x){for(let i=1;i<N;i++){let a=UP[i],I=i*3,A=a*3;turned(s.q,a*4,s.hung[I],s.hung[I+1],s.hung[I+2]);let u=x[A]+ox,v=x[A+1]+oy,w=x[A+2]+oz;turned(s.q,i*4,s.top[I],s.top[I+1],s.top[I+2]);x[I]=u-ox;x[I+1]=v-oy;x[I+2]=w-oz}}
@@ -377,34 +396,46 @@ function small(s,e,left){
 // ---------------------------------------------------------------- one frame
 const xOut=new Float64Array(45),jM=new T.Matrix3()
 function step(h,dt){
- let {rag}=h,s=rag?.parts;if(!s||dt<=0)return
- rag.pushed=false;heed(h,s)
+ let rag=h.rag||h.limp,s=rag?.parts;if(!s)return
+ rag.now=frame;if(dt<=0)return
+ rag.pushed=false;heed(h,rag,s)
  s.car=(!walk||measured>.3)&&hypot(h.q[0].x-pos.x,h.q[0].z-pos.z)<ours.hull.long+1.6+measured*dt
  if(s.asleep){if(s.car&&measured>.3||s.flat&&Math.abs((h.up||0)-s.base)>.002)s.asleep=false;else{rag.age+=dt;return}}
  around(s,h,dt)
  // strength leaves the body, and what started out of place comes back
- let {rig}=s,ease=dt*5
+ let {rig}=s,ease=dt*5,w=s.awake;if(w)will(s,w,dt)
  for(let i=1;i<N;i++){
+  for(let c=0;c<3;c++){let I=i*3+c;if(s.half[I]>rig.half[I]&&rig.half[I]>=0)s.half[I]=Math.max(rig.half[I],s.half[I]-ease)}
+  if(w)continue
   let g=s.age/s.lasts[i];g=g<1?s.strength[i]*(1-g*g):0;s.stiff[i]=(HOLD[i]*g+SLACK[i])*s.k*s.k;s.rub[i]=RUB[i]*(1+2.5*g)
-  let j=i*4,A=s.aim,p=s.from,l=rig.loose,m=p[j]*l[j]+p[j+1]*l[j+1]+p[j+2]*l[j+2]+p[j+3]*l[j+3]<0?-1:1,t=Math.min(1,g*1.5),n=0;for(let c=0;c<4;c++){A[j+c]=p[j+c]*t*m+l[j+c]*(1-t);n+=A[j+c]**2}n=1/Math.sqrt(n);for(let c=0;c<4;c++)A[j+c]*=n
-  for(let c=0;c<3;c++){let I=i*3+c;if(s.half[I]>rig.half[I]&&rig.half[I]>=0)s.half[I]=Math.max(rig.half[I],s.half[I]-ease)}}
+  let j=i*4,A=s.aim,p=s.from,l=rig.loose,m=p[j]*l[j]+p[j+1]*l[j+1]+p[j+2]*l[j+2]+p[j+3]*l[j+3]<0?-1:1,t=Math.min(1,g*1.5),n=0;for(let c=0;c<4;c++){A[j+c]=p[j+c]*t*m+l[j+c]*(1-t);n+=A[j+c]**2}n=1/Math.sqrt(n);for(let c=0;c<4;c++)A[j+c]*=n}
  PAIRS.forEach((_,n)=>{let g=rig.gaps[n]*s.k;if(s.gap[n]<g)s.gap[n]=Math.min(g,s.gap[n]+dt*.35)})
- s.grip=rag.age<(rag.grip||0)?1.1:.6;s.drag=rag.landed?5:2;let lain=s.age-(s.down||0);s.still=rag.landed&&!s.car?.6+clamp(lain-.8,0,2)*1.6+Math.max(0,lain-3.5)*4:0
+ s.grip=rag.age<(rag.grip||0)?1.1:.6;s.drag=rag.landed?5:2;let lain=s.age-(s.down||0);s.still=rag.landed&&!s.car?w?.6:.6+clamp(lain-.8,0,2)*1.6+Math.max(0,lain-3.5)*4:0
  s.hit=s.knock=s.struck=s.thud=0
  let n=Math.max(1,Math.ceil(dt*RATE)),e=dt/n;for(let i=0;i<n;i++)small(s,e,dt-(i+1)*e)
  rag.age+=dt;s.age+=dt;s.since+=dt
  if(s.struck){rag.pushed=true;let speed=hypot(carVX,carVZ);if(speed>2.4){if(rag.age>(rag.quiet||0)&&(s.thud>1.5||s.struck<1)){impactSound('car',Math.max(speed*.5,s.thud)*s.struck,h);rag.quiet=rag.age+.6}if(rag.age>1){rag.age=1;rag.quiet=1.6}}}
- if(!rag.landed&&rag.age>.1&&s.touching&3){rag.landed=true;s.down=s.age;let most=s.age+.1;for(let i=1;i<N;i++)if(!s.awake)s.lasts[i]=Math.min(s.lasts[i],most);impactSound('land',Math.max(rag.impact*.74,s.hit*1.5),h)}
+ if(!rag.landed&&rag.age>.1&&s.touching&3){rag.landed=true;s.down=s.age;let most=s.age+.1;for(let i=1;i<N;i++)s.lasts[i]=Math.min(s.lasts[i],most);impactSound('land',Math.max(rag.impact*.74,s.hit*1.5),h)}
  else if(s.knock>1.8&&!s.knocked){s.knocked=true;impactSound('land',s.knock*1.2,h,.5)}
- show(h,s)
+ show(h,rag,s)
  // at rest
  let quick=0;for(let i=0;i<45;i++)quick=Math.max(quick,Math.abs(s.v[i])*4,Math.abs(s.w[i]))
  s.calm=quick<.35&&rag.age>.5&&s.touching&3?s.calm+dt:0;if(s.calm>.5&&!s.car&&!s.awake)s.asleep=true}
-// Other parts of the game read and write h.rag.vel, the speed of every joint, and may move the body as a whole
+// Somebody who is awake falls with the chin on the chest and the hands out. Once down they hold what hurts, with a leg drawn up, on
+// their back, front or side as they have come to lie
+function will(s,w,dt){
+ let {q,aim}=s,Q=s.k*s.k;w.t+=dt;turned(q,4,0,0,1);let on=oy;turned(q,4,1,0,0);let left=oy;if(s.touching&3&&w.t>.1)w.down+=dt
+ let name=w.down<.1?'tuck':on>(w.name==='back'?.3:.5)?'back':on<(w.name==='front'?-.3:-.5)?'front':'side';if(!w.near||name!==w.name&&name!=='tuck'&&Math.abs(left)>.15)w.near=Math.abs(left)>.15?left<0?1:-1:Math.random()<.5?1:-1
+ w.name=name;let goal=posed(s.rig,name,w.near),E=EFFORT[name],f=1-Math.exp(-dt*(name==='tuck'?14:5)),gives=smooth(w.t/w.gives)
+ for(let i=1;i<N;i++){
+  let near=(i<9?i>5:i>11)===w.near>0,much=E[i<3?i-1:i<9?near?2:3:near?4:5]*(i<3?1:i<9?smooth(w.t/.12):gives);w.level[i]+=(much-w.level[i])*(1-Math.exp(-dt*9))
+  let l=w.level[i],j=i*4,m=aim[j]*goal[j]+aim[j+1]*goal[j+1]+aim[j+2]*goal[j+2]+aim[j+3]*goal[j+3]<0?-1:1,n=0
+  s.stiff[i]=(HOLD[i]*l+SLACK[i])*Q;s.rub[i]=RUB[i]*(1+8*l);for(let c=0;c<4;c++){aim[j+c]+=(goal[j+c]*m-aim[j+c])*f;n+=aim[j+c]**2}n=1/Math.sqrt(n);for(let c=0;c<4;c++)aim[j+c]*=n}}
+// Other parts of the game read and write rag.vel, the speed of every joint, and may move the body as a whole
 const lent=Array.from({length:15},()=>V3())
-function heed(h,s){
- let {vel}=h.rag,far=0;for(let j=0;j<15;j++){let o=lent[j].set(vel[j].x-s.told[j*3],vel[j].y-s.told[j*3+1],vel[j].z-s.told[j*3+2]);far=Math.max(far,Math.abs(o.x),Math.abs(o.y),Math.abs(o.z))}
- if(far>1e-5){carried(s,h.q,lent);tell(h,s);s.asleep=false}
+function heed(h,rag,s){
+ let {vel}=rag,far=0;for(let j=0;j<15;j++){let o=lent[j].set(vel[j].x-s.told[j*3],vel[j].y-s.told[j*3+1],vel[j].z-s.told[j*3+2]);far=Math.max(far,Math.abs(o.x),Math.abs(o.y),Math.abs(o.z))}
+ if(far>1e-5){carried(s,h.q,lent);tell(rag,s);s.asleep=false}
  let {x,y,z}=h.q[0],u=x-s.last.x,v=y-s.last.y,w=z-s.last.z;if(Math.abs(u)+Math.abs(v)+Math.abs(w)>1e-5){for(let i=0;i<45;i+=3){s.x[i]+=u;s.x[i+1]+=v;s.x[i+2]+=w}s.last.copy(h.q[0]);s.asleep=false}}
 // Adds the movement of the joints to that of the parts they belong to
 function carried(s,q,vel){
@@ -414,69 +445,90 @@ function carried(s,q,vel){
    for(let j of l){let {x,y,z}=jD.subVectors(q[j],jA);jC.add(jX.subVectors(vel[j],jB).cross(jD).negate());xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
    jC.applyMatrix3(jM.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert());let most=jC.length();if(most>25)jC.multiplyScalar(25/most)}
   jD.set(s.x[I],s.x[I+1],s.x[I+2]).sub(jA);jX.crossVectors(jC,jD).add(jB);s.v[I]+=jX.x;s.v[I+1]+=jX.y;s.v[I+2]+=jX.z;s.w[I]+=jC.x;s.w[I+1]+=jC.y;s.w[I+2]+=jC.z}}
-function tell(h,s){ // and the other way round
- let {vel}=h.rag
+function tell({vel},s){ // and the other way round
  for(let i=0;i<N;i++)for(let [j,p] of s.rig.carry[i]){let I=i*3;turned(s.q,i*4,p.x*s.k,p.y*s.k,p.z*s.k);vel[j].set(s.v[I]+s.w[I+1]*oz-s.w[I+2]*oy,s.v[I+1]+s.w[I+2]*ox-s.w[I]*oz,s.v[I+2]+s.w[I]*oy-s.w[I+1]*ox);vel[j].toArray(s.told,j*3)}}
 // The joints and the turn of every bone, for all that draws or asks. Hung together anew from the hips, so that no gap can show
-function show(h,s){
+function show(h,rag,s){
  let {q}=h,{rig}=s;xOut[0]=s.x[0];xOut[1]=s.x[1];xOut[2]=s.x[2];hang(s,xOut)
  for(let i=0;i<N;i++){
   for(let [j,p] of rig.carry[i]){let I=i*3;turned(s.q,i*4,p.x*s.k,p.y*s.k,p.z*s.k);q[j].set(xOut[I]+ox,xOut[I+1]+oy,xOut[I+2]+oz)}
   s.turn[i].fromArray(s.q,i*4).multiply(jQ.copy(rig.frame[i]).invert());let left=1-smooth(s.since/.3);if(left>0)s.turn[i].multiply(jQ.identity().slerp(s.skin[i],left))}
  h.x=q[0].x;h.z=q[0].z
  if(s.flat&&!s.inside){let here=land9(h.x,h.z);for(let p of q)p.y-=land9(p.x,p.z)-here;h.lift=CITY.climbers.lift(h.x,h.z)} // the shader lifts every point by the land under it
- s.last.copy(q[0]);tell(h,s)}
+ s.last.copy(q[0]);tell(rag,s)}
 
 // ---------------------------------------------------------------- how a fall begins
 // How everybody drawn is moving, joint by joint, so that a fall goes on from there. drawWalker() in index.html calls this
-let pace_=1/60
+let pace_=1/60,frame=0
 function note(h){
  let p=h.past;if(!p){p=h.past=new Float32Array(90);for(let j=0;j<15;j++){p[j*3]=h.q[j].x;p[j*3+1]=h.q[j].y;p[j*3+2]=h.q[j].z}return}
  let f=pace_>1e-4?1/pace_:0;for(let j=0,i=0;j<15;j++,i+=3){let {x,y,z}=h.q[j];p[45+i]=(x-p[i])*f;p[46+i]=(y-p[i+1])*f;p[47+i]=(z-p[i+2])*f;p[i]=x;p[i+1]=y;p[i+2]=z}}
+const limp=h=>h.rag||(h.limp&&frame-h.limp.now<2?h.limp:null) // h.limp: like h.rag, for those who are down but not out. It only counts while it is kept going
 function begin(h,impact,much=1){
- let s=h.rag?.parts
+ let s=limp(h)?.parts
  if(!s){
   s=make(h);s.segs=[];s.rub=new Float64Array(15);s.tight=new Float64Array(15);s.grip=.6;s.high=0;s.drag=2;s.still=0;s.ax=s.az=0;s.base=baseOf(h);s.flat=levelled(h);adopt(h,s)
-  let p=h.past;if(p){let far=0;for(let j=0;j<15;j++){lent[j].fromArray(p,45+j*3);far=Math.max(far,lent[j].length())}if(far<14){for(let o of lent)o.multiplyScalar(much);carried(s,h.q,lent)}}}
- h.rag={vel:Array.from({length:15},()=>V3()),age:0,impact,parts:s,links:null};s.asleep=false;s.calm=0;s.knocked=false;return s}
-// Pushes a body: go in m/s along dx, dz. low is what all of it gets, less towards the feet, and more what the parts near the height
-// of the blow get on top, within wide metres of it
-function strike(s,dx,dz,go,{high=1.2,low=1,more=0,wide=.35,lift=0,round=0}={}){
- let {x,v,w}=s,k=s.k
- for(let b=0,i=0;b<N;b++,i+=3){let y=x[i+1]/k,near=Math.exp(-(((y-high)/wide)**2)),g=go*(low*clamp(y/.95,0,1.1)+more*near);v[i]+=dx*g;v[i+2]+=dz*g;v[i+1]+=lift*clamp(y/.5,0,1);if(round&&b<3)w[i+1]+=round*(.4+near)}}
+  let p=h.past;if(p&&much){let far=0;for(let j=0;j<15;j++){lent[j].fromArray(p,45+j*3);far=Math.max(far,lent[j].length())}if(far<14){for(let o of lent)o.multiplyScalar(much);carried(s,h.q,lent)}}}
+ s.asleep=false;s.calm=0;s.knocked=false;s.awake=null;h.limp=null
+ return{vel:Array.from({length:15},()=>V3()),age:0,impact,parts:s,links:null,now:frame}}
+// Pushes a body at go m/s along dx, dz. What is struck goes first and the rest is pulled along: a kick to the belly folds them
+// over it, with the chin down and arms and legs trailing. high: how far above their feet the blow lands. all: how much of the
+// speed every part has from the start, less towards the feet. more: what the struck parts get on top of that
+function strike(s,dx,dz,go,{high=1.2,all=.5,more=1,wide=.3,lift=0,round=0}={}){
+ let {x,v,w}=s,k=s.k,struck=high>1.35?[1,2]:high<.75?[9,10,11,12,13,14]:[0,1]
+ for(let b=0,i=0;b<N;b++,i+=3){
+  let y=x[i+1]/k,near=struck.includes(b)?Math.exp(-(((y-high)/wide)**2)):0,limb=b===2||b>2&&b<9?.8:1,g=go*(all*limb*clamp(y/.95,0,1.1)+more*near)
+  v[i]+=dx*g;v[i+2]+=dz*g;v[i+1]+=lift*clamp(y/.5,0,1);if(round&&b<3)w[i+1]+=round*(.4+near)}}
 // Swings a limb about the joint it hangs from, with all that hangs from it. The axis is the chest's or the hips' own: x to
 // their left, y up, z forward; about -x a limb that hangs down goes forward, about +z to the left
 function swing(s,b,x,y,z){
  turned(s.q,(b<9?1:0)*4,x,y,z);let {top,v,w}=s,wx=ox,wy=oy,wz=oz;turned(s.q,b*4,top[b*3],top[b*3+1],top[b*3+2]);let X=s.x[b*3]+ox,Y=s.x[b*3+1]+oy,Z=s.x[b*3+2]+oz
  for(let c=b;c<b+3-b%3;c++){let i=c*3,dx=s.x[i]-X,dy=s.x[i+1]-Y,dz=s.x[i+2]-Z;w[i]+=wx;w[i+1]+=wy;w[i+2]+=wz;v[i]+=wy*dz-wz*dy;v[i+1]+=wz*dx-wx*dz;v[i+2]+=wx*dy-wy*dx}}
 function buckle(s,leg,go){swing(s,leg,-go,0,0);swing(s,leg+1,2*go,0,0);swing(s,leg+2,-go,0,0)}
-function strength(s,T,much=1){for(let i=1;i<N;i++){s.strength[i]=much;s.lasts[i]=T(i)}s.age=0;s.down=0}
-// Knocked out on their feet. hit says what did it: {kind, fist, high: metres above their feet, side: -1 or 1 for a blow from the side}
-function knockOut(h,dx,dz,soundKind='punch',hit={}){
- let k=hypot(dx,dz),again=!!h.rag?.parts,s=begin(h,k||1),l=k||1,chance=rand(),head=(hit.high??1.5)>1.35
+function strength(s,T,much=1){for(let i=1;i<N;i++){s.strength[i]=much;s.lasts[i]=T(i);look(s,i);let j=i*4;s.from[j]=dX;s.from[j+1]=dY;s.from[j+2]=dZ;s.from[j+3]=dW}s.age=0;s.down=0}
+// Knocked out. hit says what did it: {kind, fist, high: how far above their feet, side: -1 or 1 for a blow from the side}
+function knockOut(h,dx,dz,soundKind='punch',{kind='punch',fist='',high=1.5,side=0}={}){
+ let k=hypot(dx,dz),again=!!h.rag?.parts,falls=!!limp(h),rag=h.rag=begin(h,k||1),s=rag.parts,l=k||1,up=!again&&s.x[1]>.55*s.k,fists=high>1.35&&kind!=='stomp',chance=rand()
  // Most go over the way they were hit. Some sink into a heap where they stand, and a few go over stiff as a board
- let way=chance<(head?.34:.2)?'heap':chance>(head?.86:.94)?'board':'over',go=k?clamp(.55+.2*k,.9,2.7)*(way==='heap'?.72:1):0,lift=clamp((k-6)/6,0,.7)*k*.16,off=(rand()-.5)*.4
- let ux=(dx*cos(off)-dz*sin(off))/l,uz=(dz*cos(off)+dx*sin(off))/l
- impactSound(soundKind,k||1,h);h.rag.grip=lift?.12:.5
- if(k)strike(s,ux,uz,go,{high:hit.high??1.45,low:head?.8:.6,more:head?1:1.1,wide:head?.24:.36,lift,round:(hit.side||0)*3+(rand()-.5)*1.6})
+ let way=chance<(fists?.34:.12)?'heap':chance>(fists?.86:.97)?'board':'over',go=k?clamp(.55+.2*k,.9,2.8)*(way==='heap'?.72:1):0,off=(rand()-.5)*.35
+ let ux=(dx*cos(off)-dz*sin(off))/l,uz=(dz*cos(off)+dx*sin(off))/l,lift=clamp((k-5)/6,0,.8)*k*.15
+ impactSound(soundKind,k||1,h);rag.grip=lift>.4||high<.75?.06:.5
+ if(k&&!(falls&&(kind==='toss'||kind==='pull'||kind==='sweep'))){ // the fall itself has them going already
+  let how={high,lift,round:side*3+(rand()-.5)*1.6}
+  if(!up)Object.assign(how,{all:.8,more:0,lift:0})
+  else if(kind==='stomp')Object.assign(how,{all:.5,more:.2,lift:-2.4})
+  else if(fists)Object.assign(how,{all:.75,more:fist==='upper'?.7:1,wide:.24,lift:fist==='upper'?1.1:lift})
+  else if(high<.75)Object.assign(how,{all:.2,more:1.7,wide:.3,lift:.3}) // off their feet
+  else Object.assign(how,{all:.62,more:1.15,wide:.3})
+  strike(s,ux,uz,go,how)}
  if(!again){
-  let first=rand()<.5?9:12,slow=.8+.5*rand()
-  strength(s,i=>slow*(way==='board'?(i>8?.6:i<3?.5:.35):way==='heap'?(i===1?.2:i===2?.12:i<9?.1:i>=first&&i<first+3?.05:.13):i===1?.3:i===2?.16:i<9?.14:i>=first&&i<first+3?.08:.22))
+  let first=rand()<.5?9:12,slow=up?.8+.5*rand():.6
+  strength(s,i=>slow*(way==='board'?(i>8?.6:i<3?.5:.35):way==='heap'?(i===1?.2:i===2?.12:i<9?.1:i>=first&&i<first+3?.05:.13):i===1?.3:i===2?.12:i<9?.12:i>=first&&i<first+3?.08:.2))
   // one knee gives way before the other, and the arms fly out
-  if(way!=='board'){buckle(s,first,way==='heap'?2.2+rand():1+rand());if(way==='heap')buckle(s,21-first,1.2*rand())}
-  for(let [arm,side] of [[3,-1],[6,1]])swing(s,arm,-2.4*rand(),0,side*(.6+2.6*rand()))}
- tell(h,s);return s}
+  if(up&&way!=='board'){buckle(s,first,way==='heap'?2.2+rand():1+rand());if(way==='heap')buckle(s,21-first,1.2*rand())}
+  if(up)for(let [arm,to] of [[3,-1],[6,1]])swing(s,arm,-2.4*rand(),0,to*(.6+2.6*rand()))}
+ tell(rag,s);return s}
 // Hit by a car, or thrown. at: the joint that was struck, for somebody who sits or lies
 function thrown(h,dx,dz,at,soundKind='car'){
- let k=hypot(dx,dz),low=h.rest||h.rag||h.tossed,s=begin(h,k,.6);impactSound(soundKind,k,h);h.rag.grip=0
+ let k=hypot(dx,dz),low=h.rest||h.rag||h.tossed,rag=h.rag=begin(h,k,.6),s=rag.parts;impactSound(soundKind,k,h);rag.grip=0
  let {x,v,w}=s,l=k||1;if(low&&!at)at=h.q[1]
  for(let b=0,i=0;b<N;b++,i+=3){
   let y=x[i+1]
   if(low){let near=Math.exp(-(((x[i]-at.x)**2+(y-at.y)**2+(x[i+2]-at.z)**2)/.25)),g=.42+.4*near;v[i]+=dx*g;v[i+2]+=dz*g;v[i+1]+=Math.min(4,k*(.06+.12*near))}
   else if(soundKind==='car'){let g=.92-.62*smooth((y/s.k-.5)/.55);v[i]+=dx*g;v[i+2]+=dz*g;v[i+1]+=Math.min(3,k*.1)*(1-smooth((y/s.k-.8)/.5))} // the legs are knocked from under them, and the rest goes over the bonnet
   else{let g=.75;v[i]+=dx*g;v[i+2]+=dz*g}}
- strength(s,i=>i===1?.22:i===2?.14:.1);tell(h,s);return s}
-return {step,note,rigOf,knockOut,thrown,strike,pace:dt=>{pace_=dt},parts:h=>h.rag?.parts,PAIRS,UP}})()
+ strength(s,i=>i===1?.22:i===2?.14:.1);tell(rag,s);return s}
+// Down, but not out: thrown, pulled over, swept off their feet or fallen from a wall. speed: how fast each joint is going, if they come
+// out of somebody's hands. go and how: a push, see strike(). gives: the seconds until there is strength in the legs again
+function down(h,{speed=null,much=1,dx=0,dz=0,go=0,how=null,gives=.3,landed=false}={}){
+ let rag=begin(h,Math.max(go,5),speed?0:1),s=rag.parts;h.limp=rag;rag.grip=.05;rag.landed=landed
+ if(speed){for(let i=0;i<15;i++)lent[i].copy(speed[i]).multiplyScalar(much);carried(s,h.q,lent)}
+ if(how)strike(s,dx,dz,go,how)
+ wake(h,gives);tell(rag,s);return rag}
+function wake(h,gives=.6){let s=limp(h)?.parts;if(!s||s.awake)return;strength(s,()=>1);s.aim.set(s.from);s.awake={t:0,down:0,near:0,name:'',level:new Float64Array(15),gives};s.asleep=false}
+// Back to being posed: the way each part is turned goes over from how it lay, see folkBones() in index.html
+function hand(h,s){folkBones(h,FOLK_MAX-1);h.skin={left:1,turn:s.turn.map((t,b)=>fRot[b].clone().invert().multiply(t))}}
+return {step,note,rigOf,knockOut,thrown,down,wake,hand,limp,drawn:h=>(h.rag||h.limp?.now===frame&&h.limp)?.parts,pace:dt=>{pace_=dt;frame++},PAIRS,UP}})()
 // Used all over the game
 function topple(h,dx,dz,soundKind,hit){CITY.ragdoll.knockOut(h,dx,dz,soundKind,hit)}
 function fling(h,dx,dz,at,soundKind){CITY.ragdoll.thrown(h,dx,dz,at,soundKind)}

@@ -176,8 +176,7 @@ function land(h,dx,dz,kind,fist){
   let k=push+.25*go+1.6;b.out=true;b.wait=chance(14,22);b.t=0;b.act='down';b.guard=0;b.rise=b.lay=null
   if(kind!=='fall'&&kind!=='slam')earn(FOCUS.down)
   topple(h,dx*k,dz*k,'punch',{kind,fist,high:HIGH[kind]??1.3,side:to});b.rag=h.rag;b.rock=null;h.hit=null;h.tossed=false;slower(.32,go);weight(thrown||kind==='slam'||kind==='smash'?1.5:3,h,go)
- }else if(thrown)layDown(h)
- else if(kind==='fall')layDown(h,.3)
+ }else if(thrown||kind==='fall')layDown(h,kind,dx,dz)
  else if(swing){rock(h,dx,dz,fist||'jab',.4);weight(.4,h,go)}
  else if(b.lay){b.lay.t=Math.min(b.lay.t,.5);weight(1,h,go)} // still on the ground
  else{
@@ -519,7 +518,7 @@ function pullStep(dt){
  if(t>=PULL.free)letGo()}
 // R at a full run, coming up on somebody from behind: a hand on the shoulder, and the player pushes off them in passing.
 // The run goes on. They are spun round, go over backwards beside the player's way, and are down much sooner than after a pull.
-const PAST={speed:5.7,from:4,meet:1.05,slam:.42,spin:2.6,far:1.15,aside:.95} // how fast the player has to be, from how far off R counts, how near the hand meets them, how long the fall takes, how far round they are turned, how far on and how far aside they land
+const PAST={speed:5.7,from:4,meet:1.05,far:1.15,aside:.95} // how fast the player has to be, from how far off R counts, how near the hand meets them, how far on and how far aside they land
 function runUp(){
  let go=hypot(vx,vz);if(go<PAST.speed||!free()||kick||!canGrab()||catchable())return null
  let ux=vx/go,uz=vz/go,best=null,near=PAST.from
@@ -539,23 +538,13 @@ function bargeStep(dt){
  // to the side they are on already, or that A or D asks for
  let off=dz*ux-dx*uz,open=side=>clearPath(h.x,h.z,h.x+ux*.9-uz*side*PAST.aside,h.z+uz*.9+ux*side*PAST.aside,.25,true),want=(!!keys.d)-(!!keys.a)
  let first=want||(Math.abs(off)>.15?Math.sign(off):open(1)>=open(-1)?1:-1),side=k.side=open(first)>=Math.min(1,open(-first))?first:-first
- let mx=ux*PAST.far-uz*side*PAST.aside,mz=uz*PAST.far+ux*side*PAST.aside,l=hypot(mx,mz),room=clearPath(h.x,h.z,h.x+mx,h.z+mz,.25,true)
+ let mx=ux*PAST.far-uz*side*PAST.aside,mz=uz*PAST.far+ux*side*PAST.aside,l=hypot(mx,mz)
  let b=involve(h,willFight(h)),r=h.yaw??h.r,s=sin(r),c=cos(r),o=h.q[0]
- falling.push({t:0,h,back:true,past:true,side,facing:r,last:null,D:V3(mx/l,0,mz/l),far:l*room,gone:{x:person.x,y:hero.y,z:person.z,since:0},
+ falling.push({t:0,h,back:true,past:true,side,facing:r,last:null,D:V3(mx/l,0,mz/l),gone:{x:person.x,y:hero.y,z:person.z,since:0},
   pose:h.q.map(p=>[(p.x-o.x)*c-(p.z-o.z)*s,p.y,(p.x-o.x)*s+(p.z-o.z)*c]),from:[o.x,o.z]})
  b.done=true;b.act='tossed';b.t=0;b.arm=0;b.wait=0;b.reel=null;b.lay=null;h.tossed=true;h.hit=null;b.push=null
  k.at=k.t;hero.jolt=.8;hero.roll+=side*.05;impactSound('punch',7,h);impactSound('run',5,person)}
-function shovedPast(h,dt,k){
- let t=Math.min(k.t,PAST.slam)/PAST.slam,facing=k.facing-k.side*PAST.spin*smooth(t/.85),tall=k.pose[0][1],sink=smooth((t-.4)/.55)
- let fall=1.47*smooth((t-.12)/.88)**1.3,on=k.far*(1-(1-t)**1.6),y=Math.max(.13,tall*cos(fall)-.08*sin(PI*sink)),x=k.from[0]+k.D.x*on,z=k.from[1]+k.D.z*on
- tipped(h,dt,k,{t:t*PULL.slam,x,y,z,s:sin(facing),c:cos(facing),lean:Math.min(1.5,fall+.3*sin(PI*smooth(t/.8))),sink,heel:tall*sin(fall)})
- h.x=x;h.z=z;h.yaw=h.r=facing}
 // The hands let go: the player is free, and the rest of the fall goes on without them
-const SWEPT=.42 // seconds, about as long as anybody takes to fall from standing
-function sweptDown(h,dt,k){
- let t=Math.min(k.t,SWEPT)/SWEPT,tall=k.pose[0][1],fall=1.47*smooth(t)**.9,facing=k.facing+.5*smooth(t),on=.22*t
- tipped(h,dt,k,{t:t*PULL.slam,x:k.from[0]+k.D.x*on,y:Math.max(.13,tall-4.9*(t*SWEPT)**2),z:k.from[1]+k.D.z*on,s:sin(facing),c:cos(facing),lean:fall,sink:smooth((t-.35)/.6),heel:tall*sin(fall)*1.1,lift:2.4})
- h.yaw=h.r=facing}
 function letGo(){
  let k=toss;k.gone={x:person.x,y:hero.y,z:person.z,since:0,now:true};toss=null;hero.held=false;loose=k;falling.push(k)
  k.h.brawl.wait=0}
@@ -563,16 +552,16 @@ function fall(dt){
  // The hands count for themselves: the fall can be over early, when somebody hits the one who is falling
  if(loose&&((loose.gone.since+=dt)>.16||toss||!walk||hero.mode!=='foot'))loose=null
  for(let k of [...falling]){
-  let h=k.h,b=h.brawl,end=k.swept?SWEPT:k.past?PAST.slam:k.back?PULL.slam:TOSS.slam;if(k.gone.now){k.gone.now=false;continue}k.t+=dt*(k.rate||1) // the frame they were let go in has been counted
+  let h=k.h,b=h.brawl,end=k.back?PULL.slam:TOSS.slam;if(k.gone.now){k.gone.now=false;continue}k.t+=dt*(k.rate||1) // the frame they were let go in has been counted
   if(h.rag||b?.act!=='tossed'){falling.splice(falling.indexOf(k),1);if(!b?.lay)h.tossed=false;backDown(k);continue}
   // whoever stands where they come down
   if(k.back?k.side:k.t>.72&&!k.over)shove(h,k.D.x*4.5,k.D.z*4.5,k.met??=new Set(),.85)
-  if(k.t<end)continue
+  if(k.drops?!(h.limp?.landed||k.t>end+.6):k.t<end)continue // on the ground
   if(k.over){falling.splice(falling.indexOf(k),1);flingOff(h,k);continue}
   // nothing of this holds up a player who is already on to the next thing
   let speed=k.speed,was=[stop,slow,hero.roll,hero.jolt,vx,vz],near=clamp(1.6-hypot(h.x-person.x,h.z-person.z)/3,0,1);vx=vz=0
   land(h,k.D.x,k.D.z,k.swept?'sweep':k.back?'pull':'toss',k.well&&'well');[stop,slow,hero.roll,hero.jolt,vx,vz]=was;hero.jolt-=1.5*near
-  if(h.rag&&speed)h.rag.vel.forEach((v,i)=>v.copy(speed[i]).multiplyScalar(.5))
+  if(h.rag&&speed&&!k.drops)h.rag.vel.forEach((v,i)=>v.copy(speed[i]).multiplyScalar(.5))
   impactSound('land',k.back?11:12,h);impactSound('punch',k.back?8:10,h);falling.splice(falling.indexOf(k),1)}}
 // a smooth curve through [time, value] keys
 function through(keys,t){
@@ -586,8 +575,6 @@ const OVER={ahead:[[.3,-.46],[.5,-.32],[.68,-.1],[.82,.45],[.98,1.2]],side:[[.3,
 const beyond=d=>({...OVER,ahead:[[.3,-.46],[.5,-.32],[.68,-.02],[.82,.5*(d+.45)],[.98,d+.5]],up:[[.3,.86],[.5,.98],[.68,1.42],[.82,1.72],[.98,1.62]],roll:[[.16,0],[.34,.3],[.5,.72],[.68,1.5],[.82,2.35],[.98,3.2]]})
 const U_=V3(),F_=V3(),A_=V3()
 function carry(h,dt,k){
- if(k.past)return shovedPast(h,dt,k)
- if(k.swept)return sweptDown(h,dt,k)
  if(k.back)return pulled(h,dt,k)
  let o_=k.gone||{x:person.x,y:hero.y,z:person.z},b=h.brawl,t=Math.min(k.t,TOSS.slam),w=smooth((t-.06)/.34),yaw_=k.facing+k.turn*w,q=h.q,OVER_=k.over?k.path||=beyond(k.over.d):OVER
  let {D,R}=k,off=k.side*through(OVER_.side,t),fwd=through(OVER_.ahead,t)
@@ -640,24 +627,21 @@ function loseGrip(){
 const holds=h=>toss?.h===h?toss:falling.find(k=>k.h===h) // the throw or pull that has them
 const backDown=k=>{if(k.plain)k.h.up=k.h.lift=undefined} // the throw over the edge came to nothing
 function endToss(){let h=toss?.h;hero.held=false;if(h)backDown(toss);toss=null;if(h){if(!h.brawl?.lay)h.tossed=false;if(h.brawl?.act==='tossed'){h.brawl.act='square';h.brawl.t=0;h.brawl.arm=0}}}
-// Thrown but not out: flat on the back with the breath gone, then up again. Not limp, so no ragdoll.
-function layDown(h,down=.13){ // down: how long they take to get there
- let k=holds(h),b=h.brawl,B=h.body,s=h.scale||1,base=h.up??ground(h.x,h.z),yaw_=h.yaw,S=sin(yaw_),C=cos(yaw_),o=h.q[0]
- let R=B?B.q:k.pose.map(p=>V3(...p)),A=B?B.upper*s:.28,E=B?B.fore*s:.25,L=B?B.thigh*s:.4,N=B?B.shin*s:.4,to=[],pelvis=.115*s
- // across, along towards the head, above the ground
- let put=(i,a,u,y)=>to[i]=V3(o.x+C*a-S*u,y,o.z-S*a-C*u),rest=(i,y)=>put(i,(R[i].x-R[0].x)*s,(R[i].y-R[0].y)*s,y)
- put(0,0,0,pelvis);rest(1,.125*s);rest(2,.13*s);rest(3,.1*s);rest(6,.1*s);rest(9,.1*s);rest(12,.1*s)
- let limb=(i,from,a,u,y,l)=>{let n=hypot(a,u,y),x=a/n*l,w=u/n*l;put(i,from[0]+x,from[1]+w,Math.max(.06,from[2]+y/n*l));return[from[0]+x,from[1]+w,Math.max(.06,from[2]+y/n*l)]}
- for(let n of [0,1]){let j=n?6:3,a=n?12:9,at=i=>[(R[i].x-R[0].x)*s,(R[i].y-R[0].y)*s,.1*s],side=Math.sign(R[j].x-R[0].x)
-  let up=n===(b.hand?1:0)?.55:.12,knee=limb(j+1,at(j),side*.14,-1,up,L);limb(j+2,knee,side*.1,-1,-up*1.15,N)
-  let elbow=limb(a+1,at(a),side*.8,-.7,-.02,A);limb(a+2,elbow,n===(b.hand?1:0)?-side*.7:side*.35,-.75,n===(b.hand?1:0)?.35:0,E)}
- b.lay={t:0,down,T:h.tough?.8:chance(1.1,1.7),from:h.q.map(p=>p.clone()),to};b.act='down';b.t=0;b.arm=0;b.guard=0;b.push=b.rock=null;h.hit=null;h.tossed=true}
+// Thrown but not out: they lie there for a moment with the breath gone, then get up again. Their own weight does the falling, with
+// their wits about them: see down() in city/ragdoll.js
+function layDown(h,kind,dx=0,dz=0){
+ let b=h.brawl,D=CITY.ragdoll
+ if(!D.limp(h)){let {speed}=holds(h)||0;D.down(h,speed?{speed,much:.5,landed:true}:{dx,dz,go:1.2,how:kind==='stomp'?{high:1.4,all:.5,more:.3,lift:-2.6}:{all:.7,more:0,lift:-3.6},gives:.5})}
+ b.lay={t:0,T:h.tough?.8:chance(1.1,1.7)};b.act='down';b.t=0;b.arm=0;b.guard=0;b.push=b.rock=null;h.hit=null;h.tossed=true}
 function lie(h,dt){
- let b=h.brawl,l=b.lay,{q}=h;l.t+=dt;h.fists=Math.max(0,(h.fists||0)-dt*6)
- let trunk=smooth(l.t/l.down),limbs=smooth(l.t/(l.down*2)),since=l.t-l.down+.03,jump=.05*Math.max(0,sin(since*PI/.2))*(since<.2?1:0),breath=.008*sin(l.t*9)*smooth((l.t-.3)/.2)
- for(let i=0;i<15;i++){let mid=i<4||i===6||i===9||i===12;q[i].lerpVectors(l.from[i],l.to[i],mid?trunk:limbs);if(mid)q[i].y+=jump;if(i===1||i===9||i===12)q[i].y+=breath}
- h.x=q[0].x;h.z=q[0].z
- if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}
+ let l=h.brawl.lay;l.t+=dt;h.fists=Math.max(0,(h.fists||0)-dt*6);integrateRag(h,dt)
+ if(l.t>l.T){h.tossed=false;standUp(h)}}
+// Out of the player's hands, or swept off their feet: from here on it is a fall like any other
+function drops(h,k){
+ let {D,side,speed}=k,[lx,lz]=looking();k.drops=true
+ let rag=CITY.ragdoll.down(h,speed?{speed,gives:.8}:k.past?{dx:D.x,dz:D.z,go:4.2,how:{high:1.35,all:.6,more:.7,round:-side*6},gives:.7}
+  :{dx:lz-D.x*.5,dz:-lx-D.z*.5,go:4.4,how:{high:.3,all:.12,more:1.1,wide:.4,lift:.6},gives:.8}) // the feet go to the player's left, and the rest straight down
+ rag.quiet=1e9} // fall() makes the noise
 function hurt(h){
  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1
  if(h.brawl.kind==='shove'){ // back out of reach, with the fists out of the way
@@ -976,7 +960,7 @@ function live(h,dt){
  if(h.rag){
   b.lay=null;h.tossed=false
   if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';front.delete(h);if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}} // the car
-  integrateRag(h,dt)
+  if(!b.out)CITY.ragdoll.wake(h);integrateRag(h,dt)
   h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}
@@ -984,8 +968,8 @@ function live(h,dt){
  if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
- if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
- if(b.act==='tossed'){let k=holds(h);if(k){carry(h,dt,k);armsOut(h);noWhip(h,dt,k);return}b.act='square';h.tossed=false}
+ if(b.lay){lie(h,dt);return}
+ if(b.act==='tossed'){let k=holds(h);if(k){if(k.back&&k.gone){if(!k.drops)drops(h,k);integrateRag(h,dt)}else{carry(h,dt,k);armsOut(h);noWhip(h,dt,k)}return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
  if(b.wide&&!b.wide.off&&b.act==='stun'&&d>WIDE.near){ // the step they were taking with the blow
   let left=b.wide.at+b.wide.meet-clock,step=Math.min(d-WIDE.near,left>0?(d-WIDE.near)*dt/Math.max(dt,left):0,5*dt),X=h.x+dx/d*step,Z=h.z+dz/d*step;if(step>0&&!blocked(X,Z)){h.x=X;h.z=Z}}
@@ -1127,14 +1111,19 @@ function trail(h,dt){
    for(let i of [0,1])if(free_[i]){let j=i?12:9
     if(SAMPLES.some(([e,w])=>inTrunk(q,long,oval,oP.copy(q[j+1]).multiplyScalar(e).addScaledVector(q[j+2],w),.01*s))){q[j+1].copy(free_[i][0]);q[j+2].copy(free_[i][1])}else b.late=true}}}
  b.trail=was||[[V3(),V3()],[V3(),V3()]];for(let i of [0,1]){let j=i?12:9;b.trail[i][0].subVectors(q[j+1],q[j]);b.trail[i][1].subVectors(q[j+2],q[j])}}
-// A heavy blow that is not the last one: folded over it, arms thrown forward, stumbling back and then upright again
-const rAxis=V3()
+// A heavy blow that is not the last one. They fold over it, the knees give, the chin goes down on the chest and the arms fly forward. They
+// stumble back like that and come upright again. The neck goes along with the chest and bends from there, so the head stays on the shoulders.
+const rAxis=V3(),rTurn=new T.Quaternion()
 function reel(h){
  let b=h.brawl,r=b.reel,{q}=h,t=b.t/r.T,a=smooth(b.t/.09)*(1-smooth((t-.35)/.65))*r.deep;if(a<=0)return
- let o=s1.copy(q[0]);rAxis.set(-r.z,0,r.x) // turns the head towards where the blow came from
- for(let i of [1,2,9,10,11,12,13,14]){s2.subVectors(q[i],o).applyAxisAngle(rAxis,a*(i===2?1.05:.85));q[i].addVectors(o,s2)}
- let B=h.body,A=B?B.upper*h.scale:.28,E=B?B.fore*h.scale:.25
- for(let j of [9,12]){s3.set(q[j].x-r.x*.42,q[j].y-.2,q[j].z-r.z*.42).lerp(q[j+2],1-Math.min(1,a*1.3));reach(q,j,s3.clone(),V3(0,-1,0),A,E)}}
+ let B=h.body,k=h.scale||1,A=B?B.upper*k:.28*k,E=B?B.fore*k:.25*k,front=-(r.x*sin(h.yaw)+r.z*cos(h.yaw)) // 1: hit from the front, -1: in the back, which bends much less that way
+ let fold=a*(front>0?.5+.35*front:.5+.2*front),nod=a*(front>0?.32+.3*front:.32),feet=[5,8].map(j=>q[j].clone()),knees=[4,7].map((j,i)=>q[j].clone().sub(q[i?6:3]))
+ for(let j=0;j<15;j++)if(j<4||j===6||j>8){q[j].x+=r.x*.15*a*k;q[j].y-=.07*a*k;q[j].z+=r.z*.15*a*k}
+ if(B)for(let i of [0,1])reach(q,i?6:3,feet[i],knees[i].setY(knees[i].y*.1).add(s4.set(sin(h.yaw)*.2,0,cos(h.yaw)*.2)),B.thigh*k,B.shin*k)
+ let o=V3().copy(q[0]);rAxis.set(-r.z,0,r.x);for(let i of [1,2,9,10,11,12,13,14])q[i].sub(o).applyAxisAngle(rAxis,fold).add(o)
+ s2.subVectors(q[2],q[1]);s3.copy(s2).multiplyScalar(.7).applyAxisAngle(rAxis,nod);q[2].copy(q[1]).addScaledVector(s2,.3).add(s3)
+ h.face.premultiply(rTurn.setFromAxisAngle(rAxis,fold+nod));h.bow=V3().copy(rAxis).multiplyScalar(fold*.45)
+ for(let j of [9,12]){s3.set(q[j].x-r.x*.42*k,q[j].y-.2*k,q[j].z-r.z*.42*k).lerp(q[j+2],1-Math.min(1,a*1.3));reach(q,j,s3.clone(),V3(0,-1,0),A,E)}}
 
 // Somebody whose blow was turned aside: how long they are off balance, how far the trunk turns after the arm and leans on, in radians, and
 // where both hands are, as metres to their own side, up and forward from the middle of the shoulders. Times count from the touch.
@@ -1319,9 +1308,9 @@ const tip=new T.Quaternion()
 
 // ---------------------------------------------------------------- people: back on their feet
 function standUp(h){
- let b=h.brawl,{q}=h
- let plan=risePlan(h,q),to=RISE[plan.kind].to*(h.scale||1),[X,Z]=plan.at,spot=null,ok=(x,z)=>!blocked(x,z)&&clearPath(X,Z,x,z,.1,true)===1
- b.rise={t:0,T:b.out?2.5:h.tough?1.3:1.6,from:q.map(p=>p.clone()),plan};h.rag=b.rag=null;h.hit=null
+ let b=h.brawl,{q}=h,limp=CITY.ragdoll.limp(h)?.parts
+ let plan=risePlan(h,q,limp?.awake?.near),to=RISE[plan.kind].to*(h.scale||1),[X,Z]=plan.at,spot=null,ok=(x,z)=>!blocked(x,z)&&clearPath(X,Z,x,z,.1,true)===1
+ b.rise={t:0,T:b.out?2.5:h.tough?1.3:1.6,from:q.map(p=>p.clone()),plan,limp};if(h.rag)h.limp=h.rag;h.rag=b.rag=b.lay=null;h.hit=null
  // they stand up over the foot they put down. Against a wall they turn away from it, and nobody comes up on its other side
  for(let a of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,PI]){let r=plan.r+a,x=X+sin(r)*to,z=Z+cos(r)*to;if(ok(x,z)){plan.r=r;spot=[x,z];break}}
  for(let l=.3;l<3&&!spot;l+=.3)for(let i=0;i<10&&!spot;i++){let x=X+l*cos(i*.628),z=Z+l*sin(i*.628);if(ok(x,z))spot=[x,z]}
@@ -1351,9 +1340,9 @@ function mixPose(a,b,w){
  if(w<=0)return a;if(w>=1)return b
  let v=(p,q)=>p.clone().lerp(q,w);return{hips:v(a.hips,b.hips),turn:a.turn.clone().slerp(b.turn,w),trunk:a.trunk.map((p,i)=>v(p,b.trunk[i])),ends:a.ends.map((p,i)=>v(p,b.ends[i])),poles:a.poles.map((p,i)=>v(p,b.poles[i]))}}
 // How they lie: on the back or the front, which way they will face, and the side they push up with
-function risePlan(h,q){
+function risePlan(h,q,near){
  let lie_=readPose(q),up=V3(0,1,0).applyQuaternion(lie_.turn),on=V3(0,0,1).applyQuaternion(lie_.turn),back=on.y>=0,head=hypot(up.x,up.z)>.2?Math.atan2(up.x,up.z):Math.atan2(on.x,on.z)*(back?-1:1)
- let left=V3(1,0,0).applyQuaternion(lie_.turn).y,near=Math.abs(left)>.15?(left<0?1:-1):Math.random()<.5?1:-1 // the lower side, if they lie on one
+ let left=V3(1,0,0).applyQuaternion(lie_.turn).y;near||=Math.abs(left)>.15?(left<0?1:-1):Math.random()<.5?1:-1 // the lower side, if they lie on one
  return{from:lie_,kind:back?'back':'front',r:back?head+PI:head,near,at:[q[0].x,q[0].z]}}
 function getUp(h,dt){
  let b=h.brawl,r=b.rise,{q}=h;r.t+=dt;h.speed=1
@@ -1387,7 +1376,8 @@ function getUp(h,dt){
  h.face.slerp(g.turn,1-smooth((t-.45)/.45))
  for(let m of [0,1]){
   let j=m?6:3,off=1-(near_(j)?smooth((t-.68)/.14):smooth((t-(plan.kind==='back'?.12:.36))/.14));if(off<=0)continue
-  h.feet2[m].slerp(basis(bU.subVectors(q[j+1],q[j+2]).normalize(),bF.set(0,0,1).applyQuaternion(g.turn),bQ),off)}}
+  h.feet2[m].slerp(basis(bU.subVectors(q[j+1],q[j+2]).normalize(),bF.set(0,0,1).applyQuaternion(g.turn),bQ),off)}
+ if(r.limp){CITY.ragdoll.hand(h,r.limp);r.limp=null}}
 
 // ---------------------------------------------------------------- the player's legs
 // onfoot.legs belongs to the body. A kick only says where the ball of the foot goes, and which way the toes point.
