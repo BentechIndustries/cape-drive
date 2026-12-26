@@ -318,14 +318,14 @@ function remove(h){if(h.brawl)dismiss(h);let i=people.indexOf(h);if(i>=0)people.
 // has laid hands on security, after a moment of aiming that shows, and running, sliding or getting behind something helps.
 // Where the place has it, they arrest somebody who stands still: the nearest of them walks up.
 function cover(h,dt){
- let d=away(h),still=own?own.still():0
+ let d=away(h),fierce=!!CITY.police?.fierce,still=own&&!fierce?own.still():0 // nobody arrests who has just shot at them
  if(still>1&&h.sees&&Math.abs(hero.y-h.up)<1.1&&!extras.some(o=>o!==h&&o.pistol&&!o.brawl&&!o.rag&&away(o)<d)){
   h.pointing=true;armed.step(h,dt,'point');if(d<1.7){stand(h);turnTo(h,me(),dt,9);if(still>2)own.arrest();return}
   follow(h,me(),d>6?3.2:1.8,dt,1.4);return}
  if(!h.sees||d>(h.pointing?17:11)||Math.abs(hero.y-h.up)>2.8||fight.state().out){
   h.pointing=false;armed.step(h,dt);if(d<6&&Math.abs(hero.y-h.up)<1.1&&armed.sees(h)){stand(h);turnTo(h,me(),dt,9)}else if(follow(h,known||me(),3.8,dt,1.5)==='there')h.r+=dt*1.5;return}
  stand(h);turnTo(h,me(),dt,9);if(!h.pointing){h.pointing=true;if(!assault)say('Police! Stay where you are!',3)}
- if(armed.step(h,dt,assault&&still<1?'fire':'point'))noise(h.x,h.up,h.z,40)}
+ if(armed.step(h,dt,(assault||fierce)&&still<1?'fire':'point'))noise(h.x,h.up,h.z,40)}
 
 // ---------------------------------------------------------------- what they hold
 const a1=new V3(),a2=new V3(),a3=new V3(),UP_=new V3(0,1,0),FWD=new V3(0,0,1),one=new V3(1,1,1),turn_=new T.Quaternion(),mat=new T.Matrix4()
