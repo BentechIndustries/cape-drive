@@ -72,6 +72,7 @@ land
 rondebosch-ground
 island
 table-data
+back-table-data
 karbonkelberg-data
 edge
 map-view
@@ -208,6 +209,9 @@ camps-beach
 atlantic
 table
 paths
+back-table
+orangekloof-forest
+forest
 near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
