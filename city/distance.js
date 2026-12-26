@@ -80,16 +80,18 @@ function coarse(g){
  o.setIndex(index);o.boundingSphere=g.boundingSphere;return o}
 const FAR_TILE=1400
 
-let last=[1e9,1e9],when=0
+// Everything is looked at about four times a second: a part of it in each frame, and all of it after a jump across the map.
+const ROUND=15
+let last=[1e9,1e9],next=0
 addEventListener('DOMContentLoaded',()=>{if(!isGL)return;S.updateMatrixWorld();gather()})
 CITY.distance=(x,z)=>{
  CITY.arrange(x,z)
- let now=performance.now();if(now-when<250&&hypot(x-last[0],z-last[1])<40)return
- when=now;last=[x,z]
+ let jump=hypot(x-last[0],z-last[1])>40,many=jump?things.length:Math.ceil(things.length/ROUND);last=[x,z]
  // by layer, because `visible` belongs to whoever made the thing. The place is read each time, as some of them move
- for(let t of things){
-  let {o,ball}=t;at.copy(ball.center).applyMatrix4(o.matrixWorld);let r=ball.radius*o.matrixWorld.getMaxScaleOnAxis(),d=hypot(at.x-x,at.z-z)-r,far=Math.min(t.within,Math.max(LEAST,r*FEW))
-  let on=d<(t.on?far*1.05:far)&&d>=(t.from||-1e9);if(on!==t.on){t.on=on;on?o.layers.enable(0):o.layers.disable(0)}}
+ for(let i=0;i<many;i++){
+  if(next>=things.length)next=0
+  let t=things[next++],{o,ball}=t;at.copy(ball.center).applyMatrix4(o.matrixWorld);let r=ball.radius*o.matrixWorld.getMaxScaleOnAxis(),d=hypot(at.x-x,at.z-z)-r,far=Math.min(t.within,Math.max(LEAST,r*FEW))
+  let on=d<(t.on?far*1.05:far)&&d>=(t.from||-1e9);if(on!==t.on){t.on=on;on?o.layers.enable(0):o.layers.disable(0);CITY.hide(o,!on)}}
  let made=0
  for(let t of tiles){
   let {center:c,radius:r}=t.fine.boundingSphere,d=hypot(c.x-x,c.z-z)-r,g=t.fine

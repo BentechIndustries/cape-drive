@@ -3595,8 +3595,11 @@ for(let [g,a] of batches){
 // The wide shadow map is drawn once and kept, so it is drawn with everything in place, off screen.
 // The picture itself is not wanted: an empty view and one plain material keep it from preparing every real one.
 const spare=new T.WebGLRenderTarget(1,1),blind=new T.PerspectiveCamera(1,1,.1,.2),blank=new T.MeshBasicMaterial();blind.position.y=9e4
+// Every frame looks after this, but it is only gone through when the player has moved a little, or half a second later.
+let culled=[1e9,1e9,0,0]
 function cullSectors(x,z){
- if(wideSun.shadow.needsUpdate&&wideSun.castShadow){
+ let redraw=wideSun.shadow.needsUpdate&&wideSun.castShadow
+ if(redraw){
   for(let [o] of sectors)o.visible=o.castShadow=true
   for(let [o] of cells.meshes)o.visible=true
   let skip=[...CITY.noWideShadow||[]].filter(o=>o.castShadow);let extra=[...CITY.onlyWideShadow||[]];for(let o of extra)o.castShadow=true
@@ -3605,12 +3608,16 @@ function cullSectors(x,z){
   for(let o of skip)o.castShadow=true
   for(let o of extra)o.castShadow=false}
  CITY.distance?.(x,z)
+ let now=performance.now(),reach=reachOf();if(!redraw&&hypot(x-culled[0],z-culled[1])<1.5&&reach===culled[2]&&now-culled[3]<500)return
+ culled=[x,z,reach,now]
  for(let [o,d,tree] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
  o.visible=dist<(tree?Math.max(900,reachOf()):d*reachOf());o.castShadow=dist<170
  let far=o.userData.far;if(far){ // trees are seen from far down the road, in a plainer shape, which city/city.js makes
-  let [from,to]=CITY.treeRing();far.visible=o.visible&&dist+2*radius>from;o.visible=o.visible&&dist<to;far.castShadow=dist<170&&!o.visible}}
- for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}}
+  let [from,to]=CITY.treeRing();far.visible=o.visible&&dist+2*radius>from;o.visible=o.visible&&dist<to;far.castShadow=dist<170&&!o.visible;CITY.hide?.(far,!far.visible)}
+ CITY.hide?.(o,!o.visible)}
+ for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}
+ for(let [o] of cells.meshes)CITY.hide?.(o,!o.visible)}
 const reachOf=()=>LEVELS[quality].view
 
 // ---------------------------------------------------------------- Mk1 Golf GTI
@@ -5544,11 +5551,12 @@ function patches(s){
   let X=[],Z=[];for(let k=0;k<3;k++){let v=(ix?ix[i*3+k]:i*3+k)*3,x=a[v],y=a[v+1],z=a[v+2];X.push(e[0]*x+e[4]*y+e[8]*z+e[12]);Z.push(e[2]*x+e[6]*y+e[10]*z+e[14])}
   put(i,Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z))}
  return [...by.values()].map(q=>[{mesh:o,list:q.list},(q.x0+q.x1)/2,(q.z0+q.z1)/2,hypot(q.x1-q.x0,q.z1-q.z0)/2])}
-let looked=-1e9
+let looked=-1e9,searched=-1e9,drawn9=[]
 function solidSources(){
  let now=performance.now();if(solids.waiting&&now-looked<500)return solids.waiting
  looked=now
- return solids.waiting=[...standing.filter(o=>!o.town).map(o=>[o,o.x,o.z,2.7]),...S.children.flatMap(o=>drawnThings(o,[]))]}
+ if(now-searched>2500){searched=now;drawn9=S.children.flatMap(o=>drawnThings(o,[]))} // takes a while, with 10,000 things in the scene
+ return solids.waiting=[...standing.filter(o=>!o.town).map(o=>[o,o.x,o.z,2.7]),...drawn9]}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
@@ -5575,6 +5583,8 @@ function hardenSource(o){
 // all: everything within reach now. Otherwise one source per frame, further ahead.
 function harden(x,z,all){
  if(mall?.on)return
+ // all of it was solid a moment ago and right here
+ let {idle}=solids,now=performance.now();if(!all&&idle&&now-idle[2]<350&&hypot(x-idle[0],z-idle[1])<3)return
  if(solids.n>6e5){solids.n=0;solids.cells.clear();solids.done.clear();all=true} // a long walk: start again from what is here
  let next=null,best=all?14:60,near=[]
  for(let s of solidSources()){if(hypot(s[1]-x,s[2]-z)-s[3]>best)continue;if(s.length<5)near.push(s);else for(let p of s[4]??=patches(s))near.push(p)}
@@ -5582,6 +5592,7 @@ function harden(x,z,all){
   let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
   if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
  solids.sure=[x,z,best] // all that is within so many metres of here is solid by now
+ solids.idle=next?null:[x,z,now]
  if(next){solids.done.add(next);hardenSource(next)}}
 // a parked car that has driven off: its triangles are sunk out of reach
 function soften(o){
@@ -7361,6 +7372,26 @@ function aimCam(x,y,z,dt=0){
  for(let i=1;i<4;i++){let q=i/5,need=footing(p.x+(x-p.x)*q,p.z+(z-p.z)*q)+.35-(steadyB+y)*q;p.y=Math.max(p.y,need/(1-q))}
  p.y=Math.min(p.y,deckOver(p.x,p.z,aloft)-.3)
  cam.lookAt(x,y+steadyB,z)}
+// What stays the same on the small map (land, buildings, streets, water) is drawn on a sheet that reaches SHEET metres each way
+// from the player, at twice the size so that it is still sharp when turned. The map only turns and moves the sheet. It is
+// drawn again when the player nears its edge, and every few seconds because parts of the city arrive.
+const SHEET=250,sheet9={el:null,x:1e9,z:1e9,at:0};let tipShown=null
+function drawSheet(map,x,z){
+ let now=performance.now(),s=sheet9,off=Math.max(Math.abs(x-s.x),Math.abs(z-s.z))
+ if(!s.el||off>55||now-s.at>4000){
+  s.el??=Object.assign(document.createElement('canvas'),{width:SHEET*2.68,height:SHEET*2.68})
+  let m=s.el.getContext('2d');Object.assign(s,{x,z,at:now})
+  m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,s.el.width,s.el.height);m.setTransform(1.34,0,0,1.34,s.el.width/2-1.34*x,s.el.height/2-1.34*z)
+  sheetOn(m,x,z)}
+ map.drawImage(s.el,s.x-SHEET,s.z-SHEET,SHEET*2,SHEET*2)}
+function sheetOn(m,x,z){
+ let path=p=>{m.beginPath();for(let q of p)m.lineTo(...q)}
+ m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of CITY.water||[]){path(q);m.fill()}CITY.minimap?.(m,x,z,SHEET+10);m.fillStyle='#48544e'
+ for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<SHEET+20){path(p);m.fill()}
+ for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
+ m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
+ for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
+ path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke()}
 function draw(now){
  CITY.thumbs?.frame()
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
@@ -7395,25 +7426,22 @@ let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))*(CITY.danger?.hush??1)
 passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.min(1,dt*6)
-let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.glide?.speed??hypot(vx,vz))*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
+let onDial=!walk||CITY.glide?.flying;let kmh=String(walk?Math.round((CITY.glide?.speed??hypot(vx,vz))*3.6):km);if(speed.textContent!==kmh)speed.textContent=kmh;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode==='foot'&&!onfoot.hero.grounded&&onfoot.hero.air>.2?'air':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
-if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
-m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
-function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
+let tip=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode==='foot'&&!onfoot.hero.grounded&&onfoot.hero.air>.2?'air':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+if(CITY.guards?.hint)tip=CITY.guards.hint+'　 ·　'+tip.split('　 ·　')[0]
+if(tip!==tipShown)hint.innerHTML=tipShown=tip // setting it lays the page out again, the same words too
+let heading=walk?yaw:travel
+m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 CITY.gps?.step(elapsed,x,z)
-m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of CITY.water||[]){path(q);m.fill()}CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
-for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
-for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
-m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
-for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
+drawSheet(m,x,z)
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -7685,8 +7713,11 @@ function sunFollows(x,z,ahead=0){
  let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
- CITY.look.reflect(LEVELS[quality].mirror&&!mall?.on)
- LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)}
+ let all=S.children;if(!mall?.on)S.children=CITY.inSight?.()||all // see city/still.js
+ try{
+  CITY.look.reflect(LEVELS[quality].mirror&&!mall?.on)
+  LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)
+ }finally{S.children=all}}
 // Picking the level by itself, only while nothing is picked in the menu. Frames are judged eight seconds at a time.
 // Up to standard: the buildings went up fast while loading, and three times running nearly every frame was on time.
 // Down to low, and not tried again for three days: twice running too slow. It never goes to high.

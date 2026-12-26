@@ -285,35 +285,42 @@ function* blocksOf(q){
  standIns(q.sq)}
 
 // ---------------------------------------------------------------- the horizon: squares that are not loaded
-// From a hill or a roof the rest of the city shows as plain boxes, one mesh a square, until its blocks are there.
+// From a hill or a roof the rest of the city shows as plain boxes, one mesh for sixteen squares, until its blocks are there.
 // city/skyline.js has them all; tools/skyline.js makes it and says how it is packed.
 if(CITY.skyline){
  let {colours,squares:packed}=CITY.skyline,box=new T.BoxGeometry(1,1,1).translate(0,.5,0),index=[...box.index.array];index.splice(18,6);box.setIndex(index);box.deleteAttribute('uv') // nobody sees them from below
  let tint=Array.from({length:colours.length/6},(_,i)=>[0,2,4].map(k=>parseInt(colours.substr(i*6+k,2),16)/255*.86)) // windows make a real front a little darker
  let mat=new T.MeshLambertMaterial(),roofs=[FLAT,TILED].map(c=>C3(c).toArray()),e=new Float32Array(16);e[15]=1
  mat.onBeforeCompile=s=>{s.vertexShader='attribute vec3 roof;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nif(normal.y>.5)vColor=roof;')}
+ // One mesh for every BLOCK by BLOCK squares: a mesh for each square was some 150 draw calls from anywhere in the city.
+ const BLOCK=4,meshes=new Map()
  for(let [name,text] of Object.entries(packed)){
   let sq=squares.get(name);if(!sq)continue
-  let d=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),n=d.length/11,g=box.clone(),top=new Float32Array(n*3),o=new T.InstancedMesh(g,mat,n),size=v=>(v/255)**2*300;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
-  for(let i=0,q=0;i<n;i++,q+=11){
-   let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
-   e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
-   e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
-   o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
-  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;S.add(o);sq.far=o}
+  let k=Math.floor(sq.i/BLOCK)+','+Math.floor(sq.j/BLOCK),d=Uint8Array.from(atob(text),c=>c.charCodeAt(0));if(!meshes.has(k))meshes.set(k,[]);meshes.get(k).push([sq,d])}
+ for(let list of meshes.values()){
+  let all=list.reduce((n,[,d])=>n+d.length/11,0),g=box.clone(),top=new Float32Array(all*3),o=new T.InstancedMesh(g,mat,all),size=v=>(v/255)**2*300,from=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(all*3),3)
+  for(let [sq,d] of list){
+   let n=d.length/11
+   for(let i=from,q=0;q<d.length;i++,q+=11){
+    let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
+    e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
+    e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
+    o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
+   sq.far={o,from,n};from+=n}
+  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;o.userData.squares=list.map(([sq])=>sq);S.add(o)}
  CITY.skyline=null}
 // Each quarter's boxes go as soon as its own blocks or facades are there. Left up until the whole square is done, they
 // stick out of the finished buildings. They come back when the square is given up.
 function standIns(sq){
- let o=sq.far;if(!o)return
- let done=0;if(sq.data)sq.quarters.forEach((q,k)=>{if(!q.B.length||q.blocks||q.shell)done|=1<<k})
- o.visible=done<15;if(done===(sq.done||0))return
- sq.done=done;let to=o.instanceMatrix.array,all=sq.boxes??=to.slice(),n=o.count,side=null
+ if(!sq.far)return
+ let {o,from,n}=sq.far,done=0;if(sq.data)sq.quarters.forEach((q,k)=>{if(!q.B.length||q.blocks||q.shell)done|=1<<k})
+ if(done===(sq.done||0))return
+ sq.done=done;o.visible=o.userData.squares.some(s=>(s.done||0)<15);let to=o.instanceMatrix.array.subarray(from*16,(from+n)*16),all=sq.boxes??=to.slice(),side=null
  if(done){ // the boxes are in the order of the table; if skyline.js is older than the square, go by where they stand
   side=[];for(let b of sq.data.B)if(CITY.farBlock(b))side.push(sq.quarters.findIndex(q=>q.B.includes(b)))
   if(side.length!==n)side=Array.from({length:n},(_,i)=>(all[i*16+12]>=sq.x?1:0)+(all[i*16+14]>=sq.z?2:0))}
  to.set(all);if(side)for(let i=0;i<n;i++)if(done>>side[i]&1)to.fill(0,i*16,i*16+12)
- o.instanceMatrix.needsUpdate=true}
+ o.instanceMatrix.addUpdateRange(from*16,n*16);o.instanceMatrix.needsUpdate=true}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
 // Two squares have to agree along their border, or paving stops there in a straight line. So the margin takes in all that is
@@ -816,9 +823,9 @@ const outlines=list=>{let o=new Path2D();for(let q of list){(area2(q)<0?[...q].r
 // CITY.footprints: outlines of buildings drawn by hand that the map data leaves out (SKIP in tools/city.py), for both maps
 let byHand=null
 CITY.houses=which=>[...[...squares.values()].filter(s=>s.data&&!s.core&&(!which||which(s))).map(s=>s.paths??=outlines(s.data.B.map(b=>b[2]))),...(which?[]:[byHand??=outlines(CITY.footprints||[])])] // which: only the squares it is true of
-const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
-CITY.minimap=(m,x,z)=>{
- m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
+const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
+CITY.minimap=(m,x,z,r)=>{ // r: how far round the point
+ m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<r){CITY.houses();m.fill(s.paths)}
  if(byHand)m.fill(byHand)
- m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
+ m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]-r&&z>b[1]-r&&x<b[2]+r&&z<b[3]+r){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
 }
