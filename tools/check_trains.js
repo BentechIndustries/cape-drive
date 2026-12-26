@@ -31,7 +31,9 @@ const {chromium}=require('playwright'),path=require('path')
    let o=near(x,z,fast);if(!o){out.push(['from the ground '+name,'no train',false]);continue}
    let far=fast?2.4:3.4;put(at(o,side*far,0,o.speed*dt*3),Math.atan2(side*cos(o.r),-side*sin(o.r)));let low=rails(o);if(low>.5)continue
    let most=0,on=false;for(let i=0;i<120&&(on||!h.grounded&&h.mode!=='perch'||rails(o)<.6);i++){ // up on a platform is another matter
-    tick(1,{w:true,shift:!fast,' ':i%12<6});on=on||!!onfoot.carrier?.train;most=Math.max(most,rails(o))};tick(1,{w:false,shift:false,' ':false})
+    tick(1,{w:true,shift:!fast,' ':i%12<6})
+    if(!on&&onfoot.carrier?.train){let f=h.move?.from;if(f&&onfoot.floor(f[0],f[2],f[1]+.1)>Math.max(f[1]-.1,o.matrix[13]+.6))break;on=true} // came down on one with Space already pressed
+    most=Math.max(most,rails(o))};tick(1,{w:false,shift:false,' ':false})
    out.push([`from the ground ${name}`,`reached ${most.toFixed(2)} m, ${on?'got on':'stayed off'}`,!on]);tick(80);fine()}
   // on the track in front of it, and beside it
   for(let [name,a,lo,hi] of [['hit by the front',0,16,20],['hit at walking pace',0,.8,2],['touched by its side',1.6,16,20]]){

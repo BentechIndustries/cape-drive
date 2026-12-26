@@ -2,8 +2,10 @@
 // one or a house, with no opening left in it, and nothing solid may stand in the road. Then the same for the walls that
 // city/walls.js draws round ordinary gardens, in one place of each suburb, where no plant may stand in the way of a gate. A parked car may take one side of a road, not both.
 //
-//   node tools/check_walls.js [list] [1/4]     list: say where each fault in the suburbs is; 1/4: only the first quarter,
-//                                            so that four can run at the same time
+//   node tools/check_walls.js --at 7036,6965,150   the streets and gardens within 150 m of a spot, in game metres, for a
+//                                            place that was built or changed; the radius may be left out
+//   node tools/check_walls.js [list] [1/4]     all of them. list: say where each fault in the suburbs is; 1/4: only the first
+//                                            quarter, so that four can run at the same time
 //
 // An electric fence has to go all the way round: it may not end in the open, or at a garage that it could go over, and a wall
 // between two plots gets only one.
@@ -12,7 +14,7 @@
 const {chromium}=require('playwright'),path=require('path')
 const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,2949],['Camps Bay',-331,4164],['Fresnaye',224,1063],['Observatory',6269,1767]]
 ;(async()=>{
- const list=process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number),mine=(_,i)=>i%parts===part-1
+ const near=process.argv.includes('--at')&&process.argv[process.argv.indexOf('--at')+1].split(',').map(Number),list=near||process.argv.includes('list'),[part,parts]=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number),mine=(_,i)=>i%parts===part-1
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']})
  const page=await browser.newPage({viewport:{width:64,height:48}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
  await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true}) // nothing is drawn
@@ -38,12 +40,12 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
    const [x,z]=side[side.length>>1],spot=near(x,z);if(spot&&once(x,z,'two'))twice.push([...spot,side.length/2+' m'])}})
   return {gaps,twice}}})
  let bad=0
- for(const name of (await page.evaluate(()=>Object.keys(CITY.plotted))).filter(mine)){
+ for(const name of (await page.evaluate(near=>Object.keys(CITY.plotted).filter(name=>{const {at,length}=CITY.plotted[name];if(!near)return true;for(let d=0;d<length+10;d+=10)if(Math.hypot(at(d,0)[0]-near[0],at(d,0)[1]-near[1])<(near[2]||150))return true}),near)).filter(mine)){
   const {loose,hits,points,gaps,twice}=await page.evaluate(async name=>{
    const {loose,at,lanes,length}=CITY.plotted[name],hits=[],edge=(x,z)=>[[-6,0],[6,0],[0,-6],[0,6]].some(([a,b])=>!inside(x+a,z+b,perimeter));let points=0 // the barrier round the map closes its roads
    for(let from=0;from<length;from+=60){
     const [x,z]=at(from+30,0),start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
-    while(calm<4&&performance.now()-start<40000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}
+    while(calm<4&&performance.now()-start<180000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z)
     for(let d=from+1;d<Math.min(from+60,length);d++){let shut=[],cars=[];for(const o of lanes){const [u,v]=at(d,o),[p,q]=at(d+1,o);points++;if(fixedCarHit(u,v,Math.atan2(p-u,q-v))&&!edge(u,v))(standing.some(c=>Math.hypot(c.x-u,c.z-v)<4.8)?cars:shut).push([d,o])}
      hits.push(...shut);if(shut.length+cars.length===lanes.length)hits.push(...cars)}}
    // the ends of the streets that meet it or run past it
@@ -55,17 +57,17 @@ const SUBURBS=[['Newlands',6840,6439],['Claremont',7036,6965],['Gardens',2686,29
   for(const e of gaps)console.log('  gap',e.join(', '));for(const e of twice)console.log('  two fences',e.join(', '))
   bad+=loose.length+hits.length+gaps.length+twice.length}
  // ordinary streets: a wall has to end at another one, at a gate or at a house, and the way through a gate stays clear
- for(const [name,x,z] of SUBURBS.filter(mine)){
-  const {runs,gates,open,plants,road}=await page.evaluate(async([x,z])=>{
+ for(const [name,x,z,r] of (near?[['Gardens round this spot',near[0],near[1],near[2]||150]]:SUBURBS).filter(mine)){
+  const {runs,gates,open,plants,road}=await page.evaluate(async([x,z,r])=>{
    const start=performance.now();walk=true;person.set(x,gnd(x,z),z);let calm=0
-   while(calm<4&&performance.now()-start<60000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.ready(x,z)&&CITY.status().jobs<=1?calm+1:0}
-   const runs=CITY.wallsNear(x,z,160),near=runs.filter(w=>Math.hypot(w.a[0]-x,w.a[1]-z)<130),way=CITY.gateways(runs),open=[],plants=[],road=[]
+   while(calm<4&&performance.now()-start<180000){CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,1));calm=CITY.settled(x,z)?calm+1:0}CITY.mustBeReady(x,z)
+   const runs=CITY.wallsNear(x,z,r+30),near=runs.filter(w=>Math.hypot(w.a[0]-x,w.a[1]-z)<r),way=CITY.gateways(runs),open=[],plants=[],road=[]
    const reach=(w,[u,v])=>{const p=w.b[0]-w.a[0],q=w.b[1]-w.a[1],l=p*p+q*q,t=l?Math.max(0,Math.min(1,((u-w.a[0])*p+(v-w.a[1])*q)/l)):0;return Math.hypot(u-w.a[0]-t*p,v-w.a[1]-t*q)}
    for(const w of near){if(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])<.05)continue
     for(const e of [w.a,w.b]){if(!runs.some(o=>o!==w&&reach(o,e)<.4)&&![0,1,2,3,4,5,6,7].some(i=>houseAt(e[0]+.7*Math.cos(i*Math.PI/4),e[1]+.7*Math.sin(i*Math.PI/4))))open.push([...e.map(n=>+n.toFixed(1)),w.back?'side':'front'])
      if(roadAt(...e)[0]<.2)road.push(e.map(n=>+n.toFixed(1)))}}
-   for(const [u,v] of CITY.plantsNear(x,z,130))if(way(u,v,.2))plants.push([u,v].map(n=>+n.toFixed(1)))
-   return {runs:near.length,gates:near.filter(w=>w.gate).length,open,plants,road}},[x,z])
+   for(const [u,v] of CITY.plantsNear(x,z,r))if(way(u,v,.2))plants.push([u,v].map(n=>+n.toFixed(1)))
+   return {runs:near.length,gates:near.filter(w=>w.gate).length,open,plants,road}},[x,z,r||130])
   const front=open.filter(e=>e[2]==='front')
   console.log(`${name}: ${runs} pieces of wall, ${gates} gates, ${front.length} open ends along the street, ${open.length-front.length} side walls that stop in the garden, ${plants.length} plants in the way, ${road.length} walls in the road`)
   if(list)for(const e of [...open,...plants,...road])console.log('  ',e.join(', '))
