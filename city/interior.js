@@ -65,7 +65,7 @@ const globe=(x,y,z,r)=>{for(let j=0;j<5;j++){let a=PI*j/5,b=PI*(j+1)/5;for(let i
 
 // ---------------------------------------------------------------- pictures, drawn here
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
-function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 const slats=()=>art(64,64,(g,w)=>{g.fillStyle='#9a9fa3';g.fillRect(0,0,w,w);for(let i=0;i<4;i++){g.fillStyle='#6d7276';g.fillRect(0,i*16,w,3);g.fillStyle='#b7bcbf';g.fillRect(0,i*16+3,w,3)}})
 const sky=()=>art(512,512,(g,w)=>{let q=g.createLinearGradient(0,0,0,w);q.addColorStop(0,'#bcd9f0');q.addColorStop(1,'#e9f4fb');g.fillStyle=q;g.fillRect(0,0,w,w);for(let i=0;i<60;i++){let x=rnd()*w,y=rnd()*w,r=20+rnd()*60,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(255,255,255,.35)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;for(let u of [-w,0,w])for(let v of [-w,0,w]){g.setTransform(1,0,0,1,u,v);g.fillRect(x-r,y-r,2*r,2*r)}g.setTransform(1,0,0,1,0,0)}})
 // shop names: 4 across and 42 down on one sheet
@@ -207,14 +207,15 @@ function build(){
  for(let e of place.escalators)escalator(e)
  for(let [x,z,y] of PLANTS)plant(x,z,y)
  for(let q of TABLES)table(...q)
- let basic=(map,o={})=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:map||null,...o})
+ // each picture goes to the graphics card right away, so that no two of them are held in the page at the same time
+ let basic=(map=null,o={})=>{if(map)renderer.initTexture(map);return new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map,...o})}
  mats={paint:basic(),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  for(let k in place.mats)mats[k]=basic(place.mats[k][0]())
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
  // Shapes are kept relative to the middle of the building. Thousands of metres from the origin of the map a corner is only
  // good to half a millimetre, and on the graphics card to less, so surfaces close together would flicker as the player moves.
  let [x0,z0,x1,z1]=place.bounds,X0=(x0+x1)/2,Z0=(z0+z1)/2
- for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),p=new Float32Array(b.p.length);for(let i=0;i<p.length;i+=3){p[i]=b.p[i]-X0;p[i+1]=b.p[i+1];p[i+2]=b.p[i+2]-Z0}g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.position.set(X0,0,Z0);m.userData.part=name;m.userData.order=scene.children.length;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
+ for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),p=new Float32Array(b.p.length),put=(q,list,n)=>g.setAttribute(q,CITY.sentOnce(new T.BufferAttribute(list,n)));for(let i=0;i<p.length;i+=3){p[i]=b.p[i]-X0;p[i+1]=b.p[i+1];p[i+2]=b.p[i+2]-Z0}put('position',p,3);put('color',new Float32Array(b.c),3);if(mats[k].map)put('uv',new Float32Array(b.u),2);g.setIndex(CITY.sentOnce(new T.BufferAttribute(new (b.p.length>196605?Uint32Array:Uint16Array)(b.i),1)));let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.position.set(X0,0,Z0);m.userData.part=name;m.userData.order=scene.children.length;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
  let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
  g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
@@ -236,7 +237,7 @@ function crowd(){
  for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
  for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,e.low);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
  for(let h of shoppers)h.rank=rand()
- guardsIn()}
+ guardsIn();watch=CITY.watch({place,scene,steps:stepsOf,guards,say})}
 // Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
 const PAST=1.9,LANE=.58
 function rideOn(h,dt){
@@ -259,7 +260,7 @@ const busy=()=>{let {opens,shuts}=place;return isShut()?0:hour<opens+2?.3+.7*(ho
 function lend(on){
  for(let o of [...lentList()])(on?scene:S).add(o)
  LU.landOn.value=on?0:1}
-const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[])]
+const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[]),...handheld]
 function refresh(){let post=LEVELS[quality].post;if(scene&&scene.userData.post!==post){scene.userData.post=post;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
 function swapPeople(list){for(let h of [...CITY.combat?.brawlers||[]])CITY.combat.release(h);let was=people.splice(0);for(let h of list)people.push(h);return was}
 function start(door,spot){
@@ -273,9 +274,9 @@ function start(door,spot){
  if(shut)say(spot?'Closed. Guards are on patrol':`Closed until ${place.opens}:00. Guards are on patrol`,5)}
 function stop(){ // back to the city's own state, wherever the player goes next
  if(!site.on)return
- mall.map(false);sendHome(false);site.on=false;insideNow=null;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
+ mall.map(false);sendHome(false);watch.reset();site.on=false;insideNow=null;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
 function outside(door){let [x,z]=[door.x+door.nx*2.4,door.z+door.nz*2.4];person.set(x,0,z);yaw=Math.atan2(-door.nx,-door.nz);pitch=0}
-let hold=0,pending=0,last=''
+let hold=0,pending=0,last='',frames_=0
 function curtain(text,then){pending=1;journey.textContent=text;journey.classList.add('on');keys={}
  setTimeout(()=>{try{then()}catch(e){console.error('mall',e);if(site.on){let d=site.door;stop();outside(d)}}setTimeout(()=>{pending=0;if(!arriving)journey.classList.remove('on')},120)},90)}
 function goIn(door){curtain(place.name,()=>start(door))}
@@ -304,7 +305,7 @@ function keepIn(dt){
  astray=astrayAt(x,y,z)?astray+dt:0
  if(safe&&astray>.7){let [X,Z,k]=safe;astray=0;person.set(X,heightOf(k),Z);vx=vy=vz=0;onfoot.hero.x=NaN;onfoot.hero.y=heightOf(k);onfoot.clearCheckpoint()}}
 const site={
- on:false,door:null,get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
+ on:false,door:null,struck:h=>watch?.struck(h),get security(){return watch},get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
  inside:(x,z)=>{let [a,b,c,d]=place.bounds;return x>a&&x<c&&z>b&&z<d},
  blocked:(x,z,r)=>!onfoot.solids.free(x,z,heightOf(levelOf()),r),
  refresh,
@@ -334,22 +335,25 @@ const site={
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt);keepIn(dt)}
    hours(dt);if(!site.on)return // shown the door
    CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin()
-   let share=busy(),player=person
+   let share=busy(),player=person,clock_=++frames_
    // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
    let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
    let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
    CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
-    if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
+    if(h.brawl){(h.move||CITY.combat.live)(h,dt);watch.arms(h);drawWalker(h);continue}
     if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
+    else if(h.guard&&watch.act(h,dt))h.acted=clock_;
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
+    if(h.guard)watch.arms(h)
     drawWalker(h)}
    crowdEnd()
+   for(let h of people)if(h.duty&&!h.brawl&&!h.rag&&h.acted!==clock_)watch.act(h,dt) // on their way from far off, not drawn
    if(place.shows)for(let o of scene.children)if(o.userData.part)o.visible=place.shows(o.userData.part,person.x,person.z,levelOf())
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
    as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
-   clockFace();torches();dayInside();monitor9(elapsed);labels();plan()
+   clockFace();watch.gear(shut>.4);dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
    if(!pending&&!hold){let d=doorIn(person.x,person.z,3.4);if(d)goOut(d)}}
   composeFrame();watchSpeed(elapsed)}}
@@ -371,8 +375,8 @@ function hours(dt){
  if(now!==wasShut){wasShut=now;if(now){grace=60;say('The mall is closing. Please leave by the nearest exit',7)}else say(place.name+' is open',4)}
  if(now&&grace>0){let was=grace;grace-=dt;if(was>20&&grace<=20)say('Leave now, or security will see to it',5)}
  setShutters();sendHome(now)
- // knocked out by a guard: you wake up on the pavement
- if(CITY.combat?.state().out){if((isShut()||wild)&&(thrown+=dt)>1.25){thrown=0;let d=site.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
+ // knocked out: you wake up on the pavement, with nobody after you
+ if(CITY.combat?.state().out){if((thrown+=dt)>1.25){thrown=0;let d=site.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
 
 // nobody but security stays behind: the shoppers are taken off the list of people until morning
 let gone=[]
@@ -381,7 +385,7 @@ function sendHome(night){
  if(people.length===guards.length)return
  let stay=people.filter(h=>h.guard||h.brawl||h.rag||gone.push(h)<0);people.length=0;people.push(...stay)}
 
-const guards=[],SEES=15,HEARS=7,CALLED=45
+const guards=[],CALLED=45
 function guardsIn(){
  let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+i,t));let leg=Math.floor(at*(path.length-2)),[x,z]=path[leg]
   let h={x,z,r:0,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:at<.5?1:-1,step:rand()*6,speed:1.05,run:false,idle:false,scale:1.02+rand()*.05,rag:null,up:y,guard:true,grit:4+Math.floor(rand()*3),rank:0,look3:0,q:Array.from({length:15},()=>new V())}
@@ -389,40 +393,13 @@ function guardsIn(){
   let navy=new T.Color(0x18233a),black=new T.Color(0x15171b);h.dye[1]=navy;h.dye[2]=black;h.dye[3]=black;h.dye[6]=navy
   guards.push(h);shoppers.push(h)}
  place.posts(post)}
-// Do they notice the player? In front of them in the light of the torch, or running or fighting close by
-// By day they leave everyone be, until somebody has complained about the player attacking people (city/response.js keeps count). Then,
-// at any hour, those on the same floor come from further off, and keep at it until the player is knocked out or has
-// got away from all of them.
-let wild=false
+// What they notice and do about it is in city/mall-guards.js. At night anyone in here is a burglar. By day they leave
+// everyone be, until they see the player attack somebody or somebody has complained about it (city/response.js keeps count).
+let wild=false,watch=null
 function guard(dt){
  let near=h=>!h.rag&&!(h.brawl&&!h.brawl.fights)&&Math.abs(onfoot.hero.y-h.up)<1.6&&hypot(person.x-h.x,person.z-h.z)<CALLED
- wild=!!CITY.response?.inside(dt,guards.some(near))
- if(!wild&&(!isShut()||grace>0)||CITY.combat?.state().out)return
- let on=guards.filter(h=>h.brawl?.fights&&!h.brawl.out&&h.brawl.act!=='leave').length,floor=onfoot.hero.y
- for(let h of guards){
-  if(h.rag||(h.look3-=dt)>0||h.brawl&&(h.brawl.act!=='leave'||!h.brawl.fights))continue
-  h.look3=.2
-  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>(wild?CALLED:SEES)||Math.abs(floor-h.up)>1.6||on>3)continue
-  let r=h.yaw??h.r,ahead=(dx*sin(r)+dz*cos(r))/(d||1),noise=hypot(vx,vz)>4.2
-  if(!wild&&(!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8)))continue
-  if(h.brawl){h.brawl.act='square';h.brawl.t=0}else CITY.combat.involve(h,true).wait=.7
-  if(!on)say('Security! Stop right there!',3);on++}}
-// The beam of each guard's torch, as a cone of light and a pool on the floor
-let beams=null,pools_=null
-function torches(){
- if(!beams){
-  let fade=(g,k)=>{let p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){let v=k(p.getX(i),p.getY(i),p.getZ(i));c.push(v,v*.93,v*.78)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g}
-  let m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
-  let cone=new T.ConeGeometry(1,1,20,6,true);cone.translate(0,-.5,0);cone.rotateX(-PI/2) // from the hand towards +z
-  beams=new T.InstancedMesh(fade(cone,(x,y,z)=>.03*(1-Math.min(1,z))**1.5),m,guards.length)
-  let disc=new T.CircleGeometry(1,24);disc.rotateX(-PI/2);let ring=fade(disc,(x,y,z)=>.16*(1-Math.min(1,hypot(x,z))))
-  pools_=new T.InstancedMesh(ring,m,guards.length);for(let o of [beams,pools_]){o.frustumCulled=false;o.renderOrder=4;scene.add(o)}}
- let n=0
- if(shut>.4)for(let h of guards){if(h.rag||h.brawl)continue // both hands are needed for a fight
-  let r=h.yaw??h.r,s=sin(r),c=cos(r),y=h.up
-  dummy.position.set(h.x+s*.35,y+1.15,h.z+c*.35);dummy.rotation.set(.165,r,0,'YXZ');dummy.scale.set(1.25,1.25,7);dummy.updateMatrix();beams.setMatrixAt(n,dummy.matrix)
-  dummy.position.set(h.x+s*5.2,y+.03,h.z+c*5.2);dummy.rotation.set(0,r,0,'YXZ');dummy.scale.set(1.3,1,2.6);dummy.updateMatrix();pools_.setMatrixAt(n++,dummy.matrix)}
- for(let o of [beams,pools_]){o.count=n;o.visible=n>0;o.instanceMatrix.needsUpdate=true}}
+ let called=!!CITY.response?.inside(dt,guards.some(near));wild=called&&!isShut()
+ watch.step(dt,{shut:isShut()&&grace<=0,wild})}
 
 // standing on an escalator carries you along
 function ferry(dt){
@@ -524,6 +501,7 @@ mall={
  get on(){return !!insideNow},get scene(){return insideNow?.scene},get door(){return insideNow?.door},
  inside:(x,z)=>insideNow.inside(x,z),blocked:(x,z,r)=>insideNow.blocked(x,z,r),frame:(elapsed,dt)=>insideNow.frame(elapsed,dt),
  refresh(){for(let s of CITY.malls)s.refresh()},leave(){insideNow?.leave()},note:()=>insideNow?.note()||null,street:()=>insideNow.street(),
+ struck:h=>insideNow?.struck(h),get security(){return insideNow?.security},
  use:()=>insideNow?insideNow.use():CITY.malls.some(s=>s.use()),watch(dt,x,z){for(let s of CITY.malls)if(!insideNow)s.watch(dt,x,z)},
  map(on){
   if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}

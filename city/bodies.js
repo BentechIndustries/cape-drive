@@ -1,9 +1,11 @@
-// People are solid to one another. Three rules, for everyone who is drawn:
+// People are solid to one another, to the player and to a car that creeps along. For everyone who is drawn:
 //
 // Someone out walking (stroll in index.html) looks a few steps ahead, moves over in good time, to their own left if they can, and goes
 // back to their line afterwards. Where there is no room they wait, then squeeze past with a shoulder's width, then turn back.
 // Someone in a fight is kept out of everybody else, a little every frame, and slides round whoever is in the way.
 // Someone on the ground is in the way with the whole length of the body, not only with the hips.
+// The player slides round whoever is standing there. A walker who is run into gives way by a step, somebody with a place of
+// their own (h.tough) doesn't. Whoever is stuck between people can squeeze past after a moment, so a crowd is no trap.
 //
 // step() runs once a frame before anybody moves and lists who takes up which room. All sizes are in metres.
 CITY.bodies=(()=>{
@@ -25,7 +27,8 @@ function step(list,dt,may){
   if(lying(h)){let y=feet(h);for(let i of JOINTS)if(h.q[i].y-y<1.1)disc(h,h.q[i].x,h.q[i].z,y,true);continue}
   disc(h,h.x,h.z,feet(h),false)
   if(b&&b.act!=='still')mobile.push(h)}
- for(let h of mobile)part(h,dt,may)}
+ for(let h of mobile)part(h,dt,may)
+ if(walk)you(dt,may);else{pressed=0;creep(dt,may)}}
 // Out of whoever overlaps, and round them: a push straight back would leave two who meet head on standing there
 function part(h,dt,may){
  let b=h.brawl,y=feet(h),px=0,pz=0,gx=h.x-(b.wasX??h.x),gz=h.z-(b.wasZ??h.z),go=hypot(gx,gz);b.wasX=h.x;b.wasZ=h.z
@@ -38,6 +41,52 @@ function part(h,dt,may){
   if(go>1e-4&&(gx*dx+gz*dz)<-.6*go){let s=(gx*dz-gz*dx)*-1;s=Math.abs(s)<.15*go?b.side:Math.sign(s);px-=dz*s*far*.8;pz+=dx*s*far*.8}}
  if(!px&&!pz)return
  for(let [u,w] of [[px,pz],[px,0],[0,pz]])if((u||w)&&may(h,h.x+u,h.z+w)){h.x+=u;h.z+=w;b.wasX+=u;b.wasZ+=w;return}}
+
+// ---------------------------------------------------------------- the player
+const TOUCH=.46,SLIM=.2,PRESSED=[.5,1.2] // distance from the player on foot, the same once they squeeze, and the seconds from which and until which it shrinks
+const GIVES=.6 // the share of an overlap that a walker makes up for. The rest is the player's
+let pressed=0,round=null,lately={x:0,z:0}
+const strolls=h=>!!h.path&&!h.idle&&!h.brawl&&!h.hit&&!h.tough
+const fits=(x,z)=>onfoot.inBounds(x,z)&&solids.free(x,z,onfoot.hero.y,.27)
+function you(dt,may){
+ let H=onfoot.hero;if(H.mode!=='foot'||H.held||CITY.glide?.flying||CITY.buses?.aboard()){pressed=0;return}
+ let room=TOUCH-(TOUCH-SLIM)*clamp((pressed-PRESSED[0])/(PRESSED[1]-PRESSED[0]),0,1),go=hypot(vx,vz),px=0,pz=0,near=0,first=null,shut=false
+ for(let i=0;i<count;i++){let o=discs[i],{h}=o;if(o.low||Math.abs(o.y-H.y)>1.3||CITY.combat?.hands(h))continue
+  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz);if(l>=TOUCH)continue
+  near++;if(l>=room)continue
+  if(l<.01){dx=cos(yaw)*.01;dz=-sin(yaw)*.01;l=.01}
+  dx/=l;dz/=l;let deep=room-l,into=-(vx*dx+vz*dz),mine=deep
+  if(!h.tough){let gives=deep*(strolls(h)?GIVES:.5),X=h.x-dx*gives,Z=h.z-dz*gives // a step out of the way, if there is room for it
+   if(may(h,X,Z)){mine-=gives;if(strolls(h)){h.aside=(h.aside||0)-(dx*cos(h.across??h.r)-dz*sin(h.across??h.r))*gives}else{h.x=X;h.z=Z}}}
+  px+=dx*mine;pz+=dz*mine
+  if(into>0){let keep=h.tough||h.brawl?0:strolls(h)||go>4?.6:.3;vx+=dx*into*(1-keep);vz+=dz*into*(1-keep)
+   if(into>3&&round?.h!==h){impactSound('land',5,h);H.jolt=-.9;H.roll+=(dx*cos(yaw)-dz*sin(yaw))*.05}} // shouldered aside at a run
+  if(!first||l<first.l)first={h,l,dx,dz,deep,into}}
+ if(first){let {h,dx,dz,deep,into}=first,side=round?.h===h?round.s:Math.sign(vz*dx-vx*dz)||(h.body9%2?1:-1);round={h,s:side} // and past them, on the side where the player already is
+  let by=into>.2?Math.max(deep*.8,dt*.9):0
+  for(let [s,k] of by?[[side,1],[-side,1],[0,1],[0,0]]:[[0,1],[0,0]]){let X=person.x+px*k-dz*s*by,Z=person.z+pz*k+dx*s*by
+   if(k&&!fits(X,Z))continue
+   if(s)round.s=s;else shut=!!by;if(k){person.x=X;person.z=Z;onfoot.settle()}break}}
+ else if(!near)round=null
+ let gone=hypot(person.x-lately.x,person.z-lately.z),k=gone>2?1:1-Math.exp(-dt*3);lately.x+=(person.x-lately.x)*k;lately.z+=(person.z-lately.z)*k
+ pressed=near?gone<.2&&(shut||near>1||pressed>PRESSED[0])&&(keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown||CITY.thumbs?.tilt)?pressed+dt:pressed:Math.max(0,pressed-dt*2)}
+// The car the player drives. At a walking pace it pushes people out of the way and stops at somebody who stays where they are.
+// Anything faster knocks them over: pedestrianContact in index.html.
+const PACE=2.4
+function inCar(h,x,z,r,wide=0){
+ let c=cos(r),s=sin(r),dx=h.x-x,dz=h.z-z,side=dx*c-dz*s,long=dx*s+dz*c,w=ours.half[0]+.25+wide,l=ours.half[1]+.25+wide
+ return Math.abs(side)<w&&Math.abs(long)<l?{side,long,out:[w-Math.abs(side),l-Math.abs(long)],c,s}:null}
+function bars(x,z,r){
+ if(walk||Math.abs(v)>PACE)return false
+ for(let i=0;i<count;i++){let {h,low,y}=discs[i];if(!low&&h.tough&&Math.abs(y-ride.y)<1.5&&inCar(h,x,z,r)&&!inCar(h,pos.x,pos.z,a))return true}
+ return false}
+function creep(dt,may){
+ if(measured>PACE)return
+ for(let i=0;i<count;i++){let {h,low,y}=discs[i];if(low||h.tough||strolls(h)||Math.abs(y-ride.y)>1.5||h.brawl&&h.brawl.act==='still')continue
+  let q=inCar(h,pos.x,pos.z,a);if(!q)continue
+  let far=Math.min(FAST*dt,Math.min(...q.out)),across=q.out[0]<q.out[1],n=Math.sign(across?q.side:q.long)||1,X=h.x+(across?q.c*n:q.s*n)*far,Z=h.z+(across?-q.s*n:q.c*n)*far
+  if(may(h,X,Z)){h.x=X;h.z=Z}}}
+
 // Inside a building and up on a roof the solid shapes at the height of their own feet count, and there has to be a floor
 const indoor=(h,x,z)=>{let y=feet(h);return solids.free(x,z,y,.27)&&solids.floor(x,z,y+.45)>y-.5}
 const open=(h,x,z)=>mall?.on||h.up!==undefined&&h.up>footing(h.x,h.z)+.4?indoor(h,x,z):!CITY.combat.blocked(x,z)
@@ -98,4 +147,4 @@ function roomAt(h,X,Z,dx,dz,ux,uz){
  for(let on of [.2,1]){let x=X+dx+ux*on,z=Z+dz+uz*on
   if(mall?.on?!indoor(h,x,z):circleHit(x,z,.27)||roadAt(x,z)[0]<.35&&roadAt(X+ux*on,Z+uz*on)[0]>.35)return false}
  return true}
-return {step:(list,dt)=>step(list,dt,open),pass,discs:()=>discs.slice(0,count),WIDE,LOW}})()
+return {step:(list,dt)=>step(list,dt,open),pass,bars,discs:()=>discs.slice(0,count),WIDE,LOW}})()
