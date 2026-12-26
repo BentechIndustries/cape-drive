@@ -183,22 +183,29 @@ CITY.stripes=()=>{
 // Marks with a seventh value of 1 were placed by hand and stay as they are.
 CITY.layStops=(area,i,j,data)=>{
  if(data.stops)return;data.stops=[]
- let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set()
+ let x0=i*500,z0=j*500,free=CITY.stripes(),marks=(data.marks||[]).filter(m=>m[5]||m[6]||m[4]<.5||m[4]>.65||free(...m)),crossings=marks.filter(m=>!m[5]&&(m[4]===.12||m[4]>.5&&m[4]<.65)),lines=marks.filter(m=>m[4]>.28&&m[4]<.35&&m[3]>1.5&&!m[5]&&!m[6]),kept=new Set(),other=new Set()
+ // Where the tar is narrower than the table says, the line lies further back, and where the street has none at all there is no line.
+ let place=q=>{let s=[0,1,2,3,4,5,6].find(s=>CITY.lanes.tar(bar(q,s),data,i,j));if(s)back(q,s);return s!==undefined}
  for(let q of CITY.stops()){
   if(q.x<x0-40||q.x>x0+540||q.z<z0-40||q.z>z0+540)continue
   if(q.stop&&q.light&&(data.signals||[]).some(o=>hypot(o[0]-q.x,o[1]-q.z)<q.w/2+3&&cos(o[2]-q.r)>.7))q.stop=false // the traffic light at that very line counts
-  if(!q.stop&&!q.through&&(q.light||q.yields))for(let m of lines)if(before(q,m))kept.add(m)
-  if(q.area!==area||!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
+  let inside=q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500
+  if(!q.stop&&!q.through&&(q.light||q.yields))for(let m of lines)if(before(q,m))(q.light&&q.area===area&&!inside?other:kept).add(m) // the line at a traffic light comes with the square it is in
+  if(!inside||!q.stop||byHand(q))continue
   for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
-  // Where the tar is narrower than the table says, the line lies further back, and where the street has none at all there is no line.
-  let line=s=>{let [x,z,r]=spot(q.p,q.far+s),[mid,len]=CITY.stopSpan(q);return [x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,0]},s=[0,1,2,3,4,5,6].find(s=>CITY.lanes.tar(line(s),data,i,j));if(s===undefined)continue
-  if(s)back(q,s)
-  data.stops.push([q.x,q.z,q])}
- if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]}
+  if(place(q))data.stops.push([q.x,q.z,q])}
+ if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!other.has(m)&&!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]
+ // At a traffic light there is always one, right before the post, also where the map has none.
+ for(let q of CITY.stops())if(q.light&&!q.stop&&!q.through&&q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500&&!byHand(q)&&!(data.marks??=[]).some(m=>m[4]>.28&&m[4]<.35&&!m[5]&&before(q,m))){
+  let on=max(-6,min(0,...(data.signals||[]).filter(o=>cos(o[2]-q.r)>.7&&hypot(o[0]-q.x,o[1]-q.z)<q.w/2+6).map(o=>(o[0]-q.x)*sin(q.r)+(o[1]-q.z)*cos(q.r)-.5)));if(on)back(q,-on)
+  let busy=()=>walked(crossings,q.x,q.z,q.r,q.w);for(let n=0;n<12&&busy();n++)back(q,1)
+  if(!busy()&&place(q))data.marks.push(bar(q))}}
 // The line of a stop, from side to side of the lanes of those who come: how far to the left of the middle of the street, and its length.
-// span: between these two instead, where city/lanes.js has found the middle line of a road with two halves
-CITY.stopSpan=({w,way,span})=>span?[(span[0]+span[1])/2,span[1]-span[0]]:[way?0:w/4,(way?w:w/2)-.35]
-CITY.stopLine=q=>{let {x,z,r}=q,[mid,len]=CITY.stopSpan(q);paintLine(x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,PAINT)}
+// span: between these two instead, where city/lanes.js has found the middle line of a road with two halves. mid: how far to the left the middle
+// line lies, if one side has more lanes than the other
+CITY.stopSpan=({w,way,span,mid=0})=>span?[(span[0]+span[1])/2,span[1]-span[0]]:[way?0:(mid+w/2)/2,(way?w:w/2-mid)-.35]
+const bar=(q,s=0)=>{let [x,z,r]=s?spot(q.p,q.far+s):[q.x,q.z,q.r],[mid,len]=CITY.stopSpan(q);return [x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,0]}
+CITY.stopLine=q=>paintLine(...bar(q).slice(0,5),PAINT)
 // Lettering and signs of some stops. Gives back two meshes, one with every STOP on the road and one with every sign, for the caller to
 // put in its place. near: what stands there already, as CITY.kerbside in city/pavement.js takes it.
 let sheet=null
@@ -213,7 +220,7 @@ CITY.drawStops=(list,near)=>{
   sheet=onLand(new T.MeshStandardMaterial({map,alphaTest:.4,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}))}
  for(let q of list){
   let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?CITY.stopSpan(q)[0]:min(w/4,w/2-STOP.w/2-.1)
-  words.push([x-STOP.before*s+mid*c,z-STOP.before*c-mid*s,r])
+  for(let [e,wide] of q.lanes||[[mid,STOP.w+.3]])words.push([x-STOP.before*s+e*c,z-STOP.before*c-e*s,r,{k:min(1,(wide-.3)/STOP.w)}]) // in every lane
   let [X,Z]=post(q),e=CITY.kerbside('street sign',X,Z,near),left=e&&(e.x-x)*c-(e.z-z)*s
   if(!e||hypot(e.x-X,e.z-Z)>6||left<w/2)continue // no room for it
   X=e.x;Z=e.z;near.placed?.push({kind:'stop sign',x:X,z:Z,from:[X,Z]})

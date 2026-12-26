@@ -194,7 +194,7 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b)}
- for(let kind of ['lamps','cars','trees','marks','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','cars','trees','marks','arrows','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  for(let c of data.curbs)(quarter(...c[0]).things.curbs??=[]).push(c)
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
@@ -537,6 +537,7 @@ function* closeOf(q){
  let plates=(t.signs||[]).filter(([x,z])=>fitsUnder(x,z,2.7)).flatMap(row=>{let [x,z,...more]=row;if(roadAt(x,z)[0]>=0)return [row];let e=CITY.kerbside('street sign',x,z,{walls:edges,solids,gateway,placed:q.placed});return e?[[e.x,e.z,...more]]:[]})
  for(let [kind,l] of [['street sign',plates],['traffic light',t.signals||[]]])for(let [x,z] of l)q.placed.push({kind,x,z,from:[x,z]})
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
+ if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let placed=taken('stop sign'),n=placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),{walls:edges,solids,gateway,placed});q.placed.push(...placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield

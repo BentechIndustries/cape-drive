@@ -206,7 +206,7 @@ tex:["data:image/webp;base64,UklGRiYrAQBXRUJQVlA4WAoAAAAQAAAA/wMA/wMAQUxQSB85AAA
 <script src="city/rondebosch-main.js"></script>
 <script src="city/claremont-blocks.js"></script><script src="city/claremont-main.js"></script>
 <script src="city/vineyard-road.js"></script>
-<script src="city/kerbs.js"></script><script src="city/lanes.js"></script>
+<script src="city/kerbs.js"></script><script src="city/lanes-data.js"></script><script src="city/lanes.js"></script><script src="city/arrows.js"></script>
 <script src="city/taxis.js"></script>
 <script src="city/myciti-stops.js"></script>
 <script src="city/myciti.js"></script>
@@ -1207,13 +1207,15 @@ function stopWords(list){ // [x, z, r] of each, in one mesh
   let map=new T.CanvasTexture(cv);map.anisotropy=16
   stopMat=onLand(inGround(new T.MeshStandardMaterial({color:PAINT,alphaMap:map,opacity:.9,transparent:true,depthWrite:false,roughness:.8,envMapIntensity:.55,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})))}
  return paintedOn(list,3,3,stopMat)}
-// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r
+// The same picture on the road at every place of a list, [x, z, r], in one mesh. Its top points the way r. A fourth value can say what is different
+// about one of them. k: how much narrower it is; part: only this much of the picture, from left to right; tint: its colour
 function paintedOn(list,w,h,mat){
- let v=[],n=[],u=[],index=[]
- for(let [x,z,r] of list){
-  let g=new T.PlaneGeometry(w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
-  v.push(...position.array);n.push(...normal.array);u.push(...uv.array);for(let i of g.index.array)index.push(first+i)}
- let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
+ let v=[],n=[],u=[],c=[],index=[]
+ for(let [x,z,r,{k=1,part:[a,b]=[0,1],tint}={}] of list){
+  let g=new T.PlaneGeometry(k*w,h,Math.ceil(w),Math.ceil(h)).rotateX(-Math.PI/2).rotateY(r+Math.PI).translate(x,.016,z),{position,normal,uv}=g.attributes,first=v.length/3
+  v.push(...position.array);n.push(...normal.array);for(let i=0;i<uv.count;i++)u.push(a+(b-a)*uv.getX(i),uv.getY(i));for(let i of g.index.array)index.push(first+i)
+  if(tint!==undefined){let t=new T.Color(tint);for(let i=0;i<uv.count;i++)c.push(t.r,t.g,t.b)}}
+ let g=new T.BufferGeometry(),o=new T.Mesh(g,mat);for(let [k,a,m] of [['position',v,3],['normal',n,3],['uv',u,2],['color',c,3]])if(a.length)g.setAttribute(k,new T.Float32BufferAttribute(a,m));g.setIndex(index)
  g.computeBoundingSphere();g.boundingSphere.center.y+=gnd(g.boundingSphere.center.x,g.boundingSphere.center.z);o.receiveShadow=true;o.userData.still=true;return o}
 const stopWord=(x,z,r)=>plaques.add(stopWords([[x,z,r]]))
 // Arrows on the road, 3 m long, for those who drive the way r: [x, z, r] of each
@@ -3204,7 +3206,7 @@ function parked(x,z,r,lot=false,level,sort){
  if(CITY.traffic?.crosses(x,z,r,W,L))return} // in the way of the lanes near by
  let o={kind,x,z,r,lot,level,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),edges:[]};standing.push(o);CITY.taxis.board(o)
  each([[-W,-l],[-W,l],[-w,L],[w,L],[W,l],[W,-l],[w,-L],[-w,-L],[-W,-l]].map(([a,f])=>[x+f*s+a*b,z+f*b-a*s]),(_,__,q,h,X,Z,u,v)=>{let e=[X,Z,u,v,0,false];if(level!==undefined)e.push(false,level-.3,level+1.9);e.car=o;furniture.push(e)})}
-CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86) // the lines between the lanes of Sea Point and Green Point
+{let arrows=CITY.lanes.core((x,z,r,l,w,c)=>paintLine(x,z,r,l,w,c?YELLOW:PAINT),painted);painted=null;paintLayer(0,.86);if(arrows.length)S.add(CITY.drawArrows(arrows))} // the lines between the lanes of Sea Point and Green Point, and their arrows
 // Traffic keeps left. side is 1 for the kerb on the left of heading r and -1 for the right. Most cars
 // face the way their lane runs; some on quiet two-way streets were left on the wrong side.
 function parkedHeading(x,z,r,side,w){
