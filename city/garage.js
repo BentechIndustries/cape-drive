@@ -127,7 +127,7 @@ function take(o){
  if(force)force.steal()
  else if(o.left){o.kit=null;drop(o)}
  else if(standing.includes(o))away(o)
- else CITY.traffic.remove(o)
+ else if(!CITY.rank?.remove(o))CITY.traffic.remove(o)
  mine=was;dress();CITY.seated?.move(o,mine);put(was.x,was.z,r+PI,y)
  if(stop)CITY.riders.stolen(stop,mine);else if(was.run[3]<0)CITY.riders.stolen(null,mine)
  pose()
@@ -292,11 +292,12 @@ document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
 const box=document.getElementById('take9');let shown='',told=0
 function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
 const nameOf=o=>o.golf?'the Golf':'the '+((CITY.patrol?.of(o)?.rules||CITY.patrol?.named(o.force))?.name||DRIVES[o.kind].name)
+const toOf=o=>o.rank&&o.phase==='load'?' to '+o.bay.name:'' // at the rank above the station every lane has its route
 function show(){
  if(told>0&&!press9&&!best)return
  told=0
- let q=press9?.how==='taxi'?press9:best,text=!q?'':q.how==='drive'?nameOf(q.o):q.how,E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
- if(text+E!==shown){shown=text+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
+ let q=press9?.how==='taxi'?press9:best,text=!q?'':q.how==='drive'?nameOf(q.o):q.how,far=text==='taxi'&&toOf(q.o),E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
+ if(text+far+E!==shown){shown=text+far+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along${far}</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
  lastDt=dt;told-=dt;wail(dt);if(flash)greet(dt)
@@ -312,7 +313,7 @@ return {say,press,release,step,away,shift,pose,reset,note,resume,golfAgain,call,
  dots(){return ours===GOLF?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[golf.x,golf.z,'#ff593b']]},
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
-  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along　 ·　Hold E　Hijack':'E　Drive '+nameOf(best.o)
+  if(best)return best.how==='hail'?'E　Wave down the taxi':best.how==='taxi'?'Tap E　Ride along'+toOf(best.o)+'　 ·　Hold E　Hijack':'E　Drive '+nameOf(best.o)
   return ours===GOLF?undefined:canEnter()?'E　Drive '+nameOf(mine):'Golf　'+far(golf)+(golfFar()>HERE?'　 ·　H　Call it':'')},
  // the word on the button of the touch screen, and what it does, see city/touch.js
  button(){let q=CITY.passenger?.on?'stop':best?.how;return q&&{stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
