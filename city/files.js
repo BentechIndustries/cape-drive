@@ -124,6 +124,7 @@ street-kit
 wynberg-main
 main-road
 main-road-wynberg
+main-road-plumstead
 wynberg-station
 kerbs
 lanes

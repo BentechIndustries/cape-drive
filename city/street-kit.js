@@ -214,6 +214,11 @@ function kit(e,m,ring){
   saddle(s,half,y,rise,back,c,{type=11,over=.35,trim=0xecebe6}={}){if(!k.on(s))return;let q=a(s),C=seen(c),l_=hypot(half,rise),n=[rise/l_,half/l_],e=over/half,B=(d,h,o)=>V(q+d,h,o)
    for(let o of [-1,1]){let n3=[tx*n[0]*o,n[1],tz*n[0]*o],low=y-rise*e,p=[B(o*(half+over),low,.3),B(0,y+rise,.3),B(0,y+rise,-back),B(o*(half+over),low,-back)]
     piece(p,n3,C,type);piece(p.map(v=>[v[0],v[1]-.12,v[2]]),n3.map(v=>-v),C,13);let r=[p[0],p[1],[p[1][0],p[1][1]-.3,p[1][2]],[p[0][0],p[0][1]-.3,p[0][2]]];piece(r,N,seen(trim),13);piece([p[0],p[3],[p[3][0],p[3][1]-.14,p[3][2]],[p[0][0],p[0][1]-.14,p[0][2]]],[tx*o,0,tz*o],seen(trim),13)}},
+  // A roof with four slopes over a turret, a porch or a dormer, a pyramid when it is square: from o0 to o1 out from the wall (below 0 is behind it)
+  hip(s0,s1,o0,o1,y,rise,c,{type=11,over=.3}={}){if(!k.on((s0+s1)/2))return;let [a0,a1]=[a(s0),a(s1)].sort((p,q)=>p-q);a0-=over;a1+=over;o0-=over;o1+=over;let w=(a1-a0)/2,d=(o1-o0)/2,m=(a0+a1)/2,n=(o0+o1)/2,r=max(0,w-d),t=max(0,d-w),C=seen(c)
+   let low=[[a0,o1],[a1,o1],[a1,o0],[a0,o0]],high=[[m-r,n+t],[m+r,n+t],[m+r,n-t],[m-r,n-t]],flat=min(w,d),L=hypot(flat,rise),up=flat/L,to=rise/L
+   low.forEach((p,i)=>{let j=(i+1)%4,q=low[j],u=[[0,1],[1,0],[0,-1],[-1,0]][i],e=high[j],f=high[i],pts=[V(p[0],y,p[1]),V(q[0],y,q[1]),V(e[0],y+rise,e[1])];if(hypot(e[0]-f[0],e[1]-f[1])>.01)pts.push(V(f[0],y+rise,f[1]));piece(pts,[(tx*u[0]+nx*u[1])*to,up,(tz*u[0]+nz*u[1])*to],C,type)})
+   piece(low.map(p=>V(p[0],y-.02,p[1])),[0,-1,0],C,13)},
   // A poster on a wall or in a window, w wide and h high, its foot at y. kind: 'food', plates in rows under a heading, 'text', lines of
   // writing, 'face', somebody who smiles, 'balls', the coloured balls of a lottery, 'plain'
   poster(s,y,w,h,c,accent=0xf2f0e8,kind='food',out=.16){let q=a(s);if(abs(q)>l/2-w/2+.05)return;let f=part(q,out-.04,y,h,w,.04,c)+.012,P=(u,v)=>V(q+(u-.5)*w,y+v*h,f),flat=(u,v,m,e,col)=>piece([P(u,v),P(u+m,v),P(u+m,v+e),P(u,v+e)],N,seen(col),13),disc=(u,v,r,col,o=0)=>piece(Array.from({length:10},(_,i)=>{let t=i*PI/5;return V(q+(u-.5)*w+r*cos(t),y+v*h+r*sin(t),f+o)}),N,seen(col),13)
