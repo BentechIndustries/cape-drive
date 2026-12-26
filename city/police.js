@@ -12,7 +12,7 @@ CITY.police=(()=>{
 const CARS=3 // how many come at most
 // Running people over. The chance that the first, the second and any further one gets somebody to phone; the seconds after
 // which one is forgotten; and the seconds until the police hear of it anyway when nobody was there to see the last of them
-const PHONES=[.6,.9,1],TOLL=90,HEARD=9
+const PHONES=[.7,1],TOLL=90,HEARD=9
 const SOFT=4.5 // slower than this, in metres a second, it was only a push
 const CALL=2,FORGET=120 // so many guards of ADT knocked out, or bakkies stolen, until ADT call them. One is forgotten after so many quiet seconds
 // How bad it has to be for the second and the third car. Each person run over counts 1, an officer knocked out or a stolen
@@ -83,13 +83,13 @@ function ranOver(h,speed){
  toll++;if(wanted){worse(1);last=spot();blind=Math.min(blind,LOST);return} // somebody tells them
  if(units.some(p=>p.car&&!p.car.lost&&hypot(p.car.x-pos.x,p.car.z-pos.z)<70&&clearPath(p.car.x,p.car.z,pos.x,pos.z,.5,true)===1)){call(toll);met=true;return} // on their way home, and right behind the player
  if(pending||witnesses.calling())return
- if(toll>2||Math.random()<PHONES[toll-1])pending={t:.6+Math.random()*.8,x:h.x,z:h.z}}
+ if(Math.random()<(PHONES[Math.ceil(toll)-1]??1))pending={t:.6+Math.random()*.8,x:h.x,z:h.z}}
 function phone(dt){
  if(!pending||(pending.t-=dt)>0)return
  let {x,z,sure}=pending;pending=null
  if(sure){call(toll);return}
  if(witnesses.call(x,z,()=>call(Math.max(1,toll)),()=>{if(!wanted&&toll>1)pending={t:2,x,z}})){law('Somebody is phoning the police');return} // broken off: perhaps another one dares to
- if(toll>2)pending={t:HEARD,x,z,sure:true}}
+ if(toll>1)pending={t:HEARD,x,z,sure:true}}
 // A guard of ADT was knocked out, or their bakkie stolen: from city/response.js
 function strike(stolen){
  quiet=0;if(wanted)return
