@@ -34,6 +34,7 @@ const {chromium}=require('playwright'),path=require('path')
     onfoot.harden(p.x,p.z,true)
     const wall=()=>{let n=0;for(let i=0;i<8;i++){const s=Math.sin(i*Math.PI/4),c=Math.cos(i*Math.PI/4),q=onfoot.solids.first(p.x-s*1.2,p.z-c*1.2,s,c,1.3,groundLevel+.6);if(q)n++}return n}
     const groundLevel=gnd(p.x,p.z)-(seaMask(p.x,p.z)?sinkAt(p.x,p.z):0),before=wall(),lit=lights9.length
+    const arms=lights9.filter(([x,z,,l])=>Math.hypot((l?l.x:x)-p.x,(l?l.z:z)-p.z)<.4).length // two on a strip between two roads
     start(3.2,least*.6);step(40,{});say(kind+' holds at '+(least*.6*3.6).toFixed(0)+' km/h',!p.down)
     const fast=Math.max(12,least+4);start(6,fast);let t=performance.now(),worst=0,n=0
     for(let i=0;i<60;i++){const q=performance.now();step(1,{w:true});worst=Math.max(worst,performance.now()-q)}
@@ -44,7 +45,7 @@ const {chromium}=require('playwright'),path=require('path')
     const low=Math.min(...b.pts.map(q=>{const w=q.clone().applyQuaternion(b.q).add(b.p);return w.y-as(b.p.y+.3,()=>footing(w.x,w.z))})),up=new THREE.Vector3(0,1,0).applyQuaternion(b.q).y
     say(kind+' comes to rest',!b.awake&&Math.abs(low)<.12,'after '+b.t.toFixed(1)+' s, '+(low*100).toFixed(1)+' cm off the ground, leaning '+(Math.acos(up)*57.3).toFixed(0)+' degrees, '+Math.hypot(b.p.x-p.x,b.p.z-p.z).toFixed(1)+' m away')
     say(kind+' leaves nothing behind',!solidHere()&&wall()<before||before===0&&!solidHere(),before+' sides solid on foot before, '+wall()+' after')
-    if(kind==='lamp')say('no lamp to climb or light',!onfoot.lampsNear(p.x,p.z).some(l=>Math.hypot(l.x-p.x,l.z-p.z)<.4)&&lights9.length===lit-1)
+    if(kind==='lamp')say('no lamp to climb or light',!onfoot.lampsNear(p.x,p.z).some(l=>Math.hypot(l.x-p.x,l.z-p.z)<.4)&&arms>0&&lights9.length===lit-arms)
     pos.set(p.x+400,0,p.z);CITY.knock.frame(1/60);say(kind+' stands again',!p.down&&solidHere()&&wall()===before&&lights9.length===lit)
     cars.forEach(c=>nearbyCars.push(c))}}
   // along a whole row of loungers and umbrellas at Camps Bay, where the last square still stands
