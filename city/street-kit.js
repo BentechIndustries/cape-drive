@@ -110,12 +110,14 @@ function kit(e,m,ring){
  let [here,off]=along(x,z),[RX,RZ]=spot(here),road=((RX-x)*nx+(RZ-z)*nz)/(hypot(RX-x,RZ-z)||1)>.5,[ux,uz]=way(here),V=(k,y,o)=>[x+k*tx+nx*o,y0+y,z+k*tz+nz*o]
  // metres along the wall from its middle, of a place s along the road
  // how much further than the wall a band has to reach at either end, for each metre that it stands out, to meet the one round the corner. below 0 in an inner corner, 9 where it turns back
- let mitre=[-1,1].map(q=>{let X=x+q*l/2*tx,Z=z+q*l/2*tz,i=ring?ring.findIndex(p=>hypot(p[0]-X,p[1]-Z)<.35):-1;if(i<0)return 0;let n=ring.length,[a,b]=[ring[(i+1)%n],ring[(i+n-1)%n]].map(p=>[p[0]-X,p[1]-Z,hypot(p[0]-X,p[1]-Z)||1]),far=(a[0]*tx+a[1]*tz)/a[2]*-q>(b[0]*tx+b[1]*tz)/b[2]*-q?b:a,u=(far[0]*tx+far[1]*tz)/far[2]*q,v=-(far[0]*nx+far[1]*nz)/far[2];return u>-.2?v/(1+u):9})
+ let round9=[],mitre=[-1,1].map(q=>{let X=x+q*l/2*tx,Z=z+q*l/2*tz,i=ring?ring.findIndex(p=>hypot(p[0]-X,p[1]-Z)<.35):-1;if(i<0)return 0;let n=ring.length,[a,b]=[ring[(i+1)%n],ring[(i+n-1)%n]].map(p=>[p[0]-X,p[1]-Z,hypot(p[0]-X,p[1]-Z)||1]),far=(a[0]*tx+a[1]*tz)/a[2]*-q>(b[0]*tx+b[1]*tz)/b[2]*-q?b:a,u=(far[0]*tx+far[1]*tz)/far[2]*q,v=-(far[0]*nx+far[1]*nz)/far[2];round9.push([q,X,Z,far,u,v]);return u>-.2?v/(1+u):9})
  let a=s=>{if(!road)return abs(s)<500?s:1e6;if(abs(s)<500)return 1e6;let [X,Z]=spot(s,off);return (X-x)*tx+(Z-z)*tz}
  let run=(s0,s1)=>{if(s1-s0>=2e4)return [0,l];let p=a(s0),q=a(s1);if(abs(p)>1e5||abs(q)>1e5)return null;if(p>q)[p,q]=[q,p];p=max(p,-l/2);q=min(q,l/2);return q-p>.15?[(p+q)/2,q-p]:null}
  // Nothing reaches further than the pavement does: what would hang over the road, or stand in it, moves back to just inside the kerb
- let kerb=1e9;for(let i=0;i<=8;i++){let k=(i/8-.5)*(l-.4);for(let d=.2;d<min(kerb,6);d+=.1)if(roadAt(x+k*tx+nx*d,z+k*tz+nz*d)[0]<.05){kerb=d;break}}
- let edge=max(.5,kerb-.3),within=(a,b)=>b<=edge||b<.6?[a,b]:a>.6?[max(.02,edge-b+a),edge]:[a,edge]
+ let room=(x,z,tx,tz,nx,nz,l)=>{let kerb=1e9;for(let i=0;i<=8;i++){let k=(i/8-.5)*(l-.4);for(let d=.2;d<min(kerb,6);d+=.1)if(roadAt(x+k*tx+nx*d,z+k*tz+nz*d)[0]<.05){kerb=d;break}}return max(.5,kerb-.3)}
+ let edge=room(x,z,tx,tz,nx,nz,l),kerb=edge+.3,
+  // how far past the end i of this wall something `o` deep has to reach to meet the one round the corner, which may have less pavement
+  past=(i,o,out)=>{let e=round9.find(e=>e[0]===(i?1:-1));if(!e)return mitre[i]*o;let [q,X,Z,far,u,v]=e;if(v<.05)return mitre[i]*o;e[6]??=room(X+far[0]/2,Z+far[1]/2,far[0]/far[2],far[1]/far[2],u*nx+v*q*tx,u*nz+v*q*tz,far[2]);return (min(out,e[6])-o*u)/v},within=(a,b)=>b<=edge||b<.6?[a,b]:a>.6?[max(.02,edge-b+a),edge]:[a,edge]
  let made=[[-l/2,l/2,-1e9,1e9,.09,-.01]],shift=abs(round(x*7+z*3))%3*.006,near=(p,q)=>abs(p-q)<.005,later=[],ink=scribe()
  // Two pieces that cross never end in quite the same plane, or they would flicker there: the later one is made a few millimetres larger until it doesn't
  let part=(k,out,y,h,w,deep,c,type=13)=>{let j=shift,q,to;[out,to]=within(out,out+deep);deep=to-out
@@ -134,11 +136,11 @@ function kit(e,m,ring){
   slab(s0,s1,y,h,out,c,type,from=.02){let r=run(s0,s1);if(r)part(r[0],from,y,h,r[1],from>.02?out-from:out,c,type)},
   all(y,h,out,c,type,from=.02){part(0,from,y,h,l-.02,from>.02?out-from:out,c,type)},
   // a band along the whole wall that meets the band of the next wall at the corner: a canopy, a fascia, a moulding. `sharp`: 1.1 to take it round a square corner too; `from`: where it begins, for one that stands away from the wall
-  band(y,h,out,c,type=13,sharp=.8,from=.02){let C=seen(c),o=min(out,road?edge:9),i_=min(from,o-.05),M=mitre.map((v,i)=>v>(sharp[i]??sharp)?0:v),A=(y,b)=>V(-l/2-b*M[0],y,b),B=(y,b)=>V(l/2+b*M[1],y,b),t=y+h
+  band(y,h,out,c,type=13,sharp=.8,from=.02){let C=seen(c),o=min(out,edge),i_=min(from,o-.05),M=mitre.map((v,i)=>v>(sharp[i]??sharp)?0:v),far=M.map((v,i)=>v?past(i,o,out):0),A=(y,b)=>V(-l/2-(b===o?far[0]:b*M[0]),y,b),B=(y,b)=>V(l/2+(b===o?far[1]:b*M[1]),y,b),t=y+h
    piece([A(y,o),B(y,o),B(t,o),A(t,o)],N,C,type==='brick'?8:type,type==='brick');piece([A(t,o),B(t,o),B(t,i_),A(t,i_)],[0,1,0],C,13);piece([A(y,o),B(y,o),B(y,i_),A(y,i_)],[0,-1,0],C,13)
    if(from>.1)piece([A(y,i_),B(y,i_),B(t,i_),A(t,i_)],[-nx,0,-nz],C,13) // it stands free, and has a back
    for(let [q,E,i] of [[-1,A,0],[1,B,1]])if(!M[i])piece([E(y,o),E(t,o),E(t,i_),E(y,i_)],[tx*q,0,tz*q],C,13)
-   made.push([-l/2-o*M[0],l/2+o*M[1],y,t,o,i_])},
+   made.push([-l/2-far[0],l/2+far[1],y,t,o,i_])},
   // upright pieces, a certain distance apart
   posts(s0,s1,gap,y,h,w,out,c,type,from=.02){let r=run(s0,s1);if(!r)return;let n=max(1,round((r[1]-w)/gap));for(let i=0;i<=n;i++)part(r[0]+(i/n-.5)*(r[1]-w),from,y,h,w,from>.02?out-from:out,c,type)},
   // columns on the pavement at a distance `out`, round or square, r half their width, with a foot of another colour, and a head: 'ball' or 'urn' above, or a broader block under what they carry. They wait until everything else is there, and reach up to what they carry
@@ -202,7 +204,7 @@ function kit(e,m,ring){
   // A veranda of two storeys over the pavement, along the whole wall and round its corners: its floor at y with a parapet or a
   // railing on it, columns below, posts above, and a roof at `top`. rail: [colour, height, 'solid' | 'bars' | 'panels']
   veranda({y=3.45,top=6.6,out=2.8,gap=4.6,thick=.25,c=0xe9e7e0,rail=[c,1.3,'solid'],post=[.16,c,{}],upper=[.2,c],roof=[c,.25,0],wrap=''}){
-   let [rc,rh,kind]=rail,o=min(out,road?edge:9),round_=k.ends(wrap);k.band(y,thick,o,c,13,round_)
+   let [rc,rh,kind]=rail,o=min(out,edge),round_=k.ends(wrap);k.band(y,thick,o,c,13,round_)
    if(kind==='solid'||kind==='panels')k.band(y+thick,rh,o-.02,rc,13,round_,o-.2);else k.rail(-1e5,1e5,y+thick,rh,o-.1,rc)
    if(kind==='panels')for(let n=max(1,round(l/gap)),i=0;i<n;i++){let q=((i+.5)/n-.5)*l;part(q,o-.05,y+thick+.25,rh-.4,1.5,.06,0x55524c);for(let j=-2;j<3;j++)part(q+j*.3,o-.03,y+thick+.25,rh-.4,.13,.08,rc)}
    k.columns(-1e5,1e5,gap,o-post[0]-.12,y+.05,post[0],post[1],post[2]||{});k.posts(-1e5,1e5,gap,y+thick+(kind==='bars'?0:rh),top-y-thick-(kind==='bars'?0:rh),upper[0],o-.1,upper[1],13,o-.1-upper[0])
@@ -404,12 +406,12 @@ const things={
   let put=(a,b,y,h,w,t,c)=>{let [X,Z]=at(a,b*o);box(X,Z,g+y,h,w,t,nx,nz,c)};put(0,0,2.25,.12,len,1.5,roof);for(let a of [-1,1])for(let b of [-.55,.6])put(a*(len/2-.2),b,-.15,2.42,.09,.09,post);put(0,.6,.75,1.1,len-.6,.05,back);put(0,.35,.42,.07,len-.8,.36,0x8b7a5e);for(let a of [-1,0,1])put(a*(len/2-.6),.38,-.1,.52,.07,.07,post)
   let [a,b]=[at(-len/2+.2,.5*o),at(len/2-.2,.5*o)];furniture.push([...a,...b,.3,false])}),
  // piles side by side, such as crates in a yard: heights and colours change from one to the next
- stack:(s0,s1,d,h,colours,{deep=.8,step=.7,high=.42}={})=>{let n=max(1,round((s1-s0)/step));return Array.from({length:n},(_,i)=>{let s=s0+(i+.5)*(s1-s0)/n;return placed(s,d,1,({x,z,g,ux,uz,at})=>{let own=hash(z*1.3,x*2.1),top=h*(.45+.55*hash(x*1.9,z*.7)),same=1+floor(own*3);for(let j=0,y=-.05;y<top;j++){let v=hash(x+floor(j/same)*3.7,z+j*1.9),e=high*(j%same===same-1?1:same>1&&v>.3?2:1),[X,Z]=at((v-.5)*.09,(hash(z,x+j)-.5)*.08);box(X,Z,g+y,e-.03,step*.92,deep,-uz,ux,colours[floor(hash(x+floor(j/same),z-floor(j/same))*colours.length)%colours.length],12);y+=e}solidAt(x,z,step*.55)})})},
+ stack:(s0,s1,d,h,colours,{deep=.8,step=.7,high=.42}={})=>{let n=max(1,round((s1-s0)/step));return Array.from({length:n},(_,i)=>{let s=s0+(i+.5)*(s1-s0)/n;return placed(s,d,1,({x,z,g,ux,uz,at})=>{let own=hash(z*1.3,x*2.1),top=h*(.45+.55*hash(x*1.9,z*.7)),same=1+floor(own*3),foot=min(...[-1,1].flatMap(a=>[-1,1].map(b=>gnd(...at(a*step/2,b*deep/2)))))-g;for(let j=0,y=foot-.05;y<top;j++){let v=hash(x+floor(j/same)*3.7,z+j*1.9),e=high*(j%same===same-1?1:same>1&&v>.3?2:1),[X,Z]=at((v-.5)*.09,(hash(z,x+j)-.5)*.08);box(X,Z,g+y,e-.03,step*.92,deep,-uz,ux,colours[floor(hash(x+floor(j/same),z-floor(j/same))*colours.length)%colours.length],12);y+=e}solidAt(x,z,step*.55)})})},
  // a trader's stall: goods on a table under an umbrella, a pointed tent or a sheet on poles
  stall:(s,d,kind='tent',c=0xb8332e,w=2.4,deep=1.7)=>placed(s,d,3,({x,z,g,ux,uz,at})=>{
   let nx=-uz,nz=ux,H=2.15,C=seen(c),pole=(a,b,h)=>{let [X,Z]=at(a,b);box(X,Z,gnd(X,Z)-.05,h+.05+g-gnd(X,Z),.05,.05,nx,nz,0xc9ccce)}
   let Q=(a,b,y)=>{let [X,Z]=at(a,b);return [X,g+y,Z]}
-  if(kind==='umbrella'){level(g);turned('trim',x,z,[[.03,0],[.03,2.3]],6,0xd9dadb);for(let i=0;i<8;i++){let t=i*PI/4,u=t+PI/4,r=w/2,p=[Q(r*cos(t),r*sin(t),1.95),Q(r*cos(u),r*sin(u),1.95),Q(0,0,2.55)],n=[cos(t+.39)*ux-sin(t+.39)*uz,1.8,cos(t+.39)*uz+sin(t+.39)*ux];piece(p,n,i%2&&c!==0x2c5d3c?seen(0xe9e6de):C,13);piece(p,n.map(v=>-v),C,13)}}
+  if(kind==='umbrella'){level(g);turned('trim',x,z,[[.03,0],[.03,2.52]],6,0xd9dadb);for(let i=0;i<8;i++){let t=i*PI/4,u=t+PI/4,r=w/2,p=[Q(r*cos(t),r*sin(t),1.95),Q(r*cos(u),r*sin(u),1.95),Q(0,0,2.55)],n=[cos(t+.39)*ux-sin(t+.39)*uz,1.8,cos(t+.39)*uz+sin(t+.39)*ux];piece(p,n,i%2&&c!==0x2c5d3c?seen(0xe9e6de):C,13);piece(p,n.map(v=>-v),C,13)}}
   else{let W=w/2,D=deep/2;for(let a of [-1,1])for(let b of [-1,1])pole(a*(W-.04),b*(D-.04),H)
    if(kind==='tent')for(let [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){let p=a?[Q(a*W,-D,H),Q(a*W,D,H),Q(0,0,H+.75)]:[Q(-W,b*D,H),Q(W,b*D,H),Q(0,0,H+.75)],n=[ux*a-uz*b,1.6,uz*a+ux*b];piece(p,n,C,13);piece(p,n.map(v=>-v),C,13);let q=[p[0],p[1],[p[1][0],p[1][1]-.28,p[1][2]],[p[0][0],p[0][1]-.28,p[0][2]]],o=[ux*a-uz*b,0,uz*a+ux*b];piece(q,o,C,13);piece(q,o.map(v=>-v),C,13)}
    else{let p=[Q(-W,-D,H+.12),Q(W,-D,H+.12),Q(W,D,H-.1),Q(-W,D,H-.1)];piece(p,[0,1,0],C,18);piece(p,[0,-1,0],C,13);let q=[Q(-W,D,.1),Q(W,D,.1),Q(W,D,H-.1),Q(-W,D,H-.1)];for(let v of [1,-1])piece(q,[nx*v,0,nz*v],C,13)}}
