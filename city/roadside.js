@@ -7,11 +7,13 @@ const road=CITY.victoriaRoad,{at,ramp}=road,PART=240
 const mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const noise=(x,z)=>{let i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;u*=u*(3-2*u);v*=v*(3-2*v);let h=(a,b)=>hash(i+a+.3,j+b+.7);return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v}
 const edge=(s,side)=>ramp(road.wide,s,side<0?1:2)
-const floor=(s,o)=>{let y=k=>townGnd(...at(clamp(s+k,0,road.long),o));return .5*y(0)+.25*(y(-4)+y(4))} // the ground, without the creases of its grid
+const floor_=(s,o)=>{let y=k=>townGnd(...at(clamp(s+k,0,road.long),o));return .5*y(0)+.25*(y(-4)+y(4))} // the ground, without the creases of its grid
+const floor=floor_
 
 // ---------------------------------------------------------------- where it stands. side: -1 the mountain, 1 the sea
 // The steel barrier. Two more numbers: how far out it begins and ends, where it doesn't run beside the tar
-const STEEL=[[1430,2437,1],[2612,3178,1],[3275,3794,1],[3850,3937,1],[4012,4467,1],[4742,5085,1],[5163,5385,1],[5425,5625,1],[5724,5990,1],[6015,6168,1],[6882,7290,1],[1280,1318,-1,8.6,8.6],[5318,5352,-1,12,9],[7172,7358,-1]]
+const STEEL=[[1430,2437,1],[2612,3178,1],[3275,3794,1],[3850,3937,1],[4012,4467,1],[4742,5085,1],[5163,5385,1],[5425,5625,1],[5724,5990,1],[6015,6176,1],[6278,6434,1],[6490,6517,1],[6660,6788,1],[6882,7290,1],[1280,1318,-1,8.6,8.6],[5318,5352,-1,12,9],[6285,6301,-1,9.4,9.4],[7172,7358,-1]]
+const UPPER=[[6100,6212,-1]] // and on the edge of the bank under the old track above Llandudno
 const ROPE=[[4467,4670,1]]
 const WHITEWASH=[[3964,4036]]
 const CHEVRONS=[4006]
@@ -20,16 +22,17 @@ const LOW=[
  ['tan',.62,.42,[[3946.4,6.1],[3947,8.6],[3951,10.1],[3979,14.9],[3989,17.3],[3997.5,16.1],[4006,12.4],[4011.4,6.9]]],
  ['white',.6,.36,[[786,9.3],[788,9.1],[812.5,9.1]]],['white',.6,.36,[[828,9.1],[842,9.1],[844,9.4]]],
  ['pink',.9,.42,[[1799,-11.4],[1800.6,-9.1],[1822,-8.8]]],['plaster',1.2,.34,[[1822,-8.65],[1905,-8.65]]],['plaster',1.34,.62,[[1905,-8.65],[1908,-8.65]]],
- ['concrete',1,.34,[[2545,6.6],[2611,6.6]]],
+ ['concrete',1,.34,[[2545,6.6],[2611,6.6]]],['concrete',.62,.4,[[6791,7.4],[6830,7.6]]],
+ ['tan',.7,.42,[[6196,14.9],[6240,14.9],[6262,14.4],[6276,7.2]]],
  ['pink',.62,.42,[[5694,14.2],[5706,12.6],[5716,10.8],[5722.6,7.2]]]]
 const JERSEY=[[5126,5146.4,-1,10]] // loose barriers of white concrete, 5 m long
 const FOOTPATH=[[7060,7286,7.5,10.9]] // from, to, across
-const LAMPS=[6890,7404,40,-8.2] // from Llandudno to Suikerbossie: from, to, how far apart, across
+const LAMPS=[[6350,7404,40,-2.4],[6515,6560,40,2.6]] // from Llandudno to Suikerbossie: from, to, how far apart, how far beside the tar, below 0 on the mountain's
 const CULVERTS=[[1505,1513,1.8],[1600,1611,2.3]]
 // kerbs that aren't bare concrete
-const KERBS=[[600,745,1,'brick'],[1384,1766,-1,'brick'],[5070,5162,1,'black'],[5385,5426,1,'black'],[5870,5966,-1,'black']]
+const KERBS=[[600,745,1,'brick'],[1384,1766,-1,'brick'],[5070,5162,1,'black'],[5385,5426,1,'black'],[5870,5966,-1,'black'],[6186,6290,-1,'black']]
 // how wide the mown grass between the kerb and the bush is, on the side of the mountain and of the sea
-const VERGE=[[0,2.2,1.6],[392,2.4,2.4],[480,2.8,1.6],[700,3,3],[760,1.6,2.6],[880,.8,2],[1020,1,2],[1028,3,2],[1140,3,1.6],[1190,2.6,1.5],[1290,2.2,1.2],[1376,1.4,1.4],[1440,1.4,1.1],[1770,1.6,1.2],[1920,1.8,1.2],[1985,.8,1.2],[2064,1.2,1.2],[2100,2.4,1.2],[2200,1.4,1.2],[2380,2,1.2],[2490,2.6,2],[2588,1.4,1.4],[2690,2,1.5],[2900,2,1.6],[3000,1,1.1],[3180,1.2,1.2],[3296,2.4,1.4],[3376,2.2,1.4],[3390,1.4,1.4],[3480,1.4,1.4],[3672,1.4,1.4],[3690,2.6,1.4],[3750,2,1.4],[3790,.8,1.6],[3872,1,1.6],[3888,5.6,1.6],[3924,5,1.6],[3936,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4364,2,2],[4378,4,2],[4406,3.4,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[4960,1.6,1.8],[5040,2.6,1.8],[5090,4.6,1.8],[5150,3.6,1.8],[5172,1.5,2.4],[5258,1.6,2.4],[5270,.9,2],[5340,.9,2],[5352,1.4,1.8],[5480,1.5,1.6],[5630,2.2,1.8],[5660,3.4,1.8],[5760,2.4,1.6],[5870,2.2,1.6],[5966,3,1.8],[6000,5.6,1.8],[6050,4.4,1.8],[6070,1.8,1.8],[6170,1.8,1.6],[6880,2.8,1.2],[6980,3,1.2],[7050,2.4,1],[7130,2,1],[7170,1,1],[7290,1,2.4],[7404,1,2.4]]
+const VERGE=[[0,2.2,1.6],[392,2.4,2.4],[480,2.8,1.6],[700,3,3],[760,1.6,2.6],[880,.8,2],[1020,1,2],[1028,3,2],[1140,3,1.6],[1190,2.6,1.5],[1290,2.2,1.2],[1376,1.4,1.4],[1440,1.4,1.1],[1770,1.6,1.2],[1920,1.8,1.2],[1985,.8,1.2],[2064,1.2,1.2],[2100,2.4,1.2],[2200,1.4,1.2],[2380,2,1.2],[2490,2.6,2],[2588,1.4,1.4],[2690,2,1.5],[2900,2,1.6],[3000,1,1.1],[3180,1.2,1.2],[3296,2.4,1.4],[3376,2.2,1.4],[3390,1.4,1.4],[3480,1.4,1.4],[3672,1.4,1.4],[3690,2.6,1.4],[3750,2,1.4],[3790,.8,1.6],[3872,1,1.6],[3888,5.6,1.6],[3924,5,1.6],[3936,2.4,1.6],[4036,2.4,2],[4042,8,2],[4084,8,2],[4094,2.6,2],[4240,1.6,2],[4364,2,2],[4378,4,2],[4406,3.4,2],[4438,3.2,2],[4444,1.6,2],[4500,1.4,2.4],[4680,1.4,2],[4960,1.6,1.8],[5040,2.6,1.8],[5090,4.6,1.8],[5150,3.6,1.8],[5172,1.5,2.4],[5258,1.6,2.4],[5270,.9,2],[5340,.9,2],[5352,1.4,1.8],[5480,1.5,1.6],[5630,2.2,1.8],[5660,3.4,1.8],[5760,2.4,1.6],[5870,2.2,1.6],[5966,3,1.8],[6000,5.6,1.8],[6050,4.4,1.8],[6070,1.8,1.8],[6170,1.8,1.6],[6290,1.8,1.4],[6302,4.6,1.2],[6384,4.6,1.2],[6440,2.4,1.2],[6490,1.8,2],[6580,2,2],[6600,1.6,1.6],[6656,2,1.4],[6668,3.8,1.4],[6780,3.6,1.4],[6800,2.8,1.6],[6880,2.8,1.2],[6980,3,1.2],[7050,2.4,1],[7130,2,1],[7170,1,1],[7290,1,2.4],[7404,1,2.4]]
 
 // ---------------------------------------------------------------- building
 const C3=h=>{let c=new T.Color(h);return [c.r,c.g,c.b]}
@@ -75,7 +78,7 @@ function post(look,s,o,y0,y1,l,w,colour){
   let out=cross([a[0],0,a[2]],[0,1,0]);out[0]*n[0]+out[2]*n[2]>0?g.i.push(q,q+1,q+2,q,q+2,q+3):g.i.push(q,q+2,q+1,q,q+3,q+2)}
  let q=g.p.length/3;for(let [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){g.p.push(x+A[0]*a+B[0]*b,y1,z+A[2]*a+B[2]*b);g.n.push(0,1,0);g.c.push(...colour);g.u.push(a,b)}
  let e=cross([A[0],0,A[2]],[B[0],0,B[2]])[1];e>0?g.i.push(q,q+1,q+2,q,q+2,q+3):g.i.push(q,q+2,q+1,q,q+3,q+2)}
-const block=(s,o,S,O,r,high)=>{let [x,z]=at(s,o),[u,v]=at(S,O),y=townGnd((x+u)/2,(z+v)/2);solid(x,z,u,v,r,false,false,y-.5,y+high)}
+const block=(s,o,S,O,r,high,foot)=>{let [x,z]=at(s,o),[u,v]=at(S,O),y=foot??townGnd((x+u)/2,(z+v)/2);solid(x,z,u,v,r,false,false,y-.5,y+high)}
 const ringAt=(s,list)=>list.map(([o,y])=>{let [x,z]=at(s,o);return [x,y,z]})
 
 // ---------------------------------------------------------------- kerbs
@@ -114,8 +117,8 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
 // ---------------------------------------------------------------- the steel barrier: a W-shaped beam on posts of dark timber
 {
  const SPAN=3.81,BEAM=[[0,.435],[.02,.45],[.083,.50],[.083,.53],[0,.585],[0,.615],[.083,.67],[.083,.70],[.02,.75],[0,.765]],BEHIND=.56
- for(let [a,b,side,o0,o1] of STEEL){
-  let n=Math.round((b-a)/SPAN),span=(b-a)/n,line=s=>o0?mix(o0,o1,smooth(a,b,s)):edge(s,side)+BEHIND
+ for(let [a,b,side,o0,o1] of [...STEEL,...UPPER]){
+  let up=UPPER.some(q=>q[0]===a),n=Math.round((b-a)/SPAN),span=(b-a)/n,line=s=>up?road.cutting(s).crest+.5:o0?mix(o0,o1,smooth(a,b,s)):edge(s,side)+BEHIND,floor=up?s=>road.level(s)+road.cutting(s).high:floor_
   // at both ends the beam turns away from the road, so that no car runs into the end of it
   let aside=s=>{let d=Math.min(s-a,b-s);return d<2?.6*(1-d/2)**2:0}
   for(let k=0;k<n;k+=20){let from=a+k*span,to=Math.min(b,from+20*span)
@@ -124,7 +127,7 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
     (s,j)=>{let joint=Math.abs((s-a)/span-Math.round((s-a)/span))<.05,t=noise(s*.45+9,j*.6),k=.62+.55*noise(s*.13,j*.9+3);return ZINC.map((v,c)=>mix(v*k,RUST[c]*.8,(joint?.35:0)+.35*smooth(.62,.85,t)))},side,true)}
   for(let k=0;k<=n;k++){let s=a+k*span,o=side*(line(s)+aside(s)),y=floor(s,o),w=.8+.4*hash(k,a);post('plain',s,o,y-.6,y+.74,.075,.075,TIMBER.map(v=>v*w))
    if(k%4===2){let f=.05;post('plain',s,o,y+.74,y+.84,.012,f,k%8===2?C3(0xd8d6cf):C3(0xa32219))}
-   if(k<n)block(s,o,s+span,side*(line(s+span)+aside(s+span)),.12,.78)}}
+   if(k<n)block(s,o,s+span,side*(line(s+span)+aside(s+span)),.12,.78,up?y:undefined)}}
 }
 
 // ---------------------------------------------------------------- four steel ropes through slim posts
@@ -177,6 +180,14 @@ for(let [a,b,near_,far] of FOOTPATH){
   loft('basket',s,stops(s,e,2),q=>{let y=road.level(q),w=.05*(noise(q*1.3,n)-.5);return ringAt(q,[[far,y-.4],[far+.1+w,top],[far+.95,top+.03],[far+1,y-.6]])},(q,j)=>{let k=.70+.34*noise(q*.4,j+n*3.1);return [k*.98,k*.88,k*.74]},1)
   block(s,far+.45,e,far+.45,.5,2.2)}}
 
+// ---------------------------------------------------------------- the old track above Llandudno, on its ledge
+{
+ let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
+ let [a,b]=[road.ledge[1][0],road.ledge.at(-1)[0]],list=stops(a+1,b-1,3),k=GROUND[0].k,p=[],uv=[],i=[]
+ list.forEach((s,n)=>{let c=road.cutting(s),m=c.crest+c.ledge/2+.1,y=road.level(s)+c.high;for(let o of [m-2,m,m+2]){let [x,z]=at(s,-o);p.push(x,y+(o===m?.1:.05),z);uv.push(x/k,z/k)}if(n){let d=n*3;for(let e of [0,1])i.push(d+e-3,d+e,d+e-2,d+e,d+e+1,d+e-2)}})
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(i);g.computeVertexNormals();g.computeBoundingSphere()
+ let o=new T.Mesh(g,groundMaterial(GROUND[0],'top',{townMap:{value:black},townBox:{value:new T.Vector3(0,0,1e6)}}));Object.assign(o.userData,{within:900,still:true,solid:false});o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
+
 // ---------------------------------------------------------------- walls that hold the slope. city/atlantic.js cuts the ground upright behind them
 // what lies between the kerb and the foot of the wall
 const drain=(a,b,side,foot,colour)=>loft('plain',a,stops(a,b,2),s=>{let e=edge(s,side)+.17,far=foot(s),g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(far-.2),g(far-.25)+.05],[side*(far-.1),road.level(s)]])},(s,j)=>colour.map(v=>v*(.85+.3*noise(s*.5,j))),side)
@@ -211,8 +222,9 @@ for(let g of kits.values()){
  let b=new T.BufferGeometry();for(let [k,a,n] of [['position',g.p,3],['normal',g.n,3],['color',g.c,3],['uv',g.u,2]])b.setAttribute(k,new T.Float32BufferAttribute(a,n))
  b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true,solid:false});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
 CITY.local.push((area,i,j,data)=>{
- if(area!=='victoria')return
- for(let [from,to,apart,o]=LAMPS,s=from;s<to;s+=apart){let [x,z,u,v]=at(s,o);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,3,()=>lampPost(x,z,Math.atan2(u,v),9,2.1)])}
+ if(data.lamps)data.lamps=data.lamps.filter(([x,z])=>{let n=road.near(x,z);return !n||n[0]<LAMPS[0][0]-20||Math.abs(n[1])>15}) // those stand in the middle of the pavements of the map
+ if(!road.owns(area,i,j))return
+ for(let [from,to,apart,out] of LAMPS)for(let s=from;s<to;s+=apart){let k=Math.sign(out),[x,z,u,v]=at(s,k*edge(s,k)+out);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,3,()=>lampPost(x,z,Math.atan2(-k*u,-k*v),9,2.1)])}
  // a store of the old battery that stands behind the gums. On the steep bank it would become a tower five floors high
  data.B=data.B.filter(b=>!(b[1]===232&&hypot(b[2][0][0]+3619.2,b[2][0][1]-9636.9)<1))})
 road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o]).concat(JERSEY.map(([a,b,k,o])=>[a-1,b+1,k*(o+.4)]),FOOTPATH.map(([a,b,,o])=>[a,b,o+.6]))

@@ -39,8 +39,7 @@ const wood=TREES.flatMap(([s0,s1,a,b,kind,low,high,apart],k)=>{
   list.push([x,z,kind,h,h*(kind===2?.42+.12*hash(x+1,z):kind===4?.55+.2*hash(x+1,z):.95+.35*hash(x+1,z))])}
  return list})
 CITY.local.push((area,i,j,data)=>{
- if(area!=='victoria'&&area!=='llandudno')return
- let here=wood.filter(([x,z])=>Math.floor(x/500)===i&&Math.floor(z/500)===j)
+ let here=road.owns(area,i,j)?wood.filter(([x,z])=>Math.floor(x/500)===i&&Math.floor(z/500)===j):[]
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let n=near(x,z);return !n||!TREES.some(([a,b,c,d])=>n[0]>a-3&&n[0]<b+3&&n[1]>c-3&&n[1]<d+3)})
  if(here.length)(data.trees??=[]).push(...here)})
 

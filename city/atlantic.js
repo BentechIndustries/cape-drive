@@ -29,8 +29,8 @@ function cutShape(s){
  let wave=((noise(s,3,17)-.5)+(noise(s,9,7)-.5)*.6)*(1-flat),edge=edgeOf(s,-1)
  let foot=Math.max(edge+1.7,ramp(c,s,1)+wave*.9*(1-wall)),rubble=Math.max(.2+.5*bank,ramp(c,s,2)*mix(.75+.5*noise(s,5,9)*(1-flat),1,wall)),high=ramp(c,s,3),run=ramp(c,s,4)
  high=Math.max(rubble+.1,high*(1+.17*wave));run*=1+.2*(noise(s,21,11)-.5)*(1-flat)
- return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6),flat,wall,bank,kerb,ends:smooth(0,18,Math.min(s-c[0][0],c.at(-1)[0]-s))}}
-const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0,flat:0,wall:0,bank:0,kerb:0,ends:0}
+ return {edge,foot,rubble,high,crest:foot+run,rock:ramp(c,s,5),orange:ramp(c,s,6),flat,wall,bank,kerb,ledge:s>road.ledge[0][0]&&s<road.ledge.at(-1)[0]?ramp(road.ledge,s):0,ends:smooth(0,18,Math.min(s-c[0][0],c.at(-1)[0]-s))}}
+const shapes_=Array.from(cutAt,(k,s)=>k<0?null:cutShape(s)),shape_={edge:0,foot:0,rubble:0,high:0,crest:0,rock:0,orange:0,flat:0,wall:0,bank:0,kerb:0,ledge:0,ends:0}
 function shapeAt(s,c=shape_){ // the same object each time unless one is given
  let i=Math.floor(s),a=shapes_[i],b=shapes_[i+1];if(!a||!b)return null
  let t=s-i,q=1-t;for(let k in shape_)c[k]=a[k]*q+b[k]*t
@@ -45,7 +45,8 @@ function profile(c,out,back,own){
  let knee=mix(verge,Math.max(verge,c.foot-.3),c.wall);if(out<knee)return y
  if(out<c.foot)return mix(y,c.rubble,(out-knee)/(c.foot-knee))
  if(out<c.crest)return mix(c.rubble,c.high,(out-c.foot)/(c.crest-c.foot))
- let t=(out-c.crest)/(CAP-c.crest),y1=mix(c.high,back,t)+(1-t)*t*2.2;return own===undefined||c.ends>=1?y1:mix(own,y1,c.ends)}
+ if(out<c.crest+c.ledge)return c.high
+ let t=(out-c.crest-c.ledge)/(CAP-c.crest-c.ledge),y1=mix(c.high,back,t)+(1-t)*t*2.2;return own===undefined||c.ends>=1?y1:mix(own,y1,c.ends)}
 // The ground there, for wheels, feet and whatever is planted. See onShelf() in index.html
 const backAt=s=>townGnd(...at(s,-CAP))-levelAt(s)-.12
 CITY.shelves??=[];{
@@ -174,9 +175,9 @@ const hewn=granite(true),worn=granite(false)
  CUTS.forEach(cut=>{
   let s0=cut[0][0],s1=cut.at(-1)[0],n=Math.max(1,Math.round((s1-s0)/120))
   for(let part=0;part<n;part++){
-   let from=mix(s0,s1,part/n),to=mix(s0,s1,(part+1)/n),cols=Math.round((to-from)/3),rows=7,p=[],uv=[],index=[]
+   let from=mix(s0,s1,part/n),to=mix(s0,s1,(part+1)/n),cols=Math.round((to-from)/3),rows=8,p=[],uv=[],index=[]
    for(let i=0;i<=cols;i++){let s=clamp(mix(from,to,i/cols),s0,s1-.01),c=shapeAt(s),y0=levelAt(s),back=backAt(s)
-    for(let k=0;k<=rows;k++){let d=mix(c.crest+1.2,CAP,(k/rows)**1.2),[x,z]=at(s,-d);p.push(x,y0+profile(c,d,back,townGnd(x,z)-y0)+.03,z);uv.push(x/k8,z/k8)}}
+    for(let k=0;k<=rows;k++){let d=k?mix(c.crest+Math.max(1.3,c.ledge),CAP,((k-1)/(rows-1))**1.2):c.crest+1.2,[x,z]=at(s,-d);p.push(x,y0+profile(c,d,back,townGnd(x,z)-y0)+.03,z);uv.push(x/k8,z/k8)}}
    for(let i=0;i<cols;i++)for(let k=0;k<rows;k++){let a=i*(rows+1)+k,b=a+rows+1;index.push(a,b,a+1,b,b+1,a+1)}
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere()
    scene(new T.Mesh(g,veld),2500)}})

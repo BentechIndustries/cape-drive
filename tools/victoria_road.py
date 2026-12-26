@@ -1,25 +1,27 @@
-"""Victoria Road from Bakoven to Suikerbossie: draws its line in one smooth curve and lays its tar as wide as the real road.
+"""Victoria Road from Bakoven to the lights at Suikerbossie: draws its line in one smooth curve and lays its tar as wide as
+the real road.
 
     python3 tools/victoria_road.py
 
 The line of OpenStreetMap is a row of corners, which showed in the lane lines, the kerbs and the barrier. This smooths it
-in city/victoria.js, moves the ends of side streets along with it, and lays the tar again in the squares of city/victoria/.
-How wide the tar is, where a third lane runs and where there are lay-bys is in the tables of city/victoria-road.js, which
-draws everything else on the road. Run it again after tools/city.py victoria. Running it twice does no harm: a line that is
-smooth already stays as it is.
+in the files of the areas it runs through, moves the ends of side streets along with it, and lays the tar again in their
+squares. How wide the tar is, where a third lane runs, where there are lay-bys and how the old track above Llandudno runs is
+in the tables of city/victoria-road.js, which draws everything else on the road. Run it again after tools/city.py for one of
+those areas. Running it twice does no harm: a line that is smooth already stays as it is.
 """
 import json, pathlib, re
 import numpy as np
 import shapely
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
-from shapely import LineString, Polygon, box
+from shapely import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 CITY = pathlib.Path(__file__).resolve().parent.parent / 'city'
-AREAS, HERE = ('bakoven', 'victoria', 'llandudno'), 'victoria'
-NAME, STEP = 'Victoria Road', 4
-ROAD = 0  # the layer of tar in a square, see GROUND in index.html
+AREAS = [a for a in ('bakoven', 'victoria', 'llandudno', 'houtbay') if (CITY / f'{a}.js').exists()]
+NAME, STEP, START, LIGHTS = 'Victoria Road', 4, (-1039.3, 5345), (-3232.4, 10858)
+KEPT = 'bakoven'  # built up on both sides: there the road stays as the map has it
+TAR, PAVEMENT, PALE, VELD = 0, 1, 4, 8  # layers of a square, see GROUND in index.html
 
 
 def table(name):
@@ -39,6 +41,8 @@ def write(file, head, data, tail):
 def metres(p): return np.r_[0, np.hypot(*np.diff(p, axis=0).T).cumsum()]
 def on(p, s, at): return np.stack([np.interp(at, s, p[:, 0]), np.interp(at, s, p[:, 1])], 1)
 def ramp(rows, at, k=1): return np.interp(at, [r[0] for r in rows], [r[k] for r in rows])
+def far(p, q): return float(np.hypot(*np.subtract(p, q)))
+def spot(p): return [round(float(p[0]), 2), round(float(p[1]), 2)]
 
 
 def normals(p):  # towards the sea, which is on the right going south
@@ -47,51 +51,79 @@ def normals(p):  # towards the sea, which is on the right going south
 
 
 areas = {a: read(CITY / f'{a}.js') for a in AREAS}
-# one row after the other from Bakoven to Suikerbossie, along the half that leads south where the road is split in two
-chain, end, start = [], (-1039.3, 5345), 0
-while (found := next(((a, i) for a in AREAS for i, r in enumerate(areas[a][1]['R']) if r[0] == NAME and (a, i) not in [c[:2] for c in chain]
-                      and np.hypot(*np.subtract(r[2][0], end)) < 1.6), None)):
-    a, i = found; line = np.array(areas[a][1]['R'][i][2], float)
-    chain.append((a, i, start)); start += metres(line)[-1]; end = line[-1]
+rows = {a: areas[a][1]['R'] for a in AREAS}
 
-data = areas[HERE][1]
-tar, beside = [], {row[5]: [] for row in table('LAYBYS') if row[5] != ROAD}
-for a, i, start in chain:
-    row = data['R'][i] if a == HERE else None
-    if row is None or row[3]: continue  # the built-up ends and the split part keep the width of the map
-    old = np.array(row[2], float); old = old[np.r_[True, np.hypot(*np.diff(old, axis=0).T) > .05]]
-    s = metres(old)
-    if not data.get('smooth'):
-        at = np.linspace(0, s[-1], round(s[-1] / STEP) + 1); line = on(old, s, at)
-        line += normals(line) * ramp(table('SHIFT'), at + start)[:, None]
-        # the smoothest curve that stays by the mapped one: the bend changes only slowly from one point to the next
-        n = len(line); D = diags([-1., 3., -3., 1.], [0, 1, 2, 3], shape=(n - 3, n)); hold = np.ones(n); hold[[0, 1, -2, -1]] = 1e4
-        new = np.stack([spsolve((diags(hold) + 400 * D.T @ D).tocsc(), hold * line[:, k]) for k in (0, 1)], 1)
-        print(NAME, round(start), 'to', round(start + s[-1]), 'm: at most', round(float(np.hypot(*(new - line).T).max()), 2), 'm from the map,', round(metres(new)[-1] - s[-1], 1), 'm longer')
-        curve = LineString(new); keep = LineString(new).simplify(.02)
-        # side streets that end on the road, or cross it, still meet it in a point that both have
-        joints = {tuple(q) for area in areas.values() for r in area[1]['R'] if r is not row for q in map(tuple, r[2]) if q in {tuple(p) for p in row[2]}}
-        moved, stops = {}, [curve.project(shapely.Point(q)) for q in keep.coords]
-        for q in joints:
-            d = curve.project(shapely.Point(q)); p = curve.interpolate(d); moved[q] = [round(p.x, 2), round(p.y, 2)]; stops.append(d)
-        stops = sorted(stops); stops = [d for k, d in enumerate(stops) if not k or d - stops[k - 1] > .5]
-        row[2] = [[round(p.x, 2), round(p.y, 2)] for p in map(curve.interpolate, stops)]
-        for area in areas.values():
-            for r in area[1]['R']:
-                if r is not row: r[2] = [moved.get(tuple(q), q) for q in r[2]]
-        row[1] = 11.5
-    else: new = on(old, s, np.linspace(0, s[-1], round(s[-1] / STEP) + 1))
-    at = metres(new) + start; n = normals(new)
-    west, east = (new - n * ramp(table('WIDE'), at, 1)[:, None]), (new + n * ramp(table('WIDE'), at, 2)[:, None])
-    tar += [Polygon([*west[k:k + 11], *east[k:k + 11][::-1]]).buffer(.01) for k in range(0, len(new) - 1, 10)]
-    for a0, a1, out, fade, side, layer, *_ in table('LAYBYS'):  # beside the tar, widening and narrowing over `fade` metres
-        k = (at > a0) & (at < a1)
-        if k.sum() > 2:
-            w = np.minimum(1, np.minimum(at[k] - a0, a1 - at[k]) / fade); w = w * w * (3 - 2 * w); edge = ramp(table('WIDE'), at[k], 2 if side > 0 else 1)
-            inner, far = edge - .5, edge + np.maximum(0, out - edge) * w
-            (tar if layer == ROAD else beside[layer]).append(Polygon([*(new[k] + side * n[k] * inner[:, None]), *(new[k] + side * n[k] * far[:, None])[::-1]]).buffer(.01))
+# one row after the other from Bakoven to the lights, along the half that leads south where the map has the road in two
+chain, end = [], START
+while far(end, LIGHTS) > 5:
+    a, row = next((a, r) for a in AREAS for r in rows[a] if r[0] == NAME and not any(r is c for _, c in chain) and far(r[2][0], end) < 1.6)
+    line = np.array(row[2], float); off = np.hypot(*(line - LIGHTS).T)
+    if off[:-1].min() < 5:  # it goes on beyond the lights: that part becomes a row of its own
+        k = int(off.argmin()); rows[a].append([row[0], row[1], row[2][k:], *row[3:]]); row[2] = row[2][:k + 1]
+    chain.append((a, row)); end = row[2][-1]
+
+# the bare ground that comes back where tar of the map goes: the old line, and the other half where there are two
+old = [LineString(r[2]).buffer(r[1] / 2 + .7, cap_style='flat') for a, r in chain if a != KEPT]
+whole = LineString([p for _, r in chain for p in r[2]])
+for a in AREAS:
+    for r in [r for r in rows[a] if r[0] == NAME and r[3] and not any(r is c for _, c in chain) and whole.distance(Point(r[2][len(r[2]) // 2])) < 12]:
+        old.append(LineString(r[2]).buffer(r[1] / 2 + .7)); rows[a].remove(r)
+
+# the whole line in points some four metres apart. seam: which of them are the ends of rows
+points, hold, shift, seam, start = [], [], [], [0], 0
+for a, r in chain:
+    p = np.array(r[2], float); p = p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .05]]; s = metres(p)
+    done = a == KEPT or areas[a][1].get('smooth')
+    at = s if a == KEPT else np.linspace(0, s[-1], round(s[-1] / STEP) + 1); k = 1 if points else 0
+    points += [*on(p, s, at)[k:]]; hold += [1e4 if done else 1.] * (len(at) - k); shift += [*(0 * at if done else ramp(table('SHIFT'), at + start))[k:]]
+    seam.append(len(points) - 1); start += s[-1]
+line = np.array(points); line += normals(line) * np.array(shift)[:, None]; hold = np.array(hold); hold[-2:] = 1e4
+# the smoothest curve that stays by the mapped one: the bend changes only slowly from one point to the next
+k0 = seam[sum(a == KEPT for a, _ in chain)]; part = line[k0:]; n = len(part); D = diags([-1., 3., -3., 1.], [0, 1, 2, 3], shape=(n - 3, n)); w = hold[k0:]; w[:2] = 1e4
+new = np.concatenate([line[:k0], np.stack([spsolve((diags(w) + 400 * D.T @ D).tocsc(), w * part[:, k]) for k in (0, 1)], 1)])
+print(NAME, 'at most', round(float(np.hypot(*(new - line).T).max()), 2), 'm from the map,', round(metres(new)[-1] - start, 1), 'm longer')
+curve, at, across = LineString(new), metres(new), normals(new)
+place = lambda s, o: on(new, at, [s])[0] + o * on(across, at, [s])[0]
+
+# side streets that end on the road, or cross it, still meet it in a point that both have
+others = [r for a in AREAS for r in rows[a] if not any(r is c for _, c in chain)]
+corners = {tuple(q) for _, r in chain for q in r[2]}; moved = {}
+for q in {tuple(q) for r in others for q in r[2]} & corners:
+    d = curve.project(Point(q)); moved[q] = (d, spot(curve.interpolate(d).coords[0]))
+for r in others: r[2] = [moved[tuple(q)][1] if tuple(q) in moved else q for q in r[2]]
+for (a, r), i, j in zip(chain, seam, seam[1:]):
+    if a == KEPT: continue
+    piece = LineString(new[i:j + 1]).simplify(.02); stops = sorted([curve.project(Point(q)) for q in piece.coords] + [d for d, _ in moved.values() if at[i] < d < at[j]])
+    stops = [d for k, d in enumerate(stops) if not k or d - stops[k - 1] > .5]; r[2] = [spot(curve.interpolate(d).coords[0]) for d in stops]
+    r[2][0], r[2][-1] = spot(new[i]), spot(new[j]); r[1] = 11.5; r[3] = 0; areas[a][1]['smooth'] = 1
+
+# the old track above Llandudno, narrower than the map makes it, and joining the road where it really does
+tar = []
+for track in table('TRACKS'):
+    p = [place(s, o) for s, o in track]; shape = LineString(p)
+    row = min((r for r in others if not r[0]), key=lambda r: max(LineString(r[2]).distance(Point(q)) for q in p[2:-2]))
+    old.append(LineString(row[2]).buffer(row[1] / 2 + .3)); own = LineString(row[2]); last = p[-1]
+    rest = [q for q in row[2] if own.project(Point(q)) > own.project(Point(last)) + 2] if abs(track[-1][1]) > 5 else []
+    row[2] = [spot(q) for q in p] + rest; row[1] = 4; tar.append(LineString(row[2]).buffer(2, join_style='round'))
+
+laid = [a != KEPT for a, _ in chain].index(True); k0 = seam[laid]; road, n, s = new[k0:], across[k0:], at[k0:]
+west, east = (road - n * ramp(table('WIDE'), s, 1)[:, None]), (road + n * ramp(table('WIDE'), s, 2)[:, None])
+tar += [Polygon([*west[k:k + 11], *east[k:k + 11][::-1]]).buffer(.01) for k in range(0, len(road) - 1, 10)]
+beside = {row[5]: [] for row in table('LAYBYS') if row[5] != TAR}
+for a0, a1, out, fade, side, layer, *_ in table('LAYBYS'):  # beside the tar, widening and narrowing over `fade` metres
+    k = (s > a0) & (s < a1); w = np.minimum(1, np.minimum(s[k] - a0, a1 - s[k]) / fade); w = w * w * (3 - 2 * w); edge = ramp(table('WIDE'), s[k], 2 if side > 0 else 1)
+    inner, outer = edge - .5, edge + np.maximum(0, out - edge) * w
+    (tar if layer == TAR else beside[layer]).append(Polygon([*(road[k] + side * n[k] * inner[:, None]), *(road[k] + side * n[k] * outer[:, None])[::-1]]).buffer(.01))
 tar = unary_union(tar); beside = {layer: unary_union(p) for layer, p in beside.items()}; paved = unary_union(list(beside.values()))
-data['smooth'] = 1
+
+
+def strip(s0, s1, o0, o1):
+    k = (at >= s0) & (at <= s1); return Polygon([*(new[k] + across[k] * o0), *(new[k] + across[k] * o1)[::-1]]).buffer(0)
+
+
+# what goes: the old tar, and pavements and parking the map has where there is only grass. Other streets and the mouths stay
+keep = unary_union([LineString(r[2]).buffer(r[1] / 2 + .3) for r in others if r[1] > 4] + [strip(*m) for m in table('MOUTHS')])
+clear = unary_union([strip(*c) for c in table('CLEAR')]).difference(keep); gone = unary_union(old).difference(keep)
 for a in AREAS: write(CITY / f'{a}.js', *areas[a])
 
 
@@ -100,7 +132,7 @@ def solid(g): return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Pol
 
 def shape(layer):
     v, ix = layer
-    return unary_union([p for t in range(0, len(ix), 3) if (p := Polygon([(v[2 * a] / 10, v[2 * a + 1] / 10) for a in ix[t:t + 3]])).area > 0]).buffer(0)
+    return unary_union([p for t in range(0, len(ix), 3) if (p := Polygon([(v[2 * a] / 10, v[2 * a + 1] / 10) for a in ix[t:t + 3]])).area > 0]).buffer(0) if ix else Polygon()
 
 
 def pack(g):
@@ -114,17 +146,24 @@ def pack(g):
     return [v, ix]
 
 
-for file in sorted((CITY / HERE).glob('*.js')):
-    i, j = map(int, file.stem.split('_')); square = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500)
-    road, stones = tar.intersection(square), paved.intersection(square)
-    if road.area < 1: continue
-    head, d, tail = read(file); g = d['ground']; was = shape(g[ROAD]); stones = stones.difference(road).difference(was)
-    changed = 0
-    for k in range(len(g)):
-        if not g[k][1] and k != ROAD and k not in beside: continue
-        old = shape(g[k]) if g[k][1] else Polygon()
-        new = old.union(road) if k == ROAD else old.difference(road).difference(stones)
-        if k in beside: new = new.union(stones.intersection(beside[k]))
-        if new.symmetric_difference(old).area > .5: g[k] = pack(new); changed += 1
-    write(file, head, d, tail)
-    print(file.name, changed, 'layers laid again, tar', round(was.area), '->', round(shape(g[ROAD]).area), 'm2, lay-bys', round(stones.area))
+missing = tar
+for a in AREAS:
+    if a == KEPT: continue
+    for file in sorted((CITY / a).glob('*.js')):
+        i, j = map(int, file.stem.split('_')); square = box(i * 500, j * 500, i * 500 + 500, j * 500 + 500)
+        if unary_union([tar, paved, gone, clear]).intersection(square).area < 1: continue
+        head, d, tail = read(file); g = d['ground']; was = [shape(l) for l in g]
+        cover = unary_union(was).buffer(1.5, join_style='mitre').buffer(-1.5, join_style='mitre').intersection(square)  # two areas can share a square
+        if cover.area < 1: continue
+        here = tar.intersection(cover); missing = missing.difference(cover.buffer(.1)); now = list(was)
+        now[TAR] = was[TAR].difference(gone).union(here); stones = paved.intersection(cover).difference(now[TAR])
+        for k in (PAVEMENT, PALE): now[k] = was[k].difference(clear)
+        for k in range(1, len(g)): now[k] = now[k].difference(now[TAR]).difference(stones)
+        for k in beside: now[k] = now[k].union(stones.intersection(beside[k]))
+        now[VELD] = now[VELD].union(cover.intersection(unary_union([gone, clear])).difference(unary_union([p.buffer(.02) for k, p in enumerate(now) if k != VELD])))
+        changed = [k for k in range(len(g)) if now[k].symmetric_difference(was[k]).area > .5]
+        for k in changed: g[k] = pack(now[k])
+        if d['curbs']: d['curbs'] = [[[round(x, 1), round(z, 1)] for x, z in l.coords] for p in d['curbs'] for l in getattr(LineString(p).difference(clear), 'geoms', [LineString(p).difference(clear)]) if l.length > 1]
+        write(file, head, d, tail)
+        print(a, file.name, 'layers laid again:', changed, 'tar', round(was[TAR].area), '->', round(now[TAR].area), 'm2, lay-bys', round(stones.area))
+if missing.area > 5: print('tar outside every square:', round(missing.area), 'm2 round', [round(v) for v in missing.bounds])

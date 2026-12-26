@@ -6,11 +6,19 @@
 (()=>{
 // ---------------------------------------------------------------- the tar. tools/victoria_road.py reads these three tables
 // Where the middle of the real road lies beside the mapped line, because a third lane was added on one side: [metres along, aside]
-const SHIFT=[[0,0],[4660,0.4],[4725,2.4],[4920,2.4],[5040,2.2],[5110,0],[5658,0],[5702,1.6],[5943,1.6],[5987,0],[8000,0]]
+const SHIFT=[[0,0],[4660,0.4],[4725,2.4],[4920,2.4],[5040,2.2],[5110,0],[5658,0],[5702,1.6],[5943,1.6],[5987,0],[6190,0],[6262,3.9],[6455,3.9],[6505,1.9],[6800,1.9],[6856,0],[8000,0]]
 // how far the tar reaches on the side of the mountain and of the sea, changing evenly from row to row
-const WIDE=[[389,5,5],[430,5.8,5.8],[2862,5.8,5.8],[2890,7.4,7.4],[2985,7.4,7.4],[3018,5.8,5.8],[4660,5.8,5.8],[4725,7.5,5.4],[5040,7.5,5.4],[5110,5.8,5.8],[5658,5.8,5.8],[5702,7.4,7.4],[5943,7.4,7.4],[5987,5.8,5.8],[6170,5.8,5.8],[6218,5,5],[6844,5,5],[6880,5.8,5.8],[7360,5.8,5.8],[7404,5,5]]
+const WIDE=[[389,5,5],[430,5.8,5.8],[2862,5.8,5.8],[2890,7.4,7.4],[2985,7.4,7.4],[3018,5.8,5.8],[4660,5.8,5.8],[4725,7.5,5.4],[5040,7.5,5.4],[5110,5.8,5.8],[5658,5.8,5.8],[5702,7.4,7.4],[5943,7.4,7.4],[5987,5.8,5.8],[6200,5.8,5.8],[6262,6,6],[6362,6,6],[6394,7.5,5.6],[6800,7.5,5.4],[6856,5.8,5.8],[7360,5.8,5.8],[7404,5,5]]
 // lay-bys: from, to, how far out, how long they take to widen, side (-1 the mountain's, 1 the sea's), what of (0 tar, 5 brick, 13 gravel), 1 for a row of stones along it
-const LAYBYS=[[768,864,9,8,-1,0],[776,858,14.6,8,-1,13],[785,844,8.9,1,1,5],[1203,1252,11,12,-1,13],[1374,1431,12,14,1,13],[1770,1816,9.6,8,-1,13],[2438,2518,8.4,8,1,0],[2516,2546,11.6,8,1,13],[2527,2570,9,8,-1,0],[3183,3270,8.6,8,1,0],[4668,4744,15,22,1,13,1],[5104,5161,16.5,16,1,13],[5628,5724,10.4,12,1,0]]
+const LAYBYS=[[768,864,9,8,-1,0],[776,858,14.6,8,-1,13],[785,844,8.9,1,1,5],[1203,1252,11,12,-1,13],[1374,1431,12,14,1,13],[1770,1816,9.6,8,-1,13],[2438,2518,8.4,8,1,0],[2516,2546,11.6,8,1,13],[2527,2570,9,8,-1,0],[3183,3270,8.6,8,1,0],[4668,4744,15,22,1,13,1],[5104,5161,16.5,16,1,13],[5628,5724,10.4,12,1,0],[6180,6274,14.4,14,1,0],[6398,6436,10.6,9,-1,0],[6520,6556,8.7,9,1,0]]
+
+// The old track above Llandudno, which leaves the road and joins it again: [metres along, across] of its corners, up to where
+// it goes on as the map has it
+const TRACKS=[[[6084,0],[6070,-5.5],[6056,-10.9],[6041,-14.6],[6026,-15.4],[6009,-15.4],[5996,-12.6],[5987,-8.3],[5972,0]],[[6336,0],[6329,-5.5],[6320,-9.6],[6308,-12.2],[6290,-13],[6253,-12.9],[6228,-14.2],[6205,-15.4],[6182,-16.1],[6126,-16],[6114,-16.6],[6103,-18.4]]]
+// where only grass and bush lie beside the tar although the map has pavements and parking there, and where a mouth stays as it
+// is in the map: from, to, across from and to
+const CLEAR=[[6172,6868,-17,15]]
+const MOUTHS=[[6434,6492,4,45]]
 
 // Where the road was cut into the slope: [metres along, foot of the rock, height of the rubble before it, height of the edge
 // above, how far that lies behind the foot, how much is firm rock and how much is loose earth, 1 to 0, how orange it is; the
@@ -34,8 +42,12 @@ const CUTS=[
  [[4462,10,.4,.8,2,.5,.3],[4478,10,1.2,3.6,4,.7,.3],[4494,10,1.8,5.6,5,.7,.4],[4512,10.4,2.1,6.4,5,.8,.3],[4530,10.2,2,8,5,.9,.2],[4548,9.8,1.8,8.8,5.5,.9,.2],[4570,9.6,1.9,9.4,5.5,1,.1],[4600,9.8,2.2,10.4,6,1,.1],[4622,9.8,2,10,6,1,.15],[4638,10.4,1.6,6,5,.7,.3],[4650,11.5,1.4,3.4,4,.4,.4],[4664,11.5,1.4,3.6,4,.4,.4],[4676,10.4,1.8,7.4,5,.8,.2],[4692,9.8,2.4,11,6,1,.15],[4712,10.6,2.6,11.6,6.4,1,.3],[4728,11.4,2.4,10.8,6.6,1,.3],[4738,12.6,1.6,6.4,6,.6,.6],[4748,12,2,9,6.4,.9,.4],[4766,11.6,2,9.4,6.4,.9,.3],[4784,11.4,2,9.8,6.6,1,.2],[4802,11.4,1.8,8.4,6,.9,.2],[4814,12,1.6,5.4,5,.6,.4],[4826,11.2,1.8,7.6,5.4,.8,.3],[4850,10.8,1.7,8.6,5.6,.9,.3],[4880,10.8,1.7,9.4,6,.9,.3],[4908,11,1.8,8.8,6,.8,.4],[4930,11.6,1.8,7.4,6,.6,.5],[4950,12,1.6,6.4,6,.5,.6],[4968,12,1,1,3,.4,.6]],
  [[4978,11,.6,1,3,.5,.4],[4988,10.4,1.2,5.4,4.4,1,.3],[5004,10.2,1.3,6.8,5,1,.3],[5022,10.4,1.2,6.2,5,1,.35],[5034,11,.9,3.4,4.6,.6,.5],[5044,11,.9,5.2,5,.4,.6],[5058,11,.9,5.4,5,.4,.5],[5068,11.2,.7,2,4,.2,.5],[5080,11.4,.8,3,4.4,.2,.5],[5092,11.6,.9,5.4,5,.3,.5],[5106,12.4,.9,7.6,6,.25,.3],[5122,13,1,9,7.6,.2,.25],[5140,13,1,8.8,7.4,.3,.25],[5151,12.4,1,6.6,6,.6,.3],[5160,11,.9,5,5,.3,.8],[5168,9.4,.8,6.6,5.4,.4,.1],[5178,8.8,.7,8.6,7,.5,-.2],[5200,8.6,.7,9.2,7.4,.55,-.3],[5230,8.6,.7,9.2,7.4,.55,-.3],[5250,8.8,.7,8.4,7,.5,-.2],[5262,9.4,.6,3.6,5,.3,.1],[5270,10,.4,.7,3,.1,.3]],
  [[5338,9.4,.4,.7,2,.1,.2],[5350,9,.6,4.6,4.6,.3,0],[5364,8.6,.7,7.4,6,.45,-.1],[5400,8.4,.7,7.6,6,.45,-.1],[5440,8.4,.7,7,5.6,.4,0],[5470,8.6,.8,8,6.4,.4,.3],[5490,9,.9,9.6,8.4,.4,.5],[5520,9.2,1,10,9,.4,.55],[5556,9,1,10,8.6,.5,.5],[5575,8.8,1,10.6,7.6,.6,.45],[5610,8.8,1,11,7.8,.65,.4],[5632,9.6,1.1,9.6,7.4,.6,.3],[5646,12,1.8,9.4,7,.5,-.2],[5660,14,2.6,9.8,6.6,.6,-.5],[5700,14,2.6,10,6.6,.6,-.5],[5745,13.4,2.4,9.8,6.6,.6,-.5],[5765,11,1.8,9.4,6,.85,-.4],[5800,10.4,1.6,9.8,6,.9,-.4],[5840,10.4,1.6,9.4,6,.85,-.2],[5862,10.6,1.3,7.6,6,.6,.2],[5878,10,.9,6,7,.15,.35],[5920,9.6,.8,6.2,7.4,.1,.35],[5950,9.8,.8,5.4,7,.1,.35],[5964,10.2,.5,.9,3,0,.3]],
+ [[6088,9.6,.5,.7,2.4,.02,.35],[6098,8.8,.7,5.4,5,.02,.35],[6112,8.5,.8,5.8,5.4,.02,.35],[6126,8.4,.8,5.3,4.9,.02,.35],[6182,8.4,.8,4.2,4.9,.02,.3],[6205,8.4,.7,3.4,4.3,.02,.3],[6228,8.4,.6,2.7,3.2,.02,.3],[6253,8.2,.5,1.9,2.2,.02,.3],[6280,8,.4,1.1,2.6,.02,.3],[6304,8,.3,.5,1.8,.02,.3]],
+ [[6576,10.6,.4,.6,2,.15,.7],[6584,10.2,.8,3.6,4,.2,.8],[6594,9.9,1,7.4,6,.25,.9],[6615,9.8,1.1,9,6.6,.25,.9],[6636,9.8,1,8.2,6.2,.25,.8],[6648,10,.8,4.2,4.4,.2,.8],[6658,10.6,.4,.6,2,.15,.7]],
  [[6981,11.4,.4,.6,2,.6,.4],[6987,11,.6,3,2.6,1,.4],[7000,10.8,.8,4.2,3,1,.35],[7020,10.8,.8,4.2,3,1,.35],[7031,11,.6,2.8,2.6,.9,.4],[7038,11.4,.4,.6,2,.5,.4]],
  [[7083,10.4,.4,.6,2,.4,.4],[7090,10.2,.5,2.2,2.6,.7,.4],[7105,10.2,.6,2.6,3,.6,.4],[7118,10.2,.5,2,2.6,.6,.4],[7126,10.6,.4,.6,2,.3,.4]]]
+// Above this one runs the old track, on a ledge: metres along, how wide the ledge is
+const LEDGE=[[6088,0],[6098,6.4],[6103,6.6],[6112,4.9],[6304,4.8]]
 // Walls that hold the slope at the foot of a cutting: from, to, what of, how far out they stand, tiers. crib: beams of concrete
 // laid crosswise, stone: tan stones in mortar, gabion: baskets of flat stones, each tier a step behind the one below
 const WALLS=[[1384,1762,'crib',8.5],[3478,3560,'gabion',9.6,2],[3566,3608,'gabion',9.6,2],[3613,3668,'gabion',9.6,1],[4204,4240,'stone',8.4]]
@@ -45,17 +57,17 @@ const NOKERB=[[392,690,-1],[864,1290,-1],[1985,2385,-1],[2482,2588,-1],[3076,318
 const LEVEL=[[3946,4012,1],[3963,4037,-1],...LAYBYS.map(l=>[l[0]+1,l[1]-1,l[4]])]
 
 // ground that lies level with the road further out than the tar: from, to, side, how far out
-const BENCH=[[1797,1913,-1,10],[2446,2516,1,23],[2527,2569,-1,14],[3184,3268,1,26],[3884,3930,-1,11],[5312,5356,-1,12],[5628,5698,1,22],[5698,5724,1,13],[5984,6056,-1,11]]
+const BENCH=[[1797,1913,-1,10],[2446,2516,1,23],[2527,2569,-1,14],[3184,3268,1,26],[3884,3930,-1,11],[5312,5356,-1,12],[5628,5698,1,22],[5698,5724,1,13],[5984,6056,-1,18],[6296,6392,-1,12]]
 
 // How high the road lies where it runs just above the water: [metres along, height], the sea is at -3.62. The survey of the
 // land can't tell the road from the shore below it, and had it up to six metres too low there.
 const RISE=[[392,3.2],[420,3.9],[480,6],[540,6.8],[1300,6.9],[1400,7.3],[1500,9],[1600,10.4],[1700,11],[1900,12.3],[2000,12.8],[2600,12.9],[2700,11.4],[2780,10.3],[3000,10.2],[3060,11.6],[3100,13.2],[3160,15]]
 
 // ---------------------------------------------------------------- the line of the road
-const AREAS=['bakoven','victoria','llandudno'],STEP=2,CELL=40
+const AREAS=['bakoven','victoria','llandudno','houtbay'],LIGHTS=[-3232.4,10858],STEP=2,CELL=40 // it ends at the lights of Suikerbossie
 let path=[];{
  let rows=CITY.areas.filter(a=>AREAS.includes(a.name)).flatMap(a=>a.R.filter(r=>r[0]==='Victoria Road')),end=[-1039.3,5345],row
- while(row=rows.find(r=>Math.hypot(r[2][0][0]-end[0],r[2][0][1]-end[1])<1.6)){rows.splice(rows.indexOf(row),1);path.push(...row[2].slice(path.length?1:0));end=row[2].at(-1)}}
+ while(Math.hypot(end[0]-LIGHTS[0],end[1]-LIGHTS[1])>5&&(row=rows.find(r=>Math.hypot(r[2][0][0]-end[0],r[2][0][1]-end[1])<1.6))){rows.splice(rows.indexOf(row),1);path.push(...row[2].slice(path.length?1:0));end=row[2].at(-1)}}
 // points STEP metres apart, and the way to the sea at each
 const X=[],Z=[],U=[],V=[];{
  let run=0,want=0
@@ -76,8 +88,8 @@ function near(x,z){
  return [n*STEP+t,o]}
 // a value that changes evenly from row to row of a table [metres along, value...]
 const ramp=(rows,s,k=1)=>{if(s<=rows[0][0])return rows[0][k];for(let i=1;i<rows.length;i++)if(s<rows[i][0]){let a=rows[i-1],b=rows[i];return a[k]+(b[k]-a[k])*(s-a[0])/(b[0]-a[0])}return rows.at(-1)[k]}
-// where this file draws the road. Bakoven, the junction at Llandudno and the last metres are built like other streets
-const MINE=[[392,6170],[6880,7360]],mine=s=>MINE.some(([a,b])=>s>a&&s<b)
+// where this file draws the road. Bakoven and the last metres before the lights are built like other streets
+const MINE=[[392,7360]],mine=s=>MINE.some(([a,b])=>s>a&&s<b)
 
 // how far out the road and what lies level with it reach at s, on one side: 1 the mountain's, 2 the sea's
 const reach=(s,side)=>{let w=ramp(WIDE,s,side);for(let [a,b,far,l,k] of LAYBYS)if((k>0)===(side===2)&&s>a&&s<b){let t=Math.min(1,(s-a)/l,(b-s)/l);w=Math.max(w,w+(far-w)*t*t*(3-2*t))}return w}
@@ -118,12 +130,14 @@ const mixed=(a,b,t)=>a+(b-a)*t
 // d: dashes, 3 m every 9 m. A line beside them forbids overtaking for that side: m the mountain's, s the sea's, b both.
 const LINES=[[392,'d'],[820,'s'],[1060,'d'],[1240,'m'],[1420,'b'],[1660,'m'],[1860,'d'],[2140,'b'],[2560,'b'],[2820,'d'],[3000,'b'],[3180,'d'],[3420,'m'],[3640,'b'],[3834,''],[3853,'b'],[4030,'s'],[4262,'d'],[4345,'m'],[4440,'b'],[4860,'m'],[5040,'d'],[5400,'b'],[5620,'d'],[5840,'b'],[6880,'b'],[7100,'m']]
 const kindAt=s=>{let k='';for(let [a,b] of LINES)if(s>=a)k=b;return k}
-const THIRD=[[4735,5040]] // two lanes on the mountain's side
-const EDGE={mountain:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[4660,3.7],[4725,6.75],[5040,6.75],[5110,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[8000,3.7]],sea:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[8000,3.7]]}
+const THIRD=[[4735,5040],[6396,6800]] // two lanes on the mountain's side
+const EDGE={mountain:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[4660,3.7],[4725,6.75],[5040,6.75],[5110,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[6200,3.7],[6262,5.5],[6362,5.5],[6394,6.75],[6800,6.75],[6856,3.7],[8000,3.7]],sea:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[6200,3.7],[6262,5.5],[6362,5.5],[6394,3.7],[8000,3.7]]}
 // Islands painted in the middle, where the two directions lie apart: from, to, half as wide as they are, how long both ends
 // taper, and what is in them: bars of yellow across them, or arrows of yellow, pointing at whoever comes. Between those at
 // the hotel cars wait to turn in.
-const ISLANDS=[[2866,2894,1.7,26,1,'bars'],[2966,3016,1.7,4,46,'bars'],[5664,5832,1.7,44,3,'arrows'],[5840,5982,1.7,3,44,'arrows']],WAIT=[2930,2966],PARTED=[[2866,3016],[5664,5982]]
+const ISLANDS=[[2866,2894,1.7,26,1,'bars'],[2966,3016,1.7,4,46,'bars'],[5664,5832,1.7,44,3,'arrows'],[5840,5982,1.7,3,44,'arrows'],[6226,6394,1.7,34,28,'bars']],WAIT=[2930,2966],PARTED=[[2866,3016],[5664,5982],[6226,6394]]
+// Arrows in the lanes: metres along, across, 1 for who drives south, -1 for who drives north, 1 to turn right
+const ARROWS=[[2949,0,-1,1],[6438,-1.75,1,1],[6438,-5.2,1,0]],STOPS=[[6449,-6.6,-.3],[6474,.3,3.6]] // and lines to stop at: along, across from and to
 const WHITE_=0,YELLOW_=1,marks=new Map
 const mouths=[] // of side streets: metres along, side, half as wide as the mouth
 {
@@ -146,18 +160,24 @@ const mouths=[] // of side streets: metres along, side, half as wide as the mout
    if(what==='bars'){let W=wide(s+w)-.16;bar(s-w,w,s+W,-W,.3,YELLOW_)}
    else for(let k of [-1,1])for(let [q,W] of [[0,.42]])bar(s+q,.05*k,s+q+(s<(a+b)/2?1:-1)*w*.9,k*w,W,YELLOW_)}}
  for(let s=WAIT[0];s<WAIT[1];s+=4){put(s+2,-1.76,4,.12,WHITE_);if(s%12<8)put(s+2,1.76,2,.1,WHITE_)}
- // the arrow to turn right, for those who come from Llandudno
- bar(2952,0,2947.4,0,.16,WHITE_);bar(2947.4,.02,2946.2,-.62,.16,WHITE_);bar(2946.4,-.2,2945.4,-.95,.16,WHITE_);bar(2947.2,-.75,2945.4,-.95,.16,WHITE_)
+ for(let [s,o,o1] of STOPS)bar(s,o,s,o1,.35,WHITE_)
+ for(let [s,o,way,turn] of ARROWS){ // a shaft, and a tip of short bars that get narrower
+  if(!turn){bar(s-way*2.6,o,s+way*.5,o,.16,WHITE_);for(let k=0;k<8;k++)bar(s+way*(.5+k*.17),o-.44*(1-k/8),s+way*(.5+k*.17),o+.44*(1-k/8),.18,WHITE_);continue}
+  bar(s-way*2.6,o-way*.3,s+way*.62,o-way*.3,.16,WHITE_);bar(s+way*.5,o-way*.3,s+way*.5,o+way*.12,.3,WHITE_);for(let k=0;k<7;k++)bar(s+way*.5-.8*(1-k/7),o+way*(.12+k*.09),s+way*.5+.8*(1-k/7),o+way*(.12+k*.09),.1,WHITE_)}
 }
 // The squares bring lines from tools/city.py that follow the corners of the map. These take their place.
+// Two areas can share a square. What stands along the road goes into the one of these that comes first.
+const owns=(area,i,j)=>['victoria','houtbay','llandudno','bakoven'].find(n=>CITY.areas.some(a=>a.name===n&&a.tiles.some(t=>t[0]===i&&t[1]===j)))===area
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!AREAS.includes(area))return
- let old=([x,z,r,l,w])=>{if(l!==4.05&&!(l===3&&w===.11))return false;let n=near(x,z);return n&&mine(n[0])&&Math.abs(n[1])<8&&Math.abs(Math.sin(r-heading(n[0])))<.3}
+ let old=([x,z,r,l,w])=>{let n=near(x,z);if(!n||!mine(n[0]))return false
+  let far=Math.abs(n[1]),along=Math.abs(Math.sin(r-heading(n[0])))<.3;if(n[0]>6165&&n[0]<6885&&far<(along?14:8))return true
+  return (l===4.05||l===3&&w===.11)&&far<8&&along}
  data.marks=(data.marks||[]).filter(m=>!old(m))
- if(area==='victoria')data.marks.push(...marks.get(i+'_'+j)||[])})
+ if(owns(area,i,j))data.marks.push(...marks.get(i+'_'+j)||[])})
 
 // whether there is a kerb, and whether there is anything at all beside the tar
 const open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]+1.5)||LEVEL.some(([a,b,k])=>k===side&&s>a&&s<b),kerbless=(s,side)=>open(s,side)||NOKERB.some(([a,b,k])=>k===side&&s>a&&s<b)
 
-CITY.victoriaRoad={at,near,heading,ramp,mine,reach,cuts:CUTS,walls:WALLS,open,kerbless,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS}
+CITY.victoriaRoad={at,near,heading,ramp,mine,reach,cuts:CUTS,walls:WALLS,open,kerbless,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS,ledge:LEDGE,owns}
 })()
