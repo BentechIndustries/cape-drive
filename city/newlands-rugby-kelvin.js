@@ -95,7 +95,7 @@ function southeast(){let h=24;for(let R of walls(SOUTHEAST)){let s=shop(R,R.len/
 CORNERS.stairs=[STAIRS,34.8,stairs];CORNERS.southeast=[SOUTHEAST,24,southeast]
 
 // ---------------------------------------------------------------- inside: the balconies go round the southern corners on a slant, below a box of plain boards
-function bowlCorner(p,q,box,col){let r=line2(p,q),R=r.out[0]*S.out[0]+r.out[2]*S.out[2]>0?r:line2(q,p);suites(R,0,R.len,0,11.1,3,3.15,1.7,WHITE);let s=shop(R,R.len/2,1);wall(s,R,0,R.len,1.7,-3,10.8,CREAM,R.front)
+function bowlCorner(p,q,box,col){let r=line2(p,q),R=r.out[0]*S.out[0]+r.out[2]*S.out[2]>0?r:line2(q,p);suites(R,0,R.len,0,11.1,3,3.15,1.7,WHITE);let s=shop(R,R.len/2,1);wall(s,R,0,R.len,1.7,box[0][1]<0?6.3:-3,10.8,CREAM,R.front)
  solid(box,21.5,30.6,col,{bottom:true});for(let W of walls(box)){if(W.len<6)continue;wall(shop(W,W.len/2,0),W,.8,W.len-.8,.04,23,29.6,0xc4c8cf,W.out)}}
 CITY.rugby.corners=()=>{bowlCorner([-20.4,-4.7],[-14.4,-10.9],[[-24,-1.6],[-7.7,-1.6],[-8,-14],[-14,-13.9],[-24,-3.9]],0x3a4f92);bowlCorner([-23.5,79.8],[-14.2,90],[[-24.8,78],[-7.2,77.7],[-8.2,90],[-14,91.4],[-24.8,80]],0xa93b38)}
 // the rails on two floors of the south side, drawn close by

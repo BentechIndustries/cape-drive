@@ -99,7 +99,7 @@ function tower(){
  hip(TOWER,32,1.3,ROOF)}
 lettered([-17,-34],16,W,-17.5,-13.4,33.8,3.1,.5,'GRAND STAND',BOARD,LETTERS)
 // what stands on the ground: a ticket booth by the gate, and rooms below the corner block
-const FEET=[[-21.1,-28.5],[-24.8,-32.7],[-26.4,-32.4],[-27.5,-30.9],[-34.8,-23.4],[-41.9,-23.5],[-41.9,-7],[-20.5,-7],[-20.5,-26]]
+const FEET=[[-21.1,-28.5],[-24.8,-32.7],[-26.4,-32.4],[-27.5,-30.9],[-34.8,-23.4],[-41.9,-23.5],[-41.9,-7],[-21,-7],[-21.3,-26]]
 const BLOCK=[[-41.9,-7],[-41.9,-23.5],[-34.8,-23.4],[-25,-32.2],[-23.6,-30.9],[-14,-21.9],[-14,-13.9],[-20.7,-7]]
 function southwest(){
  let A=walls(FEET),s=store('shell',...P(-28,-22)),find=(q,p)=>walls(q).find(R=>{let [x,z]=P(...p),[a,b]=R.at(0,0),[c,d]=R.at(R.len,0);return Math.hypot((a+c)/2-x,(b+d)/2-z)<.4})
