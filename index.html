@@ -2560,12 +2560,12 @@ function nameplate(lines,x,y,z,w,nx,nz){
  let t=CITY.drawnOnce(new T.CanvasTexture(cv));t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
  let o=new T.Mesh(new T.PlaneGeometry(w,w*high/512),new T.MeshStandardMaterial({map:t,alphaTest:.4,roughness:.5}));o.position.set(x,y,z);o.rotation.y=Math.atan2(nx,nz);o.userData.still=true;o.userData.label=[w*nameWide(lines),w*nameHigh(lines)];plaques.add(o)}
 const ownHolds=holdSet();holdSets.add(ownHolds);holds=ownHolds
-// On an iPhone these buildings come and go with the player, like those of the wider city (see "core" in city/city.js).
+// These buildings come and go with the player, like those of the wider city (see "core" in city/city.js), but not the few drawn by hand.
 // Until then only their outlines and shops are noted, for the map and for the people in the streets.
-CITY.later=CITY.small?B.filter(b=>!b.draw):[]
+CITY.later=B.filter(b=>!b.draw)
 for(let {2:p,5:type} of CITY.later)if(type!=='roof'){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);blocks.push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p,true])}
-if(CITY.small)for(let [x,z,u,v] of CITY.shops)if(!CITY.has(x,z)){let l=hypot(u-x,v-z),n=Math.ceil(l/20);for(let i=0;i<n;i++)shopfronts.push([x+(u-x)*(i+.5)/n,z+(v-z)*(i+.5)/n,Math.round(l/n/6.2)])}
-const now9=CITY.small?B.filter(b=>b.draw):B
+for(let [x,z,u,v] of CITY.shops)if(!CITY.has(x,z)){let l=hypot(u-x,v-z),n=Math.ceil(l/20);for(let i=0;i<n;i++)shopfronts.push([x+(u-x)*(i+.5)/n,z+(v-z)*(i+.5)/n,Math.round(l/n/6.2)])}
+const now9=B.filter(b=>b.draw)
 for(let i=0;i<now9.length/3;i++)raise(now9[i])
 </script><script>CITY.loaded(30)
 for(let i=Math.ceil(now9.length/3);i<now9.length*2/3;i++)raise(now9[i])
@@ -7816,12 +7816,9 @@ const parkedHours={
  lots:[[0,.06],[6,.06],[7,.35],[9,1],[17.8,1],[19.5,.5],[21.5,.18],[23,.09]]}
 const OFFICES=[[2700,-300],[3500,-200],[4700,300],[4500,1100],[3700,1100],[3000,1450],[2600,1250],[2800,600]] // the city centre, as in tools/city.py
 const HOME=/^(house|residential|detached|semidetached_house|terrace|apartments|dormitory|guess)$/,NOBODY=/^(roof|garages?|shed|service|bunker)$/
-let olderHomes=null
 // buildings within 45 m, as [row of its table, name of the city district or nothing]
 function neighbours(x,z){
- if(CITY.has(x,z)||CITY.small&&CITY.buildingsNear)return CITY.buildingsNear(x,z,45)
- if(!olderHomes){olderHomes=bucket(60);for(let b of B){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);olderHomes.add(Math.min(...xs)-45,Math.min(...zs)-45,Math.max(...xs)+45,Math.max(...zs)+45,[b])}}
- return olderHomes.at(x,z)}
+ return CITY.buildingsNear(x,z,45)}
 function parkedHabits(o){
  if(o.lot)return {lots:1}
  let sum={homes:0,late:0,work:0},street=roadAt(o.x,o.z)[1],shops=CITY.has(o.x,o.z)?street?.shop:street?.w>=10,centre=inside(o.x,o.z,OFFICES)
