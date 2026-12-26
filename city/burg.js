@@ -31,7 +31,7 @@ const FIRST=[
  [129.5,-9.6,{...plain,look:'deco',floors:7,high:3.8,wall:0xdfd2b1,trim:0xe9dfc6,kind:4,bay:2.6,frac:.42,sill:.8,head:2.9,top:1.2,shops:false,belt:[[-1.5,7.4,.2,0x8b8d8e,8],[7.4,7.9,.4,0xa6a7a5],[26.1,26.6,.9,0x4a4038]],
   more:on(9,(e,m,put)=>{put(0,.01,7.9,20.4,4.2,.5,0xe6dabb);put(0,.01,28.3,1.3,3.4,.6,0xe6dabb);for(let k=2;k<7;k++){for(let i of [-1,1])put(i*.95,.53,k*3.8+.8,2.2,1.1,.04,0x39444c);for(let i of [-1,1])put(i*(e.l/2-1.7),.03,k*3.8-.75,1.4,1.2,.08,0x3c4042)}
    for(let k of [-1,1])put(k*1.75,.2,0,6.2,.6,.5,0x9c9e9e);put(0,.2,6.1,.9,4.4,.6,0x9c9e9e);put(0,.22,.5,5.5,2.8,.05,0x3a2c22);put(0,.28,3.2,.12,2.8,.05,0xb8924a);for(let i=0;i<4;i++)put(0,.2,-.7+i*.3,.3,4.2-i*.3,1.5-i*.36,0x7f8182)
-   for(let k of [-1,1]){put(k*2.9,.4,8.6,.09,.09,1.6,0xd9d9d6);put(k*2.9,1.95,8.6,3.6,.08,.08,0xd9d9d6);put(k*(e.l/2-1.5),.22,1.2,3.6,1.5,.04,0x2c3338)}})}],
+   for(let k of [-1,1]){put(k*2.9,.01,8.6,.09,.09,2,0xd9d9d6);put(k*2.9,1.95,8.6,3.6,.08,.08,0xd9d9d6);put(k*(e.l/2-1.5),.22,1.2,3.6,1.5,.04,0x2c3338)}})}],
  // and the other side: the parking house with its round arches
  [52.5,8.9,{...plain,look:'deco',floors:5,high:3.8,wall:0xd6c5a4,trim:0xe2d4b6,kind:4,bay:4.7,frac:.42,sill:.8,head:2.8,top:.2,flat:true,shops:false,belt:[[-1.5,3.6,.15,0xb9a988],[3.6,4,.35,0xe2d4b6],[18.9,19.2,1.3,0x9b4a33]],
   more:on(30,(e,m,put)=>{let n=7,w=e.l/n;for(let i=0;i<n;i++){let a=((i+.5)/n-.5)*e.l;arched(put,a,4.5,3,1.2,0x59584f,.08);put(a,.1,4.5,.9,3,.06,0xe2d4b6);if(i!==2&&i!==4)put(a,.16,.6,2,2.6,.04,0x3a4044);else put(a,.16,-.6,3.5,3.6,.05,0x1c1e20)
@@ -86,7 +86,7 @@ const ROUND=[
    for(let i=0;i<n;i++){let a=((i+.5)/n-.5)*e.l;put(a,.02,8,17.7,.7,.1,HOTEL);for(let k of [-1,1]){arched(put,a+k*w/4,4.6,1.4,1.5,0x39444c,.26);put(a+k*w/4,.24,.5,2.4,1.7,.05,0x39444c)}
     if(i%2===0||!long){for(let y of [11.1,18.5]){put(a,.01,y-.2,.2,3.2,1,0xe4ebe7);put.sheet(a,.98,y,.9,3.2,0xf1f0eb,'balusters')}}}
    if(!long)return
-   put(0,.01,8,24,6.4,.7,0xf1f0eb);for(let k=2;k<8;k++)for(let i of [-1,0,1])put(i*1.9,.72,k*3.7+.7,2.2,1.15,.04,0x4b6a66);put(0,-5.2,30.6,7.4,6.2,6,0xf1f0eb);for(let y of [30.6,33.4,37.7])put(0,-5.5,y,.45,6.8,6.6,HOTEL)
+   put(0,.01,8,24,6.4,.7,0xf1f0eb);for(let k=2;k<8;k++)for(let i of [-1,0,1])put(i*1.9,.72,k*3.7+.7,2.2,1.15,.04,0x4b6a66);put(0,-5.2,30.3,7.7,6.2,6,0xf1f0eb);for(let y of [30.6,33.4,37.7])put(0,-5.5,y,.45,6.8,6.6,HOTEL)
    put(0,.82,34.2,3,3,.05,0x35433f);put(0,.88,34.4,2.6,2.6,.04,0xf6f4ea);put(.0,.93,35.7,1.05,.12,.03,DARK);put(.35,.93,35.65,.12,.75,.03,DARK);put(0,-4.9,38.15,1.7,4.8,4.8,0x5f8a7f);put(0,-4.1,39.85,1.5,3.2,3.2,0x5f8a7f);put(0,-3.2,41.35,1.2,1.4,1.4,0x5f8a7f);put(0,-2.55,42.5,3,.1,.1,0x8a8f92)
    // the porch at its Longmarket Street end, on pairs of round columns under a curved gable
    let q=-e.l/2+6.2;put(q,.24,-.2,3.3,3,.08,0x5a3a26);put(q,.01,4.2,.6,6.6,3.1,0xe4ebe7);for(let i=0;i<7;i++){let t=(i+.5)/7;put(q,2.4,4.8+i*.24,.25,6*Math.sqrt(1-t*t),.6,0xf1f0eb)}
@@ -102,9 +102,9 @@ const ROUND=[
 // across Shortmarket Street, counted along that street from Saint George's Mall
 const SHORT=[
  [95,3.6,{...plain,look:'deco',floors:6,high:3.6,wall:0xc9b79c,trim:0xdccfb6,kind:4,bay:2.8,frac:.5,sill:.8,head:2.9,top:1,board:0x3a4a44,slab:0xb9a98c,cover:1,shops:['Restaurant','Art Gallery','Superette'],belt:[[4,4.3,.25,0xdccfb6],[21,21.5,.5,0xdccfb6]]}],
- [112.5,3.6,{...plain,look:'deco',floors:6,high:3.7,wall:0xf0ede4,trim:0xfaf8f2,kind:4,bay:2.6,frac:.44,sill:.8,head:2.9,top:1.1,board:0x2b3a4a,slab:0xe6e4dd,cover:1,shops:['Kitchen & Bar','Coffee Bar'],crown:[[.5,5,2.6,'step']],belt:[[4,4.3,.25,0xfaf8f2],[21.6,22.1,.5,0xfaf8f2]],signs:[[.5,8,5,.6,'Kimberley House',.06,0xf0ede4]]}],
+ [112.5,3.6,{...plain,look:'deco',floors:6,high:3.7,wall:0xf0ede4,trim:0xfaf8f2,kind:4,bay:2.6,frac:.44,sill:.8,head:2.9,top:1.1,board:0x2b3a4a,slab:0xe6e4dd,cover:1,shops:['Kitchen & Bar','Coffee Bar'],crown:[[.5,5,2.6,'step']],belt:[[4,4.3,.25,0xfaf8f2],[21.6,22.1,.5,0xfaf8f2]]}],
  [123.5,3.6,{...late,floors:6,high:3.6,wall:0xa9a398,trim:0xc4beb2,kind:3,bay:3,frac:.92,sill:1.1,head:2.8,top:1,board:0x2b2d30,slab:0x3a3c40,cover:1,shops:['Mobile World','Restaurant']}],
- [200,4,{...plain,look:'deco',floors:8,high:3.6,wall:0xdcb9a4,trim:0xf0dccd,kind:4,bay:2.7,frac:.52,sill:.7,head:2.9,top:1.2,board:0x5a3a34,slab:0xe9d3c4,cover:1,shops:['Coffee Bar','Restaurant'],belt:[[4,4.4,.3,0xf0dccd],[25.4,25.9,.7,0xf0dccd]],signs:[[.5,8.2,6,.7,'Greenmarket Place',.06,0xdcb9a4]]}],
+ [200,4,{...plain,look:'deco',floors:8,high:3.6,wall:0xdcb9a4,trim:0xf0dccd,kind:4,bay:2.7,frac:.52,sill:.7,head:2.9,top:1.2,board:0x5a3a34,slab:0xe9d3c4,cover:1,shops:['Coffee Bar','Restaurant'],belt:[[4,4.4,.3,0xf0dccd],[25.4,25.9,.7,0xf0dccd]],signs:[[.28,8.2,5,.6,'Greenmarket Place',.06,0xdcb9a4]]}],
  [214,4,{...plain,look:'deco',floors:5,high:3.7,wall:0xe4ddcc,trim:0xf3eee0,kind:4,bay:2.8,frac:.48,sill:.8,head:2.9,top:1,board:0x2f4a3a,slab:0xd6cdb8,cover:1,shops:['Restaurant','Art Gallery']}]
 ]
 // and over Longmarket Street
@@ -128,14 +128,14 @@ const of=rows=>rows.map(([s,d,front])=>{for(let f of [front,...(front.cut||[]).m
 const ONE=survey({name:'Burg Street',nth:0,from:10,to:157,front:7,outward:62,within:4,rows:of(FIRST)}),TWO=survey({name:'Burg Street',nth:1,from:1,to:172,front:7,outward:62,within:4,rows:of(SECOND)})
 const SQ=survey({name:'Burg Street',path:true,from:0,to:85,front:6,outward:90,within:4,rows:of(ROUND)}),SHT=survey({name:'Shortmarket Street',path:true,from:0,to:230,front:3,outward:70,within:4,rows:of(SHORT)}),TOWN=survey({name:'Longmarket Street',nth:0,from:0,to:400,front:3,outward:40,within:4,rows:of(LOW)})
 if(ONE&&TWO&&SQ&&SHT&&TOWN){
- Object.assign(ONE,{kerbs:[[0,5,5]],lanes:[[0,10,0]],walks:[[-1,10,157,9.6,TAR2],[1,10,157,9.2,BRICK]],bays:[[-1,20,80,.9,1],[-1,96,150,.9,1],[1,20,80,.9,1],[1,96,150,.9,1]],paint:[['stop',80.5,0,-2.6,2.6],['stop',155.5,0,-2.6,2.6]],yards:[[157,162,7,32,BRICK]]})
- Object.assign(TWO,{kerbs:[[0,5,5]],lanes:[[0,10,0]],walks:[[-1,1,172,8.9,BRICK],[1,1,172,10.6,BRICK]],bays:[[-1,6,42,.85,1],[-1,58,112,.9,1],[1,6,42,.85,1],[1,58,84,.9,1],[1,94,112,.8,1],[1,128,164,.8,1]],paint:[['stop',42.5,0,-2.6,2.6],['stop',112.5,0,-2.6,2.6],['stop',168,0,-2.6,2.6]]})
+ Object.assign(ONE,{kerbs:[[0,5,5]],lanes:[[0,10,0]],walks:[[-1,10,157,9.6,TAR2],[1,10,157,9.2,BRICK]],bays:[[-1,20,80,.9,1],[-1,96,150,.9,1],[1,20,80,.9,1],[1,96,150,.9,1]],yards:[[156.5,162.3,5.2,32,BRICK],[156.5,162.3,-33,-5.2,BRICK]]})
+ Object.assign(TWO,{kerbs:[[0,5,5]],lanes:[[0,10,0]],walks:[[-1,1,172,8.9,BRICK],[1,1,172,10.6,BRICK]],bays:[[-1,6,42,.85,1],[-1,58,112,.9,1],[1,6,42,.85,1],[1,58,84,.9,1],[1,94,112,.8,1],[1,128,164,.8,1]],paint:[['stop',112.5,0,-2.6,2.6],['stop',168,0,-2.6,2.6]]})
  // the setts reach from wall to wall, in slabs small enough to follow the bend of the way
  Object.assign(SQ,{kerbs:[[0,2.5,2.5]],lanes:[[0,5,0]],tar:[[0,85,SETTS]],walks:[[-1,0,85,3,SETTS],[1,0,85,3,SETTS]],
   yards:[...[0,1,2,3,4].flatMap(k=>[[2+k*11.6,13.6+k*11.6,-41,-2.9,SETTS],[2+k*11.6,13.6+k*11.6,2.9,44,SETTS]]),[60,84.5,-8.8,-2.9,SETTS],[60,84.5,2.9,10.6,SETTS],[60,63.6,10.6,62,SETTS],[60,63,-40,-8.8,SETTS]]})
  CITY.road(ONE);CITY.road(TWO);CITY.road(SQ);for(let st of [ONE,TWO,SQ,SHT,TOWN])CITY.fronts.name(st.rows)
  Object.assign(CITY.signColours??={},{'Haiku':['#1d1f21','#f0efea'],'Pharmacy':['#24407a','#ffffff'],'SMAC':['#2b3a4a','#f4f4f0'],'Newspaper House':['#efeee9','#5a4335'],'Dullah Omar Building':['#3f4346','#f0efea'],'Park Inn':['#e4ebe7','#35433f'],
-  'Leadership House':['#e6dcc6','#4a3a2c'],'Kimberley House':['#f0ede4','#3a4a5a'],'Greenmarket Place':['#dcb9a4','#5a3a34']})
+  'Leadership House':['#e6dcc6','#4a3a2c'],'Greenmarket Place':['#dcb9a4','#5a3a34']})
 
  // ------------------------------------------------------------------ the Central Methodist Church: brown stone, cream dressings, a spire over the square
  const M=CITY.mason,BROWN=0x6f5a48,CREAM=0xe2d6b6,SLATE=0x4b525a
@@ -171,9 +171,9 @@ if(ONE&&TWO&&SQ&&SHT&&TOWN){
   for(let a of [-1.45,1.45])for(let o of [-1.45,1.45]){put(a,o,-.15,2.45,.05,.05,0x8d9194);let q=P(a,o,0);furniture.push([q[0],q[2],q[0],q[2],.03,false])}
   let c=CLOTH[h%4],tip=P(0,0,3.05),k=[[-1.55,-1.55],[1.55,-1.55],[1.55,1.55],[-1.55,1.55]]
   k.forEach((a,i)=>{let b=k[(i+1)%4],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=[m[0]*ux-m[1]*uz,2.6,m[0]*uz+m[1]*ux];for(let s of [1,-1])M.face('trim',[P(...a,2.25),P(...b,2.25),tip],w.map(v=>v*s),c,13);M.face('trim',[P(...a,2),P(...b,2),P(...b,2.27),P(...a,2.27)],[w[0],0,w[2]],c,13)})
-  if(h%5<4)for(let s of [1,-1])M.face('trim',[P(-1.45,1.42,.2),P(1.45,1.42,.2),P(1.45,1.42,2.2),P(-1.45,1.42,2.2)],[-uz*s,0,ux*s],h%3?c:GOODS[h%10],13)
+  if(h%5<4)for(let s of [1,-1])M.face('trim',[P(-1.45,1.05,.7),P(1.45,1.05,.7),P(1.45,1.42,2.2),P(-1.45,1.42,2.2)],[-uz*s,-.25*s,ux*s],h%3?c:GOODS[h%10],13)
   put(0,-.95,0,.74,2.7,.8,GOODS[(h>>2)%10]);for(let i=0;i<5;i++)put((i-2)*.52,-.95,.74,.1+.12*((h+i*3)%4),.4,.6,GOODS[(h+i*7)%10])
-  if(h%3)for(let i=0;i<4;i++)put((i-1.5)*.68,1.3,.75,1.25,.58,.06,GOODS[(h+i*3)%10],true);else put(-1.05,.3,0,.8,.6,1.5,GOODS[(h>>1)%10])
+  if(h%3)for(let i=0;i<4;i++)put((i-1.5)*.68,1.02,.75,1.25,.58,.06,GOODS[(h+i*3)%10],true);else put(-1.05,.3,0,.8,.6,1.5,GOODS[(h>>1)%10])
   let a=P(-1.3,-.95,0),b=P(1.3,-.95,0);furniture.push([a[0],a[2],b[0],b[2],.42,false])}
  // where they stand, in rows back to back with aisles between them
  const STALLS=[];for(let [d,face] of [[-27.6,1],[-24.3,-1],[-18.8,1],[-15.5,-1],[-10,1],[-6.7,-1],[6.6,1],[9.9,-1],[15.4,1],[18.7,-1],[24.2,1],[27.5,-1]])for(let s=d<0?15:26;s<51;s+=3.35)if(!(d>0&&d<14&&s>33&&s<43)&&Math.sin(s*12.9+d*4.1)>-.86)STALLS.push([s,d,face])
@@ -196,6 +196,7 @@ if(ONE&&TWO&&SQ&&SHT&&TOWN){
   data.curbs=(data.curbs||[]).filter(c=>!c.every(p=>inside(...p)));data.trees=(data.trees||[]).filter(([x,z])=>!inside(x,z));data.marks=(data.marks||[]).filter(([x,z])=>!inside(x,z));data.lamps=(data.lamps||[]).filter(([x,z])=>!inside(x,z))
   if(data.walls)data.walls=data.walls.filter(([x,z])=>!inside(x,z,4))
   for(let st of [ONE,TWO]){let by=(x,z)=>{let [s,d]=st.along(x,z);return s>8&&s<st.to&&Math.abs(d)<9};data.trees=data.trees.filter(([x,z])=>!by(x,z));if(data.walls)data.walls=data.walls.filter(([x,z])=>!by(x,z))}
+  data.marks=data.marks.filter(([x,z])=>{let [s,d]=ONE.along(x,z);return !(s>150&&s<164&&Math.abs(d)<3)})
   ONE.lay(data,i,j);TWO.lay(data,i,j);SQ.lay(data,i,j)
   data.B=data.B.filter(b=>{if(b[1]>110||b.front||b.draw)return true;let [x,z]=b[2].reduce((m,q)=>[m[0]+q[0]/b[2].length,m[1]+q[1]/b[2].length],[0,0]);return !inside(x,z)||b[1]>40&&b[1]<60})
   let c=data.B.find(b=>b[3]==='Central Methodist Church');if(c&&!c.draw){delete c.front;c[0]=4;c[2]=body().map(q=>q.map(v=>Math.round(v*100)/100));c.paint=BROWN;c.draw=church}

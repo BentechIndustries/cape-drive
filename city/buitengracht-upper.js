@@ -64,7 +64,7 @@ if(UP&&LOW&&UP.row[2].length<20){
 
  // the ground from the wall to the kerb of the road below: beds of bare earth round the trees, and bays between them
  const far=s=>{let [,d]=LOW.along(...UP.spot(s,0));return Math.abs(d)-4.9} // where that kerb is
- const FIGS=[[4,10,9],[17,11,10],[30,12,11],[44,11,10],[57,12,11],[70,12.5,12],[84,11,10],[99,12,11],[150,8,6.5],[208,9,8],[224,8,6],[291,11.5,11],[318,13,13],[366,16,17],[389,16,17]]
+ const FIGS=[[9,10,9],[20,11,10],[30,12,11],[44,11,10],[57,12,11],[70,12.5,12],[84,11,10],[99,12,11],[150,8,6.5],[208,9,8],[224,8,6],[291,11.5,11],[318,13,13],[366,16,17],[389,16,17]]
  const STAIRS=[[156,166],[236,249],[320.5,334]],TOP=1.5,step=(s,m=0)=>STAIRS.some(([a,b])=>s>a-1.2-m&&s<b+TOP+1+m)
  const yards=[];for(let s=0;s<END;s+=5.6){let e=Math.min(END,s+5.6),m=(s+e)/2,tree=FIGS.some(f=>Math.abs(f[0]-m)<3.4);yards.push([s,e,WALL,Math.min(far(s),far(e)),tree||m>150&&step(m,1)===false&&m%3<.4?EARTH:TAR])}
  yards.push(...[0,1,2,3].flatMap(k=>[[168+k*8,176+k*8,29,54,GRAVEL],[294+k*8,302+k*8,29,64,TAR]])) // the car yard and the car park across the road
@@ -102,7 +102,7 @@ if(UP&&LOW&&UP.row[2].length<20){
  const PALE=0x8d9396,spears=(l,h=1.9)=>{let out=[];for(let i=1;i<l.length;i++){let [a,b]=[l[i-1],l[i]].map(q=>ONE.spot(...q)),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3);for(let k=0;k<n;k++){let Q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];out.push([Q(k/n),Q((k+1)/n),h])}}return out}
  const fence=([[x,z],[u,v],h])=>{let l=Math.hypot(u-x,v-z),nx=-(v-z)/l,nz=(u-x)/l,P=(t,o,y)=>[x+(u-x)*t+nx*o,gnd(x+(u-x)*t,z+(v-z)*t)+y,z+(v-z)*t+nz*o];for(let y of [.3,h-.4])M.bar(P(0,0,y),P(1,0,y),.05,PALE);M.bar(P(0,0,-.3),P(0,0,h+.05),.09,PALE)
   for(let i=0,n=Math.round(l/.19);i<n;i++){let t=(i+.5)/n;for(let s of [-1,1])M.face('rail',[P(t-.06/l,s*.03,.12),P(t+.06/l,s*.03,.12),P(t+.03/l,s*.03,h),P(t-.03/l,s*.03,h)],[nx*s,0,nz*s],PALE,13)}furniture.push([x,z,u,v,.1,false])}
- const PARK=spears([[1519.5,-44],[1519.5,-7.4],[1547.6,-7.4]])
+ const PARK=[...spears([[1547.6,-14],[1547.6,-36],[1519.5,-36],[1519.5,-7.4],[1527,-7.4]]),...spears([[1531.4,-7.4],[1547.6,-7.4]])] // open where the cars come in
  // shade sails over the first row of the used cars
  const sail=(s,d)=>{let c=[[-4,-3.4],[4,-3.4],[4,3.4],[-4,3.4]].map(([a,b])=>ONE.spot(s+a,d+b)),g=gnd(...ONE.spot(s,d)),mid=ONE.spot(s,d),peak=[mid[0],g+4,mid[1]];c.forEach((a,i)=>{let b=c[(i+1)%4];for(let k of [1,-1])M.face('trim',[[a[0],g+2.9,a[1]],[b[0],g+2.9,b[1]],peak],[0,k,0],0xb7b4aa,13);M.bar([a[0],gnd(...a)-.2,a[1]],[a[0],g+2.95,a[1]],.1,PALE);furniture.push([...a,...a,.1,false])})}
 
@@ -124,7 +124,7 @@ if(UP&&LOW&&UP.row[2].length<20){
   for(let s of [40,82,118,152,190,226,268,300,336,372]){let q=UP.spot(s,-4.35);if(mine(...q))(data.lamps??=[]).push([...q,UP.turn(s)+PI/2])}
   // the car park with its date palm, and the used cars in their rows
   for(let e of PARK)piece((e[0][0]+e[1][0])/2,(e[0][1]+e[1][1])/2,2,()=>fence(e))
-  tree(ONE.spot(1536,-9.6),1,8.5,8);for(let [s,d,h] of [[1522,-11,10],[1523,-20,9],[1545,-34,8],[1532,-40,8]])tree(ONE.spot(s,d),-1,h,h*.8)
+  tree(ONE.spot(1536,-9.6),1,8.5,8);for(let [s,d,h] of [[1522,-11,10],[1523,-20,9],[1545,-34,8],[1531,-34,8]])tree(ONE.spot(s,d),-1,h,h*.8)
   for(let d of [-17,-30])for(let s=1525;s<1546;s+=2.8)if(hash(s,d)<.45)car(ONE.spot(s,d),ONE.turn(s)+PI/2)
   for(let [d,p] of [[-10.4,.95],[-17,.9],[-25.5,.8]])for(let s=1645;s<1674;s+=2.9)if(hash(s,d)<p)car(ONE.spot(s,d),ONE.turn(s)+PI/2+(d<-20?PI:0))
   for(let s of [1649,1658])piece(...ONE.spot(s,-17),7,()=>sail(s,-17));for(let [s,d,h] of [[1669,-33,11],[1676,-30,12],[1680,-24,11],[1647,-34,9]])tree(ONE.spot(s,d),-1,h,h*.6)})
