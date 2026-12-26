@@ -79,7 +79,7 @@ if(E){
  // inside: the vault, the back and the sandy floor
  for(let b=MOUTH;b<END;b+=1.5){let c=Math.min(END,b+1.5),n=18,q=(k,b)=>{let a=-half(b)*cos(k/n*PI);return P(a,b,floorAt(b)-.3+(k%n?roofAt(a,b)+.3:0))};for(let k=0;k<n;k++)both(s,q(k,b),q(k+1,b),q(k+1,c),q(k,c),grey(1.3*shade(b)*(.9+.15*rough(k,b))),.2)}
  // the sand on the floor, out of the mouth to where the path arrives
- {let g=sheet(),w=b=>b<MOUTH?3+6*clamp((b+5)/14,0,1)+.5*sin(b*1.7):half(b)-.2,p=(t,b)=>{let [x,,z]=P(t*w(b),b);return [x,gnd(x,z)+.07,z]};for(let b=-5;b<END;b+=1.3){let c=Math.min(END,b+1.3);for(let k=0;k<14;k++){let t=k/7-1,u=t+1/7;upward(g,p(t,b),p(u,b),p(u,c),p(t,c),SAND.map(v=>v*(b<MOUTH?1:Math.max(.22,shade(b)))),.3)}}mesh(g,earth,false,true,NEARBY)}
+ {let g=sheet(),w=b=>b<MOUTH?3+6*clamp((b+5)/14,0,1)+.5*sin(b*1.7):half(b)-.2,p=(t,b)=>{let [x,,z]=P(t*w(b),b);return [x,gnd(x,z)+.08+.35*Math.abs(t)*(b>MOUTH-3),z]};for(let b=-5;b<END;b+=1.3){let c=Math.min(END,b+1.3);for(let k=0;k<14;k++){let t=k/7-1,u=t+1/7;upward(g,p(t,b),p(u,b),p(u,c),p(t,c),SAND.map(v=>v*(b<MOUTH?1:Math.max(.22,shade(b)))),.3)}}mesh(g,earth,false,true,NEARBY)}
  for(let k=0,w=half(END),n=10;k<n;k++){let a=-w+2*w*k/n,c=a+2*w/n;both(s,P(a,END,floorAt(END)-.3),P(c,END,floorAt(END)-.3),P(c,END,floorAt(END)+roofAt(c,END)+.1),P(a,END,floorAt(END)+roofAt(a,END)+.1),grey(.14),.2)}
  mesh(s,stone,true,true,3500)
  for(let k of [-1,1])for(let b=MOUTH;b<END;b+=3){let c=Math.min(END,b+3),p=P(k*(half(b)-.7),b),q=P(k*(half(c)-.7),c);solid(p[0],p[2],q[0],q[2],.2)}

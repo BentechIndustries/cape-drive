@@ -2,7 +2,7 @@
 // gets stuck, falls or is hurt, and goes on behind it. All paths of one name are taken, however many pieces they have.
 //   node tools/check_trails.js "Elephant's Eye Trail" "Alfies path" ...
 //   node tools/check_trails.js --drive "Constantiaberg Mast Road"
-//   node tools/check_trails.js --way "from the road to the cave" x,z x,z        the shortest way over all paths between two points
+// tools/check_paths.js walks the shortest way between two places instead.
 // About 4 km a minute. Needs Playwright with Chromium.
 const {chromium}=require('playwright'),path=require('path')
 ;(async()=>{
@@ -31,13 +31,6 @@ const {chromium}=require('playwright'),path=require('path')
     if(!again)for(let i=0;i<list.length&&!again;i++)for(let j=i+1;j<list.length;j++)if(hypot(list[i][0][0]-list[j][0][0],list[i][0][1]-list[j][0][1])<2){list[i]=[...list[i].reverse(),...list[j]];list.splice(j,1);again=true;break}}return list}
   let wheels=false;for(let i=0;i<args.length;i++){
    if(args[i]==='--drive'){wheels=true;continue}
-   if(args[i]==='--way'){let name=args[++i],[from,to]=[args[++i],args[++i]].map(s=>s.split(',').map(Number)),nodes=new Map,key=p=>Math.round(p[0])+','+Math.round(p[1]),of=q=>{let k=key(q);if(!nodes.has(k))nodes.set(k,[q,[],1e9,null]);return nodes.get(k)}
-    for(let [,,l] of all){let p=even(l,5);p.forEach((q,k)=>{if(!k)return;let A=of(p[k-1]),B=of(q),d=hypot(q[0]-p[k-1][0],q[1]-p[k-1][1]);A[1].push([B,d]);B[1].push([A,d])})}
-    let boxes=new Map,cell=(q,f)=>{for(let u=-1;u<2;u++)for(let w=-1;w<2;w++)f((Math.floor(q[0]/4)+u)+','+(Math.floor(q[1]/4)+w))};for(let n of nodes.values()){let k=Math.floor(n[0][0]/4)+','+Math.floor(n[0][1]/4);boxes.set(k,[...boxes.get(k)||[],n])}
-    for(let n of nodes.values())cell(n[0],k=>{for(let m of boxes.get(k)||[]){let d=hypot(m[0][0]-n[0][0],m[0][1]-n[0][1]);if(m!==n&&d<3.5)n[1].push([m,d+2])}})
-    let list=[...nodes.values()],close=p=>list.reduce((a,b)=>hypot(a[0][0]-p[0],a[0][1]-p[1])<hypot(b[0][0]-p[0],b[0][1]-p[1])?a:b),A=close(from),Z=close(to),open=new Set([A]);A[2]=0
-    while(open.size){let q=[...open].reduce((a,b)=>a[2]<b[2]?a:b);open.delete(q);if(q===Z)break;for(let [r,d] of q[1])if(q[2]+d<r[2]){r[2]=q[2]+d;r[3]=q;open.add(r)}}
-    if(Z[2]>1e8){say('BAD '+name+': no way over the paths');bad++;continue}let l=[];for(let q=Z;q;q=q[3])l.unshift(q[0]);tell(name,l,stroll(l));continue}
    let mine=joined(all.filter(p=>p[1]===args[i]).map(p=>p[2]));if(!mine.length){say('BAD no path called '+args[i]);bad++}
    for(let l of mine){if(wheels){tell(args[i]+', one way',l,drive(l));tell(args[i]+', and back',l,drive([...l].reverse()))}else tell(args[i],l,stroll(l))}}
   return bad},args)

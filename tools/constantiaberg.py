@@ -34,7 +34,7 @@ LEDGE = 200              # below this the rock is granite, without beds
 CAVE = (923, 15995)      # Elephant's Eye. What it looks like is in city/constantiaberg.js
 WIDE, OPEN, DEEP = 9, 6, 34  # half its width, how far the shelf reaches out in front of its mouth, and how deep it goes in
 MAST_ROAD = ('paved', 3000)  # the only paved track of that length
-FRONT = (932, 16005.7)   # where the paths to it arrive, so that they go in by the mouth and not over its edge
+FRONT = (927.5, 16000.3)   # where the paths to it arrive, so that they go in by the mouth and not over its edge
 # The real trails to the cave run where the flank is now, so these take their place: from the end of a path near the first
 # point to the cave, along the way that is the easiest to walk
 TO_CAVE = [(748, 15868), (1069, 15771)]
@@ -165,7 +165,7 @@ def main():
     pieces = lambda area: [[k, n, gp.pts(p.coords)] for k, n, l in paths for p in gp.lines(l.intersection(area)) if p.length > 1.5 for p in [p.simplify(.4)]]
     for corners in GRIDS:
         g = kk.Grid(H, *corners); h = g.base.copy(); x, z, top, r, fall = PEAK; d = np.hypot(g.X - x, g.Z - z)
-        h = np.maximum(h, (top - kk.LOW - fall * d) - np.maximum(0, d - r) * .3)
+        h = np.maximum(h, (top - kk.LOW - fall * d) - np.maximum(0, d - r) * 3)
         h = g.bench(h, lines)
         if g.box.contains(Point(CAVE)): h, cave = eye(g, h)
         m = np.round((h - g.base) / UNIT).astype(np.int64); m[np.abs(m) < 2] = 0

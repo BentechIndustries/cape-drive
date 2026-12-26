@@ -652,10 +652,20 @@ An older area carries some of its scenery past its own edge. `tools/hand_over.py
 The mountains between Llandudno and Hout Bay can be walked all over, down to the water: 38 km of paths up Suther Peak (615 m), Karbonkelberg (653 m), the Sentinel and Little Lion's Head, along Rocket Road and to Sandy Bay. Fast travel goes to the start of the path to Sandy Bay above Hout Bay. `tools/karbonkelberg.py` makes the outline, the finer ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.
 
 * **Finer ground.** `CITY.fine` is a list: Table Mountain's grid comes first, and any other mountain adds its own, with points 3.5 m apart. The map has the cliffs of the Sentinel only. All others were traced by eye along the edges that can be seen in Esri World Imagery, which was only looked at, and the peaks are held at their published heights.
-* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
+* **Paths** (`city/paths.js`) are drawn for every entry of `CITY.fine` but Table Mountain's, and for `CITY.trails`, a list of paths over ordinary ground. Each is `[kind, name, points]`: 0 trodden, 1 paved, 2 steps, 3 a jeep track of bare earth, 4 one with grass between the ruts, 5 a narrow road of tar. A trodden path gets stone steps where it is steeper than 32 degrees. That is a guess, the map doesn't say where the real ones are.
 * **What stands there** (`city/karbonkelberg.js`): the granite of the shore, the bunkers and ruin of the old radar station with its helipad, the Rocket House, the boom on the radar road, two benches, the beacon on Suther Peak and what is left of the crane barge BOS 400, wrecked in 1994. Where they are and how big follows the map and pictures from above. Heights, doors, windows and the details of the wreck are estimates. Where the shore is slabs, boulders or sand is real (`BANDS`), each single stone is made up.
 * The bush is that of `city/fynbos.js`. Up in the wind it stays lower, and it leaves the beach and most of the dunes free.
 * `node tools/check_paths.js x,z x,z` walks the shortest way over the paths from one place to another.
+
+### Constantiaberg and Tokai forest
+
+The mountain between Hout Bay and Constantia can be walked all over: 104 km of paths and tracks, among them the paved road to the mast, which can be driven, and the forest of Tokai below it. `tools/constantiaberg.py` makes the outline, the ground and the paths from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30, and `tools/forest.py` the trees.
+
+* **The south is invented.** The island ends there in a sea, and `tools/island.py` presses the ground down towards it. The mountain gets its real height back (927 m) and falls to that shore in a steep flank instead. The arboretum, the manor house and the picnic site of Tokai lie in that sea, so they are not in the game. Paths end where the flank begins.
+* **The top** (`city/constantiaberg.js`): the mast of 146 m, the building below it, the weather radar and the fences. Where they stand and how high the mast is are real, the rest was judged from above.
+* **The Elephant's Eye** is where the map has it. Its shape is made up, and so are the last 500 m of its two trails, because the real ones run where the flank is now.
+* **Klein Constantia** (`city/klein-constantia.js`): the winery with its solar panels, the manor house, the pool and the cottages on the drive. Outlines are real; heights, doors and gables were judged by eye from above.
+* `node tools/check_trails.js "Alfies path"` walks a path by its name, and with `--drive "Constantiaberg Mast Road"` drives one of tar both ways.
 
 ### What is far away
 
