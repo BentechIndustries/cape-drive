@@ -72,7 +72,6 @@ station
 parade
 rivers
 ponds-data
-molteno
 places
 suburbs
 shops
@@ -117,6 +116,7 @@ near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings tra
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
+molteno
 paradise-park
 thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
