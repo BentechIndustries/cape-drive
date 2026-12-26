@@ -2234,7 +2234,7 @@ function raise(item){ // one building, from its row in the table
   let {dx,dz,w,d,x,z}=rect;if(d>w){[dx,dz]=[dz,-dx];[w,d]=[d,w]}
   let ex=.35,a=w/2+ex,b=d/2+ex,rise=church?d*.62:Math.min(4,d*(.3+rnd()*.12)),hip=!church&&rnd()<.55,zinc=!hip&&rnd()<.55,ty=zinc?12:11
   let col=C3(zinc?[0x8d9492,0x6d7a74,0x7c4435,0x4f5c60][Math.floor(rnd()*4)]:[0xa8593a,0x9a4c33,0x6a625c,0xb56b45,0x54504d][Math.floor(rnd()*5)])
-  if(item.roof!==undefined){col=C3(item.roof);hip=!known.gable;ty=known.iron?12:11}
+  if(item.roof!==undefined){col=C3(item.roof);hip=!known.gable;ty=known.thatch?26:known.iron?12:11}
   let P=(s,t,y)=>[x+s*dx+t*dz,y,z+s*dz-t*dx],y=top-.05,r=hip?Math.max(.05,a-b):a,Y=y+rise
   // The slopes are laid over the bounding rectangle, then cut to the outline of the house, so an
   // L-shaped house has an L-shaped roof. Walls that end under a slope are carried up to meet it.

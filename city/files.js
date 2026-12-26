@@ -108,6 +108,7 @@ street-kit
 wynberg-main
 main-road
 main-road-wynberg
+wynberg-village
 kingsbury
 // what drives and where it stops
 taxis
