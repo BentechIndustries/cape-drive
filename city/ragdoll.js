@@ -146,6 +146,7 @@ function apart(ax,ay,az,ux,uy,uz,cx,cy,cz,wx,wy,wz){
 
 // ---------------------------------------------------------------- a body in motion
 function make(h){
+ h.body||=folk[h.look]||folk.find(Boolean) // somebody who falls before they were ever drawn has none yet
  let rig=rigOf(h.body),k=h.scale||1,F=n=>new Float64Array(n),n=rig.balls.length,fat=(h.girth||1)-1
  let s={rig,k,x:F(45),q:F(60),v:F(45),w:F(45),x0:F(45),q0:F(60),im:F(15),id:F(45),II:F(90),top:rig.top.map(v=>v*k),hung:rig.hung.map(v=>v*k),half:rig.half.slice(),aim:rig.loose.slice(),from:rig.loose.slice(),stiff:F(15),
   strength:F(15),lasts:new Float64Array(15).fill(.15),ball:F(n*4),part:new Uint8Array(n),floor:F(n),over:F(n*2),under:F(15),free:F(n*3),fresh:true,near:new Uint16Array(n*NEAR),nearN:new Uint8Array(n),reach:F(15),rod:F(rig.rods.length*7),gap:F(PAIRS.length),

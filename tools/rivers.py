@@ -162,9 +162,9 @@ def main(*only):
         for a in areas:
             if a['name'] in only and a['name'] in COAST_ROAD: scene = scene.difference(beyond(a, COAST_ROAD[a['name']]).difference(shapely.union_all(ARMS.get(a['name'], []))))
             if a['name'] in only: scene = scene.difference(seafront.open_beach(a['name']))  # there a river runs out through the gap that tools/area_land.py digs
-        old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); shapely.prepare(scene)
-        kept = dict(rows=[p for r in old['rows'] for p in without(r, scene)], lids=[[how, pts(p.exterior.coords)[:-1]] for how, q in old['lids'] for p in polys(Polygon(q).buffer(0).difference(scene)) if p.area > .3],
-                    sides=[[how, pts(l.coords)] for how, q in old['sides'] for l in lines(LineString(q).difference(scene)) if l.length > .3])
+        old = json.loads(open(f'{OUT}/rivers.js', encoding='utf8').read()[12:]); ours = shapely.union_all([scene, *[seafront.open_beach(k) for k in only]]); shapely.prepare(scene); shapely.prepare(ours)
+        kept = dict(rows=[p for r in old['rows'] for p in without(r, ours)], lids=[[how, pts(p.exterior.coords)[:-1]] for how, q in old['lids'] for p in polys(Polygon(q).buffer(0).difference(ours)) if p.area > .3],
+                    sides=[[how, pts(l.coords)] for how, q in old['sides'] for l in lines(LineString(q).difference(ours)) if l.length > .3])
         kept['mouths'] = [m for m in old.get('mouths', []) if not any(LineString(m[1]).intersects(LineString(l).buffer(1)) for k in only for _, l in area_land.mouths(k)) and not any(LineString(m[1]).intersects(seafront.open_beach(k)) for k in only)]
     folder = {(a['name'], i, j): f"{OUT}/{a['name']}/{i}_{j}.js" for a in areas for i, j in a['tiles'] if not only or scene.intersects(box(i * 500 - 60, j * 500 - 60, i * 500 + 560, j * 500 + 560))}; tiles = {}
     for k, f in folder.items():
