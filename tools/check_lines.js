@@ -53,7 +53,7 @@ function prepare(){
    blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=0;batches.clear();for(let k in signQuads)signQuads[k].length=0}
   for(let a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>!at||at[0]>i*500-reach&&at[0]<i*500+500+reach&&at[1]>j*500-reach&&at[1]<j*500+500+reach).map(([i,j])=>new Promise(ok=>{let s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
   CITY.tile=tile;for(let q of squares.values())leaving(q)
-  if(decks){let made={},parts={has:()=>true,get:k=>made[k]??={p:[],n:[],c:[],a:[],b:[],t:[],i:[]}} // what the deck itself is made of goes nowhere
+  if(decks){let made={},parts={made,has:()=>true,get:k=>made[k]??={p:[],n:[],c:[],a:[],b:[],t:[],i:[]}} // what the deck itself is made of goes nowhere
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),'freeway.js');try{for(let p of deckPieces)if(p[0].freeway)CITY.freeway.deck(p,{part:()=>parts,alone:()=>true})}finally{paintLine=real}}
   return lines.length}
  // Looked at from above in December 2026 and right: lines of turning lanes that end before a junction, stop lines at lights further on than the
