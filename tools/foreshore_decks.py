@@ -40,6 +40,7 @@ ROADS = [
 CORNERS = [(1, (3305.7, -197.2), False)]
 # where a road opens out on its left before it ends: the road, and by how much at so many metres from its end
 WIDER = [(6, [(0, 4.2), (23, 3.3), (43, 2.8), (73, 1.5), (93, .9), (113, .6), (133, 0)])]
+LONGER = [((4238, 155), 72)]  # where two roads run together over a longer way than TAPER, so that together they keep the same width
 FOOT, BEND = .067, 12  # how steeply a ramp climbs from the street, and over how many metres it bends up to that
 
 
@@ -191,8 +192,9 @@ def shape(rows):
         for e in (0, -1):
             wide = max([rows[m][0] for m in main if m != n for f in (0, -1) if math.dist(rows[m][1][f][:2], p[e][:2]) < 2.5 and rows[m][0] > w], default=0)
             if wide:
+                long = next((v for q, v in LONGER if math.dist(q, p[e][:2]) < 2.5), TAPER)
                 for q, d in zip(p, s if e == 0 else s[-1] - s):
-                    if d < TAPER: q[4:] = [round(w + (wide - w) * (1 - d / TAPER), 2)]
+                    if d < long: q[4:] = [round(w + (wide - w) * (1 - d / long), 2)]
     # Helen Suzman Boulevard eastbound is down at street level where it passes under the two unfinished ends
     if {0, 2} <= set(found):
         p, o = rows[found[0]][1], rows[found[2]][1]; s, t = run(p), run(o)
