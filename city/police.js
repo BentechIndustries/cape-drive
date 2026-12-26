@@ -1,5 +1,5 @@
 // The police. Running people over is a matter for them: one of those who saw it phones, see city/witnesses.js, and a marked
-// car comes with its siren on. So is knocking out more than one guard of ADT, a private company, or taking its bakkie. The
+// car comes with its siren on. The guards of ADT, a private company, phone them too once one of the two was knocked out or their bakkie is gone, see city/response.js. The
 // longer it goes on and the more people get hurt, the more cars come.
 //
 // Two officers with pistols get out of each. They shout a warning and hold the player at gunpoint, from some way off.
@@ -15,7 +15,6 @@ const CARS=3 // how many come at most
 // which one is forgotten; and the seconds until the police hear of it anyway when nobody was there to see the last of them
 const PHONES=[.7,1],TOLL=90,HEARD=9
 const SOFT=4.5 // slower than this, in metres a second, it was only a push
-const CALL=2,FORGET=120 // so many guards of ADT knocked out, or bakkies stolen, until ADT call them. One is forgotten after so many quiet seconds
 // How bad it has to be for the second and the third car. Each person run over counts 1, an officer knocked out or a stolen
 // police car DOWN, and so does each TIME seconds that they are after the player
 const MORE=[4,8],DOWN=2,TIME=35
@@ -41,16 +40,15 @@ const FALLEN=8 // seconds after both of a car were shot until another car may ta
 const GRIT=6,AGAIN=3 // the blows it takes to beat one, and one who was knocked out before
 const V3=T.Vector3,fight=CITY.combat,{hero}=onfoot,{climbers,armed,witnesses}=CITY,{tell,corner,text}=CITY.patrol
 const me=()=>walk?person:pos,angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
-// wanted: they are after the player. bad: how bad it is, see MORE. toll: the people run over lately. strikes: what ADT
-// have against the player. met: they have seen the player. last: where that was, and blind: how many seconds ago. scene:
+// wanted: they are after the player. bad: how bad it is, see MORE. toll: the people run over lately. met: they have seen the player. last: where that was, and blind: how many seconds ago. scene:
 // where it all began. told: seconds since they last heard which way the player went, see TOLD. chased: the player knows
 // that they are coming after the car. hot: seconds that they still shoot. still: how long the player has stood still.
 // warned: seconds since the first warning. grim: one of them was knocked out, so there is no second warning. perched:
 // how long the player has been up on something. rush: how much the player comes at them. pace: how fast the player moves.
 // war: seconds that they still fight, see WAR, and worst: 1 after shots at them, 2 after one of them was hit. wound: when that was. dragged: the driver
 // is hurt enough to be pulled out of the car. taker: the one who comes up to the player. taken: the player is under arrest
-let wanted=false,bad=0,toll=0,strikes=0,met=false,last=null,blind=0,scene=null,told=0,chased=false,hot=0,still=0,warned=0,grim=false,perched=0,rush=0,pace=0,taker=null,taken=false,war=0,worst=0,wound=-1,shotOne='',dragged=false
-let quiet=0,clock=0,spoke=0,arrived=false,indoors=false,hands=0
+let wanted=false,bad=0,toll=0,met=false,last=null,blind=0,scene=null,told=0,chased=false,hot=0,still=0,warned=0,grim=false,perched=0,rush=0,pace=0,taker=null,taken=false,war=0,worst=0,wound=-1,shotOne='',dragged=false
+let clock=0,spoke=0,arrived=false,indoors=false,hands=0
 let phoned=-99 // when the player was last told that somebody phones. Not again for the next one who tries, right after
 let pending=null // {t, x, z}: in so many seconds somebody phones about what happened there
 const hurt=new WeakMap()
@@ -92,7 +90,7 @@ const worse=n=>{bad+=n;sync()}
 // The player's car has thrown somebody down, at so many metres a second: from pedestrianContact in index.html
 function ranOver(h,speed){
  if(walk||speed<SOFT||h.jacker||h.robber||clock-(hurt.get(h)??-99)<6)return
- hurt.set(h,clock);quiet=0;fight.alarm(h.x,h.z,false,2)
+ hurt.set(h,clock);fight.alarm(h.x,h.z,false,2)
  if(h.police){grim=true;worse(DOWN);provoke(h.unit);return}
  hurtBadly(h)}
 // Somebody lies there, and it was the player: one of those who saw it phones
@@ -102,29 +100,26 @@ function hurtBadly({x,z}){
  if(pending||witnesses.calling())return
  if(Math.random()<(PHONES[Math.ceil(toll)-1]??1))pending={t:.6+Math.random()*.8,x,z}}
 // Cut down with a knife, see city/knives.js
-function stabbed(h){if(h.jacker||h.robber||h.police||clock-(hurt.get(h)??-99)<6)return;hurt.set(h,clock);quiet=0;hurtBadly(h)}
+function stabbed(h){if(h.jacker||h.robber||h.police||clock-(hurt.get(h)??-99)<6)return;hurt.set(h,clock);hurtBadly(h)}
 function phone(dt){
  if(!pending||(pending.t-=dt)>0)return
  let {x,z,sure}=pending;pending=null
  if(sure){call(toll);return}
  if(witnesses.call(x,z,()=>call(Math.max(1,toll)),()=>{if(!wanted&&toll>1)pending={t:2,x,z}})){if(clock-phoned>30)law('Somebody is phoning the police',2);phoned=clock;return} // broken off: perhaps another one dares to
  if(toll>1)pending={t:HEARD,x,z,sure:true}}
-// A guard of ADT was knocked out, or their bakkie stolen: from city/response.js
-function strike(stolen){
- quiet=0;if(wanted)return
- if(++strikes>=CALL)call(0)
- else if(!stolen)law('One more, and ADT will call the police')}
-function over(){wanted=met=chased=dragged=false;war=worst=bad=toll=strikes=hot=still=blind=0;last=scene=pending=null;grim=false;drop();for(let p of units)p.hunt=null;witnesses.hush();sync()}
+// A guard of ADT has got through to them, from city/response.js
+const summon=()=>call(0)
+function over(){wanted=met=chased=dragged=false;war=worst=bad=toll=hot=still=blind=0;last=scene=pending=null;grim=false;drop();for(let p of units)p.hunt=null;witnesses.hush();sync()}
 // Every blow of the player that lands, from city/response.js. True while it is a matter for the police
 function struck(h){
- if(h.police){quiet=0;if(!wanted||h.home)provoke(h.unit);hot=HOT;return true}
+ if(h.police){if(!wanted||h.home)provoke(h.unit);hot=HOT;return true}
  if(out()&&!h.jacker&&!h.robber&&crew.some(o=>o.sees))hot=HOT // in front of their eyes
  return wanted}
 function provoke(p){
- let i=units.indexOf(p);quiet=0;drop();if(!wanted){wanted=true;bad=Math.max(1,toll)}if(i)bad=Math.max(bad,MORE[i-1]);met=true;hot=HOT;blind=0;last=spot();scene??=last;p.rouse();sync()}
+ let i=units.indexOf(p);drop();if(!wanted){wanted=true;bad=Math.max(1,toll)}if(i)bad=Math.max(bad,MORE[i-1]);met=true;hot=HOT;blind=0;last=spot();scene??=last;p.rouse();sync()}
 // The player has fired a pistol: somebody rings at once, and the officers who are there shoot back without another warning
 function fired(){
- quiet=0;let hit=wound===clock,by=crew.filter(h=>people.includes(h)&&off_(h)<(h.sees?SEEN_BY:HEARD_BY)),p=units.find(p=>p.car&&!p.car.lost&&p.phase!=='out'&&off_(p.car)<HEARD_BY)||by.find(h=>h.on)?.unit
+ let hit=wound===clock,by=crew.filter(h=>people.includes(h)&&off_(h)<(h.sees?SEEN_BY:HEARD_BY)),p=units.find(p=>p.car&&!p.car.lost&&p.phase!=='out'&&off_(p.car)<HEARD_BY)||by.find(h=>h.on)?.unit
  wound=-1;if(out()){grim=true;hot=HOT}
  if(hit||p||by.length){
   if(p&&!wanted)provoke(p);open(hit?2:1)
@@ -345,7 +340,6 @@ function arrest(words){
 function step(dt){
  clock+=dt
  if(indoors){indoors=false;for(let h of crew)h.unit.aboard(h)}
- if((quiet+=dt)>FORGET){quiet=0;strikes=Math.max(0,strikes-1)}
  toll=Math.max(0,toll-dt/TOLL);war=Math.max(0,war-dt)
  witnesses.step(dt);phone(dt)
  if(!out())arrived=false
@@ -406,9 +400,9 @@ const CREW=14
 folkLoading?.then(()=>{if(!folk.ready)return
  let body=folk[CREW]=CITY.patrol.vest(folk[4]),sign=CITY.patrol.plain(512,256,g=>{text(g,'POLICE',256,108,124,480,'#fff');g.fillStyle=YELLOW;g.fillRect(26,186,460,16)})
  for(let h of crew){h.look=CREW;h.manner={hold:CITY.patrol.back(body,sign)};armed.arm(h);h.move=(h,dt)=>{climbers.move(h,dt,wayTo,h=>h.brawl.pace);if(h.brawl){duck(h,dt);if(armed.step(h,dt,h.on?h.how:'low')&&!h.quarry)fight.alarm(h.x,h.z,true);armed.pose(h)}}}})
-const api={step,lend,giveBack,tip,arrest,strike,struck,wounded,fired,get fierce(){return war>0},stabbed,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
- state:()=>({...units[0].state(),wanted,bad,level:level(),toll,pending,met,strikes,hot,still,blind,war,worst,warned,last,perched,grim,units:units.map(p=>p.state())}),
+const api={step,lend,giveBack,tip,arrest,summon,struck,wounded,fired,get fierce(){return war>0},stabbed,ranOver,enter,crew:units[0].crew,arm,hint:'',calm:true,mini(m){for(let p of units)p.mini(m,'#3f7dff','#fff')}, // crew: the two that city/mall-guards.js borrows
+ state:()=>({...units[0].state(),wanted,bad,level:level(),toll,pending,met,hot,still,blind,war,worst,warned,last,perched,grim,units:units.map(p=>p.state())}),
  siren:()=>Math.min(...units.filter(p=>p.phase==='coming'&&!p.car.lost).map(p=>off_(p.car))), // how far off the nearest one with its siren on is, or Infinity
- stir(n,harm=0){let was=[war,worst];over();if(n>=CALL){[war,worst]=was;call(harm);return}strikes=n},all:crew}
+ stir(n,harm=0){let was=[war,worst];over();if(n){[war,worst]=was;call(harm)}},all:crew}
 api.errand=errand
 return api})()
