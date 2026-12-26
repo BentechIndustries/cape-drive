@@ -804,8 +804,10 @@ def riverlands_paving(R):
     return [*((7, c.buffer(r)) for c, r in zip(circles, (6.4, 4.2))), *((1, c.buffer(r + 3.4)) for c, r in zip(circles, (6.4, 4.2))), *((2, g) for g in brick), (3, roads.intersection(blocks)), (13, islands), (1, between), *((5, g.difference(roads)) for g in paths), (3, square_), (3, court), *((7, g) for g in lawns)]
 
 
-BUSWAY = LineString([(7098, 519), (7150, 452), (7202, 411), (7350, 332), (7420, 307), (7500, 281), (7541, 243), (7604, 183), (7646, 122), (7700, 53), (7757, -24), (7803, -88), (7868, -174), (7898, -217), (7934, -270),
-                     (7974, -322), (8041, -414), (8075, -463), (8140, -548), (8195, -624), (8226, -664)])  # the red road of the MyCiTi buses through Paarden Eiland. The map leaves it out; this is its middle on aerial pictures
+BUSWAY = LineString([(7130, 529), (7152, 494), (7174, 472), (7199, 453), (7236, 430), (7274, 404), (7322, 382), (7388, 344), (7424, 326), (7463, 310), (7499, 294), (7527, 276), (7549, 256), (7564.6, 235.4),
+                     (7582.2, 216.5), (7600.1, 194.9), (7614.8, 180), (7629, 163), (7646, 143), (7685, 90), (7724, 34), (7743, 13), (7760, -10), (7783, -40), (7799, -62), (7811.8, -79.5), (7824.9, -97.3),
+                     (7839.4, -120.4), (7852.3, -138), (7863, -151), (7885, -181), (7927, -234), (7960, -278), (7998, -327), (8019, -355), (8037, -382), (8057, -412), (8068.6, -430.7), (8082.4, -448.6),
+                     (8096.6, -469.4), (8111, -487.8), (8127, -510), (8143, -533), (8173, -573), (8207, -622), (8240, -668)])  # the road of the MyCiTi buses through Paarden Eiland. The map leaves it out; this is its middle on aerial pictures
 
 GONE['paarden'].append(BUSWAY.buffer(3.5))  # roofs of the stations, which city/paarden-places.js draws
 
@@ -813,8 +815,9 @@ GONE['paarden'].append(BUSWAY.buffer(3.5))  # roofs of the stations, which city/
 def paarden_paving(R):
     """The road of the buses: tar, and red beside the stations and where streets cross it."""
     from shapely import MultiPoint
-    roads = shapely.union_all([flat(p, w, 0) for n, w, p, *_ in R]); way = BUSWAY.buffer(3.6, quad_segs=3).difference(roads)
-    red = MultiPoint([(7590, 207), (7540, 250), (7500, 281), (7831, -128), (7885, -200), (8060, -440), (8030, -400)]).buffer(48)
+    roads = shapely.union_all([flat(p, w, 0) for n, w, p, *_ in R]); stops = MultiPoint([(7590, 207), (7832, -109), (8090, -459)])
+    way = BUSWAY.buffer(3.8, quad_segs=3).union(BUSWAY.intersection(stops.buffer(38)).buffer(6.8, quad_segs=3)).difference(roads)  # wider where the lanes part round a station
+    red = stops.buffer(52)
     return [(2, way.intersection(red)), (4, way.difference(red))]
 
 

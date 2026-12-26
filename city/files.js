@@ -189,9 +189,8 @@ city
 worn-data
 who
 lions-head
-near 3700 -920 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 underpasses
-near 3700 220 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
+near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds

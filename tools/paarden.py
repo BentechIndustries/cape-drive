@@ -15,7 +15,7 @@ from green_point import lines, pts
 RIVER = 8012  # the tracks end west of this
 
 
-def closed(walls, houses, ways, tracks):
+def closed(walls, houses, ways, tracks, sea):
     """The fences that go all the way round something. An end is right at a building, at another fence or across a gateway from
     one. Any other end is led straight on to what stands close by, and a fence for which that fails is left out: the map doesn't
     say how the real one goes on."""
@@ -29,10 +29,12 @@ def closed(walls, houses, ways, tracks):
             if Point(w[0]).distance(Point(w[-1])) > .5:
                 for last in (True, False):
                     p = Point(w[-1] if last else w[0])
-                    if min(houses.distance(p), others.distance(p)) < 1: continue
+                    if min(houses.distance(p), others.distance(p), sea.distance(p)) < 1: continue
                     if tips.distance(p) < 11 and LineString([p, shapely.ops.nearest_points(p, tips)[1]]).intersects(ways): continue
                     goals = [shapely.ops.nearest_points(p, g)[1] for g in (houses, others)] + [Point(w[0] if last else w[-1])]
                     way = [g for g in sorted(goals, key=p.distance) if p.distance(g) < 22 and not LineString([p, g]).intersects(barred)]
+                    shore = shapely.ops.nearest_points(p, sea)[1]
+                    if not way and p.distance(shore) < 70 and not LineString([p, shore]).intersects(barred): way = [shore]  # down the bank to the water
                     if not way: right = False; break
                     q = (round(way[0].x, 1), round(way[0].y, 1)); w = [*w, q] if last else [q, *w]
             if right: kept.append(w)
@@ -60,8 +62,8 @@ def main():
         if x['class'] not in ('fence', 'wall') or x['w'].geom_type == 'Point': continue
         g = LineString(x['w'].exterior.coords) if x['w'].geom_type == 'Polygon' else x['w']
         for l in lines(g.intersection(ring.buffer(-3)).difference(shut)):
-            if l.length > 8: walls.append(pts(l.simplify(.3).coords))
-    walls = closed(walls, houses, ways, tracks)
+            if l.length > 40: walls.append(pts(l.simplify(.3).coords))
+    walls = closed(walls, houses, ways, tracks, sea)
     dump = lambda o: json.dumps(o, separators=(',', ':'))
     open(f'{city.OUT}/paarden-data.js', 'w', encoding='utf8').write(
         '// Made by tools/paarden.py, not by hand. Overture Maps, OpenStreetMap contributors (ODbL).\n'
