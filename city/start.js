@@ -2,10 +2,19 @@
 // CITY.area() with its streets, and city/land.js sets the ground heights. All three kinds of file are made
 // by tools/city.py. city/city.js loads the buildings near the player once the game is running.
 const CITY={areas:[],land:null,
+ fine:[], // ground 3.5 m apart where people walk on mountains, see raiseFine
  edits:[], // changes to the tables, made before the page reads them
+ levels:[], // (land, width) => ... to level ground once all the measured heights are in
  heights:[[2822,1308,16.6],[2822,1322,16.6],[2822,1336,16.6],[2836,1308,16.6],[2836,1322,16.6],[2836,1336,16.6],[2836,1350,16.6],[2850,1308,16.6],[2850,1322,16.6],[2850,1336,16.6],[2850,1350,16.6],[2864,1322,16.6],[2864,1336,16.6],[2864,1350,16.6],[2864,1364,16.6],[2878,1336,16.6],[2878,1350,16.6],[2878,1364,16.6],[2892,1350,16.6],[2892,1364,16.6],[2906,1378,18.35],[2906,1392,18.35],[2906,1406,18.35],[2920,1238,17.3],[2920,1252,17.3],[2920,1378,18.35],[2920,1392,18.35],[2920,1406,18.35],[2920,1420,18.35],[2934,1224,17.3],[2934,1238,17.3],[2934,1252,17.3],[2934,1266,17.3],[2934,1378,18.35],[2934,1392,18.35],[2934,1406,18.35],[2934,1420,18.35],[2948,1224,17.3],[2948,1238,17.3],[2948,1252,17.3],[2948,1266,17.3],[2948,1392,18.35],[2948,1406,18.35],[2948,1420,18.35],[2962,1238,17.3],[2962,1252,17.3],[2976,1322,18.05],[2976,1336,18.05],[2990,1308,18.05],[2990,1322,18.05],[2990,1336,18.05],[3004,1308,18.05],[3004,1322,18.05],[3004,1336,18.05]], // ground heights set by hand, [x,z,height] on the points of the grid. These lay the ponds of the Company's Garden level
- area(a){this.areas.push(a);a.firstStreet=this.streetCount;this.streetCount+=a.R.length},streetCount:0,
- // every street with a number of its own, clear of the numbers of the older street table
+ area(a){this.areas.push(a);a.R.forEach(this.circle);this.number()},streetCount:0,
+ // every street has a number of its own. Whoever adds rows to a table has them numbered again
+ number(){let n=0;for(let a of this.areas){a.firstStreet=n;n+=a.R.length}this.streetCount=n},
+ // A traffic circle that is one closed street in the table goes round clockwise, also where the map data doesn't say that it is one way.
+ circle(o){
+  let p=o[2],n=p.length-1,area=0,len=0;if(o[3]||n<6||Math.hypot(p[0][0]-p[n][0],p[0][1]-p[n][1])>.5)return
+  for(let i=0;i<n;i++){let [x,z]=p[i],[u,v]=p[i+1];area+=(x*v-u*z)/2;len+=Math.hypot(u-x,v-z)}
+  if(len<130&&4*Math.PI*area/len**2>.9)o[3]=1},
+ // every street with its number, clear of the numbers of the older street table
  streets(fn){for(let a of this.areas)a.R.forEach(([n,w,p,,shop],i)=>fn(n,w,p,1e5+a.firstStreet+i,shop))},
  allStreets(){return this.areas.flatMap(a=>a.R)},
  greens(){return this.areas.flatMap(a=>a.G)},
@@ -52,8 +61,67 @@ const CITY={areas:[],land:null,
     left=row[i+1]=left+up-over+d;over=up
     if(left){let o=(a.j+j)*W+a.i+i;land[o]+=left/20;this.share[o]=255}
     if(++i===a.w){i=left=over=0;j++}}}
+  this.levelPonds(land,W)
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
+  for(let level of this.levels)level(land,W)
+  this.raiseFine(land,W)
   this.width=W},
+ // A mountain that people walk on has a grid of its own, 3.5 m apart, because its cliffs fall between two points of the other
+ // one: CITY.fine.push({x,z,w,n,h,paths,ledge}), with CITY.table, the top of Table Mountain, as the first of them. The corners
+ // x, z and x+3.5*(w-1), z+3.5*(n-1) are points of the 14 m grid, the outer rows have its heights, and two grids may touch but
+ // not overlap. h is packed by a tool (tools/table_mountain.py): how far the ground lies above or below the 14 m grid, as in
+ // tools/island.py, in steps of 4 cm. The beds of the rock are added here from `ledge` metres up, but not across a path: on
+ // steep ground the height is drawn together into ledges, with a face between one and the next.
+ raiseFine(land,W){if(this.table)this.fine.unshift(this.table);for(let t of this.fine)this.raiseTable(t,land,W)},
+ // t.h then holds the heights in steps of 2 cm, and t.i, t.j where its first point is in the grid of city/terrain.js. The points
+ // that both grids have are the same in both.
+ raiseTable(t,land,W){
+  let {w,n,x,z}=t,b=Uint8Array.from(atob(t.h),c=>c.charCodeAt(0)),row=new Int32Array(w+1),H=new Float32Array(w*n),k=0,run=0,I=(x-this.grid.x)/14,J=(z-this.grid.z)/14,ledge=t.ledge??330
+  t.X=x+(w-1)*3.5;t.Z=z+(n-1)*3.5;t.i=I*4;t.j=J*4
+  for(let j=0,o=0;j<n;j++){let left=0,over=0,g=(j&3)/4,q=(J+(j>>2))*W+I,down=j<n-1?W:0
+   for(let i=1;i<=w;i++,o++){let d=0,up=row[i]
+    if(run)run--;else{d=b[k++];if(d===255){run=b[k++]-1;d=0}else if(d)d-=128;else{d=b[k]+b[k+1]*256-32768;k+=2}}
+    left=row[i]=left+up-over+d;over=up
+    let c=q+(i-1>>2),f=(i-1&3)/4,r=i<w?1:0
+    H[o]=(land[c]*(1-f)+land[c+r]*f)*(1-g)+(land[c+down]*(1-f)+land[c+down+r]*f)*g+left*.04}}
+  const soft=v=>v<=0?0:v>=1?1:v*v*(3-2*v),bed=(y,p)=>{let n=Math.floor(y/p),f=y/p-n;return p*(n+soft((f-.22)/.56))}
+  t.h=new Uint16Array(w*n)
+  // not across a path, which is level from side to side: 0 on one to 9 well away from it
+  let clear=new Uint8Array(w*n).fill(9)
+  for(let [,,p] of t.paths)for(let e=1;e<p.length;e++){let [a,b]=p[e-1],[c,d]=p[e],l=Math.ceil(Math.hypot(c-a,d-b)/5)
+   for(let q=0;q<=l;q++){let u=(a+(c-a)*q/l-x)/3.5,v=(b+(d-b)*q/l-z)/3.5,I0=Math.round(u),J0=Math.round(v)
+    for(let j=Math.max(0,J0-5);j<=Math.min(n-1,J0+5);j++)for(let i=Math.max(0,I0-5);i<=Math.min(w-1,I0+5);i++){let g=Math.max(0,Math.round((Math.hypot(i-u,j-v)-2)*3));if(g<clear[j*w+i])clear[j*w+i]=g}}}
+  for(let j=0,o=0;j<n;j++)for(let i=0;i<w;i++,o++){
+   let y=H[o],rim=Math.min(i,j,w-1-i,n-1-j)
+   if(rim>4&&y>ledge){
+    let y0=H[o],near=(a,b)=>Math.min(Math.abs(H[o+a]-y0),Math.abs(H[o+b]-y0)),steep=Math.hypot(near(2,-2),near(2*w,-2*w))/7,s=soft((steep-.7)/.6)*Math.min(1,(rim-4)/16)*soft((y-ledge)/120)*clear[o]/9
+    if(s>0){ // level ground right behind an edge stays level
+     let X=x+i*3.5,Z=z+j*3.5,m=7*Math.sin(X*.011+Z*.006)+5*Math.sin(Z*.017-X*.009+2)+2.5*Math.sin(X*.05+Z*.043),v=y+m
+     y+=s*(.75*(bed(v,37)-v)+.7*(bed(v+4,12)-v-4))}}
+   t.h[o]=Math.round(Math.max(0,y+20)*50)} // no deeper than 20 m under the zero of the game, in the sea
+  // a face runs across the squares in steps: taking the edge off them makes it one face
+  for(let r=0;r<2;r++){H.set(t.h);for(let j=2;j<n-2;j++)for(let i=2,o=j*w+2;i<w-2;i++,o++){
+   let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o];if(Math.max(Math.abs(a-y),Math.abs(b-y),Math.abs(c-y),Math.abs(d-y))<90)continue
+   t.h[o]=(4*y+2*(a+b+c+d)+H[o-w-1]+H[o-w+1]+H[o+w-1]+H[o+w+1])/16}}
+  for(let j=0;j<n;j+=4)for(let i=0;i<w;i+=4)land[(J+j/4)*W+I+i/4]=t.h[j*w+i]/50-20},
+ // the height at a point that lies in one of these grids, on the very triangles that city/terrain.js draws. NaN elsewhere
+ tableAt(x,z){
+  let t;for(let q of this.fine)if(x>=q.x&&z>=q.z&&x<=q.X&&z<=q.Z){t=q;break}
+  if(!t)return NaN
+  let u=(x-t.x)/3.5,v=(z-t.z)/3.5,i=Math.floor(u),j=Math.floor(v);if(i>t.w-2)i=t.w-2;if(j>t.n-2)j=t.n-2
+  let f=u-i,g=v-j,k=j*t.w+i,h=t.h,a=h[k+1],b=h[k+t.w]
+  return (f+g<1?h[k]*(1-f-g)+a*f+b*g:h[k+t.w+1]*(f+g-1)+b*(1-f)+a*(1-g))/50-20},
+ // The heights know nothing of the ponds, so the ground is brought to one level round each (city/ponds-data.js) and runs out
+ // into the land as it was. A street beside a pond keeps its height: its kerb moves by no more than KERB metres.
+ levelPonds(land,W,KERB=.15){
+  let {x,z}=this.grid,away=(X,Z,a,b,c,d)=>{let t=((X-a)*(c-a)+(Z-b)*(d-b))/((c-a)**2+(d-b)**2||1);t=Math.max(0,Math.min(1,t));return Math.hypot(X-a-t*(c-a),Z-b-t*(d-b))}
+  for(let {ground:p,level,fade} of this.ponds||[]){if(!p)continue
+   let far=fade+14,x0=Math.min(...p.map(q=>q[0]))-far,x1=Math.max(...p.map(q=>q[0]))+far,z0=Math.min(...p.map(q=>q[1]))-far,z1=Math.max(...p.map(q=>q[1]))+far,near=[]
+   for(let [,w,q] of this.allStreets())for(let i=1;i<q.length;i++){let [a,b]=q[i-1],[c,d]=q[i];if(Math.max(a,c)>x0-w&&Math.min(a,c)<x1+w&&Math.max(b,d)>z0-w&&Math.min(b,d)<z1+w)near.push([a,b,c,d,w/2])}
+   for(let j=Math.ceil((z0-z)/14);j*14+z<z1;j++)for(let i=Math.ceil((x0-x)/14);i*14+x<x1;i++){
+    let X=x+i*14,Z=z+j*14,d=this.ring(X,Z,p)?0:Math.min(...p.map((q,k)=>away(X,Z,...q,...p[(k+1)%p.length])));if(d>=fade)continue
+    let t=1-d/fade,o=j*W+i,by=(level-land[o])*t*t*(3-2*t),kerb=Math.max(0,Math.min(99,...near.map(([a,b,c,e,w])=>away(X,Z,a,b,c,e)-w))),most=kerb<14?KERB/(1-kerb/14):99
+    land[o]+=Math.max(-most,Math.min(most,by))}}},
  // true where city squares draw the ground, false on measured ground outside them, null elsewhere
  covers(x,z){
   if(this.has(x,z))return true
@@ -144,16 +212,25 @@ CITY.halved=image=>{
  let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
 // the same on an older iPhone only, for a big canvas that is not drawn on again
 CITY.lean=c=>{if(!CITY.tight)return c;let o=CITY.halved(c);c.width=c.height=1;return o}
+// ---------------------------------------------------------------- the files of the game
+// CITY.load('first') in index.html writes the script tags of that list in city/files.js. The files that run after the page's
+// own code are asked for right away as well, to come in while the world is being built.
+CITY.load=list=>{
+ for(let [files,box] of CITY.listed(list))if(box)CITY.part(files,...box);else document.write(CITY.tags(files))
+ if(list==='first')document.write(CITY.listed('then').filter(([,box])=>!box||!CITY.small).flatMap(([files])=>files).map(f=>`<link rel="preload" as="script" fetchpriority="low" href="city/${f}.js">`).join(''))}
+CITY.tags=files=>files.map(f=>`<script src="city/${f}.js"><\/script>`).join('')
+CITY.listed=list=>{
+ let seen=new Set
+ return CITY.files[list].split('\n').map(line=>{
+  let [,box,names]=/^(?:near ([-\d. ]+):)?([^/]*)/.exec(line.trim())
+  return [names.split(' ').filter(f=>f&&!seen.has(f)&&seen.add(f)),box?.trim().split(/ +/).map(Number)]}).filter(([files])=>files.length)}
 // ---------------------------------------------------------------- landmarks that can wait
-// CITY.part('trains',3700,480,8460,8190) stands where the script tags of those files would, and says that all they build
-// or change lies between those two corners, west and north first. Other devices run them right there. An iPhone or iPad
-// only fetches them when somebody comes near, one part at a time, so the other end of town costs it nothing.
+// A line such as "near 3700 480 8460 8190: trains" in city/files.js says that all those files build or change lies between
+// these two corners, west and north first. Other devices run them right there. An iPhone or iPad only fetches them when
+// somebody comes near, one part at a time, so the other end of town costs it nothing.
 // Nothing outside the files may need them: ask with CITY.thing?.() for what they bring.
 CITY.parts=[]
-CITY.part=(files,...box)=>{
- files=files.split(' ')
- if(CITY.small)CITY.parts.push({files,box,state:'none'})
- else document.write(files.map(f=>`<script src="city/${f}.js"><\/script>`).join(''))}
+CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'});else document.write(CITY.tags(files))}
 {
  let busy=null
  const away=({box:[a,b,c,d]},x,z)=>Math.hypot(Math.max(0,a-x,x-c),Math.max(0,b-z,z-d))

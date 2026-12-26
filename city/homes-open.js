@@ -6,6 +6,8 @@
 const line=(b,d,o)=>b.lines.find(l=>l[0][0]===d&&l[0][1]===o)
 const wire=l=>{for(let q of l||[])if(q[3])q[3]={...q[3],zap:1}}
 const FIX=[
+ // the plots on both corners of Newlands Avenue end at its own walls
+ ['Kildare Road',6354.1,6251.8,b=>CITY.newlandsRoad.meet(b)],
  // the trees between Alster Avenue and the garage beside Paradise Park belong to the park: only the garden with the pool is closed off
  ['Alster Avenue',6311.9,7015.9,b=>{let garden=b.lines.find(l=>l[0][1]===6.3&&l[0][2]==='fence'),k=garden?.[0][3]
   b.lines=b.lines.filter(l=>l[0][1]<0||l[0][0]===6.65&&l[1][1]===27.04);if(k)b.lines.push([...garden.slice(0,3),[24.6,6.3,'fence',k],[24.6,26.6]])
@@ -20,7 +22,7 @@ const FIX=[
  // trees and a drive in front of the hotel, no garden wall
  ['Melba Road',6901.5,6931.9,b=>{b.lines=b.lines.filter(l=>l[0][0]!==3.55&&!(l[0][1]===-40.44&&l[0][0]<40)&&l[0][1]!==-5.55&&l[0][0]!==74.93&&!(l[0][0]===76.7&&l[0][1]===-5.4))}],
  // beside the bend of the road, not in it
- ['Wodin Road',7150.2,6949.1,b=>{let l=line(b,82.91,5.4),m=line(b,72.95,35.27);if(l&&m){l.splice(1,1,[82.91,24,...l[0].slice(2)],[79.9,35.2]);m[1]=[79.9,35.2]}}],
+ ['Wodin Road',7150.2,6949.1,b=>{let l=line(b,82.91,5.4),m=line(b,72.95,35.27);if(l&&m){l.splice(1,9,[82.91,24,...l[0].slice(2)],[79.9,35.2]);m[1]=[79.9,35.2]}}],
  // off the pavement at the crossing
  ['Kildare Road',6810.2,6664.9,b=>{for(let l of b.lines)for(let q of l)if(q[0]===37.25&&q[1]===4.9)q[0]=33}],
  // back to where the wall between the next two gardens begins

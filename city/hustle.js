@@ -39,7 +39,7 @@ function fits(l,s,left){
 // how far aside it is on the way from q.start to the kerb and back, at s
 const curve=(q,s)=>q.aside*(s<q.at?smooth((s-q.start)/(q.at-1-q.start)):1-smooth((s-q.at-.6)/11))
 function berth(o,l,s){
- let room=l.e.o.w/2-CITY.traffic.offset(l.e,l.dir)-W,q={at:s,start:Math.max(s-13,o.s),aside:0}
+ let room=l.e.o.w/2-CITY.traffic.locate(l,s).off-W,q={at:s,start:Math.max(s-13,o.s),aside:0}
  for(let more of [.3,.05,-.3]){ // two wheels on the kerb, if need be
   q.aside=room+more;if(q.aside<.9||s-o.s<9)break
   let ok=true;for(let d=-13;ok&&d<=11;d+=2)ok=fits(l,s+d,curve(q,s+d));if(ok)return q.aside}
@@ -130,7 +130,7 @@ function golf(o){
 function overtake(o,most){
  let m=o.hustle,l=o.on,b=ahead(o);if(o.file||l.from||l.e.o.deck||l.e.o.w<8||!b||b.d>32||b.v>most*HASTE*.92)return
  if(b.c&&(b.c.hustle&&b.c.hustle.phase!=='cruise'||b.c.wait>1&&b.c.kind!=='bus'))return // a queue is waited out
- let opp=facing(l,l.dir),out=opp?2*CITY.traffic.offset(l.e,l.dir):l.e.o.w/2+CITY.traffic.offset(l.e,l.dir)-W-.4
+ let opp=facing(l,l.dir),mine=CITY.traffic.locate(l,o.s).off,out=opp?mine+(opp.live?CITY.traffic.locate(opp,opp.total-o.s).off:mine):l.e.o.w/2+mine-W-.4
  let need=W+b.half[0]+(b.golf?.55:.3)-b.left;if(need>out||need<1.2)return
  let fast=l.speed*RUSH,gain=Math.max(2.5,fast-b.v),t=(b.d+b.half[1]+L+3)/gain+1.2,way=t*(fast+o.speed)/2+14
  if(!clear(l,o.s-2,o.s+way)||(l.stops||[]).some(q=>q.s>o.s-5&&q.s<o.s+way))return
@@ -242,7 +242,7 @@ function call(o,words){if(said||far(o)>38)return;said={o,t:2.2};box.textContent=
 function speak(dt){
  if(!said)return
  said.t-=dt;let {o}=said,g=o.hustle.g;if(said.t<=0||o.gone||launching){said=null;box.hidden=true;return}
- let [x,z]=g?[g.x,g.z]:at(o,W,DOOR);mouth.set(x,gnd(x,z)+(g?.lift||0)+2.05,z).project(cam)
+ let [x,z]=g?[g.x,g.z]:at(o,W,DOOR);mouth.set(x,g?.up??gnd(x,z)+(g?.lift||0),z);mouth.y+=2.05;mouth.project(cam)
  box.hidden=!g||mouth.z>1||Math.abs(mouth.x)>.95||Math.abs(mouth.y)>.95
  box.style.transform=`translate(${(mouth.x+1)/2*innerWidth|0}px,${(1-mouth.y)/2*innerHeight|0}px) translate(-50%,-100%)`}
 
@@ -250,10 +250,11 @@ function speak(dt){
 function begin(dt){
  quiet-=dt;loose.length=0
  for(let o of vehicles)if(Math.abs(o.aside||0)>.25&&o.hustle&&o.hustle.phase!=='cruise')loose.push(o)
+ for(let q of CITY.rank?.loose||[])loose.push(q) // those on their way to the rank above the station, or back from it
  for(let o of busy)if(o.gone||!vehicles.includes(o))abandon(o)}
 function step(dt){
  for(let o of busy){let m=o.hustle;if(m.g)place(o,m.g,m.phase==='stand'?smooth(m.down||0):0)
   if(m.h?.fare?.act==='wave')m.h.r=Math.atan2(o.x-m.h.x,o.z-m.h.z),m.h.dir=1}
  for(let h of guests)if(!h.brawl&&hypot(h.x-me().x,h.z-me().z)>128){guests.delete(h);let i=people.indexOf(h);if(i>=0)people.splice(i,1)}
  speak(dt)}
-return {plan,move,waits,begin,step,loose,busy,guests,hoot,free}})()
+return {plan,move,waits,begin,step,loose,busy,guests,hoot,call,riding,free}})()

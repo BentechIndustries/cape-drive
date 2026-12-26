@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #touch #mycar9{position:absolute;right:0;bottom:calc(100% + 66px);display:none;width:auto;max-width:none;height:44px;padding:0 16px;border:1px solid #ffffff50;border-radius:22px;font:bold 14px Arial;white-space:nowrap;pointer-events:auto;touch-action:none}#touch #mycar9.on{display:flex}body.afoot #touch #mycar9{bottom:calc(100% + 14px)}#mycar9 svg{width:24px;height:24px}
 body.afoot #getout9{display:none}body:has(#showTouch:checked):not(.afoot) #exitCar{display:none}
 @media(pointer:coarse) and (max-width:680px){body:has(#showTouch:checked):not(.afoot) #dial{bottom:146px}}
-.hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching):has(#showTouch:checked) .hint9.on{opacity:1}
+.hint9{position:absolute;z-index:1;padding:9px 14px;border-radius:18px;background:#101d22df;color:#fffcf4;font:bold 14px Arial;pointer-events:none;transition:opacity .5s;opacity:0}body.afoot:not(.launching,.working9):has(#showTouch:checked) .hint9.on{opacity:1}
 #lookhint9{left:50%;top:38%;transform:translateX(-50%);white-space:nowrap}#walkhint9{left:3%;bottom:290px}#edgehint9{left:50%;top:30%;transform:translateX(-50%);white-space:nowrap}@media(max-height:480px){#walkhint9{left:calc(3% + 126px);bottom:30px}}
 @media(pointer:coarse){html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}body *{-webkit-touch-callout:none}body :not(input,select,textarea){-webkit-user-select:none;user-select:none}}
 body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
@@ -23,7 +23,7 @@ body.afoot #touch>.pads,body:not(.afoot) #afoot9{display:none}
 #stick9{position:relative;width:124px;height:124px;border-radius:50%;background:#101d2280;border:2px solid #ffffff50;box-sizing:border-box}
 #stick9 i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fffcf4c0;pointer-events:none}#stick9.run{border-color:#ffb81c}#stick9.run i{background:#ffb81c}
 #moves9{display:grid;grid-template-columns:repeat(3,58px);gap:8px}
-#touch #moves9 button{width:58px;max-width:none;height:54px;padding:0;flex-direction:column;gap:1px;font:bold 11px Arial;touch-action:none;-webkit-touch-callout:none}#moves9 svg{width:22px;height:22px}#moves9 button.active{background:#007749}
+#touch #moves9 button{width:58px;max-width:none;height:54px;padding:0;flex-direction:column;gap:1px;font:bold 11px Arial;touch-action:none;-webkit-touch-callout:none}#moves9 svg{width:22px;height:22px}#moves9 button.active{background:#007749}#moves9 button.hot{box-shadow:0 0 0 2px #ffb81c}
 @media(pointer:coarse){body.afoot:has(#showTouch:checked) aside{bottom:148px}}
 @media(max-width:374px){#touch .pads{grid-template-columns:repeat(2,58px)}}
 @media(max-height:480px){#touch .pads button{height:52px}#touch #moves9 button{height:48px}#stick9{width:112px;height:112px}}
@@ -33,6 +33,7 @@ Object.assign(glyphs,{
  horn:'M3 10v4h3l9 5V5l-9 5zM18 9q2 3 0 6M21 6q4 6 0 12',
  fist:'M6 11V7a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v6q0 7-6 7-4 0-6-4l-2-3q1-3 4 0M10 7v4M14 7v4',
  hand:'M7 12V6a1.5 1.5 0 0 1 3 0V4a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-4l-3-5q2-2 3 0M10 6v5M13 5v6M16 7v4',
+ stamp:'M8 3h6v9q1 2 5 3 2 .6 2 3v2H7q-1-5 1-9z',
  dodge:'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',crouch:'M12 3v9M8 8l4 4 4-4M5 17h14M5 21h14'})
 touch.insertAdjacentHTML('beforeend','<div id="afoot9"><div id="stick9" aria-label="Move. Push it to the edge to run"><i></i></div><div id="moves9"></div></div>')
 const stick=document.getElementById('stick9'),knob=stick.firstElementChild,moves=document.getElementById('moves9')
@@ -91,17 +92,16 @@ const tip=document.createElement('button');tip.id='tip9';document.body.append(ti
 let tipped=''
 
 // ---------------------------------------------------------------- the buttons on foot
-let use // says Get in beside the car
+let use,hit,leap // use says Get in beside the car, hit says Kick for a climber, leap says To pipe beside one and Climb at a ladder
 for(let [k,face,name,title] of [['e','hand2','Use','Get in or out, or use a door'],['r','hand','Grab','Counter a blow when this turns red, or pull someone down from behind'],['q','dodge','Dodge','Dodge'],
- ['c','crouch','Crouch','Crouch, slide while running, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
- let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.does=k;moves.append(b);if(k==='e')use=b
+ ['c','crouch','Crouch','Crouch, slide while running, kick in a jump, or let go'],['f','fist','Punch','Punch or kick'],[' ','up','Jump','Jump, climb or pull up']]){
+ let b=document.createElement('button');buttonFace(b,face,title,name);b.dataset.does=k;moves.append(b);if(k==='e')use=b;if(k==='f')hit=b;if(k===' ')leap=b
  follow(b,e=>{
   let {clientX:X,clientY:Y}=e;b.classList.add('active');press(k)
-  if(k==='c'&&!onfoot.hero.grounded&&keys.shift)again=2 // in the air this is the slide kick, for which Shift is pressed anew
   return {move(e){look((e.clientX-X)*TURN,(e.clientY-Y)*TURN);X=e.clientX;Y=e.clientY},end(){b.classList.remove('active');release(k)}}})} // the thumb that jumps can look round too
 
 // ---------------------------------------------------------------- the stick
-let frames=0,finger=null,x=0,y=0,held=false,again=0
+let frames=0,finger=null,x=0,y=0,held=false
 function lean(e){
  let r=stick.getBoundingClientRect(),reach=r.width/2-14;x=(e.clientX-r.x-r.width/2)/reach;y=(e.clientY-r.y-r.height/2)/reach
  let l=hypot(x,y);if(l>1){x/=l;y/=l}
@@ -128,14 +128,16 @@ return {
   let afoot=!!walk;if(document.body.classList.contains('afoot')!==afoot){document.body.classList.toggle('afoot',afoot);rest();fingers.clear();pedals()}
   if(fingers.size||driven.size)pedals()
   let who=!paused&&!launching&&CITY.guards?.near||'';if(who!==tipped){tipped=who;tip.classList.toggle('on',!!who);if(who)tip.textContent='Tip '+who}
-  mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed)
+  mine.classList.toggle('on',!paused&&!launching&&!!CITY.garage?.missed);document.body.classList.toggle('working9',!!CITY.breakin?.on) // the hints would cover their hands
   if(afoot&&!(frames%12)){if(onfoot.hero.lowered)hints.edge();else hints.near(onfoot.atEdge())}
-  if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.garage?.button()||[];if(!word&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')}
+  if(afoot&&!(++frames%12)){let [word,title]=CITY.buses.button||CITY.weapons?.button||CITY.garage?.button()||[];if(word===undefined&&canEnter())[word,title]=['Get in','Get in the car'];buttonFace(use,word?'door':'hand2',title||'Get in or out, or use a door',word||'Use')
+   let kick=CITY.climbers.holding();buttonFace(hit,kick?'stamp':'fist',kick?'Kick down':'Punch or kick',kick?'Kick':'Punch')
+   let pipe=!!CITY.climbing.near(),ladder=!pipe&&/Up|High/.test(CITY.ladders.ahead());buttonFace(leap,pipe||ladder?'hand2':'up',pipe?'Reach across to the pipe':ladder?'Climb the ladder':'Jump, climb or pull up',pipe?'To pipe':ladder?'Climb':'Jump');leap.classList.toggle('hot',pipe||ladder)}
   let l=hypot(x,y),on=afoot&&finger!==null&&l>DEAD&&!paused&&!launching
   if(!on&&!held)return
   // the keys that come closest, for climbing, hanging and flying
   keys.w=on&&-y>l*.383;keys.s=on&&y>l*.383;keys.a=on&&-x>l*.383;keys.d=on&&x>l*.383
   if(on)hints.walk()
-  let run=on&&l>RIM;keys.shift=run&&!again;if(again)again--
+  let run=keys.shift=on&&l>RIM
   stick.classList.toggle('run',run);held=on}}
 })()

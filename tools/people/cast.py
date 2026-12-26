@@ -33,3 +33,23 @@ ROUGH={
 'r7':dict(g='male',race={C:1},tone=.08,skin=(198,140,114),scan='old',old=.75,mus=.28,wt=.1,ht=.05,t=gaunt(1.0),face=TIRED,seed=7,clo='male_casualsuit05',inner=2,soft={2:.3},loose=BIG,top=0x4c5158,shirt=0x827c6e,bottom=0x6c6355,on={},hair='short02',beard=.34,shoe='shoes01',leather=0x8f857b,brow='eyebrow011',eye='blue',stubble=.6,stub=(.72,.66,.62),lines=1.3),
 'r8':dict(g='female',race={A:1},tone=.64,skin=(106,74,56),old=.25,mus=.25,wt=.18,t=gaunt(.5),face=TIRED,seed=8,clo='male_casualsuit02',**M,loose=BIG,top=0x47605d,sleeve=0x7d746a,bottom=0x555e6b,on={'doek':[0x7b4639,0xbd9d66,0x33403f],'blanket':[0x7d6450,0x48534f,0xa08c68]},shoe='shoes06',leather=0x8c8a84,brow='eyebrow010',buzz=1,stub=(.26,.21,.19),lines=.6),
 }
+
+# People in worn, cheap clothes, for city/who.js: faded, stained, a size too big, never quite matching. They are numbers 40 and up
+# in the game. who: group and sex, in the order of CITY.who. dyes: tops, bottoms, shoes and what is on the head. show: colours for look.py
+W=dict(a=[0x8d857a,0x6f7276,0x7c6a5e,0x5c6470,0x6b5f66,0x77806f,0x54524f,0x8a6a5c,0x9a8d84],b=[0x6a7078,0x5b5f63,0x6e675c,0x4c5057,0x77715f],s=[0xffffff,0xe0d8cc,0xb8b0a6])
+WORN={
+'w1':dict(who=(0,'m'),g='male',race={A:1},tone=.66,skin=(92,62,46),clo='male_casualsuit02',**M,loose=(.16,.20),shoe='shoes02',wrap='hood',brow='eyebrow009',mus=.45,wt=.40,ht=-.05,smile=.1,
+ worn=dict(seed=11,hoodie='plain',stains=3),dyes=[[0x5c6470,0x54524f,0x6f7276,0x6b5f66,0x4c5548,0x7c5a50],W['b'],W['s'],[0xffffff]],show={1:0x5c6470,2:0x6e675c}),
+'w2':dict(who=(0,'m'),g='male',race={A:.95,C:.05},tone=.70,skin=(84,56,42),old=.3,clo='male_casualsuit06',plain=1,loose=(.22,.24),shoe='shoes02',wrap='beanie',brow='eyebrow009',mus=.42,wt=.38,smile=.15,
+ worn=dict(seed=23,print='stripes',ink=(.72,.76,.86),stains=4,hem=.5),dyes=[W['a']+[0xb8ada0,0xc2b8aa],W['b'],W['s'],[0x3a3f48,0x54443c,0x2c2e30,0x5a6050,0x7a4038]],show={1:0xb8ada0,2:0x5b5f63,6:0x3a3f48}),
+'w3':dict(who=(1,'m'),g='male',race={A:.35,C:.45,S:.2},tone=.45,skin=(140,98,72),old=.55,clo='male_casualsuit05',loose=(.10,.18),shoe='shoes02',wrap='cap',brow='eyebrow009',mus=.38,wt=.36,smile=.1,
+ worn=dict(seed=37,stains=3,cuff=.45),dyes=[[0x8a8272,0x6f7276,0x7c6a5e,0x5f6654,0x5c6470],W['b'],W['s'],[0x2d3a52,0x54524f,0x6d4038,0x4e5f4c]],show={1:0x7c6a5e,2:0x5b5f63,6:0x2d3a52}),
+'w4':dict(who=(1,'m'),g='male',race={A:.35,C:.4,S:.25},tone=.36,skin=(158,114,84),clo='male_casualsuit02',**M,loose=(.15,.22),shoe='shoes02',hair='short01',wrap='hooddown',brow='eyebrow011',mus=.42,wt=.40,ht=.05,smile=.15,
+ worn=dict(seed=41,hoodie='zip',stains=3),dyes=[[0x6f7276,0x7a4a44,0x5c6470,0x77806f,0x54524f,0x86796a],W['b'],W['s'],[0xffffff]],show={1:0x7a4a44,2:0x6a7078}),
+'w5':dict(who=(0,'f'),g='female',race={A:1},tone=.64,skin=(104,72,54),old=.4,clo='female_elegantsuit01',loose=(.14,.16),shoe='shoes04',wrap='doek',brow='eyebrow010',mus=.42,wt=.62,nosock=1,smile=.25,
+ worn=dict(seed=53,stains=2,hem=.15,fade=.5),dyes=[[0x9a7a70,0x8d857a,0x6b7a86,0x7d8b78,0xa08a62],[0x5b5f63,0x6e5a50,0x4c5057,0x5a6050],[0x8a7a6c,0x5c524a],[0x7a3f3a,0x3c5a66,0x6b4c5b,0x9a7b3c,0x4a5a48]],show={1:0x9a7a70,2:0x5b5f63,3:0x8a7a6c,6:0x7a3f3a}),
+'w6':dict(who=(1,'f'),g='female',race={A:.35,C:.4,S:.25},tone=.38,skin=(156,112,82),old=.3,clo='female_casualsuit01',**L,loose=(.13,.12),shoe='shoes02',hair='ponytail01',brow='eyebrow010',mus=.42,wt=.46,smile=.2,
+ worn=dict(seed=61,print='ring',stains=2),dyes=[W['a']+[0xb09890,0xa8b0a8],W['b'],W['s'],[0xffffff]],show={1:0xb09890,2:0x6a7078}),
+'w7':dict(who=(0,'m'),works=1,g='male',race={A:.9,C:.1},tone=.62,skin=(100,68,50),old=.35,clo='male_casualsuit01',loose=(.12,.18),shoe='shoes03',wrap='beanie',brow='eyebrow009',mus=.5,wt=.5,smile=.2,
+ worn=dict(seed=71,base=(.20,.31,.52),bands=1,stains=5,hem=.7,cuff=.6,dirt=(.80,.68,.52)),dyes=[[0xffffff,0xd8dce8,0xf0e8e0],None,[0x8a7f74,0x6a625a],[0x3a3f48,0x7a4038,0x2c2e30,0x8a7a30]],show={1:0xffffff,2:0xffffff,3:0x8a7f74,6:0x3a3f48}),
+}

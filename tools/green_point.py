@@ -67,7 +67,8 @@ def heights(buildings, name='heights'):
     from rasterio.merge import merge
     from rasterio.warp import transform, transform_bounds
     api = 'https://storage.googleapis.com/storage/v1/b/open-buildings-temporal-data/o?prefix=v1/geotiffs/1dcc4_2023_06_30/&maxResults=1000&fields=items(name)'
-    b = transform_bounds('EPSG:4326', 'EPSG:32734', *BBOX)
+    near = shapely.total_bounds([shape(x['g']) for x in buildings]) + [-1e-3, -1e-3, 1e-3, 1e-3]  # only what is needed: the whole island takes more memory than most machines have
+    b = transform_bounds('EPSG:4326', 'EPSG:32734', *np.maximum(near[:2], BBOX[:2]), *np.minimum(near[2:], BBOX[2:]))
     tiles = [rasterio.open('/vsicurl/https://storage.googleapis.com/open-buildings-temporal-data/' + i['name']) for i in json.load(urllib.request.urlopen(api))['items']]
     tiles = [s for s in tiles if s.crs.to_epsg() == 32734 and s.bounds.left < b[2] and s.bounds.right > b[0] and s.bounds.bottom < b[3] and s.bounds.top > b[1]]
     a, t = merge(tiles, bounds=b, indexes=[2])

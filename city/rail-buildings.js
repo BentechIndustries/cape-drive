@@ -34,15 +34,20 @@ const middle=d=>{let [a,b]=across(d);return (a+b)/2}
 const home=([d,l,w,h,roof,col,doors])=>{let o=middle(d);return K.rows({wings:[{floor:bedAt(...K.at(d,o))+FLOOR,r:[d-l/2,d+l/2,o-w/2,o+w/2],h,f:1,roof,pitch:.34,over:.5,col,wall:WHITE,base:PLINTH,win:l>5?SLITS:null,rim:.15,doors:doors.length?doors.map(([s,m])=>[s,m,1,2.1,BLUE,7]):undefined}]})}
 const station=(x,z,r=0)=>{let [d,o]=K.back(x,z);if(d<END[0]-r||d>END[1]+r)return false;let [a,b]=across(clamp(d,END[0],END[1]));return o>a-r&&o<b+r}
 // city/trains.js puts shelters and lamps down the middle of a platform; not where a building stands
-CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)}
+CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)||BARE.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)}
+// Plumstead has one wide platform between its tracks, which the map draws as two strips with grass between them. There and in
+// Wittebome the platforms are open to the sky but for what city/plumstead-stations.js puts on them
+const BARE=[[7831,11750,95],[7930,10880,95]],strip=(x,z)=>CITY.rails.platforms.findIndex(p=>Math.hypot(p.reduce((s,q)=>s+q[0],0)/p.length-x,p.reduce((s,q)=>s+q[1],0)/p.length-z)<6)
+{let a=strip(7831,11758),b=strip(7844,11736);if(a>=0&&b>=0&&a!==b){CITY.rails.platforms[a]=[[7848,11673.7],[7815.5,11828.4],[7825.6,11831.5],[7835.4,11783.5],[7845.9,11734.9],[7852.2,11703.4],[7853.8,11693.9],[7854.9,11686],[7856.3,11674.8]];CITY.rails.platforms.splice(b,1)}}
 const mean=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]
 
-// The path from Foundry Road to the footbridge of Salt River station is kept clear of garden walls
-const PATHS=[[[7371.5,1310.1],[7374.3,1302.8],[7387.8,1295.2],[7400,1296.6]]],WIDE=2
+// The path from Foundry Road to the footbridge of Salt River station, and from there along its wall to the foot of the
+// stairs, is kept clear of garden walls and bushes
+const PATHS=[[[7371.5,1310.1],[7374.3,1302.8],[7387.8,1295.2],[7400,1296.6]],[[7385.6,1286.8],[7383.9,1296.8]]],WIDE=2
 const onPath=(x,z)=>PATHS.some(p=>p.some(([a,b],i)=>{if(!i)return false;const [c,d]=p[i-1],t=clamp(((x-c)*(a-c)+(z-d)*(b-d))/((a-c)**2+(b-d)**2),0,1);return Math.hypot(c+(a-c)*t-x,d+(b-d)*t-z)<WIDE}))
 const through=CITY.wayThrough;CITY.wayThrough=(x,z)=>through?.(x,z)||onPath(x,z)
-// a yard at Newlands brewery whose walls would stand on the siding
-const YARDS=[[7570,7598,6479,6498]]
+// where garden walls would stand wrong: on the siding of a yard at Newlands brewery, and before the open front of Claremont station
+const YARDS=[[7570,7598,6479,6498],[7560,7579,7180,7304]]
 
 // Garden walls of houses beside the line, which on the map tables run on across it, stop short of it, where the
 // fence of the railway stands
@@ -53,6 +58,14 @@ for(const [,p] of CITY.rails.tracks)for(let i=1;i<p.length;i++){const [a,b]=[p[i
 const fences=new Map();for(const [,l] of CITY.railFences||[])for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/10),got=new Set();for(let k=0;k<=n;k++)got.add(cell(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n));for(const c of got){if(!fences.has(c))fences.set(c,[]);fences.get(c).push([a,b])}}
 const crosses=(p,q)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [a,b] of fences.get(cell(p[0]+i*20,p[1]+j*20))||[]){const e=[q[0]-p[0],q[1]-p[1]],f=[b[0]-a[0],b[1]-a[1]],D=e[0]*f[1]-e[1]*f[0];if(Math.abs(D)<1e-6)continue
   const t=((a[0]-p[0])*f[1]-(a[1]-p[1])*f[0])/D,u=((a[0]-p[0])*e[1]-(a[1]-p[1])*e[0])/D;if(t>=0&&t<=1&&u>=0&&u<=1)return true}return false}
+// Where a train would touch something: within m metres of the middle of a track. Houses keep their porches, balconies and
+// awnings out of it, see room() in index.html, and no garden bush grows there
+CITY.onRails=(x,z,m=2)=>{if(!wide.has(area60(x,z)))return false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of cells.get(cell(x+i*20,z+j*20))||[])if((q[0]-x)**2+(q[1]-z)**2<m*m)return true;return false}
+// The stairs from the footbridge at Salt River station end two metres from its wall, so that people can get on to them
+const flight=CITY.rails.foot.find(([,p,stair])=>stair&&Math.hypot(p.at(-1)[0]-7384.89,p.at(-1)[1]-1286.55)<.1);if(flight)flight[1].splice(-1,1,[7386.71,1287.1,0])
+// where the stairs and ramps of a station come down, less than a person's height and a bush above the ground
+const treads=CITY.rails.foot.flatMap(([w,p])=>p.slice(1).flatMap((b,i)=>{const a=p[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]))||1;return Array.from({length:n+1},(_,k)=>a.map((v,j)=>v+(b[j]-v)*k/n)).filter(([x,z,y])=>y-gnd(x,z)<2.6).map(([x,z])=>[x,z,w/2+1.1])}))
+const stays=CITY.bushStays;CITY.bushStays=(x,z,cover)=>stays(x,z,cover)&&!(wide.has(area60(x,z))&&(CITY.onRails(x,z,3.4)||onPath(x,z)||treads.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)))
 // on the line, or between it and its fence: from the track outwards the spot comes before a fence
 const onLine=(x,z)=>{let best=14,to=null;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of cells.get(cell(x+i*20,z+j*20))||[]){const d=Math.hypot(q[0]-x,q[1]-z);if(d<best){best=d;to=q}}
  if(!to)return false;if(best<CLEAR)return true

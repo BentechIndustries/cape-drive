@@ -1,14 +1,13 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// The Engen at 27 Annandale Street, Gardens, and what stands across the road from it: the church and its halls on the corner of
-// Hatfield Street and the flats beside them. Outlines come from the map. Proportions, colours and what stands where were judged by
-// eye from street and aerial pictures, none of which are in the game. Heights are estimates. Names are plain lettering, and the
-// oval on the tall sign carries the name instead of the chain's mark.
+// The Engen at 27 Annandale Street, Gardens, and the flats across the road from it. Outlines come from the map. Proportions, colours
+// and what stands where were judged by eye from street and aerial pictures, none of which are in the game. Heights are estimates.
+// Names are plain lettering, and the oval on the tall sign carries the name instead of the chain's mark.
 // The canopy, its pumps and the lettering are those of city/fuel.js. Loaded after it.
 {
 const {grid,at3,ahead,aside,up,face,box_,turned,hip,opening,flat,look,mass,gable,cross,level}=CITY.mason
 const WHITE=0xf1f0ec,BRICK=0x63402f,BLUE=0x1b378f,METAL=0x93a3ad,GLASS=0x23292d
 // s metres along the road towards the mountain from the corner of Hatfield Street, o from the middle of the side the station is on
-const spot=(s,o)=>[2724+.519*s+.854*o,1844.4+.854*s-.519*o]
+const spot=(s,o)=>[2724+.519*s+.854*o,1844.4+.854*s-.519*o],along=(x,z)=>[(x-2724)*.519+(z-1844.4)*.854,(x-2724)*.854-(z-1844.4)*.519]
 const ALONG=Math.atan2(.519,.854),ACROSS=Math.atan2(.854,-.519)
 const within=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 
@@ -64,15 +63,13 @@ function shop(){
   box_('shell',f,m,1.3,-1.4,2*DOOR,1.42,3.2,0x8f8a84,8)}}
 
 // ---------------------------------------------------------------- the forecourt
-// A low white wall with square pillars and dark railings between them, down to the last pillar on both ends
-function pillars(line,rail=true){
- let {lowWall}=CITY.forecourt;lowWall(line,.42,0xf3f2ee,8,.26)
- let post=(x,z)=>{let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.3,1.42,.46,.46,.854,-.519,C3(0xf3f2ee),8,.3);block(t,x,z,g+1.12,.1,.58,.58,.854,-.519,C3(0xfaf9f6),13);furniture.push([x,z,x,z,.24,false])}
+// A low white wall with square pillars, each under a flat pyramid, and dark railings between them, down to the last pillar on both ends
+function pillars(line){
+ let {lowWall}=CITY.forecourt;lowWall(line,.52,0xf3f2ee,8,.26);each(line,(x,z,l,r)=>{for(let n=Math.ceil(l/2.6),i=0;i<n;i++){let e=((i+.5)/n-.5)*l,X=x+e*sin(r),Z=z+e*cos(r);block(store('trim',X,Z),X,Z,gnd(X,Z)+.52,.07,l/n+.02,.34,cos(r),-sin(r),C3(0xfaf9f6),13)}})
+ let post=(x,z)=>{let g=gnd(x,z),t=store('trim',x,z);block(t,x,z,g-.3,1.5,.46,.46,.854,-.519,C3(0xf3f2ee),8,.3);block(t,x,z,g+1.18,.07,.58,.58,.854,-.519,C3(0xfaf9f6),13);level(g);turned('trim',x,z,[[.41,1.25],[.01,1.42]],4,0xfaf9f6,13,PI/4-Math.atan2(.519,.854));furniture.push([x,z,x,z,.24,false])}
  line.forEach(([x,z],i)=>{post(x,z);if(!i)return
   let [u,v]=line[i-1],l=hypot(x-u,z-v),n=Math.max(1,Math.round(l/3.1)),dx=(x-u)/l,dz=(z-v)/l
-  for(let k=0;k<n;k++){if(k)post(u+dx*l*k/n,v+dz*l*k/n);let t=(k+.5)/n*l,X=u+dx*t,Z=v+dz*t,g=gnd(X,Z)
-   if(rail)panel(store('rail',X,Z),X,Z,g+.38,g+1.02,l/n-.4,dz,-dx,C3(0x25282b),NOWIN,[17,.3,0,0],.64)
-   else block(store('trim',X,Z),X,Z,g+.72,.05,l/n-.4,.05,dz,-dx,C3(0x3a3c3e),13)}})}
+  for(let k=0;k<n;k++){if(k)post(u+dx*l*k/n,v+dz*l*k/n);let t=(k+.5)/n*l,X=u+dx*t,Z=v+dz*t,g=gnd(X,Z);panel(store('rail',X,Z),X,Z,g+.56,g+1.16,l/n-.4,dz,-dx,C3(0x25282b),NOWIN,[17,.3,0,0],.6)}})}
 // The tall blue sign: a fin whose edge towards the road runs up into a point, with the oval on its other side and white boards
 // with the prices below. a counts towards the road
 function totem(x,z){
@@ -97,38 +94,29 @@ const PAVED=[...BED.slice(1).reverse(),BED[0],YARD.at(-1),...YARD.slice(1,-1).re
 // bays: middle, and the way a car points
 const FRONT=Array.from({length:8},(_,i)=>[...spot(19.8+i*2.65,15.6),ACROSS]),BACK=Array.from({length:8},(_,i)=>{let t=6.4+i*2.65;return [2754.5+.677*t-.736*3.4,1836.8+.736*t+.677*3.4,Math.atan2(.736,-.677)]})
 // ---------------------------------------------------------------- the street in front
-// tar on the pavement, red brick by the bus stop and down the middle strip, and what is painted on the road
+// red brick by the bus stop and down the middle strip, and what is painted on the road beside the station. The crossing and the other half of
+// the road: city/annandale-corner.js
 const STRIP=[] // the edges of the middle strip, [s, towards the church, towards the station], a little inside its kerbs
 function street(){
  let {pave}=CITY.forecourt,clear=(s,o)=>roadAt(...spot(s,o))[0]>.24
- for(let s=12;s<=94;s+=3){let m=[-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
+ for(let s=25;s<=95;s+=2.5){let m=[-5.9,-6.3,-7,-7.6,-8.2,-8.8,-9.6].find(o=>clear(s,o));if(m===undefined)continue;let a=m,b=m;while(a>m-6&&clear(s,a-.1))a-=.1;while(b<m+6&&clear(s,b+.1))b+=.1;STRIP.push([s,a,b])}
  let band=(s0,s1)=>{let l=STRIP.filter(q=>q[0]>=s0&&q[0]<=s1);return l.slice(1).map(([s,a,b],i)=>[spot(l[i][0],l[i][1]),spot(s,a),spot(s,b),spot(l[i][0],l[i][2])])}
- for(let [s0,s1,kind] of [[12,60,'rust'],[60,69,'bed'],[69,81,'rust'],[81,84,'slab'],[84,94,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
+ for(let [s0,s1,kind] of [[25,60,'rust'],[60,70,'bed'],[70,82.5,'rust'],[82.5,85,'slab'],[85,95,'bed']]){let p=band(s0,s1);if(p.length)pave(p,kind)}
  let kerb=s=>{let o=6.6;while(o>4&&clear(s,o-.05))o-=.05;return o},side=(s0,s1,kind)=>{let l=[];for(let s=s0;s<=s1;s+=(s1-s0)/6)l.push(s);pave([[...l.map(s=>spot(s,kerb(s))),spot(s1,7.75),spot(s0,7.75)]],kind)}
- side(14.8,53.2,'dark');side(53.2,69.4,'rust');side(69.4,87.6,'dark')
- const line=(s0,o0,s1,o1,w,c)=>{let [x,z]=spot(s0,o0),[u,v]=spot(s1,o1);paintLine((x+u)/2,(z+v)/2,Math.atan2(u-x,v-z),hypot(u-x,v-z),w,c)},YELLOW=0xd9a431
+ side(53.2,69.4,'rust')
+ const line=(s0,o0,s1,o1,w,c)=>CITY.brush.line(spot(s0,o0),spot(s1,o1),w,c),arrow=(s,o,c,ways='a')=>CITY.brush.arrow(spot(s,o),spot(s+1,o),ways,c)
  // the bay of the bus stop, and the red line after it
  line(55.4,2.2,69.6,2.2,.12,YELLOW);line(55.4,2.2,54,4.7,.12,YELLOW);line(69.6,2.2,69.6,4.7,.12,YELLOW);line(71,4.65,86,4.65,.1,0xa8483f)
  for(let s of [58.6,66.4])for(let i=0;i<10;i++){let t=i*PI/5,r=.62,q=a=>[s+1.25*r*cos(a),3.4+r*sin(a)];line(...q(t),...q(t+PI/5),.12,YELLOW)}
- // arrows: d 1 towards the mountain, -1 towards town. turn: the way it bends, for the lane beside the strip
- const arrow=(s,o,d,c=PAINT,turn=0)=>{line(s-d*1.9,o,s+d*(turn?.6:1),o,.17,c);let tip=(a,b)=>turn?[s+d*(.6+b),o+turn*a]:[s+d*a,o+b];if(turn)line(s+d*.6,o,s+d*.6,o+turn*.5,.17,c)
-  let from=turn?.5:.9;for(let i=0;i<4;i++){let k=from+i*.24;line(...tip(k,-.5+i*.13),...tip(k,.5-i*.13),.26,c)}}
- for(let s of [47,60]){arrow(s,-11.5-.012*s,-1,PAINT,1);for(let o of [-14.2,-17.6])arrow(s,o-.012*s,-1)}
- for(let o of [-3.3,0])arrow(61,o,1)
- for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,1,YELLOW)
- // where people cross the other half, and the line the cars wait at
- for(let [s,w] of [[24.6,.12],[27.3,.12],[29.2,.3]])line(s,-10.4,s,-19.6,w,PAINT)
- // keep left: the round blue sign at the head of the strip
- {let [x,z]=spot(35.5,-7.6),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
-  let at=(a,y,o)=>[x+a*.854-o*.519,g+y,z-a*.519-o*.854],disc=(r,o,c)=>face('trim',Array.from({length:18},(_,i)=>at(r*cos(i*PI/9),2.35+r*sin(i*PI/9),o)),[-.519,0,-.854],c,13)
-  disc(.36,.06,WHITE);disc(.33,.07,0x1d55a8);face('trim',Array.from({length:18},(_,i)=>at(.36*cos(i*PI/9),2.35+.36*sin(i*PI/9),.05)),[.519,0,.854],0x8d9294,13)
-  for(let q of [[[.03,-.05],[.26,.18],[.19,.25],[-.04,.02]],[[-.2,-.2],[.14,-.13],[-.13,.14]]])face('trim',q.map(([a,y])=>at(a,2.35+y,.08)),[-.519,0,-.854],WHITE,13)
-  furniture.push([x,z,x,z,.06,false])}}
+ arrow(61.8,-4.3,PAINT,'ar');arrow(63,-1.2,PAINT)
+ for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,YELLOW)
+ // keep left: the round blue sign at the head of the strip, in the middle between its kerbs
+ {let head=STRIP.find(q=>q[0]>=35);CITY.roadSign('keep left',...spot(head[0],(head[1]+head[2])/2),ALONG,{high:2.35,thick:.09,colour:0x6f5236})}}
 CITY.annandale=()=>{
  let {word,pave,arrow}=CITY.forecourt
  pave([PAVED],'grey');pave([BED],'gravel')
- pillars([spot(15.2,8),spot(42.8,8)],false);pillars([spot(53.4,8),spot(87.6,8),[2779.6,1919.6]])
- pillars([spot(15.2,8),[2754.2,1836.6],[2776.4,1860.3]],false);pillars([[2796,1912.8],[2785.4,1926.6],[2784.5,1925.5]],false)
+ pillars([spot(15.2,8),spot(42.8,8)]);pillars([spot(53.4,8),spot(87.6,8),[2779.6,1919.6]])
+ pillars([spot(15.2,8),[2754.2,1836.6],[2776.4,1860.3]]);pillars([[2796,1912.8],[2785.4,1926.6],[2784.5,1925.5]])
  totem(...spot(41.4,10.1))
  for(let [s,o,r] of [[57,8.7,ACROSS],[69,8.7,ACROSS],[81,8.7,ACROSS],[22,12.6,ACROSS],[34.5,12.6,ACROSS]])lampPost(...spot(s,o),r)
  street();{let [x,z]=spot(62.6,7.2);box(0x2f7d4a,x,.5,z,.55,1,.5,0,ALONG);furniture.push([x,z,x,z,.3,false])} // the green bin at the bus stop
@@ -144,53 +132,8 @@ CITY.annandale=()=>{
   on('1plus|#2b86cf',(PLUS[0]+PLUS[1])/2,-.44,4.85,1.15,3.4);on('Quickshop|#4c9a2e',(QUICK[0]+QUICK[1])/2,-.5,4.35,1,4.6)
   on('Woolworths Food|#ffffff',6.8,-.22,3.24,.6,6);on('Steers|#ffffff',PLUS[1]+7.6,-.16,3.47,.6,2.1)}}
 
-// ---------------------------------------------------------------- across the road
-const CREAM=0xd8cfb8,SLATE=0x514a47
-// a block whose ridge runs along b, with a gable at both ends
-function gabled(f,a0,a1,b0,b1,y0,y1,rise,wall,type,roof,cope=wall){
- let m=(a0+a1)/2,w=a1-a0,o=.35;mass(f,a0,a1,b0,b1,y0,y1,wall,{type,top:null,sides:[2,3]})
- gable(look(f,m,b0,0),w,y0,y1,rise,.3,wall,type,cope);gable(look(f,m,b1,1),w,y0,y1,rise,.3,wall,type,cope)
- for(let s of [-1,1]){let e=w/2+o,low=y1-rise*o/(w/2),d=aside(f,s);face('shell',[at3(f,m+s*e,b0+.15,low+.12),at3(f,m+s*e,b1-.15,low+.12),at3(f,m,b1-.15,y1+rise+.12),at3(f,m,b0+.15,y1+rise+.12)],[d[0]*rise,w/2,d[2]*rise],roof,11)}}
-// the same with a gable whose top is cut off by a small slope of the roof
-function clipped(f,a0,a1,b0,b1,y0,y1,rise,wall,type,roof){
- let m=(a0+a1)/2,h=(a1-a0)/2,o=.4,cut=.62,y=y1+rise*cut,k=h*(1-cut),deep=2.1,top=y1+rise+.12,low=y1-rise*o/h
- mass(f,a0,a1,b0,b1,y0,y1,wall,{type,top:null,sides:[0,1,2,3]})
- face('shell',[at3(f,a0,b0,y1),at3(f,a1,b0,y1),at3(f,m+k,b0,y),at3(f,m-k,b0,y)],ahead(f,-1),wall,type);face('shell',[at3(f,a0,b1,y1),at3(f,a1,b1,y1),at3(f,m,b1,y1+rise)],ahead(f,1),wall,type)
- for(let s of [-1,1]){let d=aside(f,s),e=m+s*(h+o);face('shell',[at3(f,e,b0-.3,low+.12),at3(f,e,b1+.2,low+.12),at3(f,m,b1+.2,top),at3(f,m,b0+deep,top),at3(f,m+s*(k+.05),b0-.3,y+.12)],[d[0]*rise,h,d[2]*rise],roof,11)
-  face('trim',[at3(f,e,b0-.31,low+.14),at3(f,m+s*(k+.05),b0-.31,y+.14),at3(f,m+s*(k+.05),b0-.31,y-.16),at3(f,e,b0-.31,low-.16)],ahead(f,-1),0xf1eee4,13)}
- let l=ahead(f,-1);face('shell',[at3(f,m-k-.05,b0-.3,y+.12),at3(f,m+k+.05,b0-.3,y+.12),at3(f,m,b0+deep,top)],[l[0]*(top-y),deep,l[2]*(top-y)],roof,11);box_('trim',f,m,b0-.31,y-.1,2*k+.1,.04,.24,0xf1eee4,13)}
-const lancets=(f,a,b,side,list,stone)=>{let g=look(f,a,b,side);for(let [t,y,w,h] of list)opening(...g.at(t,0),y,w,h,g.uz,-g.ux,stone,{round:'point',rim:.16,nxw:2,nyw:4})}
-// the old church hall with its three pointed windows towards the junction, and the church behind it
-const HALL=grid(2718.7,1878.6,.481,.877),CHURCH=grid(2694.8,1896.4,.779,.627)
-function church(){
- let f=HALL;level(gnd(...f.at(5,3)));clipped(f,0,10.3,0,22.5,-1.4,3.9,4,CREAM,8,SLATE)
- box_('shell',f,5.15,.1,-1.4,10.5,.5,2.1,0x6f6b64,18);for(let a of [.12,10.18])for(let i=0;i<7;i++)box_('trim',f,a,.02,.75+i*.44,i%2?.5:.8,.2,.4,0xeee8d8,8)
- lancets(f,5.15,0,0,[[-1.5,1.3,.8,2.5],[0,1.3,.9,3.4],[1.5,1.3,.8,2.5]],0xeee8d8)
- for(let [a,side] of [[0,2],[10.3,3]])lancets(f,a,11.2,side,[-8.2,-4.9,-1.6,1.7,5].map(t=>[t,1.2,.85,1.9]),0xeee8d8)
- f=CHURCH;level(gnd(...f.at(8,8)));gabled(f,0,15.8,2,24.5,-2.6,5.2,5.4,CREAM,8,SLATE,0xe6dfcc)
- lancets(f,0,13,2,[-7.5,-3.7,.1,3.9].map(t=>[t,1.6,1.1,2.9]),0xeee8d8);lancets(f,7.9,24.5,1,[[-2.4,2,1,3.2],[0,2,1.2,4.4],[2.4,2,1,3.2]],0xeee8d8)
- mass(f,15.6,26.4,11.8,19.6,-2.6,3.4,CREAM,{top:null,sides:[0,1,3]});hip(f,14,26.7,11.5,19.9,3.4,3.1,SLATE,11,.01)
- let [x,z]=f.at(-.5,20.6);turned('shell',x,z,[[1.75,-3.2],[1.75,6.6],[1.95,6.7],[1.95,7]],8,CREAM);turned('shell',x,z,[[1.9,7],[1.5,8.3],[.7,9.1],[.02,9.5]],8,SLATE,11);furniture.push([x,z,x,z,1.7,false])
- // the slender spire on the ridge
- ;[x,z]=f.at(7.9,11.6);turned('shell',x,z,[[1.05,9.6],[1.05,12.2],[1.3,12.3],[.62,14.6],[.03,21.4]],8,SLATE,11)}
-// the brick hall with the white cross
-const CROSS=grid(2725.3,1902.2,.487,.873),DARK=0x8a7060
-function hall(){
- let f=CROSS,W=10.5,E=4.6;level(gnd(...f.at(5,1)));gabled(f,0,W,0,21.7,-1.2,E,1.75,DARK,20,0x77726a,CREAM)
- for(let a of [.3,W-.3])box_('trim',f,a,-.06,-1.1,.6,E+1.1,.16,CREAM,8)
- cross(f,W/2,-.12,2.1,2.7,0xf6f4ee)
- for(let [a,s] of [[0,-1],[W,1]])for(let i=0;i<6;i++){let b=.4+i*4.15;box_('trim',f,a+s*.14,b,-1.2,.36,E+1.1,.5,CREAM,8)
-  if(i<5){let g=look(f,a,b+2.08,s<0?2:3);opening(...g.at(0,0),.9,1.7,3,g.uz,-g.ux,CREAM,{round:false,rim:.12,nxw:2,nyw:3})}}
- mass(f,-13.2,.1,12.1,19.8,-1.6,4,0xe3ddcc,{top:0xcbc9c2});for(let a of [-10.4,-6.6,-2.8]){let g=look(f,a,12.1,0);opening(...g.at(0,0),1.6,1.6,1.3,g.uz,-g.ux,0xf4f1e8,{round:false,rim:.1,nxw:2,nyw:1})}}
-function palisade(line){ // white palings
- line.forEach(([x,z],i)=>{let g=gnd(x,z);block(store('trim',x,z),x,z,g-.3,1.85,.09,.09,.873,-.487,C3(WHITE),13);if(!i)return
-  let [u,v]=line[i-1],l=hypot(x-u,z-v),n=Math.ceil(l/2.6),dx=(x-u)/l,dz=(z-v)/l
-  for(let k=0;k<n;k++){let X=u+dx*l*(k+.5)/n,Z=v+dz*l*(k+.5)/n,h=gnd(X,Z);panel(store('rail',X,Z),X,Z,h+.05,h+1.5,l/n,dz,-dx,C3(0xf4f3ef),NOWIN,[17,.3,0,0],1.45);block(store('trim',X,Z),X,Z,h+1.18,.07,l/n,.04,dz,-dx,C3(0xf4f3ef),13)}
-  furniture.push([u,v,x,z,.06,false])})}
-function garden(){
- let f=CROSS;palisade([f.at(-13.35,-5.6),f.at(-6.6,-5.3)]);palisade([f.at(-2.6,-5.15),f.at(0,-5),f.at(18.3,-5),f.at(18.6,-2.1)])
- for(let [a0,a1] of [[-13.3,-6.7],[-2.5,18.2]])CITY.forecourt.lowWall([a0,a1].map(a=>f.at(a,-4.9-.045*Math.max(0,-a))),.42,0x4c3f3a,20,.24)
- for(let i=0;i<11;i++){let [x,z]=f.at(5.5+i*1.2,-3.9+.4*hash(i,2)),k=.8+.5*hash(i,5);shape(shrub,new T.Color(0x7f9a58).multiplyScalar(1+.2*hash(i,1)),x,k*.42,z,k*1.4,k,k*1.2,0,i)}}
+// ---------------------------------------------------------------- across the road. The church and its halls: city/gardens-church.js
+const CROSS=grid(2725.3,1902.2,.487,.873) // the front of the brick hall beside the flats
 // white piers with white slats between them, in front of the large flats, with an opening where cars drive in
 function slats(line){let s=store('trim',...line[0]),white=C3(0xf1f0ec);CITY.forecourt.lowWall(line,.25,0xe6e4de,8,.2);line.forEach(([x,z],i)=>{
  let pier=(X,Z)=>{let g=gnd(X,Z);block(s,X,Z,g-.3,2.05,.36,.36,.873,-.487,white,8,.3);block(s,X,Z,g+1.75,.08,.46,.46,.873,-.487,white,13)};pier(x,z);if(!i)return
@@ -200,8 +143,8 @@ function slats(line){let s=store('trim',...line[0]),white=C3(0xf1f0ec);CITY.fore
 function front(){let f=CROSS;slats([f.at(33.9,-3.9),f.at(33.7,-6.3),f.at(49,-6)]);slats([f.at(53.4,-5.9),f.at(72.4,-5.5),f.at(72.4,-2.9)])}
 
 // the strip between the two halves of the road: stones and a few dry plants, most of them in its beds of gravel
-const strip=s=>spot(s,-7.6-.02*Math.max(0,40-s))
-const bare=s=>[2730.1,1865.3,2747.7,1894.3,2724.6,1884.1,2741.7,1913.5].some((v,i,l)=>i%2===0&&hypot(strip(s)[0]-v,strip(s)[1]-l[i+1])<1.3)
+const strip=s=>spot(s,s<60?-5.4-.05*(s-26):-7.1-.04*Math.min(12,s-60))
+const bare=s=>Math.abs(s-54.9)<1.4||Math.abs(s-35.5)<1 // a lamp and a road sign stand there
 function planting(from,to){for(let s=from;s<to;s+=.8){
  let h=hash(s,4),[x,z]=strip(s),bed=s>59.5&&s<68.5||s>84.5;if(h>(bed?.75:.16)||bare(s)||roadAt(x,z)[0]<.9)continue
  x+=(hash(s,9)-.5)*2;z+=(hash(s,11)-.5)*1.2;if(roadAt(x,z)[0]<.6)continue;let k=.3+.45*hash(s,6)
@@ -212,7 +155,7 @@ CITY.local.push((area,i,j,data)=>{
  if(area!=='bowl'||i!==5||j!==3||data.annandale)return;data.annandale=true
  const at=(x,z)=>data.B.find(b=>b[5]!=='roof'&&within(x,z,b[2]))
  const model=(x,z,floors,paint,draw,shape)=>{let b=at(x,z);if(!b)return;b[0]=floors;b.paint=paint;delete b.front;delete b.roof;if(shape)b[2]=shape;b.route=true;b.draw=draw} // route: no drainpipe of its own, which would stand in the middle of a gable
- model(2785,1885,1,WHITE,shop,outline);model(2712,1886,2,CREAM,church);model(2720,1910,2,DARK,hall)
+ model(2785,1885,1,WHITE,shop,outline)
  // the flats next to the hall, and the large block with the orange roof, one row for each of its wings
  let flats={look:'flats',brick:false,wall:0x9f9d95,trim:0xe6e4dc,dark:0,kind:4,bay:3.1,frac:.4,sill:.85,head:2.35,rails:false,floors:4,high:3.1,pipes:true}
  let near=at(2729,1927);if(near)Object.assign(near,{front:{...flats,floors:3,wall:0xa6a6a1,kind:1,bay:3.6,frac:.6,rails:'solid',whole:true,reach:1.2},roof:0x56585b,wall:0xa6a6a1})
@@ -223,7 +166,9 @@ CITY.local.push((area,i,j,data)=>{
  // nothing by rule on the forecourt, on the strip or in front of the hall
  let kept=[YARD,[spot(0,-5),spot(88,-5),spot(88,-10.4),spot(0,-10.4)],[[-1,.5],[-1,-6],[20,-6],[20,.5]].map(q=>CROSS.at(...q)),[[33,-3],[33,-7],[73,-6.5],[73,-2.4]].map(q=>CROSS.at(...q))],clear=t=>!kept.some(p=>within(t[0],t[1],p))
  for(let k of ['trees','cars','walls'])if(data[k])data[k]=data[k].filter(clear)
- data.trees.push([...spot(17.6,10.6),2,12,8],[...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,i%2*2,h,5.2])) // the gum at the corner, a milkwood on the strip, and the tree at the way out
+ // no lane line beside the bay of the bus stop
+ data.marks=(data.marks||[]).filter(m=>{let [s,o]=along(m[0],m[1]);return m[4]!==.11||s<53||s>71||o<0||o>4})
+ data.trees.push([...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,CITY.kinds.LEAFY,h,5.4])) // a milkwood on the strip, and the tree at the way out. Leafy trees before the back wall, see city/trees.js
  let taken=(l,free)=>l.filter((_,i)=>!free.includes(i));data.cars.push(...taken(FRONT,[5]),...taken(BACK,[0,4]))
- let local=data.local??=[];local.push([...strip(24),26,()=>planting(9,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(9,-3),14,garden],[...CROSS.at(53,-6),24,front])})
+ let local=data.local??=[];local.push([...strip(24),26,()=>planting(25,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(53,-6),24,front])})
 }

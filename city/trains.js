@@ -81,8 +81,8 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(![...cells.values()].some(c=>c.parts.length&&Math.abs(c.x-(i+.5)*500)<400&&Math.abs(c.z-(j+.5)*500)<400))return
  let near=platforms.filter(p=>p.some(q=>Math.abs(q[0]-(i+.5)*500)<300&&Math.abs(q[1]-(j+.5)*500)<300))
  data.trees=(data.trees||[]).filter(r=>railBy(r[0],r[1])>Math.min(6,2+(r[4]||6)*.4)&&!near.some(p=>CITY.in(r[0],r[1],[p])))
- // the map has some footbridges as buildings standing on the line that the trains take
- data.B=data.B.filter(b=>{if(b[1]>350)return true
+ // the map has some footbridges as buildings standing on the line that the trains take. What is meant to be over it, like the deck of the station, stays
+ data.B=data.B.filter(b=>{if(b[1]>350||b.over)return true
   let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
   return !ways.some(([,,p])=>p.some(([u,v],k)=>{if(!k)return false;let [e,f]=p[k-1];if(Math.min(e,u)>x1||Math.max(e,u)<x0||Math.min(f,v)>z1||Math.max(f,v)<z0)return false
    let n=Math.ceil(hypot(u-e,v-f)/2);for(let t=0;t<=n;t++)if(CITY.in(e+(u-e)*t/n,f+(v-f)*t/n,[b[2]]))return true;return false}))})})
@@ -140,14 +140,14 @@ for(let p of platforms){
 { // banks where the line is above the ground, and the bridge over the N2
  let sheets=new Map(),earth=shade(0x7b7263),wall=shade(0x9a958c),W=2.2,on=q=>over.some(([a,b])=>((q.x-a[0])*(b[0]-a[0])+(q.z-a[1])*(b[1]-a[1]))*((q.x-b[0])*(b[0]-a[0])+(q.z-b[1])*(b[1]-a[1]))<0&&hypot(q.x-a[0],q.z-a[1])<70)
  for(let [old,p] of tracks){if(!p.some(q=>q[1]>line9[0][1]))continue
-  let q=joints(p,6);for(let i=1;i<q.length;i++){let [a,b]=[q[i-1],q[i]],g=gnd(a.x,a.z),h=gnd(b.x,b.z),up=Math.max(a.y-g,b.y-h);if(up<.12)continue
+  let q=joints(p,6),dip=(a,b)=>[a,b,{x:(a.x+b.x)/2,z:(a.z+b.z)/2}].some(v=>CITY.inDip?.(v.x,v.z));for(let i=1;i<q.length;i++){let [a,b]=[q[i-1],q[i]],g=gnd(a.x,a.z),h=gnd(b.x,b.z),up=Math.max(a.y-g,b.y-h);if(up<.12)continue
    let key=Math.floor(a.x/CELL)+','+Math.floor(a.z/CELL);if(!sheets.has(key))sheets.set(key,sheetOf())
-   let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
+   let o=sheets.get(key),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},open=on(mid)||dip(a,b),P=(q,s,y)=>[q.x+q.nx*s*W,y,q.z+q.nz*s*W],top=.04,c=up>1?wall:earth
    face(o,[P(a,-1,a.y+top),P(b,-1,b.y+top),P(b,1,b.y+top),P(a,1,a.y+top)],[0,1,0],earth)
    for(let s of [-1,1]){face(o,[P(a,s,open?a.y-.75:g-.5),P(b,s,open?b.y-.75:h-.5),P(b,s,b.y+top),P(a,s,a.y+top)],[a.nx*s,0,a.nz*s],c)
     if(!open&&up>.45){let [u,,v]=P(a,s*.95,0),[e,,f]=P(b,s*.95,0);solid(u,v,e,f,.1,false,false,Math.min(g,h)-1,Math.min(a.y,b.y)-.2)}}
    if(open)face(o,[P(a,-1,a.y-.75),P(b,-1,b.y-.75),P(b,1,b.y-.75),P(a,1,a.y-.75)],[0,-1,0],shade(0x6f6d69))
-   let was=i>1&&on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2}) // the walls that the bridge rests on
+   let was=i>1&&(on({x:(q[i-2].x+a.x)/2,z:(q[i-2].z+a.z)/2})||dip(q[i-2],a)) // the walls that the bridge rests on
    if(i>1&&was!==open){face(o,[P(a,-1,g-.5),P(a,1,g-.5),P(a,1,a.y),P(a,-1,a.y)],[(open?1:-1)*(b.x-a.x),0,(open?1:-1)*(b.z-a.z)],wall);let [u,,v]=P(a,-1,0),[e,,f]=P(a,1,0);solid(u,v,e,f,.15,false,false,g-1,a.y-.2)}}
   for(let [a,b] of over){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,n=q.reduce((m,o)=>hypot(o.x-x,o.z-z)<hypot(m.x-x,m.z-z)?o:m);if(hypot(n.x-x,n.z-z)>9)continue
    let key='pier';if(!sheets.has(key))sheets.set(key,sheetOf());for(let s of [-1.2,1.2]){let u=n.x+n.nx*s,v=n.z+n.nz*s;pole(sheets.get(key),u,v,gnd(u,v)-.3,n.y-.7,.7,wall);solid(u,v,u,v,.4,true)}}}
@@ -296,12 +296,17 @@ function plan(line,stops,total,from,to){
  let legs=[],t=0,s=from;for(let q of [...stops,to]){let d=q-s,v=Math.min(FAST,Math.sqrt(d*PULL)),run=d/v+v/PULL;if(d>1){legs.push({t,s,d,v,run});t+=run}s=q;if(q!==to)t+=DWELL}
  return {time:t,at:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u=clamp(u-l.t,0,l.run);let a=l.v/PULL,back=l.run-u;return l.s+(u<a?.5*PULL*u*u:back<a?l.d-.5*PULL*back*back:.5*PULL*a*a+l.v*(u-a))},
   speed:u=>{let l=legs[0];for(let k of legs)if(k.t<=u)l=k;u-=l.t;return u<0||u>l.run?0:Math.min(l.v,PULL*u,PULL*(l.run-u))}}}
-const lines_=ways.map(([name,home,p,calls])=>{
- let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home?FULL+60:FULL+250)&&s<total-(home?250:60)) // the middle of the train stops at the middle of the platform
- let w={name,home,q,total,last:mid.at(-1)};Object.assign(w,home?plan(q,mid,total,0,total-4):plan(q,mid,total,FULL+4,total+FULL));return w})
+// `turn` marks a line whose trains turn back at the last station: both ways then end at its platform, as they do in Cape Town
+const lines_=ways.map(([name,home,p,calls,turn])=>{
+ let q=joints(p,10),total=q.at(-1).s,mid=calls.map(([a,b])=>(a+b)/2+FULL/2).filter(s=>s>(home&&!turn?FULL+60:FULL+250)&&s<total-(home||turn?250:60)) // the middle of the train stops at the middle of the platform
+ let w={name,home,q,total,turn,last:turn&&!home?total-4:mid.at(-1)};Object.assign(w,plan(q,mid,total,home&&!turn?0:FULL+4,home||turn?total-4:total+FULL));return w})
 function along9(w,s){let q=w.q;if(s<=0)return q[0];let a=0,b=q.length-1;while(b-a>1){let m=(a+b)>>1;q[m].s<=s?a=m:b=m}let A=q[a],B=q[b],t=clamp((s-A.s)/(B.s-A.s||1),0,1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t,y:A.y+(B.y-A.y)*t}}
 // a set comes home, waits at its platform and leaves again; the three lines are set a third of the time apart
-const turns=[0,2,4].map((i,k)=>({out:lines_[i],home:lines_[i+1],late:k*EVERY/3}))
+// At the other end of the line `rest` is how long one stands there: the set that came in is taken off the list and the next
+// one put on it in the same place, so it has to come out at a whole number of trains.
+const turns=[0,2,4].map((i,k)=>{
+ let out=lines_[i],home=lines_[i+1],spare=out.turn?EVERY-(home.time+REST+out.time)%EVERY:0;if(out.turn&&spare<40)spare+=EVERY
+ let rest=Math.min(spare,120);return {out,home,late:k*EVERY/3,rest,stay:REST+spare-rest}})
 // A set that the player rides waits at the last station that is on the map, or short of the edge, until they are off it.
 // Whatever a set has lost that way is its lag, and the sets behind it wait too.
 const lags=new Map(),rates=new Map()
@@ -320,10 +325,11 @@ const trains9=[]
 function timetable(dt){
  hold(dt);clock9+=dt;trains9.length=0
  let late9=Math.max(0,...lags.values()),seen=new Set()
- for(let {out,home,late} of turns){let whole=home.time+REST+out.time,first=Math.floor((clock9-late-whole-late9)/EVERY)+1,last=Math.floor((clock9-late)/EVERY)
-  for(let n=first;n<=last;n++){let id=out.name+n,t=clock9-late-n*EVERY-(lags.get(id)||0);if(t<0||t>whole)continue
+ for(let {out,home,late,rest,stay} of turns){let whole=home.time+stay+out.time,first=Math.floor((clock9-late-whole-rest/2-late9)/EVERY)+1,last=Math.floor((clock9-late+rest/2)/EVERY)
+  for(let n=first;n<=last;n++){let id=out.name+n,t=clock9-late-n*EVERY-(lags.get(id)||0);if(t<-rest/2||t>whole+rest/2)continue
    seen.add(id)
-   let w=t<home.time+REST/2?home:out,u=w===home?Math.min(t,home.time):Math.max(0,t-home.time-REST)
+   let w=t<home.time+stay/2?home:out,u=w===home?Math.min(t,home.time):Math.max(0,t-home.time-stay)
+   if(rest&&w===home&&t<=0&&trains9.some(q=>q.w===out&&q.s>out.total-FULL)){lags.set(id,(lags.get(id)||0)+dt);continue} // the one before is late and still stands there
    trains9.push({id,w,s:w.at(u),v:w.speed(u)*(rates.get(id)??1)})}}
  for(let id of lags.keys())if(!seen.has(id)){lags.delete(id);rates.delete(id)}}
 let shown=new Set(),began=false
@@ -333,7 +339,7 @@ function place(x,z){
  for(let k of kinds)k.count=0;carsNow.length=0;onfoot.trains.length=0;trainMat.dusk.value=night
  let out=running(hour),now=new Set()
  for(let t of trains9){ // outside the hours no new train sets out, but one on its way runs on
-  if(!shown.has(t.id)&&began&&!out&&t.w.home&&t.s<FULL)continue;if(!shown.has(t.id)&&!out)continue
+  if(!shown.has(t.id)&&began&&!out&&t.w.home&&t.s<FULL+(t.w.turn?6:0))continue;if(!shown.has(t.id)&&!out)continue
   now.add(t.id)
   for(let c=0;c<CARS;c++){let front=t.s-c*PITCH-.21;if(front<8||front-LONG>t.w.total-8)continue // still, or already, past the edge of the map
    let a=along9(t.w,front-3.5),b=along9(t.w,front-LONG+3.5),l=hypot(a.x-b.x,a.z-b.z);if(l<4)continue

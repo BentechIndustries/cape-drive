@@ -1,0 +1,352 @@
+// The files of the game in the order they load, one on each line, by their names without city/ and .js. To add one, write its
+// name on a line of its own, where it has to load. That is all: index.html stays as it is.
+//
+//   houtbay-land                                     a file
+//   near 6600 6800 7100 7160: vineyard oval          files that only build or change what lies between these two corners, west
+//                                                    and north first. A computer runs them right there, an iPhone or iPad
+//                                                    when somebody comes near: see CITY.part in city/start.js
+//
+// Nearly every change adds a line, often several people at the same time. .gitattributes tells git to keep the lines of both
+// sides when it joins two branches, so nobody has to do that by hand. A file that stands here twice after that loads once.
+CITY.files={
+// Before the page's own code: the tables, and what the page builds the world with.
+first:`
+// the streets of each area. A new one goes last here, so that the streets of the others keep their numbers
+bowl
+camps
+bantry
+waterfront
+seal-landing
+port
+woodstock
+south
+claremont
+rhodes
+newlands-ground
+bakoven
+llandudno
+victoria
+houtbay
+tafelberg
+newlands-cricket
+railway
+signal
+east
+paarden
+kirstenbosch
+newlandsforest
+constantia
+kenilworth
+wynberg
+plumstead
+beach
+peak
+// streets and homes built by hand, and what plots, walls and pavements are made with
+spencer-road
+plots
+stairs
+slopes
+plants
+lay
+flights
+public-steps
+walls
+pavement
+road-signs
+finsbury
+villas
+strathmore-finish
+strathmore-houses
+strathmore
+homes-data
+homes
+homes-open
+south-landmarks
+mosterts-mill
+victoria-wharf
+foreshore
+hospital
+landmarks
+castle
+tree-sites
+street-trees
+trail
+// the ground and the coast. The ground of a new area goes after the last one
+land
+rondebosch-ground
+island
+table-data
+devils-peak-data
+back-table-data
+karbonkelberg-data
+constantiaberg-data
+edge
+map-view
+bakoven-land
+llandudno-land
+victoria-land
+east-land
+paarden-land
+constantia-land
+kirstenbosch-land
+kenilworth-land
+wynberg-land
+plumstead-land
+houtbay-land
+tafelberg-land
+karbonkelberg-land
+houtbay-harbour-data
+newlandsforest-land
+constantiaberg-land
+beach-land
+peak-land
+ground
+// names, places, shops and how the buildings of the tables look
+rails
+paarden-data
+newlands-rugby
+newlands-rugby-outside
+newlands-rugby-kelvin
+station
+rank
+parade
+rivers
+ponds-data
+places
+suburbs
+shops
+uses
+storeys
+fronts
+bowl-fronts
+road-kit
+kloof
+kloof-plots
+wale
+strand
+darling
+buitengracht
+fuel
+annandale
+annandale-corner
+gardens-church
+annandale-around
+stadium
+quays
+bokaap
+camps-bay
+camps-bay-road
+beach-row
+newlands-road
+camps-bay-corner
+camps-bay-drive
+victoria-road
+rondebosch
+rondebosch-main
+rondebosch-road
+rondebosch-sides
+riverside-mall
+rosendale-road
+claremont-blocks
+claremont-north
+claremont-south
+claremont-main
+vineyard-road
+riverlands
+m5-places
+paarden-places
+goods-yard-tracks
+street-kit
+wynberg-main
+main-road
+main-road-kenilworth
+kenilworth-station
+main-road-wynberg
+wynberg-village
+main-road-diep-river
+main-road-plumstead
+wynberg-station
+diep-river-stations
+plumstead-stations
+by-hand
+sunclare
+dreyer-houses
+corwen-street
+dreyer-street
+stegmann-houses
+stegmann-east
+stegmann-road
+protea-houses
+protea-road
+kingsbury
+// kerbs and road lines for all of them, then what drives and where it stops
+kerbs
+lanes-data
+lanes
+arrows
+// what drives and where it stops
+taxis
+myciti-stops
+myciti
+supercar
+v12
+stops-data
+stops
+`,
+// After it, when the world stands. Here a file can use everything in index.html.
+then:`
+// the ground and the city as the player comes near
+distance
+terrain
+mountain
+skyline
+islands
+freeway
+city
+worn-data
+who
+lions-head
+underpasses
+near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
+// places built by hand. A big landmark needs a line with "near"
+water
+ponds
+molteno
+paradise-park
+paradise-road
+thibault-bridge
+near 2600 700 3500 1800: garden-ground garden parliament garden-statues
+newlands-avenue
+near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+place-kit
+near 8330 5630 9200 6560: rondebosch-boys
+near 2470 13490 2760 13850: klein-constantia
+constantia-streets
+near 5350 9400 6450 14350: constantia-m3
+near 1700 10800 5200 14700: vineyards-data vineyards
+near 2900 12450 3450 13100: groot-constantia
+near 1780 10520 2000 10780: constantia-nek
+near 4600 10500 6250 12900: constantia-east-kit
+near 5250 11450 5750 11900: constantia-village
+near 4900 10500 6250 12700: constantia-east
+near 3850 11750 4500 12350: high-constantia
+near 6560 6800 7100 7290: vineyard feldhausen st-bernards
+bowl-towers
+camps-beach
+atlantic
+table
+paths
+devils-peak
+newlands-forest
+constantiaberg
+constantiaberg-forest
+back-table
+orangekloof-forest
+forest
+near -7400 10400 -3400 16300: karbonkelberg
+cableway
+roadside
+fynbos
+chapmans-peak
+houtbay-homes
+houtbay-ways
+uct
+observatory-pool
+// fences, directions, the harbour, the edge of the map, statues and murals
+seafront-data
+seafront
+site-fences-data
+site-fences
+gps
+harbour-data
+harbour-map
+wharf
+near 2560 -2700 8200 660: harbour seals
+near 3400 -960 3580 -750: silo
+map-edge
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
+near 7900 220 8700 1300: goods-yard
+statues
+murals
+// the car and its sounds, and the player on foot
+hero-look-data
+hero-look
+cockpit
+skid-data
+car-sounds
+splash-data
+splash
+footsteps-data
+footsteps
+flow
+limbs
+airs
+boxing
+ragdoll
+combat
+weapons
+batons
+climbers
+climbing
+ladders
+bodies
+// what the player can do, and the people who mind
+paragliding
+banner-plane
+wingsuit
+residents
+patrol
+gunfire-data
+cough-data
+pistol
+gunfire
+firearm
+knives
+spray
+armed
+response
+witnesses
+police
+doors
+own-doors
+riders
+hustle
+knock-data
+knock
+crash
+carjack
+bailout
+breakin
+garage
+boarding
+seated
+passenger
+rank-life
+rank-people
+tempers
+bystanders
+danger-data
+danger
+mall-guards
+interior
+stadium-guards
+entrances
+chasers
+near 4180 1085 4500 1255: rough-data rough
+parkour
+car-guards
+mall
+cavendish-inside
+cavendish
+warehouse
+baboon-data
+baboon-body
+baboon-moves
+baboons
+// the start screen, the buttons of a phone and the pause menu. These stay last
+aerial
+map-photo
+chooser
+touch
+pause
+`}

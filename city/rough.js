@@ -6,7 +6,7 @@
 // and what GroundUp and Daily Maverick wrote: small tents, shelters of boards, card and plastic sheets, mattresses, a fire to
 // cook on, no water and no light. Who they are follows the City's count of 2018, as in city/chasers.js. The people themselves
 // are invented. Their bodies are numbers 30 to 37 of `folk`, made by tools/people/rough.py.
-{
+;(()=>{ // nothing in here may take the name of something in the game: index.html has a patch() of its own
 const {sin,cos,PI,hypot}=Math,any=a=>a[Math.floor(Math.random()*a.length)],smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 let seed=7;const luck=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},between=(a,b)=>a+luck()*(b-a) // the same every time
 
@@ -254,7 +254,7 @@ const own={
   let turn=clamp(Math.atan2(sin(Math.atan2(person.x-h.x,person.z-h.z)-yaw),cos(Math.atan2(person.x-h.x,person.z-h.z)-yaw)),-1.15,1.15),m=smooth(o.met),idle=.16*sin(o.t*.4+h.step0)+(o.does==='hug'?.35*sin(o.t*.21):0)
   h.face.setFromAxisAngle(UP,yaw+idle*(1-m)+turn*m).multiply(tilt.setFromAxisAngle(SIDE,nod*(1-m)-(o.kind==='stand'?0:.2)*m))
   // two of them who fight are told to stop
-  if((o.look=(o.look||0)-dt)<0){o.look=1.5+Math.random()*2;if(CITY.combat.fighting().length&&near(h)<22&&o.t>(o.told||0)&&Math.random()<.35){o.told=o.t+14;CITY.tempers?.shout(h,'stop')}}},
+  if((o.look=(o.look||0)-dt)<0){o.look=1.5+Math.random()*2;if(CITY.combat.fighting().length&&near(h)<22&&o.t>(o.told||0)&&Math.random()<.35){o.told=o.t+14;CITY.tempers?.shout(h,'enough')}}},
  bones(h){
   let o=h.home9,up=h.brawl||h.rag||h.tossed;h.lift=up?0:o.lift // on the bed, or on their feet beside it
   if(o.kind==='side'&&!up)fRot[2].premultiply(tilt.setFromAxisAngle(hand.subVectors(h.q[2],h.q[1]).normalize(),.8))}, // the face in the pillow
@@ -268,11 +268,12 @@ paper.position.set(0,-50,0);spoon.position.set(0,-50,0)
 Object.assign(own,{hold:(hold=>h=>{hold(h);let o=h.home9;if(o.does==='stir'&&!h.brawl&&!h.rag&&!h.hit&&DOES.stir(o.t)[1]){let q=h.q[14];spoon.visible=true;spoon.position.set(q.x,q.y+gnd(h.x,h.z),q.z);spoon.rotation.set(0,h.yaw,0)}})(own.hold)})
 folkLoading?.then(async()=>{
  if(!folk.ready)return
- await loadFolk(CITY.roughPack,30);CITY.roughPack=null
+ await unpackFolk(CITY.roughPack,30);CITY.roughPack=null
+ if(CITY.small)for(let B of folk.slice(30,38))renderer.initTexture(B.lods[0].material.map) // they may not be seen for a long time: off to the graphics card, so that the page need not keep the pictures
  for(let {at:[x,z],r,look,kind,does,says,bed,lift} of WHO){
   let h={x,z,r,homeX:x,homeZ:z,homeLeg:0,span:0,dir:1,step:luck()*6,speed:1.2,run:false,idle:true,rest:kind==='side'?'lie':kind==='stand'?undefined:kind,bent:1,scale:between(.96,1.02),rag:null,q:Array.from({length:15},()=>new T.Vector3()),habits:{always:1},rank:0,peaceful:true,nature:'loud',manner:own}
   folkDeck.push(look);dressWalker(h);CITY.chasers.dress(h);h.girth=1;h.home9={t:luck()*30,kind,does,says,item:does==='read'?paper:null,lift:bed?bed.y+.12:lift||0}
   people.push(h);pose(h);if(bed){limbs(h);h.home9.cover=cover(bed,h)}}
 }).catch(e=>console.warn('The people under the bridges could not be loaded',e))
 CITY.rough={WHO}
-}
+})()

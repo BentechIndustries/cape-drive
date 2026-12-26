@@ -175,7 +175,7 @@ clear(S,-119,88,-45,38);clear(S,-77,-17,48,140);clear(S,-6,30,-114,-80)
  near(S,11.5,-26,5,()=>{let g=M.grid(...S.at(11.5,-25.5),...S.toWorld(1,0));clock(g,0,floorOf(S,[-33,56,-24,-11])+9.3,1.05)})
  // the quad: a round basin where the paths cross, a flagpole and benches
  near(S,12.2,3.8,4,()=>{let [x,z]=S.at(12.2,3.8);pole(0xcfc8b8,x,.3,z,4.4,.6,4.4);pole(0x35666e,x,.605,z,3.9,.03,3.9);pole(0xcfc8b8,x,.8,z,.5,1.2,.5);pole(0xcfc8b8,x,1.42,z,1.5,.14,1.5);furniture.push([x,z,x,z,2.2,false])})
- near(S,-19.8,12,3,()=>{stick(S,-22.6,12,9,.1,0xeceee9);let [x,z]=S.at(-22,12);box(0x2f5f94,x,8.1,z,1.3,.85,.03,0,Math.atan2(...S.toWorld(0,1)))});for(let d of [-12,-4,24,32])bench(S,d,1.6)
+ near(S,-19.8,12,3,()=>{stick(S,-22.6,12,9,.1,0xeceee9);let [x,z]=S.at(-21.9,12);box(0x2f5f94,x,8.1,z,1.3,.85,.03,0,Math.atan2(...S.toWorld(0,1)))});for(let d of [-12,-4,24,32])bench(S,d,1.6)
  plant(S,3,12,12,[6,11],[-28,-5]);plant(S,3,9,9,[30,-5],[72,43.5],[64,43.5],[-104,2],[-88,0],[-104,-20],[-86,-22],[-96,-38]);plant(S,6,11,3.6,[-23,52.8],[-7,52.8],[26,52.8],[44,52.8])
 }
 { // pool, courts and stands west of the big field
@@ -232,10 +232,8 @@ clear(S,92,240,-187,-97)
  // three pairs of black tennis courts beyond it
  for(let o of [150,181,212]){lay(S,4,rect(260,293,o-15,o+15));near(S,276.5,o,22,()=>{for(let s of [-1,1])tennis(sub(S,276.5+s*7.6,o,90))});lines_(S,[[260,o-15,'mesh',{h:2.4}],[293,o-15,'mesh',{h:2.4}],[293,o+15,'mesh',{h:2.4}],[260,o+15,'mesh',{h:2.4}],[260,o-15]]);clear(S,260,293,o-15,o+15)}
 }
-{ // the way in from Newlands Avenue, white walls on both sides of it
+{ // the way in from Newlands Avenue. The white walls on both sides of it are in city/newlands-road.js
  let G=frame(6611,6012.6,-30.6);gateway(G,-5.4,5.4,.4,'SACS');bare(G,-7,7,-6,12)
- let south=shift(AVENUE,-8.2),k={h:1.9,col:WHITE,piers:7},left=between(south,6572,6604.9),right=between(south,6615.4,6734);left.push(G.at(-6.15,.4));right.unshift(G.at(6.15,.4));left.unshift([6587.6,6042.4],[6577.3,6043.8]);right.push([6740.8,5938.8]) // and round the corner to the houses on both sides
- for(let l of [left,right])lines_(MAP,l.map((q,i)=>i<l.length-1?[...q,'wall',k]:q))
  plant(G,6,12,3.8,[-9,8],[9,8],[-9,15],[10,15])
 }
 

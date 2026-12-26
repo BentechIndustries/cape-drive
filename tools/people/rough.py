@@ -319,7 +319,7 @@ def build(name, c):
     q = [(P('upperleg01.L') + P('upperleg01.R')) / 2, (P('upperarm01.L') + P('upperarm01.R')) / 2 * np.array([0, 1, 1]) + np.array([0, .03, 0]), h.mid * .1 - np.array([0, gy, 0])]
     for s in 'RL': q += [P('upperleg01.' + s), P('lowerleg01.' + s), P('foot.' + s)]
     for s in 'RL': q += [P('upperarm01.' + s), P('lowerarm01.' + s), P('wrist.' + s)]
-    np.savez(OUT + f'/{name}.npz', V=V, F=F, UV=UV, PT=PT, WT=WT, PI=PI, N=N, q=np.array(q), KD=np.array(K)); Image.fromarray(atlas).save(OUT + f'/{name}.png'); print(name, len(F), 'h', round(V[:, 1].max(), 2), K, flush=True)
+    np.savez(OUT + f'/{name}.npz', V=V, F=F, UV=UV, PT=PT, WT=WT, PI=PI, N=N, q=np.array(q), K=np.array(K)); Image.fromarray(atlas).save(OUT + f'/{name}.png'); print(name, len(F), 'h', round(V[:, 1].max(), 2), K, flush=True)
 if __name__ == '__main__':
     for n, c in ROUGH.items():
         if not only or n in only: build(n, c)

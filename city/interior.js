@@ -8,7 +8,9 @@
 //   name, area            what it is called, and what the street outside is called
 //   levels, slab          floor heights from the bottom up, starting at 0, and how thick a floor is
 //   floors                names of the levels for the map
-//   doors                 {name, x, z, nx, nz, w, in, level}: a doorway in the street, the way it faces, its width, where you stand after coming in
+//   doors                 {name, x, z, nx, nz, w, in, level}: a doorway in the street, the way it faces, its width, where you stand after coming in.
+//                         One on a deck above the street has up as well, and y, the height of the deck, once that has been built
+//   cars                  parked cars inside, as in standing, and carsShow() for whether any of them can be seen
 //   escalators            {f, t, foot, top, from}: a pair along a frame, from one level to the next
 //   bounds                [x0, z0, x1, z1] of the building
 //   top(level, o)         height of the ceiling over a shop
@@ -65,14 +67,14 @@ const globe=(x,y,z,r)=>{for(let j=0;j<5;j++){let a=PI*j/5,b=PI*(j+1)/5;for(let i
 
 // ---------------------------------------------------------------- pictures, drawn here
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
-function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+function art(w,h,fn,repeat=true){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
 const slats=()=>art(64,64,(g,w)=>{g.fillStyle='#9a9fa3';g.fillRect(0,0,w,w);for(let i=0;i<4;i++){g.fillStyle='#6d7276';g.fillRect(0,i*16,w,3);g.fillStyle='#b7bcbf';g.fillRect(0,i*16+3,w,3)}})
 const sky=()=>art(512,512,(g,w)=>{let q=g.createLinearGradient(0,0,0,w);q.addColorStop(0,'#bcd9f0');q.addColorStop(1,'#e9f4fb');g.fillStyle=q;g.fillRect(0,0,w,w);for(let i=0;i<60;i++){let x=rnd()*w,y=rnd()*w,r=20+rnd()*60,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba(255,255,255,.35)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;for(let u of [-w,0,w])for(let v of [-w,0,w]){g.setTransform(1,0,0,1,u,v);g.fillRect(x-r,y-r,2*r,2*r)}g.setTransform(1,0,0,1,0,0)}})
 // shop names: 4 across and 42 down on one sheet
-const signs=[],signAt=new Map(),SIGN_W=4,SIGN_H=place.signRows||42
+const signs=[],signAt=new Map(),SIGN_W=4;let SIGN_H=42 // a place with more names asks for more rows
 function signCell(name){let k=name.toUpperCase();if(!signAt.has(k)){signAt.set(k,signs.length);signs.push(name)}let n=signAt.get(k);if(n>=SIGN_W*SIGN_H)return null;let i=n%SIGN_W,j=Math.floor(n/SIGN_W);return [i/SIGN_W,1-(j+1)/SIGN_H,(i+1)/SIGN_W,1-j/SIGN_H]}
 const signSheet=()=>art(2048,SIGN_H*48,(g,w,h)=>{let W=w/SIGN_W,H=h/SIGN_H;g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff'
- signs.forEach((s,n)=>{let f=['bold 32px Arial','32px Georgia','bold 32px Georgia','32px Arial','bold 30px "Trebuchet MS",Arial'][n*7%5];g.font=f;let t=n%3?s.toUpperCase():s,k=Math.min(1,(W-24)/g.measureText(t).width);g.save();g.translate((n%SIGN_W+.5)*W,(Math.floor(n/SIGN_W)+.52)*H);g.scale(k,1);g.fillText(t,0,0);g.restore()})},false)
+ signs.forEach((s,n)=>{let f=['bold 32px Arial','32px Georgia','bold 32px Georgia','32px Arial','bold 30px "Trebuchet MS",Arial'][n*7%5],plain=place.boards?.includes(s);g.font=plain?'bold 32px Arial':f;let t=n%3&&!plain?s.toUpperCase():s,k=Math.min(1,(W-24)/g.measureText(t).width);g.save();g.translate((n%SIGN_W+.5)*W,(Math.floor(n/SIGN_W)+.52)*H);g.scale(k,1);g.fillText(t,0,0);g.restore()})},false)
 // letters facing +-t of a frame, centred on s
 function lettering(name,f,s,t,y,h,side,w=99,colour=0xffffff,k=1.15){
  let c=signCell(name);if(!c)return;let W=Math.min(w,h*512/48),H=W*48/512,a=s+side*W/2,b=s-side*W/2
@@ -88,13 +90,19 @@ function escalator({f,t,foot,top,from=0,slung=false}){
  if(!slung)boxes.push({f,foot,dir,l,flat,rise,t})
  for(let m of [-1,1]){let mid=m*.58
   stepsOf.push({low,f,foot,dir,l,flat,rise,t:t+mid,way:m*dir})}
+ // a bar w wide and h high along points [q, height over the floor of either end] in an upright plane, with its corners cut to fit
+ let bent=(pts,u,w,h,colour)=>{
+  let turn=(a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],r=hypot(x,y);return [-y/r,x/r]}
+  let out=pts.map((p,i)=>{let a=turn(pts[i&&i-1],pts[i||1]),b=pts[i+1]?turn(p,pts[i+1]):a,k=2/((a[0]+b[0])**2+(a[1]+b[1])**2);return [(a[0]+b[0])*k,(a[1]+b[1])*k]}),R=(i,s,v)=>P(pts[i][0]+out[i][0]*h*v,u+s*w,pts[i][1]+out[i][1]*h*v)
+  for(let i=0;i<pts.length-1;i++)for(let [a,b,c,d,k] of [[-.5,.5,.5,.5,1],[-.5,-.5,.5,-.5,.7],[-.5,-.5,-.5,.5,.82],[.5,-.5,.5,.5,.82]])quad('paint',[R(i,a,b),R(i+1,a,b),R(i+1,c,d),R(i,c,d)],colour,k,null,false)
+  for(let i of [0,pts.length-1])quad('paint',[R(i,-.5,-.5),R(i,.5,-.5),R(i,.5,.5),R(i,-.5,.5)],colour,.75,null,false)}
+ // at both ends the handrail goes round in half a circle and back into the steel under the glass
+ let arc=[...Array(7)].map((_,i)=>{let a=(i/6-.5)*PI;return [.36*cos(a),.62+.36*Math.sin(a)]}),ends=[[-1,0,low],[1,l,low+UP]].map(([k,q,y])=>arc.map(([a,h])=>[q+k*a,y+h]))
  for(let u of [-1.12,0,1.12]){
-  let w=.045
-  for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l]]){
-   quad('glass',[P(a,u,rise(a)+.1),P(b,u,rise(b)+.1),P(b,u,rise(b)+.95),P(a,u,rise(a)+.95)],0xcfe0e2,1,null,true)
-   bar(P(a,u,rise(a)+.98),P(b,u,rise(b)+.98),.09,0x1c1e20);for(let e of [-w,w])bar(P(a,u+e,rise(a)+.12),P(b,u+e,rise(b)+.12),.16,0xb9bdbf)}
-  // the handrail and the steel under the glass are closed at both ends
-  for(let q of [0,l])for(let [y,h,w,c] of [[.98,.06,.06,0x1c1e20],[.12,.095,.14,0xb9bdbf]])box('paint',f,foot+dir*q-.03,foot+dir*q+.03,t+u-w,t+u+w,Math.max(rise(q)+y-h,rise(q)+.036),rise(q)+y+h,c,{hard:false})}
+  for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l]])quad('glass',[P(a,u,rise(a)+.1),P(b,u,rise(b)+.1),P(b,u,rise(b)+.95),P(a,u,rise(a)+.95)],0xcfe0e2,1,null,true)
+  for(let e of ends)for(let i=0;i<3;i++)quad('glass',[P(e[i][0],u,e[i][1]),P(e[i+1][0],u,e[i+1][1]),P(e[5-i][0],u,e[5-i][1]),P(e[6-i][0],u,e[6-i][1])],0xcfe0e2,1,null,true)
+  bent([[.3,low+.16],...ends[0],[flat,low+.98],[l-flat,low+UP+.98],...ends[1].slice().reverse(),[l-.3,low+UP+.16]],u,.09,.09,0x1c1e20)
+  bent([[-.3,low+.12],[flat,low+.12],[l-flat,low+UP+.12],[l+.3,low+UP+.12]],u,.25,.16,0xb9bdbf)}
  // a steel plate at each end, where the steps come out of the floor and go back in
  for(let [a,b] of [[-.5,.25],[l-.25,l+.5]])box('paint',f,Math.min(foot+dir*a,foot+dir*b),Math.max(foot+dir*a,foot+dir*b),t-1.09,t+1.09,rise(a),rise(a)+.035,0x8f9497,{hard:false,under:false})
  if(slung){ // hung between two floors over an opening, clad in steel on its sides and underneath
@@ -195,7 +203,7 @@ function bench(f,s,t,y){box('paint',f,s-.9,s+.9,t-.22,t+.22,y+.4,y+.47,0x9a6f45)
 // glass doors to the outside, with the light of the day behind them
 function doorway(f,s,half,out,y1=2.9,tint='day',Y=0){
  let P=(t,y,d=0)=>P3(f,s+d*out,t,Y+y),n=Math.max(2,Math.round(half*2/1.3))
- quad(tint,[P(-half,0),P(half,0),P(half,y1),P(-half,y1)],0xffffff,1,[[0,0],[.5,0],[.5,.2],[0,.2]])
+ quad(tint,[P(-half,0),P(half,0),P(half,y1),P(-half,y1)],0xffffff,1,tint==='day'?[[0,0],[.5,0],[.5,.2],[0,.2]]:[[0,0],[1,0],[1,1],[0,1]])
  for(let i=0;i<=n;i++){let t=-half+2*half*i/n;bar(P(t,0,.05),P(t,y1,.05),.1,0x2f4a50)}for(let y of [.08,1.05,y1])bar(P(-half,y,.05),P(half,y,.05),y===1.05?.05:.12,0x2f4a50)
  // a green exit sign over the middle, square to the mall
  let g=frame(...f.at(s+out*.12,0),-f.dz*out,f.dx*out),q=.75;quad('exit',[P3(g,-q,0,Y+y1+.12),P3(g,q,0,Y+y1+.12),P3(g,q,0,Y+y1+.52),P3(g,-q,0,Y+y1+.52)],0x127a43,.9,null,false);lettering('EXIT',g,0,-.03,Y+y1+.32,.34,1)}
@@ -203,21 +211,23 @@ function doorway(f,s,half,out,y1=2.9,tint='day',Y=0){
 // ---------------------------------------------------------------- putting it up
 let shutterMesh=null,scene=null,mats=null,store=null,stepMesh=null,hemi=null,lampSun=null,town=null,shoppers=[]
 function build(){
- place.build()
+ SIGN_H=place.signRows||42;place.build()
+ if(signs.length>SIGN_W*SIGN_H)console.warn(place.name+': room for '+SIGN_W*SIGN_H+' names, and there are '+signs.length)
  for(let e of place.escalators)escalator(e)
  for(let [x,z,y] of PLANTS)plant(x,z,y)
  for(let q of TABLES)table(...q)
- let basic=(map,o={})=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:map||null,...o})
+ // each picture goes to the graphics card right away, so that no two of them are held in the page at the same time
+ let basic=(map=null,o={})=>{if(map)renderer.initTexture(map);return new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map,...o})}
  mats={paint:basic(),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  for(let k in place.mats)mats[k]=basic(place.mats[k][0]())
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
  // Shapes are kept relative to the middle of the building. Thousands of metres from the origin of the map a corner is only
  // good to half a millimetre, and on the graphics card to less, so surfaces close together would flicker as the player moves.
  let [x0,z0,x1,z1]=place.bounds,X0=(x0+x1)/2,Z0=(z0+z1)/2
- for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),p=new Float32Array(b.p.length);for(let i=0;i<p.length;i+=3){p[i]=b.p[i]-X0;p[i+1]=b.p[i+1];p[i+2]=b.p[i+2]-Z0}g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(mats[k].map)g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.position.set(X0,0,Z0);m.userData.part=name;m.userData.order=scene.children.length;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
+ for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),p=new Float32Array(b.p.length),put=(q,list,n)=>g.setAttribute(q,CITY.sentOnce(new T.BufferAttribute(list,n)));for(let i=0;i<p.length;i+=3){p[i]=b.p[i]-X0;p[i+1]=b.p[i+1];p[i+2]=b.p[i+2]-Z0}put('position',p,3);put('color',new Float32Array(b.c),3);if(mats[k].map)put('uv',new Float32Array(b.u),2);g.setIndex(CITY.sentOnce(new T.BufferAttribute(new (b.p.length>196605?Uint32Array:Uint16Array)(b.i),1)));let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.position.set(X0,0,Z0);m.userData.part=name;m.userData.order=scene.children.length;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
  let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
- g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(shade,3));{let down=g.groups[3],ix=[...g.index.array];ix.splice(down.start,down.count);g.setIndex(ix)} // nobody sees them from below
  stepMesh=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),stepsOf.length*34);stepMesh.frustumCulled=false;scene.add(stepMesh);moveSteps(0)
  store=onfoot.solids.make();onfoot.solids.within(store,()=>{for(let [a,b,c,d] of solidQuads){onfoot.solids.add(...a,...b,...c);onfoot.solids.add(...a,...c,...d)}});solidQuads=[]
  crowd()}
@@ -235,8 +245,8 @@ function crowd(){
  place.crowd({walk_,person_})
  for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
  for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,e.low);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
- for(let h of shoppers)h.rank=rand()
- guardsIn()}
+ for(let h of shoppers){h.rank=rand();CITY.who?.wear(h,CITY.who.person(h.x,h.z,{mall:1}))} // the people of that suburb
+ guardsIn();watch=CITY.watch({place,scene,steps:stepsOf,guards,say})}
 // Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
 const PAST=1.9,LANE=.58
 function rideOn(h,dt){
@@ -259,7 +269,7 @@ const busy=()=>{let {opens,shuts}=place;return isShut()?0:hour<opens+2?.3+.7*(ho
 function lend(on){
  for(let o of [...lentList()])(on?scene:S).add(o)
  LU.landOn.value=on?0:1}
-const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[])]
+const lentList=()=>[...onfoot.handMeshes(),onfoot.body.root,contacts,...folk.flatMap(b=>b?b.lods:[]),...handheld,...place.cars?Object.values(fleetModels).flatMap(k=>k.flatMap(l=>l.made)):[]]
 function refresh(){let post=LEVELS[quality].post;if(scene&&scene.userData.post!==post){scene.userData.post=post;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
 function swapPeople(list){for(let h of [...CITY.combat?.brawlers||[]])CITY.combat.release(h);let was=people.splice(0);for(let h of list)people.push(h);return was}
 function start(door,spot){
@@ -273,16 +283,16 @@ function start(door,spot){
  if(shut)say(spot?'Closed. Guards are on patrol':`Closed until ${place.opens}:00. Guards are on patrol`,5)}
 function stop(){ // back to the city's own state, wherever the player goes next
  if(!site.on)return
- mall.map(false);sendHome(false);site.on=false;insideNow=null;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
-function outside(door){let [x,z]=[door.x+door.nx*2.4,door.z+door.nz*2.4];person.set(x,0,z);yaw=Math.atan2(-door.nx,-door.nz);pitch=0}
-let hold=0,pending=0,last=''
+ mall.map(false);sendHome(false);watch.reset();site.on=false;insideNow=null;shoppers=swapPeople(town);town=null;lend(false);onfoot.solids.use(null);onfoot.clearCheckpoint();onfoot.hero.x=NaN;onfoot.hero.y=GROUNDED;currentStreet='';hold=1}
+function outside(door){let [x,z]=[door.x+door.nx*2.4,door.z+door.nz*2.4];person.set(x,0,z);if(door.up&&door.y)onfoot.hero.y=door.y;yaw=Math.atan2(-door.nx,-door.nz);pitch=0}
+let hold=0,pending=0,last='',frames_=0
 function curtain(text,then){pending=1;journey.textContent=text;journey.classList.add('on');keys={}
  setTimeout(()=>{try{then()}catch(e){console.error('mall',e);if(site.on){let d=site.door;stop();outside(d)}}setTimeout(()=>{pending=0;if(!arriving)journey.classList.remove('on')},120)},90)}
 function goIn(door){curtain(place.name,()=>start(door))}
 function goOut(door){curtain(place.area,()=>{stop();outside(door);arriving=.001;CITY.hurry?.()})}
 // how far in front of a door someone is, and whether they are between its posts
 const beside=(d,x,z,ox,oz)=>{let u=x-ox,w=z-oz;return [u*d.nx+w*d.nz,Math.abs(-u*d.nz+w*d.nx)]}
-const doorOut=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,d.x,d.z);return a>-2.5&&a<far&&b<d.w/2})
+const doorOut=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,d.x,d.z);return a>-2.5&&a<far&&b<d.w/2&&Math.abs(onfoot.hero.y-(d.up?d.y??1e9:gnd(x,z)))<2.5})
 const doorIn=(x,z,far)=>place.doors.find(d=>{let [a,b]=beside(d,x,z,...d.in);return (d.level||0)===levelOf()&&a>far&&b<d.w/2+1})
 const levelAt=y=>{let l=levels().length-1;while(l&&y<heightOf(l)-1.2)l--;return l},levelOf=()=>levelAt(onfoot.hero.y)
 // Whoever gets out of the building all the same, on a plan or between two floors, is put back where they last stood on one of its floors
@@ -304,7 +314,7 @@ function keepIn(dt){
  astray=astrayAt(x,y,z)?astray+dt:0
  if(safe&&astray>.7){let [X,Z,k]=safe;astray=0;person.set(X,heightOf(k),Z);vx=vy=vz=0;onfoot.hero.x=NaN;onfoot.hero.y=heightOf(k);onfoot.clearCheckpoint()}}
 const site={
- on:false,door:null,get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
+ on:false,door:null,struck:h=>watch?.struck(h),get security(){return watch},get scene(){return scene},get doors(){return place.doors},get busy(){return !!pending},place,rooms:l=>roomsOn(l),
  inside:(x,z)=>{let [a,b,c,d]=place.bounds;return x>a&&x<c&&z>b&&z<d},
  blocked:(x,z,r)=>!onfoot.solids.free(x,z,heightOf(levelOf()),r),
  refresh,
@@ -315,16 +325,16 @@ const site={
   if(pending)return true
   if(site.on){let d=doorIn(person.x,person.z,-.5);if(d)goOut(d);return true}
   if(!walk||canEnter())return false
-  let d=Math.abs(onfoot.hero.y-gnd(person.x,person.z))<2.5&&doorOut(person.x,person.z,3.5);if(!d)return false
+  let d=doorOut(person.x,person.z,3.5);if(!d)return false
   goIn(d);return true},
  leave(){stop()},
  // where the game should pick up after a reload
  note:()=>site.on?{mall:CITY.malls.indexOf(site),door:place.doors.indexOf(site.door),at:[person.x,onfoot.hero.y,person.z,yaw,pitch]}:null,
- street:()=>{let d=site.door;return [d.x+d.nx*2.4,d.z+d.nz*2.4,Math.atan2(-d.nx,-d.nz),0,GROUNDED]},
+ street:()=>{let d=site.door;return [d.x+d.nx*2.4,d.z+d.nz*2.4,Math.atan2(-d.nx,-d.nz),0,d.up&&d.y||GROUNDED]},
  // each frame outside: walking into a door goes in
  watch(dt,x,z){
   hold=Math.max(0,hold-dt);if(!walk||pending||arriving||x<place.bounds[0]-20||x>place.bounds[2]+20||z<place.bounds[1]-20||z>place.bounds[3]+20)return
-  let d=Math.abs(onfoot.hero.y-gnd(x,z))<2.5&&doorOut(x,z,3.5);if(!d)return
+  let d=doorOut(x,z,3.5);if(!d)return
   if(!canEnter())hint.innerHTML=isShut()?`E　Sneak into ${place.name}　 ·　Closed until ${place.opens}:00`:'E　Go into '+place.name
   if(!hold&&beside(d,x,z,d.x,d.z)[0]<.9)goIn(d)},
  // each frame inside, in place of the whole of the city's
@@ -333,23 +343,27 @@ const site={
    hold=Math.max(0,hold-dt)
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt);keepIn(dt)}
    hours(dt);if(!site.on)return // shown the door
-   CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin()
-   let share=busy(),player=person
+   CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin(dt)
+   let share=busy(),player=person,clock_=++frames_
    // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
    let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
    let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
    CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
-    if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
-    if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
+    if(h.brawl){(h.move||CITY.combat.live)(h,dt);watch.arms(h);drawWalker(h);continue}
+    if(h.rag){integrateRag(h,dt);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
+    else if(h.guard&&watch.act(h,dt))h.acted=clock_;
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
+    if(h.guard)watch.arms(h)
     drawWalker(h)}
    crowdEnd()
+   for(let h of people)if(h.duty&&!h.brawl&&!h.rag&&h.acted!==clock_)watch.act(h,dt) // on their way from far off, not drawn
    if(place.shows)for(let o of scene.children)if(o.userData.part)o.visible=place.shows(o.userData.part,person.x,person.z,levelOf())
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
-   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
+   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
+   if(place.cars)showFleet([place.carsShow()?place.cars:[]])
    if(cycle9.checked)hour=(hour+elapsed/60)%24
-   clockFace();torches();dayInside();monitor9(elapsed);labels();plan()
+   clockFace();watch.gear(shut>.4);dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
    if(!pending&&!hold){let d=doorIn(person.x,person.z,3.4);if(d)goOut(d)}}
   composeFrame();watchSpeed(elapsed)}}
@@ -371,8 +385,8 @@ function hours(dt){
  if(now!==wasShut){wasShut=now;if(now){grace=60;say('The mall is closing. Please leave by the nearest exit',7)}else say(place.name+' is open',4)}
  if(now&&grace>0){let was=grace;grace-=dt;if(was>20&&grace<=20)say('Leave now, or security will see to it',5)}
  setShutters();sendHome(now)
- // knocked out by a guard: you wake up on the pavement
- if(CITY.combat?.state().out){if((isShut()||wild)&&(thrown+=dt)>1.25){thrown=0;let d=site.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
+ // knocked out: you wake up on the pavement, with nobody after you
+ if(CITY.combat?.state().out){if((thrown+=dt)>1.25){thrown=0;let d=site.door;stop();outside(d);coverJump('Security threw you out');arriving=-1.5;hold=2}}else thrown=0}
 
 // nobody but security stays behind: the shoppers are taken off the list of people until morning
 let gone=[]
@@ -381,7 +395,7 @@ function sendHome(night){
  if(people.length===guards.length)return
  let stay=people.filter(h=>h.guard||h.brawl||h.rag||gone.push(h)<0);people.length=0;people.push(...stay)}
 
-const guards=[],SEES=15,HEARS=7,CALLED=45
+const guards=[],CALLED=45
 function guardsIn(){
  let post=(f,s0,s1,t,y,at)=>{let l=s1-s0,path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+i,t));let leg=Math.floor(at*(path.length-2)),[x,z]=path[leg]
   let h={x,z,r:0,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:at<.5?1:-1,step:rand()*6,speed:1.05,run:false,idle:false,scale:1.02+rand()*.05,rag:null,up:y,guard:true,grit:4+Math.floor(rand()*3),rank:0,look3:0,q:Array.from({length:15},()=>new V())}
@@ -389,40 +403,13 @@ function guardsIn(){
   let navy=new T.Color(0x18233a),black=new T.Color(0x15171b);h.dye[1]=navy;h.dye[2]=black;h.dye[3]=black;h.dye[6]=navy
   guards.push(h);shoppers.push(h)}
  place.posts(post)}
-// Do they notice the player? In front of them in the light of the torch, or running or fighting close by
-// By day they leave everyone be, until somebody has complained about the player attacking people (city/response.js keeps count). Then,
-// at any hour, those on the same floor come from further off, and keep at it until the player is knocked out or has
-// got away from all of them.
-let wild=false
+// What they notice and do about it is in city/mall-guards.js. At night anyone in here is a burglar. By day they leave
+// everyone be, until they see the player attack somebody or somebody has complained about it (city/response.js keeps count).
+let wild=false,watch=null
 function guard(dt){
  let near=h=>!h.rag&&!(h.brawl&&!h.brawl.fights)&&Math.abs(onfoot.hero.y-h.up)<1.6&&hypot(person.x-h.x,person.z-h.z)<CALLED
- wild=!!CITY.response?.inside(dt,guards.some(near))
- if(!wild&&(!isShut()||grace>0)||CITY.combat?.state().out)return
- let on=guards.filter(h=>h.brawl?.fights&&!h.brawl.out&&h.brawl.act!=='leave').length,floor=onfoot.hero.y
- for(let h of guards){
-  if(h.rag||(h.look3-=dt)>0||h.brawl&&(h.brawl.act!=='leave'||!h.brawl.fights))continue
-  h.look3=.2
-  let dx=person.x-h.x,dz=person.z-h.z,d=hypot(dx,dz);if(d>(wild?CALLED:SEES)||Math.abs(floor-h.up)>1.6||on>3)continue
-  let r=h.yaw??h.r,ahead=(dx*sin(r)+dz*cos(r))/(d||1),noise=hypot(vx,vz)>4.2
-  if(!wild&&(!(d<1.8||ahead>.55||noise&&d<HEARS)||clearPath(h.x,h.z,person.x,person.z,.3)<1-.7/Math.max(d,.8)))continue
-  if(h.brawl){h.brawl.act='square';h.brawl.t=0}else CITY.combat.involve(h,true).wait=.7
-  if(!on)say('Security! Stop right there!',3);on++}}
-// The beam of each guard's torch, as a cone of light and a pool on the floor
-let beams=null,pools_=null
-function torches(){
- if(!beams){
-  let fade=(g,k)=>{let p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){let v=k(p.getX(i),p.getY(i),p.getZ(i));c.push(v,v*.93,v*.78)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g}
-  let m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
-  let cone=new T.ConeGeometry(1,1,20,6,true);cone.translate(0,-.5,0);cone.rotateX(-PI/2) // from the hand towards +z
-  beams=new T.InstancedMesh(fade(cone,(x,y,z)=>.03*(1-Math.min(1,z))**1.5),m,guards.length)
-  let disc=new T.CircleGeometry(1,24);disc.rotateX(-PI/2);let ring=fade(disc,(x,y,z)=>.16*(1-Math.min(1,hypot(x,z))))
-  pools_=new T.InstancedMesh(ring,m,guards.length);for(let o of [beams,pools_]){o.frustumCulled=false;o.renderOrder=4;scene.add(o)}}
- let n=0
- if(shut>.4)for(let h of guards){if(h.rag||h.brawl)continue // both hands are needed for a fight
-  let r=h.yaw??h.r,s=sin(r),c=cos(r),y=h.up
-  dummy.position.set(h.x+s*.35,y+1.15,h.z+c*.35);dummy.rotation.set(.165,r,0,'YXZ');dummy.scale.set(1.25,1.25,7);dummy.updateMatrix();beams.setMatrixAt(n,dummy.matrix)
-  dummy.position.set(h.x+s*5.2,y+.03,h.z+c*5.2);dummy.rotation.set(0,r,0,'YXZ');dummy.scale.set(1.3,1,2.6);dummy.updateMatrix();pools_.setMatrixAt(n++,dummy.matrix)}
- for(let o of [beams,pools_]){o.count=n;o.visible=n>0;o.instanceMatrix.needsUpdate=true}}
+ let called=!!CITY.response?.inside(dt,guards.some(near));wild=called&&!isShut()
+ watch.step(dt,{shut:isShut()&&grace<=0,wild})}
 
 // standing on an escalator carries you along
 function ferry(dt){
@@ -514,7 +501,7 @@ function drawPlan(){
   let turn=r.turn+(deep?PI/2:0);while(turn>PI/2+.01)turn-=PI;while(turn<-PI/2+.01)turn+=PI
   g.save();g.translate(x,y);g.rotate(turn);g.font=`bold ${size}px Arial`;lines.forEach((s,i)=>g.fillText(s,0,(i-(lines.length-1)/2)*size*1.1));g.restore()}
  let tag=(x,z,text,colour)=>{let [u,v]=at(x,z);g.font='bold 13px Arial';let w=g.measureText(text).width+16;g.fillStyle=colour;g.beginPath();g.roundRect(u-w/2,v-12,w,24,12);g.fill();g.fillStyle='#fff';g.fillText(text,u,v+1)}
- for(let d of place.doors)if((d.level||0)===l)tag(d.x+d.nx*1.5,d.z+d.nz*1.5,k>5?'Exit: '+d.name:'Exit','#007749')
+ for(let d of place.doors)if((d.level||0)===l)tag(...(d.at||[d.x,d.z]).map((v,i)=>v+1.5*(i?d.nz:d.nx)),k>5?'Exit: '+d.name:'Exit','#007749')
  if(k>3.4)for(let [x,z,name,down] of place.tags(l)){let [u,v]=at(x,z);g.fillStyle='#6b7a7d';g.font='italic bold 14px Arial';g.fillText(name,u,v+(down||0))}
  // the player, pale when on the other floor
  {let [u,v]=at(person.x,person.z);g.save();g.translate(u,v);g.rotate(-yaw);g.globalAlpha=levelOf()===l?1:.4;g.fillStyle='#1268e833';g.beginPath();g.moveTo(0,0);g.arc(0,0,44,-PI/2-.55,-PI/2+.55);g.fill();g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.fillStyle='#1268e8';g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fill();g.restore()}
@@ -524,6 +511,7 @@ mall={
  get on(){return !!insideNow},get scene(){return insideNow?.scene},get door(){return insideNow?.door},
  inside:(x,z)=>insideNow.inside(x,z),blocked:(x,z,r)=>insideNow.blocked(x,z,r),frame:(elapsed,dt)=>insideNow.frame(elapsed,dt),
  refresh(){for(let s of CITY.malls)s.refresh()},leave(){insideNow?.leave()},note:()=>insideNow?.note()||null,street:()=>insideNow.street(),
+ struck:h=>insideNow?.struck(h),get security(){return insideNow?.security},
  use:()=>insideNow?insideNow.use():CITY.malls.some(s=>s.use()),watch(dt,x,z){for(let s of CITY.malls)if(!insideNow)s.watch(dt,x,z)},
  map(on){
   if(on===mapOn)return;mapOn=paused=on;box_.hidden=!on;keys={}

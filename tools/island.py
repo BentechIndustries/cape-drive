@@ -6,11 +6,11 @@ begins where the map ends, behind the last streets that are part of it.
 Sources: Overture Maps (OpenStreetMap contributors, ODbL) for the coast, Copernicus GLO-30 for the heights.
 World axes are metres east and south of 18.385 E, 33.916 S, as in tools/city.py.
 """
-import base64, json, os
+import base64, json, os, sys
 import numpy as np, shapely
 from shapely import Polygon
 from shapely.geometry import shape
-import city, green_point as gp
+import city, green_point as gp, seafront, south_road
 from green_point import polys, world
 
 CACHE = os.environ.get('ISLAND_CACHE', '/tmp/island')
@@ -26,7 +26,7 @@ CUT = [(8040, -930), (8140, -810), (8290, -690), (8500, -290), (8570, -160), (87
        (9970, 9000), (9960, 9200), (9890, 9420), (9740, 9660), (9520, 9870), (9350, 10030), (9290, 10200), (9290, 10600), (9330, 10800), (9360, 11100), (9420, 11300), (9520, 11600),
        (9620, 11900), (9750, 12200), (9840, 12450), (9930, 12700), (10030, 12950), (10060, 13300), (10020, 13530), (9880, 13670), (9620, 13720), (9440, 13880), (9320, 14080), (9140, 14230),
        (8960, 14330), (8780, 14440), (8560, 14490), (8340, 14400), (8100, 14400), (7880, 14370), (7680, 14290), (7480, 14220), (7200, 14180), (6900, 14110), (6620, 14060), (6380, 13980), (6120, 14000),
-       (5820, 14080), (5610, 14180), (5520, 14330), (5440, 14500), (5290, 14640), (5080, 14690), (4500, 14720), (3900, 14750), (3550, 14790), (3100, 14860), (2600, 14950), (1800, 15300), (1300, 16100), (500, 16800), (-500, 16950), (-1700, 16700)]
+       (5820, 14080), (5610, 14180), (5520, 14330), (5440, 14500), (5290, 14640), (5080, 14690), (4500, 14720), (3900, 14750), (3550, 14790), (3100, 14860), (2600, 14950), (1800, 15300), *south_road.CLIFF]
 SEA = [(-9000, 16700), (-9000, -9000), (8040, -9000)]
 
 
@@ -39,14 +39,14 @@ def rows(kind, caches=(CACHE, '/tmp/city', '/tmp/city2', '/tmp/city3', '/tmp/cit
 
 
 def shore():
-    """CUT, broken up into coves and points."""
+    """CUT, broken up into coves and points. Where a coast road has a sea front, the shore of its beach takes the place of that."""
     line = shapely.LineString(CUT); l = line.length
     s = np.arange(0, l, 25); wave = sum(a * np.sin(s / w * 2 * np.pi + p) for a, w, p in ((20, 1130, 1), (13, 470, 4), (8, 210, 2), (4, 96, 5))) * np.clip(np.minimum(s, l - s) / 300, 0, 1)
     out = []
     for d, off in zip(s, wave):
         p, q = line.interpolate(d), line.interpolate(d + 1); u, v = q.x - p.x, q.y - p.y; k = np.hypot(u, v) or 1
         out.append((p.x - v / k * off, p.y + u / k * off))
-    return [*out, CUT[-1]]
+    return seafront.shore([*out, CUT[-1]])
 
 
 def outline():
@@ -103,6 +103,21 @@ def ground():
     return H
 
 
+def settled(H, main):
+    """Where the coast has moved since the last time, the new ground, and elsewhere the one that is there: the areas are built on that to the
+    centimetre, and only one with a sea front is built again after this. `island.py kenilworth wynberg` names the ones that will be, and spares the rest."""
+    path = os.path.join(city.OUT, 'island.js')
+    if not os.path.exists(path): return H
+    import area_land
+    old = json.loads(open(path).read()[len('CITY.island='):]); X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); P = shapely.points(X, Z)
+    moved = Polygon(old['ring']).buffer(0).symmetric_difference(main).buffer(-3).buffer(300)
+    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in (sys.argv[1:] or [*seafront.FRONTS, *city.SOUTH])])
+    new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P); was = area_land.unsqueezed(old['h'])
+    share = np.zeros(H.shape); share[new] = np.clip(shapely.distance(others, P[new]) / 80, 0, 1); H = np.where(new, was + (H - was) * share * share * (3 - 2 * share), H)  # no step where the two meet
+    print('ground changed at', int((new & (np.abs(H - was) > .05)).sum()), 'points of the grid')
+    return np.where(new, H, was)
+
+
 def squeezed(H):
     """A byte for each point: how far it is off the plane through three neighbours, in steps of 5 cm, plus 128. 0 is followed by
     the two bytes of a larger step, and 255 by the number of points that lie on the plane."""
@@ -130,11 +145,18 @@ def dry(main):
     town = Polygon([(2560, -1872), *first, *coast, (0, 5440), (2560, 5440)]).buffer(0)
     fjord = main.difference(harbour.buffer(5))
     hole = shapely.union_all([main.buffer(-30).difference(known), main.intersection(known.buffer(40)).difference(shapely.LineString(first + coast).buffer(61)), town, harbour, fjord.intersection(shapely.box(2560, -2700, 8040, 508))])
-    return Polygon(max(polys(hole.buffer(.6).buffer(-.6)), key=lambda p: p.area).exterior)
+    hole = max(polys(hole.buffer(.6).buffer(-.6)), key=lambda p: p.area)
+    return inlets(Polygon(hole.exterior))
+
+
+def inlets(hole):
+    """The sheet comes in as far as the promenade where a river runs out through a beach, so that the brown water of city/water.js can fade out over it."""
+    ways = [shapely.LineString(l).buffer(half + 9, cap_style='flat') for name in seafront.FRONTS for half, l in seafront.mouths(name)]
+    return Polygon(max(polys(hole.difference(shapely.union_all(ways or [Polygon()]))), key=lambda p: p.area).exterior)
 
 
 if __name__ == '__main__':
-    main, isles = outline(); H = ground(); b = squeezed(H)
+    main, isles = outline(); H = settled(ground(), main); b = squeezed(H)
     ring = lambda p, t: [[round(x, 1), round(z, 1)] for x, z in p.simplify(t).exterior.coords[:-1]]
     data = dict(x=HX, z=HZ, w=HW, n=HN, h=base64.b64encode(b).decode(), ring=ring(main, 1.5), isles=[ring(p, 1.5) for p in isles], dry=ring(dry(main), .15))
     path = os.path.join(city.OUT, 'island.js')

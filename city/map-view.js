@@ -1,5 +1,6 @@
 // What the two maps show under the streets: the island's own coast, and the lie of the land. Both come from the ground of
 // the game, so a new area appears on them by itself. The big map is drawn by paintAtlas() in index.html, the small one by draw().
+// The big one uses the relief only when it has no pictures of the city from above, which are in city/map-photo.js.
 {
 const {ring,isles}=CITY.island
 CITY.coast=[ring,...isles]

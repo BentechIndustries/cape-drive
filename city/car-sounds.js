@@ -134,5 +134,6 @@ function step(dt,far){
  loop('jet',burning?Math.min(1,.45+burning):0,.82+.3*Math.min(1,burning/1.4)+.12*pace,burning?.09:.05)
  now.on=now.burn=false;now.slip=now.lock=0}
 
+CITY.noises={RATE,noise,between,filter,wander,even,once,round} // for whatever else is made out of noise, as in city/airs.js
 CITY.carSounds={feel,land,step,state:()=>({ready,level:{...level},burning,surface,loose:now.loose,stop:voice?.i,gains:Object.fromEntries(Object.entries(loops).map(([k,o])=>[k,o.gain.gain.value]))}),clips,LOUD}
 }
