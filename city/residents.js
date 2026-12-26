@@ -3,7 +3,7 @@
 // is within 126 m. The bodies come from PEOPLE_PACK.
 //
 // h.tough: leave him alone and he minds his own business. Start on him, or run him over, and he fights until the player
-// has run well away. Nothing knocks him out; he only goes down for a moment. The rules are in city/combat.js.
+// has run well away. Nothing knocks him out but a shot in the head; he only goes down for a moment. The rules are in city/combat.js.
 //
 // h.manner changes what one person does: `pose` moves joints after pose() has set them, `bones` turns single bones,
 // `hold` places what is in the hands once the bones are known, and `away` runs instead of these while the player is too

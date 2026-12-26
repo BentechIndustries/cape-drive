@@ -134,6 +134,11 @@ const handed=new Set // the blocks of made-up homes whose pools are in there
 function basinCells(){for(;known<CITY.basins.length;known++){let ring=CITY.basins[known];for(let i=2;i<ring.length;i++)intoCells(basins,[...ring[0],...ring[i-1],...ring[i]])}return basins}
 // is there water within d of a house front? Then no stoep stands there, nor the posts of its roof
 CITY.wetBefore=(x,z,nx,nz,l,d)=>{let n=Math.ceil(l/1.2);for(let i=0;i<=n;i++)for(let k of [.3,.65,1]){let a=(i/n-.5)*l;if(CITY.wet(x+a*nz+k*d*nx,z-a*nx+k*d*nz,.1))return true}return false}
+// and whether a tree stands there: its trunk would come up through the roof of a veranda
+CITY.treeBefore=(x,z,nx,nz,l,d)=>{
+ for(let q of squares.values())if(q.data?.trees&&Math.abs(q.x-x)<HALF+l+d&&Math.abs(q.z-z)<HALF+l+d)
+  for(let t of q.data.trees)if(t[2]!==7&&t[2]!==CITY.kinds.BUSH){let X=t[0]-x,Z=t[1]-z,out=X*nx+Z*nz;if(out>-.3&&out<d+.4&&Math.abs(X*nz-Z*nx)<l/2+.4)return true}
+ return false}
 CITY.wet=(x,z,m=0)=>touches(basinCells(),x,z,m)||touches(wetCells(GP),x,z,m)||groundAt(x,z,m,wetCells)
 // open water and nothing else: a pond or a swimming pool, no courts. For city/splash.js
 CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x,z).some(d=>covers(pondCells(d),x,z))
@@ -185,6 +190,8 @@ CITY.tile=(area,i,j,data)=>{
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF
+ // no tree or bush stands in a house and comes out of its roof, unless it was planted in a court or a deck of a bigger place made by hand
+ if(data.trees)data.trees=data.trees.filter(t=>{let b=houseAt(t[0],t[1])?.o;return !b||b.open||b.draw&&b[1]>=180})
  for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
  for(let b of data.B){
   let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
@@ -594,14 +601,14 @@ function* closeOf(q){
  for(let e of solids)if(hypot(e[0]-pos.x,e[1]-pos.z)>3.4)q.closeSolids.push(solidEntry(e)) // never on top of the Golf
  yield
  // people on the pavements, more of them where there are shops
- q.people=[]
+ q.people=[];let closed=(x,z)=>CITY.keepOut?.some(l=>inside(x,z,l)) // grounds no passer-by gets into, as outlines, such as in city/genadendal-plan.js
  for(let [x,z,r,,,ahead=-.8] of [...t.lamps||[],...t.walks||[]]){ // a row of walks is like one of lamps. ahead: how far in front of the post they walk
   let dx=cos(r),dz=-sin(r),busy=roadAt(x,z)[1]?.shop,line=[];for(let i=-16;i<=16;i++)line.push([x+ahead*sin(r)+i*dx,z+ahead*cos(r)+i*dz,r+PI/2])
   for(let i=0;i<(busy?3:1);i++)if(hash(x+i*7,z)<(busy?.55:.3)){
-   let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
+   let walk=stretch(line,16+Math.round((hash(z,x+i)-.5)*20),(i-1)*.45,14),h=walk&&!walk.path.some(p=>closed(p[0],p[1]))&&spawnWalker(...walk.path[walk.base],r+PI/2,0)
    if(h){Object.assign(h,{path:walk.path,leg:walk.base,homeLeg:walk.base,along:0,shops:busy?1:0});q.people.push(h);moveIn(h)}}
   yield}
- for(let spot of t.rest||[]){let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
+ for(let spot of t.rest||[]){if(closed(spot[0],spot[1]))continue;let h=restPerson(...spot);if(h){q.people.push(h);moveIn(h)}}
  q.lights=glow;lights9.push(...glow);q.loose=loose;CITY.knock.add(loose,q)
  q.ways=barred;waySets.add(barred);yield
  for(let on of holdSets)if(on.x0<barred.x1+2&&on.x1>barred.x0-2&&on.z0<barred.z1+2&&on.z1>barred.z0-2)settlePipes(on,barred)

@@ -64,8 +64,9 @@ const front=new Set(),APART=[.16,.6],CHARGES=[7,13] // CHARGES: seconds between 
 const together=()=>{let n=fighting().filter(h=>!h.crew).length;return n<2?1:n<4?2:3}
 // blows: hits they count for, push, and whether they send someone reeling. Only a knockout makes a body go limp.
 const BLOW={punch:[1,3],front:[1,3.6,true],slide:[1,3.4,true],fly:[1,3.4,true],drop:[1,3,true],wall:[2,5.4,true],toss:[4,1,true],pull:[3,1,true],riposte:[1,3.2,true],slam:[1,1.4],stamp:[1,2.6,true],smash:[3.5,1.6,true],club:[1.7,3.2],knife:[2.1,1.3],fall:[1,1],elbow:[2.5,2.4,true],sweep:[2.5,1,true],disarm:[3,2.8,true],low:[1.5,.9,true],stomp:[3,1.2,true],vault:[2,4.4,true],thrown:[1.3,2.8],shot:[0,.5]} // slam: driven into a wall by a kick. stamp: a foot down from a wall or a ladder. smash: by the player's own hands. fall: off a roof. elbow, sweep, disarm: see BACK. low: from a crouch, into the belly. stomp: both feet from above, and STOMP more for each metre
-// What a bullet of the player's does depends on where it hits. h.vest takes part of what goes into the trunk
-const WOUND={head:99,chest:2.6,belly:2.3,leg:1.4,arm:1.1},HIT_AT={head:1.6,chest:1.3,belly:1.05,leg:.5,arm:1.25}
+// What a bullet of the player's does depends on where it hits. One in the head is enough for anybody, also for those with h.tough.
+// h.vest takes part of what goes into the trunk
+const WOUND={head:Infinity,chest:2.6,belly:2.3,leg:1.4,arm:1.1},HIT_AT={head:1.6,chest:1.3,belly:1.05,leg:.5,arm:1.25}
 const STOMP=1.1,HIGH={low:.95,slide:.6,sweep:.3,front:1.05,wall:1.2,fly:1.2,drop:1,stamp:1.6,stomp:1.4,club:1.55,knife:1.15} // HIGH: how far above their feet a blow lands, for topple()
 const fighting=()=>[...brawlers].filter(h=>h.brawl.fights&&!h.brawl.out&&h.brawl.act!=='leave')
 
@@ -171,10 +172,10 @@ function land(h,dx,dz,kind,fist){
  if(to){let [lx,lz]=looking();dx+=-lz*to*1.3;dz+=lx*to*1.3;l=hypot(dx,dz);dx/=l;dz/=l}
  if(kind==='shot')hits=WOUND[fist]*(fist==='chest'||fist==='belly'?Math.sqrt(h.vest||1):1)
  hits+=more+(kind==='stomp'?STOMP*fist:0);push=air&&hits<1?push*(.35+.5*hits):push+.22*into;if(air&&hits<.8)floors=false;if(kind==='punch'&&more){floors=true;vx*=.35;vz*=.35} // thrown at a run it sends them reeling
- let thrown=kind==='toss'||kind==='pull'||kind==='sweep'||kind==='stomp';if(!thrown&&holds(h))return 'missed' // on their way down already
+ let thrown=kind==='toss'||kind==='pull'||kind==='sweep'||kind==='stomp';if(!thrown&&hits<Infinity&&holds(h))return 'missed' // on their way down already
  if(fist==='well'||parry?.back===kind&&parry.h===h&&parry.well)hits++
  let b=h.brawl&&h.brawl.act!=='watch'?h.brawl:involve(h,willFight(h));if(kind!=='fall')alarm(h.x,h.z,h.jacker||h.robber,(!b.out&&(thrown||kind==='smash'||b.hp<=hits)?1:0)+(cut?1:0),h)
- if(b.act==='slip'&&b.t<.32&&kind!=='slide'&&kind!=='slam'&&kind!=='stamp'&&!thrown){impactSound('jump',1,h);return 'missed'} // it goes past
+ if(b.act==='slip'&&b.t<.32&&kind!=='shot'&&kind!=='slide'&&kind!=='slam'&&kind!=='stamp'&&!thrown){impactSound('jump',1,h);return 'missed'} // it goes past
  if(!b.out&&kind!=='slam')CITY.response?.hit(h) // city/response.js keeps count
  if(h.rest){b.rise={t:0,T:.75,from:h.q.map(p=>p.clone())};h.rest=null;h.yaw=h.r} // up from the bench or the towel
  let belly=kind==='low'&&(!b.fights||clock-(b.lowAt??-9)>2.6);if(kind==='low'&&!belly&&b.act!=='block')cover(h,.5,1) // once they have had one there, they look out for the next
@@ -190,7 +191,7 @@ function land(h,dx,dz,kind,fist){
  let bullet=kind==='shot',trade=(kind==='punch'||swung||kind==='front')&&!b.out&&onItsWay(h);if(trade){hits*=TRADE.gives;floors=false}
  if(belly){b.lowAt=clock;hits*=h.vest||1;b.open=clock+(h.crew?.7:1.2);b.act='stun'}
  if(kind==='punch'||swung)hits=clock<b.open?hits+.5:hits*(kind==='club'?Math.sqrt(h.vest||1):h.vest||1) // h.vest: how much of a plain punch gets through
- b.hp-=hits;b.calm=Math.max(b.calm||0,clock+.5) // no dodging right after a hit
+ b.hp=hits===Infinity?0:b.hp-hits;b.calm=Math.max(b.calm||0,clock+.5) // no dodging right after a hit
  b.taken=clock<b.open?0:clock-(b.takenAt||-9)<1.3?b.taken+1:1;b.takenAt=clock
  // nor does it always stop the swing of someone steady who has only just begun
  let swing=b.hp>0&&trade||kind==='punch'&&b.hp>0&&(b.act==='wind'||b.act==='strike')&&(b.sure||Math.random()<(h.steady??styleOf(h).steady??0))
@@ -306,11 +307,28 @@ const TOSS={hold:.14,turned:.5,free:.86,slam:.98,miss:.5} // free: the hands let
 // Both feet under the body: not in the air, in a slide or in a crouch
 const creeping=()=>hero.grounded&&!hero.slide&&(hero.sneak||hero.tall<=1.7) // up from a crouch, behind a guard who has not noticed
 const canGrab=()=>hero.grounded&&!hero.slide&&!hero.sneak&&hero.tall>1.7
+// R in front of somebody who points a pistol at the player: a lunge for it, and at any time, not only as he strikes with it.
+// sure: up to so many metres off, and with no shot about to come, it nearly always works. reach: from there on never.
+// In between it gets less likely with every step. Whoever misses is shot at from right in front.
+const SNATCH={sure:1.7,reach:2.6,tries:3.6,best:.93,least:.3,hot:.7,late:.45} // tries: from here on R is no attempt at it. hot, late: so near to a shot it is worth only that much
+function gunpoint(far=SNATCH.reach){
+ let [lx,lz]=looking(),best=null,near=far
+ for(let h of people){if(!h.pistol||h.rag||h.tossed||h.climb||CITY.armed.aims(h)<0)continue
+  let dx=h.x-person.x,dz=h.z-person.z,d=hypot(dx,dz);if(d<near&&d>.2&&(dx*lx+dz*lz)/d>.6&&Math.abs(hero.y-(h.up??ground(h.x,h.z)))<.7&&!between(h,GRAB)){near=d;best=h}}
+ return best}
+function odds(h){
+ let d=hypot(h.x-person.x,h.z-person.z),{sure,reach,best,least,hot,late}=SNATCH
+ return d>reach?0:(best+(least-best)*clamp((d-sure)/(reach-sure),0,1))*(CITY.armed.aims(h)>hot?late:1)}
+function snatch(h){
+ if(Math.random()>=odds(h)){toss={t:0,h:null,late:true,shy:h};impactSound('run',4,person);return}
+ involve(h,true);earn(FOCUS.good);hitBack(h,true,'disarm')
+ if(hero.dodge){let d=hero.dodge,l=Math.max(0,d.go*d.T-.15);d.T=.15;d.go=Math.min(9,l/d.T)}} // there before he can pull it back
 let parried=false // the last counter was a parry, though it could have been a throw
 function grab(){
  if(!free()||kick)return
  if(!canGrab()){let h=creeping()&&turned();if(h?.guard){hero.sneak=false;pull(h)}return}
- let h=catchable();if(!h&&(h=turned())){pull(h);return}
+ let h=catchable(),gun=!h&&!threat()&&gunpoint(SNATCH.tries);if(gun){snatch(gun);return}
+ if(!h&&(h=turned())){pull(h);return}
  toss={t:0,h};if(!h)return
  let when=timing(h),away=Math.atan2(person.x-h.x,person.z-h.z)
  if(when==='none'){toss={t:0,h:null,late:true};impactSound('run',4,person);return} // the hands close on nothing, and the blow is still on its way
@@ -652,7 +670,8 @@ function gripAt(t){
 function throwStep(dt){
  if(toss.back)return pullStep(dt)
  let k=toss,h=k.h;k.t+=dt
- if(!h){let o=k.t<.35&&turned();if(o)pull(o);else if(k.t>TOSS.miss)toss=null;return} // pressed a moment early still counts from behind
+ if(k.shy){if(k.t>.16){let o=k.shy;k.shy=null;k.missed=true;CITY.armed.startle(o);CITY.response?.hit(o)}return} // the hands close on nothing, and he pulls the trigger
+ if(!h){let o=!k.missed&&k.t<.35&&turned();if(o)pull(o);else if(k.t>TOSS.miss)toss=null;return} // pressed a moment early still counts from behind
  if(!walk||h.rag||h.brawl?.act!=='tossed'){endToss();return}
  if(k.t<.1)aim(k) // the keys still count for a moment after R
  vx=vz=0;let t=k.t,q=smooth((t-TOSS.hold)/(TOSS.turned-TOSS.hold))
@@ -1706,7 +1725,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #hurt9,#dark9{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt9{z-index:3;background:radial-gradient(ellipse at center,transparent 42%,#a5150bb0 100%)}
 #side9 i{position:absolute;z-index:3;pointer-events:none;top:24%;height:52%;width:9%;opacity:0}#side9 i:first-child{left:0;background:radial-gradient(ellipse at left,#ffb02ecc,transparent 70%)}#side9 i:last-child{right:0;background:radial-gradient(ellipse at right,#ffb02ecc,transparent 70%)}
 #dark9{z-index:8;background:#0b1114;display:flex;align-items:center;justify-content:center;font:italic 900 34px Arial}
-#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9[hidden],#ring9[hidden]{display:none}
+#catch9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#2cb67d;color:#14252a;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#catch9.bold{background:#ffb02e}#catch9[hidden],#ring9[hidden]{display:none}
 #ring9{--sign:#fff;position:absolute;left:50%;top:60%;width:180px;height:180px;margin:-90px 0 0 -90px;z-index:4;pointer-events:none;overflow:visible}#ring9 circle{fill:none;stroke:var(--sign);stroke-width:4;filter:drop-shadow(0 0 1.5px #000)}#ring9 .spot{fill:#14252ab0;stroke-width:3}#ring9 .core{stroke:none;fill:var(--sign);opacity:0}#ring9 text{font:bold 24px Arial;fill:var(--sign);text-anchor:middle}#ring9 .key{transition:transform .06s ease-out}
 #ring9.now{--sign:#ff2a1f}#ring9.now .key{transform:scale(1.4)}#ring9.now.best .key{transform:scale(1.62)}#ring9.now .core{opacity:1}#ring9.now text{fill:#fff}#ring9.now .spot{stroke:#fff}
 #ring9.late{--sign:#9fabb0}#ring9.late .key{transform:scale(.82)}#ring9.late .edge{stroke-dasharray:5 5}#ring9.button text,#ring9.button .core{display:none}#ring9.button .spot{fill:none}#ring9.button{position:fixed;margin:0;top:0;left:0;z-index:9}
@@ -1769,7 +1788,8 @@ function draw(dt,elapsed){
  if(Math.abs(red-shownHurt)>.004||!red&&shownHurt)hurtBox.style.opacity=shownHurt=red
  if(dark!==shownDark){darkBox.style.opacity=shownDark=dark;darkBox.textContent=dark?out.word||'Knocked out':''}
  let able=walk&&!out&&!toss&&!parry&&!kick&&canGrab(),next=able?threat():null;ring(next);glint(next);drawFocus()
- let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'';if(catchBox.hidden===!!soon)catchBox.hidden=!soon
+ let soon=(able?!next&&turned():walk&&!out&&!toss&&!parry&&!kick&&creeping()&&turned()?.guard)?'R　Pull down':'',gun=able&&!next?gunpoint():null,bold=!!gun&&odds(gun)<.6;if(gun)soon=bold?'R　Grab the gun　 ·　Risky':'R　Grab the gun'
+ catchBox.classList.toggle('bold',bold);if(catchBox.hidden===!!soon)catchBox.hidden=!soon
  if(soon&&catchBox.textContent!==soon)catchBox.textContent=soon}
 // Bitten, or hit by something that did not come from the player, along (dx, dz): nobody is angry with anybody for it, and the police don't come
 function maul(h,dx,dz,much){
