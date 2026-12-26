@@ -9,14 +9,15 @@
 // It only builds: it plants, clears and moves nothing. What comes back:
 //  local: pieces for data.local of a square, each [x, z, reach, draw], on(x, z, m): whether a point is on the way, or within m
 //  of it, steps: how many there are, climb: how far up they go, foot and head: the ends of the line, y(x, z): the height of
-//  the way there, NaN beside it.
+//  the way there, NaN beside it, tread: how deep the steps are, lift: how far over the ground the way begins.
 // Options, with left and right as seen going up:
 //  look: 'concrete' | 'brick' | 'stone', or [colour of the treads, of the risers, of the kerbs, facade type of the kerbs]
 //  rail: a pipe handrail, 'left' | 'right' | 'middle' | 'both'
 //  kerb: how high the kerbs stand over the edges of the treads, 0 for none, kerbs: 'left' | 'right' for one side only
 //  flights: how many steps go up between two landings, as one number or as a list from the bottom up
 //  path: the colour of the path where there are no steps. Left out, the ground stays as it is
-//  tread: how deep a step is, .3 m if left out. With .25 a flight climbs two metres in three
+//  tread: how deep a step is. Left out it is .3 m, or down to .22 where the hill is so steep that the way would otherwise begin in
+//  the air. With .25 a flight climbs two metres in three
 //  deck: false leaves out the floor that carries wheels and people who are not the player
 //  open: (x, z) => true where another way joins this one from the side: neither kerb nor handrail stands there
 //  least: how far it has to climb, in metres. Where the ground gives it less, nothing is built and the ground stays as it is
@@ -36,7 +37,7 @@ function bar(p,q,w,colour){
  d.divideScalar(l);let u=new T.Vector3(d.z,0,-d.x);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();let v=new T.Vector3().crossVectors(d,u),h=w/2
  for(let [a,b] of [[u,v],[v,u],[u.clone().negate(),v],[v.clone().negate(),u]]){let P=(o,s)=>[o[0]+a.x*h+b.x*h*s,o[1]+a.y*h+b.y*h*s,o[2]+a.z*h+b.z*h*s];face([P(p,-1),P(q,-1),P(q,1),P(p,1)],[a.x,a.y,a.z],colour,13,[[0,5],[l,5],[l,5+w],[0,5+w]])}}
 
-return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread=.3,deck=true,open,least=0}={})=>{
+return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,path,tread,deck=true,open,least=0}={})=>{
  // ---- the line, from the bottom up, without points that lie on top of each other
  let line=points.filter((p,i)=>!i||hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.05).map(p=>[p[0],p[1],p[2]]),foot=([x,z,y])=>y??gnd(x,z)
  if(foot(line[0])>foot(line.at(-1)))line.reverse()
@@ -57,9 +58,11 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
 
  // ---- the ground: the highest across the way, then nowhere steeper than steps can be
  let N=Math.max(2,Math.ceil(L/STEP)),ds=L/N,built=s=>{let i=part(s),y=line[i][2],to=line[i+1][2];return y===undefined||to===undefined?-1e9:y+(to-y)*(s-at[i])/(at[i+1]-at[i])}
- let G=Array.from({length:N+1},(_,i)=>Math.max(built(i*ds),...[-half,0,half].map(o=>gnd(...P(i*ds,o))))),E=[...G]
- for(let i=1;i<=N;i++)E[i]=Math.max(E[i],E[i-1]-ds*RISE/tread)
- for(let i=N-1;i>=0;i--)E[i]=Math.max(E[i],E[i+1]-ds*RISE/tread)
+ let G=Array.from({length:N+1},(_,i)=>Math.max(built(i*ds),...[-half,0,half].map(o=>gnd(...P(i*ds,o))))),E
+ let settle=()=>{E=[...G]
+  for(let i=1;i<=N;i++)E[i]=Math.max(E[i],E[i-1]-ds*RISE/tread)
+  for(let i=N-1;i>=0;i--)E[i]=Math.max(E[i],E[i+1]-ds*RISE/tread)}
+ if(tread)settle();else for(tread of [.3,.27,.25,.22]){settle();if(E[0]-G[0]<.3)break}
  let high=s=>{let k=clamp(s/ds,0,N),i=Math.min(N-1,Math.floor(k));return E[i]+(E[i+1]-E[i])*(k-i)}
  // stretches that climb, that go down again and that are flat: 1, -1 and 0
  let w=Math.max(1,Math.round(1.5/ds)),kind=E.map((_,i)=>{let a=Math.max(0,i-w),b=Math.min(N,i+w),k=(E[b]-E[a])/((b-a)*ds);return k>FLAT?1:k<-FLAT?-1:0}),runs=[]
@@ -96,7 +99,7 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
   edge=edge.filter((q,i)=>!i||q[0]>edge[i-1][0]+.001)
   rows.push({kind,l,up,g,edge,end,slope:between(edge)})})
  function between(edge){return q=>{let i=1;while(i<edge.length-1&&edge[i][0]<q)i++;let [a0,h0]=edge[i-1],[a1,h1]=edge[i];return h0+(h1-h0)*(q-a0)/(a1-a0)}}
- function risers(s,kind,y0,y1,foot){tops.push({riser:true,a:s,b:s,kind,y0:foot?y0-.4:y0,y:y1})}
+ function risers(s,kind,y0,y1,foot){tops.push({riser:true,a:s,b:s,kind,y0:foot?Math.min(y0-.4,...[-half,0,half].map(o=>gnd(...P(s,o))-.3)):y0,y:y1})}
 
  // a stretch o to the right of the line, cut where another way joins: [from, to, open]
  let openings=(a,b,o)=>{
@@ -154,5 +157,5 @@ return Object.assign((points,width,{look='concrete',rail,kerb=.1,kerbs,flights,p
   let dx=(u-x)/l,dz=(v-z)/l,m=half+2;deckCells.add(Math.min(x,u)-m,Math.min(z,v)-m,Math.max(x,u)+m,Math.max(z,v)+m,{x,z,u,v,dx,dz,l,w:width,y0:y0-.02,y1:y1-.02,h0:9,h1:9,n:-1,name:'',fill:true,a:.1,b:.1,ax:dz,az:-dx,bx:dz,bz:-dx})}
  // how far along the line a point is and how far to its right
  let nearest=(x,z)=>{let best=[1e9,0];for(let i=0;i<n;i++){let [a,b]=line[i],[c,d]=line[i+1],l=at[i+1]-at[i],t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/l/l,0,1),e=hypot(x-a-(c-a)*t,z-b-(d-b)*t);if(e<best[0])best=[e,at[i]+l*t]}return best}
- return {local,steps,climb,foot:line[0],head:line[n],on:(x,z,m=0)=>nearest(x,z)[0]<=half+m,y(x,z){let [o,s]=nearest(x,z);if(o>half)return NaN;let f=floors.find(q=>s>=q[0]-.001&&s<=q[1]+.001);return f?f[2]+(f[3]-f[2])*(s-f[0])/(f[1]-f[0]):gnd(x,z)}}},{face,bar})
+ return {local,steps,climb,tread,lift:E[0]-G[0],foot:line[0],head:line[n],on:(x,z,m=0)=>nearest(x,z)[0]<=half+m,y(x,z){let [o,s]=nearest(x,z);if(o>half)return NaN;let f=floors.find(q=>s>=q[0]-.001&&s<=q[1]+.001);return f?f[2]+(f[3]-f[2])*(s-f[0])/(f[1]-f[0]):gnd(x,z)}}},{face,bar})
 })()

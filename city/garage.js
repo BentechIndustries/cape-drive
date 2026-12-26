@@ -26,6 +26,7 @@ const DRIVES={
  bakkie:{name:'bakkie',pull:7.1,fade:.075,top:34,brakes:.82,grip:.84,lock:1.05,sway:1.05,geared:.94,mass:1950,tone:.74,loud:1.1},
  halfton:{name:'small bakkie',pull:6.4,fade:.065,top:32,brakes:.86,grip:.84,lock:1,sway:.85,geared:.88,mass:1000,tone:.97,loud:1.05},
  taxi:{name:'minibus taxi',pull:5.8,fade:.065,top:30,brakes:.78,grip:.8,lock:1.12,sway:1.25,geared:.9,mass:2300,tone:.7,loud:1.15},
+ sixty60:{name:'Sixty60 bike',pull:5.6,fade:.09,top:26,brakes:.85,grip:.95,lock:.6,sway:.8,geared:.78,mass:220,tone:1.38,loud:.8}, // the rest of it is in city/bike-ride.js
  supercar:{name:'supercar',pull:17,fade:.1,top:62.5,brakes:1.25,grip:1.25,lock:1.05,sway:.35,geared:1,mass:1770,tone:1,loud:.85,slick:.6,alarm:true,
   shifts:[0,14,22,30.5,39,47.5,56,Infinity],full:[1,14,22,30.5,39,47.5,56,64]}}
 const IDLE=1,LIMIT=9.25 // thousands of turns a minute, of the supercar
@@ -34,6 +35,7 @@ const body=new T.Group(),seat=new T.Group() // what leans, and in it everything 
 body.add(seat)
 function spec(kind){
  if(specs[kind])return specs[kind]
+ if(CITY[kind]?.saddle)return specs[kind]={kind,...DRIVES[kind],half:FLEET[kind].half,axles:FLEET[kind].axles,body,...CITY[kind].saddle()}
  let d=FLEET[kind],[W,L]=d.half,t=W-(d.flare||0)*.4-.115,[f,b]=d.axles,S9=Math.max(...d.side.map(q=>q[1])),tall=Math.max(...d.rail.map(q=>q[1]))
  let off=[S9*.42-.34,d.belt+.02-.875,d.cowl+.775],{EYE}=CITY.camera
  return specs[kind]={kind,...DRIVES[kind],half:[W,L],track:t,axles:d.axles,points:[[-t,f],[t,f],[-t,b],[t,b]].map(([x,z])=>({x,z})),
@@ -157,6 +159,7 @@ function take(o,ready){
  if(force)force.steal()
  else if(o.left){o.kit=null;drop(o)}
  else if(standing.includes(o))away(o)
+ else if(o.kind==='sixty60')CITY.sixty60.unseat(o) // and whoever sits on it
  else if(!CITY.rank?.remove(o))CITY.traffic.remove(o)
  mine=was;dress();CITY.seated?.move(o,mine);put(was.x,was.z,r+PI,y)
  if(stop)CITY.riders.stolen(stop,mine);else if(was.run[3]<0)CITY.riders.stolen(null,mine)
@@ -164,7 +167,7 @@ function take(o,ready){
  if(how==='lock')broken(mine)
  return getIn(ready)}
 // `mine` becomes the car that everything in index.html drives
-function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);fit();onfoot.movers.push(moversEntry);roll=0;turns=3.8} // it roars once as it starts
+function dress(){ours=spec(mine.kind);body.position.y=0;cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);fit();onfoot.movers.push(moversEntry);roll=0;turns=3.8} // it roars once as it starts
 function getIn(ready){boarding=true;enter();boarding=false;if(!ready)CITY.board?.getIn();best=null;show();return !walk}
 // For the saved game (save9 in index.html): note() is what to remember of the cars, and resume() puts them back: the one the player
 // drives, those they left somewhere, and the Golf where it stood.
@@ -286,7 +289,7 @@ function golfAgain(){
 // Once a frame from poseCar. The model is one of many of its kind, so it leans as a whole, with everything in it.
 const all=new T.Matrix4()
 function pose(){
- car.updateMatrix();body.updateMatrix();all.multiplyMatrices(rig.matrix,car.matrix).multiply(body.matrix)
+ ours.tilt?.(lastDt,mine);car.updateMatrix();body.updateMatrix();all.multiplyMatrices(rig.matrix,car.matrix).multiply(body.matrix)
  let R=FLEET[mine.kind].wheel,go=walk&&!CITY.bail?.rolling?0:v*lastDt,e=all.elements,m=mine.matrix
  if(hypot(m[12]-e[12],m[14]-e[14])>.004||Math.abs(m[0]-e[0])>.0005||Math.abs(m[13]-e[13])>.004){mine.s=++moves;m.set(e);if(mine.kit){mine.kit.matrix.copy(all);mine.kit.matrixWorldNeedsUpdate=true}}
  mine.x=pos.x;mine.z=pos.z;mine.r=turned(a-PI);mine.speed=0
@@ -319,9 +322,11 @@ function near(){
  let see=(o,how,y)=>{if(Math.abs(hero.y-y)>1.2)return;let d=gap(o);if(d<most){most=d;found={o,how,d}}}
  for(let o of close)if(o.active!==false&&o.matrix&&!(o.run?.[3]>0))see(o,'drive',o.matrix[13])
  for(let o of nearbyCars){
-  if(o.kind==='bus'||o.kind==='sixty60'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
+  if(o.kind==='bus'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
+  if(o.kind==='sixty60'){see(o,'drive',o.matrix[13]);continue} // also with its rider on it
   if(CITY.patrol?.of(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
   if(!(o.run?.[3]>0))see(o,'drive',o.matrix[13]);else if(o.kind==='taxi'&&!o.stop)see(o,'taxi',o.matrix[13])}
+ for(let o of CITY.sixty60.fallen||[])if(!(o.going<1))see(o,'drive',o.matrix[13])
  for(let o of CITY.taxis.waiting)if(o.kind==='taxi'&&o.active!==false&&o.matrix&&!o.stop&&o.run[3]>0)see(o,'taxi',o.matrix[13])
  if(golf)see(golf,'drive',golf.y)
  if(!found){let o=canEnter()||CITY.riders.candidate()?null:CITY.passenger?.coming();return o?{o,how:'hail',d:0}:null}
@@ -378,6 +383,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
 const box=document.getElementById('take9');let shown='',told=0
 function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
 const nameOf=o=>o.golf?'the Golf':'the '+((CITY.patrol?.of(o)?.rules||CITY.patrol?.named(o.force))?.name||DRIVES[o.kind].name)
+const verb=o=>o?.kind==='sixty60'?'Ride ':'Drive '
 const toOf=o=>o.rank&&o.phase==='load'?' to '+o.bay.name:'' // at the rank above the station every lane has its route
 // A car that has to be broken into says nothing. That E starts on it, and lets go of it again, is for the player to find out
 const secret=()=>CITY.breakin.on||best?.how==='drive'&&!!guard(best.o),offer=()=>secret()?null:best
@@ -385,10 +391,10 @@ function show(){
  if(told>0&&!press9&&!offer())return
  told=0
  let q=press9?.how==='taxi'?press9:offer(),text=!q?'':q.how==='drive'?nameOf(q.o):q.how,far=text==='taxi'&&toOf(q.o),E=showTouch.checked?'':' E',one=E?'E　':'' // a finger has no E
- if(text+far+E!==shown){shown=text+far+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along${far}</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':'Drive '+text}</b></span>`}
+ if(text+far+E!==shown){shown=text+far+E;box.hidden=!text;if(text)box.innerHTML=text==='taxi'?`<span><b>Tap${E}　Ride along${far}</b></span><span><i></i><b>Hold${E}　Hijack</b></span>`:`<span><b>${one}${text==='hail'?'Wave down the taxi':verb(q.o)+text}</b></span>`}
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
- lastDt=dt;told-=dt;wail(dt);if(flash)greet(dt)
+ lastDt=dt;ours.hurl?.();told-=dt;wail(dt);if(flash)greet(dt)
  if((look-=dt)<=0){look=.1;close=walk?standing.filter(o=>Math.abs(o.x-person.x)<5&&Math.abs(o.z-person.z)<5):[]}
  if(close.some(o=>DRIVES[o.kind]?.full))CITY.v12.work() // so that it can be heard as soon as the engine catches
  if(press9)held(dt)
@@ -403,10 +409,10 @@ return {say,keep,stow,mend,begin,guard,press,release,step,away,shift,pose,reset,
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
   let q=offer(),home=(favourite==='golf'?'Golf':'Supercar')+'　'+far(ownCar()||pos)+(walk&&golfFar()>HERE?'　 ·　H　Call it':'')
-  if(q)return q.how==='hail'?'E　Wave down the taxi':q.how==='taxi'?'Tap E　Ride along'+toOf(q.o)+'　 ·　Hold E　Hijack':'E　Drive '+nameOf(q.o)
-  return secret()?home:isOwn()&&ours===GOLF?undefined:canEnter()?'E　Drive '+(mine?nameOf(mine):'the Golf'):home},
+  if(q)return q.how==='hail'?'E　Wave down the taxi':q.how==='taxi'?'Tap E　Ride along'+toOf(q.o)+'　 ·　Hold E　Hijack':'E　'+verb(q.o)+nameOf(q.o)
+  return secret()?home:isOwn()&&ours===GOLF?undefined:canEnter()?'E　'+verb(mine)+(mine?nameOf(mine):'the Golf'):home},
  // the word on the button of the touch screen, and what it does, see city/touch.js. No word: the plain button
- button(){let q=CITY.passenger?.on?'stop':secret()?'secret':best?.how;return q&&{secret:[''],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
+ button(){let q=CITY.passenger?.on?'stop':secret()?'secret':best?.how;return q==='drive'&&best.o.kind==='sixty60'?['Ride','Ride the bike']:q&&{secret:[''],stop:['Get off','Ask the driver to stop'],taxi:['Ride','Ride along, or hold to hijack'],hail:['Wave','Wave down the taxi'],drive:['Get in','Get in the car']}[q]},
  // what stands in the way of traffic: the Golf, and cars left in the road
  get blocks(){let list=golf?[golf]:[];for(let o of left)list.push(Object.assign(o,{y:o.matrix[13]}));return list},
  // the colour of the supercar that is there to be stolen

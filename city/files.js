@@ -11,6 +11,8 @@
 CITY.files={
 // Before the page's own code: the tables, and what the page builds the world with.
 first:`
+// notes what goes wrong from here on
+crash-log
 // pieces of shader that many materials share
 graphics
 // the streets of each area. A new one goes last here, so that the streets of the others keep their numbers
@@ -363,6 +365,7 @@ crash
 carjack
 bailout
 breakin
+bike-ride
 garage
 home-garage
 boarding

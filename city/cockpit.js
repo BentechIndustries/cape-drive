@@ -100,7 +100,7 @@ let lit=0,revving=0,heave=0,side=0,was=0,rate=0
 const LINED=new T.Color(0x54575b),toward=(from,to,dt,k)=>from+(to-from)*(1-Math.exp(-dt*k))
 function pose(dt){
  // within: how far the eyes are in the car. Something between none and all of the way while they get in or out, see city/boarding.js
- let within=CITY.board?.inside??+(view===INSIDE&&!walk),on=within>0,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
+ let within=ours.bike?0:CITY.board?.inside??+(view===INSIDE&&!walk),on=within>0,golf=ours===GOLF // another car has its own dashboard, see city/garage.js
  room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on&&!ours.wheel;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
  if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=there+(here*(.14+.86*skyU.day.value)-there)*within
  if(within!==lit){lit=within;carMats.lining.color.setHex(0x17181a).lerp(LINED,within)}
@@ -121,7 +121,7 @@ function look(dt){
  let back=clamp((Math.abs(orbit)-1.2)/.9,0,1);back*=back*(3-2*back)
  let {body,seat}=ours,E=seat||EYE;body.updateWorldMatrix(true,false)
  cam.position.set(E.x+side-.2*back,E.y-.01*Math.abs(side)/.035,E.z+heave-.06*back).applyMatrix4(body.matrixWorld)
- turnQ.setFromRotationMatrix(body.matrixWorld);spin.set(pitch-.1,orbit+clamp(steer,-.5,.5)*.16,0)
+ turnQ.setFromRotationMatrix(body.matrixWorld);spin.set(pitch-(ours.bike?.3:.1),orbit+clamp(steer,-.5,.5)*.16,ours.bike?-body.rotation.z*.55*cos(orbit):0) // on a bike they look down over the bars, and the head stays nearly level
  cam.quaternion.setFromEuler(spin).premultiply(turnQ)}
 
 // ---- choosing and locking the view

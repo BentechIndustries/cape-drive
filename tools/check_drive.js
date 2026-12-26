@@ -31,13 +31,18 @@ const {chromium}=require('playwright'),path=require('path')
   const again=()=>{for(const h of [...CITY.riders.riders])CITY.combat.release(h);v=0;go(2);if(!walk)e(1);garage.reset(false);if(standing.includes(last))standing.splice(standing.indexOf(last),1);pos.set(X-14*s,0,Z-14*c);setDown();v=0;walk=true;go(2)}
   v=0;go(3);{const k=outAndIn();out.push(['out of the Golf and in',{'the door opens':k},k>.4])}again()
   for(const kind of Object.keys(FLEET)){
-   if(kind==='bus'||kind==='sixty60')continue // nobody can take a bus or a delivery bike
+   if(kind==='bus'||kind==='sixty60')continue // nobody can take a bus, and a delivery bike has no doors: see below
    parked(kind);const wait=steal(),sat=wait>90&&!walk&&ours.kind===kind,x=pos.x,z=pos.z
    keys.w=true;go(75);const speed=v*3.6,far=hypot(pos.x-x,pos.z-z);keys.w=false;keys.s=true;let n=0;while(v>.3&&n<200){go(1);n++}keys.s=false;v=0;go(2)
    const k=outAndIn()
    const roof=onfoot.floor(pos.x,pos.z,50);hero.x=person.x=pos.x;hero.z=person.z=pos.z;hero.y=hero.top=hero.took=roof+.5;hero.grounded=false;go(30)
    out.push([kind,{'broken into':wait/30,speed,far,brakes:n/30,'the door opens':k,roof:hero.y-ride.y},sat&&k>.4&&speed>15&&far>5&&n<90&&hero.grounded&&Math.abs(hero.y-roof)<.05&&roof-ride.y>1.1])
    garage.golfAgain();go(3);if(ours.kind!=='golf'||garage.left.length!==1)out.push(['back to the Golf from it',{left:garage.left.length},false]);again()}
+  // a delivery bike with its rider on it: they come off, it leans into the bend, and a wall throws the player off
+  {const o=last={kind:'sixty60',x:X,z:Z,r:R,paint:[.9,.9,.9],tag:1,run:[0,0,0,.03],speed:0,on:CITY.traffic.lanes.find(l=>l.cars),holds:[],pace:.5,up:0};standFleet(o);stand(X-c,Z+s);nearbyCars.push(o)
+   garage.press();garage.release();const sat=!walk&&ours.kind==='sixty60',off=people.some(h=>h.rag);go(14);keys.w=true;go(60);const speed=v*3.6;keys.a=true;go(8);const lean=ours.body.rotation.z;keys.a=keys.w=false
+   pos.set(X,0,Z);a=2.904;setDown();v=15;steer=0;const at=(q,l)=>[X-sin(a)*l+cos(a)*q,Z-cos(a)*l-sin(a)*q],wall=solid(...at(-3,8),...at(3,8),.01,true);for(let n=0;n<60&&!walk;n++)go(1);const fell=walk;go(60);offGrid(wall)
+   out.push(['a delivery bike',{'rider off':+off,speed,lean,'thrown off':+fell,'lies at':ours.body.rotation.z},sat&&off&&speed>20&&lean>.2&&fell&&ours.body.rotation.z>1.2]);hero.tuck=null;again()}
   // a car whose people got out by themselves has its key in it still, so it takes less time, but some
   {const o=parked('sedan');o.run[3]=.5/16;o.parked=true;CITY.riders.storm(o,true);go(75);const how=garage.guard(o),n=steal();out.push(['a car with the key in it',{'has the':how,seconds:n/30},how==='key'&&n>60&&n<150&&!walk&&ours.kind==='sedan']);again()}
   parked('sedan');e(1);go(45);const at=CITY.breakin.state()?.phase;keys.w=true;go(1);keys.w=false;go(2);out.push(['walking away from the lock',{phase:at,on:CITY.breakin.on},at==='lock'&&!CITY.breakin.on&&walk&&!hero.held]);standing.pop();again()

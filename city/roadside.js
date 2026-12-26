@@ -93,6 +93,7 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
     (s,j)=>like(s).map(v=>v*(.72+.4*noise(s*.7,side*3+j*.2))*(j===1?.8:1)),side)}
   from=open(s,side)?null:to}}
 
+const paved=s=>road.walls.some(([a,b,kind])=>kind!=='gabion'&&s>a&&s<b) // concrete from the kerb to the foot of the wall: see drain()
 // ---------------------------------------------------------------- the verges: rough grass that is mown now and then, with a ragged edge
 {
  let black=new T.DataTexture(new Uint8Array(4),1,1);black.needsUpdate=true
@@ -104,7 +105,7 @@ for(let side of [-1,1])for(let [a,b] of road.parts){
    diffuseColor.rgb*=mix(vec3(1.),vec3(1.2,1.04,.92),smoothstep(.45,.9,bald))*(.84+.32*vn(vAt.xz*7.));`)}
  turf.customProgramCacheKey=()=>key+' verge'
  for(let side of [-1,1])for(let [a,b] of road.parts){
-  let shut=s=>road.open(s,side),from=null
+  let shut=s=>road.open(s,side)||side<0&&paved(s),from=null
   for(let s=a+3;s<=b;s+=3){
    if(from===null){if(!shut(s))from=s;continue}
    let end=shut(s)||s+3>b;if(!end&&s-from<PART)continue
@@ -191,7 +192,9 @@ for(let [a,b,near_,far] of FOOTPATH){
 
 // ---------------------------------------------------------------- walls that hold the slope. city/atlantic.js cuts the ground upright behind them
 // what lies between the kerb and the foot of the wall
-const drain=(a,b,side,foot,colour)=>loft('plain',a,stops(a,b,2),s=>{let e=edge(s,side)+.17,far=foot(s),g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(far-.2),g(far-.25)+.05],[side*(far-.1),road.level(s)]])},(s,j)=>colour.map(v=>v*(.85+.3*noise(s*.5,j))),side)
+const drain=(a,b,side,foot,colour)=>loft('plain',a,stops(a,b,1),s=>{
+ let e=edge(s,side)+.17,far=foot(s),g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05,across=[0,.1,.2,.35,.5,.65,.8,1].map(t=>mix(e+.02,far-.2,t)) // it follows the ground, or grass would show through
+ return ringAt(s,[[side*e,g(e)-.2],...across.map(o=>[side*o,g(o)]),[side*(far-.1),g(far-.1)-.2]])},(s,j)=>colour.map(v=>v*(.85+.3*noise(s*.5,j*.4))),side)
 const SHADE=C3(0x2c241a)
 for(let [a,b,kind,far,tiers] of road.walls){
  let side=-1,shape=s=>road.cutting(s),level=s=>road.level(s),high=s=>shape(s).high

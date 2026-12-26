@@ -150,7 +150,7 @@ function fire(from,to,by=null,gun=null){
  CITY.bystanders?.shots(p.x,p.z,by);if(!inside())CITY.tempers?.scare(p.x,p.z);let past=null
  if(by){ // at the player: whoever is on foot is as tall as they stand just now, and a driver sits behind steel
   if(walk){jA.set(person.x,hero.y+.12,person.z);jB.set(person.x,hero.y+Math.max(.5,(hero.slide?.9:hero.tall)-.2),person.z)}
-  else{jA.set(pos.x+.36*cos(a),ride.y+.75,pos.z-.36*sin(a));jB.copy(jA);jB.y+=.5;let c=meetsRide(p,u);if(c&&c.d<best.d&&Math.random()>THROUGH)best={kind:'car',...c}}
+  else{let s=ours.bike?0:.36;jA.set(pos.x+s*cos(a),ride.y+.75,pos.z-s*sin(a));jB.copy(jA);jB.y+=.5;let c=!ours.bike&&meetsRide(p,u);if(c&&c.d<best.d&&Math.random()>THROUGH)best={kind:'car',...c}}
   let [d,off]=closest(p,u,jA,jB);if(d<best.d&&off<(walk?.24:.42))best={kind:'player',d};else if(d<best.d+1&&off<WHIP)past={d,off}}
  let at=best.at=p.clone().addScaledVector(u,best.d)
  let end=gun?.at||p;bang(end,u,by,gun?.mouth);streak(end,at)
