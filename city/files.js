@@ -162,6 +162,7 @@ camps-beach
 atlantic
 table
 paths
+near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
 fynbos
