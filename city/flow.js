@@ -52,6 +52,10 @@ function carry(m){
  let tilt=(to[1]-from[1]-m.rose)*t/T,[high,up]=along(m.high,t),[view,nod]=along(m.view,t)
  if(m.nod)hero.tilt=along(m.nod,t)[0];if(t>m.past)for(let o of onfoot.arms)o.pin=null
  person.x=from[0]+X*k-Z*off;person.z=from[2]+Z*k+X*off;hero.y=from[1]+high+tilt;hero.duck=high-view;hero.ducking=up-nod}
+// Once in every step with the legs up in a jump, or on their way down again: how much further the feet come up under the body in it.
+// onFoot() raises the feet by that much and the knees take it up, so that the eye flies on as if nothing had happened
+const LEGS=.65
+function lift(dt,on){let was=hero.legs;ease('legs','lifting',on?LEGS:0,22,dt);if(!on&&hero.legs<.004)hero.legs=hero.lifting=0;return hero.legs-was}
 // On the far side of a wall the legs reach for the ground at once, so that the body steps down from it instead of falling
 function reach(m){if(m.over){let v=Math.min(2,7*Math.max(0,hero.duck));vy=-v;hero.ducking-=v}}
 
@@ -86,8 +90,9 @@ function settle(dt,duck,w){
  let go=[vx,vz],pull=dt&&h.mode==='foot'&&h.grounded?((go[0]-was[0])*cos(yaw)-(go[1]-was[1])*sin(yaw))/dt:0;was=go
  h.bank+=(clamp(-pull*.0022,-.035,.035)-h.bank)*(1-Math.exp(-dt*6))
  jolted+=(h.jolt-jolted)*(1-Math.exp(-dt*45))}
-// Once a frame: the faster, the wider. The degrees of view
+// Once a frame: the faster, the wider. The degrees of view. The arms, the legs, the wind and the breath go with it
 function look(dt){
+ CITY.limbs.tick(dt);CITY.airs(dt)
  let free=(hero.mode==='foot'||hero.mode==='move')&&!CITY.glide?.flying,k=free?clamp((hypot(vx,vz,hero.grounded?0:vy*.6)-4.2)/(TOP-4.2),0,1):0
  return fov+=(WIDE+WIDER*k*k*(3-2*k)-fov)*(1-Math.exp(-dt*2.4))}
 
@@ -96,5 +101,5 @@ function look(dt){
 // steadier of the two: the clock also has in it how long the work for a frame had to wait, which makes even movement stutter
 let shown=NaN
 function tick(by,now=NaN){let gone=(now-shown)/1000;shown=now;return Math.abs(gone-by)<.02?gone:by}
-CITY.flow={plan,carry,reach,clears,along,sprint,build,grip,stagger,land,sink,push,settle,look,tick,get jolt(){return jolted}}
+CITY.flow={plan,carry,lift,reach,clears,along,sprint,build,grip,stagger,land,sink,push,settle,look,tick,get jolt(){return jolted}}
 }

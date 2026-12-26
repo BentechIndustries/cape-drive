@@ -55,7 +55,7 @@ function canJump(){
 
 function spread(){
  on={...START(),t:0,ctl:0,nose:1.2,lean:0,open:0,shake:0,look:0,still:0,wall:0,hit:0,chute:null,was:[0,1].map(i=>onfoot.arms[i].at.clone().sub(cam.position))}
- hero.wall=hero.move=null;hero.tuck=hero.dodge=null;hero.slide=hero.run=0;hero.skid=hero.sneak=hero.lunge=false;hero.beam=null;hero.spin=0
+ hero.wall=hero.move=null;hero.tuck=hero.dodge=null;hero.slide=hero.run=0;hero.skid=hero.sneak=false;hero.legs=hero.lifting=0;hero.beam=null;hero.spin=0
  rolled=gone=null;want=0;whoosh(.5,1700,170,.3);impactSound('jump',8,person)
  if(flights<9)keep('wingsuit-flights',++flights)}
 // Out of the air. What moves the player next is up to whoever calls this.
