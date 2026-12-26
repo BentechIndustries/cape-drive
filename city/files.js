@@ -155,6 +155,7 @@ mugging
 interior
 entrances
 chasers
+parkour
 car-guards
 mall
 warehouse

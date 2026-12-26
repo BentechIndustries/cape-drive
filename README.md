@@ -383,9 +383,20 @@ The eight of them are invented. `CREW` has their names, looks and own words, `SA
 * **Muggers and carjackers** always do.
 * **Minibus drivers** do unless they are fat. They come in five builds, from slim to fat (`h.girth` in `city/riders.js`). Two of the five are too heavy (`FAT`). Drawing a build costs nothing extra: `folkFat` in `index.html` shapes the trunk of the same body.
 * **The armed response** has its own rules, below.
-* **Everybody else** stays on the ground, throws stones, and gives up in the end.
+* **Everybody else** stays off roofs and drainpipes, throws stones, and gives up in the end. They do hop a fence, see below.
 * Someone who finds no way up twice in a row, or gets no nearer for nine seconds, stops trying until the player is somewhere else. They climb down again the way they came.
 * **Knocking them off:** hit them on the wall or at the edge of a roof. While you hang on a wall or a pipe, F kicks whoever comes up right underneath. If they get to you first, they pull at your ankles until your grip goes.
+
+### Hopping a fence
+
+`city/parkour.js` lets ordinary people get over a low wall, a railing or a garden fence, but only when they really need to: they fight and something shuts them off from the player, or they run and are cornered or have the player on their heels. Nobody does it on a stroll. As long as the player is up on something they throw stones instead.
+
+* **Older people never do.** `NIMBLE` says how well each body in `tools/people/cast.py` moves, and grey hair counts as old. `reach()` turns that into the highest thing somebody gets over. Everybody else manages an ordinary garden fence of 1.8 m, the fittest about 2.3 m.
+* **How:** a stride over something up to half a metre, a vault up to 1.25 m (`LOW`), and above that a scramble up and a drop down the other side. The less fit sit astride a low wall instead of vaulting it. `MOVES` holds the keys for the hips, feet and hands of each. It takes them 1 to 4 seconds, much longer than the player.
+* **When:** `toReach()` and `toGetAway()` decide. The harder it is, the longer they look for a way round first, and some hesitate, slip back down or stumble on landing. Those who run weigh how frightened they are against how high it is. At most four are on their way over at once (`MOST`), and they mostly go one after another.
+* **What:** `probe()` measures the thing in front of them from the same shapes the player climbs on, so new fences and walls work by themselves. Cars, trees and lampposts are left out, and so is any wall with a drop of more than 2.6 m behind it.
+* **Electric fences** throw them back. Fighters never try one, but somebody in a panic may.
+* Hit somebody on top of a fence and they fall the way the blow sends them.
 
 ## The tikkop
 

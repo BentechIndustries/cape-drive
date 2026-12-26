@@ -6277,10 +6277,10 @@ const sparks={at:-9,o:null}
 function drawSparks(){
  let t=hero.clock-sparks.at,o=sparks.o;o.visible=t>=0&&t<.2;if(o.visible){o.rotation.set(Math.random()*6,Math.random()*6,0);o.scale.setScalar((.6+.8*Math.random())*(1-t*3))}}
 let zapNoise=null
-function zapSound(){ // a hard click, then a rattle at the pulse of the mains
+function zapSound(loud=1){ // a hard click, then a rattle at the pulse of the mains
  let c=motorCtx;if(muted||paused||!c||c.state!=='running')return
  if(!zapNoise){let n=Math.floor(c.sampleRate*.32),q=(zapNoise=c.createBuffer(1,n,c.sampleRate)).getChannelData(0);for(let i=0;i<n;i++){let t=i/c.sampleRate,on=(t*100)%1<.35?1:.12;q[i]=(Math.random()*2-1)*(t<.012?1:on*.7*Math.exp(-t*11))}}
- let a=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();a.buffer=zapNoise;a.playbackRate.value=.92+.16*Math.random();f.type='highpass';f.frequency.value=1400;g.gain.value=.5;a.connect(f).connect(g).connect(c.destination);a.start()}
+ let a=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();a.buffer=zapNoise;a.playbackRate.value=.92+.16*Math.random();f.type='highpass';f.frequency.value=1400;g.gain.value=.5*loud;a.connect(f).connect(g).connect(c.destination);a.start()}
 function boundedStep(dt,up,down,jump){
  if(CITY.glide?.step(dt,up,down,jump))return // under a paraglider, city/paragliding.js
  if(offMap(person.x,person.z)){recoverFooting();return}
@@ -6937,6 +6937,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  // for the mall: its shapes in place of the town's, the meshes of the hands, and being moved by an escalator
  solidAt:(x,z,y)=>!roomFor(x,z,y-.06,y+.06,.07), // is there a wall, a floor or a roof at this point?
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
+ zap(x,y,z,loud){zapSound(loud);sparks.at=hero.clock;sparks.o.position.set(x,y,z)}, // somebody else has touched an electric fence
  solids:{sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
   floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
@@ -7079,7 +7080,7 @@ function draw(now){
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
