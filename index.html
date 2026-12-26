@@ -7549,7 +7549,9 @@ vec3 at(vec2 u){float z=dist(u);return vec3(((vec2(dot9(u))+.5)/vec2(textureSize
   for(int i=0;i<12;i++){float k=(float(i)+.5)/12.,a=turn+float(i)*2.39996;vec2 o=vec2(cos(a)*tanF.y/tanF.x,sin(a))*sqrt(k)*reach;
    vec3 d=at(uv_+o)-p;float q=length(d);sum+=max(0.,dot(n,d)/(q+.001)-.15)*smoothstep(R*1.6,R*.35,q);}
   float s=1.-clamp(sum/12.*1.7,0.,.8);gl_FragColor=vec4(mix(s,1.,smoothstep(200.,420.,-p.z)));}`)
- let soft=pass(`void main(){float z=dist(uv_),s=0.,w=0.;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 u=uv_+(vec2(float(i),float(j))+.5)/size;float k=exp(-abs(dist(u)-z)/(z*.02+.05));s+=texture2D(src,u).r*k;w+=k;}gl_FragColor=vec4(s/max(w,.001));}`)
+ // Far out on a flat sea each row lies much farther than the one below, and no neighbour counts. Without the point itself,
+ // which counts for a little here, a dark line ran along the horizon.
+ let soft=pass(`void main(){float z=dist(uv_),w=.002,s=texture2D(src,uv_).r*w;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 u=uv_+(vec2(float(i),float(j))+.5)/size;float k=exp(-abs(dist(u)-z)/(z*.02+.05));s+=texture2D(src,u).r*k;w+=k;}gl_FragColor=vec4(s/w);}`)
  let bright=pass(`void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*step_;c+=min(texture2D(hdr,uv_+o).rgb,vec3(9.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.,2.4,l),1.);}`)
  let blur=pass(`void main(){vec3 c=texture2D(src,uv_).rgb*.2;for(int i=1;i<6;i++){float k=exp(-float(i*i)*.09)*.17;c+=(texture2D(src,uv_+step_*float(i)*1.6).rgb+texture2D(src,uv_-step_*float(i)*1.6).rgb)*k;}gl_FragColor=vec4(c,1.);}`)
  let final=pass(`
