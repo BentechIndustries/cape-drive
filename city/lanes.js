@@ -327,7 +327,7 @@ const islanded=c=>c.rows.some(({o})=>o.name==='Somerset Road'||o.area==='core'&&
 // ---------------------------------------------------------------- into the squares
 // how far a point is from a street, and on which side
 function beside(o,x,z){let best=[1e9,0,0];for(let i=1;i<o.p.length;i++){let [a,b]=o.p[i-1],[u,v]=o.p[i],l=hypot(u-a,v-b),r=atan2(u-a,v-b),t=max(0,min(l,(x-a)*sin(r)+(z-b)*cos(r))),X=x-a-t*sin(r),Z=z-b-t*cos(r),d=hypot(X,Z);if(d<best[0])best=[d,X*cos(r)-Z*sin(r),r]}return best}
-const ours=m=>m[4]===.11&&m[5]===0||m[5]===1&&(m[4]===.12&&m[3]===4.05||m[4]===.1&&m[3]===1.15)
+const ours=m=>m[4]===.11&&m[5]===0||m[5]===1&&(m[4]===.12&&m[3]===4.05||m[4]===.1&&(m[3]===1.15||m[3]===4.05))
 // A freeway that tools/city.py measured lane by lane keeps the lines of its file: `two` in the table of its area has its name. Its slip
 // roads, which have none, belong to it
 const freeways=new Map()
