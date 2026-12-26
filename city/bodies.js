@@ -14,7 +14,7 @@ const SIDE=[0,-.35,.35,-.7,.7,-1.05,1.05,-1.4,1.4,-1.75,1.75],FARTHEST=1.8,PATIE
 const JOINTS=[0,1,2,4,5,7,8]
 const discs=[];let count=0,mobile=[],ids=0
 const feet=h=>h.up??gnd(h.x,h.z)
-const flying=b=>b.act==='tossed'||b.act==='jack'||b.act==='hauled'
+const flying=b=>b.act==='tossed'||b.act==='jack'||b.act==='hauled'||b.act==='drag'
 const lying=h=>!!(h.rag||h.rest||h.brawl&&(h.brawl.lay||h.brawl.rise||h.brawl.out))
 function disc(h,x,z,y,low){let o=discs[count]||(discs[count]={});count++;o.h=h;o.x=x;o.z=z;o.y=y;o.low=low}
 function step(list,dt,may){

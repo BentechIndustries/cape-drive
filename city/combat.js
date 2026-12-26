@@ -164,7 +164,7 @@ function land(h,dx,dz,kind,fist){
 // ---------------------------------------------------------------- what the player can do
 const ground=(x,z)=>mall?.on?0:gnd(x,z)-shoreDrop(x,z) // what somebody without a height of their own stands on
 const looking=()=>[-sin(yaw),-cos(yaw)]
-const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry
+const free=()=>walk&&!paused&&!out&&hero.mode==='foot'&&!hero.tuck&&!toss&&!parry&&!CITY.breakin?.gripped
 // F: decides on a kick. False leaves it to the fists.
 function move(){
  if(!free())return !!out||!!toss
@@ -521,6 +521,7 @@ function lie(h,dt){
  h.x=q[0].x;h.z=q[0].z
  if(l.t>l.T){b.lay=null;h.tossed=false;standUp(h)}}
 function hurt(h){
+ if(CITY.breakin?.seated)return // the player sits in a car, and this was meant for the place beside it
  let dx=person.x-h.x,dz=person.z-h.z,l=hypot(dx,dz)||1
  let up=legsAt(h);hero.roll+=h.brawl.hand?-.11:.11;if(!up){let push=h.brawl.swing?.push??2.2;vx+=dx/l*push;vz+=dz/l*push}
  bruise(chance(.13,.2)*(h.baton?1.25:1)*(h.brawl.swing?.hurt??1)*(up?.5:1));if(up)knockOff()} // pulled down by the legs
@@ -533,7 +534,7 @@ function knockedOut(){if(health<=0){health=0;out={t:0,done:false};kick=null;if(t
 // ---------------------------------------------------------------- people: finding a way
 // Cars are not in circleHit, so they are looked at apart
 const inCar=(x,z,X,Z,r,L,W)=>{let dx=x-X,dz=z-Z;return Math.abs(dx*sin(r)+dz*cos(r))<L&&Math.abs(dx*cos(r)-dz*sin(r))<W}
-const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))
+const blocked=(x,z)=>circleHit(x,z,.28)||!inside(x,z,perimeter)||pools.some(p=>inside(x,z,p))||inCar(x,z,pos.x,pos.z,a,ours.half[1]+.29,ours.half[0]+.26)||nearbyCars.some(o=>inCar(x,z,o.x,o.z,o.r,o.kind==='bus'?4.75:2.7,o.kind==='bus'?1.5:1.2))||!!CITY.breakin?.door(x,z)
 const TURNS=[0,.45,.9,1.4,1.9,2.5]
 // Walks towards (dx,dz), round whatever is in the way. Returns false when shut in.
 function go(h,dx,dz,speed,dt){
@@ -811,6 +812,7 @@ function live(h,dt){
  if(b.act==='watch'){CITY.bystanders.watch(h,dt);return}
  if(b.act==='jack'){CITY.carjack.carry(h,dt);return}
  if(b.act==='hauled'){CITY.riders.carry(h,dt);return}
+ if(b.act==='drag'){CITY.breakin.carry(h,dt);return}
  if(b.lay){lie(h,dt);if(b.lay)armsOut(h);return}
  if(b.act==='tossed'){let k=holds(h);if(k){carry(h,dt,k);armsOut(h);noWhip(h,dt,k);return}b.act='square';h.tossed=false}
  let away=Math.abs(hero.y-(h.up??ground(h.x,h.z))),legs=legsAt(h),level=walk&&away<1.1||legs,high=outOfReach(h)&&!legs
@@ -1239,7 +1241,7 @@ function step(dt){
     else if(how==='missed');
     else if(drop){slow=Math.max(slow,.16);vx*=.8;vz*=.8}else if(!wide){slow=Math.max(slow,.16);if(k.kind!=='front'){vx*=.45;vz*=.45;vy=Math.max(vy,1.2)}}}}
   if(k.t>k.T||(wide?!hero.slide:drop?!hero.grounded&&!hero.skid&&k.t>.4||hero.tuck||hero.run:k.kind!=='front'&&hero.grounded&&k.t>.12)||hero.mode!=='foot')kick=null}
- let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck
+ let close=fighting().filter(h=>!h.rag&&hypot(h.x-x,h.z-z)<5.5),near=close.length>0,up=near&&walk&&!running&&hero.mode==='foot'&&hero.grounded&&!hero.slide&&!hero.tuck&&!hero.lies
  ready+=((up?1:0)-ready)*(1-Math.exp(-dt*7))
  api.hint=near&&walk?`F　Hit　 ·　Q　Dodge　 ·　R　Counter　 ·　Three hits, then F　Kick　 ·　Shift　Run`:''}
 // Real time per frame, not game time: a blow that lands holds everything still for an instant, and there is a
