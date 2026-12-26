@@ -124,6 +124,7 @@ street-kit
 wynberg-main
 main-road
 main-road-wynberg
+wynberg-station
 kerbs
 lanes
 by-hand

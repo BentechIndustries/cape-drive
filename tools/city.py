@@ -756,7 +756,7 @@ def build(name):
     lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
     dual, inner = DUAL.get(name, ('', Polygon())); halves = [flat(l.coords, w, 0, 'flat') for n, w, p, *_ in R if n == dual for l in lines(LineString(p).intersection(inner))]
-    opens, paint = THIRD.get(name, []), SHOULDER.get(name, ('',))
+    opens, paint = THIRD.get(name, []), SHOULDER.get(name, (None,))
     def third(n, p, z):  # the third lane at this place, and how far it has opened, from 0 to 1
         south = p[0][1] < p[-1][1]
         return next(((min(1, ((z - o[1]) if south else (o[2] - z)) / o[3]), o) for o in opens if n == dual and o[0] == south and o[1] < z < o[2]), (0, None))
