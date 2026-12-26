@@ -22,8 +22,9 @@ for(let d of B.dams){
  {let e=(a,b)=>{let L=hypot(a[0]-b[0],a[1]-b[1]);return [a[0]+(a[0]-b[0])/L*5,a[1]+(a[1]-b[1])/L*5]};l=[e(l[0],l[1]),...l,e(l.at(-1),l.at(-2))]} // both ends reach into the hill
  let s=sheet(),HALF=1.7,rows=l.map((q,i)=>{
   let a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],L=hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/L,(b[0]-a[0])/L],P=(o,y)=>[q[0]+n[0]*o,y,q[1]+n[1]*o] // n: to the low side
-  let foot=o=>Math.min(d.top-.4,gnd(q[0]+n[0]*o,q[1]+n[1]*o)),low=foot(HALF+2.5)-1.5,batter=Math.max(0,d.top-low)*.16
-  return {up:P(-HALF,d.top),down:P(HALF,d.top),toe:P(HALF+batter,low),wet:P(-HALF,d.level-7),lip:P(HALF+.25,d.top),lap:P(HALF+.25,d.top-.5),under:P(HALF,d.top-.5)}})
+  let top=i&&i<l.length-1?d.top:Math.min(d.top,gnd(...q)+.08) // down to the path at both ends
+  let foot=o=>Math.min(top-.4,gnd(q[0]+n[0]*o,q[1]+n[1]*o)),low=foot(HALF+2.5)-1.5,batter=Math.max(0,top-low)*.16
+  return {up:P(-HALF,top),toe:P(HALF+batter,low),wet:P(-HALF,d.level-7),lip:P(HALF+.25,top),lap:P(HALF+.25,top-.5),under:P(HALF,top-.5)}})
  rows.slice(1).forEach((b,i)=>{let a=rows[i],k=.92+.14*hash(i,d.level)
   upward(s,a.up,b.up,b.lip,a.lip,COPING.map(v=>v*k),.45);quad4(s,a.lip,b.lip,b.lap,a.lap,COPING.map(v=>v*.9),.45);quad4(s,a.lap,b.lap,b.under,a.under,STONE.map(v=>v*.5));quad4(s,a.under,b.under,b.toe,a.toe,STONE.map(v=>v*k),.45);quad4(s,b.up,a.up,a.wet,b.wet,STONE.map(v=>v*k*.9),.45)})
  mesh(s,masonry,true,true,3300)}
@@ -83,5 +84,9 @@ const drop=t=>{for(let o of t.made){S.remove(o);if(o.material.map&&o.geometry.ty
 let was=[1e9,1e9],distance=CITY.distance
 CITY.distance=(x,z)=>{distance(x,z)
  let jump=hypot(x-was[0],z-was[1])>150;was=[x,z];for(let t of things){let d=hypot(t.x-x,t.z-z)-t.r;if(t.made?d<REACH+80:d>REACH)continue;if(t.made)drop(t);else{make(t);if(!jump)return}}}
+// fast travel, on foot: x, z, the way to look, and where the car waits
+const STARTS={kasteelspoort:[402,5421,-.9,[-250,5150]],woodhead:[1612,6936,-1.2,[1700,3545]],orangekloof:[655,9905,.4,[300,10500]]},start=CITY.table.start
+CITY.table.start=id=>{let s=STARTS[id];return s?{x:s[0],z:s[1],yaw:s[2],car:s[3]}:start(id)}
+atlasPins.push([402,5421,'Pipe Track and Kasteelspoort','kasteelspoort',false,true],[1612,6936,'Woodhead Reservoir','woodhead',false,true],[655,9905,'Orange Kloof','orangekloof',false,true])
 Object.assign(B,{things,hutsDrawn:huts})
 }

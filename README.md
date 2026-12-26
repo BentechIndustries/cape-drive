@@ -618,7 +618,13 @@ The top can be walked all over, and the way up is Platteklip Gorge or the cable 
 * **Tafelberg Road** is cut into a slope that the height model is too coarse for. `evened()` in `tools/area_land.py` makes it climb evenly with level lanes, for the roads named in `EVEN`. Round the lower station it keeps the height the station was built to (`STAYS`).
 * `node tools/check_cableway.js` rides up and down again. With `paths` it walks up Platteklip Gorge and to Maclear's Beacon.
 
-Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: the Back Table with its reservoirs, and Devil's Peak, which can be walked on but has no paths.
+Run `tools/table_mountain.py` again after every change of `city/tafelberg-land.js`. Not built yet: Devil's Peak, which can be walked on but has no paths.
+
+**The back of Table Mountain**, with the Twelve Apostles above Camps Bay, the Pipe Track and Orange Kloof, can be walked too: 143 km of paths and jeep tracks from the map.
+
+* `tools/back_table.py` writes `city/back-table-data.js`: finer ground under paths and cliffs in seven grids (`GRIDS`), the reservoirs (`DAMS`), the edge, huts, signs and benches, from Overture Maps and Copernicus GLO-30. `CLIMBS` holds the routes that need ropes and are left out. Run it again after `tools/table_mountain.py`.
+* `city/back-table.js` draws the five reservoirs with their walls, the huts, the camp of Orange Kloof, signs, the old winch and platform above Kasteelspoort and the pipe of the Pipe Track. How these look, and the heights of the water, are estimates.
+* `city/forest.js` grows the forests on open ground, here and anywhere else. `tools/forest.py` makes the table of trees of a place from the [Meta and WRI canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/), version 2 (CC BY 4.0): the height is measured, the kind is set by outline in `AREAS`. Up to 330 m every tree is drawn, and beyond that one crown stands for four cells of 8 m, up to 2 km.
 
 **Victoria Road and Llandudno.** From Bakoven the coast road runs under the Twelve Apostles past Oudekraal to Llandudno and up to the lights at Suikerbossie, 7.4 km. Streets, buildings, paths and forests come from Overture Maps, heights of buildings from Google Open Buildings 2.5D Temporal, trees from the canopy map. The areas are `bakoven`, `llandudno` and `victoria` in `tools/city.py`, and the last kilometre lies in the squares of `houtbay`. What stands along the road and how it looks follows Street View of September 2026 and aerial pictures, read by eye. Which stretch has a cutting, a barrier, bush or boulders is real, each single stone and bush is made up. Places in these files are in metres along the road from Bakoven and across it from the middle, below 0 on the side of the mountain:
 
