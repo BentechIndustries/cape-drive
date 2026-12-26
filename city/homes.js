@@ -18,6 +18,7 @@ function mast([x,z,h,timber,lamp,r,to]){
  for(let [u,w,g,house] of to)if(house===0)wire(x,Y-1.1,z,u,gnd(u,w)+g,w,.3,.02);else for(let k of [-.45,-.15,.15,.45])wire(x+c[0]*k,Y-.45,z+c[1]*k,u+c[0]*k,gnd(u,w)+g-.45,w+c[1]*k,.4,.022)}
 // The trees along the street go into the table of trees as a kind of their own, so that far away each is a single crown.
 const LIMBED=9,grown=new Map()
+CITY.limbTree=(x,z,grow)=>{grown.set(x+','+z,{x,z,grow});return LIMBED} // the kind to give a tree that is drawn by grow() when it is near
 // CITY.clearPosts may have moved one away from a sign
 CITY.limbed=(x,z)=>{let g=grown.get(x+','+z),best=9;if(!g)for(let q of grown.values()){let d=(q.x-x)**2+(q.z-z)**2;if(d<=best+.1){best=d;g=q}}g?.grow(x,z)}
 const made=new Map() // blocks that reach into several squares are prepared once

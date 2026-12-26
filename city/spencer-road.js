@@ -461,7 +461,7 @@ const LAID=[[0,[[-31.6,-10.4],[-24.5,-9.9],[-17,-9.4],[-17,-1.6],[-19.6,.6],[-22
  [4,[[149.4,.4],[158.6,4.2],[171.5,9.4],[176.2,44],[150,46]]],[0,[[148.6,-7.4],[156.6,-7.6],[158.6,4.2],[149.4,.4]]]]
 // what the tables put here is cleared inside this outline
 const CLEAR=[[-26,-13],[-19.8,4.8],[-4.3,42.4],[24,50],[101,48.5],[152,42],[157,-8],[146,-60],[131.5,-116],[122.5,-116],[134,-60],[125,-50],[119,-66],[87,-60],[84,-22],[76,-58],[60,-50],[4,-37],[0,-64],[-22,-58]]
-CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own. The pieces are convex, and later ones lie on top
+CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays it in its own, or leaves a hole where that is null. The pieces are convex, and later ones lie on top
  let cut=(p,[a,b],[c,d],keep)=>{let out=[],o=p[p.length-1],m=((c-a)*(o[1]-b)-(d-b)*(o[0]-a))*keep;for(let q of p){let n=((c-a)*(q[1]-b)-(d-b)*(q[0]-a))*keep;if(m*n<0){let k=m/(m-n);out.push([o[0]+(q[0]-o[0])*k,o[1]+(q[1]-o[1])*k])}if(n>=0)out.push(q);o=q;m=n}return out}
  let size=p=>{let s=0,o=p[p.length-1];for(let q of p){s+=o[0]*q[1]-q[0]*o[1];o=q}return s/2},some=p=>p.length>2&&Math.abs(size(p))>1e-4
  let edges=[[box[0],box[1]],[box[2],box[1]],[box[2],box[3]],[box[0],box[3]]],shapes=[],cells=new Map,CELL=30,whole=[1e9,-1e9,1e9,-1e9]

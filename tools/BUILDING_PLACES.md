@@ -13,7 +13,9 @@ live there did not recognize it. `ISLAND_AREAS.md` tells how to add a new area t
    `sheet.html`, with a Street View link beside each picture, and `notes.md`, with a line for each building. `--list` gives the links and the list in a
    second, `--at x,z,radius` picks one part of a long road.
 3. **The street before its houses.** How many lanes, and how wide? The tables give every main road 10 m and every side street 7 m, whatever the real one
-   has. Then side lanes, turning lanes, the middle strip, parking, pavements, paint, trees and their size, lamps and poles, and what closes the view.
+   has. `python3 tools/osm_tags.py "Kloof Nek Road"` prints what OpenStreetMap knows about each stretch: lanes, arrows, bus lanes, width, pavements,
+   surface. Those facts may go into the game. Lanes don't count parked cars, so add 2 to 2.5 m for each side where people park. Then look for side lanes,
+   the middle strip, parking, paint, trees and their size, lamps and poles, and what closes the view.
 4. **One line for each building:** what it is, storeys, roof, wall, colour, windows, street level, canopy, wall or fence. Then build from the list.
 5. **Look up every notable place and every shopfront of a main street on Google Maps,** its listing and its photos, as well as on Street View. They show
    what is there now, the entrance, the sides Street View does not reach, and whether it has closed or moved.
@@ -42,6 +44,21 @@ Mika liked the campus best (`city/uct.js`). This is how it was done.
 9. **Take the same views again after every round,** and look for what your own change broke.
 10. **Walk it:** down each flight and back up, into each opening, along each edge. Then run the checks.
 
+## On a steep slope
+
+From Strathmore Road above Camps Bay, which had to be done again.
+
+1. **Look from above first,** in the 3D view of Google Maps and from two sides. Street View only shows the wall along the street. Behind it a house steps
+   down in three or four levels, with terraces, deep balconies and a pool, and its garage stands at street level.
+2. **Find the ways between the streets.** Public steps and paths are how people get about there, and a bush in the picture often hides one. The map has
+   them, and `tools/public_steps.py` builds them. Build one by hand with `CITY.stairs` (`city/stairs.js`) where it has to meet a wall or a gate, and put
+   its number in `BY_HAND`: `python3 tools/public_steps.py x,z` names the ones round a spot.
+3. **Lay the road before the houses,** with its real width and bends. Houses set from pictures from above end up standing in the road when the road is
+   still the map's guess.
+4. **Do three or four neighbouring houses,** show them beside the real ones, and only then do the rest.
+5. **Rocks, shrubs and trees stand where there is a reason:** at the foot of a cutting, along a stream, in a garden. The same thing scattered evenly along
+   a road looks like litter. Nothing stands on the kerb, and no two lamp posts side by side.
+
 ## What the rules know
 
 Run these from the repository root after `tools/city.py`, in this order. Each can be run again at any time and changes nothing by hand.
@@ -53,10 +70,13 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 | `islands.py` | the ground of the squares | the strip between the halves of a divided road becomes grass where trees grow in it |
 | `building_uses.py` | `city/uses.js` | shops, offices, schools, hospitals and works among the buildings of unknown use |
 | `shops.py` | `city/shops.js` | where there are shopfronts, on the high streets and off them |
+| `osm_tags.py` | a cache, not the game | lanes, arrows, width, surface and handrails of every street, path and flight of steps |
+| `public_steps.py` | `city/flights.js` | the public steps between streets. Walls, shrubs and lamps make room for them |
 
 * **Trees never stand in a lane.** One in the middle of the road means that there is a real middle strip: build the strip. One at the edge stands on the
   pavement. Trees planted by hand win: within 13 m of one, those of the rule are left out. A street or place that has all of its own goes into `LEAVE`
   or `PLACES` in `street_trees.py`.
+* **Public steps** stop at the street, at a building and at another flight. After building near one, run `node tools/check_steps.js --at x,z,60`.
 * **A building of unknown use is a home.** If it is not, let the rule find out, or give it a `front`. Uses that the map records are never changed.
 * **Homes** come from `tools/homes.py`, by the manner of the suburb. Barmbeck Avenue is the model. No two neighbours look the same.
 * **By hand:** measure along the street, not in map coordinates. `CITY.kit(O, U)` in `city/plots.js` gives metres up the street and metres to the side, so
@@ -74,6 +94,8 @@ Run these from the repository root after `tools/city.py`, in this order. Each ca
 * Buildings out over the pavement or a railway line. Trust the street, and move or cut the outline.
 * Doors, shopfronts and lamps in the air on a slope, and a retaining wall or terrace drawn as a slope, because the height grid has a point only every 14 m.
 * A freeway with brick pavements, kerbs and street names, like a side street.
+* Public steps left out, or a hedge planted across them.
+* Houses on a slope as one box each, without terraces or a garage at street level.
 * A landmark without a way in. Shrubs and stones on a sports field.
 * A wall without a material: panels, ribs, pillars, face brick and vents are what make it look finished.
 * Two branches that use the same facade type number. Git sees no conflict, and stone walls come out as doors: run `check_doors.js` after a merge.
