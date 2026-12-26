@@ -261,9 +261,10 @@ for(let X=WITHIN[0];X<WITHIN[2];X+=52)for(let Z=WITHIN[1];Z<WITHIN[3];Z+=52){
   let much=noise(x,z,38);if(y<SEA-1.4||y>SEA+4.2||sandy(x,z)||hash(x+3,z)>1.9*much-.28)continue
   let big=pseudo(x*.37+z)**1.8*smooth(.3,.75,much),wide=1.3+6.4*big,long=wide*(1.1+.6*hash(z,x));if(roadAt(x,z)[0]<long*.6+1.5)continue
   lay(x,z,long,wide,wide*(.32+.34*hash(x,z+4)),hash(x,z)*3.1,{lean:.35})}}
+// The plainer shape is also the one that people on foot bump into and climb. They step over the small stones.
 for(let {size,n,list} of heap.values()){
- let group=(shape,from,to)=>{let o=new T.InstancedMesh(shape,worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();o.userData.range=[from,to];scene(o,to)}
- if(plain[size]){group(fine[size][n],0,NEAR_);group(plain[size][n],NEAR_,SEEN[size])}else group(fine[size][n],0,SEEN[size])}
+ let group=(shape,from,to)=>{let o=new T.InstancedMesh(shape,worn,list.length);list.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,c)});o.computeBoundingSphere();o.userData.range=[from,to];return scene(o,to)}
+ if(plain[size]){group(fine[size][n],0,NEAR_);group(plain[size][n],NEAR_,SEEN[size]).userData.solid=true}else group(fine[size][n],0,SEEN[size])}
 
 // Trees and bushes that the map has on the face of a cutting, or right at its edge, are left out, and so are all beside the
 // kilometre from Oudekraal: what grows there is in the table BUSHES of city/fynbos.js
