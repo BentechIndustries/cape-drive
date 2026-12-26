@@ -124,7 +124,7 @@ const {chromium}=require('playwright'),path=require('path')
     const r=fit(all);say('Golf, '+name,r.ok,r.text+`, ${crash.broken.lamps} headlamps broken`);if(name==='nose, three times'&&!crash.broken.lamps)say('its headlamps break',false,'none did');crash.repair()}
    const left=Math.max(...parts.map((o,k)=>o.geometry.attributes.position.array.reduce((m,v,i)=>Math.max(m,Math.abs(v-rest[k][i])),0)));say('Golf mended',left<1e-6&&!crash.broken.lamps,mm(left)+' left')}
   // the lettering of the armed response goes in with the doors, and comes back
-  {const kit=CITY.response.livery(),sheets=[];kit.traverse(o=>{if(o.isMesh&&o.material.map)sheets.push(o)});const was=sheets.map(o=>o.geometry.attributes.position.array.slice()),{half:[W],crush}=FLEET.bakkie,d=[W,-.2,-.2,0];let far=0,moved=0
+  {const kit=CITY.patrol.named('adt').livery(),sheets=[];kit.traverse(o=>{if(o.isMesh&&o.material.map)sheets.push(o)});const was=sheets.map(o=>o.geometry.attributes.position.array.slice()),{half:[W],crush}=FLEET.bakkie,d=[W,-.2,-.2,0];let far=0,moved=0
    crash.follow(kit,'bakkie',[d,none]);sheets.forEach((o,k)=>{const p=o.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){const [x,y,z]=was[k].subarray(i,i+3),u=d[2]*crash.pushedIn(d,crush.sill.value,x+o.position.x,y+o.position.y,z+o.position.z);far=Math.max(far,Math.abs(p[i]-x-u));moved=Math.max(moved,Math.abs(u))}})
    crash.follow(kit,'bakkie',null);const left=Math.max(...sheets.map((o,k)=>o.geometry.attributes.position.array.reduce((m,v,i)=>Math.max(m,Math.abs(v-was[k][i])),0)));S.remove(kit)
    say('lettering of the armed response',sheets.length>2&&far<.001&&moved>.1&&left<1e-6,`${mm(moved)} in with the doors, ${mm(far)} from them, ${mm(left)} left when mended`)}
