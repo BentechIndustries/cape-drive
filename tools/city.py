@@ -479,7 +479,7 @@ def square(ij):
     curbs = [] if W['wild'] else [pts(l.coords) for p in polys(road.intersection(reach)) for r in (p.exterior, *p.interiors)
              for l in lines(LineString(r.coords).simplify(.2).intersection(cell).intersection(W['zone'].buffer(-1))) if l.length > 1]
     if W['flush'].intersects(reach): curbs = [pts(l.coords) for p in curbs for l in lines(LineString(p).difference(W['flush'])) if l.length > .5]
-    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(15)], curbs=curbs, G=greens)]
+    return [i, j, dict(ground=[packed(layers.get(k, [])) for k in range(max(15, 1 + max(layers)))], curbs=curbs, G=greens)]
 
 
 def build(name):
