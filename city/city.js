@@ -234,10 +234,22 @@ function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
 const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x8a6254,0x86888a,0x957d6f,0xb39f83,0x8f745c,0x74726f,0xa8705f,0x8c7462,0x96846c,0x9c9b98,0x8b8078,0x9c968c]
-const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
+// Open ground (an alpha of 0 in the colour) looks as city/terrain.js draws it, or a hillside in a square would be one shade
+// with a hard edge to the mountain above it. The slope is worked out at the corners, which are 42 m apart at most.
+const flatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,envMapIntensity:.55})
+flatMat.onBeforeCompile=s=>{
+ s.uniforms.groundPhoto=groundPhoto;s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)
+ s.vertexShader='varying vec3 vUp;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+`
+  vAt.y=gnd(vAt.xz);vUp=vec3(gnd(vAt.xz-vec2(14.,0.))-gnd(vAt.xz+vec2(14.,0.)),28.,gnd(vAt.xz-vec2(0.,14.))-gnd(vAt.xz+vec2(0.,14.)));`)
+ s.fragmentShader='varying vec3 vUp;\n'+PIN+NOISE+HILLSIDE+ROCK+OPEN+s.fragmentShader.replace('#include <color_fragment>',`
+  vec3 nu=normalize(vUp);
+  if(vColor.a<.5){float far=length(cameraPosition-vAt);diffuseColor.rgb=openGround(vAt,nu,far,rockAt(vAt,nu));}
+  else diffuseColor.rgb*=vColor.rgb;`)
+ .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nu,0.)).xyz);')}
+onLand(flatMat)
 function* flatGround(sq){
  let pos=[],tones=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno'||sq.area==='tafelberg'||sq.area==='newlandsforest'||sq.area==='peak')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(LAYER[k]),tone=((k===8?0:255)<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
  let o=flatMesh(pos,0,flatMat,tones);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
@@ -394,14 +406,16 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
 // the garden walls of a square, joined up with those of its neighbours, and shared out among its quarters
 const beside=sq=>[...squares.values()].filter(o=>Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)
 // laid out again if more neighbours have arrived since, and not before those next to the quarter are there
-const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+45)
+const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+80)
 function* wallsOf(sq){
- let near=[],edge=HALF+45,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
+ let near=[],edge=HALF+80,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
  let walls=[[],[],[],[]]
  let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF,[sq.x-HALF,sq.z-HALF,sq.x+HALF,sq.z+HALF])
  sq.gateway=CITY.gateways(gates)
  for(let w of runs)walls[((w.a[0]+w.b[0])/2>=sq.x?1:0)+((w.a[1]+w.b[1])/2>=sq.z?2:0)].push(w)
  sq.walls=walls;sq.laid=count}
+// Where areas overlap, each has a square of its own in the same place, with the same walls: only the first one draws them
+const drawsWalls=sq=>sq.core||[...squares.values()].find(o=>!o.core&&o.x===sq.x&&o.z===sq.z&&o.state!=='failed')===sq
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
@@ -483,6 +497,7 @@ function fill(o,wanted){ // all of them, or those that `wanted` picks by their p
 // given here, so that nothing jumps while driving. SIMPLE has to end before CLOSE() begins.
 const CAST=140,DETAIL={low:[64,84],standard:[92,116],high:[150,185]},SIMPLE={low:[98,122],standard:[148,180],high:[255,300]}
 const SPARE=15 // both shapes are there this many metres before and after, because arrange() comes round only now and then
+// Trees that stand together change over in a third of that way, some groups early and some late, so that few are speckled at a time.
 const RINGS={detail:{value:new T.Vector2()},simple:{value:new T.Vector2()}}
 // near: goes where the plain shape comes. far: comes there and goes where the single crown comes. only: a near shape that
 // has no plain one. crown: the single crown. A negative red in the instance's colour says that no crown takes over from it.
@@ -498,7 +513,7 @@ function fading(m,role){
 #ifdef USE_INSTANCING_COLOR
  own=step(0.,instanceColor.r);vColor.r=abs(vColor.r);
 #endif
- float d=distance(cameraPosition.xz,instanceMatrix[3].xz),detail_=smoothstep(ringD.x,ringD.y,d),simple_=smoothstep(ringS.x,ringS.y,d);vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
+ float d=distance(cameraPosition.xz,instanceMatrix[3].xz),own_=.35+.35*sin(dot(instanceMatrix[3].xz,vec2(.05,.037))),detail_=smoothstep(own_,own_+.3,(d-ringD.x)/(ringD.y-ringD.x)),simple_=smoothstep(own_,own_+.3,(d-ringS.x)/(ringS.y-ringS.x));vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
   s.fragmentShader='varying vec2 vGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(grain>=vGrain.x&&vGrain.x<1.||grain<vGrain.y)discard;}`)}
  o.customProgramCacheKey=()=>m.customProgramCacheKey()+role
@@ -553,7 +568,7 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...reach(b),()=>work(()=>raise(b)));yield}
- if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
+ if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=drawsWalls(q.sq)?q.sq.walls[q.sq.quarters.indexOf(q)]:[],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):both==='bow'?CITY.bowLamp(x,z,r,h,reach):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),

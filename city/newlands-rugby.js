@@ -108,8 +108,9 @@ function prism(q,y0,y1,{col=WHITE,win=[3.3,.36,1.1,2.4],fh=3.4,top=ROOF,glassy=[
 const close=(R,t,q,out,col=WHITE)=>{let s=shop(R,t,q[0][0]);end(s,R,t,q,col,out);end(s,R,t,q,col,out.map(v=>-v))}
 
 // ---------------------------------------------------------------- the four stands
-// the end of a stand, in pieces that are each convex
-const gable=(R,t,parts,o,col=WHITE)=>{for(let q of parts)close(R,t,q,o,col)}
+// the end of a stand, in pieces that are each convex. It stands 3 cm outside the ends of the tiers and the walls of the
+// buildings next to it: in one place with them, the two flickered
+const gable=(R,t,parts,o,col=WHITE)=>{let k=o[0]*R.along[0]+o[2]*R.along[2]>0?.03:-.03;for(let q of parts)close(R,t+k,q,o,col)}
 // a balcony below the roof: a white board, two rows of seats and glass behind them. seen: it only shows from the field
 function balcony(R,a,b,d,y,back,fh,rail=WHITE,col=FADED){let n=Math.ceil((b-a)/40);for(let k=0;k<n;k++){let p=a+(b-a)*k/n,q=a+(b-a)*(k+1)/n,s=shop(R,(p+q)/2,d)
  wall(s,R,p,q,d,y-.15,y+.85,rail,R.front);wall(s,R,p,q,d+.1,y,y+.85,rail,R.out);flat(s,R,p,q,d,d+.1,y+.85,y+.85,rail);flat(s,R,p,q,d+.1,back,y,y,CONCRETE);flat(s,R,p,q,d,back,y-.15,y-.15,SOFFIT,down)
@@ -135,7 +136,7 @@ function south(){
  for(let y of [11.1,14.3,17.4])balcony(S,a,b,28.3,y,30.4,2.9,WHITE,NAVY);balcony(S,a,b,32.4,26.8,37,4.8)
  let s=shop(S,36,24);wall(s,S,6.5,b,13.2,2.4,4.6,0x8d8a80,S.front);wall(s,S,a,b,28.3,10.4,11,WINE,S.front);wall(s,S,a,b,33.6,23,26.7,0xb9b4a6,S.front)
  wall(s,S,a,6.5,20.5,-3,7.55,CONCRETE,S.front) // the back and the side of the way in, which runs below the seats
- end(s,S,6.5,[[6,-3],[20.5,-3],[20.5,7.6],[13.2,4.3],[13.2,3],[6,1.2]],CONCRETE,null)
+ end(s,S,6.47,[[6,-3],[20.5,-3],[20.5,7.6],[13.2,4.3],[13.2,3],[6,1.2]],CONCRETE,null)
  for(let k=0;k<3;k++)for(let t=9;t<b-4;t+=5.2){let d=7.7+k*1.7,y=.5+.3*Math.floor((d-6)/ROW);for(let e of [t,t+3.2])bar(s,S,e,e+.06,d,d+.06,y,y+1.05,0x5b7fae);bar(s,S,t,t+3.2,d,d+.06,y+1,y+1.06,0x5b7fae)} // crush rails on the steps
  CITY.rugby.outside.danie();CITY.rugby.corners()
  for(let [t,o] of [[a,S.less],[b,S.along]]){gable(S,t,[[[20.5,-3],[47.1,-3],[47.1,31.6],[28.3,31.6],[20.5,8]],[[12.3,4],[20.5,7.6],[28.3,12],[12.3,5.7]],[[8,31.5],[49.6,31.5],[49.6,32.7],[40,34.7],[8,32.4]]],o);if(t===b)close(S,t,[[6,-3],[20.5,-3],[20.5,8.5],[12.3,4.6],[6,1]],o)}
