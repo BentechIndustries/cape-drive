@@ -311,11 +311,9 @@ function flingOff(h,k){
  CITY.response?.hit(h);alarm(h.x,h.z,h.jacker,2)}
 function plunge(h,dt){
  let b=h.brawl,o=b.flung,was=h.drop||0;if(!o){h.move=null;return live(h,dt)}
- if(h.rag&&!o.down)for(let v of h.rag.vel)v.y+=11*dt // the body and the place it is measured from fall together
  o.moving=true;try{CITY.climbers.move(h,dt,()=>null)}finally{o.moving=false}
  if(h.rag&&!o.down&&was>1&&!h.drop){ // down
   let deep=o.top-h.up;o.down=true;b.hp-=2+deep;b.t=0;b.out=b.hp<=0;b.wait=b.out?chance(14,22):1+.2*deep
-  for(let v of h.rag.vel)v.y-=Math.min(was,12)
   h.rag.impact=6+was;impactSound('punch',Math.min(12,5+was),h)}
  if(!h.rag&&!b.rise&&h.brawl&&(o.move||h.up===undefined)){h.move=o.move;b.flung=null}}
 function caught(h){let o=h.brawl.flung;h.move=o.move;h.up=o.up;h.lift=undefined;h.drop=0;h.from=undefined} // back where they belong
@@ -803,7 +801,7 @@ function live(h,dt){
  if(h.rag){
   b.lay=null;h.tossed=false
   if(h.rag!==b.rag){b.rag=h.rag;b.out=true;b.hp=0;b.t=0;b.wait=chance(14,22);b.act='down';front.delete(h);if(h.tough){b.out=false;b.hp=gritOf(h);b.wait=1.2}} // the car
-  let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n)
+  integrateRag(h,dt)
   h.fists=Math.max(0,(h.fists||0)-dt*6)
   if(b.t>b.wait&&(!b.out||d>3))standUp(h)
   return}

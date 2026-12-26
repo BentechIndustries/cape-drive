@@ -504,7 +504,7 @@ mall={
    hold=Math.max(0,hold-dt)
    if(!pending){let n=Math.ceil(dt*180);for(let i=0;i<n;i++)physics(dt/n);ferry(dt)}
    hours(dt);if(!mall.on)return // shown the door
-   CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin()
+   CITY.combat?.step(dt);moveSteps(dt);guard(dt);crowdBegin(dt)
    let share=busy(),player=person
    // the nearest come first when there are more than can be drawn, with those on the same floor ahead of the rest
    let far=h=>h.brawl||h.rag?-1:hypot(h.x-person.x,h.z-person.z)+(Math.abs((h.up||0)-onfoot.hero.y)>2.5?25:0)
@@ -512,7 +512,7 @@ mall={
    CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
     if(h.brawl){CITY.combat.live(h,dt);drawWalker(h);continue}
-    if(h.rag){let n=Math.ceil(dt*100);for(let i=0;i<n;i++)integrateRag(h,dt/n);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
+    if(h.rag){integrateRag(h,dt);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     drawWalker(h)}
    crowdEnd()
