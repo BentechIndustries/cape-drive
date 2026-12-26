@@ -61,8 +61,9 @@ const WELLS={
  north:[[14,-69.6],[26,-69.6],[26,-61.4],[14,-61.4]],gallery:[[3.6,-53],[7.4,-53],[7.4,-42.5],[3.6,-42.5]],bridge:[[3.6,-38.5],[7.4,-38.5],[7.4,-30.5],[3.6,-30.5]],south:[[-5.7,19],[-2.1,19],[-2.1,41],[-5.7,41]]}
 {let c=WELLS.court,w=Math.max(...c.slice(0,13).map(p=>p[0]))-MID[0];for(let p of c)if(Math.abs(Math.abs(p[0]-MID[0])-w)<1e-6)p[0]=MID[0]+Math.sign(p[0]-MID[0])*w}
 const [WEST_LIP,EAST_LIP]=[Math.min(...WELLS.court.map(p=>p[0])),Math.max(...WELLS.court.map(p=>p[0]))]
-const ESCALATORS=[ // in the round court the last one runs back towards the lifts. In the northern hall the one to the cinema starts at the far end
- [0,WEST_LIP,EAST_LIP,4.3],[1,WEST_LIP,EAST_LIP,0],[2,EAST_LIP,WEST_LIP,-4.3],[0,14,26,-67.6],[1,14,26,-63.4],[2,26,14,-67.6]].map(([from,foot,top,t])=>({f:F,from,foot,top,t,slung:true}))
+const ESCALATORS=[ // in the round court they land on either side of the lifts, and the last one runs back towards the west. In the northern hall the one to the cinema starts at the far end
+ [0,WEST_LIP,EAST_LIP,4.3],[1,WEST_LIP,EAST_LIP,-4.3],[2,EAST_LIP,WEST_LIP,4.3],[0,14,26,-67.6],[1,14,26,-63.4],[2,26,14,-67.6]].map(([from,foot,top,t])=>({f:F,from,foot,top,t,slung:true}))
+const LIFTS=2.5 // half the width of the two lifts, in the middle of the west side of the round opening
 // The middle of each corridor and half its width, for what stands and walks along it
 const line=(a,b,w,level,o={})=>{let l=hypot(b[0]-a[0],b[1]-a[1]),[x,z]=at(...a),[u,v]=at(...b);return {f:frame(x,z,u-x,v-z),l,w,level,a,b,...o}}
 // many: how many people walk there. posts: columns along the walls. cells: a ceiling of lit cells. guard: how far from the middle one keeps watch
@@ -196,8 +197,8 @@ function rim(l,k){
   let [x,z]=at(...a),[u,v]=at(...b),f=frame(x,z,u-x,v-z),P=(s,h,t=0)=>{let [a,b]=f.at(s,t);return [a,h,b]}
   let face=(y0,y1,c,t,m)=>quad('paint',[P(0,y0,t),P(len,y0,t),P(len,y1,t),P(0,y1,t)],c,m,null,true)
   face(y-1,y-.02,c,0,[.84,.84,.97,.97]);bar(P(0,y-1,0),P(len,y-1,0),.09,0xb9bdc0);bar(P(0,y-.04,0),P(len,y-.04,0),.12,edge)
-  // the heads and feet of the escalators stay open
-  let gaps=ESCALATORS.flatMap(e=>[[e.from+1,e.top],[e.from,e.foot]].filter(([n,q])=>n===l&&Math.abs(q-a[0])<.3&&Math.abs(q-b[0])<.3&&(e.t-a[1])*(e.t-b[1])<0).map(()=>{let t=Math.abs(e.t-a[1]);return [t-1.2,t+1.2]})).sort((m,n)=>m[0]-n[0]),s=0
+  // the heads and feet of the escalators stay open, and the lifts stand in the edge themselves
+  let gaps=ESCALATORS.flatMap(e=>[[e.from+1,e.top],[e.from,e.foot]].filter(([n,q])=>n===l&&Math.abs(q-a[0])<.3&&Math.abs(q-b[0])<.3&&(e.t-a[1])*(e.t-b[1])<0).map(()=>{let t=Math.abs(e.t-a[1]);return [t-1.2,t+1.2]})).concat(k==='court'&&a[0]===WEST_LIP&&b[0]===WEST_LIP?[[Math.abs(a[1])-LIFTS,Math.abs(a[1])+LIFTS]]:[]).sort((m,n)=>m[0]-n[0]),s=0
   for(let [m,n] of [...gaps,[len,len]]){if(m-s>.12)rail(P,s,m,y,edge);s=n}}}
 // glass with a steel rail along the top
 function rail(P,a,b,y,c=0xc9cdcf){
@@ -288,12 +289,21 @@ function court(){
   face(DECK-.02,20,0xfaf7f0,[.86,.86,.95,.95]);face(20,21.6,0xffffff,1,'day');face(21.6,y1,0xfaf7f0,.97);bar(p(i,R-.05,20),p(i,R-.05,21.6),.12,0xffffff);bar(p(i,R-.02,20),p(i+1,R-.02,20),.14,0xffffff);bar(p(i,R-.02,21.6),p(i+1,R-.02,21.6),.14,0xffffff)
   quad('glow',[p(i,R-.35,DECK+.05),p(i+1,R-.35,DECK+.05),p(i+1,R-.2,DECK+.05),p(i,R-.2,DECK+.05)],0xffe3ae,1.2,null,false);bar(p(i,R-.3,DECK),p(i+1,R-.3,DECK),.2,0xfaf7f0)
   for(let j=0;j<6;j++){quad('day',[dome(j,i),dome(j,i+1),dome(j+1,i+1),dome(j+1,i)],0xffffff,1,[[i/16,j/14],[(i+1)/16,j/14],[(i+1)/16,(j+1)/14],[i/16,(j+1)/14]],false);if(i%2===0)bar(dome(j,i),dome(j+1,i),.16,0x8b989e);if(j&&j<6)bar(dome(j,i),dome(j,i+1),.09,0x9aa6ab)}}
- // two glass lifts on the west side
- for(let m of [-1,1]){let s=m*1.45,e0=-11.6,e1=-9.2;for(let e of [e0,e1])for(let t of [s-1.25,s+1.25])bar(L(e,t,0),L(e,t,DECK),.14,0x8f979b)
-  for(let l=0;l<4;l++){let y=Y[l],top=l<3?Y[l+1]-SLAB:DECK
-   for(let [a,b] of [[[e0,s-1.25],[e1,s-1.25]],[[e0,s+1.25],[e1,s+1.25]],[[e1,s-1.25],[e1,s+1.25]]])quad('glass',[L(...a,y),L(...b,y),L(...b,top),L(...a,top)],0xbcd4d8,1,null,true)
-   quad('paint',[L(e0,s-1.2,y),L(e0,s+1.2,y),L(e0,s+1.2,top),L(e0,s-1.2,top)],0xc4c9cb,.86);quad('paint',[L(e0-.02,s-.75,y+.02),L(e0-.02,s+.75,y+.02),L(e0-.02,s+.75,y+2.2),L(e0-.02,s-.75,y+2.2)],0x9aa1a5,.95,null,false);bar(L(e0-.04,s,y),L(e0-.04,s,y+2.2),.03,0x3b4043)}
-  let y=[.05,Y[1]+.05][(m+1)/2];box('paint',F,e0+.15,e1-.15,s-1.05,s+1.05,y,y+.1,0x6f777b,{hard:false});box('paint',F,e0+.15,e1-.15,s-1.05,s+1.05,y+2.35,y+2.5,0xd7dbdc,{hard:false});quad('glow',[L(e0+.4,s-.7,y+2.33),L(e1-.4,s-.7,y+2.33),L(e1-.4,s+.7,y+2.33),L(e0+.4,s+.7,y+2.33)],0xfff6e2,1.2,null,false)}
+ // two glass lifts side by side in the west edge of the opening. Their doors face the walkway, between piers of dark granite
+ {let front=WEST_LIP-.12,back=WEST_LIP+2.2,W=LIFTS,wall_=(kind,a,b,y0,y1,c,k,hard)=>quad(kind,[L(...a,y0),L(...b,y0),L(...b,y1),L(...a,y1)],c,k,kind==='granite'?[[a[1]/2,y0/2],[b[1]/2,y0/2],[b[1]/2,y1/2],[a[1]/2,y1/2]]:null,hard)
+ for(let t of [-W,0,W])for(let e of [front,back])bar(L(e,t,0),L(e,t,DECK),.14,0x8f979b)
+ for(let l=0;l<4;l++){let y=Y[l],top=l<3?Y[l+1]-SLAB:DECK,up=l<3?Y[l+1]:DECK
+  for(let t of [-W,W])wall_('glass',[front,t],[back,t],y,up,0xbcd4d8,1,true);wall_('glass',[back,-W],[back,W],y,up,0xbcd4d8,1,true)
+  for(let t of [-W,0,W])bar(L(back,t-(t?0:W),y),L(back,t+(t?0:W),y),.08,0x9aa1a5)
+  wall_('granite',[front,-W],[front,W],y,y+2.75,0x7a5a48,.86,true);wall_('paint',[front,-W],[front,W],y+2.75,top,0xf6efe4,.92,true)
+  for(let t of [-W,0,W]){box('granite',F,front-.24,front,t-.24,t+.24,y,y+2.75,0x664a3c,{hard:!!t,bare:'s1'});quad('glow',[L(front-.25,t-.1,y+2.2),L(front-.25,t+.1,y+2.2),L(front-.25,t+.05,y+1.95),L(front-.25,t-.05,y+1.95)],0xffe3ae,1.3,null,false)}
+  for(let m of [-1,1]){let t=m*W/2
+   wall_('paint',[front-.015,t-.68],[front-.015,t+.68],y+.02,y+2.28,0x7d8488,.9,false);for(let n of [-1,1])wall_('paint',[front-.03,t+n*.02],[front-.03,t+n*.6],y+.04,y+2.2,0xaeb7bb,.95,false)
+   wall_('glow',[front-.03,t-.16],[front-.03,t+.16],y+2.4,y+2.52,0xf4b04a,1.1,false)}}
+ quad('paint',[L(front,-W,DECK-.02),L(back,-W,DECK-.02),L(back,W,DECK-.02),L(front,W,DECK-.02)],0xd7dbdc,.9)
+ // one cabin waits on the ground floor and one on the first floor
+ for(let m of [-1,1]){let y=Y[m>0?2:1]+.05,t=m*W/2,e0=front+.15,e1=back-.12;box('paint',F,e0,e1,t-1.05,t+1.05,y,y+.1,0x6f777b,{hard:false});box('paint',F,e0,e1,t-1.05,t+1.05,y+2.35,y+2.5,0xd7dbdc,{hard:false});quad('glow',[L(e0+.3,t-.7,y+2.33),L(e1-.3,t-.7,y+2.33),L(e1-.3,t+.7,y+2.33),L(e0+.3,t+.7,y+2.33)],0xfff6e2,1.2,null,false)
+  for(let e of [e0,e1])for(let n of [-1,1])bar(L(e,t+n*1.05,y+.1),L(e,t+n*1.05,y+2.35),.05,0xb4babd);bar(L(e1-.03,t-1.05,y+1),L(e1-.03,t+1.05,y+1),.05,0xc9cdcf)}}
  // columns stand round it on every floor below the parking
  for(let a of [.42,1.12,2.02,3.72,-.42,-1.05,2.56,-1.75]){let e=MID[0]+13.1*cos(a),s=13.1*sin(a);inPart('f0',()=>post(e*.94,s*.86,0,Y[1]-SLAB,.45));inPart('f1',()=>post(e*.94,s*.94,Y[1],Y[2]-SLAB,.45));inPart('f2',()=>post(e,s,Y[2],Y[3]-SLAB,.5))}}
 
