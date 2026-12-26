@@ -36,8 +36,8 @@ function prepareWalk(SIDE,LEAST){
  // a scene of its own to look for wrong sides in: the walls in one colour in front and another behind, whatever is drawn from
  // both sides, and the ground. No trees, people or shadows, so that nothing hides a fault and it takes no time.
  window.walkTo=async(x,z)=>{ // until everything close by is there. Squares further off may still be on their way
-  walk=true;person.set(x,0,z);let t=performance.now(),since=t,was=''
-  do{CITY.hurry?.();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2));let s=CITY.status(),k=s.close+','+CITY.ready(x,z);if(k!==was||!CITY.ready(x,z)){was=k;since=performance.now()}}while(performance.now()-since<1500&&performance.now()-t<25000)
+  walk=true;person.set(x,0,z);let t=performance.now()
+  do{CITY.hurry();CITY.step(x,z,.5);await new Promise(r=>setTimeout(r,2))}while(!CITY.settled(x,z)&&performance.now()-t<180000);CITY.mustBeReady(x,z)
   onfoot.hero.x=NaN;onfoot.harden(x,z,true);for(let i=0;i<60;i++)onfoot.harden(x,z);CITY.arrange?.(x,z);S.updateMatrixWorld(true)}
  let walls=[],stage=new T.Scene,plain=new T.MeshBasicMaterial({color:0x00ff00,side:T.DoubleSide,fog:false})
  window.lookAt=(x,z,r)=>{
@@ -118,13 +118,13 @@ function prepareWalk(SIDE,LEAST){
     if(!m.userData.onLand||!o.frustumCulled&&!o.userData.all)return // crowds and cars
     if(!g.boundingBox)g.computeBoundingBox();let M=new T.Matrix4,b=new T.Box3
     for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);let e=M.elements;if(Math.abs(e[12]-cx)>r+4||Math.abs(e[14]-cz)>r+4)continue
-     b.copy(g.boundingBox).applyMatrix4(M);let G=gnd(e[12],e[14]);push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y+G,y1:b.max.y+G,post:b.max.y-b.min.y>1&&Math.hypot(b.max.x-b.min.x,b.max.z-b.min.z)<.9,x:e[12],z:e[14]},'shape')}
+     b.copy(g.boundingBox).applyMatrix4(M);let G=gnd(e[12],e[14])-shelfAt(e[12],e[14]);push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y+G,y1:b.max.y+G,post:b.max.y-b.min.y>1&&Math.hypot(b.max.x-b.min.x,b.max.z-b.min.z)<.9,x:e[12],z:e[14]},'shape')}
     return}
    if(!o.userData.still)return
    if(!g.boundingSphere)g.computeBoundingSphere();let s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(hypot(s.center.x-cx,s.center.z-cz)-s.radius>r)return
    let I=g.index?.array,N=I?I.length:P.count,W=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){A.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);W.set([A.x,A.y,A.z],3*i)}
    let up=new Int32Array(P.count).map((_,i)=>i),top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},join=(a,b)=>{up[top(a)]=top(b)},spot=new Map
-   for(let t=0;t<N;t+=3){let a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2;if(Math.abs(W[3*a]-cx)>r+30||Math.abs(W[3*a+2]-cz)>r+30)continue;join(a,b);join(b,c)
+   for(let t=0;t<N;t+=3){let a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2;if([0,2].some(k=>{let m=k?cz:cx,v=[W[3*a+k],W[3*b+k],W[3*c+k]];return Math.min(...v)>m+r+30||Math.max(...v)<m-r-30}))continue;join(a,b);join(b,c)
     for(let i of [a,b,c]){let k=Math.round(W[3*i]*40)+','+Math.round(W[3*i+1]*40)+','+Math.round(W[3*i+2]*40),j=spot.get(k);if(j===undefined)spot.set(k,i);else join(i,j)}}
    let made=new Map;for(let i of spot.values()){let k=top(i),q=made.get(k);if(!q)made.set(k,q={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9,low:1e9,pts:[]});let x=W[3*i],y=W[3*i+1],z=W[3*i+2];q.x0=Math.min(q.x0,x);q.x1=Math.max(q.x1,x);q.y0=Math.min(q.y0,y);q.y1=Math.max(q.y1,y);q.z0=Math.min(q.z0,z);q.z1=Math.max(q.z1,z);q.low=Math.min(q.low,y-footing(x,z));q.pts.push([x,y,z])}
    for(let q of made.values()){q.x=(q.x0+q.x1)/2;q.z=(q.z0+q.z1)/2;q.post=q.y1-q.y0>1&&hypot(q.x1-q.x0,q.z1-q.z0)<.9;push(q,o.material===cells.railMat?'rail':'part')}})

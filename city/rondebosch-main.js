@@ -106,7 +106,7 @@ function extras(f,e,m){
   for(let k of [-1,1])part(k*(l/2-.17),.04,y+.04,.95,.14,1.1,f.bands,6)}
  if(f.stalls&&l>9)for(let n=round(l/6.4),w=l/n,i=0;i<n;i++){ // shops that stand too far from the road for raise() to give them
   let a=(i+.5)*w-l/2,px=x+a*tx,pz=z+a*tz,g=Math.max(gnd(px+nx,pz+nz),gnd(px+tx*w*.4+nx,pz+tz*w*.4+nz),gnd(px-tx*w*.4+nx,pz-tz*w*.4+nz))
-  part(a,.01,g-1.2,1.25,w,.12,0x8f8c86);panel(trim,px+nx*.09,pz+nz*.09,g+.05,g+2.8,w,nx,nz,C3(0xcfc8ba),[w,.93,.12,2.69],[5,.3,1,.6],2.75);part(a,.01,g+2.8,.92,w-.02,.2,0x232426);part(a,.2,g+2.72,.14,w,2.1,0x2f3134)
+  part(a,.01,g-1.2,1.25,w,.12,0x8f8c86);panel(trim,px+nx*.09,pz+nz*.09,g+.05,g+2.8,w,nx,nz,C3(0xcfc8ba),[w,.93,.12,2.69],[5,.3,trade(f.stalls[i%f.stalls.length],.3),.6],2.75);part(a,.01,g+2.8,.92,w-.02,.2,0x232426);part(a,.2,g+2.72,.14,w,2.1,0x2f3134)
   shopSign(px+nx*.23,g+3.3,pz+nz*.23,5.6,.74,nx,nz,signOf(f.stalls[i%f.stalls.length]))}
  if(f.bricks&&l>7){part(l*.3,.02,m.ground+.3,m.top-m.ground-.4,l*.34,.1,f.bricks,6);for(let y=m.ground;y<m.top-1;y+=m.fh)part(l*.3,.1,y+.9,1.5,1.5,.05,0x24292e)}
  if(f.title&&l>7){let [text,upright,ink]=f.title,a=l*.02,h=Math.min(11,(m.top-m.ground)*.86);part(a,.02,m.ground+.2,m.top-m.ground-.2,1.5,.06,0x6d7178);lettering(text,x+a*tx+nx*.12,m.ground+.3+h/2+.3,z+a*tz+nz*.12,1.05,h,nx,nz,ink,upright)}
